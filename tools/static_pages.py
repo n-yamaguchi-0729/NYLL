@@ -160,7 +160,7 @@ def source_catalog(manifest: dict) -> str:
                     link(href, escape(name)) + '</h3>' +
                     f'<div class="row-meta"><span>{count(library["moduleCount"], "module")}</span><code>{escape(library["rootModule"])}</code></div></div>' +
                     link(href, "↗", f'class="row-arrow" aria-label="Browse {escape(name)}"') + "</article>")
-    return ('<header class="page-head"><h1 class="page-title">All source code</h1><p>The complete published NYLL collection, organized by source library.</p></header>' +
+    return ('<header class="page-head"><h1 class="page-title">All source code</h1><p>Browse the published index by library, module and Lean declaration.</p></header>' +
             '<section aria-labelledby="libraries-heading"><div class="catalog-intro"><h2 id="libraries-heading">Source libraries</h2>' +
             f'<span class="count">{count(len(rows), "library", "libraries")} · {count(manifest["counts"]["modules"], "module")}</span></div>' +
             "".join(rows) + "</section>")
@@ -319,7 +319,7 @@ def write_pages(output: Path, shell: str, manifest: dict, modules: dict[str, dic
 
     catalog_url = site_url + "browse/"
     write("browse/index.html", page(shell, manifest, site_url, "All source code · NYLL",
-          "Browse all NYLL source libraries, modules, and Lean declarations.", catalog_url,
+          "Browse the published NYLL index by library, module and Lean declaration.", catalog_url,
           source_catalog(manifest), "catalog"), catalog_url)
     libraries = {library["id"]: library for library in manifest["libraries"]}
     for library in manifest["libraries"]:

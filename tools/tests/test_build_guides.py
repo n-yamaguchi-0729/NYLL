@@ -460,6 +460,11 @@ def body := "unterminated string ignored by the header reader
                 self.assertEqual([loc.text for loc in index.findall(".//" + namespace + "loc")],
                                  [guides.SITE_URL + "sitemap-guides.xml"])
                 guides.build(root, root / "output", root / "sources")
+                with patch.dict(guides.REPOSITORIES, {}, clear=True):
+                    guides.build(root, root / "output", root / "sources", write_lock=True)
+                self.assertFalse(result.exists())
+                self.assertFalse((root / "output/libraries/pro-c-groups/index.html").exists())
+                guides.build(root, root / "output", root / "sources", write_lock=True)
                 snapshot["fingerprints"]["pro-c-groups/example/Example.result"] = "changed"
                 with self.assertRaisesRegex(guides.SourceError, "review required"):
                     guides.build(root, root / "failed-output", root / "sources")

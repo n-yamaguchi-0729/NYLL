@@ -3,7 +3,7 @@
 Copyright (c) 2026 Naganori Yamaguchi. Apache-2.0.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
-The seven JSON files contain curated mathematical explanations and bibliographic
+The published guide files contain curated mathematical explanations and bibliographic
 references. Each selected result points to exact declaration names in a published
 standalone repository. The generator reads source from Git objects, checks its
 publication manifest, and includes the declaration, its local Lean context, and

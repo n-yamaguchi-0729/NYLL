@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import unittest
+from unittest.mock import patch
 import uuid
 from urllib.parse import quote, unquote, urljoin, urlsplit
 from xml.etree import ElementTree
@@ -347,6 +348,9 @@ class BuildTests(unittest.TestCase):
         # Keep test fixtures separate from published output and Lean caches.
         self.scratch = TEST_OUTPUT / ("test-" + uuid.uuid4().hex)
         self.project = self.scratch / "project"
+        scope = patch.object(site, "PUBLIC_LIBRARIES", {"Example", "Odd & '量"})
+        scope.start()
+        self.addCleanup(scope.stop)
         (self.project / "Nyll" / "Example").mkdir(parents=True)
         (self.project / "site").mkdir()
         shutil.copyfile(ROOT / "site" / "index.html", self.project / "site" / "index.html")
@@ -365,6 +369,29 @@ class BuildTests(unittest.TestCase):
         resolved = self.scratch.resolve()
         self.assertTrue(resolved.is_relative_to(TEST_OUTPUT.resolve()))
         shutil.rmtree(resolved)
+
+    def test_unlisted_imports_have_no_public_page_or_search_entry(self):
+        hidden = self.project / "Nyll" / "Unlisted"
+        hidden.mkdir()
+        (hidden / "PrivateResult.lean").write_text("theorem hiddenExample : True := by trivial\n")
+        public_module = self.project / "Nyll" / "Example" / "All.lean"
+        public_module.write_text("import Nyll.Unlisted.PrivateResult\n" + public_module.read_text())
+        output = self.scratch / "filtered-output"
+        manifest = site.build(self.project, output, "https://github.com/example/NYLL")
+        self.assertEqual([row["id"] for row in manifest["libraries"]], ["Example"])
+        search = (output / manifest["searchUrl"]).read_text()
+        self.assertNotIn("hiddenExample", search)
+        page = output / "modules/Nyll.Unlisted.PrivateResult/index.html"
+        self.assertFalse(page.exists())
+        self.assertNotIn("Nyll.Unlisted", (output / "sitemap-source.xml").read_text())
+        visible = next(row for row in manifest["modules"] if row["name"] == "Nyll.Example.All")
+        indexed = json.loads((output / visible["dataUrl"]).read_text())
+        self.assertEqual(indexed["imports"], ["Nyll.Example.Basic"])
+        self.assertIn("import Nyll.Unlisted.PrivateResult", indexed["source"])
+        # Missing imports are still errors even when they use an omitted library's name.
+        public_module.write_text("import Nyll.Unlisted.DoesNotExist\n")
+        with self.assertRaisesRegex(site.SourceError, "missing local module"):
+            site.build(self.project, output, "https://github.com/example/NYLL")
 
     def test_build_all_sources_graph_and_commit_links(self):
         output = self.scratch / "output"

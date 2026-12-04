@@ -28,7 +28,6 @@ REPOSITORIES = {
     "class-field-theory": "ClassFieldTheory",
     "sawin-totally-real-towers": "SawinTotallyRealTowers",
     "jacobian-varieties": "GeneralizedJacobianVarieties",
-    "research-papers": "YamaguchiPapersFormalization",
     "anabelian-geometry": "AnabelianGeometry",
 }
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
@@ -402,8 +401,8 @@ def checked_output_path(output: Path, relative: str) -> Path:
     return target
 
 
-def previous_entry_pages(output: Path, site_url: str) -> set[Path]:
-    """Read only entry pages recorded by this generator's previous sitemap."""
+def previous_guide_pages(output: Path, site_url: str) -> set[Path]:
+    """Read overview and entry pages recorded by this generator's previous sitemap."""
     sitemap = checked_output_path(output, "sitemap-guides.xml")
     if not sitemap.exists():
         return set()
@@ -425,8 +424,7 @@ def previous_entry_pages(output: Path, site_url: str) -> set[Path]:
         if (len(parts) not in {3, 4} or parts[0] != "libraries" or parts[-1]
                 or any(not SLUG.fullmatch(part) for part in parts[1:-1])):
             raise SourceError(f"Invalid guide sitemap page: {url}")
-        if len(parts) == 4:
-            entries.add(checked_output_path(output, "/".join(parts) + "index.html"))
+        entries.add(checked_output_path(output, "/".join(parts) + "index.html"))
     return entries
 
 
@@ -469,7 +467,7 @@ def build(root: Path, output: Path, sources: Path, fetch: bool = False, write_lo
             raise SourceError("Mathematical guide review required: selected declarations or their dependencies changed. "
                               "Review the prose and source before --write-lock.\n" + "\n".join(changed))
     # Finish review, rendering, and path checks before changing any output.
-    pages, entry_pages, urls = {}, set(), []
+    pages, urls = {}, []
     for guide in guides:
         route = f"libraries/{guide['slug']}/"
         entries = all_entries[guide["slug"]]
@@ -479,9 +477,8 @@ def build(root: Path, output: Path, sources: Path, fetch: bool = False, write_lo
             entry_route = route + entry["slug"] + "/"
             target = checked_output_path(output, entry_route + "index.html")
             pages[target] = entry_page(guide, entry, snapshots[guide["slug"]], site_url)
-            entry_pages.add(target)
             urls.append(site_url + entry_route)
-    obsolete = previous_entry_pages(output, site_url) - entry_pages
+    obsolete = previous_guide_pages(output, site_url) - pages.keys()
     for relative in ("sitemap-guides.xml", "sitemap-source.xml", "sitemap.xml", "guide-sources.json"):
         checked_output_path(output, relative)
     if write_lock:

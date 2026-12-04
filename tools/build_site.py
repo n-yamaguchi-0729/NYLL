@@ -33,6 +33,12 @@ from static_pages import write_pages
 DECLARATIONS = {"theorem", "lemma", "def", "abbrev", "instance", "structure",
                 "class", "inductive", "axiom", "opaque"}
 SITE_URL = "https://n-yamaguchi-0729.github.io/NYLL/"
+# The homepage, search index and source browser share this publication scope.
+PUBLIC_LIBRARIES = {
+    "AbelianVarieties", "AlgebraicCurves", "AnabelianGeometry", "ClassFieldTheory",
+    "GaloisCohomology", "JacobianVarieties", "ProCGroups", "SawinTotallyRealTowers",
+    "SchemeTheory", "ValuedFieldTheory",
+}
 MODIFIERS = {"noncomputable", "private", "protected", "unsafe", "partial",
              "nonrec", "public", "meta", "local", "scoped"}
 COMMANDS = DECLARATIONS | MODIFIERS | {
@@ -518,7 +524,13 @@ def build(root: Path, output: Path, repository: str, revision: str | None = None
         committed_at = git(root, "show", "-s", "--format=%cI", commit)
     except subprocess.CalledProcessError:
         committed_at = ""
-    files = sorted(source_root.rglob("*.lean"))
+    files, unlisted = [], set()
+    for path in sorted(source_root.rglob("*.lean")):
+        relative = path.relative_to(root)
+        if len(relative.parts) > 2 and relative.parts[1] not in PUBLIC_LIBRARIES:
+            unlisted.add(".".join(relative.with_suffix("").parts))
+        else:
+            files.append(path)
     if (root / "Nyll.lean").is_file():
         files.insert(0, root / "Nyll.lean")
     modules: dict[str, dict] = {}
@@ -555,6 +567,7 @@ def build(root: Path, output: Path, repository: str, revision: str | None = None
         if number % 1000 == 0:
             print(f"Indexed {number}/{len(files)} modules", file=sys.stderr)
     for module in modules.values():
+        module["imports"] = [name for name in module["imports"] if name not in unlisted]
         for imported in module["imports"]:
             if imported.startswith("Nyll.") or imported == "Nyll":
                 if imported not in modules:

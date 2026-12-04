@@ -189,7 +189,7 @@
       setMetadata(label + " · NYLL", plainExcerpt(library?.doc || library?.summary, 160)
         || label + ": Lean source modules, mathematical statements, and documentation.", route);
     } else if (route.kind === "catalog") {
-      setMetadata("All source code · NYLL", "Browse all NYLL source libraries, modules, and Lean declarations.", route);
+      setMetadata("All source code · NYLL", "Browse the published NYLL index by library, module and Lean declaration.", route);
     } else if (route.kind === "search") {
       setMetadata("Search: " + route.query + " · NYLL", "Search NYLL libraries, modules, and Lean declarations.", route);
     } else setMetadata(homeTitle, homeDescription, route);
@@ -338,7 +338,7 @@
 
   function renderCatalog() {
     const values = [...libraries.values()];
-    app.innerHTML = `<header class="page-head"><h1 class="page-title">All source code</h1><p>The complete published NYLL collection, organized by source library.</p></header><section aria-labelledby="libraries-heading"><div class="catalog-intro"><h2 id="libraries-heading">Source libraries</h2><span class="count">${count(values.length, "library", "libraries")} · ${count(modules.size, "module")}</span></div>
+    app.innerHTML = `<header class="page-head"><h1 class="page-title">All source code</h1><p>Browse the published index by library, module and Lean declaration.</p></header><section aria-labelledby="libraries-heading"><div class="catalog-intro"><h2 id="libraries-heading">Source libraries</h2><span class="count">${count(values.length, "library", "libraries")} · ${count(modules.size, "module")}</span></div>
       ${values.map((library, index) => {
         return `<article class="library-row"><span class="row-number" aria-hidden="true">${String(index + 1).padStart(2, "0")}</span><div><h3>${routeLink(libraryHref(library.id), escape(libraryName(library)))}</h3><div class="row-meta"><span>${count(library.moduleCount, "module")}</span><code>${escape(library.rootModule || `Nyll.${library.id}.All`)}</code></div></div>${routeLink(libraryHref(library.id), "↗", `class="row-arrow" aria-label="Browse ${escape(libraryName(library))}"`)}</article>`;
       }).join("")}</section>`;
