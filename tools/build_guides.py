@@ -26,6 +26,7 @@ NYLL = f"https://github.com/{OWNER}/NYLL"
 REPOSITORIES = {
     "pro-c-groups": "ProCGroups",
     "class-field-theory": "ClassFieldTheory",
+    "jannsen-wingberg": "JannsenWingberg",
     "sawin-totally-real-towers": "SawinTotallyRealTowers",
     "jacobian-varieties": "GeneralizedJacobianVarieties",
     "anabelian-geometry": "AnabelianGeometry",
@@ -216,6 +217,8 @@ def paragraphs(values: list[str]) -> str:
 
 def validate_guide(data: dict) -> None:
     slug = data["slug"]
+    if data.get("language", "en") not in {"en", "ja"}:
+        raise SourceError(f"Unsupported guide language in {slug}")
     if REPOSITORIES.get(slug) != data["repository"]:
         raise SourceError(f"Unknown library or mismatched repository: {slug}")
     refs = [r["id"] for r in data["references"]]
@@ -317,13 +320,14 @@ def bibliography(refs: list[dict]) -> str:
     return '<ol class="references">' + "\n".join(rows) + '</ol>'
 
 
-def page(title: str, description: str, content: str, depth: int, route: str, site_url: str) -> str:
+def page(title: str, description: str, content: str, depth: int, route: str, site_url: str,
+         language: str = "en") -> str:
     base = "../" * depth
     return f'''<!doctype html>
 <!-- Copyright (c) 2026 Naganori Yamaguchi. Apache-2.0.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 https://github.com/n-yamaguchi-0729 -->
-<html lang="en"><head>
+<html lang="{e(language)}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>{e(title)} · NYLL</title><meta name="description" content="{e(description)}">
@@ -335,10 +339,10 @@ https://github.com/n-yamaguchi-0729 -->
 <script defer src="{base}assets/guides.js"></script>
 </head><body class="guide-body {'guide-overview' if depth == 2 else 'guide-entry'}">
 <a class="skip-link" href="#main">Skip to content</a>
-<header class="site-header guide-header"><a class="brand" href="{base}">NYLL</a>
+<header lang="en" class="site-header guide-header"><a class="brand" href="{base}">NYLL</a>
 <nav aria-label="Main navigation"><a href="{base}#published-libraries">Libraries</a><a href="{base}browse/">All source code</a><a href="{NYLL}">GitHub ↗</a></nav></header>
 <div class="guide-layout"><main id="main" class="guide-main">{content}</main>
-<footer class="guide-footer">© 2026 Naganori Yamaguchi · Apache-2.0<br>Original code is written by OpenAI Codex. Source-specific credits and licenses are preserved in the linked repositories.<br><a href="{NYLL}#ai-written-code-and-verification">Authorship and verification</a> · <a href="{base}">NYLL home</a></footer>
+<footer lang="en" class="guide-footer">© 2026 Naganori Yamaguchi · Apache-2.0<br>Original code is written by OpenAI Codex. Source-specific credits and licenses are preserved in the linked repositories.<br><a href="{NYLL}#ai-written-code-and-verification">Authorship and verification</a> · <a href="{base}">NYLL home</a></footer>
 </div></body></html>'''
 
 
@@ -376,12 +380,18 @@ def entry_page(guide: dict, entry: dict, snapshot: dict, site_url: str) -> str:
 def overview_page(guide: dict, entries: list[dict], site_url: str) -> str:
     cards = "\n".join(f'''<li><a href="{x['slug']}/"><h3>{e(x['title'])}<span aria-hidden="true"> →</span></h3><p>{inline(x['summary'])}</p></a></li>''' for x in entries)
     used = {ref for entry in entries for ref in entry["references"]}
-    refs = [ref for ref in guide["references"] if ref["id"] in used]
+    refs = [ref for ref in guide["references"] if not entries or ref["id"] in used]
+    language = guide.get("language", "en")
+    labels = ("主な定理", "参考文献") if language == "ja" else ("Selected results", "References used in these guides")
+    sections = "".join(f'<section class="guide-section"><h2>{e(section["title"])}</h2>'
+                       f'{paragraphs(section["paragraphs"])}</section>' for section in guide.get("sections", []))
+    results = (f'<section class="guide-section"><h2>{labels[0]}</h2><ul class="result-grid">{cards}</ul></section>'
+               if cards else "")
     content = f'''<header class="guide-hero"><h1>{e(guide['title'])}</h1><div class="overview">{paragraphs(guide['overview'])}</div>
 <div class="guide-actions"><a class="primary" href="https://github.com/{OWNER}/{guide['repository']}">{e(guide['repository'])} on GitHub ↗</a></div></header>
-<section class="guide-section"><h2>Selected results</h2><ul class="result-grid">{cards}</ul></section>
-<section class="guide-section"><h2>References used in these guides</h2>{bibliography(refs)}</section>'''
-    return page(guide["title"], guide["summary"], content, 2, f"libraries/{guide['slug']}/", site_url)
+{sections}{results}
+<section class="guide-section"><h2>{labels[1]}</h2>{bibliography(refs)}</section>'''
+    return page(guide["title"], guide["summary"], content, 2, f"libraries/{guide['slug']}/", site_url, language)
 
 
 def checked_output_path(output: Path, relative: str) -> Path:
@@ -444,11 +454,13 @@ def build(root: Path, output: Path, sources: Path, fetch: bool = False, write_lo
     all_entries, snapshots, fingerprints, dependency_hashes = {}, {}, {}, {}
     for guide in guides:
         validate_guide(guide)
-        entries, snapshot = extract(guide, sources, fetch)
+        entries = []
+        if guide["entries"]:
+            entries, snapshot = extract(guide, sources, fetch)
+            snapshots[guide["slug"]] = snapshot
+            fingerprints.update(snapshot["fingerprints"])
+            dependency_hashes[guide["slug"]] = snapshot["dependencyHashes"]
         all_entries[guide["slug"]] = entries
-        snapshots[guide["slug"]] = snapshot
-        fingerprints.update(snapshot["fingerprints"])
-        dependency_hashes[guide["slug"]] = snapshot["dependencyHashes"]
     lock_path = guides_dir / "review-lock.json"
     lock = {"schemaVersion": 2, "fingerprints": fingerprints, "dependencyHashes": dependency_hashes}
     if not write_lock:
@@ -479,7 +491,7 @@ def build(root: Path, output: Path, sources: Path, fetch: bool = False, write_lo
             pages[target] = entry_page(guide, entry, snapshots[guide["slug"]], site_url)
             urls.append(site_url + entry_route)
     obsolete = previous_guide_pages(output, site_url) - pages.keys()
-    for relative in ("sitemap-guides.xml", "sitemap-source.xml", "sitemap.xml", "guide-sources.json"):
+    for relative in ("sitemap-guides.xml", "sitemap-source.xml", "sitemap.xml", "guide-sources.json", "guide-index.json"):
         checked_output_path(output, relative)
     if write_lock:
         lock_path.write_text(json.dumps(lock, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -495,6 +507,9 @@ def build(root: Path, output: Path, sources: Path, fetch: bool = False, write_lo
             target.parent.rmdir()
     write_sitemap(output, "sitemap-guides.xml", urls, site_url)
     (output / "guide-sources.json").write_text(json.dumps({k: {a: b for a, b in v.items() if a not in {"fingerprints", "dependencyHashes"}} for k, v in snapshots.items()}, indent=2) + "\n", encoding="utf-8")
+    guide_index = [{"type": "guide", "id": guide["slug"], "name": guide["title"],
+                    "library": guide["repository"], "doc": guide["summary"]} for guide in guides]
+    (output / "guide-index.json").write_text(json.dumps(guide_index, ensure_ascii=False) + "\n", encoding="utf-8")
     counts = {"libraries": len(guides), "entries": sum(len(x) for x in all_entries.values())}
     print(json.dumps(counts))
     return counts

@@ -56,7 +56,7 @@
     const query = url.searchParams;
     let route;
     if (query.has("q")) {
-      const type = ["library", "module", "declaration"].includes(query.get("type")) ? query.get("type") : "";
+      const type = ["guide", "library", "module", "declaration"].includes(query.get("type")) ? query.get("type") : "";
       route = { kind: "search", query: query.get("q"), type };
     } else if (catalog) {
       route = { kind: "catalog" };
@@ -464,6 +464,7 @@
   }
 
   function searchHref(item) {
+    if (item.type === "guide") return new URL("libraries/" + encodeURIComponent(item.id) + "/", base).href;
     if (item.type === "library") return libraryHref(item.library || item.id);
     return moduleHref(item.module || item.name, item.type === "module" ? null : item.id || item.name);
   }
@@ -471,16 +472,16 @@
   async function renderSearch(pattern, version) {
     setMetadata("Search: " + pattern + " · NYLL", "Search NYLL libraries, modules, and Lean declarations.");
     const type = currentParams.get("type") || "all";
-    app.innerHTML = `<header class="page-head"><span class="eyebrow">Search the library</span><h1 class="page-title">${escape(pattern || "Search")}</h1><p id="search-count" class="search-count" role="status">Loading the search index…</p></header><div class="catalog-toolbar"><h2>Results</h2><label><span class="sr-only">Result type</span><select id="search-type"><option value="all">All entries</option><option value="library">Libraries</option><option value="module">Modules</option><option value="declaration">Declarations</option></select></label></div><div id="search-results"></div><button id="load-more" class="small-button load-more" type="button" hidden>Show more results</button>`;
+    app.innerHTML = `<header class="page-head"><span class="eyebrow">Search the library</span><h1 class="page-title">${escape(pattern || "Search")}</h1><p id="search-count" class="search-count" role="status">Loading the search index…</p></header><div class="catalog-toolbar"><h2>Results</h2><label><span class="sr-only">Result type</span><select id="search-type"><option value="all">All entries</option><option value="guide">Library guides</option><option value="library">Libraries</option><option value="module">Modules</option><option value="declaration">Declarations</option></select></label></div><div id="search-results"></div><button id="load-more" class="small-button load-more" type="button" hidden>Show more results</button>`;
     const select = document.getElementById("search-type");
-    select.value = ["all", "library", "module", "declaration"].includes(type) ? type : "all";
+    select.value = ["all", "guide", "library", "module", "declaration"].includes(type) ? type : "all";
     select.addEventListener("change", () => navigate(href({ q: pattern, type: select.value === "all" ? null : select.value })));
     let limit = 60;
     async function showResults() {
       const result = await workerSearch(pattern, limit, select.value);
       if (version !== navigation) return;
       document.getElementById("search-count").textContent = `${count(result.total, "result")} for “${pattern}”`;
-      document.getElementById("search-results").innerHTML = result.results.map((item) => `<article class="search-result"><h2>${routeLink(searchHref(item), escape(item.fullName || item.name))}</h2><div class="result-meta">${escape(item.type === "declaration" ? item.kind || "declaration" : item.type)} · ${escape(libraryName(libraries.get(item.library)))}${item.type === "declaration" ? ` · ${escape(item.module)}` : ""}</div>${item.doc ? `<p>${escape(plainExcerpt(item.doc))}</p>` : ""}</article>`).join("") || '<p class="empty">No matching entries. Try a shorter name or a module name.</p>';
+      document.getElementById("search-results").innerHTML = result.results.map((item) => `<article class="search-result"><h2>${routeLink(searchHref(item), escape(item.fullName || item.name))}</h2><div class="result-meta">${escape(item.type === "declaration" ? item.kind || "declaration" : item.type)} · ${escape(item.type === "guide" ? item.library : libraryName(libraries.get(item.library)))}${item.type === "declaration" ? ` · ${escape(item.module)}` : ""}</div>${item.doc ? `<p>${escape(plainExcerpt(item.doc))}</p>` : ""}</article>`).join("") || '<p class="empty">No matching entries. Try a shorter name or a module name.</p>';
       const more = document.getElementById("load-more");
       more.hidden = result.results.length >= result.total;
       more.disabled = false;
@@ -541,7 +542,7 @@
     try {
       const result = await workerSearch(pattern);
       if (version !== suggestionVersion || document.activeElement !== search) return;
-      suggestions.innerHTML = result.results.map((item, index) => `<a id="suggestion-${index}" class="suggestion" role="option" aria-selected="false" href="${escape(searchHref(item))}" data-route><span class="suggestion-name">${escape(item.fullName || item.name)}</span><span class="suggestion-meta">${escape(item.type === "declaration" ? item.kind || "declaration" : item.type)} · ${escape(libraryName(libraries.get(item.library)))}</span></a>`).join("") || '<div class="search-message" role="status">No matching entries.</div>';
+      suggestions.innerHTML = result.results.map((item, index) => `<a id="suggestion-${index}" class="suggestion" role="option" aria-selected="false" href="${escape(searchHref(item))}" data-route><span class="suggestion-name">${escape(item.fullName || item.name)}</span><span class="suggestion-meta">${escape(item.type === "declaration" ? item.kind || "declaration" : item.type)} · ${escape(item.type === "guide" ? item.library : libraryName(libraries.get(item.library)))}</span></a>`).join("") || '<div class="search-message" role="status">No matching entries.</div>';
       suggestionIndex = -1;
     } catch (error) {
       if (version === suggestionVersion) {
@@ -616,7 +617,7 @@
       entries.forEach((entry, index) => entry.setAttribute("aria-selected", String(index === suggestionIndex)));
       search.setAttribute("aria-activedescendant", entries[suggestionIndex].id);
       entries[suggestionIndex].scrollIntoView({ block: "nearest" });
-    } else if (event.key === "Enter" && !popup.hidden && suggestionIndex >= 0) { event.preventDefault(); navigate(entries[suggestionIndex].href); }
+    } else if (event.key === "Enter" && !popup.hidden && suggestionIndex >= 0) { event.preventDefault(); const target = entries[suggestionIndex].href; if (!navigate(target)) location.assign(target); }
     else if (event.key === "Escape") { closeSuggestions(); ++suggestionVersion; }
   });
   document.querySelector(".search-form").addEventListener("submit", (event) => { event.preventDefault(); const query = search.value.trim(); if (query) navigate(href({ q: query })); });

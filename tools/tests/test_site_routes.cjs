@@ -140,3 +140,19 @@ test("landing page neither loads source data nor rewrites the guide catalog", ()
   assert.equal(landing("https://preview.test/NYLL/?module=Nyll.Example.Basic&decl=x"), "/NYLL/modules/Nyll.Example.Basic/#declaration-x");
   assert.equal(landing("https://preview.test/NYLL/?q=group"), "/NYLL/browse/?q=group");
 });
+
+test("reference guides are searchable without Lean declaration entries", async () => {
+  const code = fs.readFileSync(path.join(__dirname, "../../site/assets/search-worker.js"), "utf8");
+  let result;
+  const guide = {type: "guide", id: "jannsen-wingberg", name: "Jannsen–Wingberg の表示定理",
+    library: "JannsenWingberg", doc: "JW の関係式"};
+  const self = {postMessage(value) { result = value; }};
+  vm.runInNewContext(code, {self, URL, fetch: async url => ({
+    ok: true, json: async () => url.pathname.endsWith("guide-index.json") ? [guide] : []
+  })});
+  await self.onmessage({data: {type: "init", base: "https://example.org/NYLL/", libraries: [], modules: []}});
+  for (const pattern of ["Jannsen-Wingberg", "JannsenWingberg", "JW", "関係式"]) {
+    await self.onmessage({data: {type: "search", pattern, kind: "guide"}});
+    assert.equal(result.results[0].id, "jannsen-wingberg", pattern);
+  }
+});

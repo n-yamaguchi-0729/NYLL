@@ -36,7 +36,7 @@ SITE_URL = "https://n-yamaguchi-0729.github.io/NYLL/"
 # The homepage, search index and source browser share this publication scope.
 PUBLIC_LIBRARIES = {
     "AbelianVarieties", "AlgebraicCurves", "AnabelianGeometry", "ClassFieldTheory",
-    "GaloisCohomology", "JacobianVarieties", "ProCGroups", "SawinTotallyRealTowers",
+    "GaloisCohomology", "JacobianVarieties", "JannsenWingberg", "ProCGroups", "SawinTotallyRealTowers",
     "SchemeTheory", "ValuedFieldTheory",
 }
 MODIFIERS = {"noncomputable", "private", "protected", "unsafe", "partial",

@@ -1,0 +1,47 @@
+{
+  "slug": "jannsen-wingberg",
+  "title": "Jannsen–Wingberg の表示定理",
+  "language": "ja",
+  "repository": "JannsenWingberg",
+  "summary": "Jannsen–Wingberg（JW）の定理は、奇素数 p に対する有限 p 進体の絶対ガロア群を、Frobenius と慣性の生成元および関係式で記述する。",
+  "overview": [
+    "有限拡大 $K/\\mathbb Q_p$ の絶対ガロア群 $G_K=\\operatorname{Gal}(K^{\\mathrm{sep}}/K)$ は、$K$ の有限ガロア拡大をすべての有限商として記録する。Jannsen と Wingberg は、$p$ が奇素数のとき、この無限群を有限個の位相的生成元と明示的な関係式で記述した。"
+  ],
+  "sections": [
+    {
+      "title": "局所体と生成元",
+      "paragraphs": [
+        "$p>2$ を素数、$K$ を $\\mathbb Q_p$ の有限拡大とする。$n=[K:\\mathbb Q_p]$、剰余体の位数を $q=p^f$ と置く。$G_K$ の位相的生成元は $n+3$ 個あり、$\\sigma,\\tau,x_0,\\ldots,x_n$ と書ける。$\\sigma$ は算術 Frobenius の持ち上げ、$\\tau$ は tame inertia の生成元の持ち上げである。wild 側の $x_0,\\ldots,x_n$ が生成する閉正規部分群は pro-$p$ 群である。"
+      ]
+    },
+    {
+      "title": "Tame 関係と wild 関係",
+      "paragraphs": [
+        "剰余体上の Frobenius が $q$ 乗写像であることは、tame 関係 $$\\sigma\\tau\\sigma^{-1}=\\tau^q$$ に現れる。wild 関係を Lean の記法に沿って書くと、$$\\sigma x_0\\sigma^{-1}=N_1(x_0;\\tau)^{\\iota_p(g)}\\,x_1^{p^s}\\,C_n.$$ ここで $N_1$ は tame 慣性の逆円分指標の持ち上げで重みを付けた積、$g$ は Frobenius の円分指標の持ち上げ、$\\iota_p$ は $p$ 成分から副有限整数への埋め込みである。$s$ は wild inertia が $p^s$ 乗の一の根に自明に作用する最大の指数である。",
+        "$C_n$ は $n$ の偶奇で形が変わる。例えば $n=2m$ なら $$C_n=[x_1,x_2][x_3,x_4]\\cdots[x_{2m-1},x_{2m}],\\qquad [u,v]=uvu^{-1}v^{-1}.$$ 奇数次では、Frobenius と tame 慣性の $2$ 成分から作る補助語が最初の交換子に入る。原論文の序論と第 1 節に表示の式がある。",
+        "これらの記号上の自由副有限群から $G_K$ への連続全射を考える。tame 関係と wild 部分群の pro-$p$ 条件を先に課せば、残る核は wild 関係語ひとつの閉正規閉包になる。したがって、この商は $G_K$ と位相群として同型である。"
+      ]
+    },
+    {
+      "title": "Lean での定式化",
+      "paragraphs": [
+        "定式化の入口は `JannsenWingberg.Arithmetic.exists_padicFiniteExtension_absoluteGaloisPresentation`。$K$ には非アルキメデス局所体の位相と、$\\mathbb Q_p$ の付値を延長する付値を備える。結論は、表示のパラメータ、tame 商での生成元の指定、自由副有限群からの連続全射を同時に与え、その核を上の条件で特定する。"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "id": "jannsen-wingberg-1982",
+      "type": "article",
+      "author": "Uwe Jannsen and Kay Wingberg",
+      "title": "Die Struktur der absoluten Galoisgruppe 𝔭-adischer Zahlkörper",
+      "journal": "Inventiones mathematicae",
+      "volume": "70",
+      "pages": "71–98",
+      "year": 1982,
+      "doi": "10.1007/BF01393199",
+      "url": "https://epub.uni-regensburg.de/26689/1/jannsen17.pdf"
+    }
+  ],
+  "entries": []
+}

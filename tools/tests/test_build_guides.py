@@ -100,7 +100,9 @@ class GuideTests(unittest.TestCase):
         self.assertNotIn(retired, guides.REPOSITORIES)
         self.assertNotIn("EtaleFundamentalGroupsAndCohomology", guides.REPOSITORIES.values())
         lock = json.loads((ROOT / "site/guides/review-lock.json").read_text(encoding="utf-8"))
-        self.assertEqual(set(lock["dependencyHashes"]), set(guides.REPOSITORIES))
+        with_excerpts = {slug for slug in guides.REPOSITORIES if json.loads(
+            (ROOT / "site/guides" / (slug + ".json")).read_text(encoding="utf-8"))["entries"]}
+        self.assertEqual(set(lock["dependencyHashes"]), with_excerpts)
         self.assertFalse(any(key.startswith(retired + "/") for key in lock["fingerprints"]))
         self.assertTrue(all(key.split("/", 1)[0] in guides.REPOSITORIES
                             for key in lock["fingerprints"]))

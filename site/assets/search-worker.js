@@ -10,16 +10,24 @@ let dataPromise;
 
 async function loadData() {
   const url = new URL(searchUrl || "data/search.json", base);
-  if (!dataPromise) dataPromise = fetch(url).then((response) => {
+  if (dataPromise) return dataPromise;
+  const guides = fetch(new URL("guide-index.json", base)).then((response) => {
+    if (response.status === 404) return []; // The source browser can also be built on its own.
+    if (!response.ok) throw new Error("The library guide index could not be loaded.");
+    return response.json();
+  });
+  const declarations = fetch(url).then((response) => {
     if (!response.ok) throw new Error(response.status === 404 ? "This search snapshot is no longer available. Reload the page to search the latest revision." : "The search index could not be loaded. Please reload the page.");
     return response.json();
-  }).then((data) => {
+  });
+  dataPromise = Promise.all([declarations, guides]).then(([data, guideEntries]) => {
+    entries.push(...guideEntries);
     for (const entry of (Array.isArray(data) ? data : data.entries || [])) entries.push({ ...entry, type: entry.type || "declaration" });
     // Keep the large index and its search work away from the UI thread.
     for (const entry of entries) {
       entry.normalName = String(entry.fullName || entry.name || "").toLowerCase();
       entry.normalShort = entry.normalName.split(".").at(-1);
-      entry.haystack = `${entry.normalName} ${entry.module || ""} ${entry.library || ""} ${entry.kind || ""} ${entry.doc || ""}`.toLowerCase();
+      entry.haystack = `${entry.normalName} ${entry.id || ""} ${entry.module || ""} ${entry.library || ""} ${entry.kind || ""} ${entry.doc || ""}`.toLowerCase();
     }
   }).catch((error) => { dataPromise = null; throw error; });
   return dataPromise;
@@ -34,7 +42,7 @@ function find(pattern, limit, kind) {
     const entry = entries[index];
     if (kind !== "all" && entry.type !== kind) continue;
     if (!terms.every((term) => entry.haystack.includes(term))) continue;
-    let score = entry.type === "library" ? 4 : entry.type === "module" ? 2 : 0;
+    let score = entry.type === "guide" ? 5 : entry.type === "library" ? 4 : entry.type === "module" ? 2 : 0;
     if (entry.normalShort === needle) score += 160;
     else if (entry.normalName === needle) score += 150;
     else if (entry.normalShort.startsWith(needle)) score += 100;
