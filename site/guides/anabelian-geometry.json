@@ -5,7 +5,7 @@
   "summary": "Anabelian geometry seeks to recover algebraic curves from their arithmetic fundamental groups. This library formalizes genus-zero weak reconstruction over finitely generated fields of characteristic zero and geometric slimness.",
   "overview": [
     "Anabelian geometry studies the recovery of schemes from their étale fundamental groups, the profinite groups encoding their finite étale covers. In his [1983 letter to Faltings](https://www.cambridge.org/core/books/geometric-galois-actions/letter-to-g-faltings-translation-into-english/40DF62D52D03CB79DD15DCEA24D85368), Grothendieck proposed that hyperbolic curves over fields finitely generated over $\\mathbb Q$ could be recovered from their fundamental groups together with the projections to the base fields’ absolute Galois groups. A smooth curve of genus $g$ with $r$ geometric punctures is hyperbolic when $2g-2+r>0$. This conjecture was proved by Nakamura for genus-zero curves, Tamagawa for affine curves, and Mochizuki in general.",
-    "This library formalizes the weak reconstruction form of [Nakamura’s theorem](https://doi.org/10.1515/crll.1990.411.205) over fields finitely generated over the rationals: for hyperbolic genus-zero curves, an isomorphism of arithmetic fundamental groups compatible with the base Galois group implies an isomorphism of the curves. It also proves slimness of geometric fundamental groups of hyperbolic curves in characteristic zero: every open subgroup has trivial centralizer in the whole group."
+    "Taking the étale fundamental group sends an isomorphism of curves to an outer isomorphism of profinite groups. The arithmetic results below ask whether this construction recovers the curve or the isomorphism itself. Over an algebraically closed field of characteristic zero, the genus and the number of punctures also determine when the geometric fundamental group is trivial or abelian."
   ],
   "scopeNote": "Genus-zero weak reconstruction over fields finitely generated over the rationals establishes existence of a curve isomorphism. Realization of a prescribed fundamental-group isomorphism and uniqueness in that correspondence remain unfinished, as do general positive-genus reconstruction and positive-characteristic analogues.",
   "references": [
@@ -31,9 +31,34 @@
       "doi": "10.1515/crll.1990.411.205",
       "url": "https://doi.org/10.1515/crll.1990.411.205",
       "note": "Genus-zero reconstruction over finitely generated extensions of the rationals."
+    },
+    {
+      "id": "tamagawa-affine",
+      "type": "journal-article",
+      "author": "Akio Tamagawa",
+      "title": "The Grothendieck conjecture for affine curves",
+      "year": 1997,
+      "journal": "Compositio Mathematica",
+      "volume": "109",
+      "pages": "135–194",
+      "url": "https://doi.org/10.1023/A:1000114400142"
     }
   ],
   "entries": [
+    {
+      "slug": "number-field-affine-etale-isom",
+      "title": "The affine étale Isom theorem over a number field",
+      "kind": "theorem",
+      "source": "literature",
+      "summary": "Taking the full étale fundamental group gives a bijection between curve isomorphisms over $k$ and outer isomorphisms over its absolute Galois group.",
+      "statement": [
+        "Let $k$ be a number field and $U,V$ nonempty affine opens of smooth, proper, geometrically integral curves over $k$. Write $g_U$ for the genus of the compactification of $U$ and $r_U$ for the number of geometric points omitted. Assume $2g_U-2+r_U>0$.",
+        "Choose geometric base points. For $X=U,V$, write $\\Pi_X=\\pi_1^{\\mathrm{\\acute et}}(X)$, $\\Delta_X=\\pi_1^{\\mathrm{\\acute et}}(X_{\\bar k})$, and $G_k=\\operatorname{Gal}(\\bar k/k)$. The arithmetic projection gives $$1\\longrightarrow\\Delta_X\\longrightarrow\\Pi_X\\longrightarrow G_k\\longrightarrow 1.$$ The natural map is a bijection $$\\operatorname{Isom}_k(U,V)\\xrightarrow{\\;\\sim\\;}\\operatorname{Isom}^{\\mathrm{out}}_{G_k}(\\Pi_U,\\Pi_V).$$ On the right, two continuous group isomorphisms commuting with the projections to $G_k$ represent the same class if they differ by conjugation by an element of $\\Delta_V$. Thus every such outer class comes from a unique isomorphism of curves over $k$."
+      ],
+      "references": [
+        "tamagawa-affine"
+      ]
+    },
     {
       "slug": "genus-zero-arithmetic-reconstruction",
       "title": "Grothendieck’s conjecture for genus-zero curves over finitely generated fields",
@@ -64,6 +89,34 @@
       ]
     },
     {
+      "slug": "trivial-and-abelian-fundamental-groups",
+      "title": "Which curves have trivial or abelian fundamental group?",
+      "kind": "theorem",
+      "summary": "Over an algebraically closed field of characteristic zero there are four abelian types. In two of them the étale fundamental group is trivial.",
+      "statement": [
+        "Let $U$ be a nonempty open of a smooth proper connected curve $C$ over an algebraically closed field of characteristic zero. Let $g$ be the genus of $C$ and $r=\\#(C\\setminus U)$. For a geometric point of $U$, put $\\Pi=\\pi_1^{\\mathrm{\\acute et}}(U)$. Then $$\\Pi=1\\quad\\Longleftrightarrow\\quad g=0\\text{ and }r\\leq1.$$ These two cases are the projective line and the affine line.",
+        "The abelian cases are exactly $$\\Pi\\text{ is abelian}\\quad\\Longleftrightarrow\\quad (g,r)\\in\\{(0,0),(0,1),(0,2),(1,0)\\}.$$ The additional cases are the twice-punctured projective line and a proper genus-one curve."
+      ],
+      "history": [
+        "For the fundamental group and geometric comparison, see SGA 1."
+      ],
+      "references": [
+        "sga1"
+      ],
+      "lean": [
+        {
+          "path": "Nyll/AnabelianGeometry/GeometricFundamentalGroup/TrivialityClassification.lean",
+          "name": "AnabelianGeometry.GeometricFundamentalGroup.subsingleton_fundamentalGroup_iff_genus_zero_boundary_le_one",
+          "show": true
+        },
+        {
+          "path": "Nyll/AnabelianGeometry/GeometricFundamentalGroup/AbelianityClassification.lean",
+          "name": "AnabelianGeometry.GeometricFundamentalGroup.isMulCommutative_fundamentalGroup_iff",
+          "show": true
+        }
+      ]
+    },
+    {
       "slug": "hyperbolic-slimness",
       "title": "Slimness of geometric fundamental groups of hyperbolic curves",
       "kind": "theorem",
@@ -88,6 +141,34 @@
         {
           "path": "Nyll/AnabelianGeometry/GeometricFundamentalGroup/OpenCurveSlim.lean",
           "name": "AnabelianGeometry.isSlim_fundamentalGroup_open_hyperbolic"
+        }
+      ]
+    },
+    {
+      "slug": "torsion-free-curve-fundamental-groups",
+      "title": "Torsion-freeness of geometric fundamental groups",
+      "kind": "theorem",
+      "summary": "The full geometric étale fundamental group of a smooth curve over an algebraically closed field of characteristic zero has no nonidentity element of finite order.",
+      "statement": [
+        "Let $X$ be a smooth connected curve over an algebraically closed field of characteristic zero, and choose a geometric point $x$. For $\\gamma\\in\\pi_1^{\\mathrm{\\acute et}}(X,x)$ and any integer $n\\geq1$, $$\\gamma^n=1\\quad\\Longrightarrow\\quad\\gamma=1.$$ This holds in every genus and for both proper and open curves.",
+        "For the proper case the Lean statement uses a smooth proper curve model. The open case uses a normal integral, locally Noetherian and quasi-compact open curve with nonempty boundary in such a model, with a quasi-compact and quasi-separated open immersion."
+      ],
+      "history": [
+        "SGA 1 supplies the geometric étale fundamental group used in the statement."
+      ],
+      "references": [
+        "sga1"
+      ],
+      "lean": [
+        {
+          "path": "Nyll/AnabelianGeometry/GeometricFundamentalGroup/ProperCurveTorsionFree.lean",
+          "name": "AnabelianGeometry.isTorsionFreeGroup_fundamentalGroup_proper_curve",
+          "show": true
+        },
+        {
+          "path": "Nyll/AnabelianGeometry/GeometricFundamentalGroup/OpenCurveTorsionFree.lean",
+          "name": "AnabelianGeometry.isTorsionFreeGroup_fundamentalGroup_open_curve",
+          "show": true
         }
       ]
     }
