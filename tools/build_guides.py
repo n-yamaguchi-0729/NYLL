@@ -373,10 +373,8 @@ def entry_page(guide: dict, entry: dict, snapshot: dict | None, site_url: str) -
         links = "".join(f'<li><a href="{e(s["declaration"]["sourceUrl"])}"><code>{e(s["declaration"]["name"])}</code></a></li>'
                         for s in linked)
         related = f'<details class="related-sources"><summary>Related Lean sources</summary><ul>{links}</ul></details>'
-    if entry.get("source") == "literature":
-        refs = [ref for ref in guide["references"] if ref["id"] in entry["references"]]
-        evidence = f'<section class="guide-section"><h2>References</h2>{bibliography(refs)}</section>'
-    else:
+    evidence = ""
+    if visible:
         evidence = f'''<section id="lean" class="guide-section"><h2>Lean code</h2>{''.join(source_block(s) for s in visible)}{related}</section>
 <p class="source-version">Published source: <a href="{repo_url}/commit/{snapshot['revision']}">{snapshot['revision'][:8]}</a>.</p>'''
     content = f'''<header class="guide-hero"><h1>{e(entry['title'])}</h1><p class="lead">{inline(entry['summary'])}</p></header>
