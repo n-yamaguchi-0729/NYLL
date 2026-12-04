@@ -252,8 +252,14 @@ def validate_guide(data: dict) -> None:
             relative = Path(target["path"])
             if relative.is_absolute() or ".." in relative.parts or not target["path"].startswith("Nyll/") or relative.suffix != ".lean":
                 raise SourceError(f"Invalid source path: {target['path']}")
+            if "statementOnly" in target and not isinstance(target["statementOnly"], bool):
+                raise SourceError(f"Expected a boolean statementOnly flag: {target['name']}")
             if "show" in target and not isinstance(target["show"], bool):
                 raise SourceError(f"Expected a boolean show flag: {target['name']}")
+
+    for old_slug, new_slug in data.get("redirects", {}).items():
+        if not SLUG.fullmatch(old_slug) or old_slug in seen or new_slug not in seen:
+            raise SourceError(f"Invalid guide redirect: {slug}/{old_slug}")
 
 
 def declaration_fingerprint(declaration: dict, imports: list[str]) -> str:
@@ -308,6 +314,7 @@ def extract(guide: dict, sources: Path, fetch: bool) -> tuple[list[dict], dict]:
             key = f"{guide['slug']}/{entry['slug']}/{target['name']}"
             fingerprints[key] = declaration_fingerprint(decl, module["imports"])
             selected.append({"declaration": decl, "module": module, "show": target.get("show", False),
+                             "statementOnly": target.get("statementOnly", False),
                              "nyllUrl": f"{NYLL}/blob/{origin}/{quote(path)}#L{decl['line']}-L{decl['endLine']}"})
         entries.append({**entry, "selected": selected})
     return entries, {"repository": repo, "revision": revision, "nyllRevision": origin,
@@ -355,7 +362,8 @@ def source_block(selected: dict) -> str:
     context = "\n\n".join(c["source"] for c in decl["context"])
     notices = "\n\n".join(n["text"] for n in module.get("attribution", {}).get("notices", []))
     # Definition values carry mathematical content, unlike theorem proofs.
-    code = decl["source"] if decl["kind"] in {"def", "abbrev"} else decl["statement"]
+    show_body = decl["kind"] in {"def", "abbrev"} and not selected.get("statementOnly")
+    code = decl["source"] if show_body else decl["statement"]
     details = f'<details><summary>In-scope Lean context</summary><pre><code class="language-lean">{e(context)}</code></pre></details>' if context else ""
     full = "" if code.strip() == decl["source"].strip() else f'<details><summary>Full declaration and proof</summary><pre><code class="language-lean">{e(decl["source"])}</code></pre></details>'
     credits = f'<details><summary>Source credits and license</summary><pre>{e(notices)}</pre></details>' if notices else ""
@@ -500,6 +508,16 @@ def build(root: Path, output: Path, sources: Path, fetch: bool = False, write_lo
             target = checked_output_path(output, entry_route + "index.html")
             pages[target] = entry_page(guide, entry, snapshots.get(guide["slug"]), site_url)
             urls.append(site_url + entry_route)
+        for old_slug, new_slug in guide.get("redirects", {}).items():
+            target = checked_output_path(output, route + old_slug + "/index.html")
+            relative = f"../{new_slug}/"
+            title = next(entry["title"] for entry in entries if entry["slug"] == new_slug)
+            pages[target] = (
+                '<!doctype html><html lang="en"><meta charset="utf-8">'
+                f'<title>{e(title)}</title><link rel="canonical" href="{e(site_url + route + new_slug + "/")}">'
+                f'<meta http-equiv="refresh" content="0;url={relative}">'
+                f'<p><a href="{relative}">{e(title)}</a></p></html>'
+            )
     obsolete = previous_guide_pages(output, site_url) - pages.keys()
     for relative in ("sitemap-guides.xml", "sitemap-source.xml", "sitemap.xml", "guide-sources.json", "guide-index.json"):
         checked_output_path(output, relative)

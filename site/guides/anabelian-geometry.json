@@ -5,7 +5,7 @@
   "summary": "Anabelian geometry seeks to recover algebraic curves from their arithmetic fundamental groups. This library formalizes genus-zero weak reconstruction over finitely generated fields of characteristic zero and geometric slimness.",
   "overview": [
     "Anabelian geometry studies the recovery of schemes from their étale fundamental groups, the profinite groups encoding their finite étale covers. In his [1983 letter to Faltings](https://www.cambridge.org/core/books/geometric-galois-actions/letter-to-g-faltings-translation-into-english/40DF62D52D03CB79DD15DCEA24D85368), Grothendieck proposed that hyperbolic curves over fields finitely generated over $\\mathbb Q$ could be recovered from their fundamental groups together with the projections to the base fields’ absolute Galois groups. A smooth curve of genus $g$ with $r$ geometric punctures is hyperbolic when $2g-2+r>0$. This conjecture was proved by Nakamura for genus-zero curves, Tamagawa for affine curves, and Mochizuki in general.",
-    "Taking the étale fundamental group sends an isomorphism of curves to an outer isomorphism of profinite groups. The arithmetic results below ask whether this construction recovers the curve or the isomorphism itself. Over an algebraically closed field of characteristic zero, the genus and the number of punctures also determine when the geometric fundamental group is trivial or abelian."
+    "Write $\\Delta_U$ for the geometric fundamental group of $U$. The arithmetic projection $\\pi_1(U)\\to G_k$ still carries information about the curve after one passes to quotients of $\\Delta_U$. The results below treat the full group, a geometrically three-step solvable quotient, and two kinds of metabelian quotient. The conclusion ranges from recovering the underlying scheme to realizing a prescribed outer isomorphism by a unique curve isomorphism."
   ],
   "scopeNote": "Genus-zero weak reconstruction over fields finitely generated over the rationals establishes existence of a curve isomorphism. Realization of a prescribed fundamental-group isomorphism and uniqueness in that correspondence remain unfinished, as do general positive-genus reconstruction and positive-characteristic analogues.",
   "references": [
@@ -42,6 +42,14 @@
       "volume": "109",
       "pages": "135–194",
       "url": "https://doi.org/10.1023/A:1000114400142"
+    },
+    {
+      "id": "nyll-reconstruction",
+      "type": "software",
+      "author": "Naganori Yamaguchi",
+      "title": "Anabelian Geometry in NYLL",
+      "year": 2026,
+      "url": "https://github.com/n-yamaguchi-0729/AnabelianGeometry"
     }
   ],
   "entries": [
@@ -49,7 +57,6 @@
       "slug": "number-field-affine-etale-isom",
       "title": "The affine étale Isom theorem over a number field",
       "kind": "theorem",
-      "source": "literature",
       "summary": "Taking the full étale fundamental group gives a bijection between curve isomorphisms over $k$ and outer isomorphisms over its absolute Galois group.",
       "statement": [
         "Let $k$ be a number field and $U,V$ nonempty affine opens of smooth, proper, geometrically integral curves over $k$. Write $g_U$ for the genus of the compactification of $U$ and $r_U$ for the number of geometric points omitted. Assume $2g_U-2+r_U>0$.",
@@ -57,120 +64,149 @@
       ],
       "references": [
         "tamagawa-affine"
+      ],
+      "history": [
+        "Tamagawa proved the affine reconstruction theorem over fields finitely generated over the rationals."
+      ],
+      "lean": [
+        {
+          "path": "Nyll/AnabelianGeometry/GrothendieckConjecture/Full/NumberField/AffineCurves/NumberFieldFullAffineIsom.lean",
+          "name": "AnabelianGeometry.ArithmeticIsomorphisms.numberFieldEtaleAffineCurveIsomEquiv",
+          "statementOnly": true
+        }
       ]
     },
     {
-      "slug": "genus-zero-arithmetic-reconstruction",
-      "title": "Grothendieck’s conjecture for genus-zero curves over finitely generated fields",
+      "slug": "mixed-quotient-finitely-generated-fields",
+      "title": "Mixed-quotient reconstruction over finitely generated fields",
       "kind": "theorem",
-      "summary": "The weak reconstruction form of Grothendieck’s anabelian conjecture: over a field finitely generated over the rationals, the arithmetic fundamental group determines a hyperbolic genus-zero curve up to isomorphism.",
+      "summary": "With at least three geometric punctures on the source, a marked mixed isomorphism determines a unique curve isomorphism realizing its action on the full geometric abelianization.",
       "statement": [
-        "Let $k$ be a field finitely generated over $\\mathbb Q$ and let $C_1,C_2$ be smooth proper geometrically integral curves over $k$ of geometric genus $0$. Let $U_i\\subset C_i$ be nonempty opens with $r_i=\\#(C_{i,\\bar k}\\setminus U_{i,\\bar k})\\ge3$. Choose geometric points $x_i$ and the corresponding arithmetic projections $p_i:\\pi_1^{\\mathrm{\\acute et}}(U_i,x_i)\\to G_k$. If a continuous group isomorphism $\\alpha$ satisfies",
-        "$$\\alpha:\\pi_1^{\\mathrm{\\acute et}}(U_1,x_1)\\xrightarrow{\\sim}\\pi_1^{\\mathrm{\\acute et}}(U_2,x_2),\\qquad p_2\\circ\\alpha=p_1,$$",
-        "then there exists a $k$-scheme isomorphism $U_1\\cong U_2$.",
-        "For $U_S=\\mathbb P^1_k\\setminus S$ and $U_T=\\mathbb P^1_k\\setminus T$, where $S,T\\subset\\mathbb P^1(k)$ are finite sets with at least three elements, the rational-configuration theorem gives more: a bijection $\\sigma:S\\to T$, an element $f\\in\\mathrm{GL}_2(k)$ with $[f](p)=\\sigma(p)$ for every $p\\in S$, and the induced isomorphism of the opens. It also constructs a geometric fundamental-group isomorphism compatible with $\\alpha$ that carries the inertia group at $p$ to a conjugate of the inertia group at $\\sigma(p)$.",
-        "This is weak reconstruction: existence of a curve isomorphism. Realization of the prescribed $\\alpha$ by a unique curve isomorphism is the stronger Isom correspondence and remains unfinished."
+        "Let $k$ be finitely generated over $\\mathbb Q$. Let $U,V$ be integral quasi-compact, quasi-separated opens of smooth proper geometrically connected curves over $k$. Suppose that the compactification of $U$ has at least three geometric points outside $U$.",
+        "Let $\\Delta$ be the geometric fundamental group and $\\Sigma$ a set containing a prime. The mixed quotient retains the entire first abelian layer $\\Delta^{\\mathrm{ab}}$. In the second layer it retains the maximal pro-$\\Sigma$ quotient of the abelianization of the closed commutator subgroup. The arithmetic group retains its projection to $G_k$.",
+        "Every continuous isomorphism of the two arithmetic mixed quotients commuting with their projections to $G_k$ determines a unique $k$-isomorphism $f:U\\to V$ whose action on the full geometric abelianizations is the action specified by the mixed isomorphism."
       ],
-      "history": [
-        "Nakamura’s 1990 paper treats punctured projective lines over fields finitely generated over the rationals. The selected Lean statements establish the weak reconstruction form over these fields."
+      "lean": [
+        {
+          "path": "Nyll/AnabelianGeometry/GrothendieckConjecture/MStep/NumberField/MixedQuotient/PuncturedCurves/FinitelyGeneratedMixedPuncturedCurveReconstruction.lean",
+          "name": "AnabelianGeometry.ArithmeticIsomorphisms.finitelyGeneratedMixedCurveReconstruction_of_isSepClosure"
+        }
       ],
       "references": [
+        "nyll-reconstruction"
+      ],
+      "history": [
+        "The links below identify the formal statements and their hypotheses."
+      ]
+    },
+    {
+      "slug": "mixed-quotient-finite-fields",
+      "title": "Mixed-quotient reconstruction over finite fields",
+      "kind": "theorem",
+      "summary": "A marked mixed isomorphism reconstructs a semilinear curve isomorphism and realizes the prescribed map on the first arithmetic quotient up to geometric conjugation.",
+      "statement": [
+        "Let $U,V$ be hyperbolic open curves in smooth proper geometrically integral models over a finite field $k$. Suppose that $U$ has at least three geometric punctures and $\\Sigma$ contains a prime different from $\\operatorname{char}k$.",
+        "Let $\\Delta$ be the geometric fundamental group and $\\Sigma$ a set containing a prime. The mixed quotient retains the entire first abelian layer $\\Delta^{\\mathrm{ab}}$. In the second layer it retains the maximal pro-$\\Sigma$ quotient of the abelianization of the closed commutator subgroup. The arithmetic group retains its projection to $G_k$.",
+        "A marked isomorphism over the arithmetic projection yields a semilinear isomorphism of the curves inducing the prescribed correspondence of closed points. On the first geometric abelian kernel its map agrees exactly with the input. On the first arithmetic quotient the two maps differ by conjugation by a single geometric element."
+      ],
+      "lean": [
+        {
+          "path": "Nyll/AnabelianGeometry/GrothendieckConjecture/MStep/FiniteField/MixedQuotient/AffineCurves/MixedAffineCurveReconstruction.lean",
+          "name": "AnabelianGeometry.FiniteField.finiteField_mixed_reconstruction"
+        },
+        {
+          "path": "Nyll/AnabelianGeometry/GrothendieckConjecture/MStep/FiniteField/MixedQuotient/AffineCurves/MixedAffineCurveReconstruction.lean",
+          "name": "AnabelianGeometry.FiniteField.finiteFieldMixedReconstructionStatement",
+          "show": false
+        }
+      ],
+      "references": [
+        "nyll-reconstruction"
+      ],
+      "history": [
+        "The links below identify the formal statements and their hypotheses."
+      ]
+    },
+    {
+      "slug": "three-step-affine-finitely-generated-fields",
+      "title": "Affine reconstruction from the three-step quotient over finitely generated fields",
+      "kind": "theorem",
+      "summary": "A three-step arithmetic isomorphism determines a unique curve isomorphism through its action on geometric abelianization. This includes the weak reconstruction of punctured genus-zero curves.",
+      "statement": [
+        "Let $k$ be finitely generated over $\\mathbb Q$. Let $U,V$ be nonempty affine opens of smooth proper geometrically integral curves over $k$, with $U$ hyperbolic. Divide the geometric fundamental group by the third term obtained by iterating the closed commutator subgroup. The resulting arithmetic quotient still maps to $G_k$.",
+        "For a set $\\Sigma$ containing a prime, let $a$ send a marked outer three-step isomorphism to its induced action on the full geometric abelianizations. The theorem gives a bijection $$\\operatorname{Isom}_k(U,V)\\;\\xrightarrow{\\ \\sim\\ }\\;\\operatorname{im}(a).$$ Thus a prescribed action in this image is realized by exactly one curve isomorphism.",
+        "When the compactifications have genus zero and at least three points are removed, the opens are affine and hyperbolic. An isomorphism of their full arithmetic fundamental groups over $G_k$ descends to the three-step quotient and gives, in particular, a $k$-isomorphism of curves. The genus-zero weak reconstruction statement is linked below."
+      ],
+      "lean": [
+        {
+          "path": "Nyll/AnabelianGeometry/GrothendieckConjecture/MStep/NumberField/ThreeStep/AffineCurves/NumberFieldThreeStepAffineIsom.lean",
+          "name": "AnabelianGeometry.ArithmeticIsomorphisms.finitelyGeneratedEtaleThreeStepAffineCurveIsomEquiv"
+        },
+        {
+          "path": "Nyll/AnabelianGeometry/GrothendieckConjecture/Full/GenusZero/PuncturedCurves/GenusZeroWeakIsom.lean",
+          "name": "AnabelianGeometry.WeightFiltration.exists_schemeIso_of_genusZero_arithmeticFundamentalGroupEquiv",
+          "show": false
+        }
+      ],
+      "references": [
+        "nyll-reconstruction",
         "nakamura-punctured-lines"
       ],
-      "lean": [
-        {
-          "path": "Nyll/AnabelianGeometry/WeightFiltration/GenusZeroNakamura.lean",
-          "name": "AnabelianGeometry.WeightFiltration.exists_schemeIso_of_genusZero_arithmeticFundamentalGroupEquiv"
-        },
-        {
-          "path": "Nyll/AnabelianGeometry/WeightFiltration/RationalConfigurationNakamura.lean",
-          "name": "AnabelianGeometry.WeightFiltration.exists_projectiveTransformation_with_inertia_of_arithmeticFundamentalGroupEquiv"
-        }
+      "history": [
+        "The links below identify the formal statements and their hypotheses."
       ]
     },
     {
-      "slug": "trivial-and-abelian-fundamental-groups",
-      "title": "Which curves have trivial or abelian fundamental group?",
+      "slug": "three-step-affine-finite-fields",
+      "title": "Affine reconstruction from the three-step quotient over finite fields",
       "kind": "theorem",
-      "summary": "Over an algebraically closed field of characteristic zero there are four abelian types. In two of them the étale fundamental group is trivial.",
+      "summary": "The arithmetic geometrically three-step quotient determines a smooth affine hyperbolic curve over a finite field up to scheme isomorphism.",
       "statement": [
-        "Let $U$ be a nonempty open of a smooth proper connected curve $C$ over an algebraically closed field of characteristic zero. Let $g$ be the genus of $C$ and $r=\\#(C\\setminus U)$. For a geometric point of $U$, put $\\Pi=\\pi_1^{\\mathrm{\\acute et}}(U)$. Then $$\\Pi=1\\quad\\Longleftrightarrow\\quad g=0\\text{ and }r\\leq1.$$ These two cases are the projective line and the affine line.",
-        "The abelian cases are exactly $$\\Pi\\text{ is abelian}\\quad\\Longleftrightarrow\\quad (g,r)\\in\\{(0,0),(0,1),(0,2),(1,0)\\}.$$ The additional cases are the twice-punctured projective line and a proper genus-one curve."
-      ],
-      "history": [
-        "For the fundamental group and geometric comparison, see SGA 1."
-      ],
-      "references": [
-        "sga1"
+        "Let $U,V$ be smooth geometrically integral affine curves over a finite field $k$, with geometric base points, and suppose that $U$ is hyperbolic. Write $\\Pi_U^{(3)}$ for the arithmetic fundamental group with its geometric kernel replaced by its maximal three-step solvable quotient.",
+        "If a continuous isomorphism $\\Pi_U^{(3)}\\simeq\\Pi_V^{(3)}$ commutes with the projections to $G_k$, then there exists an isomorphism of schemes $U\\simeq V$. This weak form requires neither a chosen compactification in the input nor three punctures."
       ],
       "lean": [
         {
-          "path": "Nyll/AnabelianGeometry/GeometricFundamentalGroup/TrivialityClassification.lean",
-          "name": "AnabelianGeometry.GeometricFundamentalGroup.subsingleton_fundamentalGroup_iff_genus_zero_boundary_le_one",
-          "show": true
-        },
-        {
-          "path": "Nyll/AnabelianGeometry/GeometricFundamentalGroup/AbelianityClassification.lean",
-          "name": "AnabelianGeometry.GeometricFundamentalGroup.isMulCommutative_fundamentalGroup_iff",
-          "show": true
+          "path": "Nyll/AnabelianGeometry/GrothendieckConjecture/MStep/FiniteField/ThreeStep/AffineCurves/ThreeStepAffineCurveReconstruction.lean",
+          "name": "AnabelianGeometry.FiniteField.finiteField_threeStep_smoothAffine_scheme_isomorphism"
         }
+      ],
+      "references": [
+        "nyll-reconstruction"
+      ],
+      "history": [
+        "The links below identify the formal statements and their hypotheses."
       ]
     },
     {
-      "slug": "hyperbolic-slimness",
-      "title": "Slimness of geometric fundamental groups of hyperbolic curves",
+      "slug": "pro-ell-metabelian-genus-zero",
+      "title": "The pro-ℓ metabelian Isom theorem for punctured genus-zero curves",
       "kind": "theorem",
-      "summary": "Every open subgroup of a geometric hyperbolic curve’s fundamental group has trivial centralizer, for both proper and punctured curves in characteristic zero.",
+      "summary": "For a single prime $\\ell$, each marked outer isomorphism of the geometrically pro-$\\ell$ metabelian groups is induced by exactly one curve isomorphism over the base field.",
       "statement": [
-        "Let $K$ be algebraically closed of characteristic $0$ and let $C$ be a smooth proper curve model of genus $g$. For $X=C$, assume $g\\ge2$. Alternatively, let $j:X\\hookrightarrow C$ be an open immersion with nonempty finite boundary of size $r$ and assume $2g+r-2>0$. In the open-curve statement, $X$ is integral, normal, locally Noetherian and quasi-compact, and $j$ is quasi-compact and quasi-separated.",
-        "For any geometric point $\\xi$ of $X$, put $G=\\pi_1^{\\mathrm{\\acute et}}(X,\\xi)$. Then",
-        "$$\\forall\\,H\\le G\\text{ open},\\qquad C_G(H)=\\{1\\}.$$",
-        "This is slimness. The quantifier includes all open subgroups, including nonnormal ones."
-      ],
-      "history": [
-        "SGA 1 develops the equivalence between finite étale covering theory and fundamental groups used in these proofs. The centralizer statement concerns geometric groups over algebraically closed fields; arithmetic reconstruction additionally uses the Galois action."
-      ],
-      "references": [
-        "sga1"
+        "Let $k$ be finitely generated over $\\mathbb Q$, let $U,V$ be hyperbolic genus-zero curves over $k$, and fix a prime $\\ell$. Replace each geometric fundamental group by its maximal pro-$\\ell$ metabelian quotient. Write $\\Pi_U^{\\mathrm{met},\\ell}$ for the resulting marked arithmetic group.",
+        "For geometric base points the natural map is bijective: $$\\operatorname{Isom}_k(U,V)\\;\\xrightarrow{\\ \\sim\\ }\\;\\operatorname{Isom}^{\\mathrm{out}}_{G_k}\\!\\left(\\Pi_U^{\\mathrm{met},\\ell},\\Pi_V^{\\mathrm{met},\\ell}\\right).$$ The target identifies isomorphisms differing by geometric inner conjugation. The curve isomorphism realizes the specified outer class."
       ],
       "lean": [
         {
-          "path": "Nyll/AnabelianGeometry/GeometricFundamentalGroup/ProperCurveSlim.lean",
-          "name": "AnabelianGeometry.isSlim_fundamentalGroup_proper_hyperbolic"
+          "path": "Nyll/AnabelianGeometry/GrothendieckConjecture/MStep/GenusZero/Metabelian/PuncturedCurves/PuncturedGenusZeroIsom.lean",
+          "name": "AnabelianGeometry.WeightFiltration.genusZeroProPMetabelianIsomEquiv"
         },
         {
-          "path": "Nyll/AnabelianGeometry/GeometricFundamentalGroup/OpenCurveSlim.lean",
-          "name": "AnabelianGeometry.isSlim_fundamentalGroup_open_hyperbolic"
+          "path": "Nyll/AnabelianGeometry/GrothendieckConjecture/MStep/GenusZero/Metabelian/PuncturedCurves/PuncturedGenusZeroIsom.lean",
+          "name": "AnabelianGeometry.WeightFiltration.existsUnique_genusZeroCurveIso_realizing",
+          "show": false
         }
-      ]
-    },
-    {
-      "slug": "torsion-free-curve-fundamental-groups",
-      "title": "Torsion-freeness of geometric fundamental groups",
-      "kind": "theorem",
-      "summary": "The full geometric étale fundamental group of a smooth curve over an algebraically closed field of characteristic zero has no nonidentity element of finite order.",
-      "statement": [
-        "Let $X$ be a smooth connected curve over an algebraically closed field of characteristic zero, and choose a geometric point $x$. For $\\gamma\\in\\pi_1^{\\mathrm{\\acute et}}(X,x)$ and any integer $n\\geq1$, $$\\gamma^n=1\\quad\\Longrightarrow\\quad\\gamma=1.$$ This holds in every genus and for both proper and open curves.",
-        "For the proper case the Lean statement uses a smooth proper curve model. The open case uses a normal integral, locally Noetherian and quasi-compact open curve with nonempty boundary in such a model, with a quasi-compact and quasi-separated open immersion."
-      ],
-      "history": [
-        "SGA 1 supplies the geometric étale fundamental group used in the statement."
       ],
       "references": [
-        "sga1"
+        "nyll-reconstruction"
       ],
-      "lean": [
-        {
-          "path": "Nyll/AnabelianGeometry/GeometricFundamentalGroup/ProperCurveTorsionFree.lean",
-          "name": "AnabelianGeometry.isTorsionFreeGroup_fundamentalGroup_proper_curve",
-          "show": true
-        },
-        {
-          "path": "Nyll/AnabelianGeometry/GeometricFundamentalGroup/OpenCurveTorsionFree.lean",
-          "name": "AnabelianGeometry.isTorsionFreeGroup_fundamentalGroup_open_curve",
-          "show": true
-        }
+      "history": [
+        "The links below identify the formal statements and their hypotheses."
       ]
     }
-  ]
+  ],
+  "redirects": {
+    "genus-zero-arithmetic-reconstruction": "three-step-affine-finitely-generated-fields"
+  }
 }

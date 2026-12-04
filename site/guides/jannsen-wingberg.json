@@ -37,7 +37,6 @@
       "slug": "absolute-galois-presentation",
       "title": "A presentation of the absolute Galois group",
       "kind": "theorem",
-      "source": "literature",
       "summary": "For $p>2$, a finite extension of $\\mathbb Q_p$ of degree $n$ has an absolute Galois group with $n+3$ generators and two defining relations, subject to a pro-$p$ condition.",
       "statement": [
         "Let $K/\\mathbb Q_p$ be finite with $p>2$, write $G_K=\\operatorname{Gal}(K^{\\mathrm{sep}}/K)$, and let $q$ be the size of the residue field.",
@@ -47,13 +46,21 @@
       ],
       "references": [
         "jannsen-wingberg-1982"
+      ],
+      "lean": [
+        {
+          "path": "Nyll/JannsenWingberg/Arithmetic/AbsoluteGaloisPresentation.lean",
+          "name": "JannsenWingberg.Arithmetic.exists_padicFiniteExtension_absoluteGaloisPresentation"
+        }
+      ],
+      "history": [
+        "The reference is listed in the library bibliography."
       ]
     },
     {
       "slug": "wild-inertia-splitting",
       "title": "Splitting off wild inertia",
       "kind": "theorem",
-      "source": "literature",
       "summary": "For a finite extension of $\\mathbb Q_p$, the projection onto the tame Galois group admits a continuous section. Choosing one expresses $G_K$ as a semidirect product.",
       "statement": [
         "Let $K/\\mathbb Q_p$ be finite, let $K^{\\mathrm t}$ be its maximal tamely ramified extension in a fixed separable closure, and write $W_K=\\operatorname{Gal}(K^{\\mathrm{sep}}/K^{\\mathrm t})$ and $T_K=\\operatorname{Gal}(K^{\\mathrm t}/K)$. The exact sequence $$1\\longrightarrow W_K\\longrightarrow G_K\\xrightarrow{\\pi} T_K\\longrightarrow 1$$ admits a continuous homomorphism $s:T_K\\to G_K$ with $\\pi\\circ s=\\mathrm{id}$. In particular, $s$ lifts arithmetic Frobenius and the chosen generator of tame inertia simultaneously.",
@@ -61,13 +68,21 @@
       ],
       "references": [
         "kuhlmann-pank-roquette"
+      ],
+      "lean": [
+        {
+          "path": "Nyll/JannsenWingberg/Arithmetic/PadicWildTameDecomposition.lean",
+          "name": "JannsenWingberg.exists_padicFiniteExtension_wildTame_semidirectProduct_equiv"
+        }
+      ],
+      "history": [
+        "The reference is listed in the library bibliography."
       ]
     },
     {
       "slug": "cyclotomic-fixed-depth",
       "title": "The last layer of roots of unity fixed by wild inertia",
       "kind": "theorem",
-      "source": "literature",
       "summary": "For odd $p$, the intersection of wild inertia with a finite-index subgroup fixes the $p$-power roots of unity up to a precise finite level.",
       "statement": [
         "Fix an odd prime $p$ and a separable closure of $\\mathbb Q_p$. Let $W_p$ be wild inertia, let $U\\leq G_{\\mathbb Q_p}$ have finite index, and let $\\mu_{p^n}$ be the group of $p^n$th roots of unity in the chosen closure.",
@@ -75,6 +90,15 @@
       ],
       "references": [
         "jannsen-wingberg-1982"
+      ],
+      "lean": [
+        {
+          "path": "Nyll/JannsenWingberg/Arithmetic/WildCyclotomicFixedDepth.lean",
+          "name": "JannsenWingberg.CyclotomicMarking.exists_padicWild_intersection_fixed_depth"
+        }
+      ],
+      "history": [
+        "The reference is listed in the library bibliography."
       ]
     }
   ]
