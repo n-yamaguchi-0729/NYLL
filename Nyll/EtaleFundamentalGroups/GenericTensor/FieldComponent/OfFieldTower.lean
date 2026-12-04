@@ -1,10 +1,12 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.GenericTensor.IntegralClosure.Product
+public import Nyll.EtaleFundamentalGroups.Kummer.GenericTensor.IntegralClosure.Product
 
 /-!
 # The tensor component selected by an existing field-tower action
@@ -18,6 +20,8 @@ has been embedded in the chosen normalization field.  The component and its
 comparison equivalence are constructed from that action; neither is an
 additional choice or an assumed comparison.
 -/
+
+@[expose] public section
 
 noncomputable section
 

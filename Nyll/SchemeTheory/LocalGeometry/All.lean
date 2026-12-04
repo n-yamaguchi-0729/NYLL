@@ -41,6 +41,7 @@ public import Nyll.SchemeTheory.LocalGeometry.SmoothPrimeFiberCharts
 public import Nyll.SchemeTheory.LocalGeometry.IntegralNoetherian
 public import Nyll.SchemeTheory.LocalGeometry.OpenIrreducibleComponents
 public import Nyll.SchemeTheory.LocalGeometry.StalkPullbackLocalization
+public import Nyll.SchemeTheory.LocalGeometry.ConstantPullbackStalkEvaluation
 public import Nyll.SchemeTheory.LocalGeometry.DenseAlgebraicallyClosedSections
 public import Nyll.SchemeTheory.LocalGeometry.IntegralSmooth
 public import Nyll.SchemeTheory.LocalGeometry.SmoothDVRStalk
@@ -53,5 +54,6 @@ public import Nyll.SchemeTheory.LocalGeometry.RationalSectionFieldPoints
 public import Nyll.SchemeTheory.LocalGeometry.ImmersionToField
 public import Nyll.SchemeTheory.LocalGeometry.SectionsEqualOfStalkKernels
 public import Nyll.SchemeTheory.LocalGeometry.SinglePointFillingOpen
+public import Nyll.SchemeTheory.LocalGeometry.ClosedCuspOriginalResidueField
 
 /-! Canonical aggregate for SchemeTheory.LocalGeometry. -/

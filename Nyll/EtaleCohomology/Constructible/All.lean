@@ -1,49 +1,51 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleCohomology.Constructible.LocallyConstant
-import Nyll.EtaleCohomology.Constructible.LocallyConstantProducts
-import Nyll.EtaleCohomology.Constructible.TopologicalStratification
-import Nyll.EtaleCohomology.Constructible.Stratification
-import Nyll.EtaleCohomology.Constructible.GeometricStratification
-import Nyll.EtaleCohomology.Constructible.Basic
-import Nyll.EtaleCohomology.Constructible.Restriction
-import Nyll.EtaleCohomology.Constructible.Pullback
-import Nyll.EtaleCohomology.Constructible.FiniteEtaleSheaf
-import Nyll.EtaleCohomology.Constructible.FiniteLocallyConstantSet
-import Nyll.EtaleCohomology.Constructible.ModuleUnderlying
-import Nyll.EtaleCohomology.Constructible.LocalRepresenters
-import Nyll.EtaleCohomology.Constructible.AffineLocalRepresenter
-import Nyll.EtaleCohomology.Constructible.SigmaRepresenter
-import Nyll.EtaleCohomology.Constructible.RepresenterAction
-import Nyll.EtaleCohomology.Constructible.SpecLocalRepresenter
-import Nyll.EtaleCohomology.Constructible.AffineRepresenterCoaction
-import Nyll.EtaleCohomology.Constructible.RepresenterDescent
-import Nyll.EtaleCohomology.Constructible.RepresenterIso
-import Nyll.EtaleCohomology.Constructible.AffineRepresentability
-import Nyll.EtaleCohomology.Constructible.LocalRepresenterGluing
-import Nyll.EtaleCohomology.Constructible.GluedRepresentability
-import Nyll.EtaleCohomology.Constructible.Representability
-import Nyll.EtaleCohomology.Constructible.FiniteLocallyConstantEquivalence
-import Nyll.EtaleCohomology.Constructible.FiniteCoverTrivialization
-import Nyll.EtaleCohomology.Constructible.FiniteModuleTrivialization
-import Nyll.EtaleCohomology.Constructible.Monodromy
-import Nyll.EtaleCohomology.Constructible.ModuleMonodromy
+public import Nyll.EtaleCohomology.Constructible.LocallyConstant
+public import Nyll.EtaleCohomology.Constructible.LocallyConstantProducts
+public import Nyll.EtaleCohomology.Constructible.TopologicalStratification
+public import Nyll.EtaleCohomology.Constructible.Stratification
+public import Nyll.EtaleCohomology.Constructible.GeometricStratification
+public import Nyll.EtaleCohomology.Constructible.Basic
+public import Nyll.EtaleCohomology.Constructible.Restriction
+public import Nyll.EtaleCohomology.Constructible.Pullback
+public import Nyll.EtaleCohomology.Constructible.FiniteEtaleSheaf
+public import Nyll.EtaleCohomology.Constructible.FiniteLocallyConstantSet
+public import Nyll.EtaleCohomology.Constructible.ModuleUnderlying
+public import Nyll.EtaleCohomology.Constructible.LocalRepresenters
+public import Nyll.EtaleCohomology.Constructible.AffineLocalRepresenter
+public import Nyll.EtaleCohomology.Constructible.SigmaRepresenter
+public import Nyll.EtaleCohomology.Constructible.RepresenterAction
+public import Nyll.EtaleCohomology.Constructible.SpecLocalRepresenter
+public import Nyll.EtaleCohomology.Constructible.AffineRepresenterCoaction
+public import Nyll.EtaleCohomology.Constructible.RepresenterDescent
+public import Nyll.EtaleCohomology.Constructible.RepresenterIso
+public import Nyll.EtaleCohomology.Constructible.AffineRepresentability
+public import Nyll.EtaleCohomology.Constructible.LocalRepresenterGluing
+public import Nyll.EtaleCohomology.Constructible.GluedRepresentability
+public import Nyll.EtaleCohomology.Constructible.Representability
+public import Nyll.EtaleCohomology.Constructible.FiniteLocallyConstantEquivalence
+public import Nyll.EtaleCohomology.Constructible.FiniteCoverTrivialization
+public import Nyll.EtaleCohomology.Constructible.FiniteModuleTrivialization
+public import Nyll.EtaleCohomology.Constructible.Monodromy
+public import Nyll.EtaleCohomology.Constructible.ModuleMonodromy
 
-import Nyll.EtaleCohomology.Constructible.ConstantMorphism
-import Nyll.EtaleCohomology.Constructible.ExtensionPresentation
-import Nyll.EtaleCohomology.Constructible.Extensions
-import Nyll.EtaleCohomology.Constructible.FiniteGluing
-import Nyll.EtaleCohomology.Constructible.ImmersionOperations
-import Nyll.EtaleCohomology.Constructible.Kernels
-import Nyll.EtaleCohomology.Constructible.Locality
-import Nyll.EtaleCohomology.Constructible.LocallyConstantKernels
-import Nyll.EtaleCohomology.Constructible.OpenClosed
-import Nyll.EtaleCohomology.Constructible.Support
-import Nyll.EtaleCohomology.Constructible.ModuleStalkFinite
+public import Nyll.EtaleCohomology.Constructible.ConstantMorphism
+public import Nyll.EtaleCohomology.Constructible.ExtensionPresentation
+public import Nyll.EtaleCohomology.Constructible.Extensions
+public import Nyll.EtaleCohomology.Constructible.FiniteGluing
+public import Nyll.EtaleCohomology.Constructible.ImmersionOperations
+public import Nyll.EtaleCohomology.Constructible.Kernels
+public import Nyll.EtaleCohomology.Constructible.Locality
+public import Nyll.EtaleCohomology.Constructible.LocallyConstantKernels
+public import Nyll.EtaleCohomology.Constructible.OpenClosed
+public import Nyll.EtaleCohomology.Constructible.Support
+public import Nyll.EtaleCohomology.Constructible.ModuleStalkFinite
 
 /-!
 # All

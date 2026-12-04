@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,30 +12,32 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
-import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Representation
-import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroCut
-import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.Pullback
-import Nyll.SchemeTheory.Modules.Invertible.Rigidify
-import Nyll.SchemeTheory.Modules.Norm.NormModule
-import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
-import Nyll.AlgebraicCurves.Geometry.Sheaves.Norm.PullbackNormIso
-import Nyll.AlgebraicCurves.Geometry.Sheaves.Norm.NormTensorIso
-import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.InvertibleRigidifyPullbackTensorIso
-import Nyll.AlgebraicCurves.Geometry.Sheaves.Norm.InvertibleNorm
-import Nyll.AlgebraicCurves.Geometry.Sheaves.Tensor.InvertibleDual
-import Nyll.AlgebraicCurves.Geometry.Sheaves.Norm.InvertibleNormPullbackPullbackIsoPullback
-import Nyll.JacobianVarieties.Picard.BaseChange.PicardNormClassifyingMapCurveChange
-import Nyll.SchemeTheory.Modules.Tensor.PullbackMonoidal
-import Nyll.SchemeTheory.Modules.Tensor.Monoidal
+public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
+public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Representation
+public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroCut
+public import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.Pullback
+public import Nyll.SchemeTheory.Modules.Invertible.Rigidify
+public import Nyll.SchemeTheory.Modules.Norm.NormModule
+public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
+public import Nyll.AlgebraicCurves.Geometry.Sheaves.Norm.PullbackNormIso
+public import Nyll.AlgebraicCurves.Geometry.Sheaves.Norm.NormTensorIso
+public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.InvertibleRigidifyPullbackTensorIso
+public import Nyll.AlgebraicCurves.Geometry.Sheaves.Norm.InvertibleNorm
+public import Nyll.AlgebraicCurves.Geometry.Sheaves.Tensor.InvertibleDual
+public import Nyll.AlgebraicCurves.Geometry.Sheaves.Norm.InvertibleNormPullbackPullbackIsoPullback
+public import Nyll.JacobianVarieties.Picard.BaseChange.PicardNormClassifyingMapCurveChange
+public import Nyll.SchemeTheory.Modules.Tensor.PullbackMonoidal
+public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
 
-import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicPullback
+public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicPullback
 
 /-!
 # Commutativity of represented norm maps
 
 The pullback norm construction commutes with a compatible change of curve.
 -/
+
+public section
 
 section ProofImplementation
 

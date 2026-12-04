@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleCohomology.Descent.FiniteLocallyConstantStrictLocalSections
-import Nyll.EtaleCohomology.Descent.RepresentedSectionEvaluationNaturality
+public import Nyll.EtaleCohomology.Descent.FiniteLocallyConstantStrictLocalSections
+public import Nyll.EtaleCohomology.Descent.RepresentedSectionEvaluationNaturality
 
 /-!
 # Original coefficient maps on represented geometric-fiber sections
@@ -15,6 +17,8 @@ of representers. The existing strict-local naturality and literal
 evaluation supply the square, whose lower map is actual postcomposition
 into the original representer.
 -/
+
+public section
 
 noncomputable section
 

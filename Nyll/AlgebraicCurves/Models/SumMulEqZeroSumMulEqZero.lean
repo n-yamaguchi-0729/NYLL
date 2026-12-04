@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,12 +12,14 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.Models.Construction.Basic
-import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
+public import Nyll.AlgebraicCurves.Models.Construction.Basic
+public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
 
 /-!
 # Curve Model sum mul eq zero of sum mul eq zero of dense of germ eq
 -/
+
+public section
 
 section ProofImplementation
 

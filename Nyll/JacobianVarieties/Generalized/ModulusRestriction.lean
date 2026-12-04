@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -5,10 +7,10 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 Repository: https://github.com/n-yamaguchi-0729
 -/
 
-import Nyll.AlgebraicCurves.RelativeDivisors.Cartier.RelEffCartierDiv
-import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.InvertiblePullbackPreimageIsoTensorUnit
-import Nyll.SchemeTheory.Modules.Functoriality.LocallyFreePushforwardFinite
-import Nyll.JacobianVarieties.Generalized.RigidifiedLineBundle
+public import Nyll.AlgebraicCurves.RelativeDivisors.Cartier.RelEffCartierDiv
+public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.InvertiblePullbackPreimageIsoTensorUnit
+public import Nyll.SchemeTheory.Modules.Functoriality.LocallyFreePushforwardFinite
+public import Nyll.JacobianVarieties.Generalized.RigidifiedLineBundle
 
 /-!
 # Restriction of line-bundle families to a finite flat modulus
@@ -22,6 +24,8 @@ In particular this applies to an existing Poincaré family. Constructing a
 projective frame quotient and proving that it represents rigidified families
 remain separate tasks; neither is assumed here.
 -/
+
+@[expose] public section
 
 noncomputable section
 

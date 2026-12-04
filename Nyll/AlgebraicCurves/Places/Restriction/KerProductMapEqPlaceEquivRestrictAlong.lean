@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,18 +12,20 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
-import Nyll.AlgebraicCurves.Places.Evaluation.Evaluation
-import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
-import Nyll.AlgebraicCurves.Places.Evaluation.EvalAtMapEqComapEq
-import Nyll.AlgebraicCurves.Places.ValuationRings.FiniteSetOfNotMemToValuationSubringOrEvalAtMem
-import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveSeparatingTranscendental
-import Nyll.AlgebraicCurves.Models.Construction.BasicPerfectField
-import Nyll.AlgebraicCurves.Models.Points.InfinitePlace
+public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
+public import Nyll.AlgebraicCurves.Places.Evaluation.Evaluation
+public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
+public import Nyll.AlgebraicCurves.Places.Evaluation.EvalAtMapEqComapEq
+public import Nyll.AlgebraicCurves.Places.ValuationRings.FiniteSetOfNotMemToValuationSubringOrEvalAtMem
+public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveSeparatingTranscendental
+public import Nyll.AlgebraicCurves.Models.Construction.BasicPerfectField
+public import Nyll.AlgebraicCurves.Models.Points.InfinitePlace
 
 /-!
 # Ker product Map eq of place Equiv restrict Along
 -/
+
+public section
 
 section ProofImplementation
 

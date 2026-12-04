@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,18 +12,20 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.SchemeTheory.Cohomology.Cech.TwoAffineOpenCover
-import Nyll.AlgebraicCurves.Geometry.Schemes.Cohomology.TwoAffineOpenCoverKaehler
-import Nyll.AlgebraicCurves.Differentials.Kaehler.FunctionField
-import Nyll.AlgebraicCurves.Differentials.Regular.Regular
-import Nyll.AlgebraicCurves.Geometry.Schemes.Cohomology.TwoAffineCoverKaehlerToFunctionFieldMemRegularDifferentials
-import Nyll.AlgebraicCurves.Places.ValuationRings.RangeStalkEq
-import Nyll.SchemeTheory.Cohomology.Cech.TwoChartCech
+public import Nyll.SchemeTheory.Cohomology.Cech.TwoAffineOpenCover
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Cohomology.TwoAffineOpenCoverKaehler
+public import Nyll.AlgebraicCurves.Differentials.Kaehler.FunctionField
+public import Nyll.AlgebraicCurves.Differentials.Regular.Regular
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Cohomology.TwoAffineCoverKaehlerToFunctionFieldMemRegularDifferentials
+public import Nyll.AlgebraicCurves.Places.ValuationRings.RangeStalkEq
+public import Nyll.SchemeTheory.Cohomology.Cech.TwoChartCech
 
 /-!
 # Scheme Two Affine Open Cover exists linear Equiv kaehler Sections H0 regular Differentials
 apply eq kaehler To Function Field
 -/
+
+public section
 
 section ProofImplementation
 

@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.FieldOverLowerFractionRing
-import Nyll.EtaleFundamentalGroups.Kummer.UnitAbsorption.HigherRadicalActualFactor
+public import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.FieldOverLowerFractionRing
+public import Nyll.EtaleFundamentalGroups.Kummer.UnitAbsorption.HigherRadicalActualFactor
 
 /-!
 # The higher radical field inside an actual factor
@@ -15,6 +17,8 @@ For an arbitrary `HigherRadicalActualFactorData`, its root-ring action agrees
 with the composite through that subfield.  This supplies the scalar tower
 needed to retain the whole higher-root action through later components.
 -/
+
+@[expose] public section
 
 noncomputable section
 

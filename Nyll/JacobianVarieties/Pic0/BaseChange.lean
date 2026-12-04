@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,13 +12,15 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.Divisors.ConstantExtension.ConstantExtension
+public import Nyll.AlgebraicCurves.Divisors.ConstantExtension.ConstantExtension
 
 /-!
 # Extension of constants on Picard groups
 
 Extension of constants on divisors induces a homomorphism on degree-zero divisor classes.
 -/
+
+@[expose] public section
 
 noncomputable section
 

@@ -9,6 +9,12 @@ module
 public import Nyll.AbelianVarieties.Geometry.Torsion.Bounds
 public import Nyll.AbelianVarieties.Geometry.Torsion.Trace
 public import Nyll.AbelianVarieties.Geometry.Torsion.Degree
+public import Nyll.AbelianVarieties.Geometry.Torsion.MultiplicationKernelTorsor
+public import Nyll.AbelianVarieties.Geometry.Torsion.MultiplicationFiniteFlatSubgroupQuotient
+public import Nyll.AbelianVarieties.Geometry.Torsion.ConstantKernelActionPair
+public import Nyll.AbelianVarieties.Geometry.Torsion.ConstantMultiplicationFactor
+public import Nyll.AbelianVarieties.Geometry.Torsion.ClosedSubgroupDetection
+public import Nyll.AbelianVarieties.Geometry.Torsion.MorphismTorsionDetection
 
 /-! # Torsion -/
 

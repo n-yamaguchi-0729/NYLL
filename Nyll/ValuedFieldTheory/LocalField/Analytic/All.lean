@@ -47,6 +47,19 @@ public import Nyll.ValuedFieldTheory.LocalField.Analytic.PrimeOrderDivisibility
 public import Nyll.ValuedFieldTheory.LocalField.Analytic.NormalBasisSubgroupCharacterVector
 public import Nyll.ValuedFieldTheory.LocalField.Analytic.MixedCharPrincipalUnitLogReduced
 public import Nyll.ValuedFieldTheory.LocalField.Analytic.MixedCharPrincipalUnitLogRepresentation
+public import Nyll.ValuedFieldTheory.LocalField.Analytic.FiniteOrderAutomorphism
+public import Nyll.ValuedFieldTheory.LocalField.Analytic.LogImageProperties
+public import Nyll.ValuedFieldTheory.LocalField.Analytic.MixedCharCharacterLogImage
+public import Nyll.ValuedFieldTheory.LocalField.Analytic.MixedCharCharacterLogMinimum
+public import Nyll.ValuedFieldTheory.LocalField.Analytic.MixedCharCharacterLogRepresentation
+public import Nyll.ValuedFieldTheory.LocalField.Analytic.MixedCharCharacterLogRigidity
+public import Nyll.ValuedFieldTheory.LocalField.Analytic.MixedCharCyclotomicEigenUnit
+public import Nyll.ValuedFieldTheory.LocalField.Analytic.MixedCharPrincipalUnitEigenLift
+public import Nyll.ValuedFieldTheory.LocalField.Analytic.MixedCharPrincipalUnitPowerWitnessDecrease
+public import Nyll.ValuedFieldTheory.LocalField.Analytic.MixedCharPrincipalUnitPowerWitnessLog
+public import Nyll.ValuedFieldTheory.LocalField.Analytic.MixedCharSubgroupCharacterLogVector
+public import Nyll.ValuedFieldTheory.LocalField.Analytic.PrincipalUnitExpLog
+public import Nyll.ValuedFieldTheory.LocalField.Analytic.PrincipalUnitLogarithmImage
 
 /-!
 # Analytic local-field infrastructure

@@ -72,6 +72,16 @@ public import Nyll.GaloisCohomology.Topology.FieldIsomorphismClosure
 public import Nyll.GaloisCohomology.Topology.FiniteFieldAbelian
 public import Nyll.GaloisCohomology.Topology.OpenConstantField
 public import Nyll.GaloisCohomology.Topology.TrivialDegreeTwoCocycles
+public import Nyll.GaloisCohomology.Topology.PrincipalCocycleCriterion
+public import Nyll.GaloisCohomology.Topology.FiniteFieldGaloisCentralizer
+public import Nyll.GaloisCohomology.Topology.SuppliedFieldIsoGalois
+public import Nyll.GaloisCohomology.Topology.AbFaithfulFieldExtensions
+public import Nyll.GaloisCohomology.Topology.AbsoluteGaloisSolvableSlimness
+public import Nyll.GaloisCohomology.Topology.CofinalConstantFields
+public import Nyll.GaloisCohomology.Topology.SlimFieldExtensions
+public import Nyll.GaloisCohomology.Topology.OpenSubgroupCoinduction
+public import Nyll.GaloisCohomology.Topology.ConjugatedConstantFieldComparison
+public import Nyll.GaloisCohomology.Topology.ConjugateGaloisConstantFieldTransport
 
 /-!
 # Totally disconnected quotient topology

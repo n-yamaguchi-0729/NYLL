@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,15 +12,17 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
-import Nyll.AlgebraicCurves.Places.ValuationRings.ComapEqToValuationSubring
-import Nyll.AlgebraicCurves.Places.ValuationRings.ToValuationSubringEqComapNeTop
-import Nyll.AlgebraicCurves.Places.ConstantExtension.OrdAlgebraMapEqMulOrdConstantExtension
-import Nyll.AlgebraicCurves.Places.Basic
+public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
+public import Nyll.AlgebraicCurves.Places.ValuationRings.ComapEqToValuationSubring
+public import Nyll.AlgebraicCurves.Places.ValuationRings.ToValuationSubringEqComapNeTop
+public import Nyll.AlgebraicCurves.Places.ConstantExtension.OrdAlgebraMapEqMulOrdConstantExtension
+public import Nyll.AlgebraicCurves.Places.Basic
 
 /-!
 # Place exists place comap eq and ord eq mul ord of forall smul maximal Ideal map eq pow
 -/
+
+public section
 
 section ProofImplementation
 

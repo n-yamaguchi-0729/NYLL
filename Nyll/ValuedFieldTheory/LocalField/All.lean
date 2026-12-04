@@ -14,6 +14,7 @@ public import Nyll.ValuedFieldTheory.LocalField.NormUnits
 public import Nyll.ValuedFieldTheory.LocalField.NormUnitsBaseChange
 public import Nyll.ValuedFieldTheory.LocalField.Padic.All
 public import Nyll.ValuedFieldTheory.LocalField.Unramified.All
+public import Nyll.ValuedFieldTheory.LocalField.HigherLocalField.All
 
 /-!
 # Valued field theory: LocalField

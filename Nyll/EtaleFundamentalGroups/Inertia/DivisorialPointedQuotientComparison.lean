@@ -1,16 +1,18 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.GaloisCovers.FieldCoverPointTransport
-import Nyll.EtaleFundamentalGroups.GaloisCovers.FieldCoverQuotient
-import Nyll.EtaleFundamentalGroups.GeometricFiber.Functoriality
-import Nyll.EtaleFundamentalGroups.Inertia.DivisorialStrictHenselian
-import Nyll.EtaleFundamentalGroups.Inertia.PointedQuotientTransport
-import Nyll.EtaleFundamentalGroups.Inertia.DivisorialQuotientFundamentalGroup
-import Nyll.EtaleFundamentalGroups.GaloisCovers.FiberQuotient
+public import Nyll.EtaleFundamentalGroups.GaloisCovers.FieldCoverPointTransport
+public import Nyll.EtaleFundamentalGroups.GaloisCovers.FieldCoverQuotient
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.Functoriality
+public import Nyll.EtaleFundamentalGroups.Inertia.DivisorialStrictHenselian
+public import Nyll.EtaleFundamentalGroups.Inertia.PointedQuotientTransport
+public import Nyll.EtaleFundamentalGroups.Inertia.DivisorialQuotientFundamentalGroup
+public import Nyll.EtaleFundamentalGroups.GaloisCovers.FiberQuotient
 
 /-!
 # Pointed finite-cover realization of divisorial inertia quotients
@@ -20,6 +22,8 @@ usual restriction quotient.  Restricting that cover along the canonical
 inertia-field morphism therefore realizes the canonical divisorial quotient,
 with the base-point transport made explicit.
 -/
+
+public section
 
 noncomputable section
 

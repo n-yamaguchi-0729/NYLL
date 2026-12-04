@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Purity.HeightOne.AlgHomReconstruction
-import Nyll.EtaleFundamentalGroups.Purity.HeightOne.Existence
-import Nyll.EtaleFundamentalGroups.Purity.HeightOne.FiniteFreeHom
-import Nyll.EtaleFundamentalGroups.Purity.HeightOne.UFDIntersection
+public import Nyll.EtaleFundamentalGroups.Purity.HeightOne.AlgHomReconstruction
+public import Nyll.EtaleFundamentalGroups.Purity.HeightOne.Existence
+public import Nyll.EtaleFundamentalGroups.Purity.HeightOne.FiniteFreeHom
+public import Nyll.EtaleFundamentalGroups.Purity.HeightOne.UFDIntersection
 
 /-! Canonical aggregate for EtaleFundamentalGroups.Purity.HeightOne. -/

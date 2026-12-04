@@ -1,16 +1,18 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.BoundaryHeightOneNormalizationPrimeLocalization
-import Nyll.EtaleFundamentalGroups.Normalization.IntegralClosure.BaseRingEquiv
-import Nyll.EtaleFundamentalGroups.Normalization.IntegralClosure.IntegralBase.PrimeLocalizationEquiv
-import Nyll.EtaleFundamentalGroups.Purity.ConnectedCoverGenericNormalizationFinite
-import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumConnectedRestriction
-import Nyll.EtaleFundamentalGroups.FiniteEtale.FunctionField
-import Nyll.EtaleFundamentalGroups.FiniteEtale.Integral
+public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.BoundaryHeightOneNormalizationPrimeLocalization
+public import Nyll.EtaleFundamentalGroups.Normalization.IntegralClosure.BaseRingEquiv
+public import Nyll.EtaleFundamentalGroups.Normalization.IntegralClosure.IntegralBase.PrimeLocalizationEquiv
+public import Nyll.EtaleFundamentalGroups.Purity.ConnectedCoverGenericNormalizationFinite
+public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumConnectedRestriction
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.FunctionField
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.Integral
 
 /-!
 # Height-one primes on affine charts of a boundary normalization
@@ -20,6 +22,8 @@ the generic-extension normalization to the corresponding prime over the
 ambient boundary stalk.  The literal local-ring map on the original chart is
 retained in the conclusion.
 -/
+
+public section
 
 noncomputable section
 

@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -11,11 +13,13 @@ AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
 
-import Nyll.AlgebraicCurves.Places.Residue.FiniteResidueFieldFiniteDimensional
+public import Nyll.AlgebraicCurves.Places.Residue.FiniteResidueFieldFiniteDimensional
 
 /-!
 # Finite residue extensions under restriction of places
 -/
+
+public section
 
 theorem _root_.AlgebraicCurve.Place.module_finite_residueField_restrict (K F F' : Type*)
     [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F'] [Algebra F F'] [IsScalarTower K F

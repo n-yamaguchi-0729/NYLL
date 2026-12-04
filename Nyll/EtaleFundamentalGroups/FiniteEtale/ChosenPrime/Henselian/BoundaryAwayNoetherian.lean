@@ -1,13 +1,15 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.SchemeTheory.FiniteEtale.Away.EtaleExtension
-import Nyll.SchemeTheory.FiniteEtale.Away.AlgEquivTransport
-import Nyll.EtaleFundamentalGroups.FiniteEtale.ChosenPrime.HenselianBoundaryAway
-import Nyll.EtaleFundamentalGroups.FiniteEtale.ChosenPrime.Henselian.LocalizationComparison
+public import Nyll.SchemeTheory.FiniteEtale.Away.EtaleExtension
+public import Nyll.SchemeTheory.FiniteEtale.Away.AlgEquivTransport
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.ChosenPrime.HenselianBoundaryAway
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.ChosenPrime.Henselian.LocalizationComparison
 
 /-!
 # Henselian chosen-prime boundary Away without Noetherian hypotheses
@@ -18,6 +20,8 @@ treated merely as a finite formally-etale extension.  Composing boundary Away
 etaleness through that etale map removes the formerly unnecessary Noetherian
 hypothesis on the pointed etale base.
 -/
+
+public section
 
 noncomputable section
 

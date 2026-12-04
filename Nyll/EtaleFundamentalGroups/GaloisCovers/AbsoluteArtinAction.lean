@@ -1,13 +1,15 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.GaloisCovers.LocalArtinAction
-import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Artin.AbsoluteRestriction
-import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Artin.FiniteRestriction
-import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Fields.FiniteExtensionCurve
+public import Nyll.EtaleFundamentalGroups.GaloisCovers.LocalArtinAction
+public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Artin.AbsoluteRestriction
+public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Artin.FiniteRestriction
+public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Fields.FiniteExtensionCurve
 
 /-!
 # One absolute Artin representative on all original pointed covers
@@ -22,6 +24,8 @@ the correct deck action on every pointed finite abelian cover. The final
 existence statement chooses the representative once, before all covers and
 their points, and keeps its equality with the original absolute Artin value.
 -/
+
+public section
 
 noncomputable section
 
@@ -93,7 +97,8 @@ open FunctionField Inertia
 
 attribute [local instance] finiteCoverIdeleClassMulOneClass finiteCoverIdeleClassGroup
 
-private abbrev coverAbsoluteArtinValue (k : Type v) (K : Type u)
+/-- The absolute Artin value used in the original pointed-cover action. -/
+abbrev coverAbsoluteArtinValue (k : Type v) (K : Type u)
     [Field k] [Finite k] [Field K] [Algebra k K]
     [Algebra (RatFunc k) K] [IsScalarTower k (RatFunc k) K] [FunctionField k K]
     [HasPrincipalDivisors k K] (c : IdeleClassGroup k K) : localAbsoluteAbelianProfinite K :=

@@ -24,7 +24,7 @@ universe u
 
 open AlgebraicGeometry CategoryTheory TopologicalSpace
 
-namespace Yamaguchi26SolvableCoverings
+namespace AlgebraicGeometry.CartierBoundary
 
 /-- The prime components of the divisor (their schemes have reduced structure). -/
 abbrev Component {X : Scheme.{u}} (D : X.EffectiveCartierDivisor) :=
@@ -35,4 +35,4 @@ def componentPoint {X : Scheme.{u}} (D : X.EffectiveCartierDivisor)
     (E : Component D) : X :=
   D.1.subschemeι E.property.1.genericPoint
 
-end Yamaguchi26SolvableCoverings
+end AlgebraicGeometry.CartierBoundary

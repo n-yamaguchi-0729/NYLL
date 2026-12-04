@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,10 +12,10 @@ Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theore
 Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
 
-import Nyll.AlgebraicCurves.Cohomology.Sheaves.BaseChange.All
-import Nyll.AlgebraicCurves.Cohomology.Sheaves.Coherent.All
-import Nyll.AlgebraicCurves.Cohomology.Sheaves.Complexes.All
-import Nyll.AlgebraicCurves.Cohomology.Sheaves.EulerCharacteristic.All
-import Nyll.AlgebraicCurves.Cohomology.Sheaves.FppfCohomologyLES
-import Nyll.AlgebraicCurves.Cohomology.Sheaves.FppfSiteCohomology
-import Nyll.AlgebraicCurves.Cohomology.Sheaves.Vanishing.All
+public import Nyll.AlgebraicCurves.Cohomology.Sheaves.BaseChange.All
+public import Nyll.AlgebraicCurves.Cohomology.Sheaves.Coherent.All
+public import Nyll.AlgebraicCurves.Cohomology.Sheaves.Complexes.All
+public import Nyll.AlgebraicCurves.Cohomology.Sheaves.EulerCharacteristic.All
+public import Nyll.AlgebraicCurves.Cohomology.Sheaves.FppfCohomologyLES
+public import Nyll.AlgebraicCurves.Cohomology.Sheaves.FppfSiteCohomology
+public import Nyll.AlgebraicCurves.Cohomology.Sheaves.Vanishing.All

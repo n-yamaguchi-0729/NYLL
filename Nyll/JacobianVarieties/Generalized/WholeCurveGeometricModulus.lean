@@ -1,14 +1,16 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.JacobianVarieties.Generalized.WholeCurveGroupModulus
-import Nyll.JacobianVarieties.Generalized.ProperTargetModulus
-import Nyll.JacobianVarieties.Generalized.GeometricModulusPointedUniversalProperty
-import Nyll.JacobianVarieties.Generalized.GeometricModulusUniversalProperty
-import Nyll.SchemeTheory.CategoryTheory.PointedTorsorCoordinates
+public import Nyll.JacobianVarieties.Generalized.WholeCurveGroupModulus
+public import Nyll.JacobianVarieties.Generalized.ProperTargetModulus
+public import Nyll.JacobianVarieties.Generalized.GeometricModulusPointedUniversalProperty
+public import Nyll.JacobianVarieties.Generalized.GeometricModulusUniversalProperty
+public import Nyll.SchemeTheory.CategoryTheory.PointedTorsorCoordinates
 
 /-! # Whole-curve maps to separated groups over arbitrary fields
 
@@ -16,6 +18,8 @@ The zero-modulus theorem is applied after each algebraically closed extension.
 Restriction commutes with the actual curve and target pullbacks, so the result
 uses the same original divisor and gives an Abel factor over the original field.
 -/
+
+public section
 
 noncomputable section
 

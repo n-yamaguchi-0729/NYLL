@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AlgebraicCurves.FunctionFields.Tsen.AbsoluteModPTwoCocycleOfTsen
-import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveSeparatingTranscendental
-import Nyll.AlgebraicCurves.Models.Construction.CurveIsIntegral
+public import Nyll.AlgebraicCurves.FunctionFields.Tsen.AbsoluteModPTwoCocycleOfTsen
+public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveSeparatingTranscendental
+public import Nyll.AlgebraicCurves.Models.Construction.CurveIsIntegral
 
 /-!
 # Actual smooth-curve function fields have vanishing absolute mod-p H²
@@ -19,6 +21,8 @@ continuous-cocycle argument then give the vanishing.
 This is a function-field statement, not yet the comparison with the
 higher étale cohomology of the curve.
 -/
+
+public section
 
 noncomputable section
 open AlgebraicGeometry CategoryTheory

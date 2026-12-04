@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,13 +12,13 @@ Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theore
 Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
 
-import Nyll.AlgebraicCurves.Differentials.Basic
-import Nyll.AlgebraicCurves.Differentials.Cartier.All
-import Nyll.AlgebraicCurves.Differentials.IsUnitDetEvalAtDifferentialCoeff
-import Nyll.AlgebraicCurves.Differentials.Kaehler.All
-import Nyll.AlgebraicCurves.Differentials.Local.All
-import Nyll.AlgebraicCurves.Differentials.Logarithmic.All
-import Nyll.AlgebraicCurves.Differentials.Maps.All
-import Nyll.AlgebraicCurves.Differentials.Regular.All
-import Nyll.AlgebraicCurves.Differentials.Residues.All
-import Nyll.AlgebraicCurves.Differentials.Trace.All
+public import Nyll.AlgebraicCurves.Differentials.Basic
+public import Nyll.AlgebraicCurves.Differentials.Cartier.All
+public import Nyll.AlgebraicCurves.Differentials.IsUnitDetEvalAtDifferentialCoeff
+public import Nyll.AlgebraicCurves.Differentials.Kaehler.All
+public import Nyll.AlgebraicCurves.Differentials.Local.All
+public import Nyll.AlgebraicCurves.Differentials.Logarithmic.All
+public import Nyll.AlgebraicCurves.Differentials.Maps.All
+public import Nyll.AlgebraicCurves.Differentials.Regular.All
+public import Nyll.AlgebraicCurves.Differentials.Residues.All
+public import Nyll.AlgebraicCurves.Differentials.Trace.All

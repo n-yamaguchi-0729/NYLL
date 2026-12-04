@@ -1,13 +1,15 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.RegularLocalDimensionTwoDVR
-import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.StandardDVFResidue
-import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.HeightTwo.FullRootCoverResidue
-import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.StandardDVF
+public import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.RegularLocalDimensionTwoDVR
+public import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.StandardDVFResidue
+public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.HeightTwo.FullRootCoverResidue
+public import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.StandardDVF
 
 /-!
 # Standard DVF residue characteristic on full-cover boundary primes
@@ -19,6 +21,8 @@ characteristic-zero residue field.  The output exposes the DVR instance
 existentially, so a higher-radical actual-factor consumer can install it and
 the residue `CharZero` instance directly.
 -/
+
+public section
 
 noncomputable section
 

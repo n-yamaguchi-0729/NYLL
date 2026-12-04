@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.GenericTensor.FieldComponent.OfFieldTower
-import Nyll.SchemeTheory.Normalization.IntegralClosure.IntegralBase.Equiv
+public import Nyll.EtaleFundamentalGroups.GenericTensor.FieldComponent.OfFieldTower
+public import Nyll.SchemeTheory.Normalization.IntegralClosure.IntegralBase.Equiv
 
 /-!
 # A field-tower component over an integral root base
@@ -21,6 +23,8 @@ The final localization comparison transports a specified prime through this
 canonical composite.  This is the comparison plumbing needed after an exact
 full-root action has been source-produced.
 -/
+
+@[expose] public section
 
 noncomputable section
 

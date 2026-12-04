@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.FiniteEtale.Boundary.ComponentGenericResidue
-import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.CartierComponentStalkDVR
-import Nyll.SchemeTheory.AbhyankarLemma.Geometry.CyclicInertia.DVRCyclotomicInversion
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.Boundary.ComponentGenericResidue
+public import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.CartierComponentStalkDVR
+public import Nyll.SchemeTheory.AbhyankarLemma.Geometry.CyclicInertia.DVRCyclotomicInversion
 
 /-!
 # Cyclotomic inversion at a component of a locally regular boundary
@@ -23,6 +25,8 @@ hypothesis for cyclotomic inversion in every finite Galois normalization of
 this local fraction field.  Comparing these local normalization groups with
 the deck stabilizers of a finite cover remains a separate geometric step.
 -/
+
+public section
 
 noncomputable section
 

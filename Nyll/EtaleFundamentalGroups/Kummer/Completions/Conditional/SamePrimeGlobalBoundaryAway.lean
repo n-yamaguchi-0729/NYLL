@@ -1,13 +1,15 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.Completions.Conditional.SamePrimeExponentUnit
-import Nyll.EtaleFundamentalGroups.Kummer.Completions.MaximalAdic.RegularPairNoetherian
-import Nyll.EtaleFundamentalGroups.Kummer.LocalGeometry.HeightTwo.PrimeRootCover
-import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.Intermediate.ExponentUnit
+public import Nyll.EtaleFundamentalGroups.Kummer.Completions.Conditional.SamePrimeExponentUnit
+public import Nyll.EtaleFundamentalGroups.Kummer.Completions.MaximalAdic.RegularPairNoetherian
+public import Nyll.EtaleFundamentalGroups.Kummer.LocalGeometry.HeightTwo.PrimeRootCover
+public import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.Intermediate.ExponentUnit
 
 /-!
 # Same-prime completion from a global primitive Away map
@@ -23,6 +25,8 @@ and localizes only after passing to the Henselian completed root cover.  The
 localization at the mapped closed prime is then finite, so it is an honest
 target for the complete chosen-factor obstruction.
 -/
+
+public section
 
 noncomputable section
 

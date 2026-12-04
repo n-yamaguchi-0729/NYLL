@@ -25,7 +25,7 @@ namespace AlgebraicCurve.CurveModel
 
 attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
-variable {K : Type u} [Field K] [IsAlgClosed K]
+variable {K : Type u} [Field K]
   {F : Type v} [Field F] [Algebra K F] (M : CurveModel K F)
   {d : ℕ} (D : RelEffCartierDiv M.toBase d (𝟙 (Spec (CommRingCat.of K))))
 

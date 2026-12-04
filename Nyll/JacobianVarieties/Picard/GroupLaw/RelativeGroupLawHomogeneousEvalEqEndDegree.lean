@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,18 +12,18 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Basic
-import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Kernel
-import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
-import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.EndDegree
-import Nyll.AbelianVarieties.Isogenies.Degree.Polynomial
-import Nyll.AbelianVarieties.Isogenies.Degree.Multiplication
-import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.RelativeGroupLawFiniteFlatSchemeNsmul
-import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.RelativeGroupLawFinite
-import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.AbelianSchemeFlatFinite
-import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.RelativeGroupLawEndDegreeSchemeHomOverComp
-import Nyll.SchemeTheory.RingTheory.Polynomial.AddCommGroupMvPolynomialTotalDegreeLeEvalEq
-import Nyll.SchemeTheory.RingTheory.Polynomial.MvPolynomialHomogeneous
+public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Basic
+public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Kernel
+public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
+public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.EndDegree
+public import Nyll.AbelianVarieties.Isogenies.Degree.Polynomial
+public import Nyll.AbelianVarieties.Isogenies.Degree.Multiplication
+public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.RelativeGroupLawFiniteFlatSchemeNsmul
+public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.RelativeGroupLawFinite
+public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.AbelianSchemeFlatFinite
+public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.RelativeGroupLawEndDegreeSchemeHomOverComp
+public import Nyll.SchemeTheory.RingTheory.Polynomial.AddCommGroupMvPolynomialTotalDegreeLeEvalEq
+public import Nyll.SchemeTheory.RingTheory.Polynomial.MvPolynomialHomogeneous
 
 /-!
 # A homogeneous polynomial for endomorphism degrees
@@ -30,6 +32,8 @@ Given a finite family of group-compatible endomorphisms of a commutative abelian
 file constructs a homogeneous polynomial of degree twice the relative dimension. Evaluation
 at integer weights gives the endomorphism degree of their combination in the induced point group.
 -/
+
+@[expose] public section
 
 section ProofImplementation
 

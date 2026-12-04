@@ -62,6 +62,7 @@ public import Nyll.SchemeTheory.Cohomology.Cech.ReesTensorCechComparison
 public import Nyll.SchemeTheory.Cohomology.Cech.ReesTensorUniformVanishing
 public import Nyll.SchemeTheory.Cohomology.Cech.IntersectionCechVanishing
 public import Nyll.SchemeTheory.Cohomology.Cech.FiniteUnit
+public import Nyll.SchemeTheory.Cohomology.Cech.OrderedFaceMaps
 
 /-!
 General scheme-theoretic foundations and their direct child modules.

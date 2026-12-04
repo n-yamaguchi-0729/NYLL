@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.ExponentUnit.LastPrimeOrUnit
-import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.PrimeParameterLocalization
-import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.Galois.FullRootCover.FixedComponentPurity
+public import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.ExponentUnit.LastPrimeOrUnit
+public import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.PrimeParameterLocalization
+public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.Galois.FullRootCover.FixedComponentPurity
 
 /-!
 # The selected full-cover exponent is a boundary unit
@@ -17,6 +19,8 @@ strict-normal-crossings parameters supply the prime-or-unit boundary data.
 Thus the last-exponent obstruction leaves only primitive composite
 boundary-away etaleness as an additional map-shaped input.
 -/
+
+public section
 
 noncomputable section
 

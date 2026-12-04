@@ -28,6 +28,10 @@ public import Nyll.ValuedFieldTheory.Valuation.Completion.DegreeNormTrace
 public import Nyll.ValuedFieldTheory.Valuation.Completion.DenseTensorProduct
 public import Nyll.ValuedFieldTheory.Valuation.Completion.DiscreteRingEquiv
 public import Nyll.ValuedFieldTheory.Valuation.Completion.DiscreteValuedCompletion
+public import Nyll.ValuedFieldTheory.Valuation.Completion.ValuationRingResidueComparison
+public import Nyll.ValuedFieldTheory.Valuation.Completion.CompletionValuationSubringAction
+public import Nyll.ValuedFieldTheory.Valuation.Completion.HenselianDVRFractionAction
+public import Nyll.ValuedFieldTheory.Valuation.Completion.CompletedDVRResidueAction
 public import Nyll.ValuedFieldTheory.Valuation.Completion.EquivariantMap
 public import Nyll.ValuedFieldTheory.Valuation.Completion.ExtensionFactorClassification
 public import Nyll.ValuedFieldTheory.Valuation.Completion.ExtensionInvariants
@@ -49,6 +53,8 @@ public import Nyll.ValuedFieldTheory.Valuation.Completion.HenselianSeparableAutE
 public import Nyll.ValuedFieldTheory.Valuation.Completion.HenselianSeparableClosedTensor
 public import Nyll.ValuedFieldTheory.Valuation.Completion.HenselianSeparableClosure
 public import Nyll.ValuedFieldTheory.Valuation.Completion.HenselianSeparableClosureTopology
+public import Nyll.ValuedFieldTheory.Valuation.Completion.HenselianCompatibleClosureActions
+public import Nyll.ValuedFieldTheory.Valuation.Completion.FixedCompletedDVRResidueAction
 public import Nyll.ValuedFieldTheory.Valuation.Completion.HenselianSeparableTensorField
 public import Nyll.ValuedFieldTheory.Valuation.Completion.HenselianTensorField
 public import Nyll.ValuedFieldTheory.Valuation.Completion.DVRAdicCompletionIsDomainDVRIsAdicComplete

@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.JacobianVarieties.Generalized.FrameRepresentability
-import Nyll.SchemeTheory.WeilRestriction.Restriction
+public import Nyll.JacobianVarieties.Generalized.FrameRepresentability
+public import Nyll.SchemeTheory.WeilRestriction.Restriction
 
 /-!
 # Comparisons of the actual glued frame scheme
@@ -15,6 +17,8 @@ after arbitrary base change. An actual global frame identifies the glued
 scheme with the modulus-unit scheme. These isomorphisms retain the structure
 map to the parameter scheme and do not assume a globally trivial family.
 -/
+
+@[expose] public section
 
 noncomputable section
 

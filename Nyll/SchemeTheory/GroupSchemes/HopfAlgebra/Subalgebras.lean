@@ -57,9 +57,9 @@ universe u v w
 
 namespace InducedStructure
 
-variable {k : Type u} [Field k] {H : Type v} [CommRing H] [HopfAlgebra k H]
+variable {k : Type u} [CommRing k] {H : Type v} [CommRing H] [HopfAlgebra k H]
 
-variable (K : Subalgebra k H)
+variable (K : Subalgebra k H) [Module.Flat k H] [Module.Flat k ↥K]
 
 /-- The inclusion of the stable subalgebra as a linear map. -/
 abbrev ι : ↥K →ₗ[k] H := K.val.toLinearMap
@@ -67,13 +67,16 @@ abbrev ι : ↥K →ₗ[k] H := K.val.toLinearMap
 /-- The tensor square of the subalgebra inclusion. -/
 abbrev ι₂ : ↥K ⊗[k] ↥K →ₗ[k] H ⊗[k] H := TensorProduct.map (ι K) (ι K)
 
+omit [Module.Flat k H] [Module.Flat k ↥K] in
 theorem ι_injective : Function.Injective (ι K) := Subtype.val_injective
 
 theorem ι₂_injective : Function.Injective (ι₂ K) :=
   TensorProduct.map_injective_of_flat_flat _ _ (ι_injective K) (ι_injective K)
 
+omit [Module.Flat k H] [Module.Flat k ↥K] in
 theorem ι₂_tmul (a b : ↥K) : ι₂ K (a ⊗ₜ[k] b) = (a : H) ⊗ₜ[k] (b : H) := rfl
 
+omit [Module.Flat k H] [Module.Flat k ↥K] in
 theorem span_le_range_ι₂ :
     Submodule.span k {t : H ⊗[k] H | ∃ a ∈ K, ∃ b ∈ K, t = a ⊗ₜ[k] b} ≤ LinearMap.range (ι₂ K) := by
   rw [Submodule.span_le]
@@ -86,6 +89,7 @@ variable (hΔ : ∀ x ∈ K, Coalgebra.comul (R := k) x ∈
   Submodule.span k {t : H ⊗[k] H | ∃ a ∈ K, ∃ b ∈ K, t = a ⊗ₜ[k] b})
 include hΔ
 
+omit [Module.Flat k H] [Module.Flat k ↥K] in
 theorem comul_mem_range (x : ↥K) : Coalgebra.comul (R := k) (x : H) ∈ LinearMap.range (ι₂ K) :=
   span_le_range_ι₂ K (hΔ x x.2)
 
@@ -105,9 +109,11 @@ end comul
 /-- The counit restricted to the stable subalgebra. -/
 def counitLin : ↥K →ₗ[k] k := Coalgebra.counit ∘ₗ ι K
 
+omit [Module.Flat k H] [Module.Flat k ↥K] in
 @[scoped simp] theorem counitLin_apply (x : ↥K) : counitLin K x = Coalgebra.counit (R := k) (x :
     H) := rfl
 
+omit [Module.Flat k H] [Module.Flat k ↥K] in
 theorem map_ι₂_ι_rTensor {f : ↥K →ₗ[k] ↥K ⊗[k] ↥K} {F : H →ₗ[k] H ⊗[k] H}
     (hfF : ∀ x, ι₂ K (f x) = F (x : H)) (z : ↥K ⊗[k] ↥K) :
     TensorProduct.map (ι₂ K) (ι K) (LinearMap.rTensor (↥K) f z) = LinearMap.rTensor H F (ι₂ K z)
@@ -118,6 +124,7 @@ theorem map_ι₂_ι_rTensor {f : ↥K →ₗ[k] ↥K ⊗[k] ↥K} {F : H →ₗ
     rfl
   | add a b ha hb => simp only [map_add, ha, hb]
 
+omit [Module.Flat k H] [Module.Flat k ↥K] in
 theorem map_ι_ι₂_lTensor {f : ↥K →ₗ[k] ↥K ⊗[k] ↥K} {F : H →ₗ[k] H ⊗[k] H}
     (hfF : ∀ x, ι₂ K (f x) = F (x : H)) (z : ↥K ⊗[k] ↥K) :
     TensorProduct.map (ι K) (ι₂ K) (LinearMap.lTensor (↥K) f z) = LinearMap.lTensor H F (ι₂ K z)
@@ -128,6 +135,7 @@ theorem map_ι_ι₂_lTensor {f : ↥K →ₗ[k] ↥K ⊗[k] ↥K} {F : H →ₗ
     rfl
   | add a b ha hb => simp only [map_add, ha, hb]
 
+omit [Module.Flat k H] [Module.Flat k ↥K] in
 theorem map_ι_ι₂_assoc (w : (↥K ⊗[k] ↥K) ⊗[k] ↥K) :
     TensorProduct.map (ι K) (ι₂ K) (TensorProduct.assoc k _ _ _ w) =
       TensorProduct.assoc k H H H (TensorProduct.map (ι₂ K) (ι K) w) := by
@@ -141,6 +149,7 @@ theorem map_ι_ι₂_assoc (w : (↥K ⊗[k] ↥K) ⊗[k] ↥K) :
 theorem ι₃_injective : Function.Injective (TensorProduct.map (ι K) (ι₂ K)) :=
   TensorProduct.map_injective_of_flat_flat _ _ (ι_injective K) (ι₂_injective K)
 
+omit [Module.Flat k H] [Module.Flat k ↥K] in
 theorem lTensor_ι_rTensor_counit (z : ↥K ⊗[k] ↥K) :
     LinearMap.lTensor k (ι K) (LinearMap.rTensor (↥K) (counitLin K) z) =
       LinearMap.rTensor H Coalgebra.counit (ι₂ K z) := by
@@ -151,6 +160,7 @@ theorem lTensor_ι_rTensor_counit (z : ↥K ⊗[k] ↥K) :
     rfl
   | add a b ha hb => simp only [map_add, ha, hb]
 
+omit [Module.Flat k H] [Module.Flat k ↥K] in
 theorem rTensor_ι_lTensor_counit (z : ↥K ⊗[k] ↥K) :
     LinearMap.rTensor k (ι K) (LinearMap.lTensor (↥K) (counitLin K) z) =
       LinearMap.lTensor H Coalgebra.counit (ι₂ K z) := by
@@ -203,16 +213,19 @@ variable (hΔ : ∀ x ∈ K, Coalgebra.comul (R := k) x ∈
 
 end structures
 
+omit [Module.Flat k H] [Module.Flat k ↥K] in
 theorem ι₂_eq_toLinearMap :
     ι₂ K = (Algebra.TensorProduct.map K.val K.val).toLinearMap := by
   apply TensorProduct.ext'
   intro a b
   rfl
 
+omit [Module.Flat k H] [Module.Flat k ↥K] in
 theorem ι₂_mul (z w : ↥K ⊗[k] ↥K) : ι₂ K (z * w) = ι₂ K z * ι₂ K w := by
   rw [ι₂_eq_toLinearMap]
   exact map_mul (Algebra.TensorProduct.map K.val K.val) z w
 
+omit [Module.Flat k H] [Module.Flat k ↥K] in
 theorem ι₂_one : ι₂ K 1 = 1 := by
   rw [ι₂_eq_toLinearMap]
   exact map_one (Algebra.TensorProduct.map K.val K.val)
@@ -252,9 +265,11 @@ variable (hS : ∀ x ∈ K, HopfAlgebra.antipode k x ∈ K)
 def antipodeLin : ↥K →ₗ[k] ↥K :=
   LinearMap.codRestrict K.toSubmodule ((HopfAlgebra.antipode k).comp (ι K)) (fun x => hS x x.2)
 
+omit [Module.Flat k H] [Module.Flat k ↥K] in
 @[scoped simp] theorem coe_antipodeLin (x : ↥K) : (antipodeLin K hS x : H) = HopfAlgebra.antipode
     k (x : H) := rfl
 
+omit [Module.Flat k H] [Module.Flat k ↥K] in
 theorem ι_mul'_rTensor (z : ↥K ⊗[k] ↥K) :
     ι K (LinearMap.mul' k ↥K (LinearMap.rTensor (↥K) (antipodeLin K hS) z)) =
       LinearMap.mul' k H (LinearMap.rTensor H (HopfAlgebra.antipode k) (ι₂ K z)) := by
@@ -264,6 +279,7 @@ theorem ι_mul'_rTensor (z : ↥K ⊗[k] ↥K) :
     rfl
   | add a b ha hb => simp only [map_add, ha, hb]
 
+omit [Module.Flat k H] [Module.Flat k ↥K] in
 theorem ι_mul'_lTensor (z : ↥K ⊗[k] ↥K) :
     ι K (LinearMap.mul' k ↥K (LinearMap.lTensor (↥K) (antipodeLin K hS) z)) =
       LinearMap.mul' k H (LinearMap.lTensor H (HopfAlgebra.antipode k) (ι₂ K z)) := by
@@ -315,6 +331,7 @@ theorem val_antipode (x : ↥K) :
     letI : HopfAlgebra k ↥K := hopfAlgebra K hΔ hS
     ((HopfAlgebra.antipode k x : ↥K) : H) = HopfAlgebra.antipode k (x : H) := rfl
 
+omit [Module.Flat k H] [Module.Flat k ↥K] in
 theorem algebraMap_injective : Function.Injective (algebraMap ↥K H) := Subtype.val_injective
 
 end structures2

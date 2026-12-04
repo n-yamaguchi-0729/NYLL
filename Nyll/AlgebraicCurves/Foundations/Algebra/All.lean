@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,8 +12,8 @@ Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theore
 Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
 
-import Nyll.AlgebraicCurves.Foundations.Algebra.ModuleIsClosedSetOfLeFinrankCohomologyBaseChangeResidueField
-import Nyll.AlgebraicCurves.Foundations.Algebra.ModuleKerBaseChangeField
-import Nyll.AlgebraicCurves.Foundations.Algebra.MultisetFilterNeZeroEq
-import Nyll.AlgebraicCurves.Foundations.Algebra.SubgroupIsArithmeticNatMemStrictPeriodsConj
-import Nyll.AlgebraicCurves.Foundations.Algebra.SubmoduleFiniteAdeleBox
+public import Nyll.AlgebraicCurves.Foundations.Algebra.ModuleIsClosedSetOfLeFinrankCohomologyBaseChangeResidueField
+public import Nyll.AlgebraicCurves.Foundations.Algebra.ModuleKerBaseChangeField
+public import Nyll.AlgebraicCurves.Foundations.Algebra.MultisetFilterNeZeroEq
+public import Nyll.AlgebraicCurves.Foundations.Algebra.SubgroupIsArithmeticNatMemStrictPeriodsConj
+public import Nyll.AlgebraicCurves.Foundations.Algebra.SubmoduleFiniteAdeleBox

@@ -9,7 +9,7 @@ module
 public import Nyll.JacobianVarieties.Generalized.DivisorClassRigidification
 public import Nyll.JacobianVarieties.Generalized.RigidifiedDivisorDegree
 
-/-! # Degree-zero divisor classes and actual algebraically trivial rigidified bundles -/
+/-! # Degree-zero divisor classes and actual degree-zero rigidified bundles -/
 
 @[expose] public section
 
@@ -24,10 +24,10 @@ namespace AlgebraicCurve.CurveModel
 
 attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
-variable {K : Type u} [Field K] [IsAlgClosed K]
+variable {K : Type u} [Field K]
   {F : Type v} [Field F] [Algebra K F]
-  (M : CurveModel K F) (I : M.C.IdealSheafData) (hI : I.IsInvertible)
-  (𝒱 : M.C.TwoAffineOpenCover)
+  (M : CurveModel K F) [GeometricallyIntegral M.toBase]
+  (I : M.C.IdealSheafData) (hI : I.IsInvertible) (𝒱 : M.C.TwoAffineOpenCover)
 
 /-- The actual divisor homomorphism restricts to degree zero. -/
 def rigidifiedDivisorZeroHom : (M.cartierModulus I hI).divAwayZero →+
@@ -61,8 +61,6 @@ theorem rigidifiedZeroClassHom_injective :
     congrArg Subtype.val hx
   exact (QuotientAddGroup.eq_zero_iff E).mpr
     (M.rigidifiedDivisorAwayHom_ker_le_principal I hI ⟨E.1, E.2.1⟩ he)
-
-variable [GeometricallyIntegral M.toBase]
 
 /-- An actual degree-zero rigidified class has an actual degree-zero divisor
 representative; its degree follows from the proved Euler calculation. -/

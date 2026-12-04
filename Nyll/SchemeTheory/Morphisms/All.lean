@@ -12,6 +12,7 @@ public import Nyll.SchemeTheory.Morphisms.ValuativeProperness
 public import Nyll.SchemeTheory.Morphisms.OpenImmersionCriteria
 public import Nyll.SchemeTheory.Morphisms.SmoothnessCriteria
 public import Nyll.SchemeTheory.Morphisms.AffineCompactification
+public import Nyll.SchemeTheory.Morphisms.AffineGeometricTangentFiniteEtale
 public import Nyll.SchemeTheory.Morphisms.PropernessCriteria
 public import Nyll.SchemeTheory.Morphisms.SectionRigidity
 public import Nyll.SchemeTheory.Morphisms.AffineNormalizationPushforward
@@ -102,6 +103,9 @@ public import Nyll.SchemeTheory.Morphisms.FrobeniusComponents
 public import Nyll.SchemeTheory.Morphisms.FrobeniusComponentPoints
 public import Nyll.SchemeTheory.Morphisms.FrobeniusComponentPointCount
 public import Nyll.SchemeTheory.Morphisms.GeometricallyIntegralAlgClosed
+public import Nyll.SchemeTheory.Morphisms.MarkedAffineSectionEvaluation
+public import Nyll.SchemeTheory.Morphisms.AffineChartPullback
+public import Nyll.SchemeTheory.Morphisms.AffineChartCoefficientTensor
 
 /-!
 # Scheme morphisms

@@ -1,13 +1,15 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.LocalGeometry.DVR.FiniteToStandardDVF
-import Nyll.EtaleFundamentalGroups.Kummer.UnitAbsorption.HigherRadicalActualFactor
-import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.ExactRootTargetAction
-import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.StandardDVF
+public import Nyll.EtaleFundamentalGroups.LocalGeometry.DVR.FiniteToStandardDVF
+public import Nyll.EtaleFundamentalGroups.Kummer.UnitAbsorption.HigherRadicalActualFactor
+public import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.ExactRootTargetAction
+public import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.StandardDVF
 
 /-!
 # A selected exact root action through the finite unit factor
@@ -22,6 +24,8 @@ This file uses the fraction field of that *same* `Cq` as one target for all
 already selected prefix roots and the new exact root.  Thus no finiteness of
 a raw prime localization is asserted or used.
 -/
+
+public section
 
 noncomputable section
 

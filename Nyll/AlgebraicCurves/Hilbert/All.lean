@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,24 +12,24 @@ Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theore
 Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
 
-import Nyll.AlgebraicCurves.Hilbert.Functor.All
-import Nyll.AlgebraicCurves.Hilbert.PointIEqSpanFinrankPieceSuccLe
-import Nyll.AlgebraicCurves.Hilbert.PointFlatCompIdealBasicOpenEqSpan
-import Nyll.AlgebraicCurves.Hilbert.CoverFinrankPieceEqClosedImmersionFlatNoetherian
-import Nyll.AlgebraicCurves.Hilbert.CoverFinrankPieceEqClosedImmersionFlatFinitePresentation
-import Nyll.AlgebraicCurves.Hilbert.FinrankPieceEqEvalClosedImmersion
-import Nyll.AlgebraicCurves.Hilbert.FibreH0RankTensorPowEqHilbertFunctionOf
-import Nyll.AlgebraicCurves.Hilbert.IdealMemIffAppAwayToSectionEqZeroPolynomial
-import Nyll.AlgebraicCurves.Hilbert.IdealProjectivePieceSuccIff
-import Nyll.AlgebraicCurves.Hilbert.ClosedImmersionFinitePresentationFactorsIffMem
-import Nyll.AlgebraicCurves.Hilbert.LinearEquivBaseChangePieceMap
-import Nyll.AlgebraicCurves.Hilbert.SmallFieldModel
-import Nyll.AlgebraicCurves.Hilbert.PointIEqMap
-import Nyll.AlgebraicCurves.Hilbert.PointIEqSpanSurjective
-import Nyll.AlgebraicCurves.Hilbert.PointMemIffClosedImmersion
-import Nyll.AlgebraicCurves.Hilbert.PointHilbertFunctionOfMemIff
-import Nyll.AlgebraicCurves.Hilbert.UniformCoverGeomFibreIdealEqPoint
-import Nyll.AlgebraicCurves.Hilbert.FreePieceLocalRing
-import Nyll.AlgebraicCurves.Hilbert.MapMemIffTmulMkQPieceEqZero
-import Nyll.AlgebraicCurves.Hilbert.MemXPowMulMem
-import Nyll.AlgebraicCurves.Hilbert.SymmetricPowerData
+public import Nyll.AlgebraicCurves.Hilbert.Functor.All
+public import Nyll.AlgebraicCurves.Hilbert.PointIEqSpanFinrankPieceSuccLe
+public import Nyll.AlgebraicCurves.Hilbert.PointFlatCompIdealBasicOpenEqSpan
+public import Nyll.AlgebraicCurves.Hilbert.CoverFinrankPieceEqClosedImmersionFlatNoetherian
+public import Nyll.AlgebraicCurves.Hilbert.CoverFinrankPieceEqClosedImmersionFlatFinitePresentation
+public import Nyll.AlgebraicCurves.Hilbert.FinrankPieceEqEvalClosedImmersion
+public import Nyll.AlgebraicCurves.Hilbert.FibreH0RankTensorPowEqHilbertFunctionOf
+public import Nyll.AlgebraicCurves.Hilbert.IdealMemIffAppAwayToSectionEqZeroPolynomial
+public import Nyll.AlgebraicCurves.Hilbert.IdealProjectivePieceSuccIff
+public import Nyll.AlgebraicCurves.Hilbert.ClosedImmersionFinitePresentationFactorsIffMem
+public import Nyll.AlgebraicCurves.Hilbert.LinearEquivBaseChangePieceMap
+public import Nyll.AlgebraicCurves.Hilbert.SmallFieldModel
+public import Nyll.AlgebraicCurves.Hilbert.PointIEqMap
+public import Nyll.AlgebraicCurves.Hilbert.PointIEqSpanSurjective
+public import Nyll.AlgebraicCurves.Hilbert.PointMemIffClosedImmersion
+public import Nyll.AlgebraicCurves.Hilbert.PointHilbertFunctionOfMemIff
+public import Nyll.AlgebraicCurves.Hilbert.UniformCoverGeomFibreIdealEqPoint
+public import Nyll.AlgebraicCurves.Hilbert.FreePieceLocalRing
+public import Nyll.AlgebraicCurves.Hilbert.MapMemIffTmulMkQPieceEqZero
+public import Nyll.AlgebraicCurves.Hilbert.MemXPowMulMem
+public import Nyll.AlgebraicCurves.Hilbert.SymmetricPowerData

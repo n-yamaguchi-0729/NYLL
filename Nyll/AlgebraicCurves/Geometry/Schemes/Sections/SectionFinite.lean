@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -11,7 +13,7 @@ AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
 
-import Nyll.SchemeTheory.FiniteEtale.ProperHenselianSections
+public import Nyll.SchemeTheory.FiniteEtale.ProperHenselianSections
 
 /-!
 # Lifting finite etale sections over a Noetherian Henselian base
@@ -19,6 +21,8 @@ import Nyll.SchemeTheory.FiniteEtale.ProperHenselianSections
 The existing public statement is retained as a specialization of the
 unrestricted Henselian section-lifting theorem in SchemeTheory.
 -/
+
+public section
 
 namespace AlgebraicGeometry
 

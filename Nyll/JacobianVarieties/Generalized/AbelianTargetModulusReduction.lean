@@ -1,14 +1,16 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.JacobianVarieties.Generalized.ProperRationalMapModulus
-import Nyll.JacobianVarieties.Generalized.GeometricModulusPointedUniversalProperty
-import Nyll.JacobianVarieties.Generalized.ModulusAbelTransition
-import Nyll.JacobianVarieties.Generalized.ModulusAbelUniquenessGeometric
-import Nyll.JacobianVarieties.Generalized.ModulusTransitionFibers
+public import Nyll.JacobianVarieties.Generalized.ProperRationalMapModulus
+public import Nyll.JacobianVarieties.Generalized.GeometricModulusPointedUniversalProperty
+public import Nyll.JacobianVarieties.Generalized.ModulusAbelTransition
+public import Nyll.JacobianVarieties.Generalized.ModulusAbelUniquenessGeometric
+public import Nyll.JacobianVarieties.Generalized.ModulusTransitionFibers
 
 /-! # Abelian targets do not detect the modulus
 
@@ -17,6 +19,8 @@ every smaller modulus, including the empty modulus. Unlike the torus case,
 the supports need not agree. The proof extends the actual Abel composite
 over the whole curve and uses the constructed geometric universal property.
 -/
+
+public section
 
 noncomputable section
 

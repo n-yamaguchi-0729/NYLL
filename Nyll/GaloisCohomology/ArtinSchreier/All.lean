@@ -28,6 +28,14 @@ public import Nyll.GaloisCohomology.ArtinSchreier.WittAdditiveHilbert90
 public import Nyll.GaloisCohomology.ArtinSchreier.WittCharacterNaturality
 public import Nyll.GaloisCohomology.ArtinSchreier.WittCharacterSurjectivity
 public import Nyll.GaloisCohomology.ArtinSchreier.WittCharacters
+public import Nyll.GaloisCohomology.ArtinSchreier.SemilinearDifferenceFiniteDimensional
+public import Nyll.GaloisCohomology.ArtinSchreier.SemilinearDifferenceInfinitesimal
+public import Nyll.GaloisCohomology.ArtinSchreier.SemilinearDifferencePolynomial
+public import Nyll.GaloisCohomology.ArtinSchreier.SemilinearDifferenceVectorGroup
+public import Nyll.GaloisCohomology.ArtinSchreier.WittTruncation
+public import Nyll.GaloisCohomology.ArtinSchreier.CyclicExtensionOrientation
+public import Nyll.GaloisCohomology.ArtinSchreier.FormalHilbert90
+public import Nyll.GaloisCohomology.ArtinSchreier.InfiniteOrientation
 
 /-!
 # Artin–Schreier characters and cohomology

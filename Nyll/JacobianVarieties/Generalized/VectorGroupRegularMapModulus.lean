@@ -228,6 +228,7 @@ theorem exists_vectorGroup_regularMap_modulus (U : M.C.Opens)
   funext i
   exact M.vectorMapRationalCoordinates_eval U n q x i
 
+omit [IsAlgClosed K] in
 /-- The closed-point ideal product of a modulus containing the finite
 boundary has its entire open complement inside the original domain. -/
 theorem pointIdealProduct_complement_le (U : M.C.Opens)

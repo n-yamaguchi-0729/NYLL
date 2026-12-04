@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -12,15 +14,15 @@ Authors of the section-change comparison: Naganori Yamaguchi (assisted by OpenAI
 https://github.com/n-yamaguchi-0729
 -/
 
-import Nyll.SchemeTheory.CategoryTheory.TensorInverseIso
-import Nyll.AlgebraicCurves.Geometry.Picard.Rigidification.ChangeRigidification
-import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.BaseChange
-import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Representation
-import Nyll.JacobianVarieties.Picard.Representability.InversePairSections
-import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.PicardRepresentabilityBaseChange
-import Nyll.JacobianVarieties.Pic0.RelativePic0DesignationBaseChange
-import Nyll.SchemeTheory.Modules.Tensor.PullbackMonoidal
-import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.Presheaf
+public import Nyll.SchemeTheory.CategoryTheory.TensorInverseIso
+public import Nyll.AlgebraicCurves.Geometry.Picard.Rigidification.ChangeRigidification
+public import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.BaseChange
+public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Representation
+public import Nyll.JacobianVarieties.Picard.Representability.InversePairSections
+public import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.PicardRepresentabilityBaseChange
+public import Nyll.JacobianVarieties.Pic0.RelativePic0DesignationBaseChange
+public import Nyll.SchemeTheory.Modules.Tensor.PullbackMonoidal
+public import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.Presheaf
 
 /-!
 # Base change of the comparison between rigidifying sections
@@ -29,6 +31,8 @@ The tensor-inverse evaluations identify changing the section before and after sc
 extension. The actual Poincare families then identify the comparison morphisms.
 All base rings are arbitrary commutative rings, including nonreduced tensor products.
 -/
+
+@[expose] public section
 
 universe u
 

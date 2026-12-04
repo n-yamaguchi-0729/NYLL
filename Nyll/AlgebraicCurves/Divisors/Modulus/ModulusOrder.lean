@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -5,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 Repository: https://github.com/n-yamaguchi-0729
 -/
 
-import Nyll.AlgebraicCurves.Divisors.Modulus.ModulusIdeal
+public import Nyll.AlgebraicCurves.Divisors.Modulus.ModulusIdeal
 
 /-!
 # Order comparison for the actual ideal sheaves of moduli
@@ -15,6 +17,8 @@ actual ideal sheaves recovers the reverse coefficientwise order. The latter
 implication follows from the lengths of the local quotients, so it detects all
 multiplicities, including those at non-rational closed points.
 -/
+
+public section
 
 noncomputable section
 

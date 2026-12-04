@@ -25,7 +25,7 @@ prime, without assuming any comparison of inertia subgroups.
 noncomputable section
 
 open AlgebraicGeometry CategoryTheory
-open Yamaguchi26SolvableCoverings
+open EtaleFundamentalGroups.CartierBoundary AlgebraicGeometry.CartierBoundary
 open EtaleFundamentalGroups.StrictHenselian
 
 namespace EtaleFundamentalGroups.Cohomology

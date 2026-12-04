@@ -1,28 +1,30 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Inertia.NativeAbsoluteRamificationDiagram
-import Nyll.EtaleFundamentalGroups.Inertia.NativeAbsoluteRamificationResidues
-import Nyll.EtaleFundamentalGroups.Inertia.NativeAbsoluteResidueFields
-import Nyll.EtaleFundamentalGroups.Inertia.NativeSeparableResidueGroup
-import Nyll.EtaleFundamentalGroups.Inertia.ActualNormalizationRamificationData
-import Nyll.EtaleFundamentalGroups.Inertia.ActualAbsoluteTameCharacter
-import Nyll.EtaleFundamentalGroups.Inertia.NormalizationAbsoluteResidueSequence
-import Nyll.EtaleFundamentalGroups.Inertia.NormalizationAbsoluteResidueGroup
-import Nyll.EtaleFundamentalGroups.Inertia.NormalizationAbsoluteResidueClosure
-import Nyll.EtaleFundamentalGroups.Inertia.NormalizationSeparableRoots
-import Nyll.EtaleFundamentalGroups.Inertia.ActualSeparableRootsAction
-import Nyll.EtaleFundamentalGroups.Inertia.ActualNormalizationWildTopology
-import Nyll.EtaleFundamentalGroups.Inertia.ActualNormalizationWildSubgroup
-import Nyll.EtaleFundamentalGroups.Inertia.ActualNormalizationInertiaTopology
-import Nyll.EtaleFundamentalGroups.Inertia.ActualNormalizationInertiaDecomposition
-import Nyll.EtaleFundamentalGroups.Inertia.ActualTameQuotientGroup
-import Nyll.EtaleFundamentalGroups.Inertia.OriginalNormalizationInertiaAction
-import Nyll.EtaleFundamentalGroups.Inertia.OriginalFiniteNormalizationInertiaConjugate
-import Nyll.SchemeTheory.RingTheory.Ramification.NormalizationResidueSequence
+public import Nyll.EtaleFundamentalGroups.Inertia.NativeAbsoluteRamificationDiagram
+public import Nyll.EtaleFundamentalGroups.Inertia.NativeAbsoluteRamificationResidues
+public import Nyll.EtaleFundamentalGroups.Inertia.NativeAbsoluteResidueFields
+public import Nyll.EtaleFundamentalGroups.Inertia.NativeSeparableResidueGroup
+public import Nyll.EtaleFundamentalGroups.Inertia.ActualNormalizationRamificationData
+public import Nyll.EtaleFundamentalGroups.Inertia.ActualAbsoluteTameCharacter
+public import Nyll.EtaleFundamentalGroups.Inertia.NormalizationAbsoluteResidueSequence
+public import Nyll.EtaleFundamentalGroups.Inertia.NormalizationAbsoluteResidueGroup
+public import Nyll.EtaleFundamentalGroups.Inertia.NormalizationAbsoluteResidueClosure
+public import Nyll.EtaleFundamentalGroups.Inertia.NormalizationSeparableRoots
+public import Nyll.EtaleFundamentalGroups.Inertia.ActualSeparableRootsAction
+public import Nyll.EtaleFundamentalGroups.Inertia.ActualNormalizationWildTopology
+public import Nyll.EtaleFundamentalGroups.Inertia.ActualNormalizationWildSubgroup
+public import Nyll.EtaleFundamentalGroups.Inertia.ActualNormalizationInertiaTopology
+public import Nyll.EtaleFundamentalGroups.Inertia.ActualNormalizationInertiaDecomposition
+public import Nyll.EtaleFundamentalGroups.Inertia.ActualTameQuotientGroup
+public import Nyll.EtaleFundamentalGroups.Inertia.OriginalNormalizationInertiaAction
+public import Nyll.EtaleFundamentalGroups.Inertia.OriginalFiniteNormalizationInertiaConjugate
+public import Nyll.SchemeTheory.RingTheory.Ramification.NormalizationResidueSequence
 
 /-!
 # The actual full absolute ramification diagram
@@ -33,6 +35,8 @@ independent P, maps and topologies. The last constructor inserts the SAME
 absolute residue map and actual postcomposed character. Every stored datum
 and the intrinsically computed roots action has a concrete computation law.
 -/
+
+@[expose] public section
 
 noncomputable section
 

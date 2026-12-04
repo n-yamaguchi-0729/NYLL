@@ -1,10 +1,12 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.HeightTwo.ConditionalRootCover.Core
+public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.HeightTwo.ConditionalRootCover.Core
 
 /-!
 # Closed-point support for the conditional full root cover
@@ -18,6 +20,8 @@ selected final branch belongs to that prime by hypothesis.
 This file records those two small source facts, including the `Fin.snoc`
 presentation which appends the selected root to the other-root prefix.
 -/
+
+public section
 
 noncomputable section
 

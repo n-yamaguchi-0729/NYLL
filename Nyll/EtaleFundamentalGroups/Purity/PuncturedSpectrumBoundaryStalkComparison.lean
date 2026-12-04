@@ -1,17 +1,19 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Normalization.Localization.IntegralClosure.IsoOver
-import Nyll.EtaleFundamentalGroups.Purity.FiniteEtaleFromBoundaryStalks
-import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumBoundaryNormalizationExtension
-import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumConnectedNormalizationFiberComparison
-import Nyll.EtaleFundamentalGroups.FiniteEtale.FunctionField
-import Nyll.EtaleFundamentalGroups.FiniteEtale.Integral
-import Nyll.EtaleFundamentalGroups.Normalization.Primes.Basic
-import Nyll.SchemeTheory.RingTheory.Localization.Fraction.FieldLocalization
+public import Nyll.EtaleFundamentalGroups.Normalization.Localization.IntegralClosure.IsoOver
+public import Nyll.EtaleFundamentalGroups.Purity.FiniteEtaleFromBoundaryStalks
+public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumBoundaryNormalizationExtension
+public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumConnectedNormalizationFiberComparison
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.FunctionField
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.Integral
+public import Nyll.EtaleFundamentalGroups.Normalization.Primes.Basic
+public import Nyll.SchemeTheory.RingTheory.Localization.Fraction.FieldLocalization
 
 /-!
 # Boundary stalks of the connected punctured normalization
@@ -22,6 +24,8 @@ literal integral closure.  Here that global comparison is refined at a point:
 the actual normalization stalk map is the canonical prime-local map obtained
 after localizing the base and normalizing there.
 -/
+
+@[expose] public section
 
 noncomputable section
 

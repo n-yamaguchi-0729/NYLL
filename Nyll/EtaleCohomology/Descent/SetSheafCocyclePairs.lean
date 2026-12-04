@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
-import Nyll.EtaleCohomology.Descent.SetSheafOverlapCocycle
-import Nyll.SchemeTheory.Descent.OverlapPairHom
+public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.EtaleCohomology.Descent.SetSheafOverlapCocycle
+public import Nyll.SchemeTheory.Descent.OverlapPairHom
 
 /-!
 # The original sheaf cocycle on arbitrary compatible coordinates
@@ -15,6 +17,8 @@ The actual triple-product equation implies the same equation on every
 compatible triple. The proof reuses the existing cartesian pair-map
 calculation and the proved original representer comparisons.
 -/
+
+public section
 
 noncomputable section
 

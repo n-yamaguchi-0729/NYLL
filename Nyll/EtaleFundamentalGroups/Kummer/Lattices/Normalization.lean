@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.Lattices.IntegralCover
-import Nyll.EtaleFundamentalGroups.Kummer.Laurent.IntegrallyClosed
+public import Nyll.EtaleFundamentalGroups.Kummer.Lattices.IntegralCover
+public import Nyll.EtaleFundamentalGroups.Kummer.Laurent.IntegrallyClosed
 
 /-!
 # Normalization of a finite-index lattice cover
@@ -16,6 +18,8 @@ Consequently it is the integral closure of the source in its own fraction
 field.  The algebra structures below are the maps occurring in the lattice
 cover and their single composite with the fraction-field inclusion.
 -/
+
+public section
 
 noncomputable section
 

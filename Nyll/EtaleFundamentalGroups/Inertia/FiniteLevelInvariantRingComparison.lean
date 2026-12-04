@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Inertia.FiniteNormalizationActionDiagram
-import Nyll.EtaleFundamentalGroups.Inertia.FiniteLevelNormalizationAlgebra
-import Nyll.SchemeTheory.RingTheory.Ramification.RingActionInvariantPreimage
+public import Nyll.EtaleFundamentalGroups.Inertia.FiniteNormalizationActionDiagram
+public import Nyll.EtaleFundamentalGroups.Inertia.FiniteLevelNormalizationAlgebra
+public import Nyll.SchemeTheory.RingTheory.Ramification.RingActionInvariantPreimage
 
 /-!
 # Actual finite-stage invariant ring comparison
@@ -17,6 +19,8 @@ therefore identifies the already constructed normalization-preimage stage
 with the actual finite inertia-fixed ring. Neither the old dense fixed-
 subalgebra equality nor a new comparison assumption is used.
 -/
+
+@[expose] public section
 
 noncomputable section
 

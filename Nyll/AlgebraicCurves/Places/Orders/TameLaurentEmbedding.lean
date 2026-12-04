@@ -1,17 +1,21 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.SchemeTheory.RingTheory.Henselian.TameLaurentNormalization
-import Nyll.AlgebraicCurves.Places.Degree.AlgHomLaurentSeriesDegEqOne
+public import Nyll.SchemeTheory.RingTheory.Henselian.TameLaurentNormalization
+public import Nyll.AlgebraicCurves.Places.Degree.AlgHomLaurentSeriesDegEqOne
 
 /-! # A place embedding with an exact tame parameter
 
 The whole given function, not only its leading coefficient, maps to the
 specified power of the Laurent variable, with every place order preserved.
 -/
+
+public section
 
 noncomputable section
 

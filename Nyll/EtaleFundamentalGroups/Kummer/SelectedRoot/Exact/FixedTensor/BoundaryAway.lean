@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Normalization.IntegralClosure.IntegralBase.BoundaryAway
-import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.Exact.FixedTensorComponentBijective
-import Nyll.EtaleFundamentalGroups.Normalization.IntegralClosure.BoundaryAwayFieldEquiv
+public import Nyll.EtaleFundamentalGroups.Normalization.IntegralClosure.IntegralBase.BoundaryAway
+public import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.Exact.FixedTensorComponentBijective
+public import Nyll.EtaleFundamentalGroups.Normalization.IntegralClosure.BoundaryAwayFieldEquiv
 
 /-!
 # Boundary Away in a fixed exact-root tensor component
@@ -21,6 +23,8 @@ coordinate.  This file first uses that sourced field comparison to transport
 the prefix Away map to the *same* component field, and only then enlarges the
 integral base to the global root cover.
 -/
+
+public section
 
 noncomputable section
 

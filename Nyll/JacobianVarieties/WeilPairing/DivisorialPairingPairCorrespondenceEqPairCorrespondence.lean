@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,20 +12,22 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
-import Nyll.AlgebraicCurves.Divisors.Maps.Maps
-import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
-import Nyll.JacobianVarieties.WeilPairing.Divisorial
-import Nyll.AlgebraicCurves.Divisors.Maps.EvaluationMaps
-import Nyll.JacobianVarieties.Pic0.TorsionOrdEqMul
-import Nyll.AlgebraicCurves.Places.Residue.ModuleFiniteResidueFieldRestrict
-import Nyll.AlgebraicCurves.Places.Evaluation.Evaluation
+public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
+public import Nyll.AlgebraicCurves.Divisors.Maps.Maps
+public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
+public import Nyll.JacobianVarieties.WeilPairing.Divisorial
+public import Nyll.AlgebraicCurves.Divisors.Maps.EvaluationMaps
+public import Nyll.JacobianVarieties.Pic0.TorsionOrdEqMul
+public import Nyll.AlgebraicCurves.Places.Residue.ModuleFiniteResidueFieldRestrict
+public import Nyll.AlgebraicCurves.Places.Evaluation.Evaluation
 
 /-!
 # Adjointness of divisor correspondences for the Weil pairing
 
 Move divisor representatives apart and compare evaluation after pullback and norm.
 -/
+
+public section
 
 section ProofImplementation
 

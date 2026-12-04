@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -5,9 +7,9 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 https://github.com/n-yamaguchi-0729
 -/
 
-import Nyll.JacobianVarieties.Generalized.PicardOnePointedConstruction
-import Nyll.JacobianVarieties.Generalized.PicardOneSheafTorsor
-import Nyll.SchemeTheory.CategoryTheory.RepresentedGroups
+public import Nyll.JacobianVarieties.Generalized.PicardOnePointedConstruction
+public import Nyll.JacobianVarieties.Generalized.PicardOneSheafTorsor
+public import Nyll.SchemeTheory.CategoryTheory.RepresentedGroups
 
 /-!
 # The represented pointed Picard-one torsor identity
@@ -16,6 +18,8 @@ The pointed carrier is the constructed generalized Jacobian, with Picard-one
 classification given by actual tensor translation. Its action/difference
 identity is an isomorphism of schemes, not just a bijection on field points.
 -/
+
+@[expose] public section
 
 noncomputable section
 

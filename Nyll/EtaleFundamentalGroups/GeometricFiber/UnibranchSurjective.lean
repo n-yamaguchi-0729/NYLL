@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.GeometricFiber.UnibranchOpenSurjective
-import Nyll.EtaleFundamentalGroups.GeometricFiber.GenericPointOpenFull
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.UnibranchOpenSurjective
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.GenericPointOpenFull
 
 /-!
 # Fundamental group surjections for geometrically unibranch schemes
@@ -16,6 +18,8 @@ use the normalization definition at every actual scheme stalk. Both maps
 are the existing fundamentalGroupHom attached to the literal open immersion
 and the literal generic residue-field morphism.
 -/
+
+public section
 
 noncomputable section
 

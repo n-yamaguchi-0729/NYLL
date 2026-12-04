@@ -1,10 +1,12 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.EtaleFactorExponentUnit
+public import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.EtaleFactorExponentUnit
 
 /-!
 # Exponent units from an étale normalization of an iterated radical cover
@@ -15,6 +17,8 @@ integral over the root cover.  Once purity makes it étale, those facts make it
 faithfully flat, so no separate chosen local factor is needed for the
 exponent-unit conclusion.
 -/
+
+public section
 
 noncomputable section
 

@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Purity.CanonicalFiniteExtensionUnique
-import Nyll.SchemeTheory.RingTheory.RegularLocal.FlatLocalDepth
-import Nyll.SchemeTheory.RingTheory.Localization.LocalAlgebra
+public import Nyll.EtaleFundamentalGroups.Purity.CanonicalFiniteExtensionUnique
+public import Nyll.SchemeTheory.RingTheory.RegularLocal.FlatLocalDepth
+public import Nyll.SchemeTheory.RingTheory.Localization.LocalAlgebra
 
 /-!
 # Recovery over a larger open carrying a finite-etale extension
@@ -17,6 +19,8 @@ derived from the original base depth by its flat local stalk maps. The
 compatibility equation retains the given identification over the original
 open, rather than merely asserting an unspecified isomorphism.
 -/
+
+public section
 
 noncomputable section
 

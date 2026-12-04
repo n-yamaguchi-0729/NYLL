@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.StrictHenselian.HenselianNoetherianImageStages
-import Nyll.SchemeTheory.Descent.FgSubalgebraProperFlatPullback
+public import Nyll.EtaleFundamentalGroups.StrictHenselian.HenselianNoetherianImageStages
+public import Nyll.SchemeTheory.Descent.FgSubalgebraProperFlatPullback
 
 /-!
 # Proper finitely presented models over actual henselian image stages
@@ -19,6 +21,8 @@ henselian Noetherian approximation family. No flatness assumption is used.
 The finite-presentation hypothesis is explicit here; it is not added to
 the final arbitrary-proper henselian comparison.
 -/
+
+public section
 
 noncomputable section
 

@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.GaloisCovers.OpenNormalUniverse
-import Nyll.EtaleFundamentalGroups.GaloisCovers.PullbackFundamentalGroup
-import Nyll.ProCGroups.Profinite.OpenSubgroups
+public import Nyll.EtaleFundamentalGroups.GaloisCovers.OpenNormalUniverse
+public import Nyll.EtaleFundamentalGroups.GaloisCovers.PullbackFundamentalGroup
+public import Nyll.ProCGroups.Profinite.OpenSubgroups
 
 /-!
 # Open normal subgroups and pointed pullbacks
@@ -16,6 +18,8 @@ represented by a finite étale Galois cover of the target.  After pullback,
 the fundamental group at the canonical lifted point is the inverse image of
 that subgroup.
 -/
+
+public section
 
 noncomputable section
 

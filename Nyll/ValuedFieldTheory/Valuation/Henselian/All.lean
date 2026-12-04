@@ -38,6 +38,9 @@ public import Nyll.ValuedFieldTheory.Valuation.Henselian.RootsOfUnity
 public import Nyll.ValuedFieldTheory.Valuation.Henselian.FiniteResidueRootLifting
 
 public import Nyll.ValuedFieldTheory.Valuation.Henselian.ResiduePowerRootsOfUnity
+public import Nyll.ValuedFieldTheory.Valuation.Henselian.GeometricFibreRootsLabels
+public import Nyll.ValuedFieldTheory.Valuation.Henselian.InertiaConjugation
+public import Nyll.ValuedFieldTheory.Valuation.Henselian.InertiaConjugationFromLocalRing
 
 /-!
 # Henselian valuation theory

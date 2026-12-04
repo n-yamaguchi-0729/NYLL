@@ -1,15 +1,17 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.JacobianVarieties.Generalized.ModulusOpenComplement
-import Nyll.JacobianVarieties.Generalized.DivisorScalarExtension
-import Nyll.JacobianVarieties.Generalized.ModulusComplementBaseChange
-import Nyll.JacobianVarieties.Generalized.VectorGroupRegularMapModulus
-import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.PullbackFoldrTwistIso
-import Nyll.AlgebraicCurves.Models.Construction.OfSmoothProperCurve
+public import Nyll.JacobianVarieties.Generalized.ModulusOpenComplement
+public import Nyll.JacobianVarieties.Generalized.DivisorScalarExtension
+public import Nyll.JacobianVarieties.Generalized.ModulusComplementBaseChange
+public import Nyll.JacobianVarieties.Generalized.VectorGroupRegularMapModulus
+public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.PullbackFoldrTwistIso
+public import Nyll.AlgebraicCurves.Models.Construction.OfSmoothProperCurve
 
 /-! # One ground-field power dominates a geometric boundary modulus
 
@@ -19,6 +21,8 @@ one positive exponent. Its actual ground Cartier power dominates the full
 geometric modulus, including multiplicities introduced by imperfect base
 change, and leaves the original complement unchanged.
 -/
+
+public section
 
 noncomputable section
 

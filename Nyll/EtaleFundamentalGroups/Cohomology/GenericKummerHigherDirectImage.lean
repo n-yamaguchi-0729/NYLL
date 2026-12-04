@@ -1,14 +1,16 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Cohomology.GenericKummerResidue
-import Nyll.EtaleCohomology.Classical.KummerHigherDirectImage
-import Nyll.EtaleCohomology.Classical.AbelianSheafFunctors
-import Nyll.EtaleCohomology.Classical.KummerSequence
-import Nyll.EtaleCohomology.Classical.MultiplicativeGroup
+public import Nyll.EtaleFundamentalGroups.Cohomology.GenericKummerResidue
+public import Nyll.EtaleCohomology.Classical.KummerHigherDirectImage
+public import Nyll.EtaleCohomology.Classical.AbelianSheafFunctors
+public import Nyll.EtaleCohomology.Classical.KummerSequence
+public import Nyll.EtaleCohomology.Classical.MultiplicativeGroup
 
 /-!
 # Generic Kummer first higher direct image and geometric residues
@@ -16,6 +18,8 @@ import Nyll.EtaleCohomology.Classical.MultiplicativeGroup
 The actual right-derived comparison transports the verified generic-unit
 cokernel stalk results to the first higher direct image of roots of unity.
 -/
+
+@[expose] public section
 
 noncomputable section
 open AlgebraicGeometry CategoryTheory CategoryTheory.Limits

@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -17,18 +19,20 @@ Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b3
 Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
 -/
 
-import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
-import Nyll.AlgebraicCurves.Divisors.Maps.MapComposition
-import Nyll.AlgebraicCurves.Divisors.Correspondences.CorrespondenceFibers
-import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
-import Nyll.AlgebraicCurves.Divisors.Norm.PushforwardPullbackFinite
-import Nyll.AlgebraicCurves.Places.Ramification.SumRamificationInertia
-import Nyll.AlgebraicCurves.Geometry.FundamentalIdentityAlong
-import Nyll.AlgebraicCurves.Geometry.OneLeDeg
+public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
+public import Nyll.AlgebraicCurves.Divisors.Maps.MapComposition
+public import Nyll.AlgebraicCurves.Divisors.Correspondences.CorrespondenceFibers
+public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
+public import Nyll.AlgebraicCurves.Divisors.Norm.PushforwardPullbackFinite
+public import Nyll.AlgebraicCurves.Places.Ramification.SumRamificationInertia
+public import Nyll.AlgebraicCurves.Geometry.FundamentalIdentityAlong
+public import Nyll.AlgebraicCurves.Geometry.OneLeDeg
 
 /-!
 # Correspondence Composition
 -/
+
+public section
 
 section
 

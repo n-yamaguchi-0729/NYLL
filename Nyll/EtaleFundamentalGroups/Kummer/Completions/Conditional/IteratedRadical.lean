@@ -1,13 +1,15 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.RootCovers.Local.Conditional
-import Nyll.EtaleFundamentalGroups.Kummer.RootCovers.Local.IteratedCompletion
-import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.CompletionChosenFactor
-import Nyll.EtaleFundamentalGroups.Completions.FiniteEtale.ChosenFactor
+public import Nyll.EtaleFundamentalGroups.Kummer.RootCovers.Local.Conditional
+public import Nyll.EtaleFundamentalGroups.Kummer.RootCovers.Local.IteratedCompletion
+public import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.CompletionChosenFactor
+public import Nyll.EtaleFundamentalGroups.Completions.FiniteEtale.ChosenFactor
 
 /-!
 # Completion of conditional iterated radicals
@@ -20,10 +22,13 @@ to the precise condition used by that presentation:
 `a i ∈ IsLocalRing.maximalIdeal A ∨ n i = 1`.
 
 The ordinary all-radicands-in-the-closed-point API remains unchanged.  The
-supporting finite-generation and completeness comparisons are kept private.
+maximal-adic completeness and completed-base finite-generation comparisons
+are available for the chosen-factor construction.
 The closed-point comparison is exposed as one application-shaped pair for
 completion pushout consumers.
 -/
+
+public section
 
 noncomputable section
 
@@ -99,7 +104,9 @@ private theorem
         rw [← hmap]
         exact Ideal.FG.map hmaxT e.symm.toRingEquiv.toRingHom
 
-private theorem
+/-- A conditional iterated radical over a complete local ring with finitely generated
+maximal ideal is complete for its own maximal ideal. -/
+theorem
     isAdicComplete_maximalIdeal_iteratedRadical_of_fg_of_mem_or_eq_one
     {A : Type u} [CommRing A] [IsLocalRing A]
     [IsAdicComplete (IsLocalRing.maximalIdeal A) A]
@@ -169,7 +176,9 @@ private theorem
     I J (Nat.zero_lt_succ k) hIJ
       (by simpa [Nat.succ_eq_add_one] using hk')
 
-private theorem maximalIdeal_fg_adicCompletion
+/-- The maximal ideal of the maximal-adic completion of a Noetherian local ring is
+finitely generated. -/
+theorem maximalIdeal_fg_adicCompletion
     {A : Type u} [CommRing A] [IsLocalRing A] [IsNoetherianRing A] :
     (IsLocalRing.maximalIdeal
       (AdicCompletion (IsLocalRing.maximalIdeal A) A)).FG := by

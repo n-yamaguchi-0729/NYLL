@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -5,9 +7,9 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 https://github.com/n-yamaguchi-0729
 -/
 
-import Nyll.JacobianVarieties.Generalized.ModulusAbelFamily
-import Nyll.JacobianVarieties.Generalized.PicardTranslation
-import Nyll.JacobianVarieties.Generalized.PointedConstruction
+public import Nyll.JacobianVarieties.Generalized.ModulusAbelFamily
+public import Nyll.JacobianVarieties.Generalized.PicardTranslation
+public import Nyll.JacobianVarieties.Generalized.PointedConstruction
 
 /-!
 # The represented Picard component selected by a point outside the modulus
@@ -17,6 +19,8 @@ Tensor translation identifies its component with the already constructed
 Picard-zero scheme. The representation here is constructed, not assumed.
 The choice-free degree-one sheaf and its descent are separate.
 -/
+
+@[expose] public section
 
 noncomputable section
 

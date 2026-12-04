@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleCohomology.Classical.FieldHilbert90EtaleObjects
-import Nyll.EtaleCohomology.Classical.HigherDirectImageResolution
+public import Nyll.EtaleCohomology.Classical.FieldHilbert90EtaleObjects
+public import Nyll.EtaleCohomology.Classical.HigherDirectImageResolution
 
 /-!
 # Vanishing of the first direct image of the unit sheaf from a field
@@ -15,6 +17,8 @@ first right derived direct image of the unit sheaf is zero. The proof uses
 geometric Hilbert 90 on every base-changed étale object and the proved
 sheafification computation of higher direct image.
 -/
+
+public section
 
 noncomputable section
 universe u

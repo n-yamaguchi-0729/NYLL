@@ -1,10 +1,12 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.Descent.MultiAwayUnitDescent
+public import Nyll.EtaleFundamentalGroups.Kummer.Descent.MultiAwayUnitDescent
 
 /-!
 # Unit descent with inactive boundary units
@@ -14,6 +16,8 @@ parameter is either still prime or has become a unit.  This file extends the
 multi-away unit descent theorem to precisely that situation, without
 reindexing the surviving boundary components.
 -/
+
+public section
 
 namespace EtaleFundamentalGroups.Kummer
 

@@ -1,16 +1,18 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.GenericTensor.FieldComponent.Basic
-import Nyll.EtaleFundamentalGroups.GenericTensor.FieldComponent.Degree
-import Nyll.EtaleFundamentalGroups.GenericTensor.FieldComponent.IntegralBase
-import Nyll.EtaleFundamentalGroups.GenericTensor.FieldComponent.OfFieldTower
-import Nyll.EtaleFundamentalGroups.GenericTensor.FieldComponent.OfFieldTowerEtale
-import Nyll.EtaleFundamentalGroups.GenericTensor.FieldComponent.Tower
-import Nyll.EtaleFundamentalGroups.GenericTensor.FieldComponent.TowerIdealOver
-import Nyll.EtaleFundamentalGroups.GenericTensor.FieldComponent.GaloisDegree
+public import Nyll.EtaleFundamentalGroups.GenericTensor.FieldComponent.Basic
+public import Nyll.EtaleFundamentalGroups.GenericTensor.FieldComponent.Degree
+public import Nyll.EtaleFundamentalGroups.GenericTensor.FieldComponent.IntegralBase
+public import Nyll.EtaleFundamentalGroups.GenericTensor.FieldComponent.OfFieldTower
+public import Nyll.EtaleFundamentalGroups.GenericTensor.FieldComponent.OfFieldTowerEtale
+public import Nyll.EtaleFundamentalGroups.GenericTensor.FieldComponent.Tower
+public import Nyll.EtaleFundamentalGroups.GenericTensor.FieldComponent.TowerIdealOver
+public import Nyll.EtaleFundamentalGroups.GenericTensor.FieldComponent.GaloisDegree
 
 /-! Canonical aggregate for EtaleFundamentalGroups.GenericTensor.FieldComponent. -/

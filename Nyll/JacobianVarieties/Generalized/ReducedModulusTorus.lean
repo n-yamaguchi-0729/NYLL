@@ -1,16 +1,20 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.JacobianVarieties.Generalized.ReducedModulusAlgebra
-import Nyll.JacobianVarieties.Generalized.ModulusNormScalarExtension
-import Nyll.SchemeTheory.Affine.WeilRestriction.SplitScalarQuotientTorus
-import Nyll.SchemeTheory.CategoryTheory.RepresentedGroupPullbackIso
-import Nyll.SchemeTheory.GroupSchemes.Torus
+public import Nyll.JacobianVarieties.Generalized.ReducedModulusAlgebra
+public import Nyll.JacobianVarieties.Generalized.ModulusNormScalarExtension
+public import Nyll.SchemeTheory.Affine.WeilRestriction.SplitScalarQuotientTorus
+public import Nyll.SchemeTheory.CategoryTheory.RepresentedGroupPullbackIso
+public import Nyll.SchemeTheory.GroupSchemes.Torus
 
 /-! # The actual norm-boundary group of a geometrically reduced modulus is a torus -/
+
+@[expose] public section
 
 noncomputable section
 

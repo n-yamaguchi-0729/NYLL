@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,20 +12,20 @@ Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theore
 Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
 
-import Nyll.AlgebraicCurves.Divisors.Semilinear.CorrespondenceSmul
-import Nyll.AlgebraicCurves.Divisors.Semilinear.EqBaseAutEq
-import Nyll.AlgebraicCurves.Divisors.Semilinear.EqSmulPlaceEq
-import Nyll.AlgebraicCurves.Divisors.Semilinear.UniqueBaseAutEqSmulAlgebraMapEq
-import Nyll.AlgebraicCurves.Divisors.Semilinear.UniqueMonoidHomBaseAutEqSmulAlgebraMapEq
-import Nyll.AlgebraicCurves.Divisors.Semilinear.BaseAutEqConstantExtension
-import Nyll.AlgebraicCurves.Divisors.Semilinear.InertiaDegSmul
-import Nyll.AlgebraicCurves.Divisors.Semilinear.AlgAutSmulPlace
-import Nyll.AlgebraicCurves.Divisors.Semilinear.OrdAlgebraMapSmul
-import Nyll.AlgebraicCurves.Divisors.Semilinear.Pic0CorrespondenceSmul
-import Nyll.AlgebraicCurves.Divisors.Semilinear.Pic0CorrespondenceSwapSmul
-import Nyll.AlgebraicCurves.Divisors.Semilinear.PullbackAlongSmul
-import Nyll.AlgebraicCurves.Divisors.Semilinear.PullbackSmul
-import Nyll.AlgebraicCurves.Divisors.Semilinear.PushforwardAlongSmul
-import Nyll.AlgebraicCurves.Divisors.Semilinear.PushforwardSmul
-import Nyll.AlgebraicCurves.Divisors.Semilinear.RamificationIndexSmul
-import Nyll.AlgebraicCurves.Divisors.Semilinear.RestrictSmul
+public import Nyll.AlgebraicCurves.Divisors.Semilinear.CorrespondenceSmul
+public import Nyll.AlgebraicCurves.Divisors.Semilinear.EqBaseAutEq
+public import Nyll.AlgebraicCurves.Divisors.Semilinear.EqSmulPlaceEq
+public import Nyll.AlgebraicCurves.Divisors.Semilinear.UniqueBaseAutEqSmulAlgebraMapEq
+public import Nyll.AlgebraicCurves.Divisors.Semilinear.UniqueMonoidHomBaseAutEqSmulAlgebraMapEq
+public import Nyll.AlgebraicCurves.Divisors.Semilinear.BaseAutEqConstantExtension
+public import Nyll.AlgebraicCurves.Divisors.Semilinear.InertiaDegSmul
+public import Nyll.AlgebraicCurves.Divisors.Semilinear.AlgAutSmulPlace
+public import Nyll.AlgebraicCurves.Divisors.Semilinear.OrdAlgebraMapSmul
+public import Nyll.AlgebraicCurves.Divisors.Semilinear.Pic0CorrespondenceSmul
+public import Nyll.AlgebraicCurves.Divisors.Semilinear.Pic0CorrespondenceSwapSmul
+public import Nyll.AlgebraicCurves.Divisors.Semilinear.PullbackAlongSmul
+public import Nyll.AlgebraicCurves.Divisors.Semilinear.PullbackSmul
+public import Nyll.AlgebraicCurves.Divisors.Semilinear.PushforwardAlongSmul
+public import Nyll.AlgebraicCurves.Divisors.Semilinear.PushforwardSmul
+public import Nyll.AlgebraicCurves.Divisors.Semilinear.RamificationIndexSmul
+public import Nyll.AlgebraicCurves.Divisors.Semilinear.RestrictSmul

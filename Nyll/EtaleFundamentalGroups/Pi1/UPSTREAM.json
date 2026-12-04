@@ -65,8 +65,8 @@
           ]
         },
         "local_change_description": "Nyll completions of upstream Point.lean placeholders and dependent fiber-action/fundamental-group repairs; existing IsSepClosed and IsSepClosure assumptions preserved.",
-        "sha256": "8226efdce8406d6e56bbecfcf50aec3fb9e5801b8b4b880f39653c9af044ccf9",
-        "byte_count": 24942,
+        "sha256": "66bb6709052696ef0ff988c0c93ecee3977969d9ff89a0a38e45da5db28e1ce3",
+        "byte_count": 24885,
         "canonical_record_sha256": "97521a296c26a3dd7e69f434d39108cc0538b15ee4aa44ad7c2be1d34998423a",
         "header": "Copyright (c) 2025 Christian Merten. All rights reserved.\nReleased under Apache 2.0 license as described in the file LICENSE.\nAuthors: Christian Merten",
         "source_urls": []
@@ -258,8 +258,8 @@
           ]
         },
         "local_change_description": "Nyll simultaneous-map splitting adaptation and concrete coequalizer/descent construction; retained at the existing path with separate credits.",
-        "sha256": "324378567b077e49f798805fe23d6485b3a8c4ef15c4bf8c8038b85fb22360f4",
-        "byte_count": 105427,
+        "sha256": "931e1226327afd8770bf037ea94695fb5612b85bc4e61e1c2c0d5820a08bf6b0",
+        "byte_count": 104875,
         "canonical_record_sha256": "c3b59b17e3de4e17bdb39ea3e51dce7f0a36f2587752ad9847b0762d6232d507",
         "header": "Released under Apache 2.0 license as described in the file LICENSE.\nAuthors: Christian Merten\nThe cited pi1 file has no copyright notice; its holder requires review.\n\nThe simultaneous-splitting argument is adapted from this pinned pi1 source:\nhttps://github.com/chrisflav/pi1/blob/5c5c0171efc863ce9990171bdf46d7cb5fd582fb/Pi1/RingTheory/KerTensor.lean",
         "source_urls": [
@@ -633,8 +633,8 @@
           ]
         },
         "local_change_description": "Maintained adaptation: namespace/declaration ownership retained, paths/imports and Lean/mathlib APIs updated.",
-        "sha256": "f075a49bcfdc78a02d47ce049b68bdac83faf87bef97b0e3200faf11c514a909",
-        "byte_count": 16063,
+        "sha256": "f60d2e3561125e43097f3162822e3dd198335c56eac2524b144cb712bf983939",
+        "byte_count": 16439,
         "canonical_record_sha256": "148ea80d21c6139a710fe496d215be2f73330b0fdb1e00c40126aa9d81501e3d",
         "header": "Copyright (c) 2025 Christian Merten. All rights reserved.\nReleased under Apache 2.0 license as described in the file LICENSE.\nAuthors: Christian Merten",
         "source_urls": []

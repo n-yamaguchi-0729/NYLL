@@ -1,10 +1,12 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.SchemeTheory.RingTheory.Dimension.PrimeContainingAtHeightOne
+public import Nyll.SchemeTheory.RingTheory.Dimension.PrimeContainingAtHeightOne
 
 /-!
 # Height-one primes in positive-dimensional local domains
@@ -13,6 +15,8 @@ In a positive-dimensional Noetherian local domain, every element of the
 maximal ideal is contained in a height-one prime. This is the domain case
 of the general height-one prime existence theorem for Noetherian local rings.
 -/
+
+public section
 
 noncomputable section
 

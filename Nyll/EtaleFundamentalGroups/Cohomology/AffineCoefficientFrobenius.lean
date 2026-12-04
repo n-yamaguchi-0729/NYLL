@@ -1,13 +1,15 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.GaloisCohomology.FieldTheory.WittCoefficientFrobenius
-import Nyll.GaloisCohomology.ArtinSchreier.WittCharacters
-import Nyll.SchemeTheory.Affine.SpecSectionMap
-import Nyll.GaloisCohomology.FieldTheory.CoefficientFrobenius
+public import Nyll.GaloisCohomology.FieldTheory.WittCoefficientFrobenius
+public import Nyll.GaloisCohomology.ArtinSchreier.WittCharacters
+public import Nyll.SchemeTheory.Affine.SpecSectionMap
+public import Nyll.GaloisCohomology.FieldTheory.CoefficientFrobenius
 
 /-!
 # Arithmetic coefficient Frobenius on the original affine scheme
@@ -18,6 +20,8 @@ Its actual map on global sections, transported by ΓSpec, is the original
 coefficient Frobenius. Consequently its difference from the identity is
 surjective on global sections and at every finite Witt length.
 -/
+
+@[expose] public section
 
 noncomputable section
 

@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.GenericTensor.FieldComponent.BaseEquivRightBijective
-import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.LowerFactor.LeftBijective
+public import Nyll.EtaleFundamentalGroups.Kummer.GenericTensor.FieldComponent.BaseEquivRightBijective
+public import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.LowerFactor.LeftBijective
 
 /-!
 # Right-coordinate triviality after a fixed higher-radical component
@@ -15,6 +17,8 @@ component with its canonical left root field.  Tensoring that literal fixed
 component once more over the same root field therefore has no effect on the
 right coordinate in any selected second-stage component.
 -/
+
+public section
 
 noncomputable section
 

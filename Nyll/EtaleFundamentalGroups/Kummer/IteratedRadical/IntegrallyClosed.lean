@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.RootCovers.Local.IteratedRegularSystem
-import Nyll.EtaleFundamentalGroups.LocalGeometry.RegularPair.IntegrallyClosed
+public import Nyll.EtaleFundamentalGroups.Kummer.RootCovers.Local.IteratedRegularSystem
+public import Nyll.EtaleFundamentalGroups.LocalGeometry.RegularPair.IntegrallyClosed
 
 /-!
 # Normality of two-dimensional iterated radical covers
@@ -15,6 +17,8 @@ pair again has an explicit regular parameter pair generating its maximal
 ideal.  The dimension-two conductor criterion therefore shows directly that
 the cover is integrally closed.
 -/
+
+public section
 
 noncomputable section
 

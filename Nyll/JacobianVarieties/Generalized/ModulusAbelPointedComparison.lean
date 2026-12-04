@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -5,12 +7,14 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 https://github.com/n-yamaguchi-0729
 -/
 
-import Nyll.JacobianVarieties.Generalized.ModulusAbelOneMap
-import Nyll.JacobianVarieties.Generalized.ModulusAbelMap
-import Nyll.JacobianVarieties.Generalized.PicardOnePointedConstruction
-import Nyll.JacobianVarieties.Generalized.PicardOneSheafTorsor
+public import Nyll.JacobianVarieties.Generalized.ModulusAbelOneMap
+public import Nyll.JacobianVarieties.Generalized.ModulusAbelMap
+public import Nyll.JacobianVarieties.Generalized.PicardOnePointedConstruction
+public import Nyll.JacobianVarieties.Generalized.PicardOneSheafTorsor
 
 /-! # Actual point translation identifies the intrinsic and pointed Abel morphisms -/
+
+@[expose] public section
 
 noncomputable section
 

@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,16 +12,18 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
-import Nyll.AlgebraicCurves.Cohomology.Adelic.Repartitions
-import Nyll.AlgebraicCurves.Cohomology.Adelic.Index
-import Nyll.AlgebraicCurves.Cohomology.MemAdeleSpaceIffMemRepartitions
-import Nyll.AlgebraicCurves.Cohomology.MemRepartitionsOfIffCoeMemAdeleBdd
-import Nyll.AlgebraicCurves.Cohomology.MemPrincipalRepartitionsIffCoeMemGlobalSub
+public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
+public import Nyll.AlgebraicCurves.Cohomology.Adelic.Repartitions
+public import Nyll.AlgebraicCurves.Cohomology.Adelic.Index
+public import Nyll.AlgebraicCurves.Cohomology.MemAdeleSpaceIffMemRepartitions
+public import Nyll.AlgebraicCurves.Cohomology.MemRepartitionsOfIffCoeMemAdeleBdd
+public import Nyll.AlgebraicCurves.Cohomology.MemPrincipalRepartitionsIffCoeMemGlobalSub
 
 /-!
 # Exists linear Equiv adele Space Quot H1
 -/
+
+public section
 
 section ProofImplementation
 

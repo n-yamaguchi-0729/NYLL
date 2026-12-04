@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.JacobianVarieties.Kummer.OpenKummerArithmeticRootTorsor
-import Nyll.AnabelianGeometry.WeightFiltration.ArithmeticKummerRootsRestriction
-import Nyll.EtaleFundamentalGroups.GeometricFiber.FieldSourceGalois
+public import Nyll.JacobianVarieties.Kummer.OpenKummerArithmeticRootTorsor
+public import Nyll.AnabelianGeometry.WeightFiltration.ArithmeticKummerRootsRestriction
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.FieldSourceGalois
 
 /-!
 # Semilinearity on the original arithmetic Kummer-cover fiber
@@ -17,6 +19,8 @@ projection. No preservation of a character or of the arithmetic label is
 assumed. The input base-point square is the geometric square already supplied
 by the rational-configuration generic-point owners.
 -/
+
+public section
 
 noncomputable section
 open AlgebraicGeometry CategoryTheory CategoryTheory.PreGaloisCategory

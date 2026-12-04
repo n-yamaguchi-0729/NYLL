@@ -12,6 +12,7 @@ public import Nyll.SchemeTheory.RingTheory.GenericFiber.Finite
 public import Nyll.SchemeTheory.RingTheory.GenericFiber.FractionRing
 public import Nyll.SchemeTheory.RingTheory.GenericFiber.LiesOverFractionRingExtension
 public import Nyll.SchemeTheory.RingTheory.GenericFiber.Unramified
+public import Nyll.SchemeTheory.RingTheory.GenericFiber.UnramifiedEmbedding
 
 /-!
 # Generic fibres and fraction rings

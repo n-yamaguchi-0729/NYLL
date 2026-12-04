@@ -46,6 +46,9 @@ public import Nyll.SchemeTheory.FunctionFields.FiniteConstantFieldIso
 public import Nyll.SchemeTheory.FunctionFields.GaloisEquivariantDescent
 public import Nyll.SchemeTheory.FunctionFields.GenericFieldSourceClosure
 public import Nyll.SchemeTheory.FunctionFields.GenericFieldSourceStalk
+public import Nyll.SchemeTheory.FunctionFields.GenericFieldSourceStalkComparison
 public import Nyll.SchemeTheory.FunctionFields.GeometricFullConstants
 public import Nyll.SchemeTheory.FunctionFields.OpenAffineFractionField
 public import Nyll.SchemeTheory.FunctionFields.StructureMorphismNaturality
+public import Nyll.SchemeTheory.FunctionFields.SemilinearCoefficients
+public import Nyll.SchemeTheory.FunctionFields.RatFuncFinrankNormalizedFraction

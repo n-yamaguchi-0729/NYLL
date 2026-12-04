@@ -1,10 +1,12 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AlgebraicCurves.Divisors.Modulus.ModulusLocalUnits
+public import Nyll.AlgebraicCurves.Divisors.Modulus.ModulusLocalUnits
 
 /-!
 # Strict dependence on the modulus multiplicity
@@ -13,6 +15,8 @@ The unit `1 + π^n` is congruent to one modulo the `n`-th maximal-ideal power
 and fails the next congruence. This gives an explicit mathematical check that
 a doubled point has not been replaced by its reduced support.
 -/
+
+public section
 
 noncomputable section
 

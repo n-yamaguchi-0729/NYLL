@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -5,8 +7,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 https://github.com/n-yamaguchi-0729
 -/
 
-import Nyll.JacobianVarieties.Generalized.ModulusAbelOneFamily
-import Nyll.JacobianVarieties.Generalized.Construction
+public import Nyll.JacobianVarieties.Generalized.ModulusAbelOneFamily
+public import Nyll.JacobianVarieties.Generalized.Construction
 
 /-!
 # Actual representation and Abel map for Picard-one with a selected open-curve point
@@ -16,6 +18,8 @@ supplies the proved tensor translation that represents it on the constructed
 Jacobian carrier. The Abel map classifies the original point class, rather than
 an assumed degree-one family or an abstractly labelled torsor.
 -/
+
+@[expose] public section
 
 noncomputable section
 

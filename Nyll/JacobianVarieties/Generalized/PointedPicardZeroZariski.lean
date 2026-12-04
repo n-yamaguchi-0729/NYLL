@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -5,10 +7,12 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 https://github.com/n-yamaguchi-0729
 -/
 
-import Nyll.JacobianVarieties.Generalized.PicardZeroZariski
-import Nyll.JacobianVarieties.Generalized.EmptyPicardZeroZariski
+public import Nyll.JacobianVarieties.Generalized.PicardZeroZariski
+public import Nyll.JacobianVarieties.Generalized.EmptyPicardZeroZariski
 
 /-! # Actual affine representatives of the modulus Picard-zero sheaf in every degree -/
+
+public section
 
 noncomputable section
 

@@ -10,18 +10,22 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.Places.Rational.Basic
-import Nyll.AlgebraicCurves.Places.Basic
-import Nyll.AlgebraicCurves.Places.Rational.Infinity
-import Nyll.SchemeTheory.FunctionFields.RatFuncAlgEquivApplyXEqMoebius
-import Nyll.AlgebraicCurves.Places.Rational.Classification
-import Nyll.AlgebraicCurves.Places.Rational.RatFuncOrdXSubC
-import Nyll.AlgebraicCurves.Places.Rational.InfinityArithmetic
+module
+
+public import Nyll.AlgebraicCurves.Places.Rational.Basic
+public import Nyll.AlgebraicCurves.Places.Basic
+public import Nyll.AlgebraicCurves.Places.Rational.Infinity
+public import Nyll.SchemeTheory.FunctionFields.RatFuncAlgEquivApplyXEqMoebius
+public import Nyll.AlgebraicCurves.Places.Rational.Classification
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncOrdXSubC
+public import Nyll.AlgebraicCurves.Places.Rational.InfinityArithmetic
 
 /-!
 # Rational Function Field exists alg Equiv congr Ring Equiv place Infty eq place Of Point
 zero eq
 -/
+
+public section
 
 section ProofImplementation
 

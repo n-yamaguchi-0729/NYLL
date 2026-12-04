@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
-import Nyll.EtaleFundamentalGroups.StrictHenselian.HenselianNoetherianClosedFiberModels
+public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.EtaleFundamentalGroups.StrictHenselian.HenselianNoetherianClosedFiberModels
 
 /-!
 # Recovery of the original closed fibre from an actual stage lift
@@ -19,6 +21,8 @@ finite-stage model.
 This is the recovery operation, not an existence theorem for stage lifts.
 No completion, excellence, or approximation assertion is assumed or made.
 -/
+
+@[expose] public section
 
 noncomputable section
 

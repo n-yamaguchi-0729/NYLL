@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperCompleteClosedFiberFundamentalGroup
-import Nyll.EtaleFundamentalGroups.GeometricFiber.FieldSourceBasePointComparison
-import Nyll.EtaleFundamentalGroups.GeometricFiber.CanonicalPointedComposition
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperCompleteClosedFiberFundamentalGroup
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.FieldSourceBasePointComparison
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.CanonicalPointedComposition
 
 /-!
 # Composition through two proper complete-local models
@@ -16,6 +18,8 @@ to that of another agrees with direct specialization. The intervening map
 is an actual morphism of total spaces, and the direct path is constructed
 by pushing forward the first path and composing with the second.
 -/
+
+public section
 
 noncomputable section
 

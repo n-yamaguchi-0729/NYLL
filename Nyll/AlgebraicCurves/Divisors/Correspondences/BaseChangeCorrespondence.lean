@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,22 +12,24 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
-import Nyll.AlgebraicCurves.Divisors.Correspondences.MapDomainPlaceReductionCorrespondence
-import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
-import Nyll.AlgebraicCurves.Divisors.Principal.Canonical
-import Nyll.AlgebraicCurves.FunctionFields.Constants.ConstantExtension
-import Nyll.AlgebraicCurves.FunctionFields.Constants.LinearIndependentConstantExtension
-import Nyll.AlgebraicCurves.Places.Orders.UniqueValuationSubLtOne
-import Nyll.AlgebraicCurves.Geometry.FundamentalIdentityAlong
-import Nyll.AlgebraicCurves.Divisors.Norm.NormFormulaAlong
-import Nyll.AlgebraicCurves.FunctionFields.Extensions.SeparableAlongCharZero
-import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveTranscendentalSeparable
-import Nyll.AlgebraicCurves.Differentials.Local.LocalGeometry
+public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
+public import Nyll.AlgebraicCurves.Divisors.Correspondences.MapDomainPlaceReductionCorrespondence
+public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
+public import Nyll.AlgebraicCurves.Divisors.Principal.Canonical
+public import Nyll.AlgebraicCurves.FunctionFields.Constants.ConstantExtension
+public import Nyll.AlgebraicCurves.FunctionFields.Constants.LinearIndependentConstantExtension
+public import Nyll.AlgebraicCurves.Places.Orders.UniqueValuationSubLtOne
+public import Nyll.AlgebraicCurves.Geometry.FundamentalIdentityAlong
+public import Nyll.AlgebraicCurves.Divisors.Norm.NormFormulaAlong
+public import Nyll.AlgebraicCurves.FunctionFields.Extensions.SeparableAlongCharZero
+public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveTranscendentalSeparable
+public import Nyll.AlgebraicCurves.Differentials.Local.LocalGeometry
 
 /-!
 # Exists base Change correspondence of constant Field Extension
 -/
+
+@[expose] public section
 
 section ProofImplementation
 

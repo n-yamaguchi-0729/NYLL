@@ -14,6 +14,7 @@ public import Nyll.GaloisCohomology.Kummer.All
 public import Nyll.GaloisCohomology.ProP.All
 public import Nyll.GaloisCohomology.ProfiniteIntegers.All
 public import Nyll.GaloisCohomology.Topology.All
+public import Nyll.GaloisCohomology.FormalHilbert90.All
 
 /-!
 # Galois cohomology

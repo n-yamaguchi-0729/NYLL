@@ -1,10 +1,12 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.GaloisCovers.FieldCoverQuotient
+public import Nyll.EtaleFundamentalGroups.GaloisCovers.FieldCoverQuotient
 
 /-!
 # Base-point transport for finite Galois field covers
@@ -12,6 +14,8 @@ import Nyll.EtaleFundamentalGroups.GaloisCovers.FieldCoverQuotient
 This file expresses the canonical point of a field cover at a literal
 composite geometric point and transports its pointed quotient.
 -/
+
+@[expose] public section
 
 noncomputable section
 

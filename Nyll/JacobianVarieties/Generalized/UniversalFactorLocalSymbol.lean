@@ -1,13 +1,15 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.JacobianVarieties.Generalized.ModulusPointEvaluation
-import Nyll.JacobianVarieties.Generalized.ModulusAbelUniqueness
-import Nyll.JacobianVarieties.Generalized.ModulusMapCondition
-import Nyll.JacobianVarieties.Generalized.IsolatedLocalBoundary
+public import Nyll.JacobianVarieties.Generalized.ModulusPointEvaluation
+public import Nyll.JacobianVarieties.Generalized.ModulusAbelUniqueness
+public import Nyll.JacobianVarieties.Generalized.ModulusMapCondition
+public import Nyll.JacobianVarieties.Generalized.IsolatedLocalBoundary
 
 /-! # Universal group factors and actual local-symbol values
 
@@ -18,6 +20,8 @@ symbols. Isolated full jets realize individual local symbols as such values.
 These comparisons use a proved modulus; they do not assume or assert general
 modulus existence.
 -/
+
+public section
 
 noncomputable section
 

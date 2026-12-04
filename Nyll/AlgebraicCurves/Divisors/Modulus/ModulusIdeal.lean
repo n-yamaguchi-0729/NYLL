@@ -44,13 +44,15 @@ def closedPointIdeal {X : Scheme.{u}} (x : X) (hx : IsClosed ({x} : Set X)) :
     X.IdealSheafData :=
   Scheme.IdealSheafData.vanishingIdeal ⟨{x}, hx⟩
 
-private theorem mem_support_closedPointIdeal {X : Scheme.{u}} (x y : X)
+/-- The support of the reduced point ideal is the closed point itself. -/
+theorem mem_support_closedPointIdeal {X : Scheme.{u}} (x y : X)
     (hx : IsClosed ({x} : Set X)) : y ∈ (closedPointIdeal x hx).support ↔ y = x := by
   have hs : ((closedPointIdeal x hx).support : Set X) = {x} :=
     Scheme.IdealSheafData.coe_support_vanishingIdeal ⟨{x}, hx⟩
   exact Set.ext_iff.mp hs y
 
-private theorem stalkIdeal_closedPointIdeal_self {X : Scheme.{u}} (x : X)
+/-- The point ideal has the maximal-ideal stalk at the closed point. -/
+theorem stalkIdeal_closedPointIdeal_self {X : Scheme.{u}} (x : X)
     (hx : IsClosed ({x} : Set X)) :
     (closedPointIdeal x hx).stalkIdeal x = IsLocalRing.maximalIdeal (X.presheaf.stalk x) := by
   obtain ⟨U, hU, hxU, _⟩ := exists_isAffineOpen_mem_and_subset
@@ -85,7 +87,8 @@ private theorem stalkIdeal_eq_top_of_notMem_support {X : Scheme.{u}}
   rw [Scheme.fromSpecStalk_closedPoint] at hmem
   exact hx hmem
 
-private theorem stalkIdeal_closedPointIdeal_ne {X : Scheme.{u}} (x y : X)
+/-- The stalk of the point ideal is the unit ideal away from its point. -/
+theorem stalkIdeal_closedPointIdeal_ne {X : Scheme.{u}} (x y : X)
     (hx : IsClosed ({x} : Set X)) (hne : y ≠ x) :
     (closedPointIdeal x hx).stalkIdeal y = ⊤ := by
   apply stalkIdeal_eq_top_of_notMem_support

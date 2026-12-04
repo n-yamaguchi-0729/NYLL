@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,14 +12,16 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.Places.ValuationRings.OverDVR
-import Nyll.SchemeTheory.RingTheory.NormIdentities
-import Nyll.AlgebraicCurves.Places.NormTrace.OrdNormEqSumFiberOver
-import Nyll.AlgebraicCurves.Places.Orders.PrescribedOrders
+public import Nyll.AlgebraicCurves.Places.ValuationRings.OverDVR
+public import Nyll.SchemeTheory.RingTheory.NormIdentities
+public import Nyll.AlgebraicCurves.Places.NormTrace.OrdNormEqSumFiberOver
+public import Nyll.AlgebraicCurves.Places.Orders.PrescribedOrders
 
 /-!
 # Place sum ramification Index mul inertia Deg exchange add
 -/
+
+public section
 
 section ProofImplementation
 

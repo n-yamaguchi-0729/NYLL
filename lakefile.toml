@@ -36,9 +36,10 @@ globs = [
   "Nyll.EtaleFundamentalGroups.+",
   "Nyll.EtaleCohomology.+",
   "Nyll.AbelianVarieties.+",
+  "Nyll.ArithmeticProjectiveLine.+",
   "Nyll.SawinTotallyRealTowers.+",
   "Nyll.JacobianVarieties.+",
-  "Nyll.Yamaguchi26AbfaithfulGalois.+",
-  "Nyll.Yamaguchi26SolvableCoverings.+",
   "Nyll.AnabelianGeometry.+",
+  "Nyll.JannsenWingberg.+",
+  "Nyll.Papers.+",
 ]

@@ -90,6 +90,7 @@ public import Nyll.GaloisCohomology.ProP.ResidualCharacterDetection
 public import Nyll.GaloisCohomology.ProP.FiniteCoefficientTransfer
 public import Nyll.GaloisCohomology.ProP.FiniteCyclicCarryPrimitive
 public import Nyll.GaloisCohomology.ProP.FiniteCyclicCharacterCoordinates
+public import Nyll.GaloisCohomology.ProP.ProPFreeSourceOfH2
 
 /-!
 # Pro-p cohomology

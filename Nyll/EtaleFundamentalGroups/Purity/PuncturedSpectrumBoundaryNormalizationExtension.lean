@@ -1,14 +1,16 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Purity.ConnectedNormalizationExtension
-import Nyll.EtaleFundamentalGroups.Purity.ConnectedCoverGenericNormalizationOpenRestriction
-import Nyll.EtaleFundamentalGroups.Purity.FiniteEtaleFromBoundaryStalks
-import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumConnectedLefschetzSource
-import Nyll.EtaleFundamentalGroups.FiniteEtale.ConnectedReduction
+public import Nyll.EtaleFundamentalGroups.Purity.ConnectedNormalizationExtension
+public import Nyll.EtaleFundamentalGroups.Purity.ConnectedCoverGenericNormalizationOpenRestriction
+public import Nyll.EtaleFundamentalGroups.Purity.FiniteEtaleFromBoundaryStalks
+public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumConnectedLefschetzSource
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.ConnectedReduction
 
 /-!
 # Extending a punctured cover from boundary stalks
@@ -20,6 +22,8 @@ the canonical comparison on the punctured locus and the boundary-stalk
 criterion for etaleness.  Thus formal etaleness only at points over the
 closed complement produces the actual finite-etale extension.
 -/
+
+@[expose] public section
 
 noncomputable section
 

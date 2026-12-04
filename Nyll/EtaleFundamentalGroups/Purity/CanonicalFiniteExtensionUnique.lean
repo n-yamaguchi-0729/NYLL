@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Purity.CanonicalFiniteExtension
-import Nyll.EtaleFundamentalGroups.Purity.BoundaryExtensionHom
+public import Nyll.EtaleFundamentalGroups.Purity.CanonicalFiniteExtension
+public import Nyll.EtaleFundamentalGroups.Purity.BoundaryExtensionHom
 
 /-!
 # Uniqueness of the canonical finite extension with its specified open cover
@@ -15,6 +17,8 @@ uniquely isomorphic to the constructed canonical extension, over the
 original base and compatibly with the supplied identification of its
 open restriction with the original finite-etale cover.
 -/
+
+public section
 
 noncomputable section
 

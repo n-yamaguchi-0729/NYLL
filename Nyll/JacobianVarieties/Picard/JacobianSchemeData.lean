@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -11,8 +13,8 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Designation
-import Nyll.AbelianVarieties.Basic
+public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Designation
+public import Nyll.AbelianVarieties.Basic
 
 /-!
 # Scheme data associated to a relative Picard designation
@@ -23,6 +25,8 @@ or specify a genus. The actual Jacobian and its relative-dimension theorem are s
 `AlgebraicGeometry.JacobianChallenge.Jacobian` and
 `AlgebraicGeometry.JacobianChallenge.Jacobian.smoothOfRelativeDimension_genus`.
 -/
+
+@[expose] public section
 
 noncomputable section
 

@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,13 +12,16 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
-import Nyll.AlgebraicCurves.Places.Evaluation.Evaluation
-import Nyll.ValuedFieldTheory.Valuation.Subring.Integral.MemAdjoinSingletonIsIntegralIsUnitNormAevalDerivativeMinpoly
+public import Mathlib.RingTheory.Norm.Transitivity
+public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
+public import Nyll.AlgebraicCurves.Places.Evaluation.Evaluation
+public import Nyll.ValuedFieldTheory.Valuation.Subring.Integral.MemAdjoinSingletonIsIntegralIsUnitNormAevalDerivativeMinpoly
 
 /-!
 # Place ramification Index Along eq one of pow eq of mem of inv mem
 -/
+
+public section
 
 section ProofImplementation
 

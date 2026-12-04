@@ -1,0 +1,71 @@
+/-
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
+-/
+
+module
+
+public import Nyll.JannsenWingberg.FiniteAlgebra.AdjointCorrection
+public import Nyll.JannsenWingberg.FiniteAlgebra.CutoffOrthogonalLine
+public import Nyll.JannsenWingberg.FiniteAlgebra.CyclicPrimePowerSubgroup
+public import Nyll.JannsenWingberg.FiniteAlgebra.CyclicReductionFree
+public import Nyll.JannsenWingberg.FiniteAlgebra.CyclotomicFixedDepth
+public import Nyll.JannsenWingberg.FiniteAlgebra.CyclotomicHomCount
+public import Nyll.JannsenWingberg.FiniteAlgebra.ExteriorSquareProd
+public import Nyll.JannsenWingberg.FiniteAlgebra.FiltrationDimension
+public import Nyll.JannsenWingberg.FiniteAlgebra.FiltrationIntervalProjectivity
+public import Nyll.JannsenWingberg.FiniteAlgebra.FiltrationProjectivity
+public import Nyll.JannsenWingberg.FiniteAlgebra.FiniteHomRecognition
+public import Nyll.JannsenWingberg.FiniteAlgebra.FiniteIndexImageBound
+public import Nyll.JannsenWingberg.FiniteAlgebra.FiniteRegularMultiplicity
+public import Nyll.JannsenWingberg.FiniteAlgebra.FiniteRepresentationCancellation
+public import Nyll.JannsenWingberg.FiniteAlgebra.FiniteRepresentationRecognition
+public import Nyll.JannsenWingberg.FiniteAlgebra.FittingCommonSummand
+public import Nyll.JannsenWingberg.FiniteAlgebra.FreeRepresentationDual
+public import Nyll.JannsenWingberg.FiniteAlgebra.GraphRelationFromSpan
+public import Nyll.JannsenWingberg.FiniteAlgebra.GraphRelationProjectivity
+public import Nyll.JannsenWingberg.FiniteAlgebra.GraphRelationQuotient
+public import Nyll.JannsenWingberg.FiniteAlgebra.HyperbolicModuleIsometry
+public import Nyll.JannsenWingberg.FiniteAlgebra.HyperbolicRepresentation
+public import Nyll.JannsenWingberg.FiniteAlgebra.HyperbolicSplitting
+public import Nyll.JannsenWingberg.FiniteAlgebra.IntegralMarkedPlane
+public import Nyll.JannsenWingberg.FiniteAlgebra.IntertwiningDescent
+public import Nyll.JannsenWingberg.FiniteAlgebra.InvariantPrimitiveIsometry
+public import Nyll.JannsenWingberg.FiniteAlgebra.IsotropicProjection
+public import Nyll.JannsenWingberg.FiniteAlgebra.MarkedFunctionalRestriction
+public import Nyll.JannsenWingberg.FiniteAlgebra.MarkedHyperbolicComparison
+public import Nyll.JannsenWingberg.FiniteAlgebra.MarkedPlaneCancellation
+public import Nyll.JannsenWingberg.FiniteAlgebra.MarkedPlaneComparison
+public import Nyll.JannsenWingberg.FiniteAlgebra.MarkedPlaneHyperbolic
+public import Nyll.JannsenWingberg.FiniteAlgebra.MarkedPlaneInterval
+public import Nyll.JannsenWingberg.FiniteAlgebra.MarkedProductBilinearForm
+public import Nyll.JannsenWingberg.FiniteAlgebra.MarkedRegularIsometry
+public import Nyll.JannsenWingberg.FiniteAlgebra.OrthogonalLagrangian
+public import Nyll.JannsenWingberg.FiniteAlgebra.PerfectPairingDivisibility
+public import Nyll.JannsenWingberg.FiniteAlgebra.PowerExteriorKernelProjectivity
+public import Nyll.JannsenWingberg.FiniteAlgebra.PowerExteriorSplit
+public import Nyll.JannsenWingberg.FiniteAlgebra.PowerExteriorTransport
+public import Nyll.JannsenWingberg.FiniteAlgebra.PrescribedActionLift
+public import Nyll.JannsenWingberg.FiniteAlgebra.PrimePowerBasisLifting
+public import Nyll.JannsenWingberg.FiniteAlgebra.PrimePowerRegularLifting
+public import Nyll.JannsenWingberg.FiniteAlgebra.PrimePowerRemainderLifting
+public import Nyll.JannsenWingberg.FiniteAlgebra.PrimePowerUnitKernelExponents
+public import Nyll.JannsenWingberg.FiniteAlgebra.PrimePowerUnitKernels
+public import Nyll.JannsenWingberg.FiniteAlgebra.PrimeToResidualCoreIntersection
+public import Nyll.JannsenWingberg.FiniteAlgebra.ProjectiveExteriorComplement
+public import Nyll.JannsenWingberg.FiniteAlgebra.ProjectiveExteriorSquare
+public import Nyll.JannsenWingberg.FiniteAlgebra.ProjectiveIsotropicProjection
+public import Nyll.JannsenWingberg.FiniteAlgebra.ProjectiveLagrangian
+public import Nyll.JannsenWingberg.FiniteAlgebra.ProjectiveTensor
+public import Nyll.JannsenWingberg.FiniteAlgebra.ProjectivityTransport
+public import Nyll.JannsenWingberg.FiniteAlgebra.RepresentationDual
+public import Nyll.JannsenWingberg.FiniteAlgebra.RepresentationQuotients
+public import Nyll.JannsenWingberg.FiniteAlgebra.ScalarExteriorPairing
+public import Nyll.JannsenWingberg.FiniteAlgebra.ScalarOrientationFromKernel
+public import Nyll.JannsenWingberg.FiniteAlgebra.ScalarTwistedQuotient
+public import Nyll.JannsenWingberg.FiniteAlgebra.SubgroupProjectivity
+public import Nyll.JannsenWingberg.FiniteAlgebra.TwistedDualProjectivity
+public import Nyll.JannsenWingberg.FiniteAlgebra.ZModReductionKernel
+
+/-! # Finite algebra for the marked comparison -/

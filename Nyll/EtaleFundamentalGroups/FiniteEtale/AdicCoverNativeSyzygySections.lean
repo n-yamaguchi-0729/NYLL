@@ -1,13 +1,15 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.FiniteEtale.AdicCoverAffineSyzygies
-import Nyll.EtaleFundamentalGroups.FiniteEtale.AdicCoverLevelSyzygies
-import Nyll.EtaleFundamentalGroups.FiniteEtale.AdicLevelFreeSections
-import Nyll.SchemeTheory.Modules.Sections.KernelSections
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.AdicCoverAffineSyzygies
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.AdicCoverLevelSyzygies
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.AdicLevelFreeSections
+public import Nyll.SchemeTheory.Modules.Sections.KernelSections
 
 /-!
 # Native syzygy sections and the original affine presentation kernels
@@ -17,6 +19,8 @@ quotient-coefficient linear combination. Taking its actual categorical
 kernel and its original affine sections therefore recovers the actual
 affine syzygy module, without changing the presentation or its scalars.
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -28,7 +32,8 @@ namespace AlgebraicGeometry.FiniteEtale.AdicCoverTower
 
 open Scheme.Modules AdicModuleSystem
 
-private def kernel_equiv_of_comp
+/-- The equivalence of kernels induced by a linear equivalence intertwining the two maps. -/
+def kernel_equiv_of_comp
     {R Q M T : Type u} [CommRing R] [AddCommGroup Q] [AddCommGroup M] [AddCommGroup T]
     [Module R Q] [Module R M] [Module R T]
     (e : Q ≃ₗ[R] M) (τ : M →ₗ[R] T) (α : Q →ₗ[R] T)

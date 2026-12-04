@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Nyll.SchemeTheory.RingTheory.FinitePresentation.AffinePresentationBaseChange
 public import Nyll.SchemeTheory.RingTheory.FinitePresentation.CommonFinitePresentationQuotient
 public import Nyll.SchemeTheory.RingTheory.FinitePresentation.FiniteSubidealSurjectivity
 public import Nyll.SchemeTheory.RingTheory.FinitePresentation.AlgebraTensorFgSubalgebraSurjectiveMap
@@ -19,3 +20,4 @@ public import Nyll.SchemeTheory.RingTheory.FinitePresentation.ModuleFiniteLocali
 public import Nyll.SchemeTheory.RingTheory.FinitePresentation.ModuleFinitePresentation
 public import Nyll.SchemeTheory.RingTheory.FinitePresentation.SubalgebraFgRestrictScalarsLe
 public import Nyll.SchemeTheory.RingTheory.FinitePresentation.SubalgebraResidueFieldColimit
+public import Nyll.SchemeTheory.RingTheory.FinitePresentation.MarkedAffinePresentationFromBoundedSpan

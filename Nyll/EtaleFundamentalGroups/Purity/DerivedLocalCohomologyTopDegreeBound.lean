@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Purity.DerivedLocalCohomologyGeneratorCountDomain
-import Nyll.EtaleFundamentalGroups.Purity.HartshorneLichtenbaumReduction
+public import Nyll.EtaleFundamentalGroups.Purity.DerivedLocalCohomologyGeneratorCountDomain
+public import Nyll.EtaleFundamentalGroups.Purity.HartshorneLichtenbaumReduction
 
 /-!
 # Upper degree bound for maximal-support derived local cohomology
@@ -15,6 +17,8 @@ parameters whose generated ideal has maximal radical.  Generator-count
 vanishing for that ideal, followed by radical invariance, gives vanishing of
 maximal-support derived local cohomology in every degree strictly above `d`.
 -/
+
+public section
 
 noncomputable section
 

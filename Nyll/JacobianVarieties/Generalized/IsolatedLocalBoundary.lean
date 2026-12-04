@@ -1,10 +1,12 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.JacobianVarieties.Generalized.ModulusClassAbel
+public import Nyll.JacobianVarieties.Generalized.ModulusClassAbel
 
 /-!
 # Actual isolated representatives of local-unit boundaries
@@ -14,6 +16,8 @@ an actual global representative with the same full local jet and trivial
 jets at the other modulus places. Its principal boundary is minus the
 corresponding Abel local symbol.
 -/
+
+public section
 
 noncomputable section
 

@@ -25,6 +25,7 @@ public import Nyll.GaloisCohomology.ProfiniteIntegers.ZModCircle
 public import Nyll.GaloisCohomology.ProfiniteIntegers.CyclicCharacterLifting
 public import Nyll.GaloisCohomology.ProfiniteIntegers.PadicPrincipalUnitPowers
 public import Nyll.GaloisCohomology.ProfiniteIntegers.PadicCharacterSurjectivity
+public import Nyll.GaloisCohomology.ProfiniteIntegers.PrimaryCharacterTransfer
 
 /-!
 # Profinite integer foundations

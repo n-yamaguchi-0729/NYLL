@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.JacobianVarieties.Generalized.ModulusUnitBaseChange
-import Nyll.JacobianVarieties.Generalized.ModulusUnitGroupRepresentation
-import Nyll.SchemeTheory.Affine.WeilRestriction.ScalarQuotientGroupScheme
+public import Nyll.JacobianVarieties.Generalized.ModulusUnitBaseChange
+public import Nyll.JacobianVarieties.Generalized.ModulusUnitGroupRepresentation
+public import Nyll.SchemeTheory.Affine.WeilRestriction.ScalarQuotientGroupScheme
 
 /-! # Arbitrary base change of the intrinsic modulus-unit group sheaf
 
@@ -14,6 +16,8 @@ The actual pullback-pasting comparison of units and parameter scalars retains
 the commutative group structure when passing to the big-site value universe
 and to fppf sheafification.
 -/
+
+@[expose] public section
 
 noncomputable section
 

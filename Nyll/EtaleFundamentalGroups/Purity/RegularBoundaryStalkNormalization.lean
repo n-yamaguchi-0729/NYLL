@@ -1,14 +1,16 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Purity.SpecialLocal.RegularBoundaryPurity
-import Nyll.SchemeTheory.Affine.StalkLocalization
-import Nyll.SchemeTheory.Divisors.Basic
-import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalTrace
-import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDomain
+public import Nyll.EtaleFundamentalGroups.Purity.SpecialLocal.RegularBoundaryPurity
+public import Nyll.SchemeTheory.Affine.StalkLocalization
+public import Nyll.SchemeTheory.Divisors.Basic
+public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalTrace
+public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDomain
 
 /-!
 # Normalization over a regular boundary stalk
@@ -18,6 +20,8 @@ boundary primes of the spectrum of a stalk. The canonical stalk-localization
 isomorphism makes this transfer without assuming regularity of the entire
 scheme or of every localization of an arbitrary regular local ring.
 -/
+
+public section
 
 noncomputable section
 

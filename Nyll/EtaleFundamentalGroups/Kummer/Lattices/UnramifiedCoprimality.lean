@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.Lattices.Coprimality
-import Nyll.EtaleFundamentalGroups.Kummer.Laurent.NestedDiagonalUnramified
-import Nyll.EtaleFundamentalGroups.Inertia.Residue.Coprimality
+public import Nyll.EtaleFundamentalGroups.Kummer.Lattices.Coprimality
+public import Nyll.EtaleFundamentalGroups.Kummer.Laurent.NestedDiagonalUnramified
+public import Nyll.EtaleFundamentalGroups.Inertia.Residue.Coprimality
 
 /-!
 # Coprimality for formally unramified finite lattice covers
@@ -16,6 +18,8 @@ coordinates with unit exponents.  Every subgroup of the lattice quotient
 therefore embeds in a product of cyclic groups of unit orders, so its order is
 a unit in the coefficient ring and is prime to every residue characteristic.
 -/
+
+public section
 
 noncomputable section
 

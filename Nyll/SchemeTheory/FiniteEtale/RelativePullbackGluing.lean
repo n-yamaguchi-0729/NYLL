@@ -51,18 +51,19 @@ variable (hcycle : ∀ i j k : 𝒰.I₀,
 
 include hy in
 /-- Gluing the actual pulled-back finite-etale local models produces an
-actual finite-etale morphism, compatible with every native chart map. -/
-theorem exists_relativePullbackGlue_finiteEtale [∀ i : 𝒰.I₀, IsFiniteEtale (y i)] :
-    ∃ q : (relativeGlueDataOfPullbackEquations 𝒰 A V d y ℓ hV t ht ψ hdiag hcycle).glued ⟶ T,
-      IsFiniteEtale q ∧ ∀ i : 𝒰.I₀,
-        (relativeGlueDataOfPullbackEquations 𝒰 A V d y ℓ hV t ht ψ hdiag hcycle).ι i ≫ q =
-          ((Over.pullback ψ).obj (A i)).hom := by
+actual finite-etale morphism with all native Cartesian chart squares. -/
+theorem exists_relativePullbackGlue_finiteEtale_cartesian [∀ i : 𝒰.I₀, IsFiniteEtale (y i)] :
+    let G := relativeGlueDataOfPullbackEquations 𝒰 A V d y ℓ hV t ht ψ hdiag hcycle
+    let Y (i : 𝒰.I₀) : A i ⟶ gluingChartOver 𝒰 i := Over.homMk (y i) (hy i)
+    ∃ q : G.glued ⟶ T, IsFiniteEtale q ∧ ∀ i : 𝒰.I₀,
+      G.ι i ≫ q = ((Over.pullback ψ).obj (A i)).hom ∧
+        IsPullback ((Over.pullback ψ).map (Y i)).left (G.ι i)
+          ((Over.pullback ψ).obj (gluingChartOver 𝒰 i)).hom q := by
+  intro G Y
   have hyfinite : ∀ i : 𝒰.I₀, IsFiniteEtale (y i) := inferInstance
-  let G := relativeGlueDataOfPullbackEquations 𝒰 A V d y ℓ hV t ht ψ hdiag hcycle
   let Q := Over.pullback ψ
   let F : Over S ⥤ Scheme.{u} := relativeRecoveryFunctor ψ
   let 𝒲 : T.OpenCover := swappedPullbackCover ψ 𝒰
-  let Y (i : 𝒰.I₀) : A i ⟶ gluingChartOver 𝒰 i := Over.homMk (y i) (hy i)
   let L (i j : 𝒰.I₀) : V (i, j) ⟶ gluingChartOver 𝒰 j :=
     Over.homMk (ℓ i j) (by
       calc
@@ -97,6 +98,19 @@ theorem exists_relativePullbackGlue_finiteEtale [∀ i : 𝒰.I₀, IsFiniteEtal
     𝒲.exists_eq y' ℓ' hV' ht'
   refine ⟨q, hq, ?_⟩
   intro i
-  exact (hqU i).w.symm.trans (Over.w (Q.map (Y i)))
+  exact ⟨(hqU i).w.symm.trans (Over.w (Q.map (Y i))), hqU i⟩
+
+
+include hy in
+/-- Gluing the actual pulled-back finite-etale local models produces an
+actual finite-etale morphism, compatible with every native chart map. -/
+theorem exists_relativePullbackGlue_finiteEtale [∀ i : 𝒰.I₀, IsFiniteEtale (y i)] :
+    ∃ q : (relativeGlueDataOfPullbackEquations 𝒰 A V d y ℓ hV t ht ψ hdiag hcycle).glued ⟶ T,
+      IsFiniteEtale q ∧ ∀ i : 𝒰.I₀,
+        (relativeGlueDataOfPullbackEquations 𝒰 A V d y ℓ hV t ht ψ hdiag hcycle).ι i ≫ q =
+          ((Over.pullback ψ).obj (A i)).hom := by
+  obtain ⟨q, hq, hcharts⟩ := exists_relativePullbackGlue_finiteEtale_cartesian
+    𝒰 A V d y hy ℓ hV t ht ψ hdiag hcycle
+  exact ⟨q, hq, fun i ↦ (hcharts i).1⟩
 
 end AlgebraicGeometry.FiniteEtale

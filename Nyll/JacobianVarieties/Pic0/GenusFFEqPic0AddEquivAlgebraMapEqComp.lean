@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,8 +12,8 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
-import Nyll.AlgebraicCurves.Cohomology.Adelic.Repartitions
+public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
+public import Nyll.AlgebraicCurves.Cohomology.Adelic.Repartitions
 
 /-!
 # Genus and Picard groups under a change of constant-field names
@@ -19,6 +21,8 @@ import Nyll.AlgebraicCurves.Cohomology.Adelic.Repartitions
 A ring equivalence between the constant fields transports places, divisors, and
 repartitions. The resulting quotient equivalences preserve genus and the Picard group.
 -/
+
+public section
 
 section ProofImplementation
 

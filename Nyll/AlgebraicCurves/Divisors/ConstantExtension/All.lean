@@ -1,25 +1,27 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AlgebraicCurves.Divisors.ConstantExtension.ConstantBaseChangeTower
-import Nyll.AlgebraicCurves.Divisors.ConstantExtension.ConstantDescent
-import Nyll.AlgebraicCurves.Divisors.ConstantExtension.ConstantExtension
-import Nyll.AlgebraicCurves.Divisors.ConstantExtension.ConstantExtensionEvaluation
-import Nyll.AlgebraicCurves.Divisors.ConstantExtension.ConstantReindex
-import Nyll.AlgebraicCurves.Divisors.ConstantExtension.ConstantReindexBaseChange
-import Nyll.AlgebraicCurves.Divisors.ConstantExtension.ConstantReindexNorm
-import Nyll.AlgebraicCurves.Divisors.ConstantExtension.ConstantSemilinear
-import Nyll.AlgebraicCurves.Divisors.ConstantExtension.DegZeroUniqueConormConstantExtension
-import Nyll.AlgebraicCurves.Divisors.ConstantExtension.FiniteConstantClassLift
-import Nyll.AlgebraicCurves.Divisors.ConstantExtension.FiniteConstantFieldFormPullbackConstantsEq
-import Nyll.AlgebraicCurves.Divisors.ConstantExtension.LangFixedClass
-import Nyll.AlgebraicCurves.Divisors.ConstantExtension.PicardLangNorm
-import Nyll.AlgebraicCurves.Divisors.ConstantExtension.PicardNormConstants
-import Nyll.AlgebraicCurves.Divisors.ConstantExtension.PrincipalConstantExtension
-import Nyll.AlgebraicCurves.Divisors.ConstantExtension.PrincipalPrincipalPullbackConstants
-import Nyll.AlgebraicCurves.Divisors.ConstantExtension.TorsionDescentConstantExtension
-import Nyll.AlgebraicCurves.Divisors.ConstantExtension.TorsionDescentConstantExtensionFinite
-import Nyll.AlgebraicCurves.Divisors.ConstantExtension.UniquePullbackConstantsEq
+public import Nyll.AlgebraicCurves.Divisors.ConstantExtension.ConstantBaseChangeTower
+public import Nyll.AlgebraicCurves.Divisors.ConstantExtension.ConstantDescent
+public import Nyll.AlgebraicCurves.Divisors.ConstantExtension.ConstantExtension
+public import Nyll.AlgebraicCurves.Divisors.ConstantExtension.ConstantExtensionEvaluation
+public import Nyll.AlgebraicCurves.Divisors.ConstantExtension.ConstantReindex
+public import Nyll.AlgebraicCurves.Divisors.ConstantExtension.ConstantReindexBaseChange
+public import Nyll.AlgebraicCurves.Divisors.ConstantExtension.ConstantReindexNorm
+public import Nyll.AlgebraicCurves.Divisors.ConstantExtension.ConstantSemilinear
+public import Nyll.AlgebraicCurves.Divisors.ConstantExtension.DegZeroUniqueConormConstantExtension
+public import Nyll.AlgebraicCurves.Divisors.ConstantExtension.FiniteConstantClassLift
+public import Nyll.AlgebraicCurves.Divisors.ConstantExtension.FiniteConstantFieldFormPullbackConstantsEq
+public import Nyll.AlgebraicCurves.Divisors.ConstantExtension.LangFixedClass
+public import Nyll.AlgebraicCurves.Divisors.ConstantExtension.PicardLangNorm
+public import Nyll.AlgebraicCurves.Divisors.ConstantExtension.PicardNormConstants
+public import Nyll.AlgebraicCurves.Divisors.ConstantExtension.PrincipalConstantExtension
+public import Nyll.AlgebraicCurves.Divisors.ConstantExtension.PrincipalPrincipalPullbackConstants
+public import Nyll.AlgebraicCurves.Divisors.ConstantExtension.TorsionDescentConstantExtension
+public import Nyll.AlgebraicCurves.Divisors.ConstantExtension.TorsionDescentConstantExtensionFinite
+public import Nyll.AlgebraicCurves.Divisors.ConstantExtension.UniquePullbackConstantsEq

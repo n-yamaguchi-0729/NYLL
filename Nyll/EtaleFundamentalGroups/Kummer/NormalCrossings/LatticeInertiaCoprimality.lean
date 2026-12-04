@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.SchemeTheory.Divisors.NormalCrossings.Basic
-import Nyll.EtaleFundamentalGroups.Kummer.Boundary.Lattice.InertiaCoprimality
+public import Nyll.SchemeTheory.Divisors.NormalCrossings.Basic
+public import Nyll.EtaleFundamentalGroups.Kummer.Boundary.Lattice.InertiaCoprimality
 
 /-!
 # Localized lattice inertia on a strict-normal-crossings chart
@@ -16,6 +18,8 @@ of the chart equation with the product of its labelled parameters transports
 the supplied away-localization instance to exactly the product localization
 consumed by the boundary theorem.
 -/
+
+public section
 
 noncomputable section
 

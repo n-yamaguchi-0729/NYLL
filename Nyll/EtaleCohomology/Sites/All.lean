@@ -1,145 +1,147 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleCohomology.Sites.Stalks
-import Nyll.EtaleCohomology.Sites.BaseChange
-import Nyll.EtaleCohomology.Sites.Subcanonical
-import Nyll.EtaleCohomology.Sites.ClosedNeighborhoods
-import Nyll.EtaleCohomology.Sites.RestrictionStalks
-import Nyll.EtaleCohomology.Sites.RestrictionAdjunction
-import Nyll.EtaleCohomology.Sites.ClosedImmersionStalks
-import Nyll.EtaleCohomology.Sites.ClosedImmersionExact
-import Nyll.EtaleCohomology.Sites.ClosedAdjunction
-import Nyll.EtaleCohomology.Sites.Localization
-import Nyll.EtaleCohomology.Sites.EmptySections
-import Nyll.EtaleCohomology.Sites.SheafFunctors
-import Nyll.EtaleCohomology.Sites.SetSheafFunctors
-import Nyll.EtaleCohomology.Sites.SetPullbackComposition
-import Nyll.EtaleCohomology.Sites.EtaleRestriction
-import Nyll.EtaleCohomology.Sites.EtaleSlice
-import Nyll.EtaleCohomology.Sites.LocallyDirectedCover
-import Nyll.EtaleCohomology.Sites.RepresentablePullback
-import Nyll.EtaleCohomology.Sites.ConstantRepresentable
-import Nyll.EtaleCohomology.Sites.ConnectedConstants
-import Nyll.EtaleCohomology.Sites.MateComparison
-import Nyll.EtaleCohomology.Sites.ModuleSetComparison
-import Nyll.EtaleCohomology.Sites.ModuleConstant
-import Nyll.EtaleCohomology.Sites.ConstantPullback
-import Nyll.EtaleCohomology.Sites.ConstantPullbackSections
-import Nyll.EtaleCohomology.Sites.PullbackComposition
-import Nyll.EtaleCohomology.Sites.PullbackStalks
-import Nyll.EtaleCohomology.Sites.ExtensionByZero
-import Nyll.EtaleCohomology.Sites.StalkAdjunction
-import Nyll.EtaleCohomology.Sites.ExtensionByZeroStalks
-import Nyll.EtaleCohomology.Sites.SheafAdjunction
-import Nyll.EtaleCohomology.Sites.OpenAdjunction
-import Nyll.EtaleCohomology.Sites.ConstantPresentation
-import Nyll.EtaleCohomology.Sites.FiniteFreeLift
-import Nyll.EtaleCohomology.Sites.ModuleRestriction
-import Nyll.EtaleCohomology.Sites.HenselianLocal
-import Nyll.EtaleCohomology.Sites.ProperLocalSections
-import Nyll.EtaleCohomology.Sites.ClosedFiberFiniteLiftCover
-import Nyll.EtaleCohomology.Sites.SetPullbackExact
-import Nyll.EtaleCohomology.Sites.ZariskiRestriction
-import Nyll.EtaleCohomology.Sites.ZariskiBaseChange
-import Nyll.EtaleCohomology.Sites.ZariskiSectionEquality
-import Nyll.EtaleCohomology.Sites.ZariskiModuleBaseChange
-import Nyll.EtaleCohomology.Sites.ZariskiGeometricStalks
-import Nyll.EtaleCohomology.Sites.PullbackSections
-import Nyll.EtaleCohomology.Sites.ClosedFiberFinitePullbackLifts
-import Nyll.EtaleCohomology.Sites.ClosedZariskiComparison
-import Nyll.EtaleCohomology.Sites.PullbackClosedFiberStalks
-import Nyll.EtaleCohomology.Sites.ZariskiGlobalSections
-import Nyll.EtaleCohomology.Sites.PullbackGlobalSectionsComposition
-import Nyll.EtaleCohomology.Sites.ProperPullbackClosedUnitInjective
-import Nyll.EtaleCohomology.Sites.ClosedFiberPullbackGluing
-import Nyll.EtaleCohomology.Sites.CechSections
-import Nyll.EtaleCohomology.Sites.FiniteRefinementCompatibleLift
-import Nyll.EtaleCohomology.Sites.PushforwardStalkComparison
-import Nyll.EtaleCohomology.Sites.FinitePushforwardStalks
-import Nyll.EtaleCohomology.Sites.FinitePushforwardExact
-import Nyll.EtaleCohomology.Sites.FiniteHenselianSections
-import Nyll.EtaleCohomology.Sites.FiniteStrictLocalDescent
-import Nyll.EtaleCohomology.Sites.PullbackUnitStalks
-import Nyll.EtaleCohomology.Sites.PullbackUnitGeometricStalks
-import Nyll.EtaleCohomology.Sites.FiniteSurjectiveUnit
-import Nyll.EtaleCohomology.Sites.PushforwardStalkComposition
-import Nyll.EtaleCohomology.Sites.PullbackStalkComposition
-import Nyll.EtaleCohomology.Sites.PushforwardGlobalSections
-import Nyll.EtaleCohomology.Sites.FiniteCechStalkLift
-import Nyll.EtaleCohomology.Sites.SectionImageGluing
-import Nyll.EtaleCohomology.Sites.FiniteSurjectiveDescent
-import Nyll.EtaleCohomology.Sites.ProperHenselianH0
+public import Nyll.EtaleCohomology.Sites.Stalks
+public import Nyll.EtaleCohomology.Sites.BaseChange
+public import Nyll.EtaleCohomology.Sites.Subcanonical
+public import Nyll.EtaleCohomology.Sites.ClosedNeighborhoods
+public import Nyll.EtaleCohomology.Sites.RestrictionStalks
+public import Nyll.EtaleCohomology.Sites.RestrictionAdjunction
+public import Nyll.EtaleCohomology.Sites.ClosedImmersionStalks
+public import Nyll.EtaleCohomology.Sites.ClosedImmersionExact
+public import Nyll.EtaleCohomology.Sites.ClosedAdjunction
+public import Nyll.EtaleCohomology.Sites.Localization
+public import Nyll.EtaleCohomology.Sites.EmptySections
+public import Nyll.EtaleCohomology.Sites.SheafFunctors
+public import Nyll.EtaleCohomology.Sites.SetSheafFunctors
+public import Nyll.EtaleCohomology.Sites.SetPullbackComposition
+public import Nyll.EtaleCohomology.Sites.EtaleRestriction
+public import Nyll.EtaleCohomology.Sites.EtaleSlice
+public import Nyll.EtaleCohomology.Sites.LocallyDirectedCover
+public import Nyll.EtaleCohomology.Sites.RepresentablePullback
+public import Nyll.EtaleCohomology.Sites.ConstantRepresentable
+public import Nyll.EtaleCohomology.Sites.ConnectedConstants
+public import Nyll.EtaleCohomology.Sites.MateComparison
+public import Nyll.EtaleCohomology.Sites.ModuleSetComparison
+public import Nyll.EtaleCohomology.Sites.ModuleConstant
+public import Nyll.EtaleCohomology.Sites.ConstantPullback
+public import Nyll.EtaleCohomology.Sites.ConstantPullbackSections
+public import Nyll.EtaleCohomology.Sites.PullbackComposition
+public import Nyll.EtaleCohomology.Sites.PullbackStalks
+public import Nyll.EtaleCohomology.Sites.ExtensionByZero
+public import Nyll.EtaleCohomology.Sites.StalkAdjunction
+public import Nyll.EtaleCohomology.Sites.ExtensionByZeroStalks
+public import Nyll.EtaleCohomology.Sites.SheafAdjunction
+public import Nyll.EtaleCohomology.Sites.OpenAdjunction
+public import Nyll.EtaleCohomology.Sites.ConstantPresentation
+public import Nyll.EtaleCohomology.Sites.FiniteFreeLift
+public import Nyll.EtaleCohomology.Sites.ModuleRestriction
+public import Nyll.EtaleCohomology.Sites.HenselianLocal
+public import Nyll.EtaleCohomology.Sites.ProperLocalSections
+public import Nyll.EtaleCohomology.Sites.ClosedFiberFiniteLiftCover
+public import Nyll.EtaleCohomology.Sites.SetPullbackExact
+public import Nyll.EtaleCohomology.Sites.ZariskiRestriction
+public import Nyll.EtaleCohomology.Sites.ZariskiBaseChange
+public import Nyll.EtaleCohomology.Sites.ZariskiSectionEquality
+public import Nyll.EtaleCohomology.Sites.ZariskiModuleBaseChange
+public import Nyll.EtaleCohomology.Sites.ZariskiGeometricStalks
+public import Nyll.EtaleCohomology.Sites.PullbackSections
+public import Nyll.EtaleCohomology.Sites.ClosedFiberFinitePullbackLifts
+public import Nyll.EtaleCohomology.Sites.ClosedZariskiComparison
+public import Nyll.EtaleCohomology.Sites.PullbackClosedFiberStalks
+public import Nyll.EtaleCohomology.Sites.ZariskiGlobalSections
+public import Nyll.EtaleCohomology.Sites.PullbackGlobalSectionsComposition
+public import Nyll.EtaleCohomology.Sites.ProperPullbackClosedUnitInjective
+public import Nyll.EtaleCohomology.Sites.ClosedFiberPullbackGluing
+public import Nyll.EtaleCohomology.Sites.CechSections
+public import Nyll.EtaleCohomology.Sites.FiniteRefinementCompatibleLift
+public import Nyll.EtaleCohomology.Sites.PushforwardStalkComparison
+public import Nyll.EtaleCohomology.Sites.FinitePushforwardStalks
+public import Nyll.EtaleCohomology.Sites.FinitePushforwardExact
+public import Nyll.EtaleCohomology.Sites.FiniteHenselianSections
+public import Nyll.EtaleCohomology.Sites.FiniteStrictLocalDescent
+public import Nyll.EtaleCohomology.Sites.PullbackUnitStalks
+public import Nyll.EtaleCohomology.Sites.PullbackUnitGeometricStalks
+public import Nyll.EtaleCohomology.Sites.FiniteSurjectiveUnit
+public import Nyll.EtaleCohomology.Sites.PushforwardStalkComposition
+public import Nyll.EtaleCohomology.Sites.PullbackStalkComposition
+public import Nyll.EtaleCohomology.Sites.PushforwardGlobalSections
+public import Nyll.EtaleCohomology.Sites.FiniteCechStalkLift
+public import Nyll.EtaleCohomology.Sites.SectionImageGluing
+public import Nyll.EtaleCohomology.Sites.FiniteSurjectiveDescent
+public import Nyll.EtaleCohomology.Sites.ProperHenselianH0
 
 
-import Nyll.EtaleCohomology.Sites.FieldFiniteCover
+public import Nyll.EtaleCohomology.Sites.FieldFiniteCover
 
-import Nyll.EtaleCohomology.Sites.GaloisSections
-import Nyll.EtaleCohomology.Sites.FieldFiniteEtaleBasis
-import Nyll.EtaleCohomology.Sites.FilteredColimitSectionInjectivity
-import Nyll.EtaleCohomology.Sites.FiniteAffineSectionLifts
-import Nyll.EtaleCohomology.Sites.FilteredColimitSectionGluing
-import Nyll.EtaleCohomology.Sites.FiniteCoproductSections
-import Nyll.EtaleCohomology.Sites.GaloisCechSections
-import Nyll.EtaleCohomology.Sites.GaloisPowerSections
-import Nyll.EtaleCohomology.Sites.EtaleRestrictionSections
-import Nyll.EtaleCohomology.Sites.GeometricStalkSectionDescent
-import Nyll.EtaleCohomology.Sites.GeometricStalkSectionEquality
-import Nyll.EtaleCohomology.Sites.BaseChangeStalkProducts
-import Nyll.EtaleCohomology.Sites.DirectImageBaseChange
-import Nyll.EtaleCohomology.Sites.FiniteMarkedNeighborhood
-import Nyll.EtaleCohomology.Sites.FinitePushforwardStalkSurjectivity
-import Nyll.EtaleCohomology.Sites.FiniteStrictLocalMarkedDescent
-import Nyll.EtaleCohomology.Sites.GeometricStalkSchemeLimit
-import Nyll.EtaleCohomology.Sites.PullbackLocalRepresentatives
-import Nyll.EtaleCohomology.Sites.ConstantPullbackComparison
-import Nyll.EtaleCohomology.Sites.SurjectivePullbackUnit
-import Nyll.EtaleCohomology.Sites.AffineTransitionSheafEquality
-import Nyll.EtaleCohomology.Sites.SeparablyClosedFieldSheaves
-import Nyll.EtaleCohomology.Sites.CechStalkCompatibility
-import Nyll.EtaleCohomology.Sites.BaseChangeStalkCompatibility
-import Nyll.EtaleCohomology.Sites.CechEqualityOpen
-import Nyll.EtaleCohomology.Sites.FiniteBaseChange
-import Nyll.EtaleCohomology.Sites.FinitePullbackRepresentatives
-import Nyll.EtaleCohomology.Sites.GeometricStalkCoverDescent
-import Nyll.EtaleCohomology.Sites.ConnectedModuleConstants
-import Nyll.EtaleCohomology.Sites.FinitePullbackRepresentativeGluing
-import Nyll.EtaleCohomology.Sites.FpqcSectionDescent
-import Nyll.EtaleCohomology.Sites.GeometricStalkNeighborhoodMaps
-import Nyll.EtaleCohomology.Sites.GeometricStalkSectionComparison
-import Nyll.EtaleCohomology.Sites.PullbackSectionFactors
-import Nyll.EtaleCohomology.Sites.SeparablyClosedBasePullback
-import Nyll.EtaleCohomology.Sites.BaseChangeIdentity
-import Nyll.EtaleCohomology.Sites.ConstantPullbackComposition
-import Nyll.EtaleCohomology.Sites.GeometricallyConnectedSections
-import Nyll.EtaleCohomology.Sites.ProperGeometricStalkSections
-import Nyll.EtaleCohomology.Sites.GeometricallyConnectedStalks
-import Nyll.EtaleCohomology.Sites.SeparablyClosedFieldExtensionSections
-import Nyll.EtaleCohomology.Sites.ConstantCoefficientComparison
-import Nyll.EtaleCohomology.Sites.ProperClosedFieldSections
-import Nyll.EtaleCohomology.Sites.ExtensionByZeroBaseChange
-import Nyll.EtaleCohomology.Sites.GeometricStalkEvaluationSections
-import Nyll.EtaleCohomology.Sites.PullbackRepresentativeOverlap
-import Nyll.EtaleCohomology.Sites.PullbackSectionComposition
-import Nyll.EtaleCohomology.Sites.GeometricStalkEvaluationCompatibility
-import Nyll.EtaleCohomology.Sites.PointSkyscraperExact
-import Nyll.EtaleCohomology.Sites.GeometricStalkMatchedCoverDescent
-import Nyll.EtaleCohomology.Sites.GeometricStalkSectionSurjectivity
-import Nyll.EtaleCohomology.Sites.SeparablyClosedFieldStalks
-import Nyll.EtaleCohomology.Sites.DirectImageBaseChangeSections
-import Nyll.EtaleCohomology.Sites.EtaleRestrictionSectionMaps
-import Nyll.EtaleCohomology.Sites.GeometricPullbackSections
-import Nyll.EtaleCohomology.Sites.PointConstantFiber
-import Nyll.EtaleCohomology.Sites.PointSkyscraperCoefficients
-import Nyll.EtaleCohomology.Sites.ProperGeometricFiberSections
-import Nyll.EtaleCohomology.Sites.EtaleRestrictionGeometricStalks
-import Nyll.EtaleCohomology.Sites.EtaleRestrictionRepresentedBaseChange
-import Nyll.EtaleCohomology.Sites.PullbackEquivalence
-import Nyll.EtaleCohomology.Sites.EtaleRestrictionGluing
-import Nyll.EtaleCohomology.Sites.EtaleIntegralAffineCover
-import Nyll.EtaleCohomology.Sites.ConstantPullbackCompositionAcrossSites
-import Nyll.EtaleCohomology.Sites.ConstantModuleLocalSections
-import Nyll.EtaleCohomology.Sites.GeometricallyConnectedUnit
+public import Nyll.EtaleCohomology.Sites.GaloisSections
+public import Nyll.EtaleCohomology.Sites.FieldFiniteEtaleBasis
+public import Nyll.EtaleCohomology.Sites.FilteredColimitSectionInjectivity
+public import Nyll.EtaleCohomology.Sites.FiniteAffineSectionLifts
+public import Nyll.EtaleCohomology.Sites.FilteredColimitSectionGluing
+public import Nyll.EtaleCohomology.Sites.FiniteCoproductSections
+public import Nyll.EtaleCohomology.Sites.GaloisCechSections
+public import Nyll.EtaleCohomology.Sites.GaloisPowerSections
+public import Nyll.EtaleCohomology.Sites.EtaleRestrictionSections
+public import Nyll.EtaleCohomology.Sites.GeometricStalkSectionDescent
+public import Nyll.EtaleCohomology.Sites.GeometricStalkSectionEquality
+public import Nyll.EtaleCohomology.Sites.BaseChangeStalkProducts
+public import Nyll.EtaleCohomology.Sites.DirectImageBaseChange
+public import Nyll.EtaleCohomology.Sites.FiniteMarkedNeighborhood
+public import Nyll.EtaleCohomology.Sites.FinitePushforwardStalkSurjectivity
+public import Nyll.EtaleCohomology.Sites.FiniteStrictLocalMarkedDescent
+public import Nyll.EtaleCohomology.Sites.GeometricStalkSchemeLimit
+public import Nyll.EtaleCohomology.Sites.PullbackLocalRepresentatives
+public import Nyll.EtaleCohomology.Sites.ConstantPullbackComparison
+public import Nyll.EtaleCohomology.Sites.SurjectivePullbackUnit
+public import Nyll.EtaleCohomology.Sites.AffineTransitionSheafEquality
+public import Nyll.EtaleCohomology.Sites.SeparablyClosedFieldSheaves
+public import Nyll.EtaleCohomology.Sites.CechStalkCompatibility
+public import Nyll.EtaleCohomology.Sites.BaseChangeStalkCompatibility
+public import Nyll.EtaleCohomology.Sites.CechEqualityOpen
+public import Nyll.EtaleCohomology.Sites.FiniteBaseChange
+public import Nyll.EtaleCohomology.Sites.FinitePullbackRepresentatives
+public import Nyll.EtaleCohomology.Sites.GeometricStalkCoverDescent
+public import Nyll.EtaleCohomology.Sites.ConnectedModuleConstants
+public import Nyll.EtaleCohomology.Sites.FinitePullbackRepresentativeGluing
+public import Nyll.EtaleCohomology.Sites.FpqcSectionDescent
+public import Nyll.EtaleCohomology.Sites.GeometricStalkNeighborhoodMaps
+public import Nyll.EtaleCohomology.Sites.GeometricStalkSectionComparison
+public import Nyll.EtaleCohomology.Sites.PullbackSectionFactors
+public import Nyll.EtaleCohomology.Sites.SeparablyClosedBasePullback
+public import Nyll.EtaleCohomology.Sites.BaseChangeIdentity
+public import Nyll.EtaleCohomology.Sites.ConstantPullbackComposition
+public import Nyll.EtaleCohomology.Sites.GeometricallyConnectedSections
+public import Nyll.EtaleCohomology.Sites.ProperGeometricStalkSections
+public import Nyll.EtaleCohomology.Sites.GeometricallyConnectedStalks
+public import Nyll.EtaleCohomology.Sites.SeparablyClosedFieldExtensionSections
+public import Nyll.EtaleCohomology.Sites.ConstantCoefficientComparison
+public import Nyll.EtaleCohomology.Sites.ProperClosedFieldSections
+public import Nyll.EtaleCohomology.Sites.ExtensionByZeroBaseChange
+public import Nyll.EtaleCohomology.Sites.GeometricStalkEvaluationSections
+public import Nyll.EtaleCohomology.Sites.PullbackRepresentativeOverlap
+public import Nyll.EtaleCohomology.Sites.PullbackSectionComposition
+public import Nyll.EtaleCohomology.Sites.GeometricStalkEvaluationCompatibility
+public import Nyll.EtaleCohomology.Sites.PointSkyscraperExact
+public import Nyll.EtaleCohomology.Sites.GeometricStalkMatchedCoverDescent
+public import Nyll.EtaleCohomology.Sites.GeometricStalkSectionSurjectivity
+public import Nyll.EtaleCohomology.Sites.SeparablyClosedFieldStalks
+public import Nyll.EtaleCohomology.Sites.DirectImageBaseChangeSections
+public import Nyll.EtaleCohomology.Sites.EtaleRestrictionSectionMaps
+public import Nyll.EtaleCohomology.Sites.GeometricPullbackSections
+public import Nyll.EtaleCohomology.Sites.PointConstantFiber
+public import Nyll.EtaleCohomology.Sites.PointSkyscraperCoefficients
+public import Nyll.EtaleCohomology.Sites.ProperGeometricFiberSections
+public import Nyll.EtaleCohomology.Sites.EtaleRestrictionGeometricStalks
+public import Nyll.EtaleCohomology.Sites.EtaleRestrictionRepresentedBaseChange
+public import Nyll.EtaleCohomology.Sites.PullbackEquivalence
+public import Nyll.EtaleCohomology.Sites.EtaleRestrictionGluing
+public import Nyll.EtaleCohomology.Sites.EtaleIntegralAffineCover
+public import Nyll.EtaleCohomology.Sites.ConstantPullbackCompositionAcrossSites
+public import Nyll.EtaleCohomology.Sites.ConstantModuleLocalSections
+public import Nyll.EtaleCohomology.Sites.GeometricallyConnectedUnit

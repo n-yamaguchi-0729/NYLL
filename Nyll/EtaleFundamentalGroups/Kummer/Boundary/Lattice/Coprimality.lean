@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.Lattices.UnramifiedCoprimality
-import Nyll.EtaleFundamentalGroups.Kummer.Descent.MultiAwayUnitDescent
+public import Nyll.EtaleFundamentalGroups.Kummer.Lattices.UnramifiedCoprimality
+public import Nyll.EtaleFundamentalGroups.Kummer.Descent.MultiAwayUnitDescent
 
 /-!
 # Coprimality for a lattice cover on a boundary complement
@@ -16,6 +18,8 @@ the complement.  Componentwise characteristic zero then reflects that unit
 to the original ring, where any characteristic-`p` specialization detects
 coprimality.
 -/
+
+public section
 
 noncomputable section
 

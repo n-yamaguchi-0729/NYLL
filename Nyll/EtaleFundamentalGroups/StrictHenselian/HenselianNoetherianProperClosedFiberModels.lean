@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.StrictHenselian.HenselianNoetherianProperModel
-import Nyll.EtaleFundamentalGroups.StrictHenselian.HenselianNoetherianClosedFiberModels
+public import Nyll.EtaleFundamentalGroups.StrictHenselian.HenselianNoetherianProperModel
+public import Nyll.EtaleFundamentalGroups.StrictHenselian.HenselianNoetherianClosedFiberModels
 
 /-!
 # Actual closed-fiber limits and cover models for proper finitely presented families
@@ -21,6 +23,8 @@ This is the finitely presented part of the arbitrary-base argument.
 No flatness, completion, G-ring property, or stage essential-surjectivity
 hypothesis is inserted. The non-finitely-presented proper case is separate.
 -/
+
+public section
 
 noncomputable section
 

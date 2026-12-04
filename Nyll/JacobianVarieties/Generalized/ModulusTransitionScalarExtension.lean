@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -5,14 +7,16 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 https://github.com/n-yamaguchi-0729
 -/
 
-import Nyll.JacobianVarieties.Generalized.ModulusTransitionScalarExtensionSheaf
-import Nyll.JacobianVarieties.Generalized.ScalarExtensionGroupSchemeMap
-import Nyll.JacobianVarieties.Generalized.ModulusTransition
-import Nyll.SchemeTheory.CategoryTheory.RepresentedGroupBaseChange
-import Nyll.SchemeTheory.CategoryTheory.RepresentedGroupDiagram
-import Nyll.SchemeTheory.CategoryTheory.RepresentedGroups
+public import Nyll.JacobianVarieties.Generalized.ModulusTransitionScalarExtensionSheaf
+public import Nyll.JacobianVarieties.Generalized.ScalarExtensionGroupSchemeMap
+public import Nyll.JacobianVarieties.Generalized.ModulusTransition
+public import Nyll.SchemeTheory.CategoryTheory.RepresentedGroupBaseChange
+public import Nyll.SchemeTheory.CategoryTheory.RepresentedGroupDiagram
+public import Nyll.SchemeTheory.CategoryTheory.RepresentedGroups
 
 /-! # Scalar extension of the actual generalized-Jacobian group transitions -/
+
+@[expose] public section
 
 noncomputable section
 

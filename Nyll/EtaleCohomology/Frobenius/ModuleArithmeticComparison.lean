@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleCohomology.Classical.ModulePullbackSiteComparison
-import Nyll.EtaleCohomology.Frobenius.ArithmeticComparison
-import Nyll.EtaleCohomology.Frobenius.Cohomology
+public import Nyll.EtaleCohomology.Classical.ModulePullbackSiteComparison
+public import Nyll.EtaleCohomology.Frobenius.ArithmeticComparison
+public import Nyll.EtaleCohomology.Frobenius.Cohomology
 
 /-!
 # Coefficient-linear geometric and arithmetic Frobenius
@@ -15,6 +17,8 @@ The equality of the actual étale site functors identifies the existing
 coefficient-linear Frobenius endomorphism with the pullback induced by the
 inverse q-power automorphism of the extended constants.
 -/
+
+@[expose] public section
 
 noncomputable section
 

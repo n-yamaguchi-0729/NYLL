@@ -1,11 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.SchemeTheory.FiniteEtale.Algebra.NilpotentBaseChange
-import Nyll.EtaleFundamentalGroups.Purity.FiniteEtaleQuotientBaseChange
+public import Mathlib.RingTheory.Noetherian.Nilpotent
+public import Nyll.SchemeTheory.FiniteEtale.Algebra.NilpotentBaseChange
+public import Nyll.EtaleFundamentalGroups.Purity.FiniteEtaleQuotientBaseChange
 
 /-!
 # Finite-etale equivalence across a nilpotent quotient
@@ -15,6 +18,8 @@ quotient by an ideal in the maximal ideal.  For a nilpotent ideal, formal
 etaleness also lifts every morphism uniquely.  Together these statements make
 finite-etale base change an equivalence of categories.
 -/
+
+@[expose] public section
 
 noncomputable section
 

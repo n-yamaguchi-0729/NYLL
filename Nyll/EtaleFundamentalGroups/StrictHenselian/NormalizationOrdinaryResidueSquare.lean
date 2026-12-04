@@ -4,12 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.StrictHenselian.NormalizationOrdinaryGenericGalois
-import Nyll.EtaleFundamentalGroups.StrictHenselian.NormalizationOrdinaryComparisonComputation
-import Nyll.EtaleFundamentalGroups.StrictHenselian.NormalizationSpecializationResidueAction
-import Nyll.EtaleFundamentalGroups.StrictHenselian.NormalizationStrictResidueAction
-import Nyll.EtaleFundamentalGroups.GeometricFiber.HenselianSpecializationAutomorphism
-import Nyll.SchemeTheory.FiniteEtale.Algebra.PointSpecialization
+module
+
+public import Nyll.EtaleFundamentalGroups.StrictHenselian.NormalizationOrdinaryGenericGalois
+public import Nyll.EtaleFundamentalGroups.StrictHenselian.NormalizationOrdinaryComparisonComputation
+public import Nyll.EtaleFundamentalGroups.StrictHenselian.NormalizationSpecializationResidueAction
+public import Nyll.EtaleFundamentalGroups.StrictHenselian.NormalizationStrictResidueAction
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.HenselianSpecializationAutomorphism
+public import Nyll.SchemeTheory.FiniteEtale.Algebra.PointSpecialization
 
 /-!
 # The actual ordinary generic/residue fundamental-group square
@@ -20,6 +22,8 @@ already constructed action on the actual strict-stalk residue. Both sides
 are compared on the same finite étale geometric points, using the original
 ambient and localization-residue automorphisms.
 -/
+
+@[expose] public section
 
 noncomputable section
 

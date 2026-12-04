@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,15 +12,17 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.Differentials.Cartier.CartierCoordinates
-import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
-import Nyll.AlgebraicCurves.Differentials.Cartier.KwCartCPowSmulDEqZero
-import Nyll.AlgebraicCurves.Differentials.Cartier.KwCartCPowPredSmulD
-import Nyll.AlgebraicCurves.Differentials.Cartier.CartierOperatorUnique
+public import Nyll.AlgebraicCurves.Differentials.Cartier.CartierCoordinates
+public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
+public import Nyll.AlgebraicCurves.Differentials.Cartier.KwCartCPowSmulDEqZero
+public import Nyll.AlgebraicCurves.Differentials.Cartier.KwCartCPowPredSmulD
+public import Nyll.AlgebraicCurves.Differentials.Cartier.CartierOperatorUnique
 
 /-!
 # Kw cart C eq of cartier Laws
 -/
+
+public section
 
 section ProofImplementation
 

@@ -1,10 +1,12 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.ExponentUnit.IntegralClosureUniverse
+public import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.ExponentUnit.IntegralClosureUniverse
 
 /-!
 # Exponent units with an independent boundary-away locus
@@ -14,6 +16,8 @@ radicands are units or are unrelated to the boundary.  This file separates
 the radical family from the prime boundary family used for the away
 localization and residue-characteristic descent.
 -/
+
+public section
 
 noncomputable section
 

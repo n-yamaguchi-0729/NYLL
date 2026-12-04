@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.FieldOverLowerFractionRing
-import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.LowerFactor.FixedTensor
-import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.UnitFactorFiniteEtale
+public import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.FieldOverLowerFractionRing
+public import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.LowerFactor.FixedTensor
+public import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.UnitFactorFiniteEtale
 
 /-!
 # A retained lower unit factor in the fixed higher integral component
@@ -17,6 +19,8 @@ we identify the generic fibre of that literal base change with the lower
 tensor product whose canonical quotient was already identified with a fixed
 higher tensor component.  No second unit factor or field component is chosen.
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -35,7 +39,7 @@ universe uR uS uE uC
 /-- Cancellation of a base change followed by a scalar equivalence remains
 linear over the intermediate scalar ring.  The action on the target tensor
 product is the literal action through its left factor. -/
-private noncomputable def cancelBaseChangeCongrAlgEquiv
+noncomputable def cancelBaseChangeCongrAlgEquiv
     {R : Type uR} {S : Type uS} {F : Type uF}
     {E : Type uE} {C : Type uC}
     [CommRing R] [CommRing S] [CommRing F] [CommRing E] [CommRing C]

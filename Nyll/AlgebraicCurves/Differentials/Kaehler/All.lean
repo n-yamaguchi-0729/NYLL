@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,16 +12,16 @@ Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theore
 Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
 
-import Nyll.AlgebraicCurves.Differentials.Kaehler.AlgebraTraceInvMulDerivationEqInvNormMulDerivationNorm
-import Nyll.AlgebraicCurves.Differentials.Kaehler.DerivationAddMulLeftPowChar
-import Nyll.AlgebraicCurves.Differentials.Kaehler.FunctionField
-import Nyll.AlgebraicCurves.Differentials.Kaehler.KaehlerDifferentialDNeZero
-import Nyll.AlgebraicCurves.Differentials.Kaehler.KaehlerDifferentialMapInjective
-import Nyll.AlgebraicCurves.Differentials.Kaehler.KaehlerDifferentialSpanDEqTop
-import Nyll.AlgebraicCurves.Differentials.Kaehler.KaehlerDifferentialUniqueSmulD
-import Nyll.AlgebraicCurves.Differentials.Kaehler.KaehlerRankOneTranscendental
-import Nyll.AlgebraicCurves.Differentials.Kaehler.KaehlerToFunctionFieldEqSmulDCoord
-import Nyll.AlgebraicCurves.Differentials.Kaehler.TranscendentalSeparable
-import Nyll.AlgebraicCurves.Differentials.Kaehler.Weil
-import Nyll.AlgebraicCurves.Differentials.Kaehler.WeilDifferentialRankOne
-import Nyll.AlgebraicCurves.Differentials.Kaehler.WeilOfKaehlerNeZeroMaximal
+public import Nyll.AlgebraicCurves.Differentials.Kaehler.AlgebraTraceInvMulDerivationEqInvNormMulDerivationNorm
+public import Nyll.AlgebraicCurves.Differentials.Kaehler.DerivationAddMulLeftPowChar
+public import Nyll.AlgebraicCurves.Differentials.Kaehler.FunctionField
+public import Nyll.AlgebraicCurves.Differentials.Kaehler.KaehlerDifferentialDNeZero
+public import Nyll.AlgebraicCurves.Differentials.Kaehler.KaehlerDifferentialMapInjective
+public import Nyll.AlgebraicCurves.Differentials.Kaehler.KaehlerDifferentialSpanDEqTop
+public import Nyll.AlgebraicCurves.Differentials.Kaehler.KaehlerDifferentialUniqueSmulD
+public import Nyll.AlgebraicCurves.Differentials.Kaehler.KaehlerRankOneTranscendental
+public import Nyll.AlgebraicCurves.Differentials.Kaehler.KaehlerToFunctionFieldEqSmulDCoord
+public import Nyll.AlgebraicCurves.Differentials.Kaehler.TranscendentalSeparable
+public import Nyll.AlgebraicCurves.Differentials.Kaehler.Weil
+public import Nyll.AlgebraicCurves.Differentials.Kaehler.WeilDifferentialRankOne
+public import Nyll.AlgebraicCurves.Differentials.Kaehler.WeilOfKaehlerNeZeroMaximal

@@ -8,6 +8,7 @@ module
 
 public import Nyll.AlgebraicCurves.Models.Divisors.CartierModulus
 public import Nyll.AlgebraicCurves.Models.Divisors.PointIdealSupport
+public import Nyll.AlgebraicCurves.Divisors.Modulus.ClosedPointCartier
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.HomInvertibleKerCompEqId
 public import Nyll.JacobianVarieties.Generalized.DivisorClasses
 public import Nyll.JacobianVarieties.Generalized.RigidifiedDivisorTensor
@@ -17,7 +18,7 @@ public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 /-!
 # Actual rigidified bundles of divisors away from a Cartier modulus
 
-Each place outside the modulus gives the inverse ideal of its actual rational
+Each place outside the modulus gives the inverse ideal of its actual closed
 point with its canonical section normalized on the entire modulus. Integer
 linear extension constructs the divisor-to-rigidified-class homomorphism.
 -/
@@ -35,37 +36,43 @@ namespace AlgebraicCurve.CurveModel
 
 attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
-variable {K : Type u} [Field K] [IsAlgClosed K]
+variable {K : Type u} [Field K]
   {F : Type v} [Field F] [Algebra K F]
   (M : CurveModel K F) (I : M.C.IdealSheafData) (hI : I.IsInvertible)
 
-/-- The actual point of an allowed place is disjoint from the original modulus. -/
-theorem pointIdeal_avoids_modulus (w : Place K F) (hw : M.cartierModulus I hI w = 0) :
+/-- The closed point of an allowed place is disjoint from the modulus. -/
+theorem closedPointIdeal_avoids_modulus (w : Place K F) (hw : M.cartierModulus I hI w = 0) :
     ∀ z : I.subscheme, I.subschemeι.base z ∉
-      (pointOfClosedPoint M.toBase (M.placeEquiv.symm w).1
-        (M.placeEquiv.symm w).2).ker.support := by
+      (Modulus.closedPointIdeal (M.placeEquiv.symm w).1 (M.placeEquiv.symm w).2).support := by
   intro z hz
   have hz' : I.subschemeι z = (M.placeEquiv.symm w).1 := by
-    have hs := M.pointOfClosedPoint_ker_support (M.placeEquiv.symm w)
-    change I.subschemeι z ∈
-      ((pointOfClosedPoint M.toBase (M.placeEquiv.symm w).1
-        (M.placeEquiv.symm w).2).ker.support : Set M.C) at hz
-    rw [hs] at hz
-    exact hz
+    exact (Modulus.mem_support_closedPointIdeal (M.placeEquiv.symm w).1
+      (I.subschemeι z) (M.placeEquiv.symm w).2).mp hz
   have hzI : I.subschemeι z ∈ I.support := by
     change I.subschemeι z ∈ (I.support : Set M.C)
     rw [← I.range_subschemeι]
     exact ⟨z, rfl⟩
   exact (M.cartierModulus_eq_zero_iff I hI w).mp hw (hz' ▸ hzI)
 
+variable [IsAlgClosed K] in
+/-- For the actual rational point over an algebraically closed field, its
+kernel ideal is disjoint from the modulus. -/
+theorem pointIdeal_avoids_modulus (w : Place K F) (hw : M.cartierModulus I hI w = 0) :
+    ∀ z : I.subscheme, I.subschemeι.base z ∉
+      (pointOfClosedPoint M.toBase (M.placeEquiv.symm w).1
+        (M.placeEquiv.symm w).2).ker.support := by
+  rw [Modulus.pointOfClosedPoint_ker_eq_closedPointIdeal M.toBase
+    (M.placeEquiv.symm w).1 (M.placeEquiv.symm w).2]
+  exact M.closedPointIdeal_avoids_modulus I hI w hw
+
 /-- `O(w)` with its canonical full-modulus rigidification, for an allowed place. -/
 def rigidifiedPointBundle (w : Place K F) (hw : M.cartierModulus I hI w = 0) :
     RigidifiedLineBundle I.subschemeι :=
   RigidifiedLineBundle.ofInvertibleIdeal I.subschemeι
-    (pointOfClosedPoint M.toBase (M.placeEquiv.symm w).1 (M.placeEquiv.symm w).2).ker
-    (Scheme.Hom.isInvertible_ker_of_comp_eq_id _
-      (pointOfClosedPoint_comp M.toBase (M.placeEquiv.symm w).1 (M.placeEquiv.symm w).2))
-    (M.pointIdeal_avoids_modulus I hI w hw)
+    (Modulus.closedPointIdeal (M.placeEquiv.symm w).1 (M.placeEquiv.symm w).2)
+    (Modulus.closedPointIdeal_isInvertible M.toBase (M.placeEquiv.symm w).1
+      (M.placeEquiv.symm w).2)
+    (M.closedPointIdeal_avoids_modulus I hI w hw)
 
 /-- The point class, extended by the identity at forbidden places for finite summation. -/
 def rigidifiedPointClass (w : Place K F) : RigidifiedLineBundle.Classes I.subschemeι :=

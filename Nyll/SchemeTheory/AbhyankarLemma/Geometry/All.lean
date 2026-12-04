@@ -13,6 +13,7 @@ public import Nyll.SchemeTheory.AbhyankarLemma.Geometry.Inertia.All
 public import Nyll.SchemeTheory.AbhyankarLemma.Geometry.Normalization.All
 public import Nyll.SchemeTheory.AbhyankarLemma.Geometry.Residue.All
 public import Nyll.SchemeTheory.AbhyankarLemma.Geometry.UnramifiedCriterion
+public import Nyll.SchemeTheory.AbhyankarLemma.Geometry.AbhyankarInertiaCardinality
 
 /-!
 # Abhyankar lemma: Geometry

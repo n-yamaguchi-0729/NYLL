@@ -1,16 +1,18 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.SchemeTheory.RingTheory.Localization.Fraction.FieldLocalization
-import Nyll.EtaleFundamentalGroups.Normalization.IntegralClosure.IntegralBase.ExistsChosenLocalization
-import Nyll.EtaleFundamentalGroups.Normalization.IntegralClosure.IntegralBase.ExistsChosenLocalizationNoAway
-import Nyll.EtaleFundamentalGroups.Normalization.IntegralClosure.IntegralBase.ChosenLocalization.Core
-import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.Exact.BoundaryAway
-import Nyll.EtaleFundamentalGroups.Normalization.IntegralClosure.BoundaryAwayFieldEquiv
-import Nyll.SchemeTheory.Normalization.IntegralClosure.IntegralBase.Equiv
+public import Nyll.SchemeTheory.RingTheory.Localization.Fraction.FieldLocalization
+public import Nyll.EtaleFundamentalGroups.Normalization.IntegralClosure.IntegralBase.ExistsChosenLocalization
+public import Nyll.EtaleFundamentalGroups.Normalization.IntegralClosure.IntegralBase.ExistsChosenLocalizationNoAway
+public import Nyll.EtaleFundamentalGroups.Normalization.IntegralClosure.IntegralBase.ChosenLocalization.Core
+public import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.Exact.BoundaryAway
+public import Nyll.EtaleFundamentalGroups.Normalization.IntegralClosure.BoundaryAwayFieldEquiv
+public import Nyll.SchemeTheory.Normalization.IntegralClosure.IntegralBase.Equiv
 
 /-!
 # A boundary-away local factor at the exact ramification root
@@ -27,6 +29,8 @@ retains it on the same local factor.
 In particular, no away statement for the exact-root cover or its selected
 component is an input.
 -/
+
+public section
 
 noncomputable section
 

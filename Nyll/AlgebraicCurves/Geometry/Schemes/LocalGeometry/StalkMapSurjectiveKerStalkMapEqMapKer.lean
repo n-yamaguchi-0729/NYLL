@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,11 +12,13 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.Geometry.Schemes.LocalGeometry.HomMapGermKerIdealEqKerStalkMap
+public import Nyll.AlgebraicCurves.Geometry.Schemes.LocalGeometry.HomMapGermKerIdealEqKerStalkMap
 
 /-!
 # stalk Map surjective and ker stalk Map eq map ker of is Pullback of surjective
 -/
+
+public section
 
 section ProofImplementation
 

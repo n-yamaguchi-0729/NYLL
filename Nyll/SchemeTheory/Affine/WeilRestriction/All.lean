@@ -46,6 +46,7 @@ public import Nyll.SchemeTheory.Affine.WeilRestriction.ScalarQuotientRestriction
 public import Nyll.SchemeTheory.Affine.WeilRestriction.SplitScalarQuotient
 public import Nyll.SchemeTheory.Affine.WeilRestriction.SplitScalarQuotientTorus
 public import Nyll.SchemeTheory.Affine.WeilRestriction.ScalarQuotientZariski
+public import Nyll.SchemeTheory.Affine.WeilRestriction.ScalarQuotientFieldPoints
 public import Nyll.SchemeTheory.Affine.WeilRestriction.NilpotentUnitCoordinates
 public import Nyll.SchemeTheory.Affine.WeilRestriction.NilpotentUnitScheme
 public import Nyll.SchemeTheory.Affine.WeilRestriction.NilpotentUnitKernelSquare

@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,40 +12,42 @@ Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theore
 Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
 
-import Nyll.AlgebraicCurves.Places.Rational.Basic
-import Nyll.AlgebraicCurves.Places.Rational.Classification
-import Nyll.AlgebraicCurves.Places.Rational.Differentials
-import Nyll.AlgebraicCurves.Places.Rational.FiniteOrder
-import Nyll.AlgebraicCurves.Places.Rational.Infinity
-import Nyll.AlgebraicCurves.Places.Rational.InfinityArithmetic
-import Nyll.AlgebraicCurves.Places.Rational.RatFuncRationalPlaceIntegralBase
-import Nyll.AlgebraicCurves.Places.Rational.RatFuncSquareFibers
-import Nyll.AlgebraicCurves.Places.Rational.RatFuncDegEqOneAlgClosed
-import Nyll.AlgebraicCurves.Places.Rational.RatFuncDegNeZero
-import Nyll.AlgebraicCurves.Places.Rational.RatFuncDegreeEqZeroEqOrd
-import Nyll.AlgebraicCurves.Places.Rational.RatFuncDegreeEqZeroEqOrdAlgebraMap
-import Nyll.AlgebraicCurves.Places.Rational.RatFuncDegreeEqZeroPrincipal
-import Nyll.AlgebraicCurves.Places.Rational.RatFuncEllSubEllEqGenusZero
-import Nyll.AlgebraicCurves.Places.Rational.RatFuncEqPlaceInftyIffNeOfHeightOneSpectrum
-import Nyll.AlgebraicCurves.Places.Rational.RatFuncEvalAtPlaceInftyEq
-import Nyll.AlgebraicCurves.Places.Rational.RatFuncEvalAtPlaceOfPointAlgebraMap
-import Nyll.AlgebraicCurves.Places.Rational.RatFuncAlgEquivCongrRingEquivPlaceInftyEqPlaceOfPointZeroEq
-import Nyll.AlgebraicCurves.Places.Rational.RatFuncAlgebraMapOrdEqZero
-import Nyll.AlgebraicCurves.Places.Rational.RatFuncNeOfHeightOneSpectrum
-import Nyll.AlgebraicCurves.Places.Rational.RatFuncFiniteDimensionalLSpaceZero
-import Nyll.AlgebraicCurves.Places.Rational.RatFuncFiniteSetOfOrdNeZero
-import Nyll.AlgebraicCurves.Places.Rational.RatFuncHasPrincipalDivisors
-import Nyll.AlgebraicCurves.Places.Rational.RatFuncIndexOfSpecialtyFinite
-import Nyll.AlgebraicCurves.Places.Rational.RatFuncPrincipalDegreeEqZero
-import Nyll.AlgebraicCurves.Places.Rational.RatFuncMapDomainEqOrdDivMap
-import Nyll.AlgebraicCurves.Places.Rational.RatFuncPlaceRatFuncTower
-import Nyll.AlgebraicCurves.Places.Rational.RatFuncOrdXSubC
-import Nyll.AlgebraicCurves.Places.Rational.RatFuncOrdPlaceInftyEqOrdPlaceInftyAddSumOrdPlaceOfPoint
-import Nyll.AlgebraicCurves.Places.Rational.RatFuncStichtenothGenusExists
-import Nyll.AlgebraicCurves.Places.Rational.RatFuncStichtenothGenusExistsRatFuncTower
-import Nyll.AlgebraicCurves.Places.Rational.RatFuncSubsingletonSetOfNeOfHeightOneSpectrum
-import Nyll.AlgebraicCurves.Places.Rational.RatFuncToValuationSubringEq
-import Nyll.AlgebraicCurves.Places.Rational.RatFuncGlobalResidueFormula
-import Nyll.AlgebraicCurves.Places.Rational.RatFuncTraceLocalResidueFinitePlaceDivPowEqZero
-import Nyll.AlgebraicCurves.Places.Rational.RatFuncTraceLocalResiduePlaceInftyXPowEqZero
-import Nyll.AlgebraicCurves.Places.Rational.RatFuncWeilReciprocity
+public import Nyll.AlgebraicCurves.Places.Rational.Basic
+public import Nyll.AlgebraicCurves.Places.Rational.Classification
+public import Nyll.AlgebraicCurves.Places.Rational.Differentials
+public import Nyll.AlgebraicCurves.Places.Rational.FiniteOrder
+public import Nyll.AlgebraicCurves.Places.Rational.Infinity
+public import Nyll.AlgebraicCurves.Places.Rational.InfinityArithmetic
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncRationalPlaceIntegralBase
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncSquareFibers
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncDegEqOneAlgClosed
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncDegNeZero
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncDegreeEqZeroEqOrd
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncDegreeEqZeroEqOrdAlgebraMap
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncDegreeEqZeroPrincipal
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncEllSubEllEqGenusZero
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncEqPlaceInftyIffNeOfHeightOneSpectrum
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncEvalAtPlaceInftyEq
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncEvalAtPlaceOfPointAlgebraMap
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncAlgEquivCongrRingEquivPlaceInftyEqPlaceOfPointZeroEq
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncAlgebraMapOrdEqZero
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncNeOfHeightOneSpectrum
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncFiniteDimensionalLSpaceZero
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncFiniteSetOfOrdNeZero
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncHasPrincipalDivisors
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncIndexOfSpecialtyFinite
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncPrincipalDegreeEqZero
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncMapDomainEqOrdDivMap
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncPlaceRatFuncTower
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncOrdXSubC
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncOrdPlaceInftyEqOrdPlaceInftyAddSumOrdPlaceOfPoint
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncStichtenothGenusExists
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncStichtenothGenusExistsRatFuncTower
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncSubsingletonSetOfNeOfHeightOneSpectrum
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncToValuationSubringEq
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncGlobalResidueFormula
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncTraceLocalResidueFinitePlaceDivPowEqZero
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncTraceLocalResiduePlaceInftyXPowEqZero
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncWeilReciprocity
+public import Nyll.AlgebraicCurves.Places.Rational.RationalCyclicBoundaryPlaces
+public import Nyll.AlgebraicCurves.Places.Rational.QuadraticPolynomialInfinity

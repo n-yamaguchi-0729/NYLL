@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.StrictHenselian.HenselianNoetherianCompletionLocal
-import Nyll.SchemeTheory.RingTheory.AdicCompletion.LocalHomExt
-import Nyll.SchemeTheory.RingTheory.AdicCompletion.MapAlongIdeal
+public import Nyll.EtaleFundamentalGroups.StrictHenselian.HenselianNoetherianCompletionLocal
+public import Nyll.SchemeTheory.RingTheory.AdicCompletion.LocalHomExt
+public import Nyll.SchemeTheory.RingTheory.AdicCompletion.MapAlongIdeal
 
 /-!
 # Maps from the completion colimit to complete local rings
@@ -19,6 +21,8 @@ constructs the extension and its exact base triangle.
 Local maps into a separated target are unique from that triangle. Hence
 extensions to complete targets commute with further local target maps.
 -/
+
+@[expose] public section
 
 noncomputable section
 

@@ -1,13 +1,15 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI ChatGPT)
 -/
 
-import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalk
-import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkSpecializationHomExt
-import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkSpecializationMap
-import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkStructure
+public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalk
+public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkSpecializationHomExt
+public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkSpecializationMap
+public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkStructure
 
 /-!
 # Rigidity of a chosen geometric-stalk specialization
@@ -26,6 +28,8 @@ This is a strict-local compatibility ingredient for Stacks Project,
 Section 58.16 (https://stacks.math.columbia.edu/tag/0BUP), not the proper
 closed-fibre equivalence or a fundamental-group comparison theorem.
 -/
+
+public section
 
 noncomputable section
 

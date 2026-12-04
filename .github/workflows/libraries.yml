@@ -87,6 +87,7 @@ jobs:
     uses: ./.github/workflows/library-stage.yml
     with:
       stage: depth1-valuedfield
+      predecessor: depth1-procgroups
       target: +Nyll.ValuedFieldTheory.All
 
   depth1-galoiscohomology:
@@ -95,6 +96,7 @@ jobs:
     uses: ./.github/workflows/library-stage.yml
     with:
       stage: depth1-galoiscohomology
+      predecessor: depth1-valuedfield
       target: +Nyll.GaloisCohomology.All
 
   depth1-schemetheory:
@@ -103,6 +105,7 @@ jobs:
     uses: ./.github/workflows/library-stage.yml
     with:
       stage: depth1-schemetheory
+      predecessor: depth1-galoiscohomology
       target: +Nyll.SchemeTheory.All
 
   depth2-classfield-algebra:
@@ -111,6 +114,7 @@ jobs:
     uses: ./.github/workflows/library-stage.yml
     with:
       stage: depth2-classfield-algebra
+      predecessor: depth1-schemetheory
       library: ClassFieldTheory.Algebra
 
   depth2-classfield-abstractclassfieldtheory:
@@ -119,6 +123,7 @@ jobs:
     uses: ./.github/workflows/library-stage.yml
     with:
       stage: depth2-classfield-abstractclassfieldtheory
+      predecessor: depth2-classfield-algebra
       library: ClassFieldTheory.AbstractClassFieldTheory
 
   depth2-classfield-localfieldtheory:
@@ -127,6 +132,7 @@ jobs:
     uses: ./.github/workflows/library-stage.yml
     with:
       stage: depth2-classfield-localfieldtheory
+      predecessor: depth2-classfield-abstractclassfieldtheory
       library: ClassFieldTheory.LocalFieldTheory
 
   depth2-classfield-ramificationtheory:
@@ -135,6 +141,7 @@ jobs:
     uses: ./.github/workflows/library-stage.yml
     with:
       stage: depth2-classfield-ramificationtheory
+      predecessor: depth2-classfield-localfieldtheory
       library: ClassFieldTheory.RamificationTheory
 
   depth2-classfield-lubintate:
@@ -143,6 +150,7 @@ jobs:
     uses: ./.github/workflows/library-stage.yml
     with:
       stage: depth2-classfield-lubintate
+      predecessor: depth2-classfield-ramificationtheory
       library: ClassFieldTheory.LubinTate
 
   depth2-classfield-algebraicnumbertheory:
@@ -151,6 +159,7 @@ jobs:
     uses: ./.github/workflows/library-stage.yml
     with:
       stage: depth2-classfield-algebraicnumbertheory
+      predecessor: depth2-classfield-lubintate
       library: ClassFieldTheory.AlgebraicNumberTheory
 
   depth2-classfield-algebraicfunctionfieldtheory:
@@ -159,6 +168,7 @@ jobs:
     uses: ./.github/workflows/library-stage.yml
     with:
       stage: depth2-classfield-algebraicfunctionfieldtheory
+      predecessor: depth2-classfield-algebraicnumbertheory
       library: ClassFieldTheory.AlgebraicFunctionFieldTheory
 
   depth2-classfield-kummertheory:
@@ -167,6 +177,7 @@ jobs:
     uses: ./.github/workflows/library-stage.yml
     with:
       stage: depth2-classfield-kummertheory
+      predecessor: depth2-classfield-algebraicfunctionfieldtheory
       library: ClassFieldTheory.KummerTheory
 
   depth2-classfield-localclassfieldtheory-classformation:
@@ -175,6 +186,7 @@ jobs:
     uses: ./.github/workflows/library-stage.yml
     with:
       stage: depth2-classfield-localclassfieldtheory-classformation
+      predecessor: depth2-classfield-kummertheory
       library: ClassFieldTheory.LocalClassFieldTheory.ClassFormation
 
   depth2-classfield-localclassfieldtheory-lubintateapplication:
@@ -183,6 +195,7 @@ jobs:
     uses: ./.github/workflows/library-stage.yml
     with:
       stage: depth2-classfield-localclassfieldtheory-lubintateapplication
+      predecessor: depth2-classfield-localclassfieldtheory-classformation
       library: ClassFieldTheory.LocalClassFieldTheory.LubinTateApplication
 
   depth2-classfield-localclassfieldtheory-finite:
@@ -191,6 +204,7 @@ jobs:
     uses: ./.github/workflows/library-stage.yml
     with:
       stage: depth2-classfield-localclassfieldtheory-finite
+      predecessor: depth2-classfield-localclassfieldtheory-lubintateapplication
       library: ClassFieldTheory.LocalClassFieldTheory.Finite
 
   depth2-classfield-localclassfieldtheory:
@@ -199,31 +213,17 @@ jobs:
     uses: ./.github/workflows/library-stage.yml
     with:
       stage: depth2-classfield-localclassfieldtheory
+      predecessor: depth2-classfield-localclassfieldtheory-finite
       library: ClassFieldTheory.LocalClassFieldTheory
 
-  depth2-classfield-globalclassfieldtheory:
-    name: ClassFieldTheory.GlobalClassFieldTheory
+  depth2-classfield:
+    name: Global CFT, Kronecker-Weber and final CFT checkpoint
     needs: depth2-classfield-localclassfieldtheory
     uses: ./.github/workflows/library-stage.yml
     with:
-      stage: depth2-classfield-globalclassfieldtheory
-      library: ClassFieldTheory.GlobalClassFieldTheory
-
-  depth2-classfield-kroneckerweber:
-    name: ClassFieldTheory.KroneckerWeber
-    needs: depth2-classfield-globalclassfieldtheory
-    uses: ./.github/workflows/library-stage.yml
-    with:
-      stage: depth2-classfield-kroneckerweber
-      library: ClassFieldTheory.KroneckerWeber
-
-  depth2-classfield:
-    name: ClassFieldTheory
-    needs: depth2-classfield-kroneckerweber
-    uses: ./.github/workflows/library-stage.yml
-    with:
       stage: depth2-classfield
-      library: ClassFieldTheory
+      predecessor: depth2-classfield-localclassfieldtheory
+      checkpoint: cft-global
 
   depth2-curves:
     name: AlgebraicCurves.All
@@ -231,6 +231,7 @@ jobs:
     uses: ./.github/workflows/library-stage.yml
     with:
       stage: depth2-curves
+      predecessor: depth2-classfield
       target: +Nyll.AlgebraicCurves.All
 
   depth2-fundamental:
@@ -239,6 +240,7 @@ jobs:
     uses: ./.github/workflows/library-stage.yml
     with:
       stage: depth2-fundamental
+      predecessor: depth2-curves
       target: +Nyll.EtaleFundamentalGroups.All
 
   depth2-cohomology:
@@ -247,6 +249,7 @@ jobs:
     uses: ./.github/workflows/library-stage.yml
     with:
       stage: depth2-cohomology
+      predecessor: depth2-fundamental
       target: +Nyll.EtaleCohomology.All
 
   depth2-abelianvarieties:
@@ -255,14 +258,25 @@ jobs:
     uses: ./.github/workflows/library-stage.yml
     with:
       stage: depth2-abelianvarieties
+      predecessor: depth2-cohomology
       target: +Nyll.AbelianVarieties.All
 
-  depth3-sawin:
-    name: SawinTotallyRealTowers.All
+  depth2-arithmetic-projective-line:
+    name: ArithmeticProjectiveLine.All
     needs: depth2-abelianvarieties
     uses: ./.github/workflows/library-stage.yml
     with:
+      stage: depth2-arithmetic-projective-line
+      predecessor: depth2-abelianvarieties
+      target: +Nyll.ArithmeticProjectiveLine.All
+
+  depth3-sawin:
+    name: SawinTotallyRealTowers.All
+    needs: depth2-arithmetic-projective-line
+    uses: ./.github/workflows/library-stage.yml
+    with:
       stage: depth3-sawin
+      predecessor: depth2-arithmetic-projective-line
       target: +Nyll.SawinTotallyRealTowers.All
 
   depth3-jacobians:
@@ -271,39 +285,43 @@ jobs:
     uses: ./.github/workflows/library-stage.yml
     with:
       stage: depth3-jacobians
+      predecessor: depth3-sawin
       target: +Nyll.JacobianVarieties.All
-
-  depth3-abfaithful:
-    name: Yamaguchi26AbfaithfulGalois.All
-    needs: depth3-jacobians
-    uses: ./.github/workflows/library-stage.yml
-    with:
-      stage: depth3-abfaithful
-      target: +Nyll.Yamaguchi26AbfaithfulGalois.All
-
-  depth3-solvable:
-    name: Yamaguchi26SolvableCoverings.All
-    needs: depth3-abfaithful
-    uses: ./.github/workflows/library-stage.yml
-    with:
-      stage: depth3-solvable
-      target: +Nyll.Yamaguchi26SolvableCoverings.All
 
   depth3-anabelian:
     name: AnabelianGeometry.All
-    needs: depth3-solvable
+    needs: depth3-jacobians
     uses: ./.github/workflows/library-stage.yml
     with:
       stage: depth3-anabelian
+      predecessor: depth3-jacobians
       target: +Nyll.AnabelianGeometry.All
 
-
-  all:
-    name: All
+  depth3-jannsen-wingberg:
+    name: JannsenWingberg.All
     needs: depth3-anabelian
     uses: ./.github/workflows/library-stage.yml
     with:
+      stage: depth3-jannsen-wingberg
+      predecessor: depth3-anabelian
+      target: +Nyll.JannsenWingberg.All
+
+  depth3-papers:
+    name: Papers.All
+    needs: depth3-jannsen-wingberg
+    uses: ./.github/workflows/library-stage.yml
+    with:
+      stage: depth3-papers
+      predecessor: depth3-jannsen-wingberg
+      target: +Nyll.Papers.All
+
+  all:
+    name: All
+    needs: depth3-papers
+    uses: ./.github/workflows/library-stage.yml
+    with:
       stage: all
+      predecessor: depth3-papers
       target: +Nyll
 
   verify:
@@ -311,8 +329,8 @@ jobs:
     # A later successful aggregate does not hide an earlier depth-job failure.
     needs: [depth1-procgroups, depth1-valuedfield, depth1-galoiscohomology,
       depth1-schemetheory, depth2-classfield, depth2-curves, depth2-fundamental,
-      depth2-cohomology, depth2-abelianvarieties, depth3-sawin, depth3-jacobians,
-      depth3-abfaithful, depth3-solvable, depth3-anabelian, all]
+      depth2-cohomology, depth2-abelianvarieties, depth2-arithmetic-projective-line, depth3-sawin, depth3-jacobians,
+      depth3-anabelian, depth3-jannsen-wingberg, depth3-papers, all]
     if: github.event.repository.private == false
     uses: ./.github/workflows/proof-check.yml
     with:

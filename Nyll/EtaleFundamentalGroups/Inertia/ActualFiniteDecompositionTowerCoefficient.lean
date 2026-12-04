@@ -1,18 +1,20 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Inertia.ActualFiniteDecompositionTowerRestriction
-import Nyll.EtaleFundamentalGroups.Inertia.ActualFiniteDecompositionRestriction
-import Nyll.EtaleFundamentalGroups.Inertia.ActualFiniteDecompositionSurjectivity
-import Nyll.EtaleFundamentalGroups.Inertia.ActualFiniteNormalizationTower
-import Nyll.EtaleFundamentalGroups.Inertia.ActualFiniteNormalizationTowerAction
-import Nyll.EtaleFundamentalGroups.Inertia.AbsoluteFiniteNormalization
-import Nyll.EtaleFundamentalGroups.Inertia.CommAlgDecompositionGroup
-import Nyll.SchemeTheory.Normalization.NativeAutomorphismRingMaps
-import Nyll.SchemeTheory.Normalization.SubalgebraPreimage
+public import Nyll.EtaleFundamentalGroups.Inertia.ActualFiniteDecompositionTowerRestriction
+public import Nyll.EtaleFundamentalGroups.Inertia.ActualFiniteDecompositionRestriction
+public import Nyll.EtaleFundamentalGroups.Inertia.ActualFiniteDecompositionSurjectivity
+public import Nyll.EtaleFundamentalGroups.Inertia.ActualFiniteNormalizationTower
+public import Nyll.EtaleFundamentalGroups.Inertia.ActualFiniteNormalizationTowerAction
+public import Nyll.EtaleFundamentalGroups.Inertia.AbsoluteFiniteNormalization
+public import Nyll.EtaleFundamentalGroups.Inertia.CommAlgDecompositionGroup
+public import Nyll.SchemeTheory.Normalization.NativeAutomorphismRingMaps
+public import Nyll.SchemeTheory.Normalization.SubalgebraPreimage
 
 /-!
 # Literal coefficients of finite decomposition restriction
@@ -22,6 +24,8 @@ coefficient automorphisms along the actual finite normalization inclusion.
 Its square follows from an actual original decomposition lift and the existing
 normalization action square.
 -/
+
+public section
 
 namespace EtaleFundamentalGroups.Inertia
 

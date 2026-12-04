@@ -15,5 +15,20 @@ public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.Quotients
 public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.CharZeroLocal
 public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.Kernels
 public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.Basic
+public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.IntegralPoints
+public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.AugmentationCongruence
+public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.DVRReductionKernel
+public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.BaseChangeStructure
+public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.SaturatedLattice
+public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.FractionHopfSubalgebra
+public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.FiniteGroupFunctions
+public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.RationalPointEvaluation
+public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.FiniteHopfEtaleSection
+public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.HenselianConstantQuotient
+public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.ConstantQuotientFiniteFlat
+public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.InvariantConstantCharacter
+public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.RationalRestrictionReduction
+public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.InvariantConstantReduction
+public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.ScalarExtensionEtale
 
 /-! # HopfAlgebra -/

@@ -28,7 +28,7 @@ noncomputable section
 
 open AlgebraicGeometry CategoryTheory
 open AlgebraicGeometry.FiniteEtale CategoryTheory.PreGaloisCategory
-open ProCGroups.Abelian Yamaguchi26SolvableCoverings
+open ProCGroups.Abelian EtaleFundamentalGroups.CartierBoundary AlgebraicGeometry.CartierBoundary
 open EtaleFundamentalGroups.StrictHenselian EtaleFundamentalGroups.Inertia
 
 namespace EtaleFundamentalGroups.Cohomology

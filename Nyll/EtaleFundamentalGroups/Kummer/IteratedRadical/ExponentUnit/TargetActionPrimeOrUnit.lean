@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.ExponentUnit.IntegralClosurePrimeOrUnit
-import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.TargetActionComponentEtale
+public import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.ExponentUnit.IntegralClosurePrimeOrUnit
+public import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.TargetActionComponentEtale
 
 /-!
 # Exponent units from a target action and componentwise purity
@@ -15,6 +17,8 @@ its chosen fraction-field tower.  Componentwise normalization etaleness then
 produces global normalization etaleness, which combines with primitive
 boundary-away etaleness to force every radical exponent to be a unit.
 -/
+
+public section
 
 noncomputable section
 

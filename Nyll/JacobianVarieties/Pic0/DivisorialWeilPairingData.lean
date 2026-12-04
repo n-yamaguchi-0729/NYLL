@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,18 +12,20 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
-import Nyll.JacobianVarieties.WeilPairing.Divisorial
-import Nyll.JacobianVarieties.Pic0.TorsionAddMonoidHomEvalEqPairing
-import Nyll.JacobianVarieties.Pic0.TorsionMoveIsRational
-import Nyll.AlgebraicCurves.Geometry.WeilReciprocity
-import Nyll.AlgebraicCurves.Places.Orders.MemRangeAlgebraMapOrdEqZero
-import Nyll.AlgebraicCurves.Places.Evaluation.Evaluation
-import Nyll.AlgebraicCurves.FunctionFields.Rational.FunctionFieldRatFuncAlgHomApplyXEq
+public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
+public import Nyll.JacobianVarieties.WeilPairing.Divisorial
+public import Nyll.JacobianVarieties.Pic0.TorsionAddMonoidHomEvalEqPairing
+public import Nyll.JacobianVarieties.Pic0.TorsionMoveIsRational
+public import Nyll.AlgebraicCurves.Geometry.WeilReciprocity
+public import Nyll.AlgebraicCurves.Places.Orders.MemRangeAlgebraMapOrdEqZero
+public import Nyll.AlgebraicCurves.Places.Evaluation.Evaluation
+public import Nyll.AlgebraicCurves.FunctionFields.Rational.FunctionFieldRatFuncAlgHomApplyXEq
 
 /-!
 # Divisorial Weil pairing data over an algebraically closed field of characteristic zero.
 -/
+
+public section
 
 section ProofImplementation
 

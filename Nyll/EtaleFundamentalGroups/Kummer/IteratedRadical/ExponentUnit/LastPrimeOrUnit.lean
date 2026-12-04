@@ -1,10 +1,12 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.ExponentUnit.IntegralClosurePrimeOrUnit
+public import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.ExponentUnit.IntegralClosurePrimeOrUnit
 
 /-!
 # The last exponent of a nested iterated radical is a unit
@@ -15,6 +17,8 @@ exposes the last-coordinate consequence of the prime-or-unit boundary terminal
 without adding a comparison hypothesis between that nested presentation and an
 iterated radical indexed by `Fin (r + 1)`.
 -/
+
+public section
 
 noncomputable section
 

@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,11 +12,11 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
-import Nyll.AlgebraicCurves.Cohomology.Adelic.Index
-import Nyll.AlgebraicCurves.Divisors.Principal.InvSmulDEqInvSmulDPrincipalSub
-import Nyll.AlgebraicCurves.Divisors.Degree.EqPowEqOrdInvSmulDEqZero
-import Nyll.AlgebraicCurves.FunctionFields.Constants.ConstantsAreBaseAlgClosedTranscendental
+public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
+public import Nyll.AlgebraicCurves.Cohomology.Adelic.Index
+public import Nyll.AlgebraicCurves.Divisors.Principal.InvSmulDEqInvSmulDPrincipalSub
+public import Nyll.AlgebraicCurves.Divisors.Degree.EqPowEqOrdInvSmulDEqZero
+public import Nyll.AlgebraicCurves.FunctionFields.Constants.ConstantsAreBaseAlgClosedTranscendental
 
 /-!
 # Logarithmic differentiation of torsion classes
@@ -23,6 +25,8 @@ Principal multiples of degree-zero divisor representatives define an additive ma
 from torsion classes to differentials. Separability and a nonzero differential
 make this map injective; its value agrees with any principal-multiple witness.
 -/
+
+@[expose] public section
 
 section ProofImplementation
 

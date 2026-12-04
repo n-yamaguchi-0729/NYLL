@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,13 +12,15 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.Models.Construction.Basic
-import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveCurveModelIsoPullbackFunctionFieldGermEq
-import Nyll.AlgebraicCurves.Models.FunctionFields.CurveModelIsoFieldEquivSymmFunctionFieldGermEq
+public import Nyll.AlgebraicCurves.Models.Construction.Basic
+public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveCurveModelIsoPullbackFunctionFieldGermEq
+public import Nyll.AlgebraicCurves.Models.FunctionFields.CurveModelIsoFieldEquivSymmFunctionFieldGermEq
 
 /-!
 # Curve Model exists curve Model hom pullback pullback germ eq of ring Equiv function Field
 -/
+
+public section
 
 section ProofImplementation
 

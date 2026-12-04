@@ -1,10 +1,12 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Normalization.IntegralClosure.IntegralBase.ChosenLocalization.Core
+public import Nyll.EtaleFundamentalGroups.Normalization.IntegralClosure.IntegralBase.ChosenLocalization.Core
 
 /-!
 # Boundary Away through a finitely presented formally-etale extension
@@ -20,6 +22,8 @@ obtained by localizing the formally-etale upper map; its finite presentation
 is the base change of the supplied finite presentation along the away
 localization.  No Noetherian hypothesis is used.
 -/
+
+public section
 
 noncomputable section
 

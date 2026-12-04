@@ -1,13 +1,15 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Inertia.DivisorialCategoricalImage
-import Nyll.EtaleFundamentalGroups.Inertia.DivisorialCyclotomicConjugacy
-import Nyll.EtaleFundamentalGroups.GaloisCovers.FiberQuotient
-import Nyll.EtaleFundamentalGroups.Kummer.Normalization.FiniteEtaleGaloisCoverNormalizationAction
+public import Nyll.EtaleFundamentalGroups.Inertia.DivisorialCategoricalImage
+public import Nyll.EtaleFundamentalGroups.Inertia.DivisorialCyclotomicConjugacy
+public import Nyll.EtaleFundamentalGroups.GaloisCovers.FiberQuotient
+public import Nyll.EtaleFundamentalGroups.Kummer.Normalization.FiniteEtaleGaloisCoverNormalizationAction
 
 /-!
 # Canonical field sources for divisorial cyclotomic conjugacy
@@ -21,6 +23,8 @@ condition used by divisorial cyclotomic conjugacy.
 The fixed field and its separable closure depend on the finite cover.  No
 single strict-henselization object is postulated here.
 -/
+
+@[expose] public section
 
 noncomputable section
 

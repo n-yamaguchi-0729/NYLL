@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -13,17 +15,19 @@ The local factor quotient equivalence adapts Mathlib's deprecated
 Apache 2.0): https://github.com/leanprover-community/mathlib4/blob/065356127b1dc0016f66b7283ce0ce2c4055aa55/Mathlib/NumberTheory/RamificationInertia/Basic.lean
 -/
 
-import Nyll.AlgebraicCurves.Places.Evaluation.Value
-import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
-import Nyll.AlgebraicCurves.Places.ValuationRings.OverDVR
-import Nyll.AlgebraicCurves.Places.Ramification.SumRamificationIndexMulInertiaDegFiberOver
-import Nyll.AlgebraicCurves.Places.Ramification.RamificationIndexEqRamificationIdxFiberCenter
-import Nyll.AlgebraicCurves.Places.Ramification.FiberCenterResidueComparison
-import Nyll.AlgebraicCurves.Places.Degree.FinrankPrimePow
+public import Nyll.AlgebraicCurves.Places.Evaluation.Value
+public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
+public import Nyll.AlgebraicCurves.Places.ValuationRings.OverDVR
+public import Nyll.AlgebraicCurves.Places.Ramification.SumRamificationIndexMulInertiaDegFiberOver
+public import Nyll.AlgebraicCurves.Places.Ramification.RamificationIndexEqRamificationIdxFiberCenter
+public import Nyll.AlgebraicCurves.Places.Ramification.FiberCenterResidueComparison
+public import Nyll.AlgebraicCurves.Places.Degree.FinrankPrimePow
 
 /-!
 # Place has Value norm along of separable Along
 -/
+
+public section
 
 section ProofImplementation
 

@@ -1,14 +1,16 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Purity.PointwiseFlatPurity
-import Nyll.SchemeTheory.Morphisms.OpenFlatLocus
-import Nyll.SchemeTheory.RingTheory.RegularLocal.ModuleDepthBound
-import Nyll.SchemeTheory.RingTheory.RegularLocal.ModuleDepthRegularQuotient
-import Nyll.SchemeTheory.RingTheory.Localization.LocalAlgebra
+public import Nyll.EtaleFundamentalGroups.Purity.PointwiseFlatPurity
+public import Nyll.SchemeTheory.Morphisms.OpenFlatLocus
+public import Nyll.SchemeTheory.RingTheory.RegularLocal.ModuleDepthBound
+public import Nyll.SchemeTheory.RingTheory.RegularLocal.ModuleDepthRegularQuotient
+public import Nyll.SchemeTheory.RingTheory.Localization.LocalAlgebra
 
 /-!
 # Flatness detects etaleness across a depth-two source boundary
@@ -17,6 +19,8 @@ Pointwise flat purity applies because every codimension-one source point
 is in the original etale open. Both the local neighborhoods and their
 maps are those of the original morphism.
 -/
+
+public section
 
 noncomputable section
 

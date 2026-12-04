@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.JacobianVarieties.Generalized.TorusRationalMapModulus
-import Nyll.JacobianVarieties.Generalized.ModulusAbelTransition
-import Nyll.JacobianVarieties.Generalized.ModulusAbelUniquenessGeometric
+public import Nyll.JacobianVarieties.Generalized.TorusRationalMapModulus
+public import Nyll.JacobianVarieties.Generalized.ModulusAbelTransition
+public import Nyll.JacobianVarieties.Generalized.ModulusAbelUniquenessGeometric
 
 /-! # Torus-valued group homomorphisms do not depend on modulus thickness
 
@@ -14,6 +16,8 @@ For two full moduli with the same support, precomposition with the actual
 transition induces a bijection on homomorphisms to any torus. The proof uses
 the original curve point, actual Abel maps and the torus modulus theorem.
 -/
+
+public section
 
 noncomputable section
 

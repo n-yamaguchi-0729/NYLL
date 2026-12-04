@@ -1,17 +1,21 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.JacobianVarieties.Generalized.ReducedModulusTorus
-import Nyll.JacobianVarieties.Generalized.ModulusNormKernel
-import Nyll.JacobianVarieties.Generalized.AbelianSchemeExamples
-import Nyll.JacobianVarieties.Generalized.GroupProjectionGeometry
-import Nyll.JacobianVarieties.Generalized.GroupProjectionSurjective
-import Nyll.SchemeTheory.GroupSchemes.SemiabelianExamples
+public import Nyll.JacobianVarieties.Generalized.ReducedModulusTorus
+public import Nyll.JacobianVarieties.Generalized.ModulusNormKernel
+public import Nyll.JacobianVarieties.Generalized.AbelianSchemeExamples
+public import Nyll.JacobianVarieties.Generalized.GroupProjectionGeometry
+public import Nyll.JacobianVarieties.Generalized.GroupProjectionSurjective
+public import Nyll.SchemeTheory.GroupSchemes.SemiabelianExamples
 
 /-! # Actual semiabelian structure for a geometrically reduced modulus -/
+
+@[expose] public section
 
 noncomputable section
 

@@ -1,28 +1,30 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Cohomology.All
-import Nyll.EtaleFundamentalGroups.Completions.All
-import Nyll.EtaleFundamentalGroups.ContinuousActions.All
-import Nyll.EtaleFundamentalGroups.FiniteEtale.All
-import Nyll.EtaleFundamentalGroups.GaloisCategories.All
-import Nyll.EtaleFundamentalGroups.GaloisCovers.All
-import Nyll.EtaleFundamentalGroups.GenericTensor.All
-import Nyll.EtaleFundamentalGroups.GeometricFiber.All
-import Nyll.EtaleFundamentalGroups.Inertia.All
-import Nyll.EtaleFundamentalGroups.Kummer.All
-import Nyll.EtaleFundamentalGroups.LocalGeometry.All
-import Nyll.EtaleFundamentalGroups.Normalization.All
-import Nyll.EtaleFundamentalGroups.Purity.All
-import Nyll.EtaleFundamentalGroups.Ramification.All
-import Nyll.EtaleFundamentalGroups.StrictHenselian.All
+public import Nyll.EtaleFundamentalGroups.Cohomology.All
+public import Nyll.EtaleFundamentalGroups.Completions.All
+public import Nyll.EtaleFundamentalGroups.ContinuousActions.All
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.All
+public import Nyll.EtaleFundamentalGroups.GaloisCategories.All
+public import Nyll.EtaleFundamentalGroups.GaloisCovers.All
+public import Nyll.EtaleFundamentalGroups.GenericTensor.All
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.All
+public import Nyll.EtaleFundamentalGroups.Inertia.All
+public import Nyll.EtaleFundamentalGroups.Kummer.All
+public import Nyll.EtaleFundamentalGroups.LocalGeometry.All
+public import Nyll.EtaleFundamentalGroups.Normalization.All
+public import Nyll.EtaleFundamentalGroups.Purity.All
+public import Nyll.EtaleFundamentalGroups.Ramification.All
+public import Nyll.EtaleFundamentalGroups.StrictHenselian.All
 
-import Nyll.EtaleFundamentalGroups.Pi1.All
+public import Nyll.EtaleFundamentalGroups.Pi1.All
 
-import Nyll.SchemeTheory.FiniteEtale.Forget.FiniteCoequalizers
+public import Nyll.SchemeTheory.FiniteEtale.Forget.FiniteCoequalizers
 
 /-!
 # Étale fundamental groups

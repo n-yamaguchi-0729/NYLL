@@ -4,7 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.StrictHenselian.NormalizationOrdinaryResidueFundamentalGroup
+module
+
+public import Nyll.EtaleFundamentalGroups.StrictHenselian.NormalizationOrdinaryResidueFundamentalGroup
 
 /-!
 # Value computations for the actual ordinary comparisons
@@ -14,6 +16,8 @@ comparison values before a consumer applies a projection or an inverse.
 Every local, normal, fraction, and residue structure is supplied from the
 original normalization constructions.
 -/
+
+@[expose] public section
 
 noncomputable section
 

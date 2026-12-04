@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.SchemeTheory.Normalization.IntegralClosure.IntegralBase.Equiv
-import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.Exact.DegreeSandwich
+public import Nyll.SchemeTheory.Normalization.IntegralClosure.IntegralBase.Equiv
+public import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.Exact.DegreeSandwich
 
 /-!
 # DVR normalization comparison at the exact ramification-index root
@@ -46,6 +48,8 @@ The integral-closure inputs have concrete producers in the existing chain:
 Thus neither integral-closure class is a theorem-shaped comparison assumption.
 No field equivalence, degree equality, or comparison equality is an input.
 -/
+
+@[expose] public section
 
 noncomputable section
 

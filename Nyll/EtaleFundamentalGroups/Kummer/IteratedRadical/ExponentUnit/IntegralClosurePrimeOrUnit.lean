@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.ExponentUnit.IntegralClosureBoundaryAway
-import Nyll.EtaleFundamentalGroups.Kummer.Descent.MultiAwayPrimeOrUnitDescent
+public import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.ExponentUnit.IntegralClosureBoundaryAway
+public import Nyll.EtaleFundamentalGroups.Kummer.Descent.MultiAwayPrimeOrUnitDescent
 
 /-!
 # Exponent units with prime-or-unit away factors
@@ -15,6 +17,8 @@ chosen point become units.  The terminal iterated-radical obstruction only
 uses residue characteristic along the factors that remain prime, so it
 extends from prime boundary families to prime-or-unit families.
 -/
+
+public section
 
 noncomputable section
 

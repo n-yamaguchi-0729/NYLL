@@ -1,10 +1,12 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperCompleteGeometricSpecializationBaseChange
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperCompleteGeometricSpecializationBaseChange
 
 /-!
 # Cartesian and natural comparison of actual family fibers
@@ -13,6 +15,8 @@ These lemmas use the already defined family-fiber maps. Base change
 constructs the map of total spaces and makes the comparison squares
 commute for every compatible pair of points of the two bases.
 -/
+
+public section
 
 noncomputable section
 

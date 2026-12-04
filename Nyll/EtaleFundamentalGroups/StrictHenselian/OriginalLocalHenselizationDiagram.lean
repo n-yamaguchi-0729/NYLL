@@ -1,14 +1,16 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.StrictHenselian.OriginalLocalGaloisDiagram
-import Nyll.EtaleFundamentalGroups.StrictHenselian.NormalizationOrdinaryBaseSquare
-import Nyll.EtaleFundamentalGroups.StrictHenselian.NormalizationOrdinaryResidueSquare
-import Nyll.EtaleFundamentalGroups.StrictHenselian.OriginalUnramifiedGaloisQuotient
-import Nyll.ProCGroups.Presentations.Profinite
+public import Nyll.EtaleFundamentalGroups.StrictHenselian.OriginalLocalGaloisDiagram
+public import Nyll.EtaleFundamentalGroups.StrictHenselian.NormalizationOrdinaryBaseSquare
+public import Nyll.EtaleFundamentalGroups.StrictHenselian.NormalizationOrdinaryResidueSquare
+public import Nyll.EtaleFundamentalGroups.StrictHenselian.OriginalUnramifiedGaloisQuotient
+public import Nyll.ProCGroups.Presentations.Profinite
 
 /-!
 # The original local Galois square from the actual henselizations
@@ -19,6 +21,8 @@ comparison on the left and the independently constructed maximal unramified
 field comparison on the right. Both vertical maps are the original residue
 and restriction maps, with their proved surjectivity and inertia kernels.
 -/
+
+public section
 
 noncomputable section
 

@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,14 +12,16 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Spaces.MemRiemannRochSpaceHasValueZpowMul
-import Nyll.AlgebraicCurves.Cohomology.Adelic.Repartitions
+public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Spaces.MemRiemannRochSpaceHasValueZpowMul
+public import Nyll.AlgebraicCurves.Cohomology.Adelic.Repartitions
 
 /-!
 # Nonvanishing in a rational Riemann–Roch space
 
 Use the existing exact-order construction at a place to avoid the smaller divisor space.
 -/
+
+public section
 
 namespace AlgebraicCurve
 

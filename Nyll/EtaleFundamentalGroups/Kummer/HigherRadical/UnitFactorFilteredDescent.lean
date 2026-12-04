@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.GenericTensor.FilteredColimit.CoconeLeg
-import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.UnitFactorFiniteEtale
-import Nyll.EtaleFundamentalGroups.StrictHenselian.ChosenFactorFilteredDescent
+public import Nyll.EtaleFundamentalGroups.GenericTensor.FilteredColimit.CoconeLeg
+public import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.UnitFactorFiniteEtale
+public import Nyll.EtaleFundamentalGroups.StrictHenselian.ChosenFactorFilteredDescent
 
 /-!
 # Finite-stage descent of the retained lower-radical unit factor
@@ -16,6 +18,8 @@ over the actual ramification-index radical.  If it has a unique closed prime
 after passage to a strictly Henselian filtered colimit, finite presentation
 therefore descends its trivialization to one finite stage of the same system.
 -/
+
+public section
 
 noncomputable section
 

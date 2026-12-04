@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -11,11 +13,13 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.FibreSmoothCurveNeighbourhood
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.FibreSmoothCurveNeighbourhood
 
 /-!
 # Scheme Hom mem smooth Locus of flat of smooth Of Relative Dimension pullback snd
 -/
+
+public section
 
 section ProofImplementation
 

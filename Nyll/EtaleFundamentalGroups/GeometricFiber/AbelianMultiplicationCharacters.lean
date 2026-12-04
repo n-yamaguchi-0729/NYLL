@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.GeometricFiber.AbelianTateComparison
-import Nyll.ProCGroups.Abelian.FullTateCharacters
-import Nyll.ProCGroups.Abelian.FullTateModule
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.AbelianTateComparison
+public import Nyll.ProCGroups.Abelian.FullTateCharacters
+public import Nyll.ProCGroups.Abelian.FullTateModule
 
 /-!
 # Finite-exponent characters factor through actual multiplication covers
@@ -15,6 +17,8 @@ The full Tate comparison and the explicit kernel calculation show that a
 character killed by n factors through monodromy of the actual n-multiplication
 cover. This uses the same integer n, without a larger auxiliary level.
 -/
+
+public section
 
 noncomputable section
 

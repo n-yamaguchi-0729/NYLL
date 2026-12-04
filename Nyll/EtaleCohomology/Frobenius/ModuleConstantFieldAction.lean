@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleCohomology.Classical.ConstantPullbackFunctoriality
-import Nyll.EtaleCohomology.Frobenius.ConstantFieldAction
-import Nyll.EtaleCohomology.Frobenius.ModuleArithmeticComparison
+public import Nyll.EtaleCohomology.Classical.ConstantPullbackFunctoriality
+public import Nyll.EtaleCohomology.Frobenius.ConstantFieldAction
+public import Nyll.EtaleCohomology.Frobenius.ModuleArithmeticComparison
 
 /-!
 # The coefficient-linear constant-field action and Frobenius powers
@@ -17,6 +19,8 @@ composition laws therefore hold with the original coefficient module structure.
 The existing geometric Frobenius endomorphism and all its natural powers are
 the corresponding powers of inverse arithmetic Frobenius in this action.
 -/
+
+@[expose] public section
 
 noncomputable section
 

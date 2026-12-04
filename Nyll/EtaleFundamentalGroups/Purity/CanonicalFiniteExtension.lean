@@ -1,14 +1,16 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Purity.FiniteBoundaryExtensionDepth
-import Nyll.EtaleFundamentalGroups.Purity.FlatBoundaryPurity
-import Nyll.SchemeTheory.Modules.Functoriality.RelativeSpecOpenRecovery
-import Nyll.SchemeTheory.Modules.Functoriality.RelativeSpecFlat
-import Nyll.SchemeTheory.RingTheory.Localization.LocalAlgebra
+public import Nyll.EtaleFundamentalGroups.Purity.FiniteBoundaryExtensionDepth
+public import Nyll.EtaleFundamentalGroups.Purity.FlatBoundaryPurity
+public import Nyll.SchemeTheory.Modules.Functoriality.RelativeSpecOpenRecovery
+public import Nyll.SchemeTheory.Modules.Functoriality.RelativeSpecFlat
+public import Nyll.SchemeTheory.RingTheory.Localization.LocalAlgebra
 
 /-!
 # The canonical finite extension and its pointwise etale criterion
@@ -19,6 +21,8 @@ direct-image algebra. It is finite, recovers the given open cover, has
 depth two along its own boundary, and is etale exactly where its original
 stalk map is flat.
 -/
+
+@[expose] public section
 
 noncomputable section
 

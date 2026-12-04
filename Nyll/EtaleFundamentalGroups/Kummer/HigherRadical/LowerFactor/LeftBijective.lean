@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.LowerFactor.FixedIntegral.QuotientLinear
-import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.UnitFactor.StrictHenselianTrivial
+public import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.LowerFactor.FixedIntegral.QuotientLinear
+public import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.UnitFactor.StrictHenselianTrivial
 
 /-!
 # The fixed full component has no extra left-field extension
@@ -17,6 +19,8 @@ surjective.  Since the source is a field, the resulting map is also
 injective.  Fraction-ring uniqueness identifies it with the canonical left
 map into the fixed full component.
 -/
+
+public section
 
 noncomputable section
 

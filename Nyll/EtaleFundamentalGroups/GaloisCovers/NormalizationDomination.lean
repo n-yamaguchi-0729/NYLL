@@ -1,13 +1,15 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.FiniteEtale.FunctionField
-import Nyll.EtaleFundamentalGroups.FiniteEtale.Connected
-import Nyll.SchemeTheory.FunctionFields.GenericFieldSourceNaturality
-import Nyll.SchemeTheory.Normalization.FiniteSeparable
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.FunctionField
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.Connected
+public import Nyll.SchemeTheory.FunctionFields.GenericFieldSourceNaturality
+public import Nyll.SchemeTheory.Normalization.FiniteSeparable
 
 /-!
 # Actual cover domination from the original function-field embedding
@@ -19,6 +21,8 @@ generic embedding and the map to the base are retained. This is the
 geometric step that turns Hilbert class-field containment into domination
 of the original native cover.
 -/
+
+@[expose] public section
 
 noncomputable section
 

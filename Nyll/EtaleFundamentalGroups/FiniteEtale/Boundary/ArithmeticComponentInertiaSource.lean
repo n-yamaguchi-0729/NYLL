@@ -1,17 +1,19 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.FiniteEtale.Boundary.ArithmeticComponentInertia
-import Nyll.EtaleFundamentalGroups.FiniteEtale.StalkFunctionFieldNormalization
-import Nyll.EtaleFundamentalGroups.Inertia.Localized.Cardinality
-import Nyll.EtaleFundamentalGroups.FiniteEtale.FunctionField
-import Nyll.EtaleFundamentalGroups.FiniteEtale.Integral
-import Nyll.EtaleFundamentalGroups.GaloisCovers.FunctionField
-import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.SchemeStalkDVR
-import Nyll.EtaleFundamentalGroups.Normalization.Primes.SchemePoint
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.Boundary.ArithmeticComponentInertia
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.StalkFunctionFieldNormalization
+public import Nyll.EtaleFundamentalGroups.Inertia.Localized.Cardinality
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.FunctionField
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.Integral
+public import Nyll.EtaleFundamentalGroups.GaloisCovers.FunctionField
+public import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.SchemeStalkDVR
+public import Nyll.EtaleFundamentalGroups.Normalization.Primes.SchemePoint
 
 /-!
 # Inertia cardinality at arithmetic boundary components
@@ -21,6 +23,8 @@ the cover's function field is etale.  At a height-one arithmetic component
 this forces the canonical normalization prime to have ramification index,
 and hence inertia cardinality, equal to one.
 -/
+
+public section
 
 noncomputable section
 

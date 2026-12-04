@@ -48,5 +48,6 @@ public import Nyll.SchemeTheory.Divisors.IrreducibleComponentPoints
 public import Nyll.SchemeTheory.Divisors.FlatPullback
 public import Nyll.SchemeTheory.Divisors.FixedComponentIsomorphism
 public import Nyll.SchemeTheory.Divisors.CartierBoundaryComponents
+public import Nyll.SchemeTheory.Divisors.IntegerBoundaryComponents
 
 /-! Canonical aggregate for scheme-theoretic divisors. -/

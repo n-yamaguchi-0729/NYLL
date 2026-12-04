@@ -61,6 +61,7 @@ public import Nyll.SchemeTheory.RingTheory.AdicCompletion.StrictExactness
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.QuotientSequence
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.ReductionSystemComparison
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.ChangeBase
+public import Nyll.SchemeTheory.RingTheory.AdicCompletion.RingEquivalence
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.ModuleSystemHom
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.ModuleSystemBilinear
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.FiniteAlgebraSystem

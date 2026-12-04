@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Purity.CanonicalFiniteExtension
-import Nyll.SchemeTheory.Modules.Functoriality.RelativeSpecGlobalBaseChange
+public import Nyll.EtaleFundamentalGroups.Purity.CanonicalFiniteExtension
+public import Nyll.SchemeTheory.Modules.Functoriality.RelativeSpecGlobalBaseChange
 
 /-!
 # Flat base change of the canonical finite extension
@@ -16,6 +18,8 @@ quasicoherence. The constructed relative-spectrum comparison therefore
 gives the actual cartesian square, without a boundary-depth hypothesis
 for the definition or an assumed algebra comparison.
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -32,7 +36,8 @@ variable (X : Scheme.{u}) [IsLocallyNoetherian X]
   {Y : Scheme.{u}} [IsLocallyNoetherian Y] (f : Y ⟶ X)
 
 omit [IsLocallyNoetherian X] [IsFinite π] [Etale π] [IsLocallyNoetherian Y] in
-private theorem isPullback_openBaseChange :
+/-- The pullback over the inverse-image open gives a pullback square over the ambient schemes. -/
+theorem isPullback_openBaseChange :
     IsPullback (pullback.fst π (f ∣_ U))
       (pullback.snd π (f ∣_ U) ≫ (f ⁻¹ᵁ U).ι) (π ≫ U.ι) f :=
   (IsPullback.of_hasPullback π (f ∣_ U)).paste_vert (isPullback_morphismRestrict f U)

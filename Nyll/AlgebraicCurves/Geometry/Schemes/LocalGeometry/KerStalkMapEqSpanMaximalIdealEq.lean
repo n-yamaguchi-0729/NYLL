@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,12 +12,14 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.Geometry.Schemes.LocalGeometry.AlgHomRetractionStalkKerLeSpanSupSq
+public import Nyll.AlgebraicCurves.Geometry.Schemes.LocalGeometry.AlgHomRetractionStalkKerLeSpanSupSq
 
 /-!
 # exists ker stalk Map eq span and maximal Ideal eq of section of smooth Of Relative
 Dimension one
 -/
+
+public section
 
 section ProofImplementation
 

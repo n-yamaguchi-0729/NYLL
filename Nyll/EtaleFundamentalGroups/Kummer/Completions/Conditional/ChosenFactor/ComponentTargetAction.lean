@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Normalization.IntegralClosure.Localization.FractionFieldComparison
-import Nyll.SchemeTheory.FiniteEtale.Henselian.ChosenLocalizationEtale
-import Nyll.EtaleFundamentalGroups.Kummer.Completions.Conditional.ChosenFactorTargetAction
+public import Nyll.EtaleFundamentalGroups.Normalization.IntegralClosure.Localization.FractionFieldComparison
+public import Nyll.SchemeTheory.FiniteEtale.Henselian.ChosenLocalizationEtale
+public import Nyll.EtaleFundamentalGroups.Kummer.Completions.Conditional.ChosenFactorTargetAction
 
 /-!
 # Conditional completed root actions in the selected generic component
@@ -21,6 +23,8 @@ then transports those coordinates to the same `M`.
 No action on an unrelated global field, universal embedding, or
 right-coordinate bijectivity is used.
 -/
+
+@[expose] public section
 
 noncomputable section
 

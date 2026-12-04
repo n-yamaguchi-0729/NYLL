@@ -24,7 +24,7 @@ noncomputable section
 
 open AlgebraicGeometry CategoryTheory
 open AlgebraicGeometry.FiniteEtale CategoryTheory.PreGaloisCategory
-open Yamaguchi26SolvableCoverings
+open EtaleFundamentalGroups.CartierBoundary AlgebraicGeometry.CartierBoundary
 open EtaleFundamentalGroups.StrictHenselian EtaleFundamentalGroups.Inertia
 
 namespace EtaleFundamentalGroups.Cohomology
@@ -266,7 +266,8 @@ theorem boundaryFilling_ker_eq_normalClosure_normalizationInertia
     (boundaryStrictGenericPoint D hreg E₀) (ξ E Ω) (ξ K Ω ≫ p) tQ
   calc
     _ = boundaryStrictInertiaClosure D hreg (ξ K Ω ≫ p) :=
-      ((boundary_quotient_1_1 D hreg).choose_spec Ω (ξ K Ω ≫ p)).2
+      ((fundamentalGroupHom_surjective_ker_eq_strictInertiaClosure D hreg).choose_spec
+        Ω (ξ K Ω ≫ p)).2
     _ = (Subgroup.normalClosure
         ((geometricSourceHom (boundaryStrictGenericMorphism D hreg E₀)
           (boundaryStrictGenericPoint D hreg E₀) (ξ K Ω ≫ p) t).toMonoidHom.range :

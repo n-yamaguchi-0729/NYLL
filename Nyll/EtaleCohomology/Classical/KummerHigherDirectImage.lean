@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleCohomology.Classical.RightDerivedOneSheafification
-import Nyll.EtaleCohomology.Classical.KummerPresheafCokernel
-import Nyll.EtaleCohomology.Classical.MultiplicativeGroupPushforward
+public import Nyll.EtaleCohomology.Classical.RightDerivedOneSheafification
+public import Nyll.EtaleCohomology.Classical.KummerPresheafCokernel
+public import Nyll.EtaleCohomology.Classical.MultiplicativeGroupPushforward
 
 /-!
 # Actual Kummer first higher direct image from a field
@@ -15,6 +17,8 @@ The natural Kummer presheaf presentation and the canonical
 injective-presentation comparison identify actual first higher direct
 image with the cokernel of the actual direct-image power map.
 -/
+
+@[expose] public section
 
 noncomputable section
 universe u

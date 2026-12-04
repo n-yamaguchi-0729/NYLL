@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Cohomology.AffineEtaleCoordinateComparison
-import Nyll.EtaleCohomology.Classical.KummerHigherDirectImage
+public import Nyll.EtaleFundamentalGroups.Cohomology.AffineEtaleCoordinateComparison
+public import Nyll.EtaleCohomology.Classical.KummerHigherDirectImage
 
 /-!
 # The generic Kummer higher direct image as divisors modulo n
@@ -14,6 +16,8 @@ The divisor comparison identifies the first higher direct image of roots of
 unity with the cokernel of multiplication by n on the closed-point divisor
 sheaf. All quotients are taken in the category of étale abelian sheaves.
 -/
+
+@[expose] public section
 
 noncomputable section
 

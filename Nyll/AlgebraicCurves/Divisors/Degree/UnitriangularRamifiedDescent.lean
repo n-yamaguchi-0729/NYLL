@@ -1,14 +1,16 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AlgebraicCurves.Divisors.Degree.UnitriangularDivisorBound
-import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
-import Nyll.AlgebraicCurves.Places.Ramification.RamificationIndexComp
-import Nyll.AlgebraicCurves.Places.Ramification.RamificationIndexEqOrdSub
-import Nyll.AlgebraicCurves.Divisors.Modulus.ModulusMultiplicativeJets
+public import Nyll.AlgebraicCurves.Divisors.Degree.UnitriangularDivisorBound
+public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
+public import Nyll.AlgebraicCurves.Places.Ramification.RamificationIndexComp
+public import Nyll.AlgebraicCurves.Places.Ramification.RamificationIndexEqOrdSub
+public import Nyll.AlgebraicCurves.Divisors.Modulus.ModulusMultiplicativeJets
 
 /-! # Integrality of a descended unitriangular product
 
@@ -19,6 +21,8 @@ of every entry of an actual descended product, independently of its length.
 This is a boundary-integrality estimate, not a group embedding or a global
 modulus-existence assertion.
 -/
+
+public section
 
 noncomputable section
 

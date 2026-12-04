@@ -42,6 +42,44 @@ def closedModulusIdentityClassesEquiv :
       RigidifiedLineBundle.Classes (modulusBaseChange c i (𝟙 (Spec (CommRingCat.of K)))) :=
   (closedModulusClassesEquiv i).trans (modulusIdentityBaseChangeClassesEquiv c i)
 
+private theorem closedModulusIdentityClassesEquiv_geometric_iff
+    (M : RigidifiedLineBundle i.ker.subschemeι) :
+    closedModulusIdentityClassesEquiv c i (RigidifiedLineBundle.classOf M) ∈
+        modulusPicardZeroSubgroup c i (Over.mk (𝟙 (Spec (.of K)))) ↔
+      ∀ (A : Type u) [Field A] [IsAlgClosed A] (s : Spec (.of A) ⟶ Spec (.of K)),
+        RelPicard.IsAlgEquivZero (pullback.snd c s)
+          ((Scheme.Modules.pullback (pullback.fst c s)).obj M.L) := by
+  let π := pullback.snd c (𝟙 (Spec (.of K)))
+  let f := pullback.fst c (𝟙 (Spec (.of K)))
+  change (∀ (A : Type u) [Field A] [IsAlgClosed A] (s : Spec (.of A) ⟶ Spec (.of K)),
+    RelPicard.IsAlgEquivZero (pullback.snd π s)
+      ((Scheme.Modules.pullback (pullback.fst π s)).obj
+        ((Scheme.Modules.pullback f).obj ((Scheme.Modules.pullback (𝟙 C)).obj M.L)))) ↔ _
+  refine forall_congr' fun A => forall_congr' fun _ => forall_congr' fun _ => ?_
+  refine forall_congr' fun s => ?_
+  have hP : IsPullback (pullback.fst π s ≫ f) (pullback.snd π s) c s := by
+    have h := ((IsPullback.of_hasPullback π s).flip.paste_vert
+      (IsPullback.of_hasPullback c (𝟙 (Spec (.of K)))).flip).flip
+    simpa only [Category.comp_id] using h
+  let e := hP.isoPullback
+  let ξ := Scheme.Modules.pullback f
+  let η := Scheme.Modules.pullback (pullback.fst π s)
+  let ζ := Scheme.Modules.pullback (pullback.fst c s)
+  have hu : η.obj (ξ.obj ((Scheme.Modules.pullback (𝟙 C)).obj M.L)) ≅ η.obj (ξ.obj M.L) :=
+    η.mapIso (ξ.mapIso ((Scheme.Modules.pullbackId C).app M.L))
+  have hq : η.obj (ξ.obj M.L) ≅ (Scheme.Modules.pullback e.hom).obj (ζ.obj M.L) :=
+    (Scheme.Modules.pullbackComp (pullback.fst π s) f).app M.L ≪≫
+      (Scheme.Modules.pullbackCongr hP.isoPullback_hom_fst.symm).app M.L ≪≫
+      ((Scheme.Modules.pullbackComp e.hom (pullback.fst c s)).app M.L).symm
+  exact (⟨fun h => h.of_iso (hu ≪≫ hq), fun h => h.of_iso (hu ≪≫ hq).symm⟩ :
+    RelPicard.IsAlgEquivZero (pullback.snd π s)
+      (η.obj (ξ.obj ((Scheme.Modules.pullback (𝟙 C)).obj M.L))) ↔
+    RelPicard.IsAlgEquivZero (pullback.snd π s)
+      ((Scheme.Modules.pullback e.hom).obj (ζ.obj M.L))).trans
+    (isAlgEquivZero_pullback_iso_iff e hP.isoPullback_hom_snd (ζ.obj M.L))
+
+section AlgebraicallyClosed
+
 variable [IsAlgClosed K]
 
 /-- Both actual square comparisons preserve the original bundle's algebraic triviality. -/
@@ -49,17 +87,13 @@ theorem closedModulusIdentityClassesEquiv_zero_iff
     (M : RigidifiedLineBundle i.ker.subschemeι) :
     closedModulusIdentityClassesEquiv c i (RigidifiedLineBundle.classOf M) ∈
         modulusPicardZeroSubgroup c i (Over.mk (𝟙 (Spec (CommRingCat.of K)))) ↔
-      RelPicard.IsAlgEquivZero c M.L := by
-  let N := M.pullback (𝟙 C) i.toImage (closedModulus_square i)
-  have h := modulusIdentityBaseChangeClassesEquiv_zero_iff c i N
-  change closedModulusIdentityClassesEquiv c i (RigidifiedLineBundle.classOf M) ∈
-      modulusPicardZeroSubgroup c i (Over.mk (𝟙 (Spec (CommRingCat.of K)))) ↔
-    RelPicard.IsAlgEquivZero c ((Scheme.Modules.pullback (𝟙 C)).obj M.L) at h
-  refine h.trans ⟨?_, ?_⟩
-  · exact fun hM => hM.of_iso ((Scheme.Modules.pullbackId C).app M.L)
-  · exact fun hM => hM.of_iso ((Scheme.Modules.pullbackId C).app M.L).symm
+      RelPicard.IsAlgEquivZero c M.L :=
+  (closedModulusIdentityClassesEquiv_geometric_iff c i M).trans
+    (isAlgEquivZero_iff_geometricPullbacks M.L).symm
 
-variable [IsIntegral C] [IsProper c] [SmoothOfRelativeDimension 1 c]
+end AlgebraicallyClosed
+
+variable [IsProper c] [SmoothOfRelativeDimension 1 c] [GeometricallyIntegral c]
   (𝒱 : C.TwoAffineOpenCover)
 
 /-- The original geometric-fibre condition is exactly the Euler-degree kernel. -/
@@ -70,8 +104,14 @@ theorem closedModulusIdentityClassesEquiv_mem_zero_iff
       RigidifiedLineBundle.eulerDegree c 𝒱 i.ker.subschemeι (Additive.ofMul x) = 0 := by
   induction x using Quotient.ind with
   | _ M =>
-    exact (closedModulusIdentityClassesEquiv_zero_iff c i M).trans
-      (RigidifiedLineBundle.eulerDegree_classOf_eq_zero_iff c 𝒱 i.ker.subschemeι M).symm
+    change closedModulusIdentityClassesEquiv c i (RigidifiedLineBundle.classOf M) ∈
+        modulusPicardZeroSubgroup c i (Over.mk (𝟙 (Spec (.of K)))) ↔
+      RigidifiedLineBundle.eulerDegree c 𝒱 i.ker.subschemeι
+        (Additive.ofMul (RigidifiedLineBundle.classOf M)) = 0
+    rw [RigidifiedLineBundle.eulerDegree_classOf, sub_eq_zero]
+    exact (closedModulusIdentityClassesEquiv_geometric_iff c i M).trans
+      (RigidifiedLineBundle.moduleEulerCharacteristic_eq_unit_iff_geometricPullbacks
+        c 𝒱 M.L M.isInvertible).symm
 
 /-- The function-field comparison's concrete degree-zero target is the existing raw group. -/
 def closedModulusEulerZeroEquiv :

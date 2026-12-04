@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.LowerFactor.FixedIntegral.Quotient
-import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.LowerFactor.FixedIntegral.Linear
-import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.ActualFactorTower
+public import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.LowerFactor.FixedIntegral.Quotient
+public import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.LowerFactor.FixedIntegral.Linear
+public import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.ActualFactorTower
 
 /-!
 # Higher-root linearity of the fixed integral component quotient
@@ -17,6 +19,8 @@ and the actual-compositum comparison.  The scalar tower through the embedded
 higher radical field makes the middle comparison linear over the full higher
 root ring.
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -32,7 +36,7 @@ universe uK uV uF uL uW
 
 /-- An actual algebra equivalence identifies quotients by a contracted ideal.
 The image equality is computed from surjectivity and the supplied contraction equality. -/
-private noncomputable def quotientAlgEquivOfComap
+noncomputable def quotientAlgEquivOfComap
     {R : Type*} {A : Type*} {B : Type*}
     [CommSemiring R] [CommRing A] [CommRing B]
     {algRA : Algebra R A} {algRB : Algebra R B} :
@@ -46,7 +50,8 @@ private noncomputable def quotientAlgEquivOfComap
       (congrArg (Ideal.map e.toRingHom) hJ.symm)
   exact Ideal.quotientEquivAlg J I e hIJ
 
-private noncomputable def fixedIntegralQuotientComparison
+/-- The higher-root-linear generic-fibre comparison identifies the selected quotient ideals. -/
+noncomputable def fixedIntegralQuotientComparison
     {K : Type uK} {Froot : Type uF} {L : Type uL}
     [Field K] [Field Froot] [Field L]
     [Algebra K Froot] [Algebra K L]
@@ -76,7 +81,82 @@ private noncomputable def fixedIntegralQuotientComparison
         (N := N) varpi m
       let j := pureRadicalFractionFieldGenericTensorComponentEmbedding
         hN varpi (dvfUniformizer_prime base varpi hvarpi) m
-      HigherRadicalUnitFactorData base target varpi pi N (j rootP)) :=
+      HigherRadicalUnitFactorData base target varpi pi N (j rootP)) :
+    let V := base.valuationSubring
+    let P := GenericTensorFieldComponent m
+    let : IsDiscreteValuationRing V :=
+      base.valuationSubring_isDiscreteValuationRing
+    let : IsFractionRing V K := base.valuationSubring_isFractionRing
+    let : Algebra L P := genericTensorFieldComponentRightAlgebra m
+    let rootP := pureRadicalFractionFieldGenericTensorComponentRoot
+      (N := N) varpi m
+    let hvarpiPrime := dvfUniformizer_prime base varpi hvarpi
+    let j := pureRadicalFractionFieldGenericTensorComponentEmbedding
+      hN varpi hvarpiPrime m
+    let beta : AlgebraicClosure L := j rootP
+    let e := ramificationIndex base target
+    let alpha : AlgebraicClosure L := beta ^ (N / e)
+    let Rₑ := AdjoinRoot (X ^ e - C varpi)
+    let Rₙ := AdjoinRoot (X ^ N - C varpi)
+    let Cq := AdjoinRoot factor.q
+    let Fₑ : IntermediateField K (AlgebraicClosure L) :=
+      IntermediateField.adjoin K ({alpha} : Set (AlgebraicClosure L))
+    let K' : IntermediateField Fₑ (AlgebraicClosure L) :=
+      higherRadicalFieldOverLower (K := K) e N beta
+    let : Algebra Fₑ K' := K'.algebra
+    let : Algebra K K' :=
+      ((algebraMap Fₑ K').comp (algebraMap K Fₑ)).toAlgebra
+    let hbetaPow : beta ^ N =
+        algebraMap K (AlgebraicClosure L) (varpi : K) :=
+      fixedTensorComponentEmbeddedRoot_pow base hN varpi hvarpiPrime m
+    let : Algebra Rₙ K' :=
+      higherRadicalFieldOverLowerRootAlgebra
+        (e := e) base hN varpi hvarpiPrime beta hbetaPow
+    let higherRootMap : Rₑ →ₐ[V] Rₙ :=
+      adjoinRootPowerMapOfDvd hdiv varpi
+    let : Algebra Rₑ Rₙ := higherRootMap.toRingHom.toAlgebra
+    let : Algebra Rₑ Cq :=
+      factor.radicalToUnitFactor.toRingHom.toAlgebra
+    let Tₙ := Rₙ ⊗[Rₑ] Cq
+    let : Algebra Rₙ Tₙ := Algebra.TensorProduct.leftAlgebra
+    let : Algebra Rₑ Froot :=
+      ((algebraMap Rₙ Froot).comp (algebraMap Rₑ Rₙ)).toAlgebra
+    let : IsScalarTower Rₑ Rₙ Froot :=
+      IsScalarTower.of_algebraMap_eq' rfl
+    let : Algebra V Fₑ :=
+      ((algebraMap K Fₑ).comp (algebraMap V K)).toAlgebra
+    let : IsScalarTower V K Fₑ := IsScalarTower.of_algebraMap_eq' rfl
+    let : Algebra Rₑ Fₑ :=
+      (genericFiberRightAlgHom
+        (pureRadicalGenericFiberAlgEquiv
+          (ramificationIndex_pos_of_moduleFinite base target)
+          varpi hvarpiPrime alpha
+          (fixedTensorComponentEmbeddedRoot_lowerPow
+            base target hN varpi hvarpiPrime hdiv m))).toRingHom.toAlgebra
+    let : Algebra Rₑ K' :=
+      ((algebraMap Fₑ K').comp (algebraMap Rₑ Fₑ)).toAlgebra
+    let : IsScalarTower Rₑ Rₙ K' :=
+      higherRadicalFieldOverLower_root_isScalarTower
+        base (ramificationIndex_pos_of_moduleFinite base target) hN hdiv
+          varpi hvarpiPrime beta hbetaPow
+    let G := Froot ⊗[Rₙ] Tₙ
+    let : CommRing G := inferInstance
+    let H := K' ⊗[Rₑ] Cq
+    let : Algebra Rₙ H :=
+      ((Algebra.TensorProduct.includeLeftRingHom
+        (R := Rₑ) (A := K') (B := Cq)).comp
+          (algebraMap Rₙ K')).toAlgebra
+    let J : Ideal G := lowerUnitFactorHigherBaseChangeFixedComponentIdeal
+      base target hN varpi hvarpi hdiv pi m factor
+    let halphaPow : alpha ^ e =
+        algebraMap K (AlgebraicClosure L) (varpi : K) :=
+      fixedTensorComponentEmbeddedRoot_lowerPow
+        base target hN varpi hvarpiPrime hdiv m
+    let I : Ideal H := lowerUnitFactorHigherGenericComponentIdeal
+      base target varpi pi N beta
+        (ramificationIndex_pos_of_moduleFinite base target)
+        hvarpiPrime halphaPow factor
+    (G ⧸ J) ≃ₐ[Rₙ] (H ⧸ I) :=
   let V := base.valuationSubring
   let P := GenericTensorFieldComponent m
   let : IsDiscreteValuationRing V := base.valuationSubring_isDiscreteValuationRing
@@ -102,7 +182,9 @@ private noncomputable def fixedIntegralQuotientComparison
   let quotientFromLinear := quotientAlgEquivOfComap eLinear
   quotientFromLinear J I hJ.symm
 
-private noncomputable def fixedIntegralLowerComponentComparison
+/-- The selected lower-factor quotient is the fixed higher tensor component
+over the higher root ring. -/
+noncomputable def fixedIntegralLowerComponentComparison
     {K : Type uK} {Froot : Type uF} {L : Type uL}
     [Field K] [Field Froot] [Field L]
     [Algebra K Froot] [Algebra K L]
@@ -133,7 +215,73 @@ private noncomputable def fixedIntegralLowerComponentComparison
         (N := N) varpi m
       let j := pureRadicalFractionFieldGenericTensorComponentEmbedding
         hN varpi (dvfUniformizer_prime base varpi hvarpi) m
-      HigherRadicalUnitFactorData base target varpi pi N (j rootP)) :=
+      HigherRadicalUnitFactorData base target varpi pi N (j rootP)) :
+    let V := base.valuationSubring
+    let P := GenericTensorFieldComponent m
+    let : IsDiscreteValuationRing V := base.valuationSubring_isDiscreteValuationRing
+    let : IsFractionRing V K := base.valuationSubring_isFractionRing
+    let e := ramificationIndex base target
+    let Rₑ := AdjoinRoot (X ^ e - C varpi)
+    let Rₙ := AdjoinRoot (X ^ N - C varpi)
+    let Cq := AdjoinRoot factor.q
+    let : Algebra Rₑ Cq := factor.radicalToUnitFactor.toRingHom.toAlgebra
+    let : Algebra Rₙ P :=
+      pureRadicalFractionFieldGenericTensorComponentRootAlgebra (K := K) varpi m
+    let : FiniteDimensional K Froot :=
+      pureRadicalFractionField_finiteDimensional
+        hN varpi (dvfUniformizer_prime base varpi hvarpi)
+    let : Algebra L P := genericTensorFieldComponentRightAlgebra m
+    let : IsScalarTower K L P :=
+      genericTensorFieldComponent_right_isScalarTower m
+    let : FiniteDimensional L P :=
+      genericTensorFieldComponentFiniteDimensionalOverRight m
+    let rootP : P := pureRadicalFractionFieldGenericTensorComponentRoot
+      (N := N) varpi m
+    let hvarpiPrime : Prime varpi := dvfUniformizer_prime base varpi hvarpi
+    let j : P →ₐ[L] AlgebraicClosure L :=
+      pureRadicalFractionFieldGenericTensorComponentEmbedding
+        hN varpi hvarpiPrime m
+    let beta : AlgebraicClosure L := j rootP
+    let alpha : AlgebraicClosure L := beta ^ (N / e)
+    let Fₑ : IntermediateField K (AlgebraicClosure L) :=
+      IntermediateField.adjoin K ({alpha} : Set (AlgebraicClosure L))
+    let K' : IntermediateField Fₑ (AlgebraicClosure L) :=
+      higherRadicalFieldOverLower (K := K) e N beta
+    let : Algebra Fₑ K' := K'.algebra
+    let : Algebra K K' :=
+      ((algebraMap Fₑ K').comp (algebraMap K Fₑ)).toAlgebra
+    let hbetaPow : beta ^ N =
+        algebraMap K (AlgebraicClosure L) (varpi : K) :=
+      fixedTensorComponentEmbeddedRoot_pow
+        base hN varpi hvarpiPrime m
+    let : Algebra Rₙ K' :=
+      higherRadicalFieldOverLowerRootAlgebra
+        (e := e) base hN varpi hvarpiPrime beta hbetaPow
+    let halphaPow : alpha ^ e =
+        algebraMap K (AlgebraicClosure L) (varpi : K) :=
+      fixedTensorComponentEmbeddedRoot_lowerPow
+        base target hN varpi hvarpiPrime hdiv m
+    let : Algebra V Fₑ :=
+      ((algebraMap K Fₑ).comp (algebraMap V K)).toAlgebra
+    let : IsScalarTower V K Fₑ := IsScalarTower.of_algebraMap_eq' rfl
+    let eRₑ : (K ⊗[V] Rₑ) ≃ₐ[K] Fₑ :=
+      pureRadicalGenericFiberAlgEquiv
+        (ramificationIndex_pos_of_moduleFinite base target)
+        varpi hvarpiPrime alpha halphaPow
+    let : Algebra Rₑ Fₑ :=
+      (genericFiberRightAlgHom eRₑ).toRingHom.toAlgebra
+    let : Algebra Rₑ K' :=
+      ((algebraMap Fₑ K').comp (algebraMap Rₑ Fₑ)).toAlgebra
+    let H := K' ⊗[Rₑ] Cq
+    let : Algebra Rₙ H :=
+      ((Algebra.TensorProduct.includeLeftRingHom
+        (R := Rₑ) (A := K') (B := Cq)).comp
+          (algebraMap Rₙ K')).toAlgebra
+    let I : Ideal H := lowerUnitFactorHigherGenericComponentIdeal
+      base target varpi pi N beta
+        (ramificationIndex_pos_of_moduleFinite base target)
+        hvarpiPrime halphaPow factor
+    (H ⧸ I) ≃ₐ[Rₙ] P :=
   let V := base.valuationSubring
   let P := GenericTensorFieldComponent m
   let : IsDiscreteValuationRing V := base.valuationSubring_isDiscreteValuationRing

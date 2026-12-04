@@ -1,13 +1,15 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.Henselian.UniformizerDecomposition
-import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.ExactRoot.FullTowerRightBijective
-import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.Galois.FullRootCover.FixedComponent.FieldBijectiveExponentUnit
-import Nyll.EtaleFundamentalGroups.GenericTensor.FieldComponent.OfFieldTower
+public import Nyll.EtaleFundamentalGroups.Kummer.Henselian.UniformizerDecomposition
+public import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.ExactRoot.FullTowerRightBijective
+public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.Galois.FullRootCover.FixedComponent.FieldBijectiveExponentUnit
+public import Nyll.EtaleFundamentalGroups.GenericTensor.FieldComponent.OfFieldTower
 
 /-!
 # Produced field comparisons for the full-root exponent obstruction
@@ -23,6 +25,8 @@ comparison is transported through the literal tensor map from its quotient
 field back to `Kfull`; no component equality or field-bijectivity proposition
 is an input.
 -/
+
+public section
 
 noncomputable section
 

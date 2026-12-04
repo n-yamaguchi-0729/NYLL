@@ -33,7 +33,9 @@ open AlgebraicGeometry CategoryTheory CategoryTheory.Limits
 open AlgebraicGeometry.FiniteEtale CategoryTheory.PreGaloisCategory
 open EtaleFundamentalGroups.Inertia
 
-namespace Yamaguchi26SolvableCoverings
+open AlgebraicGeometry.CartierBoundary
+
+namespace EtaleFundamentalGroups.CartierBoundary
 
 private theorem etale_pullback_snd_source_comp
     {J N X T : Scheme.{u}} (g : N ⟶ X) (b : T ⟶ X) (j : J ⟶ N)
@@ -146,4 +148,4 @@ theorem boundaryUnramified_stalkComponent_normalization_heightOne_etale
     (boundaryUnramified_normalization_componentStalk_etale D hreg W hW hU)
     x d hd Y i p hp hDp
 
-end Yamaguchi26SolvableCoverings
+end EtaleFundamentalGroups.CartierBoundary

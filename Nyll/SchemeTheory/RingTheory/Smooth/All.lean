@@ -97,3 +97,4 @@ public import Nyll.SchemeTheory.RingTheory.Smooth.PrincipalLiftingRelativeSmooth
 public import Nyll.SchemeTheory.RingTheory.Smooth.SmoothApproximationFactorization
 public import Nyll.SchemeTheory.RingTheory.Smooth.GeneralApproximationFactorization
 public import Nyll.SchemeTheory.RingTheory.Smooth.SmoothLocusIdeal
+public import Nyll.SchemeTheory.RingTheory.Smooth.SmoothQuadraticPolynomialCover

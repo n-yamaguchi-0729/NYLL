@@ -1,15 +1,19 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.JacobianVarieties.Generalized.UnpointedConstruction
-import Nyll.JacobianVarieties.Generalized.PointedComparison
-import Nyll.SchemeTheory.CategoryTheory.RepresentedGroupIso
-import Nyll.SchemeTheory.CategoryTheory.RepresentedGroups
+public import Nyll.JacobianVarieties.Generalized.UnpointedConstruction
+public import Nyll.JacobianVarieties.Generalized.PointedComparison
+public import Nyll.SchemeTheory.CategoryTheory.RepresentedGroupIso
+public import Nyll.SchemeTheory.CategoryTheory.RepresentedGroups
 
 /-! # Compatibility of the descended generalized Jacobian with every pointed construction -/
+
+@[expose] public section
 
 noncomputable section
 

@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.Boundary.IteratedRadical
-import Nyll.EtaleFundamentalGroups.Kummer.Lattices.Coprimality
-import Nyll.EtaleFundamentalGroups.Inertia.Residue.Coprimality
+public import Nyll.EtaleFundamentalGroups.Kummer.Boundary.IteratedRadical
+public import Nyll.EtaleFundamentalGroups.Kummer.Lattices.Coprimality
+public import Nyll.EtaleFundamentalGroups.Inertia.Residue.Coprimality
 
 /-!
 # Character-group coprimality for an explicit boundary Kummer cover
@@ -16,6 +18,8 @@ complement makes every cyclic exponent a unit in the original ring.  Hence
 the order of every concrete character subgroup of the corresponding product
 of cyclic groups is a unit, and remains prime to any residue characteristic.
 -/
+
+public section
 
 noncomputable section
 

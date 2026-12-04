@@ -1,32 +1,34 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.ConnectedSmoothDimensionDescent
-import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.EtaleFormallyUnramifiedStalkMap
-import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.EtaleNhdSectionSmooth
-import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.FibreSmoothCurveNeighbourhood
-import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.FormallyUnramifiedEqCompEq
-import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.GeometricallyReducedReduced
-import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.HomFiberInclusionMemSmoothLocus
-import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.HomMemSmoothLocusFlat
-import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.HomSmoothLocusLePreimage
-import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.IsoMorphismRestrictSmoothOfRelativeDimensionOne
-import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.OpenFibreSmoothCurveNeighbourhood
-import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.ReducedEtale
-import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.ReducedSmoothOverField
-import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SectionCompEqSmooth
-import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SmoothDescendsAlongSurjectiveInfFlatInfQuasiCompact
-import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SmoothIsOpenIsIrreducibleNhd
-import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SmoothAffineDedekind
-import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SmoothOfClosedPoints
-import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SmoothOfRelativeDimension
-import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SmoothOfRelativeDimensionDVRStalkIsClosed
-import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SmoothOfRelativeDimensionDVRStalkSection
-import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SmoothOfRelativeDimensionLeTopologicalKrullDim
-import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SmoothOfRelativeDimensionTopologicalKrullDimPreimageSingletonEq
-import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SmoothRelativeDimension
-import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SmoothSmoothOfRelativeDimension
-import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.ValuationRingStalkSmoothOfRelativeDimensionOne
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.ConnectedSmoothDimensionDescent
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.EtaleFormallyUnramifiedStalkMap
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.EtaleNhdSectionSmooth
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.FibreSmoothCurveNeighbourhood
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.FormallyUnramifiedEqCompEq
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.GeometricallyReducedReduced
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.HomFiberInclusionMemSmoothLocus
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.HomMemSmoothLocusFlat
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.HomSmoothLocusLePreimage
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.IsoMorphismRestrictSmoothOfRelativeDimensionOne
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.OpenFibreSmoothCurveNeighbourhood
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.ReducedEtale
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.ReducedSmoothOverField
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SectionCompEqSmooth
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SmoothDescendsAlongSurjectiveInfFlatInfQuasiCompact
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SmoothIsOpenIsIrreducibleNhd
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SmoothAffineDedekind
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SmoothOfClosedPoints
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SmoothOfRelativeDimension
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SmoothOfRelativeDimensionDVRStalkIsClosed
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SmoothOfRelativeDimensionDVRStalkSection
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SmoothOfRelativeDimensionLeTopologicalKrullDim
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SmoothOfRelativeDimensionTopologicalKrullDimPreimageSingletonEq
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SmoothRelativeDimension
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SmoothSmoothOfRelativeDimension
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.ValuationRingStalkSmoothOfRelativeDimensionOne

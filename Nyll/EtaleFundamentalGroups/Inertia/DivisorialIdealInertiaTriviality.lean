@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Inertia.DivisorialCategoricalImage
-import Nyll.ProCGroups.Boundary.CyclotomicInversion
-import Nyll.EtaleFundamentalGroups.Kummer.Normalization.FiniteEtaleGaloisCoverNormalizationAction
+public import Nyll.EtaleFundamentalGroups.Inertia.DivisorialCategoricalImage
+public import Nyll.ProCGroups.Boundary.CyclotomicInversion
+public import Nyll.EtaleFundamentalGroups.Kummer.Normalization.FiniteEtaleGaloisCoverNormalizationAction
 
 /-!
 # Triviality of finite divisorial inertia
@@ -16,6 +18,8 @@ rational prime.  The finite-etale specialization below applies this criterion
 to the range of the canonical inertia-fixed-field quotient, without unfolding
 the pointed quotient construction.
 -/
+
+public section
 
 noncomputable section
 

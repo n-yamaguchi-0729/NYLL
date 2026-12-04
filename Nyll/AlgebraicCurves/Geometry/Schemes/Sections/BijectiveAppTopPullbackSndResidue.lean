@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,12 +12,14 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.SchemeTheory.Fibers.ClosedPointConnected
-import Nyll.SchemeTheory.Morphisms.ProperGlobalSectionsFinite
+public import Nyll.SchemeTheory.Fibers.ClosedPointConnected
+public import Nyll.SchemeTheory.Morphisms.ProperGlobalSectionsFinite
 
 /-!
 # Global sections on residue fibres of reduced proper schemes
 -/
+
+public section
 
 section ProofImplementation
 

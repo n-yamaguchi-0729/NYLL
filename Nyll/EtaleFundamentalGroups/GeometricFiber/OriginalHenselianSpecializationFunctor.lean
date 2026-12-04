@@ -1,13 +1,15 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
-import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperFamilyFiberComparison
-import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperCompletionColimitSpecializationFunctor
-import Nyll.EtaleFundamentalGroups.StrictHenselian.HenselianNoetherianCompletionGeometricLift
+public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperFamilyFiberComparison
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperCompletionColimitSpecializationFunctor
+public import Nyll.EtaleFundamentalGroups.StrictHenselian.HenselianNoetherianCompletionGeometricLift
 
 /-!
 # Cover specialization for original proper henselian families
@@ -20,6 +22,8 @@ total space, and morphisms of original families give natural isomorphisms.
 The final endpoint supplies the geometric lift from faithful flatness.
 No equivalence over the original henselian total space is assumed.
 -/
+
+@[expose] public section
 
 noncomputable section
 

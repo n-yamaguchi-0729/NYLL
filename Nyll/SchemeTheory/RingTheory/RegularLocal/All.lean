@@ -29,6 +29,8 @@ public import Nyll.SchemeTheory.RingTheory.RegularLocal.ModuleDepthLeKrullDimens
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.ModuleDepthQuotientEqDepth
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.ModuleDepthRegularQuotient
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.QuotientRegular
+public import Nyll.SchemeTheory.RingTheory.RegularLocal.PrimeChain
+public import Nyll.SchemeTheory.RingTheory.RegularLocal.PrimeChainLocalization
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDepth
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDepthFreeness
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDimensionOne

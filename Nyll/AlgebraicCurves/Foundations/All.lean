@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,8 +12,8 @@ Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theore
 Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
 
-import Nyll.AlgebraicCurves.Foundations.Algebra.All
-import Nyll.AlgebraicCurves.Foundations.CommutativeAlgebra.All
-import Nyll.AlgebraicCurves.Foundations.Compatibility.All
-import Nyll.AlgebraicCurves.Foundations.HomologicalAlgebra.All
-import Nyll.AlgebraicCurves.Foundations.Polynomial.All
+public import Nyll.AlgebraicCurves.Foundations.Algebra.All
+public import Nyll.AlgebraicCurves.Foundations.CommutativeAlgebra.All
+public import Nyll.AlgebraicCurves.Foundations.Compatibility.All
+public import Nyll.AlgebraicCurves.Foundations.HomologicalAlgebra.All
+public import Nyll.AlgebraicCurves.Foundations.Polynomial.All

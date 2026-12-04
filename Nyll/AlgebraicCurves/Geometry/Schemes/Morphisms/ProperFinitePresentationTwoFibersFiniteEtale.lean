@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.ProperFinitePresentationTwoFibers
-import Nyll.SchemeTheory.FiniteEtale.InverseLimitFiniteFamily
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.ProperFinitePresentationTwoFibers
+public import Nyll.SchemeTheory.FiniteEtale.InverseLimitFiniteFamily
 
 /-!
 # Two-fiber finite-presentation approximation carrying original covers
@@ -17,6 +19,8 @@ the resulting intermediate thickening retains both fiber identifications.
 The output includes the original total-space morphism and native recovery
 of every supplied cover. No Noetherian hypothesis is imposed on the base.
 -/
+
+public section
 
 noncomputable section
 

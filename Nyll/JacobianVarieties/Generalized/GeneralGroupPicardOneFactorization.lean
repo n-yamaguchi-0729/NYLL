@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.JacobianVarieties.Generalized.GeneralGeometricModulusExistence
-import Nyll.JacobianVarieties.Generalized.GeometricModulusUniversalProperty
-import Nyll.SchemeTheory.CategoryTheory.PointedTorsorCoordinates
+public import Nyll.JacobianVarieties.Generalized.GeneralGeometricModulusExistence
+public import Nyll.JacobianVarieties.Generalized.GeometricModulusUniversalProperty
+public import Nyll.SchemeTheory.CategoryTheory.PointedTorsorCoordinates
 
 /-! # An intrinsic Picard-one factor for an actual open-curve group map
 
@@ -17,6 +19,8 @@ unique equivariant factor through the intrinsic Picard-one scheme, together
 with its actual group homomorphism. No divisor, modulus hypothesis, rational
 basepoint, or scalar-extension factor is required from the caller.
 -/
+
+public section
 
 noncomputable section
 

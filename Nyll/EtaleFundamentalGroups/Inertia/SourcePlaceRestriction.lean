@@ -30,6 +30,8 @@ of the specified constant field.
 
 noncomputable section
 
+universe u v
+
 open CategoryTheory AlgebraicGeometry AlgebraicCurve TopologicalSpace
 
 namespace EtaleFundamentalGroups.Inertia
@@ -39,8 +41,8 @@ attribute [local instance] AlgebraicGeometry.Scheme.Hom.isDominant_of_isOpenImme
 /-- The original generic-source square also commutes on every actual
 local ring. Both spectrum maps factor the same original morphism. -/
 theorem genericFieldSourceStalkMap_comp
-    {X Y : Scheme} [IsIntegral X] [IsIntegral Y]
-    {F L : Type} [Field F] [Field L] [Algebra F L]
+    {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
+    {F L : Type u} [Field F] [Field L] [Algebra F L]
     (pX : Spec (.of F) ⟶ X) [IsDominant pX] [IsPreimmersion pX]
     (pY : Spec (.of L) ⟶ Y) [IsDominant pY] [IsPreimmersion pY]
     (f : Y ⟶ X)
@@ -111,12 +113,12 @@ def finiteSourceClosedPoint {X Y : Scheme} (f : Y ⟶ X) [IsFinite f]
 point even when both models use different finite constant fields. No
 scalar map between those two chosen constant coordinates is needed. -/
 theorem closedPointSourcePlace_restrict_forgetBothConstants
-    {k E₁ E₂ F L : Type} [Field k] [Field E₁] [Field E₂] [Field F] [Field L]
+    {k : Type v} {E₁ E₂ F L : Type u} [Field k] [Field E₁] [Field E₂] [Field F] [Field L]
     [Algebra k E₁] [Algebra k E₂] [Algebra k F] [Algebra k L]
     [Algebra E₁ F] [Algebra E₂ L] [Algebra F L]
     [IsScalarTower k E₁ F] [IsScalarTower k E₂ L]
     [IsScalarTower k F L] [Algebra.IsIntegral F L]
-    {X Y : Scheme} [IsIntegral X] [IsIntegral Y]
+    {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
     (cX : X ⟶ Spec (.of E₁)) [SmoothOfRelativeDimension 1 cX]
     (cY : Y ⟶ Spec (.of E₂)) [SmoothOfRelativeDimension 1 cY]
     (pX : Spec (.of F) ⟶ X) [IsDominant pX] [IsPreimmersion pX]
@@ -148,10 +150,10 @@ theorem closedPointSourcePlace_restrict_forgetBothConstants
 /-- Restriction of the actual source-field place is the place of the
 actual image point, with any larger finite constants forgotten first. -/
 theorem closedPointSourcePlace_restrict_forgetConstants
-    {k E F L : Type} [Field k] [Field E] [Field F] [Field L]
+    {k E F L : Type u} [Field k] [Field E] [Field F] [Field L]
     [Algebra k E] [Algebra k F] [Algebra k L] [Algebra E L] [Algebra F L]
     [IsScalarTower k E L] [IsScalarTower k F L] [Algebra.IsIntegral F L]
-    {X Y : Scheme} [IsIntegral X] [IsIntegral Y]
+    {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
     (cX : X ⟶ Spec (.of k)) [SmoothOfRelativeDimension 1 cX]
     (cY : Y ⟶ Spec (.of E)) [SmoothOfRelativeDimension 1 cY]
     (pX : Spec (.of F) ⟶ X) [IsDominant pX] [IsPreimmersion pX]
@@ -168,11 +170,11 @@ theorem closedPointSourcePlace_restrict_forgetConstants
 
 section BoundaryPullback
 
-variable {k E F L : Type} [Field k] [Field E] [Field F] [Field L]
+variable {k E F L : Type u} [Field k] [Field E] [Field F] [Field L]
   [Algebra k E] [Algebra k F] [Algebra k L] [Algebra E L] [Algebra F L]
   [IsScalarTower k E L] [IsScalarTower k F L] [Algebra.IsIntegral k E]
   [FiniteDimensional F L]
-  {X U Y V : Scheme} [IsIntegral X] [IsIntegral U] [IsIntegral Y] [IsIntegral V]
+  {X U Y V : Scheme.{u}} [IsIntegral X] [IsIntegral U] [IsIntegral Y] [IsIntegral V]
   (cX : X ⟶ Spec (.of k)) [SmoothOfRelativeDimension 1 cX] [IsProper cX]
   (cY : Y ⟶ Spec (.of E)) [SmoothOfRelativeDimension 1 cY] [IsProper cY]
   (jX : U ⟶ X) [IsOpenImmersion jX] (jY : V ⟶ Y) [IsOpenImmersion jY]

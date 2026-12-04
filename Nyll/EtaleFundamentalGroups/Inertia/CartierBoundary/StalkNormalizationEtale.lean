@@ -36,7 +36,9 @@ open AlgebraicGeometry CategoryTheory CategoryTheory.Limits
 open CategoryTheory.PreGaloisCategory AlgebraicGeometry.FiniteEtale
 open EtaleFundamentalGroups EtaleFundamentalGroups.Inertia
 
-namespace Yamaguchi26SolvableCoverings
+open AlgebraicGeometry.CartierBoundary
+
+namespace EtaleFundamentalGroups.CartierBoundary
 
 private theorem exists_nonzero_stalk_cartier_equation
     {X : Scheme.{u}} (D : X.EffectiveCartierDivisor) (x : X)
@@ -155,4 +157,4 @@ theorem boundaryUnramified_normalization_boundaryStalk_finiteEtale
   exact normalization_boundaryStalk_finiteEtale_of_componentStalks D hreg W hW
     (boundaryUnramified_normalization_componentStalk_etale D hreg W hW hU) x hx
 
-end Yamaguchi26SolvableCoverings
+end EtaleFundamentalGroups.CartierBoundary

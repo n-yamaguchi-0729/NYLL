@@ -44,3 +44,4 @@ public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.ZModChordMatrixTranspos
 public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.NilpotentSurjectivity
 public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.BilinearFormBaseChange
 public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.TensorScalarExtension
+public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.PrimitiveLineIntersection

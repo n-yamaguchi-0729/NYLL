@@ -1,10 +1,12 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.EtaleFactorExponentUnit
+public import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.EtaleFactorExponentUnit
 
 /-!
 # Universe-polymorphic exponent units from an etale normalization
@@ -13,6 +15,8 @@ This is the universe-polymorphic form of the terminal integral-closure
 obstruction: the field containing the generic component need not live in the
 same universe as the original base ring.
 -/
+
+public section
 
 noncomputable section
 

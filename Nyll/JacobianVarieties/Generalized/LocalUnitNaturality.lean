@@ -1,10 +1,12 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.JacobianVarieties.Generalized.LocalUnitTransition
+public import Nyll.JacobianVarieties.Generalized.LocalUnitTransition
 
 /-!
 # Naturality of the local-unit description of the forgetful kernel
@@ -13,6 +15,8 @@ The isomorphism from truncated local units modulo scalars to the forgetful
 kernel is compatible with shrinking the modulus. Its formula on representatives
 uses the already constructed finite-jet boundary.
 -/
+
+@[expose] public section
 
 noncomputable section
 

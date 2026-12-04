@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.SchemeTheory.FiniteEtale.Away.AlgEquivTransport
-import Nyll.EtaleFundamentalGroups.FiniteEtale.ChosenPrime.BoundaryAway
-import Nyll.EtaleFundamentalGroups.Kummer.GenericTensor.Tower.FinalNormalizationLocal
+public import Nyll.SchemeTheory.FiniteEtale.Away.AlgEquivTransport
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.ChosenPrime.BoundaryAway
+public import Nyll.EtaleFundamentalGroups.Kummer.GenericTensor.Tower.FinalNormalizationLocal
 
 /-!
 # Primitive boundary Away at one final tensor-component prime
@@ -18,6 +20,8 @@ the literal recovery of the final tensor component identifies it in turn
 with the chosen prime of the original final component.  This file performs
 that single local transport; it makes no global etaleness claim.
 -/
+
+public section
 
 noncomputable section
 

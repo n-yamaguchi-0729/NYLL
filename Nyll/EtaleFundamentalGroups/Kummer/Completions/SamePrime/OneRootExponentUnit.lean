@@ -1,13 +1,15 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.Completions.Conditional.SamePrimeExponentUnit
-import Nyll.EtaleFundamentalGroups.Kummer.Completions.MaximalAdic.RegularPairNoetherian
-import Nyll.EtaleFundamentalGroups.Kummer.LocalGeometry.HeightTwo.PrimeRootCover
-import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.Intermediate.ExponentUnit
+public import Nyll.EtaleFundamentalGroups.Kummer.Completions.Conditional.SamePrimeExponentUnit
+public import Nyll.EtaleFundamentalGroups.Kummer.Completions.MaximalAdic.RegularPairNoetherian
+public import Nyll.EtaleFundamentalGroups.Kummer.LocalGeometry.HeightTwo.PrimeRootCover
+public import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.Intermediate.ExponentUnit
 
 /-!
 # A one-root same-prime completion terminal
@@ -21,6 +23,8 @@ preservation facts needed by the completed obstruction.
 Thus a finite-etale exact-root factor, one closed prime, and its primitive
 Away map are the only data left to the geometric producer.
 -/
+
+public section
 
 noncomputable section
 

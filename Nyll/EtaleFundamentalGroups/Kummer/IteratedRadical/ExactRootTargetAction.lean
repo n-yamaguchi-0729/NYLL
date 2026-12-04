@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.Henselian.UniformizerDecomposition
-import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.TargetAction
-import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.Exact.FixedTensorComponentBijective
+public import Nyll.EtaleFundamentalGroups.Kummer.Henselian.UniformizerDecomposition
+public import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.TargetAction
+public import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.Exact.FixedTensorComponentBijective
 
 /-!
 # A full iterated-radical action from one exact final root
@@ -28,6 +30,8 @@ but not the finite valuation-ring extension or the strict-Henselian exact
 root input used below.  Those data must come from the later chosen-factor or
 filtered-descent bridge; they are not consequences of completion alone.
 -/
+
+public section
 
 noncomputable section
 

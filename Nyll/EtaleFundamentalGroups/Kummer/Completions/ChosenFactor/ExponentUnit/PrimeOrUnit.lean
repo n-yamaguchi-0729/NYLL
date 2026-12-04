@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.Completions.ChosenFactor.ExponentUnit.BoundaryAway
-import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.ExponentUnit.IntegralClosurePrimeOrUnit
+public import Nyll.EtaleFundamentalGroups.Kummer.Completions.ChosenFactor.ExponentUnit.BoundaryAway
+public import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.ExponentUnit.IntegralClosurePrimeOrUnit
 
 /-!
 # Complete chosen factors with prime-or-unit boundaries
@@ -16,6 +18,8 @@ finite-etale factor construction with the prime-or-unit terminal, so those
 inactive boundary factors need not be removed or reindexed before
 completion.
 -/
+
+public section
 
 noncomputable section
 

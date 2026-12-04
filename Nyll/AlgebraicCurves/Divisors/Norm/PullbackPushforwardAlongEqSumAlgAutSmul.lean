@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,16 +12,18 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
-import Nyll.AlgebraicCurves.Divisors.Maps.Semilinear
-import Nyll.AlgebraicCurves.Divisors.Norm.PullbackPushforwardAlongEqSum
-import Nyll.AlgebraicCurves.Divisors.Correspondences.CorrespondenceActions
-import Nyll.AlgebraicCurves.FunctionFields.LinearAlgebra.FinrankAlongId
-import Nyll.AlgebraicCurves.FunctionFields.LinearAlgebra.FinrankAlongComp
+public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
+public import Nyll.AlgebraicCurves.Divisors.Maps.Semilinear
+public import Nyll.AlgebraicCurves.Divisors.Norm.PullbackPushforwardAlongEqSum
+public import Nyll.AlgebraicCurves.Divisors.Correspondences.CorrespondenceActions
+public import Nyll.AlgebraicCurves.FunctionFields.LinearAlgebra.FinrankAlongId
+public import Nyll.AlgebraicCurves.FunctionFields.LinearAlgebra.FinrankAlongComp
 
 /-!
 # Divisor pullback Along pushforward Along eq sum of Alg Aut smul of forall comp eq
 -/
+
+public section
 
 section ProofImplementation
 

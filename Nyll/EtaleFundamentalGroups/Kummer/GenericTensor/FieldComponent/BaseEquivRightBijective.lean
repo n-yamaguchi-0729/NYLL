@@ -1,10 +1,12 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.FiniteEtale.ChosenPrime.RootRefinedComponentLocal
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.ChosenPrime.RootRefinedComponentLocal
 
 /-!
 # Right-coordinate bijectivity after a trivial field base change
@@ -14,6 +16,8 @@ collapses to its right factor.  Every maximal quotient component is therefore
 the literal collapse component, and its canonical right algebra map is an
 isomorphism of underlying functions.
 -/
+
+public section
 
 noncomputable section
 

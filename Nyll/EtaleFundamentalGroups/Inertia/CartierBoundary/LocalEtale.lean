@@ -27,7 +27,9 @@ open AlgebraicGeometry CategoryTheory
 open CategoryTheory.PreGaloisCategory AlgebraicGeometry.FiniteEtale
 open EtaleFundamentalGroups.Inertia
 
-namespace Yamaguchi26SolvableCoverings
+open AlgebraicGeometry.CartierBoundary
+
+namespace EtaleFundamentalGroups.CartierBoundary
 
 variable {X : Scheme.{u}} [IsLocallyNoetherian X]
   (D : X.EffectiveCartierDivisor) (E : Component D)
@@ -62,4 +64,4 @@ theorem boundaryUnramified_localComponent_normalization_etale
   exact boundaryUnramified_localComponent_fixed_eq_one
     D E xi W hW hU w Z i v hiv hZ hi z hz τ hτ
 
-end Yamaguchi26SolvableCoverings
+end EtaleFundamentalGroups.CartierBoundary

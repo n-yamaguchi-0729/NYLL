@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.RootCovers.Local.Conditional
-import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.ExponentUnit.IntegralClosureBoundaryAway
+public import Nyll.EtaleFundamentalGroups.Kummer.RootCovers.Local.Conditional
+public import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.ExponentUnit.IntegralClosureBoundaryAway
 
 /-!
 # Exponent units from a chosen etale factor and an independent boundary
@@ -19,6 +21,8 @@ prime hypotheses on auxiliary exponent-one radicands.
 This file is universe-polymorphic in the base and factor carriers.  The prime
 boundary used for away descent is independent of the radical presentation.
 -/
+
+public section
 
 noncomputable section
 

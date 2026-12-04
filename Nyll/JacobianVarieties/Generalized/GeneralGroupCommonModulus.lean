@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.JacobianVarieties.Generalized.GeneralGeometricModulusExistence
-import Nyll.JacobianVarieties.Generalized.GeometricModulusProduct
+public import Nyll.JacobianVarieties.Generalized.GeneralGeometricModulusExistence
+public import Nyll.JacobianVarieties.Generalized.GeometricModulusProduct
 
 /-! # A common full modulus for two actual group maps
 
@@ -13,6 +15,8 @@ The product-valued map constructs a single ground-field divisor with exactly
 the original open complement. Its two projections have the same full geometric
 modulus; neither the domain nor the ground field is enlarged.
 -/
+
+public section
 
 noncomputable section
 

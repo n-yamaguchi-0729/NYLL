@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,18 +12,20 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.Places.Ramification.RamificationIndexEqRamificationIdxFiberCenter
-import Nyll.AlgebraicCurves.Places.Ramification.FiberCenterResidueComparison
-import Nyll.AlgebraicCurves.Places.Ramification.NegLogValuationFiberCenterEqOrd
-import Nyll.AlgebraicCurves.Places.Ramification.LeOrdIffMemPowFiberCenter
-import Nyll.AlgebraicCurves.Places.Orders.EqOrdAddHom
-import Nyll.AlgebraicCurves.Places.ValuationRings.OverDVR
-import Nyll.AlgebraicCurves.Places.Basic
-import Nyll.AlgebraicCurves.Places.Ramification.SumRamificationIndexMulInertiaDegFiberOver
+public import Nyll.AlgebraicCurves.Places.Ramification.RamificationIndexEqRamificationIdxFiberCenter
+public import Nyll.AlgebraicCurves.Places.Ramification.FiberCenterResidueComparison
+public import Nyll.AlgebraicCurves.Places.Ramification.NegLogValuationFiberCenterEqOrd
+public import Nyll.AlgebraicCurves.Places.Ramification.LeOrdIffMemPowFiberCenter
+public import Nyll.AlgebraicCurves.Places.Orders.EqOrdAddHom
+public import Nyll.AlgebraicCurves.Places.ValuationRings.OverDVR
+public import Nyll.AlgebraicCurves.Places.Basic
+public import Nyll.AlgebraicCurves.Places.Ramification.SumRamificationIndexMulInertiaDegFiberOver
 
 /-!
 # Place sum ramification Index mul inertia Deg le finrank
 -/
+
+public section
 
 section ProofImplementation
 

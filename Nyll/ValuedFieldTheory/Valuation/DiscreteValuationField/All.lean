@@ -89,6 +89,9 @@ public import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.ValuationL
 public import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.WeakApproximation
 public import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.WithZeroCompleteSpace
 public import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.FiniteExtension.All
+public import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.FiniteTypeDiscreteValuation
+public import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.FiniteTypeValuationModel
+public import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.SubfieldMixedCharacteristic
 
 /-!
 # Discrete valuation fields

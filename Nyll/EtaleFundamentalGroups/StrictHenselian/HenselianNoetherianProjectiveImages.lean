@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.StrictHenselian.HenselianNoetherianClosedFiberModels
-import Nyll.SchemeTheory.ProjectiveSpace.BaseChange
+public import Nyll.EtaleFundamentalGroups.StrictHenselian.HenselianNoetherianClosedFiberModels
+public import Nyll.SchemeTheory.ProjectiveSpace.BaseChange
 
 /-!
 # Closed projective image stages over the actual henselian subalgebras
@@ -16,6 +18,8 @@ isomorphism. Every scheme-theoretic image stage is then embedded in the
 projective space over its own actual henselian image ring. The original
 structure maps and native closed-fiber cover are preserved.
 -/
+
+@[expose] public section
 
 noncomputable section
 

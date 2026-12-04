@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.LowerFactorComponent
-import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.ActualCompositum.TensorComponent
+public import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.LowerFactorComponent
+public import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.ActualCompositum.TensorComponent
 
 /-!
 # The literal lower unit factor in a fixed higher tensor component
@@ -15,6 +17,8 @@ higher radical base change.  A fixed generic tensor component supplies the
 higher root in the same algebraic closure.  This file composes those two
 canonical comparisons and retains the distinguished `q`-root coordinate.
 -/
+
+@[expose] public section
 
 noncomputable section
 

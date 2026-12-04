@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.SchemeTheory.Divisors.Basic
-import Nyll.EtaleFundamentalGroups.Purity.LocalCohomologyRegularSequence
+public import Nyll.SchemeTheory.Divisors.Basic
+public import Nyll.EtaleFundamentalGroups.Purity.LocalCohomologyRegularSequence
 
 /-!
 # Local cohomology at strict-normal-crossings points
@@ -16,6 +18,8 @@ file feeds that actual sequence into the regular-sequence vanishing theorem
 for local cohomology.  The result is valid in every dimension represented by
 the parameter family.
 -/
+
+public section
 
 noncomputable section
 

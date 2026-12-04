@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.JacobianVarieties.Kummer.OpenKummerArithmeticRootFiber
-import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.RootFiberTransitivity
+public import Nyll.JacobianVarieties.Kummer.OpenKummerArithmeticRootFiber
+public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.RootFiberTransitivity
 
 /-!
 # Full coefficient-root torsor on the original arithmetic Kummer fiber
@@ -15,6 +17,8 @@ rational configurations can be used without choosing another field or point.
 Only the coefficient action is constructed. The arithmetic monodromy action
 remains the original action on the original named cover fiber.
 -/
+
+public section
 
 noncomputable section
 open AlgebraicGeometry CategoryTheory CategoryTheory.PreGaloisCategory

@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,12 +12,14 @@ remain in that maintained source. The generic pullback functor and its
 comparison with Mathlib are owned by SchemeTheory.CategoryTheory.OverPullbackLeft.
 -/
 
-import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
-import Nyll.SchemeTheory.CategoryTheory.OverPullbackLeft
+public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
+public import Nyll.SchemeTheory.CategoryTheory.OverPullbackLeft
 
 /-!
 # Base Change Functor
 -/
+
+@[expose] public section
 
 universe u
 

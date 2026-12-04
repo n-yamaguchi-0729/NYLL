@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.GeometricFiber.OpenImmersionExtensions
-import Nyll.EtaleFundamentalGroups.Purity.ConnectedNormalizationExtension
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.OpenImmersionExtensions
+public import Nyll.EtaleFundamentalGroups.Purity.ConnectedNormalizationExtension
 
 /-!
 # Fundamental-group equivalence from canonical normalization extensions
@@ -15,6 +17,8 @@ function-field normalization attached to every connected Galois cover is
 finite etale.  The normalization supplies the extension objects, and open
 normal quotients then detect injectivity of the fundamental-group map.
 -/
+
+@[expose] public section
 
 noncomputable section
 

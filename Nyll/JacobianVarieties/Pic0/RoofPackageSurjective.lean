@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,13 +12,13 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
-import Nyll.AlgebraicCurves.Divisors.Maps.Semilinear
-import Nyll.JacobianVarieties.Pic0.PushforwardAlong
-import Nyll.JacobianVarieties.Pic0.PullbackAlong
-import Nyll.AlgebraicCurves.Divisors.Maps.MapComposition
-import Nyll.AlgebraicCurves.Divisors.Norm.PullbackPushforwardAlongEqSumAlgAutSmul
-import Nyll.AlgebraicCurves.Divisors.Semilinear.PullbackAlongSmul
+public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
+public import Nyll.AlgebraicCurves.Divisors.Maps.Semilinear
+public import Nyll.JacobianVarieties.Pic0.PushforwardAlong
+public import Nyll.JacobianVarieties.Pic0.PullbackAlong
+public import Nyll.AlgebraicCurves.Divisors.Maps.MapComposition
+public import Nyll.AlgebraicCurves.Divisors.Norm.PullbackPushforwardAlongEqSumAlgAutSmul
+public import Nyll.AlgebraicCurves.Divisors.Semilinear.PullbackAlongSmul
 
 /-!
 # Picard pullback along a surjective field morphism
@@ -24,6 +26,8 @@ import Nyll.AlgebraicCurves.Divisors.Semilinear.PullbackAlongSmul
 A surjective morphism has degree one. Its divisor pullback and pushforward are inverse,
 and conjugating field automorphisms yields the corresponding Picard equivariance.
 -/
+
+public section
 
 section ProofImplementation
 

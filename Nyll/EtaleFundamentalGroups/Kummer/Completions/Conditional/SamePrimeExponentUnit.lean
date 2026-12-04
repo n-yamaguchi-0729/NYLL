@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.Completions.SamePrime.ChosenFactorExponentUnit
-import Nyll.EtaleFundamentalGroups.Kummer.Completions.Conditional.IteratedRadical
-import Nyll.EtaleFundamentalGroups.Kummer.LocalGeometry.HeightTwo.MaximalAdicCompletionGeometry
+public import Nyll.EtaleFundamentalGroups.Kummer.Completions.SamePrime.ChosenFactorExponentUnit
+public import Nyll.EtaleFundamentalGroups.Kummer.Completions.Conditional.IteratedRadical
+public import Nyll.EtaleFundamentalGroups.Kummer.LocalGeometry.HeightTwo.MaximalAdicCompletionGeometry
 
 /-!
 # Conditional radical exponents from the same prime after completion
@@ -17,6 +19,8 @@ completion.  The exact mapped prime after completion then detects the
 exponents of the completed conditional radical, and locality of the
 completion map descends the resulting units to the original base.
 -/
+
+public section
 
 noncomputable section
 

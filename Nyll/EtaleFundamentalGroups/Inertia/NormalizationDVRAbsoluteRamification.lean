@@ -1,20 +1,22 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Inertia.NativeAbsoluteRamificationConclusions
-import Nyll.EtaleFundamentalGroups.Inertia.ActualAbsoluteRamificationData
-import Nyll.EtaleFundamentalGroups.Inertia.NormalizationAbsoluteResidueSequence
-import Nyll.EtaleFundamentalGroups.Inertia.ActualNormalizationResidueExactness
-import Nyll.EtaleFundamentalGroups.Inertia.ActualNormalizationWildDecompositionNormal
-import Nyll.EtaleFundamentalGroups.Inertia.ActualNormalizationWildProP
-import Nyll.EtaleFundamentalGroups.Inertia.ActualNormalizationWildTopology
-import Nyll.EtaleFundamentalGroups.Inertia.ActualNormalizationWildCharZero
-import Nyll.EtaleFundamentalGroups.Inertia.ActualAbsoluteTameCharacter
-import Nyll.EtaleFundamentalGroups.Inertia.ActualAbsoluteTameQuotient
-import Nyll.EtaleFundamentalGroups.Inertia.ActualTameQuotientGroup
+public import Nyll.EtaleFundamentalGroups.Inertia.NativeAbsoluteRamificationConclusions
+public import Nyll.EtaleFundamentalGroups.Inertia.ActualAbsoluteRamificationData
+public import Nyll.EtaleFundamentalGroups.Inertia.NormalizationAbsoluteResidueSequence
+public import Nyll.EtaleFundamentalGroups.Inertia.ActualNormalizationResidueExactness
+public import Nyll.EtaleFundamentalGroups.Inertia.ActualNormalizationWildDecompositionNormal
+public import Nyll.EtaleFundamentalGroups.Inertia.ActualNormalizationWildProP
+public import Nyll.EtaleFundamentalGroups.Inertia.ActualNormalizationWildTopology
+public import Nyll.EtaleFundamentalGroups.Inertia.ActualNormalizationWildCharZero
+public import Nyll.EtaleFundamentalGroups.Inertia.ActualAbsoluteTameCharacter
+public import Nyll.EtaleFundamentalGroups.Inertia.ActualAbsoluteTameQuotient
+public import Nyll.EtaleFundamentalGroups.Inertia.ActualTameQuotientGroup
 
 /-!
 # The original absolute DVR ramification theorem
@@ -29,6 +31,8 @@ kernel, action, wild comparison or limit isomorphism is assumed.
 
 https://stacks.math.columbia.edu/tag/0BUB
 -/
+
+public section
 
 namespace EtaleFundamentalGroups.Inertia
 

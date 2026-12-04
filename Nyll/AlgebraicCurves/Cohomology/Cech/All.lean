@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,14 +12,14 @@ Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theore
 Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
 
-import Nyll.AlgebraicCurves.Cohomology.Cech.BaseChange.All
-import Nyll.AlgebraicCurves.Cohomology.Cech.BiCech
-import Nyll.AlgebraicCurves.Cohomology.Cech.Comparison.All
-import Nyll.AlgebraicCurves.Cohomology.Cech.DivisorSections
-import Nyll.AlgebraicCurves.Cohomology.Cech.Maps
-import Nyll.AlgebraicCurves.Cohomology.Cech.OrderedAffineCoverCechCup
-import Nyll.AlgebraicCurves.Cohomology.Cech.OrderedAffineCoverCechOrdered
-import Nyll.AlgebraicCurves.Cohomology.Cech.ProjectiveSpace.All
-import Nyll.AlgebraicCurves.Cohomology.Cech.Residues.All
-import Nyll.AlgebraicCurves.Cohomology.Cech.Trivializations.All
-import Nyll.AlgebraicCurves.Cohomology.Cech.TwoChart.All
+public import Nyll.AlgebraicCurves.Cohomology.Cech.BaseChange.All
+public import Nyll.AlgebraicCurves.Cohomology.Cech.BiCech
+public import Nyll.AlgebraicCurves.Cohomology.Cech.Comparison.All
+public import Nyll.AlgebraicCurves.Cohomology.Cech.DivisorSections
+public import Nyll.AlgebraicCurves.Cohomology.Cech.Maps
+public import Nyll.AlgebraicCurves.Cohomology.Cech.OrderedAffineCoverCechCup
+public import Nyll.AlgebraicCurves.Cohomology.Cech.OrderedAffineCoverCechOrdered
+public import Nyll.AlgebraicCurves.Cohomology.Cech.ProjectiveSpace.All
+public import Nyll.AlgebraicCurves.Cohomology.Cech.Residues.All
+public import Nyll.AlgebraicCurves.Cohomology.Cech.Trivializations.All
+public import Nyll.AlgebraicCurves.Cohomology.Cech.TwoChart.All

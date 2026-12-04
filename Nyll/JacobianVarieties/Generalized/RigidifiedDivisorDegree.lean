@@ -10,8 +10,7 @@ public import Nyll.JacobianVarieties.Generalized.RigidifiedEulerDegree
 public import Nyll.JacobianVarieties.Generalized.DivisorRigidification
 public import Nyll.AlgebraicCurves.Models.Points.IsRationalPointPlace
 public import Nyll.AlgebraicCurves.Places.Evaluation.Evaluation
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.HomFiniteFinrankSubschemeIotaKerPow
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealPow
+public import Nyll.AlgebraicCurves.Models.Divisors.CartierPointSums
 
 /-! # The actual divisor-to-bundle map preserves degree -/
 
@@ -29,38 +28,49 @@ namespace AlgebraicCurve.CurveModel
 
 attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
-variable {K : Type u} [Field K] [IsAlgClosed K]
+variable {K : Type u} [Field K]
   {F : Type v} [Field F] [Algebra K F]
   (M : CurveModel K F) (I : M.C.IdealSheafData) (hI : I.IsInvertible)
   (𝒱 : M.C.TwoAffineOpenCover)
 
 include M in
 /-- Every actual place of this algebraically closed model has residue degree one. -/
-theorem place_deg_eq_one (w : Place K F) : w.deg = 1 := by
+theorem place_deg_eq_one [IsAlgClosed K] (w : Place K F) : w.deg = 1 := by
   have h := Place.deg_eq_one_of_isRational
     (M.isRational_pointEquivPlace (M.pointEquivPlace.symm w))
   simpa only [M.pointEquivPlace.apply_symm_apply] using h
 
-/-- The canonically rigidified inverse ideal of an actual point has Euler degree one. -/
-theorem eulerDegree_rigidifiedPointBundle (w : Place K F)
+variable [GeometricallyIntegral M.toBase]
+
+/-- The Euler degree of a rigidified point ideal is its residue degree. -/
+theorem eulerDegree_rigidifiedPointBundle_eq_degree (w : Place K F)
+    (hw : M.cartierModulus I hI w = 0) :
+    eulerDegree M.toBase 𝒱 I.subschemeι
+      (Additive.ofMul (classOf (M.rigidifiedPointBundle I hI w hw))) = w.deg := by
+  let x := M.placeEquiv.symm w
+  let Q := Modulus.closedPointIdeal x.1 x.2
+  have hQ : Q.IsInvertible := Modulus.closedPointIdeal_isInvertible M.toBase x.1 x.2
+  obtain ⟨hfin, hr⟩ := M.closedPointIdeal_finite_and_finrank x
+  have hdeg (t : Spec (.of K)) : (Q.subschemeι ≫ M.toBase).finrank t = w.deg := by
+    have hx : M.placeOfPoint x = w := M.placeEquiv.apply_symm_apply w
+    exact (hr t).trans (congrArg Place.deg hx)
+  have hχ := hQ.eulerChar_sectionsOf_tensor_invModule_eq
+    M.toBase hfin hdeg (𝟙_ M.C.Modules) (Scheme.Modules.isInvertible_unit M.C) 𝒱
+  change moduleEulerCharacteristic M.toBase 𝒱 (𝟙_ M.C.Modules ⊗ Q.invModule) =
+    moduleEulerCharacteristic M.toBase 𝒱 (𝟙_ M.C.Modules) + (w.deg : ℤ) at hχ
+  rw [moduleEulerCharacteristic_iso M.toBase 𝒱 (λ_ Q.invModule)] at hχ
+  rw [eulerDegree_classOf]
+  change moduleEulerCharacteristic M.toBase 𝒱 Q.invModule -
+    moduleEulerCharacteristic M.toBase 𝒱 (𝟙_ M.C.Modules) = (w.deg : ℤ)
+  omega
+
+/-- A simple point over an algebraically closed field has Euler degree one. -/
+theorem eulerDegree_rigidifiedPointBundle [IsAlgClosed K] (w : Place K F)
     (hw : M.cartierModulus I hI w = 0) :
     eulerDegree M.toBase 𝒱 I.subschemeι
       (Additive.ofMul (classOf (M.rigidifiedPointBundle I hI w hw))) = 1 := by
-  let ε := pointOfClosedPoint M.toBase (M.placeEquiv.symm w).1 (M.placeEquiv.symm w).2
-  have hε : ε ≫ M.toBase = 𝟙 _ :=
-    pointOfClosedPoint_comp M.toBase (M.placeEquiv.symm w).1 (M.placeEquiv.symm w).2
-  have hp := Scheme.Hom.isInvertible_ker_of_comp_eq_id ε hε
-  have hd := Scheme.Hom.isFinite_and_finrank_subschemeIota_ker_pow_of_comp_eq_id ε hε 1
-  have hχ := (hp.pow 1).eulerChar_sectionsOf_tensor_invModule_eq
-    M.toBase hd.1 hd.2.1 (𝟙_ M.C.Modules) (Scheme.Modules.isInvertible_unit M.C) 𝒱
-  change moduleEulerCharacteristic M.toBase 𝒱 (𝟙_ M.C.Modules ⊗ (ε.ker ^ 1).invModule) =
-    moduleEulerCharacteristic M.toBase 𝒱 (𝟙_ M.C.Modules) + (1 : ℕ) at hχ
-  rw [pow_one] at hχ
-  rw [moduleEulerCharacteristic_iso M.toBase 𝒱 (λ_ ε.ker.invModule)] at hχ
-  rw [eulerDegree_classOf]
-  change moduleEulerCharacteristic M.toBase 𝒱 ε.ker.invModule -
-    moduleEulerCharacteristic M.toBase 𝒱 (𝟙_ M.C.Modules) = 1
-  omega
+  rw [M.eulerDegree_rigidifiedPointBundle_eq_degree I hI 𝒱 w hw, M.place_deg_eq_one w]
+  rfl
 
 /-- The actual class of every divisor avoiding the full modulus has exactly
 its usual function-field degree. -/
@@ -82,7 +92,6 @@ theorem eulerDegree_rigidifiedDivisorAwayHom
     by_contra hmod
     exact (Finsupp.mem_support_iff.mp hw) (E.2 w hmod)
   rw [map_zsmul, rigidifiedPointClass, dite_eq_left hwa,
-    M.eulerDegree_rigidifiedPointBundle I hI 𝒱 w hwa, M.place_deg_eq_one w]
-  simp only [zsmul_eq_mul, Int.natCast_one, mul_one, Int.cast_id]
+    M.eulerDegree_rigidifiedPointBundle_eq_degree I hI 𝒱 w hwa, zsmul_eq_mul, Int.cast_id]
 
 end AlgebraicCurve.CurveModel

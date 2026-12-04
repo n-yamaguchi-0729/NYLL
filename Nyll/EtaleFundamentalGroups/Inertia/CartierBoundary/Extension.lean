@@ -16,7 +16,7 @@ public import Nyll.EtaleFundamentalGroups.GeometricFiber.RegularBoundarySurjecti
 
 A cover which extends over the ambient scheme has trivial geometric-point
 inertia at every boundary component. This proves one inclusion in the kernel
-formula of Lemma 1.1 without requiring ambient normality or integrality.
+formula without requiring ambient normality or integrality.
 -/
 
 @[expose] public section
@@ -28,7 +28,7 @@ universe u
 open AlgebraicGeometry CategoryTheory
 open AlgebraicGeometry.FiniteEtale CategoryTheory.PreGaloisCategory
 
-namespace Yamaguchi26SolvableCoverings
+namespace EtaleFundamentalGroups.CartierBoundary
 
 variable {X : Scheme.{u}} [ConnectedSpace X] [IsLocallyNoetherian X]
 
@@ -51,7 +51,7 @@ theorem isBoundaryUnramified_of_extension
     D.1.supportComplement.ι point
     (boundaryComplement_fundamentalGroupHom_surjective D hreg point) W V e z σ hσ
 
-/-- The finite-cover kernel intersection of Lemma 1.1 lies in the kernel
+/-- The finite-cover kernel intersection lies in the kernel
 of the ambient fundamental-group map. -/
 theorem boundaryUnramifiedKernelIntersection_le_kernel
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport)
@@ -70,4 +70,4 @@ theorem boundaryUnramifiedKernelIntersection_le_kernel
     (Subgroup.mem_iInf.mp hg W) hW) w)
       (isBoundaryUnramified_of_extension D hreg point W hext)
 
-end Yamaguchi26SolvableCoverings
+end EtaleFundamentalGroups.CartierBoundary

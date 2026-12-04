@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.GenericTensor.FieldComponent.OfFieldTower
-import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.Galois.FullRootCover.FixedComponent.FieldBijectiveExponentUnit
+public import Nyll.EtaleFundamentalGroups.GenericTensor.FieldComponent.OfFieldTower
+public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.Galois.FullRootCover.FixedComponent.FieldBijectiveExponentUnit
 
 /-!
 # The full-root exponent obstruction from an honest target-field action
@@ -21,6 +23,8 @@ full-root action to the root producer; right-coordinate bijectivity,
 component equality, degree equality, and local etaleness are all produced
 internally.
 -/
+
+public section
 
 noncomputable section
 

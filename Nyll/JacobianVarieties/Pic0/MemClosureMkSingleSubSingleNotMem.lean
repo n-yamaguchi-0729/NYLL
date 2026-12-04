@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,11 +12,11 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
-import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
-import Nyll.JacobianVarieties.Pic0.MemClosureMkSingleSubSingle
-import Nyll.AlgebraicCurves.Places.Orders.PrescribedOrders
-import Nyll.AlgebraicCurves.Divisors.ClassGroup.PicardZero
+public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
+public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
+public import Nyll.JacobianVarieties.Pic0.MemClosureMkSingleSubSingle
+public import Nyll.AlgebraicCurves.Places.Orders.PrescribedOrders
+public import Nyll.AlgebraicCurves.Divisors.ClassGroup.PicardZero
 
 /-!
 # Generators of the degree-zero Picard group avoiding a finite set
@@ -22,6 +24,8 @@ import Nyll.AlgebraicCurves.Divisors.ClassGroup.PicardZero
 Weak approximation moves a divisor away from any prescribed finite set of places.
 The resulting differences with a fixed place generate the degree-zero Picard group.
 -/
+
+public section
 
 section ProofImplementation
 

@@ -41,6 +41,7 @@ public import Nyll.SchemeTheory.Topology.PullbackSkyscraperClosedDiscrete
 public import Nyll.SchemeTheory.Topology.FiniteProductRestriction
 public import Nyll.SchemeTheory.Topology.SpectralClosedSheafRestriction
 public import Nyll.SchemeTheory.Topology.FppfAlgebraicallyClosedPoint
+public import Nyll.SchemeTheory.Topology.FppfFiniteExtensionPoint
 public import Nyll.SchemeTheory.Topology.RepresentedFppfSurjective
 public import Nyll.SchemeTheory.Topology.FpqcOpenDescent
 

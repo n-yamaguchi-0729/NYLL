@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,16 +12,16 @@ Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theore
 Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
 
-import Nyll.AlgebraicCurves.Foundations.Polynomial.MacaulayMonomials
-import Nyll.AlgebraicCurves.Foundations.Polynomial.MvPolynomialEvalNeZeroMacaulayPowFinrankPieceSupAddLe
-import Nyll.AlgebraicCurves.Foundations.Polynomial.MvPolynomialEvalNeZeroMemMulMemFinrankPieceSupEqMacaulayPow
-import Nyll.AlgebraicCurves.Foundations.Polynomial.MvPolynomialEvalNeZeroMemMulMem
-import Nyll.AlgebraicCurves.Foundations.Polynomial.MvPolynomialSumCMulXMulMemImp
-import Nyll.AlgebraicCurves.Foundations.Polynomial.MacaulayMonomialSubspace
-import Nyll.AlgebraicCurves.Foundations.Polynomial.MvPolynomialFinrankPieceAddTwoEqMacaulayPow
-import Nyll.AlgebraicCurves.Foundations.Polynomial.MvPolynomialFinrankPieceEq
-import Nyll.AlgebraicCurves.Foundations.Polynomial.MvPolynomialFinrankPieceSuccLeMacaulayPow
-import Nyll.AlgebraicCurves.Foundations.Polynomial.MvPolynomialFinrankPieceSupSpanSingletonSuccAddFinrankPieceEq
-import Nyll.AlgebraicCurves.Foundations.Polynomial.MvPolynomialFinrankPieceSuccEqMacaulayPow
-import Nyll.AlgebraicCurves.Foundations.Polynomial.MvPolynomialLeFinrankPiece
-import Nyll.AlgebraicCurves.Foundations.Polynomial.RingHomLaurentSeriesDerivativeEq
+public import Nyll.AlgebraicCurves.Foundations.Polynomial.MacaulayMonomials
+public import Nyll.AlgebraicCurves.Foundations.Polynomial.MvPolynomialEvalNeZeroMacaulayPowFinrankPieceSupAddLe
+public import Nyll.AlgebraicCurves.Foundations.Polynomial.MvPolynomialEvalNeZeroMemMulMemFinrankPieceSupEqMacaulayPow
+public import Nyll.AlgebraicCurves.Foundations.Polynomial.MvPolynomialEvalNeZeroMemMulMem
+public import Nyll.AlgebraicCurves.Foundations.Polynomial.MvPolynomialSumCMulXMulMemImp
+public import Nyll.AlgebraicCurves.Foundations.Polynomial.MacaulayMonomialSubspace
+public import Nyll.AlgebraicCurves.Foundations.Polynomial.MvPolynomialFinrankPieceAddTwoEqMacaulayPow
+public import Nyll.AlgebraicCurves.Foundations.Polynomial.MvPolynomialFinrankPieceEq
+public import Nyll.AlgebraicCurves.Foundations.Polynomial.MvPolynomialFinrankPieceSuccLeMacaulayPow
+public import Nyll.AlgebraicCurves.Foundations.Polynomial.MvPolynomialFinrankPieceSupSpanSingletonSuccAddFinrankPieceEq
+public import Nyll.AlgebraicCurves.Foundations.Polynomial.MvPolynomialFinrankPieceSuccEqMacaulayPow
+public import Nyll.AlgebraicCurves.Foundations.Polynomial.MvPolynomialLeFinrankPiece
+public import Nyll.AlgebraicCurves.Foundations.Polynomial.RingHomLaurentSeriesDerivativeEq

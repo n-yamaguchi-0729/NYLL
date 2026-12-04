@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AlgebraicCurves.Places.Degree.TameRationalCompletedTensorSplitting
-import Nyll.SchemeTheory.Normalization.FormalFieldFiberSplitting
-import Nyll.SchemeTheory.RingTheory.Henselian.FormalSeparableTensorSplitting
+public import Nyll.AlgebraicCurves.Places.Degree.TameRationalCompletedTensorSplitting
+public import Nyll.SchemeTheory.Normalization.FormalFieldFiberSplitting
+public import Nyll.SchemeTheory.RingTheory.Henselian.FormalSeparableTensorSplitting
 
 /-! # The formal fibre of an actual tame completed boundary factor
 
@@ -16,6 +18,8 @@ of the native completed base, over the same Laurent coefficient field.
 The deformation is allowed to be the one constructed from the regular block;
 no separate deformation of the completed source field is chosen here.
 -/
+
+public section
 
 noncomputable section
 

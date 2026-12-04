@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.Boundary.Lattice.RamificationUnit
-import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.LatticeInertiaCoprimality
+public import Nyll.EtaleFundamentalGroups.Kummer.Boundary.Lattice.RamificationUnit
+public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.LatticeInertiaCoprimality
 
 /-!
 # Lattice ramification units on a strict-normal-crossings chart
@@ -15,6 +17,8 @@ split strict-normal-crossings chart.  The chart supplies the prime boundary
 parameters, while association with their product transports the given away
 localization to the boundary product.
 -/
+
+public section
 
 noncomputable section
 

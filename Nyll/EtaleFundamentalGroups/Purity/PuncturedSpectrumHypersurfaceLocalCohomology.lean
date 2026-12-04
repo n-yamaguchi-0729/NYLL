@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Purity.LocalCohomologyProjectiveDimension
-import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumHypersurfaceDisconnectedReduction
+public import Nyll.EtaleFundamentalGroups.Purity.LocalCohomologyProjectiveDimension
+public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumHypersurfaceDisconnectedReduction
 
 /-!
 # Local-cohomology inputs from a disconnected punctured hypersurface
@@ -17,6 +19,8 @@ local-cohomology Mayer--Vietoris argument.  In particular, the intersection
 term vanishes in every degree at least two when the hypersurface parameter is
 regular.
 -/
+
+public section
 
 noncomputable section
 

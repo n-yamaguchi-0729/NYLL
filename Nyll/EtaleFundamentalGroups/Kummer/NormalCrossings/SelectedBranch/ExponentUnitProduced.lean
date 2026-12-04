@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Completions.FiniteEtale.ChosenFactorCoordinates
-import Nyll.SchemeTheory.RingTheory.Ramification.Unramified.FiniteDiagonal
-import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.SelectedBranch.ExponentUnitCompletion
+public import Nyll.EtaleFundamentalGroups.Completions.FiniteEtale.ChosenFactorCoordinates
+public import Nyll.SchemeTheory.RingTheory.Ramification.Unramified.FiniteDiagonal
+public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.SelectedBranch.ExponentUnitCompletion
 
 /-!
 # The canonical diagonal factor of a complete chosen factor
@@ -29,6 +31,8 @@ finite-etale residue-lift direction only; an action of the full radical
 fraction field (or an equivalent normalization-local comparison) is still
 needed to identify such a generic component.
 -/
+
+@[expose] public section
 
 noncomputable section
 

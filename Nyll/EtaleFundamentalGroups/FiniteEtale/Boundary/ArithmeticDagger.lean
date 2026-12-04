@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.FiniteEtale.Integral
-import Nyll.EtaleFundamentalGroups.FiniteEtale.Boundary.GaloisGenericComponents
-import Nyll.EtaleFundamentalGroups.FiniteEtale.Boundary.GaloisStability
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.Integral
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.Boundary.GaloisGenericComponents
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.Boundary.GaloisStability
 
 /-!
 # Arithmetic boundary stability under Galois covers
@@ -16,6 +18,8 @@ connected finite-etale Galois pullback.  In particular, the result includes
 the geometric-integrality clause after every further connected Galois cover.
 Only local Noetherianity is used.
 -/
+
+public section
 
 noncomputable section
 

@@ -33,7 +33,7 @@ universe u
 open AlgebraicGeometry CategoryTheory
 open AlgebraicGeometry.FiniteEtale CategoryTheory.PreGaloisCategory
 open ProCGroups.Abelian
-open Yamaguchi26SolvableCoverings
+open EtaleFundamentalGroups.CartierBoundary AlgebraicGeometry.CartierBoundary
 
 namespace EtaleFundamentalGroups.Cohomology
 
@@ -122,7 +122,7 @@ theorem boundaryFillingAbelianization_ker (E : Component D) :
       (hIclosed.preimage q.continuous_toFun)
   have hkernel : (fundamentalGroupHom D.1.supportComplement.ι point).toMonoidHom.ker =
       boundaryStrictInertiaClosure D hreg point :=
-    ((boundary_quotient_1_1 D hreg).choose_spec Ω point).2
+    ((fundamentalGroupHom_surjective_ker_eq_strictInertiaClosure D hreg).choose_spec Ω point).2
   rw [TopologicalAbelianization.ker_map_of_surjective
     (fundamentalGroupHom D.1.supportComplement.ι point)
     (boundaryComplement_fundamentalGroupHom_surjective D hreg point), hkernel]

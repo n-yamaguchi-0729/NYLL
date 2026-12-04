@@ -1,13 +1,17 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.JacobianVarieties.Generalized.DivisorScalarExtensionClasses
-import Nyll.JacobianVarieties.Generalized.RigidifiedScalarNaturality
+public import Nyll.JacobianVarieties.Generalized.DivisorScalarExtensionClasses
+public import Nyll.JacobianVarieties.Generalized.RigidifiedScalarNaturality
 
 /-! # The actual scalar formula for the boundary under extension of the ground field -/
+
+@[expose] public section
 
 noncomputable section
 

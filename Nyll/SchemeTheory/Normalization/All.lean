@@ -67,6 +67,7 @@ public import Nyll.SchemeTheory.Normalization.GenericChartPoints
 public import Nyll.SchemeTheory.Normalization.IntegralTarget
 public import Nyll.SchemeTheory.Normalization.NormalGenericExtension
 public import Nyll.SchemeTheory.Normalization.OpenGenericExtension
+public import Nyll.SchemeTheory.Normalization.SemilinearNormalizationIndex
 
 /-!
 # Normalization of affine curves

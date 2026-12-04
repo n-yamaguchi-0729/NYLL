@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleCohomology.Descent.RepresentedOverlapMatchingSections
-import Nyll.SchemeTheory.Descent.OverlapActionSections
+public import Nyll.EtaleCohomology.Descent.RepresentedOverlapMatchingSections
+public import Nyll.SchemeTheory.Descent.OverlapActionSections
 
 /-!
 # The original H⁰ matching restriction for a split morphism
@@ -16,6 +18,8 @@ original inverse-image unit map on H⁰. The proof transports the actual
 scheme section construction through the existing represented-section
 equivalence, retaining the original maps.
 -/
+
+public section
 
 noncomputable section
 

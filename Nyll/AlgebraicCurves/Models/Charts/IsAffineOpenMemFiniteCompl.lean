@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -11,12 +13,14 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.Models.Charts.IsAffineOpenMemFinsetField
-import Nyll.AlgebraicCurves.Models.Charts.FiniteComplIsOpen
+public import Nyll.AlgebraicCurves.Models.Charts.IsAffineOpenMemFinsetField
+public import Nyll.AlgebraicCurves.Models.Charts.FiniteComplIsOpen
 
 /-!
 # Exists is Affine Open forall mem and finite compl
 -/
+
+public section
 
 section ProofImplementation
 

@@ -1,10 +1,12 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
-import Nyll.AlgebraicCurves.Models.Rational.RationalConfigurationFiniteExtensionValues
-import Nyll.AlgebraicCurves.Models.Rational.RationalConfigurationBoundaryPlaceOrders
+public import Nyll.AlgebraicCurves.Models.Rational.RationalConfigurationFiniteExtensionValues
+public import Nyll.AlgebraicCurves.Models.Rational.RationalConfigurationBoundaryPlaceOrders
 
 /-! # The retained arithmetic cusp place is the literal original rational place
 
@@ -13,6 +15,8 @@ Consequently the arithmetic place already used by cusp specialization is equal
 to the literal place of the original homogeneous point. Its finite-extension
 value is thus the value used by the actual square-cover boundary labels.
 -/
+
+public section
 
 noncomputable section
 open AlgebraicCurve

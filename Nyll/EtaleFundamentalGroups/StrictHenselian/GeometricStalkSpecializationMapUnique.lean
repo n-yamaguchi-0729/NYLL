@@ -1,10 +1,12 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkSpecializationMap
+public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkSpecializationMap
 
 /-!
 # Uniqueness of the chosen geometric-stalk specialization map
@@ -14,6 +16,8 @@ on the germs of the original pointed étale neighborhoods. This records the
 uniqueness principle separately from the construction and does not assert a
 proper-family fundamental-group comparison.
 -/
+
+public section
 
 noncomputable section
 

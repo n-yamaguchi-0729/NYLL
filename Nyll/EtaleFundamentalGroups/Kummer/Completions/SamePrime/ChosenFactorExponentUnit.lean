@@ -1,13 +1,15 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Completions.FiniteEtale.SamePrimeBoundaryAway
-import Nyll.SchemeTheory.FiniteEtale.Henselian.ChosenLocalizationEtale
-import Nyll.EtaleFundamentalGroups.Kummer.Completions.ChosenFactor.ExponentUnit.BoundaryAway
-import Nyll.EtaleFundamentalGroups.Kummer.Completions.ChosenFactor.ExponentUnit.PrimeOrUnit
+public import Nyll.EtaleFundamentalGroups.Completions.FiniteEtale.SamePrimeBoundaryAway
+public import Nyll.SchemeTheory.FiniteEtale.Henselian.ChosenLocalizationEtale
+public import Nyll.EtaleFundamentalGroups.Kummer.Completions.ChosenFactor.ExponentUnit.BoundaryAway
+public import Nyll.EtaleFundamentalGroups.Kummer.Completions.ChosenFactor.ExponentUnit.PrimeOrUnit
 
 /-!
 # Exponent units from the literal same-prime completion factor
@@ -24,6 +26,8 @@ selected normalization prime or generic-fibre component.  The only prime
 used below is the mapped source prime, and the only local factor is its
 localization.
 -/
+
+public section
 
 noncomputable section
 

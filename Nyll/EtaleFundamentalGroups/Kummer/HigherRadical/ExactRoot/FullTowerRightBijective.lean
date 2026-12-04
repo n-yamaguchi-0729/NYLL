@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.GenericTensor.Refinement.RightBijective
-import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.FixedComponent.SecondStageRightBijective
-import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.Exact.FixedTensorComponentBijective
+public import Nyll.EtaleFundamentalGroups.Kummer.GenericTensor.Refinement.RightBijective
+public import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.FixedComponent.SecondStageRightBijective
+public import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.Exact.FixedTensorComponentBijective
 
 /-!
 # Right coordinates in the exact-root full tensor tower
@@ -25,6 +27,8 @@ then recovers the original final ideal and preserves the literal right
 coordinate.
 -/
 
+public section
+
 noncomputable section
 
 open scoped TensorProduct
@@ -37,7 +41,9 @@ open ValuationTheory.DiscreteValuationField.ValuedExtension
 
 universe uK uV uF uOmega uWOmega uL uWL
 
-private theorem finiteDimensional_targetField_fullTower
+/-- A finite extension of valuation subrings induces a finite-dimensional extension of
+their fraction fields. -/
+theorem finiteDimensional_targetField_fullTower
     {K : Type uK} {L : Type uL}
     [Field K] [Field L] [Algebra K L]
     (base : DVF.{uK, uV} K) (target : DVF.{uL, uWL} L)

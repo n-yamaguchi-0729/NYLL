@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AlgebraicCurves.Divisors.Degree.FiniteTypePoleBound
-import Nyll.AlgebraicCurves.Divisors.Degree.UnitriangularRamifiedDescent
+public import Nyll.AlgebraicCurves.Divisors.Degree.FiniteTypePoleBound
+public import Nyll.AlgebraicCurves.Divisors.Degree.UnitriangularRamifiedDescent
 
 /-! # A uniform conductor for an actual unitriangular matrix
 
@@ -18,6 +20,8 @@ entry pole sets. Embeddings may repeat, so product multiplicities are retained.
 This constructs a matrix conductor; it does not assume or assert a faithful
 representation of an arbitrary algebraic group.
 -/
+
+public section
 
 noncomputable section
 

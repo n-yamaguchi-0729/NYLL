@@ -23,6 +23,9 @@ public import Nyll.ValuedFieldTheory.LocalField.DiscreteValuationField.MixedChar
 public import Nyll.ValuedFieldTheory.LocalField.DiscreteValuationField.Norm.All
 public import Nyll.ValuedFieldTheory.LocalField.DiscreteValuationField.NormFiltration
 public import Nyll.ValuedFieldTheory.LocalField.DiscreteValuationField.PadicField
+public import Nyll.ValuedFieldTheory.LocalField.DiscreteValuationField.PadicResidueIndependence
+public import Nyll.ValuedFieldTheory.LocalField.DiscreteValuationField.PadicPrimeValuation
+public import Nyll.ValuedFieldTheory.LocalField.DiscreteValuationField.SmoothPadicLift
 public import Nyll.ValuedFieldTheory.LocalField.DiscreteValuationField.PadicLinearOfContinuous
 public import Nyll.ValuedFieldTheory.LocalField.DiscreteValuationField.PadicModuleStructure
 public import Nyll.ValuedFieldTheory.LocalField.DiscreteValuationField.PadicPowerIndex

@@ -33,6 +33,8 @@ public import Nyll.SchemeTheory.FiniteEtale.Algebra.PrimeRigidity
 /- Canonical aggregate for SchemeTheory.FiniteEtale.Algebra. -/
 public import Nyll.SchemeTheory.FiniteEtale.Algebra.PointSpecialization
 public import Nyll.SchemeTheory.FiniteEtale.Algebra.PointSpecializationNaturality
+public import Nyll.SchemeTheory.FiniteEtale.Algebra.IntegralPointResidue
+public import Nyll.SchemeTheory.FiniteEtale.Algebra.InvariantPointDescent
 public import Nyll.SchemeTheory.FiniteEtale.Algebra.FiniteGeometricallyReducedEtale
 public import Nyll.SchemeTheory.FiniteEtale.Algebra.FiniteSplitIdempotentSurjectivity
 public import Nyll.SchemeTheory.FiniteEtale.Algebra.LocalEtaleFromClosedFiber
@@ -43,3 +45,4 @@ public import Nyll.SchemeTheory.FiniteEtale.Algebra.UniversalHomeomorphismAlgHom
 public import Nyll.SchemeTheory.FiniteEtale.Algebra.FiniteRadicialEssentialSurjectivity
 public import Nyll.SchemeTheory.FiniteEtale.Algebra.IntegralRadicialEssentialSurjectivity
 public import Nyll.SchemeTheory.FiniteEtale.Algebra.EtaleSplitting
+public import Nyll.SchemeTheory.FiniteEtale.Algebra.FiniteEtaleFamilySplittingField

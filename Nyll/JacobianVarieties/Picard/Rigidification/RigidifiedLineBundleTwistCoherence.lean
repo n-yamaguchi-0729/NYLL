@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -20,9 +22,9 @@ New three-section comparison using the existing adapted inverse-line-bundle cons
 identified in the upstream notice above.
 -/
 
-import Nyll.AlgebraicCurves.Geometry.Picard.Rigidification.ChangeRigidification
-import Nyll.JacobianVarieties.Picard.Representability.InversePairSections
-import Nyll.SchemeTheory.CategoryTheory.TensorInverseIso
+public import Nyll.AlgebraicCurves.Geometry.Picard.Rigidification.ChangeRigidification
+public import Nyll.JacobianVarieties.Picard.Representability.InversePairSections
+public import Nyll.SchemeTheory.CategoryTheory.TensorInverseIso
 
 /-!
 # Composition of changes of rigidifying section
@@ -30,6 +32,8 @@ import Nyll.SchemeTheory.CategoryTheory.TensorInverseIso
 The tensor inverses chosen for two successive changes combine to a tensor inverse
 for the direct change. Their evaluation maps give the required line-bundle isomorphism.
 -/
+
+public section
 
 open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
 open AlgebraicGeometry AlgebraicGeometry.RelPicard NeronModelInfra

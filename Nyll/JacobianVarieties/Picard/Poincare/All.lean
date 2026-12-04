@@ -1,16 +1,23 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.JacobianVarieties.Picard.Poincare.PicardRepresentabilityPoincarePullbackCompIsoRigidifyNorm
-import Nyll.JacobianVarieties.Picard.Poincare.PicardRepresentabilityPoincarePullbackIsoRigidifyNormBaseChange
-import Nyll.JacobianVarieties.Picard.Poincare.PicardRepresentabilityPoincarePullbackPostCompIsoPullback
-import Nyll.JacobianVarieties.Picard.Poincare.PicardRepresentabilityPoincarePullbackPowIsoTensorPow
-import Nyll.JacobianVarieties.Picard.Poincare.PoincareDegreeZeroPointSumPullback
-import Nyll.JacobianVarieties.Picard.Poincare.PoincareNormMultiplication
-import Nyll.JacobianVarieties.Picard.Poincare.PoincareNormZeroSectionTriviality
-import Nyll.JacobianVarieties.Picard.Poincare.PoincarePointDifferencePullback
-import Nyll.JacobianVarieties.Picard.Poincare.PoincarePullbackIsoLineBundleTensorIdealModule
-import Nyll.JacobianVarieties.Picard.Poincare.PoincarePullbackPostcomposition
+public import Nyll.JacobianVarieties.Picard.Poincare.PicardRepresentabilityPoincarePullbackCompIsoRigidifyNorm
+public import Nyll.JacobianVarieties.Picard.Poincare.PicardRepresentabilityPoincarePullbackIsoRigidifyNormBaseChange
+public import Nyll.JacobianVarieties.Picard.Poincare.PicardRepresentabilityPoincarePullbackPostCompIsoPullback
+public import Nyll.JacobianVarieties.Picard.Poincare.PicardRepresentabilityPoincarePullbackPowIsoTensorPow
+public import Nyll.JacobianVarieties.Picard.Poincare.PoincareDegreeZeroPointSumPullback
+public import Nyll.JacobianVarieties.Picard.Poincare.PoincareNormMultiplication
+public import Nyll.JacobianVarieties.Picard.Poincare.PoincareNormZeroSectionTriviality
+public import Nyll.JacobianVarieties.Picard.Poincare.PoincarePointDifferencePullback
+public import Nyll.JacobianVarieties.Picard.Poincare.PoincarePullbackIsoLineBundleTensorIdealModule
+public import Nyll.JacobianVarieties.Picard.Poincare.PoincarePullbackPostcomposition
+public import Nyll.JacobianVarieties.Picard.Poincare.ClosedFiberPicardRoot
+public import Nyll.JacobianVarieties.Picard.Poincare.ClosedFiberBundleRoot
+public import Nyll.JacobianVarieties.Picard.Poincare.ClosedFiberBundleRootComparison
+public import Nyll.JacobianVarieties.Picard.Poincare.HorizontalDivisorRoot
+public import Nyll.JacobianVarieties.Picard.Poincare.HorizontalSignedDivisorProduct

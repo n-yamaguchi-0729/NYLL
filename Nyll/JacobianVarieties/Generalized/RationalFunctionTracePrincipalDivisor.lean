@@ -198,6 +198,7 @@ private theorem invertibleIdeal_value_congr
   subst J
   rfl
 
+omit [IsAlgClosed K] in
 private theorem cartierModulus_pow (M : CurveModel K F)
     (I : M.C.IdealSheafData) (hI : I.IsInvertible) (n : ℕ) :
     M.cartierModulus (I ^ n) (hI.pow n) = n • M.cartierModulus I hI := by

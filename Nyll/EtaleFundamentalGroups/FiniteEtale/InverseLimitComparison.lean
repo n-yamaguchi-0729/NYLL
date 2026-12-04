@@ -1,13 +1,15 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.FiniteEtale.InverseLimitFundamentalGroupSystem
-import Nyll.EtaleFundamentalGroups.FiniteEtale.InverseLimitEventualHom
-import Nyll.SchemeTheory.FiniteEtale.InverseLimitModel
-import Nyll.ProCGroups.Topologies.ContinuousMulEquiv
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.InverseLimitFundamentalGroupSystem
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.InverseLimitEventualHom
+public import Nyll.SchemeTheory.FiniteEtale.InverseLimitModel
+public import Nyll.ProCGroups.Topologies.ContinuousMulEquiv
 
 /-!
 # Fundamental groups of the original qcqs inverse limit
@@ -17,6 +19,8 @@ automorphism assembly.  The resulting bijection is the already-constructed
 comparison whose coordinates are the original fundamental-group maps.
 Compactness upgrades that same comparison to a topological group isomorphism.
 -/
+
+@[expose] public section
 
 noncomputable section
 

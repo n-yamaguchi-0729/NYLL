@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Purity.Local.DimensionOne
-import Nyll.SchemeTheory.AbhyankarLemma.Geometry.Basic
+public import Nyll.EtaleFundamentalGroups.Purity.Local.DimensionOne
+public import Nyll.SchemeTheory.AbhyankarLemma.Geometry.Basic
 
 /-!
 # The finite-etale consequence of DVR Abhyankar
@@ -17,6 +19,8 @@ domain, and the compositum normalization is finite and torsion-free over it.
 Consequently the extension is flat, so dimension-one purity upgrades the
 pointwise conclusion to a finite-etale algebra.
 -/
+
+public section
 
 noncomputable section
 

@@ -14,5 +14,6 @@ public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.KernelPair
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.EndDegree
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.AlgebraicPoints
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.AlgebraicPointsBaseChange
+public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.TowerPointComparison
 
 /-! General relative group laws, their fibers and algebraic points. -/

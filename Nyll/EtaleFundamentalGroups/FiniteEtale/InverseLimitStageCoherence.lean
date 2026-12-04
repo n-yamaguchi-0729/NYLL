@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
-import Nyll.EtaleFundamentalGroups.FiniteEtale.InverseLimitStages
-import Nyll.SchemeTheory.FiniteEtale.BaseChange.PullbackIdentity
+public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.InverseLimitStages
+public import Nyll.SchemeTheory.FiniteEtale.BaseChange.PullbackIdentity
 
 /-!
 # Coherence of the actual stage cocone
@@ -16,6 +18,8 @@ composition isomorphisms of pullback.  Applying the localization functor
 therefore gives the actual coherent cocone used in its 2-colimit
 presentation.
 -/
+
+public section
 
 noncomputable section
 

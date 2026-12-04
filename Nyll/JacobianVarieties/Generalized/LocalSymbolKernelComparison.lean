@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.JacobianVarieties.Generalized.UniversalFactorLocalSymbol
-import Nyll.JacobianVarieties.Generalized.DivisorClassTransitionPoints
-import Nyll.JacobianVarieties.Generalized.LocalUnitKernel
+public import Nyll.JacobianVarieties.Generalized.UniversalFactorLocalSymbol
+public import Nyll.JacobianVarieties.Generalized.DivisorClassTransitionPoints
+public import Nyll.JacobianVarieties.Generalized.LocalUnitKernel
 
 /-! # Local symbols on the actual empty-modulus transition kernel
 
@@ -16,6 +18,8 @@ group factor evaluates that point by the negative sum of local symbols.
 Isolated full jets then identify vanishing on the entire transition kernel
 with vanishing of each local symbol on local units at the modulus places.
 -/
+
+public section
 
 noncomputable section
 

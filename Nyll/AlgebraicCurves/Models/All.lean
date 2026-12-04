@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,26 +12,26 @@ Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theore
 Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
 
-import Nyll.AlgebraicCurves.Models.Charts.All
-import Nyll.AlgebraicCurves.Models.ConstantExtension.All
-import Nyll.AlgebraicCurves.Models.Construction.All
-import Nyll.AlgebraicCurves.Models.Divisors.All
-import Nyll.AlgebraicCurves.Models.EqGenusFFEllSubEllEq
-import Nyll.AlgebraicCurves.Models.FiniteFlatFinitePresentationSurjective
-import Nyll.AlgebraicCurves.Models.FinrankH0SectionsOfInvModuleProdKerTensorModuleProdKerEqEll
-import Nyll.AlgebraicCurves.Models.FinrankH1SectionsOfUnitEqZeroFinrankH0EqOne
-import Nyll.AlgebraicCurves.Models.FunctionFields.All
-import Nyll.AlgebraicCurves.Models.Gluing.All
-import Nyll.AlgebraicCurves.Models.IrreducibleSpaceTopologicalKrullDimPullbackEqOne
-import Nyll.AlgebraicCurves.Models.LocalGeometry.All
-import Nyll.AlgebraicCurves.Models.Points.All
-import Nyll.AlgebraicCurves.Models.Ramification.All
-import Nyll.AlgebraicCurves.Models.Rational.All
-import Nyll.AlgebraicCurves.Models.Sections.All
-import Nyll.AlgebraicCurves.Models.SumMulEqZeroSumMulEqZero
-import Nyll.AlgebraicCurves.Models.Kummer.All
-import Nyll.AlgebraicCurves.Models.ConstantFrobeniusEmbedding
-import Nyll.AlgebraicCurves.Models.ConstantPointPlace
-import Nyll.AlgebraicCurves.Models.EtaleClosedPoints
-import Nyll.AlgebraicCurves.Models.EtaleOfRamification
-import Nyll.AlgebraicCurves.Models.SemilinearFunctionFieldIso
+public import Nyll.AlgebraicCurves.Models.Charts.All
+public import Nyll.AlgebraicCurves.Models.ConstantExtension.All
+public import Nyll.AlgebraicCurves.Models.Construction.All
+public import Nyll.AlgebraicCurves.Models.Divisors.All
+public import Nyll.AlgebraicCurves.Models.EqGenusFFEllSubEllEq
+public import Nyll.AlgebraicCurves.Models.FiniteFlatFinitePresentationSurjective
+public import Nyll.AlgebraicCurves.Models.FinrankH0SectionsOfInvModuleProdKerTensorModuleProdKerEqEll
+public import Nyll.AlgebraicCurves.Models.FinrankH1SectionsOfUnitEqZeroFinrankH0EqOne
+public import Nyll.AlgebraicCurves.Models.FunctionFields.All
+public import Nyll.AlgebraicCurves.Models.Gluing.All
+public import Nyll.AlgebraicCurves.Models.IrreducibleSpaceTopologicalKrullDimPullbackEqOne
+public import Nyll.AlgebraicCurves.Models.LocalGeometry.All
+public import Nyll.AlgebraicCurves.Models.Points.All
+public import Nyll.AlgebraicCurves.Models.Ramification.All
+public import Nyll.AlgebraicCurves.Models.Rational.All
+public import Nyll.AlgebraicCurves.Models.Sections.All
+public import Nyll.AlgebraicCurves.Models.SumMulEqZeroSumMulEqZero
+public import Nyll.AlgebraicCurves.Models.Kummer.All
+public import Nyll.AlgebraicCurves.Models.ConstantFrobeniusEmbedding
+public import Nyll.AlgebraicCurves.Models.ConstantPointPlace
+public import Nyll.AlgebraicCurves.Models.EtaleClosedPoints
+public import Nyll.AlgebraicCurves.Models.EtaleOfRamification
+public import Nyll.AlgebraicCurves.Models.SemilinearFunctionFieldIso

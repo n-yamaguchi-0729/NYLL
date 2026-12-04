@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -12,12 +14,12 @@ Authors of the composition proof: Naganori Yamaguchi (assisted by OpenAI Codex)
 https://github.com/n-yamaguchi-0729
 -/
 
-import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.Pullback
-import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Representation
-import Nyll.AlgebraicCurves.Geometry.Picard.Rigidification.ChangeRigidification
-import Nyll.JacobianVarieties.Picard.Representability.InversePairIso
-import Nyll.SchemeTheory.CategoryTheory.TensorInverseIso
-import Nyll.SchemeTheory.Modules.Tensor.PullbackMonoidal
+public import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.Pullback
+public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Representation
+public import Nyll.AlgebraicCurves.Geometry.Picard.Rigidification.ChangeRigidification
+public import Nyll.JacobianVarieties.Picard.Representability.InversePairIso
+public import Nyll.SchemeTheory.CategoryTheory.TensorInverseIso
+public import Nyll.SchemeTheory.Modules.Tensor.PullbackMonoidal
 
 /-!
 # Composition of curve and rigidifying-section comparisons
@@ -26,6 +28,8 @@ The tensor corrections for two curve isomorphisms combine into the correction fo
 their composite. Classification of the resulting families proves the cocycle equation
 for the actual comparison morphisms over any commutative base ring.
 -/
+
+public section
 
 universe u
 

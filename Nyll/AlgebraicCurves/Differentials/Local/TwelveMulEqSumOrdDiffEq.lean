@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,11 +12,13 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.Differentials.Basic
+public import Nyll.AlgebraicCurves.Differentials.Basic
 
 /-!
 # Twelve mul eq of sum ord Diff eq
 -/
+
+public section
 
 section ProofImplementation
 

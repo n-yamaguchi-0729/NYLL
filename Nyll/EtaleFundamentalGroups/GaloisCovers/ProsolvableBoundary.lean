@@ -1,21 +1,24 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.GaloisCovers.OpenImmersionPullbackModel
-import Nyll.EtaleFundamentalGroups.GeometricFiber.OpenImmersionSurjective
-import Nyll.ProCGroups.FiniteGroups.StandardClasses
-import Nyll.ProCGroups.ProC.MaximalQuotients.ResidualCore
+public import Nyll.EtaleFundamentalGroups.GaloisCovers.OpenImmersionPullbackModel
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.OpenImmersionSurjective
+public import Nyll.ProCGroups.FiniteGroups.StandardClasses
+public import Nyll.ProCGroups.ProC.MaximalQuotients.ResidualCore
 
 /-!
 # Prosolvable comparison across divisor complements
 
-This file assembles the group-theoretic endpoint of the boundary argument.
-The geometric normalization-extension input is kept private until the purity
-theorem producing it is available.
+This file assembles the group-theoretic endpoint of the boundary argument
+from actual finite-etale extension objects on the open-normal pullback models.
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -28,8 +31,10 @@ namespace AlgebraicGeometry.FiniteEtale
 
 universe u
 
-private noncomputable def
-    prosolvableResidualQuotientContinuousMulEquiv_of_pullbackModel_extensions
+/-- Actual extensions of all finite abelian covers over the geometric
+open-normal pullback models identify the maximal prosolvable quotients across
+the boundary complement. -/
+noncomputable def prosolvableBoundaryEquivOfPullbackModelExtensions
     {X : Scheme.{u}} [IsIntegral X] [IsNormalIntegral X]
     [IsLocallyNoetherian X]
     (D : X.EffectiveCartierDivisor)

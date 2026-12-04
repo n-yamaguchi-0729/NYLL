@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,16 +12,17 @@ Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theore
 Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
 
-import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.BaseChange.All
-import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Bases.All
-import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Duality.All
-import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.EqGenusFFEllSubEllEq
-import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Genus.All
-import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.GenusFFSubOneEqSplittingFieldDvdOrd
-import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.GenusFFSubOneEqSplittingFieldDvdOrdNatCastNeZero
-import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.GenusRiemannIndexCurve
-import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Index.All
-import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.LocalSections.All
-import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.OpenBoundary
-import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Spaces.All
-import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Tsen
+public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.BaseChange.All
+public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Bases.All
+public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Duality.All
+public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.EqGenusFFEllSubEllEq
+public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Genus.All
+public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.GenusFFSubOneEqSplittingFieldDvdOrd
+public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.GenusFFSubOneEqSplittingFieldDvdOrdNatCastNeZero
+public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.GenusRiemannIndexCurve
+public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Index.All
+public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.LocalSections.All
+public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.OpenBoundary
+public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Spaces.All
+public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Tsen
+public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.TameOpenEuler

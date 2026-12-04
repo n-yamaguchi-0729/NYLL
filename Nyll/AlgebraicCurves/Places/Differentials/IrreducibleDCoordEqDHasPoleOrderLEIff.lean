@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -11,11 +13,13 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.Cohomology.LogDeRham
+public import Nyll.AlgebraicCurves.Cohomology.LogDeRham
 
 /-!
 # Place exists irreducible d Coord eq D and has Pole Order LE iff
 -/
+
+public section
 
 section ProofImplementation
 

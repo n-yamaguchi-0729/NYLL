@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,21 +12,23 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
-import Nyll.AlgebraicCurves.Divisors.ConstantExtension.ConstantDescent
-import Nyll.AlgebraicCurves.Divisors.Principal.PrincipalHom
-import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
-import Nyll.AlgebraicCurves.Cohomology.Adelic.Index
-import Nyll.AlgebraicCurves.Divisors.Maps.Semilinear
-import Nyll.AlgebraicCurves.Places.ConstantExtension.ComapAlgebraMapEqConstantExtension
-import Nyll.AlgebraicCurves.Divisors.ConstantExtension.PrincipalConstantExtension
-import Nyll.AlgebraicCurves.Places.Orders.OrdNegTranscendental
-import Nyll.SchemeTheory.FunctionFields.AlgClosedAlgEquivApplyEqAddAlgebraMap
-import Nyll.AlgebraicCurves.Divisors.Semilinear.BaseAutEqConstantExtension
+public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
+public import Nyll.AlgebraicCurves.Divisors.ConstantExtension.ConstantDescent
+public import Nyll.AlgebraicCurves.Divisors.Principal.PrincipalHom
+public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
+public import Nyll.AlgebraicCurves.Cohomology.Adelic.Index
+public import Nyll.AlgebraicCurves.Divisors.Maps.Semilinear
+public import Nyll.AlgebraicCurves.Places.ConstantExtension.ComapAlgebraMapEqConstantExtension
+public import Nyll.AlgebraicCurves.Divisors.ConstantExtension.PrincipalConstantExtension
+public import Nyll.AlgebraicCurves.Places.Orders.OrdNegTranscendental
+public import Nyll.SchemeTheory.FunctionFields.AlgClosedAlgEquivApplyEqAddAlgebraMap
+public import Nyll.AlgebraicCurves.Divisors.Semilinear.BaseAutEqConstantExtension
 
 /-!
 # Divisor exists torsion descent of constant Field Extension of finite
 -/
+
+@[expose] public section
 
 section ProofImplementation
 

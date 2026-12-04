@@ -16,10 +16,10 @@ public import Mathlib.AlgebraicGeometry.ResidueField
 /-!
 # The canonical strict local model at a boundary component
 
-The shared component generic point and the manuscript component point agree
+The shared component generic point and the point of the reduced component agree
 by the proved generic-point equation. Transporting the actual local-ring
 results along that equation gives the domain and DVR structures used here.
-All strict-local maps use the manuscript's original component point and
+All strict-local maps use the point of the reduced component and
 its original residue-field algebraic closure.
 -/
 
@@ -32,7 +32,9 @@ universe u
 open AlgebraicGeometry CategoryTheory
 open EtaleFundamentalGroups EtaleFundamentalGroups.StrictHenselian
 
-namespace Yamaguchi26SolvableCoverings
+open AlgebraicGeometry.CartierBoundary
+
+namespace EtaleFundamentalGroups.CartierBoundary
 
 variable {X : Scheme.{u}} [IsLocallyNoetherian X]
 
@@ -123,4 +125,4 @@ def boundaryStrictGenericPoint
   exact Spec.map (CommRingCat.ofHom (algebraMap (boundaryStrictFractionField D E)
     (AlgebraicClosure (boundaryStrictFractionField D E))))
 
-end Yamaguchi26SolvableCoverings
+end EtaleFundamentalGroups.CartierBoundary

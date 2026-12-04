@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,17 +12,19 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
-import Nyll.AlgebraicCurves.Differentials.Maps.Maps
-import Nyll.AlgebraicCurves.Differentials.Basic
-import Nyll.AlgebraicCurves.Differentials.Trace.Trace
-import Nyll.AlgebraicCurves.Differentials.Trace.TraceDiffInvSmulDEqInvNormSmulDNorm
-import Nyll.AlgebraicCurves.Differentials.Trace.TraceDiffApply
-import Nyll.AlgebraicCurves.Places.Basic
+public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
+public import Nyll.AlgebraicCurves.Differentials.Maps.Maps
+public import Nyll.AlgebraicCurves.Differentials.Basic
+public import Nyll.AlgebraicCurves.Differentials.Trace.Trace
+public import Nyll.AlgebraicCurves.Differentials.Trace.TraceDiffInvSmulDEqInvNormSmulDNorm
+public import Nyll.AlgebraicCurves.Differentials.Trace.TraceDiffApply
+public import Nyll.AlgebraicCurves.Places.Basic
 
 /-!
 # Divisor correspondence eq ord norm and dlog norm eq trace Along pullback Along
 -/
+
+public section
 
 section ProofImplementation
 

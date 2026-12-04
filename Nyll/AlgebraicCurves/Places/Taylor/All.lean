@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,12 +12,12 @@ Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theore
 Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
 
-import Nyll.AlgebraicCurves.Places.Taylor.DerivationCoefficients
-import Nyll.AlgebraicCurves.Places.Taylor.DetTaylorCoeffMulEqProdEvalAtMulDetJetMatrix
-import Nyll.AlgebraicCurves.Places.Taylor.EqTaylorCoeffInvSumAntidiagonalEq
-import Nyll.AlgebraicCurves.Places.Taylor.IsConfluentPatternEqLtJetMult
-import Nyll.AlgebraicCurves.Places.Taylor.PDigitsUnique
-import Nyll.AlgebraicCurves.Places.Taylor.Taylor
-import Nyll.AlgebraicCurves.Places.Taylor.TaylorPolynomial
-import Nyll.AlgebraicCurves.Places.Taylor.UniquePDigitsDNeZero
-import Nyll.AlgebraicCurves.Places.Taylor.UniquePDigitsTranscendental
+public import Nyll.AlgebraicCurves.Places.Taylor.DerivationCoefficients
+public import Nyll.AlgebraicCurves.Places.Taylor.DetTaylorCoeffMulEqProdEvalAtMulDetJetMatrix
+public import Nyll.AlgebraicCurves.Places.Taylor.EqTaylorCoeffInvSumAntidiagonalEq
+public import Nyll.AlgebraicCurves.Places.Taylor.IsConfluentPatternEqLtJetMult
+public import Nyll.AlgebraicCurves.Places.Taylor.PDigitsUnique
+public import Nyll.AlgebraicCurves.Places.Taylor.Taylor
+public import Nyll.AlgebraicCurves.Places.Taylor.TaylorPolynomial
+public import Nyll.AlgebraicCurves.Places.Taylor.UniquePDigitsDNeZero
+public import Nyll.AlgebraicCurves.Places.Taylor.UniquePDigitsTranscendental

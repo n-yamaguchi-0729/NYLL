@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,22 +12,22 @@ Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theore
 Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
 
-import Nyll.AlgebraicCurves.FunctionFields.AevalSubMemSmulIsMaximal
-import Nyll.AlgebraicCurves.FunctionFields.AlgEquivCompEqKerEq
-import Nyll.AlgebraicCurves.FunctionFields.CartierMapEqMapCartier
-import Nyll.AlgebraicCurves.FunctionFields.CentreFiniteSetOfCentre
-import Nyll.AlgebraicCurves.FunctionFields.Constants.All
-import Nyll.AlgebraicCurves.FunctionFields.EllNsmulEqAlgClosed
-import Nyll.AlgebraicCurves.FunctionFields.Extensions.All
-import Nyll.AlgebraicCurves.FunctionFields.FiniteCardTorsionLePowFinrank
-import Nyll.AlgebraicCurves.FunctionFields.InfiniteSetOfIsClosedSingleton
-import Nyll.AlgebraicCurves.FunctionFields.IsRegularAtMapIsRegularAt
-import Nyll.AlgebraicCurves.FunctionFields.Kummer.All
-import Nyll.AlgebraicCurves.FunctionFields.LinearAlgebra.All
-import Nyll.AlgebraicCurves.FunctionFields.NormTrace.All
-import Nyll.AlgebraicCurves.FunctionFields.Rational.All
-import Nyll.AlgebraicCurves.FunctionFields.SurjectiveKerPiSpanMulQuotient
-import Nyll.AlgebraicCurves.FunctionFields.Transcendence.All
-import Nyll.AlgebraicCurves.FunctionFields.Tsen.All
-import Nyll.AlgebraicCurves.FunctionFields.ConstantPullbackCompositum
-import Nyll.AlgebraicCurves.FunctionFields.ConstantPullbackGeneration
+public import Nyll.AlgebraicCurves.FunctionFields.AevalSubMemSmulIsMaximal
+public import Nyll.AlgebraicCurves.FunctionFields.AlgEquivCompEqKerEq
+public import Nyll.AlgebraicCurves.FunctionFields.CartierMapEqMapCartier
+public import Nyll.AlgebraicCurves.FunctionFields.CentreFiniteSetOfCentre
+public import Nyll.AlgebraicCurves.FunctionFields.Constants.All
+public import Nyll.AlgebraicCurves.FunctionFields.EllNsmulEqAlgClosed
+public import Nyll.AlgebraicCurves.FunctionFields.Extensions.All
+public import Nyll.AlgebraicCurves.FunctionFields.FiniteCardTorsionLePowFinrank
+public import Nyll.AlgebraicCurves.FunctionFields.InfiniteSetOfIsClosedSingleton
+public import Nyll.AlgebraicCurves.FunctionFields.IsRegularAtMapIsRegularAt
+public import Nyll.AlgebraicCurves.FunctionFields.Kummer.All
+public import Nyll.AlgebraicCurves.FunctionFields.LinearAlgebra.All
+public import Nyll.AlgebraicCurves.FunctionFields.NormTrace.All
+public import Nyll.AlgebraicCurves.FunctionFields.Rational.All
+public import Nyll.AlgebraicCurves.FunctionFields.SurjectiveKerPiSpanMulQuotient
+public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.All
+public import Nyll.AlgebraicCurves.FunctionFields.Tsen.All
+public import Nyll.AlgebraicCurves.FunctionFields.ConstantPullbackCompositum
+public import Nyll.AlgebraicCurves.FunctionFields.ConstantPullbackGeneration

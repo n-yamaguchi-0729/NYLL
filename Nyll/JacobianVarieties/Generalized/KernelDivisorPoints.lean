@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.JacobianVarieties.Generalized.DivisorClassTransitionPoints
-import Nyll.JacobianVarieties.Generalized.ModulusTransitionTorsor
+public import Nyll.JacobianVarieties.Generalized.DivisorClassTransitionPoints
+public import Nyll.JacobianVarieties.Generalized.ModulusTransitionTorsor
 
 /-! # Divisor classes and points of the actual ordinary-projection fibre
 
@@ -14,6 +16,8 @@ points. On a geometric curve model, the full divisor-class comparison
 identifies these actual fibre points with the kernel of forgetting the
 modulus on divisor classes.
 -/
+
+@[expose] public section
 
 noncomputable section
 

@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,16 +12,16 @@ Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theore
 Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
 
-import Nyll.JacobianVarieties.Albanese.All
-import Nyll.JacobianVarieties.Autoduality.All
-import Nyll.JacobianVarieties.Generalized.All
-import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.All
-import Nyll.JacobianVarieties.Pic0.All
-import Nyll.JacobianVarieties.Picard.All
-import Nyll.JacobianVarieties.WeilPairing.All
-import Nyll.JacobianVarieties.Kummer.All
+public import Nyll.JacobianVarieties.Albanese.All
+public import Nyll.JacobianVarieties.Autoduality.All
+public import Nyll.JacobianVarieties.Generalized.All
+public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.All
+public import Nyll.JacobianVarieties.Pic0.All
+public import Nyll.JacobianVarieties.Picard.All
+public import Nyll.JacobianVarieties.WeilPairing.All
+public import Nyll.JacobianVarieties.Kummer.All
 
-import Nyll.JacobianVarieties.JacobianChallenge
+public import Nyll.JacobianVarieties.JacobianChallenge
 
 /-!
 # Jacobian varieties

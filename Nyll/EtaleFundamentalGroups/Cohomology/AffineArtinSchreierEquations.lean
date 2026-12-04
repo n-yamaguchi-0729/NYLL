@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Cohomology.AffineArtinSchreierCharacters
-import Nyll.GaloisCohomology.GroupTheory.FiniteTorsorInvariants
+public import Nyll.EtaleFundamentalGroups.Cohomology.AffineArtinSchreierCharacters
+public import Nyll.GaloisCohomology.GroupTheory.FiniteTorsorInvariants
 
 /-!
 # Artin–Schreier equations from an affine torsor
@@ -16,6 +18,8 @@ specified finite deck group is represented by an actual Artin–Schreier
 equation over the original base ring. Neither a trace-one element nor an
 invariant-ring comparison is an extra hypothesis of the final statement.
 -/
+
+public section
 
 noncomputable section
 

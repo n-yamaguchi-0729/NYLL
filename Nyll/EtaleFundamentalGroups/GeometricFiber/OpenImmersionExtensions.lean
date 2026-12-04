@@ -1,13 +1,15 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.GeometricFiber.Injectivity
-import Nyll.EtaleFundamentalGroups.GeometricFiber.OpenImmersionSurjective
-import Nyll.EtaleFundamentalGroups.GaloisCovers.ExtendedQuotientKernel
-import Nyll.ProCGroups.Topologies.ContinuousMulEquiv
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.Injectivity
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.OpenImmersionSurjective
+public import Nyll.EtaleFundamentalGroups.GaloisCovers.ExtendedQuotientKernel
+public import Nyll.ProCGroups.Topologies.ContinuousMulEquiv
 
 /-!
 # Fundamental-group equivalences from finite-etale extensions
@@ -19,6 +21,8 @@ the open immersion, pullback is essentially surjective and the same map is
 injective.  Compact-to-Hausdorff continuity then upgrades that specific map
 to a continuous multiplicative equivalence.
 -/
+
+@[expose] public section
 
 noncomputable section
 

@@ -30,7 +30,9 @@ open AlgebraicGeometry CategoryTheory
 open AlgebraicGeometry.FiniteEtale CategoryTheory.PreGaloisCategory
 open EtaleFundamentalGroups
 
-namespace Yamaguchi26SolvableCoverings
+open AlgebraicGeometry.CartierBoundary
+
+namespace EtaleFundamentalGroups.CartierBoundary
 
 variable {X : Scheme.{u}} [IsLocallyNoetherian X]
 
@@ -80,4 +82,4 @@ theorem kernel_le_boundaryUnramifiedKernelIntersection
   intro W hW w hU
   exact hg W hW w (exists_finiteEtale_extension_of_boundaryUnramified D hreg W hW hU)
 
-end Yamaguchi26SolvableCoverings
+end EtaleFundamentalGroups.CartierBoundary

@@ -33,7 +33,9 @@ open AlgebraicGeometry CategoryTheory CategoryTheory.Limits
 open CategoryTheory.PreGaloisCategory AlgebraicGeometry.FiniteEtale
 open EtaleFundamentalGroups
 
-namespace Yamaguchi26SolvableCoverings
+open AlgebraicGeometry.CartierBoundary
+
+namespace EtaleFundamentalGroups.CartierBoundary
 
 private theorem localizationAtPrimeTo_factor
     (X : Scheme.{u}) (x : X) (q : Spec (X.presheaf.stalk x))
@@ -107,7 +109,7 @@ theorem normalization_heightOne_etale_of_componentStalks
     (localizationAtPrimeTo_factor X x q (hq := q.isPrime))) ht
 
 /-- Trivial finite boundary inertia gives etaleness at each component stalk;
-the domain and DVR structures are transported to the paper's component point. -/
+the domain and DVR structures are transported to the generic point of the component. -/
 theorem boundaryUnramified_normalization_componentStalk_etale
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport)
     [ConnectedSpace D.1.supportComplement]
@@ -144,4 +146,4 @@ theorem boundaryUnramified_normalization_heightOne_etale
   exact normalization_heightOne_etale_of_componentStalks D W
     (boundaryUnramified_normalization_componentStalk_etale D hreg W hW hU) x p hp hDp
 
-end Yamaguchi26SolvableCoverings
+end EtaleFundamentalGroups.CartierBoundary

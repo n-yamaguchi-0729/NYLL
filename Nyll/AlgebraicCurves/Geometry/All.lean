@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,30 +12,30 @@ Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theore
 Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
 
-import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.All
-import Nyll.AlgebraicCurves.Geometry.Curves.All
-import Nyll.AlgebraicCurves.Geometry.Deformation.All
-import Nyll.AlgebraicCurves.Geometry.Descent.All
-import Nyll.AlgebraicCurves.Geometry.Picard.All
-import Nyll.AlgebraicCurves.Geometry.Projective.All
-import Nyll.AlgebraicCurves.Geometry.AlgHomEqRestrictAlongEq
-import Nyll.AlgebraicCurves.Geometry.NonzeroDifferential
-import Nyll.AlgebraicCurves.Geometry.BoundedTwoCochainLocalCoboundaries
-import Nyll.AlgebraicCurves.Geometry.CoboundaryAtInfinitySmallExtension
-import Nyll.AlgebraicCurves.Geometry.DiscSectionsLocalityHenselSections
-import Nyll.AlgebraicCurves.Geometry.InjectiveEllSubSumSingleEqZero
-import Nyll.AlgebraicCurves.Geometry.IntDegreeAddOneSubLeEll
-import Nyll.AlgebraicCurves.Geometry.IsRationalMemEvalAtEqAlgHom
-import Nyll.AlgebraicCurves.Geometry.LocalCoboundarySmallExtension
-import Nyll.AlgebraicCurves.Geometry.MulEqHochschildCoboundary
-import Nyll.AlgebraicCurves.Geometry.FundamentalIdentityAlong
-import Nyll.AlgebraicCurves.Geometry.InvSmulDEqZeroIffPowEq
-import Nyll.AlgebraicCurves.Geometry.IsClosedSingletonNeGenericPoint
-import Nyll.AlgebraicCurves.Geometry.MapNeZeroTame
-import Nyll.AlgebraicCurves.Geometry.MemMulEval2Mem
-import Nyll.AlgebraicCurves.Geometry.AlgEquivFunctionFieldIso
-import Nyll.AlgebraicCurves.Geometry.OneLeDeg
-import Nyll.AlgebraicCurves.Geometry.WeilReciprocity
-import Nyll.AlgebraicCurves.Geometry.WeilReciprocityAlgClosed
-import Nyll.AlgebraicCurves.Geometry.Schemes.All
-import Nyll.AlgebraicCurves.Geometry.Sheaves.All
+public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.All
+public import Nyll.AlgebraicCurves.Geometry.Curves.All
+public import Nyll.AlgebraicCurves.Geometry.Deformation.All
+public import Nyll.AlgebraicCurves.Geometry.Descent.All
+public import Nyll.AlgebraicCurves.Geometry.Picard.All
+public import Nyll.AlgebraicCurves.Geometry.Projective.All
+public import Nyll.AlgebraicCurves.Geometry.AlgHomEqRestrictAlongEq
+public import Nyll.AlgebraicCurves.Geometry.NonzeroDifferential
+public import Nyll.AlgebraicCurves.Geometry.BoundedTwoCochainLocalCoboundaries
+public import Nyll.AlgebraicCurves.Geometry.CoboundaryAtInfinitySmallExtension
+public import Nyll.AlgebraicCurves.Geometry.DiscSectionsLocalityHenselSections
+public import Nyll.AlgebraicCurves.Geometry.InjectiveEllSubSumSingleEqZero
+public import Nyll.AlgebraicCurves.Geometry.IntDegreeAddOneSubLeEll
+public import Nyll.AlgebraicCurves.Geometry.IsRationalMemEvalAtEqAlgHom
+public import Nyll.AlgebraicCurves.Geometry.LocalCoboundarySmallExtension
+public import Nyll.AlgebraicCurves.Geometry.MulEqHochschildCoboundary
+public import Nyll.AlgebraicCurves.Geometry.FundamentalIdentityAlong
+public import Nyll.AlgebraicCurves.Geometry.InvSmulDEqZeroIffPowEq
+public import Nyll.AlgebraicCurves.Geometry.IsClosedSingletonNeGenericPoint
+public import Nyll.AlgebraicCurves.Geometry.MapNeZeroTame
+public import Nyll.AlgebraicCurves.Geometry.MemMulEval2Mem
+public import Nyll.AlgebraicCurves.Geometry.AlgEquivFunctionFieldIso
+public import Nyll.AlgebraicCurves.Geometry.OneLeDeg
+public import Nyll.AlgebraicCurves.Geometry.WeilReciprocity
+public import Nyll.AlgebraicCurves.Geometry.WeilReciprocityAlgClosed
+public import Nyll.AlgebraicCurves.Geometry.Schemes.All
+public import Nyll.AlgebraicCurves.Geometry.Sheaves.All

@@ -1,18 +1,38 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryInertiaConstants
-import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryWildAbelianKernel
-import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryWildCharacters
-import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryWildCharZero
-import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryWildCoverCharacters
-import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryWildGeometricCharacters
-import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryWildQuotient
-import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryWildRayComparison
-import Nyll.EtaleFundamentalGroups.Inertia.Tame.FiniteCoverCriterion
-import Nyll.EtaleFundamentalGroups.Inertia.Tame.FiniteEtaleCoverCriterion
-import Nyll.EtaleFundamentalGroups.Inertia.Tame.FiniteGeometricFiberCriterion
-import Nyll.EtaleFundamentalGroups.Inertia.Tame.OriginalRayLocalImages
+public import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryInertiaConstants
+public import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryWildAbelianKernel
+public import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryWildCharacters
+public import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryWildCharZero
+public import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryWildCoverCharacters
+public import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryWildGeometricCharacters
+public import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryWildQuotient
+public import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryWildRayComparison
+public import Nyll.EtaleFundamentalGroups.Inertia.Tame.FiniteCoverCriterion
+public import Nyll.EtaleFundamentalGroups.Inertia.Tame.FiniteEtaleCoverCriterion
+public import Nyll.EtaleFundamentalGroups.Inertia.Tame.FiniteGeometricFiberCriterion
+public import Nyll.EtaleFundamentalGroups.Inertia.Tame.OriginalRayLocalImages
+public import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryWildAbelianImages
+public import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryWildRayTransport
+public import Nyll.EtaleFundamentalGroups.Inertia.Tame.GenericSourceRayTransport
+public import Nyll.EtaleFundamentalGroups.Inertia.Tame.SuppliedGenericRayTransfer
+public import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryWildRestrictionKernel
+public import Nyll.EtaleFundamentalGroups.Inertia.Tame.ConnectedTameBoundaryRamification
+public import Nyll.EtaleFundamentalGroups.Inertia.Tame.OriginalTameRamification
+public import Nyll.EtaleFundamentalGroups.Inertia.Tame.TameBoundaryRamification
+public import Nyll.EtaleFundamentalGroups.Inertia.Tame.TameMixedInertiaArithmeticIndices
+public import Nyll.EtaleFundamentalGroups.Inertia.Tame.TameMixedInertiaCyclicGeometry
+public import Nyll.EtaleFundamentalGroups.Inertia.Tame.TameMixedInertiaFiniteStageCyclicity
+public import Nyll.EtaleFundamentalGroups.Inertia.Tame.TamePGroupBoundaryEtale
+public import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryWildImageNormal
+public import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryWildGenerators
+public import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryWildPointwiseSpan
+public import Nyll.EtaleFundamentalGroups.Inertia.Tame.LiteralFieldWildImage
+public import Nyll.EtaleFundamentalGroups.Inertia.Tame.SuppliedPlaceWildImage
+public import Nyll.EtaleFundamentalGroups.Inertia.Tame.BoundaryWildProSigmaImage

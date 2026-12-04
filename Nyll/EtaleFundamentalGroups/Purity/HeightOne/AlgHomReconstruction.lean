@@ -1,10 +1,12 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Purity.HeightOne.FiniteFreeHom
+public import Nyll.EtaleFundamentalGroups.Purity.HeightOne.FiniteFreeHom
 
 /-!
 # Reconstructing algebra morphisms after linear descent
@@ -15,6 +17,8 @@ descended map becomes an algebra morphism after composition with an
 injective algebra map, preservation of one and multiplication reflects back
 to the original target.  This file packages that reconstruction step.
 -/
+
+public section
 
 namespace EtaleFundamentalGroups
 

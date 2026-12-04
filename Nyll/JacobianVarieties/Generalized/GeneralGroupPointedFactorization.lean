@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.JacobianVarieties.Generalized.GeneralGeometricModulusExistence
-import Nyll.JacobianVarieties.Generalized.GeometricModulusPointedUniversalProperty
+public import Nyll.JacobianVarieties.Generalized.GeneralGeometricModulusExistence
+public import Nyll.JacobianVarieties.Generalized.GeometricModulusPointedUniversalProperty
 
 /-! # A pointed Abel factor for an actual open-curve group map
 
@@ -14,6 +16,8 @@ constructing a full geometric modulus over the original field. The returned
 modulus has exactly the original open domain as its complement, and its
 factor is unique as a group-scheme morphism.
 -/
+
+public section
 
 noncomputable section
 

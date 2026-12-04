@@ -4,7 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Inertia.NormalizationLocalizedBaseDecomposition
+module
+
+public import Nyll.EtaleFundamentalGroups.Inertia.NormalizationLocalizedBaseDecomposition
 
 /-!
 # Full inertia at the same prime after integral base change and localization
@@ -14,6 +16,8 @@ the canonical integral-base equivalence. Its full inertia is exactly the
 restriction comap of the original inertia. In particular this calculation
 retains wild inertia and the original ambient field automorphisms.
 -/
+
+public section
 
 noncomputable section
 

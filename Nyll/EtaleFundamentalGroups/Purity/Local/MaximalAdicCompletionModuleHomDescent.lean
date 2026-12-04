@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.SchemeTheory.RingTheory.Descent.FaithfullyFlatModuleHomDescent
-import Nyll.EtaleFundamentalGroups.Purity.Local.MaximalAdicCompletion
+public import Nyll.SchemeTheory.RingTheory.Descent.FaithfullyFlatModuleHomDescent
+public import Nyll.EtaleFundamentalGroups.Purity.Local.MaximalAdicCompletion
 
 /-!
 # Hom descent along maximal-adic completion
@@ -14,6 +16,8 @@ This specializes faithfully flat Hom descent to the completion map of a
 Noetherian local ring.  It is the full-faithfulness input for module formal
 gluing at the closed point.
 -/
+
+@[expose] public section
 
 noncomputable section
 

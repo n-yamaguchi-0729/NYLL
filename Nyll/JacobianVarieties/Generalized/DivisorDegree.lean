@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -5,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 Repository: https://github.com/n-yamaguchi-0729
 -/
 
-import Nyll.JacobianVarieties.Generalized.DivisorClasses
+public import Nyll.JacobianVarieties.Generalized.DivisorClasses
 
 /-!
 # Degree and the degree-zero modulus class group
@@ -14,6 +16,8 @@ The quotient of degree-zero divisors is identified with the kernel of degree
 on the full modulus class group. The only geometric input is the existing
 degree-zero theorem for principal divisors.
 -/
+
+@[expose] public section
 
 noncomputable section
 

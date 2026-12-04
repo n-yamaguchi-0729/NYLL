@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -5,8 +7,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 https://github.com/n-yamaguchi-0729
 -/
 
-import Nyll.JacobianVarieties.Generalized.RigidifiedDescent
-import Nyll.SchemeTheory.Modules.Functoriality.CanonicalPullbackLegRelation
+public import Nyll.JacobianVarieties.Generalized.RigidifiedDescent
+public import Nyll.SchemeTheory.Modules.Functoriality.CanonicalPullbackLegRelation
 
 /-!
 # Effective descent expressed as an actual rigidified pullback
@@ -16,6 +18,8 @@ used by rigidified pullback. Thus effectivity preserves the supplied local line 
 and its chosen trivialization through an actual compatible isomorphism.
 -/
 
+@[expose] public section
+
 universe u
 
 open CategoryTheory MonoidalCategory CategoryTheory.Limits
@@ -24,7 +28,8 @@ noncomputable section
 
 namespace AlgebraicGeometry.GeneralizedJacobian.RigidifiedLineBundle
 
-private def evaluateDescentComponent
+/-- Evaluation of one-member descent data at the covering object. -/
+def evaluateDescentComponent
     {C : Type*} [Category C]
     (P : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat)
     {Y Y' : C} (q : Y' ⟶ Y) :

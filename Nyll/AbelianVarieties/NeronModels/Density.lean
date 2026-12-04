@@ -2167,7 +2167,7 @@ theorem abwU_ι_snd : abwU y U m k₀ a b c ha hb hc gΓ hgΓ W hW ≫ U.ι ≫ 
     Category.assoc,
     jW_uyw]
 
-theorem lemma2W (hFG : FF y U m = GG y U m) :
+theorem cwU_comp_eq_abwU_comp (hFG : FF y U m = GG y U m) :
     cwU y U m k₀ a b c ha hb hc gΓ hgΓ W hW ≫ m.1 = abwU y U m k₀ a b c ha hb hc gΓ hgΓ W hW ≫ m.1
       := by
   have h1 : jW y U m k₀ a b c ha hb hc gΓ hgΓ W hW ≫ FF y U m = cwU y U m k₀ a b c ha hb hc gΓ hgΓ W
@@ -2306,8 +2306,8 @@ theorem clause12 (a b c c' : Spec (CommRingCat.of K) ⟶ Y) (ha : a ≫ y = k₀
     · rw [Category.assoc, Category.assoc, abwU_ι_snd, abwU_ι_snd, hbw]
   have hm : cwU y U m k₀ a b c ha hb hc gΓ hgΓ W hW1 ≫ m.1 = cwU y U m k₀ a b c' ha hb hc' gΓ' hgΓ'
     W hW2 ≫ m.1 := by
-    rw [lemma2W y U m k₀ a b c ha hb hc gΓ hgΓ W hW1 hFG, lemma2W y U m k₀ a b c' ha hb hc' gΓ' hgΓ'
-      W hW2 hFG,
+    rw [cwU_comp_eq_abwU_comp y U m k₀ a b c ha hb hc gΓ hgΓ W hW1 hFG,
+      cwU_comp_eq_abwU_comp y U m k₀ a b c' ha hb hc' gΓ' hgΓ' W hW2 hFG,
       habw]
   have h2 : cwU y U m k₀ a b c ha hb hc gΓ hgΓ W hW1 ≫ U.ι ≫ pullback.snd y y =
       cwU y U m k₀ a b c' ha hb hc' gΓ' hgΓ' W hW2 ≫ U.ι ≫ pullback.snd y y := by
@@ -2339,8 +2339,8 @@ theorem clause13 (a b b' c : Spec (CommRingCat.of K) ⟶ Y) (ha : a ≫ y = k₀
     rw [← cancel_mono U.ι, cwU_ι, cwU_ι]
   have hm : abwU y U m k₀ a b c ha hb hc gΓ hgΓ W hW1 ≫ m.1 = abwU y U m k₀ a b' c ha hb' hc gΓ'
     hgΓ' W hW2 ≫ m.1 := by
-    rw [← lemma2W y U m k₀ a b c ha hb hc gΓ hgΓ W hW1 hFG, ← lemma2W y U m k₀ a b' c ha hb' hc gΓ'
-      hgΓ' W hW2 hFG,
+    rw [← cwU_comp_eq_abwU_comp y U m k₀ a b c ha hb hc gΓ hgΓ W hW1 hFG,
+      ← cwU_comp_eq_abwU_comp y U m k₀ a b' c ha hb' hc gΓ' hgΓ' W hW2 hFG,
       hcw]
   have h1 : abwU y U m k₀ a b c ha hb hc gΓ hgΓ W hW1 ≫ U.ι ≫ pullback.fst y y =
       abwU y U m k₀ a b' c ha hb' hc gΓ' hgΓ' W hW2 ≫ U.ι ≫ pullback.fst y y := by
@@ -2381,8 +2381,8 @@ theorem clause23 (a a' b c : Spec (CommRingCat.of K) ⟶ Y) (ha : a ≫ y = k₀
     rw [← cancel_mono U.ι, bwU_ι, bwU_ι]
   have hm : abwU y U m k₀ a b c ha hb hc gΓ hgΓ W hW1 ≫ m.1 = abwU y U m k₀ a' b c ha' hb hc gΓ'
     hgΓ' W hW2 ≫ m.1 := by
-    rw [← lemma2W y U m k₀ a b c ha hb hc gΓ hgΓ W hW1 hFG, ← lemma2W y U m k₀ a' b c ha' hb hc gΓ'
-      hgΓ' W hW2 hFG,
+    rw [← cwU_comp_eq_abwU_comp y U m k₀ a b c ha hb hc gΓ hgΓ W hW1 hFG,
+      ← cwU_comp_eq_abwU_comp y U m k₀ a' b c ha' hb hc gΓ' hgΓ' W hW2 hFG,
       hcw]
   have h2 : abwU y U m k₀ a b c ha hb hc gΓ hgΓ W hW1 ≫ U.ι ≫ pullback.snd y y =
       abwU y U m k₀ a' b c ha' hb hc gΓ' hgΓ' W hW2 ≫ U.ι ≫ pullback.snd y y := by

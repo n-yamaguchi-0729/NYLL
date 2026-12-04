@@ -1,13 +1,15 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Inertia.Normalization.Localization
-import Nyll.EtaleFundamentalGroups.Kummer.Normalization.FiniteSeparableInertia
-import Nyll.EtaleFundamentalGroups.LocalGeometry.RegularLocal.DimensionTwoIntegrallyClosed
-import Nyll.EtaleFundamentalGroups.Normalization.Primes.AtLargerPrime
+public import Nyll.EtaleFundamentalGroups.Inertia.Normalization.Localization
+public import Nyll.EtaleFundamentalGroups.Kummer.Normalization.FiniteSeparableInertia
+public import Nyll.EtaleFundamentalGroups.LocalGeometry.RegularLocal.DimensionTwoIntegrallyClosed
+public import Nyll.EtaleFundamentalGroups.Normalization.Primes.AtLargerPrime
 
 /-!
 # Kummer inertia after localization at a larger prime
@@ -16,6 +18,8 @@ This file runs the split normal-crossings inertia theorem over a prime
 localization and transports its conclusion back to the original
 normalization prime.
 -/
+
+public section
 
 noncomputable section
 

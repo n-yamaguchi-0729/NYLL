@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.Completions.Conditional.IteratedRadical
-import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.TargetAction
+public import Nyll.EtaleFundamentalGroups.Kummer.Completions.Conditional.IteratedRadical
+public import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.TargetAction
 
 /-!
 # A full target action from a conditional completed chosen factor
@@ -22,6 +24,8 @@ fraction field with an independently supplied global target field: such an
 identification is additional generic-component data, not a consequence of
 completion or of the residue lift.
 -/
+
+public section
 
 noncomputable section
 

@@ -1,14 +1,16 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Purity.DerivedLocalCohomologyMayerVietoris
-import Nyll.EtaleFundamentalGroups.Purity.DerivedLocalCohomologyProjectiveDimension
-import Nyll.EtaleFundamentalGroups.Purity.DerivedLocalCohomologyRadical
-import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumHypersurfaceDisconnectedReduction
-import Nyll.EtaleFundamentalGroups.Purity.DerivedLocalCohomology
+public import Nyll.EtaleFundamentalGroups.Purity.DerivedLocalCohomologyMayerVietoris
+public import Nyll.EtaleFundamentalGroups.Purity.DerivedLocalCohomologyProjectiveDimension
+public import Nyll.EtaleFundamentalGroups.Purity.DerivedLocalCohomologyRadical
+public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumHypersurfaceDisconnectedReduction
+public import Nyll.EtaleFundamentalGroups.Purity.DerivedLocalCohomology
 
 /-!
 # Derived local cohomology of a disconnected punctured hypersurface
@@ -20,6 +22,8 @@ support vanishing and the derived Mayer--Vietoris sequence then reduce the
 connectedness contradiction to top-degree vanishing for the two nonmaximal
 component supports.
 -/
+
+public section
 
 noncomputable section
 

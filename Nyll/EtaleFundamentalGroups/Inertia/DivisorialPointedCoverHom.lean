@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.GaloisCovers.FieldCoverQuotient
-import Nyll.EtaleFundamentalGroups.Inertia.DivisorialQuotientCanonicalFundamentalGroup
-import Nyll.EtaleFundamentalGroups.Inertia.DivisorialStrictHenselian
+public import Nyll.EtaleFundamentalGroups.GaloisCovers.FieldCoverQuotient
+public import Nyll.EtaleFundamentalGroups.Inertia.DivisorialQuotientCanonicalFundamentalGroup
+public import Nyll.EtaleFundamentalGroups.Inertia.DivisorialStrictHenselian
 
 /-!
 # Pointed field-cover quotients at divisorial inertia sources
@@ -15,6 +17,8 @@ This file constructs the actual pointed categorical quotient of the finite
 field cover after restriction along the normalization-prime inertia fixed
 field.
 -/
+
+@[expose] public section
 
 noncomputable section
 

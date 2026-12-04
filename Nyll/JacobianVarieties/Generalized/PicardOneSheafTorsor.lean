@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -5,11 +7,13 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 https://github.com/n-yamaguchi-0729
 -/
 
-import Nyll.SchemeTheory.Affine.WeilRestriction.ScalarQuotientGroupScheme
-import Nyll.JacobianVarieties.Generalized.PicardOneTorsor
-import Nyll.JacobianVarieties.Generalized.PicardZeroGroupSheaf
+public import Nyll.SchemeTheory.Affine.WeilRestriction.ScalarQuotientGroupScheme
+public import Nyll.JacobianVarieties.Generalized.PicardOneTorsor
+public import Nyll.JacobianVarieties.Generalized.PicardZeroGroupSheaf
 
 /-! # The Picard-one sheaf torsor supplied by actual point translation -/
+
+@[expose] public section
 
 noncomputable section
 

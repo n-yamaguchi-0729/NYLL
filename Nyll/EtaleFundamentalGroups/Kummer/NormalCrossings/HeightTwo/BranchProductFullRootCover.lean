@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.HeightTwo.FullRootCoverHeightOne
-import Nyll.EtaleFundamentalGroups.Normalization.Branch.RamificationProduct
+public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.HeightTwo.FullRootCoverHeightOne
+public import Nyll.EtaleFundamentalGroups.Normalization.Branch.RamificationProduct
 
 /-!
 # The height-two full root cover at actual branch-product exponents
@@ -16,6 +18,8 @@ Non-boundary parameters already receive exponent one from the branch-product
 family.  This file specializes the conditional and selected root cover to
 that family, retaining the full height-one contraction trichotomy.
 -/
+
+@[expose] public section
 
 noncomputable section
 

@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
-import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperCompletionColimitSpecialization
-import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperCompleteGeometricSpecializationFunctor
+public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperCompletionColimitSpecialization
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperCompleteGeometricSpecializationFunctor
 
 /-!
 # Cover specialization over the constructed completion colimit
@@ -17,6 +19,8 @@ covers and its pointed fiber comparison. Morphisms of proper families
 over this same constructed base give natural isomorphisms through the
 original fiber maps. The original henselian ring need not be Noetherian.
 -/
+
+@[expose] public section
 
 noncomputable section
 

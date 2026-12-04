@@ -34,6 +34,7 @@ public import Nyll.SchemeTheory.Descent.FiniteQuotients
 public import Nyll.SchemeTheory.Descent.IntegerSubalgebraModels
 public import Nyll.SchemeTheory.Descent.FgSubalgebraHomPullback
 public import Nyll.SchemeTheory.Descent.FgSubalgebraIsAffinePullback
+public import Nyll.SchemeTheory.Descent.CommonAffineCoefficientModel
 public import Nyll.SchemeTheory.Descent.FgSubalgebraIsoPullback
 public import Nyll.SchemeTheory.Descent.FgSubalgebraOpensPreimageEq
 public import Nyll.SchemeTheory.Descent.FgSubalgebraProperFlatPullback
@@ -49,6 +50,8 @@ public import Nyll.SchemeTheory.Descent.SmoothFgSubalgebraSmoothPullbackSnd
 public import Nyll.SchemeTheory.Descent.QuotientOverlapCocycle
 public import Nyll.SchemeTheory.Descent.FlatMorphisms
 public import Nyll.SchemeTheory.Descent.GaloisClosedSubschemes
+public import Nyll.SchemeTheory.Descent.ConstructibleGenericOpen
+public import Nyll.SchemeTheory.Descent.ConstructibleSectionLifting
 public import Nyll.SchemeTheory.Descent.ActionOverlap
 public import Nyll.SchemeTheory.Descent.AffineActionCoordinates
 public import Nyll.SchemeTheory.Descent.AffineAlgebraCoaction
@@ -112,3 +115,4 @@ public import Nyll.SchemeTheory.Descent.AffineTransitionMatchedCover
 public import Nyll.SchemeTheory.Descent.AffineFiniteLocallyFreeQuotient
 
 public import Nyll.SchemeTheory.Descent.FiniteLocallyFreeQuotientBaseChange
+public import Nyll.SchemeTheory.Descent.GaloisFixedAffineTensor

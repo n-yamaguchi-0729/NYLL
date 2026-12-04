@@ -4,20 +4,23 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.ProCGroups.All
-import Nyll.ValuedFieldTheory.All
-import Nyll.GaloisCohomology.All
-import Nyll.SchemeTheory.All
-import Nyll.ClassFieldTheory.All
-import Nyll.AlgebraicCurves.All
-import Nyll.EtaleFundamentalGroups.All
-import Nyll.EtaleCohomology.All
-import Nyll.AbelianVarieties.All
-import Nyll.SawinTotallyRealTowers.All
-import Nyll.JacobianVarieties.All
-import Nyll.Yamaguchi26AbfaithfulGalois.All
-import Nyll.Yamaguchi26SolvableCoverings.All
-import Nyll.AnabelianGeometry.All
+module
+
+public import Nyll.ProCGroups.All
+public import Nyll.ValuedFieldTheory.All
+public import Nyll.GaloisCohomology.All
+public import Nyll.SchemeTheory.All
+public import Nyll.ClassFieldTheory.All
+public import Nyll.AlgebraicCurves.All
+public import Nyll.EtaleFundamentalGroups.All
+public import Nyll.EtaleCohomology.All
+public import Nyll.AbelianVarieties.All
+public import Nyll.ArithmeticProjectiveLine.All
+public import Nyll.SawinTotallyRealTowers.All
+public import Nyll.JacobianVarieties.All
+public import Nyll.AnabelianGeometry.All
+public import Nyll.JannsenWingberg.All
+public import Nyll.Papers.All
 
 /-!
 Workspace-wide aggregate of all maintained Lean source libraries.

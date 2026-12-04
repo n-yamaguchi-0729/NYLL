@@ -1,14 +1,16 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
-import Nyll.EtaleCohomology.Descent.SetSheafDescentRepresenter
-import Nyll.EtaleCohomology.Descent.SetSheafSplitDescent
-import Nyll.EtaleCohomology.Descent.RepresentedSplitMatchingSections
-import Nyll.EtaleCohomology.Descent.GeometricStalkEvaluationSetSections
+public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.EtaleCohomology.Descent.SetSheafDescentRepresenter
+public import Nyll.EtaleCohomology.Descent.SetSheafSplitDescent
+public import Nyll.EtaleCohomology.Descent.RepresentedSplitMatchingSections
+public import Nyll.EtaleCohomology.Descent.GeometricStalkEvaluationSetSections
 
 /-!
 # Original finite locally constant matching sections along a splitting
@@ -18,6 +20,8 @@ inverse-image map along a splitting bijective on matching global sections.
 The proof uses the original equivalence counit, its proved overlap square,
 and the naturality of the original global-section map.
 -/
+
+public section
 
 noncomputable section
 

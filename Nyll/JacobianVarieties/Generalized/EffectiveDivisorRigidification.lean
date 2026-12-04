@@ -34,28 +34,27 @@ namespace AlgebraicCurve.CurveModel
 
 attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
-variable {K : Type u} [Field K] [IsAlgClosed K]
+variable {K : Type u} [Field K]
   {F : Type v} [Field F] [Algebra K F]
   (M : CurveModel K F) (I : M.C.IdealSheafData) (hI : I.IsInvertible)
 
 private theorem pointPower_isInvertible (E : Modulus K F) (w : Place K F) :
-    ((pointOfClosedPoint M.toBase (M.placeEquiv.symm w).1
-      (M.placeEquiv.symm w).2).ker ^ E w).IsInvertible :=
-  (Scheme.Hom.isInvertible_ker_of_comp_eq_id _
-    (pointOfClosedPoint_comp M.toBase (M.placeEquiv.symm w).1
-      (M.placeEquiv.symm w).2)).pow (E w)
+    (Modulus.closedPointIdeal (M.placeEquiv.symm w).1 (M.placeEquiv.symm w).2 ^
+      E w).IsInvertible :=
+  (Modulus.closedPointIdeal_isInvertible M.toBase
+    (M.placeEquiv.symm w).1 (M.placeEquiv.symm w).2).pow (E w)
 
 private theorem pointPower_avoids (E : Modulus K F)
     (hE : ∀ w, E w ≠ 0 → M.cartierModulus I hI w = 0) (w : Place K F) :
     ∀ z : I.subscheme, I.subschemeι.base z ∉
-      ((pointOfClosedPoint M.toBase (M.placeEquiv.symm w).1
-        (M.placeEquiv.symm w).2).ker ^ E w).support := by
+      (Modulus.closedPointIdeal (M.placeEquiv.symm w).1
+        (M.placeEquiv.symm w).2 ^ E w).support := by
   by_cases hw : E w = 0
   · intro z
     rw [hw, pow_zero, Scheme.IdealSheafData.one_eq_top,
       Scheme.IdealSheafData.support_top]
     exact fun h => h
-  · exact avoids_pow I.subschemeι _ (M.pointIdeal_avoids_modulus I hI w (hE w hw)) (E w)
+  · exact avoids_pow I.subschemeι _ (M.closedPointIdeal_avoids_modulus I hI w (hE w hw)) (E w)
 
 /-- An effective divisor away from the modulus has an actual disjoint point product. -/
 theorem pointIdealProduct_avoids_modulus (E : Modulus K F)
@@ -76,8 +75,8 @@ theorem rigidifiedDivisorHom_effective (E : Modulus K F)
     Finsupp.sum_mapRange_index (fun _ => zero_zsmul _)]
   change (∑ w ∈ E.support, (E w : ℤ) • Additive.ofMul (M.rigidifiedPointClass I hI w)) =
     Additive.ofMul (classOf (ofInvertibleIdeal I.subschemeι
-      (∏ w ∈ E.support, (pointOfClosedPoint M.toBase (M.placeEquiv.symm w).1
-        (M.placeEquiv.symm w).2).ker ^ E w)
+      (∏ w ∈ E.support, Modulus.closedPointIdeal (M.placeEquiv.symm w).1
+        (M.placeEquiv.symm w).2 ^ E w)
       (isInvertible_finset_prod E.support _ (pointPower_isInvertible M E))
       (avoids_finset_prod I.subschemeι E.support _ (pointPower_avoids M I hI E hE))))
   rw [classOf_ofInvertibleIdeal_finset_prod I.subschemeι E.support _
@@ -86,10 +85,10 @@ theorem rigidifiedDivisorHom_effective (E : Modulus K F)
   intro w hw
   have hwa := hE w (Finsupp.mem_support_iff.mp hw)
   have hpow := classOf_ofInvertibleIdeal_pow I.subschemeι
-    (pointOfClosedPoint M.toBase (M.placeEquiv.symm w).1 (M.placeEquiv.symm w).2).ker
-    (Scheme.Hom.isInvertible_ker_of_comp_eq_id _
-      (pointOfClosedPoint_comp M.toBase (M.placeEquiv.symm w).1 (M.placeEquiv.symm w).2))
-    (M.pointIdeal_avoids_modulus I hI w hwa) (E w)
+    (Modulus.closedPointIdeal (M.placeEquiv.symm w).1 (M.placeEquiv.symm w).2)
+    (Modulus.closedPointIdeal_isInvertible M.toBase
+      (M.placeEquiv.symm w).1 (M.placeEquiv.symm w).2)
+    (M.closedPointIdeal_avoids_modulus I hI w hwa) (E w)
   rw [hpow, ofMul_pow, natCast_zsmul]
   congr 1
   rw [rigidifiedPointClass, dite_eq_left hwa]
@@ -116,7 +115,6 @@ theorem rigidifiedDivisorHom_cartierModulus (J : M.C.IdealSheafData) (hJ : J.IsI
   have h := M.rigidifiedDivisorHom_effective I hI (M.cartierModulus J hJ) hE
   simpa only [← M.eq_pointIdealProduct_cartierModulus J hJ] using h
 
-omit [IsAlgClosed K] in
 /-- The full multiplicity divisor of a disjoint Cartier ideal belongs to the
 actual function-field subgroup of divisors away from the modulus. -/
 theorem cartierModulus_toDivisor_mem_divAway

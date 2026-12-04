@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.GenericTensor.FieldComponent.OfFieldTowerEtale
-import Nyll.EtaleFundamentalGroups.Kummer.FieldTowers.ChosenFractionField
-import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.TargetAction
+public import Nyll.EtaleFundamentalGroups.GenericTensor.FieldComponent.OfFieldTowerEtale
+public import Nyll.EtaleFundamentalGroups.Kummer.FieldTowers.ChosenFractionField
+public import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.TargetAction
 
 /-!
 # Etaleness from a source-produced iterated-radical target action
@@ -18,6 +20,8 @@ field.  The resulting field tower selects the tensor component equal to the
 target field, so componentwise normalization etaleness transfers to the
 normalization in the target without map- or comparison-shaped assumptions.
 -/
+
+public section
 
 noncomputable section
 

@@ -1,13 +1,15 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.Completions.ChosenRoot.TensorComponentEtale
-import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.PrimeParameterLocalization
-import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.HeightTwo.BranchProductFullRootCover
-import Nyll.SchemeTheory.LocalGeometry.HeightOne.Localization
+public import Nyll.EtaleFundamentalGroups.Kummer.Completions.ChosenRoot.TensorComponentEtale
+public import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.PrimeParameterLocalization
+public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.HeightTwo.BranchProductFullRootCover
+public import Nyll.SchemeTheory.LocalGeometry.HeightOne.Localization
 
 /-!
 # Completed chosen components along a height-two branch-product root cover
@@ -19,6 +21,8 @@ branch-product exponent by construction.  We retain both the original prime
 and its canonical localized prime, as well as the exact contraction of the
 post-root tensor component to the completed component selected by that prime.
 -/
+
+@[expose] public section
 
 noncomputable section
 

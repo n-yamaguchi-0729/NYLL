@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,16 +12,16 @@ Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theore
 Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
 
-import Nyll.AlgebraicCurves.Cohomology.All
-import Nyll.AlgebraicCurves.Differentials.All
-import Nyll.AlgebraicCurves.Divisors.All
-import Nyll.AlgebraicCurves.Foundations.All
-import Nyll.AlgebraicCurves.FunctionFields.All
-import Nyll.AlgebraicCurves.Geometry.All
-import Nyll.AlgebraicCurves.Hilbert.All
-import Nyll.AlgebraicCurves.Models.All
-import Nyll.AlgebraicCurves.Places.All
-import Nyll.AlgebraicCurves.RelativeDivisors.All
+public import Nyll.AlgebraicCurves.Cohomology.All
+public import Nyll.AlgebraicCurves.Differentials.All
+public import Nyll.AlgebraicCurves.Divisors.All
+public import Nyll.AlgebraicCurves.Foundations.All
+public import Nyll.AlgebraicCurves.FunctionFields.All
+public import Nyll.AlgebraicCurves.Geometry.All
+public import Nyll.AlgebraicCurves.Hilbert.All
+public import Nyll.AlgebraicCurves.Models.All
+public import Nyll.AlgebraicCurves.Places.All
+public import Nyll.AlgebraicCurves.RelativeDivisors.All
 
 /-!
 # Algebraic curves

@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Purity.Descent.FaithfullyFlatIntegrallyClosed
-import Nyll.EtaleFundamentalGroups.Kummer.Completions.ChosenFactor.RightDomain
+public import Nyll.EtaleFundamentalGroups.Purity.Descent.FaithfullyFlatIntegrallyClosed
+public import Nyll.EtaleFundamentalGroups.Kummer.Completions.ChosenFactor.RightDomain
 
 /-!
 # Normality descent from an actual chosen tensor factor
@@ -21,6 +23,8 @@ If `B / A` is faithfully flat, then its base change
 and then, when `C / A` is faithfully flat (as for the finite-etale residue
 lift), from `C` to `A`.
 -/
+
+public section
 
 noncomputable section
 

@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -5,11 +7,13 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 https://github.com/n-yamaguchi-0729
 -/
 
-import Nyll.JacobianVarieties.Generalized.ModulusTransitionScalarExtensionSheaf
-import Nyll.JacobianVarieties.Generalized.PicardOneScalarExtensionScheme
-import Nyll.JacobianVarieties.Generalized.PicardOneRestrictionScheme
+public import Nyll.JacobianVarieties.Generalized.ModulusTransitionScalarExtensionSheaf
+public import Nyll.JacobianVarieties.Generalized.PicardOneScalarExtensionScheme
+public import Nyll.JacobianVarieties.Generalized.PicardOneRestrictionScheme
 
 /-! # The actual Picard-one transition square under extension of the ground field -/
+
+public section
 
 noncomputable section
 

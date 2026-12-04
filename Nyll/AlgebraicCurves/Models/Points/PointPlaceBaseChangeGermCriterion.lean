@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,12 +12,14 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.Models.Construction.Basic
+public import Nyll.AlgebraicCurves.Models.Construction.Basic
 
 /-!
 # Curve Model eq point Equiv Place of forall ff Equiv symm germ To Function Field sub
 algebra Map mem nonunits of base Change
 -/
+
+@[expose] public section
 
 section ProofImplementation
 

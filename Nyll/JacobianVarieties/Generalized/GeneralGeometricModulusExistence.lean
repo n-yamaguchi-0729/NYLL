@@ -1,13 +1,15 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.JacobianVarieties.Generalized.GeneralGroupRegularMapModulus
-import Nyll.JacobianVarieties.Generalized.GroundModulusPowerDomination
-import Nyll.JacobianVarieties.Generalized.GeometricModulusAlgebraicClosure
-import Nyll.JacobianVarieties.Generalized.GeometricModulusMapRestriction
+public import Nyll.JacobianVarieties.Generalized.GeneralGroupRegularMapModulus
+public import Nyll.JacobianVarieties.Generalized.GroundModulusPowerDomination
+public import Nyll.JacobianVarieties.Generalized.GeometricModulusAlgebraicClosure
+public import Nyll.JacobianVarieties.Generalized.GeometricModulusMapRestriction
 
 /-! # A full geometric modulus over the original field
 
@@ -18,6 +20,8 @@ power dominates all its multiplicities. Actual divisor restriction and
 scalar-extension comparisons then give the full geometric condition for
 that same divisor over every algebraically closed extension.
 -/
+
+public section
 
 noncomputable section
 

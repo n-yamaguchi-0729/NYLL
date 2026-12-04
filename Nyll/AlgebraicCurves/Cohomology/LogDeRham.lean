@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,12 +12,14 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.Differentials.Regular.Regular
-import Nyll.AlgebraicCurves.Places.Evaluation.Value
+public import Nyll.AlgebraicCurves.Differentials.Regular.Regular
+public import Nyll.AlgebraicCurves.Places.Evaluation.Value
 
 /-!
 # Log De Rham
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -29,7 +33,8 @@ namespace Place
 
 variable (v : Place K F)
 
-private def unifLDR : F :=
+/-- A chosen uniformizer of the place, viewed in its function field. -/
+noncomputable def unifLDR : F :=
   ((IsDiscreteValuationRing.exists_irreducible v.toValuationSubring).choose : F)
 
 private theorem unifLDR_mem : v.unifLDR ∈ v.toValuationSubring :=

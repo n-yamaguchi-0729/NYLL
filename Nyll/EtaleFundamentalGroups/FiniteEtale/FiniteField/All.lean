@@ -50,5 +50,6 @@ public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.PointModel
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.PointedAbelianDetection
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.PointedGaloisModel
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.PointedSourceDetection
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.NativeConstantGeometricKernel
 
 /-! Finite-field models of finite étale covers. -/

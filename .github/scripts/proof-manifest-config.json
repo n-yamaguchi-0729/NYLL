@@ -27,20 +27,23 @@
     "AbelianVarieties": [
       "Nyll.AbelianVarieties"
     ],
+    "ArithmeticProjectiveLine": [
+      "Nyll.ArithmeticProjectiveLine"
+    ],
     "SawinTotallyRealTowers": [
       "Nyll.SawinTotallyRealTowers"
     ],
     "JacobianVarieties": [
       "Nyll.JacobianVarieties"
     ],
-    "Yamaguchi26AbfaithfulGalois": [
-      "Nyll.Yamaguchi26AbfaithfulGalois"
-    ],
-    "Yamaguchi26SolvableCoverings": [
-      "Nyll.Yamaguchi26SolvableCoverings"
-    ],
     "AnabelianGeometry": [
       "Nyll.AnabelianGeometry"
+    ],
+    "JannsenWingberg": [
+      "Nyll.JannsenWingberg"
+    ],
+    "Papers": [
+      "Nyll.Papers"
     ],
     "EntryPoint": [
       "Nyll"
@@ -85,11 +88,12 @@
     "EtaleFundamentalGroups": 2,
     "EtaleCohomology": 2,
     "AbelianVarieties": 2,
+    "ArithmeticProjectiveLine": 2,
     "SawinTotallyRealTowers": 3,
     "JacobianVarieties": 3,
-    "Yamaguchi26AbfaithfulGalois": 3,
-    "Yamaguchi26SolvableCoverings": 3,
-    "AnabelianGeometry": 3
+    "AnabelianGeometry": 3,
+    "JannsenWingberg": 3,
+    "Papers": 3
   },
   "orderedLibraries": [
     "ProCGroups",
@@ -101,11 +105,12 @@
     "EtaleFundamentalGroups",
     "EtaleCohomology",
     "AbelianVarieties",
+    "ArithmeticProjectiveLine",
     "SawinTotallyRealTowers",
     "JacobianVarieties",
-    "Yamaguchi26AbfaithfulGalois",
-    "Yamaguchi26SolvableCoverings",
-    "AnabelianGeometry"
+    "AnabelianGeometry",
+    "JannsenWingberg",
+    "Papers"
   ],
   "primaryRoots": [
     "Nyll.ProCGroups.All",
@@ -117,10 +122,11 @@
     "Nyll.EtaleFundamentalGroups.All",
     "Nyll.EtaleCohomology.All",
     "Nyll.AbelianVarieties.All",
+    "Nyll.ArithmeticProjectiveLine.All",
     "Nyll.SawinTotallyRealTowers.All",
     "Nyll.JacobianVarieties.All",
-    "Nyll.Yamaguchi26AbfaithfulGalois.All",
-    "Nyll.Yamaguchi26SolvableCoverings.All",
-    "Nyll.AnabelianGeometry.All"
+    "Nyll.AnabelianGeometry.All",
+    "Nyll.JannsenWingberg.All",
+    "Nyll.Papers.All"
   ]
 }

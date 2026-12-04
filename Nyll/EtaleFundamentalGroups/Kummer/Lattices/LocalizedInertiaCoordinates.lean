@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.Laurent.DiagonalRadical
-import Nyll.EtaleFundamentalGroups.Kummer.Lattices.FractionFieldGalois
-import Nyll.EtaleFundamentalGroups.Inertia.Localized.CyclicCoordinates
+public import Nyll.EtaleFundamentalGroups.Kummer.Laurent.DiagonalRadical
+public import Nyll.EtaleFundamentalGroups.Kummer.Lattices.FractionFieldGalois
+public import Nyll.EtaleFundamentalGroups.Inertia.Localized.CyclicCoordinates
 
 /-!
 # Smith coordinates for localized lattice-cover inertia
@@ -18,6 +20,8 @@ inertia embeds into that Galois group.  The Smith coordinates used by the
 iterated-radical presentation then give an injective coordinate map from the
 cyclic inertia coordinate to the same product of `ZMod` factors.
 -/
+
+public section
 
 noncomputable section
 

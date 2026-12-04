@@ -1,0 +1,24 @@
+/-
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
+-/
+
+module
+
+public import Nyll.ArithmeticProjectiveLine.LocalGeometry.FiniteSectionPadicStalk
+public import Nyll.ArithmeticProjectiveLine.LocalGeometry.InfinityChartStalk
+public import Nyll.ArithmeticProjectiveLine.LocalGeometry.InfinityChartStalkIdeal
+public import Nyll.ArithmeticProjectiveLine.LocalGeometry.InfinityIntersection
+public import Nyll.ArithmeticProjectiveLine.LocalGeometry.IntegerChartLocalization
+public import Nyll.ArithmeticProjectiveLine.LocalGeometry.IntegerProjectiveIntersection
+public import Nyll.ArithmeticProjectiveLine.LocalGeometry.IntegerSectionParameters
+public import Nyll.ArithmeticProjectiveLine.LocalGeometry.IntegralSectionIntersection
+public import Nyll.ArithmeticProjectiveLine.LocalGeometry.IntegralSectionStalk
+public import Nyll.ArithmeticProjectiveLine.LocalGeometry.LocalizedInfinityIntersection
+public import Nyll.ArithmeticProjectiveLine.LocalGeometry.PadicSectionIntersectionMultiplicity
+public import Nyll.ArithmeticProjectiveLine.LocalGeometry.PadicSectionParameters
+public import Nyll.ArithmeticProjectiveLine.LocalGeometry.ProjectiveInfinityIntersection
+public import Nyll.ArithmeticProjectiveLine.LocalGeometry.RationalSectionIntersectionLength
+public import Nyll.ArithmeticProjectiveLine.LocalGeometry.SectionBaseChangeStalk
+public import Nyll.ArithmeticProjectiveLine.LocalGeometry.SectionParameters

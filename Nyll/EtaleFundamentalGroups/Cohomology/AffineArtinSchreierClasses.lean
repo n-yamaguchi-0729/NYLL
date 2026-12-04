@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Cohomology.AffineArtinSchreierMonodromy
-import Nyll.EtaleFundamentalGroups.GeometricFiber.FixedPointSections
-import Nyll.GaloisCohomology.ArtinSchreier.RootCharacter
+public import Nyll.EtaleFundamentalGroups.Cohomology.AffineArtinSchreierMonodromy
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.FixedPointSections
+public import Nyll.GaloisCohomology.ArtinSchreier.RootCharacter
 
 /-!
 # Triviality of the native affine Artin–Schreier character
@@ -16,6 +18,8 @@ the actual root cover. The established finite-cover section theorem
 descends that point to a section, hence to a root in the original base
 ring. No domain or normality hypothesis is needed.
 -/
+
+public section
 
 noncomputable section
 

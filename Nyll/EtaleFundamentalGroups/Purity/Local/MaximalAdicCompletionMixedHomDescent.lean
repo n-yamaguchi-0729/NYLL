@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Purity.Local.MaximalAdicCompletionMixedEqualizer
-import Nyll.SchemeTheory.RingTheory.Descent.ModuleBaseChangeHomExt
-import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumCover
+public import Nyll.EtaleFundamentalGroups.Purity.Local.MaximalAdicCompletionMixedEqualizer
+public import Nyll.SchemeTheory.RingTheory.Descent.ModuleBaseChangeHomExt
+public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumCover
 
 /-!
 # Hom descent for mixed completion/localization data
@@ -17,6 +19,8 @@ on every distinguished principal localization.  Compatibility is checked on
 the canonical generators, and the mixed equalizer of the target descends
 their images uniquely.
 -/
+
+@[expose] public section
 
 noncomputable section
 

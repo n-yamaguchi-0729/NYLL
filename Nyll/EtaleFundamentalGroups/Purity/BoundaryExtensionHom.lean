@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Purity.BoundaryExtensionUniqueness
-import Nyll.SchemeTheory.Modules.Functoriality.DirectImageAlgebraHomRecovery
+public import Nyll.EtaleFundamentalGroups.Purity.BoundaryExtensionUniqueness
+public import Nyll.SchemeTheory.Modules.Functoriality.DirectImageAlgebraHomRecovery
 
 /-!
 # Unique extension of specified morphisms across depth-two boundaries
@@ -20,6 +22,8 @@ isomorphism over the base extends to a unique isomorphism. Uniqueness
 retains the literal restriction equation, including the original choice
 of open-cover identification.
 -/
+
+public section
 
 noncomputable section
 

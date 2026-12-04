@@ -1,14 +1,16 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Purity.Local.RegularLocalCompletionDescent
-import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrum
-import Nyll.EtaleFundamentalGroups.StrictHenselian.FundamentalGroup
-import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDomain
-import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalTrace
+public import Nyll.EtaleFundamentalGroups.Purity.Local.RegularLocalCompletionDescent
+public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrum
+public import Nyll.EtaleFundamentalGroups.StrictHenselian.FundamentalGroup
+public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDomain
+public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalTrace
 
 /-!
 # Simple connectedness of regular strictly Henselian punctures
@@ -22,6 +24,8 @@ The regular-local purity input is Stacks Project, Lemma 58.21.3 (tag `0BMA`).
 The dimension bound is essential: punctured strictly Henselian discrete
 valuation rings can have nontrivial ramified covers.
 -/
+
+public section
 
 namespace EtaleFundamentalGroups
 

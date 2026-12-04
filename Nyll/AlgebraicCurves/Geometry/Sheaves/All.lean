@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,13 +12,13 @@ Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theore
 Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
 
-import Nyll.AlgebraicCurves.Geometry.Sheaves.Descent.All
-import Nyll.AlgebraicCurves.Geometry.Sheaves.Determinants.All
-import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.All
-import Nyll.AlgebraicCurves.Geometry.Sheaves.Frames.All
-import Nyll.AlgebraicCurves.Geometry.Sheaves.Invertible.All
-import Nyll.AlgebraicCurves.Geometry.Sheaves.Norm.All
-import Nyll.AlgebraicCurves.Geometry.Sheaves.Projective.All
-import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.All
-import Nyll.AlgebraicCurves.Geometry.Sheaves.Sections.All
-import Nyll.AlgebraicCurves.Geometry.Sheaves.Tensor.All
+public import Nyll.AlgebraicCurves.Geometry.Sheaves.Descent.All
+public import Nyll.AlgebraicCurves.Geometry.Sheaves.Determinants.All
+public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.All
+public import Nyll.AlgebraicCurves.Geometry.Sheaves.Frames.All
+public import Nyll.AlgebraicCurves.Geometry.Sheaves.Invertible.All
+public import Nyll.AlgebraicCurves.Geometry.Sheaves.Norm.All
+public import Nyll.AlgebraicCurves.Geometry.Sheaves.Projective.All
+public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.All
+public import Nyll.AlgebraicCurves.Geometry.Sheaves.Sections.All
+public import Nyll.AlgebraicCurves.Geometry.Sheaves.Tensor.All

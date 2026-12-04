@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
-import Nyll.AlgebraicCurves.FunctionFields.Rational.RatFuncPairSquareMap
-import Nyll.AlgebraicCurves.Models.Rational.RationalConfigurationPairCoordinate
-import Nyll.AlgebraicCurves.Models.FunctionFields.FiniteFlatHomAlgHom
+public import Nyll.AlgebraicCurves.FunctionFields.Rational.RatFuncPairSquareMap
+public import Nyll.AlgebraicCurves.Models.Rational.RationalConfigurationPairCoordinate
+public import Nyll.AlgebraicCurves.Models.FunctionFields.FiniteFlatHomAlgHom
 
 /-! # The actual finite projective square map for the same pair function
 
@@ -14,6 +16,8 @@ projective-line models. Its original generic triangle realizes the finite field
 homomorphism sending the already selected f to X squared. The next comparison
 with the normalized open Kummer cover can therefore use this exact root field.
 -/
+
+public section
 noncomputable section
 open CategoryTheory AlgebraicGeometry AlgebraicCurve TopologicalSpace
 open scoped RatFunc

@@ -1,9 +1,11 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
-import Nyll.EtaleFundamentalGroups.Cohomology.KernelTorsorIsom
+public import Nyll.EtaleFundamentalGroups.Cohomology.KernelTorsorIsom
 
 /-! # Equivariance of the same Isom witness after killing its displacement
 
@@ -11,6 +13,8 @@ For the scalar supplied by the arithmetic transport, restricting to a field
 containing its chosen radical makes this displacement one. This lemma retains
 the original isomorphism rather than selecting another one.
 -/
+
+public section
 noncomputable section
 namespace EtaleFundamentalGroups.Cohomology
 

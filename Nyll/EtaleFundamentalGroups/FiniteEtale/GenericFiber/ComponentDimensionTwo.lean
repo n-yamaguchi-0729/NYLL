@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.FiniteEtale.GenericFiber.Component
-import Nyll.EtaleFundamentalGroups.LocalGeometry.RegularLocal.DimensionTwoIntegrallyClosed
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.GenericFiber.Component
+public import Nyll.EtaleFundamentalGroups.LocalGeometry.RegularLocal.DimensionTwoIntegrallyClosed
 
 /-!
 # Generic finite-etale components over a two-dimensional regular local base
@@ -14,6 +16,8 @@ The normalization of a selected generic component of a finite-etale algebra
 is finite etale over a normal base.  In dimension two, regular-local geometry
 produces that normality internally, so it need not be supplied as an input.
 -/
+
+public section
 
 noncomputable section
 

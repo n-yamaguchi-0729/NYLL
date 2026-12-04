@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,11 +12,13 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.Models.Construction.Construction
+public import Nyll.AlgebraicCurves.Models.Construction.Construction
 
 /-!
 # Curve Model coe mem and sub algebra Map mem nonunits of range stalk eq iota0
 -/
+
+public section
 
 section ProofImplementation
 

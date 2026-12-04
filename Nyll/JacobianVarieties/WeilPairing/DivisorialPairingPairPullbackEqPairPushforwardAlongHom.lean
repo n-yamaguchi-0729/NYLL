@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,13 +12,13 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
-import Nyll.AlgebraicCurves.Divisors.Maps.Maps
-import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
-import Nyll.JacobianVarieties.WeilPairing.Divisorial
-import Nyll.JacobianVarieties.Pic0.PushforwardAlong
-import Nyll.JacobianVarieties.WeilPairing.WeilDatumPairingEqPairingPullbackPushforwardAlongSeparableAlong
-import Nyll.AlgebraicCurves.Places.Evaluation.Evaluation
+public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
+public import Nyll.AlgebraicCurves.Divisors.Maps.Maps
+public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
+public import Nyll.JacobianVarieties.WeilPairing.Divisorial
+public import Nyll.JacobianVarieties.Pic0.PushforwardAlong
+public import Nyll.JacobianVarieties.WeilPairing.WeilDatumPairingEqPairingPullbackPushforwardAlongSeparableAlong
+public import Nyll.AlgebraicCurves.Places.Evaluation.Evaluation
 
 /-!
 # Pullback and norm adjointness in characteristic zero
@@ -24,6 +26,8 @@ import Nyll.AlgebraicCurves.Places.Evaluation.Evaluation
 Disjoint divisor representatives and the existing separable evaluation formula
 identify the pairing of a pullback with the pairing against the norm class.
 -/
+
+@[expose] public section
 
 section ProofImplementation
 

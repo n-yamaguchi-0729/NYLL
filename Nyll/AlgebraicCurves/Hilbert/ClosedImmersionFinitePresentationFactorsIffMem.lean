@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,18 +12,20 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.SchemeTheory.ProjectiveSpace.Basic
-import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
-import Nyll.AlgebraicCurves.Hilbert.Functor.Basic
-import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.ClosedImmersionFinitePresentationFactorsIff
-import Nyll.SchemeTheory.RingTheory.LinearAlgebra.ModuleProjectiveIdealFgTmulEqZeroIffMapEqBot
-import Nyll.AlgebraicCurves.Hilbert.MapMemIffTmulMkQPieceEqZero
-import Nyll.SchemeTheory.RingTheory.Polynomial.MvPolynomialMemIdealIffMapMemMapLocalizationAway
+public import Nyll.SchemeTheory.ProjectiveSpace.Basic
+public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
+public import Nyll.AlgebraicCurves.Hilbert.Functor.Basic
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.ClosedImmersionFinitePresentationFactorsIff
+public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.ModuleProjectiveIdealFgTmulEqZeroIffMapEqBot
+public import Nyll.AlgebraicCurves.Hilbert.MapMemIffTmulMkQPieceEqZero
+public import Nyll.SchemeTheory.RingTheory.Polynomial.MvPolynomialMemIdealIffMapMemMapLocalizationAway
 
 /-!
 # exists is Closed Immersion locally Of Finite Presentation forall factors iff forall mem of
 is Homogeneous of le of fg
 -/
+
+public section
 
 section ProofImplementation
 

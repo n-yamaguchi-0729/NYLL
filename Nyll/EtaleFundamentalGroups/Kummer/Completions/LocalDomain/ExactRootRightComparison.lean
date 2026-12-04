@@ -1,15 +1,17 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Completions.Ramification.PrimeElementDivisibility
-import Nyll.EtaleFundamentalGroups.FiniteEtale.HenselianAscent
-import Nyll.EtaleFundamentalGroups.GenericTensor.FieldComponent.Basic
-import Nyll.EtaleFundamentalGroups.Kummer.Completions.ChosenFactor.ExactRootFractionDegree
-import Nyll.EtaleFundamentalGroups.Kummer.Completions.ChosenFactor.RightDomain
-import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.AdicPower
+public import Nyll.EtaleFundamentalGroups.Completions.Ramification.PrimeElementDivisibility
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.HenselianAscent
+public import Nyll.EtaleFundamentalGroups.GenericTensor.FieldComponent.Basic
+public import Nyll.EtaleFundamentalGroups.Kummer.Completions.ChosenFactor.ExactRootFractionDegree
+public import Nyll.EtaleFundamentalGroups.Kummer.Completions.ChosenFactor.RightDomain
+public import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.AdicPower
 
 /-!
 # Exact right comparison without a Noetherian complete base
@@ -30,6 +32,8 @@ maximal-adic completeness of the lift.  Finally an exact normalization prime
 over the mapped selected parameter produces its primality, and hence the DVR
 needed for the Galois ramification divisibility theorem.
 -/
+
+public section
 
 noncomputable section
 
@@ -134,7 +138,8 @@ theorem oneRoot_fractionRing_finiteDimensional_of_domain
       (R := A) (C := Rn) (K := K) (E := F)
   exact Module.Finite.equiv eFinite.toLinearEquiv
 
-private theorem compositeAlgebra_toSMul_isScalarTower
+/-- The algebra structure induced by composing algebra maps has the corresponding scalar tower. -/
+theorem compositeAlgebra_toSMul_isScalarTower
     {C KC Omega : Type u}
     [CommRing C] [CommRing KC] [CommRing Omega]
     [Algebra C KC] [Algebra KC Omega] :

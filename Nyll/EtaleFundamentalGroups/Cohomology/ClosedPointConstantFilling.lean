@@ -33,7 +33,8 @@ noncomputable section
 
 open CategoryTheory CategoryTheory.Limits AlgebraicGeometry
 open AlgebraicGeometry.FiniteEtale EtaleFundamentalGroups.Inertia
-open EtaleFundamentalGroups.StrictHenselian Yamaguchi26SolvableCoverings
+open EtaleFundamentalGroups.StrictHenselian EtaleFundamentalGroups.CartierBoundary
+  AlgebraicGeometry.CartierBoundary
 
 namespace EtaleFundamentalGroups.Cohomology
 

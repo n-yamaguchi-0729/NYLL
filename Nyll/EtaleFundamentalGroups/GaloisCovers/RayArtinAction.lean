@@ -1,16 +1,18 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.GaloisCovers.AbsoluteArtinAction
-import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.RayClass.RestrictedRayReciprocity
-import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.RayClass.RestrictedRayLocalArtin
-import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Artin.AbsoluteArtin
-import Nyll.ClassFieldTheory.LocalClassFieldTheory.Infinite.FiniteAbelianQuotientKernels
-import Nyll.EtaleFundamentalGroups.Inertia.AbsoluteGenericGaloisSurjectivity
-import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Fields.FiniteExtensionCurve
+public import Nyll.EtaleFundamentalGroups.GaloisCovers.AbsoluteArtinAction
+public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.RayClass.RestrictedRayReciprocity
+public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.RayClass.RestrictedRayLocalArtin
+public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Artin.AbsoluteArtin
+public import Nyll.ClassFieldTheory.LocalClassFieldTheory.Infinite.FiniteAbelianQuotientKernels
+public import Nyll.EtaleFundamentalGroups.Inertia.AbsoluteGenericGaloisSurjectivity
+public import Nyll.ClassFieldTheory.AlgebraicFunctionFieldTheory.Fields.FiniteExtensionCurve
 
 /-!
 # The absolute ray quotient acting on original pointed abelian covers
@@ -26,6 +28,8 @@ restricted ray family with finite reciprocity. This finite comparison does
 not identify a reduced ray quotient with the full affine etale group.
 -/
 
+@[expose] public section
+
 noncomputable section
 
 universe u v w
@@ -39,7 +43,7 @@ variable {K : Type u} {L : Type w} [Field K] [Field L] [Algebra K L]
 
 /-- Transport of an automorphism of the literal image field back through
 the original embedding, with no choice of a different field embedding. -/
-private def embeddingRangeAutRestriction (i : L →ₐ[K] SeparableClosure K) :
+def embeddingRangeAutRestriction (i : L →ₐ[K] SeparableClosure K) :
     Gal(i.fieldRange/K) →* Gal(L/K) where
   toFun σ := i.equivFieldRange.trans (σ.trans i.equivFieldRange.symm)
   map_one' := by

@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,13 +12,15 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
-import Nyll.AlgebraicCurves.Places.ValuationRings.BasicValuationSubringSeparable
-import Nyll.ValuedFieldTheory.Valuation.Subring.Integral.IntegralCriterion
+public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
+public import Nyll.AlgebraicCurves.Places.ValuationRings.BasicValuationSubringSeparable
+public import Nyll.ValuedFieldTheory.Valuation.Subring.Integral.IntegralCriterion
 
 /-!
 # Is Integral adjoin of forall mem to Valuation Subring
 -/
+
+public section
 
 section ProofImplementation
 

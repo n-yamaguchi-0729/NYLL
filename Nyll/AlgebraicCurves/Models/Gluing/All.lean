@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,14 +12,14 @@ Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theore
 Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
 
-import Nyll.AlgebraicCurves.Models.Gluing.OpensIsAffineOpenFiniteAevalTwoChart
-import Nyll.AlgebraicCurves.Models.Gluing.OpensIsAffineOpenFiniteAevalTwoChartRight
-import Nyll.AlgebraicCurves.Models.Gluing.SmoothProperCurveTwoChartPoleDatum
-import Nyll.AlgebraicCurves.Models.Gluing.SmoothProperCurveTwoChartPoleDatumTranscendentalLeIsUnit
-import Nyll.AlgebraicCurves.Models.Gluing.SmoothProperCurveTwoChart
-import Nyll.AlgebraicCurves.Models.Gluing.SmoothProperCurveFinrankLevelSetField
-import Nyll.AlgebraicCurves.Models.Gluing.SmoothProperCurveFlatAeval
-import Nyll.AlgebraicCurves.Models.Gluing.SmoothProperCurveInjectiveAevalTensor
-import Nyll.AlgebraicCurves.Models.Gluing.SmoothProperCurveLevelSetFree
-import Nyll.AlgebraicCurves.Models.Gluing.SmoothProperCurveNontrivialTensorSections
-import Nyll.AlgebraicCurves.Models.Gluing.SmoothProperCurveTranscendentalApp
+public import Nyll.AlgebraicCurves.Models.Gluing.OpensIsAffineOpenFiniteAevalTwoChart
+public import Nyll.AlgebraicCurves.Models.Gluing.OpensIsAffineOpenFiniteAevalTwoChartRight
+public import Nyll.AlgebraicCurves.Models.Gluing.SmoothProperCurveTwoChartPoleDatum
+public import Nyll.AlgebraicCurves.Models.Gluing.SmoothProperCurveTwoChartPoleDatumTranscendentalLeIsUnit
+public import Nyll.AlgebraicCurves.Models.Gluing.SmoothProperCurveTwoChart
+public import Nyll.AlgebraicCurves.Models.Gluing.SmoothProperCurveFinrankLevelSetField
+public import Nyll.AlgebraicCurves.Models.Gluing.SmoothProperCurveFlatAeval
+public import Nyll.AlgebraicCurves.Models.Gluing.SmoothProperCurveInjectiveAevalTensor
+public import Nyll.AlgebraicCurves.Models.Gluing.SmoothProperCurveLevelSetFree
+public import Nyll.AlgebraicCurves.Models.Gluing.SmoothProperCurveNontrivialTensorSections
+public import Nyll.AlgebraicCurves.Models.Gluing.SmoothProperCurveTranscendentalApp

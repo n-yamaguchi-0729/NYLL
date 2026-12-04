@@ -44,6 +44,11 @@ public import Nyll.GaloisCohomology.FieldTheory.CoefficientFrobenius
 public import Nyll.GaloisCohomology.FieldTheory.FiniteFrobeniusFixed
 public import Nyll.GaloisCohomology.FieldTheory.WittCoefficientClasses
 public import Nyll.GaloisCohomology.FieldTheory.WittCoefficientFrobenius
+public import Nyll.GaloisCohomology.FieldTheory.AlgebraicConstantGeneration
+public import Nyll.GaloisCohomology.FieldTheory.PerfectFinitelyGenerated
+public import Nyll.GaloisCohomology.FieldTheory.FiniteConstantComposita
+public import Nyll.GaloisCohomology.FieldTheory.AbFaithfulness.All
+public import Nyll.GaloisCohomology.FieldTheory.PadicFiniteTypeRoots
 
 /-!
 # Field-theoretic inputs for Galois cohomology

@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.GeometricFiber.AbelianMultiplicationAlgebraicPoints
-import Nyll.EtaleFundamentalGroups.GeometricFiber.AbelianUnitMultiplicationAlgebraicPoints
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.AbelianMultiplicationAlgebraicPoints
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.AbelianUnitMultiplicationAlgebraicPoints
 
 /-!
 # Field Galois displacement of actual algebraic division points
@@ -14,6 +16,8 @@ The coefficient-field action on an actual division point agrees with the
 action on the geometric fibre. Consequently its displacement is the actual
 multiplication-monodromy torsion point. No comparison of actions is assumed.
 -/
+
+public section
 
 noncomputable section
 

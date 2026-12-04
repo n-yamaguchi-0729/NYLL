@@ -1,17 +1,19 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.FiniteEtale.Boundary.ArithmeticComponentResidue
-import Nyll.EtaleFundamentalGroups.Kummer.Normalization.HeightOneCyclotomicInertia
-import Nyll.EtaleFundamentalGroups.Normalization.Primes.SchemePoint
-import Nyll.SchemeTheory.FunctionFields.IntegerBase
-import Nyll.EtaleFundamentalGroups.FiniteEtale.FunctionField
-import Nyll.EtaleFundamentalGroups.FiniteEtale.Integral
-import Nyll.EtaleFundamentalGroups.GaloisCovers.FunctionField
-import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.SchemeStalkDVR
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.Boundary.ArithmeticComponentResidue
+public import Nyll.EtaleFundamentalGroups.Kummer.Normalization.HeightOneCyclotomicInertia
+public import Nyll.EtaleFundamentalGroups.Normalization.Primes.SchemePoint
+public import Nyll.SchemeTheory.FunctionFields.IntegerBase
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.FunctionField
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.Integral
+public import Nyll.EtaleFundamentalGroups.GaloisCovers.FunctionField
+public import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.SchemeStalkDVR
 
 /-!
 # Normalization inertia at arithmetic boundary components
@@ -21,6 +23,8 @@ defines a height-one prime in its ambient local ring.  The generic-fibre
 residue comparison supplies the geometric-integrality input for cyclotomic
 inversion, and lying-over canonically selects a normalization prime.
 -/
+
+public section
 
 noncomputable section
 

@@ -1,19 +1,21 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AlgebraicCurves.Divisors.KummerEvaluationUnits
-import Nyll.EtaleCohomology.Classical.GenericUnitCohomology
-import Nyll.EtaleFundamentalGroups.Cohomology.ConstantGenericKummerDivisorExtension
-import Nyll.EtaleFundamentalGroups.Cohomology.GenericKummerDivisorCharacter
-import Nyll.EtaleFundamentalGroups.Cohomology.GenericKummerDivisorMonodromyRoots
-import Nyll.EtaleFundamentalGroups.Cohomology.H1Character
-import Nyll.EtaleFundamentalGroups.GeometricFiber.FieldSourceGaloisPoint
-import Nyll.JacobianVarieties.WeilPairing.DivisionDifference
-import Nyll.JacobianVarieties.WeilPairing.NativePointedDivisionEvaluation
-import Nyll.SchemeTheory.FunctionFields.StructureMorphism
+public import Nyll.AlgebraicCurves.Divisors.KummerEvaluationUnits
+public import Nyll.EtaleCohomology.Classical.GenericUnitCohomology
+public import Nyll.EtaleFundamentalGroups.Cohomology.ConstantGenericKummerDivisorExtension
+public import Nyll.EtaleFundamentalGroups.Cohomology.GenericKummerDivisorCharacter
+public import Nyll.EtaleFundamentalGroups.Cohomology.GenericKummerDivisorMonodromyRoots
+public import Nyll.EtaleFundamentalGroups.Cohomology.H1Character
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.FieldSourceGaloisPoint
+public import Nyll.JacobianVarieties.WeilPairing.DivisionDifference
+public import Nyll.JacobianVarieties.WeilPairing.NativePointedDivisionEvaluation
+public import Nyll.SchemeTheory.FunctionFields.StructureMorphism
 
 /-!
 # The native H¹ character of a division evaluation
@@ -29,6 +31,8 @@ characteristic. It is not also required to be a separable closure of the
 function field. This identifies the original H¹ character, but does not
 identify the degree of the original H¹ cup product with the Weil pairing.
 -/
+
+public section
 
 noncomputable section
 

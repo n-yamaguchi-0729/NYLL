@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.JacobianVarieties.Kummer.OpenKummerGenericRootFiber
-import Nyll.JacobianVarieties.Kummer.PlaceOrdZeroKummerCover
-import Nyll.EtaleCohomology.Classical.KummerRootCover
+public import Nyll.JacobianVarieties.Kummer.OpenKummerGenericRootFiber
+public import Nyll.JacobianVarieties.Kummer.PlaceOrdZeroKummerCover
+public import Nyll.EtaleCohomology.Classical.KummerRootCover
 
 /-!
 # The same named generic Kummer fiber on an order-zero local cover
@@ -16,6 +18,8 @@ fiber with points of the literal local root algebra. The unchanged function
 and its literal valuation-ring unit determine both equations. Root scaling
 and the original generic Galois action are retained in that same coordinate.
 -/
+
+public section
 
 noncomputable section
 open AlgebraicGeometry CategoryTheory CategoryTheory.PreGaloisCategory

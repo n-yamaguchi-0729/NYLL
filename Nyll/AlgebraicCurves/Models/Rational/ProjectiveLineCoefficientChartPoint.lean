@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
-import Nyll.SchemeTheory.ProjectiveSpace.ProjectiveLineRatFuncBaseChange
-import Nyll.AlgebraicCurves.Models.Rational.ProjectiveLineRatFuncModel
-import Nyll.SchemeTheory.FunctionFields.OpenChartGenericPoints
+public import Nyll.SchemeTheory.ProjectiveSpace.ProjectiveLineRatFuncBaseChange
+public import Nyll.AlgebraicCurves.Models.Rational.ProjectiveLineRatFuncModel
+public import Nyll.SchemeTheory.FunctionFields.OpenChartGenericPoints
 
 /-! # The actual coefficient equation for the literal rational generic points
 
@@ -13,6 +15,8 @@ The existing function-field comparison gives the exact equation of scheme
 points. This can be used in the projective pullback's universal property before
 establishing dominance of a newly constructed base-changed square map.
 -/
+
+public section
 
 noncomputable section
 open CategoryTheory AlgebraicGeometry AlgebraicCurve

@@ -44,3 +44,5 @@ public import Nyll.SchemeTheory.GroupSchemes.GroupDiagonalCoordinateAlgebra
 public import Nyll.SchemeTheory.GroupSchemes.IntegralGroupPowerSeriesCoordinates
 public import Nyll.SchemeTheory.GroupSchemes.RegularBlockIntegralCoefficients
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.All
+public import Nyll.SchemeTheory.GroupSchemes.EtaleGroupPointSurjectivity
+public import Nyll.SchemeTheory.GroupSchemes.SemilinearDifferenceSurjective

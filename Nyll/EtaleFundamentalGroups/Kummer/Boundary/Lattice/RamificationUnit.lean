@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Kummer.Boundary.Lattice.InertiaCoprimality
-import Nyll.EtaleFundamentalGroups.Inertia.Localized.Cardinality
+public import Nyll.EtaleFundamentalGroups.Kummer.Boundary.Lattice.InertiaCoprimality
+public import Nyll.EtaleFundamentalGroups.Inertia.Localized.Cardinality
 
 /-!
 # Ramification-index units for an explicit boundary lattice cover
@@ -15,6 +17,8 @@ fraction fields.  At a height-one prime of a regular model, production
 inertia cardinality then identifies the already-produced unit inertia order
 with the ramification index.
 -/
+
+public section
 
 noncomputable section
 

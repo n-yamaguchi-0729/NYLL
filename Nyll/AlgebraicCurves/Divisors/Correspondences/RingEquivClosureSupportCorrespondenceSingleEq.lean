@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,18 +12,20 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
-import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
-import Nyll.AlgebraicCurves.Places.Evaluation.Evaluation
-import Nyll.AlgebraicCurves.Divisors.Maps.Maps
-import Nyll.SchemeTheory.FunctionFields.AlgebraAlgHomApplyNeZero
-import Nyll.AlgebraicCurves.Geometry.IsRationalMemEvalAtEqAlgHom
-import Nyll.AlgebraicCurves.FunctionFields.Extensions.CurveIffTranscendentalFiniteDimensional
-import Nyll.AlgebraicCurves.Divisors.Correspondences.CorrespondenceFibers
+public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
+public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
+public import Nyll.AlgebraicCurves.Places.Evaluation.Evaluation
+public import Nyll.AlgebraicCurves.Divisors.Maps.Maps
+public import Nyll.SchemeTheory.FunctionFields.AlgebraAlgHomApplyNeZero
+public import Nyll.AlgebraicCurves.Geometry.IsRationalMemEvalAtEqAlgHom
+public import Nyll.AlgebraicCurves.FunctionFields.Extensions.CurveIffTranscendentalFiniteDimensional
+public import Nyll.AlgebraicCurves.Divisors.Correspondences.CorrespondenceFibers
 
 /-!
 # Exists ring Equiv closure of support correspondence single eq of ess Finite Type
 -/
+
+@[expose] public section
 
 section ProofImplementation
 

@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Inertia.NormalizationFiberSpecialization
-import Nyll.EtaleFundamentalGroups.Cohomology.ClosedPointConstantFilling
-import Nyll.GaloisCohomology.FieldTheory.FiniteFrobeniusTower
+public import Nyll.EtaleFundamentalGroups.Inertia.NormalizationFiberSpecialization
+public import Nyll.EtaleFundamentalGroups.Cohomology.ClosedPointConstantFilling
+public import Nyll.GaloisCohomology.FieldTheory.FiniteFrobeniusTower
 
 /-!
 # The rational point selected by the original normalization residue
@@ -17,6 +19,8 @@ an actual rational point of the same constant cover. The original generic
 constant-cover lift specializes at that prime to this very point, retaining
 the prescribed residue embedding.
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -40,7 +44,8 @@ local notation "E" => normalizationResidueConstantField k R κ Ω Q
 local notation "B" => normalizationCommAlgCat R Ω
 local notation "c" => Spec.algebraMap k R
 
-private local instance selectedConstantCoverFiniteEtale :
+/-- The selected residue constant field supplies the finite etale constant cover. -/
+local instance selectedConstantCoverFiniteEtale :
     IsFiniteEtale (Spec.algebraMap k E) := by
   have : FiniteDimensional k E :=
     normalizationResidueConstantField_finiteDimensional k R κ Ω Q

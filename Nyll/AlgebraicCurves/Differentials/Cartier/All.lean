@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,13 +12,13 @@ Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theore
 Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
 
-import Nyll.AlgebraicCurves.Differentials.Cartier.CartierBFiniteCardTorsionLePowGenusFF
-import Nyll.AlgebraicCurves.Differentials.Cartier.CartierBLinearIndependent
-import Nyll.AlgebraicCurves.Differentials.Cartier.CartierCoordinates
-import Nyll.AlgebraicCurves.Differentials.Cartier.CartierFixedness
-import Nyll.AlgebraicCurves.Differentials.Cartier.CartierOperatorUnique
-import Nyll.AlgebraicCurves.Differentials.Cartier.DlogCartierOperatorFixed
-import Nyll.AlgebraicCurves.Differentials.Cartier.KwCartCEqCartierLaws
-import Nyll.AlgebraicCurves.Differentials.Cartier.KwCartCPowPredSmulD
-import Nyll.AlgebraicCurves.Differentials.Cartier.KwCartCPowSmulDEqZero
-import Nyll.AlgebraicCurves.Differentials.Cartier.PthPowerKernel
+public import Nyll.AlgebraicCurves.Differentials.Cartier.CartierBFiniteCardTorsionLePowGenusFF
+public import Nyll.AlgebraicCurves.Differentials.Cartier.CartierBLinearIndependent
+public import Nyll.AlgebraicCurves.Differentials.Cartier.CartierCoordinates
+public import Nyll.AlgebraicCurves.Differentials.Cartier.CartierFixedness
+public import Nyll.AlgebraicCurves.Differentials.Cartier.CartierOperatorUnique
+public import Nyll.AlgebraicCurves.Differentials.Cartier.DlogCartierOperatorFixed
+public import Nyll.AlgebraicCurves.Differentials.Cartier.KwCartCEqCartierLaws
+public import Nyll.AlgebraicCurves.Differentials.Cartier.KwCartCPowPredSmulD
+public import Nyll.AlgebraicCurves.Differentials.Cartier.KwCartCPowSmulDEqZero
+public import Nyll.AlgebraicCurves.Differentials.Cartier.PthPowerKernel

@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.FiniteEtale.InverseLimitFundamentalGroup
-import Nyll.ProCGroups.Topologies.ContinuousMulEquiv
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.InverseLimitFundamentalGroup
+public import Nyll.ProCGroups.Topologies.ContinuousMulEquiv
 
 /-!
 # The canonical inverse system of original geometric fundamental groups
@@ -14,6 +16,8 @@ This is the stagewise transport of the actual pullback automorphism system.
 Both the transition maps and the forward comparison coordinates are proved
 equal to the existing fundamental-group homomorphisms.
 -/
+
+@[expose] public section
 
 noncomputable section
 

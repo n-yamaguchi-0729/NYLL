@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,44 +12,44 @@ Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theore
 Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
 
-import Nyll.JacobianVarieties.Pic0.PullbackAlong
-import Nyll.JacobianVarieties.Pic0.PushforwardAlong
-import Nyll.JacobianVarieties.Pic0.BaseChange
-import Nyll.AlgebraicCurves.Divisors.ClassGroup.Pic0Congr
-import Nyll.JacobianVarieties.Pic0.GenusFFEqPic0AddEquivAlgebraMapEqComp
-import Nyll.JacobianVarieties.Pic0.AddOrderOfMkDvdPrincipal
-import Nyll.JacobianVarieties.Pic0.ConormCorrespondenceEqCorrespondenceConorm
-import Nyll.JacobianVarieties.Pic0.ConormSmulEqSmulConorm
-import Nyll.JacobianVarieties.Pic0.CorrespondenceCorrespondenceComm
-import Nyll.JacobianVarieties.Pic0.EquivAddEquivMkEqSmulRingEquiv
-import Nyll.JacobianVarieties.Pic0.EquivPointsAddPoincareIsoOfPointPicardRepresentabilityCurveModel
-import Nyll.JacobianVarieties.Pic0.PicardZeroPointClassification
-import Nyll.JacobianVarieties.Pic0.InjectiveAddMonoidHomTorsionApplyEqInvSmulD
-import Nyll.JacobianVarieties.Pic0.InjectiveAddMonoidHomTorsionDlog
-import Nyll.JacobianVarieties.Pic0.InjectiveConormConstantExtension
-import Nyll.JacobianVarieties.Pic0.JacobianPackAlgClosed
-import Nyll.JacobianVarieties.Pic0.MkEqNotMemSupport
-import Nyll.JacobianVarieties.Pic0.NsmulEqJacobianPack
-import Nyll.JacobianVarieties.Pic0.OrdEqMulPowNeNeZero
-import Nyll.JacobianVarieties.Pic0.OrdEqMulNsmulMkEqZero
-import Nyll.JacobianVarieties.Pic0.RelativeGroupLawEquivCurveModel
-import Nyll.JacobianVarieties.Pic0.SchemeHomOverPushforwardAlong
-import Nyll.JacobianVarieties.Pic0.ZsmulEqFiniteDimensionalRatFunc
-import Nyll.JacobianVarieties.Pic0.PrincipalRingEquiv
-import Nyll.JacobianVarieties.Pic0.MemClosureMkSingleSubSingle
-import Nyll.JacobianVarieties.Pic0.MemClosureMkSingleSubSingleNotMem
-import Nyll.JacobianVarieties.Pic0.NatCardTorsionEqConstantExtension
-import Nyll.JacobianVarieties.Pic0.DivisorialWeilPairingData
-import Nyll.JacobianVarieties.Pic0.DivisorialWeilPairingDataAlgClosed
-import Nyll.JacobianVarieties.Pic0.NsmulMkEqZeroPrincipal
-import Nyll.JacobianVarieties.Pic0.PushforwardAlongHomSmul
-import Nyll.JacobianVarieties.Pic0.PushforwardHomPullbackHom
-import Nyll.JacobianVarieties.Pic0.RangeEqSetOfCartierFixedIsRegularDiff
-import Nyll.JacobianVarieties.Pic0.RoofPackageSurjective
-import Nyll.JacobianVarieties.Pic0.TorsionApplyEqTraceAlongPullback
-import Nyll.JacobianVarieties.Pic0.TorsionBijectiveInjective
-import Nyll.JacobianVarieties.Pic0.TorsionAddMonoidHomEvalEqPairing
-import Nyll.JacobianVarieties.Pic0.TorsionOrdEqMul
-import Nyll.JacobianVarieties.Pic0.TorsionMoveIsRational
-import Nyll.JacobianVarieties.Pic0.ZsmulMkEqZeroPrincipal
-import Nyll.JacobianVarieties.Pic0.RelativePic0DesignationBaseChange
+public import Nyll.JacobianVarieties.Pic0.PullbackAlong
+public import Nyll.JacobianVarieties.Pic0.PushforwardAlong
+public import Nyll.JacobianVarieties.Pic0.BaseChange
+public import Nyll.AlgebraicCurves.Divisors.ClassGroup.Pic0Congr
+public import Nyll.JacobianVarieties.Pic0.GenusFFEqPic0AddEquivAlgebraMapEqComp
+public import Nyll.JacobianVarieties.Pic0.AddOrderOfMkDvdPrincipal
+public import Nyll.JacobianVarieties.Pic0.ConormCorrespondenceEqCorrespondenceConorm
+public import Nyll.JacobianVarieties.Pic0.ConormSmulEqSmulConorm
+public import Nyll.JacobianVarieties.Pic0.CorrespondenceCorrespondenceComm
+public import Nyll.JacobianVarieties.Pic0.EquivAddEquivMkEqSmulRingEquiv
+public import Nyll.JacobianVarieties.Pic0.EquivPointsAddPoincareIsoOfPointPicardRepresentabilityCurveModel
+public import Nyll.JacobianVarieties.Pic0.PicardZeroPointClassification
+public import Nyll.JacobianVarieties.Pic0.InjectiveAddMonoidHomTorsionApplyEqInvSmulD
+public import Nyll.JacobianVarieties.Pic0.InjectiveAddMonoidHomTorsionDlog
+public import Nyll.JacobianVarieties.Pic0.InjectiveConormConstantExtension
+public import Nyll.JacobianVarieties.Pic0.JacobianPackAlgClosed
+public import Nyll.JacobianVarieties.Pic0.MkEqNotMemSupport
+public import Nyll.JacobianVarieties.Pic0.NsmulEqJacobianPack
+public import Nyll.JacobianVarieties.Pic0.OrdEqMulPowNeNeZero
+public import Nyll.JacobianVarieties.Pic0.OrdEqMulNsmulMkEqZero
+public import Nyll.JacobianVarieties.Pic0.RelativeGroupLawEquivCurveModel
+public import Nyll.JacobianVarieties.Pic0.SchemeHomOverPushforwardAlong
+public import Nyll.JacobianVarieties.Pic0.ZsmulEqFiniteDimensionalRatFunc
+public import Nyll.JacobianVarieties.Pic0.PrincipalRingEquiv
+public import Nyll.JacobianVarieties.Pic0.MemClosureMkSingleSubSingle
+public import Nyll.JacobianVarieties.Pic0.MemClosureMkSingleSubSingleNotMem
+public import Nyll.JacobianVarieties.Pic0.NatCardTorsionEqConstantExtension
+public import Nyll.JacobianVarieties.Pic0.DivisorialWeilPairingData
+public import Nyll.JacobianVarieties.Pic0.DivisorialWeilPairingDataAlgClosed
+public import Nyll.JacobianVarieties.Pic0.NsmulMkEqZeroPrincipal
+public import Nyll.JacobianVarieties.Pic0.PushforwardAlongHomSmul
+public import Nyll.JacobianVarieties.Pic0.PushforwardHomPullbackHom
+public import Nyll.JacobianVarieties.Pic0.RangeEqSetOfCartierFixedIsRegularDiff
+public import Nyll.JacobianVarieties.Pic0.RoofPackageSurjective
+public import Nyll.JacobianVarieties.Pic0.TorsionApplyEqTraceAlongPullback
+public import Nyll.JacobianVarieties.Pic0.TorsionBijectiveInjective
+public import Nyll.JacobianVarieties.Pic0.TorsionAddMonoidHomEvalEqPairing
+public import Nyll.JacobianVarieties.Pic0.TorsionOrdEqMul
+public import Nyll.JacobianVarieties.Pic0.TorsionMoveIsRational
+public import Nyll.JacobianVarieties.Pic0.ZsmulMkEqZeroPrincipal
+public import Nyll.JacobianVarieties.Pic0.RelativePic0DesignationBaseChange

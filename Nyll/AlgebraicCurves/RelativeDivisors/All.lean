@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,11 +12,11 @@ Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theore
 Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
 
-import Nyll.AlgebraicCurves.RelativeDivisors.BaseChange.All
-import Nyll.AlgebraicCurves.RelativeDivisors.Cartier.All
-import Nyll.AlgebraicCurves.RelativeDivisors.IsAffineOpen
-import Nyll.AlgebraicCurves.RelativeDivisors.LineBundles.All
-import Nyll.AlgebraicCurves.RelativeDivisors.PointSums.All
-import Nyll.AlgebraicCurves.RelativeDivisors.Representability.All
-import Nyll.AlgebraicCurves.RelativeDivisors.SameDivisorScheme
-import Nyll.AlgebraicCurves.RelativeDivisors.Support.All
+public import Nyll.AlgebraicCurves.RelativeDivisors.BaseChange.All
+public import Nyll.AlgebraicCurves.RelativeDivisors.Cartier.All
+public import Nyll.AlgebraicCurves.RelativeDivisors.IsAffineOpen
+public import Nyll.AlgebraicCurves.RelativeDivisors.LineBundles.All
+public import Nyll.AlgebraicCurves.RelativeDivisors.PointSums.All
+public import Nyll.AlgebraicCurves.RelativeDivisors.Representability.All
+public import Nyll.AlgebraicCurves.RelativeDivisors.SameDivisorScheme
+public import Nyll.AlgebraicCurves.RelativeDivisors.Support.All

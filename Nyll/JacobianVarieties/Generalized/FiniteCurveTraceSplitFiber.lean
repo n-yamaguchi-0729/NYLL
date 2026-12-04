@@ -1,18 +1,22 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.JacobianVarieties.Generalized.FiniteCurveTrace
-import Nyll.AlgebraicCurves.RelativeDivisors.PointSums.TupleOfSplitDivisor
-import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
+public import Nyll.JacobianVarieties.Generalized.FiniteCurveTrace
+public import Nyll.AlgebraicCurves.RelativeDivisors.PointSums.TupleOfSplitDivisor
+public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
 
 /-! # Evaluating the actual finite curve trace on a split fibre
 
 The labelled coproduct components construct the full Cartier tuple and
 therefore compute the original regular trace, also over nonreduced bases.
 -/
+
+public section
 
 noncomputable section
 

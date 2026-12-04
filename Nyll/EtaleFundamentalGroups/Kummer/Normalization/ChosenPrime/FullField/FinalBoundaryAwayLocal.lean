@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.GenericTensor.FieldComponent.OfFieldTower
-import Nyll.EtaleFundamentalGroups.Kummer.Normalization.ChosenPrime.Final.BoundaryAwayLocal
-import Nyll.EtaleFundamentalGroups.Kummer.GenericTensor.FieldComponent.BaseEquivRightBijective
+public import Nyll.EtaleFundamentalGroups.GenericTensor.FieldComponent.OfFieldTower
+public import Nyll.EtaleFundamentalGroups.Kummer.Normalization.ChosenPrime.Final.BoundaryAwayLocal
+public import Nyll.EtaleFundamentalGroups.Kummer.GenericTensor.FieldComponent.BaseEquivRightBijective
 
 /-!
 # Primitive boundary Away on the full-field multiplication component
@@ -26,6 +28,8 @@ comparison produces exactly the `ETag` required by
 No component equality, normalization comparison, or bijectivity statement is
 an input to the theorem below.
 -/
+
+public section
 
 noncomputable section
 

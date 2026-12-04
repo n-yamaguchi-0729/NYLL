@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.AlgebraicCurves.FunctionFields.Tsen.NormSurjectiveOfTsen
-import Nyll.GaloisCohomology.Kummer.FiniteCyclicUnitsH2NormSurjective
+public import Nyll.AlgebraicCurves.FunctionFields.Tsen.NormSurjectiveOfTsen
+public import Nyll.GaloisCohomology.Kummer.FiniteCyclicUnitsH2NormSurjective
 
 /-!
 # Cyclic unit H² over curve function fields
@@ -13,6 +15,8 @@ import Nyll.GaloisCohomology.Kummer.FiniteCyclicUnitsH2NormSurjective
 Tsen supplies the norm preimages in the existing actual group-cohomology calculation.
 This is the finite cyclic step, not a claim about all étale cohomology of a curve.
 -/
+
+public section
 
 namespace AlgebraicCurve
 

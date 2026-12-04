@@ -1,10 +1,12 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumHypersurfaceDerivedLocalCohomology
+public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumHypersurfaceDerivedLocalCohomology
 
 /-!
 # Connected hypersurfaces from top local cohomology
@@ -19,6 +21,8 @@ are the Hartshorne--Lichtenbaum vanishing theorem and Grothendieck's top
 nonvanishing theorem, respectively; neither is replaced by the desired
 connectedness conclusion.
 -/
+
+public section
 
 noncomputable section
 

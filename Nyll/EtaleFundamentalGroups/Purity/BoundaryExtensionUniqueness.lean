@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Purity.BoundaryScalarHartogs
-import Nyll.SchemeTheory.Modules.Functoriality.RelativeSpecDirectImage
+public import Nyll.EtaleFundamentalGroups.Purity.BoundaryScalarHartogs
+public import Nyll.SchemeTheory.Modules.Functoriality.RelativeSpecDirectImage
 
 /-!
 # Recovery of finite extensions from their depth-two open part
@@ -14,6 +16,8 @@ The original algebra restriction is an isomorphism by scalar Hartogs on
 the extension itself. Its relative spectrum therefore recovers that same
 finite extension over the original base.
 -/
+
+@[expose] public section
 
 noncomputable section
 

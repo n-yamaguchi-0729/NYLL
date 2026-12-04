@@ -1,3 +1,5 @@
+module
+
 /-
 Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -10,13 +12,15 @@ Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamag
 AI assistance in local adaptation and maintenance: OpenAI Codex.
 -/
 
-import Nyll.AlgebraicCurves.Divisors.Maps.Maps
-import Nyll.AlgebraicCurves.Places.Ramification.SumRamificationIndexMulInertiaDegLeFinrank
-import Nyll.AlgebraicCurves.Places.Ramification.InertiaDegPosFiniteDimensional
+public import Nyll.AlgebraicCurves.Divisors.Maps.Maps
+public import Nyll.AlgebraicCurves.Places.Ramification.SumRamificationIndexMulInertiaDegLeFinrank
+public import Nyll.AlgebraicCurves.Places.Ramification.InertiaDegPosFiniteDimensional
 
 /-!
 # Place eq of finrank lt two mul ramification Index
 -/
+
+public section
 
 section ProofImplementation
 

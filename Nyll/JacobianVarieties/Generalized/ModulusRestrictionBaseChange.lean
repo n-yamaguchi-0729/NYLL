@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -5,8 +7,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 Repository: https://github.com/n-yamaguchi-0729
 -/
 
-import Nyll.JacobianVarieties.Generalized.ModulusRestriction
-import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.IsoBaseChangeHomIsAffineHom
+public import Nyll.JacobianVarieties.Generalized.ModulusRestriction
+public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.IsoBaseChangeHomIsAffineHom
 
 /-!
 # Base change of the modulus restriction bundle
@@ -16,6 +18,8 @@ arbitrary changes of the parameter scheme. The comparison is the canonical
 base change map followed by the pullback composition comparisons; no
 flatness assumption on the change of parameter is required.
 -/
+
+@[expose] public section
 
 noncomputable section
 

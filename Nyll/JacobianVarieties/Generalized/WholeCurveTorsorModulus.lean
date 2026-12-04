@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.JacobianVarieties.Generalized.WholeCurveGeometricModulus
-import Nyll.SchemeTheory.CategoryTheory.PointedTorsorCoordinates
+public import Nyll.JacobianVarieties.Generalized.WholeCurveGeometricModulus
+public import Nyll.SchemeTheory.CategoryTheory.PointedTorsorCoordinates
 
 /-! # Whole-curve maps to torsors over separated commutative groups
 
@@ -14,6 +16,8 @@ an everywhere-defined torsor map into an everywhere-defined group map. Its
 actual full modulus then constructs the unpointed equivariant Abel factor over
 the original field. No rational origin over that field is assumed.
 -/
+
+public section
 
 noncomputable section
 

@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.JacobianVarieties.Kummer.OpenCurveCoverTorsor
-import Nyll.EtaleFundamentalGroups.GeometricFiber.FieldMonodromyLift
-import Nyll.EtaleFundamentalGroups.Inertia.NormalizationSourceIso
+public import Nyll.JacobianVarieties.Kummer.OpenCurveCoverTorsor
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.FieldMonodromyLift
+public import Nyll.EtaleFundamentalGroups.Inertia.NormalizationSourceIso
 
 /-!
 # Root coordinates on the original arithmetic Kummer fiber
@@ -16,6 +18,8 @@ Its actual generic fiber is identified with all roots of an actual local
 unit. The equivalence retains both the existing coefficient-root scaling
 and the original generic Galois action on that arithmetic cover.
 -/
+
+public section
 
 noncomputable section
 open AlgebraicGeometry CategoryTheory CategoryTheory.PreGaloisCategory

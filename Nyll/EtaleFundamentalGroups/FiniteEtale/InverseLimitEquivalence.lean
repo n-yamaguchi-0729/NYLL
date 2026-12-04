@@ -1,13 +1,15 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.FiniteEtale.InverseLimitFullness
-import Nyll.EtaleFundamentalGroups.FiniteEtale.InverseLimitFaithfulness
-import Nyll.EtaleFundamentalGroups.FiniteEtale.InverseLimitStageCoherence
-import Nyll.SchemeTheory.FiniteEtale.InverseLimitModel
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.InverseLimitFullness
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.InverseLimitFaithfulness
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.InverseLimitStageCoherence
+public import Nyll.SchemeTheory.FiniteEtale.InverseLimitModel
 
 /-!
 # Finite étale categories commute with inverse limits
@@ -22,6 +24,8 @@ Together with the proved Hom and equality descent, this makes the original
 base-change functor a localization and gives an actual equivalence with
 finite étale covers of the limiting scheme.
 -/
+
+@[expose] public section
 
 noncomputable section
 

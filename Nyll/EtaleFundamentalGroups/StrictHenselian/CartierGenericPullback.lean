@@ -1,13 +1,15 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.StrictHenselian.CartierGenericPoint
-import Nyll.SchemeTheory.RingTheory.FieldExtensions.DVRFractionFieldAway
-import Nyll.SchemeTheory.Divisors.RegularCartier
-import Nyll.SchemeTheory.Divisors.LocalComplement
+public import Nyll.EtaleFundamentalGroups.StrictHenselian.CartierGenericPoint
+public import Nyll.SchemeTheory.RingTheory.FieldExtensions.DVRFractionFieldAway
+public import Nyll.SchemeTheory.Divisors.RegularCartier
+public import Nyll.SchemeTheory.Divisors.LocalComplement
 
 /-!
 # The Cartier complement over the actual strict henselization
@@ -17,6 +19,8 @@ Cartier complement in the actual geometric etale stalk is its generic point.
 The pullback uses the previously constructed generic morphism and the actual
 structure map; no comparison morphism is supplied as extra data.
 -/
+
+public section
 
 noncomputable section
 

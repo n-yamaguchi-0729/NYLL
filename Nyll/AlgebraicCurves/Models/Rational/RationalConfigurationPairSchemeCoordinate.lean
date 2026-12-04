@@ -1,10 +1,12 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
-import Nyll.AlgebraicCurves.Models.Rational.RationalConfigurationPairCoordinate
-import Nyll.AlgebraicCurves.Models.FunctionFields.CurveModelIsoFunctionField
+public import Nyll.AlgebraicCurves.Models.Rational.RationalConfigurationPairCoordinate
+public import Nyll.AlgebraicCurves.Models.FunctionFields.CurveModelIsoFunctionField
 
 /-! # The actual projective coordinate of the same pair function
 
@@ -12,6 +14,8 @@ The function selected before the Kummer exponent gives an actual base-preserving
 projective-line isomorphism. Its pullback of the standard coordinate is proved
 to be that same function, using the retained generic-map equation.
 -/
+
+public section
 noncomputable section
 open CategoryTheory AlgebraicGeometry AlgebraicCurve TopologicalSpace
 open scoped RatFunc

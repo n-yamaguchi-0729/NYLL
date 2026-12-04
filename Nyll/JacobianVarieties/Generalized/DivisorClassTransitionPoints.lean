@@ -1,12 +1,14 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.JacobianVarieties.Generalized.ModulusMapRestriction
-import Nyll.JacobianVarieties.Generalized.ModulusClassUniversality
-import Nyll.JacobianVarieties.Generalized.LocalUnitTransition
+public import Nyll.JacobianVarieties.Generalized.ModulusMapRestriction
+public import Nyll.JacobianVarieties.Generalized.ModulusClassUniversality
+public import Nyll.JacobianVarieties.Generalized.LocalUnitTransition
 
 /-! # Full-modulus divisor transitions on actual Jacobian points
 
@@ -15,6 +17,8 @@ actual scheme group transition. The proof uses the proved generation by Abel
 points and the actual Abel square, so it retains the original representatives
 and the full multiplicities of both moduli.
 -/
+
+public section
 
 noncomputable section
 

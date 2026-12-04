@@ -1,16 +1,18 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.GaloisCovers.FieldCoverQuotient
-import Nyll.EtaleFundamentalGroups.GeometricFiber.FieldFundamentalGroupConjugacy
-import Nyll.EtaleFundamentalGroups.Inertia.DivisorialQuotientCanonicalFundamentalGroup
-import Nyll.EtaleFundamentalGroups.Inertia.DivisorialStrictHenselian
-import Nyll.EtaleFundamentalGroups.Inertia.DivisorialPointedCoverHom
-import Nyll.EtaleFundamentalGroups.Inertia.FieldPointedQuotient
-import Nyll.ProCGroups.Boundary.CyclotomicInversion
+public import Nyll.EtaleFundamentalGroups.GaloisCovers.FieldCoverQuotient
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.FieldFundamentalGroupConjugacy
+public import Nyll.EtaleFundamentalGroups.Inertia.DivisorialQuotientCanonicalFundamentalGroup
+public import Nyll.EtaleFundamentalGroups.Inertia.DivisorialStrictHenselian
+public import Nyll.EtaleFundamentalGroups.Inertia.DivisorialPointedCoverHom
+public import Nyll.EtaleFundamentalGroups.Inertia.FieldPointedQuotient
+public import Nyll.ProCGroups.Boundary.CyclotomicInversion
 
 /-!
 # Divisorial pointed quotient endpoint
@@ -20,6 +22,8 @@ fixed field agrees with the canonical unconjugated divisorial quotient after
 transporting the deck group back to the finite Galois group.  Its transported
 range is ideal inertia, so primewise coprimality forces that inertia to vanish.
 -/
+
+public section
 
 noncomputable section
 

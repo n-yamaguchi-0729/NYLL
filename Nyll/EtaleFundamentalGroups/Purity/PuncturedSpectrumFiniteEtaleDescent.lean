@@ -1,11 +1,13 @@
+module
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumDirectedRefinement
-import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumDirectedRefinement
+public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
 
 /-!
 # Finite-etale descent over the directed punctured-spectrum cover
@@ -14,6 +16,8 @@ A cartesian scheme diagram over the directed finite principal-open cover is
 already effective by relative gluing.  This file proves that when its chart
 maps are finite etale, the resulting glued morphism is finite etale as well.
 -/
+
+@[expose] public section
 
 noncomputable section
 
