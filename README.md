@@ -50,7 +50,7 @@ Follow each repository for its Lean sources, and the library guides for mathemat
 | [Jannsen–Wingberg presentations](https://github.com/n-yamaguchi-0729/JannsenWingberg) | The absolute Galois group of a finite extension of $\mathbf Q_p$ for odd $p$, with tame and wild relations. |
 | [Sawin's Totally Real Towers](https://github.com/n-yamaguchi-0729/SawinTotallyRealTowers) | Sawin's totally real tower theorem and related results of Martinet and Shafarevich. |
 | [Generalized Jacobians](https://github.com/n-yamaguchi-0729/GeneralizedJacobianVarieties) | Generalized Jacobians over arbitrary fields, with ordinary Jacobians at zero modulus; modulus existence and unique Abel factorization. |
-| [Anabelian Geometry](https://github.com/n-yamaguchi-0729/AnabelianGeometry) | Affine étale Isom over number fields, marked reconstruction over finite fields, and reconstruction from geometric solvable quotients. The geometric results also classify curves with trivial or abelian fundamental group. |
+| [Anabelian Geometry](https://github.com/n-yamaguchi-0729/AnabelianGeometry) | The full affine étale Isom theorem over number fields, mixed and three-step reconstruction over finite fields and fields finitely generated over the rationals, and the pro-ℓ metabelian Isom theorem for punctured genus-zero curves. |
 
 [All source code](https://n-yamaguchi-0729.github.io/NYLL/browse/) includes these
 libraries and the shared foundations in scheme theory, valued fields, Galois
