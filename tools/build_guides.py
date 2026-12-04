@@ -237,14 +237,18 @@ def validate_guide(data: dict) -> None:
         if not SLUG.fullmatch(name) or name in seen:
             raise SourceError(f"Invalid or duplicate entry slug: {slug}/{name}")
         seen.add(name)
-        for key in ("title", "summary", "statement", "history", "lean", "references"):
+        source = entry.get("source", "lean")
+        if source not in {"lean", "literature"} or (source == "literature" and "lean" in entry):
+            raise SourceError(f"Invalid source type in {slug}/{name}")
+        required = ("title", "summary", "statement", "references")
+        for key in (required + ("history", "lean") if source == "lean" else required):
             if not entry.get(key):
                 raise SourceError(f"Missing {key} in {slug}/{name}")
         if not set(entry["references"]) <= set(refs):
             raise SourceError(f"Unknown reference in {slug}/{name}")
         if entry["kind"] not in {"theorem", "definition"}:
             raise SourceError(f"Invalid entry kind in {slug}/{name}")
-        for target in entry["lean"]:
+        for target in entry.get("lean", []):
             relative = Path(target["path"])
             if relative.is_absolute() or ".." in relative.parts or not target["path"].startswith("Nyll/") or relative.suffix != ".lean":
                 raise SourceError(f"Invalid source path: {target['path']}")
@@ -360,7 +364,7 @@ def source_block(selected: dict) -> str:
 <pre><code class="language-lean">{e(code)}</code></pre>{details}{full}{credits}</article>'''
 
 
-def entry_page(guide: dict, entry: dict, snapshot: dict, site_url: str) -> str:
+def entry_page(guide: dict, entry: dict, snapshot: dict | None, site_url: str) -> str:
     repo_url = f"https://github.com/{OWNER}/{guide['repository']}"
     related = ""
     visible = [s for i, s in enumerate(entry["selected"]) if i == 0 or s.get("show")]
@@ -369,10 +373,15 @@ def entry_page(guide: dict, entry: dict, snapshot: dict, site_url: str) -> str:
         links = "".join(f'<li><a href="{e(s["declaration"]["sourceUrl"])}"><code>{e(s["declaration"]["name"])}</code></a></li>'
                         for s in linked)
         related = f'<details class="related-sources"><summary>Related Lean sources</summary><ul>{links}</ul></details>'
+    if entry.get("source") == "literature":
+        refs = [ref for ref in guide["references"] if ref["id"] in entry["references"]]
+        evidence = f'<section class="guide-section"><h2>References</h2>{bibliography(refs)}</section>'
+    else:
+        evidence = f'''<section id="lean" class="guide-section"><h2>Lean code</h2>{''.join(source_block(s) for s in visible)}{related}</section>
+<p class="source-version">Published source: <a href="{repo_url}/commit/{snapshot['revision']}">{snapshot['revision'][:8]}</a>.</p>'''
     content = f'''<header class="guide-hero"><h1>{e(entry['title'])}</h1><p class="lead">{inline(entry['summary'])}</p></header>
 <section id="statement" class="guide-section mathematical-statement"><h2>Mathematical statement</h2>{paragraphs(entry['statement'])}</section>
-<section id="lean" class="guide-section"><h2>Lean code</h2>{''.join(source_block(s) for s in visible)}{related}</section>
-<p class="source-version">Published source: <a href="{repo_url}/commit/{snapshot['revision']}">{snapshot['revision'][:8]}</a>.</p>
+{evidence}
 <p class="back-link"><a href="../">← All selected results in {e(guide['title'])}</a></p>'''
     return page(entry["title"], entry["summary"], content, 3, f"libraries/{guide['slug']}/{entry['slug']}/", site_url)
 
@@ -454,13 +463,16 @@ def build(root: Path, output: Path, sources: Path, fetch: bool = False, write_lo
     all_entries, snapshots, fingerprints, dependency_hashes = {}, {}, {}, {}
     for guide in guides:
         validate_guide(guide)
-        entries = []
-        if guide["entries"]:
-            entries, snapshot = extract(guide, sources, fetch)
+        lean_entries = [entry for entry in guide["entries"] if entry.get("source", "lean") == "lean"]
+        reviewed = {}
+        if lean_entries:
+            entries, snapshot = extract({**guide, "entries": lean_entries}, sources, fetch)
+            reviewed = {entry["slug"]: entry for entry in entries}
             snapshots[guide["slug"]] = snapshot
             fingerprints.update(snapshot["fingerprints"])
             dependency_hashes[guide["slug"]] = snapshot["dependencyHashes"]
-        all_entries[guide["slug"]] = entries
+        all_entries[guide["slug"]] = [reviewed.get(entry["slug"], {**entry, "selected": []})
+                                      for entry in guide["entries"]]
     lock_path = guides_dir / "review-lock.json"
     lock = {"schemaVersion": 2, "fingerprints": fingerprints, "dependencyHashes": dependency_hashes}
     if not write_lock:
@@ -488,7 +500,7 @@ def build(root: Path, output: Path, sources: Path, fetch: bool = False, write_lo
         for entry in entries:
             entry_route = route + entry["slug"] + "/"
             target = checked_output_path(output, entry_route + "index.html")
-            pages[target] = entry_page(guide, entry, snapshots[guide["slug"]], site_url)
+            pages[target] = entry_page(guide, entry, snapshots.get(guide["slug"]), site_url)
             urls.append(site_url + entry_route)
     obsolete = previous_guide_pages(output, site_url) - pages.keys()
     for relative in ("sitemap-guides.xml", "sitemap-source.xml", "sitemap.xml", "guide-sources.json", "guide-index.json"):
