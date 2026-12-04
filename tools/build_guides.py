@@ -357,19 +357,29 @@ https://github.com/n-yamaguchi-0729 -->
 </div></body></html>'''
 
 
-def source_block(selected: dict) -> str:
+def source_block(selected: dict, entry_kind: str) -> str:
     decl, module = selected["declaration"], selected["module"]
     context = "\n\n".join(c["source"] for c in decl["context"])
     notices = "\n\n".join(n["text"] for n in module.get("attribution", {}).get("notices", []))
-    # Definition values carry mathematical content, unlike theorem proofs.
-    show_body = decl["kind"] in {"def", "abbrev"} and not selected.get("statementOnly")
-    code = decl["source"] if show_body else decl["statement"]
+    # A definition card explains a value. On a theorem card a bundled
+    # equivalence states the result in its type and constructs it in its body.
+    kind = decl["kind"]
+    definition = kind in {"structure", "class", "inductive", "class inductive"} or (
+        entry_kind == "definition" and kind in {"def", "abbrev"} and not selected.get("statementOnly"))
+    code = decl["source"] if definition else decl["statement"]
+    body = ""
+    if not definition:
+        offset = decl["bodyOffset"]
+        if offset is None:
+            raise SourceError(f"Cannot separate the statement and body of {decl['name']}")
+        label = "Proof" if kind in {"theorem", "lemma"} else "Construction"
+        implementation = decl["source"][offset:].lstrip()
+        body = f'<details><summary>{label}</summary><pre><code class="language-lean">{e(implementation)}</code></pre></details>'
     details = f'<details><summary>In-scope Lean context</summary><pre><code class="language-lean">{e(context)}</code></pre></details>' if context else ""
-    full = "" if code.strip() == decl["source"].strip() else f'<details><summary>Full declaration and proof</summary><pre><code class="language-lean">{e(decl["source"])}</code></pre></details>'
     credits = f'<details><summary>Source credits and license</summary><pre>{e(notices)}</pre></details>' if notices else ""
     return f'''<article class="lean-source"><h3><code>{e(decl['name'])}</code></h3>
 <p class="source-links"><a href="{e(decl['sourceUrl'])}">Published library source ↗</a><a href="{e(selected['nyllUrl'])}">Same source in NYLL ↗</a></p>
-<pre><code class="language-lean">{e(code)}</code></pre>{details}{full}{credits}</article>'''
+<pre><code class="language-lean">{e(code)}</code></pre>{body}{details}{credits}</article>'''
 
 
 def entry_page(guide: dict, entry: dict, snapshot: dict | None, site_url: str) -> str:
@@ -383,7 +393,7 @@ def entry_page(guide: dict, entry: dict, snapshot: dict | None, site_url: str) -
         related = f'<details class="related-sources"><summary>Related Lean sources</summary><ul>{links}</ul></details>'
     evidence = ""
     if visible:
-        evidence = f'''<section id="lean" class="guide-section"><h2>Lean code</h2>{''.join(source_block(s) for s in visible)}{related}</section>
+        evidence = f'''<section id="lean" class="guide-section"><h2>Lean code</h2>{''.join(source_block(s, entry['kind']) for s in visible)}{related}</section>
 <p class="source-version">Published source: <a href="{repo_url}/commit/{snapshot['revision']}">{snapshot['revision'][:8]}</a>.</p>'''
     content = f'''<header class="guide-hero"><h1>{e(entry['title'])}</h1><p class="lead">{inline(entry['summary'])}</p></header>
 <section id="statement" class="guide-section mathematical-statement"><h2>Mathematical statement</h2>{paragraphs(entry['statement'])}</section>

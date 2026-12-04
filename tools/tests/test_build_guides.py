@@ -137,7 +137,7 @@ class GuideTests(unittest.TestCase):
         module = parsed("/- Copyright (c) 2025 A. Author.\nAuthors: A. Author <script>\nApache-2.0. -/\n"
                         "theorem result : True := by trivial\n")
         block = guides.source_block({"declaration": module["declarations"][0], "module": module,
-                                     "nyllUrl": "https://example.org/source"})
+                                     "nyllUrl": "https://example.org/source"}, "theorem")
         self.assertIn("Source credits and license", block)
         self.assertIn("Copyright (c) 2025 A. Author.", block)
         self.assertIn("Authors: A. Author &lt;script&gt;", block)
@@ -149,14 +149,31 @@ class GuideTests(unittest.TestCase):
                         "theorem faithful : Faithful n := by intro m; omega\nend Example\n")
         definition, theorem = module["declarations"]
         block = guides.source_block({"declaration": definition, "module": module,
-                                     "nyllUrl": "https://example.org/source"})
+                                     "nyllUrl": "https://example.org/source"}, "definition")
         self.assertIn("∀ m : Nat, n + m = m + n", block.split("<details>")[0])
         self.assertNotIn("Full declaration and proof", block)
         proof_block = guides.source_block({"declaration": theorem, "module": module,
-                                           "nyllUrl": "https://example.org/source"})
+                                           "nyllUrl": "https://example.org/source"}, "theorem")
         self.assertIn("theorem faithful : Faithful n", proof_block.split("<details>")[0])
         self.assertNotIn("omega", proof_block.split("<details>")[0])
         self.assertIn("omega", proof_block)
+
+    def test_equivalence_construction_and_let_bound_proof_only_appear_in_details(self):
+        module = parsed("/-- Example. -/\nnoncomputable def equivalence : Nat ≃ Nat := Equiv.refl _\n"
+                        "theorem result :\n  let n := (1 : Nat)\n  n = 1 := by rfl\n")
+        for decl, last_line, label, body in zip(module["declarations"],
+                ["Nat ≃ Nat", "n = 1"], ["Construction", "Proof"], ["Equiv.refl _", "by rfl"]):
+            block = guides.source_block({"declaration": decl, "module": module, "nyllUrl": "#"}, "theorem")
+            self.assertIn(last_line + "</code></pre><details><summary>" + label, block)
+            self.assertEqual(block.count(body), 1)
+            self.assertEqual(block.count(decl["statement"]), 1)
+            self.assertIn(f'<summary>{label}</summary><pre><code class="language-lean">{body}</code>', block)
+
+    def test_unresolved_proof_boundary_cannot_be_published_as_a_statement(self):
+        module = parsed("theorem result : match 0 with | _ => True := by trivial\n")
+        with self.assertRaisesRegex(guides.SourceError, "Cannot separate.*result"):
+            guides.source_block({"declaration": module["declarations"][0], "module": module,
+                                 "nyllUrl": "#"}, "theorem")
 
     def test_invalid_targets_and_missing_references_are_rejected(self):
         data = fixture()
@@ -452,7 +469,7 @@ def body := "unterminated string ignored by the header reader
                 html = result.read_text(encoding="utf-8")
                 self.assertIn('href="../"', html)
                 self.assertIn("variable (n : Nat)", html)
-                self.assertIn("Full declaration and proof", html)
+                self.assertIn("<summary>Proof</summary>", html)
                 self.assertNotIn('href="https://example.org/groups"', html)
                 overview = (root / 'output/libraries/pro-c-groups/index.html').read_text()
                 self.assertIn('href="https://example.org/groups"', overview)

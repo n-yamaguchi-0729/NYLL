@@ -159,6 +159,16 @@ end A
             "let n := 1; n = 1",
             "let n := 1; let m := n; m = n",
             "letI : Inhabited Nat := ⟨0⟩; (default : Nat) = 0",
+            "let f := (fun n : Nat => n); f 1 = 1",
+            "(if True then (let n := 1; n = n) else False)",
+        ]:
+            with self.subTest(result_type=result_type):
+                header = "theorem result : " + result_type
+                entry = self.parse(header + " := by sorry")["declarations"][0]
+                self.assertEqual(entry["statement"], header)
+                self.assertEqual(entry["source"][entry["bodyOffset"]:].strip(), "by sorry")
+                self.assertFalse(entry["statementIncludesBody"])
+        for result_type in [
             "have h : True := by trivial; True",
             "if True then (let n := 1; n = n) else False",
             "match 0 with | 0 => True | _ => False",

@@ -67,6 +67,27 @@ class SourceError(ValueError):
     """A source cannot be indexed without silently dropping content."""
 
 
+def value_separator(tokens: list[Token], start: int, stop: int) -> Token | None:
+    """Locate the declaration assignment, skipping assignments in the result type."""
+    binding = False
+    for token in tokens[start:stop]:
+        if token.depth:
+            continue
+        if token.text in {"let", "letI", "letI'"}:
+            if binding:
+                return None
+            binding = True
+        elif token.text == ":=":
+            if not binding:
+                return token
+            binding = False
+        elif token.text in {"where", "|", "have", "haveI", "haveI'", "match",
+                            "fun", "do", "by", "if", "unless", "show", "←"}:
+            # These unbracketed terms may have their own layout or assignments.
+            return None
+    return None
+
+
 def lex(source: str) -> list[Token]:
     """Tokenize source, retaining doc comments and exact character positions."""
     lines = [0] + [m.end() for m in re.finditer("\n", source)]
@@ -443,28 +464,10 @@ def parse_module(source: str, module: str, path: str, source_base: str,
         declaration_end = tokens[stop - 1].end if stop > start else tokens[key].end
         # Trailing ordinary comments belong to the module source, not this entry.
         declaration_source = source[tokens[start].start:declaration_end].rstrip()
-        header_end = declaration_end
-        statement_includes_body = True
+        separator = None
         if kind not in {"structure", "class", "inductive"}:
-            header_tokens = tokens[max(after_name, key + 1):stop]
-            for position, token in enumerate(header_tokens):
-                if token.depth == 0 and token.text in {":=", "where", "|"}:
-                    # A return type is an arbitrary Lean term. For example,
-                    # `: let x := value; conclusion` contains a top-level `:=`
-                    # which is NOT the proof boundary. In such cases retain
-                    # the complete written declaration, including its value.
-                    # We deliberately do not guess a term grammar or inferred
-                    # signature. Equation/where forms receive the same fallback.
-                    ambiguous = token.text != ":=" or any(
-                        t.kind == "identifier" and t.text in {
-                            "let", "letI", "letI'", "have", "haveI", "haveI'",
-                            "match", "fun", "do", "by", "if", "unless", "show",
-                        } for t in header_tokens[:position]
-                    )
-                    if not ambiguous:
-                        header_end = token.start
-                        statement_includes_body = False
-                    break
+            separator = value_separator(tokens, max(after_name, key + 1), stop)
+        header_end = separator.start if separator else declaration_end
         statement = source[tokens[key].start:header_end].rstrip()
         entry = {
             "id": "d-" + hashlib.sha256(f"{module}:{line}:{display_name}".encode()).hexdigest()[:16],
@@ -476,7 +479,8 @@ def parse_module(source: str, module: str, path: str, source_base: str,
             "endLine": source.count("\n", 0, declaration_end) + 1,
             "doc": doc,
             "statement": statement,
-            "statementIncludesBody": statement_includes_body,
+            "statementIncludesBody": separator is None,
+            "bodyOffset": separator.end - tokens[start].start if separator else None,
             "source": declaration_source,
             "context": [item for _, item in contexts] + declaration_context,
             "sourceUrl": f"{source_base}/{quote(path, safe='/')}#L{line}",
