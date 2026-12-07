@@ -261,7 +261,7 @@ public import Nyll.AnabelianGeometry.GrothendieckConjecture.MStep.GenusZero.Meta
 /-!
 # Metabelian geometry of hyperbolic curves I
 
-The numbering follows the supplied manuscript by Naganori Yamaguchi.
+The numbering follows [Naganori Yamaguchi, arXiv:2612.06709v1](https://arxiv.org/abs/2612.06709v1).
 Theorems 4.1 and 6.3 are Theorems A and B in the introduction. Some entries
 use several declarations and describe how their conclusions fit together.
 

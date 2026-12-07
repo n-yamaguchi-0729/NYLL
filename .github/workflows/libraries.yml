@@ -35,6 +35,12 @@ on:
       - tools/tests/test_check_lean_rules.py
       - AGENTS.md
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      build-cache-only:
+        description: Run the Lean build and publish its cache without the NanoDa verification job
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -331,7 +337,7 @@ jobs:
       depth1-schemetheory, depth2-classfield, depth2-curves, depth2-fundamental,
       depth2-cohomology, depth2-abelianvarieties, depth2-arithmetic-projective-line, depth3-sawin, depth3-jacobians,
       depth3-anabelian, depth3-jannsen-wingberg, depth3-papers, all]
-    if: github.event.repository.private == false
+    if: github.event.repository.private == false && !inputs.build-cache-only
     uses: ./.github/workflows/proof-check.yml
     with:
       config: .github/scripts/proof-manifest-config.json
@@ -342,8 +348,12 @@ jobs:
 
   publish-cache:
     name: Publish verified Lean cache
-    needs: [source-rules, verify]
-    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    needs: [source-rules, all, verify]
+    if: >-
+      ${{ !cancelled() && github.event.repository.private == false && github.ref == 'refs/heads/main' &&
+      needs.source-rules.result == 'success' && needs.all.result == 'success' &&
+      (needs.verify.result == 'success' || (github.event_name == 'workflow_dispatch' &&
+       inputs.build-cache-only && needs.verify.result == 'skipped')) }}
     permissions:
       contents: write
     uses: ./.github/workflows/cache-release.yml
