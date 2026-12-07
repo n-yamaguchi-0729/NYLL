@@ -53,7 +53,7 @@ theorem hasBoundarySectionCoordinate_of_chart
     apply Spec.map_injective
     rw [Spec.map_comp, ← hbase']
     have hq' : Spec.map q' = Spec.map q ≫ eJ.hom := by
-      simp [q', e]
+      simp only [Spec.map_comp, Spec.map_preimage, q', e]
     rw [hq', Category.assoc, ← Category.assoc eJ.hom, hj,
       ← Category.assoc, hsquare.w, Category.assoc, hsec]
     exact (Spec.map_id B).symm
@@ -67,7 +67,10 @@ theorem hasBoundarySectionCoordinate_of_chart
     rfl
   have hs : IsPullback (Spec.map q') v hU.fromSpec I.subschemeι :=
     hsquare.of_iso (Iso.refl _) eJ (Iso.refl _) (Iso.refl _)
-      (by simp [q', e]) (by simp) (by simpa using hj.symm) (by simp)
+      (by simp only [Iso.refl_hom, Spec.map_comp, Spec.map_preimage, Category.id_comp, q', e])
+      (by simp only [Iso.refl_hom, Category.comp_id, Category.id_comp])
+      (by simpa using hj.symm)
+      (by simp only [Iso.refl_hom, Category.comp_id, Category.id_comp])
   have hIdeal : I.ideal ⟨U, hU⟩ = Ideal.span {g' Polynomial.X} := by
     have hp : (Spec.map q').ker = I.comap hU.fromSpec := by
       rw [Scheme.IdealSheafData.comap, ← Scheme.Hom.ker_comp_of_isIso hs.isoPullback.hom,
@@ -75,7 +78,8 @@ theorem hasBoundarySectionCoordinate_of_chart
     let V : (Spec R).affineOpens := ⟨⊤, isAffineOpen_top _⟩
     have htop : (Spec.map q').ker.ideal V = RingHom.ker (Spec.map q').appTop.hom := by
       rw [Scheme.ker_of_isAffine, Scheme.IdealSheafData.ofIdealTop_ideal]
-      simp [V]
+      simp only [homOfLE_refl, op_id, CategoryTheory.Functor.map_id, CommRingCat.hom_id,
+        Ideal.map_id, V]
     have hcompare := congrArg (fun K : (Spec R).IdealSheafData => K.ideal V) hp
     rw [htop, Scheme.ker_Spec_map_appTop, hq', ideal_comap_fromSpec_top I U hU] at hcompare
     let γ := (Scheme.ΓSpecIso R).symm.commRingCatIsoToRingEquiv

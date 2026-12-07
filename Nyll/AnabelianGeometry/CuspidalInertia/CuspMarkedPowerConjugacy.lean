@@ -295,14 +295,15 @@ theorem exists_cusp_conjugate_of_marked_cyclotomic_powerCovers
       exact map_pow (MulAut.conj y) x q)
   have hactZpow (n l : ℕ) : (action n ^ l) (Z n) = ((χ ^ l : ℤ_[p]ˣ) : ℤ_[p]) • Z n := by
     induction l with
-    | zero => simp
+    | zero => simp only [pow_zero, one_apply_eq_self, Units.val_one, one_smul]
     | succ l ih =>
       rw [pow_succ, mul_apply_eq_comp, hactZ, map_smul, ih, smul_smul,
         pow_succ', Units.val_mul]
   have hactXpow (n l : ℕ) (t : S.X n) :
       (action n ^ l) (X n t) = ((χ ^ l : ℤ_[p]ˣ) : ℤ_[p]) • X n ((m n ^ l) t) := by
     induction l generalizing t with
-    | zero => simp
+    | zero => simp only [pow_zero, one_apply_eq_self, Units.val_one,
+        Equiv.Perm.coe_one, id_eq, one_smul]
     | succ l ih =>
       rw [pow_succ, mul_apply_eq_comp, hactX, map_smul, ih, smul_smul,
         pow_succ', Units.val_mul, pow_succ (m n)]

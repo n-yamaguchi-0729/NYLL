@@ -51,7 +51,7 @@ theorem exists_primitiveRoot_of_henselianLocal_of_isUnit_natCast
     rw [mul_pow, inv_pow, hvr, mul_inv_cancel]
   have hwRed : r (w : R) = z := by
     have hwu : (w : R) * (v : R) = u :=
-      congrArg Units.val (show w * v = u by simp [w])
+      congrArg Units.val (show w * v = u by simp only [inv_mul_cancel_right, w])
     calc
       r (w : R) = r (w : R) * r (v : R) := by rw [hvRed, mul_one]
       _ = z := by rw [← map_mul, hwu, huRed]

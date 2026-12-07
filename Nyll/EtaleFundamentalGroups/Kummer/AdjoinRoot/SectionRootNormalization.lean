@@ -37,7 +37,8 @@ theorem prime_etale_coordinate_of_section_kernel
       (mem_nonZeroDivisors_iff_ne_zero.mpr X_ne_zero)
   have hne : algebraMap B[X] A X ≠ 0 := by
     intro hzero
-    exact one_ne_zero (hRegular (show X • (1 : A) = X • 0 by simp [Algebra.smul_def, hzero]))
+    exact one_ne_zero (hRegular (show X • (1 : A) = X • 0 by
+        simp only [Algebra.smul_def, hzero, mul_one, mul_zero]))
   exact (Ideal.span_singleton_prime hne).mp (hs ▸ RingHom.ker_isPrime s)
 
 /-- On an étale chart carrying a section over a regular base of

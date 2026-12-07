@@ -112,7 +112,11 @@ theorem geometricallyConnected_of_strictHenselian_smoothProper
   intro K _ y Z a b hs
   apply hConn.geometrically_connectedSpace (y ≫ inv d) a b
   exact hs.of_iso (Iso.refl _) (Iso.refl _) (Iso.refl _) (asIso d).symm
-    (by simp) (by simp) (by simp [d]) (by simp)
+    (by simp only [Iso.refl_hom, Category.comp_id, Category.id_comp])
+    (by simp only [Iso.refl_hom, Category.comp_id, Category.id_comp])
+    (by simp only [Scheme.Hom.toNormalization_fromNormalization, Iso.symm_hom, asIso_inv,
+        Iso.refl_hom, Category.id_comp, IsIso.comp_inv_eq, d])
+    (by simp only [Iso.symm_hom, asIso_inv, Iso.refl_hom, Category.id_comp])
 
 /-- The normalization of the original curve in the function field of an
 invertible-degree finite étale Galois cover of its marked open is a smooth
@@ -179,7 +183,10 @@ theorem exists_smoothProper_compactification_of_galois_openCover
   let i := i' ≫ E.inv
   have hp : IsPullback i W.hom n j :=
     hk.of_iso (Iso.refl _) E.symm (Iso.refl _) (Iso.refl _)
-      (by simp [i]) (by simp) (by simpa using hE'.symm) (by simp)
+      (by simp only [Iso.symm_hom, Iso.refl_hom, Category.id_comp, i])
+      (by simp only [Functor.const_obj_obj, Iso.refl_hom, Category.comp_id, Category.id_comp])
+      (by simpa using hE'.symm)
+      (by simp only [Functor.const_obj_obj, Iso.refl_hom, Category.comp_id, Category.id_comp])
   have hEt : Etale (pullback.fst j n) := by
     let E' := hp.flip.isoPullback
     let : Etale W.hom := W.prop.toEtale

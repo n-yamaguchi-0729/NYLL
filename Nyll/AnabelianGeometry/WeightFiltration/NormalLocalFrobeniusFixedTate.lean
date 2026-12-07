@@ -79,7 +79,7 @@ theorem exists_normalLocal_frobenius_no_periodic_tate_vectors
       rw [pow_succ' σ n, AlgEquiv.mul_apply, ih, hcompat, pow_succ' τ n, AlgEquiv.mul_apply]
   have hresPow (n : ℕ) (r : R) : residue R ((τ ^ n) r) = (residue R r) ^ (q ^ n) := by
     induction n generalizing r with
-    | zero => simp
+    | zero => simp only [pow_zero, AlgEquiv.one_apply, pow_one]
     | succ n ih =>
       rw [pow_succ' τ n, AlgEquiv.mul_apply,
         ← SchemeTheory.residueAlgEquiv_residue H R τ ((τ ^ n) r), hres, ih]

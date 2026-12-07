@@ -61,7 +61,7 @@ theorem etale_quotient_of_etale_coordinate
   let I : Ideal B[X] := Ideal.span {X}
   let ε : B[X] →+* B := evalRingHom 0
   have hI : RingHom.ker ε = I := by
-    simp [ε, I, ker_evalRingHom]
+    simp only [ker_evalRingHom, map_zero, sub_zero, ε, I]
   let e : B[X] ⧸ I ≃+* B := (Ideal.quotEquivOfEq hI.symm).trans
     (RingHom.quotientKerEquivOfSurjective (eval_surjective (0 : B)))
   let b : B →+* B[X] ⧸ I := (Ideal.Quotient.mk I).comp C
@@ -76,7 +76,9 @@ theorem etale_quotient_of_etale_coordinate
     rw [hb]
     exact Function.bijective_id)
   let J : Ideal A := I.map g.toRingHom
-  have hJ : J = Ideal.span {g X} := by simp [J, I, Ideal.map_span]
+  have hJ : J = Ideal.span {g X} := by
+      simp only [Ideal.map_span, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Set.image_singleton, J,
+        I]
   let q : B[X] ⧸ I →+* A ⧸ J := Ideal.quotientMap J g.toRingHom Ideal.le_comap_map
   have hq : q.Etale := by
     apply (HasRingHomProperty.Spec_iff (P := @Etale) (φ := CommRingCat.ofHom q)).mp
@@ -148,10 +150,10 @@ theorem exists_away_ker_section_eq_span_etale_coordinate
   have hl : (l.comp g.toRingHom).Etale :=
     RingHom.Etale.stableUnderComposition _ _ hg
       (RingHom.etale_algebraMap.mpr (Algebra.Etale.of_isLocalizationAway d))
-  refine ⟨g, d, by simp [d, hrzero], hl, ?_⟩
+  refine ⟨g, d, by simp only [map_sub, map_one, hrzero, sub_zero, d], hl, ?_⟩
   have hprod : d * r ∈ I := by
     apply Ideal.Quotient.eq_zero_iff_mem.mp
-    rw [map_mul, show Ideal.Quotient.mk I d = 1 - e by simp [d, hr], hr]
+    rw [map_mul, show Ideal.Quotient.mk I d = 1 - e by simp only [map_sub, map_one, hr, d], hr]
     rw [sub_mul, one_mul, he.eq, sub_self]
   have hmem : l r ∈ I.map l := by
     apply (Ideal.unit_mul_mem_iff_mem _ (IsLocalization.Away.algebraMap_isUnit (S := L) d)).mp
@@ -160,6 +162,6 @@ theorem exists_away_ker_section_eq_span_etale_coordinate
   change (RingHom.ker s.toRingHom).map l = Ideal.span {l (g X)}
   have hle : Ideal.span {l r} ≤ I.map l := Ideal.span_le.mpr (Set.singleton_subset_iff.mpr hmem)
   rw [hsplit, Ideal.map_sup, Ideal.map_span, Set.image_singleton, sup_eq_right.mpr hle]
-  simp [I, Ideal.map_span]
+  simp only [Ideal.map_span, Set.image_singleton, I]
 
 end EtaleFundamentalGroups.Kummer

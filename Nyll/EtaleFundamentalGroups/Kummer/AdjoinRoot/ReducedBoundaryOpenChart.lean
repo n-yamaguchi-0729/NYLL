@@ -58,7 +58,8 @@ theorem exists_isPullback_radicalSubscheme_quotientChart
     rw [radical_comap_openImmersion, Scheme.IdealSheafData.radical_ideal, hJ]
     have hqTop : q.ker.ideal U = RingHom.ker q.appTop.hom := by
       rw [Scheme.ker_of_isAffine, Scheme.IdealSheafData.ofIdealTop_ideal]
-      simp [U]
+      simp only [homOfLE_refl, op_id, CategoryTheory.Functor.map_id, CommRingCat.hom_id,
+        Ideal.map_id, U]
     rw [hqTop]
     change RingHom.ker (Spec.map Q).appTop.hom = (J.map γ).radical
     rw [Scheme.ker_Spec_map_appTop Q]

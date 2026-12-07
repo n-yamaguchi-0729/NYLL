@@ -51,7 +51,8 @@ theorem evalEquiv_apply (x : V) (p : Points) :
 @[simp] theorem evalEquiv_tmul (x : Ω) (a : A) (p : Points) :
     evalEquiv (x ⊗ₜ[k] a) p = x * p a := by
   rw [evalEquiv_apply]
-  simp [Algebra.TensorProduct.liftEquivRight, Algebra.TensorProduct.lift_tmul]
+  simp only [Algebra.TensorProduct.liftEquivRight, Algebra.ofId_self, Equiv.coe_fn_mk,
+      Algebra.TensorProduct.lift_tmul, AlgHom.coe_id, id_eq]
 
 end Evaluation
 
