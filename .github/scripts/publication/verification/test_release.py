@@ -34,6 +34,20 @@ class Guards(unittest.TestCase):
         with self.assertRaises(ValueError):
             proof_groups(self.root, manifest, {"proofGroupSize":1})
 
+    def test_matrix_capacity(self):
+        from scope import pack_full_scopes
+        roots = ["root" + str(i) for i in range(300)]
+        for shared in (set(), set(range(100))):
+            closures = {n: frozenset(shared | {n}) for n in roots}
+            jobs = pack_full_scopes(roots, closures.__getitem__, 10 if shared else 1)
+            self.assertLessEqual(len(jobs), 128)
+            self.assertEqual(sorted(n for names, _ in jobs for n in names), sorted(roots))
+            for names, members in jobs:
+                self.assertEqual(members, set().union(*(closures[n] for n in names)))
+            self.assertEqual(jobs, pack_full_scopes(list(reversed(roots)), closures.__getitem__, 10 if shared else 1))
+            if shared:
+                self.assertLessEqual(len(jobs), 50)
+
     def test_receipt(self):
         d = self.root/"receipts"/"check-01"
         d.mkdir(parents=True)

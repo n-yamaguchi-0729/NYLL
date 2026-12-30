@@ -88,6 +88,40 @@ def partition(root, manifest, config):
     return shards
 
 
+def pack_full_scopes(roots, closure, limit, max_jobs=128):
+    """Combine overlapping environments without ever cutting a proof's imports.
+
+    A single root may already exceed the packing target. In that case its
+    import closure is the minimum possible job size. Allow a small margin
+    for other entries which share that environment. If the matrix fills,
+    put each remaining root where it increases the union by the least.
+    """
+    if max_jobs < 1:
+        raise ValueError("A positive matrix capacity is required")
+    groups, bounds = [], []
+    for name in sorted(roots, key=lambda n: (-len(closure(n)), n)):
+        members = closure(name)
+        choices = []
+        for i, (_, modules) in enumerate(groups):
+            if len(groups) < max_jobs and len(members) > bounds[i]:
+                continue
+            extra = len(members - modules)
+            size = len(modules) + extra
+            if size <= bounds[i] or len(groups) >= max_jobs:
+                choices.append((extra, size, i))
+        if choices:
+            _, _, i = min(choices)
+            names, modules = groups[i]
+            names.append(name)
+            modules.update(members)
+        else:
+            groups.append(([name], set(members)))
+            bounds.append(limit if len(members) <= limit else len(members) + len(members) // 20)
+    if {name for names, _ in groups for name in names} != set(roots):
+        raise ValueError("Packing omitted a proof root")
+    return groups
+
+
 def replay_partition(root, manifest, limit):
     """Partition whole import closures, never the kernel declaration map."""
     if type(limit) is not int or limit <= 0:
@@ -135,19 +169,22 @@ def replay_partition(root, manifest, limit):
     candidates = set(entries)
     # A root already imported by another candidate requires no separate job.
     roots = candidates - set().union(*(closure(n) - {n} for n in candidates))
-    groups = []
-    for name in sorted(roots, key=lambda n: (-len(closure(n)), n)):
-        members = closure(name)
-        if len(members) > limit and not manifest.get("retainLargeRoots", False):
-            raise ValueError("Indivisible replay closure exceeds limit: " + name)
-        fits = [(len(modules | members), i) for i, (_, modules) in enumerate(groups)
-                if len(modules | members) <= limit]
-        if fits:
-            _, i = min(fits)
-            group_roots, modules = groups[i]
-            groups[i] = (group_roots + [name], modules | members)
-        else:
-            groups.append(([name], members))
+    if manifest.get("retainLargeRoots", False):
+        groups = pack_full_scopes(roots, closure, limit)
+    else:
+        groups = []
+        for name in sorted(roots, key=lambda n: (-len(closure(n)), n)):
+            members = closure(name)
+            if len(members) > limit:
+                raise ValueError("Indivisible replay closure exceeds limit: " + name)
+            fits = [(len(modules | members), i) for i, (_, modules) in enumerate(groups)
+                    if len(modules | members) <= limit]
+            if fits:
+                _, i = min(fits)
+                group_roots, modules = groups[i]
+                groups[i] = (group_roots + [name], modules | members)
+            else:
+                groups.append(([name], members))
     covered = set().union(*(modules for _, modules in groups))
     # This also checks the exact external import boundary, not merely local rows.
     if not groups or covered | peeled != complete:
