@@ -160,23 +160,23 @@ theorem exists_cofinal_regular_character (hp : 2 < p)
   have hSection_apply (t : TamePresentation.Carrier p) :
       F (tameSection p h t) = inr (κ t) :=
     DFunLike.congr_fun hSection t
-  have hRight (z : K) : (F z.1).right = 1 := by
-    change (π.comp F) z.1 = 1
+  have hRight (z : K) : (F z.val).right = 1 := by
+    change (π.comp F) z.val = 1
     rw [hMark]
-    exact MonoidHom.mem_ker.mp z.2
+    exact MonoidHom.mem_ker.mp z.property
   let c : K →ₜ* Multiplicative R :=
-    { toFun := fun z => Multiplicative.ofAdd ((F z.1).left.toAdd 1)
+    { toFun := fun z => Multiplicative.ofAdd ((F z.val).left.toAdd 1)
       continuous_toFun := by
         have hleft : Continuous (fun e : E => Multiplicative.ofAdd (e.left.toAdd 1)) :=
           continuous_of_discreteTopology
-        exact hleft.comp (F.continuous_toFun.comp continuous_subtype_val)
+        exact hleft.comp (F.continuous_toFun.comp continuous_subtypeVal)
       map_one' := by
         change Multiplicative.ofAdd ((F 1).left.toAdd 1) = 1
         rw [map_one]
         rfl
       map_mul' z w := by
-        change Multiplicative.ofAdd ((F (z.1 * w.1)).left.toAdd 1) =
-          Multiplicative.ofAdd ((F z.1).left.toAdd 1 + (F w.1).left.toAdd 1)
+        change Multiplicative.ofAdd ((F (z.val * w.val)).left.toAdd 1) =
+          Multiplicative.ofAdd ((F z.val).left.toAdd 1 + (F w.val).left.toAdd 1)
         rw [map_mul, SemidirectProduct.mul_left, hRight, map_one, MulAut.one_apply]
         rfl }
   let x₀ : K := ⟨generator p h .wildZero, MonoidHom.mem_ker.mpr (by

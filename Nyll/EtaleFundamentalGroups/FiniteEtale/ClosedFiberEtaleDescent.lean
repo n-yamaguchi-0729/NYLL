@@ -6,7 +6,12 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.ProperSectionsEtaleFieldDescent
+public import Mathlib.RingTheory.Etale.Basic
+
+public import Mathlib.AlgebraicGeometry.Geometrically.Reduced
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+import StacksFrontier.AlgebraicGeometry.Variety.Geometrically.ReducedBaseChange
+import StacksFrontier.AlgebraicGeometry.ProperSectionsGeom.ReducedSections
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 
 /-!
@@ -68,11 +73,10 @@ theorem etale_closedFiber_sections_of_isPullback_of_geometricallyReduced
       hFiber.isoPullback.hom (pullback.snd (pullback.snd g qS) r)).mp ?_
     rw [hFiber.isoPullback_hom_snd]
     infer_instance
-  have hEtale : (pullback.snd g qS).appTop.hom.Etale :=
-    etale_appTop_of_isProper_of_geometricallyReduced_field_baseChange
-      (L := IsLocalRing.ResidueField R) (pullback.snd g qS)
-  exact (RingHom.Etale.respectsIso.cancel_left_isIso
-    (Scheme.ΓSpecIso (CommRingCat.of (IsLocalRing.ResidueField S))).inv
-      (pullback.snd g qS).appTop).mpr hEtale
+  have : GeometricallyReduced (pullback.snd g qS) :=
+    (geometricallyReduced_iff_baseChange_fieldExtension
+      (IsLocalRing.ResidueField S) (IsLocalRing.ResidueField R) (pullback.snd g qS)).mpr hGeometric
+  exact (Stacks.AlgebraicGeometry.ProperSectionsGeom.etale_globalSections_of_geometricallyReduced
+    (IsLocalRing.ResidueField S) (pullback.snd g qS)).1
 
 end AlgebraicGeometry

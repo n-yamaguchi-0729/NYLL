@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_Valued_v_prod_sub_one_sub_sum_sub_le_of_forall_v_sub_sub_mul_sub_le.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -21,124 +15,68 @@ public import Mathlib.Topology.Algebra.Valued.ValuationTopology
 public import Mathlib.Tactic.Ring.RingNF
 
 /-!
-# Valued v prod sub one sub sum sub le of forall v sub sub mul sub le
+# First-order estimates for products in a valued field
+
+Package the two values and their linearized difference together. The
+estimate is stable under multiplication of the values and addition of the
+linear terms, so the only analytic input is the estimate for a single factor.
 -/
 
 @[expose] public section
 
-section ProofImplementation
+namespace Valued
 
-namespace AlgebraicCurves.Valuations.Proofs
-namespace Valued_v_prod_sub_one_sub_sum_sub_le_of_forall_v_sub_sub_mul_sub_le
+section
 
-namespace ProdTaylorCore
+variable {K Γ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ]
+    (w : Valuation K Γ) (s t : Γ)
 
-variable {K : Type} [Field K] {Γ₀ : Type} [LinearOrderedCommGroupWithZero Γ₀] [Valued K Γ₀]
+private structure FirstOrder (x y d : K) : Prop where
+  left : w (x - 1) ≤ s
+  right : w (y - 1) ≤ s
+  linear : w d ≤ t
+  error : w (x - y - d) ≤ t * s
 
-lemma v_one_add_le_one {x : K} {s : Γ₀} (hs : s ≤ 1) (hx : Valued.v x ≤ s) :
-    Valued.v (1 + x) ≤ 1 :=
-  Valuation.map_add_le _ (map_one (Valued.v : Valuation K Γ₀)).le (hx.trans hs)
+variable {w s t}
 
-lemma v_prod_one_add_le_one {n : ℕ} (x : Fin n → K) {s : Γ₀} (hs : s ≤ 1)
-    (hx : ∀ i, Valued.v (x i) ≤ s) : Valued.v (∏ i, (1 + x i)) ≤ 1 := by
-  rw [map_prod]
-  exact Finset.prod_le_one (fun i _ => v_one_add_le_one hs (hx i))
-
-lemma v_prod_one_add_sub_one_le : ∀ {n : ℕ} (x : Fin n → K) {s : Γ₀}, s ≤ 1 →
-    (∀ i, Valued.v (x i) ≤ s) → Valued.v (∏ i, (1 + x i) - 1) ≤ s
-  | 0, x, s, _, _ => by
-      rw [Fin.prod_univ_zero, sub_self, map_zero]
-      exact zero_le
-  | n + 1, x, s, hs, hx => by
-    rw [Fin.prod_univ_castSucc]
-    set P := ∏ i : Fin n, (1 + x (Fin.castSucc i)) with hP
-    have hP1 : Valued.v (P - 1) ≤ s :=
-      v_prod_one_add_sub_one_le (fun i => x (Fin.castSucc i)) hs (fun i => hx _)
-    have hy : Valued.v (x (Fin.last n)) ≤ s := hx _
-    have : P * (1 + x (Fin.last n)) - 1 = (P - 1) + ((P - 1) * x (Fin.last n) + x (Fin.last n)) :=
-      by ring
-    rw [this]
-    refine Valuation.map_add_le _ hP1 (Valuation.map_add_le _ ?_ hy)
+private theorem FirstOrder.mul {x y d u v e : K} (a : FirstOrder w s t x y d)
+    (b : FirstOrder w s t u v e) (hs : s ≤ 1) :
+    FirstOrder w s t (x * u) (y * v) (d + e) := by
+  have unitBound {z : K} (hz : w (z - 1) ≤ s) : w z ≤ 1 := by
+    simpa only [sub_add_cancel] using w.map_add_le (hz.trans hs) (map_one w).le
+  have scale {z r : K} {m : Γ} (hz : w (z - 1) ≤ s) (hr : w r ≤ m) :
+      w (z * r) ≤ m := by
     rw [map_mul]
-    calc Valued.v (P - 1) * Valued.v (x (Fin.last n)) ≤ s * 1 :=
-          mul_le_mul' hP1 (hy.trans hs)
-      _ = s := mul_one s
+    exact (mul_le_mul' (unitBound hz) hr).trans_eq (one_mul _)
+  have close {z r : K} (hz : w (z - 1) ≤ s) (hr : w (r - 1) ≤ s) :
+      w (z * r - 1) ≤ s := by
+    rw [show z * r - 1 = z * (r - 1) + (z - 1) by ring]
+    exact w.map_add_le (scale hz hr) hz
+  refine ⟨close a.left b.left, close a.right b.right, w.map_add_le a.linear b.linear, ?_⟩
+  rw [show x * u - y * v - (d + e) =
+    x * (u - v - e) + v * (x - y - d) + e * (x - 1) + d * (v - 1) by ring]
+  refine w.map_add_le (w.map_add_le (w.map_add_le
+    (scale a.left b.error) (scale b.right a.error)) ?_) ?_
+  · rw [map_mul]
+    exact mul_le_mul' b.linear a.left
+  · rw [map_mul]
+    exact mul_le_mul' a.linear b.right
 
-lemma v_prod_one_add_sub_prod_one_add_le : ∀ {n : ℕ} (x x' : Fin n → K) {s t : Γ₀}, s ≤ 1 →
-    (∀ i, Valued.v (x i) ≤ s) → (∀ i, Valued.v (x' i) ≤ s) → (∀ i, Valued.v (x i - x' i) ≤ t) →
-    Valued.v (∏ i, (1 + x i) - ∏ i, (1 + x' i)) ≤ t
-  | 0, x, x', s, t, _, _, _, _ => by
-      simp only [Fin.prod_univ_zero, sub_self, map_zero]
-      exact zero_le
-  | n + 1, x, x', s, t, hs, hx, hx', hxx' => by
-    rw [Fin.prod_univ_castSucc, Fin.prod_univ_castSucc]
-    set P := ∏ i : Fin n, (1 + x (Fin.castSucc i)) with hP
-    set P' := ∏ i : Fin n, (1 + x' (Fin.castSucc i)) with hP'
-    have hPP' : Valued.v (P - P') ≤ t :=
-      v_prod_one_add_sub_prod_one_add_le (fun i => x (Fin.castSucc i)) (fun i => x' (Fin.castSucc
-        i)) hs
-        (fun i => hx _) (fun i => hx' _) (fun i => hxx' _)
-    have hP'1 : Valued.v P' ≤ 1 := v_prod_one_add_le_one (fun i => x' (Fin.castSucc i)) hs (fun i
-      => hx' _)
-    have h1y : Valued.v (1 + x (Fin.last n)) ≤ 1 := v_one_add_le_one hs (hx _)
-    have : P * (1 + x (Fin.last n)) - P' * (1 + x' (Fin.last n)) =
-        (P - P') * (1 + x (Fin.last n)) + P' * (x (Fin.last n) - x' (Fin.last n)) := by ring
-    rw [this]
-    refine Valuation.map_add_le _ ?_ ?_
-    · rw [map_mul]
-      calc Valued.v (P - P') * Valued.v (1 + x (Fin.last n)) ≤ t * 1 := mul_le_mul' hPP' h1y
-        _ = t := mul_one t
-    · rw [map_mul]
-      calc
-        Valued.v P' * Valued.v (x (Fin.last n) - x' (Fin.last n)) ≤ 1 * t :=
-          mul_le_mul' hP'1 (hxx' _)
-        _ = t := one_mul t
+private theorem firstOrder_product {ι : Type*} {x y d : ι → K}
+    (h : ∀ i, FirstOrder w s t (x i) (y i) (d i)) (hs : s ≤ 1) (I : Finset ι) :
+    FirstOrder w s t (∏ i ∈ I, x i) (∏ i ∈ I, y i) (∑ i ∈ I, d i) := by
+  classical
+  induction I using Finset.induction_on with
+  | empty =>
+      rw [Finset.prod_empty, Finset.prod_empty, Finset.sum_empty]
+      constructor <;> simp only [sub_self, map_zero, zero_le]
+  | @insert i I hi ih =>
+      rw [Finset.prod_insert hi, Finset.prod_insert hi, Finset.sum_insert hi]
+      exact (h i).mul ih hs
 
-lemma v_prodRem_sub_prodRem_le : ∀ {n : ℕ} (x x' : Fin n → K) {s t : Γ₀}, s ≤ 1 →
-    (∀ i, Valued.v (x i) ≤ s) → (∀ i, Valued.v (x' i) ≤ s) → (∀ i, Valued.v (x i - x' i) ≤ t) →
-    Valued.v ((∏ i, (1 + x i) - 1 - ∑ i, x i) - (∏ i, (1 + x' i) - 1 - ∑ i, x' i)) ≤ t * s
-  | 0, x, x', s, t, _, _, _, _ => by
-      simp only [Fin.prod_univ_zero, Fin.sum_univ_zero, sub_self, map_zero]
-      exact zero_le
-  | n + 1, x, x', s, t, hs, hx, hx', hxx' => by
-    rw [Fin.prod_univ_castSucc, Fin.prod_univ_castSucc, Fin.sum_univ_castSucc,
-      Fin.sum_univ_castSucc]
-    set P := ∏ i : Fin n, (1 + x (Fin.castSucc i)) with hP
-    set P' := ∏ i : Fin n, (1 + x' (Fin.castSucc i)) with hP'
-    set S := ∑ i : Fin n, x (Fin.castSucc i) with hS
-    set S' := ∑ i : Fin n, x' (Fin.castSucc i) with hS'
-    set y := x (Fin.last n) with hy
-    set y' := x' (Fin.last n) with hy'
-    have IH : Valued.v ((P - 1 - S) - (P' - 1 - S')) ≤ t * s :=
-      v_prodRem_sub_prodRem_le (fun i => x (Fin.castSucc i)) (fun i => x' (Fin.castSucc i)) hs
-        (fun i => hx _) (fun i => hx' _) (fun i => hxx' _)
-    have hPP' : Valued.v (P - P') ≤ t :=
-      v_prod_one_add_sub_prod_one_add_le (fun i => x (Fin.castSucc i)) (fun i => x' (Fin.castSucc
-        i)) hs
-        (fun i => hx _) (fun i => hx' _) (fun i => hxx' _)
-    have hP1 : Valued.v (P - 1) ≤ s :=
-      v_prod_one_add_sub_one_le (fun i => x (Fin.castSucc i)) hs (fun i => hx _)
-    have : (P * (1 + y) - 1 - (S + y)) - (P' * (1 + y') - 1 - (S' + y')) =
-        ((P - 1 - S) - (P' - 1 - S')) + ((P - 1) * (y - y') + (P - P') * y') := by ring
-    rw [this]
-    refine Valuation.map_add_le _ IH (Valuation.map_add_le _ ?_ ?_)
-    · rw [map_mul, mul_comm t s]
-      exact mul_le_mul' hP1 (hxx' _)
-    · rw [map_mul]
-      exact mul_le_mul' hPP' (hx' _)
+end
 
-lemma v_prodRem_le {n : ℕ} (x : Fin n → K) {s : Γ₀} (hs : s ≤ 1)
-    (hx : ∀ i, Valued.v (x i) ≤ s) :
-    Valued.v (∏ i, (1 + x i) - 1 - ∑ i, x i) ≤ s * s := by
-  have h := v_prodRem_sub_prodRem_le x (fun _ => 0) (t := s) hs hx
-    (fun _ => by rw [map_zero]; exact zero_le)
-    (fun i => by simpa only [sub_zero] using hx i)
-  simpa only [add_zero, Finset.prod_const_one, Finset.sum_const_zero, sub_self, sub_zero]
-    using h
-
-end ProdTaylorCore
-
-theorem _root_.Valued.v_prod_sub_one_sub_sum_sub_le_of_forall_v_sub_sub_mul_sub_le
+theorem v_prod_sub_one_sub_sum_sub_le_of_forall_v_sub_sub_mul_sub_le
     {K : Type} [Field K] {Γ₀ : Type} [LinearOrderedCommGroupWithZero Γ₀] [Valued K Γ₀]
     {n r : ℕ} (F : Fin n → Fin r → K → K) (d : Fin n → Fin r → K)
     (hd : ∀ i j, Valued.v (d i j) ≤ 1)
@@ -153,54 +91,29 @@ theorem _root_.Valued.v_prod_sub_one_sub_sum_sub_le_of_forall_v_sub_sub_mul_sub_
       ∀ j : Fin r, Valued.v (((∏ i, F i j (ε i)) - 1 - ∑ i, d i j * ε i) - ((∏ i, F i j (ε' i)) - 1
         - ∑ i, d i j * ε' i))
         ≤ t * s := by
-  classical
-  refine ⟨fun j => by
+  constructor
+  · intro j
     simp only [Pi.zero_apply, hF0, Finset.prod_const_one, mul_zero,
-      Finset.sum_const_zero, sub_self], ?_⟩
-  intro ε ε' s t hs hε hε' hεε' j
-  have hs1 : s ≤ 1 := le_of_lt hs
-  have hxle : ∀ η : Fin n → K, (∀ i, Valued.v (η i) ≤ s) → ∀ i, Valued.v (F i j (η i) - 1) ≤ s := by
-    intro η hη i
-    have h1 := hF i j (η i) 0 s s hs (hη i)
-      (by rw [map_zero]; exact zero_le) (by simpa only [sub_zero] using hη i)
-    rw [hF0] at h1
-    have : F i j (η i) - 1 = (F i j (η i) - 1 - d i j * (η i - 0)) + d i j * η i := by ring
-    rw [this]
-    refine Valuation.map_add_le _ (h1.trans ?_) ?_
-    · calc s * s ≤ 1 * s := mul_le_mul' hs1 le_rfl
-        _ = s := one_mul s
-    · rw [map_mul]
-      calc Valued.v (d i j) * Valued.v (η i) ≤ 1 * s := mul_le_mul' (hd i j) (hη i)
-        _ = s := one_mul s
-  have hxx' : ∀ i, Valued.v ((F i j (ε i) - 1) - (F i j (ε' i) - 1)) ≤ t := by
-    intro i
-    have h1 := hF i j (ε i) (ε' i) s t hs (hε i) (hε' i) (hεε' i)
-    have : (F i j (ε i) - 1) - (F i j (ε' i) - 1) =
-        (F i j (ε i) - F i j (ε' i) - d i j * (ε i - ε' i)) + d i j * (ε i - ε' i) := by ring
-    rw [this]
-    refine Valuation.map_add_le _ (h1.trans ?_) ?_
-    · calc t * s ≤ t * 1 := mul_le_mul' le_rfl hs1
-        _ = t := mul_one t
-    · rw [map_mul]
-      calc Valued.v (d i j) * Valued.v (ε i - ε' i) ≤ 1 * t := mul_le_mul' (hd i j) (hεε' i)
-        _ = t := one_mul t
-  have hE := ProdTaylorCore.v_prodRem_sub_prodRem_le (fun i => F i j (ε i) - 1) (fun i => F i j (ε'
-    i) - 1)
-    hs1 (hxle ε hε) (hxle ε' hε') hxx'
-  have hp : ∀ η : Fin n → K, (∏ i, (1 + (F i j (η i) - 1))) = ∏ i, F i j (η i) :=
-    fun η => Finset.prod_congr rfl (fun i _ => by ring)
-  rw [hp ε, hp ε'] at hE
-  have hS : Valued.v (∑ i, (F i j (ε i) - F i j (ε' i) - d i j * (ε i - ε' i))) ≤ t * s :=
-    Valuation.map_sum_le _ (fun i _ => hF i j (ε i) (ε' i) s t hs (hε i) (hε' i) (hεε' i))
-  have key : ((∏ i, F i j (ε i)) - 1 - ∑ i, d i j * ε i) - ((∏ i, F i j (ε' i)) - 1 - ∑ i, d i j *
-    ε' i) =
-      (((∏ i, F i j (ε i)) - 1 - ∑ i, (F i j (ε i) - 1)) - ((∏ i, F i j (ε' i)) - 1 - ∑ i, (F i j
-        (ε' i) - 1)))
-        + ∑ i, (F i j (ε i) - F i j (ε' i) - d i j * (ε i - ε' i)) := by
-    simp only [mul_sub, Finset.sum_sub_distrib]
-    ring
-  rw [key]
-  exact Valuation.map_add_le _ hE hS
-end Valued_v_prod_sub_one_sub_sum_sub_le_of_forall_v_sub_sub_mul_sub_le
-end AlgebraicCurves.Valuations.Proofs
-end ProofImplementation
+      Finset.sum_const_zero, sub_self]
+  intro ε ε' s t hs hε hε' hdiff j
+  let w := (Valued.v : Valuation K Γ₀)
+  have linear (i : Fin n) {a : K} {r : Γ₀} (ha : w a ≤ r) : w (d i j * a) ≤ r := by
+    rw [map_mul]
+    exact (mul_le_mul' (hd i j) ha).trans_eq (one_mul _)
+  have close (i : Fin n) {a : K} (ha : w a ≤ s) : w (F i j a - 1) ≤ s := by
+    have hzero : w (0 : K) ≤ s := by rw [map_zero]; exact zero_le
+    have h := hF i j a 0 s s hs ha hzero (by rwa [sub_zero])
+    rw [hF0, sub_zero] at h
+    have hss : s * s ≤ s := (mul_le_mul' hs.le le_rfl).trans_eq (one_mul _)
+    simpa only [sub_add_cancel] using w.map_add_le (h.trans hss) (linear i ha)
+  have terms (i : Fin n) :
+      FirstOrder w s t (F i j (ε i)) (F i j (ε' i)) (d i j * (ε i - ε' i)) :=
+    ⟨close i (hε i), close i (hε' i), linear i (hdiff i),
+      hF i j _ _ s t hs (hε i) (hε' i) (hdiff i)⟩
+  have bound := (firstOrder_product terms hs.le Finset.univ).error
+  simp only [mul_sub, Finset.sum_sub_distrib] at bound
+  have expand (a b c d : K) : a - 1 - b - (c - 1 - d) = a - c - (b - d) := by ring
+  rw [expand]
+  exact bound
+
+end Valued

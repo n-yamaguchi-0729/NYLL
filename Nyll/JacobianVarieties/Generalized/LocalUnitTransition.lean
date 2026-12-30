@@ -39,7 +39,7 @@ theorem ne_zero_of_le (h : E ≤ D) (v : Place K F) (hv : E v ≠ 0) : D v ≠ 0
 /-- A function regular and invertible along a larger modulus has the same property
 along every smaller modulus. -/
 def restrictAwayUnits (h : E ≤ D) : D.awayUnits →* E.awayUnits where
-  toFun f := ⟨f.1, fun v hv => f.2 v (ne_zero_of_le h v hv)⟩
+  toFun f := ⟨f.val, fun v hv => f.property v (ne_zero_of_le h v hv)⟩
   map_one' := rfl
   map_mul' _ _ := rfl
 
@@ -47,8 +47,8 @@ def restrictAwayUnits (h : E ≤ D) : D.awayUnits →* E.awayUnits where
 def jetReduction (h : E ≤ D) : D.LocalJetUnits →* E.LocalJetUnits where
   toFun q v := Units.map
     (Ideal.Quotient.factor (Ideal.pow_le_pow_right (I := IsLocalRing.maximalIdeal
-      v.1.toValuationSubring) (h v.1)))
-    (q ⟨v.1, ne_zero_of_le h v.1 v.2⟩)
+      v.val.toValuationSubring) (h v.val)))
+    (q ⟨v.val, ne_zero_of_le h v.val v.property⟩)
   map_one' := by
     funext v
     exact map_one _
@@ -63,11 +63,11 @@ theorem jetReduction_jetMap (h : E ≤ D) (f : D.awayUnits) :
   funext v
   apply Units.ext
   change Ideal.Quotient.factor (Ideal.pow_le_pow_right
-    (I := IsLocalRing.maximalIdeal v.1.toValuationSubring) (h v.1))
+    (I := IsLocalRing.maximalIdeal v.val.toValuationSubring) (h v.val))
     (Ideal.Quotient.mk _
-      (D.localUnit f v.1 (ne_zero_of_le h v.1 v.2) : v.1.toValuationSubring)) =
+      (D.localUnit f v.val (ne_zero_of_le h v.val v.property) : v.val.toValuationSubring)) =
       Ideal.Quotient.mk _
-        (E.localUnit (restrictAwayUnits h f) v.1 v.2 : v.1.toValuationSubring)
+        (E.localUnit (restrictAwayUnits h f) v.val v.property : v.val.toValuationSubring)
   rw [Ideal.Quotient.factor_mk]
   congr 1
 
@@ -78,17 +78,17 @@ theorem jetReduction_surjective (h : E ≤ D) : Function.Surjective (jetReductio
   let u (v : Place K F) : v.toValuationSubringˣ :=
     if hv : E v ≠ 0 then (v.unitReduction_surjective hv (q ⟨v, hv⟩)).choose else 1
   refine ⟨fun v => unitReduction
-    ((IsLocalRing.maximalIdeal v.1.toValuationSubring) ^ D v.1) (u v.1), ?_⟩
+    ((IsLocalRing.maximalIdeal v.val.toValuationSubring) ^ D v.val) (u v.val), ?_⟩
   funext v
   apply Units.ext
   change Ideal.Quotient.factor (Ideal.pow_le_pow_right
-    (I := IsLocalRing.maximalIdeal v.1.toValuationSubring) (h v.1))
-      (Ideal.Quotient.mk _ (u v.1 : v.1.toValuationSubring)) = (q v).val
+    (I := IsLocalRing.maximalIdeal v.val.toValuationSubring) (h v.val))
+      (Ideal.Quotient.mk _ (u v.val : v.val.toValuationSubring)) = (q v).val
   rw [Ideal.Quotient.factor_mk]
-  have hu : unitReduction ((IsLocalRing.maximalIdeal v.1.toValuationSubring) ^ E v.1)
-      (u v.1) = q v := by
-    simpa only [u, dite_eq_left v.2] using
-      (v.1.unitReduction_surjective v.2 (q v)).choose_spec
+  have hu : unitReduction ((IsLocalRing.maximalIdeal v.val.toValuationSubring) ^ E v.val)
+      (u v.val) = q v := by
+    simpa only [u, dite_eq_left v.property] using
+      (v.val.unitReduction_surjective v.property (q v)).choose_spec
   exact congrArg Units.val hu
 
 /-- Reducing diagonal scalars gives the same diagonal scalars. -/
@@ -159,7 +159,7 @@ theorem transition_surjective (h : E ≤ D) : Function.Surjective (transition h)
     (Multiplicative.ofAdd ⟨x - transition h y, hk⟩)
   obtain ⟨r, hr⟩ := jetReduction_surjective h q
   have hqval : (E.jetBoundary q).toAdd = x - transition h y :=
-    congrArg (fun a : Multiplicative E.toPic0.ker => a.toAdd.1) hq
+    congrArg (fun a : Multiplicative E.toPic0.ker => a.toAdd.val) hq
   have hcomm := congrArg Multiplicative.toAdd (jetBoundary_reduction h r)
   change (E.jetBoundary (jetReduction h r)).toAdd = transition h (D.jetBoundary r).toAdd
     at hcomm

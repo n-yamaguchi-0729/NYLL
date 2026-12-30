@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -67,7 +67,7 @@ theorem exists_ambientClosedTermDescent_to_scalar {G H : Type*}
     change (term (G := D.toSubgroup) p 2).map (W.subtype.comp r) ≤ ⊥
     rw [← Subgroup.map_map, map_term_of_surjective p 2 r hr,
       term_two_eq_bot_of_commute_pow p hComm hExponent, Subgroup.map_bot]
-  have hcont : Continuous k := f.continuous.comp continuous_subtype_val
+  have hcont : Continuous k := f.continuous.comp continuous_subtypeVal
   have hclosed := Subgroup.map_topologicalClosure_le_of_map_le hcont hmap (isClosed_discrete _)
   have hker : (E : Subgroup G) ≤ f.toMonoidHom.ker := by
     rw [hE]

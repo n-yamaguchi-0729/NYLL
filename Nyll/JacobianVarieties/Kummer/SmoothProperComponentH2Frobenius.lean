@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -59,14 +59,14 @@ theorem nativeFrobeniusFixedComponentH2 (m : ℕ) (Z : irreducibleComponents Y)
     rationalEllAdicCohomologyPullback ℓ
         (Scheme.constantBaseChangeFrobeniusFixedComponent k K X m Z hZ) 2 =
       (Fintype.card k ^ m) • (1 : Module.End ℚ_[ℓ]
-        (rationalEllAdicCohomology ℓ ((Y).reducedIrreducibleComponent Z.1 Z.2) 2)) := by
+        (rationalEllAdicCohomology ℓ ((Y).reducedIrreducibleComponent Z.val Z.property) 2)) := by
   have : IsNoetherian Y := smoothProperScheme_isNoetherian g
   rw [← rationalEllAdicComponentDiagonal_eq_geometricFrobenius k K X ℓ
     (smoothSchemeDomainStalks g) 2 m Z hZ,
     rationalEllAdicComponentDiagonal_eq_fixedComponentPullback ℓ
       (inverseArithmeticFrobeniusPowerIso k K X m) 2 Z hZ]
-  let C := (Y).reducedIrreducibleComponent Z.1 Z.2
-  let d := (Y).reducedIrreducibleComponentι Z.1 Z.2 ≫ g
+  let C := (Y).reducedIrreducibleComponent Z.val Z.property
+  let d := (Y).reducedIrreducibleComponentι Z.val Z.property ≫ g
   have : IsProper d := reducedIrreducibleComponent_isProper g Z
   have : SmoothOfRelativeDimension 1 d := reducedIrreducibleComponent_smooth_one g Z
   let algKC : Algebra K C.functionField := (AlgebraicCurve.baseToFunctionField d).toAlgebra
@@ -87,15 +87,15 @@ with all finite-dimensional and rank-one facts supplied by that curve. -/
 theorem nativeFrobeniusFixedComponentH2_trace (m : ℕ) (Z : irreducibleComponents Y)
     (hZ : Scheme.irreducibleComponentsIsoEquiv (inverseArithmeticFrobeniusPowerIso k K X m) Z = Z) :
     LinearMap.trace ℚ_[ℓ]
-        (rationalEllAdicCohomology ℓ ((Y).reducedIrreducibleComponent Z.1 Z.2) 2)
+        (rationalEllAdicCohomology ℓ ((Y).reducedIrreducibleComponent Z.val Z.property) 2)
         (rationalEllAdicCohomologyPullback ℓ
           (Scheme.constantBaseChangeFrobeniusFixedComponent k K X m Z hZ) 2) =
       (Fintype.card k : ℚ_[ℓ]) ^ m := by
-  let d := (Y).reducedIrreducibleComponentι Z.1 Z.2 ≫ g
+  let d := (Y).reducedIrreducibleComponentι Z.val Z.property ≫ g
   have : IsProper d := reducedIrreducibleComponent_isProper g Z
   have : SmoothOfRelativeDimension 1 d := reducedIrreducibleComponent_smooth_one g Z
   have : FiniteDimensional ℚ_[ℓ]
-      (rationalEllAdicCohomology ℓ ((Y).reducedIrreducibleComponent Z.1 Z.2) 2) :=
+      (rationalEllAdicCohomology ℓ ((Y).reducedIrreducibleComponent Z.val Z.property) 2) :=
     nativeRationalEllAdicH2_finiteDimensional K d ℓ hℓ
   rw [nativeFrobeniusFixedComponentH2 k K X ℓ hℓ m Z hZ,
     map_nsmul, LinearMap.trace_one, nativeRationalEllAdicH2_finrank K d ℓ hℓ,

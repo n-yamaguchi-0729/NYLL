@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -8,7 +8,7 @@ module
 
 public import Nyll.EtaleFundamentalGroups.Inertia.GenericNormalizationStalkPrime
 public import Nyll.EtaleFundamentalGroups.Inertia.NormalizationStalkLocalization
-public import Nyll.EtaleFundamentalGroups.Normalization.GlobalLocalUnramifiedCriterion
+public import Nyll.EtaleFundamentalGroups.Normalization.GlobalFiberDegreeCriterion
 
 /-!
 # Étale normalization from the original generic field source
@@ -111,6 +111,6 @@ theorem finiteEtale_fieldSourceNormalization_of_stalk_integralClosure_etale
       hstalk x
     exact ⟨inferInstance, inferInstance⟩)
   rw [hsource] at hfinite hetale
-  exact { toIsFinite := hfinite, toEtale := hetale }
+  exact IsFiniteEtale.of_stacks ⟨hfinite, hetale⟩
 
 end EtaleFundamentalGroups.Inertia

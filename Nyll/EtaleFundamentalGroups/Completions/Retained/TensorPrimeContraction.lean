@@ -62,8 +62,8 @@ theorem completedFiniteModelTowerAlgHom_tmul
         (R := R) (R' := R') (S₀ := S₀) (S₁ := S₁)
         g
         (x ⊗ₜ[R] s) =
-      x ⊗ₜ[R] g s := by
-  simp [completedFiniteModelTowerAlgHom]
+      x ⊗ₜ[R] g s :=
+  rfl
 
 /-- A retained generic/height-one chain in the upper completed model
 contracts to the same literal chain in the lower completed model.
@@ -119,10 +119,8 @@ theorem completedFiniteModelTower_contract_primeChain
     change s ∈ q₀ ↔ f (algebraMap S₀ (R' ⊗[R] S₀) s) ∈ Q
     have hright :
         f (algebraMap S₀ (R' ⊗[R] S₀) s) =
-          algebraMap S₁ (R' ⊗[R] S₁) (g s) := by
-      change f ((1 : R') ⊗ₜ[R] s) =
-        (1 : R') ⊗ₜ[R] g s
-      simp [f, completedFiniteModelTowerAlgHom]
+          algebraMap S₁ (R' ⊗[R] S₁) (g s) :=
+      rfl
     rw [hright]
     rw [← hq₁q₀]
     exact Q.mem_of_liesOver q₁ (g s)

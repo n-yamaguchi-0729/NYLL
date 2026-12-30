@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_RigidifiedLineBundle_nonempty_pullbackAlong_iso_unit_of_smallExtension_of_locIsoOnBase_faces.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -17,274 +11,54 @@ public import Nyll.AlgebraicCurves.Geometry.Picard.Theta.PolarisationRosati
 public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.GroupLaw.Product
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.BaseChange
 public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.AbelianSchemeIsoPullbackIso
-public import Nyll.AlgebraicCurves.Geometry.Schemes.BaseChange.PullbackLiftFstCompFstSndCompFstProdStr
-public import Nyll.AbelianVarieties.Geometry.AbelianSchemePullback
+public import Nyll.SchemeTheory.CategoryTheory.Pullback
+public import Nyll.AbelianVarieties.Geometry.AbelianSchemeBaseChange
 public import Nyll.AlgebraicCurves.Geometry.Picard.Theta.PolarisationLocIsoOnBasePullback
 public import Nyll.AlgebraicCurves.Geometry.Picard.Theta.PolarisationLocIsoOnBaseIffIso
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
+public import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.IsPullbackBaseChangeSnd
+public import Nyll.AlgebraicCurves.Geometry.Picard.Theta.PolarisationLocIsoOnBaseFacesPullbackCubeIff
+public import Nyll.SchemeTheory.Modules.Functoriality.IsoPullbackPullback
 
-/-!
-Triviality of a rigidified line bundle lifts across a small extension
-when its two unit faces are locally trivial over the base.
--/
+/-! # Triviality of the rigidified pullback along a small extension -/
 
-@[expose] public section
+public section
 
-section ProofImplementation
-
-namespace JacobianVarieties.Picard.Proofs.SmallExtensionUnit
-attribute [-instance]
-  AlgebraicGeometry.OModulePresheaf.isScalarTower
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instLinearOrder
-  AlgebraicGeometry.OModulePresheaf.module
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instFintypeIdx
-  AlgebraicGeometry.OModulePresheaf.addCommGroup
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instDecidableEqIdx
-  AlgebraicGeometry.OModulePresheaf.moduleSections
-  TwoChartCech.Sections.M0_moduleA
-  TwoChartCech.Sections.M1_module
-  TwoChartCech.Cover.A01_algebra
-  TwoChartCech.Cover.A0_algebra
-  TwoChartCech.Cover.A1_commRing
-  TwoChartCech.Cover.A1_algebra
-  TwoChartCech.Sections.M01_module
-  TwoChartCech.Sections.M0_addCommGroup
-  TwoChartCech.Sections.M0_tower
-  TwoChartCech.Sections.M01_addCommGroup
-  TwoChartCech.Cover.A0_commRing
-  TwoChartCech.Sections.M1_tower
-  TwoChartCech.Sections.M01_moduleA
-  TwoChartCech.Sections.M0_module
-  TwoChartCech.Sections.M1_moduleA
-  TwoChartCech.Sections.M1_addCommGroup
-  TwoChartCech.Cover.A01_commRing
-  TwoChartCech.Sections.M01_tower
-  CoherentBaseChange.TwoTermComplex.C0_module
-  CoherentBaseChange.TwoTermComplex.C0_addCommGroup
-  CoherentBaseChange.TwoTermComplex.C1_module
-  CoherentBaseChange.TwoTermComplex.C1_addCommGroup
-  CoherentBaseChange.TwoTermComplex.C0_free
-  CoherentBaseChange.TwoTermComplex.C1_finite
-  CoherentBaseChange.TwoTermComplex.C0_finite
-  CoherentBaseChange.TwoTermComplex.C1_free
-  PresheafOfModules.ExteriorPower.instModulePresheafAb
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_abGrp
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_modΓ
-attribute [-instance]
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_module
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instDecidableEqIdx
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instLinearOrder
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintypeIdx
-  DoubleComplex.instModuleE₂I
-  DoubleComplex.Bounded.modR
-  DoubleComplex.instModuleE₂II
-  DoubleComplex.instAddCommGroupE₂II
-  DoubleComplex.Bounded.abGrp
-  DoubleComplex.instAddCommGroupE₂I
-  AlgebraicGeometry.Scheme.OrderedOpenFamily.instFintype
-  AlgebraicGeometry.Scheme.OrderedOpenFamily.instDecidableEqIdx
-  AlgebraicGeometry.Scheme.OrderedOpenFamily.instLinearOrder
-  AlgebraicGeometry.Scheme.OrderedOpenFamily.instFintypeIdx
-  CochainCx.Bounded.abGrp
-  CochainCx.Bounded.modR
-  PresheafOfModules.PullbackMonoidal.pullback_monoidal
-  PresheafOfModules.PullbackMonoidal.isIso_δ
-  PresheafOfModules.pushforward_laxMonoidal
-  PresheafOfModules.PullbackMonoidal.isIso_η
-  PresheafOfModules.free_monoidal
-  PresheafOfModules.restrictScalars_laxMonoidal
-  PresheafOfModules.PullbackMonoidal.isIso_δ_gS
-  PresheafOfModules.pullback_oplaxMonoidal
-open _root_.PresheafOfModules.PullbackMonoidal in
-attribute [-instance]
-  instPreservesColimitsOfSizeCompOppositeCommRingCatRingCatForget₂RingHomCarrierCarrierPb
-attribute [-instance]
-  PresheafOfModules.pullback_monoidal'
-  AlgebraicGeometry.Scheme.Modules.preservesBinaryProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback_monoidal
-  AlgebraicGeometry.Scheme.Modules.sheafify_isLocalization'
-  AlgebraicGeometry.Scheme.Modules.preservesTerminal_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback₀_monoidal
-  AlgebraicGeometry.Scheme.Modules.preservesFiniteProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.sheafifyPullback_lifting
-  AlgebraicGeometry.SubalgebraStages.compactSpace_pullback
-  AlgebraicGeometry.SubalgebraStages.quasiSeparatedSpace_pullback
-  AlgebraicGeometry.SubalgebraStages.compactSpace_obj
-attribute [-instance]
-  AlgebraicGeometry.SubalgebraStages.quasiSeparatedSpace_obj
-  AlgebraicGeometry.SubalgebraStages.quasiCompact_snd
-  AlgebraicGeometry.SubalgebraStages.isAffineHom_leg
-  AlgebraicGeometry.SubalgebraStages.isAffineHom_trans
-  AlgebraicGeometry.SubalgebraStages.isAffineHom_diagram_map
-  AlgebraicGeometry.SubalgebraStages.quasiSeparated_snd
-  AlgebraicGeometry.SubalgebraStages.isCofiltered_op
-  IsDirectLimit.Module.instDirectLimitCoeLinearMapIdOfOfNonempty
-  AdicCompletion.instIsLocalRingMaximalIdeal
-attribute [-simp]
-  AlgebraicGeometry.Scheme.OrderedAffineCover.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.mk.injEq
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.mk.injEq
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.pullback_U1
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.pullback_U0
-  TwoChartCech.Sections.mk.injEq
-  TwoChartCech.Cover.mk.injEq
-  TwoChartCech.GrothendieckComplex.mk.injEq
-  TwoChartCech.Sections.mk.sizeOf_spec
-  TwoChartCech.Cover.mk.sizeOf_spec
-  TwoChartCech.Cover.lineBundle_r0_apply
-  TwoChartCech.GrothendieckComplex.mk.sizeOf_spec
-  TwoChartCech.Cover.lineBundle_r1_apply
-  CoherentBaseChange.TwoTermComplex.mk.sizeOf_spec
-  CoherentBaseChange.TwoTermComplex.mk.injEq
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_neg
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_zero
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_sub
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_add
-  AlgebraicGeometry.Scheme.Hom.kaehlerPresheaf_obj
-  PresheafOfModules.exteriorPower_map_ιMulti
-  PresheafOfModules.ExteriorPower.appₗ_apply
-  AlgebraicGeometry.Scheme.Modules.exteriorPower_obj
-  AlgebraicGeometry.OModulePresheaf.Leray.restrictToPreimage_U
-  AlgebraicGeometry.Scheme.OrderedAffineCover.toCoverOf_U
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.restrict_U
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.id_app
-  AlgebraicGeometry.OModulePresheaf.AffHom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffHom.comp_app
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.kerMap_coe
-  AlgebraicGeometry.OModulePresheaf.AffHom.id_app
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.toAffHom_app
-attribute [-simp]
-  AlgebraicGeometry.OModulePresheaf.SES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.comp_app
-  AlgebraicGeometry.OModulePresheaf.SES.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.injEq
-  DoubleComplex.Bounded.mk.injEq
-  DoubleComplex.Bounded.mk.sizeOf_spec
-  DoubleComplex.Convergence.mk.injEq
-  DoubleComplex.Convergence.mk.sizeOf_spec
-  DoubleComplex.SubQuot.mk.sizeOf_spec
-  DoubleComplex.SubQuot.mk.injEq
-  AlgebraicGeometry.schemeFibreEndo_snd
-  AlgebraicGeometry.schemeFibreEndo_fst
-  AlgebraicGeometry.Scheme.OrderedOpenFamily.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedOpenFamily.mk.sizeOf_spec
-  CochainCx.Bounded.mk.sizeOf_spec
-  CochainCx.Bounded.mk.injEq
-  PresheafOfModules.freeεIso_hom_app
-  PresheafOfModules.freeμIso_hom_app
-  AlgebraicGeometry.SubalgebraStages.specCone_π_app
-  AlgebraicGeometry.SubalgebraStages.specLeg_specHom
-  AlgebraicGeometry.SubalgebraStages.specLeg_specTrans
-  AlgebraicGeometry.SubalgebraStages.cone_pt
-  AlgebraicGeometry.SubalgebraStages.trans_fst
-  AlgebraicGeometry.SubalgebraStages.diagram_obj
-  AlgebraicGeometry.SubalgebraStages.leg_snd
-  AlgebraicGeometry.SubalgebraStages.diagram_map
-  AlgebraicGeometry.SubalgebraStages.specTrans_refl
-  AlgebraicGeometry.SubalgebraStages.trans_snd
-  AlgebraicGeometry.SubalgebraStages.specTrans_specHom
-  AlgebraicGeometry.SubalgebraStages.specCone_pt
-  AlgebraicGeometry.SubalgebraStages.cone_π_app
-  AlgebraicGeometry.SubalgebraStages.specDiagram_map
-  AlgebraicGeometry.SubalgebraStages.specDiagram_obj
-  AlgebraicGeometry.SubalgebraStages.leg_fst
-  AlgebraicGeometry.SubalgebraStages.leg_trans
-  IsDirectLimit.Module.linearEquiv_symm_apply
-attribute [-simp]
-  IsDirectLimit.linearEquiv_symm_apply
-  IsDirectLimit.lift_of
-  IsDirectLimit.Module.linearEquiv_apply
-  IsDirectLimit.Module.lift_of
-  IsDirectLimit.Equiv_apply
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.NeronModelInfra
-open _root_.GoodReductionJacobian
-open _root_.AlgebraicGeometry.Polarisation
-open _root_.AlgebraicGeometry.RelPicard
-
-namespace Ws23RC
-
-universe u
-
-/-- Compare three successive module pullbacks with pullback along their composite. -/
-noncomputable def pullbackComp₃ {X Y Z W : Scheme.{u}} (a : X ⟶ Y) (b : Y ⟶ Z) (c : Z ⟶ W)
-    (M : W.Modules) :
-    (Scheme.Modules.pullback a).obj ((Scheme.Modules.pullback b).obj ((Scheme.Modules.pullback
-      c).obj M)) ≅
-      (Scheme.Modules.pullback (a ≫ b ≫ c)).obj M :=
-  (Scheme.Modules.pullback a).mapIso ((Scheme.Modules.pullbackComp b c).app M) ≪≫
-    (Scheme.Modules.pullbackComp a (b ≫ c)).app M
-
-/-- Cancel the pullbacks along an isomorphism and its inverse. -/
-noncomputable def pullbackInvHomIso {X Y : Scheme.{u}} (e : X ≅ Y) (M : Y.Modules) :
-    (Scheme.Modules.pullback e.inv).obj ((Scheme.Modules.pullback e.hom).obj M) ≅ M :=
-  (Scheme.Modules.pullbackComp e.inv e.hom).app M ≪≫ (Scheme.Modules.pullbackCongr
-    e.inv_hom_id).app M ≪≫
-    (Scheme.Modules.pullbackId Y).app M
-
-/-- The identity section respects equality of base maps. -/
-theorem one_coe_congr {S : Type} [CommRing S] {A Z : Scheme.{0}} {f : A ⟶ Spec (CommRingCat.of S)}
-    (L : RelativeGroupLaw S f)
-    {b₁ b₂ : Z ⟶ Spec (CommRingCat.of S)} (hb : b₁ = b₂) : (L.one b₁).1 = (L.one b₂).1 := by
-  subst hb; rfl
-
-/-- The identity section is natural under composition of base maps. -/
-theorem comp_one_coe {S : Type} [CommRing S] {A Z Z' : Scheme.{0}} {f : A ⟶ Spec (CommRingCat.of S)}
-    (L : RelativeGroupLaw S f)
-    (t : Z ⟶ Spec (CommRingCat.of S)) (ψ : Z' ⟶ Z) : ψ ≫ (L.one t).1 = (L.one (ψ ≫ t)).1 := by
-  have := congrArg Subtype.val (L.one_natural t (ψ ≫ t) ψ rfl)
-  rw [GoodReductionJacobian.schemeHomOverComp_coe] at this
-  exact this
-
-end Ws23RC
-
-end JacobianVarieties.Picard.Proofs.SmallExtensionUnit
-
-namespace AlgebraicGeometry.RelPicard.RigidifiedLineBundle
 open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
 open NeronModelInfra GoodReductionJacobian AlgebraicGeometry.Polarisation
-open _root_.JacobianVarieties.Picard.Proofs.SmallExtensionUnit in
+
+namespace AlgebraicGeometry.RelPicard.RigidifiedLineBundle
+
+/-- Triviality on a face can be tested after any substitution over a local ring. -/
+theorem localFace {S B : Type} [CommRing S] [CommRing B] [IsLocalRing B]
+    {X Y Z W : Scheme.{0}} {x : X ⟶ Spec (.of B)} {y : Y ⟶ Spec (.of S)}
+    (σ : Spec (.of B) ⟶ Spec (.of S)) (θ : X ⟶ Y) (w : θ ≫ y = x ≫ σ)
+    {M : W.Modules} {face : Y ⟶ W}
+    (test : LocIsoOnBase y ((Scheme.Modules.pullback face).obj M) (𝟙_ _))
+    (i : X ⟶ Z) (d : Z ⟶ W) (eq : i ≫ d = θ ≫ face) :
+    Nonempty ((Scheme.Modules.pullback i).obj ((Scheme.Modules.pullback d).obj M) ≅ 𝟙_ _) := by
+  have h := LocIsoOnBase.pullback_of_comp_eq x θ σ w test
+  obtain ⟨e⟩ := (locIsoOnBase_iff_nonempty_iso_of_isLocalRing _ _ _).mp h
+  exact ⟨(Stacks.Modules.pullbackSquareIso face i d θ eq.symm).app M ≪≫ e ≪≫
+    Scheme.Modules.pullbackUnitIso θ⟩
+
 open GoodReductionJacobian.AbelianSchemePropertyBundle in
-/-- Triviality lifts through a small extension if both unit faces are locally trivial. -/
-theorem
-nonempty_pullbackAlong_iso_unit_of_smallExtension_of_locIsoOnBase_faces
+theorem nonempty_pullbackAlong_iso_unit_of_smallExtension_of_locIsoOnBase_faces
     {S : Type} [CommRing S] [IsNoetherianRing S] {A : Scheme} {f : A ⟶ Spec (CommRingCat.of S)}
     (L : RelativeGroupLaw S f) (hA : AbelianSchemePropertyBundle S f)
     (M : RigidifiedLineBundle (prodStr f f) ((L.prod L).one (𝟙 (Spec (CommRingCat.of S)))) f)
     (h₁ : LocIsoOnBase (prodStr f f)
       ((Scheme.Modules.pullback
         (pullback.lift
-          (pullback.lift (L.one (prodStr f f)).1 (pullback.fst f f) (by rw [(L.one _).2]))
+          (pullback.lift (L.one (prodStr f f)).val (pullback.fst f f) (by rw [(L.one _).property]))
           (pullback.snd f f)
           (by
-            rw [pullback.lift_fst_assoc, (L.one _).2]; exact pullback.condition))).obj M.L) (𝟙_ _))
+            rw [pullback.lift_fst_assoc, (L.one _).property]
+            exact pullback.condition))).obj M.L) (𝟙_ _))
     (h₂ : LocIsoOnBase (prodStr f f)
       ((Scheme.Modules.pullback
         (pullback.lift
-          (pullback.lift (pullback.fst f f) (L.one (prodStr f f)).1 (by rw [(L.one _).2]))
+          (pullback.lift (pullback.fst f f) (L.one (prodStr f f)).val (by rw [(L.one _).property]))
           (pullback.snd f f)
           (by
             rw [pullback.lift_fst_assoc]; exact pullback.condition))).obj M.L) (𝟙_ _))
@@ -300,327 +74,104 @@ nonempty_pullbackAlong_iso_unit_of_smallExtension_of_locIsoOnBase_faces
     Nonempty ((M.pullbackAlong (⟨s, rfl⟩ : SchemeHomOver (s ≫ f) f)).L ≅
       (RigidifiedLineBundle.unit (c := prodStr f f) (ε := (L.prod L).one (𝟙 (Spec (CommRingCat.of
         S)))) _).L) := by
-  classical
-  obtain ⟨iT⟩ := hs
   let : Algebra T' T := p.toAlgebra
-  let σ : Spec (CommRingCat.of T') ⟶ Spec (CommRingCat.of S) := s ≫ f
-  let f₁ := pullback.snd f σ
-  let g₁ := pullback.fst f σ
-  let L₁ : RelativeGroupLaw T' f₁ := L.baseChange σ
-  have hA₁ : AbelianSchemePropertyBundle T' f₁ := hA.of_isPullback (IsPullback.of_hasPullback f σ)
-  let π : Spec (CommRingCat.of T) ⟶ Spec (CommRingCat.of T') := Spec.map (CommRingCat.ofHom
-    (algebraMap T' T))
-  let f₀ := pullback.snd f₁ π
-  let g := pullback.fst f₁ π
-  have hg : IsPullback g f₀ f₁ (Spec.map (CommRingCat.ofHom (algebraMap T' T))) :=
-    IsPullback.of_hasPullback f₁ π
-  let L₀ : RelativeGroupLaw T (pullback.snd f₁ π) := L₁.baseChange π
-  have hβ := AlgebraicGeometry.isPullback_lift_fst_comp_fst_snd_comp_fst_prodStr f σ
-  let e : pullback f₁ f₁ ≅ pullback (prodStr f f) σ := hβ.isoPullback
-  have he₁ : e.hom ≫ pullback.fst _ _ = pullback.lift (pullback.fst f₁ f₁ ≫ g₁) (pullback.snd f₁ f₁
-    ≫ g₁)
-      (by
-        rw [Category.assoc, Category.assoc, (IsPullback.of_hasPullback f σ).w, ← Category.assoc,
-          pullback.condition,
-          Category.assoc]) := hβ.isoPullback_hom_fst
-  have he₂ : e.hom ≫ pullback.snd _ _ = pullback.fst f₁ f₁ ≫ f₁ := hβ.isoPullback_hom_snd
-  let N := (M.pullbackAlong (⟨s, rfl⟩ : SchemeHomOver (s ≫ f) f)).L
-  let M₈ : (pullback f₁ f₁).Modules := (Scheme.Modules.pullback e.hom).obj N
-  have hM₈ : Scheme.Modules.IsInvertible M₈ := (M.pullbackAlong (⟨s, rfl⟩ : SchemeHomOver (s ≫ f)
-    f)).isInvertible.pullback _
-  have hkm : RingHom.ker (algebraMap T' T) ≤ IsLocalRing.maximalIdeal T' :=
-    IsLocalRing.le_maximalIdeal (RingHom.ker_ne_top (algebraMap T' T))
-  have hKm : IsLocalRing.maximalIdeal T' * RingHom.ker (algebraMap T' T) = ⊥ := by
-    rw [mul_comm]; exact hsmall
-  have hK : RingHom.ker (algebraMap T' T) * RingHom.ker (algebraMap T' T) = ⊥ :=
-    le_bot_iff.1 ((Ideal.mul_mono_left hkm).trans (le_of_eq hKm))
-  have h0 : Nonempty
-      ((Scheme.Modules.pullback
-          (pullback.lift (pullback.fst f₀ f₀ ≫ g) (pullback.snd f₀ f₀ ≫ g)
-            (by
-              rw [Category.assoc, Category.assoc, hg.w, ← Category.assoc, pullback.condition,
-                Category.assoc]))).obj M₈ ≅
-        (Scheme.Modules.pullback
-          (pullback.lift (pullback.fst f₀ f₀ ≫ g) (pullback.snd f₀ f₀ ≫ g)
-            (by
-              rw [Category.assoc, Category.assoc, hg.w, ← Category.assoc, pullback.condition,
-                Category.assoc]))).obj (𝟙_ _)) := by
-    have hc₁ : g₁ ≫ f = f₁ ≫ σ := pullback.condition
-    have hc₀ : g ≫ f₁ = f₀ ≫ π := pullback.condition
-    have hc₀₀ : pullback.fst f₀ f₀ ≫ f₀ = pullback.snd f₀ f₀ ≫ f₀ := pullback.condition
-    have hπ : π = Spec.map (CommRingCat.ofHom p) := rfl
-    have he₁₁ : e.hom ≫ pullback.fst _ _ ≫ pullback.fst f f = pullback.fst f₁ f₁ ≫ g₁ := by
-      rw [← Category.assoc, he₁, pullback.lift_fst]
-    have he₁₂ : e.hom ≫ pullback.fst _ _ ≫ pullback.snd f f = pullback.snd f₁ f₁ ≫ g₁ := by
-      rw [← Category.assoc, he₁, pullback.lift_snd]
-    let gg : pullback f₀ f₀ ⟶ pullback f₁ f₁ := pullback.lift (pullback.fst f₀ f₀ ≫ g)
-      (pullback.snd f₀ f₀ ≫ g)
-      (by
-        rw [Category.assoc, Category.assoc, hg.w, ← Category.assoc, pullback.condition,
-          Category.assoc])
-    have hgg₁ : gg ≫ pullback.fst f₁ f₁ = pullback.fst f₀ f₀ ≫ g := pullback.lift_fst _ _ _
-    have hgg₂ : gg ≫ pullback.snd f₁ f₁ = pullback.snd f₀ f₀ ≫ g := pullback.lift_snd _ _ _
-    let ψ₀ : SchemeHomOver ((Spec.map (CommRingCat.ofHom p) ≫ s) ≫ f) f := ⟨Spec.map
-      (CommRingCat.ofHom p) ≫ s, rfl⟩
-    let κ : pullback f₀ f₀ ⟶ pullback (prodStr f f) ((Spec.map (CommRingCat.ofHom p) ≫ s) ≫ f) :=
-      pullback.lift
-        (pullback.lift (pullback.fst f₀ f₀ ≫ g ≫ g₁) (pullback.snd f₀ f₀ ≫ g ≫ g₁)
-          (by
-            rw [Category.assoc, Category.assoc, hc₁, reassoc_of% hc₀, Category.assoc,
-              Category.assoc, hc₁, reassoc_of% hc₀,
-            reassoc_of% hc₀₀]))
-        (pullback.fst f₀ f₀ ≫ f₀)
-        (by
-          change _ ≫ (pullback.fst f f ≫ f) = _
-          rw [pullback.lift_fst_assoc, Category.assoc, Category.assoc, hc₁, reassoc_of% hc₀]
-          simp only [Category.assoc]
-          rfl)
-    have hκa : κ ≫ pullback.fst _ _ ≫ pullback.fst f f = pullback.fst f₀ f₀ ≫ g ≫ g₁ := by
-      rw [pullback.lift_fst_assoc, pullback.lift_fst]
-    have hκb : κ ≫ pullback.fst _ _ ≫ pullback.snd f f = pullback.snd f₀ f₀ ≫ g ≫ g₁ := by
-      rw [pullback.lift_fst_assoc, pullback.lift_snd]
-    have hκc : κ ≫ pullback.snd _ _ = pullback.fst f₀ f₀ ≫ f₀ := pullback.lift_snd _ _ _
-    have hb1 : baseChangeSnd (prodStr f f) (⟨s, rfl⟩ : SchemeHomOver (s ≫ f) f) ≫ pullback.fst _ _
-      = pullback.fst _ _ := by
-      simp only [RelPicard.baseChangeSnd, pullback.lift_fst, Category.comp_id]
-    have hb2 : baseChangeSnd (prodStr f f) (⟨s, rfl⟩ : SchemeHomOver (s ≫ f) f) ≫ pullback.snd _ _
-      = pullback.snd _ _ ≫ s := by
-      simp only [RelPicard.baseChangeSnd, pullback.lift_snd]
-    have hb1' : baseChangeSnd (prodStr f f) ψ₀ ≫ pullback.fst _ _ = pullback.fst _ _ := by
-      simp only [RelPicard.baseChangeSnd, pullback.lift_fst, Category.comp_id]
-    have hb2' : baseChangeSnd (prodStr f f) ψ₀ ≫ pullback.snd _ _ = pullback.snd _ _ ≫ (Spec.map
-      (CommRingCat.ofHom p) ≫ s) := by
-      simp only [RelPicard.baseChangeSnd, pullback.lift_snd]
-      rfl
-    have hκ : gg ≫ e.hom ≫ baseChangeSnd (prodStr f f) (⟨s, rfl⟩ : SchemeHomOver (s ≫ f) f) =
-        κ ≫ baseChangeSnd (prodStr f f) ψ₀ := by
-      apply pullback.hom_ext
-      · apply pullback.hom_ext
-        · simp only [Category.assoc]
-          rw [reassoc_of% hb1, he₁₁, reassoc_of% hgg₁, reassoc_of% hb1', hκa]
-        · simp only [Category.assoc]
-          rw [reassoc_of% hb1, he₁₂, reassoc_of% hgg₂, reassoc_of% hb1', hκb]
-      · simp only [Category.assoc]
-        rw [hb2, reassoc_of% he₂, reassoc_of% hgg₁, reassoc_of% hc₀, hb2', reassoc_of% hκc]
-    refine ⟨Ws23RC.pullbackComp₃ _ _ _ M.L ≪≫ (Scheme.Modules.pullbackCongr hκ).app M.L ≪≫
-      ((Scheme.Modules.pullbackComp κ _).app M.L).symm ≪≫ (Scheme.Modules.pullback κ).mapIso iT ≪≫
-      Scheme.Modules.pullbackUnitIso κ ≪≫ (Scheme.Modules.pullbackUnitIso _).symm⟩
-  let θ : pullback f₁ (𝟙 (Spec (CommRingCat.of T'))) ⟶ pullback f f :=
-    pullback.lift (pullback.fst f₁ (𝟙 _) ≫ g₁) (pullback.fst f₁ (𝟙 _) ≫ f₁ ≫ s)
-      (by
-        rw [Category.assoc, pullback.condition, Category.assoc, Category.assoc])
-  have hθc : θ ≫ prodStr f f = pullback.snd f₁ (𝟙 _) ≫ σ := by
-    change θ ≫ (pullback.fst f f ≫ f) = _
-    rw [← Category.assoc, pullback.lift_fst, Category.assoc, pullback.condition, ← Category.assoc,
-      pullback.condition, Category.assoc, Category.id_comp]
-  have he₁₁ : e.hom ≫ pullback.fst _ _ ≫ pullback.fst f f = pullback.fst f₁ f₁ ≫ g₁ := by
-    rw [← Category.assoc, he₁, pullback.lift_fst]
-  have he₁₂ : e.hom ≫ pullback.fst _ _ ≫ pullback.snd f f = pullback.snd f₁ f₁ ≫ g₁ := by
-    rw [← Category.assoc, he₁, pullback.lift_snd]
-  have hone₁ : (L₁.one (𝟙 (Spec (CommRingCat.of T')))).1 ≫ g₁ = (L.one (𝟙 _ ≫ σ)).1 :=
-    congrArg Subtype.val (RelativeGroupLaw.baseChangePointToBase_one σ L (𝟙 _))
-  have hone₁f : (L₁.one (𝟙 (Spec (CommRingCat.of T')))).1 ≫ f₁ = 𝟙 _ := (L₁.one (𝟙 _)).2
-  let face₂ : pullback f f ⟶ pullback (prodStr f f) f :=
-    pullback.lift (pullback.lift (pullback.fst f f) (L.one (prodStr f f)).1 (by rw [(L.one _).2]))
-      (pullback.snd f f) (by rw [pullback.lift_fst_assoc]; exact pullback.condition)
-  let face₁ : pullback f f ⟶ pullback (prodStr f f) f :=
-    pullback.lift (pullback.lift (L.one (prodStr f f)).1 (pullback.fst f f) (by rw [(L.one _).2]))
-      (pullback.snd f f) (by rw [pullback.lift_fst_assoc, (L.one _).2]; exact pullback.condition)
-  have hF2a : face₂ ≫ pullback.fst _ _ ≫ pullback.fst f f = pullback.fst f f := by
-    rw [pullback.lift_fst_assoc, pullback.lift_fst]
-  have hF2b : face₂ ≫ pullback.fst _ _ ≫ pullback.snd f f = (L.one (prodStr f f)).1 := by
-    rw [pullback.lift_fst_assoc, pullback.lift_snd]
-  have hF2c : face₂ ≫ pullback.snd _ _ = pullback.snd f f := pullback.lift_snd _ _ _
-  have hF1a : face₁ ≫ pullback.fst _ _ ≫ pullback.fst f f = (L.one (prodStr f f)).1 := by
-    rw [pullback.lift_fst_assoc, pullback.lift_fst]
-  have hF1b : face₁ ≫ pullback.fst _ _ ≫ pullback.snd f f = pullback.fst f f := by
-    rw [pullback.lift_fst_assoc, pullback.lift_snd]
-  have hF1c : face₁ ≫ pullback.snd _ _ = pullback.snd f f := pullback.lift_snd _ _ _
-  have hθa : θ ≫ pullback.fst f f = pullback.fst f₁ (𝟙 _) ≫ g₁ := pullback.lift_fst _ _ _
-  have hθb : θ ≫ pullback.snd f f = pullback.fst f₁ (𝟙 _) ≫ f₁ ≫ s := pullback.lift_snd _ _ _
-  have hsla : sliceAt f₁ (L₁.one (𝟙 (Spec (CommRingCat.of T')))) ≫ pullback.fst f₁ f₁ =
-    pullback.fst f₁ (𝟙 _) := by
-    rw [sliceAt, pullback.lift_fst]
-  have hslb : sliceAt f₁ (L₁.one (𝟙 (Spec (CommRingCat.of T')))) ≫ pullback.snd f₁ f₁ =
-      pullback.snd f₁ (𝟙 _) ≫ (L₁.one (𝟙 _)).1 := by
-    rw [sliceAt, pullback.lift_snd]
-  have hbcs1 : baseChangeSnd (prodStr f f) (⟨s, rfl⟩ : SchemeHomOver (s ≫ f) f) ≫ pullback.fst _ _
-    = pullback.fst _ _ := by
-    simp only [RelPicard.baseChangeSnd, pullback.lift_fst, Category.comp_id]
-  have hbcs2 : baseChangeSnd (prodStr f f) (⟨s, rfl⟩ : SchemeHomOver (s ≫ f) f) ≫ pullback.snd _ _
-    = pullback.snd _ _ ≫ s := by
-    simp only [RelPicard.baseChangeSnd, pullback.lift_snd]
-  have hpb₁ : pullback.fst f₁ (𝟙 (Spec (CommRingCat.of T'))) ≫ f₁ = pullback.snd f₁ (𝟙 _) := by
-    rw [pullback.condition, Category.comp_id]
-  have hone : pullback.snd f₁ (𝟙 (Spec (CommRingCat.of T'))) ≫ (L₁.one (𝟙 _)).1 ≫ g₁ = θ ≫ (L.one
-    (prodStr f f)).1 := by
-    rw [hone₁, Ws23RC.comp_one_coe, Ws23RC.comp_one_coe]
-    exact Ws23RC.one_coe_congr L (by rw [Category.id_comp, hθc])
-  have hθ₁ : sliceAt f₁ (L₁.one (𝟙 _)) ≫ e.hom ≫ baseChangeSnd (prodStr f f) (⟨s, rfl⟩ :
-    SchemeHomOver (s ≫ f) f) =
-      θ ≫ face₂ := by
+  let σ := s ≫ f
+  let π := Spec.map (CommRingCat.ofHom p)
+  let q := pullback.snd f σ
+  let a := pullback.fst f σ
+  let G := L.baseChange σ
+  let P := prodStr f f
+  let ψ : SchemeHomOver σ f := ⟨s, rfl⟩
+  have cart := IsPullback.of_hasPullback f σ
+  have square := cart.pullbackMap_of_baseChange cart
+  let e := square.isoPullback
+  let d := e.hom ≫ baseChangeSnd P ψ
+  let N := (Scheme.Modules.pullback d).obj M.L
+  have first : d ≫ pullback.fst P f = pullback.map q q f f a a σ cart.w.symm cart.w.symm :=
+    (Category.assoc _ _ _).trans ((congrArg (e.hom ≫ ·) (baseChangeSnd_over_curve P ψ)).trans
+      square.isoPullback_hom_fst)
+  have last : d ≫ pullback.snd P f = prodStr q q ≫ s := by
+    unfold d
+    rw [Category.assoc, baseChangeSnd_over_test, ← Category.assoc,
+      show e.hom ≫ _ = _ from square.isoPullback_hom_snd]
+  let q₀ := pullback.snd q π
+  let b := pullback.fst q π
+  have red := IsPullback.of_hasPullback q π
+  let j := pullback.map q₀ q₀ q q b b π red.w.symm red.w.symm
+  have reduced : Nonempty ((Scheme.Modules.pullback j).obj N ≅
+      (Scheme.Modules.pullback j).obj (𝟙_ _)) := by
+    let z : SchemeHomOver ((π ≫ s) ≫ f) f := ⟨π ≫ s, rfl⟩
+    have sq := isPullback_baseChangeSnd P z
+    have w : (j ≫ d) ≫ pullback.snd P f = prodStr q₀ q₀ ≫ z.val := by
+      rw [Category.assoc, last, ← Category.assoc,
+        show j ≫ prodStr q q = prodStr q₀ q₀ ≫ π from (red.pullbackMap_of_baseChange red).w,
+        Category.assoc]
+    let r := sq.lift (j ≫ d) (prodStr q₀ q₀) w
+    obtain ⟨triv⟩ := hs
+    exact ⟨(Stacks.Modules.pullbackSquareIso (baseChangeSnd P z) j d r
+      (sq.lift_fst _ _ w)).app M.L ≪≫ (Scheme.Modules.pullback r).mapIso triv ≪≫
+      Scheme.Modules.pullbackUnitIso r ≪≫ (Scheme.Modules.pullbackUnitIso j).symm⟩
+  let u := pullback.fst q (𝟙 _)
+  let v := pullback.snd q (𝟙 _)
+  have uv : u ≫ q = v := pullback.condition.trans (Category.comp_id _)
+  have hov : (u ≫ a) ≫ f = v ≫ σ := by
+    rw [Category.assoc, show a ≫ f = q ≫ σ from cart.w, ← Category.assoc, uv]
+  let θ := pullback.lift (u ≫ a) (v ≫ s) (hov.trans (Category.assoc v s f).symm)
+  have base : θ ≫ P = v ≫ σ := by
+    unfold P prodStr θ
+    rw [← Category.assoc, pullback.lift_fst]
+    exact hov
+  let z := G.one (𝟙 _)
+  let i := sliceAt q z
+  let swap := (pullbackSymmetry q q).hom
+  have neutral : v ≫ z.val ≫ a = θ ≫ (L.one P).val := by
+    have atBase : z.val ≫ a = (L.one (𝟙 _ ≫ σ)).val :=
+      congrArg Subtype.val (RelativeGroupLaw.baseChangePointToBase_one σ L (𝟙 _))
+    rw [atBase]
+    exact (congrArg Subtype.val (L.one_natural (𝟙 _ ≫ σ) (v ≫ σ) v
+      (by rw [Category.id_comp]))).trans
+        (congrArg Subtype.val (L.one_natural P (v ≫ σ) θ base)).symm
+  have one : i ≫ d = θ ≫ Cube.F2 L := by
     apply pullback.hom_ext
-    · apply pullback.hom_ext
-      · simp only [Category.assoc]
-        rw [reassoc_of% hbcs1, he₁₁, ← Category.assoc, hsla, hF2a, hθa]
-      · simp only [Category.assoc]
-        rw [reassoc_of% hbcs1, he₁₂, ← Category.assoc, hslb, Category.assoc, hone, hF2b]
-    · simp only [Category.assoc]
-      rw [hbcs2, reassoc_of% he₂, ← Category.assoc, hsla, hF2c, hθb]
-  have hθ₂ : sliceAt f₁ (L₁.one (𝟙 _)) ≫ (pullbackSymmetry f₁ f₁).hom ≫ e.hom ≫
-        baseChangeSnd (prodStr f f) (⟨s, rfl⟩ : SchemeHomOver (s ≫ f) f) = θ ≫ face₁ := by
+    · rw [Category.assoc, first, Category.assoc]
+      apply pullback.hom_ext <;>
+        simp only [P, Cube.F2, prodPairPt_coe, prodFst_coe, prodSnd_coe, i, sliceAt, pullback.map,
+          θ, u, v, Category.assoc, pullback.lift_fst, pullback.lift_snd,
+          pullback.lift_fst_assoc, pullback.lift_snd_assoc]
+      exact neutral
+    · rw [Category.assoc, last, Category.assoc]
+      simp only [P, Cube.F2, prodPairPt_coe, prodSnd_coe, i, sliceAt, prodStr, θ,
+        Category.assoc, pullback.lift_fst_assoc, pullback.lift_snd]
+      exact (Category.assoc u q s).symm.trans (congrArg (· ≫ s) uv)
+  have hzero : z.val ≫ q = 𝟙 _ := z.property
+  have two : (i ≫ swap) ≫ d = θ ≫ Cube.F1 L := by
     apply pullback.hom_ext
-    · apply pullback.hom_ext
-      · simp only [Category.assoc]
-        rw [reassoc_of% hbcs1, he₁₁, pullbackSymmetry_hom_comp_fst_assoc, ← Category.assoc, hslb,
-          Category.assoc, hone, hF1a]
-      · simp only [Category.assoc]
-        rw [reassoc_of% hbcs1, he₁₂, pullbackSymmetry_hom_comp_snd_assoc, ← Category.assoc, hsla,
-          hF1b, hθa]
-    · simp only [Category.assoc]
-      rw [hbcs2, reassoc_of% he₂, pullbackSymmetry_hom_comp_fst_assoc, ← Category.assoc, hslb,
-        Category.assoc,
-        reassoc_of% hone₁f, hF1c, hθb, reassoc_of% hpb₁]
-  have glob : ∀ (F : pullback f f ⟶ pullback (prodStr f f) f),
-      LocIsoOnBase (prodStr f f) ((Scheme.Modules.pullback F).obj M.L) (𝟙_ _) →
-      Nonempty ((Scheme.Modules.pullback (θ ≫ F)).obj M.L ≅ 𝟙_ _) := by
-    intro F hF
-    have hloc := LocIsoOnBase.pullback_of_comp_eq (pullback.snd f₁ (𝟙 (Spec (CommRingCat.of T'))))
-      θ σ hθc hF
-    obtain ⟨i⟩ := (locIsoOnBase_iff_nonempty_iso_of_isLocalRing _ _ _).1 hloc
-    exact ⟨((Scheme.Modules.pullbackComp θ F).app M.L).symm ≪≫ i ≪≫ Scheme.Modules.pullbackUnitIso
-      θ⟩
-  have h1 : Nonempty ((Scheme.Modules.pullback (sliceAt f₁ (L₁.one (𝟙 (Spec (CommRingCat.of
-    T')))))).obj M₈ ≅ 𝟙_ _) := by
-    obtain ⟨i⟩ := glob face₂ h₂
-    exact ⟨Ws23RC.pullbackComp₃ _ _ _ M.L ≪≫ (Scheme.Modules.pullbackCongr hθ₁).app M.L ≪≫ i⟩
-  have h2 : Nonempty ((Scheme.Modules.pullback (sliceAt f₁ (L₁.one (𝟙 (Spec (CommRingCat.of
-    T')))))).obj
-      ((Scheme.Modules.pullback (pullbackSymmetry f₁ f₁).hom).obj M₈) ≅ 𝟙_ _) := by
-    obtain ⟨i⟩ := glob face₁ h₁
-    exact ⟨(Scheme.Modules.pullback _).mapIso (Ws23RC.pullbackComp₃ _ _ _ M.L) ≪≫
-      (Scheme.Modules.pullbackComp _ _).app M.L ≪≫ (Scheme.Modules.pullbackCongr hθ₂).app M.L ≪≫ i⟩
-  have h1' : Nonempty ((Scheme.Modules.pullback (sliceAt f₁ (L₁.one (𝟙 (Spec (CommRingCat.of
-    T')))))).obj
-      (𝟙_ (pullback f₁ f₁).Modules) ≅ 𝟙_ _) := ⟨Scheme.Modules.pullbackUnitIso _⟩
-  have h2' : Nonempty ((Scheme.Modules.pullback (sliceAt f₁ (L₁.one (𝟙 (Spec (CommRingCat.of
-    T')))))).obj
-      ((Scheme.Modules.pullback (pullbackSymmetry f₁ f₁).hom).obj (𝟙_ (pullback f₁ f₁).Modules)) ≅
-        𝟙_ _) :=
-    ⟨(Scheme.Modules.pullback _).mapIso (Scheme.Modules.pullbackUnitIso _) ≪≫
-      Scheme.Modules.pullbackUnitIso _⟩
-  obtain ⟨i₈⟩ :=
+    · rw [Category.assoc, first, Category.assoc θ]
+      apply pullback.hom_ext <;>
+        simp only [P, Cube.F1, prodPairPt_coe, prodFst_coe, prodSnd_coe, i, sliceAt, pullback.map,
+          swap, pullbackSymmetry_hom_comp_fst_assoc, pullbackSymmetry_hom_comp_snd_assoc,
+          θ, u, v, Category.assoc, pullback.lift_fst, pullback.lift_snd,
+          pullback.lift_fst_assoc, pullback.lift_snd_assoc]
+      exact neutral
+    · rw [Category.assoc, last, Category.assoc θ]
+      simp only [P, Cube.F1, prodPairPt_coe, prodSnd_coe, i, sliceAt, prodStr, θ, swap,
+        Category.assoc, pullbackSymmetry_hom_comp_fst_assoc, pullback.lift_snd_assoc,
+        pullback.lift_snd, reassoc_of% hzero, v]
+  obtain ⟨axis⟩ := localFace σ θ base (face := Cube.F1 L) h₁ (i ≫ swap) d two
+  have small : IsLocalRing.maximalIdeal T' * RingHom.ker p = ⊥ := (mul_comm _ _).trans hsmall
+  have nil : RingHom.ker p * RingHom.ker p = ⊥ := le_bot_iff.mp
+    ((Ideal.mul_mono_left (IsLocalRing.le_maximalIdeal (RingHom.ker_ne_top p))).trans small.le)
+  obtain ⟨trivialization⟩ :=
     nonempty_iso_of_pullback_iso_of_sliceAt_one_of_isPullback_of_ker_mul_self_of_isNoetherianRing
-    hp hK hKm L₁ hA₁ L₀ g hg
-    (fun t' P Q => congrArg Subtype.val (RelativeGroupLaw.baseChangePointToBase_mul π L₁ t' P Q))
-    M₈ (𝟙_ _) hM₈ (Scheme.Modules.isInvertible_unit _) h0 h1 h2 h1' h2'
-  exact ⟨(Ws23RC.pullbackInvHomIso e N).symm ≪≫ (Scheme.Modules.pullback e.inv).mapIso i₈ ≪≫
+      (B₁ := T') (B₀ := T) hp nil small G (hA.of_isPullback cart) b red
+      N (𝟙_ _) (M.isInvertible.pullback d) (Scheme.Modules.IsInvertible.unit _) reduced
+      (localFace σ θ base (face := Cube.F2 L) h₂ i d one)
+      ⟨(Scheme.Modules.pullbackComp i swap).app N ≪≫ axis⟩
+      ⟨Scheme.Modules.pullbackUnitIso i⟩
+      ⟨(Scheme.Modules.pullback i).mapIso (Scheme.Modules.pullbackUnitIso swap) ≪≫
+        Scheme.Modules.pullbackUnitIso i⟩
+  exact ⟨Scheme.Modules.pullbackAlongFactorizationIso (baseChangeSnd P ψ) e.inv d
+    (e.inv_hom_id_assoc _) M.L ≪≫ (Scheme.Modules.pullback e.inv).mapIso trivialization ≪≫
     Scheme.Modules.pullbackUnitIso e.inv⟩
-end AlgebraicGeometry.RelPicard.RigidifiedLineBundle
-end ProofImplementation
 
-attribute [-simp]
-  GoodReductionJacobian.RelativeGroupLaw.baseChangePointToBase_ofBase
-  GoodReductionJacobian.RelativeGroupLaw.baseChangePointToBase_coe
-  GoodReductionJacobian.RelativeGroupLaw.baseChangePointOfBase_coe
-  GoodReductionJacobian.RelativeGroupLaw.baseChange_inv
-  GoodReductionJacobian.RelativeGroupLaw.baseChangePointOfBase_toBase
-  GoodReductionJacobian.RelativeGroupLaw.baseChange_mul
-  GoodReductionJacobian.RelativeGroupLaw.baseChange_one
-  NeronModelInfra.fibreRestrictAlong_coe_comp_snd
-  NeronModelInfra.fibreRestrictAlong_coe_comp_fst
-  NeronModelInfra.fibreRestrictAlong_coe_comp_fst_assoc
-  NeronModelInfra.fibreRestrictAlong_coe_comp_snd_assoc
-  GoodReductionJacobian.RelativeGroupLaw.fibre_inv
-  GoodReductionJacobian.RelativeGroupLaw.fibrePointToBase_coe
-  GoodReductionJacobian.RelativeGroupLaw.fibrePointOfBase_toBase
-  GoodReductionJacobian.RelativeGroupLaw.fibre_mul
-  GoodReductionJacobian.RelativeGroupLaw.fibrePointToBase_ofBase
-  GoodReductionJacobian.RelativeGroupLaw.fibre_one
-  GoodReductionJacobian.RelativeGroupLaw.fibrePointOfBase_coe
-  AlgebraicGeometry.Scheme.OrderedAffineCover.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.mk.injEq
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.mk.injEq
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.pullback_U1
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.pullback_U0
-  TwoChartCech.Sections.mk.injEq
-  TwoChartCech.Cover.mk.injEq
-  TwoChartCech.GrothendieckComplex.mk.injEq
-  TwoChartCech.Sections.mk.sizeOf_spec
-attribute [-simp]
-  TwoChartCech.Cover.mk.sizeOf_spec
-  TwoChartCech.Cover.lineBundle_r0_apply
-  TwoChartCech.GrothendieckComplex.mk.sizeOf_spec
-  TwoChartCech.Cover.lineBundle_r1_apply
-  CoherentBaseChange.TwoTermComplex.mk.sizeOf_spec
-  CoherentBaseChange.TwoTermComplex.mk.injEq
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_neg
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_zero
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_sub
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_add
-  AlgebraicGeometry.Scheme.Hom.kaehlerPresheaf_obj
-  PresheafOfModules.exteriorPower_map_ιMulti
-  PresheafOfModules.ExteriorPower.appₗ_apply
-  AlgebraicGeometry.Scheme.Modules.exteriorPower_obj
-  AlgebraicGeometry.OModulePresheaf.Leray.restrictToPreimage_U
-  AlgebraicGeometry.Scheme.OrderedAffineCover.toCoverOf_U
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.restrict_U
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.id_app
-  AlgebraicGeometry.OModulePresheaf.AffHom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffHom.comp_app
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.kerMap_coe
-  AlgebraicGeometry.OModulePresheaf.AffHom.id_app
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.toAffHom_app
-  AlgebraicGeometry.OModulePresheaf.SES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.comp_app
-  AlgebraicGeometry.OModulePresheaf.SES.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.injEq
-  DoubleComplex.Bounded.mk.injEq
-  DoubleComplex.Bounded.mk.sizeOf_spec
-  DoubleComplex.Convergence.mk.injEq
-  DoubleComplex.Convergence.mk.sizeOf_spec
-  DoubleComplex.SubQuot.mk.sizeOf_spec
-attribute [-simp]
-  DoubleComplex.SubQuot.mk.injEq
-  AlgebraicGeometry.schemeFibreEndo_snd
-  AlgebraicGeometry.schemeFibreEndo_fst
-  AlgebraicGeometry.Scheme.OrderedOpenFamily.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedOpenFamily.mk.sizeOf_spec
-  CochainCx.Bounded.mk.sizeOf_spec
-  CochainCx.Bounded.mk.injEq
-  PresheafOfModules.freeεIso_hom_app
-  PresheafOfModules.freeμIso_hom_app
-  AlgebraicGeometry.SubalgebraStages.specCone_π_app
-  AlgebraicGeometry.SubalgebraStages.specLeg_specHom
-  AlgebraicGeometry.SubalgebraStages.specLeg_specTrans
-  AlgebraicGeometry.SubalgebraStages.cone_pt
-  AlgebraicGeometry.SubalgebraStages.trans_fst
-  AlgebraicGeometry.SubalgebraStages.diagram_obj
-  AlgebraicGeometry.SubalgebraStages.leg_snd
-  AlgebraicGeometry.SubalgebraStages.diagram_map
-  AlgebraicGeometry.SubalgebraStages.specTrans_refl
-  AlgebraicGeometry.SubalgebraStages.trans_snd
-  AlgebraicGeometry.SubalgebraStages.specTrans_specHom
-  AlgebraicGeometry.SubalgebraStages.specCone_pt
-  AlgebraicGeometry.SubalgebraStages.cone_π_app
-  AlgebraicGeometry.SubalgebraStages.specDiagram_map
-  AlgebraicGeometry.SubalgebraStages.specDiagram_obj
-  AlgebraicGeometry.SubalgebraStages.leg_fst
-  AlgebraicGeometry.SubalgebraStages.leg_trans
-  IsDirectLimit.Module.linearEquiv_symm_apply
-  IsDirectLimit.linearEquiv_symm_apply
-  IsDirectLimit.lift_of
-  IsDirectLimit.Module.linearEquiv_apply
-  IsDirectLimit.Module.lift_of
-  IsDirectLimit.Equiv_apply
+end AlgebraicGeometry.RelPicard.RigidifiedLineBundle

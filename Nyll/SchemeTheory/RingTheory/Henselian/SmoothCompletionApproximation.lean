@@ -41,7 +41,7 @@ theorem exists_smooth_completion_approximation
     ∃ ψ : S →ₐ[R] R, ∀ s,
       algebraMap R (ResidueField R) (ψ s) = AdicCompletion.evalOneₐ (maximalIdeal R) (β s) := by
   let φ : S →ₐ[R] ResidueField R := (AdicCompletion.evalOneₐ (maximalIdeal R)).comp β
-  have : (RingHom.ker φ).IsPrime := RingHom.ker_isPrime φ
+  have : (RingHom.ker φ.toRingHom).IsPrime := RingHom.ker_isPrime φ.toRingHom
   exact exists_algHom_lift_of_isSmoothAt S φ
 
 /-- An actual smooth factorization gives an approximation of the original

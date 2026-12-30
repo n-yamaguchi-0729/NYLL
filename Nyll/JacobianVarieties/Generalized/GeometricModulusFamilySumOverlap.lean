@@ -53,6 +53,88 @@ variable {K : Type u} [Field K] {C : Scheme.{u}}
   (q : Over.mk ((modulusComplement (modulusCurveMap D)).ι ≫ c) ⟶ G.X)
   (hmod : geometricRegularMapHasModulus c D G q)
 
+private theorem modulusFamilySum_eq_on_closure [IsAlgClosed K] [IsIntegral C]
+    (hm : let _ : Algebra K C.functionField := (AlgebraicCurve.baseToFunctionField c).toAlgebra
+          (AlgebraicCurve.CurveModel.ofSmoothProperCurve c).regularMapHasModulus D G
+            ⟨q.left, Over.w q⟩) {n₀ n₁ : ℕ}
+    (E₀ : RelEffCartierDiv c n₀ (𝟙 (Spec (CommRingCat.of K))))
+    (hE₀ : E₀.SupportedIn (modulusComplement (modulusCurveMap D)))
+    (E₁ : RelEffCartierDiv c n₁ (𝟙 (Spec (CommRingCat.of K))))
+    (hE₁ : E₁.SupportedIn (modulusComplement (modulusCurveMap D))) :
+    let e : RigidifiedLineBundle.Classes
+        (modulusBaseChange c (modulusCurveMap D) (𝟙 (Spec (CommRingCat.of K)))) :=
+      modulusAbelPointClass c (modulusCurveMap D) (T := Over.mk (𝟙 _)) ε
+    modulusDivisorFamilyClass c (modulusCurveMap D) E₀ hE₀ / e ^ n₀ =
+        modulusDivisorFamilyClass c (modulusCurveMap D) E₁ hE₁ / e ^ n₁ →
+      modulusFamilySum c D ⟨ε.left, Over.w ε⟩ (commGroupRelativeLaw G)
+          (commGroupRelativeLaw_isCommutative G) ⟨q.left, Over.w q⟩ E₀ hE₀ =
+        modulusFamilySum c D ⟨ε.left, Over.w ε⟩ (commGroupRelativeLaw G)
+          (commGroupRelativeLaw_isCommutative G) ⟨q.left, Over.w q⟩ E₁ hE₁ := by
+  let : Algebra K C.functionField := (AlgebraicCurve.baseToFunctionField c).toAlgebra
+  let M := AlgebraicCurve.CurveModel.ofSmoothProperCurve c
+  have : GeometricallyIntegral M.toBase := inferInstanceAs (GeometricallyIntegral c)
+  intro e h
+  exact M.modulusFamilySum_eq_of_correctedClass D ⟨ε.left, Over.w ε⟩ G
+    ⟨q.left, Over.w q⟩ hm E₀ hE₀ E₁ hE₁ h
+
+include hmod in
+private theorem modulusFamilySum_eq_after_extension
+    (Ω : Type u) [Field Ω] [Algebra K Ω] [IsAlgClosed Ω] {n₀ n₁ : ℕ}
+    (E₀ : RelEffCartierDiv c n₀ (𝟙 (Spec (CommRingCat.of Ω)) ≫ specMap K Ω))
+    (hE₀ : E₀.SupportedIn (modulusComplement (modulusCurveMap D)))
+    (E₁ : RelEffCartierDiv c n₁ (𝟙 (Spec (CommRingCat.of Ω)) ≫ specMap K Ω))
+    (hE₁ : E₁.SupportedIn (modulusComplement (modulusCurveMap D))) :
+    let t := 𝟙 (Spec (CommRingCat.of Ω))
+    let bΩ : Over.mk (t ≫ specMap K Ω) ⟶ Over.mk (𝟙 (Spec (CommRingCat.of K))) :=
+      Over.homMk (t ≫ specMap K Ω) (Category.comp_id _)
+    let e : RigidifiedLineBundle.Classes
+        (modulusBaseChange c (modulusCurveMap D) (t ≫ specMap K Ω)) :=
+      modulusAbelPointClass c (modulusCurveMap D) (bΩ ≫ ε)
+    modulusDivisorFamilyClass c (modulusCurveMap D) E₀ hE₀ / e ^ n₀ =
+        modulusDivisorFamilyClass c (modulusCurveMap D) E₁ hE₁ / e ^ n₁ →
+      modulusFamilySum c D ⟨ε.left, Over.w ε⟩ (commGroupRelativeLaw G)
+          (commGroupRelativeLaw_isCommutative G) ⟨q.left, Over.w q⟩ E₀ hE₀ =
+        modulusFamilySum c D ⟨ε.left, Over.w ε⟩ (commGroupRelativeLaw G)
+          (commGroupRelativeLaw_isCommutative G) ⟨q.left, Over.w q⟩ E₁ hE₁ := by
+  intro t bΩ e hraw
+  let cΩ := baseChange K c Ω
+  let DΩ := D.changeBaseOfIdentity (specMap K Ω)
+  let εΩ := modulusBasepointScalarExtension c D Ω ε
+  let GΩ := (GroupSchemes.baseChange (specMap K Ω)).obj G
+  have : IsSeparated GΩ.X.hom := by
+    change IsSeparated (pullback.snd G.X.hom (specMap K Ω))
+    infer_instance
+  let qΩ := modulusGroupMapScalarExtension c D Ω G q
+  let E₀Ω := (RelEffCartierDiv.changeBaseEquiv c (specMap K Ω) t n₀).symm E₀
+  let E₁Ω := (RelEffCartierDiv.changeBaseEquiv c (specMap K Ω) t n₁).symm E₁
+  let hE₀Ω := divisorScalarExtensionSupported c D Ω t E₀ hE₀
+  let hE₁Ω := divisorScalarExtensionSupported c D Ω t E₁ hE₁
+  have hεΩ : divisorScalarExtensionPoint c D Ω εΩ = bΩ ≫ ε :=
+    divisorScalarExtensionPoint_lift c D Ω _
+  let eΩ : RigidifiedLineBundle.Classes (modulusBaseChange cΩ (modulusCurveMap DΩ) t) :=
+    modulusAbelPointClass cΩ (modulusCurveMap DΩ) (T := Over.mk t) εΩ
+  have hclassΩ :
+      modulusDivisorFamilyClass cΩ (modulusCurveMap DΩ) E₀Ω hE₀Ω /
+          eΩ ^ n₀ =
+        modulusDivisorFamilyClass cΩ (modulusCurveMap DΩ) E₁Ω hE₁Ω /
+          eΩ ^ n₁ := by
+    apply (divisorScalarExtensionClassesEquiv c D Ω t).injective
+    dsimp only [eΩ]
+    have hp := divisorScalarExtensionClassesEquiv_abelPoint c D Ω (T := Over.mk t) εΩ
+    simp only [Over.mk_hom] at hp
+    rw [map_div, map_div, map_pow, map_pow,
+      divisorScalarExtensionClassesEquiv_divisorFamily,
+      divisorScalarExtensionClassesEquiv_divisorFamily,
+      hp, hεΩ]
+    exact hraw
+  have hsumΩ := modulusFamilySum_eq_on_closure cΩ DΩ εΩ GΩ qΩ (hmod Ω)
+    E₀Ω hE₀Ω E₁Ω hE₁Ω hclassΩ
+  apply (commGroupPointEquiv G (t ≫ specMap K Ω)).injective
+  apply ((Over.mapPullbackAdj (specMap K Ω)).homEquiv (Over.mk t) G.X).injective
+  exact (modulusFamilySum_scalarExtension_geometric c D ε G q Ω E₀ hE₀).trans
+    ((congrArg (commGroupPointEquiv GΩ t) hsumΩ).trans
+      (modulusFamilySum_scalarExtension_geometric c D ε G q Ω E₁ hE₁).symm)
+
 include hmod in
 /-- Equal actual zero-sheaf classes determine equal regular family sums on
 a reduced parameter scheme over an arbitrary ground field. -/
@@ -128,56 +210,7 @@ theorem geometricModulusFamilySum_eq_of_zeroSheafClass
       (modulusAbelPointClass c (modulusCurveMap D) (b ≫ ε)) = _
     rw [modulusAbelPointClass_naturality, ← Category.assoc, hb]
   rw [map_div, map_div, map_pow, map_pow, hraw₀, hraw₁, hrawε] at hraw
-  let cΩ := baseChange K c Ω
-  let DΩ := D.changeBaseOfIdentity (specMap K Ω)
-  let εΩ := modulusBasepointScalarExtension c D Ω ε
-  let GΩ := (GroupSchemes.baseChange (specMap K Ω)).obj G
-  have : IsSeparated GΩ.X.hom := by
-    change IsSeparated (pullback.snd G.X.hom (specMap K Ω))
-    infer_instance
-  let qΩ := modulusGroupMapScalarExtension c D Ω G q
-  let E₀Ω := (RelEffCartierDiv.changeBaseEquiv c (specMap K Ω) t n₀).symm E₀'
-  let E₁Ω := (RelEffCartierDiv.changeBaseEquiv c (specMap K Ω) t n₁).symm E₁'
-  let hE₀Ω := divisorScalarExtensionSupported c D Ω t E₀' hE₀'
-  let hE₁Ω := divisorScalarExtensionSupported c D Ω t E₁' hE₁'
-  have hεΩ : divisorScalarExtensionPoint c D Ω εΩ = bΩ ≫ ε :=
-    divisorScalarExtensionPoint_lift c D Ω _
-  let eΩ : RigidifiedLineBundle.Classes (modulusBaseChange cΩ (modulusCurveMap DΩ) t) :=
-    modulusAbelPointClass cΩ (modulusCurveMap DΩ) (T := Over.mk t) εΩ
-  have hclassΩ :
-      modulusDivisorFamilyClass cΩ (modulusCurveMap DΩ) E₀Ω hE₀Ω /
-          eΩ ^ n₀ =
-        modulusDivisorFamilyClass cΩ (modulusCurveMap DΩ) E₁Ω hE₁Ω /
-          eΩ ^ n₁ := by
-    apply (divisorScalarExtensionClassesEquiv c D Ω t).injective
-    dsimp only [eΩ]
-    have hp := divisorScalarExtensionClassesEquiv_abelPoint c D Ω (T := Over.mk t) εΩ
-    simp only [Over.mk_hom] at hp
-    rw [map_div, map_div, map_pow, map_pow,
-      divisorScalarExtensionClassesEquiv_divisorFamily,
-      divisorScalarExtensionClassesEquiv_divisorFamily,
-      hp, hεΩ]
-    exact hraw
-  let : Algebra Ω (pullback c (specMap K Ω)).functionField :=
-    (AlgebraicCurve.baseToFunctionField cΩ).toAlgebra
-  let MΩ := AlgebraicCurve.CurveModel.ofSmoothProperCurve cΩ
-  have : GeometricallyIntegral MΩ.toBase := by
-    change GeometricallyIntegral cΩ
-    infer_instance
-  have hmodΩ : MΩ.regularMapHasModulus DΩ GΩ ⟨qΩ.left, Over.w qΩ⟩ := hmod Ω
-  have hsumΩ := MΩ.modulusFamilySum_eq_of_correctedClass DΩ
-    ⟨εΩ.left, Over.w εΩ⟩ GΩ ⟨qΩ.left, Over.w qΩ⟩ hmodΩ
-    E₀Ω hE₀Ω E₁Ω hE₁Ω hclassΩ
-  have hsum :
-      modulusFamilySum c D ε' (commGroupRelativeLaw G)
-          (commGroupRelativeLaw_isCommutative G) q' E₀' hE₀' =
-        modulusFamilySum c D ε' (commGroupRelativeLaw G)
-          (commGroupRelativeLaw_isCommutative G) q' E₁' hE₁' := by
-    apply (commGroupPointEquiv G (t ≫ specMap K Ω)).injective
-    apply ((Over.mapPullbackAdj (specMap K Ω)).homEquiv (Over.mk t) G.X).injective
-    exact (modulusFamilySum_scalarExtension_geometric c D ε G q Ω E₀' hE₀').trans
-      ((congrArg (commGroupPointEquiv GΩ t) hsumΩ).trans
-        (modulusFamilySum_scalarExtension_geometric c D ε G q Ω E₁' hE₁').symm)
+  have hsum := modulusFamilySum_eq_after_extension c D ε G q hmod Ω E₀' hE₀' E₁' hE₁' hraw
   have hn₀ := modulusFamilySum_naturality c D ε' (commGroupRelativeLaw G)
     (commGroupRelativeLaw_isCommutative G) q' E₀ hE₀ p'.left (Over.w p')
   have hn₁ := modulusFamilySum_naturality c D ε' (commGroupRelativeLaw G)

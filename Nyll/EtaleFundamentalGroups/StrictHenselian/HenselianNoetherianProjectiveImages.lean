@@ -53,27 +53,14 @@ theorem projectiveAmbientEmbedding_base :
   change (j ≫ (ProjSpace.isPullback_map R A n).isoPullback.hom) ≫ _ = _
   rw [Category.assoc, IsPullback.isoPullback_hom_snd]
 
-/-- The actual image scheme diagram attached to the original closed projective family. -/
-abbrev projectiveImageDiagram : (FGSubalgebra R A)ᵒᵖ ⥤ Scheme.{u} :=
-  schemeDiagram R A (ProjSpace.π R n) (projectiveAmbientEmbedding R A n j)
-
-/-- The actual original family is the vertex of the image cone. -/
-abbrev projectiveImageCone : Cone (projectiveImageDiagram R A n j) :=
-  schemeCone R A (ProjSpace.π R n) (projectiveAmbientEmbedding R A n j)
-
-/-- The images of the original closed projective family recover that original family. -/
-def projectiveImageConeIsLimit [IsClosedImmersion j] :
-    IsLimit (projectiveImageCone R A n j) :=
-  schemeConeIsLimit R A (ProjSpace.π R n) (projectiveAmbientEmbedding R A n j)
-
 /-- A stage image embeds into projective space over the actual stage ring. -/
 def projectiveImageEmbedding (i : (FGSubalgebra R A)ᵒᵖ) :
-    (projectiveImageDiagram R A n j).obj i ⟶
+    (schemeDiagram R A (ProjSpace.π R n) (projectiveAmbientEmbedding R A n j)).obj i ⟶
       Proj (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) (image R A i.unop)) :=
-  AffineTransitionImage.inclusion
+  (closedSubschemeImageSystemι
     (SubalgebraImageApproximation.ambientDiagram (images R A) (ProjSpace.π R n))
     (SubalgebraImageApproximation.ambientCone (images R A) (ProjSpace.π R n))
-    (projectiveAmbientEmbedding R A n j) i ≫
+    (projectiveAmbientEmbedding R A n j)).app i ≫
       (ProjSpace.isPullback_map R (image R A i.unop) n).isoPullback.inv
 
 instance (i : (FGSubalgebra R A)ᵒᵖ) :
@@ -88,41 +75,6 @@ theorem projectiveImageEmbedding_base (i : (FGSubalgebra R A)ᵒᵖ) :
   dsimp only [projectiveImageEmbedding]
   rw [Category.assoc, IsPullback.isoPullback_inv_snd]
   rfl
-
-/-- The original projection to each image retains the original inclusion of the stage ring. -/
-@[reassoc]
-theorem projectiveImageCone_projection_base (i : (FGSubalgebra R A)ᵒᵖ) :
-    (projectiveImageCone R A n j).π.app i ≫
-        (projectiveImageEmbedding R A n j i ≫ ProjSpace.π (image R A i.unop) n) =
-      (j ≫ ProjSpace.π A n) ≫ Spec.map (CommRingCat.ofHom (image R A i.unop).val.toRingHom) := by
-  rw [projectiveImageEmbedding_base]
-  have h := SubalgebraImageApproximation.cone_projection_baseMap
-    (images R A) (ProjSpace.π R n) (projectiveAmbientEmbedding R A n j) i
-  change (projectiveImageCone R A n j).π.app i ≫
-      schemeBaseMap R A (ProjSpace.π R n) (projectiveAmbientEmbedding R A n j) i =
-    (j ≫ ProjSpace.π A n) ≫ _
-  calc
-    (projectiveImageCone R A n j).π.app i ≫
-        schemeBaseMap R A (ProjSpace.π R n) (projectiveAmbientEmbedding R A n j) i =
-      originalSchemeBaseMap R A (ProjSpace.π R n) (projectiveAmbientEmbedding R A n j) ≫
-        Spec.map (CommRingCat.ofHom (image R A i.unop).val.toRingHom) := by
-          simpa only [originalSchemeBaseMap, Category.assoc] using h
-    _ = (j ≫ ProjSpace.π A n) ≫ _ := by rw [projectiveAmbientEmbedding_base]
-
-/-- The actual image scheme is Noetherian over its actual henselian Noetherian image ring. -/
-theorem projectiveImageStage_isNoetherian [IsNoetherianRing R]
-    (i : (FGSubalgebra R A)ᵒᵖ) :
-    IsNoetherian ((projectiveImageDiagram R A n j).obj i) :=
-  schemeStage_isNoetherian R A (ProjSpace.π R n) (projectiveAmbientEmbedding R A n j) i
-
-/-- The original native closed fiber is identified with the same fiber
-in the fixed ambient model. -/
-def projectiveClosedFiberIso :
-    pullback (j ≫ ProjSpace.π A n)
-        (Spec.map (CommRingCat.ofHom (IsLocalRing.residue A))) ≅
-      closedFiber R A (ProjSpace.π R n) (projectiveAmbientEmbedding R A n j) :=
-  closedFiberSourceIso R A (ProjSpace.π R n) (projectiveAmbientEmbedding R A n j)
-    (j ≫ ProjSpace.π A n) (projectiveAmbientEmbedding_base R A n j)
 
 /-- The actual original projective closed fiber maps to the native image-stage fiber. -/
 def projectiveClosedFiberStageMap (i : (FGSubalgebra R A)ᵒᵖ) :

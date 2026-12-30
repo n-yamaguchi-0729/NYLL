@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -59,7 +59,7 @@ theorem markedCyclotomicCharacter_tame_conj [Finite Δ]
   obtain ⟨aK, y₀, y₁, hy₀, hy₁, ha₀, ha₁, hConj, hTame, _⟩ := hFaces
   let K := (κ.comp (tameProjection p h)).toMonoidHom.ker
   let q : X →ₜ* K :=
-    ⟨(MulEquiv.subgroupCongr hX).toMonoidHom, continuous_subtype_val.subtype_mk _⟩
+    ⟨(MulEquiv.subgroupCongr hX).toMonoidHom, continuous_subtypeVal.subtype_mk _⟩
   let qAdd : Additive X →ₜ+ Additive K := ⟨q.toMonoidHom.toAdditive, q.continuous_toFun⟩
   let a : H := aK.comp qAdd
   have h₀ : q x₀ = y₀ := Subtype.ext (hx₀.trans hy₀.symm)
@@ -88,7 +88,7 @@ theorem markedCyclotomicCharacter_tame_conj [Finite Δ]
     rw [hEval]
     exact Prod.ext (hTame t₀ (q u) hu) (Prod.ext haZero (funext hRegular))
   have hIdent : a = E.symm (0, 1, 0) :=
-    E.injective (hA.trans (E.apply_symm_apply _).symm)
+    E.toEquiv.eq_symm_apply.mpr hA
   rw [← hIdent]
   exact hCov t x
 

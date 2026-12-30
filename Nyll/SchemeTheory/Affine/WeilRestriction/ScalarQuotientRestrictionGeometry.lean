@@ -126,15 +126,4 @@ theorem geometricallyIrreducible_quotientRestrictionMap :
   exact property_quotientRestrictionMap bA bB f (geometrically (IrreducibleSpace ·))
     (geometricallyIrreducible_restrictionMap bA bB f hf).geometrically_irreducibleSpace
 
-include hf in
-/-- In particular every geometric fibre of scalar quotient restriction is connected. -/
-theorem geometricallyConnected_quotientRestrictionMap :
-    GeometricallyConnected (quotientRestrictionMap bA bB f) := by
-  constructor
-  intro L _ y Z fst snd h
-  have : IrreducibleSpace Z :=
-    (geometricallyIrreducible_quotientRestrictionMap bA bB f hf).geometrically_irreducibleSpace
-      y fst snd h
-  infer_instance
-
 end SchemeTheory.Affine.ScalarQuotientSchemePresheaf

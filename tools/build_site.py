@@ -17,7 +17,9 @@ import argparse
 from bisect import bisect_right
 from collections import defaultdict
 from dataclasses import dataclass
+import gzip
 import hashlib
+import tempfile
 import json
 from pathlib import Path
 import re
@@ -37,7 +39,8 @@ SITE_URL = "https://n-yamaguchi-0729.github.io/NYLL/"
 PUBLIC_LIBRARIES = {
     "AbelianVarieties", "AlgebraicCurves", "AnabelianGeometry", "ClassFieldTheory",
     "GaloisCohomology", "JacobianVarieties", "JannsenWingberg", "ProCGroups", "SawinTotallyRealTowers",
-    "SchemeTheory", "ValuedFieldTheory",
+    "SchemeTheory", "ValuedFieldTheory", "ArithmeticProjectiveLine", "EtaleCohomology",
+    "EtaleFundamentalGroups", "EtaleHomotopy", "Papers", "NeukirchUchida", "ModuliOfCurves",
 }
 MODIFIERS = {"noncomputable", "private", "protected", "unsafe", "partial",
              "nonrec", "public", "meta", "local", "scoped"}
@@ -507,7 +510,15 @@ def write_json(path: Path, data: object) -> None:
 
 
 def build(root: Path, output: Path, repository: str, revision: str | None = None,
-          site_url: str = SITE_URL) -> dict:
+          site_url: str = SITE_URL, *, compress: bool = False) -> dict:
+    # Each module is spooled once. Keeping every proof and its repeated local
+    # context alive throughout the full build exhausts smaller Pages runners.
+    with tempfile.TemporaryDirectory(prefix="nyll-site-") as temp:
+        return _build(root, output, repository, revision, site_url, Path(temp), compress)
+
+
+def _build(root: Path, output: Path, repository: str, revision: str | None,
+           site_url: str, scratch: Path, compress: bool) -> dict:
     root, output = root.resolve(), output.resolve()
     parsed_url = urlsplit(site_url)
     if (parsed_url.scheme not in {"http", "https"} or not parsed_url.hostname or
@@ -538,38 +549,52 @@ def build(root: Path, output: Path, repository: str, revision: str | None = None
     if (root / "Nyll.lean").is_file():
         files.insert(0, root / "Nyll.lean")
     modules: dict[str, dict] = {}
-    search = []
+    suffix = ".json.gzip" if compress else ".json"
+    search_path = scratch / ("search" + suffix)
+    search = gzip.open(search_path, "wb", compresslevel=4) if compress else search_path.open("wb")
+    search.write(b"[")
+    search_count = 0
     libraries: dict[str, list[dict]] = defaultdict(list)
     declaration_ids: set[str] = set()
     provenance = pi1_provenance(root)
-    for number, path in enumerate(files, 1):
-        if path.is_symlink():
-            raise SourceError(f"Refusing a symlinked Lean source: {path}")
-        relative = path.relative_to(root).as_posix()
-        name = relative.removesuffix(".lean").replace("/", ".")
-        try:
-            module = parse_module(path.read_text(encoding="utf-8"), name, relative, source_base,
-                                  provenance.get(relative))
-        except SourceError as error:
-            raise SourceError(f"{relative}: {error}") from error
-        parts = name.split(".")
-        library = parts[1] if len(parts) > 1 and parts[1] != "All" else ""
-        module["library"] = library
-        module["declarationCount"] = len(module["declarations"])
-        modules[name] = module
-        if library:
-            libraries[library].append(module)
-        for declaration in module["declarations"]:
-            if declaration["id"] in declaration_ids:
-                raise SourceError(f"Duplicate source entry: {name} line {declaration['line']}")
-            declaration_ids.add(declaration["id"])
-            search.append({"type": "declaration", "id": declaration["id"],
-                           "name": declaration["name"], "kind": declaration["kind"],
-                           "module": name, "library": library, "line": declaration["line"],
-                           "doc": summary(declaration["doc"], 160),
-                           "hasSorry": declaration["hasSorry"]})
-        if number % 1000 == 0:
-            print(f"Indexed {number}/{len(files)} modules", file=sys.stderr)
+    with search:
+        for number, path in enumerate(files, 1):
+            if path.is_symlink():
+                raise SourceError(f"Refusing a symlinked Lean source: {path}")
+            relative = path.relative_to(root).as_posix()
+            name = relative.removesuffix(".lean").replace("/", ".")
+            try:
+                module = parse_module(path.read_text(encoding="utf-8"), name, relative, source_base,
+                                      provenance.get(relative))
+            except SourceError as error:
+                raise SourceError(f"{relative}: {error}") from error
+            parts = name.split(".")
+            library = parts[1] if len(parts) > 1 and parts[1] != "All" else ""
+            module["library"] = library
+            module["declarationCount"] = len(module["declarations"])
+            # Only retain the metadata needed for the import graph and sitemap.
+            (scratch / (name + ".json")).write_text(
+                json.dumps(module, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+            modules[name] = {key: module[key] for key in
+                             ("name", "library", "path", "doc", "sourceUrl", "imports", "importedBy", "declarationCount")}
+            if library:
+                libraries[library].append(modules[name])
+            for declaration in module["declarations"]:
+                if declaration["id"] in declaration_ids:
+                    raise SourceError(f"Duplicate source entry: {name} line {declaration['line']}")
+                declaration_ids.add(declaration["id"])
+                if search_count:
+                    search.write(b",")
+                search_count += 1
+                search.write(json.dumps({"type": "declaration", "id": declaration["id"],
+                               "name": declaration["name"], "kind": declaration["kind"],
+                               "module": name, "library": library, "line": declaration["line"],
+                               "doc": summary(declaration["doc"], 160),
+                               "hasSorry": declaration["hasSorry"]},
+                                        ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+            if number % 1000 == 0:
+                print(f"Indexed {number}/{len(files)} modules", file=sys.stderr)
+        search.write(b"]\n")
     for module in modules.values():
         module["imports"] = [name for name in module["imports"] if name not in unlisted]
         for imported in module["imports"]:
@@ -591,12 +616,12 @@ def build(root: Path, output: Path, repository: str, revision: str | None = None
         "title": "NYLL", "description": "A library of formalized mathematics in Lean 4.",
         "source": {"repo": repository.rstrip("/"), "commit": commit, "commitShort": commit[:8],
                    "committedAt": committed_at},
-        "searchUrl": f"data/{commit}/search.json",
-        "counts": {"libraries": len(libraries), "modules": len(modules), "declarations": len(search)},
+        "searchUrl": f"data/{commit}/search{suffix}",
+        "counts": {"libraries": len(libraries), "modules": len(modules), "declarations": search_count},
         "libraries": library_rows,
         "modules": [{"name": m["name"], "library": m["library"], "path": m["path"],
                      "doc": summary(m["doc"]), "declarationCount": m["declarationCount"],
-                     "dataUrl": f"data/{commit}/modules/{m['name']}.json"} for m in modules.values()],
+                     "dataUrl": f"data/{commit}/modules/{m['name']}{suffix}"} for m in modules.values()],
     }
     output.mkdir(parents=True, exist_ok=True)
     if (root / "site").is_dir():
@@ -617,16 +642,29 @@ def build(root: Path, output: Path, repository: str, revision: str | None = None
         if previous.get("schemaVersion") != 1 or previous.get("indexKind") != "source":
             raise SourceError("Refusing to replace data without a NYLL source-index manifest")
         shutil.rmtree(data_directory)
-    for module in modules.values():
-        write_json(output / "data" / commit / "modules" / (module["name"] + ".json"), module)
-    write_json(output / "data" / commit / "search.json", search)
+    module_dir = output / "data" / commit / "modules"
+    module_dir.mkdir(parents=True, exist_ok=True)
+
+    def materialize(record: dict) -> dict:
+        name = record["name"]
+        module = json.loads((scratch / (name + ".json")).read_bytes())
+        module.update(record)
+        dest = module_dir / (name + suffix)
+        if compress:
+            data = json.dumps(module, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+            dest.write_bytes(gzip.compress(data, compresslevel=4, mtime=0))
+        else:
+            write_json(dest, module)
+        return module
+
+    shutil.copyfile(search_path, output / manifest["searchUrl"])
     write_json(output / "data" / "manifest.json", manifest)
     # The same shell now has a crawlable page for every library and module.
     # Statements and documentation are in the initial HTML; interactive proof
     # expansion still uses the immutable JSON rather than duplicating all source.
     try:
         source_urls = write_pages(output, (root / "site" / "index.html").read_text(encoding="utf-8"),
-                                  manifest, modules, site_url)
+                                  manifest, modules, site_url, materialize)
     except (ValueError, OSError) as error:
         raise SourceError(str(error)) from error
     write_sitemap(output, "sitemap-source.xml", source_urls, site_url)
@@ -644,7 +682,7 @@ def main() -> None:
     parser.add_argument("--revision", help="Exact source commit; defaults to HEAD")
     args = parser.parse_args()
     try:
-        build(args.root, args.output or args.root / "_site", args.repository, args.revision, args.site_url)
+        build(args.root, args.output or args.root / "_site", args.repository, args.revision, args.site_url, compress=True)
     except (SourceError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"Site build failed: {error}\n")
 

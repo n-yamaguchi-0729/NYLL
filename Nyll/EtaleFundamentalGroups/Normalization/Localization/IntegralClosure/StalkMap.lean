@@ -47,10 +47,10 @@ noncomputable def arrowStalkMapIsoOfOpenSquare
     (TopCat.Presheaf.stalkCongr _ (.of_eq rfl) ≪≫
       asIso (i.stalkMap s))
     (by
-      simp [← Scheme.Hom.stalkMap_comp,
-        Scheme.Hom.stalkMap_congr_hom _ _ h,
-        TopCat.Presheaf.stalkCongr_hom]
-      rfl)
+      simp only [Iso.trans_hom, asIso_hom, TopCat.Presheaf.stalkCongr_hom,
+        TopCat.Presheaf.stalkSpecializes_refl, Category.id_comp, Category.assoc,
+        ← Scheme.Hom.stalkMap_comp]
+      exact (Scheme.Hom.stalkMap_congr_hom _ _ h s).symm)
 
 /-- On an affine chart of the base, the stalk map of the global relative
 normalization is the stalk map of the affine integral-closure morphism.  The

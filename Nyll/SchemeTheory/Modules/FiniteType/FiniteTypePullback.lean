@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.AlgebraicGeometry.CoherentFinite.Basic
+
 public import Nyll.SchemeTheory.Modules.FiniteType.FiniteTypeAffineSections
 public import Nyll.SchemeTheory.Modules.FiniteType.FiniteTypeLocality
 public import Nyll.SchemeTheory.Modules.FiniteType.FiniteTypeOfFiniteSections
@@ -50,7 +52,7 @@ theorem exists_affineRestrictionPresentation_finite_generators
   have hImage : j ''ᵁ ⊤ = U :=
     hU.fromSpec.image_top_eq_opensRange.trans hU.opensRange_fromSpec
   have hUFinite : Module.Finite Γ(Y, U) Γ(M, U) :=
-    moduleFinite_sections_of_isFiniteType M U hU
+    Stacks.AlgebraicGeometry.CoherentFinite.finite_sections M hU
   have hImageFinite : Module.Finite Γ(Y, j ''ᵁ ⊤) Γ(M, j ''ᵁ ⊤) :=
     Eq.mp (congrArg (fun W : Y.Opens => Module.Finite Γ(Y, W) Γ(M, W)) hImage.symm)
       hUFinite
@@ -68,14 +70,14 @@ theorem isFiniteType_pullback {X Y : Scheme.{u}} (f : X ⟶ Y)
     (M : Y.Modules) [M.IsQuasicoherent] [M.IsFiniteType] :
     ((pullback f).obj M).IsFiniteType := by
   apply SheafOfModules.IsFiniteType.of_coversTop ((pullback f).obj M)
-    (fun U : Y.affineOpens => f ⁻¹ᵁ U.1)
+    (fun U : Y.affineOpens => f ⁻¹ᵁ U.val)
     ((Opens.coversTop_iff X _).mpr
       (TopologicalSpace.IsOpenCover.comap (iSup_affineOpens_eq_top Y) f.base.hom))
   intro U
-  obtain ⟨P, hP⟩ := exists_affineRestrictionPresentation_finite_generators M U.1 U.2
-  let Q := pullbackAffineLocalPresentation f M U.1 U.2 P
+  obtain ⟨P, hP⟩ := exists_affineRestrictionPresentation_finite_generators M U.val U.property
+  let Q := pullbackAffineLocalPresentation f M U.val U.property P
   have hQ : Q.generators.IsFiniteType :=
-    pullbackAffineLocalPresentation_finite_generators f M U.1 U.2 P
+    pullbackAffineLocalPresentation_finite_generators f M U.val U.property P
   let q := Q.generators.localGeneratorsData
   have hq : q.IsFiniteType := by
     constructor

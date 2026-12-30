@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -40,10 +40,10 @@ local notation "T" => TameQuotient A K Ω Q
 /-- Transporting the original projection through the same marked equivalence
 keeps its kernel equal to the literal original wild image. -/
 theorem markedProjection_ker (q : ℕ) (eT : TamePresentation.Carrier q ≃ₜ* T) :
-    ((ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp
+    ((ContinuousMonoidHom.ofClass eT.symm).comp
       (projection A K Ω Q)).toMonoidHom.ker = wildSubgroup A K Ω Q := by
   calc
-    ((ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp
+    ((ContinuousMonoidHom.ofClass eT.symm).comp
         (projection A K Ω Q)).toMonoidHom.ker =
         (projection A K Ω Q).toMonoidHom.ker :=
       MonoidHom.ker_comp_of_injective (projection A K Ω Q).toMonoidHom
@@ -56,10 +56,10 @@ whose pro-p structure is supplied by the actual normalization. -/
 theorem exists_section_of_markedTameEquiv
     (p q : ℕ) [Fact p.Prime] [CharP (IsLocalRing.ResidueField A) p]
     (hpq : p ∣ q) (eT : TamePresentation.Carrier q ≃ₜ* T) :
-    let π := (ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp (projection A K Ω Q)
+    let π := (ContinuousMonoidHom.ofClass eT.symm).comp (projection A K Ω Q)
     ∃ s : TamePresentation.Carrier q →ₜ* G,
       π.comp s = ContinuousMonoidHom.id (TamePresentation.Carrier q) ∧
-      (projection A K Ω Q).comp s = ContinuousMonoidHom.toContinuousMonoidHom eT := by
+      (projection A K Ω Q).comp s = ContinuousMonoidHom.ofClass eT := by
   intro π
   have hπ : Function.Surjective π :=
     eT.symm.surjective.comp (projection_surjective A K Ω Q)

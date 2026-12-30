@@ -12,6 +12,8 @@ public import Nyll.SchemeTheory.Morphisms.FiberRank
 public import Mathlib.AlgebraicGeometry.Fiber
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.NormalUnramifiedTFAE
+import StacksFrontier.AlgebraicGeometry.Morphisms.Unramified.Properties
 
 /-!
 # Degrees of the fibers of an unramified normalization
@@ -36,17 +38,6 @@ namespace EtaleFundamentalGroups
 
 universe u
 
-private theorem finiteFieldExtension_spec_finrank
-    (K L : Type u) [Field K] [Field L] [Algebra K L]
-    [FiniteDimensional K L] (p : PrimeSpectrum K) :
-    (Spec.map (CommRingCat.ofHom (algebraMap K L))).finrank p =
-      Module.finrank K L := by
-  calc
-    (Spec.map (CommRingCat.ofHom (algebraMap K L))).finrank p =
-        Module.rankAtStalk L p := Scheme.Hom.finrank_SpecMap_algebraMap K L p
-    _ = Module.finrank K L := by
-      simp only [Module.rankAtStalk_eq_finrank_of_free, Pi.natCast_apply, Nat.cast_id]
-
 /-- The degree of the actual finite etale normalization is the original
 field-extension degree at every point of the integral base. -/
 theorem finiteEtale_genericExtensionNormalization_finrank
@@ -67,9 +58,9 @@ theorem finiteEtale_genericExtensionNormalization_finrank
         (X.genericExtensionMorphism L).toNormalization
         (Spec.map (CommRingCat.ofHom (algebraMap X.functionField L)))
         (isPullback_genericExtensionNormalization X L) x
-    _ = Module.finrank X.functionField L :=
-      finiteFieldExtension_spec_finrank X.functionField L
-        (IsLocalRing.closedPoint X.functionField)
+    _ = Module.finrank X.functionField L := by
+      rw [Scheme.Hom.finrank_SpecMap_algebraMap X.functionField L]
+      simp only [Module.rankAtStalk_eq_finrank_of_free, Pi.natCast_apply, Nat.cast_id]
 
 /-- The scheme-theoretic fibers of an unramified normalization are finite
 etale of degree exactly `[L : K]`. This supplies `(2) -> (8)` in Tag 0BTF
@@ -88,10 +79,10 @@ theorem unramified_normalization_fiber_finiteEtale_degree
         Module.finrank X.functionField L := by
   let f : (X.genericExtensionMorphism L).normalization ⟶ X :=
     (X.genericExtensionMorphism L).fromNormalization
-  have he : Etale f :=
-    (unramified_normalization_iff_etale_iff_finiteEtale X L).1.mp h
-  have hf : IsFinite f :=
-    ((unramified_normalization_iff_etale_iff_finiteEtale X L).2.mp he).1
+  have : IsNormal X := IsNormalIntegral.isNormal X
+  have criteria := normalization_unramified_tfae X L (X.genericExtensionMorphism L) rfl
+  obtain ⟨hf, he⟩ := (criteria.out 1 3).mp
+    ((unramified_iff_locallyOfFiniteType_and_formallyUnramified f).mpr ⟨h.2, h.1⟩)
   refine ⟨inferInstanceAs (IsFinite (pullback.snd f (X.fromSpecResidueField x))),
     inferInstanceAs (Etale (pullback.snd f (X.fromSpecResidueField x))), ?_⟩
   exact (Scheme.Hom.finrank_fiberToSpecResidueField f x).trans

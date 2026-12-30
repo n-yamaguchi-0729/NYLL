@@ -34,41 +34,41 @@ variable {X : Scheme.{u}} [CompactSpace X] [QuasiSeparatedSpace X]
 of the actual finite-subideal approximation. -/
 theorem exists_finiteSubideal_preimage_eq_top (I : X.IdealSheafData)
     (U : X.Opens) (hU : I.subschemeι ⁻¹ᵁ U = ⊤) :
-    ∃ J : FiniteSubideal I, J.1.subschemeι ⁻¹ᵁ U = ⊤ := by
+    ∃ J : FiniteSubideal I, J.val.subschemeι ⁻¹ᵁ U = ⊤ := by
   have (J : (FiniteSubideal I)ᵒᵖ) : CompactSpace ((finiteSubschemeDiagram I).obj J) := by
-    change CompactSpace J.unop.1.subscheme
-    exact QuasiCompact.compactSpace_of_compactSpace J.unop.1.subschemeι
+    change CompactSpace J.unop.val.subscheme
+    exact QuasiCompact.compactSpace_of_compactSpace J.unop.val.subschemeι
   let J₀ : FiniteSubideal I := ⟨⊥, bot_le, fun _ => Submodule.fg_bot⟩
   have h₀ : (finiteSubschemeCone I).π.app (op J₀) ⁻¹ᵁ
-      (J₀.1.subschemeι ⁻¹ᵁ U) = ⊤ := by
-    change inclusion J₀.2.1 ⁻¹ᵁ (J₀.1.subschemeι ⁻¹ᵁ U) = ⊤
+      (J₀.val.subschemeι ⁻¹ᵁ U) = ⊤ := by
+    change inclusion J₀.property.1 ⁻¹ᵁ (J₀.val.subschemeι ⁻¹ᵁ U) = ⊤
     rw [← Scheme.Hom.comp_preimage, inclusion_subschemeι, hU]
   obtain ⟨J, h, hJ⟩ := exists_map_eq_top (finiteSubschemeDiagram I)
     (finiteSubschemeCone I) (finiteSubschemeConeIsLimit I) _ h₀
   refine ⟨J.unop, ?_⟩
-  change inclusion (show J₀.1 ≤ J.unop.1 from h.unop.le) ⁻¹ᵁ
-    (J₀.1.subschemeι ⁻¹ᵁ U) = ⊤ at hJ
+  change inclusion (show J₀.val ≤ J.unop.val from h.unop.le) ⁻¹ᵁ
+    (J₀.val.subschemeι ⁻¹ᵁ U) = ⊤ at hJ
   rwa [← Scheme.Hom.comp_preimage, inclusion_subschemeι] at hJ
 
 /-- The finite closed thickening has an actual closed immersion of finite
 presentation into the prescribed open, with its original ambient map. -/
 theorem exists_finiteSubideal_closedImmersion_into_open (I : X.IdealSheafData)
     (U : X.Opens) (hU : I.subschemeι ⁻¹ᵁ U = ⊤) :
-    ∃ (J : FiniteSubideal I) (j : J.1.subscheme ⟶ U.toScheme),
-      IsClosedImmersion j ∧ LocallyOfFinitePresentation j ∧ j ≫ U.ι = J.1.subschemeι := by
+    ∃ (J : FiniteSubideal I) (j : J.val.subscheme ⟶ U.toScheme),
+      IsClosedImmersion j ∧ LocallyOfFinitePresentation j ∧ j ≫ U.ι = J.val.subschemeι := by
   obtain ⟨J, hJ⟩ := exists_finiteSubideal_preimage_eq_top I U hU
-  have hrange : Set.range J.1.subschemeι ⊆ Set.range U.ι := by
+  have hrange : Set.range J.val.subschemeι ⊆ Set.range U.ι := by
     rw [Scheme.Opens.range_ι]
     rintro _ ⟨x, rfl⟩
     exact hJ.ge (Set.mem_univ x)
-  let j : J.1.subscheme ⟶ U.toScheme := IsOpenImmersion.lift U.ι J.1.subschemeι hrange
-  have hj : j ≫ U.ι = J.1.subschemeι := IsOpenImmersion.lift_fac _ _ hrange
+  let j : J.val.subscheme ⟶ U.toScheme := IsOpenImmersion.lift U.ι J.val.subschemeι hrange
+  have hj : j ≫ U.ι = J.val.subschemeι := IsOpenImmersion.lift_fac _ _ hrange
   have : IsClosedImmersion (j ≫ U.ι) := hj.symm ▸ inferInstance
-  have : LocallyOfFinitePresentation J.1.subschemeι :=
-    locallyOfFinitePresentation_subschemeι_of_fg J.1 J.2.2
+  have : LocallyOfFinitePresentation J.val.subschemeι :=
+    locallyOfFinitePresentation_subschemeι_of_fg J.val J.property.2
   exact ⟨J, j, IsClosedImmersion.of_comp j U.ι,
     MorphismProperty.of_isPullback
-      (IsOpenImmersion.isPullback_lift_id J.1.subschemeι U.ι hrange).flip
-      (inferInstanceAs (LocallyOfFinitePresentation J.1.subschemeι)), hj⟩
+      (IsOpenImmersion.isPullback_lift_id J.val.subschemeι U.ι hrange).flip
+      (inferInstanceAs (LocallyOfFinitePresentation J.val.subschemeι)), hj⟩
 
 end AlgebraicGeometry.Scheme.IdealSheafData

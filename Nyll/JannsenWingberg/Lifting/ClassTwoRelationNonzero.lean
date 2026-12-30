@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -82,7 +82,7 @@ theorem classTwoRelation_ne_zero_of_exists_cup [LocallyCompactSpace G]
     (hCup : ∃ a b : H, continuousH1CupClassLifted a b ≠ 0) :
     let a (i : Fin d) := continuousH1ZModRestriction (p := p) r (finiteCoordinateCharacter i)
     (Sum.elim (fun i => tr (modPBockstein p (a i)))
-      (fun t : P => tr (continuousH1CupClassLifted (a t.1.1) (a t.1.2))) : W) ≠ 0 := by
+      (fun t : P => tr (continuousH1CupClassLifted (a t.val.1) (a t.val.2))) : W) ≠ 0 := by
   intro a hZero
   have hOrder (i j : Fin d) (hij : i < j) :
       continuousH1CupClassLifted (a i) (a j) = 0 := by

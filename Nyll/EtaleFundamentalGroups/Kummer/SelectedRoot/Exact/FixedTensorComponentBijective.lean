@@ -39,22 +39,6 @@ open ValuationTheory.DiscreteValuationField.ValuedExtension
 
 universe uK uV uL uW uFroot
 
-private theorem finiteDimensional_target_of_finite_valuationSubrings_fixedExact
-    {K : Type uK} {L : Type uL}
-    [Field K] [Field L] [Algebra K L]
-    (base : DVF.{uK, uV} K) (target : DVF.{uL, uW} L)
-    [base.valuation.HasExtension target.valuation]
-    [Module.Finite base.valuationSubring target.valuationSubring] :
-    FiniteDimensional K L := by
-  let V := base.valuationSubring
-  let W := target.valuationSubring
-  let : IsFractionRing V K := base.valuationSubring_isFractionRing
-  let : IsFractionRing W L := target.valuationSubring_isFractionRing
-  let eGeneric : (K ⊗[V] W) ≃ₐ[K] L := finiteGenericFiberAlgEquiv
-  let : Module.Finite K (K ⊗[V] W) :=
-    Module.Finite.base_change V K W
-  exact Module.Finite.equiv eGeneric.toLinearEquiv
-
 /-- A fixed component of the exact ramification-index root tensor product
 has the original target field as its canonical right subfield.  The closed
 factor used in the degree sandwich is selected internally from normalization
@@ -117,13 +101,13 @@ theorem
   let : IsDiscreteValuationRing V :=
     base.valuationSubring_isDiscreteValuationRing
   let : IsFractionRing V K := base.valuationSubring_isFractionRing
-  have he : 0 < e := ramificationIndex_pos_of_moduleFinite base target
+  have he : 0 < e := dvfRamificationIndex_pos base target
   have hvarpiPrime : Prime varpi := dvfUniformizer_prime base varpi hvarpi
   let : FiniteDimensional K L :=
-    finiteDimensional_target_of_finite_valuationSubrings_fixedExact
+    finiteDimensional_targetField
       base target
   let : FiniteDimensional K Froot :=
-    pureRadicalFractionField_finiteDimensional he varpi hvarpiPrime
+    pureRadicalFractionField_finiteDimensional he varpi
   let : Algebra L P := genericTensorFieldComponentRightAlgebra m
   let : IsScalarTower K L P :=
     genericTensorFieldComponent_right_isScalarTower m
@@ -166,7 +150,7 @@ theorem
         (IsScalarTower.algebraMap_apply B Froot P
           (algebraMap V B z)).symm
   let : Module.Finite V B :=
-    (monic_X_pow_sub_C varpi he.ne').finite_adjoinRoot
+    @AlgebraicGeometry.standardTamelyRamifiedAlgebra_finite _ _ varpi _ ⟨he.ne'⟩
   let : Algebra.IsIntegral V B := Algebra.IsIntegral.of_finite V B
   exact
     selectedExactRamificationRoot_rightAlgebraMap_bijective_of_normalization_etale
@@ -215,7 +199,7 @@ theorem
       let rootP := pureRadicalFractionFieldGenericTensorComponentRoot
         (N := ramificationIndex base target) varpi m
       let j := pureRadicalFractionFieldGenericTensorComponentEmbedding
-        (ramificationIndex_pos_of_moduleFinite base target)
+        (dvfRamificationIndex_pos base target)
         varpi (dvfUniformizer_prime base varpi hvarpi) m
       HigherRadicalActualFactorData base target varpi
         (ramificationIndex base target) (j rootP)) :
@@ -224,7 +208,7 @@ theorem
     Function.Bijective
       (algebraMap L (GenericTensorFieldComponent m)) := by
   let e := ramificationIndex base target
-  have he : 0 < e := ramificationIndex_pos_of_moduleFinite base target
+  have he : 0 < e := dvfRamificationIndex_pos base target
   have hvarpiPrime : Prime varpi := dvfUniformizer_prime base varpi hvarpi
   apply
     pureRadicalFractionFieldGenericTensorComponent_rightAlgebraMap_bijective_of_exactRoot
@@ -278,7 +262,7 @@ theorem
       let rootP := pureRadicalFractionFieldGenericTensorComponentRoot
         (N := ramificationIndex base target) varpi m
       let j := pureRadicalFractionFieldGenericTensorComponentEmbedding
-        (ramificationIndex_pos_of_moduleFinite base target)
+        (dvfRamificationIndex_pos base target)
         varpi (dvfUniformizer_prime base varpi hvarpi) m
       HigherRadicalUnitFactorData base target varpi pi
         (ramificationIndex base target) (j rootP)) :
@@ -293,7 +277,7 @@ theorem
     base.valuationSubring_isDiscreteValuationRing
   let : IsFractionRing V K := base.valuationSubring_isFractionRing
   let : Algebra L P := genericTensorFieldComponentRightAlgebra m
-  have he : 0 < e := ramificationIndex_pos_of_moduleFinite base target
+  have he : 0 < e := dvfRamificationIndex_pos base target
   have hvarpiPrime : Prime varpi := dvfUniformizer_prime base varpi hvarpi
   let rootP : P :=
     pureRadicalFractionFieldGenericTensorComponentRoot

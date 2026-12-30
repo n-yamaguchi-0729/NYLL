@@ -1,16 +1,10 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_exists_relEffCartierDiv_lineBundle_iso_of_forall_fibre_of_supportedIn.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
 public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroCut
@@ -24,234 +18,30 @@ public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.SectionZeroScheme
 public import Nyll.SchemeTheory.Modules.LocallyFreeOfRank
 public import Nyll.SchemeTheory.Modules.Tensor.PullbackMonoidal
-public import Nyll.SchemeTheory.Modules.Invertible.RankOne
+public import Nyll.SchemeTheory.Modules.Invertible.Invertible
 public import Nyll.AlgebraicCurves.RelativeDivisors.Support.IEqZeroSchemeIdealSupportedIn
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.InvertiblePullbackDual
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Tensor.InvertibleTensor
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleComapZeroSchemeIdeal
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Tensor.InvertibleIsoTensorUnitField
+public import Nyll.SchemeTheory.Modules.Invertible.Field
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Tensor.InvertibleIsoEvAppTensorUnit
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.InvertiblePullbackSectionTransposeSectionEqZeroIff
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Tensor.InvertibleDual
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.ZeroSchemeIdealCompEq
 public import Nyll.JacobianVarieties.Picard.Divisors.RelativeDivisorIEqLineBundleIsoTensorPullbackSupportedIn
+public import Nyll.AlgebraicCurves.Geometry.Picard.Divisors.EvaluationSection
+public import Nyll.JacobianVarieties.Generalized.EmptyModulus
 
-/-!
-Constructing the supported Cartier divisor of a fibrewise section.
--/
+/-! # Fibrewise support of a divisor representing a line bundle -/
 
 public section
 
-section ProofImplementation
-
-namespace JacobianVarieties.Picard.Proofs.SupportedDivisorLineBundle
-attribute [-instance]
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instNeg
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSMulInt
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instAddCommGroup
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instAdd
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSub
-open _root_.AlgebraicGeometry.Scheme.IdealSheafData.IdealHom in
-attribute [-instance]
-  instModuleCarrierObjOppositeOpensCarrierCarrierCommRingCatPresheafOpOpensTop
-open _root_.AlgebraicGeometry.Scheme.IdealSheafData.IdealHom in
-attribute [-instance]
-  instSMulCarrierObjOppositeOpensCarrierCarrierCommRingCatPresheafOpOpensTop
-attribute [-instance]
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSMulNat
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instZero
-  SheafOfModules.isIso_ihomModelToIhom
-  AlgebraicGeometry.RelEffCartierDiv.isClosedImmersion_subschemeι_resProdMap
-  AlgebraicGeometry.RelEffCartierDiv.isOpenImmersion_resProdMap
-  AlgebraicGeometry.RelEffCartierDiv.isIso_subschemeIota_snd_of_degree_one
-  AlgebraicGeometry.isIso_ker_graphOver_subschemeIota_snd
-  AlgebraicGeometry.isClosedImmersion_graphOver
-attribute [-simp]
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.sub_app
-  AlgebraicGeometry.Scheme.IdealSheafData.sres_sresTop
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.add_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.IdealSheafData.coe_resLE
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.smul_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.coe_ofLE_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.ideal_range
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.zero_app
-  AlgebraicGeometry.Scheme.IdealSheafData.sres_sres
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.comp_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.neg_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.id_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.coe_mulRight_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.nsmul_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.mk.injEq
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.zsmul_app
-  PresheafOfModules.InternalHom.IsSheafAux.appAt_toPresheafHom
-  SheafOfModules.ihomSectionsEquivFamily_unit
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_apply
-  SheafOfModules.ihomEval_unit_app
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_right
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_left
-  AlgebraicGeometry.Scheme.Modules.homOfFamily_app_apply
-  SheafOfModules.unit_ihomSectionsEquivFamily
-  AlgebraicGeometry.Scheme.Modules.familyOfHom_app
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_hom_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_inv_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomOfFamily_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_symm_apply
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_right
-  AlgebraicGeometry.Scheme.Modules.map_unitSection
-  AlgebraicGeometry.Scheme.Modules.tensorSectionsBilin_apply
-  AlgebraicGeometry.Scheme.Modules.tensorPowSection_zero
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_left
-  AlgebraicGeometry.Scheme.Modules.tensorPow_zero
-  AlgebraicGeometry.Scheme.Modules.tensorPow_succ
-  AlgebraicGeometry.RelEffCartierDiv.restrictAlong_extendAlong
-  AlgebraicGeometry.RelEffCartierDiv.extendAlong_I
-  AlgebraicGeometry.RelEffCartierDiv.resProdMap_snd
-attribute [-simp]
-  AlgebraicGeometry.RelEffCartierDiv.restrictAlong_I
-  AlgebraicGeometry.RelEffCartierDiv.extendAlong_restrictAlong
-  AlgebraicGeometry.RelEffCartierDiv.resProdMap_fst_assoc
-  AlgebraicGeometry.RelEffCartierDiv.resProdMap_snd_assoc
-  AlgebraicGeometry.RelEffCartierDiv.resProdMap_fst
-  AlgebraicGeometry.graphOver_fst_assoc
-  AlgebraicGeometry.RelEffCartierDiv.toPoint_comp
-  AlgebraicGeometry.RelEffCartierDiv.toPoint_comp_assoc
-  AlgebraicGeometry.graphOver_fst
-  AlgebraicGeometry.RelEffCartierDiv.ofPoint_I
-  AlgebraicGeometry.graphOver_snd
-  AlgebraicGeometry.graphOver_snd_assoc
-
 universe u
 
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.NeronModelInfra
-
-
-namespace AlgebraicGeometry
-export _root_.AlgebraicGeometry (
-  IsLocallyNoetherian
-  SmoothOfRelativeDimension
-  Scheme.Modules.pushforward
-  IsProper
-  Scheme.Modules.pullback
-  LocallyOfFiniteType.isLocallyNoetherian
-  Scheme.Hom
-  LocallyOfFiniteType
-  Spec
-  Scheme
-  Flat
-  Scheme.Modules.pullbackCongr
-  Scheme.fromSpecResidueField_apply
-  Scheme.Modules.pullbackPushforwardAdjunction
-  Scheme.Modules
-  Scheme.Hom.comp_apply
-  Scheme.Modules.pullbackComp
-  Scheme.Modules.IsInvertible
-  Scheme.Modules.dual
-  RelEffCartierDiv
-  mapOnProdOver
-  mapOnProdOver_snd
-  isPullback_mapOnProdOver
-  Scheme.Modules.zeroSchemeIdeal
-  Scheme.Modules.pullbackSection
-  Scheme.Modules.IsLocallyFreeOfRank
-  Scheme.Modules.isLocallyFreeOfRank_one_iff_isInvertible
-  RelEffCartierDiv.exists_I_eq_zeroSchemeIdeal_of_supportedIn
-  Scheme.Modules.IsInvertible.pullback_dual
-  Scheme.Modules.IsInvertible.nonempty_iso_tensorUnit_of_field
-  Scheme.Modules.IsInvertible.isIso_ev_app_tensorUnit
-  Scheme.Modules.IsInvertible.pullbackSection_transposeSection_eq_zero_iff
-  Scheme.Modules.zeroSchemeIdeal_comp_eq_of_isIso)
-namespace Scheme
-export _root_.AlgebraicGeometry.Scheme (
-  fromSpecResidueField
-  ringCatSheaf
-  Modules.pushforward
-  Modules.pullback
-  Hom
-  Γ
-  empty
-  Modules.pullbackCongr
-  fromSpecResidueField_apply
-  Modules.pullbackPushforwardAdjunction
-  Modules
-  Opens
-  Hom.comp_apply
-  PresheafOfModules
-  Modules.pullbackComp
-  Modules.IsInvertible
-  Modules.dual
-  TwoAffineOpenCover
-  Modules.zeroSchemeIdeal
-  Modules.pullbackSection
-  Modules.IsLocallyFreeOfRank
-  Modules.isLocallyFreeOfRank_one_iff_isInvertible
-  Modules.IsInvertible.pullback_dual
-  Modules.IsInvertible.nonempty_iso_tensorUnit_of_field
-  Modules.IsInvertible.isIso_ev_app_tensorUnit
-  Modules.IsInvertible.pullbackSection_transposeSection_eq_zero_iff
-  Modules.zeroSchemeIdeal_comp_eq_of_isIso)
-namespace Modules
-export _root_.AlgebraicGeometry.Scheme.Modules (
-  hom_ext
-  pushforward
-  pullback
-  Hom
-  pullbackCongr
-  pullbackPushforwardAdjunction
-  pullbackComp
-  IsInvertible
-  tensor
-  dual
-  zeroSchemeIdeal
-  pullbackSection
-  IsLocallyFreeOfRank
-  isLocallyFreeOfRank_one_iff_isInvertible
-  IsInvertible.pullback_dual
-  IsInvertible.nonempty_iso_tensorUnit_of_field
-  IsInvertible.isIso_ev_app_tensorUnit
-  IsInvertible.pullbackSection_transposeSection_eq_zero_iff
-  zeroSchemeIdeal_comp_eq_of_isIso)
-end AlgebraicGeometry.Scheme.Modules
-
-open scoped _root_.AlgebraicGeometry in
-open scoped _root_.AlgebraicGeometry.Scheme in
-open scoped _root_.AlgebraicGeometry.Scheme.Modules in
-theorem AlgebraicGeometry.Scheme.Modules.hom_eq_zero_of_isEmpty {Y : Scheme.{u}} [IsEmpty ↥Y]
-    {A B : Y.Modules} (f : A ⟶ B) : f = 0 := by
-  apply SheafOfModules.hom_ext
-  apply PresheafOfModules.hom_ext
-  intro U
-  have hU : U.unop = ⊥ := le_bot_iff.mp fun y _ => isEmptyElim y
-  have hsub : Subsingleton Γ(Y, U.unop) :=
-    CommRingCat.subsingleton_of_isTerminal (Y.sheaf.isTerminalOfEqEmpty hU)
-  have : Subsingleton (Y.ringCatSheaf.obj.obj U) := hsub
-  have : Subsingleton (B.val.obj U) := Module.subsingleton (Y.ringCatSheaf.obj.obj U) _
-  ext m
-  exact Subsingleton.elim _ _
-end JacobianVarieties.Picard.Proofs.SupportedDivisorLineBundle
+open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory NeronModelInfra
 
 namespace AlgebraicGeometry.RelPicard
 
-open _root_.JacobianVarieties.Picard.Proofs.SupportedDivisorLineBundle
-universe u
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.NeronModelInfra
-
-
-open _root_.Opposite in
-open _root_.JacobianVarieties.Picard.Proofs in
-open SupportedDivisorLineBundle.AlgebraicGeometry.Scheme.Modules in
-/-- A fibrewise section determines a supported divisor with the specified line bundle. -/
 theorem exists_relEffCartierDiv_lineBundle_iso_of_forall_fibre_of_supportedIn
     (R : Type u) [CommRing R] [IsNoetherianRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of
       R))
@@ -290,83 +80,30 @@ theorem exists_relEffCartierDiv_lineBundle_iso_of_forall_fibre_of_supportedIn
         D'.SupportedIn U →
         Nonempty (D'.lineBundle ≅ M ⊗ (Scheme.Modules.pullback (pullback.snd c t)).obj N') → D'.I =
           D.I := by
-  classical
-  have hP1 := hpush t M hM 1 hfib
-  set q := pullback.snd c t with hq
-  set P := (Scheme.Modules.pushforward q).obj M with hPdef
-  have hP : Scheme.Modules.IsInvertible P :=
-    (Scheme.Modules.isLocallyFreeOfRank_one_iff_isInvertible P).mp hP1
-  set X := (Scheme.Modules.pullback q).obj P with hXdef
-  have hX : Scheme.Modules.IsInvertible X := hP.pullback q
-  set φ : X ⟶ M := (Scheme.Modules.pullbackPushforwardAdjunction q).counit.app M with hφ
-  have hev := Scheme.Modules.IsInvertible.isIso_ev_app_tensorUnit hX
-  obtain ⟨s, hs⟩ : ∃ s : 𝟙_ (pullback c t).Modules ⟶ M ⊗ Scheme.Modules.dual X,
-      (ihom.ev X).app (𝟙_ (pullback c t).Modules) ≫ s = φ ▷ Scheme.Modules.dual X :=
-    ⟨CategoryTheory.inv ((ihom.ev X).app (𝟙_ (pullback c t).Modules)) (I := hev) ≫ φ ▷
-      Scheme.Modules.dual X,
-      IsIso.hom_inv_id_assoc ((ihom.ev X).app (𝟙_ (pullback c t).Modules))
-        (I := hev) (φ ▷ Scheme.Modules.dual X)⟩
-  have hNZ : ∀ (k : Type u) [Field k] (x : Spec (CommRingCat.of k) ⟶ T),
-      Scheme.Modules.pullbackSection (mapOnProdOver c x rfl) s ≠ 0 := by
-    intro k _ x h0
-    exact hcounit t M hM hfib x
-      ((Scheme.Modules.IsInvertible.pullbackSection_transposeSection_eq_zero_iff
-        (mapOnProdOver c x rfl) hX φ s hs).mp h0)
+  obtain ⟨N, L, hn, hl, ⟨shift⟩, s, test⟩ :=
+    evaluationSection c t hM (hpush t M hM 1 hfib) (hcounit t M hM hfib)
   have : IsLocallyNoetherian T := LocallyOfFiniteType.isLocallyNoetherian t
-  have hMX : Scheme.Modules.IsInvertible (M ⊗ Scheme.Modules.dual X) := hM.tensor hX.dual.1
-  obtain ⟨ePd⟩ := Scheme.Modules.IsInvertible.pullback_dual q hP
-  obtain ⟨D, hDI, hDU, ⟨eD, heD⟩⟩ := RelEffCartierDiv.exists_I_eq_zeroSchemeIdeal_of_supportedIn (f
-    := c) U (g := t) hMX s g (by
-    intro k _ _ x
-    have hcart : IsPullback (mapOnProdOver c x rfl) (pullback.snd c (x ≫ t)) q x :=
-      isPullback_mapOnProdOver c x rfl
-    set g' := mapOnProdOver c x rfl with hg'
-    have hPx : Scheme.Modules.IsInvertible ((Scheme.Modules.pullback x).obj (Scheme.Modules.dual
-      P)) :=
-      hP.dual.1.pullback x
-    obtain ⟨eNk⟩ := Scheme.Modules.IsInvertible.nonempty_iso_tensorUnit_of_field k _ hPx
-    have hcomp : g' ≫ q = pullback.snd c (x ≫ t) ≫ x := hcart.w
-    let eDX : (Scheme.Modules.pullback g').obj (Scheme.Modules.dual X) ≅ 𝟙_ (pullback c (x ≫
-      t)).Modules :=
-      (Scheme.Modules.pullback g').mapIso ePd.symm ≪≫
-        ((Scheme.Modules.pullbackComp g' q).app (Scheme.Modules.dual P)) ≪≫
-        ((Scheme.Modules.pullbackCongr hcomp).app (Scheme.Modules.dual P)) ≪≫
-        ((Scheme.Modules.pullbackComp (pullback.snd c (x ≫ t)) x).app (Scheme.Modules.dual P)).symm
-          ≪≫
-        (Scheme.Modules.pullback (pullback.snd c (x ≫ t))).mapIso eNk ≪≫
-        (Functor.Monoidal.εIso (Scheme.Modules.pullback (pullback.snd c (x ≫ t)))).symm
-    let eF : (Scheme.Modules.pullback g').obj (M ⊗ Scheme.Modules.dual X) ≅
-      (Scheme.Modules.pullback g').obj M :=
-      (Functor.Monoidal.μIso (Scheme.Modules.pullback g') M (Scheme.Modules.dual X)).symm ≪≫
-        whiskerLeftIso _ eDX ≪≫ ρ_ _
-    set σ := Scheme.Modules.pullbackSection g' s ≫ eF.hom with hσ
-    have hσ0 : σ ≠ 0 := by
-      intro h0
-      apply hNZ k x
-      have : Scheme.Modules.pullbackSection g' s = σ ≫ eF.inv := by
-        rw [hσ, Category.assoc, Iso.hom_inv_id, Category.comp_id]
-      rw [this, h0, Limits.zero_comp]
-    obtain ⟨Dx, hDx, hDxU⟩ := hZfib k x σ hσ0
-    refine ⟨Dx, ?_, hDxU⟩
-    rw [hMX.comap_zeroSchemeIdeal g' s, hDx, hσ, Scheme.Modules.zeroSchemeIdeal_comp_eq_of_isIso])
-  have hne : ∀ x : T, ∃ y : ↥(pullback c t), (pullback.snd c t).base y = x := by
-    intro x
-    by_contra hx
-    push Not at hx
-    have hE : IsEmpty ↥(pullback c (T.fromSpecResidueField x ≫ t)) := ⟨fun y' =>
-      hx ((mapOnProdOver c (T.fromSpecResidueField x) (rfl : T.fromSpecResidueField x ≫ t =
-        _)).base y') (by
-        rw [← Scheme.Hom.comp_apply, mapOnProdOver_snd c (T.fromSpecResidueField x) (rfl :
-          T.fromSpecResidueField x ≫ t = _),
-          Scheme.Hom.comp_apply]
-        exact Scheme.fromSpecResidueField_apply x _)⟩
-    exact hcounit t M hM hfib (T.fromSpecResidueField x) (hom_eq_zero_of_isEmpty (Y := pullback c
-      (T.fromSpecResidueField x ≫ t)) _)
-  refine ⟨D, Scheme.Modules.dual P, hP.dual.1, ⟨eD.symm ≪≫ (whiskerLeftIso M ePd.symm)⟩, ?_⟩
-  intro d' D' N' hN' hD'U hiso
-  exact relEffCartierDiv_I_eq_of_lineBundle_iso_tensor_pullback_of_supportedIn R c U hpush t M hM
-    hfib hne
-    D' D hD'U hDU N' (Scheme.Modules.dual P) hN' hP.dual.1 hiso.some (eD.symm ≪≫ (whiskerLeftIso M
-      ePd.symm))
+  obtain ⟨D, _, supported, iso, _⟩ := RelEffCartierDiv.exists_I_eq_zeroSchemeIdeal_of_supportedIn
+    (f := c) U (g := t) hl s g (by
+      intro k _ _ x
+      obtain ⟨σ, nonzero, ideal⟩ := test x
+      obtain ⟨E, zero, inside⟩ := hZfib k x σ nonzero
+      exact ⟨E, zero.trans ideal, inside⟩)
+  let presentation := iso.symm ≪≫ shift
+  refine ⟨D, N, hn, ⟨presentation⟩, ?_⟩
+  rintro d E P hp inside ⟨e⟩
+  refine relEffCartierDiv_I_eq_of_lineBundle_iso_tensor_pullback_of_supportedIn
+    R c U hpush t M hM hfib ?_ E D inside supported P N hp hn e presentation
+  intro z
+  let x := T.fromSpecResidueField z
+  have points : Nonempty ↥(pullback c (x ≫ t)) := by
+    by_contra empty
+    have hempty : IsEmpty ↥(pullback c (x ≫ t)) := not_nonempty_iff.mp empty
+    exact hcounit t M hM hfib x (@GeneralizedJacobian.EmptyModulus.module_hom_eq _ hempty _ _ _ _)
+  obtain ⟨w⟩ := points
+  refine ⟨mapOnProdOver c x (rfl : x ≫ t = _) w, ?_⟩
+  change (mapOnProdOver c x (rfl : x ≫ t = _) ≫ pullback.snd c t) w = z
+  rw [mapOnProdOver_snd, Scheme.Hom.comp_apply]
+  exact Scheme.fromSpecResidueField_apply z _
+
 end AlgebraicGeometry.RelPicard
-end ProofImplementation

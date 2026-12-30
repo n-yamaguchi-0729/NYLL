@@ -7,7 +7,6 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.EtaleFundamentalGroups.Kummer.Descent.FormallyUnramifiedDescent
-public import Nyll.EtaleFundamentalGroups.Kummer.Descent.MultiAwayPrimeOrUnitDescent
 public import Nyll.EtaleFundamentalGroups.Kummer.Descent.MultiAwayUnitDescent
 public import Nyll.EtaleFundamentalGroups.Kummer.Descent.RelativeRadical
 public import Nyll.EtaleFundamentalGroups.Kummer.Descent.Unit

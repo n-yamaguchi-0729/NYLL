@@ -41,7 +41,7 @@ theorem evalAt_eq_one {v : Place K F} {n : ℕ} (hn : n ≠ 0) {f : F}
       ((u : v.toValuationSubring) - 1)).mpr (Ideal.pow_le_self hn hu)
     rw [map_sub, map_one] at hz
     exact sub_eq_zero.mp hz
-  rw [v.evalAt_of_mem (u : v.toValuationSubring).2]
+  rw [v.evalAt_of_mem (u : v.toValuationSubring).property]
   change v.residueInv (IsLocalRing.residue v.toValuationSubring
     (u : v.toValuationSubring)) = 1
   rw [hres, ← (algebraMap K v.ResidueField).map_one, v.residueInv_algebraMap]

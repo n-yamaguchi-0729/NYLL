@@ -7,10 +7,13 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Boundary.ArithmeticAllBranchCharacteristicZero
+public import Nyll.SchemeTheory.FunctionFields.IntegerBase
 public import Nyll.SchemeTheory.Divisors.LocalComplement
 public import Nyll.SchemeTheory.Divisors.SurjectiveArithmeticBoundary
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
+import StacksFrontier.RingTheory.Etale.Height
+import StacksFrontier.RingTheory.QuasiFinite.Dimension
 
 /-!
 # Characteristic-zero branches on etale normal-crossings charts
@@ -28,46 +31,25 @@ open AlgebraicGeometry CategoryTheory TopologicalSpace
 
 universe u
 
-private theorem Ideal.height_comap_eq_one_of_flat_of_quasiFinite
-    {R S : Type u} [CommRing R] [CommRing S]
-    (f : R →+* S) (q : Ideal S) [q.IsPrime]
-    (hflat : f.Flat) (hqf : f.QuasiFinite)
-    [IsNoetherianRing R] [IsNoetherianRing S] (hq : q.height = 1) :
-    (q.comap f).height = 1 := by
-  let : Algebra R S := f.toAlgebra
-  let : Module.Flat R S := hflat
-  let : Algebra.QuasiFinite R S := hqf
-  let p : Ideal R := q.comap f
-  let : p.IsPrime := Ideal.IsPrime.comap f
+/-- An étale stalk map preserves heights. Flatness gives going down,
+and quasi-finiteness at the selected prime gives the reverse bound by Stacks 00QF. -/
+theorem Ideal.height_comap_stalkMap_of_etale
+    {X Y : Scheme.{u}} (f : Y ⟶ X) [Etale f] (y : Y)
+    (q : Ideal (Y.presheaf.stalk y)) [q.IsPrime] :
+    (q.comap (f.stalkMap y).hom).height = q.height := by
+  let R := X.presheaf.stalk (f y)
+  let S := Y.presheaf.stalk y
+  let φ : R →+* S := (f.stalkMap y).hom
+  let : Algebra R S := φ.toAlgebra
+  let : Module.Flat R S := Flat.stalkMap f y
+  let : Algebra.EssFiniteType R S := LocallyOfFiniteType.stalkMap f y
+  let : Algebra.FormallyUnramified R S := FormallyUnramified.stalkMap f y
+  let : Algebra.QuasiFinite R S := inferInstance
+  let p : Ideal R := q.comap φ
+  let : p.IsPrime := Ideal.IsPrime.comap φ
   let : q.LiesOver p := ⟨rfl⟩
-  have hheight :=
-    Ideal.height_eq_height_add_of_liesOver_of_hasGoingDown p q
-  have hp_le_q : p.height ≤ q.height := by
-    rw [hheight]
-    exact le_add_right (le_refl _)
-  have hp_le_one : p.height ≤ 1 := by
-    simpa only [hq] using hp_le_q
-  rcases Order.le_one_iff.mp hp_le_one with hp | hp
-  · have hpmin : p ∈ minimalPrimes R :=
-      Ideal.height_eq_zero_iff.mp hp
-    rw [minimalPrimes_eq_minimals] at hpmin
-    have hqmin : q ∈ minimalPrimes S := by
-      rw [minimalPrimes_eq_minimals]
-      refine ⟨inferInstance, ?_⟩
-      intro Q hQ hQq
-      let : Q.IsPrime := hQ
-      have hunder_le : Q.under R ≤ p :=
-        Ideal.comap_mono hQq
-      have hunder_eq : Q.under R = p :=
-        le_antisymm hunder_le (hpmin.2 inferInstance hunder_le)
-      have hQeq : Q = q :=
-        Algebra.QuasiFinite.eq_of_le_of_under_eq
-          (R := R) Q q hQq hunder_eq
-      exact hQeq.ge
-    have hqzero : q.height = 0 :=
-      Ideal.height_eq_zero_iff.mpr hqmin
-    exact (one_ne_zero (hq.symm.trans hqzero)).elim
-  · exact hp
+  exact le_antisymm (Ideal.height_le_height_of_liesOver_of_hasGoingDown p q)
+    (Ideal.height_le_height_of_liesOver_of_quasiFiniteAt p q)
 
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
@@ -90,21 +72,8 @@ theorem HasCharacteristicZeroBranchesAt.comap_of_etale
     (f.stalkMap y).hom
   let p : Ideal (X.presheaf.stalk (f y)) := q.comap φ
   let : p.IsPrime := Ideal.IsPrime.comap φ
-  have hφqf : φ.QuasiFinite := by
-    let : Algebra (X.presheaf.stalk (f y)) (Y.presheaf.stalk y) :=
-      φ.toAlgebra
-    let : Algebra.EssFiniteType
-        (X.presheaf.stalk (f y)) (Y.presheaf.stalk y) :=
-      LocallyOfFiniteType.stalkMap f y
-    let : Algebra.FormallyUnramified
-        (X.presheaf.stalk (f y)) (Y.presheaf.stalk y) :=
-      FormallyUnramified.stalkMap f y
-    change Algebra.QuasiFinite
-      (X.presheaf.stalk (f y)) (Y.presheaf.stalk y)
-    exact inferInstance
   have hpheight : p.height = 1 :=
-    Ideal.height_comap_eq_one_of_flat_of_quasiFinite
-      φ q (Flat.stalkMap f y) hφqf hqheight
+    (Ideal.height_comap_stalkMap_of_etale f y q).trans hqheight
   let qSpec : Spec (Y.presheaf.stalk y) := ⟨q, hqPrime⟩
   let pSpec : Spec (X.presheaf.stalk (f y)) := ⟨p, inferInstance⟩
   have hpoint :
@@ -141,10 +110,10 @@ theorem IsHorizontalOver.exists_etaleStrictChart_hasCharacteristicZeroBranchesAt
     (D : EffectiveCartierDivisor X) (structural : X ⟶ S)
     (hHorizontal : D.IsHorizontalOver structural)
     [CharZero (S.residueField (genericPoint S))]
-    {x : X} (hNC : D.1.IsNormalCrossingsAt x) :
+    {x : X} (hNC : D.val.IsNormalCrossingsAt x) :
     ∃ (U : Scheme.{u}) (f : U ⟶ X) (u : U),
-      Etale f ∧ f u = x ∧ (D.1.comap f).IsStrictNormalCrossings ∧
-        (D.1.comap f).HasCharacteristicZeroBranchesAt u := by
+      Etale f ∧ f u = x ∧ (D.val.comap f).IsStrictNormalCrossings ∧
+        (D.val.comap f).HasCharacteristicZeroBranchesAt u := by
   obtain ⟨U, f, u, hf, hfu, hstrict⟩ := hNC
   let : Etale f := hf
   refine ⟨U, f, u, hf, hfu, hstrict, ?_⟩
@@ -154,18 +123,17 @@ theorem IsHorizontalOver.exists_etaleStrictChart_hasCharacteristicZeroBranchesAt
 
 section IntegerBase
 
-local instance : IsDomain (ULift.{u} ℤ) :=
-  (ULift.ringEquiv : ULift.{u} ℤ ≃+* ℤ).toMulEquiv.isDomain ℤ
+attribute [local instance] AlgebraicGeometry.uliftIntegerBaseIsDomain
 
 /-- Integer-base specialization of the horizontal etale-chart theorem. -/
 theorem IsHorizontalOver.exists_etaleStrictChart_hasCharacteristicZeroBranchesAt_overIntegers
     [IsLocallyNoetherian X]
     (D : EffectiveCartierDivisor X)
     (hHorizontal : D.IsHorizontalOver (specULiftZIsTerminal.from X))
-    {x : X} (hNC : D.1.IsNormalCrossingsAt x) :
+    {x : X} (hNC : D.val.IsNormalCrossingsAt x) :
     ∃ (U : Scheme.{u}) (f : U ⟶ X) (u : U),
-      Etale f ∧ f u = x ∧ (D.1.comap f).IsStrictNormalCrossings ∧
-        (D.1.comap f).HasCharacteristicZeroBranchesAt u := by
+      Etale f ∧ f u = x ∧ (D.val.comap f).IsStrictNormalCrossings ∧
+        (D.val.comap f).HasCharacteristicZeroBranchesAt u := by
   let B := Spec (CommRingCat.of (ULift.{u} ℤ))
   let e : B.residueField (genericPoint B) ≃+* ℚ :=
     specULiftZGenericResidueFieldEquivQ
@@ -180,10 +148,10 @@ theorem HasSurjectiveComponentsOverIntegers.exists_etaleStrictChart_hasCharacter
     [IsLocallyNoetherian X]
     (D : EffectiveCartierDivisor X)
     (hD : D.HasSurjectiveComponentsOverIntegers)
-    {x : X} (hNC : D.1.IsNormalCrossingsAt x) :
+    {x : X} (hNC : D.val.IsNormalCrossingsAt x) :
     ∃ (U : Scheme.{u}) (f : U ⟶ X) (u : U),
-      Etale f ∧ f u = x ∧ (D.1.comap f).IsStrictNormalCrossings ∧
-        (D.1.comap f).HasCharacteristicZeroBranchesAt u :=
+      Etale f ∧ f u = x ∧ (D.val.comap f).IsStrictNormalCrossings ∧
+        (D.val.comap f).HasCharacteristicZeroBranchesAt u :=
   IsHorizontalOver.exists_etaleStrictChart_hasCharacteristicZeroBranchesAt_overIntegers
     D hD.isHorizontalOverIntegers hNC
 

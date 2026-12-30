@@ -126,7 +126,7 @@ theorem
     Y hY (P.toAddSubgroup.inertia
       Gal(Y.left.functionField/X.functionField))
   · intro gamma hgamma
-    simpa using
+    exact
       (open _root_.TameAbhyankar.SGA1 in
         idealInertia_isConj_inv_of_geometricallyIntegral_basePrimeResidue_of_ratEquiv
           k ek (A := A) (B := B) (K := X.functionField)

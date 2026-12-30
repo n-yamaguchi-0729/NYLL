@@ -143,7 +143,7 @@ theorem exists_relativeFreeLift_unramifiedCarry
     refine ⟨1, Subtype.ext ?_⟩
     change (x : W[half, ι, T]) ^ (p ^ 1) = 1
     have hx : (x : W[half, ι, T]) = SemidirectProduct.inl (x : W[half, ι, T]).left :=
-      SemidirectProduct.ext rfl (MonoidHom.mem_ker.mp x.2)
+      SemidirectProduct.ext rfl (MonoidHom.mem_ker.mp x.property)
     have hpow : (x : W[half, ι, T]).left ^ (p ^ 1) = 1 := by
       funext z
       rw [Pi.pow_apply, Pi.one_apply]
@@ -320,7 +320,7 @@ theorem exists_relativeFreeLift_unramifiedCarry
     refine ⟨depth, Subtype.ext ?_⟩
     change (x : W[half₀, ι, T]) ^ (p ^ depth) = 1
     have hx : (x : W[half₀, ι, T]) = SemidirectProduct.inl (x : W[half₀, ι, T]).left :=
-      SemidirectProduct.ext rfl (MonoidHom.mem_ker.mp x.2)
+      SemidirectProduct.ext rfl (MonoidHom.mem_ker.mp x.property)
     have hpow : (x : W[half₀, ι, T]).left ^ (p ^ depth) = 1 := by
       funext z
       rw [Pi.pow_apply, Pi.one_apply]

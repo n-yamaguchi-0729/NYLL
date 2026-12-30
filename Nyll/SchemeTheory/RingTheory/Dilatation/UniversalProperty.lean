@@ -1,6 +1,7 @@
 /-
-Anthropic FLT source port.
-Original copyright, authors, license and pinned sources are retained per unit below.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -14,206 +15,195 @@ public import Mathlib.RingTheory.Localization.Ideal
 public import Mathlib.Tactic.Ring
 public import Nyll.SchemeTheory.RingTheory.Dilatation.Basic
 
+import StacksFrontier.AlgebraicGeometry.AffineBlowupLift.Ring
+
 /-!
-# Universal properties and localization of affine dilatations
+# Affine dilatations and changes of coefficients
+
+Adding the denominator to the centre leaves the chart unchanged. Thus Stacks'
+universal property applies even when the centre does not contain the denominator.
+Clearing one denominator describes the kernel of any chart map. The same
+criterion controls both quotient maps and localizations.
 -/
 
 @[expose] public section
 
+namespace AffineDilatation
+
+open AbelianVarieties.NOSProofs.AffineDilatationRegularity.AffineDilatation
+
+universe u v
+
+open scoped nonZeroDivisors
+open Stacks.AlgebraicGeometry
+
 section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/P2M/Sol/S_AffineDilatation_exists_algHom_surjective_ker_iff_of_surjective.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
 
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
+variable {A : Type*} [CommRing A] (I : Ideal A) (a : A)
 
-namespace AbelianVarieties
-namespace NOSProofs
-namespace DilatationSurjections
-universe u
-
-namespace DilatationQuotient
-
-open AffineDilatation
-
-variable {R : Type u} [CommRing R] (π : R)
-  {C : Type u} (A : Type u) [CommRing C] [CommRing A] [Algebra R C] [Algebra R A] [Algebra C A]
-      [IsScalarTower R C A]
-
-local notation "a" => algebraMap R C π
-local notation "a'" => algebraMap R A π
-local notation "q" => algebraMap C A
-local notation "LC" => Localization.Away (algebraMap R C π)
-local notation "LA" => Localization.Away (algebraMap R A π)
-
-theorem q_a : q a = a' := (IsScalarTower.algebraMap_apply R C A π).symm
-
-/-- The map between localizations induced by the quotient homomorphism. -/
-noncomputable def Φ : LC →ₐ[C] LA :=
-  IsLocalization.liftAlgHom (M := Submonoid.powers a) (f := Algebra.ofId C LA) (fun y => by
-    obtain ⟨n, hn⟩ := (Submonoid.mem_powers_iff _ _).mp y.2
-    change IsUnit (algebraMap C LA y)
-    rw [← hn, map_pow, IsScalarTower.algebraMap_apply C A LA, q_a π A]
-    exact IsUnit.pow n (IsLocalization.Away.algebraMap_isUnit (S := LA) (algebraMap R A π)))
-
-theorem Φ_algebraMap (c : C) : Φ π A (algebraMap C LC c) = algebraMap A LA (q c) := by
-  rw [AlgHom.commutes, IsScalarTower.algebraMap_apply C A LA]
-
-theorem Φ_mk' (c : C) (n : ℕ) :
-    Φ π A (IsLocalization.mk' LC c (⟨a ^ n, pow_mem (Submonoid.mem_powers _) n⟩ : Submonoid.powers
-        a)) =
-      IsLocalization.mk' LA (q c) (⟨a' ^ n, pow_mem (Submonoid.mem_powers _) n⟩ : Submonoid.powers
-          a') := by
-  rw [IsLocalization.eq_mk'_iff_mul_eq]
-  have h : IsLocalization.mk' LC c (⟨a ^ n, pow_mem (Submonoid.mem_powers _) n⟩ : Submonoid.powers
-      a) * algebraMap C LC (a ^ n) =
-      algebraMap C LC c := IsLocalization.mk'_spec LC c ⟨a ^ n, pow_mem (Submonoid.mem_powers _) n⟩
-  have h2 := congrArg (Φ π A) h
-  rw [map_mul, Φ_algebraMap, Φ_algebraMap, map_pow, q_a π A] at h2
-  rw [← h2]
-
-theorem Φ_mem_subalgebra (J : Ideal C) (x : LC) (hx : x ∈ subalgebra J a) :
-    Φ π A x ∈ subalgebra (J.map q) a' := by
-  have hle : (subalgebra J a).map (Φ π A) ≤ (subalgebra (J.map q) a').restrictScalars C := by
-    rw [subalgebra_eq_adjoin, AlgHom.map_adjoin]
+theorem subalgebra_sup_span :
+    subalgebra (I ⊔ Ideal.span {a}) a = subalgebra I a := by
+  apply le_antisymm
+  · rw [subalgebra_eq_adjoin]
     apply Algebra.adjoin_le
-    rintro _ ⟨y, ⟨g, hg, rfl⟩, rfl⟩
-    change Φ π A _ ∈ subalgebra (J.map q) a'
-    have : Φ π A (IsLocalization.mk' LC g (⟨a, Submonoid.mem_powers a⟩ : Submonoid.powers a)) =
-        IsLocalization.mk' LA (q g) (⟨a', Submonoid.mem_powers a'⟩ : Submonoid.powers a') := by
-      have h := Φ_mk' π A g 1
-      simp only [pow_one] at h
-      exact h
-    rw [this]
-    exact gen_subset _ _ ⟨q g, Ideal.mem_map_of_mem _ hg, rfl⟩
-  exact hle ⟨x, hx, rfl⟩
+    intro z hz
+    obtain ⟨x, hx, rfl⟩ := (mem_gen_iff _ a z).mp hz
+    obtain ⟨y, hy, t, ht, rfl⟩ := Submodule.mem_sup.mp hx
+    obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton.mp ht
+    let L := Localization.Away a
+    let w : L := divElem I a y hy
+    have hw : w * algebraMap A L a = algebraMap A L y :=
+      IsLocalization.mk'_spec L y (⟨a, Submonoid.mem_powers a⟩ : Submonoid.powers a)
+    have repr : w + algebraMap A L c =
+        IsLocalization.mk' L (y + a * c) (⟨a, Submonoid.mem_powers a⟩ : Submonoid.powers a) := by
+      apply IsLocalization.eq_mk'_iff_mul_eq.mpr
+      change (w + algebraMap A L c) * algebraMap A L a = _
+      rw [add_mul, hw, map_add, map_mul, mul_comm (algebraMap A L c)]
+    rw [← repr]
+    exact (subalgebra I a).add_mem (divElem I a y hy).property ((subalgebra I a).algebraMap_mem c)
+  · rw [subalgebra_eq_adjoin]
+    apply Algebra.adjoin_le
+    intro z hz
+    obtain ⟨x, hx, rfl⟩ := (mem_gen_iff I a z).mp hz
+    exact (divElem (I ⊔ Ideal.span {a}) a x (Ideal.mem_sup_left hx)).property
 
-/-- The induced homomorphism of affine dilatation algebras. -/
-noncomputable def θ (J : Ideal C) :
-    AffineDilatation.Ring J a →ₐ[C] AffineDilatation.Ring (J.map q) a' where
-  toFun x := ⟨Φ π A x.1, Φ_mem_subalgebra π A J x.1 x.2⟩
-  map_one' := Subtype.ext (by change Φ π A 1 = 1; exact map_one _)
-  map_mul' x y := Subtype.ext (by
-    change Φ π A (x.1 * y.1) = Φ π A x.1 * Φ π A y.1
-    exact map_mul _ _ _)
-  map_zero' := Subtype.ext (by change Φ π A 0 = 0; exact map_zero _)
-  map_add' x y := Subtype.ext (by
-    change Φ π A (x.1 + y.1) = Φ π A x.1 + Φ π A y.1
-    exact map_add _ _ _)
-  commutes' c := Subtype.ext (by
-    change Φ π A (algebraMap C LC c) = algebraMap C LA c
-    exact AlgHom.commutes _ _)
+/-- A common denominator description, with no assumption on the centre. -/
+theorem exists_numerator (x : Ring I a) :
+    ∃ (n : ℕ) (r : A), r ∈ (I ⊔ Ideal.span {a}) ^ n ∧
+      a ^ n • x = algebraMap A (Ring I a) r := by
+  have mem : a ∈ I ⊔ Ideal.span {a} := Ideal.mem_sup_right (Ideal.mem_span_singleton_self a)
+  have hx : (x : Localization.Away a) ∈ subalgebra I a := x.property
+  have hx' := (congrArg (fun S : Subalgebra A (Localization.Away a) =>
+    (x : Localization.Away a) ∈ S) (subalgebra_sup_span I a)).mpr hx
+  obtain ⟨n, r, hr, eq⟩ := (mem_subalgebra_iff_exists_mem_pow _ a mem _).mp hx'
+  refine ⟨n, r, hr, Subtype.ext ?_⟩
+  change a ^ n • (x : Localization.Away a) = algebraMap A (Localization.Away a) r
+  rw [← eq, Algebra.smul_def, mul_comm]
+  exact IsLocalization.mk'_spec (Localization.Away a) r (⟨a ^ n, n, rfl⟩ : Submonoid.powers a)
 
-theorem coe_θ (J : Ideal C) (x : AffineDilatation.Ring J a) : ((θ π A J x : AffineDilatation.Ring
-    (J.map q) a') : LA) = Φ π A x.1 := rfl
+theorem numerator_lift {n : ℕ} {r : A} (hr : r ∈ (I ⊔ Ideal.span {a}) ^ n) :
+    ∃ x : Ring I a, a ^ n • x = algebraMap A (Ring I a) r := by
+  let z := IsLocalization.mk' (Localization.Away a) r
+    (⟨a ^ n, n, rfl⟩ : Submonoid.powers a)
+  have hz : z ∈ subalgebra I a := by
+    rw [← subalgebra_sup_span I a]
+    apply (mem_subalgebra_iff_exists_mem_pow _ a
+      (Ideal.mem_sup_right (Ideal.mem_span_singleton_self a)) _).mpr
+    exact ⟨n, r, hr, rfl⟩
+  refine ⟨⟨z, hz⟩, Subtype.ext ?_⟩
+  change a ^ n • z = algebraMap A (Localization.Away a) r
+  rw [Algebra.smul_def, mul_comm]
+  exact IsLocalization.mk'_spec (Localization.Away a) r (⟨a ^ n, n, rfl⟩ : Submonoid.powers a)
 
-theorem θ_surjective (J : Ideal C) (hsurj : Function.Surjective q) : Function.Surjective (θ π A J)
-    := by
-  intro y
-  suffices h : ∀ z : LA, z ∈ subalgebra (J.map q) a' → ∃ x : AffineDilatation.Ring J a, Φ π A x.1 =
-      z by
-    obtain ⟨x, hx⟩ := h y.1 y.2
-    exact ⟨x, Subtype.ext hx⟩
-  intro z hz
-  rw [subalgebra_eq_adjoin] at hz
-  induction hz using Algebra.adjoin_induction with
-  | mem z hz =>
-    obtain ⟨h, hh, rfl⟩ := hz
-    obtain ⟨g, hg, rfl⟩ := (Ideal.mem_map_iff_of_surjective q hsurj).mp hh
-    refine ⟨divElem J a g hg, ?_⟩
-    have h := Φ_mk' π A g 1
-    simp only [pow_one] at h
-    exact h
-  | algebraMap r =>
-    obtain ⟨c, rfl⟩ := hsurj r
-    exact ⟨algebraMap C _ c, Φ_algebraMap π A c⟩
-  | add x y _ _ hx hy =>
-    obtain ⟨x', hx'⟩ := hx; obtain ⟨y', hy'⟩ := hy
-    exact ⟨x' + y', by rw [← hx', ← hy']; exact map_add _ _ _⟩
-  | mul x y _ _ hx hy =>
-    obtain ⟨x', hx'⟩ := hx; obtain ⟨y', hy'⟩ := hy
-    exact ⟨x' * y', by rw [← hx', ← hy']; exact map_mul _ _ _⟩
+theorem subsingleton_of_regular {C : Type*} [CommRing C] [Algebra A C]
+    (hreg : IsSMulRegular C a) : Subsingleton (Ring I a →ₐ[A] C) := by
+  have nz : algebraMap A C a ∈ nonZeroDivisors C := by
+    apply mem_nonZeroDivisors_iff_left.mpr
+    intro c hc
+    apply hreg
+    change a • c = a • (0 : C)
+    rw [smul_zero, Algebra.smul_def]
+    exact hc
+  exact ⟨fun f g => AffineBlowupLift.ext nz f g⟩
 
-theorem θ_eq_zero_iff (J : Ideal C) (x : AffineDilatation.Ring J a) :
-    θ π A J x = 0 ↔ ∃ ν : ℕ, (algebraMap R _ π) ^ ν * x ∈
-      (RingHom.ker q).map (algebraMap C (AffineDilatation.Ring J a)) := by
+end
+
+theorem nonempty_algHom_and_subsingleton_of_isSMulRegular
+    {A : Type u} [CommRing A] (I : Ideal A) (a : A)
+    {C : Type v} [CommRing C] [Algebra A C] (hreg : IsSMulRegular C a)
+    (hI : I.map (algebraMap A C) ≤ Ideal.span {algebraMap A C a}) :
+    Nonempty (AffineDilatation.Ring I a →ₐ[A] C) ∧
+      Subsingleton (AffineDilatation.Ring I a →ₐ[A] C) := by
+  refine ⟨?_, subsingleton_of_regular I a hreg⟩
+  have principal : (I ⊔ Ideal.span {a}).map (algebraMap A C) = Ideal.span {algebraMap A C a} := by
+    rw [Ideal.map_sup, Ideal.map_span, Set.image_singleton, sup_eq_right.mpr hI]
+  have nz : algebraMap A C a ∈ nonZeroDivisors C := by
+    apply mem_nonZeroDivisors_iff_left.mpr
+    intro c hc
+    apply hreg
+    change a • c = a • (0 : C)
+    rw [smul_zero, Algebra.smul_def]
+    exact hc
+  have enlarged : Nonempty (Ring (I ⊔ Ideal.span {a}) a →ₐ[A] C) :=
+    ⟨AffineBlowupLift.lift nz principal⟩
+  unfold Ring at enlarged ⊢
+  rwa [subalgebra_sup_span] at enlarged
+
+section
+
+variable {A : Type*} [CommRing A] (I : Ideal A) (a : A)
+    (B : Type*) [CommRing B] [Algebra A B]
+
+local notation "f" => algebraMap A B
+local notation "D" => Ring I a
+local notation "E" => Ring (I.map (algebraMap A B)) (algebraMap A B a)
+
+theorem regular_target : IsSMulRegular E a := by
+  have reg :=
+    AbelianVarieties.NOSProofs.AffineDilatationRegularity.AffineDilatation.BasicProps.isSMulRegular
+      (I.map f) (f a)
+  intro x y h
+  apply reg
+  change f a • x = f a • y
+  rwa [algebraMap_smul, algebraMap_smul]
+
+theorem nonempty_chart_map : Nonempty (D →ₐ[A] E) := by
+  refine (nonempty_algHom_and_subsingleton_of_isSMulRegular I a (regular_target I a B) ?_).1
+  rw [IsScalarTower.algebraMap_eq A B E, ← Ideal.map_map, RingHom.comp_apply]
+  apply Ideal.map_le_iff_le_comap.mpr
+  intro y hy
+  rw [Ideal.mem_comap]
+  exact Ideal.mem_span_singleton.mpr
+    ⟨divElem _ _ y hy, (algebraMap_mul_divElem (I.map f) (f a) y hy).symm⟩
+
+/-- All chart maps have kernel the saturation of the coefficient kernel. -/
+theorem chart_map_eq_zero_iff (φ : D →ₐ[A] E) (x : D) :
+    φ x = 0 ↔ ∃ n : ℕ, a ^ n • x ∈ (RingHom.ker f).map (algebraMap A D) := by
   constructor
-  · intro h0
-    have h0' : Φ π A x.1 = 0 := by
-      have := congrArg Subtype.val h0
-      exact this
-    obtain ⟨⟨c, s⟩, hcs⟩ := IsLocalization.mk'_surjective (Submonoid.powers a) x.1
-    obtain ⟨m, hm⟩ := (Submonoid.mem_powers_iff _ _).mp s.2
-    have hs : s = ⟨a ^ m, pow_mem (Submonoid.mem_powers _) m⟩ := Subtype.ext hm.symm
-    subst hs
-    simp only at hcs
-    rw [← hcs, Φ_mk', IsLocalization.mk'_eq_zero_iff] at h0'
-    obtain ⟨⟨t, ht⟩, hct⟩ := h0'
-    obtain ⟨k, hk⟩ := (Submonoid.mem_powers_iff _ _).mp ht
-    have hker : a ^ k * c ∈ RingHom.ker q := by
-      rw [RingHom.mem_ker, map_mul, map_pow, q_a π A, hk]
-      exact hct
-    refine ⟨m + k, ?_⟩
-    have heq : (algebraMap R (AffineDilatation.Ring J a) π) ^ (m + k) * x =
-        algebraMap C (AffineDilatation.Ring J a) (a ^ k * c) := by
-      apply Subtype.ext
-      change (algebraMap R LC π) ^ (m + k) * x.1 = algebraMap C LC (a ^ k * c)
-      have hspec : algebraMap C LC (a ^ m) *
-          IsLocalization.mk' LC c (⟨a ^ m, pow_mem (Submonoid.mem_powers _) m⟩ : Submonoid.powers
-              a) =
-          algebraMap C LC c :=
-        IsLocalization.mk'_spec' LC c ⟨a ^ m, pow_mem (Submonoid.mem_powers _) m⟩
-      rw [IsScalarTower.algebraMap_apply R C LC, ← map_pow, add_comm, pow_add, map_mul, mul_assoc,
-          ← hcs, hspec,
-        ← map_mul]
-    rw [heq]
-    exact Ideal.mem_map_of_mem _ hker
-  · rintro ⟨ν, hν⟩
-    have hkill : ∀ y ∈ (RingHom.ker q).map (algebraMap C (AffineDilatation.Ring J a)), θ π A J y =
-        0 := by
-      intro y hy
-      induction hy using Submodule.span_induction with
-      | mem y hy =>
-        obtain ⟨i, hi, rfl⟩ := hy
-        rw [AlgHom.commutes]
-        apply Subtype.ext
-        change algebraMap C LA i = 0
-        rw [IsScalarTower.algebraMap_apply C A LA, RingHom.mem_ker.mp hi, map_zero]
-      | zero => exact map_zero _
-      | add y z _ _ hy hz => rw [map_add, hy, hz, add_zero]
-      | smul c y _ hy => rw [smul_eq_mul, map_mul, hy, mul_zero]
-    have h := hkill _ hν
-    rw [map_mul, map_pow] at h
-    have hunit : IsUnit ((θ π A J) (algebraMap R (AffineDilatation.Ring J a) π) :
-        AffineDilatation.Ring (J.map q) a').1 := by
-      rw [coe_θ]
-      change IsUnit (Φ π A (algebraMap R LC π))
-      rw [IsScalarTower.algebraMap_apply R C LC, Φ_algebraMap, q_a π A]
-      exact IsLocalization.Away.algebraMap_isUnit (S := LA) (algebraMap R A π)
-    apply Subtype.ext
-    have h' := congrArg Subtype.val h
-    change (((θ π A J) (algebraMap R _ π)).1) ^ ν * (θ π A J x).1 = 0 at h'
-    exact (hunit.pow ν).mul_right_eq_zero.mp h'
+  · intro hx
+    obtain ⟨n, r, _, hr⟩ := exists_numerator I a x
+    have zero : algebraMap B (Localization.Away (f a)) (f r) = 0 := by
+      have h := congrArg φ hr
+      rw [map_smul, hx, smul_zero, φ.commutes, IsScalarTower.algebraMap_apply A B E] at h
+      exact congrArg Subtype.val h.symm
+    obtain ⟨⟨_, k, rfl⟩, hk⟩ :=
+      (IsLocalization.map_eq_zero_iff (Submonoid.powers (f a)) (Localization.Away (f a))
+        (f r)).mp zero
+    have ker : a ^ k * r ∈ RingHom.ker f := by
+      rw [RingHom.mem_ker, map_mul, map_pow]
+      exact hk
+    refine ⟨k + n, ?_⟩
+    rw [pow_add, mul_smul, hr, Algebra.smul_def, ← map_mul]
+    exact Ideal.mem_map_of_mem _ ker
+  · rintro ⟨n, hn⟩
+    have le : (RingHom.ker f).map (algebraMap A D) ≤ RingHom.ker φ.toRingHom := by
+      rw [Ideal.map_le_iff_le_comap]
+      intro r hr
+      change φ (algebraMap A D r) = 0
+      rw [φ.commutes, IsScalarTower.algebraMap_apply A B E,
+        RingHom.mem_ker.mp hr, map_zero]
+    have zero := RingHom.mem_ker.mp (le hn)
+    apply IsSMulRegular.pow n (regular_target I a B)
+    change a ^ n • φ x = a ^ n • (0 : E)
+    rw [← map_smul, smul_zero]
+    exact zero
 
-theorem main (hsurj : Function.Surjective q) (J : Ideal C) :
-    ∃ θ' : AffineDilatation.Ring J a →ₐ[C] AffineDilatation.Ring (J.map q) a',
-      Function.Surjective θ' ∧
-      ∀ x : AffineDilatation.Ring J a,
-        θ' x = 0 ↔ ∃ ν : ℕ, (algebraMap R _ π) ^ ν * x ∈
-          (RingHom.ker q).map (algebraMap C (AffineDilatation.Ring J a)) :=
-  ⟨θ π A J, θ_surjective π A J hsurj, θ_eq_zero_iff π A J⟩
+theorem chart_map_surjective (φ : D →ₐ[A] E) (hf : Function.Surjective f) :
+    Function.Surjective φ := by
+  intro y
+  obtain ⟨n, b, hb, eq⟩ := exists_numerator (I.map f) (f a) y
+  rw [← Set.image_singleton («f» := f), ← Ideal.map_span, ← Ideal.map_sup, ← Ideal.map_pow] at hb
+  obtain ⟨r, hr, rfl⟩ := (Ideal.mem_map_iff_of_surjective f hf).mp hb
+  obtain ⟨x, hx⟩ := numerator_lift I a hr
+  refine ⟨x, ?_⟩
+  apply IsSMulRegular.pow n (regular_target I a B)
+  change a ^ n • φ x = a ^ n • y
+  rw [← map_smul, hx, φ.commutes, IsScalarTower.algebraMap_apply A B E, ← eq, ← map_pow,
+    algebraMap_smul]
 
-end DilatationQuotient
+end
 
-theorem _root_.AffineDilatation.exists_algHom_surjective_ker_iff_of_surjective
+theorem exists_algHom_surjective_ker_iff_of_surjective
     {R : Type u} [CommRing R] (π : R)
     {C A : Type u} [CommRing C] [CommRing A] [Algebra R C] [Algebra R A] [Algebra C A]
         [IsScalarTower R C A]
@@ -224,331 +214,79 @@ theorem _root_.AffineDilatation.exists_algHom_surjective_ker_iff_of_surjective
       ∀ x : AffineDilatation.Ring J (algebraMap R C π),
         θ' x = 0 ↔ ∃ ν : ℕ, (algebraMap R _ π) ^ ν * x ∈
           (RingHom.ker (algebraMap C A)).map (algebraMap C (AffineDilatation.Ring J (algebraMap R C
-              π))) :=
-  DilatationQuotient.main π A hsurj J
-
-end DilatationSurjections
-end NOSProofs
-end AbelianVarieties
-end
-
-section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/P2M/Sol/S_AffineDilatation_nonempty_algHom_and_subsingleton_of_isSMulRegular.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-namespace AbelianVarieties
-namespace NOSProofs
-namespace DilatationUniversal
-universe u v
-
-namespace AffineDilatation
-open _root_.AffineDilatation
-namespace UniversalProperty
-open _root_.AffineDilatation
-
-open scoped nonZeroDivisors
-
-variable {A : Type u} [CommRing A]
-variable {C : Type v} [CommRing C] [Algebra A C]
-
-theorem algHom_ext (I : Ideal A) (a : A) (hreg : IsSMulRegular C a)
-    (φ ψ : Ring I a →ₐ[A] C) : φ = ψ := by
-  apply AlgHom.ext
-  rintro ⟨x, hx⟩
-  induction hx using Algebra.adjoin_induction with
-  | mem x hx =>
-      obtain ⟨g, hg, rfl⟩ := hx
-      change φ (divElem I a g hg) = ψ (divElem I a g hg)
-      have h := congrArg φ (algebraMap_mul_divElem I a g hg)
-      have h' := congrArg ψ (algebraMap_mul_divElem I a g hg)
-      rw [map_mul, φ.commutes, φ.commutes] at h
-      rw [map_mul, ψ.commutes, ψ.commutes] at h'
-      refine hreg (?_ : a • φ (divElem I a g hg) = a • ψ (divElem I a g hg))
-      rw [Algebra.smul_def, Algebra.smul_def, h, h']
-  | algebraMap r =>
-      exact (φ.commutes r).trans (ψ.commutes r).symm
-  | add x y hx hy ihx ihy =>
-      have : (⟨x + y, Subalgebra.add_mem _ hx hy⟩ : Ring I a) = ⟨x, hx⟩ + ⟨y, hy⟩ := rfl
-      rw [this, map_add, map_add, ihx, ihy]
-  | mul x y hx hy ihx ihy =>
-      have : (⟨x * y, Subalgebra.mul_mem _ hx hy⟩ : Ring I a) = ⟨x, hx⟩ * ⟨y, hy⟩ := rfl
-      rw [this, map_mul, map_mul, ihx, ihy]
-
-theorem subsingleton_algHom (I : Ideal A) (a : A) (hreg : IsSMulRegular C a) :
-    Subsingleton (Ring I a →ₐ[A] C) :=
-  ⟨algHom_ext I a hreg⟩
-
-theorem nonempty_algHom (I : Ideal A) (a : A) (hreg : IsSMulRegular C a)
-    (hI : I.map (algebraMap A C) ≤ Ideal.span {algebraMap A C a}) :
-    Nonempty (Ring I a →ₐ[A] C) := by
-  classical
-  set b : C := algebraMap A C a with hb
-  let Ca := Localization.Away b
-  let j : C →+* Ca := algebraMap C Ca
-  have hj : Function.Injective j := by
-    refine IsLocalization.injective Ca (M := Submonoid.powers b) ?_
-    rw [Submonoid.powers_le]
-    rw [mem_nonZeroDivisors_iff_right]
-    intro c hc
-    refine hreg (?_ : a • c = a • (0 : C))
-    rw [Algebra.smul_def, Algebra.smul_def, mul_zero, mul_comm]
-    exact hc
-  have hunit : IsUnit ((j.comp (algebraMap A C)) a) := by
-    change IsUnit (j b)
-    exact IsLocalization.Away.algebraMap_isUnit b
-  let Φ : Localization.Away a →+* Ca := IsLocalization.Away.lift a hunit
-  have hΦalg : ∀ g : A, Φ (algebraMap A (Localization.Away a) g) = j (algebraMap A C g) := by
-    intro g
-    exact IsLocalization.Away.lift_eq a hunit g
-  have hΦmk : ∀ g : A, Φ (IsLocalization.mk' (Localization.Away a) g
-      (⟨a, Submonoid.mem_powers a⟩ : Submonoid.powers a)) * j b = j (algebraMap A C g) := by
-    intro g
-    have h := IsLocalization.mk'_spec (Localization.Away a) g
-      (⟨a, Submonoid.mem_powers a⟩ : Submonoid.powers a)
-    have h' := congrArg Φ h
-    rw [map_mul, hΦalg, hΦalg] at h'
-    exact h'
-  have hrange : ∀ x ∈ subalgebra I a, Φ x ∈ j.range := by
-    intro x hx
-    induction hx using Algebra.adjoin_induction with
-    | mem x hx =>
-        obtain ⟨g, hg, rfl⟩ := hx
-        have hgC : algebraMap A C g ∈ Ideal.span {b} := hI (Ideal.mem_map_of_mem _ hg)
-        obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.mp hgC
-        refine ⟨c, ?_⟩
-        have h1 := hΦmk g
-        rw [← hc, map_mul] at h1
-        exact ((IsLocalization.Away.algebraMap_isUnit b).mul_left_injective h1).symm
-    | algebraMap r => exact ⟨algebraMap A C r, (hΦalg r).symm⟩
-    | add x y _ _ ihx ihy => rw [map_add]; exact Subring.add_mem _ ihx ihy
-    | mul x y _ _ ihx ihy => rw [map_mul]; exact Subring.mul_mem _ ihx ihy
-  let e : C ≃+* j.range := RingEquiv.ofBijective j.rangeRestrict
-    ⟨fun x y h => hj (congrArg Subtype.val h), RingHom.rangeRestrict_surjective j⟩
-  let ΦD : Ring I a →+* j.range :=
-    (Φ.comp (subalgebra I a).val.toRingHom).codRestrict j.range (fun x => hrange x.1 x.2)
-  let φ : Ring I a →+* C := e.symm.toRingHom.comp ΦD
-  have hφ : ∀ x : Ring I a, j (φ x) = Φ x := by
-    intro x
-    have h1 : (e (φ x) : Ca) = (ΦD x : Ca) := by
-      change (e (e.symm (ΦD x)) : Ca) = _
-      rw [RingEquiv.apply_symm_apply]
-    exact h1
-  refine ⟨{ φ with commutes' := ?_ }⟩
-  intro g
-  apply hj
-  change j (φ (algebraMap A (Ring I a) g)) = j (algebraMap A C g)
-  rw [hφ]
-  exact hΦalg g
-
-end UniversalProperty
-end AffineDilatation
-
-theorem _root_.AffineDilatation.nonempty_algHom_and_subsingleton_of_isSMulRegular
-    {A : Type u} [CommRing A] (I : Ideal A) (a : A)
-    {C : Type v} [CommRing C] [Algebra A C] (hreg : IsSMulRegular C a)
-    (hI : I.map (algebraMap A C) ≤ Ideal.span {algebraMap A C a}) :
-    Nonempty (AffineDilatation.Ring I a →ₐ[A] C) ∧
-      Subsingleton (AffineDilatation.Ring I a →ₐ[A] C) :=
-  ⟨AffineDilatation.UniversalProperty.nonempty_algHom I a hreg hI,
-    AffineDilatation.UniversalProperty.subsingleton_algHom I a hreg⟩
-
-end DilatationUniversal
-end NOSProofs
-end AbelianVarieties
-end
+              π))) := by
+  rw [IsScalarTower.algebraMap_apply R C A π]
+  obtain ⟨φ⟩ := nonempty_chart_map J (algebraMap R C π) A
+  refine ⟨φ, chart_map_surjective J _ A φ hsurj, fun x => ?_⟩
+  rw [chart_map_eq_zero_iff J _ A φ]
+  simp only [Algebra.smul_def, map_pow, ← IsScalarTower.algebraMap_apply R C]
 
 section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/P2M/Sol/S_AffineDilatation_exists_algHom_isLocalization_map.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-namespace AbelianVarieties
-namespace NOSProofs
-namespace DilatationLocalization
-universe u v
-
-namespace AffineDilatation
-open _root_.AffineDilatation
-namespace LocalizationCompat
-open _root_.AffineDilatation
-
-open _root_.AffineDilatation
 
 variable {A : Type u} [CommRing A] (I : Ideal A) (a : A)
-variable (M : Submonoid A) (A' : Type v) [CommRing A'] [Algebra A A'] [IsLocalization M A']
+    (M : Submonoid A) (B : Type v) [CommRing B] [Algebra A B] [IsLocalization M B]
 
-local notation "I'" => Ideal.map (algebraMap A A') I
-local notation "a'" => algebraMap A A' a
-local notation "D" => AffineDilatation.Ring I a
-local notation "D'" => AffineDilatation.Ring (Ideal.map (algebraMap A A') I) (algebraMap A A' a)
+local notation "f" => algebraMap A B
+local notation "D" => Ring I a
+local notation "E" => Ring (I.map (algebraMap A B)) (algebraMap A B a)
 
-omit [IsLocalization M A'] in
-theorem mem_map (ha : a ∈ I) : a' ∈ I' := Ideal.mem_map_of_mem _ ha
-
-omit [IsLocalization M A'] in
-theorem isSMulRegular_target (ha : a ∈ I) : IsSMulRegular D' a := by
-  have h := (AffineDilatation.isSMulRegular_and_map_eq_span_singleton I' a' (mem_map I a A' ha)).1
-  intro x y hxy
-  apply h
-  change a' • x = a' • y
-  rw [algebraMap_smul, algebraMap_smul]
-  exact hxy
-
-omit [IsLocalization M A'] in
-theorem algebraMap_eq_comp : algebraMap A D' = (algebraMap A' D').comp (algebraMap A A') :=
-  IsScalarTower.algebraMap_eq A A' D'
-
-omit [IsLocalization M A'] in
-theorem map_le_span (ha : a ∈ I) :
-    I.map (algebraMap A D') ≤ Ideal.span {algebraMap A D' a} := by
-  have h := (AffineDilatation.isSMulRegular_and_map_eq_span_singleton I' a' (mem_map I a A' ha)).2
-  rw [algebraMap_eq_comp, ← Ideal.map_map, h]
-  rfl
-
-omit [IsLocalization M A'] in
-theorem nonempty_algHom (ha : a ∈ I) : Nonempty (D →ₐ[A] D') :=
-  (AffineDilatation.nonempty_algHom_and_subsingleton_of_isSMulRegular I a
-    (isSMulRegular_target I a A' ha) (map_le_span I a A' ha)).1
-
-omit [IsLocalization M A'] in
-theorem pow_smul_eq_of_coe_eq {B : Type v} [CommRing B] (J : Ideal B) (b : B) (n : ℕ) (g : B)
-    (x : AffineDilatation.Ring J b)
-    (hx : (x : Localization.Away b) =
-      IsLocalization.mk' (Localization.Away b) g (⟨b ^ n, n, rfl⟩ : Submonoid.powers b)) :
-    b ^ n • x = algebraMap B (AffineDilatation.Ring J b) g := by
-  apply Subtype.ext
-  change (b ^ n • x : AffineDilatation.Ring J b).1 = algebraMap B (Localization.Away b) g
-  rw [Algebra.smul_def]
-  change algebraMap B (Localization.Away b) (b ^ n) * (x : Localization.Away b) = _
-  rw [hx, mul_comm]
-  exact IsLocalization.mk'_spec (Localization.Away b) g (⟨b ^ n, n, rfl⟩ : Submonoid.powers b)
-
-omit [IsLocalization M A'] in
-theorem pow_smul_map_eq (φ : D →ₐ[A] D') (n : ℕ) (g : A) (x : D)
-    (hx : (x : Localization.Away a) =
-      IsLocalization.mk' (Localization.Away a) g (⟨a ^ n, n, rfl⟩ : Submonoid.powers a)) :
-    a ^ n • φ x = algebraMap A D' g := by
-  rw [← map_smul, pow_smul_eq_of_coe_eq I a n g x hx, φ.commutes]
-
-omit [IsLocalization M A'] in
-theorem isSMulRegular_pow (ha : a ∈ I) (n : ℕ) : IsSMulRegular D' (a ^ n) :=
-  IsSMulRegular.pow n (isSMulRegular_target I a A' ha)
-
-private theorem map_units (φ : D →ₐ[A] D') (m : M) :
-    IsUnit (φ (algebraMap A D (m : A))) := by
-  rw [φ.commutes, algebraMap_eq_comp, RingHom.comp_apply]
-  exact (IsLocalization.map_units A' m).map (algebraMap A' D')
-
-theorem surj (ha : a ∈ I) (φ : D →ₐ[A] D') (y : D') :
-    ∃ (x : D) (m : M), y * φ (algebraMap A D (m : A)) = φ x := by
-  obtain ⟨n, g', hg', hy⟩ :=
-    (AffineDilatation.mem_subalgebra_iff_exists_mem_pow I' a' (mem_map I a A' ha) y.1).1 y.2
-  rw [← Ideal.map_pow] at hg'
-  obtain ⟨⟨⟨g₀, hg₀⟩, m⟩, hgm⟩ := (IsLocalization.mem_map_algebraMap_iff M A').1 hg'
-  simp only at hgm
-  have hx₀ : IsLocalization.mk' (Localization.Away a) g₀ (⟨a ^ n, n, rfl⟩ : Submonoid.powers a) ∈
-      AffineDilatation.subalgebra I a :=
-    (AffineDilatation.mem_subalgebra_iff_exists_mem_pow I a ha _).2 ⟨n, g₀, hg₀, rfl⟩
-  refine ⟨⟨_, hx₀⟩, m, ?_⟩
-  apply isSMulRegular_pow I a A' ha n
-  change a ^ n • (y * φ (algebraMap A D (m : A))) = a ^ n • φ ⟨_, hx₀⟩
-  rw [pow_smul_map_eq I a A' φ n g₀ ⟨_, hx₀⟩ rfl, ← smul_mul_assoc]
-  have hy' : a ^ n • y = algebraMap A' D' g' := by
-    rw [← algebraMap_smul A' (a ^ n) y, map_pow]
-    exact pow_smul_eq_of_coe_eq I' a' n g' y hy.symm
-  rw [hy', φ.commutes, algebraMap_eq_comp, RingHom.comp_apply, RingHom.comp_apply, ← map_mul, hgm]
-
-theorem exists_of_eq (ha : a ∈ I) (φ : D →ₐ[A] D') (x₁ x₂ : D) (h : φ x₁ = φ x₂) :
-    ∃ c : Algebra.algebraMapSubmonoid D M, (c : D) * x₁ = (c : D) * x₂ := by
-  obtain ⟨n₁, g₁, hg₁, hx₁⟩ := (AffineDilatation.mem_subalgebra_iff_exists_mem_pow I a ha x₁.1).1
-      x₁.2
-  obtain ⟨n₂, g₂, hg₂, hx₂⟩ := (AffineDilatation.mem_subalgebra_iff_exists_mem_pow I a ha x₂.1).1
-      x₂.2
-  have h₁ : a ^ (n₁ + n₂) • φ x₁ = algebraMap A D' (a ^ n₂ * g₁) := by
-    rw [pow_add, mul_comm, mul_smul, pow_smul_map_eq I a A' φ n₁ g₁ x₁ hx₁.symm, Algebra.smul_def,
-      ← map_mul]
-  have h₂ : a ^ (n₁ + n₂) • φ x₂ = algebraMap A D' (a ^ n₁ * g₂) := by
-    rw [pow_add, mul_smul, pow_smul_map_eq I a A' φ n₂ g₂ x₂ hx₂.symm, Algebra.smul_def, ← map_mul]
-  have h12 : algebraMap A D' (a ^ n₂ * g₁) = algebraMap A D' (a ^ n₁ * g₂) := by
-    rw [← h₁, ← h₂, h]
-  have h12' : algebraMap A' (Localization.Away a') (algebraMap A A' (a ^ n₂ * g₁ - a ^ n₁ * g₂)) =
-      0 := by
-    have := congrArg (fun z : D' => (z : Localization.Away a')) h12
-    change algebraMap A (Localization.Away a') (a ^ n₂ * g₁) =
-      algebraMap A (Localization.Away a') (a ^ n₁ * g₂) at this
-    rw [IsScalarTower.algebraMap_apply A A' (Localization.Away a'),
-      IsScalarTower.algebraMap_apply A A' (Localization.Away a') (a ^ n₁ * g₂)] at this
-    rw [map_sub, map_sub, this, sub_self]
-  obtain ⟨⟨_, k, rfl⟩, hk⟩ := (IsLocalization.map_eq_zero_iff (Submonoid.powers a')
-    (Localization.Away a') _).1 h12'
-  have hk' : algebraMap A A' (a ^ k * (a ^ n₂ * g₁ - a ^ n₁ * g₂)) = 0 := by
-    rw [map_mul, map_pow]; exact hk
-  obtain ⟨m, hm⟩ := (IsLocalization.map_eq_zero_iff M A' _).1 hk'
-  refine ⟨⟨algebraMap A D (m : A), m, m.2, rfl⟩, ?_⟩
-  apply Subtype.ext
-  change algebraMap A (Localization.Away a) (m : A) * (x₁ : Localization.Away a) =
-    algebraMap A (Localization.Away a) (m : A) * (x₂ : Localization.Away a)
-  rw [← hx₁, ← hx₂, IsLocalization.mul_mk'_eq_mk'_of_mul, IsLocalization.mul_mk'_eq_mk'_of_mul,
-    IsLocalization.eq]
-  refine ⟨⟨a ^ k, k, rfl⟩, ?_⟩
-  simp only
-  have hm' := hm
-  rw [mul_sub, mul_sub, sub_eq_zero] at hm'
-  calc a ^ k * (a ^ n₂ * ((m : A) * g₁)) = (m : A) * (a ^ k * (a ^ n₂ * g₁)) := by ring
-    _ = (m : A) * (a ^ k * (a ^ n₁ * g₂)) := hm'
-    _ = a ^ k * (a ^ n₁ * ((m : A) * g₂)) := by ring
-
-theorem isLocalization (ha : a ∈ I) (φ : D →ₐ[A] D') :
-    @IsLocalization _ _ (Algebra.algebraMapSubmonoid D M) D' _ φ.toRingHom.toAlgebra := by
-  let : Algebra D D' := φ.toRingHom.toAlgebra
-  have hφ : ∀ x : D, algebraMap D D' x = φ x := fun _ => rfl
-  refine (isLocalization_iff _ _).2 ⟨?_, ?_, ?_⟩
+theorem chart_map_isLocalization (φ : D →ₐ[A] E) :
+    @IsLocalization _ _ (Algebra.algebraMapSubmonoid D M) E _ φ.toRingHom.toAlgebra := by
+  let : Algebra D E := φ.toRingHom.toAlgebra
+  refine (isLocalization_iff _ _).mpr ⟨?_, ?_, ?_⟩
   · rintro ⟨_, m, hm, rfl⟩
-    rw [hφ]
-    exact map_units I a M A' φ ⟨m, hm⟩
+    change IsUnit (φ (algebraMap A D m))
+    rw [φ.commutes, IsScalarTower.algebraMap_apply A B E]
+    exact (IsLocalization.map_units B (⟨m, hm⟩ : M)).map (algebraMap B E)
   · intro y
-    obtain ⟨x, m, hxm⟩ := surj I a M A' ha φ y
-    exact ⟨⟨x, ⟨algebraMap A D (m : A), m, m.2, rfl⟩⟩, by rw [hφ, hφ]; exact hxm⟩
-  · intro x₁ x₂ hx
-    rw [hφ, hφ] at hx
-    exact exists_of_eq I a M A' ha φ x₁ x₂ hx
+    obtain ⟨n, b, hb, eq⟩ := exists_numerator (I.map f) (f a) y
+    rw [← Set.image_singleton («f» := f), ← Ideal.map_span, ← Ideal.map_sup, ← Ideal.map_pow] at hb
+    obtain ⟨⟨⟨r, hr⟩, m⟩, hm⟩ := (IsLocalization.mem_map_algebraMap_iff M B).mp hb
+    obtain ⟨x, hx⟩ := numerator_lift I a hr
+    refine ⟨⟨x, ⟨algebraMap A D m, m, m.property, rfl⟩⟩, ?_⟩
+    change y * φ (algebraMap A D m) = φ x
+    apply IsSMulRegular.pow n (regular_target I a B)
+    change a ^ n • (y * φ (algebraMap A D m)) = a ^ n • φ x
+    have clear : a ^ n • y = algebraMap B E b := by
+      rw [← algebraMap_smul B, map_pow, eq]
+    rw [← smul_mul_assoc, clear, ← map_smul, hx, φ.commutes, φ.commutes,
+      IsScalarTower.algebraMap_apply A B E, IsScalarTower.algebraMap_apply A B E,
+      ← map_mul]
+    exact congrArg (algebraMap B E) hm
+  · intro x y h
+    have diff : φ (x - y) = 0 := by rw [map_sub, sub_eq_zero]; exact h
+    obtain ⟨n, hn⟩ := (chart_map_eq_zero_iff I a B φ _).mp diff
+    let L := Localization (Algebra.algebraMapSubmonoid D M)
+    have le : (RingHom.ker f).map (algebraMap A D) ≤ RingHom.ker (algebraMap D L) := by
+      apply Ideal.map_le_iff_le_comap.mpr
+      intro r hr
+      obtain ⟨m, hm⟩ := (IsLocalization.map_eq_zero_iff M B r).mp (RingHom.mem_ker.mp hr)
+      rw [Ideal.mem_comap]
+      apply RingHom.mem_ker.mpr
+      apply (IsLocalization.map_eq_zero_iff (Algebra.algebraMapSubmonoid D M) L _).mpr
+      exact ⟨⟨algebraMap A D m, m, m.property, rfl⟩, by rw [← map_mul, hm, map_zero]⟩
+    obtain ⟨c, hc⟩ := (IsLocalization.map_eq_zero_iff (Algebra.algebraMapSubmonoid D M) L _).mp
+      (RingHom.mem_ker.mp (le hn))
+    refine ⟨c, ?_⟩
+    apply sub_eq_zero.mp
+    rw [← mul_sub]
+    apply IsSMulRegular.pow n
+      (BasicProps.isSMulRegular I a)
+    change a ^ n • ((c : D) * (x - y)) = a ^ n • (0 : D)
+    rw [smul_zero, ← mul_smul_comm]
+    exact hc
 
-end LocalizationCompat
-end AffineDilatation
+end
 
-theorem _root_.AffineDilatation.exists_algHom_isLocalization_map
-    {A : Type u} [CommRing A] (I : Ideal A) (a : A) (ha : a ∈ I)
+theorem exists_algHom_isLocalization_map
+    {A : Type u} [CommRing A] (I : Ideal A) (a : A) (_ha : a ∈ I)
     (M : Submonoid A) (A' : Type v) [CommRing A'] [Algebra A A'] [IsLocalization M A'] :
     ∃ φ : AffineDilatation.Ring I a →ₐ[A]
         AffineDilatation.Ring (I.map (algebraMap A A')) (algebraMap A A' a),
       @IsLocalization _ _ (Algebra.algebraMapSubmonoid (AffineDilatation.Ring I a) M)
         (AffineDilatation.Ring (I.map (algebraMap A A')) (algebraMap A A' a)) _
         φ.toRingHom.toAlgebra := by
-  obtain ⟨φ⟩ := AffineDilatation.LocalizationCompat.nonempty_algHom I a A' ha
-  exact ⟨φ, AffineDilatation.LocalizationCompat.isLocalization I a M A' ha φ⟩
+  obtain ⟨φ⟩ := nonempty_chart_map I a A'
+  exact ⟨φ, chart_map_isLocalization I a M A' φ⟩
 
-end DilatationLocalization
-end NOSProofs
-end AbelianVarieties
-end
+end AffineDilatation

@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_finrank_adjoin_eq_card_of_mul_mem_span_of_fractions.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -20,147 +14,37 @@ public import Mathlib.Tactic.Choose
 public import Mathlib.Tactic.Ring.RingNF
 public import Mathlib.Tactic.FieldSimp
 
-/-!
-# Finrank adjoin eq card of mul mem span of fractions
+public import Mathlib.RingTheory.TensorProduct.Finite
+import Mathlib.Algebra.Algebra.Operations
+
+/-! # Degree from a multiplicatively closed span
+
+In a finite dimensional space closed under products, multiplication by a nonzero
+denominator hits the numerator. This gives the desired quotient in one step.
 -/
 
-@[expose] public section
+public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.FunctionFields.Proofs.Finrank_adjoin_eq_card_of_mul_mem_span_of_fractions
-
-open Polynomial
+open Polynomial IntermediateField
+open scoped IntermediateField.algebraAdjoinAdjoin
 
 universe u v
 
 namespace AlgebraicCurve
-namespace FinrankOrder
 
-variable {k : Type u} {E : Type v} [Field k] [Field E] [Algebra k E] {n : ℕ}
-  (y : E) (s : Fin n → E)
+private theorem mem_of_mul_mem_finite_span {L E : Type*} [Field L] [Field E] [Algebra L E]
+    (W : Submodule L E) [Module.Finite L W] (closed : W * W ≤ W)
+    {z d : E} (hd : d ∈ W) (hne : d ≠ 0) (hz : z * d ∈ W) : z ∈ W := by
+  let T : W →ₗ[L] W := (Algebra.lmul L E d).restrict
+    (p := W) (q := W) (fun _ hw => closed (Submodule.mul_mem_mul hd hw))
+  have inj : Function.Injective T := fun _ _ h =>
+    Subtype.ext (mul_left_cancel₀ hne (congrArg Subtype.val h))
+  obtain ⟨w, hw⟩ := LinearMap.surjective_of_injective inj ⟨z * d, hz⟩
+  have eq : d * (w : E) = z * d := congrArg Subtype.val hw
+  rw [mul_comm z d] at eq
+  exact (mul_left_cancel₀ hne eq) ▸ w.property
 
-theorem aeval_mem_adjoin (c : k[X]) :
-    Polynomial.aeval y c ∈ IntermediateField.adjoin k ({y} : Set E) := by
-  refine IntermediateField.algebra_adjoin_le_adjoin k _ ?_
-  rw [Algebra.adjoin_singleton_eq_range_aeval]
-  exact ⟨c, rfl⟩
-
-theorem linearIndependent_algebraAdjoin
-    (hind : ∀ c : Fin n → k[X], ∑ i, Polynomial.aeval y (c i) * s i = 0 → c = 0) :
-    LinearIndependent (Algebra.adjoin k ({y} : Set E)) s := by
-  rw [Fintype.linearIndependent_iff]
-  intro g hsum i
-  have hg : ∀ i, ∃ p : k[X], Polynomial.aeval y p = (g i : E) := fun i => by
-    have h : (g i : E) ∈ (Polynomial.aeval (R := k) y).range := by
-      rw [← Algebra.adjoin_singleton_eq_range_aeval]; exact (g i).2
-    exact (AlgHom.mem_range _).1 h
-  choose p hp using hg
-  have hsum' : ∑ i, Polynomial.aeval y (p i) * s i = 0 := by
-    rw [← hsum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [hp i, Subalgebra.smul_def, smul_eq_mul]
-  have := congrFun (hind p hsum') i
-  apply Subtype.ext
-  change (g i : E) = 0
-  rw [← hp i, this, Pi.zero_apply, map_zero]
-
-open scoped IntermediateField.algebraAdjoinAdjoin in
-theorem linearIndependent_adjoin
-    (hind : ∀ c : Fin n → k[X], ∑ i, Polynomial.aeval y (c i) * s i = 0 → c = 0) :
-    LinearIndependent (IntermediateField.adjoin k ({y} : Set E)) s :=
-  (LinearIndependent.iff_fractionRing (Algebra.adjoin k ({y} : Set E))
-    (IntermediateField.adjoin k ({y} : Set E))).mp (linearIndependent_algebraAdjoin y s hind)
-
-theorem mul_mem_span
-    (hmul : ∀ i j, ∃ c : Fin n → k[X], s i * s j = ∑ l, Polynomial.aeval y (c l) * s l)
-    {a b : E}
-    (ha : a ∈ Submodule.span (IntermediateField.adjoin k ({y} : Set E)) (Set.range s))
-    (hb : b ∈ Submodule.span (IntermediateField.adjoin k ({y} : Set E)) (Set.range s)) :
-    a * b ∈ Submodule.span (IntermediateField.adjoin k ({y} : Set E)) (Set.range s) := by
-  set K₀ := IntermediateField.adjoin k ({y} : Set E)
-  obtain ⟨α, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun K₀).mp ha
-  obtain ⟨β, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun K₀).mp hb
-  rw [Finset.sum_mul]
-  refine Submodule.sum_mem _ fun i _ => ?_
-  rw [Finset.mul_sum]
-  refine Submodule.sum_mem _ fun j _ => ?_
-  have : α i • s i * (β j • s j) = (α i * β j) • (s i * s j) := by
-    simp only [IntermediateField.smul_def, smul_eq_mul, IntermediateField.coe_mul]
-    ring
-  rw [this]
-  refine Submodule.smul_mem _ _ ?_
-  obtain ⟨c, hc⟩ := hmul i j
-  rw [hc]
-  refine Submodule.sum_mem _ fun l _ => ?_
-  have : Polynomial.aeval y (c l) * s l = (⟨Polynomial.aeval y (c l), aeval_mem_adjoin y (c l)⟩ :
-    K₀) • s l := by
-    rw [IntermediateField.smul_def, smul_eq_mul]
-  rw [this]
-  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨l, rfl⟩)
-
-theorem span_eq_top
-    (hmul : ∀ i j, ∃ c : Fin n → k[X], s i * s j = ∑ l, Polynomial.aeval y (c l) * s l)
-    (hfrac : ∀ z : E, ∃ cu cv : Fin n → k[X],
-      ∑ i, Polynomial.aeval y (cv i) * s i ≠ 0 ∧
-        z * ∑ i, Polynomial.aeval y (cv i) * s i = ∑ i, Polynomial.aeval y (cu i) * s i) :
-    Submodule.span (IntermediateField.adjoin k ({y} : Set E)) (Set.range s) = ⊤ := by
-  set K₀ := IntermediateField.adjoin k ({y} : Set E)
-  set W : Submodule K₀ E := Submodule.span K₀ (Set.range s) with hW
-  have hpolyW : ∀ c : Fin n → k[X], ∑ i, Polynomial.aeval y (c i) * s i ∈ W := by
-    intro c
-    refine Submodule.sum_mem _ fun i _ => ?_
-    have : Polynomial.aeval y (c i) * s i = (⟨Polynomial.aeval y (c i), aeval_mem_adjoin y (c i)⟩ :
-      K₀) • s i := by
-      rw [IntermediateField.smul_def, smul_eq_mul]
-    rw [this]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
-  have : FiniteDimensional K₀ W := FiniteDimensional.span_of_finite K₀ (Set.finite_range s)
-  have hsurj : ∀ v ∈ W, v ≠ 0 → ∀ w ∈ W, ∃ t ∈ W, v * t = w := by
-    intro v hv hv0 w hw
-    let φ : W →ₗ[K₀] W :=
-      { toFun := fun t => ⟨v * t, mul_mem_span y s hmul hv t.2⟩
-        map_add' := fun a b => by
-          apply Subtype.ext
-          exact mul_add v (a : E) b
-        map_smul' := fun c a => by
-          apply Subtype.ext
-          exact mul_smul_comm c v (a : E) }
-    have hinj : Function.Injective φ := by
-      intro a b hab
-      have : v * (a : E) = v * (b : E) := congrArg (fun z : W => (z : E)) hab
-      exact Subtype.ext (mul_left_cancel₀ hv0 this)
-    have hs : Function.Surjective φ := LinearMap.surjective_of_injective hinj
-    obtain ⟨t, ht⟩ := hs ⟨w, hw⟩
-    exact ⟨t, t.2, congrArg (fun z : W => (z : E)) ht⟩
-  rw [eq_top_iff]
-  rintro z -
-  obtain ⟨cu, cv, hv0, hz⟩ := hfrac z
-  set u := ∑ i, Polynomial.aeval y (cu i) * s i
-  set v := ∑ i, Polynomial.aeval y (cv i) * s i
-  have hu : u ∈ W := hpolyW cu
-  have hv : v ∈ W := hpolyW cv
-  obtain ⟨t₁, ht₁, hvt₁⟩ := hsurj v hv hv0 v hv
-  have h1 : t₁ = 1 := by
-    have : v * t₁ = v * 1 := by rw [hvt₁, mul_one]
-    exact mul_left_cancel₀ hv0 this
-  obtain ⟨t, ht, hvt⟩ := hsurj v hv hv0 t₁ ht₁
-  rw [h1] at hvt
-  have htinv : t = v⁻¹ := by
-    have := congrArg (fun w => v⁻¹ * w) hvt
-    simp only [← mul_assoc, inv_mul_cancel₀ hv0, one_mul, mul_one] at this
-    exact this
-  have hz' : z = u * t := by
-    rw [htinv]
-    field_simp
-    exact hz
-  rw [hz']
-  exact mul_mem_span y s hmul hu ht
-
-end AlgebraicCurve.FinrankOrder
-
-open AlgebraicCurve.FinrankOrder in
-theorem _root_.AlgebraicCurve.finrank_adjoin_eq_card_of_mul_mem_span_of_fractions
+theorem finrank_adjoin_eq_card_of_mul_mem_span_of_fractions
     {k : Type u} {E : Type v} [Field k] [Field E] [Algebra k E] {n : ℕ}
     (y : E) (s : Fin n → E)
     (hmul : ∀ i j, ∃ c : Fin n → k[X], s i * s j = ∑ l, Polynomial.aeval y (c l) * s l)
@@ -170,10 +54,66 @@ theorem _root_.AlgebraicCurve.finrank_adjoin_eq_card_of_mul_mem_span_of_fraction
         z * ∑ i, Polynomial.aeval y (cv i) * s i = ∑ i, Polynomial.aeval y (cu i) * s i) :
     FiniteDimensional (IntermediateField.adjoin k ({y} : Set E)) E ∧
       Module.finrank (IntermediateField.adjoin k ({y} : Set E)) E = n := by
-  have hli := linearIndependent_adjoin y s hind
-  have hsp := span_eq_top y s hmul hfrac
-  let b : Module.Basis (Fin n) (IntermediateField.adjoin k ({y} : Set E)) E :=
-    Module.Basis.mk hli (le_of_eq hsp.symm)
-  exact ⟨Module.Finite.of_basis b, by rw [Module.finrank_eq_card_basis b, Fintype.card_fin]⟩
-end AlgebraicCurves.FunctionFields.Proofs.Finrank_adjoin_eq_card_of_mul_mem_span_of_fractions
-end ProofImplementation
+  let L := k⟮y⟯
+  let W := Submodule.span L (Set.range s)
+  have inside (c : Fin n → k[X]) : ∑ i, aeval y (c i) * s i ∈ W := by
+    refine W.sum_mem fun i _ => ?_
+    have hi : aeval y (c i) ∈ L := by
+      apply IntermediateField.algebra_adjoin_le_adjoin
+      rw [Algebra.adjoin_singleton_eq_range_aeval]
+      exact ⟨c i, rfl⟩
+    exact W.smul_mem (⟨_, hi⟩ : L) (Submodule.subset_span ⟨i, rfl⟩)
+  have closed : W * W ≤ W := by
+    unfold W
+    rw [Submodule.span_mul_span, Submodule.span_le]
+    rintro _ ⟨_, ⟨i, rfl⟩, _, ⟨j, rfl⟩, rfl⟩
+    obtain ⟨c, eq⟩ := hmul i j
+    change s i * s j ∈ W
+    rw [eq]
+    exact inside c
+  have spans : ⊤ ≤ W := by
+    have : FiniteDimensional L W := FiniteDimensional.span_of_finite L (Set.finite_range s)
+    intro z _
+    obtain ⟨a, b, hne, eq⟩ := hfrac z
+    exact mem_of_mul_mem_finite_span W closed (inside b) hne (eq.symm ▸ inside a)
+  have independent : LinearIndependent L s := by
+    apply (LinearIndependent.iff_fractionRing (Algebra.adjoin k ({y} : Set E)) k⟮y⟯).mp
+    rw [Fintype.linearIndependent_iff]
+    intro a ha i
+    have mem (j) : (a j).val ∈ (aeval y : k[X] →ₐ[k] E).range := by
+      rw [← Algebra.adjoin_singleton_eq_range_aeval]
+      exact (a j).property
+    choose c hc using mem
+    have vanishes : c = 0 := by
+      apply hind
+      refine Eq.trans ?_ ha
+      exact Finset.sum_congr rfl fun j _ => congrArg (· * s j) (hc j)
+    apply Subtype.ext
+    rw [← hc i, vanishes, Pi.zero_apply, map_zero]
+    rfl
+  let basis := Module.Basis.mk independent spans
+  exact ⟨Module.Finite.of_basis basis,
+    (Module.finrank_eq_card_basis basis).trans (Fintype.card_fin n)⟩
+
+open scoped TensorProduct in
+/-- After a finite algebra is extended to a field, its image in a field
+is closed under division. In particular it contains the field generated by
+the original images, even over a smaller field of constants. -/
+theorem tensor_surjective_of_adjoin_range_eq_top
+    {R S k A B : Type*} [CommRing R] [CommRing S] [Field k] [Field A] [Field B]
+    [Algebra R S] [Module.Finite R S] [Algebra R A] [Algebra k A] [Algebra k B]
+    [Algebra A B] [IsScalarTower k A B]
+    (m : A ⊗[R] S →ₐ[A] B) {g : S → B} (unit : ∀ y, m ((1 : A) ⊗ₜ[R] y) = g y)
+    (full : IntermediateField.adjoin k (Set.range g) = ⊤) :
+    Function.Surjective m := by
+  have : Module.Finite A m.range :=
+    Module.Finite.of_surjective m.rangeRestrict.toLinearMap m.rangeRestrict_surjective
+  let M := Algebra.IsAlgebraic.toIntermediateField m.range
+  have le : (⊤ : IntermediateField k B) ≤ M.restrictScalars k := by
+    rw [← full]
+    apply IntermediateField.adjoin_le_iff.mpr
+    rintro _ ⟨y, rfl⟩
+    exact ⟨(1 : A) ⊗ₜ[R] y, unit y⟩
+  exact fun z => le (show z ∈ (⊤ : IntermediateField k B) from IntermediateField.mem_top)
+
+end AlgebraicCurve

@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_HilbertFunctor_mem_of_forall_exists_X_pow_mul_mem_of_forall_mem_iff_app_awayToSection_eq_zero.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -18,66 +12,74 @@ public import Mathlib.Tactic.Ring.RingNF
 public import Nyll.SchemeTheory.ProjectiveSpace.Basic
 public import Nyll.AlgebraicCurves.Hilbert.Functor.Basic
 public import Nyll.SchemeTheory.RingTheory.Polynomial.Macaulay
+public import Nyll.SchemeTheory.Affine.WeilRestriction.ProjectiveUnitCharts
 
-/-!
-# mem of forall exists X pow mul mem of forall mem iff app away To Section eq zero
--/
+/-! # Homogeneous equations on normalized affine charts -/
 
 @[expose] public section
 
-universe u
-
-section ProofImplementation
-
 namespace AlgebraicGeometry.HilbertFunctor
 
-open _root_.MvPolynomial _root_.CategoryTheory _root_.CategoryTheory.Limits _root_.AlgebraicGeometry
-  AlgebraicGeometry.HilbertFunctor
+open MvPolynomial CategoryTheory
+
 attribute [local instance] MvPolynomial.gradedAlgebra
 
-theorem mem_of_forall_exists_X_pow_mul_mem_of_forall_mem_iff_app_awayToSection_eq_zero
-    (n : ℕ) (k : Type u) [Field k]
-    (Zk : Scheme.{u}) (ιk : Zk ⟶ Proj (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) k))
-    (I : Ideal (MvPolynomial (Fin (n + 1)) k))
-    (hZ : ∀ (d : ℕ) (F : MvPolynomial (Fin (n + 1)) k) (hF : F.IsHomogeneous d),
-          (F ∈ I ↔ ∀ i : Fin (n + 1),
-            (ιk.app (Proj.basicOpen (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) k)
-              (MvPolynomial.X i)))
-              (Proj.awayToSection (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) k)
-                (MvPolynomial.X i)
-                (HomogeneousLocalization.mk
-                  { deg := d
-                    num := ⟨F, (MvPolynomial.mem_homogeneousSubmodule d F).mpr hF⟩
-                    den := ⟨MvPolynomial.X i ^ d, (MvPolynomial.mem_homogeneousSubmodule d _).mpr
-                      (MvPolynomial.isHomogeneous_X_pow i d)⟩
-                    den_mem := ⟨d, rfl⟩ })) = 0))
-    (d : ℕ) (F : MvPolynomial (Fin (n + 1)) k) (hF : F.IsHomogeneous d)
-    (hsat : ∀ i : Fin (n + 1), ∃ N : ℕ, MvPolynomial.X i ^ N * F ∈ I) :
-    F ∈ I := by
-  rw [hZ d F hF]
-  intro i
-  obtain ⟨N, hN⟩ := hsat i
-  have hG : (X i ^ N * F).IsHomogeneous (N + d) := (MvPolynomial.isHomogeneous_X_pow i N).mul hF
-  have h := (hZ (N + d) (X i ^ N * F) hG).mp hN i
-  have heq : (HomogeneousLocalization.mk
-      { deg := N + d
-        num := ⟨X i ^ N * F, (MvPolynomial.mem_homogeneousSubmodule (N + d) _).mpr hG⟩
-        den := ⟨MvPolynomial.X i ^ (N + d), (MvPolynomial.mem_homogeneousSubmodule (N + d) _).mpr
-          (MvPolynomial.isHomogeneous_X_pow i (N + d))⟩
-        den_mem := ⟨N + d, rfl⟩ } : HomogeneousLocalization.Away (MvPolynomial.homogeneousSubmodule
-          (Fin (n + 1)) k) (X i))
-      = (HomogeneousLocalization.mk
-      { deg := d
-        num := ⟨F, (MvPolynomial.mem_homogeneousSubmodule d F).mpr hF⟩
-        den := ⟨MvPolynomial.X i ^ d, (MvPolynomial.mem_homogeneousSubmodule d _).mpr
-          (MvPolynomial.isHomogeneous_X_pow i d)⟩
-        den_mem := ⟨d, rfl⟩ } : HomogeneousLocalization.Away (MvPolynomial.homogeneousSubmodule
-          (Fin (n + 1)) k) (X i)) := by
+universe u
+
+variable {n : ℕ} {k : Type u} [Field k] {Z : Scheme.{u}}
+
+local notation "𝒜" => homogeneousSubmodule (Fin (n + 1)) k
+
+/-- Pull back the polynomial after dividing each coordinate by the chart variable. -/
+noncomputable def chartEvaluation (ι : Z ⟶ Proj 𝒜) (i : Fin (n + 1)) :
+    MvPolynomial (Fin (n + 1)) k →+*
+      Z.presheaf.obj (Opposite.op (ι ⁻¹ᵁ (Proj.basicOpen 𝒜 (X i)))) :=
+  (Proj.awayToSection 𝒜 (X i) ≫ ι.app (Proj.basicOpen 𝒜 (X i))).hom.comp
+    (aeval (ProjSpace.ratio k n i)).toRingHom
+
+/-- Membership of homogeneous forms detected on all standard charts. -/
+abbrev ChartCriterion (ι : Z ⟶ Proj 𝒜) (I : Ideal (MvPolynomial (Fin (n + 1)) k)) : Prop :=
+  ∀ (d : ℕ) (F : MvPolynomial (Fin (n + 1)) k) (hF : F.IsHomogeneous d),
+    F ∈ I ↔ ∀ i : Fin (n + 1), ι.app (Proj.basicOpen 𝒜 (X i))
+      (Proj.awayToSection 𝒜 (X i) (HomogeneousLocalization.mk
+        { deg := d
+          num := ⟨F, hF⟩
+          den := ⟨X i ^ d, isHomogeneous_X_pow i d⟩
+          den_mem := ⟨d, rfl⟩ })) = 0
+
+theorem chartCriterion_iff (ι : Z ⟶ Proj 𝒜) (I : Ideal (MvPolynomial (Fin (n + 1)) k)) :
+    ChartCriterion ι I ↔ ∀ d (F : MvPolynomial (Fin (n + 1)) k), F.IsHomogeneous d →
+      (F ∈ I ↔ ∀ i, chartEvaluation ι i F = 0) := by
+  unfold ChartCriterion
+  refine forall_congr' fun d => forall_congr' fun F => forall_congr' fun hF => ?_
+  refine iff_congr Iff.rfl (forall_congr' fun i => ?_)
+  have eq : aeval (ProjSpace.ratio k n i) F =
+      (HomogeneousLocalization.mk
+        { deg := d
+          num := ⟨F, hF⟩
+          den := ⟨X i ^ d, isHomogeneous_X_pow i d⟩
+          den_mem := ⟨d, rfl⟩ } : HomogeneousLocalization.Away 𝒜 (X i)) := by
+    rw [SchemeTheory.Affine.ProjectiveUnitCharts.aeval_ratio_of_isHomogeneous i F hF]
     apply HomogeneousLocalization.val_injective
-    rw [HomogeneousLocalization.val_mk, HomogeneousLocalization.val_mk, Localization.mk_eq_mk_iff,
-      Localization.r_iff_exists]
-    exact ⟨1, by simp only [OneMemClass.coe_one, one_mul]; ring⟩
-  rw [← heq]
-  exact h
+    rw [HomogeneousLocalization.Away.val_mk, HomogeneousLocalization.val_mk]
+  rw [← eq]
+  exact Iff.rfl
+
+theorem mem_of_forall_exists_X_pow_mul_mem_of_forall_mem_iff_app_awayToSection_eq_zero
+    (n : ℕ) (k : Type u) [Field k] (Zk : Scheme.{u})
+    (ιk : Zk ⟶ Proj (homogeneousSubmodule (Fin (n + 1)) k))
+    (I : Ideal (MvPolynomial (Fin (n + 1)) k)) (hZ : ChartCriterion ιk I)
+    (d : ℕ) (F : MvPolynomial (Fin (n + 1)) k) (hF : F.IsHomogeneous d)
+    (hsat : ∀ i, ∃ N : ℕ, X i ^ N * F ∈ I) : F ∈ I := by
+  have test := (chartCriterion_iff ιk I).mp hZ
+  refine (test d F hF).mpr fun i => ?_
+  obtain ⟨r, hr⟩ := hsat i
+  have unit : chartEvaluation ιk i (X i) = 1 := by
+    change (Proj.awayToSection (homogeneousSubmodule (Fin (n + 1)) k) (X i) ≫
+      ιk.app (Proj.basicOpen (homogeneousSubmodule (Fin (n + 1)) k) (X i))).hom
+      (aeval (ProjSpace.ratio k n i) (X i)) = 1
+    rw [aeval_X, ProjSpace.ratio_self, map_one]
+  have vanish := (test (r + d) _ ((isHomogeneous_X_pow i r).mul hF)).mp hr i
+  rwa [map_mul, map_pow, unit, one_pow, one_mul] at vanish
+
 end AlgebraicGeometry.HilbertFunctor
-end ProofImplementation

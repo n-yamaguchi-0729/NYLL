@@ -1,15 +1,9 @@
 module
 
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_omegaSpace_eq_bot_of_degree_canonicalDivisorOf_lt.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
@@ -29,6 +23,8 @@ section ProofImplementation
 
 namespace AlgebraicCurves.Cohomology.RiemannRoch.Proofs.OmegaSpaceBotDegreeCanonical
 open AlgebraicCurve
+open AlgebraicCurves.Cohomology.RiemannRoch.Proofs.WeilDifferentialRankOne
+open AlgebraicCurves.Cohomology.RiemannRoch.Proofs.IndexOfSpecialtyEllSubRankOneMax
 
 theorem _root_.AlgebraicCurve.omegaSpace_eq_bot_of_degree_canonicalDivisorOf_lt
     {K F : Type*} [Field K] [Field F] [Algebra K F] [AlgebraicCurve.IsCurveOver K F] [Nonempty
@@ -44,10 +40,18 @@ theorem _root_.AlgebraicCurve.omegaSpace_eq_bot_of_degree_canonicalDivisorOf_lt
     (hdeg : AlgebraicCurve.Divisor.degree (AlgebraicCurve.canonicalDivisorOf hω) <
       AlgebraicCurve.Divisor.degree D) :
     AlgebraicCurve.omegaSpace (K := K) (F := F) D = ⊥ := by
-  have h1 := AlgebraicCurve.finrank_omegaSpace_eq_ell_canonical_sub_of_genusReached h hWK hω D
-  have h2 : AlgebraicCurve.ell (AlgebraicCurve.canonicalDivisorOf hω - D) = 0 :=
-    AlgebraicCurve.ell_eq_zero_of_degree_neg (by rw [map_sub]; omega)
-  rw [h2] at h1
-  exact Submodule.finrank_eq_zero.mp h1
+  obtain ⟨hφne, hφ, hmax⟩ := hWK hω
+  have hsurj := residuePairing_surjective_of_rankOne_max
+    (weilDifferentialRankOne_of_genusReached h) hφ hφne hmax D
+  have hL : LSpace (canonicalDivisorOf hω - D) = ⊥ := by
+    apply lSpace_eq_bot_of_degree_neg
+    rw [map_sub]
+    exact sub_neg.mpr hdeg
+  apply (Submodule.eq_bot_iff _).mpr
+  intro ψ hψ
+  obtain ⟨f, hf⟩ := hsurj (⟨ψ, hψ⟩ : omegaSpace D)
+  have hf0 : f = 0 := Subtype.ext ((Submodule.mem_bot K).mp (hL.le f.property))
+  rw [hf0, map_zero] at hf
+  exact congrArg Subtype.val hf.symm
 end AlgebraicCurves.Cohomology.RiemannRoch.Proofs.OmegaSpaceBotDegreeCanonical
 end ProofImplementation

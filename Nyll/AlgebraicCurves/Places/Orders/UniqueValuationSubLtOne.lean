@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_existsUnique_valuation_sub_lt_one_of_constantFieldExtension.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,8 +10,12 @@ public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
 public import Nyll.AlgebraicCurves.Places.Orders.EqValuationSubLtOne
 
-/-!
-# Place exists Unique valuation sub lt one of constant Field Extension
+import Nyll.AlgebraicCurves.Places.Evaluation.Evaluation
+
+/-! # Recovering a centre by regular evaluation
+
+The restricted field map lands in the local ring by hypothesis. Its
+composite with evaluation gives the centre as a map of algebras.
 -/
 
 @[expose] public section
@@ -67,39 +65,17 @@ theorem exists_centre_of_forall_mem [IsAlgClosed E] [IsCurveOver E FE] (P : Plac
     (hP : ∀ f : F, algebraMap F FE f ∈ P.toValuationSubring) :
     ∃ e : F →ₐ[K] E, ∀ f : F,
       P.toValuationSubring.valuation (algebraMap F FE f - algebraMap E FE (e f)) < 1 := by
-  classical
-  have : Module.Finite E P.ResidueField := IsCurveOver.finiteResidue P
-  have : Algebra.IsIntegral E P.ResidueField := Algebra.IsIntegral.of_finite E P.ResidueField
-  have hbij : Function.Bijective (algebraMap E P.ResidueField) :=
-    IsAlgClosed.algebraMap_bijective_of_isIntegral
-  let ρ : E ≃+* P.ResidueField := RingEquiv.ofBijective (algebraMap E P.ResidueField) hbij
-  let ι : F →+* P.toValuationSubring := (algebraMap F FE).codRestrict P.toValuationSubring hP
-  let r : F →+* P.ResidueField := (IsLocalRing.residue P.toValuationSubring).comp ι
-  have hρ : ∀ c : E, ρ c = IsLocalRing.residue _ (algebraMap E P.toValuationSubring c) :=
-    fun c => rfl
-  have hr : ∀ a : K, r (algebraMap K F a) = ρ (algebraMap K E a) := by
-    intro a
-    rw [hρ]
-    change IsLocalRing.residue _ (ι (algebraMap K F a)) = _
-    congr 1
-    apply Subtype.ext
-    change algebraMap F FE (algebraMap K F a) = (algebraMap E P.toValuationSubring _ : FE)
-    rw [Place.coe_algebraMap, ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
-  let e : F →ₐ[K] E :=
-    { ρ.symm.toRingHom.comp r with
+  have rational := P.isRational_iff_deg_eq_one.mpr (IsCurveOver.deg_eq_one_of_isAlgClosed P)
+  let image : F →+* P.toValuationSubring := (algebraMap F FE).codRestrict P.toValuationSubring hP
+  let centre : F →ₐ[K] E :=
+    { (P.regularEvaluation rational).comp image with
       commutes' := fun a => by
-        change ρ.symm (r (algebraMap K F a)) = algebraMap K E a
-        rw [hr, RingEquiv.symm_apply_apply] }
-  refine ⟨e, fun f => ?_⟩
-  have he : ρ (e f) = r f := by
-    change ρ (ρ.symm (r f)) = r f
-    exact ρ.apply_symm_apply _
-  have hmem : (⟨algebraMap F FE f, hP f⟩ - algebraMap E P.toValuationSubring (e f) :
-      P.toValuationSubring) ∈ IsLocalRing.maximalIdeal P.toValuationSubring := by
-    rw [← IsLocalRing.residue_eq_zero_iff, map_sub, ← hρ, he, sub_eq_zero]
-    rfl
-  have := (ValuationSubring.valuation_lt_one_iff _ _).mp hmem
-  simpa [Place.coe_algebraMap] using this
+        change P.evalAt (algebraMap F FE (algebraMap K F a)) = algebraMap K E a
+        rw [← IsScalarTower.algebraMap_apply K F FE, IsScalarTower.algebraMap_apply K E FE,
+          P.evalAt_algebraMap] }
+  refine ⟨centre, fun f => ?_⟩
+  exact (ValuationSubring.valuation_lt_one_iff _ _).mp
+    (P.sub_evalAt_mem_maximalIdeal rational (hP f))
 
 end AlgebraicCurve.PointPlaceDictionary
 
@@ -118,12 +94,10 @@ theorem _root_.AlgebraicCurve.Place.existsUnique_valuation_sub_lt_one_of_constan
     (∀ P : Place E FE, (∀ f : F, algebraMap F FE f ∈ P.toValuationSubring) →
       ∃ e : F →ₐ[K] E, ∀ f : F,
         P.toValuationSubring.valuation (algebraMap F FE f - algebraMap E FE (e f)) < 1) := by
-  refine ⟨fun e => ?_, fun P hP => exists_centre_of_forall_mem P hP⟩
-  obtain ⟨P, hP⟩ :=
-    CentredPlaceRigidity.exists_centred
-      hfg hfgE hgen e
-  exact ⟨P, hP, fun Q hQ =>
-    Place.eq_of_forall_valuation_sub_lt_one_of_constantFieldExtension K F hfg E FE hfgE hgen e
-      Q P hQ hP⟩
+  refine ⟨fun e => ?_, fun P => exists_centre_of_forall_mem P⟩
+  exact existsUnique_of_exists_of_unique
+    (CentredPlaceRigidity.exists_centred hfg hfgE hgen e)
+    (Place.eq_of_forall_valuation_sub_lt_one_of_constantFieldExtension K F hfg E FE hfgE hgen e)
+
 end AlgebraicCurves.Places.Proofs.Place_existsUnique_valuation_sub_lt_one_of_constantFieldExtension
 end ProofImplementation

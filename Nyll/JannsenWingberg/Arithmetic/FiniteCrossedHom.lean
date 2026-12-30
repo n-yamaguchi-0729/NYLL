@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -46,16 +46,16 @@ private theorem finite_crossedHom_of_openSubgroup (p : ℕ) [Fact p.Prime]
       map_one' := by
         apply Multiplicative.toAdd.injective
         change coord (c.toFun 1) i = 0
-        rw [c.map_one, map_zero, Finsupp.zero_apply]
+        rw [c.map_one, map_zero, zero_apply]
       map_mul' := fun u v => by
         apply Multiplicative.toAdd.injective
         change coord (c.toFun (u.val * v.val)) i =
           coord (c.toFun u.val) i + coord (c.toFun v.val) i
-        rw [c.map_mul, hTriv u, map_add, Finsupp.add_apply]
+        rw [c.map_mul, hTriv u, map_add, add_apply]
       continuous_toFun :=
         (continuous_of_discreteTopology :
           Continuous fun a : A => Multiplicative.ofAdd (coord a i)).comp
-          (c.continuous_toFun.comp continuous_subtype_val) }
+          (c.continuous_toFun.comp continuous_subtypeVal) }
   let code (c : CrossedHom A) :
       (I → U →ₜ* Multiplicative (ZMod p)) × ((G ⧸ U.toSubgroup) → A) :=
     (character c, fun q => c.toFun q.out)
@@ -86,10 +86,10 @@ local notation "Kp" => ℚ_[p]
 local notation "Ωp" => SeparableClosure ℚ_[p]
 local notation "Gp" => Gal(Ωp/Kp)
 
-local instance : IsTopologicalGroup Gp :=
+local instance crossedHomGaloisIsTopologicalGroup : IsTopologicalGroup Gp :=
   inferInstanceAs (IsTopologicalGroup (InfiniteGalois.profiniteGalGrp Kp Ωp))
 
-local instance : CompactSpace Gp :=
+local instance crossedHomGaloisCompactSpace : CompactSpace Gp :=
   inferInstanceAs (CompactSpace (InfiniteGalois.profiniteGalGrp Kp Ωp))
 
 /-- Continuous crossed homomorphisms from the actual p-adic absolute Galois group

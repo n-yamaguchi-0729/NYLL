@@ -37,7 +37,7 @@ variable [CompactSpace G] [T2Space G] [TotallyDisconnectedSpace G]
 range of continuous transgression. -/
 noncomputable def degreeTwoQuotientTransgressionEquivInflationRange
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) G) :
-    (continuousCohomologyZModPLifted p (G ⧸ (U.1 : Subgroup G)) 2 ⧸
+    (continuousCohomologyZModPLifted p (G ⧸ (U.val : Subgroup G)) 2 ⧸
         LinearMap.range (continuousTransgressionLinearMap U)) ≃ₗ[ZMod p]
       degreeTwoInflationRange (p := p) U :=
   (Submodule.quotEquivOfEq _ _
@@ -48,7 +48,7 @@ omit [CompactSpace G] [T2Space G] [TotallyDisconnectedSpace G] in
 @[simp]
 theorem degreeTwoQuotientTransgressionEquivInflationRange_apply_mk
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) G)
-    (x : continuousCohomologyZModPLifted p (G ⧸ (U.1 : Subgroup G)) 2) :
+    (x : continuousCohomologyZModPLifted p (G ⧸ (U.val : Subgroup G)) 2) :
     degreeTwoQuotientTransgressionEquivInflationRange U
         (Submodule.Quotient.mk x) =
       ⟨degreeTwoInflationLinearMap U x,
@@ -61,7 +61,7 @@ inflation range have equal `ZMod p`-dimension. -/
 theorem finrank_degreeTwoQuotientTransgression_eq_inflationRange
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) G) :
     Module.finrank (ZMod p)
-        (continuousCohomologyZModPLifted p (G ⧸ (U.1 : Subgroup G)) 2 ⧸
+        (continuousCohomologyZModPLifted p (G ⧸ (U.val : Subgroup G)) 2 ⧸
           LinearMap.range (continuousTransgressionLinearMap U)) =
       Module.finrank (ZMod p) (degreeTwoInflationRange (p := p) U) :=
   (degreeTwoQuotientTransgressionEquivInflationRange U).finrank_eq

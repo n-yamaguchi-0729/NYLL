@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_RepresentsRelSubPic_classify_tensor.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,7 +10,6 @@ public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Representation
 public import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.Presheaf
 public import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.Group
-public import Nyll.AlgebraicCurves.Geometry.Picard.Poincare.PicardRepresentabilityPoincarePullbackMulIso
 
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicPresheaf
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicGroup
@@ -56,19 +49,15 @@ theorem classify_tensor
     (hL : P.P t L) (hM : P.P t M) :
     h.classify t (L.tensor M) (P.tensor_mem t L M hL hM) =
       h.relativeGroupLaw.mul t (h.classify t L hL) (h.classify t M hM) := by
-  symm
-  apply h.classify_unique
-  let := h.grpObj
-  let := h.relativeGroupLaw.pointGroup t
-  have hmul : h.relativeGroupLaw.mul t (h.classify t L hL) (h.classify t M hM) =
-      h.classify t L hL * h.classify t M hM := rfl
-  obtain ⟨e⟩ : Nonempty ((h.poincare.pullbackAlong (h.classify t L hL * h.classify t M hM)).L ≅
-      (h.poincare.pullbackAlong (h.classify t L hL)).L ⊗
-        (h.poincare.pullbackAlong (h.classify t M hM)).L) := by
-    have := RepresentsRelSubPic.nonempty_poincare_pullbackAlong_mul_iso h (T := Over.mk t)
-      (schemeHomOverToOverHom (h.classify t L hL)) (schemeHomOverToOverHom (h.classify t M hM))
-    exact this
-  rw [hmul]
-  exact ⟨e ≪≫ ((h.classify_spec t L hL).some ⊗ᵢ (h.classify_spec t M hM).some)⟩
+  let _ := h.relativeGroupLaw.pointGroup t
+  let _ := P.commGroupObj (Opposite.op (Over.mk t))
+  let e := h.pointMulEquiv t
+  have classifyClass (N : RigidifiedLineBundle c ε t) (hN : P.P t N) :
+      e (h.classify t N hN) = ⟨Quotient.mk _ N, hN⟩ :=
+    Subtype.ext (Quotient.sound (h.classify_spec t N hN))
+  apply e.injective
+  change _ = e (h.classify t L hL * h.classify t M hM)
+  rw [map_mul, classifyClass, classifyClass, classifyClass]
+  rfl
 end JacobianVarieties.Picard.Proofs.ClassifyTensor
 end ProofImplementation

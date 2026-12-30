@@ -39,20 +39,20 @@ theorem exists_eq_const_of_polynomialChart
     ∀ (V : P.C.Opens) (l : Spec (.of (Polynomial K)) ⟶ V),
       l ≫ V.ι = ProjSpace.projectiveLinePolynomialChart K →
       ∀ τ : SchemeHomOver (V.ι ≫ P.toBase) G.X.hom,
-        l ≫ τ.1 = Spec.map (CommRingCat.ofHom (Polynomial.C (R := K))) ≫
-          Spec.map (CommRingCat.ofHom (Polynomial.evalRingHom (0 : K))) ≫ l ≫ τ.1 →
+        l ≫ τ.val = Spec.map (CommRingCat.ofHom (Polynomial.C (R := K))) ≫
+          Spec.map (CommRingCat.ofHom (Polynomial.evalRingHom (0 : K))) ≫ l ≫ τ.val →
         ∃ a : SchemeHomOver (𝟙 (Spec (.of K))) G.X.hom,
-          τ.1 = (V.ι ≫ P.toBase) ≫ a.1 := by
+          τ.val = (V.ι ≫ P.toBase) ≫ a.val := by
   intro P V l hl τ hconst
-  let a := Spec.map (CommRingCat.ofHom (Polynomial.evalRingHom (0 : K))) ≫ l ≫ τ.1
+  let a := Spec.map (CommRingCat.ofHom (Polynomial.evalRingHom (0 : K))) ≫ l ≫ τ.val
   have hlbase : l ≫ (V.ι ≫ P.toBase) =
       Spec.map (CommRingCat.ofHom (algebraMap K (Polynomial K))) := by
     rw [← Category.assoc, hl]
     exact ProjSpace.projectiveLinePolynomialChart_comp_π K
   have ha : a ≫ G.X.hom = 𝟙 (Spec (.of K)) := by
-    change (Spec.map (CommRingCat.ofHom (Polynomial.evalRingHom (0 : K))) ≫ l ≫ τ.1) ≫
+    change (Spec.map (CommRingCat.ofHom (Polynomial.evalRingHom (0 : K))) ≫ l ≫ τ.val) ≫
       G.X.hom = _
-    rw [Category.assoc, Category.assoc, τ.2, hlbase, ← Spec.map_comp]
+    rw [Category.assoc, Category.assoc, τ.property, hlbase, ← Spec.map_comp]
     have hc : CommRingCat.ofHom (algebraMap K (Polynomial K)) ≫
         CommRingCat.ofHom (Polynomial.evalRingHom (0 : K)) = 𝟙 (CommRingCat.of K) := by
       apply CommRingCat.hom_ext
@@ -67,12 +67,12 @@ theorem exists_eq_const_of_polynomialChart
   have : Nonempty V := ⟨l (genericPoint (Spec (.of (Polynomial K))))⟩
   have : IsDominant l :=
     ⟨l.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace l⟩
-  have hbase : τ.1 ≫ G.X.hom = ((V.ι ≫ P.toBase) ≫ a) ≫ G.X.hom := by
-    rw [τ.2, Category.assoc, ha, Category.comp_id]
+  have hbase : τ.val ≫ G.X.hom = ((V.ι ≫ P.toBase) ≫ a) ≫ G.X.hom := by
+    rw [τ.property, Category.assoc, ha, Category.comp_id]
   refine ⟨⟨a, ha⟩, ?_⟩
   apply ext_of_isDominant_of_isSeparated G.X.hom hbase l
   calc
-    l ≫ τ.1 = Spec.map (CommRingCat.ofHom (Polynomial.C (R := K))) ≫ a := hconst
+    l ≫ τ.val = Spec.map (CommRingCat.ofHom (Polynomial.C (R := K))) ≫ a := hconst
     _ = (l ≫ (V.ι ≫ P.toBase)) ≫ a := by
       rw [hlbase, Polynomial.algebraMap_eq]
     _ = l ≫ ((V.ι ≫ P.toBase) ≫ a) := Category.assoc _ _ _

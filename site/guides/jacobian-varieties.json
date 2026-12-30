@@ -2,12 +2,12 @@
   "slug": "jacobian-varieties",
   "title": "Generalized Jacobians",
   "repository": "GeneralizedJacobianVarieties",
-  "summary": "Generalized Jacobians extend the Jacobian of a curve by recording boundary points with multiplicities. This library constructs them in Lean and develops their universal mapping properties.",
+  "summary": "Mapping properties of generalized Jacobians, the Weil pairing on torsion and reciprocal Frobenius eigenvalues.",
   "overview": [
     "The Jacobian turns the geometry of a smooth proper curve into an algebraic group by parametrizing degree-zero line bundles. A generalized Jacobian adds an effective divisor, called a modulus, which records boundary points with multiplicities. This extends the construction to the study of maps from open curves to commutative algebraic groups; the zero modulus recovers the ordinary Jacobian. Serre develops this theory in [Algebraic Groups and Class Fields](https://link.springer.com/book/10.1007/978-1-4612-1035-1).",
-    "This library constructs generalized Jacobians over arbitrary fields and formalizes their universal mapping properties: a morphism from an open curve admits a suitable modulus and factors uniquely through the associated Picard degree-one torsor. It also develops the ordinary Abel–Jacobi map, least conductors, and comparisons with curve cohomology. These constructions connect divisor and line-bundle geometry with maps to algebraic groups."
+    "This library constructs generalized Jacobians over arbitrary fields and formalizes their universal mapping properties: a morphism from an open curve admits a suitable modulus and factors uniquely through the associated Picard degree-one torsor. It also develops the ordinary Abel–Jacobi map, least conductors, and comparisons with curve cohomology. These constructions connect divisor and line-bundle geometry with maps to algebraic groups.",
+    "On prime-to-characteristic torsion the Weil pairing relates a Jacobian to its dual. Over finite fields a second duality appears in reciprocal eigenvalues of Frobenius on curve cohomology."
   ],
-  "scopeNote": "The generalized-Jacobian factorization is over arbitrary fields and constructs its modulus from the original map; uniqueness concerns the factor pair for the returned modulus. The conductor theorem uses an algebraically closed field. The cohomology formulas assume characteristic zero.",
   "references": [
     {
       "id": "milne-jacobian",
@@ -104,13 +104,12 @@
     },
     {
       "slug": "albanese-factorization",
-      "title": "Pointed maps from curves to abelian varieties factor uniquely through Abel–Jacobi",
+      "title": "Abel–Jacobi factorization and its uniqueness criterion",
       "kind": "theorem",
-      "summary": "Every pointed morphism from the curve to an abelian variety factors uniquely through the fixed Jacobian.",
+      "summary": "A pointed map to an abelian variety factors through an Abel–Jacobi map. A second theorem detects equality of two factorizations.",
       "statement": [
-        "Let $k$ be a field, let $C/k$ be smooth, proper, geometrically irreducible, and of relative dimension $1$, and choose $P\\in C(k)$. Let $A/k$ be a smooth proper geometrically irreducible group scheme. For a $k$-morphism $f:C\\to A$ with $f(P)=0$,",
-        "$$\\exists!\\,g:J_C\\longrightarrow A\\quad\\text{such that}\\quad f=g\\circ a_P.$$",
-        "The quantified $g$ in the cited declaration is a morphism in the category of schemes over $k$."
+        "The first theorem constructs an Abel–Jacobi morphism taking the marked point to zero and representing the point-minus-base-point class after scalar extension. Every pointed map to a smooth proper geometrically integral group scheme factors through this morphism over k.",
+        "The second theorem constructs an Abel–Jacobi morphism for which two morphisms to an abelian variety agree whenever both compositions give the same pointed map from the curve. The two declarations make their choices of Abel–Jacobi morphism explicitly."
       ],
       "history": [
         "The Albanese viewpoint characterizes a variety by its maps to abelian varieties. For a pointed curve, its Jacobian has this universal role. Milne treats this characterization in Section 6, alongside the duality theory of Jacobians."
@@ -120,9 +119,17 @@
       ],
       "lean": [
         {
-          "path": "Nyll/JacobianVarieties/JacobianChallenge.lean",
-          "name": "AlgebraicGeometry.JacobianChallenge.Jacobian.exists_unique_ofCurve_comp"
+          "path": "Nyll/JacobianVarieties/Albanese/AlbaneseFactorizationField.lean",
+          "name": "JacobianVarieties.Albanese.exists_abelJacobi_factorization_of_field"
+        },
+        {
+          "path": "Nyll/JacobianVarieties/Albanese/AbelJacobiMorphismDetectionField.lean",
+          "name": "AlgebraicGeometry.RelPicard.exists_abelJacobi_detects_pointed_factorizations_of_field",
+          "show": true
         }
+      ],
+      "hypotheses": [
+        "Let C be a smooth proper geometrically integral curve with a rational point over a field k. Fix a locally finite type representative of the algebraically trivial relative Picard functor with its Poincaré data. For the uniqueness criterion assume the representative is smooth, proper and geometrically connected."
       ]
     },
     {

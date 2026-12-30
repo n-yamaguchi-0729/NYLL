@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -143,14 +143,10 @@ theorem exists_integralMarkedFirstLayer_of_regularChart
       hChart ((0, 1), 0)
   have hPlaneS (x : S.toSubmodule) : ePlane ((0, 0), x) = x.val := by
     simpa only [zero_smul, zero_add] using hChart ((0, 0), x)
-  have hB₀ : B (κ.symm none) = ν := (hB none).trans (by
-    change ePlane (bProd (.inl (.inl PUnit.unit))) = ν
-    rw [hProd₀]
-    exact hPlane₀)
-  have hB₁ : B (κ.symm (some none)) = w := (hB (some none)).trans (by
-    change ePlane (bProd (.inl (.inr PUnit.unit))) = w
-    rw [hProd₁]
-    exact hPlane₁)
+  have hB₀ : B (κ.symm none) = ν :=
+    (hB none).trans ((congrArg ePlane hProd₀).trans hPlane₀)
+  have hB₁ : B (κ.symm (some none)) = w :=
+    (hB (some none)).trans ((congrArg ePlane hProd₁).trans hPlane₁)
   have hBS (i : Fin n) (δ : Δ) : B (κ.symm (some (some (i, δ)))) =
       (eS.symm (Finsupp.single i (MonoidAlgebra.single δ⁻¹ (1 : R)))).val := by
     rw [hB]
@@ -187,11 +183,7 @@ theorem exists_integralMarkedFirstLayer_of_regularChart
     cases o with
     | none => rw [h₀, hνa, Pi.single_eq_same]
     | some o =>
-        have hne : κ.symm (some o) ≠ κ.symm none := by
-          intro h
-          have he := κ.symm.injective h
-          cases he
-        rw [Pi.single_eq_of_ne hne]
+        rw [Pi.single_eq_of_ne (κ.symm.injective.ne (Option.some_ne_none o))]
         cases o with
         | none => exact (h₁ a).trans hwA
         | some i => exact (hReg i.1 i.2 a).trans (hSA _)
@@ -248,66 +240,17 @@ theorem exists_integralMarkedFirstLayer_of_regularChart
       rw [map_mul, map_inv,
         show π (s (π g)) = π g from DFunLike.congr_fun hs (π g), mul_inv_cancel]
       exact J.toSubgroup.one_mem⟩
-    have hg : g = z.val * s (π g) := by
-      change g = (g * (s (π g))⁻¹) * s (π g)
-      rw [mul_assoc, inv_mul_cancel, mul_one]
-    calc
-      r (MulAut.conjNormal g x) = r (MulAut.conjNormal (z.val * s (π g)) x) :=
-        congrArg (fun t : E => r (MulAut.conjNormal t x)) hg
-      _ = r (MulAut.conjNormal z.val (MulAut.conjNormal (s (π g)) x)) := by
-        rw [map_mul, MulAut.mul_apply]
-      _ = r (MulAut.conjNormal (s (π g)) x) := hInner z _
-  have hνConj (g : E) (x : Γ) :
-      (r (MulAut.conjNormal g x)).toAdd (κ.symm none) =
-        (r x).toAdd (κ.symm none) := by
-    calc
-      (r (MulAut.conjNormal g x)).toAdd (κ.symm none) =
-          (r (MulAut.conjNormal (s (π g)) x)).toAdd (κ.symm none) :=
-        congrArg (fun y : Multiplicative (Fin d → R) => y.toAdd (κ.symm none))
-          (hAmbient g x)
-      _ = ν (Additive.ofMul (MulAut.conjNormal (s (π g)) x)) := h₀ _
-      _ = (ρ (quotientProj J (π g))⁻¹ ν) (Additive.ofMul x) := hSection (π g) ν x
-      _ = ν (Additive.ofMul x) :=
-        congrArg (fun z : H => z (Additive.ofMul x))
-          (hνAction (quotientProj J (π g))⁻¹)
-      _ = (r x).toAdd (κ.symm none) := (h₀ x).symm
-  have hwConj (g : E) (x : Γ) :
-      (r (MulAut.conjNormal g x)).toAdd (κ.symm (some none)) =
-        (χ (quotientProj J (π g)) : R) * (r x).toAdd (κ.symm (some none)) := by
-    calc
-      (r (MulAut.conjNormal g x)).toAdd (κ.symm (some none)) =
-          (r (MulAut.conjNormal (s (π g)) x)).toAdd (κ.symm (some none)) :=
-        congrArg (fun y : Multiplicative (Fin d → R) =>
-          y.toAdd (κ.symm (some none))) (hAmbient g x)
-      _ = w (Additive.ofMul (MulAut.conjNormal (s (π g)) x)) := h₁ _
-      _ = (ρ (quotientProj J (π g))⁻¹ w) (Additive.ofMul x) := hSection (π g) w x
-      _ = ((χ (quotientProj J (π g)) : R) • w) (Additive.ofMul x) :=
-        congrArg (fun z : H => z (Additive.ofMul x)) (hwAction (quotientProj J (π g)))
-      _ = (χ (quotientProj J (π g)) : R) * w (Additive.ofMul x) := hSmul _ w x
-      _ = (χ (quotientProj J (π g)) : R) * (r x).toAdd (κ.symm (some none)) :=
-        congrArg (fun z : R => (χ (quotientProj J (π g)) : R) * z) (h₁ x).symm
-  have hRegConj (g : E) (i : Fin n) (δ : Δ) (x : Γ) :
-      (r (MulAut.conjNormal g x)).toAdd (κ.symm (some (some (i, δ)))) =
-        (r x).toAdd (κ.symm (some (some (i, δ * quotientProj J (π g))))) := by
-    calc
-      (r (MulAut.conjNormal g x)).toAdd (κ.symm (some (some (i, δ)))) =
-          (r (MulAut.conjNormal (s (π g)) x)).toAdd (κ.symm (some (some (i, δ)))) :=
-        congrArg (fun y : Multiplicative (Fin d → R) =>
-          y.toAdd (κ.symm (some (some (i, δ))))) (hAmbient g x)
-      _ = (eS.symm (Finsupp.single i (MonoidAlgebra.single δ⁻¹ (1 : R)))).val
-          (Additive.ofMul (MulAut.conjNormal (s (π g)) x)) := hReg i δ _
-      _ = (ρ (quotientProj J (π g))⁻¹
-          (eS.symm (Finsupp.single i (MonoidAlgebra.single δ⁻¹ (1 : R)))).val)
-            (Additive.ofMul x) := hSection (π g) _ x
-      _ = (eS.symm (Finsupp.single i
-          (MonoidAlgebra.single (δ * quotientProj J (π g))⁻¹ (1 : R)))).val
-            (Additive.ofMul x) :=
-        congrArg (fun z : H => z (Additive.ofMul x))
-          (hRegAction (quotientProj J (π g)) δ i)
-      _ = (r x).toAdd (κ.symm (some (some (i, δ * quotientProj J (π g))))) :=
-        (hReg i (δ * quotientProj J (π g)) x).symm
-  exact ⟨r, hr, integralFirstLayer_ker_eq_closedPowerCommutator Q r c hc,
-    h₀, h₁, hReg, hFrob, hνConj, hwConj, hRegConj, c, hc⟩
+    have hg : z.val * s (π g) = g := inv_mul_cancel_right g (s (π g))
+    refine (congrArg (fun t : E => r (MulAut.conjNormal t x)) hg.symm).trans ?_
+    rw [map_mul, MulAut.mul_apply, hInner]
+  refine ⟨r, hr, integralFirstLayer_ker_eq_closedPowerCommutator Q r c hc,
+    h₀, h₁, hReg, hFrob, ?_, ?_, ?_, c, hc⟩
+  · intro g x
+    rw [hAmbient, h₀, h₀, hSection, hνAction]
+  · intro g x
+    rw [hAmbient, h₁, h₁, hSection, hwAction, hSmul]
+  intro g i δ x
+  rw [hAmbient, hReg, hReg, hSection, hRegAction]
 
 end IntegralFirstLayer
 
@@ -349,12 +292,12 @@ theorem integralMarkedFirstLayer_relation_coefficients
       continuousH1ZModRestriction (p := (Q : ℕ)) r (finiteCoordinateCharacter i)
     let rel : (Fin d ⊕ P) → R :=
       Sum.elim (fun i => tr (integralBockstein Q (chars i)))
-        (fun t => tr (continuousH1CupClassLifted (chars t.1.1) (chars t.1.2)))
+        (fun t => tr (continuousH1CupClassLifted (chars t.val.1) (chars t.val.2)))
     (∀ i, chars i = c (LinearMap.proj i)) ∧
       chars i₀ = ν ∧ chars i₁ = w ∧
       (∀ i, rel (Sum.inl i) = tr (integralBockstein Q (c (LinearMap.proj i)))) ∧
       (∀ t : P, rel (Sum.inr t) =
-        b (c (LinearMap.proj t.1.1)) (c (LinearMap.proj t.1.2))) ∧
+        b (c (LinearMap.proj t.val.1)) (c (LinearMap.proj t.val.2))) ∧
       rel (Sum.inl i₀) = 0 ∧ rel (Sum.inl i₁) = 0 ∧
       ∀ hi : i₀ < i₁, rel (Sum.inr ⟨(i₀, i₁), hi⟩) = -1 := by
   intro ν w hEval h₀ h₁ chars rel
@@ -399,8 +342,8 @@ theorem integralMarkedFirstLayer_relation_coefficients
   · intro i
     exact congrArg (fun x : H => tr (integralBockstein Q x)) (hChars i)
   · intro t
-    exact (hCupClass (chars t.1.1) (chars t.1.2)).trans
-      (congrArg₂ (fun x y : H => b x y) (hChars t.1.1) (hChars t.1.2))
+    exact (hCupClass (chars t.val.1) (chars t.val.2)).trans
+      (congrArg₂ (fun x y : H => b x y) (hChars t.val.1) (hChars t.val.2))
   · change tr (integralBockstein Q (chars i₀)) = 0
     rw [hChar₀, hνB, map_zero]
   · change tr (integralBockstein Q (chars i₁)) = 0
@@ -681,9 +624,7 @@ local notation "R₂" => ZMod (p ^ 2)
 local notation "Γ[" π "," J "]" => (markedPreimage π J : Subgroup Gp)
 local notation "X[" h "," J "]" => (markedPreimage (tameProjection p h) J : Subgroup (Carrier p h))
 
-local instance : IsTopologicalGroup Gp :=
-  inferInstanceAs (IsTopologicalGroup
-    (InfiniteGalois.profiniteGalGrp ℚ_[p] (SeparableClosure ℚ_[p])))
+attribute [local instance] separableGaloisIsTopologicalGroup
 
 /-- The marked degree-one comparison dualizes to the prescribed arithmetic quotient.
 The scalar coordinates come from the unramified and evaluation-dual characters.
@@ -701,16 +642,16 @@ theorem exists_padic_scalarFirstLayerMatches_of_h1Equiv
     (hΦ : ∀ x, scalarRegularTargetProjection p q β (Φ x) = quotientProj J (tameProjection p h x))
     (η : T →* S) (hη : ∀ t, q (η t) = quotientProj J t)
     (hΦSec : ∀ t, Φ (tameSection p h t) = SemidirectProduct.inr (η t))
-    (heC : (eC (Multiplicative.ofAdd 1)).1 = η a.1)
+    (heC : (eC (Multiplicative.ofAdd 1)).val = η a.val)
     (e : ContinuousH1ZMod (p := p) (G := X[h,J]) ≃ₗ[R] ContinuousH1ZMod (p := p) (G := Γ[π,J])) :
     let Δ := T ⧸ J.toSubgroup
     letI : Finite Δ := quotientFinite J
     let aJ := markedTameSectionRestriction p π s hs J a
-    let aX : X[h,J] := ⟨tameSection p h a.1, by
-      change tameProjection p h (tameSection p h a.1) ∈ J.toSubgroup
-      rw [show tameProjection p h (tameSection p h a.1) = a.1 from
-        DFunLike.congr_fun (tameProjection_comp_tameSection p h) a.1]
-      exact a.2⟩
+    let aX : X[h,J] := ⟨tameSection p h a.val, by
+      change tameProjection p h (tameSection p h a.val) ∈ J.toSubgroup
+      rw [show tameProjection p h (tameSection p h a.val) = a.val from
+        DFunLike.congr_fun (tameProjection_comp_tameSection p h) a.val]
+      exact a.property⟩
     let r := markedScalarFirstMap p h J q β eC Φ hΦ
     let unram : Module.Dual R (R × (R × (Δ → R))) := LinearMap.fst R R (R × (Δ → R))
     let cycl := (LinearMap.fst R R (Δ → R)).comp (LinearMap.snd R R (R × (Δ → R)))

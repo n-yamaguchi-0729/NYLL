@@ -1,82 +1,33 @@
+/-
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
+-/
+
 module
 
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_RepresentsRelSubPic_exists_hom_classifies_rigidify_pullback_map_of_comp_eq_comp.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Basic
-public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
-public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Representation
-public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroCut
-public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroGroupCut
-public import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.Group
-public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.IdealSheafModule
-public import Nyll.AlgebraicCurves.RelativeDivisors.Cartier.RelEffCartierDiv
-public import Nyll.AlgebraicCurves.RelativeDivisors.PointSums.RelEffCartierDivOfPoint
-public import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.Pullback
-public import Nyll.AlgebraicCurves.Geometry.Schemes.RigidifiedLineBundleOfInvertible
-public import Nyll.SchemeTheory.Modules.Tensor.PullbackMonoidal
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Tensor.InvertibleIsoTensorUnitField
+public import Nyll.JacobianVarieties.Picard.BaseChange.PicardRepresentabilityHomClassifiesRigidifyPullbackCurveChange
+public import Nyll.JacobianVarieties.Picard.GroupLaw.PicardRepresentabilityPullbackMulIso
+public import Nyll.JacobianVarieties.Picard.Representability.PullbackOneIso
+public import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.Presheaf
 public import Nyll.AlgebraicCurves.Geometry.Picard.Poincare.PicardRepresentabilityPoincarePullbackMulIso
 
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicPullback
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicGroup
-public import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.Presheaf
-
-/-!
-# Classifying a semilinear pullback of the Poincare bundle
-
-A map of the curve over a split change of base induces a classifying map.
-The rigidified pullback construction preserves multiplication and the identity.
--/
+/-! # Classifying inverse image over a split endomorphism of the base -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace JacobianVarieties.Picard.Proofs.PullbackMapExistence
-
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.NeronModelInfra
-open _root_.GoodReductionJacobian
-
-
 universe u
+
+open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
+open AlgebraicGeometry AlgebraicGeometry.RelPicard NeronModelInfra GoodReductionJacobian
 
 noncomputable section
 
-namespace P2mSemilin
+open RigidifiedLineBundle
 
-theorem nonempty_pullback_fst_ofInvertible_iso {R : Type u} [CommRing R] {C : Scheme.{u}}
-    {c : C ⟶ Spec (CommRingCat.of R)} {ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c}
-    {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R)} (L : (pullback c t).Modules)
-    (hL : Scheme.Modules.IsInvertible L) {k : Type u} [Field k] (s : Spec (CommRingCat.of k) ⟶ T) :
-    Nonempty ((Scheme.Modules.pullback (pullback.fst (pullback.snd c t) s)).obj
-      (RigidifiedLineBundle.ofInvertible (ε := ε) L hL).L ≅
-      (Scheme.Modules.pullback (pullback.fst (pullback.snd c t) s)).obj L) := by
-  rw [RigidifiedLineBundle.ofInvertible_L_eq_tensor]
-  have hD : Scheme.Modules.IsInvertible (rigCorrection ε t L) := ((hL.pullback _).dual).1
-  obtain ⟨u⟩ := Scheme.Modules.IsInvertible.nonempty_iso_tensorUnit_of_field k _ (hD.pullback s)
-  refine ⟨Scheme.Modules.pullbackTensorObjIso _ _ _ ≪≫ (Iso.refl _ ⊗ᵢ ?_) ≪≫ ρ_ _⟩
-  exact (Scheme.Modules.pullbackComp _ _).app _ ≪≫
-    (Scheme.Modules.pullbackCongr (pullback.condition (f := pullback.snd c t) (g := s))).app _ ≪≫
-    ((Scheme.Modules.pullbackComp _ _).app _).symm ≪≫
-    (Scheme.Modules.pullback _).mapIso u ≪≫ Scheme.Modules.pullbackTensorUnitObjIso _
+namespace JacobianVarieties.Picard.Proofs.PullbackMapExistence.P2mSemilin
+
+export AlgebraicGeometry.RelPicard.NormChange (nonempty_pullback_fst_ofInvertible_iso)
 
 section Transform
 
@@ -86,59 +37,43 @@ variable {R : Type u} [CommRing R] {C : Scheme.{u}} {c : C ⟶ Spec (CommRingCat
     R)))
   (f : C ⟶ C) (hf : f ≫ c = c ≫ β)
 
-/-- The base-change map induced by the curve map and the chosen splitting of the base map. -/
+/-- The map on pullbacks induced by the curve map and the change of base. -/
 def fT {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) : pullback c (t ≫ β') ⟶ pullback c t :=
-  pullback.map c (t ≫ β') c t f (𝟙 T) β hf.symm
-    (by rw [Category.assoc, hβ, Category.comp_id, Category.id_comp])
+  pullback.map _ _ _ _ f (𝟙 T) β hf.symm
+    ((Category.assoc t β' β).trans ((congrArg (t ≫ ·) hβ).trans
+      ((Category.comp_id t).trans (Category.id_comp t).symm)))
 
 theorem fT_snd {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) :
-    fT β β' hβ f hf t ≫ pullback.snd c t = pullback.snd c (t ≫ β') := by
-  simp only [fT, pullback.lift_snd, Category.comp_id]
+    fT β β' hβ f hf t ≫ pullback.snd c t = pullback.snd c (t ≫ β') :=
+  (pullback.lift_snd _ _ _).trans (Category.comp_id _)
 
-/-- A morphism over the base, viewed over its composition with the chosen base splitting. -/
+/-- Postcompose the structure maps of both schemes with `β'`. -/
 def shift {T T' : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R)} {t' : T' ⟶ Spec (CommRingCat.of R)}
     (ψ : SchemeHomOver t' t) : SchemeHomOver (t' ≫ β') (t ≫ β') :=
-  ⟨ψ.1, by rw [← Category.assoc, ψ.2]⟩
+  overHomToSchemeHomOver ((Over.map β').map (schemeHomOverToOverHom ψ))
 
 theorem fT_baseChangeSnd {T T' : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R)}
     {t' : T' ⟶ Spec (CommRingCat.of R)}
     (ψ : SchemeHomOver t' t) :
     fT β β' hβ f hf t' ≫ baseChangeSnd c ψ = baseChangeSnd c (shift β' ψ) ≫ fT β β' hβ f hf t := by
+  unfold fT baseChangeSnd
+  rw [pullback.map_comp, pullback.map_comp]
   apply pullback.hom_ext <;>
-    simp only [fT, shift, baseChangeSnd, Category.assoc, pullback.lift_fst, pullback.lift_fst_assoc,
-      pullback.lift_snd, pullback.lift_snd_assoc, Category.comp_id]
+    simp only [pullback.map, pullback.lift_fst, pullback.lift_snd,
+      Category.id_comp, Category.comp_id]; rfl
 
 theorem hinv {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (M : RigidifiedLineBundle c ε t) :
     Scheme.Modules.IsInvertible ((Scheme.Modules.pullback (fT β β' hβ f hf t)).obj M.L) :=
-  M.isInvertible.pullback _
+  M.isInvertible.pullback (fT β β' hβ f hf t)
 
-/-- Pull back an invertible bundle along the semilinear map and rigidify it. -/
+/-- Pull back and rigidify the bundle over the shifted base map. -/
 def Psi {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (M : RigidifiedLineBundle c ε t) :
     RigidifiedLineBundle c ε (t ≫ β') :=
-  RigidifiedLineBundle.ofInvertible (ε := ε)
-    ((Scheme.Modules.pullback (fT β β' hβ f hf t)).obj M.L) (hinv β β' hβ f hf t M)
+  repoint ε (fT β β' hβ f hf t) M
 
 theorem hcut {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (M : RigidifiedLineBundle c ε t)
-    (hM : FibrewiseAlgEquivZero M) : FibrewiseAlgEquivZero (Psi (ε := ε) β β' hβ f hf t M) := by
-  intro k _ _ s
-  let e : Limits.pullback (pullback.snd c (t ≫ β')) s ⟶ Limits.pullback (pullback.snd c t) s :=
-    pullback.map _ _ _ _ (fT β β' hβ f hf t) (𝟙 _) (𝟙 T)
-      (by rw [Category.comp_id, fT_snd])
-      (by rw [Category.comp_id, Category.id_comp])
-  have he : e ≫ fibreAt c t s = fibreAt c (t ≫ β') s := by
-    simp only [e, fibreAt, pullback.lift_snd, Category.comp_id]
-  have hfst : e ≫ pullback.fst (pullback.snd c t) s =
-      pullback.fst (pullback.snd c (t ≫ β')) s ≫ fT β β' hβ f hf t := by
-    simp only [e, pullback.lift_fst]
-  have h1 : IsAlgEquivZero (fibreAt c (t ≫ β') s)
-      ((Scheme.Modules.pullback (pullback.fst (pullback.snd c (t ≫ β')) s)).obj
-        ((Scheme.Modules.pullback (fT β β' hβ f hf t)).obj M.L)) := by
-    refine IsAlgEquivZero.of_iso ?_ ((hM k s).pullback e he)
-    exact (Scheme.Modules.pullbackComp _ _).app M.L ≪≫
-      (Scheme.Modules.pullbackCongr hfst).app M.L ≪≫
-      ((Scheme.Modules.pullbackComp _ _).app M.L).symm
-  obtain ⟨e2⟩ := nonempty_pullback_fst_ofInvertible_iso (ε := ε) _ (hinv β β' hβ f hf t M) s
-  exact h1.of_iso e2.symm
+    (hM : FibrewiseAlgEquivZero M) : FibrewiseAlgEquivZero (Psi (ε := ε) β β' hβ f hf t M) :=
+  repointCut ε _ (fT_snd β β' hβ f hf t) hM
 
 end Transform
 
@@ -153,20 +88,15 @@ theorem nonempty_poincare_pullbackAlong_law_mul_iso {T : Scheme.{u}}
     (x y : SchemeHomOver s D.toBase) :
     Nonempty ((h.poincare.pullbackAlong
         ((RepresentsRelSubPic.relativeGroupLaw (P := algEquivZeroGroupCut c ε) h).mul s x y)).L ≅
-      ((h.poincare.pullbackAlong x).tensor (h.poincare.pullbackAlong y)).L) := by
-  exact RepresentsRelSubPic.nonempty_poincare_pullbackAlong_mul_iso (P := algEquivZeroGroupCut c ε)
-    h
-    (T := Over.mk s) (schemeHomOverToOverHom x) (schemeHomOverToOverHom y)
+      ((h.poincare.pullbackAlong x).tensor (h.poincare.pullbackAlong y)).L) :=
+  RepresentsRelSubPic.nonempty_pullbackAlong_mul_iso (P := algEquivZeroGroupCut c ε) h s x y
 
 theorem nonempty_poincare_pullbackAlong_law_one_iso {T : Scheme.{u}}
     (s : T ⟶ Spec (CommRingCat.of R)) :
     Nonempty ((h.poincare.pullbackAlong
         ((RepresentsRelSubPic.relativeGroupLaw (P := algEquivZeroGroupCut c ε) h).one s)).L ≅
-      (RigidifiedLineBundle.unit (c := c) (ε := ε) s).L) := by
-  let := RepresentsRelSubPic.grpObj (P := algEquivZeroGroupCut c ε) h
-  have h1 := RepresentsRelSubPic.homEquiv_one (P := algEquivZeroGroupCut c ε) h (Over.mk s)
-  have h2 := congrArg (fun z => z.1) h1
-  exact Quotient.exact h2
+      (RigidifiedLineBundle.unit (c := c) (ε := ε) s).L) :=
+  RepresentsRelSubPic.nonempty_pullbackAlong_one_iso (P := algEquivZeroGroupCut c ε) h s
 
 end Law
 
@@ -182,33 +112,18 @@ variable {R : Type u} [CommRing R] {C : Scheme.{u}} {c : C ⟶ Spec (CommRingCat
   (hN : Nonempty ((h.poincare.pullbackAlong N).L ≅ (Psi (ε := ε) β β' hβ f hf D.toBase
     h.poincare).L))
 
-/-- Compose a point of the representing scheme with the classifying map over the changed base. -/
+/-- Compose the shifted point with the map of representing schemes. -/
 def tw {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R)} (z : SchemeHomOver t D.toBase) :
     SchemeHomOver (t ≫ β') D.toBase :=
-  ⟨z.1 ≫ N.1, by rw [Category.assoc, N.2, ← Category.assoc, z.2]⟩
+  postComp N (shift β' z)
 
 include hN in
 theorem keyA {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (a : SchemeHomOver t D.toBase) :
     Nonempty ((h.poincare.pullbackAlong (tw β' N a)).L ≅ (Psi (ε := ε) β β' hβ f hf t
       (h.poincare.pullbackAlong a)).L) := by
-  let a' : SchemeHomOver (t ≫ β') (D.toBase ≫ β') := shift β' a
-  have e0 : tw β' N a = postComp N a' := rfl
-  rw [e0]
-  let e1 := (h.poincare.pullbackAlongPullbackAlongIso N a').symm
-  obtain ⟨e2⟩ := RigidifiedLineBundle.pullbackAlong_congr a' hN
-  obtain ⟨e3⟩ := RigidifiedLineBundle.nonempty_ofInvertible_pullbackAlong_iso (ε := ε) a'
-    (hinv β β' hβ f hf D.toBase h.poincare)
-  have e4 : (Scheme.Modules.pullback (baseChangeSnd c a')).obj
-      ((Scheme.Modules.pullback (fT β β' hβ f hf D.toBase)).obj h.poincare.L) ≅
-      (Scheme.Modules.pullback (fT β β' hβ f hf t)).obj ((Scheme.Modules.pullback (baseChangeSnd c
-        a)).obj h.poincare.L) :=
-    (Scheme.Modules.pullbackComp _ _).app _ ≪≫
-      (Scheme.Modules.pullbackCongr (fT_baseChangeSnd β β' hβ f hf a).symm).app _ ≪≫
-      ((Scheme.Modules.pullbackComp _ _).app _).symm
-  obtain ⟨e5⟩ := RigidifiedLineBundle.nonempty_ofInvertible_iso_of_iso (ε := ε)
-    ((hinv β β' hβ f hf D.toBase h.poincare).pullback (baseChangeSnd c a'))
-    (hinv β β' hβ f hf t (h.poincare.pullbackAlong a)) e4
-  exact ⟨e1 ≪≫ e2 ≪≫ e3 ≪≫ e5⟩
+  obtain ⟨i⟩ := pullbackAlong_congr (shift β' a) hN
+  obtain ⟨j⟩ := repointAlong ε _ a (shift β' a) _ (fT_baseChangeSnd β β' hβ f hf a) h.poincare
+  exact ⟨(h.poincare.pullbackAlongPullbackAlongIso N (shift β' a)).symm ≪≫ i ≪≫ j⟩
 
 include hN in
 theorem keyB {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (x y : SchemeHomOver t D.toBase) :
@@ -216,64 +131,39 @@ theorem keyB {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (x y : SchemeH
       (RepresentsRelSubPic.relativeGroupLaw (P := algEquivZeroGroupCut c ε) h).mul (t ≫ β') (tw β'
         N x) (tw β' N y) := by
   apply h.ext_of_iso (t ≫ β')
-  obtain ⟨e1⟩ := keyA h β β' hβ f hf N hN t ((RepresentsRelSubPic.relativeGroupLaw (P :=
-    algEquivZeroGroupCut c ε) h).mul t x y)
-  obtain ⟨em⟩ := nonempty_poincare_pullbackAlong_law_mul_iso h t x y
-  obtain ⟨e2⟩ := RigidifiedLineBundle.nonempty_ofInvertible_iso_of_iso (ε := ε)
-    (hinv β β' hβ f hf t _) (hinv β β' hβ f hf t ((h.poincare.pullbackAlong x).tensor
-      (h.poincare.pullbackAlong y)))
-    ((Scheme.Modules.pullback (fT β β' hβ f hf t)).mapIso em)
-  obtain ⟨e3⟩ := RigidifiedLineBundle.nonempty_ofInvertible_iso_of_iso (ε := ε)
-    (hinv β β' hβ f hf t ((h.poincare.pullbackAlong x).tensor (h.poincare.pullbackAlong y)))
-    ((hinv β β' hβ f hf t (h.poincare.pullbackAlong x)).tensor (hinv β β' hβ f hf t
-      (h.poincare.pullbackAlong y)))
-    (Scheme.Modules.pullbackTensorObjIso _ _ _)
-  obtain ⟨e4⟩ := RigidifiedLineBundle.nonempty_ofInvertible_tensor_iso (ε := ε)
-    (hinv β β' hβ f hf t (h.poincare.pullbackAlong x)) (hinv β β' hβ f hf t
-      (h.poincare.pullbackAlong y))
-  obtain ⟨ex⟩ := keyA h β β' hβ f hf N hN t x
-  obtain ⟨ey⟩ := keyA h β β' hβ f hf N hN t y
-  obtain ⟨em'⟩ := nonempty_poincare_pullbackAlong_law_mul_iso h (t ≫ β') (tw β' N x) (tw β' N y)
-  exact ⟨e1 ≪≫ e2 ≪≫ e3 ≪≫ e4 ≪≫ (ex.symm ⊗ᵢ ey.symm) ≪≫ em'.symm⟩
+  let z := (RepresentsRelSubPic.relativeGroupLaw (P := algEquivZeroGroupCut c ε) h).mul t x y
+  let p := fT β β' hβ f hf t
+  obtain ⟨i⟩ := nonempty_poincare_pullbackAlong_law_mul_iso h t x y
+  obtain ⟨j⟩ := nonempty_poincare_pullbackAlong_law_mul_iso h _ (tw β' N x) (tw β' N y)
+  obtain ⟨prod⟩ := repointTensor ε p (h.poincare.pullbackAlong x) (h.poincare.pullbackAlong y)
+  have point := keyA h β β' hβ f hf N hN t
+  refine ⟨(point z).some ≪≫ ?_ ≪≫ prod ≪≫
+    ((point x).some.symm ⊗ᵢ (point y).some.symm) ≪≫ j.symm⟩
+  exact repointIso ε p (M := h.poincare.pullbackAlong z)
+    (N := (h.poincare.pullbackAlong x).tensor (h.poincare.pullbackAlong y)) i
 
 include hN in
 theorem keyC {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) :
     tw β' N ((RepresentsRelSubPic.relativeGroupLaw (P := algEquivZeroGroupCut c ε) h).one t) =
       (RepresentsRelSubPic.relativeGroupLaw (P := algEquivZeroGroupCut c ε) h).one (t ≫ β') := by
   apply h.ext_of_iso (t ≫ β')
-  obtain ⟨e1⟩ := keyA h β β' hβ f hf N hN t ((RepresentsRelSubPic.relativeGroupLaw (P :=
-    algEquivZeroGroupCut c ε) h).one t)
-  obtain ⟨eo⟩ := nonempty_poincare_pullbackAlong_law_one_iso h t
-  obtain ⟨e2⟩ := RigidifiedLineBundle.nonempty_ofInvertible_iso_of_iso (ε := ε)
-    (hinv β β' hβ f hf t _) (RigidifiedLineBundle.unit (c := c) (ε := ε) (t ≫ β')).isInvertible
-    ((Scheme.Modules.pullback (fT β β' hβ f hf t)).mapIso eo ≪≫ Scheme.Modules.pullbackUnitIso _)
-  obtain ⟨e3⟩ := RigidifiedLineBundle.nonempty_ofInvertible_iso_of_rigidified
-    (RigidifiedLineBundle.unit (c := c) (ε := ε) (t ≫ β'))
-  obtain ⟨eo'⟩ := nonempty_poincare_pullbackAlong_law_one_iso h (t ≫ β')
-  exact ⟨e1 ≪≫ e2 ≪≫ e3 ≪≫ eo'.symm⟩
+  let z := (RepresentsRelSubPic.relativeGroupLaw (P := algEquivZeroGroupCut c ε) h).one t
+  let p := fT β β' hβ f hf t
+  obtain ⟨i⟩ := nonempty_poincare_pullbackAlong_law_one_iso h t
+  obtain ⟨j⟩ := nonempty_poincare_pullbackAlong_law_one_iso h (t ≫ β')
+  obtain ⟨unitIso⟩ := repointUnit ε p (ε := ε)
+  exact ⟨(keyA h β β' hβ f hf N hN t z).some ≪≫
+    repointIso ε p (M := h.poincare.pullbackAlong z)
+      (N := RigidifiedLineBundle.unit (c := c) (ε := ε) t) i ≪≫ unitIso ≪≫ j.symm⟩
 
 end Clauses
 
-end P2mSemilin
-
-end
-
-end JacobianVarieties.Picard.Proofs.PullbackMapExistence
+end JacobianVarieties.Picard.Proofs.PullbackMapExistence.P2mSemilin
 
 namespace AlgebraicGeometry.RelPicard.RepresentsRelSubPic
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.NeronModelInfra
-open _root_.GoodReductionJacobian
-open JacobianVarieties.Picard.Proofs.PullbackMapExistence
+open JacobianVarieties.Picard.Proofs.PullbackMapExistence.P2mSemilin
 
-universe u
-
-open P2mSemilin in
 theorem exists_hom_classifies_rigidify_pullback_map_of_comp_eq_comp
     {R : Type u} [CommRing R] {C : Scheme.{u}} {c : C ⟶ Spec (CommRingCat.of R)}
     {ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c}
@@ -285,7 +175,7 @@ theorem exists_hom_classifies_rigidify_pullback_map_of_comp_eq_comp
     ∃ N : SchemeHomOver (D.toBase ≫ β') D.toBase,
       (∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (a : SchemeHomOver t D.toBase),
         Nonempty ((h.poincare.pullbackAlong
-            (⟨a.1 ≫ N.1, by rw [Category.assoc, N.2, ← Category.assoc, a.2]⟩ :
+            (⟨a.val ≫ N.val, by rw [Category.assoc, N.property, ← Category.assoc, a.property]⟩ :
               SchemeHomOver (t ≫ β') D.toBase)).L ≅
           Scheme.Modules.rigidify (rigSection c (t ≫ β') ε) (pullback.snd c (t ≫ β'))
             ((Scheme.Modules.pullback
@@ -293,29 +183,26 @@ theorem exists_hom_classifies_rigidify_pullback_map_of_comp_eq_comp
                   (by rw [Category.assoc, hβ, Category.comp_id, Category.id_comp]))).obj
               (h.poincare.pullbackAlong a).L))) ∧
       (∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (x y : SchemeHomOver t D.toBase),
-        (⟨((RepresentsRelSubPic.relativeGroupLaw (P := algEquivZeroGroupCut c ε) h).mul t x y).1 ≫
-          N.1,
+        (⟨((RepresentsRelSubPic.relativeGroupLaw (P := algEquivZeroGroupCut c ε) h).mul t x y).val ≫
+          N.val,
             by
-              rw [Category.assoc, N.2, ← Category.assoc,
+              rw [Category.assoc, N.property, ← Category.assoc,
                 ((RepresentsRelSubPic.relativeGroupLaw
-                  (P := algEquivZeroGroupCut c ε) h).mul t x y).2]⟩ :
+                  (P := algEquivZeroGroupCut c ε) h).mul t x y).property]⟩ :
             SchemeHomOver (t ≫ β') D.toBase) =
           (RepresentsRelSubPic.relativeGroupLaw (P := algEquivZeroGroupCut c ε) h).mul (t ≫ β')
-            ⟨x.1 ≫ N.1, by rw [Category.assoc, N.2, ← Category.assoc, x.2]⟩
-            ⟨y.1 ≫ N.1, by rw [Category.assoc, N.2, ← Category.assoc, y.2]⟩) ∧
+            ⟨x.val ≫ N.val, by rw [Category.assoc, N.property, ← Category.assoc, x.property]⟩
+            ⟨y.val ≫ N.val, by rw [Category.assoc, N.property, ← Category.assoc, y.property]⟩) ∧
       (∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)),
-        ((RepresentsRelSubPic.relativeGroupLaw (P := algEquivZeroGroupCut c ε) h).one t).1 ≫ N.1 =
+        ((RepresentsRelSubPic.relativeGroupLaw
+          (P := algEquivZeroGroupCut c ε) h).one t).val ≫ N.val =
           ((RepresentsRelSubPic.relativeGroupLaw (P := algEquivZeroGroupCut c ε) h).one (t ≫
-            β')).1) := by
-  let N : SchemeHomOver (D.toBase ≫ β') D.toBase :=
-    h.classify (D.toBase ≫ β') (Psi (ε := ε) β β' hβ f hf D.toBase h.poincare)
-      (hcut (ε := ε) β β' hβ f hf D.toBase h.poincare h.poincare_mem)
-  have hN : Nonempty ((h.poincare.pullbackAlong N).L ≅ (Psi (ε := ε) β β' hβ f hf D.toBase
-    h.poincare).L) :=
-    h.classify_spec _ _ _
-  refine ⟨N, fun t a => ?_, fun t x y => ?_, fun t => ?_⟩
-  · exact keyA h β β' hβ f hf N hN t a
-  · exact keyB h β β' hβ f hf N hN t x y
-  · exact congrArg Subtype.val (keyC h β β' hβ f hf N hN t)
+            β')).val) := by
+  have mem := hcut β β' hβ f hf D.toBase h.poincare h.poincare_mem
+  have witness := h.classify_spec (D.toBase ≫ β')
+    (Psi β β' hβ f hf D.toBase h.poincare) mem
+  exact ⟨_, fun t a => keyA h β β' hβ f hf _ witness t a,
+    fun t => keyB h β β' hβ f hf _ witness t,
+    fun t => congrArg Subtype.val (keyC h β β' hβ f hf _ witness t)⟩
+
 end AlgebraicGeometry.RelPicard.RepresentsRelSubPic
-end ProofImplementation

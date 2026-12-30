@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -45,8 +45,8 @@ private theorem finsuppAction_apply (ρ : Representation R G V) (ι : Type*)
     (g : G) (f : ι →₀ V) (i : ι) : ρ.finsupp ι g f i = ρ g (f i) := by
   classical
   induction f using Finsupp.induction_linear with
-  | zero => simp only [map_zero, Finsupp.zero_apply]
-  | add f h hf hh => simp only [map_add, Finsupp.add_apply, hf, hh]
+  | zero => simp only [map_zero, zero_apply]
+  | add f h hf hh => simp only [map_add, add_apply, hf, hh]
   | single j v =>
     by_cases h : j = i
     · subst j
@@ -110,7 +110,8 @@ private noncomputable def finsuppRepresentationEquiv {ρ : Representation R G V}
     intro f
     apply Finsupp.ext
     intro i
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Finsupp.mapRange.linearEquiv_apply,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      Finsupp.mapRange.linearEquiv_apply,
       Finsupp.mapRange_apply, finsuppAction_apply]
     exact IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g (f i)
 
@@ -120,7 +121,8 @@ private noncomputable def freeFinsuppCurry (ι β : Type*) :
     apply LinearMap.ext
     intro f
     ext i
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Finsupp.curryLinearEquiv_symm_apply_apply,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      Finsupp.curryLinearEquiv_symm_apply_apply,
       finsuppAction_apply]
 
 private noncomputable def freeTensorEquiv (ι β : Type*) (σ : Representation R G W)

@@ -57,8 +57,8 @@ theorem higherRadicalUnitFactorData_radical_finite
     IsScalarTower.of_algebraMap_eq fun z ↦
       (factor.radicalToUnitFactor.commutes z).symm
   let : Module.Finite V Rₑ :=
-    (monic_X_pow_sub_C varpi
-      (ramificationIndex_pos_of_moduleFinite base target).ne').finite_adjoinRoot
+    @AlgebraicGeometry.standardTamelyRamifiedAlgebra_finite _ _ varpi _
+      ⟨(dvfRamificationIndex_pos base target).ne'⟩
   let : Module.Finite W Cq := factor.q_finite
   let : Module.Finite V Cq := Module.Finite.trans W Cq
   exact Module.Finite.of_restrictScalars_finite V Rₑ Cq

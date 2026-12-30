@@ -38,9 +38,9 @@ the base scheme.  This is stronger than `IsHorizontalOver`, which only asks
 for dense image. -/
 def HasSurjectiveComponentsOver
     (D : EffectiveCartierDivisor X) (structural : X ⟶ S) : Prop :=
-  ∀ (Z : Set D.1.subscheme)
-    (hZ : Z ∈ irreducibleComponents D.1.subscheme),
-    Surjective (D.1.componentToBase structural Z hZ)
+  ∀ (Z : Set D.val.subscheme)
+    (hZ : Z ∈ irreducibleComponents D.val.subscheme),
+    Surjective (D.val.componentToBase structural Z hZ)
 
 /-- Componentwise surjectivity implies componentwise dominance. -/
 theorem HasSurjectiveComponentsOver.isHorizontalOver
@@ -48,7 +48,7 @@ theorem HasSurjectiveComponentsOver.isHorizontalOver
     (hD : D.HasSurjectiveComponentsOver structural) :
     D.IsHorizontalOver structural := by
   intro Z hZ
-  let g := D.1.componentToBase structural Z hZ
+  let g := D.val.componentToBase structural Z hZ
   let : Surjective g := hD Z hZ
   exact g.surjective.denseRange
 
@@ -57,17 +57,17 @@ the prescribed irreducible component of the divisor. -/
 theorem HasSurjectiveComponentsOver.exists_point_on_component_over
     {D : EffectiveCartierDivisor X} {structural : X ⟶ S}
     (hD : D.HasSurjectiveComponentsOver structural)
-    (Z : Set D.1.subscheme)
-    (hZ : Z ∈ irreducibleComponents D.1.subscheme) (s : S) :
-    ∃ x : D.1.subscheme,
-      x ∈ Z ∧ structural (D.1.subschemeι x) = s := by
-  let g := D.1.componentToBase structural Z hZ
+    (Z : Set D.val.subscheme)
+    (hZ : Z ∈ irreducibleComponents D.val.subscheme) (s : S) :
+    ∃ x : D.val.subscheme,
+      x ∈ Z ∧ structural (D.val.subschemeι x) = s := by
+  let g := D.val.componentToBase structural Z hZ
   let : Surjective g := hD Z hZ
   obtain ⟨z, hz⟩ := g.surjective s
-  let x : D.1.subscheme :=
-    D.1.subscheme.reducedIrreducibleComponentι Z hZ z
+  let x : D.val.subscheme :=
+    D.val.subscheme.reducedIrreducibleComponentι Z hZ z
   refine ⟨x, ?_, ?_⟩
-  · rw [← D.1.subscheme.range_reducedIrreducibleComponentι Z hZ]
+  · rw [← D.val.subscheme.range_reducedIrreducibleComponentι Z hZ]
     exact ⟨z, rfl⟩
   · simpa only [g, IdealSheafData.componentToBase, Scheme.Hom.comp_apply,
       x] using hz
@@ -116,7 +116,7 @@ theorem ringChar_residueField_integerPrimePoint
   rw [Algebra.ringChar_eq (B.residueField q) q.asIdeal.ResidueField]
   apply CharP.ringChar_of_prime_eq_zero hp
   have hp_mem : (p : ULift.{u} ℤ) ∈ q.asIdeal := by
-    simp [q, integerPrimePoint]
+    exact Ideal.subset_span (Set.mem_singleton (p : ℤ))
   simpa only [map_natCast] using
     (Ideal.algebraMap_residueField_eq_zero.mpr hp_mem)
 
@@ -144,18 +144,18 @@ theorem
   refine ⟨x, hxZ, ?_, ?_⟩
   · let : Algebra
         (B.residueField
-          ((specULiftZIsTerminal.from X) (D.1.subschemeι x)))
-        (X.residueField (D.1.subschemeι x)) :=
+          ((specULiftZIsTerminal.from X) (D.val.subschemeι x)))
+        (X.residueField (D.val.subschemeι x)) :=
       ((specULiftZIsTerminal.from X).residueFieldMap
-        (D.1.subschemeι x)).hom.toAlgebra
+        (D.val.subschemeι x)).hom.toAlgebra
     calc
-      ringChar (X.residueField (D.1.subschemeι x)) =
+      ringChar (X.residueField (D.val.subschemeι x)) =
           ringChar (B.residueField
-            ((specULiftZIsTerminal.from X) (D.1.subschemeι x))) :=
+            ((specULiftZIsTerminal.from X) (D.val.subschemeι x))) :=
         (Algebra.ringChar_eq
           (B.residueField
-            ((specULiftZIsTerminal.from X) (D.1.subschemeι x)))
-          (X.residueField (D.1.subschemeι x))).symm
+            ((specULiftZIsTerminal.from X) (D.val.subschemeι x)))
+          (X.residueField (D.val.subschemeι x))).symm
       _ = ringChar (B.residueField s) := by rw [hx]
       _ = p := Scheme.ringChar_residueField_integerPrimePoint p hp
   · apply hNC

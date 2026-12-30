@@ -71,11 +71,6 @@ def ordinaryHenselizationFractionImage : IntermediateField K L := by
   rw [hkL]
   exact q.fieldRange.div_mem (hbase a) (hbase b)
 
-/-- The intermediate-field carrier is literally the actual fraction-map range. -/
-theorem ordinaryHenselizationFractionImage_coe :
-    (ordinaryHenselizationFractionImage A K L Q hQ : Set L) =
-      Set.range (ordinaryHenselizationFractionToNormalizationField A K L Q hQ) := rfl
-
 /-- The image of the actual ordinary henselization fraction field is exactly
 the field fixed by the original normalization-prime decomposition subgroup. -/
 theorem ordinaryHenselizationFractionToNormalizationField_range_eq_fixedField :
@@ -87,16 +82,7 @@ theorem ordinaryHenselizationFractionToNormalizationField_range_eq_fixedField :
   have hE : IntermediateField.fixedField (MulAction.stabilizer Gal(L/K) Q) = E :=
     (congrArg IntermediateField.fixedField hD.symm).trans
       (InfiniteGalois.fixedField_fixingSubgroup E)
-  exact (ordinaryHenselizationFractionImage_coe A K L Q hQ).symm.trans
-    (congrArg (fun F : IntermediateField K L => (F : Set L)) hE).symm
-
-/-- Bundled subring form of the literal actual-image equality. -/
-theorem ordinaryHenselizationFractionToNormalizationField_ringRange_eq_fixedField :
-    (ordinaryHenselizationFractionToNormalizationField A K L Q hQ).range =
-      (IntermediateField.fixedField (MulAction.stabilizer Gal(L/K) Q)).toSubalgebra.toSubring := by
-  apply Subring.ext
-  intro x
-  exact Iff.of_eq (congrArg (fun s : Set L => x ∈ s)
-    (ordinaryHenselizationFractionToNormalizationField_range_eq_fixedField A K L Q hQ))
+  change (E : Set L) = _
+  exact congrArg (fun F : IntermediateField K L => (F : Set L)) hE.symm
 
 end EtaleFundamentalGroups.StrictHenselian

@@ -143,7 +143,7 @@ def product (E : SemiabelianExtension G) (F : SemiabelianExtension H) :
   projection_surjective := by
     have : MorphismProperty.IsStableUnderComposition
         (@Surjective : MorphismProperty Scheme.{u}) :=
-      { comp_mem := fun _ _ hf hg => ⟨hg.1.comp hf.1⟩ }
+      { comp_mem := fun _ _ hf hg => ⟨hg.surj.comp hf.surj⟩ }
     exact GroupSchemes.productMap_property (@Surjective) E.projection F.projection
       E.projection_surjective F.projection_surjective
 

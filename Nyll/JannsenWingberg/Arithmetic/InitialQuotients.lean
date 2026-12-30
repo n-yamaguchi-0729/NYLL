@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -56,10 +56,10 @@ local notation "Ω" => SeparableClosure ℚ_[p]
 local notation "Gp" => Gal(Ω/ℚ_[p])
 local notation "B" => CommAlgCat.carrier (normalizationCommAlgCat ℤ_[p] Ω)
 
-local instance : IsTopologicalGroup Gp :=
+local instance initialGaloisIsTopologicalGroup : IsTopologicalGroup Gp :=
   inferInstanceAs (IsTopologicalGroup (InfiniteGalois.profiniteGalGrp ℚ_[p] Ω))
 
-local instance : CompactSpace Gp :=
+local instance initialGaloisCompactSpace : CompactSpace Gp :=
   inferInstanceAs (CompactSpace (InfiniteGalois.profiniteGalGrp ℚ_[p] Ω))
 
 local instance : T2Space Gp :=
@@ -72,8 +72,8 @@ local instance : TotallyDisconnectedSpace Gp :=
 theorem exists_openNormal_firstArithmeticLayer (Q : Ideal B) [Q.IsMaximal]
     (e : T ≃ₜ* PadicTameQuotient p Q) {ζ : Ω} (hζ : IsPrimitiveRoot ζ p)
     (J : OpenNormalSubgroup T) (hJ : J.toSubgroup ≤ ((padicTameModCyclotomicCharacter Q hζ).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom e)).toMonoidHom.ker) :
-    let π := (ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp (padicTameProjection p Q)
+      (ContinuousMonoidHom.ofClass e)).toMonoidHom.ker) :
+    let π := (ContinuousMonoidHom.ofClass e.symm).comp (padicTameProjection p Q)
     let D := markedPreimage π J
     ∃ E : OpenNormalSubgroup Gp, (E : Subgroup Gp) =
       (closedPowerCommutator p D.toSubgroup).map D.toSubgroup.subtype := by

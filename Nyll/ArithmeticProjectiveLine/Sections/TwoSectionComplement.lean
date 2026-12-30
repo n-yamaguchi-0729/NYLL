@@ -34,6 +34,8 @@ assertion. `IntegralCoordinateChange` extends this comparison to pairs of
 equations with arbitrary primitive first coordinates.
 -/
 
+open Stacks.AlgebraicGeometry.ProjPolyChart (X_mem_one)
+
 @[expose] public section
 
 noncomputable section
@@ -60,13 +62,13 @@ theorem linearSectionEquation_mem_one {R : Type u} [CommRing R] (u v : R) :
 
 /-- Dividing the section equation by `T₁` gives its affine linear expression. -/
 theorem linearSectionEquation_dehomogenize {R : Type u} [CommRing R] (u v : R) :
-    Away.isLocalizationElem (ProjSpace.X_mem_one R 1 (1 : Fin 2))
+    Away.isLocalizationElem (X_mem_one R 1 (1 : Fin 2))
       (linearSectionEquation_mem_one u v) =
         algebraMap R (StandardChartRing R) v * ProjSpace.ratio R 1 1 0 -
           algebraMap R (StandardChartRing R) u := by
   apply HomogeneousLocalization.val_injective
   rw [HomogeneousLocalization.val_sub, HomogeneousLocalization.val_mul,
-    ProjSpace.val_algebraMap, ProjSpace.val_algebraMap]
+    Stacks.SymmetricAway.val_algebraMap_eq, Stacks.SymmetricAway.val_algebraMap_eq]
   simp only [Away.isLocalizationElem, Away.val_mk, ProjSpace.ratio, pow_one]
   simp only [Localization.mk_eq_mk']
   rw [IsLocalization.mk'_eq_iff_eq_mul]
@@ -76,7 +78,7 @@ theorem linearSectionEquation_dehomogenize {R : Type u} [CommRing R] (u v : R) :
 /-- The chart isomorphism sends `v*t-u` to the actual homogeneous localization element. -/
 theorem standardChartEquiv_linearSectionEquation {R : Type u} [CommRing R] (u v : R) :
     standardChartEquiv R (Polynomial.C v * Polynomial.X - Polynomial.C u) =
-      Away.isLocalizationElem (ProjSpace.X_mem_one R 1 (1 : Fin 2))
+      Away.isLocalizationElem (X_mem_one R 1 (1 : Fin 2))
         (linearSectionEquation_mem_one u v) := by
   rw [map_sub, map_mul, standardChartEquiv_X, ← Polynomial.algebraMap_eq,
     (standardChartEquiv R).commutes v, (standardChartEquiv R).commutes u]
@@ -90,15 +92,15 @@ theorem standardChartEmbedding_preimage_linearSection {R : Type u} [CommRing R] 
   unfold standardChartEmbedding
   rw [Scheme.Hom.comp_preimage,
     Proj.awayι_preimage_basicOpen (𝒜 := MvPolynomial.homogeneousSubmodule (Fin 2) R)
-      (ProjSpace.X_mem_one R 1 1) one_pos (linearSectionEquation_mem_one u v) one_pos]
+      (X_mem_one R 1 1) one_pos (linearSectionEquation_mem_one u v) one_pos]
   change Spec.map (CommRingCat.ofHom (standardChartEquiv R).symm.toRingHom) ⁻¹ᵁ
       PrimeSpectrum.basicOpen
-        (Away.isLocalizationElem (ProjSpace.X_mem_one R 1 (1 : Fin 2))
+        (Away.isLocalizationElem (X_mem_one R 1 (1 : Fin 2))
           (linearSectionEquation_mem_one u v)) = _
   rw [SpecMap_preimage_basicOpen]
   apply congrArg PrimeSpectrum.basicOpen
   change (standardChartEquiv R).symm
-    (Away.isLocalizationElem (ProjSpace.X_mem_one R 1 (1 : Fin 2))
+    (Away.isLocalizationElem (X_mem_one R 1 (1 : Fin 2))
       (linearSectionEquation_mem_one u v)) = _
   rw [← standardChartEquiv_linearSectionEquation u v, AlgEquiv.symm_apply_apply]
 

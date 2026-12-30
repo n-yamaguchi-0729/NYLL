@@ -39,8 +39,8 @@ variable {K : Type u} [Field K] {C B Y : Scheme.{u}}
 /-- Evaluate the regular divisor-sum morphism on an actual supported family. -/
 def supportedDivisorSum {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of K)}
     (A : RelEffCartierDiv c n t) (hA : A.SupportedIn U) : SchemeHomOver t b :=
-  ⟨hE.lift (A.restrictToOpen c U hA) ≫ sum.1,
-    by rw [Category.assoc, sum.2, hE.lift_comp]⟩
+  ⟨hE.lift (A.restrictToOpen c U hA) ≫ sum.val,
+    by rw [Category.assoc, sum.property, hE.lift_comp]⟩
 
 private theorem divisor_lift_naturality {X S Y T T' : Scheme.{u}}
     {c : X ⟶ S} {n : ℕ} {y : Y ⟶ S} {E : RelEffCartierDiv c n y}
@@ -65,8 +65,8 @@ theorem supportedDivisorSum_naturality
     GoodReductionJacobian.schemeHomOverComp f hf (supportedDivisorSum c U hE sum A hA) =
       supportedDivisorSum c U hE sum (A.pullbackAlong f hf) (hA.pullbackAlong f hf) := by
   apply Subtype.ext
-  change f ≫ (hE.lift (A.restrictToOpen c U hA) ≫ sum.1) =
-    hE.lift ((A.pullbackAlong f hf).restrictToOpen c U (hA.pullbackAlong f hf)) ≫ sum.1
+  change f ≫ (hE.lift (A.restrictToOpen c U hA) ≫ sum.val) =
+    hE.lift ((A.pullbackAlong f hf).restrictToOpen c U (hA.pullbackAlong f hf)) ≫ sum.val
   rw [RelEffCartierDiv.restrictToOpen_pullbackAlong, divisor_lift_naturality,
     Category.assoc]
 

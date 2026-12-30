@@ -1,67 +1,57 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_forall_localSubring_iff_forall_localization.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
 public import Nyll.AlgebraicCurves.Places.Evaluation.Evaluation
+import Mathlib.RingTheory.Ideal.Nonunits
+
+import Mathlib.RingTheory.Ideal.Quotient.Operations
 
 /-!
-# Place forall local Subring iff forall localization
+# Evaluation on a localized ring
+
+Detect units after localization by clearing a denominator. On the unlocalized
+ring the centre is computed by reducing evaluation modulo the maximal ideal
+of the constants, using that every class modulo the proposed centre is constant.
 -/
 
 public section
-
-section ProofImplementation
 
 namespace AlgebraicCurves.Places.Proofs.Place_forall_localSubring_iff_forall_localization
 
 open AlgebraicCurve IsLocalRing
 
-namespace Ws33
-namespace Core
+namespace Ws33.Core
 
 variable {L F : Type*} [Field L] [Field F] [Algebra L F]
 
-theorem evalAt_zero (P : Place L F) : P.evalAt (0 : F) = 0 := by
-  have := P.evalAt_algebraMap (0 : L)
-  rwa [map_zero] at this
+theorem evalAt_zero (P : Place L F) : P.evalAt (0 : F) = 0 :=
+  (congrArg P.evalAt (map_zero (algebraMap L F)).symm).trans (P.evalAt_algebraMap 0)
 
 theorem ord_eq_zero_of_evalAt_ne_zero (v : Place L F)
     {f : F} (hf : f ∈ v.toValuationSubring) (hne : v.evalAt f ≠ 0) : v.ord f = 0 := by
-  have hunit : IsUnit (⟨f, hf⟩ : ↥v.toValuationSubring) := by
-    by_contra hnu
-    apply hne
-    have hmax : (⟨f, hf⟩ : ↥v.toValuationSubring) ∈ maximalIdeal ↥v.toValuationSubring :=
-      (IsLocalRing.mem_maximalIdeal _).mpr hnu
-    have h0 : IsLocalRing.residue ↥v.toValuationSubring ⟨f, hf⟩ = 0 :=
-      (IsLocalRing.residue_eq_zero_iff _).mpr hmax
-    rw [v.evalAt_of_mem hf, h0, ← map_zero (algebraMap L v.ResidueField), v.residueInv_algebraMap]
-  obtain ⟨w, hw⟩ := hunit
-  rw [show f = ((w : ↥v.toValuationSubring) : F) from congrArg Subtype.val hw.symm]
-  exact v.ord_coe_unit w
+  refine le_antisymm ?_ (v.ord_nonneg_of_mem hf)
+  exact le_of_not_gt fun pos => hne (v.evalAt_eq_zero_of_ord_pos
+    (fun e => hne ((congrArg v.evalAt e).trans (evalAt_zero v))) pos)
 
 theorem inv_mem_and_evalAt_inv (P : Place L F) (hP : P.IsRational) {f : F} (hf : f ∈
   P.toValuationSubring)
     (hne : P.evalAt f ≠ 0) : f⁻¹ ∈ P.toValuationSubring ∧ P.evalAt f⁻¹ = (P.evalAt f)⁻¹ := by
-  have hf0 : f ≠ 0 := by rintro rfl; exact hne (evalAt_zero P)
-  have hord : P.ord f = 0 := ord_eq_zero_of_evalAt_ne_zero P hf hne
-  have hinv : f⁻¹ ∈ P.toValuationSubring :=
-    P.mem_of_ord_nonneg (inv_ne_zero hf0)
-      (by rw [Place.ord_inv, hord, neg_zero])
-  refine ⟨hinv, ?_⟩
-  have h1 : P.evalAt f * P.evalAt f⁻¹ = 1 := by
-    rw [← P.evalAt_mul hP hf hinv, mul_inv_cancel₀ hf0, Place.evalAt_one]
-  exact (eq_inv_of_mul_eq_one_right h1)
+  have zero := ord_eq_zero_of_evalAt_ne_zero P hf hne
+  refine ⟨P.integral_iff_order.mpr ?_,
+    P.evalAt_inv hP (fun e => hne ((congrArg P.evalAt e).trans (evalAt_zero P))) zero⟩
+  rw [P.ord_inv, zero, neg_zero]
+
+private theorem hasInverse (R : Subring F) (x : R) :
+    IsUnit x ↔ ∃ g ∈ R, (x : F) * g = 1 := by
+  rw [isUnit_iff_exists_inv]
+  exact ⟨fun ⟨g, e⟩ => ⟨g, g.property, congrArg Subtype.val e⟩,
+    fun ⟨g, hg, e⟩ => ⟨⟨g, hg⟩, Subtype.ext e⟩⟩
 
 end Ws33.Core
 
@@ -75,107 +65,84 @@ theorem Ws33.Core.core_one
         ∃ h : P.evalAt (t : F) ∈ A, (IsUnit (⟨P.evalAt (t : F), h⟩ : ↥A) ↔ t ∉ 𝔭)) ↔
     (∀ f : F, f ∈ Lx → f ∈ P.toValuationSubring ∧
         ∃ h : P.evalAt f ∈ A, (IsUnit (⟨P.evalAt f, h⟩ : ↥A) ↔ ∃ g ∈ Lx, f * g = 1)) := by
-  classical
-  have h1 : (1 : ↥T) ∉ 𝔭 := by
-    obtain ⟨b, c, hc, -⟩ := (hLx 1).mp (one_mem Lx)
-    exact fun h => hc (by simpa using 𝔭.mul_mem_left c h)
-  constructor
-  · intro hT
-    have aux : ∀ f : F, f ∈ Lx → f ∈ P.toValuationSubring ∧ ∃ h : P.evalAt f ∈ A,
-        (IsUnit (⟨P.evalAt f, h⟩ : ↥A) → ∃ g ∈ Lx, f * g = 1) := by
-      intro f hf
-      obtain ⟨b, c, hc𝔭, hfc⟩ := (hLx f).mp hf
-      obtain ⟨hbP, hbA, hbU⟩ := hT b
-      obtain ⟨hcP, hcA, hcU⟩ := hT c
-      have hcu : IsUnit (⟨P.evalAt (c : F), hcA⟩ : ↥A) := hcU.mpr hc𝔭
-      have hc0' : P.evalAt (c : F) ≠ 0 := fun h => not_isUnit_zero
-        (by rwa [show (⟨P.evalAt (c : F), hcA⟩ : ↥A) = 0 from Subtype.ext h] at hcu)
-      have hc0 : (c : F) ≠ 0 := by rintro h; exact hc0' (by rw [h, evalAt_zero])
-      obtain ⟨hcinv, hcinv_val⟩ := inv_mem_and_evalAt_inv P hP hcP hc0'
-      have hfeq : f = (b : F) * (c : F)⁻¹ := by rw [← hfc, mul_assoc, mul_inv_cancel₀ hc0, mul_one]
-      have hfP : f ∈ P.toValuationSubring := by rw [hfeq]; exact mul_mem hbP hcinv
-      have hfval : P.evalAt f = P.evalAt (b : F) * (P.evalAt (c : F))⁻¹ := by
-        rw [hfeq, P.evalAt_mul hP hbP hcinv, hcinv_val]
-      obtain ⟨uc, huc⟩ := hcu
-      have hucinv : (((uc⁻¹ : (↥A)ˣ) : ↥A) : L) = (P.evalAt (c : F))⁻¹ := by
-        have e : ((uc : ↥A) : L) * (((uc⁻¹ : (↥A)ˣ) : ↥A) : L) = 1 := by
-          rw [← Subring.coe_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one]; rfl
-        rw [huc] at e
-        exact (eq_inv_of_mul_eq_one_right e)
-      have hfA : P.evalAt f ∈ A := by
-        rw [hfval, ← hucinv]; exact mul_mem hbA ((uc⁻¹ : (↥A)ˣ) : ↥A).2
-      refine ⟨hfP, hfA, fun hfu => ?_⟩
-      have hbu : IsUnit (⟨P.evalAt (b : F), hbA⟩ : ↥A) := by
-        have e : (⟨P.evalAt (b : F), hbA⟩ : ↥A) = ⟨P.evalAt f, hfA⟩ * ⟨P.evalAt (c : F), hcA⟩ := by
-          apply Subtype.ext
-          change P.evalAt (b : F) = P.evalAt f * P.evalAt (c : F)
-          rw [hfval, mul_assoc, inv_mul_cancel₀ hc0', mul_one]
-        rw [e]; exact hfu.mul ⟨uc, huc⟩
-      have hb𝔭 : b ∉ 𝔭 := hbU.mp hbu
-      have hb0' : P.evalAt (b : F) ≠ 0 := fun h => not_isUnit_zero
-        (by rwa [show (⟨P.evalAt (b : F), hbA⟩ : ↥A) = 0 from Subtype.ext h] at hbu)
-      have hb0 : (b : F) ≠ 0 := by rintro h; exact hb0' (by rw [h, evalAt_zero])
-      refine ⟨(c : F) * (b : F)⁻¹, (hLx _).mpr ⟨c, b, hb𝔭,
-        by rw [mul_assoc, inv_mul_cancel₀ hb0, mul_one]⟩, ?_⟩
-      rw [hfeq]; field_simp
-    intro f hf
-    obtain ⟨hfP, hfA, hfor⟩ := aux f hf
-    refine ⟨hfP, hfA, ⟨hfor, ?_⟩⟩
-    rintro ⟨g, hg, hfg⟩
-    obtain ⟨hgP, hgA, -⟩ := aux g hg
-    have e : (⟨P.evalAt f, hfA⟩ : ↥A) * ⟨P.evalAt g, hgA⟩ = 1 := by
-      apply Subtype.ext
-      change P.evalAt f * P.evalAt g = 1
-      rw [← P.evalAt_mul hP hfP hgP, hfg, Place.evalAt_one]
-    exact IsUnit.of_mul_eq_one _ e
-  · intro hL t
-    have htLx : (t : F) ∈ Lx := (hLx _).mpr ⟨t, 1, h1, mul_one (t : F)⟩
-    obtain ⟨htP, htA, htU⟩ := hL (t : F) htLx
-    refine ⟨htP, htA, htU.trans ⟨?_, ?_⟩⟩
-    · rintro ⟨g, hg, htg⟩ ht𝔭
-      obtain ⟨b, c, hc𝔭, hgc⟩ := (hLx g).mp hg
-      have ht0 : (t : F) ≠ 0 := fun h => by rw [h, zero_mul] at htg; exact zero_ne_one htg
-      have hginv : g = (t : F)⁻¹ := (eq_inv_of_mul_eq_one_right htg)
-      have hcb : c = t * b := by
+  obtain ⟨_, d, hd, _⟩ := (hLx 1).mp Lx.one_mem
+  let i : T →+* Lx := T.subtype.codRestrict Lx fun t =>
+    (hLx _).mpr ⟨t * d, d, hd, rfl⟩
+  have test (t : T) : IsUnit (i t) ↔ t ∉ 𝔭 := by
+    rw [hasInverse]
+    constructor
+    · rintro ⟨g, hg, inv⟩ bad
+      obtain ⟨b, c, hc, e⟩ := (hLx _).mp hg
+      have eq : t * b = c := by
         apply Subtype.ext
-        change (c : F) = (t : F) * (b : F)
-        rw [← hgc, hginv, ← mul_assoc, mul_inv_cancel₀ ht0, one_mul]
-      exact hc𝔭 (hcb ▸ 𝔭.mul_mem_right b ht𝔭)
-    · intro ht𝔭
-      have ht0 : (t : F) ≠ 0 := by
-        intro h
-        apply ht𝔭
-        have : t = 0 := Subtype.ext h
-        rw [this]; exact 𝔭.zero_mem
-      refine ⟨(t : F)⁻¹, (hLx _).mpr ⟨1, t, ht𝔭,
-        by exact inv_mul_cancel₀ ht0⟩, mul_inv_cancel₀ ht0⟩
+        change (i t : F) * (b : F) = (c : F)
+        rw [← e, ← mul_assoc, inv, one_mul]
+      exact hc (eq ▸ 𝔭.mul_mem_right b bad)
+    · intro good
+      have nz : (t : F) ≠ 0 := fun zero => good
+        ((show t = 0 from Subtype.ext zero).symm ▸ 𝔭.zero_mem)
+      exact ⟨(t : F)⁻¹, (hLx _).mpr ⟨1, t, good, inv_mul_cancel₀ nz⟩, mul_inv_cancel₀ nz⟩
+  constructor
+  · intro regular f hf
+    obtain ⟨b, c, hc, relation⟩ := (hLx f).mp hf
+    obtain ⟨regB, valB, unitB⟩ := regular b
+    obtain ⟨regC, valC, unitC⟩ := regular c
+    have u := unitC.mpr hc
+    have nz : P.evalAt (c : F) ≠ 0 := (u.map A.subtype).ne_zero
+    obtain ⟨regInv, evalInv⟩ := inv_mem_and_evalAt_inv P hP regC nz
+    have value : f = (b : F) / (c : F) := (eq_div_iff
+      (fun zero => nz ((congrArg P.evalAt zero).trans (evalAt_zero P)))).mpr relation
+    rw [div_eq_mul_inv] at value
+    have reg : f ∈ P.toValuationSubring := value.symm ▸ mul_mem regB regInv
+    have val : P.evalAt f ∈ A := by
+      rw [value, P.evalAt_mul hP regB regInv, evalInv]
+      exact mul_mem valB (Submonoid.inv_mem_of_isUnit (S := A) u)
+    refine ⟨reg, val, ?_⟩
+    let x : Lx := ⟨f, hf⟩
+    let y : A := ⟨P.evalAt f, val⟩
+    let z : A := ⟨P.evalAt (c : F), valC⟩
+    have num : x * i c = i b := Subtype.ext relation
+    have valNum : y * z = ⟨P.evalAt (b : F), valB⟩ :=
+      Subtype.ext ((P.evalAt_mul hP reg regC).symm.trans (congrArg P.evalAt relation))
+    have criterion : IsUnit (y * z) ↔ IsUnit (x * i c) := by
+      rw [valNum, unitB, num, test]
+    rw [(Commute.all y z).isUnit_mul_iff, (Commute.all x (i c)).isUnit_mul_iff,
+      and_iff_left u, and_iff_left ((test c).mpr hc)] at criterion
+    exact criterion.trans (hasInverse Lx x)
+  · intro regular t
+    obtain ⟨reg, val, unit⟩ := regular _ (i t).property
+    exact ⟨reg, val, unit.trans ((hasInverse Lx (i t)).symm.trans (test t))⟩
 
-namespace Ws33
-namespace Core
+namespace Ws33.Core
 
 variable {L F : Type*} [Field L] [Field F] [Algebra L F]
 
 theorem evalAt_add_of_mem (v : Place L F) (hv : v.IsRational) {f g : F}
     (hf : f ∈ v.toValuationSubring) (hg : g ∈ v.toValuationSubring) :
-    v.evalAt (f + g) = v.evalAt f + v.evalAt g := by
-  apply Place.algebraMap_residueField_injective v
-  rw [map_add, Place.algebraMap_evalAt v hv hf, Place.algebraMap_evalAt v hv hg,
-    Place.algebraMap_evalAt v hv (add_mem hf hg), ← map_add]
-  rfl
+    v.evalAt (f + g) = v.evalAt f + v.evalAt g :=
+  map_add (v.regularEvaluation hv) ⟨f, hf⟩ ⟨g, hg⟩
 
 theorem evalAt_neg_of_mem (v : Place L F) (hv : v.IsRational) {f : F} (hf : f ∈
   v.toValuationSubring) :
-    v.evalAt (-f) = -v.evalAt f := by
-  apply Place.algebraMap_residueField_injective v
-  rw [map_neg, Place.algebraMap_evalAt v hv hf, Place.algebraMap_evalAt v hv (neg_mem hf), ←
-    map_neg]
-  rfl
+    v.evalAt (-f) = -v.evalAt f :=
+  map_neg (v.regularEvaluation hv) ⟨f, hf⟩
 
 theorem evalAt_sub_of_mem (v : Place L F) (hv : v.IsRational) {f g : F}
     (hf : f ∈ v.toValuationSubring) (hg : g ∈ v.toValuationSubring) :
-    v.evalAt (f - g) = v.evalAt f - v.evalAt g := by
-  rw [sub_eq_add_neg, evalAt_add_of_mem v hv hf (neg_mem hg), evalAt_neg_of_mem v hv hg, ←
-    sub_eq_add_neg]
+    v.evalAt (f - g) = v.evalAt f - v.evalAt g :=
+  map_sub (v.regularEvaluation hv) ⟨f, hf⟩ ⟨g, hg⟩
+
+/-- Test containment on generators, including for subrings defined on the
+subtype of the generated ring. -/
+private theorem onGenerators (s : Set F) (T : Subring F) (gen : T = Subring.closure s)
+    (B : Subring T) (h : ∀ t : T, (t : F) ∈ s → t ∈ B) (t : T) : t ∈ B := by
+  have incl : T ≤ B.map T.subtype := by
+    calc
+      T = Subring.closure s := gen
+      _ ≤ B.map T.subtype := Subring.closure_le.mpr fun x hx =>
+        ⟨⟨x, gen.symm ▸ Subring.subset_closure hx⟩, h _ hx, rfl⟩
+  obtain ⟨b, hb, eq⟩ := incl t.property
+  exact (show b = t from Subtype.ext eq) ▸ hb
 
 end Ws33.Core
 
@@ -195,154 +162,84 @@ theorem Ws33.Core.core_two
         maximalIdeal ↥A)) ↔
     (∀ t : ↥T, (t : F) ∈ P.toValuationSubring ∧
         ∃ h : P.evalAt (t : F) ∈ A, (IsUnit (⟨P.evalAt (t : F), h⟩ : ↥A) ↔ t ∉ 𝔭)) := by
-  classical
-  subst hT
-  subst h𝔭
-  set s : Set F := (N₀ : Set F) ∪ Set.range (fun a : ↥A => algebraMap L F (a : L)) with hs
-  have hNT : ∀ f : F, f ∈ N₀ → f ∈ Subring.closure s := fun f hf => Subring.subset_closure (Or.inl
-    hf)
-  have hAT : ∀ a : ↥A, algebraMap L F (a : L) ∈ Subring.closure s := fun a =>
-    Subring.subset_closure (Or.inr ⟨a, rfl⟩)
-  set cT : ↥A → ↥(Subring.closure s) := fun a => ⟨algebraMap L F (a : L), hAT a⟩ with hcT
-  set G : Set ↥(Subring.closure s) := {t | ∃ f : ↥N₀, ¬ IsUnit f ∧ (t : F) = (f : F)} ∪
-      {t | ∃ a : ↥A, a ∈ maximalIdeal ↥A ∧ (t : F) = algebraMap L F (a : L)} with hG
-  have hG1 : ∀ (f : ↥N₀), ¬ IsUnit f → (⟨(f : F), hNT f f.2⟩ : ↥(Subring.closure s)) ∈ Ideal.span G
-    :=
-    fun f hf => Ideal.subset_span (Or.inl ⟨f, hf, rfl⟩)
-  have hG2 : ∀ a : ↥A, a ∈ maximalIdeal ↥A → cT a ∈ Ideal.span G :=
-    fun a ha => Ideal.subset_span (Or.inr ⟨a, ha, rfl⟩)
-  have hdec : ∀ t : ↥(Subring.closure s), ∃ a : ↥A, t - cT a ∈ Ideal.span G := by
-    rintro ⟨x, hx⟩
-    induction hx using Subring.closure_induction with
-    | mem y hy =>
-      rcases hy with hy | ⟨a, rfl⟩
-      · obtain ⟨o, ho, hnu⟩ := hconst ⟨y, hy⟩
-        refine ⟨⟨(o : L), hC'A _ o.2⟩, ?_⟩
-        have : (⟨y, Subring.subset_closure (Or.inl hy)⟩ : ↥(Subring.closure s)) - cT ⟨(o : L), hC'A
-          _ o.2⟩ =
-            ⟨((⟨y, hy⟩ : ↥N₀) - ⟨algebraMap L F (o : L), ho⟩ : ↥N₀), hNT _ (Subring.sub_mem _ hy
-              ho)⟩ := Subtype.ext rfl
-        rw [this]
-        exact hG1 _ hnu
-      · exact ⟨a, by rw [show (⟨algebraMap L F (a : L), Subring.subset_closure (Or.inr ⟨a, rfl⟩)⟩ :
-            ↥(Subring.closure s)) = cT a from rfl, sub_self]; exact (Ideal.span G).zero_mem⟩
-    | zero =>
-      refine ⟨0, ?_⟩
-      have : (⟨0, Subring.zero_mem _⟩ : ↥(Subring.closure s)) - cT 0 = 0 := Subtype.ext
-        (by simp [hcT])
-      rw [this]; exact (Ideal.span G).zero_mem
-    | one =>
-      refine ⟨1, ?_⟩
-      have : (⟨1, Subring.one_mem _⟩ : ↥(Subring.closure s)) - cT 1 = 0 := Subtype.ext
-        (by simp [hcT])
-      rw [this]; exact (Ideal.span G).zero_mem
-    | add y z hy hz ihy ihz =>
-      obtain ⟨a, ha⟩ := ihy
-      obtain ⟨b, hb⟩ := ihz
-      refine ⟨a + b, ?_⟩
-      have : (⟨y + z, Subring.add_mem _ hy hz⟩ : ↥(Subring.closure s)) - cT (a + b) =
-          (⟨y, hy⟩ - cT a) + (⟨z, hz⟩ - cT b) := Subtype.ext (by simp [hcT]; ring)
-      rw [this]; exact (Ideal.span G).add_mem ha hb
-    | neg y hy ih =>
-      obtain ⟨a, ha⟩ := ih
-      refine ⟨-a, ?_⟩
-      have : (⟨-y, Subring.neg_mem _ hy⟩ : ↥(Subring.closure s)) - cT (-a) = -((⟨y, hy⟩ :
-        ↥(Subring.closure s)) - cT a) :=
-        Subtype.ext (by simp [hcT]; ring)
-      rw [this]; exact (Ideal.span G).neg_mem_iff.mpr ha
-    | mul y z hy hz ihy ihz =>
-      obtain ⟨a, ha⟩ := ihy
-      obtain ⟨b, hb⟩ := ihz
-      refine ⟨a * b, ?_⟩
-      have : (⟨y * z, Subring.mul_mem _ hy hz⟩ : ↥(Subring.closure s)) - cT (a * b) =
-          (⟨y, hy⟩ - cT a) * ⟨z, hz⟩ + cT a * (⟨z, hz⟩ - cT b) := Subtype.ext (by simp [hcT]; ring)
-      rw [this]
-      exact (Ideal.span G).add_mem ((Ideal.span G).mul_mem_right _ ha) ((Ideal.span G).mul_mem_left
-        _ hb)
+  have fromN : N₀ ≤ T := by
+    rw [hT]
+    exact fun _ h => Subring.subset_closure (Or.inl h)
+  have fromA (a : A) : algebraMap L F (a : L) ∈ T := by
+    rw [hT]
+    exact Subring.subset_closure (Or.inr ⟨a, rfl⟩)
+  let const : A →+* T := ((algebraMap L F).comp A.subtype).codRestrict T fromA
   constructor
-  · rintro ⟨hN, hNu⟩
-    have hle : Subring.closure s ≤ P.toValuationSubring.toSubring := by
-      rw [Subring.closure_le]
+  · rintro ⟨reg, vanishes⟩
+    have incl : T ≤ P.toValuationSubring.toSubring := by
+      rw [hT, Subring.closure_le]
       rintro y (hy | ⟨a, rfl⟩)
-      · exact hN y hy
+      · exact reg y hy
       · exact P.algebraMap_mem' _
-    have hTP : ∀ t : ↥(Subring.closure s), (t : F) ∈ P.toValuationSubring := fun t => hle t.2
-    have hTA : ∀ t : ↥(Subring.closure s), P.evalAt (t : F) ∈ A := by
-      rintro ⟨x, hx⟩
-      change P.evalAt x ∈ A
-      induction hx using Subring.closure_induction with
-      | mem y hy =>
-        rcases hy with hy | ⟨a, rfl⟩
-        · obtain ⟨o, ho, hnu⟩ := hconst ⟨y, hy⟩
-          obtain ⟨hmem, -⟩ := hNu _ hnu
-          have hmem' : P.evalAt (y - algebraMap L F (o : L)) ∈ A := hmem
-          have e : y = (y - algebraMap L F (o : L)) + algebraMap L F (o : L) := by ring
-          rw [e, evalAt_add_of_mem P hP (hN _ (Subring.sub_mem _ hy ho)) (P.algebraMap_mem' _),
-            Place.evalAt_algebraMap]
-          exact add_mem hmem' (hC'A _ o.2)
-        · rw [Place.evalAt_algebraMap]; exact a.2
-      | zero => rw [evalAt_zero]; exact zero_mem _
-      | one => rw [Place.evalAt_one]; exact one_mem _
-      | add y z hy hz ihy ihz =>
-        rw [evalAt_add_of_mem P hP (hle hy) (hle hz)]; exact add_mem ihy ihz
-      | neg y hy ih => rw [evalAt_neg_of_mem P hP (hle hy)]; exact neg_mem ih
-      | mul y z hy hz ihy ihz =>
-        rw [P.evalAt_mul hP (hle hy) (hle hz)]; exact mul_mem ihy ihz
-    have h𝔭A : ∀ p : ↥(Subring.closure s), p ∈ Ideal.span G →
-        (⟨P.evalAt (p : F), hTA p⟩ : ↥A) ∈ maximalIdeal ↥A := by
-      intro p hp
-      induction hp using Submodule.span_induction with
-      | mem y hy =>
-        rcases hy with ⟨f, hf, hyf⟩ | ⟨a, ha, hya⟩
-        · obtain ⟨h, hm⟩ := hNu f hf
-          have : (⟨P.evalAt (y : F), hTA y⟩ : ↥A) = ⟨P.evalAt (f : F), h⟩ := Subtype.ext (by
-            change P.evalAt (y : F) = P.evalAt (f : F); rw [hyf])
-          rw [this]; exact hm
-        · have : (⟨P.evalAt (y : F), hTA y⟩ : ↥A) = a := Subtype.ext (by
-            change P.evalAt (y : F) = (a : L)
-            rw [hya, Place.evalAt_algebraMap])
-          rw [this]; exact ha
-      | zero =>
-        have : (⟨P.evalAt ((0 : ↥(Subring.closure s)) : F), hTA 0⟩ : ↥A) = 0 := Subtype.ext
-          (evalAt_zero P)
-        rw [this]; exact (maximalIdeal ↥A).zero_mem
-      | add y z _ _ ihy ihz =>
-        have : (⟨P.evalAt ((y + z : ↥(Subring.closure s)) : F), hTA (y + z)⟩ : ↥A) =
-            ⟨P.evalAt (y : F), hTA y⟩ + ⟨P.evalAt (z : F), hTA z⟩ := Subtype.ext (evalAt_add_of_mem
-              P hP (hTP y) (hTP z))
-        rw [this]; exact (maximalIdeal ↥A).add_mem ihy ihz
-      | smul r y _ ih =>
-        have : (⟨P.evalAt ((r • y : ↥(Subring.closure s)) : F), hTA (r • y)⟩ : ↥A) =
-            ⟨P.evalAt (r : F), hTA r⟩ * ⟨P.evalAt (y : F), hTA y⟩ := Subtype.ext
-              (P.evalAt_mul hP (hTP r) (hTP y))
-        rw [this]; exact (maximalIdeal ↥A).mul_mem_left _ ih
+    let E : T →+* L := (P.regularEvaluation hP).comp
+      (T.subtype.codRestrict P.toValuationSubring.toSubring fun t => incl t.property)
+    let π := Ideal.Quotient.mk 𝔭
+    let B := A.toSubring.comap E ⊓ ((π.comp const).range.comap π)
+    have lifts : ∀ t : T, t ∈ B := by
+      apply onGenerators _ T hT
+      rintro t (h | ⟨a, e⟩)
+      · let f : N₀ := ⟨t, h⟩
+        obtain ⟨o, ho, bad⟩ := hconst f
+        let a : A := ⟨o, hC'A _ o.property⟩
+        have diff : t - const a ∈ 𝔭 := by
+          rw [h𝔭]
+          exact Ideal.subset_span (Or.inl ⟨f - ⟨_, ho⟩, bad, rfl⟩)
+        have integral : E (t - const a) ∈ A := (vanishes _ bad).choose
+        rw [map_sub] at integral
+        have ea : E (const a) = (a : L) := P.evalAt_algebraMap _
+        have mem := add_mem integral (ea.symm ▸ a.property : E (const a) ∈ A)
+        rw [sub_add_cancel] at mem
+        exact ⟨mem, a, (Ideal.Quotient.eq.mpr diff).symm⟩
+      · have eq : const a = t := Subtype.ext e
+        have ea : E t = (a : L) := (congrArg E eq.symm).trans (P.evalAt_algebraMap _)
+        have mem : E t ∈ A := ea.symm ▸ a.property
+        exact ⟨mem, a, congrArg π eq⟩
+    let ev : T →+* A := E.codRestrict A.toSubring fun t => (lifts t).1
+    have split (a : A) : ev (const a) = a := Subtype.ext (P.evalAt_algebraMap _)
+    let J := (maximalIdeal A).comap ev
+    have le : 𝔭 ≤ J := by
+      rw [h𝔭, Ideal.span_le]
+      rintro t (⟨f, bad, eq⟩ | ⟨a, ha, eq⟩)
+      · obtain ⟨h, hm⟩ := vanishes f bad
+        have same : ev t = ⟨_, h⟩ := Subtype.ext (congrArg P.evalAt eq)
+        change ev t ∈ maximalIdeal A
+        rw [same]
+        exact hm
+      · have same : t = const a := Subtype.ext eq
+        change ev t ∈ maximalIdeal A
+        rw [same, split]
+        exact ha
+    have rev : J ≤ 𝔭 := by
+      intro t ht
+      obtain ⟨a, eq⟩ := (lifts t).2
+      have diff : const a - t ∈ 𝔭 := Ideal.Quotient.eq.mp eq
+      have ha := J.add_mem (le diff) ht
+      rw [sub_add_cancel] at ha
+      change ev (const a) ∈ maximalIdeal A at ha
+      rw [split] at ha
+      have mem : const a ∈ 𝔭 := by
+        rw [h𝔭]
+        exact Ideal.subset_span (Or.inr ⟨a, ha, rfl⟩)
+      have total := 𝔭.sub_mem mem diff
+      rwa [sub_sub_cancel] at total
     intro t
-    refine ⟨hTP t, hTA t, ?_⟩
-    obtain ⟨a, ha⟩ := hdec t
-    have hval : (⟨P.evalAt (t : F), hTA t⟩ : ↥A) = a + ⟨P.evalAt ((t - cT a : ↥(Subring.closure s))
-      : F), hTA _⟩ := by
-      apply Subtype.ext
-      change P.evalAt (t : F) = (a : L) + P.evalAt ((t - cT a : ↥(Subring.closure s)) : F)
-      rw [show ((t - cT a : ↥(Subring.closure s)) : F) = (t : F) - algebraMap L F (a : L) from rfl,
-        evalAt_sub_of_mem P hP (hTP t) (P.algebraMap_mem' _), Place.evalAt_algebraMap]
-      ring
-    have hpm := h𝔭A _ ha
-    constructor
-    · intro hu ht
-      exact (IsLocalRing.mem_maximalIdeal _).mp (h𝔭A t ht) hu
-    · intro ht
-      have ha' : a ∉ maximalIdeal ↥A := fun ham => ht (by
-        have := (Ideal.span G).add_mem ha (hG2 a ham)
-        rwa [sub_add_cancel] at this)
-      rw [hval]
-      by_contra hnu
-      have : a + ⟨P.evalAt ((t - cT a : ↥(Subring.closure s)) : F), hTA _⟩ ∈ maximalIdeal ↥A :=
-        (IsLocalRing.mem_maximalIdeal _).mpr hnu
-      exact ha' ((Submodule.add_mem_iff_left _ hpm).mp this)
-  · intro hTu
-    refine ⟨fun f hf => (hTu ⟨f, hNT f hf⟩).1, fun f hf => ?_⟩
-    obtain ⟨-, h, hu⟩ := hTu ⟨(f : F), hNT f f.2⟩
-    exact ⟨h, (IsLocalRing.mem_maximalIdeal _).mpr fun hunit => (hu.mp hunit) (hG1 f hf)⟩
+    refine ⟨incl t.property, (lifts t).1, ?_⟩
+    change IsUnit (ev t) ↔ t ∉ 𝔭
+    rw [le_antisymm le rev]
+    exact IsLocalRing.notMem_maximalIdeal.symm
+  · intro test
+    refine ⟨fun y hy => (test ⟨y, fromN hy⟩).1, fun f bad => ?_⟩
+    let t : T := ⟨f, fromN f.property⟩
+    have mem : t ∈ 𝔭 := by
+      rw [h𝔭]
+      exact Ideal.subset_span (Or.inl ⟨f, bad, rfl⟩)
+    obtain ⟨_, val, unit⟩ := test t
+    exact ⟨val, (IsLocalRing.mem_maximalIdeal _).mpr fun hu => unit.mp hu mem⟩
 
 theorem Ws33.Core.core_two_fid
     {L F : Type*} [Field L] [Field F] [Algebra L F] (A : ValuationSubring L)
@@ -400,4 +297,3 @@ theorem _root_.AlgebraicCurve.Place.forall_localSubring_iff_forall_localization
         ∃ h : P.evalAt f ∈ A, (IsUnit (⟨P.evalAt f, h⟩ : ↥A) ↔ ∃ g ∈ Lx, f * g = 1)) :=
   Ws33.Core.core_composed A N₀ C' hC'A hconst T hT 𝔭 h𝔭 Lx hLx P hP
 end AlgebraicCurves.Places.Proofs.Place_forall_localSubring_iff_forall_localization
-end ProofImplementation

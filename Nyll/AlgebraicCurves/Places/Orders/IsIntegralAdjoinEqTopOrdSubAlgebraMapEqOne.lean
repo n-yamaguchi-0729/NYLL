@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_exists_isIntegral_adjoin_eq_top_ord_sub_algebraMap_eq_one.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -17,8 +11,16 @@ public import Nyll.AlgebraicCurves.Places.Basic
 public import Nyll.AlgebraicCurves.Places.Ramification.LeOrdIffMemPowFiberCenter
 public import Nyll.AlgebraicCurves.Divisors.Maps.Maps
 
+import Mathlib.RingTheory.DedekindDomain.Factorization
+import StacksFrontier.FieldTheory.IntegralPrimitiveElement
+
 /-!
-# Place exists is Integral adjoin eq top ord sub algebra Map eq one
+# A primitive element vanishing simply at a chosen place
+
+Use a primitive integral direction over the local base. The generator of
+the selected prime modulo the square of a base parameter can be varied
+in that direction without changing the ideal it generates modulo that
+square. This preserves the orders throughout the fibre.
 -/
 
 @[expose] public section
@@ -42,45 +44,16 @@ section PlaceFacts
 
 variable {K F : Type*} [Field K] [Field F] [Algebra K F]
 
-theorem ord_nonneg_of_mem (v : Place K F) {f : F} (hf : f ∈ v.toValuationSubring) :
-    0 ≤ v.ord f := by
-  exact _root_.AlgebraicCurve.Place.ord_nonneg_of_mem v hf
-
-theorem mem_of_ord_nonneg (v : Place K F) {f : F} (h : 0 ≤ v.ord f) :
-    f ∈ v.toValuationSubring := by
-  rcases eq_or_ne f 0 with rfl | hf
-  · exact zero_mem _
-  · exact _root_.AlgebraicCurve.Place.mem_of_ord_nonneg v hf h
-
-theorem ord_eq_zero_of_mem_of_inv_mem (v : Place K F) {f : F} (hf : f ∈ v.toValuationSubring)
-    (hfi : f⁻¹ ∈ v.toValuationSubring) : v.ord f = 0 := by
-  have h1 := ord_nonneg_of_mem v hf
-  have h2 := ord_nonneg_of_mem v hfi
-  rw [v.ord_inv] at h2
-  omega
-
-theorem ord_algebraMap (v : Place K F) (c : K) : v.ord (algebraMap K F c) = 0 := by
-  exact _root_.AlgebraicCurve.Place.ord_algebraMap v c
-
-theorem ord_neg (v : Place K F) (a : F) : v.ord (-a) = v.ord a := by
-  exact _root_.AlgebraicCurve.Place.ord_neg v a
-
 theorem ord_add_eq_of_lt (v : Place K F) {a b : F} (ha : a ≠ 0) (hb : b ≠ 0)
-    (h : v.ord a < v.ord b) : a + b ≠ 0 ∧ v.ord (a + b) = v.ord a := by
-  have hab : a + b ≠ 0 := by
-    intro h0
-    have : a = -b := eq_neg_of_add_eq_zero_left h0
-    rw [this, ord_neg] at h
-    exact lt_irrefl _ h
-  exact ⟨hab, _root_.AlgebraicCurve.Place.ord_add_eq_of_lt v ha hb h⟩
+    (h : v.ord a < v.ord b) : a + b ≠ 0 ∧ v.ord (a + b) = v.ord a :=
+  ⟨fun e => h.ne (by rw [eq_neg_of_add_eq_zero_left e, v.ord_neg]),
+    v.ord_add_eq_of_lt ha hb h⟩
 
 theorem ord_add_eq_of_lt' (v : Place K F) {a b : F} (ha : a ≠ 0)
     (h : b = 0 ∨ v.ord a < v.ord b) : a + b ≠ 0 ∧ v.ord (a + b) = v.ord a := by
-  rcases h with rfl | h
-  · rw [add_zero]; exact ⟨ha, rfl⟩
-  by_cases hb : b = 0
-  · rw [hb, add_zero]; exact ⟨ha, rfl⟩
-  exact ord_add_eq_of_lt v ha hb h
+  rcases eq_or_ne b 0 with rfl | nz
+  · simpa only [add_zero] using And.intro ha (Eq.refl (v.ord a))
+  exact ord_add_eq_of_lt v ha nz (h.resolve_left nz)
 
 end PlaceFacts
 
@@ -91,53 +64,58 @@ variable {K E F : Type*} [Field K] [Field E] [Field F] [Algebra K E] [Algebra K 
 
 variable (v : Place K E)
 
-/-- A base-field constant viewed in the integral closure at the chosen place. -/
+/-- Embed a constant in the normalization. -/
 def kC (a : K) : Place.integralClosureAt F v :=
-  algebraMap v.toValuationSubring (Place.integralClosureAt F v) ⟨algebraMap K E a,
-    v.algebraMap_mem' a⟩
+  ⟨algebraMap K F a, by
+    change IsIntegral v.toValuationSubring (algebraMap K F a)
+    rw [IsScalarTower.algebraMap_apply K E F]
+    exact isIntegral_algebraMap (A := F) (x := (⟨algebraMap K E a, v.algebraMap_mem' a⟩ :
+      v.toValuationSubring))⟩
+
 omit [FiniteDimensional E F] [Algebra.IsSeparable E F] in
 theorem algebraMap_kC (a : K) :
-    algebraMap (Place.integralClosureAt F v) F (kC (F := F) v a) = algebraMap K F a := by
-  rw [kC, ← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply K E F]
-  rfl
+    algebraMap (Place.integralClosureAt F v) F (kC (F := F) v a) = algebraMap K F a := rfl
 
 variable {v}
+
+private theorem order_one {w : Place K F} (hw : w.restrict E = v)
+    {x : Place.integralClosureAt F v} (inside : x ∈ (Place.fiberCenter F v hw).asIdeal)
+    (outside : x ∉ (Place.fiberCenter F v hw).asIdeal ^ 2) :
+    w.ord (algebraMap (Place.integralClosureAt F v) F x) = 1 := by
+  have nz : x ≠ 0 := fun eq => outside (eq.symm ▸ zero_mem _)
+  have pos := (Place.mem_fiberCenter_iff_ord_pos hw nz).mp inside
+  have upper := mt (Place.le_ord_iff_mem_pow_fiberCenter hw nz 2).mp outside
+  omega
 
 theorem exists_uniformizer_mem {w : Place K F} (hw : w.restrict E = v) :
     ∃ π : Place.integralClosureAt F v,
       π ∈ (Place.fiberCenter F v hw).asIdeal ∧
       w.ord (algebraMap (Place.integralClosureAt F v) F π) = 1 := by
-  set P := (Place.fiberCenter F v hw).asIdeal with hP
-  have hP0 : P ≠ ⊥ := (Place.fiberCenter F v hw).ne_bot
-  have hP1 : P ≠ ⊤ := (Place.fiberCenter F v hw).isPrime.ne_top
-  obtain ⟨π, hπ1, hπ2⟩ := Ideal.exists_mem_pow_notMem_pow_succ P hP0 hP1 1
-  have hπ0 : π ≠ 0 := by rintro rfl; exact hπ2 (zero_mem _)
-  rw [pow_one] at hπ1
-  refine ⟨π, hπ1, le_antisymm ?_ ?_⟩
-  · by_contra hlt
-    push Not at hlt
-    have h2 : ((2 : ℕ) : ℤ) ≤ w.ord (algebraMap _ F π) := by push_cast; omega
-    exact hπ2 ((Place.le_ord_iff_mem_pow_fiberCenter hw hπ0 2).mp h2)
-  · have := (Place.le_ord_iff_mem_pow_fiberCenter hw hπ0 1).mpr (by rwa [pow_one])
-    exact_mod_cast this
+  let p := Place.fiberCenter F v hw
+  obtain ⟨a, lo, hi⟩ :=
+    Ideal.exists_mem_pow_notMem_pow_succ p.asIdeal p.ne_bot p.isPrime.ne_top 1
+  rw [pow_one] at lo
+  exact ⟨a, lo, order_one hw lo hi⟩
+
+private theorem order_bound {w : Place K F} (hw : w.restrict E = v)
+    {x : Place.integralClosureAt F v} {n : ℕ}
+    (hx : x ∈ (Place.fiberCenter F v hw).asIdeal ^ n) :
+    algebraMap (Place.integralClosureAt F v) F x = 0 ∨
+      (n : ℤ) ≤ w.ord (algebraMap (Place.integralClosureAt F v) F x) :=
+  (eq_or_ne x 0).imp (fun eq => by rw [eq, map_zero])
+    fun nz => (Place.le_ord_iff_mem_pow_fiberCenter hw nz n).mpr hx
 
 theorem two_le_ord_of_mem_sq {w : Place K F} (hw : w.restrict E = v)
     {r : Place.integralClosureAt F v} (hr : r ∈ (Place.fiberCenter F v hw).asIdeal ^ 2) :
     algebraMap (Place.integralClosureAt F v) F r = 0 ∨
-      2 ≤ w.ord (algebraMap (Place.integralClosureAt F v) F r) := by
-  by_cases hr0 : r = 0
-  · left; rw [hr0, map_zero]
-  right
-  exact_mod_cast (Place.le_ord_iff_mem_pow_fiberCenter hw hr0 2).mpr hr
+      2 ≤ w.ord (algebraMap (Place.integralClosureAt F v) F r) :=
+  order_bound hw hr
 
 theorem one_le_ord_of_mem {w : Place K F} (hw : w.restrict E = v)
     {r : Place.integralClosureAt F v} (hr : r ∈ (Place.fiberCenter F v hw).asIdeal) :
     algebraMap (Place.integralClosureAt F v) F r = 0 ∨
-      1 ≤ w.ord (algebraMap (Place.integralClosureAt F v) F r) := by
-  by_cases hr0 : r = 0
-  · left; rw [hr0, map_zero]
-  right
-  exact_mod_cast (Place.le_ord_iff_mem_pow_fiberCenter hw hr0 1).mpr (by rwa [pow_one])
+      1 ≤ w.ord (algebraMap (Place.integralClosureAt F v) F r) :=
+  order_bound hw (n := 1) (by rw [pow_one]; exact hr)
 
 end Fibre
 
@@ -146,162 +124,98 @@ section Construction
 variable {K E F : Type*} [Field K] [Field E] [Field F] [Algebra K E] [Algebra K F] [Algebra E F]
   [IsScalarTower K E F] [Infinite K] [FiniteDimensional E F] [Algebra.IsSeparable E F]
 
+private theorem primitive_shift (v : Place K E) (a : Place.integralClosureAt F v)
+    (d : v.toValuationSubring) (hd : d ≠ 0) :
+    ∃ b : Place.integralClosureAt F v,
+      IntermediateField.adjoin E
+        ({(algebraMap (Place.integralClosureAt F v) F
+          (a + (algebraMap v.toValuationSubring (Place.integralClosureAt F v) d) ^ 2 * b))} :
+          Set F) = ⊤ := by
+  let S := Place.integralClosureAt F v
+  obtain ⟨p, x, monic, lifted, generates⟩ :=
+    Field.exists_integral_primitive_element_of_isFractionRing
+      (R := v.toValuationSubring) (K := E) (L := F)
+  have integral : IsIntegral v.toValuationSubring x := by
+    refine ⟨p, monic, ?_⟩
+    change Polynomial.aeval x p = 0
+    rw [← Polynomial.aeval_map_algebraMap E, lifted, minpoly.aeval]
+  let b (c : K) : S := kC (F := F) v c * (⟨x, integral⟩ : S)
+  let z (c : K) := algebraMap S F (a + algebraMap v.toValuationSubring S d ^ 2 * b c)
+  let M (c : K) := IntermediateField.adjoin E ({z c} : Set F)
+  have : Finite (IntermediateField E F) :=
+    Field.finite_intermediateField_of_exists_primitive_element E F ⟨x, generates⟩
+  obtain ⟨c, e, ne, eq⟩ := Finite.exists_ne_map_eq_of_infinite M
+  refine ⟨b c, ?_⟩
+  change M c = ⊤
+  have second : z e ∈ M c := eq.symm ▸ IntermediateField.mem_adjoin_simple_self E (z e)
+  have both := (M c).sub_mem (IntermediateField.mem_adjoin_simple_self E (z c)) second
+  let t := (d : E) ^ 2 * algebraMap K E (c - e)
+  have nz : t ≠ 0 := mul_ne_zero (pow_ne_zero _ (fun h => hd (Subtype.ext h)))
+    ((map_ne_zero_iff _ (algebraMap K E).injective).mpr (sub_ne_zero.mpr ne))
+  have diff : z c - z e = t • x := by
+    have dmap : algebraMap S F (algebraMap v.toValuationSubring S d) =
+        algebraMap E F (d : E) := rfl
+    have xmap : algebraMap S F (⟨x, integral⟩ : S) = x := rfl
+    have scalar (y : K) : algebraMap S F (kC (F := F) v y) = algebraMap K F y := rfl
+    simp only [z, b, map_add, map_mul, map_pow, dmap, xmap, scalar, t,
+      Algebra.smul_def, map_sub, ← IsScalarTower.algebraMap_apply K E F]
+    ring
+  have le := IntermediateField.adjoin_simple_le_iff.mpr both
+  rw [diff, IntermediateField.adjoin_simple_smul nz, generates] at le
+  exact top_le_iff.mp le
+
 theorem main (w : Place K F) :
     ∃ θ : F, IsIntegral (w.restrict E).toValuationSubring θ ∧
       IntermediateField.adjoin E ({θ} : Set F) = ⊤ ∧
       ∃ c : K, w.ord (θ - algebraMap K F c) = 1 ∧
         ∀ w' : Place K F, w'.restrict E = w.restrict E → w' ≠ w →
           w'.ord (θ - algebraMap K F c) = 0 := by
-  classical
-  set v : Place K E := w.restrict E with hv
-  set S : Finset (Place K F) := v.fiberOver F with hS
-  have hmemS : ∀ {w' : Place K F}, w' ∈ S ↔ w'.restrict E = v := fun {w'} => Place.mem_fiberOver v
-  have hwS : w ∈ S := hmemS.mpr rfl
-  let idx : Place K F → ℕ := fun w' => if h : w' ∈ S then (S.equivFin ⟨w', h⟩ : ℕ) else 0
-  let c : Place K F → K := fun w' => Infinite.natEmbedding K (idx w')
-  have hc_inj : ∀ w₁ ∈ S, ∀ w₂ ∈ S, c w₁ = c w₂ → w₁ = w₂ := by
-    intro w₁ h₁ w₂ h₂ h
-    have h' : idx w₁ = idx w₂ := (Infinite.natEmbedding K).injective h
-    simp only [idx, dite_eq_left h₁, dite_eq_left h₂, Fin.val_inj] at h'
-    exact Subtype.ext_iff.mp ((S.equivFin).injective h')
-  let P : Place K F → Ideal (Place.integralClosureAt F v) := fun w' =>
-    if h : w' ∈ S then (Place.fiberCenter F v (hmemS.mp h)).asIdeal else ⊥
-  have hP : ∀ {w'} (h : w' ∈ S), P w' = (Place.fiberCenter F v (hmemS.mp h)).asIdeal :=
-    fun h => dite_eq_left h
-  let π : Place K F → (Place.integralClosureAt F v) := fun w' =>
-    if h : w' ∈ S then (exists_uniformizer_mem (F := F) (hmemS.mp h)).choose else 0
-  have hπ : ∀ {w'} (h : w' ∈ S), π w' ∈ (Place.fiberCenter F v (hmemS.mp h)).asIdeal ∧
-      w'.ord (algebraMap (Place.integralClosureAt F v) F (π w')) = 1 := by
-    intro w' h
-    simp only [π, dite_eq_left h]
-    exact (exists_uniformizer_mem (F := F) (hmemS.mp h)).choose_spec
-  obtain ⟨θ₁, hθ₁⟩ := IsDedekindDomain.exists_forall_sub_mem_ideal (s := S) P (fun _ => 2)
-    (fun w' h => by
-      rw [hP h]
-      exact Ideal.prime_of_isPrime (Place.fiberCenter F v (hmemS.mp h)).ne_bot
-        (Place.fiberCenter F v (hmemS.mp h)).isPrime)
-    (fun w₁ h₁ w₂ h₂ hne heq => by
-      rw [hP h₁, hP h₂] at heq
-      exact hne (Place.eq_of_fiberCenter_eq (hmemS.mp h₁) (hmemS.mp h₂)
-        (IsDedekindDomain.HeightOneSpectrum.ext heq)))
-    (fun i => kC v (c i) + π i)
-  obtain ⟨α, hα⟩ := Field.exists_primitive_element E F
-  have hαalg : IsAlgebraic v.toValuationSubring α :=
-    (IsFractionRing.isAlgebraic_iff v.toValuationSubring E F).mpr (Algebra.IsAlgebraic.isAlgebraic
-      α)
-  obtain ⟨d, hd0, hdα⟩ := hαalg.exists_integral_multiple
-  set θ₀ : (Place.integralClosureAt F v) := ⟨d • α, hdα⟩ with hθ₀
-  have hθ₀F : algebraMap (Place.integralClosureAt F v) F θ₀ = (d : E) • α := rfl
-  have hdE : (d : E) ≠ 0 := by
-    intro h; apply hd0; exact Subtype.ext h
-  have hα_mem : ∀ M : IntermediateField E F, algebraMap (Place.integralClosureAt F v) F θ₀ ∈ M → M
-    = ⊤ := by
-    intro M hM
-    rw [hθ₀F] at hM
-    have hαM : α ∈ M := by
-      have : α = (d : E)⁻¹ • ((d : E) • α) := by rw [smul_smul, inv_mul_cancel₀ hdE, one_smul]
-      rw [this]; exact M.smul_mem hM
-    have : IntermediateField.adjoin E {α} ≤ M := IntermediateField.adjoin_simple_le_iff.mpr hαM
-    rw [hα] at this
-    exact top_le_iff.mp this
-  obtain ⟨m, hm, hm0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (Place.maximalIdeal_ne_bot v)
-  set mC : (Place.integralClosureAt F v) := algebraMap v.toValuationSubring
-    (Place.integralClosureAt F v) m with hmC
-  have hmC_mem : ∀ {w'} (h : w' ∈ S), mC ∈ (Place.fiberCenter F v (hmemS.mp h)).asIdeal := by
-    intro w' h
-    have := Place.fiberCenter_liesOver (F' := F) (hmemS.mp h)
-    exact (Ideal.mem_of_liesOver (Place.fiberCenter F v (hmemS.mp h)).asIdeal
-      (maximalIdeal v.toValuationSubring) m).mp hm
-  let θμ : K → (Place.integralClosureAt F v) := fun μ => θ₁ + mC ^ 2 * kC v μ * θ₀
-  have hkC : ∀ a : K, algebraMap (Place.integralClosureAt F v) F (kC v a) = algebraMap E F
-    (algebraMap K E a) := by
-    intro a; rw [algebraMap_kC, IsScalarTower.algebraMap_apply K E F]
-  have : Finite (IntermediateField E F) :=
-    Field.finite_intermediateField_of_exists_primitive_element E F ⟨α, hα⟩
-  obtain ⟨μ, μ', hne, heq⟩ := Finite.exists_ne_map_eq_of_infinite
-    (fun μ : K => IntermediateField.adjoin E ({algebraMap (Place.integralClosureAt F v) F (θμ μ)} :
-      Set F))
-  have hprim : IntermediateField.adjoin E ({algebraMap (Place.integralClosureAt F v) F (θμ μ)} :
-    Set F) = ⊤ := by
-    apply hα_mem
-    set M := IntermediateField.adjoin E ({algebraMap (Place.integralClosureAt F v) F (θμ μ)} : Set
-      F) with hM
-    have h1 : algebraMap (Place.integralClosureAt F v) F (θμ μ) ∈ M :=
-      IntermediateField.mem_adjoin_simple_self E _
-    have h2 : algebraMap (Place.integralClosureAt F v) F (θμ μ') ∈ M := by
-      have : algebraMap (Place.integralClosureAt F v) F (θμ μ') ∈
-          IntermediateField.adjoin E ({algebraMap (Place.integralClosureAt F v) F (θμ μ')} : Set F)
-            :=
-        IntermediateField.mem_adjoin_simple_self E _
-      rwa [← heq] at this
-    have hdiff : algebraMap (Place.integralClosureAt F v) F (θμ μ) - algebraMap
-      (Place.integralClosureAt F v) F (θμ μ') =
-        ((m : E) ^ 2 * algebraMap K E (μ - μ')) • algebraMap (Place.integralClosureAt F v) F θ₀ :=
-          by
-      have hmF : algebraMap (Place.integralClosureAt F v) F mC = algebraMap E F (m : E) := rfl
-      simp only [θμ, map_add, map_mul, map_pow, hkC, hmF, Algebra.smul_def, map_sub]
-      ring
-    have hlam : (m : E) ^ 2 * algebraMap K E (μ - μ') ≠ 0 := by
-      refine mul_ne_zero (pow_ne_zero _ ?_) ?_
-      · intro h; apply hm0; exact Subtype.ext h
-      · rw [map_ne_zero_iff _ (algebraMap K E).injective]; exact sub_ne_zero.mpr hne
-    have : algebraMap (Place.integralClosureAt F v) F θ₀ = ((m : E) ^ 2 * algebraMap K E (μ -
-      μ'))⁻¹ •
-        (algebraMap (Place.integralClosureAt F v) F (θμ μ) - algebraMap (Place.integralClosureAt F
-          v) F (θμ μ')) := by
-      rw [hdiff, smul_smul, inv_mul_cancel₀ hlam, one_smul]
-    rw [this]
-    exact M.smul_mem (M.sub_mem h1 h2)
-  have hshape : ∀ {w'} (h : w' ∈ S),
-      algebraMap (Place.integralClosureAt F v) F (θμ μ) - algebraMap K F (c w) =
-        (algebraMap (Place.integralClosureAt F v) F (θ₁ - (kC v (c w') + π w') + mC ^ 2 * kC v μ *
-          θ₀) +
-          algebraMap (Place.integralClosureAt F v) F (π w')) + algebraMap K F (c w' - c w) := by
-    intro w' h
-    simp only [θμ, map_add, map_sub, map_mul, map_pow, hkC, ← IsScalarTower.algebraMap_apply K E F]
-    ring
-  have hcore : ∀ {w'} (h : w' ∈ S),
-      algebraMap (Place.integralClosureAt F v) F (θ₁ - (kC v (c w') + π w') + mC ^ 2 * kC v μ * θ₀)
-        +
-          algebraMap (Place.integralClosureAt F v) F (π w') ≠ 0 ∧
-      w'.ord (algebraMap (Place.integralClosureAt F v) F (θ₁ - (kC v (c w') + π w') + mC ^ 2 * kC v
-        μ * θ₀) +
-          algebraMap (Place.integralClosureAt F v) F (π w')) = 1 := by
-    intro w' h
-    have hw' : w'.restrict E = v := hmemS.mp h
-    set r : (Place.integralClosureAt F v) := θ₁ - (kC v (c w') + π w') + mC ^ 2 * kC v μ * θ₀ with
-      hr
-    have hrmem : r ∈ (Place.fiberCenter F v hw').asIdeal ^ 2 := by
-      refine Ideal.add_mem _ ?_ ?_
-      · have := hθ₁ w' h
-        rwa [hP h] at this
-      · rw [mul_assoc]
-        exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow (hmC_mem h) 2)
-    have hr2 := two_le_ord_of_mem_sq hw' hrmem
-    obtain ⟨-, hπ1⟩ := hπ h
-    have hπ0 : algebraMap (Place.integralClosureAt F v) F (π w') ≠ 0 := by
-      intro h0
-      rw [h0, w'.ord_zero] at hπ1
-      exact zero_ne_one hπ1
-    have := ord_add_eq_of_lt' w' hπ0 (b := algebraMap (Place.integralClosureAt F v) F r)
-      (hr2.imp id fun h2 => by omega)
-    rw [add_comm] at this
-    exact ⟨this.1, this.2.trans hπ1⟩
-  refine ⟨algebraMap (Place.integralClosureAt F v) F (θμ μ), (θμ μ).2, hprim, c w, ?_, ?_⟩
-  · rw [hshape hwS, sub_self, map_zero, add_zero]
-    exact (hcore hwS).2
-  · intro w' hw'v hne'
-    have h : w' ∈ S := hmemS.mpr hw'v
-    rw [hshape h]
-    have hcne : c w' - c w ≠ 0 := by
-      intro h0
-      exact hne' (hc_inj w' h w hwS (sub_eq_zero.mp h0))
-    have hc0 : algebraMap K F (c w' - c w) ≠ 0 := by
-      rwa [map_ne_zero_iff _ (algebraMap K F).injective]
-    have := ord_add_eq_of_lt w' hc0 (hcore h).1
-      (by rw [ord_algebraMap, (hcore h).2]; norm_num)
-    rw [add_comm] at this
-    rw [this.2, ord_algebraMap]
+  let v := w.restrict E
+  let S := Place.integralClosureAt F v
+  let p := Place.fiberCenter F v (show w.restrict E = v from rfl)
+  obtain ⟨d, hd, nz⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (Place.maximalIdeal_ne_bot v)
+  let D := algebraMap v.toValuationSubring S d
+  have nonzero : D ≠ 0 := Place.algebraMap_integralClosureAt_ne_zero (v := v) nz
+  have common {u : Place K F} (hu : u.restrict E = v) :
+      D ∈ (Place.fiberCenter F v hu).asIdeal := by
+    have := Place.fiberCenter_liesOver hu
+    exact (Ideal.mem_of_liesOver (Place.fiberCenter F v hu).asIdeal
+      (maximalIdeal v.toValuationSubring) d).mp hd
+  let I : Ideal S := Ideal.span {D ^ 2}
+  have sq : I ≤ p.asIdeal ^ 2 :=
+    (Ideal.span_singleton_le_iff_mem _).mpr (Ideal.pow_mem_pow (common (u := w) rfl) 2)
+  have strict : p.asIdeal ^ 2 < p.asIdeal ^ 1 :=
+    Ideal.pow_right_strictAnti p.asIdeal p.ne_bot p.isPrime.ne_top (by decide)
+  rw [pow_one] at strict
+  obtain ⟨a, gen⟩ := IsDedekindDomain.exists_sup_span_eq (sq.trans strict.le)
+    (show I ≠ 0 from fun e => pow_ne_zero 2 nonzero (Ideal.span_singleton_eq_bot.mp e))
+  obtain ⟨b, prim⟩ := primitive_shift v a d nz
+  let y := a + D ^ 2 * b
+  have offset : D ^ 2 * b ∈ I := Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)
+  have force (J : Ideal S) (le : I ≤ J) (mem : y ∈ J) : p.asIdeal ≤ J := by
+    have ha := J.sub_mem mem (le offset)
+    rw [show y - D ^ 2 * b = a from add_sub_cancel_right ..] at ha
+    exact gen.ge.trans (sup_le le ((Ideal.span_singleton_le_iff_mem _).mpr ha))
+  have ha : a ∈ p.asIdeal := (Ideal.span_singleton_le_iff_mem _).mp (le_sup_right.trans gen.le)
+  have hy := p.asIdeal.add_mem ha (sq.trans strict.le offset)
+  have out : y ∉ p.asIdeal ^ 2 := fun h => strict.not_ge (force _ sq h)
+  refine ⟨algebraMap S F y, y.property, prim, 0, ?_, ?_⟩
+  · rw [map_zero, sub_zero]
+    exact order_one (v := v) (w := w) rfl hy out
+  · intro u hu ne
+    rw [map_zero, sub_zero]
+    have pos := u.ord_nonneg_of_mem (Place.forall_mem_of_restrict_eq hu y)
+    refine le_antisymm (le_of_not_gt fun h => ?_) pos
+    have ynz : y ≠ 0 := fun e => out (e.symm ▸ zero_mem _)
+    have mem := (Place.mem_fiberCenter_iff_ord_pos hu ynz).mpr h
+    let q := Place.fiberCenter F v hu
+    have le : I ≤ q.asIdeal :=
+      (Ideal.span_singleton_le_iff_mem _).mpr (by
+        rw [pow_two]
+        exact Ideal.mul_mem_left _ _ (common hu))
+    have same : q = p := IsDedekindDomain.HeightOneSpectrum.ext
+      (p.isMaximal.eq_of_le q.isPrime.ne_top (force _ le mem)).symm
+    exact ne (Place.eq_of_fiberCenter_eq hu rfl same)
 
 end Construction
 

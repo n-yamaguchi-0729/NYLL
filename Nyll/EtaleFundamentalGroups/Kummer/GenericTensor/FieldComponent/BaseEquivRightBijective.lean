@@ -63,7 +63,8 @@ theorem genericTensorFieldComponentRight_bijective_of_base_bijective
       Eq (genericTensorFieldComponentRight q y) = y := by
     change Eq (Ideal.Quotient.mk q ((1 : K₁) ⊗ₜ[K₀] y)) = y
     rw [hmk]
-    simp [T, tensorAlongFieldEquivCollapseAlgEquiv]
+    change e 1 • y = y
+    rw [map_one, one_smul]
   have hqright : Function.Bijective
       (genericTensorFieldComponentRight q) := by
     constructor

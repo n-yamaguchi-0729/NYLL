@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_bijective_algebraMap_appTop_of_isProper_of_isIntegral.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -23,123 +17,173 @@ public import Mathlib.RingTheory.Polynomial.Basic
 public import Mathlib.RingTheory.UniqueFactorizationDomain.Ideal
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import Mathlib.Tactic.Ext
+public import Mathlib.AlgebraicGeometry.Geometrically.Connected
+public import Mathlib.AlgebraicGeometry.Geometrically.Reduced
+public import Nyll.SchemeTheory.Cohomology.Cech.TwoAffineOpenCover
+public import Mathlib.AlgebraicGeometry.Fiber
+import Nyll.SchemeTheory.Morphisms.AppLECongr
+import Nyll.SchemeTheory.Affine.SectionsOnAffineOpens
+import Nyll.SchemeTheory.Affine.FlatBaseChangeAffinization
+import StacksFrontier.AlgebraicGeometry.MoreMorphisms.SteinFactorization.IsIsoAppTop
+import StacksFrontier.AlgebraicGeometry.ProperGeomConnected.Basic
+import StacksFrontier.AlgebraicGeometry.ProperSectionsGeom.ReducedConnected
 
-/-!
-# bijective algebra Map app Top of is Proper of is Integral
--/
+/-! # Global sections of proper schemes over fields -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Schemes.Proofs
-namespace bijective_algebraMap_appTop_of_isProper_of_isIntegral
-
+open CategoryTheory
 
 universe u
 
+namespace AlgebraicGeometry
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.AlgebraicGeometry
-open _root_.Polynomial
-
-
-theorem _root_.AlgebraicGeometry.bijective_algebraMap_appTop_of_isProper_of_isIntegral
+/-- The structure morphism of a proper integral scheme over an algebraically closed field
+induces a bijection on global sections. -/
+theorem bijective_algebraMap_appTop_of_isProper_of_isIntegral
     (k : Type u) [Field k] [IsAlgClosed k] {X : Scheme.{u}}
     (fX : X ⟶ Spec (CommRingCat.of k)) [IsProper fX] [IsIntegral X] :
     Function.Bijective ((Scheme.ΓSpecIso (CommRingCat.of k)).inv ≫ fX.appTop).hom := by
-  set φ : k →+* Γ(X, ⊤) := ((Scheme.ΓSpecIso (CommRingCat.of k)).inv ≫ fX.appTop).hom with hφ
-  let _ : Nonempty (⊤ : X.Opens) := by
-    obtain ⟨x⟩ := (inferInstance : Nonempty X)
-    exact ⟨⟨x, trivial⟩⟩
-  let _ : IsDomain Γ(X, ⊤) := IsIntegral.component_integral ⊤
-  refine ⟨φ.injective, fun a => ?_⟩
-  let ψ : k[X] →+* Γ(X, ⊤) := Polynomial.eval₂RingHom φ a
-  let g : X ⟶ Spec (CommRingCat.of k[X]) := X.toSpecΓ ≫ Spec.map (CommRingCat.ofHom ψ)
-  let π : Spec (CommRingCat.of k[X]) ⟶ Spec (CommRingCat.of k) :=
-    Spec.map (CommRingCat.ofHom (algebraMap k k[X]))
-  have hψC : ψ.comp (algebraMap k k[X]) = φ := by
-    exact Polynomial.eval₂RingHom_comp_C φ a
-  have hfX : fX = X.toSpecΓ ≫ Spec.map (CommRingCat.ofHom φ) := by
-    have h1 := Scheme.toSpecΓ_naturality fX
-    rw [← SpecMap_ΓSpecIso_hom] at h1
-    calc fX = (fX ≫ Spec.map (Scheme.ΓSpecIso (CommRingCat.of k)).hom) ≫
-          Spec.map (Scheme.ΓSpecIso (CommRingCat.of k)).inv := by
-            rw [Category.assoc, ← Spec.map_comp, Iso.inv_hom_id, Spec.map_id, Category.comp_id]
-      _ = X.toSpecΓ ≫ Spec.map fX.appTop ≫ Spec.map (Scheme.ΓSpecIso (CommRingCat.of k)).inv := by
-            rw [h1, Category.assoc]
-      _ = X.toSpecΓ ≫ Spec.map (CommRingCat.ofHom φ) := by
-            rw [← Spec.map_comp, hφ, CommRingCat.ofHom_hom]
-  have hgπ : g ≫ π = fX := by
-    rw [hfX]
-    change (X.toSpecΓ ≫ Spec.map (CommRingCat.ofHom ψ)) ≫ Spec.map (CommRingCat.ofHom (algebraMap k
-      k[X])) = _
-    rw [Category.assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp, hψC]
-  let _ : IsProper (g ≫ π) := by rw [hgπ]; infer_instance
-  let _ : IsProper g := IsProper.of_comp g π
-  by_cases hsurj : Function.Surjective g.base
-  · exfalso
-    let _ : Surjective g := ⟨hsurj⟩
-    have hπ : UniversallyClosed π := UniversallyClosed.of_comp_surjective g π
-    have hint : IsIntegralHom π :=
-      IsIntegralHom.iff_universallyClosed_and_isAffineHom.mpr ⟨hπ, inferInstance⟩
-    have hI : (algebraMap k k[X]).IsIntegral := IsIntegralHom.SpecMap_iff.mp hint
-    let _ : Algebra.IsIntegral k k[X] := ⟨hI⟩
-    exact Polynomial.not_finite (Algebra.IsIntegral.finite (R := k) (A := k[X]))
-  · obtain ⟨P, hP⟩ := not_forall.mp hsurj
-    have hclosed : IsClosed (Set.range g.base) := g.isClosedMap.isClosed_range
-    have hirr : IsIrreducible (Set.range g.base) := by
-      rw [← Set.image_univ]
-      exact (IrreducibleSpace.isIrreducible_univ X).image _ g.base.hom.continuous.continuousOn
-    set 𝔭 := PrimeSpectrum.vanishingIdeal (Set.range g.base) with h𝔭def
-    have h𝔭 : 𝔭.IsPrime := PrimeSpectrum.isIrreducible_iff_vanishingIdeal_isPrime.mp hirr
-    have hrange : Set.range g.base = PrimeSpectrum.zeroLocus (𝔭 : Set k[X]) := by
-      rw [h𝔭def, PrimeSpectrum.zeroLocus_vanishingIdeal_eq_closure]
-      exact hclosed.closure_eq.symm
-    have hne : 𝔭 ≠ ⊥ := by
-      intro h
-      apply hP
-      have : P ∈ Set.range g.base := by
-        rw [hrange, h, PrimeSpectrum.zeroLocus_bot]
-        exact Set.mem_univ _
-      exact this
-    obtain ⟨p, hp𝔭, hp⟩ := h𝔭.exists_mem_prime_of_ne_bot hne
-    have hdeg := IsAlgClosed.degree_eq_one_of_irreducible k hp.irreducible
-    obtain ⟨c, hc⟩ : ∃ c, p.IsRoot c := Polynomial.exists_root_of_degree_eq_one hdeg
-    have hXc : Polynomial.X - Polynomial.C c ∈ 𝔭 := by
-      obtain ⟨q, hq⟩ := (Polynomial.dvd_iff_isRoot.mpr hc)
-      have hq0 : q ≠ 0 := by rintro rfl; rw [mul_zero] at hq; exact hp.ne_zero hq
-      rcases h𝔭.mem_or_mem (hq ▸ hp𝔭) with h | h
-      · exact h
-      · exfalso
-        have hnd : p.natDegree = 1 := Polynomial.natDegree_eq_of_degree_eq_some hdeg
-        have h1 := congrArg Polynomial.natDegree hq
-        rw [Polynomial.natDegree_mul (Polynomial.X_sub_C_ne_zero c) hq0,
-          Polynomial.natDegree_X_sub_C, hnd] at h1
-        have hq0' : q.natDegree = 0 := by omega
-        have hqC : q = Polynomial.C (q.coeff 0) := Polynomial.eq_C_of_natDegree_eq_zero hq0'
-        have hcoeff : q.coeff 0 ≠ 0 := by
-          intro h0; apply hq0; rw [hqC, h0, map_zero]
-        have hunit : IsUnit q := by
-          rw [hqC]; exact Polynomial.isUnit_C.mpr (isUnit_iff_ne_zero.mpr hcoeff)
-        exact h𝔭.ne_top (Ideal.eq_top_of_isUnit_mem _ h hunit)
-    have hval : ∀ x : X, x ∉ X.basicOpen (a - φ c) := by
-      intro x hx
-      have hmem : g.base x ∈ PrimeSpectrum.zeroLocus (𝔭 : Set k[X]) := hrange ▸ ⟨x, rfl⟩
-      have h2 : Polynomial.X - Polynomial.C c ∈ (g.base x).asIdeal := hmem hXc
-      have h3 : (g.base x).asIdeal = Ideal.comap ψ (X.toSpecΓ.base x).asIdeal := rfl
-      rw [h3, Ideal.mem_comap] at h2
-      have h4 : ψ (Polynomial.X - Polynomial.C c) = a - φ c := by
-        change (Polynomial.X - Polynomial.C c).eval₂ φ a = a - φ c
-        rw [Polynomial.eval₂_sub, Polynomial.eval₂_X, Polynomial.eval₂_C]
-      rw [h4] at h2
-      have h5 : x ∈ X.toSpecΓ ⁻¹ᵁ (PrimeSpectrum.basicOpen (a - φ c)) := by
-        rw [Scheme.toSpecΓ_preimage_basicOpen]; exact hx
-      exact (PrimeSpectrum.mem_basicOpen _ _).mp h5 h2
-    have hbot : X.basicOpen (a - φ c) = ⊥ :=
-      le_bot_iff.mp fun x hx => (hval x hx).elim
-    have h0 := (basicOpen_eq_bot_iff _).mp hbot
-    exact ⟨c, (sub_eq_zero.mp h0).symm⟩
-end AlgebraicCurves.Geometry.Schemes.Proofs.bijective_algebraMap_appTop_of_isProper_of_isIntegral
-end ProofImplementation
+  let : Nonempty (⊤ : X.Opens) := Nonempty.map (fun x : X => ⟨x, trivial⟩) inferInstance
+  let : IsDomain Γ(X, ⊤) := IsIntegral.component_integral ⊤
+  exact IsAlgClosed.ringHom_bijective_of_isIntegral _
+    (Stacks.AlgebraicGeometry.ProperGeomConnected.isIntegral_toSpecΓ_algebraMap fX)
+
+/-- A proper geometrically reduced and geometrically connected scheme over a field
+has the same global sections as the spectrum of its base field. -/
+theorem bijective_appTop_of_isProper_of_geometricallyReduced_of_geometricallyConnected
+    {k : Type u} [Field k] {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of k))
+    [IsProper f] [GeometricallyReduced f] [GeometricallyConnected f] :
+    Function.Bijective f.appTop := by
+  let : IsIso ((Scheme.ΓSpecIso (CommRingCat.of k)).inv ≫ f.appTop) :=
+    Stacks.AlgebraicGeometry.ProperSectionsGeom.isIso_globalSections_of_isProper k f
+  let : IsIso f.appTop := IsIso.of_isIso_comp_left (Scheme.ΓSpecIso (CommRingCat.of k)).inv _
+  exact ConcreteCategory.bijective_of_isIso f.appTop
+
+open CategoryTheory.Limits
+
+/-- The scalar comparison on global sections is the structure map on global
+sections with its source identified by the affine adjunction. -/
+private theorem scalarComparison {R : Type u} [CommRing R] {Z : Scheme.{u}}
+    (g : Z ⟶ Spec (.of R)) :
+    Function.Bijective (g.sectionsRingMap ⊤).hom ↔ IsIso g.appTop := by
+  unfold Scheme.Hom.sectionsRingMap
+  rw [Scheme.Hom.appLE_top_eq_appTop]
+  exact (ConcreteCategory.isIso_iff_bijective _).symm.trans (isIso_comp_left_iff _ _)
+
+theorem Scheme.bijective_algebraMap_sections_of_isProper_of_isIntegral
+    (k : Type u) [Field k] [IsAlgClosed k] {X : Scheme.{u}} (π : X ⟶ Spec (CommRingCat.of k))
+    [IsProper π] [IsIntegral X] :
+    let := Scheme.TwoAffineOpenCover.algebraOfHom π ⊤
+    Function.Bijective (algebraMap k Γ(X, ⊤)) := by
+  change Function.Bijective (π.sectionsRingMap ⊤).hom
+  unfold Scheme.Hom.sectionsRingMap
+  rw [Scheme.Hom.appLE_top_eq_appTop]
+  exact bijective_algebraMap_appTop_of_isProper_of_isIntegral k π
+
+theorem Scheme.bijective_algebraMap_sections_baseChange_of_bijective_of_field
+    (k : Type u) [Field k] {X : Scheme.{u}} (π : X ⟶ Spec (CommRingCat.of k))
+    [IsSeparated π] [QuasiCompact π]
+    (hX : let := Scheme.TwoAffineOpenCover.algebraOfHom π ⊤
+      Function.Bijective (algebraMap k Γ(X, ⊤)))
+    (A : Type u) [CommRing A] [Algebra k A] :
+    let := Scheme.TwoAffineOpenCover.algebraOfHom
+      (Limits.pullback.snd π (Scheme.TwoAffineOpenCover.specMap k A)) ⊤
+    Function.Bijective (algebraMap A Γ(Limits.pullback π (Scheme.TwoAffineOpenCover.specMap k A),
+      ⊤)) := by
+  let g := Scheme.TwoAffineOpenCover.specMap k A
+  have : IsIso π.appTop := (scalarComparison π).mp hX
+  apply (scalarComparison (pullback.snd π g)).mpr
+  exact (isPushout_pullback_appTop_of_flat π g).isIso_inr_of_isIso
+
+theorem bijective_appTop_pullback_snd_residue_of_bijective_appTop_of_isReduced
+    {R : Type u} [CommRing R] [IsNoetherianRing R] [IsLocalRing R]
+    [IsAlgClosed (IsLocalRing.ResidueField R)]
+    {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of R)) [IsProper f]
+    (hΓ : Function.Bijective f.appTop)
+    [IsReduced (pullback f (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))))] :
+    Function.Bijective
+      (pullback.snd f (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))).appTop := by
+  let k := IsLocalRing.ResidueField R
+  let a := Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))
+  let p := pullback.snd f a
+  have : IsIso f.appTop := (ConcreteCategory.isIso_iff_bijective _).mpr hΓ
+  have : GeometricallyConnected f :=
+    Stacks.SteinFactorization.geometricallyConnected_of_isIso_appTop f
+  have : IsDomain Γ(pullback f a, ⊤) :=
+    (Stacks.AlgebraicGeometry.ProperSectionsGeom.isField_globalSections_of_geometricallyConnected
+      k p).isDomain
+  have : IsIso ((Scheme.ΓSpecIso (.of k)).inv ≫ p.appTop) :=
+    (ConcreteCategory.isIso_iff_bijective _).mpr
+      (IsAlgClosed.ringHom_bijective_of_isIntegral _
+        (Stacks.AlgebraicGeometry.ProperGeomConnected.isIntegral_toSpecΓ_algebraMap p))
+  have : IsIso p.appTop := IsIso.of_isIso_comp_left (Scheme.ΓSpecIso (.of k)).inv _
+  exact ConcreteCategory.bijective_of_isIso p.appTop
+
+theorem bijective_appTop_pullback_snd_of_bijective_appTop_fiberToSpecResidueField
+    {X Y : Scheme.{u}} (q : X ⟶ Y) [QuasiCompact q] [QuasiSeparated q]
+    {K : Type u} [Field K] (k : Spec (CommRingCat.of K) ⟶ Y)
+    (h : Function.Bijective (q.fiberToSpecResidueField (k.base (IsLocalRing.closedPoint
+      K))).appTop) :
+    Function.Bijective (pullback.snd q k).appTop := by
+  let y := k (IsLocalRing.closedPoint K)
+  let i := Y.fromSpecResidueField y
+  let a := Spec.map (Y.descResidueField (Scheme.stalkClosedPointTo k))
+  have eq : a ≫ i = k := Scheme.descResidueField_stalkClosedPointTo_fromSpecResidueField K Y k
+  let b : pullback q k ⟶ pullback q i :=
+    pullback.lift (pullback.fst q k) (pullback.snd q k ≫ a)
+      (by rw [Category.assoc, eq, pullback.condition])
+  have square : IsPullback b (pullback.snd q k) (pullback.snd q i) a := by
+    refine IsPullback.of_right ?_ (pullback.lift_snd _ _ _) (IsPullback.of_hasPullback q i)
+    unfold b
+    rw [pullback.lift_fst, eq]
+    exact IsPullback.of_hasPullback q k
+  have : CompactSpace ↥(Limits.pullback q i) :=
+    QuasiCompact.compactSpace_of_compactSpace (pullback.snd q i)
+  have : QuasiSeparatedSpace ↥(Limits.pullback q i) :=
+    quasiSeparatedSpace_of_quasiSeparated (pullback.snd q i)
+  have : IsIso (pullback.snd q i).appTop := (ConcreteCategory.isIso_iff_bijective _).mpr h
+  have : IsIso (pullback.snd q k).appTop := (isPushout_appTop_of_flat square).isIso_inr_of_isIso
+  exact ConcreteCategory.bijective_of_isIso _
+
+/-- Universal scalar sections over affine tests suffice for every base change.
+Compute the restriction on an affine open by pasting its pullback square with
+the chart isomorphism and the base change square. -/
+theorem bijective_appTop_pullback_snd_of_forall_bijective_algebraMap_sections
+    (R : Type u) [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R))
+    (hH0 : ∀ (A : Type u) [CommRing A] [Algebra R A],
+      let := Scheme.TwoAffineOpenCover.algebraOfHom
+        (Limits.pullback.snd c (Scheme.TwoAffineOpenCover.specMap R A)) ⊤
+      Function.Bijective (algebraMap A Γ(Limits.pullback c (Scheme.TwoAffineOpenCover.specMap R
+        A), ⊤)))
+    {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) :
+    Function.Bijective (pullback.snd c t).appTop := by
+  let p := pullback.snd c t
+  refine bijective_app_of_forall_isAffineOpen p ?_ ⊤
+  intro U hU
+  apply bijective_app_of_bijective_appTop_morphismRestrict
+  let g := (p ∣_ U) ≫ hU.isoSpec.hom
+  have chart : IsPullback (𝟙 _) g (p ∣_ U) hU.isoSpec.inv := by
+    apply IsPullback.of_horiz_isIso
+    constructor
+    unfold g
+    rw [Category.id_comp, Category.assoc, Iso.hom_inv_id, Category.comp_id]
+  have sq := chart.paste_horiz ((isPullback_morphismRestrict p U).flip.paste_horiz
+    (IsPullback.of_hasPullback c t))
+  let := Scheme.TwoAffineOpenCover.algebraOfHom t U
+  let a := Scheme.TwoAffineOpenCover.specMap R Γ(T, U)
+  have ea : hU.isoSpec.inv ≫ U.ι ≫ t = a := by
+    rw [← Category.assoc, hU.isoSpec_inv_ι]
+    exact (Scheme.TwoAffineOpenCover.specMap_algebraMap_eq_fromSpec_comp t hU).symm
+  rw [ea] at sq
+  have : IsIso (pullback.snd c a).appTop := (scalarComparison _).mp (hH0 Γ(T, U))
+  have : IsIso sq.isoPullback.hom.appTop := Scheme.Γ.map_isIso sq.isoPullback.hom.op
+  have hg : IsIso g.appTop := by
+    rw [← sq.isoPullback_hom_snd, Scheme.Hom.comp_appTop]
+    infer_instance
+  have : IsIso hU.isoSpec.hom.appTop := Scheme.Γ.map_isIso hU.isoSpec.hom.op
+  unfold g at hg
+  rw [Scheme.Hom.comp_appTop] at hg
+  exact (ConcreteCategory.isIso_iff_bijective _).mp ((isIso_comp_left_iff _ _).mp hg)
+
+end AlgebraicGeometry

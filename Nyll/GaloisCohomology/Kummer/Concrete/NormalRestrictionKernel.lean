@@ -42,13 +42,12 @@ automorphism, and restrict scalars for the inverse. -/
 def normalRestrictionKernelEquiv :
     (AlgEquiv.restrictNormalHom M : Gal(Ω/K) →* Gal(M/K)).ker ≃* Gal(Ω/M) where
   toFun σ :=
-    { σ.val.toRingEquiv with
-      commutes' := fun m => by
-        change σ.val (algebraMap M Ω m) = algebraMap M Ω m
-        rw [← σ.val.restrictNormal_commutes M m]
-        have hσ : σ.val.restrictNormal M = 1 := σ.property
-        rw [hσ]
-        rfl }
+    AlgEquiv.ofCommutes σ.val.toRingEquiv fun m => by
+      change σ.val (algebraMap M Ω m) = algebraMap M Ω m
+      rw [← σ.val.restrictNormal_commutes M m]
+      have hσ : σ.val.restrictNormal M = 1 := σ.property
+      rw [hσ]
+      rfl
   invFun σ := ⟨σ.restrictScalars K, by
     apply AlgEquiv.ext
     intro m
@@ -114,7 +113,7 @@ theorem normalRestrictionKernelEquiv_continuous :
   have hO : IsOpen ((Subtype.val :
       (AlgEquiv.restrictNormalHom M : Gal(Ω/K) →* Gal(M/K)).ker → Gal(Ω/K)) ⁻¹'
       ((E.restrictScalars K).fixingSubgroup : Set Gal(Ω/K))) :=
-    (E.restrictScalars K).fixingSubgroup_isOpen.preimage continuous_subtype_val
+    (E.restrictScalars K).fixingSubgroup_isOpen.preimage continuous_subtypeVal
   apply Filter.mem_of_superset
     (hO.mem_nhds (Subgroup.one_mem (E.restrictScalars K).fixingSubgroup))
   intro σ hσ

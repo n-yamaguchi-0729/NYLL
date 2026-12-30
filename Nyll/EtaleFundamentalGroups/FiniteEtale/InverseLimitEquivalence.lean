@@ -7,7 +7,9 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.InverseLimitFullness
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.InverseLimitFaithfulness
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.InverseLimitEventualFaithfulness
+public import Nyll.SchemeTheory.FiniteEtale.InverseLimitEquality
+public import Mathlib.CategoryTheory.Filtered.Basic
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.InverseLimitStageCoherence
 public import Nyll.SchemeTheory.FiniteEtale.InverseLimitModel
 
@@ -16,8 +18,8 @@ public import Nyll.SchemeTheory.FiniteEtale.InverseLimitModel
 
 The concrete colimit category is the localization of actual finite-étale
 models at their cartesian arrows.  Its stage inclusions, canonical
-pullback-transition isomorphisms, unit/composition equations, and
-functor-category universal property are constructed in the stage modules.
+pullback-transition isomorphisms and their unit and composition equations
+are constructed in the stage modules.
 
 Here the actual object-gluing theorem supplies essential surjectivity.
 Together with the proved Hom and equality descent, this makes the original
@@ -48,12 +50,18 @@ limit as the localization of actual models at cartesian transitions. -/
 theorem baseChange_isLocalization :
     (baseChange F s).IsLocalization (cartesian F) := by
   have hfull : (localizedBaseChange F s).Full := localizedBaseChange_full F s hs
-  have hfaithful : (localizedBaseChange F s).Faithful := localizedBaseChange_faithful F s hs
+  have hfaithful : (localizedBaseChange F s).Faithful :=
+    localizedBaseChange_faithful_of_stage_equality F s
+      (exists_inverse_limit_stage_map_eq F s hs)
   have hessSurj : (localizedBaseChange F s).EssSurj := by
     constructor
     intro X
     obtain ⟨i, N, he⟩ := exists_inverse_limit_model F s hs X
-    exact ⟨(cartesian F).Q.obj ((stageInclusion F i).obj N), he⟩
+    refine ⟨(cartesian F).Q.obj ((stageInclusion F i).obj N), ?_⟩
+    change Nonempty (((cartesian F).Q ⋙ localizedBaseChange F s).obj
+      ((stageInclusion F i).obj N) ≅ X)
+    rw [q_comp_localizedBaseChange]
+    exact he
   have hequivalence : (localizedBaseChange F s).IsEquivalence :=
     { faithful := hfaithful, full := hfull, essSurj := hessSurj }
   exact Functor.IsLocalization.of_equivalence_target

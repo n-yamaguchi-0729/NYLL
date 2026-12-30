@@ -151,7 +151,7 @@ theorem exists_base_element_value_eq_pow_addOrderOf_valueCoset
   change v a = w (x ^ n)
   have hpow : w (x ^ n) = n • w x := by
     induction n with
-    | zero => simp [LubinTate.Valuations.exponentialValuation_one]
+    | zero => simp only [pow_zero, LubinTate.Valuations.exponentialValuation_one, zero_nsmul]
     | succ n ih =>
         rw [pow_succ, w.map_mul, ih, succ_nsmul]
   rw [hpow]
@@ -219,16 +219,16 @@ theorem exists_pow_eq_of_residue_eq_one_of_coprime
   let O := LubinTate.Valuations.exponentialValuationSubring v
   let V := LubinTate.Valuations.exponentialValuationSubringAsValuationSubring v
   let e : V ≃+* O :=
-    { toFun := fun x => ⟨x.1, by
-        change (0 : WithTop ℝ) ≤ v x.1
+    { toFun := fun x => ⟨x.val, by
+        change (0 : WithTop ℝ) ≤ v x.val
         exact
           (LubinTate.Valuations.mem_exponentialValuationSubringAsValuationSubring_iff
-            v x.1).1 x.property⟩
-      invFun := fun x => ⟨x.1, by
-        change (0 : WithTop ℝ) ≤ v x.1
+            v x.val).1 x.property⟩
+      invFun := fun x => ⟨x.val, by
+        change (0 : WithTop ℝ) ≤ v x.val
         exact
           (LubinTate.Valuations.mem_exponentialValuationSubring_iff
-            v x.1).1 x.property⟩
+            v x.val).1 x.property⟩
       left_inv := by
         intro x
         apply Subtype.ext
@@ -322,7 +322,8 @@ theorem exists_pow_eq_of_residue_eq_one_of_coprime
     simpa [k] using
       (IsLocalRing.residue_ne_zero_iff_isUnit (m : V)).2 hmUnitV
   have hhbarEval : hbar.eval (1 : k) = (m : k) := by
-    simp [hbar]
+    dsimp only [hbar]
+    rw [Polynomial.eval_geom_sum, one_geom_sum]
   have hhbarUnit : IsUnit (hbar.eval (1 : k)) := by
     rw [hhbarEval]
     exact isUnit_iff_ne_zero.mpr hmCast
@@ -351,7 +352,7 @@ theorem exists_pow_eq_of_residue_eq_one_of_coprime
   let βV : V := -G.coeff 0
   have hGform : G = Polynomial.X - Polynomial.C βV := by
     rw [hGmonic.eq_X_add_C hGdegree]
-    simp [βV]
+    simp only [map_neg, sub_neg_eq_add, βV]
   have hβresV : IsLocalRing.residue V βV = 1 := by
     have hcoeffV : IsLocalRing.residue V (G.coeff 0) = -(1 : k) := by
       have hcoeff := congrArg (fun P : Polynomial k ↦ P.coeff 0) hGmap
@@ -370,7 +371,7 @@ theorem exists_pow_eq_of_residue_eq_one_of_coprime
   let β : O := e βV
   have hpowO : β ^ m = u := by
     calc
-      β ^ m = e (βV ^ m) := by simp [β]
+      β ^ m = e (βV ^ m) := by simp only [map_pow, β]
       _ = e uV := congrArg (fun z : V ↦ e z) hpowV
       _ = u := e.apply_symm_apply u
   have hβNonunitV : ¬ IsUnit (βV - 1) :=

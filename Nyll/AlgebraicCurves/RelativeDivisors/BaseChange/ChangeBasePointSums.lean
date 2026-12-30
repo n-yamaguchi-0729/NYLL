@@ -61,16 +61,15 @@ theorem prodKerGraph_comap_changeBase {n : ℕ}
           (fun j => by
             rw [Category.assoc, pullback.condition, ← Category.assoc, (p j).property]) := by
   classical
-  change (∏ j, (graphOver (pullback.snd c s) (p j).val (p j).property).ker).comap
-      (pullbackLeftPullbackSndIso c s t).inv =
-    ∏ j, (graphOver c ((p j).val ≫ pullback.fst c s) _).ker
+  unfold prodKerGraph
   induction (Finset.univ : Finset (Fin n)) using Finset.induction_on with
   | empty =>
     simp only [Finset.prod_empty, Scheme.IdealSheafData.one_eq_top,
       Scheme.IdealSheafData.comap_top]
   | insert j I hj ih =>
-    rw [Finset.prod_insert hj, Finset.prod_insert hj,
-      Scheme.IdealSheafData.comap_mul, graphOver_ker_comap_changeBase, ih]
+    erw [Finset.prod_insert hj, Finset.prod_insert hj,
+      Stacks.IdealSheaf.comap_mul, graphOver_ker_comap_changeBase c s t (p j), ih]
+    rfl
 
 /-- An actual divisor tuple over the extended curve projects to a tuple for its
 original-base family with exactly the same multiplicities. -/

@@ -1,0 +1,47 @@
+/-
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
+-/
+
+module
+
+public import Nyll.EtaleFundamentalGroups.Tame.FiniteTame
+public import Nyll.EtaleFundamentalGroups.Tame.MarkedAbelJacobiPrimaryMap
+public import Nyll.EtaleFundamentalGroups.Tame.FundamentalGroup
+public import Nyll.EtaleFundamentalGroups.Tame.PadicCharacters
+public import Nyll.EtaleFundamentalGroups.Tame.RayClass
+public import Nyll.EtaleFundamentalGroups.Tame.ArtinFrobeniusDetection
+public import Nyll.EtaleFundamentalGroups.Tame.ClosedPointFrobenius
+public import Nyll.EtaleFundamentalGroups.Tame.ClosedPointSeparation
+public import Nyll.EtaleFundamentalGroups.Tame.CompactificationIso
+public import Nyll.EtaleFundamentalGroups.Tame.EmptyBoundaryTameComparison
+public import Nyll.EtaleFundamentalGroups.Tame.GeometricBoundaryPointSeparation
+public import Nyll.EtaleFundamentalGroups.Tame.MatchedBoundaryDeckWitnesses
+public import Nyll.EtaleFundamentalGroups.Tame.RationalPointFrobenius
+public import Nyll.EtaleFundamentalGroups.Tame.RationalPointSectionSeparation
+public import Nyll.EtaleFundamentalGroups.Tame.RelativePrimaryCharacterDescent
+public import Nyll.EtaleFundamentalGroups.Tame.RelativePrimaryTameCover
+public import Nyll.EtaleFundamentalGroups.Tame.TameCompactificationProjection
+public import Nyll.EtaleFundamentalGroups.Tame.TameCoverProperKernel
+public import Nyll.EtaleFundamentalGroups.Tame.TameCoverProperKernelAtPoint
+public import Nyll.EtaleFundamentalGroups.Tame.TameGaloisDomination
+public import Nyll.EtaleFundamentalGroups.Tame.TameMixedCharZero
+public import Nyll.EtaleFundamentalGroups.Tame.TamePreimageCharacters
+public import Nyll.EtaleFundamentalGroups.Tame.TamePrimaryCharacterCover
+public import Nyll.EtaleFundamentalGroups.Tame.TamePrimaryCharacterDescent
+public import Nyll.EtaleFundamentalGroups.Tame.CharacteristicPrimaryCompactification
+public import Nyll.EtaleFundamentalGroups.Tame.CharacteristicPrimarySpecialization
+public import Nyll.EtaleFundamentalGroups.Tame.SpecialFiberPrimaryCoverLift
+public import Nyll.EtaleFundamentalGroups.Tame.FiniteEtaleMarkedFamily
+public import Nyll.EtaleFundamentalGroups.Tame.WildKernelComparison
+public import Nyll.EtaleFundamentalGroups.Tame.SuppliedGenericFieldWildKernel
+public import Nyll.EtaleFundamentalGroups.Tame.CharacteristicPrimarySpecializationInertia
+public import Nyll.EtaleFundamentalGroups.Tame.MarkedAbelJacobiPrimaryReduction
+public import Nyll.EtaleFundamentalGroups.Tame.MarkedAbelJacobiPrimaryReductionKernel
+public import Nyll.EtaleFundamentalGroups.Tame.CharacteristicPrimaryLinearReduction
+public import Nyll.EtaleFundamentalGroups.Tame.MarkedAbelJacobiPrimaryTateLinear
+public import Nyll.EtaleFundamentalGroups.Tame.MarkedAbelJacobiUnitPath
+public import Nyll.EtaleFundamentalGroups.Tame.MarkedAbelJacobiCompositeMonodromy
+public import Nyll.EtaleFundamentalGroups.Tame.PrimeToTameProjection
+public import Nyll.EtaleFundamentalGroups.Tame.CharacteristicPrimarySpecializationRepresentative

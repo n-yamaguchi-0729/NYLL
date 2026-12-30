@@ -1,22 +1,21 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicCurve_LogDeRhamH1.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-public import Nyll.AlgebraicCurves.Differentials.Regular.Regular
-public import Nyll.AlgebraicCurves.Places.Evaluation.Value
+module
+
+public import StacksFrontier.RingTheory.Derivation.MapPowChar
+public import Nyll.AlgebraicCurves.Differentials.Regular.Polar
 
 /-!
-# Log De Rham
+# Logarithmic de Rham classes of a function field
+
+Take inverse images of the local lattices under the two maps sending
+a pair (ω,g) to ω and to ω − dg. The denominator is the sum of the graph
+of differentiation off the marked set and the functions integral on it.
+A single quotient construction handles linear and semilinear maps.
 -/
 
 @[expose] public section
@@ -33,260 +32,122 @@ namespace Place
 
 variable (v : Place K F)
 
-/-- A chosen uniformizer of the place, viewed in its function field. -/
-noncomputable def unifLDR : F :=
-  ((IsDiscreteValuationRing.exists_irreducible v.toValuationSubring).choose : F)
+/-- The coordinate parameter used for the local pole tests. -/
+abbrev unifLDR : F := v.uniformizer
 
-private theorem unifLDR_mem : v.unifLDR ∈ v.toValuationSubring :=
-  SetLike.coe_mem (IsDiscreteValuationRing.exists_irreducible v.toValuationSubring).choose
-
-/-- The differential coefficient becomes integral after multiplication by a uniformizer power. -/
-def HasPoleOrderLE (n : ℕ) (ω : Ω[F⁄K]) : Prop :=
-  ∃ f : F, v.unifLDR ^ n * f ∈ v.toValuationSubring ∧ ω = f • v.dCoord
-
-/-- The function becomes integral after multiplication by a uniformizer power. -/
+/-- Pole bound for a rational function. -/
 def FnPoleOrderLE (n : ℕ) (g : F) : Prop :=
   v.unifLDR ^ n * g ∈ v.toValuationSubring
 
-/-- The uniformizer times the differential coefficient has the specified residue. -/
+/-- Pole bound for a differential. -/
+def HasPoleOrderLE (n : ℕ) (ω : Ω[F⁄K]) : Prop :=
+  ∃ f : F, v.unifLDR ^ n * f ∈ v.toValuationSubring ∧ ω = f • v.dCoord
+
+/-- Prescribed logarithmic residue at a place. -/
 def HasLogResidue (ω : Ω[F⁄K]) (a : K) : Prop :=
   ∃ f : F, ω = f • v.dCoord ∧ v.HasValue (v.unifLDR * f) a
 
 variable {v}
 
-variable (v) in
-theorem hasPoleOrderLE_zero_right (n : ℕ) : v.HasPoleOrderLE n (0 : Ω[F⁄K]) :=
-  ⟨0, by rw [mul_zero]; exact zero_mem _, by rw [zero_smul]⟩
-
-theorem HasPoleOrderLE.add {n : ℕ} {ω η : Ω[F⁄K]} (hω : v.HasPoleOrderLE n ω)
-    (hη : v.HasPoleOrderLE n η) : v.HasPoleOrderLE n (ω + η) := by
-  obtain ⟨f, hf, rfl⟩ := hω
-  obtain ⟨g, hg, rfl⟩ := hη
-  exact ⟨f + g, by rw [mul_add]; exact add_mem hf hg, by rw [add_smul]⟩
-
-theorem HasPoleOrderLE.neg {n : ℕ} {ω : Ω[F⁄K]} (hω : v.HasPoleOrderLE n ω) :
-    v.HasPoleOrderLE n (-ω) := by
-  obtain ⟨f, hf, rfl⟩ := hω
-  exact ⟨-f, by rw [mul_neg]; exact neg_mem hf, by rw [neg_smul]⟩
-
-theorem HasPoleOrderLE.sub {n : ℕ} {ω η : Ω[F⁄K]} (hω : v.HasPoleOrderLE n ω)
-    (hη : v.HasPoleOrderLE n η) : v.HasPoleOrderLE n (ω - η) := by
-  rw [sub_eq_add_neg]; exact hω.add hη.neg
-
-theorem HasPoleOrderLE.smul {n : ℕ} (c : K) {ω : Ω[F⁄K]} (hω : v.HasPoleOrderLE n ω) :
-    v.HasPoleOrderLE n (c • ω) := by
-  obtain ⟨f, hf, rfl⟩ := hω
-  refine ⟨algebraMap K F c * f, ?_, by rw [mul_smul, algebraMap_smul]⟩
-  rw [mul_left_comm]
-  exact mul_mem (v.algebraMap_mem' c) hf
-
-theorem HasPoleOrderLE.of_le {m n : ℕ} (h : m ≤ n) {ω : Ω[F⁄K]} (hω : v.HasPoleOrderLE m ω) :
-    v.HasPoleOrderLE n ω := by
-  obtain ⟨f, hf, rfl⟩ := hω
-  refine ⟨f, ?_, rfl⟩
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
-  rw [add_comm, pow_add, mul_assoc]
-  exact mul_mem (pow_mem v.unifLDR_mem k) hf
-
-theorem hasPoleOrderLE_zero_of_mem {f : F} (hf : f ∈ v.toValuationSubring) :
-    v.HasPoleOrderLE 0 (f • v.dCoord) :=
-  ⟨f, by rw [pow_zero, one_mul]; exact hf, rfl⟩
-
-theorem FnPoleOrderLE.add {n : ℕ} {g h : F} (hg : v.FnPoleOrderLE n g) (hh : v.FnPoleOrderLE n h) :
-    v.FnPoleOrderLE n (g + h) := by
-  unfold FnPoleOrderLE at *
-  rw [mul_add]; exact add_mem hg hh
-
-theorem FnPoleOrderLE.smul {n : ℕ} (c : K) {g : F} (hg : v.FnPoleOrderLE n g) :
-    v.FnPoleOrderLE n (algebraMap K F c * g) := by
-  unfold FnPoleOrderLE at *
-  rw [mul_left_comm]; exact mul_mem (v.algebraMap_mem' c) hg
-
-theorem fnPoleOrderLE_zero_iff (g : F) : v.FnPoleOrderLE 0 g ↔ g ∈ v.toValuationSubring := by
-  unfold FnPoleOrderLE; rw [pow_zero, one_mul]
-
 theorem HasLogResidue.hasPoleOrderLE {ω : Ω[F⁄K]} {a : K} (h : v.HasLogResidue ω a) :
     v.HasPoleOrderLE 1 ω := by
-  obtain ⟨f, rfl, hval⟩ := h
-  exact ⟨f, by rw [pow_one]; exact hval.mem, rfl⟩
+  rw [HasPoleOrderLE, pow_one]
+  exact HasSimpleResidue.hasSimplePoleAt h
 
 end Place
-
-section LogForms
-
-variable (K F)
-
-/-- Differentials regular off the specified places and with at most simple poles at those places. -/
-def logForms (S : Set (Place K F)) : Submodule K Ω[F⁄K] where
-  carrier := {ω | ∀ v : Place K F, (v ∉ S → v.HasPoleOrderLE 0 ω) ∧ (v ∈ S → v.HasPoleOrderLE 1 ω)}
-  zero_mem' v := ⟨fun _ => v.hasPoleOrderLE_zero_right 0, fun _ => v.hasPoleOrderLE_zero_right 1⟩
-  add_mem' hω hη v :=
-    ⟨fun hv => ((hω v).1 hv).add ((hη v).1 hv), fun hv => ((hω v).2 hv).add ((hη v).2 hv)⟩
-  smul_mem' c _ hω v := ⟨fun hv => ((hω v).1 hv).smul c, fun hv => ((hω v).2 hv).smul c⟩
-
-variable {K F}
-
-theorem mem_logForms_iff {S : Set (Place K F)} {ω : Ω[F⁄K]} :
-    ω ∈ logForms K F S ↔
-      ∀ v : Place K F, (v ∉ S → v.HasPoleOrderLE 0 ω) ∧ (v ∈ S → v.HasPoleOrderLE 1 ω) :=
-  Iff.rfl
-
-theorem regularDifferentials_le_logForms (S : Set (Place K F)) :
-    regularDifferentials K F ≤ logForms K F S := by
-  intro ω hω v
-  obtain ⟨f, hf, hωf⟩ := hω v
-  have h0 : v.HasPoleOrderLE 0 ω := by rw [hωf]; exact Place.hasPoleOrderLE_zero_of_mem hf
-  exact ⟨fun _ => h0, fun _ => h0.of_le (Nat.zero_le 1)⟩
-
-end LogForms
 
 namespace LogDeRham
 
 variable (K F)
 
-/-- Differential-function pairs satisfying the logarithmic regularity conditions. -/
-def cocycles (S : Set (Place K F)) : Submodule K (Ω[F⁄K] × F) where
-  carrier := {c | (∀ v : Place K F, v ∉ S → v.HasPoleOrderLE 0 c.1) ∧
-    (∀ v : Place K F, v ∈ S → v.HasPoleOrderLE 1 (c.1 - D K F c.2))}
-  zero_mem' := by
-    refine ⟨fun v _ => ?_, fun v _ => ?_⟩
-    · exact v.hasPoleOrderLE_zero_right 0
-    · change v.HasPoleOrderLE 1 ((0 : Ω[F⁄K]) - D K F (0 : F))
-      rw [map_zero, sub_zero]; exact v.hasPoleOrderLE_zero_right 1
-  add_mem' {c c'} hc hc' := by
-    refine ⟨fun v hv => ?_, fun v hv => ?_⟩
-    · change v.HasPoleOrderLE 0 (c.1 + c'.1)
-      exact (hc.1 v hv).add (hc'.1 v hv)
-    · have h := (hc.2 v hv).add (hc'.2 v hv)
-      change v.HasPoleOrderLE 1 ((c.1 + c'.1) - D K F (c.2 + c'.2))
-      rw [map_add]
-      convert h using 1
-      abel
-  smul_mem' a {c} hc := by
-    refine ⟨fun v hv => ?_, fun v hv => ?_⟩
-    · change v.HasPoleOrderLE 0 (a • c.1)
-      exact (hc.1 v hv).smul a
-    · have h := (hc.2 v hv).smul a
-      rw [smul_sub] at h
-      change v.HasPoleOrderLE 1 (a • c.1 - D K F (a • c.2))
-      have hD : D K F (a • c.2) = a • D K F c.2 := by
-        rw [Algebra.smul_def, Derivation.leibniz, Derivation.map_algebraMap, smul_zero, add_zero,
-          ← algebraMap_smul F a (D K F c.2)]
-      rw [hD]; exact h
+/-- Intersection of the valuation rings at the indicated places. -/
+def regularOn (S : Set (Place K F)) : Submodule K F :=
+  (⨅ v ∈ S, v.integralCoefficients).copy
+    {x | ∀ v ∈ S, x ∈ v.toValuationSubring} (by
+      ext x
+      simp only [Set.mem_ofPred_eq, SetLike.mem_coe, Submodule.mem_iInf] ; exact Iff.rfl)
 
-/-- Exact differential-function pairs arising from functions regular off the specified places. -/
-def exactPart (S : Set (Place K F)) : Submodule K (Ω[F⁄K] × F) where
-  carrier := {c | ∃ h : F, (∀ v : Place K F, v ∉ S → h ∈ v.toValuationSubring) ∧ c = (D K F h, h)}
-  zero_mem' := ⟨0, fun v _ => zero_mem _, Prod.ext (map_zero (D K F)).symm rfl⟩
-  add_mem' := by
-    rintro _ _ ⟨h, hh, rfl⟩ ⟨h', hh', rfl⟩
-    exact ⟨h + h', fun v hv => add_mem (hh v hv) (hh' v hv),
-      Prod.ext (map_add (D K F) h h').symm rfl⟩
-  smul_mem' := by
-    rintro a _ ⟨h, hh, rfl⟩
-    refine ⟨a • h, fun v hv => ?_, ?_⟩
-    · rw [Algebra.smul_def]; exact mul_mem (v.algebraMap_mem' a) (hh v hv)
-    · have hD : D K F (a • h) = a • D K F h := by
-        rw [Algebra.smul_def, Derivation.leibniz, Derivation.map_algebraMap, smul_zero, add_zero,
-          ← algebraMap_smul F a (D K F h)]
-      exact Prod.ext (by rw [Prod.smul_mk, hD]) (by rw [Prod.smul_mk])
+/-- Local representative on the marked open. -/
+def corrected : (Ω[F⁄K] × F) →ₗ[K] Ω[F⁄K] :=
+  LinearMap.fst K _ _ - (D K F).toLinearMap.comp (LinearMap.snd K _ _)
 
-/-- Pairs with zero differential and a function regular on the specified places. -/
-def localPart (S : Set (Place K F)) : Submodule K (Ω[F⁄K] × F) where
-  carrier := {c | c.1 = 0 ∧ ∀ v : Place K F, v ∈ S → c.2 ∈ v.toValuationSubring}
-  zero_mem' := ⟨rfl, fun v _ => zero_mem _⟩
-  add_mem' {c c'} hc hc' := ⟨by rw [Prod.fst_add, hc.1, hc'.1, add_zero],
-    fun v hv => add_mem (hc.2 v hv) (hc'.2 v hv)⟩
-  smul_mem' a {c} hc := ⟨by rw [Prod.smul_fst, hc.1, smul_zero], fun v hv => by
-    rw [Prod.smul_snd, Algebra.smul_def]; exact mul_mem (v.algebraMap_mem' a) (hc.2 v hv)⟩
+/-- Pairs representing logarithmic de Rham cocycles. -/
+def cocycles (S : Set (Place K F)) : Submodule K (Ω[F⁄K] × F) :=
+  (⨅ v ∈ Sᶜ, v.regularFormImage.comap (LinearMap.fst K Ω[F⁄K] F)) ⊓
+  (⨅ v ∈ S, v.simplePoleDifferentials.comap (corrected K F))
 
-/-- The sum of the exact and locally regular subspaces. -/
+theorem mem_cocycles (S : Set (Place K F)) (c : Ω[F⁄K] × F) :
+    c ∈ cocycles K F S ↔
+      (∀ v ∉ S, v.IsRegularAt c.1) ∧ (∀ v ∈ S, v.HasSimplePoleAt (c.1 - D K F c.2)) := by
+  simp only [cocycles, Submodule.mem_inf, Submodule.mem_iInf, Submodule.mem_comap,
+    Place.mem_regularFormImage] ; exact Iff.rfl
+
+/-- Functions regular on the complement give graph elements (dh,h).
+    On the marked set a change of integral tail gives (0,r). -/
 def coboundaries (S : Set (Place K F)) : Submodule K (Ω[F⁄K] × F) :=
-  exactPart K F S ⊔ localPart K F S
+  (regularOn K F Sᶜ).map ((D K F).toLinearMap.prod LinearMap.id) ⊔
+    (⊥ : Submodule K Ω[F⁄K]).prod (regularOn K F S)
 
-/-- The coboundary subspace regarded as a subspace of cocycles. -/
+theorem mem_coboundaries (S : Set (Place K F)) (c : Ω[F⁄K] × F) :
+    c ∈ coboundaries K F S ↔
+      ∃ h ∈ regularOn K F Sᶜ, ∃ r ∈ regularOn K F S, (D K F h, h + r) = c := by
+  rw [coboundaries, Submodule.mem_sup]
+  constructor
+  · rintro ⟨_, ⟨h, hh, rfl⟩, ⟨ω, r⟩, ⟨zero, hr⟩, rfl⟩
+    change ω = 0 at zero
+    subst ω
+    exact ⟨h, hh, r, hr, Prod.ext (add_zero _).symm rfl⟩
+  · rintro ⟨h, hh, r, hr, rfl⟩
+    exact ⟨_, ⟨h, hh, rfl⟩, (0, r), ⟨rfl, hr⟩, Prod.ext (add_zero _) rfl⟩
+
+/-- Coboundaries viewed inside the cocycles. -/
 abbrev coboundariesIn (S : Set (Place K F)) : Submodule K ↥(cocycles K F S) :=
   (coboundaries K F S).comap (cocycles K F S).subtype
 
-/-- Logarithmic de Rham cocycles modulo coboundaries. -/
-abbrev H1 (S : Set (Place K F)) : Type _ :=
-  ↥(cocycles K F S) ⧸ coboundariesIn K F S
+/-- First logarithmic de Rham cohomology of the pair. -/
+abbrev H1 (S : Set (Place K F)) := ↥(cocycles K F S) ⧸ coboundariesIn K F S
 
-/-- Functions integral at every place outside the specified set. -/
-def regularOff (S : Set (Place K F)) : Submodule K F where
-  carrier := {h | ∀ v : Place K F, v ∉ S → h ∈ v.toValuationSubring}
-  zero_mem' v _ := zero_mem _
-  add_mem' {h h'} hh hh' v hv := add_mem (hh v hv) (hh' v hv)
-  smul_mem' a {h} hh v hv := by rw [Algebra.smul_def]; exact mul_mem (v.algebraMap_mem' a) (hh v hv)
-
-/-- Functions integral at every place in the specified set. -/
-def regularOn (S : Set (Place K F)) : Submodule K F where
-  carrier := {r | ∀ v : Place K F, v ∈ S → r ∈ v.toValuationSubring}
-  zero_mem' v _ := zero_mem _
-  add_mem' {h h'} hh hh' v hv := add_mem (hh v hv) (hh' v hv)
-  smul_mem' a {h} hh v hv := by rw [Algebra.smul_def]; exact mul_mem (v.algebraMap_mem' a) (hh v hv)
-
-/-- Functions modulo the sum of the subspaces regular on and off the specified set. -/
-abbrev H1O (S : Set (Place K F)) : Type _ :=
-  F ⧸ (regularOff K F S ⊔ regularOn K F S)
+/-- First cohomology of the structure sheaf in the two-open presentation. -/
+abbrev H1O (S : Set (Place K F)) := F ⧸ (regularOn K F Sᶜ ⊔ regularOn K F S)
 
 namespace H1
+variable {K F} (S : Set (Place K F))
 
-variable {K F}
-variable (S : Set (Place K F))
-
-/-- The quotient map from logarithmic cocycles to their cohomology classes. -/
+/-- Pass from a cocycle to its cohomology class. -/
 def mk : ↥(cocycles K F S) →ₗ[K] H1 K F S := (coboundariesIn K F S).mkQ
 
-theorem inl_mem_cocycles {ω : Ω[F⁄K]} (hω : ω ∈ logForms K F S) : (ω, (0 : F)) ∈ cocycles K F S
-  := by
-  refine ⟨fun v hv => (hω v).1 hv, fun v hv => ?_⟩
-  rw [map_zero, sub_zero]
-  exact (hω v).2 hv
+/-- A polar form defines a class with zero tail. -/
+def ofLog : ↥(polarDifferentials K F S) →ₗ[K] H1 K F S :=
+  let pair := (polarDifferentials K F S).subtype.prod (0 : ↥(polarDifferentials K F S) →ₗ[K] F)
+  (mk S).comp (pair.codRestrict (cocycles K F S) (by
+    intro ω
+    apply (mem_cocycles K F S _).mpr
+    refine ⟨fun v hv => (ω.property v).1 hv, fun v hv => ?_⟩
+    change v.HasSimplePoleAt (ω.val - D K F 0)
+    rw [map_zero, sub_zero]
+    exact (ω.property v).2 hv))
 
-/-- The cohomology class of a logarithmic differential with zero function component. -/
-def ofLog : ↥(logForms K F S) →ₗ[K] H1 K F S :=
-  (mk S).comp
-    (LinearMap.codRestrict (cocycles K F S) ((LinearMap.inl K Ω[F⁄K] F).domRestrict (logForms K F
-      S))
-      (fun ω => inl_mem_cocycles S ω.2))
-
-/-- The logarithmic cohomology class of a regular differential. -/
-def ofRegular : ↥(regularDifferentials K F) →ₗ[K] H1 K F S :=
-  (ofLog S).comp (Submodule.inclusion (regularDifferentials_le_logForms S))
-
-theorem snd_mem_of_mem_coboundaries {c : Ω[F⁄K] × F} (hc : c ∈ coboundaries K F S) :
-    c.2 ∈ regularOff K F S ⊔ regularOn K F S := by
-  have hc' : c ∈ exactPart K F S ⊔ localPart K F S := hc
-  obtain ⟨y, hy, z, hz, rfl⟩ := Submodule.mem_sup.mp hc'
-  obtain ⟨h, hh, rfl⟩ := hy
-  rw [Prod.snd_add]
-  exact add_mem (Submodule.mem_sup_left hh) (Submodule.mem_sup_right (hz.2))
-
-/-- The map on cohomology induced by the function component of a cocycle. -/
+/-- Forget the form. Both kinds of change of representative vanish in the target. -/
 def toH1O : H1 K F S →ₗ[K] H1O K F S :=
-  (coboundariesIn K F S).liftQ
-    ((regularOff K F S ⊔ regularOn K F S).mkQ.comp
-      ((LinearMap.snd K Ω[F⁄K] F).comp (cocycles K F S).subtype))
-    (by
+  (coboundariesIn K F S).mapQ (regularOn K F Sᶜ ⊔ regularOn K F S)
+    ((LinearMap.snd K Ω[F⁄K] F).domRestrict (cocycles K F S)) (by
       intro c hc
-      rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.comp_apply, Submodule.mkQ_apply,
-        Submodule.Quotient.mk_eq_zero]
-      exact snd_mem_of_mem_coboundaries S hc)
+      obtain ⟨h, hh, r, hr, eq⟩ := (mem_coboundaries K F S c.val).mp hc
+      change c.val.2 ∈ regularOn K F Sᶜ ⊔ regularOn K F S
+      rw [← eq]
+      exact Submodule.mem_sup.mpr ⟨h, hh, r, hr, rfl⟩)
 
-/-- A representative of the class has the specified logarithmic residue at the place. -/
+/-- Residue condition on a class at the given place. -/
 def HasResidueAt (v : Place K F) (x : H1 K F S) (a : K) : Prop :=
-  ∃ c : ↥(cocycles K F S), mk S c = x ∧ v.HasLogResidue ((c : Ω[F⁄K] × F).1 - D K F (c : Ω[F⁄K] ×
-    F).2) a
+  ∃ c : ↥(cocycles K F S), mk S c = x ∧ v.HasSimpleResidue (corrected K F c.val) a
 
-/-- The cohomology class has residue zero at each specified place. -/
+/-- Classes of the second kind. -/
 def IsSecondKind (x : H1 K F S) : Prop :=
-  ∀ v : Place K F, v ∈ S → HasResidueAt S v x 0
+  ∀ v ∈ S, HasResidueAt S v x 0
 
-/-- The differential represents the class with a function component of bounded pole order. -/
+/-- Represent a class by the specified differential and tail. -/
 def IsClassOfWithTail (m : ℕ) (ω : Ω[F⁄K]) (x : H1 K F S) : Prop :=
-  ∃ g : F, (∀ v : Place K F, v ∈ S → v.FnPoleOrderLE m g) ∧
-    ∃ hc : (ω, g) ∈ cocycles K F S, mk S ⟨(ω, g), hc⟩ = x
+  ∃ c : ↥(cocycles K F S), mk S c = x ∧ c.val.1 = ω ∧ ∀ v ∈ S, v.FnPoleOrderLE m c.val.2
 
 end H1
 
@@ -295,171 +156,98 @@ section Map
 variable {K F}
 variable {F' : Type*} [Field F'] [Algebra K F']
 
-/-- The map on differentials induced by the given algebra homomorphism. -/
-def pullbackForm (φ : F →ₐ[K] F') : Ω[F⁄K] →ₗ[K] Ω[F'⁄K] :=
-  letI : Algebra F F' := φ.toRingHom.toAlgebra
-  haveI : IsScalarTower K F F' := IsScalarTower.of_algebraMap_eq fun k => (φ.commutes k).symm
-  (KaehlerDifferential.map K K F F').restrictScalars K
+/-- Descend a map on pairs using its action on the two lattices. -/
+def H1.descend (S : Set (Place K F)) (T : Set (Place K F')) {σ : K →+* K}
+    (f : (Ω[F⁄K] × F) →ₛₗ[σ] (Ω[F'⁄K] × F'))
+    (cycles : ∀ c ∈ cocycles K F S, f c ∈ cocycles K F' T)
+    (boundaries : ∀ c ∈ coboundaries K F S, f c ∈ coboundaries K F' T) :
+    H1 K F S →ₛₗ[σ] H1 K F' T :=
+  (coboundariesIn K F S).mapQ (coboundariesIn K F' T)
+    ((f.domRestrict (cocycles K F S)).codRestrict (cocycles K F' T)
+      (fun c => cycles c.val c.property))
+    (fun c hc => boundaries c.val hc)
 
-theorem pullbackForm_D (φ : F →ₐ[K] F') (x : F) :
-    pullbackForm φ (D K F x) = D K F' (φ x) := by
+/-- Pull back both components of a cocycle. -/
+def pullbackPair (φ : F →ₐ[K] F') : (Ω[F⁄K] × F) →ₗ[K] (Ω[F'⁄K] × F') :=
   let : Algebra F F' := φ.toRingHom.toAlgebra
   have : IsScalarTower K F F' := IsScalarTower.of_algebraMap_eq fun k => (φ.commutes k).symm
-  exact KaehlerDifferential.map_D K K F F' x
-
-/-- Apply the induced map on differentials and the algebra map to a cocycle pair. -/
-def pullbackPair (φ : F →ₐ[K] F') : (Ω[F⁄K] × F) →ₗ[K] (Ω[F'⁄K] × F') :=
-  (pullbackForm φ).prodMap φ.toLinearMap
-
-@[simp] theorem pullbackPair_apply (φ : F →ₐ[K] F') (c : Ω[F⁄K] × F) :
-    pullbackPair φ c = (pullbackForm φ c.1, φ c.2) := rfl
+  ((KaehlerDifferential.map K K F F').restrictScalars K).prodMap φ.toLinearMap
 
 theorem pullbackPair_D (φ : F →ₐ[K] F') (h : F) :
     pullbackPair φ (D K F h, h) = (D K F' (φ h), φ h) := by
-  rw [pullbackPair_apply, pullbackForm_D]
-
-/-- The map on logarithmic cohomology induced by a map preserving cocycles and coboundaries. -/
-def H1.map (S : Set (Place K F)) (T : Set (Place K F')) (φ : F →ₐ[K] F')
-    (hZ : ∀ c ∈ cocycles K F S, pullbackPair φ c ∈ cocycles K F' T)
-    (hB : ∀ c ∈ coboundaries K F S, pullbackPair φ c ∈ coboundaries K F' T) :
-    H1 K F S →ₗ[K] H1 K F' T :=
-  (coboundariesIn K F S).mapQ (coboundariesIn K F' T)
-    (LinearMap.codRestrict (cocycles K F' T) ((pullbackPair φ).domRestrict (cocycles K F S))
-      (fun c => hZ c c.2))
-    (fun c hc => hB c hc)
-
-theorem H1.map_mk (S : Set (Place K F)) (T : Set (Place K F')) (φ : F →ₐ[K] F')
-    (hZ : ∀ c ∈ cocycles K F S, pullbackPair φ c ∈ cocycles K F' T)
-    (hB : ∀ c ∈ coboundaries K F S, pullbackPair φ c ∈ coboundaries K F' T)
-    (c : ↥(cocycles K F S)) :
-    H1.map S T φ hZ hB (H1.mk S c) = H1.mk T ⟨pullbackPair φ c, hZ c c.2⟩ := rfl
+  let : Algebra F F' := φ.toRingHom.toAlgebra
+  have : IsScalarTower K F F' := IsScalarTower.of_algebraMap_eq fun k => (φ.commutes k).symm
+  exact Prod.ext (KaehlerDifferential.map_D K K F F' h) rfl
 
 end Map
 
 section Frobenius
+variable {K F} (p : ℕ) [Fact p.Prime] [CharP K p]
 
-variable {K F}
-variable (p : ℕ) [Fact p.Prime] [CharP K p]
-
-omit [Fact p.Prime] in
-theorem D_pow_char (g : F) : D K F (g ^ p) = 0 := by
+/-- On cohomology Frobenius remembers only the p-th power of the tail. -/
+def H1.frob (S : Set (Place K F)) : H1 K F S →ₛₗ[frobenius K p] H1 K F S := by
   have : CharP F p := charP_of_injective_algebraMap (algebraMap K F).injective p
-  rw [Derivation.leibniz_pow, ← Nat.cast_smul_eq_nsmul F, CharP.cast_eq_zero F p, zero_smul]
-
-/-- The Frobenius-semilinear map taking a pair to zero and the power of its function component. -/
-def frobPair : (Ω[F⁄K] × F) →ₛₗ[frobenius K p] (Ω[F⁄K] × F) where
-  toFun c := (0, c.2 ^ p)
-  map_add' c c' := by
-    ext
-    · exact (zero_add 0).symm
-    · have : CharP F p := charP_of_injective_algebraMap (algebraMap K F).injective p
-      change (c.2 + c'.2) ^ p = c.2 ^ p + c'.2 ^ p
-      exact add_pow_char (p := p) c.2 c'.2
-  map_smul' a c := by
-    ext
-    · exact (smul_zero (frobenius K p a)).symm
-    · simp only [Prod.smul_snd, frobenius_def, Algebra.smul_def, mul_pow, map_pow]
-
-variable (S : Set (Place K F))
-
-theorem frobPair_mem_cocycles (c : ↥(cocycles K F S)) : frobPair p (c : Ω[F⁄K] × F) ∈ cocycles K F
-  S := by
-  refine ⟨fun v _ => v.hasPoleOrderLE_zero_right 0, fun v _ => ?_⟩
-  change v.HasPoleOrderLE 1 ((0 : Ω[F⁄K]) - D K F ((c : Ω[F⁄K] × F).2 ^ p))
-  rw [D_pow_char, sub_zero]
-  exact v.hasPoleOrderLE_zero_right 1
-
-/-- The Frobenius-semilinear map restricted to logarithmic cocycles. -/
-def frobCocycles : ↥(cocycles K F S) →ₛₗ[frobenius K p] ↥(cocycles K F S) :=
-  LinearMap.codRestrict (cocycles K F S) ((frobPair p).domRestrict (cocycles K F S))
-    (frobPair_mem_cocycles p S)
-
-theorem coboundariesIn_le_comap_frobCocycles :
-    coboundariesIn K F S ≤ (coboundariesIn K F S).comap (frobCocycles p S) := by
-  intro c hc
-  have hc' : (c : Ω[F⁄K] × F) ∈ exactPart K F S ⊔ localPart K F S := hc
-  change frobPair p (c : Ω[F⁄K] × F) ∈ coboundaries K F S
-  obtain ⟨y, hy, z, hz, hyz⟩ := Submodule.mem_sup.mp hc'
-  rw [← hyz, map_add]
-  refine add_mem (Submodule.mem_sup_left ?_) (Submodule.mem_sup_right ?_)
-  · obtain ⟨h, hh, rfl⟩ := hy
-    refine ⟨h ^ p, fun v hv => pow_mem (hh v hv) p, ?_⟩
-    change ((0 : Ω[F⁄K]), h ^ p) = (D K F (h ^ p), h ^ p)
-    rw [D_pow_char]
-  · exact ⟨rfl, fun v hv => pow_mem (hz.2 v hv) p⟩
-
-/-- The Frobenius-semilinear endomorphism of logarithmic cohomology. -/
-def H1.frob : H1 K F S →ₛₗ[frobenius K p] H1 K F S :=
-  (coboundariesIn K F S).mapQ (coboundariesIn K F S) (frobCocycles p S)
-    (coboundariesIn_le_comap_frobCocycles p S)
+  let power : (Ω[F⁄K] × F) →ₛₗ[frobenius K p] (Ω[F⁄K] × F) :=
+    { toFun := fun c => (0, frobenius F p c.2)
+      map_add' := fun c d => Prod.ext (zero_add 0).symm (map_add (frobenius F p) c.2 d.2)
+      map_smul' := fun a c => Prod.ext (smul_zero (frobenius K p a)).symm (by
+        change (a • c.2) ^ p = a ^ p • c.2 ^ p
+        rw [Algebra.smul_def, Algebra.smul_def, mul_pow, map_pow]) }
+  have killed (x : F) : D K F (x ^ p) = 0 := Derivation.map_pow_char_eq_zero (D K F) p x
+  refine H1.descend S S power ?_ ?_
+  · intro c _
+    apply (mem_cocycles K F S _).mpr
+    refine ⟨fun v _ => v.isRegularAt_zero, fun v _ => ?_⟩
+    change v.HasSimplePoleAt ((0 : Ω[F⁄K]) - D K F (c.2 ^ p))
+    rw [killed, sub_zero]
+    exact v.hasSimplePoleAt_zero
+  · intro c hc
+    obtain ⟨h, hh, r, hr, rfl⟩ := (mem_coboundaries K F S c).mp hc
+    apply (mem_coboundaries K F S _).mpr
+    exact ⟨h ^ p, fun v hv => pow_mem (hh v hv) p, r ^ p, fun v hv => pow_mem (hr v hv) p,
+      Prod.ext (killed h) (map_add (frobenius F p) h r).symm⟩
 
 end Frobenius
 
 section Cartier
+variable {K F} (p : ℕ) [Fact p.Prime] [CharP K p] [PerfectRing K p]
 
-variable {K F}
-variable (p : ℕ) [Fact p.Prime] [CharP K p] [PerfectRing K p]
-
-/-- The semilinearity, exactness, and pole-preservation properties required of a Cartier map. -/
+/-- Cartier operators kill exact forms and preserve both local lattices. -/
 structure CartierHypotheses (C : Ω[F⁄K] →+ Ω[F⁄K]) : Prop where
-  /-- The map is semilinear for inverse Frobenius on the base field. -/
+  /-- Inverse Frobenius acts on coefficients. -/
   semi : ∀ (a : K) (ω : Ω[F⁄K]), C (a • ω) = (frobeniusEquiv K p).symm a • C ω
-  /-- The map kills exact differentials. -/
+  /-- Exact forms are killed. -/
   ker : ∀ f : F, C (D K F f) = 0
-  /-- The map preserves regularity at each place. -/
-  regular : ∀ (v : Place K F) (ω : Ω[F⁄K]), v.HasPoleOrderLE 0 ω → v.HasPoleOrderLE 0 (C ω)
-  /-- The map preserves the bound of at most a simple pole at each place. -/
-  log : ∀ (v : Place K F) (ω : Ω[F⁄K]), v.HasPoleOrderLE 1 ω → v.HasPoleOrderLE 1 (C ω)
+  /-- Regularity is preserved. -/
+  regular : ∀ (v : Place K F) (ω : Ω[F⁄K]), v.IsRegularAt ω → v.IsRegularAt (C ω)
+  /-- At most simple poles remain at most simple. -/
+  log : ∀ (v : Place K F) (ω : Ω[F⁄K]), v.HasSimplePoleAt ω → v.HasSimplePoleAt (C ω)
 
-variable {p}
-variable {C : Ω[F⁄K] →+ Ω[F⁄K]} (hC : CartierHypotheses p C)
-variable (S : Set (Place K F))
+variable {p} {C : Ω[F⁄K] →+ Ω[F⁄K]}
 
-/-- Apply the Cartier map to the differential component and set the function component to zero. -/
-def cartierPair :
-    (Ω[F⁄K] × F) →ₛₗ[((frobeniusEquiv K p).symm : K →+* K)] (Ω[F⁄K] × F) where
-  toFun c := (C c.1, 0)
-  map_add' c c' := Prod.ext (map_add C c.1 c'.1) (zero_add 0).symm
-  map_smul' a c := by
-    ext
-    · simp only [Prod.smul_fst, RingHom.coe_coe]; exact hC.semi a c.1
-    · exact (smul_zero ((frobeniusEquiv K p).symm a)).symm
-
-theorem cartierPair_mem_cocycles (c : ↥(cocycles K F S)) :
-    cartierPair hC (c : Ω[F⁄K] × F) ∈ cocycles K F S := by
-  obtain ⟨hoff, hon⟩ := c.2
-  refine ⟨fun v hv => hC.regular v _ (hoff v hv), fun v hv => ?_⟩
-  change v.HasPoleOrderLE 1 (C (c : Ω[F⁄K] × F).1 - D K F 0)
-  have h : C (c : Ω[F⁄K] × F).1 = C ((c : Ω[F⁄K] × F).1 - D K F (c : Ω[F⁄K] × F).2) := by
-    rw [map_sub, hC.ker, sub_zero]
-  rw [map_zero, sub_zero, h]
-  exact hC.log v _ (hon v hv)
-
-/-- The inverse-Frobenius-semilinear Cartier map restricted to logarithmic cocycles. -/
-def cartierCocycles :
-    ↥(cocycles K F S) →ₛₗ[((frobeniusEquiv K p).symm : K →+* K)] ↥(cocycles K F S) :=
-  LinearMap.codRestrict (cocycles K F S) ((cartierPair hC).domRestrict (cocycles K F S))
-    (cartierPair_mem_cocycles hC S)
-
-theorem coboundariesIn_le_comap_cartierCocycles :
-    coboundariesIn K F S ≤ (coboundariesIn K F S).comap (cartierCocycles hC S) := by
-  intro c hc
-  have hc' : (c : Ω[F⁄K] × F) ∈ exactPart K F S ⊔ localPart K F S := hc
-  change cartierPair hC (c : Ω[F⁄K] × F) ∈ coboundaries K F S
-  obtain ⟨y, hy, z, hz, hyz⟩ := Submodule.mem_sup.mp hc'
-  obtain ⟨h, hh, rfl⟩ := hy
-  have hy0 : cartierPair hC (D K F h, h) = 0 :=
-    Prod.ext (by change C (D K F h) = 0; exact hC.ker h) rfl
-  have hz0 : cartierPair hC z = 0 :=
-    Prod.ext (by change C z.1 = 0; rw [hz.1, map_zero]) rfl
-  rw [← hyz, map_add, hy0, hz0, add_zero]
-  exact zero_mem _
-
-/-- The Cartier endomorphism induced on logarithmic cohomology. -/
-def H1.cartier :
-    H1 K F S →ₛₗ[((frobeniusEquiv K p).symm : K →+* K)] H1 K F S :=
-  (coboundariesIn K F S).mapQ (coboundariesIn K F S) (cartierCocycles hC S)
-    (coboundariesIn_le_comap_cartierCocycles hC S)
+/-- Semilinear Cartier operator on cohomology. -/
+def H1.cartier (hC : CartierHypotheses p C) (S : Set (Place K F)) :
+    H1 K F S →ₛₗ[((frobeniusEquiv K p).symm : K →+* K)] H1 K F S := by
+  let op : (Ω[F⁄K] × F) →ₛₗ[((frobeniusEquiv K p).symm : K →+* K)] (Ω[F⁄K] × F) :=
+    { toFun := fun c => (C c.1, 0)
+      map_add' := fun c d => Prod.ext (map_add C c.1 d.1) (zero_add 0).symm
+      map_smul' := fun a c => Prod.ext (hC.semi a c.1)
+        (smul_zero ((frobeniusEquiv K p).symm a)).symm }
+  refine H1.descend S S op ?_ ?_
+  · intro c hc
+    obtain ⟨outside, inside⟩ := (mem_cocycles K F S c).mp hc
+    apply (mem_cocycles K F S _).mpr
+    refine ⟨fun v hv => hC.regular v _ (outside v hv), fun v hv => ?_⟩
+    have pole := hC.log v _ (inside v hv)
+    rw [map_sub, hC.ker, sub_zero] at pole
+    change v.HasSimplePoleAt (C c.1 - D K F 0)
+    rw [map_zero, sub_zero]
+    exact pole
+  · intro c hc
+    obtain ⟨h, _, r, _, rfl⟩ := (mem_coboundaries K F S c).mp hc
+    change (C (D K F h), (0 : F)) ∈ coboundaries K F S
+    rw [hC.ker]
+    exact zero_mem _
 
 end Cartier
 

@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_exists_isOpenImmersion_presheaf_overTotal_of_isOpen_of_chart.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -24,557 +18,190 @@ public import Mathlib.CategoryTheory.Sites.Sheaf
 public import Mathlib.CategoryTheory.Yoneda
 public import Mathlib.Tactic.Choose
 public import Nyll.SchemeTheory.CategoryTheory.OverTotalPresheaf
+public import Mathlib.CategoryTheory.Sites.Subsheaf
+public import Mathlib.CategoryTheory.Subfunctor.Image
+public import StacksFrontier.AlgebraicGeometry.Sites.OverLocalRepresentability
 
-/-!
-# Scheme exists is Open Immersion presheaf over Total of is Open of chart
+/-! # Affine criteria for a representable open atlas
+
+The largest open carried by a sieve contains every field-valued point in
+that sieve if its inverse images on affine probes are open. For a sheaf
+subfunctor, membership descends from that open cover. This reduces the
+atlas construction to algebra maps on individual spectra.
 -/
 
 @[expose] public section
 
-section ProofImplementation
+open CategoryTheory CategoryTheory.Limits Opposite
 
-namespace AlgebraicCurves.Geometry.Schemes.Proofs
-namespace Scheme_exists_isOpenImmersion_presheaf_overTotal_of_isOpen_of_chart
+universe u v
 
+namespace AlgebraicGeometry.Scheme
 
-open _root_.CategoryTheory
-open _root_.AlgebraicGeometry
-open _root_.Opposite
-open _root_.CategoryTheory.Limits
+namespace Atlas
 
+variable {T : Scheme.{u}} (D : Sieve T)
 
-universe u
+/-- The union of all open immersions belonging to the sieve. -/
+def interior : T.Opens :=
+  ⟨{x | ∃ U : T.Opens, x ∈ U ∧ D U.ι}, isOpen_iff_forall_mem_open.mpr fun _ h => by
+    obtain ⟨U, hx, member⟩ := h
+    exact ⟨U, fun _ hy => ⟨U, hy, member⟩, U.isOpen, hx⟩⟩
 
-namespace GrassH2
+/-- Affine probes suffice to detect openness of the sieve. -/
+def OnAffines : Prop :=
+  ∀ (A : Type u) [CommRing A] (a : Spec (.of A) ⟶ T),
+    ∃ W : (Spec (.of A)).Opens,
+      ∀ (B : Type u) [CommRing B] (b : Spec (.of B) ⟶ Spec (.of A)),
+        D (b ≫ a) ↔ Set.range b ⊆ W
 
-section AffineSpectra
+theorem field_mem (h : OnAffines D) {K : Type u} [Field K] (k : Spec (.of K) ⟶ T)
+    (hk : D k) (z : Spec (.of K)) : k z ∈ interior D := by
+  obtain ⟨U, aff, mem, _⟩ := exists_isAffineOpen_mem_and_subset (x := k z) (U := ⊤) trivial
+  have range : Set.range k ⊆ Set.range aff.fromSpec := by
+    rw [aff.range_fromSpec]
+    rintro _ ⟨w, rfl⟩
+    rwa [Subsingleton.elim w z]
+  let l := IsOpenImmersion.lift aff.fromSpec k range
+  have eq : l ≫ aff.fromSpec = k := IsOpenImmersion.lift_fac _ _ _
+  obtain ⟨W, test⟩ := h Γ(T, U) aff.fromSpec
+  have inside : l z ∈ W := (test K l).mp (eq.symm ▸ hk) ⟨z, rfl⟩
+  obtain ⟨V, av, hv, le⟩ := exists_isAffineOpen_mem_and_subset inside
+  let j := av.fromSpec ≫ aff.fromSpec
+  have hj : D j := (test Γ(Spec Γ(T, U), V) av.fromSpec).mpr (by
+    exact av.range_fromSpec.le.trans le)
+  have member := D.downward_closed hj j.isoOpensRange.inv
+  rw [Hom.isoOpensRange_inv_comp] at member
+  refine ⟨j.opensRange, Hom.mem_opensRange.mpr ?_, member⟩
+  obtain ⟨x, hx⟩ : l z ∈ Set.range av.fromSpec := by
+    rw [av.range_fromSpec]
+    exact hv
+  refine ⟨x, ?_⟩
+  change aff.fromSpec (av.fromSpec x) = k z
+  rw [hx, ← Hom.comp_apply, eq]
 
-variable (R : Type u) [CommRing R]
+theorem covering (localOpen : ∀ x : T, x ∈ interior D) :
+    D ∈ zariskiTopology T := by
+  change ∀ x : T, ∃ U : T.Opens, x ∈ U ∧ D U.ι at localOpen
+  choose U mem good using localOpen
+  let C : T.OpenCover := Cover.mkOfCovers (↥T) (fun x => (U x).toScheme)
+    (fun x => (U x).ι) (fun x => ⟨x, ⟨x, mem x⟩, rfl⟩)
+  refine GrothendieckTopology.superset_covering _ ?_ C.mem_grothendieckTopology
+  intro Y f hf
+  obtain ⟨x, a, rfl⟩ := (Sieve.mem_ofArrows_iff _ _ f).mp hf
+  exact D.downward_closed (good x) a
 
-/-- The spectrum morphism associated with the given algebra structure. -/
-noncomputable abbrev strMap (A : Type u) [CommRing A] [Algebra R A] :
-    Spec (CommRingCat.of A) ⟶ Spec (CommRingCat.of R) :=
-  Spec.map (CommRingCat.ofHom (algebraMap R A))
-
-variable {R}
-
-lemma spec_comp_strMap {A B : Type u} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
-    (φ : A →ₐ[R] B) : Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ strMap R A = strMap R B := by
-  rw [strMap, strMap, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
-  congr 2
-  exact φ.comp_algebraMap
-
-/-- The algebra structure corresponding to a morphism between affine spectra. -/
-@[reducible] noncomputable def algOf {A : Type u} [CommRing A] (t : Spec (CommRingCat.of A) ⟶ Spec
-  (CommRingCat.of R)) :
-    Algebra R A :=
-  (Spec.preimage t).hom.toAlgebra
-
-lemma strMap_algOf {A : Type u} [CommRing A]
-    (t : Spec (CommRingCat.of A) ⟶ Spec (CommRingCat.of R)) :
-    @strMap R _ A _ (algOf t) = t := by
-  let := algOf t
-  change Spec.map (CommRingCat.ofHom (Spec.preimage t).hom) = t
-  rw [CommRingCat.ofHom_hom, Spec.map_preimage]
-
-lemma algebra_ext_of_strMap_eq {A : Type u} [CommRing A] (i₁ i₂ : Algebra R A)
-    (h : @strMap R _ A _ i₁ = @strMap R _ A _ i₂) : i₁ = i₂ := by
-  apply Algebra.algebra_ext
-  intro r
-  have h' := congrArg (fun f => (CommRingCat.Hom.hom f) r) (Spec.map_injective h)
-  simpa using h'
-
-/--
-The algebra homomorphism corresponding contravariantly to a morphism of affine schemes over the
-base.
--/
-noncomputable def algHomOfSpec {A B : Type u} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
-    (a : Spec (CommRingCat.of B) ⟶ Spec (CommRingCat.of A)) (ha : a ≫ strMap R A = strMap R B) :
-    A →ₐ[R] B :=
-  { (Spec.preimage a).hom with
-    commutes' := fun r => by
-      have h1 : Spec.map (CommRingCat.ofHom (algebraMap R A) ≫ Spec.preimage a) =
-          Spec.map (CommRingCat.ofHom (algebraMap R B)) := by
-        rw [Spec.map_comp, Spec.map_preimage]; exact ha
-      have h2 := congrArg (fun f => (CommRingCat.Hom.hom f) r) (Spec.map_injective h1)
-      simpa using h2 }
-
-lemma algHomOfSpec_toRingHom {A B : Type u} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
-    (a : Spec (CommRingCat.of B) ⟶ Spec (CommRingCat.of A)) (ha : a ≫ strMap R A = strMap R B) :
-    (algHomOfSpec a ha).toRingHom = (Spec.preimage a).hom := rfl
-
-lemma spec_algHomOfSpec {A B : Type u} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
-    (a : Spec (CommRingCat.of B) ⟶ Spec (CommRingCat.of A)) (ha : a ≫ strMap R A = strMap R B) :
-    Spec.map (CommRingCat.ofHom (algHomOfSpec a ha).toRingHom) = a := by
-  rw [algHomOfSpec_toRingHom, CommRingCat.ofHom_hom, Spec.map_preimage]
-
-lemma range_comap_eq {A B : Type u} [CommRing A] [CommRing B] (φ : A →+* B) :
-    Set.range (PrimeSpectrum.comap φ) = Set.range (Spec.map (CommRingCat.ofHom φ)) := by
-  rfl
-
-end AffineSpectra
-
-variable {R : Type u} [CommRing R]
-
-/--
-A functor with a sheaf realization and a covering family of representable open chart conditions.
--/
-structure Ctx (R : Type u) [CommRing R] (ι : Type u) (S : ι → Type u) [∀ i, CommRing (S i)]
-    [∀ i, Algebra R (S i)] : Type (u + 1) where
-  /-- The value of the functor on each commutative algebra over the base. -/
-  F : ∀ (A : Type u) [CommRing A] [Algebra R A], Type u
-  /-- The map on functor elements induced by an algebra homomorphism. -/
-  Fmap : ∀ (A B : Type u) [CommRing A] [CommRing B] [Algebra R A] [Algebra R B],
-      (A →ₐ[R] B) → F A → F B
-  /-- The identity algebra homomorphism acts as the identity. -/
-  Fmap_id : ∀ (A : Type u) [CommRing A] [Algebra R A] (s : F A), Fmap A A (AlgHom.id R A) s = s
-  /-- Functor maps preserve composition of algebra homomorphisms. -/
-  Fmap_comp : ∀ (A B C : Type u) [CommRing A] [CommRing B] [CommRing C] [Algebra R A] [Algebra R B]
-      [Algebra R C] (φ : A →ₐ[R] B) (ψ : B →ₐ[R] C) (s : F A),
-      Fmap A C (ψ.comp φ) s = Fmap B C ψ (Fmap A B φ s)
-  /-- The presheaf on schemes over the base realizing the algebra-valued functor. -/
-  G : (Over (Spec (CommRingCat.of R)))ᵒᵖ ⥤ Type u
-  /-- The equivalence between functor elements and sections on affine schemes over the base. -/
-  ev : ∀ (A : Type u) [CommRing A] [Algebra R A],
-      F A ≃ G.obj (op (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A)))))
-  /-- The total presheaf satisfies the Zariski sheaf condition. -/
-  hG : Presheaf.IsSheaf Scheme.zariskiTopology G.overTotal
-  /-- The affine realization equivalences commute with algebra homomorphisms. -/
-  hev : ∀ (A B : Type u) [CommRing A] [CommRing B] [Algebra R A] [Algebra R B] (φ : A →ₐ[R]
-      B) (s : F
-    A)
-      (h : Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ Spec.map (CommRingCat.ofHom (algebraMap R A))
-        =
-        Spec.map (CommRingCat.ofHom (algebraMap R B))),
-      ev B (Fmap A B φ s) =
-        G.map (Over.homMk (Spec.map (CommRingCat.ofHom φ.toRingHom)) h :
-          Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R B))) ⟶
-            Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A)))).op (ev A s)
-  /-- The condition defining each proposed affine chart. -/
-  P : ι → ∀ (A : Type u) [CommRing A] [Algebra R A], F A → Prop
-  /-- Each chart condition is represented by an open subset after pullback to an affine point. -/
-  isOpen : ∀ (i : ι) (A : Type u) [CommRing A] [Algebra R A] (s : F A),
-      ∃ U : Set (PrimeSpectrum A), IsOpen U ∧
-        ∀ (B : Type u) [CommRing B] [Algebra R B] (φ : A →ₐ[R] B),
-          P i B (Fmap A B φ s) ↔ Set.range (PrimeSpectrum.comap φ.toRingHom) ⊆ U
-  /-- The chart subfunctor is represented by its specified coordinate algebra. -/
-  chart : ∀ (i : ι) (A : Type u) [CommRing A] [Algebra R A], {s : F A // P i A s} ≃ (S i →ₐ[R] A)
-  /-- The chart equivalence commutes with extension of the coefficient algebra. -/
-  chart_natural : ∀ (i : ι) (A B : Type u) [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
-      (φ : A →ₐ[R] B) (s : {s : F A // P i A s}) (h : P i B (Fmap A B φ s.1)),
-      chart i B ⟨Fmap A B φ s.1, h⟩ = φ.comp (chart i A s)
-  /-- Every field-valued point belongs to at least one chart. -/
-  cover : ∀ (K : Type u) [Field K] [Algebra R K] (s : F K), ∃ i, P i K s
-
-variable {ι : Type u} {S : ι → Type u} [∀ i, CommRing (S i)] [∀ i, Algebra R (S i)] (X : Ctx R ι S)
-
-namespace Ctx
-
-/-- The sections of the sheaf realization on an affine spectrum. -/
-abbrev Sec (A : Type u) [CommRing A] : Type u := X.G.overTotal.obj (op (Spec (CommRingCat.of A)))
-
-lemma map_comp_apply' {T T' T'' : Scheme.{u}} (a : T ⟶ T') (b : T' ⟶ T'') (ξ : X.G.overTotal.obj
-  (op T'')) :
-    X.G.overTotal.map (a ≫ b).op ξ = X.G.overTotal.map a.op (X.G.overTotal.map b.op ξ) := by
-  rw [op_comp, Functor.map_comp_apply]
-
-@[scoped simp] lemma map_fst {T T' : Scheme.{u}} (a : T ⟶ T') (ξ : X.G.overTotal.obj (op T')) :
-    (X.G.overTotal.map a.op ξ).1 = a ≫ ξ.1 := rfl
-
-/--
-The section of the sheaf realization corresponding to an element of the algebra-valued functor.
--/
-noncomputable def secOf {A : Type u} [CommRing A] [Algebra R A] (s : X.F A) : X.Sec A :=
-  ⟨strMap R A, X.ev A s⟩
-
-@[scoped simp] lemma secOf_fst {A : Type u} [CommRing A] [Algebra R A] (s : X.F A) : (X.secOf s).1 =
-  strMap R A := rfl
-
-/--
-Recover an element of the algebra-valued functor from a section with the specified base
-morphism.
--/
-noncomputable def rd {A : Type u} [CommRing A] [Algebra R A] (b : X.Sec A) (hb : b.1 = strMap R A) :
-  X.F A :=
-  (X.ev A).symm (Functor.OverTotal.toFibre (Over.mk (strMap R A)) b hb)
-
-lemma rd_secOf {A : Type u} [CommRing A] [Algebra R A] (s : X.F A) : X.rd (X.secOf s) rfl = s := by
-  change (X.ev A).symm _ = s
-  rw [Equiv.symm_apply_eq]
-  exact Functor.map_op_apply_eq_self _ rfl _
-
-lemma secOf_rd {A : Type u} [CommRing A] [Algebra R A] (b : X.Sec A) (hb : b.1 = strMap R A) :
-    X.secOf (X.rd b hb) = b := by
-  change (⟨strMap R A, X.ev A ((X.ev A).symm _)⟩ : X.Sec A) = b
-  rw [Equiv.apply_symm_apply]
-  refine Eq.trans ?_ (Functor.OverTotal.ofFibre_toFibre (Over.mk (strMap R A)) b hb)
-  exact Functor.OverTotal.ext' rfl rfl
-
-lemma secOf_injective {A : Type u} [CommRing A] [Algebra R A] : Function.Injective (X.secOf
-    (A := A))
-  := by
-  intro s s' h
-  exact (X.ev A).injective (eq_of_heq (Sigma.mk.inj_iff.mp h).2)
-
-lemma exists_eq_secOf {A : Type u} [CommRing A] (b : X.Sec A) :
-    ∃ inst : Algebra R A, letI := inst; ∃ s : X.F A, X.secOf s = b := by
-  let := algOf b.1
-  exact ⟨algOf b.1, X.rd b (strMap_algOf b.1).symm, X.secOf_rd b _⟩
-
-lemma map_secOf {A B : Type u} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
-    (φ : A →ₐ[R] B) (s : X.F A) :
-    X.G.overTotal.map (Spec.map (CommRingCat.ofHom φ.toRingHom)).op (X.secOf s) =
-      X.secOf (X.Fmap A B φ s) := by
-  have h := spec_comp_strMap (R := R) φ
-  refine Functor.OverTotal.ext' ?_ ?_
-  · exact h
-  · simp only [secOf]
-    rw [X.hev A B φ s h]
-    change X.G.map _ (X.G.map _ (X.ev A s)) = X.G.map _ (X.ev A s)
-    exact (Functor.map_op_map_op_apply _ _ _).trans (Functor.map_op_apply_eq_of_left_eq _ _ (by
-      change 𝟙 _ ≫ Spec.map (CommRingCat.ofHom φ.toRingHom) = _
-      exact Category.id_comp _) _)
-
-lemma map_secOf' {A B : Type u} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
-    (a : Spec (CommRingCat.of B) ⟶ Spec (CommRingCat.of A)) (ha : a ≫ strMap R A = strMap R B) (s :
-      X.F A) :
-    X.G.overTotal.map a.op (X.secOf s) = X.secOf (X.Fmap A B (algHomOfSpec a ha) s) := by
-  rw [← X.map_secOf (algHomOfSpec a ha) s, spec_algHomOfSpec]
-
-/--
-A section belongs to the chosen chart for some compatible algebra structure on its coefficient
-ring.
--/
-def Q (i : ι) {A : Type u} [CommRing A] (b : X.Sec A) : Prop :=
-  ∃ inst : Algebra R A, letI := inst; ∃ s : X.F A, X.P i A s ∧ X.secOf s = b
-
-lemma Q_secOf (i : ι) {A : Type u} [CommRing A] [inst : Algebra R A] (s : X.F A) :
-    X.Q i (X.secOf s) ↔ X.P i A s := by
+theorem contains_iff (h : OnAffines D)
+    (closed : ∀ {Y : Scheme.{u}} (e : Y ⟶ T), D.pullback e ∈ zariskiTopology Y → D e)
+    {Y : Scheme.{u}} (e : Y ⟶ T) :
+    D e ↔ ∃ l : Y ⟶ (interior D).toScheme, l ≫ (interior D).ι = e := by
   constructor
-  · rintro ⟨inst', s', hP, hs⟩
-    obtain rfl : inst' = inst := algebra_ext_of_strMap_eq _ _ (congrArg Sigma.fst hs)
-    obtain rfl := X.secOf_injective hs
-    exact hP
-  · intro h
-    exact ⟨inst, s, h, rfl⟩
-
-lemma Q_iff (i : ι) {A : Type u} [CommRing A] [Algebra R A] (b : X.Sec A) (hb : b.1 = strMap R A) :
-    X.Q i b ↔ X.P i A (X.rd b hb) := by
-  rw [← X.Q_secOf, X.secOf_rd]
-
-lemma P_map (i : ι) {A B : Type u} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B] (φ :
-    A →ₐ[R]
-  B)
-    {s : X.F A} (hs : X.P i A s) : X.P i B (X.Fmap A B φ s) := by
-  obtain ⟨U, -, hU⟩ := X.isOpen i A s
-  have huniv : Set.univ ⊆ U := by
-    have h := (hU A (AlgHom.id R A)).mp (by rw [X.Fmap_id]; exact hs)
-    intro x _
-    apply h
-    exact ⟨x, PrimeSpectrum.ext (Ideal.comap_id x.asIdeal)⟩
-  exact (hU B φ).mpr fun _ _ => huniv trivial
-
-lemma P_of_field (i : ι) {K L : Type u} [Field K] [CommRing L] [Nontrivial L] [Algebra R K] [Algebra
-  R L]
-    (φ : K →ₐ[R] L) {s : X.F K} (hs : X.P i L (X.Fmap K L φ s)) : X.P i K s := by
-  obtain ⟨U, -, hU⟩ := X.isOpen i K s
-  have h1 : Set.range (PrimeSpectrum.comap φ.toRingHom) ⊆ U := (hU L φ).mp hs
-  obtain ⟨q⟩ : Nonempty (PrimeSpectrum L) := inferInstance
-  have hpt : (default : PrimeSpectrum K) ∈ U := by
-    have := h1 ⟨q, rfl⟩
-    rwa [Subsingleton.elim (PrimeSpectrum.comap φ.toRingHom q) default] at this
-  have huniv : Set.univ ⊆ U := fun x _ => by rwa [Subsingleton.elim x default]
-  have := (hU K (AlgHom.id R K)).mpr (fun _ _ => huniv trivial)
-  rwa [X.Fmap_id] at this
-
-lemma Q_map (i : ι) {A B : Type u} [CommRing A] [CommRing B]
-    (a : Spec (CommRingCat.of B) ⟶ Spec (CommRingCat.of A)) {b : X.Sec A} (hb : X.Q i b) :
-    X.Q i (X.G.overTotal.map a.op b) := by
-  obtain ⟨inst, s, hP, rfl⟩ := hb
-  let : Algebra R B := algOf (a ≫ strMap R A)
-  have ha : a ≫ strMap R A = strMap R B := (strMap_algOf _).symm
-  rw [X.map_secOf' a ha]
-  exact (X.Q_secOf i _).mpr (X.P_map i _ hP)
-
-lemma Q_iff_of_field (i : ι) {K L : Type u} [Field K] [Field L]
-    (c : Spec (CommRingCat.of L) ⟶ Spec (CommRingCat.of K)) (b : X.Sec K) :
-    X.Q i (X.G.overTotal.map c.op b) ↔ X.Q i b := by
-  refine ⟨fun h => ?_, X.Q_map i c⟩
-  obtain ⟨instK, s, rfl⟩ := X.exists_eq_secOf b
-  let : Algebra R L := algOf (c ≫ strMap R K)
-  have hc : c ≫ strMap R K = strMap R L := (strMap_algOf _).symm
-  rw [X.map_secOf' c hc, X.Q_secOf] at h
-  exact (X.Q_secOf i s).mpr (X.P_of_field i _ h)
-
-/-- The restriction of a sheaf section to the residue-field point. -/
-noncomputable def ptSec {T : Scheme.{u}} (ξ : X.G.overTotal.obj (op T)) (x : T) : X.Sec
-  (T.residueField x) :=
-  X.G.overTotal.map (T.fromSpecResidueField x).op ξ
-
-/-- The chart condition at a point, tested on the section over its residue field. -/
-def mem (i : ι) {T : Scheme.{u}} (ξ : X.G.overTotal.obj (op T)) (x : T) : Prop :=
-  X.Q i (X.ptSec ξ x)
-
-lemma mem_map (i : ι) {Y T : Scheme.{u}} (a : Y ⟶ T) (ξ : X.G.overTotal.obj (op T)) (y : Y) :
-    X.mem i (X.G.overTotal.map a.op ξ) y ↔ X.mem i ξ (a y) := by
-  unfold mem ptSec
-  rw [← X.map_comp_apply', ← Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField,
-    X.map_comp_apply']
-  exact X.Q_iff_of_field i _ _
-
-/-- The open subset of an affine spectrum supplied by the chart condition. -/
-noncomputable def U (i : ι) {A : Type u} [CommRing A] [Algebra R A] (s : X.F A) : Set (PrimeSpectrum
-  A) :=
-  (X.isOpen i A s).choose
-
-lemma isOpen_U (i : ι) {A : Type u} [CommRing A] [Algebra R A] (s : X.F A) : IsOpen (X.U i s) :=
-  (X.isOpen i A s).choose_spec.1
-
-lemma U_spec (i : ι) {A : Type u} [CommRing A] [Algebra R A] (s : X.F A) (B : Type u) [CommRing B]
-    [Algebra R B] (φ : A →ₐ[R] B) :
-    X.P i B (X.Fmap A B φ s) ↔ Set.range (PrimeSpectrum.comap φ.toRingHom) ⊆ X.U i s :=
-  (X.isOpen i A s).choose_spec.2 B φ
-
-lemma Q_map_secOf_iff (i : ι) {A K : Type u} [CommRing A] [Algebra R A] [Field K]
-    (c : Spec (CommRingCat.of K) ⟶ Spec (CommRingCat.of A)) (s : X.F A) :
-    X.Q i (X.G.overTotal.map c.op (X.secOf s)) ↔ Set.range c ⊆ X.U i s := by
-  let : Algebra R K := algOf (c ≫ strMap R A)
-  have hc : c ≫ strMap R A = strMap R K := (strMap_algOf _).symm
-  rw [X.map_secOf' c hc, X.Q_secOf, X.U_spec, range_comap_eq, spec_algHomOfSpec]
-  exact Iff.rfl
-
-lemma mem_secOf_iff (i : ι) {A : Type u} [CommRing A] [Algebra R A] (s : X.F A)
-    (p : Spec (CommRingCat.of A)) : X.mem i (X.secOf s) p ↔ p ∈ X.U i s := by
-  unfold mem ptSec
-  rw [X.Q_map_secOf_iff (K := (Spec (CommRingCat.of A)).residueField p),
-    Scheme.range_fromSpecResidueField]
-  exact Set.singleton_subset_iff
-
-lemma forall_mem_secOf_iff (i : ι) {A : Type u} [CommRing A] [Algebra R A] (s : X.F A) :
-    (∀ p : Spec (CommRingCat.of A), X.mem i (X.secOf s) p) ↔ X.P i A s := by
-  simp_rw [X.mem_secOf_iff]
-  constructor
-  · intro h
-    have := (X.U_spec i s A (AlgHom.id R A)).mpr (fun p _ => h p)
-    rwa [X.Fmap_id] at this
-  · intro h p
-    have h' := (X.U_spec i s A (AlgHom.id R A)).mp (by rwa [X.Fmap_id])
-    exact h' ⟨p, PrimeSpectrum.ext (Ideal.comap_id p.asIdeal)⟩
-
-lemma isOpen_setOf_mem_sec (i : ι) {A : CommRingCat.{u}} (b : X.G.overTotal.obj (op (Spec A))) :
-    IsOpen {p : Spec A | X.mem i b p} := by
-  obtain ⟨inst, s, rfl⟩ := X.exists_eq_secOf (A := A) b
-  simp_rw [X.mem_secOf_iff]
-  exact X.isOpen_U i s
-
-lemma isOpen_setOf_mem (i : ι) {T : Scheme.{u}} (ξ : X.G.overTotal.obj (op T)) :
-    IsOpen {x : T | X.mem i ξ x} := by
-  rw [isOpen_iff_forall_mem_open]
-  intro x hx
-  let 𝒰 := T.affineOpenCover
-  obtain ⟨y, hy⟩ := 𝒰.covers x
-  refine ⟨(𝒰.f (𝒰.idx x)) '' {p | X.mem i (X.G.overTotal.map (𝒰.f (𝒰.idx x)).op ξ) p}, ?_, ?_, ?_⟩
-  · rintro _ ⟨p, hp, rfl⟩
-    exact (X.mem_map i _ ξ p).mp hp
-  · exact (𝒰.f (𝒰.idx x)).isOpenEmbedding.isOpenMap _ (X.isOpen_setOf_mem_sec i _)
-  · exact ⟨y, (X.mem_map i _ ξ y).mpr (by rw [hy]; exact hx), hy⟩
-
-/-- The open subspace where the residue-field sections satisfy the chart condition. -/
-def W (i : ι) {T : Scheme.{u}} (ξ : X.G.overTotal.obj (op T)) : T.Opens :=
-  ⟨{x | X.mem i ξ x}, X.isOpen_setOf_mem i ξ⟩
-
-lemma mem_W_iff (i : ι) {T : Scheme.{u}} (ξ : X.G.overTotal.obj (op T)) (x : T) :
-    x ∈ X.W i ξ ↔ X.mem i ξ x := Iff.rfl
-
-/-- The universal element of the chart corresponding to the identity algebra homomorphism. -/
-noncomputable def u (i : ι) : {s : X.F (S i) // X.P i (S i) s} := (X.chart i (S i)).symm (AlgHom.id
-  R (S i))
-
-/-- The sheaf section corresponding to the universal chart element. -/
-noncomputable def univSec (i : ι) : X.Sec (S i) := X.secOf (X.u i).1
-
-lemma chart_Fmap_u (i : ι) {A : Type u} [CommRing A] [Algebra R A] (φ : S i →ₐ[R] A)
-    (h : X.P i A (X.Fmap (S i) A φ (X.u i).1)) : X.chart i A ⟨X.Fmap (S i) A φ (X.u i).1, h⟩ = φ :=
-      by
-  rw [X.chart_natural i (S i) A φ (X.u i) h]
-  unfold u
-  rw [Equiv.apply_symm_apply, AlgHom.comp_id]
-
-lemma Fmap_chart (i : ι) {A : Type u} [CommRing A] [Algebra R A] (s : {s : X.F A // X.P i A s}) :
-    X.Fmap (S i) A (X.chart i A s) (X.u i).1 = s.1 := by
-  have h : X.P i A (X.Fmap (S i) A (X.chart i A s) (X.u i).1) := X.P_map i _ (X.u i).2
-  have h1 := X.chart_Fmap_u i (X.chart i A s) h
-  exact congrArg Subtype.val ((X.chart i A).injective h1)
-
-lemma mem_univSec (i : ι) (p : Spec (CommRingCat.of (S i))) : X.mem i (X.univSec i) p :=
-  (X.forall_mem_secOf_iff i (X.u i).1).mpr (X.u i).2 p
-
-lemma eq_of_map_univSec_eq_affine (i : ι) {A : CommRingCat.{u}}
-    (b b' : Spec A ⟶ Spec (CommRingCat.of (S i)))
-    (h : X.G.overTotal.map b.op (X.univSec i) = X.G.overTotal.map b'.op (X.univSec i)) : b = b' :=
-      by
-  let : Algebra R A := algOf (A := A) (b ≫ strMap R (S i))
-  have hb : b ≫ strMap R (S i) = strMap R A := (strMap_algOf (A := A) _).symm
-  have hb' : b' ≫ strMap R (S i) = strMap R A := by
-    have h1 := congrArg Sigma.fst h
-    change b ≫ strMap R (S i) = b' ≫ strMap R (S i) at h1
-    rw [← h1]; exact hb
-  have h2 := X.secOf_injective
-    ((X.map_secOf' (B := A) b hb (X.u i).1).symm.trans (h.trans (X.map_secOf' (B := A) b' hb' (X.u
-      i).1)))
-  have e1 := X.chart_Fmap_u i (algHomOfSpec b hb) (X.P_map i (algHomOfSpec b hb) (X.u i).2)
-  have e2 := X.chart_Fmap_u i (algHomOfSpec b' hb') (X.P_map i (algHomOfSpec b' hb') (X.u i).2)
-  have e : algHomOfSpec b hb = algHomOfSpec b' hb' := by
-    rw [← e1, ← e2]
-    congr 1
-    exact Subtype.ext h2
-  exact (spec_algHomOfSpec (B := A) b hb).symm.trans (e ▸ spec_algHomOfSpec (B := A) b' hb')
-
-lemma eq_of_map_univSec_eq (i : ι) {Y : Scheme.{u}} (b b' : Y ⟶ Spec (CommRingCat.of (S i)))
-    (h : X.G.overTotal.map b.op (X.univSec i) = X.G.overTotal.map b'.op (X.univSec i)) : b = b' :=
-      by
-  refine Y.affineOpenCover.openCover.hom_ext _ _ fun j => ?_
-  change Y.affineOpenCover.f j ≫ b = Y.affineOpenCover.f j ≫ b'
-  apply X.eq_of_map_univSec_eq_affine i
-  rw [X.map_comp_apply', X.map_comp_apply', h]
-
-lemma exists_map_univSec_eq_affine (i : ι) {A : CommRingCat.{u}} (b : X.G.overTotal.obj (op (Spec
-  A)))
-    (h : ∀ p, X.mem i b p) :
-    ∃ c : Spec A ⟶ Spec (CommRingCat.of (S i)), X.G.overTotal.map c.op (X.univSec i) = b := by
-  obtain ⟨inst, s, rfl⟩ := X.exists_eq_secOf (A := A) b
-  have hP : X.P i A s := (X.forall_mem_secOf_iff i s).mp h
-  refine ⟨Spec.map (CommRingCat.ofHom (X.chart i A ⟨s, hP⟩).toRingHom), ?_⟩
-  exact (X.map_secOf (X.chart i A ⟨s, hP⟩) (X.u i).1).trans (congrArg X.secOf (X.Fmap_chart i ⟨s,
-    hP⟩))
-
-lemma exists_map_univSec_eq (i : ι) {Y : Scheme.{u}} (ζ : X.G.overTotal.obj (op Y))
-    (h : ∀ y, X.mem i ζ y) :
-    ∃ φ : Y ⟶ Spec (CommRingCat.of (S i)), X.G.overTotal.map φ.op (X.univSec i) = ζ := by
-  let 𝒰 := Y.affineOpenCover
-  have hj : ∀ j, ∃ c : Spec (𝒰.X j) ⟶ Spec (CommRingCat.of (S i)),
-      X.G.overTotal.map c.op (X.univSec i) = X.G.overTotal.map (𝒰.f j).op ζ := fun j =>
-    X.exists_map_univSec_eq_affine i _ (fun p => (X.mem_map i (𝒰.f j) ζ p).mpr (h _))
-  choose c hc using hj
-  have hcompat : ∀ j k, pullback.fst (𝒰.f j) (𝒰.f k) ≫ c j = pullback.snd (𝒰.f j) (𝒰.f k) ≫ c k :=
-    by
-    intro j k
-    apply X.eq_of_map_univSec_eq i
-    rw [X.map_comp_apply', X.map_comp_apply', hc, hc, ← X.map_comp_apply', ← X.map_comp_apply',
-      pullback.condition]
-  refine ⟨𝒰.openCover.glueMorphisms c hcompat, ?_⟩
-  have hsep := (((isSheaf_iff_isSheaf_of_type _ _).mp X.hG).isSheafFor _
-    𝒰.openCover.mem_grothendieckTopology).isSeparatedFor
-  apply hsep.ext
-  rintro Z g ⟨j⟩
-  rw [← X.map_comp_apply']
-  have hglue : 𝒰.f j ≫ 𝒰.openCover.glueMorphisms c hcompat = c j :=
-    𝒰.openCover.ι_glueMorphisms c hcompat j
-  erw [hglue]
-  exact hc j
-
-/-- The natural transformation from the represented affine chart to the sheaf realization. -/
-noncomputable def f (i : ι) : yoneda.obj (Spec (CommRingCat.of (S i))) ⟶ X.G.overTotal :=
-  yonedaEquiv.symm (X.univSec i)
-
-lemma f_app (i : ι) {T : Scheme.{u}} (b : T ⟶ Spec (CommRingCat.of (S i))) :
-    (X.f i).app (op T) b = X.G.overTotal.map b.op (X.univSec i) := rfl
-
-theorem isOpenImmersion_presheaf (i : ι) : IsOpenImmersion.presheaf (X.f i) := by
-  apply MorphismProperty.relative.of_exists
-  intro T g
-  have hg : ∀ {T' : Scheme.{u}} (a : T' ⟶ T), g.app (op T') a = X.G.overTotal.map a.op (yonedaEquiv
-    g) :=
-    fun a => (map_yonedaEquiv g a).symm
-  obtain ⟨φ, hφ⟩ := X.exists_map_univSec_eq i (X.G.overTotal.map (X.W i (yonedaEquiv g)).ι.op
-    (yonedaEquiv g))
-    (fun w => (X.mem_map i _ _ w).mpr w.2)
-  refine ⟨X.W i (yonedaEquiv g), yoneda.map φ, (X.W i (yonedaEquiv g)).ι, ?_, inferInstance⟩
-  apply IsPullback.of_forall_isPullback_app
-  rintro ⟨T'⟩
-  rw [Types.isPullback_iff]
-  refine ⟨?_, ?_, ?_⟩
-  · ext c
-    change (X.f i).app (op T') (c ≫ φ) = g.app (op T') (c ≫ (X.W i (yonedaEquiv g)).ι)
-    rw [f_app, hg, X.map_comp_apply', X.map_comp_apply', hφ]
-  · rintro c c' ⟨-, h2⟩
-    exact (cancel_mono (X.W i (yonedaEquiv g)).ι).mp h2
-  · intro x₂ x₃ hx
-    change T' ⟶ Spec (CommRingCat.of (S i)) at x₂
-    change T' ⟶ T at x₃
-    change (X.f i).app (op T') x₂ = g.app (op T') x₃ at hx
-    rw [f_app, hg] at hx
-    have hrange : Set.range x₃ ⊆ Set.range (X.W i (yonedaEquiv g)).ι := by
-      rw [Scheme.Opens.range_ι]
+  · intro he
+    have range : Set.range e ⊆ Set.range (interior D).ι := by
+      rw [Opens.range_ι]
       rintro _ ⟨y, rfl⟩
-      change X.mem i (yonedaEquiv g) (x₃ y)
-      rw [← X.mem_map i x₃ _ y, ← hx, X.mem_map i x₂]
-      exact X.mem_univSec i _
-    refine ⟨IsOpenImmersion.lift _ x₃ hrange, ?_, IsOpenImmersion.lift_fac _ _ _⟩
-    change IsOpenImmersion.lift _ x₃ hrange ≫ φ = x₂
-    apply X.eq_of_map_univSec_eq i
-    rw [X.map_comp_apply', hφ, ← X.map_comp_apply', IsOpenImmersion.lift_fac, ← hx]
+      have mem := field_mem D h (Y.fromSpecResidueField y ≫ e)
+        (D.downward_closed he (Y.fromSpecResidueField y))
+        (IsLocalRing.closedPoint (Y.residueField y))
+      exact (congrArg e (Y.fromSpecResidueField_apply y _)) ▸
+        (show e (Y.fromSpecResidueField y (IsLocalRing.closedPoint (Y.residueField y))) ∈
+          interior D from mem)
+    exact ⟨IsOpenImmersion.lift _ e range, IsOpenImmersion.lift_fac _ _ _⟩
+  · rintro ⟨l, rfl⟩
+    apply closed
+    apply covering
+    intro y
+    obtain ⟨U, mem, good⟩ := (l y).property
+    let f := l ≫ (interior D).ι
+    refine ⟨f ⁻¹ᵁ U, mem, ?_⟩
+    change D ((f ⁻¹ᵁ U).ι ≫ f)
+    rw [← morphismRestrict_ι]
+    exact D.downward_closed good _
 
-theorem isLocallySurjective :
-    Presheaf.IsLocallySurjective Scheme.zariskiTopology (Sigma.desc X.f) := by
+/-- The lift sieve of a monomorphism between sheaves is closed under descent. -/
+theorem factor_image {F E : Scheme.{u}ᵒᵖ ⥤ Type v}
+    (sh : Presieve.IsSheaf zariskiTopology F) (source : Presieve.IsSheaf zariskiTopology E)
+    (a : E ⟶ F) [Mono a] {Y : Scheme.{u}} (s : F.obj (op Y))
+    (test : OnAffines ((Subfunctor.range a).sieveOfSection s))
+    {Z : Scheme.{u}} (e : Z ⟶ Y) :
+    F.map e.op s ∈ Set.range (a.app (op Z)) ↔
+      ∃ l : Z ⟶ (interior ((Subfunctor.range a).sieveOfSection s)).toScheme,
+        l ≫ (interior ((Subfunctor.range a).sieveOfSection s)).ι = e := by
+  let G := Subfunctor.range a
+  have sub : Presieve.IsSheaf zariskiTopology G.toFunctor :=
+    (isSheaf_iff_isSheaf_of_type _ _).mp
+      ((Presheaf.isSheaf_of_iso_iff (asIso (Subfunctor.toRange a))).mp
+        ((isSheaf_iff_isSheaf_of_type _ _).mpr source))
+  have descend := (Subfunctor.isSheaf_iff G sh).mp sub
+  let D := G.sieveOfSection s
+  refine contains_iff D test ?_ e
+  intro Z' l h
+  apply descend (op Z') (F.map l.op s)
+  refine GrothendieckTopology.superset_covering _ ?_ h
+  intro P m hm
+  change F.map m.op (F.map l.op s) ∈ G.obj (op P)
+  rw [← Functor.map_comp_apply]
+  exact hm
+
+variable {F : Scheme.{u}ᵒᵖ ⥤ Type u} {X : Scheme.{u}}
+
+theorem open_chart (sh : Presheaf.IsSheaf zariskiTopology F)
+    (a : yoneda.obj X ⟶ F)
+    (inj : ∀ (A : Type u) [CommRing A], Function.Injective (a.app (op (Spec (.of A)))))
+    (test : ∀ (T : Scheme.{u}) (s : F.obj (op T)),
+      OnAffines ((Subfunctor.range a).sieveOfSection s)) :
+    IsOpenImmersion.presheaf a := by
+  have mono : Mono a := by
+    apply (NatTrans.mono_iff_mono_app _).mpr
+    rintro ⟨Y⟩
+    apply (CategoryTheory.mono_iff_injective _).mpr
+    intro b c eq
+    refine Y.affineOpenCover.openCover.hom_ext _ _ fun i => ?_
+    change Y.affineOpenCover.f i ≫ b = Y.affineOpenCover.f i ≫ c
+    apply inj _
+    exact (ConcreteCategory.congr_hom (a.naturality (Y.affineOpenCover.f i).op) b).trans
+      ((congrArg (F.map (Y.affineOpenCover.f i).op) eq).trans
+        (ConcreteCategory.congr_hom (a.naturality (Y.affineOpenCover.f i).op) c).symm)
+  let G := Subfunctor.range a
+  have repr : Presieve.IsSheaf zariskiTopology (yoneda.obj X) :=
+    GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable _
+  rw [← Subfunctor.toRange_ι a]
+  apply MorphismProperty.RespectsIso.precomp IsOpenImmersion.presheaf (Subfunctor.toRange a) G.ι
+  apply Stacks.Sites.presheaf_subfunctor_ι_of_factor
+  intro Y s
+  let D := G.sieveOfSection s
+  refine ⟨(interior D).toScheme, (interior D).ι, inferInstance, inferInstance, fun Z e => ?_⟩
+  exact factor_image ((isSheaf_iff_isSheaf_of_type _ _).mp sh) repr a s (test Y s) e
+
+theorem cover {ι : Type u} {F : Scheme.{u}ᵒᵖ ⥤ Type (max u v)}
+    {X : ι → Scheme.{u}ᵒᵖ ⥤ Type (max u v)} (a : ∀ i, X i ⟶ F)
+    (test : ∀ i (T : Scheme.{u}) (s : F.obj (op T)),
+      OnAffines ((Subfunctor.range (a i)).sieveOfSection s))
+    (fields : ∀ (K : Type u) [Field K] (s : F.obj (op (Spec (.of K)))),
+      ∃ i, s ∈ Set.range ((a i).app (op (Spec (.of K))))) :
+    Presheaf.IsLocallySurjective zariskiTopology (Sigma.desc a) := by
   constructor
-  intro T ξ
-  have hcov : ∀ x : T, ∃ i, x ∈ X.W i ξ := fun x => by
-    obtain ⟨inst, s, hs⟩ := X.exists_eq_secOf (X.ptSec ξ x)
-    obtain ⟨i, hi⟩ := X.cover _ s
-    exact ⟨i, inst, s, hi, hs⟩
-  let 𝒲 : T.OpenCover := Scheme.Cover.mkOfCovers ι (fun i => ((X.W i ξ : T.Opens) : Scheme.{u}))
-    (fun i => (X.W i ξ).ι) (fun x => by
-      obtain ⟨i, hi⟩ := hcov x
-      exact ⟨i, ⟨x, hi⟩, rfl⟩)
-  refine GrothendieckTopology.superset_covering _ ?_ 𝒲.mem_grothendieckTopology
-  intro Y g hg
-  obtain ⟨i, a, rfl⟩ := (Sieve.mem_ofArrows_iff _ _ g).mp hg
-  let a' : Y ⟶ (X.W i ξ : Scheme.{u}) := a
-  obtain ⟨φ, hφ⟩ := X.exists_map_univSec_eq i (X.G.overTotal.map (X.W i ξ).ι.op ξ)
-    (fun w => (X.mem_map i _ _ w).mpr w.2)
-  refine ⟨(Sigma.ι (fun i => yoneda.obj (Spec (CommRingCat.of (S i)))) i).app (op Y) (a' ≫ φ), ?_⟩
-  change (Sigma.ι (fun i => yoneda.obj (Spec (CommRingCat.of (S i)))) i ≫ Sigma.desc X.f).app (op Y)
-    (a' ≫ φ) = X.G.overTotal.map (a' ≫ (X.W i ξ).ι).op ξ
-  have hι : Sigma.ι (fun i => yoneda.obj (Spec (CommRingCat.of (S i)))) i ≫ Sigma.desc X.f = X.f i
-    :=
-    Sigma.ι_comp_desc X.f i
-  rw [hι]
-  erw [f_app]
-  rw [X.map_comp_apply', hφ, ← X.map_comp_apply']
+  intro Y s
+  apply covering
+  intro y
+  obtain ⟨i, hi⟩ := fields (Y.residueField y) (F.map (Y.fromSpecResidueField y).op s)
+  have mem := field_mem _ (test i Y s) (Y.fromSpecResidueField y) hi
+    (IsLocalRing.closedPoint (Y.residueField y))
+  erw [Y.fromSpecResidueField_apply y] at mem
+  obtain ⟨U, hy, b, hb⟩ := mem
+  refine ⟨U, hy, (Sigma.ι X i).app (op U.toScheme) b, ?_⟩
+  exact (ConcreteCategory.congr_hom
+    (NatTrans.congr_app (Sigma.ι_comp_desc a i) (op U.toScheme)) b).trans hb
 
-lemma f_app_id (i : ι) :
-    (X.f i).app (op (Spec (CommRingCat.of (S i)))) (𝟙 (Spec (CommRingCat.of (S i)))) =
-      ⟨strMap R (S i), X.ev (S i) ((X.chart i (S i)).symm (AlgHom.id R (S i))).1⟩ := by
-  rw [f_app, op_id, Functor.map_id_apply]
-  rfl
+end Atlas
 
-theorem main : ∃ f : ∀ i, yoneda.obj (Spec (CommRingCat.of (S i))) ⟶ X.G.overTotal,
-    (∀ i, IsOpenImmersion.presheaf (f i)) ∧
-    Presheaf.IsLocallySurjective Scheme.zariskiTopology (Sigma.desc f) ∧
-    ∀ i, (f i).app (op (Spec (CommRingCat.of (S i)))) (𝟙 (Spec (CommRingCat.of (S i)))) =
-      ⟨strMap R (S i), X.ev (S i) ((X.chart i (S i)).symm (AlgHom.id R (S i))).1⟩ :=
-  ⟨X.f, X.isOpenImmersion_presheaf, X.isLocallySurjective, X.f_app_id⟩
-
-end Ctx
-
-attribute [local simp] Ctx.map_fst
-attribute [local simp] Ctx.secOf_fst
-
-
-end GrassH2
-
-attribute [local simp] GrassH2.Ctx.map_fst
-attribute [local simp] GrassH2.Ctx.secOf_fst
-
-
-theorem _root_.AlgebraicGeometry.Scheme.exists_isOpenImmersion_presheaf_overTotal_of_isOpen_of_chart
+theorem exists_isOpenImmersion_presheaf_overTotal_of_isOpen_of_chart
     (R : Type u) [CommRing R]
     (F : ∀ (A : Type u) [CommRing A] [Algebra R A], Type u)
     (Fmap : ∀ (A B : Type u) [CommRing A] [CommRing B] [Algebra R A] [Algebra R B],
       (A →ₐ[R] B) → F A → F B)
     (Fmap_id : ∀ (A : Type u) [CommRing A] [Algebra R A] (s : F A), Fmap A A (AlgHom.id R A) s = s)
-    (Fmap_comp : ∀ (A B C : Type u) [CommRing A] [CommRing B] [CommRing C] [Algebra R A]
+    (_Fmap_comp : ∀ (A B C : Type u) [CommRing A] [CommRing B] [CommRing C] [Algebra R A]
         [Algebra R B]
       [Algebra R C] (φ : A →ₐ[R] B) (ψ : B →ₐ[R] C) (s : F A),
       Fmap A C (ψ.comp φ) s = Fmap B C ψ (Fmap A B φ s))
@@ -600,17 +227,114 @@ theorem _root_.AlgebraicGeometry.Scheme.exists_isOpenImmersion_presheaf_overTota
     (chart : ∀ (i : ι) (A : Type u) [CommRing A] [Algebra R A], {s : F A // P i A s} ≃ (S i
         →ₐ[R] A))
     (chart_natural : ∀ (i : ι) (A B : Type u) [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
-      (φ : A →ₐ[R] B) (s : {s : F A // P i A s}) (h : P i B (Fmap A B φ s.1)),
-      chart i B ⟨Fmap A B φ s.1, h⟩ = φ.comp (chart i A s))
+      (φ : A →ₐ[R] B) (s : {s : F A // P i A s}) (h : P i B (Fmap A B φ s.val)),
+      chart i B ⟨Fmap A B φ s.val, h⟩ = φ.comp (chart i A s))
     (cover : ∀ (K : Type u) [Field K] [Algebra R K] (s : F K), ∃ i, P i K s) :
     ∃ f : ∀ i, yoneda.obj (Spec (CommRingCat.of (S i))) ⟶ G.overTotal,
       (∀ i, IsOpenImmersion.presheaf (f i)) ∧
       Presheaf.IsLocallySurjective Scheme.zariskiTopology (Sigma.desc f) ∧
       ∀ i, (f i).app (op (Spec (CommRingCat.of (S i)))) (𝟙 (Spec (CommRingCat.of (S i)))) =
         ⟨Spec.map (CommRingCat.ofHom (algebraMap R (S i))),
-          ev (S i) ((chart i (S i)).symm (AlgHom.id R (S i))).1⟩ :=
-  GrassH2.Ctx.main (R := R) (ι := ι) (S := S)
-    ⟨F, Fmap, Fmap_id, Fmap_comp, G, ev, hG, hev, P, isOpen, chart, chart_natural, cover⟩
-end Scheme_exists_isOpenImmersion_presheaf_overTotal_of_isOpen_of_chart
-end AlgebraicCurves.Geometry.Schemes.Proofs
-end ProofImplementation
+          ev (S i) ((chart i (S i)).symm (AlgHom.id R (S i))).val⟩ := by
+  classical
+  let base (A : Type u) [CommRing A] [Algebra R A] := Spec.map (CommRingCat.ofHom (algebraMap R A))
+  let sec (A : Type u) [CommRing A] [Algebra R A] (s : F A) :
+      G.overTotal.obj (op (Spec (.of A))) :=
+    Functor.OverTotal.ofFibre (Over.mk (base A)) (ev A s)
+  have inject (A : Type u) [CommRing A] [Algebra R A] : Function.Injective (sec A) :=
+    (Functor.OverTotal.ofFibre_injective (G := G) (Over.mk (base A))).comp (ev A).injective
+  have read (A : Type u) [CommRing A] (b : G.overTotal.obj (op (Spec (.of A)))) :
+      ∃ (α : Algebra R A) (s : @F A _ α), @sec A _ α s = b := by
+    let α : Algebra R A := (Spec.preimage b.1).hom.toAlgebra
+    have hb : b.1 = (Over.mk (base A)).hom := (Spec.map_preimage b.1).symm
+    let y := Functor.OverTotal.toFibre (Over.mk (base A)) b hb
+    refine ⟨α, (ev A).symm y, ?_⟩
+    unfold sec
+    rw [Equiv.apply_symm_apply]
+    exact Functor.OverTotal.ofFibre_toFibre (Over.mk (base A)) b hb
+  have natural (A B : Type u) [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
+      (φ : A →ₐ[R] B) (s : F A) :
+      G.overTotal.map (Spec.map (CommRingCat.ofHom φ.toRingHom)).op (sec A s) =
+        sec B (Fmap A B φ s) := by
+    have over : Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ base A = base B := by
+      unfold base
+      rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
+      exact congrArg (fun g => Spec.map (CommRingCat.ofHom g)) φ.comp_algebraMap
+    unfold sec
+    rw [hev A B φ s over]
+    exact Functor.OverTotal.map_ofFibre
+      (Over.homMk _ over : Over.mk (base B) ⟶ Over.mk (base A)) _
+  let univ (i : ι) := (chart i (S i)).symm (AlgHom.id R (S i))
+  let a (i : ι) : yoneda.obj (Spec (.of (S i))) ⟶ G.overTotal :=
+    yonedaEquiv.symm (sec (S i) (univ i).val)
+  have formula (i : ι) (A : Type u) [CommRing A] [Algebra R A] (φ : S i →ₐ[R] A) :
+      (a i).app (op (Spec (.of A))) (Spec.map (CommRingCat.ofHom φ.toRingHom)) =
+        sec A ((chart i A).symm φ).val := by
+    obtain ⟨U, _, test⟩ := isOpen i (S i) (univ i).val
+    have whole := (test (S i) (AlgHom.id R (S i))).mp
+      (by rw [Fmap_id]; exact (univ i).property)
+    have inside := (test A φ).mpr (fun x _ => whole ⟨x, rfl⟩)
+    have eq : (⟨_, inside⟩ : {s : F A // P i A s}) = (chart i A).symm φ := by
+      apply (chart i A).injective
+      rw [chart_natural i (S i) A φ (univ i) inside, Equiv.apply_symm_apply]
+      exact (chart i A).apply_symm_apply φ |>.symm
+    exact (natural (S i) A φ (univ i).val).trans (congrArg (sec A) (congrArg Subtype.val eq))
+  have recover (i : ι) (A : Type u) [CommRing A] [Algebra R A] (s : F A)
+      (g : Spec (.of A) ⟶ Spec (.of (S i)))
+      (eq : (a i).app (op (Spec (.of A))) g = sec A s) :
+      ∃ h : P i A s, g = Spec.map (CommRingCat.ofHom (chart i A ⟨s, h⟩).toRingHom) := by
+    obtain ⟨r, rfl⟩ := Spec.map_surjective g
+    have over : Spec.map r ≫ base (S i) = base A := congrArg Sigma.fst eq
+    have ring : CommRingCat.ofHom (algebraMap R (S i)) ≫ r =
+        CommRingCat.ofHom (algebraMap R A) :=
+      Spec.map_injective ((Spec.map_comp _ _).trans over)
+    let φ : S i →ₐ[R] A := { r.hom with commutes' := ConcreteCategory.congr_hom ring }
+    have hs := inject A ((formula i A φ).symm.trans eq)
+    subst s
+    refine ⟨((chart i A).symm φ).property, ?_⟩
+    change Spec.map r = Spec.map (CommRingCat.ofHom
+      (chart i A ((chart i A).symm φ)).toRingHom)
+    rw [Equiv.apply_symm_apply]
+    rfl
+  have detect (i : ι) (A : Type u) [CommRing A] [Algebra R A] (s : F A) :
+      sec A s ∈ Set.range ((a i).app (op (Spec (.of A)))) ↔ P i A s := by
+    constructor
+    · rintro ⟨g, hg⟩
+      exact (recover i A s g hg).choose
+    · intro h
+      let t : {s : F A // P i A s} := ⟨s, h⟩
+      refine ⟨_, (formula i A (chart i A t)).trans ?_⟩
+      exact congrArg (fun z : {s : F A // P i A s} => sec A z.val) ((chart i A).symm_apply_apply t)
+  have mono (i : ι) (A : Type u) [CommRing A] :
+      Function.Injective ((a i).app (op (Spec (.of A)))) := by
+    intro g g' eq
+    obtain ⟨α, s, hs⟩ := read A ((a i).app (op (Spec (.of A))) g')
+    obtain ⟨_, left⟩ := recover i A s g (eq.trans hs.symm)
+    obtain ⟨_, right⟩ := recover i A s g' hs.symm
+    exact left.trans right.symm
+  have test (i : ι) (Y : Scheme.{u}) (y : G.overTotal.obj (op Y)) :
+      Atlas.OnAffines ((Subfunctor.range (a i)).sieveOfSection y) := by
+    intro A _ f
+    obtain ⟨α, s, hs⟩ := read A (G.overTotal.map f.op y)
+    obtain ⟨W, hW, criterion⟩ := isOpen i A s
+    refine ⟨⟨W, hW⟩, ?_⟩
+    intro B _ g
+    obtain ⟨r, rfl⟩ := Spec.map_surjective g
+    let β : Algebra R B := (r.hom.comp (algebraMap R A)).toAlgebra
+    let φ : A →ₐ[R] B := { r.hom with commutes' := fun _ => rfl }
+    change G.overTotal.map (Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ f).op y ∈
+      Set.range ((a i).app (op (Spec (.of B)))) ↔ _
+    rw [op_comp, Functor.map_comp_apply, ← hs, natural, detect]
+    exact criterion B φ
+  refine ⟨a, fun i => Atlas.open_chart hG (a i) (mono i) (test i),
+    Atlas.cover.{u, u} (X := fun i => yoneda.obj (Spec (.of (S i)))) a test ?_, ?_⟩
+  · intro K _ b
+    obtain ⟨α, s, hs⟩ := read K b
+    obtain ⟨i, hi⟩ := cover K s
+    exact ⟨i, hs ▸ (detect i K s).mpr hi⟩
+  · intro i
+    change G.overTotal.map (𝟙 (Spec (.of (S i)))).op (sec (S i) (univ i).val) = _
+    rw [op_id, CategoryTheory.Functor.map_id]
+    exact Functor.OverTotal.ofFibre_mk _ _
+
+end AlgebraicGeometry.Scheme

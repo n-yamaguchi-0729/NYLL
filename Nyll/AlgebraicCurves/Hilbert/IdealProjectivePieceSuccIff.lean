@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_HilbertFunctor_exists_ideal_forall_projective_piece_succ_iff.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -17,42 +11,30 @@ public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import Nyll.AlgebraicCurves.Hilbert.Functor.Basic
 public import Nyll.AlgebraicCurves.Hilbert.LinearEquivBaseChangePieceMap
 public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.ModuleIdealProjectiveRankAtStalkEqIff
+import Nyll.SchemeTheory.RingTheory.Polynomial.MvPolynomialHomogeneous
 
-/-!
-# exists ideal forall projective piece succ iff
+/-! # The maximal rank locus in the next degree
+
+Base change identifies the fibres of a graded piece with pieces of
+the extended ideal. The general rank-locus ideal then imposes precisely
+the required projectivity and rank on every target algebra.
 -/
 
-@[expose] public section
+public section
 
-section ProofImplementation
+namespace AlgebraicGeometry.HilbertFunctor
 
-namespace AlgebraicCurves.Hilbert.Proofs
-namespace S_AlgebraicGeometry_HilbertFunctor_exists_ideal_forall_projective_piece_succ_iff
-
-open MvPolynomial AlgebraicGeometry.HilbertFunctor
+open MvPolynomial
 open scoped TensorProduct
 
-attribute [local instance] MvPolynomial.gradedAlgebra
+private theorem pieceEquiv {n : ℕ} {A : Type} [CommRing A]
+    (I : Ideal (MvPolynomial (Fin (n + 1)) A))
+    (graded : ∀ f ∈ I, ∀ d, homogeneousComponent d f ∈ I)
+    (B : Type) [CommRing B] [Algebra A B] (d : ℕ) :
+    Nonempty (B ⊗[A] piece I d ≃ₗ[B] piece (I.map (MvPolynomial.map (algebraMap A B))) d) :=
+  ⟨((exists_linearEquiv_baseChange_piece_map n A B I graded).2 d).choose⟩
 
-namespace HilbClosedH2b
-
-variable {n : ℕ}
-
-theorem span_homogeneous (A : Type) [CommRing A] (s : Set (MvPolynomial (Fin (n + 1)) A)) (m : ℕ)
-    (hs : ∀ p ∈ s, p.IsHomogeneous m) :
-    ∀ p ∈ Ideal.span s, ∀ d : ℕ, homogeneousComponent d p ∈ Ideal.span s := by
-  intro p hp d
-  have H := Ideal.homogeneous_span (homogeneousSubmodule (Fin (n + 1)) A) s (fun x hx => ⟨m, hs x
-    hx⟩)
-  have := H d hp
-  rwa [show (DirectSum.decompose (homogeneousSubmodule (Fin (n + 1)) A) p d : MvPolynomial (Fin (n
-    + 1)) A) =
-      homogeneousComponent d p from MvPolynomial.decomposition.decompose'_apply p d] at this
-
-end HilbClosedH2b
-
-open HilbClosedH2b in
-theorem _root_.AlgebraicGeometry.HilbertFunctor.exists_ideal_forall_projective_piece_succ_iff
+theorem exists_ideal_forall_projective_piece_succ_iff
     (n m q r : ℕ)
     (hmax : ∀ (K : Type) [Field K] (J : Ideal (MvPolynomial (Fin (n + 1)) K)),
       (∃ s : Set (MvPolynomial (Fin (n + 1)) K), (∀ p ∈ s, p.IsHomogeneous m) ∧ J = Ideal.span s) →
@@ -66,41 +48,29 @@ theorem _root_.AlgebraicGeometry.HilbertFunctor.exists_ideal_forall_projective_p
         ∀ 𝔮 : PrimeSpectrum B,
           Module.rankAtStalk (piece (I.map (MvPolynomial.map (algebraMap A B))) (m + 1)) 𝔮 = r) ↔
       ∀ a ∈ 𝔞, algebraMap A B a = 0 := by
-  obtain ⟨s, hs, rfl⟩ := hI
-  have hIhom := span_homogeneous A s m hs
-  have := hproj
-  have hfib : ∀ 𝔭 : PrimeSpectrum A,
-      Module.finrank 𝔭.asIdeal.ResidueField (𝔭.asIdeal.ResidueField ⊗[A] piece (Ideal.span s) (m +
-        1)) ≤ r := by
-    intro 𝔭
-    obtain ⟨-, hpiece⟩ := AlgebraicGeometry.HilbertFunctor.exists_linearEquiv_baseChange_piece_map
-      n A 𝔭.asIdeal.ResidueField (Ideal.span s) hIhom
-    obtain ⟨e₁, -⟩ := hpiece (m + 1)
-    obtain ⟨e₀, -⟩ := hpiece m
-    rw [e₁.finrank_eq]
-    refine hmax 𝔭.asIdeal.ResidueField _ ⟨MvPolynomial.map (algebraMap A 𝔭.asIdeal.ResidueField) ''
-      s, ?_,
-      Ideal.map_span _ _⟩ ?_
-    · rintro _ ⟨p, hp, rfl⟩
-      exact (hs p hp).map _
-    · rw [← e₀.finrank_eq, ← hrank 𝔭, Module.rankAtStalk_eq]
-  obtain ⟨𝔞, h𝔞⟩ :=
-    Module.exists_ideal_forall_projective_and_rankAtStalk_eq_iff A (piece (Ideal.span s) (m + 1)) r
-      hfib
-  refine ⟨𝔞, fun B _ _ => ?_⟩
-  obtain ⟨-, hpieceB⟩ :=
-    AlgebraicGeometry.HilbertFunctor.exists_linearEquiv_baseChange_piece_map n A B (Ideal.span s)
-      hIhom
-  obtain ⟨eB, -⟩ := hpieceB (m + 1)
-  rw [← h𝔞 B]
-  have hrk := Module.rankAtStalk_eq_of_equiv eB
-  constructor
-  · rintro ⟨hP, hR⟩
-    have := hP
-    exact ⟨Module.Projective.of_equiv eB.symm, fun 𝔮 => by rw [congrFun hrk 𝔮, hR 𝔮]⟩
-  · rintro ⟨hP, hR⟩
-    have := hP
-    exact ⟨Module.Projective.of_equiv eB, fun 𝔮 => by rw [← congrFun hrk 𝔮, hR 𝔮]⟩
-end S_AlgebraicGeometry_HilbertFunctor_exists_ideal_forall_projective_piece_succ_iff
-end AlgebraicCurves.Hilbert.Proofs
-end ProofImplementation
+  obtain ⟨s, hs, eq⟩ := hI
+  have graded : ∀ f ∈ I, ∀ d, homogeneousComponent d f ∈ I := by
+    rw [eq]
+    exact homogeneousComponent_mem_span s fun f hf => ⟨m, hs f hf⟩
+  suffices bound : ∀ p : PrimeSpectrum A,
+      Module.finrank p.asIdeal.ResidueField (p.asIdeal.ResidueField ⊗[A] piece I (m + 1)) ≤ r by
+    obtain ⟨J, universal⟩ :=
+      Module.exists_ideal_forall_projective_and_rankAtStalk_eq_iff.{0, 0, 0}
+        A (piece I (m + 1)) r bound
+    refine ⟨J, fun B _ _ => ?_⟩
+    obtain ⟨e⟩ := pieceEquiv I graded B (m + 1)
+    exact (HasRank.congr e r).symm.trans (universal B)
+  intro p
+  have : Module.Projective A (piece I m) := hproj
+  let k := p.asIdeal.ResidueField
+  let φ := MvPolynomial.map (algebraMap A k) (σ := Fin (n + 1))
+  obtain ⟨e⟩ := pieceEquiv I graded k (m + 1)
+  obtain ⟨f⟩ := pieceEquiv I graded k m
+  rw [e.finrank_eq]
+  refine hmax k (I.map φ) ⟨φ '' s, ?_, ?_⟩ ?_
+  · rintro _ ⟨g, hg, rfl⟩
+    exact (hs g hg).map _
+  · rw [eq, Ideal.map_span]
+  · rw [← f.finrank_eq, ← hrank p, Module.rankAtStalk_eq]
+
+end AlgebraicGeometry.HilbertFunctor

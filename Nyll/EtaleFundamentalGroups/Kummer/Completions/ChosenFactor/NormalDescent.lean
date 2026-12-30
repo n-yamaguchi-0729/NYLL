@@ -6,7 +6,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-public import Nyll.EtaleFundamentalGroups.Purity.Descent.FaithfullyFlatIntegrallyClosed
+public import Nyll.SchemeTheory.RingTheory.Descent.FaithfullyFlatNormality
 public import Nyll.EtaleFundamentalGroups.Kummer.Completions.ChosenFactor.RightDomain
 
 /-!
@@ -52,14 +52,9 @@ theorem tensorChosenFactorRight_faithfullyFlat
           C →ₐ[A] B ⊗[A] C).toRingHom).toAlgebra
     Module.FaithfullyFlat C D := by
   intro sharedOwner1
-  let eComm : (C ⊗[A] B) ≃ₐ[C] D := by
-    refine
-      { toRingEquiv :=
-          (Algebra.TensorProduct.comm A C B).toRingEquiv.trans
-            e.toRingEquiv
-        commutes' := ?_ }
-    intro c
-    rfl
+  let eComm : (C ⊗[A] B) ≃ₐ[C] D :=
+    AlgEquiv.ofCommutes
+      ((Algebra.TensorProduct.comm A C B).toRingEquiv.trans e.toRingEquiv) fun _ ↦ rfl
   let : Module.FaithfullyFlat C (C ⊗[A] B) := inferInstance
   exact
     Module.FaithfullyFlat.of_linearEquiv
@@ -87,7 +82,7 @@ theorem tensorChosenFactorRight_isIntegrallyClosed
   intro sharedOwner1 sharedOwner2
   let : Module.FaithfullyFlat C D :=
     tensorChosenFactorRight_faithfullyFlat e
-  exact isIntegrallyClosed_of_faithfullyFlat C D
+  exact IsIntegrallyClosed.of_faithfullyFlat C D
 
 /-- Application-shaped normality descent for the complete chosen-factor
 square.
@@ -114,7 +109,7 @@ theorem tensorChosenFactorBase_isIntegrallyClosed_of_normalFactor
   let : IsDomain C := tensorChosenFactorRight_isDomain e
   let : IsIntegrallyClosed C :=
     tensorChosenFactorRight_isIntegrallyClosed e
-  exact isIntegrallyClosed_of_faithfullyFlat A C
+  exact IsIntegrallyClosed.of_faithfullyFlat A C
 
 /-- Normality descent in the exact finite-etale local residue-lift shape.
 

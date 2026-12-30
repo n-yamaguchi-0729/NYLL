@@ -67,9 +67,9 @@ theorem coeff_simultaneousNeg (p : MvPolynomial (Fin n) k) (d : Fin n →₀ ℕ
       by_cases h : e = d
       · subst e
         simp only [MvPolynomial.coeff_monomial, ite_true]
-      · simp only [MvPolynomial.coeff_monomial, ite_eq_right h, mul_zero]
+      · simp only [MvPolynomial.coeff_monomial, ite_eq_right (Ne.symm h), mul_zero]
   | add p q hp hq =>
-      simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hp, hq, mul_add]
+      simp only [map_add, AddMonoidAlgebra.coeff_add, add_apply, hp, hq, mul_add]
 
 end Coefficients
 

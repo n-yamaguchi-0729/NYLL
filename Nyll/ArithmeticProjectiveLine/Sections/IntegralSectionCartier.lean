@@ -72,12 +72,12 @@ private theorem isEffectiveCartierAt_of_polynomial_chart
   let T : Y.affineOpens := ⟨⊤, isAffineOpen_top Y⟩
   let U : (ProjectiveLine ℤ).affineOpens :=
     ⟨j ''ᵁ ⊤, (isAffineOpen_top Y).image_of_isOpenImmersion j⟩
-  let c : Γ(ProjectiveLine ℤ, U.1) ≅ Γ(Y, ⊤) := j.appIso ⊤
-  let k : Γ(Y, ⊤) →+* Γ(ProjectiveLine ℤ, U.1) := c.inv.hom
-  let e : ℤ[X] ≃+* Γ(ProjectiveLine ℤ, U.1) :=
+  let c : Γ(ProjectiveLine ℤ, U.val) ≅ Γ(Y, ⊤) := j.appIso ⊤
+  let k : Γ(Y, ⊤) →+* Γ(ProjectiveLine ℤ, U.val) := c.inv.hom
+  let e : ℤ[X] ≃+* Γ(ProjectiveLine ℤ, U.val) :=
     ((Scheme.ΓSpecIso (CommRingCat.of ℤ[X])).symm.commRingCatIsoToRingEquiv).trans
       c.symm.commRingCatIsoToRingEquiv
-  have : IsDomain Γ(ProjectiveLine ℤ, U.1) :=
+  have : IsDomain Γ(ProjectiveLine ℤ, U.val) :=
     MulEquiv.isDomain ℤ[X] e.symm.toMulEquiv
   have hregular : IsRegular (e f) := by
     apply IsRegular.of_ne_zero
@@ -106,9 +106,9 @@ private theorem isEffectiveCartierAt_of_polynomial_chart
         Iso.commRingCatIsoToRingEquiv_toRingHom, Iso.symm_hom, k]
       exact congrArg (fun g : ℤ[X] →+* Γ(Y, ⊤) => c.inv.hom.comp g) hΓ
     have heval : e f = k ((Scheme.ΓSpecIso (CommRingCat.of ℤ[X])).inv.hom f) :=
-      congrArg (fun g : ℤ[X] →+* Γ(ProjectiveLine ℤ, U.1) => g f) he
-    exact congrArg (fun z : Γ(ProjectiveLine ℤ, U.1) => Ideal.span {z}) heval.symm
-  have hqU : j q ∈ U.1 :=
+      congrArg (fun g : ℤ[X] →+* Γ(ProjectiveLine ℤ, U.val) => g f) he
+    exact congrArg (fun z : Γ(ProjectiveLine ℤ, U.val) => Ideal.span {z}) heval.symm
+  have hqU : j q ∈ U.val :=
     j.apply_mem_image_iff.mpr (show q ∈ (⊤ : Y.Opens) from trivial)
   exact ⟨U, hqU, e f, hregular, hspan⟩
 
@@ -150,7 +150,7 @@ private theorem infinitySection_ker_isEffectiveCartier :
         (MvPolynomial.X i)) = ⊤ :=
     Proj.iSup_basicOpen_eq_top (MvPolynomial.homogeneousSubmodule (Fin 2) ℤ)
       (MvPolynomial.X : Fin 2 → MvPolynomial (Fin 2) ℤ)
-      (ProjSpace.irrelevant_le_span_X ℤ 1)
+      (Stacks.AlgebraicGeometry.ProjPolyChart.irrelevant_le_span_X ℤ 1)
   change I.IsEffectiveCartier
   intro x
   have hx : x ∈

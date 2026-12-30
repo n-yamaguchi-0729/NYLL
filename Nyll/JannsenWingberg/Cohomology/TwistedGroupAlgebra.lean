@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -82,7 +82,7 @@ theorem twistedGroupAlgebraStar_coeff_one (η : G →* Rˣ) (x : R[G]) :
   classical
   induction x using MonoidAlgebra.induction_linear with
   | zero => rw [map_zero]
-  | add x y hx hy => simp only [map_add, MonoidAlgebra.coeff_add, Finsupp.add_apply, hx, hy]
+  | add x y hx hy => simp only [map_add, MonoidAlgebra.coeff_add, add_apply, hx, hy]
   | single g r =>
     rw [twistedGroupAlgebraStar_single]
     by_cases hg : g = 1

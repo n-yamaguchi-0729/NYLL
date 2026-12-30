@@ -45,10 +45,10 @@ variable (N : SheafOfModules.Submodule (RelativeSpec.underlyingModule α))
 /-- Containment in the actual submodule gives containment in its generated
 section algebra. This is the containment supplied by finite QC extension. -/
 theorem subalgebra_le_sectionSubring_of_le_submodule (V : X.AffineZariskiSite) :
-    let : Algebra Γ(X, V.1) (A.obj.obj (op V.1)) := (α.hom.app (op V.1)).hom.toAlgebra
-    ∀ (C : Subalgebra Γ(X, V.1) (A.obj.obj (op V.1))),
-      C.toSubmodule ≤ sectionSubmodule α N.toSubmodule (op V.1) →
-        C.toSubring ≤ sectionSubring α N.toSubmodule (op V.1) := by
+    let : Algebra Γ(X, V.val) (A.obj.obj (op V.val)) := (α.hom.app (op V.val)).hom.toAlgebra
+    ∀ (C : Subalgebra Γ(X, V.val) (A.obj.obj (op V.val))),
+      C.toSubmodule ≤ sectionSubmodule α N.toSubmodule (op V.val) →
+        C.toSubring ≤ sectionSubring α N.toSubmodule (op V.val) := by
   intro algebra C hC x hx
   exact Subring.subset_closure (Or.inr (hC hx))
 
@@ -66,27 +66,27 @@ local instance selectedChart_isOpenImmersion (V : X.AffineZariskiSite) :
 /-- The actual inclusion of a chart subalgebra induces the contravariant
 map from the generated chart to its spectrum. -/
 def chartToSubalgebra (V : X.AffineZariskiSite) :
-    let : Algebra Γ(X, V.1) (A.obj.obj (op V.1)) := (α.hom.app (op V.1)).hom.toAlgebra
-    ∀ (C : Subalgebra Γ(X, V.1) (A.obj.obj (op V.1))),
-      C.toSubring ≤ sectionSubring α N.toSubmodule (op V.1) →
+    let : Algebra Γ(X, V.val) (A.obj.obj (op V.val)) := (α.hom.app (op V.val)).hom.toAlgebra
+    ∀ (C : Subalgebra Γ(X, V.val) (A.obj.obj (op V.val))),
+      C.toSubring ≤ sectionSubring α N.toSubmodule (op V.val) →
         ((gluingData α N).functor.obj V ⟶ Spec (CommRingCat.of C)) := by
   intro algebra C hC
   exact Spec.map (CommRingCat.ofHom (Subring.inclusion hC))
 
 /-- The literal inclusion commutes with the original structure coefficients. -/
 theorem chartToSubalgebra_comp (V : X.AffineZariskiSite) :
-    let : Algebra Γ(X, V.1) (A.obj.obj (op V.1)) := (α.hom.app (op V.1)).hom.toAlgebra
-    ∀ (C : Subalgebra Γ(X, V.1) (A.obj.obj (op V.1)))
-      (hC : C.toSubring ≤ sectionSubring α N.toSubmodule (op V.1)),
+    let : Algebra Γ(X, V.val) (A.obj.obj (op V.val)) := (α.hom.app (op V.val)).hom.toAlgebra
+    ∀ (C : Subalgebra Γ(X, V.val) (A.obj.obj (op V.val)))
+      (hC : C.toSubring ≤ sectionSubring α N.toSubmodule (op V.val)),
       chartToSubalgebra α N V C hC ≫
-          Spec.map (CommRingCat.ofHom (algebraMap Γ(X, V.1) C)) =
-        Spec.map ((structureMap α N.toSubmodule).app (op V.1)) := by
+          Spec.map (CommRingCat.ofHom (algebraMap Γ(X, V.val) C)) =
+        Spec.map ((structureMap α N.toSubmodule).app (op V.val)) := by
   intro algebra C hC
-  let R : CommRingCat.{u} := Γ(X, V.1)
-  let D : CommRingCat.{u} := (presheaf α N.toSubmodule).obj (op V.1)
+  let R : CommRingCat.{u} := Γ(X, V.val)
+  let D : CommRingCat.{u} := (presheaf α N.toSubmodule).obj (op V.val)
   let a : R →+* C := algebraMap R C
   let b : C →+* D := Subring.inclusion hC
-  let c : R ⟶ D := (structureMap α N.toSubmodule).app (op V.1)
+  let c : R ⟶ D := (structureMap α N.toSubmodule).app (op V.val)
   have hcomp : b.comp a = c.hom := by
     apply RingHom.ext
     intro r
@@ -99,30 +99,31 @@ theorem chartToSubalgebra_comp (V : X.AffineZariskiSite) :
 
 private theorem chart_toBase (V : X.AffineZariskiSite) :
     (gluingData α N).cover.f V ≫ toBase α N =
-      Spec.map ((structureMap α N.toSubmodule).app (op V.1)) ≫ V.2.fromSpec := by
+      Spec.map ((structureMap α N.toSubmodule).app (op V.val)) ≫ V.property.fromSpec := by
   have h := (gluingData α N).ι_toBase V
   change (gluingData α N).cover.f V ≫ toBase α N =
-    (Spec.map ((structureMap α N.toSubmodule).app (op V.1)) ≫ V.2.isoSpec.inv) ≫ V.1.ι at h
+    (Spec.map ((structureMap α N.toSubmodule).app
+      (op V.val)) ≫ V.property.isoSpec.inv) ≫ V.val.ι at h
   exact h.trans (Category.assoc
-    (Spec.map ((structureMap α N.toSubmodule).app (op V.1))) V.2.isoSpec.inv V.1.ι)
+    (Spec.map ((structureMap α N.toSubmodule).app (op V.val))) V.property.isoSpec.inv V.val.ι)
 
 /-- Local factors of an actual contained chart subalgebra give local
 factors on the generated chart through the original target. -/
 theorem chart_locallyFactorsThrough_of_subalgebra
     {U : Scheme.{u}} (f : U ⟶ X) (V : X.AffineZariskiSite) :
-    let : Algebra Γ(X, V.1) (A.obj.obj (op V.1)) := (α.hom.app (op V.1)).hom.toAlgebra
-    ∀ (C : Subalgebra Γ(X, V.1) (A.obj.obj (op V.1))),
-      C.toSubring ≤ sectionSubring α N.toSubmodule (op V.1) →
-      (Spec.map (CommRingCat.ofHom (algebraMap Γ(X, V.1) C))).ZariskiLocallyFactorsThrough
-          (pullback.snd f V.2.fromSpec) →
+    let : Algebra Γ(X, V.val) (A.obj.obj (op V.val)) := (α.hom.app (op V.val)).hom.toAlgebra
+    ∀ (C : Subalgebra Γ(X, V.val) (A.obj.obj (op V.val))),
+      C.toSubring ≤ sectionSubring α N.toSubmodule (op V.val) →
+      (Spec.map (CommRingCat.ofHom (algebraMap Γ(X, V.val) C))).ZariskiLocallyFactorsThrough
+          (pullback.snd f V.property.fromSpec) →
         ((gluingData α N).cover.f V ≫ toBase α N).ZariskiLocallyFactorsThrough f := by
   intro algebra C hC hlocal
-  let R : CommRingCat.{u} := Γ(X, V.1)
+  let R : CommRingCat.{u} := Γ(X, V.val)
   let D : Scheme.{u} := (gluingData α N).functor.obj V
-  let k : Spec R ⟶ X := V.2.fromSpec
+  let k : Spec R ⟶ X := V.property.fromSpec
   let p : Spec (CommRingCat.of C) ⟶ Spec R :=
     Spec.map (CommRingCat.ofHom (algebraMap R C))
-  let q : D ⟶ Spec R := Spec.map ((structureMap α N.toSubmodule).app (op V.1))
+  let q : D ⟶ Spec R := Spec.map ((structureMap α N.toSubmodule).app (op V.val))
   let m : D ⟶ Spec (CommRingCat.of C) := chartToSubalgebra α N V C hC
   have hmp : m ≫ p = q := chartToSubalgebra_comp α N V C hC
   have hq : q.ZariskiLocallyFactorsThrough (pullback.snd f k) :=
@@ -134,16 +135,16 @@ theorem chart_locallyFactorsThrough_of_subalgebra
   exact Eq.mp (congrArg (fun z : D ⟶ X => z.ZariskiLocallyFactorsThrough f) hchart.symm) hforget
 
 private theorem chart_opensRange (V : X.AffineZariskiSite) :
-    toBase α N ⁻¹ᵁ V.1 = ((gluingData α N).cover.f V).opensRange := by
-  have h : toBase α N ⁻¹ᵁ V.1.ι.opensRange = ((gluingData α N).cover.f V).opensRange :=
+    toBase α N ⁻¹ᵁ V.val = ((gluingData α N).cover.f V).opensRange := by
+  have h : toBase α N ⁻¹ᵁ V.val.ι.opensRange = ((gluingData α N).cover.f V).opensRange :=
     (gluingData α N).toBase_preimage_eq_opensRange_ι V
   exact (congrArg (fun W : X.Opens => toBase α N ⁻¹ᵁ W)
-    (Opens.opensRange_ι V.1)).symm.trans h
+    (Opens.opensRange_ι V.val)).symm.trans h
 
 /-- A chosen affine base cover gives an actual open cover of the generated
 model by exactly its chosen affine charts. -/
 def selectedChartCover {ι : Type v} (V : ι → X.AffineZariskiSite)
-    (hV : IsOpenCover (fun i : ι => (V i).1)) : Scheme.OpenCover.{v} (scheme α N) where
+    (hV : IsOpenCover (fun i : ι => (V i).val)) : Scheme.OpenCover.{v} (scheme α N) where
   I₀ := ι
   X i := (gluingData α N).cover.X (V i)
   f i := (gluingData α N).cover.f (V i)
@@ -152,7 +153,7 @@ def selectedChartCover {ι : Type v} (V : ι → X.AffineZariskiSite)
     refine ⟨?_, fun i => (gluingData α N).cover.map_prop (V i)⟩
     intro y
     obtain ⟨i, hi⟩ := hV.exists_mem (toBase α N y)
-    have hy : y ∈ toBase α N ⁻¹ᵁ (V i).1 := hi
+    have hy : y ∈ toBase α N ⁻¹ᵁ (V i).val := hi
     have hmem : y ∈ ((gluingData α N).cover.f (V i)).opensRange :=
       Eq.mp (congrArg (fun W : (scheme α N).Opens => y ∈ W)
         (chart_opensRange α N (V i))) hy
@@ -165,22 +166,22 @@ the actual `N` and the individual containments; their existence is not
 assumed by a separate model or effectivity package. -/
 theorem locallyFactorsThrough_of_chart_subalgebras
     {U : Scheme.{u}} (f : U ⟶ X) {ι : Type v}
-    (V : ι → X.AffineZariskiSite) (hV : IsOpenCover (fun i : ι => (V i).1))
+    (V : ι → X.AffineZariskiSite) (hV : IsOpenCover (fun i : ι => (V i).val))
     (C : ∀ i : ι,
-      let : Algebra Γ(X, (V i).1) (A.obj.obj (op (V i).1)) :=
-        (α.hom.app (op (V i).1)).hom.toAlgebra
-      Subalgebra Γ(X, (V i).1) (A.obj.obj (op (V i).1)))
+      let : Algebra Γ(X, (V i).val) (A.obj.obj (op (V i).val)) :=
+        (α.hom.app (op (V i).val)).hom.toAlgebra
+      Subalgebra Γ(X, (V i).val) (A.obj.obj (op (V i).val)))
     (hC : ∀ i : ι,
-      let : Algebra Γ(X, (V i).1) (A.obj.obj (op (V i).1)) :=
-        (α.hom.app (op (V i).1)).hom.toAlgebra
-      let D : Subalgebra Γ(X, (V i).1) (A.obj.obj (op (V i).1)) := C i
-      D.toSubring ≤ sectionSubring α N.toSubmodule (op (V i).1))
+      let : Algebra Γ(X, (V i).val) (A.obj.obj (op (V i).val)) :=
+        (α.hom.app (op (V i).val)).hom.toAlgebra
+      let D : Subalgebra Γ(X, (V i).val) (A.obj.obj (op (V i).val)) := C i
+      D.toSubring ≤ sectionSubring α N.toSubmodule (op (V i).val))
     (hlocal : ∀ i : ι,
-      let : Algebra Γ(X, (V i).1) (A.obj.obj (op (V i).1)) :=
-        (α.hom.app (op (V i).1)).hom.toAlgebra
-      let D : Subalgebra Γ(X, (V i).1) (A.obj.obj (op (V i).1)) := C i
-      (Spec.map (CommRingCat.ofHom (algebraMap Γ(X, (V i).1) D))).ZariskiLocallyFactorsThrough
-        (pullback.snd f (V i).2.fromSpec)) :
+      let : Algebra Γ(X, (V i).val) (A.obj.obj (op (V i).val)) :=
+        (α.hom.app (op (V i).val)).hom.toAlgebra
+      let D : Subalgebra Γ(X, (V i).val) (A.obj.obj (op (V i).val)) := C i
+      (Spec.map (CommRingCat.ofHom (algebraMap Γ(X, (V i).val) D))).ZariskiLocallyFactorsThrough
+        (pullback.snd f (V i).property.fromSpec)) :
     (toBase α N).ZariskiLocallyFactorsThrough f :=
   Scheme.Hom.ZariskiLocallyFactorsThrough.of_openCover (toBase α N) f
     (selectedChartCover α N V hV)

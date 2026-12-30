@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_ValuationSubring_tensorProduct_exists_primitive_factor.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,20 +10,49 @@ public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import Mathlib.LinearAlgebra.Basis.VectorSpace
 public import Mathlib.LinearAlgebra.DirectSum.Finsupp
 public import Mathlib.RingTheory.TensorProduct.Maps
+public import StacksFrontier.RingTheory.Valuation.TranscendentalResidueRatio
 
-/-!
-# Valuation Subring tensor Product exists primitive factor
--/
+import Mathlib.LinearAlgebra.TensorProduct.Basis
+
+/-! # Detecting a primitive tensor by a coordinate of its specialization -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Valuations.Proofs.ValuationSubring_tensorProduct_exists_primitive_factor
+namespace ValuationSubring
 
 open IsLocalRing TensorProduct
 
-theorem _root_.ValuationSubring.tensorProduct_exists_primitive_factor
+/-- Divide a vector over a valuation ring by a common factor, normalizing
+one coordinate to one. The basis may have infinite index set. -/
+private theorem primitive_coordinate {R M ι : Type*} [CommRing R] [IsDomain R]
+    [ValuationRing R] [AddCommGroup M] [Module R M] (b : Module.Basis ι R M)
+    {x : M} (hx : x ≠ 0) :
+    ∃ (a : R) (y : M) (i : ι), a ≠ 0 ∧ x = a • y ∧ b.repr y i = 1 := by
+  classical
+  let c := b.repr x
+  have support : c.support.Nonempty := Finsupp.support_nonempty_iff.mpr
+    (fun h ↦ hx (b.repr.injective (h.trans (map_zero b.repr).symm)))
+  obtain ⟨i, hi, divides⟩ := ValuationRing.exists_dvd_forall_of_finset c.support support c
+  have nz := Finsupp.mem_support_iff.mp hi
+  have dividesAll (j : ι) : c i ∣ c j := by
+    by_cases hj : j ∈ c.support
+    · exact divides j hj
+    · rw [Finsupp.notMem_support_iff.mp hj]
+      exact dvd_zero _
+  choose q hq using dividesAll
+  let d := Finsupp.onFinset c.support q (fun j hj ↦
+    Finsupp.mem_support_iff.mpr ((hq j).trans_ne (mul_ne_zero nz hj)))
+  refine ⟨c i, b.repr.symm d, i, nz, ?_, ?_⟩
+  · apply b.repr.injective
+    rw [map_smul, LinearEquiv.apply_symm_apply]
+    exact Finsupp.ext fun j ↦ hq j
+  · rw [LinearEquiv.apply_symm_apply]
+    change q i = 1
+    exact mul_left_cancel₀ nz ((hq i).symm.trans (mul_one _).symm)
+
+/-- Reduction carries the coordinates of a base-changed basis to the
+original coordinates. A normalized coordinate therefore survives reduction. -/
+theorem tensorProduct_exists_primitive_factor
     (K F K' : Type*) [Field K] [CommRing F] [Nontrivial F] [NoZeroDivisors F]
     [Field K'] [Algebra K F] [Algebra K K']
     (A : ValuationSubring K') (hK : ∀ c : K, algebraMap K K' c ∈ A) (σ : A →+* K)
@@ -44,66 +67,27 @@ theorem _root_.ValuationSubring.tensorProduct_exists_primitive_factor
     ∀ z : TensorProduct K F A, z ≠ 0 →
       ∃ a : A, a ≠ 0 ∧ ∃ z' : TensorProduct K F A,
         z = ((1 : F) ⊗ₜ[K] a) * z' ∧ Ψ z' ≠ 0 := by
-  intro sharedOwner1
-  classical
-  intro hσAlg Ψ z hz
+  intro alg hσAlg Ψ z hz
+  let : Algebra A (F ⊗[K] A) := Algebra.TensorProduct.rightAlgebra
   let e := Module.Basis.ofVectorSpace K F
-  let eqv : TensorProduct K F A ≃ₗ[K] _ →₀ A :=
-    (LinearEquiv.rTensor A e.repr).trans (TensorProduct.finsuppScalarLeft K A _)
-  have hsingle : ∀ i a, eqv.symm (Finsupp.single i a) = e i ⊗ₜ[K] a := by
-    intro i a
-    simp only [eqv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
-      TensorProduct.finsuppScalarLeft_symm_apply_single]
-    change (LinearEquiv.rTensor A e.repr).symm _ = _
-    rw [LinearEquiv.symm_rTensor, LinearEquiv.rTensor_tmul,
-      Module.Basis.repr_symm_single_one]
-  have hMinDvd : ∀ (s : Finset (Module.Basis.ofVectorSpaceIndex K F))
-      (f : Module.Basis.ofVectorSpaceIndex K F → A), s.Nonempty →
-      ∃ j ∈ s, ∀ i ∈ s, f j ∣ f i := by
-    intro s f hs
-    induction hs using Finset.Nonempty.cons_induction with
-    | singleton j => exact ⟨j, Finset.mem_singleton_self j,
-        fun i hi ↦ (Finset.mem_singleton.mp hi) ▸ dvd_refl _⟩
-    | cons j s hjs hs' ih =>
-      obtain ⟨k, hks, hk⟩ := ih
-      rcases ValuationRing.dvd_total (R := A) (f j) (f k) with hjk | hkj
-      · exact ⟨j, Finset.mem_cons_self _ _, fun i hi ↦
-          (Finset.mem_cons.mp hi).elim (· ▸ dvd_refl _) (fun hi' ↦ hjk.trans (hk i hi'))⟩
-      · exact ⟨k, Finset.mem_cons.mpr (Or.inr hks), fun i hi ↦
-          (Finset.mem_cons.mp hi).elim (· ▸ hkj) (hk i)⟩
-  set g := eqv z with hg_def
-  have hg0 : g ≠ 0 := fun h ↦ hz (by rw [← eqv.symm_apply_apply z, ← hg_def, h, map_zero])
-  have hne := Finsupp.support_nonempty_iff.mpr hg0
-  obtain ⟨j, hj, hjdvd⟩ := hMinDvd g.support g hne
-  have hjdvd' : ∀ i, g j ∣ g i := fun i ↦
-    if hi : i ∈ g.support then hjdvd i hi else (Finsupp.notMem_support_iff.mp hi) ▸ dvd_zero _
-  have ha0 : g j ≠ 0 := Finsupp.mem_support_iff.mp hj
-  choose b hb using hjdvd'
-  have hbj : b j = 1 := mul_left_cancel₀ ha0 ((hb j).symm.trans (mul_one _).symm)
-  let z' : TensorProduct K F A := g.support.sum fun i ↦ e i ⊗ₜ[K] b i
-  have hzeq : z = ((1 : F) ⊗ₜ[K] g j) * z' := by
-    have hzg : z = g.support.sum fun i ↦ e i ⊗ₜ[K] g i := by
-      conv_lhs => rw [show z = eqv.symm g from (eqv.symm_apply_apply z).symm,
-        show g = g.sum Finsupp.single from (Finsupp.sum_single g).symm, map_finsuppSum]
-      simp only [hsingle, Finsupp.sum]
-    rw [hzg]
-    simp only [z', Finset.mul_sum, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
-    exact Finset.sum_congr rfl fun i _ ↦ by rw [hb i]
-  refine ⟨g j, ha0, z', hzeq, ?_⟩
-  simp only [z', map_sum]
-  intro hsum
-  have hsum' : g.support.sum (fun i ↦ (σ (b i)) • e i) = 0 := by
-    rw [← hsum]
-    exact Finset.sum_congr rfl fun i _ ↦ by
-      rw [Algebra.smul_def, mul_comm]
-      exact (Algebra.TensorProduct.lift_tmul (R := K) (S := K)
-        (AlgHom.id K F) hσAlg (fun _ _ ↦ mul_comm _ _) (e i) (b i)).symm
-  have hli := e.linearIndependent.comp (Subtype.val : g.support → _) Subtype.val_injective
-  have hcoef := Fintype.linearIndependent_iff.mp hli (fun i ↦ σ (b i)) (by
-    simp only [Function.comp_apply]
-    exact (Finset.sum_attach g.support (fun i ↦ σ (b i) • e i)).trans hsum')
-  have hj0 : σ (b j) = 0 := hcoef ⟨j, hj⟩
-  rw [hbj, map_one] at hj0
-  exact one_ne_zero hj0
-end AlgebraicCurves.Valuations.Proofs.ValuationSubring_tensorProduct_exists_primitive_factor
-end ProofImplementation
+  let b := (e.baseChange A).map (Algebra.TensorProduct.commRight K A F).toLinearEquiv
+  obtain ⟨a, y, i, ha, hzy, hi⟩ := primitive_coordinate b hz
+  have coordReduction (t : F ⊗[K] A) : e.repr (Ψ t) i = σ (b.repr t i) := by
+    induction t using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [map_add, add_apply, hx, hy]
+    | tmul x r =>
+        have ht : Ψ (x ⊗ₜ[K] r) = σ r • x := by
+          rw [Algebra.smul_def]
+          exact mul_comm x (algebraMap K F (σ r))
+        rw [ht, map_smul, smul_apply, smul_eq_mul]
+        change σ r * e.repr x i = σ ((e.baseChange A).repr (r ⊗ₜ[K] x) i)
+        rw [Module.Basis.baseChange_repr_tmul, Algebra.smul_def, map_mul, mul_comm (σ r)]
+        exact congrArg (fun c : K ↦ c * σ r) (hsec (e.repr x i)).symm
+  refine ⟨a, ha, y, ?_, ?_⟩
+  · exact hzy.trans (Algebra.smul_def a y)
+  · intro h
+    have hcoord := coordReduction y
+    rw [h, map_zero, zero_apply, hi, map_one] at hcoord
+    exact zero_ne_one hcoord
+
+end ValuationSubring

@@ -59,18 +59,28 @@ theorem exists_orderPreservingExtension
     ∃ E' : LaurentSeries K ≃ₐ[K] LaurentSeries K,
       (∀ A : PowerSeries K, E' (A : LaurentSeries K) = (E A : LaurentSeries K)) ∧
       ∀ z, (E' z).order = z.order := by
-  have htower := IsScalarTower.of_algebraMap_eq
-    (R := K) (S := PowerSeries K) (A := LaurentSeries K)
-    (fun _ => rfl)
-  let E' : LaurentSeries K ≃ₐ[K] LaurentSeries K :=
-    IsFractionRing.algEquivOfAlgEquiv E
+  let e : LaurentSeries K ≃+* LaurentSeries K :=
+    IsFractionRing.ringEquivOfRingEquiv E.toRingEquiv
   have hmap (A : PowerSeries K) :
-      E' (A : LaurentSeries K) = (E A : LaurentSeries K) :=
-    IsFractionRing.algEquivOfAlgEquiv_algebraMap E A
-  refine ⟨E', hmap, ?_⟩
+      e (A : LaurentSeries K) = (E A : LaurentSeries K) :=
+    IsFractionRing.ringEquivOfRingEquiv_algebraMap
+      (K := LaurentSeries K) (L := LaurentSeries K) E.toRingEquiv A
+  have hC (r : K) : e (HahnSeries.C r) = HahnSeries.C r := by
+    rw [← HahnSeries.ofPowerSeries_C]
+    change e (↑(algebraMap K (PowerSeries K) r) : LaurentSeries K) = _
+    rw [hmap, E.commutes]
+    rfl
+  let E' : LaurentSeries K ≃ₐ[K] LaurentSeries K :=
+    { e with
+      map_smul' := fun r x => by
+        change e (r • x) = r • e x
+        rw [← HahnSeries.C_mul_eq_smul, ← HahnSeries.C_mul_eq_smul, map_mul, hC] }
+  have hE' (A : PowerSeries K) : E' (A : LaurentSeries K) = (E A : LaurentSeries K) :=
+    hmap A
+  refine ⟨E', hE', ?_⟩
   have hcoe (A : PowerSeries K) :
       (E' (A : LaurentSeries K)).order = (A : LaurentSeries K).order := by
-    rw [hmap, order_coe_powerSeries, hE, order_coe_powerSeries]
+    rw [hE', order_coe_powerSeries, hE, order_coe_powerSeries]
   intro z
   by_cases hz : z = 0
   · subst z

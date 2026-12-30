@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -31,7 +31,7 @@ theorem isPGroup_quotientMarking_ker {G : Type u} {T : Type v}
     (hP : HasPGroupOpenNormalBasis p πG.toMonoidHom.ker) (U : OpenNormalSubgroup G) :
     IsPGroup p (quotientMarking πG hπG U).toMonoidHom.ker := by
   let q : πG.toMonoidHom.ker →ₜ* G ⧸ (U : Subgroup G) :=
-    (quotientProj U).comp ⟨πG.toMonoidHom.ker.subtype, continuous_subtype_val⟩
+    (quotientProj U).comp ⟨πG.toMonoidHom.ker.subtype, continuous_subtypeVal⟩
   have hRange : q.toMonoidHom.range = (quotientMarking πG hπG U).toMonoidHom.ker := by
     ext z
     constructor

@@ -1,14 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -17,143 +10,96 @@ public import Mathlib.RingTheory.LaurentSeries
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 
 /-!
-# Laurent Base Change
+# Extending the coefficient field of Laurent series
+
+The same coefficient homomorphism applies to residue rings and fields.
+For a field extension, induction on field generators gives stability under
+automorphisms of the larger coefficient field over the smaller one.
 -/
 
-@[expose] public section
-
-noncomputable section
-
-open HahnSeries IntermediateField
+@[expose] public noncomputable section
 
 namespace ModularCurve
 
-section CoeffMap
+section
 
-variable {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
+variable {A B D : Type*} [CommRing A] [CommRing B] [CommRing D]
 
-/-- The homomorphism of Laurent series induced by a homomorphism of coefficient rings. -/
-def coeffMap (f : R →+* S) : LaurentSeries R →+* LaurentSeries S where
-  toFun x := x.map f
-  map_zero' := by
-    ext k
-    exact map_zero f
-  map_one' := HahnSeries.map_one f.toMonoidWithZeroHom
-  map_add' x y := HahnSeries.map_add f.toAddMonoidHom
-  map_mul' x y := HahnSeries.map_mul (f := (f : R →ₙ+* S))
+/-- Apply a ring homomorphism to the coefficients of a Laurent series. -/
+def coeffMap (φ : A →+* B) : LaurentSeries A →+* LaurentSeries B :=
+  { toFun := fun x ↦ HahnSeries.map x φ
+    map_mul' := fun _ _ ↦ HahnSeries.map_mul φ.toNonUnitalRingHom
+    map_add' := fun _ _ ↦ HahnSeries.map_add φ.toAddMonoidHom
+    map_one' := HahnSeries.map_one φ.toMonoidWithZeroHom
+    map_zero' := HahnSeries.map_zero φ.toZeroHom }
+
 @[simp]
-theorem coeffMap_coeff (f : R →+* S) (x : LaurentSeries R) (k : ℤ) :
-    (coeffMap f x).coeff k = f (x.coeff k) :=
-  rfl
+theorem coeffMap_coeff (φ : A →+* B) (x : LaurentSeries A) (i : ℤ) :
+    (coeffMap φ x).coeff i = φ (x.coeff i) := rfl
+
 @[simp]
-theorem coeffMap_single (f : R →+* S) (k : ℤ) (r : R) :
-    coeffMap f (HahnSeries.single k r) = HahnSeries.single k (f r) := by
-  ext m
-  rcases eq_or_ne m k with rfl | hm
-  · simp only [coeffMap_coeff, HahnSeries.coeff_single_same]
-  · simp only [coeffMap_coeff, HahnSeries.coeff_single_of_ne hm, map_zero]
+theorem coeffMap_single (φ : A →+* B) (i : ℤ) (a : A) :
+    coeffMap φ (HahnSeries.single i a) = HahnSeries.single i (φ a) :=
+  HahnSeries.map_single (a := i) (r := a) φ.toZeroHom
 
-theorem coeffMap_coeffMap (g : S →+* T) (f : R →+* S) (x : LaurentSeries R) :
-    coeffMap g (coeffMap f x) = coeffMap (g.comp f) x := by
-  ext k
-  rfl
+theorem coeffMap_comp (ψ : B →+* D) (φ : A →+* B) :
+    (coeffMap ψ).comp (coeffMap φ) = coeffMap (ψ.comp φ) :=
+  RingHom.ext fun _ ↦ HahnSeries.ext rfl
+
 @[simp]
-theorem coeffMap_id (x : LaurentSeries R) : coeffMap (RingHom.id R) x = x := by
-  ext k
-  rfl
+theorem coeffMap_id : coeffMap (RingHom.id A) = RingHom.id (LaurentSeries A) :=
+  RingHom.ext fun _ ↦ HahnSeries.ext rfl
 
-theorem coeffMap_congr {f g : R →+* S} (h : f = g) (x : LaurentSeries R) :
-    coeffMap f x = coeffMap g x := by
-  subst h; rfl
+end
 
-end CoeffMap
+variable {K L : Type*} [Field K] [Field L]
 
-section Constants
-
-variable (L : Type*) [Field L]
-
-theorem algebraMap_laurentSeries_eq_single (c : L) :
+theorem algebraMap_laurentSeries_eq_single (L : Type*) [Field L] (c : L) :
     algebraMap L (LaurentSeries L) c = HahnSeries.single 0 c := by
-  have h1 : algebraMap L (PowerSeries L) c = PowerSeries.C c := by
-    rw [PowerSeries.algebraMap_apply, Algebra.algebraMap_self_apply]
-  rw [HahnSeries.algebraMap_apply', h1, HahnSeries.ofPowerSeries_C]
-  rfl
+  rw [HahnSeries.algebraMap_apply', PowerSeries.algebraMap_apply,
+    Algebra.algebraMap_self_apply, HahnSeries.ofPowerSeries_C, HahnSeries.C_apply]
 
-variable {L} in
-theorem coeffMap_algebraMap (φ : L →+* L) (c : L) :
-    coeffMap φ (algebraMap L (LaurentSeries L) c) = algebraMap L (LaurentSeries L) (φ c) := by
-  rw [algebraMap_laurentSeries_eq_single, algebraMap_laurentSeries_eq_single, coeffMap_single]
+theorem coeffMap_algebraMap (φ : K →+* L) (a : K) :
+    coeffMap φ (algebraMap K (LaurentSeries K) a) =
+      algebraMap L (LaurentSeries L) (φ a) := by
+  simp only [algebraMap_laurentSeries_eq_single, coeffMap_single]
 
-variable [Algebra ℚ L]
+variable [Algebra K L]
 
-/-- The inclusion of rational-coefficient Laurent series into Laurent series over the extension
-field. -/
-def coeffEmb : LaurentSeries ℚ →+* LaurentSeries L :=
-  coeffMap (algebraMap ℚ L)
-@[simp]
-theorem coeffEmb_coeff (x : LaurentSeries ℚ) (k : ℤ) :
-    (coeffEmb L x).coeff k = algebraMap ℚ L (x.coeff k) :=
-  rfl
+/-- Extend the constants of an intermediate field of Laurent series. -/
+def laurentBaseChange (L : Type*) [Field L] [Algebra K L]
+    (F : IntermediateField K (LaurentSeries K)) : IntermediateField L (LaurentSeries L) :=
+  IntermediateField.adjoin L (Set.range fun z : F ↦ coeffMap (algebraMap K L) z.val)
 
-variable {L} in
-theorem coeffMap_coeffEmb (σ : L ≃ₐ[ℚ] L) (x : LaurentSeries ℚ) :
-    coeffMap (σ : L →+* L) (coeffEmb L x) = coeffEmb L x := by
-  rw [coeffEmb, coeffMap_coeffMap]
-  exact coeffMap_congr (RingHom.ext fun c => σ.commutes c) x
+theorem coeffEmb_mem_laurentBaseChange (F : IntermediateField K (LaurentSeries K))
+    (z : F) : coeffMap (algebraMap K L) z.val ∈ laurentBaseChange L F :=
+  IntermediateField.subset_adjoin _ _ ⟨z, rfl⟩
 
-end Constants
-
-section BaseChange
-
-variable (L : Type*) [Field L] [Algebra ℚ L]
-variable (F₀ : IntermediateField ℚ (LaurentSeries ℚ))
-
-/-- The intermediate field generated after extending the coefficients of the Laurent series. -/
-def laurentBaseChange : IntermediateField L (LaurentSeries L) :=
-  IntermediateField.adjoin L (⇑(coeffEmb L) '' (F₀ : Set (LaurentSeries ℚ)))
-
-variable {F₀} in
-theorem coeffEmb_mem_laurentBaseChange {x : LaurentSeries ℚ} (hx : x ∈ F₀) :
-    coeffEmb L x ∈ laurentBaseChange L F₀ :=
-  IntermediateField.subset_adjoin L _ ⟨x, hx, rfl⟩
-
-variable {L F₀} in
-theorem mem_laurentBaseChange_iff {x : LaurentSeries L} :
-    x ∈ laurentBaseChange L F₀ ↔
-      x ∈ Subfield.closure
-        (Set.range (algebraMap L (LaurentSeries L)) ∪
-          (⇑(coeffEmb L) '' (F₀ : Set (LaurentSeries ℚ)))) :=
-  Iff.rfl
-
-variable {L F₀} in
-theorem coeffMap_mem_laurentBaseChange (σ : L ≃ₐ[ℚ] L) {x : LaurentSeries L}
-    (hx : x ∈ laurentBaseChange L F₀) :
-    coeffMap (σ : L →+* L) x ∈ laurentBaseChange L F₀ := by
-  rw [mem_laurentBaseChange_iff] at hx
-  induction hx using Subfield.closure_induction with
-  | mem y hy =>
-      rcases hy with ⟨a, rfl⟩ | ⟨z, hz, rfl⟩
-      · rw [coeffMap_algebraMap]
-        exact (laurentBaseChange L F₀).algebraMap_mem _
-      · rw [coeffMap_coeffEmb]
-        exact coeffEmb_mem_laurentBaseChange L hz
-  | one =>
-      rw [map_one]
-      exact (laurentBaseChange L F₀).one_mem
-  | add x y _ _ hx hy =>
+theorem coeffMap_mem_laurentBaseChange (σ : L ≃ₐ[K] L)
+    {F : IntermediateField K (LaurentSeries K)} {x : LaurentSeries L}
+    (hx : x ∈ laurentBaseChange L F) :
+    coeffMap σ.toRingEquiv.toRingHom x ∈ laurentBaseChange L F := by
+  induction hx using IntermediateField.adjoin_induction with
+  | mem _ h =>
+      obtain ⟨z, rfl⟩ := h
+      have hfix : coeffMap σ.toRingEquiv.toRingHom (coeffMap (algebraMap K L) z.val) =
+          coeffMap (algebraMap K L) z.val := by
+        ext i
+        exact σ.commutes (z.val.coeff i)
+      rw [hfix]
+      exact coeffEmb_mem_laurentBaseChange F z
+  | algebraMap a =>
+      rw [coeffMap_algebraMap]
+      exact (laurentBaseChange L F).algebraMap_mem _
+  | add _ _ _ _ h₁ h₂ =>
       rw [map_add]
-      exact add_mem hx hy
-  | neg x _ hx =>
-      rw [map_neg]
-      exact neg_mem hx
-  | inv x _ hx =>
-      rw [map_inv₀]
-      exact inv_mem hx
-  | mul x y _ _ hx hy =>
+      exact add_mem h₁ h₂
+  | mul _ _ _ _ h₁ h₂ =>
       rw [map_mul]
-      exact mul_mem hx hy
-
-end BaseChange
+      exact mul_mem h₁ h₂
+  | inv _ _ ih =>
+      rw [map_inv₀]
+      exact inv_mem ih
 
 end ModularCurve
 

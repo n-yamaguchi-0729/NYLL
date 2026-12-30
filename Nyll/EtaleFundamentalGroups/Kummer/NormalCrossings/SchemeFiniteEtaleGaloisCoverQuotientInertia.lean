@@ -51,8 +51,8 @@ theorem IsStrictNormalCrossings.exists_localSplitChart_galoisCover_quotientIdeal
       (_ : IsDomain V) (_ : IsRegularRing V)
       (_ : IsIntegrallyClosed V)
       (hNC : IsSplitStrictNormalCrossingsAt (boundaryProduct t r) t r),
-      i.1 < r ∧ qV = Ideal.span ({t i} : Set V) ∧
-      ∀ (_hCharZero : ∀ j, j.1 < r →
+      i.val < r ∧ qV = Ideal.span ({t i} : Set V) ∧
+      ∀ (_hCharZero : ∀ j : Fin 2, j.val < r →
           CharZero (V ⧸ Ideal.span ({t j} : Set V)))
         (Y : FiniteEtale
           (Spec (.of (Localization.Away (boundaryProduct t r))))),

@@ -112,15 +112,15 @@ def constantSheafIsoSkyscraper (x : X) (hx : ∀ y : X, x ⤳ y) (A : Type u) :
 closure of its point. No finiteness or separation hypothesis is needed. -/
 def closedConstantSkyscraperIso (x : X) (A : Type u) :
     (TopCat.Sheaf.pushforward (Type u)
-      (TopCat.ofHom (⟨Subtype.val, continuous_subtype_val⟩ :
+      (TopCat.ofHom (⟨Subtype.val, continuous_subtypeVal⟩ :
         C(closure ({x} : Set X), X)))).obj
       ((constantSheaf (Opens.grothendieckTopology (closure ({x} : Set X)))
         (Type u)).obj A) ≅ skyscraperSheaf x A := by
   let Z : TopCat.{u} := TopCat.of (closure ({x} : Set X))
   let p : Z := ⟨x, subset_closure (Set.mem_singleton x)⟩
   have hp (y : Z) : p ⤳ y :=
-    (subtype_specializes_iff p y).mpr (specializes_iff_mem_closure.mpr y.2)
-  let i : Z ⟶ X := TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩
+    (subtype_specializes_iff p y).mpr (specializes_iff_mem_closure.mpr y.property)
+  let i : Z ⟶ X := TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩
   refine (TopCat.Sheaf.pushforward (Type u) i).mapIso
     (constantSheafIsoSkyscraper p hp A) ≪≫ ?_
   exact Iso.refl _

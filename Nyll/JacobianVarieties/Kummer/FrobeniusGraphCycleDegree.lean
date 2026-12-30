@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -73,7 +73,7 @@ theorem finiteDiagonalCycleClass_frobeniusGraph_pullback (n : ℕ) :
         (finiteGraphCycleClass g g (𝟙 Y) (Category.id_comp g) ℓ hℓ n) =
       finiteEffectiveCartierCycleClass g ℓ hℓ n D := by
   intro hY hP
-  have hD : ((graphEffectiveCartierDivisor g g (𝟙 Y) (Category.id_comp g)).1.comap
+  have hD : ((graphEffectiveCartierDivisor g g (𝟙 Y) (Category.id_comp g)).val.comap
       Γ).IsEffectiveCartier :=
     (Scheme.constantBaseChangeFrobenius_fixedIdeal_isInvertible k K X m).isEffectiveCartier
   have h := finiteEffectiveCartierCycleClass_pullback Γ (pullback.snd g g ≫ g)
@@ -91,7 +91,7 @@ theorem integralDiagonalCycleClass_frobeniusGraph_pullback :
         (integralGraphCycleClass g g (𝟙 Y) (Category.id_comp g) ℓ hℓ) =
       integralEffectiveCartierCycleClass g ℓ hℓ D := by
   intro hY hP
-  have hD : ((graphEffectiveCartierDivisor g g (𝟙 Y) (Category.id_comp g)).1.comap
+  have hD : ((graphEffectiveCartierDivisor g g (𝟙 Y) (Category.id_comp g)).val.comap
       Γ).IsEffectiveCartier :=
     (Scheme.constantBaseChangeFrobenius_fixedIdeal_isInvertible k K X m).isEffectiveCartier
   have h := integralEffectiveCartierCycleClass_pullback Γ (pullback.snd g g ≫ g)
@@ -109,7 +109,7 @@ theorem rationalDiagonalCycleClass_frobeniusGraph_pullback :
         (rationalGraphCycleClass g g (𝟙 Y) (Category.id_comp g) ℓ hℓ) =
       rationalEffectiveCartierCycleClass g ℓ hℓ D := by
   intro hY hP
-  have hD : ((graphEffectiveCartierDivisor g g (𝟙 Y) (Category.id_comp g)).1.comap
+  have hD : ((graphEffectiveCartierDivisor g g (𝟙 Y) (Category.id_comp g)).val.comap
       Γ).IsEffectiveCartier :=
     (Scheme.constantBaseChangeFrobenius_fixedIdeal_isInvertible k K X m).isEffectiveCartier
   have h := rationalEffectiveCartierCycleClass_pullback Γ (pullback.snd g g ≫ g)

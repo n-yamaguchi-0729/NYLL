@@ -6,9 +6,9 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.OpenImmersionPullbackModel
-public import Nyll.SchemeTheory.Pi1.Affine.Over
+public import Nyll.SchemeTheory.CategoryTheory.MorphismPropertyPullbackIso
 
 /-!
 # Transporting finite-etale extensions across a source isomorphism

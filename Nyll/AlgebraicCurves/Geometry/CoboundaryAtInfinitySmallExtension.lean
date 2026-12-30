@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_exists_coboundary_at_infinity_of_smallExtension_of_split.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -17,7 +11,12 @@ public import Mathlib.LinearAlgebra.Lagrange
 public import Nyll.AlgebraicCurves.Geometry.LocalCoboundarySmallExtension
 
 /-!
-# Exists coboundary at infinity of small Extension of split
+# Correction at infinity
+
+Reverse the entries in their individual degree windows. The rows of the
+splitting matrix define characters on the reversed algebra. Interpolating
+their values produces a generator modulo the parameter. Reversing the
+local solution back in one common window gives the required degree bound.
 -/
 
 @[expose] public section
@@ -39,40 +38,42 @@ open Exists_local_coboundary_of_smallExtension_of_monogenic_fibre
 open LocCobSol
 open scoped LocCobSol LocCobSol.TAlg
 
+open
+  AlgebraicCurves.Geometry.Proofs.Exists_mul_eq_hochschild_coboundary_of_discr_ne_zero.GenH2Sol
+  (pairSum)
 
 section Twist
 
 variable {S : Type*} [CommRing S] {N : ℕ} (d : Fin (N + 1) → ℕ)
 
-theorem reflect_reflect (M : ℕ) (f : S[X]) : reflect M (reflect M f) = f := by
-  ext i; rw [coeff_reflect, coeff_reflect, revAt_invol]
-
 theorem reflect_sum {ι : Type*} (s : Finset ι) (f : ι → S[X]) (M : ℕ) :
     reflect M (∑ i ∈ s, f i) = ∑ i ∈ s, reflect M (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [reflect_zero]
-  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, reflect_add, ih]
+  let r : S[X] →+ S[X] := {
+    toFun := reflect M
+    map_zero' := reflect_zero
+    map_add' := fun x y => reflect_add x y M }
+  exact map_sum r f s
 
-/-- The degree-weighted reflection of the polynomial coefficients of the cochain. -/
+/-- Reflect each output coordinate in its own degree window. -/
 def tw (D : ℕ) (Φ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → S[X]) :
     Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → S[X] :=
-  fun i j k => reflect (D + d i + d j - d k) (Φ i j k)
-
-theorem tw_apply (D : ℕ) (Φ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → S[X]) (i j k : Fin (N + 1))
-  :
-    tw d D Φ i j k = reflect (D + d i + d j - d k) (Φ i j k) := rfl
+  fun i j => fun k => (Φ i j k).reflect (D + d i + d j - d k)
 
 variable (hd0 : d 0 = 0) (hd : ∀ i, i ≠ 0 → d i = 1 ∨ d i = 2)
 
 include hd0 hd in
 theorem d_le_two (m : Fin (N + 1)) : d m ≤ 2 := by
-  by_cases hm : m = 0
-  · rw [hm, hd0]; exact Nat.zero_le _
-  · rcases hd m hm with h | h <;> omega
+  rcases eq_or_ne m 0 with rfl | h
+  · exact hd0.le.trans (Nat.zero_le 2)
+  · exact (hd m h).elim (fun e => e.le.trans (by decide)) Eq.le
+
 include hd in
 theorem one_le_d (m : Fin (N + 1)) (hm : m ≠ 0) : 1 ≤ d m := by
-  rcases hd m hm with h | h <;> omega
+  exact (hd m hm).elim Eq.ge (fun e => (show 1 ≤ 2 by decide).trans e.ge)
+
+theorem tw_comm (D : ℕ) (Φ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → S[X])
+    (h : ∀ i j k, Φ i j k = Φ j i k) (i j k : Fin (N + 1)) : tw d D Φ i j k = tw d D Φ j i k := by
+  exact congrArg₂ reflect (congrArg (· - d k) (Nat.add_right_comm D (d i) (d j))) (h i j k)
 
 theorem reflect_term (DΦ DΨ : ℕ)
     (Φ Ψ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → S[X])
@@ -83,14 +84,17 @@ theorem reflect_term (DΦ DΨ : ℕ)
     (a b k c t : Fin (N + 1)) :
     reflect (DΦ + DΨ + (d a + d b + d c - d t)) (Φ a b k * Ψ k c t) =
       tw d DΦ Φ a b k * tw d DΨ Ψ k c t := by
-  by_cases h1 : d a + d b < d k
-  · rw [VΦ a b k h1, zero_mul, reflect_zero, tw_apply, VΦ a b k h1, reflect_zero, zero_mul]
-  by_cases h2 : d k + d c < d t
-  · rw [VΨ k c t h2, mul_zero, reflect_zero, tw_apply, tw_apply, VΨ k c t h2, reflect_zero,
-      mul_zero]
-  have hsum : DΦ + DΨ + (d a + d b + d c - d t) =
-      (DΦ + d a + d b - d k) + (DΨ + d k + d c - d t) := by omega
-  rw [hsum, reflect_mul _ _ (HΦ a b k) (HΨ k c t), tw_apply, tw_apply]
+  unfold tw
+  rcases eq_or_ne (Φ a b k) 0 with z | nz
+  · simp only [z, zero_mul, reflect_zero]
+  rcases eq_or_ne (Ψ k c t) 0 with z' | nz'
+  · simp only [z', mul_zero, reflect_zero]
+  have u := not_lt.mp (mt (VΦ a b k) nz)
+  have v := not_lt.mp (mt (VΨ k c t) nz')
+  exact (congrArg (fun r => reflect r (Φ a b k * Ψ k c t))
+    (show DΦ + DΨ + (d a + d b + d c - d t) =
+      (DΦ + d a + d b - d k) + (DΨ + d k + d c - d t) by omega)).trans
+    (reflect_mul _ _ (HΦ a b k) (HΨ k c t))
 
 theorem reflect_P1 (DΦ DΨ : ℕ)
     (Φ Ψ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → S[X])
@@ -101,8 +105,7 @@ theorem reflect_P1 (DΦ DΨ : ℕ)
     (i j l m : Fin (N + 1)) :
     reflect (DΦ + DΨ + (d i + d j + d l - d m)) (∑ k, Φ i j k * Ψ k l m) =
       ∑ k, tw d DΦ Φ i j k * tw d DΨ Ψ k l m := by
-  rw [reflect_sum]
-  exact Finset.sum_congr rfl fun k _ => reflect_term d DΦ DΨ Φ Ψ HΦ VΦ HΨ VΨ i j k l m
+  simp only [reflect_sum, reflect_term d DΦ DΨ Φ Ψ HΦ VΦ HΨ VΨ]
 
 theorem reflect_P2 (DΦ DΨ : ℕ)
     (Φ Ψ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → S[X])
@@ -114,22 +117,19 @@ theorem reflect_P2 (DΦ DΨ : ℕ)
     (i j l m : Fin (N + 1)) :
     reflect (DΦ + DΨ + (d i + d j + d l - d m)) (∑ k, Φ j l k * Ψ i k m) =
       ∑ k, tw d DΦ Φ j l k * tw d DΨ Ψ i k m := by
-  rw [reflect_sum]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  have hN : d i + d j + d l - d m = d j + d l + d i - d m := by omega
-  rw [Ψc i k m, hN, reflect_term d DΦ DΨ Φ Ψ HΦ VΦ HΨ VΨ j l k i m, tw_apply, tw_apply,
-    tw_apply, Ψc k i m, Nat.add_right_comm DΨ (d k) (d i)]
+  have rotate : d i + d j + d l = d j + d l + d i := by omega
+  simp only [rotate, Ψc i, tw_comm d DΨ Ψ Ψc i]
+  exact reflect_P1 d DΦ DΨ Φ Ψ HΦ VΦ HΨ VΨ j l i m
 
-/-- The Hochschild coboundary of the polynomial-valued bilinear cochain in coordinates. -/
+/-- The shared Hochschild differential over the polynomial ring. -/
 def D2 (γ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → S[X])
     (φ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → S[X]) (i j l m : Fin (N + 1)) : S[X] :=
-  (∑ k, φ j l k * γ i k m) - (∑ k, γ i j k * φ k l m) + (∑ k, γ j l k * φ i k m) -
-    (∑ k, φ i j k * γ k l m)
+  Exists_mul_eq_hochschild_coboundary_of_discr_ne_zero.GenH2Sol.D2 γ φ i j l m
 
-/-- The associativity defect of the polynomial multiplication table. -/
+/-- Difference of the two adjacent contractions. -/
 def _root_.InfCobSol.assoc (γ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → S[X]) (i j l m :
   Fin (N + 1)) : S[X] :=
-  (∑ k, γ i j k * γ k l m) - ∑ k, γ j l k * γ i k m
+  pairSum (γ i j) (fun k => γ k l m) - pairSum (γ j l) (fun k => γ i k m)
 
 open _root_.InfCobSol
 omit hd0 hd in
@@ -138,9 +138,10 @@ theorem reflect_assoc (Γ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → S[X]
     (V : ∀ i j k, d i + d j < d k → Γ i j k = 0) (Γc : ∀ i j k, Γ i j k = Γ j i k)
     (i j l m : Fin (N + 1)) :
     reflect (d i + d j + d l - d m) (assoc Γ i j l m) = assoc (tw d 0 Γ) i j l m := by
-  have e : d i + d j + d l - d m = 0 + 0 + (d i + d j + d l - d m) := by ring
-  rw [assoc, assoc, reflect_sub, e, reflect_P1 d 0 0 Γ Γ H V H V,
-    reflect_P2 d 0 0 Γ Γ H V H V Γc]
+  simp only [assoc, pairSum, reflect_sub]
+  simpa only [zero_add] using congrArg₂ (· - ·)
+    (reflect_P1 d 0 0 Γ Γ H V H V i j l m) (reflect_P2 d 0 0 Γ Γ H V H V Γc i j l m)
+
 omit hd0 hd in
 theorem reflect_D2 (Dφ : ℕ) (Γ φ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → S[X])
     (H : ∀ i j k, (Γ i j k).natDegree ≤ 0 + d i + d j - d k)
@@ -150,52 +151,40 @@ theorem reflect_D2 (Dφ : ℕ) (Γ φ : Fin (N + 1) → Fin (N + 1) → Fin (N +
     (i j l m : Fin (N + 1)) :
     reflect (Dφ + (d i + d j + d l - d m)) (D2 Γ φ i j l m) = D2 (tw d 0 Γ) (tw d Dφ φ) i j l m :=
       by
-  have e1 : Dφ + (d i + d j + d l - d m) = Dφ + 0 + (d i + d j + d l - d m) := by ring
-  have e2 : Dφ + (d i + d j + d l - d m) = 0 + Dφ + (d i + d j + d l - d m) := by ring
-  have t1 : reflect (Dφ + (d i + d j + d l - d m)) (∑ k, φ j l k * Γ i k m) =
-      ∑ k, tw d Dφ φ j l k * tw d 0 Γ i k m := by
-    rw [e1]; exact reflect_P2 d Dφ 0 φ Γ Hφ Vφ H V Γc i j l m
-  have t2 : reflect (Dφ + (d i + d j + d l - d m)) (∑ k, Γ i j k * φ k l m) =
-      ∑ k, tw d 0 Γ i j k * tw d Dφ φ k l m := by
-    rw [e2]; exact reflect_P1 d 0 Dφ Γ φ H V Hφ Vφ i j l m
-  have t3 : reflect (Dφ + (d i + d j + d l - d m)) (∑ k, Γ j l k * φ i k m) =
-      ∑ k, tw d 0 Γ j l k * tw d Dφ φ i k m := by
-    rw [e2]; exact reflect_P2 d 0 Dφ Γ φ H V Hφ Vφ φc i j l m
-  have t4 : reflect (Dφ + (d i + d j + d l - d m)) (∑ k, φ i j k * Γ k l m) =
-      ∑ k, tw d Dφ φ i j k * tw d 0 Γ k l m := by
-    rw [e1]; exact reflect_P1 d Dφ 0 φ Γ Hφ Vφ H V i j l m
-  rw [D2, D2, reflect_sub, reflect_add, reflect_sub, t1, t2, t3, t4]
+  unfold D2 Exists_mul_eq_hochschild_coboundary_of_discr_ne_zero.GenH2Sol.D2 pairSum
+  simp only [reflect_sub, reflect_add]
+  simpa only [zero_add, add_zero] using congrArg₂ (· - ·)
+    (congrArg₂ (· + ·) (congrArg₂ (· - ·)
+      (reflect_P2 d Dφ 0 φ Γ Hφ Vφ H V Γc i j l m)
+      (reflect_P1 d 0 Dφ Γ φ H V Hφ Vφ i j l m))
+      (reflect_P2 d 0 Dφ Γ φ H V Hφ Vφ φc i j l m))
+    (reflect_P1 d Dφ 0 φ Γ Hφ Vφ H V i j l m)
 
 theorem tw_map {R₂ : Type*} [CommRing R₂] (f : S →+* R₂) (D : ℕ)
     (Φ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → S[X]) (i j k : Fin (N + 1)) :
     (tw d D Φ i j k).map f = tw d D (fun i j k => (Φ i j k).map f) i j k := by
-  rw [tw_apply, tw_apply, reflect_map]
+  exact (reflect_map f (Φ i j k) _).symm
 
 theorem tw_tw (Φ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → S[X]) (i j k : Fin (N + 1)) :
     tw d 0 (tw d 0 Φ) i j k = Φ i j k := by
-  rw [tw_apply, tw_apply, reflect_reflect]
+  exact Polynomial.reflect_reflect
 
 theorem natDegree_tw_le (D : ℕ) (Φ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → S[X])
     (H : ∀ i j k, (Φ i j k).natDegree ≤ D + d i + d j - d k) (i j k : Fin (N + 1)) :
     (tw d D Φ i j k).natDegree ≤ D + d i + d j - d k := by
-  rw [tw_apply]
-  exact natDegree_reflect_le.trans (max_le le_rfl (H i j k))
+  exact natDegree_reflect_le.trans (max_le_iff.mpr ⟨le_rfl, H i j k⟩)
 
 theorem tw_unit (hd0 : d 0 = 0) (_D : ℕ) (Φ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → S[X])
     (h : ∀ j k, Φ 0 j k = if j = k then 1 else 0) (j k : Fin (N + 1)) :
     tw d 0 Φ 0 j k = if j = k then 1 else 0 := by
-  rw [tw_apply, h, hd0]
-  split_ifs with hjk
-  · subst hjk; simp only [zero_add, Nat.sub_self, reflect_one, pow_zero]
-  · exact reflect_zero
-
-theorem tw_comm (D : ℕ) (Φ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → S[X])
-    (h : ∀ i j k, Φ i j k = Φ j i k) (i j k : Fin (N + 1)) : tw d D Φ i j k = tw d D Φ j i k := by
-  rw [tw_apply, tw_apply, h, Nat.add_right_comm]
+  by_cases eq : j = k
+  · subst k
+    simp only [tw, h, hd0, zero_add, Nat.sub_self, ite_true, reflect_one, pow_zero]
+  · simp only [tw, h, ite_eq_right eq, reflect_zero]
 
 theorem tw_zero_row (D : ℕ) (Φ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → S[X])
     (h : ∀ j k, Φ 0 j k = 0) (j k : Fin (N + 1)) : tw d D Φ 0 j k = 0 := by
-  rw [tw_apply, h, reflect_zero]
+  exact (congrArg (reflect (D + d 0 + d j - d k)) (h j k)).trans reflect_zero
 
 end Twist
 
@@ -208,38 +197,171 @@ theorem H_of_table (Φ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → S[X])
     (h1 : ∀ j k, Φ 0 j k = if j = k then 1 else 0) (hc : ∀ i j k, Φ i j k = Φ j i k)
     (hdg : ∀ i j k, i ≠ 0 → j ≠ 0 → (Φ i j k).natDegree ≤ d i + d j - d k) (i j k : Fin (N + 1)) :
     (Φ i j k).natDegree ≤ 0 + d i + d j - d k := by
-  rw [zero_add]
-  by_cases hi : i = 0
-  · subst hi; rw [h1]; split_ifs <;> simp only [natDegree_one, natDegree_zero, Nat.zero_le]
-  by_cases hj : j = 0
-  · subst hj; rw [hc, h1]; split_ifs <;> simp only [natDegree_one, natDegree_zero, Nat.zero_le]
-  exact hdg i j k hi hj
+  have row (x) : (Φ 0 x k).natDegree = 0 := by
+    rw [h1]
+    split <;> first | exact natDegree_one | exact natDegree_zero
+  rcases eq_or_ne i 0 with rfl | hi
+  · exact (row j).le.trans (Nat.zero_le _)
+  rcases eq_or_ne j 0 with rfl | hj
+  · rw [hc, row]
+    exact Nat.zero_le _
+  simpa only [zero_add] using hdg i j k hi hj
+
+include hd0 hd in
+private theorem vanishing (Φ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → S[X])
+    (off : ∀ j k, j ≠ k → Φ 0 j k = 0) (comm : ∀ i j k, Φ i j k = Φ j i k)
+    (i j k : Fin (N + 1)) (small : d i + d j < d k) : Φ i j k = 0 := by
+  rcases eq_or_ne i 0 with rfl | hi
+  · exact off j k (by rintro rfl; omega)
+  rcases eq_or_ne j 0 with rfl | hj
+  · exact (comm i 0 k).trans (off i k (by rintro rfl; omega))
+  exact (small.not_ge ((d_le_two d hd0 hd k).trans
+    (Nat.add_le_add (one_le_d d hd i hi) (one_le_d d hd j hj)))).elim
+
 include hd0 hd in
 theorem V_of_table (Φ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → S[X])
     (h1 : ∀ j k, Φ 0 j k = if j = k then 1 else 0) (hc : ∀ i j k, Φ i j k = Φ j i k)
     (i j k : Fin (N + 1)) (hlt : d i + d j < d k) : Φ i j k = 0 := by
-  by_cases hi : i = 0
-  · subst hi; rw [h1]; split_ifs with h
-    · subst h; rw [hd0] at hlt; omega
-    · rfl
-  by_cases hj : j = 0
-  · subst hj; rw [hc, h1]; split_ifs with h
-    · subst h; rw [hd0] at hlt; omega
-    · rfl
-  have := d_le_two d hd0 hd k; have := one_le_d d hd i hi; have := one_le_d d hd j hj
-  omega
+  exact vanishing d hd0 hd Φ (fun a b ne => (h1 a b).trans (ite_eq_right ne)) hc i j k hlt
+
 include hd0 hd in
 theorem V_of_cochain (Φ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → S[X])
     (h1 : ∀ j k, Φ 0 j k = 0) (hc : ∀ i j k, Φ i j k = Φ j i k)
     (i j k : Fin (N + 1)) (hlt : d i + d j < d k) : Φ i j k = 0 := by
-  by_cases hi : i = 0
-  · subst hi; exact h1 j k
-  by_cases hj : j = 0
-  · subst hj; rw [hc]; exact h1 i k
-  have := d_le_two d hd0 hd k; have := one_le_d d hd i hi; have := one_le_d d hd j hj
-  omega
+  exact vanishing d hd0 hd Φ (fun a b _ => h1 a b) hc i j k hlt
+
+include hd0 hd in
+private def reverseTable (T : TableAlgebra.Table S[X] N)
+    (bound : ∀ i j k, i ≠ 0 → j ≠ 0 → (T.γ i j k).natDegree ≤ d i + d j - d k) :
+    TableAlgebra.Table S[X] N where
+  γ := tw d 0 T.γ
+  unit := tw_unit d hd0 0 T.γ T.unit
+  comm := tw_comm d 0 T.γ T.comm
+  assoc i j l m := by
+    apply sub_eq_zero.mp
+    change _root_.InfCobSol.assoc (tw d 0 T.γ) i j l m = 0
+    rw [← reflect_assoc d T.γ (H_of_table d T.γ T.unit T.comm bound)
+      (V_of_table d hd0 hd T.γ T.unit T.comm) T.comm]
+    have h : _root_.InfCobSol.assoc T.γ i j l m = 0 := sub_eq_zero.mpr (T.assoc i j l m)
+    rw [h, reflect_zero]
 
 end HV
+
+section Characters
+
+variable {K : Type u} [Field K] {n : ℕ} (T : TableAlgebra.Table K[X] n)
+
+private def residue (z : TableAlgebra.TAlg T) (i : Fin (n + 1)) : K := constantCoeff (z.coord i)
+
+/-- A row of the splitting matrix evaluated directly on the polynomial algebra. -/
+private def character (v : Fin (n + 1) → K) (unit : v 0 = 1)
+    (mult : ∀ i j, i ≠ 0 → j ≠ 0 → v i * v j = ∑ k, constantCoeff (T.γ i j k) * v k) :
+    TableAlgebra.TAlg T →+* K where
+  toFun x := ∑ i, v i * residue T x i
+  map_zero' := by
+    simp only [residue, TAlg.coord_zero, Pi.zero_apply, map_zero, mul_zero, Finset.sum_const_zero]
+  map_one' := by
+    rw [Finset.sum_eq_single_of_mem 0 (Finset.mem_univ 0)]
+    · rw [unit, one_mul, residue, TAlg.coord_one, Pi.single_eq_same, map_one]
+    · intro i _ hi
+      rw [residue, TAlg.coord_one, Pi.single_eq_of_ne hi, map_zero, mul_zero]
+  map_add' x y := by
+    simp only [residue, TAlg.coord_add, Pi.add_apply, map_add, mul_add, Finset.sum_add_distrib]
+  map_mul' x y := by
+    have row (j) : v 0 * v j = ∑ k, constantCoeff (T.γ 0 j k) * v k := by
+      rw [unit, one_mul, Finset.sum_eq_single_of_mem j (Finset.mem_univ j)]
+      · rw [T.unit, ite_eq_left rfl, map_one, one_mul]
+      · intro k _ hk
+        rw [T.unit, ite_eq_right hk.symm, map_zero, zero_mul]
+    have prod (i j) : v i * v j = ∑ k, constantCoeff (T.γ i j k) * v k := by
+      rcases eq_or_ne i 0 with rfl | hi
+      · exact row j
+      rcases eq_or_ne j 0 with rfl | hj
+      · simp only [T.comm i 0, mul_comm (v i) (v 0)]
+        exact row i
+      exact mult i j hi hj
+    unfold residue
+    rw [TAlg.coord_mul, Finset.sum_mul_sum]
+    simp only [cst_apply, map_sum, map_mul, Finset.mul_sum]
+    rw [sum3_rot]
+    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+    rw [mul_mul_mul_comm (v i) _ (v j), prod, Finset.sum_mul]
+    exact Finset.sum_congr rfl fun k _ => by ring
+
+private theorem generated [IsAlgClosed K]
+    (τ : Fin (n + 1) → Fin (n + 1) → K) (det : IsUnit (Matrix.det (Matrix.of τ)))
+    (unit : ∀ j, τ j 0 = 1)
+    (mult : ∀ j i l, i ≠ 0 → l ≠ 0 → τ j i * τ j l = ∑ k, constantCoeff (T.γ i l k) * τ j k) :
+    ∃ y : TableAlgebra.TAlg T, ∀ z : TableAlgebra.TAlg T, ∃ f : Polynomial K[X],
+      z - aeval y f ∈ (Ideal.span {(X : K[X])}) •
+        (⊤ : Submodule K[X] (TableAlgebra.TAlg T)) := by
+  classical
+  let M := Matrix.of τ
+  have invertible : IsUnit M := (Matrix.isUnit_iff_isUnit_det M).mpr det
+  let χ j := character T (τ j) (unit j) (mult j)
+  have value (x : TableAlgebra.TAlg T) (j) : χ j x = M.mulVec (residue T x) j := rfl
+  let α : Fin (n + 1) ↪ K := Fin.valEmbedding.trans (Infinite.natEmbedding K)
+  obtain ⟨w, hw⟩ := Matrix.mulVec_surjective_iff_isUnit.mpr invertible α
+  let y : TableAlgebra.TAlg T := ⟨fun i => C (w i)⟩
+  have hy (j) : χ j y = α j := by
+    have wy : residue T y = w := by
+      funext i
+      change (C (w i)).coeff 0 = w i
+      rw [coeff_C_zero]
+    rw [value, wy, hw]
+  have scalar (j) :
+      (χ j).comp ((algebraMap K[X] (TableAlgebra.TAlg T)).comp C) = RingHom.id K := by
+    refine RingHom.ext fun c => ?_
+    change (∑ i, τ j i *
+      constantCoeff ((algebraMap K[X] (TableAlgebra.TAlg T) (C c)).coord i)) = c
+    have coeff (b : K) : constantCoeff (C b) = b := by rw [constantCoeff_apply, coeff_C_zero]
+    simp only [TAlg.algebraMap_coord, Pi.single_apply, apply_ite, coeff, map_zero,
+      mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true, unit, one_mul]
+  refine ⟨y, fun z => ?_⟩
+  let f := Lagrange.interpolate Finset.univ α (fun j => χ j z)
+  let x := z - aeval y (f.map C)
+  have zero : residue T x = 0 := by
+    apply Matrix.mulVec_injective_iff_isUnit.mpr invertible
+    rw [Matrix.mulVec_zero]
+    funext j
+    rw [← value]
+    change χ j (z - aeval y (f.map C)) = 0
+    rw [map_sub, aeval_def, eval₂_map, hom_eval₂, scalar, hy, sub_eq_zero]
+    exact (Lagrange.eval_interpolate_at_node (fun a => χ a z) α.injective.injOn
+      (Finset.mem_univ j)).symm
+  refine ⟨f.map C, ?_⟩
+  change x ∈ _
+  rw [TAlg.eq_sum_coord_smul_basis T x]
+  refine Submodule.sum_mem _ fun i _ => Submodule.smul_mem_smul ?_ Submodule.mem_top
+  exact Ideal.mem_span_singleton.mpr (X_dvd_iff.mpr (congrFun zero i))
+
+end Characters
+
+section Reverse
+
+variable {K : Type*} [Field K] {n : ℕ}
+
+private theorem window (f : Fin (n + 1) → Fin (n + 1) → Fin (n + 1) → K[X])
+    (s : K[X]) (hs : s ∉ Ideal.span {(X : K[X])}) :
+    ∃ r : ℕ, s.natDegree ≤ r ∧ reflect r s ≠ 0 ∧ (reflect r s).natDegree = r ∧
+      ∀ i j k, (f i j k).natDegree ≤ r := by
+  let size (t : Fin (n + 1) × Fin (n + 1) × Fin (n + 1)) := (f t.1 t.2.1 t.2.2).natDegree
+  obtain ⟨m, hm⟩ := (Set.finite_range size).bddAbove
+  let r := max s.natDegree m
+  have h : s.natDegree ≤ r := le_max_left _ _
+  have top : (reflect r s).coeff r ≠ 0 := by
+    rw [coeff_reflect, revAt_le le_rfl, Nat.sub_self]
+    exact fun hz => hs (Ideal.mem_span_singleton.mpr (X_dvd_iff.mpr hz))
+  exact ⟨r, h, fun z => top (by rw [z, coeff_zero]),
+    le_antisymm (natDegree_reflect_le.trans (max_le le_rfl h)) (le_natDegree_of_ne_zero top),
+    fun i j k => (hm (Set.mem_range_self (f := size) (i,j,k))).trans (le_max_right _ _)⟩
+
+private theorem reverseProduct (s a : K[X]) (r e : ℕ) (hs : s.natDegree ≤ r)
+    (ha : a.natDegree ≤ e) : reflect (r + e) (s * reflect e a) = reflect r s * a := by
+  rw [reflect_mul s _ hs (natDegree_reflect_le.trans (max_le le_rfl ha)),
+    Polynomial.reflect_reflect]
+
+end Reverse
 
 section Main
 
@@ -279,264 +401,59 @@ theorem main
       ∀ i j l m, D2 (fun i j k => b.repr (b i * b j) k) φ i j l m =
         t * (ac i j l m).map (ρ.comp π) := by
   classical
-  set γB : Fin (n + 1) → Fin (n + 1) → Fin (n + 1) → K[X] := fun i j k => b.repr (b i * b j) k
-    with hγBdef
-  have hγB1 : ∀ j k, γB 0 j k = if j = k then 1 else 0 := fun j k => by
-    simp only [hγBdef, hb0, one_mul, b.repr_self, Finsupp.single_apply]
-  have hγBc : ∀ i j k, γB i j k = γB j i k := fun i j k => by simp only [hγBdef, mul_comm]
-  have hγBa : ∀ i j l m, ∑ k, γB i j k * γB k l m = ∑ k, γB j l k * γB i k m := repr_mul_assoc b
-  have HγB := H_of_table d γB hγB1 hγBc hdeg
-  have VγB := V_of_table d hd0 hd γB hγB1 hγBc
-  have Hγ := H_of_table d γ hγ1 hγc hγd
-  have Vγ := V_of_table d hd0 hd γ hγ1 hγc
-  have Hγ' := H_of_table d γ' hγ'1 hγ'c hγ'd
-  have Vγ' := V_of_table d hd0 hd γ' hγ'1 hγ'c
-  let γBt := tw d 0 γB
-  let γt := tw d 0 γ
-  let γ't := tw d 0 γ'
-  let act : Fin (n + 1) → Fin (n + 1) → Fin (n + 1) → Fin (n + 1) → A'[X] := fun i j l m =>
-    reflect (d i + d j + d l - d m) (ac i j l m)
-  have hγBt1 : ∀ j k, γBt 0 j k = if j = k then 1 else 0 := tw_unit d hd0 0 γB hγB1
-  have hγBtc : ∀ i j k, γBt i j k = γBt j i k := tw_comm d 0 γB hγBc
-  have hγBta : ∀ i j l m, ∑ k, γBt i j k * γBt k l m = ∑ k, γBt j l k * γBt i k m := by
-    intro i j l m
-    have := reflect_assoc d γB HγB VγB hγBc i j l m
-    have h2 : assoc (tw d 0 γB) i j l m = 0 := by
-      rw [← this, assoc, hγBa, sub_self, reflect_zero]
-    rw [assoc, sub_eq_zero] at h2
-    exact h2
-  let Tt : Table K[X] n := ⟨γBt, hγBt1, hγBtc, hγBta⟩
-  let Bt := TAlg Tt
-  let bt : Module.Basis (Fin (n + 1)) K[X] Bt := TAlg.basis Tt
-  have hbt0 : bt 0 = 1 := TAlg.basis_zero Tt
-  have hbtrepr : ∀ i j k, bt.repr (bt i * bt j) k = γBt i j k := TAlg.repr_basis_mul_basis Tt
-  have hγt1 : ∀ j k, γt 0 j k = if j = k then 1 else 0 := tw_unit d hd0 0 γ hγ1
-  have hγtc : ∀ i j k, γt i j k = γt j i k := tw_comm d 0 γ hγc
-  have hγta : ∀ i j l m, ∑ k, γt i j k * γt k l m = ∑ k, γt j l k * γt i k m := by
-    intro i j l m
-    have := reflect_assoc d γ Hγ Vγ hγc i j l m
-    have h2 : assoc (tw d 0 γ) i j l m = 0 := by
-      rw [← this, assoc, hγa, sub_self, reflect_zero]
-    rw [assoc, sub_eq_zero] at h2
-    exact h2
-  have hγtB : ∀ i j k, (γt i j k).map ρ = bt.repr (bt i * bt j) k := by
-    intro i j k
-    rw [hbtrepr]
-    change (tw d 0 γ i j k).map ρ = tw d 0 γB i j k
-    rw [tw_map]
-    congr 1
-    funext i j k; exact hγB i j k
-  have hγ't1 : ∀ j k, γ't 0 j k = if j = k then 1 else 0 := tw_unit d hd0 0 γ' hγ'1
-  have hγ'tc : ∀ i j k, γ't i j k = γ't j i k := tw_comm d 0 γ' hγ'c
-  have hγ'tπ : ∀ i j k, (γ't i j k).map π = γt i j k := by
-    intro i j k
-    change (tw d 0 γ' i j k).map π = tw d 0 γ i j k
-    rw [tw_map]
-    congr 1
-    funext i j k; exact hγ'π i j k
-  have hact : ∀ i j l m, (∑ k, γ't i j k * γ't k l m) - (∑ k, γ't j l k * γ't i k m) =
-      C ε * act i j l m := by
-    intro i j l m
-    have := reflect_assoc d γ' Hγ' Vγ' hγ'c i j l m
-    rw [assoc, assoc] at this
-    change (∑ k, tw d 0 γ' i j k * tw d 0 γ' k l m) - (∑ k, tw d 0 γ' j l k * tw d 0 γ' i k m) = _
-    rw [← this, hac, reflect_C_mul]
-  set c : Fin (n + 1) → Fin (n + 1) → Fin (n + 1) → K := fun x y z => (γB x y z).coeff (d x + d y -
-    d z)
-    with hcdef
-  have hc0 : ∀ y z, c 0 y z = if y = z then 1 else 0 := by
-    intro y z
-    simp only [hcdef, hγB1, hd0, zero_add]
-    split_ifs with h
-    · subst h; simp only [Nat.sub_self, AddMonoidAlgebra.coeff_one_zero]
-    · exact coeff_zero _
-  have hcc : ∀ x y z, c x y z = c y x z := fun x y z => by
-    simp only [hcdef, hγBc x y z, Nat.add_comm (d x) (d y)]
-  have hτm' : ∀ j i i', τ j i * τ j i' = ∑ k, c i i' k * τ j k := by
-    intro j i i'
-    by_cases hi : i = 0
-    · subst hi
-      rw [hτ0, one_mul]
-      simp only [hc0, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-    by_cases hi' : i' = 0
-    · subst hi'
-      rw [hτ0, mul_one]
-      simp only [hcc i 0, hc0, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ,
-        ite_true]
-    exact hτm j i i' hi hi'
-  let TD : Table K n := Tt.map (Polynomial.constantCoeff : K[X] →+* K)
-  have hTD : ∀ i j k, (_root_.TableAlgebra.Table.γ TD) i j k = c i j k := by
-    intro i j k
-    change ((tw d 0 γB i j k)).coeff 0 = (γB i j k).coeff (d i + d j - d k)
-    rw [tw_apply, coeff_reflect, revAt_zero, zero_add]
-  let D := TAlg TD
-  let redD : Bt →+* D := TAlg.mapHom Tt TD Polynomial.constantCoeff (fun _ _ _ => rfl)
-  set T : Matrix (Fin (n + 1)) (Fin (n + 1)) K := Matrix.of τ with hTdef
-  let χf : D → (Fin (n + 1) → K) := fun x j =>
-    ∑ i, (_root_.TableAlgebra.TAlg.coord x) i * τ j i
-  have hχmul : ∀ x y, χf (x * y) = χf x * χf y := by
-    intro x y; funext j
-    change
-      (∑ m, cst (_root_.TableAlgebra.Table.γ TD) (_root_.TableAlgebra.TAlg.coord x)
-        (_root_.TableAlgebra.TAlg.coord y) m * τ j m) =
-      (∑ i, (_root_.TableAlgebra.TAlg.coord x) i * τ j i) *
-        ∑ k, (_root_.TableAlgebra.TAlg.coord y) k * τ j k
-    simp only [cst_apply, hTD, Finset.sum_mul]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Finset.mul_sum, Finset.sum_comm]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [show (_root_.TableAlgebra.TAlg.coord x) i * τ j i *
-        ((_root_.TableAlgebra.TAlg.coord y) k * τ j k) =
-        (_root_.TableAlgebra.TAlg.coord x) i * (_root_.TableAlgebra.TAlg.coord y) k *
-          (τ j i * τ j k) by ring,
-      hτm' j i k, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun m _ => by ring
-  let χ : D →+* (Fin (n + 1) → K) :=
-    { toFun := χf
-      map_one' := by
-        funext j
-        change ∑ i, (Pi.single 0 1 : Fin (n + 1) → K) i * τ j i = 1
-        rw [Finset.sum_eq_single 0]
-        · rw [Pi.single_eq_same, one_mul, hτ0]
-        · intro i _ hi; rw [Pi.single_eq_of_ne hi, zero_mul]
-        · intro h; exact absurd (Finset.mem_univ _) h
-      map_mul' := hχmul
-      map_zero' := by
-        funext j
-        change ∑ i, (0 : K) * τ j i = 0
-        simp only [zero_mul, Finset.sum_const_zero]
-      map_add' := fun x y => by
-        funext j
-        change (∑ i, (_root_.TableAlgebra.TAlg.coord (x + y)) i * τ j i) =
-          (∑ i, (_root_.TableAlgebra.TAlg.coord x) i * τ j i) +
-            ∑ i, (_root_.TableAlgebra.TAlg.coord y) i * τ j i
-        rw [TAlg.coord_add]
-        simp only [Pi.add_apply, add_mul, Finset.sum_add_distrib] }
-  have hχ : ∀ x j, χ x j = ∑ i, (_root_.TableAlgebra.TAlg.coord x) i * τ j i :=
-    fun x j => rfl
-  have hχT : ∀ x, χ x = T.mulVec (_root_.TableAlgebra.TAlg.coord x) := by
-    intro x; funext j
-    rw [hχ, Matrix.mulVec, dotProduct]
-    exact Finset.sum_congr rfl fun i _ => by rw [hTdef, Matrix.of_apply, mul_comm]
-  have hχinj : Function.Injective χ := by
-    intro x y hxy
-    ext1
-    have h1 : T.mulVec (_root_.TableAlgebra.TAlg.coord x) =
-        T.mulVec (_root_.TableAlgebra.TAlg.coord y) := by rw [← hχT, ← hχT, hxy]
-    have h2 := congrArg (T⁻¹.mulVec) h1
-    rwa [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul T hτu,
-      Matrix.one_mulVec, Matrix.one_mulVec] at h2
-  let aK : Fin (n + 1) → K := fun i => Infinite.natEmbedding K i
-  have haK : Function.Injective aK := fun i j h =>
-    Fin.ext ((Infinite.natEmbedding K).injective h)
-  let yv : Fin (n + 1) → K := T⁻¹.mulVec aK
-  have hyv : T.mulVec yv = aK := by
-    change T.mulVec (T⁻¹.mulVec aK) = aK
-    rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv T hτu, Matrix.one_mulVec]
-  let y : Bt := TAlg.mk fun i => C (yv i)
-  have hredy : redD y = TAlg.mk yv := by
-    ext1; funext i
-    change Polynomial.constantCoeff (C (yv i)) = yv i
-    rw [Polynomial.constantCoeff_apply, coeff_C_zero]
-  have hχy : χ (redD y) = aK := by rw [hχT, hredy, ← hyv]
-  have hscal : χ.comp (redD.comp ((algebraMap K[X] Bt).comp C)) =
-      algebraMap K (Fin (n + 1) → K) := by
-    refine RingHom.ext fun c0 => funext fun j => ?_
-    change ∑ i, Polynomial.constantCoeff
-      ((_root_.TableAlgebra.TAlg.coord (algebraMap K[X] Bt (C c0))) i) * τ j i = c0
-    rw [TAlg.algebraMap_coord, Finset.sum_eq_single 0]
-    · rw [Pi.single_eq_same, Polynomial.constantCoeff_apply, coeff_C_zero, hτ0, mul_one]
-    · intro i _ hi; rw [Pi.single_eq_of_ne hi, map_zero, zero_mul]
-    · intro h; exact absurd (Finset.mem_univ _) h
-  have hPmax : (Ideal.span {(X : K[X])}).IsMaximal :=
-    PrincipalIdealRing.isMaximal_of_irreducible Polynomial.irreducible_X
-  have hmonoBt : ∃ y0 : Bt, ∀ z : Bt, ∃ q : Polynomial K[X],
-      z - aeval y0 q ∈ (Ideal.span {(X : K[X])}) • (⊤ : Submodule K[X] Bt) := by
-    refine ⟨y, fun z => ?_⟩
-    let r : Fin (n + 1) → K := χ (redD z)
-    let q₀ : K[X] := Lagrange.interpolate Finset.univ aK r
-    refine ⟨q₀.map C, ?_⟩
-    have hq₀ : ∀ j, q₀.eval (aK j) = r j := fun j =>
-      Lagrange.eval_interpolate_at_node r haK.injOn (Finset.mem_univ j)
-    have hev : ∀ (x : Fin (n + 1) → K) (j : Fin (n + 1)),
-        (eval₂ (algebraMap K (Fin (n + 1) → K)) x q₀) j = q₀.eval (x j) := by
-      intro x j
-      have := hom_eval₂ q₀ (algebraMap K (Fin (n + 1) → K)) (Pi.evalRingHom (fun _ => K) j) x
-      rw [Pi.evalRingHom_apply] at this
-      rw [this]
-      rfl
-    have h1 : χ (redD (aeval y (q₀.map C))) = χ (redD z) := by
-      rw [aeval_def, eval₂_map, hom_eval₂, hom_eval₂, hscal, hχy]
-      funext j
-      rw [hev, hq₀]
-    have h2 : redD (z - aeval y (q₀.map C)) = 0 :=
-      hχinj (by rw [map_sub, map_sub, h1, sub_self, map_zero])
-    have h3 : ∀ k, (_root_.TableAlgebra.TAlg.coord (z - aeval y (q₀.map C))) k ∈
-        Ideal.span {(X : K[X])} := by
-      intro k
-      rw [Ideal.mem_span_singleton, Polynomial.X_dvd_iff]
-      have := congrArg (fun x : D => (_root_.TableAlgebra.TAlg.coord x) k) h2
-      change ((_root_.TableAlgebra.TAlg.coord (z - aeval y (q₀.map C))) k).coeff 0 = 0 at this
-      exact this
-    rw [TAlg.eq_sum_coord_smul_basis Tt (z - aeval y (q₀.map C))]
-    exact Submodule.sum_mem _ fun k _ => Submodule.smul_mem_smul (h3 k) Submodule.mem_top
-  obtain ⟨s, hs, φt, hφt1, hφtc, hφtD⟩ :=
-    AlgebraicCurve.exists_local_coboundary_of_smallExtension_of_monogenic_fibre K n Bt bt hbt0
-      A' A π hπ ε hker ρ hρ hann γt hγt1 hγtc hγta hγtB γ't hγ't1 hγ'tc hγ'tπ act hact
-      (Ideal.span {(X : K[X])}) hPmax hmonoBt
-  have hφtD' : ∀ i j l m, D2 γBt φt i j l m = s * (act i j l m).map (ρ.comp π) := by
-    intro i j l m
-    rw [← hφtD i j l m, D2]
-    simp only [hbtrepr]
-  let Dφ : ℕ := (Finset.univ.sup fun p : Fin (n + 1) × Fin (n + 1) × Fin (n + 1) =>
-    (φt p.1 p.2.1 p.2.2).natDegree) ⊔ s.natDegree
-  have hDφ : ∀ i j k, (φt i j k).natDegree ≤ Dφ := fun i j k =>
-    le_sup_of_le_left (Finset.le_sup (f := fun p : Fin (n + 1) × Fin (n + 1) × Fin (n + 1) =>
-      (φt p.1 p.2.1 p.2.2).natDegree) (Finset.mem_univ (i, j, k)))
-  have hDs : s.natDegree ≤ Dφ := le_sup_right
-  have Vφt := V_of_cochain d hd0 hd φt hφt1 hφtc
-  have Hφt : ∀ i j k, (φt i j k).natDegree ≤ Dφ + d i + d j - d k := by
-    intro i j k
-    by_cases h : d i + d j < d k
-    · rw [Vφt i j k h, natDegree_zero]; exact Nat.zero_le _
-    · exact (hDφ i j k).trans (by omega)
-  have HγBt : ∀ i j k, (γBt i j k).natDegree ≤ 0 + d i + d j - d k := natDegree_tw_le d 0 γB HγB
-  have VγBt : ∀ i j k, d i + d j < d k → γBt i j k = 0 := fun i j k h => by
-    change tw d 0 γB i j k = 0
-    rw [tw_apply, VγB i j k h, reflect_zero]
-  let φ := tw d Dφ φt
-  let t := reflect Dφ s
-  have hs0 : s.coeff 0 ≠ 0 := fun h =>
-    hs (Ideal.mem_span_singleton.2 (Polynomial.X_dvd_iff.2 h))
-  have htcoeff : t.coeff Dφ = s.coeff 0 := by
-    change (reflect Dφ s).coeff Dφ = _
-    rw [coeff_reflect, revAt_le le_rfl, Nat.sub_self]
-  have ht0 : t ≠ 0 := fun h => hs0 (by rw [← htcoeff, h, coeff_zero])
-  have htdeg : t.natDegree = Dφ :=
-    le_antisymm (natDegree_reflect_le.trans (max_le le_rfl hDs))
-      (le_natDegree_of_ne_zero (by rw [htcoeff]; exact hs0))
-  have hφD2 : ∀ i j l m, D2 γB φ i j l m = t * (ac i j l m).map (ρ.comp π) := by
-    intro i j l m
-    have h := congrArg (reflect (Dφ + (d i + d j + d l - d m))) (hφtD' i j l m)
-    rw [reflect_D2 d Dφ γBt φt HγBt VγBt hγBtc Hφt Vφt hφtc] at h
-    have htw : tw d 0 γBt = γB := by
-      funext i j k; exact tw_tw d γB i j k
-    rw [htw] at h
-    change D2 γB (tw d Dφ φt) i j l m = reflect Dφ s * (ac i j l m).map (ρ.comp π)
-    rw [h]
-    change reflect (Dφ + (d i + d j + d l - d m))
-      (s * (reflect (d i + d j + d l - d m) (ac i j l m)).map (ρ.comp π)) = _
-    have hdeg2 : ((reflect (d i + d j + d l - d m) (ac i j l m)).map (ρ.comp π)).natDegree ≤
-        d i + d j + d l - d m := by
-      rw [← reflect_map]
-      exact natDegree_reflect_le.trans (max_le le_rfl (natDegree_map_le.trans (hacd i j l m)))
-    rw [reflect_mul _ _ hDs hdeg2, ← reflect_map, reflect_reflect]
-  refine ⟨t, ht0, φ, fun j k => tw_zero_row d Dφ φt hφt1 j k, fun i j k => tw_comm d Dφ φt hφtc i j
-    k,
-    fun i j k hi hj => ?_, hφD2⟩
-  rw [htdeg]
-  exact natDegree_tw_le d Dφ φt Hφt i j k
+  let T : TableAlgebra.Table K[X] n := tableOfBasis b hb0
+  let U := reverseTable d hd0 hd T hdeg
+  let V := reverseTable d hd0 hd (⟨γ, hγ1, hγc, hγa⟩ : TableAlgebra.Table A[X] n) hγd
+  have product (j i l) (hi : i ≠ 0) (hl : l ≠ 0) :
+      τ j i * τ j l = ∑ k, constantCoeff (U.γ i l k) * τ j k := by
+    rw [hτm j i l hi hl]
+    refine Finset.sum_congr rfl fun k _ => congrArg (· * τ j k) ?_
+    change _ = (reflect (0 + d i + d l - d k) (b.repr (b i * b l) k)).coeff 0
+    rw [coeff_reflect, revAt_zero, zero_add]
+  let c := TAlg.basis U
+  have specializes (i j k) : (V.γ i j k).map ρ = c.repr (c i * c j) k := by
+    rw [show c = TAlg.basis U from rfl, TAlg.repr_basis_mul_basis]
+    change (reflect (0 + d i + d j - d k) (γ i j k)).map ρ =
+      reflect (0 + d i + d j - d k) (b.repr (b i * b j) k)
+    rw [← reflect_map, hγB]
+  let g := tw d 0 γ'
+  have lifts (i j k) : (g i j k).map π = V.γ i j k := by
+    change (reflect (0 + d i + d j - d k) (γ' i j k)).map π =
+      reflect (0 + d i + d j - d k) (γ i j k)
+    rw [← reflect_map, hγ'π]
+  let a i j l m := reflect (d i + d j + d l - d m) (ac i j l m)
+  have defect (i j l m) : assoc g i j l m = C ε * a i j l m := by
+    have source : assoc γ' i j l m = C ε * ac i j l m := hac i j l m
+    exact (reflect_assoc d γ' (H_of_table d γ' hγ'1 hγ'c hγ'd)
+      (V_of_table d hd0 hd γ' hγ'1 hγ'c) hγ'c i j l m).symm.trans
+      ((congrArg (reflect _) source).trans (reflect_C_mul _ _ _))
+  obtain ⟨s, hs, f, unit, comm, localEq⟩ := LocCobSol.main c (TAlg.basis_zero U)
+    A' A π hπ ε hker ρ hρ hann V.γ V.unit V.comm V.assoc specializes
+    g (tw_unit d hd0 0 γ' hγ'1) (tw_comm d 0 γ' hγ'c) lifts a defect (Ideal.span {X})
+    (PrincipalIdealRing.isMaximal_of_irreducible Polynomial.irreducible_X)
+    (generated U τ hτu hτ0 product)
+  obtain ⟨r, hr, nonzero, degree, bound⟩ := window f s hs
+  have vanish := V_of_cochain d hd0 hd f unit comm
+  have weight (i j k) : (f i j k).natDegree ≤ r + d i + d j - d k := by
+    rcases lt_or_ge (d i + d j) (d k) with lt | ge
+    · rw [vanish i j k lt, natDegree_zero]
+      exact Nat.zero_le _
+    · exact (bound i j k).trans (by omega)
+  refine ⟨reflect r s, nonzero, tw d r f, tw_zero_row d r f unit, tw_comm d r f comm,
+    fun i j k _ _ => ?_, fun i j l m => ?_⟩
+  · rw [degree]
+    exact natDegree_tw_le d r f weight i j k
+  · have equation : D2 U.γ f i j l m = s * (a i j l m).map (ρ.comp π) := by
+      unfold D2 Exists_mul_eq_hochschild_coboundary_of_discr_ne_zero.GenH2Sol.D2 pairSum
+      simpa only [c, TAlg.repr_basis_mul_basis] using localEq i j l m
+    have recover : tw d 0 U.γ = T.γ := funext fun x => funext fun y => funext (tw_tw d T.γ x y)
+    have upper := natDegree_tw_le d 0 T.γ (H_of_table d T.γ T.unit T.comm hdeg)
+    change D2 T.γ (tw d r f) i j l m = _
+    rw [← recover, ← reflect_D2 d r U.γ f upper (V_of_table d hd0 hd U.γ U.unit U.comm)
+      U.comm weight vanish comm, equation]
+    unfold a
+    rw [← reflect_map]
+    exact reverseProduct _ _ _ _ hr (natDegree_map_le.trans (hacd i j l m))
 
 end Main
 

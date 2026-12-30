@@ -39,12 +39,12 @@ theorem exists_openNormal_invariant_character (R : ClosedSubgroup G) [R.Normal]
   let K := (OpenNormalSubgroup.ker χ).toOpenSubgroup
   obtain ⟨W, hW⟩ := exists_openNormalSubgroupInClass_inter_closedSubgroup_le
     (hasOpenNormalBasisInClass_allFinite (G := G)) R K
-  refine ⟨W.1, ?_⟩
+  refine ⟨W.val, ?_⟩
   intro w hw r
-  have hmem : ((MulAut.conjNormal w r * r⁻¹ : R) : G) ∈ (W.1 : Subgroup G) := by
-    change w * r.1 * w⁻¹ * r.1⁻¹ ∈ (W.1 : Subgroup G)
-    rw [mul_assoc w r.1 w⁻¹, mul_assoc w (r.1 * w⁻¹) r.1⁻¹]
-    exact (W.1 : Subgroup G).mul_mem hw (W.1.isNormal'.conj_mem (w⁻¹) (inv_mem hw) r.1)
+  have hmem : ((MulAut.conjNormal w r * r⁻¹ : R) : G) ∈ (W.val : Subgroup G) := by
+    change w * r.val * w⁻¹ * r.val⁻¹ ∈ (W.val : Subgroup G)
+    rw [mul_assoc w r.val w⁻¹, mul_assoc w (r.val * w⁻¹) r.val⁻¹]
+    exact (W.val : Subgroup G).mul_mem hw (W.val.isNormal'.conj_mem (w⁻¹) (inv_mem hw) r.val)
   have hχ : χ (MulAut.conjNormal w r * r⁻¹) = 1 := hW hmem
   rw [map_mul, map_inv] at hχ
   exact mul_inv_eq_one.mp hχ
@@ -73,7 +73,7 @@ theorem exists_openNormal_target_invariant_character
   have hconj : MulAut.conjNormal g r = MulAut.conjNormal k (MulAut.conjNormal w r) := by
     apply Subtype.ext
     rw [← hkw]
-    change (k * w) * r.1 * (k * w)⁻¹ = k * (w * r.1 * w⁻¹) * k⁻¹
+    change (k * w) * r.val * (k * w)⁻¹ = k * (w * r.val * w⁻¹) * k⁻¹
     simp only [mul_inv_rev, mul_assoc]
   exact (congrArg χ hconj).trans ((hχ k hk _).trans (hW w hw r))
 

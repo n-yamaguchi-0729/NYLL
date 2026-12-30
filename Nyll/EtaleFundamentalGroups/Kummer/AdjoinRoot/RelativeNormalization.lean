@@ -12,12 +12,15 @@ public import Mathlib.Algebra.Group.Commute.Units
 public import Mathlib.Algebra.Module.Submodule.Lattice
 public import Mathlib.Algebra.Ring.NonZeroDivisors
 public import Mathlib.RingTheory.AdjoinRoot
+public import Mathlib.RingTheory.Flat.TorsionFree
 public import Mathlib.RingTheory.Ideal.GoingUp
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.Tactic.Ring
+import StacksFrontier.AlgebraicGeometry.SemistableReduction.CyclicCover.ChartRingRegular
+import StacksFrontier.RingTheory.Nagata.PthRoot
 
 /-!
 # Relative normalization of a standard root cover
@@ -145,10 +148,9 @@ theorem standardKummerCover_isIntegralClosure_away
     IsIntegralClosure B A T := by
   intro B T
   let x : B := AdjoinRoot.root (X ^ n - C f)
-  have hx : x ∈ nonZeroDivisors B := adjoinRoot_root_mem_nonZeroDivisors hn f hf
-  have hxpow : x ^ n = algebraMap A B f := by
-    rw [AdjoinRoot.algebraMap_eq]
-    exact adjoinRoot_root_pow n f
+  have hx : x ∈ nonZeroDivisors B := Stacks.CyclicCover.root_mem_nonZeroDivisors f hn.ne' hf
+  have hxpow : x ^ n = algebraMap A B f :=
+    Stacks.Nagata.PthRootDescent.root_pow_eq (p := n) f
   have hfB : algebraMap A B f ∈ nonZeroDivisors B :=
     hxpow ▸ pow_mem hx n
   have hinj : Function.Injective (algebraMap B T) :=
@@ -168,7 +170,8 @@ theorem standardKummerCover_isIntegralClosure_away
     (isRadical_span_adjoinRoot_root_iff_reduced_quotient hn f).mpr inferInstance
   have hclosed : IsIntegrallyClosedIn B T :=
     isIntegrallyClosedIn_away_of_radical_principal x hx hrad T
-  have : Module.Finite A B := (Polynomial.monic_X_pow_sub_C f hn.ne').finite_adjoinRoot
+  have : Module.Finite A B :=
+    @AlgebraicGeometry.standardTamelyRamifiedAlgebra_finite _ _ f _ ⟨hn.ne'⟩
   exact IsIntegralClosure.of_isIntegrallyClosedIn
 
 end EtaleFundamentalGroups.Kummer

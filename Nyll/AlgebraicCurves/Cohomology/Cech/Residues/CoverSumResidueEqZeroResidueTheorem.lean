@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_TwoChartCech_Cover_sum_residue_eq_zero_of_residueTheorem.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -23,19 +17,35 @@ public import Nyll.AlgebraicCurves.Differentials.Local.Order
 public import Nyll.AlgebraicCurves.Differentials.Residues.Basic
 public import Nyll.AlgebraicCurves.Places.Basic
 
-/-!
-# Cover sum residue eq zero of residue Theorem
--/
+public import Nyll.AlgebraicCurves.Cohomology.SerrePairing
 
-@[expose] public section
+/-! # Residues indexed by an embedding of places -/
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Cohomology.Cech.Proofs.Cover_sum_residue_eq_zero_of_residueTheorem
+public section
 
 universe u w
 
-theorem _root_.TwoChartCech.Cover.sum_residue_eq_zero_of_residueTheorem
+open AlgebraicCurve
+
+namespace TwoChartCech.Cover
+
+/-- Sum over an embedded chart family by extending the summand by zero. -/
+theorem chart_sum {ι : Type w} [Fintype ι] {V A : Type*} [AddCommMonoid A] (p : ι ↪ V)
+    (f : V → A) :
+    ∑ i, f (p i) = ∑ᶠ v, (Set.range p).indicator f v := by
+  rw [← finsum_mem_def, finsum_mem_range (f := f) p.injective, finsum_eq_sum_of_fintype]
+
+private theorem diagonal_residue_sum
+    {k F : Type u} [Field k] [Field F] [Algebra k F] [HasCanonicalLocalResidueKStar k F]
+    [∀ v : Place k F, v.DCoordGenerates] [Nontrivial Ω[F⁄k]]
+    [HasCanonicalDivisor (K := k) (F := F)] [HasPrincipalDivisors k F]
+    (h : ResidueTheorem k F) (ω : Ω[F⁄k]) (a : F) :
+    ∑ᶠ v, kaehlerResidueTerm ω (diagonalHom k F a) v = 0 := by
+  rcases eq_or_ne ω 0 with rfl | hω
+  · exact finsum_eq_zero_of_forall_eq_zero (kaehlerResidueTerm_zero_left _)
+  · simpa only [weilOfKaehler_apply] using h hω a
+
+theorem sum_residue_eq_zero_of_residueTheorem
     {k : Type u} [Field k] {F : Type u} [Field F] [Algebra k F]
     [AlgebraicCurve.HasCanonicalLocalResidueKStar k F]
     [∀ v : AlgebraicCurve.Place k F, v.DCoordGenerates] [Nontrivial Ω[F⁄k]]
@@ -50,26 +60,9 @@ theorem _root_.TwoChartCech.Cover.sum_residue_eq_zero_of_residueTheorem
     (hreg : ∀ v : AlgebraicCurve.Place k F, v ∉ Set.range p →
       AlgebraicCurve.kaehlerResidueTerm (Φ η) (AlgebraicCurve.diagonalHom k F 1) v = 0) :
     ∑ i, (Λ i).residue η = 0 := by
-  classical
-  simp_rw [hres]
-  rcases eq_or_ne (Φ η) 0 with hω | hω
-  · refine Finset.sum_eq_zero fun i _ => ?_
-    rw [hω]
-    exact AlgebraicCurve.kaehlerResidueTerm_eq_zero_of_ord_nonneg
-      (Or.inl (by rw [AlgebraicCurve.Place.differentialCoeff_zero, mul_zero]))
-  · have h : ∑ᶠ v, AlgebraicCurve.kaehlerResidueTerm (Φ η) (AlgebraicCurve.diagonalHom k F 1) v
-      = 0 := by
-      have := hRT hω (1 : F)
-      rwa [AlgebraicCurve.weilOfKaehler_apply] at this
-    have hsupp : Function.support
-        (fun v => AlgebraicCurve.kaehlerResidueTerm (Φ η) (AlgebraicCurve.diagonalHom k F 1) v) ⊆
-          ((Finset.univ.map p : Finset (AlgebraicCurve.Place k F)) : Set (AlgebraicCurve.Place k
-            F)) := by
-      intro v hv
-      rw [Finset.coe_map, Finset.coe_univ, Set.image_univ]
-      by_contra hv'
-      exact hv (hreg v hv')
-    rw [finsum_eq_sum_of_support_subset _ hsupp, Finset.sum_map] at h
-    exact h
-end AlgebraicCurves.Cohomology.Cech.Proofs.Cover_sum_residue_eq_zero_of_residueTheorem
-end ProofImplementation
+  let term := fun v => kaehlerResidueTerm (Φ η) (diagonalHom k F 1) v
+  refine (Finset.sum_congr rfl (fun i _ => hres i η)).trans ((chart_sum p term).trans ?_)
+  exact (finsum_congr fun v => Set.indicator_apply_eq_self.mpr (hreg v)).trans
+    (diagonal_residue_sum hRT (Φ η) 1)
+
+end TwoChartCech.Cover

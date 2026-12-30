@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.Pi1.FiniteEtale.GaloisCategory
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.GaloisCategory
 public import Nyll.SchemeTheory.Divisors.ArithmeticBoundary
 
 /-!
@@ -39,8 +39,8 @@ def HasGeometricallyIntegralGenericComponentsAfterGaloisCovers
     [IsIntegral X] [IsIntegral S]
     (D : EffectiveCartierDivisor X) (p : X ⟶ S) : Prop :=
   ∀ (Y : FiniteEtale X), CategoryTheory.PreGaloisCategory.IsGalois Y →
-    ∀ (Z : Set (D.1.comap Y.hom).subscheme)
-      (hZ : Z ∈ irreducibleComponents (D.1.comap Y.hom).subscheme),
+    ∀ (Z : Set (D.val.comap Y.hom).subscheme)
+      (hZ : Z ∈ irreducibleComponents (D.val.comap Y.hom).subscheme),
       GeometricallyIntegral
         ((D.pulledBackComponentToBase p Y Z hZ).fiberToSpecResidueField
           (genericPoint S))

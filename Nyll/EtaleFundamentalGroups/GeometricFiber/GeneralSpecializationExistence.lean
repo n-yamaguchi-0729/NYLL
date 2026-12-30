@@ -6,22 +6,23 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
-public import Nyll.EtaleFundamentalGroups.GeometricFiber.CompletionColimitFamilySpecialization
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FiniteEtaleProperFiniteCase
+public import Nyll.SchemeTheory.FiniteEtale.ClopenFull
+public import Nyll.SchemeTheory.FiniteEtale.Basic
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.DVRCompletionSpecialization
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperCompleteGeometricSpecialization
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.FamilySpecializationValuation
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.SpecializationSpecifiedLift
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.NoetherianSpecializationExistence
-public import Mathlib.Algebra.Ring.ULift
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.NeighborhoodsStalksPoints.StalksTestMaps
 
 /-!
 # Specialization existence over an arbitrary base scheme
 
-The actual valuation family of the chosen geometric specialization has a
-strict henselian local base. Its constructed completion colimit supplies
-specialization, and the actual valuation-fiber comparisons transport that
-map and its path to the original geometric fibers. The triangle remains
-on the original total space. Only the two specified fibers need be
-connected; no Noetherian condition is imposed on the original base.
+The chosen valuation family has a strictly henselian local base. The
+proper henselian comparison gives specialization over that ring. The
+cartesian comparisons then transport the path and the triangle to the
+original total space.
 -/
 
 @[expose] public section
@@ -38,6 +39,76 @@ universe u
 attribute [local instance] FiniteEtale.finiteEtaleOverCategory
   FiniteEtale.finiteEtaleHasPullbacksAlong
   FiniteEtale.finiteEtaleIsStableUnderBaseChangeAlong
+
+/-- Two specified connected geometric fibers suffice for specialization
+over an arbitrary strict henselian local base. The map, geometric points,
+path, and triangle to the original total space are constructed. -/
+theorem exists_henselianSpecialization_of_connectedFibers
+    (A : Type u) [CommRing A] [HenselianLocalRing A]
+    [IsSepClosed (ResidueField A)]
+    {X S : Scheme.{u}} (f : X ⟶ S) [IsProper f]
+    (p : Spec (CommRingCat.of A) ⟶ S)
+    {K k : Type u} [Field K] [Field k] [IsSepClosed k]
+    (ψ : A →+* K) (o : ResidueField A →+* k)
+    (hgeneric : ConnectedSpace ↥(pullback
+      (Spec.map (CommRingCat.ofHom ψ)) (pullback.fst p f)))
+    (hspecial : ConnectedSpace ↥(pullback
+      (Spec.map (CommRingCat.ofHom (o.comp (residue A)))) (pullback.fst p f))) :
+    let g := pullback.fst p f
+    let γ := Spec.map (CommRingCat.ofHom ψ)
+    let δ := Spec.map (CommRingCat.ofHom (o.comp (residue A)))
+    ∃ (Ωη : Type u) (_ : Field Ωη) (_ : IsAlgClosed Ωη)
+      (Ωs : Type u) (_ : Field Ωs) (_ : IsAlgClosed Ωs)
+      (xη : Spec (.of Ωη) ⟶ pullback γ g) (xs : Spec (.of Ωs) ⟶ pullback δ g)
+      (τ : FiniteEtale.fiber (xη ≫ (pullback.snd γ g ≫ pullback.snd p f)) ≅
+        FiniteEtale.fiber (xs ≫ (pullback.snd δ g ≫ pullback.snd p f)))
+      (sp : π₁ᵉᵗ(xη) →ₜ* π₁ᵉᵗ(xs)),
+      ∀ a, fundamentalGroupHom (pullback.snd δ g ≫ pullback.snd p f) xs (sp a) =
+        continuousConjAut τ
+          (fundamentalGroupHom (pullback.snd γ g ≫ pullback.snd p f) xη a) := by
+  intro g γ δ
+  let qη := pullbackSymmetry g γ
+  let qs := pullbackSymmetry g δ
+  let : (FiniteEtale.pullback qη.hom).IsEquivalence :=
+    by
+      have : (finiteEtaleBaseChange qη.hom).IsEquivalence :=
+        isEquivalence_finiteEtaleBaseChange_of_isIso qη.hom
+      unfold FiniteEtale.pullback
+      infer_instance
+  let : (FiniteEtale.pullback qs.hom).IsEquivalence :=
+    by
+      have : (finiteEtaleBaseChange qs.hom).IsEquivalence :=
+        isEquivalence_finiteEtaleBaseChange_of_isIso qs.hom
+      unfold FiniteEtale.pullback
+      infer_instance
+  let : ConnectedSpace ↥(pullback g γ) :=
+    (FiniteEtale.connectedSpace_iff_of_pullback_full qη.hom).mpr hgeneric
+  let : ConnectedSpace ↥(pullback g δ) :=
+    (FiniteEtale.connectedSpace_iff_of_pullback_full qs.hom).mpr hspecial
+  have hδ : δ = Spec.map (CommRingCat.ofHom o) ≫
+      Spec.map (CommRingCat.ofHom (residue A)) :=
+    Spec.map_comp (CommRingCat.ofHom (residue A)) (CommRingCat.ofHom o)
+  let : (FiniteEtale.pullback (pullback.fst g δ)).IsEquivalence :=
+    pullback_geometricClosedFiber_isEquivalence_of_henselianRing A g δ o hδ
+      (.of_hasPullback g δ)
+  let : ConnectedSpace ↥(pullback p f) :=
+    (FiniteEtale.connectedSpace_iff_of_pullback_full (pullback.fst g δ)).mp
+      inferInstance
+  let yη := Classical.choice (inferInstance : Nonempty ↥(pullback g γ))
+  let ys := Classical.choice (inferInstance : Nonempty ↥(pullback g δ))
+  let xη := (pullback g γ).algClosedPointHom yη
+  let xs := (pullback g δ).algClosedPointHom ys
+  obtain ⟨τ⟩ := nonempty_fiber_iso (xη ≫ pullback.fst g γ) (xs ≫ pullback.fst g δ)
+  obtain ⟨τ', sp, hsp⟩ := transportSpecializationThroughFiberComparisons
+    qη.hom qs.hom (pullback.fst g γ) (pullback.fst g δ)
+    (pullback.snd γ g ≫ pullback.snd p f) (pullback.snd δ g ≫ pullback.snd p f)
+    (pullback.snd p f) (by dsimp only [qη]; rw [pullbackSymmetry_hom_comp_snd_assoc])
+    (by dsimp only [qs]; rw [pullbackSymmetry_hom_comp_snd_assoc]) xη xs τ
+    (properCompleteGeometricSpecializationHom A g δ o hδ γ xη xs τ)
+    (properCompleteGeometricSpecializationHom_triangle A g δ o hδ γ xη xs τ)
+  exact ⟨AlgebraicClosure ((pullback g γ).residueField yη), inferInstance, inferInstance,
+    AlgebraicClosure ((pullback g δ).residueField ys), inferInstance, inferInstance,
+    xη ≫ qη.hom, xs ≫ qs.hom, τ', sp, hsp⟩
 
 /-- A chosen geometric specialization over an arbitrary base gives a
 continuous map on the two connected geometric fibers, with constructed
@@ -70,20 +141,19 @@ theorem exists_familySpecialization_of_connectedFibers
   obtain ⟨qη, qs, _, _, hηtri, hηiso, _, hstri, _, _, hseq, _⟩ := hdata
   have : IsIso qη := hηiso
   have : (FiniteEtale.pullback qη).IsEquivalence :=
-    (MorphismProperty.Over.pullbackIso
-      (@IsFiniteEtale : MorphismProperty Scheme.{u}) ⊤ (asIso qη).symm).isEquivalence_functor
+    by
+      have : (finiteEtaleBaseChange qη).IsEquivalence :=
+        isEquivalence_finiteEtaleBaseChange_of_isIso qη
+      unfold FiniteEtale.pullback
+      infer_instance
   have : (FiniteEtale.pullback qs).IsEquivalence := hseq
   have hgenericV : ConnectedSpace ↥(pullback γ g) :=
-    (FiniteEtale.connectedSpace_iff_of_pullback_isEquivalence qη).mpr hgeneric
+    (FiniteEtale.connectedSpace_iff_of_pullback_full qη).mpr hgeneric
   have hspecialV : ConnectedSpace ↥(pullback δ g) :=
-    (FiniteEtale.connectedSpace_iff_of_pullback_isEquivalence qs).mpr hspecial
-  let : Algebra (ULift.{u} ℤ) V :=
-    ((algebraMap ℤ V).comp (ULift.ringEquiv (R := ℤ)).toRingHom).toAlgebra
-  have : IsNoetherianRing (ULift.{u} ℤ) :=
-    isNoetherianRing_of_ringEquiv ℤ (ULift.ringEquiv (R := ℤ)).symm
+    (FiniteEtale.connectedSpace_iff_of_pullback_full qs).mpr hspecial
   obtain ⟨Ωη, hΩη, hΩηc, Ωs, hΩs, hΩsc, xη, xs, τ, sp, hsp⟩ :=
-    exists_completionColimitSpecialization_of_connectedFibers
-      (ULift.{u} ℤ) V f p (algebraMap V kt) o hgenericV hspecialV
+    exists_henselianSpecialization_of_connectedFibers
+      V f p (algebraMap V kt) o hgenericV hspecialV
   let jη := pullback.snd γ g ≫ pullback.snd p f
   let js := pullback.snd δ g ≫ pullback.snd p f
   have hη' : qη ≫ pullback.snd t f = jη ≫ 𝟙 X :=
@@ -148,7 +218,7 @@ theorem exists_generalFamilySpecialization_of_connectedFibers
   have : (FiniteEtale.pullback q).IsEquivalence :=
     pullback_familyGeometricFiberMap_isEquivalence f f (𝟙 X) (𝟙 S) hid t' t ι ht hcart
   have hgeneric' : ConnectedSpace ↥(pullback t' f) :=
-    (FiniteEtale.connectedSpace_iff_of_pullback_isEquivalence q).mpr hgeneric
+    (FiniteEtale.connectedSpace_iff_of_pullback_full q).mpr hgeneric
   obtain ⟨Ωη, hΩη, hΩηc, Ωs, hΩs, hΩsc, xη, xs, τ, sp, hsp⟩ :=
     exists_familySpecialization_of_specializes_of_connectedFibers
       f s t' h' hgeneric' hspecial
@@ -157,9 +227,11 @@ theorem exists_generalFamilySpecialization_of_connectedFibers
   have hs : (𝟙 (pullback s f)) ≫ pullback.snd s f = pullback.snd s f ≫ 𝟙 X := by
     rw [Category.id_comp, Category.comp_id]
   have : (FiniteEtale.pullback (𝟙 (pullback s f))).IsEquivalence :=
-    (MorphismProperty.Over.pullbackIso
-      (@IsFiniteEtale : MorphismProperty Scheme.{u}) ⊤
-      (Iso.refl (pullback s f))).isEquivalence_functor
+    by
+      have : (finiteEtaleBaseChange (𝟙 (pullback s f))).IsEquivalence :=
+        isEquivalence_finiteEtaleBaseChange_of_isIso (𝟙 (pullback s f))
+      unfold FiniteEtale.pullback
+      infer_instance
   obtain ⟨τ', sp', hsp'⟩ := transportSpecializationThroughFiberComparisons
     q (𝟙 (pullback s f)) (pullback.snd t' f) (pullback.snd s f)
     (pullback.snd t f) (pullback.snd s f) (𝟙 X) hq hs xη xs τ sp hsp

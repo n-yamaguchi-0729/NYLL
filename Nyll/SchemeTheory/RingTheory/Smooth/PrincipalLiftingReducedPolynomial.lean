@@ -27,6 +27,89 @@ noncomputable section
 
 namespace MvPolynomial
 
+private theorem exists_reducedCoefficientMap
+    {R n m k : Type*} [CommRing R] [Fintype m] (π : R) (f : m → MvPolynomial n R)
+    (A : k → MvPolynomial n R) (H : k → m → m → MvPolynomial n R)
+    (g : k → m → MvPolynomial n R) (t : k) :
+    let I₀ : Ideal (MvPolynomial n R) := Ideal.span (Set.range f) ⊔ Ideal.span {C π}
+    let C₀ := MvPolynomial n R ⧸ I₀
+    let S := Localization.Away (Ideal.Quotient.mk I₀ (A t))
+    let J₀ : Ideal (MvPolynomial (n ⊕ m) R) :=
+      principalLiftingIdeal π f A H g ⊔ Ideal.span {C π}
+    let D₀ := MvPolynomial (n ⊕ m) R ⧸ J₀
+    let E := Localization.Away (Ideal.Quotient.mk J₀ (rename Sum.inl (A t)))
+    let η := (IsScalarTower.toAlgHom R C₀ S).comp (Ideal.Quotient.mkₐ R I₀)
+    let δ := (IsScalarTower.toAlgHom R D₀ E).comp (Ideal.Quotient.mkₐ R J₀)
+    ∃ α : S →ₐ[R] E, (∀ p, α (η p) = δ (rename Sum.inl p)) ∧
+      ∀ s j, aevalTower α (fun i : m => δ (X (Sum.inr i)))
+        (linearSyzygyRelation (fun u => η (A u)) (fun u i l => η (H u i l)) s j) = 0 := by
+  intro I₀ C₀ S J₀ D₀ E η δ
+  let q₀ : MvPolynomial n R →ₐ[R] C₀ := Ideal.Quotient.mkₐ R I₀
+  let A' : k → S := fun s => η (A s)
+  let H' : k → m → m → S := fun s j l => η (H s j l)
+  let qD : MvPolynomial (n ⊕ m) R →ₐ[R] D₀ := Ideal.Quotient.mkₐ R J₀
+  let lD : D₀ →ₐ[R] E := IsScalarTower.toAlgHom R D₀ E
+  have hδπ : δ (C π) = 0 := by
+    have hh : qD (C π) = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr
+      ((show Ideal.span {C π} ≤ J₀ from le_sup_right)
+        (Ideal.subset_span (Set.mem_singleton _)))
+    change lD (qD (C π)) = 0
+    rw [hh, map_zero]
+  have hδrel (j : m) : δ (principalLiftingRelation π f j) = 0 := by
+    have hh : qD (principalLiftingRelation π f j) = 0 :=
+      Ideal.Quotient.eq_zero_iff_mem.mpr
+        ((show Ideal.span (Set.range (principalLiftingRelation π f)) ≤ J₀ from
+          le_trans le_sup_left le_sup_left) (Ideal.subset_span ⟨j, rfl⟩))
+    change lD (qD (principalLiftingRelation π f j)) = 0
+    rw [hh, map_zero]
+  have hδsyzygy (s : k) (j : m) : δ (principalLiftingSyzygy π A H g s j) = 0 := by
+    have hh : qD (principalLiftingSyzygy π A H g s j) = 0 :=
+      Ideal.Quotient.eq_zero_iff_mem.mpr
+        ((show Ideal.span (Set.range fun p : k × m =>
+            principalLiftingSyzygy π A H g p.1 p.2) ≤ J₀ from
+          le_trans le_sup_right le_sup_left) (Ideal.subset_span ⟨(s, j), rfl⟩))
+    change lD (qD (principalLiftingSyzygy π A H g s j)) = 0
+    rw [hh, map_zero]
+  let ψ : MvPolynomial n R →ₐ[R] E := δ.comp (rename Sum.inl)
+  have hψf (j : m) : ψ (f j) = 0 := by
+    have hh := hδrel j
+    rw [principalLiftingRelation, map_sub, map_mul, hδπ, zero_mul, sub_zero] at hh
+    exact hh
+  have hψπ : ψ (C π) = 0 := by
+    change δ (rename Sum.inl (C π)) = 0
+    rw [rename_C, hδπ]
+  have hIψ : I₀ ≤ RingHom.ker ψ.toRingHom := by
+    apply sup_le
+    · apply Ideal.span_le.mpr
+      rintro _ ⟨j, rfl⟩
+      exact hψf j
+    · apply Ideal.span_le.mpr
+      rintro x hx
+      obtain rfl := Set.mem_singleton_iff.mp hx
+      exact hψπ
+  let α₀ : C₀ →ₐ[R] E := Ideal.Quotient.liftₐ I₀ ψ (fun p hp => hIψ hp)
+  have hα₀ (p : MvPolynomial n R) : α₀ (q₀ p) = δ (rename Sum.inl p) := rfl
+  have hαA : IsUnit (α₀ (Ideal.Quotient.mk I₀ (A t))) := by
+    change IsUnit (α₀ (q₀ (A t)))
+    rw [hα₀]
+    exact IsLocalization.Away.algebraMap_isUnit
+      (Ideal.Quotient.mk J₀ (rename Sum.inl (A t)))
+  let α : S →ₐ[R] E :=
+    IsLocalization.Away.liftAlgHom (Ideal.Quotient.mk I₀ (A t)) hαA
+  have hαη (p : MvPolynomial n R) : α (η p) = δ (rename Sum.inl p) := by
+    change α (algebraMap C₀ S (q₀ p)) = δ (rename Sum.inl p)
+    have hlift : α (algebraMap C₀ S (q₀ p)) = α₀ (q₀ p) :=
+      IsLocalization.Away.lift_eq (Ideal.Quotient.mk I₀ (A t)) hαA (q₀ p)
+    exact hlift.trans (hα₀ p)
+  let ζ : m → E := fun j => δ (X (Sum.inr j))
+  let θ : MvPolynomial m S →ₐ[R] E := aevalTower α ζ
+  refine ⟨α, hαη, fun s j => ?_⟩
+  have hh := hδsyzygy s j
+  simp only [principalLiftingSyzygy, map_sub, map_mul, map_sum, hδπ,
+    zero_mul, sub_zero] at hh
+  simpa only [θ, linearSyzygyRelation, map_sub, map_mul, map_sum,
+    aevalTower_C, aevalTower_X, A', H', hαη, ζ] using hh
+
 /-- The actual reduced full lifting algebra, localized at the chosen parameter,
 is a polynomial algebra over the corresponding localized original relation
 quotient. All coefficient compatibility and comparison maps are constructed. -/
@@ -166,66 +249,9 @@ theorem exists_principalLifting_reduced_polynomial_equiv
     IsLocalization.Away.liftAlgHom (Ideal.Quotient.mk J₀ (rename Sum.inl (A t))) hβA
   have hF (x : D₀) : F (lD x) = βZ x :=
     IsLocalization.Away.lift_eq (Ideal.Quotient.mk J₀ (rename Sum.inl (A t))) hβA x
-  have hδπ : δ (C π) = 0 := by
-    have hh : qD (C π) = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr
-      ((show Ideal.span {C π} ≤ J₀ from le_sup_right)
-        (Ideal.subset_span (Set.mem_singleton _)))
-    change lD (qD (C π)) = 0
-    rw [hh, map_zero]
-  have hδrel (j : m) : δ (principalLiftingRelation π f j) = 0 := by
-    have hh : qD (principalLiftingRelation π f j) = 0 :=
-      Ideal.Quotient.eq_zero_iff_mem.mpr
-        ((show Ideal.span (Set.range (principalLiftingRelation π f)) ≤ J₀ from
-          le_trans le_sup_left le_sup_left) (Ideal.subset_span ⟨j, rfl⟩))
-    change lD (qD (principalLiftingRelation π f j)) = 0
-    rw [hh, map_zero]
-  have hδsyzygy (s : k) (j : m) : δ (principalLiftingSyzygy π A H g s j) = 0 := by
-    have hh : qD (principalLiftingSyzygy π A H g s j) = 0 :=
-      Ideal.Quotient.eq_zero_iff_mem.mpr
-        ((show Ideal.span (Set.range fun p : k × m =>
-            principalLiftingSyzygy π A H g p.1 p.2) ≤ J₀ from
-          le_trans le_sup_right le_sup_left) (Ideal.subset_span ⟨(s, j), rfl⟩))
-    change lD (qD (principalLiftingSyzygy π A H g s j)) = 0
-    rw [hh, map_zero]
-  let ψ : MvPolynomial n R →ₐ[R] E := δ.comp (rename Sum.inl)
-  have hψf (j : m) : ψ (f j) = 0 := by
-    have hh := hδrel j
-    rw [principalLiftingRelation, map_sub, map_mul, hδπ, zero_mul, sub_zero] at hh
-    exact hh
-  have hψπ : ψ (C π) = 0 := by
-    change δ (rename Sum.inl (C π)) = 0
-    rw [rename_C, hδπ]
-  have hIψ : I₀ ≤ RingHom.ker ψ.toRingHom := by
-    apply sup_le
-    · apply Ideal.span_le.mpr
-      rintro _ ⟨j, rfl⟩
-      exact hψf j
-    · apply Ideal.span_le.mpr
-      rintro x hx
-      obtain rfl := Set.mem_singleton_iff.mp hx
-      exact hψπ
-  let α₀ : C₀ →ₐ[R] E := Ideal.Quotient.liftₐ I₀ ψ (fun p hp => hIψ hp)
-  have hα₀ (p : MvPolynomial n R) : α₀ (q₀ p) = δ (rename Sum.inl p) := rfl
-  have hαA : IsUnit (α₀ (Ideal.Quotient.mk I₀ (A t))) := by
-    change IsUnit (α₀ (q₀ (A t)))
-    rw [hα₀]
-    exact IsLocalization.Away.algebraMap_isUnit
-      (Ideal.Quotient.mk J₀ (rename Sum.inl (A t)))
-  let α : S →ₐ[R] E :=
-    IsLocalization.Away.liftAlgHom (Ideal.Quotient.mk I₀ (A t)) hαA
-  have hαη (p : MvPolynomial n R) : α (η p) = δ (rename Sum.inl p) := by
-    change α (algebraMap C₀ S (q₀ p)) = δ (rename Sum.inl p)
-    have hlift : α (algebraMap C₀ S (q₀ p)) = α₀ (q₀ p) :=
-      IsLocalization.Away.lift_eq (Ideal.Quotient.mk I₀ (A t)) hαA (q₀ p)
-    exact hlift.trans (hα₀ p)
+  obtain ⟨α, hαη, hθ⟩ := exists_reducedCoefficientMap π f A H g t
   let ζ : m → E := fun j => δ (X (Sum.inr j))
   let θ : MvPolynomial m S →ₐ[R] E := aevalTower α ζ
-  have hθ (s : k) (j : m) : θ (linearSyzygyRelation A' H' s j) = 0 := by
-    have hh := hδsyzygy s j
-    simp only [principalLiftingSyzygy, map_sub, map_mul, map_sum, hδπ,
-      zero_mul, sub_zero] at hh
-    simpa only [θ, linearSyzygyRelation, map_sub, map_mul, map_sum,
-      aevalTower_C, aevalTower_X, A', H', hαη, ζ] using hh
   let G : Z →ₐ[R] E := Ideal.Quotient.liftₐ K θ (by
     change K ≤ RingHom.ker θ.toRingHom
     apply Ideal.span_le.mpr

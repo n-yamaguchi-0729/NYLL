@@ -43,7 +43,7 @@ theorem fieldHom_finite_and_card_le
     (K : Type v) [Field K] [Algebra R K] :
     Finite (P.Ring →ₐ[R] K) ∧ Nat.card (P.Ring →ₐ[R] K) ≤ P.f.natDegree := by
   let ι : (P.Ring →ₐ[R] K) → P.f.rootSet K := fun φ =>
-    ⟨(P.homEquiv φ).1, P.monic_f.mem_rootSet.mpr (P.homEquiv φ).2.1⟩
+    ⟨(P.homEquiv φ).val, P.monic_f.mem_rootSet.mpr (P.homEquiv φ).property.1⟩
   have hι : Function.Injective ι := by
     intro φ ψ h
     apply P.homEquiv.injective

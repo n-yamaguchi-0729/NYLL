@@ -17,6 +17,7 @@ public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Basic
 public import Mathlib.CategoryTheory.Sites.LeftExact
 public import Mathlib.Tactic.Choose
 public import Mathlib.Tactic.Ring
+import StacksFrontier.AlgebraicGeometry.Scheme.QuasiCoherent.BasicOpenUnionSections
 
 /-!
 # Actual compatible numerators for a projective local section
@@ -33,6 +34,8 @@ Every numerator is an actual section of the original module sheaf.
 The compatibility and the exponents are conclusions of the construction.
 -/
 
+open Stacks.AlgebraicGeometry.ProjPolyChart (X_mem_one)
+
 @[expose] public section
 
 noncomputable section
@@ -44,17 +47,11 @@ open CategoryTheory TopologicalSpace
 namespace AlgebraicGeometry.ProjSpace
 
 open Scheme.Modules Scheme.Modules.GlueOfCocycle
+open _root_.Stacks.AlgebraicGeometry.BasicOpenUnion (res_res)
 
 private abbrev res {X : Scheme.{u}} (F : X.Modules) {V W : X.Opens}
     (h : W ≤ V) : Γ(F, V) →+ Γ(F, W) :=
   (F.presheaf.map (homOfLE h).op).hom
-
-private theorem res_res {X : Scheme.{u}} (F : X.Modules)
-    {U V W : X.Opens} (hVU : V ≤ U) (hWV : W ≤ V) (s : Γ(F, U)) :
-    res F hWV (res F hVU s) = res F (hWV.trans hVU) s := by
-  change (F.presheaf.map (homOfLE hVU).op ≫ F.presheaf.map (homOfLE hWV).op) s = _
-  rw [← CategoryTheory.Functor.map_comp]
-  rfl
 
 private theorem res_smul {X : Scheme.{u}} (F : X.Modules)
     {V W : X.Opens} (h : W ≤ V) (r : Γ(X, V)) (s : Γ(F, V)) :

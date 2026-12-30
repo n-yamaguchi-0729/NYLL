@@ -7,7 +7,9 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.SchemeTheory.FiniteEtale.Algebra.JacobsonConservativity
-public import Nyll.SchemeTheory.FiniteEtale.Algebra.JacobsonRigidity
+public import Mathlib.RingTheory.Unramified.Finite
+public import Mathlib.RingTheory.Jacobson.Ideal
+import StacksFrontier.RingTheory.Henselian.UnramifiedAlgHomExt
 public import Nyll.SchemeTheory.RingTheory.IntegralClosure.JacobsonIntegral
 public import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 public import Mathlib.RingTheory.Etale.Finite
@@ -44,9 +46,8 @@ theorem baseChange_injective_of_le_jacobson
     Function.Injective (fun f : A →ₐ[R] B ↦
       Algebra.TensorProduct.map (.id (R ⧸ I) (R ⧸ I)) f) := by
   intro f g hfg
-  apply comp_injective_of_le_jacobson (I.map (algebraMap R B))
-    (Ideal.map_le_jacobson_bot_of_isIntegral hI)
-  apply AlgHom.ext
+  apply Stacks.Henselian.FiniteEtaleEquivalence.algHom_ext_of_le_jacobson R
+    (I := I.map (algebraMap R B)) (Ideal.map_le_jacobson_bot_of_isIntegral hI)
   intro a
   let e := Algebra.TensorProduct.quotIdealMapEquivQuotTensor B I
   apply e.injective

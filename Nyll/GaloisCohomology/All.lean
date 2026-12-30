@@ -15,6 +15,14 @@ public import Nyll.GaloisCohomology.ProP.All
 public import Nyll.GaloisCohomology.ProfiniteIntegers.All
 public import Nyll.GaloisCohomology.Topology.All
 public import Nyll.GaloisCohomology.FormalHilbert90.All
+public import Nyll.GaloisCohomology.Dimension.All
+public import Nyll.GaloisCohomology.ClosedShapiro.All
+public import Nyll.GaloisCohomology.FiniteQuotientCohomology.All
+public import Nyll.GaloisCohomology.HilbertianFields.All
+public import Nyll.GaloisCohomology.HilbertianFields.Galois.Specialization.IntegralOrbit
+public import Nyll.GaloisCohomology.ProfiniteIntegers.DegreeSplitting
+public import Nyll.GaloisCohomology.ProfiniteIntegers.DegreeZeroSequence
+public import Nyll.GaloisCohomology.ProfiniteIntegers.QuotientSequence
 
 /-!
 # Galois cohomology

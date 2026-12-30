@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Generators
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
 public import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.CategoryTheory.Functor.EpiMono
+import StacksFrontier.Algebra.Category.ModuleCat.Sheaf.FiniteTypeExtension
 
 /-!
 # Finite type passes to actual epimorphic quotients
@@ -37,27 +38,8 @@ variable {C : Type u} [Category.{v} C] [HasBinaryProducts C]
 /-- An epimorphic quotient of a finite-type sheaf of modules is finite type. -/
 theorem isFiniteType_of_epi {M N : SheafOfModules.{u} R}
     (f : M ⟶ N) [Epi f] [M.IsFiniteType] : N.IsFiniteType := by
-  obtain ⟨p, hp⟩ := IsFiniteType.exists_localGeneratorsData M
-  have hfOver : ∀ X : C, Epi (f.over X) := by
-    intro X
-    have : (overFunctor R X).PreservesEpimorphisms :=
-      Functor.preservesEpimorphisms_of_adjunction (overPushforwardOverAdj (R := R) X)
-    exact Functor.map_epi (overFunctor R X) f
-  let q : N.LocalGeneratorsData :=
-    { I := p.I
-      X := p.X
-      coversTop := p.coversTop
-      generators i := (p.generators i).ofEpi (f.over (p.X i)) }
-  have hq : q.IsFiniteType := by
-    constructor
-    intro i
-    have : (p.generators i).IsFiniteType := hp.isFiniteType i
-    exact inferInstanceAs ((p.generators i).ofEpi (f.over (p.X i))).IsFiniteType
-  exact ⟨⟨q, hq⟩⟩
-
-/-- Finite type is transported along an actual isomorphism. -/
-theorem isFiniteType_of_iso {M N : SheafOfModules.{u} R}
-    (e : M ≅ N) [M.IsFiniteType] : N.IsFiniteType :=
-  isFiniteType_of_epi e.hom
+  have : ∀ X : C, PreservesColimitsOfSize.{u, u} (overFunctor.{u} R X) := fun X =>
+    (overPushforwardOverAdj (R := R) X).leftAdjoint_preservesColimits
+  exact Stacks.SheafOfModules.isFiniteType_of_epi f inferInstance
 
 end SheafOfModules

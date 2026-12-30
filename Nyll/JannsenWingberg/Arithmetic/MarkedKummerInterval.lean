@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -163,10 +163,10 @@ wild subgroup fixing this field, and the returned quotient uses the same Kummer 
 theorem exists_padic_markedKummerInterval
     (Q : Ideal N) [Q.IsMaximal] (eT : T ≃ₜ* PadicTameQuotient p Q)
     (s : T →ₜ* Gp)
-    (hs : ((ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp
+    (hs : ((ContinuousMonoidHom.ofClass eT.symm).comp
       (padicTameProjection p Q)).comp s = ContinuousMonoidHom.id T)
     (J : OpenNormalSubgroup T) :
-    let π := (ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp (padicTameProjection p Q)
+    let π := (ContinuousMonoidHom.ofClass eT.symm).comp (padicTameProjection p Q)
     let U := (markedPreimage π J).toOpenSubgroup
     let E := IntermediateField.fixedField U.toSubgroup
     ∀ (hFinite : FiniteDimensional Kp E) (_ : E.fixingSubgroup = U.toSubgroup),
@@ -239,7 +239,7 @@ theorem exists_padicFiniteExtension_markedKummerInterval
     let TK := LocalTame.TameQuotient 𝒪[K] K (SeparableClosure K) QK
     ∀ (eT : TamePresentation.Carrier q ≃ₜ* TK)
       (s : TamePresentation.Carrier q →ₜ* Gal(SeparableClosure K/K)),
-      let π := (ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp
+      let π := (ContinuousMonoidHom.ofClass eT.symm).comp
         (LocalTame.projection 𝒪[K] K (SeparableClosure K) QK)
       ∀ (hs : π.comp s = ContinuousMonoidHom.id (TamePresentation.Carrier q))
         (J : OpenNormalSubgroup (TamePresentation.Carrier q)),
@@ -327,9 +327,9 @@ theorem exists_padicFiniteExtension_markedKummerHyperbolicComplement (hp2 : p �
     let TK := LocalTame.TameQuotient 𝒪[K] K (SeparableClosure K) QK
     ∀ (eT : TamePresentation.Carrier (p ^ f) ≃ₜ* TK),
       (LocalTame.degree 𝒪[K] K (SeparableClosure K) QK).comp
-          (ContinuousMonoidHom.toContinuousMonoidHom eT) = TamePresentation.degree (p ^ f) →
+          (ContinuousMonoidHom.ofClass eT) = TamePresentation.degree (p ^ f) →
       ∀ (s : TamePresentation.Carrier (p ^ f) →ₜ* Gal(SeparableClosure K/K)),
-        let π := (ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp
+        let π := (ContinuousMonoidHom.ofClass eT.symm).comp
           (LocalTame.projection 𝒪[K] K (SeparableClosure K) QK)
         ∀ (hs : π.comp s = ContinuousMonoidHom.id (TamePresentation.Carrier (p ^ f)))
           (J : OpenNormalSubgroup (TamePresentation.Carrier (p ^ f))),
@@ -368,7 +368,7 @@ theorem exists_padicFiniteExtension_markedKummerHyperbolicComplement (hp2 : p �
                   (eK : Additive (PowerClassGroup E n) ≃ₗ[R] H),
                   (∀ x : Eˣ, primitiveKummerClassOfCharacter E p hζE
                     (continuousH1ZModRestriction (p := p)
-                      (ContinuousMonoidHom.toContinuousMonoidHom A)
+                      (ContinuousMonoidHom.ofClass A)
                       (eK (Additive.ofMul (powerClass E n x)))) =
                     separableKummerH1Class E n
                       (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero) x) →

@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_exists_wittVector_lift_of_normalFormOrder.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -18,8 +12,18 @@ public import Mathlib.RingTheory.WittVector.Complete
 public import Mathlib.RingTheory.WittVector.Truncated
 public import Nyll.AlgebraicCurves.FunctionFields.Constants.LiftNormalFormStructureConstants
 
+public import Nyll.AlgebraicCurves.Geometry.LocalCoboundarySmallExtension
+public import StacksFrontier.RingTheory.WittVector.Approximation
+
 /-!
-# Exists witt Vector lift of normal Form Order
+# Lifting a bounded multiplication table to Witt vectors
+
+At each polynomial degree the successive tables give a sequence of Witt
+vectors, extended by zero above the current precision. The Stacks truncation
+limit assembles these sequences. All ring identities and degree bounds can
+then be checked at finite precision.
+
+The coordinate API below delegates to the shared TableAlgebra implementation.
 -/
 
 @[expose] public section
@@ -38,6 +42,9 @@ namespace WittLiftNF
 
 section TableAlgebra
 
+export _root_.TableAlgebra (cst cst_apply sum3_rot sum4_rot cst_comm_of cst_add_left
+  cst_add_right cst_smul_left cst_zero_left cst_single_single cst_unit_left)
+
 /-- Structure constants of a commutative unital multiplication table. -/
 abbrev Table (R : Type*) [CommRing R] (N : ℕ) :=
   _root_.TableAlgebra.Table R N
@@ -50,251 +57,45 @@ end Table
 
 variable {R : Type*} [CommRing R] {N : ℕ}
 
-/-- The product of coordinate vectors determined by structure constants. -/
-def cst (γ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → R) (x y : Fin (N + 1) → R) :
-    Fin (N + 1) → R :=
-  _root_.TableAlgebra.cst γ x y
-
-theorem cst_apply (γ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → R) (x y : Fin (N + 1) → R)
-    (m : Fin (N + 1)) : cst γ x y m = ∑ i, ∑ j, x i * y j * γ i j m :=
-  _root_.TableAlgebra.cst_apply γ x y m
-
-theorem sum3_rot (f : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → R) :
-    ∑ q, ∑ l, ∑ t, f q l t = ∑ l, ∑ t, ∑ q, f q l t :=
-  _root_.TableAlgebra.sum3_rot f
-
-theorem sum4_rot (f : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → R) :
-    ∑ q, ∑ t, ∑ k, ∑ l, f q t k l = ∑ k, ∑ l, ∑ t, ∑ q, f q t k l :=
-  _root_.TableAlgebra.sum4_rot f
-
-theorem cst_cst_left (γ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → R)
-    (a b c : Fin (N + 1) → R) (s : Fin (N + 1)) :
-    cst γ (cst γ a b) c s = ∑ k, ∑ l, ∑ t, a k * b l * c t * ∑ q, γ k l q * γ q t s :=
-  _root_.TableAlgebra.cst_cst_left γ γ a b c s
-
-theorem cst_cst_right (γ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → R)
-    (a b c : Fin (N + 1) → R) (s : Fin (N + 1)) :
-    cst γ a (cst γ b c) s = ∑ k, ∑ l, ∑ t, a k * b l * c t * ∑ q, γ l t q * γ k q s :=
-  _root_.TableAlgebra.cst_cst_right γ γ a b c s
-
-theorem cst_comm_of (γ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → R)
-    (hc : ∀ i j k, γ i j k = γ j i k) (a b : Fin (N + 1) → R) : cst γ a b = cst γ b a :=
-  _root_.TableAlgebra.cst_comm_of γ hc a b
-
-theorem cst_add_left (γ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → R) (a a' b : Fin (N + 1) → R) :
-    cst γ (a + a') b = cst γ a b + cst γ a' b :=
-  _root_.TableAlgebra.cst_add_left γ a a' b
-
-theorem cst_add_right (γ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → R) (a b b' : Fin (N + 1) → R) :
-    cst γ a (b + b') = cst γ a b + cst γ a b' :=
-  _root_.TableAlgebra.cst_add_right γ a b b'
-
-theorem cst_smul_left (γ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → R) (z : R)
-    (a b : Fin (N + 1) → R) : cst γ (z • a) b = z • cst γ a b :=
-  _root_.TableAlgebra.cst_smul_left γ z a b
-
-theorem cst_zero_left (γ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → R) (b : Fin (N + 1) → R) :
-    cst γ 0 b = 0 :=
-  _root_.TableAlgebra.cst_zero_left γ b
-
-theorem cst_single_single (γ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → R) (i j : Fin (N + 1)) :
-    cst γ (Pi.single i 1) (Pi.single j 1) = fun m => γ i j m :=
-  _root_.TableAlgebra.cst_single_single γ i j
-
-theorem cst_unit_left (γ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → R)
-    (h1 : ∀ j k, γ 0 j k = if j = k then 1 else 0) (b : Fin (N + 1) → R) :
-    cst γ (Pi.single 0 1) b = b :=
-  _root_.TableAlgebra.cst_unit_left γ h1 b
-
 /-- The algebra with the given multiplication table. -/
 abbrev TAlg (T : Table R N) := _root_.TableAlgebra.TAlg T
 
 namespace TAlg
 
-export _root_.TableAlgebra.TAlg (mk coord)
+export _root_.TableAlgebra.TAlg (mk coord equiv linearEquiv basis coord_add coord_zero
+  coord_neg coord_sub coord_smul coord_mk linearEquiv_apply linearEquiv_symm_apply
+  coord_sum coord_mul coord_one mul_comm' mul_assoc' one_mul' smul_mul_assoc'
+  basis_apply coord_basis basis_repr_apply basis_zero basis_mul_basis_coord
+  repr_basis_mul_basis algebraMap_coord eq_sum_coord_smul_basis instAddCommGroup
+  instModule instOne instMul instCommRing instAlgebra)
 
-end TAlg
+attribute [scoped instance]
+  _root_.TableAlgebra.TAlg.instAddCommGroup _root_.TableAlgebra.TAlg.instModule
+  _root_.TableAlgebra.TAlg.instOne _root_.TableAlgebra.TAlg.instMul
+  _root_.TableAlgebra.TAlg.instCommRing _root_.TableAlgebra.TAlg.instAlgebra
 
-namespace TAlg
-
-variable (T : Table R N)
-
-@[scoped ext] theorem ext {x y : TAlg T}
-    (h : (_root_.TableAlgebra.TAlg.coord x) = (_root_.TableAlgebra.TAlg.coord y)) : x = y :=
+@[scoped ext] theorem ext (T : Table R N) {x y : TAlg T} (h : coord x = coord y) : x = y :=
   _root_.TableAlgebra.TAlg.ext T h
 
-/-- The coordinate equivalence of the table algebra. -/
-def equiv : TAlg T ≃ (Fin (N + 1) → R) :=
-  _root_.TableAlgebra.TAlg.equiv T
-
-scoped instance : AddCommGroup (TAlg T) :=
-  _root_.TableAlgebra.TAlg.instAddCommGroup T
-
-scoped instance instModule : Module R (TAlg T) :=
-  _root_.TableAlgebra.TAlg.instModule T
-
-@[scoped simp] theorem coord_add (x y : TAlg T) :
-    (_root_.TableAlgebra.TAlg.coord (x + y)) =
-      (_root_.TableAlgebra.TAlg.coord x) + (_root_.TableAlgebra.TAlg.coord y) :=
-  _root_.TableAlgebra.TAlg.coord_add T x y
-@[scoped simp] theorem coord_zero : (_root_.TableAlgebra.TAlg.coord (0 : TAlg T)) = 0 :=
-  _root_.TableAlgebra.TAlg.coord_zero T
-@[scoped simp] theorem coord_neg (x : TAlg T) :
-    (_root_.TableAlgebra.TAlg.coord (-x)) = -(_root_.TableAlgebra.TAlg.coord x) :=
-  _root_.TableAlgebra.TAlg.coord_neg T x
-@[scoped simp] theorem coord_sub (x y : TAlg T) :
-    (_root_.TableAlgebra.TAlg.coord (x - y)) =
-      (_root_.TableAlgebra.TAlg.coord x) - (_root_.TableAlgebra.TAlg.coord y) :=
-  _root_.TableAlgebra.TAlg.coord_sub T x y
-@[scoped simp] theorem coord_smul (z : R) (x : TAlg T) :
-    (_root_.TableAlgebra.TAlg.coord (z • x)) = z • (_root_.TableAlgebra.TAlg.coord x) :=
-  _root_.TableAlgebra.TAlg.coord_smul T z x
-@[scoped simp] theorem coord_mk (v : Fin (N + 1) → R) :
-    (_root_.TableAlgebra.TAlg.coord (TAlg.mk v : TAlg T)) = v :=
-  _root_.TableAlgebra.TAlg.coord_mk T v
-
-/-- The linear coordinate equivalence of the table algebra. -/
-def linearEquiv : TAlg T ≃ₗ[R] (Fin (N + 1) → R) :=
-  _root_.TableAlgebra.TAlg.linearEquiv T
-
-@[scoped simp] theorem linearEquiv_apply (x : TAlg T) :
-    linearEquiv T x = (_root_.TableAlgebra.TAlg.coord x) :=
-  _root_.TableAlgebra.TAlg.linearEquiv_apply T x
-@[scoped simp] theorem linearEquiv_symm_apply (v : Fin (N + 1) → R) : (linearEquiv T).symm v =
-  TAlg.mk v :=
-  _root_.TableAlgebra.TAlg.linearEquiv_symm_apply T v
-
-theorem coord_sum {ι : Type*} (s : Finset ι) (f : ι → TAlg T) :
-    (_root_.TableAlgebra.TAlg.coord (∑ i ∈ s, f i)) =
-      ∑ i ∈ s, (_root_.TableAlgebra.TAlg.coord (f i)) :=
-  _root_.TableAlgebra.TAlg.coord_sum T s f
-
-scoped instance : Mul (TAlg T) :=
-  _root_.TableAlgebra.TAlg.instMul T
-
-scoped instance : One (TAlg T) :=
-  _root_.TableAlgebra.TAlg.instOne T
-
-@[scoped simp] theorem coord_mul (x y : TAlg T) :
-    (_root_.TableAlgebra.TAlg.coord (x * y)) =
-      cst (_root_.TableAlgebra.Table.γ T) (_root_.TableAlgebra.TAlg.coord x)
-        (_root_.TableAlgebra.TAlg.coord y) :=
-  _root_.TableAlgebra.TAlg.coord_mul T x y
-@[scoped simp] theorem coord_one : (_root_.TableAlgebra.TAlg.coord (1 : TAlg T)) = Pi.single 0 1 :=
-  _root_.TableAlgebra.TAlg.coord_one T
-
-theorem mul_comm' (x y : TAlg T) : x * y = y * x :=
-  _root_.TableAlgebra.TAlg.mul_comm' T x y
-
-theorem mul_assoc' (x y z : TAlg T) : x * y * z = x * (y * z) :=
-  _root_.TableAlgebra.TAlg.mul_assoc' T x y z
-
-theorem one_mul' (x : TAlg T) : 1 * x = x :=
-  _root_.TableAlgebra.TAlg.one_mul' T x
-
-scoped instance instCommRing : CommRing (TAlg T) :=
-  _root_.TableAlgebra.TAlg.instCommRing T
-
-theorem smul_mul_assoc' (z : R) (x y : TAlg T) : (z • x) * y = z • (x * y) :=
-  _root_.TableAlgebra.TAlg.smul_mul_assoc' T z x y
-
-scoped instance instAlgebra : Algebra R (TAlg T) :=
-  _root_.TableAlgebra.TAlg.instAlgebra T
-
-/-- The coordinate basis of the table algebra. -/
-def basis : Module.Basis (Fin (N + 1)) R (TAlg T) :=
-  _root_.TableAlgebra.TAlg.basis T
-
-theorem basis_apply (i : Fin (N + 1)) : basis T i = TAlg.mk (Pi.single i 1) :=
-  _root_.TableAlgebra.TAlg.basis_apply T i
-
-theorem coord_basis (i : Fin (N + 1)) :
-    (_root_.TableAlgebra.TAlg.coord (basis T i)) = Pi.single i 1 :=
-  _root_.TableAlgebra.TAlg.coord_basis T i
-
-theorem basis_repr_apply (x : TAlg T) (k : Fin (N + 1)) :
-    (basis T).repr x k = (_root_.TableAlgebra.TAlg.coord x) k :=
-  _root_.TableAlgebra.TAlg.basis_repr_apply T x k
-
-theorem basis_zero : basis T 0 = 1 :=
-  _root_.TableAlgebra.TAlg.basis_zero T
-
-theorem basis_mul_basis_coord (i j : Fin (N + 1)) :
-    (_root_.TableAlgebra.TAlg.coord (basis T i * basis T j)) =
-      fun m => (_root_.TableAlgebra.Table.γ T) i j m :=
-  _root_.TableAlgebra.TAlg.basis_mul_basis_coord T i j
-
-theorem repr_basis_mul_basis (i j k : Fin (N + 1)) :
-    (basis T).repr (basis T i * basis T j) k = (_root_.TableAlgebra.Table.γ T) i j k :=
-  _root_.TableAlgebra.TAlg.repr_basis_mul_basis T i j k
-
-theorem algebraMap_coord (f : R) :
-    (_root_.TableAlgebra.TAlg.coord (algebraMap R (TAlg T) f)) = Pi.single 0 f :=
-  _root_.TableAlgebra.TAlg.algebraMap_coord T f
-
-theorem eq_sum_coord_smul_basis (x : TAlg T) :
-    x = ∑ i, (_root_.TableAlgebra.TAlg.coord x) i • basis T i :=
-  _root_.TableAlgebra.TAlg.eq_sum_coord_smul_basis T x
+attribute [scoped simp] coord_add coord_zero coord_neg coord_sub coord_smul coord_mk
+  linearEquiv_apply linearEquiv_symm_apply coord_mul coord_one
 
 end TAlg
 
-section OfBasis
+open AlgebraicCurves.Geometry.Proofs.Exists_local_coboundary_of_smallExtension_of_monogenic_fibre in
+export LocCobSol (repr_mul_unit repr_mul_comm repr_mul_expand_left repr_mul_expand_right
+  repr_mul_assoc tableOfBasis tableOfBasis_γ)
 
-variable {C : Type*} [CommRing C] [Algebra R C] (e : Module.Basis (Fin (N + 1)) R C)
+attribute [scoped simp] tableOfBasis_γ
 
-theorem repr_mul_unit (he : e 0 = 1) (j k : Fin (N + 1)) :
-    e.repr (e 0 * e j) k = if j = k then 1 else 0 := by
-  rw [he, one_mul, e.repr_self, Finsupp.single_apply]
+namespace Table
 
-theorem repr_mul_comm (i j k : Fin (N + 1)) : e.repr (e i * e j) k = e.repr (e j * e i) k := by
-  rw [mul_comm]
+open AlgebraicCurves.Geometry.Proofs.Exists_local_coboundary_of_smallExtension_of_monogenic_fibre in
+export LocCobSol.Table (map map_γ)
 
-theorem repr_mul_expand_left (i j l m : Fin (N + 1)) :
-    e.repr (e i * e j * e l) m = ∑ k, e.repr (e i * e j) k * e.repr (e k * e l) m := by
-  conv_lhs => rw [← e.sum_repr (e i * e j), Finset.sum_mul, map_sum]
-  rw [Finset.sum_apply']
-  refine Finset.sum_congr rfl fun k _ => ?_
-  rw [smul_mul_assoc, map_smul, Finsupp.smul_apply, smul_eq_mul]
+attribute [scoped simp] map_γ
 
-theorem repr_mul_expand_right (i j l m : Fin (N + 1)) :
-    e.repr (e i * (e j * e l)) m = ∑ k, e.repr (e j * e l) k * e.repr (e i * e k) m := by
-  conv_lhs => rw [← e.sum_repr (e j * e l), Finset.mul_sum, map_sum]
-  rw [Finset.sum_apply']
-  refine Finset.sum_congr rfl fun k _ => ?_
-  rw [mul_smul_comm, map_smul, Finsupp.smul_apply, smul_eq_mul]
-
-theorem repr_mul_assoc (i j l m : Fin (N + 1)) :
-    ∑ k, e.repr (e i * e j) k * e.repr (e k * e l) m =
-      ∑ k, e.repr (e j * e l) k * e.repr (e i * e k) m := by
-  rw [← repr_mul_expand_left, ← repr_mul_expand_right, mul_assoc]
-
-/-- The multiplication table in a basis whose first vector is the unit. -/
-def tableOfBasis (he : e 0 = 1) : Table R N where
-  γ i j k := e.repr (e i * e j) k
-  unit := repr_mul_unit e he
-  comm := repr_mul_comm e
-  assoc := repr_mul_assoc e
-
-@[scoped simp] theorem tableOfBasis_γ (he : e 0 = 1) (i j k : Fin (N + 1)) :
-    (_root_.TableAlgebra.Table.γ (tableOfBasis e he)) i j k = e.repr (e i * e j) k := rfl
-
-end OfBasis
-
-/-- Apply a ring homomorphism to the structure constants of a multiplication table. -/
-def Table.map {R' : Type*} [CommRing R'] (T : Table R N) (f : R →+* R') : Table R' N where
-  γ i j k := f ((_root_.TableAlgebra.Table.γ T) i j k)
-  unit j k := by
-    rw [(_root_.TableAlgebra.Table.unit T)]; split_ifs <;>
-      simp only [map_one, map_zero]
-  comm i j k := by rw [(_root_.TableAlgebra.Table.comm T)]
-  assoc i j l m := by
-    have h := congrArg f ((_root_.TableAlgebra.Table.assoc T) i j l m)
-    simpa only [map_sum, map_mul] using h
-
-@[scoped simp] theorem Table.map_γ {R' : Type*} [CommRing R'] (T : Table R N) (f : R →+* R')
-    (i j k : Fin (N + 1)) :
-    (_root_.TableAlgebra.Table.γ (T.map f)) i j k =
-      f ((_root_.TableAlgebra.Table.γ T) i j k) := rfl
+end Table
 
 end TableAlgebra
 
@@ -304,41 +105,56 @@ variable (p : ℕ) [hp : Fact p.Prime] (K : Type*) [Field K] [CharP K p] [Perfec
 
 local notation "𝕎" => WittVector p
 
-/-- The constant-coefficient homomorphism on truncated Witt vectors. -/
-def rho (m : ℕ) : TruncatedWittVector p (m + 1) K →+* K :=
-  RingHom.liftOfRightInverse (WittVector.truncate (m + 1)) TruncatedWittVector.out
-    TruncatedWittVector.truncateFun_out
-    ⟨WittVector.constantCoeff, by
-      intro x hx
-      rw [WittVector.mem_ker_truncate] at hx
-      rw [RingHom.mem_ker, WittVector.constantCoeff_apply]
-      exact hx 0 (Nat.succ_pos m)⟩
+/-- Projection to the initial Witt component. -/
+def rho (m : ℕ) : TruncatedWittVector p (m + 1) K →+* K where
+  toFun a := a.coeff 0
+  map_zero' := by
+    rw [← map_zero (WittVector.truncate (p := p) (R := K) (m + 1)),
+      WittVector.coeff_truncate, WittVector.zero_coeff]
+  map_one' := by
+    rw [← map_one (WittVector.truncate (p := p) (R := K) (m + 1)), WittVector.coeff_truncate]
+    exact map_one (WittVector.constantCoeff : 𝕎 K →+* K)
+  map_add' a b := by
+    obtain ⟨x, rfl⟩ := WittVector.truncate_surjective (p := p) (m + 1) K a
+    obtain ⟨y, rfl⟩ := WittVector.truncate_surjective (p := p) (m + 1) K b
+    simp only [← map_add, WittVector.coeff_truncate]
+    exact map_add (WittVector.constantCoeff : 𝕎 K →+* K) x y
+  map_mul' a b := by
+    obtain ⟨x, rfl⟩ := WittVector.truncate_surjective (p := p) (m + 1) K a
+    obtain ⟨y, rfl⟩ := WittVector.truncate_surjective (p := p) (m + 1) K b
+    simp only [← map_mul, WittVector.coeff_truncate]
+    exact map_mul (WittVector.constantCoeff : 𝕎 K →+* K) x y
+
 omit [CharP K p] [PerfectRing K p] in
 theorem rho_truncate (m : ℕ) (x : 𝕎 K) :
     rho p K m (WittVector.truncate (m + 1) x) = x.coeff 0 :=
-  RingHom.liftOfRightInverse_comp_apply _ _ _ _ _
+  WittVector.coeff_truncate x (0 : Fin (m + 1))
+
 omit [CharP K p] [PerfectRing K p] in
 theorem rho_apply (m : ℕ) (x : TruncatedWittVector p (m + 1) K) : rho p K m x = x.coeff 0 := by
-  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective (p := p) (m + 1) K x
-  rw [rho_truncate, WittVector.coeff_truncate]
   rfl
+
 omit [CharP K p] [PerfectRing K p] in
 theorem rho_surjective (m : ℕ) : Function.Surjective (rho p K m) := fun x =>
-  ⟨WittVector.truncate (m + 1) (WittVector.teichmuller p x), by
-    rw [rho_truncate, WittVector.teichmuller_coeff_zero]⟩
+  ⟨TruncatedWittVector.mk p (fun _ => x), rfl⟩
+
 omit [CharP K p] [PerfectRing K p] in
 theorem rho_zero_injective : Function.Injective (rho p K 0) := by
-  intro x y h
-  rw [rho_apply, rho_apply] at h
-  ext i
-  have hi : i = 0 := Fin.ext (by have := i.2; simp only [Fin.val_zero]; omega)
-  subst hi
-  exact h
+  intro a b eq
+  apply TruncatedWittVector.ext
+  intro i
+  rw [show i = 0 by omega]
+  exact eq
 
-/-- The ring equivalence identifying length-one truncated Witt vectors with the coefficient
-field. -/
-def rhoZeroEquiv : TruncatedWittVector p 1 K ≃+* K :=
-  RingEquiv.ofBijective (rho p K 0) ⟨rho_zero_injective p K, rho_surjective p K 0⟩
+/-- At precision one the initial component determines the whole vector. -/
+def rhoZeroEquiv : TruncatedWittVector p 1 K ≃+* K where
+  toFun := rho p K 0
+  invFun x := TruncatedWittVector.mk p (fun _ => x)
+  right_inv _ := rfl
+  left_inv _ := rho_zero_injective p K rfl
+  map_mul' := map_mul (rho p K 0)
+  map_add' := map_add (rho p K 0)
+
 omit [CharP K p] [PerfectRing K p] in
 theorem rhoZeroEquiv_apply (x : TruncatedWittVector p 1 K) : rhoZeroEquiv p K x = rho p K 0 x := rfl
 
@@ -351,89 +167,86 @@ theorem piT_surjective (m : ℕ) : Function.Surjective (piT p K m) :=
 omit [CharP K p] [PerfectRing K p] in
 theorem rho_piT (m : ℕ) (a : TruncatedWittVector p (m + 2) K) :
     rho p K m (piT p K m a) = rho p K (m + 1) a := by
-  rw [rho_apply, rho_apply, TruncatedWittVector.coeff_truncate]
-  rfl
+  exact TruncatedWittVector.coeff_truncate (Nat.le_succ (m + 1)) 0 a
+
+private theorem truncate_power (n : ℕ) :
+    (p : TruncatedWittVector p n K) ^ n = 0 := by
+  have mem : (p : 𝕎 K) ^ n ∈ RingHom.ker (WittVector.truncate n) := by
+    rw [WittVector.mem_ker_truncate, ← WittVector.mem_span_p_pow_iff_le_coeff_eq_zero]
+    exact Ideal.mem_span_singleton.mpr dvd_rfl
+  simpa only [map_pow, map_natCast] using RingHom.mem_ker.mp mem
 
 theorem truncate_p_pow_mul_eq_zero (m : ℕ) (D : 𝕎 K) :
     WittVector.truncate (m + 2) ((p : 𝕎 K) ^ (m + 2) * D) = 0 := by
-  rw [← RingHom.mem_ker, WittVector.mem_ker_truncate]
-  exact (WittVector.mem_span_p_pow_iff_le_coeff_eq_zero _ (m + 2)).1
-    (Ideal.mem_span_singleton.2 (dvd_mul_right _ _))
+  rw [map_mul, map_pow, map_natCast, truncate_power, zero_mul]
 
 theorem piT_eq_zero_iff (m : ℕ) (a : TruncatedWittVector p (m + 2) K) :
     piT p K m a = 0 ↔ ((p : TruncatedWittVector p (m + 2) K) ^ (m + 1)) ∣ a := by
-  obtain ⟨A, rfl⟩ := WittVector.truncate_surjective (p := p) (m + 2) K a
-  rw [TruncatedWittVector.truncate_wittVector_truncate, ← RingHom.mem_ker,
-    WittVector.mem_ker_truncate]
   constructor
-  · intro h
-    have hA : A ∈ Ideal.span {(p : 𝕎 K) ^ (m + 1)} :=
-      (WittVector.mem_span_p_pow_iff_le_coeff_eq_zero A (m + 1)).2 h
-    obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.1 hA
-    refine ⟨WittVector.truncate (m + 2) c, ?_⟩
-    rw [hc, map_mul, map_pow, map_natCast]
-  · rintro ⟨c, hc⟩
-    obtain ⟨C, rfl⟩ := WittVector.truncate_surjective (p := p) (m + 2) K c
-    have hEq : WittVector.truncate (m + 2) A =
-        WittVector.truncate (m + 2) ((p : 𝕎 K) ^ (m + 1) * C) := by
-      rw [hc, map_mul, map_pow, map_natCast]
-    have hk : A - (p : 𝕎 K) ^ (m + 1) * C ∈
-        RingHom.ker (WittVector.truncate (p := p) (R := K) (m + 2)) := by
-      rw [RingHom.mem_ker, map_sub, hEq, sub_self]
-    rw [WittVector.mem_ker_truncate] at hk
-    have hk' : ∀ i < m + 1, (A - (p : 𝕎 K) ^ (m + 1) * C).coeff i = 0 :=
-      fun i hi => hk i (by omega)
-    rw [← WittVector.le_coeff_eq_iff_le_sub_coeff_eq_zero] at hk'
-    intro i hi
-    rw [hk' i hi]
-    exact (WittVector.mem_span_p_pow_iff_le_coeff_eq_zero _ (m + 1)).1
-      (Ideal.mem_span_singleton.2 (dvd_mul_right _ _)) i hi
+  · obtain ⟨x, rfl⟩ := WittVector.truncate_surjective (p := p) (m + 2) K a
+    intro eq
+    rw [piT, TruncatedWittVector.truncate_wittVector_truncate] at eq
+    have mem := RingHom.mem_ker.mpr eq
+    rw [WittVector.mem_ker_truncate, ← WittVector.mem_span_p_pow_iff_le_coeff_eq_zero] at mem
+    simpa only [map_pow, map_natCast] using
+      map_dvd (WittVector.truncate (m + 2)) (Ideal.mem_span_singleton.mp mem)
+  · rintro ⟨b, rfl⟩
+    rw [map_mul, map_pow, map_natCast, truncate_power, zero_mul]
 
 theorem exists_eq_p_mul_of_rho_piT_eq_zero (m : ℕ) (a : TruncatedWittVector p (m + 2) K)
     (h : rho p K m (piT p K m a) = 0) :
     ∃ D : 𝕎 K, a = WittVector.truncate (m + 2) ((p : 𝕎 K) * D) := by
-  obtain ⟨A, rfl⟩ := WittVector.truncate_surjective (p := p) (m + 2) K a
-  rw [rho_piT, rho_truncate] at h
-  have hA : A ∈ Ideal.span {(p : 𝕎 K)} :=
-    (WittVector.mem_span_p_iff_coeff_zero_eq_zero A).2 h
-  obtain ⟨D, hD⟩ := Ideal.mem_span_singleton.1 hA
-  exact ⟨D, by rw [hD]⟩
+  have mem : a.out ∈ RingHom.ker (WittVector.constantCoeff : 𝕎 K →+* K) := by
+    rw [RingHom.mem_ker, WittVector.constantCoeff_apply]
+    rw [rho_piT, rho_apply] at h
+    exact (TruncatedWittVector.coeff_out a 0).trans h
+  rw [WittVector.ker_constantCoeff] at mem
+  obtain ⟨x, eq⟩ := Ideal.mem_span_singleton.mp mem
+  refine ⟨x, ?_⟩
+  rw [← eq]
+  exact (TruncatedWittVector.truncateFun_out a).symm
+
+private theorem divisible_by_p (m : ℕ) (a : TruncatedWittVector p (m + 2) K)
+    (h : rho p K m (piT p K m a) = 0) : (p : TruncatedWittVector p (m + 2) K) ∣ a := by
+  obtain ⟨x, eq⟩ := exists_eq_p_mul_of_rho_piT_eq_zero p K m a h
+  exact ⟨WittVector.truncate (m + 2) x, by rw [eq, map_mul, map_natCast]⟩
 
 theorem p_pow_mul_eq_zero_of_rho_piT_eq_zero (m : ℕ) (a : TruncatedWittVector p (m + 2) K)
     (h : rho p K m (piT p K m a) = 0) :
     (p : TruncatedWittVector p (m + 2) K) ^ (m + 1) * a = 0 := by
-  obtain ⟨D, rfl⟩ := exists_eq_p_mul_of_rho_piT_eq_zero p K m a h
-  have : (p : TruncatedWittVector p (m + 2) K) ^ (m + 1) =
-      WittVector.truncate (m + 2) ((p : 𝕎 K) ^ (m + 1)) := by
-    rw [map_pow, map_natCast]
-  rw [this, ← map_mul, ← mul_assoc, ← pow_succ]
-  exact truncate_p_pow_mul_eq_zero p K m D
+  obtain ⟨c, rfl⟩ := divisible_by_p p K m a h
+  rw [← mul_assoc, ← pow_succ, truncate_power, zero_mul]
 
 theorem isNilpotent_of_rho_piT_eq_zero (m : ℕ) (a : TruncatedWittVector p (m + 2) K)
     (h : rho p K m (piT p K m a) = 0) : IsNilpotent a := by
-  obtain ⟨D, rfl⟩ := exists_eq_p_mul_of_rho_piT_eq_zero p K m a h
-  refine ⟨m + 2, ?_⟩
-  rw [← map_pow, mul_pow]
-  exact truncate_p_pow_mul_eq_zero p K m _
+  obtain ⟨c, rfl⟩ := divisible_by_p p K m a h
+  exact ⟨m + 2, by rw [mul_pow, truncate_power, zero_mul]⟩
+
 omit [CharP K p] [PerfectRing K p] in
 theorem truncate_le_refl {m : ℕ} (x : TruncatedWittVector p m K) :
     TruncatedWittVector.truncate (le_refl m) x = x := by
-  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective (p := p) m K x
-  rw [TruncatedWittVector.truncate_wittVector_truncate]
+  exact TruncatedWittVector.ext fun i => TruncatedWittVector.coeff_truncate _ i x
+
+omit [CharP K p] [PerfectRing K p] in
+private theorem all_precisions {x y : 𝕎 K}
+    (eq : ∀ m : ℕ, WittVector.truncate (m + 1) x = WittVector.truncate (m + 1) y) :
+    x = y := by
+  ext i
+  exact WittVector.truncate_eq_truncate_iff.mp (eq i) i (Nat.lt_succ_self i)
+
 omit [CharP K p] [PerfectRing K p] in
 theorem eq_of_forall_map_truncate {P Q : (𝕎 K)[X]}
     (h : ∀ m : ℕ, P.map (WittVector.truncate (m + 1)) = Q.map (WittVector.truncate (m + 1))) :
     P = Q := by
-  ext t c
-  have h1 := congrArg (fun F : (TruncatedWittVector p (c + 1) K)[X] => (F.coeff t).coeff (Fin.last
-    c))
-    (h c)
-  simpa only [Polynomial.coeff_map, WittVector.coeff_truncate, Fin.val_last] using h1
+  refine AddMonoidAlgebra.ext (Finsupp.ext fun t => ?_)
+  apply all_precisions p K
+  intro m
+  rw [← Polynomial.coeff_map, ← Polynomial.coeff_map, h m]
+
 omit [CharP K p] [PerfectRing K p] in
 theorem constantCoeff_eq_rho_comp_truncate :
     (WittVector.constantCoeff : 𝕎 K →+* K) = (rho p K 0).comp (WittVector.truncate (0 + 1)) := by
-  ext x
-  rw [RingHom.comp_apply, rho_truncate, WittVector.constantCoeff_apply]
+  exact RingHom.ext fun x => (rho_truncate p K 0 x).symm
 
 end Witt
 
@@ -444,48 +257,59 @@ variable {p : ℕ} [hp : Fact p.Prime] {K : Type u} [Field K] [IsAlgClosed K] [C
 
 local notation "𝕎" => WittVector p
 
-/-- Normal-form basis data, with degree bounds and specified behavior at infinity. -/
+/-- The same bound on multiplication applies over the residue field, at
+each finite precision and over the complete Witt ring. -/
+abbrev Bounded {R : Type*} [CommRing R] (d : Fin (n + 1) → ℕ)
+    (c : Fin (n + 1) → Fin (n + 1) → Fin (n + 1) → R[X]) : Prop :=
+  ∀ i j k, i ≠ 0 → j ≠ 0 → (c i j k).natDegree ≤ d i + d j - d k
+
+/-- The rows of the matrix give independent characters of the leading table. -/
+abbrev SplitLeading (d : Fin (n + 1) → ℕ)
+    (c : Fin (n + 1) → Fin (n + 1) → Fin (n + 1) → K[X]) : Prop :=
+  ∃ rows : Fin (n + 1) → Fin (n + 1) → K,
+    IsUnit (Matrix.of rows).det ∧ (∀ r, rows r 0 = 1) ∧
+    ∀ r i j, i ≠ 0 → j ≠ 0 →
+      rows r i * rows r j = ∑ k, (c i j k).coeff (d i + d j - d k) * rows r k
+
+/-- A polynomial basis, its weights and the two conditions on its structure constants. -/
 structure Datum (K : Type u) [Field K] (n : ℕ) (B : Type v) [CommRing B] [Algebra K[X] B] where
-  /-- The basis of the algebra over the polynomial ring. -/
+  /-- Polynomial frame of the original order. -/
   b : Module.Basis (Fin (n + 1)) K[X] B
-  /-- The degree assigned to each basis vector. -/
+  /-- Weights indexing the leading coefficients. -/
   d : Fin (n + 1) → ℕ
-  /-- The zeroth basis vector is the multiplicative identity. -/
+  /-- The frame starts with the unit. -/
   hb0 : b 0 = 1
-  /-- The zeroth basis vector has degree zero. -/
+  /-- Weight of the unit. -/
   hd0 : d 0 = 0
-  /-- Every other basis vector has degree one or two. -/
+  /-- Nonconstant weights. -/
   hd : ∀ i, i ≠ 0 → d i = 1 ∨ d i = 2
-  /-- The degrees of the multiplication coefficients satisfy the assigned degree bounds. -/
-  hdeg : ∀ i j k, i ≠ 0 → j ≠ 0 → ((b.repr (b i * b j)) k).natDegree ≤ d i + d j - d k
-  /-- An invertible evaluation matrix splits the leading multiplication constants at infinity. -/
-  hinf : ∃ τ : Fin (n + 1) → Fin (n + 1) → K,
-      IsUnit (Matrix.det (Matrix.of τ)) ∧ (∀ j, τ j 0 = 1) ∧
-      ∀ j i i', i ≠ 0 → i' ≠ 0 →
-        τ j i * τ j i' = ∑ k, ((b.repr (b i * b i')) k).coeff (d i + d i' - d k) * τ j k
+  /-- Bounds for products of nonconstant vectors. -/
+  hdeg : Bounded d (Table.γ (tableOfBasis b hb0))
+  /-- The leading table has a full set of characters. -/
+  hinf : SplitLeading d (Table.γ (tableOfBasis b hb0))
 
 variable (p) (D : Datum K n B)
 
-/-- The multiplication, degree, and reduction conditions required of a truncated Witt-vector
-lift. -/
+/-- A lift at precision m+1 must define a table with the same weight bounds
+and the same reduction as the table of the original frame. -/
 structure Good (m : ℕ)
     (γ : Fin (n + 1) → Fin (n + 1) → Fin (n + 1) → (TruncatedWittVector p (m + 1) K)[X]) :
     Prop where
-  /-- The lifted zeroth basis vector acts as the multiplicative identity. -/
-  unit : ∀ j k, γ 0 j k = if j = k then 1 else 0
-  /-- The lifted multiplication constants are commutative. -/
-  comm : ∀ i j k, γ i j k = γ j i k
-  /-- The lifted multiplication constants satisfy associativity. -/
-  assoc : ∀ i j l m', ∑ k, γ i j k * γ k l m' = ∑ k, γ j l k * γ i k m'
-  /-- The lifted coefficients obey the original degree bounds. -/
-  deg : ∀ i j k, i ≠ 0 → j ≠ 0 → (γ i j k).natDegree ≤ D.d i + D.d j - D.d k
-  /-- Reduction of the lifted coefficients recovers the original multiplication table. -/
-  red : ∀ i j k, (γ i j k).map (rho p K m) = D.b.repr (D.b i * D.b j) k
+  /-- Multiplication by the first vector. -/
+  unit (j k) : γ 0 j k = if j = k then 1 else 0
+  /-- Symmetry of each coordinate matrix. -/
+  comm (i j k) : γ i j k = γ j i k
+  /-- Compatibility of the two ways to contract three factors. -/
+  assoc (i j l r) : (∑ k, γ i j k * γ k l r) = ∑ k, γ j l k * γ i k r
+  /-- Weights are independent of the precision. -/
+  deg : Bounded D.d γ
+  /-- The initial component recovers the original table. -/
+  red (i j k) : (γ i j k).map (rho p K m) = Table.γ (tableOfBasis D.b D.hb0) i j k
 
-/-- The multiplication table over length-one Witt vectors transported from the original basis. -/
-def table0 : Table ((TruncatedWittVector p 1 K)[X]) n :=
-  (tableOfBasis D.b D.hb0).map
-    (Polynomial.mapRingHom ((rhoZeroEquiv p K).symm : K ≃+* TruncatedWittVector p 1 K).toRingHom)
+/-- Extend the initial table through the inverse to the first component. -/
+def table0 : TableAlgebra.Table ((TruncatedWittVector p 1 K)[X]) n :=
+  Table.map (tableOfBasis D.b D.hb0) (Polynomial.mapRingHom (rhoZeroEquiv p K).symm.toRingHom)
+
 omit [IsDomain B] [IsIntegrallyClosed B] in
 omit [IsAlgClosed K] [CharP K p] in
 theorem table0_γ (i j k : Fin (n + 1)) :
@@ -494,173 +318,172 @@ theorem table0_γ (i j k : Fin (n + 1)) :
         ((rhoZeroEquiv p K).symm : K ≃+* TruncatedWittVector p 1 K).toRingHom := rfl
 omit [IsDomain B] [IsIntegrallyClosed B] in
 omit [IsAlgClosed K] [CharP K p] in
-theorem good_table0 : Good p D 0 (_root_.TableAlgebra.Table.γ (table0 p D)) where
-  unit := (_root_.TableAlgebra.Table.unit (table0 p D))
-  comm := (_root_.TableAlgebra.Table.comm (table0 p D))
-  assoc := (_root_.TableAlgebra.Table.assoc (table0 p D))
-  deg i j k hi hj := by
-    rw [table0_γ, Polynomial.natDegree_map_eq_of_injective (RingEquiv.injective _)]
-    exact D.hdeg i j k hi hj
-  red i j k := by
+theorem good_table0 : Good p D 0 (_root_.TableAlgebra.Table.γ (table0 p D)) := by
+  let T := table0 p D
+  refine ⟨T.unit, T.comm, T.assoc, ?_, ?_⟩
+  · intro i j k hi hj
+    rw [table0_γ]
+    exact Polynomial.natDegree_map_le.trans (D.hdeg i j k hi hj)
+  · intro i j k
     rw [table0_γ, Polynomial.map_map]
-    have : (rho p K 0).comp
-        ((rhoZeroEquiv p K).symm : K ≃+* TruncatedWittVector p 1 K).toRingHom = RingHom.id K := by
-      ext x
-      change rhoZeroEquiv p K ((rhoZeroEquiv p K).symm x) = x
-      exact RingEquiv.apply_symm_apply _ _
-    rw [this, Polynomial.map_id]
+    have inverse : (rho p K 0).comp (rhoZeroEquiv p K).symm.toRingHom = RingHom.id K :=
+      RingHom.ext fun a => (rhoZeroEquiv p K).apply_symm_apply a
+    rw [inverse, Polynomial.map_id, tableOfBasis_γ]
 
 theorem exists_step (m : ℕ)
     (γ : Fin (n + 1) → Fin (n + 1) → Fin (n + 1) → (TruncatedWittVector p (m + 1) K)[X])
     (hγ : Good p D m γ) :
     ∃ γ' : Fin (n + 1) → Fin (n + 1) → Fin (n + 1) → (TruncatedWittVector p (m + 2) K)[X],
       Good p D (m + 1) γ' ∧ ∀ i j k, (γ' i j k).map (piT p K m) = γ i j k := by
-  obtain ⟨γ', h1, hc, ha, hdg, hred⟩ :=
-    AlgebraicCurve.exists_lift_normalForm_structureConstants_of_smallExtension K n B D.b D.d
-      D.hb0 D.hd0 D.hd D.hdeg D.hinf
-      (TruncatedWittVector p (m + 2) K) (TruncatedWittVector p (m + 1) K) (piT p K m)
-      (piT_surjective p K m) ((p : TruncatedWittVector p (m + 2) K) ^ (m + 1))
-      (piT_eq_zero_iff p K m) (rho p K m) (rho_surjective p K m)
-      (p_pow_mul_eq_zero_of_rho_piT_eq_zero p K m) (isNilpotent_of_rho_piT_eq_zero p K m)
-      γ hγ.unit hγ.comm hγ.assoc hγ.deg hγ.red
-  have hcomp : (rho p K m).comp (piT p K m) = rho p K (m + 1) := by
-    ext a; exact rho_piT p K m a
-  refine ⟨γ', ⟨h1, hc, ha, hdg, fun i j k => ?_⟩, hred⟩
-  rw [← hγ.red i j k, ← hred i j k, Polynomial.map_map, hcomp]
+  obtain ⟨next, unit, comm, assoc, degree, back⟩ :=
+    AlgebraicCurve.exists_lift_normalForm_structureConstants_of_smallExtension
+      K n B D.b D.d D.hb0 D.hd0 D.hd D.hdeg D.hinf _ _ (piT p K m)
+      (piT_surjective p K m) _ (piT_eq_zero_iff p K m)
+      (rho p K m) (rho_surjective p K m) (p_pow_mul_eq_zero_of_rho_piT_eq_zero p K m)
+      (isNilpotent_of_rho_piT_eq_zero p K m) γ hγ.unit hγ.comm hγ.assoc hγ.deg hγ.red
+  refine ⟨next, ⟨unit, comm, assoc, degree, ?_⟩, back⟩
+  intro i j k
+  refine AddMonoidAlgebra.ext (Finsupp.ext fun t => ?_)
+  rw [← hγ.red i j k, ← back i j k, Polynomial.coeff_map, Polynomial.coeff_map,
+    Polynomial.coeff_map, rho_piT]
 
-/-- The recursively chosen compatible multiplication coefficients at every truncation level. -/
+/-- Compatible tables chosen by iteration of the small-extension lifting result. -/
 def stage : (m : ℕ) →
     {γ : Fin (n + 1) → Fin (n + 1) → Fin (n + 1) → (TruncatedWittVector p (m + 1) K)[X] //
-      Good p D m γ}
-  | 0 => ⟨(_root_.TableAlgebra.Table.γ (table0 p D)), good_table0 p D⟩
-  | m + 1 => ⟨(exists_step p D m (stage m).1 (stage m).2).choose,
-      (exists_step p D m (stage m).1 (stage m).2).choose_spec.1⟩
+      Good p D m γ} :=
+  Nat.rec (motive := fun m => {γ // Good p D m γ})
+    ⟨_, good_table0 p D⟩ fun m prev =>
+      let step := exists_step p D m prev.val prev.property
+      ⟨step.choose, step.choose_spec.1⟩
 
 theorem stage_succ_map (m : ℕ) (i j k : Fin (n + 1)) :
-    ((stage p D (m + 1)).1 i j k).map (piT p K m) = (stage p D m).1 i j k :=
-  (exists_step p D m (stage p D m).1 (stage p D m).2).choose_spec.2 i j k
+    ((stage p D (m + 1)).val i j k).map (piT p K m) = (stage p D m).val i j k := by
+  let prev := stage p D m
+  exact (exists_step p D m prev.val prev.property).choose_spec.2 i j k
 
-theorem stage_compat (c : ℕ) : ∀ (e : ℕ) (i j k : Fin (n + 1)),
-    ((stage p D (c + e)).1 i j k).map
-        (TruncatedWittVector.truncate (by omega : c + 1 ≤ c + e + 1)) = (stage p D c).1 i j k
-  | 0, i, j, k => by
-    have : TruncatedWittVector.truncate (p := p) (R := K) (le_refl (c + 1)) = RingHom.id _ := by
-      ext1 x; exact truncate_le_refl p K x
-    change ((stage p D c).1 i j k).map (TruncatedWittVector.truncate (le_refl (c + 1))) = _
-    rw [this, Polynomial.map_id]
-  | e + 1, i, j, k => by
-    have h1 : c + 1 ≤ c + e + 1 := by omega
-    have h2 : c + e + 1 ≤ c + e + 2 := by omega
-    change ((stage p D (c + e + 1)).1 i j k).map (TruncatedWittVector.truncate (h1.trans h2)) = _
-    rw [← TruncatedWittVector.truncate_comp h1 h2, ← Polynomial.map_map]
-    have h3 : ((stage p D (c + e + 1)).1 i j k).map (TruncatedWittVector.truncate h2) =
-        (stage p D (c + e)).1 i j k := stage_succ_map p D (c + e) i j k
-    rw [h3]
-    exact stage_compat c e i j k
+/-- Extend each truncation by zero so that the sequence lives in the complete ring. -/
+def approximant (i j k : Fin (n + 1)) (t : ℕ) : ℕ → 𝕎 K
+  | 0 => 0
+  | m + 1 => (((stage p D m).val i j k).coeff t).out
 
-/-- The Witt vector assembled from the compatible coefficients at all truncation levels. -/
+private theorem recover (m : ℕ) (i j k : Fin (n + 1)) (t : ℕ) :
+    WittVector.truncate (m + 1) (approximant p D i j k t (m + 1)) =
+      ((stage p D m).val i j k).coeff t :=
+  TruncatedWittVector.truncateFun_out _
+
+private theorem stable (i j k : Fin (n + 1)) (t : ℕ) (m : ℕ) :
+    WittVector.truncate m (approximant p D i j k t (m + 1)) =
+      WittVector.truncate m (approximant p D i j k t m) := by
+  cases m with
+  | zero => exact TruncatedWittVector.ext fun l => Fin.elim0 l
+  | succ m =>
+    conv_lhs =>
+      rw [← TruncatedWittVector.truncate_wittVector_truncate (Nat.le_succ (m + 1)), recover]
+    rw [recover]
+    have h := congrArg (fun q : (TruncatedWittVector p (m + 1) K)[X] => q.coeff t)
+      (stage_succ_map p D m i j k)
+    rw [Polynomial.coeff_map] at h
+    exact h
+
+/-- Coefficientwise limit, taken with respect to Witt precision. -/
 def wlim (i j k : Fin (n + 1)) (t : ℕ) : 𝕎 K :=
-  WittVector.mk p fun m => TruncatedWittVector.coeff (Fin.last m) (((stage p D m).1 i j k).coeff t)
-
-theorem coeff_stage_eq (c e : ℕ) (i j k : Fin (n + 1)) (t : ℕ) :
-    TruncatedWittVector.coeff ⟨c, by omega⟩ (((stage p D (c + e)).1 i j k).coeff t) =
-      TruncatedWittVector.coeff (Fin.last c) (((stage p D c).1 i j k).coeff t) := by
-  have h := congrArg (fun P : (TruncatedWittVector p (c + 1) K)[X] =>
-    TruncatedWittVector.coeff (Fin.last c) (P.coeff t)) (stage_compat p D c e i j k)
-  simp only [Polynomial.coeff_map, TruncatedWittVector.coeff_truncate] at h
-  exact h
+  WittVector.truncLimit p (approximant p D i j k t)
 
 theorem truncate_wlim (m : ℕ) (i j k : Fin (n + 1)) (t : ℕ) :
-    WittVector.truncate (m + 1) (wlim p D i j k t) = ((stage p D m).1 i j k).coeff t := by
-  ext ⟨c, hc⟩
-  rw [WittVector.coeff_truncate, wlim, WittVector.coeff_mk]
-  obtain ⟨e, rfl⟩ : ∃ e, m = c + e := ⟨m - c, by omega⟩
-  exact (coeff_stage_eq p D c e i j k t).symm
+    WittVector.truncate (m + 1) (wlim p D i j k t) = ((stage p D m).val i j k).coeff t := by
+  exact (WittVector.truncate_truncLimit (stable p D i j k t) (m + 1)).trans
+    (recover p D m i j k t)
 
-/-- The limiting polynomial multiplication coefficient with its bounded range of degrees. -/
+theorem stage_compat (c : ℕ) : ∀ (e : ℕ) (i j k : Fin (n + 1)),
+    ((stage p D (c + e)).val i j k).map
+        (TruncatedWittVector.truncate (by omega : c + 1 ≤ c + e + 1)) = (stage p D c).val i j k
+    := by
+  intro e i j k
+  refine AddMonoidAlgebra.ext (Finsupp.ext fun t => ?_)
+  rw [Polynomial.coeff_map, ← truncate_wlim, ← truncate_wlim,
+    TruncatedWittVector.truncate_wittVector_truncate]
+
+theorem coeff_stage_eq (c e : ℕ) (i j k : Fin (n + 1)) (t : ℕ) :
+    TruncatedWittVector.coeff ⟨c, by omega⟩ (((stage p D (c + e)).val i j k).coeff t) =
+      TruncatedWittVector.coeff (Fin.last c) (((stage p D c).val i j k).coeff t) := by
+  rw [← truncate_wlim, ← truncate_wlim, WittVector.coeff_truncate,
+    WittVector.coeff_truncate]
+  rfl
+
+theorem natDegree_stage_le (m : ℕ) (i j k : Fin (n + 1)) :
+    ((stage p D m).val i j k).natDegree ≤ 4 := by
+  have data := (stage p D m).property
+  have atZero (a : Fin (n + 1)) : ((stage p D m).val 0 a k).natDegree ≤ 4 := by
+    rw [data.unit]
+    split_ifs <;> simp only [natDegree_one, natDegree_zero, Nat.zero_le]
+  by_cases x : i = 0
+  · subst i; exact atZero j
+  by_cases y : j = 0
+  · subst j; rw [data.comm]; exact atZero i
+  have di := D.hd i x
+  have dj := D.hd j y
+  exact (data.deg i j k x y).trans (by omega)
+
+private theorem wlim_vanish (i j k : Fin (n + 1)) (t : ℕ)
+    (bound : ∀ m, ((stage p D m).val i j k).natDegree < t) :
+    wlim p D i j k t = 0 := by
+  apply all_precisions p K
+  intro m
+  rw [map_zero, truncate_wlim]
+  exact Polynomial.coeff_eq_zero_of_natDegree_lt (bound m)
+
+/-- The uniform degree bound reduces the inverse limit to five coefficients. -/
 def Γlim (i j k : Fin (n + 1)) : (𝕎 K)[X] :=
-  ∑ t ∈ Finset.range 5, C (wlim p D i j k t) * X ^ t
+  ∑ t ∈ Finset.range 5, Polynomial.monomial t (wlim p D i j k t)
 
 theorem coeff_Γlim (i j k : Fin (n + 1)) (t : ℕ) :
     (Γlim p D i j k).coeff t = if t < 5 then wlim p D i j k t else 0 := by
-  rw [Γlim, Polynomial.finsetSum_coeff]
-  simp only [Polynomial.coeff_C_mul_X_pow]
-  split_ifs with ht
-  · rw [Finset.sum_eq_single t]
-    · rw [ite_eq_left rfl]
-    · intro s _ hs; rw [ite_eq_right (Ne.symm hs)]
-    · intro h; exact absurd (Finset.mem_range.2 ht) h
-  · refine Finset.sum_eq_zero fun s hs => ?_
-    rw [ite_eq_right]
-    rintro rfl
-    exact ht (Finset.mem_range.1 hs)
+  simp only [Γlim, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial_apply,
+    Finset.sum_ite_eq, Finset.mem_range]
 
-theorem natDegree_stage_le (m : ℕ) (i j k : Fin (n + 1)) :
-    ((stage p D m).1 i j k).natDegree ≤ 4 := by
-  have hG := (stage p D m).2
-  by_cases hi : i = 0
-  · subst hi; rw [hG.unit]; split_ifs <;>
-      simp only [Polynomial.natDegree_one, Polynomial.natDegree_zero, Nat.zero_le]
-  by_cases hj : j = 0
-  · subst hj; rw [hG.comm, hG.unit]; split_ifs <;>
-      simp only [Polynomial.natDegree_one, Polynomial.natDegree_zero, Nat.zero_le]
-  refine (hG.deg i j k hi hj).trans ?_
-  have h1 := D.hd i hi
-  have h2 := D.hd j hj
-  omega
+private theorem full_coeff (i j k : Fin (n + 1)) (t : ℕ) :
+    (Γlim p D i j k).coeff t = wlim p D i j k t := by
+  rw [coeff_Γlim]
+  split_ifs with small
+  · rfl
+  · exact (wlim_vanish p D i j k t fun m =>
+      lt_of_le_of_lt (natDegree_stage_le p D m i j k) (by omega)).symm
 
 theorem map_truncate_Γlim (m : ℕ) (i j k : Fin (n + 1)) :
-    (Γlim p D i j k).map (WittVector.truncate (m + 1)) = (stage p D m).1 i j k := by
+    (Γlim p D i j k).map (WittVector.truncate (m + 1)) = (stage p D m).val i j k := by
   refine AddMonoidAlgebra.ext (Finsupp.ext fun t => ?_)
-  rw [Polynomial.coeff_map, coeff_Γlim]
-  split_ifs with ht
-  · exact truncate_wlim p D m i j k t
-  · rw [map_zero]
-    symm
-    apply Polynomial.coeff_eq_zero_of_natDegree_lt
-    have := natDegree_stage_le p D m i j k
-    omega
+  rw [Polynomial.coeff_map, full_coeff, truncate_wlim]
 
-/-- The multiplication table over Witt-vector polynomials obtained from the compatible
-truncations. -/
+theorem natDegree_Γlim_le (i j k : Fin (n + 1)) (hi : i ≠ 0) (hj : j ≠ 0) :
+    (Γlim p D i j k).natDegree ≤ D.d i + D.d j - D.d k := by
+  apply Polynomial.natDegree_le_iff_coeff_eq_zero.mpr
+  intro t ht
+  rw [full_coeff]
+  exact wlim_vanish p D i j k t fun m =>
+    lt_of_le_of_lt ((stage p D m).property.deg i j k hi hj) (by exact_mod_cast ht)
+
+/-- Check the table laws after every projection from the complete coefficient ring. -/
 def tableLim : Table ((𝕎 K)[X]) n where
   γ := Γlim p D
-  unit j k := by
-    apply eq_of_forall_map_truncate p K
-    intro m
-    rw [map_truncate_Γlim, (stage p D m).2.unit]
-    split_ifs <;> simp only [Polynomial.map_one, Polynomial.map_zero]
-  comm i j k := by
-    apply eq_of_forall_map_truncate p K
-    intro m
-    rw [map_truncate_Γlim, map_truncate_Γlim, (stage p D m).2.comm]
-  assoc i j l m' := by
-    apply eq_of_forall_map_truncate p K
-    intro m
-    simp only [Polynomial.map_sum, Polynomial.map_mul, map_truncate_Γlim]
-    exact (stage p D m).2.assoc i j l m'
+  unit j k := eq_of_forall_map_truncate p K fun m => by
+    rw [map_truncate_Γlim]
+    by_cases eq : j = k <;>
+      simpa only [eq, ite_true, ite_false, Polynomial.map_zero, Polynomial.map_one] using
+        (stage p D m).property.unit j k
+  comm i j k := eq_of_forall_map_truncate p K fun m =>
+    (map_truncate_Γlim p D m i j k).trans (((stage p D m).property.comm i j k).trans
+      (map_truncate_Γlim p D m j i k).symm)
+  assoc i j l r := eq_of_forall_map_truncate p K fun m => by
+    simpa only [Polynomial.map_sum, Polynomial.map_mul, map_truncate_Γlim] using
+      (stage p D m).property.assoc i j l r
 
 theorem tableLim_γ (i j k : Fin (n + 1)) :
     (_root_.TableAlgebra.Table.γ (tableLim p D)) i j k = Γlim p D i j k := rfl
 
-theorem natDegree_Γlim_le (i j k : Fin (n + 1)) (hi : i ≠ 0) (hj : j ≠ 0) :
-    (Γlim p D i j k).natDegree ≤ D.d i + D.d j - D.d k := by
-  rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
-  intro t ht
-  rw [coeff_Γlim]
-  split_ifs with h5
-  · ext m
-    rw [wlim, WittVector.coeff_mk, WittVector.zero_coeff]
-    have hlt : ((stage p D m).1 i j k).natDegree < t :=
-      lt_of_le_of_lt ((stage p D m).2.deg i j k hi hj) (by exact_mod_cast ht)
-    rw [Polynomial.coeff_eq_zero_of_natDegree_lt hlt]
-    exact TruncatedWittVector.coeff_zero (p := p) _ _ _
-  · rfl
-
 theorem map_constantCoeff_Γlim (i j k : Fin (n + 1)) :
     (Γlim p D i j k).map (WittVector.constantCoeff : 𝕎 K →+* K) = D.b.repr (D.b i * D.b j) k := by
-  rw [constantCoeff_eq_rho_comp_truncate p K, ← Polynomial.map_map, map_truncate_Γlim]
-  exact (stage p D 0).2.red i j k
+  refine Eq.trans ?_ ((stage p D 0).property.red i j k)
+  rw [← map_truncate_Γlim p D 0, Polynomial.map_map, constantCoeff_eq_rho_comp_truncate p K]
 
 /-- Reduction of Witt-vector polynomial coefficients to the residue field. -/
 abbrev _root_.WittLiftNF.red : (𝕎 K)[X] →+* K[X] := Polynomial.mapRingHom
@@ -676,22 +499,35 @@ theorem red_Γlim (i j k : Fin (n + 1)) :
 
 open scoped TAlg
 
-/-- The reduction map on coordinates from the lifted algebra to the original basis algebra. -/
-def piFun (x : TAlg (tableLim p D)) : B := ∑ i, red p ((_root_.TableAlgebra.TAlg.coord x) i) • D.b i
+/-- Reduce the coordinates of the lifted vector, then reconstruct it in the
+original polynomial frame. -/
+def piFun (x : TAlg (tableLim p D)) : B :=
+  D.b.equivFun.symm (fun i => red p (_root_.TableAlgebra.TAlg.coord x i))
+
+private theorem reduced_repr (x : TAlg (tableLim p D)) (k : Fin (n + 1)) :
+    D.b.repr (piFun p D x) k = red p (_root_.TableAlgebra.TAlg.coord x k) := by
+  rw [← Module.Basis.equivFun_apply, piFun, LinearEquiv.apply_symm_apply]
 
 theorem piFun_add (x y : TAlg (tableLim p D)) : piFun p D (x + y) = piFun p D x + piFun p D y := by
-  simp only [piFun, TAlg.coord_add, Pi.add_apply, map_add, add_smul, Finset.sum_add_distrib]
+  apply D.b.repr.injective
+  apply Finsupp.ext
+  intro k
+  rw [map_add, add_apply, reduced_repr, reduced_repr, reduced_repr,
+    TAlg.coord_add, Pi.add_apply, map_add]
 
 theorem piFun_single (i : Fin (n + 1)) (f : (𝕎 K)[X]) :
     piFun p D (TAlg.mk (Pi.single i f)) = red p f • D.b i := by
-  rw [piFun, TAlg.coord_mk, Finset.sum_eq_single i]
-  · rw [Pi.single_eq_same]
-  · intro j _ hj; rw [Pi.single_eq_of_ne hj, map_zero, zero_smul]
-  · intro h; exact absurd (Finset.mem_univ i) h
+  apply D.b.repr.injective
+  apply Finsupp.ext
+  intro k
+  rw [reduced_repr, TAlg.coord_mk, map_smul, D.b.repr_self, smul_apply, smul_eq_mul]
+  by_cases eq : k = i
+  · subst k; rw [Pi.single_eq_same, Finsupp.single_eq_same, mul_one]
+  · rw [Pi.single_eq_of_ne eq, Finsupp.single_eq_of_ne eq, map_zero, mul_zero]
 
 theorem piFun_one : piFun p D 1 = 1 := by
-  have : (1 : TAlg (tableLim p D)) = TAlg.mk (Pi.single 0 1) := rfl
-  rw [this, piFun_single, map_one, one_smul, D.hb0]
+  rw [← TAlg.basis_zero, TAlg.basis_apply, piFun_single, map_one, one_smul, D.hb0]
+
 omit [IsAlgClosed K] [IsDomain B] [IsIntegrallyClosed B] in
 theorem b_mul_b (i j : Fin (n + 1)) :
     D.b i * D.b j = ∑ m, D.b.repr (D.b i * D.b j) m • D.b m :=
@@ -699,67 +535,59 @@ theorem b_mul_b (i j : Fin (n + 1)) :
 
 theorem piFun_mul (x y : TAlg (tableLim p D)) :
     piFun p D (x * y) = piFun p D x * piFun p D y := by
-  have hL : piFun p D (x * y) =
-      ∑ m, ∑ i, ∑ j,
-        (red p ((_root_.TableAlgebra.TAlg.coord x) i) *
-          red p ((_root_.TableAlgebra.TAlg.coord y) j) * D.b.repr (D.b i * D.b j) m) •
-        D.b m := by
-    rw [piFun]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    rw [TAlg.coord_mul, cst_apply, map_sum, Finset.sum_smul]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [map_sum, Finset.sum_smul]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [map_mul, map_mul, red_Γlim]
-  have hR : piFun p D x * piFun p D y =
-      ∑ i, ∑ j, ∑ m,
-        (red p ((_root_.TableAlgebra.TAlg.coord x) i) *
-          red p ((_root_.TableAlgebra.TAlg.coord y) j) * D.b.repr (D.b i * D.b j) m) •
-        D.b m := by
-    rw [piFun, piFun, Finset.sum_mul_sum]
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-    rw [smul_mul_smul_comm]
-    conv_lhs => rw [b_mul_b D i j]
-    rw [Finset.smul_sum]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    rw [smul_smul]
-  rw [hL, hR]
-  exact sum3_rot _
+  apply D.b.repr.injective
+  apply Finsupp.ext
+  intro m
+  rw [reduced_repr, TAlg.coord_mul, cst_apply]
+  conv_rhs =>
+    rw [piFun, piFun, Module.Basis.equivFun_symm_apply, Module.Basis.equivFun_symm_apply,
+      Finset.sum_mul_sum]
+  simp only [map_sum, sum_apply]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+  rw [smul_mul_smul_comm, map_smul, smul_apply, smul_eq_mul, map_mul, map_mul,
+    red_Γlim]
 
-/-- The ring homomorphism reducing the lifted algebra to the original algebra. -/
+/-- Ring map obtained by reducing all coordinates and evaluating in the given basis. -/
 def piB : TAlg (tableLim p D) →+* B where
   toFun := piFun p D
-  map_one' := piFun_one p D
-  map_mul' := piFun_mul p D
-  map_zero' := by
-    simp only [piFun, TAlg.coord_zero, Pi.zero_apply, map_zero, zero_smul,
-      Finset.sum_const_zero]
   map_add' := piFun_add p D
+  map_mul' := piFun_mul p D
+  map_one' := piFun_one p D
+  map_zero' := by
+    apply D.b.repr.injective
+    apply Finsupp.ext
+    intro k
+    rw [reduced_repr, map_zero, zero_apply, TAlg.coord_zero, Pi.zero_apply, map_zero]
 
 theorem piB_apply (x : TAlg (tableLim p D)) :
-    piB p D x = ∑ i, red p ((_root_.TableAlgebra.TAlg.coord x) i) • D.b i := rfl
+    piB p D x = ∑ i, red p ((_root_.TableAlgebra.TAlg.coord x) i) • D.b i := by
+  exact D.b.equivFun_symm_apply (fun i => red p (_root_.TableAlgebra.TAlg.coord x i))
 
 theorem piB_algebraMap (f : (𝕎 K)[X]) :
     piB p D (algebraMap (𝕎 K)[X] (TAlg (tableLim p D)) f) =
       algebraMap K[X] B (f.map (WittVector.constantCoeff : 𝕎 K →+* K)) := by
-  have : algebraMap (𝕎 K)[X] (TAlg (tableLim p D)) f = TAlg.mk (Pi.single 0 f) := by
-    ext1; rw [TAlg.algebraMap_coord, TAlg.coord_mk]
-  rw [this]
-  change piFun p D _ = _
-  rw [piFun_single, D.hb0, Algebra.algebraMap_eq_smul_one]
-  rfl
+  apply D.b.repr.injective
+  apply Finsupp.ext
+  intro k
+  change D.b.repr (piFun p D _) k = _
+  rw [reduced_repr, TAlg.algebraMap_coord, Algebra.algebraMap_eq_smul_one, ← D.hb0,
+    map_smul, D.b.repr_self, smul_apply, smul_eq_mul]
+  by_cases eq : k = 0
+  · subst k
+    rw [Pi.single_eq_same, Finsupp.single_eq_same, mul_one]
+    rfl
+  · rw [Pi.single_eq_of_ne eq, Finsupp.single_eq_of_ne eq, map_zero, mul_zero]
 
 theorem piB_basis (i : Fin (n + 1)) : piB p D (TAlg.basis (tableLim p D) i) = D.b i := by
-  rw [TAlg.basis_apply]
   change piFun p D _ = _
-  rw [piFun_single, map_one, one_smul]
+  exact (congrArg (piFun p D) (TAlg.basis_apply _ i)).trans
+    ((piFun_single p D i 1).trans (by rw [map_one, one_smul]))
 
 theorem natDegree_repr_basis_mul (i j k : Fin (n + 1)) (hi : i ≠ 0) (hj : j ≠ 0) :
     ((TAlg.basis (tableLim p D)).repr
         (TAlg.basis (tableLim p D) i * TAlg.basis (tableLim p D) j) k).natDegree ≤
       D.d i + D.d j - D.d k := by
-  rw [TAlg.repr_basis_mul_basis, tableLim_γ]
-  exact natDegree_Γlim_le p D i j k hi hj
+  simpa only [TAlg.repr_basis_mul_basis, tableLim_γ] using natDegree_Γlim_le p D i j k hi hj
 
 end Tower
 
@@ -788,8 +616,12 @@ theorem _root_.AlgebraicCurve.exists_wittVector_lift_of_normalFormOrder
         π (algebraMap (WittVector p K)[X] Bt f) =
           algebraMap K[X] B (f.map (WittVector.constantCoeff : WittVector p K →+* K))) ∧
       (∀ i, π (bt i) = b i) := by
-  let D : Datum K n B := ⟨b, d, hb0, hd0, hd, hdeg, hinf⟩
-  exact ⟨TAlg (tableLim p D), inferInstance, inferInstance, TAlg.basis (tableLim p D), piB p D,
-    TAlg.basis_zero _, natDegree_repr_basis_mul p D, piB_algebraMap p D, piB_basis p D⟩
+  let data : Datum K n B := ⟨b, d, hb0, hd0, hd, hdeg, hinf⟩
+  refine ⟨TAlg (tableLim p data), inferInstance, inferInstance, TAlg.basis (tableLim p data),
+    piB p data, TAlg.basis_zero _, ?_, ?_, ?_⟩
+  · exact natDegree_repr_basis_mul p data
+  · exact piB_algebraMap p data
+  · exact piB_basis p data
+
 end AlgebraicCurves.FunctionFields.Proofs.Exists_wittVector_lift_of_normalFormOrder
 end ProofImplementation

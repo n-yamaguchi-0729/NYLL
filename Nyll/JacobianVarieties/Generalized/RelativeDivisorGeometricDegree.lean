@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
 public import Nyll.AlgebraicCurves.RelativeDivisors.BaseChange.ChangeBase
 
 /-! # Geometric fibres retain the full modulus degree -/
@@ -43,13 +44,8 @@ theorem relativeDivisor_fibre_degree [IsProper c] [SmoothOfRelativeDimension 1 c
     J.IsInvertible ∧ IsFinite (J.subschemeι ≫ pullback.snd (pullback.snd c t) x) ∧
       ∀ z : T', (J.subschemeι ≫ pullback.snd (pullback.snd c t) x).finrank z = d := by
   let E := (RelEffCartierDiv.changeBaseEquiv c t x d).symm (D.pullbackAlong x rfl)
-  have : MorphismProperty.IsStableUnderBaseChange
-      (fun {Y Z : Scheme.{u}} (a : Y ⟶ Z) => SmoothOfRelativeDimension 1 a) :=
-    smoothOfRelativeDimension_isStableUnderBaseChange 1
   have : SmoothOfRelativeDimension 1 (pullback.snd c t) :=
-    MorphismProperty.IsStableUnderBaseChange.of_isPullback
-      (P := fun {Y Z : Scheme.{u}} (a : Y ⟶ Z) => SmoothOfRelativeDimension 1 a)
-      (IsPullback.of_hasPullback c t) inferInstance
+    SmoothOfRelativeDimension.pullback_snd 1 c t
   change (D.I.comap _).IsInvertible ∧ _
   rw [← relativeDivisor_fibre_ideal D x]
   exact ⟨RelEffCartierDiv.isInvertible_I E, E.isFinite, E.finrank_eq⟩

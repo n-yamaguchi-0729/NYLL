@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -61,20 +61,20 @@ private theorem surjective_markedCharacterPullback (hp : 2 < p)
     (Q : Ideal B) [Q.IsMaximal] (e : T ≃ₜ* PadicTameQuotient p Q)
     {ζ : Ω} (hζ : IsPrimitiveRoot ζ p) (h : ℤ_[p]ˣ) (J : OpenNormalSubgroup T)
     (hJ : J.toSubgroup ≤ ((padicTameModCyclotomicCharacter Q hζ).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom e)).toMonoidHom.ker)
+      (ContinuousMonoidHom.ofClass e)).toMonoidHom.ker)
     (η : T ⧸ (J : Subgroup T) →* ℤ_[p]ˣ)
     (hησ : η (quotientProj J (TamePresentation.sigma p)) = 1)
     (hητ : η (quotientProj J (TamePresentation.tau p)) = h) (hh : h ^ (p - 1) = 1)
     (f : Gp →ₜ* Model.Carrier p h) (hf : Function.Surjective f)
     (hm : (Model.tameProjection p h).comp f =
-      (ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp (padicTameProjection p Q)) :
+      (ContinuousMonoidHom.ofClass e.symm).comp (padicTameProjection p Q)) :
     Function.Surjective (fun c :
       markedPreimage (Model.tameProjection p h) J →ₜ* Multiplicative (ZMod p) =>
         c.comp (markedRestriction f hm J)) := by
   have hA := card_markedPreimageCharacters p Q e hζ J hJ
   have hX := Model.card_openTamePreimage_characters p hp h J η hησ hητ hh
   let : Finite (markedPreimage
-      ((ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp (padicTameProjection p Q)) J
+      ((ContinuousMonoidHom.ofClass e.symm).comp (padicTameProjection p Q)) J
       →ₜ* Multiplicative (ZMod p)) :=
     Nat.finite_of_card_ne_zero (hA ▸ pow_ne_zero _ (Fact.out : p.Prime).ne_zero)
   exact character_pullback_surjective_of_nat_card_eq p (markedRestriction f hm J)
@@ -88,9 +88,9 @@ theorem injective_marked_arithmetic_epimorphism_of_cofinalH2 (hp : 2 < p)
     {ζ : Ω} (hζ : IsPrimitiveRoot ζ p)
     (hσ : padicTameModCyclotomicCharacter Q hζ (e (TamePresentation.sigma p)) = 1) :
     let χ := (padicTameModCyclotomicCharacter Q hζ).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom e)
+      (ContinuousMonoidHom.ofClass e)
     let h := teichmullerUnits p (χ (TamePresentation.tau p))
-    let π := (ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp (padicTameProjection p Q)
+    let π := (ContinuousMonoidHom.ofClass e.symm).comp (padicTameProjection p Q)
     ∀ (f : Gp →ₜ* Model.Carrier p h) (_ : Function.Surjective f)
       (hm : (Model.tameProjection p h).comp f = π),
       (∀ J : OpenNormalSubgroup T, J.toSubgroup ≤ χ.toMonoidHom.ker →
@@ -127,14 +127,14 @@ private theorem injective_markedCupStage (hp : 2 < p)
     (Q : Ideal B) [Q.IsMaximal] (e : T ≃ₜ* PadicTameQuotient p Q)
     {ζ : Ω} (hζ : IsPrimitiveRoot ζ p) (h : ℤ_[p]ˣ) (J : OpenNormalSubgroup T)
     (hJ : J.toSubgroup ≤ ((padicTameModCyclotomicCharacter Q hζ).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom e)).toMonoidHom.ker)
+      (ContinuousMonoidHom.ofClass e)).toMonoidHom.ker)
     (η : T ⧸ (J : Subgroup T) →* ℤ_[p]ˣ)
     (hησ : η (quotientProj J (TamePresentation.sigma p)) = 1)
     (hητ : η (quotientProj J (TamePresentation.tau p)) = h) (hh : h ^ (p - 1) = 1)
     (f : Gp →ₜ* Model.Carrier p h) (hf : Function.Surjective f)
     (hm : (Model.tameProjection p h).comp f =
-      (ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp (padicTameProjection p Q)) :
-    let π := (ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp (padicTameProjection p Q)
+      (ContinuousMonoidHom.ofClass e.symm).comp (padicTameProjection p Q)) :
+    let π := (ContinuousMonoidHom.ofClass e.symm).comp (padicTameProjection p Q)
     (∃ a b : ContinuousH1ZMod (p := p) (G := markedPreimage π J),
       continuousH1CupProductLifted (p := p) (G := markedPreimage π J) a b ≠ 0) →
     Function.Injective (continuousCohomologyZModPMapLifted p (markedRestriction f hm J) 2).hom := by
@@ -153,9 +153,9 @@ theorem injective_marked_arithmetic_epimorphism_of_cofinal_cups (hp : 2 < p)
     {ζ : Ω} (hζ : IsPrimitiveRoot ζ p)
     (hσ : padicTameModCyclotomicCharacter Q hζ (e (TamePresentation.sigma p)) = 1) :
     let χ := (padicTameModCyclotomicCharacter Q hζ).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom e)
+      (ContinuousMonoidHom.ofClass e)
     let h := teichmullerUnits p (χ (TamePresentation.tau p))
-    let π := (ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp (padicTameProjection p Q)
+    let π := (ContinuousMonoidHom.ofClass e.symm).comp (padicTameProjection p Q)
     ∀ (f : Gp →ₜ* Model.Carrier p h) (_ : Function.Surjective f),
       (Model.tameProjection p h).comp f = π →
       (∀ J : OpenNormalSubgroup T, J.toSubgroup ≤ χ.toMonoidHom.ker →
@@ -184,7 +184,7 @@ local notation "Xfull" => FiniteExtensionModel.Carrier p f nfull depth g β a b
 local notation "πfull" => FiniteExtensionModel.tameProjection p f nfull depth g β a b hf
 local notation "Rfull" => ZMod (p ^ depth)
 
-local instance : IsTopologicalGroup Gfull :=
+local instance recognitionGaloisIsTopologicalGroup : IsTopologicalGroup Gfull :=
   inferInstanceAs (IsTopologicalGroup (InfiniteGalois.profiniteGalGrp K (SeparableClosure K)))
 
 /-- The actual integral character count on a finite p-adic extension and the full
@@ -315,7 +315,7 @@ theorem injective_padicFiniteExtension_modelEpimorphism_of_cofinal_cups
       QuotientGroup.lift (J : Subgroup Tfull) χ.toMonoidHom hJ
     apply surjective_padicFiniteExtension_modelCharacterPullback
       p K f depth hf g β a b hp hdepth πK hπK J hζ
-      (fun y => hFixed y.1 (MonoidHom.mem_ker.mp (hJ y.2))) χJ
+      (fun y => hFixed y.val (MonoidHom.mem_ker.mp (hJ y.property))) χJ
       hχσ hχτ hβ F hF hm
   apply injective_of_cofinal_character_surjective_H2_injective
     p πK πfull hπK hP F hF hm family hfamily

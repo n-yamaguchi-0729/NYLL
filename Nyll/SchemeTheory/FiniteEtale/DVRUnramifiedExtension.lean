@@ -6,10 +6,10 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import Nyll.SchemeTheory.Normalization.GenericFiber.IntegralClosure
 public import Nyll.SchemeTheory.FiniteEtale.AffineEquivalence
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.SchemeTheory.RingTheory.Ramification.Unramified.DVRFiniteEtaleAlgebra
-public import Nyll.SchemeTheory.RingTheory.Ramification.Unramified.DVRNormalization
 public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.CategoryTheory.Functor.FullyFaithful
 public import Mathlib.CategoryTheory.Opposites
@@ -48,6 +48,16 @@ namespace AlgebraicGeometry.FiniteEtale
 
 attribute [local instance] Ideal.Quotient.field
 
+/-- Stacks 09E9 on every field factor of a finite étale generic algebra. -/
+def UnramifiedFieldFactors
+    (R K : Type u) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
+    [Field K] [Algebra R K] [IsFractionRing R K]
+    (A : CommAlgCat.FiniteEtale.{u} K) : Prop :=
+  let : Algebra R A := Algebra.compHom A (algebraMap R K)
+  let : IsScalarTower R K A := IsScalarTower.of_algebraMap_eq' rfl
+  ∀ m : MaximalSpectrum A,
+    IsDiscreteValuationRing.IsUnramifiedWithRespectTo R K (A ⧸ m.asIdeal)
+
 /-- A finite étale cover of a DVR's fraction field extends over the DVR when
 every field factor of its coordinate algebra has ramification index one and
 separable residue extensions over the DVR.
@@ -62,12 +72,12 @@ theorem exists_dvr_extension_of_unramified_field_factors
     (Y : FiniteEtale (Spec (.of K))) :
     let A : CommAlgCat.FiniteEtale.{u} K :=
       (affineEquivalence (.of K)).functor.obj (Opposite.op Y)
-    let : Algebra R A := Algebra.compHom A (algebraMap R K)
-    (∀ m : MaximalSpectrum A, SchemeTheory.IsUnramifiedOverDVR R (A ⧸ m.asIdeal)) →
+    UnramifiedFieldFactors R K A →
       ∃ Z : FiniteEtale (Spec (.of R)),
         Nonempty ((FiniteEtale.pullback
           (Spec.map (CommRingCat.ofHom (algebraMap R K)))).obj Z ≅ Y) := by
-  intro A hRA hunramified
+  intro A hunramified
+  let : Algebra R A := Algebra.compHom A (algebraMap R K)
   have : IsScalarTower R K A := IsScalarTower.of_algebraMap_eq' rfl
   have hfiniteEtale : Module.Finite R (integralClosure R A) ∧
       Algebra.Etale R (integralClosure R A) :=
@@ -83,7 +93,7 @@ theorem exists_dvr_extension_of_unramified_field_factors
     (affineEquivalence (.of R)).counitIso.app B
   let eGeneric : (CommAlgCat.FiniteEtale.baseChange R K).obj B ≅ A :=
     CommAlgCat.FiniteEtale.isoMk
-      (SchemeTheory.integralClosureFiniteEtaleGenericFiberEquiv R K A)
+      (EtaleFundamentalGroups.integralClosureGenericFiberAlgEquiv R K A)
   let F : FiniteEtale (Spec (.of R)) ⥤ FiniteEtale (Spec (.of K)) :=
     FiniteEtale.pullback (Spec.map (CommRingCat.ofHom (algebraMap R K)))
   let eBaseChange : (affineEquivalence (.of K)).functor.obj (Opposite.op (F.obj Z)) ≅ A :=

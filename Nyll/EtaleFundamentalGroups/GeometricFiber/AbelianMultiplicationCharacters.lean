@@ -34,7 +34,7 @@ theorem character_factors_multiplicationMonodromy
     [IsProper b] [Smooth b] [GeometricallyConnected b]
     (G : RelativeGroupLaw K b) (hc : G.IsCommutative)
     {H : Type} [AddCommGroup H] (n : ℕ+)
-    (χ : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).1) →* Multiplicative H)
+    (χ : π₁ᵉᵗ((G.one (𝟙 (Spec (.of K)))).val) →* Multiplicative H)
     (hH : ∀ a : H, (n : ℕ) • a = 0) :
     ∃ ψ : ProCGroups.torsionLevel (G.AlgPoints hc K) n →+ H,
       ∀ g, ψ (G.multiplicationMonodromy hc n g) = (χ g).toAdd := by

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -64,7 +64,7 @@ theorem exists_ambientClosedTermDescent [TopologicalSpace G] [IsTopologicalGroup
     change (term (G := D.toSubgroup) n i).map (W.subtype.comp r) ≤ ambientTerm W n i
     rw [← Subgroup.map_map, map_term_of_surjective n i r hr]
   have hcont : Continuous (f.toMonoidHom.comp D.toSubgroup.subtype) :=
-    f.continuous.comp continuous_subtype_val
+    f.continuous.comp continuous_subtypeVal
   have hclosed := Subgroup.map_topologicalClosure_le_of_map_le hcont hmap (isClosed_discrete _)
   have hker : (E : Subgroup G) ≤ (ambientTerm W n i).comap f.toMonoidHom := by
     rw [hE]

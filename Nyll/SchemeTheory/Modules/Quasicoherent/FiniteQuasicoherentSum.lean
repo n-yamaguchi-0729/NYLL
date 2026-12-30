@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import StacksFrontier.AlgebraicGeometry.Modules.IdealPowerMultiple
+
 public import Nyll.SchemeTheory.Modules.Quasicoherent.QuasicoherentImage
 public import Nyll.SchemeTheory.Modules.Quasicoherent.QuasicoherentCoprod
 public import Nyll.SchemeTheory.Modules.FiniteType.FiniteTypeCoprod
@@ -34,16 +36,6 @@ section General
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
   {R : Sheaf J RingCat.{u}}
-
-/-- Inclusion of native submodules from their actual pointwise containment. -/
-def Submodule.homOfLE {M : SheafOfModules.{u} R} {N P : M.Submodule} (h : N ≤ P) :
-    N.toSheafOfModules ⟶ P.toSheafOfModules :=
-  ⟨PresheafOfModules.Submodule.homOfLE h⟩
-
-/-- The containment-induced map respects both embeddings into the ambient sheaf. -/
-theorem Submodule.homOfLE_ι {M : SheafOfModules.{u} R} {N P : M.Submodule}
-    (h : N ≤ P) : Submodule.homOfLE h ≫ P.ι = N.ι :=
-  rfl
 
 variable [HasSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
 

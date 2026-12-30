@@ -1,15 +1,9 @@
 module
 
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Divisor_exists_eq_pow_and_eq_ord_of_inv_smul_D_eq_zero.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
@@ -37,46 +31,22 @@ namespace DlogRecipeKer
 
 variable {K F : Type*} [Field K] [Field F] [Algebra K F]
 
-theorem isSeparable_expansionField [PerfectField K] (p : ℕ) [Fact p.Prime] [CharP K p] [CharP F p]
-    (t : F) (hsepK : Algebra.IsSeparable (IntermediateField.adjoin K ({t} : Set F)) F) (x : F) :
-    IsSeparable (PthPower.adjoinPthPowers (ℓ := p) t).toSubfield x := by
-  set L₂ := (PthPower.adjoinPthPowers (ℓ := p) t).toSubfield with hL₂
-  set L₁ := (IntermediateField.adjoin K ({t} : Set F)).toSubfield with hL₁
-  have hle : L₁ ≤ L₂ := by
-    rw [hL₁, IntermediateField.adjoin_toSubfield, Subfield.closure_le]
-    rintro y (⟨c, rfl⟩ | hy)
-    · have := PerfectField.toPerfectRing (K := K) p
-      have hc : algebraMap K F c = (algebraMap K F ((frobeniusEquiv K p).symm c)) ^ p := by
-        rw [← map_pow, ← frobenius_def, frobenius_apply_frobeniusEquiv_symm]
-      rw [hc]
-      exact (PthPower.adjoinPthPowers (ℓ := p) t).algebraMap_mem
-        ⟨_, (PthPower.mem_pthPowers_iff F p).mpr ⟨_, rfl⟩⟩
-    · rw [Set.mem_singleton_iff] at hy
-      subst hy
-      exact IntermediateField.mem_adjoin_simple_self _ y
-  have h1 : IsSeparable L₁ x := by
-    have : IsSeparable (IntermediateField.adjoin K ({t} : Set F)) x :=
-      Algebra.IsSeparable.isSeparable _ x
-    exact this
-  let : Algebra L₁ L₂ := (Subfield.inclusion hle).toAlgebra
-  have : IsScalarTower L₁ L₂ F := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
-  exact IsSeparable.tower_top L₂ h1
-
 theorem exists_eq_pow_and_eq_ord_of_dlog_eq_zero [PerfectField K] (p : ℕ) [Fact p.Prime]
     [CharP K p] (t : F) (hsepK : Algebra.IsSeparable (IntermediateField.adjoin K ({t} : Set F)) F)
     (hdt : D K F t ≠ 0) {D₀ : Divisor K F} {f : F} (hf : f ≠ 0)
     (hD : ∀ v : Place K F, (p : ℤ) * D₀ v = v.ord f) (h0 : f⁻¹ • D K F f = 0) :
     ∃ g : F, g ≠ 0 ∧ f = g ^ p ∧ ∀ v : Place K F, D₀ v = v.ord g := by
   have : CharP F p := (algebraMap K F).charP_iff_charP p |>.mp inferInstance
-  have hdf : D K F f = 0 := by
-    rwa [smul_eq_zero, or_iff_right (inv_ne_zero hf)] at h0
-  obtain ⟨g, rfl⟩ := PthPower.exists_eq_pow_of_D_eq_zero (K := K) t
-    (isSeparable_expansionField p t hsepK) hdt hdf
-  have hg : g ≠ 0 := fun h => hf (by rw [h, zero_pow (Fact.out : p.Prime).ne_zero])
-  refine ⟨g, hg, rfl, fun v => ?_⟩
-  have h := hD v
-  rw [← zpow_natCast, v.ord_zpow] at h
-  exact mul_left_cancel₀ (Int.natCast_ne_zero.mpr (Fact.out : p.Prime).ne_zero) h
+  have vanish : D K F f = 0 := by
+    calc
+      _ = f • (f⁻¹ • D K F f) := by rw [smul_smul, mul_inv_cancel₀ hf, one_smul]
+      _ = 0 := by rw [h0, smul_zero]
+  obtain ⟨g, root⟩ := PthPower.exists_eq_pow_of_D_eq_zero (K := K) t
+    (PthPower.isSeparable_adjoinPthPowers_of_isSeparable_adjoin (ℓ := p) t hsepK) hdt vanish
+  have hn := (Fact.out : p.Prime).ne_zero
+  refine ⟨g, ?_, root, Divisor.orders_of_power_root (A := D₀) hn (fun v => (hD v).symm) root⟩
+  intro zero
+  exact hf (root.trans (by rw [zero, zero_pow hn]))
 
 end DlogRecipeKer
 

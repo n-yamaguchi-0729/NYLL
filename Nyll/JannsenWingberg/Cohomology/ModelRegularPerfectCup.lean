@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -60,8 +60,8 @@ theorem exists_modelRegularCup_perfectAlternatingForm (hp : 2 < p) [Finite Δ]
     (hχσ : χ (quotientProj J (TamePresentation.sigma p)) = 1)
     (hχτ : χ (quotientProj J (TamePresentation.tau p)) = h) (hh : h ^ (p - 1) = 1)
     (hOrder : orderOf (Units.map (PadicInt.toZModPow (p := p) 1).toMonoidHom h) = p - 1)
-    (u x₀ x₁ : X) (t₀ : T) (hu : u.1 = tameSection p h t₀)
-    (hx₀ : x₀.1 = generator p h .wildZero) (hx₁ : x₁.1 = generator p h .wildOne)
+    (u x₀ x₁ : X) (t₀ : T) (hu : u.val = tameSection p h t₀)
+    (hx₀ : x₀.val = generator p h .wildZero) (hx₁ : x₁.val = generator p h .wildOne)
     (E : H ≃ₗ[ZMod p] (ZMod p × ZMod p × (Δ → ZMod p)))
     (hEval : ∀ c, E c = (c (Additive.ofMul u), c (Additive.ofMul x₀),
       fun δ => c (Additive.ofMul (MulAut.conjNormal (tameSection p h (s δ)) x₁))))

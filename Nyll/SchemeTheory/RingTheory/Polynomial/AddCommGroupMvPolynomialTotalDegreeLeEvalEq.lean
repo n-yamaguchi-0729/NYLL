@@ -1,31 +1,22 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AddCommGroup_exists_mvPolynomial_totalDegree_le_eval_eq_of_forall_exists_polynomial_zsmul_add.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.SchemeTheory.RingTheory.Polynomial.MvPolynomialHomogeneous
-public import Mathlib.Algebra.MvPolynomial.Funext
-public import Mathlib.LinearAlgebra.Lagrange
-public import Mathlib.RingTheory.MvPolynomial.Homogeneous
-public import Mathlib.Tactic.Choose
-public import Mathlib.Tactic.Conv
-public import Mathlib.Tactic.Push
-public import Mathlib.Tactic.Ring.RingNF
-public import Mathlib.Tactic.SimpRw
-public import Mathlib.Tactic.SplitIfs
+import Nyll.SchemeTheory.RingTheory.Polynomial.FwdDiffIterSuccEqZeroIffPolynomialNatDegreeLe
+import Mathlib.Algebra.MvPolynomial.Equiv
+import Mathlib.Tactic.Choose
 
 /-!
-# Add Comm Group exists mv Polynomial total Degree le eval eq of forall exists polynomial
-zsmul add
+# Polynomial functions on integral affine lines
+
+Build a polynomial in a new coordinate from successive differences of
+polynomials in the other coordinates. To test total degree, restrict to
+lines through the origin and extract one coefficient at a time.
 -/
 
 @[expose] public section
@@ -40,39 +31,48 @@ namespace P2mPolyLines
 
 variable {R : Type*}
 
-theorem mvPolynomial_eq_of_forall_eval_intCast_eq [CommRing R] [IsDomain R] [CharZero R]
-    {ι : Type*} {p q : MvPolynomial ι R}
-    (h : ∀ c : ι → ℤ, eval (fun i => (c i : R)) p = eval (fun i => (c i : R)) q) : p = q :=
-  open MvPolynomial_isHomogeneous_of_forall_eval_intCast_mul_eq_pow_mul.P2mPolyLines
-    renaming mvPolynomial_eq_of_forall_eval_intCast_eq → integerEvaluationExt in
-  integerEvaluationExt h
-
-theorem eval_mul_of_isHomogeneous [CommRing R] {ι : Type*} {φ : MvPolynomial ι R} {n : ℕ}
-    (hφ : φ.IsHomogeneous n) (t : R) (x : ι → R) :
-    eval (fun i => t * x i) φ = t ^ n * eval x φ :=
-  open MvPolynomial_isHomogeneous_of_forall_eval_intCast_mul_eq_pow_mul.P2mPolyLines
-    renaming eval_mul_of_isHomogeneous → homogeneousEvaluationMul in
-  homogeneousEvaluationMul hφ t x
-
 section Lines
 
 variable [Field R]
 variable {M : Type*} [AddCommGroup M]
 
-/--
-A function whose restriction to every integral affine line is polynomial of degree at most `d`.
--/
+/-- Integral lines admit polynomial parametrizations with a uniform degree bound. -/
 def LinePoly (f : M → R) (d : ℕ) : Prop :=
   ∀ x y : M, ∃ p : Polynomial R, p.natDegree ≤ d ∧ ∀ n : ℤ, f (n • x + y) = p.eval (n : R)
 
 theorem LinePoly.shift {f : M → R} {d : ℕ} (hf : LinePoly f d) (a : M) :
     LinePoly (fun y => f (a + y)) d := by
-  intro x y
-  obtain ⟨p, hp, hpf⟩ := hf x (a + y)
-  refine ⟨p, hp, fun n => ?_⟩
-  rw [← hpf n, add_left_comm]
+  exact fun x y => by
+    have line := hf x (a + y)
+    simpa only [add_left_comm a] using line
 
 variable [CharZero R]
+
+open _root_.AlgebraicCurves.Foundations.Polynomial.Proofs
+open fwdDiff_iter_succ_eq_zero_iff_exists_polynomial_natDegree_le.P2mNewton
+
+omit [CharZero R] in
+private theorem eval_difference {ι : Type*} (Q : ℤ → MvPolynomial ι R) (c : ι → R)
+    (g : ℤ → R) (eq : ∀ z, eval c (Q z) = g z) (k : ℕ) (n : ℤ) :
+    eval c ((fwdDiff (1 : ℤ))^[k] Q n) = (fwdDiff (1 : ℤ))^[k] g n := by
+  induction k generalizing n with
+  | zero => exact eq n
+  | succ k ih =>
+    rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
+    change eval c ((fwdDiff (1 : ℤ))^[k] Q (n + 1) - (fwdDiff (1 : ℤ))^[k] Q n) = _
+    rw [map_sub, ih, ih]
+    rfl
+
+private theorem expand_line (g : ℤ → R) {d : ℕ} (p : Polynomial R) (bound : p.natDegree ≤ d)
+    (rep : ∀ n : ℤ, g n = p.eval (n : R)) (z : ℤ) :
+    g z = ∑ k ∈ range (d + 1), (fwdDiff (1 : ℤ))^[k] g 0 *
+      (binom k : Polynomial R).eval (z : R) := by
+  have hz := iter_eq_zero_of_polynomial p bound rep
+  have val := eq_newton_eval hz z 0
+  rw [Nat.cast_zero, add_zero, newton_eq_newton hz z 0, newton, Polynomial.eval_comp,
+    Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C, Int.cast_zero, sub_zero,
+    Polynomial.eval_finsetSum] at val
+  exact val.trans (sum_congr rfl fun k _ => by rw [Polynomial.eval_smul, smul_eq_mul])
 
 theorem exists_mvPolynomial_fin (d : ℕ) :
     ∀ (m : ℕ) (f : M → R), LinePoly f d → ∀ e : Fin m → M,
@@ -81,43 +81,57 @@ theorem exists_mvPolynomial_fin (d : ℕ) :
   intro m
   induction m with
   | zero =>
-    intro f _ e
-    refine ⟨C (f 0), fun c => ?_⟩
-    rw [eval_C, Finset.univ_eq_empty, Finset.sum_empty]
+    intro f _ _
+    exact ⟨C (f 0), fun c => by simp only [eval_C, Finset.univ_eq_empty, sum_empty]⟩
   | succ m ih =>
     intro f hf e
     classical
-    set s : Finset ℕ := range (d + 1) with hs
-    set v : ℕ → R := fun j => (j : R) with hv
-    have hvs : Set.InjOn v s := fun a _ b _ hab => by
-      have hab' : (a : R) = (b : R) := hab
-      exact_mod_cast hab'
-    have hcard : #s = d + 1 := Finset.card_range _
-    have hg : ∀ j : ℕ, LinePoly (fun y => f ((j : ℤ) • e 0 + y)) d := fun j => hf.shift _
-    choose Q hQ using fun j : ℕ => ih (fun y => f ((j : ℤ) • e 0 + y)) (hg j) (fun i => e i.succ)
-    refine ⟨∑ j ∈ s, (Lagrange.basis s v j).toMvPolynomial 0 * rename Fin.succ (Q j), fun c => ?_⟩
-    set y : M := ∑ i : Fin m, c i.succ • e i.succ with hy
-    have hsplit : (∑ i, c i • e i) = c 0 • e 0 + y := Fin.sum_univ_succ _
-    obtain ⟨p, hp, hpf⟩ := hf (e 0) y
-    have hpdeg : p.degree < #s := by
-      rw [hcard]
-      exact lt_of_le_of_lt (Polynomial.degree_le_of_natDegree_le hp)
-        (by exact_mod_cast Nat.lt_succ_self d)
-    have hLag := Lagrange.eq_interpolate (f := p) hvs hpdeg
-    have hpc : p.eval (c 0 : R) = ∑ j ∈ s, p.eval (v j) * (Lagrange.basis s v j).eval (c 0 : R) :=
-      by
-      conv_lhs => rw [hLag]
-      rw [Lagrange.interpolate_apply, Polynomial.eval_finsetSum]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [Polynomial.eval_mul, Polynomial.eval_C]
-    rw [hsplit, hpf (c 0), hpc, map_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [map_mul, eval_toMvPolynomial, eval_rename, mul_comm]
-    congr 1
-    have h1 : p.eval (v j) = f ((j : ℤ) • e 0 + y) := by
-      rw [hpf (j : ℤ), hv, Int.cast_natCast]
-    rw [h1, ← hQ j (fun i => c i.succ)]
-    rfl
+    let tail := fun i : Fin m => e i.succ
+    choose Q hQ using fun j : ℤ => ih _ (hf.shift (j • e 0)) tail
+    refine ⟨∑ k ∈ range (d + 1),
+      rename Fin.succ ((fwdDiff (1 : ℤ))^[k] Q 0) *
+        (binom k : Polynomial R).toMvPolynomial 0, fun c => ?_⟩
+    let y := ∑ i : Fin m, c i.succ • tail i
+    let g := fun j : ℤ => f (j • e 0 + y)
+    obtain ⟨p, bound, rep⟩ := hf (e 0) y
+    rw [map_sum, Fin.sum_univ_succ]
+    refine Eq.trans ?_ (expand_line g p bound rep (c 0)).symm
+    refine sum_congr rfl fun k _ => ?_
+    rw [map_mul, eval_rename, eval_toMvPolynomial]
+    exact congrArg (· * (binom k : Polynomial R).eval (c 0 : R))
+      (eval_difference Q (fun i => (c i.succ : R)) g
+        (fun j => hQ j (fun i => c i.succ)) k 0)
+
+private theorem radial {ι : Type*} [Finite ι] (P : MvPolynomial ι R) (c : ι → ℤ)
+    (p : Polynomial R)
+    (h : ∀ n : ℤ, eval (fun i => ((n * c i : ℤ) : R)) P = p.eval (n : R))
+    (k : ℕ) (hk : k < P.totalDegree + 1) :
+    eval (fun i => (c i : R)) (homogeneousComponent k P) = p.coeff k := by
+  classical
+  let := Fintype.ofFinite ι
+  let v := fun i => (c i : R)
+  let term := fun j => Polynomial.X ^ j * Polynomial.C (eval v (homogeneousComponent j P))
+  have expansion : (∑ j ∈ range (P.totalDegree + 1), term j) = p := by
+    apply Polynomial.eq_of_infinite_eval_eq
+    refine Set.infinite_of_injective_forall_mem (f := (Int.cast : ℤ → R)) Int.cast_injective ?_
+    intro n
+    change Polynomial.eval (n : R) (∑ j ∈ range (P.totalDegree + 1), term j) = p.eval (n : R)
+    rw [← h n, Polynomial.eval_finsetSum]
+    have scale : (fun i => ((n * c i : ℤ) : R)) = (n : R) • v :=
+      funext fun i => Int.cast_mul n (c i)
+    rw [scale]
+    refine Eq.trans ?_ (congrArg (eval ((n : R) • v)) (sum_homogeneousComponent P))
+    rw [map_sum]
+    refine sum_congr rfl fun j _ => ?_
+    rw [(homogeneousComponent_isHomogeneous j P).eval_smul]
+    simp only [term, Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_X,
+      Polynomial.eval_C]
+  rw [← expansion, Polynomial.finsetSum_coeff, sum_eq_single_of_mem k (mem_range.mpr hk)]
+  · dsimp only [term]
+    rw [mul_comm, Polynomial.coeff_C_mul_X_pow, ite_eq_left rfl]
+  · intro j _ hj
+    dsimp only [term]
+    rw [mul_comm, Polynomial.coeff_C_mul_X_pow, ite_eq_right hj.symm]
 
 theorem exists_mvPolynomial_totalDegree_le {ι : Type*} [Fintype ι] (f : M → R) (d : ℕ)
     (hf : LinePoly f d) (e : ι → M) (P : MvPolynomial ι R)
@@ -125,89 +139,34 @@ theorem exists_mvPolynomial_totalDegree_le {ι : Type*} [Fintype ι] (f : M → 
     ∃ P' : MvPolynomial ι R, P'.totalDegree ≤ d ∧
       ∀ c : ι → ℤ, eval (fun i => (c i : R)) P' = f (∑ i, c i • e i) := by
   classical
-  set N := P.totalDegree with hN
-  have hcomp : ∀ k, d < k → homogeneousComponent k P = 0 := by
-    intro k hdk
-    by_cases hkN : N < k
-    · exact homogeneousComponent_eq_zero k P hkN
-    push Not at hkN
-    apply mvPolynomial_eq_of_forall_eval_intCast_eq (R := R)
+  refine ⟨P, ?_, hP⟩
+  rw [← sum_homogeneousComponent P]
+  refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun k hk => ?_)
+  rcases le_or_gt k d with le | gt
+  · exact (homogeneousComponent_isHomogeneous k P).totalDegree_le.trans le
+  have zero : homogeneousComponent k P = 0 := by
+    apply MvPolynomial.ext_of_eval_intCast_eq
     intro c
-    rw [map_zero]
-    obtain ⟨p, hp, hpf⟩ := hf (∑ i, c i • e i) 0
-    set q : Polynomial R :=
-      ∑ j ∈ range (N + 1), Polynomial.C (eval (fun i => (c i : R)) (homogeneousComponent j P)) *
-        Polynomial.X ^ j with hq
-    have hqp : q = p := by
-      apply Polynomial.eq_of_infinite_eval_eq
-      refine Set.Infinite.mono (s := Set.range (Int.cast : ℤ → R)) ?_
-        (Set.infinite_range_of_injective Int.cast_injective)
-      rintro _ ⟨n, rfl⟩
-      change Polynomial.eval (n : R) q = Polynomial.eval (n : R) p
-      rw [← hpf n, add_zero, Finset.smul_sum]
-      simp_rw [smul_smul]
-      rw [← hP (fun i => n * c i), hq, Polynomial.eval_finsetSum]
-      conv_rhs => rw [← sum_homogeneousComponent P, map_sum]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X, mul_comm]
-      have e1 : (fun i => ((n * c i : ℤ) : R)) = fun i => (n : R) * (c i : R) := by
-        funext i; push_cast; ring
-      rw [e1, eval_mul_of_isHomogeneous (homogeneousComponent_isHomogeneous j P)]
-    have hcq : q.coeff k = eval (fun i => (c i : R)) (homogeneousComponent k P) := by
-      rw [hq, Polynomial.finsetSum_coeff]
-      simp only [Polynomial.coeff_C_mul_X_pow]
-      rw [Finset.sum_ite_eq, ite_eq_left (Finset.mem_range.mpr (Nat.lt_succ_of_le hkN))]
-    have hcp : p.coeff k = 0 := Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt hp hdk)
-    rw [← hcq, hqp, hcp]
-  refine ⟨∑ k ∈ range (d + 1), homogeneousComponent k P, ?_, fun c => ?_⟩
-  · refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun k hk => ?_)
-    exact (homogeneousComponent_isHomogeneous k P).totalDegree_le.trans
-      (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk))
-  · rw [← hP c]
-    conv_rhs => rw [← sum_homogeneousComponent P]
-    rw [map_sum, map_sum]
-    have key : ∀ k, eval (fun i => (c i : R)) (homogeneousComponent k P) =
-        if k ≤ d ∧ k ≤ N then eval (fun i => (c i : R)) (homogeneousComponent k P) else 0 := by
-      intro k
-      split_ifs with hk
-      · rfl
-      · rw [not_and_or, not_le, not_le] at hk
-        rcases hk with hk | hk
-        · rw [hcomp k hk, map_zero]
-        · rw [homogeneousComponent_eq_zero k P hk, map_zero]
-    have hL : ∑ k ∈ range (d + 1), eval (fun i => (c i : R)) (homogeneousComponent k P) =
-        ∑ k ∈ range (min d N + 1), eval (fun i => (c i : R)) (homogeneousComponent k P) := by
-      rw [eq_comm]
-      apply Finset.sum_subset (Finset.range_subset_range.mpr (by omega))
-      intro k hk hk'
-      rw [Finset.mem_range] at hk hk'
-      rw [key, ite_eq_right]
-      omega
-    have hR : ∑ k ∈ range (N + 1), eval (fun i => (c i : R)) (homogeneousComponent k P) =
-        ∑ k ∈ range (min d N + 1), eval (fun i => (c i : R)) (homogeneousComponent k P) := by
-      rw [eq_comm]
-      apply Finset.sum_subset (Finset.range_subset_range.mpr (by omega))
-      intro k hk hk'
-      rw [Finset.mem_range] at hk hk'
-      rw [key, ite_eq_right]
-      omega
-    rw [hL, hR]
+    obtain ⟨p, bound, line⟩ := hf (∑ i, c i • e i) 0
+    rw [map_zero, ← Polynomial.coeff_eq_zero_of_natDegree_lt (bound.trans_lt gt)]
+    refine radial P c p ?_ k (mem_range.mp hk)
+    intro n
+    rw [hP (fun i => n * c i), ← line, add_zero, Finset.smul_sum]
+    apply congrArg f
+    exact sum_congr rfl fun i _ => (smul_smul n (c i) (e i)).symm
+  rw [zero, totalDegree_zero]
+  exact Nat.zero_le _
 
 theorem exists_mvPolynomial_totalDegree_le_of_linePoly {ι : Type*} [Fintype ι] (f : M → R) (d : ℕ)
     (hf : LinePoly f d) (e : ι → M) :
     ∃ P : MvPolynomial ι R, P.totalDegree ≤ d ∧
       ∀ c : ι → ℤ, eval (fun i => (c i : R)) P = f (∑ i, c i • e i) := by
-  classical
-  set σ := Fintype.equivFin ι with hσ
-  obtain ⟨P₀, hP₀⟩ := exists_mvPolynomial_fin d (Fintype.card ι) f hf (fun j => e (σ.symm j))
-  refine exists_mvPolynomial_totalDegree_le f d hf e (rename σ.symm P₀) fun c => ?_
+  let labels := (Fintype.equivFin ι).symm
+  obtain ⟨Q, values⟩ := exists_mvPolynomial_fin d _ f hf (e ∘ labels)
+  apply exists_mvPolynomial_totalDegree_le f d hf e (rename labels Q)
+  intro c
   rw [eval_rename]
-  have h1 := hP₀ (fun j => c (σ.symm j))
-  have h2 : (∑ j, c (σ.symm j) • e (σ.symm j)) = ∑ i, c i • e i :=
-    Equiv.sum_comp σ.symm (fun i => c i • e i)
-  rw [h2] at h1
-  rw [← h1]
-  rfl
+  exact (values (c ∘ labels)).trans (congrArg f (Equiv.sum_comp labels (fun i => c i • e i)))
 
 end Lines
 

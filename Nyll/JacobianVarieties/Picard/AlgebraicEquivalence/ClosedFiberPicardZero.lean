@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -42,7 +42,6 @@ private theorem exists_factor_closedPoint_field
   rw [← Spec.map_comp, ← hφ]
   rfl
 
-open JacobianVarieties.Picard.Proofs.ClosedFibreZero.GenericLeg in
 /-- A bundle on a proper smooth pointed curve over a local base belongs to
 Picard zero if its restriction to the closed fibre is trivial. -/
 theorem fibrewiseAlgEquivZero_of_trivial_closedFiber
@@ -70,9 +69,10 @@ theorem fibrewiseAlgEquivZero_of_trivial_closedFiber
     intro K _ _ v hv
     obtain ⟨w, hw⟩ := exists_factor_closedPoint_field v
       (Set.mem_singleton_iff.mp (hv ⟨_, rfl⟩))
-    exact isAlgEquivZero_fibre_of_factor c ρ M
-      (RigidifiedLineBundle.unit (c := c) (ε := ε) s).L
-      (fibrewiseAlgEquivZero_unit (c := c) (ε := ε) s) hM.some K w v hw.symm
+    subst v
+    refine IsAlgEquivZero.overFactor (N := M.L) (isPullback_baseChangeSnd c ρ) w ?_
+    exact (fibrewiseAlgEquivZero_unit (c := c) (ε := ε) s K w).of_iso
+      ((Scheme.Modules.pullback _).mapIso hM.some.symm)
   have hU : U = ⊤ := (IsLocalRing.closedPoint_mem_iff U).mp hClosed
   intro K _ _ v
   have hv : v (IsLocalRing.closedPoint K) ∈ U := by rw [hU]; trivial

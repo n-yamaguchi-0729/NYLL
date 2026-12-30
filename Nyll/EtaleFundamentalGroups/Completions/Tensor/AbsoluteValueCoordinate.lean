@@ -43,15 +43,15 @@ noncomputable def completionTensorAbsoluteValueCoordinateHom
     [FiniteDimensional K L] [Algebra.IsSeparable K L]
     (vK : AbsoluteValue K ℝ) (hvK : vK.IsNontrivial)
     (w : AbsoluteValueExtension vK L) :
-    L ⊗[K] vK.Completion →+* w.1.Completion := by
+    L ⊗[K] vK.Completion →+* w.val.Completion := by
   classical
   letI := Algebra.TensorProduct.rightAlgebra
     (R := K) (A := L) (B := vK.Completion)
   letI : ∀ u : AbsoluteValueExtension vK L,
-      Algebra vK.Completion u.1.Completion :=
-    fun u ↦ AbsoluteValue.completionAlgebra vK u.1 u.2
+      Algebra vK.Completion u.val.Completion :=
+    fun u ↦ AbsoluteValue.completionAlgebra vK u.val u.property
   exact
-    (Pi.evalRingHom (fun u : AbsoluteValueExtension vK L ↦ u.1.Completion) w).comp
+    (Pi.evalRingHom (fun u : AbsoluteValueExtension vK L ↦ u.val.Completion) w).comp
       (completionTensorDecomposition
         (K := K) (L := L) vK hvK).toRingEquiv.toRingHom
 
@@ -62,17 +62,17 @@ theorem completionTensorAbsoluteValueCoordinateHom_tmul
     [FiniteDimensional K L] [Algebra.IsSeparable K L]
     (vK : AbsoluteValue K ℝ) (hvK : vK.IsNontrivial)
     (w : AbsoluteValueExtension vK L) (a : L) (b : vK.Completion) :
-    letI : Algebra vK.Completion w.1.Completion :=
-      AbsoluteValue.completionAlgebra vK w.1 w.2
+    letI : Algebra vK.Completion w.val.Completion :=
+      AbsoluteValue.completionAlgebra vK w.val w.property
     completionTensorAbsoluteValueCoordinateHom vK hvK w (a ⊗ₜ[K] b) =
-      AbsoluteValue.toCompletionAlgHom (K := K) w.1 a *
-        algebraMap vK.Completion w.1.Completion b := by
+      AbsoluteValue.toCompletionAlgHom (K := K) w.val a *
+        algebraMap vK.Completion w.val.Completion b := by
   classical
   let := Algebra.TensorProduct.rightAlgebra
     (R := K) (A := L) (B := vK.Completion)
   let : ∀ u : AbsoluteValueExtension vK L,
-      Algebra vK.Completion u.1.Completion :=
-    fun u ↦ AbsoluteValue.completionAlgebra vK u.1 u.2
+      Algebra vK.Completion u.val.Completion :=
+    fun u ↦ AbsoluteValue.completionAlgebra vK u.val u.property
   exact completionTensorDecomposition_tmul_apply
     (K := K) (L := L) vK hvK a b w
 
@@ -93,8 +93,8 @@ theorem exists_completionTensorAbsoluteValueCoordinate_ker_eq
   let := Algebra.TensorProduct.rightAlgebra
     (R := K) (A := L) (B := vK.Completion)
   let : ∀ u : AbsoluteValueExtension vK L,
-      Algebra vK.Completion u.1.Completion :=
-    fun u ↦ AbsoluteValue.completionAlgebra vK u.1 u.2
+      Algebra vK.Completion u.val.Completion :=
+    fun u ↦ AbsoluteValue.completionAlgebra vK u.val u.property
   let e := completionTensorDecomposition
     (K := K) (L := L) vK hvK
   let m' := m.map e.toRingEquiv.toRingHom
@@ -103,18 +103,18 @@ theorem exists_completionTensorAbsoluteValueCoordinate_ker_eq
       e.toRingEquiv.toRingHom e.bijective
   have hm' : m'.IsPrime := hm'max.isPrime
   let p' : PrimeSpectrum
-      (∀ u : AbsoluteValueExtension vK L, u.1.Completion) :=
+      (∀ u : AbsoluteValueExtension vK L, u.val.Completion) :=
     ⟨m', hm'⟩
   obtain ⟨w, q, hq⟩ := PrimeSpectrum.exists_comap_evalRingHom_eq p'
   have hqbot : q.asIdeal = ⊥ := Ideal.eq_bot_of_prime q.asIdeal
   have hkerEval :
       RingHom.ker
           (Pi.evalRingHom
-            (fun u : AbsoluteValueExtension vK L ↦ u.1.Completion) w) =
+            (fun u : AbsoluteValueExtension vK L ↦ u.val.Completion) w) =
         m' := by
-    change (⊥ : Ideal w.1.Completion).comap
+    change (⊥ : Ideal w.val.Completion).comap
       (Pi.evalRingHom
-        (fun u : AbsoluteValueExtension vK L ↦ u.1.Completion) w) = m'
+        (fun u : AbsoluteValueExtension vK L ↦ u.val.Completion) w) = m'
     rw [← hqbot]
     exact congr_arg PrimeSpectrum.asIdeal hq
   refine ⟨w, ?_⟩

@@ -1,133 +1,113 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_isInvertible_comap_sectionIdeal_pow_and_comap_I_of_isOpenImmersion.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.Util.WithWeakNamespace
-public import Mathlib.CategoryTheory.Iso
-public import Mathlib.CategoryTheory.Monoidal.Category
-public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.HasPullback
-public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Pasting
-public import Mathlib.AlgebraicGeometry.IdealSheaf.Basic
-public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
-public import Mathlib.AlgebraicGeometry.Morphisms.Separated
-public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
-public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
-public import Mathlib.Topology.Maps.Basic
-public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
-public import Nyll.AlgebraicCurves.Geometry.Picard.Theta.ThetaBundle
-public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroCut
-public import Nyll.SchemeTheory.Cohomology.Cech.TwoAffineOpenCover
-public import Nyll.AlgebraicCurves.Cohomology.Cech.TwoChart.SectionsOf
-public import Nyll.AlgebraicCurves.RelativeDivisors.Cartier.RelEffCartierDiv
-public import Nyll.AlgebraicCurves.RelativeDivisors.Support.RelEffCartierDivSupportedIn
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.IdealSheafModule
-public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
-public import Nyll.AlgebraicCurves.Models.Construction.Basic
-public import Nyll.AlgebraicCurves.RelativeDivisors.Cartier.Cartier
-public import Nyll.AlgebraicCurves.RelativeDivisors.PointSums.RelEffCartierDivOfPoint
-public import Nyll.AlgebraicCurves.RelativeDivisors.BaseChange.PullbackOfPoint
-public import Nyll.SchemeTheory.Sheaves.IdealSheafComap
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealComapOpenImmersion
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealComapSupportSubsetRange
 public import Nyll.AlgebraicCurves.Geometry.Picard.Rigidification.InvertibleSectionIdeal
+public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealComapSupportSubsetRange
+public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealComapOpenImmersion
+public import Nyll.AlgebraicCurves.Models.Construction.Basic
+public import Nyll.AlgebraicCurves.RelativeDivisors.PointSums.RelEffCartierDivSum
+public import Nyll.AlgebraicCurves.RelativeDivisors.Support.SupportedInIEqMul
+public import Nyll.AlgebraicCurves.RelativeDivisors.Support.SupportedInOfPoint
 public import Nyll.AlgebraicCurves.RelativeDivisors.Support.InvertibleISupportedIn
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealPow
-public import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.SectionIdeal
+public import Nyll.SchemeTheory.Sheaves.IdealSheafComap
 
-/-!
-# Invertible ideals on open parts of a curve fibre
+/-! # Restricting a marked divisor to a component through its support -/
 
-Compare an iterated fibre with the original fibre. Pull back the section ideal
-and a relative Cartier divisor, then use their support conditions to extend
-invertibility from the given open part of the curve model.
--/
-
-@[expose] public section
-
-open _root_.AlgebraicGeometry.RelPicard (fibreIso fibreIso_hom_baseChangeSnd
-  fibreIso_hom_fst fibreIso_hom_snd fibreIso_inv_fibreAt)
-
-section ProofImplementation
-
-namespace JacobianVarieties.Picard.Proofs.OpenSectionIntersection
-attribute [-instance]
-  AlgebraicGeometry.RelEffCartierDiv.isClosedImmersion_subschemeι_resProdMap
-  AlgebraicGeometry.RelEffCartierDiv.isOpenImmersion_resProdMap
-attribute [-simp]
-  AlgebraicGeometry.RelEffCartierDiv.restrictAlong_extendAlong
-  AlgebraicGeometry.RelEffCartierDiv.extendAlong_I
-  AlgebraicGeometry.RelEffCartierDiv.resProdMap_snd
-  AlgebraicGeometry.RelEffCartierDiv.restrictAlong_I
-  AlgebraicGeometry.RelEffCartierDiv.extendAlong_restrictAlong
-  AlgebraicGeometry.RelEffCartierDiv.resProdMap_fst_assoc
-  AlgebraicGeometry.RelEffCartierDiv.resProdMap_snd_assoc
-  AlgebraicGeometry.RelEffCartierDiv.resProdMap_fst
+public section
 
 universe u
 
+open CategoryTheory CategoryTheory.Limits NeronModelInfra AlgebraicCurve
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.Opposite
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.AlgebraicCurve
-open _root_.NeronModelInfra
+namespace AlgebraicGeometry.RelPicard
 
+namespace Component
 
-noncomputable section
+theorem preimageSupport {X Y : Scheme.{u}} (i : Y ⟶ X) {W : X.Opens}
+    {I : X.IdealSheafData} (h : (I.support : Set X) ⊆ (W : Set X)) :
+    ((I.comap i).support : Set Y) ⊆ Set.range (i ⁻¹ᵁ W).ι := by
+  rw [Scheme.IdealSheafData.support_comap, Scheme.Opens.range_ι]
+  exact Set.preimage_mono h
 
-namespace ChildA
+theorem line {X Y : Scheme.{u}} (i : Y ⟶ X) (W : X.Opens)
+    [IsOpenImmersion ((i ⁻¹ᵁ W).ι ≫ i)]
+    {I : X.IdealSheafData} (inv : I.IsInvertible) (h : (I.support : Set X) ⊆ (W : Set X)) :
+    (I.comap i).IsInvertible := by
+  apply Scheme.IdealSheafData.IsInvertible.of_comap_of_support_subset_range (i ⁻¹ᵁ W).ι _
+    (preimageSupport i h)
+  rw [← Scheme.IdealSheafData.comap_comp]
+  exact inv.comap_of_isOpenImmersion _
 
-variable {R : Type u} [CommRing R]
+variable {R : Type u} [CommRing R] {C T : Scheme.{u}}
+    {c : C ⟶ Spec (.of R)} [IsSeparated c] {t : T ⟶ Spec (.of R)}
 
-theorem comap_pow {X Y : Scheme.{u}} (I : Y.IdealSheafData) (f : X ⟶ Y) (n : ℕ) :
-    (I ^ n).comap f = (I.comap f) ^ n := by
-  induction n with
+theorem marked (U : C.Opens) [SmoothOfRelativeDimension 1 (U.ι ≫ c)]
+    (ε : SchemeHomOver (𝟙 _) c) (inside : Set.range ε.val ⊆ (U : Set C))
+    (t : T ⟶ Spec (.of R)) (r : ℕ) :
+    ∃ P : RelEffCartierDiv c r t, P.I = sectionIdeal c ε t ^ r ∧ P.SupportedIn U ∧
+      (P.I.support : Set ↥(pullback c t)) ⊆ Set.range (rigSection c t ε) := by
+  have over : (t ≫ ε.val) ≫ c = t := by rw [Category.assoc, ε.property, Category.comp_id]
+  let A := RelEffCartierDiv.ofPoint c (t ≫ ε.val) over
+  have ha : A.SupportedIn U :=
+    RelEffCartierDiv.supportedIn_ofPoint _ over U fun x => inside ⟨t x, rfl⟩
+  have graph : (A.I.support : Set ↥(pullback c t)) ⊆ Set.range (rigSection c t ε) := by
+    let j := graphOver c (t ≫ ε.val) over
+    change (j.ker.support : Set _) ⊆ Set.range j
+    simp only [Scheme.Hom.support_ker, j.isClosedEmbedding.isClosed_range.closure_eq,
+      Set.Subset.rfl]
+  induction r with
   | zero =>
-    simp only [pow_zero, Scheme.IdealSheafData.one_eq_top, Scheme.IdealSheafData.comap_top]
-  | succ n ih => rw [pow_succ, pow_succ, Scheme.IdealSheafData.comap_mul, ih]
+    refine ⟨RelEffCartierDiv.empty c t, ?_, ?_, ?_⟩
+    · rw [RelEffCartierDiv.empty_I, pow_zero, Scheme.IdealSheafData.one_eq_top]
+    · unfold RelEffCartierDiv.SupportedIn
+      rw [RelEffCartierDiv.empty_I, Scheme.IdealSheafData.support_top]
+      exact Set.empty_subset _
+    · rw [RelEffCartierDiv.empty_I, Scheme.IdealSheafData.support_top]
+      exact Set.empty_subset _
+  | succ r ih =>
+    obtain ⟨D, eq, hd, hs⟩ := ih
+    obtain ⟨P, mul, hp⟩ := RelEffCartierDiv.exists_supportedIn_I_eq_mul_of_supportedIn U D A hd ha
+    refine ⟨P, ?_, hp, ?_⟩
+    · rw [mul, eq, pow_succ]
+      rfl
+    · rw [mul, Scheme.IdealSheafData.support_mul, TopologicalSpace.Closeds.coe_sup]
+      exact Set.union_subset hs graph
 
-variable {R : Type u} [CommRing R] {C : Scheme.{u}}
+variable {k : Type u} [Field k] (pt : Spec (.of k) ⟶ T)
 
-theorem isInvertible_comap_line {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R))
-    {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
-    {k : Type u} [Field k] (pt : Spec (CommRingCat.of k) ⟶ T)
-    {Y : Scheme.{u}} (i₁ : Y ⟶ pullback (pullback.snd c t) pt)
-    (W₁ : (pullback (pullback.snd c t) pt).Opens) [IsOpenImmersion ((i₁ ⁻¹ᵁ W₁).ι ≫ i₁)]
-    (K : (pullback c t).IdealSheafData)
-    (hK : (K.comap (pullback.fst (pullback.snd c t) pt)).IsInvertible)
-    (hW : ∀ y : ↥(pullback (pullback.snd c t) pt),
-      (pullback.fst (pullback.snd c t) pt).base y ∈ K.support →
-        y ∈ W₁) :
-    (K.comap (i₁ ≫ pullback.fst (pullback.snd c t) pt)).IsInvertible := by
-  refine Scheme.IdealSheafData.IsInvertible.of_comap_of_support_subset_range (i₁ ⁻¹ᵁ W₁).ι _ ?_ ?_
-  · intro x hx
-    rw [Scheme.IdealSheafData.support_comap] at hx
-    rw [Scheme.Opens.range_ι]
-    exact hW (i₁.base x) hx
-  · rw [← Scheme.IdealSheafData.comap_comp, ← Category.assoc, Scheme.IdealSheafData.comap_comp]
-    exact hK.comap_of_isOpenImmersion _
+omit [IsSeparated c] in
+theorem fibreIdeal {e : ℕ} (D : RelEffCartierDiv c e t) :
+    D.I.comap (pullback.fst (pullback.snd c t) pt) =
+      (D.pullbackAlong pt rfl).I.comap (fibreIso c t pt (pt ≫ t) rfl).hom := by
+  rw [← fibreIso_hom_baseChangeSnd c t pt (pt ≫ t) rfl, Scheme.IdealSheafData.comap_comp]
+  rfl
 
-end ChildA
+theorem fibreLine (U : C.Opens) [SmoothOfRelativeDimension 1 (U.ι ≫ c)]
+    {e : ℕ} (D : RelEffCartierDiv c e t) (hd : D.SupportedIn U)
+    {Y : Scheme.{u}} (i : Y ⟶ pullback (pullback.snd c t) pt)
+    (W : (pullback (pullback.snd c t) pt).Opens) [IsOpenImmersion ((i ⁻¹ᵁ W).ι ≫ i)]
+    (h : ∀ z, pullback.fst (pullback.snd c t) pt z ∈ D.I.support → z ∈ W) :
+    (D.I.comap (i ≫ pullback.fst (pullback.snd c t) pt)).IsInvertible := by
+  rw [Scheme.IdealSheafData.comap_comp]
+  apply line i W
+  · rw [fibreIdeal pt D]
+    exact ((D.pullbackAlong pt rfl).isInvertible_I_of_supportedIn U
+      (hd.pullbackAlong _ _)).comap_of_isOpenImmersion _
+  · rw [Scheme.IdealSheafData.support_comap]
+    intro z hz
+    exact h z hz
 
-open ChildA in
-with_weak_namespace _root_.AlgebraicGeometry.RelPicard
+end Component
+
 theorem isInvertible_comap_sectionIdeal_pow_and_comap_I_of_isOpenImmersion
     (R : Type u) [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R)) [IsSeparated c]
     (U : C.Opens) [SmoothOfRelativeDimension 1 (U.ι ≫ c)]
-    (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c) (hεU : Set.range ε.1 ⊆ (U : Set C))
+    (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c) (hεU : Set.range ε.val ⊆ (U : Set C))
     {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
     (r : ℕ) {e : ℕ} (D : RelEffCartierDiv c e t) (hDU : D.SupportedIn U)
     {k : Type u} [Field k] (pt : Spec (CommRingCat.of k) ⟶ T)
@@ -142,74 +122,9 @@ theorem isInvertible_comap_sectionIdeal_pow_and_comap_I_of_isOpenImmersion
         y ∈ W₁) :
     (((sectionIdeal c ε t) ^ r).comap (i₁ ≫ pullback.fst (pullback.snd c t) pt)).IsInvertible ∧
       (D.I.comap (i₁ ≫ pullback.fst (pullback.snd c t) pt)).IsInvertible := by
-  let φ := fibreIso c t pt (pt ≫ t) rfl
-  have hpr : pullback.fst (pullback.snd c t) pt =
-      φ.hom ≫ baseChangeSnd c (⟨pt, rfl⟩ : SchemeHomOver (pt ≫ t) t) :=
-    (fibreIso_hom_baseChangeSnd c t pt (pt ≫ t) rfl).symm
-  have hε1 : ((sectionIdeal c ε t) ^ r).comap (pullback.fst (pullback.snd c t) pt)
-      = ((sectionIdeal c ε (pt ≫ t)) ^ r).comap φ.hom := by
-    rw [hpr, Scheme.IdealSheafData.comap_comp, comap_pow,
-      _root_.AlgebraicGeometry.RelPicard.sectionIdeal_comap, comap_pow]
-  have hKε :
-      (((sectionIdeal c ε t) ^ r).comap (pullback.fst (pullback.snd c t) pt)).IsInvertible := by
-    rw [hε1]
-    exact
-      ((isInvertible_sectionIdeal_of_range_subset
-        c ε U hεU (pt ≫ t)).pow r).comap_of_isOpenImmersion _
-  have hD1 : D.I.comap (pullback.fst (pullback.snd c t) pt) =
-      (D.pullbackAlong pt rfl).I.comap φ.hom := by
-    rw [hpr, Scheme.IdealSheafData.comap_comp]
-    rfl
-  have hKD : (D.I.comap (pullback.fst (pullback.snd c t) pt)).IsInvertible := by
-    rw [hD1]
-    exact
-      ((D.pullbackAlong pt rfl).isInvertible_I_of_supportedIn
-        U (hDU.pullbackAlong pt rfl)).comap_of_isOpenImmersion _
-  have : IsClosedImmersion (rigSection c t ε) := by
-    have : IsClosedImmersion (rigSection c t ε ≫ pullback.snd c t) := by
-      rw [rigSection, pullback.lift_snd]; infer_instance
-    exact .of_comp (rigSection c t ε) (pullback.snd c t)
-  have hsuppε : ∀ y : ↥(pullback (pullback.snd c t) pt),
-      (pullback.fst (pullback.snd c t) pt).base y ∈ ((sectionIdeal c ε t) ^ r).support →
-        y ∈ W₁ := by
-    intro y hy
-    apply hε y
-    rcases Nat.eq_zero_or_pos r with hr | hr
-    · subst hr
-      rw [pow_zero, Scheme.IdealSheafData.one_eq_top, Scheme.IdealSheafData.support_top] at hy
-      exact absurd hy (fun h => h)
-    · have hy' : (pullback.fst (pullback.snd c t) pt).base y ∈
-        ((sectionIdeal c ε t).support : Set ↥(pullback c t)) := by
-        rw [Scheme.IdealSheafData.support_pow _ _ hr.ne'] at hy; exact hy
-      change _ ∈ ((rigSection c t ε).ker.support : Set ↥(pullback c t)) at hy'
-      rwa [Scheme.Hom.support_ker,
-        (rigSection c t ε).isClosedEmbedding.isClosed_range.closure_eq] at hy'
-  exact ⟨isInvertible_comap_line c t pt i₁ W₁ _ hKε hsuppε,
-    isInvertible_comap_line c t pt i₁ W₁ _ hKD hD⟩
+  obtain ⟨P, eq, hp, hs⟩ := Component.marked U ε hεU t r
+  rw [← eq]
+  exact ⟨Component.fibreLine pt U P hp i₁ W₁ (fun y hy => hε y (hs hy)),
+    Component.fibreLine pt U D hDU i₁ W₁ hD⟩
 
-end
-end JacobianVarieties.Picard.Proofs.OpenSectionIntersection
-end ProofImplementation
-
-attribute [-instance]
-  AlgebraicGeometry.RelEffCartierDiv.isIso_subschemeIota_snd_of_degree_one
-  AlgebraicGeometry.isIso_ker_graphOver_subschemeIota_snd
-  AlgebraicGeometry.isClosedImmersion_graphOver
-  AlgebraicGeometry.RelEffCartierDiv.isClosedImmersion_subschemeι_resProdMap
-  AlgebraicGeometry.RelEffCartierDiv.isOpenImmersion_resProdMap
-attribute [-simp]
-  AlgebraicGeometry.graphOver_fst_assoc
-  AlgebraicGeometry.RelEffCartierDiv.toPoint_comp
-  AlgebraicGeometry.RelEffCartierDiv.toPoint_comp_assoc
-  AlgebraicGeometry.graphOver_fst
-  AlgebraicGeometry.RelEffCartierDiv.ofPoint_I
-  AlgebraicGeometry.graphOver_snd
-  AlgebraicGeometry.graphOver_snd_assoc
-  AlgebraicGeometry.RelEffCartierDiv.restrictAlong_extendAlong
-  AlgebraicGeometry.RelEffCartierDiv.extendAlong_I
-  AlgebraicGeometry.RelEffCartierDiv.resProdMap_snd
-  AlgebraicGeometry.RelEffCartierDiv.restrictAlong_I
-  AlgebraicGeometry.RelEffCartierDiv.extendAlong_restrictAlong
-  AlgebraicGeometry.RelEffCartierDiv.resProdMap_fst_assoc
-  AlgebraicGeometry.RelEffCartierDiv.resProdMap_snd_assoc
-  AlgebraicGeometry.RelEffCartierDiv.resProdMap_fst
+end AlgebraicGeometry.RelPicard

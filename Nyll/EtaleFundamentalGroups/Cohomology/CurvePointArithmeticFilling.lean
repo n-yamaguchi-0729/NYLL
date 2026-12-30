@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -55,22 +55,22 @@ theorem exists_curvePointArithmeticFillingEquiv
     (c : X ⟶ Spec (.of k)) [IsSeparated c] [SmoothOfRelativeDimension 1 c]
     (p : Spec (.of k) ⟶ X) (hp : p ≫ c = 𝟙 _) :
     let D := Scheme.Hom.sectionEffectiveCartierDivisor c p hp
-    let : IsIntegral (D.1.supportComplement : Scheme) := curvePointComplement_isIntegral c p hp
-    ∀ (g : Spec (.of K) ⟶ D.1.supportComplement) [IsDominant g] [IsPreimmersion g],
-      (g ≫ D.1.supportComplement.ι) ≫ c = ξ k K →
+    let : IsIntegral (D.val.supportComplement : Scheme) := curvePointComplement_isIntegral c p hp
+    ∀ (g : Spec (.of K) ⟶ D.val.supportComplement) [IsDominant g] [IsPreimmersion g],
+      (g ≫ D.val.supportComplement.ι) ≫ c = ξ k K →
       let x := p (IsLocalRing.closedPoint k)
       let A := X.presheaf.stalk x
       let : Algebra k A := stalkAlgebra c x
-      let : Algebra A K := genericFieldSourceStalkAlgebra (g ≫ D.1.supportComplement.ι) x
+      let : Algebra A K := genericFieldSourceStalkAlgebra (g ≫ D.val.supportComplement.ι) x
       let : IsFractionRing A K :=
-        genericFieldSourceStalk_isFractionRing (g ≫ D.1.supportComplement.ι) x
+        genericFieldSourceStalk_isFractionRing (g ≫ D.val.supportComplement.ι) x
       let : Algebra A Ω := ((algebraMap K Ω).comp (algebraMap A K)).toAlgebra
       let : IsScalarTower A K Ω := IsScalarTower.of_algebraMap_eq' rfl
       ∀ (Q : Ideal (integralClosure A Ω)) [Q.IsMaximal],
         let xi := ξ K Ω ≫ g
-        let π := arithmeticFundamentalGroupHom k κ (D.1.supportComplement.ι ≫ c) xi
-        let πX := arithmeticFundamentalGroupHom k κ c (xi ≫ D.1.supportComplement.ι)
-        let f := fundamentalGroupHom D.1.supportComplement.ι xi
+        let π := arithmeticFundamentalGroupHom k κ (D.val.supportComplement.ι ≫ c) xi
+        let πX := arithmeticFundamentalGroupHom k κ c (xi ≫ D.val.supportComplement.ι)
+        let f := fundamentalGroupHom D.val.supportComplement.ι xi
         let I := (Q.inertia Gal(Ω/K)).map (fieldSourceAbsoluteGaloisHom K Ω g).toMonoidHom
         let J := (I.map (arithmeticFirstMk π.toMonoidHom.ker).toMonoidHom).subgroupOf
           (arithmeticFirstProjection π).toMonoidHom.ker
@@ -90,7 +90,7 @@ theorem exists_curvePointArithmeticFillingEquiv
   have : (show Ideal (normalizationCommAlgCat A Ω) from Q).IsMaximal := hQ
   have : IsIntegrallyClosed A := IsNormalIntegral.stalk_isIntegrallyClosed x
   have : IsScalarTower k A K :=
-    genericFieldSourceStalk_isScalarTower (g ≫ D.1.supportComplement.ι) x c hgbase
+    genericFieldSourceStalk_isScalarTower (g ≫ D.val.supportComplement.ι) x c hgbase
   have : IsScalarTower k A Ω := by
     apply IsScalarTower.of_algebraMap_eq'
     rw [IsScalarTower.algebraMap_eq k K Ω, IsScalarTower.algebraMap_eq k A K,
@@ -99,19 +99,19 @@ theorem exists_curvePointArithmeticFillingEquiv
   let r : A →ₐ[k] k := Scheme.rationalPointStalkAlgHom c p hp
   have hr : RingHom.ker r.toRingHom = IsLocalRing.maximalIdeal A :=
     Scheme.rationalPointStalkAlgHom_ker c p hp
-  have hbase : (ξ K Ω ≫ g) ≫ (D.1.supportComplement.ι ≫ c) = ξ k Ω := by
+  have hbase : (ξ K Ω ≫ g) ≫ (D.val.supportComplement.ι ≫ c) = ξ k Ω := by
     calc
-      _ = ξ K Ω ≫ ((g ≫ D.1.supportComplement.ι) ≫ c) := by
+      _ = ξ K Ω ≫ ((g ≫ D.val.supportComplement.ι) ≫ c) := by
         simp only [Category.assoc]
       _ = ξ K Ω ≫ ξ k K := congrArg (fun h => ξ K Ω ≫ h) hgbase
       _ = ξ k Ω := fieldGeometricPoint_comp k K Ω
   let q := fieldSourceAbsoluteGaloisHom K Ω g
   let B := (q.toMonoidHom.comp (normalizationDecompositionInclusion A K Ω Q)).range
   have hdata := normalLocal_arithmetic_decomposition_image_data k A K κ Ω Q r hr
-    (D.1.supportComplement.ι ≫ c) g hbase
+    (D.val.supportComplement.ι ≫ c) g hbase
   have hintersection : B ⊓ π.toMonoidHom.ker = I :=
     normalLocal_arithmetic_decomposition_inf_ker_eq_inertia k A K κ Ω Q r hr
-      (D.1.supportComplement.ι ≫ c) g hbase
+      (D.val.supportComplement.ι ≫ c) g hbase
   have hI : I ≤ π.toMonoidHom.ker := hintersection ▸ inf_le_right
   have hnormalizer : B ≤ Subgroup.normalizer I := hdata.2.1
   have hsurj : Function.Surjective (π.toMonoidHom.comp B.subtype) := by
@@ -128,7 +128,7 @@ theorem exists_curvePointArithmeticFillingEquiv
   have hπ : πX.comp f = π := by
     apply DFunLike.ext
     intro a
-    exact arithmeticFundamentalGroupHom_comp k κ D.1.supportComplement.ι c xi a
+    exact arithmeticFundamentalGroupHom_comp k κ D.val.supportComplement.ι c xi a
   have : Subsingleton (Component D) := curvePointDivisor_component_subsingleton c p hp
   have hker : f.toMonoidHom.ker = ProCGroups.Presentations.closedNormalClosure
       (I : Set π₁ᵉᵗ(xi)) :=

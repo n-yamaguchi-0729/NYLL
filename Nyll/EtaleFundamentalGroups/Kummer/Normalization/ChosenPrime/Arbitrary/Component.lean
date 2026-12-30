@@ -63,21 +63,6 @@ private theorem chosenAwayLocalization_baseTower
   let : IsScalarTower C Cₚ Dₚ := Localization.AtPrime.instIsScalarTower P Q
   exact IsScalarTower.to₁₃₄ R C Cₚ Dₚ
 
-private theorem componentLocalization_baseTower
-    {R : Type uR} {C : Type uR} {L : Type uL}
-    [CommRing R] [CommRing C] [Algebra R C] [Field L] [Algebra R L]
-    (P : Ideal C) [P.IsPrime]
-    (m : MaximalSpectrum (Localization.AtPrime P ⊗[R] L))
-    (q : PrimeSpectrum
-      (integralClosure (Localization.AtPrime P) (FiniteEtaleGenericFiberComponent m.asIdeal))) :
-    IsScalarTower R (Localization.AtPrime P) (Localization.AtPrime q.asIdeal) := by
-  let Cₚ := Localization.AtPrime P
-  let G := Cₚ ⊗[R] L
-  let M := FiniteEtaleGenericFiberComponent m.asIdeal
-  let : IsScalarTower R Cₚ G := inferInstance
-  let : IsScalarTower R Cₚ M := Ideal.Quotient.isScalarTower R Cₚ m.asIdeal
-  exact localIntegralClosure_tower (R := R) q
-
 private theorem chosenComponentLocalization_overBase
     {R : Type uR} {C : Type uR} {L : Type uL}
     [CommRing R] [CommRing C] [Algebra R C] [Field L] [Algebra R L]
@@ -102,11 +87,16 @@ private theorem chosenComponentLocalization_overBase
     let : Algebra R Cₚ := inferInstance
     let : Algebra R Dₚ := inferInstance
     let : Algebra Cₚ X := inferInstance
-    let : Algebra R X := inferInstance
+    let baseX : Algebra R X := inferInstance
+    letI : SMul R X := baseX.toSMul
     (Dₚ ≃ₐ[Cₚ] X) → Nonempty (Dₚ ≃ₐ[R] X) := by
   intro Q primeQ overQ overP Cₚ Dₚ X ringCₚ ringDₚ ringX algQ baseCₚ baseDₚ localX baseX E
   have sourceTower := chosenAwayLocalization_baseTower P e P' heP'
-  have targetTower := componentLocalization_baseTower P m q
+  let G := Cₚ ⊗[R] L
+  let M := FiniteEtaleGenericFiberComponent m.asIdeal
+  let : IsScalarTower R Cₚ G := inferInstance
+  let : IsScalarTower R Cₚ M := Ideal.Quotient.isScalarTower R Cₚ m.asIdeal
+  have targetTower := localIntegralClosure_tower (R := R) q
   let equiv := @AlgEquiv.restrictScalars R Cₚ Dₚ X
     (inferInstance : CommRing R).toCommSemiring ringCₚ.toCommSemiring
     ringDₚ.toSemiring ringX.toSemiring baseCₚ algQ localX baseDₚ baseX sourceTower targetTower E
@@ -132,6 +122,8 @@ private theorem compareChosenPrimeLocalizations
     ∃ (m : MaximalSpectrum (Cₚ ⊗[R] L))
       (q : PrimeSpectrum
         (integralClosure Cₚ (FiniteEtaleGenericFiberComponent m.asIdeal))),
+      letI : SMul R (Localization.AtPrime q.asIdeal) :=
+        (inferInstance : Algebra R (Localization.AtPrime q.asIdeal)).toSMul
       Nonempty (Dₚ ≃ₐ[R] Localization.AtPrime p) ∧
         Nonempty (Dₚ ≃ₐ[R] Localization.AtPrime q.asIdeal) ∧
         Nonempty (Localization.AtPrime p ≃ₐ[R] Localization.AtPrime q.asIdeal) := by
@@ -142,6 +134,8 @@ private theorem compareChosenPrimeLocalizations
     exists_etaleChosenLocalFactor_finiteGenericFiberComponent_algEquiv
       (R := R) (C := C) (L := L) P e P' heP'
   obtain ⟨EcomponentR⟩ := chosenComponentLocalization_overBase P e P' heP' m q Ecomponent
+  let : SMul R (Localization.AtPrime q.asIdeal) :=
+    (inferInstance : Algebra R (Localization.AtPrime q.asIdeal)).toSMul
   exact ⟨m, q, ⟨Einput⟩, ⟨EcomponentR⟩, ⟨Einput.symm.trans EcomponentR⟩⟩
 
 /-- Apply Tag 00UJ directly to an arbitrary prime `p` of a finite
@@ -183,6 +177,8 @@ theorem
         ∃ (m : MaximalSpectrum (Cₚ ⊗[R] L))
           (q : PrimeSpectrum
             (integralClosure Cₚ (FiniteEtaleGenericFiberComponent m.asIdeal))),
+          letI : SMul R (Localization.AtPrime q.asIdeal) :=
+            (inferInstance : Algebra R (Localization.AtPrime q.asIdeal)).toSMul
           Nonempty (Dₚ ≃ₐ[R] Localization.AtPrime p) ∧
             Nonempty (Dₚ ≃ₐ[R] Localization.AtPrime q.asIdeal) ∧
             Nonempty (Localization.AtPrime p ≃ₐ[R] Localization.AtPrime q.asIdeal) := by

@@ -6,12 +6,15 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.AlgebraicGeometry.CoherentFinite.Basic
+
+import StacksFrontier.AlgebraicGeometry.AffinePushforward.Basic
+
 public import Nyll.SchemeTheory.Sheaves.IdealSheafModule
-public import Nyll.SchemeTheory.Sheaves.IdealSheafDataRangeModuleIotaAppInjective
 public import Nyll.SchemeTheory.Modules.Submodules.FiniteAffineSectionSubmodule
 public import Nyll.SchemeTheory.Modules.Quasicoherent.DirectImageAlgebraQuasicoherent
 public import Nyll.SchemeTheory.Modules.Quasicoherent.QuasicoherentImage
-public import Nyll.SchemeTheory.Modules.Quasicoherent.QuasicoherentPushforward
+public import Nyll.SchemeTheory.Modules.Sections.NativeSectionObjects
 public import Nyll.SchemeTheory.Modules.Quasicoherent.QuasicoherentAffineLocalization
 public import Nyll.SchemeTheory.Modules.Sections.InverseLimit
 public import Mathlib.Geometry.RingedSpace.Basic
@@ -49,7 +52,7 @@ theorem isQuasicoherent_module (I : X.IdealSheafData) : I.module.IsQuasicoherent
     Modules.isQuasicoherent_unit I.subscheme
   have : ((SheafOfModules.pushforward I.subschemeι.toRingCatSheafHom).obj
       (SheafOfModules.unit I.subscheme.ringCatSheaf)).IsQuasicoherent :=
-    Modules.isQuasicoherent_pushforward_of_isAffineHom
+    Stacks.AlgebraicGeometry.AffinePushforward.pushforward_isQuasicoherent_of_isAffineHom
       I.subschemeι (SheafOfModules.unit I.subscheme.ringCatSheaf)
   exact SheafOfModules.isQuasicoherent_kernel_native I.subschemeι.unitToPushforwardUnit
 
@@ -64,18 +67,18 @@ def moduleMapToRingSections (M : X.Modules) (φ : M ⟶ 𝟙_ X.Modules) (U : X.
 /-- The actual affine section images of a quasicoherent module map form an ideal sheaf. -/
 def ofModuleMap (M : X.Modules) [M.IsQuasicoherent] (φ : M ⟶ 𝟙_ X.Modules) :
     X.IdealSheafData where
-  ideal U := LinearMap.range (moduleMapToRingSections M φ U.1)
+  ideal U := LinearMap.range (moduleMapToRingSections M φ U.val)
   map_ideal_basicOpen U f := by
     let V : X.Opens := X.basicOpen f
-    let ρ : Γ(X, U.1) →+* Γ(X, V) :=
+    let ρ : Γ(X, U.val) →+* Γ(X, V) :=
       (X.presheaf.map (homOfLE (X.basicOpen_le f)).op).hom
-    have hnat (x : Γ(M, U.1)) :
+    have hnat (x : Γ(M, U.val)) :
         moduleMapToRingSections M φ V
             (M.presheaf.map (homOfLE (X.basicOpen_le f)).op x) =
-          ρ (moduleMapToRingSections M φ U.1 x) :=
+          ρ (moduleMapToRingSections M φ U.val x) :=
       ConcreteCategory.congr_hom
         (φ.mapPresheaf.naturality (homOfLE (X.basicOpen_le f)).op) x
-    change Ideal.map ρ (LinearMap.range (moduleMapToRingSections M φ U.1)) =
+    change Ideal.map ρ (LinearMap.range (moduleMapToRingSections M φ U.val)) =
       LinearMap.range (moduleMapToRingSections M φ V)
     apply le_antisymm
     · rw [Ideal.map_le_iff_le_comap]
@@ -83,14 +86,14 @@ def ofModuleMap (M : X.Modules) [M.IsQuasicoherent] (φ : M ⟶ 𝟙_ X.Modules)
       exact ⟨M.presheaf.map (homOfLE (X.basicOpen_le f)).op x, hnat x⟩
     · rintro _ ⟨y, rfl⟩
       obtain ⟨n, x, hx⟩ := (Modules.basicOpenLocalization_of_isQuasicoherent M U f).1 y
-      have hmem : ρ (moduleMapToRingSections M φ U.1 x) ∈
-          Ideal.map ρ (LinearMap.range (moduleMapToRingSections M φ U.1)) :=
+      have hmem : ρ (moduleMapToRingSections M φ U.val x) ∈
+          Ideal.map ρ (LinearMap.range (moduleMapToRingSections M φ U.val)) :=
         Ideal.mem_map_of_mem ρ ⟨x, rfl⟩
       have hunit : IsUnit (ρ (f ^ n)) := by
         rw [map_pow]
         exact (RingedSpace.isUnit_res_basicOpen X.toRingedSpace f).pow n
       have hmul : ρ (f ^ n) • moduleMapToRingSections M φ V y ∈
-          Ideal.map ρ (LinearMap.range (moduleMapToRingSections M φ U.1)) := by
+          Ideal.map ρ (LinearMap.range (moduleMapToRingSections M φ U.val)) := by
         rw [← hnat x, hx, map_smul] at hmem
         exact hmem
       exact (Submodule.smul_mem_iff_of_isUnit _ hunit).mp hmul
@@ -99,31 +102,31 @@ def ofModuleMap (M : X.Modules) [M.IsQuasicoherent] (φ : M ⟶ 𝟙_ X.Modules)
 theorem ofModuleMap_ideal (M : X.Modules) [M.IsQuasicoherent]
     (φ : M ⟶ 𝟙_ X.Modules) (U : X.affineOpens) :
     (ofModuleMap M φ).ideal U =
-      LinearMap.range (moduleMapToRingSections M φ U.1) := rfl
+      LinearMap.range (moduleMapToRingSections M φ U.val) := rfl
 
 /-- A finite-type source gives a finitely generated ideal on every affine open. -/
 theorem fg_ofModuleMap_ideal (M : X.Modules) [M.IsQuasicoherent] [M.IsFiniteType]
     (φ : M ⟶ 𝟙_ X.Modules) (U : X.affineOpens) :
     ((ofModuleMap M φ).ideal U).FG := by
-  have : Module.Finite Γ(X, U.1) Γ(M, U.1) :=
-    Modules.moduleFinite_sections_of_isFiniteType M U.1 U.2
-  exact Submodule.fg_range (moduleMapToRingSections M φ U.1)
+  have : Module.Finite Γ(X, U.val) Γ(M, U.val) :=
+    Stacks.AlgebraicGeometry.CoherentFinite.finite_sections M U.property
+  exact Submodule.fg_range (moduleMapToRingSections M φ U.val)
 
 /-- A prescribed section of an actual ideal on an affine open belongs to
 an actual subideal which is finitely generated on every affine open. -/
 theorem exists_finite_subideal_containing_section
     [CompactSpace X] [QuasiSeparatedSpace X]
-    (I : X.IdealSheafData) (U : X.affineOpens) (a : Γ(X, U.1)) (ha : a ∈ I.ideal U) :
+    (I : X.IdealSheafData) (U : X.affineOpens) (a : Γ(X, U.val)) (ha : a ∈ I.ideal U) :
     ∃ J : X.IdealSheafData, J ≤ I ∧ (∀ V : X.affineOpens, (J.ideal V).FG) ∧
       a ∈ J.ideal U := by
   have : I.module.IsQuasicoherent := isQuasicoherent_module I
-  have ha' : a ∈ Set.range (I.moduleι.app U.1) := by
+  have ha' : a ∈ Set.range (I.moduleι.app U.val) := by
     rw [(I.range_moduleIota_app_and_injective U).1]
     exact ha
   obtain ⟨x, hx⟩ := ha'
   obtain ⟨N, hNqc, hNft, hNx⟩ :=
     Modules.exists_finiteType_submodule_containing_sections_of_isCompact
-      (show SheafOfModules.{u} X.ringCatSheaf from I.module) U.1 U.2.isCompact
+      (show SheafOfModules.{u} X.ringCatSheaf from I.module) U.val U.property.isCompact
       (fun _ : PUnit.{u + 1} => x)
   let M : X.Modules := N.toSheafOfModules
   have : M.IsQuasicoherent := hNqc
@@ -133,8 +136,8 @@ theorem exists_finite_subideal_containing_section
   refine ⟨ofModuleMap M φ, ?_, fg_ofModuleMap_ideal M φ, ?_⟩
   · intro V
     rintro _ ⟨y, rfl⟩
-    have hy : I.moduleι.app V.1 (ι.app V.1 y) ∈ Set.range (I.moduleι.app V.1) :=
-      ⟨ι.app V.1 y, rfl⟩
+    have hy : I.moduleι.app V.val (ι.app V.val y) ∈ Set.range (I.moduleι.app V.val) :=
+      ⟨ι.app V.val y, rfl⟩
     rw [(I.range_moduleIota_app_and_injective V).1] at hy
     exact hy
   · refine ⟨⟨x, hNx PUnit.unit⟩, ?_⟩
@@ -149,28 +152,28 @@ instance (I : X.IdealSheafData) : Nonempty (FiniteSubideal I) :=
 
 instance (I : X.IdealSheafData) : IsDirected (FiniteSubideal I) (· ≤ ·) where
   directed J K :=
-    ⟨⟨J.1 ⊔ K.1, sup_le J.2.1 K.2.1,
-      fun U => Submodule.FG.sup (J.2.2 U) (K.2.2 U)⟩,
-      (le_sup_left : J.1 ≤ J.1 ⊔ K.1), (le_sup_right : K.1 ≤ J.1 ⊔ K.1)⟩
+    ⟨⟨J.val ⊔ K.val, sup_le J.property.1 K.property.1,
+      fun U => Submodule.FG.sup (J.property.2 U) (K.property.2 U)⟩,
+      (le_sup_left : J.val ≤ J.val ⊔ K.val), (le_sup_right : K.val ≤ J.val ⊔ K.val)⟩
 
 /-- The actual finite subideals exhaust every affine component of the original ideal. -/
 theorem finiteSubideals_exhaustive [CompactSpace X] [QuasiSeparatedSpace X]
-    (I : X.IdealSheafData) (U : X.affineOpens) (a : Γ(X, U.1)) :
-    a ∈ I.ideal U ↔ ∃ J : FiniteSubideal I, a ∈ J.1.ideal U := by
+    (I : X.IdealSheafData) (U : X.affineOpens) (a : Γ(X, U.val)) :
+    a ∈ I.ideal U ↔ ∃ J : FiniteSubideal I, a ∈ J.val.ideal U := by
   constructor
   · intro ha
     obtain ⟨J, hJI, hJfg, haJ⟩ := exists_finite_subideal_containing_section I U a ha
     exact ⟨⟨J, hJI, hJfg⟩, haJ⟩
   · rintro ⟨J, haJ⟩
-    exact J.2.1 U haJ
+    exact J.property.1 U haJ
 
 /-- The original ideal is the supremum of its constructed finite subideals. -/
 theorem iSup_finiteSubideals [CompactSpace X] [QuasiSeparatedSpace X]
-    (I : X.IdealSheafData) : ⨆ J : FiniteSubideal I, J.1 = I := by
+    (I : X.IdealSheafData) : ⨆ J : FiniteSubideal I, J.val = I := by
   apply le_antisymm
-  · exact iSup_le fun J => J.2.1
+  · exact iSup_le fun J => J.property.1
   · intro U a ha
     obtain ⟨J, hJ⟩ := (finiteSubideals_exhaustive I U a).mp ha
-    exact (le_iSup (fun J : FiniteSubideal I => J.1) J) U hJ
+    exact (le_iSup (fun J : FiniteSubideal I => J.val) J) U hJ
 
 end AlgebraicGeometry.Scheme.IdealSheafData

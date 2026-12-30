@@ -40,21 +40,28 @@ open ValuationTheory.DiscreteValuationField.ValuedExtension
 
 universe uA uK uV uFull uWFull uL uWL uF
 
-private theorem finiteDimensional_targetField_produced
-    {K : Type uK} {L : Type uL}
-    [Field K] [Field L] [Algebra K L]
-    (base : DVF.{uK, uV} K) (target : DVF.{uL, uWL} L)
-    [base.valuation.HasExtension target.valuation]
-    [Module.Finite base.valuationSubring target.valuationSubring] :
-    FiniteDimensional K L := by
-  let V := base.valuationSubring
-  let W := target.valuationSubring
-  let : IsFractionRing V K := base.valuationSubring_isFractionRing
-  let : IsFractionRing W L := target.valuationSubring_isFractionRing
-  let eGeneric : (K ⊗[V] W) ≃ₐ[K] L := finiteGenericFiberAlgEquiv
-  let : Module.Finite K (K ⊗[V] W) :=
-    Module.Finite.base_change V K W
-  exact Module.Finite.equiv eGeneric.toLinearEquiv
+private theorem componentRight_bijective_of_left_equiv
+    {K A B L : Type*} [Field K] [Field A] [Field B] [Field L]
+    [Algebra K A] [Algebra K B] [Algebra K L]
+    (e : A ≃ₐ[K] B) (m : Ideal (B ⊗[K] L)) [m.IsMaximal]
+    (h : ∀ (q : Ideal (A ⊗[K] L)) [q.IsMaximal],
+      Function.Bijective (genericTensorFieldComponentRight q)) :
+    Function.Bijective (genericTensorFieldComponentRight m) := by
+  let t := Algebra.TensorProduct.congr e (AlgEquiv.refl : L ≃ₐ[K] L)
+  let f := (Ideal.Quotient.mkₐ K m).comp t.toAlgHom
+  have hf : Function.Surjective f := Ideal.Quotient.mk_surjective.comp t.surjective
+  let q := RingHom.ker f.toRingHom
+  let : q.IsMaximal := RingHom.ker_isMaximal_of_surjective f.toRingHom hf
+  refine ⟨(genericTensorFieldComponentRight m).injective, ?_⟩
+  intro y
+  obtain ⟨x, rfl⟩ := hf y
+  obtain ⟨z, hz⟩ := (h q).2 (Ideal.Quotient.mk q x)
+  refine ⟨z, ?_⟩
+  change Ideal.Quotient.mk q ((1 : A) ⊗ₜ[K] z) = Ideal.Quotient.mk q x at hz
+  have he := (RingHom.sub_mem_ker_iff f.toRingHom).mp (Ideal.Quotient.eq.mp hz)
+  change Ideal.Quotient.mk m (e 1 ⊗ₜ[K] z) = f x at he
+  rw [map_one] at he
+  exact he
 
 /-- An exact root field acting on an actual full field produces the canonical
 right-coordinate comparison in every final tensor component.
@@ -62,7 +69,7 @@ right-coordinate comparison in every final tensor component.
 The multiplication kernel in `Froot ⊗[K] Kfull`, the corresponding
 quotient equivalence, the two target uniformizers and decompositions, both
 `HigherRadicalUnitFactorData` values, the pulled-back final ideal, and the
-coordinate-preserving quotient comparison are all constructed internally. -/
+comparison on right coordinates are all constructed internally. -/
 theorem
     exactHigherRootFullField_finalComponent_rightAlgebraMap_bijective
     {K : Type uK} {Froot : Type uF}
@@ -107,9 +114,8 @@ theorem
       (algebraMap L (GenericTensorFieldComponent m)) := by
   subst N
   intro algebraLM
-  let V := base.valuationSubring
   let e := ramificationIndex base target
-  have he : 0 < e := ramificationIndex_pos_of_moduleFinite base target
+  have he : 0 < e := dvfRamificationIndex_pos base target
   have hvarpiPrime : Prime varpi :=
     dvfUniformizer_prime base varpi hvarpi
   let mFull : Ideal (Froot ⊗[K] Kfull) :=
@@ -147,33 +153,11 @@ theorem
     higherRadicalUnitFactorData
       base fullTarget varpi hvarpi piFull unitFull hpiFull hdecompFull
       e hdiv betaFull hbetaFull
-  let tensorMap :
-      (GenericTensorFieldComponent mFull ⊗[K] L) →ₐ[K]
-        (Kfull ⊗[K] L) :=
-    Algebra.TensorProduct.map (eFull.restrictScalars K) (AlgHom.id K L)
-  have htensorMap : Function.Bijective tensorMap :=
-    Algebra.TensorProduct.map_bijective eFull.bijective
-      Function.bijective_id
-  let tensorEquiv :
-      (GenericTensorFieldComponent mFull ⊗[K] L) ≃ₐ[K]
-        (Kfull ⊗[K] L) :=
-    AlgEquiv.ofBijective tensorMap htensorMap
-  let finalMap :
-      (GenericTensorFieldComponent mFull ⊗[K] L) →ₐ[K]
-        GenericTensorFieldComponent m :=
-    (Ideal.Quotient.mkₐ K m).comp tensorEquiv.toAlgHom
-  have hfinalMap : Function.Surjective finalMap :=
-    Ideal.Quotient.mk_surjective.comp tensorEquiv.surjective
-  let m' : Ideal
-      (GenericTensorFieldComponent mFull ⊗[K] L) :=
-    RingHom.ker finalMap.toRingHom
-  let : m'.IsMaximal :=
-    RingHom.ker_isMaximal_of_surjective finalMap.toRingHom hfinalMap
-  let finalEquiv : GenericTensorFieldComponent m' ≃ₐ[K]
-      GenericTensorFieldComponent m :=
-    Ideal.quotientKerAlgEquivOfSurjective hfinalMap
+  change Function.Bijective (genericTensorFieldComponentRight m)
+  refine componentRight_bijective_of_left_equiv (eFull.restrictScalars K) m ?_
+  intro m' hm'
   let : FiniteDimensional K Kfull :=
-    finiteDimensional_targetField_produced base fullTarget
+    finiteDimensional_targetField base fullTarget
   let n := genericTensorTowerIntermediateIdeal
     (K := K) (F := Froot)
     (F' := GenericTensorFieldComponent mFull) (L := L) m'
@@ -203,35 +187,12 @@ theorem
     higherRadicalUnitFactorData
       base target varpi hvarpi pi unit hpi hdecomp
       e (dvd_refl e) betaL hbetaL
-  have hcomponent : Function.Bijective
-      (genericTensorFieldComponentRight m') :=
+  exact
     lowerUnitFactorExactRootFullTower_finalComponent_rightAlgebraMap_bijective
       (K := K) (Froot := Froot)
       (Omega := Kfull) (L := L)
       base fullTarget target varpi hvarpi hdiv
       piFull pi mFull factorFull m' factorL
-  have hmk (z : GenericTensorFieldComponent mFull ⊗[K] L) :
-      finalEquiv (Ideal.Quotient.mk m' z) = finalMap z := by
-    exact Ideal.quotientKerAlgEquivOfSurjective_mk hfinalMap z
-  have hcoord (z : L) :
-      finalEquiv (genericTensorFieldComponentRight m' z) =
-        genericTensorFieldComponentRight m z := by
-    change finalEquiv (Ideal.Quotient.mk m'
-        ((1 : GenericTensorFieldComponent mFull) ⊗ₜ[K] z)) =
-      Ideal.Quotient.mk m ((1 : Kfull) ⊗ₜ[K] z)
-    rw [hmk]
-    change Ideal.Quotient.mk m
-      (tensorMap
-        ((1 : GenericTensorFieldComponent mFull) ⊗ₜ[K] z)) = _
-    simp [tensorMap, Algebra.TensorProduct.map_tmul]
-  have htransported : Function.Bijective
-      (fun z : L ↦ finalEquiv
-        (genericTensorFieldComponentRight m' z)) := by
-    change Function.Bijective
-      (finalEquiv ∘ genericTensorFieldComponentRight m')
-    exact finalEquiv.bijective.comp hcomponent
-  change Function.Bijective (genericTensorFieldComponentRight m)
-  simpa only [hcoord] using htransported
 
 end EtaleFundamentalGroups.Kummer
 

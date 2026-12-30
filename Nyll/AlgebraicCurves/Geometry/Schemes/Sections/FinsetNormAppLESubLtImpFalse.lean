@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_exists_finset_forall_norm_appLE_sub_lt_imp_false_of_ne_of_isSeparated.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -19,66 +13,56 @@ public import Mathlib.Topology.Algebra.Monoid
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.SumAppLEMulAppLENeZeroEqZero
 
-/-!
-# exists finset forall norm app LE sub lt imp false of ne of is Separated
--/
+/-! # A finite family of regular functions separating complex points -/
 
 @[expose] public section
 
-section ProofImplementation
+open CategoryTheory NeronModelInfra GoodReductionJacobian
 
-namespace AlgebraicCurves.Geometry.Schemes.Proofs
-namespace exists_finset_forall_norm_appLE_sub_lt_imp_false_of_ne_of_isSeparated
+namespace AlgebraicGeometry
 
-open CategoryTheory AlgebraicGeometry NeronModelInfra GoodReductionJacobian Topology
+private theorem stablePairing {n : ℕ} (z : Fin n → ℂ × ℂ)
+    (hz : ∑ i, (z i).1 * (z i).2 ≠ 0) :
+    ∃ δ : ℝ, 0 < δ ∧ ∀ w : Fin n → ℂ × ℂ,
+      (∀ i, ‖(w i).1 - (z i).1‖ < δ) → (∀ i, ‖(w i).2 - (z i).2‖ < δ) →
+      ∑ i, (w i).1 * (w i).2 ≠ 0 := by
+  let q (p : Fin n → ℂ × ℂ) := ∑ i, (p i).1 * (p i).2
+  have cont : Continuous q := continuous_finsetSum _ fun i _ =>
+    (continuous_apply i).fst.mul (continuous_apply i).snd
+  obtain ⟨δ, pos, bound⟩ := Metric.continuousAt_iff.mp (cont.continuousAt (x := z))
+    (dist (q z) 0) (dist_pos.mpr hz)
+  refine ⟨δ, pos, fun w left right zero => ?_⟩
+  have near : dist w z < δ := (dist_pi_lt_iff pos).mpr fun i => by
+    rw [Prod.dist_eq, max_lt_iff, dist_eq_norm, dist_eq_norm]
+    exact ⟨left i, right i⟩
+  have bad := bound near
+  rw [show q w = 0 from zero, dist_comm] at bad
+  exact (lt_irrefl _ bad)
 
-open Filter
-
-theorem
-  _root_.AlgebraicGeometry.exists_finset_forall_norm_appLE_sub_lt_imp_false_of_ne_of_isSeparated
+theorem exists_finset_forall_norm_appLE_sub_lt_imp_false_of_ne_of_isSeparated
     {G : Scheme.{0}} {f : G ⟶ Spec (CommRingCat.of ℂ)} [IsSeparated f]
     (x y : SchemeHomOver (𝟙 (Spec (CommRingCat.of ℂ))) f) (hxy : x ≠ y) :
-    ∃ (U V : G.Opens) (hx : ⊤ ≤ x.1 ⁻¹ᵁ U) (hy : ⊤ ≤ y.1 ⁻¹ᵁ V)
+    ∃ (U V : G.Opens) (hx : ⊤ ≤ x.val ⁻¹ᵁ U) (hy : ⊤ ≤ y.val ⁻¹ᵁ V)
       (fsU : Finset (Γ(G, U))) (fsV : Finset (Γ(G, V))) (ε : ℝ), 0 < ε ∧
-      ∀ (P : SchemeHomOver (𝟙 (Spec (CommRingCat.of ℂ))) f) (hPU : ⊤ ≤ P.1 ⁻¹ᵁ U) (hPV : ⊤ ≤ P.1
+      ∀ (P : SchemeHomOver (𝟙 (Spec (CommRingCat.of ℂ))) f) (hPU : ⊤ ≤ P.val ⁻¹ᵁ U) (hPV : ⊤ ≤ P.val
         ⁻¹ᵁ V),
-        (∀ φ ∈ fsU, ‖(Scheme.ΓSpecIso (CommRingCat.of ℂ)).hom ((P.1.appLE U ⊤ hPU) φ) -
-            (Scheme.ΓSpecIso (CommRingCat.of ℂ)).hom ((x.1.appLE U ⊤ hx) φ)‖ < ε) →
-        (∀ ψ ∈ fsV, ‖(Scheme.ΓSpecIso (CommRingCat.of ℂ)).hom ((P.1.appLE V ⊤ hPV) ψ) -
-            (Scheme.ΓSpecIso (CommRingCat.of ℂ)).hom ((y.1.appLE V ⊤ hy) ψ)‖ < ε) → False := by
+        (∀ φ ∈ fsU, ‖(Scheme.ΓSpecIso (CommRingCat.of ℂ)).hom ((P.val.appLE U ⊤ hPU) φ) -
+            (Scheme.ΓSpecIso (CommRingCat.of ℂ)).hom ((x.val.appLE U ⊤ hx) φ)‖ < ε) →
+        (∀ ψ ∈ fsV, ‖(Scheme.ΓSpecIso (CommRingCat.of ℂ)).hom ((P.val.appLE V ⊤ hPV) ψ) -
+            (Scheme.ΓSpecIso (CommRingCat.of ℂ)).hom ((y.val.appLE V ⊤ hy) ψ)‖ < ε) → False := by
   classical
   obtain ⟨U, V, hx, hy, n, a, b, hne, hzero⟩ :=
     AlgebraicGeometry.exists_sum_appLE_mul_appLE_ne_zero_and_forall_eq_zero_of_ne_of_isSeparated x
     y hxy
-  set α : Fin n → ℂ := fun i => (Scheme.ΓSpecIso (CommRingCat.of ℂ)).hom ((x.1.appLE U ⊤ hx) (a i))
-    with hα
-  set β : Fin n → ℂ := fun i => (Scheme.ΓSpecIso (CommRingCat.of ℂ)).hom ((y.1.appLE V ⊤ hy) (b i))
-    with hβ
-  have hne' : ∑ i : Fin n, α i * β i ≠ 0 := hne
-  have hcont : ContinuousAt (fun p : (Fin n → ℂ) × (Fin n → ℂ) => ∑ i : Fin n, p.1 i * p.2 i) (α,
-    β) :=
-    (continuous_finsetSum _ fun i _ => ((continuous_apply i).comp continuous_fst).mul
-      ((continuous_apply i).comp continuous_snd)).continuousAt
-  have hopen : IsOpen {z : ℂ | z ≠ 0} := isOpen_ne
-  have hmem : (fun p : (Fin n → ℂ) × (Fin n → ℂ) => ∑ i : Fin n, p.1 i * p.2 i) (α, β) ∈ {z : ℂ | z
-    ≠ 0} := hne'
-  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1 (hcont.preimage_mem_nhds (hopen.mem_nhds hmem))
-  refine ⟨U, V, hx, hy, Finset.univ.image a, Finset.univ.image b, ε, hε, ?_⟩
-  intro P hPU hPV hU hV
-  set s : Fin n → ℂ := fun i => (Scheme.ΓSpecIso (CommRingCat.of ℂ)).hom ((P.1.appLE U ⊤ hPU) (a
-    i)) with hs
-  set t : Fin n → ℂ := fun i => (Scheme.ΓSpecIso (CommRingCat.of ℂ)).hom ((P.1.appLE V ⊤ hPV) (b
-    i)) with ht
-  have hst : ((s, t) : (Fin n → ℂ) × (Fin n → ℂ)) ∈ Metric.ball (α, β) ε := by
-    rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff]
-    constructor
-    · rw [dist_pi_lt_iff hε]; intro i; rw [dist_eq_norm]; exact hU (a i) (Finset.mem_image_of_mem _
-        (Finset.mem_univ i))
-    · rw [dist_pi_lt_iff hε]; intro i; rw [dist_eq_norm]; exact hV (b i) (Finset.mem_image_of_mem _
-        (Finset.mem_univ i))
-  have h := hball hst
-  simp only [Set.mem_preimage, Set.mem_ofPred_eq] at h
-  exact h (hzero P hPU hPV)
-end exists_finset_forall_norm_appLE_sub_lt_imp_false_of_ne_of_isSeparated
-end AlgebraicCurves.Geometry.Schemes.Proofs
-end ProofImplementation
+  let value {W : G.Opens} (p : SchemeHomOver (𝟙 (Spec (.of ℂ))) f)
+      (h : ⊤ ≤ p.val ⁻¹ᵁ W) (s : Γ(G, W)) :=
+    (Scheme.ΓSpecIso (.of ℂ)).hom ((p.val.appLE W ⊤ h) s)
+  obtain ⟨δ, pos, test⟩ := stablePairing
+    (fun i : Fin n => (value x hx (a i), value y hy (b i))) hne
+  refine ⟨U, V, hx, hy, Finset.univ.image a, Finset.univ.image b, δ, pos, ?_⟩
+  intro P hu hv left right
+  exact test (fun i => (value P hu (a i), value P hv (b i)))
+    (fun i => left _ (Finset.mem_image_of_mem a (Finset.mem_univ i)))
+    (fun i => right _ (Finset.mem_image_of_mem b (Finset.mem_univ i))) (hzero P hu hv)
+
+end AlgebraicGeometry

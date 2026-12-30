@@ -14,13 +14,15 @@ public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.NumberTheory.RamificationInertia.Ramification
+import Nyll.SchemeTheory.Normalization.SemilinearNormalizationIndex
 
 /-!
 # Tameness under compatible changes of DVR and ambient field
 
 Both the integral closure and its prime residue maps are transported by
 the actual ring equivalences. The ramification-index comparison uses the
-same images of ideals, not an assumed comparison of valuations or fields.
+images of the specified ideals under the compatible square of ring
+equivalences (Stacks Project, tag `09F5`).
 The characteristic-zero alternative in Stacks Project, Definition
 15.113.7 (tag `09E9`) is preserved as well.
 -/
@@ -32,44 +34,6 @@ noncomputable section
 namespace SchemeTheory
 
 universe uR uS uT uU
-
-private theorem ramificationIdx'_baseEquiv
-    {R : Type uR} {S : Type uS} {U : Type uU}
-    [CommRing R] [CommRing S] [CommRing U] [Algebra R U] [Algebra S U]
-    (e : R ≃+* S)
-    (h : (algebraMap S U).comp e.toRingHom = algebraMap R U)
-    (Q : Ideal U) :
-    Ideal.ramificationIdx' (Q.under R) Q = Ideal.ramificationIdx' (Q.under S) Q := by
-  have hunder : Q.under R = (Q.under S).comap e.toRingHom := by
-    change Q.comap (algebraMap R U) = Q.comap ((algebraMap S U).comp e.toRingHom)
-    rw [h]
-  have hmap : (Q.under R).map (algebraMap R U) =
-      (Q.under S).map (algebraMap S U) := by
-    rw [hunder, ← h, ← Ideal.map_map,
-      Ideal.map_comap_of_surjective e.toRingHom e.surjective]
-  unfold Ideal.ramificationIdx'
-  rw [hmap]
-
-private theorem ramificationIdx'_compatibleEquiv
-    {R : Type uR} {S : Type uS} {T : Type uT} {U : Type uU}
-    [CommRing R] [CommRing S] [CommRing T] [CommRing U]
-    [Algebra R T] [Algebra S U]
-    (eBase : R ≃+* S) (eTarget : T ≃+* U)
-    (h : eTarget.toRingHom.comp (algebraMap R T) =
-      (algebraMap S U).comp eBase.toRingHom) (Q : Ideal U) :
-    Ideal.ramificationIdx' ((Q.comap eTarget.toRingHom).under R)
-        (Q.comap eTarget.toRingHom) =
-      Ideal.ramificationIdx' (Q.under S) Q := by
-  let : Algebra R U := ((algebraMap S U).comp eBase.toRingHom).toAlgebra
-  let e : T ≃ₐ[R] U :=
-    AlgEquiv.ofRingEquiv (f := eTarget) fun r => DFunLike.congr_fun h r
-  have hunder : (Q.comap eTarget.toRingHom).under R = Q.under R := by
-    change Q.comap (eTarget.toRingHom.comp (algebraMap R T)) =
-      Q.comap (algebraMap R U)
-    exact congrArg (fun φ : R →+* U => Q.comap φ) h
-  rw [hunder]
-  exact (Ideal.ramificationIdx'_comap_eq (Q.under R) e Q).trans
-    (ramificationIdx'_baseEquiv eBase rfl Q)
 
 private theorem primeTame_of_compatibleEquiv
     {R : Type uR} {S : Type uS} {T : Type uT} {U : Type uU}
@@ -85,9 +49,11 @@ private theorem primeTame_of_compatibleEquiv
     let : Algebra (Q'.under S).ResidueField Q'.ResidueField :=
       (Ideal.ResidueField.map (Q'.under S) Q' (algebraMap S U) rfl).toAlgebra
     Algebra.IsSeparable (Q.under R).ResidueField Q.ResidueField ∧
-        IsUnit (Ideal.ramificationIdx' (Q.under R) Q : (Q.under R).ResidueField) →
+        IsUnit ((sSup {n : ℕ | (Q.under R).map (algebraMap R T) ≤ Q ^ n} : ℕ) :
+           (Q.under R).ResidueField) →
       Algebra.IsSeparable (Q'.under S).ResidueField Q'.ResidueField ∧
-        IsUnit (Ideal.ramificationIdx' (Q'.under S) Q' : (Q'.under S).ResidueField) := by
+        IsUnit ((sSup {n : ℕ | (Q'.under S).map (algebraMap S U) ≤ Q' ^ n} : ℕ) :
+           (Q'.under S).ResidueField) := by
   intro Q hOldAlgebra hNewAlgebra htame
   let p := Q.under R
   let p' := Q'.under S
@@ -120,11 +86,14 @@ private theorem primeTame_of_compatibleEquiv
     exact congrArg (algebraMap U Q'.ResidueField) (DFunLike.congr_fun h r).symm
   have hseparable : Algebra.IsSeparable p.ResidueField Q.ResidueField := htame.1
   refine ⟨Algebra.IsSeparable.of_equiv_equiv eP eQ hresidue, ?_⟩
-  have hunit := htame.2.map eP.toRingHom
-  have hindex : Ideal.ramificationIdx' (Q.under R) Q =
-      Ideal.ramificationIdx' (Q'.under S) Q' :=
-    ramificationIdx'_compatibleEquiv eBase eTarget h Q'
-  simpa only [map_natCast, hindex] using hunit
+  have hindex := sSup_pow_map_equiv eBase eTarget h.symm p Q
+  have hbase : p.map eBase.toRingHom = p' := by
+    erw [hp, Ideal.map_comap_of_surjective _ eBase.surjective]
+  have htarget : Q.map eTarget.toRingHom = Q' :=
+    Ideal.map_comap_of_surjective _ eTarget.surjective _
+  erw [hbase, htarget] at hindex
+  erw [← hindex]
+  simpa only [map_natCast] using htame.2.map eP.toRingHom
 
 /-- Simultaneously replacing a DVR and its ambient field by compatible
 isomorphic rings preserves tameness. The equivalence of the literal
@@ -148,8 +117,8 @@ theorem isTamelyRamifiedOverDVR_of_compatible_ringEquiv
     let e : integralClosure R L ≃ₐ[R] integralClosure S M :=
       EtaleFundamentalGroups.integralClosureAlgEquivOfBaseAndAmbientEquiv eBase eField h
     have hclosure : e.toRingHom.comp (algebraMap R (integralClosure R L)) =
-        (algebraMap S (integralClosure S M)).comp eBase.toRingHom := by
-      exact e.toAlgHom.comp_algebraMap
+        (algebraMap S (integralClosure S M)).comp eBase.toRingHom :=
+      e.toAlgHom.comp_algebraMap
     apply Or.inr
     intro Q' hQ' hResidueAlgebra
     let Q : Ideal (integralClosure R L) := Q'.comap e.toRingEquiv.toRingHom

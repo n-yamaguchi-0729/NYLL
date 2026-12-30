@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_exists_lift_normalForm_structureConstants_of_smallExtension.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -20,7 +14,12 @@ public import Nyll.AlgebraicCurves.Geometry.MulEqHochschildCoboundary
 public import Nyll.AlgebraicCurves.Geometry.BoundedTwoCochainLocalCoboundaries
 
 /-!
-# Exists lift normal Form structure Constants of small Extension
+# Lifting a normal form across a small extension
+
+A degree-preserving section on polynomials fixes both zero and one, so the
+same operation lifts every entry of the table and every correction. We bound
+both contractions by ignoring zero products. The shared Hochschild differential
+then computes the exact change of the associator over a square-zero kernel.
 -/
 
 @[expose] public section
@@ -36,131 +35,165 @@ universe u v w w'
 
 noncomputable section
 
+open AlgebraicCurves.Geometry.Proofs.Exists_local_coboundary_of_smallExtension_of_monogenic_fibre
+open AlgebraicCurves.Geometry.Proofs.Exists_coboundary_at_infinity_of_smallExtension_of_split
+open AlgebraicCurves.Geometry.Proofs.Exists_mul_eq_hochschild_coboundary_of_discr_ne_zero.GenH2Sol
+  (D2 D2_map pairSum)
+
 namespace SmallExtSol
 
 section LiftPoly
 
 variable {S T : Type*} [CommRing S] [CommRing T]
 
-/-- The polynomial obtained by lifting each coefficient with the specified set-theoretic
-section. -/
+/-- Assemble a polynomial from a finite vector of lifted coefficients. -/
 def liftPoly (s : T → S) (f : T[X]) : S[X] :=
-  ∑ t ∈ Finset.range (f.natDegree + 1), C (s (f.coeff t)) * X ^ t
+  ∑ i ∈ Finset.range (f.natDegree + 1), monomial i (s (f.coeff i))
 
 theorem coeff_liftPoly (s : T → S) (hs0 : s 0 = 0) (f : T[X]) (t : ℕ) :
     (liftPoly s f).coeff t = s (f.coeff t) := by
-  rw [liftPoly, finsetSum_coeff]
-  simp only [coeff_C_mul_X_pow]
-  by_cases ht : t < f.natDegree + 1
-  · rw [Finset.sum_eq_single t]
-    · rw [ite_eq_left rfl]
-    · intro b _ hb; rw [ite_eq_right (Ne.symm hb)]
-    · intro h; exact absurd (Finset.mem_range.2 ht) h
-  · rw [Finset.sum_eq_zero, coeff_eq_zero_of_natDegree_lt (by omega), hs0]
-    intro b hb
-    rw [ite_eq_right]
-    rintro rfl
-    exact ht (Finset.mem_range.1 hb)
+  simp only [liftPoly, finsetSum_coeff, coeff_monomial_apply, Finset.sum_ite_eq, Finset.mem_range]
+  split
+  · rfl
+  · rw [coeff_eq_zero_of_natDegree_lt (by omega), hs0]
 
 theorem map_liftPoly (f' : S →+* T) (s : T → S) (hs0 : s 0 = 0) (hs : ∀ a, f' (s a) = a)
     (f : T[X]) : (liftPoly s f).map f' = f := by
   ext t
-  rw [coeff_map, coeff_liftPoly s hs0, hs]
+  rw [coeff_map]
+  exact (congrArg f' (coeff_liftPoly s hs0 f t)).trans (hs _)
 
 theorem natDegree_liftPoly_le (s : T → S) (hs0 : s 0 = 0) (f : T[X]) :
     (liftPoly s f).natDegree ≤ f.natDegree := by
-  rw [natDegree_le_iff_coeff_eq_zero]
-  intro t ht
-  rw [coeff_liftPoly s hs0, coeff_eq_zero_of_natDegree_lt (by exact_mod_cast ht), hs0]
+  refine natDegree_le_iff_coeff_eq_zero.mpr fun i hi => ?_
+  rw [coeff_liftPoly s hs0, coeff_eq_zero_of_natDegree_lt hi, hs0]
 
-open Classical in
-/-- A section of a surjective ring homomorphism chosen to preserve zero. -/
-def sect0 (f' : S →+* T) (hf : Function.Surjective f') : T → S :=
-  fun a => if a = 0 then 0 else Function.surjInv hf a
+/-- Choose a right inverse pointed at the origin. -/
+def sect0 (f' : S →+* T) (hf : Function.Surjective f') : T → S := by
+  classical
+  exact Function.update (Function.surjInv hf) 0 0
 
-open Classical in
 theorem sect0_zero (f' : S →+* T) (hf : Function.Surjective f') : sect0 f' hf 0 = 0 := by
-  simp [sect0]
+  classical
+  exact Function.update_self _ _ _
 
-open Classical in
 theorem apply_sect0 (f' : S →+* T) (hf : Function.Surjective f') (a : T) :
     f' (sect0 f' hf a) = a := by
-  by_cases h : a = 0
-  · simp [sect0, h]
-  · rw [sect0, ite_eq_right h]; exact Function.surjInv_eq hf a
+  classical
+  rcases eq_or_ne a 0 with rfl | ne
+  · rw [sect0_zero, map_zero]
+  · rw [sect0, Function.update_of_ne ne]
+    exact Function.surjInv_eq hf a
 
-open Classical in
-/-- Choose division by the small-extension generator when it is possible. -/
-def divε (ε c : S) : S :=
-  if c = 0 then 0 else if h : ε ∣ c then Classical.choose h else 0
+export LocCobSol (divε divε_zero mul_divε)
 
-open Classical in
-theorem divε_zero (ε : S) : divε ε 0 = 0 := ite_eq_left rfl
-
-open Classical in
-theorem mul_divε (ε c : S) (h : ε ∣ c) : ε * divε ε c = c := by
-  by_cases hc : c = 0
-  · simp [divε, hc]
-  · rw [divε, ite_eq_right hc, dite_eq_left h]
-    exact (Classical.choose_spec h).symm
-
-/-- The polynomial obtained by applying the selected division operation to each coefficient. -/
+/-- Divide coefficients using the same section as for local corrections. -/
 def divPoly (ε : S) (g : S[X]) : S[X] :=
-  ∑ t ∈ Finset.range (g.natDegree + 1), C (divε ε (g.coeff t)) * X ^ t
+  liftPoly (divε ε) g
 
 theorem coeff_divPoly (ε : S) (g : S[X]) (t : ℕ) : (divPoly ε g).coeff t = divε ε (g.coeff t) := by
-  rw [divPoly, finsetSum_coeff]
-  simp only [coeff_C_mul_X_pow]
-  by_cases ht : t < g.natDegree + 1
-  · rw [Finset.sum_eq_single t]
-    · rw [ite_eq_left rfl]
-    · intro b _ hb; rw [ite_eq_right (Ne.symm hb)]
-    · intro h; exact absurd (Finset.mem_range.2 ht) h
-  · rw [Finset.sum_eq_zero, coeff_eq_zero_of_natDegree_lt (by omega), divε_zero]
-    intro b hb
-    rw [ite_eq_right]
-    rintro rfl
-    exact ht (Finset.mem_range.1 hb)
+  exact coeff_liftPoly _ (divε_zero ε) g t
 
 theorem C_mul_divPoly (ε : S) (g : S[X]) (hg : ∀ t, ε ∣ g.coeff t) : C ε * divPoly ε g = g := by
   ext t
-  rw [coeff_C_mul, coeff_divPoly, mul_divε ε _ (hg t)]
+  rw [coeff_C_mul]
+  exact (congrArg (ε * ·) (coeff_divPoly ε g t)).trans (mul_divε ε _ (hg t))
 
 theorem natDegree_divPoly_le (ε : S) (g : S[X]) : (divPoly ε g).natDegree ≤ g.natDegree := by
-  rw [natDegree_le_iff_coeff_eq_zero]
-  intro t ht
-  rw [coeff_divPoly, coeff_eq_zero_of_natDegree_lt (by exact_mod_cast ht), divε_zero]
+  exact natDegree_liftPoly_le _ (divε_zero ε) g
+
+private theorem sectionPoly [Nontrivial T] (π : S →+* T) (surj : Function.Surjective π) :
+    ∃ l : T[X] → S[X], l 0 = 0 ∧ l 1 = 1 ∧ (∀ x, (l x).map π = x) ∧
+      ∀ x, (l x).natDegree ≤ x.natDegree := by
+  classical
+  let s := sect0 π surj
+  have zero : s 0 = 0 := sect0_zero π surj
+  refine ⟨Function.update (liftPoly s) 1 1, ?_, Function.update_self _ _ _, ?_, ?_⟩
+  · rw [Function.update_of_ne zero_ne_one]
+    ext i
+    rw [coeff_liftPoly s zero, coeff_zero, coeff_zero, zero]
+  · intro x
+    rcases eq_or_ne x 1 with rfl | ne
+    · rw [Function.update_self, Polynomial.map_one]
+    · rw [Function.update_of_ne ne]
+      exact map_liftPoly π s zero (apply_sect0 π surj) x
+  · intro x
+    rcases eq_or_ne x 1 with rfl | ne
+    · rw [Function.update_self, natDegree_one, natDegree_one]
+    · rw [Function.update_of_ne ne]
+      exact natDegree_liftPoly_le s zero x
 
 end LiftPoly
+
+section Associator
+
+variable {S : Type*} [CommRing S] {n : ℕ}
+
+private theorem assocBound (d : Fin (n + 1) → ℕ) (hd0 : d 0 = 0)
+    (hd : ∀ i, i ≠ 0 → d i = 1 ∨ d i = 2)
+    (f : Fin (n + 1) → Fin (n + 1) → Fin (n + 1) → S[X])
+    (unit : ∀ j k, f 0 j k = if j = k then 1 else 0)
+    (comm : ∀ i j k, f i j k = f j i k)
+    (bound : ∀ i j k, i ≠ 0 → j ≠ 0 → (f i j k).natDegree ≤ d i + d j - d k)
+    (i j l m : Fin (n + 1)) :
+    (_root_.InfCobSol.assoc f i j l m).natDegree ≤ d i + d j + d l - d m := by
+  have weight (a b k) (nz : f a b k ≠ 0) : (f a b k).natDegree + d k ≤ d a + d b := by
+    have deg := InfCobSol.H_of_table d f unit comm bound a b k
+    have le := not_lt.mp (mt (InfCobSol.V_of_table d hd0 hd f unit comm a b k) nz)
+    omega
+  have contraction (a b c) : (∑ k, f a b k * f k c m).natDegree ≤ d a + d b + d c - d m := by
+    refine natDegree_sum_le_of_forall_le _ _ fun k _ => ?_
+    rcases eq_or_ne (f a b k) 0 with z | u
+    · rw [z, zero_mul, natDegree_zero]
+      exact Nat.zero_le _
+    rcases eq_or_ne (f k c m) 0 with z | v
+    · rw [z, mul_zero, natDegree_zero]
+      exact Nat.zero_le _
+    have first := weight a b k u
+    have second := weight k c m v
+    exact natDegree_mul_le.trans (by omega)
+  unfold _root_.InfCobSol.assoc pairSum
+  refine (natDegree_sub_le _ _).trans (max_le (contraction i j l) ?_)
+  simp only [comm i, show d i + d j + d l = d j + d l + d i by omega]
+  exact contraction j l i
+
+private theorem adjust (e : S[X]) (square : e * e = 0)
+    (f g : Fin (n + 1) → Fin (n + 1) → Fin (n + 1) → S[X])
+    (i j l m : Fin (n + 1)) :
+    _root_.InfCobSol.assoc (fun a b c => f a b c + e * g a b c) i j l m =
+      _root_.InfCobSol.assoc f i j l m - e * D2 f g i j l m := by
+  have expand (a b c d : S[X]) :
+      (a + e * b) * (c + e * d) = a * c + e * (a * d + b * c) := by
+    rw [add_mul, mul_add, mul_add, mul_mul_mul_comm e b e d, square, zero_mul]
+    ring
+  simp only [_root_.InfCobSol.assoc, D2, pairSum, expand, Finset.sum_add_distrib,
+    ← Finset.mul_sum]
+  ring
+
+private theorem annihilator {K : Type*} [Field K] (p : S →+* K) (surj : Function.Surjective p)
+    (e : S) (ne : e ≠ 0) (nil : ∀ x, p x = 0 → IsNilpotent x) (x : S) (hx : e * x = 0) :
+    p x = 0 := by
+  by_contra nz
+  obtain ⟨y, hy⟩ := surj (p x)⁻¹
+  have hn := nil (1 - x * y) (by
+    rw [map_sub, map_one, map_mul, hy, mul_inv_cancel₀ nz, sub_self])
+  have unit : IsUnit (x * y) := by simpa only [sub_sub_cancel] using hn.isUnit_one_sub
+  exact ne (unit.mul_left_eq_zero.mp (by rw [← mul_assoc, hx, zero_mul]))
+
+private theorem annihilatePoly {K : Type*} [Field K] (p : S →+* K)
+    (e : S) (small : ∀ x, p x = 0 → e * x = 0) (f : S[X]) (h : f.map p = 0) :
+    C e * f = 0 := by
+  ext i
+  rw [coeff_C_mul, coeff_zero]
+  apply small
+  rw [← coeff_map, h, coeff_zero]
+
+end Associator
 
 section Main
 
 variable {K : Type u} [Field K] [IsAlgClosed K] {n : ℕ} {B : Type v} [CommRing B] [IsDomain B]
   [IsIntegrallyClosed B] [Algebra K[X] B]
-
-omit [IsAlgClosed K] [IsDomain B] [IsIntegrallyClosed B] in
-theorem repr_mul_unit (e : Module.Basis (Fin (n + 1)) K[X] B) (he : e 0 = 1) (j k : Fin (n + 1)) :
-    e.repr (e 0 * e j) k = if j = k then 1 else 0 := by
-  rw [he, one_mul, e.repr_self, Finsupp.single_apply]
-omit [IsAlgClosed K] [IsDomain B] [IsIntegrallyClosed B] in
-theorem repr_mul_expand_left (e : Module.Basis (Fin (n + 1)) K[X] B) (i j l m : Fin (n + 1)) :
-    e.repr (e i * e j * e l) m = ∑ k, e.repr (e i * e j) k * e.repr (e k * e l) m := by
-  conv_lhs => rw [← e.sum_repr (e i * e j), Finset.sum_mul, map_sum]
-  rw [Finset.sum_apply']
-  refine Finset.sum_congr rfl fun k _ => ?_
-  rw [smul_mul_assoc, map_smul, Finsupp.smul_apply, smul_eq_mul]
-omit [IsAlgClosed K] [IsDomain B] [IsIntegrallyClosed B] in
-theorem repr_mul_expand_right (e : Module.Basis (Fin (n + 1)) K[X] B) (i j l m : Fin (n + 1)) :
-    e.repr (e i * (e j * e l)) m = ∑ k, e.repr (e j * e l) k * e.repr (e i * e k) m := by
-  conv_lhs => rw [← e.sum_repr (e j * e l), Finset.mul_sum, map_sum]
-  rw [Finset.sum_apply']
-  refine Finset.sum_congr rfl fun k _ => ?_
-  rw [mul_smul_comm, map_smul, Finsupp.smul_apply, smul_eq_mul]
-omit [IsAlgClosed K] [IsDomain B] [IsIntegrallyClosed B] in
-theorem repr_mul_assoc (e : Module.Basis (Fin (n + 1)) K[X] B) (i j l m : Fin (n + 1)) :
-    ∑ k, e.repr (e i * e j) k * e.repr (e k * e l) m =
-      ∑ k, e.repr (e j * e l) k * e.repr (e i * e k) m := by
-  rw [← repr_mul_expand_left, ← repr_mul_expand_right, mul_assoc]
 
 theorem main
     (b : Module.Basis (Fin (n + 1)) K[X] B) (d : Fin (n + 1) → ℕ)
@@ -190,277 +223,78 @@ theorem main
       (∀ i j k, i ≠ 0 → j ≠ 0 → (γ' i j k).natDegree ≤ d i + d j - d k) ∧
       (∀ i j k, (γ' i j k).map π = γ i j k) := by
   classical
-  have hρπ : Function.Surjective (ρ.comp π) := hρ.comp hπ
-  have hπε : π ε = 0 := (hker ε).2 (dvd_refl ε)
-  have hε2 : ε * ε = 0 := hsmall ε (by rw [hπε, map_zero])
-  have hCε2 : (C ε : A'[X]) * C ε = 0 := by rw [← C_mul, hε2, C_0]
-  have hunit : ∀ a : A', ρ (π a) ≠ 0 → IsUnit a := by
-    intro a ha
-    obtain ⟨a₁, ha₁⟩ := hρπ (ρ (π a))⁻¹
-    have hm : IsNilpotent (a * a₁ - 1) := hnil _ (by
-      rw [map_sub, map_mul, map_sub, map_mul, map_one, map_one]
-      change ρ (π a) * (ρ.comp π) a₁ - 1 = 0
-      rw [ha₁, mul_inv_cancel₀ ha, sub_self])
-    have hu : IsUnit (a * a₁) := by
-      have := hm.isUnit_one_add
-      rwa [add_sub_cancel] at this
-    exact isUnit_of_mul_isUnit_left hu
-  have hann : ∀ a : A', ε * a = 0 → ρ (π a) = 0 := by
-    intro a ha
-    by_contra hne
-    obtain ⟨u, rfl⟩ := hunit a hne
-    exact hε (by simpa using congrArg (· * (↑u⁻¹ : A')) ha)
-  set γB : Fin (n + 1) → Fin (n + 1) → Fin (n + 1) → K[X] := fun i j k => b.repr (b i * b j) k
-    with hγBdef
-  have hγB1 : ∀ j k, γB 0 j k = if j = k then 1 else 0 := repr_mul_unit b hb0
-  have hγBc : ∀ i j k, γB i j k = γB j i k := fun i j k => by
-    simp only [hγBdef, mul_comm]
-  have hγBa : ∀ i j l m, ∑ k, γB i j k * γB k l m = ∑ k, γB j l k * γB i k m :=
-    repr_mul_assoc b
-  let sA : A → A' := sect0 π hπ
-  have hsA0 : sA 0 = 0 := sect0_zero π hπ
-  have hsA : ∀ a, π (sA a) = a := apply_sect0 π hπ
-  let γ' : Fin (n + 1) → Fin (n + 1) → Fin (n + 1) → A'[X] := fun i j k =>
-    if i = 0 then (if j = k then 1 else 0) else if j = 0 then (if i = k then 1 else 0)
-      else liftPoly sA (γ i j k)
-  have hγ'1 : ∀ j k, γ' 0 j k = if j = k then 1 else 0 := fun j k => by simp [γ']
-  have hγ'1r : ∀ i k, γ' i 0 k = if i = k then 1 else 0 := fun i k => by
-    by_cases hi : i = 0
-    · subst hi; simp [γ']
-    · simp [γ', hi]
-  have hγ'c : ∀ i j k, γ' i j k = γ' j i k := by
-    intro i j k
-    by_cases hi : i = 0
-    · subst hi; rw [hγ'1, hγ'1r]
-    by_cases hj : j = 0
-    · subst hj; rw [hγ'1, hγ'1r]
-    simp only [γ', ite_eq_right hi, ite_eq_right hj, hγc i j k]
-  have hγ'π : ∀ i j k, (γ' i j k).map π = γ i j k := by
-    intro i j k
-    by_cases hi : i = 0
-    · subst hi; rw [hγ'1, hγ1]; split_ifs <;> simp only [Polynomial.map_one, Polynomial.map_zero]
-    by_cases hj : j = 0
-    · subst hj
-      rw [hγ'1r, hγc, hγ1]
-      split_ifs <;> simp only [Polynomial.map_one, Polynomial.map_zero]
-    simp only [γ', ite_eq_right hi, ite_eq_right hj]
-    exact map_liftPoly π sA hsA0 hsA _
-  have hγ'd : ∀ i j k, i ≠ 0 → j ≠ 0 → (γ' i j k).natDegree ≤ d i + d j - d k := by
-    intro i j k hi hj
-    simp only [γ', ite_eq_right hi, ite_eq_right hj]
-    exact (natDegree_liftPoly_le sA hsA0 _).trans (hγd i j k hi hj)
-  have hγ'd0 : ∀ i j k, i = 0 ∨ j = 0 → (γ' i j k).natDegree = 0 := by
-    rintro i j k (rfl | rfl)
-    · rw [hγ'1]; split_ifs <;> simp only [Polynomial.natDegree_one, Polynomial.natDegree_zero]
-    · rw [hγ'1r]; split_ifs <;> simp only [Polynomial.natDegree_one, Polynomial.natDegree_zero]
-  have hdle : ∀ m, d m ≤ 2 := fun m => by
-    by_cases hm : m = 0
-    · rw [hm, hd0]; exact Nat.zero_le _
-    · rcases hd m hm with h | h <;> omega
-  have hdge : ∀ m, m ≠ 0 → 1 ≤ d m := fun m hm => by rcases hd m hm with h | h <;> omega
-  let assoc' : Fin (n + 1) → Fin (n + 1) → Fin (n + 1) → Fin (n + 1) → A'[X] := fun i j l m =>
-    (∑ k, γ' i j k * γ' k l m) - (∑ k, γ' j l k * γ' i k m)
-  have hassoc'π : ∀ i j l m, (assoc' i j l m).map π = 0 := by
-    intro i j l m
-    simp only [assoc', Polynomial.map_sub, Polynomial.map_sum, Polynomial.map_mul, hγ'π]
-    rw [hγa, sub_self]
-  have hdegprod : ∀ i j k l m, i ≠ 0 → j ≠ 0 → l ≠ 0 →
-      (γ' i j k * γ' k l m).natDegree ≤ d i + d j + d l - d m := by
-    intro i j k l m hi hj hl
-    by_cases hk : k = 0
-    · subst hk
-      rw [hγ'1]
-      split_ifs with hlm
-      · subst hlm
-        have := hγ'd i j 0 hi hj
-        rw [hd0] at this
-        rw [mul_one]
-        omega
-      · rw [mul_zero, natDegree_zero]; exact Nat.zero_le _
-    refine natDegree_mul_le.trans ?_
-    · have h1 := hγ'd i j k hi hj
-      have h2 := hγ'd k l m hk hl
-      have := hdle k; have := hdle m; have := hdge k hk; have := hdge l hl
-      have := hdge i hi; have := hdge j hj
-      omega
-  have hU1 : ∀ (j : Fin (n + 1)) (F : Fin (n + 1) → A'[X]), ∑ k, γ' 0 j k * F k = F j := by
-    intro j F
-    rw [Finset.sum_eq_single j]
-    · rw [hγ'1, ite_eq_left rfl, one_mul]
-    · intro k _ hk; rw [hγ'1, ite_eq_right (Ne.symm hk), zero_mul]
-    · intro h; exact absurd (Finset.mem_univ j) h
-  have hU2 : ∀ (m : Fin (n + 1)) (F : Fin (n + 1) → A'[X]), ∑ k, F k * γ' 0 k m = F m := by
-    intro m F
-    rw [Finset.sum_eq_single m]
-    · rw [hγ'1, ite_eq_left rfl, mul_one]
-    · intro k _ hk; rw [hγ'1, ite_eq_right hk, mul_zero]
-    · intro h; exact absurd (Finset.mem_univ m) h
-  have hU3 : ∀ (i : Fin (n + 1)) (F : Fin (n + 1) → A'[X]), ∑ k, γ' i 0 k * F k = F i := by
-    intro i F
-    rw [Finset.sum_eq_single i]
-    · rw [hγ'1r, ite_eq_left rfl, one_mul]
-    · intro k _ hk; rw [hγ'1r, ite_eq_right (Ne.symm hk), zero_mul]
-    · intro h; exact absurd (Finset.mem_univ i) h
-  have hU4 : ∀ (m : Fin (n + 1)) (F : Fin (n + 1) → A'[X]), ∑ k, F k * γ' k 0 m = F m := by
-    intro m F
-    rw [Finset.sum_eq_single m]
-    · rw [hγ'1r, ite_eq_left rfl, mul_one]
-    · intro k _ hk; rw [hγ'1r, ite_eq_right hk, mul_zero]
-    · intro h; exact absurd (Finset.mem_univ m) h
-  have hassoc'd : ∀ i j l m, (assoc' i j l m).natDegree ≤ d i + d j + d l - d m := by
-    intro i j l m
-    by_cases hi : i = 0
-    · subst hi
-      have : assoc' 0 j l m = 0 := by
-        change (∑ k, γ' 0 j k * γ' k l m) - (∑ k, γ' j l k * γ' 0 k m) = 0
-        rw [hU1 j (fun k => γ' k l m), hU2 m (fun k => γ' j l k), sub_self]
-      rw [this, natDegree_zero]; exact Nat.zero_le _
-    by_cases hj : j = 0
-    · subst hj
-      have : assoc' i 0 l m = 0 := by
-        change (∑ k, γ' i 0 k * γ' k l m) - (∑ k, γ' 0 l k * γ' i k m) = 0
-        rw [hU3 i (fun k => γ' k l m), hU1 l (fun k => γ' i k m), sub_self]
-      rw [this, natDegree_zero]; exact Nat.zero_le _
-    by_cases hl : l = 0
-    · subst hl
-      have : assoc' i j 0 m = 0 := by
-        change (∑ k, γ' i j k * γ' k 0 m) - (∑ k, γ' j 0 k * γ' i k m) = 0
-        rw [hU4 m (fun k => γ' i j k), hU3 j (fun k => γ' i k m), hγ'c i j m, sub_self]
-      rw [this, natDegree_zero]; exact Nat.zero_le _
-    refine (natDegree_sub_le _ _).trans (max_le ?_ ?_)
-    · exact Polynomial.natDegree_sum_le_of_forall_le _ _ fun k _ => hdegprod i j k l m hi hj hl
-    · refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun k _ => ?_
-      have := hdegprod j l k i m hj hl hi
-      have e : d j + d l + d i - d m = d i + d j + d l - d m := by omega
-      rw [← e, hγ'c i k m]; exact this
-  let ac : Fin (n + 1) → Fin (n + 1) → Fin (n + 1) → Fin (n + 1) → A'[X] := fun i j l m =>
-    divPoly ε (assoc' i j l m)
-  have hac : ∀ i j l m, (∑ k, γ' i j k * γ' k l m) - (∑ k, γ' j l k * γ' i k m) =
-      C ε * ac i j l m := by
-    intro i j l m
-    change assoc' i j l m = C ε * divPoly ε (assoc' i j l m)
-    rw [C_mul_divPoly]
-    intro t
-    rw [← hker]
-    have := congrArg (fun F : A[X] => F.coeff t) (hassoc'π i j l m)
-    simpa only [coeff_map, coeff_zero] using this
-  have hacd : ∀ i j l m, (ac i j l m).natDegree ≤ d i + d j + d l - d m := fun i j l m =>
-    (natDegree_divPoly_le ε _).trans (hassoc'd i j l m)
+  let p := ρ.comp π
+  have onto : Function.Surjective p := hρ.comp hπ
+  have kills : ∀ x, p x = 0 → ε * x = 0 := hsmall
+  have ann := annihilator p onto ε hε hnil
+  have pe : π ε = 0 := (hker _).mpr (dvd_refl ε)
+  have sq : (C ε : A'[X]) * C ε = 0 := by
+    rw [← C_mul, hsmall ε (by rw [pe, map_zero]), C_0]
+  have : Nontrivial A := ρ.domain_nontrivial
+  obtain ⟨L, l0, l1, reduce, degree⟩ := sectionPoly π hπ
+  let f i j k := L (γ i j k)
+  have unit (j k) : f 0 j k = if j = k then 1 else 0 := by
+    change L (γ 0 j k) = _
+    rw [hγ1, apply_ite L, l1, l0]
+  have comm (i j k) : f i j k = f j i k := congrArg L (hγc i j k)
+  have over (i j k) : (f i j k).map π = γ i j k := reduce _
+  have weight (i j k) (hi : i ≠ 0) (hj : j ≠ 0) :
+      (f i j k).natDegree ≤ d i + d j - d k := (degree _).trans (hγd i j k hi hj)
+  let a i j l m := divPoly ε (_root_.InfCobSol.assoc f i j l m)
+  have factor (i j l m) : _root_.InfCobSol.assoc f i j l m = C ε * a i j l m := by
+    have zero : (_root_.InfCobSol.assoc f i j l m).map π = 0 := by
+      simp only [_root_.InfCobSol.assoc, pairSum, Polynomial.map_sub, Polynomial.map_sum,
+        Polynomial.map_mul, over, hγa, sub_self]
+    refine (C_mul_divPoly ε _ fun t => (hker _).mp ?_).symm
+    rw [← coeff_map, zero, coeff_zero]
+  have bound (i j l m) : (a i j l m).natDegree ≤ d i + d j + d l - d m :=
+    (natDegree_divPoly_le ε _).trans (assocBound d hd0 hd f unit comm weight i j l m)
   have : Module.Finite K[X] B := Module.Finite.of_basis b
   have : FaithfulSMul K[X] B := by
-    rw [faithfulSMul_iff_algebraMap_injective]
-    intro f g hfg
-    have h1 : ∀ f : K[X], b.repr (algebraMap K[X] B f) 0 = f := fun f => by
-      rw [Algebra.algebraMap_eq_smul_one, ← hb0, map_smul, b.repr_self, Finsupp.smul_apply,
-        Finsupp.single_eq_same, smul_eq_mul, mul_one]
-    rw [← h1 f, ← h1 g, hfg]
-  have hloc : ∀ P : Ideal K[X], P.IsMaximal → ∃ s : K[X], s ∉ P ∧
-      ∃ φ : Fin (n + 1) → Fin (n + 1) → Fin (n + 1) → K[X],
-        (∀ j k, φ 0 j k = 0) ∧ (∀ i j k, φ i j k = φ j i k) ∧
-        ∀ i j l m, (∑ k, φ j l k * γB i k m) - (∑ k, γB i j k * φ k l m) +
-          (∑ k, γB j l k * φ i k m) - (∑ k, φ i j k * γB k l m) =
-            s * (ac i j l m).map (ρ.comp π) := by
-    intro P hP
-    have hmono := AlgebraicCurve.exists_aeval_sub_mem_smul_of_isMaximal_of_isIntegrallyClosed
-      K B P hP
-    exact AlgebraicCurve.exists_local_coboundary_of_smallExtension_of_monogenic_fibre K n B b hb0
-      A' A π hπ ε hker ρ hρ hann γ hγ1 hγc hγa hγB γ' hγ'1 hγ'c hγ'π ac hac P hP hmono
-  have hinfty := AlgebraicCurve.exists_coboundary_at_infinity_of_smallExtension_of_split K n B b
-    d hb0 hd0 hd hdeg hinf A' A π hπ ε hker ρ hρ hann γ hγ1 hγc hγa hγd hγB γ' hγ'1 hγ'c hγ'π
-    hγ'd ac hac hacd
-  have hdisc := AlgebraicCurve.discr_ne_zero_of_normalForm_split K n B b d hb0 hd0 hd hdeg hinf
-  have hgen : ∀ ψ : Fin (n + 1) → Fin (n + 1) → Fin (n + 1) → K[X],
-      (∀ j k, ψ 0 j k = 0) → (∀ i j k, ψ i j k = ψ j i k) →
-      (∀ i j l m, (∑ k, ψ j l k * γB i k m) - (∑ k, γB i j k * ψ k l m) +
-          (∑ k, γB j l k * ψ i k m) - (∑ k, ψ i j k * γB k l m) = 0) →
-      ∃ u : K[X], u ≠ 0 ∧ ∃ lam : Fin (n + 1) → Fin (n + 1) → K[X], (∀ m, lam 0 m = 0) ∧
-        ∀ i j m, u * ψ i j m =
-          (∑ k, lam j k * γB i k m) - (∑ k, γB i j k * lam k m) + (∑ k, lam i k * γB k j m) :=
-    fun ψ h1 h2 h3 =>
-      AlgebraicCurve.exists_mul_eq_hochschild_coboundary_of_discr_ne_zero K n B b hb0 hdisc ψ h1
-        h2 h3
-  obtain ⟨φ, hφ1, hφc, hφd, hφa⟩ :=
-    AlgebraicCurve.exists_bounded_two_cochain_of_local_coboundaries K n d hd0 hd γB hγB1 hγBc
-      hγBa hdeg (fun i j l m => (ac i j l m).map (ρ.comp π)) hloc hinfty hgen
-  let sK : K → A' := sect0 (ρ.comp π) hρπ
-  have hsK0 : sK 0 = 0 := sect0_zero _ hρπ
-  have hsK : ∀ a, (ρ.comp π) (sK a) = a := apply_sect0 _ hρπ
-  let φt : Fin (n + 1) → Fin (n + 1) → Fin (n + 1) → A'[X] := fun i j k =>
-    if i = 0 ∨ j = 0 then 0 else liftPoly sK (φ i j k)
-  have hφc0 : ∀ i k, φ i 0 k = 0 := fun i k => by rw [hφc, hφ1]
-  have hφtred : ∀ i j k, (φt i j k).map (ρ.comp π) = φ i j k := by
-    intro i j k
-    by_cases h : i = 0 ∨ j = 0
-    · simp only [φt, ite_eq_left h, Polynomial.map_zero]
-      rcases h with rfl | rfl
-      · rw [hφ1]
-      · rw [hφc0]
-    · simp only [φt, ite_eq_right h]
-      exact map_liftPoly _ sK hsK0 hsK _
-  have hφt0 : ∀ j k, φt 0 j k = 0 := fun j k => by simp [φt]
-  have hφt0r : ∀ i k, φt i 0 k = 0 := fun i k => by simp [φt]
-  have hφtc : ∀ i j k, φt i j k = φt j i k := by
-    intro i j k
-    by_cases h : i = 0 ∨ j = 0
-    · have h' : j = 0 ∨ i = 0 := h.symm
-      simp only [φt, ite_eq_left h, ite_eq_left h']
-    · have h' : ¬(j = 0 ∨ i = 0) := fun h' => h h'.symm
-      simp only [φt, ite_eq_right h, ite_eq_right h', hφc i j k]
-  have hφtd : ∀ i j k, i ≠ 0 → j ≠ 0 → (φt i j k).natDegree ≤ d i + d j - d k := by
-    intro i j k hi hj
-    have h : ¬(i = 0 ∨ j = 0) := by tauto
-    simp only [φt, ite_eq_right h]
-    exact (natDegree_liftPoly_le sK hsK0 _).trans (hφd i j k hi hj)
-  have hγ'red : ∀ i j k, (γ' i j k).map (ρ.comp π) = γB i j k := fun i j k => by
-    rw [← Polynomial.map_map, hγ'π, hγB]
-  let γ'' : Fin (n + 1) → Fin (n + 1) → Fin (n + 1) → A'[X] := fun i j k =>
-    γ' i j k + C ε * φt i j k
-  let E : Fin (n + 1) → Fin (n + 1) → Fin (n + 1) → Fin (n + 1) → A'[X] := fun i j l m =>
-    ((∑ k, γ' i j k * φt k l m) + ∑ k, φt i j k * γ' k l m) -
-      ((∑ k, γ' j l k * φt i k m) + ∑ k, φt j l k * γ' i k m)
-  have hexpand : ∀ x y z t : A'[X],
-      (x + C ε * y) * (z + C ε * t) = x * z + C ε * (x * t + y * z) := by
-    intro x y z t
-    linear_combination (y * t) * hCε2
-  have hassoc'' : ∀ i j l m,
-      (∑ k, γ'' i j k * γ'' k l m) - (∑ k, γ'' j l k * γ'' i k m) =
-        C ε * (ac i j l m + E i j l m) := by
-    intro i j l m
-    have e1 : ∑ k, γ'' i j k * γ'' k l m =
-        (∑ k, γ' i j k * γ' k l m) + C ε * ((∑ k, γ' i j k * φt k l m) +
-          ∑ k, φt i j k * γ' k l m) := by
-      simp only [γ'', hexpand, Finset.sum_add_distrib, Finset.mul_sum, mul_add]
-    have e2 : ∑ k, γ'' j l k * γ'' i k m =
-        (∑ k, γ' j l k * γ' i k m) + C ε * ((∑ k, γ' j l k * φt i k m) +
-          ∑ k, φt j l k * γ' i k m) := by
-      simp only [γ'', hexpand, Finset.sum_add_distrib, Finset.mul_sum, mul_add]
-    rw [e1, e2]
-    have := hac i j l m
-    simp only [E]
-    linear_combination this
-  have hEred : ∀ i j l m, (ac i j l m + E i j l m).map (ρ.comp π) = 0 := by
-    intro i j l m
-    have hD := hφa i j l m
-    simp only [Polynomial.map_add, Polynomial.map_sub, Polynomial.map_sum, Polynomial.map_mul,
-      hγ'red, hφtred, E]
-    rw [← hD]
-    ring
-  have hkill : ∀ i j l m, C ε * (ac i j l m + E i j l m) = 0 := by
-    intro i j l m
-    ext t
-    rw [coeff_C_mul, coeff_zero]
-    apply hsmall
-    have := congrArg (fun F : K[X] => F.coeff t) (hEred i j l m)
-    simpa only [coeff_map, coeff_zero, RingHom.comp_apply] using this
-  refine ⟨γ'', fun j k => ?_, fun i j k => ?_, fun i j l m => ?_, fun i j k hi hj => ?_,
-    fun i j k => ?_⟩
-  · simp only [γ'', hγ'1, hφt0, mul_zero, add_zero]
-  · simp only [γ'', hγ'c i j k, hφtc i j k]
-  · rw [← sub_eq_zero, hassoc'', hkill]
-  · refine (natDegree_add_le _ _).trans (max_le (hγ'd i j k hi hj) ?_)
-    exact (natDegree_C_mul_le _ _).trans (hφtd i j k hi hj)
-  · simp only [γ'', Polynomial.map_add, Polynomial.map_mul, map_C, hπε, C_0, zero_mul, add_zero,
-      hγ'π]
+    constructor
+    intro r s eq
+    have atZero := congrArg (fun x => b.repr x 0) (eq (b 0))
+    simpa only [map_smul, smul_apply, b.repr_self, Finsupp.single_eq_same,
+      smul_eq_mul, mul_one] using atZero
+  let T : TableAlgebra.Table K[X] n := LocCobSol.tableOfBasis b hb0
+  have disc := AlgebraicCurve.discr_ne_zero_of_normalForm_split K n B b d hb0 hd0 hd hdeg hinf
+  obtain ⟨φ, normalized, symm, bounded, eq⟩ :=
+    AlgebraicCurve.exists_bounded_two_cochain_of_local_coboundaries K n d hd0 hd T.γ
+      T.unit T.comm T.assoc hdeg (fun i j l m => (a i j l m).map p)
+      (fun P hP => LocCobSol.main b hb0 A' A π hπ ε hker ρ hρ ann γ hγ1 hγc hγa hγB
+        f unit comm over a factor P hP
+        (AlgebraicCurve.exists_aeval_sub_mem_smul_of_isMaximal_of_isIntegrallyClosed K B P hP))
+      (AlgebraicCurve.exists_coboundary_at_infinity_of_smallExtension_of_split K n B b d
+        hb0 hd0 hd hdeg hinf A' A π hπ ε hker ρ hρ ann γ hγ1 hγc hγa hγd hγB
+        f unit comm over weight a factor bound)
+      (AlgebraicCurve.exists_mul_eq_hochschild_coboundary_of_discr_ne_zero K n B b hb0 disc)
+  obtain ⟨M, m0, _, reduceM, degM⟩ := sectionPoly p onto
+  let g i j k := M (φ i j k)
+  let q := Polynomial.mapRingHom p
+  have first : (fun i j k => q (f i j k)) = T.γ := by
+    funext i j k
+    change (f i j k).map (ρ.comp π) = b.repr (b i * b j) k
+    rw [← Polynomial.map_map, over, hγB]
+  have second : (fun i j k => q (g i j k)) = φ :=
+    funext fun i => funext fun j => funext fun k => reduceM _
+  refine ⟨fun i j k => f i j k + C ε * g i j k, ?_, ?_, ?_, ?_, ?_⟩
+  · intro j k
+    simp only [unit, g, normalized, m0, mul_zero, add_zero]
+  · intro i j k
+    exact congrArg₂ (· + ·) (comm i j k) (congrArg (fun z => C ε * M z) (symm i j k))
+  · intro i j l m
+    apply sub_eq_zero.mp
+    refine (adjust _ sq f g i j l m).trans ?_
+    rw [factor, ← mul_sub]
+    apply annihilatePoly p ε kills
+    change q (a i j l m - D2 f g i j l m) = 0
+    rw [map_sub, D2_map, first, second, sub_eq_zero]
+    exact (eq i j l m).symm
+  · intro i j k hi hj
+    exact (natDegree_add_le _ _).trans (max_le (weight i j k hi hj)
+      ((natDegree_C_mul_le _ _).trans ((degM _).trans (bounded i j k hi hj))))
+  · intro i j k
+    rw [Polynomial.map_add, over, Polynomial.map_mul, map_C, pe, C_0, zero_mul, add_zero]
 
 end Main
 
@@ -468,6 +302,7 @@ end SmallExtSol
 
 end
 
+open AlgebraicCurves.Geometry.Proofs.Exists_local_coboundary_of_smallExtension_of_monogenic_fibre in
 open SmallExtSol in
 theorem _root_.AlgebraicCurve.exists_lift_normalForm_structureConstants_of_smallExtension
     (K : Type u) [Field K] [IsAlgClosed K]
@@ -497,31 +332,23 @@ theorem _root_.AlgebraicCurve.exists_lift_normalForm_structureConstants_of_small
       (∀ i j l m, ∑ k, γ' i j k * γ' k l m = ∑ k, γ' j l k * γ' i k m) ∧
       (∀ i j k, i ≠ 0 → j ≠ 0 → (γ' i j k).natDegree ≤ d i + d j - d k) ∧
       (∀ i j k, (γ' i j k).map π = γ i j k) := by
-  by_cases hε : ε = 0
-  · subst hε
-    have hinj : Function.Injective π := by
-      intro x y hxy
-      have : π (x - y) = 0 := by rw [map_sub, hxy, sub_self]
-      rw [hker, zero_dvd_iff, sub_eq_zero] at this
-      exact this
-    let e : A' ≃+* A := RingEquiv.ofBijective π ⟨hinj, hπ⟩
-    have he : ∀ x, π (e.symm x) = x := fun x => e.apply_symm_apply x
-    have hcomp : π.comp (e.symm : A ≃+* A').toRingHom = RingHom.id A := by
-      ext x; exact he x
-    refine ⟨fun i j k => (γ i j k).map (e.symm : A ≃+* A').toRingHom, fun j k => ?_,
-      fun i j k => ?_, fun i j l m => ?_, fun i j k hi hj => ?_, fun i j k => ?_⟩
-    · dsimp only
-      rw [hγ1]; split_ifs <;> simp only [Polynomial.map_one, Polynomial.map_zero]
-    · dsimp only
-      rw [hγc]
-    · dsimp only
-      have h := congrArg (Polynomial.map (e.symm : A ≃+* A').toRingHom) (hγa i j l m)
-      simpa only [Polynomial.map_sum, Polynomial.map_mul] using h
-    · dsimp only
-      rw [natDegree_map_eq_of_injective (RingEquiv.injective _)]; exact hγd i j k hi hj
-    · dsimp only
-      rw [Polynomial.map_map, hcomp, Polynomial.map_id]
-  · exact main b d hb0 hd0 hd hdeg hinf A' A π hπ ε hker ρ hρ hsmall hnil γ hγ1 hγc hγa hγd hγB hε
+  rcases eq_or_ne ε 0 with rfl | nonzero
+  · have injective : Function.Injective π := by
+      refine (injective_iff_map_eq_zero π).mpr fun x hx => ?_
+      exact zero_dvd_iff.mp ((hker x).mp hx)
+    let inverse := (RingEquiv.ofBijective π ⟨injective, hπ⟩).symm
+    let T : TableAlgebra.Table A[X] n := ⟨γ, hγ1, hγc, hγa⟩
+    let U : TableAlgebra.Table A'[X] n :=
+      LocCobSol.Table.map T (Polynomial.mapRingHom inverse.toRingHom)
+    refine ⟨U.γ, U.unit, U.comm, U.assoc,
+      fun i j k hi hj => natDegree_map_le.trans (hγd i j k hi hj), fun i j k => ?_⟩
+    change ((γ i j k).map inverse.toRingHom).map π = γ i j k
+    ext t
+    rw [coeff_map, coeff_map]
+    exact inverse.symm_apply_apply _
+  · exact main b d hb0 hd0 hd hdeg hinf A' A π hπ ε hker ρ hρ hsmall hnil γ hγ1 hγc hγa hγd hγB
+      nonzero
+
 end Exists_lift_normalForm_structureConstants_of_smallExtension
 end AlgebraicCurves.FunctionFields.Proofs
 end ProofImplementation

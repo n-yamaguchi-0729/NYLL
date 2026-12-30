@@ -143,7 +143,7 @@ theorem etaleBaseChangeProductMap_surjective_of_fractionFieldProductMap_surjecti
   intro m
   obtain ⟨x, hx⟩ := hgeneric m
   let y : R := productR x
-  obtain ⟨z, hz⟩ := y.2
+  obtain ⟨z, hz⟩ := y.property
   refine ⟨z, ?_⟩
   have hz' : productC z = (y : M) := hz
   calc

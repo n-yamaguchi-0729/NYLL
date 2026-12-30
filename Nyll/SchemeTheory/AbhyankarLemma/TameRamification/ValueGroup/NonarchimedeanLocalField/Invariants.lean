@@ -49,15 +49,9 @@ theorem ramificationIndex_mul_residueDegree_eq_finrank :
     e[K,L] * f[K,L] = Module.finrank K L := by
   let : IsIntegralClosure 𝒪[L] 𝒪[K] L :=
     localCompleteDVF_integerRing_isIntegralClosure K L
-  have h :=
+  exact
     maximalIdeal_ramificationIdx_mul_residue_finrank_eq_finrank_of_isIntegralClosure
       K L
-  have hp : (𝓂[K] : Ideal 𝒪[K]) ≠ ⊥ :=
-    Ring.ne_bot_of_isMaximal_of_not_isField
-      (IsLocalRing.maximalIdeal.isMaximal 𝒪[K])
-      (IsDiscreteValuationRing.not_isField 𝒪[K])
-  rw [Ideal.ramificationIdx'_eq_ramificationIdx _ _ hp] at h
-  exact h
 
 /-- The canonical ramification index divides the field degree. -/
 theorem ramificationIndex_dvd_finrank :

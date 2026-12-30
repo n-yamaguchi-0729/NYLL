@@ -1,27 +1,19 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Divisor_exists_finite_constantField_form_pullbackConstants_eq.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
 public import Nyll.AlgebraicCurves.Divisors.ConstantExtension.ConstantExtension
 public import Nyll.AlgebraicCurves.Cohomology.Adelic.Index
 public import Nyll.AlgebraicCurves.Places.ConstantExtension.FiniteConstantFieldFormFiberConstantsEqSingleton
-public import Nyll.AlgebraicCurves.Places.ConstantExtension.RamificationIndexForgetConstantsEqOneConstantExtension
+public import Nyll.AlgebraicCurves.Places.ConstantExtension.RamificationIndexForgetConstantsEqOneAdjoinRangeEqTop
 
-/-!
-# Divisor exists finite constant Field form pullback Constants eq
--/
+/-! # Descending a divisor using singleton fibers -/
 
 public section
 
@@ -29,71 +21,31 @@ section ProofImplementation
 
 namespace AlgebraicCurves.Divisors.Proofs
 namespace Divisor_exists_finite_constantField_form_pullbackConstants_eq
-open _root_.AlgebraicCurve.Place in
-attribute [-instance]
-  instIsRankOneDiscreteWithZeroMultiplicativeIntAdicValuation
-  instIsTrivialOnWithZeroMultiplicativeIntAdicValuation
-  instIsPrimeCenter
-  instIsFractionRingIntegralClosureAt
-  instIsTorsionFreeSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-  instIsDedekindDomainIntegralClosureAt
-  instFiniteSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-  AlgebraicCurve.RationalFunctionField.instNontrivialInftyValueGroup
-attribute [-simp] AlgebraicCurve.Place.congrEquiv_symm_apply
-  AlgebraicCurve.RationalFunctionField.heightOneSpectrumOfIrreducible_asIdeal
-  AlgebraicCurve.Place.congrRingEquiv_toValuationSubring AlgebraicCurve.Place.congrEquiv_apply
-  AlgebraicCurve.Place.coe_comapSymmRingEquiv_apply
-  AlgebraicCurve.RationalFunctionField.deg_placeOfPoint AlgebraicCurve.Place.differentialCoeff_zero
-  AlgebraicCurve.Place.differentialCoeff_dCoord
-  AlgebraicCurve.Place.placeOfPrime_toValuationSubring AlgebraicCurve.Place.mem_fiberOver
-  AlgebraicCurve.Place.fiberEquiv_symm_apply AlgebraicCurve.Place.fiberEquiv_apply
-  AlgebraicCurve.Place.centerHeightOneSpectrum_asIdeal
-attribute [-simp] AlgebraicCurve.RationalFunctionField.placeInfty_toValuationSubring
-attribute [-simp] AlgebraicCurve.RationalFunctionField.placeEquivOption_placeInfty
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_symm_some
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_placeOfPoint
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_symm_none
-
 open _root_.AlgebraicCurve
 
 universe u v
 
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-namespace Divisor
-open _root_.AlgebraicCurve.Divisor
-namespace ExistsFiniteConstantFieldFormAux
-open _root_.AlgebraicCurve.Divisor
-open _root_.AlgebraicCurve
+namespace AlgebraicCurve.Divisor.ExistsFiniteConstantFieldFormAux
 
-theorem isAlgebraic_of_forall_pow_pow_eq (K K' : Type*) [Field K] [Field K'] [Algebra K K']
-    (ℓ : ℕ) [Fact ℓ.Prime] (halg : ∀ a : K', ∃ n : ℕ, 0 < n ∧ a ^ ℓ ^ n = a) :
-    Algebra.IsAlgebraic K K' := by
-  refine ⟨fun a => ?_⟩
-  obtain ⟨n, hn, ha⟩ := halg a
-  refine ⟨Polynomial.X ^ ℓ ^ n - Polynomial.X, ?_, ?_⟩
-  · exact Polynomial.X_pow_sub_X_ne_zero (R := K)
-      (Nat.one_lt_pow hn.ne' (Fact.out : ℓ.Prime).one_lt)
-  · simp only [map_sub, map_pow, Polynomial.aeval_X, ha, sub_self]
-
-theorem mem_range_of_isAlgebraic_of_constantsAreBase {K F : Type*} [Field K] [Field F] [Algebra K F]
-    (hC : ConstantsAreBase K F) (y : F) (hy : IsAlgebraic K y) : y ∈ (algebraMap K F).range := by
-  have hint : IsIntegral K y := hy.isIntegral
-  have hmem : y ∈ LSpace (0 : Divisor K F) := by
-    intro v
-    rw [Finsupp.coe_zero, Pi.zero_apply, WithZero.exp_zero]
-    refine v.adicValuation_le_one_of_mem ?_
-    have hint' : IsIntegral v.toValuationSubring y := hint.tower_top
-    obtain ⟨z, hz⟩ := IsIntegrallyClosed.isIntegral_iff.mp hint'
-    rw [← hz]
-    exact z.2
-  have hC' : LSpace (0 : Divisor K F) = LinearMap.range (Algebra.linearMap K F) := hC
-  rw [hC'] at hmem
-  obtain ⟨c, hc⟩ := LinearMap.mem_range.mp hmem
-  exact ⟨c, hc⟩
+/-- A fiber meeting the support contributes at most one nonzero summand. -/
+theorem mapDomain_on_fibers {X Y : Type*} (r : X → Y) (d : X →₀ ℤ)
+    (single : ∀ x ∈ d.support, ∀ z, r z = r x → z = x) (z : X) :
+    Finsupp.mapDomain r d (r z) = d z := by
+  classical
+  rw [Finsupp.mapDomain_apply_eq_sum]
+  apply Finset.sum_eq_single z
+  · intro x hx ne
+    obtain ⟨mem, eq⟩ := Finset.mem_filter.mp hx
+    exact (ne (single x mem z eq.symm).symm).elim
+  · intro miss
+    exact Finsupp.notMem_support_iff.mp fun mem => miss (Finset.mem_filter.mpr ⟨mem, rfl⟩)
 
 end AlgebraicCurve.Divisor.ExistsFiniteConstantFieldFormAux
 
+open _root_.AlgebraicCurves.Places.Proofs in
+open Place_exists_finite_constantField_form_fiberConstants_eq_singleton in
+open AlgebraicCurve.Place.FiniteConstantFieldFormAux
+  (isAlgebraic_of_forall_pow_pow_eq mem_range_of_isAlgebraic_of_constantsAreBase) in
 open AlgebraicCurve.Divisor.ExistsFiniteConstantFieldFormAux in
 theorem _root_.AlgebraicCurve.Divisor.exists_finite_constantField_form_pullbackConstants_eq
     (K' : Type u) (F' : Type v) [Field K'] [Field F'] [Algebra K' F']
@@ -110,54 +62,28 @@ theorem _root_.AlgebraicCurve.Divisor.exists_finite_constantField_form_pullbackC
         Algebra.adjoin F (Set.range (algebraMap K' F')) = ⊤ ∧
         ConstantsAreBase K F ∧
         Divisor.pullbackConstants K' F' D = c ∧ Divisor.degree D = Divisor.degree c := by
-  obtain ⟨K, F, iFK, iFinK, iFF, iAKK', iAKF, iAFF', iAKF', iST1, iST2, iInt, iCurve, iEFT,
-      hgen, hconst, hW⟩ :=
+  obtain ⟨K, F, k, fin, f, i, j, a, b, t, u, integral, curve, fg, gen, constants, fiber⟩ :=
     Place.exists_finite_constantField_form_fiberConstants_eq_singleton K' F' ℓ halg hfg hC c.support
-  have : Algebra.IsAlgebraic K K' := isAlgebraic_of_forall_pow_pow_eq K K' ℓ halg
-  have : PerfectField K := inferInstance
-  have : Algebra.IsSeparable K K' := inferInstance
-  have hconstK : ∀ y : F, IsAlgebraic K y → y ∈ (algebraMap K F).range :=
-    fun y hy => mem_range_of_isAlgebraic_of_constantsAreBase hconst y hy
-  have he : ∀ w : Place K' F', (Place.forgetConstants (K := K) w).ramificationIndex F = 1 :=
-    fun w => Place.ramificationIndex_forgetConstants_eq_one_of_isConstantFieldExtension hgen
-      hconstK w
-  have hfib : ∀ w ∈ c.support, ∀ w' : Place K' F',
-      Place.restrictConstants F (K := K) w' = Place.restrictConstants F (K := K) w → w' = w := by
-    intro w hw w' h
-    have hmem : w' ∈ Place.fiberConstants K' F' (Place.restrictConstants F (K := K) w) :=
-      Place.mem_fiberConstants.mpr h
-    rw [(hW w hw).1] at hmem
-    exact Finset.mem_singleton.mp hmem
-  set D : Divisor K F :=
-    ∑ w ∈ c.support, Finsupp.single (Place.restrictConstants F (K := K) w) (c w) with hD
-  have hDapply : ∀ w' : Place K' F', D (Place.restrictConstants F (K := K) w') = c w' := by
-    intro w'
-    rw [hD, Finsupp.finsetSum_apply]
-    by_cases hw' : w' ∈ c.support
-    · rw [Finset.sum_eq_single_of_mem
-        (f := fun w => Finsupp.single (Place.restrictConstants F (K := K) w) (c w)
-          (Place.restrictConstants F (K := K) w')) w' hw' ?_]
-      · exact Finsupp.single_eq_same
-      · intro w hw hne
-        refine Finsupp.single_apply_eq_zero.mpr fun h => ?_
-        have hww : w' = w := hfib w hw w' (h ▸ rfl)
-        exact absurd hww.symm hne
-    · rw [Finsupp.notMem_support_iff.mp hw']
-      refine Finset.sum_eq_zero fun w hw => Finsupp.single_apply_eq_zero.mpr fun h => ?_
-      have hww : w' = w := hfib w hw w' (h ▸ rfl)
-      subst hww
-      exact absurd hw hw'
-  have hpull : Divisor.pullbackConstants K' F' D = c := by
-    ext w'
-    rw [Divisor.pullbackConstants_apply, he w', hDapply w', Nat.cast_one, one_mul]
-  have hdeg : Divisor.degree D = Divisor.degree c := by
-    have hc : (∑ w ∈ c.support, Finsupp.single w (c w)) = c := by
-      simpa only [Finsupp.sum] using Finsupp.sum_single c
-    conv_rhs => rw [← hc]
-    rw [hD, map_sum, map_sum]
-    refine Finset.sum_congr rfl fun w hw => ?_
-    rw [Divisor.degree_single, Divisor.degree_single, (hW w hw).2]
-  exact ⟨K, F, iFK, iFinK, iFF, iAKK', iAKF, iAFF', iAKF', iST1, iST2, iInt, iCurve, iEFT, D,
-    hgen, hconst, hpull, hdeg⟩
+  have : Algebra.IsAlgebraic K K' := isAlgebraic_of_forall_pow_pow_eq _ _ ℓ halg
+  have closed := mem_range_of_isAlgebraic_of_constantsAreBase constants
+  let r := Place.restrictConstants F (K := K) (K' := K') (F' := F')
+  let D := Finsupp.mapDomain r c
+  have back : Divisor.pullbackConstants K' F' D = c := by
+    ext w
+    have unramified :=
+      Place.ramificationIndex_forgetConstants_eq_one_of_isConstantFieldExtension gen closed w
+    rw [Divisor.pullbackConstants_apply, unramified, Nat.cast_one, one_mul]
+    refine mapDomain_on_fibers r c ?_ w
+    intro x hx z e
+    have mem : z ∈ Place.fiberConstants K' F' (r x) := Place.mem_fiberConstants.mpr e
+    have eq : Place.fiberConstants K' F' (r x) = {x} := (fiber x hx).1
+    rw [eq] at mem
+    exact Finset.mem_singleton.mp mem
+  have formula : ConstantFieldDegreeFormula K K' F F' :=
+    constantFieldDegreeFormula_of_isConstantFieldExtension_of_isCurveOver gen closed
+  exact ⟨K, F, k, fin, f, i, j, a, b, t, u, integral, curve, fg, D, gen, constants, back,
+    (ConstantFieldDegreeFormula.degree_pullbackConstants (K' := K') (F' := F') D).symm.trans
+      (congrArg Divisor.degree back)⟩
+
 end AlgebraicCurves.Divisors.Proofs.Divisor_exists_finite_constantField_form_pullbackConstants_eq
 end ProofImplementation

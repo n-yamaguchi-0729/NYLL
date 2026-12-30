@@ -38,14 +38,14 @@ theorem value_supportedDivisorSum
       fibrePowOver.tautIdeal (U.ι ≫ M.toBase) n)
     {b : B ⟶ Spec (CommRingCat.of K)} (G : RelativeGroupLaw K b)
     (q : SchemeHomOver (U.ι ≫ M.toBase) b) (sum : SchemeHomOver y b)
-    (hsum : σ ≫ sum.1 = (G.finiteSumMap (U.ι ≫ M.toBase) q n).1)
+    (hsum : σ ≫ sum.val = (G.finiteSumMap (U.ι ≫ M.toBase) q n).val)
     {A : Type w} [AddCommGroup A]
     (v : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) b → A)
     (hv : v (G.one (𝟙 _)) = 0)
     (hm : ∀ x y, v (G.mul (𝟙 _) x y) = v x + v y)
     (a : Place K F → A)
     (ha : ∀ x : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) (U.ι ≫ M.toBase),
-      a (M.pointEquivPlace ⟨x.1 ≫ U.ι, (Category.assoc _ _ _).trans x.2⟩) =
+      a (M.pointEquivPlace ⟨x.val ≫ U.ι, (Category.assoc _ _ _).trans x.property⟩) =
         v (NeronModelInfra.schemeHomOverComp x q))
     (E : RelEffCartierDiv M.toBase n (𝟙 (Spec (CommRingCat.of K)))) (hE : E.SupportedIn U) :
     v (supportedDivisorSum M.toBase U hD sum E hE) =

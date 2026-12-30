@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -87,11 +87,11 @@ theorem exists_presentation_of_markedEquiv (p : ℕ) [Fact p.Prime] (f n depth :
     [CompactSpace G] [T2Space G] [TotallyDisconnectedSpace G]
     (π : G →ₜ* TamePresentation.Carrier (p ^ f)) (e : G ≃ₜ* Carrier p f n depth g β a b)
     (he : (tameProjection p f n depth g β a b hf).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom e) = π) :
+      (ContinuousMonoidHom.ofClass e) = π) :
     ∃ ρ : Free n →ₜ* G, IsAbsoluteGaloisPresentation p f n depth g β a b π ρ := by
   let R := relators p f n depth g β a b
   let q := ProPResidual.mk p (wild n) R
-  let α := ContinuousMonoidHom.toContinuousMonoidHom e.symm
+  let α := ContinuousMonoidHom.ofClass e.symm
   let ρ := α.comp q
   let v := fun i : Generator n => ρ (FreeProfinite.of i)
   have hsurj : Function.Surjective ρ :=
@@ -111,7 +111,7 @@ theorem exists_presentation_of_markedEquiv (p : ℕ) [Fact p.Prime] (f n depth :
     have hk : q w = 1 ↔ w ∈ ProPResidual.kernel p (wild n) R := QuotientGroup.eq_one_iff w
     constructor
     · intro h
-      exact hk.mp (e.symm.injective (h.trans (map_one e.symm).symm))
+      exact hk.mp ((_root_.map_eq_one_iff e.symm e.symm.injective).mp h)
     · intro h
       exact (congrArg e.symm (hk.mpr h)).trans (map_one e.symm)
   · obtain ⟨E, hE⟩ := exists_relativePresentationEquiv p f n depth g β a b
@@ -160,10 +160,10 @@ theorem exists_padicFiniteExtension_absoluteGaloisPresentation (p : ℕ) [Fact p
           LocalTame.markedFrobenius 𝒪[K] K (SeparableClosure K) Q ∧
         eT (TamePresentation.tau (p ^ f)) = LocalTame.markedInertia 𝒪[K] K (SeparableClosure K) Q ∧
         (LocalTame.degree 𝒪[K] K (SeparableClosure K) Q).comp
-          (ContinuousMonoidHom.toContinuousMonoidHom eT) = TamePresentation.degree (p ^ f) ∧
+          (ContinuousMonoidHom.ofClass eT) = TamePresentation.degree (p ^ f) ∧
         IsPadicPresentationParameterChoice p K Q depth g β a b eT ∧
         IsAbsoluteGaloisPresentation (G := Gal(SeparableClosure K/K))
-          p f n depth g β a b ((ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp
+          p f n depth g β a b ((ContinuousMonoidHom.ofClass eT.symm).comp
             (LocalTame.projection 𝒪[K] K (SeparableClosure K) Q)) ρ := by
   intro instTopGroup instCompact instT2 instTotallyDisconnected
     instLocal instResidue Q instMaximal f n

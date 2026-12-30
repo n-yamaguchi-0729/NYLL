@@ -64,19 +64,19 @@ theorem higherRadicalUnitFactorData_radical_algebraMap_bijective
   obtain ⟨q, ⟨eqv⟩⟩ :=
     higherRadicalUnitFactorData_exists_strictHenselian_localizationAlgEquiv
       base target varpi pi N beta factor
-  let locMap : Cq →+* Localization.AtPrime q.1 :=
-    algebraMap Cq (Localization.AtPrime q.1)
+  let locMap : Cq →+* Localization.AtPrime q.val :=
+    algebraMap Cq (Localization.AtPrime q.val)
   have hlocMap : Function.Injective locMap :=
     IsLocalization.injective
-      (Localization.AtPrime q.1) q.1.primeCompl_le_nonZeroDivisors
+      (Localization.AtPrime q.val) q.val.primeCompl_le_nonZeroDivisors
   have hcomp :
       locMap.comp (algebraMap Rₑ Cq) = eqv.toRingHom := by
     apply DFunLike.ext _ _
     intro z
-    change algebraMap Cq (Localization.AtPrime q.1)
+    change algebraMap Cq (Localization.AtPrime q.val)
         (algebraMap Rₑ Cq z) = eqv z
     rw [← IsScalarTower.algebraMap_apply Rₑ Cq
-      (Localization.AtPrime q.1)]
+      (Localization.AtPrime q.val)]
     exact (eqv.commutes z).symm
   have hcompBijective :
       Function.Bijective (locMap.comp (algebraMap Rₑ Cq)) := by

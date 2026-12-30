@@ -63,8 +63,7 @@ theorem integralClosure_integralBase_boundaryAway
   let : Algebra S T := mapST.toAlgebra
   let : Algebra S U := mapSU.toAlgebra
   let eLocS : U ≃ₐ[S] T :=
-    { toRingEquiv := eLocA.toRingEquiv
-      commutes' := fun z ↦ by
+    AlgEquiv.ofCommutes eLocA.toRingEquiv fun z ↦ by
         apply DFunLike.congr_fun (f :=
             eLocA.toRingHom.comp (algebraMap S U))
           (g := algebraMap S T) ?_ z
@@ -80,33 +79,9 @@ theorem integralClosure_integralBase_boundaryAway
         rw [show mapST (algebraMap A S a) =
             algebraMap C T (algebraMap A C a) by
           exact IsLocalization.map_eq _ a]
-        rw [eA.commutes] }
+        rw [eA.commutes]
   let : Algebra.Etale S T := hAway.toAlgebra
   exact (show Algebra.Etale S U from Algebra.Etale.of_equiv eLocS.symm)
-
-/-- Map-explicit form of integral-base boundary-away transport: the target
-map is the literal composite through the enlarged base. -/
-theorem integralClosure_integralBase_boundaryAway_comp
-    {A : Type uA} {B : Type uB} {L : Type uL}
-    [CommRing A] [CommRing B] [Field L]
-    [Algebra A B] [Module.Finite A B]
-    [Algebra A L] [Algebra B L] [IsScalarTower A B L]
-    (f : A)
-    (hAway :
-      (Localization.awayMap
-        (algebraMap A (integralClosure A L)) f).Etale) :
-    (Localization.awayMap
-      ((algebraMap B (integralClosure B L)).comp (algebraMap A B))
-      f).Etale := by
-  have h := integralClosure_integralBase_boundaryAway
-    (A := A) (B := B) (L := L) f hAway
-  have hmap :
-      (algebraMap B (integralClosure B L)).comp (algebraMap A B) =
-        algebraMap A (integralClosure B L) := by
-    ext a
-    exact (IsScalarTower.algebraMap_apply A B L a).symm
-  rw [hmap]
-  exact h
 
 /-- A sourced comparison of ambient fields followed by a finite integral
 base enlargement preserves the primitive boundary-away map. -/

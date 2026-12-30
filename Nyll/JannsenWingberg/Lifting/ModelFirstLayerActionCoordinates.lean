@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -147,12 +147,12 @@ theorem markedScalarFirstMap_tame_conj
   intro z
   let X := (markedPreimage (tameProjection p h) J).toSubgroup
   let W := (scalarRegularTargetProjection p q β).ker
-  let f (u : X) : W := ⟨Φ u.1, (hΦ u.1).trans
-    (ProCGroups.ProC.OpenNormalSubgroup.quotientProj_eq_one_iff.mpr u.2)⟩
+  let f (u : X) : W := ⟨Φ u.val, (hΦ u.val).trans
+    (ProCGroups.ProC.OpenNormalSubgroup.quotientProj_eq_one_iff.mpr u.property)⟩
   have hConj : f (MulAut.conjNormal (tameSection p h t) x) =
       MulAut.conjNormal (SemidirectProduct.inr (η t)) (f x) := by
     apply Subtype.ext
-    change Φ (tameSection p h t * x.1 * (tameSection p h t)⁻¹) = _
+    change Φ (tameSection p h t * x.val * (tameSection p h t)⁻¹) = _
     rw [map_mul, map_mul, map_inv, hSec]
     rfl
   change scalarTargetReduction p q β eC
@@ -264,8 +264,8 @@ theorem exists_modelFirstCoordinateEquiv
       Function.Surjective r →
       ∀ (q₂ : X ⧸ N →ₜ* Multiplicative (Fin d → ZMod p)), q₂.comp j = r →
       (∀ x : X, r x = scalarFirstCoordinatesPi p ν (scalarTargetReduction p q β eC
-        ⟨Φ x.1, (hΦ x.1).trans
-          (ProCGroups.ProC.OpenNormalSubgroup.quotientProj_eq_one_iff.mpr x.2)⟩)) →
+        ⟨Φ x.val, (hΦ x.val).trans
+          (ProCGroups.ProC.OpenNormalSubgroup.quotientProj_eq_one_iff.mpr x.property)⟩)) →
       ∀ (ρ : Representation (ZMod p) (TamePresentation.Carrier p ⧸ J.toSubgroup)
         (Fin d → ZMod p)),
       (∀ (t : TamePresentation.Carrier p) (c : X ⧸ N),
@@ -495,7 +495,7 @@ theorem integralSecondLayer_relation_scalarCoefficient
     let v : (Fin (m + 2) ⊕ P) → R :=
       Sum.elim (fun j => tr (integralBockstein Q (chars j)))
         (fun t => tr (ClassFieldTower.Cohomology.continuousH1CupClassLifted
-          (p := p ^ depth) (G := X) (chars t.1.1) (chars t.1.2)))
+          (p := p ^ depth) (G := X) (chars t.val.1) (chars t.val.2)))
     v (Sum.inr ⟨((0 : Fin (m + 2)), 1), Fin.zero_lt_one⟩) = -1 ∧
       IsUnit (v (Sum.inr ⟨((0 : Fin (m + 2)), 1), Fin.zero_lt_one⟩)) := by
   intro Q P chars v

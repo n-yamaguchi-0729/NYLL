@@ -7,6 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.ComponentGenericInertiaCardinality
+public import Nyll.SchemeTheory.FunctionFields.IntegerBase
 public import Nyll.EtaleFundamentalGroups.Normalization.Primes.FromLocalization
 public import Nyll.EtaleFundamentalGroups.Purity.Local.DimensionOne
 public import Mathlib.RingTheory.Spectrum.Prime.Defs
@@ -39,8 +40,7 @@ universe u
 
 variable {X : Scheme.{u}}
 
-local instance : IsDomain (ULift.{u} ℤ) :=
-  (ULift.ringEquiv : ULift.{u} ℤ ≃+* ℤ).toMulEquiv.isDomain ℤ
+attribute [local instance] AlgebraicGeometry.uliftIntegerBaseIsDomain
 
 /-- The normalization of the component function-field extension is etale
 after localizing the ambient stalk at the branch prime of that component.
@@ -53,16 +53,16 @@ theorem HasSurjectiveComponentsOverIntegers.componentBranchIntegralClosure_etale
     (D : EffectiveCartierDivisor X)
     (hSurjective : D.HasSurjectiveComponentsOverIntegers)
     (hNC : D.IsNormalCrossings)
-    (Z : Set D.1.subscheme)
-    (hZ : Z ∈ irreducibleComponents D.1.subscheme)
-    [Nonempty D.1.supportComplement]
-    (W : FiniteEtale D.1.supportComplement) (hW : IsGalois W)
-    (z : D.1.subscheme) (hz : z ∈ Z) :
-    let : IsIntegral D.1.supportComplement :=
-      isIntegral_of_isOpenImmersion D.1.supportComplement.ι
+    (Z : Set D.val.subscheme)
+    (hZ : Z ∈ irreducibleComponents D.val.subscheme)
+    [Nonempty D.val.supportComplement]
+    (W : FiniteEtale D.val.supportComplement) (hW : IsGalois W)
+    (z : D.val.subscheme) (hz : z ∈ Z) :
+    let : IsIntegral D.val.supportComplement :=
+      isIntegral_of_isOpenImmersion D.val.supportComplement.ι
     let : IsIntegral W.left :=
       EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale W
-    let K := (D.1.supportComplement : Scheme).functionField
+    let K := (D.val.supportComplement : Scheme).functionField
     let L := W.left.functionField
     let : Algebra K L :=
       EtaleFundamentalGroups.finiteEtaleFunctionFieldAlgebra W
@@ -70,13 +70,13 @@ theorem HasSurjectiveComponentsOverIntegers.componentBranchIntegralClosure_etale
       EtaleFundamentalGroups.finiteDimensional_functionField_of_finiteEtale_isConnected W
     let : _root_.IsGalois K L :=
       EtaleFundamentalGroups.isGalois_functionField_of_isGalois_finiteEtale W hW
-    let x := D.1.subschemeι z
-    let p := (D.1.componentBranchPrimeAt Z hZ z hz).asIdeal
-    let : p.IsPrime := (D.1.componentBranchPrimeAt Z hZ z hz).isPrime
+    let x := D.val.subschemeι z
+    let p := (D.val.componentBranchPrimeAt Z hZ z hz).asIdeal
+    let : p.IsPrime := (D.val.componentBranchPrimeAt Z hZ z hz).isPrime
     let Ax := X.presheaf.stalk x
-    let : Algebra Ax K := D.1.supportComplementFunctionFieldAlgebra x
+    let : Algebra Ax K := D.val.supportComplementFunctionFieldAlgebra x
     let : IsFractionRing Ax K :=
-      D.1.supportComplementFunctionField_isFractionRing x
+      D.val.supportComplementFunctionField_isFractionRing x
     let : Algebra Ax L :=
       ((algebraMap K L).comp (algebraMap Ax K)).toAlgebra
     let : IsScalarTower Ax K L := IsScalarTower.of_algebraMap_eq' rfl
@@ -89,7 +89,7 @@ theorem HasSurjectiveComponentsOverIntegers.componentBranchIntegralClosure_etale
   let : IsIntegrallyClosed Ax :=
     IsNormalIntegral.stalk_isIntegrallyClosed x
   have hpHeight : p.height = 1 :=
-    D.2.componentBranchPrimeAt_height_eq_one Z hZ z hz
+    D.property.componentBranchPrimeAt_height_eq_one Z hZ z hz
   let Base := Spec (CommRingCat.of (ULift.{u} ℤ))
   let e : Base.residueField (genericPoint Base) ≃+* ℚ :=
     specULiftZGenericResidueFieldEquivQ
@@ -98,12 +98,12 @@ theorem HasSurjectiveComponentsOverIntegers.componentBranchIntegralClosure_etale
   have hHorizontal :
       D.IsHorizontalOver (specULiftZIsTerminal.from X) :=
     hSurjective.isHorizontalOverIntegers
-  have hCharZero : D.1.HasCharacteristicZeroBranchesAt x :=
+  have hCharZero : D.val.HasCharacteristicZeroBranchesAt x :=
     hHorizontal.hasCharacteristicZeroBranchesAt
       D (specULiftZIsTerminal.from X) x
   let : CharZero (Ax ⧸ p) :=
     hCharZero p inferInstance hpHeight
-      (D.1.stalkIdeal_le_componentBranchPrimeAt Z hZ z hz)
+      (D.val.stalkIdeal_le_componentBranchPrimeAt Z hZ z hz)
   let : IsDiscreteValuationRing V :=
     isDiscreteValuationRing_localizationAtPrime_of_normal_noetherian_height_one
       p hpHeight
@@ -184,17 +184,17 @@ theorem HasSurjectiveComponentsOverIntegers.boundaryHeightOneIntegralClosure_eta
     (D : EffectiveCartierDivisor X)
     (hSurjective : D.HasSurjectiveComponentsOverIntegers)
     (hNC : D.IsNormalCrossings)
-    [Nonempty D.1.supportComplement]
-    (W : FiniteEtale D.1.supportComplement) (hW : IsGalois W)
-    (z : D.1.subscheme)
-    (q : Spec (X.presheaf.stalk (D.1.subschemeι z)))
+    [Nonempty D.val.supportComplement]
+    (W : FiniteEtale D.val.supportComplement) (hW : IsGalois W)
+    (z : D.val.subscheme)
+    (q : Spec (X.presheaf.stalk (D.val.subschemeι z)))
     (hqheight : q.asIdeal.height = 1)
-    (hDq : D.1.stalkIdeal (D.1.subschemeι z) ≤ q.asIdeal) :
-    let : IsIntegral D.1.supportComplement :=
-      isIntegral_of_isOpenImmersion D.1.supportComplement.ι
+    (hDq : D.val.stalkIdeal (D.val.subschemeι z) ≤ q.asIdeal) :
+    let : IsIntegral D.val.supportComplement :=
+      isIntegral_of_isOpenImmersion D.val.supportComplement.ι
     let : IsIntegral W.left :=
       EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale W
-    let K := (D.1.supportComplement : Scheme).functionField
+    let K := (D.val.supportComplement : Scheme).functionField
     let L := W.left.functionField
     let : Algebra K L :=
       EtaleFundamentalGroups.finiteEtaleFunctionFieldAlgebra W
@@ -202,13 +202,13 @@ theorem HasSurjectiveComponentsOverIntegers.boundaryHeightOneIntegralClosure_eta
       EtaleFundamentalGroups.finiteDimensional_functionField_of_finiteEtale_isConnected W
     let : _root_.IsGalois K L :=
       EtaleFundamentalGroups.isGalois_functionField_of_isGalois_finiteEtale W hW
-    let x := D.1.subschemeι z
+    let x := D.val.subschemeι z
     let p := q.asIdeal
     let : p.IsPrime := q.isPrime
     let Ax := X.presheaf.stalk x
-    let : Algebra Ax K := D.1.supportComplementFunctionFieldAlgebra x
+    let : Algebra Ax K := D.val.supportComplementFunctionFieldAlgebra x
     let : IsFractionRing Ax K :=
-      D.1.supportComplementFunctionField_isFractionRing x
+      D.val.supportComplementFunctionField_isFractionRing x
     let : Algebra Ax L :=
       ((algebraMap K L).comp (algebraMap Ax K)).toAlgebra
     let : IsScalarTower Ax K L := IsScalarTower.of_algebraMap_eq' rfl
@@ -217,7 +217,7 @@ theorem HasSurjectiveComponentsOverIntegers.boundaryHeightOneIntegralClosure_eta
       localizationAtPrimeToExtensionAlgebra (K := K) (L := L) p
     Algebra.Etale V (integralClosure V L) := by
   obtain ⟨Z, hZ, hz, hq⟩ :=
-    D.2.exists_componentBranchPrimeAt_eq z q hqheight hDq
+    D.property.exists_componentBranchPrimeAt_eq z q hqheight hDq
   subst q
   exact
     hSurjective.componentBranchIntegralClosure_etale

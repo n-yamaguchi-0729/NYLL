@@ -1,477 +1,340 @@
 /-
-Anthropic FLT source port.
-Original copyright, authors, license and pinned sources are retained per unit below.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-public import Mathlib.Data.List.OfFn
-public import Mathlib.RingTheory.Etale.StandardEtale
+public import StacksFrontier.RingTheory.Flat.IdealMapLiftBaseChange
+
 public import Mathlib.RingTheory.Extension.Cotangent.BaseChange
 public import Mathlib.RingTheory.Kaehler.JacobiZariski
 public import Mathlib.RingTheory.LocalProperties.Submodule
-public import Mathlib.RingTheory.Localization.Away.AdjoinRoot
-public import Mathlib.RingTheory.Localization.Integer
+public import Mathlib.RingTheory.Localization.BaseChange
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import Mathlib.RingTheory.RingHom.LocallyStandardSmooth
 public import Mathlib.RingTheory.TensorProduct.MvPolynomial
-public import Mathlib.RingTheory.Unramified.LocalStructure
-public import Mathlib.Tactic.Abel
-public import Mathlib.Tactic.Choose
-public import Mathlib.Tactic.Ring
-public import Mathlib.Tactic.Tauto
+import Nyll.SchemeTheory.RingTheory.Smooth.AlgebraFormallyEtaleFormallySmooth
+import StacksFrontier.RingTheory.CompleteIntersection.RingMap.Criteria
+import StacksFrontier.RingTheory.NaiveCotangent.JacobiZariskiTor
+import StacksFrontier.RingTheory.NaiveCotangent.LciLocalizedInjective
+import StacksFrontier.RingTheory.Smooth.Syntomic
+import StacksFrontier.RingTheory.Koszul.H1RegularRingEquiv
+import StacksFrontier.RingTheory.Koszul.Localization
+import StacksFrontier.RingTheory.Koszul.Regular
 
 /-!
-# Injectivity in the cotangent sequence under smooth base change
+# Cotangent homology under flat base change
 
-Koszul syzygies give the algebraic criterion, which is localized and applied to étale
-and smooth charts. Shared alternating-matrix lemmas have one owner.
+For arbitrary presentations, use the first Koszul homology of the relations.
+Stacks 0666 gives the intersection formula in the composite presentation.
+For smooth algebras we can instead use the local complete intersection theorem.
 -/
 
 @[expose] public section
 
-section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/P2M/Sol/S_Algebra_injective_liftBaseChange_h1CotangentMap_of_ker_eq_span_range_of_forall_exists_alternating.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-namespace AbelianVarieties.NOSProofs.CotangentSyzygies
-
 universe u v w w'
 
-open scoped Pointwise
+open Algebra TensorProduct
 
-namespace KoszulSyzygies
+namespace Algebra.CotangentRelations
 
-section Alt
+section
+variable {D : Type*} [CommRing D] {n : ℕ}
 
-variable {A : Type*} [CommRing A]
-
-/-- An alternating matrix, including its zero diagonal in characteristic two. -/
-def IsAlt {n : ℕ} {M : Type*} [AddCommGroup M] (d : Fin n → Fin n → M) : Prop :=
-  (∀ j, d j j = 0) ∧ ∀ j l, d j l = - d l j
-
-theorem sum_sum_smul_eq_zero_of_isAlt {n : ℕ} {M : Type*} [AddCommGroup M] [Module A M]
-    (a : Fin n → A) (d : Fin n → Fin n → M) (hd : IsAlt d) :
-    ∑ j, ∑ l, (a j * a l) • d j l = 0 := by
-  classical
-  rw [← Finset.sum_product' Finset.univ Finset.univ (fun j l => (a j * a l) • d j l)]
-  refine Finset.sum_ninvolution (fun p => p.swap) ?_ ?_ (fun p => Finset.mem_product.mpr
-    ⟨Finset.mem_univ _, Finset.mem_univ _⟩) (fun p => Prod.swap_swap p)
-  · rintro ⟨j, l⟩
-    simp only [Prod.swap_prod_mk]
-    rw [hd.2 l j, mul_comm (a l) (a j), smul_neg, add_neg_cancel]
-  · rintro ⟨j, l⟩ hne heq
-    apply hne
-    simp only [Prod.swap_prod_mk, Prod.mk.injEq] at heq
-    obtain ⟨rfl, -⟩ := heq
-    simp only [hd.1, smul_zero]
-theorem exists_isAlt_lift {n : ℕ} {M N : Type*} [AddCommGroup M] [AddCommGroup N]
-    (π : M →+ N) (hπ : Function.Surjective π) (d : Fin n → Fin n → N) (hd : IsAlt d) :
-    ∃ D : Fin n → Fin n → M, IsAlt D ∧ ∀ j l, π (D j l) = d j l := by
-  classical
-  choose L hL using hπ
-  refine ⟨fun j l => if j < l then L (d j l) else if l < j then - L (d l j) else 0, ⟨?_, ?_⟩, ?_⟩
-  · intro j
-    simp only [lt_self_iff_false, ite_false]
-  · intro j l
-    rcases lt_trichotomy j l with h | rfl | h
-    · simp only [h, not_lt.mpr h.le, ite_true, ite_false, neg_neg]
-    · simp only [lt_self_iff_false, ite_false, neg_zero]
-    · simp only [h, not_lt.mpr h.le, ite_true, ite_false]
-  · intro j l
-    rcases lt_trichotomy j l with h | rfl | h
-    · simp only [h, ite_true, hL]
-    · simp only [lt_self_iff_false, ite_false, map_zero, hd.1]
-    · simp only [h, not_lt.mpr h.le, ite_false, ite_true, map_neg, hL]
-      exact (hd.2 j l).symm
-/-- Every linear relation is generated by alternating Koszul relations. -/
-def HasKoszulSyzygies {n : ℕ} (r : Fin n → A) : Prop :=
-  ∀ m : Fin n → A, ∑ j, r j * m j = 0 →
-    ∃ d : Fin n → Fin n → A, IsAlt d ∧ ∀ j, m j = ∑ l, r l * d j l
-
-end Alt
-
-end KoszulSyzygies
-
-namespace KoszulSyzygies
-
-section KerSq
-
-variable {A B : Type*} [CommRing A] [CommRing B]
-
-theorem exists_sum_eq_of_mem_span_range_mul {n : ℕ} (v : Fin n → A) (N : Ideal A) {x : A}
-    (hx : x ∈ Ideal.span (Set.range v) * N) : ∃ m : Fin n → N, x = ∑ j, v j * m j := by
-  classical
-  refine Submodule.mul_induction_on hx ?_ ?_
-  · intro a ha b hb
-    obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun A).mp ha
-    refine ⟨fun j => ⟨c j * b, N.mul_mem_left _ hb⟩, ?_⟩
-    simp only [Finset.sum_mul, smul_eq_mul]
+/-- Only the upper triangle is needed to express a skew relation in terms of
+elementary Koszul boundaries. No assumption on the characteristic is needed. -/
+private theorem regular_of_alternating (f : Fin n → D)
+    (h : ∀ c : Fin n → D, ∑ j, c j * f j = 0 →
+      ∃ d : Fin n → Fin n → D, (∀ j, d j j = 0) ∧ (∀ j l, d j l = -d l j) ∧
+        ∀ j, c j = ∑ l, f l * d j l) :
+    Koszul.IsH1Regular f := by
+  rw [Koszul.isH1Regular_iff_forall]
+  intro c hc
+  obtain ⟨d, hd, hs, he⟩ := h c hc
+  let a := fun i j => if i < j then d i j else 0
+  have split (i j : Fin n) : a i j - a j i = d i j := by
+    rcases lt_trichotomy i j with h | rfl | h
+    · rw [show a i j = d i j from ite_eq_left h, show a j i = 0 from ite_eq_right h.not_gt,
+        sub_zero]
+    · rw [sub_self, hd]
+    · rw [show a j i = d j i from ite_eq_left h, show a i j = 0 from ite_eq_right h.not_gt,
+        zero_sub, ← hs]
+  have eq : c = ∑ i, ∑ j, a i j • Koszul.trivRel f j i := by
+    funext k
+    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Koszul.trivRel_apply, mul_sub,
+      mul_ite, mul_zero, Finset.sum_sub_distrib]
+    conv_rhs => lhs; rw [Finset.sum_comm]
+    simp only [Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+    rw [he, ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun j _ => ?_
-    ring
-  · rintro x y ⟨m₁, rfl⟩ ⟨m₂, rfl⟩
-    refine ⟨fun j => m₁ j + m₂ j, ?_⟩
-    simp only [Submodule.coe_add, mul_add, Finset.sum_add_distrib]
-theorem ker_inf_sq_le_ker_mul (φ : A →+* B) (hφ : Function.Surjective φ) {n : ℕ} (r : Fin n → B)
-    (hsyz : HasKoszulSyzygies r) :
-    RingHom.ker φ ⊓ (Ideal.comap φ (Ideal.span (Set.range r))) ^ 2 ≤
-      RingHom.ker φ * Ideal.comap φ (Ideal.span (Set.range r)) := by
-  classical
-  choose rt hrt using fun j => hφ (r j)
-  set I' := RingHom.ker φ with hI'
-  set F : Ideal A := Ideal.span (Set.range rt) with hF
-  have hmapF : F.map φ = Ideal.span (Set.range r) := by
-    rw [hF, Ideal.map_span, ← Set.range_comp]
-    have : (⇑φ ∘ rt) = r := funext fun j => hrt j
-    rw [this]
-  have hJ : Ideal.comap φ (Ideal.span (Set.range r)) = F ⊔ I' := by
-    rw [← hmapF, Ideal.comap_map_of_surjective φ hφ, hI', ← RingHom.ker_eq_comap_bot]
-  set J := Ideal.comap φ (Ideal.span (Set.range r)) with hJdef
-  have hI'J : I' ≤ J := by rw [hJ]; exact le_sup_right
-  have hFJ : F ≤ J := by rw [hJ]; exact le_sup_left
-  have hsq : J ^ 2 ≤ I' * J ⊔ F ^ 2 := by
-    rw [pow_two, pow_two]
-    conv_lhs => rw [hJ]
-    rw [Ideal.sup_mul, Ideal.mul_sup, Ideal.mul_sup]
-    refine sup_le (sup_le ?_ ?_) (sup_le ?_ ?_)
-    · exact le_sup_right
-    · rw [mul_comm]; exact le_sup_of_le_left (Ideal.mul_mono_right hFJ)
-    · exact le_sup_of_le_left (Ideal.mul_mono_right hFJ)
-    · exact le_sup_of_le_left (Ideal.mul_mono_right hI'J)
-  rintro x ⟨hxI, hxJ⟩
-  obtain ⟨y, hy, z, hz, rfl⟩ := Submodule.mem_sup.mp (hsq hxJ)
-  have hzI : z ∈ I' := by
-    have : y ∈ I' := Ideal.mul_le_left hy
-    simpa only [add_sub_cancel_left] using (Submodule.sub_mem _ hxI this)
-  refine Submodule.add_mem _ hy ?_
-  rw [pow_two, hF] at hz
-  obtain ⟨m, rfl⟩ := exists_sum_eq_of_mem_span_range_mul rt (Ideal.span (Set.range rt)) hz
-  have hrel : ∑ j, r j * φ (m j) = 0 := by
-    have := (RingHom.mem_ker).mp (hI' ▸ hzI)
-    simpa only [map_sum, map_mul, hrt] using this
-  obtain ⟨dB, hdB, hmdB⟩ := hsyz (fun j => φ (m j)) hrel
-  obtain ⟨D, hD, hDD⟩ := exists_isAlt_lift φ.toAddMonoidHom hφ dB hdB
-  have he : ∀ j, (m j : A) - ∑ l, rt l * D j l ∈ I' := by
-    intro j
-    rw [hI', RingHom.mem_ker, map_sub, map_sum]
-    simp only [map_mul, hrt]
-    change φ (m j) - ∑ l, r l * φ.toAddMonoidHom (D j l) = 0
-    simp only [hDD, hmdB j, sub_self]
-  have hsplit : ∑ j, rt j * (m j : A) =
-      ∑ j, rt j * ((m j : A) - ∑ l, rt l * D j l) + ∑ j, ∑ l, (rt j * rt l) • D j l := by
-    simp only [mul_sub, Finset.sum_sub_distrib, Finset.mul_sum, smul_eq_mul, mul_assoc]
-    abel
-  rw [hsplit, sum_sum_smul_eq_zero_of_isAlt rt D hD, add_zero]
-  refine Ideal.sum_mem _ fun j _ => ?_
-  exact Ideal.mul_mem_mul_rev (he j) (hFJ (Ideal.subset_span ⟨j, rfl⟩))
-end KerSq
+    rw [mul_comm (f j), ← sub_mul, split]
+  rw [eq]
+  exact Submodule.sum_mem _ fun i _ => Submodule.sum_mem _ fun j _ =>
+    Submodule.smul_mem _ _ (Koszul.trivRel_mem_relSpan f j i)
 
-end KoszulSyzygies
+/-- At a point off the zero locus a unit coordinate contracts every relation. -/
+private theorem regular_of_unit (f : Fin n → D) (i : Fin n) (hi : IsUnit (f i)) :
+    Koszul.IsH1Regular f := by
+  rw [Koszul.isH1Regular_iff_forall]
+  intro c hc
+  have eq : f i • c = ∑ j, c j • Koszul.trivRel f i j := by
+    funext k
+    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Koszul.trivRel_apply, mul_sub,
+      mul_ite, mul_zero, Finset.sum_sub_distrib, Finset.sum_ite_eq, Finset.mem_univ,
+      ite_true]
+    rw [mul_comm (f i)]
+    by_cases e : k = i
+    · simp only [ite_eq_left e, hc, sub_zero]
+    · simp only [ite_eq_right e, Finset.sum_const_zero, sub_zero]
+  obtain ⟨a, ha⟩ := hi.exists_left_inv
+  have hm : f i • c ∈ Koszul.relSpan f := by
+    rw [eq]
+    exact Submodule.sum_mem _ fun j _ => Submodule.smul_mem _ _ (Koszul.trivRel_mem_relSpan f i j)
+  simpa only [← mul_smul, ha, one_smul] using (Koszul.relSpan f).smul_mem a hm
 
-namespace KoszulSyzygies
+private theorem span_get (f : List D) : Ideal.ofList f = Ideal.span (Set.range f.get) := by
+  rw [Ideal.ofList]
+  apply congrArg Ideal.span
+  exact Set.ext fun _ => List.mem_iff_get
 
-section Comp
+private theorem regular_of_local_sequence (f : List D)
+    (h : ∀ (m : Ideal D) [m.IsMaximal], Ideal.ofList f ≤ m →
+      RingTheory.Sequence.IsWeaklyRegular (Localization.AtPrime m)
+        (f.map (algebraMap D (Localization.AtPrime m)))) :
+    Koszul.IsH1Regular f.get := by
+  apply Koszul.isH1Regular_of_forall_localization_maximal
+  intro m hm
+  by_cases e : Ideal.ofList f ≤ m
+  · apply Koszul.IsKoszulRegular.isH1Regular
+    apply (Koszul.isKoszulRegularOn_self_iff _).mp
+    apply Koszul.isKoszulRegularOn_and_isKoszulRegular_of_regular.1
+    rw [List.ofFn_comp', List.ofFn_get]
+    exact h m e
+  · rw [span_get, Ideal.span_le, Set.range_subset_iff] at e
+    obtain ⟨i, hi⟩ := not_forall.mp e
+    exact regular_of_unit _ i ((IsLocalization.AtPrime.isUnit_to_map_iff
+      (Localization.AtPrime m) m (f.get i)).mpr hi)
 
-open _root_.Algebra
-open _root_.Algebra.Generators
-open _root_.MvPolynomial
-open _root_.TensorProduct
-open _root_.Algebra.TensorProduct
+end
 
-universe w₁ w₂ u₁ u₂ u₃
+section
+variable {R : Type u} {S : Type v} {T : Type w}
+  [CommRing R] [CommRing S] [CommRing T] [Algebra R S] [Algebra R T]
+  [Algebra S T] [IsScalarTower R S T]
 
-variable {R : Type u₁} {S : Type u₂} {T : Type u₃} [CommRing R] [CommRing S] [CommRing T]
-  [Algebra R S] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
-  {ι : Type w₁} {σ : Type w₂} (Q : Generators S T ι) (P : Generators R S σ)
+/-- A relation in the intersection with the square represents zero after
+tensoring over the presentation ring with its quotient. -/
+private theorem tensor_vanish (Q : Extension R T) (I : Ideal Q.Ring)
+    (eq : I ⊓ Q.ker ^ 2 = I * Q.ker)
+    (x : I) (hx : x.val ∈ Q.ker ^ 2) : (1 : T) ⊗ₜ[Q.Ring] x = 0 := by
+  have him : x.val ∈ Submodule.map I.subtype (Q.ker • (⊤ : Submodule Q.Ring I)) := by
+    rw [Submodule.map_smul'', Submodule.map_subtype_top, Ideal.smul_eq_mul,
+      Ideal.mul_comm, ← eq]
+    exact ⟨x.property, hx⟩
+  obtain ⟨y, hy, hxy⟩ := him
+  have hle : Q.ker • (⊤ : Submodule Q.Ring I) ≤
+      LinearMap.ker (_root_.TensorProduct.mk Q.Ring T I 1) := by
+    apply Submodule.smul_le.mpr
+    intro a ha z _
+    change (1 : T) ⊗ₜ[Q.Ring] (a • z) = 0
+    rw [← _root_.TensorProduct.smul_tmul, Algebra.smul_def,
+      show algebraMap Q.Ring T a = 0 from ha, zero_mul, zero_tmul]
+  rw [← show y = x from Subtype.ext hxy]
+  exact hle hy
 
-/-- The algebra induced by the inclusion into the composite presentation. -/
-@[reducible] noncomputable def compAlgebra : Algebra P.Ring (Q.comp P).Ring :=
-  ((Q.toComp P).toAlgHom : P.Ring →+* (Q.comp P).Ring).toAlgebra
-
-attribute [local instance] compAlgebra
-
-lemma compAlgebra_algebraMap_apply (p : P.Ring) :
-    algebraMap P.Ring (Q.comp P).Ring p = rename Sum.inr p := by
-  change (Q.toComp P).toAlgHom p = _
-  rw [Generators.toComp_toAlgHom]
-lemma compAlgebra_smul_def (p : P.Ring) (q : (Q.comp P).Ring) :
-    p • q = rename Sum.inr p * q := by
-  rw [Algebra.smul_def, compAlgebra_algebraMap_apply]
-/-- The composite presentation ring as polynomials in the outer variables. -/
-noncomputable def compLinearEquiv : MvPolynomial ι P.Ring ≃ₗ[P.Ring] (Q.comp P).Ring where
-  toFun := (sumRingEquiv R ι σ).symm
-  invFun := sumRingEquiv R ι σ
-  map_add' := map_add _
-  map_smul' p f := by
-    rw [RingHom.id_apply, compAlgebra_smul_def, Algebra.smul_def, map_mul,
-        MvPolynomial.algebraMap_eq]
-    congr 1
-    change (((sumRingEquiv R ι σ).symm : MvPolynomial ι P.Ring →+* (Q.comp P).Ring).comp
-        (C : P.Ring →+* MvPolynomial ι P.Ring)) p = rename Sum.inr p
-    congr 1
-    refine MvPolynomial.ringHom_ext (fun r => ?_) (fun s => ?_)
-    · rw [RingHom.comp_apply, RingHom.coe_coe, sumRingEquiv_symm_C_C]
-      exact (rename_C (Sum.inr (β := σ) (α := ι)) r).symm
-    · rw [RingHom.comp_apply, RingHom.coe_coe, sumRingEquiv_symm_C_X]
-      exact (rename_X (Sum.inr (β := σ) (α := ι)) s).symm
-  left_inv p := (sumRingEquiv R ι σ).apply_symm_apply p
-  right_inv p := (sumRingEquiv R ι σ).symm_apply_apply p
-local instance compAlgebra_free : Module.Free P.Ring (Q.comp P).Ring :=
-  Module.Free.of_equiv (compLinearEquiv Q P)
-
-/-- The inclusion of the tensor product of the inner relation ideal. -/
-noncomputable def nu : (Q.comp P).Ring ⊗[P.Ring] P.ker →ₗ[P.Ring] (Q.comp P).Ring :=
-  (TensorProduct.rid P.Ring (Q.comp P).Ring).toLinearMap ∘ₗ (P.ker.subtype.lTensor (Q.comp P).Ring)
-
-lemma nu_tmul (q : (Q.comp P).Ring) (a : P.ker) :
-    nu Q P (q ⊗ₜ a) = rename Sum.inr (a : P.Ring) * q := by
-  simp only [nu, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
-    LinearMap.lTensor_tmul, Submodule.coe_subtype, TensorProduct.rid_tmul, compAlgebra_smul_def]
-lemma nu_injective : Function.Injective (nu Q P) := by
-  refine (TensorProduct.rid P.Ring (Q.comp P).Ring).injective.comp ?_
-  exact Module.Flat.lTensor_preserves_injective_linearMap _ P.ker.injective_subtype
-lemma map_toComp_le_ker : P.ker.map (Q.toComp P).toAlgHom ≤ (Q.comp P).ker := by
-  rw [Q.ker_comp_eq_sup P]
-  exact le_sup_left
-lemma nu_mem_map (y : (Q.comp P).Ring ⊗[P.Ring] P.ker) :
-    nu Q P y ∈ P.ker.map (Q.toComp P).toAlgHom := by
-  induction y using TensorProduct.inductionOn with
-  | tmul q a =>
-    rw [nu_tmul]
-    rw [← Generators.toComp_toAlgHom Q P]
-    exact Ideal.mul_mem_right _ _ (Ideal.mem_map_of_mem (Q.toComp P).toAlgHom a.2)
-  | add x y hx hy => rw [map_add]; exact Ideal.add_mem _ hx hy
-lemma nu_mem_ker (y : (Q.comp P).Ring ⊗[P.Ring] P.ker) : nu Q P y ∈ (Q.comp P).ker :=
-  map_toComp_le_ker Q P (nu_mem_map Q P y)
-
-lemma algebraMap_rename_inr (p : P.Ring) :
-    algebraMap (Q.comp P).Ring T (rename Sum.inr p) = algebraMap S T (algebraMap P.Ring S p) := by
-  rw [Generators.algebraMap_apply, Generators.algebraMap_apply, ← toComp_toAlgHom Q P,
-    Hom.algebraMap_toAlgHom]
-/-- The bilinear map from presentation relations to the base-changed cotangent module. -/
-noncomputable def thetaAux (q : (Q.comp P).Ring) :
-    P.toExtension.ker →+ T ⊗[S] P.toExtension.Cotangent :=
-  ((TensorProduct.mk S T P.toExtension.Cotangent)
-      (algebraMap (Q.comp P).Ring T q)).toAddMonoidHom.comp
-    (Extension.Cotangent.mk (P := P.toExtension)).toAddMonoidHom
-
-lemma thetaAux_apply (q : (Q.comp P).Ring) (a : P.toExtension.ker) :
-    thetaAux Q P q a = algebraMap (Q.comp P).Ring T q ⊗ₜ[S] Extension.Cotangent.mk a := rfl
-
-/-- The induced map from the relation tensor product to the cotangent module. -/
-noncomputable def theta : (Q.comp P).Ring ⊗[P.Ring] P.ker →+ T ⊗[S] P.toExtension.Cotangent :=
-  TensorProduct.liftAddHom
-    { toFun := thetaAux Q P
-      map_zero' := by
-        ext a
-        change algebraMap (Q.comp P).Ring T 0 ⊗ₜ[S] Extension.Cotangent.mk a = 0
-        rw [map_zero, TensorProduct.zero_tmul]
-      map_add' := fun q q' => by
-        ext a
-        change algebraMap (Q.comp P).Ring T (q + q') ⊗ₜ[S] Extension.Cotangent.mk a =
-          algebraMap (Q.comp P).Ring T q ⊗ₜ[S] Extension.Cotangent.mk a +
-            algebraMap (Q.comp P).Ring T q' ⊗ₜ[S] Extension.Cotangent.mk a
-        rw [map_add, TensorProduct.add_tmul] }
-    (fun p q a => by
-      let p' : P.toExtension.Ring := p
-      let a' : P.toExtension.ker := a
-      have hmk : Extension.Cotangent.mk (p' • a') =
-          algebraMap P.Ring S p • Extension.Cotangent.mk a' :=
-        (Extension.Cotangent.mk (P := P.toExtension)).map_smul p' a'
-      change algebraMap (Q.comp P).Ring T (p • q) ⊗ₜ[S] Extension.Cotangent.mk a' =
-        algebraMap (Q.comp P).Ring T q ⊗ₜ[S] Extension.Cotangent.mk (p' • a')
-      rw [hmk, compAlgebra_smul_def, map_mul, algebraMap_rename_inr,
-        ← TensorProduct.smul_tmul, Algebra.smul_def])
-lemma theta_tmul (q : (Q.comp P).Ring) (a : P.ker) :
-    theta Q P (q ⊗ₜ a) = algebraMap (Q.comp P).Ring T q ⊗ₜ[S] Extension.Cotangent.mk a := rfl
-
-lemma theta_surjective : Function.Surjective (theta Q P) := by
-  intro x
-  induction x using TensorProduct.inductionOn with
-  | tmul t m =>
-    obtain ⟨q, rfl⟩ := (Q.comp P).algebraMap_surjective t
-    obtain ⟨a, rfl⟩ := Extension.Cotangent.mk_surjective m
-    exact ⟨q ⊗ₜ a, theta_tmul Q P q a⟩
-  | add x y hx hy =>
-    obtain ⟨x, rfl⟩ := hx
-    obtain ⟨y, rfl⟩ := hy
-    exact ⟨x + y, map_add _ _ _⟩
-/-- The map on cotangent modules induced by the composite presentation. -/
-noncomputable abbrev alpha :
-    T ⊗[S] P.toExtension.Cotangent →ₗ[T] (Q.comp P).toExtension.Cotangent :=
-  (Extension.Cotangent.map (Q.toComp P).toExtensionHom).liftBaseChange T
-
-lemma alpha_theta (y : (Q.comp P).Ring ⊗[P.Ring] P.ker) :
-    alpha Q P (theta Q P y) = Extension.Cotangent.mk ⟨nu Q P y, nu_mem_ker Q P y⟩ := by
-  induction y using TensorProduct.inductionOn with
-  | tmul q a =>
-    rw [theta_tmul, LinearMap.liftBaseChange_tmul]
-    let a' : P.toExtension.ker := a
-    change algebraMap (Q.comp P).Ring T q •
-      Extension.Cotangent.map (Q.toComp P).toExtensionHom (Extension.Cotangent.mk a') =
-        Extension.Cotangent.mk ⟨nu Q P (q ⊗ₜ a), nu_mem_ker Q P (q ⊗ₜ a)⟩
-    rw [Extension.Cotangent.map_mk, algebraMap_smul]
-    let q' : (Q.comp P).toExtension.Ring := q
-    let v : (Q.comp P).toExtension.ker :=
-      ⟨nu Q P (q ⊗ₜ a), nu_mem_ker Q P (q ⊗ₜ a)⟩
-    change q' • Extension.Cotangent.mk _ = Extension.Cotangent.mk v
-    refine ((Extension.Cotangent.mk (P := (Q.comp P).toExtension)).map_smul q' _).symm.trans ?_
-    apply congrArg (Extension.Cotangent.mk (P := (Q.comp P).toExtension))
+omit [IsScalarTower R S T] in
+/-- Use the flat extension of the relation ideal to test the original
+conormal map on its image ideal. -/
+private theorem conormal_injective (P : Extension R S) (Q : Extension R T) (f : P.Hom Q)
+    [Algebra P.Ring Q.Ring] [Module.Flat P.Ring Q.Ring]
+    (hf : algebraMap P.Ring Q.Ring = f.toRingHom)
+    (eq : P.ker.map f.toRingHom ⊓ Q.ker ^ 2 = P.ker.map f.toRingHom * Q.ker) :
+    Function.Injective ((Extension.Cotangent.map f).liftBaseChange T) := by
+  let _ : Algebra P.Ring T := ((algebraMap S T).comp (algebraMap P.Ring S)).toAlgebra
+  have : IsScalarTower P.Ring S T := .of_algebraMap_eq' rfl
+  have : IsScalarTower P.Ring Q.Ring T :=
+    .of_algebraMap_eq fun x => by rw [hf]; exact (f.algebraMap_toRingHom x).symm
+  let I := P.ker.map (algebraMap P.Ring Q.Ring)
+  have hI : I ≤ Q.ker := by
+    apply Ideal.map_le_iff_le_comap.mpr
+    intro x hx
+    change algebraMap Q.Ring T (algebraMap P.Ring Q.Ring x) = 0
+    rw [hf, f.algebraMap_toRingHom, show algebraMap P.Ring S x = 0 from hx, map_zero]
+  let image := LinearEquiv.ofBijective _ (idealMap_liftBaseChange_bijective (S := Q.Ring) P.ker)
+  let u := (AlgebraTensorModule.cancelBaseChange P.Ring Q.Ring T T P.ker).symm.trans
+    (LinearEquiv.baseChange Q.Ring T _ _ image)
+  let v := (AlgebraTensorModule.cancelBaseChange P.Ring S T T P.ker).symm.trans
+    (LinearEquiv.baseChange S T _ _ P.cotangentEquiv)
+  let F := (Extension.Cotangent.map f).liftBaseChange T
+  let G := (Extension.Cotangent.mk ∘ₗ Submodule.inclusion hI).liftBaseChange T
+  have commute : F.comp v.toLinearMap = G.comp u.toLinearMap := by
+    refine AlgebraTensorModule.ext fun a x => ?_
+    simp only [F, G, u, v, image, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.trans_apply,
+      AlgebraTensorModule.cancelBaseChange_symm_tmul, LinearEquiv.baseChange_tmul,
+      Extension.cotangentEquiv_tmul, one_smul, LinearMap.liftBaseChange_tmul,
+      Extension.Cotangent.map_mk, LinearEquiv.ofBijective_apply]
+    change a • Extension.Cotangent.mk (P := Q) _ = a • Extension.Cotangent.mk (P := Q) _
+    congr 2
     apply Subtype.ext
-    change q * (Q.toComp P).toAlgHom (a : P.Ring) = nu Q P (q ⊗ₜ a)
-    rw [Generators.toComp_toAlgHom, nu_tmul, mul_comm]
-  | add x y hx hy =>
-    rw [map_add, map_add, hx, hy, ← map_add]
-    congr 1
-    ext
-    change nu Q P x + nu Q P y = nu Q P (x + y)
-    exact (map_add (nu Q P) x y).symm
-
-lemma exists_nu_eq_and_theta_eq_zero {w : (Q.comp P).Ring}
-    (hw : w ∈ P.ker.map (Q.toComp P).toAlgHom * (Q.comp P).ker) :
-    ∃ z, nu Q P z = w ∧ theta Q P z = 0 := by
-  refine Submodule.mul_induction_on hw ?_ ?_
-  · intro i hi j hj
-    have key : ∀ j ∈ (Q.comp P).ker, ∃ z, nu Q P z = i * j ∧ theta Q P z = 0 := by
-      rw [Ideal.map] at hi
-      refine Submodule.span_induction ?_ ?_ ?_ ?_ hi
-      · rintro _ ⟨a, ha, rfl⟩ j hj
-        refine ⟨j ⊗ₜ ⟨a, ha⟩, ?_, ?_⟩
-        · rw [nu_tmul, ← Generators.toComp_toAlgHom Q P]
-        · rw [theta_tmul]
-          have : algebraMap (Q.comp P).Ring T j = 0 := by
-            rwa [Generators.algebraMap_apply, ← RingHom.mem_ker, ← Generators.ker_eq_ker_aeval_val]
-          rw [this, TensorProduct.zero_tmul]
-      · intro j _
-        exact ⟨0, by rw [map_zero, zero_mul], by rw [map_zero]⟩
-      · intro x y _ _ hx hy j hj
-        obtain ⟨z₁, h₁, h₁'⟩ := hx j hj
-        obtain ⟨z₂, h₂, h₂'⟩ := hy j hj
-        exact ⟨z₁ + z₂, by rw [map_add, h₁, h₂, add_mul], by rw [map_add, h₁', h₂', add_zero]⟩
-      · intro c x _ hx j hj
-        obtain ⟨z, h, h'⟩ := hx (c * j) (Ideal.mul_mem_left _ c hj)
-        exact ⟨z, by rw [h, smul_eq_mul]; ring, h'⟩
-    exact key j hj
-  · rintro x y ⟨z₁, h₁, h₁'⟩ ⟨z₂, h₂, h₂'⟩
-    exact ⟨z₁ + z₂, by rw [map_add, h₁, h₂], by rw [map_add, h₁', h₂', add_zero]⟩
-lemma map_ker_inf_sq_le {n : ℕ} (rs : Fin n → Q.Ring) (hrs : Q.ker = Ideal.span (Set.range rs))
-    (hreg : HasKoszulSyzygies rs) :
-    P.ker.map (Q.toComp P).toAlgHom ⊓ (Q.comp P).ker ^ 2 ≤
-      P.ker.map (Q.toComp P).toAlgHom * (Q.comp P).ker := by
-  have hker : P.ker.map (Q.toComp P).toAlgHom = RingHom.ker (Q.ofComp P).toAlgHom :=
-    map_toComp_ker Q P
-  have hJ : (Q.comp P).ker = Ideal.comap (Q.ofComp P).toAlgHom (Ideal.span (Set.range rs)) := by
-    ext x
-    rw [Ideal.mem_comap, ← hrs, Generators.ker_eq_ker_aeval_val, Generators.ker_eq_ker_aeval_val,
-      RingHom.mem_ker, RingHom.mem_ker, Hom.algebraMap_toAlgHom, algebraMap_self_apply]
-  rw [hker, hJ]
-  exact ker_inf_sq_le_ker_mul ((Q.ofComp P).toAlgHom : (Q.comp P).Ring →+* Q.Ring)
-    (toAlgHom_ofComp_surjective Q P) rs hreg
-theorem alpha_injective {n : ℕ} (rs : Fin n → Q.Ring)
-    (hrs : Q.ker = Ideal.span (Set.range rs)) (hreg : HasKoszulSyzygies rs) :
-    Function.Injective (alpha Q P) := by
+    simp only [Submodule.inclusion_apply, Algebra.idealMap_apply_coe, hf,
+      Extension.Hom.toAlgHom_apply]
   rw [injective_iff_map_eq_zero]
-  intro x hx
-  obtain ⟨y, rfl⟩ := theta_surjective Q P x
-  rw [alpha_theta, Extension.Cotangent.mk_eq_zero_iff] at hx
-  have hmem : nu Q P y ∈ P.ker.map (Q.toComp P).toAlgHom ⊓ (Q.comp P).ker ^ 2 :=
-    ⟨nu_mem_map Q P y, hx⟩
-  obtain ⟨z, hz, hz'⟩ :=
-    exists_nu_eq_and_theta_eq_zero Q P (map_ker_inf_sq_le Q P rs hrs hreg hmem)
-  have hyz : y = z := nu_injective Q P (by rw [hz])
-  rw [hyz, hz']
-theorem h1_liftBaseChange_injective [Module.Flat S T] {n : ℕ} (rs : Fin n → Q.Ring)
-    (hrs : Q.ker = Ideal.span (Set.range rs)) (hreg : HasKoszulSyzygies rs) :
-    Function.Injective
-      ((Extension.H1Cotangent.map (Q.toComp P).toExtensionHom).liftBaseChange T) := by
-  set L := (Extension.H1Cotangent.map (Q.toComp P).toExtensionHom).liftBaseChange T with hL
-  have hcomm : ∀ x, (Q.comp P).toExtension.h1Cotangentι (L x) =
-      alpha Q P ((P.toExtension.h1Cotangentι).lTensor T x) := by
-    intro x
-    induction x using TensorProduct.inductionOn with
-    | tmul t x =>
-      rw [hL, LinearMap.liftBaseChange_tmul, map_smul, LinearMap.lTensor_tmul,
-        LinearMap.liftBaseChange_tmul]
-      congr 1
-    | add x y hx hy => simp only [map_add, hx, hy]
-  have hflat : Function.Injective ((P.toExtension.h1Cotangentι).lTensor T) :=
-    Module.Flat.lTensor_preserves_injective_linearMap _ Extension.h1Cotangentι_injective
-  intro x y hxy
-  have h1 : alpha Q P ((P.toExtension.h1Cotangentι).lTensor T x) =
-      alpha Q P ((P.toExtension.h1Cotangentι).lTensor T y) := by
-    rw [← hcomm, ← hcomm, hxy]
-  exact hflat (alpha_injective Q P rs hrs hreg h1)
-end Comp
+  intro z hz
+  obtain ⟨y, rfl⟩ := v.surjective z
+  have hz' : G (u y) = 0 := (DFunLike.congr_fun commute y).symm.trans hz
+  have hg : ∀ t, G t = 0 → t = 0 := by
+    intro t ht
+    obtain ⟨i, rfl⟩ := _root_.TensorProduct.mk_surjective Q.Ring I T Q.algebraMap_surjective t
+    apply tensor_vanish Q I (by unfold I; rw [hf]; exact eq)
+    change G ((1 : T) ⊗ₜ[Q.Ring] i) = 0 at ht
+    simpa only [G, LinearMap.liftBaseChange_tmul, one_smul, LinearMap.comp_apply,
+      Extension.Cotangent.mk_eq_zero_iff, Submodule.inclusion_apply] using ht
+  have hy := u.injective ((hg _ hz').trans (map_zero u).symm)
+  rw [hy, map_zero]
 
-section Main
+/-- Pull a given Koszul sequence back through a surjection before applying
+the intersection theorem to the quotient. -/
+private theorem intersection {D E : Type*} [CommRing D] [CommRing E]
+    (p : D →+* E) (hp : Function.Surjective p) {n : ℕ} (g : Fin n → E)
+    (hg : Koszul.IsH1Regular g) :
+    let J := Ideal.comap p (Ideal.span (Set.range g))
+    RingHom.ker p ⊓ J ^ 2 = RingHom.ker p * J := by
+  intro J
+  let e := (p.quotientKerEquivOfSurjective hp).symm
+  have he : e.toRingHom.comp p = Ideal.Quotient.mk (RingHom.ker p) := by
+    ext x
+    apply e.symm.injective
+    change e.symm (e (p x)) = _
+    rw [RingEquiv.symm_apply_apply]
+    exact (RingHom.quotientKerEquivOfSurjective_apply_mk hp x).symm
+  have hle : RingHom.ker p ≤ J := by
+    intro x hx
+    unfold J
+    rw [Ideal.mem_comap, RingHom.mem_ker.mp hx]
+    exact Submodule.zero_mem _
+  refine Koszul.inf_sq_eq_mul_of_quotient_generated_by_isH1Regular _ _ hle _
+    ?_ (isH1Regular_map_ringEquiv e g hg)
+  rw [← he, ← Ideal.map_map, show Ideal.map p J = _ from
+    Ideal.map_comap_of_surjective p hp (Ideal.span (Set.range g)), Ideal.map_span,
+    ← Set.range_comp]; rfl
 
-open _root_.Algebra
-open _root_.Algebra.Generators
-open _root_.MvPolynomial
-open _root_.TensorProduct
-open _root_.Algebra.TensorProduct
+private theorem flat_polynomial_inclusion (R : Type*) [CommRing R] (ι σ : Type*) :
+    let _ := (MvPolynomial.rename (R := R) (Sum.inr : σ → ι ⊕ σ)).toAlgebra
+    Module.Flat (MvPolynomial σ R) (MvPolynomial (ι ⊕ σ) R) := by
+  intro alg
+  let e : MvPolynomial (ι ⊕ σ) R ≃ₐ[MvPolynomial σ R] MvPolynomial ι (MvPolynomial σ R) :=
+    AlgEquiv.ofCommutes (MvPolynomial.sumAlgEquiv R ι σ).toRingEquiv fun p =>
+      DFunLike.congr_fun
+        (MvPolynomial.sumAlgEquiv_comp_rename_inr R ι σ) p
+  exact Module.Flat.of_linearEquiv e.toLinearEquiv
 
-universe w₁ u₁ u₂ u₃
-
-theorem main {R : Type u₁} {S : Type u₂} {T : Type u₃} [CommRing R] [CommRing S] [CommRing T]
-    [Algebra R S] [Algebra R T] [Algebra S T] [IsScalarTower R S T] [Module.Flat S T]
-    {ι : Type w₁} (val : ι → T)
-    (hval : Function.Surjective (MvPolynomial.aeval val : MvPolynomial ι S →ₐ[S] T))
-    {n : ℕ} (rs : Fin n → MvPolynomial ι S)
-    (hker : RingHom.ker (MvPolynomial.aeval val : MvPolynomial ι S →ₐ[S] T) =
-      Ideal.span (Set.range rs))
-    (hreg : HasKoszulSyzygies rs) :
+/-- Compare the canonical homology map to the conormal map in any chosen
+presentation of the target. A factorization in this direction suffices. -/
+private theorem homology_injective [Module.Flat S T] {ι : Type*} (Q : Generators R T ι)
+    (f : (Generators.self R S).toExtension.Hom Q.toExtension)
+    (hinj : Function.Injective ((Extension.Cotangent.map f).liftBaseChange T)) :
     Function.Injective ((Algebra.H1Cotangent.map R R S T).liftBaseChange T) := by
-  let Q : Generators S T ι := Generators.ofSurjective val hval
-  let P : Generators R S S := Generators.self R S
-  have hrs : Q.ker = Ideal.span (Set.range rs) := by
-    rw [Generators.ker_eq_ker_aeval_val]
-    exact hker
-  have hinj := h1_liftBaseChange_injective Q P rs hrs hreg
-  let d : ((Q.comp P).toExtension).Hom (Generators.self R T).toExtension :=
-    (Generators.defaultHom (Q.comp P) (Generators.self R T)).toExtensionHom
-  let d' : (Generators.self R T).toExtension.Hom (Q.comp P).toExtension :=
-    (Generators.defaultHom (Generators.self R T) (Q.comp P)).toExtensionHom
-  have hfac : Algebra.H1Cotangent.map R R S T =
-      (Extension.H1Cotangent.map d).restrictScalars S ∘ₗ
-        Extension.H1Cotangent.map (Q.toComp P).toExtensionHom := by
+  let P := (Generators.self R S).toExtension
+  let b := (Generators.defaultHom (Generators.self R T) Q).toExtensionHom
+  let g := (Algebra.H1Cotangent.map R R S T).liftBaseChange T
+  have fac : (Extension.H1Cotangent.map b).restrictScalars S ∘ₗ Algebra.H1Cotangent.map R R S T =
+      Extension.H1Cotangent.map f := by
     rw [Algebra.H1Cotangent.map, ← Extension.H1Cotangent.map_comp]
     exact Extension.H1Cotangent.map_eq _ _
-  have hfac' : ∀ x, (Algebra.H1Cotangent.map R R S T).liftBaseChange T x =
-      Extension.H1Cotangent.map d
-        (((Extension.H1Cotangent.map (Q.toComp P).toExtensionHom).liftBaseChange T) x) := by
-    intro x
-    induction x using TensorProduct.inductionOn with
-    | tmul t x =>
-      rw [LinearMap.liftBaseChange_tmul, LinearMap.liftBaseChange_tmul, map_smul, hfac]
-      rfl
-    | add x y hx hy => simp only [map_add, hx, hy]
-  have hd : Function.Injective (Extension.H1Cotangent.map d) :=
-    (Extension.H1Cotangent.equiv d d').injective
+  have comm : (Extension.Cotangent.map f).liftBaseChange T ∘ₗ P.h1Cotangentι.baseChange T =
+      Q.toExtension.h1Cotangentι ∘ₗ Extension.H1Cotangent.map b ∘ₗ g := by
+    refine AlgebraTensorModule.ext fun t x => ?_
+    simp only [g, LinearMap.comp_apply, LinearMap.baseChange_tmul, LinearMap.liftBaseChange_tmul,
+      map_smul]
+    exact congrArg (fun y => t • Q.toExtension.h1Cotangentι y) (DFunLike.congr_fun fac x).symm
+  have inj : Function.Injective (P.h1Cotangentι.baseChange T) :=
+    Module.Flat.lTensor_preserves_injective_linearMap P.h1Cotangentι
+      Extension.h1Cotangentι_injective
   intro x y hxy
-  rw [hfac', hfac'] at hxy
-  exact hinj (hd hxy)
-end Main
+  change g x = g y at hxy
+  apply inj
+  apply hinj
+  change ((Extension.Cotangent.map f).liftBaseChange T ∘ₗ P.h1Cotangentι.baseChange T) x =
+    ((Extension.Cotangent.map f).liftBaseChange T ∘ₗ P.h1Cotangentι.baseChange T) y
+  rw [comm]
+  exact congrArg (fun z => Q.toExtension.h1Cotangentι (Extension.H1Cotangent.map b z)) hxy
 
-end KoszulSyzygies
+private theorem of_presentation [Module.Flat S T] {ι : Type w'} (x : ι → T)
+    (hx : Function.Surjective (MvPolynomial.aeval x : MvPolynomial ι S →ₐ[S] T))
+    {n : ℕ} (f : Fin n → MvPolynomial ι S)
+    (hf : RingHom.ker (MvPolynomial.aeval x : MvPolynomial ι S →ₐ[S] T).toRingHom =
+      Ideal.span (Set.range f))
+    (hreg : Koszul.IsH1Regular f) :
+    Function.Injective ((Algebra.H1Cotangent.map R R S T).liftBaseChange T) := by
+  let P := Generators.self R S
+  let Q : Generators S T ι := Generators.ofSurjective x hx
+  let m := (Q.toComp P).toExtensionHom
+  let p : (Q.comp P).Ring →+* Q.Ring := (Q.ofComp P).toAlgHom
+  have h : Q.ker = Ideal.span (Set.range f) := by
+    rw [Generators.ker_eq_ker_aeval_val]
+    exact hf
+  have kernel : (Q.comp P).ker = (Ideal.span (Set.range f)).comap p := by
+    rw [← h]
+    ext z
+    rw [Ideal.mem_comap]
+    change MvPolynomial.aeval (Q.comp P).val z = 0 ↔
+      MvPolynomial.aeval Q.val ((Q.ofComp P).toAlgHom z) = 0
+    rw [Generators.Hom.algebraMap_toAlgHom, Algebra.algebraMap_self_apply]
+  apply homology_injective (Q.comp P) m
+  let _ : Algebra P.toExtension.Ring (Q.comp P).toExtension.Ring := m.toRingHom.toAlgebra
+  have : Module.Flat P.toExtension.Ring (Q.comp P).toExtension.Ring := by
+    change @Module.Flat _ _ _ _ (Q.toComp P).toAlgHom.toAlgebra.toModule
+    rw [Generators.toComp_toAlgHom]
+    exact flat_polynomial_inclusion R ι S
+  apply conormal_injective _ _ m rfl
+  have hm : P.toExtension.ker.map m.toRingHom = RingHom.ker p :=
+    Generators.map_toComp_ker Q P
+  rw [hm]
+  change RingHom.ker p ⊓ (Q.comp P).ker ^ 2 = RingHom.ker p * (Q.comp P).ker
+  rw [kernel]
+  exact intersection p (Generators.toAlgHom_ofComp_surjective Q P) f hreg
 
-end AbelianVarieties.NOSProofs.CotangentSyzygies
+/-- A kernel element vanishes on any chart where the map is injective.
+The tensor cancellation isomorphism identifies the source on the chart. -/
+private theorem vanish_on_chart (U : Type*) [CommRing U] [Algebra R U] [Algebra S U]
+    [Algebra T U] [IsScalarTower R S U] [IsScalarTower R T U] [IsScalarTower S T U]
+    (h : Function.Injective ((Algebra.H1Cotangent.map R R S U).liftBaseChange U))
+    (z : T ⊗[S] Algebra.H1Cotangent R S)
+    (hz : (Algebra.H1Cotangent.map R R S T).liftBaseChange T z = 0) :
+    (1 : U) ⊗ₜ[T] z = 0 := by
+  let e := AlgebraTensorModule.cancelBaseChange S T U U (Algebra.H1Cotangent R S)
+  let r := Algebra.H1Cotangent.map R R T U
+  let k := (Algebra.H1Cotangent.map R R S U).liftBaseChange U
+  have comp : r.restrictScalars S ∘ₗ Algebra.H1Cotangent.map R R S T =
+      Algebra.H1Cotangent.map R R S U := by
+    unfold r Algebra.H1Cotangent.map
+    rw [← Extension.H1Cotangent.map_comp]
+    exact Extension.H1Cotangent.map_eq _ _
+  have eq : k.restrictScalars T ∘ₗ e.toLinearMap.restrictScalars T ∘ₗ
+      _root_.TensorProduct.mk T U (T ⊗[S] Algebra.H1Cotangent R S) 1 =
+      r ∘ₗ (Algebra.H1Cotangent.map R R S T).liftBaseChange T := by
+    refine AlgebraTensorModule.ext fun t x => ?_
+    simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, _root_.TensorProduct.mk_apply,
+      LinearEquiv.coe_toLinearMap, e, AlgebraTensorModule.cancelBaseChange_tmul, k,
+      LinearMap.liftBaseChange_tmul, map_smul, Algebra.smul_def t (1 : U), mul_one,
+      IsScalarTower.algebraMap_smul]
+    exact congrArg (t • ·) (DFunLike.congr_fun comp x).symm
+  apply e.injective
+  apply h
+  change k (e ((1 : U) ⊗ₜ[T] z)) = k (e 0)
+  exact (DFunLike.congr_fun eq z).trans (by rw [LinearMap.comp_apply, hz, map_zero,
+    map_zero, map_zero])
+
+end
+
+end Algebra.CotangentRelations
 
 namespace Algebra
 
-universe u v w w'
+open CotangentRelations
 
 theorem injective_liftBaseChange_h1CotangentMap_of_ker_eq_span_range_of_forall_exists_alternating
     {R : Type u} [CommRing R] {S : Type v} [CommRing S] [Algebra R S]
@@ -480,375 +343,13 @@ theorem injective_liftBaseChange_h1CotangentMap_of_ker_eq_span_range_of_forall_e
     {ι : Type w'} (x : ι → T)
     (hx : Function.Surjective (MvPolynomial.aeval x : MvPolynomial ι S →ₐ[S] T))
     {n : ℕ} (f : Fin n → MvPolynomial ι S)
-    (hf : RingHom.ker (MvPolynomial.aeval x : MvPolynomial ι S →ₐ[S] T) =
+    (hf : RingHom.ker (MvPolynomial.aeval x : MvPolynomial ι S →ₐ[S] T).toRingHom =
       Ideal.span (Set.range f))
     (hsyz : ∀ c : Fin n → MvPolynomial ι S, ∑ j, c j * f j = 0 →
       ∃ d : Fin n → Fin n → MvPolynomial ι S,
         (∀ j, d j j = 0) ∧ (∀ j l, d j l = -d l j) ∧ ∀ j, c j = ∑ l, f l * d j l) :
-    Function.Injective ((Algebra.H1Cotangent.map R R S T).liftBaseChange T) :=
-  AbelianVarieties.NOSProofs.CotangentSyzygies.KoszulSyzygies.main x hx f hf fun m hm => by
-    obtain ⟨d, h1, h2, h3⟩ := hsyz m (by simpa only [mul_comm] using hm)
-    exact ⟨d, ⟨h1, h2⟩, h3⟩
-
-end Algebra
-end
-
-section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/P2M/Sol/S_Algebra_injective_liftBaseChange_h1CotangentMap_of_span_eq_top_of_forall_exists_isWeaklyRegular.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-namespace AbelianVarieties.NOSProofs.CotangentLocalization
-
-universe u v w w'
-
-open scoped TensorProduct Pointwise
-open RingTheory.Sequence
-
-namespace LocalSyzygies
-
-open AbelianVarieties.NOSProofs.CotangentSyzygies.KoszulSyzygies
-  (IsAlt sum_sum_smul_eq_zero_of_isAlt exists_isAlt_lift HasKoszulSyzygies)
-
-section Alt
-
-variable {A : Type*} [CommRing A]
-
-theorem exists_eq_smul_of_mem_smul_top {M : Type*} [AddCommGroup M] [Module A M]
-    (r : A) {x : M} (hx : x ∈ r • (⊤ : Submodule A M)) : ∃ u : M, x = r • u := by
-  obtain ⟨u, -, hu⟩ := (Submodule.mem_smul_pointwise_iff_exists x r ⊤).mp hx
-  exact ⟨u, hu.symm⟩
-theorem exists_isAlt_of_sum_smul_eq_zero (n : ℕ) :
-    ∀ {M : Type*} [AddCommGroup M] [Module A M] (r : Fin n → A)
-      (_ : IsWeaklyRegular M (List.ofFn r)) (m : Fin n → M)
-      (_ : ∑ j, r j • m j = 0),
-      ∃ d : Fin n → Fin n → M, IsAlt d ∧ ∀ j, m j = ∑ l, r l • d j l := by
-  induction n with
-  | zero =>
-    intro M _ _ r _ m _
-    exact ⟨fun _ _ => 0, ⟨fun j => rfl, fun j l => by rw [neg_zero]⟩, fun j => Fin.elim0 j⟩
-  | succ n ih =>
-    intro M _ _ r hr m hm
-    rw [List.ofFn_succ, isWeaklyRegular_cons_iff] at hr
-    obtain ⟨hreg, hrest⟩ := hr
-    let π : M →ₗ[A] QuotSMulTop (r 0) M := Submodule.mkQ _
-    have hπ0 : ∀ x : M, π (r 0 • x) = 0 := fun x => by
-      rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-      exact Submodule.smul_mem_pointwise_smul x (r 0) ⊤ Submodule.mem_top
-    have hm' : ∑ j : Fin n, r j.succ • π (m j.succ) = 0 := by
-      have h1 : π (∑ j : Fin (n + 1), r j • m j) = 0 := by rw [hm, map_zero]
-      rw [Fin.sum_univ_succ, map_add, hπ0, zero_add, map_sum] at h1
-      simpa only [map_smul] using h1
-    obtain ⟨d', hd', hmd'⟩ := ih (fun j => r j.succ) hrest (fun j => π (m j.succ)) hm'
-    obtain ⟨d, hd, hdd⟩ := exists_isAlt_lift π.toAddMonoidHom (Submodule.mkQ_surjective _) d' hd'
-    have hdef : ∀ j : Fin n, ∃ u : M, m j.succ - ∑ l, r l.succ • d j l = r 0 • u := by
-      intro j
-      apply exists_eq_smul_of_mem_smul_top
-      rw [← Submodule.Quotient.mk_eq_zero, ← Submodule.mkQ_apply, map_sub, map_sum]
-      change π (m j.succ) - ∑ l, π (r l.succ • d j l) = 0
-      simp only [map_smul]
-      change π (m j.succ) - ∑ l, r l.succ • π.toAddMonoidHom (d j l) = 0
-      simp only [hdd, ← hmd' j, sub_self]
-    choose u hu using hdef
-    have hm0 : m 0 = - ∑ j, r j.succ • u j := by
-      have h1 : r 0 • (m 0 + ∑ j, r j.succ • u j) = 0 := by
-        rw [Fin.sum_univ_succ] at hm
-        have h2 : ∀ j : Fin n, m j.succ = ∑ l, r l.succ • d j l + r 0 • u j := fun j => by
-          rw [← hu j, add_sub_cancel]
-        simp only [h2, smul_add, Finset.sum_add_distrib, Finset.smul_sum, ← mul_smul] at hm
-        rw [sum_sum_smul_eq_zero_of_isAlt (fun j => r j.succ) d hd, zero_add] at hm
-        rw [smul_add, Finset.smul_sum]
-        simpa only [← mul_smul, mul_comm (r 0)] using hm
-      have h2 : r 0 • (m 0 + ∑ j, r j.succ • u j) = r 0 • 0 := by rw [h1, smul_zero]
-      have h3 := hreg h2
-      exact eq_neg_of_add_eq_zero_left h3
-    refine ⟨fun j l => Fin.cases (Fin.cases 0 (fun l' => - u l') l)
-      (fun j' => Fin.cases (u j') (fun l' => d j' l') l) j, ⟨?_, ?_⟩, ?_⟩
-    · intro j
-      refine Fin.cases ?_ (fun j' => ?_) j
-      · simp only [Fin.cases_zero]
-      · simp only [Fin.cases_succ, hd.1]
-    · intro j l
-      refine Fin.cases ?_ (fun j' => ?_) j <;> refine Fin.cases ?_ (fun l' => ?_) l
-      · simp only [Fin.cases_zero, neg_zero]
-      · simp only [Fin.cases_zero, Fin.cases_succ]
-      · simp only [Fin.cases_zero, Fin.cases_succ, neg_neg]
-      · simp only [Fin.cases_succ]
-        exact hd.2 _ _
-    · intro j
-      refine Fin.cases ?_ (fun j' => ?_) j
-      · rw [Fin.sum_univ_succ]
-        simp only [Fin.cases_zero, Fin.cases_succ, smul_zero, zero_add, smul_neg,
-          Finset.sum_neg_distrib, hm0]
-      · rw [Fin.sum_univ_succ]
-        simp only [Fin.cases_succ, Fin.cases_zero]
-        rw [← hu j']
-        abel
-end Alt
-
-section SyzLoc
-
-variable {B : Type*} [CommRing B]
-
-/-- Scalars for which the fixed relation admits alternating Koszul coefficients. -/
-def goodIdeal {n : ℕ} (r c : Fin n → B) : Ideal B where
-  carrier := {u | ∃ d : Fin n → Fin n → B, IsAlt d ∧ ∀ j, u * c j = ∑ l, r l * d j l}
-  zero_mem' := ⟨fun _ _ => 0, ⟨fun _ => rfl, fun _ _ => by rw [neg_zero]⟩, fun j => by
-    rw [zero_mul]; exact (Finset.sum_eq_zero fun _ _ => mul_zero _).symm⟩
-  add_mem' := by
-    rintro u u' ⟨d, hd, hu⟩ ⟨d', hd', hu'⟩
-    refine ⟨fun j l => d j l + d' j l,
-      ⟨fun j => by simp only [hd.1, hd'.1, add_zero], fun j l => ?_⟩, fun j => ?_⟩
-    · dsimp only; rw [hd.2 j l, hd'.2 j l]; abel
-    · simp only [add_mul, hu, hu', mul_add, Finset.sum_add_distrib]
-  smul_mem' := by
-    rintro a u ⟨d, hd, hu⟩
-    refine ⟨fun j l => a * d j l,
-      ⟨fun j => by simp only [hd.1, mul_zero], fun j l => ?_⟩, fun j => ?_⟩
-    · dsimp only; rw [hd.2 j l]; ring
-    · simp only [smul_eq_mul, mul_assoc, hu, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun l _ => by ring
-lemma mem_goodIdeal_iff {n : ℕ} (r c : Fin n → B) (u : B) :
-    u ∈ goodIdeal r c ↔ ∃ d : Fin n → Fin n → B, IsAlt d ∧ ∀ j, u * c j = ∑ l, r l * d j l :=
-  Iff.rfl
-
-lemma self_mem_goodIdeal {n : ℕ} (r c : Fin n → B) (hc : ∑ j, r j * c j = 0) (l : Fin n) :
-    r l ∈ goodIdeal r c := by
-  classical
-  refine ⟨fun j i => (if i = l then c j else 0) - (if j = l then c i else 0), ⟨fun j => ?_,
-    fun j i => ?_⟩, fun j => ?_⟩
-  · exact sub_self _
-  · ring
-  · simp only [mul_sub, Finset.sum_sub_distrib, mul_ite, mul_zero, Finset.sum_ite_eq',
-      Finset.mem_univ, ite_true]
-    split_ifs with h
-    · rw [hc, sub_zero, mul_comm]
-    · rw [Finset.sum_const_zero, sub_zero, mul_comm]
-lemma exists_isAlt_integer {n : ℕ} (M : Submonoid B) (L : Type*) [CommRing L] [Algebra B L]
-    [IsLocalization M L] (D : Fin n → Fin n → L) (hD : IsAlt D) :
-    ∃ (b : M) (d : Fin n → Fin n → B), IsAlt d ∧
-      ∀ j l, algebraMap B L (d j l) = (b : B) • D j l := by
-  classical
-  obtain ⟨b, hb⟩ := IsLocalization.exist_integer_multiples_of_finite M (fun p : Fin n × Fin n => D
-      p.1 p.2)
-  choose e he using hb
-  refine ⟨b, fun j l => if j < l then e (j, l) else if l < j then - e (l, j) else 0, ⟨?_, ?_⟩, ?_⟩
-  · intro j
-    simp only [lt_self_iff_false, ite_false]
-  · intro j l
-    rcases lt_trichotomy j l with h | rfl | h
-    · simp only [h, not_lt.mpr h.le, ite_true, ite_false, neg_neg]
-    · simp only [lt_self_iff_false, ite_false, neg_zero]
-    · simp only [h, not_lt.mpr h.le, ite_true, ite_false]
-  · intro j l
-    rcases lt_trichotomy j l with h | rfl | h
-    · simp only [h, ite_true, he]
-    · simp only [lt_self_iff_false, ite_false, map_zero, hD.1, smul_zero]
-    · simp only [h, not_lt.mpr h.le, ite_false, ite_true, map_neg, he]
-      rw [hD.2 j l, smul_neg]
-theorem hasKoszulSyzygies_of_forall_isWeaklyRegular {n : ℕ} (r : Fin n → B)
-    (H : ∀ (m : Ideal B) [m.IsMaximal], Ideal.span (Set.range r) ≤ m →
-      IsWeaklyRegular (Localization.AtPrime m)
-        (List.ofFn fun j => algebraMap B (Localization.AtPrime m) (r j))) :
-    HasKoszulSyzygies r := by
-  classical
-  intro c hc
-  suffices htop : goodIdeal r c = ⊤ by
-    have h1 : (1 : B) ∈ goodIdeal r c := by rw [htop]; exact Submodule.mem_top
-    obtain ⟨d, hd, hd'⟩ := h1
-    exact ⟨d, hd, fun j => by simpa only [one_mul] using hd' j⟩
-  by_contra hne
-  obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ hne
-  by_cases hrm : Ideal.span (Set.range r) ≤ m
-  · set L := Localization.AtPrime m
-    have hreg := H m hrm
-    have hrel : ∑ j, algebraMap B L (r j) • algebraMap B L (c j) = 0 := by
-      simp only [smul_eq_mul, ← map_mul, ← map_sum, hc, map_zero]
-    obtain ⟨D, hD, hcD⟩ := exists_isAlt_of_sum_smul_eq_zero n (fun j => algebraMap B L (r j)) hreg
-      (fun j => algebraMap B L (c j)) hrel
-    obtain ⟨b, d, hd, hdD⟩ := exists_isAlt_integer m.primeCompl L D hD
-    have heq : ∀ j, ∃ t : m.primeCompl, (t : B) * ((b : B) * c j) = (t : B) * ∑ l, r l * d j l := by
-      intro j
-      apply (IsLocalization.eq_iff_exists m.primeCompl L).mp
-      rw [map_mul, map_sum, ← Algebra.smul_def, hcD j, Finset.smul_sum]
-      refine Finset.sum_congr rfl fun l _ => ?_
-      rw [map_mul, hdD]
-      simp only [smul_eq_mul, Algebra.smul_def]
-      ring
-    choose t ht using heq
-    set τ : B := ∏ j, (t j : B) with hτ
-    have hτm : τ ∈ m.primeCompl := by
-      rw [hτ]
-      exact prod_mem fun j _ => (t j).2
-    have hgood : τ * (b : B) ∈ goodIdeal r c := by
-      refine ⟨fun j l => τ * d j l,
-        ⟨fun j => by simp only [hd.1, mul_zero], fun j l => ?_⟩, fun j => ?_⟩
-      · dsimp only
-        rw [hd.2 j l]
-        ring
-      · have hsplit : τ = (∏ i ∈ Finset.univ.erase j, (t i : B)) * (t j : B) :=
-          (Finset.prod_erase_mul _ _ (Finset.mem_univ j)).symm
-        calc τ * (b : B) * c j = (∏ i ∈ Finset.univ.erase j, (t i : B)) * ((t j : B) * ((b : B) * c
-            j)) := by
-                rw [hsplit]; ring
-          _ = (∏ i ∈ Finset.univ.erase j, (t i : B)) *
-              ((t j : B) * ∑ l, r l * d j l) := by rw [ht j]
-          _ = ∑ l, r l * (τ * d j l) := by
-                rw [hsplit, Finset.mul_sum, Finset.mul_sum]
-                exact Finset.sum_congr rfl fun l _ => by ring
-    have : τ * (b : B) ∈ m := hle hgood
-    rcases hm.isPrime.mem_or_mem this with h | h
-    · exact hτm h
-    · exact b.2 h
-  · apply hrm
-    rw [Ideal.span_le]
-    rintro _ ⟨l, rfl⟩
-    exact hle (self_mem_goodIdeal r c hc l)
-theorem hasKoszulSyzygies_get_of_forall_isWeaklyRegular (f : List B)
-    (H : ∀ (m : Ideal B) [m.IsMaximal], Ideal.ofList f ≤ m →
-      IsWeaklyRegular (Localization.AtPrime m)
-        (f.map (algebraMap B (Localization.AtPrime m)))) :
-    HasKoszulSyzygies f.get := by
-  have hspan : Ideal.span (Set.range f.get) = Ideal.ofList f := by
-    rw [Ideal.ofList]
-    congr 1
-    ext b
-    simp only [Set.mem_range, Set.mem_ofPred_eq, List.mem_iff_get]
-  have hmap : ∀ (L : Type _) [CommRing L] [Algebra B L],
-      f.map (algebraMap B L) = List.ofFn fun j => algebraMap B L (f.get j) := by
-    intro L _ _
-    rw [List.ofFn_comp', List.ofFn_get]
-  refine hasKoszulSyzygies_of_forall_isWeaklyRegular f.get fun m _ hm => ?_
-  have := H m (hspan ▸ hm)
-  rwa [hmap] at this
-end SyzLoc
-
-section Functorial
-
-open _root_.Algebra
-open _root_.TensorProduct.Algebra
-open _root_.TensorProduct
-open _root_.Algebra.TensorProduct
-
-variable {R : Type*} [CommRing R] {S : Type*} [CommRing S] [Algebra R S]
-    {T : Type*} [CommRing T] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
-    {T' : Type*} [CommRing T'] [Algebra R T'] [Algebra S T'] [Algebra T T']
-    [IsScalarTower R S T'] [IsScalarTower R T T'] [IsScalarTower S T T']
-
-lemma map_map (h : Algebra.H1Cotangent R S) :
-    Algebra.H1Cotangent.map R R T T' (Algebra.H1Cotangent.map R R S T h) =
-      Algebra.H1Cotangent.map R R S T' h := by
-  rw [Algebra.H1Cotangent.map, Algebra.H1Cotangent.map, Algebra.H1Cotangent.map,
-    ← (Extension.H1Cotangent.map
-      (Generators.defaultHom (Generators.self R T) (Generators.self R T')).toExtensionHom
-        ).coe_restrictScalars S,
-    ← LinearMap.comp_apply, ← Extension.H1Cotangent.map_comp, Extension.H1Cotangent.map_eq]
-variable (R S T T') in
-/-- The coefficient-extension map on tensor products. -/
-noncomputable def phi (M : Type*) [AddCommGroup M] [Module S M] :
-    T ⊗[S] M →ₗ[T] T' ⊗[S] M :=
-  AlgebraTensorModule.map (Algebra.linearMap T T') LinearMap.id
-
-lemma phi_tmul {M : Type*} [AddCommGroup M] [Module S M] (t : T) (m : M) :
-    phi S T T' M (t ⊗ₜ m) = algebraMap T T' t ⊗ₜ m := rfl
-
-lemma square (x : T ⊗[S] Algebra.H1Cotangent R S) :
-    Algebra.H1Cotangent.map R R T T' ((Algebra.H1Cotangent.map R R S T).liftBaseChange T x) =
-      (Algebra.H1Cotangent.map R R S T').liftBaseChange T'
-        (phi S T T' (Algebra.H1Cotangent R S) x) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul t h =>
-    rw [LinearMap.liftBaseChange_tmul, map_smul, map_map, phi_tmul,
-      LinearMap.liftBaseChange_tmul, algebraMap_smul]
-  | add x y hx hy => simp only [map_add, hx, hy]
-lemma isBaseChange_phi (M : Type*) [AddCommGroup M] [Module S M] :
-    IsBaseChange T' (phi S T T' M) := by
-  refine IsBaseChange.of_comp (S := T) (f := (TensorProduct.mk S T M 1))
-    (TensorProduct.isBaseChange S M T) ?_
-  have : ((phi S T T' M : T ⊗[S] M →ₗ[S] T' ⊗[S] M) ∘ₗ TensorProduct.mk S T M 1) =
-      TensorProduct.mk S T' M 1 := by
-    ext m
-    simp only [LinearMap.coe_comp, Function.comp_apply, TensorProduct.mk_apply,
-      LinearMap.coe_restrictScalars, phi_tmul, map_one]
-  rw [this]
-  exact TensorProduct.isBaseChange S M T'
-end Functorial
-
-section Main
-
-open _root_.Algebra
-open _root_.TensorProduct.Algebra
-open _root_.TensorProduct
-open _root_.Algebra.TensorProduct
-
-variable {R : Type u} [CommRing R] {S : Type v} [CommRing S] [Algebra R S]
-    {T : Type w} [CommRing T] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
-
-local instance isLocalizedModule_phi (g : T) (M : Type*) [AddCommGroup M] [Module S M] :
-    IsLocalizedModule (Submonoid.powers g) (phi S T (Localization.Away g) M) :=
-  (isLocalizedModule_iff_isBaseChange (Submonoid.powers g) (Localization.Away g) _).mpr
-    (isBaseChange_phi M)
-
-theorem chart {T' : Type w} [CommRing T'] [Algebra R T'] [Algebra S T'] [IsScalarTower R S T']
-    [Module.Flat S T'] {ι : Type w'} (x : ι → T') (f : List (MvPolynomial ι S))
-    (hx : Function.Surjective (MvPolynomial.aeval x : MvPolynomial ι S →ₐ[S] T'))
-    (hf : RingHom.ker (MvPolynomial.aeval x : MvPolynomial ι S →ₐ[S] T') = Ideal.ofList f)
-    (hreg : ∀ (m : Ideal (MvPolynomial ι S)) [m.IsMaximal], Ideal.ofList f ≤ m →
-        IsWeaklyRegular (Localization.AtPrime m)
-          (f.map (algebraMap (MvPolynomial ι S) (Localization.AtPrime m)))) :
-    Function.Injective ((Algebra.H1Cotangent.map R R S T').liftBaseChange T') := by
-  have hsyz := hasKoszulSyzygies_get_of_forall_isWeaklyRegular f hreg
-  have hspan : Ideal.ofList f = Ideal.span (Set.range f.get) := by
-    rw [Ideal.ofList]
-    congr 1
-    ext b
-    simp only [Set.mem_range, Set.mem_ofPred_eq, List.mem_iff_get]
-  refine
-    injective_liftBaseChange_h1CotangentMap_of_ker_eq_span_range_of_forall_exists_alternating
-    x hx f.get (hf.trans hspan) fun c hc => ?_
-  obtain ⟨d, hd, hcd⟩ := hsyz c (by simpa only [mul_comm] using hc)
-  exact ⟨d, hd.1, hd.2, hcd⟩
-theorem main [Module.Flat S T]
-    (s : Set T) (hs : Ideal.span s = ⊤)
-    (H : ∀ g ∈ s, ∃ (ι : Type w') (x : ι → Localization.Away g) (f : List (MvPolynomial ι S)),
-      Function.Surjective (MvPolynomial.aeval x : MvPolynomial ι S →ₐ[S] Localization.Away g) ∧
-      RingHom.ker (MvPolynomial.aeval x : MvPolynomial ι S →ₐ[S] Localization.Away g) =
-        Ideal.ofList f ∧
-      ∀ (m : Ideal (MvPolynomial ι S)) [m.IsMaximal], Ideal.ofList f ≤ m →
-        RingTheory.Sequence.IsWeaklyRegular (Localization.AtPrime m)
-          (f.map (algebraMap (MvPolynomial ι S) (Localization.AtPrime m)))) :
     Function.Injective ((Algebra.H1Cotangent.map R R S T).liftBaseChange T) := by
-  rw [injective_iff_map_eq_zero]
-  intro x hx
-  refine Module.eq_zero_of_isLocalized_span s hs
-    (fun g : s => Localization.Away (g : T) ⊗[S] Algebra.H1Cotangent R S)
-    (fun g : s => phi S T (Localization.Away (g : T)) (Algebra.H1Cotangent R S)) x ?_
-  rintro ⟨g, hg⟩
-  obtain ⟨ι, y, f, hy, hf, hreg⟩ := H g hg
-  have : Module.Flat S (Localization.Away g) := Module.Flat.trans S T (Localization.Away g)
-  have hinj := chart (R := R) (S := S) (T' := Localization.Away g) y f hy hf hreg
-  rw [injective_iff_map_eq_zero] at hinj
-  refine hinj _ ?_
-  rw [← square, hx, map_zero]
-end Main
-
-end LocalSyzygies
-
-end AbelianVarieties.NOSProofs.CotangentLocalization
-
-namespace Algebra
-
-universe u v w w'
+  exact of_presentation x hx f hf (regular_of_alternating f hsyz)
 
 theorem injective_liftBaseChange_h1CotangentMap_of_span_eq_top_of_forall_exists_isWeaklyRegular
     {R : Type u} [CommRing R] {S : Type v} [CommRing S] [Algebra R S]
@@ -857,391 +358,64 @@ theorem injective_liftBaseChange_h1CotangentMap_of_span_eq_top_of_forall_exists_
     (s : Set T) (hs : Ideal.span s = ⊤)
     (H : ∀ g ∈ s, ∃ (ι : Type w') (x : ι → Localization.Away g) (f : List (MvPolynomial ι S)),
       Function.Surjective (MvPolynomial.aeval x : MvPolynomial ι S →ₐ[S] Localization.Away g) ∧
-      RingHom.ker (MvPolynomial.aeval x : MvPolynomial ι S →ₐ[S] Localization.Away g) =
+      RingHom.ker (MvPolynomial.aeval x : MvPolynomial ι S →ₐ[S] Localization.Away g).toRingHom =
         Ideal.ofList f ∧
       ∀ (m : Ideal (MvPolynomial ι S)) [m.IsMaximal], Ideal.ofList f ≤ m →
         RingTheory.Sequence.IsWeaklyRegular (Localization.AtPrime m)
           (f.map (algebraMap (MvPolynomial ι S) (Localization.AtPrime m)))) :
-    Function.Injective ((Algebra.H1Cotangent.map R R S T).liftBaseChange T) :=
-  AbelianVarieties.NOSProofs.CotangentLocalization.LocalSyzygies.main s hs H
+    Function.Injective ((Algebra.H1Cotangent.map R R S T).liftBaseChange T) := by
+  rw [injective_iff_map_eq_zero]
+  intro z hz
+  change z ∈ (⊥ : Submodule T (T ⊗[S] Algebra.H1Cotangent R S))
+  refine Submodule.mem_of_span_eq_top_of_smul_pow_mem _ _ hs _ ?_
+  rintro ⟨g, hg⟩
+  obtain ⟨ι, x, f, hx, hf, hreg⟩ := H g hg
+  have : Module.Flat S (Localization.Away g) := Module.Flat.trans S T (Localization.Away g)
+  have h := vanish_on_chart (Localization.Away g)
+    (of_presentation x hx f.get (hf.trans (span_get f)) (regular_of_local_sequence f hreg)) z hz
+  obtain ⟨⟨_, n, rfl⟩, hn⟩ := (IsLocalizedModule.eq_zero_iff (Submonoid.powers g)
+    (f := _root_.TensorProduct.mk T (Localization.Away g) _ 1) (m := z)).mp h
+  exact ⟨n, hn⟩
 
 end Algebra
-end
 
-section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/P2M/Sol/S_Algebra_H1Cotangent_liftBaseChange_map_injective_of_etale.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
+/-- Smooth maps are syntomic. Use the Stacks local complete intersection
+criterion for injectivity on the first homology of the naive cotangent complex. -/
+theorem Algebra.H1Cotangent.liftBaseChange_map_injective_of_smooth
+    (R S T : Type u) [CommRing R] [CommRing S] [CommRing T]
+    [Algebra R S] [Algebra S T] [Algebra R T] [IsScalarTower R S T] [Algebra.Smooth S T] :
+    Function.Injective ((Algebra.H1Cotangent.map R R S T).liftBaseChange T) := by
+  let P := Algebra.Generators.self R S
+  let Q := Algebra.Generators.self R T
+  let h : P.toExtension.Hom Q.toExtension := (Algebra.Generators.defaultHom P Q).toExtensionHom
+  let ψ := NaiveCotangent.nlExtensionBaseChangeMap (T := T) h
+  let b := NaiveCotangent.h1BaseChangeMap T P
+  have hlci : RingHom.IsLocalCompleteIntersection (algebraMap S T) := by
+    refine ((RingHom.syntomic_iff_flat_and_isLocalCompleteIntersection (algebraMap S T)).mp ?_).2
+    rw [toAlgebra_algebraMap]
+    exact Algebra.Smooth.syntomic S T
+  have hψ : Function.Injective ψ.onH₁ :=
+    NaiveCotangent.injective_onH₁_nlExtensionBaseChangeMap_of_isLocalCompleteIntersection hlci h
+  have hb : Function.Injective b := by
+    intro x y hxy
+    apply Module.Flat.lTensor_preserves_injective_linearMap
+      (M := T) (LinearMap.ker P.toExtension.cotangentComplex).subtype
+      (LinearMap.ker P.toExtension.cotangentComplex).injective_subtype
+    exact congrArg Subtype.val hxy
+  have hcomp :
+      (Algebra.H1Cotangent.map R R S T).liftBaseChange T = ψ.onH₁.comp b := by
+    refine TensorProduct.AlgebraTensorModule.ext fun t x => ?_
+    apply Algebra.Extension.h1Cotangentι_injective (P := Q.toExtension)
+    change (((Algebra.H1Cotangent.map R R S T).liftBaseChange T) (t ⊗ₜ[S] x)).val =
+      (Algebra.Extension.Cotangent.map h).liftBaseChange T
+        ((LinearMap.ker P.toExtension.cotangentComplex).subtype.baseChange T (t ⊗ₜ[S] x))
+    rfl
+  rw [hcomp]
+  exact hψ.comp hb
 
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-namespace AbelianVarieties.NOSProofs.CotangentEtale
-
-universe u
-
-open TensorProduct
-
-namespace EtaleCharts
-
-open Polynomial RingTheory.Sequence
-
-theorem isWeaklyRegular_pair {B : Type*} [CommRing B] (f g : B) (hf : f ∈ nonZeroDivisors B) :
-    IsWeaklyRegular B[X] [C g * X - 1, C f] := by
-  classical
-  refine IsWeaklyRegular.cons ?_ ((isWeaklyRegular_singleton_iff _ _).mpr ?_)
-  · rw [isSMulRegular_iff_right_eq_zero_of_smul]
-    intro h hh
-    rw [smul_eq_mul, sub_mul, one_mul, sub_eq_zero] at hh
-    have key : ∀ n, h.coeff n = 0 := by
-      intro n
-      induction n with
-      | zero => rw [← hh, mul_assoc, coeff_C_mul, coeff_X_mul_zero, mul_zero]
-      | succ n ih => rw [← hh, mul_assoc, coeff_C_mul, coeff_X_mul, ih, mul_zero]
-    ext n
-    rw [key, coeff_zero]
-  · rw [isSMulRegular_quotient_iff_mem_of_smul_mem]
-    intro x hx
-    obtain ⟨y, -, hy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hx
-    rw [smul_eq_mul, smul_eq_mul] at hy
-    have : IsLocalization.Away g (AdjoinRoot (C g * X - 1)) :=
-      IsLocalization.adjoin_inv g
-    have hfA : algebraMap B (AdjoinRoot (C g * X - 1)) f ∈ nonZeroDivisors (AdjoinRoot (C g * X -
-        1)) :=
-      IsLocalization.map_nonZeroDivisors_le (Submonoid.powers g) (AdjoinRoot (C g * X - 1)) ⟨f,
-          hf, rfl⟩
-    have h0 : AdjoinRoot.mk (C g * X - 1) (C f * x) = 0 := by
-      rw [← hy, AdjoinRoot.mk_eq_zero]
-      exact dvd_mul_right _ y
-    rw [map_mul, AdjoinRoot.mk_C] at h0
-    rw [AdjoinRoot.algebraMap_eq] at hfA
-    have hx0 : AdjoinRoot.mk (C g * X - 1) x = 0 := (mem_nonZeroDivisors_iff_left.mp hfA) _ h0
-    obtain ⟨z, rfl⟩ := AdjoinRoot.mk_eq_zero.mp hx0
-    exact Submodule.smul_mem_pointwise_smul z (C g * X - 1) ⊤ trivial
-theorem isWeaklyRegular_pair_mv {D : Type*} [CommRing D] (f g : D[X]) (hf : f.Monic) :
-    IsWeaklyRegular (MvPolynomial (Fin 2) D)
-      [Bivariate.equivMvPolynomial D (C g * X - 1), Bivariate.equivMvPolynomial D (C f)] := by
-  have h := isWeaklyRegular_pair f g hf.mem_nonZeroDivisors
-  refine ((Bivariate.equivMvPolynomial D).toRingEquiv.toAddEquiv.isWeaklyRegular_congr ?_).mp h
-  refine List.Forall₂.cons (fun x => ?_) (List.Forall₂.cons (fun x => ?_) List.Forall₂.nil)
-  · change Bivariate.equivMvPolynomial D ((C g * X - 1) * x) = _ * Bivariate.equivMvPolynomial D x
-    rw [map_mul]
-  · change Bivariate.equivMvPolynomial D (C f * x) = _ * Bivariate.equivMvPolynomial D x
-    rw [map_mul]
-end EtaleCharts
-
-open _root_.Algebra
-
-open EtaleCharts in
-theorem _root_.Algebra.H1Cotangent.liftBaseChange_map_injective_of_etale (R D T : Type u)
+theorem Algebra.H1Cotangent.liftBaseChange_map_injective_of_etale (R D T : Type u)
     [CommRing R] [CommRing D] [CommRing T] [Algebra R D] [Algebra D T] [Algebra R T]
-        [IsScalarTower R D T]
+    [IsScalarTower R D T]
     [Algebra.Etale D T] :
-    Function.Injective ((Algebra.H1Cotangent.map R R D T).liftBaseChange T) := by
-  classical
-  let s : Set T := {t | Algebra.IsStandardEtale D (Localization.Away t)}
-  have hs : Ideal.span s = ⊤ := by
-    by_contra hne
-    obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ hne
-    have : m.IsPrime := hm.isPrime
-    obtain ⟨t, htm, ht⟩ := Algebra.IsEtaleAt.exists_isStandardEtale (R := D) m
-    exact htm (hle (Ideal.subset_span ht))
-  refine
-    injective_liftBaseChange_h1CotangentMap_of_span_eq_top_of_forall_exists_isWeaklyRegular
-    s hs ?_
-  intro t ht
-  have : Algebra.IsStandardEtale D (Localization.Away t) := ht
-  obtain ⟨Pr⟩ := (Algebra.IsStandardEtale.nonempty_standardEtalePresentation :
-    Nonempty (StandardEtalePresentation D (Localization.Away t)))
-  let Q := Pr.toPresentation
-  let F : List (MvPolynomial (Fin 2) D) :=
-    [Polynomial.Bivariate.equivMvPolynomial D (Polynomial.C Pr.g * Polynomial.X - 1),
-      Polynomial.Bivariate.equivMvPolynomial D (Polynomial.C Pr.f)]
-  have hF : RingTheory.Sequence.IsWeaklyRegular (MvPolynomial (Fin 2) D) F :=
-      isWeaklyRegular_pair_mv Pr.f Pr.g Pr.monic_f
-  refine ⟨Fin 2, Q.val, F, ?_, ?_, ?_⟩
-  · intro y
-    obtain ⟨x, hx⟩ := Q.algebraMap_surjective y
-    exact ⟨x, by rw [← Q.algebraMap_apply]; exact hx⟩
-  · rw [← Q.ker_eq_ker_aeval_val, ← Q.span_range_relation_eq_ker]
-    have hrel : Q.relation = ![Polynomial.Bivariate.equivMvPolynomial D (Polynomial.C Pr.f),
-        Polynomial.Bivariate.equivMvPolynomial D (Polynomial.X * Polynomial.C Pr.g - 1)] := rfl
-    rw [hrel, Ideal.ofList, Matrix.range_cons, Matrix.range_cons, Matrix.range_empty,
-      Set.union_empty, mul_comm (Polynomial.X) (Polynomial.C Pr.g)]
-    congr 1
-    ext p
-    simp only [F, Set.mem_union, Set.mem_singleton_iff, Set.mem_ofPred_eq, List.mem_cons,
-      List.not_mem_nil, or_false]
-    tauto
-  · intro m _ hm
-    have : Module.Flat (MvPolynomial (Fin 2) D) (Localization.AtPrime m) :=
-      IsLocalization.flat (Localization.AtPrime m) m.primeCompl
-    have h2 := hF.isWeaklyRegular_lTensor (M₂ := Localization.AtPrime m)
-    have h3 := ((TensorProduct.rid (MvPolynomial (Fin 2) D) (Localization.AtPrime
-        m)).isWeaklyRegular_congr
-      F).mp h2
-    exact (RingTheory.Sequence.isWeaklyRegular_map_algebraMap_iff (Localization.AtPrime m)
-      (Localization.AtPrime m) F).mpr h3
-end AbelianVarieties.NOSProofs.CotangentEtale
-end
-
-section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/P2M/Sol/S_Algebra_H1Cotangent_liftBaseChange_map_injective_of_smooth.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-namespace AbelianVarieties.NOSProofs.CotangentSmooth
-
-universe u
-
-open TensorProduct
-
-namespace SmoothCharts
-
-variable (R S : Type u) [CommRing R] [CommRing S] [Algebra R S] (n : ℕ)
-
-attribute [local instance] MvPolynomial.algebraMvPolynomial Algebra.TensorProduct.rightAlgebra
-
-/-- Polynomial coefficient extension as a tensor-product algebra equivalence. -/
-noncomputable def polyEquiv :
-    MvPolynomial (Fin n) R ⊗[R] S ≃ₐ[MvPolynomial (Fin n) R] MvPolynomial (Fin n) S :=
-  AlgEquiv.ofRingEquiv (f := (Algebra.TensorProduct.comm R (MvPolynomial (Fin n) R)
-      S).toRingEquiv.trans
-      (MvPolynomial.algebraTensorAlgEquiv (σ := Fin n) R S).toRingEquiv) (by
-    intro p
-    simp only [RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv,
-      Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply,
-      Algebra.TensorProduct.comm_tmul, MvPolynomial.algebraTensorAlgEquiv_tmul, one_smul]
-    rfl)
-
-theorem polyEquiv_tmul (p : MvPolynomial (Fin n) R) (s : S) :
-    polyEquiv R S n (p ⊗ₜ s) = s • MvPolynomial.map (algebraMap R S) p := by
-  simp only [polyEquiv, AlgEquiv.ofRingEquiv_apply, RingEquiv.trans_apply,
-    AlgEquiv.coe_toRingEquiv, Algebra.TensorProduct.comm_tmul,
-        MvPolynomial.algebraTensorAlgEquiv_tmul]
-theorem poly_step :
-    Function.Injective ((Algebra.H1Cotangent.map R R S (MvPolynomial (Fin n) S)).liftBaseChange
-      (MvPolynomial (Fin n) S)) := by
-  let R' := MvPolynomial (Fin n) R
-  let D := MvPolynomial (Fin n) S
-  let H := Algebra.H1Cotangent R S
-  let e₀ : R' ⊗[R] S ≃ₐ[R'] D := polyEquiv R S n
-  let algD : Algebra (R' ⊗[R] S) D := e₀.toRingHom.toAlgebra
-  have he₀ : ∀ y : R' ⊗[R] S, algebraMap (R' ⊗[R] S) D y = e₀ y := fun _ => rfl
-  have he₁ : ∀ s : S, e₀ (algebraMap S (R' ⊗[R] S) s) = algebraMap S D s := by
-    intro s
-    change e₀ ((1 : R') ⊗ₜ[R] s) = algebraMap S D s
-    rw [polyEquiv_tmul, map_one, Algebra.smul_def, mul_one]
-  have : IsScalarTower R' (R' ⊗[R] S) D := ⟨fun p y d => by
-    change e₀ (p • y) * d = p • (e₀ y * d)
-    rw [map_smul, Algebra.smul_def, Algebra.smul_def, mul_assoc]⟩
-  have : IsScalarTower S (R' ⊗[R] S) D := ⟨fun s y d => by
-    change e₀ (s • y) * d = s • (e₀ y * d)
-    rw [Algebra.smul_def, map_mul, he₁, Algebra.smul_def, mul_assoc]⟩
-  have : IsScalarTower R (R' ⊗[R] S) D := ⟨fun r y d => by
-    rw [← algebraMap_smul S r y, ← algebraMap_smul S r, smul_assoc]⟩
-  let c₀ : D ⊗[S] H →ₗ[D] Algebra.H1Cotangent R D := (Algebra.H1Cotangent.map R R S
-      D).liftBaseChange D
-  let g : Algebra.H1Cotangent R D →ₗ[D] Algebra.H1Cotangent R' D := Algebra.H1Cotangent.map R R' D D
-  let Φ : R' ⊗[R] H ≃ₗ[R'] Algebra.H1Cotangent R' (R' ⊗[R] S) := Algebra.tensorH1CotangentOfFlat R
-      S R'
-  let ψ : Algebra.H1Cotangent R' (R' ⊗[R] S) →ₗ[R' ⊗[R] S] Algebra.H1Cotangent R' D :=
-    Algebra.H1Cotangent.map R' R' (R' ⊗[R] S) D
-  have hψ : Function.Injective ψ := (Algebra.H1Cotangent.mapEquiv R' (R' ⊗[R] S) D e₀).injective
-  have key₁ : ∀ x : H, g (Algebra.H1Cotangent.map R R S D x) = Algebra.H1Cotangent.map R R' S D x
-      := by
-    intro x
-    simp only [g]
-    rw [Algebra.H1Cotangent.map, Algebra.H1Cotangent.map, Algebra.H1Cotangent.map,
-      ← Algebra.Extension.H1Cotangent.map_comp_apply, Algebra.Extension.H1Cotangent.map_eq]
-  have key₂ : ∀ x : H, ψ (Algebra.H1Cotangent.map R R' S (R' ⊗[R] S) x) = Algebra.H1Cotangent.map
-      R R' S D x := by
-    intro x
-    simp only [ψ]
-    rw [Algebra.H1Cotangent.map, Algebra.H1Cotangent.map, Algebra.H1Cotangent.map,
-      ← Algebra.Extension.H1Cotangent.map_comp_apply, Algebra.Extension.H1Cotangent.map_eq]
-  let θ' : R' ⊗[R] H →ₗ[R] D ⊗[S] H :=
-    TensorProduct.lift (LinearMap.mk₂ R (fun (p : R') (x : H) => algebraMap R' D p ⊗ₜ[S] x)
-      (fun p q x => by simp only [map_add, TensorProduct.add_tmul])
-      (fun r p x => by
-        rw [Algebra.smul_def, map_mul, ← IsScalarTower.algebraMap_apply, ← Algebra.smul_def,
-          TensorProduct.smul_tmul'])
-      (fun p x y => by simp only [TensorProduct.tmul_add])
-      (fun r p x => by simp only [TensorProduct.tmul_smul]))
-  have hθ' : ∀ (p : R') (x : H), θ' (p ⊗ₜ x) = algebraMap R' D p ⊗ₜ[S] x := fun p x => rfl
-  have hsq : ∀ y : R' ⊗[R] H, g (c₀ (θ' y)) = ψ (Φ y) := by
-    intro y
-    induction y using TensorProduct.inductionOn with
-    | add y z hy hz => simp only [map_add, hy, hz]
-    | tmul p x =>
-      rw [hθ']
-      simp only [c₀, Φ, LinearMap.liftBaseChange_tmul, map_smul, key₁]
-      have htm := Algebra.tensorH1CotangentOfFlat_tmul R S R' p x
-      have i1 : IsScalarTower (R' ⊗[R] S) D (Algebra.H1Cotangent R' D) := inferInstance
-      have i2 : IsScalarTower R' D (Algebra.H1Cotangent R' D) := inferInstance
-      rw [htm, ← algebraMap_smul (R' ⊗[R] S) p, map_smul, key₂]
-      calc algebraMap R' D p • Algebra.H1Cotangent.map R R' S D x
-          = algebraMap (R' ⊗[R] S) D (algebraMap R' (R' ⊗[R] S) p) •
-              Algebra.H1Cotangent.map R R' S D x := by
-            rw [← IsScalarTower.algebraMap_apply]
-        _ = algebraMap R' (R' ⊗[R] S) p • Algebra.H1Cotangent.map R R' S D x :=
-            IsScalarTower.algebraMap_smul D _ _
-  have hθ's : Function.Surjective θ' := by
-    intro z
-    induction z using TensorProduct.inductionOn with
-    | add z w hz hw =>
-      obtain ⟨y, rfl⟩ := hz; obtain ⟨y', rfl⟩ := hw
-      exact ⟨y + y', map_add _ _ _⟩
-    | tmul d x =>
-      induction d using MvPolynomial.induction_on with
-      | C s =>
-        refine ⟨1 ⊗ₜ (s • x), ?_⟩
-        rw [hθ', map_one, TensorProduct.tmul_smul, TensorProduct.smul_tmul', Algebra.smul_def,
-            mul_one,
-          MvPolynomial.algebraMap_eq]
-      | add p q hp hq =>
-        obtain ⟨y, hy⟩ := hp; obtain ⟨y', hy'⟩ := hq
-        exact ⟨y + y', by rw [map_add, hy, hy', TensorProduct.add_tmul]⟩
-      | mul_X p i hp =>
-        obtain ⟨y, hy⟩ := hp
-        refine ⟨(MvPolynomial.X i : R') • y, ?_⟩
-        have hsm : ∀ y : R' ⊗[R] H, θ' ((MvPolynomial.X i : R') • y) = algebraMap R' D
-            (MvPolynomial.X i) • θ' y := by
-          intro y
-          induction y using TensorProduct.inductionOn with
-          | add y z hy hz => simp only [smul_add, map_add, hy, hz]
-          | tmul q x' =>
-            rw [TensorProduct.smul_tmul', hθ', hθ', smul_eq_mul, map_mul, TensorProduct.smul_tmul',
-              smul_eq_mul]
-        rw [hsm, hy, TensorProduct.smul_tmul', Algebra.smul_def, mul_comm]
-        simp only [Algebra.algebraMap_self, RingHom.id_apply]
-        congr 1
-        change p * MvPolynomial.map (algebraMap R S) (MvPolynomial.X i) = _
-        rw [MvPolynomial.map_X]
-  intro z₁ z₂ hz
-  obtain ⟨y₁, rfl⟩ := hθ's z₁
-  obtain ⟨y₂, rfl⟩ := hθ's z₂
-  have : ψ (Φ y₁) = ψ (Φ y₂) := by rw [← hsq, ← hsq]; exact congrArg g hz
-  rw [Φ.injective (hψ this)]
-theorem chart_step (R S T : Type u) [CommRing R] [CommRing S] [CommRing T] [Algebra R S] [Algebra
-    S T]
-    [Algebra R T] [IsScalarTower R S T] (m : ℕ) [Algebra.IsStandardSmoothOfRelativeDimension m S
-        T] :
-    Function.Injective ((Algebra.H1Cotangent.map R R S T).liftBaseChange T) := by
-  obtain ⟨g, hg⟩ := Algebra.IsStandardSmoothOfRelativeDimension.exists_etale_mvPolynomial m S T
-  let D := MvPolynomial (Fin m) S
-  let algDT : Algebra D T := g.toRingHom.toAlgebra
-  have : IsScalarTower S D T := IsScalarTower.of_algebraMap_eq fun s => (g.commutes s).symm
-  have : IsScalarTower R D T := IsScalarTower.of_algebraMap_eq fun r => by
-    rw [IsScalarTower.algebraMap_apply R S D, IsScalarTower.algebraMap_apply R S T,
-      IsScalarTower.algebraMap_apply S D T]
-  have : Algebra.Etale D T := by
-    have : (algebraMap D T).Etale := hg
-    exact RingHom.etale_algebraMap.mp this
-  have : Module.Flat D T := inferInstance
-  let H := Algebra.H1Cotangent R S
-  let cD : D ⊗[S] H →ₗ[D] Algebra.H1Cotangent R D := (Algebra.H1Cotangent.map R R S
-      D).liftBaseChange D
-  let E : T ⊗[D] Algebra.H1Cotangent R D →ₗ[T] Algebra.H1Cotangent R T :=
-    (Algebra.H1Cotangent.map R R D T).liftBaseChange T
-  let PB : T ⊗[S] H →ₗ[T] T ⊗[D] Algebra.H1Cotangent R D :=
-    (cD.baseChange T) ∘ₗ (TensorProduct.AlgebraTensorModule.cancelBaseChange S D T T
-        H).symm.toLinearMap
-  have hfun : ∀ x : H, Algebra.H1Cotangent.map R R D T (Algebra.H1Cotangent.map R R S D x) =
-      Algebra.H1Cotangent.map R R S T x := by
-    intro x
-    rw [Algebra.H1Cotangent.map, Algebra.H1Cotangent.map, Algebra.H1Cotangent.map,
-      ← Algebra.Extension.H1Cotangent.map_comp_apply, Algebra.Extension.H1Cotangent.map_eq]
-  have hfac : ∀ y : T ⊗[S] H, (Algebra.H1Cotangent.map R R S T).liftBaseChange T y = E (PB y) := by
-    intro y
-    induction y using TensorProduct.inductionOn with
-    | add y z hy hz => simp only [map_add, hy, hz]
-    | tmul t x =>
-      simp only [E, PB, cD, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-      rw [show (TensorProduct.AlgebraTensorModule.cancelBaseChange S D T T H).symm (t ⊗ₜ x) = t ⊗ₜ
-          ((1 : D) ⊗ₜ x)
-        from by
-          rw [LinearEquiv.symm_apply_eq,
-            TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul, one_smul]]
-      rw [LinearMap.baseChange_tmul]
-      simp only [LinearMap.liftBaseChange_tmul, one_smul, hfun]
-  intro y₁ y₂ h
-  rw [hfac, hfac] at h
-  have hPB : Function.Injective PB :=
-    (Module.Flat.lTensor_preserves_injective_linearMap _ (poly_step R S m)).comp
-      (TensorProduct.AlgebraTensorModule.cancelBaseChange S D T T H).symm.injective
-  exact hPB (Algebra.H1Cotangent.liftBaseChange_map_injective_of_etale R D T h)
-theorem main (R S T : Type u) [CommRing R] [CommRing S] [CommRing T] [Algebra R S] [Algebra S T]
-    [Algebra R T] [IsScalarTower R S T] [Algebra.Smooth S T] :
-    Function.Injective ((Algebra.H1Cotangent.map R R S T).liftBaseChange T) := by
-  classical
-  let H := Algebra.H1Cotangent R S
-  let c : T ⊗[S] H →ₗ[T] Algebra.H1Cotangent R T := (Algebra.H1Cotangent.map R R S
-      T).liftBaseChange T
-  have hloc : RingHom.Locally RingHom.IsStandardSmooth (algebraMap S T) := by
-    rw [← RingHom.smooth_iff_locally_isStandardSmooth, RingHom.smooth_algebraMap]; infer_instance
-  obtain ⟨s, hs, hstd⟩ := hloc
-  rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-  intro x hx
-  refine Module.eq_zero_of_isLocalized_span s hs (fun r => Localization.Away r.1 ⊗[T] (T ⊗[S] H))
-    (fun r => TensorProduct.mk T (Localization.Away r.1) (T ⊗[S] H) 1) x fun r => ?_
-  let Tr := Localization.Away r.1
-  have : Algebra.IsStandardSmooth S Tr := by
-    have := hstd r.1 r.2
-    rwa [← IsScalarTower.algebraMap_eq (R := S) (S := T) (A := Tr),
-        RingHom.isStandardSmooth_algebraMap] at this
-  obtain ⟨ι, σ, _, _, ⟨P⟩⟩ := (inferInstance : Algebra.IsStandardSmooth S Tr)
-  have : Algebra.IsStandardSmoothOfRelativeDimension P.dimension S Tr :=
-      P.isStandardSmoothOfRelativeDimension rfl
-  have hchart := chart_step R S Tr P.dimension
-  let e : Tr ⊗[T] (T ⊗[S] H) ≃ₗ[Tr] Tr ⊗[S] H :=
-      TensorProduct.AlgebraTensorModule.cancelBaseChange S T Tr Tr H
-  let cr : Tr ⊗[S] H →ₗ[Tr] Algebra.H1Cotangent R Tr := (Algebra.H1Cotangent.map R R S
-      Tr).liftBaseChange Tr
-  let ℓ : Algebra.H1Cotangent R T →ₗ[T] Algebra.H1Cotangent R Tr := Algebra.H1Cotangent.map R R T Tr
-  have hfun : ∀ y : H, ℓ (Algebra.H1Cotangent.map R R S T y) = Algebra.H1Cotangent.map R R S Tr y
-      := by
-    intro y
-    simp only [ℓ]
-    rw [Algebra.H1Cotangent.map, Algebra.H1Cotangent.map, Algebra.H1Cotangent.map,
-      ← Algebra.Extension.H1Cotangent.map_comp_apply, Algebra.Extension.H1Cotangent.map_eq]
-  have hsq : ∀ y : T ⊗[S] H, cr (e ((1 : Tr) ⊗ₜ[T] y)) = ℓ (c y) := by
-    intro y
-    induction y using TensorProduct.inductionOn with
-    | add y z hy hz => simp only [TensorProduct.tmul_add, map_add, hy, hz]
-    | tmul t y =>
-      simp only [e, cr, c, TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul,
-          LinearMap.liftBaseChange_tmul,
-        LinearMap.map_smul_of_tower, hfun]
-      rw [smul_assoc, one_smul]
-  have h0 : cr (e ((1 : Tr) ⊗ₜ[T] x)) = 0 := by rw [hsq, hx, map_zero]
-  have h1 : e ((1 : Tr) ⊗ₜ[T] x) = 0 := hchart (by rw [h0, map_zero])
-  exact e.injective (h1.trans (map_zero e).symm)
-end SmoothCharts
-
-theorem _root_.Algebra.H1Cotangent.liftBaseChange_map_injective_of_smooth (R S T : Type u)
-    [CommRing R] [CommRing S] [CommRing T] [Algebra R S] [Algebra S T] [Algebra R T]
-        [IsScalarTower R S T]
-    [Algebra.Smooth S T] :
-    Function.Injective ((Algebra.H1Cotangent.map R R S T).liftBaseChange T) :=
-  SmoothCharts.main R S T
-
-end AbelianVarieties.NOSProofs.CotangentSmooth
-end
+    Function.Injective ((Algebra.H1Cotangent.map R R D T).liftBaseChange T) :=
+  Algebra.H1Cotangent.liftBaseChange_map_injective_of_smooth R D T

@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
 public import Nyll.JacobianVarieties.Generalized.PicardZeroFamilyNormalizedSection
 public import Nyll.JacobianVarieties.Generalized.PicardZeroFamilyTwistDegree
 public import Nyll.JacobianVarieties.Generalized.RelativeIdealNormalizedDivisor
@@ -44,9 +45,9 @@ theorem picardZeroFamily_eventually_divisor
     let J := modulusFamilyDivisor D t
     let N := modulusFamilyIdealBundle D t M
     let x : SchemeHomOver t ((modulusComplement (modulusCurveMap D)).ι ≫ c) :=
-      ⟨t ≫ ε.1, by rw [Category.assoc, ε.2, Category.comp_id]⟩
+      ⟨t ≫ ε.val, by rw [Category.assoc, ε.property, Category.comp_id]⟩
     let P := RelEffCartierDiv.ofPoint c
-      (x.1 ≫ (modulusComplement (modulusCurveMap D)).ι) ((Category.assoc _ _ _).trans x.2)
+      (x.val ≫ (modulusComplement (modulusCurveMap D)).ι) ((Category.assoc _ _ _).trans x.property)
     ∃ b : ℕ, ∀ n : ℕ, b ≤ n →
       ∃ (E : RelEffCartierDiv c n t)
         (ha : ∀ y : J.I.subscheme, J.I.subschemeι.base y ∉ E.I.support)
@@ -57,15 +58,9 @@ theorem picardZeroFamily_eventually_divisor
               ((RelEffCartierDiv.isInvertible_I P).pow n) hp))
             (RigidifiedLineBundle.ofInvertibleIdeal J.I.subschemeι E.I
               (RelEffCartierDiv.isInvertible_I E) ha)) := by
-  let t := specMap K R
-  let J := modulusFamilyDivisor D t
-  let N := modulusFamilyIdealBundle D t M
+  intro t J N x P
   let εc : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) c :=
-    ⟨ε.1 ≫ (modulusComplement (modulusCurveMap D)).ι, (Category.assoc _ _ _).trans ε.2⟩
-  let x : SchemeHomOver t ((modulusComplement (modulusCurveMap D)).ι ≫ c) :=
-    ⟨t ≫ ε.1, by rw [Category.assoc, ε.2, Category.comp_id]⟩
-  let P := RelEffCartierDiv.ofPoint c
-    (x.1 ≫ (modulusComplement (modulusCurveMap D)).ι) ((Category.assoc _ _ _).trans x.2)
+    ⟨ε.val ≫ (modulusComplement (modulusCurveMap D)).ι, (Category.assoc _ _ _).trans ε.property⟩
   obtain ⟨𝒱, _, _⟩ := exists_twoAffineOpenCover_of_section K c εc
   obtain ⟨b, hb⟩ := picardZeroFamily_eventually_normalizedSection c D ε R (𝒱.pullback c R) M hM
   refine ⟨b, ?_⟩
@@ -81,7 +76,8 @@ theorem picardZeroFamily_eventually_divisor
     exact (hM k z).of_iso ((Scheme.Modules.pullback
       (pullback.fst (pullback.snd c t) z)).mapIso ((Scheme.Modules.pullbackId _).app M.L)).symm
   have hP : P.I = sectionIdeal c εc t := by
-    change (graphOver c _ _).ker = (rigSection c t εc).ker
+    change (graphOver c (x.val ≫ (modulusComplement (modulusCurveMap D)).ι)
+      ((Category.assoc _ _ _).trans x.property)).ker = (rigSection c t εc).ker
     congr 1
   have hχ : ∀ (k : Type u) [Field k] [IsAlgClosed k] (z : Spec (CommRingCat.of k) ⟶ Spec
       (CommRingCat.of R)),
@@ -93,13 +89,8 @@ theorem picardZeroFamily_eventually_divisor
           (Module.finrank k (𝒲.sectionsOf π (𝟙_ _)).H0 : ℤ) -
             Module.finrank k (𝒲.sectionsOf π (𝟙_ _)).H1 + n := by
     intro k _ _ z
-    have : MorphismProperty.IsStableUnderBaseChange
-        (fun {X Y : Scheme.{u}} (a : X ⟶ Y) => SmoothOfRelativeDimension 1 a) :=
-      smoothOfRelativeDimension_isStableUnderBaseChange 1
     have : SmoothOfRelativeDimension 1 (pullback.snd c (z ≫ t)) :=
-      MorphismProperty.IsStableUnderBaseChange.of_isPullback
-        (P := fun {X Y : Scheme.{u}} (a : X ⟶ Y) => SmoothOfRelativeDimension 1 a)
-        (IsPullback.of_hasPullback c (z ≫ t)) inferInstance
+      SmoothOfRelativeDimension.pullback_snd 1 c (z ≫ t)
     obtain ⟨𝒲, _, _⟩ := exists_twoAffineOpenCover_of_section k (pullback.snd c (z ≫ t))
       ⟨rigSection c (z ≫ t) εc, pullback.lift_snd _ _ _⟩
     refine ⟨𝒲, ?_⟩

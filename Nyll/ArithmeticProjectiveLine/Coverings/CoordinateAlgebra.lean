@@ -7,7 +7,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.ArithmeticProjectiveLine.Coordinates.DyadicCollision
-public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.FormallyEtale
+public import Mathlib.RingTheory.Etale.StandardEtale
+import StacksFrontier.RingTheory.Etale.ResidueFieldColimit
 public import Mathlib.Algebra.GroupWithZero.Basic
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Coeff
@@ -98,10 +99,8 @@ theorem quadraticPolynomial_etale {R : Type*} [CommRing R] (c : R)
     apply (isUnit_pow_iff (by norm_num : (2 : ℕ) ≠ 0)).mp
     rw [quadraticPolynomial_derivative_square]
     exact hdisc.map (algebraMap R (AdjoinRoot (quadraticPolynomial c)))
-  have hformal : Algebra.FormallyEtale R (AdjoinRoot (quadraticPolynomial c)) :=
-    EtaleFundamentalGroups.Kummer.formallyEtale_adjoinRoot_of_monic_of_isUnit_aeval_derivative
-      (quadraticPolynomial_monic c) hunit
-  exact { formallyEtale := hformal }
+  apply Stacks.Etale.ResidueFieldColimit.etale_adjoinRoot (quadraticPolynomial_monic c)
+  simpa only [AdjoinRoot.aeval_eq] using hunit
 
 /-- The underlying free quadratic algebra has rank two over a nonzero ring. -/
 theorem quadraticPolynomial_finrank {R : Type*} [CommRing R] [Nontrivial R] (c : R) :

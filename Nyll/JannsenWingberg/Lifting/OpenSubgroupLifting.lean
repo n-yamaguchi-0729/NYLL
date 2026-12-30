@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -130,7 +130,7 @@ theorem exists_finite_pGroup_lift_openSubgroup {G : Type u} [Group G] [Topologic
           simpa only [inv_inv, one_mul] using L.inv_mem x.property
         rw [hx]
       continuous_toFun := (continuous_permutationalWreathProduct_left_apply b).comp
-        (s.continuous_toFun.comp continuous_subtype_val) }
+        (s.continuous_toFun.comp continuous_subtypeVal) }
   refine ⟨ev, ?_⟩
   ext x
   have h := congrArg (fun y : WH => y.left b) (DFunLike.congr_fun hs (x : G))

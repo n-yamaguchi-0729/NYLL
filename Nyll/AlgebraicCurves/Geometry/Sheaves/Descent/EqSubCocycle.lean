@@ -1,410 +1,218 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_exists_eq_sub_of_cocycle_of_isAffineOpen.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.SchemeTheory.Cohomology.Cech.OrderedAffineCoverCech
-public import Nyll.AlgebraicCurves.Cohomology.Sheaves.Complexes.OModulePresheafOfModules
-public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
-public import Nyll.SchemeTheory.Modules.OpenImmersionUnit
-public import Nyll.AlgebraicCurves.Cohomology.Sheaves.Complexes.KerDSuccLeRangeD
-public import Nyll.AlgebraicCurves.Cohomology.Sheaves.Coherent.QuasicoherentModules
+public import Mathlib.AlgebraicGeometry.AffineScheme
+public import Mathlib.AlgebraicGeometry.Modules.Sheaf
+import Nyll.SchemeTheory.Modules.Sections.FiniteSectionsLocallyTrivial
+import StacksFrontier.AlgebraicGeometry.Modules.AlternatingCechModuleBaseChange
+import StacksFrontier.AlgebraicGeometry.ProjectiveCohomology.CechVanishing
+import StacksFrontier.Topology.Sheaves.Cohomology.CechOfSheavesOfModules.ModuleValuedAlternatingComparison
 
 /-!
-# Solving a cocycle on an affine open
+# Čech coboundaries on an affine open
 
-Quasicoherent Cech exactness produces local sections whose differences give the cocycle.
+The ordered Čech complex of a quasi-coherent module computes sheaf cohomology.
+Affine vanishing then makes each degree-one cocycle a coboundary.
 -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Sheaves.Proofs
-namespace Scheme_Modules_exists_eq_sub_of_cocycle_of_isAffineOpen
-attribute [-instance] AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instDecidableEqIdx
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instLinearOrder
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintypeIdx
-attribute [-simp] AlgebraicGeometry.Scheme.OrderedAffineCover.toCoverOf_U
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.restrict_U
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.injEq AlgebraicGeometry.OModulePresheaf.Hom.id_app
-  AlgebraicGeometry.OModulePresheaf.AffHom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffHom.comp_app
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.kerMap_coe
-  AlgebraicGeometry.OModulePresheaf.AffHom.id_app
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.toAffHom_app
-  AlgebraicGeometry.OModulePresheaf.SES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.comp_app AlgebraicGeometry.OModulePresheaf.SES.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.injEq
+open CategoryTheory CategoryTheory.Limits AlgebraicGeometry Opposite TopologicalSpace
+open Stacks.Cohomology.CechSheaf
 
 universe u
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.Opposite
-open _root_.TopologicalSpace
-open _root_.AlgebraicGeometry
+namespace AlgebraicCurves
 
-noncomputable section
+variable {X : Scheme.{u}} (N : SheafOfModules X.ringCatSheaf)
+  (U : X.Opens) (hU : IsAffineOpen U) {ι : Type u} [LinearOrder ι] (P : ι → X.Opens)
+  (hPU : ∀ i, P i ≤ U) (haff : ∀ i, IsAffineOpen (P i)) (hCov : U = ⨆ i, P i)
 
-namespace AlgebraicGeometry
-open _root_.AlgebraicGeometry
-namespace Scheme
-open _root_.AlgebraicGeometry.Scheme
-namespace Modules
-open _root_.AlgebraicGeometry.Scheme.Modules
-namespace RelH1
-open _root_.AlgebraicGeometry.Scheme.Modules
-open _root_.AlgebraicGeometry.Scheme
-open _root_.AlgebraicGeometry
-
-variable {X : Scheme.{u}}
-
-theorem app_naturality {M N : X.Modules} (φ : M ⟶ N) {U V : X.Opens} (i : U ⟶ V) (m : Γ(M, V)) :
-    N.presheaf.map i.op (φ.app V m) = φ.app U (M.presheaf.map i.op m) := by
-  have h := PresheafOfModules.Hom.naturality φ.val i.op
-  have h' := LinearMap.congr_fun (congrArg ModuleCat.Hom.hom h) m
-  simp only [ModuleCat.hom_comp, LinearMap.coe_comp] at h'
-  exact h'.symm
-
-theorem comp_app_apply {M N P : X.Modules} (φ : M ⟶ N) (ψ : N ⟶ P) (U : X.Opens) (m : Γ(M, U)) :
-    (φ ≫ ψ).app U m = ψ.app U (φ.app U m) := rfl
-
-theorem zero_app_apply {M N : X.Modules} (U : X.Opens) (m : Γ(M, U)) : (0 : M ⟶ N).app U m = 0 :=
-  rfl
-
-section OpenImm
-
-variable {X' : Scheme.{u}} (p : X' ⟶ X) [IsOpenImmersion p] (M : X.Modules)
-
-/-- The adjunction unit for pullback along the open immersion. -/
-abbrev η : M ⟶ (Scheme.Modules.pushforward p).obj ((Scheme.Modules.pullback p).obj M) :=
-  (Scheme.Modules.pullbackPushforwardAdjunction p).unit.app M
-
-/-- Pull a section along the open immersion. -/
-abbrev pull (V : X.Opens) (m : Γ(M, V)) : Γ((Scheme.Modules.pullback p).obj M, p ⁻¹ᵁ V) := (η p
-  M).app V m
-
-omit [IsOpenImmersion p] in
-theorem pull_add (V : X.Opens) (m m' : Γ(M, V)) : pull p M V (m + m') = pull p M V m + pull p M V
-  m' := map_add _ _ _
-omit [IsOpenImmersion p] in
-theorem pull_sub (V : X.Opens) (m m' : Γ(M, V)) : pull p M V (m - m') = pull p M V m - pull p M V
-  m' := map_sub _ _ _
-omit [IsOpenImmersion p] in
-theorem pull_zero (V : X.Opens) : pull p M V 0 = 0 := map_zero _
-
-omit [IsOpenImmersion p] in
-theorem map_pull {U V : X.Opens} (h : U ≤ V) (m : Γ(M, V)) :
-    ((Scheme.Modules.pullback p).obj M).presheaf.map (homOfLE ((Opens.map p.base).monotone h)).op
-      (pull p M V m)
-      = pull p M U (M.presheaf.map (homOfLE h).op m) := by
-  rw [pull, pull, ← app_naturality (η p M) (homOfLE h) m]
-  rfl
-
-theorem pull_bijective (V : X.Opens) (hV : V ≤ p.opensRange) : Function.Bijective (pull p M V) :=
-  Scheme.Modules.bijective_unit_app_of_le_opensRange p M V hV
-
-end OpenImm
-
-section PFam
-
-variable {ι : Type u} [LinearOrder ι] (P : ι → X.Opens)
-
-/-- The intersection of two opens in the family. -/
-abbrev P2 (i j : ι) : X.Opens := P i ⊓ P j
-/-- The intersection of three opens in the family. -/
-abbrev P3 (i j k : ι) : X.Opens := P i ⊓ P j ⊓ P k
-
+include hU hPU haff in
 omit [LinearOrder ι] in
-theorem P3_le_left (i j k : ι) : P3 P i j k ≤ P i := inf_le_left.trans inf_le_left
-omit [LinearOrder ι] in
-theorem P3_le_mid (i j k : ι) : P3 P i j k ≤ P j := inf_le_left.trans inf_le_right
-omit [LinearOrder ι] in
-theorem P3_le_right (i j k : ι) : P3 P i j k ≤ P k := inf_le_right
+private theorem finiteIntersectionsAffine (r : ℕ) (i : Fin (r + 1) → ι) :
+    IsAffineOpen (⨅ k, P (i k)) := by
+  have : IsAffine U.toScheme := hU
+  have hle : (⨅ k, P (i k)) ≤ U := (iInf_le _ 0).trans (hPU (i 0))
+  have hQ : IsAffineOpen (U.ι ⁻¹ᵁ (⨅ k, P (i k))) := by
+    rw [Stacks.Cech.preimage_iInf]
+    refine IsAffineOpen.iInf fun k => ?_
+    rw [← U.ι.isAffineOpen_iff_of_isOpenImmersion, U.ι.image_preimage_eq_opensRange_inf,
+      Scheme.Opens.opensRange_ι, inf_eq_right.mpr (hPU (i k))]
+    exact haff (i k)
+  rw [← U.ι.isAffineOpen_iff_of_isOpenImmersion, U.ι.image_preimage_eq_opensRange_inf,
+    Scheme.Opens.opensRange_ι, inf_eq_right.mpr hle] at hQ
+  exact hQ
 
-end PFam
+attribute [local instance] HasDerivedCategory.standard
 
-section Transport
-
-variable (N : X.Modules) (U : X.Opens) (hU : IsAffineOpen U) {ι : Type u} [Fintype ι] [LinearOrder
-  ι] (P : ι → X.Opens)
-  (hPU : ∀ i, P i ≤ U) (haff : ∀ i, IsAffineOpen (P i)) (hcov : U ≤ ⨆ i, P i)
-
-/-- The ordered affine cover obtained by restricting the family to the affine open. -/
-def cover : (U : Scheme.{u}).OrderedAffineCover where
-  ι := ι
-  U i := U.ι ⁻¹ᵁ P i
-  isAffineOpen i := by
-    have himg : U.ι ''ᵁ (U.ι ⁻¹ᵁ P i) = P i := by
-      rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι, inf_eq_right.mpr
-        (hPU i)]
-    have := haff i
-    rw [← himg] at this
-    exact (Scheme.Hom.isAffineOpen_iff_of_isOpenImmersion U.ι).mp this
-  iSup_eq_top := by
-    apply top_unique
-    intro y _
-    have hy : U.ι.base y ∈ U := y.2
-    obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (hcov hy)
-    exact Opens.mem_iSup.mpr ⟨i, hi⟩
-
-theorem cover_U (i : ι) : (cover U P hPU haff hcov).U i = U.ι ⁻¹ᵁ P i := rfl
-
-/-- The module presheaf of the restricted scheme module. -/
-abbrev F : OModulePresheaf (U : Scheme.{u}).toSpecΓ :=
-  OModulePresheaf.ofModules (U : Scheme.{u}).toSpecΓ ((Scheme.Modules.pullback U.ι).obj N)
-
-omit hU hPU haff hcov in
-theorem isQuasicoherent_F
-    (htriv : ∀ p : X, ∃ W : X.Opens, p ∈ W ∧
-      Nonempty ((Scheme.Modules.pullback W.ι).obj N ≅ SheafOfModules.unit W.toScheme.ringCatSheaf))
-        :
-    (F N U).IsQuasicoherent :=
-  OModulePresheaf.isQuasicoherent_ofModules_of_locallyTrivial _ _
-    (Scheme.Modules.IsInvertible.pullback U.ι (L := N) ⟨htriv⟩).exists_trivialization
-
-variable (u : ∀ i j, Γ(N, P2 P i j))
-
-theorem inter_le_pre (σ : (cover U P hPU haff hcov).Idx 1) :
-    (cover U P hPU haff hcov).inter σ ≤ U.ι ⁻¹ᵁ P2 P (σ.1 0) (σ.1 1) := fun _y hy =>
-  ⟨(cover U P hPU haff hcov).inter_le σ 0 hy, (cover U P hPU haff hcov).inter_le σ 1 hy⟩
-
-/-- The Cech cochain induced by the given cocycle. -/
-def u' : (F N U).cochain (cover U P hPU haff hcov) 1 := fun σ =>
-  ((Scheme.Modules.pullback U.ι).obj N).presheaf.map (homOfLE (inter_le_pre U P hPU haff hcov σ)).op
-    (pull U.ι N (P2 P (σ.1 0) (σ.1 1)) (u (σ.1 0) (σ.1 1)))
-
-theorem F_res_apply {O O' : (U : Scheme.{u}).Opens} (h : O ≤ O') (x : (F N U).obj O') :
-    (F N U).res h x = ((Scheme.Modules.pullback U.ι).obj N).presheaf.map (homOfLE h).op x :=
-  OModulePresheaf.ofModules_res_apply _ _ h x
+include hU hPU haff hCov in
+private theorem ordOneCoboundary [N.IsQuasicoherent]
+    (c : CechCochains.OrdCochain (X := TopCat.of X) P (abSections N) 1)
+    (hc : CechCochains.ordD (X := TopCat.of X) P (abSections N) 1 c = 0) :
+    ∃ v : CechCochains.OrdCochain (X := TopCat.of X) P (abSections N) 0,
+      CechCochains.ordD (X := TopCat.of X) P (abSections N) 0 v = c := by
+  let C := orderedModuleComplex U P hCov N
+  have h1 := Stacks.Cohomology.Cech.isZero_hgroup_of_isAffineOpen X N U hU 1 (by decide)
+  have hC : IsZero (C.homology 1) :=
+    ((Stacks.Cohomology.CechVanishing.isZero_Hgroup_iff_isZero_cechHomology
+      X U P hCov (finiteIntersectionsAffine U hU P hPU haff) N 1).mp h1).of_iso
+      (orderedCechHomologyModuleIso U P hCov N 1)
+  have hShort := ((C.exactAt_iff' 0 1 2 (by simp only [CochainComplex.prev_nat_succ])
+    (by
+      simp only [CochainComplex.next]
+      rfl)).mp
+    ((C.exactAt_iff_isZero_homology 1).mpr hC))
+  have hExact := (ShortComplex.moduleCat_exact_iff _).mp hShort
+  have hg : ((C.sc' 0 1 2).g) = ordModuleDiff U P hCov N 1 :=
+    orderedModuleComplex_d U P hCov N 1
+  have hf : ((C.sc' 0 1 2).f) = ordModuleDiff U P hCov N 0 :=
+    orderedModuleComplex_d U P hCov N 0
+  obtain ⟨v, hv⟩ := hExact c (by rw [hg]; exact hc)
+  exact ⟨v, by rw [hf] at hv; exact hv⟩
 
 
-theorem res_u'_eq (τ : (cover U P hPU haff hcov).Idx 2) (j : Fin 3) (a b : ι)
-    (e0 : (((cover U P hPU haff hcov).face τ j).1 0) = a) (e1 : (((cover U P hPU haff hcov).face τ
-      j).1 1) = b)
-    (h3 : (cover U P hPU haff hcov).inter τ ≤ U.ι ⁻¹ᵁ P3 P (τ.1 0) (τ.1 1) (τ.1 2))
-    (hab3 : P3 P (τ.1 0) (τ.1 1) (τ.1 2) ≤ P2 P a b) :
-    (F N U).res ((cover U P hPU haff hcov).inter_le_inter_face τ j) (u' N U P hPU haff hcov u
-      ((cover U P hPU haff hcov).face τ j))
-      = ((Scheme.Modules.pullback U.ι).obj N).presheaf.map (homOfLE h3).op
-          (pull U.ι N (P3 P (τ.1 0) (τ.1 1) (τ.1 2)) (N.presheaf.map (homOfLE hab3).op (u a b))) :=
-            by
-  subst e0; subst e1
-  rw [F_res_apply, u', ← map_pull]
-  simp only [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp, homOfLE_comp]
-  congr 1
+private noncomputable def edgeCochain (u : ∀ i j : ι, Γ(N, P i ⊓ P j)) :
+    CechCochains.OrdCochain (X := TopCat.of X) P (abSections N) 1 :=
+  fun t => CechCochains.restr (abSections N)
+    (show CechCochains.inter P t.val ≤ P (t.val 0) ⊓ P (t.val 1) from
+      le_inf (iInf_le _ 0) (iInf_le _ 1)) (u (t.val 0) (t.val 1))
 
-theorem face_val (τ : (cover U P hPU haff hcov).Idx 2) (j : Fin 3) (k : Fin 2) :
-    ((cover U P hPU haff hcov).face τ j).1 k = τ.1 (j.succAbove k) := rfl
-
-theorem d_u' (hcoc : ∀ i j k : ι, i < j → j < k →
-      N.presheaf.map (homOfLE (le_inf (P3_le_mid P i j k) (P3_le_right P i j k))).op (u j k)
-        - N.presheaf.map (homOfLE (le_inf (P3_le_left P i j k) (P3_le_right P i j k))).op (u i k)
-        + N.presheaf.map (homOfLE (le_inf (P3_le_left P i j k) (P3_le_mid P i j k))).op (u i j) =
+private theorem ordEdgeCochain_closed (u : ∀ i j : ι, Γ(N, P i ⊓ P j))
+    (hcoc : ∀ i j k : ι, i < j → j < k →
+      CechCochains.restr (abSections N) (le_inf (inf_le_left.trans inf_le_right) inf_le_right :
+          P i ⊓ P j ⊓ P k ≤ P j ⊓ P k) (u j k)
+        - CechCochains.restr (abSections N) (le_inf (inf_le_left.trans inf_le_left) inf_le_right :
+          P i ⊓ P j ⊓ P k ≤ P i ⊓ P k) (u i k)
+        + CechCochains.restr (abSections N) (inf_le_left : P i ⊓ P j ⊓ P k ≤ P i ⊓ P j) (u i j) =
           0) :
-    (F N U).d (cover U P hPU haff hcov) 1 (u' N U P hPU haff hcov u) =
-      (fun τ => (0 : Γ((Scheme.Modules.pullback U.ι).obj N,
-        (cover U P hPU haff hcov).inter τ))) := by
-  funext τ
-  let : AddCommGroup ((F N U).obj ((cover U P hPU haff hcov).inter τ)) :=
-    (F N U).addCommGroup _
-  have h3 : (cover U P hPU haff hcov).inter τ ≤ U.ι ⁻¹ᵁ P3 P (τ.1 0) (τ.1 1) (τ.1 2) := fun y hy =>
-    ⟨⟨(cover U P hPU haff hcov).inter_le τ 0 hy, (cover U P hPU haff hcov).inter_le τ 1 hy⟩, (cover
-      U P hPU haff hcov).inter_le τ 2 hy⟩
-  refine (OModulePresheaf.d_apply (F N U) (cover U P hPU haff hcov) 1
-    (u' N U P hPU haff hcov u) τ).trans ?_
+    CechCochains.ordD (X := TopCat.of X) P (abSections N) 1 (edgeCochain N P u) = 0 := by
+  funext t
+  have ho := hcoc (t.val 0) (t.val 1) (t.val 2) (t.property (by decide)) (t.property (by decide))
+  have hle : CechCochains.inter P t.val ≤ P (t.val 0) ⊓ P (t.val 1) ⊓ P (t.val 2) :=
+    le_inf (le_inf (iInf_le _ 0) (iInf_le _ 1)) (iInf_le _ 2)
+  have hZero := congrArg (CechCochains.restr (abSections N) hle) ho
+  change (∑ k : Fin 3, ((-1 : ℤ) ^ (k : ℕ)) • CechCochains.restr (abSections N)
+    (CechCochains.inter_le_omit P t.val k)
+    (edgeCochain N P u ⟨t.val ∘ k.succAbove, CechCochains.strictMono_omit t.property k⟩)) = 0
   rw [Fin.sum_univ_three]
-  simp only [Fin.val_zero, Fin.val_one, Fin.val_two, pow_zero, pow_one, one_smul, neg_one_smul]
-  rw [show ((-1 : ℤ) ^ 2) = 1 by norm_num, one_smul, ← sub_eq_add_neg]
-  rw [res_u'_eq N U P hPU haff hcov u τ 0 (τ.1 1) (τ.1 2) rfl rfl h3
-      (le_inf (P3_le_mid P _ _ _) (P3_le_right P _ _ _)),
-    res_u'_eq N U P hPU haff hcov u τ 1 (τ.1 0) (τ.1 2) rfl rfl h3
-      (le_inf (P3_le_left P _ _ _) (P3_le_right P _ _ _)),
-    res_u'_eq N U P hPU haff hcov u τ 2 (τ.1 0) (τ.1 1) rfl rfl h3
-      (le_inf (P3_le_left P _ _ _) (P3_le_mid P _ _ _))]
-  have key2 := congrArg (pull U.ι N (P3 P (τ.1 0) (τ.1 1) (τ.1 2)))
-    (hcoc (τ.1 0) (τ.1 1) (τ.1 2)
-      (τ.2 (show (0 : Fin 3) < 1 by decide)) (τ.2 (show (1 : Fin 3) < 2 by decide)))
-  rw [pull_add, pull_sub, pull_zero] at key2
-  have key3 := congrArg (((Scheme.Modules.pullback U.ι).obj N).presheaf.map (homOfLE h3).op) key2
-  rw [map_add, map_sub, map_zero] at key3
-  exact key3
+  simp only [show ((0 : Fin 3) : ℕ) = 0 from rfl, show ((1 : Fin 3) : ℕ) = 1 from rfl,
+    show ((2 : Fin 3) : ℕ) = 2 from rfl, pow_zero, pow_one, show (-1 : ℤ) ^ 2 = 1 by decide,
+    one_zsmul, neg_one_zsmul, ← sub_eq_add_neg, edgeCochain]
+  let G : TopCat.Presheaf AddCommGrpCat (TopCat.of X) := abSections N
+  change CechCochains.restr G _ (CechCochains.restr G _
+      (u (t.val 1) (t.val 2))) -
+    CechCochains.restr G _ (CechCochains.restr G _
+      (u (t.val 0) (t.val 2))) +
+    CechCochains.restr G _ (CechCochains.restr G _
+      (u (t.val 0) (t.val 1))) = 0
+  have h₀ : CechCochains.inter P (t.val ∘ (0 : Fin 3).succAbove) ≤
+      P (t.val 1) ⊓ P (t.val 2) := le_inf (iInf_le _ 0) (iInf_le _ 1)
+  have h₁ : CechCochains.inter P (t.val ∘ (1 : Fin 3).succAbove) ≤
+      P (t.val 0) ⊓ P (t.val 2) := le_inf (iInf_le _ 0) (iInf_le _ 1)
+  have h₂ : CechCochains.inter P (t.val ∘ (2 : Fin 3).succAbove) ≤
+      P (t.val 0) ⊓ P (t.val 1) := le_inf (iInf_le _ 0) (iInf_le _ 1)
+  have e₀ := CechCochains.restr_restr G h₀ (CechCochains.inter_le_omit P t.val 0) (u (t.val 1)
+    (t.val 2))
+  have e₁ := CechCochains.restr_restr G h₁ (CechCochains.inter_le_omit P t.val 1) (u (t.val 0)
+    (t.val 2))
+  have e₂ := CechCochains.restr_restr G h₂ (CechCochains.inter_le_omit P t.val 2) (u (t.val 0)
+    (t.val 1))
+  refine (congrArg₂ (· + ·) (congrArg₂ (· - ·) e₀ e₁) e₂).trans ?_
+  change CechCochains.restr G hle
+      (CechCochains.restr G _ (u (t.val 1) (t.val 2)) -
+        CechCochains.restr G _ (u (t.val 0) (t.val 2)) +
+        CechCochains.restr G _ (u (t.val 0) (t.val 1))) =
+    CechCochains.restr G hle 0 at hZero
+  have r₀ := (CechCochains.restr_restr G
+    (le_inf (inf_le_left.trans inf_le_right) inf_le_right) hle (u (t.val 1) (t.val 2))).symm
+  have r₁ := (CechCochains.restr_restr G
+    (le_inf (inf_le_left.trans inf_le_left) inf_le_right) hle (u (t.val 0) (t.val 2))).symm
+  have r₂ := (CechCochains.restr_restr G inf_le_left hle (u (t.val 0) (t.val 1))).symm
+  refine (congrArg₂ (· + ·) (congrArg₂ (· - ·) r₀ r₁) r₂).trans ?_
+  simpa only [map_add, map_sub, map_zero] using hZero
 
-/-- The degree-zero cover index associated to one open. -/
-def idx0 (i : ι) : (cover U P hPU haff hcov).Idx 0 :=
-  ⟨fun _ => i, fun a b h => absurd (Subsingleton.elim (α := Fin 1) a b) (ne_of_lt h)⟩
 
-theorem pre_le_inter_idx0 (i : ι) : U.ι ⁻¹ᵁ P i ≤ (cover U P hPU haff hcov).inter (idx0 U P hPU
-  haff hcov i) :=
+private def coordinateVertex (i : ι) : CechCochains.OrdIndex (I := ι) 0 :=
+  ⟨fun _ => i, Fin.strictMono_iff_lt_succ.mpr fun k => Fin.elim0 k⟩
+
+private def coordinateEdge (i j : ι) (h : i < j) : CechCochains.OrdIndex (I := ι) 1 :=
+  ⟨![i, j], Fin.strictMono_iff_lt_succ.mpr fun k =>
+    (Subsingleton.elim (0 : Fin 1) k) ▸ h⟩
+
+private theorem vertexLeIntersection (i : ι) : P i ≤
+  CechCochains.inter P (coordinateVertex i).val :=
   le_iInf fun _ => le_rfl
 
-/-- The degree-one cover index associated to an ordered pair. -/
-def idx1 {a b : ι} (hab : a < b) : (cover U P hPU haff hcov).Idx 1 :=
-  ⟨![a, b], by
-    intro x y hxy
-    fin_cases x <;> fin_cases y
-    · exact absurd hxy (lt_irrefl _)
-    · change a < b
-      exact hab
-    · exact absurd hxy (by decide)
-    · exact absurd hxy (lt_irrefl _)⟩
-
-theorem face_idx1_zero {a b : ι} (hab : a < b) :
-    (cover U P hPU haff hcov).face (idx1 U P hPU haff hcov hab) 0 = idx0 U P hPU haff hcov b := by
-  apply Subtype.ext; funext k; fin_cases k; rfl
-
-theorem face_idx1_one {a b : ι} (hab : a < b) :
-    (cover U P hPU haff hcov).face (idx1 U P hPU haff hcov hab) 1 = idx0 U P hPU haff hcov a := by
-  apply Subtype.ext; funext k; fin_cases k; rfl
-
-theorem inter_idx1 {a b : ι} (hab : a < b) :
-    (cover U P hPU haff hcov).inter (idx1 U P hPU haff hcov hab) = U.ι ⁻¹ᵁ P2 P a b := by
-  refine le_antisymm (inter_le_pre U P hPU haff hcov _) (le_iInf fun k => ?_)
+private theorem edgeLeIntersection (i j : ι) (h : i < j) :
+    P i ⊓ P j ≤ CechCochains.inter P (coordinateEdge i j h).val := by
+  refine le_iInf fun k => ?_
   fin_cases k
-  · exact fun y hy => hy.1
-  · exact fun y hy => hy.2
+  · exact inf_le_left
+  · exact inf_le_right
 
-theorem res_at_eq (c : (F N U).cochain (cover U P hPU haff hcov) 0) {σ τ : (cover U P hPU haff
-  hcov).Idx 0} (e : σ = τ)
-    {O : (U : Scheme.{u}).Opens} (hσ : O ≤ (cover U P hPU haff hcov).inter σ) (hτ : O ≤ (cover U P
-      hPU haff hcov).inter τ) :
-    (F N U).res hσ (c σ) = (F N U).res hτ (c τ) := by
-  subst e; rfl
+private theorem restrVertexCongr (G : TopCat.Presheaf AddCommGrpCat (TopCat.of X))
+    (b : CechCochains.OrdCochain (X := TopCat.of X) P G 0)
+    {s t : CechCochains.OrdIndex (I := ι) 0} {W : X.Opens} (e : s = t)
+    (h : W ≤ CechCochains.inter P s.val) (h' : W ≤ CechCochains.inter P t.val) :
+    CechCochains.restr G h (b s) = CechCochains.restr G h' (b t) := by
+  subst t
+  rfl
 
-theorem map_injective_of_eq (N : (U : Scheme.{u}).Modules) {W W' : (U : Scheme.{u}).Opens} (h : W =
-  W') (hle : W ≤ W') :
-    Function.Injective (N.presheaf.map (homOfLE hle).op) := by
-  subst h
-  intro a b hab
-  have : (homOfLE hle) = 𝟙 W := rfl
-  rw [this, op_id, N.presheaf.map_id] at hab
-  exact hab
-
-theorem exists_v (v' : (F N U).cochain (cover U P hPU haff hcov) 0)
-    (hv' : (F N U).d (cover U P hPU haff hcov) 0 v' = u' N U P hPU haff hcov u) :
-    ∃ v : ∀ i, Γ(N, P i), ∀ a b : ι, a < b →
-      u a b = N.presheaf.map (homOfLE inf_le_right).op (v b) - N.presheaf.map (homOfLE
-        inf_le_left).op (v a) := by
-  have hDr : ∀ i, P i ≤ U.ι.opensRange := fun i => by
-    rw [Scheme.Opens.opensRange_ι]; exact hPU i
-  let w : ∀ i, Γ((Scheme.Modules.pullback U.ι).obj N, U.ι ⁻¹ᵁ P i) := fun i =>
-    (F N U).res (pre_le_inter_idx0 U P hPU haff hcov i) (v' (idx0 U P hPU haff hcov i))
-  choose v hv using fun i => (pull_bijective U.ι N (P i) (hDr i)).2 (w i)
-  refine ⟨v, fun a b hab => ?_⟩
-  let : AddCommGroup ((F N U).obj
-      ((cover U P hPU haff hcov).inter (idx1 U P hPU haff hcov hab))) :=
-    (F N U).addCommGroup _
-  have hcomp := (OModulePresheaf.d_apply (F N U) (cover U P hPU haff hcov) 0 v'
-    (idx1 U P hPU haff hcov hab)).symm.trans
-      (congrFun hv' (idx1 U P hPU haff hcov hab))
-  rw [Fin.sum_univ_two] at hcomp
-  simp only [Fin.val_zero, Fin.val_one, pow_zero, pow_one, one_smul, neg_one_smul] at hcomp
-  have hle2 : (cover U P hPU haff hcov).inter (idx1 U P hPU haff hcov hab) ≤ U.ι ⁻¹ᵁ P2 P a b :=
-    (inter_idx1 U P hPU haff hcov hab).le
-  have hb' : (F N U).res ((cover U P hPU haff hcov).inter_le_inter_face (idx1 U P hPU haff hcov
-    hab) 0)
-        (v' ((cover U P hPU haff hcov).face (idx1 U P hPU haff hcov hab) 0))
-      = ((Scheme.Modules.pullback U.ι).obj N).presheaf.map (homOfLE hle2).op
-          (pull U.ι N (P2 P a b) (N.presheaf.map (homOfLE inf_le_right).op (v b))) := by
-    rw [res_at_eq N U P hPU haff hcov v' (face_idx1_zero U P hPU haff hcov hab) _
-      (hle2.trans (((Opens.map U.ι.base).monotone inf_le_right).trans (pre_le_inter_idx0 U P hPU
-        haff hcov b))),
-      ← (F N U).res_res ((hle2.trans ((Opens.map U.ι.base).monotone inf_le_right)))
-        (pre_le_inter_idx0 U P hPU haff hcov b)]
-    change (F N U).res _ (w b) = _
-    rw [← hv b]
-    erw [F_res_apply, ← map_pull]
-    simp only [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp, homOfLE_comp]
-    congr 1
-  have ha' : (F N U).res ((cover U P hPU haff hcov).inter_le_inter_face (idx1 U P hPU haff hcov
-    hab) 1)
-        (v' ((cover U P hPU haff hcov).face (idx1 U P hPU haff hcov hab) 1))
-      = ((Scheme.Modules.pullback U.ι).obj N).presheaf.map (homOfLE hle2).op
-          (pull U.ι N (P2 P a b) (N.presheaf.map (homOfLE inf_le_left).op (v a))) := by
-    rw [res_at_eq N U P hPU haff hcov v' (face_idx1_one U P hPU haff hcov hab) _
-      (hle2.trans (((Opens.map U.ι.base).monotone inf_le_left).trans (pre_le_inter_idx0 U P hPU
-        haff hcov a))),
-      ← (F N U).res_res ((hle2.trans ((Opens.map U.ι.base).monotone inf_le_left)))
-        (pre_le_inter_idx0 U P hPU haff hcov a)]
-    change (F N U).res _ (w a) = _
-    rw [← hv a]
-    erw [F_res_apply, ← map_pull]
-    simp only [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp, homOfLE_comp]
-    congr 1
-  rw [hb', ha'] at hcomp
-  have hu' : u' N U P hPU haff hcov u (idx1 U P hPU haff hcov hab)
-      = ((Scheme.Modules.pullback U.ι).obj N).presheaf.map (homOfLE hle2).op
-          (pull U.ι N (P2 P a b) (u a b)) := rfl
-  erw [hu', ← sub_eq_add_neg] at hcomp
-  have hcomp' : ((Scheme.Modules.pullback U.ι).obj N).presheaf.map (homOfLE hle2).op
-        (pull U.ι N (P2 P a b)
-          (N.presheaf.map (homOfLE inf_le_right).op (v b) - N.presheaf.map (homOfLE inf_le_left).op
-            (v a)))
-      = ((Scheme.Modules.pullback U.ι).obj N).presheaf.map (homOfLE hle2).op
-          (pull U.ι N (P2 P a b) (u a b)) := by
-    rw [pull_sub, map_sub]
-    exact hcomp
-  have hinj1 := map_injective_of_eq U ((Scheme.Modules.pullback U.ι).obj N) (inter_idx1 U P hPU
-    haff hcov hab) hle2
-  have hinj2 := (pull_bijective U.ι N (P2 P a b) ((inf_le_left).trans (hDr a))).1
-  exact (hinj2 (hinj1 hcomp')).symm
-
-end Transport
-
-theorem main
-    {X : Scheme.{u}} (N : X.Modules)
-    (htriv : ∀ p : X, ∃ W : X.Opens, p ∈ W ∧
-      Nonempty ((Scheme.Modules.pullback W.ι).obj N ≅ SheafOfModules.unit W.toScheme.ringCatSheaf))
-    (U : X.Opens) (hU : IsAffineOpen U) {ι : Type u} [Finite ι] [LinearOrder ι] (P : ι → X.Opens)
-    (hPU : ∀ i, P i ≤ U) (haff : ∀ i, IsAffineOpen (P i)) (hcov : U ≤ ⨆ i, P i)
-    (u : ∀ i j : ι, Γ(N, P i ⊓ P j))
-    (hcoc : ∀ i j k : ι, i < j → j < k →
-      N.presheaf.map (homOfLE (le_inf (inf_le_left.trans inf_le_right) inf_le_right :
-          P i ⊓ P j ⊓ P k ≤ P j ⊓ P k)).op (u j k)
-        - N.presheaf.map (homOfLE (le_inf (inf_le_left.trans inf_le_left) inf_le_right :
-          P i ⊓ P j ⊓ P k ≤ P i ⊓ P k)).op (u i k)
-        + N.presheaf.map (homOfLE (inf_le_left : P i ⊓ P j ⊓ P k ≤ P i ⊓ P j)).op (u i j) = 0) :
+private theorem sectionsOfEdgeCoboundary (u : ∀ i j : ι, Γ(N, P i ⊓ P j))
+    (b : CechCochains.OrdCochain (X := TopCat.of X) P (abSections N) 0)
+    (hb : CechCochains.ordD (X := TopCat.of X) P (abSections N) 0 b = edgeCochain N P u) :
     ∃ v : ∀ i : ι, Γ(N, P i), ∀ i j : ι, i < j →
-      u i j = N.presheaf.map (homOfLE (inf_le_right : P i ⊓ P j ≤ P j)).op (v j)
-        - N.presheaf.map (homOfLE (inf_le_left : P i ⊓ P j ≤ P i)).op (v i) := by
-  let : Fintype ι := Fintype.ofFinite ι
-  have : IsAffine (U : Scheme.{u}) := hU
-  let π : (U : Scheme.{u}) ⟶ Spec (.of Γ((U : Scheme.{u}), ⊤)) :=
-    (U : Scheme.{u}).toSpecΓ
-  have : IsIso π := IsAffine.affine
-  have : IsSeparated π := IsSeparated.isSeparated_of_mono π
-  let : ∀ W : (U : Scheme.{u}).Opens, AddCommGroup ((F N U).obj W) :=
-    (F N U).addCommGroup
-  let : ∀ W : (U : Scheme.{u}).Opens, Module Γ((U : Scheme.{u}), ⊤) ((F N U).obj W) :=
-    (F N U).module
-  have hF := isQuasicoherent_F N U htriv
-  have hd := d_u' N U P hPU haff hcov u hcoc
-  obtain ⟨v', hv'⟩ := OModulePresheaf.ker_d_succ_le_range_d_of_isQuasicoherent
-    (R := Γ((U : Scheme.{u}), ⊤)) (V := (U : Scheme.{u}))
-    (π := π) (F N U) hF
-    (cover U P hPU haff hcov) 0 (show _ from hd)
-  exact exists_v N U P hPU haff hcov u v' hv'
+      u i j = CechCochains.restr (abSections N) (inf_le_right : P i ⊓ P j ≤ P j) (v j)
+        - CechCochains.restr (abSections N) (inf_le_left : P i ⊓ P j ≤ P i) (v i) := by
+  let G : TopCat.Presheaf AddCommGrpCat (TopCat.of X) := abSections N
+  let v (i : ι) : Γ(N, P i) :=
+    CechCochains.restr G (vertexLeIntersection P i) (b (coordinateVertex i))
+  refine ⟨v, fun i j hij => ?_⟩
+  let t := coordinateEdge i j hij
+  let hE := edgeLeIntersection P i j hij
+  have hx := congrArg (fun z : CechCochains.OrdCochain (X := TopCat.of X) P G 1 =>
+    CechCochains.restr G hE (z t)) hb
+  have hRight : CechCochains.restr G hE (edgeCochain N P u t) = u i j := by
+    change CechCochains.restr G hE (CechCochains.restr G _ (u i j)) = u i j
+    exact (CechCochains.restr_restr G _ hE _).trans (Stacks.Cech.restr_self G _ _)
+  have hx' := hx.trans hRight
+  have h₀ :
+      (⟨t.val ∘ (0 : Fin 2).succAbove, CechCochains.strictMono_omit t.property 0⟩ :
+        CechCochains.OrdIndex (I := ι) 0) = coordinateVertex j := by
+    apply Subtype.ext
+    funext k
+    fin_cases k
+    rfl
+  have h₁ :
+      (⟨t.val ∘ (1 : Fin 2).succAbove, CechCochains.strictMono_omit t.property 1⟩ :
+        CechCochains.OrdIndex (I := ι) 0) = coordinateVertex i := by
+    apply Subtype.ext
+    funext k
+    fin_cases k
+    rfl
+  refine hx'.symm.trans ?_
+  change CechCochains.restr G hE (∑ k : Fin 2, ((-1 : ℤ) ^ (k : ℕ)) •
+      CechCochains.restr G (CechCochains.inter_le_omit P t.val k)
+        (b ⟨t.val ∘ k.succAbove, CechCochains.strictMono_omit t.property k⟩)) =
+    CechCochains.restr G (inf_le_right : P i ⊓ P j ≤ P j) (v j) -
+      CechCochains.restr G (inf_le_left : P i ⊓ P j ≤ P i) (v i)
+  rw [Fin.sum_univ_two]
+  simp only [show ((0 : Fin 2) : ℕ) = 0 from rfl, show ((1 : Fin 2) : ℕ) = 1 from rfl,
+    pow_zero, pow_one, one_zsmul, neg_one_zsmul, ← sub_eq_add_neg, map_sub]
+  dsimp only [v]
+  rw [CechCochains.restr_restr G, CechCochains.restr_restr G,
+    CechCochains.restr_restr G, CechCochains.restr_restr G]
+  exact congrArg₂ (· - ·)
+    (restrVertexCongr P G b h₀ _ _) (restrVertexCongr P G b h₁ _ _)
 
-end AlgebraicGeometry.Scheme.Modules.RelH1
 
+/-- A degree-one Čech cocycle of a locally trivial module on an affine open is a coboundary. -/
 theorem _root_.AlgebraicGeometry.Scheme.Modules.exists_eq_sub_of_cocycle_of_isAffineOpen
     {X : Scheme.{u}} (N : X.Modules)
     (htriv : ∀ p : X, ∃ W : X.Opens, p ∈ W ∧
@@ -420,67 +228,11 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.exists_eq_sub_of_cocycle_of_isAf
         + N.presheaf.map (homOfLE (inf_le_left : P i ⊓ P j ⊓ P k ≤ P i ⊓ P j)).op (u i j) = 0) :
     ∃ v : ∀ i : ι, Γ(N, P i), ∀ i j : ι, i < j →
       u i j = N.presheaf.map (homOfLE (inf_le_right : P i ⊓ P j ≤ P j)).op (v j)
-        - N.presheaf.map (homOfLE (inf_le_left : P i ⊓ P j ≤ P i)).op (v i) :=
-  AlgebraicGeometry.Scheme.Modules.RelH1.main N htriv U hU P hPU haff hcov u hcoc
+        - N.presheaf.map (homOfLE (inf_le_left : P i ⊓ P j ≤ P i)).op (v i) := by
+  have : N.IsQuasicoherent := Scheme.Modules.isQuasicoherent_of_locallyTrivial N htriv
+  have hCover : U = ⨆ i, P i := le_antisymm hcov (iSup_le hPU)
+  have hClosed := ordEdgeCochain_closed N P u hcoc
+  obtain ⟨b, hb⟩ := ordOneCoboundary N U hU P hPU haff hCover (edgeCochain N P u) hClosed
+  exact sectionsOfEdgeCoboundary N P u b hb
 
-end
-end AlgebraicCurves.Geometry.Sheaves.Proofs.Scheme_Modules_exists_eq_sub_of_cocycle_of_isAffineOpen
-end ProofImplementation
-
-attribute [-instance] AlgebraicGeometry.OModulePresheaf.isScalarTower
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instLinearOrder
-  AlgebraicGeometry.OModulePresheaf.module AlgebraicGeometry.Scheme.OrderedAffineCover.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instFintypeIdx
-  AlgebraicGeometry.OModulePresheaf.addCommGroup
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instDecidableEqIdx
-  AlgebraicGeometry.OModulePresheaf.moduleSections TwoChartCech.Sections.M0_moduleA
-  TwoChartCech.Sections.M1_module TwoChartCech.Cover.A01_algebra TwoChartCech.Cover.A0_algebra
-  TwoChartCech.Cover.A1_commRing TwoChartCech.Cover.A1_algebra TwoChartCech.Sections.M01_module
-  TwoChartCech.Sections.M0_addCommGroup TwoChartCech.Sections.M0_tower
-  TwoChartCech.Sections.M01_addCommGroup TwoChartCech.Cover.A0_commRing
-  TwoChartCech.Sections.M1_tower TwoChartCech.Sections.M01_moduleA TwoChartCech.Sections.M0_module
-  TwoChartCech.Sections.M1_moduleA TwoChartCech.Sections.M1_addCommGroup
-  TwoChartCech.Cover.A01_commRing TwoChartCech.Sections.M01_tower
-  CoherentBaseChange.TwoTermComplex.C0_module CoherentBaseChange.TwoTermComplex.C0_addCommGroup
-  CoherentBaseChange.TwoTermComplex.C1_module CoherentBaseChange.TwoTermComplex.C1_addCommGroup
-  CoherentBaseChange.TwoTermComplex.C0_free CoherentBaseChange.TwoTermComplex.C1_finite
-  CoherentBaseChange.TwoTermComplex.C0_finite CoherentBaseChange.TwoTermComplex.C1_free
-  AlgebraicGeometry.Scheme.Hom.opensMapFinal
-  AlgebraicGeometry.RelPicard.RigidifiedLineBundle.setoid
-  AlgebraicGeometry.RelPicard.RigidifiedLineBundle.instInhabited
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instDecidableEqIdx
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instLinearOrder
-attribute [-instance] AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintypeIdx
-attribute [-simp] AlgebraicGeometry.Scheme.OrderedAffineCover.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.mk.injEq AlgebraicGeometry.Scheme.TwoAffineOpenCover.mk.injEq
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.pullback_U1
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.pullback_U0 TwoChartCech.Sections.mk.injEq
-  TwoChartCech.Cover.mk.injEq TwoChartCech.GrothendieckComplex.mk.injEq
-  TwoChartCech.Sections.mk.sizeOf_spec TwoChartCech.Cover.mk.sizeOf_spec
-  TwoChartCech.Cover.lineBundle_r0_apply TwoChartCech.GrothendieckComplex.mk.sizeOf_spec
-  TwoChartCech.Cover.lineBundle_r1_apply CoherentBaseChange.TwoTermComplex.mk.sizeOf_spec
-  CoherentBaseChange.TwoTermComplex.mk.injEq
-  AlgebraicGeometry.RelPicard.RigidifiedLineBundle.mk.sizeOf_spec
-  AlgebraicGeometry.RelPicard.RigidifiedLineBundle.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.toCoverOf_U
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.restrict_U
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.injEq AlgebraicGeometry.OModulePresheaf.Hom.id_app
-  AlgebraicGeometry.OModulePresheaf.AffHom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffHom.comp_app
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.kerMap_coe
-  AlgebraicGeometry.OModulePresheaf.AffHom.id_app
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.toAffHom_app
-  AlgebraicGeometry.OModulePresheaf.SES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.comp_app AlgebraicGeometry.OModulePresheaf.SES.mk.injEq
-attribute [-simp] AlgebraicGeometry.OModulePresheaf.AffHom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.injEq
+end AlgebraicCurves

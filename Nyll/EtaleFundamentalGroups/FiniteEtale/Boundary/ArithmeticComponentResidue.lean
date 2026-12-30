@@ -40,9 +40,9 @@ theorem
     (D : EffectiveCartierDivisor X) (p : X ⟶ S)
     (hD : D.SatisfiesResidueCharacteristicTwoBoundaryCondition p)
     (Y : FiniteEtale X) (hY : CategoryTheory.PreGaloisCategory.IsGalois Y)
-    (Z : Set (D.1.comap Y.hom).subscheme)
-    (hZ : Z ∈ irreducibleComponents (D.1.comap Y.hom).subscheme) :
-    let I : Y.left.IdealSheafData := D.1.comap Y.hom
+    (Z : Set (D.val.comap Y.hom).subscheme)
+    (hZ : Z ∈ irreducibleComponents (D.val.comap Y.hom).subscheme) :
+    let I : Y.left.IdealSheafData := D.val.comap Y.hom
     let x := I.componentGenericPoint Z hZ
     let k := S.residueField (genericPoint S)
     ∃ hAlg : Algebra k (Y.left.residueField x),
@@ -53,7 +53,7 @@ theorem
   let : CategoryTheory.PreGaloisCategory.IsGalois Y := hY
   let : IsIntegral Y.left :=
     EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale Y
-  let I : Y.left.IdealSheafData := D.1.comap Y.hom
+  let I : Y.left.IdealSheafData := D.val.comap Y.hom
   let C := I.subscheme.reducedIrreducibleComponent Z hZ
   let x := I.componentGenericPoint Z hZ
   let f : C ⟶ S := I.componentToBase (Y.hom ≫ p) Z hZ
@@ -88,9 +88,9 @@ theorem galoisPullback_componentGenericPoint_localResidueData
     (D : EffectiveCartierDivisor X) (p : X ⟶ S)
     (hD : D.SatisfiesResidueCharacteristicTwoBoundaryCondition p)
     (Y : FiniteEtale X) (hY : CategoryTheory.PreGaloisCategory.IsGalois Y)
-    (Z : Set (D.1.comap Y.hom).subscheme)
-    (hZ : Z ∈ irreducibleComponents (D.1.comap Y.hom).subscheme) :
-    let I : Y.left.IdealSheafData := D.1.comap Y.hom
+    (Z : Set (D.val.comap Y.hom).subscheme)
+    (hZ : Z ∈ irreducibleComponents (D.val.comap Y.hom).subscheme) :
+    let I : Y.left.IdealSheafData := D.val.comap Y.hom
     let x := I.componentGenericPoint Z hZ
     let k := S.residueField (genericPoint S)
     Y.left.IsRegularAt x ∧
@@ -103,7 +103,7 @@ theorem galoisPullback_componentGenericPoint_localResidueData
   let : CategoryTheory.PreGaloisCategory.IsGalois Y := hY
   let : IsIntegral Y.left :=
     EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale Y
-  let I : Y.left.IdealSheafData := D.1.comap Y.hom
+  let I : Y.left.IdealSheafData := D.val.comap Y.hom
   let x := I.componentGenericPoint Z hZ
   let k := S.residueField (genericPoint S)
   have hchart :=

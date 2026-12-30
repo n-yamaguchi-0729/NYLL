@@ -1,14 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -22,307 +15,137 @@ public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Representation
 public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroCut
 public import Nyll.AlgebraicCurves.Geometry.Picard.Theta.PolarisationRosati
-public import Nyll.JacobianVarieties.Picard.Rigidification.RigidifiedBundleClosedImmersionLfpIff
-public import Nyll.JacobianVarieties.Picard.Rigidification.RigidifiedBundleClosedImmersionLfpChartIffAffineOpens
+public import Nyll.JacobianVarieties.Picard.Rigidification.RigidifiedBundleClosedImmersionIff
+public import Mathlib.Algebra.Category.ModuleCat.Sheaf
+public import Mathlib.AlgebraicGeometry.AffineScheme
+public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
+public import Mathlib.AlgebraicGeometry.Noetherian
+public import Mathlib.AlgebraicGeometry.Pullbacks
+public import Mathlib.AlgebraicGeometry.Restrict
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.HasPullback
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
+public import Mathlib.RingTheory.Noetherian.Defs
+public import Mathlib.Tactic.CategoryTheory.Reassoc
+public import Nyll.JacobianVarieties.Picard.Rigidification.RigidifiedBundleNoetherianDescentAffineOpens
+public import Nyll.JacobianVarieties.Picard.Rigidification.RigidifiedBundleClosedImmersionPullbackIsoUnitIff
 
-/-!
-# The finite-presentation triviality locus
-
-Glue the closed loci on affine charts using the existing affine-chart criterion.
--/
+/-! # The finitely presented closed locus of trivial rigidified pullbacks -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace JacobianVarieties.Picard.Proofs.LfpTrivialityCriterion
-attribute [-instance]
-  TwoChartCech.Sections.M0_moduleA
-  TwoChartCech.Sections.M1_module
-  TwoChartCech.Cover.A01_algebra
-  TwoChartCech.Cover.A0_algebra
-  TwoChartCech.Cover.A1_commRing
-  TwoChartCech.Cover.A1_algebra
-  TwoChartCech.Sections.M01_module
-  TwoChartCech.Sections.M0_addCommGroup
-  TwoChartCech.Sections.M0_tower
-  TwoChartCech.Sections.M01_addCommGroup
-  TwoChartCech.Cover.A0_commRing
-  TwoChartCech.Sections.M1_tower
-  TwoChartCech.Sections.M01_moduleA
-  TwoChartCech.Sections.M0_module
-  TwoChartCech.Sections.M1_moduleA
-  TwoChartCech.Sections.M1_addCommGroup
-  TwoChartCech.Cover.A01_commRing
-  TwoChartCech.Sections.M01_tower
-  CoherentBaseChange.TwoTermComplex.C0_module
-  CoherentBaseChange.TwoTermComplex.C0_addCommGroup
-  CoherentBaseChange.TwoTermComplex.C1_module
-  CoherentBaseChange.TwoTermComplex.C1_addCommGroup
-  CoherentBaseChange.TwoTermComplex.C0_free
-  CoherentBaseChange.TwoTermComplex.C1_finite
-  CoherentBaseChange.TwoTermComplex.C0_finite
-  CoherentBaseChange.TwoTermComplex.C1_free
-  AlgebraicGeometry.SubalgebraStages.compactSpace_pullback
-  AlgebraicGeometry.SubalgebraStages.quasiSeparatedSpace_pullback
-  AlgebraicGeometry.SubalgebraStages.compactSpace_obj
-  AlgebraicGeometry.SubalgebraStages.quasiSeparatedSpace_obj
-  AlgebraicGeometry.SubalgebraStages.quasiCompact_snd
-  AlgebraicGeometry.SubalgebraStages.isAffineHom_leg
-  AlgebraicGeometry.SubalgebraStages.isAffineHom_trans
-  AlgebraicGeometry.SubalgebraStages.isAffineHom_diagram_map
-  AlgebraicGeometry.SubalgebraStages.quasiSeparated_snd
-  AlgebraicGeometry.SubalgebraStages.isCofiltered_op
-  IsDirectLimit.Module.instDirectLimitCoeLinearMapIdOfOfNonempty
-  AdicCompletion.instIsLocalRingMaximalIdeal
-  AlgebraicGeometry.OModulePresheaf.isScalarTower
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instLinearOrder
-attribute [-instance]
-  AlgebraicGeometry.OModulePresheaf.module
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instFintypeIdx
-  AlgebraicGeometry.OModulePresheaf.addCommGroup
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instDecidableEqIdx
-  AlgebraicGeometry.OModulePresheaf.moduleSections
-  AlgebraicGeometry.OModulePresheaf.instSubsingletonObjZero
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_abGrp
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_module
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instDecidableEqIdx
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instLinearOrder
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintypeIdx
-  DoubleComplex.instModuleE₂I
-  DoubleComplex.Bounded.modR
-  DoubleComplex.instModuleE₂II
-  DoubleComplex.instAddCommGroupE₂II
-  DoubleComplex.Bounded.abGrp
-  DoubleComplex.instAddCommGroupE₂I
-  ProjSpaceCech.GradedModule.H.module
-  ProjSpaceCech.GradedModule.H.addCommGroup
-  ProjSpaceCech.GradedModule.sec.instAdd
-  ProjSpaceCech.GradedModule.sec.instNeg
-  ProjSpaceCech.GradedModule.acg
-  ProjSpaceCech.GradedModule.Frac.setoid
-  ProjSpaceCech.GradedModule.modR
-  ProjSpaceCech.GradedModule.sec.instModule
-  ProjSpaceCech.GradedModule.sec.instAddCommGroup
-  ProjSpaceCech.GradedModule.sec.instZero
-  ProjSpaceCech.GradedModule.Presentation.fJ
-  ProjSpaceCech.GradedModule.sec.instSMul
-  ProjSpaceCech.Twist.H.module
-  ProjSpaceCech.Idx.instFintype
-attribute [-instance]
-  ProjSpaceCech.Twist.H.addCommGroup
-  ProjSpaceCech.Idx.instDecidableEq
-  ProjSpaceCech.Twist.Mon.instDecidableEq
-  ProjSpaceCech.Twist.cochain.instAddCommGroup
-  ProjSpaceCech.Twist.cochain.instModule
-  AlgebraicGeometry.Scheme.Modules.GlueOfCocycle.instSMulFamilies
-  AlgebraicGeometry.Scheme.Modules.GlueOfCocycle.instModulePreGlue
-  AlgebraicGeometry.Scheme.Modules.GlueOfCocycle.instModuleFamilies
-  SheafOfModules.isIso_ihomModelToIhom
-  PresheafOfModules.PullbackMonoidal.pullback_monoidal
-  PresheafOfModules.PullbackMonoidal.isIso_δ
-  PresheafOfModules.pushforward_laxMonoidal
-  PresheafOfModules.PullbackMonoidal.isIso_η
-  PresheafOfModules.free_monoidal
-  PresheafOfModules.restrictScalars_laxMonoidal
-  PresheafOfModules.PullbackMonoidal.isIso_δ_gS
-  PresheafOfModules.pullback_oplaxMonoidal
-open _root_.PresheafOfModules.PullbackMonoidal in
-attribute [-instance]
-  instPreservesColimitsOfSizeCompOppositeCommRingCatRingCatForget₂RingHomCarrierCarrierPb
-attribute [-instance]
-  PresheafOfModules.pullback_monoidal'
-  AlgebraicGeometry.Scheme.Modules.preservesBinaryProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback_monoidal
-  AlgebraicGeometry.Scheme.Modules.sheafify_isLocalization'
-  AlgebraicGeometry.Scheme.Modules.preservesTerminal_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback₀_monoidal
-  AlgebraicGeometry.Scheme.Modules.preservesFiniteProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.sheafifyPullback_lifting
-attribute [-simp]
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.mk.injEq
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.pullback_U1
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.pullback_U0
-  TwoChartCech.Sections.mk.injEq
-  TwoChartCech.Cover.mk.injEq
-  TwoChartCech.GrothendieckComplex.mk.injEq
-  TwoChartCech.Sections.mk.sizeOf_spec
-  TwoChartCech.Cover.mk.sizeOf_spec
-  TwoChartCech.Cover.lineBundle_r0_apply
-  TwoChartCech.GrothendieckComplex.mk.sizeOf_spec
-  TwoChartCech.Cover.lineBundle_r1_apply
-  CoherentBaseChange.TwoTermComplex.mk.sizeOf_spec
-  CoherentBaseChange.TwoTermComplex.mk.injEq
-  AlgebraicGeometry.SubalgebraStages.specCone_π_app
-  AlgebraicGeometry.SubalgebraStages.specLeg_specHom
-  AlgebraicGeometry.SubalgebraStages.specLeg_specTrans
-  AlgebraicGeometry.SubalgebraStages.cone_pt
-  AlgebraicGeometry.SubalgebraStages.trans_fst
-  AlgebraicGeometry.SubalgebraStages.diagram_obj
-  AlgebraicGeometry.SubalgebraStages.leg_snd
-  AlgebraicGeometry.SubalgebraStages.diagram_map
-  AlgebraicGeometry.SubalgebraStages.specTrans_refl
-  AlgebraicGeometry.SubalgebraStages.trans_snd
-  AlgebraicGeometry.SubalgebraStages.specTrans_specHom
-  AlgebraicGeometry.SubalgebraStages.specCone_pt
-  AlgebraicGeometry.SubalgebraStages.cone_π_app
-  AlgebraicGeometry.SubalgebraStages.specDiagram_map
-  AlgebraicGeometry.SubalgebraStages.specDiagram_obj
-  AlgebraicGeometry.SubalgebraStages.leg_fst
-  AlgebraicGeometry.SubalgebraStages.leg_trans
-  IsDirectLimit.Module.linearEquiv_symm_apply
-  IsDirectLimit.linearEquiv_symm_apply
-  IsDirectLimit.lift_of
-  IsDirectLimit.Module.linearEquiv_apply
-  IsDirectLimit.Module.lift_of
-  IsDirectLimit.Equiv_apply
-  GoodReductionJacobian.RelativeGroupLaw.baseChangePointToBase_ofBase
-  GoodReductionJacobian.RelativeGroupLaw.baseChangePointToBase_coe
-attribute [-simp]
-  GoodReductionJacobian.RelativeGroupLaw.baseChangePointOfBase_coe
-  GoodReductionJacobian.RelativeGroupLaw.baseChange_inv
-  GoodReductionJacobian.RelativeGroupLaw.baseChangePointOfBase_toBase
-  GoodReductionJacobian.RelativeGroupLaw.baseChange_mul
-  GoodReductionJacobian.RelativeGroupLaw.baseChange_one
-  NeronModelInfra.schemeHomOverComp_id_left
-  NeronModelInfra.schemeHomOverComp_id_right
-  NeronModelInfra.schemeHomOverId_coe
-  NeronModelInfra.schemeHomOverComp_coe
-  NeronModelInfra.fibreRestrictAlong_coe_comp_snd
-  NeronModelInfra.fibreRestrictAlong_coe_comp_fst
-  NeronModelInfra.fibreRestrictAlong_coe_comp_fst_assoc
-  NeronModelInfra.fibreRestrictAlong_coe_comp_snd_assoc
-  GoodReductionJacobian.RelativeGroupLaw.fibre_inv
-  GoodReductionJacobian.RelativeGroupLaw.fibrePointToBase_coe
-  GoodReductionJacobian.RelativeGroupLaw.fibrePointOfBase_toBase
-  GoodReductionJacobian.RelativeGroupLaw.fibre_mul
-  GoodReductionJacobian.RelativeGroupLaw.fibrePointToBase_ofBase
-  GoodReductionJacobian.RelativeGroupLaw.fibre_one
-  GoodReductionJacobian.RelativeGroupLaw.fibrePointOfBase_coe
-  AlgebraicGeometry.schemeFibreEndo_snd
-  AlgebraicGeometry.schemeFibreEndo_fst
-  AlgebraicGeometry.Scheme.OrderedAffineCover.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.prod_obj
-attribute [-simp]
-  AlgebraicGeometry.OModulePresheaf.restrOpen_obj
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.pushforward_obj
-  AlgebraicGeometry.OModulePresheaf.im_obj
-  AlgebraicGeometry.OModulePresheaf.pow_obj
-  AlgebraicGeometry.OModulePresheaf.fstHom_app
-  AlgebraicGeometry.OModulePresheaf.ker_obj
-  AlgebraicGeometry.OModulePresheaf.coker_obj
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.preimage_U
-  AlgebraicGeometry.OModulePresheaf.sndHom_app
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.id_app
-  AlgebraicGeometry.OModulePresheaf.AffHom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffHom.comp_app
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.kerMap_coe
-  AlgebraicGeometry.OModulePresheaf.AffHom.id_app
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.toAffHom_app
-  AlgebraicGeometry.OModulePresheaf.SES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.comp_app
-  AlgebraicGeometry.OModulePresheaf.SES.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Leray.restrictToPreimage_U
-  AlgebraicGeometry.Scheme.OrderedAffineCover.toCoverOf_U
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.restrict_U
-  DoubleComplex.Bounded.mk.injEq
-  DoubleComplex.Bounded.mk.sizeOf_spec
-  DoubleComplex.Convergence.mk.injEq
-  DoubleComplex.Convergence.mk.sizeOf_spec
-  DoubleComplex.SubQuot.mk.sizeOf_spec
-  DoubleComplex.SubQuot.mk.injEq
-  ProjSpaceCech.GradedModule.mk.injEq
-  ProjSpaceCech.GradedModule.mk.sizeOf_spec
-attribute [-simp]
-  ProjSpaceCech.GradedModule.Frac.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Presentation.mk.injEq
-  ProjSpaceCech.GradedModule.Frac.mk.injEq
-  ProjSpaceCech.GradedModule.Presentation.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.shift_toLinearMap
-  ProjSpaceCech.GradedModule.Hom.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.mk.injEq
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_right
-  AlgebraicGeometry.Scheme.Modules.map_unitSection
-  AlgebraicGeometry.Scheme.Modules.tensorSectionsBilin_apply
-  AlgebraicGeometry.Scheme.Modules.tensorPowSection_zero
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_left
-  AlgebraicGeometry.Scheme.Modules.tensorPow_zero
-  AlgebraicGeometry.Scheme.Modules.tensorPow_succ
-  AlgebraicGeometry.Scheme.Modules.glueComponent_glueMk
-  AlgebraicGeometry.Scheme.Modules.UnitCocycle.mk.injEq
-  AlgebraicGeometry.Scheme.Modules.UnitCocycle.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_neg
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_zero
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_sub
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_add
-  PresheafOfModules.InternalHom.IsSheafAux.appAt_toPresheafHom
-  SheafOfModules.ihomSectionsEquivFamily_unit
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_apply
-  SheafOfModules.ihomEval_unit_app
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_right
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_left
-  AlgebraicGeometry.Scheme.Modules.homOfFamily_app_apply
-  SheafOfModules.unit_ihomSectionsEquivFamily
-  AlgebraicGeometry.Scheme.Modules.familyOfHom_app
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_hom_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_inv_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomOfFamily_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_symm_apply
-  PresheafOfModules.freeεIso_hom_app
-  PresheafOfModules.freeμIso_hom_app
-  GoodReductionJacobian.RelativeGroupLaw.sndPoint_coe
-  GoodReductionJacobian.RelativeGroupLaw.fstPoint_coe
-  AlgebraicGeometry.tilde.functorCompPullbackSpecIso_app
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.NeronModelInfra
-open _root_.GoodReductionJacobian
-open _root_.AlgebraicGeometry.Polarisation
-
-end JacobianVarieties.Picard.Proofs.LfpTrivialityCriterion
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.NeronModelInfra
-open _root_.GoodReductionJacobian
-open _root_.AlgebraicGeometry.Polarisation
+open CategoryTheory CategoryTheory.Limits NeronModelInfra GoodReductionJacobian
 
 namespace AlgebraicGeometry.RelPicard.RigidifiedLineBundle
 
-/-- Glue the closed loci on affine charts using the existing affine-chart criterion. -/
+open CategoryTheory.MonoidalCategory
+
+theorem unitAcross {X Y : Scheme.{0}} {M : X.Modules} {N : Y.Modules} (e : X ≅ Y)
+    (i : M ≅ (Scheme.Modules.pullback e.hom).obj N) :
+    Nonempty (M ≅ 𝟙_ _) ↔ Nonempty (N ≅ 𝟙_ _) := by
+  refine ⟨Nonempty.map fun m => ?_, Nonempty.map fun n =>
+    i ≪≫ (Scheme.Modules.pullback e.hom).mapIso n ≪≫ Scheme.Modules.pullbackUnitIso _⟩
+  exact ((Scheme.Modules.pullbackId _).app N).symm ≪≫
+    Scheme.Modules.pullbackAlongFactorizationIso _ _ _ e.inv_hom_id N ≪≫
+    (Scheme.Modules.pullback e.inv).mapIso (i.symm ≪≫ m) ≪≫ Scheme.Modules.pullbackUnitIso _
+
+/-- A change of the base ring commutes with testing the class of a family.
+The comparison of total spaces is the isomorphism of a pasted pullback square. -/
+theorem trivialAt_model {R S : Type} [CommRing R] [CommRing S]
+    {A B X Y : Scheme.{0}} {f : A ⟶ Spec (.of R)} {d : B ⟶ Spec (.of S)}
+    {g : X ⟶ Spec (.of R)} {b : Y ⟶ Spec (.of S)}
+    {ε : SchemeHomOver (𝟙 _) f} {δ : SchemeHomOver (𝟙 _) d}
+    (M : RigidifiedLineBundle f ε g) (N : RigidifiedLineBundle d δ b)
+    {a : A ⟶ B} {σ : Spec (.of R) ⟶ Spec (.of S)} (ha : IsPullback a f d σ)
+    {u : X ⟶ Y} (w : u ≫ b = g ≫ σ)
+    (i : M.L ≅ (Scheme.Modules.pullback (pullback.map f g d b a u σ ha.w.symm w.symm)).obj N.L)
+    {T : Scheme.{0}} (k : T ⟶ X) :
+    M.trivialAt k ↔ N.trivialAt (k ≫ u) := by
+  let t := k ≫ g
+  let r : SchemeHomOver t g := ⟨k, rfl⟩
+  let s : SchemeHomOver (t ≫ σ) b :=
+    ⟨k ≫ u, ((Category.assoc k u b).trans (congrArg (k ≫ ·) w)).trans
+      (Category.assoc k g σ).symm⟩
+  let p := pullback.map f g d b a u σ ha.w.symm w.symm
+  have e := (IsPullback.of_hasPullback f t).paste_horiz ha
+  have comm : baseChangeSnd f r ≫ p = e.isoPullback.hom ≫ baseChangeSnd d s := by
+    apply pullback.hom_ext
+    · rw [Category.assoc, Category.assoc, baseChangeSnd_over_curve, e.isoPullback_hom_fst]
+      unfold p pullback.map
+      rw [pullback.lift_fst, ← Category.assoc, baseChangeSnd_over_curve]
+    · rw [Category.assoc, Category.assoc, baseChangeSnd_over_test,
+        ← Category.assoc e.isoPullback.hom, e.isoPullback_hom_snd]
+      unfold p pullback.map
+      rw [pullback.lift_snd, ← Category.assoc, baseChangeSnd_over_test, Category.assoc]
+  rw [M.trivialAt_iff k r.property, N.trivialAt_iff (k ≫ u) s.property]
+  exact unitAcross (M := (M.pullbackAlong r).L) (N := (N.pullbackAlong s).L) e.isoPullback
+    ((Scheme.Modules.pullback (baseChangeSnd f r)).mapIso i ≪≫
+      Stacks.Cech.pullbackSquareIso _ _ _ _ comm N.L)
+
+theorem exists_isClosedImmersion_lfp_chart_iff_of_descent
+    {R : Type} [CommRing R] {A : Scheme.{0}} {f : A ⟶ Spec (CommRingCat.of R)}
+    (L : RelativeGroupLaw R f)
+    {X : Scheme.{0}} (g : X ⟶ Spec (CommRingCat.of R))
+    (M : RigidifiedLineBundle f (L.one (𝟙 (Spec (CommRingCat.of R)))) g) (U : X.affineOpens)
+    (R₀ : Type) [CommRing R₀] [IsNoetherianRing R₀] (φ : R₀ →+* R)
+    (A₀ : Scheme.{0}) (f₀ : A₀ ⟶ Spec (CommRingCat.of R₀)) (L₀ : RelativeGroupLaw R₀ f₀)
+    (X₀ : Scheme.{0}) (g₀ : X₀ ⟶ Spec (CommRingCat.of R₀)) [LocallyOfFiniteType g₀]
+    (M₀ : RigidifiedLineBundle f₀ (L₀.one (𝟙 (Spec (CommRingCat.of R₀)))) g₀)
+    (a : A ⟶ A₀) (ha : IsPullback a f f₀ (Spec.map (CommRingCat.ofHom φ)))
+    (u : ((U : X.Opens) : Scheme.{0}) ⟶ X₀)
+    (hu : IsPullback u ((U : X.Opens).ι ≫ g) g₀ (Spec.map (CommRingCat.ofHom φ)))
+    (hM : Nonempty ((M.pullbackAlong
+      (⟨(U : X.Opens).ι, rfl⟩ : SchemeHomOver ((U : X.Opens).ι ≫ g) g)).L ≅
+      (Scheme.Modules.pullback
+        (pullback.map f ((U : X.Opens).ι ≫ g) f₀ g₀ a u
+          (Spec.map (CommRingCat.ofHom φ)) ha.w.symm hu.w.symm)).obj M₀.L))
+    (Z₀ : Scheme.{0}) (ι₀ : Z₀ ⟶ X₀) (hι₀ : IsClosedImmersion ι₀)
+    (hZ₀ : ∀ {T : Scheme.{0}} (t : T ⟶ Spec (CommRingCat.of R₀)) (ψ : SchemeHomOver t g₀),
+        Nonempty ((M₀.pullbackAlong ψ).L ≅
+            (RigidifiedLineBundle.unit (c := f₀)
+              (ε := L₀.one (𝟙 (Spec (CommRingCat.of R₀)))) t).L) ↔
+          ∃ ψ₀ : T ⟶ Z₀, ψ₀ ≫ ι₀ = ψ.val) :
+    ∃ (ZU : Scheme.{0}) (ιU : ZU ⟶ ((U : X.Opens) : Scheme.{0})),
+        IsClosedImmersion ιU ∧ LocallyOfFinitePresentation ιU ∧
+        ∀ {T : Scheme.{0}} (t : T ⟶ Spec (CommRingCat.of R)) (ψU : T ⟶ ((U : X.Opens) : Scheme.{0}))
+          (hψ : (ψU ≫ (U : X.Opens).ι) ≫ g = t),
+          (Nonempty ((M.pullbackAlong (⟨ψU ≫ (U : X.Opens).ι, hψ⟩ : SchemeHomOver t g)).L ≅
+              (RigidifiedLineBundle.unit (c := f) (ε := L.one (𝟙 (Spec (CommRingCat.of R)))) t).L) ↔
+            ∃ ψ₀ : T ⟶ ZU, ψ₀ ≫ ιU = ψU) := by
+  have : IsLocallyNoetherian X₀ := LocallyOfFiniteType.isLocallyNoetherian g₀
+  have : LocallyOfFinitePresentation ι₀ := inferInstance
+  refine ⟨_, pullback.snd ι₀ u, inferInstance, inferInstance, ?_⟩
+  rintro T t k rfl
+  let r : SchemeHomOver (U.val.ι ≫ g) g := ⟨U.val.ι, rfl⟩
+  let s : SchemeHomOver (k ≫ U.val.ι ≫ g) (U.val.ι ≫ g) := ⟨k, rfl⟩
+  change M.trivialAt (k ≫ U.val.ι) ↔ _
+  rw [M.trivialAt_iff (k ≫ U.val.ι) (postComp r s).property]
+  refine Iff.trans (b := (M.pullbackAlong r).trivialAt k) ?_
+    ((trivialAt_model (M.pullbackAlong r) M₀ ha hu.w hM.some k).trans
+      ((hZ₀ ((k ≫ u) ≫ g₀) ⟨k ≫ u, rfl⟩).trans (liftOnBase ι₀ u k)))
+  let j := M.pullbackAlongPullbackAlongIso r s
+  exact ⟨Nonempty.map fun e => j ≪≫ e, Nonempty.map fun e => j.symm ≪≫ e⟩
+
+theorem exists_isClosedImmersion_lfp_chart_iff_affineOpens_of_locallyOfFinitePresentation
+    {R : Type} [CommRing R] {A : Scheme.{0}} {f : A ⟶ Spec (CommRingCat.of R)}
+    (L : RelativeGroupLaw R f) (hA : AbelianSchemePropertyBundle R f)
+    {X : Scheme.{0}} (g : X ⟶ Spec (CommRingCat.of R)) [LocallyOfFinitePresentation g]
+    (M : RigidifiedLineBundle f (L.one (𝟙 (Spec (CommRingCat.of R)))) g) (U : X.affineOpens) :
+    ∃ (ZU : Scheme.{0}) (ιU : ZU ⟶ ((U : X.Opens) : Scheme.{0})),
+        IsClosedImmersion ιU ∧ LocallyOfFinitePresentation ιU ∧
+        ∀ {T : Scheme.{0}} (t : T ⟶ Spec (CommRingCat.of R)) (ψU : T ⟶ ((U : X.Opens) : Scheme.{0}))
+          (hψ : (ψU ≫ (U : X.Opens).ι) ≫ g = t),
+          (Nonempty ((M.pullbackAlong (⟨ψU ≫ (U : X.Opens).ι, hψ⟩ : SchemeHomOver t g)).L ≅
+              (RigidifiedLineBundle.unit (c := f) (ε := L.one (𝟙 (Spec (CommRingCat.of R)))) t).L) ↔
+            ∃ ψ₀ : T ⟶ ZU, ψ₀ ≫ ιU = ψU) := by
+  obtain ⟨S, ring, noeth, φ, B, d, H, proper, Y, b, finite, N, a, ha, u, hu, -, i⟩ :=
+    exists_noetherian_descent_affineOpens L hA g M U
+  exact (exists_isClosedImmersion_forall_nonempty_pullbackAlong_iso_unit_iff_of_isNoetherianRing
+    H proper b N).elim fun Z facts =>
+      facts.elim fun j closed => exists_isClosedImmersion_lfp_chart_iff_of_descent
+        L g M U S φ B d H Y b N a ha u hu i Z j closed.1 closed.2
+
 theorem
-  exists_isClosedImmersion_locallyOfFinitePresentation_forall_iff_of_locallyOfFinitePresentation
+    exists_isClosedImmersion_locallyOfFinitePresentation_forall_iff_of_locallyOfFinitePresentation
     {R : Type} [CommRing R] {A : Scheme.{0}} {f : A ⟶ Spec (CommRingCat.of R)}
     (L : RelativeGroupLaw R f) (hA : AbelianSchemePropertyBundle R f)
     {X : Scheme.{0}} (g : X ⟶ Spec (CommRingCat.of R)) [LocallyOfFinitePresentation g]
@@ -331,9 +154,8 @@ theorem
       ∀ {T : Scheme.{0}} (t : T ⟶ Spec (CommRingCat.of R)) (ψ : SchemeHomOver t g),
         Nonempty ((M.pullbackAlong ψ).L ≅
             (RigidifiedLineBundle.unit (c := f) (ε := L.one (𝟙 (Spec (CommRingCat.of R)))) t).L) ↔
-          ∃ ψ₀ : T ⟶ Z, ψ₀ ≫ ι = ψ.1  := by
-  apply exists_isClosedImmersion_lfp_iff_of_forall_affineOpens_chart L hA g M
-  intro U
-  exact exists_isClosedImmersion_lfp_chart_iff_affineOpens_of_locallyOfFinitePresentation L hA g M U
+          ∃ ψ₀ : T ⟶ Z, ψ₀ ≫ ι = ψ.val := by
+  exact exists_isClosedImmersion_lfp_iff_of_forall_affineOpens_chart L hA g M
+    (exists_isClosedImmersion_lfp_chart_iff_affineOpens_of_locallyOfFinitePresentation L hA g M)
+
 end AlgebraicGeometry.RelPicard.RigidifiedLineBundle
-end ProofImplementation

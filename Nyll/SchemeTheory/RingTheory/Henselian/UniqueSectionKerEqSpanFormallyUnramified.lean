@@ -1,22 +1,24 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_HenselianLocalRing_existsUnique_section_and_ker_eq_span_of_formallyUnramified_of_isLocalization.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.SchemeTheory.RingTheory.Henselian.AlgHomLiftIsSmoothAt
+public import Mathlib.RingTheory.Localization.Algebra
+public import Mathlib.RingTheory.Polynomial.Quotient
+public import Mathlib.RingTheory.TensorProduct.Quotient
+import StacksFrontier.RingTheory.EssentialFiniteness.Composition
+import StacksFrontier.RingTheory.Henselian.UnramifiedAlgHomExt
 
 /-!
-# Henselian Local Ring exists Unique section and ker eq span of formally Unramified of is
-Localization
+# Henselian sections after specializing a polynomial parameter
+
+Specialization is base change along polynomial evaluation. Stacks 07DS gives a
+finite presentation model for the specialization, and Stacks 0H74 lifts its
+residue point. Stacks 04GK determines the section uniquely.
 -/
 
 @[expose] public section
@@ -27,352 +29,238 @@ namespace AlgebraicCurves.Foundations.CommutativeAlgebra.Proofs.LocalizedHenseli
 
 open IsLocalRing Polynomial
 
-universe u
+universe u v w
 
 namespace HenselSectionsFP
 
 variable {A : Type u} [CommRing A]
-variable {S : Type u} [CommRing S] [Algebra A[X] S]
+variable {S : Type v} [CommRing S] [Algebra A[X] S]
 
-theorem algebraMap_A [Algebra A S] [IsScalarTower A A[X] S] (a : A) :
-    algebraMap A S a = algebraMap A[X] S (C a) := by
-  rw [IsScalarTower.algebraMap_apply A A[X] S, ← Polynomial.C_eq_algebraMap]
+private theorem polynomial_algebraMap_coeff [Algebra A S] [IsScalarTower A A[X] S]
+    (a : A) : algebraMap A[X] S (C a) = algebraMap A S a := by
+  rw [C_eq_algebraMap, ← IsScalarTower.algebraMap_apply A A[X] S]
 
-theorem mk_algebraMap_eq [Algebra A S] [IsScalarTower A A[X] S] (J₀ : Ideal S) (c : A)
-    (hJ₀ : algebraMap A[X] S X - algebraMap A[X] S (C c) ∈ J₀) (p : A[X]) :
-    (Ideal.Quotient.mk J₀ (algebraMap A[X] S p))
-      = algebraMap A (S ⧸ J₀) (p.eval c) := by
-  rw [IsScalarTower.algebraMap_apply A S (S ⧸ _) (p.eval c), Ideal.Quotient.algebraMap_eq,
-    algebraMap_A (A := A) (S := S) (p.eval c), Ideal.Quotient.eq, ← map_sub]
-  obtain ⟨q, hq⟩ := Polynomial.X_sub_C_dvd_sub_C_eval (p := p) (a := c)
-  rw [hq, map_mul]
-  exact Ideal.mul_mem_right _ _ (by rw [map_sub]; exact hJ₀)
+private theorem specialization_formal_properties [Algebra A S] [IsScalarTower A A[X] S] (c : A) :
+    let B := S ⧸ Ideal.span {algebraMap A[X] S X - algebraMap A[X] S (C c)}
+    (Algebra.FormallySmooth A[X] S → Algebra.FormallySmooth A B) ∧
+      (Algebra.FormallyUnramified A[X] S → Algebra.FormallyUnramified A B) := by
+  let I := Ideal.span ({X - C c} : Set A[X])
+  let K := A[X] ⧸ I
+  let : Algebra A[X] A := (evalRingHom c).toAlgebra
+  let : IsScalarTower A A[X] A := IsScalarTower.of_algebraMap_eq fun a ↦ by
+    change a = (C a).eval c
+    rw [eval_C]
+  have hI : I.map (algebraMap A[X] S) =
+      Ideal.span {algebraMap A[X] S X - algebraMap A[X] S (C c)} := by
+    change (Ideal.span {X - C c}).map (algebraMap A[X] S) = _
+    rw [Ideal.map_span, Set.image_singleton, map_sub]
+  let Q := S ⧸ I.map (algebraMap A[X] S)
+  let : IsScalarTower A K Q := IsScalarTower.of_algebraMap_eq fun a ↦ by
+    change Ideal.Quotient.mk _ (algebraMap A S a) =
+      algebraMap K Q (Ideal.Quotient.mk I (algebraMap A A[X] a))
+    rw [Ideal.Quotient.algebraMap_quotient_map_quotient, ← IsScalarTower.algebraMap_apply A A[X] S]
+  let eK : K ≃ₐ[A[X]] A :=
+    AlgEquiv.ofCommutes (R := A[X]) (Polynomial.quotientSpanXSubCAlgEquiv c).toRingEquiv
+      (fun _ ↦ rfl)
+  let eTensor : TensorProduct A[X] K S ≃ₐ[A] TensorProduct A[X] A S :=
+    (Algebra.TensorProduct.congr eK (AlgEquiv.refl : S ≃ₐ[A[X]] S)).restrictScalars A
+  let eQ : Q ≃ₐ[A] TensorProduct A[X] K S :=
+    AlgEquiv.restrictScalars (S := K) (A := Q) (B := TensorProduct A[X] K S) A
+      (Algebra.TensorProduct.quotIdealMapEquivQuotTensor S I)
+  let e : Q ≃ₐ[A] TensorProduct A[X] A S := eQ.trans eTensor
+  let e' : (S ⧸ _) ≃ₐ[A] TensorProduct A[X] A S :=
+    (Ideal.quotientEquivAlgOfEq A hI.symm).trans e
+  exact ⟨fun _ ↦ Algebra.FormallySmooth.of_equiv e'.symm,
+    fun _ ↦ Algebra.FormallyUnramified.of_equiv e'.symm⟩
 
-section KerFG
-
-variable [Algebra A S] [IsScalarTower A A[X] S]
-variable {P : Type u} [CommRing P] [Algebra A P] [Algebra.FinitePresentation A P] (M : Submonoid P)
-variable [Algebra P S] [IsLocalization M S] [IsScalarTower A P S]
-
-include M in
-omit [Algebra A[X] S] [IsScalarTower A A[X] S] in
-theorem ker_fg (χ : S →+* A) (hC : ∀ a, χ (algebraMap A S a) = a) : (RingHom.ker χ).FG := by
-  classical
-  let χP : P →ₐ[A] A :=
-    { χ.comp (algebraMap P S) with
-      commutes' := fun a => by
-        change χ (algebraMap P S (algebraMap A P a)) = a
-        rw [← IsScalarTower.algebraMap_apply]; exact hC a }
-  have hχP : ∀ p, χP p = χ (algebraMap P S p) := fun _ => rfl
-  have hsurj : Function.Surjective χP := fun a => ⟨algebraMap A P a, χP.commutes a⟩
-  have hfg : (RingHom.ker χP.toRingHom).FG := Algebra.FinitePresentation.ker_fG_of_surjective χP
-    hsurj
-  have heq : RingHom.ker χ = (RingHom.ker χP.toRingHom).map (algebraMap P S) := by
-    apply le_antisymm
-    · intro s hs
-      obtain ⟨p, m, rfl⟩ := IsLocalization.exists_mk'_eq M s
-      have hu : IsUnit (algebraMap P S m) := IsLocalization.map_units S m
-      have hp : p ∈ RingHom.ker χP.toRingHom := by
-        rw [RingHom.mem_ker]
-        change χP p = 0
-        rw [hχP, ← IsLocalization.mk'_spec S p m, map_mul]
-        rw [RingHom.mem_ker] at hs
-        rw [hs, zero_mul]
-      have h1 : IsLocalization.mk' S p m = algebraMap P S p * ↑(hu.unit⁻¹) := by
-        rw [← IsLocalization.mk'_spec S p m, mul_assoc]
-        rw [IsUnit.mul_val_inv, mul_one]
-      rw [h1]
-      exact Ideal.mul_mem_right _ _ (Ideal.mem_map_of_mem _ hp)
-    · rw [Ideal.map_le_iff_le_comap]
-      intro p hp
-      rw [Ideal.mem_comap, RingHom.mem_ker, ← hχP]
-      exact hp
-  rw [heq]
-  obtain ⟨T, hT⟩ := hfg
-  refine ⟨T.image (algebraMap P S), ?_⟩
-  rw [Finset.coe_image, ← Ideal.map_span, hT]
-
-end KerFG
-
-theorem ker_eq_span [IsLocalRing A] [IsLocalRing S]
-    [Algebra A S] [IsScalarTower A A[X] S] [Algebra.FormallyUnramified A[X] S]
-    (χ : S →+* A) (hC : ∀ a, χ (algebraMap A[X] S (C a)) = a) (hfg : (RingHom.ker χ).FG) :
+private theorem ker_eq_span [IsLocalRing A] [IsLocalRing S]
+    [Algebra A S] [IsScalarTower A A[X] S] [Algebra.EssFiniteType A S]
+    [Algebra.FormallyUnramified A[X] S]
+    (χ : S →+* A) (hC : ∀ a, χ (algebraMap A[X] S (C a)) = a) :
     RingHom.ker χ =
       Ideal.span {algebraMap A[X] S X - algebraMap A[X] S (C (χ (algebraMap A[X] S X)))} := by
-  set c := χ (algebraMap A[X] S X) with hcdef
-  set J₀ : Ideal S := Ideal.span {algebraMap A[X] S X - algebraMap A[X] S (C c)} with hJ₀def
-  have hJ₀mem : algebraMap A[X] S X - algebraMap A[X] S (C c) ∈ J₀ := Ideal.subset_span rfl
-  have hJ₀χ : ∀ s ∈ J₀, χ s = 0 := by
-    intro s hs
-    obtain ⟨r, rfl⟩ := Ideal.mem_span_singleton'.mp hs
-    rw [map_mul, map_sub, hC, ← hcdef, sub_self, mul_zero]
-  refine le_antisymm ?_ (fun s hs => (RingHom.mem_ker).mpr (hJ₀χ s hs))
-  intro s hs
-  rw [RingHom.mem_ker] at hs
-  let B := S ⧸ J₀
-  let χb : B →+* A := Ideal.Quotient.lift J₀ χ hJ₀χ
-  have hχbA : ∀ a : A, χb (algebraMap A B a) = a := by
-    intro a
-    rw [IsScalarTower.algebraMap_apply A S B, Ideal.Quotient.algebraMap_eq,
-      algebraMap_A (A := A) (S := S) a]
-    change Ideal.Quotient.lift J₀ χ hJ₀χ (Ideal.Quotient.mk J₀ _) = a
-    rw [Ideal.Quotient.lift_mk]
-    exact hC a
-  have hpoly : ∀ p : A[X], (Ideal.Quotient.mk J₀ (algebraMap A[X] S p) : B) = algebraMap A B
-    (p.eval c) :=
-    fun p => mk_algebraMap_eq J₀ c hJ₀mem p
-  set J : Ideal B := RingHom.ker χb with hJdef
-  have hJJ : J ≤ J ^ 2 := by
-    intro b hb
-    let I : Ideal (B ⧸ J ^ 2) := J.map (Ideal.Quotient.mk (J ^ 2))
-    have hI : IsNilpotent I := by
-      refine ⟨2, ?_⟩
-      rw [Submodule.zero_eq_bot]
-      change (J.map (Ideal.Quotient.mk (J ^ 2))) ^ 2 = ⊥
-      rw [← Ideal.map_pow, Ideal.map_quotient_self]
-    let g₁ : B →ₐ[A[X]] B ⧸ J ^ 2 := Ideal.Quotient.mkₐ A[X] (J ^ 2)
-    let g₂' : B →+* B ⧸ J ^ 2 := (Ideal.Quotient.mk (J ^ 2)).comp ((algebraMap A B).comp χb)
-    let g₂ : B →ₐ[A[X]] B ⧸ J ^ 2 :=
-      { g₂' with
-        commutes' := by
-          intro p
-          change Ideal.Quotient.mk (J ^ 2) (algebraMap A B (χb (algebraMap A[X] B p)))
-            = Ideal.Quotient.mk (J ^ 2) (algebraMap A[X] B p)
-          rw [IsScalarTower.algebraMap_apply A[X] S B p, Ideal.Quotient.algebraMap_eq J₀]
-          change Ideal.Quotient.mk (J ^ 2) (algebraMap A B (χb (Ideal.Quotient.mk J₀ (algebraMap
-            A[X] S p))))
-            = Ideal.Quotient.mk (J ^ 2) (Ideal.Quotient.mk J₀ (algebraMap A[X] S p))
-          rw [hpoly, hχbA] }
-    have H : ∀ x, Ideal.Quotient.mk I (g₁ x) = Ideal.Quotient.mk I (g₂ x) := by
-      intro x
-      rw [Ideal.Quotient.eq]
-      change Ideal.Quotient.mk (J ^ 2) x - Ideal.Quotient.mk (J ^ 2) (algebraMap A B (χb x)) ∈ I
-      rw [← map_sub]
-      refine Ideal.mem_map_of_mem _ ?_
-      rw [hJdef, RingHom.mem_ker, map_sub, hχbA, sub_self]
-    have hg : g₁ = g₂ := Algebra.FormallyUnramified.ext I hI H
-    have hgb : g₁ b = g₂ b := by rw [hg]
-    have hb0 : χb b = 0 := hb
-    have h0 : Ideal.Quotient.mk (J ^ 2) b = 0 := by
-      change Ideal.Quotient.mk (J ^ 2) b = Ideal.Quotient.mk (J ^ 2) (algebraMap A B (χb b)) at hgb
-      rw [hgb, hb0, map_zero, map_zero]
-    exact Ideal.Quotient.eq_zero_iff_mem.mp h0
-  have hJfg : J.FG := by
-    classical
-    have hJeq : J = (RingHom.ker χ).map (Ideal.Quotient.mk J₀) := by
-      apply le_antisymm
-      · intro b hb
-        obtain ⟨s', rfl⟩ := Ideal.Quotient.mk_surjective b
-        have hs' : s' ∈ RingHom.ker χ := by
-          rw [RingHom.mem_ker]
-          have : χb (Ideal.Quotient.mk J₀ s') = 0 := hb
-          rwa [Ideal.Quotient.lift_mk] at this
-        exact Ideal.mem_map_of_mem _ hs'
-      · rw [Ideal.map_le_iff_le_comap]
-        intro s' hs'
-        rw [Ideal.mem_comap, hJdef, RingHom.mem_ker]
-        change Ideal.Quotient.lift J₀ χ hJ₀χ (Ideal.Quotient.mk J₀ s') = 0
-        rw [Ideal.Quotient.lift_mk]
-        exact hs'
-    rw [hJeq]
-    obtain ⟨T, hT⟩ := hfg
-    refine ⟨T.image (Ideal.Quotient.mk J₀), ?_⟩
-    rw [Finset.coe_image, ← Ideal.map_span, hT]
-  have hJtop : J ≠ ⊤ := by
-    intro h
-    have h1 : (1 : B) ∈ J := h ▸ Submodule.mem_top
-    rw [hJdef, RingHom.mem_ker, map_one] at h1
-    exact one_ne_zero h1
-  have : Nontrivial B := nontrivial_of_ne 1 0 fun h10 =>
-    hJtop ((Ideal.eq_top_iff_one J).mpr (h10 ▸ J.zero_mem))
+  let c := χ (algebraMap A[X] S X)
+  let J : Ideal S := Ideal.span {algebraMap A[X] S X - algebraMap A[X] S (C c)}
+  have hJ : J ≤ RingHom.ker χ := by
+    refine Ideal.span_le.mpr (Set.singleton_subset_iff.mpr (RingHom.mem_ker.mpr ?_))
+    rw [map_sub, hC, sub_eq_zero]
+  let B := S ⧸ J
+  let ρ : B →ₐ[A] A :=
+    { Ideal.Quotient.lift J χ (fun _ hs ↦ RingHom.mem_ker.mp (hJ hs)) with
+      commutes' a := by
+        change Ideal.Quotient.lift J χ _ (algebraMap A B a) = a
+        rw [IsScalarTower.algebraMap_apply A S B, Ideal.Quotient.algebraMap_eq,
+          Ideal.Quotient.lift_mk, ← polynomial_algebraMap_coeff]
+        exact hC a }
+  let : Algebra.FormallyUnramified A B :=
+    (specialization_formal_properties (S := S) c).2 inferInstance
+  have : Nontrivial B := ρ.toRingHom.domain_nontrivial
   have : IsLocalRing B :=
-    IsLocalRing.of_surjective' (Ideal.Quotient.mk J₀) Ideal.Quotient.mk_surjective
-  have hJjac : J ≤ Ring.jacobson B := by
-    rw [IsLocalRing.ringJacobson_eq_maximalIdeal]
-    exact IsLocalRing.le_maximalIdeal hJtop
-  have hJbot : J = ⊥ :=
-    Submodule.eq_bot_of_le_smul_of_le_jacobson J J hJfg
-      (by rw [Ideal.smul_eq_mul, ← pow_two]; exact hJJ) hJjac
-  have hsJ : (Ideal.Quotient.mk J₀ s : B) ∈ J := by
-    rw [hJdef, RingHom.mem_ker]
-    change Ideal.Quotient.lift J₀ χ hJ₀χ (Ideal.Quotient.mk J₀ s) = 0
+    IsLocalRing.of_surjective' (Ideal.Quotient.mk J) Ideal.Quotient.mk_surjective
+  have hJac : RingHom.ker ρ.toRingHom ≤ Ideal.jacobson (⊥ : Ideal B) := by
+    rw [Ideal.jacobson_bot, IsLocalRing.ringJacobson_eq_maximalIdeal]
+    exact IsLocalRing.le_maximalIdeal (RingHom.ker_ne_top ρ.toRingHom)
+  have hEq : AlgHom.id A B = (Algebra.ofId A B).comp ρ :=
+    Stacks.Henselian.FiniteEtaleEquivalence.algHom_ext_of_le_jacobson A hJac fun b ↦
+      Ideal.Quotient.eq.mpr (by
+        change b - algebraMap A B (ρ b) ∈ RingHom.ker ρ.toRingHom
+        change ρ (b - algebraMap A B (ρ b)) = 0
+        rw [map_sub, ρ.commutes, Algebra.algebraMap_self_apply, sub_self])
+  refine le_antisymm (fun s hs ↦ ?_) hJ
+  have hρ : ρ (Ideal.Quotient.mk J s) = 0 := by
+    change Ideal.Quotient.lift J χ _ (Ideal.Quotient.mk J s) = 0
     rw [Ideal.Quotient.lift_mk]
-    exact hs
-  rw [hJbot, Ideal.mem_bot] at hsJ
-  exact Ideal.Quotient.eq_zero_iff_mem.mp hsJ
+    exact RingHom.mem_ker.mp hs
+  have h := AlgHom.congr_fun hEq (Ideal.Quotient.mk J s)
+  change (Ideal.Quotient.mk J s : B) = algebraMap A B (ρ (Ideal.Quotient.mk J s)) at h
+  rw [hρ, map_zero] at h
+  exact Ideal.Quotient.eq_zero_iff_mem.mp h
 
-theorem section_unique [IsLocalRing A] [IsLocalRing S]
-    [Algebra A S] [IsScalarTower A A[X] S] [Algebra.FormallyUnramified A[X] S]
-    (χ₁ χ₂ : S →+* A) (hC₁ : ∀ a, χ₁ (algebraMap A[X] S (C a)) = a)
-    (hfg₁ : (RingHom.ker χ₁).FG)
-    (hC₂ : ∀ a, χ₂ (algebraMap A[X] S (C a)) = a)
-    (h : χ₁ (algebraMap A[X] S X) = χ₂ (algebraMap A[X] S X)) : χ₁ = χ₂ := by
-  have hker := ker_eq_span χ₁ hC₁ hfg₁
-  refine RingHom.ext fun s => ?_
-  have hs : s - algebraMap A[X] S (C (χ₁ s)) ∈ RingHom.ker χ₁ := by
-    rw [RingHom.mem_ker, map_sub, hC₁, sub_self]
-  rw [hker] at hs
-  obtain ⟨r, hr⟩ := Ideal.mem_span_singleton'.mp hs
-  have h2 : χ₂ (s - algebraMap A[X] S (C (χ₁ s))) = 0 := by
-    rw [← hr, map_mul, map_sub, ← h, hC₂, sub_self, mul_zero]
-  rw [map_sub, hC₂, sub_eq_zero] at h2
-  exact h2.symm
+private theorem lift_residue_of_essentiallyFinitePresentation {B : Type v} [CommRing B]
+    [Algebra A B] [IsLocalRing B] [HenselianLocalRing A] [Algebra.FormallySmooth A B]
+    (hfp : (algebraMap A B).EssentiallyOfFinitePresentation) (p : B →ₐ[A] ResidueField A)
+    (hp : RingHom.ker p.toRingHom = maximalIdeal B) :
+    ∃ g : B →ₐ[A] A, ∀ b, residue A (g b) = p b := by
+  unfold RingHom.EssentiallyOfFinitePresentation at hfp
+  rw [toAlgebra_algebraMap] at hfp
+  obtain ⟨T, _, _, _, _, _, M, _⟩ := hfp
+  let j : T →ₐ[A] B := IsScalarTower.toAlgHom A T B
+  let f : T →ₐ[A] ResidueField A := p.comp j
+  let q : Ideal T := RingHom.ker f.toRingHom
+  let : q.IsPrime := RingHom.ker_isPrime f.toRingHom
+  have hq : q = (maximalIdeal B).comap (algebraMap T B) := by
+    rw [← hp]
+    exact (RingHom.comap_ker p.toRingHom (algebraMap T B)).symm
+  let : IsLocalization.AtPrime B (maximalIdeal B) :=
+    IsLocalization.of_le_isUnit fun _ hx ↦ notMem_maximalIdeal.mp (Ideal.mem_primeCompl_iff.mp hx)
+  let : IsLocalization.AtPrime B q := by
+    have hcompl : q.primeCompl = ((maximalIdeal B).comap (algebraMap T B)).primeCompl := by
+      ext t
+      simp only [Ideal.mem_primeCompl_iff, hq]
+    change IsLocalization q.primeCompl B
+    rw [hcompl]
+    exact IsLocalization.isLocalization_isLocalization_atPrime_isLocalization M B (maximalIdeal B)
+  let e : Localization.AtPrime q ≃ₐ[A] B :=
+    AlgEquiv.restrictScalars (S := T) (A := Localization.AtPrime q) (B := B) A
+      (IsLocalization.algEquiv q.primeCompl (Localization.AtPrime q) B)
+  let : Algebra.IsSmoothAt A q := Algebra.FormallySmooth.of_equiv e.symm
+  obtain ⟨g, hg⟩ := HenselianLocalRing.exists_algHom_lift_of_isSmoothAt T f
+  have hunit (t : q.primeCompl) : IsUnit (g t) :=
+    (residue_ne_zero_iff_isUnit _).mp (by
+      change algebraMap A (ResidueField A) (g t) ≠ 0
+      rw [hg]
+      exact fun ht ↦ (Ideal.mem_primeCompl_iff.mp t.property) (RingHom.mem_ker.mpr ht))
+  let gB : B →ₐ[A] A := IsLocalization.liftAlgHom (M := q.primeCompl) hunit
+  have hgB : (residue A).comp gB.toRingHom = p.toRingHom := by
+    apply IsLocalization.ringHom_ext q.primeCompl
+    refine RingHom.ext fun t ↦ ?_
+    change residue A (gB (algebraMap T B t)) = f t
+    exact (congrArg (residue A) (IsLocalization.lift_eq hunit t)).trans (hg t)
+  exact ⟨gB, RingHom.congr_fun hgB⟩
 
 theorem exists_section [HenselianLocalRing A] [IsLocalRing S]
     [Algebra A S] [IsScalarTower A A[X] S] [Algebra.FormallySmooth A[X] S]
-    {P : Type u} [CommRing P] [Algebra A P] [Algebra.FinitePresentation A P] (M : Submonoid P)
+    {P : Type w} [CommRing P] [Algebra A P] [Algebra.FinitePresentation A P] (M : Submonoid P)
     [Algebra P S] [IsLocalization M S] [IsScalarTower A P S]
-    (χ₀ : S →+* ResidueField A)
+    (χ₀ : S →+* ResidueField A) (hχ₀ : RingHom.ker χ₀ = maximalIdeal S)
     (hχ₀C : ∀ a : A, χ₀ (algebraMap A[X] S (C a)) = IsLocalRing.residue A a)
     (hχ₀t : χ₀ (algebraMap A[X] S X) = 0)
     (c : A) (hc : IsLocalRing.residue A c = 0) :
     ∃ χ : S →+* A, (∀ a : A, χ (algebraMap A[X] S (C a)) = a) ∧
       (∀ f : S, IsLocalRing.residue A (χ f) = χ₀ f) ∧ χ (algebraMap A[X] S X) = c := by
-  set t := algebraMap A[X] S X with htdef
-  obtain ⟨⟨p₀, m₀⟩, hpm⟩ := IsLocalization.surj M (t - algebraMap A[X] S (C c))
-  simp only at hpm
-  set I : Ideal P := Ideal.span {p₀} with hIdef
-  set J₀ : Ideal S := I.map (algebraMap P S) with hJ₀def
-  have hum₀ : IsUnit (algebraMap P S m₀) := IsLocalization.map_units S m₀
-  have hJ₀eq : J₀ = Ideal.span {t - algebraMap A[X] S (C c)} := by
-    rw [hJ₀def, hIdef, Ideal.map_span, Set.image_singleton, ← hpm]
-    exact Ideal.span_singleton_mul_right_unit hum₀ _
-  have hJ₀mem : t - algebraMap A[X] S (C c) ∈ J₀ := by rw [hJ₀eq]; exact Ideal.subset_span rfl
-  have hχ₀A : ∀ a, χ₀ (algebraMap A S a) = residue A a := fun a => by
-    rw [algebraMap_A (A := A) (S := S) a]; exact hχ₀C a
-  have hJ₀χ₀ : ∀ s ∈ J₀, χ₀ s = 0 := by
-    intro s hs
-    rw [hJ₀eq] at hs
-    obtain ⟨r, rfl⟩ := Ideal.mem_span_singleton'.mp hs
-    rw [map_mul, map_sub, hχ₀t, hχ₀C, hc, sub_self, mul_zero]
-  let B := S ⧸ J₀
-  have hJ₀top : J₀ ≠ ⊤ := by
-    intro h
-    have h1 : (1 : S) ∈ J₀ := h ▸ Submodule.mem_top
-    have := hJ₀χ₀ 1 h1
-    rw [map_one] at this
-    exact one_ne_zero this
-  have : Nontrivial B := Ideal.Quotient.nontrivial_iff.mpr hJ₀top
-  have : IsLocalRing B :=
-    IsLocalRing.of_surjective' (Ideal.Quotient.mk J₀) Ideal.Quotient.mk_surjective
-  let χb₀ : B →+* ResidueField A := Ideal.Quotient.lift J₀ χ₀ hJ₀χ₀
-  have hχb₀ : ∀ s, χb₀ (Ideal.Quotient.mk J₀ s) = χ₀ s := fun s => Ideal.Quotient.lift_mk _ _ _
-  let φB : B →ₐ[A] ResidueField A :=
-    { χb₀ with
-      commutes' := fun a => by
-        change χb₀ (algebraMap A B a) = algebraMap A (ResidueField A) a
-        rw [IsScalarTower.algebraMap_apply A S B, Ideal.Quotient.algebraMap_eq]
-        change χb₀ (Ideal.Quotient.mk J₀ (algebraMap A S a)) = _
-        rw [hχb₀, hχ₀A]
-        rfl }
-  have hφB : ∀ s, φB (Ideal.Quotient.mk J₀ s) = χ₀ s := hχb₀
-  have hφBsurj : Function.Surjective φB := fun x => by
-    obtain ⟨a, rfl⟩ := IsLocalRing.residue_surjective x
-    exact ⟨algebraMap A B a, φB.commutes a⟩
-  have hkerB : RingHom.ker φB = maximalIdeal B :=
-    IsLocalRing.eq_maximalIdeal (RingHom.ker_isMaximal_of_surjective φB hφBsurj)
-  have hunitB : ∀ b : B, IsUnit b ↔ φB b ≠ 0 := by
-    intro b
-    rw [Ne, ← RingHom.mem_ker, hkerB, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, not_not]
-  have hpoly : ∀ p : A[X], (Ideal.Quotient.mk J₀ (algebraMap A[X] S p) : B) = algebraMap A B
-    (p.eval c) :=
-    fun p => mk_algebraMap_eq J₀ c hJ₀mem p
-  have : Algebra.FormallySmooth A B := by
-    refine Algebra.FormallySmooth.of_comp_surjective ?_
-    intro T _ _ I' hI g
-    let algXT : Algebra A[X] T := ((algebraMap A T).comp (evalRingHom c)).toAlgebra
-    have : IsScalarTower A A[X] T := IsScalarTower.of_algebraMap_eq fun a => by
-      change algebraMap A T a = algebraMap A T (eval c (algebraMap A A[X] a))
-      rw [← C_eq_algebraMap, eval_C]
-    let g' : S →ₐ[A[X]] T ⧸ I' :=
-      { g.toRingHom.comp (Ideal.Quotient.mk J₀) with
-        commutes' := fun p => by
-          change g (Ideal.Quotient.mk J₀ (algebraMap A[X] S p))
-            = Ideal.Quotient.mk I' (algebraMap A T (p.eval c))
-          rw [hpoly, g.commutes]
-          rfl }
-    have hg' : ∀ s, g' s = g (Ideal.Quotient.mk J₀ s) := fun s => rfl
-    obtain ⟨l, hl⟩ := Algebra.FormallySmooth.exists_lift I' ⟨2,
-      by rw [hI, Submodule.zero_eq_bot]⟩ g'
-    have hl0 : l (t - algebraMap A[X] S (C c)) = 0 := by
-      rw [map_sub, htdef, l.commutes, l.commutes]
-      change algebraMap A T (eval c X) - algebraMap A T (eval c (C c)) = 0
-      rw [eval_X, eval_C, sub_self]
-    have hlJ₀ : ∀ s ∈ J₀, l s = 0 := fun s hs => by
-      rw [hJ₀eq] at hs
-      obtain ⟨r, rfl⟩ := Ideal.mem_span_singleton'.mp hs
-      rw [map_mul, hl0, mul_zero]
-    let f : B →ₐ[A] T := Ideal.Quotient.liftₐ J₀ (l.restrictScalars A) hlJ₀
-    refine ⟨f, ?_⟩
-    apply Ideal.Quotient.algHom_ext
-    refine AlgHom.ext fun s => ?_
-    change Ideal.Quotient.mk I' (f (Ideal.Quotient.mk J₀ s)) = g (Ideal.Quotient.mk J₀ s)
-    have h1 : f (Ideal.Quotient.mk J₀ s) = l s := Ideal.Quotient.lift_mk J₀ _ _
-    rw [h1, ← hg']
-    exact AlgHom.congr_fun hl s
-  let P' := P ⧸ I
-  have : Algebra.FinitePresentation A P' :=
-    Algebra.FinitePresentation.quotient ⟨{p₀}, by rw [hIdef, Finset.coe_singleton]⟩
-  let M' : Submonoid P' := Algebra.algebraMapSubmonoid P' M
-  have : IsLocalization M' B := inferInstance
-  have : IsScalarTower A P' B := IsScalarTower.of_algebraMap_eq fun a => by
-    change algebraMap A B a = algebraMap P' B (Ideal.Quotient.mk I (algebraMap A P a))
-    rw [IsScalarTower.algebraMap_apply A S B, Ideal.Quotient.algebraMap_eq,
-      IsScalarTower.algebraMap_apply A P S]
-    rfl
-  let φ' : P' →ₐ[A] ResidueField A := φB.comp (IsScalarTower.toAlgHom A P' B)
-  have hφ' : ∀ x : P', φ' x = φB (algebraMap P' B x) := fun x => rfl
-  have hprime : (RingHom.ker φ').IsPrime := RingHom.ker_isPrime _
-  have hunit' : ∀ x : P', x ∈ (RingHom.ker φ').primeCompl ↔ IsUnit (algebraMap P' B x) := fun x =>
-    by
-    rw [Ideal.mem_primeCompl_iff, RingHom.mem_ker, hunitB, hφ']
-  have hM'le : M' ≤ (RingHom.ker φ').primeCompl := by
-    intro x hx
-    rw [hunit']
-    exact IsLocalization.map_units B ⟨x, hx⟩
-  have : IsLocalization (RingHom.ker φ').primeCompl B :=
-    IsLocalization.of_le M' _ hM'le (fun x hx => (hunit' x).mp hx)
-  have : Algebra.IsSmoothAt A (RingHom.ker φ') := by
-    let e : Localization.AtPrime (RingHom.ker φ') ≃ₐ[P'] B :=
-      IsLocalization.algEquiv (RingHom.ker φ').primeCompl _ _
-    exact Algebra.FormallySmooth.of_equiv (e.restrictScalars A).symm
-  obtain ⟨ψ', hψ'⟩ := HenselianLocalRing.exists_algHom_lift_of_isSmoothAt P' φ'
-  have hψ'res : ∀ x : P', residue A (ψ' x) = φ' x := hψ'
-  have hunit : ∀ y : (RingHom.ker φ').primeCompl, IsUnit (ψ'.toRingHom y) := by
-    intro y
-    have h1 : φ' y ≠ 0 := fun h0 => (Ideal.mem_primeCompl_iff.mp y.2) h0
-    by_contra hnu
-    have hmem : ψ' y ∈ maximalIdeal A := hnu
-    rw [← IsLocalRing.residue_eq_zero_iff, hψ'res] at hmem
-    exact h1 hmem
-  let ψB : B →+* A := IsLocalization.lift (M := (RingHom.ker φ').primeCompl) hunit
-  have hψB_P' : ∀ x : P', ψB (algebraMap P' B x) = ψ' x := fun x => IsLocalization.lift_eq hunit x
-  have hψB_A : ∀ a : A, ψB (algebraMap A B a) = a := by
-    intro a
-    rw [IsScalarTower.algebraMap_apply A P' B, hψB_P', ψ'.commutes]
-    rfl
-  have hψB_res : ∀ b : B, residue A (ψB b) = φB b := by
-    intro b
-    obtain ⟨x, y, rfl⟩ := IsLocalization.exists_mk'_eq (RingHom.ker φ').primeCompl b
-    have hspec := IsLocalization.mk'_spec B x y
-    have hy0 : φ' y ≠ 0 := fun h0 => (Ideal.mem_primeCompl_iff.mp y.2) h0
-    have h1 : ψB (IsLocalization.mk' B x y) * ψ' y = ψ' x := by
-      rw [← hψB_P', ← hψB_P', ← map_mul]
-      exact congrArg ψB hspec
-    have h2 : φB (IsLocalization.mk' B x y) * φ' y = φ' x := by
-      rw [hφ', hφ', ← map_mul]
-      exact congrArg φB hspec
-    apply mul_right_cancel₀ hy0
-    rw [h2, ← hψ'res, ← hψ'res, ← map_mul, h1]
-  refine ⟨ψB.comp (Ideal.Quotient.mk J₀), fun a => ?_, fun f => ?_, ?_⟩
-  · change ψB (Ideal.Quotient.mk J₀ (algebraMap A[X] S (C a))) = a
-    rw [← algebraMap_A (A := A) (S := S) a, ← Ideal.Quotient.algebraMap_eq,
-      ← IsScalarTower.algebraMap_apply]
-    exact hψB_A a
-  · change residue A (ψB (Ideal.Quotient.mk J₀ f)) = χ₀ f
-    rw [hψB_res, hφB]
-  · change ψB (Ideal.Quotient.mk J₀ (algebraMap A[X] S X)) = c
-    rw [hpoly X, hψB_A, eval_X]
+  let t := algebraMap A[X] S X - algebraMap A[X] S (C c)
+  let J := Ideal.span ({t} : Set S)
+  let B := S ⧸ J
+  let f : S →ₐ[A] ResidueField A :=
+    { χ₀ with
+      commutes' a := by
+        rw [← polynomial_algebraMap_coeff]
+        exact hχ₀C a }
+  have hJ : J ≤ RingHom.ker f.toRingHom := by
+    refine Ideal.span_le.mpr (Set.singleton_subset_iff.mpr (RingHom.mem_ker.mpr ?_))
+    change χ₀ (algebraMap A[X] S X - algebraMap A[X] S (C c)) = 0
+    rw [map_sub, hχ₀t, hχ₀C, hc, sub_self]
+  let p : B →ₐ[A] ResidueField A :=
+    Ideal.Quotient.liftₐ J f fun _ hs ↦ RingHom.mem_ker.mp (hJ hs)
+  let : Nontrivial B := p.toRingHom.domain_nontrivial
+  let : IsLocalRing B :=
+    IsLocalRing.of_surjective' (Ideal.Quotient.mk J) Ideal.Quotient.mk_surjective
+  let : IsLocalHom (Ideal.Quotient.mk J) :=
+    IsLocalHom.of_surjective _ Ideal.Quotient.mk_surjective
+  have hp : RingHom.ker p.toRingHom = maximalIdeal B := by
+    apply Ideal.comap_injective_of_surjective (Ideal.Quotient.mk J) Ideal.Quotient.mk_surjective
+    have hComp : p.toRingHom.comp (Ideal.Quotient.mk J) = χ₀ := RingHom.ext fun _ ↦ rfl
+    rw [RingHom.comap_ker, hComp, hχ₀, IsLocalRing.maximalIdeal_comap]
+  let : Algebra.FormallySmooth A B :=
+    (specialization_formal_properties (S := S) c).1 inferInstance
+  let : Algebra.FinitePresentation S B :=
+    Algebra.FinitePresentation.quotient ⟨{t}, congrArg Ideal.span (Finset.coe_singleton t)⟩
+  have hfpS : (algebraMap A S).EssentiallyOfFinitePresentation := by
+    unfold RingHom.EssentiallyOfFinitePresentation
+    rw [toAlgebra_algebraMap]
+    exact essFP_reuniverse (R := A) (T := S) P M
+  have hfpB : (algebraMap S B).EssentiallyOfFinitePresentation := by
+    unfold RingHom.EssentiallyOfFinitePresentation
+    rw [toAlgebra_algebraMap]
+    exact essFP_reuniverse (R := S) (T := B) B (IsUnit.submonoid B)
+  have hfp : (algebraMap A B).EssentiallyOfFinitePresentation := by
+    rw [IsScalarTower.algebraMap_eq A S B]
+    exact essFinitePresentation_comp hfpS hfpB
+  obtain ⟨g, hg⟩ := lift_residue_of_essentiallyFinitePresentation hfp p hp
+  let χ := g.comp (Ideal.Quotient.mkₐ A J)
+  refine ⟨χ.toRingHom, fun a ↦ ?_, fun s ↦ hg (Ideal.Quotient.mk J s), ?_⟩
+  · change χ (algebraMap A[X] S (C a)) = a
+    rw [polynomial_algebraMap_coeff, χ.commutes, Algebra.algebraMap_self, RingHom.id_apply]
+  · have ht : χ t = 0 := by
+      change g (Ideal.Quotient.mk J t) = 0
+      rw [Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span rfl), map_zero]
+    change χ (algebraMap A[X] S X) = c
+    rw [show t = algebraMap A[X] S X - algebraMap A[X] S (C c) from rfl,
+      map_sub, sub_eq_zero, polynomial_algebraMap_coeff, χ.commutes, Algebra.algebraMap_self,
+      RingHom.id_apply] at ht
+    exact ht
+
+theorem existsUnique_section_and_ker_eq_span
+    [HenselianLocalRing A] [IsLocalRing S]
+    [Algebra A S] [IsScalarTower A A[X] S]
+    [Algebra.FormallySmooth A[X] S] [Algebra.FormallyUnramified A[X] S]
+    {P : Type w} [CommRing P] [Algebra A P] [Algebra.FinitePresentation A P] (M : Submonoid P)
+    [Algebra P S] [IsLocalization M S] [IsScalarTower A P S]
+    (χ₀ : S →+* ResidueField A) (hχ₀ : RingHom.ker χ₀ = maximalIdeal S)
+    (hχ₀C : ∀ a, χ₀ (algebraMap A[X] S (C a)) = residue A a)
+    (hχ₀t : χ₀ (algebraMap A[X] S X) = 0) :
+    (∀ c : A, residue A c = 0 →
+      ∃! χ : S →+* A, (∀ a, χ (algebraMap A[X] S (C a)) = a) ∧
+        (∀ f, residue A (χ f) = χ₀ f) ∧ χ (algebraMap A[X] S X) = c) ∧
+    (∀ χ : S →+* A, (∀ a, χ (algebraMap A[X] S (C a)) = a) →
+      (∀ f, residue A (χ f) = χ₀ f) →
+      RingHom.ker χ =
+        Ideal.span {algebraMap A[X] S X - algebraMap A[X] S (C (χ (algebraMap A[X] S X)))}) := by
+  let : Algebra.EssFiniteType P S := Algebra.EssFiniteType.of_isLocalization S M
+  let : Algebra.EssFiniteType A S := Algebra.EssFiniteType.comp A P S
+  let : Algebra.EssFiniteType A[X] S := Algebra.EssFiniteType.of_comp A A[X] S
+  refine ⟨fun c hc ↦ ?_, fun χ hC _ ↦ ker_eq_span χ hC⟩
+  obtain ⟨χ, hC, hres, ht⟩ := exists_section M χ₀ hχ₀ hχ₀C hχ₀t c hc
+  refine ⟨χ, ⟨hC, hres, ht⟩, fun χ' hχ' ↦ ?_⟩
+  let : Algebra A[X] A := (evalRingHom c).toAlgebra
+  let toAlgHom (f : S →+* A) (hCf : ∀ a, f (algebraMap A[X] S (C a)) = a)
+      (htf : f (algebraMap A[X] S X) = c) : S →ₐ[A[X]] A :=
+    { f with
+      commutes' a := by
+        have heval : f.comp (algebraMap A[X] S) = evalRingHom c := by
+          apply Polynomial.ringHom_ext
+          · intro b
+            change f (algebraMap A[X] S (C b)) = (C b).eval c
+            rw [hCf, eval_C]
+          · change f (algebraMap A[X] S X) = X.eval c
+            rw [htf, eval_X]
+        exact RingHom.congr_fun heval a }
+  have hJac : maximalIdeal A ≤ Ideal.jacobson (⊥ : Ideal A) := by
+    rw [Ideal.jacobson_bot, IsLocalRing.ringJacobson_eq_maximalIdeal]
+  have hEq : toAlgHom χ' hχ'.1 hχ'.2.2 = toAlgHom χ hC ht :=
+    Stacks.Henselian.FiniteEtaleEquivalence.algHom_ext_of_le_jacobson A[X] hJac fun s ↦
+      (hχ'.2.1 s).trans (hres s).symm
+  exact congrArg AlgHom.toRingHom hEq
 
 end HenselSectionsFP
 end AlgebraicCurves.Foundations.CommutativeAlgebra.Proofs.LocalizedHenselianSection
@@ -403,20 +291,11 @@ theorem existsUnique_section_and_ker_eq_span_of_formallyUnramified_of_isLocaliza
   let : Algebra A[X] S := φ.toAlgebra
   let : Algebra A S := (φ.comp (algebraMap A A[X])).toAlgebra
   have : IsScalarTower A A[X] S := IsScalarTower.of_algebraMap_eq fun _ => rfl
-  have : IsScalarTower A P S := IsScalarTower.of_algebraMap_eq fun a => by
-    rw [hPS]; change φ (C a) = φ (algebraMap A A[X] a); rw [C_eq_algebraMap]
+  have : IsScalarTower A P S := IsScalarTower.of_algebraMap_eq fun a ↦ by
+    change φ (algebraMap A A[X] a) = algebraMap P S (algebraMap A P a)
+    rw [← C_eq_algebraMap, hPS]
   have : Algebra.FormallySmooth A[X] S := hφs
   have : Algebra.FormallyUnramified A[X] S := hφu
-  have hCφ : ∀ (χ : S →+* A), (∀ a : A, χ (φ (Polynomial.C a)) = a) →
-      ∀ a, χ (algebraMap A S a) = a := fun χ hC a => by
-    change χ (φ (algebraMap A A[X] a)) = a
-    rw [← C_eq_algebraMap]; exact hC a
-  have hfg : ∀ (χ : S →+* A), (∀ a : A, χ (φ (Polynomial.C a)) = a) → (RingHom.ker χ).FG :=
-    fun χ hC => HenselSectionsFP.ker_fg (A := A) (S := S) M χ (hCφ χ hC)
-  refine ⟨fun c hc => ?_, fun χ hC _ => HenselSectionsFP.ker_eq_span χ hC (hfg χ hC)⟩
-  obtain ⟨χ, hC, hres, hct⟩ :=
-    HenselSectionsFP.exists_section (A := A) (S := S) M χ₀ hχ₀C hχ₀t c hc
-  refine ⟨χ, ⟨hC, hres, hct⟩, fun χ' hχ' => ?_⟩
-  exact HenselSectionsFP.section_unique χ' χ hχ'.1 (hfg χ' hχ'.1) hC (hχ'.2.2.trans hct.symm)
+  exact HenselSectionsFP.existsUnique_section_and_ker_eq_span M χ₀ _hχ₀ hχ₀C hχ₀t
 end HenselianLocalRing
 end ProofImplementation

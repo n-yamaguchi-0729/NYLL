@@ -30,8 +30,8 @@ variable {A B : Type u} [CommRing A] [CommRing B] [Algebra ℚ A]
 
 /-- The kernel exponential is the original finite nilpotent exponential. -/
 theorem nilpotentUnitKernelExpEquiv_val (x : Multiplicative (RingHom.ker f)) :
-    (((nilpotentUnitKernelExpEquiv f hnil) x).1 : A) =
-      IsNilpotent.exp (Multiplicative.toAdd x).1 := rfl
+    (((nilpotentUnitKernelExpEquiv f hnil) x).val : A) =
+      IsNilpotent.exp (Multiplicative.toAdd x).val := rfl
 
 end SchemeTheory
 
@@ -52,9 +52,9 @@ def tensorKernelCoordinatesAddEquiv :
   toEquiv := tensorKernelCoordinatesEquiv bA bB f hleft hright
   map_add' a b := by
     funext i
-    change (Algebra.TensorProduct.basis S bA).repr (a.1 + b.1) (Sum.inl i) =
-      (Algebra.TensorProduct.basis S bA).repr a.1 (Sum.inl i) +
-        (Algebra.TensorProduct.basis S bA).repr b.1 (Sum.inl i)
+    change (Algebra.TensorProduct.basis S bA).repr (a.val + b.val) (Sum.inl i) =
+      (Algebra.TensorProduct.basis S bA).repr a.val (Sum.inl i) +
+        (Algebra.TensorProduct.basis S bA).repr b.val (Sum.inl i)
     rw [map_add]
     rfl
 
@@ -75,7 +75,7 @@ def nilpotentUnitExpCoordinatesEquiv :
 
 /-- The multiplicative coordinate map is the finite exponential in the original algebra. -/
 theorem nilpotentUnitExpCoordinatesEquiv_val (x : Multiplicative (Fin m → S)) :
-    ((nilpotentUnitExpCoordinatesEquiv bA bB f hleft hright hf hnil x).1 : S ⊗[R] A) =
+    ((nilpotentUnitExpCoordinatesEquiv bA bB f hleft hright hf hnil x).val : S ⊗[R] A) =
       IsNilpotent.exp (element bA (Sum.elim (Multiplicative.toAdd x) (fun _ => 0))) := rfl
 
 /-- Finite exponential coordinates are natural for arbitrary parameter-algebra maps. -/
@@ -87,9 +87,9 @@ theorem nilpotentUnitExpCoordinatesEquiv_naturality (g : S →ₐ[R] T)
   apply Subtype.ext
   apply Units.ext
   change ((nilpotentUnitExpCoordinatesEquiv bA bB f hleft hright hf hnil
-      (vectorMap m g x)).1 : T ⊗[R] A) =
+      (vectorMap m g x)).val : T ⊗[R] A) =
     Algebra.TensorProduct.map g (AlgHom.id R A)
-      ((nilpotentUnitExpCoordinatesEquiv bA bB f hleft hright hf hnil x).1 : S ⊗[R] A)
+      ((nilpotentUnitExpCoordinatesEquiv bA bB f hleft hright hf hnil x).val : S ⊗[R] A)
   rw [nilpotentUnitExpCoordinatesEquiv_val, nilpotentUnitExpCoordinatesEquiv_val]
   have hn : IsNilpotent (element bA (Sum.elim (Multiplicative.toAdd x) (fun _ => 0))) :=
     Ideal.isNilpotent_element_of_mem (tensorRestriction_ker_nilpotent f hf hnil)

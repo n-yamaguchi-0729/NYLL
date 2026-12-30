@@ -41,7 +41,7 @@ attribute [local instance] ClassFieldTower.ProP.continuousH1ZModModule
 /-- Pull a continuous degree-one character on `G / U` back along the quotient projection. -/
 def continuousH1InflationAddHom
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) G) :
-    ContinuousH1ZMod (p := p) (G := G ⧸ (U.1 : Subgroup G)) →+
+    ContinuousH1ZMod (p := p) (G := G ⧸ (U.val : Subgroup G)) →+
       ContinuousH1ZMod (p := p) (G := G) where
   toFun chi := h1OfCharacter
     ((characterOfH1 chi).comp (OpenNormalSubgroupInClass.quotientProj U))
@@ -56,14 +56,14 @@ def continuousH1InflationAddHom
 /-- Continuous degree-one inflation as a `ZMod p`-linear map. -/
 noncomputable def continuousH1InflationLinearMap
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) G) :
-    ContinuousH1ZMod (p := p) (G := G ⧸ (U.1 : Subgroup G)) →ₗ[ZMod p]
+    ContinuousH1ZMod (p := p) (G := G ⧸ (U.val : Subgroup G)) →ₗ[ZMod p]
       ContinuousH1ZMod (p := p) (G := G) :=
   (continuousH1InflationAddHom U).toZModLinearMap p
 
 @[simp]
 theorem continuousH1InflationLinearMap_apply
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) G)
-    (chi : ContinuousH1ZMod (p := p) (G := G ⧸ (U.1 : Subgroup G)))
+    (chi : ContinuousH1ZMod (p := p) (G := G ⧸ (U.val : Subgroup G)))
     (g : G) :
     continuousH1InflationLinearMap U chi (Additive.ofMul g) =
       chi (Additive.ofMul (OpenNormalSubgroupInClass.quotientProj U g)) :=
@@ -94,15 +94,15 @@ theorem continuousH1InflationLinearMap_injective
 /-- Inflated degree-one characters restrict trivially to the kernel of the quotient map. -/
 theorem continuousCharacterRestriction_continuousH1Inflation_eq_zero
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) G)
-    (chi : ContinuousH1ZMod (p := p) (G := G ⧸ (U.1 : Subgroup G))) :
+    (chi : ContinuousH1ZMod (p := p) (G := G ⧸ (U.val : Subgroup G))) :
     continuousCharacterRestrictionLinearMap U
         (continuousH1InflationLinearMap U chi) = 0 := by
   apply Subtype.ext
   ext n
   change (continuousH1InflationLinearMap U chi)
-    (Additive.ofMul (Additive.toMul n).1) = 0
+    (Additive.ofMul (Additive.toMul n).val) = 0
   rw [continuousH1InflationLinearMap_apply,
-    OpenNormalSubgroupInClass.quotientProj_eq_one_iff.mpr (Additive.toMul n).2]
+    OpenNormalSubgroupInClass.quotientProj_eq_one_iff.mpr (Additive.toMul n).property]
   exact chi.map_zero
 
 /-- The continuous degree-one inflation--restriction sequence is exact at ambient
@@ -118,17 +118,17 @@ theorem continuousH1Inflation_range_eq_characterRestriction_ker
     exact continuousCharacterRestriction_continuousH1Inflation_eq_zero U chi
   · intro hpsi
     rw [LinearMap.mem_ker] at hpsi
-    have hker : (U.1 : Subgroup G) ≤ (characterOfH1 psi).toMonoidHom.ker := by
+    have hker : (U.val : Subgroup G) ≤ (characterOfH1 psi).toMonoidHom.ker := by
       intro g hg
       have hvalue := congrArg
-        (fun chi : InvariantContinuousH1 U ↦ chi.1 (Additive.ofMul ⟨g, hg⟩)) hpsi
+        (fun chi : InvariantContinuousH1 U ↦ chi.val (Additive.ofMul ⟨g, hg⟩)) hpsi
       change psi (Additive.ofMul g) = 0 at hvalue
       change Multiplicative.ofAdd (psi (Additive.ofMul g)) = 1
       rw [hvalue]
       rfl
     let quotientCharacter :
-        G ⧸ (U.1 : Subgroup G) →ₜ* Multiplicative (ZMod p) :=
-      ProCGroups.QuotientGroup.liftₜ (U.1 : Subgroup G) (characterOfH1 psi) hker
+        G ⧸ (U.val : Subgroup G) →ₜ* Multiplicative (ZMod p) :=
+      ProCGroups.QuotientGroup.liftₜ (U.val : Subgroup G) (characterOfH1 psi) hker
     refine ⟨h1OfCharacter quotientCharacter, ?_⟩
     ext g
     change (continuousH1InflationLinearMap U (h1OfCharacter quotientCharacter))

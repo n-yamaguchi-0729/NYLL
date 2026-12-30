@@ -42,8 +42,8 @@ private theorem equivariant_of_faithful_comparison
     (φ : G ⟶ H) (f : P ⟶ Q)
     (ψ : G' ⟶ F.mapCommGrp.obj H) (f' : P' ⟶ F.obj Q)
     (hφ : F.mapCommGrp.map φ = b ≫ ψ) (hf : F.map f = p ≫ f') :
-    let _ : ModObj (F.mapCommGrp.obj G).X (F.obj P) := F.modObjObj G.X P
-    let _ : ModObj (F.mapCommGrp.obj H).X (F.obj Q) := F.modObjObj H.X Q
+    let _ : ModObj (F.mapCommGrp.obj G).X (F.obj P) := F.mapModObj G.X P
+    let _ : ModObj (F.mapCommGrp.obj H).X (F.obj Q) := F.mapModObj H.X Q
     (∀ (T : B) (g : T ⟶ (F.mapCommGrp.obj G).X) (x : T ⟶ F.obj P),
       (g • x) ≫ p = (g ≫ b.hom.hom.hom) • (x ≫ p)) →
     (∀ (T : B) (g : T ⟶ G'.X) (x : T ⟶ P'),
@@ -112,7 +112,7 @@ theorem abelOneMap_equivariantPair_of_scalarExtension
     let cL := baseChange K c L
     let DL := D.changeBaseOfIdentity (specMap K L)
     let HL := (GroupSchemes.baseChange (specMap K L)).obj H
-    let _ : ModObj HL.X (F.obj Q) := F.modObjObj H.X Q
+    let _ : ModObj HL.X (F.obj Q) := F.mapModObj H.X Q
     ∀ (φ : groupScheme c D ⟶ H) (f : picardOne c D ⟶ Q)
       (φL : groupScheme cL DL ⟶ HL) (fL : picardOne cL DL ⟶ F.obj Q),
       (GroupSchemes.baseChange (specMap K L)).map φ =
@@ -165,7 +165,7 @@ theorem existsUnique_equivariantPair_descends_finiteSeparable
     let cL := baseChange K c L
     let DL := D.changeBaseOfIdentity (specMap K L)
     let HL := (GroupSchemes.baseChange (specMap K L)).obj H
-    let _ : ModObj HL.X (F.obj Q) := F.modObjObj H.X Q
+    let _ : ModObj HL.X (F.obj Q) := F.mapModObj H.X Q
     ∀ (φL : groupScheme cL DL ⟶ HL) (fL : picardOne cL DL ⟶ F.obj Q),
       abelOneMap cL DL ≫ fL = modulusMapScalarExtension c D L Q q →
       (∀ (T : Over (Spec (CommRingCat.of L)))
@@ -206,7 +206,7 @@ theorem existsUnique_picardOneMapFromGeometricModulus_positive_unpointed
   have : Algebra.IsSeparable K E := hseparable
   let F := Over.pullback (specMap K E)
   let HE := (GroupSchemes.baseChange (specMap K E)).obj H
-  let _ : ModObj HE.X (F.obj Q) := F.modObjObj H.X Q
+  let _ : ModObj HE.X (F.obj Q) := F.mapModObj H.X Q
   obtain ⟨fgE, hfgE, _⟩ := hE
   obtain ⟨fg, hfg, _⟩ := existsUnique_equivariantPair_descends_finiteSeparable
     c D H Q q E hmod fgE.1 fgE.2 hfgE.1 hfgE.2

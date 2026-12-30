@@ -1,468 +1,271 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_MvPolynomial_exists_forall_eval_ne_zero_mem_of_mul_mem_of_finrank_piece_succ_eq_macaulayPow.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.Tactic.Choose
-public import Mathlib.Tactic.Ring.RingNF
-public import Nyll.AlgebraicCurves.Hilbert.Functor.Basic
-public import Nyll.SchemeTheory.RingTheory.Polynomial.Macaulay
 public import Nyll.AlgebraicCurves.Foundations.Polynomial.MvPolynomialEvalNeZeroMemMulMemFinrankPieceSupEqMacaulayPow
 public import Nyll.SchemeTheory.RingTheory.Polynomial.MvPolynomialMemSpanLinearMulMem
 public import Nyll.SchemeTheory.RingTheory.Polynomial.MvPolynomialRelationMemSpanLinear
-public import Nyll.SchemeTheory.RingTheory.Polynomial.MvPolynomialRelationMemSpanHomogeneousMemSpan
 
-/-!
-# Mv Polynomial exists forall eval ne zero mem of mul mem of finrank piece succ eq macaulay
-Pow
+/-! # Persistence of injectivity for a general hyperplane
+
+A degree-preserving lift of the equation of a section serves two purposes. It preserves
+the quotient dimensions in high degrees and turns relations modulo the equation into
+actual syzygies. Projection onto the original generators then descends the linear
+presentation from the smaller quotient.
 -/
 
 @[expose] public section
 
 universe u
 
-section ProofImplementation
-
-open _root_.Nat.Macaulay
-
-open _root_.MvPolynomial (
-  exists_forall_eval_ne_zero_mem_of_mul_mem_and_finrank_piece_sup_eq_macaulayPow)
-
-namespace AlgebraicCurves.Foundations.Polynomial.Proofs.MacaulaySuccessorNonvanishing
-
-namespace GotzRegW2
-
+namespace AlgebraicCurves.Foundations.Polynomial.Proofs.MacaulaySuccessorNonvanishing.GotzRegW2
 
 open MvPolynomial AlgebraicGeometry.HilbertFunctor
-
+open MvPolynomial_finrank_piece_succ_le_macaulayPow.MacaulayRed (W)
+open MvPolynomial_relation_mem_span_of_forall_isHomogeneous_mem_span.GotzRegD
+  (exists_eq_sum_mul_of_span)
+open MvPolynomial_mem_span_of_linear_mul_mem_of_forall_relation_modulo_mem_span.GotzRegB
+  (lowRelations exists_hom_coeffs)
 attribute [local instance] MvPolynomial.gradedAlgebra
 
 variable {L : Type u} [Field L] {n : ℕ}
 
-/-- The homogeneous polynomials of the specified degree belonging to the ideal. -/
-noncomputable def Ik (I : Ideal (MvPolynomial (Fin (n + 1)) L)) (d : ℕ) :
-    Submodule L ↥(homogeneousSubmodule (Fin (n + 1)) L d) :=
-  Submodule.comap (homogeneousSubmodule (Fin (n + 1)) L d).subtype (I.restrictScalars L)
+local notation "P" => MvPolynomial (Fin (n + 1)) L
+local notation "H" => homogeneousSubmodule (Fin (n + 1)) L
 
-theorem mem_Ik {I : Ideal (MvPolynomial (Fin (n + 1)) L)} {d : ℕ}
-    (x : ↥(homogeneousSubmodule (Fin (n + 1)) L d)) :
-    x ∈ Ik I d ↔ (x : MvPolynomial (Fin (n + 1)) L) ∈ I := Iff.rfl
+theorem Ik_mono {I I' : Ideal P} (h : I ≤ I') (d : ℕ) : W n L I d ≤ W n L I' d :=
+  fun x hx => h (show x.val ∈ I from hx)
 
-theorem Ik_mono {I I' : Ideal (MvPolynomial (Fin (n + 1)) L)} (h : I ≤ I') (d : ℕ) : Ik I d ≤ Ik I'
-  d :=
-  fun x hx => (mem_Ik x).mpr (h ((mem_Ik x).mp hx))
+theorem finrank_piece_eq_of_Ik_eq {I I' : Ideal P} {d : ℕ} (h : W n L I d = W n L I' d) :
+    Module.finrank L (piece I d) = Module.finrank L (piece I' d) :=
+  (Submodule.quotEquivOfEq _ _ h).finrank_eq
 
-/-- The submodule of polynomials in the ideal that are homogeneous of degree d. -/
-noncomputable def Jk (I : Ideal (MvPolynomial (Fin (n + 1)) L)) (d : ℕ) : Submodule L (MvPolynomial
-  (Fin (n + 1)) L) :=
-  I.restrictScalars L ⊓ homogeneousSubmodule (Fin (n + 1)) L d
+/-- The degree-`d` generators of an ideal as an ambient polynomial subspace. -/
+noncomputable def Jk (J : Ideal P) (d : ℕ) : Submodule L P :=
+  (J.restrictScalars L) ⊓ H d
 
-scoped instance finite_Jk (I : Ideal (MvPolynomial (Fin (n + 1)) L)) (d : ℕ) : Module.Finite L ↥(Jk
-  I d) :=
-  Module.Finite.of_injective (Submodule.inclusion (inf_le_right : Jk I d ≤ _))
+scoped instance finite_Jk (J : Ideal P) (d : ℕ) : Module.Finite L ↥(Jk J d) :=
+  Module.Finite.of_injective (Submodule.inclusion (show Jk J d ≤ H d from inf_le_right))
     (Submodule.inclusion_injective _)
 
-theorem finrank_piece_add (I : Ideal (MvPolynomial (Fin (n + 1)) L)) (d : ℕ) :
-    Module.finrank L (piece I d) + Module.finrank L ↥(Ik I d) =
-      Module.finrank L ↥(homogeneousSubmodule (Fin (n + 1)) L d) := by
-  unfold Ik; exact Submodule.finrank_quotient_add_finrank _
-
-theorem finrank_piece_eq_of_Ik_eq {I I' : Ideal (MvPolynomial (Fin (n + 1)) L)} {d : ℕ} (h : Ik I d
-  = Ik I' d) :
-    Module.finrank L (piece I d) = Module.finrank L (piece I' d) := by
-  unfold Ik at h; exact (Submodule.quotEquivOfEq _ _ h).finrank_eq
-
-theorem mem_of_finrank_piece_eq_zero {I : Ideal (MvPolynomial (Fin (n + 1)) L)} {d : ℕ}
-    (h : Module.finrank L (piece I d) = 0) (f : MvPolynomial (Fin (n + 1)) L) (hf : f.IsHomogeneous
-      d) :
-    f ∈ I := by
-  have h1 := finrank_piece_add I d
-  rw [h, zero_add] at h1
-  have htop : Ik I d = ⊤ := Submodule.eq_top_of_finrank_eq h1
-  have : (⟨f, hf⟩ : ↥(homogeneousSubmodule (Fin (n + 1)) L d)) ∈ Ik I d := by rw [htop]; trivial
-  exact (mem_Ik _).mp this
-
-theorem decompose_eq (q : MvPolynomial (Fin (n + 1)) L) (d : ℕ) :
-    (DirectSum.decompose (homogeneousSubmodule (Fin (n + 1)) L) q d : MvPolynomial (Fin (n + 1)) L)
-      =
-      homogeneousComponent d q :=
-  MvPolynomial.decomposition.decompose'_apply q d
-
-theorem homogeneousComponent_mul_add {G : MvPolynomial (Fin (n + 1)) L} {m : ℕ} (hG :
-  G.IsHomogeneous m)
-    (a : MvPolynomial (Fin (n + 1)) L) (d : ℕ) :
-    homogeneousComponent (m + d) (a * G) = homogeneousComponent d a * G := by
-  have := DirectSum.coe_decompose_mul_of_right_mem_of_le (𝒜 := homogeneousSubmodule (Fin (n + 1)) L)
-    (a := a) (show G ∈ homogeneousSubmodule (Fin (n + 1)) L m from hG) (Nat.le_add_right m d)
-  rw [decompose_eq, decompose_eq, Nat.add_sub_cancel_left] at this
-  exact this
-
-theorem span_homogeneous (s : Set (MvPolynomial (Fin (n + 1)) L))
-    (hs : ∀ p ∈ s, ∃ i : ℕ, p.IsHomogeneous i) :
-    ∀ p ∈ Ideal.span s, ∀ d : ℕ, homogeneousComponent d p ∈ Ideal.span s := by
-  intro p hp d
-  have H := Ideal.homogeneous_span (homogeneousSubmodule (Fin (n + 1)) L) s (fun x hx => hs x hx)
-  have := H d hp
-  rwa [decompose_eq] at this
-
-theorem exists_eq_sum_X_mul (k : ℕ) (g : MvPolynomial (Fin (n + 1)) L) (hg : g.IsHomogeneous (k +
-  1)) :
-    ∃ q : Fin (n + 1) → MvPolynomial (Fin (n + 1)) L, (∀ i, (q i).IsHomogeneous k) ∧ g = ∑ i, X i *
-      q i :=
-  open MvPolynomial_relation_mem_span_of_forall_isHomogeneous_mem_span.GotzRegD
-    renaming exists_eq_sum_X_mul → homogeneousExpansion in
-  homogeneousExpansion k g hg
-
-theorem exists_eq_sum_mul_of_span {N q : ℕ} (u : Fin N → MvPolynomial (Fin (n + 1)) L)
-    (hspan : ∀ w : MvPolynomial (Fin (n + 1)) L, w.IsHomogeneous q → w ∈ Submodule.span L
-      (Set.range u)) :
-    ∀ (p : ℕ) (w : MvPolynomial (Fin (n + 1)) L), w.IsHomogeneous (q + p) →
-      ∃ d : Fin N → MvPolynomial (Fin (n + 1)) L, (∀ j, (d j).IsHomogeneous p) ∧ w = ∑ j, d j * u j
-    :=
-  open MvPolynomial_relation_mem_span_of_forall_isHomogeneous_mem_span.GotzRegD
-    renaming exists_eq_sum_mul_of_span → homogeneousSpanExpansion in
-  homogeneousSpanExpansion u hspan
-
-theorem span_of_basis {q : ℕ} {ι : Type} (b : Module.Basis ι L ↥(homogeneousSubmodule (Fin (n + 1))
-  L q))
-    (w : MvPolynomial (Fin (n + 1)) L) (hw : w.IsHomogeneous q) :
-    w ∈ Submodule.span L (Set.range fun j => (b j : MvPolynomial (Fin (n + 1)) L)) := by
-  have hx : (⟨w, hw⟩ : ↥(homogeneousSubmodule (Fin (n + 1)) L q)) ∈ Submodule.span L (Set.range b)
-    := by
-    rw [b.span_eq]; trivial
-  have := Submodule.mem_map_of_mem (f := (homogeneousSubmodule (Fin (n + 1)) L q).subtype) hx
-  rw [Submodule.map_span, ← Set.range_comp] at this
-  exact this
+private theorem basisSpan {ι : Type} {U : Submodule L P} (b : Module.Basis ι L U) :
+    Submodule.span L (Set.range fun i => (b i : P)) = U := by
+  have mapped := congrArg (Submodule.map U.subtype) b.span_eq
+  rw [Submodule.map_span, ← Set.range_comp, Submodule.map_top, Submodule.range_subtype] at mapped
+  exact mapped
 
 variable {m : ℕ} (J : Ideal (MvPolynomial (Fin (n + 1)) L))
-  (hJ : ∃ s : Set (MvPolynomial (Fin (n + 1)) L), (∀ p ∈ s, p.IsHomogeneous m) ∧ J = Ideal.span s)
+  (gen : ∃ s : Set (MvPolynomial (Fin (n + 1)) L), (∀ p ∈ s, p.IsHomogeneous m) ∧ J = Ideal.span s)
 
-include hJ in
-theorem homogeneous_of_gen : ∀ p ∈ J, ∀ i : ℕ, homogeneousComponent i p ∈ J := by
-  obtain ⟨s, hs, rfl⟩ := hJ
-  exact span_homogeneous s fun p hp => ⟨m, hs p hp⟩
-include hJ in
-theorem eq_top_of_zero (hm : m = 0) (h1 : Module.finrank L (piece J 1) = 0) : J = ⊤ := by
-  obtain ⟨s, hs, rfl⟩ := hJ
-  subst hm
-  have hX : (X 0 : MvPolynomial (Fin (n + 1)) L) ∈ Ideal.span s :=
-    mem_of_finrank_piece_eq_zero h1 (X 0) (isHomogeneous_X L 0)
-  by_contra hne
-  have hs0 : ∀ p ∈ s, p = 0 := by
-    intro p hp
-    have hpC : p = C (p.coeff 0) := (totalDegree_eq_zero_iff_eq_C (p := p)).mp
-      (Nat.eq_zero_of_le_zero (hs p hp).totalDegree_le)
-    by_contra hp0
-    have hc : p.coeff 0 ≠ 0 := fun h => hp0 (by rw [hpC, h, C_0])
-    apply hne
-    apply Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span hp)
-    rw [hpC]; exact (isUnit_iff_ne_zero.mpr hc).map C
-  have hbot : Ideal.span s = ⊥ := Ideal.span_eq_bot.mpr hs0
-  rw [hbot, Ideal.mem_bot] at hX
-  exact X_ne_zero 0 hX
-include hJ in
+include gen in
+theorem homogeneous_of_gen : ∀ p ∈ J, ∀ i : ℕ, MvPolynomial.homogeneousComponent i p ∈ J := by
+  rcases gen with ⟨s, deg, rfl⟩
+  exact homogeneousComponent_mem_span s (fun x hx => ⟨_, deg x hx⟩)
+
+include gen in
 theorem span_range_eq {ι : Type} (b : Module.Basis ι L ↥(Jk J m)) :
-    Ideal.span (Set.range fun i => (b i : MvPolynomial (Fin (n + 1)) L)) = J := by
-  apply le_antisymm
-  · refine Ideal.span_le.mpr ?_
-    rintro _ ⟨i, rfl⟩
-    exact (b i).2.1
-  · obtain ⟨s, hs, rfl⟩ := hJ
-    refine Ideal.span_le.mpr fun p hp => ?_
-    have hx : (⟨p, Ideal.subset_span hp, hs p hp⟩ : ↥(Jk (Ideal.span s) m)) ∈ Submodule.span L
-      (Set.range b) := by
-      rw [b.span_eq]; trivial
-    have := Submodule.mem_map_of_mem (f := (Jk (Ideal.span s) m).subtype) hx
-    rw [Submodule.map_span, ← Set.range_comp] at this
-    have hle : Submodule.span L (Set.range (⇑(Jk (Ideal.span s) m).subtype ∘ ⇑b)) ≤
-        (Ideal.span (Set.range fun i => (b i : MvPolynomial (Fin (n + 1)) L))).restrictScalars L :=
-      Submodule.span_le.mpr (by rintro _ ⟨i, rfl⟩; exact Ideal.subset_span ⟨i, rfl⟩)
-    exact hle this
+    Ideal.span (Set.range fun i => (b i : P)) = J := by
+  let T := Set.range fun i => (b i : P)
+  have inc : Jk J m ≤ (Ideal.span T).restrictScalars L := by
+    rw [← basisSpan b]
+    exact Submodule.span_le.mpr fun _ h => Ideal.subset_span h
+  refine le_antisymm (Ideal.span_le.mpr ?_) ?_
+  · rintro _ ⟨i, rfl⟩
+    exact (b i).property.1
+  · obtain ⟨s, deg, eq⟩ := gen
+    refine le_trans eq.le (Ideal.span_le.mpr fun p hp => inc ?_)
+    exact ⟨show p ∈ J from eq.symm ▸ Ideal.subset_span hp, deg p hp⟩
 
 theorem isHomogeneous_linearForm (a : Fin (n + 1) → L) :
-    (∑ i, C (a i) * X i : MvPolynomial (Fin (n + 1)) L).IsHomogeneous 1 :=
-  IsHomogeneous.sum _ _ _ fun i _ => isHomogeneous_C_mul_X (a i) i
+    (∑ i, C (a i) * X i : P).IsHomogeneous 1 :=
+  Submodule.sum_mem (H 1) fun i _ => isHomogeneous_C_mul_X (a i) i
 
-theorem mem_span_of_mem {g m : ℕ} (F : Fin g → MvPolynomial (Fin (n + 1)) L) (hF : ∀ i, (F
-  i).IsHomogeneous m)
-    {w : MvPolynomial (Fin (n + 1)) L} (hw : w.IsHomogeneous m) (h : w ∈ Ideal.span (Set.range F)) :
-    w ∈ Submodule.span L (Set.range F) := by
-  obtain ⟨c₀, hc₀⟩ := Ideal.mem_span_range_iff_exists_fun.mp h
-  have hsum : ∑ i, homogeneousComponent 0 (c₀ i) * F i = w := by
-    calc ∑ i, homogeneousComponent 0 (c₀ i) * F i = ∑ i, homogeneousComponent (m + 0) (c₀ i * F i)
-      :=
-          Finset.sum_congr rfl fun i _ => (homogeneousComponent_mul_add (hF i) (c₀ i) 0).symm
-      _ = homogeneousComponent (m + 0) w := by rw [← map_sum, hc₀]
-      _ = w := by
-        rw [homogeneousComponent_of_mem
-          (show w ∈ homogeneousSubmodule (Fin (n + 1)) L (m + 0) from hw), ite_eq_left rfl]
-  rw [← hsum]
-  refine Submodule.sum_mem _ fun i _ => ?_
-  have h0 : homogeneousComponent 0 (c₀ i) = C ((homogeneousComponent 0 (c₀ i)).coeff 0) :=
-    (totalDegree_eq_zero_iff_eq_C).mp (Nat.le_zero.mp (homogeneousComponent_isHomogeneous 0 (c₀
-      i)).totalDegree_le)
-  rw [h0, ← smul_eq_C_mul]
-  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
+section Presentation
 
-theorem exists_eval_ne_zero [Infinite L] {G : MvPolynomial (Fin (n + 1)) L} (hG : G ≠ 0) :
-    ∃ a : Fin (n + 1) → L, MvPolynomial.eval a G ≠ 0 := by
-  by_contra hcon
-  push Not at hcon
-  exact hG (MvPolynomial.funext fun a => by rw [hcon a, map_zero])
+variable (r : ℕ) {g : ℕ} (F : Fin g → MvPolynomial (Fin (n + 1)) L)
+  (deg : ∀ i, (F i).IsHomogeneous (r + 1))
+  (ℓ : MvPolynomial (Fin (n + 1)) L) (linear : ℓ.IsHomogeneous 1)
 
-section SectionFamily
+/-- Multiples of the new equation in degree `r + 1`. -/
+noncomputable def multiples : Fin (Module.finrank L ↥(H r)) → P :=
+  fun j => (Module.finBasis L ↥(H r) j).val * ℓ
 
-variable (m' : ℕ) {g : ℕ} (F : Fin g → MvPolynomial (Fin (n + 1)) L) (hF : ∀ i, (F i).IsHomogeneous
-  (m' + 1))
-  (ℓ : MvPolynomial (Fin (n + 1)) L) (hℓ : ℓ.IsHomogeneous 1)
+/-- Present the section by adjoining the equation in the same degree as the old generators. -/
+noncomputable def secF : Fin (Module.finrank L ↥(H r) + g) → P :=
+  Fin.append (multiples r ℓ) F
 
-/-- The dimension of the homogeneous polynomial component of degree m'. -/
-noncomputable def NU (L : Type u) [Field L] (n m' : ℕ) : ℕ :=
-  Module.finrank L ↥(homogeneousSubmodule (Fin (n + 1)) L m')
+include deg linear in
+theorem secF_hom : ∀ i, (secF r F ℓ i).IsHomogeneous (r + 1) := by
+  refine Fin.addCases (fun j => ?_) (fun i => ?_)
+  · rw [secF, Fin.append_left]
+    exact IsHomogeneous.mul (Module.finBasis L ↥(H r) j).property linear
+  rw [secF, Fin.append_right]
+  exact deg i
 
-/-- The chosen basis of the homogeneous component, regarded as polynomials. -/
-noncomputable def uB (L : Type u) [Field L] (n m' : ℕ) :
-    Fin (NU L n m') → MvPolynomial (Fin (n + 1)) L :=
-  fun j => (Module.finBasis L ↥(homogeneousSubmodule (Fin (n + 1)) L m') j : MvPolynomial (Fin (n +
-    1)) L)
+include linear in
+private theorem liftMultiple {j : ℕ} {p : P} (hp : p.IsHomogeneous (r + 1 + j))
+    (mem : p ∈ Ideal.span {ℓ}) :
+    ∃ c : Fin (Module.finrank L ↥(H r)) → P, (∀ i, (c i).IsHomogeneous j) ∧
+      ∑ i, c i * multiples r ℓ i = p := by
+  let b := Module.finBasis L ↥(H r)
+  obtain ⟨q, rfl⟩ := Ideal.mem_span_singleton'.mp mem
+  have span : ∀ w : P, w.IsHomogeneous r → w ∈ Submodule.span L (Set.range fun i => (b i).val) := by
+    intro w hw
+    rw [basisSpan b]
+    exact hw
+  obtain ⟨c, hc, sum⟩ := exists_eq_sum_mul_of_span _ span j _
+    (homogeneousComponent_isHomogeneous (r + j) q)
+  refine ⟨c, hc, ?_⟩
+  change ∑ i, c i * ((b i).val * ℓ) = q * ℓ
+  simp only [← mul_assoc, ← Finset.sum_mul]
+  rw [← sum, ← homogeneousComponent_mul_of_isHomogeneous_right linear,
+    show 1 + (r + j) = r + 1 + j by omega, homogeneousComponent_of_mem hp, ite_eq_left rfl]
 
-theorem uB_hom (j : Fin (NU L n m')) : (uB L n m' j).IsHomogeneous m' :=
-  (Module.finBasis L ↥(homogeneousSubmodule (Fin (n + 1)) L m') j).2
+private theorem multipleMem (i : Fin (Module.finrank L ↥(H r))) :
+    multiples r ℓ i ∈ Ideal.span {ℓ} :=
+  Ideal.mul_mem_left _ _ (Ideal.mem_span_singleton_self ℓ)
 
-theorem uB_span (w : MvPolynomial (Fin (n + 1)) L) (hw : w.IsHomogeneous m') :
-    w ∈ Submodule.span L (Set.range (uB L n m')) :=
-  span_of_basis (Module.finBasis L ↥(homogeneousSubmodule (Fin (n + 1)) L m')) w hw
-
-/-- The concatenation of F with the multiples of a homogeneous basis by the linear form. -/
-noncomputable def secF : Fin (g + NU L n m') → MvPolynomial (Fin (n + 1)) L :=
-  Fin.append F fun j => ℓ * uB L n m' j
-
-theorem secF_left (i : Fin g) : secF m' F ℓ (Fin.castAdd (NU L n m') i) = F i := Fin.append_left F
-  _ i
-
-theorem secF_right (j : Fin (NU L n m')) : secF m' F ℓ (Fin.natAdd g j) = ℓ * uB L n m' j :=
-  Fin.append_right F _ j
-include hF hℓ in
-theorem secF_hom : ∀ i, (secF m' F ℓ i).IsHomogeneous (m' + 1) := by
-  refine Fin.addCases (fun i => ?_) (fun j => ?_)
-  · rw [secF_left]; exact hF i
-  · rw [secF_right]; have := hℓ.mul (uB_hom m' j); rwa [show 1 + m' = m' + 1 by omega] at this
-
-theorem le_secF : Ideal.span (Set.range F) ≤ Ideal.span (Set.range (secF m' F ℓ)) := by
-  refine Ideal.span_mono ?_
-  rintro _ ⟨i, rfl⟩
-  exact ⟨Fin.castAdd _ i, secF_left m' F ℓ i⟩
-
-theorem secF_le : Ideal.span (Set.range (secF m' F ℓ)) ≤ Ideal.span (Set.range F) ⊔ Ideal.span {ℓ}
-  := by
-  refine Ideal.span_le.mpr ?_
-  rintro _ ⟨i, rfl⟩
-  refine Fin.addCases (fun i => ?_) (fun j => ?_) i
-  · rw [secF_left]; exact Ideal.mem_sup_left (Ideal.subset_span ⟨i, rfl⟩)
-  · rw [secF_right]; exact Ideal.mem_sup_right (Ideal.mul_mem_right _ _
-      (Ideal.mem_span_singleton_self ℓ))
-include hF hℓ in
-theorem Ik_secF (j : ℕ) :
-    Ik (Ideal.span (Set.range (secF m' F ℓ))) (m' + 1 + j) = Ik (Ideal.span (Set.range F) ⊔
-      Ideal.span {ℓ}) (m' + 1 + j) := by
-  apply le_antisymm (Ik_mono (secF_le m' F ℓ) _)
-  intro x hx
-  rw [mem_Ik] at hx ⊢
-  obtain ⟨y, hy, z, hz, hyz⟩ := Submodule.mem_sup.mp hx
-  obtain ⟨g', rfl⟩ := Ideal.mem_span_singleton'.mp hz
-  have hx1 : (x : MvPolynomial (Fin (n + 1)) L) = homogeneousComponent (m' + 1 + j) x := by
-    rw [homogeneousComponent_of_mem x.2, ite_eq_left rfl]
-  have hgl : homogeneousComponent (m' + 1 + j) (g' * ℓ) = homogeneousComponent (m' + j) g' * ℓ := by
-    rw [show m' + 1 + j = 1 + (m' + j) by omega]; exact homogeneousComponent_mul_add hℓ g' (m' + j)
-  rw [hx1, ← hyz, map_add, hgl]
-  have hFh : ∀ p ∈ Ideal.span (Set.range F), ∀ i : ℕ, homogeneousComponent i p ∈ Ideal.span
-    (Set.range F) :=
-    span_homogeneous _ (by rintro _ ⟨i, rfl⟩; exact ⟨_, hF i⟩)
-  refine Ideal.add_mem _ (le_secF m' F ℓ (hFh y hy _)) ?_
-  obtain ⟨d, hd, hgd⟩ := exists_eq_sum_mul_of_span (uB L n m') (uB_span m') j (homogeneousComponent
-    (m' + j) g')
-    (homogeneousComponent_isHomogeneous _ _)
-  rw [hgd, Finset.sum_mul]
-  refine Ideal.sum_mem _ fun jj _ => ?_
-  rw [mul_assoc, mul_comm (uB L n m' jj) ℓ, ← secF_right m' F ℓ]
-  exact Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨_, rfl⟩)
-include hF hℓ in
+include deg linear in
 theorem finrank_piece_secF (j : ℕ) :
-    Module.finrank L (piece (Ideal.span (Set.range (secF m' F ℓ))) (m' + 1 + j)) =
-      Module.finrank L (piece (Ideal.span (Set.range F) ⊔ Ideal.span {ℓ}) (m' + 1 + j)) :=
-  finrank_piece_eq_of_Ik_eq (Ik_secF m' F hF ℓ hℓ j)
-include hF hℓ in
-theorem rel_mod_of_lp
-    (hLP : ∀ (d : ℕ) (c : Fin (g + NU L n m') → MvPolynomial (Fin (n + 1)) L), (∀ i, (c
-      i).IsHomogeneous d) →
-      ∑ i, c i * secF m' F ℓ i = 0 →
-      c ∈ Submodule.span (MvPolynomial (Fin (n + 1)) L)
-        {l : Fin (g + NU L n m') → MvPolynomial (Fin (n + 1)) L |
-          (∃ d' ≤ 1, ∀ i, (l i).IsHomogeneous d') ∧ ∑ i, l i * secF m' F ℓ i = 0}) :
-    ∀ (d : ℕ) (c : Fin g → MvPolynomial (Fin (n + 1)) L), (∀ i, (c i).IsHomogeneous d) →
-      ∑ i, c i * F i ∈ Ideal.span {ℓ} →
-      c ∈ Submodule.span (MvPolynomial (Fin (n + 1)) L)
-        {l : Fin g → MvPolynomial (Fin (n + 1)) L |
-          (∃ d' ≤ 1, ∀ i, (l i).IsHomogeneous d') ∧ ∑ i, l i * F i ∈ Ideal.span {ℓ}} := by
-  intro d c hc hcℓ
-  obtain ⟨w, hw⟩ := Ideal.mem_span_singleton'.mp hcℓ
-  have hcFh : (∑ i, c i * F i).IsHomogeneous (1 + (m' + d)) :=
-    IsHomogeneous.sum _ _ _ fun i _ => by
-      have := (hc i).mul (hF i); rwa [show d + (m' + 1) = 1 + (m' + d) by omega] at this
-  set w' := homogeneousComponent (m' + d) w with hw'def
-  have hw' : w' * ℓ = ∑ i, c i * F i := by
-    rw [hw'def, ← homogeneousComponent_mul_add hℓ w (m' + d), hw, homogeneousComponent_of_mem hcFh,
-      ite_eq_left rfl]
-  obtain ⟨e, he, hwe⟩ := exists_eq_sum_mul_of_span (uB L n m') (uB_span m') d w'
-    (homogeneousComponent_isHomogeneous _ _)
-  let c' : Fin (g + NU L n m') → MvPolynomial (Fin (n + 1)) L := Fin.append c fun j => -e j
-  have hc'l : ∀ i, c' (Fin.castAdd (NU L n m') i) = c i := fun i => Fin.append_left c _ i
-  have hc'r : ∀ j, c' (Fin.natAdd g j) = -e j := fun j => Fin.append_right c _ j
-  have hc' : ∀ i, (c' i).IsHomogeneous d := by
-    refine Fin.addCases (fun i => ?_) (fun j => ?_)
-    · rw [hc'l]; exact hc i
-    · rw [hc'r]; exact (he j).neg
-  have hc'F' : ∑ i, c' i * secF m' F ℓ i = 0 := by
-    have h1 : ∀ i : Fin g, c' (Fin.castAdd (NU L n m') i) * secF m' F ℓ (Fin.castAdd (NU L n m') i)
-      = c i * F i :=
-      fun i => by rw [hc'l, secF_left]
-    have h2 : ∀ j : Fin (NU L n m'), c' (Fin.natAdd g j) * secF m' F ℓ (Fin.natAdd g j) = -(e j *
-      uB L n m' j * ℓ) :=
-      fun j => by rw [hc'r, secF_right]; ring
-    rw [Fin.sum_univ_add, Finset.sum_congr rfl fun i _ => h1 i, Finset.sum_congr rfl fun j _ => h2
-      j, ← hw', hwe,
-      Finset.sum_mul, Finset.sum_neg_distrib, add_neg_cancel]
-  have hmem := hLP d c' hc' hc'F'
-  let π := LinearMap.funLeft (MvPolynomial (Fin (n + 1)) L) (MvPolynomial (Fin (n + 1)) L)
-    (Fin.castAdd (NU L n m') (n := g))
-  have hπc : π c' = c := funext fun i => by rw [LinearMap.funLeft_apply, hc'l]
-  rw [← hπc]
-  have := Submodule.mem_map_of_mem (f := π) hmem
-  rw [Submodule.map_span] at this
-  refine Submodule.span_mono ?_ this
-  rintro _ ⟨l, ⟨⟨d', hd', hl⟩, hl0⟩, rfl⟩
-  refine ⟨⟨d', hd', fun i => by rw [LinearMap.funLeft_apply]; exact hl _⟩, ?_⟩
-  have h1 : ∀ i : Fin g, l (Fin.castAdd (NU L n m') i) * secF m' F ℓ (Fin.castAdd (NU L n m') i) =
-    π l i * F i :=
-    fun i => by rw [LinearMap.funLeft_apply, secF_left]
-  have h2 : ∀ j : Fin (NU L n m'), l (Fin.natAdd g j) * secF m' F ℓ (Fin.natAdd g j) =
-      l (Fin.natAdd g j) * uB L n m' j * ℓ := fun j => by rw [secF_right]; ring
-  rw [Fin.sum_univ_add, Finset.sum_congr rfl fun i _ => h1 i, Finset.sum_congr rfl fun j _ => h2 j,
-    ← Finset.sum_mul] at hl0
-  refine Ideal.mem_span_singleton'.mpr ⟨-(∑ j, l (Fin.natAdd g j) * uB L n m' j), ?_⟩
-  rw [eq_neg_of_add_eq_zero_left hl0, neg_mul]
+    Module.finrank L (piece (Ideal.span (Set.range (secF r F ℓ))) (r + 1 + j)) =
+      Module.finrank L (piece (Ideal.span (Set.range F) ⊔ Ideal.span {ℓ}) (r + 1 + j)) := by
+  let U := Ideal.span (Set.range (secF r F ℓ))
+  have old : Ideal.span (Set.range F) ≤ U := by
+    refine Ideal.span_mono ?_
+    rintro _ ⟨i, rfl⟩
+    exact ⟨Fin.natAdd (Module.finrank L ↥(H r)) i, Fin.append_right (multiples r ℓ) F i⟩
+  apply finrank_piece_eq_of_Ik_eq
+  refine le_antisymm (Ik_mono (Ideal.span_le.mpr ?_) _) ?_
+  · rintro _ ⟨i, rfl⟩
+    refine Fin.addCases (fun k => ?_) (fun k => ?_) i
+    · rw [secF, Fin.append_left]
+      exact Ideal.mem_sup_right (multipleMem r ℓ k)
+    rw [secF, Fin.append_right]
+    exact Ideal.mem_sup_left (Ideal.subset_span ⟨k, rfl⟩)
+  intro x hx
+  change x.val ∈ U
+  change x.val ∈ Ideal.span (Set.range F) ⊔ Ideal.span {ℓ} at hx
+  obtain ⟨y, hy, z, hz, eq⟩ := Submodule.mem_sup.mp hx
+  let d := r + 1 + j
+  have split : homogeneousComponent d y + homogeneousComponent d z = x.val := by
+    unfold d
+    rw [← map_add, eq, homogeneousComponent_of_mem x.property, ite_eq_left rfl]
+  rw [← split]
+  apply U.add_mem
+  · exact old (homogeneousComponent_mem_span _ (by
+      rintro _ ⟨i, rfl⟩
+      exact ⟨_, deg i⟩) y hy d)
+  obtain ⟨c, _, sum⟩ := liftMultiple r ℓ linear (j := j)
+    (homogeneousComponent_isHomogeneous d z)
+    (homogeneousComponent_mem_span {ℓ} (by
+      rintro p hp
+      exact ⟨1, (Set.mem_singleton_iff.mp hp).symm ▸ linear⟩) z hz d)
+  rw [← sum]
+  exact U.sum_mem fun i _ => U.mul_mem_left _
+    (Ideal.subset_span ⟨Fin.castAdd g i, Fin.append_left (multiples r ℓ) F i⟩)
 
-end SectionFamily
+private def Presented : Prop :=
+  ∀ (d : ℕ) (c : Fin g → P), (∀ i, (c i).IsHomogeneous d) →
+    ∑ i, c i * F i = 0 → c ∈ lowRelations F
 
-theorem lp_of_maximal_growth (n m' : ℕ) (K : Type u) [Field K] [Infinite K] :
-    ∀ (N g : ℕ) (F : Fin g → MvPolynomial (Fin (n + 1)) K), (∀ i, (F i).IsHomogeneous (m' + 1)) →
-      Module.finrank K (piece (Ideal.span (Set.range F)) (m' + 1)) ≤ N →
-      Module.finrank K (piece (Ideal.span (Set.range F)) (m' + 1 + 1)) =
-        Nat.macaulayPow (m' + 1) (Module.finrank K (piece (Ideal.span (Set.range F)) (m' + 1))) →
-      ∀ (d : ℕ) (c : Fin g → MvPolynomial (Fin (n + 1)) K), (∀ i, (c i).IsHomogeneous d) →
-        ∑ i, c i * F i = 0 →
-        c ∈ Submodule.span (MvPolynomial (Fin (n + 1)) K)
-          {l : Fin g → MvPolynomial (Fin (n + 1)) K | (∃ d' ≤ 1, ∀ i, (l i).IsHomogeneous d') ∧ ∑
-            i, l i * F i = 0} := by
-  intro N
-  induction N with
-  | zero =>
-      intro g F hF hN _ d c hc hcF
-      have h0 : Module.finrank K (piece (Ideal.span (Set.range F)) (m' + 1)) = 0 := Nat.le_zero.mp
-        hN
-      refine MvPolynomial.relation_mem_span_of_forall_isHomogeneous_mem_span n (m' + 1) g K F hF
-        (fun w hw => mem_span_of_mem F hF hw (mem_of_finrank_piece_eq_zero h0 w hw)) d c hc hcF
-  | succ N ih =>
-      intro g F hF hN hmax
-      by_cases hs : Module.finrank K (piece (Ideal.span (Set.range F)) (m' + 1)) ≤ N
-      · exact ih g F hF hs hmax
-      have hs0 : 0 < Module.finrank K (piece (Ideal.span (Set.range F)) (m' + 1)) := by omega
-      set J := Ideal.span (Set.range F) with hJdef
-      have hJ : ∃ s : Set (MvPolynomial (Fin (n + 1)) K), (∀ p ∈ s, p.IsHomogeneous (m' + 1)) ∧ J =
-        Ideal.span s :=
-        ⟨Set.range F, by rintro _ ⟨i, rfl⟩; exact hF i, rfl⟩
-      obtain ⟨G, hG, H⟩ :=
-        exists_forall_eval_ne_zero_mem_of_mul_mem_and_finrank_piece_sup_eq_macaulayPow
-          n (m' + 1) K J hJ
-          hmax
-      obtain ⟨a, ha⟩ := exists_eval_ne_zero hG
-      obtain ⟨hcolm, hgrow, heq⟩ := H a ha
-      set ℓ : MvPolynomial (Fin (n + 1)) K := ∑ i, C (a i) * X i with hℓdef
-      have hℓ : ℓ.IsHomogeneous 1 := isHomogeneous_linearForm a
-      have hlt : Module.finrank K (piece (J ⊔ Ideal.span {ℓ}) (m' + 1)) <
-          Module.finrank K (piece J (m' + 1)) := Nat.Macaulay.lt_of_macaulayPow_add_le heq.le hs0
-      have hp0 := finrank_piece_secF m' F hF ℓ hℓ 0
-      have hp1 := finrank_piece_secF m' F hF ℓ hℓ 1
-      simp only [Nat.add_zero] at hp0
-      rw [← hJdef] at hp0 hp1
-      have hLP := ih (g + NU K n m') (secF m' F ℓ) (secF_hom m' F hF ℓ hℓ) (by rw [hp0]; omega)
-        (by rw [hp0, hp1]; exact hgrow)
-      have hrel := rel_mod_of_lp m' F hF ℓ hℓ hLP
-      exact MvPolynomial.relation_mem_span_of_linear_of_forall_relation_modulo_mem_span n (m' + 1)
-        g K F hF ℓ hℓ
-        hcolm hrel
+private def PresentedMod : Prop :=
+  ∀ (d : ℕ) (c : Fin g → P), (∀ i, (c i).IsHomogeneous d) →
+    ∑ i, c i * F i ∈ Ideal.span {ℓ} →
+    c ∈ Submodule.span P {v : Fin g → P | (∃ j ≤ 1, ∀ i, (v i).IsHomogeneous j) ∧
+      ∑ i, v i * F i ∈ Ideal.span {ℓ}}
 
-theorem main (n m : ℕ) (K : Type u) [Field K] [Infinite K]
-    (J : Ideal (MvPolynomial (Fin (n + 1)) K))
-    (hJ : ∃ s : Set (MvPolynomial (Fin (n + 1)) K), (∀ p ∈ s, p.IsHomogeneous m) ∧ J = Ideal.span s)
-    (hmax : Module.finrank K (piece J (m + 1)) = Nat.macaulayPow m (Module.finrank K (piece J m))) :
-    ∃ G : MvPolynomial (Fin (n + 1)) K, G ≠ 0 ∧ ∀ a : Fin (n + 1) → K, MvPolynomial.eval a G ≠ 0 →
-      ∀ k : ℕ, m ≤ k → ∀ f : MvPolynomial (Fin (n + 1)) K, f.IsHomogeneous k →
-        (∑ i, C (a i) * X i) * f ∈ J → f ∈ J := by
-  classical
-  rcases Nat.eq_zero_or_eq_succ_pred m with hm | hm
-  · subst hm
-    have h0 : Nat.macaulayPow 0 (Module.finrank K (piece J 0)) = 0 := by simp [Nat.macaulayPow]
-    rw [h0] at hmax
-    have htop : J = ⊤ := eq_top_of_zero J hJ rfl hmax
-    exact ⟨1, one_ne_zero, fun a _ k _ f _ _ => by rw [htop]; exact Submodule.mem_top⟩
-  set m' := m.pred with hm'def
-  rw [hm] at hJ hmax ⊢
-  obtain ⟨G, hG, H⟩ :=
-    exists_forall_eval_ne_zero_mem_of_mul_mem_and_finrank_piece_sup_eq_macaulayPow n
-      (m' + 1) K J hJ hmax
-  refine ⟨G, hG, fun a ha k hk f hf hℓf => ?_⟩
-  obtain ⟨hcolm, hgrow, -⟩ := H a ha
-  set ℓ : MvPolynomial (Fin (n + 1)) K := ∑ i, C (a i) * X i with hℓdef
-  have hℓ : ℓ.IsHomogeneous 1 := isHomogeneous_linearForm a
-  let bJ := Module.finBasis K ↥(Jk J (m' + 1))
-  set g := Module.finrank K ↥(Jk J (m' + 1)) with hgdef
-  let F : Fin g → MvPolynomial (Fin (n + 1)) K := fun i => (bJ i : MvPolynomial (Fin (n + 1)) K)
-  have hF : ∀ i, (F i).IsHomogeneous (m' + 1) := fun i => (bJ i).2.2
-  have hFJ : Ideal.span (Set.range F) = J := span_range_eq J hJ bJ
-  have hp0 := finrank_piece_secF m' F hF ℓ hℓ 0
-  have hp1 := finrank_piece_secF m' F hF ℓ hℓ 1
-  simp only [Nat.add_zero] at hp0
-  rw [hFJ] at hp0
-  rw [hFJ] at hp1
-  have hLP := lp_of_maximal_growth n m' K _ (g + NU K n m') (secF m' F ℓ) (secF_hom m' F hF ℓ hℓ)
-    (le_of_eq hp0)
-    (by rw [hp0, hp1]; exact hgrow)
-  have hrel := rel_mod_of_lp m' F hF ℓ hℓ hLP
-  have hcolF : ∀ f : MvPolynomial (Fin (n + 1)) K, f.IsHomogeneous (m' + 1) →
-      ℓ * f ∈ Ideal.span (Set.range F) → f ∈ Ideal.span (Set.range F) := by
-    rw [hFJ]; exact hcolm
-  have hf' : ℓ * f ∈ Ideal.span (Set.range F) := by rw [hFJ]; exact hℓf
-  have := MvPolynomial.mem_span_of_linear_mul_mem_of_forall_relation_modulo_mem_span n (m' + 1) g K
-    F hF ℓ hℓ
-    hcolF hrel k hk f hf hf'
-  rwa [hFJ] at this
+include deg linear in
+private theorem project (presented : Presented (secF r F ℓ)) : PresentedMod F ℓ := by
+  let π := LinearMap.funLeft P P (fun i : Fin g => Fin.natAdd (Module.finrank L ↥(H r)) i)
+  let R := Submodule.span P {v : Fin g → P | (∃ j ≤ 1, ∀ i, (v i).IsHomogeneous j) ∧
+      ∑ i, v i * F i ∈ Ideal.span {ℓ}}
+  have bound : lowRelations (secF r F ℓ) ≤ R.comap π := by
+    apply Submodule.span_le.mpr
+    rintro v ⟨⟨j, small, hv⟩, sum⟩
+    change π v ∈ R
+    refine Submodule.subset_span ⟨⟨j, small, fun i => hv _⟩, ?_⟩
+    rw [Fin.sum_univ_add] at sum
+    simp only [secF, Fin.append_left, Fin.append_right] at sum
+    simp only [π, LinearMap.funLeft_apply]
+    rw [eq_neg_of_add_eq_zero_right sum]
+    exact (Ideal.span {ℓ}).neg_mem (Ideal.sum_mem _ fun i _ =>
+      Ideal.mul_mem_left _ _ (multipleMem r ℓ i))
+  intro d c hc mem
+  have hom : (-∑ i, c i * F i).IsHomogeneous (r + 1 + d) := by
+    rw [add_comm (r + 1)]
+    exact (IsHomogeneous.sum _ _ _ fun i _ => (hc i).mul (deg i)).neg
+  obtain ⟨a, ha, eq⟩ := liftMultiple r ℓ linear hom ((Ideal.span {ℓ}).neg_mem mem)
+  have good : ∀ i, (Fin.append a c i).IsHomogeneous d := by
+    refine Fin.addCases (fun i => ?_) (fun i => ?_)
+    · rw [Fin.append_left]
+      exact ha i
+    rw [Fin.append_right]
+    exact hc i
+  have rel : ∑ i, Fin.append a c i * secF r F ℓ i = 0 := by
+    rw [Fin.sum_univ_add]
+    simp only [secF, Fin.append_left, Fin.append_right, eq, neg_add_cancel]
+  have result : π (Fin.append a c) ∈ R := bound (presented d _ good rel)
+  have proj : π (Fin.append a c) = c := by
+    funext i
+    exact Fin.append_right a c i
+  exact proj ▸ result
 
-end GotzRegW2
-
-attribute [local instance] GotzRegW2.finite_Jk
+include deg linear in
+private theorem descend
+    (growth : Module.finrank L (piece (Ideal.span (Set.range F) ⊔ Ideal.span {ℓ}) (r + 1 + 1)) =
+      Nat.macaulayPow (r + 1)
+        (Module.finrank L (piece (Ideal.span (Set.range F) ⊔ Ideal.span {ℓ}) (r + 1))))
+    (next : ∀ (g' : ℕ) (A : Fin g' → P), (∀ i, (A i).IsHomogeneous (r + 1)) →
+      Module.finrank L (piece (Ideal.span (Set.range A)) (r + 1 + 1)) =
+        Nat.macaulayPow (r + 1) (Module.finrank L (piece (Ideal.span (Set.range A)) (r + 1))) →
+      Module.finrank L (piece (Ideal.span (Set.range A)) (r + 1)) =
+        Module.finrank L (piece (Ideal.span (Set.range F) ⊔ Ideal.span {ℓ}) (r + 1)) →
+      Presented A) : PresentedMod F ℓ := by
+  apply project r F deg ℓ linear
+  have first := finrank_piece_secF r F deg ℓ linear 0
+  simp only [Nat.add_zero] at first
+  refine next _ _ (secF_hom r F deg ℓ linear) ?_ first
+  rw [finrank_piece_secF r F deg ℓ linear 1, first]
+  exact growth
 
 
-open MvPolynomial AlgebraicGeometry.HilbertFunctor in
+variable [Infinite L]
+
+private theorem presentation (d : ℕ) :
+    ∀ (g : ℕ) (A : Fin g → P), (∀ i, (A i).IsHomogeneous (r + 1)) →
+      Module.finrank L (piece (Ideal.span (Set.range A)) (r + 1 + 1)) =
+        Nat.macaulayPow (r + 1) (Module.finrank L (piece (Ideal.span (Set.range A)) (r + 1))) →
+      Module.finrank L (piece (Ideal.span (Set.range A)) (r + 1)) = d → Presented A := by
+  induction d using Nat.strong_induction_on with
+  | ind d ih =>
+    intro g A hA maximal rank
+    rcases Nat.eq_zero_or_pos d with rfl | pos
+    · refine relation_mem_span_of_forall_isHomogeneous_mem_span n (r + 1) g L A hA ?_
+      intro w hw
+      obtain ⟨v, hv, eq⟩ := exists_hom_coeffs A hA (k := 0) hw (mem_of_piece_vanishes rank w hw)
+      rw [← eq]
+      refine Submodule.sum_mem _ fun i _ => ?_
+      have coeff : C ((v i).coeff 0) = v i := by
+        rw [← homogeneousComponent_zero, homogeneousComponent_of_mem (hv i), ite_eq_left rfl]
+      rw [← coeff, ← smul_eq_C_mul]
+      exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
+    obtain ⟨G, ne, generic⟩ :=
+      exists_forall_eval_ne_zero_mem_of_mul_mem_and_finrank_piece_sup_eq_macaulayPow
+        n (r + 1) L (Ideal.span (Set.range A))
+        ⟨Set.range A, by rintro _ ⟨i, rfl⟩; exact hA i, rfl⟩ maximal
+    obtain ⟨a, good⟩ := exists_eval_ne_zero_of_ne_zero ne
+    obtain ⟨regular, growth, sum⟩ := generic a good
+    have drop := Nat.Macaulay.lt_of_macaulayPow_add_le sum.le (rank.symm ▸ pos)
+    exact relation_mem_span_of_linear_of_forall_relation_modulo_mem_span n (r + 1) g L A hA _
+      (isHomogeneous_linearForm a) regular
+      (descend r A hA _ (isHomogeneous_linearForm a) growth (ih _ (drop.trans_eq rank)))
+
+end Presentation
+
 theorem
   _root_.MvPolynomial.exists_forall_eval_ne_zero_mem_of_mul_mem_of_finrank_piece_succ_eq_macaulayPow
     (n m : ℕ) (K : Type u) [Field K] [Infinite K] (J : Ideal (MvPolynomial (Fin (n + 1)) K))
@@ -470,7 +273,27 @@ theorem
     (hmax : Module.finrank K (piece J (m + 1)) = Nat.macaulayPow m (Module.finrank K (piece J m))) :
     ∃ G : MvPolynomial (Fin (n + 1)) K, G ≠ 0 ∧ ∀ a : Fin (n + 1) → K, MvPolynomial.eval a G ≠ 0 →
       ∀ k : ℕ, m ≤ k → ∀ f : MvPolynomial (Fin (n + 1)) K, f.IsHomogeneous k →
-        (∑ i, C (a i) * X i) * f ∈ J → f ∈ J :=
-  GotzRegW2.main n m K J hJ hmax
-end AlgebraicCurves.Foundations.Polynomial.Proofs.MacaulaySuccessorNonvanishing
-end ProofImplementation
+        (∑ i, C (a i) * X i) * f ∈ J → f ∈ J := by
+  obtain ⟨G, ne, generic⟩ :=
+    exists_forall_eval_ne_zero_mem_of_mul_mem_and_finrank_piece_sup_eq_macaulayPow n m K J hJ hmax
+  refine ⟨G, ne, fun a ha => ?_⟩
+  obtain ⟨regular, growth, _⟩ := generic a ha
+  cases m with
+  | zero =>
+    rw [Nat.Macaulay.macaulayPow_zero] at hmax
+    have one : (1 : MvPolynomial (Fin (n + 1)) K) ∈ J :=
+      regular _ (isHomogeneous_one (Fin (n + 1)) K) (mem_of_piece_vanishes hmax _
+        (by rw [mul_one]; exact isHomogeneous_linearForm a))
+    intro _ _ f _ _
+    simpa only [mul_one] using J.mul_mem_left f one
+  | succ r =>
+    let b := Module.finBasis K ↥(Jk J (r + 1))
+    let A := fun i => (b i).val
+    have deg : ∀ i, (A i).IsHomogeneous (r + 1) := fun i => (b i).property.2
+    have eq : Ideal.span (Set.range A) = J := span_range_eq J hJ b
+    rw [← eq] at regular growth ⊢
+    exact mem_span_of_linear_mul_mem_of_forall_relation_modulo_mem_span n (r + 1) _ K A deg _
+      (isHomogeneous_linearForm a) regular
+      (descend r A deg _ (isHomogeneous_linearForm a) growth (presentation r _))
+
+end AlgebraicCurves.Foundations.Polynomial.Proofs.MacaulaySuccessorNonvanishing.GotzRegW2

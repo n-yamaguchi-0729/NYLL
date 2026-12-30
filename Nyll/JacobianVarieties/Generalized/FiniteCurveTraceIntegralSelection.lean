@@ -101,7 +101,7 @@ def completedFiberIntegerMap
     [Algebra K E] [Algebra K F] [Algebra E F] [IsScalarTower K E F]
     [Algebra.IsIntegral E F] [AlgebraicCurve.HasPrincipalDivisors K F]
     (v : AlgebraicCurve.Place K E) (w : v.fiber F) :
-    v.adicCompletionIntegers →+* w.1.adicCompletionIntegers := by
+    v.adicCompletionIntegers →+* w.val.adicCompletionIntegers := by
   rcases w with ⟨w, hw⟩
   have hv := AlgebraicCurve.Place.mem_fiber.mp hw
   subst v
@@ -126,11 +126,11 @@ theorem completedFiberIntegerMap_spec
     [Algebra.IsIntegral E F]
     [AlgebraicCurve.HasPrincipalDivisors K E] [AlgebraicCurve.HasPrincipalDivisors K F]
     (v : AlgebraicCurve.Place K E) (w : v.fiber F) :
-    Spec.map (CommRingCat.ofHom (algebraMap v.adicCompletion w.1.adicCompletion)) ≫
+    Spec.map (CommRingCat.ofHom (algebraMap v.adicCompletion w.val.adicCompletion)) ≫
       Spec.map (CommRingCat.ofHom
         (algebraMap v.adicCompletionIntegers v.adicCompletion)) =
     Spec.map (CommRingCat.ofHom
-      (algebraMap w.1.adicCompletionIntegers w.1.adicCompletion)) ≫
+      (algebraMap w.val.adicCompletionIntegers w.val.adicCompletion)) ≫
       Spec.map (CommRingCat.ofHom (completedFiberIntegerMap v w)) := by
   rcases w with ⟨w, hw⟩
   have hv := AlgebraicCurve.Place.mem_fiber.mp hw
@@ -169,12 +169,12 @@ theorem exists_finiteCurveTrace_integral_completed_selection
           B.fromSpecStalk (genericPoint B) ∧
       let D := (finiteMapFiberDivisor c b π hπ n hn).pullbackAlong a₀ rfl
       ∃ ξ : (w : v.fiber C.functionField) →
-          (Spec (.of w.1.adicCompletion) ⟶ D.I.subscheme),
+          (Spec (.of w.val.adicCompletion) ⟶ D.I.subscheme),
         (∀ w, ξ w ≫ D.I.subschemeι ≫ pullback.fst c (a₀ ≫ b) =
-          Spec.map (CommRingCat.ofHom (algebraMap C.functionField w.1.adicCompletion)) ≫
+          Spec.map (CommRingCat.ofHom (algebraMap C.functionField w.val.adicCompletion)) ≫
             C.fromSpecStalk (genericPoint C)) ∧
         (∀ w, ξ w ≫ D.I.subschemeι ≫ pullback.snd c (a₀ ≫ b) =
-          Spec.map (CommRingCat.ofHom (algebraMap v.adicCompletion w.1.adicCompletion)) ≫
+          Spec.map (CommRingCat.ofHom (algebraMap v.adicCompletion w.val.adicCompletion)) ≫
             Spec.map (CommRingCat.ofHom
               (algebraMap v.adicCompletionIntegers v.adicCompletion))) ∧
         ∃ V : D.I.subscheme.Opens, IsClosed (V : Set D.I.subscheme) ∧
@@ -182,10 +182,10 @@ theorem exists_finiteCurveTrace_integral_completed_selection
             D₀.I = (V.ι ≫ D.I.subschemeι).ker ∧ D₀.SupportedIn U ∧
             ∀ w : v.fiber C.functionField, ∃ z : C,
               (∀ s : C.presheaf.stalk z,
-                w.1.adicValuation (algebraMap _ C.functionField s) ≤ 1 ∧
+                w.val.adicValuation (algebraMap _ C.functionField s) ≤ 1 ∧
                   (s ∈ IsLocalRing.maximalIdeal _ →
-                    w.1.adicValuation (algebraMap _ C.functionField s) < 1)) ∧
-              (ξ w (IsLocalRing.closedPoint w.1.adicCompletion) ∈ V ↔ z ∈ U) := by
+                    w.val.adicValuation (algebraMap _ C.functionField s) < 1)) ∧
+              (ξ w (IsLocalRing.closedPoint w.val.adicCompletion) ∈ V ↔ z ∈ U) := by
   intro algB algC algBC tower fin sep divB divC hgeneric v
   let R := v.adicCompletionIntegers
   let aη := Spec.map (CommRingCat.ofHom (algebraMap B.functionField v.adicCompletion)) ≫
@@ -217,30 +217,30 @@ theorem exists_finiteCurveTrace_integral_completed_selection
     pullback.lift (pullback.fst π aη) (pullback.snd π aη ≫ j₀) (by
       rw [Category.assoc, ha₀]
       exact pullback.condition)
-  let ξ (w : v.fiber C.functionField) : Spec (.of w.1.adicCompletion) ⟶ D.I.subscheme :=
-    Sigma.ι (fun w : v.fiber C.functionField => Spec (.of w.1.adicCompletion)) w ≫
+  let ξ (w : v.fiber C.functionField) : Spec (.of w.val.adicCompletion) ⟶ D.I.subscheme :=
+    Sigma.ι (fun w : v.fiber C.functionField => Spec (.of w.val.adicCompletion)) w ≫
       e.hom ≫ j ≫ d.inv
   have hsource (w : v.fiber C.functionField) :
       ξ w ≫ D.I.subschemeι ≫ pullback.fst c (a₀ ≫ b) =
-        Spec.map (CommRingCat.ofHom (algebraMap C.functionField w.1.adicCompletion)) ≫
+        Spec.map (CommRingCat.ofHom (algebraMap C.functionField w.val.adicCompletion)) ≫
           C.fromSpecStalk (genericPoint C) := by
     rw [← hdfst]
     simp only [ξ, Category.assoc, Iso.inv_hom_id_assoc, j, pullback.lift_fst]
     exact heComponent w
   have hbaseStd (w : v.fiber C.functionField) :
       ξ w ≫ D.I.subschemeι ≫ pullback.snd c (a₀ ≫ b) =
-        Spec.map (CommRingCat.ofHom (algebraMap v.adicCompletion w.1.adicCompletion)) ≫ j₀ := by
+        Spec.map (CommRingCat.ofHom (algebraMap v.adicCompletion w.val.adicCompletion)) ≫ j₀ := by
     rw [← hdsnd]
     simp only [ξ, Category.assoc, Iso.inv_hom_id_assoc, j, pullback.lift_snd]
-    have hc : Sigma.ι (fun w : v.fiber C.functionField => Spec (.of w.1.adicCompletion)) w ≫
+    have hc : Sigma.ι (fun w : v.fiber C.functionField => Spec (.of w.val.adicCompletion)) w ≫
         e.hom ≫ pullback.snd π aη =
-        Spec.map (CommRingCat.ofHom (algebraMap v.adicCompletion w.1.adicCompletion)) := by
+        Spec.map (CommRingCat.ofHom (algebraMap v.adicCompletion w.val.adicCompletion)) := by
       rw [heBase, Sigma.ι_comp_desc]
     simpa only [Category.assoc] using congrArg (fun f => f ≫ j₀) hc
   have hbase (w : v.fiber C.functionField) :
       ξ w ≫ D.I.subschemeι ≫ pullback.snd c (a₀ ≫ b) =
         Spec.map (CommRingCat.ofHom
-          (algebraMap w.1.adicCompletionIntegers w.1.adicCompletion)) ≫
+          (algebraMap w.val.adicCompletionIntegers w.val.adicCompletion)) ≫
           Spec.map (CommRingCat.ofHom (completedFiberIntegerMap v w)) :=
     (hbaseStd w).trans (completedFiberIntegerMap_spec v w)
   have : HenselianLocalRing R := completionIntegers_henselian v
@@ -249,6 +249,6 @@ theorem exists_finiteCurveTrace_integral_completed_selection
   refine ⟨a₀, hUnique.default.fac_right, ha₀, ξ, hsource, hbaseStd, V, hV, m, D₀, hD₀, hU, ?_⟩
   intro w
   have : IsLocalHom (completedFiberIntegerMap v w) := completedFiberIntegerMap_isLocalHom v w
-  exact hcomponents w.1 (completedFiberIntegerMap v w) (ξ w) (hbase w) (hsource w)
+  exact hcomponents w.val (completedFiberIntegerMap v w) (ξ w) (hbase w) (hsource w)
 
 end AlgebraicGeometry.GeneralizedJacobian

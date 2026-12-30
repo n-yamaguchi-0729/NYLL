@@ -13,7 +13,6 @@ public import Nyll.SchemeTheory.RingTheory.Localization.AtMappedPrimeEquiv
 public import Nyll.SchemeTheory.RingTheory.Localization.AwayAlgebra
 public import Nyll.SchemeTheory.RingTheory.Localization.AwayToPrime
 public import Nyll.SchemeTheory.RingTheory.Localization.CommAlgPrincipal
-public import Nyll.SchemeTheory.RingTheory.Localization.DedekindPrime
 public import Nyll.SchemeTheory.RingTheory.Localization.FiberLocalizationQuotient
 public import Nyll.SchemeTheory.RingTheory.Localization.Fraction.All
 public import Nyll.SchemeTheory.RingTheory.Localization.IdealIffMapEqBotAway
@@ -21,15 +20,7 @@ public import Nyll.SchemeTheory.RingTheory.Localization.IsFractionRingPowMulMemC
 public import Nyll.SchemeTheory.RingTheory.Localization.IsLocalizationAtPrimeSurjectiveKerPiSpanMulQuotient
 public import Nyll.SchemeTheory.RingTheory.Localization.LocalAlgebra
 public import Nyll.SchemeTheory.RingTheory.Localization.LocalMapLocalizationSurjective
-public import Nyll.SchemeTheory.RingTheory.Localization.LocalRingIsRegularSystemOfParameters
-public import Nyll.SchemeTheory.RingTheory.Localization.LocalRingMemMaximalIdealNotMemSqMinimalPrimesNotMem
-public import Nyll.SchemeTheory.RingTheory.Localization.LocalRingMkCompAlgebraMapSurjective
-public import Nyll.SchemeTheory.RingTheory.Localization.LocalRingMonicCoeffMemMaximalIdealAevalMemSpan
-public import Nyll.SchemeTheory.RingTheory.Localization.LocalRingRingHomCompAlgebraMapEqKerEqSpan
-public import Nyll.SchemeTheory.RingTheory.Localization.LocalRingSubAlgebraMapMemMapMaximalIdeal
 public import Nyll.SchemeTheory.RingTheory.Localization.LocalRingSubSumMemSpanPair
-public import Nyll.SchemeTheory.RingTheory.Localization.LocalRingSubalgebraCoeEqNoetherianLocalRingIsUnitIff
-public import Nyll.SchemeTheory.RingTheory.Localization.LocalRingUniqueFactorizationMonoid
 public import Nyll.SchemeTheory.RingTheory.Localization.LocalizationTensorTower
 public import Nyll.SchemeTheory.RingTheory.Localization.PrimeLocalizationInjection
 public import Nyll.SchemeTheory.RingTheory.Localization.PrimeLocalizationSquare

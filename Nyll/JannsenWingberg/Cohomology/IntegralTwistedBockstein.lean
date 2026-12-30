@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -51,14 +51,14 @@ private theorem integralNormalizedCocycle_add
     (z w : trivialZModPCocyclesLifted qNat G 2) (g h : G) :
     normalizedCocycle (z + w) g h = normalizedCocycle z g h + normalizedCocycle w g h := by
   let C := trivialZModPCochainsLifted qNat G
-  change ((C.iCycles 2).hom (z + w)).1 1 g (g * h) -
-      ((C.iCycles 2).hom (z + w)).1 1 1 1 = _
+  change ((C.iCycles 2).hom (z + w)).val 1 g (g * h) -
+      ((C.iCycles 2).hom (z + w)).val 1 1 1 = _
   rw [map_add]
-  change (((C.iCycles 2).hom z).1 1 g (g * h) +
-      ((C.iCycles 2).hom w).1 1 g (g * h)) -
-      (((C.iCycles 2).hom z).1 1 1 1 + ((C.iCycles 2).hom w).1 1 1 1) =
-    (((C.iCycles 2).hom z).1 1 g (g * h) - ((C.iCycles 2).hom z).1 1 1 1) +
-      (((C.iCycles 2).hom w).1 1 g (g * h) - ((C.iCycles 2).hom w).1 1 1 1)
+  change (((C.iCycles 2).hom z).val 1 g (g * h) +
+      ((C.iCycles 2).hom w).val 1 g (g * h)) -
+      (((C.iCycles 2).hom z).val 1 1 1 + ((C.iCycles 2).hom w).val 1 1 1) =
+    (((C.iCycles 2).hom z).val 1 g (g * h) - ((C.iCycles 2).hom z).val 1 1 1) +
+      (((C.iCycles 2).hom w).val 1 g (g * h) - ((C.iCycles 2).hom w).val 1 1 1)
   abel
 
 private theorem integralNormalizedCocycle_cup_down
@@ -69,9 +69,9 @@ private theorem integralNormalizedCocycle_cup_down
     TopRep.TrivialDegreeTwoCocycles.normalizedCocycle
     TopRep.TrivialDegreeTwoCocycles.cocycleValue
   change (((trivialZModPCochainsLifted qNat G).iCycles 2
-      (continuousH1CupHomogeneousTwoCocycleLifted a b)).1 1 g (g * h) -
+      (continuousH1CupHomogeneousTwoCocycleLifted a b)).val 1 g (g * h) -
     ((trivialZModPCochainsLifted qNat G).iCycles 2
-      (continuousH1CupHomogeneousTwoCocycleLifted a b)).1 1 1 1).down = _
+      (continuousH1CupHomogeneousTwoCocycleLifted a b)).val 1 1 1).down = _
   rw [iCycles_continuousH1CupHomogeneousTwoCocycleLifted]
   have hValue := continuousH1CupHomogeneousTwoCochainLifted_apply a b (1 : G) g (g * h)
   rw [inv_one, one_mul, inv_mul_cancel_left] at hValue

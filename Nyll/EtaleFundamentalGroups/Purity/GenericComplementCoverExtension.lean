@@ -39,14 +39,14 @@ over its local spectrum, with the comparison on the original open overlap. -/
 theorem exists_stalk_cover_extension_of_generic_complement
     {X : Scheme.{u}} (U : X.Opens)
     (x : genericPoints {z : X // z ∉ U})
-    (hpurity : HasPuncturedPurity (X.presheaf.stalk x.1.1))
+    (hpurity : HasPuncturedPurity (X.presheaf.stalk x.val.val))
     (V : FiniteEtale U.toScheme) :
-    ∃ W : FiniteEtale (Spec (X.presheaf.stalk x.1.1)),
+    ∃ W : FiniteEtale (Spec (X.presheaf.stalk x.val.val)),
       Nonempty
-        ((pullback (Limits.pullback.fst (X.fromSpecStalk x.1.1) U.ι)).obj W ≅
-          (pullback (Limits.pullback.snd (X.fromSpecStalk x.1.1) U.ι)).obj V) := by
-  let q := X.fromSpecStalk x.1.1
-  let j := Scheme.puncturedSpectrumInclusion (X.presheaf.stalk x.1.1)
+        ((pullback (Limits.pullback.fst (X.fromSpecStalk x.val.val) U.ι)).obj W ≅
+          (pullback (Limits.pullback.snd (X.fromSpecStalk x.val.val) U.ι)).obj V) := by
+  let q := X.fromSpecStalk x.val.val
+  let j := Scheme.puncturedSpectrumInclusion (X.presheaf.stalk x.val.val)
   let e := Scheme.genericComplementPuncturedSpectrumPullbackIso U x
   let r := e.inv ≫ Limits.pullback.snd q U.ι
   have hej : Limits.pullback.fst q U.ι = e.hom ≫ j :=

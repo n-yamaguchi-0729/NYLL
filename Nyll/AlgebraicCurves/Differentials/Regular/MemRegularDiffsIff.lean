@@ -1,15 +1,9 @@
 module
 
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_mem_regularDiffs_iff.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.AlgebraicCurves.Differentials.Basic
@@ -17,34 +11,18 @@ public import Nyll.AlgebraicCurves.Places.Taylor.DerivationCoefficients
 public import Nyll.AlgebraicCurves.Places.Differentials.DifferentialOrder
 public import Nyll.AlgebraicCurves.Places.Basic
 
+public import Nyll.AlgebraicCurves.Differentials.Regular.Regular
+public import Nyll.AlgebraicCurves.Places.Differentials.MulDiffCoeffDDivMemEvalAtEqIntCastOrd
+
 /-!
-# Mem regular Diffs iff
+# Regularity as simultaneous integrality of linear coordinates
 -/
 
-public section
+@[expose] public section
 
 section ProofImplementation
 
 namespace AlgebraicCurves.Differentials.Proofs.Mem_regularDiffs_iff
-open _root_.AlgebraicCurve.Place in
-attribute [-instance]
-  instIsPrimeCenter
-  instIsFractionRingIntegralClosureAt
-  instIsTorsionFreeSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-  instIsDedekindDomainIntegralClosureAt
-  instFiniteSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-  AlgebraicCurve.instFundamentalIdentityOfSumRamificationInertia
-  instIsScalarTowerResidueFieldRestrictPushforward
-  instAlgebraResidueFieldRestrictPushforward
-  instIsLocalHomRestrictInclusion
-attribute [-simp] AlgebraicCurve.Place.placeOfPrime_toValuationSubring
-  AlgebraicCurve.Place.mem_fiberOver AlgebraicCurve.Place.fiberEquiv_symm_apply
-  AlgebraicCurve.Place.fiberEquiv_apply AlgebraicCurve.Place.centerHeightOneSpectrum_asIdeal
-  AlgebraicCurve.Divisor.mapRestrict_single AlgebraicCurve.Divisor.pushforward_single
-  AlgebraicCurve.Place.coe_restrictInclusion AlgebraicCurve.Place.mem_fiber
-  AlgebraicCurve.Place.restrict_toValuationSubring AlgebraicCurve.Divisor.degree_pushforward
-  AlgebraicCurve.Place.restrictResidueMap_residue AlgebraicCurve.Pic0.coe_pushforwardDegZeroHom
-  AlgebraicCurve.Pic0.coe_pullbackDegZeroHom
 
 noncomputable section
 open KaehlerDifferential
@@ -57,60 +35,79 @@ open _root_.AlgebraicCurve
 variable {K F : Type*} [Field K] [Field F] [Algebra K F] [CharZero K] (x : F)
   [Algebra.IsAlgebraic (IntermediateField.adjoin K ({x} : Set F)) F]
 
+open _root_.AlgebraicCurves.Places.Proofs
+open Place_mul_diffCoeff_D_div_mem_and_evalAt_eq_intCast_ord.AlgebraicCurve.Place
+
 include x in
 theorem diffCoeff_add (v : Place K F) {t : F} (ht : v.ord t ≠ 0) (ω₁ ω₂ : Ω[F⁄K]) :
     Place.diffCoeff t (ω₁ + ω₂) = Place.diffCoeff t ω₁ + Place.diffCoeff t ω₂ := by
-  have h1 := Place.diffCoeff_smul_D_of_ord_ne_zero x v ht ω₁
-  have h2 := Place.diffCoeff_smul_D_of_ord_ne_zero x v ht ω₂
-  conv_lhs => rw [← h1, ← h2, ← add_smul]
-  exact Place.diffCoeff_smul_D_eq x v ht _
+  apply smul_left_injective F (Place.D_ne_zero_of_ord_ne_zero x v ht)
+  dsimp only
+  rw [add_smul]
+  simp only [Place.diffCoeff_smul_D_of_ord_ne_zero x v ht]
+
+/-- Coefficient of a differential relative to a uniformizer. -/
+def localCoordinate (x : F) [Algebra.IsAlgebraic (IntermediateField.adjoin K ({x} : Set F)) F]
+    (v : Place K F) : Ω[F⁄K] →ₗ[K] F :=
+  (coordinateLinearMap x v (v.ord_uniformizer)).restrictScalars K
+
+theorem localCoordinate_injective (v : Place K F) : Function.Injective (localCoordinate x v) :=
+  by
+    have recover : Function.LeftInverse (fun a : F => a • D K F v.orderUniformizer)
+        (localCoordinate x v) := fun ω =>
+      Place.diffCoeff_smul_D_of_ord_eq_one x v (v.ord_uniformizer) ω
+    exact recover.injective
+
 include x in
 theorem min_ordDiff_le_ordDiff_add (v : Place K F) {ω₁ ω₂ : Ω[F⁄K]} (h₁₂ : ω₁ + ω₂ ≠ 0) :
     min (v.ordDiff ω₁) (v.ordDiff ω₂) ≤ v.ordDiff (ω₁ + ω₂) := by
-  rcases eq_or_ne ω₁ 0 with rfl | h₁
-  · rw [zero_add]; exact min_le_right _ _
-  rcases eq_or_ne ω₂ 0 with rfl | h₂
-  · rw [add_zero]; exact min_le_left _ _
-  have hu : v.ord v.orderUniformizer ≠ 0 := by
-    rw [v.ord_orderUniformizer v.exists_ord_eq_one]; exact one_ne_zero
-  have hcoe : ∀ ω : Ω[F⁄K], ω ≠ 0 → Place.diffCoeff v.orderUniformizer ω ≠ 0 := by
-    intro ω hω h0
-    have := Place.diffCoeff_smul_D_of_ord_ne_zero x v hu ω
-    rw [h0, zero_smul] at this
-    exact hω this.symm
-  simp only [Place.ordDiff_def]
-  rw [diffCoeff_add x v hu]
-  exact v.min_ord_le_ord_add (hcoe _ h₁) (hcoe _ h₂)
-    (by rw [← diffCoeff_add x v hu]; exact hcoe _ h₁₂)
+  let L := localCoordinate x v
+  have nz : ∀ {ω}, ω ≠ 0 → L ω ≠ 0 :=
+    fun {_} h e => h (localCoordinate_injective x v (e.trans (map_zero L).symm))
+  change min (v.ord (L ω₁)) (v.ord (L ω₂)) ≤ v.ord (L (ω₁ + ω₂))
+  rw [map_add]
+  by_cases ha : ω₁ = 0
+  · rw [ha, map_zero, zero_add]
+    exact min_le_right _ _
+  by_cases hb : ω₂ = 0
+  · rw [hb, map_zero, add_zero]
+    exact min_le_left _ _
+  exact v.min_ord_le_ord_add (nz ha) (nz hb) (by rw [← map_add]; exact nz h₁₂)
+
+/-- Differentials whose local coefficients are integral at every place. -/
+def integralForms (x : F) [Algebra.IsAlgebraic (IntermediateField.adjoin K
+  ({x} : Set F)) F] : Submodule K Ω[F⁄K] :=
+  ⨅ v : Place K F, v.integralCoefficients.comap (localCoordinate x v)
+
+theorem integralForms_iff (ω : Ω[F⁄K]) :
+    ω ∈ integralForms (K := K) x ↔ IsRegularDiff K F ω := by
+  rw [integralForms, Submodule.mem_iInf, isRegularDiff_iff]
+  apply forall_congr'
+  intro v
+  change Place.diffCoeff v.orderUniformizer ω ∈ v.toValuationSubring ↔ _
+  exact ⟨v.ord_nonneg_of_mem, v.mem_toValuationSubring_of_ord_nonneg⟩
+
 include x in
-theorem isRegularDiff_zero : IsRegularDiff K F (0 : Ω[F⁄K]) := fun v => by
-  rw [Place.ordDiff_zero x v]
+theorem isRegularDiff_zero : IsRegularDiff K F (0 : Ω[F⁄K]) :=
+  (integralForms_iff (K := K) x _).mp (integralForms (K := K) x).zero_mem
+
 include x in
 theorem isRegularDiff_add {ω₁ ω₂ : Ω[F⁄K]} (h₁ : IsRegularDiff K F ω₁) (h₂ : IsRegularDiff K F ω₂) :
-    IsRegularDiff K F (ω₁ + ω₂) := by
-  intro v
-  rcases eq_or_ne (ω₁ + ω₂) 0 with h12 | h12
-  · rw [h12, Place.ordDiff_zero x v]
-  · exact le_trans (le_min (h₁ v) (h₂ v)) (min_ordDiff_le_ordDiff_add x v h12)
+    IsRegularDiff K F (ω₁ + ω₂) :=
+  (integralForms_iff (K := K) x _).mp ((integralForms (K := K) x).add_mem
+    ((integralForms_iff (K := K) x _).mpr h₁) ((integralForms_iff (K := K) x _).mpr h₂))
+
 include x in
 theorem isRegularDiff_smul (c : K) {ω : Ω[F⁄K]} (h : IsRegularDiff K F ω) :
-    IsRegularDiff K F (c • ω) := by
-  intro v
-  rcases eq_or_ne c 0 with rfl | hc
-  · rw [zero_smul]; exact isRegularDiff_zero x v
-  rcases eq_or_ne ω 0 with rfl | hω
-  · rw [smul_zero]; exact isRegularDiff_zero x v
-  rw [← algebraMap_smul F c ω, Place.ordDiff_smul x v ((map_ne_zero _).mpr hc) hω, v.ord_algebraMap,
-    zero_add]
-  exact h v
+    IsRegularDiff K F (c • ω) :=
+  (integralForms_iff (K := K) x _).mp ((integralForms (K := K) x).smul_mem c ((integralForms_iff
+    (K := K) x _).mpr h))
+
 include x in
 theorem mem_regularDiffs_iff (ω : Ω[F⁄K]) : ω ∈ regularDiffs K F ↔ IsRegularDiff K F ω := by
-  refine ⟨fun h => ?_, mem_regularDiffs_of_isRegularDiff⟩
-  induction h using Submodule.span_induction with
-  | mem ω hω => exact hω
-  | zero => exact isRegularDiff_zero x
-  | add ω₁ ω₂ _ _ h₁ h₂ => exact isRegularDiff_add x h₁ h₂
-  | smul c ω _ h => exact isRegularDiff_smul x c h
+  have carrier : {η : Ω[F⁄K] | IsRegularDiff K F η} = (integralForms (K := K) x : Set Ω[F⁄K]) :=
+    Set.ext fun η => (integralForms_iff (K := K) x η).symm
+  rw [regularDiffs_eq_span, carrier, Submodule.span_eq, integralForms_iff]
 
 end AlgebraicCurve.FF2Tail
 

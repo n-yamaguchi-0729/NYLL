@@ -43,7 +43,7 @@ theorem exists_infinite_formalHilbert90_orientation_of_cyclic_extension
     (⟨e.toMonoidHom, continuous_of_discreteTopology⟩ : Gal(L/K) →ₜ* Multiplicative (ZMod p)).comp r
   let c := ValuationTheory.Completion.separableClosureAutContinuousEquiv K
   let χ : Gal(AlgebraicClosure K/K) →ₜ* Multiplicative (ZMod p) :=
-    χsep.comp (c : Gal(AlgebraicClosure K/K) →ₜ* Gal(SeparableClosure K/K))
+    χsep.comp (ContinuousMonoidHom.ofClass c)
   apply exists_infinite_formalHilbert90_orientation_of_character p K χ
   have hsurj : Function.Surjective χ := e.surjective.comp (hr.comp c.surjective)
   obtain ⟨σ, hσ⟩ := hsurj (Multiplicative.ofAdd (1 : ZMod p))

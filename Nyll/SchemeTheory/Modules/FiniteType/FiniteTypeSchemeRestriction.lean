@@ -97,7 +97,7 @@ theorem isFiniteType_restrict_of_over
   let B : SheafOfModules.{u} U.toScheme.ringCatSheaf := M.restrict U.ι
   let e : A ≅ B := (sheafOfModulesEquivalence U.toScheme).functor.mapIso
     ((overFunctorEquiv U).app M)
-  exact SheafOfModules.IsFiniteType.of_iso
+  exact SheafOfModules.IsFiniteType.of_sheaf_iso
     (C := U.toScheme.Opens) (R := U.toScheme.ringCatSheaf) (M := A) (N := B) e h
 
 /-- Finite type on the open subscheme gives finite type on the actual slice site. -/
@@ -109,31 +109,8 @@ theorem isFiniteType_over_of_restrict
   let e : (overEquiv U).inverse.obj (M.restrict U.ι) ≅ M.over U :=
     (overEquiv U).inverse.mapIso ((overFunctorEquiv U).app M).symm ≪≫
       ((overEquiv U).unitIso.app (M.over U)).symm
-  exact SheafOfModules.IsFiniteType.of_iso
+  exact SheafOfModules.IsFiniteType.of_sheaf_iso
     (C := Over U) (R := X.ringCatSheaf.over U)
     (M := (overEquiv U).inverse.obj (M.restrict U.ι)) (N := M.over U) e h
-
-/-- Restriction along an actual open immersion preserves finite type. -/
-theorem isFiniteType_restrictFunctor
-    {X Y : Scheme.{u}} (f : X ⟶ Y) [IsOpenImmersion f]
-    (M : Y.Modules) (hM : M.IsFiniteType) : (M.restrict f).IsFiniteType := by
-  let α : X.presheaf ⟶ f.opensFunctor.op ⋙ Y.presheaf :=
-    { app U := (f.appIso U.unop).inv }
-  have hαapp : ∀ U, IsIso (α.app U) :=
-    fun U => inferInstanceAs (IsIso (f.appIso U.unop).inv)
-  have hα : IsIso α := NatIso.isIso_of_isIso_app α
-  let S : Sheaf (_root_.Opens.grothendieckTopology X) RingCat.{u} := X.ringCatSheaf
-  let R : Sheaf (_root_.Opens.grothendieckTopology Y) RingCat.{u} := Y.ringCatSheaf
-  let ρ : S ⟶
-      (f.opensFunctor.sheafPushforwardContinuous RingCat.{u}
-        (_root_.Opens.grothendieckTopology X)
-        (_root_.Opens.grothendieckTopology Y)).obj R :=
-    ⟨Functor.whiskerRight α (forget₂ CommRingCat RingCat)⟩
-  have hρ : IsIso ρ := by
-    have hh : IsIso ρ.hom :=
-      inferInstanceAs (IsIso (Functor.whiskerRight α (forget₂ CommRingCat RingCat)))
-    exact (ObjectProperty.isIso_hom_iff ρ).mp hh
-  exact SheafOfModules.isFiniteType_pushforward_of_isLeftAdjoint
-    f.opensFunctor ρ (restrictUnitIso f) hM
 
 end AlgebraicGeometry.Scheme.Modules

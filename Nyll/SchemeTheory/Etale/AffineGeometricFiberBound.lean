@@ -15,23 +15,15 @@ public import Mathlib.AlgebraicGeometry.Sites.EtalePoint
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.HasPullback
 public import Mathlib.RingTheory.RingHom.Etale
 public import Mathlib.SetTheory.Cardinal.Finite
+import StacksFrontier.AlgebraicGeometry.Morphisms.FibreDimension.EtaleDiagonalComplement
 
 
 /-!
-# Uniform bounds for affine étale geometric fibers
+# Uniform bounds for étale geometric fibers
 
-For an étale map between spectra, one natural number bounds the actual
-carrier of every pullback to the spectrum of a separably closed field.
-The field and its map to the base are chosen after the bound.
-
-The proof uses the existing uniform bound on field-valued algebra maps.
-Every point of the étale pullback has a rational section through it, and
-its first projection corresponds to an algebra map by `Spec.homEquivAlgHom`.
-The evaluation map is therefore surjective onto the actual pullback.
-No tensor-product presentation or assumed point comparison is used.
-
-This is the affine geometric-fiber supplier for the finite-refinement
-argument of Stacks Project, Tag `09Z0`; the refinement itself remains open.
+Stacks Tags 03JA and 03WU bound the points of every field-valued pullback
+of an étale morphism with quasi-compact source. The affine case applies
+the same bound to maps between spectra.
 -/
 
 @[expose] public section
@@ -44,6 +36,25 @@ open CategoryTheory Limits
 
 namespace AlgebraicGeometry.Etale
 
+/-- A quasi-compact source supplies one finite bound on every geometric
+fiber of an étale morphism, independently of the separably closed field and
+its actual map to the arbitrary target. -/
+theorem exists_uniform_geometricFiber_bound
+    {U X : Scheme.{u}} [CompactSpace U] (f : U ⟶ X) [Etale f] :
+    ∃ N : ℕ, ∀ (Ω : Type u) [Field Ω] [IsSepClosed Ω]
+      (s : Spec (CommRingCat.of Ω) ⟶ X),
+      Finite (pullback f s : Scheme.{u}) ∧ Nat.card (pullback f s : Scheme.{u}) ≤ N := by
+  obtain ⟨N, hN⟩ := AlgebraicGeometry.exists_nat_boundsFiberDegrees_of_etale_of_compactSpace f
+  refine ⟨N, ?_⟩
+  intro Ω _ _ s
+  have bounds := ((AlgebraicGeometry.etale_boundsFiberDegrees_tfae f N).out 1 2).mp hN
+  have hcard : Cardinal.mk (pullback f s : Scheme.{u}) ≤ N :=
+    (Cardinal.mk_congr (pullbackSymmetry f s).hom.homeomorph.toEquiv).trans_le
+      (bounds Ω s)
+  refine ⟨Cardinal.mk_lt_aleph0_iff.mp (hcard.trans_lt Cardinal.natCast_lt_aleph0), ?_⟩
+  simpa only [Cardinal.toNat_mk, Cardinal.toNat_natCast] using
+    Cardinal.toNat_le_toNat hcard Cardinal.natCast_lt_aleph0
+
 /-- All geometric fibers of an étale morphism between affine spectra have
 one finite bound, independent of the separably closed field and its actual
 map to the base. Finiteness is asserted as well as the `Nat.card` inequality. -/
@@ -52,47 +63,7 @@ theorem exists_uniform_geometricFiber_bound_spec
     ∃ N : ℕ, ∀ (Ω : Type u) [Field Ω] [IsSepClosed Ω]
       (s : Spec (CommRingCat.of Ω) ⟶ Spec R),
       Finite (pullback f s : Scheme.{u}) ∧
-        Nat.card (pullback f s : Scheme.{u}) ≤ N := by
-  obtain ⟨α, rfl⟩ := Spec.map_surjective f
-  let : Algebra R S := α.hom.toAlgebra
-  have : Algebra.Etale R S :=
-    ((HasRingHomProperty.Spec_iff (P := @Etale)).mp
-      (inferInstance : Etale (Spec.map α))).toAlgebra
-  obtain ⟨N, hN⟩ := Algebra.Etale.exists_uniform_fieldHom_bound.{u, u, u}
-    (R := R) (S := S)
-  refine ⟨N, ?_⟩
-  intro Ω _ _ s
-  obtain ⟨β, rfl⟩ := Spec.map_surjective s
-  let : Algebra R Ω := β.hom.toAlgebra
-  let I := {g : Spec (CommRingCat.of Ω) ⟶ Spec S // g ≫ Spec.map α = Spec.map β}
-  let e : I ≃ (S →ₐ[R] Ω) := Spec.homEquivAlgHom (R := R) (A := S) (B := Ω)
-  have : Finite (S →ₐ[R] Ω) := (hN Ω).1
-  have : Finite I := Finite.of_injective e e.injective
-  let l (g : I) : Spec (CommRingCat.of Ω) ⟶ pullback (Spec.map α) (Spec.map β) :=
-    pullback.lift g.val (𝟙 _) (g.property.trans (Category.id_comp _).symm)
-  let ev : I → (pullback (Spec.map α) (Spec.map β) : Scheme.{u}) :=
-    fun g => l g default
-  have hev : Function.Surjective ev := by
-    intro y
-    obtain ⟨a, ha, hay⟩ := Scheme.exists_fac_of_etale_of_isSepClosed
-      (pullback.snd (Spec.map α) (Spec.map β)) (𝟙 (Spec (CommRingCat.of Ω)))
-      y (Subsingleton.elim _ _)
-    have hg : (a ≫ pullback.fst (Spec.map α) (Spec.map β)) ≫ Spec.map α =
-        Spec.map β := by
-      rw [Category.assoc, pullback.condition, ← Category.assoc, ha, Category.id_comp]
-    let g : I := ⟨a ≫ pullback.fst (Spec.map α) (Spec.map β), hg⟩
-    have hl : l g = a := by
-      apply pullback.hom_ext
-      · exact pullback.lift_fst _ _ _
-      · exact (pullback.lift_snd _ _ _).trans ha.symm
-    refine ⟨g, ?_⟩
-    exact (congrArg (fun k : Spec (CommRingCat.of Ω) ⟶
-      pullback (Spec.map α) (Spec.map β) => k default) hl).trans hay
-  refine ⟨Finite.of_surjective ev hev, ?_⟩
-  calc
-    Nat.card (pullback (Spec.map α) (Spec.map β) : Scheme.{u}) ≤ Nat.card I :=
-      Nat.card_le_card_of_surjective ev hev
-    _ = Nat.card (S →ₐ[R] Ω) := Nat.card_congr e
-    _ ≤ N := (hN Ω).2
+        Nat.card (pullback f s : Scheme.{u}) ≤ N :=
+  exists_uniform_geometricFiber_bound f
 
 end AlgebraicGeometry.Etale

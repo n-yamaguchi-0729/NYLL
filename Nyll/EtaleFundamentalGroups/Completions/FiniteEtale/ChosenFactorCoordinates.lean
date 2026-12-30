@@ -53,12 +53,8 @@ noncomputable def tensorChosenFactorCommAlgEquiv
     let : Algebra C D := tensorChosenFactorRightAlgebra e
     (C ⊗[A] B) ≃ₐ[C] D := by
   intro sharedDefinitionOwner1
-  refine
-    { toRingEquiv :=
-        (Algebra.TensorProduct.comm A C B).toRingEquiv.trans e.toRingEquiv
-      commutes' := ?_ }
-  intro c
-  rfl
+  exact AlgEquiv.ofCommutes
+    ((Algebra.TensorProduct.comm A C B).toRingEquiv.trans e.toRingEquiv) fun _ ↦ rfl
 
 namespace Kummer
 
@@ -109,8 +105,7 @@ theorem exists_iteratedRadicalChosenFactorAlgEquiv_of_fg
           letI : IsLocalHom (algebraMap A B) :=
             Algebra.IsIntegral.isLocalHom A B
           letI : IsAdicComplete (IsLocalRing.maximalIdeal B) B :=
-            isAdicComplete_maximalIdeal_iteratedRadical_of_fg
-              hmax n a hn ha
+            isAdicComplete_maximalIdeal_of_finite_local_of_fg (A := A) (B := B) hmax
           letI : IsLocalRing D :=
             isLocalRing_of_unique_prime_over_maximal q hunique
           letI : IsLocalHom (algebraMap B D) :=
@@ -127,13 +122,13 @@ theorem exists_iteratedRadicalChosenFactorAlgEquiv_of_fg
             AlgEquiv.ofBijective (Algebra.ofId k kB)
               (residueFieldMap_bijective_iteratedRadical n a hn ha)
           letI : Module.Finite k kB :=
-            Module.Finite.of_surjective eResidue.toLinearMap eResidue.surjective
+            Module.Finite.equiv eResidue.toLinearEquiv
           letI : Module.Finite k l := Module.Finite.trans kB l
           letI : Algebra.IsSeparable k kB :=
             AlgEquiv.Algebra.isSeparable eResidue
           letI : Algebra.IsSeparable k l :=
             Algebra.IsSeparable.trans k kB l
-          let C := FiniteEtaleResidueLift A l
+          let C := Stacks.ArtinianGaloisLift.Lift A l
           ∃ e : (B ⊗[A] C) ≃ₐ[B] D,
             letI : Algebra C D := tensorChosenFactorRightAlgebra e
             Nonempty
@@ -149,7 +144,7 @@ theorem exists_iteratedRadicalChosenFactorAlgEquiv_of_fg
   let : IsLocalHom (algebraMap A B) :=
     Algebra.IsIntegral.isLocalHom A B
   let : IsAdicComplete (IsLocalRing.maximalIdeal B) B :=
-    isAdicComplete_maximalIdeal_iteratedRadical_of_fg hmax n a hn ha
+    isAdicComplete_maximalIdeal_of_finite_local_of_fg (A := A) (B := B) hmax
   let : IsLocalRing D :=
     isLocalRing_of_unique_prime_over_maximal q hunique
   let : IsLocalHom (algebraMap B D) :=
@@ -166,30 +161,18 @@ theorem exists_iteratedRadicalChosenFactorAlgEquiv_of_fg
     AlgEquiv.ofBijective (Algebra.ofId k kB)
       (residueFieldMap_bijective_iteratedRadical n a hn ha)
   let : Module.Finite k kB :=
-    Module.Finite.of_surjective eResidue.toLinearMap eResidue.surjective
+    Module.Finite.equiv eResidue.toLinearEquiv
   let : Module.Finite k l := Module.Finite.trans kB l
   let : Algebra.IsSeparable k kB :=
     AlgEquiv.Algebra.isSeparable eResidue
   let : Algebra.IsSeparable k l := Algebra.IsSeparable.trans k kB l
-  let C := FiniteEtaleResidueLift A l
-  obtain ⟨e⟩ := exists_baseChange_finiteEtaleResidueLift_algEquiv
+  let C := Stacks.ArtinianGaloisLift.Lift A l
+  obtain ⟨e⟩ := exists_baseChange_finiteEtaleResidueLift_algEquiv_of_residue_bijective
     (R := A) (B := B) (D := D)
     (residueFieldMap_bijective_iteratedRadical n a hn ha)
   refine ⟨e, ?_⟩
   let : Algebra C D := tensorChosenFactorRightAlgebra e
   exact ⟨iteratedRadicalChosenFactorAlgEquiv n a e⟩
-
-/-- Noetherian specialization of
-`exists_iteratedRadicalChosenFactorAlgEquiv_of_fg`. -/
-abbrev exists_iteratedRadicalChosenFactorAlgEquiv
-    {A : Type u} [CommRing A] [IsLocalRing A] [IsNoetherianRing A]
-    [IsAdicComplete (IsLocalRing.maximalIdeal A) A]
-    {r : ℕ} (n : Fin r → ℕ) (a : Fin r → A)
-    (hn : ∀ i, 0 < n i)
-    (ha : ∀ i, a i ∈ IsLocalRing.maximalIdeal A) :=
-  @exists_iteratedRadicalChosenFactorAlgEquiv_of_fg
-    A _ _ _
-    (IsLocalRing.maximalIdeal A).fg_of_isNoetherianRing r n a hn ha
 
 end Kummer
 

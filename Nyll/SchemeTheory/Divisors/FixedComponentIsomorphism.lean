@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -32,8 +32,9 @@ variable {X : Scheme.{u}}
 
 private theorem component_eqToHom_ι {Z W : irreducibleComponents X} (h : Z = W) :
     eqToHom (congrArg (fun U : irreducibleComponents X =>
-      X.reducedIrreducibleComponent U.1 U.2) h) ≫ X.reducedIrreducibleComponentι W.1 W.2 =
-        X.reducedIrreducibleComponentι Z.1 Z.2 := by
+      X.reducedIrreducibleComponent U.val U.property) h) ≫ X.reducedIrreducibleComponentι W.val
+        W.property =
+        X.reducedIrreducibleComponentι Z.val Z.property := by
   subst W
   rw [eqToHom_refl, Category.id_comp]
 
@@ -41,22 +42,23 @@ private theorem component_eqToHom_ι {Z W : irreducibleComponents X} (h : Z = W)
 equality of its image component with its source component. -/
 def reducedIrreducibleFixedComponentIso (e : X ≅ X) (Z : irreducibleComponents X)
     (hZ : irreducibleComponentsIsoEquiv e Z = Z) :
-    X.reducedIrreducibleComponent Z.1 Z.2 ≅ X.reducedIrreducibleComponent Z.1 Z.2 :=
+    X.reducedIrreducibleComponent Z.val Z.property ≅ X.reducedIrreducibleComponent Z.val
+      Z.property :=
   (reducedIrreducibleComponentIso e Z).trans
     (eqToIso (congrArg (fun U : irreducibleComponents X =>
-      X.reducedIrreducibleComponent U.1 U.2) hZ))
+      X.reducedIrreducibleComponent U.val U.property) hZ))
 
 /-- Equality transport does not change the actual inclusion square. -/
 theorem reducedIrreducibleFixedComponentIso_hom_ι (e : X ≅ X)
     (Z : irreducibleComponents X) (hZ : irreducibleComponentsIsoEquiv e Z = Z) :
     (reducedIrreducibleFixedComponentIso e Z hZ).hom ≫
-        X.reducedIrreducibleComponentι Z.1 Z.2 =
-      X.reducedIrreducibleComponentι Z.1 Z.2 ≫ e.hom := by
+        X.reducedIrreducibleComponentι Z.val Z.property =
+      X.reducedIrreducibleComponentι Z.val Z.property ≫ e.hom := by
   change ((reducedIrreducibleComponentIso e Z).hom ≫
     eqToHom (congrArg (fun U : irreducibleComponents X =>
-      X.reducedIrreducibleComponent U.1 U.2) hZ)) ≫
-    X.reducedIrreducibleComponentι Z.1 Z.2 =
-      X.reducedIrreducibleComponentι Z.1 Z.2 ≫ e.hom
+      X.reducedIrreducibleComponent U.val U.property) hZ)) ≫
+    X.reducedIrreducibleComponentι Z.val Z.property =
+      X.reducedIrreducibleComponentι Z.val Z.property ≫ e.hom
   rw [Category.assoc, component_eqToHom_ι hZ, reducedIrreducibleComponentIso_hom_ι]
 
 /-- The actual fixed-component automorphism has the same base
@@ -65,8 +67,8 @@ theorem reducedIrreducibleFixedComponentIso_toBase (e : X ≅ X)
     (Z : irreducibleComponents X) (hZ : irreducibleComponentsIsoEquiv e Z = Z)
     {S : Scheme.{u}} (c : X ⟶ S) (a : S ⟶ S) (hc : e.hom ≫ c = c ≫ a) :
     (reducedIrreducibleFixedComponentIso e Z hZ).hom ≫
-        (X.reducedIrreducibleComponentι Z.1 Z.2 ≫ c) =
-      (X.reducedIrreducibleComponentι Z.1 Z.2 ≫ c) ≫ a := by
+        (X.reducedIrreducibleComponentι Z.val Z.property ≫ c) =
+      (X.reducedIrreducibleComponentι Z.val Z.property ≫ c) ≫ a := by
   rw [← Category.assoc, reducedIrreducibleFixedComponentIso_hom_ι,
     Category.assoc, hc, ← Category.assoc]
 

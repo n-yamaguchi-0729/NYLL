@@ -1,13 +1,14 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
+public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.AlgebraicCoordinates
+public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.BlowupCoordinates
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveAdjoinRangeEqTopApplyAlgEquivEqPow
-public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveAlgClosed
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveEssFiniteTypeAdjoinFinsetEqTop
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveEssFiniteTypeLe
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveFormalTranslation
@@ -15,10 +16,10 @@ public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveSeparatingTranscendental
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveTranscendental
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveTranscendentalPerfectField
-public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveTranscendentalSeparable
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveTrdegEqOne
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.EssFiniteTypeFunctionField
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.EssFiniteTypeTranscendental
+public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.GraphRelation
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.IsAlgebraicAdjoinTranscendental
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.SeparatingTranscendental
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.FormalTranslationSimplePolynomial

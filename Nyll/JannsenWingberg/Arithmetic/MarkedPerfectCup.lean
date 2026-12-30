@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -32,8 +32,9 @@ attribute [local instance] ClassFieldTower.ProP.continuousH1ZModModule
 @[expose] def h1RestrictionEquiv {p : ℕ} {A B : Type u}
     [Group A] [TopologicalSpace A] [Group B] [TopologicalSpace B] (e : A ≃ₜ* B) :
     ContinuousH1ZMod (p := p) (G := A) ≃ₗ[ZMod p] ContinuousH1ZMod (p := p) (G := B) :=
-  LinearEquiv.ofLinearMap (continuousH1ZModRestriction (p := p) e.symm)
-    (continuousH1ZModRestriction (p := p) e)
+  LinearEquiv.ofLinearMap
+    (continuousH1ZModRestriction (p := p) (ContinuousMonoidHom.ofClass e.symm))
+    (continuousH1ZModRestriction (p := p) (ContinuousMonoidHom.ofClass e))
     (by
       ext c x
       change c (Additive.ofMul (e (e.symm x.toMul))) = c x
@@ -52,14 +53,8 @@ local notation "Ap" => ℤ_[p]
 local notation "R" => CommAlgCat.carrier (normalizationCommAlgCat Ap Ωp)
 local notation "T" => TamePresentation.Carrier p
 
-local instance : IsTopologicalGroup Gp :=
-  inferInstanceAs (IsTopologicalGroup (InfiniteGalois.profiniteGalGrp Kp Ωp))
-
-local instance (U : OpenSubgroup Gp) : IsTopologicalGroup U :=
-  inferInstanceAs (IsTopologicalGroup U.toSubgroup)
-
-local instance (U : OpenNormalSubgroup Gp) : IsTopologicalGroup U :=
-  inferInstanceAs (IsTopologicalGroup U.toOpenSubgroup)
+attribute [local instance] separableGaloisIsTopologicalGroup openSubgroupIsTopologicalGroup
+  openNormalSubgroupIsTopologicalGroup
 
 private theorem exists_perfectCup_of_localAbsolute (hp2 : p ≠ 2)
     (E : Type u) [Field E] [CharZero E] [ValuativeRel E] [TopologicalSpace E]
@@ -94,7 +89,7 @@ private theorem exists_perfectCup_of_localAbsolute (hp2 : p ≠ 2)
   · intro x y
     change bE (eH x) (eH y) = _
     have hCup := continuousCohomologyZModPMapLifted_continuousH1Cup
-      (p := p) (ContinuousMonoidHom.toContinuousMonoidHom e.symm) x y
+      (p := p) (ContinuousMonoidHom.ofClass e.symm) x y
     change e2 (continuousH1CupProductLifted (p := p) (G := A) x y) =
       continuousH1CupProductLifted (p := p) (G := ΓE) (eH x) (eH y) at hCup
     change bE (eH x) (eH y) = modPH2TraceAtPrimitiveRoot E p hpE hζE
@@ -133,8 +128,8 @@ theorem exists_padic_markedPerfectCup (hp2 : p ≠ 2) (Q : Ideal R) [Q.IsMaximal
     (e : T ≃ₜ* PadicTameQuotient p Q) {ζ : Ωp} (hζ : IsPrimitiveRoot ζ p)
     (J : OpenNormalSubgroup T)
     (hJ : J.toSubgroup ≤ ((padicTameModCyclotomicCharacter Q hζ).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom e)).toMonoidHom.ker) :
-    let π := (ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp (padicTameProjection p Q)
+      (ContinuousMonoidHom.ofClass e)).toMonoidHom.ker) :
+    let π := (ContinuousMonoidHom.ofClass e.symm).comp (padicTameProjection p Q)
     let Γ := (markedPreimage π J : Subgroup Gp)
     let H := ContinuousH1ZMod (p := p) (G := Γ)
     ∃ (tr : continuousCohomologyZModPLifted p Γ 2 ≃+ ZMod p)
@@ -144,10 +139,10 @@ theorem exists_padic_markedPerfectCup (hp2 : p ≠ 2) (Q : Ideal R) [Q.IsMaximal
   intro π Γ H
   let U := (markedPreimage π J).toOpenSubgroup
   have hFixed (g : U) : (g : Gp) ζ = ζ := by
-    have hg : π (g : Gp) ∈ J.toSubgroup := g.2
+    have hg : π (g : Gp) ∈ J.toSubgroup := g.property
     have hχ := MonoidHom.mem_ker.mp (hJ hg)
     change padicTameModCyclotomicCharacter Q hζ
-      (e (e.symm (padicTameProjection p Q g.1))) = 1 at hχ
+      (e (e.symm (padicTameProjection p Q g.val))) = 1 at hχ
     rw [e.apply_symm_apply, padicTameModCyclotomicCharacter_projection Q hζ] at hχ
     rw [padicModCyclotomicCharacter_spec hζ, hχ, Units.val_one,
       ZMod.val_one'' (Fact.out : p.Prime).ne_one, pow_one]

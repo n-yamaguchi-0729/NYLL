@@ -8,8 +8,10 @@ module
 
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Away.GenericTensor.IntegralClosureBaseChange
 public import Nyll.EtaleFundamentalGroups.Completions.Retained.PrimeChain
-public import Nyll.EtaleFundamentalGroups.Kummer.Completions.MaximalAdic.RegularPairNoetherian
-public import Nyll.EtaleFundamentalGroups.LocalGeometry.RegularPair.IntegrallyClosed
+public import StacksFrontier.RingTheory.AdicCompletion.NoetherianRing.PowerSeriesSurjection
+public import Nyll.EtaleFundamentalGroups.Kummer.LocalGeometry.Regular.PairPrimeDichotomy
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
+public import Nyll.SchemeTheory.LocalGeometry.RegularLocal.SystemDomain
 public import Nyll.EtaleFundamentalGroups.Purity.SpecialLocal.DimensionTwo.IntegralClosure.HeightTwo
 
 /-!
@@ -47,7 +49,7 @@ theorem retainedCompletedPrefix_normalization_boundaryAway
     [FiniteDimensional K M] [Algebra.IsSeparable K M]
     (y z : B) (hreg : IsRegular B [y, z])
     (hgen : Ideal.ofList [y, z] = IsLocalRing.maximalIdeal B)
-    (hdim : ringKrullDim B = ((2 : ℕ∞) : WithBot ℕ∞))
+    (_hdim : ringKrullDim B = ((2 : ℕ∞) : WithBot ℕ∞))
     (N : Ideal
       ((AdicCompletion (IsLocalRing.maximalIdeal B) B) ⊗[B]
         (integralClosure B M)))
@@ -59,8 +61,7 @@ theorem retainedCompletedPrefix_normalization_boundaryAway
         (algebraMap B (integralClosure B M)) y).Etale) :
     let C := integralClosure B M
     let hCFinite : Module.Finite B C :=
-      SpecialLocalPurity.integralClosure_finite_of_isRegularLocalRing_dimension_two
-        (K := K) hdim
+      SpecialLocalPurity.integralClosure_finite_of_isRegularLocalRing (K := K)
     let : Module.Finite B C := hCFinite
     let hCFraction : IsFractionRing C M :=
       IsIntegralClosure.isFractionRing_of_finite_extension B K M C
@@ -84,7 +85,7 @@ theorem retainedCompletedPrefix_normalization_boundaryAway
     let hBhatDomain : IsDomain Bhat := hgeometry.1
     let : IsDomain Bhat := hBhatDomain
     let hBhatNoetherian : IsNoetherianRing Bhat :=
-      Kummer.maximalAdicCompletion_isNoetherianRing_of_regularPair hreg hgen
+      AdicCompletion.isNoetherianRing (IsLocalRing.maximalIdeal B)
     let : IsNoetherianRing Bhat := hBhatNoetherian
     let yhat := algebraMap B Bhat y
     let zhat := algebraMap B Bhat z
@@ -93,9 +94,10 @@ theorem retainedCompletedPrefix_normalization_boundaryAway
     let hgenHat : Ideal.ofList [yhat, zhat] =
         IsLocalRing.maximalIdeal Bhat := by
       simpa only [Bhat, yhat, zhat] using hgeometry.2.2.1
-    let hBhatNormal : IsIntegrallyClosed Bhat :=
-      SpecialLocalPurity.isIntegrallyClosed_of_isRegular_pair_of_span_eq_maximalIdeal
-        Bhat yhat zhat hregHat hgenHat
+    let hBhatNormal : IsIntegrallyClosed Bhat := by
+      let : IsRegularLocalRing Bhat :=
+        Kummer.isRegularLocalRing_of_regularSystem [yhat, zhat] hregHat hgenHat
+      exact _root_.isIntegrallyClosed_of_isRegularLocalRing Bhat
     let : IsIntegrallyClosed Bhat := hBhatNormal
     let Khat := FractionRing Bhat
     let hBhatFaithfullyFlat : Module.FaithfullyFlat B Bhat :=

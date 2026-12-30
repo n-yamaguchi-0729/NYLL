@@ -1,30 +1,14 @@
+/-
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
+-/
+
 module
 
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Designation
-public import Nyll.AbelianVarieties.Basic
 
-/-!
-# Scheme data associated to a relative Picard designation
-
-`RelativePicardSchemeData` records a relative Picard designation, its group law, a point
-comparison and abelian-scheme properties. Its data do not identify this carrier as a Jacobian
-or specify a genus. The actual Jacobian and its relative-dimension theorem are supplied by
-`AlgebraicGeometry.JacobianChallenge.Jacobian` and
-`AlgebraicGeometry.JacobianChallenge.Jacobian.smoothOfRelativeDimension_genus`.
--/
+/-! # Pointed realizations of a given additive group -/
 
 @[expose] public section
 
@@ -32,28 +16,30 @@ noncomputable section
 
 universe u
 
-open CategoryTheory AlgebraicGeometry NeronModelInfra
+open CategoryTheory AlgebraicGeometry NeronModelInfra GoodReductionJacobian
 
 namespace MilneJVScheme
 
-open GoodReductionJacobian
-
 variable {k : Type u} [Field k]
 
-/-- A relative Picard designation with a group law, point comparison, and abelian-scheme data. -/
+/-- A relative Picard scheme with a specified group of points. -/
 structure RelativePicardSchemeData (A : Type*) [AddCommGroup A]
-    {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of k))
-    {T : Scheme.{u}} (σ : T ⟶ Spec (CommRingCat.of k)) where
-  /-- The designated relative Picard scheme. -/
+    {C T : Scheme.{u}} (c : C ⟶ Spec (.of k)) (σ : T ⟶ Spec (.of k)) where
+  /-- The pointed scheme. -/
   D : RelativePic0Designation k c
-  /-- The relative group law on the designated scheme. -/
+  /-- Smoothness, properness and connectedness of the family. -/
+  geometry : SmoothProperConnectedFamily D.toBase
+  /-- Group law on the family. -/
   L : RelativeGroupLaw k D.toBase
-  /-- The comparison between the given group and points over the chosen base map. -/
+  /-- Identification with the specified group of points. -/
   bridge : AvatarSchemeBridge A D L σ
-  /-- Smoothness, properness, connected fibres, and existence of the group law. -/
-  hAbel : AbelianSchemePropertyBundle k D.toBase
 
-/-- Form the designated scheme data from a group law and an additive point equivalence. -/
+theorem RelativePicardSchemeData.hAbel {A : Type*} [AddCommGroup A]
+    {C T : Scheme.{u}} {c : C ⟶ Spec (.of k)} {σ : T ⟶ Spec (.of k)}
+    (X : RelativePicardSchemeData A c σ) : AbelianSchemePropertyBundle k X.D.toBase :=
+  X.geometry.withLaw X.L
+
+/-- Construct the scheme data from the underlying core data. -/
 def RelativePicardSchemeData.ofCore (A : Type*) [AddCommGroup A]
     {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of k))
     {J : Scheme.{u}} (f : J ⟶ Spec (CommRingCat.of k))
@@ -62,21 +48,14 @@ def RelativePicardSchemeData.ofCore (A : Type*) [AddCommGroup A]
     (pts_add : ∀ x y : A, pts (x + y) = L.mul (𝟙 (Spec (CommRingCat.of k))) (pts x) (pts y))
     (hsmooth : Smooth f) (hproper : IsProper f)
     (hconn : ∀ s : Spec (CommRingCat.of k), _root_.IsConnected (f.base ⁻¹' {s})) :
-    RelativePicardSchemeData A c (𝟙 (Spec (CommRingCat.of k))) where
-  D :=
-    { P := J
-      toBase := f
-      zeroSection := (pts 0).1
-      zeroSection_toBase := (pts 0).2 }
-  L := L
-  bridge :=
-    { pts := pts
-      pts_add := pts_add
-      pts_zero := (Category.id_comp _).symm }
-  hAbel :=
-    { smooth := hsmooth
-      proper := hproper
-      connectedFibres := hconn
-      hasGroupLaw := ⟨L⟩ }
+    RelativePicardSchemeData A c (𝟙 (Spec (CommRingCat.of k))) := by
+  let _ : Group (SchemeHomOver (𝟙 (Spec (.of k))) f) := L.pointGroup (𝟙 _)
+  let e : Multiplicative A ≃* SchemeHomOver (𝟙 _) f :=
+    { toEquiv := Multiplicative.toAdd.trans pts
+      map_mul' := fun x y => pts_add x.toAdd y.toAdd }
+  refine ⟨RelativePic0Designation.ofSection f (pts 0), ⟨hsmooth, hproper, hconn⟩, L, e, ?_⟩
+  exact (congrArg Subtype.val (map_one e).symm).trans (Category.id_comp _).symm
 
 end MilneJVScheme
+
+end

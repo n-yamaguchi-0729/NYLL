@@ -32,6 +32,13 @@ namespace EtaleFundamentalGroups.Kummer
 
 universe u
 
+/-- Pull back a maximal ideal together with its certificate before specializing
+the two rings to concrete tensor products. -/
+abbrev fieldPrefixMaximalComap {R S : Type*} [CommRing R] [CommRing S]
+    (e : R ≃+* S) (I : Ideal S) (hI : I.IsMaximal) :
+    {J : Ideal R // J.IsMaximal} :=
+  ⟨I.comap e.toRingHom, @Ideal.comap_isMaximal_of_equiv R S _ _ e I hI⟩
+
 /-- A concrete prefix embedding selects the literal base-change component
 inside the same ambient field.
 
@@ -63,11 +70,9 @@ theorem fieldPrefixEmbedding_actualCompositum
     let eF : F ≃ₐ[K] Fimage := fF.equivFieldRange
     let eTensorF : (F ⊗[K] M) ≃ₐ[K] (Fimage ⊗[K] M) :=
       Algebra.TensorProduct.congr eF (AlgEquiv.refl : M ≃ₐ[K] M)
-    let mF := mActual.comap eTensorF.toRingEquiv.toRingHom
-    let hmF : mF.IsMaximal :=
-      hmActual.comap_bijective eTensorF.toRingEquiv.toRingHom
-        eTensorF.bijective
-    let : mF.IsMaximal := hmF
+    let selected := fieldPrefixMaximalComap eTensorF.toRingEquiv mActual hmActual
+    let mF := selected.val
+    let : mF.IsMaximal := selected.property
     let Omega := GenericTensorFieldComponent mF
     ∃ omegaToP : Omega →ₐ[F] P,
       Function.Injective omegaToP ∧
@@ -78,110 +83,24 @@ theorem fieldPrefixEmbedding_actualCompositum
           omegaToP (genericTensorFieldComponentRight mF x) =
             fPrefix x) := by
   classical
-  intro fF Eimage Fimage hfiniteEimage suppliedFiniteEimage eGeneric mActual hmActual eF eTensorF mF
-    hmF suppliedMaximalF Omega
-  have hmMap :
-      mActual = mF.map eTensorF.toRingEquiv.toRingHom := by
-    exact (Ideal.map_comap_of_surjective
-      eTensorF.toRingEquiv.toRingHom eTensorF.surjective mActual).symm
-  let eComponent : Omega ≃ₐ[K]
-      GenericTensorFieldComponent mActual :=
-    Ideal.quotientEquivAlg mF mActual eTensorF hmMap
-  let eActualK : GenericTensorFieldComponent mActual ≃ₐ[K]
-      (Eimage ⊔ Fimage : IntermediateField K P) :=
-    (actualCompositumGenericComponentAlgEquiv
-      Eimage Fimage eGeneric).restrictScalars K
-  let eAmbientK : Omega ≃ₐ[K]
-      (Eimage ⊔ Fimage : IntermediateField K P) :=
-    eComponent.trans eActualK
-  let ambientInclusion :
-      (Eimage ⊔ Fimage : IntermediateField K P) →ₐ[K] P :=
-    (Eimage ⊔ Fimage : IntermediateField K P).val
-  let omegaToPK : Omega →ₐ[K] P :=
-    ambientInclusion.comp eAmbientK.toAlgHom
+  intro fF Eimage Fimage hfiniteEimage suppliedFiniteEimage eGeneric mActual hmActual eF
+    eTensorF selected mF suppliedMaximalF Omega
+  let product := actualCompositumGenericComponentMap Eimage Fimage eGeneric
+  let C : IntermediateField K P := Eimage ⊔ Fimage
+  let q : Omega →+* C :=
+    Ideal.Quotient.lift mF (product.toRingHom.comp eTensorF.toRingEquiv.toRingHom)
+      fun _ hx ↦ hx
+  have eval (x : F) (y : M) :
+      (q (Ideal.Quotient.mk mF (x ⊗ₜ[K] y)) : P) = (product (eF x ⊗ₜ[K] y) : P) := rfl
   let omegaToP : Omega →ₐ[F] P :=
-    { omegaToPK.toRingHom with
-      commutes' := by
-        intro x
-        change
-          omegaToPK (genericTensorFieldComponentLeft mF x) =
-            algebraMap F P x
-        change
-          (((actualCompositumGenericComponentAlgEquiv
-                Eimage Fimage eGeneric)
-              (Ideal.quotientEquivAlg mF mActual eTensorF hmMap
-                (genericTensorFieldComponentLeft mF x)) :
-                  (Eimage ⊔ Fimage : IntermediateField K P)) : P) =
-            algebraMap F P x
-        rw [genericTensorFieldComponentLeft_apply,
-          Ideal.quotientEquivAlg_mk mActual eTensorF hmMap,
-          actualCompositumGenericComponentAlgEquiv_mk]
-        change
-          (((actualCompositumGenericComponentMap
-                Eimage Fimage eGeneric)
-              (eTensorF
-                ((Algebra.TensorProduct.includeLeft :
-                  F →ₐ[K] F ⊗[K] M) x)) :
-                (Eimage ⊔ Fimage : IntermediateField K P)) : P) =
-            algebraMap F P x
-        rw [show eTensorF
-            ((Algebra.TensorProduct.includeLeft :
-              F →ₐ[K] F ⊗[K] M) x) =
-              (Algebra.TensorProduct.includeLeft :
-                Fimage →ₐ[K] Fimage ⊗[K] M) (eF x) by
-          change eTensorF (x ⊗ₜ[K] (1 : M)) =
-            eF x ⊗ₜ[K] (1 : M)
-          simp [eTensorF]]
-        change
-          (((actualCompositumGenericComponentMap
-                Eimage Fimage eGeneric)
-              ((eF x) ⊗ₜ[K] (1 : M)) :
-                (Eimage ⊔ Fimage : IntermediateField K P)) : P) =
-            algebraMap F P x
-        rw [actualCompositumGenericComponentMap_tmul_left_coe]
-        rfl }
-  have hLeftCoordinate (x : F) :
-      omegaToP (genericTensorFieldComponentLeft mF x) =
-        algebraMap F P x :=
-    omegaToP.commutes x
-  have hRightCoordinate (x : M) :
-      omegaToP (genericTensorFieldComponentRight mF x) =
-        fPrefix x := by
-    change
-      (((actualCompositumGenericComponentAlgEquiv
-            Eimage Fimage eGeneric)
-          (Ideal.quotientEquivAlg mF mActual eTensorF hmMap
-            (genericTensorFieldComponentRight mF x)) :
-              (Eimage ⊔ Fimage : IntermediateField K P)) : P) =
-        fPrefix x
-    rw [genericTensorFieldComponentRight_apply,
-      Ideal.quotientEquivAlg_mk mActual eTensorF hmMap,
-      actualCompositumGenericComponentAlgEquiv_mk]
-    change
-      (((actualCompositumGenericComponentMap Eimage Fimage eGeneric)
-          (eTensorF
-            ((Algebra.TensorProduct.includeRight :
-              M →ₐ[K] F ⊗[K] M) x)) :
-            (Eimage ⊔ Fimage : IntermediateField K P)) : P) =
-        fPrefix x
-    rw [show eTensorF
-        ((Algebra.TensorProduct.includeRight :
-          M →ₐ[K] F ⊗[K] M) x) =
-          (Algebra.TensorProduct.includeRight :
-            M →ₐ[K] Fimage ⊗[K] M) x by
-      change eTensorF ((1 : F) ⊗ₜ[K] x) =
-        (1 : Fimage) ⊗ₜ[K] x
-      simp [eTensorF]]
-    change
-      (((actualCompositumGenericComponentMap Eimage Fimage eGeneric)
-          ((1 : Fimage) ⊗ₜ[K] x) :
-            (Eimage ⊔ Fimage : IntermediateField K P)) : P) =
-        fPrefix x
-    rw [actualCompositumGenericComponentMap_tmul_right_coe]
-    simpa only [eGeneric, AlgEquiv.trans_apply, Algebra.TensorProduct.lid_tmul, one_smul]
-      using AlgHom.equivFieldRange_apply_coe (f := fPrefix) x
-  exact ⟨omegaToP, omegaToP.injective,
-    hLeftCoordinate, hRightCoordinate⟩
+    { C.val.toRingHom.comp q with
+      commutes' := fun x ↦ (eval x 1).trans
+        (actualCompositumGenericComponentMap_tmul_left_coe Eimage Fimage eGeneric (eF x)) }
+  refine ⟨omegaToP, omegaToP.injective, omegaToP.commutes, fun x ↦ (eval 1 x).trans ?_⟩
+  rw [map_one]
+  refine (actualCompositumGenericComponentMap_tmul_right_coe Eimage Fimage eGeneric x).trans ?_
+  simpa only [eGeneric, AlgEquiv.trans_apply, Algebra.TensorProduct.lid_tmul, one_smul]
+    using AlgHom.equivFieldRange_apply_coe (f := fPrefix) x
 
 end EtaleFundamentalGroups.Kummer
 

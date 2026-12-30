@@ -9,7 +9,7 @@ module
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.TamePGroupProperExtension
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.EquivariantFiberCoverIso
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.Basic
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.ProperCompleteFiniteEtale
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 
 /-! # The characteristic-primary factor is a proper lift -/
 

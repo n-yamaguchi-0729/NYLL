@@ -10,7 +10,7 @@ import subprocess
 import sys
 import unittest
 from unittest.mock import patch
-import uuid
+import tempfile
 from urllib.parse import quote, unquote, urljoin, urlsplit
 from xml.etree import ElementTree
 
@@ -356,7 +356,9 @@ class SourceAttributionTests(unittest.TestCase):
 class BuildTests(unittest.TestCase):
     def setUp(self):
         # Keep test fixtures separate from published output and Lean caches.
-        self.scratch = TEST_OUTPUT / ("test-" + uuid.uuid4().hex)
+        TEST_OUTPUT.mkdir(parents=True, exist_ok=True)
+        self.workspace = tempfile.TemporaryDirectory(prefix="test-", dir=TEST_OUTPUT)
+        self.scratch = Path(self.workspace.name)
         self.project = self.scratch / "project"
         scope = patch.object(site, "PUBLIC_LIBRARIES", {"Example", "Odd & '量"})
         scope.start()
@@ -378,7 +380,7 @@ class BuildTests(unittest.TestCase):
     def tearDown(self):
         resolved = self.scratch.resolve()
         self.assertTrue(resolved.is_relative_to(TEST_OUTPUT.resolve()))
-        shutil.rmtree(resolved)
+        self.workspace.cleanup()
 
     def test_unlisted_imports_have_no_public_page_or_search_entry(self):
         hidden = self.project / "Nyll" / "Unlisted"
@@ -402,6 +404,18 @@ class BuildTests(unittest.TestCase):
         public_module.write_text("import Nyll.Unlisted.DoesNotExist\n")
         with self.assertRaisesRegex(site.SourceError, "missing local module"):
             site.build(self.project, output, "https://github.com/example/NYLL")
+
+    def test_compressed_snapshot_preserves_statements_and_imports(self):
+        import gzip
+        output = self.scratch / "output"
+        manifest = site.build(self.project, output, "https://github.com/example/NYLL", compress=True)
+        search = json.loads(gzip.decompress((output / manifest["searchUrl"]).read_bytes()))
+        self.assertEqual(len(search), manifest["counts"]["declarations"])
+        row = next(m for m in manifest["modules"] if m["name"] == "Nyll.Example.Basic")
+        data = json.loads(gzip.decompress((output / row["dataUrl"]).read_bytes()))
+        self.assertIn("Nyll.Example.All", data["importedBy"])
+        self.assertEqual(data["declarations"][0]["id"], search[0]["id"])
+        self.assertEqual(data["source"], (self.project / row["path"]).read_text())
 
     def test_build_all_sources_graph_and_commit_links(self):
         output = self.scratch / "output"
@@ -538,7 +552,7 @@ end Sample
                     self.links.append(dict(attrs).get('href', ''))
 
         expected = {site.SITE_URL, site.SITE_URL + "browse/"}
-        expected.update(site.SITE_URL + str(path.relative_to(output).parent) + '/'
+        expected.update(site.SITE_URL + path.relative_to(output).parent.as_posix() + '/'
                         for kind in ('modules', 'browse') for path in (output / kind).glob('*/index.html'))
         seen, pending = set(), [site.SITE_URL]
         while pending:
@@ -558,10 +572,12 @@ end Sample
 
     def test_special_names_are_url_encoded_and_decode_to_real_page_paths(self):
         library = "Odd & '量"
-        name = f"Nyll.{library}.Basic?#"
+        # Windows reserves "?" in file names. Keep the fragment and percent signs.
+        stem = "Basic%#" if os.name == "nt" else "Basic?#"
+        name = f"Nyll.{library}.{stem}"
         folder = self.project / "Nyll" / library
         folder.mkdir()
-        (folder / "Basic?#.lean").write_text('def unusual : String := "<tag>"\n')
+        (folder / f"{stem}.lean").write_text('def unusual : String := "<tag>"\n')
         output = self.scratch / "output"
         site.build(self.project, output, "https://github.com/example/NYLL", site_url="https://example.org/")
         canonical = 'https://example.org/modules/' + quote(name, safe='') + '/'
@@ -569,7 +585,7 @@ end Sample
         self.assertTrue(module_page.is_file())
         html = module_page.read_text()
         self.assertIn(f'<link rel="canonical" href="{canonical}">', html)
-        self.assertIn('Nyll.Odd &amp; &#x27;量.Basic?#', html)
+        self.assertIn('Nyll.Odd &amp; &#x27;量.' + stem, html)
         catalog = (output / 'browse/index.html').read_text()
         self.assertIn('../browse/' + quote(library, safe='') + '/', catalog)
         namespace = '{http://www.sitemaps.org/schemas/sitemap/0.9}'

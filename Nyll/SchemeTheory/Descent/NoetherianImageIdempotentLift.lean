@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -87,12 +86,12 @@ theorem exists_appTop_eq_of_closedFiber_isIdempotentElem
     (residueFiberDiagram A₀ A f₀ j (IsLocalRing.maximalIdeal A))
     (residueFiberCone A₀ A f₀ j (IsLocalRing.maximalIdeal A))
     (residueFiberConeIsLimit A₀ A f₀ j (IsLocalRing.maximalIdeal A)) e he
-  have : IsNoetherianRing i.unop.1 := stageRing_isNoetherian A₀ A i
+  have : IsNoetherianRing i.unop.val := stageRing_isNoetherian A₀ A i
   have w : (cone A₀ A f₀ j).π.app i ≫ baseMap A₀ A f₀ j i =
-      originalBaseMap A₀ A f₀ j ≫ Spec.map (CommRingCat.ofHom i.unop.1.val.toRingHom) := by
+      originalBaseMap A₀ A f₀ j ≫ Spec.map (CommRingCat.ofHom i.unop.val.val.toRingHom) := by
     exact cone_projection_baseMap A₀ A f₀ j i
   obtain ⟨a, ha⟩ := LocalStageResidue.exists_appTop_eq_of_isIdempotentElem
-    i.unop.1.val.toRingHom (baseMap A₀ A f₀ j i) (originalBaseMap A₀ A f₀ j)
+    i.unop.val.val.toRingHom (baseMap A₀ A f₀ j i) (originalBaseMap A₀ A f₀ j)
     ((cone A₀ A f₀ j).π.app i) w ei hi
   exact ⟨a, ha.trans hei⟩
 

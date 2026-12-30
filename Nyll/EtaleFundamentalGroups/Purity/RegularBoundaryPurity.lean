@@ -14,7 +14,7 @@ public import Nyll.SchemeTheory.Divisors.RegularCartier
 public import Nyll.SchemeTheory.Divisors.LocalComplement
 public import Nyll.SchemeTheory.FiniteEtale.AffineEquivalence
 public import Nyll.SchemeTheory.FiniteEtale.LocalExtensionGluing
-public import Nyll.SchemeTheory.RingTheory.Ramification.Unramified.DVRNormalization
+public import Nyll.SchemeTheory.FiniteEtale.DVRUnramifiedExtension
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDimensionOne
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDomain
 public import Mathlib.AlgebraicGeometry.Noetherian
@@ -69,8 +69,7 @@ theorem exists_extension_of_regular_boundary_of_unramified_codimensionOne_of_isL
         Scheme.denseOpenDVRFractionFieldMap U hU x hx hdim
       let A : CommAlgCat.FiniteEtale.{u} K :=
         (affineEquivalence (.of K)).functor.obj (Opposite.op ((pullback r).obj Y))
-      let : Algebra R A := Algebra.compHom A (algebraMap R K)
-      ∀ m : MaximalSpectrum A, SchemeTheory.IsUnramifiedOverDVR R (A ⧸ m.asIdeal)) :
+      UnramifiedFieldFactors R K A) :
     ∃ Z : FiniteEtale X, Nonempty ((pullback U.ι).obj Z ≅ Y) := by
   exact exists_extension_of_locally_exists_of_restriction_fullyFaithful U Y
     (denseOpenHomOfLEPullbackFullyFaithful_of_regular_boundary U hU hregular)
@@ -81,31 +80,30 @@ effective Cartier divisor whose closed subscheme is regular. -/
 theorem exists_extension_of_regular_cartier_divisor_of_unramified_codimensionOne
     {X : Scheme.{u}} [IsLocallyNoetherian X]
     (D : X.EffectiveCartierDivisor)
-    (hregularD : ∀ z : D.1.subscheme,
-      IsRegularLocalRing (D.1.subscheme.presheaf.stalk z))
-    (Y : FiniteEtale D.1.supportComplement.toScheme)
-    (hunramified : ∀ (x : X) (hx : x ∉ D.1.supportComplement)
+    (hregularD : ∀ z : D.val.subscheme,
+      IsRegularLocalRing (D.val.subscheme.presheaf.stalk z))
+    (Y : FiniteEtale D.val.supportComplement.toScheme)
+    (hunramified : ∀ (x : X) (hx : x ∉ D.val.supportComplement)
       (hdim : ringKrullDim (X.presheaf.stalk x) = (1 : WithBot ℕ∞)),
       let R : CommRingCat.{u} := X.presheaf.stalk x
       let : IsRegularLocalRing R :=
-        D.2.isAmbientRegularAlongSupport_of_regular_subscheme hregularD x (not_not.mp hx)
+        D.property.isAmbientRegularAlongSupport_of_regular_subscheme hregularD x (not_not.mp hx)
       let : IsDomain R := IsRegularLocalRing.isDomain R
       let : IsDiscreteValuationRing R :=
         SchemeTheory.isDiscreteValuationRing_of_isRegularLocalRing_dimension_one R hdim
       let K : Type u := FractionRing R
-      let r : Spec (.of K) ⟶ D.1.supportComplement.toScheme :=
-        Scheme.denseOpenDVRFractionFieldMap D.1.supportComplement D.dense_supportComplement
+      let r : Spec (.of K) ⟶ D.val.supportComplement.toScheme :=
+        Scheme.denseOpenDVRFractionFieldMap D.val.supportComplement D.dense_supportComplement
           x hx hdim
       let A : CommAlgCat.FiniteEtale.{u} K :=
         (affineEquivalence (.of K)).functor.obj (Opposite.op ((pullback r).obj Y))
-      let : Algebra R A := Algebra.compHom A (algebraMap R K)
-      ∀ m : MaximalSpectrum A, SchemeTheory.IsUnramifiedOverDVR R (A ⧸ m.asIdeal)) :
-    ∃ Z : FiniteEtale X, Nonempty ((pullback D.1.supportComplement.ι).obj Z ≅ Y) := by
-  have hregular : ∀ (x : X), x ∉ D.1.supportComplement →
+      UnramifiedFieldFactors R K A) :
+    ∃ Z : FiniteEtale X, Nonempty ((pullback D.val.supportComplement.ι).obj Z ≅ Y) := by
+  have hregular : ∀ (x : X), x ∉ D.val.supportComplement →
       IsRegularLocalRing (X.presheaf.stalk x) := by
     intro x hx
-    exact D.2.isAmbientRegularAlongSupport_of_regular_subscheme hregularD x (not_not.mp hx)
+    exact D.property.isAmbientRegularAlongSupport_of_regular_subscheme hregularD x (not_not.mp hx)
   exact exists_extension_of_regular_boundary_of_unramified_codimensionOne_of_isLocallyNoetherian
-    D.1.supportComplement D.dense_supportComplement hregular Y hunramified
+    D.val.supportComplement D.dense_supportComplement hregular Y hunramified
 
 end AlgebraicGeometry.FiniteEtale

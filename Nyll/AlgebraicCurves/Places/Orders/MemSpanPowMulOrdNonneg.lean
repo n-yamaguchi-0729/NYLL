@@ -1,16 +1,10 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_exists_forall_mem_span_pow_mul_of_forall_ord_nonneg.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Cohomology.Adelic.Repartitions
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
@@ -18,10 +12,18 @@ public import Nyll.AlgebraicCurves.Cohomology.Adelic.Index
 public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Spaces.LSpaceNsmulSuccPoleDivisorLeSupMapMulLeft
 public import Nyll.AlgebraicCurves.FunctionFields.EllNsmulEqAlgClosed
 public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Genus.AdelicGenus
-public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveAlgClosed
+public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveTranscendentalPerfectField
+
+import Nyll.AlgebraicCurves.Divisors.Degree.DegreeArithmetic
+import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Spaces.FiniteDimensionalLSpaceZeroEllZeroEqOne
 
 /-!
-# Exists forall mem span pow mul of forall ord nonneg
+# Generating functions regular off the poles of a coordinate
+
+The sum of all pole orders on the specified support bounds each one.
+The Riemann–Roch recurrence then shows that any subspace stable under
+multiplication by the coordinate and containing one sufficiently large
+step contains the whole filtration.
 -/
 
 public section
@@ -74,42 +76,54 @@ theorem fd_lSpace_nsmul_poleDivisor
     {K F : Type*} [Field K] [IsAlgClosed K] [Field F] [Algebra K F]
     (x : F) (hx : Transcendental K x)
     [FiniteDimensional (IntermediateField.adjoin K ({x} : Set F)) F]
-    (D : Divisor K F) (hD : ∀ v : Place K F, D v = max 0 (-v.ord x)) :
+    (D : Divisor K F) :
     ∀ M : ℕ, FiniteDimensional K ↥(LSpace (M • D)) := by
-  have : IsCurveOver K F :=
-    AlgebraicCurve.isCurveOver_of_isAlgClosed_of_transcendental x hx
-  have hell0 : ell (0 : Divisor K F) = 1 :=
-    (AlgebraicCurve.exists_ell_nsmul_eq_of_isAlgClosed_of_transcendental x hx D hD).1
-  have : FiniteDimensional K ↥(LSpace (0 : Divisor K F)) :=
-    FiniteDimensional.of_finrank_eq_succ (n := 0) hell0
-  exact fun M => AlgebraicCurve.finiteDimensional_lSpace (M • D)
+  have : IsCurveOver K F := isCurveOver_of_transcendental_of_perfectField hx inferInstance
+  have : FiniteDimensional K (LSpace (0 : Divisor K F)) :=
+    (finiteDimensional_lSpace_zero_and_ell_zero_eq_one_of_isAlgClosed_of_transcendental
+      K x hx inferInstance).1
+  intro M
+  exact finiteDimensional_lSpace _
 
 theorem exists_mem_lSpace_nsmul_of_forall_ord_nonneg
     {K F : Type*} [Field K] [Field F] [Algebra K F]
     (x : F) (D : Divisor K F) (hD : ∀ v : Place K F, D v = max 0 (-v.ord x))
     (h : F) (hh : ∀ v : Place K F, 0 ≤ v.ord x → 0 ≤ v.ord h) :
     ∃ M : ℕ, h ∈ LSpace (M • D) := by
-  rcases eq_or_ne h 0 with rfl | hh0
-  · exact ⟨0, (LSpace _).zero_mem⟩
-  refine ⟨D.support.sup (fun v => (-(v.ord h)).toNat), mem_lSpace_iff_ord.mpr (Or.inr fun v => ?_)⟩
-  set M := D.support.sup (fun v => (-(v.ord h)).toNat) with hM
-  simp only [Finsupp.coe_smul, Pi.smul_apply, nsmul_eq_mul, neg_le]
-  by_cases hv : v ∈ D.support
-  · have hDv1 : (1:ℤ) ≤ D v := by
-      have hne := Finsupp.mem_support_iff.mp hv
-      have := hD v; omega
-    have hMv : ((-(v.ord h)).toNat : ℤ) ≤ (M : ℤ) := by
-      have h' := Finset.le_sup (f := fun w => (-(w.ord h)).toNat) hv
-      exact_mod_cast h'
-    calc -(v.ord h) ≤ ((-(v.ord h)).toNat : ℤ) := Int.self_le_toNat _
-      _ ≤ (M : ℤ) := hMv
-      _ = (M : ℤ) * 1 := (mul_one _).symm
-      _ ≤ (M : ℤ) * D v := mul_le_mul_of_nonneg_left hDv1 (Nat.cast_nonneg M)
-  · have hDv0 : D v = 0 := Finsupp.notMem_support_iff.mp hv
-    rw [hDv0, mul_zero]
-    have hox : 0 ≤ v.ord x := by
-      have := hD v; rw [hDv0] at this; omega
-    exact neg_nonpos_of_nonneg (hh v hox)
+  let weight (v : Place K F) := (-v.ord h).toNat
+  let M := ∑ v ∈ D.support, weight v
+  refine ⟨M, mem_lSpace_iff_ord.mpr (Or.inr fun v => ?_)⟩
+  rw [smul_apply, nsmul_eq_mul, neg_le]
+  have effective : 0 ≤ D v := (le_max_left _ _).trans_eq (hD v).symm
+  rcases le_or_gt 0 (v.ord h) with regular | pole
+  · exact (neg_nonpos.mpr regular).trans (mul_nonneg (Int.natCast_nonneg M) effective)
+  have pos : 0 < D v := by
+    rw [hD]
+    exact (neg_pos.mpr (lt_of_not_ge fun hx => pole.not_ge (hh v hx))).trans_le (le_max_right _ _)
+  have bound : weight v ≤ M :=
+    Finset.single_le_sum (f := weight) (fun w _ => Nat.zero_le _)
+      (Finsupp.mem_support_iff.mpr pos.ne')
+  calc
+    -v.ord h ≤ (weight v : ℤ) := Int.self_le_toNat _
+    _ ≤ (M : ℤ) := Int.ofNat_le.mpr bound
+    _ ≤ (M : ℤ) * D v := le_mul_of_one_le_right (Int.natCast_nonneg _) (by omega)
+
+private theorem stable_filtration {K F : Type*} [Field K] [Field F] [Algebra K F]
+    (D : Divisor K F) (effective : ∀ v, 0 ≤ D v) (N : ℕ) (T : F →ₗ[K] F)
+    (step : ∀ m : ℕ, N ≤ m → LSpace ((m + 1) • D) ≤ LSpace (m • D) ⊔ (LSpace (m • D)).map T)
+    (U : Submodule K F) (initial : LSpace (N • D) ≤ U) (stable : U.map T ≤ U)
+    (m : ℕ) : LSpace (m • D) ≤ U := by
+  have early (j : ℕ) (bound : j ≤ N) : LSpace (j • D) ≤ U := by
+    refine (lSpace_mono ?_).trans initial
+    intro v
+    rw [smul_apply, smul_apply, nsmul_eq_mul, nsmul_eq_mul]
+    exact mul_le_mul_of_nonneg_right (Int.ofNat_le.mpr bound) (effective v)
+  induction m with
+  | zero => exact early 0 (Nat.zero_le _)
+  | succ m ih =>
+    rcases lt_or_ge m N with small | large
+    · exact early _ small
+    · exact (step m large).trans (sup_le ih ((Submodule.map_mono ih).trans stable))
 
 theorem _root_.AlgebraicCurve.exists_forall_mem_span_pow_mul_of_forall_ord_nonneg
     {K F : Type*} [Field K] [IsAlgClosed K] [Field F] [Algebra K F]
@@ -118,46 +132,23 @@ theorem _root_.AlgebraicCurve.exists_forall_mem_span_pow_mul_of_forall_ord_nonne
     (D : Divisor K F) (hD : ∀ v : Place K F, D v = max 0 (-v.ord x)) :
     ∃ M₁ : ℕ, ∀ h : F, (∀ v : Place K F, 0 ≤ v.ord x → 0 ≤ v.ord h) →
       h ∈ Submodule.span K {g : F | ∃ j : ℕ, ∃ y ∈ LSpace (M₁ • D), g = x ^ j * y} := by
-  classical
-  obtain ⟨_, M₀, hM₀1, hell⟩ :=
-    AlgebraicCurve.exists_ell_nsmul_eq_of_isAlgClosed_of_transcendental x hx D hD
-  have hFD : ∀ M : ℕ, FiniteDimensional K ↥(LSpace (M • D)) :=
-    fd_lSpace_nsmul_poleDivisor x hx D hD
-  set M₁ := M₀ + 1
-  refine ⟨M₁, fun h hh => ?_⟩
-  set SP := Submodule.span K {g : F | ∃ j : ℕ, ∃ y ∈ LSpace (M₁ • D), g = x ^ j * y} with hSP
-  have hD0 : (0 : Divisor K F) ≤ D := fun v => by rw [hD]; exact le_max_left _ _
-  have hbase : (LSpace (M₁ • D) : Submodule K F) ≤ SP := fun y hy =>
-    Submodule.subset_span ⟨0, y, hy, by rw [pow_zero, one_mul]⟩
-  have hxSP : (SP.map (LinearMap.mulLeft K x) : Submodule K F) ≤ SP := by
-    rw [Submodule.map_span, Submodule.span_le]
-    rintro _ ⟨_, ⟨j, y, hy, rfl⟩, rfl⟩
-    refine Submodule.subset_span ⟨j+1, y, hy, ?_⟩
-    rw [LinearMap.mulLeft_apply]; ring
-  have hup : ∀ k, (LSpace ((M₁ + k) • D) : Submodule K F) ≤ SP := by
-    intro k
-    induction k with
-    | zero => simpa using hbase
-    | succ n ih =>
-      have hdegD : (0:ℤ) ≤ Divisor.degree D := by
-        simp only [Divisor.degree, Finsupp.liftAddHom_apply, AddMonoidHom.coe_mulRight,
-          Finsupp.sum]
-        exact Finset.sum_nonneg fun v _ => mul_nonneg (by simpa using hD0 v) (Nat.cast_nonneg _)
-      have hstep := AlgebraicCurve.lSpace_nsmul_succ_poleDivisor_le_sup_map_mulLeft_of_ell_eq
-        x D hD hFD M₀ (Divisor.degree D).toNat (genusFF K F)
-        (fun N hN => by rw [hell N hN, Int.toNat_of_nonneg hdegD])
-        (M₁ + n) (by omega)
-      refine hstep.trans (sup_le ih ?_)
-      exact (Submodule.map_mono ih).trans hxSP
-  have hall : ∀ m, (LSpace (m • D) : Submodule K F) ≤ SP := fun m => by
-    refine (lSpace_mono ?_).trans (hup m)
-    intro v
-    have hDv : (0:ℤ) ≤ D v := by simpa using hD0 v
-    simp only [Finsupp.coe_smul, Pi.smul_apply, nsmul_eq_mul]
-    have hmle : (m : ℤ) ≤ ((M₁+m:ℕ):ℤ) := by exact_mod_cast Nat.le_add_left m M₁
-    exact mul_le_mul_of_nonneg_right hmle hDv
-  obtain ⟨M, hMmem⟩ := exists_mem_lSpace_nsmul_of_forall_ord_nonneg x D hD h hh
-  exact hall M hMmem
+  have : IsCurveOver K F := isCurveOver_of_transcendental_of_perfectField hx inferInstance
+  obtain ⟨_, M, _, linear⟩ := exists_ell_nsmul_eq_of_isAlgClosed_of_transcendental x hx D hD
+  have effective (v : Place K F) : 0 ≤ D v := (le_max_left _ _).trans_eq (hD v).symm
+  have degree := Divisor.degree_nonneg_of_nonneg (D := D) effective
+  have step := lSpace_nsmul_succ_poleDivisor_le_sup_map_mulLeft_of_ell_eq x D hD
+    (fd_lSpace_nsmul_poleDivisor x hx D) M D.degree.toNat (genusFF K F)
+    (fun n hn => by rw [linear n hn, Int.toNat_of_nonneg degree])
+  refine ⟨M + 1, fun h regular => ?_⟩
+  obtain ⟨m, hm⟩ := exists_mem_lSpace_nsmul_of_forall_ord_nonneg x D hD h regular
+  refine stable_filtration D effective (M + 1) (LinearMap.mulLeft K x) step _ ?_ ?_ m hm
+  · exact fun y hy => Submodule.subset_span ⟨0, y, hy, by rw [pow_zero, one_mul]⟩
+  · rw [Submodule.map_le_iff_le_comap, Submodule.span_le]
+    rintro _ ⟨j, y, hy, rfl⟩
+    erw [Submodule.mem_comap]
+    apply Submodule.subset_span
+    exact ⟨j + 1, y, hy, by rw [LinearMap.mulLeft_apply, pow_succ', mul_assoc]⟩
+
 end
 end AlgebraicCurves.Places.Proofs.Exists_forall_mem_span_pow_mul_of_forall_ord_nonneg
 end ProofImplementation

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -63,7 +63,7 @@ theorem exists_openNormal_closedPowerCommutator_of_finite_quotient
   let : K.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
   have hOpen : IsOpen (L : Set G) := by
     change IsOpen ((Subtype.val : N → G) '' (K : Set N))
-    exact D.toOpenSubgroup.isOpen.isOpenMap_subtype_val _
+    exact D.toOpenSubgroup.isOpen.isOpenMap_subtypeVal _
       (K.isOpen_of_isClosed_of_finiteIndex (isClosed_closedPowerCommutator p N))
   have hNormal : L.Normal := by
     constructor

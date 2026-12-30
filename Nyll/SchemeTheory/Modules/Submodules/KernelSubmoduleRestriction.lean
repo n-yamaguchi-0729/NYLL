@@ -29,31 +29,13 @@ open CategoryTheory Limits
 
 namespace AlgebraicGeometry.Scheme.Modules
 
-/-- The actual kernel submodule, regarded as a scheme module, is the
-categorical kernel. -/
-def kernelSubmoduleAsModuleIso
-    {X : Scheme.{u}} {M N : X.Modules} (φ : M ⟶ N) :
-    submoduleAsModule (kernelSubmodule φ) ≅ kernel φ :=
-  (sheafOfModulesEquivalence X).inverse.mapIso (kernelSubmoduleIso φ)
-
-/-- The actual native and categorical kernel inclusions agree under the comparison. -/
-theorem kernelSubmoduleAsModuleIso_hom_ι
-    {X : Scheme.{u}} {M N : X.Modules} (φ : M ⟶ N) :
-    (kernelSubmoduleAsModuleIso φ).hom ≫ kernel.ι φ =
-      submoduleAsModuleInclusion (kernelSubmodule φ) := by
-  let E := sheafOfModulesEquivalence X
-  let κ := kernelSubmoduleIso φ
-  let k := E.functor.map (kernel.ι φ)
-  exact (E.inverse.map_comp κ.hom k).symm.trans
-    (congrArg E.inverse.map (kernelSubmoduleIso_hom_ι φ))
-
 /-- Restriction of the actual native kernel extension recovers the source
 of the original monomorphism on the open subscheme. -/
 def kernelSubmoduleExtensionRestrictIso
     {U X : Scheme.{u}} (j : U ⟶ X) [IsOpenImmersion j]
     (F : X.Modules) {G : U.Modules} (φ : G ⟶ F.restrict j) [Mono φ] :
     (submoduleAsModule (kernelSubmodule (submoduleExtensionMap j F φ))).restrict j ≅ G :=
-  (restrictFunctor j).mapIso (kernelSubmoduleAsModuleIso (submoduleExtensionMap j F φ)) ≪≫
+  (restrictFunctor j).mapIso (kernelSubmoduleIso (submoduleExtensionMap j F φ)) ≪≫
     submoduleExtensionRestrictIso j F φ
 
 /-- The recovered source has its original inclusion in the restricted ambient module. -/
@@ -65,12 +47,12 @@ theorem kernelSubmoduleExtensionRestrictIso_hom_ι
         (submoduleAsModuleInclusion (kernelSubmodule (submoduleExtensionMap j F φ))) := by
   let L := restrictFunctor j
   let ψ := submoduleExtensionMap j F φ
-  let e := kernelSubmoduleAsModuleIso ψ
+  let e := kernelSubmoduleIso ψ
   let d := submoduleExtensionRestrictIso j F φ
   exact (Category.assoc (L.map e.hom) d.hom φ).trans
     ((congrArg (fun t => L.map e.hom ≫ t)
       (submoduleExtensionRestrictIso_hom_ι j F φ)).trans
       ((L.map_comp e.hom (kernel.ι ψ)).symm.trans
-        (congrArg L.map (kernelSubmoduleAsModuleIso_hom_ι ψ))))
+        (congrArg L.map (kernelSubmoduleIso_hom_ι ψ))))
 
 end AlgebraicGeometry.Scheme.Modules

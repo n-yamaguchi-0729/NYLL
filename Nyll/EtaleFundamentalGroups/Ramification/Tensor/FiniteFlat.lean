@@ -6,11 +6,12 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Mathlib.RingTheory.Etale.Field
 public import Mathlib.RingTheory.Flat.Stability
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import Mathlib.RingTheory.QuasiFinite.Basic
 public import Mathlib.RingTheory.RamificationInertia.Ramification
+import StacksFrontier.RingTheory.GeometricallyReduced.TensorProduct
+import StacksFrontier.RingTheory.MinimalPrimes.Reduced
 
 /-!
 # Ramification under a finite, flat tensor square
@@ -29,7 +30,7 @@ completion).  Instead, the proof identifies the localization of the
 `p'.ResidueField ⊗[p.ResidueField] q.ResidueField`.
 
 The latter is a reduced Artinian algebra: finiteness comes from `S / R`,
-and separability comes from residue characteristic zero.  Its prime
+and reducedness follows from perfection of the characteristic-zero residue field.  Its prime
 localizations are therefore fields, which says that the vertical
 ramification index is one.  The tensor prime itself, rather than an
 independently selected component, is retained throughout.
@@ -122,36 +123,7 @@ private noncomputable def residueFieldFiberAlgEquiv
             rw [Ideal.algebraMap_quotient_residueField_mk,
               IsScalarTower.algebraMap_apply R p.ResidueField L]
   exact
-    { toRingEquiv := eRight.toRingEquiv
-      commutes' := fun x ↦ DFunLike.congr_fun hcomm x }
-
-/-- A prime localization of a finite separable tensor product of fields is
-a field. -/
-private theorem isField_localizationAtPrime_finiteSeparableTensor
-    {K H L : Type*} [Field K] [Field H] [Field L]
-    [Algebra K H] [Algebra K L]
-    [FiniteDimensional K L] [Algebra.IsSeparable K L]
-    (m : Ideal (H ⊗[K] L)) [m.IsPrime] :
-    IsField (Localization.AtPrime m) := by
-  let G := H ⊗[K] L
-  let : Algebra H G := Algebra.TensorProduct.leftAlgebra
-  let : Module.Finite H G := Module.Finite.base_change K H L
-  let : Algebra.Etale K L :=
-    { formallyEtale := Algebra.FormallyEtale.of_isSeparable K L
-      finitePresentation :=
-        Algebra.FinitePresentation.of_finiteType.mp inferInstance }
-  let : Algebra.Etale H G := by infer_instance
-  let : Algebra.FormallyUnramified H (Localization.AtPrime m) :=
-    Algebra.FormallyUnramified.comp H G (Localization.AtPrime m)
-  let : Module.Finite H (Localization.AtPrime m) :=
-    Algebra.FormallyUnramified.finite_of_free H
-      (Localization.AtPrime m)
-  let : IsArtinianRing (Localization.AtPrime m) :=
-    IsArtinianRing.of_finite H (Localization.AtPrime m)
-  let : IsReduced (Localization.AtPrime m) :=
-    Algebra.FormallyUnramified.isReduced_of_field H
-      (Localization.AtPrime m)
-  exact IsArtinianRing.isField_of_isReduced_of_isLocalRing _
+    AlgEquiv.ofCommutes eRight.toRingEquiv (DFunLike.congr_fun hcomm)
 
 end ResidueTensor
 
@@ -193,13 +165,8 @@ private theorem isField_localization_of_fiber_prime
   have hComapOver :
       (s.asIdeal.comap
         Algebra.TensorProduct.includeRight.toRingHom).LiesOver p' := by
-    refine ⟨?_⟩
-    change p' =
-      (s.asIdeal.comap
-        (Algebra.TensorProduct.includeRight : A →ₐ[R'] p'.Fiber A).toRingHom).comap
-          (algebraMap R' A)
     rw [← hrs]
-    exact Ideal.over_def r p'
+    infer_instance
   let :
       (s.asIdeal.comap
         Algebra.TensorProduct.includeRight.toRingHom).LiesOver p' :=
@@ -207,39 +174,43 @@ private theorem isField_localization_of_fiber_prime
   let : Algebra (Localization.AtPrime p')
       (Localization.AtPrime
         (s.asIdeal.comap
-          (Algebra.TensorProduct.includeRight : A →ₐ[R'] p'.Fiber A))) :=
+          (RingHomClass.toRingHom (Algebra.TensorProduct.includeRight : A →ₐ[R'] p'.Fiber A)))) :=
     Localization.AtPrime.algebraOfLiesOver p'
       (s.asIdeal.comap
-        (Algebra.TensorProduct.includeRight : A →ₐ[R'] p'.Fiber A))
+        (RingHomClass.toRingHom (Algebra.TensorProduct.includeRight : A →ₐ[R'] p'.Fiber A)))
   let eFiber := Ideal.Fiber.localizationAlgEquivQuotient p' s.asIdeal
   have hpLocal : p'.map
       (algebraMap R'
         (Localization.AtPrime
           (s.asIdeal.comap
-            (Algebra.TensorProduct.includeRight : A →ₐ[R'] p'.Fiber A)))) = ⊥ := by
+            (RingHomClass.toRingHom
+              (Algebra.TensorProduct.includeRight : A →ₐ[R'] p'.Fiber A))))) = ⊥ := by
     calc
       p'.map
           (algebraMap R'
             (Localization.AtPrime
               (s.asIdeal.comap
-                (Algebra.TensorProduct.includeRight : A →ₐ[R'] p'.Fiber A)))) =
+                (RingHomClass.toRingHom
+                  (Algebra.TensorProduct.includeRight : A →ₐ[R'] p'.Fiber A))))) =
           (p'.map (algebraMap R' A)).map
             (algebraMap A
               (Localization.AtPrime
                 (s.asIdeal.comap
-                  (Algebra.TensorProduct.includeRight : A →ₐ[R'] p'.Fiber A)))) := by
+                  (RingHomClass.toRingHom
+                    (Algebra.TensorProduct.includeRight : A →ₐ[R'] p'.Fiber A))))) := by
         symm
         rw [Ideal.map_map,
           IsScalarTower.algebraMap_eq R' A
             (Localization.AtPrime
               (s.asIdeal.comap
-                (Algebra.TensorProduct.includeRight : A →ₐ[R'] p'.Fiber A)))]
+                (RingHomClass.toRingHom
+                  (Algebra.TensorProduct.includeRight : A →ₐ[R'] p'.Fiber A))))]
       _ = ⊥ := by rw [hpA, Ideal.map_bot]
   let eLocal : Localization.AtPrime s.asIdeal
       ≃ₐ[Localization.AtPrime p']
         Localization.AtPrime
           (s.asIdeal.comap
-            (Algebra.TensorProduct.includeRight : A →ₐ[R'] p'.Fiber A)) :=
+            (RingHomClass.toRingHom (Algebra.TensorProduct.includeRight : A →ₐ[R'] p'.Fiber A))) :=
     eFiber.trans <|
       (Ideal.quotientEquivAlgOfEq
         (Localization.AtPrime p') hpLocal).trans <|
@@ -247,20 +218,20 @@ private theorem isField_localization_of_fiber_prime
           (Localization.AtPrime p')
           (Localization.AtPrime
             (s.asIdeal.comap
-              (Algebra.TensorProduct.includeRight : A →ₐ[R'] p'.Fiber A)))
+              (RingHomClass.toRingHom (Algebra.TensorProduct.includeRight : A →ₐ[R'] p'.Fiber A))))
   have hFieldComap : IsField
       (Localization.AtPrime
         (s.asIdeal.comap
-          (Algebra.TensorProduct.includeRight : A →ₐ[R'] p'.Fiber A))) :=
+          (RingHomClass.toRingHom (Algebra.TensorProduct.includeRight : A →ₐ[R'] p'.Fiber A)))) :=
     eLocal.symm.toMulEquiv.isField hFieldS
   let eIdeal :
       Localization.AtPrime
           (s.asIdeal.comap
-            (Algebra.TensorProduct.includeRight : A →ₐ[R'] p'.Fiber A))
+            (RingHomClass.toRingHom (Algebra.TensorProduct.includeRight : A →ₐ[R'] p'.Fiber A)))
         ≃ₐ[A] Localization.AtPrime r :=
     Localization.localAlgEquiv
       (s.asIdeal.comap
-        (Algebra.TensorProduct.includeRight : A →ₐ[R'] p'.Fiber A))
+        (RingHomClass.toRingHom (Algebra.TensorProduct.includeRight : A →ₐ[R'] p'.Fiber A)))
       r (AlgEquiv.refl : A ≃ₐ[A] A) hrs.symm
   exact eIdeal.symm.toMulEquiv.isField hFieldComap
 
@@ -279,13 +250,8 @@ private theorem right_maximalIdeal_of_fiber_localization_isField
   have hComapOver :
       (r.asIdeal.comap
         Algebra.TensorProduct.includeRight.toRingHom).LiesOver q := by
-    refine ⟨?_⟩
-    change q =
-      (r.asIdeal.comap
-        (Algebra.TensorProduct.includeRight : T →ₐ[S] q.Fiber T).toRingHom).comap
-          (algebraMap S T)
     rw [← hQr]
-    exact Ideal.over_def Q q
+    infer_instance
   let :
       (r.asIdeal.comap
         Algebra.TensorProduct.includeRight.toRingHom).LiesOver q :=
@@ -293,36 +259,38 @@ private theorem right_maximalIdeal_of_fiber_localization_isField
   let : Algebra (Localization.AtPrime q)
       (Localization.AtPrime
         (r.asIdeal.comap
-          (Algebra.TensorProduct.includeRight : T →ₐ[S] q.Fiber T))) :=
+          (RingHomClass.toRingHom (Algebra.TensorProduct.includeRight : T →ₐ[S] q.Fiber T)))) :=
     Localization.AtPrime.algebraOfLiesOver q
       (r.asIdeal.comap
-        (Algebra.TensorProduct.includeRight : T →ₐ[S] q.Fiber T))
+        (RingHomClass.toRingHom (Algebra.TensorProduct.includeRight : T →ₐ[S] q.Fiber T)))
   let eFiber := Ideal.Fiber.localizationAlgEquivQuotient q r.asIdeal
   have hFieldVerticalAtR :
       IsField
         (Localization.AtPrime
             (r.asIdeal.comap
-              (Algebra.TensorProduct.includeRight : T →ₐ[S] q.Fiber T)) ⧸
+              (RingHomClass.toRingHom (Algebra.TensorProduct.includeRight : T →ₐ[S] q.Fiber T))) ⧸
           q.map
             (algebraMap S
               (Localization.AtPrime
                 (r.asIdeal.comap
-                  (Algebra.TensorProduct.includeRight : T →ₐ[S] q.Fiber T))))) :=
+                  (RingHomClass.toRingHom
+                    (Algebra.TensorProduct.includeRight : T →ₐ[S] q.Fiber T)))))) :=
     eFiber.symm.toMulEquiv.isField hFieldR
   let eIdeal : Localization.AtPrime Q ≃ₐ[T]
       Localization.AtPrime
         (r.asIdeal.comap
-          (Algebra.TensorProduct.includeRight : T →ₐ[S] q.Fiber T)) :=
+          (RingHomClass.toRingHom (Algebra.TensorProduct.includeRight : T →ₐ[S] q.Fiber T))) :=
     Localization.localAlgEquiv Q
       (r.asIdeal.comap
-        (Algebra.TensorProduct.includeRight : T →ₐ[S] q.Fiber T))
+        (RingHomClass.toRingHom (Algebra.TensorProduct.includeRight : T →ₐ[S] q.Fiber T)))
       (AlgEquiv.refl : T ≃ₐ[T] T) hQr
   have hqMap :
       q.map
           (algebraMap S
             (Localization.AtPrime
               (r.asIdeal.comap
-                (Algebra.TensorProduct.includeRight : T →ₐ[S] q.Fiber T)))) =
+                (RingHomClass.toRingHom
+                  (Algebra.TensorProduct.includeRight : T →ₐ[S] q.Fiber T))))) =
         (q.map (algebraMap S (Localization.AtPrime Q))).map
           eIdeal.toRingEquiv.toRingHom := by
     rw [Ideal.map_map]
@@ -331,32 +299,33 @@ private theorem right_maximalIdeal_of_fiber_localization_isField
     change algebraMap S
         (Localization.AtPrime
           (r.asIdeal.comap
-            (Algebra.TensorProduct.includeRight : T →ₐ[S] q.Fiber T))) x =
+            (RingHomClass.toRingHom (Algebra.TensorProduct.includeRight : T →ₐ[S] q.Fiber T)))) x =
       eIdeal (algebraMap S (Localization.AtPrime Q) x)
     rw [IsScalarTower.algebraMap_apply S T (Localization.AtPrime Q),
       eIdeal.commutes,
       IsScalarTower.algebraMap_apply S T
         (Localization.AtPrime
           (r.asIdeal.comap
-            (Algebra.TensorProduct.includeRight : T →ₐ[S] q.Fiber T)))]
+            (RingHomClass.toRingHom (Algebra.TensorProduct.includeRight : T →ₐ[S] q.Fiber T))))]
   let eVerticalQuotient :
       (Localization.AtPrime Q ⧸
           q.map (algebraMap S (Localization.AtPrime Q))) ≃+*
         (Localization.AtPrime
             (r.asIdeal.comap
-              (Algebra.TensorProduct.includeRight : T →ₐ[S] q.Fiber T)) ⧸
+              (RingHomClass.toRingHom (Algebra.TensorProduct.includeRight : T →ₐ[S] q.Fiber T))) ⧸
           q.map
             (algebraMap S
               (Localization.AtPrime
                 (r.asIdeal.comap
-                  (Algebra.TensorProduct.includeRight : T →ₐ[S] q.Fiber T))))) :=
+                  (RingHomClass.toRingHom
+                    (Algebra.TensorProduct.includeRight : T →ₐ[S] q.Fiber T)))))) :=
     Ideal.quotientEquiv
       (q.map (algebraMap S (Localization.AtPrime Q)))
       (q.map
         (algebraMap S
           (Localization.AtPrime
             (r.asIdeal.comap
-              (Algebra.TensorProduct.includeRight : T →ₐ[S] q.Fiber T)))))
+              (RingHomClass.toRingHom (Algebra.TensorProduct.includeRight : T →ₐ[S] q.Fiber T))))))
       eIdeal.toRingEquiv hqMap
   have hFieldVerticalQuotient :
       IsField
@@ -369,6 +338,21 @@ private theorem right_maximalIdeal_of_fiber_localization_isField
     (Ideal.Quotient.maximal_ideal_iff_isField_quotient _).mpr
       hFieldVerticalQuotient
   exact IsLocalRing.eq_maximalIdeal hqMax
+
+private theorem isField_localization_of_residue_tensor
+    {k : Type*} {H : Type*} {L : Type*} {B : Type*} [Field k] [PerfectField k] [Field H] [Field L]
+    [Algebra k H] [Algebra k L] [Module.Finite k L] [CommRing B] [Algebra H B]
+    (e : B ≃ₐ[H] (H ⊗[k] L)) (m : Ideal B) [m.IsPrime] :
+    IsField (Localization.AtPrime m) := by
+  have : Module.Finite H (H ⊗[k] L) := Module.Finite.base_change k H L
+  have : Module.Finite H B := Module.Finite.of_surjective e.symm.toLinearMap e.symm.surjective
+  have : IsArtinianRing B := IsArtinianRing.of_finite H B
+  have : IsReduced (H ⊗[k] L) := PerfectField.isReduced_tensorProduct k H L
+  have : IsReduced B := isReduced_of_injective e e.injective
+  have hmin : m ∈ minimalPrimes B := by
+    rw [Ring.KrullDimLE.minimalPrimes_eq_setOfPred_isPrime]
+    exact ‹m.IsPrime›
+  exact isField_localizationAtPrime_of_minimal B m hmin
 
 /-- Construct the vertical maximal-ideal equality at the retained tensor
 prime.  All residue-fiber instances are owned by this boundary; callers see
@@ -407,8 +391,6 @@ private theorem tensorProduct_localization_right_maximalIdeal_core
   let : PerfectField p.ResidueField := by infer_instance
   let : Module.Finite p.ResidueField q.ResidueField := by
     infer_instance
-  let : Algebra.IsSeparable p.ResidueField q.ResidueField :=
-    Algebra.IsAlgebraic.isSeparable_of_perfectField
   let A := q.Fiber T
   let Qover : q.primesOver T := ⟨Q, inferInstance, inferInstance⟩
   let r : PrimeSpectrum A :=
@@ -474,9 +456,7 @@ private theorem tensorProduct_localization_right_maximalIdeal_core
         R S q.ResidueField q.ResidueField R')
   let : Algebra R' AR := Algebra.TensorProduct.rightAlgebra
   let eAR' : A ≃ₐ[R'] AR :=
-    { toRingEquiv := eAq.toRingEquiv
-      commutes' := by
-        intro x
+    AlgEquiv.ofCommutes eAq.toRingEquiv fun x => by
         change eAq ((1 : q.ResidueField) ⊗ₜ[S]
           ((x : R') ⊗ₜ[R] (1 : S))) =
             (1 : q.ResidueField) ⊗ₜ[R] x
@@ -490,7 +470,7 @@ private theorem tensorProduct_localization_right_maximalIdeal_core
                 ((x : R') ⊗ₜ[R] (1 : S)))) =
             (1 : q.ResidueField) ⊗ₜ[R] x
         rw [Algebra.TensorProduct.commRight_symm_tmul,
-          Algebra.TensorProduct.cancelBaseChange_tmul, one_smul] }
+          Algebra.TensorProduct.cancelBaseChange_tmul, one_smul]
   let H := p'.ResidueField
   let G := H ⊗[p.ResidueField] q.ResidueField
   let eB0 : B ≃ₐ[H] (H ⊗[R] q.ResidueField) :=
@@ -508,23 +488,8 @@ private theorem tensorProduct_localization_right_maximalIdeal_core
       R p.ResidueField H H q.ResidueField).symm.trans <|
       Algebra.TensorProduct.congr AlgEquiv.refl eResidue
   let eB : B ≃ₐ[H] G := eB0.trans eReduce
-  let m : Ideal G := s.asIdeal.map eB.toRingEquiv
-  let : m.IsPrime := by
-    exact Ideal.map_isPrime_of_surjective eB.surjective fun x hx ↦ by
-      have hx0 : x = 0 := eB.injective (hx.trans eB.map_zero.symm)
-      subst x
-      exact s.asIdeal.zero_mem
-  have hsComap : s.asIdeal = m.comap eB.toRingHom := by
-    symm
-    exact Ideal.comap_map_of_bijective
-      eB.toRingEquiv eB.bijective
-  let eLocalB : Localization.AtPrime s.asIdeal
-      ≃ₐ[H] Localization.AtPrime m :=
-    Localization.localAlgEquiv s.asIdeal m eB hsComap
-  have hFieldM : IsField (Localization.AtPrime m) :=
-    isField_localizationAtPrime_finiteSeparableTensor m
-  have hFieldS : IsField (Localization.AtPrime s.asIdeal) :=
-    eLocalB.toMulEquiv.isField hFieldM
+  have hFieldS := isField_localization_of_residue_tensor
+    (k := p.ResidueField) (H := H) (L := q.ResidueField) (B := B) eB s.asIdeal
   have hFieldR : IsField (Localization.AtPrime r.asIdeal) :=
     isField_localization_of_fiber_prime p' s r.asIdeal hrs hpA hFieldS
   exact right_maximalIdeal_of_fiber_localization_isField

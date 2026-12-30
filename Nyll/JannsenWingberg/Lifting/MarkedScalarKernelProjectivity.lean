@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -107,7 +107,7 @@ theorem exists_scalarPowerProjection_of_markedClassTwoRelation
     (hLPow : ∀ i, L (Pi.single (Sum.inl i) 1) = (b i, 0))
     (hLComm : ∀ t : {t : Fin d × Fin d // t.1 < t.2},
       L (Pi.single (Sum.inr t) 1) =
-        (0, exteriorPower.ιMulti R 2 ![b t.1.1, b t.1.2]))
+        (0, exteriorPower.ιMulti R 2 ![b t.val.1, b t.val.2]))
     (rel : (Fin d ⊕ {t : Fin d × Fin d // t.1 < t.2}) → R)
     (hKer : LinearMap.ker θ.toLinearMap = Submodule.span R {L rel})
     (h₀ : rel (Sum.inl i₀) = 0) (h₁ : rel (Sum.inl i₁) = 0) :
@@ -194,7 +194,7 @@ theorem projective_scalarKernel_of_integralMarkedClassTwoPresentation
     (hEPow : ∀ i, ι (e (Submodule.Quotient.mk (Pi.single (Sum.inl i) 1))).toMul =
       y i ^ (Q : ℕ))
     (hEComm : ∀ t : P, ι (e (Submodule.Quotient.mk (Pi.single (Sum.inr t) 1))).toMul =
-      ⁅y t.1.1, y t.1.2⁆)
+      ⁅y t.val.1, y t.val.2⁆)
     (hCup : IsUnit (v (Sum.inr ⟨(i₀, i₁), hi⟩)))
     (a : τ.IntertwiningMap ρ) (ha : ∀ s f w, a (θ ((s, f), w)) = s) :
     Module.Projective R[G] a.ker.toRepresentation.asModule := by
@@ -244,7 +244,7 @@ theorem projective_scalarKernel_of_markedClassTwoPresentation
     (v : W) (e : (W ⧸ Submodule.span R {v}) ≃+ Additive B)
     (hEPow : ∀ i, ι (e (Submodule.Quotient.mk (Pi.single (Sum.inl i) 1))).toMul = y i ^ p)
     (hEComm : ∀ t : P, ι (e (Submodule.Quotient.mk (Pi.single (Sum.inr t) 1))).toMul =
-      ⁅y t.1.1, y t.1.2⁆)
+      ⁅y t.val.1, y t.val.2⁆)
     (hCup : v (Sum.inr ⟨(i₀, i₁), hi⟩) ≠ 0)
     (a : τ.IntertwiningMap ρ) (ha : ∀ s f w, a (θ ((s, f), w)) = s) :
     Module.Projective R[G] a.ker.toRepresentation.asModule := by

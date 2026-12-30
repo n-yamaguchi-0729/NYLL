@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -74,7 +74,7 @@ private theorem rationalH2_actualFrobeniusPower
     rationalEllAdicCohomologyPullback ℓ v 2 a = (Fintype.card k ^ m) • a := by
   have h := LinearMap.congr_fun
     (rationalEllAdicH2_geometricFrobenius_pow k K X ℓ hℓ m) a
-  rw [finiteFieldFrobeniusRationalEllAdicCohomology_pow k K X ℓ 2 m] at h
+  rw [finiteFieldFrobeniusRationalEllAdicCohomology, rationalEllAdicCohomologyPullback_pow] at h
   simpa only [LinearMap.smul_apply, one_apply_eq_self] using h
 
 omit [NeZero m] in

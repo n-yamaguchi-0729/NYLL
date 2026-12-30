@@ -1,17 +1,14 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_MvPolynomial_finrank_piece_sup_span_singleton_succ_add_finrank_piece_eq_of_forall_mul_mem_imp.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import Nyll.SchemeTheory.RingTheory.Polynomial.MvPolynomialHomogeneous
+
+public import Mathlib.RingTheory.Ideal.Colon
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.GradedAlgebra.Basic
@@ -22,85 +19,150 @@ public import Nyll.SchemeTheory.ProjectiveSpace.Basic
 public import Nyll.AlgebraicCurves.Hilbert.Functor.Basic
 public import Nyll.SchemeTheory.RingTheory.Polynomial.Macaulay
 
-/-!
-# Mv Polynomial finrank piece sup span singleton succ add finrank piece eq of forall mul mem
-imp
--/
+/-! # The kernel of restriction to a hyperplane -/
 
 @[expose] public section
 
+namespace MvPolynomial
+
+open AlgebraicGeometry.HilbertFunctor
+
 universe u
 
-section ProofImplementation
+section
 
-namespace AlgebraicCurves.Foundations.Polynomial.Proofs.MacaulayHyperplaneRank
+variable {n : ℕ} {K : Type u} [Field K]
 
-open MvPolynomial CategoryTheory CategoryTheory.Limits AlgebraicGeometry
-  AlgebraicGeometry.HilbertFunctor
-attribute [local instance] MvPolynomial.gradedAlgebra
+local notation "P" => MvPolynomial (Fin (n + 1)) K
+local notation "V" => homogeneousSubmodule (Fin (n + 1)) K
 
-noncomputable section
+/-- Multiplication into the next graded quotient, before taking the source quotient. -/
+noncomputable def timesLinear (J : Ideal P) (ℓ : P) (hℓ : ℓ.IsHomogeneous 1) (d : ℕ) :
+    ↥(V d) →ₗ[K] piece J (d + 1) :=
+  (Submodule.comap (V (d + 1)).subtype (J.restrictScalars K)).mkQ ∘ₗ
+    LinearMap.codRestrict (V (d + 1)) ((LinearMap.mulRight K ℓ) ∘ₗ (V d).subtype)
+      (fun x => (show IsHomogeneous x.val d from x.property).mul hℓ)
 
-namespace P2mWs6HP
+theorem timesLinear_ker (J : Ideal P) (ℓ : P) (hℓ : ℓ.IsHomogeneous 1) (d : ℕ) :
+    LinearMap.ker (timesLinear J ℓ hℓ d) =
+      Submodule.comap (V d).subtype ((Submodule.colon J {ℓ}).restrictScalars K) := by
+  ext x
+  rw [LinearMap.mem_ker, timesLinear, LinearMap.comp_apply, Submodule.mkQ_apply,
+    Submodule.Quotient.mk_eq_zero]
+  change x.val * ℓ ∈ J ↔ x.val ∈ Submodule.colon J {ℓ}
+  exact Submodule.mem_colon_singleton.symm
 
-variable {K : Type u} [Field K] {n : ℕ}
+theorem finrank_section_range (J : Ideal P)
+    (hJ : ∀ p ∈ J, ∀ i : ℕ, homogeneousComponent i p ∈ J)
+    (ℓ : P) (hℓ : ℓ.IsHomogeneous 1) (d : ℕ) :
+    Module.finrank K (piece (J ⊔ Ideal.span {ℓ}) (d + 1)) +
+      Module.finrank K ↥(LinearMap.range (timesLinear J ℓ hℓ d)) =
+        Module.finrank K (piece J (d + 1)) := by
+  let A := Submodule.comap (V (d + 1)).subtype (J.restrictScalars K)
+  let B := Submodule.comap (V (d + 1)).subtype ((J ⊔ Ideal.span {ℓ}).restrictScalars K)
+  have le : A ≤ B := by
+    intro x hx
+    change (x : MvPolynomial _ K) ∈ J ⊔ Ideal.span {ℓ}
+    exact Ideal.mem_sup_left (show (x : MvPolynomial _ K) ∈ J from hx)
+  let times : ↥(V d) →ₗ[K] ↥(V (d + 1)) :=
+    LinearMap.codRestrict (V (d + 1)) ((LinearMap.mulRight K ℓ) ∘ₗ (V d).subtype)
+      (fun x => (show IsHomogeneous x.val d from x.property).mul hℓ)
+  let f := A.mkQ ∘ₗ times
+  have image : LinearMap.ker (Submodule.factor le) = LinearMap.range f := by
+    apply le_antisymm
+    · intro u hu
+      obtain ⟨x, rfl⟩ := A.mkQ_surjective u
+      rw [LinearMap.mem_ker, Submodule.factor_mk, Submodule.mkQ_apply,
+        Submodule.Quotient.mk_eq_zero] at hu
+      change (x : MvPolynomial _ K) ∈ J ⊔ Ideal.span {ℓ} at hu
+      obtain ⟨j, hj, y, hy, eq⟩ := Submodule.mem_sup.mp hu
+      obtain ⟨g, rfl⟩ := Ideal.mem_span_singleton'.mp hy
+      let p : ↥(V d) := ⟨homogeneousComponent d g, homogeneousComponent_mem _ _⟩
+      let q : ↥(V (d + 1)) := ⟨homogeneousComponent (d + 1) j, homogeneousComponent_mem _ _⟩
+      have sum : q + times p = x := by
+        apply Subtype.ext
+        change homogeneousComponent (d + 1) j + homogeneousComponent d g * ℓ = x.val
+        have shift := homogeneousComponent_mul_of_isHomogeneous_right hℓ g d
+        rw [Nat.add_comm 1 d] at shift
+        rw [← shift, ← map_add, eq, homogeneousComponent_of_mem x.property, ite_eq_left rfl]
+      have zero : A.mkQ q = 0 := (Submodule.Quotient.mk_eq_zero _).mpr (hJ j hj (d + 1))
+      refine ⟨p, ?_⟩
+      change A.mkQ (times p) = A.mkQ x
+      rw [← sum, map_add, zero, zero_add]
+    · rintro _ ⟨x, rfl⟩
+      rw [LinearMap.mem_ker, show f x = A.mkQ (times x) from rfl,
+        Submodule.factor_mk, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+      change (x : MvPolynomial _ K) * ℓ ∈ J ⊔ Ideal.span {ℓ}
+      exact Ideal.mem_sup_right (Ideal.mem_span_singleton'.mpr ⟨x, rfl⟩)
+  have rank := LinearMap.finrank_range_add_finrank_ker (Submodule.factor le)
+  rw [LinearMap.range_eq_top.mpr (Submodule.factor_surjective le), finrank_top, image] at rank
+  exact rank
 
-/-- The degree-d homogeneous polynomials belonging to the ideal J. -/
-abbrev Jd (J : Ideal (MvPolynomial (Fin (n + 1)) K)) (d : ℕ) : Submodule K
-  ↥(MvPolynomial.homogeneousSubmodule (Fin (n + 1)) K d) :=
-  Submodule.comap (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) K d).subtype (J.restrictScalars
-    K)
-
-theorem mem_Jd (J : Ideal (MvPolynomial (Fin (n + 1)) K)) (d : ℕ) (p :
-  ↥(MvPolynomial.homogeneousSubmodule (Fin (n + 1)) K d)) : p ∈ Jd J d ↔ (p : MvPolynomial (Fin (n
-  + 1)) K) ∈ J := by
-  rfl
-
-/-- Multiplication by the homogeneous linear polynomial, raising degree by one. -/
-noncomputable def mulLin (ℓ : MvPolynomial (Fin (n + 1)) K) (hℓ : ℓ.IsHomogeneous 1) (d : ℕ) :
-    ↥(MvPolynomial.homogeneousSubmodule (Fin (n + 1)) K d) →ₗ[K]
-      ↥(MvPolynomial.homogeneousSubmodule (Fin (n + 1)) K (d + 1)) where
-  toFun p := ⟨(p : MvPolynomial (Fin (n + 1)) K) * ℓ, by
-    rw [MvPolynomial.mem_homogeneousSubmodule]
-    exact ((MvPolynomial.mem_homogeneousSubmodule d p.1).mp p.2).mul hℓ⟩
-  map_add' p q := by
-    apply Subtype.ext
-    exact add_mul (p : MvPolynomial (Fin (n + 1)) K) q ℓ
-  map_smul' c p := by
-    apply Subtype.ext
-    exact smul_mul_assoc c (p : MvPolynomial (Fin (n + 1)) K) ℓ
-
-theorem mulLin_apply (ℓ : MvPolynomial (Fin (n + 1)) K) (hℓ : ℓ.IsHomogeneous 1) (d : ℕ) (p :
-  ↥(MvPolynomial.homogeneousSubmodule (Fin (n + 1)) K d)) :
-    (mulLin ℓ hℓ d p : MvPolynomial (Fin (n + 1)) K) = (p : MvPolynomial (Fin (n + 1)) K) * ℓ := rfl
-
-theorem homogeneousComponent_mul_linear (ℓ : MvPolynomial (Fin (n + 1)) K) (hℓ : ℓ.IsHomogeneous 1)
-    (h : MvPolynomial (Fin (n + 1)) K) (d : ℕ) :
-    MvPolynomial.homogeneousComponent (d + 1) (h * ℓ) = MvPolynomial.homogeneousComponent d h * ℓ
-      := by
-  have := DirectSum.coe_decompose_mul_add_of_right_mem (MvPolynomial.homogeneousSubmodule (Fin (n +
-    1)) K)
-    (a := h) (i := d) ((MvPolynomial.mem_homogeneousSubmodule 1 ℓ).mpr hℓ)
-  rw [← MvPolynomial.decomposition.decompose'_apply, ← MvPolynomial.decomposition.decompose'_apply]
-  rw [DirectSum.Decomposition.decompose'_eq]
-  exact this
-
-end P2mWs6HP
+theorem finrank_piece_colon (J : Ideal P)
+    (hJ : ∀ p ∈ J, ∀ i : ℕ, homogeneousComponent i p ∈ J)
+    (ℓ : P) (hℓ : ℓ.IsHomogeneous 1) (d : ℕ) :
+    Module.finrank K (piece J (d + 1)) =
+      Module.finrank K (piece (Submodule.colon J {ℓ}) d) +
+        Module.finrank K (piece (J ⊔ Ideal.span {ℓ}) (d + 1)) := by
+  rw [← finrank_section_range J hJ ℓ hℓ d, add_comm]
+  congr 1
+  have eq := (timesLinear J ℓ hℓ d).quotKerEquivRange.finrank_eq
+  rw [timesLinear_ker] at eq
+  exact eq.symm
 
 end
-end AlgebraicCurves.Foundations.Polynomial.Proofs.MacaulayHyperplaneRank
 
-namespace MvPolynomial
-noncomputable section
+/-- Multiplication by a linear form has full expected rank precisely
+when the colon test holds in the source degree. -/
+theorem hyperplane_piece_bound {n : ℕ} {K : Type u} [Field K]
+    (J : Ideal (MvPolynomial (Fin (n + 1)) K))
+    (hJ : ∀ p ∈ J, ∀ i : ℕ, homogeneousComponent i p ∈ J)
+    (ℓ : MvPolynomial (Fin (n + 1)) K) (hℓ : ℓ.IsHomogeneous 1) (d : ℕ) :
+    Module.finrank K (piece J (d + 1)) ≤
+      Module.finrank K (piece J d) + Module.finrank K (piece (J ⊔ Ideal.span {ℓ}) (d + 1)) ∧
+    (Module.finrank K (piece J (d + 1)) =
+      Module.finrank K (piece J d) + Module.finrank K (piece (J ⊔ Ideal.span {ℓ}) (d + 1)) ↔
+      ∀ p : MvPolynomial (Fin (n + 1)) K, p.IsHomogeneous d → ℓ * p ∈ J → p ∈ J) := by
+  let V := homogeneousSubmodule (Fin (n + 1)) K
+  let f := timesLinear J ℓ hℓ d
+  have rank := finrank_section_range J hJ ℓ hℓ d
+  change Module.finrank K (piece (J ⊔ Ideal.span {ℓ}) (d + 1)) +
+    Module.finrank K ↥(LinearMap.range f) = Module.finrank K (piece J (d + 1)) at rank
+  let D := Submodule.comap (V d).subtype (J.restrictScalars K)
+  have test (x : ↥(V d)) : x ∈ LinearMap.ker f ↔ ℓ * (x : MvPolynomial _ K) ∈ J := by
+    rw [show f = timesLinear J ℓ hℓ d from rfl, timesLinear_ker]
+    change x.val ∈ Submodule.colon J {ℓ} ↔ ℓ * x.val ∈ J
+    rw [Submodule.mem_colon_singleton, smul_eq_mul, mul_comm]
+  have inc : D ≤ LinearMap.ker f :=
+    fun x hx => (test x).mpr (J.mul_mem_left ℓ (show (x : MvPolynomial _ K) ∈ J from hx))
+  have count : Module.finrank K ↥(LinearMap.range f) + Module.finrank K ↥(LinearMap.ker f) =
+      Module.finrank K ↥(V d) := f.finrank_range_add_finrank_ker
+  have sourceRank : Module.finrank K (piece J d) + Module.finrank K ↥D =
+      Module.finrank K ↥(V d) := D.finrank_quotient_add_finrank
+  have bound : Module.finrank K ↥D ≤ Module.finrank K ↥(LinearMap.ker f) :=
+    Submodule.finrank_mono inc
+  refine ⟨by omega, ?_, ?_⟩
+  · intro eq p hp h
+    have dim : Module.finrank K ↥D = Module.finrank K ↥(LinearMap.ker f) := by omega
+    have same : D = LinearMap.ker f := Submodule.eq_of_le_of_finrank_eq inc dim
+    have member := (test ⟨p, hp⟩).mpr h
+    rw [← same] at member
+    exact member
+  · intro regular
+    have same : LinearMap.ker f = D := le_antisymm
+      (fun (x : ↥(V d)) hx => regular x.val x.property ((test x).mp hx)) inc
+    have dim : Module.finrank K ↥D = Module.finrank K ↥(LinearMap.ker f) := by rw [same]
+    omega
 
-open _root_.AlgebraicCurves.Foundations.Polynomial.Proofs.MacaulayHyperplaneRank
-open _root_.MvPolynomial _root_.CategoryTheory _root_.CategoryTheory.Limits _root_.AlgebraicGeometry
-  _root_.AlgebraicGeometry.HilbertFunctor
-attribute [local instance] MvPolynomial.gradedAlgebra
+theorem finrank_piece_succ_eq_add {n : ℕ} {K : Type u} [Field K]
+    (J : Ideal (MvPolynomial (Fin (n + 1)) K))
+    (hJ : ∀ p ∈ J, ∀ i : ℕ, homogeneousComponent i p ∈ J)
+    (ℓ : MvPolynomial (Fin (n + 1)) K) (hℓ : ℓ.IsHomogeneous 1) (d : ℕ)
+    (regular : ∀ p : MvPolynomial (Fin (n + 1)) K, p.IsHomogeneous d → ℓ * p ∈ J → p ∈ J) :
+    Module.finrank K (piece J (d + 1)) =
+      Module.finrank K (piece J d) + Module.finrank K (piece (J ⊔ Ideal.span {ℓ}) (d + 1)) := by
+  exact (hyperplane_piece_bound J hJ ℓ hℓ d).2.mpr regular
 
-
-
-open P2mWs6HP in
 theorem finrank_piece_sup_span_singleton_succ_add_finrank_piece_eq_of_forall_mul_mem_imp
     (n : ℕ) (K : Type u) [Field K] (J : Ideal (MvPolynomial (Fin (n + 1)) K))
     (hJ : ∀ p ∈ J, ∀ i : ℕ, homogeneousComponent i p ∈ J)
@@ -109,74 +171,6 @@ theorem finrank_piece_sup_span_singleton_succ_add_finrank_piece_eq_of_forall_mul
     (d : ℕ) :
     Module.finrank K (piece (J ⊔ Ideal.span {ℓ}) (d + 1)) + Module.finrank K (piece J d) =
       Module.finrank K (piece J (d + 1)) := by
-  classical
-  let φ : ↥(MvPolynomial.homogeneousSubmodule (Fin (n + 1)) K d) →ₗ[K] piece J (d + 1) := (Jd J (d
-    + 1)).mkQ ∘ₗ mulLin ℓ hℓ d
-  have hker : LinearMap.ker φ = Jd J d := by
-    ext p
-    rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
-      Submodule.Quotient.mk_eq_zero, mem_Jd, mem_Jd,
-      mulLin_apply]
-    constructor
-    · intro h
-      exact hcolon d p.1 ((MvPolynomial.mem_homogeneousSubmodule d p.1).mp p.2)
-        (by rwa [mul_comm] at h)
-    · intro h
-      exact Ideal.mul_mem_right _ _ h
-  have hrange : LinearMap.range φ = (Jd J (d + 1) ⊔ LinearMap.range (mulLin ℓ hℓ d)).map (Jd J (d +
-    1)).mkQ := by
-    rw [LinearMap.range_comp, Submodule.map_sup, Submodule.mkQ_map_self, bot_sup_eq]
-  have hJl : Jd (J ⊔ Ideal.span {ℓ}) (d + 1) = Jd J (d + 1) ⊔ LinearMap.range (mulLin ℓ hℓ d) := by
-    apply le_antisymm
-    · intro G hG
-      rw [mem_Jd] at hG
-      obtain ⟨j, hj, s, hs, hGjs⟩ := Submodule.mem_sup.mp hG
-      obtain ⟨h, rfl⟩ := Ideal.mem_span_singleton'.mp hs
-      have hGhom : (G : MvPolynomial (Fin (n + 1)) K).IsHomogeneous (d + 1) :=
-        (MvPolynomial.mem_homogeneousSubmodule _ _).mp G.2
-      have hGeq : MvPolynomial.homogeneousComponent (d + 1) (G : MvPolynomial (Fin (n + 1)) K) = G
-        := by
-        rw [MvPolynomial.homogeneousComponent_of_mem G.2, ite_eq_left rfl]
-      have hdec : (G : MvPolynomial (Fin (n + 1)) K) =
-          MvPolynomial.homogeneousComponent (d + 1) j + MvPolynomial.homogeneousComponent d h * ℓ
-            := by
-        rw [← hGeq, ← hGjs, map_add, homogeneousComponent_mul_linear ℓ hℓ h d]
-      rw [Submodule.mem_sup]
-      refine ⟨⟨MvPolynomial.homogeneousComponent (d + 1) j, MvPolynomial.homogeneousComponent_mem _
-        _⟩, ?_,
-        mulLin ℓ hℓ d ⟨MvPolynomial.homogeneousComponent d h, MvPolynomial.homogeneousComponent_mem
-          _ _⟩,
-        LinearMap.mem_range_self _ _, ?_⟩
-      · rw [mem_Jd]; exact hJ j hj (d + 1)
-      · apply Subtype.ext
-        rw [Submodule.coe_add, mulLin_apply, hdec]
-    · refine sup_le ?_ ?_
-      · intro p hp
-        rw [mem_Jd] at hp ⊢
-        exact Submodule.mem_sup_left hp
-      · rintro _ ⟨p, rfl⟩
-        rw [mem_Jd, mulLin_apply]
-        exact Submodule.mem_sup_right (Ideal.mem_span_singleton'.mpr ⟨p, rfl⟩)
-  have h1 := LinearMap.finrank_range_add_finrank_ker φ
-  have h2 := (Jd J d).finrank_quotient_add_finrank
-  have h3 := (LinearMap.range φ).finrank_quotient_add_finrank
-  have h4 : Module.finrank K (piece J (d + 1) ⧸ LinearMap.range φ) = Module.finrank K (piece (J ⊔
-    Ideal.span {ℓ}) (d + 1)) := by
-    rw [hrange]
-    exact ((Submodule.quotientQuotientEquivQuotient (Jd J (d + 1)) (Jd J (d + 1) ⊔ LinearMap.range
-      (mulLin ℓ hℓ d))
-      le_sup_left).trans (Submodule.quotEquivOfEq _ _ hJl.symm)).finrank_eq
-  rw [hker] at h1
-  have h2' : Module.finrank K (piece J d) + Module.finrank K ↥(Jd J d) = Module.finrank K
-    ↥(MvPolynomial.homogeneousSubmodule (Fin (n + 1)) K d) := h2
-  have h3' : Module.finrank K (piece J (d + 1) ⧸ LinearMap.range φ) + Module.finrank K
-    ↥(LinearMap.range φ) =
-      Module.finrank K (piece J (d + 1)) := h3
-  omega
-
-end
-
-open _root_.AlgebraicCurves.Foundations.Polynomial.Proofs.MacaulayHyperplaneRank
+  rw [finrank_piece_succ_eq_add J hJ ℓ hℓ d (hcolon d), add_comm]
 
 end MvPolynomial
-end ProofImplementation

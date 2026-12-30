@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -41,7 +41,7 @@ theorem exists_marked_isometry_of_hyperbolic_presentations {ι : Type*} [Finite 
     (hI : ∀ x y, B (i x) (i y) = Representation.hyperbolicForm x y)
     (hJ : ∀ x y, C (j x) (j y) = Representation.hyperbolicForm x y)
     (N : Subgroup G) [N.Normal] [Fintype N] (hN : (Fintype.card N : R) ≠ 0)
-    (η : G →* Rˣ) (hn : ∃ n : N, (η n.1 : R) ≠ 1)
+    (η : G →* Rˣ) (hn : ∃ n : N, (η n.val : R) ≠ 1)
     (hAlt : B.toLinearMap.IsAlt)
     (hB : ∀ g x y, B (ρ g x) (ρ g y) = (η g : R) * B x y)
     (β : Module.Dual R M) (γ : Module.Dual R P) (hβ : β ≠ 0) (hγ : γ ≠ 0)

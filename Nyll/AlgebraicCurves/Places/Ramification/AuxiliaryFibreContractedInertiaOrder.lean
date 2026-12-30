@@ -6,8 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.AlgebraicCurves.Places.Ramification.NcardAlgHomCompEqPreimageEqRamificationIndex
-public import Nyll.AlgebraicCurves.Places.Ramification.NormalizationPlaceInertiaCardinality
+public import Nyll.AlgebraicCurves.Places.Ramification.GaloisPlaceFiber
 public import Nyll.AlgebraicCurves.Places.ValuationRings.NormalizationPrimeContraction
 
 /-! # The inertia order at an actual contracted normalization prime -/
@@ -18,7 +17,6 @@ noncomputable section
 
 open AlgebraicCurve TameAbhyankar.SGA1
 open AlgebraicCurves.Places.Proofs
-open Place_ncard_algHom_comp_eq_preimage_eq_ramificationIndexAlong.AlgebraicCurve
 
 namespace AlgebraicCurve.Place
 
@@ -42,7 +40,7 @@ theorem natCard_normalizationLowerPrime_fiberCenter_inertia
       (w.restrict N).ramificationIndex F := by
   intro V hVN hVE hVNE
   have hwN : (w.restrict N).restrict F = v :=
-    (SpecialisationCount.restrict_restrict (F' := N) w).trans hw
+    (Place.restrict_restrict_eq_restrict (E := N) w).trans hw
   rw [normalizationLowerPrime_fiberCenter_eq N v w hw hwN]
   exact natCard_fiberCenter_inertia_eq_ramificationIndex v (w.restrict N) hwN
 

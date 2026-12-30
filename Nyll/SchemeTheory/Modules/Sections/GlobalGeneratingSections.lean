@@ -93,12 +93,12 @@ def generatingSectionsOfAffineSpans {I ι : Type u} (s : I → Γ(M, ⊤))
         M.presheaf.map (homOfLE (le_top : U i ≤ ⊤)).op (s a))) = ⊤) :
     M.GeneratingSections where
   I := I
-  s := fun a => M.topSection (s a)
+  s := fun a => sectionsTopEquiv M (s a)
   epi := by
     let P : SheafOfModules.{u} X.ringCatSheaf :=
       SheafOfModules.free (R := X.ringCatSheaf) I
     let φ : P ⟶ (show SheafOfModules.{u} X.ringCatSheaf from M) :=
-      M.freeHomEquiv.symm (fun a => M.topSection (s a))
+      M.freeHomEquiv.symm (fun a => sectionsTopEquiv M (s a))
     apply epi_of_epi_over_cover φ U hU
     intro i
     let l : Γ((show X.Modules from P), U i) →ₗ[Γ(X, U i)] Γ(M, U i) :=
@@ -111,7 +111,7 @@ def generatingSectionsOfAffineSpans {I ι : Type u} (s : I → Γ(M, ⊤))
       refine ⟨(SheafOfModules.freeSection (R := X.ringCatSheaf) a).val (op (U i)), ?_⟩
       exact congrArg (fun t : M.sections => t.val (op (U i)))
         (SheafOfModules.sectionsMap_freeHomEquiv_symm_freeSection
-          (fun b => M.topSection (s b)) a)
+          (fun b => sectionsTopEquiv M (s b)) a)
     have hl : Function.Surjective l := by
       apply LinearMap.range_eq_top.mp
       rw [hspan i] at hrange
@@ -127,7 +127,7 @@ theorem generatingSectionsOfAffineSpans_top {I ι : Type u} (s : I → Γ(M, ⊤
       (Set.range (fun a : I =>
         M.presheaf.map (homOfLE (le_top : U i ≤ ⊤)).op (s a))) = ⊤) (a : I) :
     ((generatingSectionsOfAffineSpans M s U hAffine hU hspan).s a).val (op ⊤) = s a :=
-  SheafOfModules.topSection_top M (s a)
+  (sectionsTopEquiv M).symm_apply_apply (s a)
 
 /-- A finite family spanning on an affine cover gives native finite
 generating sections with that same finite index type. -/

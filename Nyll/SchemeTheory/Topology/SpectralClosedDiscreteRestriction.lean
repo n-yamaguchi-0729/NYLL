@@ -48,24 +48,24 @@ theorem closedDiscreteRestriction_top_surjective {Z C : Set X}
     (hconnected : ∀ x : X, IsConnected (Z ∩ closure ({x} : Set X))) (A : Type u) :
     Function.Surjective
       ((closedDiscreteRestriction
-        (TopCat.ofHom (⟨Subtype.val, continuous_subtype_val⟩ : C(TopCat.of Z, X)))
+        (TopCat.ofHom (⟨Subtype.val, continuous_subtypeVal⟩ : C(TopCat.of Z, X)))
         C A).hom.app (op (⊤ : Opens X))) := by
   let Y : TopCat.{u} := TopCat.of Z
-  let i : Y ⟶ X := TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩
+  let i : Y ⟶ X := TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩
   let D : Set Y := i ⁻¹' C
   let E : Set C := Subtype.val ⁻¹' Z
   let k : C(E, D) :=
-    ⟨fun x => ⟨⟨x.1.1, x.2⟩, x.1.2⟩,
-      ((continuous_subtype_val.comp continuous_subtype_val).subtype_mk
-        (fun x => x.2)).subtype_mk (fun x => x.1.2)⟩
+    ⟨fun x => ⟨⟨x.val.val, x.property⟩, x.val.property⟩,
+      ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk
+        (fun x => x.property)).subtype_mk (fun x => x.val.property)⟩
   let r : closedDiscreteSheaf C A ⟶ (TopCat.Sheaf.pushforward (Type u) i).obj
       (closedDiscreteSheaf D A) := closedDiscreteRestriction i C A
   change Function.Surjective (r.hom.app (op (⊤ : Opens X)))
   intro t
-  let t' : TopCat.of {z : D // z.1 ∈ (⊤ : Opens Y)} ⟶ TopCat.discrete.obj A := t
-  let d : C(D, {z : D // z.1 ∈ (⊤ : Opens Y)}) :=
+  let t' : TopCat.of {z : D // z.val ∈ (⊤ : Opens Y)} ⟶ TopCat.discrete.obj A := t
+  let d : C(D, {z : D // z.val ∈ (⊤ : Opens Y)}) :=
     ⟨fun z => ⟨z, True.intro⟩, continuous_id.subtype_mk
-      (fun z : D => (show z.1 ∈ (⊤ : Opens Y) from True.intro))⟩
+      (fun z : D => (show z.val ∈ (⊤ : Opens Y) from True.intro))⟩
   let tLC : LocallyConstant D (TopCat.discrete.obj A) :=
     ⟨fun z => t' (d z), (IsLocallyConstant.iff_continuous _).mpr
       (t'.hom.continuous.comp d.continuous)⟩
@@ -73,16 +73,16 @@ theorem closedDiscreteRestriction_top_surjective {Z C : Set X}
   obtain ⟨sLC, hsLC⟩ :=
     (locallyConstant_closedSupport_restriction_bijective hZ hC hconnected
       (TopCat.discrete.obj A)).surjective g
-  let s' : TopCat.of {c : C // c.1 ∈ (⊤ : Opens X)} ⟶ TopCat.discrete.obj A :=
-    (TopCat.Hom.equivContinuousMap (TopCat.of {c : C // c.1 ∈ (⊤ : Opens X)})
+  let s' : TopCat.of {c : C // c.val ∈ (⊤ : Opens X)} ⟶ TopCat.discrete.obj A :=
+    (TopCat.Hom.equivContinuousMap (TopCat.of {c : C // c.val ∈ (⊤ : Opens X)})
       (TopCat.discrete.obj A)).symm
-      ⟨fun c => sLC c.1, sLC.continuous.comp continuous_subtype_val⟩
+      ⟨fun c => sLC c.val, sLC.continuous.comp continuous_subtypeVal⟩
   let s : (closedDiscreteSheaf C A).obj.obj (op (⊤ : Opens X)) := s'
   refine ⟨s, ?_⟩
   apply TopCat.hom_ext
   apply ContinuousMap.ext
   intro z
-  let e : E := ⟨⟨z.1.1.1, z.1.2⟩, z.1.1.2⟩
+  let e : E := ⟨⟨z.val.val.val, z.val.property⟩, z.val.val.property⟩
   exact congrArg (fun a : LocallyConstant E (TopCat.discrete.obj A) => a e) hsLC
 
 /-- For a closed discrete-function support, global restriction through
@@ -92,10 +92,10 @@ theorem closedDiscreteSheaf_globalSections_surjective {Z C : Set X}
     (hconnected : ∀ x : X, IsConnected (Z ∩ closure ({x} : Set X))) (A : Type u) :
     Function.Surjective
       (((TopCat.Sheaf.pullbackPushforwardAdjunction (Type u)
-        (TopCat.ofHom (⟨Subtype.val, continuous_subtype_val⟩ : C(TopCat.of Z, X)))).unit.app
+        (TopCat.ofHom (⟨Subtype.val, continuous_subtypeVal⟩ : C(TopCat.of Z, X)))).unit.app
           (closedDiscreteSheaf C A)).hom.app (op (⊤ : Opens X))) := by
   let Y : TopCat.{u} := TopCat.of Z
-  let i : Y ⟶ X := TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩
+  let i : Y ⟶ X := TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩
   let JX : GrothendieckTopology (Opens X) := Opens.grothendieckTopology X
   let JY : GrothendieckTopology (Opens Y) := Opens.grothendieckTopology Y
   let L : CategoryTheory.Sheaf JX (Type u) ⥤ CategoryTheory.Sheaf JY (Type u) :=

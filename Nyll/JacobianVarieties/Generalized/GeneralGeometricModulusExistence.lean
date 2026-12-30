@@ -95,7 +95,7 @@ theorem exists_group_geometricRegularMapHasModulus
     infer_instance
   have hU₀L : (U₀L : Set (pullback c (specMap K L) : Scheme.{u})).Nonempty := by
     obtain ⟨x⟩ := modulusComplement_nonempty cL D₀L
-    exact ⟨x.1, x.2⟩
+    exact ⟨x.val, x.property⟩
   let _ : Algebra L (pullback c (specMap K L)).functionField :=
     (baseToFunctionField cL).toAlgebra
   let ML := CurveModel.ofSmoothProperCurve cL

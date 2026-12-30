@@ -65,9 +65,35 @@ namespace ArithmeticProjectiveLine
 
 attribute [local instance] MvPolynomial.gradedAlgebra
 
-private theorem sectionFamily_inf_eq_prod_on_chart {ι : Type*}
-    (A : Finset ι) (I : ι → (ProjectiveLine ℤ).IdealSheafData)
-    (j : Spec (CommRingCat.of ℤ[X]) ⟶ ProjectiveLine ℤ) [IsOpenImmersion j]
+private theorem ideal_inf_eq_prod_of_map {ι R T : Type*} [CommRing R] [CommRing T]
+    (A : Finset ι) (P : ι → Ideal R) (e : R ≃+* T) (h : A.inf P = ∏ a ∈ A, P a) :
+    A.inf (fun a => (P a).map e.toRingHom) = ∏ a ∈ A, (P a).map e.toRingHom := by
+  calc
+    _ = (A.inf P).map e.toRingHom := (map_finset_inf e.idealComapOrderIso.symm A P).symm
+    _ = (∏ a ∈ A, P a).map e.toRingHom := congrArg (Ideal.map e.toRingHom) h
+    _ = _ := map_prod (Ideal.mapHom e.toRingHom) P A
+
+private theorem idealSheaf_inf_eq_prod_of_map {ι : Type*} {S : Scheme.{0}}
+    {R : Type} [CommRing R] (A : Finset ι) (I : ι → S.IdealSheafData)
+    (U : S.affineOpens) (e : R ≃+* Γ(S, U.val)) (P : ι → Ideal R)
+    (hI : ∀ a ∈ A, (I a).ideal U = (P a).map e) (hP : A.inf P = ∏ a ∈ A, P a) :
+    (A.inf I).ideal U = (∏ a ∈ A, I a).ideal U := by
+  let infEval : InfTopHom S.IdealSheafData (Ideal Γ(S, U.val)) :=
+    { toFun := fun J => J.ideal U, map_top' := rfl, map_inf' := fun _ _ => rfl }
+  let prodEval : S.IdealSheafData →* Ideal Γ(S, U.val) :=
+    { toFun := fun J => J.ideal U, map_one' := Ideal.one_eq_top.symm,
+      map_mul' := fun _ _ => rfl }
+  calc
+    (A.inf I).ideal U = A.inf (fun a => (I a).ideal U) := map_finset_inf infEval A I
+    _ = A.inf (fun a => (P a).map e) :=
+      Finset.inf_congr rfl hI
+    _ = ∏ a ∈ A, (P a).map e := ideal_inf_eq_prod_of_map A P e hP
+    _ = ∏ a ∈ A, (I a).ideal U := Finset.prod_congr rfl fun a ha => (hI a ha).symm
+    _ = (∏ a ∈ A, I a).ideal U := (map_prod prodEval I A).symm
+
+private theorem sectionFamily_inf_eq_prod_on_chart {ι : Type*} {S : Scheme.{0}}
+    (A : Finset ι) (I : ι → S.IdealSheafData)
+    (j : Spec (CommRingCat.of ℤ[X]) ⟶ S) [IsOpenImmersion j]
     (u v : ι → ℤ) (hprimitive : ∀ a ∈ A, IsCoprime (u a) (v a))
     (hdet : ∀ a ∈ A, ∀ b ∈ A, a ≠ b →
       coordinateDeterminant (u a) (v a) (u b) (v b) ≠ 0)
@@ -82,14 +108,14 @@ private theorem sectionFamily_inf_eq_prod_on_chart {ι : Type*}
   classical
   let Y : Scheme := Spec (CommRingCat.of ℤ[X])
   let T : Y.affineOpens := ⟨⊤, isAffineOpen_top Y⟩
-  let U : (ProjectiveLine ℤ).affineOpens :=
+  let U : S.affineOpens :=
     ⟨j ''ᵁ ⊤, (isAffineOpen_top Y).image_of_isOpenImmersion j⟩
-  let c : Γ(ProjectiveLine ℤ, U.1) ≅ Γ(Y, ⊤) := j.appIso ⊤
-  let k : Γ(Y, ⊤) →+* Γ(ProjectiveLine ℤ, U.1) := c.inv.hom
-  let e : ℤ[X] ≃+* Γ(ProjectiveLine ℤ, U.1) :=
+  let c : Γ(S, U.val) ≅ Γ(Y, ⊤) := j.appIso ⊤
+  let k : Γ(Y, ⊤) →+* Γ(S, U.val) := c.inv.hom
+  let e : ℤ[X] ≃+* Γ(S, U.val) :=
     ((Scheme.ΓSpecIso (CommRingCat.of ℤ[X])).symm ≪≫ c.symm).commRingCatIsoToRingEquiv
   let P : ι → Ideal ℤ[X] := fun a => infinitySectionIdeal (u a) (v a)
-  have he : (e : ℤ[X] →+* Γ(ProjectiveLine ℤ, U.1)) =
+  have he : (e : ℤ[X] →+* Γ(S, U.val)) =
       k.comp (Scheme.ΓSpecIso (CommRingCat.of ℤ[X])).inv.hom := by
     rw [Iso.commRingCatIsoToRingEquiv_toRingHom]
     rfl
@@ -102,30 +128,9 @@ private theorem sectionFamily_inf_eq_prod_on_chart {ι : Type*}
           ((I a).ideal U)).symm
       _ = ((P a).map (Scheme.ΓSpecIso (CommRingCat.of ℤ[X])).inv.hom).map k :=
         congrArg (Ideal.map k) (hcomap.symm.trans (htop a ha))
-      _ = (P a).map e := by rw [Ideal.map_map, ← he, Ideal.map_coe]
-  have hinf : (A.inf I).ideal U = A.inf (fun a => (I a).ideal U) := by
-    refine Finset.induction_on A ?_ ?_
-    · simp only [Finset.inf_empty, Scheme.IdealSheafData.ideal_top, Pi.top_apply]
-    · intro a B ha ih
-      simp only [Finset.inf_insert, Scheme.IdealSheafData.ideal_inf, Pi.inf_apply, ih]
-  have hprod : (∏ a ∈ A, I a).ideal U = ∏ a ∈ A, (I a).ideal U := by
-    refine Finset.induction_on A ?_ ?_
-    · simp only [Finset.prod_empty, Scheme.IdealSheafData.one_eq_top,
-        Scheme.IdealSheafData.ideal_top, Pi.top_apply, Ideal.one_eq_top]
-    · intro a B ha ih
-      simp only [Finset.prod_insert ha, Scheme.IdealSheafData.ideal_mul, Pi.mul_apply, ih]
-  change (A.inf I).ideal U = (∏ a ∈ A, I a).ideal U
-  rw [hinf, hprod]
-  calc
-    A.inf (fun a => (I a).ideal U) = A.inf (fun a => (P a).map e) :=
-      Finset.inf_congr rfl hI
-    _ = (A.inf P).map e :=
-      (map_finset_inf e.idealComapOrderIso.symm A P).symm
-    _ = (∏ a ∈ A, P a).map e :=
-      congrArg (Ideal.map e) (infinitySectionIdeal_finset_inf_eq_prod
-        A u v hprimitive hdet)
-    _ = ∏ a ∈ A, (P a).map e := map_prod (Ideal.mapHom e) P A
-    _ = ∏ a ∈ A, (I a).ideal U := Finset.prod_congr rfl fun a ha => (hI a ha).symm
+      _ = (P a).map e := by rw [Ideal.map_map, ← he]
+  exact idealSheaf_inf_eq_prod_of_map A I U e P hI
+    (infinitySectionIdeal_finset_inf_eq_prod A u v hprimitive hdet)
 
 /-- The product of the actual ideals of distinct rational sections is their
 intersection; no coprimality of their reductions at a prime is required. -/
@@ -141,7 +146,7 @@ theorem rationalSectionFamily_inf_eq_prod
     ⟨(standardChartEmbedding ℤ) ''ᵁ ⊤,
       (isAffineOpen_top Y).image_of_isOpenImmersion (standardChartEmbedding ℤ)⟩
   let U : Fin 2 → (ProjectiveLine ℤ).affineOpens := fun i => if i = 0 then U₀ else U₁
-  have hU (i : Fin 2) : (U i).1 =
+  have hU (i : Fin 2) : (U i).val =
       Proj.basicOpen (MvPolynomial.homogeneousSubmodule (Fin 2) ℤ) (MvPolynomial.X i) := by
     fin_cases i
     · change (infinityChartEmbedding ℤ) ''ᵁ ⊤ = _
@@ -151,11 +156,11 @@ theorem rationalSectionFamily_inf_eq_prod
       rw [Scheme.Hom.image_top_eq_opensRange, standardChartEmbedding_opensRange,
         infinityComplement]
       rfl
-  have hcover : (⨆ i : Fin 2, (U i).1) = ⊤ :=
+  have hcover : (⨆ i : Fin 2, (U i).val) = ⊤ :=
     (iSup_congr hU).trans
       (Proj.iSup_basicOpen_eq_top (MvPolynomial.homogeneousSubmodule (Fin 2) ℤ)
         (MvPolynomial.X : Fin 2 → MvPolynomial (Fin 2) ℤ)
-        (ProjSpace.irrelevant_le_span_X ℤ 1))
+        (Stacks.AlgebraicGeometry.ProjPolyChart.irrelevant_le_span_X ℤ 1))
   apply Scheme.IdealSheafData.ext_of_iSup_eq_top U hcover
   intro i
   fin_cases i

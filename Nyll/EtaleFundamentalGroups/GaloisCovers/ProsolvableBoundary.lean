@@ -38,36 +38,36 @@ noncomputable def prosolvableBoundaryEquivOfPullbackModelExtensions
     {X : Scheme.{u}} [IsIntegral X] [IsNormalIntegral X]
     [IsLocallyNoetherian X]
     (D : X.EffectiveCartierDivisor)
-    [ConnectedSpace D.1.supportComplement]
+    [ConnectedSpace D.val.supportComplement]
     {Omega : Type u} [Field Omega] [IsSepClosed Omega]
-    (xi : Spec (.of Omega) ⟶ D.1.supportComplement)
+    (xi : Spec (.of Omega) ⟶ D.val.supportComplement)
     (extend : ∀
       (U : OpenNormalSubgroup
-        π₁ᵉᵗ(xi ≫ D.1.supportComplement.ι))
+        π₁ᵉᵗ(xi ≫ D.val.supportComplement.ι))
       (W : FiniteEtale
-        (openNormalPullbackModel D.1.supportComplement.ι xi U).sourceScheme)
+        (openNormalPullbackModel D.val.supportComplement.ι xi U).sourceScheme)
       (_hW : IsGalois W),
       IsMulCommutative (Aut W) →
         Σ Z : FiniteEtale
-          (openNormalPullbackModel D.1.supportComplement.ι xi U).targetScheme,
+          (openNormalPullbackModel D.val.supportComplement.ι xi U).targetScheme,
           (pullback
-            (openNormalPullbackModel D.1.supportComplement.ι xi U).hom).obj Z ≅ W) :
+            (openNormalPullbackModel D.val.supportComplement.ι xi U).hom).obj Z ≅ W) :
     (π₁ᵉᵗ(xi) ⧸ ProCGroups.ProC.proCResidualCore
         ProCGroups.FiniteGroupClass.solvable π₁ᵉᵗ(xi)) ≃ₜ*
-      (π₁ᵉᵗ(xi ≫ D.1.supportComplement.ι) ⧸
+      (π₁ᵉᵗ(xi ≫ D.val.supportComplement.ι) ⧸
         ProCGroups.ProC.proCResidualCore ProCGroups.FiniteGroupClass.solvable
-          π₁ᵉᵗ(xi ≫ D.1.supportComplement.ι)) := by
-  letI : IsIntegral D.1.supportComplement :=
-    isIntegral_of_isOpenImmersion D.1.supportComplement.ι
+          π₁ᵉᵗ(xi ≫ D.val.supportComplement.ι)) := by
+  letI : IsIntegral D.val.supportComplement :=
+    isIntegral_of_isOpenImmersion D.val.supportComplement.ι
   letI : ConnectedSpace X := inferInstance
-  letI : ConnectedSpace D.1.supportComplement := inferInstance
-  let f := fundamentalGroupHom D.1.supportComplement.ι xi
+  letI : ConnectedSpace D.val.supportComplement := inferInstance
+  let f := fundamentalGroupHom D.val.supportComplement.ι xi
   have hsurjective : Function.Surjective f :=
     fundamentalGroupHom_surjective_of_isOpenImmersion
-      D.1.supportComplement.ι xi
+      D.val.supportComplement.ι xi
   have hkill : OpenNormalFiniteDiscreteAbelianMapsKillKernel f :=
     fundamentalGroupHom_openNormalFiniteDiscreteAbelianMapsKillKernel_of_pullbackModel_extensions
-      D.1.supportComplement.ι xi extend
+      D.val.supportComplement.ι xi extend
   have hab : OpenNormalAbelianizationInjective f :=
     openNormalAbelianizationInjective_of_finiteDiscreteAbelianMapsKillKernel
       f hsurjective hkill

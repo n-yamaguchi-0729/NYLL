@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -228,7 +228,7 @@ theorem exists_integral_modelSecondLayer_localLift
     let v : (Fin (m + 2) ⊕ P) → RM :=
       Sum.elim (fun i => trModel (integralBockstein Q (chars i)))
         (fun t => trModel (continuousH1CupClassLifted
-          (p := p ^ depth) (G := XM) (chars t.1.1) (chars t.1.2)))
+          (p := p ^ depth) (G := XM) (chars t.val.1) (chars t.val.2)))
     let N := (LowerQCentral.term (G := XM) (p ^ depth) 2).topologicalClosure
     let : N.Normal := Subgroup.is_normal_topologicalClosure _
     let j := ProCGroups.ContinuousMonoidHom.quotientMk N
@@ -296,9 +296,7 @@ local notation "Gp" => Gal(SeparableClosure ℚ_[p]/ℚ_[p])
 local notation "T" => TamePresentation.Carrier p
 local notation "R₂" => ZMod (p ^ 2)
 
-local instance : IsTopologicalGroup Gp :=
-  inferInstanceAs (IsTopologicalGroup
-    (InfiniteGalois.profiniteGalGrp ℚ_[p] (SeparableClosure ℚ_[p])))
+attribute [local instance] separableGaloisIsTopologicalGroup
 
 /-- The direct scalar lift defines the arithmetic epimorphism onto the actual ambient
 first model quotient. It preserves tame marks and the prescribed first-layer map.
@@ -317,17 +315,17 @@ theorem modelFirstLayer_of_padic_scalarLift
     (hRedSurj : Function.Surjective red) (hRed : red.comp Φ = quotientProj D)
     (hLe : red.toMonoidHom.ker ≤ (scalarRegularTargetProjection p q β).ker)
     (hKer : ∀ y : (scalarRegularTargetProjection p q β).ker,
-      red y.1 = 1 ↔ scalarTargetReduction p q β eC y = 1)
+      red y.val = 1 ↔ scalarTargetReduction p q β eC y = 1)
     {hFirst : (markedPreimage π J : Subgroup Gp) →ₜ* ScalarFirstCoordinates p (T ⧸ J.toSubgroup)}
     (hFirstEq : ∀ x : (markedPreimage π J : Subgroup Gp), scalarTargetReduction p q β eC
-      ⟨Ψ x.1, (hΨ x.1).trans (quotientProj_eq_one_iff.mpr x.2)⟩ = hFirst x) :
+      ⟨Ψ x.val, (hΨ x.val).trans (quotientProj_eq_one_iff.mpr x.property)⟩ = hFirst x) :
     letI : DiscreteTopology (Carrier p h ⧸ D.toSubgroup) := QuotientGroup.discreteTopology D.isOpen
     let φ := red.comp Ψ
     Function.Surjective φ ∧ (∀ t, φ (s t) = quotientProj D (tameSection p h t)) ∧
       (∀ (x : (markedPreimage π J : Subgroup Gp))
         (y : (markedPreimage (tameProjection p h) J).toSubgroup),
-        φ x.1 = quotientProj D y.1 ↔ hFirst x = scalarTargetReduction p q β eC
-          ⟨Φ y.1, (hΦ y.1).trans (quotientProj_eq_one_iff.mpr y.2)⟩) ∧
+        φ x.val = quotientProj D y.val ↔ hFirst x = scalarTargetReduction p q β eC
+          ⟨Φ y.val, (hΦ y.val).trans (quotientProj_eq_one_iff.mpr y.property)⟩) ∧
       ∃ hComm : IsMulCommutative red.toMonoidHom.ker,
         letI := hComm
         ∀ (v : (Carrier p h ⧸ D.toSubgroup) → ScalarRegularTarget p q β)
@@ -340,13 +338,14 @@ theorem modelFirstLayer_of_padic_scalarLift
     rw [hSec, hRed']
   · intro x y
     let a : (scalarRegularTargetProjection p q β).ker :=
-      ⟨Ψ x.1, (hΨ x.1).trans (quotientProj_eq_one_iff.mpr x.2)⟩
+      ⟨Ψ x.val, (hΨ x.val).trans (quotientProj_eq_one_iff.mpr x.property)⟩
     let b : (scalarRegularTargetProjection p q β).ker :=
-      ⟨Φ y.1, (hΦ y.1).trans (quotientProj_eq_one_iff.mpr y.2)⟩
+      ⟨Φ y.val, (hΦ y.val).trans (quotientProj_eq_one_iff.mpr y.property)⟩
     rw [← hRed', ← hFirstEq]
-    change red a.1 = red b.1 ↔ scalarTargetReduction p q β eC a = scalarTargetReduction p q β eC b
+    change red a.val = red b.val ↔ scalarTargetReduction p q β eC a =
+      scalarTargetReduction p q β eC b
     have hb := hKer (a * b⁻¹)
-    change red (a.1 * b.1⁻¹) = 1 ↔ scalarTargetReduction p q β eC (a * b⁻¹) = 1 at hb
+    change red (a.val * b.val⁻¹) = 1 ↔ scalarTargetReduction p q β eC (a * b⁻¹) = 1 at hb
     rwa [map_mul, map_inv, mul_inv_eq_one, map_mul, map_inv, mul_inv_eq_one] at hb
   · obtain ⟨e, _⟩ := exists_scalarAmbientKernelEquiv p q β eC red.toMonoidHom hLe hKer
     let hComm : IsMulCommutative red.toMonoidHom.ker := e.isMulCommutative.mp inferInstance

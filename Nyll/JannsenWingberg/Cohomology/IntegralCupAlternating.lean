@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -36,9 +36,9 @@ theorem integralNormalizedCocycle_cup_down
     TopRep.TrivialDegreeTwoCocycles.normalizedCocycle
     TopRep.TrivialDegreeTwoCocycles.cocycleValue
   change (((trivialZModPCochainsLifted n G).iCycles 2
-      (continuousH1CupHomogeneousTwoCocycleLifted a b)).1 1 g (g * h) -
+      (continuousH1CupHomogeneousTwoCocycleLifted a b)).val 1 g (g * h) -
     ((trivialZModPCochainsLifted n G).iCycles 2
-      (continuousH1CupHomogeneousTwoCocycleLifted a b)).1 1 1 1).down = _
+      (continuousH1CupHomogeneousTwoCocycleLifted a b)).val 1 1 1).down = _
   rw [iCycles_continuousH1CupHomogeneousTwoCocycleLifted]
   have hValue := continuousH1CupHomogeneousTwoCochainLifted_apply a b (1 : G) g (g * h)
   rw [inv_one, one_mul, inv_mul_cancel_left] at hValue

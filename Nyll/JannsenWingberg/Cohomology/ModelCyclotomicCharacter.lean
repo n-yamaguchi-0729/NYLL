@@ -162,21 +162,21 @@ theorem exists_cofinal_cyclotomic_character_mod_pow (s : ℕ)
       rw [tameSection_frobenius, hF]
     · change F (tameSection p h (TamePresentation.tau p)) = inr τ
       rw [tameSection_inertia, hF]
-  have hRight (z : K) : (F z.1).right = 1 := by
-    change (π.comp F) z.1 = 1
+  have hRight (z : K) : (F z.val).right = 1 := by
+    change (π.comp F) z.val = 1
     rw [hMark]
-    exact MonoidHom.mem_ker.mp z.2
+    exact MonoidHom.mem_ker.mp z.property
   let a : K →ₜ* A :=
-    { toFun := fun z => (F z.1).left
+    { toFun := fun z => (F z.val).left
       continuous_toFun := by
         have hleft : Continuous (SemidirectProduct.left : E → A) :=
           continuous_of_discreteTopology
-        exact hleft.comp (F.continuous_toFun.comp continuous_subtype_val)
+        exact hleft.comp (F.continuous_toFun.comp continuous_subtypeVal)
       map_one' := by
         change (F 1).left = 1
         rw [map_one, SemidirectProduct.one_left]
       map_mul' z w := by
-        change (F (z.1 * w.1)).left = (F z.1).left * (F w.1).left
+        change (F (z.val * w.val)).left = (F z.val).left * (F w.val).left
         rw [map_mul, SemidirectProduct.mul_left, hRight, map_one, MulAut.one_apply] }
   let x₀ : K := ⟨generator p h .wildZero, MonoidHom.mem_ker.mpr (by
     change κ (tameProjection p h _) = 1
@@ -194,15 +194,15 @@ theorem exists_cofinal_cyclotomic_character_mod_pow (s : ℕ)
   · intro t z
     have hsection := DFunLike.congr_fun hSection t
     change F (tameSection p h t) = inr (κ t) at hsection
-    have hz : F z.1 = (SemidirectProduct.inl (F z.1).left : E) :=
+    have hz : F z.val = (SemidirectProduct.inl (F z.val).left : E) :=
       SemidirectProduct.ext rfl (hRight z)
-    change (F (tameSection p h t * z.1 * (tameSection p h t)⁻¹)).left.toAdd =
-      red (↑(χ (κ t)) : ℤ_[p]) * (F z.1).left.toAdd
+    change (F (tameSection p h t * z.val * (tameSection p h t)⁻¹)).left.toAdd =
+      red (↑(χ (κ t)) : ℤ_[p]) * (F z.val).left.toAdd
     rw [map_mul, map_mul, map_inv, hsection, hz, ← map_inv, ← SemidirectProduct.inl_aut]
     rfl
   · intro t z hz
     have ht : F (tameSection p h t) = inr (κ t) := DFunLike.congr_fun hSection t
-    change (F z.1).left = 1
+    change (F z.val).left = 1
     rw [hz, ht]
     rfl
 
@@ -440,20 +440,20 @@ theorem exists_cofinal_cyclotomic_character_mod_pow
       rw [tameSection_inertia, hF]
   have hSection_apply (t : TamePresentation.Carrier (p ^ f)) :
       F (tameSection p f n depth g β a b t) = inr (κ t) := DFunLike.congr_fun hSection t
-  have hRight (y : K) : (F y.1).right = 1 := by
-    change (π.comp F) y.1 = 1
+  have hRight (y : K) : (F y.val).right = 1 := by
+    change (π.comp F) y.val = 1
     rw [hMark]
-    exact MonoidHom.mem_ker.mp y.2
+    exact MonoidHom.mem_ker.mp y.property
   let c : K →ₜ* A :=
-    { toFun := fun y => (F y.1).left
+    { toFun := fun y => (F y.val).left
       continuous_toFun := by
         have hc : Continuous (SemidirectProduct.left : E → A) := continuous_of_discreteTopology
-        exact hc.comp (F.continuous_toFun.comp continuous_subtype_val)
+        exact hc.comp (F.continuous_toFun.comp continuous_subtypeVal)
       map_one' := by
         change (F 1).left = 1
         rw [map_one, SemidirectProduct.one_left]
       map_mul' y u := by
-        change (F (y.1 * u.1)).left = (F y.1).left * (F u.1).left
+        change (F (y.val * u.val)).left = (F y.val).left * (F u.val).left
         rw [map_mul, SemidirectProduct.mul_left, hRight, map_one, MulAut.one_apply] }
   let x (i : Fin (n + 1)) : K := ⟨generator p f n depth g β a b (.inr i),
     MonoidHom.mem_ker.mpr (by
@@ -470,14 +470,14 @@ theorem exists_cofinal_cyclotomic_character_mod_pow
     rw [hEval]
     exact ite_eq_right (Nat.succ_ne_zero i.val)
   · intro t y
-    have hy : F y.1 = inl (F y.1).left := SemidirectProduct.ext rfl (hRight y)
-    change (F (tameSection p f n depth g β a b t * y.1 *
+    have hy : F y.val = inl (F y.val).left := SemidirectProduct.ext rfl (hRight y)
+    change (F (tameSection p f n depth g β a b t * y.val *
       (tameSection p f n depth g β a b t)⁻¹)).left.toAdd =
-        (χ (κ t) : R) * (F y.1).left.toAdd
+        (χ (κ t) : R) * (F y.val).left.toAdd
     rw [map_mul, map_mul, map_inv, hSection_apply, hy, ← map_inv, ← SemidirectProduct.inl_aut]
     rfl
   · intro t y hy
-    change (F y.1).left = 1
+    change (F y.val).left = 1
     rw [hy, hSection_apply]
     rfl
 

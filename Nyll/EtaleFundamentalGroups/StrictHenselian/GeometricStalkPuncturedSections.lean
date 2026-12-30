@@ -10,7 +10,7 @@ public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkFlat
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkHenselian
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkPuncture
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkResidue
-public import Nyll.SchemeTheory.FiniteEtale.StrictLocalSections
+public import Nyll.SchemeTheory.Etale.HenselianLocalGeometricSection
 public import Nyll.SchemeTheory.LocalGeometry.PuncturedSpectrum
 public import Nyll.SchemeTheory.LocalGeometry.PuncturedSpectrumFlat
 public import Nyll.SchemeTheory.Morphisms.UnramifiedHomExt

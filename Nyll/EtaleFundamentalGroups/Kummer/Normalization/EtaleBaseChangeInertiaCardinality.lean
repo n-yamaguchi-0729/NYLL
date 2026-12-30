@@ -57,7 +57,7 @@ noncomputable def integralClosureEtaleBaseChangeHom
     integralClosure A L →+* integralClosure C M :=
   ((algebraMap L M).comp (integralClosure A L).val.toRingHom).codRestrict
     (integralClosure C M) fun x ↦
-      ((x.2.map (IsScalarTower.toAlgHom A L M)).tower_top (A := C))
+      ((x.property.map (IsScalarTower.toAlgHom A L M)).tower_top (A := C))
 
 /-- The old normalization acts on the selected normalization through the
 literal embedding `L → M`. -/
@@ -82,8 +82,73 @@ theorem integralClosureEtaleBaseChangeAlgebra_algebraMap_coe
     letI : Algebra (integralClosure A L) (integralClosure C M) :=
       integralClosureEtaleBaseChangeAlgebra
     ((algebraMap (integralClosure A L) (integralClosure C M) x :
-        integralClosure C M) : M) = algebraMap L M x.1 := by
+        integralClosure C M) : M) = algebraMap L M x.val := by
   rfl
+
+private theorem etale_of_artinian_component
+    {B : Type*} {C : Type*} {G : Type*} {M : Type*} {T : Type*}
+    [CommRing B] [CommRing C] [CommRing G] [Algebra C G]
+    [IsArtinianRing G] [IsReduced G] [Field M] [Algebra C M]
+    [CommRing T] [Algebra C T] [Algebra B T] [Algebra.Etale B T]
+    [Algebra B (integralClosure C M)]
+    (product : G →ₐ[C] M) (hproduct : Function.Surjective product)
+    (compare : T →ₐ[C] integralClosure C G) (hcompare : Function.Bijective compare)
+    (hcomm : ∀ b : B, product (compare (algebraMap B T b)).val =
+      (algebraMap B (integralClosure C M) b).val) :
+    Algebra.Etale B (integralClosure C M) := by
+  let D := integralClosure C M
+  let componentMap : T →ₐ[B] D :=
+    { toRingHom := (product.mapIntegralClosure.comp compare).toRingHom
+      commutes' := fun b ↦ Subtype.ext (hcomm b) }
+  let m := RingHom.ker product.toRingHom
+  let : m.IsMaximal := RingHom.ker_isMaximal_of_surjective product.toRingHom hproduct
+  have hsurj : Function.Surjective componentMap := by
+    let e : (G ⧸ m) ≃ₐ[C] M := Ideal.quotientKerAlgEquivOfSurjective hproduct
+    intro x
+    let u := e.mapIntegralClosure.symm x
+    obtain ⟨y, hy, hym⟩ := exists_integral_artinianElement_supported_at_component
+      (R := C) m u.val u.property
+    obtain ⟨z, hz⟩ := hcompare.2 ⟨y, hy⟩
+    refine ⟨z, Subtype.ext ?_⟩
+    change e (Ideal.Quotient.mk m (compare z).val) = x.val
+    rw [hz, hym]
+    exact congrArg Subtype.val (e.mapIntegralClosure.apply_symm_apply x)
+  let eG : G := artinianSelectedComponentIdempotent m
+  have heG : IsIdempotentElem eG :=
+    artinianSelectedComponentIdempotent_isIdempotentElem m
+  have heG_integral : IsIntegral C eG := by
+    refine ⟨Polynomial.X * (Polynomial.X - Polynomial.C 1),
+      Polynomial.monic_X.mul (Polynomial.monic_X_sub_C 1), ?_⟩
+    change Polynomial.aeval eG
+      (Polynomial.X * (Polynomial.X - Polynomial.C 1)) = 0
+    rw [map_mul, Polynomial.aeval_X, map_sub, Polynomial.aeval_X,
+      Polynomial.aeval_C, map_one]
+    rw [mul_sub, mul_one, heG.eq, sub_self]
+  obtain ⟨eT, heT_image⟩ := hcompare.2 ⟨eG, heG_integral⟩
+  have heT : IsIdempotentElem eT := by
+    apply hcompare.1
+    rw [map_mul, heT_image]
+    exact Subtype.ext heG.eq
+  have hzero (z : T) : componentMap z = 0 ↔ eT * z = 0 := by
+    calc
+      componentMap z = 0 ↔ product (compare z).val = 0 := Subtype.ext_iff
+      _ ↔ Ideal.Quotient.mk m (compare z).val = 0 :=
+        (Ideal.Quotient.eq_zero_iff_mem (I := m) (a := (compare z).val)).symm
+      _ ↔ eG * (compare z).val = 0 :=
+        (artinianSelectedComponentIdempotent_mul_eq_zero_iff m _).symm
+      _ ↔ compare (eT * z) = compare 0 := by
+        rw [map_mul, map_zero, heT_image]
+        rw [Subtype.ext_iff]
+        rfl
+      _ ↔ eT * z = 0 := hcompare.1.eq_iff
+  let : Algebra T D := componentMap.toAlgebra
+  let : IsScalarTower B T D := IsScalarTower.of_algHom componentMap
+  let : IsLocalization.Away eT D :=
+    IsLocalization.away_of_isIdempotentElem_of_mul heT (fun x y ↦ by
+      change componentMap x = componentMap y ↔ eT * x = eT * y
+      rw [← sub_eq_zero, ← map_sub, hzero, mul_sub, sub_eq_zero]) hsurj
+  let : Algebra.Etale T D := Algebra.Etale.of_isLocalizationAway eT
+  exact Algebra.Etale.comp B T D
 
 /-- Smooth integral closure identifies the normalization in a selected
 compositum component with an idempotent etale factor of the tensor product
@@ -100,7 +165,6 @@ theorem integralClosure_etale_of_etaleBaseChangeProductMap_surjective
     letI : Algebra (integralClosure A L) (integralClosure C M) :=
       integralClosureEtaleBaseChangeAlgebra
     Algebra.Etale (integralClosure A L) (integralClosure C M) := by
-  classical
   let B := integralClosure A L
   let G := C ⊗[A] L
   let T := C ⊗[A] B
@@ -108,122 +172,22 @@ theorem integralClosure_etale_of_etaleBaseChangeProductMap_surjective
   let product : G →ₐ[C] M :=
     etaleBaseChangeProductMap (A := A) (C := C) (L := L) (M := M)
   let : Algebra L G := Algebra.TensorProduct.rightAlgebra
-  let : IsScalarTower A L G :=
-    Algebra.TensorProduct.right_isScalarTower
-  let commL : (L ⊗[A] C) ≃ₐ[L] G :=
-    Algebra.TensorProduct.commRight A L C
-  let : Algebra.Etale L G := Algebra.Etale.of_equiv commL
+  let : Algebra.Etale L G := Algebra.Etale.of_equiv (Algebra.TensorProduct.commRight A L C)
   let : Module.Finite L G :=
     Algebra.FormallyUnramified.finite_of_free L G
   let : IsArtinianRing G := isArtinian_of_tower L inferInstance
   let : IsReduced G :=
     Algebra.FormallyUnramified.isReduced_of_field L G
-  let m : Ideal G := RingHom.ker product.toRingHom
-  let : m.IsMaximal :=
-    RingHom.ker_isMaximal_of_surjective product hproduct
-  let Omega := G ⧸ m
-  let : Field Omega := Ideal.Quotient.field m
-  let eOmega : Omega ≃ₐ[C] M :=
-    Ideal.quotientKerAlgEquivOfSurjective hproduct
   let : Algebra B D := integralClosureEtaleBaseChangeAlgebra
   let : Algebra B T := Algebra.TensorProduct.rightAlgebra
-  let : IsScalarTower A B T :=
-    Algebra.TensorProduct.right_isScalarTower
-  let qOmega : G →ₐ[C] Omega := Ideal.Quotient.mkₐ C m
-  let compare : T →ₐ[C] integralClosure C G :=
-    TensorProduct.toIntegralClosure A C L
-  let componentMapC : T →ₐ[C] D :=
-    eOmega.mapIntegralClosure.toAlgHom.comp
-      (qOmega.mapIntegralClosure.comp compare)
-  have hcomponentMapC_right (b : B) :
-      componentMapC (1 ⊗ₜ[A] b) = algebraMap B D b := by
-    apply Subtype.ext
-    change product (1 ⊗ₜ[A] (b.1 : L)) = algebraMap L M b.1
-    change
-      (Algebra.ofId C M) 1 *
-          (IsScalarTower.toAlgHom A L M) b.1 =
-        algebraMap L M b.1
-    change algebraMap C M 1 * algebraMap L M b.1 = algebraMap L M b.1
-    rw [map_one, one_mul]
-  let componentMap : T →ₐ[B] D :=
-    { toRingHom := componentMapC.toRingHom
-      commutes' := hcomponentMapC_right }
-  have hcompare : Function.Bijective compare :=
-    TensorProduct.toIntegralClosure_bijective_of_smooth
-      (R := A) (S := C) (B := L)
-  have hcomponentMap_surjective : Function.Surjective componentMap := by
-    intro x
-    let xOmega : integralClosure C Omega :=
-      eOmega.mapIntegralClosure.symm x
-    obtain ⟨y, hy, hym⟩ :=
-      exists_integral_artinianElement_supported_at_component
-        (R := C) m xOmega.1 xOmega.2
-    obtain ⟨z, hz⟩ := hcompare.2 ⟨y, hy⟩
-    refine ⟨z, ?_⟩
-    apply Subtype.ext
-    change eOmega (Ideal.Quotient.mk m (compare z).1) = x.1
-    rw [hz, hym]
-    exact congrArg Subtype.val
-      (eOmega.mapIntegralClosure.apply_symm_apply x)
-  let eG : G := artinianSelectedComponentIdempotent m
-  have heG : IsIdempotentElem eG :=
-    artinianSelectedComponentIdempotent_isIdempotentElem m
-  have heG_integral : IsIntegral C eG := by
-    refine ⟨Polynomial.X * (Polynomial.X - Polynomial.C 1),
-      Polynomial.monic_X.mul (Polynomial.monic_X_sub_C 1), ?_⟩
-    change Polynomial.aeval eG
-      (Polynomial.X * (Polynomial.X - Polynomial.C 1)) = 0
-    rw [map_mul, Polynomial.aeval_X, map_sub, Polynomial.aeval_X,
-      Polynomial.aeval_C, map_one]
-    rw [mul_sub, mul_one, heG.eq, sub_self]
-  obtain ⟨eT, heT_image⟩ := hcompare.2 ⟨eG, heG_integral⟩
-  have heT : IsIdempotentElem eT := by
-    apply hcompare.1
-    rw [map_mul, heT_image]
-    apply Subtype.ext
-    exact heG.eq
-  have hcomponentMap_eq_zero_iff (z : T) :
-      componentMap z = (0 : D) ↔ eT * z = 0 := by
-    rw [Subtype.ext_iff]
-    change eOmega
-        (Ideal.Quotient.mk m (compare z).1) = 0 ↔ _
-    rw [← map_zero eOmega, eOmega.injective.eq_iff]
-    rw [← artinianSelectedComponentIdempotent_mul_eq_zero_iff m]
-    change eG * (compare z).1 = 0 ↔ eT * z = 0
-    constructor
-    · intro hz
-      apply hcompare.1
-      rw [map_mul, map_zero, heT_image]
-      apply Subtype.ext
-      change eG * (compare z).1 = 0
-      exact hz
-    · intro hz
-      have hcz : compare (eT * z) = compare 0 := congrArg compare hz
-      rw [map_mul, map_zero, heT_image] at hcz
-      have hczVal := congrArg Subtype.val hcz
-      change eG * (compare z).1 = 0 at hczVal
-      exact hczVal
-  have hcomponentMap_mul_iff (x y : T) :
-      componentMap x = componentMap y ↔ eT * x = eT * y := by
-    calc
-      componentMap x = componentMap y ↔
-          componentMap (x - y) = (0 : D) := by
-            rw [map_sub, sub_eq_zero]
-      _ ↔ eT * (x - y) = 0 := hcomponentMap_eq_zero_iff (x - y)
-      _ ↔ eT * x = eT * y := by rw [mul_sub, sub_eq_zero]
-  let : Algebra T D := componentMap.toAlgebra
-  let : IsScalarTower B T D := by
-    apply IsScalarTower.of_algebraMap_eq
-    intro b
-    exact (hcomponentMapC_right b).symm
-  let : IsLocalization.Away eT D :=
-    IsLocalization.away_of_isIdempotentElem_of_mul
-      heT hcomponentMap_mul_iff hcomponentMap_surjective
-  let : Algebra.Etale T D := Algebra.Etale.of_isLocalizationAway eT
-  let commB : (B ⊗[A] C) ≃ₐ[B] T :=
-    Algebra.TensorProduct.commRight A B C
-  let : Algebra.Etale B T := Algebra.Etale.of_equiv commB
-  exact Algebra.Etale.comp B T D
+  let : Algebra.Etale B T := Algebra.Etale.of_equiv (Algebra.TensorProduct.commRight A B C)
+  refine etale_of_artinian_component (B := B) (T := T) product hproduct
+    (TensorProduct.toIntegralClosure A C L)
+    (TensorProduct.toIntegralClosure_bijective_of_smooth (R := A) (S := C) (B := L)) ?_
+  intro b
+  change product (1 ⊗ₜ[A] (b.val : L)) = algebraMap L M b.val
+  change algebraMap C M 1 * algebraMap L M b.val = algebraMap L M b.val
+  rw [map_one, one_mul]
 
 end EtaleFundamentalGroups
 

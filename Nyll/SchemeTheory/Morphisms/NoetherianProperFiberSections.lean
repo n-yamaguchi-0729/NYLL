@@ -6,12 +6,13 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.AlgebraicGeometry.MoreMorphisms.ProperPartOverHenselianPair
 public import Nyll.SchemeTheory.Morphisms.AppTopPullbackMapEqAppTopPullbackFst
-public import Nyll.SchemeTheory.Affine.HomeomorphismIdempotentSections
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
+import StacksFrontier.AlgebraicGeometry.FormalFunctions.InfinitesimalIdempotentTower
 
 /-!
 # Lifting idempotent sections of proper closed fibres
@@ -33,13 +34,6 @@ open CategoryTheory CategoryTheory.Limits
 namespace AlgebraicGeometry
 
 universe u
-
-private theorem range_specMap_quotient
-    {A : Type u} [CommRing A] (I : Ideal A) :
-    Set.range (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I))) =
-      PrimeSpectrum.zeroLocus (I : Set A) := by
-  change Set.range (PrimeSpectrum.comap (Ideal.Quotient.mk I)) = _
-  rw [_root_.range_comap_of_surjective _ _ Ideal.Quotient.mk_surjective, Ideal.mk_ker]
 
 private theorem exists_appTop_eq_on_pow_one
     {A : Type u} [CommRing A] [IsNoetherianRing A]
@@ -81,7 +75,7 @@ private theorem exists_appTop_eq_on_pow_one
   have hrange : Set.range (pullback.fst q ι) = Set.range (pullback.fst q ιc) := by
     rw [Scheme.Pullback.range_fst, Scheme.Pullback.range_fst]
     dsimp only [ι, ιc]
-    rw [range_specMap_quotient, range_specMap_quotient, pow_one,
+    rw [range_spec_map_quotient_mk, range_spec_map_quotient_mk, pow_one,
       PrimeSpectrum.zeroLocus_pow I (by omega)]
   have hsurj : Function.Surjective τ := by
     intro z
@@ -95,7 +89,8 @@ private theorem exists_appTop_eq_on_pow_one
     exact hw
   have hhomeo : IsHomeomorph τ :=
     isHomeomorph_iff_isEmbedding_surjective.mpr ⟨τ.isEmbedding, hsurj⟩
-  obtain ⟨t, ht⟩ := τ.exists_appTop_eq_of_isHomeomorph_of_isIdempotentElem hhomeo e he
+  obtain ⟨t, _, ht⟩ :=
+    Stacks.FormalFunctions.exists_isIdempotentElem_appTop_eq_of_isHomeomorph τ hhomeo e he
   have hc' : ∀ t : Γ(pullback q ιc, ⊤),
       ∃ a : Γ(P, ⊤), τ.appTop t = (pullback.fst q ι).appTop a := by
     exact hc

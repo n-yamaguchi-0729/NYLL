@@ -102,7 +102,7 @@ theorem integralSectionPair_padic_stalkIdeal_eq
         (Polynomial.C (v : ℤ_[p]) - Polynomial.C (u : ℤ_[p]) * Polynomial.X))} := by
     exact integralSection_baseChange_stalkIdeal_eq ℤ_[p] u v a b hab
       (infinityChartClosedPoint ℤ_[p])
-  rw [Scheme.IdealSheafData.comap_mul, Scheme.IdealSheafData.stalkIdeal_mul,
+  rw [Stacks.IdealSheaf.comap_mul, Scheme.IdealSheafData.stalkIdeal_mul,
     hinfinity, hsection, Ideal.span_singleton_mul_span_singleton]
 
 /-- Valuation one gives strict normal crossings for the actual product of

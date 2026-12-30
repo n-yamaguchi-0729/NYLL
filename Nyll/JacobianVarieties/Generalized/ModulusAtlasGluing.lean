@@ -8,7 +8,7 @@ module
 
 public import Nyll.JacobianVarieties.Generalized.PicardZeroChartDifference
 public import Nyll.JacobianVarieties.Generalized.ModulusFamilySumOverlap
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.ReducedSmoothOverField
+public import StacksFrontier.RingTheory.Smooth.GeometricallyReducedFibres
 public import Mathlib.AlgebraicGeometry.Gluing
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
 
@@ -32,8 +32,6 @@ open NeronModelInfra GoodReductionJacobian AlgebraicGeometry.GeneralizedJacobian
 
 namespace AlgebraicCurve.CurveModel
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 variable {K : Type u} [Field K] [IsAlgClosed K]
   {F : Type v} [Field F] [Algebra K F] (M : CurveModel K F)
   [GeometricallyIntegral M.toBase]
@@ -51,7 +49,8 @@ variable {K : Type u} [Field K] [IsAlgClosed K]
   (ha : ∀ x : SchemeHomOver (𝟙 (Spec (CommRingCat.of K)))
       ((modulusComplement (modulusCurveMap D)).ι ≫ M.toBase),
     a (M.pointEquivPlace
-        ⟨x.1 ≫ (modulusComplement (modulusCurveMap D)).ι, (Category.assoc _ _ _).trans x.2⟩) =
+        ⟨x.val ≫ (modulusComplement (modulusCurveMap D)).ι,
+          (Category.assoc _ _ _).trans x.property⟩) =
       v (NeronModelInfra.schemeHomOverComp x q))
   (hmod : (M.cartierModulus (modulusCurveIdeal D)
     (modulusCurveIdeal_isInvertible D)).HasModulus a)
@@ -64,9 +63,9 @@ theorem modulusAtlas_localSum_compatible
     {x : (modulusPicardZeroSheaf M.toBase (modulusCurveMap D)).obj.obj (op T)}
     (atlas : ModulusDivisorAtlas M.toBase D ε T x) (i j : atlas.cover.I₀) :
     pullback.fst (atlas.cover.f i) (atlas.cover.f j) ≫
-        (modulusFamilySum M.toBase D ε G hc q (atlas.divisor i) (atlas.supported i)).1 =
+        (modulusFamilySum M.toBase D ε G hc q (atlas.divisor i) (atlas.supported i)).val =
       pullback.snd (atlas.cover.f i) (atlas.cover.f j) ≫
-        (modulusFamilySum M.toBase D ε G hc q (atlas.divisor j) (atlas.supported j)).1 := by
+        (modulusFamilySum M.toBase D ε G hc q (atlas.divisor j) (atlas.supported j)).val := by
   let f := pullback.fst (atlas.cover.f i) (atlas.cover.f j)
   let g := pullback.snd (atlas.cover.f i) (atlas.cover.f j)
   let t := f ≫ (atlas.cover.f i ≫ T.hom)
@@ -96,23 +95,23 @@ def modulusAtlasSum
     {x : (modulusPicardZeroSheaf M.toBase (modulusCurveMap D)).obj.obj (op T)}
     (atlas : ModulusDivisorAtlas M.toBase D ε T x) : SchemeHomOver T.hom b := by
   let fs := fun j => (modulusFamilySum M.toBase D ε G hc q
-    (atlas.divisor j) (atlas.supported j)).1
+    (atlas.divisor j) (atlas.supported j)).val
   have hfs := M.modulusAtlas_localSum_compatible D ε G hc q v hv hv₁ hv₂ a ha hmod atlas
   refine ⟨atlas.cover.openCover.glueMorphisms fs hfs, ?_⟩
   apply atlas.cover.openCover.hom_ext
   intro j
   rw [← Category.assoc, atlas.cover.openCover.ι_glueMorphisms fs hfs j]
-  exact (modulusFamilySum M.toBase D ε G hc q (atlas.divisor j) (atlas.supported j)).2
+  exact (modulusFamilySum M.toBase D ε G hc q (atlas.divisor j) (atlas.supported j)).property
 
 /-- The glued morphism restricts to the specified regular sum on every original chart. -/
 theorem modulusAtlasSum_restrict
     {T : Over (Spec (CommRingCat.of K))} [LocallyOfFiniteType T.hom] [IsReduced T.left]
     {x : (modulusPicardZeroSheaf M.toBase (modulusCurveMap D)).obj.obj (op T)}
     (atlas : ModulusDivisorAtlas M.toBase D ε T x) (j : atlas.cover.I₀) :
-    atlas.cover.f j ≫ (M.modulusAtlasSum D ε G hc q v hv hv₁ hv₂ a ha hmod atlas).1 =
-      (modulusFamilySum M.toBase D ε G hc q (atlas.divisor j) (atlas.supported j)).1 := by
+    atlas.cover.f j ≫ (M.modulusAtlasSum D ε G hc q v hv hv₁ hv₂ a ha hmod atlas).val =
+      (modulusFamilySum M.toBase D ε G hc q (atlas.divisor j) (atlas.supported j)).val := by
   let fs := fun j => (modulusFamilySum M.toBase D ε G hc q
-    (atlas.divisor j) (atlas.supported j)).1
+    (atlas.divisor j) (atlas.supported j)).val
   have hfs := M.modulusAtlas_localSum_compatible D ε G hc q v hv hv₁ hv₂ a ha hmod atlas
   change atlas.cover.f j ≫ atlas.cover.openCover.glueMorphisms fs hfs = fs j
   exact atlas.cover.openCover.ι_glueMorphisms fs hfs j
@@ -137,7 +136,7 @@ theorem modulusAtlasSum_fieldPoint
   refine ⟨j, z, hz, ?_⟩
   apply Subtype.ext
   have hell : z.left ≫ atlas.cover.f j = p.left := congrArg Over.Hom.left hz
-  change p.left ≫ (M.modulusAtlasSum D ε G hc q v hv hv₁ hv₂ a ha hmod atlas).1 = _
+  change p.left ≫ (M.modulusAtlasSum D ε G hc q v hv hv₁ hv₂ a ha hmod atlas).val = _
   rw [← hell, Category.assoc,
     M.modulusAtlasSum_restrict D ε G hc q v hv hv₁ hv₂ a ha hmod atlas j]
   exact congrArg Subtype.val (modulusFamilySum_naturality M.toBase D ε G hc q
@@ -152,7 +151,7 @@ def modulusRegularMap (hd : 0 < d) : SchemeHomOver (groupScheme M.toBase D).X.ho
     SmoothOfRelativeDimension.smooth
       (SmoothProperCurve.geometricGenus K M.toBase + (d - 1)) _
   have : IsReduced (groupScheme M.toBase D).X.left :=
-    isReduced_of_smooth_over_field (g := (groupScheme M.toBase D).X.hom) inferInstance
+    isReduced_of_smooth_of_isAffine (groupScheme M.toBase D).X.hom
   exact M.modulusAtlasSum D ε G hc q v hv hv₁ hv₂ a ha hmod
     (generalizedJacobianDivisorAtlas M.toBase D ε hd)
 

@@ -23,15 +23,16 @@ public import Mathlib.Topology.Maps.Basic
 public import Mathlib.Topology.NoetherianSpace
 public import Mathlib.Topology.Sober
 public import Mathlib.Tactic.NormNum
+import StacksFrontier.AlgebraicGeometry.NormalizationBaseChangeBirational.Basic
+import StacksFrontier.AlgebraicGeometry.Properties.Dimension
 
 /-!
 # Codimension-one points of a dense-open boundary
 
 A point with one-dimensional stalk outside a dense open in a locally
 Noetherian scheme is a generic point of that open's complement. Indeed,
-in an affine neighbourhood, every irreducible component meets the dense
-open. A proper generization still outside the open would therefore give
-a chain of two strict generizations, contradicting the stalk dimension.
+in an affine neighbourhood every proper generization has coheight zero,
+so it is a generic point and belongs to the dense open.
 
 Consequently the actual pullback of the dense open to this stalk is its
 punctured spectrum. This supplies the generic-boundary hypothesis needed
@@ -51,16 +52,6 @@ namespace AlgebraicGeometry.Scheme
 
 universe u
 
-private theorem genericPoint_mem_dense_open
-    {X : Scheme.{u}} [NoetherianSpace X] (U : X.Opens)
-    (hU : Dense (U : Set X)) (η : genericPoints X) : η.1 ∈ U := by
-  obtain ⟨O, hO, hOne, hOcomponent⟩ :=
-    NoetherianSpace.exists_isOpen_nonempty_subset_irreducibleComponent
-      (closure {η.1}) η.2
-  obtain ⟨z, hzO, hzU⟩ := hU.inter_open_nonempty O hO hOne
-  apply ((genericPoints.isGenericPoint η).mem_open_set_iff U.isOpen).mpr
-  exact ⟨z, hOcomponent hzO, hzU⟩
-
 /-- Every proper generization of a point with one-dimensional stalk belongs
 to any dense open that omits that point. The proof is affine-local, so the
 ambient scheme need only be locally Noetherian. -/
@@ -69,7 +60,6 @@ theorem mem_dense_open_of_specializes_of_stalk_dimension_one
     (hU : Dense (U : Set X)) (x : X)
     (hdim : ringKrullDim (X.presheaf.stalk x) = (1 : WithBot ℕ∞))
     (y : X) (hyx : y ⤳ x) (hne : y ≠ x) : y ∈ U := by
-  by_contra hyU
   obtain ⟨A, hA, hxA, _⟩ := exists_isAffineOpen_mem_and_subset
     (U := (⊤ : X.Opens)) (x := x) (by trivial)
   have : IsNoetherianRing Γ(X, A) :=
@@ -80,22 +70,11 @@ theorem mem_dense_open_of_specializes_of_stalk_dimension_one
   let UA : A.toScheme.Opens := A.ι ⁻¹ᵁ U
   have hUA : Dense (UA : Set A.toScheme) :=
     hU.preimage A.ι.isOpenEmbedding.isOpenMap
-  let C : irreducibleComponents A.toScheme :=
-    ⟨irreducibleComponent yA, irreducibleComponent_mem_irreducibleComponents yA⟩
-  let η : genericPoints A.toScheme := genericPoints.ofComponent C
-  have hηU : η.1 ∈ UA := genericPoint_mem_dense_open UA hUA η
-  have hηy : η.1 ⤳ yA :=
-    (genericPoints.isGenericPoint_ofComponent C).specializes mem_irreducibleComponent
   have hxy : xA < yA := by
     refine ⟨(subtype_specializes_iff yA xA).mpr hyx, ?_⟩
     intro h
     have hxy' : x ⤳ y := (subtype_specializes_iff xA yA).mp h
     exact hne (hyx.antisymm hxy').eq
-  have hyη : yA < η.1 := by
-    refine ⟨hηy, ?_⟩
-    intro h
-    have hyU' : yA ∈ UA := (show yA ⤳ η.1 from h).mem_open UA.isOpen hηU
-    exact hyU hyU'
   have hxheight : Order.coheight xA = (1 : ℕ∞) := by
     apply WithBot.coe_eq_coe.mp
     calc
@@ -106,19 +85,14 @@ theorem mem_dense_open_of_specializes_of_stalk_dimension_one
       _ = ringKrullDim (X.presheaf.stalk x) :=
         (ringKrullDim_stalk_eq_coheight x).symm
       _ = ((1 : ℕ∞) : WithBot ℕ∞) := hdim
-  have hyheight : (1 : ℕ∞) ≤ Order.coheight yA := by
-    calc
-      (1 : ℕ∞) = 0 + 1 := (zero_add 1).symm
-      _ ≤ Order.coheight η.1 + 1 :=
-        add_le_add_left (show (0 : ℕ∞) ≤ Order.coheight η.1 from zero_le) 1
-      _ ≤ Order.coheight yA := Order.coheight_add_one_le hyη
-  have htwo : (2 : ℕ∞) ≤ Order.coheight xA := by
-    calc
-      (2 : ℕ∞) = 1 + 1 := by norm_num
-      _ ≤ Order.coheight yA + 1 := add_le_add_left hyheight 1
-      _ ≤ Order.coheight xA := Order.coheight_add_one_le hxy
-  rw [hxheight] at htwo
-  norm_num at htwo
+  have hyheight : Order.coheight yA = 0 := by
+    refine le_antisymm ?_ zero_le
+    apply (ENat.add_le_add_iff_right ENat.one_ne_top).mp
+    rw [zero_add]
+    exact (Order.coheight_add_one_le hxy).trans_eq hxheight
+  exact AlgebraicGeometry.mem_of_mem_genericPoints_of_dense UA hUA (x := yA)
+    ((AlgebraicGeometry.mem_genericPoints_iff_isMax A.toScheme yA).mpr
+      (Order.coheight_eq_zero.mp hyheight))
 
 /-- A codimension-one boundary point of a dense open is a generic point of
 an irreducible component of the complement. No regularity is required. -/
@@ -130,23 +104,12 @@ theorem mem_genericPoints_complement_of_stalk_dimension_one
   have hclosed : IsClosed {z : X | z ∉ U} := U.isOpen.isClosed_compl
   have : QuasiSober {z : X // z ∉ U} :=
     hclosed.isClosedEmbedding_subtypeVal.quasiSober
-  rw [genericPoints]
-  refine ⟨isIrreducible_singleton.closure, ?_⟩
-  intro Z hZ hsub
-  let y : {z : X // z ∉ U} := hZ.genericPoint
-  have hy : IsGenericPoint y (closure Z) := hZ.isGenericPoint_genericPoint_closure
-  have hyx : y ⤳ (⟨x, hx⟩ : {z : X // z ∉ U}) := by
-    apply hy.specializes
-    exact subset_closure (hsub (subset_closure (Set.mem_singleton _)))
-  have hyval : y.1 = x := by
-    by_contra hne
-    exact y.2 (mem_dense_open_of_specializes_of_stalk_dimension_one U hU x hdim
-      y.1 ((subtype_specializes_iff y ⟨x, hx⟩).mp hyx) hne)
-  have hyeq : y = (⟨x, hx⟩ : {z : X // z ∉ U}) := Subtype.ext hyval
-  calc
-    Z ⊆ closure Z := subset_closure
-    _ = closure {y} := hy.def.symm
-    _ = closure {(⟨x, hx⟩ : {z : X // z ∉ U})} := by rw [hyeq]
+  rw [AlgebraicGeometry.mem_genericPoints_iff_forall_specializes_eq]
+  intro y hyx
+  apply Subtype.ext
+  by_contra hne
+  exact y.property (mem_dense_open_of_specializes_of_stalk_dimension_one U hU x hdim
+    y.val ((subtype_specializes_iff y ⟨x, hx⟩).mp hyx) hne)
 
 /-- At every codimension-one point outside a dense open, the inverse image
 of that open in the actual stalk spectrum is exactly the puncture. -/

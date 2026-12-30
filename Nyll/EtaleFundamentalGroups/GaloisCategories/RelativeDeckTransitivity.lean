@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -38,13 +38,13 @@ theorem relativeDeck_isPretransitive
   constructor
   intro a b
   change { z : F.obj A // F.map f z = y } at a b
-  obtain ⟨σ, hσ⟩ := MulAction.exists_smul_eq (Aut A) a.1 b.1
-  change F.map σ.asIso.hom a.1 = b.1 at hσ
+  obtain ⟨σ, hσ⟩ := MulAction.exists_smul_eq (Aut A) a.val b.val
+  change F.map σ.asIso.hom a.val = b.val at hσ
   have hf : σ.asIso.hom ≫ f = f := by
-    apply evaluation_injective_of_isConnected F A B a.1
-    change F.map (σ.asIso.hom ≫ f) a.1 = F.map f a.1
+    apply evaluation_injective_of_isConnected F A B a.val
+    change F.map (σ.asIso.hom ≫ f) a.val = F.map f a.val
     rw [F.map_comp, FintypeCat.comp_apply, hσ]
-    exact b.2.trans a.2.symm
+    exact b.property.trans a.property.symm
   let τ : Aut (Over.mk f) := Aut.of (Over.isoMk σ.asIso hf)
   refine ⟨τ, ?_⟩
   apply Subtype.ext

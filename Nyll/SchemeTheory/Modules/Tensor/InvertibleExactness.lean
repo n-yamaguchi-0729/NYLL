@@ -11,7 +11,7 @@ public import Nyll.SchemeTheory.Modules.Frames.Frames
 public import Nyll.SchemeTheory.Modules.Invertible.Invertible
 public import Nyll.SchemeTheory.Modules.Tensor.FrameCoverExactness
 public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
-public import Nyll.SchemeTheory.Modules.Tensor.TensorPowerFrames
+public import Nyll.SchemeTheory.Modules.Tensor.TensorFrames
 public import Nyll.SchemeTheory.Modules.Tensor.TensorPowers
 public import Nyll.SchemeTheory.Modules.Tensor.TensorSections
 public import Nyll.SchemeTheory.Modules.Tensor.TensorSectionNaturality
@@ -77,7 +77,7 @@ theorem IsInvertible.tensorRight_tensorPow_preservesFiniteLimits (hL : IsInverti
     (d : ℕ) : PreservesFiniteLimits (tensorRight (L.tensorPow d)) := by
   obtain ⟨U, s, hs, hcover⟩ := hL.exists_frame_cover
   exact tensorRight_preservesFiniteLimits_of_frame_cover (L.tensorPow d) U
-    (fun x => tensorPowSection (s x) d) (fun x => (hs x).tensorPowSection_monoidalV2 d) hcover
+    (fun x => tensorPowSection (s x) d) (fun x => (hs x).tensorPowSection d) hcover
 
 /-- The original short complex remains short exact after tensoring with an invertible sheaf. -/
 theorem IsInvertible.shortExact_tensorRight (hL : IsInvertible L)

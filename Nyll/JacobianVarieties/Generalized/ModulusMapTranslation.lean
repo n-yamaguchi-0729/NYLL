@@ -79,10 +79,10 @@ private theorem pointValue_translate
       commGroupPointValue G (𝟙 _) (NeronModelInfra.schemeHomOverComp x q) -
         Additive.ofMul z := by
   intro b
-  let x' : Over.mk (𝟙 (Spec (CommRingCat.of K))) ⟶ Over.mk t := Over.homMk x.1 x.2
+  let x' : Over.mk (𝟙 (Spec (CommRingCat.of K))) ⟶ Over.mk t := Over.homMk x.val x.property
   have hb : x' ≫ b = 𝟙 _ := by
     apply Over.OverMorphism.ext
-    exact x.2
+    exact x.property
   simp only [commGroupPointValue, commGroupPointEquiv_comp, Equiv.apply_symm_apply]
   change Additive.ofMul (x' ≫ (commGroupPointEquiv G t q / (b ≫ z))) =
     Additive.ofMul (x' ≫ commGroupPointEquiv G t q) - Additive.ofMul z
@@ -92,8 +92,6 @@ private theorem pointValue_translate
 end GoodReductionJacobian
 
 namespace AlgebraicCurve.CurveModel
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 variable {K : Type u} [Field K] [IsAlgClosed K]
   {F : Type v} [Field F] [Algebra K F] (M : CurveModel K F)
@@ -111,7 +109,7 @@ theorem regularMapHasModulus_translate (hmod : M.regularMapHasModulus D G q)
     M.regularMapHasModulus D G
       ((commGroupPointEquiv G
         ((modulusComplement (modulusCurveMap D)).ι ≫ M.toBase)).symm
-          (Over.homMk q.1 q.2 / (b ≫ z))) := by
+          (Over.homMk q.val q.property / (b ≫ z))) := by
   intro b
   have hcurve : IsCurveOver K F :=
     isCurveOver_of_ringEquiv_functionField_of_isIntegral_of_smoothOfRelativeDimension_one
@@ -140,7 +138,7 @@ theorem regularMapHasModulus_translate_iff
       M.regularMapHasModulus D G
         ((commGroupPointEquiv G
           ((modulusComplement (modulusCurveMap D)).ι ≫ M.toBase)).symm
-            (Over.homMk q.1 q.2 / (b ≫ z))) := by
+            (Over.homMk q.val q.property / (b ≫ z))) := by
   intro b
   refine ⟨fun h => M.regularMapHasModulus_translate D G q h z, ?_⟩
   intro h

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -43,9 +43,9 @@ theorem exists_marked_equiv_of_initial_twoLayers (hp : 2 < p)
     {ζ : Ω} (hζ : IsPrimitiveRoot ζ p)
     (hσ : padicTameModCyclotomicCharacter Q hζ (e (TamePresentation.sigma p)) = 1) :
     let χ := (padicTameModCyclotomicCharacter Q hζ).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom e)
+      (ContinuousMonoidHom.ofClass e)
     let h := teichmullerUnits p (χ (TamePresentation.tau p))
-    let π := (ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp (padicTameProjection p Q)
+    let π := (ContinuousMonoidHom.ofClass e.symm).comp (padicTameProjection p Q)
     let πX := Model.tameProjection p h
     let hπX := Model.tameProjection_surjective p h
     (∀ U : OpenNormalSubgroup (Model.Carrier p h),
@@ -59,7 +59,7 @@ theorem exists_marked_equiv_of_initial_twoLayers (hp : 2 < p)
         (∀ g : Gp, ∀ x : H, q₁ x = f g → m x = quotientProj (markedImage πX hπX U) (π g)) ∧
         ∃ f' : Gp →ₜ* H ⧸ S 2, (ambientTransition W p (by decide : 1 ≤ 2)).comp f' = f) →
       ∃ g : Gp ≃ₜ* Model.Carrier p h,
-        πX.comp (ContinuousMonoidHom.toContinuousMonoidHom g) = π := by
+        πX.comp (ContinuousMonoidHom.ofClass g) = π := by
   intro χ h π πX hπX hInitial
   apply exists_marked_equiv_of_finite_realizations p hp Q e hζ hσ
   intro U
@@ -107,7 +107,7 @@ theorem exists_padicFiniteExtension_markedEquiv_of_initial_twoLayers
       localNormalization_isLocalRing K (SeparableClosure K)
     let P := LocalTame.wildSubgroup 𝒪[K] K (SeparableClosure K) Q
     ∀ (eT : Tfull ≃ₜ* LocalTame.TameQuotient 𝒪[K] K (SeparableClosure K) Q),
-      let πK := (ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp
+      let πK := (ContinuousMonoidHom.ofClass eT.symm).comp
         (LocalTame.projection 𝒪[K] K (SeparableClosure K) Q)
       (∀ i ≤ depth, ∀ ζ : SeparableClosure K, IsPrimitiveRoot ζ (p ^ i) →
         ∀ u ∈ P, u ζ = ζ) →
@@ -137,7 +137,7 @@ theorem exists_padicFiniteExtension_markedEquiv_of_initial_twoLayers
             ∃ r' : Gfull →ₜ* H ⧸ S 2,
               (ambientTransition W (p ^ depth) (by decide : 1 ≤ 2)).comp r' = r) →
           ∃ e : Gfull ≃ₜ* Xfull,
-            πX.comp (ContinuousMonoidHom.toContinuousMonoidHom e) = πK := by
+            πX.comp (ContinuousMonoidHom.ofClass e) = πK := by
   intro instLocal P eT πK hFixed hMoved ζ hζ χ hAction hχσ hχτ hβ πX hπX hInitial
   let : CharP (IsLocalRing.ResidueField 𝒪[K]) p := padicIntegerRing_residueCharP p K
   have hπK : Function.Surjective πK :=

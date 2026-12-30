@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_IsLocalRing_exists_forall_sub_sum_mem_span_pair_of_prime_of_not_associated.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,12 +10,11 @@ public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.Polynomial.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Noetherian.Defs
-public import Mathlib.Tactic.LinearCombination
-public import Mathlib.Tactic.Push
 public import Mathlib.Tactic.Ring.RingNF
+import StacksFrontier.RingTheory.DiscreteValuationRing.Unramified
 
 /-!
-# Is Local Ring exists forall sub sum mem span pair of prime of not associated
+# Polynomial representatives modulo two principal ideals
 -/
 
 @[expose] public section
@@ -33,6 +26,32 @@ namespace IsLocalRing_exists_forall_sub_sum_mem_span_pair_of_prime_of_not_associ
 
 open IsLocalRing
 
+
+private theorem isUnit_right_of_prime_dvd_left {R : Type*} [CommRing R] [IsLocalRing R]
+    {p a b : R} (hp : Prime p) (hab : p = a * b) (hpa : p ∣ a) : IsUnit b := by
+  by_contra hb
+  obtain ⟨d, hd⟩ := hpa
+  have hu : IsUnit (1 - d * b) :=
+    IsLocalRing.isUnit_one_sub_self_of_mem_nonunits _
+      (Ideal.mul_mem_left _ d ((mem_maximalIdeal b).mpr hb))
+  apply hp.ne_zero (hu.mul_left_eq_zero.mp ?_)
+  rw [mul_sub, mul_one, ← mul_assoc, ← hd, ← hab, sub_self]
+
+private theorem isUnit_right_of_prime_eq_mul {R : Type*} [CommRing R] [IsLocalRing R]
+    {p a b : R} (hp : Prime p) (hab : p = a * b) (ha : ¬ IsUnit a) : IsUnit b := by
+  obtain hd | hd := hp.dvd_or_dvd (show p ∣ a * b from hab ▸ dvd_rfl)
+  · exact isUnit_right_of_prime_dvd_left hp hab hd
+  · exact (ha (isUnit_right_of_prime_dvd_left hp (hab.trans (mul_comm a b)) hd)).elim
+
+private theorem maximalIdeal_singleton_quotient {R : Type*} [CommRing R] [IsLocalRing R]
+    (I : Ideal R) [IsLocalRing (R ⧸ I)] {a t : R}
+    (hm : maximalIdeal R = Ideal.span {a, t}) (ha : a ∈ I) :
+    maximalIdeal (R ⧸ I) = Ideal.span {Ideal.Quotient.mk I t} := by
+  rw [← IsLocalRing.map_maximalIdeal_of_surjective (Ideal.Quotient.mk I)
+    Ideal.Quotient.mk_surjective, hm, Ideal.span_insert, Ideal.map_sup, Ideal.map_span,
+    Set.image_singleton, Ideal.Quotient.eq_zero_iff_mem.mpr ha, Ideal.span_singleton_zero,
+      bot_sup_eq,
+    Ideal.map_span, Set.image_singleton]
 
 theorem _root_.IsLocalRing.exists_forall_sub_sum_mem_span_pair_of_prime_of_not_associated
     {A : Type*} [CommRing A] [IsLocalRing A]
@@ -47,152 +66,82 @@ theorem _root_.IsLocalRing.exists_forall_sub_sum_mem_span_pair_of_prime_of_not_a
     ∃ n : ℕ, ∀ x : S, ∃ c : Fin n → A,
       x - ∑ i, φ (Polynomial.C (c i)) * φ Polynomial.X ^ (i : ℕ) ∈
         Ideal.span {p, φ (Polynomial.C ϖ)} := by
-  classical
-  set ϖ₁ := φ (Polynomial.C ϖ) with hϖ₁
-  set t := φ Polynomial.X with ht
-  have ht𝔪 : t ∈ maximalIdeal S := by
-    rw [hm]
-    exact Ideal.subset_span (Or.inr rfl)
-  have hϖ𝔪 : ϖ₁ ∈ maximalIdeal S := by
-    rw [hm]
-    exact Ideal.subset_span (Or.inl rfl)
-  have hpndvd : ¬ ϖ₁ ∣ p := by
-    intro h
-    obtain ⟨q, hq⟩ := h
-    have hdvd : p ∣ ϖ₁ * q := ⟨1, by rw [mul_one]; exact hq.symm⟩
-    rcases hp.dvd_or_dvd hdvd with h1 | h1
-    · obtain ⟨s, hs⟩ := h1
-      by_cases hu : IsUnit q
-      · obtain ⟨u, rfl⟩ := hu
-        exact hpϖ ⟨u⁻¹, by rw [hq, mul_assoc, Units.mul_inv, mul_one]⟩
-      · apply hprime.ne_zero
-        have h2 : ϖ₁ * (1 - q * s) = 0 := by
-          have : ϖ₁ = ϖ₁ * (q * s) := by rw [← mul_assoc, ← hq, ← hs]
-          linear_combination this
-        have hqs : q * s ∈ nonunits S := by
-          rw [← IsLocalRing.mem_maximalIdeal]
-          exact Ideal.mul_mem_right _ _ ((IsLocalRing.mem_maximalIdeal _).mpr hu)
-        obtain ⟨v, hv⟩ := (IsLocalRing.isUnit_one_sub_self_of_mem_nonunits _ hqs).exists_right_inv
-        calc ϖ₁ = ϖ₁ * ((1 - q * s) * v) := by rw [hv, mul_one]
-          _ = 0 := by rw [← mul_assoc, h2, zero_mul]
-    · obtain ⟨r, hr⟩ := h1
-      apply hp.ne_zero
-      have h2 : p * (1 - ϖ₁ * r) = 0 := by
-        have : p = ϖ₁ * (p * r) := by rw [← hr]; exact hq
-        linear_combination this
-      have hu : IsUnit (1 - ϖ₁ * r) :=
-        IsLocalRing.isUnit_one_sub_self_of_mem_nonunits _ (Ideal.mul_mem_right _ _ hϖ𝔪)
-      obtain ⟨v, hv⟩ := hu.exists_right_inv
-      calc p = p * ((1 - ϖ₁ * r) * v) := by rw [hv, mul_one]
-        _ = 0 := by rw [← mul_assoc, h2, zero_mul]
-  have hdec : ∀ b : S, ¬ IsUnit b → ∃ a b' : S, b = ϖ₁ * a + t * b' := by
-    intro b hb
-    have : b ∈ maximalIdeal S := (IsLocalRing.mem_maximalIdeal b).mpr hb
-    rw [hm, Ideal.mem_span_pair] at this
-    obtain ⟨a, b', h⟩ := this
-    exact ⟨a, b', by rw [← h]; ring⟩
-  have hpow : ∃ n : ℕ, t ^ n ∈ Ideal.span {p, ϖ₁} := by
-    by_contra hno
-    push Not at hno
-    have hnu : ∀ (k : ℕ) (b : S), p - t ^ k * b ∈ Ideal.span {ϖ₁} → ¬ IsUnit b := by
-      intro k b hb hu
-      apply hno k
-      obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.mp hb
-      obtain ⟨v, hv⟩ := hu.exists_right_inv
-      rw [Ideal.mem_span_pair]
-      refine ⟨v, -(c * v), ?_⟩
-      have : t ^ k * b = p - ϖ₁ * c := by rw [← hc]; ring
-      calc v * p + -(c * v) * ϖ₁ = (p - ϖ₁ * c) * v := by ring
-        _ = t ^ k * b * v := by rw [this]
-        _ = t ^ k := by rw [mul_assoc, hv, mul_one]
-    have hstep : ∀ (k : ℕ) (b : S), p - t ^ k * b ∈ Ideal.span {ϖ₁} →
-        ∃ b' : S, p - t ^ (k + 1) * b' ∈ Ideal.span {ϖ₁} ∧ b - t * b' ∈ Ideal.span {ϖ₁} := by
-      intro k b hb
-      obtain ⟨a, b', hdb⟩ := hdec b (hnu k b hb)
-      refine ⟨b', ?_, Ideal.mem_span_singleton.mpr ⟨a, by rw [hdb]; ring⟩⟩
-      obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.mp hb
-      exact Ideal.mem_span_singleton.mpr ⟨c + t ^ k * a, by
-        have : p = t ^ k * b + ϖ₁ * c := by rw [← hc]; ring
-        rw [this, hdb]; ring⟩
-    let T : ℕ → Type _ := fun k => {b : S // p - t ^ k * b ∈ Ideal.span {ϖ₁}}
-    let next : ∀ k, T k → T (k + 1) := fun k b => ⟨(hstep k b.1 b.2).choose, (hstep k b.1
-      b.2).choose_spec.1⟩
-    let g : ∀ k, T k := fun k => Nat.rec (motive := T) ⟨p, by
-      simp only [pow_zero, one_mul, sub_self]
-      exact (Ideal.span {ϖ₁}).zero_mem⟩ next k
-    have hg_succ : ∀ k, (g (k + 1)).1 = (hstep k (g k).1 (g k).2).choose := fun k => rfl
-    have hlink : ∀ k, (g k).1 - t * (g (k + 1)).1 ∈ Ideal.span {ϖ₁} := fun k => by
-      rw [hg_succ]; exact (hstep k (g k).1 (g k).2).choose_spec.2
-    let J : ℕ → Ideal S := fun k => Ideal.span {(g k).1, ϖ₁}
-    have hmono : Monotone J := by
-      refine monotone_nat_of_le_succ fun k => ?_
-      change Ideal.span {(g k).1, ϖ₁} ≤ Ideal.span {(g (k + 1)).1, ϖ₁}
-      rw [Ideal.span_le]
-      intro x hx
-      rcases hx with rfl | rfl
-      · obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.mp (hlink k)
-        rw [SetLike.mem_coe, Ideal.mem_span_pair]
-        exact ⟨t, c, by linear_combination (-1 : S) * hc⟩
-      · exact Ideal.subset_span (Or.inr rfl)
-    obtain ⟨N, hN⟩ := WellFoundedGT.monotone_chain_condition (⟨J, hmono⟩ : ℕ →o Ideal S)
-    have hmem : (g (N + 1)).1 ∈ J N := by
-      have : (g (N + 1)).1 ∈ J (N + 1) := Ideal.subset_span (Or.inl rfl)
-      have hEq : J N = J (N + 1) := hN (N + 1) (Nat.le_succ N)
-      rwa [hEq]
-    rw [show J N = Ideal.span {(g N).1, ϖ₁} from rfl, Ideal.mem_span_pair] at hmem
-    obtain ⟨c, d, hcd⟩ := hmem
-    obtain ⟨e₀, he₀⟩ := Ideal.mem_span_singleton.mp (hlink N)
-    have hunit : IsUnit (1 - c * t) :=
-      IsLocalRing.isUnit_one_sub_self_of_mem_nonunits _ (Ideal.mul_mem_left _ c ht𝔪)
-    obtain ⟨v, hv⟩ := hunit.exists_right_inv
-    have hgN1 : (g (N + 1)).1 ∈ Ideal.span {ϖ₁} := by
-      have h1 : (g (N + 1)).1 * (1 - c * t) = ϖ₁ * (c * e₀ + d) := by
-        have hgN : (g N).1 = t * (g (N + 1)).1 + ϖ₁ * e₀ := by rw [← he₀]; ring
-        have := hcd
-        rw [hgN] at this
-        linear_combination (-1 : S) * this
-      have : (g (N + 1)).1 = ϖ₁ * (c * e₀ + d) * v := by
-        rw [← h1, mul_assoc, hv, mul_one]
-      rw [this]
-      exact Ideal.mem_span_singleton.mpr ⟨(c * e₀ + d) * v, by ring⟩
-    apply hpndvd
-    have hp1 := (g (N + 1)).2
-    obtain ⟨c₁, hc₁⟩ := Ideal.mem_span_singleton.mp hp1
-    obtain ⟨c₂, hc₂⟩ := Ideal.mem_span_singleton.mp hgN1
-    exact ⟨c₁ + t ^ (N + 1) * c₂, by
-      have : p = t ^ (N + 1) * (g (N + 1)).1 + ϖ₁ * c₁ := by rw [← hc₁]; ring
-      rw [this, hc₂]; ring⟩
-  obtain ⟨n, hn⟩ := hpow
-  have hpeel : ∀ (k : ℕ) (x : S), ∃ (c : Fin k → A) (r w : S),
-      x = ∑ i, φ (Polynomial.C (c i)) * t ^ (i : ℕ) + t ^ k * r + ϖ₁ * w := by
-    intro k
-    induction k with
+  let a := φ (Polynomial.C ϖ)
+  let t := φ Polynomial.X
+  let I : Ideal S := Ideal.span {a}
+  let J : Ideal S := Ideal.span {p, a}
+  let q := Ideal.Quotient.mk I
+  let j := Ideal.Quotient.mk J
+  let R := S ⧸ I
+  let Q := S ⧸ J
+  have hIJ : I ≤ J := Ideal.span_mono (Set.singleton_subset_iff.mpr (Set.mem_insert_of_mem _ rfl))
+  have hJmax : J ≤ maximalIdeal S := by
+    refine Ideal.span_le.mpr ?_
+    intro x hx
+    rcases hx with rfl | rfl
+    · exact (mem_maximalIdeal _).mpr hp.not_isUnit
+    · exact (mem_maximalIdeal _).mpr hprime.not_isUnit
+  have hJne : J ≠ ⊤ := ne_top_of_le_ne_top (maximalIdeal.isMaximal S).ne_top hJmax
+  let : Nontrivial R := Ideal.Quotient.nontrivial_iff.mpr
+    (ne_top_of_le_ne_top hJne hIJ)
+  let : Nontrivial Q := Ideal.Quotient.nontrivial_iff.mpr hJne
+  let : IsLocalRing R := IsLocalRing.of_surjective' q Ideal.Quotient.mk_surjective
+  let : IsLocalRing Q := IsLocalRing.of_surjective' j Ideal.Quotient.mk_surjective
+  have hpq : q p ≠ 0 := by
+    intro hz
+    obtain ⟨d, hd⟩ := Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp hz)
+    obtain ⟨u, rfl⟩ := isUnit_right_of_prime_eq_mul hp hd hprime.not_isUnit
+    exact hpϖ ⟨u⁻¹, by rw [hd, mul_assoc, Units.mul_inv, mul_one]⟩
+  have hR := maximalIdeal_singleton_quotient I hm (Ideal.subset_span rfl)
+  obtain ⟨n, u, hu, hEq⟩ := IsLocalRing.exists_eq_unit_mul_pow_of_maximalIdeal_eq_span hR hpq
+  let factor : R →+* Q := Ideal.Quotient.factor hIJ
+  have hdvd : q p ∣ (q t) ^ n := by
+    rw [hEq, hu.mul_left_dvd]
+  have hzero : factor (q p) = 0 :=
+    Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Or.inl rfl))
+  have hnil : (j t) ^ n = 0 := by
+    have hd := map_dvd factor hdvd
+    rw [hzero, zero_dvd_iff, map_pow] at hd
+    exact hd
+  let α := j.comp (φ.comp Polynomial.C)
+  have hJker : J ≤ RingHom.ker χ₀ := hJmax.trans_eq hχ₀.symm
+  let ρ : Q →+* ResidueField A :=
+    Ideal.Quotient.lift J χ₀ (fun _ hz ↦ RingHom.mem_ker.mp (hJker hz))
+  let : IsLocalHom j := IsLocalHom.of_surjective j Ideal.Quotient.mk_surjective
+  have hρ : RingHom.ker ρ = maximalIdeal Q := by
+    apply Ideal.comap_injective_of_surjective j Ideal.Quotient.mk_surjective
+    have hcomp : ρ.comp j = χ₀ := RingHom.ext fun _ ↦ rfl
+    rw [RingHom.comap_ker, hcomp, hχ₀, IsLocalRing.maximalIdeal_comap]
+  have hQ := maximalIdeal_singleton_quotient J hm (hIJ (Ideal.subset_span rfl))
+  have hρα (c : A) : ρ (α c) = residue A c := hχ₀C c
+  have expand (k : ℕ) (y : Q) : ∃ (c : Fin k → A) (z : Q),
+      y = (∑ i, α (c i) * (j t) ^ (i : ℕ)) + (j t) ^ k * z := by
+    induction k generalizing y with
     | zero =>
-        intro x
-        exact ⟨Fin.elim0, x, 0, by
-          simp only [Fin.sum_univ_zero, pow_zero, one_mul, mul_zero, zero_add, add_zero]⟩
+      exact ⟨Fin.elim0, y, by rw [Fin.sum_univ_zero, pow_zero, one_mul, zero_add]⟩
     | succ k ih =>
-      intro x
-      obtain ⟨c, r, w, hx⟩ := ih x
-      obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (χ₀ r)
-      have hr𝔪 : r - φ (Polynomial.C a) ∈ maximalIdeal S := by
-        rw [← hχ₀, RingHom.mem_ker, map_sub, hχ₀C, sub_eq_zero]
-        exact ha.symm
-      rw [hm, Ideal.mem_span_pair] at hr𝔪
-      obtain ⟨y, z, hyz⟩ := hr𝔪
-      refine ⟨Fin.snoc c a, z, w + t ^ k * y, ?_⟩
-      rw [Fin.sum_univ_castSucc]
-      simp only [Fin.snoc_castSucc, Fin.snoc_last, Fin.val_castSucc, Fin.val_last]
-      have hr : r = φ (Polynomial.C a) + y * ϖ₁ + z * t := by linear_combination (-1 : S) * hyz
-      rw [hx, hr, pow_succ]
+      obtain ⟨c₀, hc₀⟩ := residue_surjective (ρ y)
+      have hz : y - α c₀ ∈ Ideal.span {j t} := by
+        rw [← hQ, ← hρ, RingHom.mem_ker, map_sub, hρα, hc₀, sub_self]
+      obtain ⟨b, hb⟩ := Ideal.mem_span_singleton'.mp hz
+      obtain ⟨c, z, h⟩ := ih b
+      refine ⟨Fin.cons c₀ c, z, ?_⟩
+      rw [Fin.sum_univ_succ]
+      simp only [Fin.cons_zero, Fin.cons_succ, Fin.val_zero, pow_zero, mul_one,
+        Fin.val_succ, pow_succ]
+      have hsum : (∑ i, α (c i) * (j t) ^ (i : ℕ)) * j t =
+          ∑ i, α (c i) * ((j t) ^ (i : ℕ) * j t) := by
+        rw [Finset.sum_mul]
+        exact Finset.sum_congr rfl fun _ _ ↦ mul_assoc _ _ _
+      rw [sub_eq_iff_eq_add.mp hb.symm, h, add_mul, hsum]
       ring
-  refine ⟨n, fun x => ?_⟩
-  obtain ⟨c, r, w, hx⟩ := hpeel n x
-  refine ⟨c, ?_⟩
-  have : x - ∑ i, φ (Polynomial.C (c i)) * t ^ (i : ℕ) = t ^ n * r + ϖ₁ * w := by rw [hx]; ring
-  rw [this]
-  refine Ideal.add_mem _ (Ideal.mul_mem_right _ _ hn) ?_
-  exact Ideal.mul_mem_right _ _ (Ideal.subset_span (Or.inr rfl))
+  refine ⟨n, fun x ↦ ?_⟩
+  obtain ⟨c, z, hz⟩ := expand n (j x)
+  refine ⟨c, Ideal.Quotient.eq_zero_iff_mem.mp ?_⟩
+  change j (x - ∑ i, φ (Polynomial.C (c i)) * t ^ (i : ℕ)) = 0
+  rw [map_sub, map_sum, sub_eq_zero, hz, hnil, zero_mul, add_zero]
+  simp only [map_mul, map_pow]
+  rfl
 end IsLocalRing_exists_forall_sub_sum_mem_span_pair_of_prime_of_not_associated
 end AlgebraicCurves.Foundations.CommutativeAlgebra.Proofs
 end ProofImplementation

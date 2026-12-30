@@ -35,12 +35,12 @@ namespace AlgebraicGeometry.Scheme
 def isColimitOfAffinePreimageCharts {B : Scheme.{u}}
     {D : B.AffineZariskiSite ⥤ Scheme.{u}} (c : Cocone D) (p : c.pt ⟶ B)
     [hopen : ∀ W, IsOpenImmersion (c.ι.app W)]
-    (hrange : ∀ W, (c.ι.app W).opensRange = p ⁻¹ᵁ W.1) : IsColimit c := by
+    (hrange : ∀ W, (c.ι.app W).opensRange = p ⁻¹ᵁ W.val) : IsColimit c := by
   let C : c.pt.OpenCover := (AffineZariskiSite.directedCover B).pullback₁ p
   have (W : B.AffineZariskiSite) : IsOpenImmersion (C.f W) := C.map_prop W
   let e (W : B.AffineZariskiSite) : C.X W ≅ D.obj W :=
     IsOpenImmersion.isoOfRangeEq (C.f W) (c.ι.app W) (by
-      change Set.range (pullback.fst p W.1.ι) = Set.range (c.ι.app W)
+      change Set.range (pullback.fst p W.val.ι) = Set.range (c.ι.app W)
       rw [Pullback.range_fst, Opens.range_ι]
       exact congrArg (fun V : c.pt.Opens => (V : Set c.pt)) (hrange W).symm)
   have he (W : B.AffineZariskiSite) : (e W).hom ≫ c.ι.app W = C.f W :=
@@ -68,25 +68,25 @@ namespace DirectImageAlgebra
 /-- An open immersion sends affine opens to affine opens and their basic-open inclusions. -/
 def imageAffineFunctor {B X : Scheme.{u}} (j : B ⟶ X) [IsOpenImmersion j] :
     B.AffineZariskiSite ⥤ X.AffineZariskiSite where
-  obj W := ⟨j ''ᵁ W.1, W.2.image_of_isOpenImmersion j⟩
+  obj W := ⟨j ''ᵁ W.val, W.property.image_of_isOpenImmersion j⟩
   map {W Z} i := homOfLE (by
     obtain ⟨r, hr⟩ := i.le
-    exact ⟨(j.appIso Z.1).inv r,
+    exact ⟨(j.appIso Z.val).inv r,
       (image_basicOpen j r).symm.trans (congrArg (j ''ᵁ ·) hr)⟩)
 
 variable {X V : Scheme.{u}} (U : X.Opens) (π : V ⟶ U.toScheme)
 
 /-- The recovery chart has the original affine inverse image. -/
 theorem recovery_preimage (W : U.toScheme.AffineZariskiSite) :
-    (π ≫ U.ι) ⁻¹ᵁ (U.ι ''ᵁ W.1) = π ⁻¹ᵁ W.1 :=
-  congrArg (π ⁻¹ᵁ ·) (U.ι.preimage_image_eq W.1)
+    (π ≫ U.ι) ⁻¹ᵁ (U.ι ''ᵁ W.val) = π ⁻¹ᵁ W.val :=
+  congrArg (π ⁻¹ᵁ ·) (U.ι.preimage_image_eq W.val)
 
 variable [IsAffineHom π]
 
 /-- The inverse image of an affine chart in the given open is affine in the original source. -/
 theorem recovery_isAffineOpen (W : U.toScheme.AffineZariskiSite) :
-    IsAffineOpen ((π ≫ U.ι) ⁻¹ᵁ (U.ι ''ᵁ W.1)) :=
-  Eq.mp (congrArg IsAffineOpen (recovery_preimage U π W).symm) (W.2.preimage π)
+    IsAffineOpen ((π ≫ U.ι) ⁻¹ᵁ (U.ι ''ᵁ W.val)) :=
+  Eq.mp (congrArg IsAffineOpen (recovery_preimage U π W).symm) (W.property.preimage π)
 
 variable [(RelativeSpec.underlyingModule (structureMap (π ≫ U.ι))).IsQuasicoherent]
 
@@ -136,7 +136,7 @@ instance ambientRecoveryChart_isOpenImmersion (W : U.toScheme.AffineZariskiSite)
 omit [IsAffineHom π] in
 private theorem ambientRecoveryChart_range (W : U.toScheme.AffineZariskiSite) :
     (ambientRecoveryChart U π W).opensRange =
-      recoveryBase U π ⁻¹ᵁ (U.ι ''ᵁ W.1) :=
+      recoveryBase U π ⁻¹ᵁ (U.ι ''ᵁ W.val) :=
   (RelativeSpec.toBase_preimage (structureMap (π ≫ U.ι))
     ((imageAffineFunctor U.ι).obj W)).symm
 
@@ -145,8 +145,8 @@ omit [IsAffineHom π] in
 theorem ambientRecoveryChart_range_subset (W : U.toScheme.AffineZariskiSite) :
     Set.range (ambientRecoveryChart U π W) ⊆ Set.range (recoveryBase U π ⁻¹ᵁ U).ι := by
   rw [Opens.range_ι]
-  have hU : U.ι ''ᵁ W.1 ≤ U :=
-    (U.ι.image_le_opensRange W.1).trans_eq U.opensRange_ι
+  have hU : U.ι ''ᵁ W.val ≤ U :=
+    (U.ι.image_le_opensRange W.val).trans_eq U.opensRange_ι
   exact (ambientRecoveryChart_range U π W).le.trans ((recoveryBase U π).preimage_mono hU)
 
 /-- The ambient recovery chart factored through the inverse image of the given open. -/
@@ -175,7 +175,7 @@ omit [IsAffineHom π] in
 /-- The restricted recovery chart covers the corresponding inverse-image open. -/
 theorem restrictedRecoveryChart_range (W : U.toScheme.AffineZariskiSite) :
     (restrictedRecoveryChart U π W).opensRange =
-      (recoveryBase U π ∣_ U) ⁻¹ᵁ W.1 := by
+      (recoveryBase U π ∣_ U) ⁻¹ᵁ W.val := by
   apply (recoveryBase U π ⁻¹ᵁ U).ι.image_injective
   calc
     (recoveryBase U π ⁻¹ᵁ U).ι ''ᵁ (restrictedRecoveryChart U π W).opensRange =
@@ -186,9 +186,9 @@ theorem restrictedRecoveryChart_range (W : U.toScheme.AffineZariskiSite) :
         (fun k : (recoveryDiagram U π).obj W ⟶
           RelativeSpec.scheme (structureMap (π ≫ U.ι)) => Set.range k)
         (restrictedRecoveryChart_fac U π W))
-    _ = recoveryBase U π ⁻¹ᵁ (U.ι ''ᵁ W.1) := ambientRecoveryChart_range U π W
-    _ = (recoveryBase U π ⁻¹ᵁ U).ι ''ᵁ ((recoveryBase U π ∣_ U) ⁻¹ᵁ W.1) :=
-      (image_morphismRestrict_preimage (recoveryBase U π) U W.1).symm
+    _ = recoveryBase U π ⁻¹ᵁ (U.ι ''ᵁ W.val) := ambientRecoveryChart_range U π W
+    _ = (recoveryBase U π ⁻¹ᵁ U).ι ''ᵁ ((recoveryBase U π ∣_ U) ⁻¹ᵁ W.val) :=
+      (image_morphismRestrict_preimage (recoveryBase U π) U W.val).symm
 
 /-- The restricted relative spectrum and its chart maps form a recovery cocone. -/
 def restrictedRecoveryCocone : Cocone (recoveryDiagram U π) where
@@ -247,10 +247,10 @@ theorem relativeSpecRestrictIso_hom_toBase :
   have h := RelativeSpec.openCover_toBase (structureMap (π ≫ U.ι)) A
   refine Eq.trans ?_ h.symm
   change (recovery_isAffineOpen U π W).fromSpec ≫ (π ≫ U.ι) =
-    Spec.map ((π ≫ U.ι).app A.1) ≫ A.2.fromSpec
-  exact ((congrArg (fun a : Γ(X, A.1) ⟶ Γ(V, (π ≫ U.ι) ⁻¹ᵁ A.1) =>
-      Spec.map a ≫ A.2.fromSpec) ((π ≫ U.ι).app_eq_appLE (U := A.1))).trans
-    (IsAffineOpen.SpecMap_appLE_fromSpec (π ≫ U.ι) A.2
+    Spec.map ((π ≫ U.ι).app A.val) ≫ A.property.fromSpec
+  exact ((congrArg (fun a : Γ(X, A.val) ⟶ Γ(V, (π ≫ U.ι) ⁻¹ᵁ A.val) =>
+      Spec.map a ≫ A.property.fromSpec) ((π ≫ U.ι).app_eq_appLE (U := A.val))).trans
+    (IsAffineOpen.SpecMap_appLE_fromSpec (π ≫ U.ι) A.property
       (recovery_isAffineOpen U π W) le_rfl)).symm
 
 /-- The inverse recovery map has the same original structural triangle. -/

@@ -10,6 +10,5 @@ public import Nyll.EtaleFundamentalGroups.Kummer.Completions.Conditional.ChosenF
 public import Nyll.EtaleFundamentalGroups.Kummer.Completions.Conditional.ChosenFactorTargetAction
 public import Nyll.EtaleFundamentalGroups.Kummer.Completions.Conditional.IteratedRadical
 public import Nyll.EtaleFundamentalGroups.Kummer.Completions.Conditional.SamePrimeExponentUnit
-public import Nyll.EtaleFundamentalGroups.Kummer.Completions.Conditional.SamePrimeGlobalBoundaryAway
 
 /-! Canonical aggregate for EtaleFundamentalGroups.Kummer.Completions.Conditional. -/

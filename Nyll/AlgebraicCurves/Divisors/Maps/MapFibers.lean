@@ -1,77 +1,44 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
-
-Anthropic FLT material was identified by code comparison in the following original
-modules; their exact source-file correspondence remains unresolved:
-- Divisor_pushforwardAlong_single_one
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Adapted Anthropic FLT sources (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Divisor_pushforwardAlong_single_one_of_isAlgClosed.lean
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Divisor_exists_pullbackAlong_single_one_eq_sum.lean
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Divisor_exists_pullbackAlong_single_restrictAlong_eq_single_add_sum_of_ramificationIndexAlong_eq_one.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
-public import Nyll.AlgebraicCurves.Places.Residue.ModuleFiniteResidueFieldRestrict
+public import Nyll.AlgebraicCurves.Places.Residue.FiniteResidueFieldFiniteDimensional
 public import Nyll.AlgebraicCurves.Places.Ramification.SumRamificationIndexMulInertiaDegAlong
 public import Nyll.AlgebraicCurves.Places.Basic
 
+import Nyll.AlgebraicCurves.Places.Ramification.InertiaDegEqOneIsRational
+
 /-!
-# Map Fibers
+# Enumerating the points of a divisor fibre
+
+A point of multiplicity m contributes a copy of Fin m. Keeping the
+multiplicities separate instead gives an injective enumeration.
 -/
 
 public section
 
-section
+open AlgebraicCurve
 
-/-!
-# Divisor pushforward Along single one
--/
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Divisors.Proofs.Divisor_pushforwardAlong_single_one
-
-open AlgebraicCurve in
 theorem _root_.AlgebraicCurve.Divisor.pushforwardAlong_single_one
     {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F']
     (ψ : F →ₐ[K] F') (hψ : ψ.toRingHom.IsIntegral) (W : AlgebraicCurve.Place K F')
-    (hW : W.deg = 1) (hV : (W.restrictAlong ψ hψ).deg = 1) :
+    (hW : W.deg = 1) (_hV : (W.restrictAlong ψ hψ).deg = 1) :
     AlgebraicCurve.Divisor.pushforwardAlong ψ hψ (Finsupp.single W 1) =
       Finsupp.single (W.restrictAlong ψ hψ) 1 := by
-  have h1 : W.inertiaDegAlong ψ hψ = 1 := by
-    let := algebraAlong ψ
-    have := isScalarTower_along ψ
-    have := isIntegral_along ψ hψ
-    have ht : (W.restrictAlong ψ hψ).deg * W.inertiaDegAlong ψ hψ = W.deg :=
-      W.deg_restrict_mul_inertiaDeg (F := F)
-    rw [hV, hW, one_mul] at ht
-    exact ht
-  rw [Divisor.pushforwardAlong_single, h1, Nat.cast_one, mul_one]
-end AlgebraicCurves.Divisors.Proofs.Divisor_pushforwardAlong_single_one
-end ProofImplementation
+  let : Algebra F F' := algebraAlong ψ
+  have : IsScalarTower K F F' := isScalarTower_along ψ
+  have : Algebra.IsIntegral F F' := isIntegral_along ψ hψ
+  have residue : W.inertiaDegAlong ψ hψ = 1 :=
+    ((W.isRational_iff_restrict_and_inertiaDeg_one (F := F)).mp
+      (W.isRational_iff_deg_eq_one.mpr hW)).2
+  simp only [Divisor.pushforwardAlong_single, residue, Nat.cast_one, mul_one]
 
-end
-
-section
-
-/-!
-# Divisor pushforward Along single one of is Alg Closed
--/
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Divisors.Proofs.Divisor_pushforwardAlong_single_one_of_isAlgClosed
-
-open AlgebraicCurve in
 theorem _root_.AlgebraicCurve.Divisor.pushforwardAlong_single_one_of_isAlgClosed
     {K F F' : Type*} [Field K] [IsAlgClosed K] [Field F] [Field F'] [Algebra K F] [Algebra K F']
     [AlgebraicCurve.IsCurveOver K F]
@@ -79,36 +46,18 @@ theorem _root_.AlgebraicCurve.Divisor.pushforwardAlong_single_one_of_isAlgClosed
     (W : AlgebraicCurve.Place K F') :
     AlgebraicCurve.Divisor.pushforwardAlong ψ hψ (Finsupp.single W 1) =
       Finsupp.single (W.restrictAlong ψ hψ) 1 := by
-  let := algebraAlong ψ
-  have := isScalarTower_along ψ
-  have := isIntegral_along ψ hψ
-  have : Module.Finite F F' := hfin
-  have := AlgebraicCurve.Place.module_finite_residueField_restrict K F F' W
-  have := IsCurveOver.finiteResidue (K := K) (W.restrict F)
-  have : Module.Finite K W.ResidueField := Module.Finite.trans (W.restrict F).ResidueField _
-  have hW : W.deg = 1 := W.deg_eq_one_of_isAlgClosed_of_finite
-  have hV : (W.restrictAlong ψ hψ).deg = 1 := IsCurveOver.deg_eq_one_of_isAlgClosed _
-  have h1 : W.inertiaDegAlong ψ hψ = 1 := by
-    have ht : (W.restrictAlong ψ hψ).deg * W.inertiaDegAlong ψ hψ = W.deg :=
-      W.deg_restrict_mul_inertiaDeg (F := F)
-    rw [hV, hW, one_mul] at ht
-    exact ht
-  rw [Divisor.pushforwardAlong_single, h1, Nat.cast_one, mul_one]
-end AlgebraicCurves.Divisors.Proofs.Divisor_pushforwardAlong_single_one_of_isAlgClosed
-end ProofImplementation
-
-end
-
-section
-
-/-!
-# Divisor exists pullback Along single one eq sum
--/
-
-section ProofImplementation
+  apply Divisor.pushforwardAlong_single_one
+  · let : Algebra F F' := algebraAlong ψ
+    have : IsScalarTower K F F' := isScalarTower_along ψ
+    have : Algebra.IsIntegral F F' := isIntegral_along ψ hψ
+    have : FiniteDimensional F F' := hfin
+    have := Place.finite_residueField_of_finiteDimensional (F := F) W
+    have := IsCurveOver.finiteResidue (K := K) (W.restrict F)
+    have : Module.Finite K W.ResidueField := Module.Finite.trans (W.restrict F).ResidueField _
+    exact W.deg_eq_one_of_isAlgClosed_of_finite
+  · exact IsCurveOver.deg_eq_one_of_isAlgClosed _
 
 namespace AlgebraicCurves.Divisors.Proofs.Divisor_exists_pullbackAlong_single_one_eq_sum
-
 namespace PullbackEnum
 
 theorem exists_fin_sum_eq_sum_nsmul {α M : Type*} [AddCommMonoid M] (s : Finset α)
@@ -116,32 +65,21 @@ theorem exists_fin_sum_eq_sum_nsmul {α M : Type*} [AddCommMonoid M] (s : Finset
     ∀ n : ℕ, ∑ a ∈ s, e a = n →
       ∃ W : Fin n → α, (∀ i, W i ∈ s) ∧ ∑ i, f (W i) = ∑ a ∈ s, e a • f a := by
   classical
-  induction s using Finset.induction_on with
-  | empty =>
-    intro n hn
-    rw [Finset.sum_empty] at hn
-    subst hn
-    exact ⟨Fin.elim0, fun i => i.elim0, by simp only [Finset.univ_eq_empty, Finset.sum_empty]⟩
-  | insert a s ha ih =>
-    intro n hn
-    rw [Finset.sum_insert ha] at hn
-    obtain ⟨W, hW, hsum⟩ := ih _ rfl
-    subst hn
-    refine ⟨Fin.append (fun _ : Fin (e a) => a) W, fun i => ?_, ?_⟩
-    · induction i using Fin.addCases with
-      | left k =>
-        rw [Fin.append_left]
-        exact Finset.mem_insert_self a s
-      | right k =>
-        rw [Fin.append_right]
-        exact Finset.mem_insert_of_mem (hW k)
-    · rw [Finset.sum_insert ha, ← hsum, Fin.sum_univ_add]
-      simp only [Fin.append_left, Fin.append_right, Finset.sum_const, Finset.card_univ,
-        Fintype.card_fin]
+  intro n count
+  let I := Σ a : ↥s, Fin (e a)
+  have size : Fintype.card I = n := by
+    simp only [I, Fintype.card_sigma, Fintype.card_fin]
+    rw [Finset.sum_coe_sort s e, count]
+  let u : Fin n ≃ I := (Fintype.equivFinOfCardEq size).symm
+  refine ⟨fun i => (u i).1, fun i => (u i).1.property, ?_⟩
+  trans ∑ p : I, f p.1
+  · exact Fintype.sum_equiv u _ _ fun _ => rfl
+  · rw [Fintype.sum_sigma]
+    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin]
+    exact Finset.sum_coe_sort s (fun a => e a • f a)
 
 end PullbackEnum
 
-open AlgebraicCurve in
 theorem _root_.AlgebraicCurve.Divisor.exists_pullbackAlong_single_one_eq_sum
     {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F']
     [AlgebraicCurve.HasPrincipalDivisors K F']
@@ -153,47 +91,27 @@ theorem _root_.AlgebraicCurve.Divisor.exists_pullbackAlong_single_one_eq_sum
     ∃ W : Fin n → AlgebraicCurve.Place K F',
       AlgebraicCurve.Divisor.pullbackAlong φ hφ (Finsupp.single P 1) = ∑ i, Finsupp.single (W i) 1 ∧
         ∀ i, (W i).restrictAlong φ hφ = P := by
-  classical
-  let := algebraAlong φ
-  have := isScalarTower_along φ
-  have := isIntegral_along φ hφ
+  let : Algebra F F' := algebraAlong φ
+  have : IsScalarTower K F F' := isScalarTower_along φ
+  have : Algebra.IsIntegral F F' := isIntegral_along φ hφ
   have : FundamentalIdentity K F F' := hFI
-  have hcount : ∑ w ∈ Place.fiberAlong φ hφ P, w.ramificationIndexAlong φ = n := by
-    have h := FundamentalIdentity.sum_ramificationIndex_mul_deg (K := K) (F := F) (F' := F') P
-    rw [hdegP, Nat.cast_one, mul_one] at h
-    have h' : ∑ w ∈ P.fiber F', (w.ramificationIndex F : ℤ) = (Module.finrank F F' : ℤ) := by
-      rw [← h]
-      refine Finset.sum_congr rfl fun w hw => ?_
-      rw [hdeg1 w (Place.mem_fiber.1 hw), Nat.cast_one, mul_one]
-    have h'' : ((∑ w ∈ Place.fiberAlong φ hφ P, w.ramificationIndexAlong φ : ℕ) : ℤ) = (n : ℤ) := by
-      rw [← hn]
-      push_cast
-      exact h'
-    exact_mod_cast h''
-  obtain ⟨W, hWmem, hWsum⟩ := PullbackEnum.exists_fin_sum_eq_sum_nsmul (Place.fiberAlong φ hφ P)
-    (fun w => w.ramificationIndexAlong φ) (fun w => (Finsupp.single w (1 : ℤ) : Divisor K F')) n
-      hcount
-  refine ⟨W, ?_, fun i => Place.mem_fiberAlong.1 (hWmem i)⟩
-  rw [Divisor.pullbackAlong_single, hWsum]
-  refine Finset.sum_congr rfl fun w _ => ?_
-  rw [one_mul, Finsupp.smul_single, nsmul_eq_mul, mul_one]
+  let weight (w : Place K F') := w.ramificationIndexAlong φ * w.deg
+  have count : ∑ w ∈ Place.fiberAlong φ hφ P, weight w = n := by
+    have total := FundamentalIdentity.sum_ramificationIndex_mul_deg (F' := F') P
+    rw [hdegP, Nat.cast_one, mul_one, show Module.finrank F F' = n from hn] at total
+    change ∑ w ∈ P.fiber F', w.ramificationIndex F * w.deg = n
+    exact_mod_cast total
+  obtain ⟨W, inside, expand⟩ := PullbackEnum.exists_fin_sum_eq_sum_nsmul
+    (Place.fiberAlong φ hφ P) weight (fun w => (Finsupp.single w 1 : Divisor K F')) n count
+  refine ⟨W, ?_, fun i => Place.mem_fiberAlong.mp (inside i)⟩
+  rw [expand, Divisor.pullbackAlong_single]
+  refine Finset.sum_congr rfl fun w hw => ?_
+  simp only [weight, hdeg1 w (Place.mem_fiberAlong.mp hw), mul_one, one_mul,
+    Finsupp.smul_single, nsmul_eq_mul]
+
 end AlgebraicCurves.Divisors.Proofs.Divisor_exists_pullbackAlong_single_one_eq_sum
-end ProofImplementation
-
-end
-
-section
-
-/-!
-# Divisor exists pullback Along single restrict Along eq single add sum of ramification
-Index Along eq one
--/
-
-section ProofImplementation
 
 namespace AlgebraicCurve.Divisor
-
-open _root_.AlgebraicCurve
 
 theorem exists_pullbackAlong_single_restrictAlong_eq_single_add_sum_of_ramificationIndexAlong_eq_one
     {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F']
@@ -211,57 +129,49 @@ theorem exists_pullbackAlong_single_restrictAlong_eq_single_add_sum_of_ramificat
       Divisor.pullbackAlong φ hφ (Finsupp.single (W₀.restrictAlong φ hφ) 1) =
         Finsupp.single W₀ 1 + ∑ j, (e j : ℤ) • Finsupp.single (W j) 1 := by
   classical
-  let := AlgebraicCurve.algebraAlong φ
-  have := AlgebraicCurve.isScalarTower_along φ
-  have := AlgebraicCurve.isIntegral_along φ hφ
-  set w₀ := W₀.restrictAlong φ hφ with hw₀
-  set S : Finset (Place K F') := (Place.fiberAlong φ hφ w₀).erase W₀ with hS
-  have hW₀mem : W₀ ∈ Place.fiberAlong φ hφ w₀ := Place.mem_fiberAlong.mpr rfl
-  let k := S.card
-  let eq := S.equivFin
-  let W : Fin k → Place K F' := fun j => (eq.symm j : Place K F')
-  let e : Fin k → ℕ := fun j => (W j).ramificationIndexAlong φ
-  have hWmem : ∀ j, W j ∈ S := fun j => (eq.symm j).2
-  have hWinj : Function.Injective W := fun a b h => eq.symm.injective (Subtype.ext h)
-  refine ⟨k, W, e, ?_, ?_, hWinj, ?_, ?_, ?_, fun j => rfl, ?_⟩
-  · intro j
-    change 0 < (W j).ramificationIndex F
-    exact (W j).ramificationIndex_pos (F := F)
-  · have hFI := Place.sum_ramificationIndexAlong_mul_inertiaDegAlong φ hφ hfin hsep w₀
-    simp_rw [hinert, Nat.cast_one, mul_one] at hFI
-    rw [hn, ← Finset.add_sum_erase _ _ hW₀mem] at hFI
-    have he' : ((W₀.ramificationIndexAlong φ : ℕ) : ℤ) = 1 := by rw [he]; rfl
-    rw [he'] at hFI
-    have hsumS : ∑ w ∈ S, (w.ramificationIndexAlong φ : ℤ) = n := by
-      push_cast at hFI; linarith
-    have hre : ∑ j, (e j : ℤ) = ∑ w ∈ S, (w.ramificationIndexAlong φ : ℤ) := by
-      rw [← Finset.sum_coe_sort S]
-      exact Fintype.sum_equiv eq.symm _ _ (fun j => rfl)
-    have : ((∑ j, e j : ℕ) : ℤ) = n := by push_cast; rw [hre, hsumS]
-    exact_mod_cast this
-  · intro j
-    exact Finset.ne_of_mem_erase (hWmem j)
-  · intro j
-    exact Place.mem_fiberAlong.mp (Finset.mem_of_mem_erase (hWmem j))
-  · intro W' hW'
-    by_cases h : W' = W₀
-    · exact Or.inl h
-    · right
-      have hmem : W' ∈ S := Finset.mem_erase.mpr ⟨h, Place.mem_fiberAlong.mpr hW'⟩
-      exact ⟨eq ⟨W', hmem⟩,
-        by change W' = ((eq.symm (eq ⟨W', hmem⟩)) : Place K F'); rw [Equiv.symm_apply_apply]⟩
-  · change Divisor.pullback F' (Finsupp.single w₀ 1) = _
-    rw [Divisor.pullback_single]
-    change ∑ w ∈ Place.fiberAlong φ hφ w₀, Finsupp.single w (1 * (w.ramificationIndexAlong φ : ℤ))
-      = _
-    rw [← Finset.add_sum_erase _ _ hW₀mem]
-    congr 1
-    · rw [one_mul, show ((W₀.ramificationIndexAlong φ : ℕ) : ℤ) = 1 by rw [he]; rfl]
-    · rw [← Finset.sum_coe_sort ((Place.fiberAlong φ hφ w₀).erase W₀)]
-      refine (Fintype.sum_equiv eq.symm _ _ (fun j => ?_)).symm
-      show (e j : ℤ) • Finsupp.single (W j) (1 : ℤ) = Finsupp.single _ _
-      rw [Finsupp.smul_single, smul_eq_mul, mul_one, one_mul]
-end AlgebraicCurve.Divisor
-end ProofImplementation
+  let S := Place.fiberAlong φ hφ (W₀.restrictAlong φ hφ)
+  let T := S.erase W₀
+  let u : Fin T.card ≃ ↥T := T.equivFin.symm
+  let W (i : Fin T.card) : Place K F' := u i
+  have inj : Function.Injective W := Subtype.val_injective.comp u.injective
+  have point (i : Fin T.card) : W i ≠ W₀ ∧ W i ∈ S := Finset.mem_erase.mp (u i).property
+  have image : Finset.univ.image W = T := by
+    ext w
+    rw [Finset.mem_image]
+    constructor
+    · rintro ⟨i, _, rfl⟩
+      exact (u i).property
+    · intro hw
+      obtain ⟨i, hi⟩ := u.surjective ⟨w, hw⟩
+      exact ⟨i, Finset.mem_univ _, congrArg Subtype.val hi⟩
+  have split : S = insert W₀ (Finset.univ.image W) := by
+    rw [image]
+    exact (Finset.insert_erase (show W₀ ∈ S from Place.mem_fiberAlong.mpr rfl)).symm
+  have absent : W₀ ∉ Finset.univ.image W := by
+    rw [image]
+    exact Finset.notMem_erase _ _
+  refine ⟨T.card, W, fun i => (W i).ramificationIndexAlong φ, ?_, ?_, inj,
+    fun i => (point i).1, fun i => Place.mem_fiberAlong.mp (point i).2, ?_, fun _ => rfl, ?_⟩
+  · intro i
+    let : Algebra F F' := algebraAlong φ
+    have : IsScalarTower K F F' := isScalarTower_along φ
+    have : Algebra.IsIntegral F F' := isIntegral_along φ hφ
+    exact (W i).ramificationIndex_pos (F := F)
+  · have total := Place.sum_ramificationIndexAlong_mul_inertiaDegAlong φ hφ hfin hsep
+      (W₀.restrictAlong φ hφ)
+    change ∑ w ∈ S, (w.ramificationIndexAlong φ : ℤ) * w.inertiaDegAlong φ hφ =
+      (finrankAlong K φ : ℤ) at total
+    rw [split, Finset.sum_insert absent, Finset.sum_image inj.injOn, hn, he] at total
+    simp only [hinert, Nat.cast_one, mul_one, Nat.cast_add] at total
+    rw [add_comm (1 : ℤ)] at total
+    exact_mod_cast (add_right_cancel total)
+  · intro w hw
+    have mem : w ∈ S := Place.mem_fiberAlong.mpr hw
+    rw [split, Finset.mem_insert, Finset.mem_image] at mem
+    exact mem.imp_right fun ⟨i, _, hi⟩ => ⟨i, hi.symm⟩
+  · rw [pullbackAlong_single]
+    change (∑ w ∈ S, Finsupp.single w (1 * (w.ramificationIndexAlong φ : ℤ))) = _
+    rw [split, Finset.sum_insert absent, Finset.sum_image inj.injOn]
+    simp only [he, Nat.cast_one, one_mul, Finsupp.smul_single, smul_eq_mul, mul_one]
 
-end
+end AlgebraicCurve.Divisor

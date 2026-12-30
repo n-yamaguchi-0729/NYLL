@@ -7,15 +7,15 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.SchemeTheory.Affine.AffinizationDescent
+public import Nyll.SchemeTheory.Affine.SpecFlatBaseChangeSections
 public import Mathlib.Algebra.Category.Ring.Constructions
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Descent
 
 /-!
-# Faithfully flat descent of surjectivity on actual global sections
+# Faithfully flat descent on global sections
 
-The two flat global-section pushouts give the actual pushout square for
-the map of sections induced by a morphism over the base. Surjectivity
-then descends along the faithfully flat map of section rings.
+Flat base change gives pushout squares for the actual maps on sections.
+Mathlib's descent theorems then detect surjectivity and bijectivity of these maps.
 -/
 
 @[expose] public section
@@ -28,12 +28,12 @@ namespace CommRingCat
 
 universe u
 
-/-- Surjectivity descends across an actual faithfully flat ring pushout. -/
-theorem surjective_of_isPushout_of_faithfullyFlat
-    {R S A B : CommRingCat.{u}} (f : R ⟶ S) (g : R ⟶ A)
-    (i : S ⟶ B) (j : A ⟶ B) (h : IsPushout f g i j)
-    (hg : g.hom.FaithfullyFlat) (hj : Function.Surjective j) :
-    Function.Surjective f := by
+private theorem of_isPushout_of_codescendsAlong
+    {P Q : ∀ {R S : Type u} [CommRing R] [CommRing S], (R →+* S) → Prop}
+    (hPQ : RingHom.CodescendsAlong P Q)
+    {R S A B : CommRingCat.{u}} {f : R ⟶ S} {g : R ⟶ A}
+    {i : S ⟶ B} {j : A ⟶ B} (h : IsPushout f g i j)
+    (hg : Q g.hom) (hj : P j.hom) : P f.hom := by
   let : Algebra R S := f.hom.toAlgebra
   let : Algebra R A := g.hom.toAlgebra
   let : Algebra S B := i.hom.toAlgebra
@@ -44,14 +44,41 @@ theorem surjective_of_isPushout_of_faithfullyFlat
     IsScalarTower.of_algebraMap_eq' (congrArg CommRingCat.Hom.hom h.w).symm
   have hAlgebra : Algebra.IsPushout R S A B :=
     CommRingCat.isPushout_iff_isPushout.mp h
-  exact RingHom.FaithfullyFlat.codescendsAlong_surjective
-    (R := R) (S := S) (R' := A) (S' := B) hg hj
+  exact hPQ (R := R) (S := S) (R' := A) (S' := B) hg hj
+
+/-- Surjectivity descends across an actual faithfully flat ring pushout. -/
+theorem surjective_of_isPushout_of_faithfullyFlat
+    {R S A B : CommRingCat.{u}} (f : R ⟶ S) (g : R ⟶ A)
+    (i : S ⟶ B) (j : A ⟶ B) (h : IsPushout f g i j)
+    (hg : g.hom.FaithfullyFlat) (hj : Function.Surjective j) :
+    Function.Surjective f :=
+  of_isPushout_of_codescendsAlong RingHom.FaithfullyFlat.codescendsAlong_surjective h hg hj
+
+/-- Bijectivity descends across an actual faithfully flat ring pushout. -/
+theorem bijective_of_isPushout_of_faithfullyFlat
+    {R S A B : CommRingCat.{u}} {f : R ⟶ S} {g : R ⟶ A}
+    {i : S ⟶ B} {j : A ⟶ B} (h : IsPushout f g i j)
+    (hg : g.hom.FaithfullyFlat) (hj : Function.Bijective j) : Function.Bijective f :=
+  of_isPushout_of_codescendsAlong RingHom.FaithfullyFlat.codescendsAlong_bijective h hg hj
 
 end CommRingCat
 
 namespace AlgebraicGeometry
 
 universe u
+
+/-- Bijectivity of the scalar map on sections descends along an affine faithfully flat
+base change. -/
+theorem bijective_appTop_of_bijective_appTop_pullback_snd_of_faithfullyFlat
+    {k : Type u} [CommRing k] {X : Scheme.{u}} (fX : X ⟶ Spec (CommRingCat.of k))
+    [CompactSpace X] [QuasiSeparatedSpace X]
+    (A : Type u) [CommRing A] [Algebra k A] [Module.FaithfullyFlat k A]
+    (hA : Function.Bijective ((Scheme.ΓSpecIso (CommRingCat.of A)).inv ≫
+      (pullback.snd fX (Spec.map (CommRingCat.ofHom (algebraMap k A)))).appTop).hom) :
+    Function.Bijective ((Scheme.ΓSpecIso (CommRingCat.of k)).inv ≫ fX.appTop).hom := by
+  have h := (isPushout_specPullbackSections (A := A) fX).flip
+  exact CommRingCat.bijective_of_isPushout_of_faithfullyFlat h
+    ((RingHom.faithfullyFlat_algebraMap_iff (R := k) (S := A)).mpr inferInstance) hA
 
 /-- Surjectivity of the actual map on global sections is detected after
 an affine faithfully flat base change of the common affine base. -/
@@ -76,11 +103,11 @@ theorem surjective_appTop_of_affine_faithfullyFlat_baseChange
   have hBottom : (pullback.snd (h ≫ f) g).appTop =
       (pullback.snd f g).appTop ≫ t.appTop := by
     rw [← Scheme.Hom.comp_appTop, ht₂]
-  have hOuter := isPushout_appTop_of_flat (h ≫ f) g
+  have hOuter := isPushout_pullback_appTop_of_flat (h ≫ f) g
   rw [Scheme.Hom.comp_appTop, hBottom] at hOuter
   have hPushout : IsPushout h.appTop (pullback.fst f g).appTop
       (pullback.fst (h ≫ f) g).appTop t.appTop :=
-    hOuter.of_left hSquare (isPushout_appTop_of_flat f g)
+    hOuter.of_left hSquare (isPushout_pullback_appTop_of_flat f g)
   have hFpqc := fpqc_SpecMap_pullback_fst_appTop f g
   have hFaithful : (pullback.fst f g).appTop.hom.FaithfullyFlat :=
     (flat_and_surjective_SpecMap_iff (pullback.fst f g).appTop).mp

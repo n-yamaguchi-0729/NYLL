@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -17,12 +17,9 @@ public import Nyll.AlgebraicCurves.FunctionFields.Constants.ConstantsAreBaseAlgC
 public import Nyll.AlgebraicCurves.FunctionFields.Constants.ConstantsAreBaseDegEqOne
 public import Nyll.AlgebraicCurves.FunctionFields.Constants.ConstantsAreBaseIsRational
 public import Nyll.AlgebraicCurves.FunctionFields.Constants.DerivationConstantExtensionMapMem
-public import Nyll.AlgebraicCurves.FunctionFields.Constants.FiniteDimensionalSeparableAdjoinConstantExtensionAlgClosed
 public import Nyll.AlgebraicCurves.FunctionFields.Constants.FiniteDimensionalSeparableAdjoinConstantExtensionPerfectField
-public import Nyll.AlgebraicCurves.FunctionFields.Constants.FinrankAlongEqTraceEqConstantExtension
 public import Nyll.AlgebraicCurves.FunctionFields.Constants.FinrankAlongEqTraceEqConstantExtensionAlgClosed
 public import Nyll.AlgebraicCurves.FunctionFields.Constants.LiftNormalFormStructureConstants
-public import Nyll.AlgebraicCurves.FunctionFields.Constants.LinearIndependentConstantExtension
 public import Nyll.AlgebraicCurves.FunctionFields.Constants.LinearIndependentConstantExtensionAlgClosed
 public import Nyll.AlgebraicCurves.FunctionFields.Constants.MemRangeAlgebraMapIsAlgebraic
 public import Nyll.AlgebraicCurves.FunctionFields.Constants.MemSpanRangeAlgebraMapConstantExtension

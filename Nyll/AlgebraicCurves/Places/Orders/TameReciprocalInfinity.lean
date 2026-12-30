@@ -8,7 +8,7 @@ module
 
 public import Nyll.AlgebraicCurves.Places.Evaluation.PlaceValueRestrictAlong
 public import Nyll.AlgebraicCurves.Places.Rational.InfinityArithmetic
-public import Nyll.AlgebraicCurves.Places.Rational.RatFuncOrdXSubC
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncDegreeEqZeroEqOrdAlgebraMap
 
 /-! # Exact reciprocal contact and the original infinity valuation
 
@@ -69,7 +69,7 @@ theorem ord_rational_coordinate_of_pos
     rw [p.symm_apply_apply] at h
     exact h
   have hord := RationalFunctionField.ord_X_sub_C K 0 v₀
-  simp only [Polynomial.C_0, sub_zero, RatFunc.algebraMap_X, Finsupp.add_apply] at hord
+  simp only [Polynomial.C_0, sub_zero, RatFunc.algebraMap_X, add_apply] at hord
   by_cases hzero : v₀ = RationalFunctionField.placeOfPoint K 0
   · have hzeroord : v₀.ord RatFunc.X = 1 := by
       rw [hord, hzero, Finsupp.single_eq_same,

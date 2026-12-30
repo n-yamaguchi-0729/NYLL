@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.RingTheory.AdicCompletion.AdicCompletionNoetherian
+public import StacksFrontier.RingTheory.AdicCompletion.NoetherianRing.PowerSeriesSurjection
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.FiniteModuleSystem
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.ModuleSystemOverCompletion
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.ProjectiveModuleSystem
@@ -140,7 +140,7 @@ theorem completed_sections_projective :
   let J : Ideal S := I.map (algebraMap R S)
   let P : ModuleCat.{v} S := ModuleCat.of S
     (sections (fun k => AdicCompletion I (M k)) (fun k => AdicCompletion.map I (t k)))
-  have : IsNoetherianRing S := AdicCompletion.isNoetherianRing_of_isNoetherianRing I
+  have : IsNoetherianRing S := AdicCompletion.isNoetherianRing I
   have : IsAdicComplete J S := AdicCompletion.isAdicComplete_self I
     (IsNoetherian.noetherian I)
   have : Module.Finite S P := completed_sections_finite M t I hpow ht hker

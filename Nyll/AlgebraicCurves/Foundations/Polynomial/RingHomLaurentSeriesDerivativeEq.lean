@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_RingHom_laurentSeries_derivative_eq_of_kaehlerDifferential_D_eq_smul.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -19,58 +13,67 @@ public import Mathlib.RingTheory.HahnSeries.Multiplication
 public import Mathlib.Algebra.Module.RingHom
 public import Nyll.AlgebraicCurves.Cohomology.Cech.TwoChart.LaurentChart
 
-/-!
-# Ring Hom laurent Series derivative eq of kaehler Differential D eq smul
--/
+/-! # Transport of differentials along Laurent expansions -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Foundations.Polynomial.Proofs.RingHomLaurentSeriesDerivative
-
 universe u v
 
-theorem _root_.RingHom.laurentSeries_derivative_eq_of_kaehlerDifferential_D_eq_smul {R : Type u}
+theorem RingHom.laurentSeries_derivative_eq_of_kaehlerDifferential_D_eq_smul {R : Type u}
   {A : Type v} [CommRing R] [CommRing A] [Algebra R A]
     (Λ : A →+* LaurentSeries R) (hΛC : ∀ r : R, Λ (algebraMap R A r) = HahnSeries.C r)
     {t₀ : A} (ht₀ : Λ t₀ = HahnSeries.single 1 1) :
     (∀ g c : A, KaehlerDifferential.D R A g = c • KaehlerDifferential.D R A t₀ →
         LaurentSeries.derivative R (Λ g) = Λ c) ∧
       (Nontrivial R → KaehlerDifferential.D R A t₀ ≠ 0) := by
-  let : Module A (LaurentSeries R) := Module.compHom (LaurentSeries R) Λ
-  have hsmul : ∀ (r : R) (a : A), Λ (r • a) = r • Λ a := fun r a => by
-    rw [Algebra.smul_def, map_mul, hΛC, HahnSeries.C_mul_eq_smul]
-  have : IsScalarTower R A (LaurentSeries R) := ⟨fun r a x => by
-    change Λ (r • a) * x = r • (Λ a * x)
-    rw [hsmul, ← HahnSeries.C_mul_eq_smul, ← HahnSeries.C_mul_eq_smul, mul_assoc]⟩
-  let ΛL : A →ₗ[R] LaurentSeries R :=
-    { toFun := Λ, map_add' := map_add Λ, map_smul' := hsmul }
-  let δ : Derivation R A (LaurentSeries R) :=
-    Derivation.mk' (LaurentSeries.derivative R ∘ₗ ΛL) fun f g => by
-      change LaurentSeries.derivative R (Λ (f * g)) =
-        Λ f * LaurentSeries.derivative R (Λ g) + Λ g * LaurentSeries.derivative R (Λ f)
-      rw [map_mul, LaurentSeries.derivative_mul_def, mul_comm (LaurentSeries.derivative R (Λ f))]
-  have hδ : ∀ g : A, δ.liftKaehlerDifferential (KaehlerDifferential.D R A g) =
-    LaurentSeries.derivative R (Λ g) :=
-    fun g => δ.liftKaehlerDifferential_comp_D g
-  have hdt : LaurentSeries.derivative R (HahnSeries.single (1 : ℤ) (1 : R)) = 1 := by
-    ext n
-    rw [LaurentSeries.derivative_coeff, HahnSeries.coeff_single, ← HahnSeries.single_zero_one,
-      HahnSeries.coeff_single]
-    by_cases hn : n = 0
-    · subst hn
-      rw [zero_add, ite_eq_left rfl, ite_eq_left rfl, one_smul]
-    · rw [ite_eq_right (by omega), ite_eq_right hn, smul_zero]
-  have hδt : δ.liftKaehlerDifferential (KaehlerDifferential.D R A t₀) = 1 := by rw [hδ, ht₀, hdt]
-  refine ⟨fun g c hgc => ?_, fun hR hD => ?_⟩
-  · have h1 := congrArg δ.liftKaehlerDifferential hgc
-    rw [hδ, LinearMap.map_smul, hδt] at h1
-    rw [h1]
-    change Λ c * 1 = Λ c
-    rw [mul_one]
-  · have h1 := hδt
-    rw [hD, map_zero] at h1
-    exact zero_ne_one h1
-end AlgebraicCurves.Foundations.Polynomial.Proofs.RingHomLaurentSeriesDerivative
-end ProofImplementation
+  let algR : Algebra R (LaurentSeries R) := (HahnSeries.C (Γ := ℤ) (R := R)).toAlgebra
+  have scalar (r : R) (x : LaurentSeries R) :
+      LaurentSeries.derivative R (r • x) = r • LaurentSeries.derivative R x :=
+    map_smul (LaurentSeries.derivative R) r x
+  let modR := algR.toModule
+  let smulR := algR.toSMul
+  let d : LaurentSeries R →ₗ[R] LaurentSeries R :=
+    { toFun := LaurentSeries.derivative R
+      map_add' := map_add _
+      map_smul' := fun r x => by
+        change LaurentSeries.derivative R (HahnSeries.C r * x) =
+          HahnSeries.C r * LaurentSeries.derivative R x
+        rw [HahnSeries.C_mul_eq_smul, HahnSeries.C_mul_eq_smul]
+        exact scalar r x }
+  let δ : Derivation R (LaurentSeries R) (LaurentSeries R) :=
+    Derivation.mk' d fun x y => by
+      change LaurentSeries.derivative R (x * y) = x • d y + y • d x
+      rw [LaurentSeries.derivative_mul_def, mul_comm _ y]
+      rfl
+  have parameter : δ (Λ t₀) = 1 := by
+    have h := LaurentSeries.derivative_single_one_mul R 1 1
+    have h₁ : LaurentSeries.derivative R 1 = 0 := δ.map_one_eq_zero
+    rw [mul_one, sub_self, Int.cast_one, HahnSeries.single_zero_one, mul_one, h₁,
+      mul_zero, add_zero] at h
+    rw [ht₀]
+    exact h
+  let alg : Algebra A (LaurentSeries R) := Λ.toAlgebra
+  have tower : IsScalarTower R A (LaurentSeries R) := by
+    refine IsScalarTower.of_algebraMap_eq (R := R) (S := A) (A := LaurentSeries R) ?_
+    intro r
+    change algebraMap R (LaurentSeries R) r = Λ (algebraMap R A r)
+    rw [hΛC]
+    rfl
+  suffices chain : ∀ g c : A, KaehlerDifferential.D R A g = c • KaehlerDifferential.D R A t₀ →
+      LaurentSeries.derivative R (Λ g) = Λ c by
+    refine ⟨chain, fun hR vanish => ?_⟩
+    have eq := chain 0 1 (by rw [map_zero, one_smul, vanish])
+    rw [map_zero, map_zero, map_one] at eq
+    exact zero_ne_one eq
+  intro g c relation
+  have selfTower := IsScalarTower.of_algebraMap_eq (R := R) (S := R)
+    (A := LaurentSeries R) fun _ => rfl
+  have changeBase := congrArg (KaehlerDifferential.map R R A (LaurentSeries R)) relation
+  rw [map_smul, KaehlerDifferential.map_D, KaehlerDifferential.map_D,
+    ← algebraMap_smul (LaurentSeries R)] at changeBase
+  have eq := congrArg δ.liftKaehlerDifferential changeBase
+  rw [map_smul, Derivation.liftKaehlerDifferential_comp_D,
+    Derivation.liftKaehlerDifferential_comp_D, smul_eq_mul] at eq
+  change δ (Λ g) = Λ c * δ (Λ t₀) at eq
+  rw [parameter, mul_one] at eq
+  exact eq

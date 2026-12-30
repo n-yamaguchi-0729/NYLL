@@ -6,8 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.AlgebraicCurves.Places.Ramification.NcardAlgHomCompEqPreimageEqRamificationIndex
-public import Nyll.AlgebraicCurves.Places.Ramification.NormalizationPlaceInertiaCardinality
+public import Nyll.AlgebraicCurves.Places.Ramification.GaloisPlaceFiber
+public import Nyll.AlgebraicCurves.Places.Ramification.RamificationIndexComp
 public import Nyll.AlgebraicCurves.Places.ValuationRings.NormalizationPrimeContraction
 public import Nyll.SchemeTheory.AbhyankarLemma.Geometry.AbhyankarInertiaCardinality
 
@@ -19,7 +19,6 @@ noncomputable section
 
 open AlgebraicCurve TameAbhyankar.SGA1
 open AlgebraicCurves.Places.Proofs
-open Place_ncard_algHom_comp_eq_preimage_eq_ramificationIndexAlong.AlgebraicCurve
 
 namespace AlgebraicCurve.Place
 
@@ -58,7 +57,7 @@ theorem ramificationIndex_eq_one_of_tame_auxiliary_compositum
     w.ramificationIndex N = 1 := by
   intro V hVM hVN hVE hVFM hVFN hVFE hVME hVNE hM hN hDiv
   have hwN : (w.restrict N).restrict F = v :=
-    (SpecialisationCount.restrict_restrict (F' := N) w).trans hw
+    (Place.restrict_restrict_eq_restrict (E := N) w).trans hw
   let Q := (fiberCenter E v hw).asIdeal
   have : Q.IsMaximal := (fiberCenter E v hw).isMaximal
   have ht := normalizationInertia_card_eq_right_of_tame_absorption M N hsup hM hN hDiv Q
@@ -69,7 +68,7 @@ theorem ramificationIndex_eq_one_of_tame_auxiliary_compositum
     apply ht.trans
     rw [hQ]
     exact natCard_fiberCenter_inertia_eq_ramificationIndex v (w.restrict N) hwN
-  have hTower := SpecialisationCount.ramificationIndex_tower (F := F) (F' := N) w
+  have hTower := Place.ramificationIndex_eq_mul_ramificationIndex_restrict (F := F) (E := N) w
   apply Nat.eq_of_mul_eq_mul_right ((w.restrict N).ramificationIndex_pos (F := F))
   exact hTower.symm.trans (hIndex.trans (one_mul _).symm)
 

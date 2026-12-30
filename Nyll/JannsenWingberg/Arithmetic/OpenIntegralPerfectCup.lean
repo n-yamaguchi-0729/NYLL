@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -57,7 +57,8 @@ theorem exists_openIntegralPerfectCup (hOdd : Odd (n : ℕ))
       let _ : ValuativeRel L := finiteExtensionSpectralValuativeRel K L
       let _ : IsNonarchimedeanLocalField L := finiteExtensionSpectralIsNonarchimedeanLocalField K L
       let _ : CommSemiring L := (inferInstance : Field L).toSemifield.toCommSemiring
-      let _ : Algebra L (SeparableClosure L) := (separableClosure L (AlgebraicClosure L)).algebra
+      let alg : Algebra L (SeparableClosure L) := (separableClosure L (AlgebraicClosure L)).algebra
+      let _ : SMul L (SeparableClosure L) := alg.toSMul
       let f : Gal(SeparableClosure L/L) ≃ₜ* U := fixedFieldAbsoluteEquiv K U L hFix
       ∃ (ζE : L) (hζE : IsPrimitiveRoot ζE (n : ℕ)),
         (ζE : Ω) = ζ ∧
@@ -72,7 +73,7 @@ theorem exists_openIntegralPerfectCup (hOdd : Odd (n : ℕ))
   obtain ⟨hFinite, hFix, ζE, hζE, hValue⟩ :=
     openFixedField_finite_contains_primitiveRoot K U hζ hFixed
   refine ⟨hFinite, hFix, ?_⟩
-  intro instFinite instTopology instVal instLocal instCommSemiring instClosureAlgebra f
+  intro instFinite instTopology instVal instLocal instCommSemiring instAlg instSMul f
   refine ⟨ζE, hζE, hValue, ?_⟩
   exact exists_perfectIntegralCup_of_groupEquiv L n
     (Nat.cast_ne_zero.mpr n.pos.ne') hOdd hζE f

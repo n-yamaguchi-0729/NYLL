@@ -160,7 +160,7 @@ theorem stageBilinearMap_eval
       (eval M tM n x) (eval N tN n y) = eval P tP n (F x y) := by
   rw [← quotientEquiv_mk M tM I htM hkerM hpowM n x,
     ← quotientEquiv_mk N tN I htN hkerN hpowN n y]
-  simp only [stageBilinearMap, LinearMap.compl₁₂_apply, LinearEquiv.coe_coe,
+  simp only [stageBilinearMap, LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.symm_apply_apply, quotientStageBilinear_mk]
 
 /-- Descending a bilinear map gives a family compatible with the original

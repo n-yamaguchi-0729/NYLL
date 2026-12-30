@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -32,7 +32,7 @@ local notation "πB" => ContinuousMonoidHom.comp π i
 local notation "ρC" => ContinuousMonoidHom.comp ρ j
 local notation "f" => ContinuousMonoidHom.restrictPreimage q C
 local notation "H" => OpenSubgroup.comap (Subgroup.subtype ρ.toMonoidHom.ker)
-  continuous_subtype_val W
+  continuous_subtypeVal W
 local notation "h" => arithmeticPrimaryGeometricMap π ρ q hq
 local notation "V" => Subgroup.comap (ContinuousMonoidHom.toMonoidHom h)
   (OpenSubgroup.toSubgroup H)
@@ -59,11 +59,11 @@ theorem preimageCoverArithmeticPrimaryEquiv_coverToBase
     (hker : q.toMonoidHom.ker ≤ arithmeticPrimaryKernel p π.toMonoidHom.ker)
     (hinj : Function.Injective (AbelianProPQuotient.map p
       (ContinuousMonoidHom.restrictPreimage h (H).toSubgroup))) :
-    (ContinuousMonoidHom.toContinuousMonoidHom
+    (ContinuousMonoidHom.ofClass
         (retainedArithmeticPrimaryEquiv p π ρ q hq' hq hker)).comp
       (arithmeticPrimaryMap p πB π i (fun _ => rfl)) =
     (arithmeticPrimaryMap p ρC ρ j (fun _ => rfl)).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom
+      (ContinuousMonoidHom.ofClass
         (preimageCoverArithmeticPrimaryEquiv π ρ q hq W p hq' hinj)) := by
   apply ContinuousMonoidHom.ext
   intro x

@@ -7,10 +7,14 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.Purity.Local.DepthTwoSections
-public import Nyll.SchemeTheory.Modules.Quasicoherent.QuasicoherentPushforward
+public import Nyll.SchemeTheory.Modules.Localization.SectionLocalization
+public import Nyll.SchemeTheory.Modules.Sections.NativeSectionObjects
+public import StacksFrontier.AlgebraicGeometry.AffinePushforward.Basic
+public import Nyll.SchemeTheory.Modules.Quasicoherent.QuasicoherentLocal
 public import Mathlib.AlgebraicGeometry.Modules.Tilde
 public import Mathlib.CategoryTheory.Adjunction.Basic
 public import Mathlib.Topology.NoetherianSpace
+import StacksFrontier.AlgebraicGeometry.Scheme.FunctorialityQuasiCoherent.Basic.Pushforward
 
 /-!
 # Actual Hom extension across a depth-two local puncture
@@ -76,7 +80,7 @@ theorem isIso_structure_unit_of_scalar_hartogs
     isQuasicoherent_restrictFunctor U.ι O
   let P : (Spec R).Modules := (pushforward U.ι).obj (O.restrict U.ι)
   have : P.IsQuasicoherent :=
-    isQuasicoherent_pushforward_of_quasiCompact_openImmersion U.ι (O.restrict U.ι)
+    AlgebraicGeometry.pushforward_isQuasicoherent U.ι (O.restrict U.ι)
   have : IsIso P.fromTildeΓ := isIso_fromTildeΓ_of_isQuasicoherent P
   let η : O ⟶ P := (restrictAdjunction U.ι).unit.app O
   have hscalar' (W : (Spec R).Opens) (hWU : W = U) :
@@ -127,7 +131,7 @@ local spectrum extends uniquely when the base has depth at least two.
 No integrality, normality, or additional extension premise is required. -/
 theorem hom_restrict_to_structure_bijective_punctured_of_two_le_depth
     (R : Type u) [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
-    (hdepth : (2 : ℕ∞) ≤ Module.depth R R)
+    (hdepth : (2 : ℕ∞) ≤ Module.localDepth R R)
     (M : (Spec (CommRingCat.of R)).Modules) :
     Function.Bijective
       (fun f : M ⟶ SheafOfModules.unit (Spec (CommRingCat.of R)).ringCatSheaf =>

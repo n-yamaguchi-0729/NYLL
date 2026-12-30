@@ -8,6 +8,7 @@ module
 
 public import Mathlib.CategoryTheory.Galois.Decomposition
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Connected
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.NeighborhoodsStalksPoints.StalksTestMaps
 
 /-!
 # Domination by finite-etale Galois covers
@@ -38,11 +39,6 @@ lemma exists_galois_domination (W : FiniteEtale X)
     ∃ (A : FiniteEtale X) (_ : A ⟶ W), IsGalois A := by
   let : IsConnected W := isConnected_of_connectedSpace_left W
   let x : X := Classical.choice (inferInstance : Nonempty X)
-  let k : Type u := X.residueField x
-  let Ω : Type u := AlgebraicClosure k
-  let ξ : Spec (.of Ω) ⟶ X :=
-    Spec.map (CommRingCat.ofHom <| algebraMap k Ω) ≫
-      X.fromSpecResidueField x
-  exact exists_hom_from_galois_of_connected (fiber ξ) W
+  exact exists_hom_from_galois_of_connected (fiber (X.algClosedPoint x).hom) W
 
 end AlgebraicGeometry.FiniteEtale

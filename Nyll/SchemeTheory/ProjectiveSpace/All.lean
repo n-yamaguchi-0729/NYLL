@@ -6,8 +6,24 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Nyll.SchemeTheory.ProjectiveSpace.AmpleComplement
+public import Nyll.SchemeTheory.ProjectiveSpace.Bertini.LefschetzSection
+public import Nyll.SchemeTheory.ProjectiveSpace.Bertini.LefschetzSurface
 public import Nyll.SchemeTheory.ProjectiveSpace.FinitePresentation
-public import Nyll.SchemeTheory.ProjectiveSpace.ClosedImmersionGlobalGeneration
+public import Nyll.SchemeTheory.ProjectiveSpace.Pencils.AmbientStage
+public import Nyll.SchemeTheory.ProjectiveSpace.Pencils.BertiniAxis
+public import Nyll.SchemeTheory.ProjectiveSpace.Pencils.ClosedStage
+public import Nyll.SchemeTheory.ProjectiveSpace.Pencils.FieldDescent
+public import Nyll.SchemeTheory.ProjectiveSpace.Pencils.FieldStage
+public import Nyll.SchemeTheory.ProjectiveSpace.Pencils.FiniteFieldStage
+public import Nyll.SchemeTheory.ProjectiveSpace.Pencils.IntegerStage
+public import Nyll.SchemeTheory.ProjectiveSpace.Pencils.LineStage
+public import Nyll.SchemeTheory.ProjectiveSpace.Pencils.OpenStage
+public import Nyll.SchemeTheory.ProjectiveSpace.Pencils.OriginFibre
+public import Nyll.SchemeTheory.ProjectiveSpace.Pencils.PencilStage
+public import Nyll.SchemeTheory.ProjectiveSpace.Pencils.PointedFieldFibre
+public import Nyll.SchemeTheory.ProjectiveSpace.Pencils.PolynomialLine
+public import Nyll.SchemeTheory.ProjectiveSpace.Pencils.SmoothPencil
 public import Nyll.SchemeTheory.ProjectiveSpace.TwistingSheafBaseChange
 public import Nyll.SchemeTheory.ProjectiveSpace.TwistingSheafSectionExtension
 public import Nyll.SchemeTheory.ProjectiveSpace.UnitFractionEvaluation
@@ -20,9 +36,6 @@ public import Nyll.SchemeTheory.ProjectiveSpace.TwistingPowerBaseChangeCompositi
 public import Nyll.SchemeTheory.ProjectiveSpace.TwistingSheafGlobalGeneration
 public import Nyll.SchemeTheory.ProjectiveSpace.TwistingSheafCechComparison
 public import Nyll.SchemeTheory.ProjectiveSpace.TwistingSheafPresentation
-public import Nyll.SchemeTheory.ProjectiveSpace.TwistingSheafPositiveVanishing
-public import Nyll.SchemeTheory.ProjectiveSpace.TwistingSheafSerreVanishing
-public import Nyll.SchemeTheory.ProjectiveSpace.TwistingSheafSerreBaseChange
 public import Nyll.SchemeTheory.ProjectiveSpace.TwistingSheafReconstruction
 public import Nyll.SchemeTheory.ProjectiveSpace.UnitFractionSections
 public import Nyll.SchemeTheory.ProjectiveSpace.TwistingSheafHomogeneousNumerators
@@ -34,7 +47,6 @@ public import Nyll.SchemeTheory.ProjectiveSpace.TwistingSheafFiniteType
 public import Nyll.SchemeTheory.ProjectiveSpace.TwistingSheaf
 public import Nyll.SchemeTheory.ProjectiveSpace.TwistingSheafHomogeneousRatios
 public import Nyll.SchemeTheory.ProjectiveSpace.TwistingSheafLocalization
-public import Nyll.SchemeTheory.ProjectiveSpace.BaseChangeStandardCover
 public import Nyll.SchemeTheory.ProjectiveSpace.CoefficientMapComposition
 public import Nyll.SchemeTheory.ProjectiveSpace.TwistingSheafCocycle
 public import Nyll.SchemeTheory.ProjectiveSpace.StandardChartsBaseChange
@@ -72,16 +84,23 @@ public import Nyll.SchemeTheory.ProjectiveSpace.PuncturedProjectiveLineDensity
 public import Nyll.SchemeTheory.ProjectiveSpace.TwistingSheafPolynomialDescent
 public import Nyll.SchemeTheory.ProjectiveSpace.TwistingSheafGlobalSections
 public import Nyll.SchemeTheory.ProjectiveSpace.FreeTwistPolynomialMatrix
-public import Nyll.SchemeTheory.ProjectiveSpace.ClosedImmersionSerreVanishing
 public import Nyll.SchemeTheory.ProjectiveSpace.FreeTwistPolynomialBaseChange
-public import Nyll.SchemeTheory.ProjectiveSpace.ClosedImmersionSerreBaseChange
 public import Nyll.SchemeTheory.ProjectiveSpace.PolynomialHomPullback
-public import Nyll.SchemeTheory.ProjectiveSpace.PolynomialMatrixCokernel
 public import Nyll.SchemeTheory.ProjectiveSpace.AdicFreeTwistHom
 public import Nyll.SchemeTheory.ProjectiveSpace.AdicPolynomialMatrixSheaf
 public import Nyll.SchemeTheory.ProjectiveSpace.AdicFreeTwistCokernel
-public import Nyll.SchemeTheory.ProjectiveSpace.ClosedProjectiveTwistingFrames
 public import Nyll.SchemeTheory.ProjectiveSpace.ClosedImmersionAdicCokernel
 public import Nyll.SchemeTheory.ProjectiveSpace.AwayRatio
+public import Nyll.SchemeTheory.ProjectiveSpace.Bertini.ProjectiveSection
+public import Nyll.SchemeTheory.ProjectiveSpace.RTrivialProduct
+public import Nyll.SchemeTheory.ProjectiveSpace.AmplePower
+public import Nyll.SchemeTheory.ProjectiveSpace.AmpleRestriction
+public import Nyll.SchemeTheory.ProjectiveSpace.SmoothAmpleSection
+public import Nyll.SchemeTheory.ProjectiveSpace.FrobeniusPower
+public import Nyll.SchemeTheory.ProjectiveSpace.AmpleModel
+public import Nyll.SchemeTheory.ProjectiveSpace.AmpleStage
+public import Nyll.SchemeTheory.ProjectiveSpace.FiniteSpecialization
+public import Nyll.SchemeTheory.ProjectiveSpace.IntegralAmpleModel
+public import Nyll.SchemeTheory.ProjectiveSpace.SmoothModel
 
 /-! Canonical aggregate for SchemeTheory.ProjectiveSpace. -/

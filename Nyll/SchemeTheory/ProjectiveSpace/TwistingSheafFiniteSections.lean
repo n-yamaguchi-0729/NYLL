@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.AlgebraicGeometry.CoherentFinite.Basic
+
 public import Nyll.SchemeTheory.ProjectiveSpace.Basic
 public import Nyll.SchemeTheory.ProjectiveSpace.TwistingSheaf
 public import Nyll.SchemeTheory.ProjectiveSpace.TwistingSheafCocycle
@@ -37,6 +39,8 @@ The output includes the original finite generating sections and the actual
 global sections with their restriction equations. No presentation of the
 quasicoherent module by a graded module is an input.
 -/
+
+open Stacks.AlgebraicGeometry.ProjPolyChart (X_mem_one)
 
 @[expose] public section
 
@@ -83,7 +87,7 @@ theorem exists_finite_generators_twisting_extensions (F : (Proj 𝒜).Modules)
         Submodule.span Γ(Proj 𝒜, standardOpen R n i) (Set.range s) = ⊤ := by
     intro i
     have : Module.Finite Γ(Proj 𝒜, standardOpen R n i) Γ(F, standardOpen R n i) :=
-      moduleFinite_sections_of_isFiniteType F (standardOpen R n i)
+      Stacks.AlgebraicGeometry.CoherentFinite.finite_sections F
         (Proj.isAffineOpen_basicOpen 𝒜 (MvPolynomial.X i) (X_mem_one R n i) one_pos)
     exact Module.Finite.exists_fin (R := Γ(Proj 𝒜, standardOpen R n i))
       (M := Γ(F, standardOpen R n i))

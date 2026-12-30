@@ -1,44 +1,22 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_Nat_exists_forall_eq_macaulayPow_of_forall_le_macaulayPow.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Batteries.Tactic.Init
-public import Mathlib.Algebra.Group.Monoid
-public import Mathlib.Algebra.Group.Nat.Defs
-public import Mathlib.Algebra.Group.Semigroup
-public import Mathlib.Data.DFinsupp.WellFounded
-public import Mathlib.Data.Fintype.Basic
-public import Mathlib.Data.Fintype.EquivFin
-public import Mathlib.Data.Nat.Basic
-public import Mathlib.Data.Nat.Choose.Basic
-public import Mathlib.Data.Nat.Find
-public import Mathlib.Data.Nat.Init
-public import Mathlib.Data.Set.Operations
-public import Mathlib.Order.Basic
-public import Mathlib.Order.Defs.LinearOrder
-public import Mathlib.Order.Defs.PartialOrder
-public import Mathlib.Order.Fin.Basic
-public import Mathlib.Order.Monotone.Basic
-public import Mathlib.Order.Monotone.Defs
+public import Mathlib.Order.Lattice.Nat
 public import Mathlib.Order.PiLex
-public import Mathlib.Order.RelClasses
-public import Mathlib.Order.WellFounded
-public import Mathlib.Tactic.Push
-public import Mathlib.Tactic.Set
+public import Mathlib.Data.DFinsupp.WellFounded
 public import Nyll.SchemeTheory.RingTheory.Polynomial.Macaulay
 
 /-!
-# Nat exists forall eq macaulay Pow of forall le macaulay Pow
+# Stabilization of sequences bounded by Macaulay growth
+
+Read the binomial expansion as a partition. A maximal growth step preserves
+the partition, and a strict step decreases it lexicographically. Transposing
+the partition gives a finite vector once its largest part is bounded.
 -/
 
 @[expose] public section
@@ -52,208 +30,210 @@ namespace Nat_exists_forall_eq_macaulayPow_of_forall_le_macaulayPow
 
 namespace GotzNum
 
-/-- The sequence obtained recursively from the top indices and remainders of the binomial
-expansion. -/
+/-- Row lengths of the partition associated to the degree-`d` expansion of `a`. -/
 def vec : ℕ → ℕ → ℕ → ℕ
-  | 0, _, _ => 0
-  | d + 1, a, 0 => top d a - d
-  | d + 1, a, p + 1 => vec d (rem d a) p
+  | 0 => fun _ _ => 0
+  | d + 1 => fun a p => match p with
+    | 0 => top d a - d
+    | i + 1 => vec d (rem d a) i
 
 @[scoped simp] theorem vec_zero (a p : ℕ) : vec 0 a p = 0 := rfl
 @[scoped simp] theorem vec_succ_zero (d a : ℕ) : vec (d + 1) a 0 = top d a - d := rfl
 @[scoped simp] theorem vec_succ_succ (d a p : ℕ) : vec (d + 1) a (p + 1) = vec d (rem d a) p := rfl
 
-theorem vec_macaulayPow : ∀ (d a : ℕ), vec (d + 1) (Nat.macaulayPow d a) = vec d a
-  | 0, a => by
-      funext p
-      cases p with
-      | zero =>
-          simp only [macaulayPow_zero, vec_succ_zero, top_zero_right, Nat.sub_self, vec_zero]
-      | succ p => simp only [vec_succ_succ, vec_zero]
-  | d + 1, a => by
-      funext p
-      cases p with
-      | zero =>
-          simp only [vec_succ_zero, top_macaulayPow]
-          omega
-      | succ p =>
-          simp only [vec_succ_succ, rem_macaulayPow]
-          rw [vec_macaulayPow d (rem d a)]
+theorem vec_eq_zero_of_le : ∀ (d a p : ℕ), d ≤ p → vec d a p = 0 := by
+  intro d a p
+  induction p generalizing d a with
+  | zero =>
+    intro le
+    rw [Nat.eq_zero_of_le_zero le, vec_zero]
+  | succ i ih =>
+    cases d with
+    | zero => exact fun _ => rfl
+    | succ k => exact fun le => ih k (rem k a) (Nat.le_of_succ_le_succ le)
 
-theorem vec_eq_zero_of_le : ∀ (d a p : ℕ), d ≤ p → vec d a p = 0
-  | 0, _, _, _ => rfl
-  | d + 1, a, 0, h => by omega
-  | d + 1, a, p + 1, h => by
-      simp only [vec_succ_succ]; exact vec_eq_zero_of_le d _ p (by omega)
-
-theorem vec_succ_le : ∀ (d a p : ℕ), vec d a (p + 1) ≤ vec d a p
-  | 0, _, _ => le_rfl
-  | d + 1, a, p + 1 => by
-      simp only [vec_succ_succ]; exact vec_succ_le d _ p
-  | 0 + 1, a, 0 => Nat.zero_le _
-  | (e + 1) + 1, a, 0 => by
-      simp only [vec_succ_succ, vec_succ_zero]
-      have h := rem_lt (e + 1) a
-      have := top_lt_of_lt_choose e (rem (e + 1) a) (top (e + 1) a) h
+theorem vec_macaulayPow : ∀ (d a : ℕ), vec (d + 1) (Nat.macaulayPow d a) = vec d a := by
+  intro d a
+  funext p
+  induction p generalizing d a with
+  | zero =>
+    cases d with
+    | zero => rw [vec_succ_zero, macaulayPow_zero, top_zero_right, Nat.sub_self, vec_zero]
+    | succ d =>
+      rw [vec_succ_zero, top_macaulayPow, vec_succ_zero]
       omega
+  | succ i ih =>
+    cases d with
+    | zero => rfl
+    | succ d =>
+      rw [vec_succ_succ, rem_macaulayPow]
+      exact ih d (rem d a)
+
+theorem vec_succ_le : ∀ (d a p : ℕ), vec d a (p + 1) ≤ vec d a p := by
+  intro d a p
+  induction p generalizing d a with
+  | zero =>
+    cases d with
+    | zero => exact le_rfl
+    | succ d =>
+      cases d with
+      | zero => exact Nat.zero_le _
+      | succ d =>
+        change top d (rem (d + 1) a) - d ≤ top (d + 1) a - (d + 1)
+        have bound := top_lt_of_lt_choose d _ _ (rem_lt (d + 1) a)
+        omega
+  | succ i ih =>
+    cases d with
+    | zero => exact le_rfl
+    | succ d => exact ih d (rem d a)
 
 theorem vec_antitone (d a : ℕ) : Antitone (vec d a) :=
-  antitone_nat_of_succ_le (vec_succ_le d a)
+  antitone_nat_of_succ_le fun p => vec_succ_le d a p
+
+private theorem leading {d a b : ℕ} (h : a < b) (same : top d a = top d b) :
+    rem d a < rem d b := by
+  have right := rem_add_choose d b
+  rw [← same] at right
+  have left := rem_add_choose d a
+  omega
 
 theorem lex_vec_of_lt : ∀ (d : ℕ) {a b : ℕ}, a < b →
-    Pi.Lex (· < ·) (fun {_} => (· < ·)) (vec (d + 1) a) (vec (d + 1) b)
-  | 0, a, b, h => ⟨0, fun j hj => (Nat.not_lt_zero j hj).elim,
-      by simpa only [vec_succ_zero, top_zero_left, Nat.sub_zero] using h⟩
-  | d + 1, a, b, h => by
-      rcases lt_trichotomy (top (d + 1) a) (top (d + 1) b) with ht | ht | ht
-      · refine ⟨0, fun j hj => (Nat.not_lt_zero j hj).elim, ?_⟩
-        have := d_le_top (d + 1) a
-        simp only [vec_succ_zero]
-        omega
-      · have hrem : rem (d + 1) a < rem (d + 1) b := by
-          have ha := rem_add_choose (d + 1) a
-          have hb := rem_add_choose (d + 1) b
-          rw [ht] at ha; omega
-        obtain ⟨i, hi, hlt⟩ := lex_vec_of_lt d hrem
-        refine ⟨i + 1, fun j hj => ?_, by simpa only [vec_succ_succ] using hlt⟩
-        cases j with
-        | zero => simp only [vec_succ_zero, ht]
-        | succ j => simpa only [vec_succ_succ] using hi j (by omega)
-      · exfalso
-        have h1 := lt_choose_top_succ (d + 1) b
-        have h2 : (top (d + 1) b + 1).choose (d + 1 + 1) ≤ (top (d + 1) a).choose (d + 1 + 1) :=
-          Nat.choose_le_choose _ ht
-        have h3 := choose_top_le (d + 1) a
-        omega
+    Pi.Lex (· < ·) (fun {_} => (· < ·)) (vec (d + 1) a) (vec (d + 1) b) := by
+  intro d
+  induction d with
+  | zero =>
+    intro a b h
+    refine ⟨0, fun j hj => (Nat.not_lt_zero _ hj).elim, ?_⟩
+    rw [vec_succ_zero, vec_succ_zero, top_zero_left, top_zero_left, Nat.sub_zero, Nat.sub_zero]
+    exact h
+  | succ d ih =>
+    intro a b h
+    rcases (top_mono (d + 1) h.le).eq_or_lt with eq | lt
+    · obtain ⟨i, before, atIndex⟩ := ih (leading h eq)
+      refine ⟨i + 1, ?_, atIndex⟩
+      intro j hj
+      cases j with
+      | zero => exact congrArg (· - (d + 1)) eq
+      | succ j => exact before j (Nat.lt_of_succ_lt_succ hj)
+    · refine ⟨0, fun j hj => (Nat.not_lt_zero _ hj).elim, ?_⟩
+      rw [vec_succ_zero, vec_succ_zero]
+      have := d_le_top (d + 1) a
+      omega
 
-theorem not_lex_self (x : ℕ → ℕ) : ¬ Pi.Lex (· < ·) (fun {_} => (· < ·)) x x := by
-  rintro ⟨i, -, h⟩; exact lt_irrefl _ h
+theorem not_lex_self (x : ℕ → ℕ) : ¬ Pi.Lex (· < ·) (fun {_} => (· < ·)) x x :=
+  fun ⟨_, _, bad⟩ => (lt_irrefl _) bad
 
 theorem vec_injective (d : ℕ) {a b : ℕ} (h : vec (d + 1) a = vec (d + 1) b) : a = b := by
-  rcases lt_trichotomy a b with hab | hab | hab
-  · have := lex_vec_of_lt d hab; rw [h] at this; exact (not_lex_self _ this).elim
-  · exact hab
-  · have := lex_vec_of_lt d hab; rw [h] at this; exact (not_lex_self _ this).elim
+  have bound {m n : ℕ} (same : vec (d + 1) m = vec (d + 1) n) : n ≤ m := by
+    exact le_of_not_gt fun lt => by
+      have hlt := lex_vec_of_lt d lt
+      rw [same] at hlt
+      exact not_lex_self _ hlt
+  exact le_antisymm (bound h.symm) (bound h)
 
 theorem eq_or_lex_of_le (d : ℕ) {a b : ℕ} (h : a ≤ b) :
     vec (d + 1) a = vec (d + 1) b ∨
       Pi.Lex (· < ·) (fun {_} => (· < ·)) (vec (d + 1) a) (vec (d + 1) b) := by
-  rcases h.eq_or_lt with h | h
-  · exact Or.inl (by rw [h])
-  · exact Or.inr (lex_vec_of_lt d h)
+  exact h.eq_or_lt.imp (congrArg (vec (d + 1))) (lex_vec_of_lt d)
 
 theorem head_le_of_eq_or_lex {x y : ℕ → ℕ}
     (h : x = y ∨ Pi.Lex (· < ·) (fun {_} => (· < ·)) x y) : x 0 ≤ y 0 := by
-  rcases h with h | ⟨i, hi, hlt⟩
-  · rw [h]
-  · cases i with
-    | zero => exact hlt.le
-    | succ i => exact (hi 0 (by omega)).le
+  rcases h with rfl | ⟨p, before, lt⟩
+  · exact le_rfl
+  rcases Nat.eq_zero_or_pos p with rfl | pos
+  · exact lt.le
+  · exact (before 0 pos).le
 
-open Classical in
-/-- The first index where the sequence falls below the threshold, or zero if there is no such
-index. -/
-noncomputable def cnt (t : ℕ) (x : ℕ → ℕ) : ℕ :=
-  if h : ∃ p, x p < t then Nat.find h else 0
+/-- First row falling strictly below a given column. -/
+noncomputable def cnt (t : ℕ) (x : ℕ → ℕ) : ℕ := sInf {p | x p < t}
 
-theorem cnt_eq (t : ℕ) (x : ℕ → ℕ) (h : ∃ p, x p < t) : cnt t x = Nat.find h := by
-  rw [cnt, dite_eq_left h]
+theorem cnt_eq (t : ℕ) (x : ℕ → ℕ) (h : ∃ p, x p < t) : cnt t x = Nat.find h :=
+  le_antisymm (Nat.sInf_le (s := {p | x p < t}) (m := Nat.find h) (Nat.find_spec h))
+    (Nat.find_min' h (Nat.sInf_mem (s := {p | x p < t}) h))
 
-/-- The finite vector of threshold-crossing indices for descending thresholds. -/
-noncomputable def cv (M : ℕ) (x : ℕ → ℕ) : Fin M → ℕ := fun i => cnt (M - i) x
+/-- Column lengths in decreasing order of column index. -/
+noncomputable def cv (M : ℕ) (x : ℕ → ℕ) : Fin M → ℕ :=
+  fun i => cnt (M - i.val) x
+
+private theorem earlier {p t : ℕ} {x y : ℕ → ℕ} (agree : ∀ i < p, x i = y i)
+    (hx : x p < t) (hy : y p < t) : cnt t x ≤ cnt t y := by
+  have hy' : y (cnt t y) < t := Nat.sInf_mem (s := {i | y i < t}) ⟨p, hy⟩
+  rcases lt_or_ge (cnt t y) p with lt | le
+  · exact Nat.sInf_le (s := {i | x i < t}) (by
+      change x (cnt t y) < t
+      rw [agree _ lt]
+      exact hy')
+  · exact (Nat.sInf_le (s := {i | x i < t}) (m := p) hx).trans le
 
 theorem cv_lex {M : ℕ} {x y : ℕ → ℕ} (hy : Antitone y) (hyM : y 0 ≤ M) (hy0 : ∃ q, y q = 0)
     (h : Pi.Lex (· < ·) (fun {_} => (· < ·)) x y) :
     Pi.Lex (· < ·) (fun {_} => (· < ·)) (cv M x) (cv M y) := by
-  obtain ⟨p, hp, hlt⟩ := h
-  set t := y p with ht
-  have ht1 : 1 ≤ t := by simp only [ht]; omega
-  have htM : t ≤ M := (hy (Nat.zero_le p)).trans hyM
-  refine ⟨⟨M - t, by omega⟩, fun j hj => ?_, ?_⟩
-  · have hj' : (j : ℕ) < M - t := hj
-    set t' := M - (j : ℕ) with ht'
-    have htt' : t < t' := by omega
-    have hey : ∃ q, y q < t' := ⟨p, by omega⟩
-    change cnt t' x = cnt t' y
-    rw [cnt_eq t' y hey]
-    set c := Nat.find hey with hc
-    have hcspec : y c < t' := Nat.find_spec hey
-    have hcmin : ∀ q < c, ¬ y q < t' := fun q hq => Nat.find_min hey hq
-    have hcp : c ≤ p := Nat.find_min' hey (show y p < t' by omega)
-    have hex : ∃ q, x q < t' := ⟨c, by
-      rcases hcp.eq_or_lt with h | h
-      · rw [h]; omega
-      · rw [hp c h]; exact hcspec⟩
-    rw [cnt_eq t' x hex, Nat.find_eq_iff]
-    refine ⟨?_, fun q hq => ?_⟩
-    · rcases hcp.eq_or_lt with h | h
-      · rw [h]; omega
-      · rw [hp c h]; exact hcspec
-    · rw [hp q (by omega)]; exact hcmin q hq
-  · change cnt (M - (M - t)) x < cnt (M - (M - t)) y
-    have hMt : M - (M - t) = t := by omega
-    rw [hMt]
-    have hex : ∃ q, x q < t := ⟨p, hlt⟩
-    have hey : ∃ q, y q < t := by obtain ⟨q, hq⟩ := hy0; exact ⟨q, by omega⟩
-    rw [cnt_eq t x hex, cnt_eq t y hey]
-    have h1 : Nat.find hex = p := by
-      rw [Nat.find_eq_iff]
-      refine ⟨hlt, fun q hq => ?_⟩
-      rw [hp q hq]
-      have := hy hq.le
-      omega
-    rw [h1, Nat.lt_find_iff]
-    intro q hq
-    have := hy hq
-    omega
+  obtain ⟨p, before, drop⟩ := h
+  have upper := (hy (Nat.zero_le p)).trans hyM
+  refine ⟨⟨M - y p, by omega⟩, ?_, ?_⟩
+  · intro j hj
+    change j.val < M - y p at hj
+    have strict : y p < M - j.val := by omega
+    exact le_antisymm (earlier before (drop.trans strict) strict)
+      (earlier (fun i hi => (before i hi).symm) strict (drop.trans strict))
+  · change cnt (M - (M - y p)) x < cnt (M - (M - y p)) y
+    rw [Nat.sub_sub_self upper]
+    obtain ⟨q, hq⟩ := hy0
+    have hits : y (cnt (y p) y) < y p :=
+      Nat.sInf_mem (s := {i | y i < y p}) ⟨q, by change y q < y p; omega⟩
+    exact lt_of_le_of_lt (Nat.sInf_le (s := {i | x i < y p}) (m := p) drop)
+      (lt_of_not_ge fun le => hits.not_ge (hy le))
 
 theorem eventually_eq (H : ℕ → ℕ) (d₀ : ℕ)
     (hH : ∀ d, d₀ ≤ d → H (d + 1) ≤ Nat.macaulayPow d (H d)) :
     ∃ D₀ : ℕ, ∀ e, D₀ ≤ e → H (e + 1) = Nat.macaulayPow e (H e) := by
-  set w : ℕ → ℕ → ℕ := fun d => vec d (H d) with hw
-  have hstep : ∀ d, d₀ ≤ d →
-      w (d + 1) = w d ∨ Pi.Lex (· < ·) (fun {_} => (· < ·)) (w (d + 1)) (w d) := by
-    intro d hd
-    have h := eq_or_lex_of_le d (hH d hd)
-    rw [vec_macaulayPow d (H d)] at h
-    exact h
-  set M := w d₀ 0 with hM
-  have hhead : ∀ d, d₀ ≤ d → w d 0 ≤ M := by
-    intro d hd
-    induction d, hd using Nat.le_induction with
+  classical
+  let row := fun i => vec i (H i)
+  let M := row d₀ 0
+  have decrease (d) (hd : d₀ ≤ d) :
+      row (d + 1) = row d ∨ Pi.Lex (· < ·) (fun {_} => (· < ·)) (row (d + 1)) (row d) := by
+    have step := eq_or_lex_of_le d (hH d hd)
+    rw [vec_macaulayPow] at step
+    exact step
+  have width (i) (hi : d₀ ≤ i) : row i 0 ≤ M := by
+    induction i, hi using Nat.le_induction with
     | base => exact le_rfl
-    | succ d hd ih => exact (head_le_of_eq_or_lex (hstep d hd)).trans ih
+    | succ i hi ih => exact (head_le_of_eq_or_lex (decrease i hi)).trans ih
+  let weight := fun i => cv M (row i)
   have wf : WellFounded (Pi.Lex (· < ·) (fun {_ : Fin M} => ((· < ·) : ℕ → ℕ → Prop))) :=
     Pi.Lex.wellFounded (· < ·)
-  obtain ⟨_, ⟨n₀, rfl⟩, hmin⟩ :=
-    wf.has_min (Set.range fun n : ℕ => cv M (w (d₀ + n))) ⟨_, 0, rfl⟩
-  refine ⟨d₀ + n₀, ?_⟩
-  have hconst : ∀ d, d₀ + n₀ ≤ d → w d = w (d₀ + n₀) := by
-    intro d hd
-    induction d, hd using Nat.le_induction with
-    | base => rfl
-    | succ d hd ih =>
-        rcases hstep d (by omega) with h | h
-        · exact h.trans ih
-        · exfalso
-          rw [ih] at h
-          have hlex := cv_lex (M := M) (vec_antitone _ _) (hhead _ (by omega))
-            ⟨d₀ + n₀, vec_eq_zero_of_le _ _ _ le_rfl⟩ h
-          refine hmin (cv M (w (d + 1))) ⟨d + 1 - d₀, ?_⟩ hlex
-          change cv M (w (d₀ + (d + 1 - d₀))) = cv M (w (d + 1))
-          rw [show d₀ + (d + 1 - d₀) = d + 1 by omega]
-  intro e he
-  have h1 : w (e + 1) = w e := (hconst (e + 1) (by omega)).trans (hconst e he).symm
-  have h2 : vec (e + 1) (H (e + 1)) = vec (e + 1) (Nat.macaulayPow e (H e)) := by
-    rw [vec_macaulayPow e (H e)]; exact h1
-  exact vec_injective e h2
+  let bad := {d : ℕ | d₀ ≤ d ∧ H (d + 1) ≠ Nat.macaulayPow d (H d)}
+  by_contra no
+  have later (i : ℕ) (hi : d₀ ≤ i) : ∃ j, i ≤ j ∧ j ∈ bad := by
+    by_contra none
+    exact no ⟨i, fun j hj => by
+      by_contra diff
+      exact none ⟨j, hj, hi.trans hj, diff⟩⟩
+  obtain ⟨i, _, ibad⟩ := later d₀ le_rfl
+  obtain ⟨_, ⟨j, jbad, rfl⟩, minimal⟩ :=
+    wf.has_min (weight '' bad) ⟨_, i, ibad, rfl⟩
+  have strict := lex_vec_of_lt j (lt_of_le_of_ne (hH j jbad.1) jbad.2)
+  rw [vec_macaulayPow] at strict
+  have small := cv_lex (M := M) (vec_antitone _ _) (width j jbad.1)
+    ⟨j, vec_eq_zero_of_le j _ _ le_rfl⟩ strict
+  have next := later (j + 1) (Nat.le_succ_of_le jbad.1)
+  let k := Nat.find next
+  have spec : j + 1 ≤ k ∧ k ∈ bad := Nat.find_spec next
+  have fixed : ∀ r, j + 1 ≤ r → r ≤ k → row r = row (j + 1) := by
+    intro r hr
+    induction r, hr using Nat.le_induction with
+    | base => exact fun _ => rfl
+    | succ r hr ih =>
+      intro le
+      have eq : H (r + 1) = Nat.macaulayPow r (H r) := by
+        by_contra diff
+        exact Nat.find_min next le ⟨hr, (Nat.le_succ_of_le jbad.1).trans hr, diff⟩
+      change vec (r + 1) (H (r + 1)) = _
+      rw [eq, vec_macaulayPow]
+      exact ih (Nat.le_of_succ_le le)
+  exact minimal _ ⟨k, spec.2, congrArg (cv M) (fixed k spec.1 le_rfl)⟩ small
 
 end GotzNum
-
-attribute [local simp] GotzNum.vec_zero
-attribute [local simp] GotzNum.vec_succ_zero
-attribute [local simp] GotzNum.vec_succ_succ
-
 
 open GotzNum in
 theorem _root_.Nat.exists_forall_eq_macaulayPow_of_forall_le_macaulayPow

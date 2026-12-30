@@ -59,9 +59,6 @@ theorem
   let j : U ⟶ X := Scheme.puncturedSpectrumInclusion R
   let : Nonempty U :=
     Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-  let : IsOpenImmersion j := by
-    dsimp only [j, Scheme.puncturedSpectrumInclusion]
-    infer_instance
   let : IsIntegral U := isIntegral_of_isOpenImmersion j
   let : IsNormalIntegral U := inferInstance
   let : IsLocallyNoetherian U := inferInstance
@@ -103,9 +100,6 @@ noncomputable def connectedPuncturedCoverExtensionOfBoundaryStalks
   let j : U ⟶ X := Scheme.puncturedSpectrumInclusion R
   letI : Nonempty U :=
     Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-  letI : IsOpenImmersion j := by
-    dsimp only [j, Scheme.puncturedSpectrumInclusion]
-    infer_instance
   letI : IsIntegral U := isIntegral_of_isOpenImmersion j
   letI : IsNormalIntegral U := inferInstance
   letI : IsLocallyNoetherian U := inferInstance
@@ -136,9 +130,6 @@ theorem hasPuncturedPurity_of_connected_boundary_stalkMap_formallyEtale
   let j : U ⟶ X := Scheme.puncturedSpectrumInclusion R
   let : Nonempty U :=
     Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-  let : IsOpenImmersion j := by
-    dsimp only [j, Scheme.puncturedSpectrumInclusion]
-    infer_instance
   let : ConnectedSpace U := inferInstance
   change (pullback j).EssSurj
   apply pullback_essSurj_of_connected j

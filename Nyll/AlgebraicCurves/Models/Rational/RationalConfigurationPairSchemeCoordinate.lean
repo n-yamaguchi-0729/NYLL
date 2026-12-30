@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -42,7 +42,7 @@ theorem rationalConfiguration_pairFunction_exists_schemeCoordinate
     ∃ e : (projectiveLineRatFuncModel k).C ≅ (projectiveLineRatFuncModel k).C,
       e.hom ≫ (projectiveLineRatFuncModel k).toBase = (projectiveLineRatFuncModel k).toBase ∧
       ∀ hdense : DenseRange e.hom,
-        e.hom.functionFieldMap hdense ((projectiveLineRatFuncModel k).ffEquiv RatFunc.X) =
+        e.hom.denseFieldMap hdense ((projectiveLineRatFuncModel k).ffEquiv RatFunc.X) =
           (projectiveLineRatFuncModel k).ffEquiv f := by
   obtain ⟨eF, hF⟩ := rationalConfiguration_pairFunction_exists_coordinate
     k κ s a b hab V₀ Vinf f harith hgeom

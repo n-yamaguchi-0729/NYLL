@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -108,9 +108,8 @@ theorem exists_tameInertia_primePower_centralFactors {p : ℕ} [Fact p.Prime] (h
   let q : B →ₐ[R] K m := Ideal.Quotient.mkₐ R m.asIdeal
   let : Finite (K m) := Finite.of_surjective q (Ideal.Quotient.mkₐ_surjective R m.asIdeal)
   let A' : K m ≃ₐ[R] K m :=
-    { toRingEquiv := A
-      commutes' := fun r => DFunLike.congr_fun
-        (Subsingleton.elim (A.toRingHom.comp (algebraMap R (K m))) (algebraMap R (K m))) r }
+    AlgEquiv.ofCommutes A fun r => DFunLike.congr_fun
+      (Subsingleton.elim (A.toRingHom.comp (algebraMap R (K m))) (algebraMap R (K m))) r
   let u : I →* (K m)ˣ := (Units.map q.toMonoidHom).comp i.toHomUnits
   let t₀ := u t
   let h₀ := Units.map (algebraMap R (K m)).toMonoidHom (η (κ t))

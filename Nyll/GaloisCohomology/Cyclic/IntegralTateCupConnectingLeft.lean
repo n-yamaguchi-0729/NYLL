@@ -1,15 +1,10 @@
-/-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Naganori Yamaguchi (assisted by OpenAI Codex), Claude
-
-The two dimension-shifting arguments follow
-`TauCeti/RepresentationTheory/Homological/TateCohomology/Cup/Delta.lean`
-at commit ca32605ff53921fa0689dd312618b7cfaafa7e43.
--/
-
 module
+
+/-
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
+-/
 
 public import Nyll.GaloisCohomology.Cyclic.IntegralTateCupConnecting
 public import Nyll.GaloisCohomology.Cyclic.IntegralTateThreeByThree
@@ -70,7 +65,7 @@ private theorem boundary_smul_units {S : ShortComplex (Rep.{u} ℤ G)}
   simp only [Units.smul_def]
   exact (tateδ hS n).hom.toAddMonoidHom.map_zsmul (a : ℤ) c
 
-private theorem boundarySign_succ {V : Type*} [AddCommGroup V] [Module ℤ V]
+private theorem boundarySign_succ {V : Type*} [AddCommGroup V]
     (p : ℤ) (x : V) : p.negOnePow • (-x) = (p + 1).negOnePow • x := by
   change (p.negOnePow : ℤ) • (-x) = ((p + 1).negOnePow : ℤ) • x
   rw [Int.negOnePow_succ]
@@ -88,66 +83,35 @@ private theorem cupBoundaryLeft_right_shift {S T : ShortComplex (Rep.{u} ℤ G)}
       (p + 1).negOnePow • tateδ (Rep.tensorLeft_shortExact_of_forget_splitting S.X₁ t) (r + 1)
         (tateδ (Rep.tensorRight_shortExact_of_forget_splitting T.X₃ s) r
           (tateCup S.X₃ T.X₃ p q r h x y)) := by
-  let hR₃ := Rep.tensorLeft_shortExact_of_forget_splitting S.X₃ t
-  let hR₁ := Rep.tensorLeft_shortExact_of_forget_splitting S.X₁ t
-  let hC₁ := Rep.tensorRight_shortExact_of_forget_splitting T.X₁ s
-  let hC₃ := Rep.tensorRight_shortExact_of_forget_splitting T.X₃ s
-  let c := tateCup S.X₃ T.X₃ p q r h x y
-  let a := tateδ hR₁ (r + 1) (tateδ hC₃ r c)
-  let b := tateδ hR₃ r c
-  let V := tate (S.X₁ ⊗ᵣ T.X₁) (r + 1 + 1)
-  let sign (z : V) : V := p.negOnePow • z
-  have h₁ := congrArg (tateδ hC₁ (r + 1)) (tateCup_connecting_right S.X₃ hT t h x y)
-  have h₂ := boundary_smul_units hC₁ (r + 1) p.negOnePow b
-  have h₃ := congrArg sign (tensorBoundary_anticommute s t r c)
-  exact h₁.trans (h₂.trans (h₃.trans (boundarySign_succ p a)))
+  erw [tateCup_connecting_right S.X₃ hT t h x y, boundary_smul_units,
+    tensorBoundary_anticommute s t, boundarySign_succ]
+  rfl
 
-/-- The upward step for the first-variable rule. -/
-private theorem cupBoundaryLeft_step_up {S : ShortComplex (Rep.{u} ℤ G)}
-    (hS : S.ShortExact) (s : (S.map (forget₂ (Rep.{u} ℤ G) (ModuleCat.{u} ℤ))).Splitting)
-    (B : Rep.{u} ℤ G) {p q r : ℤ} (h : p + q = r) (x : tate S.X₃ p)
-    (ih : ∀ z : tate (Rep.coindShiftUp B) q,
-      tateδ (Rep.tensorRight_shortExact_of_forget_splitting (Rep.coindShiftUp B) s) r
-          (tateCup S.X₃ (Rep.coindShiftUp B) p q r h x z) =
-        tateCup S.X₁ (Rep.coindShiftUp B) (p + 1) q (r + 1) (by omega) (tateδ hS p x) z)
-    (y : tate B (q + 1)) :
-    tateδ (Rep.tensorRight_shortExact_of_forget_splitting B s) (r + 1)
-        (tateCup S.X₃ B p (q + 1) (r + 1) (by omega) x y) =
-      tateCup S.X₁ B (p + 1) (q + 1) (r + 1 + 1) (by omega) (tateδ hS p x) y := by
-  obtain ⟨z, rfl⟩ := (coindShiftUpEquiv B q).surjective y
-  let hT := Rep.coindShiftSequence_shortExact B
-  let t := Rep.coindShiftSequence_forget_splitting B
-  let d := tateδ (Rep.tensorLeft_shortExact_of_forget_splitting S.X₁ t) (r + 1)
-  have h₁ := cupBoundaryLeft_right_shift hT s t h x z
-  have h₂ := congrArg (fun a => (p + 1).negOnePow • d a) (ih z)
-  have h₃ := tateCup_connecting_right S.X₁ hT t (by omega : (p + 1) + q = r + 1)
-    (tateδ hS p x) z
-  exact h₁.trans (h₂.trans h₃.symm)
+private theorem descendCup {S T : ShortComplex (Rep.{u} ℤ G)}
+    (hS : S.ShortExact) (hT : T.ShortExact)
+    (s : (S.map (forget₂ (Rep.{u} ℤ G) (ModuleCat.{u} ℤ))).Splitting)
+    (t : (T.map (forget₂ (Rep.{u} ℤ G) (ModuleCat.{u} ℤ))).Splitting)
+    {p q r : ℤ} (h : p + q = r) (x : tate S.X₃ p) (y : tate T.X₃ q)
+    (inj : Function.Injective (tateδ (Rep.tensorLeft_shortExact_of_forget_splitting S.X₁ t)
+      (r + 1)))
+    (step : ∀ (C : Rep.{u} ℤ G) (d : ℤ) (e : p + (q + 1) = d) (z : tate C (q + 1)),
+      tateδ (Rep.tensorRight_shortExact_of_forget_splitting C s) d
+          (tateCup S.X₃ C p (q + 1) d e x z) =
+        tateCup S.X₁ C (p + 1) (q + 1) (d + 1) (by omega) (tateδ hS p x) z) :
+    tateδ (Rep.tensorRight_shortExact_of_forget_splitting T.X₃ s) r
+        (tateCup S.X₃ T.X₃ p q r h x y) =
+      tateCup S.X₁ T.X₃ (p + 1) q (r + 1) (by omega) (tateδ hS p x) y := by
+  apply inj
+  apply (MulAction.toPerm (p + 1).negOnePow).injective
+  exact (cupBoundaryLeft_right_shift hT s t h x y).symm.trans
+    ((step T.X₁ (r + 1) (by omega) (tateδ hT q y)).trans
+      (tateCup_connecting_right S.X₁ hT t (by omega : (p + 1) + q = r + 1)
+      (tateδ hS p x) y))
 
-/-- The downward step for the first-variable rule. -/
-private theorem cupBoundaryLeft_step_down {S : ShortComplex (Rep.{u} ℤ G)}
-    (hS : S.ShortExact) (s : (S.map (forget₂ (Rep.{u} ℤ G) (ModuleCat.{u} ℤ))).Splitting)
-    (B : Rep.{u} ℤ G) {p q r : ℤ} (h : p + q = r) (x : tate S.X₃ p)
-    (ih : ∀ z : tate (Rep.indShiftDown B) (q + 1),
-      tateδ (Rep.tensorRight_shortExact_of_forget_splitting (Rep.indShiftDown B) s) (r + 1)
-          (tateCup S.X₃ (Rep.indShiftDown B) p (q + 1) (r + 1) (by omega) x z) =
-        tateCup S.X₁ (Rep.indShiftDown B) (p + 1) (q + 1) (r + 1 + 1) (by omega)
-          (tateδ hS p x) z)
-    (y : tate B q) :
-    tateδ (Rep.tensorRight_shortExact_of_forget_splitting B s) r (tateCup S.X₃ B p q r h x y) =
-      tateCup S.X₁ B (p + 1) q (r + 1) (by omega) (tateδ hS p x) y := by
-  let hT := Rep.indShiftSequence_shortExact B
-  let t := Rep.indShiftSequence_forget_splitting B
-  let hR := Rep.tensorLeft_shortExact_of_forget_splitting S.X₁ t
-  let V := tate (S.X₁ ⊗ᵣ Rep.indShiftDown B) (r + 1 + 1)
-  let sign : Equiv.Perm V := MulAction.toPerm (p + 1).negOnePow
-  have hinj := tateδ_injective_of_isZero_middle hR (r + 1)
-    (tate_tensorIndBot_isZero S.X₁ (Rep.res (⊥ : Subgroup G).subtype B) (r + 1))
-  have h₁ := cupBoundaryLeft_right_shift hT s t h x y
-  have h₂ := ih (tateδ hT q y)
-  have h₃ := tateCup_connecting_right S.X₁ hT t (by omega : (p + 1) + q = r + 1)
-    (tateδ hS p x) y
-  exact hinj (sign.injective (h₁.symm.trans (h₂.trans h₃)))
+private theorem tensorInd_injective (A C : Rep.{u} ℤ G) (n : ℤ) :
+    Function.Injective (tateδ (Rep.tensorLeft_shortExact_of_forget_splitting A
+      (Rep.indShiftSequence_forget_splitting C)) n) :=
+  (tensorIndShiftEquiv A C n).injective
 
 /-- In every integer bidegree, the actual connecting map for a sequence split
 on the underlying modules commutes with the cup product in its first variable. -/
@@ -158,46 +122,30 @@ theorem tateCup_connecting_left (B : Rep.{u} ℤ G) {S : ShortComplex (Rep.{u} �
       tateδ (Rep.tensorRight_shortExact_of_forget_splitting B s) r
         (tateCup S.X₃ B p q r h x y) := by
   symm
-  have hzero (B : Rep.{u} ℤ G) (r : ℤ) (h : p + 0 = r) (y : tate B 0) :
-      tateδ (Rep.tensorRight_shortExact_of_forget_splitting B s) r (tateCup S.X₃ B p 0 r h x y) =
-        tateCup S.X₁ B (p + 1) 0 (r + 1) (by omega) (tateδ hS p x) y := by
-    have hr : r = p := h.symm.trans (add_zero p)
-    revert h
-    rw [hr]
-    intro h
-    have h₃ := congrArg
-      (fun f => tateδ (Rep.tensorRight_shortExact_of_forget_splitting B s) p (f x y))
-      (tateCup_zero_right S.X₃ B p (add_zero p))
-    have h₁ := congrArg (fun f => f (tateδ hS p x) y)
-      (tateCup_zero_right S.X₁ B (p + 1) (add_zero (p + 1)))
-    exact h₃.trans ((tateCupZeroRight_connecting_left B hS
-      (Rep.tensorRight_shortExact_of_forget_splitting B s) p x y).symm.trans h₁.symm)
-  have hpos (i : ℕ) : ∀ (B : Rep.{u} ℤ G) (r : ℤ) (h : p + (i : ℤ) = r)
-      (y : tate B (i : ℤ)),
-      tateδ (Rep.tensorRight_shortExact_of_forget_splitting B s) r
-          (tateCup S.X₃ B p i r h x y) =
-        tateCup S.X₁ B (p + 1) i (r + 1) (by omega) (tateδ hS p x) y := by
-    induction i with
-    | zero => exact hzero
-    | succ i ih =>
-      intro B r h y
-      obtain rfl : r = (p + (i : ℤ)) + 1 := by omega
-      exact cupBoundaryLeft_step_up hS s B (p := p) (q := (i : ℤ)) (r := p + (i : ℤ))
-        rfl x (ih (Rep.coindShiftUp B) (p + (i : ℤ)) rfl) y
-  have hneg (i : ℕ) : ∀ (B : Rep.{u} ℤ G) (r : ℤ) (h : p + Int.negSucc i = r)
-      (y : tate B (Int.negSucc i)),
-      tateδ (Rep.tensorRight_shortExact_of_forget_splitting B s) r
-          (tateCup S.X₃ B p (Int.negSucc i) r h x y) =
-        tateCup S.X₁ B (p + 1) (Int.negSucc i) (r + 1) (by omega) (tateδ hS p x) y := by
-    induction i with
-    | zero =>
-      intro B r h y
-      exact cupBoundaryLeft_step_down hS s B h x (hzero (Rep.indShiftDown B) (r + 1) (by omega)) y
-    | succ i ih =>
-      intro B r h y
-      exact cupBoundaryLeft_step_down hS s B h x (ih (Rep.indShiftDown B) (r + 1) (by omega)) y
-  cases q with
-  | ofNat i => exact hpos i B r h y
-  | negSucc i => exact hneg i B r h y
+  let P (i : ℤ) := ∀ (C : Rep.{u} ℤ G) (d : ℤ) (e : p + i = d) (z : tate C i),
+    tateδ (Rep.tensorRight_shortExact_of_forget_splitting C s) d (tateCup S.X₃ C p i d e x z) =
+      tateCup S.X₁ C (p + 1) i (d + 1) (by omega) (tateδ hS p x) z
+  suffices all : P q from all B r h y
+  refine Int.inductionOn' (motive := P) q 0 ?_ ?_ ?_
+  · intro C d e z
+    have hd : d = p := e.symm.trans (add_zero p)
+    cases hd
+    rw [tateCup_zero_right, tateCup_zero_right]
+    exact (tateCupZeroRight_connecting_left C hS
+      (Rep.tensorRight_shortExact_of_forget_splitting C s) p x z).symm
+  · intro i _ ih C d e z
+    obtain rfl : d = p + i + 1 := by omega
+    obtain ⟨v, rfl⟩ := (coindShiftUpEquiv C i).surjective z
+    let D := Rep.coindShiftSequence_shortExact C
+    let b := Rep.coindShiftSequence_forget_splitting C
+    have shift := cupBoundaryLeft_right_shift D s b (p := p) (q := i) (r := p + i) rfl x v
+    erw [ih (Rep.coindShiftUp C) (p + i) rfl v] at shift
+    exact shift.trans (tateCup_connecting_right S.X₁ D b
+      (by omega : (p + 1) + i = p + i + 1) (tateδ hS p x) v).symm
+  · intro i _ ih C d e z
+    have next : P (i - 1 + 1) := (sub_add_cancel i 1).symm ▸ ih
+    let D := Rep.indShiftSequence_shortExact C
+    let b := Rep.indShiftSequence_forget_splitting C
+    exact descendCup hS D s b e x z (tensorInd_injective S.X₁ C (d + 1)) next
 
 end IntegralGroupCohomology.Universe

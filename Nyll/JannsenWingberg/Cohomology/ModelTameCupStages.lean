@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -143,22 +143,22 @@ theorem finite_H2_and_finrank_eq_one_on_factorial_stage (hp : 2 < p) (h : ℤ_[p
   have hY : Finite (continuousCohomologyZModPLifted p Y 2) ∧
         Module.finrank (ZMod p) (continuousCohomologyZModPLifted p Y 2) ≤ 1 :=
     finite_H2_and_finrank_le_one_on_tamePreimage p h J χ hσ hτ hh
-  have hXY (x : X) : x.1 ∈ Y := by
-    change tameProjection p h x.1 ∈ (J : Subgroup (TamePresentation.Carrier p))
+  have hXY (x : X) : x.val ∈ Y := by
+    change tameProjection p h x.val ∈ (J : Subgroup (TamePresentation.Carrier p))
     apply (quotientProj_eq_one_iff (U := J)).mp
-    exact MonoidHom.mem_ker.mp x.2
-  have hYX (y : Y) : y.1 ∈ X := by
+    exact MonoidHom.mem_ker.mp x.property
+  have hYX (y : Y) : y.val ∈ X := by
     apply MonoidHom.mem_ker.mpr
-    change quotientProj J (tameProjection p h y.1) = 1
-    exact (quotientProj_eq_one_iff (U := J)).mpr y.2
+    change quotientProj J (tameProjection p h y.val) = 1
+    exact (quotientProj_eq_one_iff (U := J)).mpr y.property
   let u : X ≃ₜ* Y :=
-    { toFun := fun x => ⟨x.1, hXY x⟩
-      invFun := fun y => ⟨y.1, hYX y⟩
+    { toFun := fun x => ⟨x.val, hXY x⟩
+      invFun := fun y => ⟨y.val, hYX y⟩
       left_inv := fun _ => Subtype.ext rfl
       right_inv := fun _ => Subtype.ext rfl
       map_mul' := fun _ _ => Subtype.ext rfl
-      continuous_toFun := continuous_subtype_val.subtype_mk hXY
-      continuous_invFun := continuous_subtype_val.subtype_mk hYX }
+      continuous_toFun := continuous_subtypeVal.subtype_mk hXY
+      continuous_invFun := continuous_subtypeVal.subtype_mk hYX }
   let eH2 := continuousCohomologyZModPLiftedLinearEquiv (p := p) u 2
   let : Finite (continuousCohomologyZModPLifted p Y 2) := hY.1
   let : Finite (continuousCohomologyZModPLifted p X 2) := Finite.of_equiv _ eH2.toEquiv

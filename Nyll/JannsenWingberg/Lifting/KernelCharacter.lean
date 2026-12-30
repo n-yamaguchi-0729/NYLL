@@ -43,7 +43,7 @@ theorem exists_nontrivial_cofinal_kernel_character (p : ℕ) [Fact p.Prime]
   let P := π.toMonoidHom.ker
   let N : ClosedSubgroup P :=
     { toSubgroup := (R : Subgroup G).subgroupOf P
-      isClosed' := R.isClosed'.preimage continuous_subtype_val }
+      isClosed' := R.isClosed'.preimage continuous_subtypeVal }
   let : N.Normal := Subgroup.Normal.comap (inferInstance : R.Normal) P.subtype
   let B : ClosedSubgroup P := ⟨⊥, isClosed_singleton⟩
   let : B.Normal := inferInstanceAs ((⊥ : Subgroup P).Normal)
@@ -62,18 +62,18 @@ theorem exists_nontrivial_cofinal_kernel_character (p : ℕ) [Fact p.Prime]
     (ContinuousMonoidHom.isClosed_ker π).isCompact
   obtain ⟨ψ, hψ, _, hψInv⟩ := ClassFieldTower.ProP.relativeNakayama_character hP B N hstrict
   let i : R →ₜ* N :=
-    { toFun := fun r => ⟨⟨r.1, hR r.2⟩, r.2⟩
+    { toFun := fun r => ⟨⟨r.val, hR r.property⟩, r.property⟩
       map_one' := rfl
       map_mul' := fun _ _ => rfl
-      continuous_toFun := (continuous_subtype_val.subtype_mk (fun r => hR r.2)).subtype_mk
-        (fun r => r.2) }
+      continuous_toFun := (continuous_subtypeVal.subtype_mk (fun r => hR r.property)).subtype_mk
+        (fun r => r.property) }
   let χ := ψ.comp i
   have hχ : χ ≠ 1 := by
     intro htriv
     apply hψ
     apply _root_.ContinuousMonoidHom.ext
     intro n
-    let r : R := ⟨n.1.1, n.2⟩
+    let r : R := ⟨n.val.val, n.property⟩
     exact DFunLike.congr_fun htriv r
   refine ⟨χ, hχ, exists_openNormal_target_invariant_character π hπ R χ ?_⟩
   intro g hg r

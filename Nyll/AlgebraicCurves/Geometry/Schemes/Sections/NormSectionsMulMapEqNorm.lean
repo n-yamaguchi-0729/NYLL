@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_exists_normSections_mul_map_eq_norm_of_isFinite_of_isIntegrallyClosed.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -20,594 +14,238 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Nyll.SchemeTheory.RingTheory.NormIdentities
-public import Nyll.AlgebraicCurves.Geometry.Schemes.FunctionFields.UniqueFunctionFieldGermEq
+public import Nyll.SchemeTheory.FunctionFields.SectionRanges
+import Nyll.SchemeTheory.FunctionFields.StalkFunctoriality
+import Nyll.SchemeTheory.RingTheory.GenericFiber.Finite
+import StacksFrontier.AlgebraicGeometry.FunctionField.SectionsIntersectionStalks
+import StacksFrontier.AlgebraicGeometry.Pullback.AffineOpens
 
-/-!
-# Scheme exists norm Sections mul map eq norm of is Finite of is Integrally Closed
+/-! # Norms of regular sections
+
+A section is determined by its generic value. Regularity of the field norm
+is tested one stalk at a time, using integral closedness on an affine
+neighbourhood. Scalar extension is computed on any pair of nonempty
+affine charts using the pushout of their coordinate rings.
 -/
 
-@[expose] public section
+public section
 
-section ProofImplementation
+noncomputable section
 
-namespace AlgebraicCurves.Geometry.Schemes.Proofs.NormGerms
-
-open _root_.CategoryTheory
-open _root_.AlgebraicGeometry
-open _root_.TopologicalSpace
-open _root_.Opposite
-
+open CategoryTheory TopologicalSpace
 
 universe u
 
 namespace AlgebraicGeometry
 
-export _root_.AlgebraicGeometry (Scheme.Hom.resLE_comp_ι Surjective Scheme.germToFunctionField
-  Scheme.Hom Scheme.germToFunctionField_injective Scheme.Hom.germ_stalkMap_apply IsFinite IsAffine
-  isPullback_morphismRestrict Spec IsIntegral Spec.map Scheme Scheme.Hom.appTop
-  functionField_isFractionRing_of_isAffineOpen Scheme.Hom.comp_appTop Flat
-  Scheme.Hom.preimage_mono IsFinite.finite_app Scheme.isoSpec_hom_naturality Scheme.Spec
-  Scheme.isBasis_affineOpens IsAffineOpen Scheme.Hom.resLE_comp_ι_assoc Scheme.Hom.app_eq_appLE
-  Scheme.Hom.resLE_eq_morphismRestrict Scheme.Hom.resLE_app_top Flat.generalizingMap
-  Scheme.Hom.comp_preimage IsAffineHom Scheme.existsUnique_germToFunctionField_eq_of_iSup_eq)
-
-namespace NormSections
-
-open _root_.AlgebraicGeometry
-
-
-variable {X Y : Scheme.{u}}
-
-theorem genericPoint_mem (Z : Scheme.{u}) [IsIntegral Z] (U : Z.Opens) [h : Nonempty U] :
-  genericPoint Z ∈ U :=
-  ((genericPoint_spec Z).mem_open_set_iff U.isOpen).mpr
-    (by obtain ⟨⟨z, hz⟩⟩ := h; exact ⟨z, trivial, hz⟩)
-
-section gen
-
-variable (π : X ⟶ Y) [IsIntegral X] [IsIntegral Y]
-
-theorem base_genericPoint_eq_of_surjective [Surjective π] : π.base (genericPoint X) = genericPoint
-  Y := by
-  apply IsGenericPoint.eq _ (genericPoint_spec Y)
-  have h := (genericPoint_spec X).image π.base.hom.continuous
-  have hsurj : Function.Surjective π.base := π.surjective
-  rwa [Set.image_univ, hsurj.range_eq, closure_univ] at h
-
-theorem base_genericPoint_eq_of_flat [Flat π] : π.base (genericPoint X) = genericPoint Y := by
-  have hspec : genericPoint Y ⤳ π.base (genericPoint X) :=
-    (genericPoint_spec Y).specializes (Set.mem_univ _)
-  obtain ⟨x, hx, hxy⟩ := Flat.generalizingMap π hspec
-  have hx' : x = genericPoint X :=
-    (hx.antisymm ((genericPoint_spec X).specializes (Set.mem_univ _))).eq
-  rw [← hxy, hx']
-
-variable {π}
-
-theorem nonempty_preimage (hgen : π.base (genericPoint X) = genericPoint Y) (V : Y.Opens)
-  [Nonempty V] :
-    Nonempty (π ⁻¹ᵁ V) :=
-  ⟨⟨genericPoint X, show π.base (genericPoint X) ∈ V by rw [hgen]; exact genericPoint_mem Y V⟩⟩
-
-variable (π) in
-/-- The function-field homomorphism induced by the morphism on generic-point stalks. -/
-noncomputable def fieldMap (hgen : π.base (genericPoint X) = genericPoint Y) : Y.functionField →+*
-  X.functionField :=
-  ((Y.presheaf.stalkCongr (Inseparable.of_eq hgen.symm)).hom ≫ π.stalkMap (genericPoint X)).hom
-
-theorem germ_app (hgen : π.base (genericPoint X) = genericPoint Y) (V : Y.Opens) [Nonempty V] (a :
-  Γ(Y, V)) :
-    @Scheme.germToFunctionField X _ (π ⁻¹ᵁ V) (nonempty_preimage hgen V) (π.app V a) =
-      fieldMap π hgen (Y.germToFunctionField V a) := by
-  have := nonempty_preimage hgen V
-  have hξ : π.base (genericPoint X) ∈ V := by rw [hgen]; exact genericPoint_mem Y V
-  have h1 : (Y.presheaf.stalkCongr (Inseparable.of_eq hgen.symm)).hom (Y.germToFunctionField V a) =
-      Y.presheaf.germ V (π.base (genericPoint X)) hξ a := by
-    have hspec : π (genericPoint X) ⤳ genericPoint Y := (Inseparable.of_eq hgen.symm).ge
-    have hg : Y.presheaf.germ V (genericPoint Y) (genericPoint_mem Y V) ≫
-        (Y.presheaf.stalkCongr (Inseparable.of_eq hgen.symm)).hom =
-          Y.presheaf.germ V (π (genericPoint X)) hξ :=
-      Y.presheaf.germ_stalkSpecializes (genericPoint_mem Y V) hspec
-    exact congrArg (fun k : Γ(Y, V) ⟶ Y.presheaf.stalk (π (genericPoint X)) => k a) hg
-  change X.presheaf.germ (π ⁻¹ᵁ V) (genericPoint X) _ (π.app V a) =
-    π.stalkMap (genericPoint X) ((Y.presheaf.stalkCongr _).hom (Y.germToFunctionField V a))
-  rw [h1, Scheme.Hom.germ_stalkMap_apply]
-
-end gen
-
-theorem germ_res {Z : Scheme.{u}} [IsIntegral Z] {V V' : Z.Opens} (h : V' ≤ V) [Nonempty V]
-  [Nonempty V']
-    (s : Γ(Z, V)) : Z.germToFunctionField V' (Z.presheaf.map (homOfLE h).op s) =
-      Z.germToFunctionField V s := by
-  change Z.presheaf.germ V' (genericPoint Z) _ (Z.presheaf.map (homOfLE h).op s) = Z.presheaf.germ
-    V (genericPoint Z) _ s
-  exact TopCat.Presheaf.germ_res_apply Z.presheaf (homOfLE h) (genericPoint Z) (genericPoint_mem Z
-    V') s
-
-theorem subsingleton_of_eq_bot {Z : Scheme.{u}} {V : Z.Opens} (hV : V = ⊥) (s t : Γ(Z, V)) : s = t
-  := by
-  subst hV
-  exact Z.sheaf.eq_of_locally_eq' (fun i : PEmpty.{u + 1} => (⊥ : Z.Opens)) ⊥ (fun i => i.elim)
-    bot_le s t
-    (fun i => i.elim)
-
-theorem eq_bot_or_nonempty {Z : Scheme.{u}} (V : Z.Opens) : V = ⊥ ∨ Nonempty V := by
-  rcases (V : Set Z).eq_empty_or_nonempty with h | ⟨z, hz⟩
-  · left; ext1; exact h
-  · right; exact ⟨⟨z, hz⟩⟩
-
-end AlgebraicGeometry.NormSections
-
-namespace AlgebraicGeometry
-
-export _root_.AlgebraicGeometry (Scheme.Hom.resLE_comp_ι Surjective Scheme.germToFunctionField
-  Scheme.Hom Scheme.germToFunctionField_injective Scheme.Hom.germ_stalkMap_apply IsFinite IsAffine
-  isPullback_morphismRestrict Spec IsIntegral Spec.map Scheme Scheme.Hom.appTop
-  functionField_isFractionRing_of_isAffineOpen Scheme.Hom.comp_appTop Flat
-  Scheme.Hom.preimage_mono IsFinite.finite_app Scheme.isoSpec_hom_naturality Scheme.Spec
-  Scheme.isBasis_affineOpens IsAffineOpen Scheme.Hom.resLE_comp_ι_assoc Scheme.Hom.app_eq_appLE
-  Scheme.Hom.resLE_eq_morphismRestrict Scheme.Hom.resLE_app_top Flat.generalizingMap
-  Scheme.Hom.comp_preimage IsAffineHom Scheme.existsUnique_germToFunctionField_eq_of_iSup_eq)
-
-namespace NormSections
-namespace S4
-
-open _root_.AlgebraicGeometry
-
-
-open CategoryTheory.Limits
-
-variable {X Y X' Y' : Scheme.{u}} (π : X ⟶ Y) (g : Y' ⟶ Y) (π' : X' ⟶ Y') (g' : X' ⟶ X)
-  (sq : IsPullback g' π' π g)
-
-include sq in
-theorem preimage_le (V : Y.Opens) (V' : Y'.Opens) (hV' : V' ≤ g ⁻¹ᵁ V) : π' ⁻¹ᵁ V' ≤ g' ⁻¹ᵁ (π ⁻¹ᵁ
-  V) := by
-  intro x hx
-  change (g' ≫ π).base x ∈ V
-  rw [sq.w]
-  exact hV' hx
-include sq in
-theorem isPullback_resLE (V : Y.Opens) (V' : Y'.Opens) (hV' : V' ≤ g ⁻¹ᵁ V) :
-    IsPullback (g'.resLE (π ⁻¹ᵁ V) (π' ⁻¹ᵁ V') (preimage_le π g π' g' sq V V' hV'))
-      (π'.resLE V' (π' ⁻¹ᵁ V') le_rfl) (π.resLE V (π ⁻¹ᵁ V) le_rfl) (g.resLE V V' hV') := by
-  have big : IsPullback ((π' ⁻¹ᵁ V').ι ≫ g') (π' ∣_ V') π (V'.ι ≫ g) :=
-    (isPullback_morphismRestrict π' V').flip.paste_horiz sq
-  rw [← Scheme.Hom.resLE_comp_ι g' (preimage_le π g π' g' sq V V' hV'), ← Scheme.Hom.resLE_comp_ι
-    g hV',
-    ← Scheme.Hom.resLE_eq_morphismRestrict] at big
-  have right : IsPullback (π ⁻¹ᵁ V).ι (π.resLE V (π ⁻¹ᵁ V) le_rfl) π V.ι := by
-    rw [Scheme.Hom.resLE_eq_morphismRestrict]
-    exact (isPullback_morphismRestrict π V).flip
-  refine IsPullback.of_right big ?_ right
-  rw [← cancel_mono V.ι]
-  simp only [Category.assoc, Scheme.Hom.resLE_comp_ι]
-  rw [Scheme.Hom.resLE_comp_ι_assoc, Scheme.Hom.resLE_comp_ι_assoc, sq.w]
-
-theorem isPushout_appTop {P Q R S : Scheme.{u}} [IsAffine P] [IsAffine Q] [IsAffine R] [IsAffine S]
-    {fst : P ⟶ Q} {snd : P ⟶ R} {f : Q ⟶ S} {k : R ⟶ S} (h : IsPullback fst snd f k) :
-    IsPushout f.appTop k.appTop fst.appTop snd.appTop := by
-  have h' : IsPullback (Spec.map fst.appTop) (Spec.map snd.appTop) (Spec.map f.appTop) (Spec.map
-    k.appTop) := by
-    refine IsPullback.of_iso h P.isoSpec Q.isoSpec R.isoSpec S.isoSpec ?_ ?_ ?_ ?_
-    · exact (Scheme.isoSpec_hom_naturality fst).symm
-    · exact (Scheme.isoSpec_hom_naturality snd).symm
-    · exact (Scheme.isoSpec_hom_naturality f).symm
-    · exact (Scheme.isoSpec_hom_naturality k).symm
-  have h'' : IsPullback fst.appTop.op snd.appTop.op f.appTop.op k.appTop.op :=
-    IsPullback.of_map Scheme.Spec
-      (by rw [← op_comp, ← op_comp, ← Scheme.Hom.comp_appTop, ← Scheme.Hom.comp_appTop, h.w]) h'
-  exact h''.unop.flip
-
-end AlgebraicGeometry.NormSections.S4
-
-namespace AlgebraicGeometry
-
-export _root_.AlgebraicGeometry (Scheme.Hom.resLE_comp_ι Surjective Scheme.germToFunctionField
-  Scheme.Hom Scheme.germToFunctionField_injective Scheme.Hom.germ_stalkMap_apply IsFinite IsAffine
-  isPullback_morphismRestrict Spec IsIntegral Spec.map Scheme Scheme.Hom.appTop
-  functionField_isFractionRing_of_isAffineOpen Scheme.Hom.comp_appTop Flat
-  Scheme.Hom.preimage_mono IsFinite.finite_app Scheme.isoSpec_hom_naturality Scheme.Spec
-  Scheme.isBasis_affineOpens IsAffineOpen Scheme.Hom.resLE_comp_ι_assoc Scheme.Hom.app_eq_appLE
-  Scheme.Hom.resLE_eq_morphismRestrict Scheme.Hom.resLE_app_top Flat.generalizingMap
-  Scheme.Hom.comp_preimage IsAffineHom Scheme.existsUnique_germToFunctionField_eq_of_iSup_eq)
-
-namespace NormSections
-namespace S4
-
-open _root_.AlgebraicGeometry
-
-
-open CategoryTheory.Limits
-
-variable {X Y X' Y' : Scheme.{u}} (π : X ⟶ Y) (g : Y' ⟶ Y) (π' : X' ⟶ Y') (g' : X' ⟶ X)
-  (sq : IsPullback g' π' π g)
-
-include sq in
-theorem isPushout_app (V : Y.Opens) (hV : IsAffineOpen V) (V' : Y'.Opens) (hV'a : IsAffineOpen V')
-    (hV' : V' ≤ g ⁻¹ᵁ V) [IsAffineHom π] [IsAffineHom π'] :
-    IsPushout (π.app V) (g.appLE V V' hV')
-      (g'.appLE (π ⁻¹ᵁ V) (π' ⁻¹ᵁ V') (preimage_le π g π' g' sq V V' hV')) (π'.app V') := by
-  have : IsAffine V := hV
-  have : IsAffine V' := hV'a
-  have : IsAffine (π ⁻¹ᵁ V) := hV.preimage π
-  have : IsAffine (π' ⁻¹ᵁ V') := hV'a.preimage π'
-  have hP := isPushout_appTop (isPullback_resLE π g π' g' sq V V' hV')
-  simp only [Scheme.Hom.appTop, Scheme.Hom.resLE_app_top] at hP
-  have hQ : IsPushout (π.appLE V (π ⁻¹ᵁ V) le_rfl) (g.appLE V V' hV')
-      (g'.appLE (π ⁻¹ᵁ V) (π' ⁻¹ᵁ V') (preimage_le π g π' g' sq V V' hV')) (π'.appLE V' (π' ⁻¹ᵁ
-        V') le_rfl) :=
-    IsPushout.of_iso hP V.topIso (π ⁻¹ᵁ V).topIso V'.topIso (π' ⁻¹ᵁ V').topIso
-      (by simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id])
-      (by simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id])
-      (by simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id])
-      (by simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id])
-  rw [← Scheme.Hom.app_eq_appLE, ← Scheme.Hom.app_eq_appLE] at hQ
-  exact hQ
-
-end AlgebraicGeometry.NormSections.S4
-
-namespace AlgebraicGeometry
-
-export _root_.AlgebraicGeometry (Scheme.Hom.resLE_comp_ι Surjective Scheme.germToFunctionField
-  Scheme.Hom Scheme.germToFunctionField_injective Scheme.Hom.germ_stalkMap_apply IsFinite IsAffine
-  isPullback_morphismRestrict Spec IsIntegral Spec.map Scheme Scheme.Hom.appTop
-  functionField_isFractionRing_of_isAffineOpen Scheme.Hom.comp_appTop Flat
-  Scheme.Hom.preimage_mono IsFinite.finite_app Scheme.isoSpec_hom_naturality Scheme.Spec
-  Scheme.isBasis_affineOpens IsAffineOpen Scheme.Hom.resLE_comp_ι_assoc Scheme.Hom.app_eq_appLE
-  Scheme.Hom.resLE_eq_morphismRestrict Scheme.Hom.resLE_app_top Flat.generalizingMap
-  Scheme.Hom.comp_preimage IsAffineHom Scheme.existsUnique_germToFunctionField_eq_of_iSup_eq)
-
-namespace NormSections
-
-open _root_.AlgebraicGeometry
-
-
-theorem germ_map {Z : Scheme.{u}} [IsIntegral Z] {V V' : Z.Opens} (i : V' ⟶ V) [Nonempty V]
-  [Nonempty V']
-    (s : Γ(Z, V)) : Z.germToFunctionField V' (Z.presheaf.map i.op s) = Z.germToFunctionField V s
-      := by
-  change Z.presheaf.germ V' (genericPoint Z) _ (Z.presheaf.map i.op s) = Z.presheaf.germ V
-    (genericPoint Z) _ s
-  exact TopCat.Presheaf.germ_res_apply Z.presheaf i (genericPoint Z) (genericPoint_mem Z V') s
-
-theorem exists_isAffineOpen_le {Z : Scheme.{u}} (W : Z.Opens) [hW : Nonempty W] :
-    ∃ V : Z.Opens, IsAffineOpen V ∧ V ≤ W ∧ Nonempty V := by
-  obtain ⟨⟨z, hz⟩⟩ := hW
-  obtain ⟨U, hU, hzU, hUW⟩ := (Opens.isBasis_iff_nbhd.mp (Scheme.isBasis_affineOpens Z)) hz
-  exact ⟨U, hU, hUW, ⟨⟨z, hzU⟩⟩⟩
-
-theorem app_injective {X Y : Scheme.{u}} (π : X ⟶ Y) [IsIntegral X] [IsIntegral Y]
-    (hgen : π.base (genericPoint X) = genericPoint Y) (V : Y.Opens) [Nonempty V] :
-    Function.Injective (π.app V) := by
-  have := nonempty_preimage hgen V
-  intro a b h
-  apply Scheme.germToFunctionField_injective Y V
-  apply (fieldMap π hgen).injective
-  rw [← germ_app hgen V a, ← germ_app hgen V b]
-  exact congrArg _ h
-
-theorem germ_app_eq_norm_of_isPullback
-    {X Y X' Y' : Scheme.{u}} (π : X ⟶ Y) (g : Y' ⟶ Y) (π' : X' ⟶ Y') (g' : X' ⟶ X) (sq :
-      IsPullback g' π' π g)
-    [IsFinite π] [Surjective π] [IsIntegral X] [IsIntegral Y] [Flat g] [IsIntegral X'] [IsIntegral
-      Y']
-    [IsFinite π'] [Surjective π']
-    (W : Y.Opens) [Nonempty W] [Nonempty (g ⁻¹ᵁ W)] [Nonempty (π ⁻¹ᵁ W)] [Nonempty (π' ⁻¹ᵁ (g ⁻¹ᵁ
-      W))]
-    (a : Γ(X, π ⁻¹ᵁ W)) (t : Γ(Y, W))
-    (ht : letI := (fieldMap π (base_genericPoint_eq_of_surjective π)).toAlgebra
-      Y.germToFunctionField W t = Algebra.norm Y.functionField (X.germToFunctionField (π ⁻¹ᵁ W)
-        a)) :
-    letI := (fieldMap π' (base_genericPoint_eq_of_surjective π')).toAlgebra
-    Y'.germToFunctionField (g ⁻¹ᵁ W) (g.app W t) =
-      Algebra.norm Y'.functionField (X'.germToFunctionField (π' ⁻¹ᵁ (g ⁻¹ᵁ W))
-        (X'.presheaf.map (eqToHom (show π' ⁻¹ᵁ (g ⁻¹ᵁ W) = g' ⁻¹ᵁ (π ⁻¹ᵁ W) by
-          rw [← Scheme.Hom.comp_preimage, ← Scheme.Hom.comp_preimage, sq.w])).op ((g'.app (π ⁻¹ᵁ
-            W)).hom a))) := by
-  have hπ := base_genericPoint_eq_of_surjective π
-  have hπ' := base_genericPoint_eq_of_surjective π'
-  have hg := base_genericPoint_eq_of_flat g
-  have : Flat g' := MorphismProperty.of_isPullback (P := @Flat) sq.flip inferInstance
-  have hg' := base_genericPoint_eq_of_flat g'
-  let algKL : Algebra Y.functionField X.functionField := (fieldMap π hπ).toAlgebra
-  let algK'L' : Algebra Y'.functionField X'.functionField := (fieldMap π' hπ').toAlgebra
-  have : Nonempty (g' ⁻¹ᵁ (π ⁻¹ᵁ W)) := nonempty_preimage hg' _
-  rw [germ_app hg W t, ht, germ_map, germ_app hg' (π ⁻¹ᵁ W) a]
-  change fieldMap g hg (Algebra.norm Y.functionField (X.germToFunctionField (π ⁻¹ᵁ W) a)) =
-    Algebra.norm Y'.functionField (fieldMap g' hg' (X.germToFunctionField (π ⁻¹ᵁ W) a))
-  obtain ⟨V, hVaff, hVW, hVne⟩ := exists_isAffineOpen_le W
-  have := hVne
-  have : Nonempty (g ⁻¹ᵁ V) := nonempty_preimage hg V
-  obtain ⟨V', hV'aff, hV'le, hV'ne⟩ := exists_isAffineOpen_le (g ⁻¹ᵁ V)
-  have := hV'ne
-  have : Nonempty (π ⁻¹ᵁ V) := nonempty_preimage hπ V
-  have : Nonempty (π' ⁻¹ᵁ V') := nonempty_preimage hπ' V'
-  have : Nonempty (g' ⁻¹ᵁ (π ⁻¹ᵁ V)) := nonempty_preimage hg' _
-  rw [← germ_res (π.preimage_mono hVW) a]
-  set b := X.presheaf.map (homOfLE (π.preimage_mono hVW)).op a with hb
-  have hle := S4.preimage_le π g π' g' sq V V' hV'le
-  let iAB : Algebra Γ(Y, V) Γ(X, π ⁻¹ᵁ V) := (π.app V).hom.toAlgebra
-  let iAA' : Algebra Γ(Y, V) Γ(Y', V') := (g.appLE V V' hV'le).hom.toAlgebra
-  let iA'B' : Algebra Γ(Y', V') Γ(X', π' ⁻¹ᵁ V') := (π'.app V').hom.toAlgebra
-  let iBB' : Algebra Γ(X, π ⁻¹ᵁ V) Γ(X', π' ⁻¹ᵁ V') := (g'.appLE (π ⁻¹ᵁ V) (π' ⁻¹ᵁ V')
-    hle).hom.toAlgebra
-  let iAB' : Algebra Γ(Y, V) Γ(X', π' ⁻¹ᵁ V') := ((π'.app V').hom.comp (g.appLE V V'
-    hV'le).hom).toAlgebra
-  have : IsScalarTower Γ(Y, V) Γ(Y', V') Γ(X', π' ⁻¹ᵁ V') := IsScalarTower.of_algebraMap_eq (fun _
-    => rfl)
-  have hP := S4.isPushout_app π g π' g' sq V hVaff V' hV'aff hV'le
-  have : IsScalarTower Γ(Y, V) Γ(X, π ⁻¹ᵁ V) Γ(X', π' ⁻¹ᵁ V') := by
-    refine IsScalarTower.of_algebraMap_eq (fun x => ?_)
-    have h := CategoryTheory.ConcreteCategory.congr_hom hP.w x
-    rw [CategoryTheory.ConcreteCategory.comp_apply, CategoryTheory.ConcreteCategory.comp_apply] at h
-    exact h.symm
-  have : Algebra.IsPushout Γ(Y, V) Γ(X, π ⁻¹ᵁ V) Γ(Y', V') Γ(X', π' ⁻¹ᵁ V') :=
-    CommRingCat.isPushout_iff_isPushout.mp hP
-  have : Module.Finite Γ(Y, V) Γ(X, π ⁻¹ᵁ V) := RingHom.finite_algebraMap.mp (IsFinite.finite_app
-    π V hVaff)
-  have hAB : Function.Injective (algebraMap Γ(Y, V) Γ(X, π ⁻¹ᵁ V)) := app_injective π hπ V
-  have hA'B' : Function.Injective (algebraMap Γ(Y', V') Γ(X', π' ⁻¹ᵁ V')) := app_injective π' hπ' V'
-  let algAL : Algebra Γ(Y, V) X.functionField :=
-    ((X.germToFunctionField (π ⁻¹ᵁ V)).hom.comp (π.app V).hom).toAlgebra
-  have : IsScalarTower Γ(Y, V) Γ(X, π ⁻¹ᵁ V) X.functionField := IsScalarTower.of_algebraMap_eq
-    (fun _ => rfl)
-  have : IsScalarTower Γ(Y, V) Y.functionField X.functionField := by
-    refine IsScalarTower.of_algebraMap_eq (fun x => ?_)
-    change (X.germToFunctionField (π ⁻¹ᵁ V)) (π.app V x) = fieldMap π hπ (Y.germToFunctionField V x)
-    exact germ_app hπ V x
-  let algA'L' : Algebra Γ(Y', V') X'.functionField :=
-    ((X'.germToFunctionField (π' ⁻¹ᵁ V')).hom.comp (π'.app V').hom).toAlgebra
-  have : IsScalarTower Γ(Y', V') Γ(X', π' ⁻¹ᵁ V') X'.functionField :=
-    IsScalarTower.of_algebraMap_eq (fun _ => rfl)
-  have : IsScalarTower Γ(Y', V') Y'.functionField X'.functionField := by
-    refine IsScalarTower.of_algebraMap_eq (fun x => ?_)
-    change (X'.germToFunctionField (π' ⁻¹ᵁ V')) (π'.app V' x) = fieldMap π' hπ'
-      (Y'.germToFunctionField V' x)
-    exact germ_app hπ' V' x
-  have : IsFractionRing Γ(Y, V) Y.functionField := functionField_isFractionRing_of_isAffineOpen Y
-    V hVaff
-  have : IsFractionRing Γ(X, π ⁻¹ᵁ V) X.functionField :=
-    functionField_isFractionRing_of_isAffineOpen X _ (hVaff.preimage π)
-  have : IsFractionRing Γ(Y', V') Y'.functionField := functionField_isFractionRing_of_isAffineOpen
-    Y' V' hV'aff
-  have : IsFractionRing Γ(X', π' ⁻¹ᵁ V') X'.functionField :=
-    functionField_isFractionRing_of_isAffineOpen X' _ (hV'aff.preimage π')
-  have hφ : (fieldMap g hg).comp (algebraMap Γ(Y, V) Y.functionField) =
-      (algebraMap Γ(Y', V') Y'.functionField).comp (algebraMap Γ(Y, V) Γ(Y', V')) := by
-    ext x
-    change fieldMap g hg (Y.germToFunctionField V x) =
-      Y'.germToFunctionField V' (Y'.presheaf.map (homOfLE hV'le).op (g.app V x))
-    rw [← germ_app hg V x, germ_res]
-  have hd := Algebra.norm_algebraMap_eq_of_isPushout_of_isFractionRing
-    (A := Γ(Y, V)) (B := Γ(X, π ⁻¹ᵁ V)) (A' := Γ(Y', V')) (B' := Γ(X', π' ⁻¹ᵁ V')) hAB hA'B'
-    Y.functionField X.functionField Y'.functionField X'.functionField (fieldMap g hg) hφ b
-  have eB : algebraMap Γ(X', π' ⁻¹ᵁ V') X'.functionField (algebraMap Γ(X, π ⁻¹ᵁ V) Γ(X', π' ⁻¹ᵁ
-    V') b) =
-      fieldMap g' hg' (X.germToFunctionField (π ⁻¹ᵁ V) b) := by
-    change X'.germToFunctionField (π' ⁻¹ᵁ V')
-      (X'.presheaf.map (homOfLE hle).op (g'.app (π ⁻¹ᵁ V) b)) = _
-    rw [germ_res, germ_app hg']
-  rw [eB] at hd
-  exact hd
-
-end AlgebraicGeometry.NormSections
-
-namespace AlgebraicGeometry
-
-export _root_.AlgebraicGeometry (Scheme.Hom.resLE_comp_ι Surjective Scheme.germToFunctionField
-  Scheme.Hom Scheme.germToFunctionField_injective Scheme.Hom.germ_stalkMap_apply IsFinite IsAffine
-  isPullback_morphismRestrict Spec IsIntegral Spec.map Scheme Scheme.Hom.appTop
-  functionField_isFractionRing_of_isAffineOpen Scheme.Hom.comp_appTop Flat
-  Scheme.Hom.preimage_mono IsFinite.finite_app Scheme.isoSpec_hom_naturality Scheme.Spec
-  Scheme.isBasis_affineOpens IsAffineOpen Scheme.Hom.resLE_comp_ι_assoc Scheme.Hom.app_eq_appLE
-  Scheme.Hom.resLE_eq_morphismRestrict Scheme.Hom.resLE_app_top Flat.generalizingMap
-  Scheme.Hom.comp_preimage IsAffineHom Scheme.existsUnique_germToFunctionField_eq_of_iSup_eq)
-
-namespace NormSections
-
-open _root_.AlgebraicGeometry
-
-
-variable {X Y : Scheme.{u}}
-
-section normGerm
-
-variable (π : X ⟶ Y) [IsIntegral X] [IsIntegral Y]
-
-/-- The field norm of the generic-point germ of a section. -/
-noncomputable def normGerm (hgen : π.base (genericPoint X) = genericPoint Y) (W : Y.Opens)
-  [Nonempty W]
-    (a : Γ(X, π ⁻¹ᵁ W)) : Y.functionField :=
-  letI := (fieldMap π hgen).toAlgebra
-  haveI := nonempty_preimage hgen W
-  Algebra.norm Y.functionField (X.germToFunctionField (π ⁻¹ᵁ W) a)
-
-variable {π}
-
-theorem normGerm_def (hgen : π.base (genericPoint X) = genericPoint Y) (W : Y.Opens) [Nonempty W]
-    [Nonempty (π ⁻¹ᵁ W)] (a : Γ(X, π ⁻¹ᵁ W)) :
-    normGerm π hgen W a =
-      letI := (fieldMap π hgen).toAlgebra
-      Algebra.norm Y.functionField (X.germToFunctionField (π ⁻¹ᵁ W) a) := rfl
-
-theorem normGerm_one (hgen : π.base (genericPoint X) = genericPoint Y) (W : Y.Opens) [Nonempty W] :
-    normGerm π hgen W 1 = 1 := by
-  have := nonempty_preimage hgen W
-  rw [normGerm_def, map_one, map_one]
-
-theorem normGerm_mul (hgen : π.base (genericPoint X) = genericPoint Y) (W : Y.Opens) [Nonempty W]
-    (a b : Γ(X, π ⁻¹ᵁ W)) : normGerm π hgen W (a * b) = normGerm π hgen W a * normGerm π hgen W b
-      := by
-  have := nonempty_preimage hgen W
-  rw [normGerm_def, normGerm_def, normGerm_def, map_mul, map_mul]
-
-theorem normGerm_res (hgen : π.base (genericPoint X) = genericPoint Y) {W W' : Y.Opens} (h : W' ≤
-  W) [Nonempty W]
-    [Nonempty W'] (a : Γ(X, π ⁻¹ᵁ W)) :
-    normGerm π hgen W' (X.presheaf.map (homOfLE (π.preimage_mono h)).op a) = normGerm π hgen W a
-      := by
-  have := nonempty_preimage hgen W
-  have := nonempty_preimage hgen W'
-  rw [normGerm_def, normGerm_def, germ_res]
-
-end normGerm
-
-open Classical in
-/-- A section with the prescribed norm germ when one exists, and the unit section otherwise. -/
-noncomputable def Nf ⦃X Y : Scheme.{u}⦄ (π : X ⟶ Y) (W : Y.Opens) (a : Γ(X, π ⁻¹ᵁ W)) : Γ(Y, W) :=
-  if h : ∃ s : Γ(Y, W), ∃ (_hX : IsIntegral X) (_hY : IsIntegral Y) (_hW : Nonempty W)
-      (hgen : π.base (genericPoint X) = genericPoint Y), Y.germToFunctionField W s = normGerm π
-        hgen W a
-  then h.choose else 1
-
-theorem germ_Nf {π : X ⟶ Y} [IsIntegral X] [IsIntegral Y] (hgen : π.base (genericPoint X) =
-  genericPoint Y)
-    (W : Y.Opens) [Nonempty W] (a : Γ(X, π ⁻¹ᵁ W)) (hex : ∃ s : Γ(Y, W), Y.germToFunctionField W s
-      = normGerm π hgen W a) :
-    Y.germToFunctionField W (Nf π W a) = normGerm π hgen W a := by
-  have h : ∃ s : Γ(Y, W), ∃ (hX : IsIntegral X) (hY : IsIntegral Y) (hW : Nonempty W)
-      (hgen : π.base (genericPoint X) = genericPoint Y), Y.germToFunctionField W s = normGerm π
-        hgen W a := by
-    obtain ⟨s, hs⟩ := hex
-    exact ⟨s, inferInstance, inferInstance, inferInstance, hgen, hs⟩
-  rw [Nf, dite_eq_left h]
-  obtain ⟨_, _, _, _, hs⟩ := h.choose_spec
-  exact hs
-
-section Existence
-
-variable (π : X ⟶ Y) [IsIntegral X] [IsIntegral Y] [IsFinite π] [Surjective π]
-
-theorem exists_germ_eq_normGerm_of_isAffineOpen (V : Y.Opens) (hV : IsAffineOpen V) [Nonempty V]
-    (hic : IsIntegrallyClosed Γ(Y, V)) (b : Γ(X, π ⁻¹ᵁ V)) :
-    ∃ s : Γ(Y, V), Y.germToFunctionField V s = normGerm π (base_genericPoint_eq_of_surjective π) V
-      b := by
-  have hgen := base_genericPoint_eq_of_surjective π
-  have : Nonempty (π ⁻¹ᵁ V) := nonempty_preimage hgen V
-  let : Algebra Y.functionField X.functionField := (fieldMap π hgen).toAlgebra
-  let algAB : Algebra Γ(Y, V) Γ(X, π ⁻¹ᵁ V) := (π.app V).hom.toAlgebra
-  let algAL : Algebra Γ(Y, V) X.functionField :=
-    ((X.germToFunctionField (π ⁻¹ᵁ V)).hom.comp (π.app V).hom).toAlgebra
-  have : IsScalarTower Γ(Y, V) Γ(X, π ⁻¹ᵁ V) X.functionField :=
-    IsScalarTower.of_algebraMap_eq (fun _ => rfl)
-  have : IsScalarTower Γ(Y, V) Y.functionField X.functionField := by
-    refine IsScalarTower.of_algebraMap_eq (fun a => ?_)
-    change (X.germToFunctionField (π ⁻¹ᵁ V)) (π.app V a) = fieldMap π hgen (Y.germToFunctionField
-      V a)
-    exact germ_app hgen V a
-  have : Module.Finite Γ(Y, V) Γ(X, π ⁻¹ᵁ V) :=
-    RingHom.finite_algebraMap.mp (IsFinite.finite_app π V hV)
-  have : Algebra.IsIntegral Γ(Y, V) Γ(X, π ⁻¹ᵁ V) := Algebra.IsIntegral.of_finite _ _
-  have : IsFractionRing Γ(Y, V) Y.functionField := functionField_isFractionRing_of_isAffineOpen Y
-    V hV
-  obtain ⟨N, hN⟩ := Algebra.exists_monoidHom_algebraMap_eq_norm_of_isIntegrallyClosed
-    (A := Γ(Y, V)) (B := Γ(X, π ⁻¹ᵁ V)) Y.functionField X.functionField
-  exact ⟨N b, hN b⟩
-
-theorem exists_germ_eq_normGerm (hic : ∀ U : Y.Opens, IsAffineOpen U → IsIntegrallyClosed Γ(Y, U))
-    (W : Y.Opens) [Nonempty W] (a : Γ(X, π ⁻¹ᵁ W)) :
-    ∃ s : Γ(Y, W), Y.germToFunctionField W s = normGerm π (base_genericPoint_eq_of_surjective π) W
-      a := by
-  have hgen := base_genericPoint_eq_of_surjective π
-  let ι : Type u := {V : Y.Opens // IsAffineOpen V ∧ V ≤ W ∧ Nonempty V}
-  let V : ι → Y.Opens := fun i => i.1
-  have hVi : ∀ i, Nonempty (V i) := fun i => i.2.2.2
-  have hcov : iSup V = W := by
-    apply le_antisymm (iSup_le fun i => i.2.2.1)
-    intro y hy
-    obtain ⟨U, hU, hyU, hUW⟩ := (Opens.isBasis_iff_nbhd.mp (Scheme.isBasis_affineOpens Y)) hy
-    exact Opens.mem_iSup.mpr ⟨⟨U, hU, hUW, ⟨⟨y, hyU⟩⟩⟩, hyU⟩
-  have hs : ∀ i, ∃ s : Γ(Y, V i), Y.germToFunctionField (V i) s = normGerm π hgen W a := by
-    intro i
-    obtain ⟨s, hs⟩ := exists_germ_eq_normGerm_of_isAffineOpen π (V i) i.2.1 (hic _ i.2.1)
-      (X.presheaf.map (homOfLE (π.preimage_mono i.2.2.1)).op a)
-    exact ⟨s, by rw [hs, normGerm_res hgen i.2.2.1]⟩
-  choose s hs using hs
-  obtain ⟨t, ⟨ht, -⟩, -⟩ := Scheme.existsUnique_germToFunctionField_eq_of_iSup_eq V W hcov
-    (normGerm π hgen W a) s hs
-  exact ⟨t, ht⟩
-
-end Existence
-
-section Affine
-
-variable (π : X ⟶ Y) [IsIntegral X] [IsIntegral Y] [IsFinite π] [Surjective π]
-
-omit [Surjective π] in
-theorem isLocalization_functionField (W : Y.Opens) (hW : IsAffineOpen W) [Nonempty W] [Nonempty (π
-  ⁻¹ᵁ W)]
-    (hinj : Function.Injective (π.app W)) :
-    let := (π.app W).hom.toAlgebra
-    IsLocalization (Algebra.algebraMapSubmonoid Γ(X, π ⁻¹ᵁ W) (nonZeroDivisors Γ(Y, W)))
-      X.functionField := by
-  let algAB : Algebra Γ(Y, W) Γ(X, π ⁻¹ᵁ W) := (π.app W).hom.toAlgebra
-  replace hinj : Function.Injective (algebraMap Γ(Y, W) Γ(X, π ⁻¹ᵁ W)) := hinj
-  have hW' : IsAffineOpen (π ⁻¹ᵁ W) := hW.preimage π
-  have : IsFractionRing Γ(X, π ⁻¹ᵁ W) X.functionField :=
-    functionField_isFractionRing_of_isAffineOpen X _ hW'
-  have : Module.Finite Γ(Y, W) Γ(X, π ⁻¹ᵁ W) :=
-    RingHom.finite_algebraMap.mp (IsFinite.finite_app π W hW)
-  have : Algebra.IsIntegral Γ(Y, W) Γ(X, π ⁻¹ᵁ W) := Algebra.IsIntegral.of_finite _ _
-  have : Algebra.IsAlgebraic Γ(Y, W) Γ(X, π ⁻¹ᵁ W) := Algebra.IsIntegral.isAlgebraic
-  refine (IsLocalization.iff_of_le_of_exists_dvd
-    (Algebra.algebraMapSubmonoid Γ(X, π ⁻¹ᵁ W) (nonZeroDivisors Γ(Y, W))) (nonZeroDivisors Γ(X, π
-      ⁻¹ᵁ W))
-    ?_ ?_).mpr inferInstance
-  · rintro _ ⟨r, hr, rfl⟩
-    apply mem_nonZeroDivisors_of_ne_zero
-    rw [map_ne_zero_iff _ hinj]
-    exact nonZeroDivisors.ne_zero hr
-  · intro n hn
-    obtain ⟨r, hr, hdvd⟩ := (Algebra.IsAlgebraic.isAlgebraic (R := Γ(Y, W)) n).exists_ne_zero_dvd hn
-    exact ⟨algebraMap _ _ r, ⟨r, mem_nonZeroDivisors_of_ne_zero hr, rfl⟩, hdvd⟩
-
-theorem germ_norm_eq_normGerm (W : Y.Opens) (hW : IsAffineOpen W) [Nonempty W]
-    (hfree : letI := (π.app W).hom.toAlgebra; Module.Free Γ(Y, W) Γ(X, π ⁻¹ᵁ W))
-    (hfin : letI := (π.app W).hom.toAlgebra; Module.Finite Γ(Y, W) Γ(X, π ⁻¹ᵁ W)) (a : Γ(X, π ⁻¹ᵁ
-      W)) :
-    letI := (π.app W).hom.toAlgebra
-    Y.germToFunctionField W (Algebra.norm Γ(Y, W) a) = normGerm π
-      (base_genericPoint_eq_of_surjective π) W a := by
-  have hgen := base_genericPoint_eq_of_surjective π
-  have : Nonempty (π ⁻¹ᵁ W) := nonempty_preimage hgen W
-  let algAB : Algebra Γ(Y, W) Γ(X, π ⁻¹ᵁ W) := (π.app W).hom.toAlgebra
-  have := hfree
-  have := hfin
-  have hinj : Function.Injective (π.app W) := FaithfulSMul.algebraMap_injective Γ(Y, W) Γ(X, π ⁻¹ᵁ
-    W)
-  let : Algebra Y.functionField X.functionField := (fieldMap π hgen).toAlgebra
-  let algAL : Algebra Γ(Y, W) X.functionField :=
-    ((X.germToFunctionField (π ⁻¹ᵁ W)).hom.comp (π.app W).hom).toAlgebra
-  have : IsScalarTower Γ(Y, W) Γ(X, π ⁻¹ᵁ W) X.functionField :=
-    IsScalarTower.of_algebraMap_eq (fun _ => rfl)
-  have : IsScalarTower Γ(Y, W) Y.functionField X.functionField := by
-    refine IsScalarTower.of_algebraMap_eq (fun a => ?_)
-    change (X.germToFunctionField (π ⁻¹ᵁ W)) (π.app W a) = fieldMap π hgen (Y.germToFunctionField
-      W a)
-    exact germ_app hgen W a
-  have : IsFractionRing Γ(Y, W) Y.functionField := functionField_isFractionRing_of_isAffineOpen Y
-    W hW
-  have := isLocalization_functionField π W hW hinj
-  rw [normGerm_def]
-  exact (Algebra.norm_localization Γ(Y, W) (nonZeroDivisors Γ(Y, W)) (Rₘ := Y.functionField)
-    (Sₘ := X.functionField) a).symm
-
-end Affine
-
-end AlgebraicGeometry.NormSections
-
-end AlgebraicCurves.Geometry.Schemes.Proofs.NormGerms
-
-section
-universe u
-open _root_.CategoryTheory
-open _root_.AlgebraicGeometry
-open _root_.TopologicalSpace
-open _root_.Opposite
-open _root_.AlgebraicCurves.Geometry.Schemes.Proofs.NormGerms
-open _root_.AlgebraicCurves.Geometry.Schemes.Proofs.NormGerms.AlgebraicGeometry.NormSections
-namespace AlgebraicGeometry
+namespace RegularNorm
+
+variable {X Y X' Y' : Scheme.{u}}
+
+private theorem test [IsIntegral Y] (U : Y.Opens) {a b : Γ(Y, U)}
+    (eq : ∀ [Nonempty U], Y.germToFunctionField U a = Y.germToFunctionField U b) :
+    a = b := by
+  apply TopCat.Presheaf.section_ext Y.sheaf U a b
+  intro y hy
+  let : Nonempty U := ⟨⟨y, hy⟩⟩
+  exact congrArg (Y.presheaf.germ U y hy) (Y.germToFunctionField_injective U eq)
+
+private theorem generic [IsIntegral Y] (U : Y.Opens) [h : Nonempty U] :
+    genericPoint Y ∈ U := by
+  obtain ⟨y⟩ := h
+  exact ((genericPoint_spec Y).mem_open_set_iff U.isOpen).mpr ⟨y.val, trivial, y.property⟩
+
+private theorem restriction_germ [IsIntegral Y] {U V : Y.Opens} [Nonempty U] [Nonempty V]
+    (i : V ⟶ U) (a : Γ(Y, U)) :
+    Y.germToFunctionField V (Y.presheaf.map i.op a) = Y.germToFunctionField U a :=
+  Y.presheaf.germ_res_apply i _ (generic V) a
+
+private theorem back {U : Y.Opens} {V : X.Opens} [h : Nonempty V]
+    (f : X ⟶ Y) (i : V ≤ f ⁻¹ᵁ U) : Nonempty U := by
+  obtain ⟨x⟩ := h
+  exact ⟨⟨f x.val, i x.property⟩⟩
+
+private theorem dominant [IsIntegral Y] [IsIntegral X] (g : X ⟶ Y) [Flat g] :
+    DenseRange g := by
+  rw [denseRange_iff_closure_range, ← Set.univ_subset_iff, ← genericPoint_closure Y]
+  apply closure_mono
+  obtain ⟨x, _, hx⟩ := Flat.generalizingMap g
+    ((genericPoint_spec Y).specializes (Set.mem_univ (g (genericPoint X))))
+  exact Set.singleton_subset_iff.mpr ⟨x, hx⟩
+
+private theorem chart_nonempty (f : X ⟶ Y) [Surjective f] (V : Y.Opens) [hv : Nonempty V] :
+    Nonempty (f ⁻¹ᵁ V) := by
+  obtain ⟨⟨y, hy⟩⟩ := hv
+  obtain ⟨x, rfl⟩ := f.surjective y
+  exact ⟨⟨x, hy⟩⟩
+
+private theorem field_app [IsIntegral Y] [IsIntegral X] (g : X ⟶ Y)
+    (d : DenseRange g) (U : Y.Opens) (V : X.Opens) [Nonempty U] [Nonempty V]
+    (h : V ≤ g ⁻¹ᵁ U) (s : Γ(Y, U)) :
+    g.denseFieldMap d (Y.germToFunctionField U s) =
+      X.germToFunctionField V (g.appLE U V h s) := by
+  let : Nonempty (g ⁻¹ᵁ U) := ⟨⟨_, h (generic V)⟩⟩
+  exact (DFunLike.congr_fun (g.functionFieldMap_comp_germToFunctionField d U) s).trans
+    (restriction_germ (homOfLE h) (g.app U s)).symm
+
+variable [IsIntegral X] [IsIntegral Y] (f : X ⟶ Y) [Surjective f]
+
+private def determinant : X.functionField →* Y.functionField :=
+  let : Algebra Y.functionField X.functionField :=
+    (f.denseFieldMap f.surjective.denseRange).toAlgebra
+  Algebra.norm Y.functionField
+
+private theorem faithful (U : Y.Opens) [Nonempty U] [Nonempty (f ⁻¹ᵁ U)] :
+    Function.Injective (f.app U).hom := by
+  intro a b eq
+  apply Y.germToFunctionField_injective U
+  apply (f.denseFieldMap f.surjective.denseRange).injective
+  exact (DFunLike.congr_fun (f.functionFieldMap_comp_germToFunctionField
+    f.surjective.denseRange U) a).trans ((congrArg (X.germToFunctionField _) eq).trans
+      (DFunLike.congr_fun (f.functionFieldMap_comp_germToFunctionField
+        f.surjective.denseRange U) b).symm)
+
+private theorem tower (U : Y.Opens) [Nonempty U] [Nonempty (f ⁻¹ᵁ U)] :
+    let : Algebra Y.functionField X.functionField :=
+      (f.denseFieldMap f.surjective.denseRange).toAlgebra
+    let : Algebra Γ(Y, U) X.functionField := Algebra.compHom X.functionField (f.app U).hom
+    IsScalarTower Γ(Y, U) Y.functionField X.functionField := by
+  intro algF algU
+  exact IsScalarTower.of_algebraMap_eq' (f.functionFieldMap_comp_germToFunctionField
+    f.surjective.denseRange U).symm
+
+variable [IsFinite f]
+
+private theorem on_affine (U : Y.Opens) (hu : IsAffineOpen U)
+    [Nonempty U] [Nonempty (f ⁻¹ᵁ U)] [IsIntegrallyClosed Γ(Y, U)] (s : Γ(X, f ⁻¹ᵁ U)) :
+    ∃ a : Γ(Y, U), Y.germToFunctionField U a =
+      determinant f (X.germToFunctionField (f ⁻¹ᵁ U) s) := by
+  let : Algebra Γ(Y, U) Γ(X, f ⁻¹ᵁ U) := (f.app U).hom.toAlgebra
+  let : Algebra Y.functionField X.functionField :=
+    (f.denseFieldMap f.surjective.denseRange).toAlgebra
+  let : Algebra Γ(Y, U) X.functionField := Algebra.compHom X.functionField (f.app U).hom
+  have : IsScalarTower Γ(Y, U) Γ(X, f ⁻¹ᵁ U) X.functionField := IsScalarTower.of_algebraMap_eq' rfl
+  have : IsScalarTower Γ(Y, U) Y.functionField X.functionField := tower f U
+  have : IsFractionRing Γ(Y, U) Y.functionField :=
+    functionField_isFractionRing_of_isAffineOpen Y U hu
+  have : Module.Finite Γ(Y, U) Γ(X, f ⁻¹ᵁ U) :=
+    RingHom.finite_algebraMap.mp (IsFinite.finite_app f U hu)
+  have : Algebra.IsIntegral Γ(Y, U) Γ(X, f ⁻¹ᵁ U) := Algebra.IsIntegral.of_finite _ _
+  obtain ⟨n, spec⟩ := Algebra.exists_monoidHom_algebraMap_eq_norm_of_isIntegrallyClosed
+    (A := Γ(Y, U)) (B := Γ(X, f ⁻¹ᵁ U)) Y.functionField X.functionField
+  exact ⟨n s, spec s⟩
+
+private def value {P Q : Scheme.{u}} (p : P ⟶ Q) (W : Q.Opens) (s : Γ(P, p ⁻¹ᵁ W)) :
+    Γ(Q, W) :=
+  Classical.epsilon fun a =>
+    ∀ [IsIntegral P] [IsIntegral Q] [Surjective p] [Nonempty W] [Nonempty (p ⁻¹ᵁ W)],
+      Q.germToFunctionField W a = determinant p (P.germToFunctionField (p ⁻¹ᵁ W) s)
+
+private theorem regular (normal : ∀ U : Y.Opens, IsAffineOpen U → IsIntegrallyClosed Γ(Y, U))
+    (W : Y.Opens) [Nonempty W] [Nonempty (f ⁻¹ᵁ W)] (s : Γ(X, f ⁻¹ᵁ W)) :
+    Y.germToFunctionField W (value f W s) =
+      determinant f (X.germToFunctionField (f ⁻¹ᵁ W) s) := by
+  obtain ⟨a, ha⟩ := exists_germToFunctionField_eq_of_forall_mem_range Y W
+    (determinant f (X.germToFunctionField (f ⁻¹ᵁ W) s)) fun y => by
+      obtain ⟨U, hu, hy, sub⟩ := exists_isAffineOpen_mem_and_subset y.property
+      let : Nonempty U := ⟨⟨_, hy⟩⟩
+      let : Nonempty (f ⁻¹ᵁ U) := chart_nonempty f U
+      have : IsIntegrallyClosed Γ(Y, U) := normal U hu
+      let i := homOfLE (f.preimage_mono sub)
+      obtain ⟨t, ht⟩ := on_affine f U hu (X.presheaf.map i.op s)
+      rw [restriction_germ] at ht
+      exact ⟨Y.presheaf.germ U y hy t, (Y.algebraMap_germ_eq_germToFunctionField hy t).trans ht⟩
+  have witness : ∃ a : Γ(Y, W),
+    ∀ [IsIntegral X] [IsIntegral Y] [Surjective f] [Nonempty W] [Nonempty (f ⁻¹ᵁ W)],
+      Y.germToFunctionField W a = determinant f (X.germToFunctionField (f ⁻¹ᵁ W) s) :=
+    ⟨a, by intros; exact ha⟩
+  exact Classical.epsilon_spec witness
+
+
+private theorem compare [IsIntegral X'] [IsIntegral Y']
+    (g : Y' ⟶ Y) (p : X' ⟶ Y') (j : X' ⟶ X)
+    (sq : IsPullback j p f g) [Flat g] [Flat j] [IsFinite p] [Surjective p]
+    (U : Y.Opens) (V : Y'.Opens) (hu : IsAffineOpen U) (hv : IsAffineOpen V)
+    [Nonempty U] [Nonempty V] [Nonempty (f ⁻¹ᵁ U)]
+    (sub : V ≤ g ⁻¹ᵁ U) (s : Γ(X, f ⁻¹ᵁ U)) :
+    g.denseFieldMap (dominant g)
+        (determinant f (X.germToFunctionField (f ⁻¹ᵁ U) s)) =
+      determinant p (j.denseFieldMap (dominant j)
+        (X.germToFunctionField (f ⁻¹ᵁ U) s)) := by
+  let : Nonempty (p ⁻¹ᵁ V) := chart_nonempty p V
+  have incl : p ⁻¹ᵁ V ≤ j ⁻¹ᵁ (f ⁻¹ᵁ U) := by
+    rw [← Scheme.Hom.comp_preimage, sq.w, Scheme.Hom.comp_preimage]
+    exact p.preimage_mono sub
+  have push := isPushout_appLE_of_isPullback sq hu (hu.preimage f) le_rfl hv sub
+    (inf_eq_right.mpr incl).symm
+  rw [Scheme.Hom.appLE_eq_app, Scheme.Hom.appLE_eq_app p] at push
+  let : Algebra Γ(Y, U) Γ(X, f ⁻¹ᵁ U) := (f.app U).hom.toAlgebra
+  let : Algebra Γ(Y', V) Γ(X', p ⁻¹ᵁ V) := (p.app V).hom.toAlgebra
+  let : Algebra Γ(Y, U) Γ(Y', V) := (g.appLE U V sub).hom.toAlgebra
+  let : Algebra Γ(X, f ⁻¹ᵁ U) Γ(X', p ⁻¹ᵁ V) :=
+    (j.appLE (f ⁻¹ᵁ U) (p ⁻¹ᵁ V) incl).hom.toAlgebra
+  let : Algebra Γ(Y, U) Γ(X', p ⁻¹ᵁ V) :=
+    Algebra.compHom Γ(X', p ⁻¹ᵁ V) (g.appLE U V sub).hom
+  have : IsScalarTower Γ(Y, U) Γ(Y', V) Γ(X', p ⁻¹ᵁ V) := IsScalarTower.of_algebraMap_eq' rfl
+  have : IsScalarTower Γ(Y, U) Γ(X, f ⁻¹ᵁ U) Γ(X', p ⁻¹ᵁ V) :=
+    IsScalarTower.of_algebraMap_eq fun a => (ConcreteCategory.congr_hom push.w a).symm
+  have : Algebra.IsPushout Γ(Y, U) Γ(X, f ⁻¹ᵁ U) Γ(Y', V) Γ(X', p ⁻¹ᵁ V) :=
+    CommRingCat.isPushout_iff_isPushout.mp push
+  have : Module.Finite Γ(Y, U) Γ(X, f ⁻¹ᵁ U) :=
+    RingHom.finite_algebraMap.mp (IsFinite.finite_app f U hu)
+  let : Algebra Y.functionField X.functionField :=
+    (f.denseFieldMap f.surjective.denseRange).toAlgebra
+  let : Algebra Y'.functionField X'.functionField :=
+    (p.denseFieldMap p.surjective.denseRange).toAlgebra
+  let : Algebra Γ(Y, U) X.functionField := Algebra.compHom X.functionField (f.app U).hom
+  let : Algebra Γ(Y', V) X'.functionField := Algebra.compHom X'.functionField (p.app V).hom
+  have : IsScalarTower Γ(Y, U) Y.functionField X.functionField := tower f U
+  have : IsScalarTower Γ(Y', V) Y'.functionField X'.functionField := tower p V
+  have : IsScalarTower Γ(Y, U) Γ(X, f ⁻¹ᵁ U) X.functionField := IsScalarTower.of_algebraMap_eq' rfl
+  have : IsScalarTower Γ(Y', V) Γ(X', p ⁻¹ᵁ V) X'.functionField :=
+    IsScalarTower.of_algebraMap_eq' rfl
+  have : IsFractionRing Γ(Y, U) Y.functionField :=
+    functionField_isFractionRing_of_isAffineOpen Y U hu
+  have : IsFractionRing Γ(Y', V) Y'.functionField :=
+    functionField_isFractionRing_of_isAffineOpen Y' V hv
+  have : IsFractionRing Γ(X, f ⁻¹ᵁ U) X.functionField :=
+    functionField_isFractionRing_of_isAffineOpen X _ (hu.preimage f)
+  have : IsFractionRing Γ(X', p ⁻¹ᵁ V) X'.functionField :=
+    functionField_isFractionRing_of_isAffineOpen X' _ (hv.preimage p)
+  rw [field_app j (dominant j) _ _ incl]
+  exact Algebra.norm_algebraMap_eq_of_isPushout_of_isFractionRing
+    (A := Γ(Y, U)) (B := Γ(X, f ⁻¹ᵁ U)) (A' := Γ(Y', V)) (B' := Γ(X', p ⁻¹ᵁ V))
+    (faithful f U) (faithful p V) Y.functionField X.functionField Y'.functionField X'.functionField
+    (g.denseFieldMap (dominant g)) (RingHom.ext (field_app g (dominant g) U V sub)) s
+
+private theorem scalar (U : Y.Opens) (hu : IsAffineOpen U) [Nonempty U]
+    [Nonempty (f ⁻¹ᵁ U)] :
+    let : Algebra Γ(Y, U) Γ(X, f ⁻¹ᵁ U) := (f.app U).hom.toAlgebra
+    ∀ [Module.Free Γ(Y, U) Γ(X, f ⁻¹ᵁ U)] [Module.Finite Γ(Y, U) Γ(X, f ⁻¹ᵁ U)]
+      (s : Γ(X, f ⁻¹ᵁ U)), Y.germToFunctionField U (Algebra.norm Γ(Y, U) s) =
+        determinant f (X.germToFunctionField (f ⁻¹ᵁ U) s) := by
+  intro alg _ _ s
+  let : Algebra Y.functionField X.functionField :=
+    (f.denseFieldMap f.surjective.denseRange).toAlgebra
+  let : Algebra Γ(Y, U) X.functionField := Algebra.compHom X.functionField (f.app U).hom
+  have : IsScalarTower Γ(Y, U) Γ(X, f ⁻¹ᵁ U) X.functionField := IsScalarTower.of_algebraMap_eq' rfl
+  have : IsScalarTower Γ(Y, U) Y.functionField X.functionField := tower f U
+  have : IsFractionRing Γ(Y, U) Y.functionField :=
+    functionField_isFractionRing_of_isAffineOpen Y U hu
+  have : IsFractionRing Γ(X, f ⁻¹ᵁ U) X.functionField :=
+    functionField_isFractionRing_of_isAffineOpen X _ (hu.preimage f)
+  have : Algebra.IsIntegral Γ(Y, U) Γ(X, f ⁻¹ᵁ U) := Algebra.IsIntegral.of_finite _ _
+  have : Algebra.IsAlgebraic Γ(Y, U) Γ(X, f ⁻¹ᵁ U) := Algebra.IsIntegral.isAlgebraic
+  have : IsLocalization (Algebra.algebraMapSubmonoid Γ(X, f ⁻¹ᵁ U) (nonZeroDivisors Γ(Y, U)))
+      X.functionField := EtaleFundamentalGroups.fractionField_isLocalization_of_algebraic
+        Γ(Y, U) Γ(X, f ⁻¹ᵁ U) X.functionField (faithful f U)
+  have : Algebra.IsPushout Γ(Y, U) Y.functionField Γ(X, f ⁻¹ᵁ U) X.functionField :=
+    (Algebra.isPushout_of_isLocalization (nonZeroDivisors Γ(Y, U)) _ _ _).symm
+  exact Algebra.norm_pushout (K := Γ(Y, U)) (D := Y.functionField) (T := X.functionField) s
+
+end RegularNorm
+
+open RegularNorm
 
 theorem Scheme.exists_normSections_mul_map_eq_norm_of_isFinite_of_isIntegrallyClosed :
     ∃ Nf : ∀ ⦃X Y : Scheme.{u}⦄ (π : X ⟶ Y) (W : Y.Opens), Γ(X, π ⁻¹ᵁ W) → Γ(Y, W),
@@ -619,7 +257,7 @@ theorem Scheme.exists_normSections_mul_map_eq_norm_of_isFinite_of_isIntegrallyCl
           Nf π W' (X.presheaf.map (homOfLE (Scheme.Hom.preimage_mono π h)).op a) =
             Y.presheaf.map (homOfLE h).op (Nf π W a)) ∧
         (∀ (W : Y.Opens), IsAffineOpen W →
-          letI : Algebra Γ(Y, W) Γ(X, π ⁻¹ᵁ W) := (π.app W).hom.toAlgebra
+          let : Algebra Γ(Y, W) Γ(X, π ⁻¹ᵁ W) := (π.app W).hom.toAlgebra
           ∀ [Module.Free Γ(Y, W) Γ(X, π ⁻¹ᵁ W)] [Module.Finite Γ(Y, W) Γ(X, π ⁻¹ᵁ W)],
           ∀ a : Γ(X, π ⁻¹ᵁ W), Nf π W a = Algebra.norm Γ(Y, W) a) ∧
         (∀ ⦃X' Y' : Scheme.{u}⦄ (g : Y' ⟶ Y) (π' : X' ⟶ Y') (g' : X' ⟶ X) (sq : IsPullback g' π' π
@@ -631,55 +269,65 @@ theorem Scheme.exists_normSections_mul_map_eq_norm_of_isFinite_of_isIntegrallyCl
                 rw [← Scheme.Hom.comp_preimage, ← Scheme.Hom.comp_preimage, sq.w])).op
               ((g'.app (π ⁻¹ᵁ W)).hom a)) =
             (g.app W).hom (Nf π W a)) := by
-  refine ⟨Nf, ?_⟩
-  intro X Y π _ _ _ _ hic
-  have hgen := base_genericPoint_eq_of_surjective π
-  have key : ∀ (W : Y.Opens) [Nonempty W] (a : Γ(X, π ⁻¹ᵁ W)),
-      Y.germToFunctionField W (Nf π W a) = normGerm π hgen W a :=
-    fun W _ a => germ_Nf hgen W a (exists_germ_eq_normGerm π hic W a)
-  have inj : ∀ (W : Y.Opens) [Nonempty W], Function.Injective (Y.germToFunctionField W) :=
-    fun W _ => Scheme.germToFunctionField_injective Y W
+  refine ⟨fun {_ _} f W s => value f W s, ?_⟩
+  intro X Y f _ _ _ _ normal
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro W
-    rcases eq_bot_or_nonempty W with hW | hW
-    · exact ⟨subsingleton_of_eq_bot hW _ _, fun a b => subsingleton_of_eq_bot hW _ _⟩
-    · have := hW
-      refine ⟨inj W ?_, fun a b => inj W ?_⟩
-      · rw [key, normGerm_one, map_one]
-      · rw [key, map_mul, key, key, normGerm_mul]
-  · intro W W' h a
-    rcases eq_bot_or_nonempty W' with hW' | hW'
-    · exact subsingleton_of_eq_bot hW' _ _
-    · have := hW'
-      have : Nonempty W := by obtain ⟨⟨y, hy⟩⟩ := hW'; exact ⟨⟨y, h hy⟩⟩
-      apply inj W'
-      rw [key, normGerm_res hgen h, germ_res, key]
-  · intro W hW _ _ a
-    rcases eq_bot_or_nonempty W with hW0 | hW0
-    · exact subsingleton_of_eq_bot hW0 _ _
-    · have := hW0
-      apply inj W
-      rw [key, germ_norm_eq_normGerm π W hW inferInstance inferInstance a]
-  · intro X' Y' g π' g' sq _ _ _ hic' W a
-    rcases eq_bot_or_nonempty (g ⁻¹ᵁ W) with hW0 | hW0
-    · exact subsingleton_of_eq_bot hW0 _ _
-    · have := hW0
-      have : Nonempty W := by obtain ⟨⟨y, hy⟩⟩ := hW0; exact ⟨⟨g.base y, hy⟩⟩
-      have : IsFinite π' := MorphismProperty.of_isPullback (P := @IsFinite) sq inferInstance
-      have : Surjective π' := MorphismProperty.of_isPullback (P := @Surjective) sq inferInstance
-      have hgen' := base_genericPoint_eq_of_surjective π'
-      have : Nonempty (π ⁻¹ᵁ W) := nonempty_preimage hgen W
-      have : Nonempty (π' ⁻¹ᵁ (g ⁻¹ᵁ W)) := nonempty_preimage hgen' (g ⁻¹ᵁ W)
-      have hseam := germ_app_eq_norm_of_isPullback π g π' g' sq W a (Nf π W a) (key W a)
-      have hex : ∃ s : Γ(Y', g ⁻¹ᵁ W), Y'.germToFunctionField (g ⁻¹ᵁ W) s = normGerm π' hgen' (g
-        ⁻¹ᵁ W)
-          (X'.presheaf.map (eqToHom (show π' ⁻¹ᵁ (g ⁻¹ᵁ W) = g' ⁻¹ᵁ (π ⁻¹ᵁ W) by
-            rw [← Scheme.Hom.comp_preimage, ← Scheme.Hom.comp_preimage, sq.w])).op ((g'.app (π ⁻¹ᵁ
-              W)).hom a)) :=
-        ⟨(g.app W).hom (Nf π W a), by rw [normGerm_def]; exact hseam⟩
-      apply Scheme.germToFunctionField_injective Y' (g ⁻¹ᵁ W)
-      rw [germ_Nf hgen' (g ⁻¹ᵁ W) _ hex, normGerm_def]
-      exact hseam.symm
+    constructor
+    · apply test
+      intro _
+      let : Nonempty (f ⁻¹ᵁ W) := chart_nonempty f W
+      rw [regular f normal, map_one, map_one, map_one]
+    · intro a b
+      apply test
+      intro _
+      let : Nonempty (f ⁻¹ᵁ W) := chart_nonempty f W
+      rw [map_mul, regular f normal, map_mul, map_mul, regular f normal, regular f normal]
+  · intro U V i s
+    apply test
+    intro _
+    let : Nonempty U := ⟨⟨_, i (generic V)⟩⟩
+    let : Nonempty (f ⁻¹ᵁ U) := chart_nonempty f U
+    let : Nonempty (f ⁻¹ᵁ V) := chart_nonempty f V
+    rw [restriction_germ, regular f normal, regular f normal, restriction_germ]
+  · intro U hu alg _ _ s
+    apply test
+    intro _
+    let : Nonempty (f ⁻¹ᵁ U) := chart_nonempty f U
+    rw [regular f normal, scalar f U hu]
+  · intro X' Y' g p j sq _ _ _ normal' W s
+    apply test
+    intro _
+    have : IsFinite p := MorphismProperty.of_isPullback (P := @IsFinite) sq inferInstance
+    have : Surjective p := MorphismProperty.of_isPullback (P := @Surjective) sq inferInstance
+    have : Flat j := MorphismProperty.of_isPullback (P := @Flat) sq.flip inferInstance
+    let : Nonempty W := back (U := W) (V := g ⁻¹ᵁ W) g le_rfl
+    let : Nonempty (f ⁻¹ᵁ W) := chart_nonempty f W
+    let : Nonempty (p ⁻¹ᵁ (g ⁻¹ᵁ W)) := chart_nonempty p _
+    let : Nonempty (j ⁻¹ᵁ (f ⁻¹ᵁ W)) := by
+      rw [← Scheme.Hom.comp_preimage, sq.w, Scheme.Hom.comp_preimage]
+      exact chart_nonempty p _
+    have nat (Z : Y.Opens) [Nonempty Z] [Nonempty (g ⁻¹ᵁ Z)] (a : Γ(Y, Z)) :
+        Y'.germToFunctionField _ (g.app Z a) =
+          g.denseFieldMap (dominant g) (Y.germToFunctionField _ a) :=
+      (DFunLike.congr_fun (g.functionFieldMap_comp_germToFunctionField (dominant g) Z) a).symm
+    rw [regular p normal', restriction_germ, nat, regular f normal]
+    have pull := DFunLike.congr_fun (j.functionFieldMap_comp_germToFunctionField
+      (dominant j) (f ⁻¹ᵁ W)) s
+    change j.denseFieldMap (dominant j) (X.germToFunctionField _ s) =
+      X'.germToFunctionField _ (j.app _ s) at pull
+    rw [← pull]
+    obtain ⟨U, hu, η, i⟩ := exists_isAffineOpen_mem_and_subset (generic W)
+    let : Nonempty U := ⟨⟨_, η⟩⟩
+    let : Nonempty (f ⁻¹ᵁ U) := chart_nonempty f U
+    have hη : genericPoint Y' ∈ g ⁻¹ᵁ U := by
+      change g (genericPoint Y') ∈ U
+      rwa [g.map_genericPoint_of_denseRange (dominant g)]
+    obtain ⟨V, hv, η', sub⟩ := exists_isAffineOpen_mem_and_subset hη
+    let : Nonempty V := ⟨⟨_, η'⟩⟩
+    rw [← restriction_germ (homOfLE (f.preimage_mono i)) s]
+    exact (RegularNorm.compare f g p j sq U V hu hv sub _).symm
+
 end AlgebraicGeometry
+
 end
-end ProofImplementation

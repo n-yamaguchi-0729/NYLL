@@ -1,93 +1,38 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_RepresentsRelSubPic_nonempty_poincare_pullbackAlong_iso_rigidify_normModule_baseChange.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Basic
-public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
-public import Nyll.SchemeTheory.RingTheory.Localization.RationalLocalization
-public import Nyll.AlgebraicCurves.Models.Construction.Basic
-public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
-public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Representation
-public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroCut
-public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroGroupCut
-public import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.Group
-public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.IdealSheafModule
-public import Nyll.AlgebraicCurves.RelativeDivisors.Cartier.RelEffCartierDiv
-public import Nyll.AlgebraicCurves.RelativeDivisors.PointSums.RelEffCartierDivOfPoint
-public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
-public import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.BaseChange
-public import Nyll.JacobianVarieties.Pic0.RelativePic0DesignationBaseChange
-public import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.Pullback
-public import Nyll.AlgebraicCurves.Geometry.Schemes.RigidifiedLineBundleOfInvertible
-public import Nyll.SchemeTheory.Modules.Norm.NormModule
-public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Cohomology.TwoAffineOpenCoverKaehler
-public import Nyll.SchemeTheory.Cohomology.Cech.TwoChartCech
-public import Nyll.SchemeTheory.Cohomology.Cech.TwoAffineOpenCover
-public import Nyll.AlgebraicCurves.Geometry.Deformation.RigKerDualNumber
-public import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.StageHom
-public import Nyll.JacobianVarieties.Picard.Deformation.PicDualNumberDeformationClassSpec
+public import Nyll.JacobianVarieties.Picard.Rigidification.PoincareRigidifiedNormBaseChange
+public import Nyll.AlgebraicCurves.RelativeDivisors.Cartier.RelEffCartierDivRestrict
+public import Nyll.AlgebraicCurves.Geometry.Deformation.RigKerDualNumberBaseTransport
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Cohomology.TwoAffineOpenCoverH1BaseChange
 public import Nyll.AlgebraicCurves.Cohomology.Cech.TwoChart.SerrePairingInt
-public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Kernel
-public import Nyll.AlgebraicCurves.Models.Points.Places
-public import Nyll.AlgebraicCurves.Cohomology.Cech.DivisorSections
-public import Nyll.AlgebraicCurves.Cohomology.Cech.Maps
-public import Nyll.AlgebraicCurves.Geometry.Deformation.RigKerDualNumberBaseTransport
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Norm.PullbackNormIso
-public import Nyll.AlgebraicCurves.Geometry.Schemes.BaseChange.HomFinrankPullbackMapCompEq
-public import Nyll.SchemeTheory.CategoryTheory.Pullback
-
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicPullback
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicGroup
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicBaseChange
 public import Nyll.JacobianVarieties.Picard.Representability.RepresentsRelSubPicKerPoints
-/-!
-# Base change of the norm Poincaré comparison
 
-Compare the represented norm transformation and its Poincaré family after base change.
--/
+/-! # Base change of the normalized rigidified Poincaré bundle -/
 
 @[expose] public section
 
-section ProofImplementation
+universe u v
 
-namespace JacobianVarieties.Picard.Proofs.NormPoincareBaseChange
-attribute [-simp]
-  PresheafOfModules.pushforwardCongr_inv_app_app_apply
-  PresheafOfModules.pushforwardNatTrans_app_app_apply
-  PresheafOfModules.pushforwardCongr_hom_app_app_apply
-  AlgebraicGeometry.tilde.functorCompPullbackSpecIso_app TwoChartCech.Mumford.dK_apply
-  TwoChartCech.Mumford.ι0_apply TwoChartCech.Mumford.ι1_apply TwoChartCech.KerCoprod.dK_apply
-  TwoChartCech.KerCoprod.ι1_apply TwoChartCech.KerCoprod.ι0_apply
+open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
+open NeronModelInfra GoodReductionJacobian AlgebraicGeometry AlgebraicGeometry.RelPicard
 
-universe u
+noncomputable section
 
+open AlgebraicGeometry.RelPicard.NormChange
+open AlgebraicGeometry.SmoothProperCurve
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.NeronModelInfra
-open _root_.GoodReductionJacobian
-open _root_.AlgebraicCurve
-open _root_.AlgebraicGeometry.Scheme.TwoAffineOpenCover
+namespace JacobianVarieties.Picard.Proofs.NormPoincareBaseChange.T2Sol
 
+export JacobianVarieties.Picard.Proofs.FibreNormPoincare.G7PinBC
+  (pullbackRigidifyIso fstPoint fstPoint_coe)
 
-namespace T2Sol
+open JacobianVarieties.Picard.Proofs.FibreNormPoincare.G7PinBC (projectCurve poincareOfRIso)
 
 section MonoBase
 
@@ -96,10 +41,9 @@ variable (R : Type u) [CommRing R] (K : Type u) [CommRing K] [Algebra R K] [Mono
 
 theorem isPullback_of_mono :
     IsPullback (pullback.fst y t) (pullback.snd y t) (y ≫ specMap R K) (t ≫ specMap R K) :=
-  IsPullback.of_isLimit' ⟨by rw [← Category.assoc, pullback.condition, Category.assoc]⟩
-    (PullbackCone.isLimitOfCompMono y t (specMap R K) _ (pullback.isLimit y t))
+  RelEffCartierDiv.isPullback_of_comp_mono y t (specMap R K) rfl rfl
 
-/-- The pullback comparison induced by a monomorphism of base spectra. -/
+/-- Comparison of the two fibre products under change of base. -/
 noncomputable def eY : Limits.pullback y t ≅ Limits.pullback (y ≫ specMap R K) (t ≫ specMap R K) :=
   (isPullback_of_mono R K y t).isoPullback
 
@@ -123,19 +67,16 @@ variable {R : Type u} [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (.of R)) (K 
 
 theorem eY_curveChange :
     (eY R K y t).hom ≫ curveChange (c' := y ≫ specMap R K) π Hπ (t ≫ specMap R K) =
-      curveChange (c' := y) (pullback.lift π y Hπ) Hπ₁ t ≫ (BaseChange.κ c K t).hom := by
-  apply pullback.hom_ext
-  · rw [Category.assoc, Category.assoc, BaseChange.κ_hom_fst]
-    simp only [curveChange, pullback.lift_fst, pullback.lift_fst_assoc]
-    rw [← Category.assoc, eY_hom_fst, Category.assoc, pullback.lift_fst]
-  · rw [Category.assoc, Category.assoc, BaseChange.κ_hom_snd]
-    simp only [curveChange, pullback.lift_snd, Category.comp_id]
-    rw [eY_hom_snd]
+      curveChange (c' := y) (pullback.lift π y Hπ) Hπ₁ t ≫ (BaseChange.κ c K t).hom :=
+  projectCurve c K t (𝟙 Y) (eY R K y t).hom
+    ((eY_hom_fst R K y t).trans (Category.comp_id _).symm) (eY_hom_snd R K y t)
+    π Hπ (pullback.lift π y Hπ) Hπ₁ ((pullback.lift_fst _ _ _).trans (Category.id_comp π).symm)
 
 theorem eY_inv_curveChange :
     (eY R K y t).inv ≫ curveChange (c' := y) (pullback.lift π y Hπ) Hπ₁ t =
       curveChange (c' := y ≫ specMap R K) π Hπ (t ≫ specMap R K) ≫ (BaseChange.κ c K t).inv := by
-  rw [Iso.inv_comp_eq, ← Category.assoc, eY_curveChange, Category.assoc, Iso.hom_inv_id,
+  apply (cancel_mono (BaseChange.κ c K t).hom).mp
+  rw [Category.assoc, ← eY_curveChange, Iso.inv_hom_id_assoc, Category.assoc, Iso.inv_hom_id,
     Category.comp_id]
 
 theorem isPullback_curveChange :
@@ -143,39 +84,7 @@ theorem isPullback_curveChange :
       (curveChange (c' := y) (pullback.lift π y Hπ) Hπ₁ t) (BaseChange.κ c K t).inv :=
   IsPullback.of_horiz_isIso ⟨eY_inv_curveChange c K y t π Hπ Hπ₁⟩
 
-omit [Mono (specMap R K)] in
-theorem isPullback_fst_curveChange :
-    IsPullback (pullback.fst y t) (curveChange (c' := y) (pullback.lift π y Hπ) Hπ₁ t)
-      (pullback.lift π y Hπ)
-      (pullback.fst (SmoothProperCurve.baseChange R c K) t) :=
-  CategoryTheory.IsPullback.fst_pullbackMap_of_comp_eq _ _ _ _ Hπ₁
-
-omit [Mono (specMap R K)] in
-theorem finrank_curveChange [Flat (pullback.lift π y Hπ)] [IsFinite (pullback.lift π y Hπ)] (z) :
-    (curveChange (c' := y) (pullback.lift π y Hπ) Hπ₁ t).finrank z =
-      (pullback.lift π y Hπ).finrank (pullback.fst (SmoothProperCurve.baseChange R c K) t z) :=
-  Scheme.Hom.finrank_pullbackMap_of_comp_eq _ _ _ _ Hπ₁ z
-
 end Squares
-
-section Rigidify
-
-variable {T P P' : Scheme.{u}} (σ : T ⟶ P) (q : P ⟶ T) (σ' : T ⟶ P') (q' : P' ⟶ T) (e : P' ⟶ P)
-  (hσ : σ' ≫ e = σ) (hq : e ≫ q = q')
-
-/-- Pullback commutes with rigidification along the compatible section and projection. -/
-noncomputable def pullbackRigidifyIso (L : P.Modules) :
-    (Scheme.Modules.pullback e).obj (Scheme.Modules.rigidify σ q L) ≅
-      Scheme.Modules.rigidify σ' q' ((Scheme.Modules.pullback e).obj L) :=
-  Scheme.Modules.pullbackTensorObjIso e L _ ≪≫
-    (Iso.refl _ ⊗ᵢ
-      (((Scheme.Modules.pullbackComp e q).app _) ≪≫ (Scheme.Modules.pullbackCongr hq).app _ ≪≫
-        (Scheme.Modules.pullback q').mapIso
-          (Scheme.Modules.dualMapIso
-            (((Scheme.Modules.pullbackCongr hσ.symm).app L) ≪≫ ((Scheme.Modules.pullbackComp σ'
-              e).app L).symm))))
-
-end Rigidify
 
 section Classify
 
@@ -193,33 +102,21 @@ variable {R : Type u} [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (.of R)) (ε
     (h.poincare.pullbackAlong ⟨pullback.fst D.toBase (specMap R K), pullback.condition⟩)).L))
   {T : Scheme.{u}} (t : T ⟶ Spec (.of K))
 
-/-- The relative point obtained from a base-changed point by the first projection. -/
-noncomputable def fstPoint (b : SchemeHomOver t (D.baseChange K).toBase) :
-    SchemeHomOver (t ≫ specMap R K) D.toBase :=
-  postComp ⟨pullback.fst D.toBase (specMap R K), pullback.condition⟩ (BaseChange.overR K b)
-
-theorem fstPoint_coe (b : SchemeHomOver t (D.baseChange K).toBase) :
-    (fstPoint c K D t b).1 = b.1 ≫ pullback.fst D.toBase (specMap R K) := rfl
-
-/-- Compare the Poincaré family at a projected point with its base transport. -/
+/-- Comparison of the first projections for the Poincaré bundle. -/
 noncomputable def poincareFstIso (b : SchemeHomOver t (D.baseChange K).toBase) :
     (h.poincare.pullbackAlong (fstPoint c K D t b)).L ≅ (BaseChange.toR c ε K
       (h'.poincare.pullbackAlong b)).L :=
-  (RigidifiedLineBundle.pullbackAlongPullbackAlongIso h.poincare _ _).symm ≪≫
-    (BaseChange.toR_ofR_iso c ε K _).symm ≪≫
-    BaseChange.toR_mapIso c ε K
-      ((BaseChange.ofR_pullbackAlong_iso c ε K b _).symm ≪≫
-        (RigidifiedLineBundle.pullbackAlong_mapIso b hP.some).symm)
+  (BaseChange.toR_ofR_iso c ε K (h.poincare.pullbackAlong (fstPoint c K D t b))).symm ≪≫
+    (Scheme.Modules.pullback (BaseChange.κ c K t).inv).mapIso
+      (poincareOfRIso c ε K D h h' hP t b).symm
 
 theorem toR_mem
     (M : RigidifiedLineBundle (SmoothProperCurve.baseChange R c K)
       (SmoothProperCurve.sectionBaseChange K ε) t)
     (hM : (algEquivZeroCut (SmoothProperCurve.baseChange R c K)
       (SmoothProperCurve.sectionBaseChange K ε)).P t M) :
-    (algEquivZeroCut c ε).P (t ≫ specMap R K) (BaseChange.toR c ε K M) := by
-  have : (BaseChange.restrict c ε K (algEquivZeroCut c ε)).P t M := by
-    rw [BaseChange.restrict_algEquivZeroCut]; exact hM
-  exact (BaseChange.restrict_P c ε K _ t M).1 this
+    (algEquivZeroCut c ε).P (t ≫ specMap R K) (BaseChange.toR c ε K M) :=
+  (BaseChange.fibrewiseAlgEquivZero_toR_iff c ε K M).mpr hM
 
 include hP in
 theorem fstPoint_classify
@@ -228,29 +125,20 @@ theorem fstPoint_classify
     (hM : (algEquivZeroCut (SmoothProperCurve.baseChange R c K)
       (SmoothProperCurve.sectionBaseChange K ε)).P t M) :
     fstPoint c K D t (h'.classify t M hM) = h.classify (t ≫ specMap R K) (BaseChange.toR c ε K M)
-      (toR_mem c ε K t M hM) :=
-  h.classify_unique _ _ _ _
-    ⟨poincareFstIso c ε K D h h' hP t _ ≪≫ BaseChange.toR_mapIso c ε K (h'.classify_spec t M
-      hM).some⟩
+      (toR_mem c ε K t M hM) := by
+  apply h.classify_unique
+  exact ⟨poincareFstIso c ε K D h h' hP t _ ≪≫
+    (Scheme.Modules.pullback (BaseChange.κ c K t).inv).mapIso (h'.classify_spec t M hM).some⟩
 
 end Classify
 
-end T2Sol
-
-end JacobianVarieties.Picard.Proofs.NormPoincareBaseChange
+end JacobianVarieties.Picard.Proofs.NormPoincareBaseChange.T2Sol
 
 namespace AlgebraicGeometry.RelPicard
 
-open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
-open NeronModelInfra GoodReductionJacobian
-open AlgebraicGeometry.Scheme.TwoAffineOpenCover
-open AlgebraicCurve
+open JacobianVarieties.Picard.Proofs.NormPoincareBaseChange.T2Sol
+open JacobianVarieties.Picard.Proofs.FibreNormPoincare.G7PinBC (transportNorm projectAction)
 
-universe u
-
-open _root_.JacobianVarieties.Picard.Proofs in
-open NormPoincareBaseChange.T2Sol in
-open _root_.AlgebraicGeometry.RelPicard.BaseTransport in
 theorem RepresentsRelSubPic.nonempty_poincare_pullbackAlong_iso_rigidify_normModule_baseChange
     {R : Type u} [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (.of R)) (ε : SchemeHomOver (𝟙 (Spec
       (.of R))) c)
@@ -282,8 +170,8 @@ theorem RepresentsRelSubPic.nonempty_poincare_pullbackAlong_iso_rigidify_normMod
               ((Scheme.Modules.pullback (curveChange (c' := y ≫ specMap R K) πβ Hβ (t' ≫ specMap R
                 K))).obj M.L))))
     (φ₁K : SchemeHomOver (D.baseChange K).toBase (D.baseChange K).toBase)
-    (hφ₁K : φ₁K.1 ≫ pullback.fst D.toBase (specMap R K) = pullback.fst D.toBase (specMap R K) ≫
-      φ₁.1)
+    (hφ₁K : φ₁K.val ≫ pullback.fst D.toBase (specMap R K) = pullback.fst D.toBase (specMap R K) ≫
+      φ₁.val)
     (Hα₁ : pullback.lift πα y Hα ≫ SmoothProperCurve.baseChange R c K = y)
     (Hβ₁ : pullback.lift πβ y Hβ ≫ SmoothProperCurve.baseChange R c K = y)
     (T : Scheme.{u}) (t : T ⟶ Spec (.of K))
@@ -300,70 +188,26 @@ theorem RepresentsRelSubPic.nonempty_poincare_pullbackAlong_iso_rigidify_normMod
         (Scheme.Modules.normModule (curveChange (c' := y) (pullback.lift πα y Hα) Hα₁ t) d
           ((Scheme.Modules.pullback (curveChange (c' := y) (pullback.lift πβ y Hβ) Hβ₁ t)).obj
             M.L))) := by
-  classical
-  have hM₀ := toR_mem c ε K t M hM
   let b := h'.classify t M hM
-  let a := h.classify (t ≫ specMap R K) (BaseChange.toR c ε K M) hM₀
-  have hab : fstPoint c K D t b = a := fstPoint_classify c ε K D h h' hP t M hM
-  have hcoe : (fstPoint c K D t (NeronModelInfra.schemeHomOverComp b φ₁K)).1 =
-      (NeronModelInfra.schemeHomOverComp a φ₁).1 := by
-    rw [fstPoint_coe, NeronModelInfra.schemeHomOverComp_coe, NeronModelInfra.schemeHomOverComp_coe,
-      Category.assoc,
-      hφ₁K, ← Category.assoc, ← fstPoint_coe, hab]
-  let e1 : (h'.poincare.pullbackAlong (NeronModelInfra.schemeHomOverComp b φ₁K)).L ≅
-      (BaseChange.ofR c ε K (h.poincare.pullbackAlong (NeronModelInfra.schemeHomOverComp a φ₁))).L
-        :=
-    RigidifiedLineBundle.pullbackAlong_mapIso _ hP.some ≪≫
-      BaseChange.ofR_pullbackAlong_iso c ε K _ _ ≪≫
-      BaseChange.ofR_mapIso c ε K
-        (RigidifiedLineBundle.pullbackAlongPullbackAlongIso h.poincare _ _ ≪≫
-          RigidifiedLineBundle.pullbackAlong_congr_hom h.poincare _ _ hcoe)
-  let e2 := (Scheme.Modules.pullback (BaseChange.κ c K t).hom).mapIso (hmoduli T t (BaseChange.toR
-    c ε K M) hM₀).some
-  let e3 := pullbackRigidifyIso (rigSection c (t ≫ specMap R K) ε) (pullback.snd c (t ≫ specMap R
-    K))
-    (rigSection (SmoothProperCurve.baseChange R c K) t (SmoothProperCurve.sectionBaseChange K ε))
-    (pullback.snd (SmoothProperCurve.baseChange R c K) t) (BaseChange.κ c K t).hom
-    (BaseChange.rigSection_κ_hom c ε K t) (BaseChange.κ_hom_snd c K t)
-    (Scheme.Modules.normModule (curveChange (c' := y ≫ specMap R K) πα Hα (t ≫ specMap R K)) d
-      ((Scheme.Modules.pullback (curveChange (c' := y ≫ specMap R K) πβ Hβ (t ≫ specMap R K))).obj
-        (BaseChange.toR c ε K M).L))
-  have : IsFinite (curveChange (c' := y) (pullback.lift πα y Hα) Hα₁ t) :=
-    MorphismProperty.of_isPullback (P := @IsFinite) (isPullback_fst_curveChange c K y t πα Hα Hα₁)
-      inferInstance
-  have : Flat (curveChange (c' := y) (pullback.lift πα y Hα) Hα₁ t) :=
-    MorphismProperty.of_isPullback (P := @Flat) (isPullback_fst_curveChange c K y t πα Hα Hα₁)
-      inferInstance
-  have : LocallyOfFinitePresentation (curveChange (c' := y) (pullback.lift πα y Hα) Hα₁ t) :=
-    MorphismProperty.of_isPullback (P := @LocallyOfFinitePresentation)
-      (isPullback_fst_curveChange c K y t πα Hα Hα₁) inferInstance
-  have hrk : ∀ z, (curveChange (c' := y) (pullback.lift πα y Hα) Hα₁ t).finrank z = d := fun z => by
-    rw [finrank_curveChange c K y t πα Hα Hα₁, hd]
-  let L := (Scheme.Modules.pullback (curveChange (c' := y) (pullback.lift πβ y Hβ) Hβ₁ t)).obj M.L
-  have hL : Scheme.Modules.IsInvertible L := M.isInvertible.pullback _
-  obtain ⟨e4⟩ := Scheme.Modules.nonempty_pullback_normModule_iso
-    (curveChange (c' := y) (pullback.lift πα y Hα) Hα₁ t) d hrk (BaseChange.κ c K t).inv
-    (curveChange (c' := y ≫ specMap R K) πα Hα (t ≫ specMap R K)) (eY R K y t).inv
-    (isPullback_curveChange c K y t πα Hα Hα₁) hL
-  let e5 : (Scheme.Modules.pullback (eY R K y t).inv).obj L ≅
-      (Scheme.Modules.pullback (curveChange (c' := y ≫ specMap R K) πβ Hβ (t ≫ specMap R K))).obj
-        (BaseChange.toR c ε K M).L :=
-    (Scheme.Modules.pullbackComp (eY R K y t).inv _).app M.L ≪≫
-      (Scheme.Modules.pullbackCongr (eY_inv_curveChange c K y t πβ Hβ Hβ₁)).app M.L ≪≫
-      ((Scheme.Modules.pullbackComp _ (BaseChange.κ c K t).inv).app M.L).symm
-  let e6 : (Scheme.Modules.pullback (BaseChange.κ c K t).hom).obj
-      (Scheme.Modules.normModule (curveChange (c' := y ≫ specMap R K) πα Hα (t ≫ specMap R K)) d
-        ((Scheme.Modules.pullback (curveChange (c' := y ≫ specMap R K) πβ Hβ (t ≫ specMap R K))).obj
-          (BaseChange.toR c ε K M).L)) ≅
-      Scheme.Modules.normModule (curveChange (c' := y) (pullback.lift πα y Hα) Hα₁ t) d L :=
-    (Scheme.Modules.pullback (BaseChange.κ c K t).hom).mapIso
-        ((Scheme.Modules.normModuleMapIso _ d e5).symm ≪≫ e4.symm) ≪≫
-      (Scheme.Modules.pullbackComp (BaseChange.κ c K t).hom (BaseChange.κ c K t).inv).app _ ≪≫
-      (Scheme.Modules.pullbackCongr (BaseChange.κ c K t).hom_inv_id).app _ ≪≫
-      (Scheme.Modules.pullbackId _).app _
-  exact ⟨e1 ≪≫ e2 ≪≫ e3 ≪≫ Scheme.Modules.rigidifyMapIso _ _ e6⟩
+  let L := BaseChange.toR c ε K M
+  have m := toR_mem c ε K t M hM
+  have eq := (projectAction c K D t φ₁ φ₁K hφ₁K b).trans
+    (congrArg (postComp φ₁) (fstPoint_classify c ε K D h h' hP t M hM))
+  have deg : Degree (pullback.lift πα y Hα) d :=
+    ⟨inferInstance, inferInstance, inferInstance, hd⟩
+  have test : Degree (curveChange (pullback.lift πα y Hα) Hα₁ t) d :=
+    deg.change (cartesian (SmoothProperCurve.baseChange R c K) y t _ Hα₁)
+  have original := test.change (isPullback_curveChange c K y t πα Hα Hα₁)
+  let β := curveChange πβ Hβ (t ≫ specMap R K)
+  let β' := curveChange (pullback.lift πβ y Hβ) Hβ₁ t
+  have source := Stacks.Cech.pullbackSquareIso _ _ _ _
+    (eY_curveChange c K y t πβ Hβ Hβ₁) L.L ≪≫
+      (Scheme.Modules.pullback β').mapIso (BaseChange.ofR_toR_iso c ε K M)
+  exact transportNorm c ε K D h h' hP t original
+    (IsPullback.of_horiz_isIso ⟨eY_curveChange c K y t πα Hα Hα₁⟩)
+    (L.isInvertible.pullback β) source (postComp φ₁K b) eq (hmoduli T t L m)
+
 end AlgebraicGeometry.RelPicard
-end ProofImplementation
 
 attribute [-simp]
   AlgebraicGeometry.RelPicard.RigKerDualNumber.baseTransport_mk
@@ -372,6 +216,6 @@ attribute [-simp]
   PresheafOfModules.pushforwardCongr_inv_app_app_apply
   PresheafOfModules.pushforwardNatTrans_app_app_apply
   PresheafOfModules.pushforwardCongr_hom_app_app_apply
-  AlgebraicGeometry.tilde.functorCompPullbackSpecIso_app TwoChartCech.Mumford.dK_apply
+  TwoChartCech.Mumford.dK_apply
   TwoChartCech.Mumford.ι0_apply TwoChartCech.Mumford.ι1_apply TwoChartCech.KerCoprod.dK_apply
   TwoChartCech.KerCoprod.ι1_apply TwoChartCech.KerCoprod.ι0_apply

@@ -58,8 +58,8 @@ theorem exists_open_model_fromSpecStalk
   have : ∀ i : (OpenNhds x)ᵒᵖᵒᵖ, QuasiSeparatedSpace (D.obj i) :=
     fun i ↦ inferInstanceAs (QuasiSeparatedSpace (Spec (F.obj i.unop)))
   obtain ⟨i, N, ⟨e⟩⟩ := exists_inverse_limit_model D c hc W
-  let U : X.Opens := i.unop.unop.1
-  have hxU : x ∈ U := i.unop.unop.2
+  let U : X.Opens := i.unop.unop.val
+  have hxU : x ∈ U := i.unop.unop.property
   let N' : FiniteEtale (Spec Γ(X, U)) := N
   let V : FiniteEtale U.toScheme := (FiniteEtale.pullback U.toSpecΓ).obj N'
   let e' : (FiniteEtale.pullback (Spec.map (X.presheaf.germ U x hxU))).obj N' ≅ W := e

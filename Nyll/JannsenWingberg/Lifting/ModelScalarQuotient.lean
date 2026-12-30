@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -118,10 +118,11 @@ theorem exists_scalarQuotientHom (hp : 2 < p) (h : ℤ_[p]ˣ)
   have hP : IsPGroup p N := by
     intro z
     refine ⟨2, Subtype.ext ?_⟩
-    change z.1 ^ (p ^ 2) = 1
-    have hz : z.1 = inl z.1.left := SemidirectProduct.ext rfl (MonoidHom.mem_ker.mp (hN z.2))
+    change z.val ^ (p ^ 2) = 1
+    have hz : z.val = inl z.val.left :=
+      SemidirectProduct.ext rfl (MonoidHom.mem_ker.mp (hN z.property))
     rw [hz, ← map_pow]
-    change inl (Multiplicative.ofAdd ((p ^ 2) • z.1.left.toAdd)) = 1
+    change inl (Multiplicative.ofAdd ((p ^ 2) • z.val.left.toAdd)) = 1
     rw [← Nat.cast_smul_eq_nsmul R₂, ZMod.natCast_self, zero_smul, ofAdd_zero, map_one]
   have hw : HasOpenNormalBasisInClass (FiniteGroupClass.pGroup p) N := by
     apply HasOpenNormalBasisInClass.of_allOpenNormalQuotients

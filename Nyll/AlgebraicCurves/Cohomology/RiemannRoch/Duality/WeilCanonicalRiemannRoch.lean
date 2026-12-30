@@ -1,16 +1,10 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_exists_weilCanonical_riemannRoch.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
 public import Nyll.AlgebraicCurves.Cohomology.Adelic.Index
@@ -21,291 +15,116 @@ public import Nyll.AlgebraicCurves.Differentials.Kaehler.WeilDifferentialRankOne
 public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Genus.AdelicGenus
 public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Index.IndexOfSpecialtyEqEllSub
 public import Nyll.AlgebraicCurves.Cohomology.IndexOfSpecialtyEqFinrankH1
-public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Spaces.SectionBounds
-public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Spaces.EllAddEqOrd
-public import Nyll.AlgebraicCurves.Geometry.OneLeDeg
-public import Nyll.AlgebraicCurves.Divisors.Degree.DegreeArithmetic
 
-/-!
-# Exists weil Canonical riemann Roch
+/-! # The largest bound of a Weil differential
+
+The residue pairing at zero bounds the dimension of every possible section
+space. Maximize the degree subject to that bound. If a better order at even
+one place were possible, one coordinate could be improved independently.
 -/
 
 public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Cohomology.RiemannRoch.Proofs.Exists_weilCanonical_riemannRoch
-open _root_.AlgebraicCurve.Place in
-attribute [-instance]
-  AlgebraicCurve.RationalFunctionField.instNontrivialInftyValueGroup
-  instIsPrimeCenter
-  instIsFractionRingIntegralClosureAt
-  instIsTorsionFreeSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-  instIsDedekindDomainIntegralClosureAt
-  instFiniteSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-attribute [-simp] AlgebraicCurve.Place.differentialCoeff_zero
-  AlgebraicCurve.Place.differentialCoeff_dCoord
-attribute [-simp]
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_placeInfty
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_symm_some
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_placeOfPoint
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_symm_none
-  AlgebraicCurve.Place.placeOfPrime_toValuationSubring AlgebraicCurve.Place.mem_fiberOver
-  AlgebraicCurve.Place.fiberEquiv_symm_apply AlgebraicCurve.Place.fiberEquiv_apply
-  AlgebraicCurve.Place.centerHeightOneSpectrum_asIdeal
-
-open _root_.AlgebraicCurve
-
 namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-namespace WeilCanonicalRRSol
-open _root_.AlgebraicCurve
 
 variable {K F : Type*} [Field K] [Field F] [Algebra K F]
 
-theorem degree_eq_zero_of_ord_eq [HasPrincipalDivisors K F] {z : F} (hz : z ≠ 0)
-    {P : Divisor K F} (hP : ∀ v, P v = v.ord z) : Divisor.degree P = 0 := by
-  obtain ⟨D, hD, hdeg⟩ := HasPrincipalDivisors.exists_divisor (K := K) z hz
-  have : D = P := Finsupp.ext fun v => by rw [hD v, hP v]
-  rwa [this] at hdeg
-
-theorem degree_pos_of_nonneg_of_ne_zero [IsCurveOver K F] {E : Divisor K F} (hE : 0 ≤ E)
-    (hE0 : E ≠ 0) : 0 < Divisor.degree E := by
+private theorem tighten_at_place {φ : Module.Dual K (adeleSpace K F)}
+    {W E : Divisor K F} (hw : φ ∈ omegaSpace W) (he : φ ∈ omegaSpace E)
+    (p : Place K F) (better : W p < E p) :
+    φ ∈ omegaSpace (W + Finsupp.single p 1) := by
   classical
-  have hEnn : ∀ w, 0 ≤ E w := fun w => (Finsupp.le_def.mp hE) w
-  obtain ⟨v, hv⟩ : ∃ v, E v ≠ 0 := by
-    by_contra h
-    push Not at h
-    exact hE0 (Finsupp.ext h)
-  have hEv : 1 ≤ E v := by
-    have := hEnn v
-    omega
-  have hsplit : E = Finsupp.single v (E v) + Finsupp.erase v E :=
-    (Finsupp.single_add_erase v E).symm
-  have herase : ∀ w, 0 ≤ Finsupp.erase v E w := fun w => by
-    rw [Finsupp.erase_apply]
-    split_ifs
-    · exact le_rfl
-    · exact hEnn w
-  have h1 : 0 ≤ Divisor.degree (Finsupp.erase v E) := Divisor.degree_nonneg_of_nonneg herase
-  have h2 : (1 : ℤ) ≤ v.deg := by exact_mod_cast one_le_deg v
-  rw [hsplit, map_add, Divisor.degree_single]
-  nlinarith
-
-theorem degree_lt_of_lt [IsCurveOver K F] {D E : Divisor K F} (h : D < E) :
-    Divisor.degree D < Divisor.degree E := by
-  have h1 : 0 ≤ E - D := by
-    refine Finsupp.le_def.mpr fun w => ?_
-    have := (Finsupp.le_def.mp h.le) w
-    simp only [Finsupp.coe_zero, Pi.zero_apply, Finsupp.coe_sub, Pi.sub_apply]
-    linarith
-  have h2 : E - D ≠ 0 := sub_ne_zero.mpr (ne_of_gt h)
-  have := degree_pos_of_nonneg_of_ne_zero h1 h2
-  rw [map_sub] at this
-  linarith
-
-theorem adeleBdd_sup_le (A B : Divisor K F) :
-    adeleBdd (A ⊔ B) ≤ adeleBdd A ⊔ adeleBdd B := by
-  classical
-  intro x hx
-  let y : Place K F → F := fun v => if B v ≤ A v then x v else 0
-  have hy : y ∈ adeleBdd A := fun v => by
-    simp only [y]
-    split_ifs with h
-    · have := hx v
-      rwa [Finsupp.sup_apply, sup_eq_left.mpr h] at this
-    · rw [map_zero]
-      exact zero_le
-  have hz : x - y ∈ adeleBdd B := fun v => by
-    simp only [Pi.sub_apply, y]
-    split_ifs with h
-    · rw [sub_self, map_zero]
-      exact zero_le
-    · have := hx v
-      rw [Finsupp.sup_apply, sup_eq_right.mpr (not_le.mp h).le] at this
-      rwa [sub_zero]
-  have hx' : x = y + (x - y) := by abel
-  rw [hx']
-  exact Submodule.add_mem_sup hy hz
-
-theorem mem_omegaSpace_sup {A B : Divisor K F} {φ : Module.Dual K (adeleSpace K F)}
-    (hA : φ ∈ omegaSpace A) (hB : φ ∈ omegaSpace B) : φ ∈ omegaSpace (A ⊔ B) := by
-  rw [omegaSpace, Submodule.mem_dualAnnihilator]
-  intro w hw
-  obtain ⟨b, hb, g, hg, rfl⟩ := Submodule.mem_sup.mp hw
-  have hb' : (b : Place K F → F) ∈ adeleBdd A ⊔ adeleBdd B :=
-    adeleBdd_sup_le A B (Submodule.mem_comap.mp hb)
-  obtain ⟨s, hs, t, ht, hst⟩ := Submodule.mem_sup.mp hb'
-  have hbeq : b = ⟨s, adeleBdd_le_adeleSpace hs⟩ + ⟨t, adeleBdd_le_adeleSpace ht⟩ :=
-    Subtype.ext hst.symm
-  rw [map_add, hbeq, map_add, omegaSpace_vanishBdd hA (α := ⟨s, _⟩) hs,
-    omegaSpace_vanishBdd hB (α := ⟨t, _⟩) ht,
-    omegaSpace_vanishGlobal hA (Submodule.mem_comap.mp hg)]
-  rw [add_zero, add_zero]
-
-theorem main [PerfectField K] [IsCurveOver K F] [Algebra.EssFiniteType K F]
-    (hC : ConstantsAreBase K F) :
-    ∃ W : Divisor K F, ∀ D : Divisor K F,
-      (ell D : ℤ) - (ell (W - D) : ℤ) = Divisor.degree D + 1 - (genusFF K F : ℤ) := by
-  classical
-  obtain ⟨hne, hfin, γ, D₀, hR⟩ := stichtenothGenusExists_of_isCurveOver hC
-  have : Nonempty (Place K F) := hne
-  have : FiniteDimensional K (LSpace (0 : Divisor K F)) := hfin
-  have hidx : ∀ D : Divisor K F,
-      Module.Finite K (adeleSpace K F ⧸ adeleBddPrincipal K F D) ∧
-        (indexOfSpecialty D : ℤ) = (ell D : ℤ) - (Divisor.degree D + 1 - γ) :=
-    fun D => indexOfSpecialty_eq_of_genusReached hR D
-  have hg0 : indexOfSpecialty (0 : Divisor K F) = genusFF K F := indexOfSpecialty_eq_finrank_H1 0
-  have hγ : (genusFF K F : ℤ) = γ := by
-    have h := (hidx 0).2
-    rw [hg0, ell_zero_eq_one_of_constantsAreBase hC, map_zero] at h
-    push_cast at h
-    linarith
-  have hγnn : (0 : ℤ) ≤ γ := by
-    rw [← hγ]
-    positivity
-  have hfinΩ : ∀ E : Divisor K F, Module.Finite K (omegaSpace E) := fun E => by
-    have := (hidx E).1
-    exact Module.Finite.equiv (omegaSpaceEquivIndexDual E).symm
-  have hpos : ∀ (E : Divisor K F) (ψ : Module.Dual K (adeleSpace K F)),
-      ψ ∈ omegaSpace E → ψ ≠ 0 → 1 ≤ indexOfSpecialty E := by
-    intro E ψ hψ hψ0
-    have := hfinΩ E
-    rw [← finrank_omegaSpace_eq_indexOfSpecialty, Nat.one_le_iff_ne_zero, Ne,
-      Submodule.finrank_eq_zero]
-    intro hbot
-    rw [hbot] at hψ
-    exact hψ0 ((Submodule.mem_bot K).mp hψ)
-  have hshift : ∀ (E P : Divisor K F) (z : F), z ≠ 0 → (∀ v, P v = v.ord z) →
-      indexOfSpecialty (E + P) = indexOfSpecialty E := by
-    intro E P z hz hP
-    have h1 := (hidx (E + P)).2
-    have h2 := (hidx E).2
-    rw [ell_add_of_forall_eq_ord E hz hP, map_add, degree_eq_zero_of_ord_eq hz hP, add_zero] at h1
-    exact_mod_cast h1.trans h2.symm
-  have hzero : ∀ E : Divisor K F, D₀ ≤ E → indexOfSpecialty E = 0 := by
-    intro E hE
-    have h0 : indexOfSpecialty D₀ = 0 := by
-      have h := (hidx D₀).2
-      have := hR.eq
-      have : (indexOfSpecialty D₀ : ℤ) = 0 := by linarith
-      exact_mod_cast this
-    have hbot : omegaSpace D₀ = ⊥ := by
-      have := hfinΩ D₀
-      rw [← Submodule.finrank_eq_zero, finrank_omegaSpace_eq_indexOfSpecialty, h0]
-    have hle : omegaSpace E ≤ ⊥ := hbot ▸ omegaSpace_antitone hE
-    have := hfinΩ E
-    rw [← finrank_omegaSpace_eq_indexOfSpecialty, Submodule.finrank_eq_zero]
-    exact le_bot_iff.mp hle
-  let v₀ : Place K F := Classical.arbitrary _
-  set D₁ : Divisor K F := -Finsupp.single v₀ 2 with hD₁
-  have hdegD₁ : Divisor.degree D₁ = -(2 * (v₀.deg : ℤ)) := by
-    rw [hD₁, map_neg, Divisor.degree_single]
-  have hv₀ : (1 : ℤ) ≤ v₀.deg := by exact_mod_cast one_le_deg v₀
-  have hellD₁ : ell D₁ = 0 := ell_eq_zero_of_degree_neg (by rw [hdegD₁]; linarith)
-  have hiD₁ : 1 ≤ indexOfSpecialty D₁ := by
-    have h := (hidx D₁).2
-    rw [hellD₁, hdegD₁] at h
-    have : (1 : ℤ) ≤ indexOfSpecialty D₁ := by
-      push_cast at h
-      linarith
-    exact_mod_cast this
-  obtain ⟨φ, hφD₁, hφ0⟩ : ∃ φ ∈ omegaSpace D₁, φ ≠ 0 := by
-    apply Submodule.exists_mem_ne_zero_of_ne_bot
-    intro hbot
-    have h := finrank_omegaSpace_eq_indexOfSpecialty D₁
-    rw [hbot, finrank_bot] at h
-    omega
-  have hbound : ∀ E : Divisor K F, φ ∈ omegaSpace E →
-      Divisor.degree E < Divisor.degree D₀ + γ := by
-    intro E hE
-    by_contra hle
-    push Not at hle
-    have h1 : 1 ≤ ell (E - D₀) := by
-      have := hR.isMax (E - D₀)
-      rw [map_sub] at this
-      have : (1 : ℤ) ≤ ell (E - D₀) := by linarith
-      exact_mod_cast this
-    obtain ⟨z, hzmem, hz0⟩ : ∃ z ∈ LSpace (E - D₀), z ≠ 0 := by
-      apply Submodule.exists_mem_ne_zero_of_ne_bot
-      intro hbot
-      have : ell (E - D₀) = 0 := by
-        change Module.finrank K (LSpace (E - D₀)) = 0
-        rw [hbot, finrank_bot]
+  apply (Submodule.mem_dualAnnihilator φ).mpr
+  intro a ha
+  obtain ⟨b, hb, c, hc, rfl⟩ := Submodule.mem_sup.mp ha
+  have bounded : b.val ∈ adeleBdd (W + Finsupp.single p 1) := hb
+  let x : Place K F → F := Pi.single p (b.val p)
+  have localPart : x ∈ adeleBdd E := by
+    intro v
+    unfold x
+    by_cases eq : v = p
+    · subst v
+      rw [Pi.single_eq_same]
+      apply (bounded p).trans
+      rw [WithZero.exp_le_exp, add_apply, Finsupp.single_eq_same]
       omega
-    obtain ⟨P, hP, -⟩ := HasPrincipalDivisors.exists_divisor (K := K) z hz0
-    have hEP : D₀ ≤ E + P := by
-      refine Finsupp.le_def.mpr fun v => ?_
-      have h := (mem_lSpace_iff_ord.mp hzmem).resolve_left hz0 v
-      rw [← hP v] at h
-      simp only [Finsupp.coe_sub, Pi.sub_apply] at h
-      simp only [Finsupp.coe_add, Pi.add_apply]
-      linarith
-    have h2 : indexOfSpecialty (E + P) = 0 := hzero (E + P) hEP
-    have h3 : 1 ≤ indexOfSpecialty E := hpos E φ hE hφ0
-    rw [hshift E P z hz0 hP] at h2
+    rw [Pi.single_eq_of_ne eq, map_zero]
+    exact zero_le
+  let d : adeleSpace K F := ⟨x, adeleBdd_le_adeleSpace localPart⟩
+  have other : (b - d).val ∈ adeleBdd W := by
+    intro v
+    change v.adicValuation (b.val v - (Pi.single p (b.val p) : Place K F → F) v) ≤ _
+    by_cases eq : v = p
+    · subst v
+      rw [Pi.single_eq_same, sub_self, map_zero]
+      exact zero_le
+    rw [Pi.single_eq_of_ne eq, sub_zero]
+    simpa only [add_apply, Finsupp.single_eq_of_ne eq, add_zero] using bounded v
+  have vanishes := omegaSpace_vanishBdd hw (α := b - d) other
+  rw [map_sub, omegaSpace_vanishBdd he (α := d) localPart, sub_zero] at vanishes
+  rw [map_add, vanishes, omegaSpace_vanishGlobal hw (α := c) hc, add_zero]
+
+theorem hasWeilCanonicalDivisor_of_genusReached [IsCurveOver K F]
+    [Nonempty (Place K F)] [FiniteDimensional K (LSpace (0 : Divisor K F))]
+    {γ : ℤ} {D₀ : Divisor K F} (reached : RiemannGenusReachedAt γ D₀) :
+    HasWeilCanonicalDivisor K F := by
+  classical
+  intro φ member nz
+  have := omegaSpace_finite_of_genusReached reached (0 : Divisor K F)
+  let cap := (indexOfSpecialty (0 : Divisor K F) : ℤ) + γ
+  have below (E : Divisor K F) (he : φ ∈ omegaSpace E) : E.degree < cap := by
+    have inj := ell_sub_le_indexOfSpecialty E (0 : Divisor K F) he nz
+    rw [sub_zero] at inj
+    have := reached.isMax E
+    unfold cap
     omega
-  obtain ⟨m, ⟨W, hφW, hWm⟩, hmax⟩ := Int.exists_greatest_of_bdd
-      (P := fun n : ℤ => ∃ E : Divisor K F, φ ∈ omegaSpace E ∧ Divisor.degree E = n)
-      ⟨Divisor.degree D₀ + γ, fun n ⟨E, hE, hEn⟩ => hEn ▸ (hbound E hE).le⟩
-      ⟨Divisor.degree D₁, D₁, hφD₁, rfl⟩
-  have hWmax : ∀ E : Divisor K F, φ ∈ omegaSpace E → E ≤ W := by
-    intro E hE
-    by_contra hEW
-    have hsup : φ ∈ omegaSpace (E ⊔ W) := mem_omegaSpace_sup hE hφW
-    have hlt : W < E ⊔ W := right_lt_sup.mpr hEW
-    have h1 := degree_lt_of_lt hlt
-    have h2 := hmax _ ⟨E ⊔ W, hsup, rfl⟩
-    rw [← hWm] at h2
-    linarith
-  have hrank : WeilDifferentialRankOne K F := weilDifferentialRankOne_of_isCurveOver hC
-  refine ⟨W, fun D => ?_⟩
-  have hdual : indexOfSpecialty D = ell (W - D) :=
-    indexOfSpecialty_eq_ell_sub_of_rankOne_max hrank hφW hφ0 hWmax D
-  have h := (hidx D).2
-  rw [hdual] at h
-  rw [hγ]
-  linarith
+  let deficit (E : Divisor K F) := (cap - E.degree).toNat
+  obtain ⟨A, ha⟩ := mem_weilDifferentialModule_iff.mp member
+  have existsDeficit : ∃ n, ∃ E : Divisor K F, φ ∈ omegaSpace E ∧ deficit E = n :=
+    ⟨_, A, ha, rfl⟩
+  obtain ⟨W, hw, minimal⟩ := Nat.find_spec existsDeficit
+  refine ⟨W, hw, fun E he p => ?_⟩
+  by_contra! better
+  have improved := tighten_at_place hw he p better
+  have smaller : Nat.find existsDeficit ≤ deficit (W + Finsupp.single p 1) :=
+    Nat.find_min' existsDeficit ⟨_, improved, rfl⟩
+  have room := below W hw
+  have : Module.Finite K p.ResidueField := IsCurveOver.finiteResidue p
+  have positive : 0 < p.deg := Module.finrank_pos
+  unfold deficit at smaller minimal
+  rw [map_add, Divisor.degree_single, one_mul] at smaller
+  omega
 
-end AlgebraicCurve.WeilCanonicalRRSol
-
-theorem _root_.AlgebraicCurve.exists_weilCanonical_riemannRoch
+theorem exists_weilCanonical_riemannRoch
     (K F : Type*) [Field K] [PerfectField K] [Field F] [Algebra K F]
-    [AlgebraicCurve.IsCurveOver K F] [Algebra.EssFiniteType K F]
-    (hC : AlgebraicCurve.ConstantsAreBase K F) :
-    ∃ W : AlgebraicCurve.Divisor K F, ∀ D : AlgebraicCurve.Divisor K F,
-      (AlgebraicCurve.ell D : ℤ) - (AlgebraicCurve.ell (W - D) : ℤ) =
-        AlgebraicCurve.Divisor.degree D + 1 - (AlgebraicCurve.genusFF K F : ℤ) :=
-  AlgebraicCurve.WeilCanonicalRRSol.main hC
-end AlgebraicCurves.Cohomology.RiemannRoch.Proofs.Exists_weilCanonical_riemannRoch
-end ProofImplementation
+    [IsCurveOver K F] [Algebra.EssFiniteType K F] (hC : ConstantsAreBase K F) :
+    ∃ W : Divisor K F, ∀ D : Divisor K F,
+      (ell D : ℤ) - (ell (W - D) : ℤ) = D.degree + 1 - (genusFF K F : ℤ) := by
+  obtain ⟨places, finite, γ, D₀, reached⟩ := stichtenothGenusExists_of_isCurveOver hC
+  have index (D) := (indexOfSpecialty_eq_of_genusReached reached D).2
+  have genus : (genusFF K F : ℤ) = γ := by
+    have zero := index 0
+    rw [indexOfSpecialty_eq_finrank_H1, ell_zero_eq_one_of_constantsAreBase hC, map_zero] at zero
+    unfold genusFF
+    omega
+  obtain ⟨p⟩ := id places
+  let E : Divisor K F := Finsupp.single p (-2)
+  have nontrivial : Nontrivial (omegaSpace E) := by
+    apply Module.nontrivial_of_finrank_pos (R := K)
+    rw [finrank_omegaSpace_eq_indexOfSpecialty]
+    have : Module.Finite K p.ResidueField := IsCurveOver.finiteResidue p
+    have positive : 0 < p.deg := Module.finrank_pos
+    have bound := index E
+    have degree : E.degree = -2 * (p.deg : ℤ) := Divisor.degree_single p _
+    omega
+  obtain ⟨φ, ne⟩ := exists_ne (0 : omegaSpace E)
+  have nz : φ.val ≠ 0 := fun h => ne (Subtype.ext h)
+  obtain ⟨W, bound, greatest⟩ := hasWeilCanonicalDivisor_of_genusReached reached
+    (omegaSpace_le_weilDifferentialModule E φ.property) nz
+  refine ⟨W, fun D => ?_⟩
+  have defect := indexOfSpecialty_eq_ell_sub_of_rankOne_max
+    (weilDifferentialRankOne_of_isCurveOver hC) bound nz greatest D
+  have := index D
+  omega
 
-open _root_.AlgebraicCurve.Place in
-attribute [-instance]
-  AlgebraicCurve.instFundamentalIdentityOfSumRamificationInertia
-  instIsScalarTowerResidueFieldRestrictPushforward
-  instAlgebraResidueFieldRestrictPushforward
-  instIsLocalHomRestrictInclusion
-  instIsRankOneDiscreteWithZeroMultiplicativeIntAdicValuation
-  instIsTrivialOnWithZeroMultiplicativeIntAdicValuation
-  AlgebraicCurve.RationalFunctionField.instNontrivialInftyValueGroup
-  instIsPrimeCenter
-  instIsFractionRingIntegralClosureAt
-  instIsTorsionFreeSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-  instIsDedekindDomainIntegralClosureAt
-  instFiniteSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-attribute [-simp] AlgebraicCurve.Divisor.mapRestrict_single
-  AlgebraicCurve.Divisor.pushforward_single AlgebraicCurve.Place.coe_restrictInclusion
-  AlgebraicCurve.Place.mem_fiber AlgebraicCurve.Place.restrict_toValuationSubring
-  AlgebraicCurve.Divisor.degree_pushforward AlgebraicCurve.Place.restrictResidueMap_residue
-  AlgebraicCurve.Pic0.coe_pushforwardDegZeroHom AlgebraicCurve.Pic0.coe_pullbackDegZeroHom
-  AlgebraicCurve.Place.congrEquiv_symm_apply
-  AlgebraicCurve.RationalFunctionField.heightOneSpectrumOfIrreducible_asIdeal
-  AlgebraicCurve.Place.congrRingEquiv_toValuationSubring AlgebraicCurve.Place.congrEquiv_apply
-  AlgebraicCurve.Place.coe_comapSymmRingEquiv_apply
-  AlgebraicCurve.RationalFunctionField.deg_placeOfPoint
-  AlgebraicCurve.RationalFunctionField.placeInfty_toValuationSubring
-  AlgebraicCurve.Place.differentialCoeff_zero AlgebraicCurve.Place.differentialCoeff_dCoord
-  AlgebraicCurve.TranscendenceTower.mk.sizeOf_spec AlgebraicCurve.IntegralBasisInLSpace.mk.injEq
-  AlgebraicCurve.TranscendenceTower.mk.injEq AlgebraicCurve.PoleDivisorPackage.mk.sizeOf_spec
-  AlgebraicCurve.IntegralBasisInLSpace.mk.sizeOf_spec AlgebraicCurve.PoleDivisorPackage.mk.injEq
+end AlgebraicCurve

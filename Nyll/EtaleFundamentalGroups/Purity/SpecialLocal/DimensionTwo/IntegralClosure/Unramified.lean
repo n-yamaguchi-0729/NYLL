@@ -6,10 +6,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-public import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.RegularLocalDimensionTwoDVR
+public import Nyll.SchemeTheory.LocalGeometry.HeightOne.NormalLocalizationDVR
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
 public import Nyll.EtaleFundamentalGroups.Normalization.Localization.IntegralClosureAtPrimeEquiv
 public import Nyll.EtaleFundamentalGroups.Purity.Local.DimensionOne
-public import Nyll.EtaleFundamentalGroups.Purity.SpecialLocal.DimensionTwo.IntegralClosure.Local
+public import Nyll.EtaleFundamentalGroups.Purity.SpecialLocal.DimensionTwo.IntegralClosure.HeightTwo
 public import Nyll.SchemeTheory.RingTheory.Localization.Fraction.FieldLocalization
 
 /-!
@@ -84,10 +85,11 @@ theorem integralClosure_etale_of_isRegularLocalRing_dimension_two_of_unramifiedA
   let : IsScalarTower V K L :=
     EtaleFundamentalGroups.localizationAtPrimeToFractionFieldToExtension_isScalarTower
       (K := K) (L := L) q
-  have : IsDiscreteValuationRing V :=
-    (open _root_.EtaleFundamentalGroups in
-      isDiscreteValuationRing_localizationAtPrime_of_isRegularLocalRing_dimension_two
-        hdim q hq)
+  have : IsDiscreteValuationRing V := by
+    let : IsIntegrallyClosed A := _root_.isIntegrallyClosed_of_isRegularLocalRing A
+    exact
+      isDiscreteValuationRing_localizationAtPrime_of_normal_noetherian_height_one
+        q hq
   have hlocal : Algebra.Etale V (integralClosure V L) :=
     integralClosure_etale_of_dvr_of_isUnramifiedAt_all_maximalIdeals
       (V := V) (K := K) (L := L)

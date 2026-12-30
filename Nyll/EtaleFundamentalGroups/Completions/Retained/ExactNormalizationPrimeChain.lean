@@ -6,15 +6,16 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
 public import Nyll.EtaleFundamentalGroups.Completions.Retained.NormalizationPrimeChain
 public import Nyll.EtaleFundamentalGroups.Completions.Retained.RegularBranchPrimeChain
 public import Nyll.EtaleFundamentalGroups.Ramification.Tensor.FiniteFlat
 public import Nyll.EtaleFundamentalGroups.LocalGeometry.DVR.FlatLocalAscent
 public import Nyll.EtaleFundamentalGroups.Kummer.LocalGeometry.HeightTwo.PrimeRootCover
-public import Nyll.EtaleFundamentalGroups.Kummer.Completions.MaximalAdic.RegularPairNoetherian
+public import StacksFrontier.RingTheory.AdicCompletion.NoetherianRing.PowerSeriesSurjection
+public import Nyll.EtaleFundamentalGroups.Kummer.LocalGeometry.Regular.PairPrimeDichotomy
 public import Nyll.EtaleFundamentalGroups.Normalization.Primes.MinimalLocalizationDomain
 public import Nyll.SchemeTheory.LocalGeometry.HeightOne.NormalLocalizationDVR
-public import Nyll.EtaleFundamentalGroups.LocalGeometry.RegularLocal.DimensionTwoIntegrallyClosed
 public import Nyll.EtaleFundamentalGroups.Purity.SpecialLocal.Support
 public import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 
@@ -223,7 +224,6 @@ private theorem exists_adicCompletion_retainedExactTensorPrimeData
     {y z : R} (hy : Prime y)
     (hreg : IsRegular R [y, z])
     (hgen : Ideal.ofList [y, z] = maximalIdeal R)
-    (hdim : ringKrullDim R = ((2 : ℕ∞) : WithBot ℕ∞))
     [CharZero (R ⧸ Ideal.span ({y} : Set R))]
     {e : ℕ}
     (q p : Ideal S) [q.IsPrime] [p.IsMaximal]
@@ -237,7 +237,7 @@ private theorem exists_adicCompletion_retainedExactTensorPrimeData
     Kummer.maximalAdicCompletion_regularPair_geometry hreg hgen
   let : IsDomain Rhat := hcompletion.1
   have hRhatNoetherian : IsNoetherianRing Rhat :=
-    Kummer.maximalAdicCompletion_isNoetherianRing_of_regularPair hreg hgen
+    AdicCompletion.isNoetherianRing (IsLocalRing.maximalIdeal R)
   have hRhatRegularLocal : IsRegularLocalRing Rhat := by
     let : IsNoetherianRing Rhat := hRhatNoetherian
     exact Kummer.isRegularLocalRing_of_regularSystem
@@ -295,8 +295,7 @@ private theorem exists_adicCompletion_retainedExactTensorPrimeData
       (mem_nonZeroDivisors_iff_ne_zero.mpr hy.ne_zero) hy.not_isUnit
   have hqHeight : q.height = 1 := by
     let : IsIntegrallyClosed R :=
-      SpecialLocalPurity.isIntegrallyClosed_of_isRegularLocalRing_dimension_two
-        hdim
+      _root_.isIntegrallyClosed_of_isRegularLocalRing R
     let : Algebra.IsIntegral R S := Algebra.IsIntegral.of_finite R S
     let : IsNoetherianRing S := IsNoetherianRing.of_finite R S
     calc
@@ -382,8 +381,7 @@ private theorem exists_adicCompletion_retainedExactTensorPrimeData
       exact hPMax
     hPOver := ⟨hRhatLocal, ?_⟩
   }⟩
-  · change N.comap (maximalAdicFiniteBaseChangeIncludeLeft R S).toRingHom = ⊥
-    rw [← hLeftAlgebraMap]
+  · rw [← hLeftAlgebraMap]
     exact hNOver.over.symm
   · change Q.comap (maximalAdicFiniteBaseChangeIncludeLeft R S).toRingHom =
       Ideal.span ({algebraMap R Rhat y} : Set Rhat)
@@ -454,7 +452,7 @@ theorem exists_adicCompletion_retainedExactTensorPrime_normalizationChain
   obtain ⟨data⟩ :=
     exists_adicCompletion_retainedExactTensorPrimeData
       (R := R) (S := S) (y := y) (z := z)
-      hy hreg hgen hdim q p hqp hqExact
+      hy hreg hgen q p hqp hqExact
   exact ⟨z, hreg, hgen, data,
     adicRetainedExactTensorPrimeData_hasNormalizationChain
       hreg hgen data⟩

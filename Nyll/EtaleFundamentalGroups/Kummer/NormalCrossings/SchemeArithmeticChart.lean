@@ -62,9 +62,9 @@ theorem IsStrictNormalCrossings.exists_heightTwo_localSplitChart_of_branch_resid
           (I.stalkIdeal x).map (algebraMap A V) =
               Ideal.span {boundaryProduct t r} ∧
             IsSplitStrictNormalCrossingsAt (boundaryProduct t r) t r ∧
-              i.1 < r ∧
+              i.val < r ∧
                 q.map (algebraMap A V) = Ideal.span {t i} ∧
-                  (∀ j : Fin 2, j.1 < r →
+                  (∀ j : Fin 2, j.val < r →
                     CharZero (V ⧸ Ideal.span {t j})) ∧
                     CharP (V ⧸ maximalIdeal V) p := by
   dsimp only
@@ -95,7 +95,7 @@ theorem IsStrictNormalCrossings.exists_heightTwo_localSplitChart_of_branch_resid
   obtain ⟨i, hi, hqi⟩ :=
     exists_activeBranch_eq_of_heightOnePrime_mem_boundaryProduct
       hNC.2.2.2.1 qV hqVheight hprod
-  have hlocalizedCharZero : ∀ j : Fin 2, j.1 < r →
+  have hlocalizedCharZero : ∀ j : Fin 2, j.val < r →
       CharZero (V ⧸ Ideal.span {t j}) := by
     intro j hj
     let qj : Ideal V := Ideal.span {t j}

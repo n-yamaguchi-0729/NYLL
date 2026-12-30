@@ -52,15 +52,14 @@ theorem prodKerGraph_comap_openProdMap {n : ℕ}
         (fun j => by rw [Category.assoc, (xs j).property])).comap (openProdMap c U t) =
       prodKerGraph (U.ι ≫ c) (fun j => (xs j).val) (fun j => (xs j).property) := by
   classical
-  change (∏ j, (graphOver c ((xs j).val ≫ U.ι) _).ker).comap (openProdMap c U t) =
-    ∏ j, (graphOver (U.ι ≫ c) (xs j).val (xs j).property).ker
+  rw [prodKerGraph_eq_prod, prodKerGraph_eq_prod]
   induction (Finset.univ : Finset (Fin n)) using Finset.induction_on with
   | empty =>
       simp only [Finset.prod_empty, Scheme.IdealSheafData.one_eq_top,
         Scheme.IdealSheafData.comap_top]
   | insert j s hj ih =>
       rw [Finset.prod_insert hj, Finset.prod_insert hj,
-        Scheme.IdealSheafData.comap_mul, graphOver_ker_comap_openProdMap, ih]
+        Stacks.IdealSheaf.comap_mul, graphOver_ker_comap_openProdMap, ih]
 
 /-- Over a geometric field, the same tuple on the open curve represents both full ideals. -/
 theorem exists_supported_geometric_tuple [SmoothOfRelativeDimension 1 c]

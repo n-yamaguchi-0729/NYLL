@@ -6,7 +6,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.FormallyEtale
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.HenselianDeckLabels
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.KummerNativeFiberRootCoordinate
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.KummerGluingAffineScaling
@@ -93,7 +92,6 @@ public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.SectionGaloisAffineR
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.AffineRootChartSmooth
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.RootChartProductBoundary
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.AffineRootChartBoundary
-public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.StrictHenselianRootOfUnity
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.FlatEqualizerBaseChange
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.SectionNeighborhoodCoverage
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.SmoothNormalizationFromSectionCharts

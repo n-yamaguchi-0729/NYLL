@@ -7,15 +7,9 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.PureInseparableDescent
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.PurelyInseparablePullback
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.PullbackEquivalence
-public import Mathlib.AlgebraicGeometry.Morphisms.Integral
-public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
-public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyInjective
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.PerfectionBaseChange
 public import Mathlib.FieldTheory.IsPerfectClosure
-public import Mathlib.Topology.Connected.Basic
-public import Mathlib.Topology.Homeomorph.Defs
-public import Nyll.SchemeTheory.Morphisms.PurelyInseparableFieldExtension
 
 /-!
 # Perfection invariance
@@ -42,23 +36,6 @@ open CategoryTheory Limits
 
 namespace AlgebraicGeometry.FiniteEtale
 
-/-- A purely inseparable extension of the constant field preserves
-connectedness without any finiteness assumptions on the scheme. -/
-theorem connectedSpace_of_purelyInseparable_constant_extension
-    (k L : Type u) [Field k] [Field L] [Algebra k L] [IsPurelyInseparable k L]
-    (X : Scheme.{u}) [ConnectedSpace X] (f : X ⟶ Spec (.of k)) :
-    ConnectedSpace ↑(Limits.pullback (Spec.map (CommRingCat.ofHom (algebraMap k L))) f) := by
-  let p := Limits.pullback.snd (Spec.map (CommRingCat.ofHom (algebraMap k L))) f
-  have hp := EtaleFundamentalGroups.purelyInseparable_constantField_projection_properties
-    k L X f
-  let : IsIntegralHom p := hp.1
-  let : UniversallyInjective p := hp.2.1
-  let : Surjective p := hp.2.2
-  let e : ↑(Limits.pullback (Spec.map (CommRingCat.ofHom (algebraMap k L))) f) ≃ X :=
-    Equiv.ofBijective (fun x ↦ p x) ⟨p.injective, p.surjective⟩
-  exact (e.toHomeomorphOfContinuousClosed p.continuous p.isClosedMap).connectedSpace_iff.mpr
-    inferInstance
-
 /-- Perfection preserves connectedness and makes the actual pullback map on
 étale fundamental groups an isomorphism of topological groups. There are no
 quasi-compactness, quasi-separatedness, Noetherian, or finite-type hypotheses. -/
@@ -76,12 +53,13 @@ theorem perfection_invariance
           ∀ a : π₁ᵉᵗ(ξ), e a = fundamentalGroupHom (Limits.pullback.snd
             (Spec.map (CommRingCat.ofHom (algebraMap k L))) f) ξ a := by
   let : IsPurelyInseparable k L := IsPRadical.isPurelyInseparable k L p
-  have hconn := connectedSpace_of_purelyInseparable_constant_extension k L X f
+  let i := Spec.map (CommRingCat.ofHom (algebraMap k L))
+  have hconn : ConnectedSpace ↑(Limits.pullback i f) :=
+    (pullbackSymmetry i f).hom.homeomorph.connectedSpace_iff.mpr
+      (connectedSpace_pullback_specMap_algebraMap k L f)
   refine ⟨hconn, ?_⟩
   intro Ω hΩ hsep ξ
-  let : ConnectedSpace ↑(Limits.pullback
-      (Spec.map (CommRingCat.ofHom (algebraMap k L))) f) := hconn
-  let q := Limits.pullback.snd (Spec.map (CommRingCat.ofHom (algebraMap k L))) f
+  let q := Limits.pullback.snd i f
   let : (pullback q).IsEquivalence :=
     pullback_isEquivalence_of_purelyInseparable_constant_extension k L X f
   refine ⟨fundamentalGroupEquivOfPullbackEquivalence q ξ, ?_⟩

@@ -82,15 +82,15 @@ theorem exists_finiteType_submodule_containing_affine_sections
     {X : Scheme.{u}} [CompactSpace X] [QuasiSeparatedSpace X]
     (F : SheafOfModules.{u} X.ringCatSheaf) [F.IsQuasicoherent]
     {I : Type v} [Finite I] (V : I → X.AffineZariskiSite)
-    (K : ∀ i : I, Submodule (X.ringCatSheaf.obj.obj (op (V i).1))
-      (F.val.obj (op (V i).1))) (hK : ∀ i : I, (K i).FG) :
+    (K : ∀ i : I, Submodule (X.ringCatSheaf.obj.obj (op (V i).val))
+      (F.val.obj (op (V i).val))) (hK : ∀ i : I, (K i).FG) :
     ∃ N : F.Submodule, N.toSheafOfModules.IsQuasicoherent ∧
       N.toSheafOfModules.IsFiniteType ∧
-      ∀ i : I, K i ≤ N.toSubmodule.obj (op (V i).1) := by
+      ∀ i : I, K i ≤ N.toSubmodule.obj (op (V i).val) := by
   classical
   let : Fintype I := Fintype.ofFinite I
   choose N hNQC hNFT hN using fun i : I =>
-    exists_finiteType_submodule_containing_fg_sections F (V i).1
+    exists_finiteType_submodule_containing_fg_sections F (V i).val
       (V i).property.isCompact (K i) (hK i)
   let L : F.Submodule := Finset.univ.sup N
   refine ⟨L,
@@ -98,7 +98,7 @@ theorem exists_finiteType_submodule_containing_affine_sections
     SheafOfModules.Submodule.isFiniteType_finset_sup Finset.univ N (fun i _ => hNFT i), ?_⟩
   intro i
   have hNL : N i ≤ L := Finset.le_sup (f := N) (Finset.mem_univ i)
-  exact (hN i).trans (hNL (op (V i).1))
+  exact (hN i).trans (hNL (op (V i).val))
 
 /-- On a qcqs scheme, finitely many specified finitely generated affine
 section submodules are contained in one actual quasicoherent submodule
@@ -107,16 +107,16 @@ theorem exists_finite_quasicoherent_submodule_containing_affine_sections
     {X : Scheme.{u}} [CompactSpace X] [QuasiSeparatedSpace X]
     (F : SheafOfModules.{u} X.ringCatSheaf) [F.IsQuasicoherent]
     {I : Type v} [Finite I] (V : I → X.AffineZariskiSite)
-    (K : ∀ i : I, Submodule (X.ringCatSheaf.obj.obj (op (V i).1))
-      (F.val.obj (op (V i).1))) (hK : ∀ i : I, (K i).FG) :
+    (K : ∀ i : I, Submodule (X.ringCatSheaf.obj.obj (op (V i).val))
+      (F.val.obj (op (V i).val))) (hK : ∀ i : I, (K i).FG) :
     ∃ N : F.Submodule, N.toSheafOfModules.IsQuasicoherent ∧
-      (∀ W : X.AffineZariskiSite, (N.toSubmodule.obj (op W.1)).FG) ∧
-      ∀ i : I, K i ≤ N.toSubmodule.obj (op (V i).1) := by
+      (∀ W : X.AffineZariskiSite, (N.toSubmodule.obj (op W.val)).FG) ∧
+      ∀ i : I, K i ≤ N.toSubmodule.obj (op (V i).val) := by
   obtain ⟨N, hNQC, hNFT, hN⟩ :=
     exists_finiteType_submodule_containing_affine_sections F V K hK
   refine ⟨N, hNQC, ?_, hN⟩
   intro W
   exact @fg_sections_submodule_of_isFiniteType X
-    ((sheafOfModulesEquivalence X).inverse.obj F) N hNQC hNFT W.1 W.property
+    ((sheafOfModulesEquivalence X).inverse.obj F) N hNQC hNFT W.val W.property
 
 end AlgebraicGeometry.Scheme.Modules

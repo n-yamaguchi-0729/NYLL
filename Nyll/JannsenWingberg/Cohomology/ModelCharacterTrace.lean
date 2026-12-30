@@ -119,7 +119,7 @@ private theorem avg_invariant (invOrder : R) (a : Δ → R) (t : Δ) (n : N) :
   apply congrArg (invOrder * ·)
   apply Fintype.sum_equiv (Equiv.mulLeft n)
   intro z
-  change a ((t * n.1) * z.1) = a (t * (n.1 * z.1))
+  change a ((t * n.val) * z.val) = a (t * (n.val * z.val))
   rw [mul_assoc]
 
 private theorem avg_eq_self (invOrder : R) (hOrder : invOrder * (Fintype.card N : R) = 1)
@@ -138,7 +138,7 @@ private theorem avg_rightTranslation (invOrder : R) (σ : Δ) (a : Δ → R) :
   apply congrArg (invOrder * ·)
   apply Fintype.sum_equiv (MulAut.conjNormal σ : MulAut N).symm.toEquiv
   intro n
-  change a ((t * n.1) * σ) = a ((t * σ) * ↑((MulAut.conjNormal σ).symm n))
+  change a ((t * n.val) * σ) = a ((t * σ) * ↑((MulAut.conjNormal σ).symm n))
   rw [MulAut.conjNormal_symm_apply]
   congr 1
   group
@@ -309,13 +309,13 @@ theorem range_modelCharacterOperator_eq_ker_trace (invOrder : R)
     rintro _ ⟨a, rfl⟩
     exact AddMonoidHom.mem_ker.mpr (trace_operator_zero N invOrder hOrder χ σ a)
   have hEquiv : D.ker ≃ R :=
-    { toFun := fun a => a.1 1
+    { toFun := fun a => a.val 1
       invFun := fun r => ⟨fun t => (χ t : R) * r, AddMonoidHom.mem_ker.mpr
         ((modelCharacterOperator_eq_zero_iff N invOrder hOrder χ σ hGen _).mpr
           (fun t => by rw [map_one, Units.val_one, one_mul]))⟩
       left_inv := fun a => Subtype.ext (funext fun t =>
         ((modelCharacterOperator_eq_zero_iff N invOrder hOrder χ σ hGen _).mp
-          (AddMonoidHom.mem_ker.mp a.2) t).symm)
+          (AddMonoidHom.mem_ker.mp a.property) t).symm)
       right_inv := fun r => by
         change (χ 1 : R) * r = r
         rw [map_one, Units.val_one, one_mul] }

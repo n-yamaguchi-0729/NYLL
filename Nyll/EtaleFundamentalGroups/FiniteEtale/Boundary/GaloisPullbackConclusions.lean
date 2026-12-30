@@ -41,16 +41,16 @@ lemma regularAlong_and_geometricallyIntegralGenericComponents_of_galoisPullback
     (D : EffectiveCartierDivisor X) (p : X ⟶ S)
     (hD : D.SatisfiesResidueCharacteristicTwoBoundaryCondition p)
     (Y' : FiniteEtale X) (hY' : CategoryTheory.PreGaloisCategory.IsGalois Y') :
-    (D.1.comap Y'.hom).IsAmbientRegularAlongSupport ∧
-      ∀ (Z : Set (D.1.comap Y'.hom).subscheme)
-        (hZ : Z ∈ irreducibleComponents (D.1.comap Y'.hom).subscheme),
+    (D.val.comap Y'.hom).IsAmbientRegularAlongSupport ∧
+      ∀ (Z : Set (D.val.comap Y'.hom).subscheme)
+        (hZ : Z ∈ irreducibleComponents (D.val.comap Y'.hom).subscheme),
         GeometricallyIntegral
           ((D.pulledBackComponentToBase p Y' Z hZ).fiberToSpecResidueField
             (genericPoint S)) := by
   let hfiniteEtale : IsFiniteEtale Y'.hom := Y'.prop
   constructor
   · exact @IdealSheafData.IsAmbientRegularAlongSupport.comap_of_etale
-      X Y'.left D.1 Y'.hom hfiniteEtale.toEtale hD.2.2.1
+      X Y'.left D.val Y'.hom hfiniteEtale.toEtale hD.2.2.1
   · exact hD.2.2.2.2 Y' hY'
 
 /-- For a connected finite-etale Galois pullback, the ambient scheme is
@@ -62,18 +62,18 @@ lemma galoisPullback_regularAlong_and_componentConclusions
     (D : EffectiveCartierDivisor X) (p : X ⟶ S)
     (hD : D.SatisfiesResidueCharacteristicTwoBoundaryCondition p)
     (Y' : FiniteEtale X) (hY' : CategoryTheory.PreGaloisCategory.IsGalois Y') :
-    (D.1.comap Y'.hom).IsAmbientRegularAlongSupport ∧
-      ∀ (Z : Set (D.1.comap Y'.hom).subscheme)
-        (hZ : Z ∈ irreducibleComponents (D.1.comap Y'.hom).subscheme),
+    (D.val.comap Y'.hom).IsAmbientRegularAlongSupport ∧
+      ∀ (Z : Set (D.val.comap Y'.hom).subscheme)
+        (hZ : Z ∈ irreducibleComponents (D.val.comap Y'.hom).subscheme),
         GeometricallyIntegral
             ((D.pulledBackComponentToBase p Y' Z hZ).fiberToSpecResidueField
               (genericPoint S)) ∧
-          ∃ y : (D.1.comap Y'.hom).subscheme,
+          ∃ y : (D.val.comap Y'.hom).subscheme,
             y ∈ Z ∧
               ringChar (Y'.left.residueField
-                ((D.1.comap Y'.hom).subschemeι y)) = 2 ∧
-                (D.1.comap Y'.hom).IsNormalCrossingsAt
-                  ((D.1.comap Y'.hom).subschemeι y) := by
+                ((D.val.comap Y'.hom).subschemeι y)) = 2 ∧
+                (D.val.comap Y'.hom).IsNormalCrossingsAt
+                  ((D.val.comap Y'.hom).subschemeι y) := by
   let hfiniteEtale : IsFiniteEtale Y'.hom := Y'.prop
   obtain ⟨hregular, hintegral⟩ :=
     D.regularAlong_and_geometricallyIntegralGenericComponents_of_galoisPullback
@@ -92,19 +92,19 @@ lemma galoisPullback_regularAlong_and_componentConclusions_overIntegers
     (Y' : FiniteEtale X) (hY' : CategoryTheory.PreGaloisCategory.IsGalois Y') :
     let : IsDomain (ULift.{u} ℤ) :=
       (ULift.ringEquiv : ULift.{u} ℤ ≃+* ℤ).toMulEquiv.isDomain ℤ
-    (D.1.comap Y'.hom).IsAmbientRegularAlongSupport ∧
-      ∀ (Z : Set (D.1.comap Y'.hom).subscheme)
-        (hZ : Z ∈ irreducibleComponents (D.1.comap Y'.hom).subscheme),
+    (D.val.comap Y'.hom).IsAmbientRegularAlongSupport ∧
+      ∀ (Z : Set (D.val.comap Y'.hom).subscheme)
+        (hZ : Z ∈ irreducibleComponents (D.val.comap Y'.hom).subscheme),
         GeometricallyIntegral
             ((D.pulledBackComponentToBase
                 (specULiftZIsTerminal.from X) Y' Z hZ).fiberToSpecResidueField
               (genericPoint (Spec (CommRingCat.of (ULift.{u} ℤ))))) ∧
-          ∃ y : (D.1.comap Y'.hom).subscheme,
+          ∃ y : (D.val.comap Y'.hom).subscheme,
             y ∈ Z ∧
               ringChar (Y'.left.residueField
-                ((D.1.comap Y'.hom).subschemeι y)) = 2 ∧
-                (D.1.comap Y'.hom).IsNormalCrossingsAt
-                  ((D.1.comap Y'.hom).subschemeι y) := by
+                ((D.val.comap Y'.hom).subschemeι y)) = 2 ∧
+                (D.val.comap Y'.hom).IsNormalCrossingsAt
+                  ((D.val.comap Y'.hom).subschemeι y) := by
   intro sharedOwner1
   apply galoisPullback_regularAlong_and_componentConclusions D
     (specULiftZIsTerminal.from X) _ Y' hY'

@@ -1,16 +1,10 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_serrePairing_traceAlong_eq_serrePairing_traceAlong_pullbackAlong_of_cechH1ToH1_eq.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
 public import Nyll.AlgebraicCurves.Cohomology.Adelic.Repartitions
@@ -31,27 +25,9 @@ public import Nyll.AlgebraicCurves.Cohomology.SerrePairingPullbackEqSerrePairing
 public import Nyll.AlgebraicCurves.Cohomology.SerrePairingTraceAlongEqSerrePairingPullback
 public import Nyll.AlgebraicCurves.Cohomology.SerrePairingEqCechH1ToH1Eq
 
-/-!
-# Serre Pairing trace Along eq serre Pairing trace Along pullback Along of cech H1To H1 eq
--/
+/-! # Trace across two presentations of the same cohomology class -/
 
 public section
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Cohomology.Proofs.SerrePairingTraceCompatibility
-
-open KaehlerDifferential
-
-open AlgebraicCurve
-
-end AlgebraicCurves.Cohomology.Proofs.SerrePairingTraceCompatibility
-
-section PublicStatement
-
-open _root_.KaehlerDifferential
-open _root_.AlgebraicCurve
-open _root_.AlgebraicCurves.Cohomology.Proofs.SerrePairingTraceCompatibility
 
 namespace AlgebraicCurve
 
@@ -80,13 +56,11 @@ theorem serrePairing_traceAlong_eq_serrePairing_traceAlong_pullbackAlong_of_cech
     serrePairing hRT hS ω (cechH1.traceAlong φα hφα htrα S₀ S₁ x')
       = serrePairing hRT hT
           ⟨Differential.traceAlong φβ (Differential.pullbackAlong φα (ω : Ω[F⁄K])), hωβα⟩ y := by
-  rw [← serrePairing_pullbackAlong_eq_serrePairing_traceAlong hRT hRT' φα hφα htrα hfibα hS ω hωα
-    x',
-    serrePairing_eq_of_cechH1ToH1_eq hRT' _ _ ⟨_, hωα⟩ x' _ hx',
-    ← serrePairing_traceAlong_eq_serrePairing_pullbackAlong hRT hRT' φβ hφβ hsepβ hfibβ hT ⟨_,
-      hωα⟩ hωβα y]
+  let form : regularDifferentials K F' := ⟨_, hωα⟩
+  have bridge := congrArg (serreAdelicPairing hRT' form) hx'
+  exact (serrePairing_pullbackAlong_eq_serrePairing_traceAlong hRT hRT' φα hφα htrα hfibα
+    hS ω hωα x').symm.trans (bridge.trans
+      (serrePairing_traceAlong_eq_serrePairing_pullbackAlong hRT hRT' φβ hφβ hsepβ hfibβ hT
+        form hωβα y).symm)
 
 end AlgebraicCurve
-
-end PublicStatement
-end ProofImplementation

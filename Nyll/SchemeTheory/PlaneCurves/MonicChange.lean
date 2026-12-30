@@ -50,7 +50,8 @@ theorem rename_linearChangeY
     (c : Fin 1 → K) (f : BivariatePolynomial K) :
     MvPolynomial.rename coordinateSwap (linearChangeY c f) =
       linearChangeFirst c (MvPolynomial.rename coordinateSwap f) := by
-  simp [linearChangeY, linearChangeFirstEquiv]
+  exact (MvPolynomial.renameEquiv K coordinateSwap).apply_symm_apply
+    (linearChangeFirst c (MvPolynomial.rename coordinateSwap f))
 
 theorem yPolynomial_linearChangeY
     (c : Fin 1 → K) (f : BivariatePolynomial K) :
@@ -216,7 +217,7 @@ theorem map_equationIdeal_linearChangeY
     (equationIdeal f).map (linearChangeY c).toRingEquiv.toRingHom =
       equationIdeal (linearChangeY c f) := by
   rw [equationIdeal, Ideal.map_span, Set.image_singleton, equationIdeal]
-  simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv]
+  rfl
 
 
 /-- The invertible linear change descends to the two coordinate rings. -/

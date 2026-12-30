@@ -10,7 +10,7 @@ public import Nyll.SchemeTheory.Descent.FGSubalgebra
 public import Nyll.SchemeTheory.Descent.SubalgebraStages
 public import Nyll.SchemeTheory.Descent.SubalgebraStagesIsLimitCone
 public import Nyll.SchemeTheory.FiniteEtale.InverseLimitModel
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 public import Mathlib.AlgebraicGeometry.Pullbacks
@@ -60,19 +60,10 @@ theorem exists_fg_coefficient_model
         (Spec.map (CommRingCat.ofHom (algebraMap A C)))),
         Nonempty ((FiniteEtale.pullback (SubalgebraStages.leg
           (OrderHom.id : Subalgebra A B →o Subalgebra A B) f C)).obj N ≅ W) := by
-  classical
-  let S : FGSubalgebra A B →o Subalgebra A B :=
-    { toFun := fun C => C.1
-      monotone' := fun _ _ h => h }
-  have hS : ∀ b : B, ∃ i : FGSubalgebra A B, b ∈ S i := by
-    intro b
-    refine ⟨⟨Algebra.adjoin A (↑({b} : Finset B) : Set B),
-      Subalgebra.fg_adjoin_finset ({b} : Finset B)⟩, ?_⟩
-    exact Algebra.subset_adjoin (Finset.mem_singleton_self b)
-  let hc : IsLimit (SubalgebraStages.cone S f) :=
-    Classical.choice (SubalgebraStages.nonempty_isLimit_cone S hS f)
-  obtain ⟨i, N, hN⟩ := exists_inverse_limit_model
-    (SubalgebraStages.diagram S f) (SubalgebraStages.cone S f) hc W
-  exact ⟨i.unop.1, i.unop.2, N, hN⟩
+  let S := FGSubalgebra.stages A B
+  obtain ⟨i, N, recovery⟩ := exists_inverse_limit_model
+    (SubalgebraStages.diagram S f) (SubalgebraStages.cone S f)
+    (SubalgebraStages.nonempty_isLimit_cone S (FGSubalgebra.exhaustive A B) f).some W
+  exact ⟨i.unop.val, i.unop.property, N, recovery⟩
 
 end AlgebraicGeometry.FiniteEtale

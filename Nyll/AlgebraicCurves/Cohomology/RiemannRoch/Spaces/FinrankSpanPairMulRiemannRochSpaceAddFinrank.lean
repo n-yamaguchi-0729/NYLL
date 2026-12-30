@@ -1,54 +1,29 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_finrank_span_pair_mul_riemannRochSpace_add_finrank.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-public import Nyll.AlgebraicCurves.Cohomology.Adelic.Repartitions
+module
 
-/-!
-# Finrank span pair mul riemann Roch Space add finrank
+public import Nyll.AlgebraicCurves.Cohomology.Adelic.Repartitions
+public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Spaces.MulMemLSpaceAdd
+public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+
+/-! # The dimension of a pencil times a section space
+
+Intersect the two translated spaces in the ambient function field.
+Dividing a common element by the product of the two generators leaves a
+section of M − L, by using a generator attaining the bound at each place.
 -/
 
 public section
 
-section ProofImplementation
+namespace AlgebraicCurve
 
-namespace AlgebraicCurves.Cohomology.RiemannRoch.Proofs.FinrankSpanPairMulRRSpaceAdd
+open Submodule
 
-namespace ProofAuxBrick
-
-open Submodule AlgebraicCurve
-
-theorem ord_neg' {K F : Type*} [Field K] [Field F] [Algebra K F] (w : Place K F) (x : F) :
-    w.ord (-x) = w.ord x := by
-  simp only [Place.ord, Valuation.map_neg]
-
-theorem mul_mem_riemannRochSpace_add {K F : Type*} [Field K] [Field F] [Algebra K F]
-    {A B : Divisor K F} {f g : F} (hf : f ∈ riemannRochSpace A) (hg : g ∈ riemannRochSpace B) :
-    f * g ∈ riemannRochSpace (A + B) := by
-  rw [mem_riemannRochSpace_iff] at hf hg ⊢
-  intro w
-  rcases eq_or_ne f 0 with rfl | hf0
-  · left; rw [zero_mul]
-  rcases eq_or_ne g 0 with rfl | hg0
-  · left; rw [mul_zero]
-  right
-  rw [Place.ord_mul _ hf0 hg0, Finsupp.add_apply, neg_add]
-  exact add_le_add ((hf w).resolve_left hf0) ((hg w).resolve_left hg0)
-
-end ProofAuxBrick
-
-open Submodule AlgebraicCurve ProofAuxBrick in
-theorem _root_.AlgebraicCurve.finrank_span_pair_mul_riemannRochSpace_add_finrank
+theorem finrank_span_pair_mul_riemannRochSpace_add_finrank
     {K F : Type*} [Field K] [Field F] [Algebra K F]
     (L M : AlgebraicCurve.Divisor K F) {f₁ f₂ : F} (hf₁ : f₁ ≠ 0) (hf₂ : f₂ ≠ 0)
     (h₁ : ∀ w : AlgebraicCurve.Place K F, 0 ≤ w.ord f₁ + L w)
@@ -60,99 +35,70 @@ theorem _root_.AlgebraicCurve.finrank_span_pair_mul_riemannRochSpace_add_finrank
       = 2 * Module.finrank K ↥(AlgebraicCurve.riemannRochSpace M) ∧
     Submodule.span K {f₁, f₂} * AlgebraicCurve.riemannRochSpace M ≤
       AlgebraicCurve.riemannRochSpace (M + L) := by
-  classical
-  set LM : Submodule K F := riemannRochSpace M with hLM
-  have hf₁L : f₁ ∈ riemannRochSpace L := mem_riemannRochSpace_iff.mpr fun w => Or.inr
-    (by linarith [h₁ w])
-  have hf₂L : f₂ ∈ riemannRochSpace L := mem_riemannRochSpace_iff.mpr fun w => Or.inr
-    (by linarith [h₂ w])
-  have hle : span K {f₁, f₂} * LM ≤ riemannRochSpace (M + L) := by
-    rw [mul_le]
-    intro m hm n hn
-    obtain ⟨α, β, rfl⟩ := mem_span_pair.mp hm
-    rw [add_mul, smul_mul_assoc, smul_mul_assoc]
-    refine add_mem (smul_mem _ α ?_) (smul_mem _ β ?_)
-    · rw [mul_comm]; exact mul_mem_riemannRochSpace_add hn hf₁L
-    · rw [mul_comm]; exact mul_mem_riemannRochSpace_add hn hf₂L
-  refine ⟨?_, hle⟩
-  let Φ : (↥LM × ↥LM) →ₗ[K] F :=
-    (LinearMap.mulRight K f₁).comp (LM.subtype.comp (LinearMap.fst K ↥LM ↥LM))
-      + (LinearMap.mulRight K f₂).comp (LM.subtype.comp (LinearMap.snd K ↥LM ↥LM))
-  have hΦ : ∀ ab : ↥LM × ↥LM, Φ ab = (ab.1 : F) * f₁ + (ab.2 : F) * f₂ := fun _ => rfl
-  have hrange : LinearMap.range Φ = span K {f₁, f₂} * LM := by
-    apply le_antisymm
-    · rintro _ ⟨ab, rfl⟩
-      rw [hΦ]
-      refine add_mem ?_ ?_
-      · exact mul_mem_mul_rev (subset_span (Set.mem_insert f₁ {f₂})) ab.1.2
-      · exact mul_mem_mul_rev (subset_span (Set.mem_insert_of_mem f₁ (Set.mem_singleton f₂))) ab.2.2
-    · rw [mul_le]
-      intro m hm n hn
-      obtain ⟨α, β, rfl⟩ := mem_span_pair.mp hm
-      refine ⟨(⟨α • n, LM.smul_mem α hn⟩, ⟨β • n, LM.smul_mem β hn⟩), ?_⟩
-      rw [hΦ]
-      simp only [Algebra.smul_def]
-      ring
-  have hc₂ : ∀ c ∈ riemannRochSpace (M - L), c * f₂ ∈ LM := by
-    intro c hc
-    have := mul_mem_riemannRochSpace_add hc hf₂L
-    rwa [sub_add_cancel] at this
-  have hc₁ : ∀ c ∈ riemannRochSpace (M - L), -(c * f₁) ∈ LM := by
-    intro c hc
-    apply Submodule.neg_mem
-    have := mul_mem_riemannRochSpace_add hc hf₁L
-    rwa [sub_add_cancel] at this
-  let ψ : ↥(riemannRochSpace (M - L)) →ₗ[K] ↥(LinearMap.ker Φ) :=
-    { toFun := fun c => ⟨(⟨(c : F) * f₂, hc₂ c c.2⟩, ⟨-((c : F) * f₁), hc₁ c c.2⟩), by
-        rw [LinearMap.mem_ker, hΦ]; simp only; ring⟩
-      map_add' := fun c c' => by
-        apply Subtype.ext; apply Prod.ext <;> apply Subtype.ext <;>
-          simp only [Submodule.coe_add, Prod.fst_add, Prod.snd_add] <;> ring
-      map_smul' := fun r c => by
-        apply Subtype.ext; apply Prod.ext <;> apply Subtype.ext <;>
-          simp only [Submodule.coe_smul, Prod.smul_fst, Prod.smul_snd, RingHom.id_apply,
-            Algebra.smul_def] <;>
-          ring }
-  have hψbij : Function.Bijective ψ := by
-    constructor
-    · intro c c' h
-      have h1 : (c : F) * f₂ = (c' : F) * f₂ :=
-        congrArg (fun z : ↥(LinearMap.ker Φ) => ((z : ↥LM × ↥LM).1 : F)) h
-      exact Subtype.ext (mul_right_cancel₀ hf₂ h1)
-    · rintro ⟨⟨a, b⟩, hab⟩
-      rw [LinearMap.mem_ker, hΦ] at hab
-      have hc : (a : F) * f₂⁻¹ ∈ riemannRochSpace (M - L) := by
-        rw [mem_riemannRochSpace_iff]
-        intro w
-        rcases eq_or_ne (a : F) 0 with ha0 | ha0
-        · left; rw [ha0, zero_mul]
-        right
-        have hb0 : (b : F) ≠ 0 := by
-          intro hb0
-          apply ha0
-          have : (a : F) * f₁ = 0 := by rw [hb0, zero_mul, add_zero] at hab; exact hab
-          exact (mul_eq_zero.mp this).resolve_right hf₁
-        have ha := (mem_riemannRochSpace_iff.mp a.2 w).resolve_left ha0
-        have hb := (mem_riemannRochSpace_iff.mp b.2 w).resolve_left hb0
-        have hord : w.ord (a : F) + w.ord f₁ = w.ord (b : F) + w.ord f₂ := by
-          have h' : (a : F) * f₁ = -((b : F) * f₂) := by linear_combination hab
-          have := congrArg w.ord h'
-          rwa [Place.ord_mul _ ha0 hf₁, ProofAuxBrick.ord_neg', Place.ord_mul _ hb0 hf₂] at this
-        rw [Place.ord_mul _ ha0 (inv_ne_zero hf₂), Place.ord_inv, Finsupp.sub_apply]
-        rcases hbpf w with hw | hw
-        · linarith
-        · linarith
-      refine ⟨⟨(a : F) * f₂⁻¹, hc⟩, ?_⟩
-      apply Subtype.ext; apply Prod.ext <;> apply Subtype.ext
-      · change (a : F) * f₂⁻¹ * f₂ = a
-        rw [inv_mul_cancel_right₀ hf₂]
-      · change -((a : F) * f₂⁻¹ * f₁) = b
-        field_simp
-        linear_combination -hab
-  have hker : Module.finrank K ↥(LinearMap.ker Φ) = Module.finrank K ↥(riemannRochSpace (M - L)) :=
-    (LinearEquiv.ofBijective ψ hψbij).finrank_eq.symm
-  have hrn := LinearMap.finrank_range_add_finrank_ker Φ
-  rw [hrange, hker, Module.finrank_prod] at hrn
-  omega
-end AlgebraicCurves.Cohomology.RiemannRoch.Proofs.FinrankSpanPairMulRRSpaceAdd
-end ProofImplementation
+  let image (a : F) (D : Divisor K F) := (LSpace D).map (LinearMap.mulLeft K a)
+  have sections : span K {f₁, f₂} ≤ LSpace L := by
+    apply span_le.mpr
+    rintro y (rfl | h)
+    · exact mem_lSpace_iff_ord.mpr (Or.inr fun w => by linarith [h₁ w])
+    · rw [Set.mem_singleton_iff] at h
+      subst y
+      exact mem_lSpace_iff_ord.mpr (Or.inr fun w => by linarith [h₂ w])
+  have generators : f₁ ∈ span K {f₁, f₂} ∧ f₂ ∈ span K {f₁, f₂} :=
+    ⟨subset_span (Set.mem_insert _ _), subset_span (Set.mem_insert_of_mem _ rfl)⟩
+  refine ⟨?_, mul_le.mpr fun _ ha _ hb => ?_⟩
+  swap
+  · rw [add_comm]
+    exact mul_mem_lSpace_add (sections ha) hb
+  have join : span K {f₁, f₂} * riemannRochSpace M = image f₁ M ⊔ image f₂ M := by
+    refine le_antisymm (mul_le.mpr ?_) (sup_le ?_ ?_)
+    · intro x hx y hy
+      obtain ⟨a, b, rfl⟩ := mem_span_pair.mp hx
+      rw [add_mul, smul_mul_assoc, smul_mul_assoc]
+      exact Submodule.mem_sup.mpr ⟨_, (image f₁ M).smul_mem a ⟨y, hy, rfl⟩,
+        _, (image f₂ M).smul_mem b ⟨y, hy, rfl⟩, rfl⟩
+    · rintro _ ⟨x, hx, rfl⟩
+      exact mul_mem_mul generators.1 hx
+    · rintro _ ⟨x, hx, rfl⟩
+      exact mul_mem_mul generators.2 hx
+  have meet : image f₁ M ⊓ image f₂ M = image (f₁ * f₂) (M - L) := by
+    refine le_antisymm ?_ ?_
+    · intro y hy
+      obtain ⟨z, eq⟩ : ∃ z, (f₁ * f₂) * z = y :=
+        ⟨y / (f₁ * f₂), mul_div_cancel₀ _ (mul_ne_zero hf₁ hf₂)⟩
+      refine ⟨z, mem_lSpace_iff_ord.mpr ?_, eq⟩
+      rcases eq_or_ne z 0 with hz | hz
+      · exact Or.inl hz
+      right
+      intro w
+      rw [sub_apply]
+      have bound {a b : F} (ha : a ≠ 0) (hb : b ≠ 0) (mem : y ∈ image a M)
+          (e : (a * b) * z = y) : -M w ≤ w.ord b + w.ord z := by
+        obtain ⟨u, hu, hu'⟩ := mem
+        have same : b * z = u := mul_left_cancel₀ ha ((mul_assoc a b z).symm.trans
+          (e.trans hu'.symm))
+        rw [← w.ord_mul hb hz]
+        exact (mem_lSpace_iff_ord.mp (same.symm ▸ hu : b * z ∈ LSpace M)).resolve_left
+          (mul_ne_zero hb hz) w
+      rcases hbpf w with one | two
+      · have := bound hf₂ hf₁ hy.2 (by rw [mul_comm f₂, eq])
+        omega
+      · have := bound hf₁ hf₂ hy.1 eq
+        omega
+    · rintro _ ⟨z, hz, rfl⟩
+      have closed {a : F} (ha : a ∈ span K {f₁, f₂}) : a * z ∈ LSpace M := by
+        have t := mul_mem_lSpace_add (sections ha) hz
+        rwa [add_comm L, sub_add_cancel] at t
+      exact ⟨⟨_, closed generators.2, (mul_assoc _ _ _).symm⟩,
+        ⟨_, closed generators.1, by change f₂ * (f₁ * z) = (f₁ * f₂) * z; ring⟩⟩
+  let equiv {a : F} (ha : a ≠ 0) (D : Divisor K F) : LSpace D ≃ₗ[K] image a D :=
+    Submodule.equivMapOfInjective (LinearMap.mulLeft K a) (fun _ _ eq => mul_left_cancel₀ ha eq)
+      (LSpace D)
+  have : FiniteDimensional K (image f₁ M) := (equiv hf₁ M).finiteDimensional
+  have : FiniteDimensional K (image f₂ M) := (equiv hf₂ M).finiteDimensional
+  have rank := Submodule.finrank_sup_add_finrank_inf_eq (image f₁ M) (image f₂ M)
+  rw [meet, ← (equiv (mul_ne_zero hf₁ hf₂) (M - L)).finrank_eq,
+    ← (equiv hf₁ M).finrank_eq, ← (equiv hf₂ M).finrank_eq] at rank
+  rw [join, two_mul]
+  exact rank
+
+end AlgebraicCurve

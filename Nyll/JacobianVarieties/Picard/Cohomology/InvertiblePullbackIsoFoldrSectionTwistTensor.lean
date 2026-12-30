@@ -1,78 +1,46 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_isInvertible_and_nonempty_pullback_iso_foldr_sectionTwist_tensor_of_range_subset.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.Util.WithWeakNamespace
-public import Mathlib.AlgebraicGeometry.Scheme
-public import Mathlib.AlgebraicGeometry.Pullbacks
-public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
-public import Mathlib.AlgebraicGeometry.Morphisms.Separated
-public import Mathlib.CategoryTheory.Monoidal.Category
-public import Mathlib.Data.List.FinRange
-public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
-public import Nyll.AlgebraicCurves.Geometry.Picard.Theta.ThetaBundle
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.IdealSheafModule
-public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
-public import Nyll.SchemeTheory.Modules.Tensor.PullbackMonoidal
-public import Nyll.AlgebraicCurves.Geometry.Picard.Rigidification.InvertibleSectionIdeal
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Tensor.InvertibleTensor
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealInvertibleInvModule
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealInvertibleModule
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealPow
-public import Nyll.JacobianVarieties.Picard.Cohomology.PullbackSectionTwistIso
 public import Nyll.JacobianVarieties.Picard.LineBundles.PullbackSectionIdealPowModuleIsoSmoothLocus
+public import Nyll.AlgebraicCurves.Cohomology.Sheaves.EulerCharacteristic.IdealPowerSumEulerCharacteristic
+import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.PullbackFoldrTwistIso
+import Nyll.AlgebraicCurves.Geometry.Sheaves.Tensor.InvertibleTensor
 
-/-!
-# Base change of products of positive and negative section twists
+/-! # Signed products of marked sections -/
 
-A section supported in the smooth locus has an invertible ideal. Tensor its
-positive twist and negative ideal power, then induct on the finite list of
-sections to preserve invertibility and the specified pullback isomorphisms.
--/
+public section
 
-@[expose] public section
-
-section ProofImplementation
-
-namespace JacobianVarieties.Picard.Proofs.FoldedTwistPullback
-attribute [-instance]
-  AlgebraicGeometry.RelEffCartierDiv.isIso_subschemeIota_snd_of_degree_one
-  AlgebraicGeometry.isIso_ker_graphOver_subschemeIota_snd
-  AlgebraicGeometry.isClosedImmersion_graphOver
-attribute [-simp]
-  AlgebraicGeometry.graphOver_fst_assoc
-  AlgebraicGeometry.RelEffCartierDiv.toPoint_comp
-  AlgebraicGeometry.RelEffCartierDiv.toPoint_comp_assoc
-  AlgebraicGeometry.graphOver_fst
-  AlgebraicGeometry.RelEffCartierDiv.ofPoint_I
-  AlgebraicGeometry.graphOver_snd
-  AlgebraicGeometry.graphOver_snd_assoc
+open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory NeronModelInfra
 
 universe u
 
+namespace AlgebraicGeometry.RelPicard
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.NeronModelInfra
-with_weak_namespace _root_.AlgebraicGeometry.RelPicard
+private theorem lineProduct {X : Scheme.{u}} {ι : Type*} (F : ι → X.Modules)
+    (line : ∀ i, Scheme.Modules.IsInvertible (F i)) (l : List ι) :
+    Scheme.Modules.IsInvertible (l.foldr (fun j M => F j ⊗ M) (𝟙_ X.Modules)) := by
+  induction l with
+  | nil => exact Scheme.Modules.IsInvertible.unit _
+  | cons j _ ih => exact (line j).tensor ih
+
+private theorem regroup {X : Scheme.{u}} {ι : Type*} (P Q : ι → X.Modules) (l : List ι) :
+    Nonempty (l.foldr (fun j M => (P j ⊗ Q j) ⊗ M) (𝟙_ X.Modules) ≅
+      l.foldr (fun j M => P j ⊗ Q j ⊗ M) (𝟙_ X.Modules)) := by
+  induction l with
+  | nil => exact ⟨Iso.refl _⟩
+  | cons j _ ih => exact ih.map fun i => (Iso.refl (P j ⊗ Q j) ⊗ᵢ i) ≪≫ (α_ _ _ _)
+
+open Scheme.Modules.TwistComparison in
 theorem isInvertible_and_nonempty_pullback_iso_foldr_sectionTwist_tensor_of_range_subset
     {R : Type u} [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R)) [IsSeparated c]
     (U : C.Opens) [SmoothOfRelativeDimension 1 (U.ι ≫ c)]
     {m : ℕ} (σ : Fin m → SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c)
-    (hσ : ∀ j, Set.range (σ j).1 ⊆ (U : Set C)) (pos neg : Fin m → ℕ)
+    (hσ : ∀ j, Set.range (σ j).val ⊆ (U : Set C)) (pos neg : Fin m → ℕ)
     {T T' : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R)} {t' : T' ⟶ Spec (CommRingCat.of R)}
     (ψ : SchemeHomOver t' t) :
     Scheme.Modules.IsInvertible
@@ -89,111 +57,58 @@ theorem isInvertible_and_nonempty_pullback_iso_foldr_sectionTwist_tensor_of_rang
           (fun j M =>
             (sectionTwist c (σ j) t' (pos j) ⊗ ((sectionIdeal c (σ j) t') ^ (neg j)).module) ⊗ M)
           (𝟙_ (pullback c t').Modules)) := by
-  have hI : ∀ {T₀ : Scheme.{u}} (t₀ : T₀ ⟶ Spec (CommRingCat.of R)) (j : Fin m),
-      (sectionIdeal c (σ j) t₀).IsInvertible :=
-    fun t₀ j => isInvertible_sectionIdeal_of_range_subset c (σ j) U (hσ j) t₀
-  have hN : ∀ {T₀ : Scheme.{u}} (t₀ : T₀ ⟶ Spec (CommRingCat.of R)) (j : Fin m),
-      Scheme.Modules.IsInvertible
-        (sectionTwist c (σ j) t₀ (pos j) ⊗ ((sectionIdeal c (σ j) t₀) ^ (neg j)).module) :=
-    fun t₀ j => Scheme.Modules.IsInvertible.tensor
-      (Scheme.IdealSheafData.IsInvertible.isInvertible_invModule ((hI t₀ j).pow (pos j)))
-      (Scheme.IdealSheafData.IsInvertible.isInvertible_module ((hI t₀ j).pow (neg j)))
-  have eN : ∀ j : Fin m, Nonempty ((Scheme.Modules.pullback (baseChangeSnd c ψ)).obj
-        (sectionTwist c (σ j) t (pos j) ⊗ ((sectionIdeal c (σ j) t) ^ (neg j)).module) ≅
-      sectionTwist c (σ j) t' (pos j) ⊗ ((sectionIdeal c (σ j) t') ^ (neg j)).module) := fun j =>
-    ⟨Scheme.Modules.pullbackTensorObjIso (baseChangeSnd c ψ) _ _ ≪≫
-      tensorIso (nonempty_pullback_sectionTwist_iso_of_range_subset
-        R c (σ j) U (hσ j) ψ (pos j)).some
-        (nonempty_pullback_sectionIdeal_pow_module_iso_of_smoothLocus
-          R c U (σ j) (hσ j) ψ (neg j)).some⟩
-  have key : ∀ l : List (Fin m),
-      Scheme.Modules.IsInvertible
-          (l.foldr (fun j M =>
-            (sectionTwist c (σ j) t (pos j) ⊗ ((sectionIdeal c (σ j) t) ^ (neg j)).module) ⊗ M)
-            (𝟙_ (pullback c t).Modules)) ∧
-        Nonempty ((Scheme.Modules.pullback (baseChangeSnd c ψ)).obj
-            (l.foldr (fun j M =>
-              (sectionTwist c (σ j) t (pos j) ⊗ ((sectionIdeal c (σ j) t) ^ (neg j)).module) ⊗ M)
-              (𝟙_ (pullback c t).Modules)) ≅
-          l.foldr (fun j M =>
-            (sectionTwist c (σ j) t' (pos j) ⊗ ((sectionIdeal c (σ j) t') ^ (neg j)).module) ⊗ M)
-            (𝟙_ (pullback c t').Modules)) := by
-    intro l
-    induction l with
-    | nil =>
-        exact ⟨Scheme.Modules.isInvertible_unit _,
-          ⟨Scheme.Modules.pullbackTensorUnitObjIso (baseChangeSnd c ψ)⟩⟩
-    | cons j l ih =>
-        simp only [List.foldr_cons]
-        exact ⟨(hN t j).tensor ih.1,
-          ⟨Scheme.Modules.pullbackTensorObjIso (baseChangeSnd c ψ) _ _ ≪≫
-            tensorIso (eN j).some ih.2.some⟩⟩
-  exact key (List.finRange m)
-end JacobianVarieties.Picard.Proofs.FoldedTwistPullback
-end ProofImplementation
+  constructor
+  · refine lineProduct (fun j => sectionTwist c (σ j) t (pos j) ⊗
+      ((sectionIdeal c (σ j) t) ^ neg j).module) ?_ (List.finRange m)
+    intro j
+    have line := isInvertible_sectionIdeal_of_range_subset c (σ j) U (hσ j) t
+    exact (line.pow (pos j)).isInvertible_invModule.tensor (line.pow (neg j)).isInvertible_module
+  · refine foldCorrespond (baseChangeSnd c ψ) (List.finRange m)
+      (fun j M => (sectionTwist c (σ j) t (pos j) ⊗ (sectionIdeal c (σ j) t ^ neg j).module) ⊗ M)
+      (fun j M => (sectionTwist c (σ j) t' (pos j) ⊗ (sectionIdeal c (σ j) t' ^ neg j).module) ⊗ M)
+      (A := 𝟙_ (pullback c t).Modules) (B := 𝟙_ (pullback c t').Modules)
+      ⟨Scheme.Modules.pullbackUnitIso _⟩ ?_
+    intro j _ _ h
+    exact pair (baseChangeSnd c ψ) (pair (baseChangeSnd c ψ)
+      (nonempty_pullback_sectionTwist_iso_of_range_subset R c (σ j) U (hσ j) ψ (pos j))
+      (nonempty_pullback_sectionIdeal_pow_module_iso_of_smoothLocus R c U (σ j) (hσ j) ψ
+        (neg j))) h
 
-attribute [-instance]
-  AlgebraicGeometry.Scheme.Modules.preservesBinaryProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback_monoidal
-  AlgebraicGeometry.Scheme.Modules.sheafify_isLocalization'
-  AlgebraicGeometry.Scheme.Modules.preservesTerminal_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback₀_monoidal
-  AlgebraicGeometry.Scheme.Modules.preservesFiniteProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.sheafifyPullback_lifting
-  PresheafOfModules.PullbackMonoidal.pullback_monoidal
-  PresheafOfModules.PullbackMonoidal.isIso_δ
-  PresheafOfModules.pushforward_laxMonoidal
-  PresheafOfModules.PullbackMonoidal.isIso_η
-  PresheafOfModules.free_monoidal
-  PresheafOfModules.restrictScalars_laxMonoidal
-  PresheafOfModules.PullbackMonoidal.isIso_δ_gS
-  PresheafOfModules.pullback_oplaxMonoidal
-open _root_.PresheafOfModules.PullbackMonoidal in
-attribute [-instance]
-  instPreservesColimitsOfSizeCompOppositeCommRingCatRingCatForget₂RingHomCarrierCarrierPb
-attribute [-instance]
-  PresheafOfModules.pullback_monoidal'
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instNeg
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSMulInt
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instAddCommGroup
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instAdd
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSub
-open _root_.AlgebraicGeometry.Scheme.IdealSheafData.IdealHom in
-attribute [-instance]
-  instModuleCarrierObjOppositeOpensCarrierCarrierCommRingCatPresheafOpOpensTop
-open _root_.AlgebraicGeometry.Scheme.IdealSheafData.IdealHom in
-attribute [-instance]
-  instSMulCarrierObjOppositeOpensCarrierCarrierCommRingCatPresheafOpOpensTop
-attribute [-instance]
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSMulNat
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instZero
-  AlgebraicGeometry.RelEffCartierDiv.isIso_subschemeIota_snd_of_degree_one
-  AlgebraicGeometry.isIso_ker_graphOver_subschemeIota_snd
-  AlgebraicGeometry.isClosedImmersion_graphOver
-attribute [-simp]
-  PresheafOfModules.freeεIso_hom_app
-  PresheafOfModules.freeμIso_hom_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.sub_app
-  AlgebraicGeometry.Scheme.IdealSheafData.sres_sresTop
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.add_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.IdealSheafData.coe_resLE
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.smul_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.coe_ofLE_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.ideal_range
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.zero_app
-  AlgebraicGeometry.Scheme.IdealSheafData.sres_sres
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.comp_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.neg_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.id_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.coe_mulRight_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.nsmul_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.mk.injEq
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.zsmul_app
-  AlgebraicGeometry.graphOver_fst_assoc
-  AlgebraicGeometry.RelEffCartierDiv.toPoint_comp
-  AlgebraicGeometry.RelEffCartierDiv.toPoint_comp_assoc
-  AlgebraicGeometry.graphOver_fst
-  AlgebraicGeometry.RelEffCartierDiv.ofPoint_I
-  AlgebraicGeometry.graphOver_snd
-  AlgebraicGeometry.graphOver_snd_assoc
+theorem eulerChar_sectionsOf_pullback_foldr_sectionTwist_tensor_eq_add_sum
+    {R : Type u} [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R)) [IsSeparated c]
+    (U : C.Opens) [SmoothOfRelativeDimension 1 (U.ι ≫ c)]
+    {m : ℕ} (σ : Fin m → SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c)
+    (hσ : ∀ j, Set.range (σ j).val ⊆ (U : Set C)) (pos neg : Fin m → ℕ)
+    {k : Type u} [Field k] (t : Spec (CommRingCat.of k) ⟶ Spec (CommRingCat.of R))
+    (J : (pullback c t).IdealSheafData) (y : J.subscheme ⟶ Spec (CommRingCat.of k)) [IsProper y]
+    (hIJ : ∀ j, ((sectionIdeal c (σ j) t).comap J.subschemeι).IsInvertible) (r : Fin m → ℕ)
+    (hZ : ∀ j, IsFinite (((sectionIdeal c (σ j) t).comap J.subschemeι).subschemeι ≫ y))
+    (hdeg : ∀ j (x : Spec (CommRingCat.of k)), (((sectionIdeal c (σ j) t).comap
+      J.subschemeι).subschemeι ≫ y).finrank x = r j)
+    (𝒲 : (J.subscheme).TwoAffineOpenCover) :
+    (Module.finrank k (𝒲.sectionsOf y ((Scheme.Modules.pullback J.subschemeι).obj
+        ((List.finRange m).foldr
+          (fun j M => (sectionTwist c (σ j) t (pos j) ⊗ ((sectionIdeal c (σ j) t) ^ (neg
+            j)).module) ⊗ M)
+          (𝟙_ (pullback c t).Modules)))).H0 : ℤ)
+      - Module.finrank k (𝒲.sectionsOf y ((Scheme.Modules.pullback J.subschemeι).obj
+        ((List.finRange m).foldr
+          (fun j M => (sectionTwist c (σ j) t (pos j) ⊗ ((sectionIdeal c (σ j) t) ^ (neg
+            j)).module) ⊗ M)
+          (𝟙_ (pullback c t).Modules)))).H1
+      = (Module.finrank k (𝒲.sectionsOf y (𝟙_ (J.subscheme).Modules)).H0 : ℤ)
+        - Module.finrank k (𝒲.sectionsOf y (𝟙_ (J.subscheme).Modules)).H1
+        + ∑ j : Fin m, ((pos j : ℤ) - (neg j : ℤ)) * (r j : ℤ) := by
+  let I := fun j => sectionIdeal c (σ j) t
+  obtain ⟨i⟩ := regroup (fun j => (I j ^ pos j).invModule)
+    (fun j => (I j ^ neg j).module) (List.finRange m)
+  let f := J.subschemeι
+  open Scheme.IdealSheafData.IsInvertible in
+  have sum := eulerChar_sectionsOf_pullback_foldr_pow_invModule_tensor_pow_module_tensor_eq_add_sum
+    f y I (fun j => isInvertible_sectionIdeal_of_range_subset c (σ j) U (hσ j) t)
+    hIJ r hZ hdeg pos neg (𝟙_ _) (Scheme.Modules.IsInvertible.unit _) 𝒲
+  refine (𝒲.eulerNumber_iso y ((Scheme.Modules.pullback f).mapIso i)).trans (sum.trans ?_)
+  exact congrArg (fun z : ℤ => z + ∑ j, ((pos j : ℤ) - neg j) * r j)
+    (𝒲.eulerNumber_iso y (Scheme.Modules.pullbackUnitIso f))
+
+end AlgebraicGeometry.RelPicard

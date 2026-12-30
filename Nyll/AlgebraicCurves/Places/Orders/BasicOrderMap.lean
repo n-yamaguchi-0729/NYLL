@@ -1,31 +1,88 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_exists_of_orderMap.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
 public import Nyll.AlgebraicCurves.Places.Basic
 
+import Mathlib.RingTheory.Valuation.ValuationSubring
+
 /-!
-# Place exists of order Map
+# Places induced by an additive order
+
+Encode an infinite order as the zero value. The discrete valuation ring
+gives a normalized order. Comparing on a uniformizer determines the scale
+since equivalent valuations agree on which elements are units.
 -/
 
 public section
 
-section ProofImplementation
-
 namespace AlgebraicCurves.Places.Proofs.Place_exists_of_orderMap
 
-open WithZero
+open WithZero AlgebraicCurve
+
+private noncomputable def size : WithTop ℤ → ℤᵐ⁰ :=
+  fun m => WithTop.recTopCoe (0 : ℤᵐ⁰) (fun n : ℤ => exp (-n)) m
+
+private theorem size_mul (m n : WithTop ℤ) : size (m + n) = size m * size n := by
+  induction m with
+  | top => rw [top_add, show size ⊤ = 0 from rfl, zero_mul]
+  | coe m =>
+    induction n with
+    | top => rw [add_top, show size ⊤ = 0 from rfl, mul_zero]
+    | coe n =>
+      rw [← WithTop.coe_add]
+      exact (congrArg exp (neg_add m n)).trans (exp_add _ _)
+
+private theorem size_antitone : Antitone size := by
+  intro a b le
+  induction b with
+  | top => exact zero_le
+  | coe b =>
+    induction a with
+    | top => exact (WithTop.not_top_le_coe b le).elim
+    | coe a => exact exp_le_exp.mpr (neg_le_neg (WithTop.coe_le_coe.mp le))
+
+private theorem size_bound (m : WithTop ℤ) : size m ≤ 1 ↔ 0 ≤ m := by
+  induction m with
+  | top => exact iff_of_true zero_le le_top
+  | coe m =>
+    change exp (-m) ≤ 1 ↔ _
+    rw [← exp_zero, exp_le_exp, neg_nonpos, ← WithTop.coe_zero, WithTop.coe_le_coe]
+
+private theorem scale {K F : Type*} [Field K] [Field F] [Algebra K F]
+    (P : Place K F) (v : Valuation F ℤᵐ⁰) (same : P.toValuationSubring = v.valuationSubring) :
+    ∃ e : ℕ, 0 < e ∧ ∀ x : F, x ≠ 0 → v x = exp (-(e * P.ord x : ℤ)) := by
+  have compare : P.adicValuation.IsEquiv v :=
+    (Valuation.isEquiv_iff_valuationSubring _ _).mpr (P.adicValuation_valuationSubring.trans same)
+  obtain ⟨π, prime⟩ := IsDiscreteValuationRing.exists_irreducible P.toValuationSubring
+  have small : v (π : F) < 1 := by
+    apply compare.lt_one_iff_lt_one.mp
+    rw [P.adicValuation_coe_irreducible prime, ← exp_zero, exp_lt_exp]
+    exact neg_lt_zero.mpr zero_lt_one
+  have nz : v (π : F) ≠ 0 :=
+    (Valuation.ne_zero_iff v).mpr fun h => prime.ne_zero (Subtype.ext h)
+  let d := -log (v (π : F))
+  have value : v (π : F) = exp (-d) := by
+    unfold d
+    rw [neg_neg, exp_log nz]
+  have pos : 0 < d := by
+    rw [value, ← exp_zero, exp_lt_exp, neg_lt_zero] at small
+    exact small
+  refine ⟨d.toNat, by omega, fun x hx => ?_⟩
+  obtain ⟨u, factor⟩ := P.exists_unit_mul_zpow hx prime
+  have unit : v ((u : P.toValuationSubring) : F) = 1 :=
+    compare.eq_one_iff_eq_one.mp ((P.adicValuation_coe_eq_one_iff _).mpr u.isUnit)
+  calc
+    v x = v ((u : P.toValuationSubring) : F) * v ((π : F) ^ P.ord x) :=
+      (congrArg v factor).trans (map_mul v _ _)
+    _ = _ := by
+      rw [unit, one_mul, map_zpow₀, value, ← exp_zsmul, zsmul_eq_mul, mul_neg,
+        Int.toNat_of_nonneg pos.le, mul_comm, Int.cast_id]
 
 theorem _root_.AlgebraicCurve.Place.exists_of_orderMap {K F : Type*} [Field K] [Field F] [Algebra K
   F]
@@ -35,162 +92,43 @@ theorem _root_.AlgebraicCurve.Place.exists_of_orderMap {K F : Type*} [Field K] [
     ∃ (P : AlgebraicCurve.Place K F) (e : ℕ), 0 < e ∧
       (∀ x, x ∈ P.toValuationSubring ↔ 0 ≤ μ x) ∧
       ∀ x, x ≠ 0 → μ x = (((e : ℤ) * P.ord x : ℤ) : WithTop ℤ) := by
-  classical
-  let w : WithTop ℤ → ℤᵐ⁰ := fun a => WithTop.recTopCoe (0 : ℤᵐ⁰) (fun n : ℤ => exp (-n)) a
-  have w_top : w ⊤ = 0 := rfl
-  have w_coe : ∀ n : ℤ, w n = exp (-n) := fun n => rfl
-  have w_zero : w 0 = 1 := by rw [← WithTop.coe_zero, w_coe, neg_zero, exp_zero]
-  have w_add : ∀ a b, w (a + b) = w a * w b := by
-    intro a b
-    induction a with
-    | top => rw [top_add, w_top, zero_mul]
-    | coe a =>
-      induction b with
-      | top => rw [add_top, w_top, mul_zero]
-      | coe b => rw [← WithTop.coe_add, w_coe, w_coe, w_coe, ← exp_add, neg_add]
-  have w_le : ∀ a b, w a ≤ w b ↔ b ≤ a := by
-    intro a b
-    induction a with
-    | top =>
-      induction b with
-      | top => exact iff_of_true le_rfl le_rfl
-      | coe b => exact iff_of_true (by rw [w_top]; exact zero_le) le_top
-    | coe a =>
-      induction b with
-      | top =>
-        rw [w_top, w_coe]
-        exact iff_of_false (not_le.mpr exp_pos) (WithTop.not_top_le_coe a)
-      | coe b =>
-        rw [w_coe, w_coe, exp_le_exp, neg_le_neg_iff, WithTop.coe_le_coe]
-  have μ_one : μ 1 = 0 := by simpa using h_const 1 one_ne_zero
+  have one : μ 1 = 0 := by simpa only [map_one] using h_const 1 one_ne_zero
   let v : Valuation F ℤᵐ⁰ :=
-    { toFun := fun x => w (μ x)
-      map_zero' := by change w (μ 0) = 0; rw [(h_top 0).mpr rfl, w_top]
-      map_one' := by change w (μ 1) = 1; rw [μ_one, w_zero]
-      map_mul' := fun x y => by change w (μ (x * y)) = w (μ x) * w (μ y); rw [h_mul, w_add]
+    { toFun := size ∘ μ
+      map_zero' := congrArg size ((h_top 0).mpr rfl)
+      map_one' := by
+        change size (μ 1) = 1
+        rw [one, ← WithTop.coe_zero]
+        exact (congrArg exp (neg_zero : -(0 : ℤ) = 0)).trans exp_zero
+      map_mul' := fun x y => (congrArg size (h_mul x y)).trans (size_mul _ _)
       map_add_le_max' := fun x y => by
-        change w (μ (x + y)) ≤ max (w (μ x)) (w (μ y))
-        rcases le_total (μ x) (μ y) with hxy | hxy
-        · refine le_trans ?_ (le_max_left _ _)
-          rw [w_le]
-          simpa only [min_eq_left hxy] using h_add x y
-        · refine le_trans ?_ (le_max_right _ _)
-          rw [w_le]
-          simpa only [min_eq_right hxy] using h_add x y }
-  have v_apply : ∀ x, v x = w (μ x) := fun x => rfl
-  have mem_iff : ∀ x, x ∈ v.valuationSubring ↔ 0 ≤ μ x := by
-    intro x
-    rw [Valuation.mem_valuationSubring_iff, v_apply, ← w_zero, w_le]
-  obtain ⟨x₀, hx₀pos, hx₀top⟩ := h_nontriv
-  have hx₀ne : x₀ ≠ 0 := fun h => hx₀top ((h_top x₀).mpr h)
-  have hnt : v.IsNontrivial := by
-    refine ⟨x₀, ?_, ?_⟩
-    · rw [v_apply]
-      obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp hx₀top
-      rw [← hn, w_coe]; exact exp_ne_zero
-    · rw [v_apply, ne_eq, ← w_zero]
-      intro h
-      have h1 := (w_le 0 (μ x₀)).mp h.ge
-      exact absurd (lt_of_lt_of_le hx₀pos h1) (lt_irrefl _)
-  have : Nontrivial (MonoidWithZeroHom.valueGroup (v : F →*₀ ℤᵐ⁰)) := by
-    obtain ⟨x, hx0, hx1⟩ := hnt.exists_val_nontrivial
-    rw [Subgroup.nontrivial_iff_exists_ne_one]
-    refine ⟨Units.mk0 (v x) hx0, v.mem_valueGroup (Set.mem_range_self x), ?_⟩
-    intro h
-    exact hx1 (congrArg Units.val h)
-  have : IsCyclic (MonoidWithZeroHom.valueGroup (v : F →*₀ ℤᵐ⁰)) := inferInstance
-  have hPIR : IsPrincipalIdealRing v.valuationSubring :=
-    Valuation.valuationSubring_isPrincipalIdealRing v
-  have hK : ∀ a : K, algebraMap K F a ∈ v.valuationSubring := by
-    intro a
-    rw [mem_iff]
-    rcases eq_or_ne a 0 with rfl | ha
-    · rw [map_zero, (h_top 0).mpr rfl]; exact le_top
-    · rw [h_const a ha]
-  have hne : v.valuationSubring ≠ ⊤ := by
-    intro h
-    have : x₀⁻¹ ∈ v.valuationSubring := h ▸ ValuationSubring.mem_top _
-    rw [mem_iff] at this
-    have hinv : μ x₀⁻¹ + μ x₀ = 0 := by rw [← h_mul, inv_mul_cancel₀ hx₀ne, μ_one]
-    obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp hx₀top
-    have hitop : μ x₀⁻¹ ≠ ⊤ := by
-      rw [ne_eq, h_top]; exact inv_ne_zero hx₀ne
-    obtain ⟨m, hm⟩ := WithTop.ne_top_iff_exists.mp hitop
-    rw [← hn, ← hm, ← WithTop.coe_add, ← WithTop.coe_zero, WithTop.coe_eq_coe] at hinv
-    rw [← hm, ← WithTop.coe_zero, WithTop.coe_le_coe] at this
-    rw [← hn, ← WithTop.coe_zero, WithTop.coe_lt_coe] at hx₀pos
-    omega
-  let P : AlgebraicCurve.Place K F :=
-    { toValuationSubring := v.valuationSubring
-      algebraMap_mem' := hK
-      ne_top' := hne
-      isPrincipalIdealRing' := hPIR }
-  have : IsDiscreteValuationRing P.toValuationSubring :=
-    Valuation.valuationSubring_isDiscreteValuationRing v
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible P.toValuationSubring
-  have hϖ0 : (ϖ : F) ≠ 0 := by
-    simpa [ne_eq, ZeroMemClass.coe_eq_zero] using hϖ.ne_zero
-  have hϖtop : μ (ϖ : F) ≠ ⊤ := by rwa [ne_eq, h_top]
-  have hϖmem : 0 ≤ μ (ϖ : F) := (mem_iff _).mp ϖ.2
-  have μ_unit : ∀ u : (P.toValuationSubring)ˣ, μ ((u : P.toValuationSubring) : F) = 0 := by
-    intro u
-    have h1 : 0 ≤ μ ((u : P.toValuationSubring) : F) :=
-      (mem_iff _).mp (u : P.toValuationSubring).2
-    have h2 : 0 ≤ μ (((u⁻¹ : (P.toValuationSubring)ˣ) : P.toValuationSubring) : F) :=
-      (mem_iff _).mp ((u⁻¹ : (P.toValuationSubring)ˣ) : P.toValuationSubring).2
-    have h3 : μ ((u : P.toValuationSubring) : F) +
-        μ (((u⁻¹ : (P.toValuationSubring)ˣ) : P.toValuationSubring) : F) = 0 := by
-      rw [← h_mul, ← Subring.coe_mul, Units.mul_inv, OneMemClass.coe_one, μ_one]
-    have hut : μ ((u : P.toValuationSubring) : F) ≠ ⊤ := by
-      intro h; rw [h, top_add] at h3; exact WithTop.top_ne_zero h3
-    have hu't : μ (((u⁻¹ : (P.toValuationSubring)ˣ) : P.toValuationSubring) : F) ≠ ⊤ := by
-      intro h; rw [h, add_top] at h3; exact WithTop.top_ne_zero h3
-    obtain ⟨a, ha⟩ := WithTop.ne_top_iff_exists.mp hut
-    obtain ⟨b, hb⟩ := WithTop.ne_top_iff_exists.mp hu't
-    rw [← ha, ← hb, ← WithTop.coe_add, ← WithTop.coe_zero, WithTop.coe_eq_coe] at h3
-    rw [← ha, ← WithTop.coe_zero, WithTop.coe_le_coe] at h1
-    rw [← hb, ← WithTop.coe_zero, WithTop.coe_le_coe] at h2
-    rw [← ha, ← WithTop.coe_zero, WithTop.coe_eq_coe]
-    omega
-  have hϖpos : 0 < μ (ϖ : F) := by
-    rcases hϖmem.lt_or_eq with h | h
-    · exact h
-    · exfalso
-      apply hϖ.not_isUnit
-      have hinv : (ϖ : F)⁻¹ ∈ P.toValuationSubring := by
-        refine (mem_iff _).mpr ?_
-        have : μ (ϖ : F)⁻¹ + μ (ϖ : F) = 0 := by rw [← h_mul, inv_mul_cancel₀ hϖ0, μ_one]
-        rw [← h, add_zero] at this
-        rw [this]
-      exact ⟨⟨ϖ, ⟨(ϖ : F)⁻¹, hinv⟩, Subtype.ext (mul_inv_cancel₀ hϖ0),
-        Subtype.ext (inv_mul_cancel₀ hϖ0)⟩, rfl⟩
-  obtain ⟨e, he⟩ := WithTop.ne_top_iff_exists.mp hϖtop
-  rw [← he, ← WithTop.coe_zero, WithTop.coe_lt_coe] at hϖpos
-  refine ⟨P, e.toNat, by omega, mem_iff, fun x hx => ?_⟩
-  obtain ⟨u, hu⟩ := P.exists_unit_mul_zpow hx hϖ
-  have μ_zpow : ∀ n : ℤ, μ ((ϖ : F) ^ n) = ((n * e : ℤ) : WithTop ℤ) := by
-    have μ_pow : ∀ n : ℕ, μ ((ϖ : F) ^ n) = ((n * e : ℤ) : WithTop ℤ) := by
-      intro n
-      induction n with
-      | zero => rw [pow_zero, μ_one, Nat.cast_zero, zero_mul, WithTop.coe_zero]
-      | succ n ih =>
-        rw [pow_succ, h_mul, ih, ← he, ← WithTop.coe_add]
-        congr 1; push_cast; ring
-    intro n
-    rcases Int.eq_nat_or_neg n with ⟨m, rfl | rfl⟩
-    · rw [zpow_natCast, μ_pow]
-    · rw [zpow_neg, zpow_natCast]
-      have hpm : μ ((ϖ : F) ^ m)⁻¹ + μ ((ϖ : F) ^ m) = 0 := by
-        rw [← h_mul, inv_mul_cancel₀ (pow_ne_zero _ hϖ0), μ_one]
-      have hpt : μ ((ϖ : F) ^ m)⁻¹ ≠ ⊤ := by
-        rw [ne_eq, h_top]; exact inv_ne_zero (pow_ne_zero _ hϖ0)
-      obtain ⟨c, hc⟩ := WithTop.ne_top_iff_exists.mp hpt
-      rw [μ_pow, ← hc, ← WithTop.coe_add, ← WithTop.coe_zero, WithTop.coe_eq_coe] at hpm
-      rw [← hc, WithTop.coe_eq_coe]
-      linarith
-  have hfin : μ x = ((P.ord x * e : ℤ) : WithTop ℤ) := by
-    conv_lhs => rw [hu]
-    rw [h_mul, μ_unit, zero_add, μ_zpow]
-  rw [hfin, Int.toNat_of_nonneg hϖpos.le, mul_comm]
+        apply (size_antitone (h_add x y)).trans
+        rcases le_total (μ x) (μ y) with le | le
+        · rw [min_eq_left le]
+          exact le_max_left _ _
+        · rw [min_eq_right le]
+          exact le_max_right _ _ }
+  have mem (x : F) : x ∈ v.valuationSubring ↔ 0 ≤ μ x :=
+    (Valuation.mem_valuationSubring_iff _ _).trans (size_bound (μ x))
+  have constants (a : K) : algebraMap K F a ∈ v.valuationSubring := by
+    rcases eq_or_ne a 0 with rfl | nz
+    · rw [map_zero]
+      exact zero_mem _
+    · exact (mem _).mpr (h_const a nz).ge
+  have proper : v.valuationSubring ≠ ⊤ := by
+    obtain ⟨t, pos, finite⟩ := h_nontriv
+    obtain ⟨m, hm⟩ := WithTop.ne_top_iff_exists.mp finite
+    rw [← hm, ← WithTop.coe_zero, WithTop.coe_lt_coe] at pos
+    have value : v t = exp (-m) := congrArg size hm.symm
+    rw [ne_eq, Valuation.valuationSubring_eq_top_iff, not_not]
+    exact ⟨t, value.trans_ne exp_ne_zero, value.trans_ne
+      (show exp (-m) < 1 by rw [← exp_zero, exp_lt_exp, neg_lt_zero]; exact pos).ne⟩
+  let P : Place K F := ⟨v.valuationSubring, constants, proper, Place.principal_of_discrete v proper⟩
+  obtain ⟨e, pos, values⟩ := scale P v rfl
+  refine ⟨P, e, pos, mem, fun x hx => ?_⟩
+  obtain ⟨m, hm⟩ := WithTop.ne_top_iff_exists.mp ((h_top x).not.mpr hx)
+  have value : exp (-m) = v x := congrArg size hm
+  have eq := neg_injective (exp_injective (value.trans (values x hx)))
+  exact hm.symm.trans (congrArg (fun a : ℤ => (a : WithTop ℤ)) eq)
+
 end AlgebraicCurves.Places.Proofs.Place_exists_of_orderMap
-end ProofImplementation

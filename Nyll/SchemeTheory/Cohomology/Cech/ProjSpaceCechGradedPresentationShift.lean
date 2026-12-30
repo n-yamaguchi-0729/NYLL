@@ -28,54 +28,46 @@ universe u
 
 variable {R : Type u} [CommRing R] {n : ℕ} {D : GradedModule R n}
 
-/-- Shift a fixed finite presentation by adding the twist to the degree
-of every free generator. The underlying linear map is retained. -/
-def Presentation.shift (σ : Presentation D) (e : ℤ) : Presentation (D.shift e) where
+namespace Presentation
+
+/-- The grading of the source depends on the sums of the new generator degrees
+with the test degree. This works for either order of the two shifts. -/
+theorem regrade (σ : Presentation D) (e : ℤ) (w : σ.J → ℤ)
+    (hw : ∀ k, w k = e + σ.d₀ k) (a : ℤ) :
+    (GradedModule.pi (fun k => FD R n (w k))).grade a = σ.F.grade (a + e) := by
+  change Submodule.pi Set.univ (fun k => freeGrade R n (a + w k)) =
+    Submodule.pi Set.univ (fun k => freeGrade R n ((a + e) + σ.d₀ k))
+  simp only [hw, add_assoc]
+
+/-- Transport a presentation along a change of generator weights. -/
+def reweight (σ : Presentation D) (e : ℤ) (w : σ.J → ℤ)
+    (hw : ∀ k, w k = e + σ.d₀ k) : Presentation (D.shift e) where
   J := σ.J
   fJ := σ.fJ
-  d₀ k := e + σ.d₀ k
+  d₀ := w
   hom := {
     toLinearMap := σ.hom.toLinearMap
-    mem_grade := by
-      intro a m hm
-      change σ.hom.toLinearMap m ∈ D.grade (a + e)
-      apply σ.hom.mem_grade (a + e) m
-      change m ∈ Submodule.pi Set.univ
-        (fun k => freeGrade R n ((a + e) + σ.d₀ k))
-      change m ∈ Submodule.pi Set.univ
-        (fun k => freeGrade R n (a + (e + σ.d₀ k))) at hm
-      simpa only [add_assoc] using hm
+    mem_grade := fun a m hm => σ.hom.mem_grade (a + e) m
+      (show m ∈ σ.F.grade (a + e) from by rw [← σ.regrade e w hw]; exact hm)
     xMul_comm := σ.hom.xMul_comm
   }
   surj := by
     intro a m hm
-    obtain ⟨m', hm', hmap⟩ := σ.surj (a + e) m hm
-    refine ⟨m', ?_, hmap⟩
-    change m' ∈ Submodule.pi Set.univ
-      (fun k => freeGrade R n (a + (e + σ.d₀ k)))
-    change m' ∈ Submodule.pi Set.univ
-      (fun k => freeGrade R n ((a + e) + σ.d₀ k)) at hm'
-    simpa only [add_assoc] using hm'
+    obtain ⟨x, hx, eq⟩ := σ.surj (a + e) m hm
+    exact ⟨x, by rw [σ.regrade e w hw]; exact hx, eq⟩
 
-theorem Presentation.shift_toLinearMap (σ : Presentation D) (e : ℤ) :
-    (σ.shift e).hom.toLinearMap = σ.hom.toLinearMap := rfl
+/-- Shift a graded presentation by the given degree. -/
+def shift (σ : Presentation D) (e : ℤ) : Presentation (D.shift e) :=
+  σ.reweight e (fun k => e + σ.d₀ k) (fun _ => rfl)
 
-/-- The grades of the newly constructed free source are precisely the
-shifted grades of the original free source. -/
-theorem Presentation.shift_F_grade (σ : Presentation D) (e a : ℤ) :
-    (σ.shift e).F.grade a = σ.F.grade (a + e) := by
-  change Submodule.pi Set.univ (fun k => freeGrade R n (a + (e + σ.d₀ k))) =
-    Submodule.pi Set.univ (fun k => freeGrade R n ((a + e) + σ.d₀ k))
-  simp only [add_assoc]
-
-/-- Shifting the fixed presentation commutes with forming its actual
-graded kernel. Only the grading changes. -/
-theorem Presentation.shift_ker (σ : Presentation D) (e : ℤ) :
+theorem shift_ker (σ : Presentation D) (e : ℤ) :
     (σ.shift e).ker = σ.ker.shift e := by
   unfold Presentation.ker GradedModule.sub GradedModule.shift
   congr 1
   funext a
   exact congrArg (fun U : Submodule R σ.F.M => U ⊓ σ.K)
-    (Presentation.shift_F_grade σ e a)
+    (σ.regrade e (fun k => e + σ.d₀ k) (fun _ => rfl) a)
+
+end Presentation
 
 end ProjSpaceCech.GradedModule

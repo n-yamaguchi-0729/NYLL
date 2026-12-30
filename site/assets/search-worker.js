@@ -8,6 +8,12 @@ let searchUrl;
 let entries = [];
 let dataPromise;
 
+// Accent-insensitive matching preserves mathematical symbols such as π and ℓ.
+function normalized(value) {
+  return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[‐‑‒–—]/g, "-").replace(/[’‘]/g, "'").toLowerCase();
+}
+
 async function loadData() {
   const url = new URL(searchUrl || "data/search.json", base);
   if (dataPromise) return dataPromise;
@@ -18,23 +24,25 @@ async function loadData() {
   });
   const declarations = fetch(url).then((response) => {
     if (!response.ok) throw new Error(response.status === 404 ? "This search snapshot is no longer available. Reload the page to search the latest revision." : "The search index could not be loaded. Please reload the page.");
-    return response.json();
+    return url.pathname.endsWith(".gzip")
+      ? new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).json()
+      : response.json();
   });
   dataPromise = Promise.all([declarations, guides]).then(([data, guideEntries]) => {
     entries.push(...guideEntries);
-    for (const entry of (Array.isArray(data) ? data : data.entries || [])) entries.push({ ...entry, type: entry.type || "declaration" });
+    for (const entry of (Array.isArray(data) ? data : data.entries || [])) { entry.type ||= "declaration"; entries.push(entry); }
     // Keep the large index and its search work away from the UI thread.
     for (const entry of entries) {
-      entry.normalName = String(entry.fullName || entry.name || "").toLowerCase();
+      entry.normalName = normalized(entry.fullName || entry.name);
       entry.normalShort = entry.normalName.split(".").at(-1);
-      entry.haystack = `${entry.normalName} ${entry.id || ""} ${entry.module || ""} ${entry.library || ""} ${entry.kind || ""} ${entry.doc || ""}`.toLowerCase();
+      entry.haystack = normalized(`${entry.normalName} ${entry.id || ""} ${entry.module || ""} ${entry.library || ""} ${entry.kind || ""} ${entry.doc || ""} ${entry.keywords || ""}`);
     }
   }).catch((error) => { dataPromise = null; throw error; });
   return dataPromise;
 }
 
 function find(pattern, limit, kind) {
-  const needle = pattern.trim().toLowerCase();
+  const needle = normalized(pattern.trim());
   const terms = needle.split(/\s+/).filter(Boolean);
   if (!terms.length) return { total: 0, results: [] };
   const matches = [];

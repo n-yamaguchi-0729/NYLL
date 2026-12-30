@@ -1,84 +1,72 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_FormallyUnramified_eq_of_comp_eq_of_isLocalRing.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FormallyUnramified
-public import Mathlib.AlgebraicGeometry.OpenImmersion
-public import Mathlib.RingTheory.Spectrum.Prime.Topology
-public import Mathlib.Topology.Category.TopCat.EpiMono
-public import Mathlib.Tactic.Set
+public import StacksFrontier.AlgebraicGeometry.Morphisms.Unramified.LocalSchemeSections
 
-/-!
-# Formally Unramified eq of comp eq of is Local Ring
--/
+/-! # Uniqueness of local scheme sections of a formally unramified morphism -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Schemes.Proofs.FormallyUnramified_eq_of_comp_eq_of_isLocalRing
-
 universe u
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry
+namespace AlgebraicGeometry
 
-theorem _root_.AlgebraicGeometry.FormallyUnramified.eq_of_comp_eq_of_isLocalRing
+open CategoryTheory CategoryTheory.Limits
+
+/-- Morphisms from the spectrum of a local ring over a formally unramified morphism locally of
+finite type are equal if they agree along a morphism whose image contains the closed point. -/
+theorem FormallyUnramified.eq_of_comp_eq_of_isLocalRing
     {X Y : Scheme.{u}} (f : X ⟶ Y) [FormallyUnramified f] [LocallyOfFiniteType f]
     {O : Type u} [CommRing O] [IsLocalRing O]
     (a b : Spec (CommRingCat.of O) ⟶ X) (hf : a ≫ f = b ≫ f)
     {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of O))
     (ht : IsLocalRing.closedPoint O ∈ Set.range t.base)
     (hab : t ≫ a = t ≫ b) : a = b := by
-  set c : Spec (CommRingCat.of O) ⟶ pullback f f := pullback.lift a b hf with hc
-  set E := pullback c (pullback.diagonal f)
-  have hE : IsOpenImmersion (pullback.fst c (pullback.diagonal f)) := inferInstance
-  have htc : t ≫ c = (t ≫ a) ≫ pullback.diagonal f := by
+  let source : Over Y := Over.mk (a ≫ f)
+  let target : Over Y := Over.mk f
+  let a' : source ⟶ target := Over.homMk a
+  let b' : source ⟶ target := Over.homMk b hf.symm
+  let inclusion := (equalizer.ι a' b').left
+  have diag :
+      (prod.lift (𝟙 target) (𝟙 target)).left ≫ (Over.prodLeftIsoPullback target target).hom =
+        pullback.diagonal target.hom := by
     apply pullback.hom_ext
-    · rw [Category.assoc, hc, pullback.lift_fst, Category.assoc, pullback.diagonal_fst,
-        Category.comp_id]
-    · rw [Category.assoc, hc, pullback.lift_snd, Category.assoc, pullback.diagonal_snd,
-        Category.comp_id, hab]
-  have hrange : Set.range (pullback.fst c (pullback.diagonal f)).base = Set.univ := by
-    obtain ⟨t₀, ht₀⟩ := ht
-    have hmem : IsLocalRing.closedPoint O ∈ Set.range (pullback.fst c (pullback.diagonal f)).base
-      := by
-      refine ⟨(pullback.lift t (t ≫ a) htc).base t₀, ?_⟩
-      rw [← Scheme.Hom.comp_apply, pullback.lift_fst, ht₀]
-    apply Set.eq_univ_of_forall
-    intro x
-    exact (IsLocalRing.specializes_closedPoint x).mem_open
-      (pullback.fst c (pullback.diagonal f)).isOpenEmbedding.isOpen_range hmem
-  have hepi : Epi (pullback.fst c (pullback.diagonal f)).base := by
-    rw [TopCat.epi_iff_surjective]
-    exact Set.range_eq_univ.mp hrange
-  have hiso : IsIso (pullback.fst c (pullback.diagonal f)) := IsOpenImmersion.isIso _
-  have hfac : c = (inv (pullback.fst c (pullback.diagonal f)) ≫ pullback.snd c (pullback.diagonal
-    f)) ≫
-      pullback.diagonal f := by
-    rw [Category.assoc, ← pullback.condition, IsIso.inv_hom_id_assoc]
-  have ha : a = inv (pullback.fst c (pullback.diagonal f)) ≫ pullback.snd c (pullback.diagonal f)
-    := by
-    have := congrArg (· ≫ pullback.fst f f) hfac
-    simp only [hc, pullback.lift_fst, Category.assoc, pullback.diagonal_fst, Category.comp_id]
-      at this
-    exact this
-  have hb : b = inv (pullback.fst c (pullback.diagonal f)) ≫ pullback.snd c (pullback.diagonal f)
-    := by
-    have := congrArg (· ≫ pullback.snd f f) hfac
-    simp only [hc, pullback.lift_snd, Category.assoc, pullback.diagonal_snd, Category.comp_id]
-      at this
-    exact this
-  rw [ha, hb]
+    · simp only [Category.assoc, Over.prodLeftIsoPullback_hom_fst, ← Over.comp_left,
+        prod.lift_fst, Over.id_left, pullback.diagonal_fst]
+    · simp only [Category.assoc, Over.prodLeftIsoPullback_hom_snd, ← Over.comp_left,
+        prod.lift_snd, Over.id_left, pullback.diagonal_snd]
+  have : IsOpenImmersion inclusion := by
+    have : IsOpenImmersion
+        ((prod.lift (𝟙 target) (𝟙 target)).left ≫
+          (Over.prodLeftIsoPullback target target).hom) := by
+      rw [diag]
+      change IsOpenImmersion (pullback.diagonal f)
+      infer_instance
+    have openDiag :=
+      IsOpenImmersion.of_comp (prod.lift (𝟙 target) (𝟙 target)).left
+        (Over.prodLeftIsoPullback target target).hom
+    exact MorphismProperty.of_isPullback
+      (((isPullback_equalizer_prod a' b').map (Over.forget Y)).flip) openDiag
+  let t' : Over.mk (t ≫ source.hom) ⟶ source := Over.homMk t
+  have ht' : t' ≫ a' = t' ≫ b' := Over.OverMorphism.ext hab
+  let factor := (equalizer.lift t' ht').left
+  have hfactor : factor ≫ inclusion = t :=
+    congrArg Over.Hom.left (equalizer.lift_ι t' ht')
+  obtain ⟨x, hx⟩ := ht
+  have hclosed : IsLocalRing.closedPoint O ∈ Set.range inclusion :=
+    ⟨factor x, (congrArg (fun g : T ⟶ Spec (CommRingCat.of O) => g x) hfactor).trans hx⟩
+  have hrange := range_subset_of_apply_closedPoint_mem (𝟙 (Spec (CommRingCat.of O)))
+    inclusion.isOpenEmbedding.isOpen_range hclosed
+  have hsection := IsOpenImmersion.lift_fac inclusion (𝟙 (Spec (CommRingCat.of O))) hrange
+  have hequal : inclusion ≫ a = inclusion ≫ b :=
+    congrArg Over.Hom.left (equalizer.condition a' b')
+  have hcomp := congrArg (fun g => IsOpenImmersion.lift _ _ hrange ≫ g) hequal
+  simpa only [← Category.assoc, hsection, Category.id_comp] using hcomp
 
-end AlgebraicCurves.Geometry.Schemes.Proofs.FormallyUnramified_eq_of_comp_eq_of_isLocalRing
-end ProofImplementation
+end AlgebraicGeometry

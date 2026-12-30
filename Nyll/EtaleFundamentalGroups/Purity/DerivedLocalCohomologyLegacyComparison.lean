@@ -13,11 +13,10 @@ public import Mathlib.Algebra.Homology.ShortComplex.PreservesHomology
 /-!
 # Comparing derived and legacy local cohomology
 
-This file constructs the projective-resolution comparison between
-derived-category Ext and the legacy left-derived Ext used by
-`localCohomology`.  The comparison is first built in positive degree from
-the common cocycle quotient; its naturality in the first variable is the
-input needed to compare the ideal-powers diagrams and their colimits.
+We compare the left-derived linear Yoneda functor with derived-category Ext
+by a natural isomorphism on cocycle quotients. For local cohomology we also
+compare the linear Ext diagram used by Mathlib with its underlying diagram
+of additive groups.
 -/
 
 @[expose] public section
@@ -52,9 +51,9 @@ def projectiveResolutionCyclesToDerivedExtSucc
         (projectiveResolutionForgottenLinearYonedaShortComplexSucc
           P Y n).g.hom)
       (CategoryTheory.Abelian.Ext.{u} X Y (n + 1)) where
-  toFun f := P.extMk f.1 (n + 2) (by omega) (by
-    change P.complex.d (n + 2) (n + 1) ≫ f.1 = 0
-    exact f.2)
+  toFun f := P.extMk f.val (n + 2) (by omega) (by
+    change P.complex.d (n + 2) (n + 1) ≫ f.val = 0
+    exact f.property)
   map_zero' := by
     apply P.extMk_zero
   map_add' f g := by
@@ -84,12 +83,12 @@ theorem projectiveResolutionCyclesToDerivedExtSucc_ker_eq_range
   ext f
   rw [AddMonoidHom.mem_ker]
   change
-    P.extMk f.1 (n + 2) (by omega) (by
-      change P.complex.d (n + 2) (n + 1) ≫ f.1 = 0
-      exact f.2) = 0 ↔ _
-  rw [P.extMk_eq_zero_iff f.1 (n + 2) (by omega) (by
-    change P.complex.d (n + 2) (n + 1) ≫ f.1 = 0
-    exact f.2) n (by omega)]
+    P.extMk f.val (n + 2) (by omega) (by
+      change P.complex.d (n + 2) (n + 1) ≫ f.val = 0
+      exact f.property) = 0 ↔ _
+  rw [P.extMk_eq_zero_iff f.val (n + 2) (by omega) (by
+    change P.complex.d (n + 2) (n + 1) ≫ f.val = 0
+    exact f.property) n (by omega)]
   constructor
   · rintro ⟨g, hg⟩
     refine ⟨g, ?_⟩
@@ -117,19 +116,30 @@ def projectiveResolutionCocycleQuotientAddEquivDerivedExtSucc
       (projectiveResolutionCyclesToDerivedExtSucc P Y n)
       (projectiveResolutionCyclesToDerivedExtSucc_surjective P Y n))
 
+/-- The original resolution model for Ext with the second module fixed. -/
+abbrev resolutionExtFunctor (Y : ModuleCat.{u} R) (i : ℕ) :
+    (ModuleCat.{u} R)ᵒᵖ ⥤ ModuleCat.{u} R :=
+  (((linearYoneda R (ModuleCat.{u} R)).obj Y).rightOp.leftDerived i).leftOp
+
+/-- Compute the derived linear Yoneda functor on a chosen resolution. -/
+def resolutionExtIsoHomology (P : ProjectiveResolution X) (i : ℕ) (Y : ModuleCat.{u} R) :
+    (resolutionExtFunctor Y i).obj (op X) ≅ (P.complex.linearYonedaObj R Y).homology i :=
+  (P.isoLeftDerivedObj ((linearYoneda R (ModuleCat.{u} R)).obj Y).rightOp i).unop.symm ≪≫
+    (HomologicalComplex.homologyUnop _ _).symm
+
 /-- After forgetting the `R`-module structure, legacy Ext computed from a
 chosen projective resolution is canonically isomorphic to positive-degree
 derived-category Ext. -/
 def projectiveResolutionForgottenLegacyExtIsoDerivedExtSucc
     (P : ProjectiveResolution X) (Y : ModuleCat.{u} R) (n : ℕ) :
     (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}).obj
-        (((_root_.Ext R (ModuleCat.{u} R) (n + 1)).obj (op X)).obj Y) ≅
+        ((resolutionExtFunctor Y (n + 1)).obj (op X)) ≅
       AddCommGrpCat.of
         (CategoryTheory.Abelian.Ext.{u} X Y (n + 1)) :=
   let K := P.complex.linearYonedaObj R Y
   let S := K.sc' n (n + 1) (n + 2)
   (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}).mapIso
-      (P.isoExt (n + 1) Y) ≪≫
+      (resolutionExtIsoHomology P (n + 1) Y) ≪≫
     (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}).mapIso
       (K.homologyIsoSc' n (n + 1) (n + 2) (CochainComplex.prev_nat_succ n) (CochainComplex.next ℕ
         (n + 1))) ≪≫
@@ -162,12 +172,12 @@ first variable for any specified lift of the underlying morphism. -/
 theorem projectiveResolution_isoExt_hom_naturality
     (phi : ProjectiveResolution.Hom P' P f)
     (Y : ModuleCat.{u} R) (i : ℕ) :
-    (((_root_.Ext R (ModuleCat.{u} R) i).map f.op).app Y) ≫
-        (P'.isoExt i Y).hom =
-      (P.isoExt i Y).hom ≫
+    ((resolutionExtFunctor Y i).map f.op) ≫
+        (resolutionExtIsoHomology P' i Y).hom =
+      (resolutionExtIsoHomology P i Y).hom ≫
         HomologicalComplex.homologyMap
           (projectiveResolutionLinearYonedaMap P' P phi Y) i := by
-  dsimp [ProjectiveResolution.isoExt, _root_.Ext]
+  dsimp [resolutionExtIsoHomology, resolutionExtFunctor]
   have h := ProjectiveResolution.isoLeftDerivedObj_inv_naturality
     f P' P phi.hom phi.hom_f_zero_comp_π_f_zero
       ((linearYoneda R (ModuleCat.{u} R)).obj Y).rightOp i
@@ -316,14 +326,14 @@ def projectiveResolutionCocycleMapSucc
           P' Y n).g.hom) where
   toFun z :=
     ⟨(projectiveResolutionForgottenLinearYonedaShortComplexSuccMap
-      P' P phi Y n).τ₂ z.1, by
+      P' P phi Y n).τ₂ z.val, by
       change (projectiveResolutionForgottenLinearYonedaShortComplexSucc
         P' Y n).g ((projectiveResolutionForgottenLinearYonedaShortComplexSuccMap
-          P' P phi Y n).τ₂ z.1) = 0
+          P' P phi Y n).τ₂ z.val) = 0
       rw [← ConcreteCategory.comp_apply,
         (projectiveResolutionForgottenLinearYonedaShortComplexSuccMap
           P' P phi Y n).comm₂₃,
-        ConcreteCategory.comp_apply, z.2, map_zero]⟩
+        ConcreteCategory.comp_apply, z.property, map_zero]⟩
   map_zero' := by
     ext
     exact map_zero _
@@ -370,7 +380,7 @@ theorem projectiveResolutionAbCyclesIsoSucc_naturality
           P' P phi Y n).τ₂ z := by
       rw [(projectiveResolutionForgottenLinearYonedaShortComplexSucc
         P Y n).abCyclesIso_inv_apply_iCycles]
-    _ = (projectiveResolutionCocycleMapSucc P' P phi Y n z).1 := rfl
+    _ = (projectiveResolutionCocycleMapSucc P' P phi Y n z).val := rfl
     _ = (projectiveResolutionForgottenLinearYonedaShortComplexSucc
           P' Y n).iCycles
         ((projectiveResolutionForgottenLinearYonedaShortComplexSucc
@@ -393,14 +403,14 @@ theorem projectiveResolutionCyclesToDerivedExtSucc_naturality_apply
         (projectiveResolutionCocycleMapSucc P' P phi Y n z) := by
   change
     (CategoryTheory.Abelian.Ext.mk₀ f).comp
-        (P.extMk z.1 (n + 2) (by omega) (by
-          change P.complex.d (n + 2) (n + 1) ≫ z.1 = 0
-          exact z.2)) (zero_add (n + 1)) =
-      P'.extMk (phi.hom.f (n + 1) ≫ z.1)
+        (P.extMk z.val (n + 2) (by omega) (by
+          change P.complex.d (n + 2) (n + 1) ≫ z.val = 0
+          exact z.property)) (zero_add (n + 1)) =
+      P'.extMk (phi.hom.f (n + 1) ≫ z.val)
         (n + 2) (by omega) (by
           change P'.complex.d (n + 2) (n + 1) ≫
-            (projectiveResolutionCocycleMapSucc P' P phi Y n z).1 = 0
-          exact (projectiveResolutionCocycleMapSucc P' P phi Y n z).2)
+            (projectiveResolutionCocycleMapSucc P' P phi Y n z).val = 0
+          exact (projectiveResolutionCocycleMapSucc P' P phi Y n z).property)
   apply P.mk₀_comp_extMk
 
 /-- The cocycle-to-derived-Ext map is natural in the first variable for a
@@ -582,7 +592,7 @@ theorem projectiveResolutionForgottenLegacyExtIsoDerivedExtSucc_naturality
     (phi : ProjectiveResolution.Hom P' P f)
     (Y : ModuleCat.{u} R) (n : ℕ) :
     (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}).map
-        (((_root_.Ext R (ModuleCat.{u} R) (n + 1)).map f.op).app Y) ≫
+        ((resolutionExtFunctor Y (n + 1)).map f.op) ≫
       (projectiveResolutionForgottenLegacyExtIsoDerivedExtSucc
         P' Y n).hom =
     (projectiveResolutionForgottenLegacyExtIsoDerivedExtSucc
@@ -595,9 +605,9 @@ theorem projectiveResolutionForgottenLegacyExtIsoDerivedExtSucc_naturality
         n (n + 1) (n + 2)).map
       (projectiveResolutionLinearYonedaMap P' P phi Y)
   have hIsoExt :
-      F.map (((_root_.Ext R (ModuleCat.{u} R) (n + 1)).map f.op).app Y) ≫
-          F.map (P'.isoExt (n + 1) Y).hom =
-        F.map (P.isoExt (n + 1) Y).hom ≫
+      F.map ((resolutionExtFunctor Y (n + 1)).map f.op) ≫
+          F.map (resolutionExtIsoHomology P' (n + 1) Y).hom =
+        F.map (resolutionExtIsoHomology P (n + 1) Y).hom ≫
           F.map (HomologicalComplex.homologyMap
             (projectiveResolutionLinearYonedaMap P' P phi Y) (n + 1)) := by
     rw [← F.map_comp, projectiveResolution_isoExt_hom_naturality
@@ -674,8 +684,7 @@ and forgetting the module structure. -/
 def forgottenLegacyExtContravariantFunctor
     (Y : ModuleCat.{u} R) (i : ℕ) :
     (ModuleCat.{u} R)ᵒᵖ ⥤ AddCommGrpCat.{u} :=
-  _root_.Ext R (ModuleCat.{u} R) i ⋙
-    (evaluation (ModuleCat.{u} R) (ModuleCat.{u} R)).obj Y ⋙
+  resolutionExtFunctor Y i ⋙
     forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}
 
 /-- The canonical lift of a morphism to the chosen projective resolutions,
@@ -685,8 +694,7 @@ def projectiveResolutionLiftHom
     (P' : ProjectiveResolution X') (P : ProjectiveResolution X) :
     ProjectiveResolution.Hom P' P f where
   hom := ProjectiveResolution.lift f P' P
-  hom_f_zero_comp_π_f_zero := by
-    simpa using ProjectiveResolution.lift_commutes_zero f P' P
+  hom_f_zero_comp_π_f_zero := ProjectiveResolution.lift_commutes_zero f P' P
 
 /-- The positive-degree comparison at an object, using Mathlib's chosen
 projective resolution. -/
@@ -711,7 +719,7 @@ def forgottenLegacyExtNatIsoDerivedExtSucc
       let phi := projectiveResolutionLiftHom f.unop P' P
       change
         (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}).map
-              (((_root_.Ext R (ModuleCat.{u} R) (n + 1)).map f).app Y) ≫
+              ((resolutionExtFunctor Y (n + 1)).map f) ≫
             (projectiveResolutionForgottenLegacyExtIsoDerivedExtSucc
               P' Y n).hom =
           (projectiveResolutionForgottenLegacyExtIsoDerivedExtSucc
@@ -730,14 +738,14 @@ def forgottenLegacyExtNatIsoDerivedExtSucc
         projectiveResolutionForgottenLegacyExtIsoDerivedExtSucc_naturality
           P' P phi Y n)
 
-/-- The powers diagram of positive-degree legacy Ext, evaluated at a module
-and then regarded as a diagram of additive commutative groups. -/
+/-- The powers diagram defining local cohomology, evaluated at a module
+and regarded as a diagram of additive groups. -/
 def forgottenLegacyLocalCohomologyPowersDiagram
     (I : Ideal R) (M : ModuleCat.{u} R) (i : ℕ) :
     (ℕᵒᵖ)ᵒᵖ ⥤ AddCommGrpCat.{u} :=
-  (localCohomology.ringModIdeals
-      (localCohomology.idealPowersDiagram I)).op ⋙
-    forgottenLegacyExtContravariantFunctor M i
+  localCohomology.diagram (localCohomology.idealPowersDiagram I) i ⋙
+    (evaluation (ModuleCat.{u} R) (ModuleCat.{u} R)).obj M ⋙
+    forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}
 
 /-- At every positive degree, the evaluated forgotten legacy-Ext powers
 diagram is naturally isomorphic to the derived-Ext powers diagram. -/
@@ -745,10 +753,10 @@ def forgottenLegacyLocalCohomologyPowersDiagramIsoDerivedSucc
     (I : Ideal R) (M : ModuleCat.{u} R) (n : ℕ) :
     forgottenLegacyLocalCohomologyPowersDiagram I M (n + 1) ≅
       derivedLocalCohomologyPowersDiagram I M (n + 1) :=
-  Functor.isoWhiskerLeft
-    (localCohomology.ringModIdeals
-      (localCohomology.idealPowersDiagram I)).op
-    (forgottenLegacyExtNatIsoDerivedExtSucc M n)
+  NatIso.ofComponents (fun _ => Iso.refl _) fun _ => by
+    simp only [Iso.refl_hom]
+    ext
+    rfl
 
 /-- The colimit of the evaluated forgotten legacy-Ext powers diagram is
 canonically isomorphic to positive-degree derived local cohomology. -/
@@ -772,12 +780,7 @@ def forgottenLegacyLocalCohomologyIsoPowersColimit
   let F := forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}
   F.mapIso (colimitObjIsoColimitCompEvaluation D M) ≪≫
     preservesColimitIso F (D ⋙ E) ≪≫
-    HasColimit.isoOfNatIso (Functor.associator D E F) ≪≫
-    HasColimit.isoOfNatIso
-      (Functor.associator
-        (localCohomology.ringModIdeals
-          (localCohomology.idealPowersDiagram I)).op
-        (_root_.Ext R (ModuleCat.{u} R) i) (E ⋙ F))
+    HasColimit.isoOfNatIso (Functor.associator D E F)
 
 /-- In positive degree, derived local cohomology is canonically isomorphic
 to Mathlib's legacy local-cohomology module after forgetting scalars. -/

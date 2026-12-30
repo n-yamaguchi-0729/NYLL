@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -223,11 +223,11 @@ theorem exists_tame_regular_characters_cup_eq_zero (hp : 2 < p) (h : ℤ_[p]ˣ)
     let e := ZMod.ringEquivCongr (pow_one p)
     ∃ a c : ContinuousH1ZMod (p := p) (G := X),
       (∀ x : X, a (Additive.ofMul x) =
-        e (unramifiedCarry f (p ^ 1) (d (q (tameProjection p h x.1))).toAdd (i 1))) ∧
-      (∀ t (x : X), x.1 = tameSection p h t → c (Additive.ofMul x) = 0) ∧
-      (∀ t (x : X), x.1 = tameSection p h t * generator p h .wildZero * (tameSection p h t)⁻¹ →
+        e (unramifiedCarry f (p ^ 1) (d (q (tameProjection p h x.val))).toAdd (i 1))) ∧
+      (∀ t (x : X), x.val = tameSection p h t → c (Additive.ofMul x) = 0) ∧
+      (∀ t (x : X), x.val = tameSection p h t * generator p h .wildZero * (tameSection p h t)⁻¹ →
         c (Additive.ofMul x) = 0) ∧
-      (∀ t (x : X), x.1 = tameSection p h t * generator p h .wildOne * (tameSection p h t)⁻¹ →
+      (∀ t (x : X), x.val = tameSection p h t * generator p h .wildOne * (tameSection p h t)⁻¹ →
         c (Additive.ofMul x) = e (b (κ (q t)))) ∧
       continuousH1CupClassLifted a c = 0 := by
   intro X e
@@ -241,29 +241,29 @@ theorem exists_tame_regular_characters_cup_eq_zero (hp : 2 < p) (h : ℤ_[p]ˣ)
   let eval (w : W[Heisenberg half, Δ, T]) : Heisenberg (e half) :=
     ⟨e (w.left 1).first, e (w.left 1).second, e (w.left 1).central⟩
   let Θ : X →ₜ* Heisenberg (e half) :=
-    { toFun := fun x => eval (Φ x.1)
+    { toFun := fun x => eval (Φ x.val)
       map_one' := by
         change eval (Φ 1) = 1
         rw [map_one]
         apply Heisenberg.ext <;> exact e.map_zero
       map_mul' := fun x y => by
-        have hxRight : κ (Φ x.1).right = 1 := by
+        have hxRight : κ (Φ x.val).right = 1 := by
           rw [hright]
-          exact MonoidHom.mem_ker.mp x.2
-        have heval : (Φ (x.1 * y.1)).left (1 : Δ) = (Φ x.1).left 1 * (Φ y.1).left 1 := by
+          exact MonoidHom.mem_ker.mp x.property
+        have heval : (Φ (x.val * y.val)).left (1 : Δ) = (Φ x.val).left 1 * (Φ y.val).left 1 := by
           rw [map_mul, permutationalWreathProduct_mul_left_apply, hTranslate, hxRight, mul_one]
         apply Heisenberg.ext
-        · change e ((Φ (x.1 * y.1)).left 1).first = _
+        · change e ((Φ (x.val * y.val)).left 1).first = _
           rw [heval, Heisenberg.first_mul, map_add]
           rfl
-        · change e ((Φ (x.1 * y.1)).left 1).second = _
+        · change e ((Φ (x.val * y.val)).left 1).second = _
           rw [heval, Heisenberg.second_mul, map_add]
           rfl
-        · change e ((Φ (x.1 * y.1)).left 1).central = _
+        · change e ((Φ (x.val * y.val)).left 1).central = _
           rw [heval, Heisenberg.central_mul, map_add, map_add, map_mul, map_sub, map_mul, map_mul]
           rfl
       continuous_toFun := (continuous_of_discreteTopology (f := eval)).comp
-        (Φ.continuous_toFun.comp continuous_subtype_val) }
+        (Φ.continuous_toFun.comp continuous_subtypeVal) }
   let a : ContinuousH1ZMod (p := p) (G := X) :=
     { toFun := fun x => (Θ x.toMul).first
       map_zero' := by
@@ -288,21 +288,21 @@ theorem exists_tame_regular_characters_cup_eq_zero (hp : 2 < p) (h : ℤ_[p]ˣ)
         Θ.continuous_toFun }
   refine ⟨a, c, ?_, ?_, ?_, ?_, ?_⟩
   · intro x
-    change e ((Φ x.1).left 1).first = _
+    change e ((Φ x.val).left 1).first = _
     rw [hfirst]
   · intro t x hx
-    change e ((Φ x.1).left 1).second = 0
+    change e ((Φ x.val).left 1).second = 0
     rw [hx]
     have ht := DFunLike.congr_fun hsection t
     change Φ (tameSection p h t) = _ at ht
     rw [ht]
     exact e.map_zero
   · intro t x hx
-    change e ((Φ x.1).left 1).second = 0
+    change e ((Φ x.val).left 1).second = 0
     rw [hx, map_mul, map_mul, map_inv, hx₀, mul_one, mul_inv_cancel]
     exact e.map_zero
   · intro t x hx
-    change e ((Φ x.1).left 1).second = _
+    change e ((Φ x.val).left 1).second = _
     rw [hx, map_mul, map_mul, map_inv, hx₁]
     let g := Φ (tameSection p h t)
     have hg : g.right = q t := (hright _).trans
@@ -503,7 +503,7 @@ theorem exists_modelLift_unramified_regular
   let ψ : RelativeFree p f n ⧸ N →ₜ* W[half] :=
     ProCGroups.QuotientGroup.liftₜ N θ hN
   let Φ : Carrier p f n depth g β a b →ₜ* W[half] :=
-    ψ.comp (ContinuousMonoidHom.toContinuousMonoidHom e.symm)
+    ψ.comp (ContinuousMonoidHom.ofClass e.symm)
   let qF := fromRelativeFree p f n depth g β a b
   have hΦ (x : RelativeFree p f n) : Φ (qF x) = θ x := by
     change ψ (e.symm (qF x)) = θ x
@@ -593,7 +593,7 @@ theorem exists_tame_regular_characters_cup_eq_zero
           hxRight, mul_one]
       continuous_toFun :=
         (continuous_of_discreteTopology (f := fun w : W[half] => w.left 1)).comp
-          (Φ.continuous_toFun.comp continuous_subtype_val) }
+          (Φ.continuous_toFun.comp continuous_subtypeVal) }
   let α : ContinuousH1ZMod (p := p ^ depth) (G := X) :=
     { toFun := fun x => (Θ x.toMul).first
       map_zero' := by

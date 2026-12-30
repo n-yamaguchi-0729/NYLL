@@ -1,66 +1,43 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_ValuationSubring_finite_primeSpectrum_of_ringKrullDim_lt_top.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import Mathlib.RingTheory.KrullDimension.Basic
-public import Mathlib.Order.KrullDimension
-public import Mathlib.Data.Finset.Sort
-public import Mathlib.Data.Fintype.EquivFin
+public import Mathlib.RingTheory.Valuation.ValuationSubring
 
-/-!
-# Valuation Subring finite prime Spectrum of ring Krull Dim lt top
--/
+/-! # Finite-rank valuation rings have finite prime spectra -/
 
 @[expose] public section
 
-section ProofImplementation
+private theorem finite_of_linearOrder_krullDim_lt_top (P : Type*) [LinearOrder P]
+    (h : Order.krullDim P < ⊤) : Finite P := by
+  classical
+  rcases isEmpty_or_nonempty P with hP | hP
+  · let := hP
+    infer_instance
+  obtain ⟨d, hd⟩ := WithBot.ne_bot_iff_exists.mp (Order.krullDim_ne_bot_iff.mpr hP)
+  have hd0 : d ≠ ⊤ := fun ht ↦ h.ne (hd.symm.trans (congrArg (fun x : ℕ∞ ↦ (x : WithBot ℕ∞)) ht))
+  have hbound (a : P) : Order.height a ≤ d :=
+    WithBot.coe_le_coe.mp ((Order.height_le_krullDim a).trans_eq hd.symm)
+  have hfinite (a : P) : Order.height a ≠ ⊤ := ne_top_of_le_ne_top hd0 (hbound a)
+  let f (a : P) : Fin (d.toNat + 1) :=
+    ⟨(Order.height a).toNat, (ENat.toNat_le_toNat (hbound a) hd0).trans_lt (Nat.lt_succ_self _)⟩
+  have hmono : StrictMono (Order.height : P → ℕ∞) := fun a _ hab ↦
+    Order.height_strictMono hab (hfinite a).lt_top
+  refine Finite.of_injective f fun a b hab ↦ hmono.injective ?_
+  have heq : (Order.height a).toNat = (Order.height b).toNat := congrArg Fin.val hab
+  rw [← ENat.natCast_toNat (hfinite a), ← ENat.natCast_toNat (hfinite b), heq]
 
-namespace AlgebraicCurves.Valuations.Proofs
-namespace ValuationSubring_finite_primeSpectrum_of_ringKrullDim_lt_top
-
-namespace AbhFinSol
-
-open ValuationSubring
-
-lemma finite_of_krullDim_lt_top (P : Type*) [LinearOrder P] (h : Order.krullDim P < ⊤) :
-    Finite P := by
-  by_contra hinf
-  rw [not_finite_iff_infinite] at hinf
-  have hn : ∀ n : ℕ, (n : WithBot ℕ∞) ≤ Order.krullDim P := by
-    intro n
-    rw [Order.le_krullDim_iff]
-    obtain ⟨s, hs⟩ := Infinite.exists_subset_card_eq P (n + 1)
-    refine ⟨⟨n, fun i => s.orderEmbOfFin hs i, fun i => ?_⟩, rfl⟩
-    exact (s.orderEmbOfFin hs).strictMono (Fin.castSucc_lt_succ)
-  have htop : Order.krullDim P = ⊤ := by
-    have hne : Order.krullDim P ≠ ⊥ := Order.krullDim_ne_bot_iff.mpr inferInstance
-    obtain ⟨d, hd⟩ := WithBot.ne_bot_iff_exists.mp hne
-    rw [← hd] at hn ⊢
-    have hd' : d = ⊤ := ENat.eq_top_iff_forall_ge.mpr (fun m => by exact_mod_cast hn m)
-    rw [hd']; rfl
-  exact h.ne htop
-
-end AbhFinSol
-
-open AbhFinSol in
-theorem _root_.ValuationSubring.finite_primeSpectrum_of_ringKrullDim_lt_top {L : Type*} [Field L]
-  (A : ValuationSubring L) (h : ringKrullDim A < ⊤) :
+theorem ValuationSubring.finite_primeSpectrum_of_ringKrullDim_lt_top {L : Type*} [Field L]
+    (A : ValuationSubring L) (h : ringKrullDim A < ⊤) :
     Finite (PrimeSpectrum A) := by
-  have e := ValuationSubring.primeSpectrumOrderEquiv A
-  have hdim : Order.krullDim {S // A ≤ S} < ⊤ := by
-    rw [← Order.krullDim_eq_of_orderIso e, Order.krullDim_orderDual]; exact h
-  have hfin : Finite {S // A ≤ S} := finite_of_krullDim_lt_top _ hdim
-  exact Finite.of_equiv _ e.toEquiv.symm
-end AlgebraicCurves.Valuations.Proofs.ValuationSubring_finite_primeSpectrum_of_ringKrullDim_lt_top
-end ProofImplementation
+  let e := A.primeSpectrumOrderEquiv
+  have hdim : Order.krullDim (Set.Ici A) < ⊤ := by
+    rw [← Order.krullDim_eq_of_orderIso e, Order.krullDim_orderDual]
+    exact h
+  let := finite_of_linearOrder_krullDim_lt_top (Set.Ici A) hdim
+  exact Finite.of_injective e e.injective

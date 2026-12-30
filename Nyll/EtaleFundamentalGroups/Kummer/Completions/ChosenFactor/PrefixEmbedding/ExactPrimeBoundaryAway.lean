@@ -121,25 +121,20 @@ theorem
   let mActual := actualCompositumGenericComponentIdeal
     (A := F) (T := M) (F := F) (Omega := P)
     Eimage Kimage eGeneric
-  let : mActual.IsMaximal :=
-    actualCompositumGenericComponentIdeal_isMaximal
-      Eimage Kimage eGeneric
+  let hmActual : mActual.IsMaximal :=
+    actualCompositumGenericComponentIdeal_isMaximal Eimage Kimage eGeneric
   let eKC := fKC.equivFieldRange
   let eTensorKC :=
     Algebra.TensorProduct.congr eKC (AlgEquiv.refl : M ≃ₐ[F] M)
   let mKC := mActual.comap eTensorKC.toRingEquiv.toRingHom
   let : mKC.IsMaximal :=
-    (inferInstance : mActual.IsMaximal).comap_bijective
-      eTensorKC.toRingEquiv.toRingHom eTensorKC.bijective
+    Ideal.comap_isMaximal_of_equiv eTensorKC.toRingEquiv (p := mActual) (hp := hmActual)
   let Omega := GenericTensorFieldComponent mKC
   let cOmegaAlgebra : Algebra C Omega :=
     ((algebraMap KC Omega).comp (algebraMap C KC)).toAlgebra
   have hCOmegaAlgebra :
       genericTensorFieldComponentLeftScalarAlgebra (R := C) mKC =
-        cOmegaAlgebra := by
-    apply Algebra.algebra_ext _ _
-    intro c
-    rfl
+        cOmegaAlgebra := Algebra.algebra_ext _ _ fun _ => rfl
   let : Algebra C Omega := cOmegaAlgebra
   obtain ⟨omegaToP, _, _, _, _, hBoundaryTail⟩ :=
     completeRegularPair_prefixEmbedding_actualCompositum_boundaryAway
@@ -147,33 +142,17 @@ theorem
       (M := M) (P := P) y z hreg hgen hdim fPrefix hAway
   rw [hCOmegaAlgebra] at hBoundaryTail
   let : Algebra Omega P := omegaToP.toRingHom.toAlgebra
-  have hBoundaryTail' :
-      IsScalarTower KC Omega P ∧
-        (Localization.awayMap
-          (algebraMap C (integralClosure C Omega)) yC).Etale := by
-    simpa only [Omega, mKC, mActual, eTensorKC, eKC,
-      eGeneric, Eimage, Kimage, fKC] using hBoundaryTail
-  have hTowerOmega : IsScalarTower KC Omega P := hBoundaryTail'.1
-  let : IsScalarTower KC Omega P := hTowerOmega
-  have hAwayOmega := hBoundaryTail'.2
   have hPrimeData :=
     exists_integralClosure_genericTensorFieldComponent_prime_liesOver_span_ramificationIdx_eq
       (A := A) (C := C) (F := F) (KC := KC) (M := M)
       y mKC q hpC
   rw [hCOmegaAlgebra] at hPrimeData
   obtain ⟨Q, hQPrime, hQOver, hQRamification⟩ := hPrimeData
-  have hTowerCKCOmega : @IsScalarTower C KC Omega
-      (inferInstance : Algebra C KC).toSMul
-      (inferInstance : Algebra KC Omega).toSMul
-      cOmegaAlgebra.toSMul := by
-    refine @IsScalarTower.of_algebraMap_eq C KC Omega
-      _ _ _ (inferInstance : Algebra C KC)
-        (inferInstance : Algebra KC Omega) cOmegaAlgebra ?_
-    intro x
-    rfl
-  refine ⟨mKC, inferInstance, omegaToP, hTowerCKCOmega,
-    hTowerOmega, hAwayOmega, Q, hQPrime, hQOver, ?_⟩
-  exact hQRamification.trans hqExact
+  refine ⟨mKC, inferInstance, omegaToP, ?_, hBoundaryTail.1, hBoundaryTail.2,
+    Q, hQPrime, hQOver, hQRamification.trans hqExact⟩
+  exact @IsScalarTower.of_algebraMap_eq C KC Omega
+    _ _ _ (inferInstance : Algebra C KC) (inferInstance : Algebra KC Omega)
+    cOmegaAlgebra fun _ => rfl
 
 end EtaleFundamentalGroups.Kummer
 

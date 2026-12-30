@@ -21,6 +21,8 @@ Each standard chart is the actual affine line. Their constant values agree
 at the common rational point with homogeneous coordinates `(1,1)`.
 -/
 
+open Stacks.AlgebraicGeometry.ProjPolyChart (X_mem_one affineChartCover)
+
 @[expose] public section
 
 noncomputable section
@@ -28,8 +30,6 @@ noncomputable section
 universe u
 
 open CategoryTheory AlgebraicGeometry HomogeneousLocalization Polynomial
-open AlgebraicCurves.Geometry.Projective.Proofs.ProjSpace_isPullback_map.AlgebraicGeometry.ProjSpace
-  (awayChartEquiv awayChartEquiv_X)
 
 attribute [local instance] MvPolynomial.gradedAlgebra
 
@@ -59,29 +59,32 @@ private def chartEquiv (i : Fin 2) :
     k[X] ≃ₐ[k] Away (MvPolynomial.homogeneousSubmodule (Fin 2) k) (MvPolynomial.X i) :=
   let _ : Unique {j : Fin 2 // j ≠ i} := otherUnique i
   (MvPolynomial.uniqueAlgEquiv k {j : Fin 2 // j ≠ i}).symm.trans
-    (awayChartEquiv (S := k) 1 i)
+    (Stacks.SymmetricAway.chartAlgEquiv (R := k) i)
 
 private def ones (i : Fin 2) :
     Away (MvPolynomial.homogeneousSubmodule (Fin 2) k) (MvPolynomial.X i) →ₐ[k] k :=
   (MvPolynomial.aeval (fun _ : {j : Fin 2 // j ≠ i} => (1 : k))).comp
-    (awayChartEquiv (S := k) 1 i).symm.toAlgHom
+    (Stacks.SymmetricAway.chartAlgEquiv (R := k) i).symm.toAlgHom
 
 private lemma ones_ratio (i j : Fin 2) : ones k i (ProjSpace.ratio k 1 i j) = 1 := by
   by_cases h : j = i
   · rw [h, ProjSpace.ratio_self, map_one]
-  · rw [← awayChartEquiv_X (S := k) 1 i ⟨j, h⟩]
+  · have image : Stacks.SymmetricAway.chartAlgEquiv (R := k) i
+        (MvPolynomial.X ⟨j, h⟩) = ProjSpace.ratio k 1 i j :=
+      Stacks.SymmetricAway.toChart_X i ⟨j, h⟩
+    rw [← image]
     change MvPolynomial.aeval (fun _ : {l : Fin 2 // l ≠ i} => (1 : k))
-      ((awayChartEquiv (S := k) 1 i).symm
-        ((awayChartEquiv (S := k) 1 i) (MvPolynomial.X ⟨j, h⟩))) = 1
+      ((Stacks.SymmetricAway.chartAlgEquiv (R := k) i).symm
+        ((Stacks.SymmetricAway.chartAlgEquiv (R := k) i) (MvPolynomial.X ⟨j, h⟩))) = 1
     rw [AlgEquiv.symm_apply_apply, MvPolynomial.aeval_X]
 
 private lemma ones_chart_eq (i j : Fin 2) :
     Spec.map (CommRingCat.ofHom (ones k i).toRingHom) ≫
       Proj.awayι (MvPolynomial.homogeneousSubmodule (Fin 2) k) (MvPolynomial.X i)
-        (ProjSpace.X_mem_one k 1 i) one_pos =
+        (X_mem_one k 1 i) one_pos =
     Spec.map (CommRingCat.ofHom (ones k j).toRingHom) ≫
       Proj.awayι (MvPolynomial.homogeneousSubmodule (Fin 2) k) (MvPolynomial.X j)
-        (ProjSpace.X_mem_one k 1 j) one_pos :=
+        (X_mem_one k 1 j) one_pos :=
   ProjSpace.specMap_comp_awayInclusion_eq_of_forall_apply_ratio_mul_eq
     k 1 k (fun _ => 1) i j isUnit_one isUnit_one (ones k i) (ones k j)
     (fun l => by rw [ones_ratio, mul_one]) (fun l => by rw [ones_ratio, mul_one])
@@ -98,7 +101,7 @@ theorem exists_eq_const_of_projectiveLine
     ∃ a : Spec (CommRingCat.of k) ⟶ A,
       a ≫ fA = 𝟙 _ ∧ q = ProjSpace.π k 1 ≫ a := by
   let chart (i : Fin 2) := Proj.awayι (MvPolynomial.homogeneousSubmodule (Fin 2) k)
-    (MvPolynomial.X i) (ProjSpace.X_mem_one k 1 i) one_pos
+    (MvPolynomial.X i) (X_mem_one k 1 i) one_pos
   let π (i : Fin 2) := Spec.map (CommRingCat.ofHom
     (algebraMap k (Away (MvPolynomial.homogeneousSubmodule (Fin 2) k) (MvPolynomial.X i))))
   have hc (i : Fin 2) : chart i ≫ ProjSpace.π k 1 = π i :=
@@ -143,7 +146,7 @@ theorem exists_eq_const_of_projectiveLine
       _ = pt 0 ≫ chart 0 ≫ q := by rw [← Category.assoc, ones_chart_eq k i 0, Category.assoc]
       _ = a 0 := by rw [hqa, ← Category.assoc, hp, Category.id_comp]
   refine ⟨a 0, ha 0, ?_⟩
-  apply Scheme.Cover.hom_ext (ProjSpace.affineOpenCover k 1).openCover
+  apply Scheme.Cover.hom_ext (affineChartCover k 1).openCover
   intro i
   change Fin 2 at i
   change chart i ≫ q = chart i ≫ ProjSpace.π k 1 ≫ a 0

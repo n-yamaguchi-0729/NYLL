@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -138,23 +138,23 @@ theorem exists_cofinal_relator_restriction
       rw [relativeTameSection_sigma, hF]
     · change F (relativeTameSection p (TamePresentation.tau p)) = inr τ
       rw [relativeTameSection_tau, hF]
-  have hRight (z : U) : (F z.1).right = 1 := by
-    change (π.comp F) z.1 = 1
+  have hRight (z : U) : (F z.val).right = 1 := by
+    change (π.comp F) z.val = 1
     rw [hMark]
-    exact MonoidHom.mem_ker.mp z.2
+    exact MonoidHom.mem_ker.mp z.property
   let c : U →ₜ* Multiplicative R :=
-    { toFun := fun z => Multiplicative.ofAdd ((F z.1).left.toAdd 1)
+    { toFun := fun z => Multiplicative.ofAdd ((F z.val).left.toAdd 1)
       continuous_toFun := by
         have hEval : Continuous (fun e : E => Multiplicative.ofAdd (e.left.toAdd 1)) :=
           continuous_of_discreteTopology
-        exact hEval.comp (F.continuous_toFun.comp continuous_subtype_val)
+        exact hEval.comp (F.continuous_toFun.comp continuous_subtypeVal)
       map_one' := by
         change Multiplicative.ofAdd ((F 1).left.toAdd 1) = 1
         rw [map_one]
         rfl
       map_mul' z w := by
-        change Multiplicative.ofAdd ((F (z.1 * w.1)).left.toAdd 1) =
-          Multiplicative.ofAdd ((F z.1).left.toAdd 1 + (F w.1).left.toAdd 1)
+        change Multiplicative.ofAdd ((F (z.val * w.val)).left.toAdd 1) =
+          Multiplicative.ofAdd ((F z.val).left.toAdd 1 + (F w.val).left.toAdd 1)
         rw [map_mul, SemidirectProduct.mul_left, hRight, map_one, MulAut.one_apply]
         rfl }
   let q := ProPResidual.mk p wild {freeTameRelator p}
@@ -342,23 +342,23 @@ theorem exists_cofinal_relator_restriction
       rw [relativeTameSection_sigma, hF]
     · change F (relativeTameSection p f n (TamePresentation.tau (p ^ f))) = inr τ
       rw [relativeTameSection_tau, hF]
-  have hRight (y : U) : (F y.1).right = 1 := by
-    change (πE.comp F) y.1 = 1
+  have hRight (y : U) : (F y.val).right = 1 := by
+    change (πE.comp F) y.val = 1
     rw [hMark]
-    exact MonoidHom.mem_ker.mp y.2
+    exact MonoidHom.mem_ker.mp y.property
   let c : U →ₜ* Multiplicative R :=
-    { toFun := fun y => Multiplicative.ofAdd ((F y.1).left.toAdd 1)
+    { toFun := fun y => Multiplicative.ofAdd ((F y.val).left.toAdd 1)
       continuous_toFun := by
         have hEval : Continuous (fun e : E => Multiplicative.ofAdd (e.left.toAdd 1)) :=
           continuous_of_discreteTopology
-        exact hEval.comp (F.continuous_toFun.comp continuous_subtype_val)
+        exact hEval.comp (F.continuous_toFun.comp continuous_subtypeVal)
       map_one' := by
         change Multiplicative.ofAdd ((F 1).left.toAdd 1) = 1
         rw [map_one]
         rfl
       map_mul' y u := by
-        change Multiplicative.ofAdd ((F (y.1 * u.1)).left.toAdd 1) =
-          Multiplicative.ofAdd ((F y.1).left.toAdd 1 + (F u.1).left.toAdd 1)
+        change Multiplicative.ofAdd ((F (y.val * u.val)).left.toAdd 1) =
+          Multiplicative.ofAdd ((F y.val).left.toAdd 1 + (F u.val).left.toAdd 1)
         rw [map_mul, SemidirectProduct.mul_left, hRight, map_one, MulAut.one_apply]
         rfl }
   let r₀ := relativeWildRelator p f n depth g β a b

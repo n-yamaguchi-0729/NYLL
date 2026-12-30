@@ -7,7 +7,7 @@ module
 
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ConstantFieldTower
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.FiniteFamilyModel
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ModelOverlap
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
 
 /-!
 # Constant Field Rebase

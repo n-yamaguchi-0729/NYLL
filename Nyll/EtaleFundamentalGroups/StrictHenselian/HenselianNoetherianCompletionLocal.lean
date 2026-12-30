@@ -11,6 +11,7 @@ public import Nyll.SchemeTheory.RingTheory.Henselian.FilteredColimit
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Nyll.SchemeTheory.RingTheory.LocalRing.FilteredColimit
+import StacksFrontier.RingTheory.Henselian.Criteria
 
 /-!
 # Local, henselian and residue properties of the completion colimit
@@ -39,14 +40,8 @@ attribute [local instance] image_isNoetherianRing
 
 /-- Every actual complete image stage is henselian at its native maximal ideal. -/
 instance completionStage_henselianLocalRing (i : FGSubalgebra R A) :
-    HenselianLocalRing (completionStage R A i) := by
-  have : HenselianRing (completionStage R A i)
-      (IsLocalRing.maximalIdeal (completionStage R A i)) := inferInstance
-  refine { is_henselian := ?_ }
-  intro f hf x hx hderivative
-  exact HenselianRing.is_henselian f hf x hx
-    (hderivative.map (Ideal.Quotient.mk
-      (IsLocalRing.maximalIdeal (completionStage R A i))))
+    HenselianLocalRing (completionStage R A i) :=
+  henselianLocalRing_of_isAdicComplete_maximalIdeal (completionStage R A i)
 
 /-- Henselianity is supplied by the actual filtered diagram of completions. -/
 instance completionColimit_henselianLocalRing :
@@ -57,15 +52,11 @@ instance completionColimit_henselianLocalRing :
 
 /-- The actual map from the original henselian ring to the completion colimit is local. -/
 instance completionBaseMap_isLocalHom : IsLocalHom (completionBaseMap R A).hom := by
-  apply CommRingCat.isLocalHom_of_isColimits
-    (imageRingDiagram R A) (completionDiagram R A) (completionUnits R A)
-    (imageRingCocone R A) (completionCocone R A)
-    (imageRingCoconeIsColimit R A) (completionCoconeIsColimit R A)
-    (completionBaseMap R A) (completionBaseMap_fac R A)
-    (fun {_ _} f => completionTransition_isLocalHom R A f.le)
-  intro i
-  change IsLocalHom (algebraMap (image R A i) (completionStage R A i))
-  infer_instance
+  constructor
+  intro a ha
+  have e : completionResidueMap R A (completionBaseMap R A a) = IsLocalRing.residue A a :=
+    ConcreteCategory.congr_hom (completionBaseMap_residue R A) a
+  exact isUnit_of_map_unit (IsLocalRing.residue A) a (e ▸ ha.map (completionResidueMap R A).hom)
 
 /-- Flatness and localness make the constructed base map faithfully flat. -/
 theorem completionBaseMap_faithfullyFlat : (completionBaseMap R A).hom.FaithfullyFlat := by
@@ -78,48 +69,22 @@ theorem completionBaseMap_faithfullyFlat : (completionBaseMap R A).hom.Faithfull
   change Module.FaithfullyFlat A (completionColimit R A)
   exact Module.FaithfullyFlat.of_flat_of_isLocalHom
 
-/-- Each specified completed-stage residue map reflects units. -/
-instance completionStageResidue_isLocalHom (i : FGSubalgebra R A) :
-    IsLocalHom (completionStageResidue R A i) := by
-  have heval : IsLocalHom
-      (AdicCompletion.evalOneₐ (IsLocalRing.maximalIdeal (image R A i))).toRingHom :=
-    IsLocalHom.of_surjective _ (AdicCompletion.evalOneₐ_surjective _)
-  have hfield : IsLocalHom (IsLocalRing.ResidueField.map (image R A i).val.toRingHom) := by
-    constructor
-    intro x hx
-    apply isUnit_iff_ne_zero.mpr
-    intro hzero
-    rw [hzero, map_zero] at hx
-    exact not_isUnit_zero hx
-  change IsLocalHom
-    ((IsLocalRing.ResidueField.map (image R A i).val.toRingHom).comp
-      (AdicCompletion.evalOneₐ (IsLocalRing.maximalIdeal (image R A i))).toRingHom)
-  exact @RingHom.isLocalHom_comp _ _ _ _ _ _
-    (IsLocalRing.ResidueField.map (image R A i).val.toRingHom)
-    (AdicCompletion.evalOneₐ (IsLocalRing.maximalIdeal (image R A i))).toRingHom hfield heval
-
-/-- The existing residue map of the actual colimit reflects units because
-every element is represented at an actual completed image stage. -/
-instance completionResidueMap_isLocalHom : IsLocalHom (completionResidueMap R A).hom := by
-  constructor
-  intro x hx
-  have hrep : ∃ (i : FGSubalgebra R A) (b : completionStage R A i),
-      (completionCocone R A).ι.app i b = x := by
-    exact Types.jointly_surjective_of_isColimit
-      (isColimitOfPreserves (forget CommRingCat.{u}) (completionCoconeIsColimit R A)) x
-  obtain ⟨i, b, rfl⟩ := hrep
-  have hu : IsUnit (completionStageResidue R A i b) :=
-    (ConcreteCategory.congr_hom (completionResidueMap_fac R A i) b) ▸ hx
-  exact (isUnit_of_map_unit (completionStageResidue R A i) b hu).map
-    ((completionCocone R A).ι.app i).hom
+omit [IsNoetherianRing R] in
+private theorem residue_apply (a : A) :
+    completionResidueMap R A (completionBaseMap R A a) = IsLocalRing.residue A a := by
+  exact DFunLike.congr_fun (congrArg CommRingCat.Hom.hom (completionBaseMap_residue R A)) a
 
 omit [IsNoetherianRing R] in
 /-- The original residue quotient makes the specified colimit residue map surjective. -/
 theorem completionResidueMap_surjective : Function.Surjective (completionResidueMap R A) := by
   intro x
   obtain ⟨a, rfl⟩ := IsLocalRing.residue_surjective x
-  refine ⟨completionBaseMap R A a, ?_⟩
-  exact ConcreteCategory.congr_hom (completionBaseMap_residue R A) a
+  have e : completionResidueMap R A (completionBaseMap R A a) = IsLocalRing.residue A a :=
+    residue_apply R A a
+  exact ⟨completionBaseMap R A a, e⟩
+
+instance completionResidueMap_isLocalHom : IsLocalHom (completionResidueMap R A).hom :=
+  IsLocalHom.of_surjective _ (completionResidueMap_surjective R A)
 
 /-- The actual colimit residue field is canonically the original residue field. -/
 def completionResidueEquiv : IsLocalRing.ResidueField (completionColimit R A) ≃+*
@@ -129,25 +94,13 @@ def completionResidueEquiv : IsLocalRing.ResidueField (completionColimit R A) �
       obtain ⟨a, ha⟩ := completionResidueMap_surjective R A x
       exact ⟨IsLocalRing.residue (completionColimit R A) a, ha⟩⟩
 
-/-- The comparison has the already constructed residue map as its exact quotient composite. -/
-theorem completionResidueEquiv_comp_residue :
-    (completionResidueEquiv R A).toRingHom.comp
-        (IsLocalRing.residue (completionColimit R A)) =
-      (completionResidueMap R A).hom :=
-  IsLocalRing.ResidueField.lift_comp_residue (completionResidueMap R A).hom
-
-theorem completionResidueEquiv_residue (x : completionColimit R A) :
-    completionResidueEquiv R A (IsLocalRing.residue (completionColimit R A) x) =
-      completionResidueMap R A x :=
-  RingHom.congr_fun (completionResidueEquiv_comp_residue R A) x
-
 /-- The residue comparison preserves the original ring's specified quotient. -/
 theorem completionResidueEquiv_base_residue (a : A) :
     completionResidueEquiv R A
         (IsLocalRing.residue (completionColimit R A) (completionBaseMap R A a)) =
       IsLocalRing.residue A a := by
-  rw [completionResidueEquiv_residue]
-  exact ConcreteCategory.congr_hom (completionBaseMap_residue R A) a
+  change completionResidueMap R A (completionBaseMap R A a) = IsLocalRing.residue A a
+  exact residue_apply R A a
 
 /-- Its inverse is the native residue map of the original actual base map. -/
 theorem completionResidueEquiv_symm_toRingHom :

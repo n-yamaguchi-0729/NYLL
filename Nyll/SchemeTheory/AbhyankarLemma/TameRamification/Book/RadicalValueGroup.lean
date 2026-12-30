@@ -77,9 +77,7 @@ theorem bookExponentialValueSubgroup_eq_sup_iSup_zmultiples_of_radical_family
         ⨆ i, AddSubgroup.zmultiples (w (alpha i)).untop₀ := by
   classical
   let S : Finset L := Finset.univ.image alpha
-  have hS : (↑S : Set L) = Set.range alpha := by
-    ext x
-    simp [S]
+  have hS : (↑S : Set L) = Set.range alpha := Fintype.coe_image_univ
   let A : AddSubgroup ℝ :=
     exponentialValueSubgroup v ⊔
       ⨆ i, AddSubgroup.zmultiples (w (alpha i)).untop₀

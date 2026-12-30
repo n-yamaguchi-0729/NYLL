@@ -1,35 +1,46 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_sum_ramificationIndex_mul_inertiaDeg_exchange_add.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Places.ValuationRings.OverDVR
 public import Nyll.SchemeTheory.RingTheory.NormIdentities
-public import Nyll.AlgebraicCurves.Places.NormTrace.OrdNormEqSumFiberOver
+public import Nyll.AlgebraicCurves.Places.NormTrace.OrdNormEqSumFiberOverSeparable
 public import Nyll.AlgebraicCurves.Places.Orders.PrescribedOrders
 
-/-!
-# Place sum ramification Index mul inertia Deg exchange add
--/
+/-! # Ramification sums for two components of a finite base change -/
 
 public section
 
-section ProofImplementation
+namespace AlgebraicCurve.Place
 
-namespace AlgebraicCurves.Places.Proofs.Place_sum_ramificationIndex_mul_inertiaDeg_exchange_add
+/-- A function with a simple zero on the selected branch and order zero on
+all other projected branches extracts the contribution of a single component. -/
+private theorem component_order {K A B L : Type*} [Field K] [Field A] [Field B] [Field L]
+    [Algebra K A] [Algebra K B] [Algebra K L] [Algebra A L] [Algebra B L]
+    [IsScalarTower K A L] [IsScalarTower K B L] [FiniteDimensional A L]
+    [FiniteDimensional B L] [Algebra.IsSeparable B L]
+    (x : Place K A) (y : Place K B) (T : Finset (Place K L))
+    (branch : ∀ z, z ∈ T ↔ z.restrict A = x ∧ z.restrict B = y)
+    {g : A} (nz : g ≠ 0) (one : x.ord g = 1)
+    (off : ∀ z ∈ y.fiberOver L, z.restrict A ≠ x → (z.restrict A).ord g = 0) :
+    (↑(∑ z ∈ T, z.ramificationIndex A * z.inertiaDeg B) : ℤ) =
+      y.ord (Algebra.norm B (algebraMap A L g)) := by
+  have nonzero := (map_ne_zero_iff _ (algebraMap A L).injective).mpr nz
+  have sub : T ⊆ y.fiberOver L := fun z hz => (mem_fiberOver y).mpr ((branch z).mp hz).2
+  rw [ord_norm_eq_sum_fiberOver_of_isSeparable y nonzero, Nat.cast_sum]
+  refine Eq.trans ?_ (Finset.sum_subset sub ?_)
+  · refine Finset.sum_congr rfl fun z hz => ?_
+    rw [Nat.cast_mul, z.ord_restrict, ((branch z).mp hz).1, one, mul_one, mul_comm]
+  · intro z hz outside
+    have ne : z.restrict A ≠ x := fun eq =>
+      outside ((branch z).mpr ⟨eq, (mem_fiberOver y).mp hz⟩)
+    rw [z.ord_restrict, off z hz ne, mul_zero, mul_zero]
 
-open AlgebraicCurve
-
-theorem _root_.AlgebraicCurve.Place.sum_ramificationIndex_mul_inertiaDeg_exchange_add
+theorem sum_ramificationIndex_mul_inertiaDeg_exchange_add
     {K F F₁ F₂ Z Z' : Type*} [Field K] [Field F] [Field F₁] [Field F₂] [Field Z] [Field Z']
     [Algebra K F] [Algebra K F₁] [Algebra K F₂] [Algebra K Z] [Algebra K Z']
     [Algebra F F₁] [Algebra F F₂] [Algebra F Z] [Algebra F₁ Z] [Algebra F₂ Z]
@@ -53,76 +64,38 @@ theorem _root_.AlgebraicCurve.Place.sum_ramificationIndex_mul_inertiaDeg_exchang
         + ∑ W ∈ T', W.ramificationIndex F₁ * W.inertiaDeg F₂
       = w₁.inertiaDeg F * w₂.ramificationIndex F := by
   classical
-  have : PerfectField F := PerfectField.ofCharZero
-  have : CharZero F₁ := charZero_of_injective_algebraMap (algebraMap F F₁).injective
   have : CharZero F₂ := charZero_of_injective_algebraMap (algebraMap F F₂).injective
-  have : PerfectField F₂ := PerfectField.ofCharZero
-  have : Algebra.IsSeparable F F₁ := Algebra.IsAlgebraic.isSeparable_of_perfectField
-  have : Algebra.IsSeparable F₂ Z := Algebra.IsAlgebraic.isSeparable_of_perfectField
-  have : Algebra.IsSeparable F₂ Z' := Algebra.IsAlgebraic.isSeparable_of_perfectField
-  have hrr : ∀ W : Place K Z, (W.restrict F₁).restrict F = (W.restrict F₂).restrict F := fun W =>
-    Place.ext (by simp only [Place.restrict_toValuationSubring, ValuationSubring.comap_comap,
-      ← IsScalarTower.algebraMap_eq])
-  have hrr' : ∀ W : Place K Z', (W.restrict F₁).restrict F = (W.restrict F₂).restrict F := fun W =>
-    Place.ext (by simp only [Place.restrict_toValuationSubring, ValuationSubring.comap_comap,
-      ← IsScalarTower.algebraMap_eq])
-  set v : Place K F := w₁.restrict F with hv
-  obtain ⟨g, hg0, hg⟩ := Place.exists_forall_ord_eq (v.fiberOver F₁)
-    (fun w => if w = w₁ then (1 : ℤ) else 0)
-  have hg1 : w₁.ord g = 1 := by
-    have := hg w₁ ((Place.mem_fiberOver _).mpr rfl)
-    simpa using this
-  have hgz : ∀ w ∈ v.fiberOver F₁, w ≠ w₁ → w.ord g = 0 := fun w hw hne => by
-    have := hg w hw
-    simpa [hne] using this
-  have hgZ : algebraMap F₁ Z g ≠ 0 := by simpa using hg0
-  have hgZ' : algebraMap F₁ Z' g ≠ 0 := by simpa using hg0
-  have hN := Algebra.algebraMap_norm_eq_norm_mul_norm_of_adjoin_eq_top hgen hgen' hdeg hne g
-  have h1 : w₂.ord (algebraMap F F₂ (Algebra.norm F g))
-      = (w₂.ramificationIndex F : ℤ) * (w₁.inertiaDeg F : ℤ) := by
-    rw [Place.ord_restrict, ← hw, Place.ord_norm_eq_sum_fiberOver (w₁.restrict F) hg0,
-      Finset.sum_eq_single_of_mem w₁ ((Place.mem_fiberOver _).mpr rfl)]
-    · rw [hg1, mul_one]
-    · intro w hw hne
-      rw [hgz w hw hne, mul_zero]
-  have h2 : w₂.ord (Algebra.norm F₂ (algebraMap F₁ Z g))
-      = ∑ W ∈ T, ((W.ramificationIndex F₁ : ℤ) * (W.inertiaDeg F₂ : ℤ)) := by
-    rw [Place.ord_norm_eq_sum_fiberOver w₂ hgZ]
-    have hTeq : T = (w₂.fiberOver Z).filter (fun W => W.restrict F₁ = w₁) := by
-      ext W
-      rw [hT, Finset.mem_filter, Place.mem_fiberOver, and_comm]
-    rw [hTeq, Finset.sum_filter]
-    refine Finset.sum_congr rfl fun W hW => ?_
-    have hW : W.restrict F₂ = w₂ := (Place.mem_fiberOver _).mp hW
-    rw [Place.ord_restrict]
-    by_cases h : W.restrict F₁ = w₁
-    · rw [ite_eq_left h, h, hg1, mul_one, mul_comm]
-    · rw [ite_eq_right h, hgz (W.restrict F₁) ?_ h, mul_zero, mul_zero]
-      rw [Place.mem_fiberOver, hrr, hW, ← hw]
-  have h3 : w₂.ord (Algebra.norm F₂ (algebraMap F₁ Z' g))
-      = ∑ W ∈ T', ((W.ramificationIndex F₁ : ℤ) * (W.inertiaDeg F₂ : ℤ)) := by
-    rw [Place.ord_norm_eq_sum_fiberOver w₂ hgZ']
-    have hTeq : T' = (w₂.fiberOver Z').filter (fun W => W.restrict F₁ = w₁) := by
-      ext W
-      rw [hT', Finset.mem_filter, Place.mem_fiberOver, and_comm]
-    rw [hTeq, Finset.sum_filter]
-    refine Finset.sum_congr rfl fun W hW => ?_
-    have hW : W.restrict F₂ = w₂ := (Place.mem_fiberOver _).mp hW
-    rw [Place.ord_restrict]
-    by_cases h : W.restrict F₁ = w₁
-    · rw [ite_eq_left h, h, hg1, mul_one, mul_comm]
-    · rw [ite_eq_right h, hgz (W.restrict F₁) ?_ h, mul_zero, mul_zero]
-      rw [Place.mem_fiberOver, hrr', hW, ← hw]
-  have hprod : w₂.ord (algebraMap F F₂ (Algebra.norm F g))
-      = w₂.ord (Algebra.norm F₂ (algebraMap F₁ Z g)) + w₂.ord (Algebra.norm F₂ (algebraMap F₁ Z'
-        g)) := by
-    rw [hN, Place.ord_mul _ (Algebra.norm_ne_zero_iff.mpr hgZ) (Algebra.norm_ne_zero_iff.mpr hgZ')]
-  rw [h1, h2, h3] at hprod
-  have : ((∑ W ∈ T, W.ramificationIndex F₁ * W.inertiaDeg F₂
-      + ∑ W ∈ T', W.ramificationIndex F₁ * W.inertiaDeg F₂ : ℕ) : ℤ)
-      = ((w₁.inertiaDeg F * w₂.ramificationIndex F : ℕ) : ℤ) := by
-    push_cast
-    rw [← hprod, mul_comm]
-  exact_mod_cast this
-end AlgebraicCurves.Places.Proofs.Place_sum_ramificationIndex_mul_inertiaDeg_exchange_add
-end ProofImplementation
+  have : Algebra.IsSeparable F F₁ := Algebra.IsSeparable.of_integral F F₁
+  have : Algebra.IsSeparable F₂ Z := Algebra.IsSeparable.of_integral F₂ Z
+  have : Algebra.IsSeparable F₂ Z' := Algebra.IsSeparable.of_integral F₂ Z'
+  let base := (w₂.restrict F).fiberOver F₁
+  let left := (w₂.fiberOver Z).image (fun z => z.restrict F₁)
+  let right := (w₂.fiberOver Z').image (fun z => z.restrict F₁)
+  let S := base ∪ (left ∪ right)
+  obtain ⟨g, nz, values⟩ := exists_forall_ord_eq S (fun u => if u = w₁ then 1 else 0)
+  have selected : w₁ ∈ base := (mem_fiberOver _).mpr hw
+  have one : w₁.ord g = 1 := by
+    rw [values w₁ (Finset.mem_union.mpr (Or.inl selected)), ite_eq_left rfl]
+  have off (u : Place K F₁) (hu : u ∈ S) (ne : u ≠ w₁) : u.ord g = 0 := by
+    rw [values u hu, ite_eq_right ne]
+  have norm : (w₂.restrict F).ord (Algebra.norm F g) = w₁.inertiaDeg F := by
+    rw [ord_norm_eq_sum_fiberOver_of_isSeparable (w₂.restrict F) nz,
+      Finset.sum_eq_single_of_mem w₁ selected]
+    · rw [one, mul_one]
+    · intro u hu ne
+      rw [off u (Finset.mem_union.mpr (Or.inl hu)) ne, mul_zero]
+  have leftOrder := component_order w₁ w₂ T hT nz one (fun z hz =>
+    off (z.restrict F₁) (Finset.mem_union.mpr (Or.inr (Finset.mem_union.mpr
+      (Or.inl (Finset.mem_image_of_mem (fun u : Place K Z => u.restrict F₁) hz))))))
+  have rightOrder := component_order w₁ w₂ T' hT' nz one (fun z hz =>
+    off (z.restrict F₁) (Finset.mem_union.mpr (Or.inr (Finset.mem_union.mpr
+      (Or.inr (Finset.mem_image_of_mem (fun u : Place K Z' => u.restrict F₁) hz))))))
+  have factor := Algebra.algebraMap_norm_eq_norm_mul_norm_of_adjoin_eq_top hgen hgen' hdeg hne g
+  have l := (map_ne_zero_iff _ (algebraMap F₁ Z).injective).mpr nz
+  have r := (map_ne_zero_iff _ (algebraMap F₁ Z').injective).mpr nz
+  apply Nat.cast_injective (R := ℤ)
+  rw [Nat.cast_add, leftOrder, rightOrder,
+    ← w₂.ord_mul (Algebra.norm_ne_zero_iff.mpr l) (Algebra.norm_ne_zero_iff.mpr r),
+    ← factor, w₂.ord_restrict, norm, Nat.cast_mul, mul_comm]
+
+end AlgebraicCurve.Place

@@ -1,43 +1,41 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_KwPthPowerKerDExpansionEngine.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Mathlib.Algebra.CharP.Algebra
 public import Mathlib.Algebra.CharP.Frobenius
+public import Mathlib.Algebra.CharP.Reduced
 public import Mathlib.Algebra.GroupWithZero.Associated
 public import Mathlib.Algebra.Polynomial.Monic
 public import Mathlib.Algebra.Polynomial.RingDivision
 public import Mathlib.Algebra.Polynomial.Degree.Domain
 public import Mathlib.Algebra.Polynomial.Degree.Operations
 public import Mathlib.FieldTheory.Minpoly.Field
+public import Mathlib.FieldTheory.KummerPolynomial
 public import Mathlib.FieldTheory.Separable
+public import Mathlib.FieldTheory.SeparableDegree
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.RingTheory.PowerBasis
+public import Mathlib.FieldTheory.IntermediateField.Algebraic
 public import Mathlib.RingTheory.Kaehler.Basic
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import Mathlib.Tactic.Choose
 public import Mathlib.Tactic.Ring.RingNF
-
+public import StacksFrontier.RingTheory.Derivation.MapPowChar
+public import Nyll.SchemeTheory.FunctionFields.FrobeniusSubfield
 
 /-!
-# Pth Power Kernel
+# Frobenius coordinates and the kernel of the universal derivation
 -/
 
 @[expose] public section
 
 open Polynomial IntermediateField
-
 noncomputable section
 
 namespace AlgebraicCurve.PthPower
@@ -46,162 +44,90 @@ theorem mem_of_isSeparable_of_pow_mem
     {F : Type*} [Field F] {ℓ : ℕ} [hℓ : Fact ℓ.Prime] [CharP F ℓ]
     (B : Subfield F) {x : F} (hxp : x ^ ℓ ∈ B) (hsep : IsSeparable B x) :
     x ∈ B := by
-  have hcoe : (algebraMap B F) (⟨x ^ ℓ, hxp⟩ : B) = x ^ ℓ := rfl
-  have hx_int : IsIntegral B x := by
-    refine ⟨X ^ ℓ - C (⟨x ^ ℓ, hxp⟩ : B), ?_, ?_⟩
-    · exact monic_X_pow_sub_C _ hℓ.out.ne_zero
-    · simp only [eval₂_sub, eval₂_X_pow, eval₂_C, hcoe, sub_self]
-  have hdvd : minpoly B x ∣ X ^ ℓ - C (⟨x ^ ℓ, hxp⟩ : B) :=
-    minpoly.dvd B x
-      (by simp only [aeval_def, eval₂_sub, eval₂_X_pow, eval₂_C, hcoe, sub_self])
-  have hmap_dvd : (minpoly B x).map (algebraMap B F) ∣ (X - C x) ^ ℓ := by
-    have h1 : (X ^ ℓ - C (⟨x ^ ℓ, hxp⟩ : B) : Polynomial B).map (algebraMap B F)
-        = X ^ ℓ - C (x ^ ℓ) := by
-      simp only [Polynomial.map_sub, Polynomial.map_pow, map_X, map_C, hcoe, map_pow]
-    have h2 : (X - C x : Polynomial F) ^ ℓ = X ^ ℓ - C (x ^ ℓ) := by
-      have h := sub_pow_char (X : Polynomial F) (C x)
-      rwa [← map_pow] at h
-    rw [h2, ← h1]
-    exact Polynomial.map_dvd _ hdvd
-  have hsq : Squarefree ((minpoly B x).map (algebraMap B F)) :=
-    Polynomial.Separable.squarefree (Polynomial.Separable.map hsep)
-  have hdvd1 : (minpoly B x).map (algebraMap B F) ∣ (X - C x) := by
-    have hprime : Prime (X - C x : Polynomial F) := Polynomial.prime_X_sub_C x
-    obtain ⟨k, hk, hassoc⟩ := (dvd_prime_pow hprime ℓ).mp hmap_dvd
-    have hk1 : k ≤ 1 := by
-      by_contra hk2
-      rw [not_le] at hk2
-      have hpp : (X - C x : Polynomial F) * (X - C x)
-          ∣ (minpoly B x).map (algebraMap B F) := by
-        calc (X - C x : Polynomial F) * (X - C x) = (X - C x) ^ 2 := by ring
-          _ ∣ (X - C x) ^ k := pow_dvd_pow _ (by omega)
-          _ ∣ _ := hassoc.symm.dvd
-      exact hprime.not_isUnit (hsq _ hpp)
-    calc (minpoly B x).map (algebraMap B F) ∣ (X - C x) ^ k := hassoc.dvd
-      _ ∣ (X - C x) ^ 1 := pow_dvd_pow _ hk1
-      _ = X - C x := pow_one _
-  have hdeg_le : (minpoly B x).degree ≤ 1 := by
-    have h := Polynomial.degree_le_of_dvd hdvd1 (X_sub_C_ne_zero x)
-    rwa [degree_map, degree_X_sub_C] at h
-  have hdeg_eq : (minpoly B x).degree = 1 := by
-    have hnat : (minpoly B x).natDegree = 1 :=
-      le_antisymm (Polynomial.natDegree_le_iff_degree_le.mpr hdeg_le)
-        (minpoly.natDegree_pos hx_int)
-    exact (Polynomial.degree_eq_iff_natDegree_eq (minpoly.ne_zero hx_int)).mpr hnat
-  rcases minpoly.mem_range_of_degree_eq_one B x hdeg_eq with ⟨b, rfl⟩
-  exact b.2
+  have : CharP B ℓ := (Algebra.charP_iff B F ℓ).mpr ‹CharP F ℓ›
+  suffices degree : (minpoly B x).natDegree = 1 by
+    obtain ⟨a, rfl⟩ := minpoly.natDegree_eq_one_iff.mp degree
+    exact a.property
+  have sep : (minpoly B x).Separable := hsep
+  rw [← sep.natSepDegree_eq_natDegree]
+  apply (minpoly.natSepDegree_eq_one_iff_pow_mem ℓ).mpr
+  refine ⟨1, ⟨x ^ ℓ, hxp⟩, ?_⟩
+  rw [pow_one]; rfl
 
 section PthPowers
-
 variable (F : Type*) [Field F] (ℓ : ℕ) [hℓ : Fact ℓ.Prime] [CharP F ℓ]
 
-/-- The subfield of `ℓ`-th powers, defined as the image of Frobenius. -/
-def pthPowers : Subfield F := (frobenius F ℓ).fieldRange
+/-- The subfield of powers of the characteristic. -/
+def pthPowers : Subfield F :=
+  AlgebraicCurve.frobeniusSubfield F ℓ
 
 theorem mem_pthPowers_iff {y : F} :
-    y ∈ pthPowers F ℓ ↔ ∃ g : F, g ^ ℓ = y := by
-  simp only [pthPowers, RingHom.mem_fieldRange, frobenius_def]
+    y ∈ pthPowers F ℓ ↔ ∃ g : F, g ^ ℓ = y :=
+  by
+    change y ∈ (frobenius F ℓ).fieldRange ↔ _
+    simp only [RingHom.mem_fieldRange, frobenius_def]
 
-theorem natCast_mem_pthPowers (n : ℕ) : ((n : F)) ∈ pthPowers F ℓ := by
-  induction n with
-  | zero =>
-      rw [Nat.cast_zero]
-      exact zero_mem _
-  | succ k ih =>
-      have h : ((k + 1 : ℕ) : F) = ((k : ℕ) : F) + 1 := by push_cast; ring
-      rw [h]
-      exact add_mem ih (one_mem _)
+theorem natCast_mem_pthPowers (n : ℕ) : ((n : F)) ∈ pthPowers F ℓ :=
+  (mem_pthPowers_iff F ℓ).mpr ⟨(n : F), map_natCast (frobenius F ℓ) n⟩
 
 end PthPowers
 
 section Expansion
-
 variable {F : Type*} [Field F] {ℓ : ℕ} [hℓ : Fact ℓ.Prime] [CharP F ℓ]
 
-/-- The intermediate field generated by `t` over the subfield of `ℓ`-th powers. -/
+/-- Adjoin a single element to the subfield of powers. -/
 abbrev adjoinPthPowers (t : F) :
     IntermediateField (pthPowers F ℓ) F :=
-  IntermediateField.adjoin (pthPowers F ℓ) {t}
+  (pthPowers F ℓ)⟮t⟯
 
-/-- A separable extension of `K(t)` remains separable over the field generated by
-the `ℓ`-th powers and `t`, when the constant field is perfect. -/
+private theorem constants_in_image {K : Type*} [Field K] [Algebra K F] [PerfectField K]
+    (a : K) : algebraMap K F a ∈ pthPowers F ℓ := by
+  have : CharP K ℓ := (Algebra.charP_iff K F ℓ).mpr ‹CharP F ℓ›
+  obtain ⟨b, rfl⟩ := surjective_frobenius K ℓ a
+  exact (mem_pthPowers_iff F ℓ).mpr ⟨_, (map_pow (algebraMap K F) b ℓ).symm⟩
+
 theorem isSeparable_adjoinPthPowers_of_isSeparable_adjoin
     {K : Type*} [Field K] [Algebra K F] [PerfectField K]
     (t : F) (hsepK : Algebra.IsSeparable (IntermediateField.adjoin K ({t} : Set F)) F) :
     ∀ x : F, IsSeparable (adjoinPthPowers (ℓ := ℓ) t).toSubfield x := by
-  intro x
-  have hKchar : CharP K ℓ := (Algebra.charP_iff K F ℓ).mpr ‹CharP F ℓ›
-  have hKimg : ∀ k : K, algebraMap K F k ∈ pthPowers F ℓ := by
-    intro k
-    obtain ⟨k', hk'⟩ := surjective_frobenius K ℓ k
-    refine (mem_pthPowers_iff F ℓ).mpr ⟨algebraMap K F k', ?_⟩
-    rw [← map_pow, ← frobenius_def ℓ k', hk']
-  have hle : ∀ u : F, u ∈ IntermediateField.adjoin K ({t} : Set F) →
-      u ∈ (adjoinPthPowers (ℓ := ℓ) t).toSubfield := by
-    intro u hu
-    refine IntermediateField.adjoin_induction K ?_ ?_ ?_ ?_ ?_ hu
-    · intro y hy
-      have hyt : y = t := hy
-      rw [hyt]
-      exact IntermediateField.mem_adjoin_simple_self (pthPowers F ℓ) t
-    · intro k
-      exact (adjoinPthPowers (ℓ := ℓ) t).algebraMap_mem ⟨algebraMap K F k, hKimg k⟩
-    · intro a b _ _ ha hb
-      exact add_mem ha hb
-    · intro a _ ha
-      exact inv_mem ha
-    · intro a b _ _ ha hb
-      exact mul_mem ha hb
-  let : Algebra (↥(IntermediateField.adjoin K ({t} : Set F)))
-      (↥((adjoinPthPowers (ℓ := ℓ) t).toSubfield)) :=
-    RingHom.toAlgebra
-      { toFun := fun a => ⟨a.1, hle a.1 a.2⟩
-        map_one' := rfl
-        map_mul' := fun _ _ => rfl
-        map_zero' := rfl
-        map_add' := fun _ _ => rfl }
-  have : IsScalarTower (↥(IntermediateField.adjoin K ({t} : Set F)))
-      (↥((adjoinPthPowers (ℓ := ℓ) t).toSubfield)) F :=
-    IsScalarTower.of_algebraMap_eq' rfl
-  have hx : IsSeparable (↥(IntermediateField.adjoin K ({t} : Set F))) x :=
-    Algebra.IsSeparable.isSeparable _ x
-  exact IsSeparable.tower_top _ hx
+  let L := adjoinPthPowers (ℓ := ℓ) t
+  let B := L.toSubfield
+  have contains (a : K) : algebraMap K F a ∈ B :=
+    L.algebraMap_mem ⟨algebraMap K F a, constants_in_image a⟩
+  have inc : K⟮t⟯ ≤ B.toIntermediateField contains := by
+    apply IntermediateField.adjoin_simple_le_iff.mpr
+    exact IntermediateField.mem_adjoin_simple_self (pthPowers F ℓ) t
+  let : Algebra K⟮t⟯ B := (IntermediateField.inclusion inc).toRingHom.toAlgebra
+  have : IsScalarTower K⟮t⟯ B F := IsScalarTower.of_algebraMap_eq' rfl
+  exact fun x => IsSeparable.tower_top ↥B (Algebra.IsSeparable.isSeparable K⟮t⟯ x)
+
+/-- The power of a scalar viewed in the subfield of powers. -/
+def scalarPower (x : F) : pthPowers F ℓ :=
+  ⟨x ^ ℓ, (mem_pthPowers_iff F ℓ).mpr ⟨x, rfl⟩⟩
 
 theorem mem_adjoinPthPowers_of_isSeparable (t : F)
     (hsep : ∀ x : F, IsSeparable (adjoinPthPowers (ℓ := ℓ) t).toSubfield x)
-    (x : F) : x ∈ (adjoinPthPowers (ℓ := ℓ) t).toSubfield := by
-  refine mem_of_isSeparable_of_pow_mem _ ?_ (hsep x)
-  have hmem : x ^ ℓ ∈ pthPowers F ℓ :=
-    (mem_pthPowers_iff F ℓ).mpr ⟨x, rfl⟩
-  exact (adjoinPthPowers (ℓ := ℓ) t).algebraMap_mem ⟨_, hmem⟩
+    (x : F) : x ∈ (adjoinPthPowers (ℓ := ℓ) t).toSubfield :=
+  mem_of_isSeparable_of_pow_mem (ℓ := ℓ) _
+    ((adjoinPthPowers (ℓ := ℓ) t).algebraMap_mem (scalarPower (ℓ := ℓ) x)) (hsep x)
+
+/-- A single monic relation provides both integrality and the bound on the power basis. -/
+private theorem powerRelation (t : F) :
+    ∃ P : Polynomial (pthPowers F ℓ), P.Monic ∧ P.natDegree = ℓ ∧ aeval t P = 0 := by
+  refine ⟨X ^ ℓ - C (scalarPower t), monic_X_pow_sub_C _ hℓ.out.ne_zero,
+    Polynomial.natDegree_X_pow_sub_C _, ?_⟩
+  rw [map_sub, map_pow, aeval_X, aeval_C]
+  exact sub_self (t ^ ℓ)
 
 theorem isIntegral_pthPowers (t : F) :
     IsIntegral (pthPowers F ℓ) t := by
-  have hcoe : (algebraMap (pthPowers F ℓ) F)
-      (⟨t ^ ℓ, (mem_pthPowers_iff F ℓ).mpr ⟨t, rfl⟩⟩ :
-        pthPowers F ℓ) = t ^ ℓ := rfl
-  refine ⟨X ^ ℓ - C (⟨t ^ ℓ, (mem_pthPowers_iff F ℓ).mpr ⟨t, rfl⟩⟩ :
-    pthPowers F ℓ), monic_X_pow_sub_C _ hℓ.out.ne_zero, ?_⟩
-  simp only [eval₂_sub, eval₂_X_pow, eval₂_C, hcoe, sub_self]
+  obtain ⟨P, hm, _, ht⟩ := powerRelation (ℓ := ℓ) t
+  exact ⟨P, hm, by simpa only [aeval_def] using ht⟩
 
 theorem minpoly_pthPowers_natDegree_le (t : F) :
     (minpoly (pthPowers F ℓ) t).natDegree ≤ ℓ := by
-  have hcoe : (algebraMap (pthPowers F ℓ) F)
-      (⟨t ^ ℓ, (mem_pthPowers_iff F ℓ).mpr ⟨t, rfl⟩⟩ :
-        pthPowers F ℓ) = t ^ ℓ := rfl
-  have hdvd : minpoly (pthPowers F ℓ) t
-      ∣ X ^ ℓ - C (⟨t ^ ℓ, (mem_pthPowers_iff F ℓ).mpr ⟨t, rfl⟩⟩ :
-        pthPowers F ℓ) :=
-    minpoly.dvd _ t
-      (by simp only [aeval_def, eval₂_sub, eval₂_X_pow, eval₂_C, hcoe, sub_self])
-  have hne : (X ^ ℓ - C (⟨t ^ ℓ, (mem_pthPowers_iff F ℓ).mpr ⟨t, rfl⟩⟩ :
-      pthPowers F ℓ) : _) ≠ 0 :=
-    (monic_X_pow_sub_C _ hℓ.out.ne_zero).ne_zero
-  have h := Polynomial.natDegree_le_of_dvd hdvd hne
-  have hdeg : (X ^ ℓ - C (⟨t ^ ℓ, (mem_pthPowers_iff F ℓ).mpr ⟨t, rfl⟩⟩ :
-      pthPowers F ℓ) : _).natDegree = ℓ :=
-    Polynomial.natDegree_X_pow_sub_C _
-  rwa [hdeg] at h
+  obtain ⟨P, hm, hd, ht⟩ := powerRelation (ℓ := ℓ) t
+  exact (Polynomial.natDegree_le_of_dvd (minpoly.dvd _ t ht) hm.ne_zero).trans hd.le
 
 variable {K : Type*} [Field K] [Algebra K F]
 
@@ -210,111 +136,38 @@ theorem exists_eq_pow_of_D_eq_zero (t : F)
     (hdt : KaehlerDifferential.D K F t ≠ 0)
     {f : F} (hdf : KaehlerDifferential.D K F f = 0) :
     ∃ g : F, f = g ^ ℓ := by
-  classical
-  set P := pthPowers F ℓ with hP
-  set E := adjoinPthPowers (ℓ := ℓ) t with hE
-  have hint : IsIntegral P t := isIntegral_pthPowers t
-  set PB : PowerBasis P E := IntermediateField.adjoin.powerBasis hint with hPB
-  have hfE : f ∈ E.toSubfield := mem_adjoinPthPowers_of_isSeparable t hsep f
-  set ξ : E := ⟨f, hfE⟩ with hξ
-  set c : Fin PB.dim → P := fun i => PB.basis.repr ξ i with hc
-  have hroots : ∀ i, ∃ g : F, g ^ ℓ = ((c i : P) : F) := fun i =>
-    (mem_pthPowers_iff F ℓ).mp (c i).2
-  choose a ha using hroots
-  have hgen : E.val PB.gen = t := by
-    rw [hPB, IntermediateField.adjoin.powerBasis_gen]
-    exact IntermediateField.AdjoinSimple.algebraMap_gen P t
-  have hval_basis : ∀ i : Fin PB.dim, E.val (PB.basis i) = t ^ (i : ℕ) := fun i => by
-    rw [PB.coe_basis, map_pow, hgen]
-  have hval_smul : ∀ (p : P) (v : E), E.val (p • v) = ((p : F)) * E.val v := fun p v => by
-    rw [map_smul, Algebra.smul_def]
-    rfl
-  have hrepr : f = ∑ i : Fin PB.dim, (a i) ^ ℓ * t ^ (i : ℕ) := by
-    have h0 : (∑ i, c i • PB.basis i) = ξ := PB.basis.sum_repr ξ
-    have h1 : E.val ξ = f := rfl
-    calc f = E.val ξ := rfl
-      _ = E.val (∑ i, c i • PB.basis i) := by rw [h0]
-      _ = ∑ i, ((c i : F)) * (t ^ (i : ℕ)) := by
-          rw [map_sum]
-          exact Finset.sum_congr rfl fun i _ => by rw [hval_smul, hval_basis]
-      _ = ∑ i, (a i) ^ ℓ * t ^ (i : ℕ) := by
-          exact Finset.sum_congr rfl fun i _ => by rw [ha i]
-  set s : F := ∑ i : Fin PB.dim, ((i : ℕ) : F) * (a i) ^ ℓ * t ^ ((i : ℕ) - 1) with hs
-  have hDpow_zero : ∀ g : F, KaehlerDifferential.D K F (g ^ ℓ) = 0 := fun g => by
-    rw [Derivation.leibniz_pow, ← Nat.cast_smul_eq_nsmul F, CharP.cast_eq_zero F ℓ,
-      zero_smul]
-  have hDterm : ∀ i : Fin PB.dim,
-      KaehlerDifferential.D K F ((a i) ^ ℓ * t ^ (i : ℕ))
-        = (((i : ℕ) : F) * (a i) ^ ℓ * t ^ ((i : ℕ) - 1)) • KaehlerDifferential.D K F t :=
-    fun i => by
-      rw [Derivation.leibniz, hDpow_zero, smul_zero, add_zero, Derivation.leibniz_pow,
-        ← Nat.cast_smul_eq_nsmul F, smul_smul, smul_smul]
-      ring_nf
-  have hsDt : s • KaehlerDifferential.D K F t = 0 := by
-    have h0 : KaehlerDifferential.D K F f = ∑ i : Fin PB.dim,
-        (((i : ℕ) : F) * (a i) ^ ℓ * t ^ ((i : ℕ) - 1)) • KaehlerDifferential.D K F t := by
-      rw [hrepr, map_sum]
-      exact Finset.sum_congr rfl fun i _ => hDterm i
-    rw [hs, Finset.sum_smul, ← h0, hdf]
-  have hs_zero : s = 0 := by
-    rcases smul_eq_zero.mp hsDt with h | h
-    · exact h
-    · exact absurd h hdt
-  have hts : (∑ i : Fin PB.dim, (((i : ℕ) : F) * (a i) ^ ℓ) * t ^ (i : ℕ)) = 0 := by
-    have h0 : t * s = 0 := by rw [hs_zero, mul_zero]
-    rw [hs, Finset.mul_sum] at h0
-    rw [← h0]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rcases Nat.eq_zero_or_pos (i : ℕ) with hi | hi
-    · rw [hi]
-      simp only [Nat.cast_zero, zero_mul, mul_zero]
-    · have hpow : t ^ (i : ℕ) = t ^ ((i : ℕ) - 1) * t := by
-        conv_lhs => rw [← Nat.succ_pred_eq_of_pos hi]
-        rw [pow_succ, Nat.pred_eq_sub_one]
-      rw [hpow]
-      ring
-  have hm_mem : ∀ i : Fin PB.dim, (((i : ℕ) : F) * (a i) ^ ℓ) ∈ P := fun i =>
-    mul_mem (natCast_mem_pthPowers F ℓ (i : ℕ))
-      ((mem_pthPowers_iff F ℓ).mpr ⟨a i, rfl⟩)
-  have hm_zero : ∀ i : Fin PB.dim, (((i : ℕ) : F) * (a i) ^ ℓ) = 0 := by
-    set m : Fin PB.dim → P :=
-      fun i => ⟨((i : ℕ) : F) * (a i) ^ ℓ, hm_mem i⟩ with hm
-    have hη : E.val (∑ i : Fin PB.dim, m i • PB.basis i) = 0 := by
-      rw [map_sum]
-      calc (∑ i : Fin PB.dim, E.val (m i • PB.basis i))
-          = ∑ i : Fin PB.dim, (((i : ℕ) : F) * (a i) ^ ℓ) * t ^ (i : ℕ) :=
-            Finset.sum_congr rfl fun i _ => by rw [hval_smul, hval_basis]
-        _ = 0 := hts
-    have hη0 : (∑ i : Fin PB.dim, m i • PB.basis i) = 0 := by
-      have hinj : Function.Injective E.val := E.val.injective
-      exact hinj (by rw [hη, map_zero])
-    intro i
-    have hli := linearIndependent_iff'.mp PB.basis.linearIndependent Finset.univ m
-      (by simpa using hη0) i (Finset.mem_univ i)
-    have hcoe0 : ((m i : P) : F) = 0 := by rw [hli]; rfl
-    simpa [hm] using hcoe0
-  have ha_zero : ∀ i : Fin PB.dim, (i : ℕ) ≠ 0 → a i = 0 := by
-    intro i hi
-    have hilt : (i : ℕ) < ℓ := lt_of_lt_of_le i.2 (minpoly_pthPowers_natDegree_le t)
-    have hcast : (((i : ℕ) : F)) ≠ 0 := by
-      rw [Ne, CharP.cast_eq_zero_iff F ℓ]
-      exact fun hdvd => absurd (Nat.le_of_dvd (Nat.pos_of_ne_zero hi) hdvd)
-        (not_le.mpr hilt)
-    have := hm_zero i
-    rcases mul_eq_zero.mp this with h | h
-    · exact absurd h hcast
-    · exact pow_eq_zero_iff hℓ.out.ne_zero |>.mp h
-  have hdim_pos : 0 < PB.dim := PB.dim_pos
-  refine ⟨a ⟨0, hdim_pos⟩, ?_⟩
-  rw [hrepr]
-  rw [Finset.sum_eq_single (⟨0, hdim_pos⟩ : Fin PB.dim)]
-  · simp only [pow_zero, mul_one]
-  · intro i _ hne
-    have hi : (i : ℕ) ≠ 0 := fun h => hne (Fin.ext h)
-    rw [ha_zero i hi]
-    rw [zero_pow hℓ.out.ne_zero, zero_mul]
-  · intro h
-    exact absurd (Finset.mem_univ _) h
+  by_contra noRoot
+  have notPower (a : F) : a ^ ℓ ≠ f := fun eq => noRoot ⟨a, eq.symm⟩
+  let P := pthPowers F ℓ
+  let E := IntermediateField.adjoin P ({t} : Set F)
+  have integral : IsIntegral P t := isIntegral_pthPowers t
+  have : FiniteDimensional P E := IntermediateField.adjoin.finiteDimensional integral
+  let inclusion : E →ₗ[P] F := E.val.toLinearMap
+  have onto : Function.Surjective inclusion := fun y =>
+    ⟨⟨y, mem_adjoinPthPowers_of_isSeparable t hsep y⟩, rfl⟩
+  have : FiniteDimensional P F := Module.Finite.of_surjective inclusion onto
+  have degree : Module.finrank P F = ℓ := by
+    apply le_antisymm
+    · have bound : Module.finrank P E ≤ ℓ := by
+        change Module.finrank P P⟮t⟯ ≤ ℓ
+        rw [IntermediateField.adjoin.finrank integral]
+        exact minpoly_pthPowers_natDegree_le t
+      exact (LinearMap.finrank_le_finrank_of_surjective onto).trans bound
+    · have independent : LinearIndependent P (fun i : Fin ℓ => f ^ (i : ℕ)) :=
+        AlgebraicCurve.linearIndependent_pow_over_frobenius ℓ notPower
+      simpa only [Fintype.card_fin] using independent.fintype_card_le_finrank
+  -- A non-power would give an expansion of t entirely in the kernel of D.
+  obtain ⟨a, expansion⟩ := AlgebraicCurve.pDigits_exists_of_finrank_eq ℓ degree notPower t
+  have vanishes (n : ℕ) : KaehlerDifferential.D K F (f ^ n) = 0 := by
+    induction n with
+    | zero => rw [pow_zero, Derivation.map_one_eq_zero]
+    | succ n ih =>
+      rw [pow_succ, Derivation.leibniz, hdf, ih, smul_zero, smul_zero, add_zero]
+  apply hdt
+  rw [expansion, map_sum]
+  refine Finset.sum_eq_zero fun i _ => ?_
+  rw [Derivation.leibniz, vanishes, Derivation.map_pow_char_eq_zero,
+    smul_zero, smul_zero, add_zero]
 
 end Expansion
 

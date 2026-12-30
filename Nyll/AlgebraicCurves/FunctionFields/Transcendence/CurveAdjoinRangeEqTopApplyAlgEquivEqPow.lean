@@ -1,1221 +1,170 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_exists_isCurveOver_adjoin_range_eq_top_apply_algEquiv_eq_pow_of_pow_eq_one.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import Mathlib.FieldTheory.AlgebraicClosure
 public import Mathlib.FieldTheory.Finite.GaloisField
-public import Mathlib.Logic.Equiv.Set
-public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
-public import Nyll.AlgebraicCurves.Differentials.Kaehler.KaehlerRankOneTranscendental
-public import Nyll.AlgebraicCurves.Differentials.Kaehler.TranscendentalSeparable
-public import Nyll.AlgebraicCurves.FunctionFields.Extensions.CurveIffTranscendentalFiniteDimensional
+public import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
+public import Mathlib.LinearAlgebra.Dual.Lemmas
+public import Nyll.AlgebraicCurves.FunctionFields.Extensions.CurveFiniteDimensionalAdjoinSimple
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveSeparatingTranscendental
-public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.EssFiniteTypeTranscendental
-public import Nyll.AlgebraicCurves.FunctionFields.Extensions.FiniteSimpleExtensions
+public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveTranscendentalPerfectField
 public import Nyll.SchemeTheory.FunctionFields.IsSeparableAlgHomApplyEqPow
 
 /-!
-# Exists is Curve Over adjoin range eq top apply alg Equiv eq pow of pow eq one
+# Descent by a twisted Frobenius
+
+Trace each generator along its inverse orbit, weighting the translates by successive
+Frobenius powers of a scalar. A functional on the quotient by the generated subspace
+would give a polynomial with more roots than its degree. Thus these traces still
+generate after extending constants. Descending a minimal equation along one such
+transcendental coordinate establishes the curve condition.
 -/
 
 @[expose] public section
 
-section ProofImplementation
+open Polynomial IntermediateField
 
-namespace AlgebraicCurves.FunctionFields.Proofs
-namespace Exists_isCurveOver_adjoin_range_eq_top_apply_algEquiv_eq_pow_of_pow_eq_one
-open _root_.AlgebraicCurve.Place in
-attribute [-instance]
-  AlgebraicCurve.instFundamentalIdentityOfSumRamificationInertia
-  instIsScalarTowerResidueFieldRestrictPushforward
-  instAlgebraResidueFieldRestrictPushforward
-  instIsLocalHomRestrictInclusion
-  instIsPrimeCenter
-  instIsFractionRingIntegralClosureAt
-  instIsTorsionFreeSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-  instIsDedekindDomainIntegralClosureAt
-  instFiniteSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-  instIsRankOneDiscreteWithZeroMultiplicativeIntAdicValuation
-  instIsTrivialOnWithZeroMultiplicativeIntAdicValuation
-  AlgebraicCurve.RationalFunctionField.instNontrivialInftyValueGroup
-attribute [-simp] AlgebraicCurve.Divisor.mapRestrict_single
-  AlgebraicCurve.Divisor.pushforward_single AlgebraicCurve.Place.coe_restrictInclusion
-  AlgebraicCurve.Place.mem_fiber AlgebraicCurve.Place.restrict_toValuationSubring
-  AlgebraicCurve.Divisor.degree_pushforward AlgebraicCurve.Place.restrictResidueMap_residue
-  AlgebraicCurve.Pic0.coe_pushforwardDegZeroHom AlgebraicCurve.Pic0.coe_pullbackDegZeroHom
-  AlgebraicCurve.Place.placeOfPrime_toValuationSubring AlgebraicCurve.Place.mem_fiberOver
-  AlgebraicCurve.Place.fiberEquiv_symm_apply AlgebraicCurve.Place.fiberEquiv_apply
-  AlgebraicCurve.Place.centerHeightOneSpectrum_asIdeal AlgebraicCurve.Place.congrEquiv_symm_apply
-  AlgebraicCurve.RationalFunctionField.heightOneSpectrumOfIrreducible_asIdeal
-  AlgebraicCurve.Place.congrRingEquiv_toValuationSubring AlgebraicCurve.Place.congrEquiv_apply
-  AlgebraicCurve.Place.coe_comapSymmRingEquiv_apply
-  AlgebraicCurve.RationalFunctionField.deg_placeOfPoint
-attribute [-simp] AlgebraicCurve.RationalFunctionField.placeInfty_toValuationSubring
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_placeInfty
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_symm_some
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_placeOfPoint
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_symm_none
+namespace AlgebraicCurve
 
 universe u
 
-namespace DescentAux
-
-section FixSubfield
-
-variable {L : Type*} [Field L]
-
-/-- The subfield of elements fixed by the given field endomorphism. -/
-def fixSubfield (f : L →+* L) : Subfield L where
-  toSubring := f.eqLocus (RingHom.id L)
-  inv_mem' x hx := by
-    change f x⁻¹ = x⁻¹
-    have hx' : f x = x := hx
-    rw [map_inv₀, hx']
-
-@[scoped simp] theorem mem_fixSubfield {f : L →+* L} {x : L} : x ∈ fixSubfield f ↔ f x = x :=
-  Iff.rfl
-
-end FixSubfield
-
-section MapClosure
-
-variable {K L : Type*} [Field K] [Field L]
-
-theorem map_closure_eq (f : K →+* L) (s : Set K) :
-    (Subfield.closure s).map f = Subfield.closure (f '' s) := by
-  apply le_antisymm
-  · rw [Subfield.map_le_iff_le_comap]
-    exact Subfield.closure_le.mpr fun x hx => Subfield.subset_closure (Set.mem_image_of_mem f hx)
-  · refine Subfield.closure_le.mpr ?_
-    rintro _ ⟨x, hx, rfl⟩
-    exact Subfield.mem_map.mpr ⟨x, Subfield.subset_closure hx, rfl⟩
-
-end MapClosure
-
-section RootExtraction
-
-variable {R : Type*} [Field R]
-
-theorem exists_ringEquiv_comp_eq (f g : R →+* R) (hfg : Set.range g = Set.range f) :
-    ∃ α : R ≃+* R, ∀ x, f (α x) = g x := by
-  have hex : ∀ x, ∃ y, f y = g x := fun x => by
-    have : g x ∈ Set.range f := hfg ▸ ⟨x, rfl⟩
-    exact this
-  choose a ha using hex
-  have hinj : Function.Injective f := f.injective
-  let αh : R →+* R :=
-    { toFun := a
-      map_one' := hinj (by rw [ha, map_one, map_one])
-      map_mul' := fun x y => hinj (by rw [ha, map_mul, map_mul, ha, ha])
-      map_zero' := hinj (by rw [ha, map_zero, map_zero])
-      map_add' := fun x y => hinj (by rw [ha, map_add, map_add, ha, ha]) }
-  have hαinj : Function.Injective αh := αh.injective
-  have hαsurj : Function.Surjective αh := fun y => by
-    have : f y ∈ Set.range g := hfg.symm ▸ ⟨y, rfl⟩
-    obtain ⟨x, hx⟩ := this
-    exact ⟨x, hinj (by change f (a x) = f y; rw [ha, hx])⟩
-  exact ⟨RingEquiv.ofBijective αh ⟨hαinj, hαsurj⟩, fun x => ha x⟩
-
-end RootExtraction
-
-end DescentAux
-
-namespace DescentAux
-
-section Generic
-
-open IntermediateField
-
-theorem finrank_kaehler_eq_one_of_isSeparable (k A B : Type*) [Field k] [Field A] [Field B]
-    [Algebra k A] [Algebra k B] [Algebra A B] [IsScalarTower k A B] [Algebra.IsSeparable A B]
-    (h : Module.finrank B Ω[B⁄k] = 1) : Module.finrank A Ω[A⁄k] = 1 := by
-  have : Algebra.FormallyEtale A B := Algebra.FormallyEtale.of_isSeparable A B
-  have e := KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale k A B
-  rw [← h, ← e.finrank_eq, Module.finrank_baseChange]
-
-theorem algebra_transcendental_of_tower (k A B : Type*) [Field k] [Field A] [Field B]
-    [Algebra k A] [Algebra k B] [Algebra A B] [IsScalarTower k A B] [Algebra.IsAlgebraic A B]
-    (x : B) (hx : Transcendental k x) : Algebra.Transcendental k A := by
-  rw [Algebra.transcendental_iff_not_isAlgebraic]
-  intro hA
-  have : Algebra.IsAlgebraic k B := Algebra.IsAlgebraic.trans k A B
-  exact hx (Algebra.IsAlgebraic.isAlgebraic x)
-
-theorem finiteDimensional_adjoin_intermediate {k B : Type*} [Field k] [Field B] [Algebra k B]
-    (A : IntermediateField k B) (x : A)
-    [hfin : FiniteDimensional (adjoin k ({(x : B)} : Set B)) B] :
-    FiniteDimensional (adjoin k ({x} : Set A)) A := by
-  set Kx : IntermediateField k A := adjoin k ({x} : Set A) with hKx
-  set KxB : IntermediateField k B := adjoin k ({(x : B)} : Set B) with hKxB
-  have hlift : IntermediateField.lift Kx = KxB := by rw [hKx, lift_adjoin_simple]
-  have hle : KxB ≤ A := by rw [← hlift]; exact lift_le Kx
-  let A' : IntermediateField KxB B := IntermediateField.extendScalars hle
-  have : FiniteDimensional KxB A' := IntermediateField.finiteDimensional_left (K := KxB) (F := A')
-    (L := B)
-  let e₁ : Kx ≃+* KxB :=
-    ((liftAlgEquiv Kx).trans (IntermediateField.equivOfEq hlift)).toRingEquiv
-  let e₂ : A' ≃+* A :=
-    { toFun := fun y => ⟨y.1, (IntermediateField.mem_extendScalars hle).mp y.2⟩
-      invFun := fun y => ⟨y.1, (IntermediateField.mem_extendScalars hle).mpr y.2⟩
-      left_inv := fun _ => rfl
-      right_inv := fun _ => rfl
-      map_mul' := fun _ _ => rfl
-      map_add' := fun _ _ => rfl }
-  have he : (algebraMap Kx A).comp e₁.symm.toRingHom = (e₂ : A' →+* A).comp (algebraMap KxB A') :=
-    by
-    ext y
-    rfl
-  have hrank := Algebra.finrank_eq_of_equiv_equiv e₁.symm e₂ he
-  have hpos : 0 < Module.finrank KxB A' := Module.finrank_pos
-  rw [hrank] at hpos
-  exact Module.finite_of_finrank_pos hpos
-
-theorem isCurveOver_and_fg_of_intermediate (k B : Type*) [Field k] [PerfectField k] [Field B]
-  [Algebra k B]
-    (A : IntermediateField k B) [FiniteDimensional A B] [Algebra.IsSeparable A B]
-    (t : B) (ht : Transcendental k t) [FiniteDimensional (adjoin k ({t} : Set B)) B]
-    (hΩ : Module.finrank B Ω[B⁄k] = 1) :
-    AlgebraicCurve.IsCurveOver k A ∧ ∃ s : Finset A, adjoin k (s : Set A) = ⊤ := by
-  classical
-  have : Algebra.IsAlgebraic A B := Algebra.IsAlgebraic.of_finite A B
-  have hT : Algebra.Transcendental k A := algebra_transcendental_of_tower k A B t ht
-  obtain ⟨x, hx⟩ := hT.transcendental
-  have hxB : Transcendental k ((x : A) : B) := by
-    have := (transcendental_algebraMap_iff (R := k) (S := A) (A := B) (algebraMap A
-      B).injective).mpr hx
-    exact this
-  have : FiniteDimensional (adjoin k ({((x : A) : B)} : Set B)) B :=
-    AlgebraicCurve.finiteDimensional_adjoin_of_transcendental t hxB
-  have hfinA : FiniteDimensional (adjoin k ({x} : Set A)) A :=
-    finiteDimensional_adjoin_intermediate A x
-  have : Algebra.EssFiniteType k A :=
-    AlgebraicCurve.essFiniteType_of_transcendental_of_finiteDimensional hx hfinA
-  have hΩA : Module.finrank A Ω[A⁄k] = 1 := finrank_kaehler_eq_one_of_isSeparable k A B hΩ
-  refine ⟨?_, ?_⟩
-  · obtain ⟨t', ht', hfin', hsep'⟩ :=
-      AlgebraicCurve.exists_transcendental_isSeparable_of_finrank_kaehlerDifferential_eq_one hΩA
-    exact (AlgebraicCurve.isCurveOver_iff_exists_transcendental_finiteDimensional).mpr ⟨t', ht',
-      hfin', hsep'⟩
-  · obtain ⟨T, hT⟩ := IntermediateField.fg_of_noetherian (⊤ : IntermediateField (adjoin k ({x} :
-      Set A)) A)
-    refine ⟨insert x T, ?_⟩
-    have h1 : (adjoin (adjoin k ({x} : Set A)) (T : Set A)).restrictScalars k = adjoin k ({x} ∪ (T
-      : Set A)) :=
-      adjoin_adjoin_left k ({x} : Set A) (T : Set A)
-    rw [Finset.coe_insert, ← Set.singleton_union, ← h1, hT, restrictScalars_top]
-
-end Generic
-
-section Main
-
-variable {k : Type*} {K : Type*} {F₀ : Type*} {F : Type u}
-  [Field k] [Finite k] [Field K] [IsAlgClosed K] [Field F₀] [Field F]
-  [Algebra k F₀] [Algebra K F] [Algebra F₀ F]
-
-omit [IsAlgClosed K] in
-theorem exists_char_card :
-    ∃ (p r : ℕ), p.Prime ∧ CharP F₀ p ∧ CharP F p ∧ CharP K p ∧ 0 < r ∧ Nat.card k = p ^ r := by
-  obtain ⟨p, hp⟩ := CharP.exists k
-  have := hp
-  have : Fintype k := Fintype.ofFinite k
-  obtain ⟨n, hprime, hcard⟩ := FiniteField.card k p
-  have hF₀ : CharP F₀ p := charP_of_injective_algebraMap (algebraMap k F₀).injective p
-  have := hF₀
-  have hF : CharP F p := charP_of_injective_algebraMap (algebraMap F₀ F).injective p
-  have := hF
-  have hK : CharP K p := (RingHom.charP_iff_charP (algebraMap K F) p).mpr hF
-  exact ⟨p, n, hprime, hF₀, hF, hK, n.pos, by rw [Nat.card_eq_fintype_card, hcard]⟩
-
-variable (p r : ℕ) [Fact p.Prime] [CharP F p] [CharP K p]
-
-/-- The endomorphism obtained by applying Frobenius `r * n` times. -/
-noncomputable def frobF (n : ℕ) : F →+* F :=
-  haveI : ExpChar F p := ExpChar.prime Fact.out
-  iterateFrobenius F p (r * n)
-
-theorem frobF_apply (n : ℕ) (x : F) : frobF (F := F) p r n x = x ^ (p ^ r) ^ n := by
-  have : ExpChar F p := ExpChar.prime Fact.out
-  rw [frobF, iterateFrobenius_def, pow_mul]
-
-theorem frobF_injective (n : ℕ) : Function.Injective (frobF (F := F) p r n) :=
-  (frobF (F := F) p r n).injective
-
-variable (F) in
-/-- The fixed subfield of the specified iterate of Frobenius. -/
-noncomputable def S (n : ℕ) : Subfield F := fixSubfield (frobF (F := F) p r n)
-
-theorem mem_S {n : ℕ} {c : F} : c ∈ S F p r n ↔ c ^ (p ^ r) ^ n = c := by
-  rw [S, mem_fixSubfield, frobF_apply]
-
-theorem one_lt_Q (hr : 0 < r) : 1 < p ^ r := Nat.one_lt_pow hr.ne' (Fact.out : p.Prime).one_lt
-
-theorem one_lt_Qn (hr : 0 < r) {n : ℕ} (hn : 0 < n) : 1 < (p ^ r) ^ n :=
-  Nat.one_lt_pow hn.ne' (one_lt_Q p r hr)
-omit [CharP K p] in
-theorem exists_eq_algebraMap_of_mem_S (hr : 0 < r) {n : ℕ} (hn : 0 < n) {c : F} (hc : c ∈ S F p r
-  n) :
-    ∃ a : K, algebraMap K F a = c := by
-  rw [mem_S] at hc
-  have halg : IsAlgebraic K c :=
-    ⟨Polynomial.X ^ ((p ^ r) ^ n) - Polynomial.X,
-      Polynomial.X_pow_sub_X_ne_zero (R := K) (one_lt_Qn p r hr hn), by
-        rw [map_sub, Polynomial.aeval_X_pow, Polynomial.aeval_X, hc, sub_self]⟩
-  exact halg.isIntegral.mem_range_algebraMap_of_minpoly_splits
-    (by simpa using IsAlgClosed.splits (minpoly K c))
-omit [CharP K p] in
-theorem algHom_apply_of_mem_S (hr : 0 < r) {n : ℕ} (hn : 0 < n) (ψ : F →ₐ[K] F) {c : F}
-    (hc : c ∈ S F p r n) : ψ c = c := by
-  obtain ⟨a, rfl⟩ := exists_eq_algebraMap_of_mem_S (K := K) p r hr hn hc
-  exact ψ.commutes a
-omit [CharP K p] in
-theorem algEquiv_apply_of_mem_S (hr : 0 < r) {n : ℕ} (hn : 0 < n) (ψ : F ≃ₐ[K] F) {c : F}
-    (hc : c ∈ S F p r n) : ψ c = c := by
-  obtain ⟨a, rfl⟩ := exists_eq_algebraMap_of_mem_S (K := K) p r hr hn hc
-  exact ψ.commutes a
-omit [IsAlgClosed K] [CharP K p] in
-theorem coe_S_eq_rootSet (hr : 0 < r) {n : ℕ} (hn : 0 < n) :
-    (S F p r n : Set F) = (Polynomial.X ^ ((p ^ r) ^ n) - Polynomial.X : Polynomial K).rootSet F :=
-      by
-  have hne : (Polynomial.X ^ ((p ^ r) ^ n) - Polynomial.X : Polynomial K) ≠ 0 :=
-    Polynomial.X_pow_sub_X_ne_zero (R := K) (one_lt_Qn p r hr hn)
-  ext c
-  rw [SetLike.mem_coe, mem_S, Polynomial.mem_rootSet_of_ne hne]
-  simp [sub_eq_zero]
-include K in
-omit [IsAlgClosed K] [CharP K p] in
-theorem finite_S (hr : 0 < r) {n : ℕ} (hn : 0 < n) : Finite (S F p r n) := by
-  have : ((S F p r n : Set F)).Finite := by
-    rw [coe_S_eq_rootSet (K := K) p r hr hn]
-    exact Polynomial.rootSet_finite _ _
-  exact this.to_subtype
-include K in
-theorem natCard_S (hr : 0 < r) {n : ℕ} (hn : 0 < n) : Nat.card (S F p r n) = (p ^ r) ^ n := by
-  have hsep : (Polynomial.X ^ ((p ^ r) ^ n) - Polynomial.X : Polynomial K).Separable :=
-    galois_poly_separable p _ (dvd_pow_self p (Nat.mul_ne_zero hr.ne' hn.ne') |>.trans
-      (by rw [pow_mul]))
-  have hcard : Fintype.card ((Polynomial.X ^ ((p ^ r) ^ n) - Polynomial.X : Polynomial K).rootSet F)
-      = (Polynomial.X ^ ((p ^ r) ^ n) - Polynomial.X : Polynomial K).natDegree :=
-    Polynomial.card_rootSet_eq_natDegree hsep (IsAlgClosed.splits_domain _)
-  rw [Polynomial.natDegree_X_pow_sub_X (R := K) (one_lt_Qn p r hr hn)] at hcard
-  rw [← hcard, ← Nat.card_eq_fintype_card]
-  exact Nat.card_congr (Set.equivOfEq (coe_S_eq_rootSet (K := K) p r hr hn))
-
-open scoped Classical in
-/-- The image of the finite generating set in the larger field. -/
-noncomputable def gens (s : Finset F₀) : Finset F := s.image (algebraMap F₀ F)
-
-open scoped Classical in
-/-- The union of the first e iterates of the generating set under the automorphism. -/
-noncomputable def orbit (σ : F ≃ₐ[K] F) (e : ℕ) (s : Finset F₀) : Finset F :=
-  (Finset.range e).biUnion fun i => (gens (F := F) s).image fun x => (σ ^ i) x
-omit [IsAlgClosed K] in
-theorem mem_orbit_iff {σ : F ≃ₐ[K] F} {e : ℕ} {s : Finset F₀} {x : F} :
-    x ∈ orbit σ e s ↔ ∃ i < e, ∃ y ∈ s, (σ ^ i) (algebraMap F₀ F y) = x := by
-  classical
-  simp only [orbit, gens, Finset.mem_biUnion, Finset.mem_range, Finset.mem_image]
-  constructor
-  · rintro ⟨i, hi, _, ⟨y, hy, rfl⟩, rfl⟩
-    exact ⟨i, hi, y, hy, rfl⟩
-  · rintro ⟨i, hi, y, hy, rfl⟩
-    exact ⟨i, hi, _, ⟨y, hy, rfl⟩, rfl⟩
-omit [IsAlgClosed K] in
-theorem algebraMap_mem_orbit {σ : F ≃ₐ[K] F} {e : ℕ} (he : 0 < e) {s : Finset F₀} {y : F₀} (hy : y
-  ∈ s) :
-    algebraMap F₀ F y ∈ orbit σ e s :=
-  mem_orbit_iff.mpr ⟨0, he, y, hy, by rw [pow_zero, AlgEquiv.one_apply]⟩
-omit [IsAlgClosed K] in
-theorem sigma_mem_orbit {σ : F ≃ₐ[K] F} {e : ℕ} (hσe : σ ^ e = 1) {s : Finset F₀} {x : F}
-    (hx : x ∈ orbit σ e s) : σ x ∈ orbit σ e s := by
-  obtain ⟨i, hi, y, hy, rfl⟩ := mem_orbit_iff.mp hx
-  rw [← AlgEquiv.mul_apply, ← pow_succ']
-  by_cases h : i + 1 < e
-  · exact mem_orbit_iff.mpr ⟨i + 1, h, y, hy, rfl⟩
-  · have hie : i + 1 = e := by omega
-    rw [hie, hσe, AlgEquiv.one_apply]
-    exact algebraMap_mem_orbit (lt_of_le_of_lt (Nat.zero_le i) hi) hy
-omit [IsAlgClosed K] in
-theorem phi_sigma_pow_comm (φ : F →ₐ[K] F) (σ : F ≃ₐ[K] F) (hcomm : ∀ x : F, φ (σ x) = σ (φ x))
-    (i : ℕ) (x : F) : φ ((σ ^ i) x) = (σ ^ i) (φ x) := by
-  induction i generalizing x with
-  | zero => rw [pow_zero, AlgEquiv.one_apply, AlgEquiv.one_apply]
-  | succ i ih => rw [pow_succ', AlgEquiv.mul_apply, hcomm, ih, AlgEquiv.mul_apply]
-omit [IsAlgClosed K] in
-theorem phi_apply_of_mem_orbit (φ : F →ₐ[K] F) {Q : ℕ}
-    (hφ : ∀ x : F₀, φ (algebraMap F₀ F x) = algebraMap F₀ F (x ^ Q))
-    (σ : F ≃ₐ[K] F) (hcomm : ∀ x : F, φ (σ x) = σ (φ x)) {e : ℕ} {s : Finset F₀} {x : F}
-    (hx : x ∈ orbit σ e s) : φ x = x ^ Q := by
-  obtain ⟨i, hi, y, hy, rfl⟩ := mem_orbit_iff.mp hx
-  rw [phi_sigma_pow_comm φ σ hcomm, hφ, map_pow, map_pow]
-
-variable (F) in
-/-- The subfield generated by the Frobenius fixed field and the finite generator orbit. -/
-noncomputable def Lsub (σ : F ≃ₐ[K] F) (e : ℕ) (s : Finset F₀) : Subfield F :=
-  Subfield.closure ((S F p r e : Set F) ∪ (orbit σ e s : Set F))
-omit [IsAlgClosed K] [CharP K p] in
-theorem S_le_Lsub {σ : F ≃ₐ[K] F} {e : ℕ} {s : Finset F₀} : S F p r e ≤ Lsub F p r σ e s :=
-  fun _ hx => Subfield.subset_closure (Or.inl hx)
-omit [IsAlgClosed K] [CharP K p] in
-theorem orbit_subset_Lsub {σ : F ≃ₐ[K] F} {e : ℕ} {s : Finset F₀} :
-    (orbit σ e s : Set F) ⊆ Lsub F p r σ e s :=
-  fun _ hx => Subfield.subset_closure (Or.inr hx)
-
-theorem frobF_image_S {e : ℕ} (he : 0 < e) : (frobF p r 1) '' (S F p r e : Set F) = S F p r e := by
-  apply Set.Subset.antisymm
-  · rintro _ ⟨c, hc, rfl⟩
-    rw [SetLike.mem_coe, mem_S] at hc ⊢
-    rw [frobF_apply, pow_one, ← pow_mul, mul_comm, pow_mul, hc]
-  · intro c hc
-    rw [SetLike.mem_coe, mem_S] at hc
-    refine ⟨c ^ (p ^ r) ^ (e - 1), ?_, ?_⟩
-    · rw [SetLike.mem_coe, mem_S, ← pow_mul, mul_comm, pow_mul, hc]
-    · rw [frobF_apply, pow_one, ← pow_mul, ← pow_succ, Nat.sub_add_cancel he, hc]
-
-section WithData
-
-variable (φ : F →ₐ[K] F) (hφ : ∀ x : F₀, φ (algebraMap F₀ F x) = algebraMap F₀ F (x ^ p ^ r))
-  (σ : F ≃ₐ[K] F) (e : ℕ) (he : 0 < e) (hσe : σ ^ e = 1)
-  (hcomm : ∀ x : F, φ (σ x) = σ (φ x)) (hr : 0 < r) (s : Finset F₀)
-
-include hσe hr he in
-omit [CharP K p] in
-theorem sigma_apply_mem_Lsub {x : F} (hx : x ∈ Lsub F p r σ e s) : σ x ∈ Lsub F p r σ e s := by
-  have hmap : (Lsub F p r σ e s).map (σ : F →+* F) ≤ Lsub F p r σ e s := by
-    rw [Lsub, map_closure_eq]
-    refine Subfield.closure_le.mpr ?_
-    rintro _ ⟨y, hy, rfl⟩
-    rcases hy with hy | hy
-    · rw [RingHom.coe_coe, algEquiv_apply_of_mem_S (K := K) p r hr he σ hy]
-      exact Subfield.subset_closure (Or.inl hy)
-    · exact Subfield.subset_closure (Or.inr (sigma_mem_orbit hσe hy))
-  exact hmap ⟨x, hx, rfl⟩
-include hσe hr he in
-omit [CharP K p] in
-theorem sigma_pow_apply_mem_Lsub (i : ℕ) {x : F} (hx : x ∈ Lsub F p r σ e s) : (σ ^ i) x ∈ Lsub F p
-  r σ e s := by
-  induction i generalizing x with
-  | zero => simpa using hx
-  | succ i ih =>
-      rw [pow_succ', AlgEquiv.mul_apply]; exact sigma_apply_mem_Lsub p r σ e he hσe hr s (ih hx)
-include hσe hr he in
-omit [CharP K p] in
-theorem sigma_symm_apply_mem_Lsub {x : F} (hx : x ∈ Lsub F p r σ e s) : σ.symm x ∈ Lsub F p r σ e s
-  := by
-  have h1 : σ ^ (e - 1) * σ = 1 := by rw [← pow_succ, Nat.sub_add_cancel he, hσe]
-  have h2 : σ.symm = σ ^ (e - 1) := by
-    rw [← AlgEquiv.aut_inv]
-    exact (eq_inv_of_mul_eq_one_left h1).symm
-  rw [h2]
-  exact sigma_pow_apply_mem_Lsub p r σ e he hσe hr s (e - 1) hx
-
-/-- The automorphism restricted to the stable subfield generated by the orbit. -/
-noncomputable def sigmaL : Lsub F p r σ e s ≃+* Lsub F p r σ e s where
-  toFun x := ⟨σ x, sigma_apply_mem_Lsub p r σ e he hσe hr s x.2⟩
-  invFun x := ⟨σ.symm x, sigma_symm_apply_mem_Lsub p r σ e he hσe hr s x.2⟩
-  left_inv x := Subtype.ext (σ.symm_apply_apply (x : F))
-  right_inv x := Subtype.ext (σ.apply_symm_apply (x : F))
-  map_mul' x y := Subtype.ext (map_mul σ (x : F) y)
-  map_add' x y := Subtype.ext (map_add σ (x : F) y)
-omit [CharP K p] in
-@[scoped simp] theorem coe_sigmaL_apply (x : Lsub F p r σ e s) :
-    ((sigmaL p r σ e he hσe hr s x : Lsub F p r σ e s) : F) = σ x := rfl
-omit [CharP K p] in
-theorem sigmaL_pow_apply (i : ℕ) (x : Lsub F p r σ e s) :
-    (((sigmaL p r σ e he hσe hr s) ^ i) x : F) = (σ ^ i) (x : F) := by
-  induction i generalizing x with
-  | zero => rfl
-  | succ i ih =>
-    rw [pow_succ', pow_succ', RingAut.mul_apply, AlgEquiv.mul_apply, coe_sigmaL_apply, ih]
-include he hσe hr in
-omit [CharP K p] in
-theorem sigmaL_pow_e : (sigmaL p r σ e he hσe hr s) ^ e = 1 := by
-  apply RingEquiv.ext
-  intro x
-  apply Subtype.ext
-  rw [sigmaL_pow_apply, hσe, AlgEquiv.one_apply]
-  rfl
-
-/-- The Frobenius iterate restricted to the generated subfield. -/
-noncomputable def frobL : Lsub F p r σ e s →+* Lsub F p r σ e s :=
-  (frobF p r 1).restrict (Lsub F p r σ e s) (Lsub F p r σ e s) fun x hx => by
-    rw [frobF_apply]; exact Subfield.pow_mem _ hx _
-omit [IsAlgClosed K] [CharP K p] in
-@[scoped simp] theorem coe_frobL_apply (x : Lsub F p r σ e s) :
-    ((frobL p r σ e s x : Lsub F p r σ e s) : F) = (x : F) ^ p ^ r := by
-  change frobF p r 1 (x : F) = _
-  rw [frobF_apply, pow_one]
-omit [IsAlgClosed K] [CharP K p] in
-theorem frobL_injective : Function.Injective (frobL p r σ e s) := (frobL p r σ e s).injective
-include hφ hcomm he hr in
-omit [CharP K p] in
-theorem map_phi_eq_map_frob :
-    (Lsub F p r σ e s).map (φ : F →+* F) = (Lsub F p r σ e s).map (frobF p r 1) := by
-  rw [Lsub, map_closure_eq, map_closure_eq, Set.image_union, Set.image_union, frobF_image_S p r he]
-  have h1 : (φ : F →+* F) '' (S F p r e : Set F) = S F p r e := by
-    refine Set.EqOn.image_eq_self fun c hc => ?_
-    rw [RingHom.coe_coe, algHom_apply_of_mem_S (K := K) p r hr he φ hc, id]
-  have h2 : (φ : F →+* F) '' (orbit σ e s : Set F) = (frobF p r 1) '' (orbit σ e s : Set F) := by
-    refine Set.image_congr fun x hx => ?_
-    rw [RingHom.coe_coe, phi_apply_of_mem_orbit φ hφ σ hcomm hx, frobF_apply, pow_one]
-  rw [h1, h2]
-include hφ hcomm he hr in
-omit [CharP K p] in
-theorem phi_apply_mem_Lsub {x : F} (hx : x ∈ Lsub F p r σ e s) : φ x ∈ Lsub F p r σ e s := by
-  have : φ x ∈ (Lsub F p r σ e s).map (φ : F →+* F) := ⟨x, hx, rfl⟩
-  rw [map_phi_eq_map_frob p r φ hφ σ e he hcomm hr s] at this
-  obtain ⟨y, hy, hyx⟩ := this
-  rw [← hyx, frobF_apply]
-  exact Subfield.pow_mem _ hy _
-
-/-- The given field endomorphism restricted to the stable generated subfield. -/
-noncomputable def phiL : Lsub F p r σ e s →+* Lsub F p r σ e s :=
-  (φ : F →+* F).restrict (Lsub F p r σ e s) (Lsub F p r σ e s) fun _ hx =>
-    phi_apply_mem_Lsub p r φ hφ σ e he hcomm hr s hx
-omit [CharP K p] in
-@[scoped simp] theorem coe_phiL_apply (x : Lsub F p r σ e s) :
-    ((phiL p r φ hφ σ e he hcomm hr s x : Lsub F p r σ e s) : F) = φ x := rfl
-include hφ hcomm he hr in
-omit [CharP K p] in
-theorem range_phiL_eq_range_frobL :
-    Set.range (phiL p r φ hφ σ e he hcomm hr s) = Set.range (frobL p r σ e s) := by
-  have key := map_phi_eq_map_frob p r φ hφ σ e he hcomm hr s
-  ext y
-  constructor
-  · rintro ⟨x, rfl⟩
-    have : (φ x : F) ∈ (Lsub F p r σ e s).map (φ : F →+* F) := ⟨x, x.2, rfl⟩
-    rw [key] at this
-    obtain ⟨z, hz, hzy⟩ := this
-    refine ⟨⟨z, hz⟩, Subtype.ext ?_⟩
-    rw [coe_frobL_apply, coe_phiL_apply, ← hzy, frobF_apply, pow_one]
-  · rintro ⟨x, rfl⟩
-    have : (frobF p r 1 x : F) ∈ (Lsub F p r σ e s).map (frobF p r 1) := ⟨x, x.2, rfl⟩
-    rw [← key] at this
-    obtain ⟨z, hz, hzy⟩ := this
-    refine ⟨⟨z, hz⟩, Subtype.ext ?_⟩
-    rw [coe_frobL_apply, coe_phiL_apply]
-    change (φ : F →+* F) z = _
-    rw [hzy, frobF_apply, pow_one]
-
-/-- An automorphism comparing the restricted endomorphism and Frobenius with the same range. -/
-noncomputable def alpha : Lsub F p r σ e s ≃+* Lsub F p r σ e s :=
-  Classical.choose (exists_ringEquiv_comp_eq (frobL p r σ e s) (phiL p r φ hφ σ e he hcomm hr s)
-    (range_phiL_eq_range_frobL p r φ hφ σ e he hcomm hr s))
-omit [CharP K p] in
-theorem frobL_alpha (x : Lsub F p r σ e s) :
-    frobL p r σ e s (alpha p r φ hφ σ e he hcomm hr s x) = phiL p r φ hφ σ e he hcomm hr s x :=
-  Classical.choose_spec (exists_ringEquiv_comp_eq (frobL p r σ e s) (phiL p r φ hφ σ e he hcomm hr
-    s)
-    (range_phiL_eq_range_frobL p r φ hφ σ e he hcomm hr s)) x
-omit [CharP K p] in
-theorem coe_alpha_pow (x : Lsub F p r σ e s) :
-    ((alpha p r φ hφ σ e he hcomm hr s x : Lsub F p r σ e s) : F) ^ p ^ r = φ x := by
-  have := congrArg (fun y : Lsub F p r σ e s => (y : F)) (frobL_alpha p r φ hφ σ e he hcomm hr s x)
-  simpa using this
-
-end WithData
-
-section WithData2
-
-variable (φ : F →ₐ[K] F) (hφ : ∀ x : F₀, φ (algebraMap F₀ F x) = algebraMap F₀ F (x ^ p ^ r))
-  (σ : F ≃ₐ[K] F) (e : ℕ) (he : 0 < e) (hσe : σ ^ e = 1)
-  (hcomm : ∀ x : F, φ (σ x) = σ (φ x)) (hr : 0 < r) (s : Finset F₀)
-
-local notation "L" => Lsub F p r σ e s
-local notation "αα" => alpha p r φ hφ σ e he hcomm hr s
-local notation "σσ" => sigmaL p r σ e he hσe hr s
-local notation "fr" => frobL p r σ e s
-
-omit [CharP K p] in
-theorem alpha_sigmaL_comm (x : L) : αα (σσ x) = σσ (αα x) := by
-  apply frobL_injective p r σ e s
-  apply Subtype.ext
-  rw [frobL_alpha, coe_phiL_apply, coe_sigmaL_apply, hcomm, coe_frobL_apply, coe_sigmaL_apply,
-    ← map_pow, coe_alpha_pow]
-omit [CharP K p] in
-theorem alpha_apply_of_mem_orbit {g : F} (hg : g ∈ orbit σ e s) (hgL : g ∈ L) :
-    αα ⟨g, hgL⟩ = ⟨g, hgL⟩ := by
-  apply frobL_injective p r σ e s
-  apply Subtype.ext
-  rw [frobL_alpha, coe_phiL_apply, coe_frobL_apply]
-  exact phi_apply_of_mem_orbit φ hφ σ hcomm hg
-
-theorem pow_Qe_pow_of_mem_S {c : F} (hc : c ∈ S F p r e) (m : ℕ) : c ^ ((p ^ r) ^ e) ^ m = c := by
-  rw [mem_S] at hc
-  induction m with
-  | zero => rw [pow_zero, pow_one]
-  | succ m ih => rw [pow_succ, pow_mul, ih, hc]
-omit [CharP K p] in
-theorem coe_alpha_apply_of_mem_S {c : F} (hc : c ∈ S F p r e) (hcL : c ∈ L) :
-    ((αα ⟨c, hcL⟩ : L) : F) = c ^ (p ^ r) ^ (e - 1) := by
-  have h1 : ((αα ⟨c, hcL⟩ : L) : F) ^ p ^ r = c := by
-    rw [coe_alpha_pow]; exact algHom_apply_of_mem_S (K := K) p r hr he φ hc
-  have h2 : (c ^ (p ^ r) ^ (e - 1)) ^ p ^ r = c := by
-    rw [← pow_mul, ← pow_succ, Nat.sub_add_cancel he]
-    simpa using pow_Qe_pow_of_mem_S p r e hc 1
-  exact frobF_injective p r 1 (by rw [frobF_apply, frobF_apply, pow_one, h1, h2])
-omit [CharP K p] in
-theorem coe_alpha_pow_apply_of_mem_S {c : F} (hc : c ∈ S F p r e) (hcL : c ∈ L) (j : ℕ) :
-    (((αα ^ j) ⟨c, hcL⟩ : L) : F) = c ^ ((p ^ r) ^ (e - 1)) ^ j := by
-  induction j with
-  | zero => rw [pow_zero, RingAut.one_apply, pow_zero, pow_one]
-  | succ j ih =>
-    have hmem : c ^ ((p ^ r) ^ (e - 1)) ^ j ∈ S F p r e := by
-      rw [mem_S] at hc ⊢
-      rw [← pow_mul, mul_comm, pow_mul, hc]
-    have hmemL : c ^ ((p ^ r) ^ (e - 1)) ^ j ∈ L := Subfield.pow_mem _ hcL _
-    have hprev : (αα ^ j) ⟨c, hcL⟩ = ⟨c ^ ((p ^ r) ^ (e - 1)) ^ j, hmemL⟩ := Subtype.ext ih
-    rw [pow_succ', RingAut.mul_apply, hprev, coe_alpha_apply_of_mem_S p r φ hφ σ e he hcomm hr s
-      hmem,
-      ← pow_mul, ← pow_succ]
-omit [CharP K p] in
-theorem alpha_pow_e_apply_of_mem_S {c : F} (hc : c ∈ S F p r e) (hcL : c ∈ L) :
-    (αα ^ e) ⟨c, hcL⟩ = ⟨c, hcL⟩ := by
-  apply Subtype.ext
-  rw [coe_alpha_pow_apply_of_mem_S p r φ hφ σ e he hcomm hr s hc, ← pow_mul, mul_comm, pow_mul]
-  exact pow_Qe_pow_of_mem_S p r e hc (e - 1)
-omit [CharP K p] in
-theorem alpha_pow_e : αα ^ e = 1 := by
-  apply RingEquiv.ext
-  rintro ⟨x, hx⟩
-  induction hx using Subfield.closure_induction with
-  | mem y hy =>
-    rcases hy with hy | hy
-    · exact alpha_pow_e_apply_of_mem_S p r φ hφ σ e he hcomm hr s hy _
-    · have hfix : αα ⟨y, Subfield.subset_closure (Or.inr hy)⟩ = ⟨y, _⟩ :=
-        alpha_apply_of_mem_orbit p r φ hφ σ e he hcomm hr s hy _
-      have key : ∀ j : ℕ, (αα ^ j) ⟨y, Subfield.subset_closure (Or.inr hy)⟩
-          = ⟨y, Subfield.subset_closure (Or.inr hy)⟩ := by
-        intro j
-        induction j with
-        | zero => rfl
-        | succ j ih =>
-          rw [pow_succ', RingAut.mul_apply, ih]
-          exact hfix
-      exact key e
-  | one => exact map_one _
-  | add y z hy hz ihy ihz =>
-    have := congrArg₂ (· + ·) ihy ihz
-    have h__ := this
-    simp only [← map_add] at h__
-    exact h__
-  | neg y hy ihy =>
-    have := congrArg (fun w => -w) ihy
-    have h__ := this
-    simp only [← map_neg] at h__
-    exact h__
-  | inv y hy ihy =>
-    have := congrArg (fun w => w⁻¹) ihy
-    have h__ := this
-    simp only [← map_inv₀] at h__
-    exact h__
-  | mul y z hy hz ihy ihz =>
-    have := congrArg₂ (· * ·) ihy ihz
-    have h__ := this
-    simp only [← map_mul] at h__
-    exact h__
-
-/-- The product of the comparison automorphism and the restricted original automorphism. -/
-noncomputable def beta : RingAut L := (αα : RingAut L) * (σσ : RingAut L)
-omit [CharP K p] in
-theorem beta_apply (x : L) : beta p r φ hφ σ e he hσe hcomm hr s x = αα (σσ x) := rfl
-omit [CharP K p] in
-theorem beta_pow_e : (beta p r φ hφ σ e he hσe hcomm hr s) ^ e = 1 := by
-  have hc : Commute (αα : RingAut L) (σσ : RingAut L) := by
-    apply RingEquiv.ext; intro x
-    exact (alpha_sigmaL_comm p r φ hφ σ e he hσe hcomm hr s x)
-  rw [beta, hc.mul_pow, alpha_pow_e, sigmaL_pow_e, one_mul]
-
-/-- The cyclic subgroup generated by the product automorphism. -/
-noncomputable def G : Subgroup (RingAut L) := Subgroup.zpowers (beta p r φ hφ σ e he hσe hcomm hr s)
-omit [CharP K p] in
-theorem isOfFinOrder_beta : IsOfFinOrder (beta p r φ hφ σ e he hσe hcomm hr s) :=
-  isOfFinOrder_iff_pow_eq_one.mpr ⟨e, he, beta_pow_e p r φ hφ σ e he hσe hcomm hr s⟩
-
-scoped instance finite_G : Finite (G p r φ hφ σ e he hσe hcomm hr s) :=
-  (isOfFinOrder_beta p r φ hφ σ e he hσe hcomm hr s).finite_zpowers
-
-noncomputable scoped instance fintype_G : Fintype (G p r φ hφ σ e he hσe hcomm hr s) :=
-  Fintype.ofFinite _
-
-omit [CharP K p] in
-theorem beta_mem_G : beta p r φ hφ σ e he hσe hcomm hr s ∈ G p r φ hφ σ e he hσe hcomm hr s :=
-  Subgroup.mem_zpowers _
-
-/-- The subfield fixed by the cyclic group generated by the product automorphism. -/
-noncomputable abbrev F1 : Subfield L := FixedPoints.subfield (G p r φ hφ σ e he hσe hcomm hr s) L
-omit [CharP K p] in
-theorem mem_F1_iff (x : L) :
-    x ∈ F1 p r φ hφ σ e he hσe hcomm hr s ↔ beta p r φ hφ σ e he hσe hcomm hr s x = x := by
-  constructor
-  · intro hx
-    exact hx ⟨_, beta_mem_G p r φ hφ σ e he hσe hcomm hr s⟩
-  · intro hx ⟨g, hg⟩
-    obtain ⟨n, rfl⟩ := Subgroup.mem_zpowers_iff.mp hg
-    change ((beta p r φ hφ σ e he hσe hcomm hr s) ^ n) x = x
-    have key : ∀ m : ℕ, ((beta p r φ hφ σ e he hσe hcomm hr s) ^ m) x = x := by
-      intro m
-      induction m with
-      | zero => rfl
-      | succ m ih => rw [pow_succ', RingAut.mul_apply, ih, hx]
-    rcases Int.eq_nat_or_neg n with ⟨m, rfl | rfl⟩
-    · exact_mod_cast key m
-    · rw [zpow_neg, zpow_natCast]
-      have := key m
-      conv_lhs => rw [← this]
-      rw [← RingAut.mul_apply, inv_mul_cancel, RingAut.one_apply]
-omit [CharP K p] in
-theorem phi_sigma_apply_of_mem_F1 {x : L} (hx : x ∈ F1 p r φ hφ σ e he hσe hcomm hr s) :
-    φ (σ (x : F)) = (x : F) ^ p ^ r := by
-  rw [mem_F1_iff, beta_apply] at hx
-  have := congrArg (fun y : L => ((fr y : L) : F)) hx
-  simp only [frobL_alpha, coe_phiL_apply, coe_sigmaL_apply, coe_frobL_apply] at this
-  exact this
-
-end WithData2
-
-section WithData3
-
-variable (φ : F →ₐ[K] F) (hφ : ∀ x : F₀, φ (algebraMap F₀ F x) = algebraMap F₀ F (x ^ p ^ r))
-  (σ : F ≃ₐ[K] F) (e : ℕ) (he : 0 < e) (hσe : σ ^ e = 1)
-  (hcomm : ∀ x : F, φ (σ x) = σ (φ x)) (hr : 0 < r) (s : Finset F₀)
-
-local notation "L" => Lsub F p r σ e s
-local notation "αα" => alpha p r φ hφ σ e he hcomm hr s
-local notation "σσ" => sigmaL p r σ e he hσe hr s
-local notation "ββ" => beta p r φ hφ σ e he hσe hcomm hr s
-local notation "GG" => G p r φ hφ σ e he hσe hcomm hr s
-local notation "FF₁" => F1 p r φ hφ σ e he hσe hcomm hr s
-
-include K hr in
-theorem exists_mem_S_pow_ne {i : ℕ} (hi : 0 < i) (hie : i < e) :
-    ∃ c ∈ S F p r e, c ^ (p ^ r) ^ i ≠ c := by
-  by_contra hcon
-  push Not at hcon
-  have hle : S F p r e ≤ S F p r i := fun c hc => (mem_S p r).mpr (hcon c hc)
-  have := finite_S (K := K) (F := F) p r hr hi
-  have hcard : Nat.card (S F p r e) ≤ Nat.card (S F p r i) :=
-    Nat.card_le_card_of_injective (Set.inclusion hle) (Set.inclusion_injective hle)
-  rw [natCard_S (K := K) p r hr (hi.trans hie), natCard_S (K := K) p r hr hi] at hcard
-  exact absurd ((Nat.pow_le_pow_iff_right (one_lt_Q p r hr)).mp hcard) (not_le.mpr hie)
-
-theorem pow_Q_mem_S {c : F} (hc : c ∈ S F p r e) : c ^ p ^ r ∈ S F p r e := by
-  rw [mem_S] at hc ⊢
-  rw [← pow_mul, mul_comm, pow_mul, hc]
-omit [CharP K p] in
-theorem beta_inv_apply_of_mem_S {c : F} (hc : c ∈ S F p r e) (hcL : c ∈ L) :
-    (ββ)⁻¹ ⟨c, hcL⟩ = ⟨c ^ p ^ r, Subfield.pow_mem _ hcL _⟩ := by
-  have hcQ : c ^ p ^ r ∈ S F p r e := pow_Q_mem_S p r e hc
-  change (ββ).symm ⟨c, hcL⟩ = _
-  rw [RingEquiv.symm_apply_eq, beta_apply]
-  apply Subtype.ext
-  have h1 : σσ ⟨c ^ p ^ r, Subfield.pow_mem _ hcL _⟩ = ⟨c ^ p ^ r, Subfield.pow_mem _ hcL _⟩ :=
-    Subtype.ext (algEquiv_apply_of_mem_S (K := K) p r hr he σ hcQ)
-  rw [h1, coe_alpha_apply_of_mem_S p r φ hφ σ e he hcomm hr s hcQ, ← pow_mul, ← pow_succ',
-    Nat.sub_add_cancel he]
-  exact ((mem_S p r).mp hc).symm
-omit [CharP K p] in
-theorem coe_beta_inv_pow_apply_of_mem_S {c : F} (hc : c ∈ S F p r e) (hcL : c ∈ L) (i : ℕ) :
-    ((((ββ)⁻¹ ^ i) ⟨c, hcL⟩ : L) : F) = c ^ (p ^ r) ^ i := by
-  induction i with
-  | zero => rw [pow_zero, RingAut.one_apply, pow_zero, pow_one]
-  | succ i ih =>
-    have hmem : c ^ (p ^ r) ^ i ∈ S F p r e := by
-      rw [mem_S] at hc ⊢
-      rw [← pow_mul, mul_comm, pow_mul, hc]
-    have hmemL : c ^ (p ^ r) ^ i ∈ L := Subfield.pow_mem _ hcL _
-    have hprev : ((ββ)⁻¹ ^ i) ⟨c, hcL⟩ = ⟨c ^ (p ^ r) ^ i, hmemL⟩ := Subtype.ext ih
-    rw [pow_succ', RingAut.mul_apply, hprev, beta_inv_apply_of_mem_S p r φ hφ σ e he hσe hcomm hr s
-      hmem]
-    change (c ^ (p ^ r) ^ i) ^ p ^ r = _
-    rw [← pow_mul, ← pow_succ]
-omit [CharP K p] in
-theorem orderOf_beta_inv_le : orderOf (ββ)⁻¹ ≤ e :=
-  orderOf_le_of_pow_eq_one he (by rw [inv_pow, beta_pow_e, inv_one])
-
-theorem adjoin_F1_S_eq_top :
-    IntermediateField.adjoin FF₁ {x : L | (x : F) ∈ S F p r e} = ⊤ := by
-  classical
-  set M : IntermediateField FF₁ L := IntermediateField.adjoin FF₁ {x : L | (x : F) ∈ S F p r e}
-    with hM
-  rw [← IsGalois.fixedField_fixingSubgroup M]
-  suffices h : IntermediateField.fixingSubgroup M = ⊥ by
-    rw [h, IntermediateField.fixedField_bot]
-  rw [Subgroup.eq_bot_iff_forall]
-  intro f hf
-  rw [IntermediateField.fixingSubgroup, mem_fixingSubgroup_iff] at hf
-  obtain ⟨⟨g, hgG⟩, hg⟩ := FixedPoints.toAlgAut_surjective GG L f
-  have hfin : IsOfFinOrder (ββ)⁻¹ := (isOfFinOrder_beta p r φ hφ σ e he hσe hcomm hr s).inv
-  have hgz : g ∈ Subgroup.zpowers (ββ)⁻¹ := by rw [Subgroup.zpowers_inv]; exact hgG
-  rw [hfin.mem_zpowers_iff_mem_range_orderOf, Finset.mem_image] at hgz
-  obtain ⟨i, hi, hgi⟩ := hgz
-  rw [Finset.mem_range] at hi
-  by_cases hi0 : i = 0
-  · subst hi0
-    rw [pow_zero] at hgi
-    subst hgi
-    rw [← hg]
-    have : (⟨1, hgG⟩ : GG) = 1 := rfl
-    rw [this, map_one]
-  · exfalso
-    obtain ⟨c, hc, hne⟩ := exists_mem_S_pow_ne (K := K) (F := F) p r e hr (Nat.pos_of_ne_zero hi0)
-      (lt_of_lt_of_le hi (orderOf_beta_inv_le p r φ hφ σ e he hσe hcomm hr s))
-    apply hne
-    have hcL : c ∈ L := S_le_Lsub p r hc
-    have hcM : (⟨c, hcL⟩ : L) ∈ (M : Set L) :=
-      IntermediateField.subset_adjoin FF₁ _ (show (⟨c, hcL⟩ : L) ∈ {x : L | (x : F) ∈ S F p r e}
-        from hc)
-    have hfix := hf ⟨c, hcL⟩ hcM
-    rw [← hg, MulSemiringAction.toAlgAut_apply] at hfix
-    have hfix' : (((ββ)⁻¹ ^ i) ⟨c, hcL⟩ : L) = ⟨c, hcL⟩ := by rw [hgi]; exact hfix
-    have := congrArg (fun y : L => (y : F)) hfix'
-    dsimp only at this
-    rwa [coe_beta_inv_pow_apply_of_mem_S p r φ hφ σ e he hσe hcomm hr s hc] at this
-
-theorem coe_mem_closure_of_mem_Lsub {x : F} (hx : x ∈ L) :
-    x ∈ Subfield.closure (Set.range (fun y : FF₁ => ((y : L) : F)) ∪ (S F p r e : Set F)) := by
-  have hxM : (⟨x, hx⟩ : L) ∈ (⊤ : IntermediateField FF₁ L) := trivial
-  rw [← adjoin_F1_S_eq_top p r φ hφ σ e he hσe hcomm hr s, ← IntermediateField.mem_toSubfield,
-    IntermediateField.adjoin_toSubfield] at hxM
-  have hmap : (⟨x, hx⟩ : L) ∈ Subfield.closure (Set.range (algebraMap FF₁ L) ∪ {x : L | (x : F) ∈ S
-    F p r e}) →
-      x ∈ (Subfield.closure (Set.range (algebraMap FF₁ L) ∪ {x : L | (x : F) ∈ S F p r e})).map
-        (L).subtype := fun h => ⟨_, h, rfl⟩
-  have := hmap hxM
-  rw [map_closure_eq] at this
-  refine Subfield.closure_mono ?_ this
-  rintro _ ⟨y, hy, rfl⟩
-  rcases hy with ⟨z, rfl⟩ | hy
-  · exact Or.inl ⟨z, rfl⟩
-  · exact Or.inr hy
-
-theorem adjoin_range_F1_eq_top
-    (hgen : IntermediateField.adjoin K (Set.range (algebraMap F₀ F)) = ⊤)
-    (hF₀L : ∀ y : F₀, algebraMap F₀ F y ∈ L) :
-    IntermediateField.adjoin K (Set.range (fun y : FF₁ => ((y : L) : F))) = ⊤ := by
-  rw [eq_top_iff, ← hgen]
-  refine IntermediateField.adjoin_le_iff.mpr ?_
-  rintro _ ⟨y, rfl⟩
-  have h := coe_mem_closure_of_mem_Lsub p r φ hφ σ e he hσe hcomm hr s (hF₀L y)
-  refine (Subfield.closure_le.mpr ?_) h
-  rintro z (⟨w, rfl⟩ | hz)
-  · exact IntermediateField.subset_adjoin K _ ⟨w, rfl⟩
-  · obtain ⟨a, rfl⟩ := exists_eq_algebraMap_of_mem_S (K := K) p r hr he hz
-    exact IntermediateField.algebraMap_mem (IntermediateField.adjoin K _) a
-
-end WithData3
-
-section WithData4
-
-variable (φ : F →ₐ[K] F) (hφ : ∀ x : F₀, φ (algebraMap F₀ F x) = algebraMap F₀ F (x ^ p ^ r))
-  (σ : F ≃ₐ[K] F) (e : ℕ) (he : 0 < e) (hσe : σ ^ e = 1)
-  (hcomm : ∀ x : F, φ (σ x) = σ (φ x)) (hr : 0 < r) (s : Finset F₀)
-
-local notation "L" => Lsub F p r σ e s
-local notation "αα" => alpha p r φ hφ σ e he hcomm hr s
-local notation "σσ" => sigmaL p r σ e he hσe hr s
-local notation "ββ" => beta p r φ hφ σ e he hσe hcomm hr s
-local notation "GG" => G p r φ hφ σ e he hσe hcomm hr s
-local notation "FF₁" => F1 p r φ hφ σ e he hσe hcomm hr s
-
-theorem pow_Q_pow_eq_of_mem_S_one {c : F} (hc : c ∈ S F p r 1) (m : ℕ) : c ^ (p ^ r) ^ m = c := by
-  rw [mem_S, pow_one] at hc
-  induction m with
-  | zero => rw [pow_zero, pow_one]
-  | succ m ih => rw [pow_succ, pow_mul, ih, hc]
-
-variable [hcard : Fact (Nat.card k = p ^ r)]
-
-omit [Fact (Nat.Prime p)] [CharP F p] in
-theorem algebraMap_k_pow_Q (c : k) :
-    (algebraMap F₀ F (algebraMap k F₀ c)) ^ p ^ r = algebraMap F₀ F (algebraMap k F₀ c) := by
-  have : Fintype k := Fintype.ofFinite k
-  rw [← map_pow, ← map_pow, ← hcard.out, Nat.card_eq_fintype_card, FiniteField.pow_card]
-
-theorem algebraMap_k_mem_S (n : ℕ) (c : k) : algebraMap F₀ F (algebraMap k F₀ c) ∈ S F p r n := by
-  have h1 : algebraMap F₀ F (algebraMap k F₀ c) ∈ S F p r 1 := by
-    rw [mem_S, pow_one]; exact algebraMap_k_pow_Q p r c
-  rw [mem_S]
-  exact pow_Q_pow_eq_of_mem_S_one p r h1 n
-omit [IsAlgClosed K] [CharP K p] in
-theorem algebraMap_k_mem_Lsub (c : k) : algebraMap F₀ F (algebraMap k F₀ c) ∈ L :=
-  S_le_Lsub p r (algebraMap_k_mem_S p r e c)
-
-/-- The constant-field homomorphism restricted to the generated subfield. -/
-noncomputable def kToL : k →+* L :=
-  ((algebraMap F₀ F).comp (algebraMap k F₀)).codRestrict L (algebraMap_k_mem_Lsub p r σ e s)
-
-noncomputable scoped instance algebraKL : Algebra k L := (kToL p r σ e s).toAlgebra
-
-omit [IsAlgClosed K] [CharP K p] in
-theorem coe_algebraMap_kL (c : k) : ((algebraMap k L c : L) : F) = algebraMap F₀ F (algebraMap k F₀
-  c) := rfl
-omit [CharP K p] in
-theorem beta_algebraMap (c : k) : ββ (algebraMap k L c) = algebraMap k L c := by
-  have hc1 : algebraMap F₀ F (algebraMap k F₀ c) ∈ S F p r 1 := algebraMap_k_mem_S p r 1 c
-  have hce : algebraMap F₀ F (algebraMap k F₀ c) ∈ S F p r e := algebraMap_k_mem_S p r e c
-  rw [beta_apply]
-  apply Subtype.ext
-  have h1 : σσ (algebraMap k L c) = algebraMap k L c :=
-    Subtype.ext (algEquiv_apply_of_mem_S (K := K) p r hr he σ hce)
-  rw [h1]
-  change ((αα ⟨algebraMap F₀ F (algebraMap k F₀ c), algebraMap_k_mem_Lsub p r σ e s c⟩ : L) : F) = _
-  rw [coe_alpha_apply_of_mem_S p r φ hφ σ e he hcomm hr s hce, pow_Q_pow_eq_of_mem_S_one p r hc1]
-  rfl
-
-/-- The fixed subfield regarded as an intermediate field over the original constants. -/
-noncomputable def F1I : IntermediateField k L :=
-  (FF₁).toIntermediateField fun c => (mem_F1_iff p r φ hφ σ e he hσe hcomm hr s _).mpr
-    (beta_algebraMap p r φ hφ σ e he hσe hcomm hr s c)
-
-local notation "FI" => F1I (k := k) p r φ hφ σ e he hσe hcomm hr s
-
-omit [CharP K p] in
-theorem mem_F1I_iff {x : L} : x ∈ FI ↔ x ∈ FF₁ := Iff.rfl
-
-scoped instance finiteDimensional_F1I : FiniteDimensional FI L := by
-  change FiniteDimensional (FixedPoints.subfield GG L) L
-  infer_instance
-
-scoped instance isSeparable_F1I : Algebra.IsSeparable FI L := by
-  change Algebra.IsSeparable (FixedPoints.subfield GG L) L
-  infer_instance
-
-omit [CharP K p] in
-theorem phi_sigma_coe_F1I (x : FI) : φ (σ ((x : L) : F)) = ((x : L) : F) ^ p ^ r :=
-  phi_sigma_apply_of_mem_F1 p r φ hφ σ e he hσe hcomm hr s x.2
-
-theorem adjoin_range_coe_F1I_eq_top
-    (hgen : IntermediateField.adjoin K (Set.range (algebraMap F₀ F)) = ⊤)
-    (hF₀L : ∀ y : F₀, algebraMap F₀ F y ∈ L) :
-    IntermediateField.adjoin K (Set.range (fun y : FI => ((y : L) : F))) = ⊤ := by
-  have h := adjoin_range_F1_eq_top p r φ hφ σ e he hσe hcomm hr s hgen hF₀L
-  convert h using 2
-  rfl
-
-end WithData4
-
-section WithData5
-
-variable (φ : F →ₐ[K] F) (hφ : ∀ x : F₀, φ (algebraMap F₀ F x) = algebraMap F₀ F (x ^ p ^ r))
-  (σ : F ≃ₐ[K] F) (e : ℕ) (he : 0 < e) (hσe : σ ^ e = 1)
-  (hcomm : ∀ x : F, φ (σ x) = σ (φ x)) (hr : 0 < r) (s : Finset F₀)
-  [hcard : Fact (Nat.card k = p ^ r)]
-
-local notation "L" => Lsub F p r σ e s
-local notation "FF₁" => F1 p r φ hφ σ e he hσe hcomm hr s
-local notation "FI" => F1I (k := k) p r φ hφ σ e he hσe hcomm hr s
-
-include he in
-omit [IsAlgClosed K] [CharP K p] in
-theorem algebraMap_F₀_mem_Lsub (hs : IntermediateField.adjoin k (s : Set F₀) = ⊤) (y : F₀) :
-    algebraMap F₀ F y ∈ L := by
-  have hy : y ∈ (IntermediateField.adjoin k (s : Set F₀)).toSubfield := by rw [hs]; trivial
-  rw [IntermediateField.adjoin_toSubfield] at hy
-  have hmap : algebraMap F₀ F y ∈ (Subfield.closure (Set.range (algebraMap k F₀) ∪ (s : Set
-    F₀))).map
-      (algebraMap F₀ F) := ⟨y, hy, rfl⟩
-  rw [map_closure_eq] at hmap
-  refine (Subfield.closure_le.mpr ?_) hmap
-  rintro _ ⟨z, hz, rfl⟩
-  rcases hz with ⟨c, rfl⟩ | hz
-  · exact algebraMap_k_mem_Lsub p r σ e s c
-  · exact orbit_subset_Lsub p r (algebraMap_mem_orbit he hz)
-
-/-- The original function field mapped into the generated subfield using its chosen generators. -/
-noncomputable def F₀ToL (hs : IntermediateField.adjoin k (s : Set F₀) = ⊤) : F₀ →ₐ[k] L :=
-  { (algebraMap F₀ F).codRestrict L (algebraMap_F₀_mem_Lsub p r σ e he s hs) with
-    commutes' := fun _ => rfl }
-omit [IsAlgClosed K] [CharP K p] in
-theorem coe_F₀ToL (hs : IntermediateField.adjoin k (s : Set F₀) = ⊤) (y : F₀) :
-    ((F₀ToL p r σ e he s hs y : L) : F) = algebraMap F₀ F y := rfl
-omit [IsAlgClosed K] [CharP K p] in
-theorem F₀ToL_injective (hs : IntermediateField.adjoin k (s : Set F₀) = ⊤) :
-    Function.Injective (F₀ToL p r σ e he s hs) := fun a b h => by
-  have := congrArg (fun z : L => (z : F)) h
-  simpa [coe_F₀ToL] using this
-omit [IsAlgClosed K] [CharP K p] in
-theorem transcendental_F₀ToL (hs : IntermediateField.adjoin k (s : Set F₀) = ⊤) {t₀ : F₀}
-    (ht₀ : Transcendental k t₀) : Transcendental k (F₀ToL p r σ e he s hs t₀) := fun h =>
-  ht₀ ((isAlgebraic_algHom_iff (F₀ToL p r σ e he s hs) (F₀ToL_injective p r σ e he s hs)).mp h)
-
-/-- The generating set in the subfield consisting of Frobenius-fixed elements and orbit
-elements. -/
-def GenL : Set L := {x | (x : F) ∈ (S F p r e : Set F) ∪ (orbit σ e s : Set F)}
-include K hr he in
-omit [IsAlgClosed K] [CharP K p] in
-theorem finite_GenL : (GenL p r σ e s).Finite := by
-  have := finite_S (K := K) (F := F) p r hr he
-  have hfin : ((S F p r e : Set F) ∪ (orbit σ e s : Set F)).Finite :=
-    (Set.toFinite _).union (Finset.finite_toSet _)
-  exact hfin.preimage Subtype.val_injective.injOn
-omit [IsAlgClosed K] [CharP K p] in
-theorem adjoin_GenL_eq_top : IntermediateField.adjoin k (GenL p r σ e s) = ⊤ := by
-  rw [eq_top_iff]
-  rintro ⟨x, hx⟩ -
-  induction hx using Subfield.closure_induction with
-  | mem y hy =>
-      exact IntermediateField.subset_adjoin k _ (show (⟨y, _⟩ : L) ∈ GenL p r σ e s from hy)
-  | one => exact one_mem _
-  | add y z hy hz ihy ihz => exact add_mem ihy ihz
-  | neg y hy ihy => exact neg_mem ihy
-  | inv y hy ihy => exact inv_mem ihy
-  | mul y z hy hz ihy ihz => exact mul_mem ihy ihz
-
-variable [CharP k p]
-
-include hr he in
-omit [IsAlgClosed K] [CharP K p] in
-theorem isSeparable_k_of_mem_S {x : L} (hx : (x : F) ∈ S F p r e) : IsSeparable k x := by
-  have hQ : p ∣ (p ^ r) ^ e := by
-    rw [← pow_mul]; exact dvd_pow_self p (Nat.mul_ne_zero hr.ne' he.ne')
-  have hsep : (Polynomial.X ^ ((p ^ r) ^ e) - Polynomial.X : Polynomial k).Separable :=
-    galois_poly_separable p _ hQ
-  have haeval : Polynomial.aeval x (Polynomial.X ^ ((p ^ r) ^ e) - Polynomial.X : Polynomial k) = 0
-    := by
-    have hx' := (mem_S p r).mp hx
-    simp only [map_sub, map_pow, Polynomial.aeval_X]
-    rw [sub_eq_zero]
-    exact Subtype.ext (by simpa using hx')
-  exact hsep.of_dvd (minpoly.dvd k x haeval)
-include K hr in
-omit [CharP k p] in
-theorem coe_S_one_eq_range :
-    (S F p r 1 : Set F) = Set.range (fun c : k => algebraMap F₀ F (algebraMap k F₀ c)) := by
-  symm
-  have := finite_S (K := K) (F := F) p r hr one_pos
-  apply Set.eq_of_subset_of_ncard_le
-  · rintro _ ⟨c, rfl⟩
-    exact algebraMap_k_mem_S p r 1 c
-  · have h1 : (S F p r 1 : Set F).ncard = p ^ r := by
-      rw [← Nat.card_coe_set_eq]
-      change Nat.card (S F p r 1) = _
-      rw [natCard_S (K := K) p r hr one_pos, pow_one]
-    have h2 : (Set.range fun c : k => algebraMap F₀ F (algebraMap k F₀ c)).ncard = p ^ r := by
-      rw [← Nat.card_coe_set_eq, Nat.card_range_of_injective, hcard.out]
-      exact (algebraMap F₀ F).injective.comp (algebraMap k F₀).injective
-    rw [h1, h2]
-  · exact Set.toFinite _
-include K hr in
-omit [CharP k p] in
-theorem map_adjoin_simple_toSubfield (tL : L) :
-    ((IntermediateField.adjoin k ({tL} : Set L)).toSubfield).map (L).subtype
-      = Subfield.closure ({c : F | c ^ p ^ r = c} ∪ {(tL : F)}) := by
-  have hrange : (L).subtype '' Set.range (algebraMap k L) = {c : F | c ^ p ^ r = c} := by
-    ext c
+section
+
+variable {K F : Type*} [Field K] [Field F] [Algebra K F]
+
+/-- Interpolating only the coefficient of degree one recovers the initial vector. -/
+private theorem recover_vector {q e : ℕ} (hq : 1 < q) (he : 0 < e)
+    {ι : Type*} [Fintype ι] (a : ι → K) (inj : Function.Injective a)
+    (size : Fintype.card ι = q ^ e) (v : ℕ → F) (W : Submodule K F)
+    (h : ∀ j, (∑ i ∈ Finset.range e, a j ^ q ^ i • v i) ∈ W) : v 0 ∈ W := by
+  by_contra outside
+  have nz : W.mkQ (v 0) ≠ 0 := by
+    rw [Ne, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+    exact outside
+  obtain ⟨ℓ, unit⟩ := Module.Projective.exists_dual_eq_one K nz
+  let f := ℓ.comp W.mkQ
+  let P : K[X] := ∑ i ∈ Finset.range e, monomial (q ^ i) (f (v i))
+  have roots (j : ι) : P.eval (a j) = 0 := by
+    have hzero : f (∑ i ∈ Finset.range e, a j ^ q ^ i • v i) = 0 := by
+      rw [LinearMap.comp_apply, Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero W).mpr
+        (h j), map_zero]
+    simp only [P, eval_finsetSum, eval_monomial]
+    simpa only [map_sum, map_smul, smul_eq_mul, mul_comm] using hzero
+  have degree : P.natDegree < Fintype.card ι := by
+    rw [size]
+    refine lt_of_le_of_lt (b := q ^ (e - 1)) ?_
+      (Nat.pow_lt_pow_right hq (Nat.sub_lt he Nat.one_pos))
+    exact natDegree_sum_le_of_forall_le _ _ fun i hi =>
+      (natDegree_monomial_le _).trans (Nat.pow_le_pow_right (by omega)
+        (Nat.le_sub_one_of_lt (Finset.mem_range.mp hi)))
+  have zero := P.eq_zero_of_natDegree_lt_card_of_eval_eq_zero inj roots degree
+  have coeff : P.coeff 1 = f (v 0) := by
+    unfold P
+    rw [finsetSum_coeff,
+      Finset.sum_eq_single_of_mem 0 (Finset.mem_range.mpr he)]
+    · rw [pow_zero, coeff_monomial_same]
+    · intro i _ hi
+      have lt := Nat.one_lt_pow hi hq
+      exact coeff_monomial_of_ne _ (ne_of_lt lt)
+  rw [zero, coeff_zero, show f (v 0) = 1 from unit] at coeff
+  exact zero_ne_one coeff
+
+/-- The weights wrap around at the same index as the automorphism. -/
+private theorem trace_fixed (p r e : ℕ) [Fact p.Prime] [CharP F p]
+    (φ : F →ₐ[K] F) (σ : F ≃ₐ[K] F) (order : σ ^ e = 1)
+    (comm : ∀ x : F, φ (σ x) = σ (φ x))
+    (x : F) (hx : φ x = x ^ p ^ r) (a : K) (ha : a ^ (p ^ r) ^ e = a) :
+    let z := ∑ i ∈ Finset.range e, a ^ (p ^ r) ^ i • (σ.symm ^ i) x
+    φ (σ z) = z ^ p ^ r := by
+  let v (i : ℕ) := (σ.symm ^ i) x
+  let u (i : ℕ) := a ^ (p ^ r) ^ i • v i
+  let w (i : ℕ) := φ (σ (u i))
+  have shift (i : ℕ) : σ (v (i + 1)) = v i := by
+    rw [show v (i + 1) = σ.symm (v i) by
+      unfold v
+      rw [pow_succ', AlgEquiv.mul_apply], σ.apply_symm_apply]
+  have equivariant (i : ℕ) : φ (v i) = v i ^ p ^ r := by
+    induction i with
+    | zero => simpa only [v, pow_zero, AlgEquiv.one_apply] using hx
+    | succ i ih =>
+      apply σ.injective
+      rw [← comm, shift, ih, map_pow, shift]
+  have advance (i : ℕ) : w (i + 1) = iterateFrobenius F p r (u i) := by
+    change φ (σ (a ^ (p ^ r) ^ (i + 1) • v (i + 1))) = (a ^ (p ^ r) ^ i • v i) ^ p ^ r
+    rw [map_smul, shift, map_smul, equivariant, Algebra.smul_def, Algebra.smul_def,
+      mul_pow, pow_succ (p ^ r) i, pow_mul, map_pow]
+  have cycle : w e = w 0 := by
+    have inv : σ.symm ^ e = 1 := by
+      change (σ⁻¹) ^ e = 1
+      rw [inv_pow, order, inv_one]
+    simp only [w, u, v, ha, inv, pow_zero, pow_one]
+  change φ (σ (∑ i ∈ Finset.range e, u i)) = iterateFrobenius F p r
+    (∑ i ∈ Finset.range e, u i)
+  rw [map_sum, map_sum, map_sum]
+  have rotate := (Finset.sum_range_succ w e).symm.trans (Finset.sum_range_succ' w e)
+  rw [cycle] at rotate
+  exact (add_right_cancel rotate).trans (Finset.sum_congr rfl (fun i _ => advance i))
+
+/-- A field generated by twisted traces is a curve field as soon as extending
+its constants recovers the original curve. -/
+private theorem curve_of_fixed_generators {k : Type*} [Field k] [Fintype k] [Algebra k F]
+    [IsAlgClosed K] [IsCurveOver K F] (p r : ℕ) [Fact p.Prime] [CharP F p]
+    (card : Fintype.card k = p ^ r)
+    (ψ : F →ₐ[K] F) (T : Finset F) (gen : IntermediateField.adjoin K (T : Set F) = ⊤)
+    (fix : ∀ z ∈ IntermediateField.adjoin k (T : Set F), ψ z = z ^ p ^ r) :
+    IsCurveOver k (IntermediateField.adjoin k (T : Set F)) := by
+  let E := IntermediateField.adjoin k (T : Set F)
+  have : Algebra.EssFiniteType K F := IntermediateField.fg_top_iff.mp ⟨T, gen⟩
+  have : Algebra.EssFiniteType k E := IntermediateField.essFiniteType_iff.mpr ⟨T, rfl⟩
+  obtain ⟨t, ht⟩ : ∃ t : E, Transcendental K (t : F) := by
+    by_contra none
+    obtain ⟨u, hu, -, -⟩ := IsCurveOver.exists_separating_transcendental (K := K) (F := F)
+    have le : (⊤ : IntermediateField K F) ≤ algebraicClosure K F := by
+      rw [← gen, IntermediateField.adjoin_le_iff]
+      intro z hz
+      apply mem_algebraicClosure_iff.mpr
+      by_contra h
+      exact none ⟨⟨z, IntermediateField.subset_adjoin k _ hz⟩, h⟩
+    exact hu (mem_algebraicClosure_iff.mp (le IntermediateField.mem_top))
+  let B := k⟮t⟯
+  let j : B →+* F := E.val.toRingHom.comp (algebraMap B E)
+  let : Algebra B F := j.toAlgebra
+  let i : E →ₐ[B] F := { E.val.toRingHom with commutes' := fun _ => rfl }
+  have tr : Transcendental k t := by
+    intro alg
+    have : FiniteDimensional k B := IntermediateField.adjoin.finiteDimensional alg.isIntegral
+    have : Finite B := Module.finite_of_finite k
+    let : Fintype B := Fintype.ofFinite B
+    have power : (t : F) ^ Fintype.card B = (t : F) := by
+      let x : B := ⟨t, mem_adjoin_simple_self k t⟩
+      exact (map_pow j x _).symm.trans (congrArg j (FiniteField.pow_card x))
+    exact ht ⟨X ^ Fintype.card B - X, X_pow_sub_X_ne_zero Fintype.one_lt_card,
+      by rw [map_sub, aeval_X_pow, aeval_X, power, sub_self]⟩
+  have finite := IsCurveOver.finiteDimensional_adjoin_simple_of_transcendental_of_essFiniteType ht
+  have constants (x : F) (hx : x ^ p ^ r = x) : x ∈ (algebraMap B F).fieldRange := by
+    rw [← card] at hx
+    obtain ⟨c, hc⟩ := Polynomial.exists_scalar_of_fixed_power (K := k) Fintype.one_lt_card
+      (FiniteField.isSplittingField_sub k k).splits x hx
+    exact ⟨algebraMap k B c, hc⟩
+  have : Algebra.IsAlgebraic B E := by
     constructor
-    · rintro ⟨_, ⟨a, rfl⟩, rfl⟩
-      exact algebraMap_k_pow_Q (F₀ := F₀) p r a
-    · intro hc
-      have hc' : c ∈ (S F p r 1 : Set F) := by
-        rw [SetLike.mem_coe, mem_S, pow_one]; exact hc
-      rw [coe_S_one_eq_range (k := k) (K := K) (F₀ := F₀) (F := F) p r hr] at hc'
-      obtain ⟨a, ha⟩ := hc'
-      exact ⟨algebraMap k L a, ⟨a, rfl⟩, ha⟩
-  rw [IntermediateField.adjoin_toSubfield, map_closure_eq, Set.image_union, Set.image_singleton,
-    hrange]
-  rfl
-include K hr in
-omit [CharP k p] in
-theorem isSeparable_adjoin_of_isSeparable_closure (tL : L) (y : L)
-    (hy : IsSeparable (Subfield.closure ({c : F | c ^ p ^ r = c} ∪ {(tL : F)})) (y : F)) :
-    IsSeparable (IntermediateField.adjoin k ({tL} : Set L)) y := by
-  set Kt : IntermediateField k L := IntermediateField.adjoin k ({tL} : Set L) with hKt
-  set B : Subfield F := Subfield.closure ({c : F | c ^ p ^ r = c} ∪ {(tL : F)}) with hBdef
-  have hB : (Kt.toSubfield).map (L).subtype = B := map_adjoin_simple_toSubfield (K := K) p r σ e hr
-    s tL
-  let f : Kt →+* F := (L).subtype.comp (algebraMap Kt L)
-  have hf_apply : ∀ a : Kt, f a = ((a : L) : F) := fun _ => rfl
-  have hf_mem : ∀ a, f a ∈ B := fun a => by rw [← hB]; exact ⟨(a : L), a.2, rfl⟩
-  have hf_surj : ∀ b ∈ B, ∃ a : Kt, f a = b := fun b hb => by
-    rw [← hB] at hb
-    obtain ⟨z, hz, rfl⟩ := hb
-    exact ⟨⟨z, hz⟩, rfl⟩
-  have hf_inj : Function.Injective f := f.injective
-  let e₁ : Kt ≃+* B := RingEquiv.ofBijective (f.codRestrict B hf_mem)
-    ⟨fun a b h => hf_inj (congrArg (fun w : B => (w : F)) h),
-     fun b => by obtain ⟨a, ha⟩ := hf_surj b b.2; exact ⟨a, Subtype.ext ha⟩⟩
-  have he₁ : ∀ a : Kt, ((e₁ a : B) : F) = f a := fun _ => rfl
-  let : Algebra Kt F := f.toAlgebra
-  have hsepF : IsSeparable Kt (y : F) := by
-    have key := IsSeparable.of_equiv_equiv (A₁ := B) (B₁ := F) (A₂ := Kt) (B₂ := F)
-      e₁.symm (RingEquiv.refl F) ?_ hy
-    · simpa using key
-    · ext b
-      change f (e₁.symm b) = b
-      rw [← he₁, RingEquiv.apply_symm_apply]
-  let ψ : L →ₐ[Kt] F := { (L).subtype with commutes' := fun _ => rfl }
-  have hmin : minpoly Kt (ψ y) = minpoly Kt y := minpoly.algHom_eq ψ Subtype.val_injective y
-  rw [IsSeparable] at hsepF ⊢
-  rwa [show ((y : F)) = ψ y from rfl, hmin] at hsepF
-include K hr he in
-omit [CharP k p] in
-omit [IsAlgClosed K] [CharP K p] in
-theorem finiteDimensional_and_isSeparable_adjoin (tL : L)
-    (hgs : ∀ x ∈ GenL p r σ e s, IsSeparable (IntermediateField.adjoin k ({tL} : Set L)) x) :
-    FiniteDimensional (IntermediateField.adjoin k ({tL} : Set L)) L ∧
-      Algebra.IsSeparable (IntermediateField.adjoin k ({tL} : Set L)) L := by
-  set Kt : IntermediateField k L := IntermediateField.adjoin k ({tL} : Set L) with hKt
-  have htop : IntermediateField.adjoin Kt (GenL p r σ e s) = ⊤ := by
-    rw [eq_top_iff]
-    intro x _
-    have hx : x ∈ IntermediateField.adjoin k (GenL p r σ e s) := by
-      rw [adjoin_GenL_eq_top]; trivial
-    have hle : IntermediateField.adjoin k (GenL p r σ e s)
-        ≤ (IntermediateField.adjoin Kt (GenL p r σ e s)).restrictScalars k :=
-      IntermediateField.adjoin_le_iff.mpr (IntermediateField.subset_adjoin Kt _)
-    exact hle hx
-  have : Finite (GenL p r σ e s) := (finite_GenL (K := K) p r σ e he hr s).to_subtype
-  have hint : ∀ x ∈ GenL p r σ e s, IsIntegral Kt x := fun x hx => (hgs x hx).isIntegral
-  have h1 : FiniteDimensional Kt (IntermediateField.adjoin Kt (GenL p r σ e s)) :=
-    IntermediateField.finiteDimensional_adjoin hint
-  have h2 : Algebra.IsSeparable Kt (IntermediateField.adjoin Kt (GenL p r σ e s)) :=
-    (IntermediateField.isSeparable_adjoin_iff_isSeparable Kt L).mpr hgs
-  rw [htop] at h1 h2
-  exact ⟨IntermediateField.topEquiv.toLinearEquiv.finiteDimensional,
-    AlgEquiv.Algebra.isSeparable (IntermediateField.topEquiv (F := Kt) (E := L))⟩
-include K hr he in
-omit [CharP k p] [CharP K p] in
-theorem isCurveOver_F1I_and_fg (tL : L) (ht : Transcendental k tL)
-    (hgs : ∀ x ∈ GenL p r σ e s, IsSeparable (IntermediateField.adjoin k ({tL} : Set L)) x) :
-    AlgebraicCurve.IsCurveOver k FI ∧ ∃ s' : Finset FI, IntermediateField.adjoin k (s' : Set FI) =
-      ⊤ := by
-  obtain ⟨hfin, hsep⟩ := finiteDimensional_and_isSeparable_adjoin (K := K) p r σ e he hr s tL hgs
-  have := hfin
-  have := hsep
-  have hΩ := (AlgebraicCurve.kaehlerRankOne_of_transcendental ht hsep).2
-  exact isCurveOver_and_fg_of_intermediate k L FI tL ht hΩ
-include K he hr in
-theorem isSeparable_genL (tL : L)
-    (horb : ∀ g ∈ orbit σ e s,
-      IsSeparable (Subfield.closure ({c : F | c ^ p ^ r = c} ∪ {(tL : F)})) g)
-    {x : L} (hx : x ∈ GenL p r σ e s) :
-    IsSeparable (IntermediateField.adjoin k ({tL} : Set L)) x := by
-  rcases hx with hx | hx
-  · exact IsSeparable.tower_top _ (isSeparable_k_of_mem_S (k := k) (F₀ := F₀) (F := F) p r σ e he
-      hr s hx)
-  · exact isSeparable_adjoin_of_isSeparable_closure (K := K) p r σ e hr s tL x (horb _ hx)
-include p r hr in
-omit [CharP k p] in
-omit [CharP K p] in
-theorem map_adjoin_k_le (t₀ : F₀) :
-    ((IntermediateField.adjoin k ({t₀} : Set F₀)).toSubfield).map (algebraMap F₀ F)
-      ≤ (IntermediateField.adjoin K ({algebraMap F₀ F t₀} : Set F)).toSubfield := by
-  rw [IntermediateField.adjoin_toSubfield, IntermediateField.adjoin_toSubfield, map_closure_eq]
-  refine Subfield.closure_mono ?_
-  rintro _ ⟨z, hz, rfl⟩
-  rcases hz with ⟨c, rfl⟩ | hz
-  · left
-    exact exists_eq_algebraMap_of_mem_S (K := K) p r hr one_pos (algebraMap_k_mem_S p r 1 c)
-  · right
-    rw [Set.mem_singleton_iff.mp hz, Set.mem_singleton_iff]
+    intro y
+    apply (isAlgebraic_algHom_iff i i.injective).mp
+    exact IsAlgebraic.of_algHom_apply_eq_pow_of_transcendental p r ψ (t : F) ht
+      (fix t t.property) (y : F) (fix y y.property) (IsIntegral.of_finite K⟮(t : F)⟯
+        (y : F)).isAlgebraic constants ⟨⟨t, mem_adjoin_simple_self k t⟩, rfl⟩
+  have : Algebra.EssFiniteType B E := Algebra.EssFiniteType.of_comp k B E
+  exact isCurveOver_of_transcendental_of_perfectField tr
+    (show FiniteDimensional B E from Algebra.finite_of_essFiniteType_of_isAlgebraic)
 
-/-- The induced homomorphism between the simple intermediate fields generated by the same
-element. -/
-noncomputable def psi (t₀ : F₀) :
-    IntermediateField.adjoin k ({t₀} : Set F₀) →+* IntermediateField.adjoin K ({algebraMap F₀ F t₀}
-      : Set F) :=
-  ((algebraMap F₀ F).comp (algebraMap (IntermediateField.adjoin k ({t₀} : Set F₀)) F₀)).codRestrict
-    _
-    fun a => map_adjoin_k_le (K := K) p r hr t₀ ⟨a, a.2, rfl⟩
-omit [CharP k p] in
-omit [CharP K p] in
-theorem psi_comm (t₀ : F₀) :
-    (algebraMap (IntermediateField.adjoin K ({algebraMap F₀ F t₀} : Set F)) F).comp (psi (k := k)
-      (K := K) (F₀ := F₀) (F := F) p r hr t₀)
-      = (algebraMap F₀ F).comp (algebraMap (IntermediateField.adjoin k ({t₀} : Set F₀)) F₀) := rfl
-include p r hr in
-omit [CharP k p] in
-omit [CharP K p] in
-theorem isSeparable_adjoinK_algebraMap (t₀ : F₀)
-    [Algebra.IsSeparable (IntermediateField.adjoin k ({t₀} : Set F₀)) F₀] (w : F₀) :
-    IsSeparable (IntermediateField.adjoin K ({algebraMap F₀ F t₀} : Set F)) (algebraMap F₀ F w) :=
-      by
-  set P := minpoly (IntermediateField.adjoin k ({t₀} : Set F₀)) w
-  have hPsep : P.Separable := Algebra.IsSeparable.isSeparable _ w
-  have haeval : Polynomial.aeval (algebraMap F₀ F w) (P.map (psi (k := k) (K := K) (F₀ := F₀) (F :=
-    F) p r hr t₀)) = 0 := by
-    rw [← Polynomial.map_aeval_eq_aeval_map (psi_comm (k := k) (K := K) (F₀ := F₀) (F := F) p r hr
-      t₀), minpoly.aeval, map_zero]
-  exact (hPsep.map).of_dvd (minpoly.dvd _ _ haeval)
-include p r hr in
-omit [CharP k p] [CharP K p] in
-theorem isSeparable_adjoinK_F (hgen : IntermediateField.adjoin K (Set.range (algebraMap F₀ F)) = ⊤)
-  (t₀ : F₀)
-    [Algebra.IsSeparable (IntermediateField.adjoin k ({t₀} : Set F₀)) F₀] :
-    Algebra.IsSeparable (IntermediateField.adjoin K ({algebraMap F₀ F t₀} : Set F)) F := by
-  set Kt : IntermediateField K F := IntermediateField.adjoin K ({algebraMap F₀ F t₀} : Set F)
-  have htop : IntermediateField.adjoin Kt (Set.range (algebraMap F₀ F)) = ⊤ := by
-    rw [eq_top_iff]
-    intro x _
-    have hx : x ∈ IntermediateField.adjoin K (Set.range (algebraMap F₀ F)) := by rw [hgen]; trivial
-    have hle : IntermediateField.adjoin K (Set.range (algebraMap F₀ F))
-        ≤ (IntermediateField.adjoin Kt (Set.range (algebraMap F₀ F))).restrictScalars K :=
-      IntermediateField.adjoin_le_iff.mpr (IntermediateField.subset_adjoin Kt _)
-    exact hle hx
-  have h2 : Algebra.IsSeparable Kt (IntermediateField.adjoin Kt (Set.range (algebraMap F₀ F))) :=
-    (IntermediateField.isSeparable_adjoin_iff_isSeparable Kt F).mpr (by
-      rintro _ ⟨w, rfl⟩; exact isSeparable_adjoinK_algebraMap (k := k) (K := K) (F₀ := F₀) (F := F)
-        p r hr t₀ w)
-  rw [htop] at h2
-  exact AlgEquiv.Algebra.isSeparable (IntermediateField.topEquiv (F := Kt) (E := F))
-include p r hr in
-omit [CharP k p] [CharP K p] in
-theorem transcendental_K_algebraMap [AlgebraicCurve.IsCurveOver K F]
-    (hgen : IntermediateField.adjoin K (Set.range (algebraMap F₀ F)) = ⊤) (t₀ : F₀)
-    [Algebra.IsSeparable (IntermediateField.adjoin k ({t₀} : Set F₀)) F₀] :
-    Transcendental K (algebraMap F₀ F t₀) := by
-  intro halg
-  set t := algebraMap F₀ F t₀
-  have := isSeparable_adjoinK_F (k := k) (K := K) (F₀ := F₀) (F := F) p r hr hgen t₀
-  have : Algebra.IsAlgebraic (IntermediateField.adjoin K ({t} : Set F)) F :=
-    Algebra.IsSeparable.isAlgebraic _ _
-  have : FiniteDimensional K (IntermediateField.adjoin K ({t} : Set F)) :=
-    IntermediateField.adjoin.finiteDimensional halg.isIntegral
-  have : Algebra.IsAlgebraic K (IntermediateField.adjoin K ({t} : Set F)) :=
-    Algebra.IsAlgebraic.of_finite K _
-  have : Algebra.IsAlgebraic K F := Algebra.IsAlgebraic.trans K (IntermediateField.adjoin K ({t} :
-    Set F)) F
-  have : Algebra.IsSeparable K F := inferInstance
-  have : Algebra.FormallyUnramified K F := Algebra.FormallyUnramified.of_isSeparable K F
-  have h1 := AlgebraicCurve.IsCurveOver.finrank_kaehler (K := K) (F := F)
-  rw [Module.finrank_zero_of_subsingleton] at h1
-  exact zero_ne_one h1
+end
 
-end WithData5
-
-end Main
-end DescentAux
-
-namespace DescentAux
-
-theorem essFiniteType_of_adjoin_eq_top (k E : Type*) [Field k] [Field E] [Algebra k E] (s : Finset
-  E)
-    (hs : IntermediateField.adjoin k (s : Set E) = ⊤) : Algebra.EssFiniteType k E := by
-  open scoped IntermediateField.algebraAdjoinAdjoin in
-  have : Algebra.FiniteType k (Algebra.adjoin k (s : Set E)) :=
-    Algebra.FiniteType.adjoin_of_finite (Finset.finite_toSet s)
-  have h2 : Algebra.EssFiniteType (Algebra.adjoin k (s : Set E)) (IntermediateField.adjoin k (s :
-    Set E)) :=
-    Algebra.EssFiniteType.of_isLocalization _ (nonZeroDivisors (Algebra.adjoin k (s : Set E)))
-  have h3 : Algebra.EssFiniteType k (IntermediateField.adjoin k (s : Set E)) :=
-    Algebra.EssFiniteType.comp k (Algebra.adjoin k (s : Set E)) _
-  have eqv : IntermediateField.adjoin k (s : Set E) ≃ₐ[k] E :=
-    (IntermediateField.equivOfEq hs).trans IntermediateField.topEquiv
-  exact Algebra.EssFiniteType.of_surjective eqv.toAlgHom eqv.surjective
-
-end DescentAux
-
-open scoped DescentAux in
-theorem
-  _root_.AlgebraicCurve.exists_isCurveOver_adjoin_range_eq_top_apply_algEquiv_eq_pow_of_pow_eq_one
+theorem exists_isCurveOver_adjoin_range_eq_top_apply_algEquiv_eq_pow_of_pow_eq_one
     (k K F₀ : Type*) (F : Type u) [Field k] [Finite k] [Field K] [IsAlgClosed K] [Field F₀] [Field
       F]
     [Algebra k F₀] [Algebra K F] [Algebra F₀ F]
@@ -1232,72 +181,101 @@ theorem
       IntermediateField.adjoin K (Set.range (algebraMap F₁ F)) = ⊤ ∧
       ∀ x : F₁, φ (σ (algebraMap F₁ F x)) = algebraMap F₁ F (x ^ Nat.card k) := by
   classical
-  obtain ⟨p, r, hp, hcharF₀, hcharF, hcharK, hr, hcard⟩ :=
-    DescentAux.exists_char_card (k := k) (K := K) (F₀ := F₀) (F := F)
-  have : Fact p.Prime := ⟨hp⟩
-  have := hcharF
-  have := hcharK
-  have := hcharF₀
-  have hfact : Fact (Nat.card k = p ^ r) := ⟨hcard⟩
-  have : CharP k p := (RingHom.charP_iff_charP (algebraMap k F₀) p).mpr hcharF₀
-  have hφ' : ∀ x : F₀, φ (algebraMap F₀ F x) = algebraMap F₀ F (x ^ p ^ r) := fun x => by
-    rw [← hcard]; exact hφ x
-  obtain ⟨s₀, hs₀⟩ := hfg
-  have : Algebra.EssFiniteType k F₀ := DescentAux.essFiniteType_of_adjoin_eq_top k F₀ s₀ hs₀
-  obtain ⟨t₀, ht₀, hfin₀, hsep₀⟩ :=
-    AlgebraicCurve.IsCurveOver.exists_separating_transcendental (K := k) (F := F₀)
-  have := hfin₀
-  have := hsep₀
-  set s : Finset F₀ := insert t₀ s₀ with hsdef
-  have hs : IntermediateField.adjoin k (s : Set F₀) = ⊤ := by
-    rw [eq_top_iff, ← hs₀]
-    exact IntermediateField.adjoin.mono k _ _
-      (by rw [hsdef, Finset.coe_insert]; exact Set.subset_insert _ _)
-  have htK : Transcendental K (algebraMap F₀ F t₀) :=
-    DescentAux.transcendental_K_algebraMap (k := k) (K := K) (F₀ := F₀) (F := F) p r hr hgen t₀
-  have hsepK := DescentAux.isSeparable_adjoinK_F (k := k) (K := K) (F₀ := F₀) (F := F) p r hr hgen
-    t₀
-  have hφt : φ (algebraMap F₀ F t₀) = (algebraMap F₀ F t₀) ^ p ^ r := by rw [hφ', map_pow]
-  let tL : DescentAux.Lsub F p r σ e s := DescentAux.F₀ToL p r σ e he s hs t₀
-  have htL : Transcendental k tL := DescentAux.transcendental_F₀ToL p r σ e he s hs ht₀
-  have htLF : ((tL : DescentAux.Lsub F p r σ e s) : F) = algebraMap F₀ F t₀ := rfl
-  have horb : ∀ g ∈ DescentAux.orbit σ e s,
-      IsSeparable (Subfield.closure ({c : F | c ^ p ^ r = c} ∪ {((tL : DescentAux.Lsub F p r σ e s)
-        : F)})) g := by
-    intro g hg
-    rw [htLF]
-    exact IsSeparable.of_algHom_apply_eq_pow_of_transcendental p r hr φ (algebraMap F₀ F t₀) htK
-      hφt hsepK g
-      (DescentAux.phi_apply_of_mem_orbit φ hφ' σ hcomm hg)
-  have hgs : ∀ x ∈ DescentAux.GenL p r σ e s,
-      IsSeparable (IntermediateField.adjoin k ({tL} : Set (DescentAux.Lsub F p r σ e s))) x := fun
-        x hx =>
-    DescentAux.isSeparable_genL (K := K) p r σ e he hr s tL horb hx
-  obtain ⟨hcurve, hfg₁⟩ :=
-    DescentAux.isCurveOver_F1I_and_fg (K := K) p r φ hφ' σ e he hσe hcomm hr s tL htL hgs
-  let FI := DescentAux.F1I (k := k) p r φ hφ' σ e he hσe hcomm hr s
-  let : Algebra FI F := ((DescentAux.Lsub F p r σ e s).subtype.comp (algebraMap FI (DescentAux.Lsub
-    F p r σ e s))).toAlgebra
-  refine ⟨FI, inferInstance, inferInstance, inferInstance, hcurve, hfg₁, ?_, ?_⟩
-  · exact DescentAux.adjoin_range_coe_F1I_eq_top p r φ hφ' σ e he hσe hcomm hr s hgen
-      (DescentAux.algebraMap_F₀_mem_Lsub p r σ e he s hs)
+  let : Fintype k := Fintype.ofFinite k
+  let : Algebra k F := ((algebraMap F₀ F).comp (algebraMap k F₀)).toAlgebra
+  obtain ⟨p, char⟩ := CharP.exists k
+  have : CharP F p := charP_of_injective_algebraMap (algebraMap k F).injective p
+  have : CharP K p := (RingHom.charP_iff_charP (algebraMap K F) p).mpr inferInstance
+  obtain ⟨r, prime, card⟩ := FiniteField.card k p
+  have : Fact p.Prime := ⟨prime⟩
+  let q := p ^ (r : ℕ)
+  have hq : 1 < q := by
+    rw [show q = Fintype.card k from card.symm]
+    exact Fintype.one_lt_card
+  have card' : Nat.card k = q := Nat.card_eq_fintype_card.trans card
+  let P := (X ^ q ^ e - X : K[X])
+  have sep : P.Separable := by
+    apply galois_poly_separable p
+    exact dvd_pow (dvd_pow_self p r.pos.ne') he.ne'
+  have size : Fintype.card (P.rootSet K) = q ^ e := by
+    rw [Polynomial.card_rootSet_eq_natDegree sep (IsAlgClosed.splits_domain _)]
+    exact natDegree_X_pow_sub_X (Nat.one_lt_pow he.ne' hq)
+  have roots (a : P.rootSet K) : (a : K) ^ q ^ e = (a : K) := by
+    have ha := Polynomial.aeval_eq_zero_of_mem_rootSet a.property
+    simpa only [P, map_sub, aeval_X_pow, aeval_X, sub_eq_zero] using ha
+  let ψ := φ.comp σ.toAlgHom
+  have constants (c : k) : ∃ b : K, algebraMap K F b = algebraMap k F c := by
+    apply Polynomial.exists_scalar_of_fixed_power (n := q) hq (IsAlgClosed.splits_domain _)
+    rw [← map_pow, show q = Fintype.card k from card.symm, FiniteField.pow_card]
+  obtain ⟨s, hs⟩ := hfg
+  let v (x : F₀) (i : ℕ) := (σ.symm ^ i) (algebraMap F₀ F x)
+  let traceOrbits (j : s × P.rootSet K) :=
+    ∑ i ∈ Finset.range e, (j.2 : K) ^ q ^ i • v j.1 i
+  let T : Finset F := Finset.univ.image traceOrbits
+  have gen : IntermediateField.adjoin K (T : Set F) = ⊤ := by
+    let M := IntermediateField.adjoin K (T : Set F)
+    refine top_le_iff.mp ?_
+    rw [← hgen]
+    apply IntermediateField.adjoin_le_iff.mpr
+    rintro _ ⟨x, rfl⟩
+    have hx : x ∈ IntermediateField.adjoin k (s : Set F₀) := by
+      rw [hs]
+      exact IntermediateField.mem_top
+    refine IntermediateField.adjoin_induction k (motive := fun z _ => algebraMap F₀ F z ∈ M)
+      ?_ ?_ ?_ ?_ ?_ hx
+    · intro y hy
+      have mem (a : P.rootSet K) : traceOrbits (⟨y, hy⟩, a) ∈ M :=
+        IntermediateField.subset_adjoin K _ (Finset.mem_image.mpr
+          ⟨(⟨y, hy⟩, a), Finset.mem_univ _, rfl⟩)
+      have found := recover_vector hq he (fun a : P.rootSet K => a.val)
+        Subtype.val_injective size (v y) M.toSubalgebra.toSubmodule mem
+      simpa only [v, pow_zero, AlgEquiv.one_apply] using! found
+    · intro c
+      obtain ⟨b, hb⟩ := constants c
+      change algebraMap k F c ∈ M
+      rw [← hb]
+      exact M.algebraMap_mem b
+    · intro y z _ _ hy hz
+      rw [map_add]
+      exact M.add_mem hy hz
+    · intro y _ hy
+      rw [map_inv₀]
+      exact M.inv_mem hy
+    · intro y z _ _ hy hz
+      rw [map_mul]
+      exact M.mul_mem hy hz
+  let E := IntermediateField.adjoin k (T : Set F)
+  have fix (x : F) (hx : x ∈ E) : ψ x = x ^ q := by
+    let ρ := iterateFrobenius F p (r : ℕ)
+    change ψ x = ρ x
+    refine IntermediateField.adjoin_induction k (motive := fun z _ => ψ z = ρ z)
+      ?_ ?_ ?_ ?_ ?_ hx
+    · intro y hy
+      obtain ⟨⟨z, a⟩, -, rfl⟩ := Finset.mem_image.mp hy
+      exact trace_fixed p r e φ σ hσe hcomm (algebraMap F₀ F z)
+        (by rw [hφ, card', map_pow]) a (roots a)
+    · intro c
+      obtain ⟨b, hb⟩ := constants c
+      rw [← hb, ψ.commutes, hb]
+      change algebraMap k F c = algebraMap k F c ^ q
+      rw [← map_pow, show q = Fintype.card k from card.symm, FiniteField.pow_card]
+    · intro y z _ _ hy hz
+      rw [map_add, map_add, hy, hz]
+    · intro y _ hy
+      rw [map_inv₀, map_inv₀, hy]
+    · intro y z _ _ hy hz
+      rw [map_mul, map_mul, hy, hz]
+  have curve : IsCurveOver k E := curve_of_fixed_generators p r card ψ T gen fix
+  have finite : Algebra.EssFiniteType k E := IntermediateField.essFiniteType_iff.mpr ⟨T, rfl⟩
+  refine ⟨E, inferInstance, inferInstance, inferInstance, curve,
+    IntermediateField.fg_top k E, ?_, ?_⟩
+  · apply top_le_iff.mp
+    rw [← gen]
+    apply IntermediateField.adjoin.mono
+    intro x hx
+    exact ⟨⟨x, IntermediateField.subset_adjoin k _ hx⟩, rfl⟩
   · intro x
-    rw [hcard, map_pow]
-    exact DescentAux.phi_sigma_coe_F1I p r φ hφ' σ e he hσe hcomm hr s x
-end Exists_isCurveOver_adjoin_range_eq_top_apply_algEquiv_eq_pow_of_pow_eq_one
-end AlgebraicCurves.FunctionFields.Proofs
-end ProofImplementation
+    rw [map_pow, card']
+    exact fix x x.property
 
-attribute [-simp] AlgebraicCurve.Place.differentialCoeff_zero
-  AlgebraicCurve.Place.differentialCoeff_dCoord AlgebraicCurve.Divisor.mapRestrict_single
-  AlgebraicCurve.Divisor.pushforward_single AlgebraicCurve.Place.coe_restrictInclusion
-  AlgebraicCurve.Place.mem_fiber AlgebraicCurve.Place.restrict_toValuationSubring
-  AlgebraicCurve.Divisor.degree_pushforward AlgebraicCurve.Place.restrictResidueMap_residue
-  AlgebraicCurve.Pic0.coe_pushforwardDegZeroHom AlgebraicCurve.Pic0.coe_pullbackDegZeroHom
-  AlgebraicCurve.Place.placeOfPrime_toValuationSubring AlgebraicCurve.Place.mem_fiberOver
-  AlgebraicCurve.Place.fiberEquiv_symm_apply AlgebraicCurve.Place.fiberEquiv_apply
-  AlgebraicCurve.Place.centerHeightOneSpectrum_asIdeal AlgebraicCurve.Place.congrEquiv_symm_apply
-  AlgebraicCurve.RationalFunctionField.heightOneSpectrumOfIrreducible_asIdeal
-  AlgebraicCurve.Place.congrRingEquiv_toValuationSubring AlgebraicCurve.Place.congrEquiv_apply
-  AlgebraicCurve.Place.coe_comapSymmRingEquiv_apply
-  AlgebraicCurve.RationalFunctionField.deg_placeOfPoint
+end AlgebraicCurve

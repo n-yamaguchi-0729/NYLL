@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -144,7 +144,7 @@ theorem exists_modelSecondLayerScalarFactorization (hp : 2 < p) (h : ℤ_[p]ˣ)
       Function.Surjective red ∧ red.comp Φ = quotientProj D₁ ∧
       red.toMonoidHom.ker ≤ (scalarRegularTargetProjection p q β).ker ∧
       ∀ y : (scalarRegularTargetProjection p q β).ker,
-        red y.1 = 1 ↔ scalarTargetReduction p q β eC y = 1 := by
+        red y.val = 1 ↔ scalarTargetReduction p q β eC y = 1 := by
   intro X N inst j
   obtain ⟨toScalar, red, _, hRed, hTo, hFrom, hLe, hKer⟩ :=
     exists_modelScalarAmbientFactorization p hp h J χ hχσ hχτ hh q β eC Φ hΦ hMark
@@ -153,7 +153,7 @@ theorem exists_modelSecondLayerScalarFactorization (hp : 2 < p) (h : ℤ_[p]ˣ)
     (quotientProj D₂).comp (ProCGroups.ContinuousMonoidHom.subtype X)
   have hN : N ≤ f.toMonoidHom.ker := by
     intro x hx
-    change quotientProj D₂ x.1 = 1
+    change quotientProj D₂ x.val = 1
     apply quotientProj_eq_one_iff.mpr
     rw [hD₂]
     exact ⟨x, hx, rfl⟩
@@ -165,9 +165,9 @@ theorem exists_modelSecondLayerScalarFactorization (hp : 2 < p) (h : ℤ_[p]ˣ)
     intro x
     have hx : toAmbient (j x) = f x :=
       ProCGroups.QuotientGroup.liftₜ_apply_mk N f hN x
-    change toScalar (toAmbient (j x)) = Φ x.1
+    change toScalar (toAmbient (j x)) = Φ x.val
     rw [hx]
-    exact DFunLike.congr_fun hTo x.1
+    exact DFunLike.congr_fun hTo x.val
   exact ⟨ΦC, red, hComp, hRed, hFrom, hLe, hKer⟩
 
 /-- For the same first marking and second quotient, the actual scalar factorization
@@ -198,7 +198,7 @@ theorem exists_modelSecondLayerScalarKernelMap (hp : 2 < p) (h : ℤ_[p]ˣ)
       (q₂ : X ⧸ N →ₜ* Multiplicative (Fin d → ZMod p)),
       q₂.comp j = r →
       (∀ x : X, r x = scalarFirstCoordinatesPi p ν (scalarTargetReduction p q β eC
-        ⟨Φ x.1, (hMark x.1).trans (quotientProj_eq_one_iff.mpr x.2)⟩)) →
+        ⟨Φ x.val, (hMark x.val).trans (quotientProj_eq_one_iff.mpr x.property)⟩)) →
       ∃ (ΦC : X ⧸ N →ₜ* ScalarRegularTarget p q β)
         (red : ScalarRegularTarget p q β →ₜ* (Carrier p h ⧸ D₁.toSubgroup)),
         ∃ hLe : red.toMonoidHom.ker ≤ (scalarRegularTargetProjection p q β).ker,
@@ -208,10 +208,10 @@ theorem exists_modelSecondLayerScalarKernelMap (hp : 2 < p) (h : ℤ_[p]ˣ)
             Function.Surjective red ∧ red.comp Φ = quotientProj D₁ ∧
             (∀ c : X ⧸ N, ΦC c ∈ (scalarRegularTargetProjection p q β).ker) ∧
             (∀ a, scalarTargetKernelCoordinates p q β eC
-              ⟨(eScalar a).1, hLe (eScalar a).2⟩ =
+              ⟨(eScalar a).val, hLe (eScalar a).property⟩ =
                 (Multiplicative.ofAdd (modPSquareInclusion p a.toAdd.1),
                   Multiplicative.ofAdd (modPSquareInclusion p a.toAdd.2, 0))) ∧
-            ∀ b : q₂.toMonoidHom.ker, (eScalar (aMul b)).1 = ΦC b.1 := by
+            ∀ b : q₂.toMonoidHom.ker, (eScalar (aMul b)).val = ΦC b.val := by
   intro X N inst j r q₂ hqr hrFormula
   obtain ⟨ΦC, red, hComp, hRed, hFrom, hLe, hKer⟩ :=
     exists_modelSecondLayerScalarFactorization p hp h J χ hχσ hχτ hh q β eC Φ hΦ hMark
@@ -219,33 +219,33 @@ theorem exists_modelSecondLayerScalarKernelMap (hp : 2 < p) (h : ℤ_[p]ˣ)
   obtain ⟨eScalar, heScalar⟩ :=
     exists_scalarAmbientKernelEquiv p q β eC red.toMonoidHom hLe hKer
   have hj : Function.Surjective j := QuotientGroup.mk'_surjective N
-  have hRep (x : X) : ΦC (j x) = Φ x.1 := DFunLike.congr_fun hComp x
+  have hRep (x : X) : ΦC (j x) = Φ x.val := DFunLike.congr_fun hComp x
   have hInto (c : X ⧸ N) : ΦC c ∈ (scalarRegularTargetProjection p q β).ker := by
     obtain ⟨x, hx⟩ := hj c
-    have hValue : ΦC c = Φ x.1 := (congrArg ΦC hx).symm.trans (hRep x)
+    have hValue : ΦC c = Φ x.val := (congrArg ΦC hx).symm.trans (hRep x)
     change scalarRegularTargetProjection p q β (ΦC c) = 1
     rw [hValue]
-    exact (hMark x.1).trans (quotientProj_eq_one_iff.mpr x.2)
-  have hMem (b : q₂.toMonoidHom.ker) : ΦC b.1 ∈ red.toMonoidHom.ker := by
-    obtain ⟨x, hx⟩ := hj b.1
+    exact (hMark x.val).trans (quotientProj_eq_one_iff.mpr x.property)
+  have hMem (b : q₂.toMonoidHom.ker) : ΦC b.val ∈ red.toMonoidHom.ker := by
+    obtain ⟨x, hx⟩ := hj b.val
     have hqrX : q₂ (j x) = r x := DFunLike.congr_fun hqr x
     have hrx : r x = 1 :=
-      hqrX.symm.trans ((congrArg q₂ hx).trans (MonoidHom.mem_ker.mp b.2))
+      hqrX.symm.trans ((congrArg q₂ hx).trans (MonoidHom.mem_ker.mp b.property))
     let y : (scalarRegularTargetProjection p q β).ker :=
-      ⟨Φ x.1, (hMark x.1).trans (quotientProj_eq_one_iff.mpr x.2)⟩
+      ⟨Φ x.val, (hMark x.val).trans (quotientProj_eq_one_iff.mpr x.property)⟩
     have hReduction : scalarTargetReduction p q β eC y = 1 := by
       apply (scalarFirstCoordinatesPi p ν).injective
       exact (hrFormula x).symm.trans
         (hrx.trans (map_one (scalarFirstCoordinatesPi p ν)).symm)
-    have hValue : ΦC b.1 = Φ x.1 := (congrArg ΦC hx).symm.trans (hRep x)
-    change red (ΦC b.1) = 1
+    have hValue : ΦC b.val = Φ x.val := (congrArg ΦC hx).symm.trans (hRep x)
+    change red (ΦC b.val) = 1
     exact (congrArg red hValue).trans ((hKer y).2 hReduction)
   let fB : q₂.toMonoidHom.ker →* red.toMonoidHom.ker :=
     (ΦC.toMonoidHom.comp q₂.toMonoidHom.ker.subtype).codRestrict red.toMonoidHom.ker hMem
   let aMul : q₂.toMonoidHom.ker →* Multiplicative (ZMod p × ZMod p) :=
     eScalar.symm.toMonoidHom.comp fB
-  have hEval (b : q₂.toMonoidHom.ker) : (eScalar (aMul b)).1 = ΦC b.1 :=
-    congrArg (fun z : red.toMonoidHom.ker => z.1) (eScalar.apply_symm_apply (fB b))
+  have hEval (b : q₂.toMonoidHom.ker) : (eScalar (aMul b)).val = ΦC b.val :=
+    congrArg (fun z : red.toMonoidHom.ker => z.val) (eScalar.apply_symm_apply (fB b))
   exact ⟨ΦC, red, hLe, eScalar, aMul, hComp, hRed, hFrom, hInto, heScalar, hEval⟩
 
 /-- The first-coordinate formula on representatives holds on the whole second
@@ -265,7 +265,7 @@ theorem secondLayerScalarCoordinates_eq (h : ℤ_[p]ˣ) (J : OpenNormalSubgroup 
       (q₂ : X ⧸ N →ₜ* Multiplicative (Fin d → ZMod p)),
       q₂.comp j = r →
       (∀ x : X, r x = scalarFirstCoordinatesPi p ν (scalarTargetReduction p q β eC
-        ⟨Φ x.1, (hMark x.1).trans (quotientProj_eq_one_iff.mpr x.2)⟩)) →
+        ⟨Φ x.val, (hMark x.val).trans (quotientProj_eq_one_iff.mpr x.property)⟩)) →
       ∀ (ΦC : X ⧸ N →ₜ* ScalarRegularTarget p q β),
         ΦC.comp j = Φ.comp (ProCGroups.ContinuousMonoidHom.subtype X) →
         ∀ (hInto : ∀ c : X ⧸ N, ΦC c ∈ (scalarRegularTargetProjection p q β).ker)
@@ -275,9 +275,9 @@ theorem secondLayerScalarCoordinates_eq (h : ℤ_[p]ˣ) (J : OpenNormalSubgroup 
   intro X N inst j r q₂ hqr hrFormula ΦC hComp hInto c
   have hj : Function.Surjective j := QuotientGroup.mk'_surjective N
   obtain ⟨x, rfl⟩ := hj c
-  have hValue : ΦC (j x) = Φ x.1 := DFunLike.congr_fun hComp x
+  have hValue : ΦC (j x) = Φ x.val := DFunLike.congr_fun hComp x
   have hClass : (⟨ΦC (j x), hInto (j x)⟩ : (scalarRegularTargetProjection p q β).ker) =
-      ⟨Φ x.1, (hMark x.1).trans (quotientProj_eq_one_iff.mpr x.2)⟩ := Subtype.ext hValue
+      ⟨Φ x.val, (hMark x.val).trans (quotientProj_eq_one_iff.mpr x.property)⟩ := Subtype.ext hValue
   have hReduction := congrArg (scalarTargetReduction p q β eC) hClass
   have hCoordinates := congrArg (scalarFirstCoordinatesPi p ν) hReduction
   exact (DFunLike.congr_fun hqr x).trans ((hrFormula x).trans hCoordinates.symm)
@@ -316,7 +316,7 @@ theorem exists_modelSecondLayerScalarPowerProjection (hp : 2 < p) (h : ℤ_[p]ˣ
       Function.Surjective r → r.toMonoidHom.ker = closedPowerCommutator p X →
       ∀ (q₂ : X ⧸ N →ₜ* Multiplicative (Fin d → ZMod p)), q₂.comp j = r →
       (∀ x : X, r x = scalarFirstCoordinatesPi p ν (scalarTargetReduction p q β eC
-        ⟨Φ x.1, (hMark x.1).trans (quotientProj_eq_one_iff.mpr x.2)⟩)) →
+        ⟨Φ x.val, (hMark x.val).trans (quotientProj_eq_one_iff.mpr x.property)⟩)) →
       let B := q₂.toMonoidHom.ker
       ∃ hc : IsMulCommutative B,
         let : IsMulCommutative B := hc

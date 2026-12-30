@@ -33,7 +33,7 @@ private theorem profinitePower_dyadic_pow (g : G) :
     profinitePower g (primeIdempotent ⟨2, Nat.prime_two⟩) ^
       (2 ^ (orderOf g).factorization 2) = 1 := by
   let q : Nat.Primes := ⟨2, Nat.prime_two⟩
-  have : Fact q.1.Prime := ⟨q.2⟩
+  have : Fact q.val.Prime := ⟨q.property⟩
   have hπ : primeIdempotent q = primeExponent q 1 := by
     classical
     unfold primeIdempotent primeExponent
@@ -48,7 +48,7 @@ private theorem profinitePower_dyadic_pow (g : G) :
   let n := ordCompl[2] m
   have hm : m ≠ 0 := (orderOf_pos g).ne'
   have hn : 0 < n := Nat.ordCompl_pos 2 hm
-  have hcop : ¬ q.1 ∣ n := Nat.not_dvd_ordCompl Nat.prime_two hm
+  have hcop : ¬ q.val ∣ n := Nat.not_dvd_ordCompl Nat.prime_two hm
   have hpow : (g ^ k) ^ n = 1 := by
     rw [← pow_mul]
     change g ^ (ordProj[2] m * ordCompl[2] m) = 1
@@ -62,9 +62,9 @@ omit [Finite G] [TopologicalSpace G] [DiscreteTopology G] in
 private theorem zpowers_isTwoGroup_of_pow (g : G) {k : ℕ} (h : g ^ (2 ^ k) = 1) :
     IsPGroup 2 (Subgroup.zpowers g) := by
   intro x
-  obtain ⟨i, hi⟩ := Subgroup.mem_zpowers_iff.mp x.2
+  obtain ⟨i, hi⟩ := Subgroup.mem_zpowers_iff.mp x.property
   refine ⟨k, Subtype.ext ?_⟩
-  change x.1 ^ (2 ^ k) = 1
+  change x.val ^ (2 ^ k) = 1
   rw [← hi, ← zpow_natCast, ← zpow_mul, mul_comm, zpow_mul, zpow_natCast, h, one_zpow]
 
 private theorem curlyWord_one_of_order_primeTo

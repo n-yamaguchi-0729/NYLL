@@ -12,23 +12,15 @@ public import Mathlib.Algebra.MvPolynomial.Equiv
 public import Mathlib.Algebra.Ring.Equiv
 public import Mathlib.Algebra.Polynomial.Degree.Operations
 public import Mathlib.Algebra.MvPolynomial.Monad
-public import Mathlib.Data.List.Indexes
 public import Nyll.SchemeTheory.NoetherNormalization.IntegralRelation
 public import Mathlib.RingTheory.NoetherNormalization
 
 /-!
 # Power-triangular normalization over an arbitrary field
 
-This file exposes the power-triangular change of variables used in Nagata's
-proof of Noether normalization.  The degree-coding argument is adapted from
-`Mathlib.RingTheory.NoetherNormalization` (Apache-2.0; authors Riccardo
-Brasca, Sihan Su, Wan Lin, and Xiaoyang Su), where the corresponding
-declarations are private.
-
-The distinguished variable is `X 0`.  Every other variable `X i` is sent to
-`X i + X 0 ^ mᵢ`, with rapidly growing exponents `mᵢ`.  Distinct monomials of
-a fixed nonzero polynomial then acquire distinct degrees in `X 0`, so the
-transformed polynomial has invertible leading coefficient over every field.
+Use Mathlib's variable change and leading coefficient theorem. We track
+the inverse coordinates on a generating family and the resulting integral
+extension over its tail.
 -/
 
 @[expose] public section
@@ -38,220 +30,18 @@ noncomputable section
 namespace FieldArithmetic
 namespace Chapter06
 
-open Polynomial MvPolynomial Nat RingHom List
+open Polynomial MvPolynomial Nat RingHom
 
 variable {K : Type*} [Field K] {n : ℕ}
 
-/-- The base used to encode monomial exponent vectors as natural numbers. -/
-def powerNormalizationBase (F : MvPolynomial (Fin (n + 1)) K) : ℕ :=
-  2 + F.totalDegree
-
-/-- The power assigned to a variable in the power-triangular substitution. -/
+/-- Exponents in the inverse coordinates of Mathlib's triangular change. -/
 def powerNormalizationExponent
     (F : MvPolynomial (Fin (n + 1)) K) (i : Fin (n + 1)) : ℕ :=
-  powerNormalizationBase F ^ i.1
-
-/-- Every original power-coding exponent is positive, since its base is at least two. -/
-theorem powerNormalizationExponent_pos
-    (F : MvPolynomial (Fin (n + 1)) K) (i : Fin (n + 1)) :
-    0 < powerNormalizationExponent F i :=
-  pow_pos (Nat.lt_add_right F.totalDegree (Nat.zero_lt_succ 1)) _
-
-/--
-The power-triangular algebra map fixing `X 0` and sending every other `X i`
-to `X i + c • X 0 ^ powerNormalizationExponent F i`.
--/
-noncomputable abbrev powerChangeFirstAux
-    (F : MvPolynomial (Fin (n + 1)) K) (c : K) :
-    MvPolynomial (Fin (n + 1)) K →ₐ[K]
-      MvPolynomial (Fin (n + 1)) K :=
-  aeval fun i =>
-    if i = 0 then X 0
-    else X i + c • X 0 ^ powerNormalizationExponent F i
-
-@[simp]
-theorem powerChangeFirstAux_X_zero
-    (F : MvPolynomial (Fin (n + 1)) K) (c : K) :
-    powerChangeFirstAux F c (X 0) = X 0 := by
-  exact (MvPolynomial.aeval_X _ (0 : Fin (n + 1))).trans (ite_eq_left rfl)
-
-@[simp]
-theorem powerChangeFirstAux_X_succ
-    (F : MvPolynomial (Fin (n + 1)) K) (c : K) (i : Fin n) :
-    powerChangeFirstAux F c (X i.succ) =
-      X i.succ + c • X 0 ^ powerNormalizationExponent F i.succ := by
-  exact (MvPolynomial.aeval_X _ i.succ).trans (ite_eq_right (Fin.succ_ne_zero i))
-
-theorem powerChangeFirstAux_comp_neg
-    (F : MvPolynomial (Fin (n + 1)) K) (c : K) :
-    (powerChangeFirstAux F c).comp (powerChangeFirstAux F (-c)) =
-      AlgHom.id K (MvPolynomial (Fin (n + 1)) K) := by
-  apply MvPolynomial.algHom_ext
-  intro i
-  refine Fin.cases ?_ (fun j => ?_) i
-  · rw [AlgHom.comp_apply, powerChangeFirstAux_X_zero,
-      powerChangeFirstAux_X_zero, AlgHom.id_apply]
-  · rw [AlgHom.comp_apply, powerChangeFirstAux_X_succ, map_add, map_smul, map_pow,
-      powerChangeFirstAux_X_succ, powerChangeFirstAux_X_zero, AlgHom.id_apply,
-      neg_smul, add_neg_cancel_right]
-
-/-- The power-triangular substitution as an algebra equivalence. -/
-noncomputable abbrev powerChangeFirstEquiv
-    (F : MvPolynomial (Fin (n + 1)) K) :
-    MvPolynomial (Fin (n + 1)) K ≃ₐ[K]
-      MvPolynomial (Fin (n + 1)) K :=
-  AlgEquiv.ofAlgHom (powerChangeFirstAux F 1) (powerChangeFirstAux F (-1))
-    (powerChangeFirstAux_comp_neg F 1)
-    (by simpa using powerChangeFirstAux_comp_neg F (-1))
-
-section LeadingCoefficient
-
-variable (F : MvPolynomial (Fin (n + 1)) K)
-variable (v w : Fin (n + 1) →₀ ℕ)
-
-local notation3 "up" => powerNormalizationBase F
-local notation3 "r" => powerNormalizationExponent F
-local notation3 "T" => powerChangeFirstEquiv F
-
-lemma powerDigits_lt_base {v : Fin (n + 1) →₀ ℕ}
-    (vlt : ∀ i, v i < up) :
-    ∀ l ∈ ofFn v, l < up := by
-  grind
-
-lemma power_weightedSum_ne
-    (vlt : ∀ i, v i < up) (wlt : ∀ i, w i < up) (hne : v ≠ w) :
-    ∑ x : Fin (n + 1), r x * v x ≠
-      ∑ x : Fin (n + 1), r x * w x := by
-  intro h
-  refine hne <| Finsupp.ext <| congrFun <| ofFn_inj.mp ?_
-  apply ofDigits_inj_of_len_eq
-    (Nat.lt_add_right F.totalDegree one_lt_two)
-    (by rw [List.length_ofFn, List.length_ofFn])
-    (powerDigits_lt_base F vlt) (powerDigits_lt_base F wlt)
-  simpa only [powerNormalizationBase, powerNormalizationExponent,
-    ofDigits_eq_sum_mapIdx, mapIdx_eq_ofFn, get_ofFn, length_ofFn,
-    Fin.val_cast, mul_comm, sum_ofFn] using! h
-
-lemma degreeOf_zero_powerChange_monomial {a : K} (ha : a ≠ 0) :
-    (T (monomial v a)).degreeOf 0 =
-      ∑ i : Fin (n + 1), r i * v i := by
-  rw [← natDegree_finSuccEquiv, monomial_eq,
-    Finsupp.prod_pow v fun a => X a]
-  simp only [Fin.prod_univ_succ, Fin.sum_univ_succ, map_mul, map_prod,
-    map_pow, AlgEquiv.ofAlgHom_apply, MvPolynomial.aeval_C,
-    MvPolynomial.aeval_X, ite_eq_left, Fin.succ_ne_zero, ite_false, one_smul,
-    map_add, finSuccEquiv_X_zero, finSuccEquiv_X_succ, algebraMap_eq]
-  have h (i : Fin n) :
-      (Polynomial.C (X (R := K) i) +
-        Polynomial.X ^ r i.succ) ^ v i.succ ≠ 0 :=
-    pow_ne_zero (v i.succ)
-      (leadingCoeff_ne_zero.mp <| by
-        rw [add_comm (Polynomial.C _),
-          leadingCoeff_X_pow_add_C (powerNormalizationExponent_pos F i.succ)]
-        exact one_ne_zero)
-  have hCa : finSuccEquiv K n (MvPolynomial.C a) ≠ 0 :=
-    (RingEquiv.map_ne_zero_iff (finSuccEquiv K n).toRingEquiv).2
-      (MvPolynomial.C_ne_zero.mpr ha)
-  rw [natDegree_mul hCa
-      (mul_ne_zero (pow_ne_zero _ Polynomial.X_ne_zero)
-        (Finset.prod_ne_zero_iff.mpr (fun i _ => h i))),
-    natDegree_mul (pow_ne_zero _ Polynomial.X_ne_zero)
-      (Finset.prod_ne_zero_iff.mpr (fun i _ => h i)),
-    natDegree_prod _ _ (fun i _ => h i), natDegree_finSuccEquiv,
-    degreeOf_C]
-  simpa only [powerNormalizationBase, powerNormalizationExponent,
-    natDegree_pow, zero_add, natDegree_X, mul_one, Fin.val_zero, pow_zero,
-    one_mul, add_right_inj] using
-    Finset.sum_congr rfl (fun i _ => by
-      rw [add_comm (Polynomial.C _), natDegree_X_pow_add_C, mul_comm])
-
-/--
-Distinct monomials in the support of `F` acquire distinct degrees in `X 0`
-after the power-triangular substitution.
--/
-lemma degreeOf_powerChange_ne_of_ne
-    (hv : v ∈ F.support) (hw : w ∈ F.support) (hne : v ≠ w) :
-    (T (monomial v (F.coeff v))).degreeOf 0 ≠
-      (T (monomial w (F.coeff w))).degreeOf 0 := by
-  rw [degreeOf_zero_powerChange_monomial F v (mem_support_iff.mp hv),
-    degreeOf_zero_powerChange_monomial F w (mem_support_iff.mp hw)]
-  refine power_weightedSum_ne F v w (fun i => ?_) (fun i => ?_) hne <;>
-  exact lt_of_le_of_lt
-    ((monomial_le_degreeOf i ‹_›).trans (degreeOf_le_totalDegree F i))
-    (Nat.lt_add_of_pos_left (Nat.zero_lt_succ 1))
-
-lemma leadingCoeff_finSuccEquiv_powerChange_monomial :
-    (finSuccEquiv K n
-      (T ((monomial v) (F.coeff v)))).leadingCoeff =
-        algebraMap K _ (F.coeff v) := by
-  rw [monomial_eq, Finsupp.prod_fintype]
-  · simp only [map_mul, map_prod, leadingCoeff_mul, leadingCoeff_prod]
-    rw [AlgEquiv.ofAlgHom_apply, algHom_C, algebraMap_eq,
-      finSuccEquiv_apply, eval₂Hom_C, coe_comp]
-    simp only [AlgEquiv.ofAlgHom_apply, Function.comp_apply,
-      leadingCoeff_C, map_pow, leadingCoeff_pow, algebraMap_eq]
-    have h :
-        ∀ j,
-          ((finSuccEquiv K n)
-            ((powerChangeFirstAux F 1) (X j))).leadingCoeff = 1 :=
-      fun j => by
-        refine Fin.cases ?_ (fun i => ?_) j
-        · rw [powerChangeFirstAux_X_zero, finSuccEquiv_X_zero, leadingCoeff_X]
-        · rw [powerChangeFirstAux_X_succ, one_smul, map_add, map_pow,
-            finSuccEquiv_X_succ, finSuccEquiv_X_zero, add_comm (Polynomial.C _)]
-          exact leadingCoeff_X_pow_add_C (powerNormalizationExponent_pos F i.succ)
-    simp only [h, one_pow, Finset.prod_const_one, mul_one]
-  exact fun i => pow_zero _
-
-/--
-Every nonzero polynomial admits the canonical power-triangular change for
-which it is monic up to a unit as a polynomial in `X 0`.
--/
-theorem powerChangeFirst_leadingCoeff_isUnit (hF : F ≠ 0) :
-    IsUnit (finSuccEquiv K n (T F)).leadingCoeff := by
-  obtain ⟨v, hv, hvmax⟩ :=
-    Finset.exists_max_image F.support
-      (fun v => (T (monomial v (F.coeff v))).degreeOf 0)
-      (support_nonempty.mpr hF)
-  set h := fun w => (MvPolynomial.monomial w) (F.coeff w)
-  simp only [← natDegree_finSuccEquiv] at hvmax
-  replace hvmax :
-      ∀ x ∈ F.support \ {v},
-        (finSuccEquiv K n (T (h x))).degree <
-          (finSuccEquiv K n (T (h v))).degree := by
-    intro x hx
-    obtain ⟨hxF, hxv⟩ := Finset.mem_sdiff.mp hx
-    apply degree_lt_degree <| lt_of_le_of_ne (hvmax x hxF) ?_
-    simpa only [natDegree_finSuccEquiv] using
-      degreeOf_powerChange_ne_of_ne F x v hxF hv
-        (ne_of_not_mem_cons hxv)
-  have hcoeff :
-      (finSuccEquiv K n
-        (T (h v + ∑ x ∈ F.support \ {v}, h x))).leadingCoeff =
-          (finSuccEquiv K n (T (h v))).leadingCoeff := by
-    simp only [map_add, map_sum]
-    rw [add_comm]
-    apply leadingCoeff_add_of_degree_lt <|
-      (lt_of_le_of_lt (degree_sum_le _ _) ?_)
-    have hvne : h v ≠ 0 := by
-      simpa [h] using mem_support_iff.mp hv
-    replace hvne : finSuccEquiv K n (T (h v)) ≠ 0 := fun heq =>
-      hvne <| by
-        simpa only [map_eq_zero_iff _ (AlgEquiv.injective _)] using heq
-    exact
-      (Finset.sup_lt_iff <|
-        Ne.bot_lt (fun x => hvne <| degree_eq_bot.mp x)).mpr hvmax
-  nth_rw 2 [← F.support_sum_monomial_coeff]
-  rw [Finset.sum_eq_add_sum_sdiff_singleton_of_mem hv h]
-  rw [leadingCoeff_finSuccEquiv_powerChange_monomial] at hcoeff
-  simpa only [hcoeff, algebraMap_eq] using
-    (mem_support_iff.mp hv).isUnit.map MvPolynomial.C
-
-end LeadingCoefficient
+  (2 + F.totalDegree) ^ i.val
 
 /--
 The transformed tail coordinates in an arbitrary `K`-algebra.  They are the
-inverse-coordinate expressions for `powerChangeFirstEquiv F`.
+inverse-coordinate expressions for `NoetherNormalization.varChange F`.
 -/
 def powerTailCoordinatesFirst
     {A : Type*} [CommRing A] [Algebra K A]
@@ -292,10 +82,10 @@ theorem aeval_powerChangeFirst_powerCoordinates
     (F : MvPolynomial (Fin (n + 1)) K)
     (x : Fin (n + 1) → A)
     (P : MvPolynomial (Fin (n + 1)) K) :
-    aeval (powerCoordinatesFirst F x) (powerChangeFirstEquiv F P) =
+    aeval (powerCoordinatesFirst F x) (NoetherNormalization.varChange F P) =
       aeval x P := by
-  simp only [powerChangeFirstEquiv, AlgEquiv.ofAlgHom_apply,
-    powerChangeFirstAux]
+  simp only [NoetherNormalization.varChange, AlgEquiv.ofAlgHom_apply,
+    NoetherNormalization.T1]
   rw [comp_aeval_apply]
   have hpoints :
       (fun i : Fin (n + 1) =>
@@ -311,7 +101,7 @@ theorem aeval_powerChangeFirst_powerCoordinates
       rw [ite_eq_right (Fin.succ_ne_zero j), one_smul, map_add, map_pow,
         MvPolynomial.aeval_X, MvPolynomial.aeval_X, powerCoordinatesFirst_succ,
         powerCoordinatesFirst_zero, sub_add_cancel]
-  rw [hpoints]
+  exact congrArg (fun y : Fin (n + 1) → A => aeval y P) hpoints
 
 /--
 A nonzero relation makes the first coordinate integral over the algebra
@@ -326,9 +116,9 @@ theorem powerCoordinatesFirst_isIntegral
   let t : Fin n → A := powerTailCoordinatesFirst F x
   let S : Subalgebra K A := Algebra.adjoin K (Set.range t)
   let p : Polynomial (MvPolynomial (Fin n) K) :=
-    finSuccEquiv K n (powerChangeFirstEquiv F F)
+    finSuccEquiv K n (NoetherNormalization.varChange F F)
   have hpunit : IsUnit p.leadingCoeff := by
-    exact powerChangeFirst_leadingCoeff_isUnit F hF
+    exact NoetherNormalization.varChange_leadingCoeff_isUnit F hF
   let q : Polynomial (MvPolynomial (Fin n) K) := hpunit.unit⁻¹ • p
   have hqmonic : q.Monic :=
     Polynomial.monic_of_isUnit_leadingCoeff_inv_smul hpunit
@@ -337,11 +127,11 @@ theorem powerCoordinatesFirst_isIntegral
     calc
       Polynomial.eval₂ (MvPolynomial.aeval t).toRingHom (x 0) p =
           MvPolynomial.aeval (Fin.cons (x 0) t)
-            (powerChangeFirstEquiv F F) :=
+            (NoetherNormalization.varChange F F) :=
         (aeval_finCons_eq_eval₂_finSuccEquiv
-          (K := K) (x 0) t (powerChangeFirstEquiv F F)).symm
+          (K := K) (x 0) t (NoetherNormalization.varChange F F)).symm
       _ = MvPolynomial.aeval (powerCoordinatesFirst F x)
-          (powerChangeFirstEquiv F F) := by
+          (NoetherNormalization.varChange F F) := by
         rfl
       _ = MvPolynomial.aeval x F :=
         aeval_powerChangeFirst_powerCoordinates F x F

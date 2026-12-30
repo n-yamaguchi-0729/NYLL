@@ -7,9 +7,9 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.SchemeTheory.RingTheory.Reduced.IntegralPurelyInseparableLocalTensor
-public import Nyll.SchemeTheory.RingTheory.Descent.EtaleAtPrimeNormality
 public import Mathlib.RingTheory.Flat.Localization
 public import Mathlib.RingTheory.Localization.BaseChange
+public import StacksFrontier.RingTheory.GeometricallyNormal.TFAE
 
 /-!
 # Domains in local étale neighborhoods of a geometrically unibranch ring
@@ -43,19 +43,7 @@ theorem isDomain_of_etale_of_local_localization
     [CommRing C] [Algebra R C] [Algebra.Etale R C]
     [CommRing D] [Algebra C D] [IsLocalRing D]
     (M : Submonoid C) [IsLocalization M D] : IsDomain D := by
-  let q : Ideal C := (maximalIdeal D).under C
-  have : q.IsPrime := Ideal.comap_isPrime (algebraMap C D) (maximalIdeal D)
-  have hM : M ≤ q.primeCompl := by
-    intro c hc
-    change ¬ ¬ IsUnit (algebraMap C D c)
-    exact fun hnonunit => hnonunit (IsLocalization.map_units D (⟨c, hc⟩ : M))
-  have : IsLocalization.AtPrime D q :=
-    IsLocalization.of_le M q.primeCompl hM (by
-      intro c hc
-      change ¬ ¬ IsUnit (algebraMap C D c) at hc
-      exact Classical.not_not.mp hc)
-  exact (Algebra.Etale.isDomain_and_isIntegrallyClosed_of_isLocalization_atPrime
-    R C q D).1
+  exact (((IsNormalRing.of_etale_of_isDomain R C).isLocalization M D).of_isLocalRing).1
 
 /-- An actual local étale neighborhood is a domain if the local base embeds
 integrally into a normal local domain with purely inseparable residue field. -/

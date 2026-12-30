@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -47,8 +47,8 @@ universe u
     (fun x => by
       change π (s (x : TamePresentation.Carrier q)) ∈ J.toSubgroup
       rw [show π (s (x : TamePresentation.Carrier q)) = (x : TamePresentation.Carrier q) from
-        DFunLike.congr_fun hs x.1]
-      exact x.2), (s.continuous_toFun.comp continuous_subtype_val).subtype_mk _⟩
+        DFunLike.congr_fun hs x.val]
+      exact x.property), (s.continuous_toFun.comp continuous_subtypeVal).subtype_mk _⟩
 
 private theorem kummerCoefficient_action_eq_of_root_fixed {K : Type*} [Field K]
     (n : ℕ) [NeZero n] (hn : n ≠ 1) {ζ : SeparableClosure K}
@@ -81,6 +81,9 @@ variable {K : Type u} [Field K]
 
 local notation "Ω" => SeparableClosure K
 local notation "Γ" => Gal(Ω/K)
+
+@[reducible] local instance markedEvaluationStageSMul (E : IntermediateField K Ω) :
+    SMul E (SeparableClosure E) := (stageSeparableClosureAlgebra K E).toSMul
 
 local instance markedEvaluationAbsoluteIsTopologicalGroup :
     IsTopologicalGroup Gal(SeparableClosure K/K) :=
@@ -147,7 +150,7 @@ private theorem markedEvaluationCharacter_equivariant (n q r : ℕ) [NeZero n]
     (s : TamePresentation.Carrier q →ₜ* Γ)
     (J : OpenNormalSubgroup (TamePresentation.Carrier q))
     (sE : (J : Subgroup (TamePresentation.Carrier q)) →ₜ* Gal(SeparableClosure E/E))
-    (hsE : ∀ x : (J : Subgroup (TamePresentation.Carrier q)), (A (sE x) : Γ) = s x.1)
+    (hsE : ∀ x : (J : Subgroup (TamePresentation.Carrier q)), (A (sE x) : Γ) = s x.val)
     {ζ : Ω} (hζ : IsPrimitiveRoot ζ n) (eζ : IsPrimitiveRoot (d ζ) n)
     (a : (J : Subgroup (TamePresentation.Carrier q)))
     (hAct : ∀ x : (J : Subgroup (TamePresentation.Carrier q)), ∀ m : separableMuTopRep E n,
@@ -183,8 +186,8 @@ private theorem markedEvaluationCharacter_equivariant (n q r : ℕ) [NeZero n]
     apply Subtype.ext
     change σ * (A (sE b) : Γ) * σ⁻¹ = (A (sE a) : Γ)
     rw [hsE, hsE]
-    change s t * s (t⁻¹ * a.1 * (t⁻¹)⁻¹) * (s t)⁻¹ = s a.1
-    exact conjugation_section_inverse s.toMonoidHom t a.1
+    change s t * s (t⁻¹ * a.val * (t⁻¹)⁻¹) * (s t)⁻¹ = s a.val
+    exact conjugation_section_inverse s.toMonoidHom t a.val
   let rG := separableKummerConjugationPullback E τ j hj
   have hr : rG aE = sE b := c.injective ((c.apply_symm_apply aE).trans hb.symm)
   have hAct' (m : separableMuTopRep E n) :
@@ -259,7 +262,7 @@ theorem exists_markedIntegralSquareEvaluationCharacter (n q r : ℕ) [NeZero n]
     (J : OpenNormalSubgroup (TamePresentation.Carrier q))
     {ζ : SeparableClosure K} (hζ : IsPrimitiveRoot ζ (n ^ 2))
     (hFixed : ∀ g : (markedPreimage π J : Subgroup Γ), (g : Γ) (ζ ^ n) = ζ ^ n)
-    (hS : ∀ t : (J : Subgroup (TamePresentation.Carrier q)), hζ.autToPow K (s t.1) = 1)
+    (hS : ∀ t : (J : Subgroup (TamePresentation.Carrier q)), hζ.autToPow K (s t.val) = 1)
     (a : (J : Subgroup (TamePresentation.Carrier q))) :
     ∃ z : ContinuousH1ZMod (p := n ^ 2) (G := (markedPreimage π J : Subgroup Γ)),
       IsMarkedPrimeSquareEvaluationCharacter n (markedPreimage π J).toOpenSubgroup
@@ -290,7 +293,7 @@ theorem exists_markedIntegralSquareEvaluationCharacter (n q r : ℕ) [NeZero n]
   let GE := Gal(SeparableClosure E/E)
   let eζ := hζ.map_of_injective (f := d) d.injective
   let sE : (J : Subgroup (TamePresentation.Carrier q)) →ₜ* GE :=
-    (ContinuousMonoidHom.toContinuousMonoidHom A.symm).comp s₀
+    (ContinuousMonoidHom.ofClass A.symm).comp s₀
   let aE := sE a
   have hsE (x : (J : Subgroup (TamePresentation.Carrier q))) : A (sE x) = s₀ x :=
     A.apply_symm_apply _
@@ -300,7 +303,7 @@ theorem exists_markedIntegralSquareEvaluationCharacter (n q r : ℕ) [NeZero n]
       (separableMuTopRep E (n ^ 2)).ρ (sE x) m = m := by
     apply kummerCoefficient_action_eq_of_root_fixed _ hn₂ eζ
     rw [← hd, hsE]
-    change d (s x.1 ζ) = d ζ
+    change d (s x.val ζ) = d ζ
     apply congrArg d
     rw [← hζ.autToPow_spec K, hS x, Units.val_one, ZMod.val_one'' hn₂, pow_one]
   have hRoot : (d ζ) ^ n = algebraMap E (SeparableClosure E) ζ₁ := by
@@ -354,21 +357,21 @@ theorem exists_cofinalMarkedIntegralEvaluationData (p : ℕ) [Fact p.Prime]
     (χ : T₀ →ₜ* (ZMod (p ^ m))ˣ)
     (hχ : ∀ g : Gal(SeparableClosure K/K), χ (π g) = hRoot.autToPow K g)
     {M : ℕ} (hM : 0 < M) (V : OpenNormalSubgroup Gal(SeparableClosure K/K)) :
-    let π' := (ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp π
-    let s' := s.comp (ContinuousMonoidHom.toContinuousMonoidHom eT)
-    let χ' := χ.comp (ContinuousMonoidHom.toContinuousMonoidHom eT)
+    let π' := (ContinuousMonoidHom.ofClass eT.symm).comp π
+    let s' := s.comp (ContinuousMonoidHom.ofClass eT)
+    let χ' := χ.comp (ContinuousMonoidHom.ofClass eT)
     π'.comp s' = ContinuousMonoidHom.id (TamePresentation.Carrier q) ∧
     ∃ (k : ℕ) (J : OpenNormalSubgroup (TamePresentation.Carrier q)),
       (J : Subgroup (TamePresentation.Carrier q)) = TamePresentation.stageKernel q M k ∧
       J.toSubgroup ≤ χ'.toMonoidHom.ker ∧
       (∀ t : J.toSubgroup, hζ.autToPow K (s' t.val) = 1) ∧
       J.toSubgroup ≤ (V : Subgroup Gal(SeparableClosure K/K)).comap s'.toMonoidHom ∧
-      (markedPreimage ((ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp π) J :
+      (markedPreimage ((ContinuousMonoidHom.ofClass eT.symm).comp π) J :
         Subgroup Gal(SeparableClosure K/K)).map
         (OpenNormalSubgroup.quotientProj V).toMonoidHom =
         π.toMonoidHom.ker.map (OpenNormalSubgroup.quotientProj V).toMonoidHom ∧
       let D := (markedPreimage
-        ((ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp π) J :
+        ((ContinuousMonoidHom.ofClass eT.symm).comp π) J :
         Subgroup Gal(SeparableClosure K/K))
       ∃ (a : D) (d : D →ₜ* ClassFormation.ZHatMul)
         (z : ContinuousH1ZMod (p := (p ^ m) ^ 2) (G := D)),
@@ -382,7 +385,7 @@ theorem exists_cofinalMarkedIntegralEvaluationData (p : ℕ) [Fact p.Prime]
         hζ.autToPow K a.val = 1 ∧
         IsMarkedPrimeSquareEvaluationCharacter (p ^ m)
           (markedPreimage
-            ((ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp π) J).toOpenSubgroup
+            ((ContinuousMonoidHom.ofClass eT.symm).comp π) J).toOpenSubgroup
           a ζ z ∧
         ∀ (t : TamePresentation.Carrier q) (x : D),
           z (Additive.ofMul (MulAut.conjNormal (s' t) x)) =
@@ -496,7 +499,7 @@ theorem exists_padic_markedPrimeSquareEvaluationCharacter
     (π : Gp →ₜ* T) (s : T →ₜ* Gp) (hs : π.comp s = ContinuousMonoidHom.id T)
     (J : OpenNormalSubgroup T) {ζ : Ωp} (hζ : IsPrimitiveRoot ζ (p ^ 2))
     (hFixed : ∀ g : (markedPreimage π J : Subgroup Gp), (g : Gp) (ζ ^ p) = ζ ^ p)
-    (hS : ∀ t : (J : Subgroup T), padicPrimeSquareCyclotomicCharacter hζ (s t.1) = 1)
+    (hS : ∀ t : (J : Subgroup T), padicPrimeSquareCyclotomicCharacter hζ (s t.val) = 1)
     (a : (J : Subgroup T))
     (ν : ContinuousH1ZMod (p := p) (G := (markedPreimage π J : Subgroup Gp)))
     (_hν : ν (Additive.ofMul (markedTameSectionRestriction p π s hs J a)) = 1) :
@@ -514,7 +517,7 @@ theorem exists_padic_markedPrimeSquareEvaluationCharacter
       ((hζ.autToPow_spec Kp g).trans (padicPrimeSquareCyclotomicCharacter_spec hζ g))
   obtain ⟨z, hz, hact⟩ := exists_markedIntegralSquareEvaluationCharacter p p 2
     (Fact.out : p.Prime).one_lt (Nat.dvd_refl (p ^ 2)) π s hs J hζ hFixed
-    (fun t => (hχ (s t.1)).trans (hS t)) a
+    (fun t => (hχ (s t.val)).trans (hS t)) a
   refine ⟨z, hz, fun t g => ?_⟩
   rw [← hχ]
   exact hact t g

@@ -11,6 +11,7 @@ public import Nyll.EtaleFundamentalGroups.Completions.Retained.Component.Localiz
 public import Nyll.EtaleFundamentalGroups.LocalGeometry.DVR.FiniteToStandardDVF
 public import Nyll.SchemeTheory.RingTheory.Localization.Fraction.FieldLocalization
 public import Nyll.EtaleFundamentalGroups.Normalization.Primes.AtLargerPrime
+import StacksFrontier.RingTheory.DiscreteValuationRing.EppRamificationTransport
 
 /-!
 # Ramification in the normalization of a retained completed component
@@ -46,30 +47,71 @@ private theorem maximalIdeal_ramificationIdx_eq_of_algEquiv
     (e : B ≃ₐ[A] C) :
     (IsLocalRing.maximalIdeal B).ramificationIdx A =
       (IsLocalRing.maximalIdeal C).ramificationIdx A := by
-  let : Algebra B C := e.toRingEquiv.toRingHom.toAlgebra
-  let : IsScalarTower A B C :=
-    IsScalarTower.of_algebraMap_eq fun x ↦ (e.commutes x).symm
-  let eB : B ≃ₐ[B] C :=
-    AlgEquiv.ofRingEquiv (R := B) (f := e.toRingEquiv) fun _ ↦ rfl
-  let : IsLocalization (IsUnit.submonoid B) C :=
-    IsLocalization.isLocalization_of_algEquiv (IsUnit.submonoid B) eB
-  have hdisj : Disjoint
-      ((IsUnit.submonoid B : Submonoid B) : Set B)
-      (IsLocalRing.maximalIdeal B : Set B) := by
-    rw [Set.disjoint_left]
-    intro x hxunit hxmax
-    exact ((IsLocalRing.mem_maximalIdeal x).mp hxmax) hxunit
-  have hram := ramificationIdx_map_eq_of_isLocalization
-    (R := A) (S := B) (R' := A) (S' := C)
-    (IsUnit.submonoid A) (IsUnit.submonoid B)
-    (IsLocalRing.maximalIdeal B) hdisj
-  have hmap : (IsLocalRing.maximalIdeal B).map (algebraMap B C) =
-      IsLocalRing.maximalIdeal C := by
-    change (IsLocalRing.maximalIdeal B).map e.toRingEquiv.toRingHom =
-      IsLocalRing.maximalIdeal C
-    exact IsLocalRing.map_ringEquiv_maximalIdeal e.toRingEquiv
-  rw [hmap] at hram
-  exact hram.symm
+  have hram := Stacks.DiscreteValuationRing.EppLevelInduction.ramificationIdx_map
+    (RingEquiv.refl A) e.toRingEquiv (fun x ↦ (e.commutes x).symm)
+    (IsLocalRing.maximalIdeal B)
+  erw [IsLocalRing.map_ringEquiv_maximalIdeal] at hram
+  exact hram
+
+private theorem localRamification {A B : Type*} [CommRing A] [CommRing B] [Algebra A B]
+    (P : Ideal A) [P.IsPrime] (Q : Ideal B) [Q.IsPrime] [Q.LiesOver P] :
+    let : Algebra (Localization.AtPrime P) (Localization.AtPrime Q) :=
+      Localization.AtPrime.algebraOfLiesOver P Q
+    (IsLocalRing.maximalIdeal (Localization.AtPrime Q)).ramificationIdx
+      (Localization.AtPrime P) = Q.ramificationIdx A := by
+  intro alg
+  have h := ramificationIdx_map_eq_of_isLocalization
+    (R := A) (S := B) (R' := Localization.AtPrime P) (S' := Localization.AtPrime Q)
+    P.primeCompl Q.primeCompl Q (Set.disjoint_compl_left_iff_subset.mpr le_rfl)
+  rw [Localization.AtPrime.map_eq_maximalIdeal] at h
+  exact h
+
+private def localFractionEquiv (W D Ω : Type*) [CommRing W] [IsDomain W]
+    [ValuationRing W] [CommRing D] [Field Ω] [Algebra W D] [Algebra W Ω] [Algebra D Ω]
+    [IsFractionRing W Ω] [IsFractionRing D Ω] [IsScalarTower W D Ω]
+    [IsLocalHom (algebraMap W D)] : W ≃ₐ[W] D := by
+  have hTowerHom := (IsScalarTower.algebraMap_eq W D Ω).symm
+  have hWDInjective : Function.Injective (algebraMap W D) := by
+    intro x y hxy
+    apply IsFractionRing.injective W Ω
+    rw [← hTowerHom]
+    exact congrArg (algebraMap D Ω) hxy
+  have hWDSurjective : Function.Surjective (algebraMap W D) := by
+    intro d
+    by_cases hd : d = 0
+    · refine ⟨0, ?_⟩
+      rw [map_zero, hd]
+    let x : Ω := algebraMap D Ω d
+    have hx : x ≠ 0 := by
+      exact (map_ne_zero_iff _ (IsFractionRing.injective D Ω)).2 hd
+    obtain ⟨w, hw⟩ | ⟨w, hw⟩ :=
+      ValuationRing.isInteger_or_isInteger (R := W) x
+    · refine ⟨w, ?_⟩
+      apply IsFractionRing.injective D Ω
+      simpa only [IsScalarTower.algebraMap_apply W D Ω] using hw
+    · have hprodΩ :
+          algebraMap D Ω (algebraMap W D w * d) =
+            algebraMap D Ω 1 := by
+        rw [map_mul, map_one,
+          ← IsScalarTower.algebraMap_apply W D Ω, hw]
+        exact inv_mul_cancel₀ hx
+      have hprodD : algebraMap W D w * d = 1 :=
+        (IsFractionRing.injective D Ω) hprodΩ
+      have hunitMap : IsUnit (algebraMap W D w) := by
+        rw [isUnit_iff_exists_inv]
+        exact ⟨d, hprodD⟩
+      have hunitW : IsUnit w :=
+        (isUnit_map_iff (algebraMap W D) w).mp hunitMap
+      rcases hunitW with ⟨u, rfl⟩
+      refine ⟨↑u⁻¹, ?_⟩
+      calc
+        algebraMap W D (↑u⁻¹) =
+            algebraMap W D (↑u⁻¹) * 1 := (mul_one _).symm
+        _ = algebraMap W D (↑u⁻¹) *
+              (algebraMap W D (↑u) * d) := by rw [hprodD]
+        _ = d := by
+          rw [← mul_assoc, ← map_mul, Units.inv_mul, map_one, one_mul]
+  exact AlgEquiv.ofBijective (Algebra.ofId W D) ⟨hWDInjective, hWDSurjective⟩
 
 variable {R : Type uR} {R' : Type uR'} {S : Type uS}
 variable [CommRing R] [IsDomain R]
@@ -135,44 +177,25 @@ theorem
       ∃ _ : W ≃ₐ[V] D,
         qhat.ramificationIdx R' = Q.ramificationIdx R' := by
   classical
-  dsimp only
-  intro qhat _ _
-  let T := R' ⊗[R] S
-  let m := retainedCompletedGenericTensorIdeal
-    (R := R) (R' := R') (S := S) (K := K) (L := L)
-    (K' := K') N
+  intro T m Omega r'OmegaAlgebra IC jIC qhat primeQhat liesQhat P V W D
   let : m.IsMaximal := retainedCompletedGenericTensorIdeal_isMaximal
-      (R := R) (R' := R') (S := S) (K := K) (L := L)
-      (K' := K') N
-  let Omega := GenericTensorFieldComponent m
-  let r'OmegaAlgebra : Algebra R' Omega :=
-    genericTensorFieldComponentLeftScalarAlgebra (R := R') m
+    (R := R) (R' := R') (S := S) (K := K) (L := L) (K' := K') N
   let : Algebra R' Omega := r'OmegaAlgebra
   let : SMul R' Omega := r'OmegaAlgebra.toSMul
-  let : IsScalarTower R' K' Omega :=
-    IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-  let IC := integralClosure R' Omega
-  let j := retainedCompletedChosenComponentAlgHom
-    (R := R) (R' := R') (S := S) (K := K) (L := L)
-    (K' := K') N
-  let jIC := retainedCompletedChosenNormalizationAlgHom
-    (R := R) (R' := R') (S := S) (K := K) (L := L)
-    (K' := K') N
-  let : Algebra T Omega := j.toAlgebra
+  let : IsScalarTower R' K' Omega := IsScalarTower.of_algebraMap_eq fun _ => rfl
   let : Algebra T IC := jIC.toAlgebra
-  let : IsScalarTower R' T IC :=
-    IsScalarTower.of_algebraMap_eq fun x ↦ (jIC.commutes x).symm
-  let P := Q.under R'
+  let : IsScalarTower R' T IC := IsScalarTower.of_algebraMap_eq fun x => (jIC.commutes x).symm
   let : P.IsPrime := inferInstance
   let : Q.LiesOver P := Ideal.over_under (A := R') Q
   let : qhat.LiesOver P := Ideal.LiesOver.trans qhat Q P
-  let V := Localization.AtPrime P
-  let W := Localization.AtPrime Q
-  let D := Localization.AtPrime qhat
-  let : Algebra V W :=
-    Localization.AtPrime.algebraOfLiesOver P Q
-  let : Algebra V D :=
-    Localization.AtPrime.algebraOfLiesOver P qhat
+  let : Algebra V W := Localization.AtPrime.algebraOfLiesOver P Q
+  let : Algebra V D := Localization.AtPrime.algebraOfLiesOver P qhat
+  let j := retainedCompletedChosenComponentAlgHom
+    (R := R) (R' := R') (S := S) (K := K) (L := L)
+    (K' := K') N
+  let : Algebra T Omega := j.toAlgebra
+  let : Algebra IC D := inferInstanceAs (Algebra IC (Localization.AtPrime qhat))
+  let : SMul IC D := (inferInstance : Algebra IC D).toSMul
   let : Algebra W D :=
     Localization.AtPrime.algebraOfLiesOver Q qhat
   let : IsLocalHom (algebraMap W D) := by
@@ -207,114 +230,19 @@ theorem
       (K := Omega) qhat
   let : IsScalarTower T IC Omega :=
     IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-  let : IsScalarTower T D Omega := by
-    apply IsScalarTower.of_algebraMap_eq
-    intro x
-    rw [IsScalarTower.algebraMap_apply T IC Omega,
-      IsScalarTower.algebraMap_apply T IC D,
-      IsScalarTower.algebraMap_apply IC D Omega]
+  let : IsScalarTower T IC D := inferInstance
+  let : IsScalarTower T D Omega := IsScalarTower.to₁₃₄ T IC D Omega
   let : IsScalarTower T W D := inferInstance
-  have hTowerHom :
-      (algebraMap D Omega).comp (algebraMap W D) =
-        algebraMap W Omega := by
+  let : IsScalarTower W D Omega := by
+    apply IsScalarTower.of_algebraMap_eq'
     apply IsLocalization.ringHom_ext Q.primeCompl
-    ext x
-    · simp only [RingHom.comp_apply]
-      change algebraMap D Omega
-          (algebraMap W D
-            (algebraMap T W
-              ((Algebra.TensorProduct.includeLeft : R' →ₐ[R] T) x))) =
-        algebraMap W Omega
-          (algebraMap T W
-            ((Algebra.TensorProduct.includeLeft : R' →ₐ[R] T) x))
-      rw [← IsScalarTower.algebraMap_apply T W D,
-        ← IsScalarTower.algebraMap_apply T D Omega,
-        ← IsScalarTower.algebraMap_apply T W Omega]
-    · simp only [RingHom.comp_apply]
-      change algebraMap D Omega
-          (algebraMap W D
-            (algebraMap T W
-              ((Algebra.TensorProduct.includeRight : S →ₐ[R] T) x))) =
-        algebraMap W Omega
-          (algebraMap T W
-            ((Algebra.TensorProduct.includeRight : S →ₐ[R] T) x))
-      rw [← IsScalarTower.algebraMap_apply T W D,
-        ← IsScalarTower.algebraMap_apply T D Omega,
-        ← IsScalarTower.algebraMap_apply T W Omega]
-  let : IsScalarTower W D Omega :=
-    IsScalarTower.of_algebraMap_eq' hTowerHom.symm
-  have hWDInjective : Function.Injective (algebraMap W D) := by
-    intro x y hxy
-    apply IsFractionRing.injective W Omega
-    rw [← hTowerHom]
-    exact congrArg (algebraMap D Omega) hxy
-  have hWDSurjective : Function.Surjective (algebraMap W D) := by
-    intro d
-    by_cases hd : d = 0
-    · refine ⟨0, ?_⟩
-      rw [map_zero, hd]
-    let x : Omega := algebraMap D Omega d
-    have hx : x ≠ 0 := by
-      exact (map_ne_zero_iff _ (IsFractionRing.injective D Omega)).2 hd
-    obtain ⟨w, hw⟩ | ⟨w, hw⟩ :=
-      ValuationRing.isInteger_or_isInteger (R := W) x
-    · refine ⟨w, ?_⟩
-      apply IsFractionRing.injective D Omega
-      simpa only [IsScalarTower.algebraMap_apply W D Omega] using hw
-    · have hprodOmega :
-          algebraMap D Omega (algebraMap W D w * d) =
-            algebraMap D Omega 1 := by
-        rw [map_mul, map_one,
-          ← IsScalarTower.algebraMap_apply W D Omega, hw]
-        exact inv_mul_cancel₀ hx
-      have hprodD : algebraMap W D w * d = 1 :=
-        (IsFractionRing.injective D Omega) hprodOmega
-      have hunitMap : IsUnit (algebraMap W D w) := by
-        rw [isUnit_iff_exists_inv]
-        exact ⟨d, hprodD⟩
-      have hunitW : IsUnit w :=
-        (isUnit_map_iff (algebraMap W D) w).mp hunitMap
-      rcases hunitW with ⟨u, rfl⟩
-      refine ⟨↑u⁻¹, ?_⟩
-      calc
-        algebraMap W D (↑u⁻¹) =
-            algebraMap W D (↑u⁻¹) * 1 := (mul_one _).symm
-        _ = algebraMap W D (↑u⁻¹) *
-              (algebraMap W D (↑u) * d) := by rw [hprodD]
-        _ = d := by
-          rw [← mul_assoc, ← map_mul, Units.inv_mul, map_one, one_mul]
-  let eW : W ≃ₐ[W] D :=
-    AlgEquiv.ofBijective (Algebra.ofId W D)
-      ⟨hWDInjective, hWDSurjective⟩
+    erw [← IsScalarTower.algebraMap_eq T W Omega,
+      RingHom.comp_assoc, ← IsScalarTower.algebraMap_eq T W D,
+      ← IsScalarTower.algebraMap_eq T D Omega]
+  let eW := localFractionEquiv W D Omega
   let eV : W ≃ₐ[V] D := eW.restrictScalars V
-  have hQDisjoint :
-      Disjoint (Q.primeCompl : Set T) (Q : Set T) :=
-    Set.disjoint_compl_left_iff_subset.mpr le_rfl
-  have hQlocal := ramificationIdx_map_eq_of_isLocalization
-    (R := R') (S := T) (R' := V) (S' := W)
-    P.primeCompl Q.primeCompl Q hQDisjoint
-  have hQmap : Q.map (algebraMap T W) =
-      IsLocalRing.maximalIdeal W :=
-    Localization.AtPrime.map_eq_maximalIdeal
-  rw [hQmap] at hQlocal
-  have hqhatDisjoint :
-      Disjoint (qhat.primeCompl : Set IC) (qhat : Set IC) :=
-    Set.disjoint_compl_left_iff_subset.mpr le_rfl
-  have hqhatLocal := ramificationIdx_map_eq_of_isLocalization
-    (R := R') (S := IC) (R' := V) (S' := D)
-    P.primeCompl qhat.primeCompl qhat hqhatDisjoint
-  have hqhatMap : qhat.map (algebraMap IC D) =
-      IsLocalRing.maximalIdeal D :=
-    Localization.AtPrime.map_eq_maximalIdeal
-  rw [hqhatMap] at hqhatLocal
-  refine ⟨eV, ?_⟩
-  calc
-    qhat.ramificationIdx R' =
-        (IsLocalRing.maximalIdeal D).ramificationIdx V :=
-      hqhatLocal.symm
-    _ = (IsLocalRing.maximalIdeal W).ramificationIdx V :=
-      (maximalIdeal_ramificationIdx_eq_of_algEquiv eV).symm
-    _ = Q.ramificationIdx R' := hQlocal
+  exact ⟨eV, (localRamification P qhat).symm.trans
+    ((maximalIdeal_ramificationIdx_eq_of_algEquiv eV).symm.trans (localRamification P Q))⟩
 
 end EtaleFundamentalGroups
 

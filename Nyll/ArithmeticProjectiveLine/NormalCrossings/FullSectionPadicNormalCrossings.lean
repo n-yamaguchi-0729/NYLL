@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.AlgebraicGeometry.Scheme.IdealSheafComapMul
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.PullbackFoldrTwistIso
 public import Nyll.SchemeTheory.Divisors.Basic
 public import Nyll.SchemeTheory.ProjectiveSpace.Basic
@@ -62,8 +63,6 @@ noncomputable section
 
 open AlgebraicGeometry CategoryTheory
 open scoped BigOperators
-open AlgebraicCurves.Geometry.Sheaves.Proofs
-open Scheme_Modules_nonempty_pullback_foldr_twist_iso.AlgebraicGeometry.Scheme.IdealSheafData
 
 namespace ArithmeticProjectiveLine
 
@@ -146,7 +145,7 @@ theorem rationalSectionPadicDivisor_isStrictNormalCrossingsAt_generic
       (ProjectiveLine ℤ_[p]).IdealSheafData).stalkIdeal (rationalSectionPadicGenericPoint p b) =
       ((rationalSection b).ker.comap (ProjSpace.map ℤ ℤ_[p] 1)).stalkIdeal
         (rationalSectionPadicGenericPoint p b) := by
-    rw [rationalSectionPadicDivisor_ideal, comap_finset_prod,
+    rw [rationalSectionPadicDivisor_ideal, Stacks.IdealSheaf.comap_finset_prod,
       Scheme.IdealSheafData.stalkIdeal_finset_prod]
     apply Finset.prod_eq_single_of_mem b hb
     intro a _ha hab

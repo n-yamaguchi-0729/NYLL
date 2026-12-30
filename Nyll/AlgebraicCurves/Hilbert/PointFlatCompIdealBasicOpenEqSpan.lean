@@ -1,187 +1,142 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_HilbertFunctor_Point_flat_comp_of_ideal_basicOpen_eq_span.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
-
 public import Nyll.SchemeTheory.ProjectiveSpace.Basic
 public import Nyll.AlgebraicCurves.Hilbert.Functor.Basic
 public import Nyll.SchemeTheory.RingTheory.Polynomial.HomogeneousLocalizationAwayFlatQuotientMkComp
+public import Nyll.AlgebraicCurves.Geometry.Projective.HomogeneousChartSections
+import StacksFrontier.AlgebraicGeometry.ProjPolyChart.Cover
 
-/-!
-# Point flat comp of ideal basic Open eq span
+/-! # Flatness of the projective family determined by a Hilbert point
+
+On each standard chart the map to the sections of the closed family is
+surjective. Its kernel is the homogeneous localization of the equations,
+so the ring calculation can use the chart's actual section map.
 -/
 
-@[expose] public section
+open Stacks.AlgebraicGeometry.ProjPolyChart (X_mem_one)
 
-section ProofImplementation
+public section
 
-namespace AlgebraicCurves.Hilbert.Proofs
-namespace S_AlgebraicGeometry_HilbertFunctor_Point_flat_comp_of_ideal_basicOpen_eq_span
+namespace AlgebraicGeometry.HilbertFunctor
 
-open MvPolynomial CategoryTheory CategoryTheory.Limits AlgebraicGeometry
-  AlgebraicGeometry.HilbertFunctor
+open MvPolynomial HomogeneousLocalization CategoryTheory
+open ProjSpace.HomogeneousChartSections
+
 attribute [local instance] MvPolynomial.gradedAlgebra
 
-namespace K1ASOL
+variable {A : Type} [CommRing A] {n : ℕ} {h : ℕ → ℕ} (p : Point A n h)
 
-open HomogeneousLocalization
+local notation "𝒜" => homogeneousSubmodule (Fin (n + 1)) A
 
-variable (n : ℕ) (A : Type) [CommRing A]
+private theorem chartFlat (i : Fin (n + 1)) {S : Type} [CommRing S]
+    (v : Away 𝒜 (X i) →+* S) (onto : Function.Surjective v)
+    (eq : RingHom.ker v = Ideal.span {x | ∃ d, ∃ F : ↥(𝒜 d), F.val ∈ p.I ∧ frac d F i = x}) :
+    (v.comp (algebraMap A (Away 𝒜 (X i)))).Flat := by
+  have flat := Away.flat_quotientMk_comp_of_forall_flat_piece 𝒜 p.I
+    (fun a ha d => by
+      change (DirectSum.decompose 𝒜 a d : MvPolynomial (Fin (n + 1)) A) ∈ p.I
+      exact (MvPolynomial.decomposition.decompose'_apply a d).symm ▸ p.homogeneous a ha d)
+    (fun d => by have := p.projective_piece d; infer_instance)
+    (X i) (X_mem_one A n i)
+  have kernel : RingHom.ker v = Ideal.span {x : Away 𝒜 (X i) |
+      ∃ y : NumDenSameDeg 𝒜 (Submonoid.powers (X i)), y.num.val ∈ p.I ∧
+        HomogeneousLocalization.mk y = x} := by
+    rw [eq]
+    apply congrArg Ideal.span
+    ext x
+    constructor
+    · rintro ⟨d, F, mem, rfl⟩
+      exact ⟨⟨d, F, ⟨X i ^ d, isHomogeneous_X_pow i d⟩, d, rfl⟩, mem, rfl⟩
+    · rintro ⟨⟨d, F, ⟨g, hg⟩, power⟩, mem, rfl⟩
+      obtain ⟨j, rfl⟩ := (Submonoid.mem_powers_iff _ _).mp power
+      by_cases z : (X i : MvPolynomial (Fin (n + 1)) A) ^ j = 0
+      · have := HomogeneousLocalization.subsingleton 𝒜 (x := Submonoid.powers (X i)) ⟨j, z⟩
+        exact ⟨d, F, mem, Subsingleton.elim _ _⟩
+      · have same := DirectSum.degree_eq_of_mem_mem 𝒜 hg
+          ((mem_homogeneousSubmodule j _).mpr (isHomogeneous_X_pow i j)) z
+        subst j
+        exact ⟨d, F, mem, rfl⟩
+  have constants : (GradedRing.projZeroRingHom' 𝒜).comp
+      (algebraMap A (MvPolynomial (Fin (n + 1)) A)) = (ProjSpace.grad0Equiv A n).toRingHom := by
+    refine RingHom.ext fun a => Subtype.ext ?_
+    rw [RingHom.comp_apply, GradedRing.coe_projZeroRingHom'_apply, GradedRing.projZeroRingHom_apply,
+      MvPolynomial.algebraMap_eq, DirectSum.decompose_of_mem_same 𝒜
+        ((mem_homogeneousSubmodule 0 _).mpr (isHomogeneous_C _ a))]
+    rfl
+  rw [← kernel, constants] at flat
+  let e := RingHom.quotientKerEquivOfSurjective onto
+  have he : e.toRingHom.Flat := RingHom.Flat.of_bijective e.bijective
+  exact flat.comp he
 
-local notation "𝒜" => MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A
-
-theorem decompose_eq (a : MvPolynomial (Fin (n + 1)) A) (k : ℕ) :
-    (DirectSum.decompose 𝒜 a k : MvPolynomial (Fin (n + 1)) A) = homogeneousComponent k a :=
-  MvPolynomial.decomposition.decompose'_apply a k
-
-theorem iSup_basicOpen_X : (⨆ i : Fin (n + 1), Proj.basicOpen 𝒜 (X i)) = ⊤ := by
-  have h1 := (ProjSpace.affineOpenCover A n).openCover.iSup_opensRange
-  calc (⨆ i : Fin (n + 1), Proj.basicOpen 𝒜 (X i))
-      = ⨆ i : Fin (n + 1), (Proj.awayι 𝒜 (X i) (ProjSpace.X_mem_one A n i) one_pos).opensRange :=
-        iSup_congr fun i => (Proj.opensRange_awayι _ _ _ _).symm
-    _ = ⊤ := h1
-
-theorem fromSpec_eq (i : Fin (n + 1)) :
-    (Proj.isAffineOpen_basicOpen 𝒜 (X i) (ProjSpace.X_mem_one A n i) one_pos).fromSpec =
-      Spec.map (Proj.awayToSection 𝒜 (X i)) ≫ Proj.awayι 𝒜 (X i) (ProjSpace.X_mem_one A n i)
-        one_pos := by
-  have hU := Proj.isAffineOpen_basicOpen 𝒜 (X i) (ProjSpace.X_mem_one A n i) one_pos
-  have h : Spec.map (Proj.awayToSection 𝒜 (X i)) ≫
-      (Proj.basicOpenIsoSpec 𝒜 (X i) (ProjSpace.X_mem_one A n i) one_pos).inv = hU.isoSpec.inv := by
-    rw [Iso.comp_inv_eq, Proj.basicOpenIsoSpec_hom, Proj.basicOpenToSpec, ←
-      IsAffineOpen.isoSpec_hom hU,
-      Iso.inv_hom_id_assoc]
-  rw [← Proj.basicOpenIsoSpec_inv_ι, ← Category.assoc, h, IsAffineOpen.isoSpec_inv_ι]
-
-theorem algebraMap_away_eq (i : Fin (n + 1)) :
-    algebraMap A (Away 𝒜 (MvPolynomial.X i)) =
-      (HomogeneousLocalization.fromZeroRingHom 𝒜 (Submonoid.powers (X i))).comp
-        ((GradedRing.projZeroRingHom' 𝒜).comp (algebraMap A (MvPolynomial (Fin (n + 1)) A))) := by
-  refine RingHom.ext fun r => ?_
-  change (HomogeneousLocalization.fromZeroRingHom 𝒜 _) (ProjSpace.grad0Equiv A n r) =
-    (HomogeneousLocalization.fromZeroRingHom 𝒜 _) (GradedRing.projZeroRingHom' 𝒜 (algebraMap A _ r))
-  congr 1
-  apply Subtype.ext
-  rw [GradedRing.coe_projZeroRingHom'_apply, GradedRing.projZeroRingHom_apply,
-    MvPolynomial.algebraMap_eq,
-    DirectSum.decompose_of_mem_same 𝒜 ((mem_homogeneousSubmodule 0 _).mpr (isHomogeneous_C _ r))]
-  rfl
-
-end K1ASOL
-
-open K1ASOL in
-theorem _root_.AlgebraicGeometry.HilbertFunctor.Point.flat_comp_of_ideal_basicOpen_eq_span
+theorem Point.flat_comp_of_ideal_basicOpen_eq_span
     (n : ℕ) (A : Type) [CommRing A] (h : ℕ → ℕ) (p : Point A n h)
-    (𝓘 : (Proj (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A)).IdealSheafData)
+    (𝓘 : (Proj (homogeneousSubmodule (Fin (n + 1)) A)).IdealSheafData)
     (h𝓘 : ∀ i : Fin (n + 1),
-        𝓘.ideal ⟨Proj.basicOpen (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A) (X i),
-          Proj.isAffineOpen_basicOpen (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A) (X i)
-            (ProjSpace.X_mem_one A n i) one_pos⟩ =
-        Ideal.span { s | ∃ (d : ℕ) (F : MvPolynomial (Fin (n + 1)) A) (hF : F.IsHomogeneous d),
-          F ∈ p.I ∧
-          s = (Proj.awayToSection (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A) (X i))
-              (HomogeneousLocalization.mk
-                { deg := d
-                  num := ⟨F, (MvPolynomial.mem_homogeneousSubmodule d F).mpr hF⟩
-                  den := ⟨X i ^ d, (MvPolynomial.mem_homogeneousSubmodule d _).mpr
-                    (MvPolynomial.isHomogeneous_X_pow i d)⟩
-                  den_mem := ⟨d, rfl⟩ }) }) :
+        𝓘.ideal ⟨Proj.basicOpen (homogeneousSubmodule (Fin (n + 1)) A) (X i),
+          Proj.isAffineOpen_basicOpen (homogeneousSubmodule (Fin (n + 1)) A) (X i)
+            (X_mem_one A n i) one_pos⟩ =
+        Ideal.span {s | ∃ (d : ℕ) (F : MvPolynomial (Fin (n + 1)) A) (hF : F.IsHomogeneous d),
+          F ∈ p.I ∧ s = Proj.awayToSection (homogeneousSubmodule (Fin (n + 1)) A) (X i)
+            (frac d ⟨F, hF⟩ i)}) :
     Flat (𝓘.subschemeι ≫ ProjSpace.π A n) := by
-  classical
-  have hX := ProjSpace.X_mem_one A n
-  have hcov : (⨆ i : Fin (n + 1), 𝓘.subschemeι ⁻¹ᵁ Proj.basicOpen
-    (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A) (X i)) = ⊤ := by
-    rw [← Scheme.Hom.preimage_iSup, iSup_basicOpen_X]; rfl
-  have : IsZariskiLocalAtSource @Flat.{0} :=
+  let D := homogeneousSubmodule (Fin (n + 1)) A
+  let U := fun i => Proj.basicOpen D (X i)
+  have cover : (⨆ i, 𝓘.subschemeι ⁻¹ᵁ U i) = ⊤ := by
+    rw [← Scheme.Hom.preimage_iSup]
+    exact (congrArg (fun W => 𝓘.subschemeι ⁻¹ᵁ W)
+      (Stacks.AlgebraicGeometry.ProjPolyChart.iSup_basicOpen_X_eq_top A n)).trans
+      (Scheme.Hom.preimage_top _)
+  have : IsZariskiLocalAtSource (@Flat : MorphismProperty Scheme.{0}) :=
     HasRingHomProperty.instIsZariskiLocalAtSource (P := @Flat) (Q := RingHom.Flat)
-  have : MorphismProperty.RespectsIso @Flat.{0} := by
+  refine IsZariskiLocalAtSource.of_iSup_eq_top (P := @Flat) _ cover fun i => ?_
+  have affine : IsAffineOpen (U i) := Proj.isAffineOpen_basicOpen D (X i)
+    (X_mem_one A n i) one_pos
+  have pre := affine.preimage 𝓘.subschemeι
+  let a := Proj.awayToSection D (X i)
+  have bij : Function.Bijective a.hom := by
+    have : IsIso a := by
+      unfold a
+      rw [← Proj.basicOpenIsoAway_hom D (X i) (X_mem_one A n i) one_pos]
+      infer_instance
+    exact ConcreteCategory.bijective_of_isIso a
+  let v := (𝓘.subschemeι.app (U i)).hom.comp a.hom
+  have onto : Function.Surjective v :=
+    (𝓘.subschemeι_app_surjective ⟨U i, affine⟩).comp bij.2
+  have flat := chartFlat p i v onto (by
+    unfold v
+    rw [← RingHom.comap_ker, 𝓘.ker_subschemeι_app ⟨U i, affine⟩, h𝓘 i]
+    refine Eq.trans (congrArg (Ideal.comap a.hom) ?_) (Ideal.comap_map_of_bijective _ bij)
+    rw [Ideal.map_span]
+    apply congrArg Ideal.span
+    ext s
+    constructor
+    · rintro ⟨d, F, hF, mem, rfl⟩
+      exact ⟨_, ⟨d, ⟨F, hF⟩, mem, rfl⟩, rfl⟩
+    · rintro ⟨_, ⟨d, F, mem, rfl⟩, rfl⟩
+      exact ⟨d, F.val, F.property, mem, rfl⟩)
+  have coeff : ((ProjSpace.π A n).appLE ⊤ (U i) le_top).hom.comp
+      (Scheme.ΓSpecIso (.of A)).inv.hom = a.hom.comp (algebraMap A (Away D (X i))) :=
+    RingHom.ext (map_appTop_π_eq_awayToSection_algebraMap A n i)
+  have : MorphismProperty.RespectsIso (@Flat : MorphismProperty Scheme.{0}) := by
     rw [HasRingHomProperty.eq_affineLocally (P := @Flat) (Q := RingHom.Flat)]
     exact affineLocally_respectsIso RingHom.Flat RingHom.Flat.propertyIsLocal.respectsIso
-  refine IsZariskiLocalAtSource.of_iSup_eq_top (P := @Flat) _ hcov fun i => ?_
-  let U : 𝓘.subschemeCover.I₀ :=
-    (show (Proj (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A)).affineOpens from
-    ⟨Proj.basicOpen (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A) (X i),
-      Proj.isAffineOpen_basicOpen (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A) (X i) (hX i)
-        one_pos⟩)
-  have hrange : Set.range (𝓘.subschemeCover.f U) =
-      Set.range (𝓘.subschemeι ⁻¹ᵁ Proj.basicOpen (MvPolynomial.homogeneousSubmodule (Fin (n + 1))
-        A) (X i)).ι := by
-    rw [Scheme.Opens.range_ι, ← Scheme.Hom.coe_opensRange, 𝓘.opensRange_subschemeCover_map]
-  rw [← IsOpenImmersion.isoOfRangeEq_inv_fac _ _ hrange, Category.assoc,
+  rw [← pre.isoSpec_hom_fromSpec, Category.assoc,
     MorphismProperty.cancel_left_of_respectsIso (P := @Flat), ← Category.assoc,
-    𝓘.subschemeCover_map_subschemeι, Scheme.IdealSheafData.glueDataObjι_ι]
-  change Flat (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk (𝓘.ideal U))) ≫
-    (Proj.isAffineOpen_basicOpen _ (X i) (hX i) one_pos).fromSpec ≫ ProjSpace.π A n)
-  rw [fromSpec_eq, Category.assoc, ProjSpace.awayι_comp_π, ← Spec.map_comp, ← Spec.map_comp,
+    ← IsAffineOpen.SpecMap_appLE_fromSpec 𝓘.subschemeι affine pre le_rfl,
+    Scheme.Hom.appLE_eq_app, Category.assoc,
+    ← IsAffineOpen.SpecMap_appLE_fromSpec (ProjSpace.π A n) (isAffineOpen_top _) affine le_top,
+    IsAffineOpen.fromSpec_top, Scheme.isoSpec_Spec_inv, ← Spec.map_comp, ← Spec.map_comp,
     HasRingHomProperty.Spec_iff (P := @Flat)]
-  let e : HomogeneousLocalization.Away (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A)
-    (MvPolynomial.X i) ≃+*
-      Γ(Proj (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A), Proj.basicOpen _ (X i)) :=
-    (Proj.basicOpenIsoAway _ (X i) (hX i) one_pos).commRingCatIsoToRingEquiv
-  have he : (e : HomogeneousLocalization.Away (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A)
-    (MvPolynomial.X i) →+*
-      Γ(Proj (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A), Proj.basicOpen _ (X i))) =
-      (Proj.awayToSection (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A) (X i)).hom :=
-    Iso.commRingCatIsoToRingEquiv_toRingHom _
-  let G : Set (HomogeneousLocalization.Away (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A)
-    (MvPolynomial.X i)) :=
-    {x | ∃ y : HomogeneousLocalization.NumDenSameDeg (MvPolynomial.homogeneousSubmodule (Fin (n +
-      1)) A) (Submonoid.powers (X i)),
-      (y.num : MvPolynomial (Fin (n + 1)) A) ∈ p.I ∧ HomogeneousLocalization.mk y = x}
-  have hJ : 𝓘.ideal U = (Ideal.span G).map (e : HomogeneousLocalization.Away
-    (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A) (MvPolynomial.X i) →+*
-      Γ(Proj (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A), Proj.basicOpen _ (X i))) := by
-    rw [h𝓘 i, Ideal.map_span, he]
-    apply le_antisymm
-    · apply Ideal.span_mono
-      rintro s ⟨d, F, hF, hFI, rfl⟩
-      exact ⟨_, ⟨_, hFI, rfl⟩, rfl⟩
-    · rw [Ideal.span_le]
-      rintro s ⟨x, ⟨y, hy, rfl⟩, rfl⟩
-      obtain ⟨m, ⟨a, ha⟩, ⟨b, hb⟩, hb'⟩ := y
-      obtain ⟨k, rfl⟩ := (Submonoid.mem_powers_iff _ _).1 hb'
-      by_cases h0 : (X i : MvPolynomial (Fin (n + 1)) A) ^ k = 0
-      · have := HomogeneousLocalization.subsingleton (MvPolynomial.homogeneousSubmodule (Fin (n +
-          1)) A)
-          (x := Submonoid.powers (X i)) ⟨k, h0⟩
-        rw [Subsingleton.elim (HomogeneousLocalization.mk _) 0, map_zero]
-        exact Submodule.zero_mem _
-      obtain rfl : m = k := by
-        have := DirectSum.degree_eq_of_mem_mem _ hb (SetLike.pow_mem_graded k (hX i)) h0
-        simpa using this
-      exact Ideal.subset_span ⟨m, a, (mem_homogeneousSubmodule m a).mp ha, hy, rfl⟩
-  have hflat := HomogeneousLocalization.Away.flat_quotientMk_comp_of_forall_flat_piece
-    (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A) p.I
-    (fun a ha k => by rw [decompose_eq]; exact p.homogeneous a ha k)
-    (fun k => by have := p.projective_piece k; infer_instance) (X i) (hX i)
-  let eJ := Ideal.quotientEquiv (Ideal.span G) (𝓘.ideal U) e hJ
-  have key : (Ideal.Quotient.mk (𝓘.ideal U)).comp
-      ((Proj.awayToSection (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A) (X i)).hom.comp
-        (algebraMap A (HomogeneousLocalization.Away (MvPolynomial.homogeneousSubmodule (Fin (n +
-          1)) A) (X i)))) =
-      eJ.toRingHom.comp ((Ideal.Quotient.mk (Ideal.span G)).comp
-        ((HomogeneousLocalization.fromZeroRingHom _ (Submonoid.powers (X i))).comp
-          ((GradedRing.projZeroRingHom' (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A)).comp
-            (algebraMap A (MvPolynomial (Fin (n + 1)) A))))) := by
-    rw [← algebraMap_away_eq]
-    refine RingHom.ext fun r => ?_
-    simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-      RingHom.coe_coe]
-    rw [Ideal.quotientEquiv_mk]
-    rfl
-  exact (congrArg (fun φ => RingHom.Flat φ) key).mpr
-    (RingHom.Flat.comp hflat (RingHom.Flat.of_bijective eJ.bijective))
-end S_AlgebraicGeometry_HilbertFunctor_Point_flat_comp_of_ideal_basicOpen_eq_span
-end AlgebraicCurves.Hilbert.Proofs
-end ProofImplementation
+  change RingHom.Flat ((𝓘.subschemeι.app (U i)).hom.comp
+    (((ProjSpace.π A n).appLE ⊤ (U i) le_top).hom.comp (Scheme.ΓSpecIso (.of A)).inv.hom))
+  rw [coeff]
+  exact flat
+
+end AlgebraicGeometry.HilbertFunctor

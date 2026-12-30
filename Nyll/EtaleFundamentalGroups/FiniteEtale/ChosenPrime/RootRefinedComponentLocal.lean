@@ -18,8 +18,8 @@ generic component produced from the Tag prime can be refined back along the
 base fraction field without choosing a new component or a new normalization
 prime.
 
-The final endpoint combines the literal fraction-field tensor coordinate
-with `genericTensorRefineChosenComponentIntegralClosureLocalizationAlgEquiv`.
+Transport the prime once, along the composite equivalence of integral
+closures, and then localize at its inverse image.
 -/
 
 @[expose] public section
@@ -193,11 +193,11 @@ theorem exists_pointedRootRefinedComponent_localizationAlgEquiv
     finiteBaseFractionFieldTensorIntegralClosureLocalizationAlgEquiv
       (R := R) (C := C) (L := L) m q
   let eBase : K ≃ₐ[E] E :=
-    { toRingEquiv := eFrac.toRingEquiv
-      commutes' := by
+    AlgEquiv.ofCommutes eFrac.toRingEquiv
+      (by
         intro x
         change eFrac (eFrac.symm x) = x
-        exact eFrac.apply_symm_apply x }
+        exact eFrac.apply_symm_apply x)
   let qRoot := tensorAlongFieldEquivCollapseIdeal
     (M := M) eBase
   let : qRoot.IsMaximal :=
@@ -212,31 +212,15 @@ theorem exists_pointedRootRefinedComponent_localizationAlgEquiv
     tensorAlongFieldEquivCollapseComponentAlgEquiv
       (M := M) eBase
   let eQC : Pq ≃ₐ[C] M :=
-    { toRingEquiv := eQ.toRingEquiv
-      commutes' := by
+    AlgEquiv.ofCommutes eQ.toRingEquiv
+      (by
         intro c
         change eQ
             (algebraMap K Pq
               (algebraMap E K (algebraMap C E c))) =
           algebraMap E M (algebraMap C E c)
         rw [← IsScalarTower.algebraMap_apply E K Pq]
-        exact eQ.commutes (algebraMap C E c) }
-  let eCollapseIC := eQC.symm.mapIntegralClosure
-  let q₁ := q₀.map eCollapseIC.toRingEquiv
-  let : q₁.IsPrime := by
-    apply Ideal.map_isPrime_of_surjective eCollapseIC.surjective
-    intro x hx
-    have hx0 : x = 0 :=
-      eCollapseIC.injective (hx.trans eCollapseIC.map_zero.symm)
-    subst x
-    exact q₀.zero_mem
-  have hq₀comap : q₀ = q₁.comap eCollapseIC.toRingHom := by
-    symm
-    exact Ideal.comap_map_of_bijective
-      eCollapseIC.toRingEquiv eCollapseIC.bijective
-  let Ecollapse : Localization.AtPrime q₀ ≃ₐ[C]
-      Localization.AtPrime q₁ :=
-    Localization.localAlgEquiv q₀ q₁ eCollapseIC hq₀comap
+        exact eQ.commutes (algebraMap C E c))
   let n := genericTensorRefineChosenComponentIdeal
     (K₀ := K) (K₁ := E) (F := K) (L := L) m₀ qRoot
   let : n.IsMaximal :=
@@ -249,35 +233,11 @@ theorem exists_pointedRootRefinedComponent_localizationAlgEquiv
     genericTensorRefineChosenComponentIntegralClosureAlgEquiv
       (B := C) (K₀ := K) (K₁ := E) (F := K) (L := L)
       m₀ qRoot
-  let p := q₁.comap ErefIC.toRingHom
+  let e := ErefIC.trans eQC.mapIntegralClosure
+  let p := q₀.comap e.toRingHom
   let : p.IsPrime := inferInstance
-  let p' := genericTensorRefineChosenComponentIntegralClosurePrime
-    (B := C) (K₀ := K) (K₁ := E) (F := K) (L := L)
-    m₀ qRoot p
-  let : p'.IsPrime :=
-    genericTensorRefineChosenComponentIntegralClosurePrime_isPrime
-      (B := C) (K₀ := K) (K₁ := E) (F := K) (L := L)
-      m₀ qRoot p
-  let Erefine : Localization.AtPrime p ≃ₐ[C]
-      Localization.AtPrime p' :=
-    genericTensorRefineChosenComponentIntegralClosureLocalizationAlgEquiv
-      (B := C) (K₀ := K) (K₁ := E) (F := K) (L := L)
-      m₀ qRoot p
-  have hp' : p' = q₁ := by
-    change (q₁.comap ErefIC.toRingHom).map ErefIC.toRingHom = q₁
-    exact Ideal.map_comap_of_surjective
-      ErefIC.toRingHom ErefIC.surjective q₁
-  let Eprime : Localization.AtPrime p' ≃ₐ[C]
-      Localization.AtPrime q₁ := by
-    exact Localization.localAlgEquiv p' q₁ (AlgEquiv.refl :
-      integralClosure C Pq ≃ₐ[C] integralClosure C Pq) (by
-        change p' = q₁.comap (RingHom.id _)
-        rw [Ideal.comap_id]
-        exact hp')
-  let Etotal : Localization.AtPrime q ≃ₐ[C]
-      Localization.AtPrime p :=
-    (Efield.trans Ecollapse).trans (Erefine.trans Eprime).symm
-  exact ⟨⟨n, inferInstance⟩, ⟨⟨p, inferInstance⟩, ⟨Etotal⟩⟩⟩
+  let eLocal := Localization.localAlgEquiv p q₀ e rfl
+  exact ⟨⟨n, inferInstance⟩, ⟨⟨p, inferInstance⟩, ⟨Efield.trans eLocal.symm⟩⟩⟩
 
 end Kummer
 

@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_exists_finset_forall_pointEquiv_eq_coe_mem_ball_of_differentiableOn_appLE_of_isSeparated.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -17,250 +11,173 @@ public import Mathlib.Algebra.Module.ZLattice.Basic
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.FinsetNormAppLESubLtImpFalse
 
-/-!
-# exists finset forall point Equiv eq coe mem ball of differentiable On app LE of is
-Separated
+/-! # A finite coordinate test for membership in a ball
+
+Work on the torus itself. Compact induction separates the centre from
+the complement of the projected ball. Intersecting two tests requires
+only the intersection of their charts and the smaller of their radii.
 -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Schemes.Proofs
-namespace exists_finset_forall_pointEquiv_eq_coe_mem_ball_of_differentiableOn_appLE_of_isSeparated
-
-open CategoryTheory AlgebraicGeometry NeronModelInfra GoodReductionJacobian Topology
-
-open Filter
-
-namespace TorusNbhd
-
-/-- The complex value of a section at a complex point whose image lies in its open domain. -/
-noncomputable def val {G : Scheme.{0}} (p : Spec (CommRingCat.of ℂ) ⟶ G) (U : G.Opens) (h : ⊤ ≤ p
-  ⁻¹ᵁ U) (s : Γ(G, U)) : ℂ :=
-  (Scheme.ΓSpecIso (CommRingCat.of ℂ)).hom ((p.appLE U ⊤ h) s)
-
-theorem val_map {G : Scheme.{0}} (p : Spec (CommRingCat.of ℂ) ⟶ G) {U U' : G.Opens} (hle : U ≤ U')
-    (h : ⊤ ≤ p ⁻¹ᵁ U) (h' : ⊤ ≤ p ⁻¹ᵁ U') (s : Γ(G, U')) :
-    val p U h (G.presheaf.map (homOfLE hle).op s) = val p U' h' s := by
-  unfold val
-  congr 1
-  rw [← CommRingCat.comp_apply, Scheme.Hom.map_appLE]
-
-end TorusNbhd
-
-namespace TorusNbhd
-
-theorem top_le_preimage_iff {Y : Scheme.{0}} (q : Spec (CommRingCat.of ℂ) ⟶ Y) (U : Y.Opens) :
-    ⊤ ≤ q ⁻¹ᵁ U ↔ q.base (IsLocalRing.closedPoint ℂ) ∈ U := by
-  constructor
-  · intro h
-    exact h (Set.mem_univ (IsLocalRing.closedPoint ℂ))
-  · intro h p _
-    have hp : p = IsLocalRing.closedPoint ℂ := Subsingleton.elim _ _
-    subst hp
-    exact h
-
-theorem val_zero {G : Scheme.{0}} (p : Spec (CommRingCat.of ℂ) ⟶ G) (U : G.Opens) (h : ⊤ ≤ p ⁻¹ᵁ U)
-  :
-    val p U h 0 = 0 := by
-  unfold val; rw [map_zero, map_zero]
-
-end TorusNbhd
-end exists_finset_forall_pointEquiv_eq_coe_mem_ball_of_differentiableOn_appLE_of_isSeparated
-end AlgebraicCurves.Geometry.Schemes.Proofs
+open CategoryTheory NeronModelInfra GoodReductionJacobian Topology
 
 namespace AlgebraicGeometry
 
+section
+variable {G : Scheme.{0}} {f : G ⟶ Spec (.of ℂ)}
 
+private abbrev CPoint (f : G ⟶ Spec (.of ℂ)) :=
+  SchemeHomOver (𝟙 (Spec (.of ℂ))) f
 
-open _root_.AlgebraicCurves.Geometry.Schemes.Proofs in
-open exists_finset_forall_pointEquiv_eq_coe_mem_ball_of_differentiableOn_appLE_of_isSeparated in
-open CategoryTheory AlgebraicGeometry NeronModelInfra GoodReductionJacobian Topology in
-open Filter in
-open TorusNbhd in
+private structure CoordinateTest (x : CPoint f) where
+  chart : G.Opens
+  center : ⊤ ≤ x.val ⁻¹ᵁ chart
+  sections : Finset (Γ(G, chart))
+  radius : ℝ
+  pos : 0 < radius
+
+private noncomputable def readSection (x : CPoint f) {U : G.Opens} (h : ⊤ ≤ x.val ⁻¹ᵁ U)
+    (s : Γ(G, U)) : ℂ := (Scheme.ΓSpecIso (.of ℂ)).hom ((x.val.appLE U ⊤ h) s)
+
+private def accepts {x : CPoint f} (T : CoordinateTest x) (y : CPoint f) : Prop :=
+  ∃ h : ⊤ ≤ y.val ⁻¹ᵁ T.chart, ∀ s ∈ T.sections,
+    ‖readSection y h s - readSection x T.center s‖ < T.radius
+
+private theorem combineTests {x : CPoint f} (L R : CoordinateTest x) :
+    ∃ T : CoordinateTest x, ∀ y, accepts T y → accepts L y ∧ accepts R y := by
+  classical
+  let W := L.chart ⊓ R.chart
+  let res (T : CoordinateTest x) (i : W ≤ T.chart) :=
+    G.presheaf.map (homOfLE i).op
+  let fs := L.sections.image (res L inf_le_left) ∪ R.sections.image (res R inf_le_right)
+  have hx : ⊤ ≤ x.val ⁻¹ᵁ W := by
+    dsimp only [W]
+    rw [Scheme.Hom.preimage_inf]
+    exact le_inf L.center R.center
+  let T : CoordinateTest x := ⟨W, hx, fs, min L.radius R.radius, lt_min L.pos R.pos⟩
+  refine ⟨T, fun y hy => ?_⟩
+  obtain ⟨mem, close⟩ := hy
+  have one (A : CoordinateTest x) (i : W ≤ A.chart) (le : T.radius ≤ A.radius)
+      (sub : A.sections.image (res A i) ⊆ fs) : accepts A y := by
+    have h := mem.trans (y.val.preimage_mono i)
+    refine ⟨h, fun s hs => ?_⟩
+    have eq (p : CPoint f) (j : ⊤ ≤ p.val ⁻¹ᵁ W) (k : ⊤ ≤ p.val ⁻¹ᵁ A.chart) :
+        readSection p j (res A i s) = readSection p k s := by
+      dsimp only [readSection, res]
+      congr 1
+      rw [← CommRingCat.comp_apply, Scheme.Hom.map_appLE]
+    rw [← eq y mem h, ← eq x hx A.center]
+    exact lt_of_lt_of_le (close _ (sub (Finset.mem_image_of_mem _ hs))) le
+  exact ⟨one L inf_le_left (min_le_left _ _) Finset.subset_union_left,
+    one R inf_le_right (min_le_right _ _) Finset.subset_union_right⟩
+
+end
+
 theorem exists_finset_forall_pointEquiv_eq_coe_mem_ball_of_differentiableOn_appLE_of_isSeparated
     {G : Scheme.{0}} {f : G ⟶ Spec (CommRingCat.of ℂ)} [IsSeparated f] {g : ℕ}
     (Λ : Submodule ℤ (Fin g → ℂ))
     (e : SchemeHomOver (𝟙 (Spec (CommRingCat.of ℂ))) f ≃ ((Fin g → ℂ) ⧸ Λ.toAddSubgroup))
     (hL1 : ∃ b₀ : Module.Basis (Fin (2 * g)) ℝ (Fin g → ℂ), Λ = Submodule.span ℤ (Set.range b₀))
     (hAN : ∀ (U : G.Opens) (φ : Γ(G, U)),
-      IsOpen {v : Fin g → ℂ | ⊤ ≤ (e.symm (v : (Fin g → ℂ) ⧸ Λ.toAddSubgroup)).1 ⁻¹ᵁ U} ∧
+      IsOpen {v : Fin g → ℂ | ⊤ ≤ (e.symm (v : (Fin g → ℂ) ⧸ Λ.toAddSubgroup)).val ⁻¹ᵁ U} ∧
       ∃ F : (Fin g → ℂ) → ℂ,
-        DifferentiableOn ℂ F {v : Fin g → ℂ | ⊤ ≤ (e.symm (v : (Fin g → ℂ) ⧸ Λ.toAddSubgroup)).1
+        DifferentiableOn ℂ F {v : Fin g → ℂ | ⊤ ≤ (e.symm (v : (Fin g → ℂ) ⧸ Λ.toAddSubgroup)).val
           ⁻¹ᵁ U} ∧
-        ∀ (v : Fin g → ℂ) (h : ⊤ ≤ (e.symm (v : (Fin g → ℂ) ⧸ Λ.toAddSubgroup)).1 ⁻¹ᵁ U),
+        ∀ (v : Fin g → ℂ) (h : ⊤ ≤ (e.symm (v : (Fin g → ℂ) ⧸ Λ.toAddSubgroup)).val ⁻¹ᵁ U),
           F v = (Scheme.ΓSpecIso (CommRingCat.of ℂ)).hom ((((e.symm (v : (Fin g → ℂ) ⧸
-            Λ.toAddSubgroup)).1.appLE U ⊤ h) φ))) :
+            Λ.toAddSubgroup)).val.appLE U ⊤ h) φ))) :
     ∀ (v₀ : Fin g → ℂ) (r : ℝ), 0 < r →
       ∃ (U : G.Opens) (fs : Finset (Γ(G, U))) (ε : ℝ) (h₀ : ⊤ ≤ (e.symm (v₀ : (Fin g → ℂ) ⧸
-        Λ.toAddSubgroup)).1 ⁻¹ᵁ U), 0 < ε ∧
-        ∀ (P : SchemeHomOver (𝟙 (Spec (CommRingCat.of ℂ))) f) (hP : ⊤ ≤ P.1 ⁻¹ᵁ U),
-          (∀ φ ∈ fs, ‖(Scheme.ΓSpecIso (CommRingCat.of ℂ)).hom ((P.1.appLE U ⊤ hP) φ) -
+        Λ.toAddSubgroup)).val ⁻¹ᵁ U), 0 < ε ∧
+        ∀ (P : SchemeHomOver (𝟙 (Spec (CommRingCat.of ℂ))) f) (hP : ⊤ ≤ P.val ⁻¹ᵁ U),
+          (∀ φ ∈ fs, ‖(Scheme.ΓSpecIso (CommRingCat.of ℂ)).hom ((P.val.appLE U ⊤ hP) φ) -
               (Scheme.ΓSpecIso (CommRingCat.of ℂ)).hom (((e.symm (v₀ : (Fin g → ℂ) ⧸
-                Λ.toAddSubgroup)).1.appLE U ⊤ h₀) φ)‖ < ε) →
+                Λ.toAddSubgroup)).val.appLE U ⊤ h₀) φ)‖ < ε) →
           ∃ w ∈ Metric.ball v₀ r, e P = (w : (Fin g → ℂ) ⧸ Λ.toAddSubgroup) := by
-  intro v₀ r hr
   classical
-  set π : (Fin g → ℂ) → SchemeHomOver (𝟙 (Spec (CommRingCat.of ℂ))) f := fun v => e.symm (v : ((Fin
-    g → ℂ) ⧸ Λ.toAddSubgroup)) with hπ
-  set 𝒮 : Set (Set (SchemeHomOver (𝟙 (Spec (CommRingCat.of ℂ))) f)) :=
-    {S | ∃ (U : G.Opens) (φ : Γ(G, U)) (c : ℂ) (ε : ℝ),
-      S = {P : SchemeHomOver (𝟙 (Spec (CommRingCat.of ℂ))) f | ∃ h : ⊤ ≤ P.1 ⁻¹ᵁ U, ‖val P.1 U h φ
-        - c‖ < ε}} with h𝒮
-  let τ : TopologicalSpace (SchemeHomOver (𝟙 (Spec (CommRingCat.of ℂ))) f) :=
-    TopologicalSpace.generateFrom 𝒮
-  have hbasic : ∀ (U : G.Opens) (φ : Γ(G, U)) (c : ℂ) (ε : ℝ),
-      IsOpen {P : SchemeHomOver (𝟙 (Spec (CommRingCat.of ℂ))) f | ∃ h : ⊤ ≤ P.1 ⁻¹ᵁ U, ‖val P.1 U h
-        φ - c‖ < ε} :=
-    fun U φ c ε => TopologicalSpace.GenerateOpen.basic _ ⟨U, φ, c, ε, rfl⟩
-  have hπc : Continuous π := by
-    refine continuous_generateFrom_iff.2 ?_
-    rintro S ⟨U, φ, c, ε, rfl⟩
-    obtain ⟨hDopen, F, hFd, hFval⟩ := hAN U φ
-    have hset : π ⁻¹' {P : SchemeHomOver (𝟙 (Spec (CommRingCat.of ℂ))) f | ∃ h : ⊤ ≤ P.1 ⁻¹ᵁ U,
-      ‖val P.1 U h φ - c‖ < ε} =
-        {v : Fin g → ℂ | ⊤ ≤ (e.symm (v : (Fin g → ℂ) ⧸ Λ.toAddSubgroup)).1 ⁻¹ᵁ U} ∩ F ⁻¹'
-          Metric.ball c ε := by
-      ext v
-      simp only [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_inter_iff, Metric.mem_ball,
-        dist_eq_norm, hπ]
-      constructor
-      · rintro ⟨h, hlt⟩
-        refine ⟨h, ?_⟩
-        rw [hFval v h]; exact hlt
-      · rintro ⟨h, hlt⟩
-        refine ⟨h, ?_⟩
-        rw [hFval v h] at hlt; exact hlt
-    rw [hset]
-    exact hFd.continuousOn.isOpen_inter_preimage hDopen Metric.isOpen_ball
-  have hē : Continuous (fun t : ((Fin g → ℂ) ⧸ Λ.toAddSubgroup) => e.symm t) := by
-    rw [(QuotientAddGroup.isQuotientMap_mk (Λ.toAddSubgroup)).continuous_iff]
-    exact hπc
-  obtain ⟨b₀, hb₀⟩ := hL1
-  have : CompactSpace ((Fin g → ℂ) ⧸ Λ.toAddSubgroup) := by
-    have hbdd : Bornology.IsBounded (ZSpan.fundamentalDomain b₀) :=
-      ZSpan.fundamentalDomain_isBounded b₀
-    have hK : IsCompact (closure (ZSpan.fundamentalDomain b₀)) := hbdd.isCompact_closure
-    have himg : IsCompact ((QuotientAddGroup.mk : (Fin g → ℂ) → ((Fin g → ℂ) ⧸ Λ.toAddSubgroup)) ''
-      closure (ZSpan.fundamentalDomain b₀)) :=
-      hK.image continuous_quot_mk
-    refine ⟨?_⟩
-    refine himg.of_isClosed_subset isClosed_univ ?_
-    intro t _
-    induction t using QuotientAddGroup.induction_on with
-    | H v =>
-      refine ⟨ZSpan.fract b₀ v, subset_closure (ZSpan.fract_mem_fundamentalDomain b₀ v), ?_⟩
-      rw [QuotientAddGroup.eq_iff_sub_mem]
-      have : ZSpan.fract b₀ v - v = -((ZSpan.floor b₀ v : Fin g → ℂ)) := by
-        rw [ZSpan.fract_apply]; abel
-      rw [this]
-      refine neg_mem ?_
-      show ((ZSpan.floor b₀ v : Submodule.span ℤ (Set.range b₀)) : Fin g → ℂ) ∈ Λ.toAddSubgroup
-      rw [hb₀]
-      exact (ZSpan.floor b₀ v).2
-  have : T2Space (SchemeHomOver (𝟙 (Spec (CommRingCat.of ℂ))) f) := by
-    refine ⟨fun x y hxy => ?_⟩
-    obtain ⟨U, V, hx, hy, fsU, fsV, ε, hε, hsep⟩ :=
-      AlgebraicGeometry.exists_finset_forall_norm_appLE_sub_lt_imp_false_of_ne_of_isSeparated x y
-      hxy
-    set Ox : Set (SchemeHomOver (𝟙 (Spec (CommRingCat.of ℂ))) f) :=
-      {P : SchemeHomOver (𝟙 (Spec (CommRingCat.of ℂ))) f | ∃ h : ⊤ ≤ P.1 ⁻¹ᵁ U, ∀ φ ∈ fsU, ‖val P.1
-        U h φ - val x.1 U hx φ‖ < ε} with hOx
-    set Oy : Set (SchemeHomOver (𝟙 (Spec (CommRingCat.of ℂ))) f) :=
-      {P : SchemeHomOver (𝟙 (Spec (CommRingCat.of ℂ))) f | ∃ h : ⊤ ≤ P.1 ⁻¹ᵁ V, ∀ ψ ∈ fsV, ‖val P.1
-        V h ψ - val y.1 V hy ψ‖ < ε} with hOy
-    have hopen : ∀ (W : G.Opens) (fs : Finset (Γ(G, W))) (cf : Γ(G, W) → ℂ),
-        IsOpen {P : SchemeHomOver (𝟙 (Spec (CommRingCat.of ℂ))) f | ∃ h : ⊤ ≤ P.1 ⁻¹ᵁ W, ∀ φ ∈ fs,
-          ‖val P.1 W h φ - cf φ‖ < ε} := by
-      intro W fs cf
-      have : {P : SchemeHomOver (𝟙 (Spec (CommRingCat.of ℂ))) f | ∃ h : ⊤ ≤ P.1 ⁻¹ᵁ W, ∀ φ ∈ fs,
-        ‖val P.1 W h φ - cf φ‖ < ε} =
-          {P : SchemeHomOver (𝟙 (Spec (CommRingCat.of ℂ))) f | ∃ h : ⊤ ≤ P.1 ⁻¹ᵁ W, ‖val P.1 W h 0
-            - 0‖ < 1} ∩
-            ⋂ φ ∈ fs, {P : SchemeHomOver (𝟙 (Spec (CommRingCat.of ℂ))) f | ∃ h : ⊤ ≤ P.1 ⁻¹ᵁ W,
-              ‖val P.1 W h φ - cf φ‖ < ε} := by
-        ext P
-        simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_iInter]
+  intro v₀ r hr
+  let Q := (Fin g → ℂ) ⧸ Λ.toAddSubgroup
+  let q : (Fin g → ℂ) → Q := QuotientAddGroup.mk
+  let x := e.symm (q v₀)
+  let W := q '' Metric.ball v₀ r
+  have compact : IsCompact (Wᶜ) := by
+    obtain ⟨b, hb⟩ := hL1
+    have : DiscreteTopology Λ := by rw [hb]; infer_instance
+    have : IsZLattice ℝ Λ := by subst Λ; infer_instance
+    have cov : Set.range q = Set.univ :=
+      Set.range_eq_univ.mpr (QuotientAddGroup.isQuotientMap_mk Λ.toAddSubgroup).surjective
+    have all := IsZLattice.isCompact_range_of_periodic Λ q continuous_quot_mk
+      (fun z w hw => QuotientAddGroup.eq_iff_sub_mem.mpr (by
+        rw [add_sub_cancel_left]
+        exact hw))
+    rw [cov] at all
+    exact all.of_isClosed_subset
+      (IsOpen.isClosed_compl (QuotientAddGroup.isOpenMap_coe _ Metric.isOpen_ball))
+      (Set.subset_univ _)
+  have op {y : CPoint f} (T : CoordinateTest y) :
+      IsOpen {a : Q | accepts T (e.symm a)} := by
+    rw [← (QuotientAddGroup.isQuotientMap_mk Λ.toAddSubgroup).isOpen_preimage]
+    let D := {v : Fin g → ℂ | ⊤ ≤ (e.symm (q v)).val ⁻¹ᵁ T.chart}
+    let O := fun s : Γ(G, T.chart) => {v : Fin g → ℂ |
+      ∃ h : ⊤ ≤ (e.symm (q v)).val ⁻¹ᵁ T.chart,
+        ‖readSection (e.symm (q v)) h s - readSection y T.center s‖ < T.radius}
+    have openO (s : Γ(G, T.chart)) : IsOpen (O s) := by
+      obtain ⟨od, F, diff, val⟩ := hAN T.chart s
+      have eq : O s = D ∩ F ⁻¹' Metric.ball (readSection y T.center s) T.radius := by
+        ext v
+        change _ ↔ _ ∧ dist (F v) _ < T.radius
+        rw [dist_eq_norm]
         constructor
-        · rintro ⟨h, hall⟩
-          exact ⟨⟨h,
-            by rw [val_zero, sub_zero, norm_zero]; exact one_pos⟩, fun φ hφ => ⟨h, hall φ hφ⟩⟩
-        · rintro ⟨⟨h, -⟩, hall⟩
-          exact ⟨h, fun φ hφ => by obtain ⟨h', hh'⟩ := hall φ hφ; exact hh'⟩
-      rw [this]
-      exact (hbasic W 0 0 1).inter (isOpen_biInter_finset fun φ _ => hbasic W φ (cf φ) ε)
-    refine ⟨Ox, Oy, hopen U fsU (fun φ => val x.1 U hx φ), hopen V fsV (fun ψ => val y.1 V hy ψ),
-      ?_, ?_, ?_⟩
-    · exact ⟨hx, fun φ _ => by rw [sub_self, norm_zero]; exact hε⟩
-    · exact ⟨hy, fun ψ _ => by rw [sub_self, norm_zero]; exact hε⟩
-    · rw [Set.disjoint_left]
-      rintro P ⟨hPU, hPU'⟩ ⟨hPV, hPV'⟩
-      exact hsep P hPU hPV hPU' hPV'
-  have hopenmap : IsOpenMap (fun t : ((Fin g → ℂ) ⧸ Λ.toAddSubgroup) => e.symm t) :=
-    (Continuous.homeoOfEquivCompactToT2 (f := e.symm) hē).isOpenMap
-  set W : Set (SchemeHomOver (𝟙 (Spec (CommRingCat.of ℂ))) f) :=
-    (fun t : ((Fin g → ℂ) ⧸ Λ.toAddSubgroup) => e.symm t) '' ((QuotientAddGroup.mk : (Fin g → ℂ) →
-      ((Fin g → ℂ) ⧸ Λ.toAddSubgroup)) '' Metric.ball v₀ r) with hW
-  have hWopen : IsOpen W := hopenmap _ (QuotientAddGroup.isOpenMap_coe _ Metric.isOpen_ball)
-  have hx0W : π v₀ ∈ W := ⟨(v₀ : ((Fin g → ℂ) ⧸ Λ.toAddSubgroup)), ⟨v₀, Metric.mem_ball_self hr,
-    rfl⟩, rfl⟩
-  have hbasis := TopologicalSpace.isTopologicalBasis_of_subbasis (t := τ) (s := 𝒮) rfl
-  obtain ⟨Wb, ⟨Fam, ⟨hFfin, hFsub⟩, rfl⟩, hx0, hWb⟩ := hbasis.exists_subset_of_mem_open hx0W hWopen
-  have : Fintype ↑Fam := hFfin.fintype
-  have hdata : ∀ S : ↑Fam, ∃ (U : G.Opens) (φ : Γ(G, U)) (c : ℂ) (ε : ℝ),
-      (S.1 : Set (SchemeHomOver (𝟙 (Spec (CommRingCat.of ℂ))) f)) = {P : SchemeHomOver (𝟙 (Spec
-        (CommRingCat.of ℂ))) f | ∃ h : ⊤ ≤ P.1 ⁻¹ᵁ U, ‖val P.1 U h φ - c‖ < ε} := fun S => hFsub S.2
-  choose Uo φo co εo hSo using hdata
-  have hx0S : ∀ S : ↑Fam, ∃ h : ⊤ ≤ (π v₀).1 ⁻¹ᵁ Uo S, ‖val (π v₀).1 (Uo S) h (φo S) - co S‖ < εo S
-    := by
-    intro S
-    have : π v₀ ∈ (S.1 : Set (SchemeHomOver (𝟙 (Spec (CommRingCat.of ℂ))) f)) := hx0 S.1 S.2
-    rw [hSo S] at this
-    exact this
-  set U : G.Opens := Finset.univ.inf Uo with hU
-  have hUle : ∀ S : ↑Fam, U ≤ Uo S := fun S => Finset.inf_le (Finset.mem_univ S)
-  have hmemU : ∀ (q : Spec (CommRingCat.of ℂ) ⟶ G), (∀ S : ↑Fam, ⊤ ≤ q ⁻¹ᵁ Uo S) → ⊤ ≤ q ⁻¹ᵁ U := by
-    intro q hq
-    rw [top_le_preimage_iff]
-    change q.base (IsLocalRing.closedPoint ℂ) ∈ ((Finset.univ.inf Uo : G.Opens) : Set G)
-    rw [TopologicalSpace.Opens.coe_finset_inf, Finset.inf_set_eq_iInter]
-    simp only [Set.mem_iInter, Function.comp_apply]
-    intro S _
-    exact (top_le_preimage_iff q (Uo S)).1 (hq S)
-  have h₀ : ⊤ ≤ (e.symm (v₀ : (Fin g → ℂ) ⧸ Λ.toAddSubgroup)).1 ⁻¹ᵁ U := hmemU _ fun S => (hx0S S).1
-  set res : (S : ↑Fam) → Γ(G, U) := fun S => G.presheaf.map (homOfLE (hUle S)).op (φo S) with hres
-  set fs : Finset (Γ(G, U)) := Finset.univ.image res with hfs
-  set δ : ↑Fam → ℝ := fun S => εo S - ‖val (π v₀).1 (Uo S) (hx0S S).1 (φo S) - co S‖ with hδ
-  have hδpos : ∀ S, 0 < δ S := fun S => by have := (hx0S S).2; simp only [hδ]; linarith
-  obtain ⟨ε, hεpos, hεle⟩ : ∃ ε : ℝ, 0 < ε ∧ ∀ S : ↑Fam, ε ≤ δ S := by
-    by_cases hne : Nonempty ↑Fam
-    · obtain ⟨S₀, hS₀⟩ := Finite.exists_min δ
-      exact ⟨δ S₀, hδpos S₀, hS₀⟩
-    · exact ⟨1, one_pos, fun S => (hne ⟨S⟩).elim⟩
-  refine ⟨U, fs, ε, h₀, hεpos, ?_⟩
-  intro P hP hclose
-  have hPS : ∀ S : ↑Fam, P ∈ (S.1 : Set (SchemeHomOver (𝟙 (Spec (CommRingCat.of ℂ))) f)) := by
-    intro S
-    rw [hSo S]
-    have hPU : ⊤ ≤ P.1 ⁻¹ᵁ Uo S := by
-      rw [top_le_preimage_iff]; exact hUle S ((top_le_preimage_iff _ _).1 hP)
-    refine ⟨hPU, ?_⟩
-    have h1' := hclose (res S) (Finset.mem_image_of_mem _ (Finset.mem_univ S))
-    have h1 : ‖val P.1 U hP (G.presheaf.map (homOfLE (hUle S)).op (φo S)) -
-        val (e.symm (v₀ : (Fin g → ℂ) ⧸ Λ.toAddSubgroup)).1 U h₀ (G.presheaf.map (homOfLE (hUle
-          S)).op (φo S))‖ < ε := h1'
-    rw [val_map P.1 (hUle S) hP hPU, val_map _ (hUle S) h₀ (hx0S S).1] at h1
-    have h2 := hεle S
-    simp only [hδ] at h2
-    calc ‖val P.1 (Uo S) hPU (φo S) - co S‖
-        ≤ ‖val P.1 (Uo S) hPU (φo S) - val (e.symm (v₀ : (Fin g → ℂ) ⧸ Λ.toAddSubgroup)).1 (Uo S)
-          (hx0S S).1 (φo S)‖ +
-          ‖val (e.symm (v₀ : (Fin g → ℂ) ⧸ Λ.toAddSubgroup)).1 (Uo S) (hx0S S).1 (φo S) - co S‖ :=
-            norm_sub_le_norm_sub_add_norm_sub _ _ _
-      _ < εo S := by linarith
-  have hPW : P ∈ W := hWb (Set.mem_sInter.2 fun S hS => hPS ⟨S, hS⟩)
-  obtain ⟨t, ⟨w, hw, rfl⟩, hPt⟩ := hPW
-  exact ⟨w, hw, by rw [← hPt, Equiv.apply_symm_apply]⟩
+        · rintro ⟨h, close⟩
+          exact ⟨h, by rw [val v h]; exact close⟩
+        · rintro ⟨h, close⟩
+          rw [val v h] at close
+          exact ⟨h, close⟩
+      rw [eq]
+      exact diff.continuousOn.isOpen_inter_preimage od Metric.isOpen_ball
+    have eq : q ⁻¹' {a : Q | accepts T (e.symm a)} =
+        D ∩ ⋂ s ∈ T.sections, O s := by
+      ext v
+      constructor
+      · rintro ⟨h, close⟩
+        exact ⟨h, Set.mem_iInter₂.mpr fun s hs => ⟨h, close s hs⟩⟩
+      · rintro ⟨h, close⟩
+        refine ⟨h, fun s hs => ?_⟩
+        obtain ⟨_, bound⟩ := Set.mem_iInter₂.mp close s hs
+        exact bound
+    rw [eq]
+    exact (hAN T.chart 0).1.inter (isOpen_biInter_finset fun s _ => openO s)
+  let avoids := fun S : Set Q => ∃ T : CoordinateTest x, ∀ a ∈ S, ¬ accepts T (e.symm a)
+  have separate : avoids (Wᶜ) := by
+    refine compact.induction_on (p := avoids) ?_ ?_ ?_ ?_
+    · exact ⟨⟨⊤, by rw [Scheme.Hom.preimage_top], ∅, 1, zero_lt_one⟩,
+        fun _ h => h.elim⟩
+    · rintro _ _ sub ⟨T, h⟩
+      exact ⟨T, fun a ha => h a (sub ha)⟩
+    · rintro _ _ ⟨L, hl⟩ ⟨R, hr'⟩
+      obtain ⟨T, h⟩ := combineTests L R
+      exact ⟨T, fun a ha close => ha.elim
+        (fun m => hl a m (h _ close).1) (fun m => hr' a m (h _ close).2)⟩
+    · intro a ha
+      have ne : x ≠ e.symm a := fun h =>
+        ha ⟨v₀, Metric.mem_ball_self hr, e.symm.injective h⟩
+      obtain ⟨U, V, hx, hy, A, B, δ, pos, dis⟩ :=
+        exists_finset_forall_norm_appLE_sub_lt_imp_false_of_ne_of_isSeparated x (e.symm a) ne
+      let T : CoordinateTest (e.symm a) := ⟨V, hy, B, δ, pos⟩
+      have mem : accepts T (e.symm a) :=
+        ⟨hy, fun _ _ => by rw [sub_self, norm_zero]; exact pos⟩
+      refine ⟨_, mem_nhdsWithin_of_mem_nhds ((op T).mem_nhds mem), ⟨U, hx, A, δ, pos⟩, ?_⟩
+      rintro b ⟨j, hj⟩ ⟨i, hi⟩
+      exact dis (e.symm b) i j hi hj
+  obtain ⟨T, out⟩ := separate
+  refine ⟨T.chart, T.sections, T.radius, T.center, T.pos, fun P h close => ?_⟩
+  have hit : e P ∈ W := by
+    by_contra far
+    apply out (e P) far
+    rw [Equiv.symm_apply_apply]
+    exact ⟨h, close⟩
+  obtain ⟨w, hw, eq⟩ := hit
+  exact ⟨w, hw, eq.symm⟩
+
 end AlgebraicGeometry
-end ProofImplementation

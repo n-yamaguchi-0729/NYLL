@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -55,8 +55,8 @@ theorem nativeRationalDiagonalMiddleClass_frobeniusComponentGraph_degree
     (Z : irreducibleComponents Y)
     (hZ : Scheme.irreducibleComponentsIsoEquiv
       (inverseArithmeticFrobeniusPowerIso k K X m) Z = Z) :
-    let C := (Y).reducedIrreducibleComponent Z.1 Z.2
-    let d := (Y).reducedIrreducibleComponentι Z.1 Z.2 ≫ g
+    let C := (Y).reducedIrreducibleComponent Z.val Z.property
+    let d := (Y).reducedIrreducibleComponentι Z.val Z.property ≫ g
     let v := Scheme.constantBaseChangeFrobeniusFixedComponent k K X m Z hZ
     let hv := Scheme.constantBaseChangeFrobeniusFixedComponent_toBase k K X m Z hZ
     let _ : IsProper d := reducedIrreducibleComponent_isProper g Z
@@ -80,9 +80,8 @@ theorem nativeRationalDiagonalMiddleClass_frobeniusComponentGraph_degree
       k K X m Z hZ
   have ha : rationalEllAdicCohomologyPullback ℓ v 2 (e.symm 1) =
       (Fintype.card k ^ m) • e.symm 1 := by
-    have h := LinearMap.congr_fun
-      (nativeFrobeniusFixedComponentH2 k K X ℓ hℓ m Z hZ) (e.symm 1)
-    simpa only [LinearMap.smul_apply, one_apply_eq_self] using h
+    simpa only [LinearMap.smul_apply, one_apply_eq_self] using
+      LinearMap.congr_fun (nativeFrobeniusFixedComponentH2 k K X ℓ hℓ m Z hZ) (e.symm 1)
   have h := M.nativeRationalDiagonalMiddleClass_graph_degree ℓ hℓ v hv hI
   change e (rationalEllAdicCohomologyPullback ℓ (graphOver d v hv) 2
       (M.nativeRationalDiagonalMiddleClass ℓ hℓ)) =
@@ -90,7 +89,6 @@ theorem nativeRationalDiagonalMiddleClass_frobeniusComponentGraph_degree
       e (rationalEllAdicCohomologyPullback ℓ v 2 (e.symm 1)) - 1 at h
   rw [hcount, Int.cast_natCast, ha, map_nsmul, LinearEquiv.apply_symm_apply,
     nsmul_eq_mul, mul_one, Nat.cast_pow] at h
-  rw [h]
-  ring
+  exact h.trans (sub_right_comm _ _ _)
 
 end AlgebraicGeometry.SmoothProperCurve

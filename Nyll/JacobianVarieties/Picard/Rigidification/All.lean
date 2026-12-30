@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -9,14 +9,10 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 public import Nyll.JacobianVarieties.Picard.Rigidification.IsAffineOpenInvertibleSectionIdealInvertiblePullbackSectionTwist
 public import Nyll.JacobianVarieties.Picard.Rigidification.PoincareRigidifiedNormBaseChange
 public import Nyll.JacobianVarieties.Picard.Rigidification.PoincareRigidifiedPullbackComposition
-public import Nyll.JacobianVarieties.Picard.Rigidification.RigidifiedBundleClosedImmersionChartIffAffineOpens
 public import Nyll.JacobianVarieties.Picard.Rigidification.RigidifiedBundleClosedImmersionFinitePresentationIff
 public import Nyll.JacobianVarieties.Picard.Rigidification.RigidifiedBundleClosedImmersionIff
-public import Nyll.JacobianVarieties.Picard.Rigidification.RigidifiedBundleClosedImmersionLfpChartIff
-public import Nyll.JacobianVarieties.Picard.Rigidification.RigidifiedBundleClosedImmersionLfpChartIffAffineOpens
-public import Nyll.JacobianVarieties.Picard.Rigidification.RigidifiedBundleClosedImmersionLfpIff
 public import Nyll.JacobianVarieties.Picard.Rigidification.RigidifiedBundleClosedImmersionPullbackIsoUnitIff
-public import Nyll.JacobianVarieties.Picard.Rigidification.RigidifiedBundleDescent
+public import Nyll.AlgebraicCurves.Geometry.Picard.Rigidification.RigidifiedBundleDescentFiniteFaithfullyFlat
 public import Nyll.JacobianVarieties.Picard.Rigidification.RigidifiedBundleFgSubalgebraPullbackProdStrModel
 public import Nyll.JacobianVarieties.Picard.Rigidification.RigidifiedBundleIsoUnitIffOpenCover
 public import Nyll.JacobianVarieties.Picard.Rigidification.RigidifiedBundleIsoUnitLocIsoOnBaseUnitFaces

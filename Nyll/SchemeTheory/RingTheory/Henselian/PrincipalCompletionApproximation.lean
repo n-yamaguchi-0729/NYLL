@@ -57,7 +57,7 @@ theorem exists_principal_completion_approximation_of_strictStandard_data
   let κ : D →ₐ[R] ResidueField R :=
     ((Ideal.Quotient.factorₐ R ((maximalIdeal R).span_singleton_le_iff_mem.mpr hπ)).comp
       (AdicCompletion.evalOneₐ (Ideal.span {π}))).comp β
-  have : (RingHom.ker κ).IsPrime := RingHom.ker_isPrime κ
+  have : (RingHom.ker κ.toRingHom).IsPrime := RingHom.ker_isPrime κ.toRingHom
   obtain ⟨δ, hδ⟩ := exists_algHom_lift_of_isSmoothAt D κ
   refine ⟨δ.comp α, fun x => ?_⟩
   change algebraMap R (ResidueField R) (δ (α x)) = _

@@ -45,24 +45,24 @@ theorem exists_isIso_baseChangeProjection
   have : LocallyOfFinitePresentation i := hfp
   have hcompat : c.π ≫ t = (Functor.const _).map (𝟙 c.pt ≫ i) := by
     ext J
-    change c.π.app J ≫ pullback.snd J.unop.1.subschemeι g = 𝟙 c.pt ≫ i
+    change c.π.app J ≫ pullback.snd J.unop.val.subschemeι g = 𝟙 c.pt ≫ i
     rw [Category.id_comp]
     exact finiteSubschemeBaseChangeCone_projection_snd I g J
   obtain ⟨J, a, ha, hai⟩ :=
     Scheme.exists_π_app_comp_eq_of_locallyOfFinitePresentation
       D t i c (finiteSubschemeBaseChangeConeIsLimit I g) (𝟙 c.pt) hcompat
-  have hJclosed : IsClosedImmersion (pullback.snd J.unop.1.subschemeι g) :=
+  have hJclosed : IsClosedImmersion (pullback.snd J.unop.val.subschemeι g) :=
     MorphismProperty.IsStableUnderBaseChange.of_isPullback (P := @IsClosedImmersion.{u})
       (self := IsClosedImmersion.isStableUnderBaseChange)
-      (IsPullback.of_hasPullback J.unop.1.subschemeι g) inferInstance
+      (IsPullback.of_hasPullback J.unop.val.subschemeι g) inferInstance
   have hright : a ≫ c.π.app J = 𝟙 (D.obj J) := by
-    apply (cancel_mono (pullback.snd J.unop.1.subschemeι g)).mp
-    have hp : c.π.app J ≫ pullback.snd J.unop.1.subschemeι g = i :=
+    apply (cancel_mono (pullback.snd J.unop.val.subschemeι g)).mp
+    have hp : c.π.app J ≫ pullback.snd J.unop.val.subschemeι g = i :=
       finiteSubschemeBaseChangeCone_projection_snd I g J
-    have hai' : a ≫ i = pullback.snd J.unop.1.subschemeι g := hai
-    exact (Category.assoc a (c.π.app J) (pullback.snd J.unop.1.subschemeι g)).trans
+    have hai' : a ≫ i = pullback.snd J.unop.val.subschemeι g := hai
+    exact (Category.assoc a (c.π.app J) (pullback.snd J.unop.val.subschemeι g)).trans
       ((congrArg (fun z : c.pt ⟶ Y => a ≫ z) hp).trans
-        (hai'.trans (Category.id_comp (pullback.snd J.unop.1.subschemeι g)).symm))
+        (hai'.trans (Category.id_comp (pullback.snd J.unop.val.subschemeι g)).symm))
   exact ⟨J, ⟨⟨a, ha, hright⟩⟩⟩
 
 end AlgebraicGeometry.Scheme.IdealSheafData

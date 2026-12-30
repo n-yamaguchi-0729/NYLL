@@ -51,14 +51,14 @@ theorem IsHorizontalOver.exists_etaleStrictChart_mappedQuotientIdealInertia_copr
     (D : EffectiveCartierDivisor X) (structural : X ⟶ S)
     (hHorizontal : D.IsHorizontalOver structural)
     [CharZero (S.residueField (genericPoint S))]
-    {x : X} (hNC : D.1.IsNormalCrossingsAt x)
+    {x : X} (hNC : D.val.IsNormalCrossingsAt x)
     (p : ℕ) [CharP (X.residueField x) p] (hp : p.Prime) :
     ∃ (U : Scheme.{u}) (f : U ⟶ X) (u : U),
-      Etale f ∧ f u = x ∧ (D.1.comap f).IsStrictNormalCrossings ∧
-        (D.1.comap f).HasCharacteristicZeroBranchesAt u ∧
+      Etale f ∧ f u = x ∧ (D.val.comap f).IsStrictNormalCrossings ∧
+        (D.val.comap f).HasCharacteristicZeroBranchesAt u ∧
         ∀ (q : Ideal (U.presheaf.stalk u)) (_hqPrime : q.IsPrime)
           (_hqheight : q.height = 1)
-          (_hIq : (D.1.comap f).stalkIdeal u ≤ q),
+          (_hIq : (D.val.comap f).stalkIdeal u ≤ q),
           let A := U.presheaf.stalk u
           ∃ P : AlgebraicGeometry.Spec A,
             q < P.asIdeal ∧ P.asIdeal.height = 2 ∧
@@ -70,13 +70,13 @@ theorem IsHorizontalOver.exists_etaleStrictChart_mappedQuotientIdealInertia_copr
                 (hVregular : IsRegularRing V)
                 (hVnormal : IsIntegrallyClosed V)
                 (hboundary :
-                  ((D.1.comap f).stalkIdeal u).map (algebraMap A V) =
+                  ((D.val.comap f).stalkIdeal u).map (algebraMap A V) =
                     Ideal.span {boundaryProduct t r})
                 (hLocalNC : IsSplitStrictNormalCrossingsAt
                   (boundaryProduct t r) t r)
-                (_hbranch : branch.1 < r)
+                (_hbranch : branch.val < r)
                 (_hqV : qV = Ideal.span {t branch})
-                (_hlocalizedCharZero : ∀ j : Fin 2, j.1 < r →
+                (_hlocalizedCharZero : ∀ j : Fin 2, j.val < r →
                   CharZero (V ⧸ Ideal.span {t j}))
                 (_hpV : CharP (V ⧸ maximalIdeal V) p),
                   letI : IsDomain V := hVdomain
@@ -95,19 +95,19 @@ theorem IsHorizontalOver.exists_etaleStrictChart_mappedQuotientIdealInertia_copr
                       (Submonoid.powers_le.mpr
                         (mem_nonZeroDivisors_iff_ne_zero.mpr hboundary_ne))
                   let c := IdealSheafData.boundaryAwayToSupportComplement
-                    D.1 f u P t hboundary
-                  letI : Nonempty (D.1.comap f).supportComplement :=
+                    D.val f u P t hboundary
+                  letI : Nonempty (D.val.comap f).supportComplement :=
                     ⟨IdealSheafData.localizationAwayToSupportComplement
-                      (D.1.comap f) u P.asIdeal boundary hboundary
+                      (D.val.comap f) u P.asIdeal boundary hboundary
                         (genericPoint (Spec (.of Away)))⟩
-                  letI : Nonempty D.1.supportComplement :=
-                    ⟨IdealSheafData.comapSupportComplementTo D.1 f
+                  letI : Nonempty D.val.supportComplement :=
+                    ⟨IdealSheafData.comapSupportComplementTo D.val f
                       (Classical.choice
                         (inferInstance :
-                          Nonempty (D.1.comap f).supportComplement))⟩
-                  letI : IsIntegral D.1.supportComplement :=
-                    isIntegral_of_isOpenImmersion D.1.supportComplement.ι
-                  ∀ (W : FiniteEtale D.1.supportComplement)
+                          Nonempty (D.val.comap f).supportComplement))⟩
+                  letI : IsIntegral D.val.supportComplement :=
+                    isIntegral_of_isOpenImmersion D.val.supportComplement.ι
+                  ∀ (W : FiniteEtale D.val.supportComplement)
                     (_hW : IsGalois W),
                     let s := genericPoint (Spec (.of Away))
                     let Omega := AlgebraicClosure
@@ -211,20 +211,20 @@ theorem IsHorizontalOver.exists_etaleStrictChart_mappedQuotientIdealInertia_copr
       (Submonoid.powers_le.mpr
         (mem_nonZeroDivisors_iff_ne_zero.mpr hboundary_ne))
   intro c
-  let : Nonempty (D.1.comap f).supportComplement :=
+  let : Nonempty (D.val.comap f).supportComplement :=
     ⟨IdealSheafData.localizationAwayToSupportComplement
-      (D.1.comap f) u P.asIdeal boundary hboundary
+      (D.val.comap f) u P.asIdeal boundary hboundary
         (genericPoint (Spec (.of Away)))⟩
-  let : Nonempty D.1.supportComplement :=
-    ⟨IdealSheafData.comapSupportComplementTo D.1 f
+  let : Nonempty D.val.supportComplement :=
+    ⟨IdealSheafData.comapSupportComplementTo D.val f
       (Classical.choice
-        (inferInstance : Nonempty (D.1.comap f).supportComplement))⟩
-  let : IsIntegral D.1.supportComplement :=
-    isIntegral_of_isOpenImmersion D.1.supportComplement.ι
+        (inferInstance : Nonempty (D.val.comap f).supportComplement))⟩
+  let : IsIntegral D.val.supportComplement :=
+    isIntegral_of_isOpenImmersion D.val.supportComplement.ι
   intro W hW s Omega xi w
   obtain ⟨Z, i, z, hiz, hZ, hi⟩ :=
     FiniteEtale.exists_galoisComponent_pullback
-      (X := Spec (.of Away)) (Y := D.1.supportComplement.toScheme)
+      (X := Spec (.of Away)) (Y := D.val.supportComplement.toScheme)
       (Omega := Omega) c xi W hW w
   refine ⟨Z, i, z, hiz, hZ, hi, ?_⟩
   exact IdealSheafData.galoisPullbackComponent_mappedQuotientIdealInertia_coprime
@@ -232,8 +232,7 @@ theorem IsHorizontalOver.exists_etaleStrictChart_mappedQuotientIdealInertia_copr
 
 section IntegerBase
 
-local instance : IsDomain (ULift.{u} ℤ) :=
-  (ULift.ringEquiv : ULift.{u} ℤ ≃+* ℤ).toMulEquiv.isDomain ℤ
+attribute [local instance] uliftIntegerBaseIsDomain
 
 /-- Canonical integer-base form.  The structure morphism to `Spec Z` is the
 unique one; no additional arithmetic morphism, finite-type hypothesis, or
@@ -242,14 +241,14 @@ theorem IsHorizontalOver.exists_etaleStrictChart_mappedQuotientIdealInertia_copr
     [IsIntegral X] [IsNormalIntegral X] [IsLocallyNoetherian X]
     (D : EffectiveCartierDivisor X)
     (hHorizontal : D.IsHorizontalOver (specULiftZIsTerminal.from X))
-    {x : X} (hNC : D.1.IsNormalCrossingsAt x)
+    {x : X} (hNC : D.val.IsNormalCrossingsAt x)
     (p : ℕ) [CharP (X.residueField x) p] (hp : p.Prime) :
     ∃ (U : Scheme.{u}) (f : U ⟶ X) (u : U),
-      Etale f ∧ f u = x ∧ (D.1.comap f).IsStrictNormalCrossings ∧
-        (D.1.comap f).HasCharacteristicZeroBranchesAt u ∧
+      Etale f ∧ f u = x ∧ (D.val.comap f).IsStrictNormalCrossings ∧
+        (D.val.comap f).HasCharacteristicZeroBranchesAt u ∧
         ∀ (q : Ideal (U.presheaf.stalk u)) (_hqPrime : q.IsPrime)
           (_hqheight : q.height = 1)
-          (_hIq : (D.1.comap f).stalkIdeal u ≤ q),
+          (_hIq : (D.val.comap f).stalkIdeal u ≤ q),
           let A := U.presheaf.stalk u
           ∃ P : AlgebraicGeometry.Spec A,
             q < P.asIdeal ∧ P.asIdeal.height = 2 ∧
@@ -261,13 +260,13 @@ theorem IsHorizontalOver.exists_etaleStrictChart_mappedQuotientIdealInertia_copr
                 (hVregular : IsRegularRing V)
                 (hVnormal : IsIntegrallyClosed V)
                 (hboundary :
-                  ((D.1.comap f).stalkIdeal u).map (algebraMap A V) =
+                  ((D.val.comap f).stalkIdeal u).map (algebraMap A V) =
                     Ideal.span {boundaryProduct t r})
                 (hLocalNC : IsSplitStrictNormalCrossingsAt
                   (boundaryProduct t r) t r)
-                (_hbranch : branch.1 < r)
+                (_hbranch : branch.val < r)
                 (_hqV : qV = Ideal.span {t branch})
-                (_hlocalizedCharZero : ∀ j : Fin 2, j.1 < r →
+                (_hlocalizedCharZero : ∀ j : Fin 2, j.val < r →
                   CharZero (V ⧸ Ideal.span {t j}))
                 (_hpV : CharP (V ⧸ maximalIdeal V) p),
                   letI : IsDomain V := hVdomain
@@ -286,19 +285,19 @@ theorem IsHorizontalOver.exists_etaleStrictChart_mappedQuotientIdealInertia_copr
                       (Submonoid.powers_le.mpr
                         (mem_nonZeroDivisors_iff_ne_zero.mpr hboundary_ne))
                   let c := IdealSheafData.boundaryAwayToSupportComplement
-                    D.1 f u P t hboundary
-                  letI : Nonempty (D.1.comap f).supportComplement :=
+                    D.val f u P t hboundary
+                  letI : Nonempty (D.val.comap f).supportComplement :=
                     ⟨IdealSheafData.localizationAwayToSupportComplement
-                      (D.1.comap f) u P.asIdeal boundary hboundary
+                      (D.val.comap f) u P.asIdeal boundary hboundary
                         (genericPoint (Spec (.of Away)))⟩
-                  letI : Nonempty D.1.supportComplement :=
-                    ⟨IdealSheafData.comapSupportComplementTo D.1 f
+                  letI : Nonempty D.val.supportComplement :=
+                    ⟨IdealSheafData.comapSupportComplementTo D.val f
                       (Classical.choice
                         (inferInstance :
-                          Nonempty (D.1.comap f).supportComplement))⟩
-                  letI : IsIntegral D.1.supportComplement :=
-                    isIntegral_of_isOpenImmersion D.1.supportComplement.ι
-                  ∀ (W : FiniteEtale D.1.supportComplement)
+                          Nonempty (D.val.comap f).supportComplement))⟩
+                  letI : IsIntegral D.val.supportComplement :=
+                    isIntegral_of_isOpenImmersion D.val.supportComplement.ι
+                  ∀ (W : FiniteEtale D.val.supportComplement)
                     (_hW : IsGalois W),
                     let s := genericPoint (Spec (.of Away))
                     let Omega := AlgebraicClosure

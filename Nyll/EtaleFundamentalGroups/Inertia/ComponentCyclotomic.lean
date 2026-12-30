@@ -46,11 +46,11 @@ theorem componentNormalizationInertia_isConj_inv
     {X S : Scheme.{u}} [IsLocallyNoetherian X] [IsIntegral S]
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport)
     (p : X ⟶ S) (ek : S.residueField (genericPoint S) ≃+* ℚ)
-    (Z : Set D.1.subscheme) (hZ : Z ∈ irreducibleComponents D.1.subscheme)
-    (hdominant : DenseRange (D.1.componentToBase p Z hZ))
+    (Z : Set D.val.subscheme) (hZ : Z ∈ irreducibleComponents D.val.subscheme)
+    (hdominant : DenseRange (D.val.componentToBase p Z hZ))
     (hgeo : GeometricallyIntegral
-      ((D.1.componentToBase p Z hZ).fiberToSpecResidueField (genericPoint S))) :
-    let A := X.presheaf.stalk (D.1.componentGenericPoint Z hZ)
+      ((D.val.componentToBase p Z hZ).fiberToSpecResidueField (genericPoint S))) :
+    let A := X.presheaf.stalk (D.val.componentGenericPoint Z hZ)
     letI : IsDomain A := isDomain_stalk_componentGenericPoint D hreg Z hZ
     ∀ (L : Type u) [Field L] [Algebra (FractionRing A) L]
       [FiniteDimensional (FractionRing A) L] [IsGalois (FractionRing A) L],
@@ -68,14 +68,14 @@ theorem componentNormalizationInertia_isConj_inv
           IsConj (sigma : Gal(L/FractionRing A))
             ((sigma⁻¹ : Q.toAddSubgroup.inertia Gal(L/FractionRing A)) :
               Gal(L/FractionRing A)) := by
-  let x := D.1.componentGenericPoint Z hZ
+  let x := D.val.componentGenericPoint Z hZ
   let A := X.presheaf.stalk x
   let : IsDomain A := isDomain_stalk_componentGenericPoint D hreg Z hZ
   let : IsDiscreteValuationRing A :=
     isDiscreteValuationRing_stalk_componentGenericPoint D hreg Z hZ
   let k := S.residueField (genericPoint S)
   obtain ⟨hAlg, hfield⟩ :=
-    D.1.componentGenericPoint_exists_geometricallyIntegralResidueAlgebra
+    D.val.componentGenericPoint_exists_geometricallyIntegralResidueAlgebra
       p Z hZ hdominant hgeo
   let : Algebra k (X.residueField x) := hAlg
   let : Algebra k (IsLocalRing.ResidueField A) := by

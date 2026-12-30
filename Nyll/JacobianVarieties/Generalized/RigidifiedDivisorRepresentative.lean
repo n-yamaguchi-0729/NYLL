@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
 public import Nyll.JacobianVarieties.Generalized.EventuallyNormalizedSection
 public import Nyll.JacobianVarieties.Generalized.NormalizedSectionNonzero
 public import Nyll.AlgebraicCurves.RelativeDivisors.LineBundles.InvertibleI
@@ -38,13 +39,8 @@ theorem fiberPointIdeal_isInvertible
     {K : Type u} [Field K] (x : Spec (CommRingCat.of K) ⟶ S)
     (ε : Spec (CommRingCat.of K) ⟶ Limits.pullback c x)
     (hε : ε ≫ Limits.pullback.snd c x = 𝟙 _) : ε.ker.IsInvertible := by
-  have : MorphismProperty.IsStableUnderBaseChange
-      (fun {X Y : Scheme.{u}} (f : X ⟶ Y) => SmoothOfRelativeDimension 1 f) :=
-    smoothOfRelativeDimension_isStableUnderBaseChange 1
   have : SmoothOfRelativeDimension 1 (Limits.pullback.snd c x) :=
-    MorphismProperty.IsStableUnderBaseChange.of_isPullback
-      (P := fun {X Y : Scheme.{u}} (f : X ⟶ Y) => SmoothOfRelativeDimension 1 f)
-      (IsPullback.of_hasPullback c x) inferInstance
+    SmoothOfRelativeDimension.pullback_snd 1 c x
   exact Scheme.Hom.isInvertible_ker_of_comp_eq_id ε hε
 
 /-- Every actual rigidified class has an effective numerator and a point-power
@@ -66,13 +62,8 @@ theorem exists_divisor_quotient_representative
         classOf (ofInvertibleIdeal I.subschemeι E.I (RelEffCartierDiv.isInvertible_I E) ha) /
         classOf (ofInvertibleIdeal I.subschemeι (ε.ker ^ (n + 1))
           ((fiberPointIdeal_isInvertible x ε hε).pow (n + 1)) hb) := by
-  have : MorphismProperty.IsStableUnderBaseChange
-      (fun {X Y : Scheme.{u}} (f : X ⟶ Y) => SmoothOfRelativeDimension 1 f) :=
-    smoothOfRelativeDimension_isStableUnderBaseChange 1
   have : SmoothOfRelativeDimension 1 (Limits.pullback.snd c x) :=
-    MorphismProperty.IsStableUnderBaseChange.of_isPullback
-      (P := fun {X Y : Scheme.{u}} (f : X ⟶ Y) => SmoothOfRelativeDimension 1 f)
-      (IsPullback.of_hasPullback c x) inferInstance
+    SmoothOfRelativeDimension.pullback_snd 1 c x
   have : IsIntegral (Limits.pullback c x) :=
     GeometricallyIntegral.geometrically_isIntegral x (Limits.pullback.fst c x)
       (Limits.pullback.snd c x) (IsPullback.of_hasPullback c x)

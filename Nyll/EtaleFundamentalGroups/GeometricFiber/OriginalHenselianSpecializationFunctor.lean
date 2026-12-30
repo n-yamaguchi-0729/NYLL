@@ -6,9 +6,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperFamilyFiberComparison
-public import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperCompletionColimitSpecializationFunctor
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperCompleteGeometricSpecializationFunctor
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.HenselianNoetherianCompletionGeometricLift
 
 /-!
@@ -175,7 +175,16 @@ theorem closedLift_factor :
 
 end ClosedComparison
 
+local instance completionHenselian : HenselianRing C₀ (IsLocalRing.maximalIdeal C₀) :=
+  inferInstanceAs (HenselianRing (completionColimit R A)
+    (IsLocalRing.maximalIdeal (completionColimit R A)))
+
 section Specialization
+
+local instance completionSepClosed [IsSepClosed (IsLocalRing.ResidueField A)] :
+    IsSepClosed (IsLocalRing.ResidueField C₀) :=
+  completionColimit_residue_isSepClosed R A
+
 
 variable [IsSepClosed (IsLocalRing.ResidueField A)]
   {K L k : Type u} [Field K] [IsSepClosed K] [Field L] [IsSepClosed L]
@@ -191,13 +200,19 @@ local notation "ηC" => Spec.map (CommRingCat.ofHom α)
 
 variable {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of A)) [IsProper f]
 
+local instance properCompletionPullback : IsProper (Limits.pullback.snd f q₀) :=
+  MorphismProperty.pullback_snd
+    (P := (show MorphismProperty Scheme.{u} from @IsProper)) f q₀ inferInstance
+
 /-- Specialization between the original fibers, using constructed comparisons only. -/
 def specializationFunctor : FiniteEtale (Limits.pullback f s₀) ⥤
     FiniteEtale (Limits.pullback f η₀) :=
   (pullback (fiberComparison R A (o.comp (IsLocalRing.residue A)) (RingHom.id k)
       (closedLift R A o) (closedLift_comp_base R A o) f) ⋙
-    properCompletionColimitGeometricSpecializationFunctor R A (Limits.pullback.snd f q₀)
-      sC (o.comp (completionResidueEquiv R A).toRingHom) (closedLift_factor R A o) ηC) ⋙
+    @properHenselianGeometricSpecializationFunctor
+      C₀ _ (completionColimit_isLocalRing R A) (completionHenselian R A) (completionSepClosed R A)
+      _ (Limits.pullback.snd f q₀) _ k _ _ sC (o.comp (completionResidueEquiv R A).toRingHom)
+      (closedLift_factor R A o) L _ ηC) ⋙
     (fiberEquivalence R A ψ β α hα f).inverse
 
 /-- A cover on the original total space recovers its original generic restriction. -/
@@ -212,16 +227,19 @@ def specializationFunctor_recovery :
   let N := pullback (Limits.pullback.fst (Limits.pullback.snd f q₀) sC)
   let P := pullback (Limits.pullback.fst (Limits.pullback.snd f q₀) ηC)
   let Q := pullback (Limits.pullback.fst f η₀)
-  let F := properCompletionColimitGeometricSpecializationFunctor R A
-    (Limits.pullback.snd f q₀) sC (o.comp (completionResidueEquiv R A).toRingHom)
-    (closedLift_factor R A o) ηC
+  let F := @properHenselianGeometricSpecializationFunctor
+      C₀ _ (completionColimit_isLocalRing R A) (completionHenselian R A) (completionSepClosed R A)
+      _ (Limits.pullback.snd f q₀) _ k _ _ sC (o.comp (completionResidueEquiv R A).toRingHom)
+      (closedLift_factor R A o) L _ ηC
   let cs : J ⋙ M ≅ H ⋙ N := fiberComparison_pullbackIso R A
     (o.comp (IsLocalRing.residue A)) (RingHom.id k)
     (closedLift R A o) (closedLift_comp_base R A o) f
   let cη : Q ⋙ E.functor ≅ H ⋙ P := fiberComparison_pullbackIso R A ψ β α hα f
-  let r : N ⋙ F ≅ P := properCompletionColimitGeometricSpecializationFunctor_recovery
-    R A (Limits.pullback.snd f q₀) sC (o.comp (completionResidueEquiv R A).toRingHom)
-    (closedLift_factor R A o) ηC
+  let r : N ⋙ F ≅ P :=
+    @properHenselianGeometricSpecializationFunctor_recovery
+      C₀ _ (completionColimit_isLocalRing R A) (completionHenselian R A) (completionSepClosed R A)
+      _ (Limits.pullback.snd f q₀) _ k _ _ sC (o.comp (completionResidueEquiv R A).toRingHom)
+      (closedLift_factor R A o) L _ ηC
   change J ⋙ ((M ⋙ F) ⋙ E.inverse) ≅ Q
   exact (Functor.associator J (M ⋙ F) E.inverse).symm ≪≫
     Functor.isoWhiskerRight (Functor.associator J M F).symm E.inverse ≪≫
@@ -251,10 +269,14 @@ def specializationFunctor_naturality
     (closedLift R A o) (closedLift_comp_base R A o) f)
   let M' := pullback (fiberComparison R A (o.comp (IsLocalRing.residue A)) (RingHom.id k)
     (closedLift R A o) (closedLift_comp_base R A o) g)
-  let F := properCompletionColimitGeometricSpecializationFunctor R A fC sC
-    (o.comp (completionResidueEquiv R A).toRingHom) (closedLift_factor R A o) ηC
-  let F' := properCompletionColimitGeometricSpecializationFunctor R A gC sC
-    (o.comp (completionResidueEquiv R A).toRingHom) (closedLift_factor R A o) ηC
+  let F := @properHenselianGeometricSpecializationFunctor
+      C₀ _ (completionColimit_isLocalRing R A) (completionHenselian R A) (completionSepClosed R A)
+      _ fC _ k _ _ sC (o.comp (completionResidueEquiv R A).toRingHom)
+      (closedLift_factor R A o) L _ ηC
+  let F' := @properHenselianGeometricSpecializationFunctor
+      C₀ _ (completionColimit_isLocalRing R A) (completionHenselian R A) (completionSepClosed R A)
+      _ gC _ k _ _ sC (o.comp (completionResidueEquiv R A).toRingHom)
+      (closedLift_factor R A o) L _ ηC
   let J := pullback (properFamilyFiberMap f g a ha s₀)
   let J' := pullback (properFamilyFiberMap fC gC aC haC sC)
   let P := pullback (properFamilyFiberMap f g a ha η₀)
@@ -268,9 +290,10 @@ def specializationFunctor_naturality
     Functor.associator E'.inverse P E.functor ≪≫ cη.inverseCompIso (G := E')
   let b : P' ⋙ E.inverse ≅ E'.inverse ⋙ P := (d.isoCompInverse (H := E)).symm
   let n : J' ⋙ F ≅ F' ⋙ P' :=
-    properCompletionColimitGeometricSpecializationFunctor_naturality R A fC sC
-      (o.comp (completionResidueEquiv R A).toRingHom) (closedLift_factor R A o) ηC
-      gC aC haC
+    @properHenselianGeometricSpecializationFunctor_naturality
+      C₀ _ (completionColimit_isLocalRing R A) (completionHenselian R A) (completionSepClosed R A)
+      _ fC _ k _ _ sC (o.comp (completionResidueEquiv R A).toRingHom)
+      (closedLift_factor R A o) L _ ηC _ gC _ aC haC
   change J ⋙ ((M ⋙ F) ⋙ E.inverse) ≅ ((M' ⋙ F') ⋙ E'.inverse) ⋙ P
   exact (Functor.associator J (M ⋙ F) E.inverse).symm ≪≫
     Functor.isoWhiskerRight (Functor.associator J M F).symm E.inverse ≪≫

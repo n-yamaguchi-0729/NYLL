@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.HenselianNoetherianCompletionDiagram
-public import Nyll.SchemeTheory.RingTheory.AdicCompletion.LocalRingIsAdicCompleteMapMaximalIdealQuotient
+public import Nyll.SchemeTheory.RingTheory.AdicCompletion.SurjectiveQuotient
 public import Nyll.SchemeTheory.RingTheory.LocalRing.FilteredColimit
 
 /-!
@@ -28,8 +28,6 @@ noncomputable section
 universe u
 
 open CategoryTheory Limits
-open AlgebraicCurves.Foundations.CommutativeAlgebra.Proofs
-open IsLocalRing_isAdicComplete_map_maximalIdeal_quotient.M4cP4PS
 
 namespace AlgebraicGeometry.HenselianNoetherianImageStages
 
@@ -52,49 +50,36 @@ instance completionCocone_isLocalHom (i : FGSubalgebra R A) :
 def completionImage (i : FGSubalgebra R A) : Subring (completionColimit R A) :=
   ((completionCocone R A).ι.app i).hom.range
 
-/-- The actual surjection from a completed stage to its image. -/
-def completionImageProjection (i : FGSubalgebra R A) :
-    completionStage R A i →+* completionImage R A i :=
-  ((completionCocone R A).ι.app i).hom.codRestrict
-    (completionImage R A i) (fun x => ⟨x, rfl⟩)
-
-omit [IsNoetherianRing R] in
-theorem completionImageProjection_surjective (i : FGSubalgebra R A) :
-    Function.Surjective (completionImageProjection R A i) := by
-  rintro ⟨x, y, hy⟩
-  exact ⟨y, Subtype.ext hy⟩
-
 /-- The actual inclusion of each completed image into the colimit is local. -/
 instance completionImage_val_isLocalHom (i : FGSubalgebra R A) :
     IsLocalHom (completionImage R A i).subtype := by
   constructor
   intro x hx
-  obtain ⟨b, rfl⟩ := completionImageProjection_surjective R A i x
+  obtain ⟨b, rfl⟩ := ((completionCocone R A).ι.app i).hom.rangeRestrict_surjective x
   change IsUnit ((completionCocone R A).ι.app i b) at hx
   exact (isUnit_of_map_unit ((completionCocone R A).ι.app i).hom b hx).map
-    (completionImageProjection R A i)
+    ((completionCocone R A).ι.app i).hom.rangeRestrict
 
 instance completionImage_isNoetherianRing (i : FGSubalgebra R A) :
     IsNoetherianRing (completionImage R A i) :=
   isNoetherianRing_of_surjective (completionStage R A i) (completionImage R A i)
-    (completionImageProjection R A i) (completionImageProjection_surjective R A i)
+    ((completionCocone R A).ι.app i).hom.rangeRestrict
+    ((completionCocone R A).ι.app i).hom.rangeRestrict_surjective
 
 instance completionImage_isLocalRing (i : FGSubalgebra R A) :
     IsLocalRing (completionImage R A i) :=
-  IsLocalRing.of_surjective' (completionImageProjection R A i)
-    (completionImageProjection_surjective R A i)
+  IsLocalRing.of_surjective' ((completionCocone R A).ι.app i).hom.rangeRestrict
+    ((completionCocone R A).ι.app i).hom.rangeRestrict_surjective
 
 /-- Completeness descends along the actual surjection from the completed stage. -/
 instance completionImage_isAdicComplete (i : FGSubalgebra R A) :
     IsAdicComplete (IsLocalRing.maximalIdeal (completionImage R A i))
       (completionImage R A i) := by
-  have hcomplete :=
-    isAdicComplete_map_of_surjective
-          (IsLocalRing.maximalIdeal (completionStage R A i))
-          (completionImageProjection R A i) (completionImageProjection_surjective R A i)
-  rw [IsLocalRing.map_maximalIdeal_of_surjective
-    (completionImageProjection R A i) (completionImageProjection_surjective R A i)] at hcomplete
-  exact hcomplete
+  let q : completionStage R A i →+* completionImage R A i :=
+    ((completionCocone R A).ι.app i).hom.rangeRestrict
+  have hq : Function.Surjective q := ((completionCocone R A).ι.app i).hom.rangeRestrict_surjective
+  rw [← IsLocalRing.map_maximalIdeal_of_surjective q hq]
+  exact IsAdicComplete.map_of_surjective _ q hq
 
 omit [IsNoetherianRing R] in
 theorem completionImage_mono {i j : FGSubalgebra R A} (h : i ≤ j) :
@@ -121,14 +106,14 @@ instance completionImageIndex_nonempty (i₀ : FGSubalgebra R A) :
 instance completionImageIndex_isDirected (i₀ : FGSubalgebra R A) :
     IsDirected (completionImageIndex R A i₀) (· ≤ ·) where
   directed i j := by
-    obtain ⟨k, hik, hjk⟩ := exists_ge_ge i.1 j.1
-    exact ⟨⟨k, i.2.trans hik⟩, hik, hjk⟩
+    obtain ⟨k, hik, hjk⟩ := exists_ge_ge i.val j.val
+    exact ⟨⟨k, i.property.trans hik⟩, hik, hjk⟩
 
 /-- Above a fixed image, later images are actual subalgebras over it. -/
 def completionImageAlgebra (i₀ : FGSubalgebra R A) (i : completionImageIndex R A i₀) :
     Subalgebra (completionImage R A i₀) (completionColimit R A) where
-  __ := completionImage R A i.1
-  algebraMap_mem' r := completionImage_mono R A i.2 r.2
+  __ := completionImage R A i.val
+  algebraMap_mem' r := completionImage_mono R A i.property r.property
 
 /-- The increasing actual complete-Noetherian subalgebra family above a fixed stage. -/
 def completionImagesAfter (i₀ : FGSubalgebra R A) :
@@ -140,24 +125,24 @@ def completionImagesAfter (i₀ : FGSubalgebra R A) :
 instance completionImageAlgebra_isNoetherianRing (i₀ : FGSubalgebra R A)
     (i : completionImageIndex R A i₀) :
     IsNoetherianRing (completionImagesAfter R A i₀ i) :=
-  inferInstanceAs (IsNoetherianRing (completionImage R A i.1))
+  inferInstanceAs (IsNoetherianRing (completionImage R A i.val))
 
 instance completionImageAlgebra_isLocalRing (i₀ : FGSubalgebra R A)
     (i : completionImageIndex R A i₀) :
     IsLocalRing (completionImagesAfter R A i₀ i) :=
-  inferInstanceAs (IsLocalRing (completionImage R A i.1))
+  inferInstanceAs (IsLocalRing (completionImage R A i.val))
 
 instance completionImageAlgebra_val_isLocalHom (i₀ : FGSubalgebra R A)
     (i : completionImageIndex R A i₀) :
     IsLocalHom (completionImagesAfter R A i₀ i).val.toRingHom :=
-  inferInstanceAs (IsLocalHom (completionImage R A i.1).subtype)
+  inferInstanceAs (IsLocalHom (completionImage R A i.val).subtype)
 
 instance completionImageAlgebra_isAdicComplete (i₀ : FGSubalgebra R A)
     (i : completionImageIndex R A i₀) :
     IsAdicComplete (IsLocalRing.maximalIdeal (completionImagesAfter R A i₀ i))
       (completionImagesAfter R A i₀ i) :=
-  inferInstanceAs (IsAdicComplete (IsLocalRing.maximalIdeal (completionImage R A i.1))
-    (completionImage R A i.1))
+  inferInstanceAs (IsAdicComplete (IsLocalRing.maximalIdeal (completionImage R A i.val))
+    (completionImage R A i.val))
 
 omit [IsNoetherianRing R] in
 /-- Passing above a chosen coefficient stage retains exhaustivity. -/

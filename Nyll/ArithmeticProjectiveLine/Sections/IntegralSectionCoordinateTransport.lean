@@ -196,7 +196,7 @@ theorem integralSectionPair_ker_comap_coordinateChange_inv
       (integralSection 1 0 1 0 (by decide)).ker *
         (integralSection (-(c' * u + d' * v))
           (coordinateDeterminant u' v' u v) A B hAB).ker := by
-  rw [Scheme.IdealSheafData.comap_mul,
+  rw [Stacks.IdealSheaf.comap_mul,
     integralSection_ker_comap_coordinateChange_inv
       u' v' c' d' u v c d A B hcd' hcd hAB,
     integralSection_ker_comap_coordinateChange_inv_self u' v' c' d' hcd',

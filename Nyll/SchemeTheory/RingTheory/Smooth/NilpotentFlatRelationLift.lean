@@ -57,7 +57,7 @@ theorem exists_lift_relation_mem_mul_of_nilpotent
       rw [← Ideal.map_pow, hn, Ideal.zero_eq_bot, Ideal.map_bot]
     have hJn : J ^ n = ⊥ := by
       apply le_bot_iff.mp
-      exact (pow_le_pow_left' hJI n).trans hID.le
+      exact (pow_le_pow_left hJI n).trans hID.le
     exact ⟨n, hJn.trans Ideal.zero_eq_bot.symm⟩
   obtain ⟨α, hα⟩ := FormallySmooth.exists_lift J hJ (η.comp γ)
   choose ξ' hξ' using fun j => Ideal.Quotient.mk_surjective (η (ξ j))

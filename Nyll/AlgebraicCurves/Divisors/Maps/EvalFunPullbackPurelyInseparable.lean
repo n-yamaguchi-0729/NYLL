@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Divisor_evalFun_pullback_of_isPurelyInseparable.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -18,8 +12,17 @@ public import Nyll.AlgebraicCurves.Divisors.Maps.MapSupport
 public import Nyll.AlgebraicCurves.Places.Restriction.PairwiseDisjointFiber
 public import Nyll.AlgebraicCurves.Places.Basic
 
+import Nyll.AlgebraicCurves.Divisors.Maps.EvaluationMaps
+import Nyll.SchemeTheory.RingTheory.NormIdentities
+import StacksFrontier.RingTheory.TensorProduct.PurelyInseparableKernel
+import StacksFrontier.RingTheory.Norm.BaseChangeProduct
+import Mathlib.RingTheory.TensorProduct.Maps
+
 /-!
-# Divisor eval Fun pullback of is Purely Inseparable
+# Evaluation in a purely inseparable extension
+
+In the tensor square the two copies of a function differ by a nilpotent.
+Base change of the norm thus computes the power needed at a point divisor.
 -/
 
 @[expose] public section
@@ -37,40 +40,22 @@ section PI
 variable {F E : Type*} [Field F] [Field E] [Algebra F E] [FiniteDimensional F E]
   [IsPurelyInseparable F E]
 
-theorem exists_algebraMap_eq_pow_finrank (x : E) : ∃ y : F, algebraMap F E y = x ^ Module.finrank F
-  E := by
-  obtain ⟨k, hk⟩ := IsPurelyInseparable.finrank_eq_pow F E (ringExpChar F)
-  obtain ⟨m, y, hmin⟩ := IsPurelyInseparable.minpoly_eq_X_pow_sub_C F (ringExpChar F) x
-  have hxy : x ^ ringExpChar F ^ m = algebraMap F E y := by
-    have h := minpoly.aeval F x
-    rw [hmin, map_sub, Polynomial.aeval_X_pow, Polynomial.aeval_C, sub_eq_zero] at h
-    exact h
-  have hdeg : ringExpChar F ^ m ≤ ringExpChar F ^ k := by
-    have h1 : (minpoly F x).natDegree ≤ Module.finrank F E := minpoly.natDegree_le x
-    rw [hmin, Polynomial.natDegree_X_pow_sub_C, hk] at h1
-    exact h1
-  rw [hk]
-  rcases Nat.lt_or_ge 1 (ringExpChar F) with hq | hq
-  · have hmk : m ≤ k := (Nat.pow_le_pow_iff_right hq).mp hdeg
-    refine ⟨y ^ ringExpChar F ^ (k - m), ?_⟩
-    rw [map_pow, ← hxy, ← pow_mul, ← pow_add, Nat.add_sub_cancel' hmk]
-  · have h1 : ringExpChar F = 1 := le_antisymm hq (Nat.one_le_iff_ne_zero.mpr (expChar_pos F
-      (ringExpChar F)).ne')
-    refine ⟨y, ?_⟩
-    rw [h1, one_pow, pow_one]
-    rw [h1, one_pow, pow_one] at hxy
-    exact hxy.symm
+open scoped TensorProduct
 
 theorem algebraMap_norm_eq_pow_finrank (x : E) :
     algebraMap F E (Algebra.norm F x) = x ^ Module.finrank F E := by
-  obtain ⟨k, hk⟩ := IsPurelyInseparable.finrank_eq_pow F E (ringExpChar F)
-  obtain ⟨y, hy⟩ := exists_algebraMap_eq_pow_finrank (F := F) x
-  suffices h : Algebra.norm F x = y by rw [h, hy]
-  have hpow : Algebra.norm F x ^ Module.finrank F E = y ^ Module.finrank F E := by
-    rw [← map_pow, ← hy, Algebra.norm_algebraMap]
-  have hsub : (Algebra.norm F x - y) ^ Module.finrank F E = 0 := by
-    rw [hk, sub_pow_expChar_pow, ← hk, hpow, sub_self]
-  exact sub_eq_zero.mp (pow_eq_zero_iff (Module.finrank_pos).ne' |>.mp hsub)
+  have nil : IsNilpotent ((1 : E) ⊗ₜ[F] x - algebraMap E (E ⊗[F] E) x) := by
+    apply Stacks.PurelyInseparable.isNilpotent_mem_ker_lmul' (k := F) (k' := E)
+    apply RingHom.mem_ker.mpr
+    change Algebra.TensorProduct.lmul' F ((1 : E) ⊗ₜ[F] x - x ⊗ₜ[F] (1 : E)) = 0
+    rw [map_sub, Algebra.TensorProduct.lmul'_apply_tmul, Algebra.TensorProduct.lmul'_apply_tmul,
+      one_mul, mul_one, sub_self]
+  rw [← Stacks.Norm.norm_tmul_one (A := E),
+    Algebra.norm_eq_pow_finrank_of_isNilpotent_sub_algebraMap nil, Module.finrank_baseChange]
+
+theorem exists_algebraMap_eq_pow_finrank (x : E) : ∃ y : F, algebraMap F E y = x ^ Module.finrank F
+  E :=
+  ⟨Algebra.norm F x, algebraMap_norm_eq_pow_finrank x⟩
 
 end PI
 
@@ -78,57 +63,33 @@ section Places
 variable {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F'] [Algebra F F']
   [IsScalarTower K F F'] [FiniteDimensional F F']
 
-theorem deg_eq_one_of_isRational {L : Type*} [Field L] [Algebra K L] (v : Place K L) (hv :
-  v.IsRational) : v.deg = 1 := by
-  let e : K ≃ₐ[K] v.ResidueField := AlgEquiv.ofBijective (Algebra.ofId K v.ResidueField)
-    ⟨v.algebraMap_residueField_injective, hv⟩
-  rw [Place.deg, ← e.toLinearEquiv.finrank_eq, Module.finrank_self]
-omit [FiniteDimensional F F'] in
-theorem evalAt_restrict_eq [Algebra.IsIntegral F F'] (w : Place K F') (hv : (w.restrict
-  F).IsRational) (hw : w.IsRational)
-    {y : F} (hy : algebraMap F F' y ∈ w.toValuationSubring) :
-    (w.restrict F).evalAt y = w.evalAt (algebraMap F F' y) := by
-  apply w.algebraMap_residueField_injective
-  have hy' : y ∈ (w.restrict F).toValuationSubring := hy
-  rw [IsScalarTower.algebraMap_apply K (w.restrict F).ResidueField w.ResidueField,
-    (w.restrict F).algebraMap_evalAt hv hy', Place.algebraMap_residueField_eq,
-      Place.restrictResidueMap_residue,
-    w.algebraMap_evalAt hw hy]
-  rfl
 omit [Algebra F F'] [IsScalarTower K F F'] [FiniteDimensional F F'] in
 theorem evalAt_pow (w : Place K F') (hw : w.IsRational) {f : F'} (hf : f ∈ w.toValuationSubring) (n
   : ℕ) :
     w.evalAt (f ^ n) = w.evalAt f ^ n := by
-  induction n with
-  | zero => rw [pow_zero, pow_zero, w.evalAt_one]
-  | succ n ih => rw [pow_succ, w.evalAt_mul hw (pow_mem hf n) hf, ih, pow_succ]
+  let a : w.toValuationSubring := ⟨f, hf⟩
+  have power : w.evalAt ((a ^ n : w.toValuationSubring) : F') = w.evalAt f ^ n :=
+    map_pow (w.regularEvaluation hw) a n
+  rw [SubmonoidClass.coe_pow] at power
+  exact power
 
 variable [IsPurelyInseparable F F']
 
 theorem restrict_injective : Function.Injective fun w : Place K F' => w.restrict F := by
-  intro w₁ w₂ h
-  simp only at h
-  have key : ∀ (w : Place K F') (x : F'), x ∈ w.toValuationSubring ↔
-      ∃ y : F, algebraMap F F' y = x ^ Module.finrank F F' ∧ y ∈ (w.restrict F).toValuationSubring
-        := by
-    intro w x
-    obtain ⟨y, hy⟩ := exists_algebraMap_eq_pow_finrank (F := F) x
-    have hn : 0 < Module.finrank F F' := Module.finrank_pos
-    constructor
-    · intro hx
-      exact ⟨y, hy, show algebraMap F F' y ∈ w.toValuationSubring from hy ▸ pow_mem hx _⟩
-    · rintro ⟨y', hy', hmem⟩
-      have hxn : x ^ Module.finrank F F' ∈ w.toValuationSubring := hy' ▸ (show algebraMap F F' y' ∈
-        w.toValuationSubring from hmem)
-      rcases eq_or_ne x 0 with rfl | hx0
-      · exact zero_mem _
-      · rw [w.mem_iff_ord_nonneg hx0]
-        have h2 := (w.mem_iff_ord_nonneg (pow_ne_zero _ hx0)).mp hxn
-        rw [← zpow_natCast, w.ord_zpow] at h2
-        exact nonneg_of_mul_nonneg_right
-          (a := (Module.finrank F F' : ℤ)) (b := w.ord x) h2 (by exact_mod_cast hn)
-  ext x
-  rw [key w₁ x, key w₂ x, h]
+  have detect (w : Place K F') (x : F') :
+      x ∈ w.toValuationSubring ↔ 0 ≤ (w.restrict F).ord (Algebra.norm F x) := by
+    have index : 0 < (w.ramificationIndex F : ℤ) :=
+      Int.natCast_pos.mpr (w.ramificationIndex_pos (F := F))
+    have rank : 0 < (Module.finrank F F' : ℤ) := Int.natCast_pos.mpr Module.finrank_pos
+    rw [← mul_nonneg_iff_of_pos_left index, ← w.ord_restrict,
+      algebraMap_norm_eq_pow_finrank, ← zpow_natCast, w.ord_zpow, mul_nonneg_iff_of_pos_left rank,
+      w.integral_iff_order]
+  intro w u same
+  change w.restrict F = u.restrict F at same
+  apply Place.ext
+  apply SetLike.ext
+  intro x
+  rw [detect w x, detect u x, same]
 
 end Places
 
@@ -143,44 +104,43 @@ theorem _root_.AlgebraicCurve.Divisor.evalFun_pullback_of_isPurelyInseparable {K
   E.support, ∀ w ∈ v.fiber F', w.ord f = 0) : Divisor.evalFun f (Divisor.pullback F' E) =
   Divisor.evalFun (Algebra.norm F f) E := by
   classical
-  rw [show Divisor.evalFun f (Divisor.pullback F' E)
-      = ∏ w ∈ E.support.biUnion (fun v => v.fiber F'), w.evalAt f ^ (Divisor.pullback F' E) w from
-    Finsupp.prod_of_support_subset _ (AlgebraicCurve.Divisor.support_pullback_subset E)
-      (fun w n => w.evalAt f ^ n) fun w _ => zpow_zero _,
-    Finset.prod_biUnion (AlgebraicCurve.Place.pairwiseDisjoint_fiber E.support),
-      Divisor.evalFun_def]
-  refine Finset.prod_congr rfl fun v hv => ?_
-  have hFI := FundamentalIdentity.sum_ramificationIndex_mul_deg (K := K) (F := F) (F' := F') v
-  have hdegv : v.deg = 1 := deg_eq_one_of_isRational v (hrat v hv)
-  have hn : 0 < Module.finrank F F' := Module.finrank_pos
-  have hne : (v.fiber F').Nonempty := by
-    by_contra h
-    rw [Finset.not_nonempty_iff_eq_empty] at h
-    rw [h, Finset.sum_empty, hdegv] at hFI
-    push_cast at hFI
-    omega
-  obtain ⟨w, hw⟩ := hne
-  have hwv : w.restrict F = v := Place.mem_fiber.mp hw
-  have hfib : v.fiber F' = {w} := by
-    refine Finset.eq_singleton_iff_unique_mem.mpr ⟨hw, fun w' hw' => restrict_injective (K := K) (F
-      := F) (F' := F') ?_⟩
-    change w'.restrict F = w.restrict F
-    rw [Place.mem_fiber.mp hw', hwv]
-  have hdegw : w.deg = 1 := deg_eq_one_of_isRational w (hratw v hv w hw)
-  have he : w.ramificationIndex F = Module.finrank F F' := by
-    rw [hfib, Finset.sum_singleton, hdegw, hdegv] at hFI
-    push_cast at hFI
-    simpa using hFI
-  rw [hfib, Finset.prod_singleton, Divisor.pullback_apply, hwv, he, zpow_mul, zpow_natCast]
-  congr 1
-  obtain ⟨y, hy⟩ := exists_algebraMap_eq_pow_finrank (F := F) f
-  have hnorm : algebraMap F F' (Algebra.norm F f) = algebraMap F F' y := by
-    rw [algebraMap_norm_eq_pow_finrank, hy]
-  have hNy : Algebra.norm F f = y := (algebraMap F F').injective hnorm
-  have hfmem : f ∈ w.toValuationSubring := (w.mem_iff_ord_nonneg hf).mpr (hord v hv w hw).ge
-  have hymem : algebraMap F F' y ∈ w.toValuationSubring := hy ▸ pow_mem hfmem _
-  rw [← evalAt_pow w (hratw v hv w hw) hfmem, ← hy, hNy]
-  subst hwv
-  exact (evalAt_restrict_eq w (hrat _ hv) (hratw _ hv w hw) hymem).symm
+  have point (v : Place K F) (hv : v ∈ E.support) :
+      ∃ w ∈ v.fiber F', Divisor.pullback F' (Finsupp.single v 1) =
+        Finsupp.single w (Module.finrank F F' : ℤ) := by
+    have balance := FundamentalIdentity.sum_ramificationIndex_mul_deg (F' := F') v
+    rw [v.isRational_iff_deg_eq_one.mp (hrat v hv), Nat.cast_one, mul_one] at balance
+    have rank : (Module.finrank F F' : ℤ) ≠ 0 := Int.natCast_ne_zero.mpr Module.finrank_pos.ne'
+    have nz : ∑ w ∈ v.fiber F', (w.ramificationIndex F : ℤ) * (w.deg : ℤ) ≠ 0 := by
+      rw [balance]
+      exact rank
+    obtain ⟨w, hw, _⟩ := Finset.exists_ne_zero_of_sum_ne_zero nz
+    have unique : v.fiber F' = {w} := by
+      refine Finset.eq_singleton_iff_unique_mem.mpr ⟨hw, fun u hu => ?_⟩
+      exact restrict_injective (K := K) (F := F) (F' := F')
+        ((Place.mem_fiber.mp hu).trans (Place.mem_fiber.mp hw).symm)
+    rw [unique, Finset.sum_singleton, w.isRational_iff_deg_eq_one.mp (hratw v hv w hw),
+      Nat.cast_one, mul_one] at balance
+    refine ⟨w, hw, ?_⟩
+    rw [Divisor.pullback_single, unique, Finset.sum_singleton, one_mul, balance]
+  apply Divisor.evalFun_map_on_points (Divisor.pullback F') E f (Algebra.norm F f)
+  · intro v hv u hu
+    obtain ⟨w, hw, eq⟩ := point v hv
+    rw [eq] at hu
+    rw [Finset.mem_singleton.mp (Finsupp.support_single_subset hu)]
+    exact w.evalAt_ne_zero (hratw v hv w hw) hf (hord v hv w hw)
+  · intro v hv
+    obtain ⟨w, hw, eq⟩ := point v hv
+    have regular := w.mem_of_ord_nonneg hf (hord v hv w hw).ge
+    have normReg : algebraMap F F' (Algebra.norm F f) ∈ w.toValuationSubring := by
+      rw [algebraMap_norm_eq_pow_finrank]
+      exact pow_mem regular _
+    rw [eq, Divisor.evalFun_single, zpow_natCast, ← evalAt_pow w (hratw v hv w hw) regular]
+    have rest := Place.mem_fiber.mp hw
+    have rat : (w.restrict F).IsRational := rest.symm ▸ hrat v hv
+    have value := (w.evalAt_algebraMap_eq_evalAt_restrict rat
+      ((w.mem_restrict_iff (F := F)).mpr normReg)).symm
+    rw [rest, algebraMap_norm_eq_pow_finrank] at value
+    exact value.symm
+
 end AlgebraicCurves.Divisors.Proofs.Divisor_evalFun_pullback_of_isPurelyInseparable
 end ProofImplementation

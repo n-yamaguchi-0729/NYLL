@@ -12,7 +12,7 @@ public import Nyll.JacobianVarieties.Generalized.Construction
 public import Nyll.AlgebraicCurves.Geometry.Picard.GroupLaw.CommGroupRelativeLaw
 public import Nyll.JacobianVarieties.Generalized.GeometricModulusFamilySumOverlap
 public import Nyll.JacobianVarieties.Generalized.PicardZeroChartDifference
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.ReducedSmoothOverField
+public import StacksFrontier.RingTheory.Smooth.GeometricallyReducedFibres
 public import Mathlib.AlgebraicGeometry.Gluing
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
 
@@ -42,7 +42,7 @@ variable {K : Type u} [Field K] {C : Scheme.{u}}
     ((modulusComplement (modulusCurveMap D)).ι ≫ c))
   (G : CommGrp (Over (Spec (CommRingCat.of K)))) [IsSeparated G.X.hom]
   (q : SchemeHomOver ((modulusComplement (modulusCurveMap D)).ι ≫ c) G.X.hom)
-  (hmod : geometricRegularMapHasModulus c D G (Over.homMk q.1 q.2))
+  (hmod : geometricRegularMapHasModulus c D G (Over.homMk q.val q.property))
 
 include hmod
 
@@ -53,10 +53,10 @@ theorem geometricModulusAtlas_localSum_compatible
     (atlas : ModulusDivisorAtlas c D ε T x) (i j : atlas.cover.I₀) :
     pullback.fst (atlas.cover.f i) (atlas.cover.f j) ≫
         (modulusFamilySum c D ε (commGroupRelativeLaw G)
-          (commGroupRelativeLaw_isCommutative G) q (atlas.divisor i) (atlas.supported i)).1 =
+          (commGroupRelativeLaw_isCommutative G) q (atlas.divisor i) (atlas.supported i)).val =
       pullback.snd (atlas.cover.f i) (atlas.cover.f j) ≫
         (modulusFamilySum c D ε (commGroupRelativeLaw G)
-          (commGroupRelativeLaw_isCommutative G) q (atlas.divisor j) (atlas.supported j)).1 := by
+          (commGroupRelativeLaw_isCommutative G) q (atlas.divisor j) (atlas.supported j)).val := by
   let f := pullback.fst (atlas.cover.f i) (atlas.cover.f j)
   let g := pullback.snd (atlas.cover.f i) (atlas.cover.f j)
   let t := f ≫ (atlas.cover.f i ≫ T.hom)
@@ -72,7 +72,7 @@ theorem geometricModulusAtlas_localSum_compatible
   obtain ⟨hz₀, hz₁, hη⟩ := atlas.overlap_zeroClasses
     i j f (show f ≫ (atlas.cover.f i ≫ T.hom) = t from rfl) g hg pullback.condition
   have hs := geometricModulusFamilySum_eq_of_zeroSheafClass c D
-    (Over.homMk ε.1 ε.2) G (Over.homMk q.1 q.2) hmod (T := Over.mk t)
+    (Over.homMk ε.val ε.property) G (Over.homMk q.val q.property) hmod (T := Over.mk t)
     ((atlas.divisor i).pullbackAlong f (show f ≫ (atlas.cover.f i ≫ T.hom) = t from rfl))
     ((atlas.supported i).pullbackAlong f rfl)
     ((atlas.divisor j).pullbackAlong g hg) ((atlas.supported j).pullbackAlong g hg)
@@ -91,25 +91,25 @@ def geometricModulusAtlasSum
     {x : (modulusPicardZeroSheaf c (modulusCurveMap D)).obj.obj (op T)}
     (atlas : ModulusDivisorAtlas c D ε T x) : SchemeHomOver T.hom G.X.hom := by
   let fs := fun j => (modulusFamilySum c D ε (commGroupRelativeLaw G)
-    (commGroupRelativeLaw_isCommutative G) q (atlas.divisor j) (atlas.supported j)).1
+    (commGroupRelativeLaw_isCommutative G) q (atlas.divisor j) (atlas.supported j)).val
   have hfs := geometricModulusAtlas_localSum_compatible c D ε G q hmod atlas
   refine ⟨atlas.cover.openCover.glueMorphisms fs hfs, ?_⟩
   apply atlas.cover.openCover.hom_ext
   intro j
   rw [← Category.assoc, atlas.cover.openCover.ι_glueMorphisms fs hfs j]
   exact (modulusFamilySum c D ε (commGroupRelativeLaw G)
-    (commGroupRelativeLaw_isCommutative G) q (atlas.divisor j) (atlas.supported j)).2
+    (commGroupRelativeLaw_isCommutative G) q (atlas.divisor j) (atlas.supported j)).property
 
 /-- The glued map restricts to its actual corrected divisor sum on every chart. -/
 theorem geometricModulusAtlasSum_restrict
     {T : Over (Spec (CommRingCat.of K))} [IsReduced T.left]
     {x : (modulusPicardZeroSheaf c (modulusCurveMap D)).obj.obj (op T)}
     (atlas : ModulusDivisorAtlas c D ε T x) (j : atlas.cover.I₀) :
-    atlas.cover.f j ≫ (geometricModulusAtlasSum c D ε G q hmod atlas).1 =
+    atlas.cover.f j ≫ (geometricModulusAtlasSum c D ε G q hmod atlas).val =
       (modulusFamilySum c D ε (commGroupRelativeLaw G)
-        (commGroupRelativeLaw_isCommutative G) q (atlas.divisor j) (atlas.supported j)).1 := by
+        (commGroupRelativeLaw_isCommutative G) q (atlas.divisor j) (atlas.supported j)).val := by
   let fs := fun j => (modulusFamilySum c D ε (commGroupRelativeLaw G)
-    (commGroupRelativeLaw_isCommutative G) q (atlas.divisor j) (atlas.supported j)).1
+    (commGroupRelativeLaw_isCommutative G) q (atlas.divisor j) (atlas.supported j)).val
   have hfs := geometricModulusAtlas_localSum_compatible c D ε G q hmod atlas
   change atlas.cover.f j ≫ atlas.cover.openCover.glueMorphisms fs hfs = fs j
   exact atlas.cover.openCover.ι_glueMorphisms fs hfs j
@@ -134,7 +134,7 @@ theorem geometricModulusAtlasSum_fieldPoint
   refine ⟨j, z, hz, ?_⟩
   apply Subtype.ext
   have hell : z.left ≫ atlas.cover.f j = p.left := congrArg Over.Hom.left hz
-  change p.left ≫ (geometricModulusAtlasSum c D ε G q hmod atlas).1 = _
+  change p.left ≫ (geometricModulusAtlasSum c D ε G q hmod atlas).val = _
   rw [← hell, Category.assoc, geometricModulusAtlasSum_restrict c D ε G q hmod atlas j]
   exact congrArg Subtype.val (modulusFamilySum_naturality c D ε (commGroupRelativeLaw G)
     (commGroupRelativeLaw_isCommutative G) q (atlas.divisor j) (atlas.supported j)
@@ -150,7 +150,7 @@ def geometricModulusRegularMap (hd : 0 < d) :
     SmoothOfRelativeDimension.smooth
       (SmoothProperCurve.geometricGenus K c + (d - 1)) _
   have : IsReduced (groupScheme c D).X.left :=
-    isReduced_of_smooth_over_field (g := (groupScheme c D).X.hom) inferInstance
+    isReduced_of_smooth_of_isAffine (groupScheme c D).X.hom
   exact geometricModulusAtlasSum c D ε G q hmod
     (generalizedJacobianDivisorAtlas c D ε hd)
 

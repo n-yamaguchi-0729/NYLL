@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.LowerFactorComponent
-public import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.ActualCompositum.TensorComponent
+public import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.FixedTensor.IntrinsicCoordinates
 
 /-!
 # The literal lower unit factor in a fixed higher tensor component
@@ -118,48 +118,22 @@ noncomputable def
     ((K' ⊗[Rₑ] Cq) ⧸ I) ≃+* P := by
   intro V P hDVR hFrac algLP rootP j beta e alpha Rₑ Cq Fₑ K'
     algVF towerVKF eRₑ algReF algReCq algReKprime towerReFKprime I
-  let : FiniteDimensional K Froot :=
-    pureRadicalFractionField_finiteDimensional hN varpi hvarpiPrime
-  let : IsScalarTower K L P :=
-    genericTensorFieldComponent_right_isScalarTower m
-  let : FiniteDimensional L P :=
-    genericTensorFieldComponentFiniteDimensionalOverRight m
-  let E : IntermediateField Fₑ (AlgebraicClosure L) :=
-    targetCompositumOverLowerRadical (K := K) (L := L) e N beta
+  let E := targetCompositumOverLowerRadical (K := K) (L := L) e N beta
   let M : IntermediateField Fₑ (AlgebraicClosure L) := E ⊔ K'
-  let lowerEquiv :
-      ((K' ⊗[Rₑ] Cq) ⧸
-          lowerUnitFactorHigherGenericComponentIdeal
-            base target varpi pi N beta he hvarpiPrime halphaPow factor) ≃ₐ[K']
-        M :=
+  let : SMul K' M := (DiscreteValuationField.FieldCompositum.supRightAlgebra E K').toSMul
+  let : SMul K' ((K' ⊗[Rₑ] Cq) ⧸ I) := (Ideal.Quotient.algebra K' (I := I)).toSMul
+  let lowerEquiv : ((K' ⊗[Rₑ] Cq) ⧸ I) ≃ₐ[K'] M :=
     lowerUnitFactorHigherGenericComponentAlgEquiv
       base target varpi pi N beta he hvarpiPrime halphaPow factor
-  let basePAlgebra : Algebra V P :=
-    pureRadicalFractionFieldGenericTensorComponentBaseAlgebra
-      (N := N) varpi m
-  let : SMul V P := basePAlgebra.toSMul
-  let : IsScalarTower V K P :=
-    pureRadicalFractionFieldGenericTensorComponentBase_isScalarTower
-      (N := N) varpi m
-  have hrootP : rootP ^ N = algebraMap V P varpi :=
-    pureRadicalFractionFieldGenericTensorComponentRoot_pow
-      (K := K) varpi m
-  have hbetaPow : beta ^ N =
-      algebraMap K (AlgebraicClosure L) (varpi : K) := by
-    calc
-      beta ^ N = j (rootP ^ N) := (map_pow j rootP N).symm
-      _ = j (algebraMap V P varpi) := by rw [hrootP]
-      _ = j (algebraMap K P (varpi : K)) :=
-        congrArg j (IsScalarTower.algebraMap_apply V K P varpi).symm
-      _ = algebraMap K (AlgebraicClosure L) (varpi : K) :=
-        (j.restrictScalars K).commutes (varpi : K)
+  have hbetaPow := fixedTensorComponentEmbeddedRoot_pow base hN varpi hvarpiPrime m
   let actual : HigherRadicalActualFactorData base target varpi N beta :=
     Classical.choice (higherRadicalActualFactorData_of_unitFactorData
       base target varpi hvarpi pi N hdiv beta hbetaPow factor)
   let Rn := AdjoinRoot (X ^ N - C varpi)
-  let : Algebra Rn P :=
+  let algRnP : Algebra Rn P :=
     pureRadicalFractionFieldGenericTensorComponentRootAlgebra
       (K := K) varpi m
+  let : SMul Rn P := algRnP.toSMul
   let : Algebra Rn M :=
     higherRadicalActualFactorDataAlgebra base target varpi beta actual
   let higherEquiv : M ≃ₐ[Rn] P :=
@@ -256,72 +230,20 @@ theorem
       (1 ⊗ₜ[Rₑ] AdjoinRoot.root factor.q))) = factor.delta := by
   intro V P hDVR hFrac algLP rootP j beta e alpha Rₑ Cq Fₑ K'
     algVF towerVKF eRₑ algReF algReCq algReKprime towerReFKprime I fixedEquiv
-  let : FiniteDimensional K Froot :=
-    pureRadicalFractionField_finiteDimensional hN varpi hvarpiPrime
-  let : IsScalarTower K L P :=
-    genericTensorFieldComponent_right_isScalarTower m
-  let : FiniteDimensional L P :=
-    genericTensorFieldComponentFiniteDimensionalOverRight m
-  let E : IntermediateField Fₑ (AlgebraicClosure L) :=
-    targetCompositumOverLowerRadical (K := K) (L := L) e N beta
+  let E := targetCompositumOverLowerRadical (K := K) (L := L) e N beta
   let M : IntermediateField Fₑ (AlgebraicClosure L) := E ⊔ K'
-  let lowerEquiv :
-      ((K' ⊗[Rₑ] Cq) ⧸
-          lowerUnitFactorHigherGenericComponentIdeal
-            base target varpi pi N beta he hvarpiPrime halphaPow factor) ≃ₐ[K']
-        M :=
+  let : SMul K' M := (DiscreteValuationField.FieldCompositum.supRightAlgebra E K').toSMul
+  let : SMul K' ((K' ⊗[Rₑ] Cq) ⧸ I) := (Ideal.Quotient.algebra K' (I := I)).toSMul
+  let lowerEquiv : ((K' ⊗[Rₑ] Cq) ⧸ I) ≃ₐ[K'] M :=
     lowerUnitFactorHigherGenericComponentAlgEquiv
       base target varpi pi N beta he hvarpiPrime halphaPow factor
-  let basePAlgebra : Algebra V P :=
-    pureRadicalFractionFieldGenericTensorComponentBaseAlgebra
-      (N := N) varpi m
-  let : SMul V P := basePAlgebra.toSMul
-  let : IsScalarTower V K P :=
-    pureRadicalFractionFieldGenericTensorComponentBase_isScalarTower
-      (N := N) varpi m
-  have hrootP : rootP ^ N = algebraMap V P varpi :=
-    pureRadicalFractionFieldGenericTensorComponentRoot_pow
-      (K := K) varpi m
-  have hbetaPow : beta ^ N =
-      algebraMap K (AlgebraicClosure L) (varpi : K) := by
-    calc
-      beta ^ N = j (rootP ^ N) := (map_pow j rootP N).symm
-      _ = j (algebraMap V P varpi) := by rw [hrootP]
-      _ = j (algebraMap K P (varpi : K)) :=
-        congrArg j (IsScalarTower.algebraMap_apply V K P varpi).symm
-      _ = algebraMap K (AlgebraicClosure L) (varpi : K) :=
-        (j.restrictScalars K).commutes (varpi : K)
-  let actual : HigherRadicalActualFactorData base target varpi N beta :=
-    Classical.choice (higherRadicalActualFactorData_of_unitFactorData
-      base target varpi hvarpi pi N hdiv beta hbetaPow factor)
-  let Rn := AdjoinRoot (X ^ N - C varpi)
-  let : Algebra Rn P :=
-    pureRadicalFractionFieldGenericTensorComponentRootAlgebra
-      (K := K) varpi m
-  let : Algebra Rn M :=
-    higherRadicalActualFactorDataAlgebra base target varpi beta actual
-  change j ((higherRadicalActualCompositumFieldTensorComponentRootAlgEquiv
-      base target hN varpi hvarpiPrime m actual)
-    (lowerEquiv
-      (Ideal.Quotient.mk
-        (lowerUnitFactorHigherGenericComponentIdeal
-          base target varpi pi N beta he hvarpiPrime halphaPow factor)
-        (1 ⊗ₜ[Rₑ] AdjoinRoot.root factor.q)))) = factor.delta
-  change j (higherRadicalActualCompositumFieldTensorComponentAlgEquiv
-      e hN varpi hvarpiPrime m
-    (lowerEquiv
-      (Ideal.Quotient.mk
-        (lowerUnitFactorHigherGenericComponentIdeal
-          base target varpi pi N beta he hvarpiPrime halphaPow factor)
-        (1 ⊗ₜ[Rₑ] AdjoinRoot.root factor.q)))) = factor.delta
   have hHigher :=
     pureRadicalFractionFieldGenericTensorComponentEmbedding_comp_algEquiv_apply
       e hN varpi hvarpiPrime m
       (lowerEquiv (Ideal.Quotient.mk I (1 ⊗ₜ[Rₑ] AdjoinRoot.root factor.q)))
   have hLower := lowerUnitFactorHigherGenericComponentAlgEquiv_root_coe
     base target varpi pi N beta he hvarpiPrime halphaPow factor
-  have hResult := hHigher.trans hLower
-  exact hResult
+  exact hHigher.trans hLower
 
 end EtaleFundamentalGroups.Kummer
 

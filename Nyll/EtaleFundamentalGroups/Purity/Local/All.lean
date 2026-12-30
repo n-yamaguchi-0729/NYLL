@@ -13,14 +13,10 @@ public import Nyll.EtaleFundamentalGroups.Purity.Local.PuncturedHomHartogs
 public import Nyll.EtaleFundamentalGroups.Purity.Local.AdicCompletionAnnihilatedBaseChange
 public import Nyll.EtaleFundamentalGroups.Purity.Local.AdicCompletionQuotient
 public import Nyll.EtaleFundamentalGroups.Purity.Local.AdicCompletionTorsionReflection
-public import Nyll.EtaleFundamentalGroups.Purity.Local.CompleteQuotient
 public import Nyll.EtaleFundamentalGroups.Purity.Local.DimensionOne
 public import Nyll.EtaleFundamentalGroups.Purity.Local.DepthTwoSections
-public import Nyll.EtaleFundamentalGroups.Purity.Local.FiniteEtaleQuotientLift
 public import Nyll.EtaleFundamentalGroups.Purity.Local.FinitePresentationExtOneBaseChange
-public import Nyll.EtaleFundamentalGroups.Purity.Local.FinitePresentationHomBaseChange
 public import Nyll.EtaleFundamentalGroups.Purity.Local.GeneratorRelationHOne
-public import Nyll.EtaleFundamentalGroups.Purity.Local.IdealAdicComplete
 public import Nyll.EtaleFundamentalGroups.Purity.Local.MaximalAdicCompletion
 public import Nyll.EtaleFundamentalGroups.Purity.Local.MaximalAdicCompletionExtOneBaseChange
 public import Nyll.EtaleFundamentalGroups.Purity.Local.MaximalAdicCompletionExtTorsion

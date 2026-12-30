@@ -84,8 +84,8 @@ theorem
     higherRadicalUnitFactorData_radical_finite
       base target varpi pi N beta factor
   let : Module.Finite V Rₑ :=
-    (monic_X_pow_sub_C varpi
-      (ramificationIndex_pos_of_moduleFinite base target).ne').finite_adjoinRoot
+    @AlgebraicGeometry.standardTamelyRamifiedAlgebra_finite _ _ varpi _
+      ⟨(dvfRamificationIndex_pos base target).ne'⟩
   let : IsNoetherianRing Rₑ := IsNoetherianRing.of_finite V Rₑ
   exact
     exists_strictHenselianChosenFactor_trivial_stage_of_filteredColimit_of_noetherian

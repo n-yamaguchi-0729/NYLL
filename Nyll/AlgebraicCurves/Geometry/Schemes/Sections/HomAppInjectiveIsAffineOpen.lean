@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Hom_app_injective_and_exists_of_forall_isAffineOpen.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -26,99 +20,60 @@ public import Mathlib.Tactic.Choose
 public import Mathlib.Topology.Category.TopCat.Opens
 public import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 public import Mathlib.Topology.Sets.Opens
+import Mathlib.Order.CompleteLattice.Basic
+import StacksFrontier.AlgebraicGeometry.Smooth.FormallySmoothAffineLocal
 
-/-!
-# Scheme Hom app injective and exists of forall is Affine Open
+/-! # Detecting joint descent on the affine basis
+
+Use the family of all local solutions of the two lifting equations.
+Restriction preserves each equation, hence joint injectivity makes
+this family compatible on arbitrary intersections.
 -/
 
-@[expose] public section
-
-section ProofImplementation
-
-
-namespace AlgebraicCurves.Geometry.Schemes.Proofs
-namespace Scheme_Hom_app_injective_and_exists_of_forall_isAffineOpen
-
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.AlgebraicGeometry
-
-
+public section
 universe u
+open CategoryTheory CategoryTheory.Limits TopologicalSpace
 
-open TopologicalSpace Opposite
+namespace AlgebraicGeometry.Scheme.Hom
 
-namespace Aux
+variable {X Y : Scheme.{u}} {U V W : X.Opens} (p : Y ⟶ X)
 
+private theorem onRestriction (h : V ≤ U) (x : Γ(X, U)) :
+    p.app V (X.presheaf.map (homOfLE h).op x) =
+      Y.presheaf.map (homOfLE (p.preimage_mono h)).op (p.app U x) :=
+  ConcreteCategory.congr_hom (p.naturality (homOfLE h).op) x
 
+private theorem restrictTwice (h : V ≤ U) (k : W ≤ V) (x : Γ(X, U)) :
+    X.presheaf.map (homOfLE k).op (X.presheaf.map (homOfLE h).op x) =
+      X.presheaf.map (homOfLE (k.trans h)).op x :=
+  (ConcreteCategory.congr_hom (X.presheaf.map_comp (homOfLE h).op (homOfLE k).op) x).symm
 
-open _root_.AlgebraicGeometry
+private theorem restrictSolution (h : V ≤ U) (k : W ≤ V) {x : Γ(X, V)}
+    {y : Γ(Y, p ⁻¹ᵁ U)}
+    (eq : p.app V x = Y.presheaf.map (homOfLE (p.preimage_mono h)).op y) :
+    p.app W (X.presheaf.map (homOfLE k).op x) =
+      Y.presheaf.map (homOfLE (p.preimage_mono (k.trans h))).op y := by
+  rw [onRestriction, eq, restrictTwice]
 
+private theorem affineDetection (U : X.Opens) (a b : Γ(X, U))
+    (h : ∀ V : X.Opens, IsAffineOpen V → ∀ i : V ≤ U,
+      X.presheaf.map (homOfLE i).op a = X.presheaf.map (homOfLE i).op b) : a = b := by
+  let J := {V : X.affineOpens // (V : X.Opens) ≤ U}
+  exact X.sheaf.eq_of_locally_eq' (fun j : J => j.val.val) U (fun j => homOfLE j.property)
+    (Stacks.Smooth.iSup_affineOpens_le_eq X U).ge a b
+    (fun j => h j.val.val j.val.property j.property)
 
-namespace Scheme
-end Scheme
+private theorem compareOnCover {J : Type u} (D : J → X.Opens) (sub : ∀ j, D j ≤ U)
+    (cover : U ≤ ⨆ j, D j) (f : Γ(X, U)) (g : Γ(Y, p ⁻¹ᵁ U))
+    (h : ∀ j, p.app (D j) (X.presheaf.map (homOfLE (sub j)).op f) =
+      Y.presheaf.map (homOfLE (p.preimage_mono (sub j))).op g) : p.app U f = g := by
+  have cov : p ⁻¹ᵁ U ≤ ⨆ j, p ⁻¹ᵁ D j := by
+    rw [← Scheme.Hom.preimage_iSup]
+    exact p.preimage_mono cover
+  exact Y.sheaf.eq_of_locally_eq' (fun j => p ⁻¹ᵁ D j) _ (fun j => homOfLE (p.preimage_mono
+    (sub j))) cov _ _ (fun j => (onRestriction p (sub j) f).symm.trans (h j))
 
-open scoped _root_.AlgebraicGeometry.Scheme in
-theorem iSup_affineOpens_le {X : Scheme.{u}} (U : X.Opens) :
-    ⨆ (V : {V : X.Opens // IsAffineOpen V ∧ V ≤ U}), (V : X.Opens) = U := by
-  apply le_antisymm
-  · exact iSup_le fun V => V.2.2
-  · intro x hx
-    obtain ⟨W, hW, hxW, hWU⟩ := exists_isAffineOpen_mem_and_subset (X := X) (x := x) (U := U) hx
-    exact Opens.mem_iSup.mpr ⟨⟨W, hW, hWU⟩, hxW⟩
-
-namespace Scheme
-namespace Hom
-end Scheme.Hom
-
-open scoped _root_.AlgebraicGeometry.Scheme in
-open scoped _root_.AlgebraicGeometry.Scheme.Hom in
-theorem app_apply_map_homOfLE {X Y : Scheme.{u}} (f : Y ⟶ X) {U V : X.Opens} (e : V ≤ U)
-    (s : Γ(X, U)) :
-    f.app V (X.presheaf.map (homOfLE e).op s) =
-      Y.presheaf.map (homOfLE (show f ⁻¹ᵁ V ≤ f ⁻¹ᵁ U from fun _ hx => e hx)).op (f.app U s) := by
-  have h := CategoryTheory.ConcreteCategory.congr_hom (f.naturality (homOfLE e).op) s
-  rw [CategoryTheory.ConcreteCategory.comp_apply, CategoryTheory.ConcreteCategory.comp_apply] at h
-  rw [h]
-  rfl
-
-
-open scoped _root_.AlgebraicGeometry.Scheme in
-open scoped _root_.AlgebraicGeometry.Scheme.Hom in
-theorem app_prod_injective_of_forall_isAffineOpen {X Y₁ Y₂ : Scheme.{u}} (i₁ : Y₁ ⟶ X)
-    (i₂ : Y₂ ⟶ X) (U : X.Opens)
-    (h : ∀ V : X.Opens, IsAffineOpen V → V ≤ U →
-      Function.Injective (fun f : Γ(X, V) => ((i₁.app V) f, (i₂.app V) f)))
-    {W : X.Opens} (hW : W ≤ U) :
-    Function.Injective (fun f : Γ(X, W) => ((i₁.app W) f, (i₂.app W) f)) := by
-  intro f f' hff'
-  simp only [Prod.mk.injEq] at hff'
-  fapply X.sheaf.eq_of_locally_eq' (fun V : {V : X.Opens // IsAffineOpen V ∧ V ≤ W} => (V :
-    X.Opens)) W
-    (fun V => homOfLE V.2.2) (le_of_eq (iSup_affineOpens_le W).symm)
-  intro V
-  change X.presheaf.map (homOfLE V.2.2).op f = X.presheaf.map (homOfLE V.2.2).op f'
-  apply h V.1 V.2.1 (V.2.2.trans hW)
-  simp only [Prod.mk.injEq]
-  constructor
-  · rw [app_apply_map_homOfLE, app_apply_map_homOfLE, hff'.1]
-  · rw [app_apply_map_homOfLE, app_apply_map_homOfLE, hff'.2]
-
-
-open scoped _root_.AlgebraicGeometry.Scheme in
-open scoped _root_.AlgebraicGeometry.Scheme.Hom in
-theorem app_apply_map_op {X Y : Scheme.{u}} (f : Y ⟶ X) {U V : X.Opens} (ι : V ⟶ U)
-    (s : Γ(X, U)) :
-    f.app V (X.presheaf.map ι.op s) =
-      Y.presheaf.map ((Opens.map f.base).map ι).op (f.app U s) := by
-  have h := CategoryTheory.ConcreteCategory.congr_hom (f.naturality ι.op) s
-  rw [CategoryTheory.ConcreteCategory.comp_apply, CategoryTheory.ConcreteCategory.comp_apply] at h
-  exact h
-
-end Aux
-
-theorem _root_.AlgebraicGeometry.Scheme.Hom.app_injective_and_exists_of_forall_isAffineOpen
+theorem app_injective_and_exists_of_forall_isAffineOpen
     {X Y₁ Y₂ : Scheme.{u}} (i₁ : Y₁ ⟶ X) (i₂ : Y₂ ⟶ X) (U : X.Opens)
     (h : ∀ (V : X.Opens), IsAffineOpen V → V ≤ U →
       Function.Injective (fun f : Γ(X, V) => ((i₁.app V) f, (i₂.app V) f)) ∧
@@ -139,72 +94,56 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.app_injective_and_exists_of_forall_i
           ((pullback.fst i₁ i₂).app (i₁ ⁻¹ᵁ U) g₁) =
           (pullback.snd i₁ i₂).app (i₂ ⁻¹ᵁ U) g₂ →
         ∃ f : Γ(X, U), (i₁.app U) f = g₁ ∧ (i₂.app U) f = g₂ := by
-  classical
-  have hinj : ∀ W : X.Opens, W ≤ U →
-      Function.Injective (fun f : Γ(X, W) => ((i₁.app W) f, (i₂.app W) f)) :=
-    fun W hW => Aux.app_prod_injective_of_forall_isAffineOpen i₁ i₂ U
-      (fun V hV hVU => (h V hV hVU).1) hW
-  refine ⟨hinj U le_rfl, ?_⟩
-  intro g₁ g₂ hagree
-  let ι : Type u := {V : X.Opens // IsAffineOpen V ∧ V ≤ U}
-  let V : ι → X.Opens := fun j => j.1
-  let r₁ : ∀ j : ι, Γ(Y₁, i₁ ⁻¹ᵁ V j) := fun j =>
-    Y₁.presheaf.map (homOfLE (i₁.preimage_mono j.2.2)).op g₁
-  let r₂ : ∀ j : ι, Γ(Y₂, i₂ ⁻¹ᵁ V j) := fun j =>
-    Y₂.presheaf.map (homOfLE (i₂.preimage_mono j.2.2)).op g₂
-  have hagreeV : ∀ j : ι,
-      (pullback i₁ i₂).presheaf.map
-          (eqToHom (show (pullback.snd i₁ i₂) ⁻¹ᵁ (i₂ ⁻¹ᵁ V j) =
-              (pullback.fst i₁ i₂) ⁻¹ᵁ (i₁ ⁻¹ᵁ V j) by
-            rw [← Scheme.Hom.comp_preimage, ← Scheme.Hom.comp_preimage,
-              pullback.condition])).op
-        ((pullback.fst i₁ i₂).app (i₁ ⁻¹ᵁ V j) (r₁ j)) =
-        (pullback.snd i₁ i₂).app (i₂ ⁻¹ᵁ V j) (r₂ j) := by
-    intro j
-    simp only [r₁, r₂]
-    rw [Aux.app_apply_map_op, Aux.app_apply_map_op, ← hagree]
-    generalize (pullback.fst i₁ i₂).app (i₁ ⁻¹ᵁ U) g₁ = t
-    simp only [← CategoryTheory.ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp]
-    rfl
-  choose fV hfV₁ hfV₂ using fun j : ι => (h (V j) j.2.1 j.2.2).2 (r₁ j) (r₂ j) (hagreeV j)
-  have hcompat : TopCat.Presheaf.IsCompatible X.sheaf.1 V fV := by
-    intro j j'
-    apply hinj (V j ⊓ V j') (inf_le_left.trans j.2.2)
-    change ((i₁.app _) (X.presheaf.map _ (fV j)), (i₂.app _) (X.presheaf.map _ (fV j))) =
-      ((i₁.app _) (X.presheaf.map _ (fV j')), (i₂.app _) (X.presheaf.map _ (fV j')))
-    simp only [Prod.mk.injEq]
-    refine ⟨?_, ?_⟩
-    · rw [Aux.app_apply_map_op, Aux.app_apply_map_op, hfV₁, hfV₁]
-      simp only [r₁, ← CategoryTheory.ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp]
-      rfl
-    · rw [Aux.app_apply_map_op, Aux.app_apply_map_op, hfV₂, hfV₂]
-      simp only [r₂, ← CategoryTheory.ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp]
-      rfl
-  obtain ⟨f, hf, -⟩ := X.sheaf.existsUnique_gluing' V U (fun j => homOfLE j.2.2)
-    (le_of_eq (Aux.iSup_affineOpens_le U).symm) fV hcompat
-  refine ⟨f, ?_, ?_⟩
-  · fapply Y₁.sheaf.eq_of_locally_eq' (fun j : ι => i₁ ⁻¹ᵁ V j) (i₁ ⁻¹ᵁ U)
-      (fun j => homOfLE (i₁.preimage_mono j.2.2))
-    · rw [← Scheme.Hom.preimage_iSup]
-      exact i₁.preimage_mono (le_of_eq (Aux.iSup_affineOpens_le U).symm)
-    · intro j
-      have e1 : (i₁.app (V j)) (X.presheaf.map (homOfLE j.2.2).op f) = r₁ j := by
-        have := hf j
-        change X.presheaf.map (homOfLE j.2.2).op f = fV j at this
-        rw [this, hfV₁]
-      have hn := Aux.app_apply_map_op i₁ (homOfLE j.2.2) (show Γ(X, U) from f)
-      exact hn.symm.trans e1
-  · fapply Y₂.sheaf.eq_of_locally_eq' (fun j : ι => i₂ ⁻¹ᵁ V j) (i₂ ⁻¹ᵁ U)
-      (fun j => homOfLE (i₂.preimage_mono j.2.2))
-    · rw [← Scheme.Hom.preimage_iSup]
-      exact i₂.preimage_mono (le_of_eq (Aux.iSup_affineOpens_le U).symm)
-    · intro j
-      have e2 : (i₂.app (V j)) (X.presheaf.map (homOfLE j.2.2).op f) = r₂ j := by
-        have := hf j
-        change X.presheaf.map (homOfLE j.2.2).op f = fV j at this
-        rw [this, hfV₂]
-      have hn := Aux.app_apply_map_op i₂ (homOfLE j.2.2) (show Γ(X, U) from f)
-      exact hn.symm.trans e2
-end Scheme_Hom_app_injective_and_exists_of_forall_isAffineOpen
-end AlgebraicCurves.Geometry.Schemes.Proofs
-end ProofImplementation
+  have detect (D : X.Opens) (inside : D ≤ U) :
+      Function.Injective (fun t : Γ(X, D) => (i₁.app D t, i₂.app D t)) := by
+    intro a b eq
+    apply affineDetection D
+    intro V aff sub
+    apply (h V aff (sub.trans inside)).1
+    obtain ⟨one, two⟩ := Prod.mk.inj eq
+    exact Prod.ext
+      ((onRestriction i₁ sub a).trans ((congrArg
+        (Y₁.presheaf.map (homOfLE (i₁.preimage_mono sub)).op) one).trans
+          (onRestriction i₁ sub b).symm))
+      ((onRestriction i₂ sub a).trans ((congrArg
+        (Y₂.presheaf.map (homOfLE (i₂.preimage_mono sub)).op) two).trans
+          (onRestriction i₂ sub b).symm))
+  refine ⟨detect U le_rfl, ?_⟩
+  intro a b compat
+  let J := Σ V : X.Opens, Σ sub : PLift (V ≤ U), {t : Γ(X, V) //
+    i₁.app V t = Y₁.presheaf.map (homOfLE (i₁.preimage_mono sub.down)).op a ∧
+    i₂.app V t = Y₂.presheaf.map (homOfLE (i₂.preimage_mono sub.down)).op b}
+  let D : J → X.Opens := Sigma.fst
+  let sub (j : J) : D j ≤ U := j.2.1.down
+  let t (j : J) : Γ(X, D j) := j.2.2.val
+  have cover : U ≤ ⨆ j, D j := by
+    rw [← Stacks.Smooth.iSup_affineOpens_le_eq X U]
+    refine iSup_le ?_
+    rintro ⟨⟨V, aff⟩, inc⟩
+    obtain ⟨s, e₁, e₂⟩ := (h V aff inc).2
+      (Y₁.presheaf.map (homOfLE (i₁.preimage_mono inc)).op a)
+      (Y₂.presheaf.map (homOfLE (i₂.preimage_mono inc)).op b) (by
+        rw [onRestriction, onRestriction, ← compat]
+        generalize (pullback.fst i₁ i₂).app (i₁ ⁻¹ᵁ U) a = z
+        simp only [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp]
+        rfl)
+    exact le_iSup D ⟨V, ⟨inc⟩, s, e₁, e₂⟩
+  have glue : TopCat.Presheaf.IsCompatible X.presheaf D t := by
+    intro j k
+    apply detect _ (inf_le_left.trans (sub j))
+    exact Prod.ext
+      ((restrictSolution i₁ (sub j) (inf_le_left : D j ⊓ D k ≤ D j) j.2.2.property.1).trans
+        (restrictSolution i₁ (sub k) inf_le_right k.2.2.property.1).symm)
+      ((restrictSolution i₂ (sub j) (inf_le_left : D j ⊓ D k ≤ D j) j.2.2.property.2).trans
+        (restrictSolution i₂ (sub k) inf_le_right k.2.2.property.2).symm)
+  obtain ⟨f, hf, _⟩ := X.sheaf.existsUnique_gluing' D U (fun j => homOfLE (sub j)) cover t glue
+  have res (j : J) : X.presheaf.map (homOfLE (sub j)).op f = t j := hf j
+  refine ⟨f, compareOnCover i₁ D sub cover f a ?_, compareOnCover i₂ D sub cover f b ?_⟩
+  · intro j
+    rw [res]
+    exact j.2.2.property.1
+  · intro j
+    rw [res]
+    exact j.2.2.property.2
+
+end AlgebraicGeometry.Scheme.Hom

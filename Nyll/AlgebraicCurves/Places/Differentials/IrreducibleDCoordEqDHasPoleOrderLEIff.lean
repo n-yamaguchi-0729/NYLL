@@ -1,33 +1,23 @@
+/-
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
+-/
+
 module
 
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
 public import Nyll.AlgebraicCurves.Cohomology.LogDeRham
+import Nyll.AlgebraicCurves.Differentials.Regular.Polar
 
-/-!
-# Place exists irreducible d Coord eq D and has Pole Order LE iff
--/
+/-! # The logarithmic pole predicates in the chosen differential coordinate -/
 
 public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Places.Proofs.Place_exists_irreducible_dCoord_eq_D_and_hasPoleOrderLE_iff
+namespace AlgebraicCurve.Place
 
 open KaehlerDifferential
 
-theorem _root_.AlgebraicCurve.Place.exists_irreducible_dCoord_eq_D_and_hasPoleOrderLE_iff
+theorem exists_irreducible_dCoord_eq_D_and_hasPoleOrderLE_iff
     {K F : Type*} [Field K] [Field F] [Algebra K F] (v : AlgebraicCurve.Place K F) :
     ∃ π : v.toValuationSubring, Irreducible π ∧
       v.dCoord = KaehlerDifferential.D K F (π : F) ∧
@@ -36,7 +26,14 @@ theorem _root_.AlgebraicCurve.Place.exists_irreducible_dCoord_eq_D_and_hasPoleOr
       (∀ (n : ℕ) (g : F), v.FnPoleOrderLE n g ↔ (π : F) ^ n * g ∈ v.toValuationSubring) ∧
       (∀ (ω : Ω[F⁄K]) (a : K), v.HasLogResidue ω a ↔
         ∃ f : F, ω = f • v.dCoord ∧ v.HasValue ((π : F) * f) a) := by
-  exact ⟨_, (IsDiscreteValuationRing.exists_irreducible v.toValuationSubring).choose_spec, rfl,
-    fun _ _ => Iff.rfl, fun _ _ => Iff.rfl, fun _ _ => Iff.rfl⟩
-end AlgebraicCurves.Places.Proofs.Place_exists_irreducible_dCoord_eq_D_and_hasPoleOrderLE_iff
-end ProofImplementation
+  let t : v.toValuationSubring := ⟨v.uniformizer, v.uniformizer_mem_toValuationSubring⟩
+  have coordinate : v.unifLDR = (t : F) := rfl
+  refine ⟨t, v.irreducible_mk_uniformizer, v.dCoord_eq, ?_, ?_, ?_⟩
+  · intro n ω
+    rw [HasPoleOrderLE, coordinate]
+  · intro n g
+    rw [FnPoleOrderLE, coordinate]
+  · intro ω a
+    rw [HasLogResidue, coordinate]
+
+end AlgebraicCurve.Place

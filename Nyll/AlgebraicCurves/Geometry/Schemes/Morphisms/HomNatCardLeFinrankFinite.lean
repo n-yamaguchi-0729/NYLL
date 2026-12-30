@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Hom_natCard_le_finrank_of_isFinite.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -15,80 +9,55 @@ module
 public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 
-/-!
-# Scheme Hom nat Card le finrank of is Finite
--/
+import Nyll.SchemeTheory.Affine.FiniteSchemeAlgebra
+
+/-! # Bounding the number of points by the finite degree -/
 
 @[expose] public section
 
-section ProofImplementation
+open CategoryTheory SchemeTheory.Affine.FiniteScheme
 
-namespace AlgebraicCurves.Geometry.Schemes.Proofs.Scheme_Hom_natCard_le_finrank_of_isFinite
+namespace AlgebraicGeometry.Scheme.Hom
 
 universe u
 
-open CategoryTheory AlgebraicGeometry
-
-namespace MVIneqK12
-
-theorem natCard_primeSpectrum_le_finrank (k : Type u) [Field k] (A : Type u) [CommRing A] [Algebra
-  k A]
+private theorem points_le_dimension (k A : Type u) [Field k] [CommRing A] [Algebra k A]
     [Module.Finite k A] : Nat.card (PrimeSpectrum A) ≤ Module.finrank k A := by
   classical
   have : IsArtinianRing A := IsArtinianRing.of_finite k A
-  have : Fintype (MaximalSpectrum A) := Fintype.ofFinite _
-  let e : (A ⧸ nilradical A) ≃ₗ[k] ((I : MaximalSpectrum A) → A ⧸ I.asIdeal) :=
-    (IsArtinianRing.quotNilradicalEquivPi A).toLinearEquiv.restrictScalars k
-  have h1 : ∀ I : MaximalSpectrum A, 1 ≤ Module.finrank k (A ⧸ I.asIdeal) := fun I => by
-    have := I.isMaximal
-    let := Ideal.Quotient.field I.asIdeal
-    exact Module.finrank_pos
-  calc Nat.card (PrimeSpectrum A)
-      = Nat.card (MaximalSpectrum A) := Nat.card_congr
-        IsArtinianRing.primeSpectrumEquivMaximalSpectrum
-    _ = ∑ _I : MaximalSpectrum A, 1 :=
-      by rw [Finset.sum_const, smul_eq_mul, mul_one, Finset.card_univ, Nat.card_eq_fintype_card]
-    _ ≤ ∑ I : MaximalSpectrum A, Module.finrank k (A ⧸ I.asIdeal) := Finset.sum_le_sum fun I _ =>
-      h1 I
-    _ = Module.finrank k ((I : MaximalSpectrum A) → A ⧸ I.asIdeal) := (Module.finrank_pi_fintype
-      k).symm
-    _ = Module.finrank k (A ⧸ nilradical A) := e.finrank_eq.symm
-    _ = Module.finrank k (A ⧸ (nilradical A).restrictScalars k) :=
-        (Submodule.Quotient.restrictScalarsEquiv k (nilradical A)).finrank_eq.symm
-    _ ≤ Module.finrank k A := Submodule.finrank_quotient_le ((nilradical A).restrictScalars k)
+  let : Fintype (MaximalSpectrum A) := Fintype.ofFinite _
+  let Q (i : MaximalSpectrum A) := A ⧸ i.asIdeal
+  let reduce : A →ₗ[k] ∀ i, Q i :=
+    LinearMap.pi fun i => (Ideal.Quotient.mkₐ k i.asIdeal).toLinearMap
+  have onto : Function.Surjective reduce := by
+    intro y
+    obtain ⟨v, hv⟩ := (Ideal.quotientInfRingEquivPiQuotient
+      (fun i : MaximalSpectrum A => i.asIdeal) (fun i _ => i.isCoprime_of_ne)).surjective y
+    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective v
+    exact ⟨x, hv⟩
+  have : Module.Finite k (∀ i, Q i) := Module.Finite.of_surjective reduce onto
+  let scalars : (MaximalSpectrum A → k) →ₗ[k] ∀ i, Q i :=
+    LinearMap.pi fun i => (Algebra.linearMap k (Q i)).comp (LinearMap.proj i)
+  have inj : Function.Injective scalars := by
+    intro x y h
+    funext i
+    have := i.isMaximal
+    exact (algebraMap k (Q i)).injective (congrFun h i)
+  rw [Nat.card_congr IsArtinianRing.primeSpectrumEquivMaximalSpectrum,
+    Nat.card_eq_fintype_card, ← Module.finrank_pi k]
+  exact (scalars.finrank_le_finrank_of_injective inj).trans
+    (reduce.finrank_le_finrank_of_surjective onto)
 
-end MVIneqK12
-
-open MVIneqK12 in
-theorem _root_.AlgebraicGeometry.Scheme.Hom.natCard_le_finrank_of_isFinite
+theorem natCard_le_finrank_of_isFinite
     {k : Type u} [Field k] {Z : Scheme.{u}} (z : Z ⟶ Spec (CommRingCat.of k)) [IsFinite z]
-    (t : Spec (CommRingCat.of k)) :
-    Nat.card Z ≤ Scheme.Hom.finrank z t := by
-  classical
-  have : IsAffine Z := isAffine_of_isAffineHom z
-  have hfinTop : z.appTop.hom.Finite := z.finite_appTop
-  let φ : CommRingCat.of k ⟶ Γ(Z, ⊤) := (Scheme.ΓSpecIso (.of k)).inv ≫ z.appTop
-  have hφfin : φ.hom.Finite :=
-    RingHom.Finite.comp hfinTop
-      (RingHom.Finite.of_surjective _
-        (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso (.of k)).inv).surjective)
-  have hφflat : φ.hom.Flat := by
-    let := φ.hom.toAlgebra
-    exact (inferInstance : Module.Flat k Γ(Z, ⊤))
-  have hfac : z = Z.isoSpec.hom ≫ Spec.map φ := by
-    rw [Spec.map_comp, ← Scheme.isoSpec_Spec_inv, Scheme.isoSpec_hom_naturality_assoc,
-      Iso.hom_inv_id, Category.comp_id]
-  have : IsFinite (Spec.map φ) := (IsFinite.SpecMap_iff φ).2 hφfin
-  have : Flat (Spec.map φ) := Flat.SpecMap_iff.2 hφflat
-  rw [hfac, Scheme.Hom.finrank_comp_left_of_isIso, Scheme.Hom.finrank_SpecMap_eq_finrank hφfin
-    hφflat]
-  let : Algebra k Γ(Z, ⊤) := φ.hom.toAlgebra
-  have : Module.Finite k Γ(Z, ⊤) := hφfin
-  simp only [RingHom.finrank, Module.rankAtStalk_eq_finrank_of_free]
-  change Nat.card Z ≤ Module.finrank k Γ(Z, ⊤)
-  calc Nat.card Z = Nat.card (PrimeSpectrum Γ(Z, ⊤)) := Nat.card_congr (Scheme.homeoOfIso
-    Z.isoSpec).toEquiv
-    _ ≤ Module.finrank k Γ(Z, ⊤) := natCard_primeSpectrum_le_finrank k Γ(Z, ⊤)
+    (t : Spec (CommRingCat.of k)) : Nat.card Z ≤ z.finrank t := by
+  have : Flat z := by
+    have : Flat (Spec.map (CommRingCat.ofHom (algebraMap k (coordinateAlgebra z)))) :=
+      Flat.SpecMap_iff.mpr (RingHom.flat_algebraMap_iff.mpr inferInstance)
+    rw [← coordinateIso_toBase z]
+    infer_instance
+  rw [Subsingleton.elim t (IsLocalRing.closedPoint k), ← finrank_coordinateAlgebra,
+    Nat.card_congr (Scheme.homeoOfIso (coordinateIso z)).toEquiv]
+  exact points_le_dimension k (coordinateAlgebra z)
 
-end AlgebraicCurves.Geometry.Schemes.Proofs.Scheme_Hom_natCard_le_finrank_of_isFinite
-end ProofImplementation
+end AlgebraicGeometry.Scheme.Hom

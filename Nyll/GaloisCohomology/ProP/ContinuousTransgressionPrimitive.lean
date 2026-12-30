@@ -47,8 +47,8 @@ variable [CompactSpace G] [T2Space G] [TotallyDisconnectedSpace G]
 def normalizedInflationPrimitiveValue
     (c : (trivialZModPCochainsLifted p G).X 1) :
     C(G, ULift.{u} (ZMod p)) where
-  toFun g := c.1 1 g - c.1 1 1
-  continuous_toFun := (c.1 1).continuous.sub continuous_const
+  toFun g := c.val 1 g - c.val 1 1
+  continuous_toFun := (c.val 1).continuous.sub continuous_const
 
 omit [CompactSpace G] [T2Space G] [TotallyDisconnectedSpace G] in
 @[simp]
@@ -60,13 +60,13 @@ theorem normalizedInflationPrimitiveValue_one
 omit [CompactSpace G] [T2Space G] [TotallyDisconnectedSpace G] in
 theorem normalizedInflationPrimitive_boundary
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) G)
-    (z : trivialZModPCocyclesLifted p (G ⧸ (U.1 : Subgroup G)) 2)
+    (z : trivialZModPCocyclesLifted p (G ⧸ (U.val : Subgroup G)) 2)
     (c : (trivialZModPCochainsLifted p G).X 1)
     (hc : ((trivialZModPCochainsLifted p G).d 1 2).hom c =
       (((trivialZModPCochainsMapLifted p
         (OpenNormalSubgroupInClass.quotientProj U)).f 2).hom
           (((trivialZModPCochainsLifted p
-            (G ⧸ (U.1 : Subgroup G))).iCycles 2).hom z)))
+            (G ⧸ (U.val : Subgroup G))).iCycles 2).hom z)))
     (g h : G) :
     normalizedInflationPrimitiveValue c h -
         normalizedInflationPrimitiveValue c (g * h) +
@@ -77,63 +77,65 @@ theorem normalizedInflationPrimitive_boundary
   have hd := TopRep.homogeneousCochains.d_apply
     (trivialZModPLifted p G) 1 c
   have hdpoint := congrArg (fun tau => tau 1 g (g * h)) hd
-  have hcpoint := congrArg (fun tau => tau.1 1 g (g * h)) hc
+  have hcpoint := congrArg (fun tau => tau.val 1 g (g * h)) hc
   rw [hdpoint] at hcpoint
   simp only [Nat.reduceAdd, TopRep.hom_d_succ, TopRep.d_zero,
-    TopRep.hom_ofHom, ContIntertwiningMap.sub_apply,
+    TopRep.hom_ofHom, sub_apply,
     ContRepresentation.coind₁ι_toFun, ContRepresentation.coind₁Map_toFun,
-    ContinuousMap.sub_apply, ContinuousMap.const_apply,
-    ContinuousMap.comp_apply, ContinuousMap.coe_mk] at hcpoint
-  have hinv := c.2 g
+    sub_apply, ContinuousMap.const_apply,
+    ContinuousMap.comp_apply, ContinuousLinearMap.coe_toContinuousMap,
+    ContIntertwiningMap.coe_toContinuousLinearMap] at hcpoint
+  have hinv := c.property g
   have hinvpoint := congrArg (fun tau => tau g (g * h)) hinv
-  have hinv' : c.1 g (g * h) = c.1 1 h := by
+  have hinv' : c.val g (g * h) = c.val 1 h := by
     have hinvAction :
         ((TopRep.resolutionX (trivialZModPLifted p G) 0).ρ g)
-            (c.1 1 h) = c.1 g (g * h) := by
+            (c.val 1 h) = c.val g (g * h) := by
       simpa only [ContRepresentation.coind₁_apply_apply, ← mul_assoc,
         inv_mul_cancel, one_mul] using hinvpoint
     have htriv :
         ((TopRep.resolutionX (trivialZModPLifted p G) 0).ρ g)
-            (c.1 1 h) = c.1 1 h := by
-      change (trivialZModPLifted p G).ρ g (c.1 1 h) = c.1 1 h
+            (c.val 1 h) = c.val 1 h := by
+      change (trivialZModPLifted p G).ρ g (c.val 1 h) = c.val 1 h
       exact trivialZModPLifted_action p G g _
     exact hinvAction.symm.trans htriv
   rw [hinv'] at hcpoint
-  change c.1 1 h - (c.1 1 (g * h) - c.1 1 g) =
+  change c.val 1 h - (c.val 1 (g * h) - c.val 1 g) =
     (((trivialZModPCochainsLifted p
-      (G ⧸ (U.1 : Subgroup G))).iCycles 2).hom z).1
+      (G ⧸ (U.val : Subgroup G))).iCycles 2).hom z).val
         (OpenNormalSubgroupInClass.quotientProj U 1)
         (OpenNormalSubgroupInClass.quotientProj U g)
         (OpenNormalSubgroupInClass.quotientProj U (g * h)) at hcpoint
   simp only [map_one, map_mul] at hcpoint
-  have hcbase := congrArg (fun tau => tau.1 1 1 1) hc
+  have hcbase := congrArg (fun tau => tau.val 1 1 1) hc
   have hdbase := congrArg (fun tau => tau 1 1 1) hd
   rw [hdbase] at hcbase
   simp only [Nat.reduceAdd, TopRep.hom_d_succ, TopRep.d_zero,
-    TopRep.hom_ofHom, ContIntertwiningMap.sub_apply,
+    TopRep.hom_ofHom, sub_apply,
     ContRepresentation.coind₁ι_toFun, ContRepresentation.coind₁Map_toFun,
-    ContinuousMap.sub_apply, ContinuousMap.const_apply,
-    ContinuousMap.comp_apply, ContinuousMap.coe_mk, sub_self, sub_zero] at hcbase
-  change c.1 1 1 =
+    sub_apply, ContinuousMap.const_apply,
+    ContinuousMap.comp_apply, ContinuousLinearMap.coe_toContinuousMap,
+    ContIntertwiningMap.coe_toContinuousLinearMap, sub_self, sub_zero] at hcbase
+  change c.val 1 1 =
     (((trivialZModPCochainsLifted p
-      (G ⧸ (U.1 : Subgroup G))).iCycles 2).hom z).1 1 1 1 at hcbase
-  have hcpoint' : c.1 1 h - c.1 1 (g * h) + c.1 1 g =
+      (G ⧸ (U.val : Subgroup G))).iCycles 2).hom z).val 1 1 1 at hcbase
+  have hcpoint' : c.val 1 h - c.val 1 (g * h) + c.val 1 g =
       (((trivialZModPCochainsLifted p
-        (G ⧸ (U.1 : Subgroup G))).iCycles 2).hom z).1 1
+        (G ⧸ (U.val : Subgroup G))).iCycles 2).hom z).val 1
           (OpenNormalSubgroupInClass.quotientProj U g)
           (OpenNormalSubgroupInClass.quotientProj U g *
             OpenNormalSubgroupInClass.quotientProj U h) := by
     have hleft :
-        c.1 1 h - c.1 1 (g * h) + c.1 1 g =
-          c.1 1 h - (c.1 1 (g * h) - c.1 1 g) := by
+        c.val 1 h - c.val 1 (g * h) + c.val 1 g =
+          c.val 1 h - (c.val 1 (g * h) - c.val 1 g) := by
       abel
     rw [hleft]
     exact hcpoint
   unfold normalizedInflationPrimitiveValue normalizedCocycle
   calc
-    (c.1 1 h - c.1 1 1) - (c.1 1 (g * h) - c.1 1 1) +
-          (c.1 1 g - c.1 1 1) =
-        (c.1 1 h - c.1 1 (g * h) + c.1 1 g) - c.1 1 1 := by abel
+    (c.val 1 h - c.val 1 1) - (c.val 1 (g * h) - c.val 1 1) +
+          (c.val 1 g - c.val 1 1) =
+        (c.val 1 h - c.val 1 (g * h) + c.val 1 g) - c.val 1 1 := by abel
     _ = _ := by
       rw [hcpoint', hcbase]
       rfl
@@ -143,16 +145,16 @@ identity makes it a continuous character, and makes that character invariant und
 conjugation. -/
 noncomputable def invariantContinuousH1OfInflationPrimitive
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) G)
-    (z : trivialZModPCocyclesLifted p (G ⧸ (U.1 : Subgroup G)) 2)
+    (z : trivialZModPCocyclesLifted p (G ⧸ (U.val : Subgroup G)) 2)
     (c : (trivialZModPCochainsLifted p G).X 1)
     (hc : ((trivialZModPCochainsLifted p G).d 1 2).hom c =
       (((trivialZModPCochainsMapLifted p
         (OpenNormalSubgroupInClass.quotientProj U)).f 2).hom
           (((trivialZModPCochainsLifted p
-            (G ⧸ (U.1 : Subgroup G))).iCycles 2).hom z))) :
+            (G ⧸ (U.val : Subgroup G))).iCycles 2).hom z))) :
     InvariantContinuousH1 U := by
   let f := normalizedInflationPrimitiveValue c
-  let chi : ContinuousH1ZMod (p := p) (G := (U.1 : Subgroup G)) :=
+  let chi : ContinuousH1ZMod (p := p) (G := (U.val : Subgroup G)) :=
     { toFun := fun n => -(f n.toMul).down
       map_zero' := by
         change -(f (1 : G)).down = 0
@@ -162,11 +164,11 @@ noncomputable def invariantContinuousH1OfInflationPrimitive
       map_add' := by
         intro n m
         have hn : OpenNormalSubgroupInClass.quotientProj U n.toMul = 1 :=
-          (QuotientGroup.eq_one_iff (N := (U.1 : Subgroup G)) (x := n.toMul.1)).2
-            n.toMul.2
+          (QuotientGroup.eq_one_iff (N := (U.val : Subgroup G)) (x := n.toMul.val)).2
+            n.toMul.property
         have hm : OpenNormalSubgroupInClass.quotientProj U m.toMul = 1 :=
-          (QuotientGroup.eq_one_iff (N := (U.1 : Subgroup G)) (x := m.toMul.1)).2
-            m.toMul.2
+          (QuotientGroup.eq_one_iff (N := (U.val : Subgroup G)) (x := m.toMul.val)).2
+            m.toMul.property
         have hb := normalizedInflationPrimitive_boundary U z c hc n.toMul m.toMul
         rw [hn, hm, normalizedCocycle_one_left] at hb
         have hbdown := congrArg (fun a : ULift.{u} (ZMod p) => a.down) hb
@@ -187,27 +189,27 @@ noncomputable def invariantContinuousH1OfInflationPrimitive
         abel
       continuous_toFun := by
         have hsub : Continuous
-            (fun n : Additive (U.1 : Subgroup G) => (n.toMul.1 : G)) :=
-          continuous_subtype_val
+            (fun n : Additive (U.val : Subgroup G) => (n.toMul.val : G)) :=
+          continuous_subtypeVal
         exact (((ContinuousLinearEquiv.ulift :
           ULift.{u} (ZMod p) ≃L[ZMod p] ZMod p).continuous.comp
             (f.continuous.comp hsub)).neg) }
   refine ⟨chi, ?_⟩
   intro g n
-  have hn : OpenNormalSubgroupInClass.quotientProj U n.1 = 1 :=
-    (QuotientGroup.eq_one_iff (N := (U.1 : Subgroup G)) (x := n.1)).2 n.2
-  have hgn := normalizedInflationPrimitive_boundary U z c hc g n.1
+  have hn : OpenNormalSubgroupInClass.quotientProj U n.val = 1 :=
+    (QuotientGroup.eq_one_iff (N := (U.val : Subgroup G)) (x := n.val)).2 n.property
+  have hgn := normalizedInflationPrimitive_boundary U z c hc g n.val
   rw [hn, normalizedCocycle_one_right] at hgn
-  have hgn' : f (g * n.1) = f g + f n.1 := by
+  have hgn' : f (g * n.val) = f g + f n.val := by
     rw [add_comm, ← sub_eq_zero]
     calc
-      f (g * n.1) - (f n.1 + f g) =
-          -(f n.1 - f (g * n.1) + f g) := by abel
-      _ = 0 := by rw [show f n.1 - f (g * n.1) + f g = 0 from hgn]; abel
+      f (g * n.val) - (f n.val + f g) =
+          -(f n.val - f (g * n.val) + f g) := by abel
+      _ = 0 := by rw [show f n.val - f (g * n.val) + f g = 0 from hgn]; abel
   have hconj := normalizedInflationPrimitive_boundary U z c hc
-    (g * n.1) (g⁻¹)
+    (g * n.val) (g⁻¹)
   have hbase := normalizedInflationPrimitive_boundary U z c hc g (g⁻¹)
-  have hqgn : OpenNormalSubgroupInClass.quotientProj U (g * n.1) =
+  have hqgn : OpenNormalSubgroupInClass.quotientProj U (g * n.val) =
       OpenNormalSubgroupInClass.quotientProj U g := by
     rw [map_mul, hn, mul_one]
   have hqinv : OpenNormalSubgroupInClass.quotientProj U (g⁻¹) =
@@ -216,18 +218,18 @@ noncomputable def invariantContinuousH1OfInflationPrimitive
   rw [hqgn, hqinv] at hconj
   rw [hqinv, show g * g⁻¹ = 1 from mul_inv_cancel g,
     normalizedInflationPrimitiveValue_one] at hbase
-  have hfconj : f (g * n.1 * g⁻¹) = f n.1 := by
+  have hfconj : f (g * n.val * g⁻¹) = f n.val := by
     rw [hgn'] at hconj
     have heq := hconj.trans hbase.symm
-    change f (g⁻¹) - f (g * n.1 * g⁻¹) + (f g + f n.1) =
+    change f (g⁻¹) - f (g * n.val * g⁻¹) + (f g + f n.val) =
       f (g⁻¹) - 0 + f g at heq
     rw [← sub_eq_zero]
     calc
-      f (g * n.1 * g⁻¹) - f n.1 =
-          -((f (g⁻¹) - f (g * n.1 * g⁻¹) + (f g + f n.1)) -
+      f (g * n.val * g⁻¹) - f n.val =
+          -((f (g⁻¹) - f (g * n.val * g⁻¹) + (f g + f n.val)) -
             (f (g⁻¹) - 0 + f g)) := by abel
       _ = 0 := by rw [heq]; abel
-  change -(f (g * n.1 * g⁻¹)).down = -(f n.1).down
+  change -(f (g * n.val * g⁻¹)).down = -(f n.val).down
   rw [hfconj]
 
 /-- The quotient correction obtained by evaluating the normalized primitive on chosen quotient
@@ -235,32 +237,32 @@ representatives. -/
 noncomputable def inflationPrimitiveQuotientCorrection
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) G)
     (c : (trivialZModPCochainsLifted p G).X 1) :
-    C(G ⧸ (U.1 : Subgroup G), ULift.{u} (ZMod p)) where
+    C(G ⧸ (U.val : Subgroup G), ULift.{u} (ZMod p)) where
   toFun q := normalizedInflationPrimitiveValue c (Quotient.out q) -
     normalizedInflationPrimitiveValue c
-      (Quotient.out (1 : G ⧸ (U.1 : Subgroup G)))
+      (Quotient.out (1 : G ⧸ (U.val : Subgroup G)))
   continuous_toFun := continuous_of_discreteTopology
 
 omit [CompactSpace G] [T2Space G] [TotallyDisconnectedSpace G] in
 theorem reconstructed_transgressionFactor
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) G)
-    (z : trivialZModPCocyclesLifted p (G ⧸ (U.1 : Subgroup G)) 2)
+    (z : trivialZModPCocyclesLifted p (G ⧸ (U.val : Subgroup G)) 2)
     (c : (trivialZModPCochainsLifted p G).X 1)
     (hc : ((trivialZModPCochainsLifted p G).d 1 2).hom c =
       (((trivialZModPCochainsMapLifted p
         (OpenNormalSubgroupInClass.quotientProj U)).f 2).hom
           (((trivialZModPCochainsLifted p
-            (G ⧸ (U.1 : Subgroup G))).iCycles 2).hom z)))
-    (q r : G ⧸ (U.1 : Subgroup G)) :
-    ULift.up (transgressionFactor (U.1 : Subgroup G)
+            (G ⧸ (U.val : Subgroup G))).iCycles 2).hom z)))
+    (q r : G ⧸ (U.val : Subgroup G)) :
+    ULift.up (transgressionFactor (U.val : Subgroup G)
         (characterOfH1
-          (invariantContinuousH1OfInflationPrimitive U z c hc).1).toMonoidHom q r) =
+          (invariantContinuousH1OfInflationPrimitive U z c hc).val).toMonoidHom q r) =
       normalizedCocycle z q r -
         normalizedInflationPrimitiveValue c (Quotient.out q) -
         normalizedInflationPrimitiveValue c (Quotient.out r) +
         normalizedInflationPrimitiveValue c (Quotient.out (q * r)) := by
   let f := normalizedInflationPrimitiveValue c
-  have hs (a : G ⧸ (U.1 : Subgroup G)) :
+  have hs (a : G ⧸ (U.val : Subgroup G)) :
       OpenNormalSubgroupInClass.quotientProj U (Quotient.out a) = a :=
     QuotientGroup.out_eq' a
   have hqr := normalizedInflationPrimitive_boundary U z c hc
@@ -289,7 +291,7 @@ theorem reconstructed_transgressionFactor
   rw [hsMul, hsInv] at hfactor
   rw [hs (q * r), hsInv, mul_inv_cancel,
     normalizedInflationPrimitiveValue_one] at hbase
-  have hk : f (quotientSectionFactor (U.1 : Subgroup G) q r) =
+  have hk : f (quotientSectionFactor (U.val : Subgroup G) q r) =
       f (Quotient.out q * Quotient.out r) - f (Quotient.out (q * r)) := by
     have heq := hfactor.trans hbase.symm
     change f ((Quotient.out (q * r))⁻¹) -
@@ -309,7 +311,7 @@ theorem reconstructed_transgressionFactor
             f (Quotient.out (q * r)))) := by abel
       _ = 0 := by rw [heq]; abel
   apply ULift.ext
-  change (-(f (quotientSectionFactor (U.1 : Subgroup G) q r : G)).down) = _
+  change (-(f (quotientSectionFactor (U.val : Subgroup G) q r : G)).down) = _
   rw [hk, hmul]
   change -((f (Quotient.out q)).down + (f (Quotient.out r)).down -
       (normalizedCocycle z q r).down - (f (Quotient.out (q * r))).down) =

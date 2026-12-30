@@ -13,7 +13,7 @@ public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkResidue
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkSpecializationLift
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.ProperClosedFiberComparison
 public import Nyll.SchemeTheory.FiniteEtale.BaseChange.PullbackComposition
-public import Nyll.SchemeTheory.Pi1.Affine.Over
+public import Nyll.SchemeTheory.CategoryTheory.MorphismPropertyPullbackIso
 public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Stalk
@@ -21,7 +21,7 @@ public import Mathlib.CategoryTheory.Functor.FullyFaithful
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.MorphismProperty.OverAdjunction
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 
 /-!
 # The geometric closed fiber in the actual strict local total space

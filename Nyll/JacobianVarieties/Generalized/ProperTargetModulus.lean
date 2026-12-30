@@ -12,8 +12,8 @@ public import Nyll.JacobianVarieties.Albanese.AbelJacobiFiniteSums
 public import Nyll.JacobianVarieties.Picard.GroupLaw.RelativeGroupLawAbelJacobi
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Existence
 public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.AbelianSchemeSchemeHomOverCompMulEqMul
-public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricallyIntegralSmooth
-public import Nyll.SchemeTheory.Morphisms.ReducedSmooth
+public import Nyll.SchemeTheory.Morphisms.SmoothGeometricallyIntegral
+public import StacksFrontier.RingTheory.Smooth.GeometricallyReducedFibres
 public import Nyll.SchemeTheory.GroupSchemes.AbelianScheme
 public import Nyll.JacobianVarieties.Generalized.GeometricModulusPointedUniversalProperty
 public import Nyll.JacobianVarieties.Generalized.ModulusComplementNonempty
@@ -52,28 +52,26 @@ open scoped CategoryTheory.MonObj CategoryTheory.Obj
 
 namespace AlgebraicCurve.CurveModel
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 variable {K : Type u} [Field K] [IsAlgClosed K]
   {F : Type v} [Field F] [Algebra K F] (M : CurveModel K F)
   [GeometricallyIntegral M.toBase]
 
 private theorem exists_pic0_point_factor [IsCurveOver K F]
     (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) M.toBase)
-    (H : CommGrp (Over (Spec (CommRingCat.of K)))) [IsAbelianScheme H]
+    (H : CommGrp (Over (Spec (CommRingCat.of K)))) [GroupSchemes.IsAbelianScheme H]
     (q : Over.mk M.toBase ⟶ H.X)
-    (hq : (Over.homMk ε.1 ε.2 : Over.mk (𝟙 (Spec (CommRingCat.of K))) ⟶
+    (hq : (Over.homMk ε.val ε.property : Over.mk (𝟙 (Spec (CommRingCat.of K))) ⟶
       Over.mk M.toBase) ≫ q = 1) :
     ∃ f : Pic0 K F →+ Additive (Over.mk (𝟙 (Spec (CommRingCat.of K))) ⟶ H.X),
       ∀ x : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) M.toBase,
         f (Pic0.mk (M.pointDifference ε x)) =
-          Additive.ofMul ((Over.homMk x.1 x.2 :
+          Additive.ofMul ((Over.homMk x.val x.property :
             Over.mk (𝟙 (Spec (CommRingCat.of K))) ⟶ Over.mk M.toBase) ≫ q) := by
   obtain ⟨J, ⟨hJ⟩, hsm, hpr, hgc⟩ :=
     exists_representsRelSubPic_of_field K M.toBase ε
   have : Smooth J.toBase := hsm
   have : IsProper J.toBase := hpr
-  have : IsReduced J.P := isReduced_of_smooth_of_field J.toBase
+  have : IsReduced J.P := isReduced_of_smooth_of_isAffine J.toBase
   obtain ⟨L, aj, hA, _, hone, haj, hclass, hpoints⟩ :=
     exists_relativeGroupLaw_abelJacobi_of_representsRelSubPic
       K M.toBase ε J hJ hsm hpr hgc
@@ -85,7 +83,7 @@ private theorem exists_pic0_point_factor [IsCurveOver K F]
       (hclass' K _) (hclass K _)
   subst aj'
   have : GeometricallyIntegral H.X.hom :=
-    geometricallyIntegral_of_smooth_of_geometricallyConnected H.X.hom
+    Smooth.geometricallyIntegral_of_geometricallyConnected H.X.hom
   let q' : SchemeHomOver M.toBase H.X.hom := ⟨q.left, Over.w q⟩
   have hq' : NeronModelInfra.schemeHomOverComp ε q' =
       (commGroupRelativeLaw H).one (𝟙 _) := by
@@ -95,11 +93,11 @@ private theorem exists_pic0_point_factor [IsCurveOver K F]
   have hψone : NeronModelInfra.schemeHomOverComp (L.one (𝟙 _)) ψ =
       (commGroupRelativeLaw H).one (𝟙 _) := by
     apply Subtype.ext
-    change (L.one (𝟙 _)).1 ≫ ψ.1 = _
+    change (L.one (𝟙 _)).val ≫ ψ.val = _
     rw [hone, ← haj, Category.assoc, hψ]
     exact congrArg Subtype.val hq'
   let hB : AbelianSchemePropertyBundle K H.X.hom :=
-    ⟨inferInstance, inferInstance, H.X.hom.isConnected_preimage_singleton,
+    ⟨⟨inferInstance, inferInstance, H.X.hom.isConnected_preimage_singleton⟩,
       ⟨commGroupRelativeLaw H⟩⟩
   let t : Spec (CommRingCat.of K) ⟶ Spec (CommRingCat.of K) :=
     Spec.map (CommRingCat.ofHom (RingHom.id K))
@@ -131,30 +129,30 @@ private theorem exists_pic0_point_factor [IsCurveOver K F]
             (commGroupPointEquiv H t (NeronModelInfra.schemeHomOverComp (pts y) ψ))))
   refine ⟨f, ?_⟩
   intro x
-  have hε : ε.1 ≫ e ≫ pullback.fst M.toBase t = t ≫ ε.1 := by
+  have hε : ε.val ≫ e ≫ pullback.fst M.toBase t = t ≫ ε.val := by
     dsimp only [e]
     rw [IsIso.inv_hom_id, Category.comp_id]
-    exact ((congrArg (· ≫ ε.1) ht).trans (Category.id_comp ε.1)).symm
+    exact ((congrArg (· ≫ ε.val) ht).trans (Category.id_comp ε.val)).symm
   obtain ⟨Dv, hDv, hval⟩ := hpoint x ε hε
   have hD : Dv = M.pointDifference ε x := Subtype.ext hDv
   rw [hD] at hval
   apply congrArg Additive.ofMul
   apply Over.OverMorphism.ext
   change 𝟙 (Spec (CommRingCat.of K)) ≫
-    ((pts (Pic0.mk (M.pointDifference ε x))).1 ≫ ψ.1) = x.1 ≫ q.left
+    ((pts (Pic0.mk (M.pointDifference ε x))).val ≫ ψ.val) = x.val ≫ q.left
   rw [Category.id_comp, hval]
   dsimp only [e]
   rw [IsIso.inv_hom_id_assoc, Category.assoc, hψ]
 
 private theorem zero_hasModulus_normalized [IsCurveOver K F]
     (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) M.toBase)
-    (H : CommGrp (Over (Spec (CommRingCat.of K)))) [IsAbelianScheme H]
+    (H : CommGrp (Over (Spec (CommRingCat.of K)))) [GroupSchemes.IsAbelianScheme H]
     (q : Over.mk M.toBase ⟶ H.X)
-    (hq : (Over.homMk ε.1 ε.2 : Over.mk (𝟙 (Spec (CommRingCat.of K))) ⟶
+    (hq : (Over.homMk ε.val ε.property : Over.mk (𝟙 (Spec (CommRingCat.of K))) ⟶
       Over.mk M.toBase) ≫ q = 1) :
     (0 : Modulus K F).HasModulus (fun w =>
-      Additive.ofMul ((Over.homMk (M.pointEquivPlace.symm w).1
-        (M.pointEquivPlace.symm w).2 :
+      Additive.ofMul ((Over.homMk (M.pointEquivPlace.symm w).val
+        (M.pointEquivPlace.symm w).property :
           Over.mk (𝟙 (Spec (CommRingCat.of K))) ⟶ Over.mk M.toBase) ≫ q)) := by
   have : HasPrincipalDivisors K F := IsCurveOver.hasPrincipalDivisors
   obtain ⟨f, hf⟩ := M.exists_pic0_point_factor ε H q hq
@@ -185,11 +183,11 @@ private theorem zero_hasModulus_normalized [IsCurveOver K F]
 modulus: every principal divisor has zero sum in the original target group. -/
 theorem zero_hasModulus_of_isAbelianScheme
     (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) M.toBase)
-    (H : CommGrp (Over (Spec (CommRingCat.of K)))) [IsAbelianScheme H]
+    (H : CommGrp (Over (Spec (CommRingCat.of K)))) [GroupSchemes.IsAbelianScheme H]
     (q : Over.mk M.toBase ⟶ H.X) :
     (0 : Modulus K F).HasModulus (fun w =>
-      Additive.ofMul ((Over.homMk (M.pointEquivPlace.symm w).1
-        (M.pointEquivPlace.symm w).2 :
+      Additive.ofMul ((Over.homMk (M.pointEquivPlace.symm w).val
+        (M.pointEquivPlace.symm w).property :
           Over.mk (𝟙 (Spec (CommRingCat.of K))) ⟶ Over.mk M.toBase) ≫ q)) := by
   have hcurve : IsCurveOver K F :=
     isCurveOver_of_ringEquiv_functionField_of_isIntegral_of_smoothOfRelativeDimension_one
@@ -197,11 +195,11 @@ theorem zero_hasModulus_of_isAbelianScheme
   let b : Over.mk M.toBase ⟶ Over.mk (𝟙 (Spec (CommRingCat.of K))) :=
     Over.homMk M.toBase (Category.comp_id _)
   let ε' : Over.mk (𝟙 (Spec (CommRingCat.of K))) ⟶ Over.mk M.toBase :=
-    Over.homMk ε.1 ε.2
+    Over.homMk ε.val ε.property
   let q₀ := q / (b ≫ ε' ≫ q)
   have hb : ε' ≫ b = 𝟙 _ := by
     apply Over.OverMorphism.ext
-    exact ε.2
+    exact ε.property
   have hq₀ : ε' ≫ q₀ = 1 := by
     change ε' ≫ (q / (b ≫ ε' ≫ q)) = 1
     rw [GrpObj.comp_div, ← Category.assoc ε' b, hb, Category.id_comp]
@@ -212,10 +210,10 @@ theorem zero_hasModulus_of_isAbelianScheme
   apply hzero.congr
   intro w _
   let x : Over.mk (𝟙 (Spec (CommRingCat.of K))) ⟶ Over.mk M.toBase :=
-    Over.homMk (M.pointEquivPlace.symm w).1 (M.pointEquivPlace.symm w).2
+    Over.homMk (M.pointEquivPlace.symm w).val (M.pointEquivPlace.symm w).property
   have hx : x ≫ b = 𝟙 _ := by
     apply Over.OverMorphism.ext
-    exact (M.pointEquivPlace.symm w).2
+    exact (M.pointEquivPlace.symm w).property
   change Additive.ofMul (x ≫ (q / (b ≫ ε' ≫ q))) =
     Additive.ofMul (x ≫ q) - Additive.ofMul (ε' ≫ q)
   rw [GrpObj.comp_div, ← Category.assoc x b, hx, Category.id_comp]
@@ -225,7 +223,7 @@ theorem zero_hasModulus_of_isAbelianScheme
 satisfies the full principal condition for every effective modulus. -/
 theorem regularMapHasModulus_restriction_of_isAbelianScheme
     {d : ℕ} (D : RelEffCartierDiv M.toBase d (𝟙 (Spec (CommRingCat.of K))))
-    (H : CommGrp (Over (Spec (CommRingCat.of K)))) [IsAbelianScheme H]
+    (H : CommGrp (Over (Spec (CommRingCat.of K)))) [GroupSchemes.IsAbelianScheme H]
     (q : Over.mk M.toBase ⟶ H.X) :
     M.regularMapHasModulus D H
       ⟨(modulusComplement (modulusCurveMap D)).ι ≫ q.left,
@@ -268,11 +266,11 @@ variable {K : Type u} [Field K] {C : Scheme.{u}}
   (c : C ⟶ Spec (CommRingCat.of K))
   [IsProper c] [SmoothOfRelativeDimension 1 c] [GeometricallyIntegral c]
   {d : ℕ} (D : RelEffCartierDiv c d (𝟙 (Spec (CommRingCat.of K))))
-  (H : CommGrp (Over (Spec (CommRingCat.of K)))) [IsAbelianScheme H]
+  (H : CommGrp (Over (Spec (CommRingCat.of K)))) [GroupSchemes.IsAbelianScheme H]
   (q : Over.mk c ⟶ H.X)
 
 omit [IsProper c] [SmoothOfRelativeDimension 1 c] [GeometricallyIntegral c]
-  [IsAbelianScheme H] in
+  [GroupSchemes.IsAbelianScheme H] in
 /-- Restriction of a whole-curve map commutes with the actual scalar extension. -/
 theorem modulusMapScalarExtension_wholeCurveRestriction
     (Q : Over (Spec (CommRingCat.of K))) (r : Over.mk c ⟶ Q)

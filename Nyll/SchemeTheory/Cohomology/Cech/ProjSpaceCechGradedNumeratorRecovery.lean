@@ -14,6 +14,7 @@ public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedPresentationS
 public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedGlobalSections
 public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedNumeratorLifting
 public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechTwistFiniteCohomology
+import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechTwistGlobalSections
 public import Mathlib.Algebra.Module.Submodule.Lattice
 public import Mathlib.RingTheory.Noetherian.Basic
 
@@ -42,10 +43,7 @@ namespace ProjSpaceCech.GradedModule
 
 universe u
 
-open AlgebraicCurves.Cohomology.Cech.Proofs
-open ProjSpaceCech_GradedModule_nonempty_HEquiv_pi.ProjSpaceCech.GradedModule
-open ProjSpaceCech_GradedModule_Presentation_finite_H_of_ses.ProjSpaceCech.GradedModule
-open ProjSpaceCech_Twist_finite_cohomology.ProjSpaceCech.Twist
+open ProjSpaceCech.Twist (vtx)
 
 variable {R : Type u} [CommRing R] {n : ℕ}
 
@@ -83,10 +81,10 @@ private theorem lift_kernel_H0 {D : GradedModule R n} (σ : Presentation D)
     ∃ w : H σ.ker 0, Hom.HMap σ.kerIncl 0 w = z := by
   have hzcochain : Hom.cochainMap σ.hom 0 z.val = 0 := congrArg Subtype.val hz
   have hmem : z.val ∈ LinearMap.range (Hom.cochainMap σ.kerIncl 0) :=
-    (altC_exact σ 0).le (LinearMap.mem_ker.mpr hzcochain)
+    (σ.sequence.row 0).linearMap_ker_eq.le (LinearMap.mem_ker.mpr hzcochain)
   obtain ⟨a, ha⟩ := hmem
   have hcycle : d σ.ker 0 a = 0 := by
-    apply iotaC_injective σ 1
+    apply σ.sequence.injective 1
     calc
       Hom.cochainMap σ.kerIncl 1 (d σ.ker 0 a) =
           d σ.F 0 (Hom.cochainMap σ.kerIncl 0 a) :=

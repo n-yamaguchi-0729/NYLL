@@ -1,26 +1,27 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Divisor_pullbackAlong_pushforwardAlong_eq_sum_ofAlgAut_smul_of_forall_comp_eq.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
 public import Nyll.AlgebraicCurves.Divisors.Maps.Semilinear
 public import Nyll.AlgebraicCurves.Divisors.Norm.PullbackPushforwardAlongEqSum
 public import Nyll.AlgebraicCurves.Divisors.Correspondences.CorrespondenceActions
-public import Nyll.AlgebraicCurves.FunctionFields.LinearAlgebra.FinrankAlongId
 public import Nyll.AlgebraicCurves.FunctionFields.LinearAlgebra.FinrankAlongComp
 
+import Nyll.AlgebraicCurves.FunctionFields.Extensions.FiniteAlongSurjective
+import Nyll.AlgebraicCurves.Divisors.Norm.PushforwardPullbackFinite
+import StacksCore.FieldTheory.Galois.Basic
+
 /-!
-# Divisor pullback Along pushforward Along eq sum of Alg Aut smul of forall comp eq
+# Enumerating the Galois trace of a divisor
+
+The given maps are automorphisms over the source field. Their number saturates
+the degree bound, so they enumerate the Galois group. Reindex the trace by
+that enumeration.
 -/
 
 public section
@@ -38,56 +39,48 @@ namespace PullPushGal
 
 variable {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F']
 
+theorem finiteAlong_id : FiniteAlong K (AlgHom.id K F') :=
+  finiteAlong_of_surjective (AlgHom.id K F') Function.surjective_id
+
+theorem finiteAlong_algEquiv (σ : F' ≃ₐ[K] F') : FiniteAlong K (σ : F' →ₐ[K] F') :=
+  finiteAlong_of_surjective _ σ.surjective
+
 theorem isIntegral_id : (AlgHom.id K F').toRingHom.IsIntegral :=
-  RingHom.isIntegral_of_surjective _ Function.surjective_id
+  (show (AlgHom.id K F').toRingHom.Finite from finiteAlong_id).to_isIntegral
 
 theorem isIntegral_algEquiv (σ : F' ≃ₐ[K] F') : ((σ : F' →ₐ[K] F') : F' →ₐ[K]
   F').toRingHom.IsIntegral :=
-  RingHom.isIntegral_of_surjective _ σ.surjective
-
-theorem finiteAlong_algEquiv (σ : F' ≃ₐ[K] F') : FiniteAlong K (σ : F' →ₐ[K] F') :=
-  RingHom.Finite.of_surjective ((σ : F' →ₐ[K] F') : F' →ₐ[K] F').toRingHom σ.surjective
-
-theorem finiteAlong_id : FiniteAlong K (AlgHom.id K F') :=
-  RingHom.Finite.of_surjective (AlgHom.id K F').toRingHom Function.surjective_id
+  (show (σ : F' →ₐ[K] F').toRingHom.Finite from finiteAlong_algEquiv σ).to_isIntegral
 
 theorem finrankAlong_algEquiv (σ : F' ≃ₐ[K] F') : finrankAlong K (σ : F' →ₐ[K] F') = 1 := by
-  have h := AlgebraicCurve.finrankAlong_comp (σ : F' →ₐ[K] F') (σ.symm : F' →ₐ[K] F')
-  rw [show ((σ.symm : F' →ₐ[K] F')).comp (σ : F' →ₐ[K] F') = AlgHom.id K F' from AlgEquiv.symm_comp
-    σ,
-    AlgebraicCurve.finrankAlong_id] at h
-  exact Nat.eq_one_of_mul_eq_one_right h.symm
+  let : Algebra F' F' := algebraAlong (σ : F' →ₐ[K] F')
+  exact Algebra.finrank_eq_one_iff_bijective_algebraMap.mpr
+    (show Function.Bijective (algebraMap F' F') from σ.bijective)
 
 theorem restrictAlong_id (h : (AlgHom.id K F').toRingHom.IsIntegral) (w : Place K F') :
-    w.restrictAlong (AlgHom.id K F') h = w := by
-  apply Place.ext
-  ext x
-  exact Iff.rfl
+    w.restrictAlong (AlgHom.id K F') h = w :=
+  Place.ext (SetLike.ext fun _ => Iff.rfl)
 
 theorem inertiaDegAlong_id (h : (AlgHom.id K F').toRingHom.IsIntegral) (w : Place K F') :
     Place.inertiaDegAlong (AlgHom.id K F') h w = 1 := by
-  let := AlgebraicCurve.algebraAlong (AlgHom.id K F')
-  have := AlgebraicCurve.isScalarTower_along (AlgHom.id K F')
-  have : Algebra.IsIntegral F' F' := AlgebraicCurve.isIntegral_along _ h
+  let : Algebra F' F' := algebraAlong (AlgHom.id K F')
+  have : IsScalarTower K F' F' := isScalarTower_along (AlgHom.id K F')
+  have : Algebra.IsIntegral F' F' := isIntegral_along _ h
   change Module.finrank (w.restrict F').ResidueField w.ResidueField = 1
-  have hsurj : Function.Surjective (algebraMap (w.restrict F').ResidueField w.ResidueField) := by
-    intro x
-    obtain ⟨a, rfl⟩ := IsLocalRing.residue_surjective x
-    refine ⟨IsLocalRing.residue _ ⟨(a : F'), a.2⟩, ?_⟩
-    rw [Place.algebraMap_residueField_eq, Place.restrictResidueMap_residue]
-    rfl
-  have e := LinearEquiv.ofBijective (Algebra.linearMap (w.restrict F').ResidueField w.ResidueField)
-    ⟨(algebraMap (w.restrict F').ResidueField w.ResidueField).injective, hsurj⟩
-  rw [← e.finrank_eq, Module.finrank_self]
+  apply Algebra.finrank_eq_one_iff_bijective_algebraMap.mpr
+  refine ⟨(algebraMap (w.restrict F').ResidueField w.ResidueField).injective, ?_⟩
+  intro y
+  obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective y
+  refine ⟨IsLocalRing.residue _ ⟨(x : F'), x.property⟩, ?_⟩
+  rw [Place.algebraMap_residueField_eq, Place.restrictResidueMap_residue]
+  rfl
 
 theorem pushforwardAlong_id [HasPrincipalDivisors K F'] (h : (AlgHom.id K F').toRingHom.IsIntegral)
     (D : Divisor K F') :
     Divisor.pushforwardAlong (AlgHom.id K F') h D = D := by
-  induction D using Finsupp.induction with
-  | zero => exact map_zero _
-  | single_add v n D _ _ ih =>
-    rw [map_add, ih, Divisor.pushforwardAlong_single, restrictAlong_id, inertiaDegAlong_id,
-      Nat.cast_one, mul_one]
+  rw [← Finsupp.sum_single D, Finsupp.sum, map_sum]
+  refine Finset.sum_congr rfl fun w _ => ?_
+  rw [Divisor.pushforwardAlong_single, restrictAlong_id, inertiaDegAlong_id, Nat.cast_one, mul_one]
 
 end Ws45.PullPushGal
 
@@ -96,10 +89,6 @@ end AlgebraicCurves.Divisors.Proofs
 
 namespace AlgebraicCurve.Divisor
 
-open scoped TensorProduct in
-open _root_.AlgebraicCurves.Divisors.Proofs in
-open Divisor_pullbackAlong_pushforwardAlong_eq_sum_ofAlgAut_smul_of_forall_comp_eq in
-open Ws45.PullPushGal in
 theorem pullbackAlong_pushforwardAlong_eq_sum_ofAlgAut_smul_of_forall_comp_eq
     {K F F' : Type} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F'] [CharZero K]
     [AlgebraicCurve.HasPrincipalDivisors K F']
@@ -111,37 +100,31 @@ theorem pullbackAlong_pushforwardAlong_eq_sum_ofAlgAut_smul_of_forall_comp_eq
     AlgebraicCurve.Divisor.pullbackAlong φ hφ (AlgebraicCurve.Divisor.pushforwardAlong φ hφ D) =
       ∑ i, AlgebraicCurve.SemilinearAut.ofAlgAut (σ i) • D := by
   classical
-  have hσφ : ∀ (i : Fin n) (x : F), σ i (φ x) = φ x := fun i x => by
-    have := congrArg (fun f : F →ₐ[K] F' => f x) (hσ i); simpa using this
-  have key := AlgebraicCurve.Divisor.pullbackAlong_pushforwardAlong_eq_sum_of_decomposition
-    (K := K) (F := F) (F₁ := F') (F₂ := F') φ φ hφ hφ hfin hfin n (fun _ => F')
-    (fun _ => AlgHom.id K F') (fun i => (σ i : F' →ₐ[K] F'))
-    (fun i => by rw [AlgHom.id_comp, hσ i])
-    (fun _ => isIntegral_id) (fun i => isIntegral_algEquiv (σ i))
-    (fun _ => finiteAlong_id) (fun i => finiteAlong_algEquiv (σ i))
-    (fun i => eq_top_iff.2 fun x _ => IntermediateField.subset_adjoin _ _ (Or.inl ⟨x, rfl⟩))
-    (by rw [hn, Finset.sum_congr rfl fun i _ => finrankAlong_algEquiv (σ i)]
-        simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_one])
-    (by
-      intro i j hij
-      have hne : σ i ≠ σ j := fun h => hij (hinj h)
-      obtain ⟨b, hb⟩ : ∃ b : F', σ i b ≠ σ j b := by
-        by_contra h
-        push Not at h
-        exact hne (AlgEquiv.ext h)
-      refine ⟨σ i b ⊗ₜ[K] 1 - 1 ⊗ₜ[K] b, ?_, ?_⟩
-      · rw [map_sub, Algebra.TensorProduct.productMap_apply_tmul,
-          Algebra.TensorProduct.productMap_apply_tmul]
-        change σ i b * σ i 1 - 1 * σ i b = 0
-        rw [map_one, mul_one, one_mul, sub_self]
-      · rw [map_sub, Algebra.TensorProduct.productMap_apply_tmul,
-          Algebra.TensorProduct.productMap_apply_tmul]
-        change σ i b * σ j 1 - 1 * σ j b ≠ 0
-        rw [map_one, mul_one, one_mul, sub_ne_zero]
-        exact hb)
-    D
-  rw [key]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [pushforwardAlong_id, AlgebraicCurve.Divisor.pullbackAlong_algEquiv_eq_ofAlgAut_smul]
+  let : Algebra F F' := algebraAlong φ
+  have : IsScalarTower K F F' := isScalarTower_along φ
+  have : FiniteDimensional F F' := hfin
+  let family (i : Fin n) : F' ≃ₐ[F] F' :=
+    AlgEquiv.ofCommutes (R := F) (σ i).toRingEquiv (AlgHom.congr_fun (hσ i))
+  have inj : Function.Injective family := by
+    intro i j eq
+    apply hinj
+    exact AlgEquiv.ext fun x => congrArg (fun t : F' ≃ₐ[F] F' => t x) eq
+  have degree : Module.finrank F F' = n := hn
+  have : IsGalois F F' := by
+    apply IsGalois.of_card_aut_eq_finrank
+    refine le_antisymm ?_ ?_
+    · rw [Nat.card_congr (algEquivEquivAlgHom F F').toEquiv]
+      exact card_algHom_le_finrank F F' F'
+    · rw [degree, ← Nat.card_fin n]
+      exact Nat.card_le_card_of_injective family inj
+  have count : Fintype.card (Fin n) = Fintype.card (F' ≃ₐ[F] F') := by
+    rw [Fintype.card_fin, IsGalois.fintypeCard_aut_eq_finrank, degree]
+  let e : Fin n ≃ (F' ≃ₐ[F] F') :=
+    Equiv.ofBijective family ((Fintype.bijective_iff_injective_and_card family).mpr ⟨inj, count⟩)
+  change pullback F' (pushforward F D) = _
+  rw [← sum_galois_smul_eq_pullback_pushforward]
+  symm
+  exact Fintype.sum_equiv e _ _ fun _ => rfl
+
 end AlgebraicCurve.Divisor
 end ProofImplementation

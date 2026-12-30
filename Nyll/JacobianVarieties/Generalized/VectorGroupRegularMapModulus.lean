@@ -74,13 +74,13 @@ theorem openSectionFunction_eval (U : M.C.Opens) [Nonempty U]
     (s : Γ(U, ⊤))
     (x : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) (U.ι ≫ M.toBase)) :
     (M.openPointPlace U x).evalAt (M.openSectionFunction U s) =
-      (Scheme.ΓSpecIso (CommRingCat.of K)).hom (x.1.appTop s) := by
+      (Scheme.ΓSpecIso (CommRingCat.of K)).hom (x.val.appTop s) := by
   let V := U.ι ''ᵁ ⊤
-  let z : U := x.1.base (IsLocalRing.closedPoint K)
+  let z : U := x.val.base (IsLocalRing.closedPoint K)
   have hz : (z : M.C) ∈ V := ⟨z, trivial, rfl⟩
   have : Nonempty V := ⟨⟨z, hz⟩⟩
   let p : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) M.toBase :=
-    ⟨x.1 ≫ U.ι, (Category.assoc _ _ _).trans x.2⟩
+    ⟨x.val ≫ U.ι, (Category.assoc _ _ _).trans x.property⟩
   let t := M.C.presheaf.germ V (z : M.C) hz s
   obtain ⟨_, _, heval⟩ :=
     M.ffEquiv_symm_mem_and_evalAt_pointEquivPlace_eq_stalkClosedPointTo p t
@@ -94,15 +94,15 @@ theorem openSectionFunction_eval (U : M.C.Opens) [Nonempty U]
   have hg : (U.stalkIso z).inv t = U.toScheme.presheaf.germ ⊤ z trivial s :=
     ConcreteCategory.congr_hom (U.germ_stalkIso_inv ⊤ z trivial) s
   calc
-    (Scheme.stalkClosedPointTo p.1).hom t =
-        (Scheme.stalkClosedPointTo x.1).hom ((U.stalkIso z).inv t) := by
+    (Scheme.stalkClosedPointTo p.val).hom t =
+        (Scheme.stalkClosedPointTo x.val).hom ((U.stalkIso z).inv t) := by
       rw [Scheme.stalkClosedPointTo_comp, Scheme.Opens.stalkIso_inv]
       rfl
-    _ = (Scheme.stalkClosedPointTo x.1).hom
+    _ = (Scheme.stalkClosedPointTo x.val).hom
         (U.toScheme.presheaf.germ ⊤ z trivial s) := congrArg _ hg
-    _ = (Scheme.ΓSpecIso (CommRingCat.of K)).hom (x.1.appTop s) := by
+    _ = (Scheme.ΓSpecIso (CommRingCat.of K)).hom (x.val.appTop s) := by
       exact ConcreteCategory.congr_hom
-        (Scheme.germ_stalkClosedPointTo x.1 ⊤ trivial) s
+        (Scheme.germ_stalkClosedPointTo x.val ⊤ trivial) s
 
 /-- Rational coordinate functions extracted from the actual vector-group morphism. -/
 def vectorMapRationalCoordinates (U : M.C.Opens) [Nonempty U] (n : ℕ)
@@ -127,13 +127,13 @@ theorem vectorMapRationalCoordinates_eval (U : M.C.Opens) [Nonempty U] (n : ℕ)
   rw [heval]
   change _ = (Scheme.ΓSpecIso (CommRingCat.of K)).hom
     ((vectorGroupPointEquiv K n (Over.mk (𝟙 _))
-      ((Over.homMk x.1 x.2 : Over.mk (𝟙 _) ⟶ Over.mk (U.ι ≫ M.toBase)) ≫
+      ((Over.homMk x.val x.property : Over.mk (𝟙 _) ⟶ Over.mk (U.ι ≫ M.toBase)) ≫
         commGroupPointEquiv (vectorGroup K n) (U.ι ≫ M.toBase) q)).toAdd i)
   rw [vectorGroupPointEquiv_naturality]
   rfl
 
 private theorem exists_openPointPlace_of_mem (U : M.C.Opens) (w : Place K F)
-    (hw : (M.placeEquiv.symm w).1 ∈ U) :
+    (hw : (M.placeEquiv.symm w).val ∈ U) :
     ∃ x : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) (U.ι ≫ M.toBase),
       M.openPointPlace U x = w := by
   let p := M.pointEquivPlace.symm w
@@ -141,20 +141,20 @@ private theorem exists_openPointPlace_of_mem (U : M.C.Opens) (w : Place K F)
     apply M.placeEquiv.injective
     exact (M.pointEquivPlace.apply_symm_apply w).trans
       (M.placeEquiv.apply_symm_apply w).symm
-  have hmem : p.1.base (IsLocalRing.closedPoint K) ∈ U := by
+  have hmem : p.val.base (IsLocalRing.closedPoint K) ∈ U := by
     rw [← hp] at hw
     exact hw
-  have hrange : Set.range p.1 ⊆ Set.range U.ι := by
+  have hrange : Set.range p.val ⊆ Set.range U.ι := by
     rintro _ ⟨z, rfl⟩
     rw [Scheme.Opens.range_ι]
     have hz : z = IsLocalRing.closedPoint K := Subsingleton.elim _ _
     rw [hz]
     exact hmem
-  let x := IsOpenImmersion.lift U.ι p.1 hrange
-  have hx : x ≫ U.ι = p.1 := IsOpenImmersion.lift_fac _ _ _
+  let x := IsOpenImmersion.lift U.ι p.val hrange
+  have hx : x ≫ U.ι = p.val := IsOpenImmersion.lift_fac _ _ _
   have hxc : x ≫ (U.ι ≫ M.toBase) = 𝟙 _ := by
     rw [← Category.assoc, hx]
-    exact p.2
+    exact p.property
   refine ⟨⟨x, hxc⟩, ?_⟩
   change M.pointEquivPlace _ = w
   rw [← M.pointEquivPlace.apply_symm_apply w]
@@ -173,14 +173,14 @@ theorem exists_regularMap_modulus_of_point_coordinates (U : M.C.Opens)
       a (M.openPointPlace U x) =
         e (commGroupPointValue G (𝟙 _) (NeronModelInfra.schemeHomOverComp x q))) :
     ∃ D : Modulus K F,
-      (∀ w, D w = 0 → (M.placeEquiv.symm w).1 ∈ U) ∧
+      (∀ w, D w = 0 → (M.placeEquiv.symm w).val ∈ U) ∧
       D.HasModulus (M.regularMapValues U G q) := by
   classical
   have : IsCurveOver K F :=
     isCurveOver_of_ringEquiv_functionField_of_isIntegral_of_smoothOfRelativeDimension_one
       M.toBase M.ffEquiv M.ffEquiv_algebraMap
   have : HasPrincipalDivisors K F := IsCurveOver.hasPrincipalDivisors
-  let p : Place K F → M.C := fun w => (M.placeEquiv.symm w).1
+  let p : Place K F → M.C := fun w => (M.placeEquiv.symm w).val
   have hp : Function.Injective p := Subtype.val_injective.comp M.placeEquiv.symm.injective
   have hfin : (p ⁻¹' (U : Set M.C)ᶜ).Finite :=
     Set.Finite.preimage hp.injOn (finite_compl_of_isOpen M.toBase U hU)
@@ -210,7 +210,7 @@ theorem exists_vectorGroup_regularMap_modulus (U : M.C.Opens)
     (hU : (U : Set M.C).Nonempty) (n : ℕ)
     (q : SchemeHomOver (U.ι ≫ M.toBase) (vectorGroup K n).X.hom) :
     ∃ D : Modulus K F,
-      (∀ w, D w = 0 → (M.placeEquiv.symm w).1 ∈ U) ∧
+      (∀ w, D w = 0 → (M.placeEquiv.symm w).val ∈ U) ∧
       D.HasModulus (M.regularMapValues U (vectorGroup K n) q) := by
   have : Nonempty U := ⟨⟨hU.choose, hU.choose_spec⟩⟩
   have : IsCurveOver K F :=
@@ -233,7 +233,7 @@ omit [IsAlgClosed K] in
 boundary has its entire open complement inside the original domain. -/
 theorem pointIdealProduct_complement_le (U : M.C.Opens)
     (hU : (U : Set M.C).Nonempty) (D : Modulus K F)
-    (hboundary : ∀ w, D w = 0 → (M.placeEquiv.symm w).1 ∈ U) :
+    (hboundary : ∀ w, D w = 0 → (M.placeEquiv.symm w).val ∈ U) :
     (M.pointIdealProduct D).support.compl ≤ U := by
   let I := M.pointIdealProduct D
   have hI : I.IsInvertible := M.pointIdealProduct_isInvertible D
@@ -301,8 +301,8 @@ theorem regularMapHasModulus_restriction_of_values (U : M.C.Opens)
     (hmod : (M.cartierModulus (modulusCurveIdeal D)
       (modulusCurveIdeal_isInvertible D)).HasModulus (M.regularMapValues U G q)) :
     M.regularMapHasModulus D G
-      ⟨M.C.homOfLE hVU ≫ q.1, by
-        rw [Category.assoc, q.2, ← Category.assoc, Scheme.homOfLE_ι]⟩ := by
+      ⟨M.C.homOfLE hVU ≫ q.val, by
+        rw [Category.assoc, q.property, ← Category.assoc, Scheme.homOfLE_ι]⟩ := by
   let V := modulusComplement (modulusCurveMap D)
   let j : SchemeHomOver (V.ι ≫ M.toBase) (U.ι ≫ M.toBase) :=
     ⟨M.C.homOfLE hVU, by rw [← Category.assoc, Scheme.homOfLE_ι]⟩
@@ -311,7 +311,7 @@ theorem regularMapHasModulus_restriction_of_values (U : M.C.Opens)
   change (M.cartierModulus (modulusCurveIdeal D)
     (modulusCurveIdeal_isInvertible D)).HasModulus (M.regularMapValues V G qV)
   refine hmod.congr (fun w hw => ?_)
-  have hwV : (M.placeEquiv.symm w).1 ∈ V :=
+  have hwV : (M.placeEquiv.symm w).val ∈ V :=
     (M.cartierModulus_eq_zero_iff (modulusCurveIdeal D)
       (modulusCurveIdeal_isInvertible D) w).mp hw
   obtain ⟨x, rfl⟩ := M.exists_openPointPlace_of_mem V w hwV
@@ -320,8 +320,8 @@ theorem regularMapHasModulus_restriction_of_values (U : M.C.Opens)
   have hy : M.openPointPlace U y = M.openPointPlace V x := by
     apply congrArg M.pointEquivPlace
     apply Subtype.ext
-    exact (Category.assoc x.1 (M.C.homOfLE hVU) U.ι).trans
-      (congrArg (fun r : V.toScheme ⟶ M.C => x.1 ≫ r)
+    exact (Category.assoc x.val (M.C.homOfLE hVU) U.ι).trans
+      (congrArg (fun r : V.toScheme ⟶ M.C => x.val ≫ r)
         (Scheme.homOfLE_ι M.C hVU))
   have hcomp : NeronModelInfra.schemeHomOverComp y q =
       NeronModelInfra.schemeHomOverComp x qV :=
@@ -345,8 +345,8 @@ theorem exists_vectorGroup_regularMapHasModulus (U : M.C.Opens)
     ∃ (d : ℕ) (D : RelEffCartierDiv M.toBase d (𝟙 (Spec (CommRingCat.of K))))
       (hDU : modulusComplement (modulusCurveMap D) ≤ U),
       M.regularMapHasModulus D (vectorGroup K n)
-        ⟨M.C.homOfLE hDU ≫ q.1, by
-          rw [Category.assoc, q.2, ← Category.assoc, Scheme.homOfLE_ι]⟩ := by
+        ⟨M.C.homOfLE hDU ≫ q.val, by
+          rw [Category.assoc, q.property, ← Category.assoc, Scheme.homOfLE_ι]⟩ := by
   obtain ⟨I, hI, hIU, hmod⟩ := M.exists_vectorGroup_cartierModulus U hU n q
   obtain ⟨d, D, hDI⟩ := M.exists_relativeDivisor_ideal I hI
   have hVU : modulusComplement (modulusCurveMap D) ≤ U := by

@@ -72,14 +72,14 @@ theorem projectiveLinePolynomialChart_X_mem
     exact Scheme.Hom.functionFieldMap_germToFunctionField_appIso_inv j hd
       ((Scheme.ΓSpecIso (CommRingCat.of (Polynomial K))).inv Polynomial.X)
   let x : closedPoints P.C := ⟨j y, hy⟩
-  have hxU : x.1 ∈ U := ⟨y, trivial, rfl⟩
-  let a := P.C.presheaf.germ U x.1 hxU s
+  have hxU : x.val ∈ U := ⟨y, trivial, rfl⟩
+  let a := P.C.presheaf.germ U x.val hxU s
   have ha : P.ffEquiv.symm
-      (algebraMap (P.C.presheaf.stalk x.1) P.C.functionField a) ∈
+      (algebraMap (P.C.presheaf.stalk x.val) P.C.functionField a) ∈
         (P.placeOfPoint x).toValuationSubring := by
     rw [← ValuationSubring.mem_toSubring, ← P.range_stalk_eq x]
     exact ⟨a, rfl⟩
-  have hasec : algebraMap (P.C.presheaf.stalk x.1) P.C.functionField a =
+  have hasec : algebraMap (P.C.presheaf.stalk x.val) P.C.functionField a =
       P.C.germToFunctionField U s := by
     rw [RingHom.algebraMap_toAlgebra]
     exact TopCat.Presheaf.germ_stalkSpecializes_apply _ _ _ _
@@ -101,7 +101,7 @@ local instance affineTrace_geometricallyIntegral : GeometricallyIntegral M.toBas
 omit [IsAlgClosed K] in
 private theorem polynomialChart_preimage_traceLocus_eq_top
     (z : F) (U : M.C.Opens) (hU : (U : Set M.C).Nonempty)
-    (hboundary : ∀ x : closedPoints M.C, x.1 ∉ U → (M.placeOfPoint x).ord z < 0)
+    (hboundary : ∀ x : closedPoints M.C, x.val ∉ U → (M.placeOfPoint x).ord z < 0)
     (φ : RatFunc K →ₐ[K] F) (hφX : φ RatFunc.X = z)
     (hφ : φ.toRingHom.IsIntegral)
     (π : M.C ⟶ (ProjSpace.projectiveLineRatFuncModel K).C)
@@ -109,8 +109,8 @@ private theorem polynomialChart_preimage_traceLocus_eq_top
     [IsFinite π] [Flat π] [LocallyOfFinitePresentation π]
     (n : ℕ) (hn : ∀ y, π.finrank y = n)
     (hclosed : ∀ x : closedPoints M.C,
-      ∃ hx : π x.1 ∈ closedPoints (ProjSpace.projectiveLineRatFuncModel K).C,
-        (ProjSpace.projectiveLineRatFuncModel K).placeOfPoint ⟨π x.1, hx⟩ =
+      ∃ hx : π x.val ∈ closedPoints (ProjSpace.projectiveLineRatFuncModel K).C,
+        (ProjSpace.projectiveLineRatFuncModel K).placeOfPoint ⟨π x.val, hx⟩ =
           (M.placeOfPoint x).restrictAlong φ hφ) :
     let P := ProjSpace.projectiveLineRatFuncModel K
     let j : Spec (CommRingCat.of (Polynomial K)) ⟶ P.C :=
@@ -137,7 +137,7 @@ private theorem polynomialChart_preimage_traceLocus_eq_top
     Subtype.ext hx
   change RatFunc.X ∈ (P.placeOfPoint ⟨j y, hyclosed⟩).toValuationSubring at hmem
   rw [← hpoint] at hmem
-  change RatFunc.X ∈ (P.placeOfPoint ⟨π x₀.1, hπx⟩).toValuationSubring at hmem
+  change RatFunc.X ∈ (P.placeOfPoint ⟨π x₀.val, hπx⟩).toValuationSubring at hmem
   rw [hplace] at hmem
   have hzmem : z ∈ (M.placeOfPoint x₀).toValuationSubring := by
     have hmap : φ RatFunc.X ∈ (M.placeOfPoint x₀).toValuationSubring := hmem
@@ -151,7 +151,7 @@ Cartier-family trace, with no supplied boundary-image condition. -/
 theorem exists_rationalFunctionTrace_affineLine
     (z : F) (hz : z ∉ Set.range (algebraMap K F))
     (U : M.C.Opens) (hU : (U : Set M.C).Nonempty)
-    (hboundary : ∀ x : closedPoints M.C, x.1 ∉ U → (M.placeOfPoint x).ord z < 0)
+    (hboundary : ∀ x : closedPoints M.C, x.val ∉ U → (M.placeOfPoint x).ord z < 0)
     (G : CommGrp (Over (Spec (.of K)))) [IsSeparated G.X.hom]
     (q : SchemeHomOver (U.ι ≫ M.toBase) G.X.hom) :
     let P := ProjSpace.projectiveLineRatFuncModel K
@@ -171,8 +171,8 @@ theorem exists_rationalFunctionTrace_affineLine
           l ≫ V.ι = ProjSpace.projectiveLinePolynomialChart K ∧
           ∃ τ : SchemeHomOver
             (Spec.map (CommRingCat.ofHom (algebraMap K (Polynomial K)))) G.X.hom,
-            τ.1 = l ≫
-              (finiteCurveTrace M.toBase P.toBase π hπ (finrankAlong K φ) hn U ε G q).1 := by
+            τ.val = l ≫
+              (finiteCurveTrace M.toBase P.toBase π hπ (finrankAlong K φ) hn U ε G q).val := by
   intro P
   obtain ⟨φ, hφX⟩ := FunctionField.exists_ratFuncAlgHom_apply_X_eq hz
   obtain ⟨hfinite, hφ⟩ := finiteAlong_ratFunc_of_curveModel M φ
@@ -206,8 +206,8 @@ theorem exists_rationalFunctionTrace_affineLine
   let trace := finiteCurveTrace M.toBase P.toBase π hπ (finrankAlong K φ) hn U ε G q
   let τ : SchemeHomOver
       (Spec.map (CommRingCat.ofHom (algebraMap K (Polynomial K)))) G.X.hom :=
-    ⟨l ≫ trace.1, by
-      rw [Category.assoc, trace.2, ← Category.assoc, hl]
+    ⟨l ≫ trace.val, by
+      rw [Category.assoc, trace.property, ← Category.assoc, hl]
       exact ProjSpace.projectiveLinePolynomialChart_comp_π K⟩
   exact ⟨φ, hφX, hφ, hfinite, π, hπ, hfin, hflat, hlfp, hn,
     hgeneric, hchart, ε, l, hl, τ, rfl⟩

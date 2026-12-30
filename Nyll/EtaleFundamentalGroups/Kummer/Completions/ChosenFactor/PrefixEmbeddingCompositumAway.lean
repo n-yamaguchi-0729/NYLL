@@ -8,8 +8,8 @@ module
 
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.RegularSystem
 public import Nyll.EtaleFundamentalGroups.Kummer.Completions.GenericTensorTower.ChosenFactorCompositum
-public import Nyll.EtaleFundamentalGroups.LocalGeometry.RegularPair.IntegrallyClosed
-public import Nyll.EtaleFundamentalGroups.Purity.SpecialLocal.DimensionTwo.IntegralClosure.Local
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
+public import Nyll.EtaleFundamentalGroups.Purity.SpecialLocal.DimensionTwo.IntegralClosure.HeightTwo
 public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.FieldTheory.IntermediateField.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
@@ -71,6 +71,16 @@ theorem regularPair_fractionFieldTower_of_finiteEtale_commonTarget
   exact fractionFieldTower_of_common_integral_base
     (A := A) (C := C) (F := F) (KC := KC) (P := P)
 
+/-- Transport a selected maximal ideal along an equivalence of left tensor factors. -/
+abbrev prefixTensorMaximalComap
+    {F K K' M : Type u} [Field F] [Field K] [Field K'] [Field M]
+    [Algebra F K] [Algebra F K'] [Algebra F M]
+    (e : K ≃ₐ[F] K') (J : Ideal (K' ⊗[F] M)) (hJ : J.IsMaximal) :
+    {I : Ideal (K ⊗[F] M) // I.IsMaximal} :=
+  let σ := (Algebra.TensorProduct.congr e (AlgEquiv.refl : M ≃ₐ[F] M)).toRingEquiv
+  ⟨J.comap σ.toRingHom,
+    @Ideal.comap_isMaximal_of_equiv (K ⊗[F] M) (K' ⊗[F] M) _ _ σ J hJ⟩
+
 /-- A concrete prefix embedding into the fraction field of a completed
 chosen factor internally selects its literal finite-residue-lift tensor
 component and carries the prefix boundary Away property to that component.
@@ -100,7 +110,7 @@ theorem
     (y z : A)
     (hreg : RingTheory.Sequence.IsRegular A [y, z])
     (hgen : Ideal.ofList [y, z] = IsLocalRing.maximalIdeal A)
-    (hdim : ringKrullDim A = ((2 : ℕ∞) : WithBot ℕ∞))
+    (_hdim : ringKrullDim A = ((2 : ℕ∞) : WithBot ℕ∞))
     (fPrefix : M →ₐ[F] P)
     (hAway :
       (Localization.awayMap
@@ -125,13 +135,9 @@ theorem
       actualCompositumGenericComponentIdeal_isMaximal
         Eimage Kimage eGeneric
     let eKC : KC ≃ₐ[F] Kimage := fKC.equivFieldRange
-    let eTensorKC : (KC ⊗[F] M) ≃ₐ[F] (Kimage ⊗[F] M) :=
-      Algebra.TensorProduct.congr eKC (AlgEquiv.refl : M ≃ₐ[F] M)
-    let mKC := mActual.comap eTensorKC.toRingEquiv.toRingHom
-    let hmKC : mKC.IsMaximal :=
-      hmActual.comap_bijective eTensorKC.toRingEquiv.toRingHom
-        eTensorKC.bijective
-    let : mKC.IsMaximal := hmKC
+    let selected := prefixTensorMaximalComap (K' := Kimage) (M := M) eKC mActual hmActual
+    let mKC := selected.val
+    let : mKC.IsMaximal := selected.property
     let Omega := GenericTensorFieldComponent mKC
     let : Algebra C Omega :=
       genericTensorFieldComponentLeftScalarAlgebra (R := C) mKC
@@ -155,7 +161,7 @@ theorem
             (algebraMap A C y)).Etale := by
   classical
   intro hTowerFKCP suppliedTowerFKCP fKC Eimage Kimage hfiniteEimage suppliedFiniteEimage eGeneric
-    mActual hmActual eKC eTensorKC mKC hmKC suppliedMaximalKC Omega suppliedComponentAlgebra
+    mActual hmActual eKC selected mKC suppliedMaximalKC Omega suppliedComponentAlgebra
   let : IsDomain A := isDomain_of_regularSystem [y, z] hreg hgen
   let : IsRegularLocalRing A :=
     isRegularLocalRing_of_regularSystem [y, z] hreg hgen
@@ -168,20 +174,11 @@ theorem
   let : IsNoetherianRing C := hgeometryC.1
   let : IsDomain C := hgeometryC.2.1
   let yC := algebraMap A C y
-  let zC := algebraMap A C z
-  have hregC : RingTheory.Sequence.IsRegular C [yC, zC] := by
-    simpa only [List.map_cons, List.map_nil, yC, zC] using
-      hgeometryC.2.2.1
-  have hgenC : Ideal.ofList [yC, zC] = IsLocalRing.maximalIdeal C := by
-    simpa only [List.map_cons, List.map_nil, yC, zC] using
-      hgeometryC.2.2.2.1
-  let : IsIntegrallyClosed C :=
-    SpecialLocalPurity.isIntegrallyClosed_of_isRegular_pair_of_span_eq_maximalIdeal
-      C yC zC hregC hgenC
+  let : IsRegularLocalRing C := hgeometryC.2.2.2.2.1
+  let : IsIntegrallyClosed C := _root_.isIntegrallyClosed_of_isRegularLocalRing C
   let C₀ := integralClosure A M
   let : Module.Finite A C₀ :=
-    SpecialLocalPurity.integralClosure_finite_of_isRegularLocalRing_dimension_two
-      (K := F) hdim
+    SpecialLocalPurity.integralClosure_finite_of_isRegularLocalRing (K := F)
   let : IsFractionRing C₀ M :=
     IsIntegralClosure.isFractionRing_of_finite_extension A F M C₀
   let : FaithfulSMul A C₀ :=
@@ -190,12 +187,8 @@ theorem
       apply (algebraMap F M).injective
       have hxM := congrArg (fun c : C₀ ↦ (c : M)) hxw
       change algebraMap A M x = algebraMap A M w at hxM
-      calc
-        algebraMap F M (algebraMap A F x) = algebraMap A M x :=
-          (IsScalarTower.algebraMap_apply A F M x).symm
-        _ = algebraMap A M w := hxM
-        _ = algebraMap F M (algebraMap A F w) :=
-          IsScalarTower.algebraMap_apply A F M w
+      rwa [IsScalarTower.algebraMap_apply A F M x,
+        IsScalarTower.algebraMap_apply A F M w] at hxM
   have hyne : y ≠ 0 :=
     (prime_of_mem_regularSystem hreg hgen List.mem_cons_self).ne_zero
   have hAwayOmega :
@@ -206,117 +199,27 @@ theorem
         (A := A) (C := C₀) (D := C)
         (F := F) (E := M) (K := KC)
         y hyne hAway mKC)
-  have hmMap :
-      mActual = mKC.map eTensorKC.toRingEquiv.toRingHom := by
-    exact (Ideal.map_comap_of_surjective
-      eTensorKC.toRingEquiv.toRingHom eTensorKC.surjective mActual).symm
-  let eComponent : Omega ≃ₐ[F]
-      GenericTensorFieldComponent mActual :=
-    Ideal.quotientEquivAlg mKC mActual eTensorKC hmMap
-  let eActualF : GenericTensorFieldComponent mActual ≃ₐ[F]
-      (Eimage ⊔ Kimage : IntermediateField F P) :=
-    (actualCompositumGenericComponentAlgEquiv
-      Eimage Kimage eGeneric).restrictScalars F
-  let eAmbientF : Omega ≃ₐ[F]
-      (Eimage ⊔ Kimage : IntermediateField F P) :=
-    eComponent.trans eActualF
-  let ambientInclusion :
-      (Eimage ⊔ Kimage : IntermediateField F P) →ₐ[F] P :=
-    (Eimage ⊔ Kimage : IntermediateField F P).val
-  let omegaToPF : Omega →ₐ[F] P :=
-    ambientInclusion.comp eAmbientF.toAlgHom
+  -- The defining kernel makes the product map descend directly to the chosen component.
+  let eTensorKC := Algebra.TensorProduct.congr eKC (AlgEquiv.refl : M ≃ₐ[F] M)
+  let φ := actualCompositumGenericComponentMap Eimage Kimage eGeneric
+  let ω : Omega →+* (Eimage ⊔ Kimage : IntermediateField F P) :=
+    Ideal.Quotient.lift mKC (φ.toRingHom.comp eTensorKC.toRingEquiv.toRingHom)
+      (fun _ hx => hx)
+  have hω (x : KC) (t : M) :
+      (ω (Ideal.Quotient.mk mKC (x ⊗ₜ[F] t)) : P) = (φ (eKC x ⊗ₜ[F] t) : P) := rfl
   let omegaToP : Omega →ₐ[KC] P :=
-    { omegaToPF.toRingHom with
-      commutes' := by
-        intro x
-        change omegaToPF (genericTensorFieldComponentLeft mKC x) =
-          algebraMap KC P x
-        change
-          (((actualCompositumGenericComponentAlgEquiv
-              Eimage Kimage eGeneric)
-            (Ideal.quotientEquivAlg mKC mActual eTensorKC hmMap
-              (genericTensorFieldComponentLeft mKC x)) :
-                (Eimage ⊔ Kimage : IntermediateField F P)) : P) =
-            algebraMap KC P x
-        rw [genericTensorFieldComponentLeft_apply,
-          Ideal.quotientEquivAlg_mk mActual eTensorKC hmMap,
-          actualCompositumGenericComponentAlgEquiv_mk]
-        change
-          (((actualCompositumGenericComponentMap Eimage Kimage eGeneric)
-            (eTensorKC
-              ((Algebra.TensorProduct.includeLeft :
-                KC →ₐ[F] KC ⊗[F] M) x)) :
-              (Eimage ⊔ Kimage : IntermediateField F P)) : P) =
-            algebraMap KC P x
-        rw [show eTensorKC
-            ((Algebra.TensorProduct.includeLeft :
-              KC →ₐ[F] KC ⊗[F] M) x) =
-              (Algebra.TensorProduct.includeLeft :
-                Kimage →ₐ[F] Kimage ⊗[F] M) (eKC x) by
-          change eTensorKC (x ⊗ₜ[F] (1 : M)) =
-            eKC x ⊗ₜ[F] (1 : M)
-          simp [eTensorKC]]
-        change
-          (((actualCompositumGenericComponentMap Eimage Kimage eGeneric)
-              ((eKC x) ⊗ₜ[F] (1 : M)) :
-                (Eimage ⊔ Kimage : IntermediateField F P)) : P) =
-            algebraMap KC P x
-        rw [actualCompositumGenericComponentMap_tmul_left_coe]
-        rfl }
-  have hLeftCoordinate (x : KC) :
-      omegaToP (genericTensorFieldComponentLeft mKC x) =
-        algebraMap KC P x :=
-    omegaToP.commutes x
-  have hBaseCoordinate (c : C) :
-      omegaToP
-          (genericTensorFieldComponentLeft mKC
-            (algebraMap C KC c)) =
-        algebraMap C P c := by
-    rw [hLeftCoordinate]
-    exact (IsScalarTower.algebraMap_apply C KC P c).symm
-  have hRightCoordinate (x : M) :
-      omegaToP (genericTensorFieldComponentRight mKC x) =
-        fPrefix x := by
-    change
-      (((actualCompositumGenericComponentAlgEquiv
-            Eimage Kimage eGeneric)
-          (Ideal.quotientEquivAlg mKC mActual eTensorKC hmMap
-            (genericTensorFieldComponentRight mKC x)) :
-              (Eimage ⊔ Kimage : IntermediateField F P)) : P) =
-        fPrefix x
-    rw [genericTensorFieldComponentRight_apply,
-      Ideal.quotientEquivAlg_mk mActual eTensorKC hmMap,
-      actualCompositumGenericComponentAlgEquiv_mk]
-    change
-      (((actualCompositumGenericComponentMap Eimage Kimage eGeneric)
-          (eTensorKC
-            ((Algebra.TensorProduct.includeRight :
-              M →ₐ[F] KC ⊗[F] M) x)) :
-            (Eimage ⊔ Kimage : IntermediateField F P)) : P) =
-        fPrefix x
-    rw [show eTensorKC
-        ((Algebra.TensorProduct.includeRight :
-          M →ₐ[F] KC ⊗[F] M) x) =
-          (Algebra.TensorProduct.includeRight :
-            M →ₐ[F] Kimage ⊗[F] M) x by
-      change eTensorKC ((1 : KC) ⊗ₜ[F] x) =
-        (1 : Kimage) ⊗ₜ[F] x
-      simp [eTensorKC]]
-    change
-      (((actualCompositumGenericComponentMap Eimage Kimage eGeneric)
-          ((1 : Kimage) ⊗ₜ[F] x) :
-            (Eimage ⊔ Kimage : IntermediateField F P)) : P) =
-        fPrefix x
-    rw [actualCompositumGenericComponentMap_tmul_right_coe]
-    simpa only [eGeneric, AlgEquiv.trans_apply, Algebra.TensorProduct.lid_tmul, one_smul]
-      using AlgHom.equivFieldRange_apply_coe (f := fPrefix) x
+    { toRingHom := (Eimage ⊔ Kimage : IntermediateField F P).val.toRingHom.comp ω
+      commutes' := fun x => (hω x 1).trans
+        (actualCompositumGenericComponentMap_tmul_left_coe Eimage Kimage eGeneric (eKC x)) }
   let : Algebra Omega P := omegaToP.toRingHom.toAlgebra
-  have hTowerOmega : IsScalarTower KC Omega P := by
-    apply IsScalarTower.of_algebraMap_eq
-    intro x
-    exact (omegaToP.commutes x).symm
-  exact ⟨omegaToP, omegaToP.injective, hLeftCoordinate,
-    hBaseCoordinate, hRightCoordinate, hTowerOmega, hAwayOmega⟩
+  refine ⟨omegaToP, omegaToP.injective, omegaToP.commutes, fun c =>
+    (omegaToP.commutes (algebraMap C KC c)).trans (IsScalarTower.algebraMap_apply C KC P c).symm,
+    fun x => (hω 1 x).trans ?_, IsScalarTower.of_algebraMap_eq fun x => (omegaToP.commutes x).symm,
+    hAwayOmega⟩
+  rw [map_one]
+  refine (actualCompositumGenericComponentMap_tmul_right_coe Eimage Kimage eGeneric x).trans ?_
+  simpa only [eGeneric, AlgEquiv.trans_apply, Algebra.TensorProduct.lid_tmul, one_smul]
+    using AlgHom.equivFieldRange_apply_coe (f := fPrefix) x
 
 end EtaleFundamentalGroups.Kummer
 

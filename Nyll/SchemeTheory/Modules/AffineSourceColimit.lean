@@ -60,27 +60,27 @@ def sourceCoconeIsColimit : IsColimit (sourceCocone g) :=
   (sourceCover g).isColimitCoconeOfLocallyDirected
 
 private theorem sourceCocone_app (U : X.AffineZariskiSite) :
-    (sourceCocone g).ι.app U = pullback.fst g U.1.ι := rfl
+    (sourceCocone g).ι.app U = pullback.fst g U.val.ι := rfl
 
 variable [IsAffineHom g]
 
 /-- Identify an affine pullback chart with the spectrum of its section ring. -/
 def chartIso (U : X.AffineZariskiSite) :
-    (sourceDiagram g).obj U ≅ Spec Γ(T, g ⁻¹ᵁ U.1) :=
-  pullbackRestrictIsoRestrict g U.1 ≪≫ (U.2.preimage g).isoSpec
+    (sourceDiagram g).obj U ≅ Spec Γ(T, g ⁻¹ᵁ U.val) :=
+  pullbackRestrictIsoRestrict g U.val ≪≫ (U.property.preimage g).isoSpec
 
 /-- The chart-spectrum isomorphism respects the original source-chart morphism. -/
 theorem chartIso_hom_fromSpec (U : X.AffineZariskiSite) :
-    (chartIso g U).hom ≫ (U.2.preimage g).fromSpec = (sourceCocone g).ι.app U := by
+    (chartIso g U).hom ≫ (U.property.preimage g).fromSpec = (sourceCocone g).ι.app U := by
   rw [sourceCocone_app]
-  change ((pullbackRestrictIsoRestrict g U.1).hom ≫ (U.2.preimage g).isoSpec.hom) ≫
-      (U.2.preimage g).fromSpec = pullback.fst g U.1.ι
+  change ((pullbackRestrictIsoRestrict g U.val).hom ≫ (U.property.preimage g).isoSpec.hom) ≫
+      (U.property.preimage g).fromSpec = pullback.fst g U.val.ι
   rw [Category.assoc, IsAffineOpen.isoSpec_hom_fromSpec,
     pullbackRestrictIsoRestrict_hom_ι]
 
 private theorem diagram_map_fromSpec {U V : X.AffineZariskiSite} (i : U ⟶ V) :
-    (diagram g).map i ≫ (V.2.preimage g).fromSpec = (U.2.preimage g).fromSpec :=
-  (V.2.preimage g).map_fromSpec (U.2.preimage g)
+    (diagram g).map i ≫ (V.property.preimage g).fromSpec = (U.property.preimage g).fromSpec :=
+  (V.property.preimage g).map_fromSpec (U.property.preimage g)
     ((Opens.map g.base).map ((AffineZariskiSite.toOpensFunctor X).map i)).op
 
 /-- The pullback cover diagram is naturally isomorphic to its section-spectrum diagram. -/
@@ -90,8 +90,8 @@ def chartDiagramIso : sourceDiagram g ≅ diagram g :=
     let eV : (sourceDiagram g).obj V ≅ (diagram g).obj V := chartIso g V
     let d : (sourceDiagram g).obj U ⟶ (sourceDiagram g).obj V := (sourceDiagram g).map i
     let k : (diagram g).obj U ⟶ (diagram g).obj V := (diagram g).map i
-    let u : (diagram g).obj U ⟶ T := (U.2.preimage g).fromSpec
-    let v : (diagram g).obj V ⟶ T := (V.2.preimage g).fromSpec
+    let u : (diagram g).obj U ⟶ T := (U.property.preimage g).fromSpec
+    let v : (diagram g).obj V ⟶ T := (V.property.preimage g).fromSpec
     let bU : (sourceDiagram g).obj U ⟶ T := (sourceCocone g).ι.app U
     let bV : (sourceDiagram g).obj V ⟶ T := (sourceCocone g).ι.app V
     have hu : eU.hom ≫ u = bU := chartIso_hom_fromSpec g U
@@ -99,7 +99,7 @@ def chartDiagramIso : sourceDiagram g ≅ diagram g :=
     have hk : k ≫ v = u := diagram_map_fromSpec g i
     have hd : d ≫ bV = bU := (sourceCocone g).w i
     have : IsOpenImmersion v :=
-      IsAffineOpen.isOpenImmersion_fromSpec (V.2.preimage g)
+      IsAffineOpen.isOpenImmersion_fromSpec (V.property.preimage g)
     apply (cancel_mono v).mp
     calc
       (d ≫ eV.hom) ≫ v = d ≫ (eV.hom ≫ v) := Category.assoc d eV.hom v
@@ -114,10 +114,10 @@ def chartDiagramIso : sourceDiagram g ≅ diagram g :=
 def cocone : Cocone (diagram g) where
   pt := T
   ι :=
-    { app U := (U.2.preimage g).fromSpec
+    { app U := (U.property.preimage g).fromSpec
       naturality {U V} i := by
-        change (diagram g).map i ≫ (V.2.preimage g).fromSpec =
-          (U.2.preimage g).fromSpec ≫ 𝟙 T
+        change (diagram g).map i ≫ (V.property.preimage g).fromSpec =
+          (U.property.preimage g).fromSpec ≫ 𝟙 T
         rw [Category.comp_id]
         exact diagram_map_fromSpec g i }
 

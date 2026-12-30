@@ -68,9 +68,7 @@ theorem
   let : Algebra S T := mapST.toAlgebra
   let : Algebra T U := mapTU.toAlgebra
   let : IsScalarTower C T U :=
-    IsScalarTower.of_algebraMap_eq fun c ↦ by
-      change mapCDU c = mapTU (algebraMap C T c)
-      simp [mapTU]
+    IsScalarTower.of_algebraMap_eq' (IsLocalization.Away.lift_comp (S := T) fC hfCUnit).symm
   let : IsLocalization
       ((Submonoid.powers fC).map (algebraMap C D)) U := by
     rw [Submonoid.map_powers, show algebraMap C D fC = fD by
@@ -82,29 +80,18 @@ theorem
       (Submonoid.powers fC)
   have hcomp : mapTU.comp mapST = mapSU := by
     apply IsLocalization.ringHom_ext (Submonoid.powers f)
-    ext a
-    simp only [RingHom.comp_apply]
-    calc
-      mapTU (mapST (algebraMap A S a)) =
-          mapTU (algebraMap C T (algebraMap A C a)) := by
-        rw [show mapST (algebraMap A S a) =
-            algebraMap C T (algebraMap A C a) by
-          simp [mapST, S, T, fC, IsLocalization.Away.map]]
-      _ = mapCDU (algebraMap A C a) := by simp [mapTU]
-      _ = algebraMap D U (algebraMap C D (algebraMap A C a)) := rfl
-      _ = algebraMap D U (algebraMap A D a) := by
-        rw [IsScalarTower.algebraMap_apply A C D a]
-      _ = mapSU (algebraMap A S a) := by
-        simp [mapSU, S, U, fD, IsLocalization.Away.map]
+    dsimp only [mapST, mapSU, Localization.awayMap, IsLocalization.Away.map]
+    rw [RingHom.comp_assoc, IsLocalization.map_comp, IsLocalization.map_comp,
+      ← RingHom.comp_assoc, IsLocalization.Away.lift_comp (S := T) fC hfCUnit]
+    exact (IsScalarTower.algebraMap_eq A C U).symm.trans (IsScalarTower.algebraMap_eq A D U)
   let : Algebra S U := mapSU.toAlgebra
   let : IsScalarTower A S U :=
-    IsScalarTower.of_algebraMap_eq fun a ↦ by
-      change algebraMap A U a = mapSU (algebraMap A S a)
-      simpa [mapSU, S, U, fD, IsLocalization.Away.map] using
-        (IsScalarTower.algebraMap_apply A D U a)
+    IsScalarTower.of_algebraMap_eq' <| by
+      change algebraMap A U = mapSU.comp (algebraMap A S)
+      dsimp only [mapSU, Localization.awayMap, IsLocalization.Away.map]
+      rw [IsLocalization.map_comp, ← IsScalarTower.algebraMap_eq A D U]
   let : IsScalarTower S T U :=
-    IsScalarTower.of_algebraMap_eq fun x ↦
-      (DFunLike.congr_fun hcomp x).symm
+    IsScalarTower.of_algebraMap_eq' hcomp.symm
   let : Algebra.Etale S T := hAway.toAlgebra
   let : Algebra.FormallyEtale S U :=
     Algebra.FormallyEtale.comp S T U

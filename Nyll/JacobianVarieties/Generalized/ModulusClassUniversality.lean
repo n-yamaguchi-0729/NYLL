@@ -78,10 +78,10 @@ theorem classAbel_addHom_ext (D : Modulus K F) (v₀ : Place K F)
   apply AddMonoidHom.ext
   intro x
   obtain ⟨E, rfl⟩ := QuotientAddGroup.mk_surjective x
-  have hsum := congrArg (fun b : Place K F → A => Divisor.evaluation b E.1) hall
+  have hsum := congrArg (fun b : Place K F → A => Divisor.evaluation b E.val) hall
   rw [Divisor.evaluation_map, Divisor.evaluation_map] at hsum
-  change φ (Divisor.evaluation (D.classAbel v₀ h₀ hdeg) E.1) =
-    ψ (Divisor.evaluation (D.classAbel v₀ h₀ hdeg) E.1) at hsum
+  change φ (Divisor.evaluation (D.classAbel v₀ h₀ hdeg) E.val) =
+    ψ (Divisor.evaluation (D.classAbel v₀ h₀ hdeg) E.val) at hsum
   rw [D.evaluation_classAbel_degreeZero] at hsum
   exact hsum
 

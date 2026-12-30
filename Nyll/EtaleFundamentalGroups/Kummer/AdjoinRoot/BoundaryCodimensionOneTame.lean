@@ -8,10 +8,9 @@ module
 
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.BoundaryStalkFieldFactors
 public import Nyll.SchemeTheory.FiniteEtale.AffineEquivalence
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.SchemeTheory.RingTheory.Ramification.TameDVR
-public import Nyll.SchemeTheory.RingTheory.Reduced.ReducedCartierDivisor
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDomain
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.TameRamification.StandardExample
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Scheme
 public import Mathlib.FieldTheory.Separable
@@ -96,13 +95,10 @@ theorem standardKummerCover_codimensionOneBoundary_allFieldFactors_tame
     let V := Localization.AtPrime x.asIdeal
     let XAway : FiniteEtale (Spec (CommRingCat.of (Localization.Away f))) :=
       standardKummerAwayCover hn hnUnit f
-    let : IsRegularLocalRing V :=
-      SchemeTheory.isRegularLocalRing_localizationAtPrime_of_reduced_quotient
-        f hf x.asIdeal hP
-    let : IsDomain V := IsRegularLocalRing.isDomain V
-    let : IsDiscreteValuationRing V :=
-      SchemeTheory.isDiscreteValuationRing_localizationAtPrime_of_reduced_quotient
-        f hf x.asIdeal hP
+    let hvaluation :=
+      AlgebraicGeometry.isDiscreteValuationRing_of_mem_minimalPrimes hf inferInstance hP V
+    let : IsDomain V := hvaluation.choose
+    let : IsDiscreteValuationRing V := hvaluation.choose_spec.1
     let eStalk : R ≃+* V := (Spec.stalkIso (CommRingCat.of A) x).commRingCatIsoToRingEquiv
     let : IsDomain R := eStalk.toMulEquiv.isDomain V
     let : IsDiscreteValuationRing R :=
@@ -123,7 +119,7 @@ theorem standardKummerCover_codimensionOneBoundary_allFieldFactors_tame
           Algebra.IsSeparable (FractionRing R) (G ⧸ m.asIdeal) ∧
           Module.finrank (FractionRing R) (G ⧸ m.asIdeal) = n ∧
           SchemeTheory.IsTamelyRamifiedOverDVR R (G ⧸ m.asIdeal) := by
-  intro hP R V XAway hregular hdomainV hdvrV eStalk hdomainR hdvrR
+  intro hP R V XAway hvaluation hdomainV hdvrV eStalk hdomainR hdvrR
   exact standardKummerCover_boundaryStalk_allFieldFactors_tame
     f hf x.asIdeal hP hn hnUnit
 

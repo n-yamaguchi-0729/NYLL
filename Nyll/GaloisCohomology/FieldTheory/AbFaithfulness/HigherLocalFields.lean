@@ -41,9 +41,9 @@ theorem finite_primaryComponent_of_higherLocalField
     ValuationTheory.IsHigherLocalField.finite_torsion n K hK
   intro ℓ hℓ
   let f : CommGroup.primaryComponent Kˣ ℓ → CommGroup.torsion Kˣ :=
-    fun z => ⟨z.1, by
-      obtain ⟨m, hm⟩ := (CommGroup.mem_primaryComponent).mp z.2
-      exact (CommGroup.mem_torsion z.1).mpr
+    fun z => ⟨z.val, by
+      obtain ⟨m, hm⟩ := (CommGroup.mem_primaryComponent).mp z.property
+      exact (CommGroup.mem_torsion z.val).mpr
         (isOfFinOrder_iff_pow_eq_one.mpr ⟨ℓ ^ m, pow_pos hℓ.pos m, hm⟩)⟩
   have hf : Function.Injective f := by
     intro a b hab

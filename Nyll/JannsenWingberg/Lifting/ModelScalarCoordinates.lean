@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -262,7 +262,7 @@ theorem exists_surjective_scalarRegularWildCoordinates
     change κ (π y) = 1
     rw [show π y = 1 from MonoidHom.mem_ker.mp hy, map_one]
   let inclusion : P →ₜ* K :=
-    ⟨Subgroup.inclusion hPK, continuous_subtype_val.subtype_mk _⟩
+    ⟨Subgroup.inclusion hPK, continuous_subtypeVal.subtype_mk _⟩
   let x (i : Fin (n + 1)) : P := ⟨generator p f n depth g β a b (.inr i),
     MonoidHom.mem_ker.mpr (tameProjection_wild p f n depth g β a b hf i)⟩
   have hxcSame (i : Fin (n + 1)) : inclusion (x i) = xc i :=

@@ -44,10 +44,8 @@ theorem ramificationIdx_tensorProduct_eq_of_etale
   let : Algebra B T := Algebra.TensorProduct.rightAlgebra
   let : IsScalarTower R B T := Algebra.TensorProduct.right_isScalarTower
   let commB : AlgEquiv B (TensorProduct R B C) T :=
-    { toRingEquiv := (Algebra.TensorProduct.comm R B C).toRingEquiv
-      commutes' := by
-        intro b
-        exact (Algebra.TensorProduct.right_algebraMap_apply b).symm }
+    AlgEquiv.ofCommutes (Algebra.TensorProduct.comm R B C).toRingEquiv fun b =>
+      (Algebra.TensorProduct.right_algebraMap_apply b).symm
   let : Algebra.Etale B T := Algebra.Etale.of_equiv commB
   let : Q.LiesOver q :=
     { over := by

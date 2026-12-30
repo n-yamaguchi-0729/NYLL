@@ -69,7 +69,7 @@ private theorem weighted_upper_of_bound {A : Matrix (Fin r) (Fin r) R}
     · calc
         v (A i j) ≤ c := ha i j
         _ = c ^ 1 := (pow_one c).symm
-        _ ≤ c ^ (j.val - i.val) := pow_le_pow_right' hc (by omega)
+        _ ≤ c ^ (j.val - i.val) := pow_le_pow_right hc (by omega)
 
 private theorem weighted_upper_list_prod (L : List (Matrix (Fin r) (Fin r) R))
     (hL : ∀ A ∈ L, A.IsUpperTriangular)
@@ -118,7 +118,7 @@ theorem map_list_prod_unitriangular_entry_le
     intro A hA k
     rw [hd A hA k, v.map_one]
   exact (v.map_list_prod_upperTriangular_entry_le L hc hL hdiag hb i j).trans
-    (pow_le_pow_right' hc (by omega))
+    (pow_le_pow_right hc (by omega))
 
 /-- The same uniform bound for the original `1 + N` form, where every `N`
 is strictly upper triangular. No commutation of the matrices is required. -/

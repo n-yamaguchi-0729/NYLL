@@ -2,27 +2,15 @@
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-
-The support-restriction argument is adapted from RelEffCartierDivRestrict.lean.
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_RelEffCartierDivRestrict.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
 -/
 
 module
 
 public import Nyll.AlgebraicCurves.RelativeDivisors.Support.RelEffCartierDivSupportedIn
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
+public import Nyll.SchemeTheory.Sheaves.IdealSheafComap
 
-/-!
-# Restricting supported relative divisors without changing the base
-
-An actual divisor family supported in an open curve restricts to that open
-over the same test scheme and base. Its finite flat projection and full ideal
-are preserved. Restriction commutes with arbitrary changes of test scheme.
--/
+/-! # Transport of finite flat divisor families along open inclusions -/
 
 @[expose] public section
 
@@ -34,82 +22,118 @@ open CategoryTheory CategoryTheory.Limits
 
 namespace AlgebraicGeometry.RelEffCartierDiv
 
+section Transport
+
+variable {C S X B T : Scheme.{u}} {c : C ⟶ S} {t : T ⟶ S}
+    {x : X ⟶ B} {b : T ⟶ B} {n : ℕ}
+
+/-- All conditions on a divisor depend only on its closed subscheme over T. -/
+def transportIdeal (D : RelEffCartierDiv c n t) (x : X ⟶ B) (b : T ⟶ B)
+    (J : (pullback x b).IdealSheafData) (e : J.subscheme ≅ D.I.subscheme)
+    (over : J.subschemeι ≫ pullback.snd x b = e.hom ≫ D.I.subschemeι ≫ pullback.snd c t) :
+    RelEffCartierDiv x n b := by
+  have := D.isFinite
+  have := D.flat
+  have := D.locallyOfFinitePresentation
+  refine ⟨J, ?_, ?_, ?_, ?_⟩
+  · rw [over]
+    infer_instance
+  · rw [over]
+    infer_instance
+  · rw [over]
+    infer_instance
+  · intro z
+    rw [over, Scheme.Hom.finrank_comp_left_of_isIso]
+    exact D.finrank_eq z
+
+theorem isIso_snd_of_support_in_range {Y Z : Scheme.{u}} (I : Y.IdealSheafData)
+    (j : Z ⟶ Y) [IsOpenImmersion j] (inside : (I.support : Set Y) ⊆ Set.range j) :
+    IsIso (pullback.snd j I.subschemeι) := by
+  have sq := IsOpenImmersion.isPullback_lift_id I.subschemeι j
+    (I.range_subschemeι.le.trans inside)
+  rw [← sq.isoPullback_inv_snd]
+  infer_instance
+
+/-- Restrict on any open product comparison that contains the entire support. -/
+def restrictAcross (D : RelEffCartierDiv c n t) (x : X ⟶ B) (b : T ⟶ B)
+    (j : pullback x b ⟶ pullback c t) [IsOpenImmersion j]
+    (snd : j ≫ pullback.snd c t = pullback.snd x b)
+    (inside : (D.I.support : Set ↥(pullback c t)) ⊆ Set.range j) :
+    RelEffCartierDiv x n b := by
+  let lift := D.I.exists_iso_subscheme_comap_of_support_subset_range j inside
+  refine transportIdeal D x b (D.I.comap j) lift.choose ?_
+  exact (congrArg ((D.I.comap j).subschemeι ≫ ·) snd.symm).trans
+    ((Category.assoc _ _ _).symm.trans
+      ((congrArg (· ≫ pullback.snd c t) lift.choose_spec.symm).trans (Category.assoc _ _ _)))
+
+/-- A map between products over a monic change of base is cartesian over the first factor. -/
+theorem sourceComparison_isPullback (i : X ⟶ C) (k : B ⟶ S) [Mono k]
+    (hc : x ≫ k = i ≫ c) (ht : b ≫ k = t)
+    (j : pullback x b ⟶ pullback c t) [Mono j]
+    (fst : j ≫ pullback.fst c t = pullback.fst x b ≫ i)
+    (snd : j ≫ pullback.snd c t = pullback.snd x b) :
+    IsPullback j (pullback.fst x b) (pullback.fst c t) i := by
+  refine IsPullback.mk' fst (fun _ _ _ h _ => (cancel_mono j).mp h) ?_
+  intro A p q eq
+  have agree : q ≫ x = (p ≫ pullback.snd c t) ≫ b := by
+    apply (cancel_mono k).mp
+    rw [Category.assoc, hc, ← Category.assoc, ← eq, Category.assoc, pullback.condition,
+      Category.assoc, ht, Category.assoc]
+  refine ⟨pullback.lift q (p ≫ pullback.snd c t) agree, ?_, pullback.lift_fst _ _ _⟩
+  apply pullback.hom_ext
+  · rw [Category.assoc, fst, ← Category.assoc, pullback.lift_fst, eq]
+  · rw [Category.assoc, snd, pullback.lift_snd]
+
+theorem sourceComparison_range (i : X ⟶ C) (k : B ⟶ S) [Mono k]
+    (hc : x ≫ k = i ≫ c) (ht : b ≫ k = 𝟙 T ≫ t) :
+    Set.range (pullback.map x b c t i (𝟙 T) k hc ht) =
+      pullback.fst c t ⁻¹' Set.range i := by
+  rw [Scheme.Pullback.range_map, Set.range_eq_univ.mpr (𝟙 T : T ⟶ T).surjective,
+    Set.preimage_univ, Set.inter_univ]
+
+end Transport
+
 variable {C S : Scheme.{u}} (c : C ⟶ S) (U : C.Opens)
 
-/-- The open inclusion of the base-changed open curve over the original base. -/
+/-- Inclusion of the product over the open part of the curve. -/
 def openProdMap {T : Scheme.{u}} (t : T ⟶ S) :
     pullback (U.ι ≫ c) t ⟶ pullback c t :=
   pullback.map _ _ _ _ U.ι (𝟙 T) (𝟙 S) (Category.comp_id _)
     ((Category.comp_id _).trans (Category.id_comp _).symm)
 
 instance {T : Scheme.{u}} (t : T ⟶ S) : IsOpenImmersion (openProdMap c U t) := by
-  delta openProdMap
+  unfold openProdMap
   infer_instance
 
 @[reassoc] theorem openProdMap_fst {T : Scheme.{u}} (t : T ⟶ S) :
-    openProdMap c U t ≫ pullback.fst c t = pullback.fst (U.ι ≫ c) t ≫ U.ι := by
-  exact pullback.lift_fst _ _ _
+    openProdMap c U t ≫ pullback.fst c t = pullback.fst (U.ι ≫ c) t ≫ U.ι :=
+  pullback.lift_fst _ _ _
 
 @[reassoc] theorem openProdMap_snd {T : Scheme.{u}} (t : T ⟶ S) :
-    openProdMap c U t ≫ pullback.snd c t = pullback.snd (U.ι ≫ c) t := by
-  exact (pullback.lift_snd _ _ _).trans (Category.comp_id _)
+    openProdMap c U t ≫ pullback.snd c t = pullback.snd (U.ι ≫ c) t :=
+  (pullback.lift_snd _ _ _).trans (Category.comp_id _)
 
-/-- This is the actual pullback square for the source open immersion. -/
 theorem isPullback_openProdMap {T : Scheme.{u}} (t : T ⟶ S) :
     IsPullback (openProdMap c U t) (pullback.fst (U.ι ≫ c) t)
-      (pullback.fst c t) U.ι := by
-  have ho := (IsPullback.of_hasPullback (U.ι ≫ c) t).flip
-  rw [← openProdMap_snd c U t] at ho
-  exact IsPullback.of_right ho (openProdMap_fst c U t) (IsPullback.of_hasPullback c t).flip
+      (pullback.fst c t) U.ι :=
+  sourceComparison_isPullback U.ι (𝟙 S) (Category.comp_id _) (Category.comp_id t)
+    (openProdMap c U t) (openProdMap_fst c U t) (openProdMap_snd c U t)
 
 theorem range_openProdMap {T : Scheme.{u}} (t : T ⟶ S) :
     Set.range (openProdMap c U t) = (pullback.fst c t) ⁻¹' (U : Set C) := by
-  have sq := isPullback_openProdMap c U t
-  rw [← sq.isoPullback_hom_fst, Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp,
-    Set.range_eq_univ.mpr sq.isoPullback.hom.surjective, Set.image_univ,
-    Scheme.Pullback.range_fst, Scheme.Opens.range_ι]
+  rw [openProdMap, sourceComparison_range, Scheme.Opens.range_ι]
 
-/-- Base change of a supported divisor along the open immersion is an isomorphism. -/
 theorem isIso_pullback_snd_openProdMap {T : Scheme.{u}} {t : T ⟶ S} {n : ℕ}
     (E : RelEffCartierDiv c n t) (hE : E.SupportedIn U) :
-    IsIso (pullback.snd (openProdMap c U t) E.I.subschemeι) := by
-  apply isIso_of_isOpenImmersion_of_opensRange_eq_top
-  ext z
-  rw [Scheme.Hom.coe_opensRange, TopologicalSpace.Opens.coe_top,
-    Scheme.Pullback.range_snd, range_openProdMap]
-  constructor
-  · intro _
-    trivial
-  · intro _
-    apply hE
-    rw [← Scheme.IdealSheafData.range_subschemeι]
-    exact Set.mem_range_self z
+    IsIso (pullback.snd (openProdMap c U t) E.I.subschemeι) :=
+  isIso_snd_of_support_in_range E.I _ (by rw [range_openProdMap]; exact hE)
 
-/-- The actual supported divisor restricted to the open curve over the same base. -/
+/-- Restriction keeps the test scheme and degree fixed. -/
 def restrictToOpen {T : Scheme.{u}} {t : T ⟶ S} {n : ℕ}
     (E : RelEffCartierDiv c n t) (hE : E.SupportedIn U) :
-    RelEffCartierDiv (U.ι ≫ c) n t := by
-  have := isIso_pullback_snd_openProdMap c U E hE
-  have he : (E.I.comap (openProdMap c U t)).subschemeι ≫
-      pullback.snd (U.ι ≫ c) t =
-      ((E.I.comapIso (openProdMap c U t)).hom ≫
-        pullback.snd (openProdMap c U t) E.I.subschemeι) ≫
-          (E.I.subschemeι ≫ pullback.snd c t) := by
-    rw [← openProdMap_snd c U t, ← Scheme.IdealSheafData.comapIso_hom_fst]
-    simp only [Category.assoc, pullback.condition_assoc]
-  exact
-    { I := E.I.comap (openProdMap c U t)
-      isFinite := by have := E.isFinite; rw [he]; infer_instance
-      flat := by have := E.flat; rw [he]; infer_instance
-      locallyOfFinitePresentation := by
-        have := E.locallyOfFinitePresentation
-        rw [he]
-        infer_instance
-      finrank_eq := fun x => by
-        have := E.isFinite
-        have := E.flat
-        rw [he, Scheme.Hom.finrank_comp_left_of_isIso]
-        exact E.finrank_eq x }
+    RelEffCartierDiv (U.ι ≫ c) n t :=
+  restrictAcross E (U.ι ≫ c) t (openProdMap c U t) (openProdMap_snd c U t)
+    (by rw [range_openProdMap]; exact hE)
 
 /-- Restriction retains the entire pulled-back defining ideal. -/
 theorem restrictToOpen_I {T : Scheme.{u}} {t : T ⟶ S} {n : ℕ}

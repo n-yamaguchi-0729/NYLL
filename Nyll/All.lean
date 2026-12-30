@@ -16,11 +16,14 @@ public import Nyll.EtaleFundamentalGroups.All
 public import Nyll.EtaleCohomology.All
 public import Nyll.AbelianVarieties.All
 public import Nyll.ArithmeticProjectiveLine.All
+public import Nyll.EtaleHomotopy.All
 public import Nyll.SawinTotallyRealTowers.All
 public import Nyll.JacobianVarieties.All
 public import Nyll.AnabelianGeometry.All
 public import Nyll.JannsenWingberg.All
 public import Nyll.Papers.All
+public import Nyll.NeukirchUchida.All
+public import Nyll.ModuliOfCurves.All
 
 /-!
 Workspace-wide aggregate of all maintained Lean source libraries.

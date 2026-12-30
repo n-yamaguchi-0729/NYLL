@@ -104,14 +104,14 @@ theorem
     (D : EffectiveCartierDivisor X)
     (hSurjective : D.HasSurjectiveComponentsOverIntegers)
     (hNC : D.IsNormalCrossings)
-    [Nonempty D.1.supportComplement]
-    (W : FiniteEtale D.1.supportComplement) (hW : IsGalois W)
-    (z : D.1.subscheme) :
-    let : IsIntegral D.1.supportComplement :=
-      isIntegral_of_isOpenImmersion D.1.supportComplement.ι
+    [Nonempty D.val.supportComplement]
+    (W : FiniteEtale D.val.supportComplement) (hW : IsGalois W)
+    (z : D.val.subscheme) :
+    let : IsIntegral D.val.supportComplement :=
+      isIntegral_of_isOpenImmersion D.val.supportComplement.ι
     let : IsIntegral W.left :=
       EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale W
-    let K := (D.1.supportComplement : Scheme).functionField
+    let K := (D.val.supportComplement : Scheme).functionField
     let L := W.left.functionField
     let : Algebra K L :=
       EtaleFundamentalGroups.finiteEtaleFunctionFieldAlgebra W
@@ -119,18 +119,18 @@ theorem
       EtaleFundamentalGroups.finiteDimensional_functionField_of_finiteEtale_isConnected W
     let : _root_.IsGalois K L :=
       EtaleFundamentalGroups.isGalois_functionField_of_isGalois_finiteEtale W hW
-    let x := D.1.subschemeι z
+    let x := D.val.subschemeι z
     let Ax := X.presheaf.stalk x
-    let : Algebra Ax K := D.1.supportComplementFunctionFieldAlgebra x
+    let : Algebra Ax K := D.val.supportComplementFunctionFieldAlgebra x
     let : IsFractionRing Ax K :=
-      D.1.supportComplementFunctionField_isFractionRing x
+      D.val.supportComplementFunctionField_isFractionRing x
     let : Algebra Ax L :=
       ((algebraMap K L).comp (algebraMap Ax K)).toAlgebra
     let : IsScalarTower Ax K L := IsScalarTower.of_algebraMap_eq' rfl
     let C := integralClosure Ax L
     ∀ (Q : Ideal C), [Q.IsPrime] →
       (Q.under Ax).height = 1 →
-      D.1.stalkIdeal x ≤ Q.under Ax →
+      D.val.stalkIdeal x ≤ Q.under Ax →
       let P := Q.under Ax
       let : P.IsPrime := inferInstance
       let : Q.LiesOver P := inferInstance

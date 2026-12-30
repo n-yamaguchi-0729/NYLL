@@ -48,7 +48,7 @@ private lemma generizations_eq_iInter_compactOpens [PrespectralSpace X]
   ext x
   constructor
   · rintro ⟨z, hz, hxz⟩
-    exact mem_iInter.mpr (fun U => hxz.mem_open U.2.1 (U.2.2.2 hz))
+    exact mem_iInter.mpr (fun U => hxz.mem_open U.property.1 (U.property.2.2 hz))
   · intro hx
     by_contra hn
     have hAc : A ⊆ (closure ({x} : Set X))ᶜ := by
@@ -68,7 +68,7 @@ private lemma isClosed_constructible_generizations [PrespectralSpace X]
   apply isClosed_iInter
   intro U
   exact WithConstructibleTopology.isClosed_iff.mpr
-    (U.2.2.1.isClosed_constructibleTopology_of_isOpen U.2.1)
+    (U.property.2.1.isClosed_constructibleTopology_of_isOpen U.property.1)
 
 /-- A point in the closure of a constructibly closed subset specializes
 from a point of that subset. The compactness used here is compactness of
@@ -84,12 +84,12 @@ private lemma exists_specializes_of_mem_closure [SpectralSpace X]
     WithTopology.ofTopology ⁻¹' (U : Set X)
   have hN (U : I) : IsClosed (N U) :=
     WithConstructibleTopology.isClosed_iff.mpr
-      (U.2.2.1.isClosed_constructibleTopology_of_isOpen U.2.1)
+      (U.property.2.1.isClosed_constructibleTopology_of_isOpen U.property.1)
   have hfinite (s : Finset I) : (P ∩ ⋂ U ∈ s, N U).Nonempty := by
     have hopen : IsOpen (⋂ U ∈ s, (U : Set X)) :=
-      isOpen_biInter_finset (fun U _ => U.2.1)
+      isOpen_biInter_finset (fun U _ => U.property.1)
     have hxU : x ∈ ⋂ U ∈ s, (U : Set X) :=
-      mem_iInter₂.mpr (fun U _ => U.2.2.2)
+      mem_iInter₂.mpr (fun U _ => U.property.2.2)
     obtain ⟨a, haU, haA⟩ := mem_closure_iff.mp hx _ hopen hxU
     refine ⟨WithTopology.toTopology (constructibleTopology X) a, haA, ?_⟩
     exact mem_iInter₂.mpr (fun U hU => mem_iInter₂.mp haU U hU)
@@ -190,7 +190,7 @@ theorem clopen_restriction_bijective [SpectralSpace X] {Z : Set X}
     (hconnected : ∀ x : X, IsConnected (Z ∩ closure ({x} : Set X))) :
     Function.Bijective (fun W : Clopens X =>
       (⟨Subtype.val ⁻¹' (W : Set X),
-        W.isClopen.preimage continuous_subtype_val⟩ : Clopens Z)) := by
+        W.isClopen.preimage continuous_subtypeVal⟩ : Clopens Z)) := by
   classical
   constructor
   · intro U V hUV
@@ -208,12 +208,12 @@ theorem clopen_restriction_bijective [SpectralSpace X] {Z : Set X}
   · intro U
     let A : Set X := Subtype.val '' (U : Set Z)
     let B : Set X := Subtype.val '' (U : Set Z)ᶜ
-    have hA : IsClosed A := hZ.isClosedMap_subtype_val _ U.isClosed
-    have hB : IsClosed B := hZ.isClosedMap_subtype_val _ U.isOpen.isClosed_compl
+    have hA : IsClosed A := hZ.isClosedMap_subtypeVal _ U.isClosed
+    have hB : IsClosed B := hZ.isClosedMap_subtypeVal _ U.isOpen.isClosed_compl
     have hAB : A ∪ B = Z := by
       ext x
       constructor
-      · rintro (⟨z, hz, rfl⟩ | ⟨z, hz, rfl⟩) <;> exact z.2
+      · rintro (⟨z, hz, rfl⟩ | ⟨z, hz, rfl⟩) <;> exact z.property
       · intro hx
         by_cases hxU : (⟨x, hx⟩ : Z) ∈ U
         · exact Or.inl ⟨⟨x, hx⟩, hxU, rfl⟩
@@ -228,15 +228,15 @@ theorem clopen_restriction_bijective [SpectralSpace X] {Z : Set X}
         hA hB hAB hdis hconnected
     refine ⟨⟨W, hW⟩, Clopens.ext ?_⟩
     ext z
-    change z.1 ∈ W ↔ z ∈ U
+    change z.val ∈ W ↔ z ∈ U
     constructor
     · intro hzW
-      have hzA : z.1 ∈ A := hWA ▸ ⟨hzW, z.2⟩
+      have hzA : z.val ∈ A := hWA ▸ ⟨hzW, z.property⟩
       obtain ⟨a, ha, haz⟩ := hzA
       exact (Subtype.ext haz : a = z) ▸ ha
     · intro hzU
-      have hzA : z.1 ∈ A := ⟨z, hzU, rfl⟩
-      exact (show z.1 ∈ W ∩ Z from hWA.symm ▸ hzA).1
+      have hzA : z.val ∈ A := ⟨z, hzU, rfl⟩
+      exact (show z.val ∈ W ∩ Z from hWA.symm ▸ hzA).1
 
 /-- Every locally constant function on the closed subset extends uniquely.
 This is the constant-sheaf case needed in Stacks 09ZG; the value type need
@@ -246,10 +246,10 @@ theorem locallyConstant_restriction_bijective [SpectralSpace X] {Z : Set X}
     (hconnected : ∀ x : X, IsConnected (Z ∩ closure ({x} : Set X)))
     (S : Type*) :
     Function.Bijective (LocallyConstant.comap
-      (⟨Subtype.val, continuous_subtype_val⟩ : C(Z, X)) :
+      (⟨Subtype.val, continuous_subtypeVal⟩ : C(Z, X)) :
         LocallyConstant X S → LocallyConstant Z S) := by
   classical
-  have hs (x : X) : ∃ z : Z, x ⤳ z.1 := by
+  have hs (x : X) : ∃ z : Z, x ⤳ z.val := by
     obtain ⟨z, hzZ, hxz⟩ := (hconnected x).nonempty
     exact ⟨⟨z, hzZ⟩, specializes_iff_mem_closure.mpr hxz⟩
   choose z hz using hs
@@ -257,17 +257,17 @@ theorem locallyConstant_restriction_bijective [SpectralSpace X] {Z : Set X}
   · intro f g hfg
     apply LocallyConstant.ext
     intro x
-    have hf : f x = f (z x).1 :=
-      (hz x).mem_open (f.isLocallyConstant.isOpen_fiber (f (z x).1)) rfl
-    have hg : g x = g (z x).1 :=
-      (hz x).mem_open (g.isLocallyConstant.isOpen_fiber (g (z x).1)) rfl
+    have hf : f x = f (z x).val :=
+      (hz x).mem_open (f.isLocallyConstant.isOpen_fiber (f (z x).val)) rfl
+    have hg : g x = g (z x).val :=
+      (hz x).mem_open (g.isLocallyConstant.isOpen_fiber (g (z x).val)) rfl
     exact hf.trans ((congrArg (fun k : LocallyConstant Z S => k (z x)) hfg).trans hg.symm)
   · intro f
     let g : X → S := fun x => f (z x)
     have hfiber (a : S) : ∃ W : Clopens X, ∀ x : X, g x = a ↔ x ∈ W := by
       let U : Clopens Z := ⟨{z | f z = a}, f.isLocallyConstant.isClopen_fiber a⟩
       obtain ⟨W, hW⟩ := (clopen_restriction_bijective hZ hconnected).surjective U
-      have hWmem (y : Z) : y.1 ∈ W ↔ f y = a :=
+      have hWmem (y : Z) : y.val ∈ W ↔ f y = a :=
         Iff.of_eq (congrArg (fun V : Clopens Z => y ∈ V) hW)
       refine ⟨W, fun x => ?_⟩
       constructor
@@ -284,7 +284,7 @@ theorem locallyConstant_restriction_bijective [SpectralSpace X] {Z : Set X}
       exact W.isOpen
     refine ⟨⟨g, hg⟩, LocallyConstant.ext ?_⟩
     intro y
-    have hsub : y ⤳ z y.1 := (subtype_specializes_iff y (z y.1)).mpr (hz y.1)
+    have hsub : y ⤳ z y.val := (subtype_specializes_iff y (z y.val)).mpr (hz y.val)
     exact hsub.mem_closed (f.isLocallyConstant.isClosed_fiber (f y)) rfl
 
 end SchemeTheory

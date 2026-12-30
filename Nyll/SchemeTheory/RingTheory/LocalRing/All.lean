@@ -6,6 +6,5 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.RingTheory.LocalRing.MaximalIdealPowerQuotientLength
 public import Nyll.SchemeTheory.RingTheory.LocalRing.FilteredColimit
 public import Nyll.SchemeTheory.RingTheory.LocalRing.FixedPointIdeal

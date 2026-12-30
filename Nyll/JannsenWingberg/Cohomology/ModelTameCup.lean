@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -7,6 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.JannsenWingberg.Cohomology.TameCupMarkedFaces
+import Nyll.JannsenWingberg.Cohomology.ModelRegularCupTrace
 
 public import Nyll.JannsenWingberg.Cohomology.CupFromTrace
 public import Nyll.JannsenWingberg.Cohomology.RelativeFreeRelatorTrace
@@ -91,10 +92,10 @@ theorem exists_nonzero_marked_tame_cup_of_degree_refinement
   let : CompactSpace X := isCompact_iff_compactSpace.mp
     (ProCGroups.ContinuousMonoidHom.isClosed_ker (ν.comp (tameProjection p h))).isCompact
   let j : U →ₜ* X :=
-    { toFun := fun x => ⟨π x.1, x.2⟩
+    { toFun := fun x => ⟨π x.val, x.property⟩
       map_one' := Subtype.ext (map_one π)
-      map_mul' := fun x y => Subtype.ext (map_mul π x.1 y.1)
-      continuous_toFun := (π.continuous_toFun.comp continuous_subtype_val).subtype_mk _ }
+      map_mul' := fun x y => Subtype.ext (map_mul π x.val y.val)
+      continuous_toFun := (π.continuous_toFun.comp continuous_subtypeVal).subtype_mk _ }
   let χ₀ := (Units.map (PadicInt.toZModPow (p := p) 1).toMonoidHom).comp χ
   let c (z : Δ) : R[p] := -(unramifiedCarry f (p ^ 1) 1 (v z).2 * (χ₀ z : R[p]))
   obtain ⟨Φ, hSec, hproj, hZero, hOne, hcenter, _⟩ :=
@@ -308,9 +309,6 @@ theorem exists_integral_marked_tame_cup_of_degree_refinement
   let : CompactSpace X := isCompact_iff_compactSpace.mp
     (markedPreimage π J).toOpenSubgroup.isClosed.isCompact
   let qF := fromRelativeFree p f n depth g β a b
-  let πF := π.comp qF
-  let U := (markedPreimage πF J).toSubgroup
-  let jF : U →ₜ* X := markedRestriction (πE := πF) (πG := π) qF rfl J
   let half : R := (2 : R)⁻¹
   have hOdd : Odd (p ^ depth) :=
     ((Fact.out : p.Prime).odd_of_ne_two (Nat.ne_of_gt hp)).pow
@@ -322,8 +320,6 @@ theorem exists_integral_marked_tame_cup_of_degree_refinement
   let : Finite W := Finite.of_equiv _ SemidirectProduct.equivProd.symm
   let : TopologicalSpace W := ⊥
   let : DiscreteTopology W := ⟨rfl⟩
-  let : TopologicalSpace (Heisenberg half) := ⊥
-  let : DiscreteTopology (Heisenberg half) := ⟨rfl⟩
   let profile (i : Fin (n + 1)) : Δ → Heisenberg half :=
     if i.val = 0 then (fun z => ⟨0, (χ z : R), 0⟩) else 1
   obtain ⟨Θ, hSec, hWild⟩ :=
@@ -343,34 +339,8 @@ theorem exists_integral_marked_tame_cup_of_degree_refinement
   have hFrom (i : Generator n) : qF (relativeGenerator p f n i) =
       generator p f n depth g β a b i := fromRelativeFree_mk p f n depth g β a b _
   have hFromSection (t : Tame) : qF (relativeTameSection p f n t) =
-      tameSection p f n depth g β a b t := by
-    have he : qF.comp (relativeTameSection p f n) = tameSection p f n depth g β a b := by
-      apply TamePresentation.hom_ext
-      · change qF (relativeTameSection p f n (TamePresentation.sigma (p ^ f))) = _
-        rw [relativeTameSection_sigma, hFrom, tameSection_frobenius]
-      · change qF (relativeTameSection p f n (TamePresentation.tau (p ^ f))) = _
-        rw [relativeTameSection_tau, hFrom, tameSection_inertia]
-    exact DFunLike.congr_fun he t
-  let pr : W →ₜ* T := ⟨SemidirectProduct.rightHom, continuous_of_discreteTopology⟩
-  have hproj : ∀ z, (Θ z).right = q (π (qF z)) := by
-    have he : pr.comp Θ = q.comp πF := by
-      apply relativeHom_ext p f n
-      intro i
-      change (Θ (relativeGenerator p f n i)).right = q (π (qF (relativeGenerator p f n i)))
-      rw [hFrom]
-      cases i with
-      | inl t =>
-          cases t with
-          | frobenius =>
-              rw [← relativeTameSection_sigma, hSecEval, tameProjection_frobenius]
-              rfl
-          | inertia =>
-              rw [← relativeTameSection_tau, hSecEval, tameProjection_inertia]
-              rfl
-      | inr i =>
-          rw [hWild, tameProjection_wild, map_one]
-          rfl
-    exact DFunLike.congr_fun he
+      tameSection p f n depth g β a b t :=
+    fromRelativeFree_on_tameSection p f n depth g β a b t
   have hComp (t : Tame) : κ (q t) = quotientProj J t := DFunLike.congr_fun hκ t
   let σ := q (TamePresentation.sigma (p ^ f))
   let τ := q (TamePresentation.tau (p ^ f))
@@ -414,10 +384,7 @@ theorem exists_integral_marked_tame_cup_of_degree_refinement
       split_ifs
       · rfl
       · exact map_one _
-    · have hi0 : i ≠ 0 := by
-        intro h
-        subst i
-        exact hi' (Nat.zero_lt_succ n)
+    · have hi0 : i ≠ 0 := by omega
       rw [wildSequence, dite_eq_right hi', map_one, ite_eq_right hi0]
   have hcenter : Θ r₀ = SemidirectProduct.inl
       (fun z => Heisenberg.centralInclusion (Multiplicative.ofAdd (c z))) := by
@@ -434,92 +401,21 @@ theorem exists_integral_marked_tame_cup_of_degree_refinement
       σ τ (χ (κ τ)) (fun z => (χ z : R))
       (fun z => unramifiedCarry m (p ^ depth) 1 (v z).2) hβ'
       (orderOf τ) (orderOf_pos τ) hpe (pow_orderOf_eq_one τ) hχτ' heχ hhalf hs ht
-  let K := (κ.toMonoidHom.comp (q.comp π).toMonoidHom).ker
-  have suppliedFaces := exists_relatorQuotient_faceCharacters qF
-    (fromRelativeFree_surjective p f n depth g β a b) r₀
-    (fromRelativeFree_ker p f n depth g β a b) (q.comp π) κ.toMonoidHom
-    hTranslate Θ hproj c hcenter
-  obtain ⟨c₁, c₂, hfaces⟩ := suppliedFaces
-  let inclusion : X →ₜ* K :=
-    { toFun := fun z => ⟨z.1, MonoidHom.mem_ker.mpr (by
-        change κ (q (π z.1)) = 1
-        rw [hComp]
-        exact quotientProj_eq_one_iff.mpr z.2)⟩
-      map_one' := rfl
-      map_mul' := fun _ _ => rfl
-      continuous_toFun := continuous_subtype_val.subtype_mk _ }
-  let ν := h1OfCharacter (c₁.comp inclusion)
-  let η := h1OfCharacter (c₂.comp inclusion)
-  have hFaces (z : U) : ν (Additive.ofMul (jF z)) = ((Θ z.1).left 1).first ∧
-      η (Additive.ofMul (jF z)) = ((Θ z.1).left 1).second := by
-    let u : K.comap qF.toMonoidHom := ⟨z.1, MonoidHom.mem_ker.mpr (by
-      change κ (q (π (qF z.1))) = 1
-      rw [hComp]
-      exact quotientProj_eq_one_iff.mpr z.2)⟩
-    exact hfaces u
-  let θ : U →ₜ* Heisenberg half :=
-    { toFun := fun z => (Θ z.1).left 1
-      map_one' := by
-        change (Θ 1).left 1 = 1
-        rw [map_one]
-        rfl
-      map_mul' z z' := by
-        have hz : κ (Θ z.1).right = 1 := by
-          rw [hproj, hComp]
-          exact quotientProj_eq_one_iff.mpr z.2
-        change (Θ (z.1 * z'.1)).left 1 = (Θ z.1).left 1 * (Θ z'.1).left 1
-        rw [map_mul, permutationalWreathProduct_mul_left_apply, hTranslate, hz, mul_one]
-      continuous_toFun :=
-        (continuous_of_discreteTopology (f := fun z : W => z.left 1)).comp
-          (Θ.continuous_toFun.comp continuous_subtype_val) }
   obtain ⟨tr, htr, hTrace⟩ :=
     exists_injective_modelH2_primePower_trace_on_tamePreimage p hp f n depth depth hf
       le_rfl g β a b J reps hReps χ hχσ hχτ hβ
-  obtain ⟨l, hl, hKernel⟩ := exists_cupCocycleLift_of_heisenbergLift hhalf jF ν η θ
-    (fun z => (hFaces z).1.symm) (fun z => (hFaces z).2.symm)
-  let zCup := continuousH1CupHomogeneousTwoCocycleLifted ν η
-  have hConjCentral (t : Tame) :
-      ((Θ (relativeTameSection p f n t * r₀ * (relativeTameSection p f n t)⁻¹)).left 1).central =
-        c (quotientProj J t) := by
-    rw [map_mul, map_mul, map_inv, hcenter, wreath_conj_central]
-    change c ((Θ (relativeTameSection p f n t)).right⁻¹ • (1 : Δ)) = _
-    rw [hSecEval]
-    change c ((q t)⁻¹ • (1 : Δ)) = _
-    rw [hTranslate, one_mul, hComp]
-  have hProfile : relatorKernelEvaluation p f n depth hf g β a b J (p ^ depth) reps
-      (invariantKernelCharacterOfLift jF zCup l hl) = c := by
-    funext δ
-    rw [relatorKernelEvaluation_apply]
-    let N := closedNormalClosure ({r₀} : Set (RelativeFree p f n))
-    let rN : N := ⟨r₀, subset_closedNormalClosure _ (Set.mem_singleton _)⟩
-    let u := relatorKernelEquiv p f n depth hf g β a b J
-      (MulAut.conjNormal (relativeTameSection p f n (reps δ)) rN)
-    change (l u.1).left.down = c δ
-    rw [hKernel _ (MonoidHom.mem_ker.mp u.2)]
-    change ((Θ (relativeTameSection p f n (reps δ) * r₀ *
-      (relativeTameSection p f n (reps δ))⁻¹)).left 1).central = _
-    rw [hConjCentral, hReps δ]
+  obtain ⟨ν, η, hTraceProfile, hEval⟩ := exists_integralCup_of_wreathLift p f n depth hf g β a b J
+    reps hReps χ q κ.toMonoidHom hComp hTranslate hhalf Θ
+    (fun t => by rw [hSecEval]; rfl) (fun i => by rw [hWild]; rfl) c hcenter tr hTrace
   have hCup : tr (continuousH1CupClassLifted (p := p ^ depth) (G := X) ν η) =
       -(Fintype.card I : R) * PadicInt.toZModPow depth (g : ℤ_[p]) := by
-    have hTraceCup := hTrace zCup l hl
-    have hTraceProfile := hTraceCup.trans (congrArg (modelCharacterTrace χ) hProfile)
     refine hTraceProfile.trans ?_
     have hC (δ : Δ) : c δ = -(unramifiedCarry m (p ^ depth) 1 (v δ).2 *
         ((χ δ : R) * PadicInt.toZModPow depth (g : ℤ_[p]))) := by
       dsimp only [c]
-      ring
+      rw [mul_comm (PadicInt.toZModPow depth (g : ℤ_[p]))]
     rw [funext hC]
     exact modelCharacterTrace_neg_unramifiedCarry_integral (p ^ depth) hm v χ _
-  have hEval (x : X) (y : RelativeFree p f n) (hy : qF y = x.val) :
-      ν (Additive.ofMul x) = ((Θ y).left 1).first ∧
-        η (Additive.ofMul x) = ((Θ y).left 1).second := by
-    let u : U := ⟨y, by
-      change π (qF y) ∈ J.toSubgroup
-      rw [hy]
-      exact x.2⟩
-    have hu : jF u = x := Subtype.ext hy
-    have he := hFaces u
-    rwa [hu] at he
   refine ⟨ν, η, tr, htr, hCup, ?_, ?_, ?_, ?_⟩
   · rw [hCup]
     exact isUnit_unramified_cyclotomic_relatorTrace p depth g (Fintype.card I) hI

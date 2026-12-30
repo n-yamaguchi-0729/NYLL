@@ -11,7 +11,7 @@ public import Nyll.AbelianVarieties.Reduction.InertiaComparison
 public import Nyll.AbelianVarieties.Reduction.Criterion
 public import Nyll.AbelianVarieties.NeronModels.Existence
 public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.GroupLaw.AlgebraicPointsPullback
-public import Nyll.AbelianVarieties.Geometry.AbelianSchemePullback
+public import Nyll.AbelianVarieties.Geometry.AbelianSchemeBaseChange
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.LocalRing.Basic
 public import Mathlib.Tactic.NormNum
@@ -57,10 +57,10 @@ theorem hasGoodReduction_of_inertiaSubgroupIn_le_primePowerTateKer
     L.HasGoodReduction R K := by
   obtain ⟨B, g, LB, e, hN, hcB, he, hemul⟩ :=
     L.exists_neronModel_of_abelian_variety (R := R) K hA
-  have : IsIso e.1 := he
+  have : IsIso e.val := he
   have hid : Spec.map (CommRingCat.ofHom (algebraMap K K)) = 𝟙 (Spec (CommRingCat.of K)) := by
     rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
-  have hsquare : IsPullback e.1 (pullback.snd g (specGenericFibreInclusion R K)) f
+  have hsquare : IsPullback e.val (pullback.snd g (specGenericFibreInclusion R K)) f
       (Spec.map (CommRingCat.ofHom (algebraMap K K))) := by
     have : IsIso (Spec.map (CommRingCat.ofHom (algebraMap K K))) := by
       rw [hid]
@@ -68,20 +68,21 @@ theorem hasGoodReduction_of_inertiaSubgroupIn_le_primePowerTateKer
     apply IsPullback.of_horiz_isIso
     constructor
     rw [hid, Category.comp_id]
-    exact e.2
+    exact e.property
   have hBK : AbelianSchemePropertyBundle K
       (pullback.snd g (specGenericFibreInclusion R K)) := hA.of_isPullback hsquare
   have hcBK : (LB.genericFibre K).IsCommutative :=
     IsCommutative.baseChange (specGenericFibreInclusion R K) hcB
   have hmul (T : Scheme.{u}) (t : T ⟶ Spec (CommRingCat.of K))
       (x y : SchemeHomOver t (pullback.snd g (specGenericFibreInclusion R K))) :
-      ((LB.genericFibre K).mul t x y).1 ≫ e.1 =
+      ((LB.genericFibre K).mul t x y).val ≫ e.val =
         (L.mul (t ≫ Spec.map (CommRingCat.ofHom (algebraMap K K)))
-          ⟨x.1 ≫ e.1, by rw [Category.assoc, hsquare.w, ← Category.assoc, x.2]⟩
-          ⟨y.1 ≫ e.1, by rw [Category.assoc, hsquare.w, ← Category.assoc, y.2]⟩).1 := by
+          ⟨x.val ≫ e.val, by rw [Category.assoc, hsquare.w, ← Category.assoc, x.property]⟩
+          ⟨y.val ≫ e.val, by
+            rw [Category.assoc, hsquare.w, ← Category.assoc, y.property]⟩).val := by
     refine (congrArg Subtype.val (hemul t x y)).trans ?_
-    exact mul_val_congr L (by rw [hid, Category.comp_id]) _ _ _ _ rfl rfl
-  let ePts := L.algPointsPullbackEquiv hc (LB.genericFibre K) hcBK e.1 hsquare hmul
+    exact mul_val_congr L rfl rfl
+  let ePts := L.algPointsPullbackEquiv hc (LB.genericFibre K) hcBK e.val hsquare hmul
     (AlgebraicClosure K)
   have hmodel : W.inertiaSubgroupIn K ≤
       (TateModule.rep p ((LB.genericFibre K).AlgPoints hcBK (AlgebraicClosure K))
@@ -89,7 +90,7 @@ theorem hasGoodReduction_of_inertiaSubgroupIn_le_primePowerTateKer
     intro σ hσ
     apply (TateModule.rep_eq_one_iff_of_equivariant p ePts σ σ ?_).mpr (hunr hσ)
     intro x
-    exact L.algPointsPullbackEquiv_equivariant hc (LB.genericFibre K) hcBK e.1 hsquare
+    exact L.algPointsPullbackEquiv_equivariant hc (LB.genericFibre K) hcBK e.val hsquare
       hmul (AlgebraicClosure K) σ x
   have hpΩ : (p : AlgebraicClosure K) ≠ 0 := by
     have hu := hp.map (algebraMap R (AlgebraicClosure K))
@@ -129,11 +130,11 @@ theorem hasGoodReduction_iff_inertiaSubgroupIn_le_primePowerTateKer
 
 /-- A local ring admits an invertible rational prime: at least one of 2 and 3 is a unit. -/
 private theorem exists_prime_isUnit (R : Type*) [CommRing R] [IsLocalRing R] :
-    ∃ p : ℕ, p.Prime ∧ IsUnit (p : R) := by
+    ∃ p : ℕ, Fact p.Prime ∧ IsUnit (p : R) := by
   have h : (3 : R) + -(2 : R) = 1 := by norm_num
   rcases IsLocalRing.isUnit_or_isUnit_of_add_one h with h3 | h2
-  · exact ⟨3, Nat.prime_three, h3⟩
-  · exact ⟨2, Nat.prime_two, by simpa only [neg_neg, Nat.cast_ofNat] using h2.neg⟩
+  · exact ⟨3, ⟨Nat.prime_three⟩, h3⟩
+  · exact ⟨2, ⟨Nat.prime_two⟩, by simpa only [neg_neg, Nat.cast_ofNat] using h2.neg⟩
 
 /-- One unramified admissible Tate representation suffices for good reduction. -/
 theorem hasGoodReduction_iff_exists_unramified
@@ -152,8 +153,7 @@ theorem hasGoodReduction_iff_exists_unramified
   constructor
   · intro hgood
     obtain ⟨p, hprime, hp⟩ := exists_prime_isUnit R
-    have : Fact p.Prime := ⟨hprime⟩
-    refine ⟨p, hprime, hp, ?_⟩
+    refine ⟨p, hprime.out, hp, ?_⟩
     exact (L.hasGoodReduction_iff_inertiaSubgroupIn_le_primePowerTateKer W hc hA p hp).mp hgood
   · rintro ⟨p, hprime, hp, hunr⟩
     have : Fact p.Prime := ⟨hprime⟩
@@ -178,9 +178,8 @@ theorem hasGoodReduction_iff_forall_unramified
     exact (L.hasGoodReduction_iff_inertiaSubgroupIn_le_primePowerTateKer W hc hA p hp).mp hgood
   · intro hall
     obtain ⟨p, hprime, hp⟩ := exists_prime_isUnit R
-    have : Fact p.Prime := ⟨hprime⟩
     exact L.hasGoodReduction_of_inertiaSubgroupIn_le_primePowerTateKer W hc hA p hp
-      (hall p hprime hp)
+      (hall p hprime.out hp)
 
 private theorem henselianLocalRing_of_isAdicComplete
     (R : Type u) [CommRing R] [IsLocalRing R]
@@ -256,13 +255,12 @@ private theorem algPoints_map_injective_of_field
     (L : RelativeGroupLaw K f) (hc : L.IsCommutative) (a : E →ₐ[K] Ω) :
     Function.Injective (AlgPoints.map (L := L) (hc := hc) a) := by
   have : Epi (Spec.map (CommRingCat.ofHom a.toRingHom)) :=
-    (open AbelianVarieties.NOSProofs.TorsionSpecializationInjection.TorsionInjection in
-      epi_specMap_of_field a.toRingHom)
+    epi_specMap_of_field a.toRingHom
   intro x y hxy
   apply AlgPoints.toPoint_injective
   apply Subtype.ext
   apply (cancel_epi (Spec.map (CommRingCat.ofHom a.toRingHom))).mp
-  exact congrArg (fun z : L.AlgPoints hc Ω => (AlgPoints.toPoint z).1) hxy
+  exact congrArg (fun z : L.AlgPoints hc Ω => (AlgPoints.toPoint z).val) hxy
 
 private theorem algPoints_map_equivariant_of_commutes
     {K E Ω : Type u} [Field K] [Field E] [Field Ω] [Algebra K E] [Algebra K Ω]
@@ -306,9 +304,9 @@ private theorem geometricTorsion_map_surjective
     exact pow_ne_zero _ hn0
   let m : Submodule.torsionBy ℤ (L.AlgPoints hc E) (n : ℤ) →
       Submodule.torsionBy ℤ (L.AlgPoints hc Ω) (n : ℤ) := fun y =>
-    ⟨AlgPoints.map a y.1, by
-      change (n : ℤ) • AlgPoints.map a y.1 = 0
-      have hy : (n : ℤ) • y.1 = 0 := y.2
+    ⟨AlgPoints.map a y.val, by
+      change (n : ℤ) • AlgPoints.map a y.val = 0
+      have hy : (n : ℤ) • y.val = 0 := y.property
       rw [← map_zsmul, hy, map_zero]⟩
   have hm : Function.Injective m := by
     intro y z hyz
@@ -316,7 +314,7 @@ private theorem geometricTorsion_map_surjective
     exact algPoints_map_injective_of_field L hc a (congrArg Subtype.val hyz)
   have hbij : Function.Bijective m := hm.bijective_of_nat_card_le (by rw [hΩ, hE])
   obtain ⟨y, hy⟩ := hbij.surjective ⟨x, hx⟩
-  exact ⟨y.1, y.2, congrArg Subtype.val hy⟩
+  exact ⟨y.val, y.property, congrArg Subtype.val hy⟩
 
 open scoped Pointwise in
 open AbelianVarieties.NOSProofs.ValuationInertiaLifting.ValuationSubring.InertiaLift in
@@ -379,7 +377,7 @@ theorem hasGoodReduction_iff_unramified_separableClosure
         Valuation.HasExtension.val_map_le_one_iff (ValuationRing.valuation R K) W.valuation]⟩
     apply L.hasGoodReduction_of_inertiaSubgroupIn_le_primePowerTateKer V hc hA p hp
     have : Smooth f := hA.smooth
-    obtain ⟨d, hd⟩ := L.exists_smoothOfRelativeDimension_of_smooth
+    obtain ⟨d, hd⟩ := L.exists_smoothOfRelativeDimension_of_smooth_of_isLocalRing
     have hpΩ : (p : AlgebraicClosure K) ≠ 0 := by
       have h := hp.map (algebraMap R (AlgebraicClosure K))
       rw [map_natCast] at h
@@ -455,8 +453,7 @@ theorem hasGoodReduction_iff_exists_unramified_separableClosure_of_isAdicComplet
   constructor
   · intro hgood
     obtain ⟨p, hprime, hp⟩ := exists_prime_isUnit R
-    have : Fact p.Prime := ⟨hprime⟩
-    refine ⟨p, hprime, hp, ?_⟩
+    refine ⟨p, hprime.out, hp, ?_⟩
     exact (L.hasGoodReduction_iff_unramified_separableClosure W hc hA p hp).mp hgood
   · rintro ⟨p, hprime, hp, hunr⟩
     have : Fact p.Prime := ⟨hprime⟩
@@ -484,8 +481,7 @@ theorem hasGoodReduction_iff_forall_unramified_separableClosure_of_isAdicComplet
     exact (L.hasGoodReduction_iff_unramified_separableClosure W hc hA p hp).mp hgood
   · intro hall
     obtain ⟨p, hprime, hp⟩ := exists_prime_isUnit R
-    have : Fact p.Prime := ⟨hprime⟩
     exact (L.hasGoodReduction_iff_unramified_separableClosure W hc hA p hp).mpr
-      (hall p hprime hp)
+      (hall p hprime.out hp)
 
 end GoodReductionJacobian.RelativeGroupLaw

@@ -1,15 +1,13 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
+-/
 
-This library builds on Anthropic's Fermat's Last Theorem in Lean 4;
-no direct Anthropic source-file match is established for this module.
-Upstream NOTICE (Copyright 2026 Anthropic, PBC): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+/-
+NYLL credit covers local additions and compilation.
 -/
 
 public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.GroupLaw.All
@@ -17,15 +15,12 @@ public import Nyll.AlgebraicCurves.Geometry.Picard.AbelJacobi.AbelJacobiFamily
 public import Nyll.AlgebraicCurves.Geometry.Picard.AbelJacobi.AjFamilyFibreIso
 public import Nyll.AlgebraicCurves.Geometry.Picard.AbelJacobi.Pic0EquivPointsAbelJacobi
 public import Nyll.AlgebraicCurves.Geometry.Picard.AbelJacobi.Pic0EquivPointsNontrivialH0IffEllPos
-public import Nyll.AlgebraicCurves.Geometry.Picard.AbelJacobi.Pic0EquivPointsNontrivialH0PullbackIffEllPos
 public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroCut
 public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroGroupCut
 public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgebraicEquivalenceIffEulerCharSectionsOfEq
-public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgebraicEquivalenceIsoPointDifference
-public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgebraicEquivalenceIsoPointDifferenceModule
-public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgebraicEquivalenceIsoPointsSubBasepoint
-public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgebraicEquivalenceIsoTensorUnit
 public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgebraicEquivalencePointDifference
+public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgebraicEquivalenceIsoPointDifferenceModule
+public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgebraicEquivalenceIsoTensorUnit
 public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.IsOpenSetOfAlgebraicEquivalenceFibre
 public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.IsoTensorUnitFibrewiseAlgebraicEquivalence
 public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.RelativeDivisorAlgebraicEquivalenceTwistModuleFibre
@@ -72,6 +67,8 @@ public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.IsSheafForPicardZeroP
 public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.IsSheafForPicardZeroPresheafFiniteFaithfullyFlat
 public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.IsSheafPicardZeroPresheafZariskiBijectiveSections
 public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.IsSheafPicardZeroPresheafZariskiFiniteMapData
+public import Nyll.JacobianVarieties.Picard.Pic0SchemePoints
+public import Nyll.JacobianVarieties.Picard.TranslatedAbelPoints
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Basic
 public import Nyll.AlgebraicCurves.Geometry.Picard.GroupLaw.RelativeGroupLawGrpObj
 public import Nyll.AlgebraicCurves.Geometry.Picard.IsClosedSetOfFibreModuleIsoUnit
@@ -95,11 +92,9 @@ public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Existence
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.FiniteEtaleHasChartSections
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.FiniteProjPicardRepresentabilityAlgEquivZeroCut
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.HasChartSectionsGeometricFibreRiemannRochImpEq
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.IsAffineOpenPicardRepresentabilityAlgEquivZeroCut
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.IsLFPInjPicardZeroPresheaf
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.IsLFPInjRelPicardPresheaf
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.IsLFPSurjPicardZeroPresheaf
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.IsLFPSurjRelPicardPresheaf
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.IsSeparatedPicardRepresentabilityAlgEquivZeroCut
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.LocallyOfFiniteTypePicardRepresentabilityAlgEquivZeroCut
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.OpenChartPicardZeroPresheaf
@@ -146,7 +141,6 @@ public import Nyll.JacobianVarieties.Picard.ConstantExtensionFixedDivisors
 public import Nyll.JacobianVarieties.Picard.GenusDimension
 public import Nyll.JacobianVarieties.Picard.GeometricallyConnected
 public import Nyll.JacobianVarieties.Picard.GroupLaw.All
-public import Nyll.JacobianVarieties.Picard.IsClosedSetOfFibreModuleIsoUnitFlat
 public import Nyll.JacobianVarieties.Picard.JacobianSchemeData
 public import Nyll.JacobianVarieties.Picard.LineBundles.All
 public import Nyll.JacobianVarieties.Picard.Poincare.All

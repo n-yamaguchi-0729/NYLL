@@ -78,7 +78,7 @@ theorem exists_linearized_primeField_baseChangeIso
         a.comp ULift.ringEquiv.symm.toRingHom := Subsingleton.elim _ _
     exact DFunLike.congr_fun h z.down
   let σ₀ : L ≃ₐ[ULift.{u} (ZMod p)] L :=
-    { σ with commutes' := fun z => DFunLike.congr_fun hfix z }
+    AlgEquiv.ofCommutes σ (fun z => DFunLike.congr_fun hfix z)
   refine ⟨σ₀, rfl, ?_⟩
   exact semilinearIso_comp_coefficientBaseChangeIso_symm_over
     (ULift.{u} (ZMod p)) L f σ₀ g I hI

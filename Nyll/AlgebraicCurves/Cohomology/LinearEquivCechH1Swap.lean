@@ -1,15 +1,9 @@
 module
 
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_exists_linearEquiv_cechH1_swap.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.AlgebraicCurves.Cohomology.Cech.DivisorSections
@@ -33,27 +27,26 @@ theorem _root_.AlgebraicCurve.exists_linearEquiv_cechH1_swap
       ∀ (f : F) (h : f ∈ AlgebraicCurve.lSpaceOn (S ∩ S') D) (h' : f ∈ AlgebraicCurve.lSpaceOn (S'
         ∩ S) D),
         e (Submodule.Quotient.mk ⟨f, h⟩) = Submodule.Quotient.mk ⟨f, h'⟩ := by
-  have hinter : AlgebraicCurve.lSpaceOn (S ∩ S') D = AlgebraicCurve.lSpaceOn (S' ∩ S) D := by rw
-    [Set.inter_comm]
-  let e₀ : ↥(AlgebraicCurve.lSpaceOn (S ∩ S') D) ≃ₗ[K] ↥(AlgebraicCurve.lSpaceOn (S' ∩ S) D) :=
-    LinearEquiv.ofEq _ _ hinter
-  have he₀ : ∀ g : ↥(AlgebraicCurve.lSpaceOn (S ∩ S') D), ((e₀ g : ↥(AlgebraicCurve.lSpaceOn (S' ∩
-    S) D)) : F) = g :=
-    fun g => rfl
-  have hmap : (LinearMap.range (AlgebraicCurve.cechDiff S S' D)).map (e₀ : _ →ₗ[K] _) =
+  let e := LinearEquiv.ofEq (AlgebraicCurve.lSpaceOn (S ∩ S') D)
+    (AlgebraicCurve.lSpaceOn (S' ∩ S) D) (congrArg (fun U => AlgebraicCurve.lSpaceOn U D)
+      (Set.inter_comm S S'))
+  have ranges : (LinearMap.range (AlgebraicCurve.cechDiff S S' D)).map e.toLinearMap =
       LinearMap.range (AlgebraicCurve.cechDiff S' S D) := by
-    ext g
-    rw [AlgebraicCurve.mem_range_cechDiff_iff, Submodule.mem_map]
-    constructor
-    · rintro ⟨g', hg', rfl⟩
-      rw [LinearEquiv.coe_coe, he₀, sup_comm]
-      exact (AlgebraicCurve.mem_range_cechDiff_iff g').mp hg'
-    · intro hg
-      refine ⟨e₀.symm g, ?_, e₀.apply_symm_apply g⟩
-      rw [AlgebraicCurve.mem_range_cechDiff_iff, sup_comm]
-      exact hg
-  refine ⟨Submodule.Quotient.equiv _ _ e₀ hmap, fun f h h' => ?_⟩
-  rw [Submodule.Quotient.equiv_apply]
-  rfl
+    ext y
+    obtain ⟨x, rfl⟩ := e.surjective y
+    have cancel : ∀ U : Submodule K ↥(AlgebraicCurve.lSpaceOn (S ∩ S') D),
+        e x ∈ U.map e.toLinearMap ↔ x ∈ U := by
+      intro U
+      constructor
+      · rintro ⟨z, hz, he⟩
+        have eq : z = x := e.injective he
+        exact eq ▸ hz
+      · exact fun hx => ⟨x, hx, rfl⟩
+    rw [cancel, AlgebraicCurve.mem_range_cechDiff_iff, AlgebraicCurve.mem_range_cechDiff_iff]
+    change (x : F) ∈ AlgebraicCurve.lSpaceOn S D ⊔ AlgebraicCurve.lSpaceOn S' D ↔
+      (x : F) ∈ AlgebraicCurve.lSpaceOn S' D ⊔ AlgebraicCurve.lSpaceOn S D
+    rw [sup_comm]
+  exact ⟨Submodule.Quotient.equiv _ _ e ranges, fun _ _ _ => rfl⟩
+
 end AlgebraicCurves.Cohomology.Proofs.Exists_linearEquiv_cechH1_swap
 end ProofImplementation

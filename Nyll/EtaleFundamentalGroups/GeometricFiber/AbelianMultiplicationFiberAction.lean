@@ -29,7 +29,6 @@ noncomputable section
 open CategoryTheory CategoryTheory.PreGaloisCategory AlgebraicGeometry NeronModelInfra
 
 open AlgebraicCurves.Geometry.AbelianSchemes.Theorems.Proofs
-open RelativeGroupLaw_schemeNsmul_comp_eq_comp_schemeNsmul_of_hom.S17Glue
 
 namespace GoodReductionJacobian.RelativeGroupLaw
 
@@ -43,7 +42,7 @@ omit [IsSepClosed Ω] in
 torsion parameter is obtained by transport to the unit. -/
 theorem multiplicationFiber_smul_eq_translation
     (ξ : Spec (.of Ω) ⟶ A) (n : ℕ+)
-    (τ : FiniteEtale.fiber ξ ≅ FiniteEtale.fiber (G.one (𝟙 (Spec (.of K)))).1)
+    (τ : FiniteEtale.fiber ξ ≅ FiniteEtale.fiber (G.one (𝟙 (Spec (.of K)))).val)
     (g : π₁ᵉᵗ(ξ))
     (z : (FiniteEtale.fiber ξ).obj (G.multiplicationCover hc n)) :
     g • z = (FiniteEtale.fiber ξ).map
@@ -57,7 +56,7 @@ theorem multiplicationFiber_smul_eq_translation
 by its actual group law, at the chosen geometric point. -/
 theorem multiplicationFiberPoint_smul
     (ξ : Spec (.of Ω) ⟶ A) (n : ℕ+)
-    (τ : FiniteEtale.fiber ξ ≅ FiniteEtale.fiber (G.one (𝟙 (Spec (.of K)))).1)
+    (τ : FiniteEtale.fiber ξ ≅ FiniteEtale.fiber (G.one (𝟙 (Spec (.of K)))).val)
     (g : π₁ᵉᵗ(ξ))
     (z : (FiniteEtale.fiber ξ).obj (G.multiplicationCover hc n)) :
     G.multiplicationFiberPoint hc ξ n (g • z) =
@@ -80,7 +79,7 @@ theorem multiplicationFiberPoint_nsmul
     G.nsmul (ξ ≫ f) (n : ℕ) (G.multiplicationFiberPoint hc ξ n z) =
       (⟨ξ, rfl⟩ : SchemeHomOver (ξ ≫ f) f) := by
   apply Subtype.ext
-  rw [nsmul_coe_eq_comp_schemeNsmul]
+  rw [nsmul_point_coe]
   exact Over.w (FiniteEtale.fiberObjEquivHom ξ (G.multiplicationCover hc n) z)
 
 /-- At a field-valued point, the actual Galois displacement of a division
@@ -90,7 +89,7 @@ theorem multiplicationFiberPoint_field_action
     (j : Spec (.of L) ⟶ A) (n : ℕ+)
     (τ : FiniteEtale.fiber
         (Spec.map (CommRingCat.ofHom (algebraMap L Ω)) ≫ j) ≅
-      FiniteEtale.fiber (G.one (𝟙 (Spec (.of K)))).1)
+      FiniteEtale.fiber (G.one (𝟙 (Spec (.of K)))).val)
     (σ : Ω ≃ₐ[L] Ω)
     (z : (FiniteEtale.fiber
       (Spec.map (CommRingCat.ofHom (algebraMap L Ω)) ≫ j)).obj
@@ -99,18 +98,18 @@ theorem multiplicationFiberPoint_field_action
     let g := FiniteEtale.fundamentalGroupHom j xi
       (toAut (FiniteEtale.fiber xi) (Ω ≃ₐ[L] Ω) σ)
     Spec.map (CommRingCat.ofHom σ.toRingHom) ≫
-      (G.multiplicationFiberPoint hc (xi ≫ j) n z).1 =
+      (G.multiplicationFiberPoint hc (xi ≫ j) n z).val =
       (G.mul ((xi ≫ j) ≫ f) (G.multiplicationFiberPoint hc (xi ≫ j) n z)
         (GoodReductionJacobian.schemeHomOverComp ((xi ≫ j) ≫ f)
           (Category.comp_id ((xi ≫ j) ≫ f))
           (G.torsionPointSection hc n
-            (G.multiplicationMonodromy hc n (continuousConjAut τ g))))).1 := by
+            (G.multiplicationMonodromy hc n (continuousConjAut τ g))))).val := by
   intro xi g
   have hfield := FiniteEtale.fundamentalGroupHom_field_fiberLift j
     (G.multiplicationCover hc n) σ z
-  change (G.multiplicationFiberPoint hc (xi ≫ j) n (g • z)).1 =
+  change (G.multiplicationFiberPoint hc (xi ≫ j) n (g • z)).val =
     Spec.map (CommRingCat.ofHom σ.toRingHom) ≫
-      (G.multiplicationFiberPoint hc (xi ≫ j) n z).1 at hfield
+      (G.multiplicationFiberPoint hc (xi ≫ j) n z).val at hfield
   exact hfield.symm.trans (congrArg Subtype.val
     (G.multiplicationFiberPoint_smul hc (xi ≫ j) n τ g z))
 

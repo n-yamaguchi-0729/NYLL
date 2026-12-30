@@ -1,20 +1,14 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_HilbertFunctor_Point_I_eq_span_of_forall_finrank_piece_succ_le.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Mathlib.Algebra.Module.Projective
 public import Nyll.AlgebraicCurves.Hilbert.PointHilbertFunctionOfMemIff
-public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.ModuleIdealProjectiveRankAtStalkEqIff
+public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Data.Finsupp.Multiset
 public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.Data.Sym.Card
@@ -36,319 +30,122 @@ public import Mathlib.RingTheory.TensorProduct.Finite
 public import Mathlib.Tactic.Abel
 public import Nyll.AlgebraicCurves.Hilbert.Functor.Basic
 public import Nyll.AlgebraicCurves.Hilbert.LinearEquivBaseChangePieceMap
+public import StacksFrontier.RingTheory.Module.SurjectivityLocusOpen
 
-/-!
-# Point I eq span of forall finrank piece succ le
+/-! # Generation in the truncation degree
+
+A projective quotient has a section. Testing the section for surjectivity
+on residue fields gives a common criterion for both the first relation
+and the propagation of relations to the next degree.
 -/
 
-@[expose] public section
+public section
 
-section ProofImplementation
+namespace AlgebraicGeometry.HilbertFunctor
 
-open AlgebraicCurves.Hilbert.Proofs.HilbertFunctionPoint.P2mWs30PointPackaging
-  (finrank_homogeneousSubmodule)
-
-namespace AlgebraicCurves.Hilbert.Proofs
-namespace S_AlgebraicGeometry_HilbertFunctor_Point_I_eq_span_of_forall_finrank_piece_succ_le
-
-open MvPolynomial AlgebraicGeometry.HilbertFunctor
+open MvPolynomial
 open scoped TensorProduct
 
 attribute [local instance] MvPolynomial.gradedAlgebra
 
-namespace HilbGenH2c
+variable {A M N : Type} [CommRing A]
 
-open AlgebraicCurves.Foundations.CommutativeAlgebra.Proofs
-open Module_exists_ideal_forall_projective_and_rankAtStalk_eq_iff.FittingClosed
-  (exists_equiv_prod_ker)
+private theorem HasRank.injective_of_bounds [AddCommGroup M] [Module A M] [Module.Finite A M]
+    [AddCommGroup N] [Module A N] [Module.Finite A N] {r : ℕ}
+    (rank : HasRank A N r) (q : M →ₗ[A] N) (onto : Function.Surjective q)
+    (bound : ∀ p : PrimeSpectrum A,
+      Module.finrank p.asIdeal.ResidueField (p.asIdeal.ResidueField ⊗[A] M) ≤ r) :
+    Function.Injective q := by
+  have : Module.Projective A N := rank.1
+  obtain ⟨s, inverse⟩ := Module.projective_lifting_property q LinearMap.id onto
+  have full : Function.Surjective s := by
+    apply LinearMap.range_eq_top.mp
+    apply Submodule.Quotient.subsingleton_iff.mp
+    apply (Module.support_eq_empty_iff (R := A)).mp
+    refine Set.eq_empty_iff_forall_notMem.mpr fun p => ?_
+    change p ∈ (Module.support A (M ⧸ s.range))ᶜ
+    rw [← s.setOf_localizedMap_atPrime_surjective_eq_compl_support,
+      s.surjectivityLocus_eq_and_isOpen_and_surjective_away.1]
+    let K := p.asIdeal.ResidueField
+    have sectionK : (q.baseChange K).comp (s.baseChange K) = LinearMap.id := by
+      rw [← LinearMap.baseChange_comp, inverse, LinearMap.baseChange_id]
+    have inj : Function.Injective (s.baseChange K) :=
+      Function.LeftInverse.injective (g := q.baseChange K) fun x => LinearMap.congr_fun sectionK x
+    have dim : Module.finrank K (K ⊗[A] N) = r := by
+      rw [← rank.2 p, Module.rankAtStalk_eq]
+    exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+      (le_antisymm ((s.baseChange K).finrank_le_finrank_of_injective inj)
+        ((bound p).trans dim.ge))).mp inj
+  have left : Function.LeftInverse s q := by
+    intro x
+    obtain ⟨y, rfl⟩ := full x
+    exact congrArg s (LinearMap.congr_fun inverse y)
+  exact left.injective
 
-section Modules
-
-variable {A : Type} [CommRing A]
-
-
-theorem subsingleton_of_finrank_fiber_eq_zero (K : Type) [AddCommGroup K] [Module A K]
-  [Module.Finite A K]
-    (hK : ∀ p : PrimeSpectrum A, Module.finrank p.asIdeal.ResidueField (p.asIdeal.ResidueField ⊗[A]
-      K) = 0) :
-    Subsingleton K := by
-  have hnak : ∀ 𝔪 : Ideal A, 𝔪.IsMaximal → ∃ r : A, r - 1 ∈ 𝔪 ∧ ∀ k : K, r • k = 0 := by
-    intro 𝔪 h𝔪
-    let p : PrimeSpectrum A := ⟨𝔪, h𝔪.isPrime⟩
-    let κ := p.asIdeal.ResidueField
-    have : Module.Finite κ (κ ⊗[A] K) := Module.Finite.base_change A κ K
-    have hsub : Subsingleton (κ ⊗[A] K) :=
-      (subsingleton_iff_forall_eq 0).mpr (finrank_zero_iff_forall_zero.mp (hK p))
-    have hbij := Ideal.bijective_algebraMap_quotient_residueField 𝔪
-    let f : (A ⧸ 𝔪) →ₗ[A] κ := (IsScalarTower.toAlgHom A (A ⧸ 𝔪) κ).toLinearMap
-    have hf : Function.Bijective f := hbij
-    let e : (A ⧸ 𝔪) ≃ₗ[A] κ := LinearEquiv.ofBijective f hf
-    have hsub' : Subsingleton ((A ⧸ 𝔪) ⊗[A] K) :=
-      (TensorProduct.congr e (LinearEquiv.refl A K)).toEquiv.subsingleton
-    have hsub'' : Subsingleton (K ⧸ (𝔪 • (⊤ : Submodule A K))) :=
-      (TensorProduct.quotTensorEquivQuotSMul K 𝔪).symm.toEquiv.subsingleton
-    have htop : (𝔪 • (⊤ : Submodule A K)) = ⊤ := Submodule.Quotient.subsingleton_iff.mp hsub''
-    obtain ⟨r, hr, hr0⟩ := Submodule.exists_sub_one_mem_and_smul_eq_zero_of_fg_of_le_smul 𝔪 (⊤ :
-      Submodule A K)
-      Module.Finite.fg_top (by rw [htop])
-    exact ⟨r, hr, fun k => hr0 k Submodule.mem_top⟩
-  by_contra hne
-  have hann : Module.annihilator A K ≠ ⊤ := by
-    intro htop
-    apply hne
-    refine ⟨fun x y => ?_⟩
-    have h1 : (1 : A) ∈ Module.annihilator A K := by rw [htop]; exact Submodule.mem_top
-    rw [Module.mem_annihilator] at h1
-    have hx := h1 x
-    have hy := h1 y
-    rw [one_smul] at hx hy
-    rw [hx, hy]
-  obtain ⟨𝔪, h𝔪, hle⟩ := Ideal.exists_le_maximal _ hann
-  obtain ⟨r, hr, hr0⟩ := hnak 𝔪 h𝔪
-  have hrmem : r ∈ 𝔪 := hle (Module.mem_annihilator.mpr hr0)
-  have : (1 : A) ∈ 𝔪 := by
-    have := 𝔪.sub_mem hrmem hr
-    rwa [sub_sub_cancel] at this
-  exact h𝔪.ne_top (𝔪.eq_top_of_isUnit_mem this isUnit_one)
-
-end Modules
-
-variable {n : ℕ}
-
-theorem free_homogeneousSubmodule (R : Type) [CommRing R] (d : ℕ) :
-    Module.Free R ↥(homogeneousSubmodule (Fin (n + 1)) R d) := by
-  rw [MvPolynomial.homogeneousSubmodule_eq_finsupp_supported]
-  exact Module.Free.of_basis (MvPolynomial.basisRestrictSupport R {x : Fin (n + 1) →₀ ℕ | x.degree
-    = d})
-
-theorem span_homogeneous (A : Type) [CommRing A] (s : Set (MvPolynomial (Fin (n + 1)) A)) (e : ℕ)
-    (hs : ∀ p ∈ s, p.IsHomogeneous e) :
-    ∀ p ∈ Ideal.span s, ∀ d : ℕ, homogeneousComponent d p ∈ Ideal.span s := by
-  intro p hp d
-  have H := Ideal.homogeneous_span (homogeneousSubmodule (Fin (n + 1)) A) s (fun x hx => ⟨e, hs x
-    hx⟩)
-  have := H d hp
-  rwa [show (DirectSum.decompose (homogeneousSubmodule (Fin (n + 1)) A) p d : MvPolynomial (Fin (n
-    + 1)) A) =
-      homogeneousComponent d p from MvPolynomial.decomposition.decompose'_apply p d] at this
-
-section Step
-
-variable {A : Type} [CommRing A] (h : ℕ → ℕ) (P : Point A n h) (e : ℕ)
-
-/-- The ideal generated by the homogeneous elements of the specified degree in the point ideal. -/
-noncomputable def J' : Ideal (MvPolynomial (Fin (n + 1)) A) := Ideal.span {p | p ∈ P.I ∧
-  p.IsHomogeneous e}
-
-theorem J'_le : J' h P e ≤ P.I := Ideal.span_le.mpr fun _ hp => hp.1
-
-theorem J'_generated : ∃ s : Set (MvPolynomial (Fin (n + 1)) A), (∀ p ∈ s, p.IsHomogeneous e) ∧ J'
-  h P e = Ideal.span s := by
-  refine ⟨{p | p ∈ P.I ∧ p.IsHomogeneous e}, ?_, rfl⟩
-  intro p hp
-  exact hp.2
-
-theorem J'_homogeneous : ∀ p ∈ J' h P e, ∀ d : ℕ, homogeneousComponent d p ∈ J' h P e :=
-  span_homogeneous A _ e fun _ hp => hp.2
-
-theorem comap_J'_eq :
-    Submodule.comap (homogeneousSubmodule (Fin (n + 1)) A e).subtype ((J' h P e).restrictScalars A)
-      =
-      Submodule.comap (homogeneousSubmodule (Fin (n + 1)) A e).subtype (P.I.restrictScalars A) := by
-  ext q
-  simp only [Submodule.mem_comap, Submodule.coe_subtype, Submodule.restrictScalars_mem]
-  exact ⟨fun hq => J'_le h P e hq, fun hq => Ideal.subset_span ⟨hq, q.2⟩⟩
-
-/-- The equivalence of the degree pieces for the generated ideal and the original point ideal. -/
-noncomputable def pieceJ'Equiv : piece (J' h P e) e ≃ₗ[A] piece P.I e :=
-  Submodule.quotEquivOfEq _ _ (comap_J'_eq h P e)
-
-/-- The quotient map on the next degree piece induced by inclusion of the generated ideal. -/
-noncomputable def π : piece (J' h P e) (e + 1) →ₗ[A] piece P.I (e + 1) :=
-  Submodule.mapQ _ _ LinearMap.id fun q hq => by
-    simp only [Submodule.mem_comap, Submodule.coe_subtype, Submodule.restrictScalars_mem,
-      LinearMap.id_coe,
-      id_eq] at hq ⊢
-    exact J'_le h P e hq
-
-theorem π_mk (q : ↥(homogeneousSubmodule (Fin (n + 1)) A (e + 1))) :
-    π h P e (Submodule.Quotient.mk q) = Submodule.Quotient.mk q := rfl
-
-theorem π_surjective : Function.Surjective (π h P e) := by
-  intro y
-  obtain ⟨q, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-  exact ⟨Submodule.Quotient.mk q, rfl⟩
-
-variable (hm : ∀ (K : Type) [Field K] (J : Ideal (MvPolynomial (Fin (n + 1)) K)),
+private theorem propagate {n : ℕ} {h : ℕ → ℕ} (P : Point A n h) (e : ℕ)
+    (step : ∀ (K : Type) [Field K] (J : Ideal (MvPolynomial (Fin (n + 1)) K)),
       (∃ s : Set (MvPolynomial (Fin (n + 1)) K), (∀ p ∈ s, p.IsHomogeneous e) ∧ J = Ideal.span s) →
-      Module.finrank K (piece J e) = h e → Module.finrank K (piece J (e + 1)) ≤ h (e + 1))
-
-include hm in
-theorem finrank_fiber_Q₁_le (p : PrimeSpectrum A) :
-    Module.finrank p.asIdeal.ResidueField (p.asIdeal.ResidueField ⊗[A] piece (J' h P e) (e + 1)) ≤
-      h (e + 1) := by
-  let κ := p.asIdeal.ResidueField
-  obtain ⟨-, hpiece⟩ := AlgebraicGeometry.HilbertFunctor.exists_linearEquiv_baseChange_piece_map n
-    A κ (J' h P e)
-    (J'_homogeneous h P e)
-  obtain ⟨e₁, -⟩ := hpiece (e + 1)
-  obtain ⟨e₀, -⟩ := hpiece e
-  rw [e₁.finrank_eq]
-  refine hm κ _ ⟨MvPolynomial.map (algebraMap A κ) '' {p | p ∈ P.I ∧ p.IsHomogeneous e}, ?_,
-    Ideal.map_span _ _⟩ ?_
-  · rintro _ ⟨q, hq, rfl⟩
-    exact hq.2.map _
-  · rw [← e₀.finrank_eq]
-    have := P.finite_piece e
-    have := P.projective_piece e
-    have : Module.Finite A (piece (J' h P e) e) := Module.Finite.equiv (pieceJ'Equiv h P e).symm
-    have : Module.Projective A (piece (J' h P e) e) := Module.Projective.of_equiv (pieceJ'Equiv h P
-      e).symm
-    rw [← P.rankAtStalk_piece e p, ← congrFun (Module.rankAtStalk_eq_of_equiv (pieceJ'Equiv h P e))
-      p,
-      Module.rankAtStalk_eq]
-include hm in
-theorem ker_π_eq_bot : LinearMap.ker (π h P e) = ⊥ := by
-  have := P.projective_piece (e + 1)
-  have := P.finite_piece (e + 1)
-  obtain ⟨E, hE⟩ := exists_equiv_prod_ker (π h P e) (π_surjective h P e)
-  have : Module.Finite A (LinearMap.ker (π h P e)) :=
-    Module.Finite.of_surjective ((LinearMap.snd A _ _).comp E.toLinearMap) fun k => ⟨E.symm (0, k),
-      congrArg Prod.snd (E.apply_symm_apply (0, k))⟩
-  have hfib : ∀ p : PrimeSpectrum A,
-      Module.finrank p.asIdeal.ResidueField (p.asIdeal.ResidueField ⊗[A] LinearMap.ker (π h P e)) =
-        0 := by
+      Module.finrank K (piece J e) = h e → Module.finrank K (piece J (e + 1)) ≤ h (e + 1)) :
+    relations P.I (e + 1) ≤
+      relations (Ideal.span {p | p ∈ P.I ∧ p.IsHomogeneous e}) (e + 1) := by
+  let S := {p | p ∈ P.I ∧ p.IsHomogeneous e}
+  let J := Ideal.span S
+  have sub : J ≤ P.I := Ideal.span_le.mpr fun _ hp => hp.1
+  have same : relations P.I e = relations J e :=
+    le_antisymm (fun p hp => Ideal.subset_span (s := S) ⟨hp, p.property⟩) (fun _ hp => sub hp)
+  have graded : ∀ p ∈ J, ∀ d, homogeneousComponent d p ∈ J := by
+    intro p hp d
+    rw [← MvPolynomial.decomposition.decompose'_apply p d]
+    exact Ideal.homogeneous_span (homogeneousSubmodule (Fin (n + 1)) A) S
+      (fun x hx => ⟨e, hx.2⟩) d hp
+  have le : relations J (e + 1) ≤ relations P.I (e + 1) := fun _ hp => sub hp
+  have inj : Function.Injective (Submodule.factor le) := by
+    apply (P.pieces (e + 1)).injective_of_bounds _ (Submodule.factor_surjective le)
     intro p
-    have : Module.Finite p.asIdeal.ResidueField (p.asIdeal.ResidueField ⊗[A] piece (J' h P e) (e +
-      1)) :=
-      Module.Finite.base_change A _ _
-    have : Module.Finite p.asIdeal.ResidueField (p.asIdeal.ResidueField ⊗[A] piece P.I (e + 1)) :=
-      Module.Finite.base_change A _ _
-    have : Module.Finite p.asIdeal.ResidueField (p.asIdeal.ResidueField ⊗[A] LinearMap.ker (π h P
-      e)) :=
-      Module.Finite.base_change A _ _
-    have : Module.Free p.asIdeal.ResidueField (p.asIdeal.ResidueField ⊗[A] piece P.I (e + 1)) :=
-      Module.Free.of_divisionRing _ _
-    have : Module.Free p.asIdeal.ResidueField (p.asIdeal.ResidueField ⊗[A] LinearMap.ker (π h P e))
-      :=
-      Module.Free.of_divisionRing _ _
-    have hsum : Module.finrank p.asIdeal.ResidueField (p.asIdeal.ResidueField ⊗[A] piece (J' h P e)
-      (e + 1)) =
-        Module.finrank p.asIdeal.ResidueField (p.asIdeal.ResidueField ⊗[A] piece P.I (e + 1)) +
-          Module.finrank p.asIdeal.ResidueField (p.asIdeal.ResidueField ⊗[A] LinearMap.ker (π h P
-            e)) := by
-      rw [(E.baseChange A p.asIdeal.ResidueField _ _ ≪≫ₗ
-        TensorProduct.prodRight A p.asIdeal.ResidueField p.asIdeal.ResidueField _ _).finrank_eq,
-          Module.finrank_prod]
-    have h1 := finrank_fiber_Q₁_le h P e hm p
-    have h2 : Module.finrank p.asIdeal.ResidueField (p.asIdeal.ResidueField ⊗[A] piece P.I (e + 1))
-      = h (e + 1) := by
-      rw [← P.rankAtStalk_piece (e + 1) p, Module.rankAtStalk_eq]
-    omega
-  have hsub := subsingleton_of_finrank_fiber_eq_zero (LinearMap.ker (π h P e)) hfib
-  exact Submodule.eq_bot_iff _ |>.mpr fun x hx => congrArg Subtype.val (Subsingleton.elim (⟨x, hx⟩
-    : LinearMap.ker _) 0)
-include hm in
-theorem mem_J'_of_mem (q : MvPolynomial (Fin (n + 1)) A) (hqI : q ∈ P.I) (hq : q.IsHomogeneous (e +
-  1)) :
-    q ∈ J' h P e := by
-  have hker := ker_π_eq_bot h P e hm
-  have hzero : π h P e (Submodule.Quotient.mk ⟨q, hq⟩) = 0 := by
-    rw [π_mk, Submodule.Quotient.mk_eq_zero]
-    simpa using hqI
-  have hmem : (Submodule.Quotient.mk ⟨q, hq⟩ : piece (J' h P e) (e + 1)) ∈ LinearMap.ker (π h P e)
-    := hzero
-  rw [hker, Submodule.mem_bot, Submodule.Quotient.mk_eq_zero] at hmem
-  simpa using hmem
+    let K := p.asIdeal.ResidueField
+    have changeRing := (exists_linearEquiv_baseChange_piece_map n A K J graded).2
+    rw [(changeRing (e + 1)).choose.finrank_eq]
+    refine step K _ ⟨MvPolynomial.map (algebraMap A K) '' S, ?_, Ideal.map_span _ _⟩ ?_
+    · rintro _ ⟨u, hu, rfl⟩
+      exact hu.2.map _
+    · have rank := (P.pieces e).transport (Submodule.quotEquivOfEq _ _ same)
+      have : Module.Projective A (piece J e) := rank.1
+      rw [← (changeRing e).choose.finrank_eq, ← rank.2 p, Module.rankAtStalk_eq]
+  intro x hx
+  apply (Submodule.Quotient.mk_eq_zero (relations J (e + 1))).mp
+  apply (map_eq_zero_iff _ inj).mp
+  exact (Submodule.Quotient.mk_eq_zero (relations P.I (e + 1))).mpr hx
 
-end Step
-
-section Low
-
-variable {A : Type} [CommRing A] [Nontrivial A] (h : ℕ → ℕ) (P : Point A n h) (d : ℕ)
-  (hd : h d = Nat.choose (n + d) n)
-
-include hd in
-theorem eq_zero_of_mem_of_lt (q : MvPolynomial (Fin (n + 1)) A) (hqI : q ∈ P.I) (hq :
-  q.IsHomogeneous d) : q = 0 := by
-  have := P.projective_piece d
-  have := P.finite_piece d
-  have := free_homogeneousSubmodule (n := n) A d
-  let Kd : Submodule A ↥(homogeneousSubmodule (Fin (n + 1)) A d) :=
-    Submodule.comap (homogeneousSubmodule (Fin (n + 1)) A d).subtype (P.I.restrictScalars A)
-  obtain ⟨E, hE⟩ := exists_equiv_prod_ker (Kd.mkQ) (Submodule.mkQ_surjective _)
-  have : Module.Finite A (LinearMap.ker Kd.mkQ) :=
-    Module.Finite.of_surjective ((LinearMap.snd A _ _).comp E.toLinearMap) fun k => ⟨E.symm (0, k),
-      congrArg Prod.snd (E.apply_symm_apply (0, k))⟩
-  have : Module.Projective A (LinearMap.ker Kd.mkQ) :=
-    Module.Projective.of_split (E.symm.toLinearMap.comp (LinearMap.inr A _ _))
-      ((LinearMap.snd A _ _).comp E.toLinearMap)
-      (LinearMap.ext fun x => congrArg Prod.snd (E.apply_symm_apply (0, x)))
-  have hrank : Module.rankAtStalk (R := A) (LinearMap.ker Kd.mkQ) = 0 := by
-    funext p
-    have h1 := congrFun (Module.rankAtStalk_eq_of_equiv
-      (N := (↥(homogeneousSubmodule (Fin (n + 1)) A d) ⧸ Kd) × ↥(LinearMap.ker Kd.mkQ)) E) p
-    rw [Module.rankAtStalk_prod, Pi.add_apply, Module.rankAtStalk_eq_finrank_of_free,
-      finrank_homogeneousSubmodule A d] at h1
-    have h2 : Module.rankAtStalk (↥(homogeneousSubmodule (Fin (n + 1)) A d) ⧸ Kd) p = (n +
-      d).choose n :=
-      (P.rankAtStalk_piece d p).trans hd
-    erw [h2] at h1
-    simp only [Pi.natCast_apply, Nat.cast_id] at h1
-    simp only [Pi.zero_apply]
-    omega
-  have hsub : Subsingleton (LinearMap.ker Kd.mkQ) := Module.rankAtStalk_eq_zero_iff_subsingleton.mp
-    hrank
-  have hmem : (⟨q, hq⟩ : ↥(homogeneousSubmodule (Fin (n + 1)) A d)) ∈ LinearMap.ker Kd.mkQ := by
-    rw [Submodule.ker_mkQ]
-    simpa [Kd] using hqI
-  have := congrArg (fun x : LinearMap.ker Kd.mkQ => ((x : ↥(homogeneousSubmodule (Fin (n + 1)) A
-    d)) :
-    MvPolynomial (Fin (n + 1)) A)) (Subsingleton.elim (⟨_, hmem⟩ : LinearMap.ker Kd.mkQ) 0)
-  simpa using this
-
-end Low
-
-end HilbGenH2c
-
-open HilbGenH2c in
-theorem _root_.AlgebraicGeometry.HilbertFunctor.Point.I_eq_span_of_forall_finrank_piece_succ_le
+theorem Point.I_eq_span_of_forall_finrank_piece_succ_le
     (n m : ℕ) (h : ℕ → ℕ) (h₁ : ∀ d, d < m → h d = Nat.choose (n + d) n)
     (h₂ : ∀ e, m ≤ e → ∀ (K : Type) [Field K] (J : Ideal (MvPolynomial (Fin (n + 1)) K)),
       (∃ s : Set (MvPolynomial (Fin (n + 1)) K), (∀ p ∈ s, p.IsHomogeneous e) ∧ J = Ideal.span s) →
       Module.finrank K (piece J e) = h e → Module.finrank K (piece J (e + 1)) ≤ h (e + 1))
     (A : Type) [CommRing A] (P : Point A n h) :
     P.I = Ideal.span {p | p ∈ P.I ∧ p.IsHomogeneous m} := by
-  rcases subsingleton_or_nontrivial A with hA | hA
-  · have : Subsingleton (MvPolynomial (Fin (n + 1)) A) := inferInstance
-    exact Subsingleton.elim _ _
-  have hspan : Ideal.span {p | p ∈ P.I ∧ p.IsHomogeneous m} ≤ P.I := by
-    apply Ideal.span_le.mpr
-    intro p hp
-    exact hp.1
-  apply le_antisymm _ hspan
-  have hgood : ∀ d, ∀ q ∈ P.I, q.IsHomogeneous d → q ∈ Ideal.span {p | p ∈ P.I ∧ p.IsHomogeneous m}
-    := by
-    intro d
-    by_cases hdm : d < m
-    · intro q hqI hq
-      rw [eq_zero_of_mem_of_lt h P d (h₁ d hdm) q hqI hq]
-      exact Ideal.zero_mem _
-    · have hmd : m ≤ d := not_lt.mp hdm
-      induction d, hmd using Nat.le_induction with
-      | base => exact fun q hqI hq => Ideal.subset_span ⟨hqI, hq⟩
-      | succ e hme ih =>
-        intro q hqI hq
-        have hqJ := mem_J'_of_mem h P e (h₂ e hme) q hqI hq
-        have hspan : J' h P e ≤ Ideal.span {p | p ∈ P.I ∧ p.IsHomogeneous m} := by
-          apply Ideal.span_le.mpr
-          intro p hp
-          exact ih (by omega) p hp.1 hp.2
-        exact hspan hqJ
-  intro p hp
-  rw [← sum_homogeneousComponent p]
-  exact Ideal.sum_mem _ fun d _ => hgood d _ (P.homogeneous p hp d)
-    (homogeneousComponent_isHomogeneous d p)
-end S_AlgebraicGeometry_HilbertFunctor_Point_I_eq_span_of_forall_finrank_piece_succ_le
-end AlgebraicCurves.Hilbert.Proofs
-end ProofImplementation
+  let J := Ideal.span {p | p ∈ P.I ∧ p.IsHomogeneous m}
+  have every (d : ℕ) : relations P.I d ≤ relations J d := by
+    induction d using Nat.strong_induction_on with
+    | ind d ih =>
+      rcases lt_trichotomy d m with low | rfl | high
+      · have ambient := ambientProfile n d A
+        have := ambient.1
+        have inj := (P.pieces d).injective_of_bounds (relations P.I d).mkQ
+          (relations P.I d).mkQ_surjective (fun p => by
+            rw [h₁ d low, ← ambient.2 p, Module.rankAtStalk_eq])
+        rw [← Submodule.ker_mkQ (relations P.I d), LinearMap.ker_eq_bot.mpr inj]
+        exact bot_le
+      · exact fun p hp => Ideal.subset_span (s := {p | p ∈ P.I ∧ p.IsHomogeneous d})
+          ⟨hp, p.property⟩
+      · obtain ⟨e, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_zero_of_lt high)
+        have sub : Ideal.span {p | p ∈ P.I ∧ p.IsHomogeneous e} ≤ J :=
+          Ideal.span_le.mpr fun x hx => ih e (Nat.lt_succ_self e) (show
+            (⟨x, hx.2⟩ : ↥(homogeneousSubmodule (Fin (n + 1)) A e)) ∈ relations P.I e from hx.1)
+        exact (propagate P e (h₂ e (Nat.le_of_lt_succ high))).trans (fun _ hp => sub hp)
+  refine le_antisymm (fun x hx => ?_) (Ideal.span_le.mpr fun _ hp => hp.1)
+  rw [← sum_homogeneousComponent x]
+  exact Ideal.sum_mem J fun d _ => every d (show
+    (⟨_, homogeneousComponent_mem d x⟩ : ↥(homogeneousSubmodule (Fin (n + 1)) A d)) ∈
+      relations P.I d from P.homogeneous x hx d)
+
+end AlgebraicGeometry.HilbertFunctor

@@ -99,15 +99,14 @@ theorem geometricStalkFundamentalGroup_originalInertia_range
     rfl
   have hrange : (AlgEquiv.restrictScalarsHom K : Gal(L/E) →* Gal(L/K)).range =
       Q.inertia Gal(L/K) := geometricStalkAbsoluteGalois_restriction_range A K L Q
+  have hcomp : targetMap.comp sourceEquiv.toMonoidHom =
+      (AlgEquiv.restrictScalarsHom K : Gal(L/E) →* Gal(L/K)) :=
+    MonoidHom.ext hvalue
   change targetMap.range = _
-  rw [← hrange]
-  apply Subgroup.ext
-  intro σ
-  constructor
-  · rintro ⟨a, rfl⟩
-    obtain ⟨τ, rfl⟩ := sourceEquiv.surjective a
-    exact ⟨τ, (hvalue τ).symm⟩
-  · rintro ⟨τ, rfl⟩
-    exact ⟨sourceEquiv τ, hvalue τ⟩
+  rw [← hrange, ← hcomp]
+  symm
+  rw [MonoidHom.range_comp, show sourceEquiv.toMonoidHom.range = ⊤ from
+      MonoidHom.range_eq_top.mpr sourceEquiv.surjective,
+    ← MonoidHom.range_eq_map]
 
 end EtaleFundamentalGroups.StrictHenselian

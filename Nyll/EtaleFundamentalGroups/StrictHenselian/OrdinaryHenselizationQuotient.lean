@@ -8,17 +8,19 @@ module
 
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.OrdinaryHenselizationUniversal
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkPuncture
-public import Nyll.SchemeTheory.RingTheory.Henselian.ModuleFinite
-public import Nyll.SchemeTheory.RingTheory.Henselian.HenselianNilIdeal
+public import StacksFrontier.RingTheory.Henselian.HenselizationQuotientIndependentUniverses
 public import Mathlib.RingTheory.LocalRing.Quotient
+import StacksFrontier.RingTheory.AdicCompletion.LiftToComplete
+import StacksFrontier.RingTheory.Henselian.Criteria
 
 /-!
 # Quotients of the actual ordinary henselization
 
 If a quotient of a local ring is already henselian, its canonical map
 to the corresponding quotient of the constructed ordinary henselization
-is an isomorphism. Both inverse identities follow from the actual
-universal local map, rather than from a new henselization package.
+is an isomorphism. Stacks compares the quotient of
+the pointed colimit with the henselian quotient viewed as its own
+henselization.
 
 This is a finite-level ingredient for comparing the original adic
 completion with the completion of its henselization. It does not assert
@@ -42,62 +44,24 @@ theorem ordinaryHenselization_quotientMap_bijective
     Function.Bijective
       (Ideal.quotientMap (I.map (ordinaryHenselizationMap R))
         (ordinaryHenselizationMap R) Ideal.le_comap_map) := by
-  let H := ordinaryHenselization R
-  let j : R →+* H := ordinaryHenselizationMap R
-  let J : Ideal H := I.map j
-  have hI : I ≠ ⊤ := Ideal.Quotient.nontrivial_iff.mp inferInstance
-  have hJ : J ≠ ⊤ :=
-    (lt_of_le_of_lt (Ideal.map_mono (IsLocalRing.le_maximalIdeal hI))
-      (IsLocalRing.map_maximalIdeal_lt_top j)).ne
-  have : Nontrivial (H ⧸ J) := Ideal.Quotient.nontrivial_iff.mpr hJ
-  have : IsLocalRing (H ⧸ J) :=
-    IsLocalRing.of_surjective' (Ideal.Quotient.mk J) Ideal.Quotient.mk_surjective
-  have : HenselianLocalRing (H ⧸ J) :=
-    HenselianLocalRing.of_moduleFinite_of_isLocalRing (R := H) (S := H ⧸ J)
-  have : IsLocalHom (Ideal.Quotient.mk I) :=
-    IsLocalHom.of_surjective (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective
-  have : IsLocalHom (Ideal.Quotient.mk J) :=
-    IsLocalHom.of_surjective (Ideal.Quotient.mk J) Ideal.Quotient.mk_surjective
-  let l : H →+* R ⧸ I := ordinaryHenselizationLift (Ideal.Quotient.mk I)
-  have hl : l.comp j = Ideal.Quotient.mk I :=
-    ordinaryHenselizationLift_comp_map (Ideal.Quotient.mk I)
-  have hlJ : J ≤ RingHom.ker l := by
-    rw [Ideal.map_le_iff_le_comap]
-    intro a ha
-    change l (j a) = 0
-    exact (RingHom.congr_fun hl a).trans (Ideal.Quotient.eq_zero_iff_mem.mpr ha)
-  let p : H ⧸ J →+* R ⧸ I :=
-    Ideal.Quotient.lift J l (fun a ha => RingHom.mem_ker.mp (hlJ ha))
-  let q : R ⧸ I →+* H ⧸ J := Ideal.quotientMap J j Ideal.le_comap_map
-  have hpq : p.comp q = RingHom.id (R ⧸ I) := by
+  have : IsLocalRing.IsHenselization (R ⧸ I) (IsLocalRing.ResidueField (R ⧸ I)) (R ⧸ I) :=
+    IsLocalRing.IsHenselization.of_ind_etale.{u, u, u} inferInstance
+      ((CommAlgCat.etale (R ⧸ I)).le_ind _ (show Algebra.Etale (R ⧸ I) (R ⧸ I) from inferInstance))
+      ⟨RingEquiv.refl _, fun _ => rfl⟩
+  have hsurj : Function.Surjective (algebraMap R (R ⧸ I)) := Ideal.Quotient.mk_surjective
+  have h := IsLocalRing.IsHenselization.exists_ringEquiv_quotient_algebraMap_of_isHenselization
+    (R := R) (Rh := ordinaryHenselization R) (A := R ⧸ I) hsurj (R ⧸ I)
+  have hk : RingHom.ker (algebraMap R (R ⧸ I)) = I := Ideal.mk_ker
+  rw [hk] at h
+  obtain ⟨e, he⟩ := h
+  have heq : Ideal.quotientMap (I.map (ordinaryHenselizationMap R))
+      (ordinaryHenselizationMap R) Ideal.le_comap_map = e.symm.toRingHom := by
     apply Ideal.Quotient.ringHom_ext
     apply RingHom.ext
     intro a
-    exact RingHom.congr_fun hl a
-  have : IsLocalHom q := by
-    constructor
-    intro a ha
-    have hunit := ha.map p
-    change IsUnit ((p.comp q) a) at hunit
-    rw [RingHom.congr_fun hpq a] at hunit
-    exact hunit
-  have hg : (q.comp l).comp j = (Ideal.Quotient.mk J).comp j := by
-    rw [RingHom.comp_assoc, hl]
-    rfl
-  have heq : q.comp l = Ideal.Quotient.mk J :=
-    (ordinaryHenselizationLift_unique ((Ideal.Quotient.mk J).comp j)
-      (q.comp l) hg).trans
-      (ordinaryHenselizationLift_unique ((Ideal.Quotient.mk J).comp j)
-        (Ideal.Quotient.mk J) rfl).symm
-  change Function.Bijective q
-  constructor
-  · intro a b hab
-    have hp := congrArg p hab
-    exact (RingHom.congr_fun hpq a).symm.trans
-      (hp.trans (RingHom.congr_fun hpq b))
-  · intro b
-    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective b
-    exact ⟨l a, RingHom.congr_fun heq a⟩
+    exact (e.symm_apply_eq.mpr (he a).symm).symm
+  rw [heq]
+  exact e.symm.bijective
 
 /-- The canonical quotient comparison with its literal original map. -/
 def ordinaryHenselizationQuotientEquiv
@@ -116,9 +80,7 @@ theorem ordinaryHenselizationQuotientEquiv_mk
         (ordinaryHenselizationMap R a) :=
   rfl
 
-/-- Every positive infinitesimal quotient of the original local ring is
-henselian, using the existing nil-ideal Hensel theorem. No Noetherianity
-or henselianity of the original local ring is required. -/
+/-- Positive power quotients are complete for their nilpotent maximal ideal. -/
 theorem henselianLocalRing_quotient_maximalIdeal_pow (n : ℕ) :
     HenselianLocalRing (R ⧸ IsLocalRing.maximalIdeal R ^ (n + 1)) := by
   let I : Ideal R := IsLocalRing.maximalIdeal R ^ (n + 1)
@@ -135,48 +97,8 @@ theorem henselianLocalRing_quotient_maximalIdeal_pow (n : ℕ) :
     rw [← IsLocalRing.map_maximalIdeal_of_surjective
       (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective,
       ← Ideal.map_pow, Ideal.map_eq_bot_iff_le_ker, Ideal.mk_ker]
-  have hnil : IsLocalRing.maximalIdeal Q ≤ nilradical Q := by
-    intro x hx
-    apply mem_nilradical.mpr
-    refine ⟨n + 1, ?_⟩
-    have hp := Ideal.pow_mem_pow hx (n + 1)
-    rw [hpow] at hp
-    exact hp
-  have : HenselianRing Q (IsLocalRing.maximalIdeal Q) :=
-    HenselianRing.of_le_nilradical (IsLocalRing.maximalIdeal Q) hnil
-  refine { is_henselian := ?_ }
-  intro f hf a ha hu
-  exact HenselianRing.is_henselian f hf a ha
-    (hu.map (Ideal.Quotient.mk (IsLocalRing.maximalIdeal Q)))
-
-/-- The map on each positive infinitesimal quotient is an actual
-isomorphism, with powers of the native maximal ideals on both sides. -/
-def ordinaryHenselizationPowQuotientEquiv (n : ℕ) :
-    R ⧸ IsLocalRing.maximalIdeal R ^ (n + 1) ≃+*
-      ordinaryHenselization R ⧸
-        IsLocalRing.maximalIdeal (ordinaryHenselization R) ^ (n + 1) := by
-  have : HenselianLocalRing (R ⧸ IsLocalRing.maximalIdeal R ^ (n + 1)) :=
-    henselianLocalRing_quotient_maximalIdeal_pow R n
-  have hmap :
-      (IsLocalRing.maximalIdeal R ^ (n + 1)).map (ordinaryHenselizationMap R) =
-        IsLocalRing.maximalIdeal (ordinaryHenselization R) ^ (n + 1) := by
-    rw [Ideal.map_pow]
-    exact congrArg (fun I => I ^ (n + 1))
-      (geometricStalkStructureMap_map_maximalIdeal (IsLocalRing.residue R))
-  exact (ordinaryHenselizationQuotientEquiv R
-    (IsLocalRing.maximalIdeal R ^ (n + 1))).trans (Ideal.quotEquivOfEq hmap)
-
-/-- The actual positive-level isomorphism preserves the original
-henselization map on representatives. -/
-theorem ordinaryHenselizationPowQuotientEquiv_mk (n : ℕ) (a : R) :
-    ordinaryHenselizationPowQuotientEquiv R n
-        (Ideal.Quotient.mk (IsLocalRing.maximalIdeal R ^ (n + 1)) a) =
-      Ideal.Quotient.mk
-        (IsLocalRing.maximalIdeal (ordinaryHenselization R) ^ (n + 1))
-          (ordinaryHenselizationMap R a) := by
-  have : HenselianLocalRing (R ⧸ IsLocalRing.maximalIdeal R ^ (n + 1)) :=
-    henselianLocalRing_quotient_maximalIdeal_pow R n
-  dsimp only [ordinaryHenselizationPowQuotientEquiv, RingEquiv.trans_apply]
-  rw [ordinaryHenselizationQuotientEquiv_mk, Ideal.quotEquivOfEq_mk]
+  have : IsAdicComplete (IsLocalRing.maximalIdeal Q) Q :=
+    IsAdicComplete.of_isNilpotent _ ⟨n + 1, hpow⟩
+  exact henselianLocalRing_of_isAdicComplete_maximalIdeal Q
 
 end EtaleFundamentalGroups.StrictHenselian

@@ -35,11 +35,11 @@ theorem map_injective {X : Scheme.{u}} {A B : TopCat.Sheaf CommRingCat.{u} X}
     Function.Injective (map α β) := by
   intro φ ψ h
   apply Sheaf.hom_ext
-  have hBasis : Opens.IsBasis (Set.range (fun U : X.affineOpens => U.1)) := by
+  have hBasis : Opens.IsBasis (Set.range (fun U : X.affineOpens => U.val)) := by
     simpa only [Subtype.range_coe] using X.isBasis_affineOpens
   apply TopCat.Sheaf.hom_ext A.obj B hBasis
   intro U
-  let V : X.AffineZariskiSite := ⟨U.1, U.2⟩
+  let V : X.AffineZariskiSite := ⟨U.val, U.property⟩
   have : IsOpenImmersion ((openCover α).f V) := (openCover α).map_prop V
   apply Spec.map_injective
   apply (cancel_mono ((openCover α).f V)).mp
@@ -96,11 +96,11 @@ algebra, with no affineness assumption on the source. -/
 theorem hom_ext (f : T ⟶ X) (g : T' ⟶ X) [IsAffineHom g]
     (r s : T ⟶ T') (hr : r ≫ g = f) (hs : s ≫ g = f)
     (h : map f g r hr = map f g s hs) : r = s := by
-  let C := T.openCoverOfIsOpenCover (fun U : X.affineOpens => f ⁻¹ᵁ U.1)
+  let C := T.openCoverOfIsOpenCover (fun U : X.affineOpens => f ⁻¹ᵁ U.val)
     (f.iSup_preimage_eq_top (iSup_affineOpens_eq_top X))
   apply C.hom_ext
   intro U
-  exact open_ι_comp_eq_of_map_eq f g r s hr hs h U.1 U.2
+  exact open_ι_comp_eq_of_map_eq f g r s hr hs h U.val U.property
 
 attribute [local instance] underlyingModule_isQuasicoherent
 

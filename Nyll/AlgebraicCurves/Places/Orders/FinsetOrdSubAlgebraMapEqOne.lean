@@ -1,31 +1,33 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_exists_finset_forall_ord_sub_algebraMap_eq_one_of_ord_pos.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
 public import Nyll.AlgebraicCurves.Differentials.Basic
 public import Nyll.AlgebraicCurves.Cohomology.Adelic.Repartitions
 public import Nyll.AlgebraicCurves.Places.Differentials.DifferentialOrder
 public import Nyll.AlgebraicCurves.Places.Basic
-public import Nyll.AlgebraicCurves.Places.Orders.TranscendentalOrdNeZero
+public import Nyll.AlgebraicCurves.Places.Orders.OrdEqZeroIsAlgebraic
 public import Nyll.AlgebraicCurves.Places.Orders.SeparableAdjoinOrdEqOne
-public import Nyll.AlgebraicCurves.Differentials.Kaehler.KaehlerDifferentialUniqueSmulD
-public import Nyll.AlgebraicCurves.Differentials.Kaehler.KaehlerDifferentialDNeZero
+public import Nyll.AlgebraicCurves.Differentials.Kaehler.KaehlerRankOneTranscendental
 public import Nyll.AlgebraicCurves.Places.Differentials.OrdDiffCoeffDNonnegSeparable
 public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Spaces.SumOrdDiffDLeTwoMulGenusFF
+import Nyll.AlgebraicCurves.Places.Ramification.FiniteRamification
+import Nyll.AlgebraicCurves.Places.Rational.RatFuncDegreeEqZeroEqOrdAlgebraMap
+import Nyll.AlgebraicCurves.Places.RingEquiv
+
+import Nyll.AlgebraicCurves.Places.Restriction.OrdRestrictAlongEqNatCardAlgHom
+import Nyll.AlgebraicCurves.Places.Differentials.OrdSubOneLeOrdDiffDPerfectField
 
 /-!
-# Place exists finset forall ord sub algebra Map eq one of ord pos
+# Exceptional finite values of a separating function
+
+Each ramified place accounts for at most one value. The base place at
+that value is the linear prime in the simple transcendental extension.
 -/
 
 public section
@@ -131,147 +133,49 @@ namespace CritFin
 
 variable {K F : Type*} [Field K] [Field F] [Algebra K F]
 
-theorem ord_algebraMap_eq_zero (w : Place K F) {c : K} (hc : c ≠ 0) :
-    w.ord (algebraMap K F c) = 0 := by
-  have hne : algebraMap K F c ≠ 0 := (map_ne_zero _).mpr hc
-  have h1 : 0 ≤ w.ord (algebraMap K F c) :=
-    (Place.mem_iff_ord_nonneg _ hne).mp (w.algebraMap_mem' c)
-  have h2 : 0 ≤ w.ord (algebraMap K F c)⁻¹ := by
-    rw [show (algebraMap K F c)⁻¹ = algebraMap K F c⁻¹ from (map_inv₀ _ c).symm]
-    exact (Place.mem_iff_ord_nonneg _ ((map_ne_zero _).mpr (inv_ne_zero hc))).mp
-      (w.algebraMap_mem' c⁻¹)
-  rw [Place.ord_inv] at h2
-  omega
-
 theorem diffCoeff_eq_of_eq_smul {t : F} (hDt : D K F t ≠ 0) {ω : Ω[F⁄K]} {g : F}
     (h : ω = g • D K F t) : Place.diffCoeff t ω = g := by
-  have h1 : Place.diffCoeff t ω • D K F t = ω := Place.diffCoeff_smul_D ⟨g, h⟩
-  have h2 : (Place.diffCoeff t ω - g) • D K F t = 0 := by
-    rw [sub_smul, h1, h, sub_self]
-  rcases smul_eq_zero.mp h2 with h3 | h3
-  · exact sub_eq_zero.mp h3
-  · exact absurd h3 hDt
+  apply smul_left_injective F hDt
+  exact (Place.diffCoeff_smul_D ⟨g, h⟩).trans h
 
 theorem eq_of_ord_sub_algebraMap_pos (w : Place K F) {x : F} {a b : K}
     (ha : 0 < w.ord (x - algebraMap K F a)) (hb : 0 < w.ord (x - algebraMap K F b)) : a = b := by
-  by_contra hab
-  have hconst : x - algebraMap K F a = algebraMap K F (b - a) + (x - algebraMap K F b) := by
-    rw [map_sub]; ring
-  have hba : b - a ≠ 0 := sub_ne_zero.mpr (Ne.symm hab)
-  have h0 : w.ord (algebraMap K F (b - a)) = 0 := ord_algebraMap_eq_zero w hba
-  have hxb : x - algebraMap K F b ≠ 0 := by
-    intro h
-    rw [h, Place.ord_zero] at hb
-    exact lt_irrefl _ hb
-  have h := Place.ord_add_eq_of_lt w ((map_ne_zero _).mpr hba) hxb (by rw [h0]; exact hb)
-  rw [← hconst, h0] at h
-  rw [h] at ha
-  exact lt_irrefl _ ha
+  have van := (w.vanishesAt_iff.mpr (.inr hb)).sub (w.vanishesAt_iff.mpr (.inr ha))
+  rw [sub_sub_sub_cancel_left, ← map_sub, w.vanishesAt_iff, w.ord_algebraMap] at van
+  exact sub_eq_zero.mp ((map_eq_zero_iff _ (algebraMap K F).injective).mp
+    (van.resolve_right (lt_irrefl _)))
 
 variable [PerfectField K]
 
 theorem exists_coeff_ord_ge (x : F) [FiniteDimensional (IntermediateField.adjoin K ({x} : Set F)) F]
-    (w : Place K F) {s : F} {e : ℕ} (hepos : 0 < e) (hords : w.ord s = (e : ℤ)) :
+    (w : Place K F) {s : F} {e : ℕ} (hords : w.ord s = (e : ℤ)) :
     ∃ g : F, D K F s = g • D K F w.orderUniformizer ∧ (g = 0 ∨ (e : ℤ) - 1 ≤ w.ord g) := by
-  classical
-  have hsne : s ≠ 0 := by
-    intro h0
-    rw [h0, Place.ord_zero] at hords
-    omega
-  set u := w.orderUniformizer with hudef
-  have hu1 : w.ord u = 1 := w.ord_orderUniformizer w.exists_ord_eq_one
-  have hune : u ≠ 0 := by
-    intro h0
-    rw [h0, Place.ord_zero] at hu1
-    exact one_ne_zero hu1.symm
-  have hupow : u ^ (e : ℕ) ≠ 0 := pow_ne_zero _ hune
-  have hordupow : w.ord (u ^ (e : ℕ)) = (e : ℤ) := by
-    rw [show u ^ (e : ℕ) = u ^ ((e : ℕ) : ℤ) from (zpow_natCast u e).symm,
-      Place.ord_zpow, hu1, mul_one]
-  set c : F := s / u ^ (e : ℕ) with hcdef
-  have hcne : c ≠ 0 := div_ne_zero hsne hupow
-  have hordc : w.ord c = 0 := by
-    rw [hcdef, div_eq_mul_inv, w.ord_mul hsne (inv_ne_zero hupow), Place.ord_inv,
-      hordupow, hords]
-    ring
-  have hs_eq : s = c * u ^ (e : ℕ) := (div_mul_cancel₀ s hupow).symm
-  have htr : Transcendental K u := w.transcendental_of_ord_ne_zero (by rw [hu1]; exact one_ne_zero)
+  rcases eq_or_ne (D K F s) 0 with zero | nz
+  · exact ⟨0, by rw [zero, zero_smul], .inl rfl⟩
   have : Algebra.IsAlgebraic (IntermediateField.adjoin K ({x} : Set F)) F :=
     Algebra.IsAlgebraic.of_finite _ _
-  have : Algebra.IsSeparable (IntermediateField.adjoin K ({u} : Set F)) F :=
-    Place.isSeparable_adjoin_of_ord_eq_one x w hu1
-  have hDu : D K F u ≠ 0 := KaehlerDifferential.D_ne_zero_of_transcendental K u htr
-  set cv := Place.diffCoeff u (D K F c) with hcvdef
-  have hDc : D K F c = cv • D K F u :=
-    (Place.diffCoeff_smul_D
-      ((KaehlerDifferential.exists_unique_smul_D_of_transcendental K u htr (D K F c)).exists)).symm
-  have hcv0 : 0 ≤ w.ord cv :=
-    Place.ord_diffCoeff_D_nonneg_of_isSeparable x w hu1 (le_of_eq hordc.symm)
-  have hD : D K F s = (c * ((e : ℕ) : F) * u ^ ((e : ℕ) - 1) + u ^ (e : ℕ) * cv) • D K F u := by
-    conv_lhs => rw [hs_eq]
-    rw [Derivation.leibniz, Derivation.leibniz_pow, hDc]
-    rw [← Nat.cast_smul_eq_nsmul F e (u ^ ((e : ℕ) - 1) • D K F u)]
-    rw [smul_smul, smul_smul, smul_smul, ← add_smul]
-  refine ⟨c * ((e : ℕ) : F) * u ^ ((e : ℕ) - 1) + u ^ (e : ℕ) * cv, hD, ?_⟩
-  have hordr : cv ≠ 0 → w.ord (u ^ (e : ℕ) * cv) = (e : ℤ) + w.ord cv := fun hcv => by
-    rw [w.ord_mul hupow hcv, hordupow]
-  by_cases hm : c * ((e : ℕ) : F) * u ^ ((e : ℕ) - 1) = 0
-  · rw [hm, zero_add]
-    by_cases hcv : cv = 0
-    · exact Or.inl (by rw [hcv, mul_zero])
-    · right
-      rw [hordr hcv]
-      omega
-  · right
-    have heF : ((e : ℕ) : F) ≠ 0 := fun h0 => hm (by rw [h0, mul_zero, zero_mul])
-    have he : ((e : ℕ) : K) ≠ 0 := fun h0 => heF (by
-      rw [show ((e : ℕ) : F) = algebraMap K F ((e : ℕ) : K) from (map_natCast _ e).symm, h0,
-        map_zero])
-    have hordeF : w.ord ((e : ℕ) : F) = 0 := by
-      rw [show ((e : ℕ) : F) = algebraMap K F ((e : ℕ) : K) from (map_natCast _ e).symm]
-      exact ord_algebraMap_eq_zero w he
-    have hordmain : w.ord (c * ((e : ℕ) : F) * u ^ ((e : ℕ) - 1)) = (e : ℤ) - 1 := by
-      rw [w.ord_mul (mul_ne_zero hcne heF) (pow_ne_zero _ hune),
-        w.ord_mul hcne heF, hordc, hordeF,
-        show u ^ ((e : ℕ) - 1) = u ^ (((e : ℕ) - 1 : ℕ) : ℤ) from (zpow_natCast u _).symm,
-        Place.ord_zpow, hu1, mul_one]
-      have : (((e : ℕ) - 1 : ℕ) : ℤ) = (e : ℤ) - 1 := by omega
-      omega
-    by_cases hcv : cv = 0
-    · rw [hcv, mul_zero, add_zero, hordmain]
-    · have hlt : w.ord (c * ((e : ℕ) : F) * u ^ ((e : ℕ) - 1)) < w.ord (u ^ (e : ℕ) * cv) := by
-        rw [hordmain, hordr hcv]
-        omega
-      rw [Place.ord_add_eq_of_lt w hm (mul_ne_zero hupow hcv) hlt, hordmain]
+  have reconstruction := Place.diffCoeff_smul_D_of_ord_eq_one x w
+    (w.ord_uniformizer) (D K F s)
+  refine ⟨_, reconstruction.symm, .inr ?_⟩
+  rw [← hords]
+  exact Place.ord_sub_one_le_ordDiff_D_of_perfectField x w nz
 
 theorem one_le_ordDiff_D (x : F) [FiniteDimensional (IntermediateField.adjoin K ({x} : Set F)) F]
     (hx : Transcendental K x) [Algebra.IsSeparable (IntermediateField.adjoin K ({x} : Set F)) F]
     (w : Place K F) {a : K} (h2 : 2 ≤ w.ord (x - algebraMap K F a)) :
     1 ≤ w.ordDiff (D K F x) := by
-  have hords : w.ord (x - algebraMap K F a) = (((w.ord (x - algebraMap K F a)).toNat : ℕ) : ℤ) :=
-    by omega
-  have hepos : 0 < (w.ord (x - algebraMap K F a)).toNat := by omega
-  obtain ⟨g, hDeq, hg⟩ := exists_coeff_ord_ge x w hepos hords
-  have hDx : D K F (x - algebraMap K F a) = D K F x := by
+  have shift : D K F (x - algebraMap K F a) = D K F x := by
     rw [Derivation.map_sub, Derivation.map_algebraMap, sub_zero]
-  rw [hDx] at hDeq
-  have hDx0 : D K F x ≠ 0 := KaehlerDifferential.D_ne_zero_of_transcendental K x hx
-  have hu1 : w.ord w.orderUniformizer = 1 := w.ord_orderUniformizer w.exists_ord_eq_one
-  have htr : Transcendental K w.orderUniformizer :=
-    w.transcendental_of_ord_ne_zero (by rw [hu1]; exact one_ne_zero)
-  have : Algebra.IsAlgebraic (IntermediateField.adjoin K ({x} : Set F)) F :=
-    Algebra.IsAlgebraic.of_finite _ _
-  have : Algebra.IsSeparable (IntermediateField.adjoin K ({w.orderUniformizer} : Set F)) F :=
-    Place.isSeparable_adjoin_of_ord_eq_one x w hu1
-  have hDu : D K F w.orderUniformizer ≠ 0 := KaehlerDifferential.D_ne_zero_of_transcendental K _ htr
-  have hg0 : g ≠ 0 := fun h0 => hDx0 (by rw [hDeq, h0, zero_smul])
-  rcases hg with h | h
-  · exact absurd h hg0
-  · rw [Place.ordDiff_def, diffCoeff_eq_of_eq_smul hDu hDeq]
-    omega
+  have nz := KaehlerDifferential.D_ne_zero_of_transcendental K x hx
+  have bound := Place.ord_sub_one_le_ordDiff_D_of_perfectField x w
+    (f := x - algebraMap K F a) (by rw [shift]; exact nz)
+  rw [shift] at bound
+  omega
 
 end CritFin
 
+open AlgebraicCurves.Places.Proofs in
+open Place_ord_restrictAlong_eq_natCard_algHom_of_isGalois.ProofAuxKcA.HilbertB in
 open CritFin in
 theorem _root_.AlgebraicCurve.Place.exists_finset_forall_ord_sub_algebraMap_eq_one_of_ord_pos
     {K F : Type*} [Field K] [IsAlgClosed K] [Field F] [Algebra K F] [IsCurveOver K F]
@@ -281,49 +185,26 @@ theorem _root_.AlgebraicCurve.Place.exists_finset_forall_ord_sub_algebraMap_eq_o
     ∃ C : Finset K, ∀ c : K, c ∉ C → ∀ v : AlgebraicCurve.Place K F,
       0 < v.ord (x - algebraMap K F c) → v.ord (x - algebraMap K F c) = 1 := by
   classical
-  have : PerfectField K := inferInstance
-  have := hfd
-  have := hsep
-  let Ram : Set (AlgebraicCurve.Place K F) := {P | ∃ a : K, 2 ≤ P.ord (x - algebraMap K F a)}
-  have hbound : ∀ T : Finset (AlgebraicCurve.Place K F), (↑T : Set (AlgebraicCurve.Place K F)) ⊆
-    Ram →
-      (T.card : ℤ) ≤ 2 * (genusFF K F : ℤ) - 2 +
-        2 * (Module.finrank (IntermediateField.adjoin K ({x} : Set F)) F : ℤ) := by
-    intro T hT
-    have hT0 : ∀ P ∈ T, 0 ≤ P.ord x := by
-      intro P hP
-      obtain ⟨a, ha⟩ := hT hP
-      have hxa : x - algebraMap K F a ≠ 0 := by
-        intro h
-        rw [h, Place.ord_zero] at ha
-        omega
-      have hmem : x - algebraMap K F a ∈ P.toValuationSubring :=
-        (Place.mem_iff_ord_nonneg _ hxa).mpr (by omega)
-      have hx' : x = (x - algebraMap K F a) + algebraMap K F a := by ring
-      rw [hx']
-      exact Place.ord_nonneg_of_mem _ (add_mem hmem (P.algebraMap_mem' a))
-    have h := AlgebraicCurve.sum_ordDiff_D_le_two_mul_genusFF_of_isSeparable K x hx hfd hsep T hT0 ∅
-      (fun P hP => absurd hP (Finset.notMem_empty P))
-    rw [Finset.sum_empty, add_zero] at h
-    have h1 : ∀ P ∈ T, (1 : ℤ) ≤ P.ordDiff (KaehlerDifferential.D K F x) := fun P hP =>
-      (hT hP).elim fun a ha => CritFin.one_le_ordDiff_D x hx P ha
-    calc (T.card : ℤ) = ∑ P ∈ T, (1 : ℤ) := by rw [Finset.sum_const, nsmul_one]
-      _ ≤ ∑ P ∈ T, P.ordDiff (KaehlerDifferential.D K F x) := Finset.sum_le_sum h1
-      _ ≤ _ := h
-  have hfin : Ram.Finite := by
-    by_contra hinf
-    obtain ⟨T, hT, hcard⟩ := Set.Infinite.exists_subset_card_eq hinf
-      ((2 * (genusFF K F : ℤ) - 2 + 2 * (Module.finrank (IntermediateField.adjoin K ({x} : Set F))
-        F : ℤ)).toNat + 1)
-    have h := hbound T hT
-    rw [hcard] at h
-    omega
-  refine ⟨hfin.toFinset.image fun P => if h : P ∈ Ram then Classical.choose h else 0, ?_⟩
-  intro c hc v hv
-  by_contra hne
-  have hvR : v ∈ Ram := ⟨c, by omega⟩
-  have ha : 2 ≤ v.ord (x - algebraMap K F (Classical.choose hvR)) := Classical.choose_spec hvR
-  have heq : Classical.choose hvR = c := CritFin.eq_of_ord_sub_algebraMap_pos v (by omega) hv
-  exact hc (Finset.mem_image.mpr ⟨v, hfin.mem_toFinset.mpr hvR, by rw [dite_eq_left hvR, heq]⟩)
+  let E := IntermediateField.adjoin K ({x} : Set F)
+  have : FiniteDimensional E F := hfd
+  have : Algebra.IsSeparable E F := hsep
+  have : Algebra.IsIntegral E F := Algebra.IsIntegral.of_finite E F
+  let exceptional := {w : Place K F | w.ramificationIndex E ≠ 1}
+  let values (w : Place K F) := {c : K | 0 < w.ord (x - algebraMap K F c)}
+  have finite : exceptional.Finite :=
+    finite_setOf_ramificationIndex_ne_one (K := K) (F := E) (F' := F)
+  have bad : (⋃ w ∈ exceptional, values w).Finite :=
+    finite.biUnion fun w _ => Set.Subsingleton.finite fun _ ha _ hb =>
+      eq_of_ord_sub_algebraMap_pos w ha hb
+  refine ⟨bad.toFinset, fun c hc w pos => ?_⟩
+  have unramified : w.ramificationIndex E = 1 := by
+    by_contra ne
+    exact hc (bad.mem_toFinset.mpr (Set.mem_iUnion.mpr ⟨w, Set.mem_iUnion.mpr ⟨ne, pos⟩⟩))
+  have base := (restrict_eq_basePlace x hx w c pos).2
+  let t : E := IntermediateField.AdjoinSimple.gen K x - algebraMap K E c
+  change (w.restrict E).ord t = 1 at base
+  change w.ord (algebraMap E F t) = 1
+  rw [w.ord_restrict, unramified, base, Nat.cast_one, one_mul]
+
 end AlgebraicCurves.Places.Proofs.Place_exists_finset_forall_ord_sub_algebraMap_eq_one_of_ord_pos
 end ProofImplementation

@@ -95,14 +95,11 @@ def CompletedChosenRootTensorComponentEtaleAt
     IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   letI : FiniteDimensional Khat F :=
     pureRadicalFractionField_finiteDimensional hN varpiHat
-      (completeDVFUniformizer_prime H varpiHat
-        (standardDVRCompletionValuationSubringElement_isUniformizer
-          V K pi hpi))
   let hmax := standardDVRToCompletion_maximalIdeal_map_eq V K
   let hres := standardDVRToCompletion_residueFieldMap_bijective V K
   let n := completedGenericTensorChosenIdeal
     (R := V) (R' := Vhat) (C := C) (K := K) (L := L) (K' := Khat)
-    hmax hres Q.1
+    hmax hres Q.val
   ∃ m : Ideal (F ⊗[K] L), ∃ hm : m.IsMaximal,
     letI : m.IsMaximal := hm
     let Pm := GenericTensorFieldComponent m
@@ -126,7 +123,7 @@ theorem
     [FiniteDimensional K L] [Algebra.IsSeparable K L]
     {d r : ℕ} {f : A} {t : Fin (d + 1) → A}
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (i : Fin (d + 1)) (hi : i.1 < r)
+    (i : Fin (d + 1)) (hi : i.val < r)
     (Q : Ideal (integralClosure A L)) [Q.IsPrime]
     [Q.LiesOver (Ideal.span ({t i} : Set A))]
     (hCharZero : CharZero (A ⧸ Ideal.span ({t i} : Set A))) :
@@ -137,8 +134,7 @@ theorem
       Ideal.isPrime_span_singleton_of_prime (hNC.2.2.2.1 i hi)
     let V := Localization.AtPrime p
     let : IsDiscreteValuationRing V :=
-      EtaleFundamentalGroups.isDiscreteValuationRing_localizationAtSpan_of_prime
-        A (t i) (hNC.2.2.2.1 i hi)
+      (localizationAtSpan_dvr_and_prime A (t i) (hNC.2.2.2.1 i hi)).1
     let : Algebra V K :=
       localizationAtPrimeToFractionFieldAlgebra (K := K) p
     let : Algebra V L :=
@@ -188,7 +184,7 @@ theorem
   have hdivGlobal : Q.ramificationIdx A ∣ N :=
     normalizationPrime_ramificationIdx_dvd_splitStrictNormalCrossingsProduct
       (K := K) (L := L) t hNC i hi Q
-  have hdivLocal : qOver.1.ramificationIdx V ∣ N := by
+  have hdivLocal : qOver.val.ramificationIdx V ∣ N := by
     change q.ramificationIdx V ∣ N
     rw [hram]
     exact hdivGlobal

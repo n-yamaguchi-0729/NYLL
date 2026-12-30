@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -66,23 +66,23 @@ theorem exists_markedUnramifiedCoordinates (q : ℕ) (n : ℕ+) (r : ℕ)
     rw [map_mul, map_mul, map_inv, mul_right_comm, mul_inv_cancel, one_mul]
   let j : Γ →ₜ* (J : Subgroup (TamePresentation.Carrier q)) :=
     ⟨(π.toMonoidHom.comp Γ.subtype).codRestrict (J : Subgroup (TamePresentation.Carrier q))
-      (fun x => x.2), (π.continuous_toFun.comp continuous_subtype_val).subtype_mk _⟩
+      (fun x => x.property), (π.continuous_toFun.comp continuous_subtypeVal).subtype_mk _⟩
   let i : (J : Subgroup (TamePresentation.Carrier q)) →ₜ* Γ :=
     ⟨(s.toMonoidHom.comp (J : Subgroup (TamePresentation.Carrier q)).subtype).codRestrict Γ
       (fun x => by
         change π (s (x : TamePresentation.Carrier q)) ∈ (J : Subgroup (TamePresentation.Carrier q))
         rw [show π (s (x : TamePresentation.Carrier q)) = (x : TamePresentation.Carrier q) from
-          DFunLike.congr_fun hs x.1]
-        exact x.2), (s.continuous_toFun.comp continuous_subtype_val).subtype_mk _⟩
+          DFunLike.congr_fun hs x.val]
+        exact x.property), (s.continuous_toFun.comp continuous_subtypeVal).subtype_mk _⟩
   have hi (g : TamePresentation.Carrier q)
       (x : (J : Subgroup (TamePresentation.Carrier q))) :
       i (MulAut.conjNormal g x) = MulAut.conjNormal (s g) (i x) := by
     apply Subtype.ext
-    change s (g * (x : TamePresentation.Carrier q) * g⁻¹) = s g * s x.1 * (s g)⁻¹
+    change s (g * (x : TamePresentation.Carrier q) * g⁻¹) = s g * s x.val * (s g)⁻¹
     rw [map_mul, map_mul, map_inv]
   refine ⟨i a, d.comp j, congrArg s ha, ?_, ?_, ?_, ?_⟩
   · change d (j (i a)) = Multiplicative.ofAdd (1 : ZHat)
-    have hji : j (i a) = a := Subtype.ext (DFunLike.congr_fun hs a.1)
+    have hji : j (i a) = a := Subtype.ext (DFunLike.congr_fun hs a.val)
     rw [hji, hda]
   · intro x hx
     change d (j x) = 1
@@ -186,8 +186,8 @@ theorem exists_markedPlane_projection (q : ℕ) (n : ℕ+) (r : ℕ)
     · intro c
       apply Subtype.ext
       change (c : H) - ℓ c • ν - B c • w = c
-      have hℓ : ℓ (c : H) = 0 := c.2.1
-      have hB : B (c : H) = 0 := c.2.2
+      have hℓ : ℓ (c : H) = 0 := c.property.1
+      have hB : B (c : H) = 0 := c.property.2
       calc
         (c : H) - ℓ c • ν - B c • w =
             (c : H) - (0 : ZMod (n : ℕ)) • ν - (0 : ZMod (n : ℕ)) • w :=
@@ -208,11 +208,11 @@ theorem exists_padic_markedUnramifiedCoordinates
     (Q : Ideal (normalizationCommAlgCat ℤ_[p] (SeparableClosure ℚ_[p])).carrier) [Q.IsMaximal]
     (e : TamePresentation.Carrier p ≃ₜ* PadicTameQuotient p Q)
     (s : TamePresentation.Carrier p →ₜ* Gp)
-    (hs : ((ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp
+    (hs : ((ContinuousMonoidHom.ofClass e.symm).comp
       (padicTameProjection p Q)).comp s = ContinuousMonoidHom.id (TamePresentation.Carrier p))
     {M : ℕ} (hM : 0 < M) (m : ℕ) (J : OpenNormalSubgroup (TamePresentation.Carrier p))
     (hJ : (J : Subgroup (TamePresentation.Carrier p)) = TamePresentation.stageKernel p M m) :
-    let π := (ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp (padicTameProjection p Q)
+    let π := (ContinuousMonoidHom.ofClass e.symm).comp (padicTameProjection p Q)
     let Γ := (markedPreimage π J : Subgroup Gp)
     ∃ (a : Γ) (d : Γ →ₜ* ZHatMul),
       (a : Gp) = s (TamePresentation.sigma p ^ TamePresentation.frobeniusPeriod M m) ∧
@@ -248,11 +248,11 @@ theorem exists_padic_markedPlane_projection
     (Q : Ideal (normalizationCommAlgCat ℤ_[p] (SeparableClosure ℚ_[p])).carrier) [Q.IsMaximal]
     (e : TamePresentation.Carrier p ≃ₜ* PadicTameQuotient p Q)
     (s : TamePresentation.Carrier p →ₜ* Gp)
-    (hs : ((ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp
+    (hs : ((ContinuousMonoidHom.ofClass e.symm).comp
       (padicTameProjection p Q)).comp s = ContinuousMonoidHom.id (TamePresentation.Carrier p))
     {M : ℕ} (hM : 0 < M) (m : ℕ) (J : OpenNormalSubgroup (TamePresentation.Carrier p))
     (hJ : (J : Subgroup (TamePresentation.Carrier p)) = TamePresentation.stageKernel p M m) :
-    let π := (ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp (padicTameProjection p Q)
+    let π := (ContinuousMonoidHom.ofClass e.symm).comp (padicTameProjection p Q)
     let Γ := (markedPreimage π J : Subgroup Gp)
     let H := ContinuousH1ZMod (p := p) (G := Γ)
     ∀ b : H ≃ₗ[ZMod p] (H →ₗ[ZMod p] ZMod p), (∀ c, b c c = 0) →

@@ -23,7 +23,7 @@ public import Nyll.AlgebraicCurves.Geometry.Sheaves.Tensor.InvertibleIsoTensorUn
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealPow
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealInvertibleModule
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealInvertibleInvModule
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.ExtCompEq
+public import Nyll.SchemeTheory.Morphisms.SectionRigidity
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Basic
 public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
 public import Nyll.SchemeTheory.Modules.Invertible.Invertible
@@ -47,7 +47,6 @@ universe u
 open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
 open AlgebraicGeometry AlgebraicGeometry.RelPicard
 open NeronModelInfra GoodReductionJacobian
-open JacobianVarieties.Picard.Proofs.OpenChart.AlgebraicGeometry.RelPicard.ChartOne
 
 namespace JacobianVarieties.Albanese
 
@@ -72,7 +71,7 @@ theorem nonempty_lineBundle_iso_of_twistModule_iso
     Nonempty (D₀.lineBundle ≅ D₁.lineBundle) := by
   let F := ((sectionIdeal c ε (𝟙 (Spec (CommRingCat.of K)))) ^ r).module
   have hF : Scheme.Modules.IsInvertible F :=
-    ((isInvertible_sectionIdeal K c ε (𝟙 _)).pow r).isInvertible_module
+    ((sectionIdeal_line c ε (𝟙 _)).pow r).isInvertible_module
   have h₀ := D₀.isInvertible_I.isInvertible_invModule.tensor hF
   have h₁ := D₁.isInvertible_I.isInvertible_invModule.tensor hF
   obtain ⟨e₀⟩ := nonempty_rigidify_iso_over_field (rigSection c (𝟙 _) ε)
@@ -83,20 +82,6 @@ theorem nonempty_lineBundle_iso_of_twistModule_iso
   obtain ⟨eF⟩ := hF.dual.2
   exact ⟨(ρ_ _).symm ≪≫ (Iso.refl _ ⊗ᵢ eF.symm) ≪≫ (α_ _ _ _).symm ≪≫
     (eL ⊗ᵢ Iso.refl _) ≪≫ (α_ _ _ _) ≪≫ (Iso.refl _ ⊗ᵢ eF) ≪≫ ρ_ _⟩
-
-private theorem lift_pullbackAlong
-    {C S Y T T' : Scheme.{u}} {c : C ⟶ S} {r : ℕ}
-    {y : Y ⟶ S} {U : RelEffCartierDiv c r y} (hU : U.IsUniversal)
-    {g : T ⟶ S} (D : RelEffCartierDiv c r g)
-    {g' : T' ⟶ S} (φ : T' ⟶ T) (hφ : φ ≫ g = g') :
-    hU.lift (D.pullbackAlong φ hφ) = φ ≫ hU.lift D := by
-  symm
-  apply hU.eq_lift (by rw [Category.assoc, hU.lift_comp, hφ])
-  have h : U.pullbackAlong (φ ≫ hU.lift D)
-      (by rw [Category.assoc, hU.lift_comp, hφ]) = D.pullbackAlong φ hφ := by
-    rw [← U.pullbackAlong_comp (hU.lift D) (hU.lift_comp D) φ hφ,
-      hU.pullbackAlong_lift]
-  exact congrArg RelEffCartierDiv.I h
 
 /-- On a reduced family over an algebraically closed field, two equal-degree
 divisors with isomorphic actual twists have the same sum morphism. -/
@@ -112,10 +97,10 @@ theorem lift_comp_eq_of_twistModule_iso
     (t : T ⟶ Spec (CommRingCat.of K)) [LocallyOfFiniteType t] [IsReduced T]
     (D₀ D₁ : RelEffCartierDiv c r t)
     (e : D₀.twistModule c ε ≅ D₁.twistModule c ε) :
-    hU.lift D₀ ≫ sum.1 = hU.lift D₁ ≫ sum.1 := by
+    hU.lift D₀ ≫ sum.val = hU.lift D₁ ≫ sum.val := by
   apply ext_of_forall_comp_eq_of_isAlgClosed t b
-    (by rw [Category.assoc, sum.2, hU.lift_comp])
-    (by rw [Category.assoc, sum.2, hU.lift_comp])
+    (by rw [Category.assoc, sum.property, hU.lift_comp])
+    (by rw [Category.assoc, sum.property, hU.lift_comp])
   intro x hx
   let ψ : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) t := ⟨x, hx⟩
   obtain ⟨e₀⟩ := RelEffCartierDiv.nonempty_twistModule_pullbackAlong_iso_pullback c ε ψ D₀
@@ -126,7 +111,7 @@ theorem lift_comp_eq_of_twistModule_iso
   obtain ⟨eL⟩ := nonempty_lineBundle_iso_of_twistModule_iso c ε _ _ e'
   have h := lift_comp_eq_of_lineBundle_iso c hU G sum
     (D₀.pullbackAlong x hx) (D₁.pullbackAlong x hx) eL
-  rw [lift_pullbackAlong, lift_pullbackAlong, Category.assoc, Category.assoc] at h
+  rw [universalLiftPullback, universalLiftPullback, Category.assoc, Category.assoc] at h
   exact h
 
 end JacobianVarieties.Albanese

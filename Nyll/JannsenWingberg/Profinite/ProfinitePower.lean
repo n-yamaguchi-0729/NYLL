@@ -145,7 +145,7 @@ def primeIdempotent (q : Nat.Primes) : ZHat := by
   exact zHatRingEquivProfiniteIntegerPrimeProduct.symm (fun r => if r = q then 1 else 0)
 
 /-- The profinite exponent supported at `q` with prescribed `q`-adic coordinate `a`. -/
-def primeExponent (q : Nat.Primes) [Fact q.1.Prime] (a : ℤ_[q.1]) : ZHat := by
+def primeExponent (q : Nat.Primes) [Fact q.val.Prime] (a : ℤ_[q.val]) : ZHat := by
   classical
   exact zHatRingEquivProfiniteIntegerPrimeProduct.symm
     (fun r => if h : r = q then h.symm ▸ a else 0)
@@ -158,13 +158,13 @@ theorem isUnit_padic_natCast (q n : ℕ) [Fact q.Prime] (hn : ¬ q ∣ n) :
   exact hn
 
 /-- A `q`-supported exponent reduces to zero modulo any positive integer prime to `q`. -/
-theorem zHatReduction_primeExponent_eq_zero (q : Nat.Primes) [Fact q.1.Prime]
-    {n : ℕ} (hn : 0 < n) (hqn : ¬ q.1 ∣ n) (a : ℤ_[q.1]) :
+theorem zHatReduction_primeExponent_eq_zero (q : Nat.Primes) [Fact q.val.Prime]
+    {n : ℕ} (hn : 0 < n) (hqn : ¬ q.val ∣ n) (a : ℤ_[q.val]) :
     zHatReduction n hn (primeExponent q a) = 0 := by
   classical
-  let u := (isUnit_padic_natCast q.1 n hqn).unit
-  let b : ℤ_[q.1] := (↑(u⁻¹) : ℤ_[q.1]) * a
-  have hu : (↑u : ℤ_[q.1]) = n := (isUnit_padic_natCast q.1 n hqn).unit_spec
+  let u := (isUnit_padic_natCast q.val n hqn).unit
+  let b : ℤ_[q.val] := (↑(u⁻¹) : ℤ_[q.val]) * a
+  have hu : (↑u : ℤ_[q.val]) = n := (isUnit_padic_natCast q.val n hqn).unit_spec
   have hmul : zHatMulNat n (primeExponent q b) = primeExponent q a := by
     let E := zHatRingEquivProfiniteIntegerPrimeProduct
     apply E.injective
@@ -183,10 +183,10 @@ theorem zHatReduction_primeExponent_eq_zero (q : Nat.Primes) [Fact q.1.Prime]
   exact hmem
 
 /-- All `q`-supported powers vanish on an element of prime-to-`q` pro-order. -/
-theorem profinitePower_primeExponent_eq_one (q : Nat.Primes) [Fact q.1.Prime]
-    (g : G) (a : ℤ_[q.1])
+theorem profinitePower_primeExponent_eq_one (q : Nat.Primes) [Fact q.val.Prime]
+    (g : G) (a : ℤ_[q.val])
     (hg : ∀ U : OpenNormalSubgroup G,
-      ¬ q.1 ∣ orderOf (ProC.OpenNormalSubgroup.quotientProj U g)) :
+      ¬ q.val ∣ orderOf (ProC.OpenNormalSubgroup.quotientProj U g)) :
     profinitePower g (primeExponent q a) = 1 := by
   apply ProC.OpenNormalSubgroup.eq_of_forall_quotientProj_eq
   intro U

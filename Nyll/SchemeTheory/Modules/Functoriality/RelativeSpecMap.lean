@@ -56,7 +56,7 @@ theorem openCover_map (α : X.sheaf ⟶ A) (β : X.sheaf ⟶ B)
     [(underlyingModule α).IsQuasicoherent] [(underlyingModule β).IsQuasicoherent]
     (φ : A ⟶ B) (U : X.AffineZariskiSite) :
     (openCover β).f U ≫ map α β φ =
-      Spec.map (φ.hom.app (op U.1)) ≫ (openCover α).f U :=
+      Spec.map (φ.hom.app (op U.val)) ≫ (openCover α).f U :=
   ι_colimMap (diagramMap α β φ) U
 
 /-- The structural algebra triangle gives the original triangle over the base. -/
@@ -68,15 +68,15 @@ theorem map_toBase (α : X.sheaf ⟶ A) (β : X.sheaf ⟶ B)
   apply colimit.hom_ext
   intro i
   let U : X.AffineZariskiSite := i
-  let R : CommRingCat.{u} := X.presheaf.obj (op U.1)
-  let S : CommRingCat.{u} := A.obj.obj (op U.1)
-  let T : CommRingCat.{u} := B.obj.obj (op U.1)
-  let a : R ⟶ S := α.hom.app (op U.1)
-  let b : R ⟶ T := β.hom.app (op U.1)
-  let c : S ⟶ T := φ.hom.app (op U.1)
+  let R : CommRingCat.{u} := X.presheaf.obj (op U.val)
+  let S : CommRingCat.{u} := A.obj.obj (op U.val)
+  let T : CommRingCat.{u} := B.obj.obj (op U.val)
+  let a : R ⟶ S := α.hom.app (op U.val)
+  let b : R ⟶ T := β.hom.app (op U.val)
+  let c : S ⟶ T := φ.hom.app (op U.val)
   let jA : Spec S ⟶ scheme α := (openCover α).f U
   let jB : Spec T ⟶ scheme β := (openCover β).f U
-  let k : Spec R ⟶ X := U.2.fromSpec
+  let k : Spec R ⟶ X := U.property.fromSpec
   let f : scheme β ⟶ scheme α := map α β φ
   let p : scheme α ⟶ X := toBase α
   let q : scheme β ⟶ X := toBase β
@@ -84,7 +84,7 @@ theorem map_toBase (α : X.sheaf ⟶ A) (β : X.sheaf ⟶ B)
   have hp : jA ≫ p = Spec.map a ≫ k := openCover_toBase α U
   have hq : jB ≫ q = Spec.map b ≫ k := openCover_toBase β U
   have hc : a ≫ c = b :=
-    congrArg (fun τ : X.sheaf ⟶ B => τ.hom.app (op U.1)) hφ
+    congrArg (fun τ : X.sheaf ⟶ B => τ.hom.app (op U.val)) hφ
   have hSpec : Spec.map c ≫ Spec.map a = Spec.map b :=
     (Spec.map_comp a c).symm.trans (congrArg (fun d : R ⟶ T => Spec.map d) hc)
   calc
@@ -105,7 +105,7 @@ theorem map_id (α : X.sheaf ⟶ A) [(underlyingModule α).IsQuasicoherent] :
   apply colimit.hom_ext
   intro i
   let U : X.AffineZariskiSite := i
-  let S : CommRingCat.{u} := A.obj.obj (op U.1)
+  let S : CommRingCat.{u} := A.obj.obj (op U.val)
   let j : Spec S ⟶ scheme α := (openCover α).f U
   have hj : j ≫ map α α (𝟙 A) = Spec.map (𝟙 S) ≫ j := openCover_map α α (𝟙 A) U
   exact hj.trans ((congrArg (fun d : Spec S ⟶ Spec S => d ≫ j) (Spec.map_id S)).trans
@@ -119,11 +119,11 @@ theorem map_comp (α : X.sheaf ⟶ A) (β : X.sheaf ⟶ B) (γ : X.sheaf ⟶ C)
   apply colimit.hom_ext
   intro i
   let U : X.AffineZariskiSite := i
-  let R : CommRingCat.{u} := A.obj.obj (op U.1)
-  let S : CommRingCat.{u} := B.obj.obj (op U.1)
-  let T : CommRingCat.{u} := C.obj.obj (op U.1)
-  let a : R ⟶ S := φ.hom.app (op U.1)
-  let b : S ⟶ T := ψ.hom.app (op U.1)
+  let R : CommRingCat.{u} := A.obj.obj (op U.val)
+  let S : CommRingCat.{u} := B.obj.obj (op U.val)
+  let T : CommRingCat.{u} := C.obj.obj (op U.val)
+  let a : R ⟶ S := φ.hom.app (op U.val)
+  let b : S ⟶ T := ψ.hom.app (op U.val)
   let jA : Spec R ⟶ scheme α := (openCover α).f U
   let jB : Spec S ⟶ scheme β := (openCover β).f U
   let jC : Spec T ⟶ scheme γ := (openCover γ).f U

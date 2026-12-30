@@ -89,7 +89,7 @@ theorem mem_bot_of_mem_localization_primeElement
       have hsK : algebraMap A K s ≠ 0 :=
         (map_ne_zero_iff _ (IsFractionRing.injective A K)).mpr hs0
       rw [← div_eq_div_iff hbK hsK, hz_reduced, hds]
-      simp [div_eq_mul_inv]
+      simp only [div_eq_mul_inv]
     have hp_as : p ∣ a' * s := hcross ▸ dvd_mul_of_dvd_right hpb' d
     rcases hp'.2.2 a' s hp_as with hpa' | hps
     · exact hp'.not_isUnit (hrel hpa' hpb')

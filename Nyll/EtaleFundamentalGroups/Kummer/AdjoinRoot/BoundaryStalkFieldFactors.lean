@@ -12,10 +12,9 @@ public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.TameDVREquiv
 public import Nyll.EtaleFundamentalGroups.Kummer.Radicals.Explicit
 public import Nyll.SchemeTheory.Affine.StalkFractionField
 public import Nyll.SchemeTheory.FiniteEtale.AffineEquivalence
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.SchemeTheory.RingTheory.Ramification.TameDVR
-public import Nyll.SchemeTheory.RingTheory.Reduced.ReducedCartierDivisor
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDomain
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.TameRamification.StandardExample
 public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
@@ -95,7 +94,7 @@ private def genericCoordinatesAlgEquivField
             (Scheme.ΓSpecIso (CommRingCat.of L)).hom) he
       _ = CommRingCat.ofHom (algebraMap K L) := by
         rw [Scheme.ΓSpecIso_naturality, Iso.inv_hom_id_assoc]
-  refine AlgEquiv.ofRingEquiv (f := eSections) ?_
+  refine AlgEquiv.ofCommutes (e := eSections) ?_
   intro k
   change ((e.hom.appTop ≫ (Scheme.ΓSpecIso (CommRingCat.of L)).hom).hom)
       (((Scheme.ΓSpecIso (CommRingCat.of K)).inv ≫ Y.hom.appTop).hom k) =
@@ -159,13 +158,8 @@ def standardKummerAwayCover
     FiniteEtale (Spec (CommRingCat.of (Localization.Away f))) := by
   let B := AdjoinRoot (Polynomial.X ^ n - Polynomial.C f)
   let π := Spec.map (CommRingCat.ofHom (Localization.awayMap (algebraMap A B) f))
-  have hproperties := finite_etale_awayMap_adjoinRoot hn hnUnit f
-  have : IsFinite π :=
-    (IsFinite.SpecMap_iff
-      (CommRingCat.ofHom (Localization.awayMap (algebraMap A B) f))).mpr hproperties.1
-  have : Etale π :=
-    (HasRingHomProperty.Spec_iff (P := @Etale)).mpr hproperties.2
-  have : IsFiniteEtale π := IsFiniteEtale.mk
+  have : IsFiniteEtale π :=
+    IsFiniteEtale.SpecMap_iff.mpr (finite_etale_awayMap_adjoinRoot hn hnUnit f)
   exact FiniteEtale.mk π
 
 open Polynomial
@@ -185,11 +179,10 @@ theorem standardKummerCover_boundaryStalk_allFieldFactors_tame
     let V := Localization.AtPrime P
     let XAway : FiniteEtale (Spec (CommRingCat.of (Localization.Away f))) :=
       standardKummerAwayCover hn hnUnit f
-    let : IsRegularLocalRing V :=
-      SchemeTheory.isRegularLocalRing_localizationAtPrime_of_reduced_quotient f hf P hP
-    let : IsDomain V := IsRegularLocalRing.isDomain V
-    let : IsDiscreteValuationRing V :=
-      SchemeTheory.isDiscreteValuationRing_localizationAtPrime_of_reduced_quotient f hf P hP
+    let hvaluation :=
+      AlgebraicGeometry.isDiscreteValuationRing_of_mem_minimalPrimes hf inferInstance hP V
+    let : IsDomain V := hvaluation.choose
+    let : IsDiscreteValuationRing V := hvaluation.choose_spec.1
     let eStalk : R ≃+* V := (Spec.stalkIso (CommRingCat.of A) x).commRingCatIsoToRingEquiv
     let : IsDomain R := eStalk.toMulEquiv.isDomain V
     let : IsDiscreteValuationRing R :=
@@ -210,7 +203,7 @@ theorem standardKummerCover_boundaryStalk_allFieldFactors_tame
           Algebra.IsSeparable (FractionRing R) (G ⧸ m.asIdeal) ∧
           Module.finrank (FractionRing R) (G ⧸ m.asIdeal) = n ∧
           SchemeTheory.IsTamelyRamifiedOverDVR R (G ⧸ m.asIdeal) := by
-  intro x R V XAway hregular hdomainV hdvrV eStalk hdomainR hdvrR
+  intro x R V XAway hvaluation hdomainV hdvrV eStalk hdomainR hdvrR
   let B := AdjoinRoot (X ^ n - C (algebraMap A V f))
   obtain ⟨hdomainB, hdata⟩ := standardKummerCover_tameBoundaryStalkGenericFiber f hf P hP hn hnUnit
   have : IsDomain B := hdomainB

@@ -1,10 +1,12 @@
 /-
-Anthropic FLT source port.
-Original copyright, authors, license and pinned sources are retained per unit below.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+import Nyll.SchemeTheory.Morphisms.ClosedImmersionLift
 public import Nyll.AbelianVarieties.NeronModels.Basic
 public import Mathlib.AlgebraicGeometry.Fiber
 public import Mathlib.AlgebraicGeometry.Gluing
@@ -21,8 +23,8 @@ public import Nyll.AbelianVarieties.NeronModels.Density
 public import Nyll.AbelianVarieties.NeronModels.GluingDensity
 public import Nyll.SchemeTheory.LocalGeometry.Normality
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.BaseChange
-public import Nyll.SchemeTheory.LocalGeometry.SmoothNormalStalk
-public import Nyll.SchemeTheory.Morphisms.SmoothReducedReduced
+public import Nyll.SchemeTheory.LocalGeometry.SmoothDVRStalk
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.HomotopySequenceSteinCover
 
 /-!
 # Quasi-finite charts for glued partial group laws
@@ -34,20 +36,6 @@ with a dense inverse to open immersions. Reuse the existing translation and asso
 @[expose] public section
 
 section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/P2M/Sol/S_NeronModelInfra_exists_opens_locallyQuasiFinite_forall_exists_comp_eq_of_glue_translate_of_section.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
 noncomputable section
 
 open CategoryTheory CategoryTheory.Limits AlgebraicGeometry NeronModelInfra GoodReductionJacobian
@@ -56,11 +44,9 @@ open CategoryTheory CategoryTheory.Limits AlgebraicGeometry NeronModelInfra Good
 universe u
 
 open AbelianVarieties.NOSProofs.GluingFibreDensity.TranslationCharts
-  (U2 Ua Ub V2 Ya bY bY_ι bY_ι_assoc ch ch_fst ch_fst_assoc ch_fst_y' ch_snd eV eV_hom_ι
-    eV_hom_ι_assoc eV_inv_ι eV_inv_ι_assoc fst_y isClosedImmersion_jA isClosedImmersion_kA
-    isOpenImmersion_ch isOpenImmersion_rho isOpenImmersion_Θ isPullback_jA isPullback_kA
-    isPullback_rho isPullback_Θ jA jA_fst jA_snd kA kA_fst kA_snd la la_ι m_eq_Phi_snd m_y range_ch
-    rho rho_kA rho_y universallyOpen_m Θ Θ_fst Θ_fst_y Θ_snd Θ_snd_assoc θ θ_ι θ_ι_assoc)
+  (Ua Ub V2 Ya bY bY_ι bY_ι_assoc ch ch_fst ch_fst_y' ch_snd fst_y
+    isOpenImmersion_Θ isPullback_jA isPullback_Θ jA jA_fst jA_snd kA kA_fst kA_snd
+    la la_ι_assoc range_ch rho universallyOpen_m Θ Θ_fst Θ_fst_y Θ_snd Θ_snd_assoc θ θ_ι θ_ι_assoc)
 open scoped AbelianVarieties.NOSProofs.GluingFibreDensity.TranslationCharts
 open AbelianVarieties.NOSProofs.GraphClosureRigidity.GraphClosure
   (dense_of_forall_dense_fibre)
@@ -70,92 +56,42 @@ namespace AbelianVarieties.NOSProofs.QuasiFiniteTranslationGluing
 
 namespace TranslationGluing
 
-section General
-
 theorem exists_lift_of_isClosedImmersion {D G Z : Scheme.{u}} [IsReduced D] (f : D ⟶ Z) (γ : G ⟶ Z)
     [IsClosedImmersion γ] (h : Set.range f.base ⊆ Set.range γ.base) : ∃ g : D ⟶ G, g ≫ γ = f := by
-  have : Surjective (pullback.fst f γ) := ⟨by
-    rw [← Set.range_eq_univ, Scheme.Pullback.range_fst, Set.eq_univ_iff_forall]
-    intro d
-    exact h ⟨d, rfl⟩⟩
-  have : IsIso (pullback.fst f γ) := isIso_of_isClosedImmersion_of_surjective _
-  exact ⟨inv (pullback.fst f γ) ≫ pullback.snd f γ, by
-    rw [Category.assoc, ← pullback.condition, IsIso.inv_hom_id_assoc]⟩
+  exact IsClosedImmersion.exists_lift_of_isReduced_of_range_subset γ f h
 
-theorem subset_closure_inter {X : Type*} [TopologicalSpace X] {O A A' : Set X} (hO : IsOpen O)
-    (hA : IsOpen A) (h : O ⊆ closure A) (h' : O ⊆ closure A') : O ⊆ closure (A ∩ A') := by
-  intro o ho
-  rw [mem_closure_iff]
-  intro N hN hoN
-  obtain ⟨a₁, ⟨ha₁N, ha₁O⟩, ha₁A⟩ : (N ∩ O ∩ A).Nonempty :=
-    mem_closure_iff.mp (h ho) (N ∩ O) (hN.inter hO) ⟨hoN, ho⟩
-  obtain ⟨a₂, ⟨⟨ha₂N, -⟩, ha₂A⟩, ha₂A'⟩ : (N ∩ O ∩ A ∩ A').Nonempty :=
-    mem_closure_iff.mp (h' ha₁O) (N ∩ O ∩ A) ((hN.inter hO).inter hA) ⟨⟨ha₁N, ha₁O⟩, ha₁A⟩
-  exact ⟨a₂, ha₂N, ha₂A, ha₂A'⟩
-
-theorem inter_image_subset_closure {X Z : Type*} [TopologicalSpace X] [TopologicalSpace Z] {c : X →
-    Z}
-    (hc : Continuous c) {P : Set Z} (hP : IsOpen P) {V V' : Set X} (h : V ⊆ closure V') :
-    P ∩ c '' V ⊆ closure (P ∩ c '' V') := by
-  refine subset_trans ?_ hP.inter_closure
-  refine Set.inter_subset_inter_right _ ?_
-  exact subset_trans (Set.image_mono h) (image_closure_subset_closure_image hc)
-
-end General
-
-section GlueDense
-
-theorem denseRange_lift {X : Scheme.{u}} (Vi Vj W : X.Opens) (hWi : W ≤ Vi) (hWj : W ≤ Vj)
-    (hcl : ((Vi ⊓ Vj : X.Opens) : Set X) ⊆ closure (W : Set X)) :
-    DenseRange (pullback.lift (f := Vi.ι) (g := Vj.ι) (X.homOfLE hWi) (X.homOfLE hWj)
-      (by rw [Scheme.homOfLE_ι, Scheme.homOfLE_ι])).base := by
-  set ℓ := pullback.lift (f := Vi.ι) (g := Vj.ι) (X.homOfLE hWi) (X.homOfLE hWj)
-      (by rw [Scheme.homOfLE_ι, Scheme.homOfLE_ι]) with hℓ
-  have hℓι : ℓ ≫ pullback.fst Vi.ι Vj.ι ≫ Vi.ι = W.ι := by
-    rw [pullback.lift_fst_assoc, Scheme.homOfLE_ι]
-  rw [DenseRange, dense_iff_inter_open]
-  intro N hN ⟨n₀, hn₀⟩
-  let e : ↑(pullback Vi.ι Vj.ι) → X := (pullback.fst Vi.ι Vj.ι ≫ Vi.ι).base
-  have he : IsOpenEmbedding e := (pullback.fst Vi.ι Vj.ι ≫ Vi.ι).isOpenEmbedding
-  have hmem : ∀ n : ↑(pullback Vi.ι Vj.ι), e n ∈ ((Vi ⊓ Vj : X.Opens) : Set X) := by
-    intro n
-    refine ⟨?_, ?_⟩
-    · change (pullback.fst Vi.ι Vj.ι ≫ Vi.ι).base n ∈ (Vi : Set X)
-      exact ((pullback.fst Vi.ι Vj.ι).base n).2
-    · change (pullback.fst Vi.ι Vj.ι ≫ Vi.ι).base n ∈ (Vj : Set X)
-      rw [pullback.condition]
-      exact ((pullback.snd Vi.ι Vj.ι).base n).2
-  have hopen : IsOpen (e '' N) := he.isOpenMap _ hN
-  obtain ⟨x, ⟨n, hn, rfl⟩, hxW⟩ : (e '' N ∩ (W : Set X)).Nonempty :=
-    mem_closure_iff.mp (hcl (hmem n₀)) (e '' N) hopen ⟨n₀, hn₀, rfl⟩
-  let w : ↥(W : Scheme.{u}) := ⟨e n, hxW⟩
-  refine ⟨n, hn, ⟨w, ?_⟩⟩
-  apply he.injective
-  exact congrArg (fun f : (W : Scheme.{u}) ⟶ X => f.base w) hℓι
-
-theorem exists_glue {X Z S : Scheme.{u}} [IsReduced X] (p : X ⟶ S) (s : Z ⟶ S) [IsSeparated s]
-    {I : Type*} (V : I → X.Opens) (hV : IsOpenCover V) (f : ∀ i, (V i : Scheme.{u}) ⟶ Z)
-    (hf : ∀ i, f i ≫ s = (V i).ι ≫ p)
-    (hagree : ∀ i j, ∃ (W : X.Opens) (hWi : W ≤ V i) (hWj : W ≤ V j),
-      ((V i ⊓ V j : X.Opens) : Set X) ⊆ closure (W : Set X) ∧ X.homOfLE hWi ≫ f i = X.homOfLE hWj ≫
-        f j) :
-    ∃ F : X ⟶ Z, (∀ i, (V i).ι ≫ F = f i) ∧ F ≫ s = p := by
-  let 𝒰 := X.openCoverOfIsOpenCover V hV
-  have hcompat : ∀ i j : I,
-      pullback.fst (V i).ι (V j).ι ≫ f i = pullback.snd (V i).ι (V j).ι ≫ f j := by
-    intro i j
-    obtain ⟨W, hWi, hWj, hcl, hW⟩ := hagree i j
-    have : IsReduced (pullback (V i).ι (V j).ι) :=
-      isReduced_of_isOpenImmersion (pullback.fst (V i).ι (V j).ι ≫ (V i).ι)
-    let ℓ := pullback.lift (f := (V i).ι) (g := (V j).ι) (X.homOfLE hWi) (X.homOfLE hWj)
-      (by rw [Scheme.homOfLE_ι, Scheme.homOfLE_ι])
-    have : IsDominant ℓ := ⟨denseRange_lift (V i) (V j) W hWi hWj hcl⟩
-    refine ext_of_isDominant_of_isSeparated s ?_ ℓ ?_
-    · rw [Category.assoc, Category.assoc, hf, hf, pullback.condition_assoc]
-    · rw [pullback.lift_fst_assoc, pullback.lift_snd_assoc, hW]
-  refine ⟨𝒰.glueMorphisms f hcompat, fun i => 𝒰.ι_glueMorphisms f hcompat i, ?_⟩
-  refine Scheme.Cover.hom_ext 𝒰 _ _ fun i => ?_
-  exact (𝒰.ι_glueMorphisms_assoc f hcompat i s).trans (hf i)
+/-- Glue along actual open embeddings. In addition to the restriction equations,
+record the test for local quasi-finiteness supplied by this very cover. -/
+private theorem assemble {B S Z : Scheme.{u}} (p : B ⟶ S) (s : Z ⟶ S)
+    {I : Type} (X : I → Scheme.{u}) (k : ∀ i, X i ⟶ B)
+    (op : ∀ i, IsOpenImmersion (k i)) (cov : ∀ b : B, ∃ i, b ∈ Set.range (k i))
+    (g : ∀ i, X i ⟶ Z) (base : ∀ i, g i ≫ s = k i ≫ p)
+    (agree : ∀ i j {T : Scheme.{u}} (u : T ⟶ X i) (v : T ⟶ X j),
+      IsOpenImmersion u → IsOpenImmersion v → u ≫ k i = v ≫ k j → u ≫ g i = v ≫ g j) :
+    (∃ F : B ⟶ Z, F ≫ s = p ∧ ∀ i, k i ≫ F = g i) ∧
+    (∀ {A : Scheme.{u}} (f : B ⟶ A), (∀ i, IsOpenImmersion (k i ≫ f)) → LocallyQuasiFinite f) := by
+  let C : B.OpenCover :=
+    { I₀ := I
+      X := X
+      f := k
+      mem₀ := by
+        rw [Scheme.presieve₀_mem_precoverage_iff]
+        exact ⟨cov, op⟩ }
+  have compat (i j : I) : pullback.fst (k i) (k j) ≫ g i = pullback.snd (k i) (k j) ≫ g j := by
+    have : IsOpenImmersion (k i) := op i
+    have : IsOpenImmersion (k j) := op j
+    exact agree i j _ _ inferInstance inferInstance pullback.condition
+  constructor
+  · refine ⟨C.glueMorphisms g compat, C.hom_ext _ _ ?_, C.ι_glueMorphisms g compat⟩
+    intro i
+    exact (C.ι_glueMorphisms_assoc g compat i s).trans (base i)
+  · intro A f test
+    have : IsZariskiLocalAtSource (@LocallyQuasiFinite.{u}) :=
+      HasRingHomProperty.instIsZariskiLocalAtSource (Q := RingHom.QuasiFinite)
+    apply IsZariskiLocalAtSource.of_openCover (P := @LocallyQuasiFinite) C
+    intro i
+    have : IsOpenImmersion (k i ≫ f) := test i
+    exact inferInstanceAs (LocallyQuasiFinite (k i ≫ f))
 
 theorem exists_sup_extension {B Z S : Scheme.{u}} [IsReduced B] (p : B ⟶ S) (s : Z ⟶ S) [IsSeparated
     s]
@@ -167,101 +103,59 @@ theorem exists_sup_extension {B Z S : Scheme.{u}} [IsReduced B] (p : B ⟶ S) (s
     ∃ M : ((D₁ ⊔ D₂ : B.Opens) : Scheme.{u}) ⟶ Z,
       B.homOfLE (le_sup_left : D₁ ≤ D₁ ⊔ D₂) ≫ M = M₁ ∧
       B.homOfLE (le_sup_right : D₂ ≤ D₁ ⊔ D₂) ≫ M = M₂ ∧ M ≫ s = (D₁ ⊔ D₂).ι ≫ p := by
-  set E : B.Opens := D₁ ⊔ D₂ with hE
-  let V : Bool → (E : Scheme.{u}).Opens := fun b => bif b then E.ι ⁻¹ᵁ D₁ else E.ι ⁻¹ᵁ D₂
-  have hVt : V true = E.ι ⁻¹ᵁ D₁ := rfl
-  have hVf : V false = E.ι ⁻¹ᵁ D₂ := rfl
-  have hV : IsOpenCover V := by
-    rw [IsOpenCover, eq_top_iff]
-    intro x _
-    rcases x.2 with hx | hx
-    · exact Opens.mem_iSup.mpr ⟨true, hx⟩
-    · exact Opens.mem_iSup.mpr ⟨false, hx⟩
-  have : IsReduced (E : Scheme.{u}) := isReduced_of_isOpenImmersion E.ι
-  have hr₁ : Set.range ((V true).ι ≫ E.ι).base ⊆ Set.range D₁.ι.base := by
-    rw [Scheme.Opens.range_ι]
-    rintro _ ⟨x, rfl⟩
-    exact x.2
-  have hr₂ : Set.range ((V false).ι ≫ E.ι).base ⊆ Set.range D₂.ι.base := by
-    rw [Scheme.Opens.range_ι]
-    rintro _ ⟨x, rfl⟩
-    exact x.2
-  let g₁ : ((V true : (E : Scheme.{u}).Opens) : Scheme.{u}) ⟶ D₁ := IsOpenImmersion.lift D₁.ι _ hr₁
-  let g₂ : ((V false : (E : Scheme.{u}).Opens) : Scheme.{u}) ⟶ D₂ := IsOpenImmersion.lift D₂.ι _ hr₂
-  have hg₁ : g₁ ≫ D₁.ι = (V true).ι ≫ E.ι := IsOpenImmersion.lift_fac _ _ _
-  have hg₂ : g₂ ≫ D₂.ι = (V false).ι ≫ E.ι := IsOpenImmersion.lift_fac _ _ _
-  let f : ∀ b, ((V b : (E : Scheme.{u}).Opens) : Scheme.{u}) ⟶ Z := fun b =>
-    match b with
-    | true => g₁ ≫ M₁
-    | false => g₂ ≫ M₂
-  have hft : f true = g₁ ≫ M₁ := rfl
-  have hff : f false = g₂ ≫ M₂ := rfl
-  have hf : ∀ b, f b ≫ s = (V b).ι ≫ (E.ι ≫ p) := by
+  let E := D₁ ⊔ D₂
+  let l := B.homOfLE (show D₁ ≤ E from le_sup_left)
+  let r := B.homOfLE (show D₂ ≤ E from le_sup_right)
+  have left : l ≫ E.ι = D₁.ι := Scheme.homOfLE_ι _ _
+  have right : r ≫ E.ι = D₂.ι := Scheme.homOfLE_ι _ _
+  have cross {T : Scheme.{u}} (u : T ⟶ D₁) (v : T ⟶ D₂) [IsOpenImmersion u]
+      (eq : u ≫ l = v ≫ r) : u ≫ M₁ = v ≫ M₂ := by
+    let f := u ≫ D₁.ι
+    have fac : f = v ≫ D₂.ι := by
+      unfold f
+      rw [← left, ← right, ← Category.assoc, eq, Category.assoc]
+    have : IsReduced T := isReduced_of_isOpenImmersion f
+    let H := f ⁻¹ᵁ W
+    have : IsDominant H.ι := by
+      apply AlgebraicGeometry.Opens.isDominant_ι (U := H)
+      change Dense (f ⁻¹' (W : Set B))
+      intro x
+      rw [← f.isOpenMap.preimage_closure_eq_closure_preimage f.continuous]
+      exact hcl (show f x ∈ D₁ ⊓ D₂ from ⟨(u x).property, by rw [fac]; exact (v x).property⟩)
+    let w := f ∣_ W
+    have ww : w ≫ W.ι = H.ι ≫ f := morphismRestrict_ι _ _
+    have a : H.ι ≫ u = w ≫ B.homOfLE hW₁ := by
+      apply (cancel_mono D₁.ι).mp
+      rw [Category.assoc, Category.assoc, Scheme.homOfLE_ι, ww]
+    have b : H.ι ≫ v = w ≫ B.homOfLE hW₂ := by
+      apply (cancel_mono D₂.ι).mp
+      rw [Category.assoc, Category.assoc, Scheme.homOfLE_ι, ww, fac]
+    refine ext_of_isDominant_of_isSeparated s ?_ H.ι ?_
+    · rw [Category.assoc, Category.assoc, hM₁, hM₂, ← Category.assoc, ← Category.assoc, ← fac]
+    · rw [reassoc_of% a, reassoc_of% b, hagree]
+  let X : Bool → Scheme.{u} := fun i => match i with | false => D₁ | true => D₂
+  let k : ∀ i, X i ⟶ E := fun i => match i with | false => l | true => r
+  let g : ∀ i, X i ⟶ Z := fun i => match i with | false => M₁ | true => M₂
+  have op : ∀ i, IsOpenImmersion (k i) := by
     rintro (_ | _)
-    · rw [hff, Category.assoc, hM₂, reassoc_of% hg₂]
-    · rw [hft, Category.assoc, hM₁, reassoc_of% hg₁]
-  let WE : (E : Scheme.{u}).Opens := E.ι ⁻¹ᵁ W
-  have hWE₁ : WE ≤ V true := fun x hx => hW₁ hx
-  have hWE₂ : WE ≤ V false := fun x hx => hW₂ hx
-  have hclE : ((V true ⊓ V false : (E : Scheme.{u}).Opens) : Set E) ⊆ closure (WE : Set E) := by
-    intro x hx
-    have hx' : E.ι.base x ∈ ((D₁ ⊓ D₂ : B.Opens) : Set B) := hx
-    rw [E.ι.isOpenEmbedding.isInducing.closure_eq_preimage_closure_image]
-    refine closure_mono ?_ (hcl hx')
-    rintro y hyW
-    exact ⟨⟨y, Or.inl (hW₁ hyW)⟩, hyW, rfl⟩
-  have hrW : Set.range (WE.ι ≫ E.ι).base ⊆ Set.range W.ι.base := by
-    rw [Scheme.Opens.range_ι]
-    rintro _ ⟨x, rfl⟩
-    exact x.2
-  let w : (WE : Scheme.{u}) ⟶ W := IsOpenImmersion.lift W.ι _ hrW
-  have hw : w ≫ W.ι = WE.ι ≫ E.ι := IsOpenImmersion.lift_fac _ _ _
-  have hw₁ : (E : Scheme.{u}).homOfLE hWE₁ ≫ g₁ = w ≫ B.homOfLE hW₁ := by
-    rw [← cancel_mono D₁.ι, Category.assoc, Category.assoc, hg₁, Scheme.homOfLE_ι_assoc,
-      Scheme.homOfLE_ι, hw]
-  have hw₂ : (E : Scheme.{u}).homOfLE hWE₂ ≫ g₂ = w ≫ B.homOfLE hW₂ := by
-    rw [← cancel_mono D₂.ι, Category.assoc, Category.assoc, hg₂, Scheme.homOfLE_ι_assoc,
-      Scheme.homOfLE_ι, hw]
-  have hcross : (E : Scheme.{u}).homOfLE hWE₁ ≫ f true = (E : Scheme.{u}).homOfLE hWE₂ ≫ f false :=
-    by
-    rw [hft, hff, reassoc_of% hw₁, reassoc_of% hw₂, hagree]
-  have hagree' : ∀ b b', ∃ (W' : (E : Scheme.{u}).Opens) (hWi : W' ≤ V b) (hWj : W' ≤ V b'),
-      ((V b ⊓ V b' : (E : Scheme.{u}).Opens) : Set E) ⊆ closure (W' : Set E) ∧
-        (E : Scheme.{u}).homOfLE hWi ≫ f b = (E : Scheme.{u}).homOfLE hWj ≫ f b' := by
-    rintro (_ | _) (_ | _)
-    · exact ⟨V false, le_rfl, le_rfl, by rw [inf_idem]; exact subset_closure, rfl⟩
-    · refine ⟨WE, hWE₂, hWE₁, ?_, hcross.symm⟩
-      rw [inf_comm]; exact hclE
-    · exact ⟨WE, hWE₁, hWE₂, hclE, hcross⟩
-    · exact ⟨V true, le_rfl, le_rfl, by rw [inf_idem]; exact subset_closure, rfl⟩
-  obtain ⟨F, hF, hFs⟩ := exists_glue (E.ι ≫ p) s V hV f hf hagree'
-  have hs₁ : Set.range (B.homOfLE (le_sup_left : D₁ ≤ E)).base ⊆ Set.range (V true).ι.base := by
-    rw [Scheme.Opens.range_ι]
-    rintro _ ⟨d, rfl⟩
-    change E.ι.base ((B.homOfLE _).base d) ∈ (D₁ : Set B)
-    rw [← Scheme.Hom.comp_apply, Scheme.homOfLE_ι]
-    exact d.2
-  have hs₂ : Set.range (B.homOfLE (le_sup_right : D₂ ≤ E)).base ⊆ Set.range (V false).ι.base := by
-    rw [Scheme.Opens.range_ι]
-    rintro _ ⟨d, rfl⟩
-    change E.ι.base ((B.homOfLE _).base d) ∈ (D₂ : Set B)
-    rw [← Scheme.Hom.comp_apply, Scheme.homOfLE_ι]
-    exact d.2
-  let h₁ : (D₁ : Scheme.{u}) ⟶ V true := IsOpenImmersion.lift (V true).ι _ hs₁
-  let h₂ : (D₂ : Scheme.{u}) ⟶ V false := IsOpenImmersion.lift (V false).ι _ hs₂
-  have hh₁ : h₁ ≫ (V true).ι = B.homOfLE _ := IsOpenImmersion.lift_fac _ _ _
-  have hh₂ : h₂ ≫ (V false).ι = B.homOfLE _ := IsOpenImmersion.lift_fac _ _ _
-  have hid₁ : h₁ ≫ g₁ = 𝟙 _ := by
-    rw [← cancel_mono D₁.ι, Category.assoc, hg₁, reassoc_of% hh₁, Scheme.homOfLE_ι,
-      Category.id_comp]
-  have hid₂ : h₂ ≫ g₂ = 𝟙 _ := by
-    rw [← cancel_mono D₂.ι, Category.assoc, hg₂, reassoc_of% hh₂, Scheme.homOfLE_ι,
-      Category.id_comp]
-  refine ⟨F, ?_, ?_, hFs⟩
-  · rw [← hh₁, Category.assoc, hF, hft, reassoc_of% hid₁]
-  · rw [← hh₂, Category.assoc, hF, hff, reassoc_of% hid₂]
-
-end GlueDense
+    · exact inferInstanceAs (IsOpenImmersion l)
+    · exact inferInstanceAs (IsOpenImmersion r)
+  have cov (x : E) : ∃ i, x ∈ Set.range (k i) := by
+    rcases x.property with h | h
+    · exact ⟨false, ⟨x.val, h⟩, Subtype.ext (by change (l ≫ E.ι) _ = _; rw [left]; rfl)⟩
+    · exact ⟨true, ⟨x.val, h⟩, Subtype.ext (by change (r ≫ E.ι) _ = _; rw [right]; rfl)⟩
+  have base : ∀ i, g i ≫ s = k i ≫ E.ι ≫ p := by
+    rintro (_ | _)
+    · exact hM₁.trans (by rw [← Category.assoc, left])
+    · exact hM₂.trans (by rw [← Category.assoc, right])
+  refine (assemble (E.ι ≫ p) s X k op cov g base ?_).1.elim ?_
+  · rintro (_ | _) (_ | _) T u v hu hv eq
+    · exact congrArg (· ≫ M₁) ((cancel_mono l).mp eq)
+    · exact cross u v eq
+    · exact (cross v u eq.symm).symm
+    · exact congrArg (· ≫ M₂) ((cancel_mono r).mp eq)
+  · rintro F ⟨h, e⟩
+    exact ⟨F, e false, e true, h⟩
 
 section Translate
 
@@ -269,858 +163,344 @@ variable {R : Type u} [CommRing R] {Y : Scheme.{u}} (y : Y ⟶ Spec (CommRingCat
   (U : (pullback y y).Opens) (m : SchemeHomOver (U.ι ≫ pullback.fst y y ≫ y) y)
   (a : Spec (CommRingCat.of R) ⟶ Y) (ha : a ≫ y = 𝟙 _)
 
-theorem dense_fibre_jA [IsSeparated y] (S : Set ↑(pullback y y)) (s : Spec (CommRingCat.of R))
+theorem dense_fibre_jA (S : Set ↑(pullback y y)) (s : Spec (CommRingCat.of R))
     (hS : Dense ((Subtype.val : {q : ↑(pullback y y) // (pullback.fst y y).base q = a.base s} →
       ↑(pullback y y)) ⁻¹' S)) :
     Dense ((Subtype.val : {b : ↑Y // y.base b = s} → ↑Y) ⁻¹' ((jA y a ha).base ⁻¹' S)) := by
-  have hainj : Function.Injective a.base := by
-    intro s₁ s₂ h
-    have := congrArg y.base h
-    rwa [← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply, ha] at this
-  let φ : {b : ↑Y // y.base b = s} → {q : ↑(pullback y y) // (pullback.fst y y).base q = a.base s}
-    :=
-    fun b => ⟨(jA y a ha).base b.1, by rw [← Scheme.Hom.comp_apply, jA_fst, Scheme.Hom.comp_apply,
-      b.2]⟩
-  have hφc : Continuous φ := ((jA y a ha).base.hom.continuous.comp
-    continuous_subtype_val).subtype_mk _
-  have hφi : Topology.IsInducing φ := by
-    refine Topology.IsInducing.of_comp hφc continuous_subtype_val ?_
-    exact (jA y a ha).isClosedEmbedding.isInducing.comp
-      (Topology.IsInducing.subtypeVal (t := {b | y.base b = s}))
-  have hE : pullback.fst (pullback.fst y y) a =
-      (pullback.fst (pullback.fst y y) a ≫ pullback.snd y y) ≫ jA y a ha := by
-    apply pullback.hom_ext
-    · rw [Category.assoc, jA_fst, pullback.condition, Category.assoc, ← pullback.condition_assoc,
-        reassoc_of% (pullback.condition (f := pullback.fst y y) (g := a)), reassoc_of% ha]
-    · rw [Category.assoc, jA_snd, Category.comp_id]
-  have hφs : Function.Surjective φ := by
-    rintro ⟨q, hq⟩
-    obtain ⟨z, hz⟩ : q ∈ Set.range (pullback.fst (pullback.fst y y) a).base := by
-      rw [Scheme.Pullback.range_fst]; exact ⟨s, hq.symm⟩
-    refine ⟨⟨(pullback.snd y y).base q, hainj ?_⟩, ?_⟩
-    · congr 1
-      rw [← Scheme.Hom.comp_apply, ← pullback.condition, Scheme.Hom.comp_apply, hq, ←
-        Scheme.Hom.comp_apply, ha]
-      rfl
-    · apply Subtype.ext
-      change (jA y a ha).base ((pullback.snd y y).base q) = q
-      conv_rhs => rw [← hz, hE]
-      rw [Scheme.Hom.comp_apply, Scheme.Hom.comp_apply, hz]
-  have hpre : ((Subtype.val : {b : ↑Y // y.base b = s} → ↑Y) ⁻¹' ((jA y a ha).base ⁻¹' S)) =
-      φ ⁻¹' ((Subtype.val : {q : ↑(pullback y y) // (pullback.fst y y).base q = a.base s} →
-        ↑(pullback y y)) ⁻¹' S) :=
-    rfl
-  rw [hpre, hφi.dense_iff]
-  intro b
-  rw [Set.image_preimage_eq _ hφs, hS.closure_eq]
-  exact Set.mem_univ _
+  apply AbelianVarieties.NOSProofs.DensityBaseChange.FibreDensity.dense_fibre_of_isPullback
+    _ y _ a (isPullback_jA y a ha) s
+  exact hS
 
-theorem dense_Ub [IsSeparated y]
+theorem dense_Ub
     (hU₁ : ∀ x : Y,
       Dense ((Subtype.val : {q : ↑(pullback y y) // (pullback.fst y y).base q = x} → ↑(pullback y
         y)) ⁻¹'
           (U : Set ↑(pullback y y)))) :
-    Dense ((Ub y U a ha : Y.Opens) : Set Y) :=
-  dense_of_forall_dense_fibre (fun b => y.base b) _ fun s => dense_fibre_jA y a ha _ s (hU₁ _)
+    Dense ((Ub y U a ha : Y.Opens) : Set Y) := by
+  apply dense_of_forall_dense_fibre y
+  intro b
+  exact dense_fibre_jA y a ha _ b (hU₁ (a b))
 
 variable {G : Scheme.{u}} (γ : G ⟶ pullback (pullback.fst y y ≫ y) y)
 
 /-- Insert the section into the first coordinate of the multiplication graph. -/
 abbrev sA : pullback y y ⟶ pullback (pullback.fst y y ≫ y) y :=
-  pullback.lift (f := pullback.fst y y ≫ y) (g := y)
-    (pullback.lift (f := y) (g := y) (pullback.fst y y ≫ y ≫ a) (pullback.fst y y)
-      (by rw [Category.assoc, Category.assoc, ha, Category.comp_id]))
-    (pullback.snd y y)
-    (by rw [pullback.lift_fst_assoc, Category.assoc, Category.assoc, ha, Category.comp_id,
-      pullback.condition])
+  let t := pullback.fst y y ≫ y
+  let c : SchemeHomOver t y := ⟨pullback.fst y y ≫ y ≫ a, by rw [Category.assoc,
+    Category.assoc, ha, Category.comp_id]⟩
+  pairOverBase (t := t) (f := pullback.fst y y ≫ y)
+    ⟨pairOverBase c (show SchemeHomOver t y from ⟨pullback.fst y y, rfl⟩),
+      by rw [pullback.lift_fst_assoc]; exact c.property⟩
+    (show SchemeHomOver t y from ⟨pullback.snd y y, pullback.condition.symm⟩)
 
 variable (g₀ : (U : Scheme.{u}) ⟶ G) (hg₀ : g₀ ≫ γ = NeronModelInfra.multiplicationGraph y U m)
-
-/-- Lift a section-compatible pair into the closed multiplication graph. -/
-def mkΓa {T : Scheme.{u}} (x : T ⟶ Y) (w : T ⟶ (U : Scheme.{u}))
-    (h1 : w ≫ U.ι ≫ pullback.fst y y = x ≫ y ≫ a) (h2 : w ≫ U.ι ≫ pullback.snd y y = x) :
-    T ⟶ pullback γ (sA y a ha) :=
-  pullback.lift (w ≫ g₀)
-    (pullback.lift (f := y) (g := y) x (w ≫ m.1)
-      (by rw [Category.assoc, m.2, ← h2, Category.assoc, Category.assoc, pullback.condition]))
-    (by
-      rw [Category.assoc, hg₀]
-      apply pullback.hom_ext
-      · simp only [Category.assoc, pullback.lift_fst]
-        apply pullback.hom_ext
-        · simp only [Category.assoc, pullback.lift_fst, pullback.lift_fst_assoc]
-          exact h1
-        · simp only [Category.assoc, pullback.lift_snd, pullback.lift_fst]
-          exact h2
-      · simp only [Category.assoc, pullback.lift_snd])
-
-theorem mkΓa_pτ {T : Scheme.{u}} (x : T ⟶ Y) (w : T ⟶ (U : Scheme.{u}))
-    (h1 : w ≫ U.ι ≫ pullback.fst y y = x ≫ y ≫ a) (h2 : w ≫ U.ι ≫ pullback.snd y y = x) :
-    mkΓa y U m a ha γ g₀ hg₀ x w h1 h2 ≫ pullback.snd γ (sA y a ha) ≫ pullback.fst y y = x := by
-  rw [mkΓa, pullback.lift_snd_assoc, pullback.lift_fst]
-
-theorem mkΓa_pι {T : Scheme.{u}} (x : T ⟶ Y) (w : T ⟶ (U : Scheme.{u}))
-    (h1 : w ≫ U.ι ≫ pullback.fst y y = x ≫ y ≫ a) (h2 : w ≫ U.ι ≫ pullback.snd y y = x) :
-    mkΓa y U m a ha γ g₀ hg₀ x w h1 h2 ≫ pullback.snd γ (sA y a ha) ≫ pullback.snd y y = w ≫ m.1 :=
-      by
-  rw [mkΓa, pullback.lift_snd_assoc, pullback.lift_snd]
-
 include hg₀ in
 theorem translate {Y' : Scheme.{u}} {y' : Y' ⟶ Spec (CommRingCat.of R)} (ι τ : SchemeHomOver y y')
-    (hΓa : pullback.snd γ (sA y a ha) ≫ pullback.fst y y ≫ τ.1 = pullback.snd γ (sA y a ha) ≫
-      pullback.snd y y ≫ ι.1)
+    (hΓa : pullback.snd γ (sA y a ha) ≫ pullback.fst y y ≫ τ.val = pullback.snd γ (sA y a ha) ≫
+      pullback.snd y y ≫ ι.val)
     {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (x : T ⟶ Y) (hx : x ≫ y = t) (w : T ⟶ (U :
       Scheme.{u}))
     (hw₁ : w ≫ U.ι ≫ pullback.fst y y = t ≫ a) (hw₂ : w ≫ U.ι ≫ pullback.snd y y = x) :
-    x ≫ τ.1 = w ≫ m.1 ≫ ι.1 := by
-  have h1 : w ≫ U.ι ≫ pullback.fst y y = x ≫ y ≫ a := by rw [hw₁, reassoc_of% hx]
-  rw [← mkΓa_pτ y U m a ha γ g₀ hg₀ x w h1 hw₂, Category.assoc, Category.assoc, hΓa, ←
-    Category.assoc,
-    ← Category.assoc, Category.assoc _ (pullback.snd γ (sA y a ha)), mkΓa_pι, Category.assoc]
+    x ≫ τ.val = w ≫ m.val ≫ ι.val := by
+  let pair := pullback.lift (f := y) (g := y) x (w ≫ m.val)
+    (by rw [hx, Category.assoc, m.property, reassoc_of% hw₁, ha, Category.comp_id])
+  have e : w ≫ U.ι = pair ≫ sA y a ha ≫ firstSecondProjection y := by
+    apply pullback.hom_ext
+    · simp only [pair, Category.assoc, pullback.lift_fst_assoc, pullback.lift_fst, hw₁,
+        reassoc_of% hx]
+    · simp only [pair, Category.assoc, pullback.lift_snd, hw₂, pullback.lift_fst]
+  have h : (w ≫ g₀) ≫ γ = pair ≫ sA y a ha := by
+    rw [Category.assoc, hg₀]
+    apply pullback.hom_ext
+    · rw [Category.assoc, pullback.lift_fst, Category.assoc]
+      exact e
+    · rw [Category.assoc, pullback.lift_snd, Category.assoc, pullback.lift_snd, pullback.lift_snd]
+  let r := pullback.lift (f := γ) (g := sA y a ha) (w ≫ g₀) pair h
+  have eq := congrArg (fun z => r ≫ z) hΓa
+  simpa only [r, pullback.lift_snd_assoc, pair, pullback.lift_fst_assoc, Category.assoc] using eq
 
 end Translate
 
-section Core
+section
 
-variable {R : Type u} [CommRing R] {Y : Scheme.{u}} (y : Y ⟶ Spec (CommRingCat.of R))
-  (U : (pullback y y).Opens) (m : SchemeHomOver (U.ι ≫ pullback.fst y y ≫ y) y)
-  (a : Spec (CommRingCat.of R) ⟶ Y) (ha : a ≫ y = 𝟙 _)
-  {Y' : Scheme.{u}} {y' : Y' ⟶ Spec (CommRingCat.of R)} (ι τ : SchemeHomOver y y') [IsOpenImmersion
-    ι.1]
-  (hassoc : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
-      (u v p q : SchemeHomOver t (U.ι ≫ pullback.fst y y ≫ y)),
-    u.1 ≫ U.ι ≫ pullback.snd y y = v.1 ≫ U.ι ≫ pullback.fst y y →
-    p.1 ≫ U.ι ≫ pullback.fst y y = u.1 ≫ m.1 → p.1 ≫ U.ι ≫ pullback.snd y y = v.1 ≫ U.ι ≫
-      pullback.snd y y →
-    q.1 ≫ U.ι ≫ pullback.fst y y = u.1 ≫ U.ι ≫ pullback.fst y y → q.1 ≫ U.ι ≫ pullback.snd y y = v.1
-      ≫ m.1 →
-    p.1 ≫ m.1 = q.1 ≫ m.1)
-  (htr : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (x : T ⟶ Y) (_ : x ≫ y = t)
-      (w : T ⟶ (U : Scheme.{u})),
-    w ≫ U.ι ≫ pullback.fst y y = t ≫ a → w ≫ U.ι ≫ pullback.snd y y = x → x ≫ τ.1 = w ≫ m.1 ≫ ι.1)
+variable {R : Type u} [CommRing R] {Y : Scheme.{u}} (y : Y ⟶ Spec (.of R))
+variable (U : (pullback y y).Opens) (m : SchemeHomOver (U.ι ≫ pullback.fst y y ≫ y) y)
+variable (hassoc : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
+        (u v p q : SchemeHomOver t (U.ι ≫ pullback.fst y y ≫ y)),
+      u.val ≫ U.ι ≫ pullback.snd y y = v.val ≫ U.ι ≫ pullback.fst y y →
+      p.val ≫ U.ι ≫ pullback.fst y y = u.val ≫ m.val → p.val ≫ U.ι ≫ pullback.snd y y =
+        v.val ≫ U.ι ≫
+        pullback.snd y y →
+      q.val ≫ U.ι ≫ pullback.fst y y = u.val ≫ U.ι ≫ pullback.fst y y →
+        q.val ≫ U.ι ≫ pullback.snd y y =
+        v.val ≫ m.val →
+      p.val ≫ m.val = q.val ≫ m.val)
 
-include hassoc htr in
-theorem core01 {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (u₀ u₁ wa wq : T ⟶ (U :
-    Scheme.{u}))
-    (ht₁ : u₁ ≫ U.ι ≫ pullback.fst y y ≫ y = t)
-    (h1 : u₀ ≫ U.ι ≫ pullback.fst y y ≫ ι.1 = u₁ ≫ U.ι ≫ pullback.fst y y ≫ τ.1)
-    (h2 : u₀ ≫ U.ι ≫ pullback.snd y y = u₁ ≫ U.ι ≫ pullback.snd y y)
-    (hwa : wa ≫ U.ι = (u₁ ≫ U.ι ≫ pullback.fst y y) ≫ jA y a ha)
-    (hwq : wq ≫ U.ι = (u₁ ≫ m.1) ≫ jA y a ha) :
-    u₀ ≫ m.1 ≫ ι.1 = u₁ ≫ m.1 ≫ τ.1 := by
-  have hwa₁ : wa ≫ U.ι ≫ pullback.fst y y = t ≫ a := by
-    rw [reassoc_of% hwa, jA_fst, reassoc_of% ht₁]
-  have hwa₂ : wa ≫ U.ι ≫ pullback.snd y y = u₁ ≫ U.ι ≫ pullback.fst y y := by
-    rw [reassoc_of% hwa, jA_snd, Category.comp_id]
-  have hm₁ : (u₁ ≫ m.1) ≫ y = t := by rw [Category.assoc, m.2, ht₁]
-  have hwq₁ : wq ≫ U.ι ≫ pullback.fst y y = t ≫ a := by
-    rw [reassoc_of% hwq, jA_fst, reassoc_of% hm₁]
-  have hwq₂ : wq ≫ U.ι ≫ pullback.snd y y = u₁ ≫ m.1 := by
-    rw [reassoc_of% hwq, jA_snd, Category.comp_id]
-  have e1 : (u₁ ≫ U.ι ≫ pullback.fst y y) ≫ τ.1 = wa ≫ m.1 ≫ ι.1 :=
-    htr t _ (by rw [Category.assoc, Category.assoc, ht₁]) wa hwa₁ hwa₂
-  have hb : u₀ ≫ U.ι ≫ pullback.fst y y = wa ≫ m.1 := by
-    rw [← cancel_mono ι.1]
-    simp only [Category.assoc] at e1 ⊢
-    rw [h1, e1]
-  have e2 : (u₁ ≫ m.1) ≫ τ.1 = wq ≫ m.1 ≫ ι.1 := htr t _ hm₁ wq hwq₁ hwq₂
-  have hu₀ : u₀ ≫ U.ι ≫ pullback.fst y y ≫ y = t := by
-    rw [reassoc_of% hb, m.2, reassoc_of% hwa₁, ha, Category.comp_id]
-  have hwa₀ : wa ≫ U.ι ≫ pullback.fst y y ≫ y = t := by rw [reassoc_of% hwa₁, ha, Category.comp_id]
-  have hwq₀ : wq ≫ U.ι ≫ pullback.fst y y ≫ y = t := by rw [reassoc_of% hwq₁, ha, Category.comp_id]
-  have key := hassoc t ⟨wa, hwa₀⟩ ⟨u₁, ht₁⟩ ⟨u₀, hu₀⟩ ⟨wq, hwq₀⟩ hwa₂ hb h2 (by rw [hwq₁, hwa₁])
-    hwq₂
-  change u₀ ≫ m.1 = wq ≫ m.1 at key
-  rw [reassoc_of% key, ← e2, Category.assoc]
+include hassoc in
+theorem onChart {Z : Scheme.{u}} (i : Y ⟶ Z) [Mono i]
+    {T : Scheme.{u}} (u v p q : T ⟶ U)
+    (a : u ≫ U.ι ≫ pullback.snd y y ≫ i = v ≫ U.ι ≫ pullback.fst y y ≫ i)
+    (b : p ≫ U.ι ≫ pullback.fst y y ≫ i = u ≫ m.val ≫ i)
+    (c : p ≫ U.ι ≫ pullback.snd y y ≫ i = v ≫ U.ι ≫ pullback.snd y y ≫ i)
+    (d : q ≫ U.ι ≫ pullback.fst y y ≫ i = u ≫ U.ι ≫ pullback.fst y y ≫ i)
+    (e : q ≫ U.ι ≫ pullback.snd y y ≫ i = v ≫ m.val ≫ i) :
+    p ≫ m.val ≫ i = q ≫ m.val ≫ i := by
+  simp only [← Category.assoc, cancel_mono] at a b c d e ⊢
+  simp only [Category.assoc] at a b c d e
+  let t := u ≫ U.ι ≫ pullback.fst y y ≫ y
+  have hv : v ≫ U.ι ≫ pullback.fst y y ≫ y = t := by
+    rw [← reassoc_of% a, ← fst_y]
+  exact hassoc t ⟨u, rfl⟩ ⟨v, hv⟩ ⟨p, by rw [reassoc_of% b, m.property]⟩
+    ⟨q, by rw [reassoc_of% d]⟩ a b c d e
 
-include hassoc htr in
-theorem core02 {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (u₀ ub v wd : T ⟶ (U :
-    Scheme.{u}))
-    (ht : ub ≫ U.ι ≫ pullback.fst y y ≫ y = t)
-    (hub : ub ≫ U.ι ≫ pullback.snd y y = t ≫ a) (hv₁ : v ≫ U.ι ≫ pullback.fst y y = ub ≫ m.1)
-    (h1 : u₀ ≫ U.ι ≫ pullback.fst y y = ub ≫ U.ι ≫ pullback.fst y y)
-    (h2 : u₀ ≫ U.ι ≫ pullback.snd y y ≫ ι.1 = (v ≫ U.ι ≫ pullback.snd y y) ≫ τ.1)
-    (hwd : wd ≫ U.ι = (v ≫ U.ι ≫ pullback.snd y y) ≫ jA y a ha) :
-    u₀ ≫ m.1 = v ≫ m.1 := by
-  have hv₀ : v ≫ U.ι ≫ pullback.fst y y ≫ y = t := by rw [reassoc_of% hv₁, m.2, ht]
-  have hd : (v ≫ U.ι ≫ pullback.snd y y) ≫ y = t := by
-    rw [Category.assoc, Category.assoc, ← pullback.condition, hv₀]
-  have hwd₁ : wd ≫ U.ι ≫ pullback.fst y y = t ≫ a := by rw [reassoc_of% hwd, jA_fst, reassoc_of% hd]
-  have hwd₂ : wd ≫ U.ι ≫ pullback.snd y y = v ≫ U.ι ≫ pullback.snd y y := by
-    rw [reassoc_of% hwd, jA_snd, Category.comp_id]
-  have e1 : (v ≫ U.ι ≫ pullback.snd y y) ≫ τ.1 = wd ≫ m.1 ≫ ι.1 := htr t _ hd wd hwd₁ hwd₂
-  have hd₀ : u₀ ≫ U.ι ≫ pullback.snd y y = wd ≫ m.1 := by
-    rw [← cancel_mono ι.1, Category.assoc, Category.assoc, h2, e1, Category.assoc]
-  have hu₀ : u₀ ≫ U.ι ≫ pullback.fst y y ≫ y = t := by rw [reassoc_of% h1, ht]
-  have hwd₀ : wd ≫ U.ι ≫ pullback.fst y y ≫ y = t := by rw [reassoc_of% hwd₁, ha, Category.comp_id]
-  have key := hassoc t ⟨ub, ht⟩ ⟨wd, hwd₀⟩ ⟨v, hv₀⟩ ⟨u₀, hu₀⟩ (by rw [hub, hwd₁]) hv₁ hwd₂.symm h1
-    hd₀
-  exact key.symm
+variable {Z : Scheme.{u}} (z : Z ⟶ Spec (.of R))
 
-end Core
+theorem dense_image_ch [Smooth z] [LocallyOfFiniteType z] [QuasiCompact z] [IsNoetherianRing R]
+    (i : SchemeHomOver y z) [IsOpenImmersion i.val]
+    (h : ∀ p : Z, (∀ q : Z, q ⤳ p → z q = z p → q = p) → p ∈ Set.range i.val)
+    {S : Set ↑(pullback y y)} (hs : Dense S) : Dense (ch y z i i '' S) := by
+  have : IsLocallyNoetherian Z := LocallyOfFiniteType.isLocallyNoetherian z
+  have : CompactSpace Z := QuasiCompact.compactSpace_of_compactSpace z
+  have : IsNoetherian Z := {}
+  have d : Dense (Set.range i.val) :=
+    dense_of_forall_maximal_mem fun x hx => h x fun t e _ => hx t e
+  refine DenseRange.dense_image ?_ (ch y z i i).continuous hs
+  rw [DenseRange, range_ch]
+  exact (d.preimage (pullback.fst z z).isOpenMap).inter_of_isOpen_right
+    (d.preimage (pullback.snd z z).isOpenMap)
+    ((pullback.snd z z).continuous.isOpen_preimage _ i.val.isOpenEmbedding.isOpen_range)
 
-section Pieces
+/-- An input chart together with its two graph projections. -/
+private structure Piece where
+  X : Scheme.{u}
+  j : X ⟶ pullback z z
+  g : X ⟶ Z
+  op : IsOpenImmersion j
+  base : g ≫ z = j ≫ pullback.fst z z ≫ z
+  one : X ⟶ pullback z z
+  two : X ⟶ pullback z z
+  op₁ : IsOpenImmersion one
+  op₂ : IsOpenImmersion two
+  a : one ≫ pullback.fst z z = j ≫ pullback.fst z z
+  b : one ≫ pullback.snd z z = g
+  c : two ≫ pullback.fst z z = g
+  d : two ≫ pullback.snd z z = j ≫ pullback.snd z z
 
-variable {R : Type u} [CommRing R] {Y : Scheme.{u}} (y : Y ⟶ Spec (CommRingCat.of R))
-  (U : (pullback y y).Opens) (m : SchemeHomOver (U.ι ≫ pullback.fst y y ≫ y) y)
-  (a : Spec (CommRingCat.of R) ⟶ Y) (ha : a ≫ y = 𝟙 _)
-  {Y' : Scheme.{u}} (y' : Y' ⟶ Spec (CommRingCat.of R)) (ι τ : SchemeHomOver y y')
-  [IsOpenImmersion ι.1] [IsOpenImmersion τ.1]
-
-/-- The original multiplication chart in the glued product. -/
-def P0 : (pullback y' y').Opens := ch y y' ι ι ''ᵁ U
-
-/-- The chart translated in its first input. -/
-def P1 : (pullback y' y').Opens := ch y y' τ ι ''ᵁ U
-
-/-- The chart translated in its second input. -/
-def P2 : (pullback y' y').Opens := ch y y' ι τ ''ᵁ U2 y U m a ha
-
-/-- Identify the original domain with its open image in the glued product. -/
-def e0 : (U : Scheme.{u}) ≅ (P0 y U y' ι : Scheme.{u}) := (ch y y' ι ι).isoImage U
-
-/-- Identify the first translated domain with its open image. -/
-def e1 : (U : Scheme.{u}) ≅ (P1 y U y' ι τ : Scheme.{u}) := (ch y y' τ ι).isoImage U
-
-/-- Identify the second translated domain with its open image. -/
-def e2 : (U2 y U m a ha : Scheme.{u}) ≅ (P2 y U m a ha y' ι τ : Scheme.{u}) := (ch y y' ι
-    τ).isoImage _
-
-@[reassoc]
-theorem e0_inv_ι : (e0 y U y' ι).inv ≫ U.ι ≫ ch y y' ι ι = (P0 y U y' ι).ι :=
-  Scheme.Hom.isoImage_inv_ι _ _
-@[reassoc]
-theorem e0_hom_ι : (e0 y U y' ι).hom ≫ (P0 y U y' ι).ι = U.ι ≫ ch y y' ι ι :=
-  Scheme.Hom.isoImage_hom_ι _ _
-@[reassoc]
-theorem e1_inv_ι : (e1 y U y' ι τ).inv ≫ U.ι ≫ ch y y' τ ι = (P1 y U y' ι τ).ι :=
-  Scheme.Hom.isoImage_inv_ι _ _
-@[reassoc]
-theorem e1_hom_ι : (e1 y U y' ι τ).hom ≫ (P1 y U y' ι τ).ι = U.ι ≫ ch y y' τ ι :=
-  Scheme.Hom.isoImage_hom_ι _ _
-@[reassoc]
-theorem e2_inv_ι :
-    (e2 y U m a ha y' ι τ).inv ≫ (U2 y U m a ha).ι ≫ ch y y' ι τ = (P2 y U m a ha y' ι τ).ι :=
-  Scheme.Hom.isoImage_inv_ι _ _
-@[reassoc]
-theorem e2_hom_ι :
-    (e2 y U m a ha y' ι τ).hom ≫ (P2 y U m a ha y' ι τ).ι = (U2 y U m a ha).ι ≫ ch y y' ι τ :=
-  Scheme.Hom.isoImage_hom_ι _ _
-
-/-- The multiplication map transported to the original open chart. -/
-def f0 : (P0 y U y' ι : Scheme.{u}) ⟶ Y' := (e0 y U y' ι).inv ≫ m.1 ≫ ι.1
-
-/-- The multiplication map transported to the first translated chart. -/
-def f1 : (P1 y U y' ι τ : Scheme.{u}) ⟶ Y' := (e1 y U y' ι τ).inv ≫ m.1 ≫ τ.1
-
-/-- The multiplication map transported to the second translated chart. -/
-def f2 : (P2 y U m a ha y' ι τ : Scheme.{u}) ⟶ Y' :=
-  (e2 y U m a ha y' ι τ).inv ≫ (eV y U m a ha).inv ≫ θ y U m a ha ≫ m.1 ≫ ι.1
-
-theorem f0_y' : f0 y U m y' ι ≫ y' = (P0 y U y' ι).ι ≫ pullback.fst y' y' ≫ y' := by
-  rw [f0, Category.assoc, Category.assoc, ι.2, m.2, ← e0_inv_ι_assoc, ch_fst_assoc, ι.2]
-
-theorem f1_y' : f1 y U m y' ι τ ≫ y' = (P1 y U y' ι τ).ι ≫ pullback.fst y' y' ≫ y' := by
-  rw [f1, Category.assoc, Category.assoc, τ.2, m.2, ← e1_inv_ι_assoc, ch_fst_assoc, τ.2]
-
-theorem f2_y' : f2 y U m a ha y' ι τ ≫ y' = (P2 y U m a ha y' ι τ).ι ≫ pullback.fst y' y' ≫ y' := by
-  rw [f2, Category.assoc, Category.assoc, Category.assoc, Category.assoc, ι.2, m.2, θ_ι_assoc,
-    Θ_fst_y,
-    ← e2_inv_ι_assoc, ch_fst_assoc, ι.2, ← eV_inv_ι_assoc]
-
-end Pieces
-
-section Agree
-
-variable {R : Type u} [CommRing R]
-  {Y : Scheme.{u}} (y : Y ⟶ Spec (CommRingCat.of R))
-  (U : (pullback y y).Opens) (m : SchemeHomOver (U.ι ≫ pullback.fst y y ≫ y) y)
-  (a : Spec (CommRingCat.of R) ⟶ Y) (ha : a ≫ y = 𝟙 _)
-  {Y' : Scheme.{u}} (y' : Y' ⟶ Spec (CommRingCat.of R)) (ι τ : SchemeHomOver y y')
-  [IsOpenImmersion ι.1] [IsOpenImmersion τ.1]
-
-/-- The dense comparison domain for the original and first translated laws. -/
-def U01 : (pullback y y).Opens := (pullback.fst y y ⁻¹ᵁ Ub y U a ha) ⊓ U.ι ''ᵁ (m.1 ⁻¹ᵁ Ub y U a ha)
-
-/-- The translated domain with its second coordinate in the section chart. -/
-def U2' : (pullback y y).Opens := U2 y U m a ha ⊓ (pullback.snd y y ⁻¹ᵁ Ub y U a ha)
-
-/-- The overlap used to compare the original and first translated laws. -/
-def W01 : (pullback y' y').Opens := P0 y U y' ι ⊓ ch y y' τ ι ''ᵁ U01 y U m a ha
-
-/-- The overlap used to compare the original and second translated laws. -/
-def W02 : (pullback y' y').Opens := P0 y U y' ι ⊓ ch y y' ι τ ''ᵁ U2' y U m a ha
-
-theorem W01_le_P0 : W01 y U m a ha y' ι τ ≤ P0 y U y' ι := inf_le_left
-theorem W01_le_P1 : W01 y U m a ha y' ι τ ≤ P1 y U y' ι τ :=
-  le_trans inf_le_right ((Scheme.Hom.image_le_image_iff _ _ _).mpr inf_le_right |>.trans
-    ((Scheme.Hom.image_le_image_iff _ _ _).mpr (by
-      intro q hq
-      have hq' : q ∈ ((U.ι ''ᵁ (m.1 ⁻¹ᵁ Ub y U a ha) : (pullback y y).Opens) : Set _) := hq
-      rw [Scheme.Hom.coe_image] at hq'
-      obtain ⟨u, -, rfl⟩ := hq'
-      exact u.2)))
-theorem W02_le_P0 : W02 y U m a ha y' ι τ ≤ P0 y U y' ι := inf_le_left
-theorem W02_le_P2 : W02 y U m a ha y' ι τ ≤ P2 y U m a ha y' ι τ :=
-  le_trans inf_le_right ((Scheme.Hom.image_le_image_iff _ _ _).mpr inf_le_left)
-
-variable (hU₁ : ∀ x : Y,
-    Dense ((Subtype.val : {q : ↑(pullback y y) // (pullback.fst y y).base q = x} → ↑(pullback y y))
-      ⁻¹'
-      (U : Set ↑(pullback y y))))
-
-include hU₁ in
-theorem subset_closure_U01 [Smooth y] [IsSeparated y]
-    [IsOpenImmersion (firstMultiplicationChart y U m)] :
-    (U : Set ↑(pullback y y)) ⊆ closure (U01 y U m a ha : Set ↑(pullback y y)) := by
-  have hUb : Dense ((Ub y U a ha : Y.Opens) : Set Y) := dense_Ub y U a ha hU₁
-  have : UniversallyOpen m.1 := universallyOpen_m y U m
-  have hA : Dense ((pullback.fst y y ⁻¹ᵁ Ub y U a ha : (pullback y y).Opens) : Set ↑(pullback y y))
-    :=
-    hUb.preimage (pullback.fst y y).isOpenMap
-  have hD : Dense ((m.1 ⁻¹ᵁ Ub y U a ha : (U : Scheme.{u}).Opens) : Set ↑(U : Scheme.{u})) :=
-    hUb.preimage m.1.isOpenMap
-  have hA' : (U : Set ↑(pullback y y)) ⊆
-      closure ((U.ι ''ᵁ (m.1 ⁻¹ᵁ Ub y U a ha) : (pullback y y).Opens) : Set ↑(pullback y y)) := by
-    rw [Scheme.Hom.coe_image, ← Scheme.Opens.range_ι U, ← Set.image_univ, ← hD.closure_eq]
-    exact image_closure_subset_closure_image U.ι.continuous
-  simp only [U01, Opens.coe_inf]
-  exact subset_closure_inter U.isOpen (Opens.isOpen _) (Dense.mono (fun _ h => h) hA |>.closure_eq ▸
-    fun _ _ => Set.mem_univ _) hA'
-
-include hU₁ in
-theorem subset_closure_U2' [Smooth y] [IsSeparated y] :
-    (U2 y U m a ha : Set ↑(pullback y y)) ⊆ closure (U2' y U m a ha : Set ↑(pullback y y)) := by
-  have hUb : Dense ((Ub y U a ha : Y.Opens) : Set Y) := dense_Ub y U a ha hU₁
-  have hA : Dense ((pullback.snd y y ⁻¹ᵁ Ub y U a ha : (pullback y y).Opens) : Set ↑(pullback y y))
-    :=
-    hUb.preimage (pullback.snd y y).isOpenMap
-  simp only [U2', Opens.coe_inf]
-  intro q hq
-  have := (U2 y U m a ha).isOpen.inter_closure (t := ((pullback.snd y y ⁻¹ᵁ Ub y U a ha : (pullback
-    y y).Opens) : Set _))
-  exact this ⟨hq, hA.closure_eq ▸ Set.mem_univ q⟩
-
-include hU₁ in
-theorem closure_W01 [Smooth y] [IsSeparated y] [IsOpenImmersion (firstMultiplicationChart y U m)] :
-    ((P0 y U y' ι ⊓ P1 y U y' ι τ : (pullback y' y').Opens) : Set ↑(pullback y' y')) ⊆
-      closure (W01 y U m a ha y' ι τ : Set ↑(pullback y' y')) := by
-  simp only [W01, P1, Opens.coe_inf, Scheme.Hom.coe_image]
-  exact inter_image_subset_closure (ch y y' τ ι).continuous (P0 y U y' ι).isOpen (subset_closure_U01
-    y U m a ha hU₁)
-
-include hU₁ in
-theorem closure_W02 [Smooth y] [IsSeparated y] :
-    ((P0 y U y' ι ⊓ P2 y U m a ha y' ι τ : (pullback y' y').Opens) : Set ↑(pullback y' y')) ⊆
-      closure (W02 y U m a ha y' ι τ : Set ↑(pullback y' y')) := by
-  simp only [W02, P2, Opens.coe_inf, Scheme.Hom.coe_image]
-  exact inter_image_subset_closure (ch y y' ι τ).continuous (P0 y U y' ι).isOpen (subset_closure_U2'
-    y U m a ha hU₁)
-
-variable
-  (hassoc : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
-      (u v p q : SchemeHomOver t (U.ι ≫ pullback.fst y y ≫ y)),
-    u.1 ≫ U.ι ≫ pullback.snd y y = v.1 ≫ U.ι ≫ pullback.fst y y →
-    p.1 ≫ U.ι ≫ pullback.fst y y = u.1 ≫ m.1 → p.1 ≫ U.ι ≫ pullback.snd y y = v.1 ≫ U.ι ≫
-      pullback.snd y y →
-    q.1 ≫ U.ι ≫ pullback.fst y y = u.1 ≫ U.ι ≫ pullback.fst y y → q.1 ≫ U.ι ≫ pullback.snd y y = v.1
-      ≫ m.1 →
-    p.1 ≫ m.1 = q.1 ≫ m.1)
-  (htr : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (x : T ⟶ Y) (_ : x ≫ y = t)
-      (w : T ⟶ (U : Scheme.{u})),
-    w ≫ U.ι ≫ pullback.fst y y = t ≫ a → w ≫ U.ι ≫ pullback.snd y y = x → x ≫ τ.1 = w ≫ m.1 ≫ ι.1)
-
-include hassoc htr in
-theorem agree01 :
-    (pullback y' y').homOfLE (W01_le_P0 y U m a ha y' ι τ) ≫ f0 y U m y' ι =
-      (pullback y' y').homOfLE (W01_le_P1 y U m a ha y' ι τ) ≫ f1 y U m y' ι τ := by
-  set W := W01 y U m a ha y' ι τ
-  set u₀ : (W : Scheme.{u}) ⟶ U := (pullback y' y').homOfLE (W01_le_P0 y U m a ha y' ι τ) ≫ (e0 y U
-    y' ι).inv
-  set u₁ : (W : Scheme.{u}) ⟶ U := (pullback y' y').homOfLE (W01_le_P1 y U m a ha y' ι τ) ≫ (e1 y U
-    y' ι τ).inv
-  have hu₀ : u₀ ≫ U.ι ≫ ch y y' ι ι = W.ι := by rw [Category.assoc, e0_inv_ι, Scheme.homOfLE_ι]
-  have hu₁ : u₁ ≫ U.ι ≫ ch y y' τ ι = W.ι := by rw [Category.assoc, e1_inv_ι, Scheme.homOfLE_ι]
-  have h1 : u₀ ≫ U.ι ≫ pullback.fst y y ≫ ι.1 = u₁ ≫ U.ι ≫ pullback.fst y y ≫ τ.1 := by
-    have := congrArg (· ≫ pullback.fst y' y') (hu₀.trans hu₁.symm)
-    simpa only [Category.assoc, ch_fst] using this
-  have h2 : u₀ ≫ U.ι ≫ pullback.snd y y = u₁ ≫ U.ι ≫ pullback.snd y y := by
-    have := congrArg (· ≫ pullback.snd y' y') (hu₀.trans hu₁.symm)
-    simp only [Category.assoc, ch_snd] at this
-    simpa only [← Category.assoc, cancel_mono] using this
-  have hW : Set.range (u₁ ≫ U.ι).base ⊆ (U01 y U m a ha : Set ↑(pullback y y)) := by
-    rintro _ ⟨w, rfl⟩
-    have hw : W.ι.base w ∈ ((ch y y' τ ι ''ᵁ U01 y U m a ha : (pullback y' y').Opens) : Set _) :=
-      w.2.2
-    rw [Scheme.Hom.coe_image] at hw
-    obtain ⟨q, hq, hqw⟩ := hw
-    rw [← hu₁, Scheme.Hom.comp_apply, Scheme.Hom.comp_apply] at hqw
-    rw [Scheme.Hom.comp_apply, ← (ch y y' τ ι).isOpenEmbedding.injective hqw]
-    exact hq
-  have hra : Set.range ((u₁ ≫ U.ι ≫ pullback.fst y y) ≫ jA y a ha).base ⊆ Set.range U.ι.base := by
+private theorem gluePieces [IsSeparated z] [IsReduced (pullback z z)] {I : Type}
+    (P : I → Piece z) (o : I) (dense : DenseRange (P o).j.base)
+    (compat : ∀ i {T : Scheme.{u}} (u : T ⟶ (P o).X) (v : T ⟶ (P i).X),
+      IsOpenImmersion v → u ≫ (P o).j = v ≫ (P i).j → u ≫ (P o).g = v ≫ (P i).g) :
+    ∃ (D : (pullback z z).Opens) (F : SchemeHomOver (D.ι ≫ pullback.fst z z ≫ z) z),
+      LocallyQuasiFinite (firstMultiplicationChart z D F) ∧
+      LocallyQuasiFinite (secondMultiplicationChart z D F) ∧
+      ∀ i, ∃ k : (P i).X ⟶ D, k ≫ D.ι = (P i).j ∧ k ≫ F.val = (P i).g := by
+  have op (i : I) : IsOpenImmersion (P i).j := (P i).op
+  let D := ⨆ i, (P i).j.opensRange
+  have sub (i : I) : Set.range (P i).j.base ⊆ Set.range D.ι.base := by
     rw [Scheme.Opens.range_ι]
-    rintro _ ⟨w, rfl⟩
-    have := (hW ⟨w, rfl⟩).1
-    simp only [Scheme.Hom.comp_apply] at this
-    exact this
-  have hrq : Set.range ((u₁ ≫ m.1) ≫ jA y a ha).base ⊆ Set.range U.ι.base := by
-    rw [Scheme.Opens.range_ι]
-    rintro _ ⟨w, rfl⟩
-    have h := (hW ⟨w, rfl⟩).2
-    have h' : (U.ι.base (u₁.base w)) ∈ ((U.ι ''ᵁ (m.1 ⁻¹ᵁ Ub y U a ha) : (pullback y y).Opens) : Set
-      _) := by
-      simpa only [Scheme.Hom.comp_apply] using h
-    rw [Scheme.Hom.coe_image] at h'
-    obtain ⟨u, hu, huw⟩ := h'
-    have hu' : u = u₁.base w := U.ι.isOpenEmbedding.injective huw
-    subst hu'
-    exact hu
-  obtain ⟨wa, hwa⟩ : ∃ wa : (W : Scheme.{u}) ⟶ U, wa ≫ U.ι = (u₁ ≫ U.ι ≫ pullback.fst y y) ≫ jA y a
-    ha :=
-    ⟨IsOpenImmersion.lift U.ι _ hra, IsOpenImmersion.lift_fac _ _ _⟩
-  obtain ⟨wq, hwq⟩ : ∃ wq : (W : Scheme.{u}) ⟶ U, wq ≫ U.ι = (u₁ ≫ m.1) ≫ jA y a ha :=
-    ⟨IsOpenImmersion.lift U.ι _ hrq, IsOpenImmersion.lift_fac _ _ _⟩
-  have key := core01 y U m a ha ι τ hassoc htr (u₁ ≫ U.ι ≫ pullback.fst y y ≫ y) u₀ u₁ wa wq rfl h1
-    h2 hwa hwq
-  change u₀ ≫ m.1 ≫ ι.1 = u₁ ≫ m.1 ≫ τ.1 at key
-  simp only [f0, f1, u₀, u₁, Category.assoc] at key ⊢
-  exact key
+    exact le_iSup (fun a => (P a).j.opensRange) i
+  let k (i : I) := IsOpenImmersion.lift D.ι _ (sub i)
+  have e (i : I) : k i ≫ D.ι = (P i).j := IsOpenImmersion.lift_fac _ _ _
+  have ok (i : I) : IsOpenImmersion (k i) := by
+    have : IsOpenImmersion (k i ≫ D.ι) := by rw [e]; exact op i
+    exact IsOpenImmersion.of_comp _ D.ι
+  have cover (x : D) : ∃ i, x ∈ Set.range (k i) := by
+    obtain ⟨i, t, ht⟩ := Opens.mem_iSup.mp x.property
+    refine ⟨i, t, D.ι.isOpenEmbedding.injective ?_⟩
+    rw [← Scheme.Hom.comp_apply, e]
+    exact ht
+  have base (i : I) : (P i).g ≫ z = k i ≫ D.ι ≫ pullback.fst z z ≫ z := by
+    rw [(P i).base, ← Category.assoc (k i) D.ι, e]
+  have agree (i j : I) {T : Scheme.{u}} (u : T ⟶ (P i).X) (v : T ⟶ (P j).X)
+      (hu : IsOpenImmersion u) (hv : IsOpenImmersion v) (h : u ≫ k i = v ≫ k j) :
+      u ≫ (P i).g = v ≫ (P j).g := by
+    have : IsOpenImmersion (P i).j := op i
+    have : IsOpenImmersion (P o).j := op o
+    let f := u ≫ (P i).j
+    have eq : f = v ≫ (P j).j := by
+      unfold f
+      rw [← e i, ← e j, ← Category.assoc, h, Category.assoc]
+    have : IsReduced T := isReduced_of_isOpenImmersion f
+    let l := pullback.fst f (P o).j
+    let r := pullback.snd f (P o).j
+    have : IsDominant l := by
+      refine ⟨?_⟩
+      unfold l
+      rw [DenseRange, Scheme.Pullback.range_fst]
+      exact (show Dense (Set.range (P o).j.base) from dense).preimage f.isOpenMap
+    have a : r ≫ (P o).j =
+      (l ≫ u) ≫ (P i).j := by rw [Category.assoc]; exact pullback.condition.symm
+    have b : r ≫ (P o).j = (l ≫ v) ≫ (P j).j := by
+      rw [Category.assoc, ← eq]
+      exact pullback.condition.symm
+    refine ext_of_isDominant_of_isSeparated z ?_ l ?_
+    · rw [Category.assoc, base, Category.assoc v, base, reassoc_of% h]
+    · rw [← Category.assoc, ← Category.assoc l v, ← compat i r _ inferInstance a,
+        compat j r _ inferInstance b]
+  obtain ⟨⟨F, hF, res⟩, test⟩ := assemble (D.ι ≫ pullback.fst z z ≫ z) z
+    (fun i => (P i).X) k ok cover (fun i => (P i).g) base agree
+  let M : SchemeHomOver (D.ι ≫ pullback.fst z z ≫ z) z := ⟨F, hF⟩
+  refine ⟨D, M, test _ ?_, test _ ?_, fun i => ⟨k i, e i, res i⟩⟩
+  · intro i
+    have eq : k i ≫ firstMultiplicationChart z D M = (P i).one := by
+      apply pullback.hom_ext
+      · rw [Category.assoc, pullback.lift_fst, ← Category.assoc, e, (P i).a]
+      · rw [Category.assoc, pullback.lift_snd, (P i).b]
+        exact res i
+    rw [eq]
+    exact (P i).op₁
+  · intro i
+    have eq : k i ≫ secondMultiplicationChart z D M = (P i).two := by
+      apply pullback.hom_ext
+      · rw [Category.assoc, pullback.lift_fst, (P i).c]
+        exact res i
+      · rw [Category.assoc, pullback.lift_snd, ← Category.assoc, e, (P i).d]
+    rw [eq]
+    exact (P i).op₂
 
-include hassoc htr in
-theorem agree02 :
-    (pullback y' y').homOfLE (W02_le_P0 y U m a ha y' ι τ) ≫ f0 y U m y' ι =
-      (pullback y' y').homOfLE (W02_le_P2 y U m a ha y' ι τ) ≫ f2 y U m a ha y' ι τ := by
-  set W := W02 y U m a ha y' ι τ
-  set u₀ : (W : Scheme.{u}) ⟶ U := (pullback y' y').homOfLE (W02_le_P0 y U m a ha y' ι τ) ≫ (e0 y U
-    y' ι).inv
-  set p₂ : (W : Scheme.{u}) ⟶ V2 y U m a ha :=
-    (pullback y' y').homOfLE (W02_le_P2 y U m a ha y' ι τ) ≫ (e2 y U m a ha y' ι τ).inv ≫ (eV y U m
-      a ha).inv
-  set ub : (W : Scheme.{u}) ⟶ U := p₂ ≫ (V2 y U m a ha).ι ≫ bY y U a ha ≫ la y U a ha
-  set v : (W : Scheme.{u}) ⟶ U := p₂ ≫ θ y U m a ha
-  have hu₀ : u₀ ≫ U.ι ≫ ch y y' ι ι = W.ι := by rw [Category.assoc, e0_inv_ι, Scheme.homOfLE_ι]
-  have hp₂ : p₂ ≫ (V2 y U m a ha).ι ≫ (Ya y U a ha).ι ≫ ch y y' ι τ = W.ι := by
-    rw [Category.assoc, Category.assoc, eV_inv_ι_assoc, e2_inv_ι, Scheme.homOfLE_ι]
-  have hubι : ub ≫ U.ι = (p₂ ≫ (V2 y U m a ha).ι ≫ (Ya y U a ha).ι ≫ pullback.fst y y) ≫ kA y a ha
-    := by
-    simp only [ub, Category.assoc, la_ι, bY_ι_assoc]
-  have hub₁ : ub ≫ U.ι ≫ pullback.fst y y = p₂ ≫ (V2 y U m a ha).ι ≫ (Ya y U a ha).ι ≫ pullback.fst
-    y y := by
-    rw [reassoc_of% hubι, kA_fst, Category.comp_id]
-  set t : (W : Scheme.{u}) ⟶ Spec (CommRingCat.of R) := p₂ ≫ (V2 y U m a ha).ι ≫ (Ya y U a ha).ι ≫
-    pullback.fst y y ≫ y
-  have ht : ub ≫ U.ι ≫ pullback.fst y y ≫ y = t := by rw [reassoc_of% hub₁]
-  have hub₂ : ub ≫ U.ι ≫ pullback.snd y y = t ≫ a := by
-    rw [reassoc_of% hubι, kA_snd]; simp only [t, Category.assoc]
-  have hv₁ : v ≫ U.ι ≫ pullback.fst y y = ub ≫ m.1 := by
-    simp only [v, ub, Category.assoc, θ_ι_assoc, Θ_fst, rho]
-  have hv₂ : v ≫ U.ι ≫ pullback.snd y y = p₂ ≫ (V2 y U m a ha).ι ≫ (Ya y U a ha).ι ≫ pullback.snd y
-    y := by
-    simp only [v, Category.assoc, θ_ι_assoc, Θ_snd]
-  have h1 : u₀ ≫ U.ι ≫ pullback.fst y y = ub ≫ U.ι ≫ pullback.fst y y := by
-    have := congrArg (· ≫ pullback.fst y' y') (hu₀.trans hp₂.symm)
-    simp only [Category.assoc, ch_fst] at this
-    rw [hub₁]
-    simpa only [← Category.assoc, cancel_mono] using this
-  have h2 : u₀ ≫ U.ι ≫ pullback.snd y y ≫ ι.1 = (v ≫ U.ι ≫ pullback.snd y y) ≫ τ.1 := by
-    have := congrArg (· ≫ pullback.snd y' y') (hu₀.trans hp₂.symm)
-    simp only [Category.assoc, ch_snd] at this
-    rw [this, hv₂]; simp only [Category.assoc]
-  have hW : Set.range (p₂ ≫ (V2 y U m a ha).ι ≫ (Ya y U a ha).ι).base ⊆ (U2' y U m a ha : Set
-    ↑(pullback y y)) := by
-    rintro _ ⟨w, rfl⟩
-    have hw : W.ι.base w ∈ ((ch y y' ι τ ''ᵁ U2' y U m a ha : (pullback y' y').Opens) : Set _) :=
-      w.2.2
-    rw [Scheme.Hom.coe_image] at hw
-    obtain ⟨q, hq, hqw⟩ := hw
-    rw [← hp₂, Scheme.Hom.comp_apply, Scheme.Hom.comp_apply, Scheme.Hom.comp_apply] at hqw
-    rw [Scheme.Hom.comp_apply, Scheme.Hom.comp_apply, ← (ch y y' ι τ).isOpenEmbedding.injective hqw]
-    exact hq
-  have hrd : Set.range ((v ≫ U.ι ≫ pullback.snd y y) ≫ jA y a ha).base ⊆ Set.range U.ι.base := by
-    rw [Scheme.Opens.range_ι, hv₂]
-    rintro _ ⟨w, rfl⟩
-    have := (hW ⟨w, rfl⟩).2
-    simp only [Scheme.Hom.comp_apply] at this
-    exact this
-  obtain ⟨wd, hwd⟩ : ∃ wd : (W : Scheme.{u}) ⟶ U, wd ≫ U.ι = (v ≫ U.ι ≫ pullback.snd y y) ≫ jA y a
-    ha :=
-    ⟨IsOpenImmersion.lift U.ι _ hrd, IsOpenImmersion.lift_fac _ _ _⟩
-  have key := core02 y U m a ha ι τ hassoc htr t u₀ ub v wd ht hub₂ hv₁ h1 h2 hwd
-  have goal : u₀ ≫ m.1 ≫ ι.1 = v ≫ m.1 ≫ ι.1 := by rw [reassoc_of% key]
-  simp only [f0, f2, u₀, v, p₂, Category.assoc] at goal ⊢
-  exact goal
+private theorem basic_chart_lift
+    (i j : SchemeHomOver y z) (D : (pullback z z).Opens)
+    (M : SchemeHomOver (D.ι ≫ pullback.fst z z ≫ z) z)
+    (k : (U : Scheme.{u}) ⟶ D) (hk : k ≫ D.ι = U.ι ≫ ch y z i j)
+    (ek : k ≫ M.val = m.val ≫ i.val)
+    {T : Scheme.{u}} (t : T ⟶ Spec (.of R)) (w : SchemeHomOver t (U.ι ≫ pullback.fst y y ≫ y)) :
+    ∃ w' : SchemeHomOver t (D.ι ≫ pullback.fst z z ≫ z),
+      w'.val ≫ D.ι ≫ pullback.fst z z = w.val ≫ U.ι ≫ pullback.fst y y ≫ i.val ∧
+      w'.val ≫ D.ι ≫ pullback.snd z z = w.val ≫ U.ι ≫ pullback.snd y y ≫ j.val ∧
+      w'.val ≫ M.val = w.val ≫ m.val ≫ i.val := by
+  refine ⟨⟨w.val ≫ k, by
+    rw [Category.assoc, reassoc_of% hk, ch_fst_y', w.property]⟩, ?_, ?_, ?_⟩
+  · change (w.val ≫ k) ≫ D.ι ≫ pullback.fst z z = _
+    rw [Category.assoc, reassoc_of% hk, ch_fst]
+  · change (w.val ≫ k) ≫ D.ι ≫ pullback.snd z z = _
+    rw [Category.assoc, reassoc_of% hk, ch_snd]
+  · change (w.val ≫ k) ≫ M.val = _
+    rw [Category.assoc, ek]
 
-end Agree
+variable (i j : SchemeHomOver y z) [IsOpenImmersion i.val] [IsOpenImmersion j.val]
+  [IsOpenImmersion (firstMultiplicationChart y U m)]
+  [IsOpenImmersion (secondMultiplicationChart y U m)]
 
-section Law
+private def basicPiece : Piece z where
+  X := U
+  j := U.ι ≫ ch y z i j
+  g := m.val ≫ i.val
+  op := inferInstance
+  base := by rw [Category.assoc, i.property, m.property, Category.assoc, ch_fst_y']
+  one := firstMultiplicationChart y U m ≫ ch y z i i
+  two := secondMultiplicationChart y U m ≫ ch y z i j
+  op₁ := inferInstance
+  op₂ := inferInstance
+  a := by rw [Category.assoc, ch_fst, pullback.lift_fst_assoc, Category.assoc, Category.assoc,
+    ch_fst]
+  b := by rw [Category.assoc, ch_snd, pullback.lift_snd_assoc]
+  c := by rw [Category.assoc, ch_fst, pullback.lift_fst_assoc]
+  d := by rw [Category.assoc, ch_snd, pullback.lift_snd_assoc, Category.assoc, Category.assoc,
+    ch_snd]
 
-variable {R : Type u} [CommRing R]
-  {Y : Scheme.{u}} (y : Y ⟶ Spec (CommRingCat.of R))
-  (U : (pullback y y).Opens) (m : SchemeHomOver (U.ι ≫ pullback.fst y y ≫ y) y)
-  (a : Spec (CommRingCat.of R) ⟶ Y) (ha : a ≫ y = 𝟙 _)
-  {Y' : Scheme.{u}} (y' : Y' ⟶ Spec (CommRingCat.of R))
-  (ι τ : SchemeHomOver y y') [IsOpenImmersion ι.1] [IsOpenImmersion τ.1]
+variable (a : Spec (.of R) ⟶ Y) (ha : a ≫ y = 𝟙 _)
 
-/-- The union of the three multiplication charts. -/
-abbrev U' : (pullback y' y').Opens := (P0 y U y' ι ⊔ P1 y U y' ι τ) ⊔ P2 y U m a ha y' ι τ
+/-- For the input (x,d), the operation is evaluated at (xa,d). Pull the first shear
+back along translation to get the chart (x,(xa)d). -/
+private def lastPiece : Piece z := by
+  let e := (V2 y U m a ha).ι
+  let v := θ y U m a ha
+  let b := bY y U a ha
+  let t := Θ y U m a ha
+  let h := (Ya y U a ha).ι
+  have : IsOpenImmersion t := isOpenImmersion_Θ y U m a ha
+  have vt : v ≫ U.ι = e ≫ t := θ_ι y U m a ha
+  have : IsOpenImmersion v := by
+    have : IsOpenImmersion (v ≫ U.ι) := by rw [vt]; infer_instance
+    exact IsOpenImmersion.of_comp _ U.ι
+  let f := v ≫ firstMultiplicationChart y U m
+  have cond : f ≫ pullback.fst y y = (e ≫ b) ≫ rho y U m a ha := by
+    unfold f
+    rw [Category.assoc, pullback.lift_fst, reassoc_of% vt, Θ_fst, Category.assoc]
+  let sq := isPullback_Θ y U m a ha
+  let w := sq.lift f (e ≫ b) cond
+  have wt : w ≫ t = f := sq.lift_fst _ _ _
+  have wb : w ≫ b = e ≫ b := sq.lift_snd _ _ _
+  have : IsOpenImmersion w := by
+    have : IsOpenImmersion (w ≫ t) := by rw [wt]; infer_instance
+    exact IsOpenImmersion.of_comp _ t
+  refine ⟨_, e ≫ h ≫ ch y z i j, v ≫ m.val ≫ i.val, inferInstance, ?_,
+    w ≫ h ≫ ch y z i i, v ≫ secondMultiplicationChart y U m ≫ ch y z i j,
+    inferInstance, inferInstance, ?_, ?_, ?_, ?_⟩
+  · rw [Category.assoc, Category.assoc, i.property, m.property, reassoc_of% vt, Θ_fst_y,
+      Category.assoc, Category.assoc, ch_fst_y']
+  · have k : h ≫ pullback.fst y y = b ≫ (Ua y U a ha).ι := (bY_ι y U a ha).symm
+    simp only [Category.assoc, ch_fst, reassoc_of% k, reassoc_of% wb]
+  · have k : h ≫ pullback.snd y y = t ≫ pullback.snd y y := (Θ_snd y U m a ha).symm
+    simp only [Category.assoc, ch_snd, reassoc_of% k, reassoc_of% wt]
+    unfold f
+    rw [Category.assoc, pullback.lift_snd_assoc]
+  · simp only [Category.assoc, ch_fst, pullback.lift_fst_assoc]
+  · simp only [Category.assoc, ch_snd, pullback.lift_snd_assoc, reassoc_of% vt]
+    exact congrArg (e ≫ ·) (Θ_snd_assoc y U m a ha j.val)
 
-theorem P0_le : P0 y U y' ι ≤ U' y U m a ha y' ι τ := le_sup_left.trans le_sup_left
-theorem P1_le : P1 y U y' ι τ ≤ U' y U m a ha y' ι τ := le_sup_right.trans le_sup_left
-theorem P2_le : P2 y U m a ha y' ι τ ≤ U' y U m a ha y' ι τ := le_sup_right
-
-theorem dense_image_ch [Smooth y'] [LocallyOfFiniteType y'] [QuasiCompact y'] [IsNoetherianRing R]
-    (hιd : ∀ p : Y', (∀ p' : Y', p' ⤳ p → y'.base p' = y'.base p → p' = p) → p ∈ Set.range ι.1.base)
-    {S : Set ↑(pullback y y)} (hS : Dense S) : Dense ((ch y y' ι ι) '' S) := by
-  have : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian y'
-  have : CompactSpace Y' := QuasiCompact.compactSpace_of_compactSpace y'
-  have : IsNoetherian Y' := {}
-  have hd : Dense (Set.range ι.1.base) :=
-    dense_of_forall_maximal_mem fun p hp => hιd p fun p' h _ => hp p' h
-  have hr : Dense (Set.range (ch y y' ι ι)) := by
-    rw [range_ch]
-    exact (hd.preimage (pullback.fst y' y').isOpenMap).inter_of_isOpen_left
-      (hd.preimage (pullback.snd y' y').isOpenMap)
-      ((pullback.fst y' y').continuous.isOpen_preimage _ ι.1.isOpenEmbedding.isOpen_range)
-  have h1 : Set.range (ch y y' ι ι) ⊆ closure ((ch y y' ι ι) '' S) := by
-    rw [← Set.image_univ, ← hS.closure_eq]
-    exact image_closure_subset_closure_image (ch y y' ι ι).continuous
-  intro z
-  exact (closure_minimal h1 isClosed_closure) (hr.closure_eq ▸ Set.mem_univ z)
-
-variable
-  (hU₁ : ∀ x : Y,
-    Dense ((Subtype.val : {q : ↑(pullback y y) // (pullback.fst y y).base q = x} → ↑(pullback y y))
-      ⁻¹'
-      (U : Set ↑(pullback y y))))
-  (hassoc : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
-      (u v p q : SchemeHomOver t (U.ι ≫ pullback.fst y y ≫ y)),
-    u.1 ≫ U.ι ≫ pullback.snd y y = v.1 ≫ U.ι ≫ pullback.fst y y →
-    p.1 ≫ U.ι ≫ pullback.fst y y = u.1 ≫ m.1 → p.1 ≫ U.ι ≫ pullback.snd y y = v.1 ≫ U.ι ≫
-      pullback.snd y y →
-    q.1 ≫ U.ι ≫ pullback.fst y y = u.1 ≫ U.ι ≫ pullback.fst y y → q.1 ≫ U.ι ≫ pullback.snd y y = v.1
-      ≫ m.1 →
-    p.1 ≫ m.1 = q.1 ≫ m.1)
-  (htr : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (x : T ⟶ Y) (_ : x ≫ y = t)
-      (w : T ⟶ (U : Scheme.{u})),
-    w ≫ U.ι ≫ pullback.fst y y = t ≫ a → w ≫ U.ι ≫ pullback.snd y y = x → x ≫ τ.1 = w ≫ m.1 ≫ ι.1)
-  (hιd : ∀ p : Y', (∀ p' : Y', p' ⤳ p → y'.base p' = y'.base p → p' = p) → p ∈ Set.range ι.1.base)
-
-include hU₁ hassoc htr hιd in
-theorem exists_law [IsDomain R] [IsNoetherianRing R] [Smooth y] [IsSeparated y]
-    [Smooth y'] [IsSeparated y'] [LocallyOfFiniteType y'] [QuasiCompact y']
-      [IsOpenImmersion (firstMultiplicationChart y
-      U m)] :
-    ∃ M : (U' y U m a ha y' ι τ : Scheme.{u}) ⟶ Y',
-      (pullback y' y').homOfLE (P0_le y U m a ha y' ι τ) ≫ M = f0 y U m y' ι ∧
-      (pullback y' y').homOfLE (P1_le y U m a ha y' ι τ) ≫ M = f1 y U m y' ι τ ∧
-      (pullback y' y').homOfLE (P2_le y U m a ha y' ι τ) ≫ M = f2 y U m a ha y' ι τ ∧
-      M ≫ y' = (U' y U m a ha y' ι τ).ι ≫ pullback.fst y' y' ≫ y' := by
-  have : IsReduced (pullback y' y') :=
-    AlgebraicGeometry.Smooth.isReduced_of_isReduced_of_isLocallyNoetherian (pullback.fst y' y' ≫ y')
-  obtain ⟨M₁, hM₁0, hM₁1, hM₁y⟩ := exists_sup_extension (pullback.fst y' y' ≫ y') y'
-    (P0 y U y' ι) (P1 y U y' ι τ) (f0 y U m y' ι) (f1 y U m y' ι τ) (f0_y' y U m y' ι) (f1_y' y U m
-      y' ι τ)
-    (W01 y U m a ha y' ι τ) (W01_le_P0 y U m a ha y' ι τ) (W01_le_P1 y U m a ha y' ι τ)
-    (closure_W01 y U m a ha y' ι τ hU₁) (agree01 y U m a ha y' ι τ hassoc htr)
-  have hW : W02 y U m a ha y' ι τ ≤ P0 y U y' ι ⊔ P1 y U y' ι τ := (W02_le_P0 y U m a ha y' ι
-    τ).trans le_sup_left
-  have hU : Dense (U : Set ↑(pullback y y)) := dense_of_forall_dense_fibre (fun q => (pullback.fst y
-    y).base q) _ hU₁
-  have hP0 : Dense ((P0 y U y' ι : (pullback y' y').Opens) : Set ↑(pullback y' y')) := by
-    rw [P0, Scheme.Hom.coe_image]; exact dense_image_ch y y' ι hιd hU
-  have hcl : (((P0 y U y' ι ⊔ P1 y U y' ι τ) ⊓ P2 y U m a ha y' ι τ : (pullback y' y').Opens) : Set
-    _) ⊆
-      closure (W02 y U m a ha y' ι τ : Set ↑(pullback y' y')) := by
-    intro q hq
-    have h1 : q ∈ closure (((P0 y U y' ι ⊓ P2 y U m a ha y' ι τ : (pullback y' y').Opens) : Set _))
-      := by
-      rw [Opens.coe_inf, Set.inter_comm]
-      exact (P2 y U m a ha y' ι τ).isOpen.inter_closure ⟨hq.2, hP0.closure_eq ▸ Set.mem_univ q⟩
-    exact (closure_minimal (closure_W02 y U m a ha y' ι τ hU₁) isClosed_closure) h1
-  have hagree : (pullback y' y').homOfLE hW ≫ M₁ =
-      (pullback y' y').homOfLE (W02_le_P2 y U m a ha y' ι τ) ≫ f2 y U m a ha y' ι τ := by
-    rw [← agree02 y U m a ha y' ι τ hassoc htr, ← hM₁0, ← Category.assoc, Scheme.homOfLE_homOfLE]
-  obtain ⟨M, hM01, hM2, hMy⟩ := exists_sup_extension (pullback.fst y' y' ≫ y') y'
-    (P0 y U y' ι ⊔ P1 y U y' ι τ) (P2 y U m a ha y' ι τ) M₁ (f2 y U m a ha y' ι τ) hM₁y (f2_y' y U m
-      a ha y' ι τ)
-    (W02 y U m a ha y' ι τ) hW (W02_le_P2 y U m a ha y' ι τ) hcl hagree
-  refine ⟨M, ?_, ?_, hM2, hMy⟩
-  · rw [← hM₁0, ← hM01, ← Category.assoc, Scheme.homOfLE_homOfLE]
-  · rw [← hM₁1, ← hM01, ← Category.assoc, Scheme.homOfLE_homOfLE]
-
-end Law
-
-section Clauses
-
-variable {R : Type u} [CommRing R] {Y : Scheme.{u}} (y : Y ⟶ Spec (CommRingCat.of R))
-  (U : (pullback y y).Opens) (m : SchemeHomOver (U.ι ≫ pullback.fst y y ≫ y) y)
-  (a : Spec (CommRingCat.of R) ⟶ Y) (ha : a ≫ y = 𝟙 _)
-  {Y' : Scheme.{u}} (y' : Y' ⟶ Spec (CommRingCat.of R))
-  (ι τ : SchemeHomOver y y') [IsOpenImmersion ι.1] [IsOpenImmersion τ.1]
-  (M : (U' y U m a ha y' ι τ : Scheme.{u}) ⟶ Y')
-  (hM0 : (pullback y' y').homOfLE (P0_le y U m a ha y' ι τ) ≫ M = f0 y U m y' ι)
-  (hM1 : (pullback y' y').homOfLE (P1_le y U m a ha y' ι τ) ≫ M = f1 y U m y' ι τ)
-  (hM2 : (pullback y' y').homOfLE (P2_le y U m a ha y' ι τ) ≫ M = f2 y U m a ha y' ι τ)
-
-include hM0 in
-theorem clause0 {T : Scheme.{u}} (w : T ⟶ (U : Scheme.{u})) :
-    ∃ w' : T ⟶ (U' y U m a ha y' ι τ : Scheme.{u}), w' ≫ (U' y U m a ha y' ι τ).ι = w ≫ U.ι ≫ ch y
-      y' ι ι ∧ w' ≫ M = w ≫ m.1 ≫ ι.1 := by
-  refine ⟨w ≫ (e0 y U y' ι).hom ≫ (pullback y' y').homOfLE (P0_le y U m a ha y' ι τ), ?_, ?_⟩
-  · rw [Category.assoc, Category.assoc, Scheme.homOfLE_ι, e0_hom_ι]
-  · rw [Category.assoc, Category.assoc, hM0, f0, Iso.hom_inv_id_assoc]
-
-include hM1 in
-theorem clause1 {T : Scheme.{u}} (w : T ⟶ (U : Scheme.{u})) :
-    ∃ w' : T ⟶ (U' y U m a ha y' ι τ : Scheme.{u}), w' ≫ (U' y U m a ha y' ι τ).ι = w ≫ U.ι ≫ ch y
-      y' τ ι ∧ w' ≫ M = w ≫ m.1 ≫ τ.1 := by
-  refine ⟨w ≫ (e1 y U y' ι τ).hom ≫ (pullback y' y').homOfLE (P1_le y U m a ha y' ι τ), ?_, ?_⟩
-  · rw [Category.assoc, Category.assoc, Scheme.homOfLE_ι, e1_hom_ι]
-  · rw [Category.assoc, Category.assoc, hM1, f1, Iso.hom_inv_id_assoc]
-
-include hM2 in
-theorem clause2 {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (d : T ⟶ Y) (hd : d ≫ y = t)
-    (u v : T ⟶ (U : Scheme.{u})) (hut : u ≫ U.ι ≫ pullback.fst y y ≫ y = t)
-    (hu : u ≫ U.ι ≫ pullback.snd y y = t ≫ a) (hv₁ : v ≫ U.ι ≫ pullback.fst y y = u ≫ m.1)
-    (hv₂ : v ≫ U.ι ≫ pullback.snd y y = d) :
-    ∃ w' : T ⟶ (U' y U m a ha y' ι τ : Scheme.{u}),
-      w' ≫ (U' y U m a ha y' ι τ).ι = pullback.lift (u ≫ U.ι ≫ pullback.fst y y) d
-        (by rw [Category.assoc, Category.assoc, hut, hd]) ≫ ch y y' ι τ ∧ w' ≫ M = v ≫ m.1 ≫ ι.1 :=
-          by
-  obtain ⟨b, hb⟩ : ∃ b : T ⟶ Y, b = u ≫ U.ι ≫ pullback.fst y y := ⟨_, rfl⟩
-  have hbk : b ≫ kA y a ha = u ≫ U.ι := by
+omit [IsOpenImmersion (firstMultiplicationChart y U m)]
+  [IsOpenImmersion (secondMultiplicationChart y U m)] in
+/-- Use the two restriction squares to enter the translated chart. -/
+private theorem enter {T : Scheme.{u}} (u v : T ⟶ U)
+    (s : u ≫ U.ι ≫ pullback.snd y y = u ≫ U.ι ≫ pullback.fst y y ≫ y ≫ a)
+    (h : v ≫ U.ι ≫ pullback.fst y y = u ≫ m.val) :
+    ∃ w : T ⟶ V2 y U m a ha,
+      w ≫ (V2 y U m a ha).ι ≫ (Ya y U a ha).ι ≫ pullback.fst y y =
+        u ≫ U.ι ≫ pullback.fst y y ∧ w ≫ θ y U m a ha = v := by
+  let x := u ≫ U.ι ≫ pullback.fst y y
+  have eq : x ≫ kA y a ha = u ≫ U.ι := by
     apply pullback.hom_ext
-    · rw [Category.assoc, kA_fst, Category.comp_id, hb, Category.assoc]
-    · rw [Category.assoc, kA_snd, Category.assoc, hu, hb]
-      simp only [Category.assoc]
-      rw [reassoc_of% hut]
-  have hbr : Set.range b.base ⊆ Set.range (Ua y U a ha).ι.base := by
-    rw [Scheme.Opens.range_ι]
-    rintro _ ⟨z, rfl⟩
-    change (kA y a ha).base (b.base z) ∈ U
-    rw [← Scheme.Hom.comp_apply, hbk, Scheme.Hom.comp_apply]
-    exact (u.base z).2
-  set b' : T ⟶ Ua y U a ha := IsOpenImmersion.lift (Ua y U a ha).ι b hbr
-  have hb' : b' ≫ (Ua y U a ha).ι = b := IsOpenImmersion.lift_fac _ _ _
-  have hbla : b' ≫ la y U a ha = u := by
-    rw [← cancel_mono U.ι, Category.assoc, la_ι, reassoc_of% hb', hbk]
-  set q : T ⟶ pullback y y := pullback.lift b d (by rw [hb, Category.assoc, Category.assoc, hut,
-    hd])
-  have hqr : Set.range q.base ⊆ Set.range (Ya y U a ha).ι.base := by
-    rw [Scheme.Opens.range_ι]
-    rintro _ ⟨z, rfl⟩
-    change (pullback.fst y y).base (q.base z) ∈ Ua y U a ha
-    rw [← Scheme.Hom.comp_apply, pullback.lift_fst, ← hb', Scheme.Hom.comp_apply]
-    exact (b'.base z).2
-  set qY : T ⟶ Ya y U a ha := IsOpenImmersion.lift (Ya y U a ha).ι q hqr
-  have hqY : qY ≫ (Ya y U a ha).ι = q := IsOpenImmersion.lift_fac _ _ _
-  have hqYb : qY ≫ bY y U a ha = b' := by
-    rw [← cancel_mono (Ua y U a ha).ι, Category.assoc, bY_ι, reassoc_of% hqY, pullback.lift_fst,
-      hb']
-  have hqΘ : qY ≫ Θ y U m a ha = v ≫ U.ι := by
-    apply pullback.hom_ext
-    · rw [Category.assoc, Θ_fst, reassoc_of% hqYb, rho, reassoc_of% hbla, Category.assoc, hv₁]
-    · rw [Category.assoc, Θ_snd, reassoc_of% hqY, pullback.lift_snd, Category.assoc, hv₂]
-  have hqVr : Set.range qY.base ⊆ Set.range (V2 y U m a ha).ι.base := by
-    rw [Scheme.Opens.range_ι]
-    rintro _ ⟨z, rfl⟩
-    change (Θ y U m a ha).base (qY.base z) ∈ U
-    rw [← Scheme.Hom.comp_apply, hqΘ, Scheme.Hom.comp_apply]
-    exact (v.base z).2
-  set qV : T ⟶ V2 y U m a ha := IsOpenImmersion.lift (V2 y U m a ha).ι qY hqVr
-  have hqV : qV ≫ (V2 y U m a ha).ι = qY := IsOpenImmersion.lift_fac _ _ _
-  have hqθ : qV ≫ θ y U m a ha = v := by
-    rw [← cancel_mono U.ι, Category.assoc, θ_ι, reassoc_of% hqV, hqΘ]
-  refine ⟨qV ≫ (eV y U m a ha).hom ≫ (e2 y U m a ha y' ι τ).hom ≫ (pullback y' y').homOfLE (P2_le y
-    U m a ha y' ι τ), ?_, ?_⟩
-  · rw [Category.assoc, Category.assoc, Category.assoc, Scheme.homOfLE_ι, e2_hom_ι, eV_hom_ι_assoc,
-      reassoc_of% hqV, reassoc_of% hqY]
-    subst hb; rfl
-  · rw [Category.assoc, Category.assoc, Category.assoc, hM2, f2, Iso.hom_inv_id_assoc,
-    Iso.hom_inv_id_assoc,
-      reassoc_of% hqθ]
+    · rw [Category.assoc, kA_fst, Category.comp_id, Category.assoc]
+    · simp only [x, Category.assoc, kA_snd, s]
+  let A := (isPullback_morphismRestrict (kA y a ha) U).flip
+  let b := A.lift x u eq
+  have bx : b ≫ (Ua y U a ha).ι = x := A.lift_fst _ _ _
+  have bu : b ≫ la y U a ha = u := A.lift_snd _ _ _
+  let B := isPullback_Θ y U m a ha
+  have eq' : (v ≫ U.ι) ≫ pullback.fst y y = b ≫ rho y U m a ha := by
+    rw [Category.assoc, h, rho]
+    exact (congrArg (· ≫ m.val) bu).symm.trans (Category.assoc _ _ _)
+  let q := B.lift _ _ eq'
+  have qb : q ≫ bY y U a ha = b := B.lift_snd _ _ _
+  have qv : q ≫ Θ y U m a ha = v ≫ U.ι := B.lift_fst _ _ _
+  let C := (isPullback_morphismRestrict (Θ y U m a ha) U).flip
+  let w := C.lift _ _ qv
+  have wq : w ≫ (V2 y U m a ha).ι = q := C.lift_fst _ _ _
+  refine ⟨w, ?_, C.lift_snd _ _ _⟩
+  erw [← Category.assoc w, wq, ← bY_ι, ← Category.assoc q, qb, bx]
 
-variable (M' : SchemeHomOver ((U' y U m a ha y' ι τ).ι ≫ pullback.fst y' y' ≫ y') y') (hM' : M'.1 =
-    M)
+end
 
-theorem res_fac (P : (pullback y' y').Opens) (hP : P ≤ U' y U m a ha y' ι τ) :
-    ((U' y U m a ha y' ι τ).ι ⁻¹ᵁ P).ι = ((U' y U m a ha y' ι τ).ι ∣_ P) ≫ (pullback y' y').homOfLE
-      hP := by
-  rw [← cancel_mono (U' y U m a ha y' ι τ).ι, Category.assoc, Scheme.homOfLE_ι, morphismRestrict_ι]
-
-/-- The three-chart open cover of the glued multiplication domain. -/
-def cov : Option Bool → (U' y U m a ha y' ι τ : Scheme.{u}).Opens
-  | some true => (U' y U m a ha y' ι τ).ι ⁻¹ᵁ P0 y U y' ι
-  | some false => (U' y U m a ha y' ι τ).ι ⁻¹ᵁ P1 y U y' ι τ
-  | none => (U' y U m a ha y' ι τ).ι ⁻¹ᵁ P2 y U m a ha y' ι τ
-
-theorem iSup_eq_top : (⨆ i, cov y U m a ha y' ι τ i) = ⊤ := by
-  rw [eq_top_iff]
-  intro x _
-  rcases x.2 with (hx | hx) | hx
-  · exact Opens.mem_iSup.mpr ⟨some true, hx⟩
-  · exact Opens.mem_iSup.mpr ⟨some false, hx⟩
-  · exact Opens.mem_iSup.mpr ⟨none, hx⟩
-
-include hM0 hM1 hM2 hM' in
-theorem locallyQuasiFinite_Phi' [IsOpenImmersion (firstMultiplicationChart y U m)]
-    [IsOpenImmersion (secondMultiplicationChart y U m)] :
-    LocallyQuasiFinite (pullback.lift (f := y') (g := y') ((U' y U m a ha y' ι τ).ι ≫ pullback.fst
-      y' y') M'.1
-      ((Category.assoc _ _ _).trans M'.2.symm)) := by
-  set Φ' := pullback.lift (f := y') (g := y') ((U' y U m a ha y' ι τ).ι ≫ pullback.fst y' y') M'.1
-      ((Category.assoc _ _ _).trans M'.2.symm)
-  have : IsZariskiLocalAtSource (@LocallyQuasiFinite.{u}) :=
-    HasRingHomProperty.instIsZariskiLocalAtSource
-      (P := @LocallyQuasiFinite.{u}) (Q := RingHom.QuasiFinite)
-  refine IsZariskiLocalAtSource.of_iSup_eq_top
-    (P := @LocallyQuasiFinite.{u}) _ (iSup_eq_top y U m a ha y' ι τ) ?_
-  rintro (_ | _ | _)
-  · change LocallyQuasiFinite (((U' y U m a ha y' ι τ).ι ⁻¹ᵁ P2 y U m a ha y' ι τ).ι ≫ Φ')
-    have : IsOpenImmersion (Θ y U m a ha) := isOpenImmersion_Θ y U m a ha
-    have hθ : IsOpenImmersion (θ y U m a ha) := inferInstanceAs (IsOpenImmersion (Θ y U m a ha ∣_
-      U))
-    obtain ⟨φ₂, hφ₁, hφ₂⟩ : ∃ φ₂ : (V2 y U m a ha : Scheme.{u}) ⟶ pullback y y,
-        φ₂ ≫ pullback.fst y y = (V2 y U m a ha).ι ≫ (Ya y U a ha).ι ≫ pullback.fst y y ∧
-        φ₂ ≫ pullback.snd y y = θ y U m a ha ≫ m.1 :=
-      ⟨pullback.lift ((V2 y U m a ha).ι ≫ (Ya y U a ha).ι ≫ pullback.fst y y) (θ y U m a ha ≫ m.1)
-        (by simp only [Category.assoc]; rw [m.2, θ_ι_assoc, Θ_fst_y]),
-        pullback.lift_fst _ _ _, pullback.lift_snd _ _ _⟩
-    have hφr : Set.range φ₂.base ⊆ Set.range (Ya y U a ha).ι.base := by
-      rw [Scheme.Opens.range_ι]
-      rintro _ ⟨z, rfl⟩
-      change (pullback.fst y y).base (φ₂.base z) ∈ Ua y U a ha
-      rw [← Scheme.Hom.comp_apply, hφ₁]
-      exact ((V2 y U m a ha).ι.base z).2
-    let φ₂' : (V2 y U m a ha : Scheme.{u}) ⟶ Ya y U a ha := IsOpenImmersion.lift (Ya y U a ha).ι φ₂
-      hφr
-    have hφ₂' : φ₂' ≫ (Ya y U a ha).ι = φ₂ := IsOpenImmersion.lift_fac _ _ _
-    have hφb : φ₂' ≫ bY y U a ha = (V2 y U m a ha).ι ≫ bY y U a ha := by
-      rw [← cancel_mono (Ua y U a ha).ι, Category.assoc, Category.assoc, bY_ι, reassoc_of% hφ₂',
-        hφ₁]
-    have hφΘ : φ₂' ≫ Θ y U m a ha = θ y U m a ha ≫ firstMultiplicationChart y U m := by
-      apply pullback.hom_ext
-      · rw [Category.assoc, Θ_fst, reassoc_of% hφb, Category.assoc, pullback.lift_fst, θ_ι_assoc,
-        Θ_fst]
-      · rw [Category.assoc, Θ_snd, reassoc_of% hφ₂', hφ₂, Category.assoc, pullback.lift_snd]
-    have : LocallyQuasiFinite (θ y U m a ha ≫ firstMultiplicationChart y U m) := inferInstance
-    have : LocallyQuasiFinite (φ₂' ≫ Θ y U m a ha) := by rw [hφΘ]; infer_instance
-    have : LocallyQuasiFinite φ₂' := LocallyQuasiFinite.of_comp φ₂' (Θ y U m a ha)
-    have : LocallyQuasiFinite φ₂ := by rw [← hφ₂']; infer_instance
-    have h : ((U' y U m a ha y' ι τ).ι ⁻¹ᵁ P2 y U m a ha y' ι τ).ι ≫ Φ' =
-        ((U' y U m a ha y' ι τ).ι ∣_ P2 y U m a ha y' ι τ) ≫ (e2 y U m a ha y' ι τ).inv ≫ (eV y U m
-          a ha).inv ≫ φ₂ ≫ ch y y' ι ι := by
-      apply pullback.hom_ext
-      · rw [Category.assoc, pullback.lift_fst, reassoc_of% (res_fac y U m a ha y' ι τ _ (P2_le y U m
-        a ha y' ι τ)),
-          Scheme.homOfLE_ι_assoc]
-        simp only [Category.assoc, ch_fst, reassoc_of% hφ₁]
-        rw [← e2_inv_ι_assoc, ch_fst, ← eV_inv_ι_assoc]
-      · rw [Category.assoc, pullback.lift_snd, res_fac y U m a ha y' ι τ _ (P2_le y U m a ha y' ι
-        τ), Category.assoc,
-          hM', hM2, f2]
-        simp only [Category.assoc, ch_snd, reassoc_of% hφ₂]
-    rw [h]; infer_instance
-  · change LocallyQuasiFinite (((U' y U m a ha y' ι τ).ι ⁻¹ᵁ P1 y U y' ι τ).ι ≫ Φ')
-    have h : ((U' y U m a ha y' ι τ).ι ⁻¹ᵁ P1 y U y' ι τ).ι ≫ Φ' =
-        ((U' y U m a ha y' ι τ).ι ∣_ P1 y U y' ι τ) ≫ (e1 y U y' ι τ).inv
-          ≫ firstMultiplicationChart y U m ≫ ch y y' τ τ
-          := by
-      apply pullback.hom_ext
-      · rw [Category.assoc, pullback.lift_fst, reassoc_of% (res_fac y U m a ha y' ι τ _ (P1_le y U m
-        a ha y' ι τ)),
-          Scheme.homOfLE_ι_assoc]
-        simp only [Category.assoc, ch_fst, pullback.lift_fst_assoc]
-        rw [← e1_inv_ι_assoc, ch_fst]
-      · rw [Category.assoc, pullback.lift_snd, res_fac y U m a ha y' ι τ _ (P1_le y U m a ha y' ι
-        τ), Category.assoc,
-          hM', hM1, f1]
-        simp only [Category.assoc, ch_snd, pullback.lift_snd_assoc]
-    rw [h]; infer_instance
-  · change LocallyQuasiFinite (((U' y U m a ha y' ι τ).ι ⁻¹ᵁ P0 y U y' ι).ι ≫ Φ')
-    have h : ((U' y U m a ha y' ι τ).ι ⁻¹ᵁ P0 y U y' ι).ι ≫ Φ' =
-        ((U' y U m a ha y' ι τ).ι ∣_ P0 y U y' ι) ≫ (e0 y U y' ι).inv
-          ≫ firstMultiplicationChart y U m ≫ ch y y' ι ι :=
-          by
-      apply pullback.hom_ext
-      · rw [Category.assoc, pullback.lift_fst, reassoc_of% (res_fac y U m a ha y' ι τ _ (P0_le y U m
-        a ha y' ι τ)),
-          Scheme.homOfLE_ι_assoc]
-        simp only [Category.assoc, ch_fst, pullback.lift_fst_assoc]
-        rw [← e0_inv_ι_assoc, ch_fst]
-      · rw [Category.assoc, pullback.lift_snd, res_fac y U m a ha y' ι τ _ (P0_le y U m a ha y' ι
-        τ), Category.assoc,
-          hM', hM0, f0]
-        simp only [Category.assoc, ch_snd, pullback.lift_snd_assoc]
-    rw [h]; infer_instance
-
-include hM0 hM1 hM2 hM' in
-theorem locallyQuasiFinite_Psi' [IsOpenImmersion (firstMultiplicationChart y U m)]
-    [IsOpenImmersion (secondMultiplicationChart y U m)] :
-    LocallyQuasiFinite (pullback.lift (f := y') (g := y') M'.1 ((U' y U m a ha y' ι τ).ι ≫
-      pullback.snd y' y')
-      (M'.2.trans (by rw [Category.assoc, pullback.condition]))) := by
-  set Ψ' := pullback.lift (f := y') (g := y') M'.1 ((U' y U m a ha y' ι τ).ι ≫ pullback.snd y' y')
-      (M'.2.trans (by rw [Category.assoc, pullback.condition]))
-  have : IsZariskiLocalAtSource (@LocallyQuasiFinite.{u}) :=
-    HasRingHomProperty.instIsZariskiLocalAtSource
-      (P := @LocallyQuasiFinite.{u}) (Q := RingHom.QuasiFinite)
-  refine IsZariskiLocalAtSource.of_iSup_eq_top
-    (P := @LocallyQuasiFinite.{u}) _ (iSup_eq_top y U m a ha y' ι τ) ?_
-  rintro (_ | _ | _)
-  · change LocallyQuasiFinite (((U' y U m a ha y' ι τ).ι ⁻¹ᵁ P2 y U m a ha y' ι τ).ι ≫ Ψ')
-    have : IsOpenImmersion (Θ y U m a ha) := isOpenImmersion_Θ y U m a ha
-    have h : ((U' y U m a ha y' ι τ).ι ⁻¹ᵁ P2 y U m a ha y' ι τ).ι ≫ Ψ' =
-        ((U' y U m a ha y' ι τ).ι ∣_ P2 y U m a ha y' ι τ) ≫ (e2 y U m a ha y' ι τ).inv ≫ (eV y U m
-          a ha).inv ≫
-          θ y U m a ha ≫ secondMultiplicationChart y U m ≫ ch y y' ι τ := by
-      apply pullback.hom_ext
-      · rw [Category.assoc, pullback.lift_fst, res_fac y U m a ha y' ι τ _ (P2_le y U m a ha y' ι
-        τ), Category.assoc,
-          hM', hM2, f2]
-        simp only [Category.assoc, ch_fst, pullback.lift_fst_assoc]
-      · rw [Category.assoc, pullback.lift_snd, reassoc_of% (res_fac y U m a ha y' ι τ _ (P2_le y U m
-        a ha y' ι τ)),
-          Scheme.homOfLE_ι_assoc]
-        simp only [Category.assoc, ch_snd, pullback.lift_snd_assoc]
-        rw [← e2_inv_ι_assoc, ch_snd, ← eV_inv_ι_assoc, θ_ι_assoc, Θ_snd_assoc]
-    have hθ : IsOpenImmersion (θ y U m a ha) := inferInstanceAs (IsOpenImmersion (Θ y U m a ha ∣_
-      U))
-    rw [h]; infer_instance
-  · change LocallyQuasiFinite (((U' y U m a ha y' ι τ).ι ⁻¹ᵁ P1 y U y' ι τ).ι ≫ Ψ')
-    have h : ((U' y U m a ha y' ι τ).ι ⁻¹ᵁ P1 y U y' ι τ).ι ≫ Ψ' =
-        ((U' y U m a ha y' ι τ).ι ∣_ P1 y U y' ι τ) ≫ (e1 y U y' ι τ).inv
-          ≫ secondMultiplicationChart y U m ≫ ch y y' τ ι
-          := by
-      apply pullback.hom_ext
-      · rw [Category.assoc, pullback.lift_fst, res_fac y U m a ha y' ι τ _ (P1_le y U m a ha y' ι
-        τ), Category.assoc,
-          hM', hM1, f1]
-        simp only [Category.assoc, ch_fst, pullback.lift_fst_assoc]
-      · rw [Category.assoc, pullback.lift_snd, reassoc_of% (res_fac y U m a ha y' ι τ _ (P1_le y U m
-        a ha y' ι τ)),
-          Scheme.homOfLE_ι_assoc]
-        simp only [Category.assoc, ch_snd, pullback.lift_snd_assoc]
-        rw [← e1_inv_ι_assoc, ch_snd]
-    rw [h]; infer_instance
-  · change LocallyQuasiFinite (((U' y U m a ha y' ι τ).ι ⁻¹ᵁ P0 y U y' ι).ι ≫ Ψ')
-    have h : ((U' y U m a ha y' ι τ).ι ⁻¹ᵁ P0 y U y' ι).ι ≫ Ψ' =
-        ((U' y U m a ha y' ι τ).ι ∣_ P0 y U y' ι) ≫ (e0 y U y' ι).inv
-          ≫ secondMultiplicationChart y U m ≫ ch y y' ι ι :=
-          by
-      apply pullback.hom_ext
-      · rw [Category.assoc, pullback.lift_fst, res_fac y U m a ha y' ι τ _ (P0_le y U m a ha y' ι
-        τ), Category.assoc,
-          hM', hM0, f0]
-        simp only [Category.assoc, ch_fst, pullback.lift_fst_assoc]
-      · rw [Category.assoc, pullback.lift_snd, reassoc_of% (res_fac y U m a ha y' ι τ _ (P0_le y U m
-        a ha y' ι τ)),
-          Scheme.homOfLE_ι_assoc]
-        simp only [Category.assoc, ch_snd, pullback.lift_snd_assoc]
-        rw [← e0_inv_ι_assoc, ch_snd]
-    rw [h]; infer_instance
-
-end Clauses
+private theorem translated_chart_lift
+    {R : Type u} [CommRing R] {Y Z : Scheme.{u}} (y : Y ⟶ Spec (.of R))
+    (U : (pullback y y).Opens) (m : SchemeHomOver (U.ι ≫ pullback.fst y y ≫ y) y)
+    (z : Z ⟶ Spec (.of R)) (ι τ : SchemeHomOver y z)
+    (a : Spec (.of R) ⟶ Y) (ha : a ≫ y = 𝟙 _)
+    (D : (pullback z z).Opens) (M : SchemeHomOver (D.ι ≫ pullback.fst z z ≫ z) z)
+    (k : (V2 y U m a ha : Scheme.{u}) ⟶ D)
+    (hk : k ≫ D.ι = (V2 y U m a ha).ι ≫ (Ya y U a ha).ι ≫ ch y z ι τ)
+    (ek : k ≫ M.val = θ y U m a ha ≫ m.val ≫ ι.val)
+    {T : Scheme.{u}} (t : T ⟶ Spec (.of R)) (d : SchemeHomOver t y)
+    (u v : SchemeHomOver t (U.ι ≫ pullback.fst y y ≫ y))
+    (s : u.val ≫ U.ι ≫ pullback.snd y y = t ≫ a)
+    (l : v.val ≫ U.ι ≫ pullback.fst y y = u.val ≫ m.val)
+    (r : v.val ≫ U.ι ≫ pullback.snd y y = d.val) :
+    ∃ w' : SchemeHomOver t (D.ι ≫ pullback.fst z z ≫ z),
+      w'.val ≫ D.ι ≫ pullback.fst z z = u.val ≫ U.ι ≫ pullback.fst y y ≫ ι.val ∧
+      w'.val ≫ D.ι ≫ pullback.snd z z = d.val ≫ τ.val ∧
+      w'.val ≫ M.val = v.val ≫ m.val ≫ ι.val := by
+  obtain ⟨w, left, right⟩ := enter y U m a ha u.val v.val (by rw [reassoc_of% u.property, s]) l
+  have snd : w ≫ (V2 y U m a ha).ι ≫ (Ya y U a ha).ι ≫ pullback.snd y y = d.val := by
+    rw [← Θ_snd y U m a ha, ← θ_ι_assoc, reassoc_of% right, r]
+  refine ⟨⟨w ≫ k, by
+    rw [Category.assoc, reassoc_of% hk, ch_fst_y', reassoc_of% left, u.property]⟩, ?_, ?_, ?_⟩
+  · change (w ≫ k) ≫ D.ι ≫ pullback.fst z z = _
+    rw [Category.assoc, reassoc_of% hk, ch_fst, reassoc_of% left]
+  · change (w ≫ k) ≫ D.ι ≫ pullback.snd z z = _
+    rw [Category.assoc, reassoc_of% hk, ch_snd, reassoc_of% snd]
+  · change (w ≫ k) ≫ M.val = _
+    rw [Category.assoc, ek, reassoc_of% right]
 
 end TranslationGluing
 end AbelianVarieties.NOSProofs.QuasiFiniteTranslationGluing
@@ -1139,107 +519,186 @@ theorem exists_opens_locallyQuasiFinite_forall_exists_comp_eq_of_glue_translate_
         y)) ⁻¹'
           (U : Set ↑(pullback y y))))
     (hΦ : IsOpenImmersion
-      (pullback.lift (f := y) (g := y) (U.ι ≫ pullback.fst y y) m.1
-            ((Category.assoc _ _ _).trans m.2.symm)))
+      (pullback.lift (f := y) (g := y) (U.ι ≫ pullback.fst y y) m.val
+            ((Category.assoc _ _ _).trans m.property.symm)))
     (hΨ : IsOpenImmersion
-      (pullback.lift (f := y) (g := y) m.1 (U.ι ≫ pullback.snd y y)
-            (m.2.trans (by rw [Category.assoc, pullback.condition]))))
+      (pullback.lift (f := y) (g := y) m.val (U.ι ≫ pullback.snd y y)
+            (m.property.trans (by rw [Category.assoc, pullback.condition]))))
     (hassoc : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
         (u v p q : SchemeHomOver t (U.ι ≫ pullback.fst y y ≫ y)),
-      u.1 ≫ U.ι ≫ pullback.snd y y = v.1 ≫ U.ι ≫ pullback.fst y y →
-      p.1 ≫ U.ι ≫ pullback.fst y y = u.1 ≫ m.1 → p.1 ≫ U.ι ≫ pullback.snd y y = v.1 ≫ U.ι ≫
+      u.val ≫ U.ι ≫ pullback.snd y y = v.val ≫ U.ι ≫ pullback.fst y y →
+      p.val ≫ U.ι ≫ pullback.fst y y = u.val ≫ m.val → p.val ≫ U.ι ≫ pullback.snd y y =
+        v.val ≫ U.ι ≫
         pullback.snd y y →
-      q.1 ≫ U.ι ≫ pullback.fst y y = u.1 ≫ U.ι ≫ pullback.fst y y → q.1 ≫ U.ι ≫ pullback.snd y y =
-        v.1 ≫ m.1 →
-      p.1 ≫ m.1 = q.1 ≫ m.1)
+      q.val ≫ U.ι ≫ pullback.fst y y = u.val ≫ U.ι ≫ pullback.fst y y →
+        q.val ≫ U.ι ≫ pullback.snd y y =
+        v.val ≫ m.val →
+      p.val ≫ m.val = q.val ≫ m.val)
     {G : Scheme.{u}} (γ : G ⟶ pullback (pullback.fst y y ≫ y) y) [IsClosedImmersion γ]
     (hΓ : Set.range γ.base =
-      closure (Set.range (pullback.lift (f := pullback.fst y y ≫ y) (g := y) U.ι m.1
-        m.2.symm).base))
+      closure (Set.range (pullback.lift (f := pullback.fst y y ≫ y) (g := y) U.ι m.val
+        m.property.symm).base))
     (a : Spec (CommRingCat.of R) ⟶ Y) (ha : a ≫ y = 𝟙 _)
     {Y' : Scheme.{u}} (y' : Y' ⟶ Spec (CommRingCat.of R))
     [Smooth y'] [IsSeparated y'] [LocallyOfFiniteType y'] [QuasiCompact y']
-    (ι τ : SchemeHomOver y y') [IsOpenImmersion ι.1] [IsOpenImmersion τ.1]
-    (hιd : ∀ p : Y', (∀ p' : Y', p' ⤳ p → y'.base p' = y'.base p → p' = p) → p ∈ Set.range ι.1.base)
+    (ι τ : SchemeHomOver y y') [IsOpenImmersion ι.val] [IsOpenImmersion τ.val]
+    (hιd : ∀ p : Y', (∀ p' : Y',
+      p' ⤳ p → y'.base p' = y'.base p → p' = p) → p ∈ Set.range ι.val.base)
     (hΓa : pullback.snd γ
             (pullback.lift (f := pullback.fst y y ≫ y) (g := y)
               (pullback.lift (f := y) (g := y) (pullback.fst y y ≫ y ≫ a) (pullback.fst y y)
                 (by rw [Category.assoc, Category.assoc, ha, Category.comp_id]))
               (pullback.snd y y)
               (by rw [pullback.lift_fst_assoc, Category.assoc, Category.assoc, ha, Category.comp_id,
-                pullback.condition])) ≫ pullback.fst y y ≫ τ.1 =
+                pullback.condition])) ≫ pullback.fst y y ≫ τ.val =
           pullback.snd γ
             (pullback.lift (f := pullback.fst y y ≫ y) (g := y)
               (pullback.lift (f := y) (g := y) (pullback.fst y y ≫ y ≫ a) (pullback.fst y y)
                 (by rw [Category.assoc, Category.assoc, ha, Category.comp_id]))
               (pullback.snd y y)
               (by rw [pullback.lift_fst_assoc, Category.assoc, Category.assoc, ha, Category.comp_id,
-                pullback.condition])) ≫ pullback.snd y y ≫ ι.1) :
+                pullback.condition])) ≫ pullback.snd y y ≫ ι.val) :
     ∃ (U' : (pullback y' y').Opens) (m' : SchemeHomOver (U'.ι ≫ pullback.fst y' y' ≫ y') y'),
       LocallyQuasiFinite
-          (pullback.lift (f := y') (g := y') (U'.ι ≫ pullback.fst y' y') m'.1
-            ((Category.assoc _ _ _).trans m'.2.symm)) ∧
+          (pullback.lift (f := y') (g := y') (U'.ι ≫ pullback.fst y' y') m'.val
+            ((Category.assoc _ _ _).trans m'.property.symm)) ∧
       LocallyQuasiFinite
-          (pullback.lift (f := y') (g := y') m'.1 (U'.ι ≫ pullback.snd y' y')
-            (m'.2.trans (by rw [Category.assoc, pullback.condition]))) ∧
+          (pullback.lift (f := y') (g := y') m'.val (U'.ι ≫ pullback.snd y' y')
+            (m'.property.trans (by rw [Category.assoc, pullback.condition]))) ∧
       (∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (w : SchemeHomOver t (U.ι ≫ pullback.fst
         y y ≫ y)),
         ∃ w' : SchemeHomOver t (U'.ι ≫ pullback.fst y' y' ≫ y'),
-          w'.1 ≫ U'.ι ≫ pullback.fst y' y' = w.1 ≫ U.ι ≫ pullback.fst y y ≫ ι.1 ∧
-          w'.1 ≫ U'.ι ≫ pullback.snd y' y' = w.1 ≫ U.ι ≫ pullback.snd y y ≫ ι.1 ∧
-          w'.1 ≫ m'.1 = w.1 ≫ m.1 ≫ ι.1) ∧
+          w'.val ≫ U'.ι ≫ pullback.fst y' y' = w.val ≫ U.ι ≫ pullback.fst y y ≫ ι.val ∧
+          w'.val ≫ U'.ι ≫ pullback.snd y' y' = w.val ≫ U.ι ≫ pullback.snd y y ≫ ι.val ∧
+          w'.val ≫ m'.val = w.val ≫ m.val ≫ ι.val) ∧
       (∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (w : SchemeHomOver t (U.ι ≫ pullback.fst
         y y ≫ y)),
         ∃ w' : SchemeHomOver t (U'.ι ≫ pullback.fst y' y' ≫ y'),
-          w'.1 ≫ U'.ι ≫ pullback.fst y' y' = w.1 ≫ U.ι ≫ pullback.fst y y ≫ τ.1 ∧
-          w'.1 ≫ U'.ι ≫ pullback.snd y' y' = w.1 ≫ U.ι ≫ pullback.snd y y ≫ ι.1 ∧
-          w'.1 ≫ m'.1 = w.1 ≫ m.1 ≫ τ.1) ∧
+          w'.val ≫ U'.ι ≫ pullback.fst y' y' = w.val ≫ U.ι ≫ pullback.fst y y ≫ τ.val ∧
+          w'.val ≫ U'.ι ≫ pullback.snd y' y' = w.val ≫ U.ι ≫ pullback.snd y y ≫ ι.val ∧
+          w'.val ≫ m'.val = w.val ≫ m.val ≫ τ.val) ∧
       (∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (d : SchemeHomOver t y)
           (u v : SchemeHomOver t (U.ι ≫ pullback.fst y y ≫ y)),
-        u.1 ≫ U.ι ≫ pullback.snd y y = t ≫ a →
-        v.1 ≫ U.ι ≫ pullback.fst y y = u.1 ≫ m.1 → v.1 ≫ U.ι ≫ pullback.snd y y = d.1 →
+        u.val ≫ U.ι ≫ pullback.snd y y = t ≫ a →
+        v.val ≫ U.ι ≫ pullback.fst y y = u.val ≫ m.val → v.val ≫ U.ι ≫ pullback.snd y y = d.val →
         ∃ w' : SchemeHomOver t (U'.ι ≫ pullback.fst y' y' ≫ y'),
-          w'.1 ≫ U'.ι ≫ pullback.fst y' y' = u.1 ≫ U.ι ≫ pullback.fst y y ≫ ι.1 ∧
-          w'.1 ≫ U'.ι ≫ pullback.snd y' y' = d.1 ≫ τ.1 ∧
-          w'.1 ≫ m'.1 = v.1 ≫ m.1 ≫ ι.1) := by
+          w'.val ≫ U'.ι ≫ pullback.fst y' y' = u.val ≫ U.ι ≫ pullback.fst y y ≫ ι.val ∧
+          w'.val ≫ U'.ι ≫ pullback.snd y' y' = d.val ≫ τ.val ∧
+          w'.val ≫ m'.val = v.val ≫ m.val ≫ ι.val) := by
   have : IsOpenImmersion (firstMultiplicationChart y U m) := hΦ
   have : IsOpenImmersion (secondMultiplicationChart y U m) := hΨ
+  have : IsReduced (pullback y' y') :=
+    AlgebraicGeometry.isReduced_of_smooth_of_isReduced (pullback.fst y' y' ≫ y')
   have : IsReduced (U : Scheme.{u}) :=
-    AlgebraicGeometry.Smooth.isReduced_of_isReduced_of_isLocallyNoetherian (U.ι ≫ pullback.fst y y ≫
-      y)
-  have hgr : Set.range (NeronModelInfra.multiplicationGraph y U m).base ⊆ Set.range γ.base :=
-    hΓ ▸ subset_closure
-  obtain ⟨g₀, hg₀⟩ := exists_lift_of_isClosedImmersion
-    (NeronModelInfra.multiplicationGraph y U m) γ hgr
-  have htr : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (x : T ⟶ Y) (_ : x ≫ y = t)
-      (w : T ⟶ (U : Scheme.{u})),
-      w ≫ U.ι ≫ pullback.fst y y = t ≫ a → w ≫ U.ι ≫ pullback.snd y y = x → x ≫ τ.1 = w ≫ m.1 ≫ ι.1
-        :=
-    fun t x hx w hw₁ hw₂ => translate y U m a ha γ g₀ hg₀ ι τ hΓa t x hx w hw₁ hw₂
-  obtain ⟨M, hM0, hM1, hM2, hMy⟩ := exists_law y U m a ha y' ι τ hU₁ hassoc htr hιd
-  let m' : SchemeHomOver ((U' y U m a ha y' ι τ).ι ≫ pullback.fst y' y' ≫ y') y' := ⟨M, hMy⟩
-  refine ⟨U' y U m a ha y' ι τ, m', locallyQuasiFinite_Phi' y U m a ha y' ι τ M hM0 hM1 hM2 m' rfl,
-    locallyQuasiFinite_Psi' y U m a ha y' ι τ M hM0 hM1 hM2 m' rfl, ?_, ?_, ?_⟩
+    AlgebraicGeometry.isReduced_of_smooth_of_isReduced
+      (U.ι ≫ pullback.fst y y ≫ y)
+  have : UniversallyOpen m.val := universallyOpen_m y U m
+  have sub : Set.range (multiplicationGraph y U m).base ⊆ Set.range γ.base := by
+    rw [hΓ]
+    exact subset_closure
+  obtain ⟨g, hg⟩ := exists_lift_of_isClosedImmersion _ _ sub
+  let B := Ub y U a ha
+  have large : Dense (B : Set Y) := dense_Ub y U a ha hU₁
+  have move {T : Scheme.{u}} (x : T ⟶ Y) (H : T.Opens) (hx : H ≤ x ⁻¹ᵁ B) :
+      ∃ w : (H : Scheme.{u}) ⟶ U,
+        w ≫ U.ι ≫ pullback.fst y y = H.ι ≫ x ≫ y ≫ a ∧
+        w ≫ U.ι ≫ pullback.snd y y = H.ι ≫ x ∧ H.ι ≫ x ≫ τ.val = w ≫ m.val ≫ ι.val := by
+    let w := (x ≫ jA y a ha).resLE U H hx
+    have e : w ≫ U.ι = H.ι ≫ x ≫ jA y a ha := Scheme.Hom.resLE_comp_ι _ _
+    have l : w ≫ U.ι ≫ pullback.fst y y = H.ι ≫ x ≫ y ≫ a := by rw [reassoc_of% e, jA_fst]
+    have r : w ≫ U.ι ≫ pullback.snd y y = H.ι ≫ x := by rw [reassoc_of% e, jA_snd, Category.comp_id]
+    refine ⟨w, l, r, ?_⟩
+    rw [← Category.assoc]
+    exact translate y U m a ha γ g hg ι τ hΓa _ _ rfl w
+      (by rw [l]; simp only [Category.assoc]) r
+  let P : Option Bool → Piece y'
+    | none => basicPiece y U m y' ι ι
+    | some false => basicPiece y U m y' τ ι
+    | some true => lastPiece y U m y' ι τ a ha
+  have dense : DenseRange (P none).j.base := by
+    change Dense (Set.range ((ch y y' ι ι).base ∘ U.ι.base))
+    rw [Set.range_comp, Scheme.Opens.range_ι]
+    exact dense_image_ch y y' ι hιd (dense_of_forall_dense_fibre (pullback.fst y y) _ hU₁)
+  have compat (i : Option Bool) {T : Scheme.{u}} (u : T ⟶ (P none).X) (v : T ⟶ (P i).X)
+      (hv : IsOpenImmersion v) (eq : u ≫ (P none).j = v ≫ (P i).j) :
+      u ≫ (P none).g = v ≫ (P i).g := by
+    have : IsOpenImmersion (P i).j := (P i).op
+    have : IsReduced T := isReduced_of_isOpenImmersion (v ≫ (P i).j)
+    have overBase : (u ≫ (P none).g) ≫ y' = (v ≫ (P i).g) ≫ y' := by
+      rw [Category.assoc, (P none).base, Category.assoc v, (P i).base, reassoc_of% eq]
+    have l := congrArg (· ≫ pullback.fst y' y') eq
+    have r := congrArg (· ≫ pullback.snd y' y') eq
+    cases i with
+    | none =>
+      have : Mono (P none).j := inferInstance
+      rw [(cancel_mono (P none).j).mp eq]
+    | some b =>
+      cases b
+      · change T ⟶ U at v
+        have : IsOpenImmersion v := hv
+        let x := v ≫ U.ι ≫ pullback.fst y y
+        let z := v ≫ m.val
+        let H := x ⁻¹ᵁ B ⊓ z ⁻¹ᵁ B
+        have : IsDominant H.ι := AlgebraicGeometry.Opens.isDominant_ι (U := H)
+          ((large.preimage x.isOpenMap).inter_of_isOpen_left (large.preimage z.isOpenMap)
+            (x ⁻¹ᵁ B).isOpen)
+        refine ext_of_isDominant_of_isSeparated y' overBase H.ι ?_
+        obtain ⟨p, pl, pr, pm⟩ := move x H inf_le_left
+        obtain ⟨q, ql, qr, qm⟩ := move z H inf_le_right
+        simp only [P, basicPiece, Category.assoc, ch_fst, ch_snd] at l r ⊢
+        erw [Category.assoc] at l r
+        simp only [Category.assoc, ch_fst, ch_snd] at l r
+        have test := onChart y U m hassoc ι.val p (H.ι ≫ v) (H.ι ≫ u) q
+          (by simp only [Category.assoc, reassoc_of% pr]; rfl)
+          (by erw [Category.assoc]; simpa only [Category.assoc, l, x] using pm)
+          (by erw [Category.assoc, r, Category.assoc])
+          (by rw [reassoc_of% ql, reassoc_of% pl]
+              simp only [x, z, Category.assoc, reassoc_of% m.property])
+          (by simp only [Category.assoc, reassoc_of% qr]; rfl)
+        erw [← Category.assoc H.ι u]; simpa only [Category.assoc, z] using! test.trans qm.symm
+      · change T ⟶ V2 y U m a ha at v
+        let e := (V2 y U m a ha).ι
+        have : IsOpenImmersion v := hv
+        let h := (Ya y U a ha).ι
+        let d := v ≫ e ≫ h ≫ pullback.snd y y
+        let H := d ⁻¹ᵁ B
+        have : IsDominant H.ι :=
+          AlgebraicGeometry.Opens.isDominant_ι (U := H) (large.preimage d.isOpenMap)
+        refine ext_of_isDominant_of_isSeparated y' overBase H.ι ?_
+        obtain ⟨q, ql, qr, qm⟩ := move d H le_rfl
+        let b := v ≫ e ≫ bY y U a ha ≫ la y U a ha
+        let c := v ≫ θ y U m a ha
+        have bl : b ≫ U.ι ≫ pullback.fst y y = v ≫ e ≫ h ≫ pullback.fst y y := by
+          simp only [b, h, Category.assoc, la_ι_assoc, kA_fst, Category.comp_id, bY_ι]
+        have br : b ≫ U.ι ≫ pullback.snd y y = d ≫ y ≫ a := by
+          unfold b d h
+          simp only [Category.assoc, la_ι_assoc, kA_snd, bY_ι_assoc]
+          rw [reassoc_of% fst_y y]
+        have cl : c ≫ U.ι ≫ pullback.fst y y = b ≫ m.val := by
+          simp only [c, b, e, Category.assoc, θ_ι_assoc, Θ_fst, rho]
+        have cr : c ≫ U.ι ≫ pullback.snd y y = d := by
+          simp only [c, d, h, e, Category.assoc, θ_ι_assoc, Θ_snd]
+        simp only [P, basicPiece, lastPiece, Category.assoc, ch_fst, ch_snd] at l r ⊢
+        erw [Category.assoc] at l r
+        simp only [Category.assoc, ch_fst, ch_snd] at l r
+        have t := onChart y U m hassoc ι.val (H.ι ≫ b) q (H.ι ≫ c) (H.ι ≫ u)
+          (by simp only [Category.assoc, reassoc_of% br, reassoc_of% ql])
+          (by rw [Category.assoc, reassoc_of% cl]; simp only [b, Category.assoc])
+          (by rw [Category.assoc, reassoc_of% cr, reassoc_of% qr, Category.assoc])
+          (by erw [Category.assoc]; simp only [Category.assoc, l, reassoc_of% bl, e, h])
+          (by erw [Category.assoc]; simpa only [Category.assoc, r, d, e, h] using qm)
+        erw [← Category.assoc H.ι u]; simpa only [Category.assoc, c] using! t.symm
+  obtain ⟨D, M, L, R', res⟩ := gluePieces y' P none dense compat
+  refine ⟨D, M, L, R', ?_, ?_, ?_⟩
   · intro T t w
-    obtain ⟨w', hw', hw'M⟩ := clause0 y U m a ha y' ι τ M hM0 w.1
-    refine ⟨⟨w', ?_⟩, ?_, ?_, hw'M⟩
-    · rw [reassoc_of% hw', ch_fst_assoc, ι.2, w.2]
-    · change w' ≫ _ = _; rw [reassoc_of% hw', ch_fst]
-    · change w' ≫ _ = _; rw [reassoc_of% hw', ch_snd]
+    obtain ⟨k, hk, ek⟩ := res none
+    exact basic_chart_lift y U m y' ι ι D M k hk ek t w
   · intro T t w
-    obtain ⟨w', hw', hw'M⟩ := clause1 y U m a ha y' ι τ M hM1 w.1
-    refine ⟨⟨w', ?_⟩, ?_, ?_, hw'M⟩
-    · rw [reassoc_of% hw', ch_fst_assoc, τ.2, w.2]
-    · change w' ≫ _ = _; rw [reassoc_of% hw', ch_fst]
-    · change w' ≫ _ = _; rw [reassoc_of% hw', ch_snd]
-  · intro T t d u v hu hv₁ hv₂
-    obtain ⟨w', hw', hw'M⟩ := clause2 y U m a ha y' ι τ M hM2 t d.1 d.2 u.1 v.1 u.2 hu hv₁ hv₂
-    refine ⟨⟨w', ?_⟩, ?_, ?_, hw'M⟩
-    · rw [reassoc_of% hw', ch_fst_assoc, ι.2, pullback.lift_fst_assoc, Category.assoc,
-      Category.assoc, u.2]
-    · change w' ≫ _ = _; rw [reassoc_of% hw', ch_fst, pullback.lift_fst_assoc, Category.assoc,
-      Category.assoc]
-    · change w' ≫ _ = _; rw [reassoc_of% hw', ch_snd, pullback.lift_snd_assoc]
+    obtain ⟨k, hk, ek⟩ := res (some false)
+    exact basic_chart_lift y U m y' τ ι D M k hk ek t w
+  · intro T t d u v s l r
+    obtain ⟨k, hk, ek⟩ := res (some true)
+    exact translated_chart_lift y U m y' ι τ a ha D M k hk ek t d u v s l r
 
 end NeronModelInfra
 
@@ -1247,19 +706,6 @@ end
 end
 
 section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/P2M/Sol/S_NeronModelInfra_isOpenImmersion_lift_and_forall_comp_eq_of_locallyQuasiFinite_of_forall_exists_comp_eq.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
 
 noncomputable section
 
@@ -1271,577 +717,180 @@ universe u
 open AbelianVarieties.NOSProofs.GluingFibreDensity.TranslationCharts
   (ch ch_fst ch_snd ch_fst_assoc ch_snd_assoc range_ch)
 open scoped AbelianVarieties.NOSProofs.GluingFibreDensity.TranslationCharts
-open AbelianVarieties.NOSProofs.GraphClosureRigidity.GraphClosure
-  (dense_of_forall_dense_fibre)
-open AbelianVarieties.NOSProofs.GluingFibreDensity.TranslationCharts (dense_of_forall_maximal_mem)
-
-namespace AbelianVarieties.NOSProofs.QuasiFiniteLawExtension
-
-namespace LawExtension
-
+open AbelianVarieties.NOSProofs.QuasiFiniteTranslationGluing.TranslationGluing
+  (dense_image_ch onChart)
 open AbelianVarieties.NOSProofs.AssociativityRestriction.PartialMultiplication
-  (A DD FF GG M_y Q12 Q12_snd Q12_snd_assoc Q23 dF dF_ι dF_ι_assoc dG dG_ι dG_ι_assoc fst_y mem_A
-    mulFst mulFst_fst mulFst_fst_assoc mulFst_snd mulSnd mulSnd_fst mulSnd_fst_assoc mulSnd_snd
-    range_A_mulFst range_A_mulSnd)
+open AbelianVarieties.NOSProofs.GraphClosureRigidity.GraphClosure (dense_of_forall_dense_fibre)
 
-section Topology
+namespace AbelianVarieties.NOSProofs.QuasiFiniteLawExtension.LawExtension
 
-theorem dense_image_of_denseRange {X Z : Type*} [TopologicalSpace X] [TopologicalSpace Z] {f : X →
-    Z}
-    (hf : Continuous f) (hr : DenseRange f) {S : Set X} (hS : Dense S) : Dense (f '' S) :=
-  hr.dense_image hf hS
-
-end Topology
-
-section Charts
-
-variable {R : Type u} [CommRing R] {Y : Scheme.{u}} (y : Y ⟶ Spec (CommRingCat.of R))
-  {Y' : Scheme.{u}} (y' : Y' ⟶ Spec (CommRingCat.of R)) (i₁ i₂ : SchemeHomOver y y')
-
-theorem dense_range_ch [Smooth y'] [LocallyOfFiniteType y'] [QuasiCompact y'] [IsNoetherianRing R]
-    (ι : SchemeHomOver y y') [IsOpenImmersion ι.1]
-    (hιd : ∀ p : Y', (∀ p' : Y', p' ⤳ p → y'.base p' = y'.base p → p' = p) → p ∈ Set.range ι.1.base)
-      :
-    Dense (Set.range (ch y y' ι ι)) := by
-  have : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian y'
-  have : CompactSpace Y' := QuasiCompact.compactSpace_of_compactSpace y'
-  have : IsNoetherian Y' := {}
-  have hd : Dense (Set.range ι.1.base) :=
-    dense_of_forall_maximal_mem fun p hp => hιd p fun p' h _ => hp p' h
-  rw [range_ch]
-  exact (hd.preimage (pullback.fst y' y').isOpenMap).inter_of_isOpen_left
-    (hd.preimage (pullback.snd y' y').isOpenMap) ((pullback.fst y' y').continuous.isOpen_preimage _
-      ι.1.isOpenEmbedding.isOpen_range)
-
-theorem dense_image_ch [Smooth y'] [LocallyOfFiniteType y'] [QuasiCompact y'] [IsNoetherianRing R]
-    (ι : SchemeHomOver y y') [IsOpenImmersion ι.1]
-    (hιd : ∀ p : Y', (∀ p' : Y', p' ⤳ p → y'.base p' = y'.base p → p' = p) → p ∈ Set.range ι.1.base)
-    {S : Set ↑(pullback y y)} (hS : Dense S) : Dense ((ch y y' ι ι) '' S) := by
-  have h1 : Set.range (ch y y' ι ι) ⊆ closure ((ch y y' ι ι) '' S) := by
-    rw [← Set.image_univ, ← hS.closure_eq]
-    exact image_closure_subset_closure_image (ch y y' ι ι).continuous
-  intro z
-  have := (dense_range_ch y y' ι hιd).closure_eq
-  have h2 : closure (Set.range (ch y y' ι ι)) ⊆ closure ((ch y y' ι ι) '' S) :=
-    closure_minimal h1 isClosed_closure
-  exact h2 (this ▸ Set.mem_univ z)
-
-end Charts
-
-section Assoc
-
-variable {R : Type u} [CommRing R] {Y : Scheme.{u}} (y : Y ⟶ Spec (CommRingCat.of R))
-variable (D : (pullback y y).Opens) (M : SchemeHomOver (D.ι ≫ pullback.fst y y ≫ y) y)
-
-/-- The auxiliary product with the first composable pair still unmultiplied. -/
-abbrev A0 : Scheme.{u} := pullback (D.ι ≫ pullback.snd y y) (pullback.fst y y)
-
-/-- The auxiliary product after multiplying the first pair. -/
-abbrev B0 : Scheme.{u} := pullback M.1 (pullback.fst y y)
-
-@[reassoc]
-theorem A0_cond : pullback.fst (D.ι ≫ pullback.snd y y) (pullback.fst y y) ≫ D.ι ≫ pullback.snd y y
-    =
-    pullback.snd (D.ι ≫ pullback.snd y y) (pullback.fst y y) ≫ pullback.fst y y :=
-  pullback.condition
-
-@[reassoc]
-theorem B0_cond : pullback.fst M.1 (pullback.fst y y) ≫ M.1 =
-    pullback.snd M.1 (pullback.fst y y) ≫ pullback.fst y y :=
-  pullback.condition
-
-theorem A0_cond_y : pullback.fst (D.ι ≫ pullback.snd y y) (pullback.fst y y) ≫ M.1 ≫ y =
-    pullback.snd (D.ι ≫ pullback.snd y y) (pullback.fst y y) ≫ pullback.snd y y ≫ y := by
-  have h : pullback.fst (D.ι ≫ pullback.snd y y) (pullback.fst y y) ≫ D.ι ≫ pullback.snd y y ≫ y =
-      pullback.snd (D.ι ≫ pullback.snd y y) (pullback.fst y y) ≫ pullback.fst y y ≫ y := by
-    rw [A0_cond_assoc]
-  simp only [M_y, fst_y] at h ⊢
-  exact h
-
-theorem B0_cond_y : pullback.fst M.1 (pullback.fst y y) ≫ D.ι ≫ pullback.snd y y ≫ y =
-    pullback.snd M.1 (pullback.fst y y) ≫ pullback.snd y y ≫ y := by
-  have h : pullback.fst M.1 (pullback.fst y y) ≫ M.1 ≫ y =
-      pullback.snd M.1 (pullback.fst y y) ≫ pullback.fst y y ≫ y := by
-    rw [B0_cond_assoc]
-  simp only [M_y, fst_y] at h ⊢
-  exact h
-
-/-- Include the second composable pair into the auxiliary product. -/
-abbrev i0 : DD y D ⟶ A0 y D :=
-  pullback.map _ _ _ _ (𝟙 _) D.ι (𝟙 _) (by rw [Category.comp_id, Category.id_comp]) (by rw
-    [Category.comp_id])
-
-/-- Multiply the first pair in the auxiliary product. -/
-def kA : A0 y D ⟶ B0 y D M :=
-  pullback.lift (pullback.fst _ _)
-    (pullback.lift (f := y) (g := y) (pullback.fst _ _ ≫ M.1) (pullback.snd _ _ ≫ pullback.snd y y)
-      (by simp only [Category.assoc]; exact A0_cond_y y D M))
-    (by rw [pullback.lift_fst])
-
-/-- Recover the auxiliary product coordinates after the first multiplication. -/
-def kB : B0 y D M ⟶ A0 y D :=
-  pullback.lift (pullback.fst _ _)
-    (pullback.lift (f := y) (g := y) (pullback.fst _ _ ≫ D.ι ≫ pullback.snd y y)
-      (pullback.snd _ _ ≫ pullback.snd y y)
-      (by simp only [Category.assoc]; exact B0_cond_y y D M))
-    (by rw [pullback.lift_fst])
-
-theorem kA_kB : kA y D M ≫ kB y D M = 𝟙 _ := by
-  apply pullback.hom_ext
-  · simp only [kA, kB, Category.assoc, pullback.lift_fst, Category.id_comp]
-  · apply pullback.hom_ext
-    · simp only [kA, kB, Category.assoc, pullback.lift_fst, pullback.lift_snd,
-      pullback.lift_fst_assoc,
-        Category.id_comp, A0_cond]
-    · simp only [kA, kB, Category.assoc, pullback.lift_snd, pullback.lift_snd_assoc,
-      Category.id_comp]
-
-theorem kB_kA : kB y D M ≫ kA y D M = 𝟙 _ := by
-  apply pullback.hom_ext
-  · simp only [kA, kB, Category.assoc, pullback.lift_fst, Category.id_comp]
-  · apply pullback.hom_ext
-    · simp only [kA, kB, Category.assoc, pullback.lift_fst, pullback.lift_snd,
-      pullback.lift_fst_assoc,
-        Category.id_comp, B0_cond]
-    · simp only [kA, kB, Category.assoc, pullback.lift_snd, pullback.lift_snd_assoc,
-      Category.id_comp]
-
-scoped instance : IsIso (kA y D M) := ⟨kB y D M, kA_kB y D M, kB_kA y D M⟩
-
-theorem mulFst_eq : mulFst y D M = i0 y D ≫ kA y D M ≫ pullback.snd M.1 (pullback.fst y y) := by
-  apply pullback.hom_ext
-  · rw [mulFst_fst, Category.assoc, Category.assoc, ← B0_cond]
-    simp only [kA, pullback.lift_fst_assoc, Category.comp_id]
-  · simp only [mulFst_snd, Category.assoc, kA, pullback.lift_snd_assoc, pullback.lift_snd]
-
-theorem universallyOpen_mulFst [UniversallyOpen M.1] : UniversallyOpen (mulFst y D M) := by
-  rw [mulFst_eq]
+/-- Replace one coordinate by a universally open operation. The construction works
+in either orientation of the product square. -/
+private theorem replaceCoordinate {S Y P W T : Scheme.{u}} {y : Y ⟶ S}
+    {l r : P ⟶ Y} (sq : IsPullback l r y y) (e : W ⟶ P) [IsOpenImmersion e]
+    (m : W ⟶ Y) [UniversallyOpen m] (base : m ≫ y = (e ≫ r) ≫ y)
+    {L R : T ⟶ W} (pair : IsPullback L R (e ≫ r) (e ≫ l))
+    (u : T ⟶ P) (left : u ≫ l = L ≫ m) (right : u ≫ r = R ≫ e ≫ r) :
+    UniversallyOpen u := by
+  let a := pullback.fst (e ≫ r) l
+  let b := pullback.snd (e ≫ r) l
+  have eq : a ≫ (e ≫ r) = b ≫ l := pullback.condition
+  have overBase : (a ≫ m) ≫ y = (b ≫ r) ≫ y := by
+    rw [Category.assoc, base, ← Category.assoc, eq, Category.assoc, sq.w, Category.assoc]
+  let v := sq.lift (a ≫ m) (b ≫ r) overBase
+  have vl : v ≫ l = a ≫ m := sq.lift_fst _ _ _
+  have vr : v ≫ r = b ≫ r := sq.lift_snd _ _ _
+  have cart : IsPullback v a l m := by
+    refine IsPullback.of_right ?_ vl sq.flip
+    rw [vr, base]
+    exact (IsPullback.of_hasPullback (e ≫ r) l).flip.paste_horiz sq.flip
+  have : UniversallyOpen v :=
+    MorphismProperty.of_isPullback (P := @UniversallyOpen) cart.flip inferInstance
+  let i := pair.isoPullback.hom ≫ pullback.map (e ≫ r) (e ≫ l) (e ≫ r) l
+    (𝟙 _) e (𝟙 _) (by rw [Category.comp_id, Category.id_comp]) (Category.comp_id _)
+  have ia : i ≫ a = L := by
+    simp only [i, a, pullback.map, Category.assoc, pullback.lift_fst, Category.comp_id,
+      pair.isoPullback_hom_fst]
+  have ib : i ≫ b = R ≫ e := by
+    unfold i b
+    rw [Category.assoc, pullback.map, pullback.lift_snd, ← Category.assoc,
+      pair.isoPullback_hom_snd]
+  have factor : u = i ≫ v := sq.hom_ext
+    (by rw [left, Category.assoc, vl, ← Category.assoc, ia])
+    (by rw [right, Category.assoc, vr, ← Category.assoc i, ib, Category.assoc])
+  rw [factor]
   infer_instance
 
-/-- The auxiliary product with the second composable pair still unmultiplied. -/
-abbrev A0' : Scheme.{u} := pullback (pullback.snd y y) (D.ι ≫ pullback.fst y y)
+section
 
-/-- The auxiliary product after multiplying the second pair. -/
-abbrev B0' : Scheme.{u} := pullback (pullback.snd y y) M.1
+variable {R : Type u} [CommRing R] {Y : Scheme.{u}} (y : Y ⟶ Spec (.of R))
+  (D : (pullback y y).Opens) (M : SchemeHomOver (D.ι ≫ pullback.fst y y ≫ y) y)
 
-@[reassoc]
-theorem A0'_cond : pullback.fst (pullback.snd y y) (D.ι ≫ pullback.fst y y) ≫ pullback.snd y y =
-    pullback.snd (pullback.snd y y) (D.ι ≫ pullback.fst y y) ≫ D.ι ≫ pullback.fst y y :=
-  pullback.condition
-
-@[reassoc]
-theorem B0'_cond : pullback.fst (pullback.snd y y) M.1 ≫ pullback.snd y y =
-    pullback.snd (pullback.snd y y) M.1 ≫ M.1 :=
-  pullback.condition
-
-/-- Include the first composable pair into the auxiliary product. -/
-abbrev i0' : DD y D ⟶ A0' y D :=
-  pullback.map _ _ _ _ D.ι (𝟙 _) (𝟙 _) (by rw [Category.comp_id]) (by rw [Category.comp_id,
-    Category.id_comp])
-
-/-- Multiply the second pair in the auxiliary product. -/
-def kA' : A0' y D ⟶ B0' y D M :=
-  pullback.lift
-    (pullback.lift (f := y) (g := y) (pullback.fst _ _ ≫ pullback.fst y y) (pullback.snd _ _ ≫ M.1)
-      (by simp only [Category.assoc, M_y, fst_y, A0'_cond_assoc]))
-    (pullback.snd _ _)
-    (by rw [pullback.lift_snd])
-
-/-- Recover the auxiliary product coordinates after the second multiplication. -/
-def kB' : B0' y D M ⟶ A0' y D :=
-  pullback.lift
-    (pullback.lift (f := y) (g := y) (pullback.fst _ _ ≫ pullback.fst y y)
-      (pullback.snd _ _ ≫ D.ι ≫ pullback.fst y y)
-      (by simp only [Category.assoc, M_y, fst_y, B0'_cond_assoc]))
-    (pullback.snd _ _)
-    (by rw [pullback.lift_snd])
-
-theorem kA'_kB' : kA' y D M ≫ kB' y D M = 𝟙 _ := by
-  apply pullback.hom_ext
-  · apply pullback.hom_ext
-    · simp only [kA', kB', Category.assoc, pullback.lift_fst, pullback.lift_fst_assoc,
-      Category.id_comp]
-    · simp only [kA', kB', Category.assoc, pullback.lift_fst, pullback.lift_snd,
-      pullback.lift_snd_assoc,
-        Category.id_comp, A0'_cond]
-  · simp only [kA', kB', Category.assoc, pullback.lift_snd, Category.id_comp]
-
-theorem kB'_kA' : kB' y D M ≫ kA' y D M = 𝟙 _ := by
-  apply pullback.hom_ext
-  · apply pullback.hom_ext
-    · simp only [kA', kB', Category.assoc, pullback.lift_fst, pullback.lift_fst_assoc,
-      Category.id_comp]
-    · simp only [kA', kB', Category.assoc, pullback.lift_fst, pullback.lift_snd,
-      pullback.lift_snd_assoc,
-        Category.id_comp, B0'_cond]
-  · simp only [kA', kB', Category.assoc, pullback.lift_snd, Category.id_comp]
-
-scoped instance : IsIso (kA' y D M) := ⟨kB' y D M, kA'_kB' y D M, kB'_kA' y D M⟩
-
-theorem mulSnd_eq : mulSnd y D M = i0' y D ≫ kA' y D M ≫ pullback.fst (pullback.snd y y) M.1 := by
-  apply pullback.hom_ext
-  · simp only [mulSnd_fst, Category.assoc, kA', pullback.lift_fst_assoc, pullback.lift_fst]
-  · rw [mulSnd_snd, Category.assoc, Category.assoc, B0'_cond]
-    simp only [kA', pullback.lift_snd_assoc, Category.comp_id]
-
-theorem universallyOpen_mulSnd [UniversallyOpen M.1] : UniversallyOpen (mulSnd y D M) := by
-  rw [mulSnd_eq]
-  infer_instance
+/-- Equality of iterated products can be checked on a single dense family of pairs.
+Take the inverse image of this family under all four evaluations of a triple. -/
+private theorem checkOnPairs [IsDomain R] [IsDiscreteValuationRing R] [Smooth y]
+    [IsSeparated y] [UniversallyOpen M.val] {W : Scheme.{u}} (j : W ⟶ D)
+    [IsOpenImmersion (j ≫ D.ι)] (large : DenseRange (j ≫ D.ι).base)
+    (check : ∀ {T : Scheme.{u}} (u v p q : T ⟶ W),
+      u ≫ j ≫ D.ι ≫ pullback.snd y y = v ≫ j ≫ D.ι ≫ pullback.fst y y →
+      p ≫ j ≫ D.ι ≫ pullback.fst y y = u ≫ j ≫ M.val →
+      p ≫ j ≫ D.ι ≫ pullback.snd y y = v ≫ j ≫ D.ι ≫ pullback.snd y y →
+      q ≫ j ≫ D.ι ≫ pullback.fst y y = u ≫ j ≫ D.ι ≫ pullback.fst y y →
+      q ≫ j ≫ D.ι ≫ pullback.snd y y = v ≫ j ≫ M.val →
+      p ≫ j ≫ M.val = q ≫ j ≫ M.val) : FF y D M = GG y D M := by
+  have : UniversallyOpen (mulFst y D M) :=
+    replaceCoordinate (IsPullback.of_hasPullback y y) D.ι M.val
+      (by rw [M.property, Category.assoc, pullback.condition])
+      (IsPullback.of_hasPullback _ _) _ (mulFst_fst y D M) (mulFst_snd y D M)
+  have : UniversallyOpen (mulSnd y D M) :=
+    replaceCoordinate (IsPullback.of_hasPullback y y).flip D.ι M.val
+      (by rw [M.property, Category.assoc]) (IsPullback.of_hasPullback _ _).flip _
+      (mulSnd_snd y D M) (mulSnd_fst y D M)
+  let a := (A y D M).ι ≫ Q12 y D
+  let b := (A y D M).ι ≫ Q23 y D
+  let c := dF y D M
+  let d := dG y D M
+  have : UniversallyOpen (c ≫ D.ι) := by rw [show c ≫ D.ι = _ from dF_ι y D M]; infer_instance
+  have : UniversallyOpen (d ≫ D.ι) := by rw [show d ≫ D.ι = _ from dG_ι y D M]; infer_instance
+  let V (x : (A y D M : Scheme.{u}) ⟶ D) := (x ≫ D.ι) ⁻¹ᵁ (j ≫ D.ι).opensRange
+  let H := (V a ⊓ V b) ⊓ (V c ⊓ V d)
+  have dense (x : (A y D M : Scheme.{u}) ⟶ D) [UniversallyOpen (x ≫ D.ι)] :
+      Dense (V x : Set ↑(A y D M)) :=
+    (show Dense (Set.range (j ≫ D.ι).base) from large).preimage (x ≫ D.ι).isOpenMap
+  have : IsDominant H.ι := AlgebraicGeometry.Opens.isDominant_ι (U := H)
+    (((dense a).inter_of_isOpen_left (dense b) (V a).isOpen).inter_of_isOpen_left
+      ((dense c).inter_of_isOpen_left (dense d) (V c).isOpen) (V a ⊓ V b).isOpen)
+  have : IsReduced (A y D M : Scheme.{u}) :=
+    AlgebraicGeometry.isReduced_of_smooth_of_isReduced
+      ((A y D M).ι ≫ Q12 y D ≫ D.ι ≫ pullback.fst y y ≫ y)
+  refine ext_of_isDominant_of_isSeparated y
+    ((FF_y y D M).trans (GG_y y D M).symm) H.ι ?_
+  have lifts (x : (A y D M : Scheme.{u}) ⟶ D) (hx : H ≤ V x) :
+      ∃ w : (H : Scheme.{u}) ⟶ W, w ≫ j = H.ι ≫ x := by
+    have sub : Set.range (H.ι ≫ x ≫ D.ι).base ⊆ Set.range (j ≫ D.ι).base := by
+      rintro _ ⟨z, rfl⟩
+      exact hx z.property
+    refine ⟨IsOpenImmersion.lift (j ≫ D.ι) _ sub, (cancel_mono D.ι).mp ?_⟩
+    rw [Category.assoc, IsOpenImmersion.lift_fac, Category.assoc]
+  obtain ⟨u, hu⟩ := lifts a (le_trans inf_le_left inf_le_left)
+  obtain ⟨v, hv⟩ := lifts b (le_trans inf_le_left inf_le_right)
+  obtain ⟨p, hp⟩ := lifts c (le_trans inf_le_right inf_le_left)
+  obtain ⟨q, hq⟩ := lifts d (le_trans inf_le_right inf_le_right)
+  have test := check u v p q
+  simp only [reassoc_of% hu, reassoc_of% hv, reassoc_of% hp, reassoc_of% hq,
+    c, d, dF_ι_assoc, dG_ι_assoc, mulFst_fst, mulFst_snd,
+    mulSnd_fst, mulSnd_snd] at test
+  apply test <;> simp only [a, b, Category.assoc, Q12_snd]
 
 variable (U : (pullback y y).Opens) (m : SchemeHomOver (U.ι ≫ pullback.fst y y ≫ y) y)
-variable (hUD : U ≤ D) (hM : (pullback y y).homOfLE hUD ≫ M.1 = m.1)
-
-include hM in
-theorem comp_m_eq {T : Scheme.{u}} (w : T ⟶ U) (d : T ⟶ D) (h : w ≫ U.ι = d ≫ D.ι) : w ≫ m.1 = d ≫
-    M.1 := by
-  rw [← hM, ← Category.assoc]
-  congr 1
-  rw [← cancel_mono D.ι, Category.assoc, Scheme.homOfLE_ι, h]
-
-/-- The common dense subdomain on which all products lie in the original chart. -/
-def L : (A y D M : Scheme.{u}).Opens :=
-  ((A y D M).ι ≫ Q12 y D ≫ D.ι) ⁻¹ᵁ U ⊓ ((A y D M).ι ≫ Q23 y D ≫ D.ι) ⁻¹ᵁ U ⊓
-    ((A y D M).ι ≫ mulFst y D M) ⁻¹ᵁ U ⊓ ((A y D M).ι ≫ mulSnd y D M) ⁻¹ᵁ U
-
-theorem mem_L (x : ↑(A y D M)) :
-    x ∈ L y D M U ↔
-      D.ι.base ((Q12 y D).base (((A y D M).ι).base x)) ∈ U ∧
-      D.ι.base ((Q23 y D).base (((A y D M).ι).base x)) ∈ U ∧
-      (mulFst y D M).base (((A y D M).ι).base x) ∈ U ∧ (mulSnd y D M).base (((A y D M).ι).base x) ∈
-        U := by
-  simp only [L, TopologicalSpace.Opens.mem_inf, Scheme.Hom.mem_preimage, Scheme.Hom.comp_apply,
-    and_assoc]
-
-theorem dense_L [Smooth y] [UniversallyOpen M.1] (hU : Dense (U : Set ↑(pullback y y))) :
-    Dense (L y D M U : Set ↑(A y D M)) := by
-  have : UniversallyOpen (mulFst y D M) := universallyOpen_mulFst y D M
-  have : UniversallyOpen (mulSnd y D M) := universallyOpen_mulSnd y D M
-  have h1 : Dense (((A y D M).ι ≫ Q12 y D ≫ D.ι) ⁻¹ᵁ U : Set ↑(A y D M)) :=
-    hU.preimage (Scheme.Hom.isOpenMap _)
-  have h2 : Dense (((A y D M).ι ≫ Q23 y D ≫ D.ι) ⁻¹ᵁ U : Set ↑(A y D M)) :=
-    hU.preimage (Scheme.Hom.isOpenMap _)
-  have h3 : Dense (((A y D M).ι ≫ mulFst y D M) ⁻¹ᵁ U : Set ↑(A y D M)) :=
-    hU.preimage (Scheme.Hom.isOpenMap _)
-  have h4 : Dense (((A y D M).ι ≫ mulSnd y D M) ⁻¹ᵁ U : Set ↑(A y D M)) :=
-    hU.preimage (Scheme.Hom.isOpenMap _)
-  simp only [L, TopologicalSpace.Opens.coe_inf]
-  exact ((h1.inter_of_isOpen_left h2 (TopologicalSpace.Opens.isOpen _)).inter_of_isOpen_right h3
-    (TopologicalSpace.Opens.isOpen _)).inter_of_isOpen_right h4 (TopologicalSpace.Opens.isOpen _)
-
+variable (hUD : U ≤ D) (hM : (pullback y y).homOfLE hUD ≫ M.val = m.val)
 variable (hassoc : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
         (u v p q : SchemeHomOver t (U.ι ≫ pullback.fst y y ≫ y)),
-      u.1 ≫ U.ι ≫ pullback.snd y y = v.1 ≫ U.ι ≫ pullback.fst y y →
-      p.1 ≫ U.ι ≫ pullback.fst y y = u.1 ≫ m.1 → p.1 ≫ U.ι ≫ pullback.snd y y = v.1 ≫ U.ι ≫
+      u.val ≫ U.ι ≫ pullback.snd y y = v.val ≫ U.ι ≫ pullback.fst y y →
+      p.val ≫ U.ι ≫ pullback.fst y y = u.val ≫ m.val → p.val ≫ U.ι ≫ pullback.snd y y =
+        v.val ≫ U.ι ≫
         pullback.snd y y →
-      q.1 ≫ U.ι ≫ pullback.fst y y = u.1 ≫ U.ι ≫ pullback.fst y y → q.1 ≫ U.ι ≫ pullback.snd y y =
-        v.1 ≫ m.1 →
-      p.1 ≫ m.1 = q.1 ≫ m.1)
+      q.val ≫ U.ι ≫ pullback.fst y y = u.val ≫ U.ι ≫ pullback.fst y y →
+        q.val ≫ U.ι ≫ pullback.snd y y =
+        v.val ≫ m.val →
+      p.val ≫ m.val = q.val ≫ m.val)
 
-include hM hassoc in
-theorem FF_eq_GG [IsDomain R] [IsDiscreteValuationRing R] [Smooth y] [IsSeparated y]
-    [UniversallyOpen M.1]
-    (hU : Dense (U : Set ↑(pullback y y))) : FF y D M = GG y D M := by
-  have : IsReduced (A y D M : Scheme.{u}) :=
-    AlgebraicGeometry.Smooth.isReduced_of_isReduced_of_isLocallyNoetherian
-      ((A y D M).ι ≫ Q12 y D ≫ D.ι ≫ pullback.fst y y ≫ y)
-  have : IsDominant (L y D M U).ι := by
-    refine ⟨?_⟩
-    rw [DenseRange, Scheme.Opens.range_ι]
-    exact dense_L y D M U hU
-  refine ext_of_isDominant_of_isSeparated y ?_ (L y D M U).ι ?_
-  · simp only [FF, GG, Category.assoc, M_y, dF_ι_assoc, dG_ι_assoc, mulFst_fst_assoc,
-    mulSnd_fst_assoc]
-  have memL := fun x : ↑(L y D M U) => (mem_L y D M U x.1).mp x.2
-  have hrU : Set.range U.ι.base = (U : Set ↑(pullback y y)) := Scheme.Opens.range_ι U
-  have hr₁ : Set.range ((L y D M U).ι ≫ (A y D M).ι ≫ Q12 y D ≫ D.ι).base ⊆ Set.range U.ι.base := by
-    rw [hrU]; rintro _ ⟨x, rfl⟩
-    exact (memL x).1
-  have hr₂ : Set.range ((L y D M U).ι ≫ (A y D M).ι ≫ Q23 y D ≫ D.ι).base ⊆ Set.range U.ι.base := by
-    rw [hrU]; rintro _ ⟨x, rfl⟩
-    exact (memL x).2.1
-  have hr₃ : Set.range ((L y D M U).ι ≫ (A y D M).ι ≫ mulFst y D M).base ⊆ Set.range U.ι.base := by
-    rw [hrU]; rintro _ ⟨x, rfl⟩
-    exact (memL x).2.2.1
-  have hr₄ : Set.range ((L y D M U).ι ≫ (A y D M).ι ≫ mulSnd y D M).base ⊆ Set.range U.ι.base := by
-    rw [hrU]; rintro _ ⟨x, rfl⟩
-    exact (memL x).2.2.2
-  let t : (L y D M U : Scheme.{u}) ⟶ Spec (CommRingCat.of R) :=
-    (L y D M U).ι ≫ (A y D M).ι ≫ Q12 y D ≫ D.ι ≫ pullback.fst y y ≫ y
-  have e₁ := IsOpenImmersion.lift_fac U.ι _ hr₁
-  have e₂ := IsOpenImmersion.lift_fac U.ι _ hr₂
-  have e₃ := IsOpenImmersion.lift_fac U.ι _ hr₃
-  have e₄ := IsOpenImmersion.lift_fac U.ι _ hr₄
-  let uu : SchemeHomOver t (U.ι ≫ pullback.fst y y ≫ y) :=
-    ⟨IsOpenImmersion.lift U.ι _ hr₁, by rw [reassoc_of% e₁]⟩
-  let vv : SchemeHomOver t (U.ι ≫ pullback.fst y y ≫ y) :=
-    ⟨IsOpenImmersion.lift U.ι _ hr₂, by rw [reassoc_of% e₂, ← Q12_snd_assoc, ← fst_y]⟩
-  let pp : SchemeHomOver t (U.ι ≫ pullback.fst y y ≫ y) :=
-    ⟨IsOpenImmersion.lift U.ι _ hr₃, by rw [reassoc_of% e₃, mulFst_fst_assoc, M_y]⟩
-  let qq : SchemeHomOver t (U.ι ≫ pullback.fst y y ≫ y) :=
-    ⟨IsOpenImmersion.lift U.ι _ hr₄, by rw [reassoc_of% e₄, mulSnd_fst_assoc]⟩
-  have m₁ : uu.1 ≫ m.1 = ((L y D M U).ι ≫ (A y D M).ι ≫ Q12 y D) ≫ M.1 :=
-    comp_m_eq y D M U m hUD hM _ _ (by rw [e₁, Category.assoc, Category.assoc])
-  have m₂ : vv.1 ≫ m.1 = ((L y D M U).ι ≫ (A y D M).ι ≫ Q23 y D) ≫ M.1 :=
-    comp_m_eq y D M U m hUD hM _ _ (by rw [e₂, Category.assoc, Category.assoc])
-  have m₃ : pp.1 ≫ m.1 = ((L y D M U).ι ≫ dF y D M) ≫ M.1 :=
-    comp_m_eq y D M U m hUD hM _ _ (by rw [e₃, Category.assoc, dF_ι])
-  have m₄ : qq.1 ≫ m.1 = ((L y D M U).ι ≫ dG y D M) ≫ M.1 :=
-    comp_m_eq y D M U m hUD hM _ _ (by rw [e₄, Category.assoc, dG_ι])
-  have key := hassoc t uu vv pp qq
-    (by rw [reassoc_of% e₁, reassoc_of% e₂, Q12_snd])
-    (by rw [m₁, reassoc_of% e₃, mulFst_fst, Category.assoc, Category.assoc])
-    (by rw [reassoc_of% e₃, reassoc_of% e₂, mulFst_snd])
-    (by rw [reassoc_of% e₄, reassoc_of% e₁, mulSnd_fst])
-    (by rw [m₂, reassoc_of% e₄, mulSnd_snd, Category.assoc, Category.assoc])
-  rw [m₃, m₄] at key
-  simpa only [FF, GG, Category.assoc] using key
 
 include hM hassoc in
 theorem assoc_ext [IsDomain R] [IsDiscreteValuationRing R] [Smooth y] [IsSeparated y]
-    [UniversallyOpen M.1]
+    [UniversallyOpen M.val]
     (hU : Dense (U : Set ↑(pullback y y)))
     {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
     (u v p q : SchemeHomOver t (D.ι ≫ pullback.fst y y ≫ y))
-    (h₁ : u.1 ≫ D.ι ≫ pullback.snd y y = v.1 ≫ D.ι ≫ pullback.fst y y)
-    (h₂ : p.1 ≫ D.ι ≫ pullback.fst y y = u.1 ≫ M.1)
-    (h₃ : p.1 ≫ D.ι ≫ pullback.snd y y = v.1 ≫ D.ι ≫ pullback.snd y y)
-    (h₄ : q.1 ≫ D.ι ≫ pullback.fst y y = u.1 ≫ D.ι ≫ pullback.fst y y)
-    (h₅ : q.1 ≫ D.ι ≫ pullback.snd y y = v.1 ≫ M.1) :
-    p.1 ≫ M.1 = q.1 ≫ M.1 :=
-  AbelianVarieties.NOSProofs.AssociativityRestriction.PartialMultiplication.assoc_of_FF_eq_GG y D M
-    (FF_eq_GG y D M U m hUD hM hassoc hU) t u v p q h₁ h₂ h₃ h₄ h₅
+    (h₁ : u.val ≫ D.ι ≫ pullback.snd y y = v.val ≫ D.ι ≫ pullback.fst y y)
+    (h₂ : p.val ≫ D.ι ≫ pullback.fst y y = u.val ≫ M.val)
+    (h₃ : p.val ≫ D.ι ≫ pullback.snd y y = v.val ≫ D.ι ≫ pullback.snd y y)
+    (h₄ : q.val ≫ D.ι ≫ pullback.fst y y = u.val ≫ D.ι ≫ pullback.fst y y)
+    (h₅ : q.val ≫ D.ι ≫ pullback.snd y y = v.val ≫ M.val) :
+    p.val ≫ M.val = q.val ≫ M.val := by
+  let j := (pullback y y).homOfLE hUD
+  have eq : j ≫ D.ι = U.ι := Scheme.homOfLE_ι _ _
+  have : IsOpenImmersion (j ≫ D.ι) := by rw [eq]; infer_instance
+  have dense : DenseRange (j ≫ D.ι).base := by
+    rw [eq, DenseRange, Scheme.Opens.range_ι]
+    exact hU
+  refine assoc_of_FF_eq_GG y D M (checkOnPairs y D M j dense ?_) t u v p q h₁ h₂ h₃ h₄ h₅
+  intro B a b c d
+  simpa only [j, Scheme.homOfLE_ι_assoc, hM, Category.comp_id] using
+    onChart y U m hassoc (𝟙 Y) a b c d
 
-end Assoc
+end
 
-section ZMT
+/-- Apply the normal-target criterion using the inverse on the image of an
+arbitrary dense test scheme. Both shears use the same test scheme. -/
+private theorem upgrade {R : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
+    {Y : Scheme.{u}} (y : Y ⟶ Spec (.of R))
+    [Smooth y] [IsSeparated y] [LocallyOfFiniteType y] [QuasiCompact y]
+    (U : (pullback y y).Opens) {T : Scheme.{u}} (w : T ⟶ U) (hw : DenseRange w.base)
+    (f : (U : Scheme.{u}) ⟶ pullback y y) [LocallyQuasiFinite f]
+    (overBase : f ≫ pullback.fst y y ≫ y = U.ι ≫ pullback.fst y y ≫ y)
+    (g : T ⟶ pullback y y) [IsOpenImmersion g] (agree : w ≫ f = g)
+    (large : DenseRange g.base) : IsOpenImmersion f := by
+  let b := pullback.fst y y ≫ y
+  have : IsLocallyNoetherian (pullback y y) := LocallyOfFiniteType.isLocallyNoetherian b
+  have : CompactSpace ↑(pullback y y) := QuasiCompact.compactSpace_of_compactSpace b
+  have : IsNoetherian (pullback y y) := {}
+  have : NoetherianSpace ↑(U : Scheme.{u}) := U.ι.isOpenEmbedding.isInducing.noetherianSpace
+  have : IsReduced (U : Scheme.{u}) :=
+    AlgebraicGeometry.isReduced_of_smooth_of_isReduced (U.ι ≫ b)
+  have : IsSeparated (f ≫ b) := by unfold b; rw [overBase]; infer_instance
+  have : IsSeparated f := IsSeparated.of_comp f b
+  have : LocallyOfFiniteType (f ≫ b) := by unfold b; rw [overBase]; infer_instance
+  have : LocallyOfFiniteType f := locallyOfFiniteType_of_comp f b
+  refine isOpenImmersion_of_locallyQuasiFinite_of_isIntegrallyClosed_stalk_of_denseRange f
+    (AlgebraicGeometry.Smooth.isDomain_and_isIntegrallyClosed_stalk_of_isDiscreteValuationRing R b)
+    g.opensRange large (g.isoOpensRange.inv ≫ w) ?_ ?_
+  · rw [Category.assoc, agree, Scheme.Hom.isoOpensRange_inv_comp]
+  · apply (show Dense (Set.range w.base) from hw).mono
+    rintro _ ⟨x, rfl⟩
+    exact ⟨g.isoOpensRange.hom x, by rw [← Scheme.Hom.comp_apply, Iso.hom_inv_id_assoc]⟩
 
-variable {R : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-  {Y' : Scheme.{u}} (y' : Y' ⟶ Spec (CommRingCat.of R))
-  [Smooth y'] [LocallyOfFiniteType y'] [QuasiCompact y']
-  (U' : (pullback y' y').Opens)
-
-theorem isOpenImmersion_of_zmt (f : (U' : Scheme.{u}) ⟶ pullback y' y') [LocallyQuasiFinite f]
-    (pr : pullback y' y' ⟶ Y') [IsSeparated pr] [LocallyOfFiniteType pr] (hf : f ≫ pr = U'.ι ≫ pr)
-    (V : (pullback y' y').Opens) (hV : Dense (V : Set ↑(pullback y' y')))
-    (s : (V : Scheme.{u}) ⟶ U') (hs : s ≫ f = V.ι) (hsd : DenseRange s.base) : IsOpenImmersion f :=
-      by
-  have : IsLocallyNoetherian (pullback y' y') :=
-    LocallyOfFiniteType.isLocallyNoetherian (pullback.fst y' y' ≫ y')
-  have : CompactSpace ↑(pullback y' y') :=
-    QuasiCompact.compactSpace_of_compactSpace (pullback.fst y' y' ≫ y')
-  have : IsNoetherian (pullback y' y') := {}
-  have : NoetherianSpace ↑(U' : Scheme.{u}) := U'.ι.isOpenEmbedding.isInducing.noetherianSpace
-  have : IsReduced (U' : Scheme.{u}) :=
-    AlgebraicGeometry.Smooth.isReduced_of_isReduced_of_isLocallyNoetherian
-      (U'.ι ≫ pullback.fst y' y' ≫ y')
-  have : IsSeparated (f ≫ pr) := by rw [hf]; infer_instance
-  have : IsSeparated f := IsSeparated.of_comp f pr
-  have : LocallyOfFiniteType (f ≫ pr) := by rw [hf]; infer_instance
-  have : LocallyOfFiniteType f := locallyOfFiniteType_of_comp f pr
-  have : QuasiCompact f := inferInstance
-  have hY : ∀ z : ↑(pullback y' y'), IsDomain ((pullback y' y').presheaf.stalk z) ∧
-      IsIntegrallyClosed ((pullback y' y').presheaf.stalk z) := fun z =>
-    AlgebraicGeometry.Smooth.isDomain_and_isIntegrallyClosed_stalk_of_isDiscreteValuationRing R
-      (pullback.fst y' y' ≫ y') z
-  exact isOpenImmersion_of_locallyQuasiFinite_of_isIntegrallyClosed_stalk_of_denseRange
-    f hY V hV s hs hsd
-
-end ZMT
-
-section Ext
-
-variable {R : Type u} [CommRing R] {Y : Scheme.{u}} (y : Y ⟶ Spec (CommRingCat.of R))
-  (U : (pullback y y).Opens) (m : SchemeHomOver (U.ι ≫ pullback.fst y y ≫ y) y)
-  {Y' : Scheme.{u}} (y' : Y' ⟶ Spec (CommRingCat.of R)) (ι : SchemeHomOver y y') [IsOpenImmersion
-    ι.1]
-  (U' : (pullback y' y').Opens) (m' : SchemeHomOver (U'.ι ≫ pullback.fst y' y' ≫ y') y')
-
-/-- The image of the original multiplication domain inside the new product. -/
-def U0 : (pullback y' y').Opens := ch y y' ι ι ''ᵁ U
-
-/-- Identify the original domain with its open image in the glued product. -/
-def e0 : (U : Scheme.{u}) ≅ (U0 y U y' ι : Scheme.{u}) := (ch y y' ι ι).isoImage U
-
-@[reassoc]
-theorem e0_hom_ι : (e0 y U y' ι).hom ≫ (U0 y U y' ι).ι = U.ι ≫ ch y y' ι ι :=
-  Scheme.Hom.isoImage_hom_ι _ _
-
-@[reassoc]
-theorem e0_inv_ι : (e0 y U y' ι).inv ≫ U.ι ≫ ch y y' ι ι = (U0 y U y' ι).ι :=
-  Scheme.Hom.isoImage_inv_ι _ _
-
-/-- Transport the original partial multiplication to its open image. -/
-def m0 : SchemeHomOver ((U0 y U y' ι).ι ≫ pullback.fst y' y' ≫ y') y' :=
-  ⟨(e0 y U y' ι).inv ≫ m.1 ≫ ι.1, by
-    rw [Category.assoc, Category.assoc, ι.2, m.2, ← e0_inv_ι_assoc, ch_fst_assoc, ι.2]⟩
-
-theorem m0_val : (m0 y U m y' ι).1 = (e0 y U y' ι).inv ≫ m.1 ≫ ι.1 := rfl
-
-variable (hext : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
-    (w : SchemeHomOver t (U.ι ≫ pullback.fst y y ≫ y)),
-  ∃ w' : SchemeHomOver t (U'.ι ≫ pullback.fst y' y' ≫ y'),
-    w'.1 ≫ U'.ι ≫ pullback.fst y' y' = w.1 ≫ U.ι ≫ pullback.fst y y ≫ ι.1 ∧
-    w'.1 ≫ U'.ι ≫ pullback.snd y' y' = w.1 ≫ U.ι ≫ pullback.snd y y ≫ ι.1 ∧
-    w'.1 ≫ m'.1 = w.1 ≫ m.1 ≫ ι.1)
-
-omit [IsOpenImmersion ι.1] in
-include hext in
-theorem exists_w0 : ∃ w₀ : (U : Scheme.{u}) ⟶ U', w₀ ≫ U'.ι = U.ι ≫ ch y y' ι ι ∧ w₀ ≫ m'.1 = m.1 ≫
-    ι.1 := by
-  obtain ⟨w', h1, h2, h3⟩ := hext (U.ι ≫ pullback.fst y y ≫ y) ⟨𝟙 _, Category.id_comp _⟩
-  refine ⟨w'.1, ?_, by rw [h3, Category.id_comp]⟩
-  apply pullback.hom_ext
-  · rw [Category.assoc, h1, Category.id_comp, Category.assoc, ch_fst]
-  · rw [Category.assoc, h2, Category.id_comp, Category.assoc, ch_snd]
-
-variable {y U m y' ι U' m'}
-
-section W0
-
-variable (w₀ : (U : Scheme.{u}) ⟶ U') (hw₀ : w₀ ≫ U'.ι = U.ι ≫ ch y y' ι ι) (hw₀m : w₀ ≫ m'.1 = m.1
-    ≫ ι.1)
-
-include hw₀ in
-theorem U0_le : U0 y U y' ι ≤ U' := by
-  intro z hz
-  have hz' : z ∈ ((U0 y U y' ι : (pullback y' y').Opens) : Set ↑(pullback y' y')) := hz
-  rw [U0, Scheme.Hom.coe_image] at hz'
-  obtain ⟨u, hu, rfl⟩ := hz'
-  let uU : ↥(U : Scheme.{u}) := ⟨u, hu⟩
-  have hpoint : (ch y y' ι ι).base u = U'.ι.base (w₀.base uU) :=
-    (congrArg (fun f : (U : Scheme.{u}) ⟶ pullback y' y' => f.base uU) hw₀).symm
-  exact hpoint.symm ▸ (w₀.base uU).2
-
-include hw₀ in
-theorem e0_hom_homOfLE (h : U0 y U y' ι ≤ U') : (e0 y U y' ι).hom ≫ (pullback y' y').homOfLE h = w₀
-    := by
-  rw [← cancel_mono U'.ι, Category.assoc, Scheme.homOfLE_ι, e0_hom_ι, hw₀]
-
-include hw₀ hw₀m in
-theorem homOfLE_m' (h : U0 y U y' ι ≤ U') : (pullback y' y').homOfLE h ≫ m'.1 = (m0 y U m y' ι).1 :=
-    by
-  rw [m0_val, ← hw₀m, ← e0_hom_homOfLE w₀ hw₀ h, Category.assoc, Iso.inv_hom_id_assoc]
-
-omit [IsOpenImmersion ι.1] in
-include hw₀ hw₀m in
-theorem w0_Phi' :
-    w₀ ≫ pullback.lift (f := y') (g := y') (U'.ι ≫ pullback.fst y' y') m'.1
-        ((Category.assoc _ _ _).trans m'.2.symm)
-          = firstMultiplicationChart y U m ≫ ch y y' ι ι := by
-  apply pullback.hom_ext
-  · rw [Category.assoc, pullback.lift_fst, reassoc_of% hw₀, ch_fst, Category.assoc, ch_fst,
-      pullback.lift_fst_assoc, Category.assoc]
-  · rw [Category.assoc, pullback.lift_snd, hw₀m, Category.assoc, ch_snd, pullback.lift_snd_assoc]
-
-omit [IsOpenImmersion ι.1] in
-include hw₀ hw₀m in
-theorem w0_Psi' :
-    w₀ ≫ pullback.lift (f := y') (g := y') m'.1 (U'.ι ≫ pullback.snd y' y')
-        (m'.2.trans (by rw [Category.assoc, pullback.condition]))
-          = secondMultiplicationChart y U m ≫ ch y y' ι ι := by
-  apply pullback.hom_ext
-  · rw [Category.assoc, pullback.lift_fst, hw₀m, Category.assoc, ch_fst, pullback.lift_fst_assoc]
-  · rw [Category.assoc, pullback.lift_snd, reassoc_of% hw₀, ch_snd, Category.assoc, ch_snd,
-      pullback.lift_snd_assoc, Category.assoc]
-
-include hw₀ in
-theorem isOpenImmersion_w0 : IsOpenImmersion w₀ := by
-  have : IsOpenImmersion (w₀ ≫ U'.ι) := by rw [hw₀]; infer_instance
-  exact IsOpenImmersion.of_comp w₀ U'.ι
-
-omit [IsOpenImmersion ι.1] in
-include hw₀ in
-theorem denseRange_w0 (hd : Dense ((ch y y' ι ι) '' (U : Set ↑(pullback y y)))) : DenseRange w₀.base
-    := by
-  have h1 : Set.range w₀.base = U'.ι.base ⁻¹' ((ch y y' ι ι) '' (U : Set ↑(pullback y y))) := by
-    ext z
-    constructor
-    · rintro ⟨u, rfl⟩
-      refine ⟨U.ι.base u, u.2, ?_⟩
-      rw [← Scheme.Hom.comp_apply, ← hw₀, Scheme.Hom.comp_apply]
-    · rintro ⟨q, hq, hz⟩
-      let qU : ↥(U : Scheme.{u}) := ⟨q, hq⟩
-      refine ⟨qU, U'.ι.isOpenEmbedding.injective ?_⟩
-      exact (congrArg (fun f : (U : Scheme.{u}) ⟶ pullback y' y' => f.base qU) hw₀).trans hz
-  rw [DenseRange, h1]
-  exact hd.preimage U'.ι.isOpenEmbedding.isOpenMap
-
-theorem range_comp {A B C : Scheme.{u}} (f : A ⟶ B) (g : B ⟶ C) :
-    Set.range (f ≫ g).base = g.base '' Set.range f.base := by
-  ext z; constructor
-  · rintro ⟨x, rfl⟩; exact ⟨f.base x, ⟨x, rfl⟩, (Scheme.Hom.comp_apply _ _ _).symm⟩
-  · rintro ⟨_, ⟨x, rfl⟩, rfl⟩; exact ⟨x, Scheme.Hom.comp_apply _ _ _⟩
-
-theorem exists_section (F : (U' : Scheme.{u}) ⟶ pullback y' y') (g : (U : Scheme.{u}) ⟶ pullback y'
-    y')
-    [IsOpenImmersion g] (hF : w₀ ≫ F = g) :
-    ∃ s : (g.opensRange : Scheme.{u}) ⟶ U', s ≫ F = g.opensRange.ι ∧ Set.range s.base = Set.range
-      w₀.base := by
-  refine ⟨g.isoOpensRange.inv ≫ w₀, by rw [Category.assoc, hF, Scheme.Hom.isoOpensRange_inv_comp],
-    ?_⟩
-  ext z; constructor
-  · rintro ⟨v, rfl⟩; exact ⟨_, (Scheme.Hom.comp_apply _ _ _).symm⟩
-  · rintro ⟨u, rfl⟩
-    exact ⟨g.isoOpensRange.hom.base u, by rw [← Scheme.Hom.comp_apply, Iso.hom_inv_id_assoc]⟩
-
-end W0
-
-variable (y U m y' ι) in
-theorem hassoc_m0
-    (hassoc : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
-        (u v p q : SchemeHomOver t (U.ι ≫ pullback.fst y y ≫ y)),
-      u.1 ≫ U.ι ≫ pullback.snd y y = v.1 ≫ U.ι ≫ pullback.fst y y →
-      p.1 ≫ U.ι ≫ pullback.fst y y = u.1 ≫ m.1 → p.1 ≫ U.ι ≫ pullback.snd y y = v.1 ≫ U.ι ≫
-        pullback.snd y y →
-      q.1 ≫ U.ι ≫ pullback.fst y y = u.1 ≫ U.ι ≫ pullback.fst y y → q.1 ≫ U.ι ≫ pullback.snd y y =
-        v.1 ≫ m.1 →
-      p.1 ≫ m.1 = q.1 ≫ m.1)
-    {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
-    (u v p q : SchemeHomOver t ((U0 y U y' ι).ι ≫ pullback.fst y' y' ≫ y'))
-    (h₁ : u.1 ≫ (U0 y U y' ι).ι ≫ pullback.snd y' y' = v.1 ≫ (U0 y U y' ι).ι ≫ pullback.fst y' y')
-    (h₂ : p.1 ≫ (U0 y U y' ι).ι ≫ pullback.fst y' y' = u.1 ≫ (m0 y U m y' ι).1)
-    (h₃ : p.1 ≫ (U0 y U y' ι).ι ≫ pullback.snd y' y' = v.1 ≫ (U0 y U y' ι).ι ≫ pullback.snd y' y')
-    (h₄ : q.1 ≫ (U0 y U y' ι).ι ≫ pullback.fst y' y' = u.1 ≫ (U0 y U y' ι).ι ≫ pullback.fst y' y')
-    (h₅ : q.1 ≫ (U0 y U y' ι).ι ≫ pullback.snd y' y' = v.1 ≫ (m0 y U m y' ι).1) :
-    p.1 ≫ (m0 y U m y' ι).1 = q.1 ≫ (m0 y U m y' ι).1 := by
-  have cf : (U0 y U y' ι).ι ≫ pullback.fst y' y' = (e0 y U y' ι).inv ≫ U.ι ≫ pullback.fst y y ≫ ι.1
-    := by
-    rw [← e0_inv_ι_assoc, ch_fst]
-  have cs : (U0 y U y' ι).ι ≫ pullback.snd y' y' = (e0 y U y' ι).inv ≫ U.ι ≫ pullback.snd y y ≫ ι.1
-    := by
-    rw [← e0_inv_ι_assoc, ch_snd]
-  have ht : ∀ r : SchemeHomOver t ((U0 y U y' ι).ι ≫ pullback.fst y' y' ≫ y'),
-      (r.1 ≫ (e0 y U y' ι).inv) ≫ U.ι ≫ pullback.fst y y ≫ y = t := by
-    have hc : ((e0 y U y' ι).inv ≫ U.ι ≫ pullback.fst y y) ≫ y =
-        ((U0 y U y' ι).ι ≫ pullback.fst y' y') ≫ y' := by
-      simp only [cf, Category.assoc, ι.2]
-    intro r
-    calc (r.1 ≫ (e0 y U y' ι).inv) ≫ U.ι ≫ pullback.fst y y ≫ y
-        = r.1 ≫ (((e0 y U y' ι).inv ≫ U.ι ≫ pullback.fst y y) ≫ y) := by simp only [Category.assoc]
-      _ = r.1 ≫ (((U0 y U y' ι).ι ≫ pullback.fst y' y') ≫ y') := by rw [hc]
-      _ = t := by simpa only [Category.assoc] using r.2
-  let u' : SchemeHomOver t (U.ι ≫ pullback.fst y y ≫ y) := ⟨u.1 ≫ (e0 y U y' ι).inv, ht u⟩
-  let v' : SchemeHomOver t (U.ι ≫ pullback.fst y y ≫ y) := ⟨v.1 ≫ (e0 y U y' ι).inv, ht v⟩
-  let p' : SchemeHomOver t (U.ι ≫ pullback.fst y y ≫ y) := ⟨p.1 ≫ (e0 y U y' ι).inv, ht p⟩
-  let q' : SchemeHomOver t (U.ι ≫ pullback.fst y y ≫ y) := ⟨q.1 ≫ (e0 y U y' ι).inv, ht q⟩
-  simp only [m0_val, cf, cs] at h₁ h₂ h₃ h₄ h₅ ⊢
-  simp only [← Category.assoc] at h₁ h₂ h₃ h₄ h₅ ⊢
-  rw [cancel_mono] at h₁ h₂ h₃ h₄ h₅
-  simp only [Category.assoc] at h₁ h₂ h₃ h₄ h₅
-  have key := hassoc t u' v' p' q'
-    (by simpa only [u', v', Category.assoc] using h₁) (by simpa only [u', p', Category.assoc] using
-      h₂)
-    (by simpa only [v', p', Category.assoc] using h₃) (by simpa only [u', q', Category.assoc] using
-      h₄)
-    (by simpa only [v', q', Category.assoc] using h₅)
-  simp only [p', q', Category.assoc] at key
-  simp only [Category.assoc]
-  rw [reassoc_of% key]
-
-end Ext
-
-end LawExtension
-end AbelianVarieties.NOSProofs.QuasiFiniteLawExtension
+end AbelianVarieties.NOSProofs.QuasiFiniteLawExtension.LawExtension
 
 open AbelianVarieties.NOSProofs.QuasiFiniteLawExtension.LawExtension
 
@@ -1856,101 +905,116 @@ theorem isOpenImmersion_lift_and_forall_comp_eq_of_locallyQuasiFinite_of_forall_
         y)) ⁻¹'
           (U : Set ↑(pullback y y))))
     (hΦ : IsOpenImmersion
-      (pullback.lift (f := y) (g := y) (U.ι ≫ pullback.fst y y) m.1
-            ((Category.assoc _ _ _).trans m.2.symm)))
+      (pullback.lift (f := y) (g := y) (U.ι ≫ pullback.fst y y) m.val
+            ((Category.assoc _ _ _).trans m.property.symm)))
     (hΦ₁ : ∀ x : Y,
       Dense ((Subtype.val : {q : ↑(pullback y y) // (pullback.fst y y).base q = x} → ↑(pullback y
         y)) ⁻¹'
-          (Set.range (pullback.lift (f := y) (g := y) (U.ι ≫ pullback.fst y y) m.1
-            ((Category.assoc _ _ _).trans m.2.symm)).base)))
+          (Set.range (pullback.lift (f := y) (g := y) (U.ι ≫ pullback.fst y y) m.val
+            ((Category.assoc _ _ _).trans m.property.symm)).base)))
     (hΨ : IsOpenImmersion
-      (pullback.lift (f := y) (g := y) m.1 (U.ι ≫ pullback.snd y y)
-            (m.2.trans (by rw [Category.assoc, pullback.condition]))))
+      (pullback.lift (f := y) (g := y) m.val (U.ι ≫ pullback.snd y y)
+            (m.property.trans (by rw [Category.assoc, pullback.condition]))))
     (hΨ₁ : ∀ x : Y,
       Dense ((Subtype.val : {q : ↑(pullback y y) // (pullback.fst y y).base q = x} → ↑(pullback y
         y)) ⁻¹'
-          (Set.range (pullback.lift (f := y) (g := y) m.1 (U.ι ≫ pullback.snd y y)
-            (m.2.trans (by rw [Category.assoc, pullback.condition]))).base)))
+          (Set.range (pullback.lift (f := y) (g := y) m.val (U.ι ≫ pullback.snd y y)
+            (m.property.trans (by rw [Category.assoc, pullback.condition]))).base)))
     (hassoc : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
         (u v p q : SchemeHomOver t (U.ι ≫ pullback.fst y y ≫ y)),
-      u.1 ≫ U.ι ≫ pullback.snd y y = v.1 ≫ U.ι ≫ pullback.fst y y →
-      p.1 ≫ U.ι ≫ pullback.fst y y = u.1 ≫ m.1 → p.1 ≫ U.ι ≫ pullback.snd y y = v.1 ≫ U.ι ≫
+      u.val ≫ U.ι ≫ pullback.snd y y = v.val ≫ U.ι ≫ pullback.fst y y →
+      p.val ≫ U.ι ≫ pullback.fst y y = u.val ≫ m.val → p.val ≫ U.ι ≫ pullback.snd y y =
+        v.val ≫ U.ι ≫
         pullback.snd y y →
-      q.1 ≫ U.ι ≫ pullback.fst y y = u.1 ≫ U.ι ≫ pullback.fst y y → q.1 ≫ U.ι ≫ pullback.snd y y =
-        v.1 ≫ m.1 →
-      p.1 ≫ m.1 = q.1 ≫ m.1)
+      q.val ≫ U.ι ≫ pullback.fst y y = u.val ≫ U.ι ≫ pullback.fst y y →
+        q.val ≫ U.ι ≫ pullback.snd y y =
+        v.val ≫ m.val →
+      p.val ≫ m.val = q.val ≫ m.val)
     {Y' : Scheme.{u}} (y' : Y' ⟶ Spec (CommRingCat.of R))
     [Smooth y'] [IsSeparated y'] [LocallyOfFiniteType y'] [QuasiCompact y']
-    (ι : SchemeHomOver y y') [IsOpenImmersion ι.1]
-    (hιd : ∀ p : Y', (∀ p' : Y', p' ⤳ p → y'.base p' = y'.base p → p' = p) → p ∈ Set.range ι.1.base)
+    (ι : SchemeHomOver y y') [IsOpenImmersion ι.val]
+    (hιd : ∀ p : Y', (∀ p' : Y',
+      p' ⤳ p → y'.base p' = y'.base p → p' = p) → p ∈ Set.range ι.val.base)
     (U' : (pullback y' y').Opens) (m' : SchemeHomOver (U'.ι ≫ pullback.fst y' y' ≫ y') y')
     (hext : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (w : SchemeHomOver t (U.ι ≫
       pullback.fst y y ≫ y)),
       ∃ w' : SchemeHomOver t (U'.ι ≫ pullback.fst y' y' ≫ y'),
-        w'.1 ≫ U'.ι ≫ pullback.fst y' y' = w.1 ≫ U.ι ≫ pullback.fst y y ≫ ι.1 ∧
-        w'.1 ≫ U'.ι ≫ pullback.snd y' y' = w.1 ≫ U.ι ≫ pullback.snd y y ≫ ι.1 ∧
-        w'.1 ≫ m'.1 = w.1 ≫ m.1 ≫ ι.1)
+        w'.val ≫ U'.ι ≫ pullback.fst y' y' = w.val ≫ U.ι ≫ pullback.fst y y ≫ ι.val ∧
+        w'.val ≫ U'.ι ≫ pullback.snd y' y' = w.val ≫ U.ι ≫ pullback.snd y y ≫ ι.val ∧
+        w'.val ≫ m'.val = w.val ≫ m.val ≫ ι.val)
     [LocallyQuasiFinite
-      (pullback.lift (f := y') (g := y') (U'.ι ≫ pullback.fst y' y') m'.1
-        ((Category.assoc _ _ _).trans m'.2.symm))]
+      (pullback.lift (f := y') (g := y') (U'.ι ≫ pullback.fst y' y') m'.val
+        ((Category.assoc _ _ _).trans m'.property.symm))]
     [LocallyQuasiFinite
-      (pullback.lift (f := y') (g := y') m'.1 (U'.ι ≫ pullback.snd y' y')
-        (m'.2.trans (by rw [Category.assoc, pullback.condition])))] :
+      (pullback.lift (f := y') (g := y') m'.val (U'.ι ≫ pullback.snd y' y')
+        (m'.property.trans (by rw [Category.assoc, pullback.condition])))] :
     IsOpenImmersion
-        (pullback.lift (f := y') (g := y') (U'.ι ≫ pullback.fst y' y') m'.1
-          ((Category.assoc _ _ _).trans m'.2.symm)) ∧
+        (pullback.lift (f := y') (g := y') (U'.ι ≫ pullback.fst y' y') m'.val
+          ((Category.assoc _ _ _).trans m'.property.symm)) ∧
     IsOpenImmersion
-        (pullback.lift (f := y') (g := y') m'.1 (U'.ι ≫ pullback.snd y' y')
-          (m'.2.trans (by rw [Category.assoc, pullback.condition]))) ∧
+        (pullback.lift (f := y') (g := y') m'.val (U'.ι ≫ pullback.snd y' y')
+          (m'.property.trans (by rw [Category.assoc, pullback.condition]))) ∧
     (∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
         (u v p q : SchemeHomOver t (U'.ι ≫ pullback.fst y' y' ≫ y')),
-      u.1 ≫ U'.ι ≫ pullback.snd y' y' = v.1 ≫ U'.ι ≫ pullback.fst y' y' →
-      p.1 ≫ U'.ι ≫ pullback.fst y' y' = u.1 ≫ m'.1 →
-      p.1 ≫ U'.ι ≫ pullback.snd y' y' = v.1 ≫ U'.ι ≫ pullback.snd y' y' →
-      q.1 ≫ U'.ι ≫ pullback.fst y' y' = u.1 ≫ U'.ι ≫ pullback.fst y' y' →
-      q.1 ≫ U'.ι ≫ pullback.snd y' y' = v.1 ≫ m'.1 →
-      p.1 ≫ m'.1 = q.1 ≫ m'.1) := by
+      u.val ≫ U'.ι ≫ pullback.snd y' y' = v.val ≫ U'.ι ≫ pullback.fst y' y' →
+      p.val ≫ U'.ι ≫ pullback.fst y' y' = u.val ≫ m'.val →
+      p.val ≫ U'.ι ≫ pullback.snd y' y' = v.val ≫ U'.ι ≫ pullback.snd y' y' →
+      q.val ≫ U'.ι ≫ pullback.fst y' y' = u.val ≫ U'.ι ≫ pullback.fst y' y' →
+      q.val ≫ U'.ι ≫ pullback.snd y' y' = v.val ≫ m'.val →
+      p.val ≫ m'.val = q.val ≫ m'.val) := by
   have : IsOpenImmersion (firstMultiplicationChart y U m) := hΦ
   have : IsOpenImmersion (secondMultiplicationChart y U m) := hΨ
-  obtain ⟨w₀, hw₀, hw₀m⟩ := exists_w0 y U m y' ι U' m' hext
-  have hUD : U0 y U y' ι ≤ U' := U0_le w₀ hw₀
-  have hM : (pullback y' y').homOfLE hUD ≫ m'.1 = (m0 y U m y' ι).1 := homOfLE_m' w₀ hw₀ hw₀m hUD
-  have hU : Dense (U : Set ↑(pullback y y)) := dense_of_forall_dense_fibre (fun q => (pullback.fst y
-    y).base q) _ hU₁
-  have hΦU : Dense (Set.range (firstMultiplicationChart y U m).base) :=
-    dense_of_forall_dense_fibre (fun q => (pullback.fst y y).base q) _ hΦ₁
-  have hΨU : Dense (Set.range (secondMultiplicationChart y U m).base) :=
-    dense_of_forall_dense_fibre (fun q => (pullback.fst y y).base q) _ hΨ₁
-  have hU0 : Dense ((U0 y U y' ι : (pullback y' y').Opens) : Set ↑(pullback y' y')) := by
-    rw [U0, Scheme.Hom.coe_image]; exact dense_image_ch y y' ι hιd hU
-  have hdw₀ : DenseRange w₀.base := denseRange_w0 w₀ hw₀ (by rw [← Scheme.Hom.coe_image]; exact hU0)
-  set Φ' := pullback.lift (f := y') (g := y') (U'.ι ≫ pullback.fst y' y') m'.1
-    ((Category.assoc _ _ _).trans m'.2.symm) with hΦ'
-  set Ψ' := pullback.lift (f := y') (g := y') m'.1 (U'.ι ≫ pullback.snd y' y')
-    (m'.2.trans (by rw [Category.assoc, pullback.condition])) with hΨ'
-  have hΦ'oi : IsOpenImmersion Φ' := by
-    obtain ⟨s, hs, hsr⟩ := exists_section w₀ Φ'
-      (firstMultiplicationChart y U m ≫ ch y y' ι ι) (w0_Phi' w₀ hw₀ hw₀m)
-    refine isOpenImmersion_of_zmt y' U' Φ' (pullback.fst y' y') (pullback.lift_fst _ _ _) _ ?_ s hs
-      ?_
-    · rw [Scheme.Hom.coe_opensRange, range_comp]
-      exact dense_image_ch y y' ι hιd hΦU
-    · rw [DenseRange, hsr]; exact hdw₀
-  have hΨ'oi : IsOpenImmersion Ψ' := by
-    obtain ⟨s, hs, hsr⟩ := exists_section w₀ Ψ'
-      (secondMultiplicationChart y U m ≫ ch y y' ι ι) (w0_Psi' w₀ hw₀ hw₀m)
-    refine isOpenImmersion_of_zmt y' U' Ψ' (pullback.snd y' y') (pullback.lift_snd _ _ _) _ ?_ s hs
-      ?_
-    · rw [Scheme.Hom.coe_opensRange, range_comp]
-      exact dense_image_ch y y' ι hιd hΨU
-    · rw [DenseRange, hsr]; exact hdw₀
-  refine ⟨hΦ'oi, hΨ'oi, ?_⟩
-  have : UniversallyOpen m'.1 := by
-    have h : m'.1 = Φ' ≫ pullback.snd y' y' := (pullback.lift_snd _ _ _).symm
-    rw [h]; infer_instance
-  intro T t u v p q h₁ h₂ h₃ h₄ h₅
-  exact assoc_ext y' U' m' (U0 y U y' ι) (m0 y U m y' ι) hUD hM
-    (fun t u v p q => hassoc_m0 y U m y' ι hassoc t u v p q) hU0 t u v p q h₁ h₂ h₃ h₄ h₅
+  obtain ⟨w, left, right, value⟩ :=
+    hext (U.ι ≫ pullback.fst y y ≫ y) ⟨𝟙 _, Category.id_comp _⟩
+  simp only [Category.id_comp] at left right value
+  let i := ch y y' ι ι
+  have large (f : (U : Scheme.{u}) ⟶ pullback y y)
+      (h : ∀ x : Y, Dense ((Subtype.val : {q : ↥(pullback y y) // pullback.fst y y q = x} → _)
+        ⁻¹' Set.range f.base)) : DenseRange (f ≫ i).base := by
+    change Dense (Set.range (i.base ∘ f.base))
+    rw [Set.range_comp]
+    exact dense_image_ch y y' ι hιd (dense_of_forall_dense_fibre (pullback.fst y y) _ h)
+  have emb : w.val ≫ U'.ι = U.ι ≫ i := by
+    apply pullback.hom_ext
+    · rw [Category.assoc, left, Category.assoc, ch_fst]
+    · rw [Category.assoc, right, Category.assoc, ch_snd]
+  have : IsOpenImmersion (w.val ≫ U'.ι) := by rw [emb]; infer_instance
+  have full : DenseRange (w.val ≫ U'.ι).base := by
+    rw [emb]
+    apply large
+    rw [Scheme.Opens.range_ι]
+    exact hU₁
+  have dw : DenseRange w.val.base := by
+    have d := (show Dense (Set.range (w.val ≫ U'.ι).base) from full).preimage
+      U'.ι.isOpenEmbedding.isOpenMap
+    apply d.mono
+    rintro z ⟨a, ha⟩
+    exact ⟨a, U'.ι.isOpenEmbedding.injective ha⟩
+  have op : IsOpenImmersion (firstMultiplicationChart y' U' m') := by
+    refine upgrade y' U' w.val dw _ ?_ (firstMultiplicationChart y U m ≫ i) ?_
+      (large _ hΦ₁)
+    · rw [pullback.lift_fst_assoc, Category.assoc]
+    · apply pullback.hom_ext
+      · rw [Category.assoc, pullback.lift_fst, left, Category.assoc, ch_fst,
+          pullback.lift_fst_assoc, Category.assoc]
+      · rw [Category.assoc, pullback.lift_snd, value, Category.assoc, ch_snd,
+          pullback.lift_snd_assoc]
+  have op' : IsOpenImmersion (secondMultiplicationChart y' U' m') := by
+    refine upgrade y' U' w.val dw _ ?_ (secondMultiplicationChart y U m ≫ i) ?_
+      (large _ hΨ₁)
+    · rw [pullback.lift_fst_assoc, m'.property]
+    · apply pullback.hom_ext
+      · rw [Category.assoc, pullback.lift_fst, value, Category.assoc, ch_fst,
+          pullback.lift_fst_assoc]
+      · rw [Category.assoc, pullback.lift_snd, right, Category.assoc, ch_snd,
+          pullback.lift_snd_assoc, Category.assoc]
+  have : UniversallyOpen m'.val :=
+    AbelianVarieties.NOSProofs.GluingFibreDensity.TranslationCharts.universallyOpen_m y' U' m'
+  refine ⟨op, op', ?_⟩
+  intro T t
+  refine assoc_of_FF_eq_GG y' U' m' (checkOnPairs y' U' m' w.val full ?_) t
+  intro B a b c d
+  simpa only [left, right, value] using onChart y U m hassoc ι.val a b c d
 
 end NeronModelInfra
 

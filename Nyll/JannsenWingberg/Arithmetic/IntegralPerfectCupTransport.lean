@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -48,7 +48,7 @@ theorem exists_perfectIntegralCup_of_groupEquiv (hn : (q : K) ≠ 0) (hOdd : Odd
       (∀ x y, b x y = tr (continuousH1CupProductLifted (p := q) (G := G) x y)) ∧
         ∀ x, b x x = 0 := by
   intro tr
-  let f : Γ →ₜ* G := e
+  let f := ContinuousMonoidHom.ofClass e
   let eH : H ≃ₗ[ZMod q] HK := h1RestrictionEquiv e.symm
   let e₂ := continuousCohomologyZModPLiftedLinearEquiv (p := q) e 2
   let trK := integralH2TraceAtPrimitiveRoot K n hn hζ

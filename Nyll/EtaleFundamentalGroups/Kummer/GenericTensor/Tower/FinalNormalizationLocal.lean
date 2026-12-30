@@ -92,15 +92,15 @@ noncomputable def
     Ideal.quotientEquivAlgOfEq F' hrefine.symm
   let eIdealB : GenericTensorFieldComponent m ≃ₐ[B]
       GenericTensorFieldComponent r :=
-    { toRingEquiv := eIdealF.toRingEquiv
-      commutes' := by
+    AlgEquiv.ofCommutes eIdealF.toRingEquiv
+      (by
         intro b
         change eIdealF
             (algebraMap F' (GenericTensorFieldComponent m)
               (algebraMap B F' b)) =
           algebraMap F' (GenericTensorFieldComponent r)
             (algebraMap B F' b)
-        exact eIdealF.commutes (algebraMap B F' b) }
+        exact eIdealF.commutes (algebraMap B F' b))
   exact eIdealB.mapIntegralClosure.trans
     (genericTensorRefineChosenComponentIntegralClosureAlgEquiv
       (B := B) (K₀ := K) (K₁ := F) (F := F') (L := L) n q)
@@ -164,11 +164,7 @@ theorem genericTensorTowerFinalComponentIntegralClosurePrime_isPrime
   dsimp only at p ⊢
   let E := genericTensorTowerFinalComponentIntegralClosureAlgEquiv
     (B := B) (K := K) (F := F) (F' := F') (L := L) m
-  apply Ideal.map_isPrime_of_surjective E.surjective
-  intro x hx
-  have hx0 : x = 0 := E.injective (hx.trans E.map_zero.symm)
-  subst x
-  exact p.zero_mem
+  exact Ideal.map_isPrime_of_equiv E.toRingEquiv (I := p)
 
 /-- Localization at a normalization prime of the literal final component is
 canonically equivalent to localization at the transported prime on the
@@ -209,12 +205,8 @@ noncomputable def
   let E : integralClosure B Pm ≃ₐ[B] integralClosure B Pq :=
     genericTensorTowerFinalComponentIntegralClosureAlgEquiv
       (B := B) (K := K) (F := F) (F' := F') (L := L) m
-  have hcomap : p = p'.comap E.toRingHom := by
-    symm
-    exact Ideal.comap_map_of_bijective E.toRingEquiv E.bijective
-  exact Localization.localAlgEquiv
-    (R := B) (S := integralClosure B Pm) (P := integralClosure B Pq)
-    p p' E hcomap
+  exact Localization.localAlgEquiv p p' E
+    (Ideal.comap_map_of_bijective E.toRingHom E.bijective).symm
 
 end EtaleFundamentalGroups.Kummer
 

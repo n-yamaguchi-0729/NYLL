@@ -7,13 +7,11 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.SchemeTheory.Normalization.IntegralClosure.FiniteProduct
-public import Nyll.SchemeTheory.RingTheory.Ramification.Unramified.DVRNormalization
+public import StacksFrontier.RingTheory.DiscreteValuationRing.UnramifiedIffEtaleIntegralClosure
 public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.RingTheory.Etale.Field
 public import Mathlib.RingTheory.Etale.Pi
 public import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
-public import Mathlib.RingTheory.TensorProduct.Maps
-public import Mathlib.RingTheory.TensorProduct.Pi
 
 /-!
 # Unramified normalization of a finite étale generic fibre
@@ -24,7 +22,7 @@ splits as the product of the normalizations in those fields. Over a DVR, the
 ramification-index-one and separable-residue-extension conditions on every
 field factor make the whole normalization finite étale.
 
-Its generic fibre recovers the original algebra. This supplies the algebraic
+This supplies the algebraic
 extension at a codimension-one point used in
 [Stacks Project, Tag 0H2W](https://stacks.math.columbia.edu/tag/0H2W).
 -/
@@ -51,7 +49,8 @@ theorem finite_etale_integralClosure_of_finiteEtale_unramifiedOverDVR
     [Field K] [Algebra R K] [IsFractionRing R K]
     [CommRing A] [Algebra R A] [Algebra K A] [IsScalarTower R K A]
     [Module.Finite K A] [Algebra.Etale K A]
-    (h : ∀ m : MaximalSpectrum A, IsUnramifiedOverDVR R (A ⧸ m.asIdeal)) :
+    (h : ∀ m : MaximalSpectrum A,
+      IsDiscreteValuationRing.IsUnramifiedWithRespectTo R K (A ⧸ m.asIdeal)) :
     Module.Finite R (integralClosure R A) ∧
       Algebra.Etale R (integralClosure R A) := by
   have : IsArtinianRing A := IsArtinianRing.of_finite K A
@@ -59,7 +58,9 @@ theorem finite_etale_integralClosure_of_finiteEtale_unramifiedOverDVR
   have hfactor (m : MaximalSpectrum A) :
       Module.Finite R (integralClosure R (A ⧸ m.asIdeal)) ∧
         Algebra.Etale R (integralClosure R (A ⧸ m.asIdeal)) :=
-    finite_etale_integralClosure_of_unramifiedOverDVR R K (A ⧸ m.asIdeal) (h m)
+    ⟨IsIntegralClosure.finite R K (A ⧸ m.asIdeal) _,
+      (IsDiscreteValuationRing.isUnramifiedWithRespectTo_iff_etale_integralClosure
+        R K (A ⧸ m.asIdeal) (integralClosure R (A ⧸ m.asIdeal))).mp (h m)⟩
   have : ∀ m : MaximalSpectrum A,
       Module.Finite R (integralClosure R (A ⧸ m.asIdeal)) :=
     fun m => (hfactor m).1
@@ -69,38 +70,5 @@ theorem finite_etale_integralClosure_of_finiteEtale_unramifiedOverDVR
   let e := integralClosureFactorsEquiv R A
   exact ⟨Module.Finite.of_surjective e.symm.toLinearMap e.symm.surjective,
     Algebra.Etale.of_equiv e.symm⟩
-
-/-- The generic fibre of the literal normalization in a finite étale algebra
-is the given algebra, including when that algebra has several field factors
-or is the zero ring. No ramification hypothesis is needed for this comparison. -/
-def integralClosureFiniteEtaleGenericFiberEquiv
-    (R : Type u) (K : Type v) (A : Type w)
-    [CommRing R] [IsDomain R]
-    [Field K] [Algebra R K] [IsFractionRing R K]
-    [CommRing A] [Algebra R A] [Algebra K A] [IsScalarTower R K A]
-    [Module.Finite K A] [Algebra.Etale K A] :
-    K ⊗[R] integralClosure R A ≃ₐ[K] A := by
-  classical
-  have : IsArtinianRing A := IsArtinianRing.of_finite K A
-  have : IsReduced A := Algebra.FormallyUnramified.isReduced_of_field K A
-  let : Fintype (MaximalSpectrum A) := Fintype.ofFinite (MaximalSpectrum A)
-  let eNormalization : integralClosure R A ≃ₐ[R]
-      ∀ m : MaximalSpectrum A, integralClosure R (A ⧸ m.asIdeal) :=
-    integralClosureFactorsEquiv R A
-  let eTensor : K ⊗[R] integralClosure R A ≃ₐ[K]
-      K ⊗[R] (∀ m : MaximalSpectrum A, integralClosure R (A ⧸ m.asIdeal)) :=
-    Algebra.TensorProduct.congr (AlgEquiv.refl : K ≃ₐ[K] K) eNormalization
-  let eProduct : K ⊗[R]
-      (∀ m : MaximalSpectrum A, integralClosure R (A ⧸ m.asIdeal)) ≃ₐ[K]
-      ∀ m : MaximalSpectrum A, K ⊗[R] integralClosure R (A ⧸ m.asIdeal) :=
-    Algebra.TensorProduct.piRight R K K
-      (fun m : MaximalSpectrum A => integralClosure R (A ⧸ m.asIdeal))
-  let eFields :
-      (∀ m : MaximalSpectrum A, K ⊗[R] integralClosure R (A ⧸ m.asIdeal)) ≃ₐ[K]
-      ∀ m : MaximalSpectrum A, A ⧸ m.asIdeal :=
-    AlgEquiv.piCongrRight fun m : MaximalSpectrum A =>
-      integralClosureGenericFiberEquiv R K (A ⧸ m.asIdeal)
-  exact eTensor.trans (eProduct.trans
-    (eFields.trans ((IsArtinianRing.equivPi A).restrictScalars K).symm))
 
 end SchemeTheory

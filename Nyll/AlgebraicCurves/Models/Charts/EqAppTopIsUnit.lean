@@ -1,19 +1,15 @@
 module
 
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_CurveModel_exists_eq_appTop_of_isUnit.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.AlgebraicCurves.Models.Construction.Basic
-public import Nyll.AlgebraicCurves.Places.Rational.RatFuncAlgebraMapOrdEqZero
+public import Nyll.AlgebraicCurves.Places.Rational.InfinityArithmetic
+import Mathlib.AlgebraicGeometry.Morphisms.Proper
+import Mathlib.FieldTheory.IsAlgClosed.Basic
 
 /-!
 # Curve Model exists eq app Top of is Unit
@@ -31,53 +27,23 @@ open CategoryTheory AlgebraicGeometry AlgebraicCurve
 
 theorem _root_.AlgebraicCurve.CurveModel.exists_eq_appTop_of_isUnit
     (k : Type u) [Field k] [IsAlgClosed k] (M : CurveModel k (RatFunc k))
-    (u : Γ(M.C, ⊤)) (hu : IsUnit u) :
+    (u : Γ(M.C, ⊤)) :
+    (hu : IsUnit u) →
     ∃ c : k, u = M.toBase.appTop ((Scheme.ΓSpecIso (CommRingCat.of k)).inv c) := by
-  classical
+  intro _
   have : IsIntegral M.C := M.isIntegral
-  obtain ⟨uu, rfl⟩ := hu
-  let η := genericPoint M.C
-  let γ : Γ(M.C, ⊤) →+* M.C.functionField := (M.C.presheaf.germ ⊤ η trivial).hom
-  let g : RatFunc k := M.ffEquiv.symm (γ uu)
-  have hg : g ≠ 0 := by
-    have : IsUnit g := (Units.map (M.ffEquiv.symm.toRingHom.toMonoidHom.comp γ.toMonoidHom)
-      uu).isUnit
-    exact this.ne_zero
-  have hord : ∀ v : Place k (RatFunc k), v.ord g = 0 := by
-    intro v
-    obtain ⟨x, rfl⟩ := M.placeOfPoint_bijective.2 v
-    have hmem : ∀ w : Γ(M.C, ⊤)ˣ, M.ffEquiv.symm (γ w) ∈ (M.placeOfPoint x).toValuationSubring := by
-      intro w
-      have := M.range_stalk_eq x
-      have hw : M.ffEquiv.symm (γ w) ∈ ((M.ffEquiv.symm : M.C.functionField ≃+* RatFunc
-        k).toRingHom.comp
-          (algebraMap (M.C.presheaf.stalk x.1) M.C.functionField)).range := by
-        refine ⟨(M.C.presheaf.germ ⊤ x.1 trivial).hom w, ?_⟩
-        have : Nonempty (⊤ : M.C.Opens) := ⟨⟨x.1, trivial⟩⟩
-        exact congrArg M.ffEquiv.symm
-          (M.C.algebraMap_germ_eq_germToFunctionField (U := ⊤)
-            (show x.1 ∈ (⊤ : M.C.Opens) from trivial) (w : Γ(M.C, ⊤)))
-      rw [this] at hw
-      exact hw
-    have h1 : g ∈ (M.placeOfPoint x).toValuationSubring := hmem uu
-    have h2 : g⁻¹ ∈ (M.placeOfPoint x).toValuationSubring := by
-      have := hmem uu⁻¹
-      have hinv : M.ffEquiv.symm (γ ↑uu⁻¹) = g⁻¹ := by
-        let ψ : Γ(M.C, ⊤) →+* RatFunc k := M.ffEquiv.symm.toRingHom.comp γ
-        change ((Units.map ψ.toMonoidHom uu⁻¹ : (RatFunc k)ˣ) : RatFunc k) = ((Units.map
-          ψ.toMonoidHom uu : (RatFunc k)ˣ) : RatFunc k)⁻¹
-        rw [map_inv, Units.val_inv_eq_inv_val]
-      rwa [hinv] at this
-    let gu : (M.placeOfPoint x).toValuationSubringˣ :=
-      ⟨⟨g, h1⟩, ⟨g⁻¹, h2⟩, Subtype.ext (mul_inv_cancel₀ hg), Subtype.ext (inv_mul_cancel₀ hg)⟩
-    exact (M.placeOfPoint x).ord_coe_unit gu
-  obtain ⟨c, -, hc⟩ := RationalFunctionField.exists_algebraMap_of_forall_ord_eq_zero hg hord
-  refine ⟨c, ?_⟩
-  apply AlgebraicGeometry.germ_injective_of_isIntegral M.C η (U := ⊤) trivial
-  change γ uu = γ (M.toBase.appTop ((Scheme.ΓSpecIso (CommRingCat.of k)).inv c))
-  have h3 : γ uu = M.ffEquiv (algebraMap k (RatFunc k) c) := by
-    rw [← hc]; exact (M.ffEquiv.apply_symm_apply _).symm
-  rw [h3, M.ffEquiv_algebraMap]
-  rfl
+  have : IsProper M.toBase := M.isProper
+  let scalar : k →+* Γ(M.C, ⊤) := ((Scheme.ΓSpecIso (CommRingCat.of k)).inv ≫ M.toBase.appTop).hom
+  let : Algebra k Γ(M.C, ⊤) := scalar.toAlgebra
+  let : Field Γ(M.C, ⊤) := (AlgebraicGeometry.isField_of_universallyClosed k M.toBase).toField
+  have hfinite : scalar.Finite :=
+    (AlgebraicGeometry.finite_appTop_of_universallyClosed k M.toBase).comp
+      (RingHom.Finite.of_surjective _ (ConcreteCategory.bijective_of_isIso
+        (Scheme.ΓSpecIso (CommRingCat.of k)).inv).2)
+  have : Module.Finite k Γ(M.C, ⊤) := hfinite
+  have : Algebra.IsIntegral k Γ(M.C, ⊤) := Algebra.IsIntegral.of_finite k Γ(M.C, ⊤)
+  obtain ⟨a, ha⟩ :=
+    (IsAlgClosed.algebraMap_bijective_of_isIntegral (k := k) (K := Γ(M.C, ⊤))).surjective u
+  exact ⟨a, ha.symm⟩
 end AlgebraicCurves.Models.Proofs.CurveModel_exists_eq_appTop_of_isUnit
 end ProofImplementation

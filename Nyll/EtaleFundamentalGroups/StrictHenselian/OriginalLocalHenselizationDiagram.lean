@@ -95,8 +95,8 @@ theorem originalLocalGaloisDiagram_of_actualHenselizations :
       ∃ eM : π₁ᵉᵗ(ξ (FractionRing A) L ≫ Spec.algebraMap A (FractionRing A)) ≃ₜ*
           Gal(maximalUnramifiedSubfield A K L/K),
         (∀ σ : Gal(L/K), eM (originalFractionAbsoluteGaloisHom A K L σ) = restriction σ) ∧
-        ((ContinuousMonoidHom.toContinuousMonoidHom eM).comp
-          (schemeMap.comp (ContinuousMonoidHom.toContinuousMonoidHom
+        ((ContinuousMonoidHom.ofClass eM).comp
+          (schemeMap.comp (ContinuousMonoidHom.ofClass
             ordinaryComparison.symm))).toMonoidHom.comp residueMap =
           restriction.comp (normalizationDecompositionInclusion A K L nativeQ) := by
   intro actualNormalizationAction nativeQ actualNativeMax actualAlgebraic actualFaithful

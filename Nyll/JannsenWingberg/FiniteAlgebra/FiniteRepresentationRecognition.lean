@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -87,10 +87,10 @@ theorem card_intertwiningMap_regular_prod_scalar {k : Type u} [CommRing k]
     { toFun := fun f => ⟨f 1, fun g => by
         rw [← f.isIntertwining, hline, ← smul_eq_mul, map_smul]⟩
       invFun := fun b =>
-        { toLinearMap := LinearMap.smulRight (LinearMap.id : k →ₗ[k] k) b.1
+        { toLinearMap := LinearMap.smulRight (LinearMap.id : k →ₗ[k] k) b.val
           isIntertwining' := fun g => LinearMap.ext fun a => by
-            change (line g a) • b.1 = τ g (a • b.1)
-            rw [hline, map_smul, b.2 g, smul_smul, mul_comm] }
+            change (line g a) • b.val = τ g (a • b.val)
+            rw [hline, map_smul, b.property g, smul_smul, mul_comm] }
       left_inv := by
         intro f
         apply IntertwiningMap.ext
@@ -101,7 +101,7 @@ theorem card_intertwiningMap_regular_prod_scalar {k : Type u} [CommRing k]
       right_inv := by
         intro b
         apply Subtype.ext
-        exact one_smul k b.1 }
+        exact one_smul k b.val }
   exact (Nat.card_congr (eProd.trans
     (_root_.Equiv.prodCongr (leftRegularMapEquiv τ).toEquiv eLine))).trans (Nat.card_prod _ _)
 

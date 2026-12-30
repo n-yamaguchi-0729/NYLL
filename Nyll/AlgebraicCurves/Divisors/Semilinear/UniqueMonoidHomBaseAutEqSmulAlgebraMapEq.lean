@@ -1,80 +1,16 @@
+/-
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
+-/
+
 module
 
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_SemilinearAut_existsUnique_monoidHom_baseAut_eq_smul_algebraMap_eq_of_constantFieldExtension.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-public import Nyll.AlgebraicCurves.Divisors.Maps.Semilinear
 public import Nyll.AlgebraicCurves.Divisors.Semilinear.UniqueBaseAutEqSmulAlgebraMapEq
 
-/-!
-# Semilinear Aut exists Unique monoid Hom base Aut eq smul algebra Map eq of constant Field
-Extension
--/
+/-! # The graph of a semilinear action after extending constants -/
 
-public section
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Divisors.Semilinear.Proofs.SemilinearConstantExtension
-
-open AlgebraicCurve
-
-theorem solution
-    (K F K' F' : Type*)
-    [Field K] [Field F] [Field K'] [Field F'] [Algebra K F] [Algebra K' F']
-    [Algebra K K'] [Algebra F F'] [Algebra K F'] [IsScalarTower K K' F'] [IsScalarTower K F F']
-    [IsAlgClosed K] [CharZero K]
-    (hfg : ∃ x : F, Transcendental K x ∧ FiniteDimensional (IntermediateField.adjoin K ({x} : Set
-      F)) F)
-    (hfg' : ∃ x : F', Transcendental K' x ∧
-      FiniteDimensional (IntermediateField.adjoin K' ({x} : Set F')) F')
-    (hgen : IntermediateField.adjoin K' (Set.range (algebraMap F F')) = ⊤)
-    (S : Type*) [Group S] (galF : S →* SemilinearAut K F) (τ : S →* (K' ≃+* K'))
-    (hτ : ∀ (σ : S) (a : K), τ σ (algebraMap K K' a) = algebraMap K K' (SemilinearAut.baseAut (galF
-      σ) a)) :
-    ∃! galF' : S →* SemilinearAut K' F',
-      (∀ (σ : S) (c : K'), SemilinearAut.baseAut (galF' σ) c = τ σ c) ∧
-      ∀ (σ : S) (y : F), galF' σ • algebraMap F F' y = algebraMap F F' (galF σ • y) := by
-  classical
-  have H : ∀ σ : S, ∃! g' : SemilinearAut K' F',
-      (∀ c : K', SemilinearAut.baseAut g' c = τ σ c) ∧
-      ∀ y : F, g' • algebraMap F F' y = algebraMap F F' (galF σ • y) := fun σ =>
-    SemilinearAut.existsUnique_baseAut_eq_smul_algebraMap_eq_of_constantFieldExtension
-      K F K' F' hfg hfg' hgen (galF σ) (τ σ) (hτ σ)
-  let f : S → SemilinearAut K' F' := fun σ => (H σ).exists.choose
-  have hf : ∀ σ, (∀ c : K', SemilinearAut.baseAut (f σ) c = τ σ c) ∧
-      ∀ y : F, f σ • algebraMap F F' y = algebraMap F F' (galF σ • y) := fun σ => (H
-        σ).exists.choose_spec
-  have h1 : f 1 = 1 := (H 1).unique (hf 1)
-    ⟨fun c => by simp only [SemilinearAut.baseAut_one, map_one, RingAut.one_apply],
-      fun y => by simp only [map_one, one_smul]⟩
-  have hmul : ∀ σ σ' : S, f (σ * σ') = f σ * f σ' := fun σ σ' =>
-    (H (σ * σ')).unique (hf (σ * σ'))
-      ⟨fun c => by
-        rw [SemilinearAut.baseAut_mul, map_mul, RingAut.mul_apply, RingAut.mul_apply, (hf σ').1,
-          (hf σ).1],
-       fun y => by
-        rw [mul_smul, (hf σ').2, (hf σ).2, map_mul, mul_smul]⟩
-  let galF' : S →* SemilinearAut K' F' := { toFun := f, map_one' := h1, map_mul' := hmul }
-  refine ⟨galF', ⟨fun σ c => (hf σ).1 c, fun σ y => (hf σ).2 y⟩, ?_⟩
-  rintro G ⟨hGb, hGF⟩
-  ext σ : 1
-  exact (H σ).unique ⟨hGb σ, hGF σ⟩ (hf σ)
-
-end AlgebraicCurves.Divisors.Semilinear.Proofs.SemilinearConstantExtension
-end ProofImplementation
-
-
-open AlgebraicCurve
+@[expose] public section
 
 namespace AlgebraicCurve.SemilinearAut
 
@@ -94,8 +30,47 @@ theorem existsUnique_monoidHom_baseAut_eq_smul_algebraMap_eq_of_constantFieldExt
     ∃! galF' : S →* SemilinearAut K' F',
       (∀ (σ : S) (c : K'), SemilinearAut.baseAut (galF' σ) c = τ σ c) ∧
       ∀ (σ : S) (y : F), galF' σ • algebraMap F F' y = algebraMap F F' (galF σ • y) := by
-  exact _root_.AlgebraicCurves.Divisors.Semilinear.Proofs.SemilinearConstantExtension.solution (K
-    := K) (F := F) (K' := K') (F' := F') (hfg := hfg) (hfg' := hfg') (hgen := hgen) (S := S) (galF
-    := galF) (τ := τ) (hτ := hτ)
+  let compatible (s : S) (g : SemilinearAut K' F') : Prop :=
+    (∀ c, baseAut g c = τ s c) ∧
+    ∀ y, g • algebraMap F F' y = algebraMap F F' (galF s • y)
+  have unique (s : S) : ∃! g, compatible s g :=
+    existsUnique_baseAut_eq_smul_algebraMap_eq_of_constantFieldExtension
+      K F K' F' hfg hfg' hgen (galF s) (τ s) (hτ s)
+  let G : Submonoid (S × SemilinearAut K' F') :=
+    { carrier := {p | compatible p.1 p.2}
+      one_mem' := by
+        change compatible 1 1
+        unfold compatible
+        rw [map_one, map_one]
+        exact ⟨fun _ => rfl, fun _ => by rw [one_smul, one_smul]⟩
+      mul_mem' := by
+        rintro ⟨s, g⟩ ⟨t, k⟩ ⟨bg, ag⟩ ⟨bk, ak⟩
+        change compatible (s * t) (g * k)
+        constructor
+        · intro c
+          change baseAut g (baseAut k c) = τ (s * t) c
+          rw [map_mul, RingAut.mul_apply]
+          exact (congrArg (baseAut g) (bk c)).trans (bg _)
+        · intro y
+          rw [mul_smul, map_mul, mul_smul]
+          exact (congrArg (fun z : F' => g • z) (ak y)).trans (ag _) }
+  let first : G →* S := (MonoidHom.fst _ _).comp G.subtype
+  have bij : Function.Bijective first := by
+    constructor
+    · rintro ⟨⟨s, g⟩, hg⟩ ⟨⟨t, k⟩, hk⟩ h
+      change s = t at h
+      subst t
+      exact Subtype.ext (Prod.ext rfl ((unique s).unique hg hk))
+    · intro s
+      obtain ⟨g, hg⟩ := (unique s).exists
+      exact ⟨⟨(s, g), hg⟩, rfl⟩
+  let e : G ≃* S := MulEquiv.ofBijective first bij
+  let lift := ((MonoidHom.snd _ _).comp G.subtype).comp e.symm.toMonoidHom
+  have spec (s : S) : compatible s (lift s) := by
+    have property : compatible (e (e.symm s)) (lift s) := (e.symm s).property
+    rwa [e.apply_symm_apply] at property
+  refine ⟨lift, ⟨fun s => (spec s).1, fun s => (spec s).2⟩, ?_⟩
+  intro other ho
+  exact MonoidHom.ext fun s => (unique s).unique ⟨ho.1 s, ho.2 s⟩ (spec s)
 
 end AlgebraicCurve.SemilinearAut

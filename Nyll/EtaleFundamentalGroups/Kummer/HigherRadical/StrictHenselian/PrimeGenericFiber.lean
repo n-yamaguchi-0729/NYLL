@@ -7,6 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.UnitFactor.StrictHenselianLocalization
+import StacksFrontier.RingTheory.Nagata.PthRoot
 
 /-!
 # The closed retained-factor prime and the higher generic fibre
@@ -82,12 +83,12 @@ theorem higherRadicalUnitFactorData_closedPrime_map_higherGenericFiber_eq_top
     let cToG : Cq →+* G :=
       (Algebra.TensorProduct.includeRight : Tₙ →ₐ[Rₙ] G).toRingHom.comp
         (Algebra.TensorProduct.includeRight : Cq →ₐ[Rₑ] Tₙ).toRingHom
-    q.1.map cToG = ⊤ := by
+    q.val.map cToG = ⊤ := by
   intro e Rₑ Rₙ Cq higherRootMap sharedOwner1 sharedOwner2 Tₙ G cToG
   let V := base.valuationSubring
   let rootₑ : Rₑ := AdjoinRoot.root (X ^ e - C varpi)
   let rootₙ : Rₙ := AdjoinRoot.root (X ^ N - C varpi)
-  have he : 0 < e := ramificationIndex_pos_of_moduleFinite base target
+  have he : 0 < e := dvfRamificationIndex_pos base target
   have hvarpiMem : varpi ∈ IsLocalRing.maximalIdeal V :=
     (IsLocalRing.mem_maximalIdeal _).2
       (dvfUniformizer_prime base varpi hvarpi).not_isUnit
@@ -96,9 +97,9 @@ theorem higherRadicalUnitFactorData_closedPrime_map_higherGenericFiber_eq_top
     apply (show Ideal.span {rootₑ} ≤
         localRootCoverClosedIdeal V e varpi from le_sup_right)
     exact Ideal.mem_span_singleton_self rootₑ
-  have hrootₑq : algebraMap Rₑ Cq rootₑ ∈ q.1 :=
+  have hrootₑq : algebraMap Rₑ Cq rootₑ ∈ q.val :=
     (Ideal.mem_of_liesOver
-      (P := q.1) (p := IsLocalRing.maximalIdeal Rₑ) rootₑ).mp hrootₑMax
+      (P := q.val) (p := IsLocalRing.maximalIdeal Rₑ) rootₑ).mp hrootₑMax
   let : IsDomain Rₙ :=
     isDomain_adjoinRoot_X_pow_sub_C_of_prime hN varpi
       (dvfUniformizer_prime base varpi hvarpi)
@@ -109,10 +110,9 @@ theorem higherRadicalUnitFactorData_closedPrime_map_higherGenericFiber_eq_top
     apply hvarpi.ne_zero
     have hsub : varpi = 0 := by
       apply FaithfulSMul.algebraMap_injective V Rₙ
-      rw [AdjoinRoot.algebraMap_eq]
-      rw [show AdjoinRoot.of (X ^ N - C varpi) varpi = rootₙ ^ N by
-        simpa only [rootₙ] using (adjoinRoot_root_pow N varpi).symm]
-      simp [hroot, hN.ne']
+      refine (Stacks.Nagata.PthRootDescent.root_pow_eq (p := N) varpi).symm.trans ?_
+      change rootₙ ^ N = _
+      rw [hroot, zero_pow hN.ne', map_zero]
     exact congrArg (fun z : V ↦ (z : K)) hsub
   have hrootₙFne : algebraMap Rₙ Froot rootₙ ≠ 0 :=
     by simpa only [map_zero] using
@@ -154,7 +154,7 @@ theorem higherRadicalUnitFactorData_closedPrime_map_higherGenericFiber_eq_top
     rw [hrootImage, adjoinRootPowerMapOfDvd_root]
     rw [map_pow]
     exact hrootₙGunit.pow _
-  apply (q.1.map cToG).eq_top_of_isUnit_mem
+  apply (q.val.map cToG).eq_top_of_isUnit_mem
     (Ideal.mem_map_of_mem cToG hrootₑq)
   exact hrootₑGunit
 

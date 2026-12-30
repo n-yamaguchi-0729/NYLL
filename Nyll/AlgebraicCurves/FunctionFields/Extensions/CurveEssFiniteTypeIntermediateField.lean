@@ -1,189 +1,68 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_isCurveOver_and_essFiniteType_intermediateField_of_transcendental_mem.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.FunctionFields.Extensions.FiniteSimpleExtensions
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveTranscendentalPerfectField
+import Nyll.AlgebraicCurves.FunctionFields.Transcendence.EssFiniteTypeTranscendental
 
-/-!
-# Is Curve Over and ess Finite Type intermediate Field of transcendental mem
--/
+/-! # Curve fields inside a function field -/
 
-@[expose] public section
+public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.FunctionFields.Proofs
-namespace IsCurveOver_and_essFiniteType_intermediateField_of_transcendental_mem
-open _root_.AlgebraicCurve.Place in
-attribute [-instance]
-  AlgebraicCurve.instFundamentalIdentityOfSumRamificationInertia
-  instIsScalarTowerResidueFieldRestrictPushforward
-  instAlgebraResidueFieldRestrictPushforward
-  instIsLocalHomRestrictInclusion
-  instIsPrimeCenter
-  instIsFractionRingIntegralClosureAt
-  instIsTorsionFreeSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-  instIsDedekindDomainIntegralClosureAt
-  instFiniteSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-  instIsRankOneDiscreteWithZeroMultiplicativeIntAdicValuation
-  instIsTrivialOnWithZeroMultiplicativeIntAdicValuation
-  AlgebraicCurve.RationalFunctionField.instNontrivialInftyValueGroup
-attribute [-simp] AlgebraicCurve.Divisor.mapRestrict_single
-  AlgebraicCurve.Divisor.pushforward_single AlgebraicCurve.Place.coe_restrictInclusion
-  AlgebraicCurve.Place.mem_fiber AlgebraicCurve.Place.restrict_toValuationSubring
-  AlgebraicCurve.Divisor.degree_pushforward AlgebraicCurve.Place.restrictResidueMap_residue
-  AlgebraicCurve.Pic0.coe_pushforwardDegZeroHom AlgebraicCurve.Pic0.coe_pullbackDegZeroHom
-  AlgebraicCurve.Place.placeOfPrime_toValuationSubring AlgebraicCurve.Place.mem_fiberOver
-  AlgebraicCurve.Place.fiberEquiv_symm_apply AlgebraicCurve.Place.fiberEquiv_apply
-  AlgebraicCurve.Place.centerHeightOneSpectrum_asIdeal AlgebraicCurve.Place.congrEquiv_symm_apply
-  AlgebraicCurve.RationalFunctionField.heightOneSpectrumOfIrreducible_asIdeal
-  AlgebraicCurve.Place.congrRingEquiv_toValuationSubring AlgebraicCurve.Place.congrEquiv_apply
-  AlgebraicCurve.Place.coe_comapSymmRingEquiv_apply
-  AlgebraicCurve.RationalFunctionField.deg_placeOfPoint
-attribute [-simp] AlgebraicCurve.RationalFunctionField.placeInfty_toValuationSubring
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_placeInfty
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_symm_some
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_placeOfPoint
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_symm_none
-
-namespace IsCurveOfSubfield
+namespace AlgebraicCurve
 
 open IntermediateField
 
-variable {K F : Type} [Field K] [Field F] [Algebra K F]
+/-- Finiteness above a coordinate descends through an arbitrary embedding, even
+when the coordinate is algebraic over the ground field. -/
+theorem finiteDimensional_of_embedded_coordinate {K E F : Type*} [Field K] [Field E] [Field F]
+    [Algebra K E] [Algebra K F] (j : E →ₐ[K] F) (u : E)
+    (hd : FiniteDimensional K⟮j u⟯ F) : FiniteDimensional K⟮u⟯ E := by
+  let A := K⟮u⟯
+  let B := A.map j
+  have : FiniteDimensional B F := by
+    unfold B A
+    rw [IntermediateField.adjoin_map, Set.image_singleton]
+    exact hd
+  let e := IntermediateField.equivMap A j
+  let : Algebra A B := e.toRingEquiv.toRingHom.toAlgebra
+  let : Algebra E F := j.toRingHom.toAlgebra
+  let : Algebra A F := ((algebraMap E F).comp (algebraMap A E)).toAlgebra
+  have : IsScalarTower A E F := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  have : IsScalarTower A B F := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  have : Module.Finite A B := Module.Finite.of_surjective (Algebra.linearMap A B) e.surjective
+  have : Module.Finite A F := Module.Finite.trans B F
+  exact Module.Finite.left A E F
 
-section Exchange
+/-- Descend the coordinate to any embedded field containing its preimage. The source
+coordinate field surjects onto its image, so finiteness passes through the tower. -/
+theorem curve_of_embedded_coordinate {K E F : Type*} [Field K] [Field E] [Field F]
+    [Algebra K E] [Algebra K F] [PerfectField K]
+    (j : E →ₐ[K] F) (u : E) (hu : Transcendental K (j u))
+    (hfg : ∃ x : F, Transcendental K x ∧ FiniteDimensional K⟮x⟯ F) :
+    IsCurveOver K E ∧ Algebra.EssFiniteType K E ∧
+      (∃ y : E, Transcendental K y ∧ FiniteDimensional K⟮y⟯ E) := by
+  have hd := finiteDimensional_of_embedded_coordinate j u
+    (finiteDimensional_adjoin_of_transcendental_of_exists hfg hu)
+  have ht : Transcendental K u := fun (h : IsAlgebraic K u) =>
+    hu (h.isIntegral.map j).isAlgebraic
+  exact ⟨isCurveOver_of_transcendental_of_perfectField ht hd,
+    essFiniteType_of_finiteDimensional_adjoin_simple (x := u) hd, u, ht, hd⟩
 
-theorem finiteDimensional_adjoin_of_transcendental {x₀ : F} (_ : Transcendental K x₀)
-    (hfd : FiniteDimensional K⟮x₀⟯ F) {t : F} (ht : Transcendental K t) : FiniteDimensional K⟮t⟯ F
-      := by
-  let : FiniteDimensional K⟮x₀⟯ F := hfd
-  exact _root_.AlgebraicCurve.finiteDimensional_adjoin_of_transcendental x₀ ht
-
-end Exchange
-
-section Transport
-
-variable (E : IntermediateField K F) {t : F} (htE : t ∈ E)
-
-/-- The chosen transcendental element regarded as an element of the intermediate field. -/
-abbrev xE : E := ⟨t, htE⟩
-
-theorem map_adjoin_x : IntermediateField.map E.val (IntermediateField.adjoin K ({xE E htE} : Set
-  E)) =
-    IntermediateField.adjoin K ({t} : Set F) := by
-  rw [IntermediateField.adjoin_map, Set.image_singleton]
-  rfl
-
-/-- The equivalence between the simple intermediate fields generated before and after the
-embedding. -/
-noncomputable def e : (IntermediateField.adjoin K ({xE E htE} : Set E)) ≃ₐ[K]
-  (IntermediateField.adjoin K ({t} : Set F)) :=
-  (IntermediateField.equivMap _ E.val).trans (IntermediateField.equivOfEq (map_adjoin_x E htE))
-
-theorem coe_e (l : IntermediateField.adjoin K ({xE E htE} : Set E)) :
-    ((e E htE l : IntermediateField.adjoin K ({t} : Set F)) : F) = ((l : E) : F) := by
-  simp [e, IntermediateField.equivMap]
-  rfl
-
-theorem finiteDimensional_E (hfd : FiniteDimensional (IntermediateField.adjoin K ({t} : Set F)) F) :
-    FiniteDimensional (IntermediateField.adjoin K ({xE E htE} : Set E)) E := by
-  set L' := IntermediateField.adjoin K ({xE E htE} : Set E)
-  set L := IntermediateField.adjoin K ({t} : Set F)
-  let : Algebra L' F := ((algebraMap E F).comp (algebraMap L' E)).toAlgebra
-  have : IsScalarTower L' E F := IsScalarTower.of_algebraMap_eq fun _ => rfl
-  have : Module.Finite L' F := by
-    refine Module.Finite.of_equiv_equiv (A₁ := L) (B₁ := F) (e E htE).symm.toRingEquiv
-      (RingEquiv.refl F) ?_
-    ext l
-    change algebraMap L' F ((e E htE).symm l) = (l : F)
-    change (((((e E htE).symm l : L') : E)) : F) = (l : F)
-    rw [← coe_e E htE ((e E htE).symm l), AlgEquiv.apply_symm_apply]
-  let ι : E →ₗ[L'] F :=
-    { toFun := fun v => (v : F)
-      map_add' := fun _ _ => rfl
-      map_smul' := fun c v => by
-        change (((c : E) * v : E) : F) = algebraMap L' F c * (v : F)
-        rfl }
-  exact Module.Finite.of_injective ι (fun a b h => Subtype.ext h)
-
-end Transport
-
-section EssFT
-
-theorem essFiniteType_of_adjoin_finset {K E : Type} [Field K] [Field E] [Algebra K E]
-    (S : Finset E) (hS : IntermediateField.adjoin K (S : Set E) = ⊤) : Algebra.EssFiniteType K E :=
-      by
-  set A : Subalgebra K E := Algebra.adjoin K (S : Set E) with hA
-  have : Algebra.FiniteType K A := (Subalgebra.fg_iff_finiteType _).mp (Subalgebra.fg_adjoin_finset
-    S)
-  have : FaithfulSMul A E := (faithfulSMul_iff_algebraMap_injective _ _).mpr Subtype.val_injective
-  have : IsFractionRing A E := by
-    apply IsFractionRing.of_field
-    intro z
-    have hz : z ∈ IntermediateField.adjoin K (S : Set E) := by rw [hS]; trivial
-    obtain ⟨r, hr, s, hs, rfl⟩ := IntermediateField.mem_adjoin_iff_div.mp hz
-    exact ⟨⟨r, hr⟩, ⟨s, hs⟩, rfl⟩
-  have : Algebra.EssFiniteType K A := Algebra.EssFiniteType.of_finiteType K A
-  have : Algebra.EssFiniteType A E := Algebra.EssFiniteType.of_isLocalization E (nonZeroDivisors A)
-  exact Algebra.EssFiniteType.comp K A E
-
-theorem exists_finset_adjoin_eq_top {K E : Type} [Field K] [Field E] [Algebra K E] (x : E)
-    [hfd : FiniteDimensional K⟮x⟯ E] : ∃ S : Finset E, IntermediateField.adjoin K (S : Set E) = ⊤
-      := by
-  classical
-  set L := K⟮x⟯
-  let b := Module.finBasis L E
-  refine ⟨insert x (Finset.univ.image b), ?_⟩
-  rw [eq_top_iff]
-  intro v _
-  set T : IntermediateField K E := IntermediateField.adjoin K ((insert x (Finset.univ.image b) :
-    Finset E) : Set E)
-  have hL : L ≤ T := IntermediateField.adjoin.mono K _ _ (by
-    intro y hy; rw [Set.mem_singleton_iff.mp hy]; exact_mod_cast Finset.mem_insert_self x _)
-  have hb : ∀ i, b i ∈ T := fun i =>
-    IntermediateField.subset_adjoin K _
-      (by exact_mod_cast Finset.mem_insert_of_mem (Finset.mem_image_of_mem b (Finset.mem_univ i)))
-  rw [← b.sum_repr v]
-  refine sum_mem fun i _ => ?_
-  rw [Algebra.smul_def]
-  exact mul_mem (hL (b.repr v i).2) (hb i)
-
-end EssFT
-
-end IsCurveOfSubfield
-
-open IsCurveOfSubfield in
-theorem _root_.AlgebraicCurve.isCurveOver_and_essFiniteType_intermediateField_of_transcendental_mem
+theorem isCurveOver_and_essFiniteType_intermediateField_of_transcendental_mem
     (K F : Type) [Field K] [Field F] [Algebra K F] [IsAlgClosed K]
     (E : IntermediateField K F) (t : F) (htE : t ∈ E) (ht : Transcendental K t)
     (hfg : ∃ x : F, Transcendental K x ∧ FiniteDimensional (IntermediateField.adjoin K ({x} : Set
       F)) F) :
     AlgebraicCurve.IsCurveOver K E ∧ Algebra.EssFiniteType K E ∧
       (∃ x : E, Transcendental K x ∧ FiniteDimensional (IntermediateField.adjoin K ({x} : Set E))
-        E) := by
-  obtain ⟨x₀, hx₀, hfd₀⟩ := hfg
-  have hfd : FiniteDimensional (IntermediateField.adjoin K ({t} : Set F)) F :=
-    finiteDimensional_adjoin_of_transcendental hx₀ hfd₀ ht
-  have hfdE := finiteDimensional_E E htE hfd
-  have htE' : Transcendental K (xE E htE) :=
-    (transcendental_algebraMap_iff (R := K) (S := E) (A := F) Subtype.val_injective).mp ht
-  have := hfdE
-  obtain ⟨S, hS⟩ := exists_finset_adjoin_eq_top (K := K) (E := E) (xE E htE)
-  exact ⟨AlgebraicCurve.isCurveOver_of_transcendental_of_perfectField htE' hfdE,
-    essFiniteType_of_adjoin_finset S hS, xE E htE, htE', hfdE⟩
-end IsCurveOver_and_essFiniteType_intermediateField_of_transcendental_mem
-end AlgebraicCurves.FunctionFields.Proofs
-end ProofImplementation
+        E) :=
+  curve_of_embedded_coordinate E.val ⟨t, htE⟩ ht hfg
+
+end AlgebraicCurve

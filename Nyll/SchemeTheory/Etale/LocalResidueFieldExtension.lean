@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.Etale.ResidueFieldExtension
+public import StacksFrontier.RingTheory.Etale.ResidueFieldExtension
 public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
@@ -74,7 +74,7 @@ theorem exists_faithfullyFlat_local_residueField_extension
   have : Algebra.IsSeparable p.ResidueField L :=
     Algebra.IsSeparable.of_equiv_equiv eκ (RingEquiv.refl L) hScalar
   obtain ⟨R, hR, hAR, hEtale, q, hqPrime, hqOver, e, he⟩ :=
-    exists_residueField_extension p L
+    Algebra.exists_etale_liesOver_residueFieldRingEquiv p L
   let B : Type u := Localization.AtPrime q
   have hRNoetherian : IsNoetherianRing R := Algebra.FiniteType.isNoetherianRing A R
   have hBNoetherian : IsNoetherianRing B := inferInstance
@@ -106,7 +106,7 @@ theorem exists_faithfullyFlat_local_residueField_extension
     exact congrArg (IsLocalRing.residue B) (IsScalarTower.algebraMap_apply A R B a)
   refine ⟨B, inferInstance, inferInstance, inferInstance, hBNoetherian,
     hFaithfullyFlat, hLocal, e, ?_, hMapMaximal⟩
-  rw [hResidue, ← RingHom.comp_assoc, he]
+  erw [hResidue, ← RingHom.comp_assoc, he]
   exact hScalar
 
 end Algebra.Etale

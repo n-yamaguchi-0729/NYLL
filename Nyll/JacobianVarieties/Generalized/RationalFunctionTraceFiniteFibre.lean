@@ -27,7 +27,6 @@ open CategoryTheory CategoryTheory.Limits AlgebraicGeometry AlgebraicCurve
 open NeronModelInfra GoodReductionJacobian JacobianVarieties.Albanese
 open AlgebraicCurves.RelativeDivisors.Proofs
 open scoped BigOperators CategoryTheory.MonObj
-open RelEffCartierDiv_exists_isUniversal_of_isAffine.AlgebraicGeometry.RelEffCartierDiv
 
 namespace AlgebraicCurve.RationalFunctionField
 
@@ -46,15 +45,13 @@ private theorem ord_linearFraction {K : Type*} [Field K]
   have ha := ord_X_sub_C K a v
   have hb := ord_X_sub_C K b v
   simp only [map_sub, RatFunc.algebraMap_X, RatFunc.algebraMap_C,
-    Finsupp.add_apply] at ha hb
-  rw [ha, hb, Finsupp.sub_apply]
+    add_apply] at ha hb
+  rw [ha, hb, sub_apply]
   omega
 
 end AlgebraicCurve.RationalFunctionField
 
 namespace AlgebraicGeometry.GeneralizedJacobian
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 variable {K F : Type u} [Field K] [IsAlgClosed K] [Field F] [Algebra K F]
   (P : CurveModel K (RatFunc K)) (M : CurveModel K F)
@@ -75,8 +72,8 @@ theorem rationalFunctionTrace_finite_fibre_divisor (a b : K) :
     let pa := P.pointEquivPlace.symm (RationalFunctionField.placeOfPoint K a)
     let pb := P.pointEquivPlace.symm (RationalFunctionField.placeOfPoint K b)
     let A := finiteMapFiberDivisor M.toBase P.toBase π hπ n hn
-    let Ea := A.pullbackAlong pa.1 pa.2
-    let Eb := A.pullbackAlong pb.1 pb.2
+    let Ea := A.pullbackAlong pa.val pa.property
+    let Eb := A.pullbackAlong pb.val pb.property
     ∀ w : Place K F,
       ((M.cartierModulus (modulusCurveIdeal Ea) (modulusCurveIdeal_isInvertible Ea)).toDivisor -
         (M.cartierModulus (modulusCurveIdeal Eb)
@@ -115,8 +112,8 @@ theorem rationalFunctionTrace_finite_principalEvaluation
     let V := finiteMapTraceLocus M.toBase P.toBase π hπ n hn U
     let τ := finiteCurveTrace M.toBase P.toBase π hπ n hn U ε G q
     ∀ (xa xb : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) (V.ι ≫ P.toBase)),
-      xa.1 ≫ V.ι = (P.pointEquivPlace.symm (RationalFunctionField.placeOfPoint K a)).1 →
-      xb.1 ≫ V.ι = (P.pointEquivPlace.symm (RationalFunctionField.placeOfPoint K b)).1 →
+      xa.val ≫ V.ι = (P.pointEquivPlace.symm (RationalFunctionField.placeOfPoint K a)).val →
+      xb.val ≫ V.ι = (P.pointEquivPlace.symm (RationalFunctionField.placeOfPoint K b)).val →
       commGroupPointValue G (𝟙 _) (NeronModelInfra.schemeHomOverComp xa τ) -
           commGroupPointValue G (𝟙 _) (NeronModelInfra.schemeHomOverComp xb τ) =
         ∑ᶠ w : Place K F,
@@ -127,14 +124,12 @@ theorem rationalFunctionTrace_finite_principalEvaluation
   let A := finiteMapTraceFamily M.toBase P.toBase π hπ n hn U
   let pa := P.pointEquivPlace.symm (RationalFunctionField.placeOfPoint K a)
   let pb := P.pointEquivPlace.symm (RationalFunctionField.placeOfPoint K b)
-  have hea : A.pullbackAlong xa.1 xa.2 = B.pullbackAlong pa.1 pa.2 :=
-    (B.pullbackAlong_comp V.ι rfl xa.1 xa.2).trans
-      (ChartAffine.pullbackAlong_congr_hom B hxa
-        (by rw [Category.assoc]; exact xa.2) pa.2)
-  have heb : A.pullbackAlong xb.1 xb.2 = B.pullbackAlong pb.1 pb.2 :=
-    (B.pullbackAlong_comp V.ι rfl xb.1 xb.2).trans
-      (ChartAffine.pullbackAlong_congr_hom B hxb
-        (by rw [Category.assoc]; exact xb.2) pb.2)
+  have hea : A.pullbackAlong xa.val xa.property = B.pullbackAlong pa.val pa.property :=
+    (B.pullbackAlong_comp V.ι rfl xa.val xa.property).trans
+      (by congr 1)
+  have heb : A.pullbackAlong xb.val xb.property = B.pullbackAlong pb.val pb.property :=
+    (B.pullbackAlong_comp V.ι rfl xb.val xb.property).trans
+      (by congr 1)
   have hva := finiteCurveTrace_value M P.toBase π hπ n hn U ε G q xa
   have hvb := finiteCurveTrace_value M P.toBase π hπ n hn U ε G q xb
   rw [hea] at hva
@@ -157,8 +152,8 @@ theorem rationalFunctionTrace_reciprocal_principalEvaluation
     let V := finiteMapTraceLocus M.toBase P.toBase π hπ n hn U
     let τ := finiteCurveTrace M.toBase P.toBase π hπ n hn U ε G q
     ∀ (xm x₀ : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) (V.ι ≫ P.toBase)),
-      xm.1 ≫ V.ι = (P.pointEquivPlace.symm (RationalFunctionField.placeOfPoint K (-1))).1 →
-      x₀.1 ≫ V.ι = (P.pointEquivPlace.symm (RationalFunctionField.placeOfPoint K 0)).1 →
+      xm.val ≫ V.ι = (P.pointEquivPlace.symm (RationalFunctionField.placeOfPoint K (-1))).val →
+      x₀.val ≫ V.ι = (P.pointEquivPlace.symm (RationalFunctionField.placeOfPoint K 0)).val →
       commGroupPointValue G (𝟙 _) (NeronModelInfra.schemeHomOverComp xm τ) -
           commGroupPointValue G (𝟙 _) (NeronModelInfra.schemeHomOverComp x₀ τ) =
         ∑ᶠ w : Place K F, w.ord (g : F) • M.regularMapValues U G q w := by

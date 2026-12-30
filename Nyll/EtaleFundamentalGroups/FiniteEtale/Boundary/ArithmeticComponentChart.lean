@@ -40,9 +40,9 @@ theorem galoisPullback_componentGenericPoint_chart
     (D : EffectiveCartierDivisor X) (p : X ⟶ S)
     (hD : D.SatisfiesResidueCharacteristicTwoBoundaryCondition p)
     (Y : FiniteEtale X) (hY : CategoryTheory.PreGaloisCategory.IsGalois Y)
-    (Z : Set (D.1.comap Y.hom).subscheme)
-    (hZ : Z ∈ irreducibleComponents (D.1.comap Y.hom).subscheme) :
-    let I : Y.left.IdealSheafData := D.1.comap Y.hom
+    (Z : Set (D.val.comap Y.hom).subscheme)
+    (hZ : Z ∈ irreducibleComponents (D.val.comap Y.hom).subscheme) :
+    let I : Y.left.IdealSheafData := D.val.comap Y.hom
     let C := I.subscheme.reducedIrreducibleComponent Z hZ
     let x := I.componentGenericPoint Z hZ
     Y.left.IsRegularAt x ∧
@@ -51,7 +51,7 @@ theorem galoisPullback_componentGenericPoint_chart
           GeometricallyIntegral
             ((I.componentToBase (Y.hom ≫ p) Z hZ).fiberToSpecResidueField
               (genericPoint S)) ∧
-            ∃ (U : Y.left.affineOpens) (_hx : x ∈ U.1) (f : Γ(Y.left, U.1)),
+            ∃ (U : Y.left.affineOpens) (_hx : x ∈ U.val) (f : Γ(Y.left, U.val)),
               IsRegular f ∧ I.ideal U = Ideal.span {f} := by
   let : CategoryTheory.PreGaloisCategory.IsGalois Y := hY
   let : IsIntegral Y.left :=
@@ -61,7 +61,7 @@ theorem galoisPullback_componentGenericPoint_chart
   let D' : EffectiveCartierDivisor Y.left := D.comapFiniteEtale Y
   have hstable := D.galoisPullback_stability p hD Y hY
   dsimp only at hstable
-  let I : Y.left.IdealSheafData := D.1.comap Y.hom
+  let I : Y.left.IdealSheafData := D.val.comap Y.hom
   let C := I.subscheme.reducedIrreducibleComponent Z hZ
   let x := I.componentGenericPoint Z hZ
   change Y.left.IsRegularAt x ∧
@@ -70,15 +70,15 @@ theorem galoisPullback_componentGenericPoint_chart
         GeometricallyIntegral
           ((I.componentToBase (Y.hom ≫ p) Z hZ).fiberToSpecResidueField
             (genericPoint S)) ∧
-          ∃ (U : Y.left.affineOpens) (_hx : x ∈ U.1) (f : Γ(Y.left, U.1)),
+          ∃ (U : Y.left.affineOpens) (_hx : x ∈ U.val) (f : Γ(Y.left, U.val)),
             IsRegular f ∧ I.ideal U = Ideal.span {f}
   rcases hstable with ⟨_reduced, hhorizontal, hregular, hcomponents⟩
   refine ⟨hregular.isRegularAt_componentGenericPoint Z hZ,
-    D'.2.coheight_componentGenericPoint_eq_one Z hZ, ?_,
+    D'.property.coheight_componentGenericPoint_eq_one Z hZ, ?_,
       (hcomponents Z hZ).1, ?_⟩
   · exact I.componentToBase_genericPoint (Y.hom ≫ p) Z hZ
       (hhorizontal Z hZ)
-  · exact D'.2.exists_affineChart_at_componentGenericPoint Z hZ
+  · exact D'.property.exists_affineChart_at_componentGenericPoint Z hZ
 
 end AlgebraicGeometry.Scheme.EffectiveCartierDivisor
 

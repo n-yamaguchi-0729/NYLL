@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -84,9 +84,9 @@ theorem scalarRegularKernelEquiv_tame_conj (q : S →* Δ) (β : Δ →* R₂ˣ)
   apply Prod.ext
   · apply Subtype.ext
     rfl
-  · change ((SemidirectProduct.inr t : ScalarRegularTarget p q β) * x.1 *
+  · change ((SemidirectProduct.inr t : ScalarRegularTarget p q β) * x.val *
       (SemidirectProduct.inr t)⁻¹).left =
-        multiplicativeLinearAction (scalarRegularAction p q β) t x.1.left
+        multiplicativeLinearAction (scalarRegularAction p q β) t x.val.left
     rw [← map_inv]
     simp only [SemidirectProduct.mul_left, SemidirectProduct.right_inr,
       SemidirectProduct.left_inr, map_one, one_mul, mul_one]
@@ -96,12 +96,12 @@ omit [Fact p.Prime] in
 theorem degreeCoverKernel_commute [TopologicalSpace Δ] {n : ℕ}
     (κ : TamePresentation.Carrier p →ₜ* Δ) (hn : 0 < n)
     (a : (TamePresentation.degreeCoverProjection κ hn).toMonoidHom.ker)
-    (s : TamePresentation.DegreeCover κ hn) : Commute a.1 s := by
-  change a.1 * s = s * a.1
+    (s : TamePresentation.DegreeCover κ hn) : Commute a.val s := by
+  change a.val * s = s * a.val
   apply Subtype.ext
   apply Prod.ext
-  · change a.1.1.1 * s.1.1 = s.1.1 * a.1.1.1
-    have ha : a.1.1.1 = 1 := a.2
+  · change a.val.val.1 * s.val.1 = s.val.1 * a.val.val.1
+    have ha : a.val.val.1 = 1 := a.property
     rw [ha, one_mul, mul_one]
   · exact mul_comm _ _
 
@@ -132,8 +132,8 @@ theorem exists_modelScalarTarget (hp : 2 < p) (h : ℤ_[p]ˣ)
       Φ (generator p h .wildZero) = SemidirectProduct.inl (Multiplicative.ofAdd ((a : R₂), 0)) ∧
       Φ (generator p h .wildOne) =
         SemidirectProduct.inl (Multiplicative.ofAdd (regularVector p (1 : Δ))) ∧
-      c.1 = η (TamePresentation.sigma p) ^ f ∧ eC (Multiplicative.ofAdd 1) = c ∧
-      Φ (tameSection p h (TamePresentation.sigma p ^ f)) = SemidirectProduct.inr c.1 := by
+      c.val = η (TamePresentation.sigma p) ^ f ∧ eC (Multiplicative.ofAdd 1) = c ∧
+      Φ (tameSection p h (TamePresentation.sigma p ^ f)) = SemidirectProduct.inr c.val := by
   let hp₂ : 0 < p ^ 2 := pow_pos (Fact.out : p.Prime).pos 2
   let hn := Nat.mul_pos hf hp₂
   let η := TamePresentation.degreeCoverMap κ hn

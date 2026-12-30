@@ -6,12 +6,11 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import StacksFrontier.RingTheory.RegularRing.GlobalDimension
 public import Nyll.SchemeTheory.Divisors.Basic
 public import Nyll.SchemeTheory.Divisors.LocalScheme
 public import Nyll.SchemeTheory.Divisors.NormalCrossings.Basic
 public import Nyll.SchemeTheory.LocalGeometry.RegularLocal.SystemDomain
-public import Nyll.SchemeTheory.LocalGeometry.RegularLocal.DimensionOneRegularRing
-public import Nyll.EtaleFundamentalGroups.LocalGeometry.RegularLocal.DimensionTwoRegularRing
 
 /-!
 # Scheme strict-normal-crossings charts and local algebra
@@ -167,8 +166,7 @@ theorem IsStrictNormalCrossingsAt.localSplitChart_of_dimension_two
       (List.ofFn t) hparams.1 hparams.2
   let : IsDomain A := hdomain
   have hregularRing : IsRegularRing A :=
-    EtaleFundamentalGroups.isRegularRing_of_isRegularLocalRing_dimension_two
-      hdim
+    ((IsLocalRing.isRegularRing_tfae (R := A)).out 1 3).mp hregular
   have hbranches : ∀ i : Fin 2, i.val < r →
       IsRegularRing (A ⧸ Ideal.span {t i}) := by
     intro i hi
@@ -177,32 +175,8 @@ theorem IsStrictNormalCrossingsAt.localSplitChart_of_dimension_two
         hparams.1 hparams.2 (List.mem_ofFn.mpr ⟨i, rfl⟩)
     let : IsDomain (A ⧸ Ideal.span {t i}) := hgeometry.1
     let : IsRegularLocalRing (A ⧸ Ideal.span {t i}) := hgeometry.2
-    have htiMem : t i ∈ maximalIdeal A := by
-      rw [← hparams.2]
-      exact Ideal.subset_span (List.mem_ofFn.mpr ⟨i, rfl⟩)
-    have htiPrime : Prime (t i) :=
-      EtaleFundamentalGroups.Kummer.prime_of_mem_regularSystem
-        hparams.1 hparams.2 (List.mem_ofFn.mpr ⟨i, rfl⟩)
-    have htiRegular : IsSMulRegular A (t i) := by
-      apply IsSMulRegular.of_right_eq_zero_of_smul
-      intro a ha
-      have hmul : t i * a = 0 := by
-        simpa only [smul_eq_mul] using ha
-      exact (mul_eq_zero.mp hmul).resolve_left htiPrime.ne_zero
-    have hdimQuotSucc :
-        ringKrullDim (A ⧸ Ideal.span {t i}) + 1 = ringKrullDim A :=
-      ringKrullDim_quotient_span_singleton_succ_eq_ringKrullDim
-        htiRegular htiMem
-    have hdimQuot :
-        ringKrullDim (A ⧸ Ideal.span {t i}) =
-          ((1 : ℕ∞) : WithBot ℕ∞) := by
-      rw [hdim] at hdimQuotSucc
-      have htwo : ((2 : ℕ∞) : WithBot ℕ∞) =
-          ((1 : ℕ∞) : WithBot ℕ∞) + 1 := by norm_num
-      exact ENat.WithBot.add_one_cancel.mp (hdimQuotSucc.trans htwo)
-    exact
-      EtaleFundamentalGroups.isRegularRing_of_isRegularLocalRing_dimension_one
-        hdimQuot
+    exact ((IsLocalRing.isRegularRing_tfae (R := A ⧸ Ideal.span {t i})).out 1 3).mp
+      hgeometry.2
   have hprimes : ∀ i : Fin 2, i.val < r → Prime (t i) := by
     intro i _
     exact EtaleFundamentalGroups.Kummer.prime_of_mem_regularSystem

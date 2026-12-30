@@ -42,7 +42,7 @@ theorem exists_proper_finiteSubideal_of_finitePresentation
     {Y : Scheme.{u}} (f : Y ⟶ Spec (CommRingCat.of A))
     [IsSeparated f] [QuasiCompact f] [LocallyOfFinitePresentation f]
     (I : Y.IdealSheafData) [IsProper (I.subschemeι ≫ f)] :
-    ∃ J : FiniteSubideal I, IsProper (J.1.subschemeι ≫ f) := by
+    ∃ J : FiniteSubideal I, IsProper (J.val.subschemeι ≫ f) := by
   obtain ⟨Y', P, π, u, q, hπ, hπsurj, hu, hq, hqfp, hw⟩ :=
     exists_proper_surjective_open_compactification_of_finitePresentation R f
   have : IsProper π := hπ
@@ -75,60 +75,60 @@ theorem exists_proper_finiteSubideal_of_finitePresentation
     intro x _
     exact hrange ⟨x, rfl⟩
   obtain ⟨K, hK⟩ := exists_finiteSubideal_preimage_eq_top h.ker u.opensRange hU
-  have hKrange : Set.range K.1.subschemeι ⊆ Set.range u := by
+  have hKrange : Set.range K.val.subschemeι ⊆ Set.range u := by
     rintro _ ⟨x, rfl⟩
     exact hK.ge (Set.mem_univ x)
-  let k : K.1.subscheme ⟶ Y' := IsOpenImmersion.lift u K.1.subschemeι hKrange
-  have hku : k ≫ u = K.1.subschemeι := IsOpenImmersion.lift_fac u _ hKrange
+  let k : K.val.subscheme ⟶ Y' := IsOpenImmersion.lift u K.val.subschemeι hKrange
+  have hku : k ≫ u = K.val.subschemeι := IsOpenImmersion.lift_fac u _ hKrange
   have : IsClosedImmersion (k ≫ u) := hku.symm ▸ inferInstance
   have : IsClosedImmersion k := IsClosedImmersion.of_comp k u
-  have : LocallyOfFinitePresentation K.1.subschemeι :=
-    locallyOfFinitePresentation_subschemeι_of_fg K.1 K.2.2
+  have : LocallyOfFinitePresentation K.val.subschemeι :=
+    locallyOfFinitePresentation_subschemeι_of_fg K.val K.property.2
   have : LocallyOfFinitePresentation k :=
     MorphismProperty.of_isPullback
-      (IsOpenImmersion.isPullback_lift_id K.1.subschemeι u hKrange).flip
-      (inferInstanceAs (LocallyOfFinitePresentation K.1.subschemeι))
-  let a : pullback I.subschemeι π ⟶ K.1.subscheme :=
-    h.toImage ≫ inclusion K.2.1
+      (IsOpenImmersion.isPullback_lift_id K.val.subschemeι u hKrange).flip
+      (inferInstanceAs (LocallyOfFinitePresentation K.val.subschemeι))
+  let a : pullback I.subschemeι π ⟶ K.val.subscheme :=
+    h.toImage ≫ inclusion K.property.1
   have hak : a ≫ k = pullback.snd I.subschemeι π := by
     apply (cancel_mono u).mp
     rw [Category.assoc, hku]
-    change (h.toImage ≫ inclusion K.2.1) ≫ K.1.subschemeι = h
+    change (h.toImage ≫ inclusion K.property.1) ≫ K.val.subschemeι = h
     rw [Category.assoc, inclusion_subschemeι, Scheme.Hom.toImage_imageι]
   let D := finiteSubschemeBaseChangeDiagram I π
   let c := finiteSubschemeBaseChangeCone I π
   let t := finiteSubschemeBaseChangeMap I π
   have hcompat : c.π ≫ t = (Functor.const _).map (a ≫ k) := by
     ext J
-    change c.π.app J ≫ pullback.snd J.unop.1.subschemeι π = a ≫ k
+    change c.π.app J ≫ pullback.snd J.unop.val.subschemeι π = a ≫ k
     rw [hak]
     exact finiteSubschemeBaseChangeCone_projection_snd I π J
   obtain ⟨J, b, -, hbk⟩ :=
     Scheme.exists_π_app_comp_eq_of_locallyOfFinitePresentation
       D t k c (finiteSubschemeBaseChangeConeIsLimit I π) a hcompat
-  change b ≫ k = pullback.snd J.unop.1.subschemeι π at hbk
-  have hsnd : IsClosedImmersion (pullback.snd J.unop.1.subschemeι π) :=
+  change b ≫ k = pullback.snd J.unop.val.subschemeι π at hbk
+  have hsnd : IsClosedImmersion (pullback.snd J.unop.val.subschemeι π) :=
     MorphismProperty.IsStableUnderBaseChange.of_isPullback (P := @IsClosedImmersion.{u})
       (self := IsClosedImmersion.isStableUnderBaseChange)
-      (IsPullback.of_hasPullback J.unop.1.subschemeι π) inferInstance
+      (IsPullback.of_hasPullback J.unop.val.subschemeι π) inferInstance
   have : IsClosedImmersion (b ≫ k) := hbk.symm ▸ hsnd
   have : IsClosedImmersion b := IsClosedImmersion.of_comp b k
-  have hkq : k ≫ (π ≫ f) = K.1.subschemeι ≫ q := by
+  have hkq : k ≫ (π ≫ f) = K.val.subschemeι ≫ q := by
     rw [← hw, ← Category.assoc, hku]
-  have heq : pullback.snd J.unop.1.subschemeι π ≫ (π ≫ f) =
-      b ≫ (K.1.subschemeι ≫ q) :=
+  have heq : pullback.snd J.unop.val.subschemeι π ≫ (π ≫ f) =
+      b ≫ (K.val.subschemeι ≫ q) :=
     (congrArg (fun z : D.obj J ⟶ Y' => z ≫ (π ≫ f)) hbk.symm).trans
       ((Category.assoc b k (π ≫ f)).trans
-        (congrArg (fun z : K.1.subscheme ⟶ Spec (CommRingCat.of A) => b ≫ z) hkq))
-  have hproper : IsProper (pullback.snd J.unop.1.subschemeι π ≫ (π ≫ f)) :=
-    heq.symm ▸ (inferInstanceAs (IsProper (b ≫ (K.1.subschemeι ≫ q))))
-  have : IsProper (pullback.fst J.unop.1.subschemeι π ≫
-      (J.unop.1.subschemeι ≫ f)) := by
+        (congrArg (fun z : K.val.subscheme ⟶ Spec (CommRingCat.of A) => b ≫ z) hkq))
+  have hproper : IsProper (pullback.snd J.unop.val.subschemeι π ≫ (π ≫ f)) :=
+    heq.symm ▸ (inferInstanceAs (IsProper (b ≫ (K.val.subschemeι ≫ q))))
+  have : IsProper (pullback.fst J.unop.val.subschemeι π ≫
+      (J.unop.val.subschemeι ≫ f)) := by
     rw [← Category.assoc, pullback.condition, Category.assoc]
     exact hproper
-  have : UniversallyClosed (J.unop.1.subschemeι ≫ f) :=
-    UniversallyClosed.of_comp_surjective (pullback.fst J.unop.1.subschemeι π)
-      (J.unop.1.subschemeι ≫ f)
+  have : UniversallyClosed (J.unop.val.subschemeι ≫ f) :=
+    UniversallyClosed.of_comp_surjective (pullback.fst J.unop.val.subschemeι π)
+      (J.unop.val.subschemeι ≫ f)
   exact ⟨J.unop, {}⟩
 
 end AlgebraicGeometry

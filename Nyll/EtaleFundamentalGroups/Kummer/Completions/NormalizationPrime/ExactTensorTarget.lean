@@ -79,7 +79,7 @@ theorem
     [Algebra V L] [IsScalarTower V C L]
     [Algebra K L] [IsScalarTower V K L]
     (Q : (IsLocalRing.maximalIdeal V).primesOver C)
-    (N : ℕ) (hQ : Q.1.ramificationIdx V = N) :
+    (N : ℕ) (hQ : Q.val.ramificationIdx V = N) :
     let H := standardDVFCompletionCompleteDVF V K
     let Vhat := H.valuationSubring
     let Khat := standardDVFCompletionField V K
@@ -108,10 +108,10 @@ theorem
     let hres := standardDVRToCompletion_residueFieldMap_bijective V K
     let m := completedGenericTensorChosenIdeal
       (R := V) (R' := Vhat) (C := C) (K := K) (L := L) (K' := Khat)
-      hmax hres Q.1
+      hmax hres Q.val
     let : m.IsMaximal := completedGenericTensorChosenIdeal_isMaximal
       (R := V) (R' := Vhat) (C := C) (K := K) (L := L) (K' := Khat)
-      hmax hres Q.1
+      hmax hres Q.val
     let M := GenericTensorFieldComponent m
     let vhatMAlgebra : Algebra Vhat M :=
       genericTensorFieldComponentLeftScalarAlgebra (R := Vhat) m
@@ -120,7 +120,7 @@ theorem
     let : IsScalarTower Vhat Khat M :=
       IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
     let U := completedFiniteBaseChange (R := V) (R' := Vhat) (C := C)
-    let P := completedBaseChangeChosenPrime (R := V) (R' := Vhat) Q.1
+    let P := completedBaseChangeChosenPrime (R := V) (R' := Vhat) Q.val
     let j := completedChosenNormalizationAlgHom
       (R := V) (R' := Vhat) (C := C) (K := K) (L := L)
       (K' := Khat) m
@@ -153,15 +153,15 @@ theorem
   let : Algebra.IsIntegral U IC := Algebra.IsIntegral.tower_top Vhat
   have hPGeometry :=
     completedBaseChangeChosenPrime_isMaximal_liesOver
-      (R := V) (R' := Vhat) hmax hres Q.1
+      (R := V) (R' := Vhat) hmax hres Q.val
   let : P.IsMaximal := hPGeometry.1
   have hkerP : RingHom.ker (algebraMap U IC) ≤ P := by
     change RingHom.ker j.toRingHom ≤ P
     rw [completedChosenNormalizationAlgHom_ker
       (R := V) (R' := Vhat) (C := C) (K := K) (L := L)
-      (K' := Khat) hmax hres Q.1]
+      (K' := Khat) hmax hres Q.val]
     exact (completedBaseChangeChosenGenericPrime_spec
-      (R := V) (R' := Vhat) hmax hres Q.1).1
+      (R := V) (R' := Vhat) hmax hres Q.val).1
   have hPrimeExist : ∃ q : Ideal IC, q.IsMaximal ∧ q.under U = P :=
     Ideal.exists_ideal_over_maximal_of_isIntegral (R := U) (S := IC) P hkerP
   let q : Ideal IC := Classical.choose hPrimeExist

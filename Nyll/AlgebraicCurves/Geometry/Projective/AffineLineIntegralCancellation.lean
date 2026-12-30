@@ -79,8 +79,6 @@ theorem constant_of_integral_difference
       (RatFunc.algebraMap_injective K)).mp
         ((map_eq_zero_iff i i.injective).mp hz)))
   · rw [hi] at hp
-    by_contra h
-    have hnonpos := mul_nonpos_of_nonneg_of_nonpos (Int.natCast_nonneg e) (le_of_not_gt h)
-    exact (not_le_of_gt hp) hnonpos
+    exact pos_of_mul_pos_right hp (Int.natCast_nonneg e)
 
 end AlgebraicGeometry.AffineLineGroupFormalDifference

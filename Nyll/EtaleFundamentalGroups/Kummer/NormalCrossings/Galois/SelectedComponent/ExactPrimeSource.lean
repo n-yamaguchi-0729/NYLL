@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import StacksFrontier.RingTheory.RegularRing.GlobalDimension
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
 public import Nyll.SchemeTheory.Normalization.CompositumEmbedding
 public import Nyll.EtaleFundamentalGroups.Normalization.Primes.FromLocalizationGoingUp
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.ChosenPrime.BoundaryAway
@@ -17,7 +19,6 @@ public import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.Prime.StandardComp
 public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.Galois.Prefix.FullRootCombined
 public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.SelectedBranch.OtherPrefixEtale
 public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.SelectedBranch.RamificationIndexExact
-public import Nyll.EtaleFundamentalGroups.LocalGeometry.RegularLocal.DimensionTwoRegularRing
 
 /-!
 # The selected normalization prime attached to the retained full component
@@ -77,27 +78,19 @@ private theorem
   classical
   intro M algKM algBM
   let : IsScalarTower B K M := IsScalarTower.of_algebraMap_eq' rfl
-  let : Algebra K (K ⊗[F] E) := Algebra.TensorProduct.leftAlgebra
-  let : Algebra K (E ⊗[F] K) := Algebra.TensorProduct.rightAlgebra
-  let eComm : (K ⊗[F] E) ≃ₐ[K] (E ⊗[F] K) :=
-    { toRingEquiv := (Algebra.TensorProduct.comm F K E).toRingEquiv
-      commutes' := fun _ ↦ rfl }
-  let mComm := m.comap eComm.toRingEquiv.toRingHom
-  let : mComm.IsMaximal :=
-    (inferInstance : m.IsMaximal).comap_bijective
-      eComm.toRingEquiv.toRingHom eComm.bijective
+  let eComm := (Algebra.TensorProduct.comm F K E).toRingEquiv
+  let mComm := m.comap eComm.toRingHom
+  let : mComm.IsMaximal := Ideal.comap_isMaximal_of_equiv eComm (p := m)
   let MComm := GenericTensorFieldComponent mComm
   have hEtaleComm :
       Algebra.Etale B (integralClosure B MComm) :=
     integralClosure_genericTensorFieldComponent_etale_of_finiteEtale_baseChange
       (A := A) (B := B) (T := T) (F := F) (E := E) (K := K) mComm
-  have hmMap : m = mComm.map eComm.toRingEquiv.toRingHom := by
-    exact (Ideal.map_comap_of_surjective
-      eComm.toRingEquiv.toRingHom eComm.surjective m).symm
   let eComponentK : MComm ≃ₐ[K] M :=
-    Ideal.quotientEquivAlg mComm m eComm hmMap
-  let eComponentB : MComm ≃ₐ[B] M := eComponentK.restrictScalars B
-  exact Algebra.Etale.of_equiv eComponentB.mapIntegralClosure
+    AlgEquiv.ofCommutes
+      (Ideal.quotientEquiv mComm m eComm (Ideal.map_comap_eq_self_of_equiv eComm m).symm)
+      fun _ => rfl
+  exact Algebra.Etale.of_equiv (eComponentK.restrictScalars B).mapIntegralClosure
 
 /-- The selected branch prime is sometimes presented as the image of the
 principal boundary prime rather than as the principal ideal generated after
@@ -113,7 +106,7 @@ private theorem
     [FiniteDimensional K L] [IsGalois K L]
     {d r : ℕ} {f : A} {t : Fin (d + 1) → A}
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (i : Fin (d + 1)) (hi : i.1 < r)
+    (i : Fin (d + 1)) (hi : i.val < r)
     (P : Ideal A) [P.IsPrime] (hP : P.height = 2)
     (htiP : t i ∈ P)
     (hCharZero : CharZero (A ⧸ Ideal.span ({t i} : Set A)))
@@ -165,7 +158,7 @@ private theorem
             (algebraMap V (Localization.AtPrime qB) z))
     (m : Ideal (KB ⊗[K] L)) [m.IsMaximal]
     (hExact : ∀ Q : (IsLocalRing.maximalIdeal V).primesOver
-      (integralClosure V L), Q.1.ramificationIdx V = N) :
+      (integralClosure V L), Q.val.ramificationIdx V = N) :
     let M := GenericTensorFieldComponent m
     let : Algebra B M :=
       genericTensorFieldComponentLeftScalarAlgebra (R := B) m
@@ -324,9 +317,9 @@ private theorem
       (IsLocalRing.maximalIdeal V)
   let Q : (IsLocalRing.maximalIdeal V).primesOver C :=
     ⟨QIdeal, inferInstance, hQOverV⟩
-  have hSquare : qLoc.ramificationIdx W = Q.1.ramificationIdx V :=
+  have hSquare : qLoc.ramificationIdx W = Q.val.ramificationIdx V :=
     EtaleFundamentalGroups.ramificationIdx_eq_of_etale_square
-      (R := V) (B := C) (C := W) (S := S) Q.1 qLoc
+      (R := V) (B := C) (C := W) (S := S) Q.val qLoc
   have hLocal : qLoc.ramificationIdx W = q.ramificationIdx B :=
     localizedNormalizationPrime_ramificationIdx
       (K := KB) (L := M) qB q
@@ -393,8 +386,8 @@ private theorem postRootNormalizationPrimes_exactPrimeSource
     ∃ qPost : (IsLocalRing.maximalIdeal W).primesOver Cpost,
       ∃ qGlobal p : Ideal Cglobal,
         qGlobal.IsPrime ∧ qGlobal.LiesOver qD ∧
-          localizedNormalizationPrime (K := KD) (L := M) qD qGlobal = qPost.1 ∧
-          qGlobal.ramificationIdx D = qPost.1.ramificationIdx W ∧
+          localizedNormalizationPrime (K := KD) (L := M) qD qGlobal = qPost.val ∧
+          qGlobal.ramificationIdx D = qPost.val.ramificationIdx W ∧
           qGlobal ≤ p ∧ p.IsMaximal ∧ p.LiesOver (IsLocalRing.maximalIdeal D) := by
   classical
   intro W algWKD algWM Cpost Cglobal
@@ -414,8 +407,8 @@ private theorem postRootNormalizationPrimes_exactPrimeSource
       (R := W) (S := Cpost) (IsLocalRing.maximalIdeal W)
   let qPost : (IsLocalRing.maximalIdeal W).primesOver Cpost :=
     ⟨qPostIdeal, hqPostMax.isPrime, hqPostOver⟩
-  let : qPost.1.IsPrime := qPost.2.1
-  let : qPost.1.LiesOver (IsLocalRing.maximalIdeal W) := qPost.2.2
+  let : qPost.val.IsPrime := qPost.property.1
+  let : qPost.val.LiesOver (IsLocalRing.maximalIdeal W) := qPost.property.2
   let : Algebra.IsIntegral D Cglobal := Algebra.IsIntegral.of_finite D Cglobal
   have hqDMax : qD ≤ IsLocalRing.maximalIdeal D :=
     IsLocalRing.le_maximalIdeal_of_isPrime qD
@@ -424,7 +417,7 @@ private theorem postRootNormalizationPrimes_exactPrimeSource
       hpPrime, hpOver⟩ :=
     EtaleFundamentalGroups.exists_normalizationPrimes_over_largerPrime_of_localized
       (A := D) (K := KD) (L := M)
-      qD (IsLocalRing.maximalIdeal D) hqDMax qPost.1 qPost.2.1 qPost.2.2
+      qD (IsLocalRing.maximalIdeal D) hqDMax qPost.val qPost.property.1 qPost.property.2
   have hpMax : p.IsMaximal :=
     Ideal.isMaximal_of_isIntegral_of_isMaximal_under
       (R := D) (S := Cglobal) p <| by
@@ -448,16 +441,16 @@ private theorem selectedPrimeContraction_exactPrimeSource
       (algebraMap W M).comp (algebraMap V W))
     (qPost : (IsLocalRing.maximalIdeal W).primesOver (integralClosure W M))
     (hExact : ∀ Q : (IsLocalRing.maximalIdeal V).primesOver (integralClosure V L),
-      Ideal.ramificationIdx (S := integralClosure V L) Q.1 V = N) :
+      Ideal.ramificationIdx (S := integralClosure V L) Q.val V = N) :
     let Csel := integralClosure V L
     let Cpost := integralClosure W M
     let : Algebra V Cpost :=
       ((algebraMap W Cpost).comp (algebraMap V W)).toAlgebra
     ∃ φ : Csel →ₐ[V] Cpost,
       ∃ Q : (IsLocalRing.maximalIdeal V).primesOver Csel,
-        qPost.1.comap φ.toRingHom = Q.1 ∧
+        qPost.val.comap φ.toRingHom = Q.val ∧
           (∀ z : Csel, ((φ z : Cpost) : M) = gLM (z : L)) ∧
-          Ideal.ramificationIdx (S := Csel) Q.1 V = N := by
+          Ideal.ramificationIdx (S := Csel) Q.val V = N := by
   classical
   intro Csel Cpost algVCpost
   let : Algebra V M := ((algebraMap W M).comp (algebraMap V W)).toAlgebra
@@ -468,8 +461,8 @@ private theorem selectedPrimeContraction_exactPrimeSource
   let φ : Csel →ₐ[V] Cpost :=
     EtaleFundamentalGroups.integralClosureToCompositumAlgHom
       (A := V) (B := W) (L := L) (Ω := M) fLM
-  let QIdeal := qPost.1.comap φ.toRingHom
-  have hQPrime : QIdeal.IsPrime := qPost.2.1.comap φ.toRingHom
+  let QIdeal := qPost.val.comap φ.toRingHom
+  have hQPrime : QIdeal.IsPrime := qPost.property.1.comap φ.toRingHom
   have hMaxWV : (IsLocalRing.maximalIdeal W).LiesOver
       (IsLocalRing.maximalIdeal V) := by
     apply (Ideal.liesOver_iff _ _).mpr
@@ -477,17 +470,17 @@ private theorem selectedPrimeContraction_exactPrimeSource
   let : SMul W Cpost := (inferInstance : Algebra W Cpost).toSMul
   let : SMul V Cpost := (inferInstance : Algebra V Cpost).toSMul
   let : IsScalarTower V W Cpost := IsScalarTower.of_algebraMap_eq' rfl
-  let : qPost.1.IsPrime := qPost.2.1
-  let : qPost.1.LiesOver (IsLocalRing.maximalIdeal W) := qPost.2.2
-  let : qPost.1.LiesOver (IsLocalRing.maximalIdeal V) :=
-    Ideal.LiesOver.trans qPost.1 (IsLocalRing.maximalIdeal W) (IsLocalRing.maximalIdeal V)
+  let : qPost.val.IsPrime := qPost.property.1
+  let : qPost.val.LiesOver (IsLocalRing.maximalIdeal W) := qPost.property.2
+  let : qPost.val.LiesOver (IsLocalRing.maximalIdeal V) :=
+    Ideal.LiesOver.trans qPost.val (IsLocalRing.maximalIdeal W) (IsLocalRing.maximalIdeal V)
   let algCC : Algebra Csel Cpost := φ.toAlgebra
   let : SMul Csel Cpost := algCC.toSMul
   let : IsScalarTower V Csel Cpost :=
     IsScalarTower.of_algebraMap_eq fun z ↦ (φ.commutes z).symm
   have hQOverV : QIdeal.LiesOver (IsLocalRing.maximalIdeal V) := by
-    let : qPost.1.LiesOver QIdeal := ⟨rfl⟩
-    exact Ideal.LiesOver.tower_bot qPost.1 QIdeal (IsLocalRing.maximalIdeal V)
+    let : qPost.val.LiesOver QIdeal := ⟨rfl⟩
+    exact Ideal.LiesOver.tower_bot qPost.val QIdeal (IsLocalRing.maximalIdeal V)
   let Q : (IsLocalRing.maximalIdeal V).primesOver Csel := ⟨QIdeal, hQPrime, hQOverV⟩
   refine ⟨φ, Q, rfl, ?_, hExact Q⟩
   intro z
@@ -506,7 +499,7 @@ private theorem prefixNormalizationRamification_exactPrimeSource
     [Module.Finite A (integralClosure A L)]
     {d r : ℕ} {f : A} {t : Fin (d + 1) → A}
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (i : Fin (d + 1)) (hi : i.1 < r)
+    (i : Fin (d + 1)) (hi : i.val < r)
     (P : Ideal A) [P.IsPrime] (hP : P.height = 2)
     (htiP : t i ∈ P)
     (hCharZero : CharZero (A ⧸ Ideal.span ({t i} : Set A)))
@@ -625,21 +618,17 @@ private theorem prefixNormalizationRamification_exactPrimeSource
   let eB : Tloc ≃ₐ[B] Wpre :=
     IsLocalization.algEquiv
       (Algebra.algebraMapSubmonoid B pR.primeCompl) Tloc Wpre
+  have hmaps : eB.toRingEquiv.toRingHom.comp (algebraMap V Tloc) = algebraMap V Wpre := by
+    apply IsLocalization.ringHom_ext pR.primeCompl
+    ext x
+    simp only [RingHom.comp_apply]
+    rw [← IsScalarTower.algebraMap_apply R V Tloc,
+      ← IsScalarTower.algebraMap_apply R V Wpre,
+      IsScalarTower.algebraMap_apply R B Tloc,
+      IsScalarTower.algebraMap_apply R B Wpre]
+    exact eB.commutes (algebraMap R B x)
   let eV : Tloc ≃ₐ[V] Wpre :=
-    { toRingEquiv := eB.toRingEquiv
-      commutes' := fun z ↦ by
-        have hmaps :
-            eB.toRingHom.comp (algebraMap V Tloc) =
-              algebraMap V Wpre := by
-          apply IsLocalization.ringHom_ext pR.primeCompl
-          ext x
-          simp only [RingHom.comp_apply]
-          rw [← IsScalarTower.algebraMap_apply R V Tloc,
-            ← IsScalarTower.algebraMap_apply R V Wpre,
-            IsScalarTower.algebraMap_apply R B Tloc,
-            IsScalarTower.algebraMap_apply R B Wpre]
-          exact eB.commutes (algebraMap R B x)
-        exact RingHom.congr_fun hmaps z }
+    AlgEquiv.ofCommutes eB.toRingEquiv fun z ↦ RingHom.congr_fun hmaps z
   let aV : Fin d → V := fun k ↦ algebraMap R V (a k)
   let Epre := iteratedRadical V d n aV
   have hPrefixFiniteEtale :
@@ -699,275 +688,96 @@ private theorem prefixNormalizationRamification_exactPrimeSource
   · exact hqPrefixPrime
   · exact hqPrefixOver
 
-private theorem
-    galoisFullRootCover_selectedComponent_exactPrimeSource_constructed
-    {A : Type uA} {K : Type uK} {L : Type uL}
-    [CommRing A] [IsDomain A] [IsLocalRing A] [IsRegularRing A]
-    [Field K] [Field L]
-    [Algebra A K] [IsFractionRing A K]
-    [Algebra K L] [Algebra A L] [IsScalarTower A K L]
-    [FiniteDimensional K L] [IsGalois K L]
-    [Module.Finite A (integralClosure A L)]
-    {d r : ℕ} {f : A} {t : Fin (d + 1) → A}
-    (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (i : Fin (d + 1)) (hi : i.1 < r)
-    (P : Ideal A) [P.IsPrime] (hP : P.height = 2)
-    (htiP : t i ∈ P)
-    (hCharZero : ∀ j, j.1 < r →
-      CharZero (A ⧸ Ideal.span ({t j} : Set A)))
-    (hAway : (Localization.awayMap
-      (algebraMap A (integralClosure A L)) f).Etale) :
-    let e := heightTwoOtherBranchGaloisRamificationIndex
-      (K := K) (L := L) t hNC i
-    let N := heightTwoSelectedBranchGaloisRamificationIndex
-      (K := K) (L := L) t hNC i
-    ∃ σ : Equiv.Perm (Fin d),
-      let R := Localization.AtPrime P
-      let n := heightTwoConditionalOtherExponent t i r P e σ
-      let a : Fin d → R := heightTwoConditionalOtherRadicand t i P σ
-      let B := iteratedRadical R d n a
-      let y : R := algebraMap A R (t i)
-      let yB : B := algebraMap R B y
-      let F : B[X] := X ^ N - C yB
-      let D := AdjoinRoot F
-      ∃ hgeometryB : IsRegularLocalRing B ∧ IsDomain B ∧
-          ringKrullDim B = ((2 : ℕ∞) : WithBot ℕ∞) ∧ Prime yB ∧
-          IsDomain (B ⧸ Ideal.span ({yB} : Set B)) ∧
-          IsRegularLocalRing (B ⧸ Ideal.span ({yB} : Set B)),
-        ∃ hgeometryD : IsRegularLocalRing D ∧ IsDomain D ∧
-            ringKrullDim D = ((2 : ℕ∞) : WithBot ℕ∞) ∧
-            Prime (AdjoinRoot.root F),
-          let : IsRegularLocalRing B := hgeometryB.1
-          let : IsDomain B := hgeometryB.2.1
-          let : IsIntegrallyClosed B :=
-            SpecialLocalPurity.isIntegrallyClosed_of_isRegularLocalRing_dimension_two
-              hgeometryB.2.2.1
-          let : IsRegularLocalRing D := hgeometryD.1
-          let : IsDomain D := hgeometryD.2.1
-          let : IsIntegrallyClosed D :=
-            SpecialLocalPurity.isIntegrallyClosed_of_isRegularLocalRing_dimension_two
-              hgeometryD.2.2.1
-          let hn : ∀ k, 0 < n k :=
-            heightTwoConditionalOtherExponent_pos_of_pos t i r P e
-              (heightTwoOtherBranchGaloisRamificationIndex_pos
-                (K := K) (L := L) t hNC i) σ
-          let hN : 0 < N :=
-            heightTwoSelectedBranchGaloisRamificationIndex_pos
-              (K := K) (L := L) t hNC i
-          let : Module.Finite B D := by
-            simpa only [D, F] using
-              (monic_X_pow_sub_C yB hN.ne').finite_adjoinRoot
-          let : Algebra.IsIntegral B D := Algebra.IsIntegral.of_finite B D
-          let : Module.FaithfullyFlat R B :=
-            faithfullyFlat_iteratedRadical n a hn
-          let : FaithfulSMul R B := Module.FaithfullyFlat.faithfulSMul
-          let : Module.FaithfullyFlat B D :=
-            faithfullyFlat_adjoinRoot_X_pow_sub_C hN yB
-          let : FaithfulSMul B D := Module.FaithfullyFlat.faithfulSMul
-          let : FaithfulSMul R D := FaithfulSMul.trans R B D
-          let : Algebra R K :=
-            localizationAtPrimeToFractionFieldAlgebra (K := K) P
-          let : IsFractionRing R K :=
-            localizationAtPrimeToFractionField_isFractionRing (K := K) P
-          let KB := FractionRing B
-          let KD := FractionRing D
-          let : FaithfulSMul R KB := FaithfulSMul.trans R B KB
-          let : FaithfulSMul R KD := FaithfulSMul.trans R D KD
-          let : FaithfulSMul B KD := FaithfulSMul.trans B D KD
-          let : Algebra K KB :=
-            chosenFractionFieldToFaithfulFieldAlgebra
-              (R := R) (K := K) (F := KB)
-          let : Algebra K KD :=
-            galoisFullRootCoverFractionFieldAlgebra n a hn N hN y
-          let : Algebra KB KD := FractionRing.liftAlgebra B KD
-          ∃ hTower : IsScalarTower K KB KD,
-            let : IsScalarTower K KB KD := hTower
-            ∃ hFin : FiniteDimensional KB KD,
-              let : FiniteDimensional KB KD := hFin
-              let m := genericTensorMaximalIdeal
-                (K := K) (K' := KD) (L := L)
-              let : m.IsMaximal := genericTensorMaximalIdeal_isMaximal
-              let n₀ := genericTensorTowerIntermediateIdeal
-                (K := K) (F := KB) (F' := KD) (L := L) m
-              let : n₀.IsMaximal :=
-                genericTensorTowerIntermediateIdeal_isMaximal
-                  (K := K) (F := KB) (F' := KD) (L := L) m
-              let M₀ := GenericTensorFieldComponent n₀
-              let : Algebra B M₀ :=
-                genericTensorFieldComponentLeftScalarAlgebra (R := B) n₀
-              let : SMul B M₀ :=
-                (genericTensorFieldComponentLeftScalarAlgebra
-                  (R := B) n₀).toSMul
-              let : IsScalarTower B KB M₀ :=
-                IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-              let M := GenericTensorFieldComponent m
-              let : Algebra D M :=
-                genericTensorFieldComponentLeftScalarAlgebra (R := D) m
-              let : SMul D M :=
-                (genericTensorFieldComponentLeftScalarAlgebra
-                  (R := D) m).toSMul
-              let : IsScalarTower D KD M :=
-                IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-              let pR := (Ideal.span ({t i} : Set A)).map
-                (algebraMap A R)
-              let qB := Ideal.span ({yB} : Set B)
-              let qD := Ideal.span ({AdjoinRoot.root F} : Set D)
-              let : pR.IsPrime := by
-                let : (Ideal.span ({t i} : Set A)).IsPrime :=
-                  Ideal.isPrime_span_singleton_of_prime
-                    (hNC.2.2.2.1 i hi)
-                exact Ideal.isPrime_map_of_isLocalizationAtPrime P
-                  (P.span_singleton_le_iff_mem.mpr htiP)
-              let : qB.IsPrime :=
-                Ideal.isPrime_span_singleton_of_prime hgeometryB.2.2.2.1
-              let : qD.IsPrime :=
-                Ideal.isPrime_span_singleton_of_prime hgeometryD.2.2.2
-              let : qB.LiesOver pR := by
-                constructor
-                simpa only [pR, qB, yB, y, Ideal.map_span,
-                  Ideal.map_map, Set.image_singleton,
-                  RingHom.comp_apply] using
-                  (Ideal.comap_map_eq_self_of_faithfullyFlat
-                    (B := B) pR).symm
-              let : qD.LiesOver qB :=
-                span_root_liesOver_span_radicand hN hgeometryB.2.2.2.1
-              let : qD.LiesOver pR := Ideal.LiesOver.trans qD qB pR
-              let V := Localization.AtPrime pR
-              let W := Localization.AtPrime qD
-              let : Algebra V W :=
-                Localization.AtPrime.algebraOfLiesOver pR qD
-              let : IsLocalHom (algebraMap V W) := inferInstance
-              let : Algebra V K :=
-                localizationAtPrimeToFractionFieldAlgebra (K := K) pR
-              let : Algebra V L :=
-                localizationAtPrimeToExtensionAlgebra
-                  (K := K) (L := L) pR
-              let : Algebra W KD :=
-                localizationAtPrimeToFractionFieldAlgebra (K := KD) qD
-              let : Algebra W M :=
-                localizationAtPrimeToExtensionAlgebra
-                  (K := KD) (L := M) qD
-              let : Algebra L M := genericTensorFieldComponentRightAlgebra m
-              let : Algebra V M :=
-                ((algebraMap W M).comp (algebraMap V W)).toAlgebra
-              let Csel := integralClosure V L
-              let Cpost := integralClosure W M
-              let Cglobal := integralClosure D M
-              let : Algebra B Cglobal :=
-                ((algebraMap D Cglobal).comp (algebraMap B D)).toAlgebra
-              let : Algebra V Cpost :=
-                ((algebraMap W Cpost).comp (algebraMap V W)).toAlgebra
-              ∃ qPost : (IsLocalRing.maximalIdeal W).primesOver Cpost,
-                ∃ qGlobal p : Ideal Cglobal,
-                  qGlobal.IsPrime ∧ qGlobal.LiesOver qD ∧
-                    localizedNormalizationPrime
-                        (K := KD) (L := M) qD qGlobal = qPost.1 ∧
-                    qGlobal.ramificationIdx D =
-                      qPost.1.ramificationIdx W ∧
-                    qGlobal.ramificationIdx B = N ∧
-                    qGlobal ≤ p ∧ p.IsMaximal ∧
-                    p.LiesOver (IsLocalRing.maximalIdeal D) ∧
-                    let qPrefix :=
-                      genericTensorTowerIntermediateNormalizationPrime
-                        (A := B) (B := D) (K := K) (F := KB)
-                        (F' := KD) (L := L) m qGlobal
-                    let qClosed :=
-                      genericTensorTowerIntermediateNormalizationPrime
-                        (A := B) (B := D) (K := K) (F := KB)
-                        (F' := KD) (L := L) m p
-                    qGlobal.comap
-                        (genericTensorTowerIntermediateNormalizationRingHom
-                          (A := B) (B := D) (K := K) (F := KB)
-                          (F' := KD) (L := L) m) = qPrefix ∧
-                      qPrefix.IsPrime ∧ qPrefix.LiesOver qB ∧
-                      qPrefix.ramificationIdx B = N ∧
-                      qPrefix ≤ qClosed ∧ qClosed.IsMaximal ∧
-                      qClosed.LiesOver (IsLocalRing.maximalIdeal B) ∧
-                      ∃ φ : Csel →ₐ[V] Cpost,
-                        ∃ Q : (IsLocalRing.maximalIdeal V).primesOver Csel,
-                          qPost.1.comap φ.toRingHom = Q.1 ∧
-                            (∀ z : Csel,
-                              (((φ z : Cpost) : M)) =
-                                algebraMap L M (z : L)) ∧
-                            Ideal.ramificationIdx (S := Csel) Q.1 V = N ∧
-                            (Localization.awayMap
-                              (algebraMap B (integralClosure B M₀)) yB).Etale ∧
-                            Module.Finite D (integralClosure D M) ∧
-                              Algebra.Etale D (integralClosure D M) := by
-  classical
-  intro e N
-  obtain ⟨σ, hgeometryB, hgeometryD, _hTowerCombined,
-      _hFinCombined, hcomponentForAll⟩ :=
-    splitStrictNormalCrossings_heightTwo_galoisPrefix_selectedAway_fullRoot_fixedComponent_etale
-      (A := A) (K := K) (L := L) (d := d) (r := r)
-      (f := f) (t := t) hNC i hi P hP htiP hCharZero hAway
-  refine ⟨σ, ?_⟩
-  intro R n a B y yB F D
-  refine ⟨hgeometryB, hgeometryD, ?_⟩
-  intro regB domainB closedB regD domainD closedD hn hN
-    finiteBD integralBD ffRB faithfulRB ffBD faithfulBD faithfulRD
-    algRK fracRK KB KD faithfulRKB faithfulRKD faithfulBKD algKKB algKKD algKBKD
-  let : IsScalarTower A R K :=
-    localizationAtPrimeToFractionField_isScalarTower (K := K) P
-  let : IsScalarTower R K KB :=
-    chosenFractionFieldToFaithfulField_isScalarTower
-      (R := R) (K := K) (F := KB)
-  let : IsScalarTower R K KD :=
-    galoisFullRootCoverFractionField_isScalarTower n a hn N hN y
-  let : IsScalarTower R B KB := IsScalarTower.of_algebraMap_eq' rfl
-  let : IsScalarTower R B D := IsScalarTower.of_algebraMap_eq' rfl
-  let : IsScalarTower B D KD := IsScalarTower.of_algebraMap_eq' rfl
-  let : IsScalarTower R D KD := IsScalarTower.of_algebraMap_eq' rfl
-  let : IsScalarTower R B KD := IsScalarTower.of_algebraMap_eq' rfl
-  let : IsScalarTower B KB KD :=
-    FractionRing.isScalarTower_liftAlgebra B KD
-  refine ⟨_hTowerCombined, ?_⟩
-  intro towerKKBKD
-  refine ⟨_hFinCombined, ?_⟩
-  intro finiteKBKD m hm n₀ hn₀ M₀ algBM₀ smulBM₀ towerBKBM₀
-    M algDM smulDM towerDKDM
-  have hcomponent := hcomponentForAll m hm
-  intro pR qB qD hpR hqB hqD hqBpR hqDqB hqDpR V W
-    algVW localVW algVK algVL algWKD algWM algLM algVM
-  have hPrefixRamification :=
-    prefixNormalizationRamification_exactPrimeSource
-      (K := K) (L := L) hNC i hi P hP htiP (hCharZero i hi) σ hgeometryB n₀ hn₀
-  intro Csel Cpost Cglobal algBCglobal algVCpost
+/-- The prime generated by the root has the defining degree as ramification index. -/
+private theorem root_prime_ramification {B : Type*} [CommRing B] [IsDomain B]
+    [IsNoetherianRing B] {N : ℕ} (hN : 0 < N) {yB : B} (hy : Prime yB) :
+    let F := X ^ N - C yB
+    let D := AdjoinRoot F
+    let qD := Ideal.span ({AdjoinRoot.root F} : Set D)
+    qD.ramificationIdx B = N := by
+  intro F D qD
+  let qB := Ideal.span ({yB} : Set B)
+  let : qB.IsPrime := Ideal.isPrime_span_singleton_of_prime hy
+  let : qD.IsPrime := Ideal.isPrime_span_singleton_of_prime (prime_adjoinRoot_root_of_prime hN hy)
+  let : qD.LiesOver qB := span_root_liesOver_span_radicand hN hy
+  let U := Localization.AtPrime qB
+  let W := Localization.AtPrime qD
+  let : Algebra U W := Localization.AtPrime.algebraOfLiesOver qB qD
+  let : IsScalarTower B U W := Localization.AtPrime.instIsScalarTower qB qD
+  let : IsDomain W := (adjoinRootLocalizationAtRootPrime_dvr hN hy).choose
+  let : IsDiscreteValuationRing W := (adjoinRootLocalizationAtRootPrime_dvr hN hy).choose_spec
+  apply Ideal.IsDedekindDomain.ramificationIdx_eq_of_map_eq_pow qB qD
+  rw [IsScalarTower.algebraMap_eq B U W, ← Ideal.map_map,
+    Localization.AtPrime.map_eq_maximalIdeal]
+  exact adjoinRootLocalizationAtRootPrime_maximalIdeal_map_eq_pow hN hy
+
+/-- Contract a branch and a closed prime in the finite étale normalization of a
+tensor component to the normalization of its intermediate component. The branch
+keeps the prescribed ramification index over the base. -/
+private theorem component_primes_over_prefix
+    {B D K KB KD L : Type*}
+    [CommRing B] [IsLocalRing B] [CommRing D] [IsDomain D] [IsLocalRing D]
+    [Field K] [Field KB] [Field KD] [Field L]
+    [Algebra K KB] [Algebra KB KD] [Algebra K KD] [IsScalarTower K KB KD] [Algebra K L]
+    [FiniteDimensional KB KD]
+    [Algebra B KB] [Algebra B KD] [IsScalarTower B KB KD]
+    [Algebra B D] [Algebra.IsIntegral B D] [Algebra D KD] [IsFractionRing D KD]
+    [IsScalarTower B D KD] (qB : Ideal B) (qD : Ideal D) [qD.IsPrime] [qD.LiesOver qB]
+    {N : ℕ} (hqDRam : qD.ramificationIdx B = N)
+    (m : Ideal (KD ⊗[K] L)) [m.IsMaximal] :
+    let n₀ := genericTensorTowerIntermediateIdeal
+      (K := K) (F := KB) (F' := KD) (L := L) m
+    let : n₀.IsMaximal :=
+      genericTensorTowerIntermediateIdeal_isMaximal
+        (K := K) (F := KB) (F' := KD) (L := L) m
+    let M₀ := GenericTensorFieldComponent n₀
+    let : Algebra B M₀ :=
+      genericTensorFieldComponentLeftScalarAlgebra (R := B) n₀
+    let M := GenericTensorFieldComponent m
+    let : Algebra D M :=
+      genericTensorFieldComponentLeftScalarAlgebra (R := D) m
+    let W := Localization.AtPrime qD
+    let : Algebra W KD :=
+      localizationAtPrimeToFractionFieldAlgebra (K := KD) qD
+    let : Algebra W M :=
+      localizationAtPrimeToExtensionAlgebra
+        (K := KD) (L := M) qD
+    let Cpost := integralClosure W M
+    let Cglobal := integralClosure D M
+    let : Algebra B Cglobal :=
+      ((algebraMap D Cglobal).comp (algebraMap B D)).toAlgebra
+    ∀ [Module.Finite D Cglobal] [Algebra.Etale D Cglobal],
+      ∃ qPost : (IsLocalRing.maximalIdeal W).primesOver Cpost,
+        ∃ qGlobal p : Ideal Cglobal,
+          qGlobal.IsPrime ∧ qGlobal.LiesOver qD ∧
+            localizedNormalizationPrime
+                (K := KD) (L := M) qD qGlobal = qPost.val ∧
+            qGlobal.ramificationIdx D =
+              qPost.val.ramificationIdx W ∧
+            qGlobal.ramificationIdx B = N ∧
+            qGlobal ≤ p ∧ p.IsMaximal ∧
+            p.LiesOver (IsLocalRing.maximalIdeal D) ∧
+            let qPrefix :=
+              genericTensorTowerIntermediateNormalizationPrime
+                (A := B) (B := D) (K := K) (F := KB)
+                (F' := KD) (L := L) m qGlobal
+            let qClosed :=
+              genericTensorTowerIntermediateNormalizationPrime
+                (A := B) (B := D) (K := K) (F := KB)
+                (F' := KD) (L := L) m p
+            qGlobal.comap
+                (genericTensorTowerIntermediateNormalizationRingHom
+                  (A := B) (B := D) (K := K) (F := KB)
+                  (F' := KD) (L := L) m) = qPrefix ∧
+              qPrefix.IsPrime ∧ qPrefix.LiesOver qB ∧
+              qPrefix ≤ qClosed ∧ qClosed.IsMaximal ∧
+              qClosed.LiesOver (IsLocalRing.maximalIdeal B) := by
+  intro n₀ hn₀ M₀ algBM₀ M algDM W algWKD algWM Cpost Cglobal algBCglobal finiteD etaleD
+  let : IsScalarTower D KD M := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   let : IsScalarTower B D Cglobal := IsScalarTower.of_algebraMap_eq' rfl
-  let : Module.Finite D Cglobal := hcomponent.2.1
   obtain ⟨qPost, qGlobal, p, hqGlobalPrime, hqGlobalOver,
       hqGlobalLocal, hqGlobalRam, hqGlobalLe, hpMax, hpOver⟩ :=
     postRootNormalizationPrimes_exactPrimeSource (D := D) (KD := KD) (M := M) qD
-  have hqDRam : qD.ramificationIdx B = N := by
-    let : IsRegularRing B :=
-      EtaleFundamentalGroups.isRegularRing_of_isRegularLocalRing_dimension_two
-        hgeometryB.2.2.1
-    let U := Localization.AtPrime qB
-    let : Algebra U W :=
-      Localization.AtPrime.algebraOfLiesOver qB qD
-    let : IsDomain W := by
-      simpa only [W, qD, D, F] using
-        (adjoinRootLocalizationAtRootPrime_isDomain
-          (R := B) hN hgeometryB.2.2.2.1)
-    let hWDVR : IsDiscreteValuationRing W := by
-      simpa only [W, qD, D, F] using
-        (adjoinRootLocalizationAtRootPrime_isDiscreteValuationRing
-          (R := B) hN hgeometryB.2.2.2.1)
-    have hqBMapW : qB.map (algebraMap B W) =
-        IsLocalRing.maximalIdeal W ^ N := by
-      calc
-        qB.map (algebraMap B W) =
-            (qB.map (algebraMap B U)).map (algebraMap U W) := by
-          rw [Ideal.map_map, IsScalarTower.algebraMap_eq B U W]
-        _ = (IsLocalRing.maximalIdeal U).map (algebraMap U W) := by
-          rw [Localization.AtPrime.map_eq_maximalIdeal]
-        _ = IsLocalRing.maximalIdeal W ^ N := by
-          simpa only [U, W, qB, qD, D, F] using
-            (adjoinRootLocalizationAtRootPrime_maximalIdeal_map_eq_pow
-              (R := B) hN hgeometryB.2.2.2.1)
-    rw [Ideal.ramificationIdx_eq qB qD, hqBMapW,
-      hWDVR.length_quotient_pow_maximalIdeal, ENat.toNat_natCast]
-  let : Algebra.Etale D Cglobal := hcomponent.2.2
   have hqGlobalRamDOne : qGlobal.ramificationIdx D = 1 :=
     Ideal.ramificationIdx_eq_one qGlobal D
   have hqGlobalRamB : qGlobal.ramificationIdx B = N := by
@@ -1023,78 +833,25 @@ private theorem
   have hqPrefixLe : qPrefix ≤ qClosed := by
     change qGlobal.comap g ≤ p.comap g
     exact Ideal.comap_mono hqGlobalLe
-  have hBaseRing :
-      (algebraMap K KD).comp (algebraMap R K) =
-        (algebraMap D KD).comp (algebraMap R D) := by
-    ext z
-    simp only [RingHom.comp_apply]
-    rw [← IsScalarTower.algebraMap_apply R K KD,
-      IsScalarTower.algebraMap_apply R D KD]
-  have hTensorRing :
-      (genericTensorFieldComponentLeft m).toRingHom.comp (algebraMap K KD) =
-        (genericTensorFieldComponentRight m).toRingHom.comp (algebraMap K L) := by
-    ext z
-    exact ((genericTensorFieldComponentLeft m).commutes z).trans
-      ((genericTensorFieldComponentRight m).commutes z).symm
-  have hLocalRing := localizedComponentMaps_commute_exactPrimeSource
-    (R := R) (D := D) (K := K) (KD := KD) (L := L) (M := M)
-    pR qD (genericTensorFieldComponentLeft m).toRingHom
-    (genericTensorFieldComponentRight m).toRingHom hBaseRing hTensorRing
-  obtain ⟨φ, Q, hQComap, hQCoe, hExact⟩ :=
-    selectedPrimeContraction_exactPrimeSource (N := N)
-      (V := V) (W := W) (L := L) (M := M)
-      (algVW := Localization.AtPrime.algebraOfLiesOver pR qD)
-      (algVL := localizationAtPrimeToExtensionAlgebra (K := K) (L := L) pR)
-      (algWM := localizationAtPrimeToExtensionAlgebra (K := KD) (L := M) qD)
-      (genericTensorFieldComponentRight m).toRingHom
-      (RingHom.ext fun z ↦ (DFunLike.congr_fun hLocalRing z).symm)
-      qPost (fun Qauto ↦ by
-        simpa only [N, R, pR, V, Csel,
-          heightTwoSelectedBranchGaloisRamificationIndex] using
-          (
-  localNormalizationPrime_ramificationIdx_eq_splitStrictNormalCrossingsGaloisIndex_at_largerPrime
-            (K := K) (L := L) hNC i hi P htiP Qauto))
-  refine ⟨hqGlobalComap, hqPrefixPrime, hqPrefixOver, ?_, hqPrefixLe,
-    hqClosedMax, hqClosedOver,
-    φ, Q, hQComap, ?_, hExact, hcomponent.1,
-    hcomponent.2.1, hcomponent.2.2⟩
-  · exact hPrefixRamification qPrefix hqPrefixPrime hqPrefixOver
-  intro z
-  exact hQCoe z
+  exact ⟨hqGlobalComap, hqPrefixPrime, hqPrefixOver, hqPrefixLe, hqClosedMax, hqClosedOver⟩
 
-/-- The canonical full component retained by the combined prefix/full-root
-theorem supplies, by literal contraction of a post-root normalization prime,
-an original selected-branch normalization prime of exact Galois index.
-
-The output also globalizes the selected post-root branch and follows it to
-a closed normalization prime.  Thus the later completion can retain this
-literal branch instead of selecting an unrelated closed factor.  The
-height-one branch and that closed prime are then contracted along the same
-canonical intermediate normalization map, with the resulting containment
-retained explicitly.  The canonical intermediate tensor ideal and the two
-purity inputs still belong to exactly the same final component. -/
+/-- Contract a post-root normalization prime of the selected full component to the original
+branch. Its Galois index is exact. The prime and a closed prime containing it contract
+along the same intermediate normalization map, so the branch, closed factor and both
+purity statements refer to the same component. -/
 theorem
     splitStrictNormalCrossings_heightTwo_galoisFullRootCover_selectedComponent_exactPrimeSource
     {A : Type uA} {K : Type uK} {L : Type uL}
-    [CommRing A] [IsDomain A] [IsLocalRing A] [IsRegularRing A]
-    [Field K] [Field L]
-    [Algebra A K] [IsFractionRing A K]
-    [Algebra K L] [Algebra A L] [IsScalarTower A K L]
-    [FiniteDimensional K L] [IsGalois K L]
-    [Module.Finite A (integralClosure A L)]
+    [CommRing A] [IsDomain A] [IsLocalRing A] [IsRegularRing A] [Field K] [Field L]
+    [Algebra A K] [IsFractionRing A K] [Algebra K L] [Algebra A L] [IsScalarTower A K L]
+    [FiniteDimensional K L] [IsGalois K L] [Module.Finite A (integralClosure A L)]
     {d r : ℕ} {f : A} {t : Fin (d + 1) → A}
-    (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (i : Fin (d + 1)) (hi : i.1 < r)
-    (P : Ideal A) [P.IsPrime] (hP : P.height = 2)
-    (htiP : t i ∈ P)
-    (hCharZero : ∀ j, j.1 < r →
-      CharZero (A ⧸ Ideal.span ({t j} : Set A)))
-    (hAway : (Localization.awayMap
-      (algebraMap A (integralClosure A L)) f).Etale) :
-    let e := heightTwoOtherBranchGaloisRamificationIndex
-      (K := K) (L := L) t hNC i
-    let N := heightTwoSelectedBranchGaloisRamificationIndex
-      (K := K) (L := L) t hNC i
+    (hNC : IsSplitStrictNormalCrossingsAt f t r) (i : Fin (d + 1)) (hi : i.val < r)
+    (P : Ideal A) [P.IsPrime] (hP : P.height = 2) (htiP : t i ∈ P)
+    (hCharZero : ∀ j : Fin (d + 1), j.val < r → CharZero (A ⧸ Ideal.span ({t j} : Set A)))
+    (hAway : (Localization.awayMap (algebraMap A (integralClosure A L)) f).Etale) :
+    let e := heightTwoOtherBranchGaloisRamificationIndex (K := K) (L := L) t hNC i
+    let N := heightTwoSelectedBranchGaloisRamificationIndex (K := K) (L := L) t hNC i
     ∃ σ : Equiv.Perm (Fin d),
       let R := Localization.AtPrime P
       let n := heightTwoConditionalOtherExponent t i r P e σ
@@ -1109,174 +866,170 @@ theorem
           IsDomain (B ⧸ Ideal.span ({yB} : Set B)) ∧
           IsRegularLocalRing (B ⧸ Ideal.span ({yB} : Set B)),
         ∃ hgeometryD : IsRegularLocalRing D ∧ IsDomain D ∧
-            ringKrullDim D = ((2 : ℕ∞) : WithBot ℕ∞) ∧
-            Prime (AdjoinRoot.root F),
+            ringKrullDim D = ((2 : ℕ∞) : WithBot ℕ∞) ∧ Prime (AdjoinRoot.root F),
           let : IsRegularLocalRing B := hgeometryB.1
           let : IsDomain B := hgeometryB.2.1
-          let : IsIntegrallyClosed B :=
-            SpecialLocalPurity.isIntegrallyClosed_of_isRegularLocalRing_dimension_two
-              hgeometryB.2.2.1
+          let : IsIntegrallyClosed B := _root_.isIntegrallyClosed_of_isRegularLocalRing B
           let : IsRegularLocalRing D := hgeometryD.1
           let : IsDomain D := hgeometryD.2.1
-          let : IsIntegrallyClosed D :=
-            SpecialLocalPurity.isIntegrallyClosed_of_isRegularLocalRing_dimension_two
-              hgeometryD.2.2.1
+          let : IsIntegrallyClosed D := _root_.isIntegrallyClosed_of_isRegularLocalRing D
           let hn : ∀ k, 0 < n k :=
             heightTwoConditionalOtherExponent_pos_of_pos t i r P e
-              (heightTwoOtherBranchGaloisRamificationIndex_pos
-                (K := K) (L := L) t hNC i) σ
+              (heightTwoOtherBranchGaloisRamificationIndex_pos (K := K) (L := L) t hNC i) σ
           let hN : 0 < N :=
-            heightTwoSelectedBranchGaloisRamificationIndex_pos
-              (K := K) (L := L) t hNC i
-          let : Module.Finite B D := by
-            simpa only [D, F] using
-              (monic_X_pow_sub_C yB hN.ne').finite_adjoinRoot
+            heightTwoSelectedBranchGaloisRamificationIndex_pos (K := K) (L := L) t hNC i
+          let : Module.Finite B D := (Polynomial.monic_X_pow_sub_C yB hN.ne').finite_adjoinRoot
           let : Algebra.IsIntegral B D := Algebra.IsIntegral.of_finite B D
-          let : Module.FaithfullyFlat R B :=
-            faithfullyFlat_iteratedRadical n a hn
+          let : Module.FaithfullyFlat R B := faithfullyFlat_iteratedRadical n a hn
           let : FaithfulSMul R B := Module.FaithfullyFlat.faithfulSMul
-          let : Module.FaithfullyFlat B D :=
-            faithfullyFlat_adjoinRoot_X_pow_sub_C hN yB
+          let : Module.FaithfullyFlat B D := faithfullyFlat_adjoinRoot_X_pow_sub_C hN yB
           let : FaithfulSMul B D := Module.FaithfullyFlat.faithfulSMul
           let : FaithfulSMul R D := FaithfulSMul.trans R B D
-          let : Algebra R K :=
-            localizationAtPrimeToFractionFieldAlgebra (K := K) P
-          let : IsFractionRing R K :=
-            localizationAtPrimeToFractionField_isFractionRing (K := K) P
+          let : Algebra R K := localizationAtPrimeToFractionFieldAlgebra (K := K) P
+          let : IsFractionRing R K := localizationAtPrimeToFractionField_isFractionRing (K := K) P
           let KB := FractionRing B
           let KD := FractionRing D
           let : FaithfulSMul R KB := FaithfulSMul.trans R B KB
           let : FaithfulSMul R KD := FaithfulSMul.trans R D KD
           let : FaithfulSMul B KD := FaithfulSMul.trans B D KD
-          let : Algebra K KB :=
-            chosenFractionFieldToFaithfulFieldAlgebra
+          let : Algebra K KB := chosenFractionFieldToFaithfulFieldAlgebra
               (R := R) (K := K) (F := KB)
-          let : Algebra K KD :=
-            galoisFullRootCoverFractionFieldAlgebra n a hn N hN y
+          let : Algebra K KD := galoisFullRootCoverFractionFieldAlgebra n a hn N hN y
           let : Algebra KB KD := FractionRing.liftAlgebra B KD
           ∃ hTower : IsScalarTower K KB KD,
             let : IsScalarTower K KB KD := hTower
             ∃ hFin : FiniteDimensional KB KD,
               let : FiniteDimensional KB KD := hFin
-              let m := genericTensorMaximalIdeal
-                (K := K) (K' := KD) (L := L)
+              let m := genericTensorMaximalIdeal (K := K) (K' := KD) (L := L)
               let : m.IsMaximal := genericTensorMaximalIdeal_isMaximal
-              let n₀ := genericTensorTowerIntermediateIdeal
-                (K := K) (F := KB) (F' := KD) (L := L) m
-              let : n₀.IsMaximal :=
-                genericTensorTowerIntermediateIdeal_isMaximal
+              let n₀ := genericTensorTowerIntermediateIdeal (K := K) (F := KB) (F' := KD) (L := L) m
+              let : n₀.IsMaximal := genericTensorTowerIntermediateIdeal_isMaximal
                   (K := K) (F := KB) (F' := KD) (L := L) m
               let M₀ := GenericTensorFieldComponent n₀
-              let : Algebra B M₀ :=
-                genericTensorFieldComponentLeftScalarAlgebra (R := B) n₀
+              let : Algebra B M₀ := genericTensorFieldComponentLeftScalarAlgebra (R := B) n₀
               let : SMul B M₀ :=
-                (genericTensorFieldComponentLeftScalarAlgebra
-                  (R := B) n₀).toSMul
-              let : IsScalarTower B KB M₀ :=
-                IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+                (genericTensorFieldComponentLeftScalarAlgebra (R := B) n₀).toSMul
+              let : IsScalarTower B KB M₀ := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
               let M := GenericTensorFieldComponent m
-              let : Algebra D M :=
-                genericTensorFieldComponentLeftScalarAlgebra (R := D) m
-              let : Algebra B M :=
-                genericTensorFieldComponentLeftScalarAlgebra (R := B) m
+              let : Algebra D M := genericTensorFieldComponentLeftScalarAlgebra (R := D) m
+              let : Algebra B M := genericTensorFieldComponentLeftScalarAlgebra (R := B) m
               let : SMul D M :=
-                (genericTensorFieldComponentLeftScalarAlgebra
-                  (R := D) m).toSMul
+                (genericTensorFieldComponentLeftScalarAlgebra (R := D) m).toSMul
               let : SMul B M :=
-                (genericTensorFieldComponentLeftScalarAlgebra
-                  (R := B) m).toSMul
-              let : IsScalarTower B D M :=
-                IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-              let : IsScalarTower D KD M :=
-                IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-              let pR := (Ideal.span ({t i} : Set A)).map
-                (algebraMap A R)
+                (genericTensorFieldComponentLeftScalarAlgebra (R := B) m).toSMul
+              let : IsScalarTower B D M := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+              let : IsScalarTower D KD M := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+              let pR := (Ideal.span ({t i} : Set A)).map (algebraMap A R)
               let qB := Ideal.span ({yB} : Set B)
               let qD := Ideal.span ({AdjoinRoot.root F} : Set D)
               let : pR.IsPrime := by
                 let : (Ideal.span ({t i} : Set A)).IsPrime :=
-                  Ideal.isPrime_span_singleton_of_prime
-                    (hNC.2.2.2.1 i hi)
+                  Ideal.isPrime_span_singleton_of_prime (hNC.2.2.2.1 i hi)
                 exact Ideal.isPrime_map_of_isLocalizationAtPrime P
                   (P.span_singleton_le_iff_mem.mpr htiP)
-              let : qB.IsPrime :=
-                Ideal.isPrime_span_singleton_of_prime hgeometryB.2.2.2.1
-              let : qD.IsPrime :=
-                Ideal.isPrime_span_singleton_of_prime hgeometryD.2.2.2
+              let : qB.IsPrime := Ideal.isPrime_span_singleton_of_prime hgeometryB.2.2.2.1
+              let : qD.IsPrime := Ideal.isPrime_span_singleton_of_prime hgeometryD.2.2.2
               let : qB.LiesOver pR := by
                 constructor
                 simpa only [pR, qB, yB, y, Ideal.map_span,
-                  Ideal.map_map, Set.image_singleton,
-                  RingHom.comp_apply] using
-                  (Ideal.comap_map_eq_self_of_faithfullyFlat
-                    (B := B) pR).symm
-              let : qD.LiesOver qB :=
-                span_root_liesOver_span_radicand hN hgeometryB.2.2.2.1
+                  Ideal.map_map, Set.image_singleton, RingHom.comp_apply] using
+                  (Ideal.comap_map_eq_self_of_faithfullyFlat (B := B) pR).symm
+              let : qD.LiesOver qB := span_root_liesOver_span_radicand hN hgeometryB.2.2.2.1
               let : qD.LiesOver pR := Ideal.LiesOver.trans qD qB pR
               let V := Localization.AtPrime pR
               let W := Localization.AtPrime qD
-              let : Algebra V W :=
-                Localization.AtPrime.algebraOfLiesOver pR qD
+              let : Algebra V W := Localization.AtPrime.algebraOfLiesOver pR qD
               let : IsLocalHom (algebraMap V W) := inferInstance
-              let : Algebra V K :=
-                localizationAtPrimeToFractionFieldAlgebra (K := K) pR
+              let : Algebra V K := localizationAtPrimeToFractionFieldAlgebra (K := K) pR
               let : Algebra V L :=
-                localizationAtPrimeToExtensionAlgebra
-                  (K := K) (L := L) pR
-              let : Algebra W KD :=
-                localizationAtPrimeToFractionFieldAlgebra (K := KD) qD
+                localizationAtPrimeToExtensionAlgebra (K := K) (L := L) pR
+              let : Algebra W KD := localizationAtPrimeToFractionFieldAlgebra (K := KD) qD
               let : Algebra W M :=
-                localizationAtPrimeToExtensionAlgebra
-                  (K := KD) (L := M) qD
+                localizationAtPrimeToExtensionAlgebra (K := KD) (L := M) qD
               let : Algebra L M := genericTensorFieldComponentRightAlgebra m
-              let : Algebra V M :=
-                ((algebraMap W M).comp (algebraMap V W)).toAlgebra
+              let : Algebra V M := ((algebraMap W M).comp (algebraMap V W)).toAlgebra
               let Csel := integralClosure V L
               let Cpost := integralClosure W M
               let Cglobal := integralClosure D M
-              let : Algebra B Cglobal :=
-                ((algebraMap D Cglobal).comp (algebraMap B D)).toAlgebra
-              let : Algebra V Cpost :=
-                ((algebraMap W Cpost).comp (algebraMap V W)).toAlgebra
+              let : Algebra B Cglobal := ((algebraMap D Cglobal).comp (algebraMap B D)).toAlgebra
+              let : Algebra V Cpost := ((algebraMap W Cpost).comp (algebraMap V W)).toAlgebra
               ∃ qPost : (IsLocalRing.maximalIdeal W).primesOver Cpost,
                 ∃ qGlobal p : Ideal Cglobal,
                   qGlobal.IsPrime ∧ qGlobal.LiesOver qD ∧
-                    localizedNormalizationPrime
-                        (K := KD) (L := M) qD qGlobal = qPost.1 ∧
-                    qGlobal.ramificationIdx D =
-                      qPost.1.ramificationIdx W ∧
+                    localizedNormalizationPrime (K := KD) (L := M) qD qGlobal = qPost.val ∧
+                    qGlobal.ramificationIdx D = qPost.val.ramificationIdx W ∧
                     qGlobal.ramificationIdx B = N ∧
                     qGlobal ≤ p ∧ p.IsMaximal ∧
                     p.LiesOver (IsLocalRing.maximalIdeal D) ∧
                     let qPrefix :=
                       genericTensorTowerIntermediateNormalizationPrime
-                        (A := B) (B := D) (K := K) (F := KB)
-                        (F' := KD) (L := L) m qGlobal
+                        (A := B) (B := D) (K := K) (F := KB) (F' := KD) (L := L) m qGlobal
                     let qClosed :=
                       genericTensorTowerIntermediateNormalizationPrime
-                        (A := B) (B := D) (K := K) (F := KB)
-                        (F' := KD) (L := L) m p
+                        (A := B) (B := D) (K := K) (F := KB) (F' := KD) (L := L) m p
                     qGlobal.comap
                         (genericTensorTowerIntermediateNormalizationRingHom
-                          (A := B) (B := D) (K := K) (F := KB)
-                          (F' := KD) (L := L) m) = qPrefix ∧
+                          (A := B) (B := D) (K := K) (F := KB) (F' := KD) (L := L) m) = qPrefix ∧
                       qPrefix.IsPrime ∧ qPrefix.LiesOver qB ∧
                       qPrefix.ramificationIdx B = N ∧
                       qPrefix ≤ qClosed ∧ qClosed.IsMaximal ∧
                       qClosed.LiesOver (IsLocalRing.maximalIdeal B) ∧
                       ∃ φ : Csel →ₐ[V] Cpost,
                         ∃ Q : (IsLocalRing.maximalIdeal V).primesOver Csel,
-                          qPost.1.comap φ.toRingHom = Q.1 ∧
-                            (∀ z : Csel,
-                              (((φ z : Cpost) : M)) =
-                                algebraMap L M (z : L)) ∧
-                            Ideal.ramificationIdx (S := Csel) Q.1 V = N ∧
-                            (Localization.awayMap
-                              (algebraMap B (integralClosure B M₀)) yB).Etale ∧
+                          qPost.val.comap φ.toRingHom = Q.val ∧
+                            (∀ z : Csel, (((φ z : Cpost) : M)) = algebraMap L M (z : L)) ∧
+                            Ideal.ramificationIdx (S := Csel) Q.val V = N ∧
+                            (Localization.awayMap (algebraMap B (integralClosure B M₀)) yB).Etale ∧
                             Module.Finite D (integralClosure D M) ∧
                               Algebra.Etale D (integralClosure D M) := by
-  exact galoisFullRootCover_selectedComponent_exactPrimeSource_constructed
-    (K := K) (L := L) hNC i hi P hP htiP hCharZero hAway
+  classical
+  intro e N
+  obtain ⟨σ, hgeometryB, hgeometryD, hTower, hFin, hcomponentForAll⟩ :=
+    splitStrictNormalCrossings_heightTwo_galoisPrefix_selectedAway_fullRoot_fixedComponent_etale
+      (K := K) (L := L) hNC i hi P hP htiP hCharZero hAway
+  refine ⟨σ, ?_⟩
+  intro R n a B y yB F D
+  refine ⟨hgeometryB, hgeometryD, ?_⟩
+  intro regB domainB closedB regD domainD closedD hn hN
+    finiteBD integralBD ffRB faithfulRB ffBD faithfulBD faithfulRD
+    algRK fracRK KB KD faithfulRKB faithfulRKD faithfulBKD algKKB algKKD algKBKD
+  let : IsScalarTower R K KD := galoisFullRootCoverFractionField_isScalarTower n a hn N hN y
+  let : IsScalarTower B D KD := IsScalarTower.of_algebraMap_eq' rfl
+  let : IsScalarTower R D KD := IsScalarTower.of_algebraMap_eq' rfl
+  let : IsScalarTower B KB KD := FractionRing.isScalarTower_liftAlgebra B KD
+  refine ⟨hTower, ?_⟩
+  intro towerKKBKD
+  refine ⟨hFin, ?_⟩
+  intro finiteKBKD m hm n₀ hn₀ M₀ algBM₀ smulBM₀ towerBKBM₀
+    M algDM algBM smulDM smulBM towerBDM towerDKDM
+    pR qB qD hpR hqB hqD hqBpR hqDqB hqDpR V W
+    algVW localVW algVK algVL algWKD algWM algLM algVM Csel Cpost Cglobal algBCglobal algVCpost
+  have hcomponent := hcomponentForAll m hm
+  let : Module.Finite D Cglobal := hcomponent.2.1
+  let : Algebra.Etale D Cglobal := hcomponent.2.2
+  have hqDRam : qD.ramificationIdx B = N := root_prime_ramification hN hgeometryB.2.2.2.1
+  obtain ⟨qPost, qGlobal, p, hPrime, hOver, hLocal, hRam, hRamB, hLe, hpMax, hpOver,
+      hComap, hPrefixPrime, hPrefixOver, hPrefixLe, hClosedMax, hClosedOver⟩ :=
+    component_primes_over_prefix (K := K) (KB := KB) (KD := KD) (L := L) qB qD hqDRam m
+  refine ⟨qPost, qGlobal, p, hPrime, hOver, hLocal, hRam, hRamB, hLe, hpMax, hpOver, ?_⟩
+  intro qPrefix qClosed
+  have hPrefix := prefixNormalizationRamification_exactPrimeSource
+    (K := K) (L := L) hNC i hi P hP htiP (hCharZero i hi) σ hgeometryB n₀ hn₀
+  have hExact :=
+    localNormalizationPrime_ramificationIdx_eq_splitStrictNormalCrossingsGaloisIndex_at_largerPrime
+      (K := K) (L := L) hNC i hi P htiP
+  let left := genericTensorFieldComponentLeft m
+  let right := genericTensorFieldComponentRight m
+  have hLocalRing := localizedComponentMaps_commute_exactPrimeSource
+    (R := R) (D := D) (K := K) (KD := KD) (L := L) (M := M) pR qD left.toRingHom right.toRingHom
+    ((IsScalarTower.algebraMap_eq R K KD).symm.trans (IsScalarTower.algebraMap_eq R D KD))
+    (RingHom.ext fun z ↦ (left.commutes z).trans (right.commutes z).symm)
+  obtain ⟨φ, Q, hQComap, hQCoe, hQIndex⟩ :=
+    selectedPrimeContraction_exactPrimeSource (N := N) (V := V) (W := W) (L := L) (M := M)
+      (algVW := algVW) (algVL := algVL) (algWM := algWM)
+      right.toRingHom (RingHom.ext fun z ↦ (DFunLike.congr_fun hLocalRing z).symm) qPost hExact
+  exact ⟨hComap, hPrefixPrime, hPrefixOver, hPrefix qPrefix hPrefixPrime hPrefixOver,
+    hPrefixLe, hClosedMax, hClosedOver, φ, Q, hQComap, hQCoe, hQIndex, hcomponent⟩
 
 end EtaleFundamentalGroups.Kummer
 

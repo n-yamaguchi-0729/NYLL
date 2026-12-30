@@ -60,11 +60,11 @@ theorem sheaf_globalSections_restriction_bijective
     Function.Bijective
       (((TopCat.Sheaf.pullbackPushforwardAdjunction (Type u)
         (TopCat.ofHom
-          (⟨Subtype.val, continuous_subtype_val⟩ : C(TopCat.of Z, X)))).unit.app F).hom.app
+          (⟨Subtype.val, continuous_subtypeVal⟩ : C(TopCat.of Z, X)))).unit.app F).hom.app
         (op (⊤ : Opens X))) := by
   classical
   let Y : TopCat.{u} := TopCat.of Z
-  let i : Y ⟶ X := TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩
+  let i : Y ⟶ X := TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩
   have hcofinal : ∀ x : X, ∃ z : Y, x ⤳ i z := by
     intro x
     obtain ⟨z, hzZ, hxz⟩ := (hconnected x).nonempty

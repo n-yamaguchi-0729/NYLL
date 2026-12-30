@@ -1,101 +1,78 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_ValuationSubring_mem_iff_exists_not_dvd_of_prime_of_forall_mem_maximalIdeal_iff_dvd.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Mathlib.RingTheory.Valuation.ValuationSubring
-public import Mathlib.RingTheory.UniqueFactorizationDomain.Multiplicity
-public import Mathlib.Tactic.LinearCombination
-public import Mathlib.RingTheory.Noetherian.UniqueFactorizationDomain
 
-/-!
-# Valuation Subring mem iff exists not dvd of prime of forall mem maximal Ideal iff dvd
--/
+import Mathlib.RingTheory.Noetherian.UniqueFactorizationDomain
+import Mathlib.RingTheory.UniqueFactorizationDomain.Multiplicity
+
+/-! # Denominators away from the center of a valuation subring -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Valuations.Proofs
-namespace ValuationSubring_mem_iff_exists_not_dvd_of_prime_of_forall_mem_maximalIdeal_iff_dvd
+namespace ValuationSubring
 
 open IsLocalRing
 
-theorem _root_.ValuationSubring.mem_iff_exists_not_dvd_of_prime_of_forall_mem_maximalIdeal_iff_dvd
+/-- A fraction belongs to the valuation ring exactly when it can be written with a
+denominator away from the principal prime defining the center. -/
+theorem mem_iff_exists_not_dvd_of_prime_of_forall_mem_maximalIdeal_iff_dvd
     {K : Type*} [Field K] (S : Subring K) [IsNoetherianRing ↥S] (ϖ : ↥S) (hϖ : Prime ϖ)
     (O : ValuationSubring K) (hSO : ∀ s : ↥S, (s : K) ∈ O)
     (hcen : ∀ s : ↥S, (⟨(s : K), hSO s⟩ : ↥O) ∈ maximalIdeal ↥O ↔ ϖ ∣ s) :
     ∀ f : K, (∃ g h : ↥S, (h : K) ≠ 0 ∧ f * (h : K) = (g : K)) →
       (f ∈ O ↔ ∃ g h : ↥S, ¬ (ϖ ∣ h) ∧ f * (h : K) = (g : K)) := by
   intro f hf
-  obtain ⟨g, h, hh0, hfh⟩ := hf
-  have hϖ0 : (ϖ : K) ≠ 0 := by
-    intro h0; exact hϖ.ne_zero (Subtype.ext (by simpa using h0))
-  have hϖm : (⟨((ϖ : ↥S) : K), hSO ϖ⟩ : ↥O) ∈ maximalIdeal ↥O := (hcen ϖ).mpr (dvd_refl ϖ)
+  obtain ⟨g, h, hh, hfh⟩ := hf
+  let π : O := ⟨(ϖ : K), hSO ϖ⟩
+  have hπ : π ∈ maximalIdeal O := (hcen ϖ).mpr (dvd_refl ϖ)
+  have hϖ0 : (ϖ : K) ≠ 0 := fun hz => hϖ.ne_zero (Subtype.ext hz)
   constructor
   · intro hfO
-    by_cases hg0 : g = 0
-    · refine ⟨0, 1, fun hd => hϖ.not_isUnit (isUnit_of_dvd_one hd), ?_⟩
-      have hf0 : f = 0 := by
-        rcases mul_eq_zero.mp (hfh.trans (by rw [hg0]; rfl)) with h1 | h1
-        · exact h1
-        · exact absurd h1 hh0
-      simp [hf0]
-    · have hh0' : h ≠ 0 := fun h0 => hh0 (by rw [h0]; rfl)
-      obtain ⟨a, g', hg'nd, hg'⟩ := WfDvdMonoid.max_power_factor hg0 hϖ.irreducible
-      obtain ⟨b, h', hh'nd, hh'⟩ := WfDvdMonoid.max_power_factor hh0' hϖ.irreducible
-      have key : f * (ϖ : K) ^ b * (h' : K) = (ϖ : K) ^ a * (g' : K) := by
-        have := hfh
-        rw [hg', hh'] at this
-        push_cast at this
-        linear_combination this
-      by_cases hab : b ≤ a
-      · refine ⟨ϖ ^ (a - b) * g', h', hh'nd, ?_⟩
-        push_cast
-        have hpow : (ϖ : K) ^ a = (ϖ : K) ^ b * (ϖ : K) ^ (a - b) := by
-          rw [← pow_add, Nat.add_sub_cancel' hab]
-        have hb0 : (ϖ : K) ^ b ≠ 0 := pow_ne_zero _ hϖ0
-        apply mul_left_cancel₀ hb0
-        linear_combination key + (g' : K) * hpow
-      · exfalso
-        apply hg'nd
-        have hlt : a < b := Nat.lt_of_not_le hab
-        have hpow : (ϖ : K) ^ b = (ϖ : K) ^ a * (ϖ : K) ^ (b - a) := by
-          rw [← pow_add, Nat.add_sub_cancel' hlt.le]
-        have ha0 : (ϖ : K) ^ a ≠ 0 := pow_ne_zero _ hϖ0
-        have hg'eq : (g' : K) = f * (h' : K) * (ϖ : K) ^ (b - a) := by
-          apply mul_left_cancel₀ ha0
-          linear_combination -key + (f * (h' : K)) * hpow
-        have hmem : (⟨(g' : K), hSO g'⟩ : ↥O) =
-            ⟨f, hfO⟩ * ⟨(h' : K), hSO h'⟩ * (⟨((ϖ : ↥S) : K), hSO ϖ⟩ : ↥O) ^ (b - a) := by
-          apply Subtype.ext
-          simp only [MulMemClass.coe_mul, SubmonoidClass.coe_pow]
-          exact hg'eq
-        rw [← hcen, hmem]
-        apply Ideal.mul_mem_left
-        exact Ideal.pow_mem_of_mem _ hϖm _ (Nat.sub_pos_of_lt hlt)
-  · rintro ⟨g', h', hnd, hfh'⟩
-    have hunit : IsUnit (⟨(h' : K), hSO h'⟩ : ↥O) := by
+    have cancel (d : S) (n : ℕ) (z : S)
+        (hz : f * ((ϖ : K) ^ n * (d : K)) = (z : K)) :
+        ∃ z' : S, f * (d : K) = (z' : K) := by
+      induction n generalizing z with
+      | zero => exact ⟨z, by simpa only [pow_zero, one_mul] using hz⟩
+      | succ n ih =>
+        let c : O := ⟨f * (ϖ : K) ^ n * (d : K),
+          O.mul_mem _ _ (O.mul_mem _ _ hfO (pow_mem (hSO ϖ) n)) (hSO d)⟩
+        have hc : (z : K) = (c : K) * (ϖ : K) := by
+          change (z : K) = f * (ϖ : K) ^ n * (d : K) * (ϖ : K)
+          rw [← hz, pow_succ]
+          ac_rfl
+        have hzmem : (⟨(z : K), hSO z⟩ : O) ∈ maximalIdeal O := by
+          have hzval : (⟨(z : K), hSO z⟩ : O) = c * π := Subtype.ext hc
+          rw [hzval]
+          exact (maximalIdeal O).mul_mem_left c hπ
+        obtain ⟨z', hz'⟩ := (hcen z).mp hzmem
+        have hzK : (z : K) = (ϖ : K) * (z' : K) := congrArg S.subtype hz'
+        apply ih z'
+        apply mul_left_cancel₀ hϖ0
+        rw [← hzK, hc]
+        change (ϖ : K) * (f * ((ϖ : K) ^ n * (d : K))) =
+          f * (ϖ : K) ^ n * (d : K) * (ϖ : K)
+        ac_rfl
+    obtain ⟨n, d, hd, hh'⟩ := WfDvdMonoid.max_power_factor
+      (fun hz : h = 0 => hh (congrArg S.subtype hz)) hϖ.irreducible
+    have hhd : (h : K) = (ϖ : K) ^ n * (d : K) := by
+      change S.subtype h = S.subtype ϖ ^ n * S.subtype d
+      simpa only [map_mul, map_pow] using congrArg S.subtype hh'
+    obtain ⟨z, hz⟩ := cancel d n g (by rwa [← hhd])
+    exact ⟨z, d, hd, hz⟩
+  · rintro ⟨z, d, hd, hfd⟩
+    have hunit : IsUnit (⟨(d : K), hSO d⟩ : O) := by
       by_contra hnu
-      exact hnd ((hcen h').mp ((IsLocalRing.mem_maximalIdeal _).mpr hnu))
-    have hh'0 : (h' : K) ≠ 0 := by
-      intro h0
-      apply hunit.ne_zero
-      exact Subtype.ext h0
-    have hinv : ((h' : K))⁻¹ ∈ O := Submonoid.inv_mem_of_isUnit hunit
-    have hf : f = (g' : K) * ((h' : K))⁻¹ := by
-      rw [← hfh', mul_assoc, mul_inv_cancel₀ hh'0, mul_one]
-    rw [hf]
-    exact O.mul_mem _ _ (hSO g') hinv
-end ValuationSubring_mem_iff_exists_not_dvd_of_prime_of_forall_mem_maximalIdeal_iff_dvd
-end AlgebraicCurves.Valuations.Proofs
-end ProofImplementation
+      exact hd ((hcen d).mp ((mem_maximalIdeal _).mpr hnu))
+    have hd0 : (d : K) ≠ 0 := fun hz => hunit.ne_zero (Subtype.ext hz)
+    have he : f = (z : K) * (d : K)⁻¹ := by
+      rw [← hfd, mul_assoc, mul_inv_cancel₀ hd0, mul_one]
+    rw [he]
+    exact O.mul_mem _ _ (hSO z) (Submonoid.inv_mem_of_isUnit hunit)
+
+end ValuationSubring

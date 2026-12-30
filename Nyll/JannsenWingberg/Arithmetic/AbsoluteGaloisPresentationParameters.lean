@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -123,13 +123,13 @@ theorem exists_padicFiniteExtension_markedEquiv_with_parameters (p : ℕ) [Fact 
         eT (TamePresentation.tau (p ^ f)) =
           LocalTame.markedInertia 𝒪[K] K (SeparableClosure K) Q ∧
         (LocalTame.degree 𝒪[K] K (SeparableClosure K) Q).comp
-          (ContinuousMonoidHom.toContinuousMonoidHom eT) = TamePresentation.degree (p ^ f) ∧
+          (ContinuousMonoidHom.ofClass eT) = TamePresentation.degree (p ^ f) ∧
         IsPadicPresentationParameterChoice p K Q depth g β a b eT ∧
         ∃ e : Gal(SeparableClosure K/K) ≃ₜ* FiniteExtensionModel.Carrier p f n depth g β a b,
           (FiniteExtensionModel.tameProjection p f n depth g β a b
             (padicFiniteExtension_degree_formula p K).2.1).comp
-              (ContinuousMonoidHom.toContinuousMonoidHom e) =
-            (ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp
+              (ContinuousMonoidHom.ofClass e) =
+            (ContinuousMonoidHom.ofClass eT.symm).comp
               (LocalTame.projection 𝒪[K] K (SeparableClosure K) Q) := by
   intro instLocal instResidue f n
   have hTame : ∃ eT : TamePresentation.Carrier (p ^ f) ≃ₜ*
@@ -139,16 +139,16 @@ theorem exists_padicFiniteExtension_markedEquiv_with_parameters (p : ℕ) [Fact 
       eT (TamePresentation.tau (p ^ f)) =
         LocalTame.markedInertia 𝒪[K] K (SeparableClosure K) Q ∧
       (LocalTame.degree 𝒪[K] K (SeparableClosure K) Q).comp
-        (ContinuousMonoidHom.toContinuousMonoidHom eT) = TamePresentation.degree (p ^ f) :=
+        (ContinuousMonoidHom.ofClass eT) = TamePresentation.degree (p ^ f) :=
     @exists_padicFiniteExtensionMarkedTameEquiv p _ K _ _ _ _ _ _ _
       (SeparableClosure K) _ _ _ Q hQ
   obtain ⟨eT, hFrob, hInertia, hDegree⟩ := hTame
   obtain ⟨depth, hs, hFixed, hMoved, ζ, _, _, _, hRoot, χRaw, hRaw⟩ :=
     exists_actualPadicFiniteExtensionWild_tameCharacter_orientation p hp K Q
-  let χ := χRaw.comp (ContinuousMonoidHom.toContinuousMonoidHom eT)
+  let χ := χRaw.comp (ContinuousMonoidHom.ofClass eT)
   let res := ZMod.unitsMap (dvd_pow_self p hs.ne')
   let π := LocalTame.projection 𝒪[K] K (SeparableClosure K) Q
-  let πAr := (ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp π
+  let πAr := (ContinuousMonoidHom.ofClass eT.symm).comp π
   have hAction (u : Gal(SeparableClosure K/K)) :
       χ (πAr u) = hRoot.autToPow K u := by
     change χRaw (eT (eT.symm (π u))) = _

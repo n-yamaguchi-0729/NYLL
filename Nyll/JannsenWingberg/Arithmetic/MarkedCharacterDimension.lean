@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -30,8 +30,8 @@ theorem card_markedPreimageCharacters (Q : Ideal B) [Q.IsMaximal]
     (e : T ≃ₜ* PadicTameQuotient p Q) {ζ : SeparableClosure ℚ_[p]} (hζ : IsPrimitiveRoot ζ p)
     (J : OpenNormalSubgroup T)
     (hJ : J.toSubgroup ≤ ((padicTameModCyclotomicCharacter Q hζ).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom e)).toMonoidHom.ker) :
-    let π := (ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp (padicTameProjection p Q)
+      (ContinuousMonoidHom.ofClass e)).toMonoidHom.ker) :
+    let π := (ContinuousMonoidHom.ofClass e.symm).comp (padicTameProjection p Q)
     Nat.card (markedPreimage π J →ₜ* Multiplicative (ZMod p)) = p ^ (J.toSubgroup.index + 2) := by
   let J' := J.toOpenSubgroup.comap e.symm.toMonoidHom e.symm.continuous
   have hJ' : J'.toSubgroup ≤ (padicTameModCyclotomicCharacter Q hζ).toMonoidHom.ker := by

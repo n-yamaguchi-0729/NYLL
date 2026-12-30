@@ -25,8 +25,6 @@ open scoped CategoryTheory.MonObj
 
 namespace AlgebraicCurve.CurveModel
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 variable {K : Type u} [Field K] [IsAlgClosed K]
   {F : Type v} [Field F] [Algebra K F] (M : CurveModel K F)
   [GeometricallyIntegral M.toBase]

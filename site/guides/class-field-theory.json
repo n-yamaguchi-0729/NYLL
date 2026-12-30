@@ -2,10 +2,11 @@
   "slug": "class-field-theory",
   "title": "Class Field Theory",
   "repository": "ClassFieldTheory",
-  "summary": "Class field theory describes abelian field extensions through the arithmetic of the base field. This library formalizes its local and global forms for local fields, number fields and function fields.",
+  "summary": "Classical and higher-dimensional reciprocity, tame and relative forms, norm groups and complete splitting.",
   "overview": [
     "Class field theory classifies finite Galois extensions with abelian Galois group using arithmetic data of the base field. Local reciprocity uses the field’s multiplicative group; global reciprocity uses ideal classes or idèle classes, which combine information from all places. The theory grew out of reciprocity laws and the work of Kronecker, Weber, Hilbert and Takagi; Artin’s reciprocity law of 1927 connects the classification with the splitting of primes.",
-    "This library formalizes local class field theory for nonarchimedean local fields and global class field theory for both number fields and function fields over finite fields. It develops the Artin maps, norm subgroups and existence theorems that give these classifications, together with their ramification and cohomological foundations. The main references are Serre’s [Local Fields](https://link.springer.com/book/10.1007/978-1-4757-5673-9) and Milne’s [Class Field Theory](https://www.jmilne.org/math/CourseNotes/CFT.pdf) and [Arithmetic Duality Theorems](https://jmilne.org/math/Books/ADTnot.pdf)."
+    "This library formalizes local class field theory for nonarchimedean local fields and global class field theory for both number fields and function fields over finite fields. It develops the Artin maps, norm subgroups and existence theorems that give these classifications, together with their ramification and cohomological foundations. The main references are Serre’s [Local Fields](https://link.springer.com/book/10.1007/978-1-4757-5673-9) and Milne’s [Class Field Theory](https://www.jmilne.org/math/CourseNotes/CFT.pdf) and [Arithmetic Duality Theorems](https://jmilne.org/math/Books/ADTnot.pdf).",
+    "In higher dimensions the place of an idèle class group can be taken by classes built from curves and closed points. The results below compare Wiesend and Kato–Saito reciprocity, describe inverse maps and test for splitting. Arithmetic schemes and varieties over finite fields require different formulations."
   ],
   "scopeNote": "The selection covers local fields, number fields, and global function fields over finite fields. The function-field existence theorem uses the ordinary idèle-class topology. The selected local-field reciprocity theorem asserts existence.",
   "references": [

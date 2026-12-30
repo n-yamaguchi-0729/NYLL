@@ -8,14 +8,13 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 public import Nyll.EtaleFundamentalGroups.Completions.FiniteEtale.SamePrimeBoundaryAway
 public import Nyll.SchemeTheory.FiniteEtale.Henselian.ChosenLocalizationEtale
-public import Nyll.EtaleFundamentalGroups.Kummer.Completions.ChosenFactor.ExponentUnit.BoundaryAway
 public import Nyll.EtaleFundamentalGroups.Kummer.Completions.ChosenFactor.ExponentUnit.PrimeOrUnit
 
 /-!
 # Exponent units from the literal same-prime completion factor
 
-Suppose that a finite etale algebra over a finite radical cover has been
-localized at a chosen closed prime, and that its boundary Away map is etale.
+Suppose that the boundary Away map is etale on a finite etale algebra
+over a finite radical cover or on its localization at a chosen closed prime.
 After a Henselian faithfully-flat pushout, the exact mapped prime in the
 base-changed algebra has a finite etale localization.  That literal
 localization is already a valid chosen factor for the complete-factor
@@ -74,8 +73,8 @@ all_exponents_isUnit_of_finiteEtale_samePrime_boundaryAway_primeOrUnit_of_finite
     (f₀ : A₀)
     (hAssoc : Associated (algebraMap A₀ A f₀) (∏ i, s i))
     (hAway :
-      (Localization.awayMap
-        (algebraMap A₀ (Localization.AtPrime p)) f₀).Etale) :
+      (Localization.awayMap (algebraMap A₀ E) f₀).Etale ∨
+      (Localization.awayMap (algebraMap A₀ (Localization.AtPrime p)) f₀).Etale) :
     let B := iteratedRadical A r n a
     letI : IsLocalRing B :=
       isLocalRing_iteratedRadical_of_mem_or_eq_one n a hn hstage
@@ -143,52 +142,6 @@ all_exponents_isUnit_of_finiteEtale_samePrime_boundaryAway_primeOrUnit_of_finite
     all_exponents_isUnit_of_completeChosenFactor_boundaryAway_primeOrUnit_universe
       (A := A) n a hn hstage s hsPrimeOrUnit hCharZero
       (algebraMap A₀ A f₀) hAssoc (D := D) qD hunique hAwayCompleted
-
-/-- Compatibility wrapper for callers whose completed boundary factors are
-all prime. -/
-theorem
-    all_exponents_isUnit_of_finiteEtale_samePrime_boundaryAway_of_finite_henselianPushout
-    {A₀ : Type uA₀} {B₀ : Type uB₀}
-    {A : Type uA} {E : Type uE}
-    [CommRing A₀] [CommRing B₀] [CommRing A] [CommRing E]
-    [IsDomain A] [IsLocalRing A] [IsNoetherianRing A]
-    [IsLocalRing B₀]
-    [Algebra A₀ B₀] [Algebra A₀ A]
-    [Module.Finite A₀ B₀]
-    [Algebra B₀ E] [Algebra A₀ E] [IsScalarTower A₀ B₀ E]
-    [Module.Finite B₀ E] [Algebra.Etale B₀ E]
-    (p : Ideal E) [p.IsMaximal]
-    [p.LiesOver (maximalIdeal B₀)]
-    {r b : ℕ} (n : Fin r → ℕ) (a : Fin r → A)
-    (hn : ∀ i, 0 < n i)
-    (hstage : ∀ i, a i ∈ maximalIdeal A ∨ n i = 1)
-    (s : Fin b → A)
-    (hsPrime : ∀ i, Prime (s i))
-    (hCharZero : ∀ i, CharZero (A ⧸ Ideal.span {s i}))
-    (f₀ : A₀)
-    (hAssoc : Associated (algebraMap A₀ A f₀) (∏ i, s i))
-    (hAway :
-      (Localization.awayMap
-        (algebraMap A₀ (Localization.AtPrime p)) f₀).Etale) :
-    let B := iteratedRadical A r n a
-    letI : IsLocalRing B :=
-      isLocalRing_iteratedRadical_of_mem_or_eq_one n a hn hstage
-    ∀ [HenselianLocalRing B]
-      [Algebra A₀ B] [Algebra B₀ B]
-      [IsScalarTower A₀ B₀ B] [IsScalarTower A₀ A B]
-      [Algebra.IsPushout A₀ B₀ A B]
-      [IsLocalHom (algebraMap B₀ B)]
-      [Module.FaithfullyFlat B₀ B],
-      ((maximalIdeal B₀).map (algebraMap B₀ B) = maximalIdeal B) →
-      Function.Bijective
-          (IsLocalRing.ResidueField.map (algebraMap B₀ B)) →
-      ∀ i, IsUnit (n i : A) := by
-  exact
-    (
-all_exponents_isUnit_of_finiteEtale_samePrime_boundaryAway_primeOrUnit_of_finite_henselianPushout
-      (A₀ := A₀) (B₀ := B₀) (A := A) (E := E)
-      p n a hn hstage s (fun i ↦ Or.inl (hsPrime i))
-        (fun i _ ↦ hCharZero i) f₀ hAssoc hAway)
 
 end EtaleFundamentalGroups.Kummer
 

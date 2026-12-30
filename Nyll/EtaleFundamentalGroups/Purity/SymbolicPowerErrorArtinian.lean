@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
+import StacksFrontier.RingTheory.Ideal.RadicalMaximalQuotient
 
 /-!
 # Artinian coefficient rings for symbolic-power errors
@@ -89,11 +90,9 @@ theorem isArtinianRing_quotient_pow_sup_span_singleton
   by_cases hproper : P ^ n ⊔ Ideal.span {s} = ⊤
   · rw [hproper]
     infer_instance
-  · apply IsLocalRing.quotient_artinian_of_mem_minimalPrimes_of_isLocalRing
-    rw [← Ideal.radical_minimalPrimes,
-      radical_pow_sup_span_singleton_eq_maximalIdeal P hdim n s hs hproper,
-      Ideal.minimalPrimes_eq_subsingleton_self]
-    exact Set.mem_singleton (maximalIdeal R)
+  · refine isArtinianRing_quotient_of_radical_isMaximal _ ?_
+    rw [radical_pow_sup_span_singleton_eq_maximalIdeal P hdim n s hs hproper]
+    infer_instance
 
 end EtaleFundamentalGroups.Purity
 

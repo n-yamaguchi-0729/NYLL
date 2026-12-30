@@ -6,12 +6,23 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.Modules.Quasicoherent.QuasicoherentKernelGlobal
-public import Nyll.SchemeTheory.Modules.Quasicoherent.QuasicoherentCokernel
-public import Nyll.SchemeTheory.Modules.Quasicoherent.QuasicoherentPushforward
+public import StacksFrontier.AlgebraicGeometry.Modules.CoherentLocal
+
+import StacksFrontier.AlgebraicGeometry.AffineQcohPushforward.Colimits
+
+import StacksFrontier.AlgebraicGeometry.QcohLimits.Basic
+
+public import Nyll.SchemeTheory.Modules.Quasicoherent.QuasicoherentLocal
+public import Mathlib.CategoryTheory.Limits.FunctorCategory.Finite
+public import StacksFrontier.AlgebraicGeometry.Scheme.QuasiCoherent.Affine
+public import Nyll.SchemeTheory.Modules.Localization.SectionLocalization
+public import Nyll.SchemeTheory.Modules.Sections.NativeSectionObjects
+public import StacksFrontier.AlgebraicGeometry.AffinePushforward.Basic
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.CategoryTheory.Abelian.Basic
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
+import StacksFrontier.AlgebraicGeometry.Scheme.FunctorialityQuasiCoherent.Basic.Pushforward
+import StacksFrontier.AlgebraicGeometry.Modules.CoherentLocal
 
 /-!
 # Extending actual quasicoherent subobjects across a quasi-compact open
@@ -81,7 +92,8 @@ def submoduleExtensionRestrictIso
     {U X : Scheme.{u}} (j : U ⟶ X) [IsOpenImmersion j]
     (F : X.Modules) {G : U.Modules} (φ : G ⟶ F.restrict j) [Mono φ] :
     (kernel (submoduleExtensionMap j F φ)).restrict j ≅ G := by
-  have : PreservesFiniteLimits (restrictFunctor j) := preservesFiniteLimits_restrictFunctor j
+  have : PreservesFiniteLimits (restrictFunctor j) :=
+    AlgebraicGeometry.Modules.preservesFiniteLimits_restrictFunctor j
   have : (restrictFunctor j).PreservesZeroMorphisms :=
     { map_zero := fun _ _ => rfl }
   have : IsIso (C := U.Modules) ((restrictAdjunction j).counit.app (cokernel φ)) :=
@@ -117,10 +129,11 @@ theorem isQuasicoherent_kernel_submoduleExtensionMap
     (kernel (submoduleExtensionMap j F φ)).IsQuasicoherent := by
   have : (F.restrict j).IsQuasicoherent := isQuasicoherent_restrictFunctor j F
   have : (cokernel φ).IsQuasicoherent :=
-    isQuasicoherent_cokernel (X := U) (M := G) (N := F.restrict j) φ
+    Stacks.AlgebraicGeometry.QuasicoherentColimits.isQuasicoherent_cokernel (X := U) (M := G)
+      (N := F.restrict j) φ
   have : ((pushforward j).obj (cokernel φ)).IsQuasicoherent :=
-    isQuasicoherent_pushforward_of_quasiCompact_openImmersion j (cokernel φ)
-  exact isQuasicoherent_kernel (X := X) (M := F)
+    AlgebraicGeometry.pushforward_isQuasicoherent j (cokernel φ)
+  exact Stacks.AlgebraicGeometry.QcohLimits.isQuasicoherent_kernel (X := X) (M := F)
     (N := (pushforward j).obj (cokernel φ)) (submoduleExtensionMap j F φ)
 
 end AlgebraicGeometry.Scheme.Modules

@@ -16,18 +16,17 @@ public import Mathlib.RingTheory.Ideal.Over
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Jacobson.Ideal
 public import Mathlib.Tactic.Ring
+import StacksFrontier.RingTheory.Henselian.Pair.Operations
 
 /-!
 # Lifting a cyclic quotient idempotent over a Henselian pair
 
-The determinant trick gives an annihilator reducing to `(X - 1) * X ^ d`.
-Hensel's lemma lifts the simple root `1`. Dividing out this root and evaluating
-the remaining factor constructs the desired idempotent in the finite algebra.
+Stacks Tag 09XK extends the Henselian pair to the finite algebra along the
+extended ideal. The idempotent criterion in Stacks Tag 09XI lifts the quotient
+idempotent.
 -/
 
 @[expose] public section
-
-open Polynomial
 
 universe u v
 
@@ -38,99 +37,20 @@ idempotent in a finite algebra over a Henselian pair. -/
 theorem exists_idempotent_lift_of_cyclic_quotient
     {R : Type u} {B : Type v} [CommRing R] [CommRing B] [Algebra R B]
     [Module.Finite R B] (I : Ideal R) [HenselianRing R I] (b : B)
-    (hb : IsIdempotentElem (Ideal.Quotient.mk (I.map (algebraMap R B)) b))
+    (hb : IsIdempotentElem (Ideal.Quotient.mk (I.map (algebraMap R B)) b)) :
     (hcyc : ∀ x : B ⧸ I.map (algebraMap R B), ∃ r : R,
       Ideal.Quotient.mk (I.map (algebraMap R B)) b * x =
-        r • Ideal.Quotient.mk (I.map (algebraMap R B)) b) :
+        r • Ideal.Quotient.mk (I.map (algebraMap R B)) b) →
     ∃ e : B, IsIdempotentElem e ∧
       Ideal.Quotient.mk (I.map (algebraMap R B)) e =
-        Ideal.Quotient.mk (I.map (algebraMap R B)) b := by
+        Ideal.Quotient.mk (I.map (algebraMap R B)) b := fun _ => by
   let J : Ideal B := I.map (algebraMap R B)
-  let qR : R →+* R ⧸ I := Ideal.Quotient.mk I
-  let qB : B →+* B ⧸ J := Ideal.Quotient.mk J
-  have hI : I ≤ (⊥ : Ideal R).jacobson := by
-    rw [Ideal.jacobson_bot]
-    exact HenselianRing.jac
-  obtain ⟨d, hd, p, hpmonic, hproot, hpmap⟩ :=
-    exists_monic_annihilator_of_cyclic_quotient_idempotent
-      I hI b hb hcyc
-  have hpone : p.eval 1 ∈ I := by
-    apply Ideal.Quotient.eq_zero_iff_mem.mp
-    rw [← eval_one_map, hpmap, eval_mul, eval_sub, eval_X, eval_one,
-      sub_self, zero_mul]
-  have hpderiv : qR (p.derivative.eval 1) = 1 := by
-    rw [← eval_one_map, ← derivative_map, hpmap, derivative_mul]
-    simp only [derivative_sub, derivative_X, derivative_one, sub_zero,
-      eval_add, eval_mul, eval_sub, eval_X, eval_one, eval_pow, one_pow,
-      sub_self, zero_mul, add_zero, one_mul]
-  obtain ⟨a, hpa, hai⟩ := HenselianRing.is_henselian
-    (R := R) (I := I) p hpmonic 1 hpone (by rw [hpderiv]; exact isUnit_one)
-  have haq : qR a = 1 := by
-    have h : qR (a - 1) = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr hai
-    simpa only [map_sub, map_one, sub_eq_zero] using h
-  obtain ⟨q, hpq⟩ := (dvd_iff_isRoot (p := p) (a := a)).mpr hpa
-  have hqmap : q.map qR = X ^ d := by
-    have hregular : IsLeftRegular (X - (1 : (R ⧸ I)[X])) := by
-      simpa only [C_1] using (monic_X_sub_C (1 : R ⧸ I)).isRegular.left
-    apply hregular
-    have h := congrArg (Polynomial.map qR) hpq
-    rw [hpmap, Polynomial.map_mul, Polynomial.map_sub, Polynomial.map_X,
-      Polynomial.map_C, haq, C_1] at h
-    exact h.symm
-  have hcmap : qR (q.eval a) = 1 := by
-    rw [← eval_map_apply, haq, hqmap, eval_pow, eval_X, one_pow]
-  have hc : IsUnit (q.eval a) := by
-    apply Ideal.isUnit_of_sub_one_mem_jacobson
-    apply HenselianRing.jac (R := R) (I := I)
-    apply Ideal.Quotient.eq_zero_iff_mem.mp
-    change qR (q.eval a - 1) = 0
-    rw [map_sub, map_one, hcmap, sub_self]
-  obtain ⟨z, hz⟩ := hc.exists_right_inv
-  let t : B := aeval b q
-  let c : B := algebraMap R B (q.eval a)
-  let zB : B := algebraMap R B z
-  have hbt : (b - algebraMap R B a) * t = 0 := by
-    simpa only [hpq, aeval_mul, aeval_sub, aeval_X, aeval_C] using hproot
-  obtain ⟨w, hw⟩ := (X_sub_C_dvd_sub_C_eval (p := q) (a := a))
-  have htc : t - c = (b - algebraMap R B a) * aeval b w := by
-    simpa only [aeval_sub, aeval_C, aeval_mul, aeval_X] using
-      congrArg (aeval b) hw
-  have ht : t * t = c * t := by
-    apply sub_eq_zero.mp
-    calc
-      t * t - c * t = (t - c) * t := by ring
-      _ = ((b - algebraMap R B a) * aeval b w) * t := by rw [htc]
-      _ = ((b - algebraMap R B a) * t) * aeval b w := by ring
-      _ = 0 := by rw [hbt, zero_mul]
-  have hzB : c * zB = 1 := by
-    change algebraMap R B (q.eval a) * algebraMap R B z = 1
-    rw [← map_mul, hz, map_one]
-  refine ⟨zB * t, ?_, ?_⟩
-  · change (zB * t) * (zB * t) = zB * t
-    calc
-      (zB * t) * (zB * t) = (zB * zB) * (t * t) := by ring
-      _ = (zB * zB) * (c * t) := by rw [ht]
-      _ = (c * zB) * (zB * t) := by ring
-      _ = zB * t := by rw [hzB, one_mul]
-  · have hcomp : (algebraMap (R ⧸ I) (B ⧸ J)).comp qR =
-        qB.comp (algebraMap R B) :=
-      Ideal.quotientMap_comp_mk
-        (show I ≤ J.comap (algebraMap R B) from Ideal.le_comap_map)
-    have htq : qB t = qB b := by
-      calc
-        qB t = aeval (qB b) (q.map qR) :=
-          Polynomial.map_aeval_eq_aeval_map hcomp q b
-        _ = (qB b) ^ d := by rw [hqmap, map_pow, aeval_X]
-        _ = qB b := hb.pow_eq (Nat.ne_of_gt (lt_of_lt_of_le Nat.zero_lt_one hd))
-    have hzbar : qR z = 1 := by
-      have h := congrArg qR hz
-      simpa only [map_mul, map_one, hcmap, one_mul] using h
-    have hzBbar : qB zB = 1 := by
-      calc
-        qB zB = algebraMap (R ⧸ I) (B ⧸ J) (qR z) :=
-          (RingHom.congr_fun hcomp z).symm
-        _ = 1 := by rw [hzbar, map_one]
-    change qB (zB * t) = qB b
-    rw [map_mul, hzBbar, one_mul, htq]
+  have hJ : HenselianPair B J :=
+    henselianPair_map_of_isIntegral I (henselianPair_of_henselianRing R I)
+  have hbij : InducesBijectionOnIdempotents J := by
+    have H := ((henselianPair_tfae_exists.{v, v} B J).out 1 3).mp hJ
+    simpa only [Algebra.algebraMap_self, Ideal.map_id] using H B
+  obtain ⟨e, he⟩ := hbij.2 ⟨Ideal.Quotient.mk J b, hb⟩
+  exact ⟨e.val, e.property, congrArg Subtype.val he⟩
 
 end Algebra

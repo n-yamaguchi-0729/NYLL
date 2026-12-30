@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -48,6 +48,8 @@ theorem exists_markedIntegralKummerFixedField
     let _ : Module R (Additive (PowerClassGroup E n)) := powerClassZModModule E n
     ∃ (hFinite : FiniteDimensional K E) (hFix : E.fixingSubgroup = U.toSubgroup),
       let _ : FiniteDimensional K E := hFinite
+      let alg : Algebra E (SeparableClosure E) := (separableClosure E (AlgebraicClosure E)).algebra
+      let _ : SMul E (SeparableClosure E) := alg.toSMul
       let f := fixedFieldAbsoluteEquiv K U E hFix
       ∃ (ζE : E) (hζE : IsPrimitiveRoot ζE (n : ℕ))
         (gE : (T ⧸ J.toSubgroup) ≃* Gal(E/K))
@@ -56,7 +58,7 @@ theorem exists_markedIntegralKummerFixedField
         (∀ t : T, gE (QuotientGroup.mk' J.toSubgroup t) =
           AlgEquiv.restrictNormalHom E (s t)) ∧
         (∀ a : Eˣ, integralPrimitiveKummerClass E n hζE
-          (continuousH1ZModRestriction (p := n) (ContinuousMonoidHom.toContinuousMonoidHom f)
+          (continuousH1ZModRestriction (p := n) (ContinuousMonoidHom.ofClass f)
             (e (Additive.ofMul (powerClass E n a)))) =
           separableKummerH1Class E n (Nat.cast_ne_zero.mpr n.pos.ne') a) ∧
         ∀ δ x, e (powerClassRepresentation K E n (gE δ) x) =
@@ -70,7 +72,7 @@ theorem exists_markedIntegralKummerFixedField
   have hRaw := openFixedField_finite_contains_primitiveRoot K U hζ hFixed
   obtain ⟨hFinite, hFix, _⟩ := hRaw
   refine ⟨hFinite, hFix, ?_⟩
-  intro instFinite f
+  intro instFinite instAlg instSMul f
   exact exists_markedIntegralKummerPowerClassEquiv K n π s hs J χ hJ hζ hAct hFinite hFix
 
 end JannsenWingberg.Arithmetic

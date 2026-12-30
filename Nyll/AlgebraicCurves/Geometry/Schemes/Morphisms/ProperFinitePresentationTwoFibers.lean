@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.ProperFinitePresentationAmbient
+public import StacksFrontier.AlgebraicGeometry.Limits.ProperFinitePresentationLimit
 public import Nyll.SchemeTheory.Descent.FiniteClosedThickeningRecovery
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import Mathlib.AlgebraicGeometry.Noetherian
@@ -96,17 +96,17 @@ private theorem exists_finiteSubideal_with_same_pullback
     [CompactSpace Z] [QuasiSeparatedSpace Z]
     (I : Y.IdealSheafData) (q : Z ⟶ Y)
     [LocallyOfFinitePresentation (pullback.snd I.subschemeι q)] :
-    ∃ J : FiniteSubideal I, J.1.comap q = I.comap q := by
+    ∃ J : FiniteSubideal I, J.val.comap q = I.comap q := by
   obtain ⟨J, hJ⟩ := exists_isIso_baseChangeProjection I q
   have : IsIso ((finiteSubschemeBaseChangeCone I q).π.app J) := hJ
-  have hker : (pullback.snd J.unop.1.subschemeι q).ker =
+  have hker : (pullback.snd J.unop.val.subschemeι q).ker =
       (pullback.snd I.subschemeι q).ker :=
     (Scheme.Hom.ker_comp_of_isIso
       ((finiteSubschemeBaseChangeCone I q).π.app J)
-      (pullback.snd J.unop.1.subschemeι q)).symm.trans
+      (pullback.snd J.unop.val.subschemeι q)).symm.trans
         (congrArg Scheme.Hom.ker (finiteSubschemeBaseChangeCone_projection_snd I q J))
   refine ⟨J.unop, ?_⟩
-  rw [← pullbackSymmetry_hom_comp_fst J.unop.1.subschemeι q,
+  rw [← pullbackSymmetry_hom_comp_fst J.unop.val.subschemeι q,
     Scheme.Hom.ker_comp_of_isIso, ← pullbackSymmetry_hom_comp_fst I.subschemeι q,
     Scheme.Hom.ker_comp_of_isIso] at hker
   exact hker
@@ -126,17 +126,17 @@ theorem exists_proper_finitePresentation_model_with_two_fiberIsos
         eₛ.hom ≫ pullback.snd g s = pullback.snd f s ∧
         eₜ.hom ≫ pullback.fst g t = pullback.fst f t ≫ i ∧
         eₜ.hom ≫ pullback.snd g t = pullback.snd f t := by
-  obtain ⟨Y, i, g, hi, hg, hgfp, hig⟩ := exists_proper_finitePresentation_ambient f
+  obtain ⟨Y, g, i, hi, hig, hg, fp⟩ := exists_isClosedImmersion_isProper_finitePresentation f
   have : IsClosedImmersion i := hi
   have : IsProper g := hg
-  have : LocallyOfFinitePresentation g := hgfp
+  have : LocallyOfFinitePresentation g := fp.1
   have : CompactSpace Y := QuasiCompact.compactSpace_of_compactSpace g
   have : QuasiSeparatedSpace Y := quasiSeparatedSpace_of_quasiSeparated g
   let I := i.ker
   have hfinite {k : Type u} [Field k]
       (v : Spec (CommRingCat.of k) ⟶ Spec (CommRingCat.of R)) :
       ∃ J : FiniteSubideal I,
-        J.1.comap (pullback.fst g v) = I.comap (pullback.fst g v) := by
+        J.val.comap (pullback.fst g v) = I.comap (pullback.fst g v) := by
     have : CompactSpace (pullback g v : Scheme.{u}) :=
       QuasiCompact.compactSpace_of_compactSpace (pullback.snd g v)
     have : QuasiSeparatedSpace (pullback g v : Scheme.{u}) :=
@@ -150,32 +150,32 @@ theorem exists_proper_finitePresentation_model_with_two_fiberIsos
   obtain ⟨Jₛ, hJₛ⟩ := hfinite s
   obtain ⟨Jₜ, hJₜ⟩ := hfinite t
   obtain ⟨L, hₛL, hₜL⟩ := exists_ge_ge Jₛ Jₜ
-  have hLₛ : L.1.comap (pullback.fst g s) = I.comap (pullback.fst g s) := by
-    apply le_antisymm (comap_mono _ L.2.1)
+  have hLₛ : L.val.comap (pullback.fst g s) = I.comap (pullback.fst g s) := by
+    apply le_antisymm (comap_mono _ L.property.1)
     exact hJₛ.ge.trans (comap_mono _ hₛL)
-  have hLₜ : L.1.comap (pullback.fst g t) = I.comap (pullback.fst g t) := by
-    apply le_antisymm (comap_mono _ L.2.1)
+  have hLₜ : L.val.comap (pullback.fst g t) = I.comap (pullback.fst g t) := by
+    apply le_antisymm (comap_mono _ L.property.1)
     exact hJₜ.ge.trans (comap_mono _ hₜL)
-  let a : X ⟶ L.1.subscheme := i.toImage ≫ inclusion L.2.1
-  have ha : a ≫ L.1.subschemeι = i := by
-    change (i.toImage ≫ inclusion L.2.1) ≫ L.1.subschemeι = i
+  let a : X ⟶ L.val.subscheme := i.toImage ≫ inclusion L.property.1
+  have ha : a ≫ L.val.subschemeι = i := by
+    change (i.toImage ≫ inclusion L.property.1) ≫ L.val.subschemeι = i
     rw [Category.assoc, inclusion_subschemeι, Scheme.Hom.toImage_imageι]
   have : IsClosedImmersion a := inferInstance
-  have : LocallyOfFinitePresentation L.1.subschemeι :=
-    locallyOfFinitePresentation_subschemeι_of_fg L.1 L.2.2
+  have : LocallyOfFinitePresentation L.val.subschemeι :=
+    locallyOfFinitePresentation_subschemeι_of_fg L.val L.property.2
   have hks : i.ker.comap (pullback.fst g s) =
-      L.1.subschemeι.ker.comap (pullback.fst g s) := by
+      L.val.subschemeι.ker.comap (pullback.fst g s) := by
     rw [ker_subschemeι]
     exact hLₛ.symm
   have hkt : i.ker.comap (pullback.fst g t) =
-      L.1.subschemeι.ker.comap (pullback.fst g t) := by
+      L.val.subschemeι.ker.comap (pullback.fst g t) := by
     rw [ker_subschemeι]
     exact hLₜ.symm
   obtain ⟨eₛ, heₛfst, heₛsnd⟩ :=
-    exists_fiberIso_of_equal_ambient_ideals i L.1.subschemeι a ha f g hig s hks
+    exists_fiberIso_of_equal_ambient_ideals i L.val.subschemeι a ha f g hig s hks
   obtain ⟨eₜ, heₜfst, heₜsnd⟩ :=
-    exists_fiberIso_of_equal_ambient_ideals i L.1.subschemeι a ha f g hig t hkt
-  refine ⟨L.1.subscheme, a, L.1.subschemeι ≫ g, inferInstance, inferInstance,
+    exists_fiberIso_of_equal_ambient_ideals i L.val.subschemeι a ha f g hig t hkt
+  refine ⟨L.val.subscheme, a, L.val.subschemeι ≫ g, inferInstance, inferInstance,
     inferInstance, ?_, eₛ, eₜ, heₛfst, heₛsnd, heₜfst, heₜsnd⟩
   rw [← Category.assoc, ha, hig]
 

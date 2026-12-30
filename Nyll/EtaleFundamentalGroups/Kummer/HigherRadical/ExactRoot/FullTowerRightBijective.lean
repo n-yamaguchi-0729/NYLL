@@ -41,24 +41,6 @@ open ValuationTheory.DiscreteValuationField.ValuedExtension
 
 universe uK uV uF uOmega uWOmega uL uWL
 
-/-- A finite extension of valuation subrings induces a finite-dimensional extension of
-their fraction fields. -/
-theorem finiteDimensional_targetField_fullTower
-    {K : Type uK} {L : Type uL}
-    [Field K] [Field L] [Algebra K L]
-    (base : DVF.{uK, uV} K) (target : DVF.{uL, uWL} L)
-    [base.valuation.HasExtension target.valuation]
-    [Module.Finite base.valuationSubring target.valuationSubring] :
-    FiniteDimensional K L := by
-  let V := base.valuationSubring
-  let W := target.valuationSubring
-  let : IsFractionRing V K := base.valuationSubring_isFractionRing
-  let : IsFractionRing W L := target.valuationSubring_isFractionRing
-  let eGeneric : (K ⊗[V] W) ≃ₐ[K] L := finiteGenericFiberAlgEquiv
-  let : Module.Finite K (K ⊗[V] W) :=
-    Module.Finite.base_change V K W
-  exact Module.Finite.equiv eGeneric.toLinearEquiv
-
 /-- Let `Froot` be the exact ramification-root field for `L`.  If the same
 root exponent is a higher exponent for `Omega`, a retained unit factor in a
 fixed component of `Froot tensor_K Omega` makes that component a genuine
@@ -126,14 +108,14 @@ theorem
       let rootP := pureRadicalFractionFieldGenericTensorComponentRoot
         (N := ramificationIndex base target) varpi mOmega
       let j := pureRadicalFractionFieldGenericTensorComponentEmbedding
-        (ramificationIndex_pos_of_moduleFinite base target)
+        (dvfRamificationIndex_pos base target)
         varpi (dvfUniformizer_prime base varpi hvarpi) mOmega
       HigherRadicalUnitFactorData base omegaTarget varpi piOmega
         (ramificationIndex base target) (j rootP))
     (m : Ideal
       (GenericTensorFieldComponent mOmega ⊗[K] L)) [m.IsMaximal] :
     let : FiniteDimensional K Omega :=
-      finiteDimensional_targetField_fullTower base omegaTarget
+      finiteDimensional_targetField base omegaTarget
     let : IsScalarTower K Froot
         (GenericTensorFieldComponent mOmega) :=
       genericTensorFieldComponent_isScalarTower mOmega
@@ -154,7 +136,7 @@ theorem
       let rootP := pureRadicalFractionFieldGenericTensorComponentRoot
         (N := ramificationIndex base target) varpi n
       let j := pureRadicalFractionFieldGenericTensorComponentEmbedding
-        (ramificationIndex_pos_of_moduleFinite base target)
+        (dvfRamificationIndex_pos base target)
         varpi (dvfUniformizer_prime base varpi hvarpi) n
       HigherRadicalUnitFactorData base target varpi pi
         (ramificationIndex base target) (j rootP)) →
@@ -189,7 +171,7 @@ theorem
       (K := K) (Froot := Froot) (L := Omega)
       (E := GenericTensorFieldComponent n)
       base omegaTarget
-      (ramificationIndex_pos_of_moduleFinite base target)
+      (dvfRamificationIndex_pos base target)
       varpi hvarpi hdiv piOmega mOmega factorOmega q
     change Function.Bijective (genericTensorFieldComponentRight q)
     exact h

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -14,11 +14,9 @@ public import Nyll.SchemeTheory.Modules.FiniteType.FiniteFreeAffineSections
 public import Nyll.SchemeTheory.Modules.FiniteType.FiniteTypePullback
 public import Nyll.SchemeTheory.Modules.FiniteType.FiniteFreeLocus
 public import Nyll.SchemeTheory.Modules.FiniteType.FiniteTypeAffineLocal
-public import Nyll.SchemeTheory.Modules.FiniteType.FiniteTypeFinitePushforward
 public import Nyll.SchemeTheory.Modules.FiniteType.FiniteTypeKernel
 public import Nyll.SchemeTheory.Modules.FiniteType.FiniteBySections
 public import Nyll.SchemeTheory.Modules.FiniteType.FiniteBySectionsFinite
-public import Nyll.SchemeTheory.Modules.FiniteType.FiniteGeneratingSections
 public import Nyll.SchemeTheory.Modules.FiniteType.FiniteLocalSectionExtension
 public import Nyll.SchemeTheory.Modules.FiniteType.FiniteTypeAffineSections
 public import Nyll.SchemeTheory.Modules.FiniteType.FiniteTypeCoprod

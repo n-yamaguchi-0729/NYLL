@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -83,7 +83,7 @@ theorem etale_quotient_of_etale_coordinate
   have hq : q.Etale := by
     apply (HasRingHomProperty.Spec_iff (P := @Etale) (φ := CommRingCat.ofHom q)).mp
     exact MorphismProperty.of_isPullback (P := @Etale)
-      (isPullback_SpecMap_quotientMap g.toRingHom I)
+      (Stacks.Flatness.isPullback_SpecMap_quotient (CommRingCat.ofHom g.toRingHom) I)
       ((HasRingHomProperty.Spec_iff (P := @Etale)).mpr hg)
   have hfactor : q.comp b = algebraMap B (A ⧸ J) := by
     ext r
@@ -143,7 +143,6 @@ theorem exists_away_ker_section_eq_span_etale_coordinate
       Ideal.comap_map_of_surjective' _ Ideal.Quotient.mk_surjective, Ideal.mk_ker]
   have hrzero : s r = 0 := by
     apply RingHom.mem_ker.mp
-    change r ∈ RingHom.ker s.toRingHom
     rw [hsplit]
     exact (show Ideal.span {r} ≤ Ideal.span {r} ⊔ I from le_sup_left)
       (Ideal.mem_span_singleton_self r)

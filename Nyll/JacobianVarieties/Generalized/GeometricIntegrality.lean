@@ -10,7 +10,7 @@ public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricGenus
 public import Nyll.JacobianVarieties.Generalized.Construction
 public import Nyll.JacobianVarieties.Generalized.GroupProjectionConnected
 public import Nyll.JacobianVarieties.Generalized.GroupProjectionGeometry
-public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricallyIntegralSmooth
+public import Nyll.SchemeTheory.Morphisms.SmoothGeometricallyIntegral
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 
 /-! # Geometric integrality of the generalized Jacobian and its forgetting fibres
@@ -43,7 +43,7 @@ instance groupScheme_geometricallyIntegral : GeometricallyIntegral (groupScheme 
   have : Smooth (groupScheme c D).X.hom :=
     SmoothOfRelativeDimension.smooth (geometricGenus K c + (d - 1)) (groupScheme c D).X.hom
   have : GeometricallyConnected (groupScheme c D).X.hom := h.2.2.2.2
-  exact geometricallyIntegral_of_smooth_of_geometricallyConnected _
+  exact Smooth.geometricallyIntegral_of_geometricallyConnected _
 
 /-- The same scheme is integral before extending the ground field. -/
 instance groupScheme_isIntegral : IsIntegral (groupScheme c D).X.left :=
@@ -55,6 +55,6 @@ theorem groupProjection_geometricallyIntegral :
   have : Smooth (groupProjection c D).hom.hom.hom.left := groupProjection_smooth c D
   have : GeometricallyConnected (groupProjection c D).hom.hom.hom.left :=
     groupProjection_geometricallyConnected c D
-  exact geometricallyIntegral_of_smooth_of_geometricallyConnected _
+  exact Smooth.geometricallyIntegral_of_geometricallyConnected _
 
 end AlgebraicGeometry.GeneralizedJacobian

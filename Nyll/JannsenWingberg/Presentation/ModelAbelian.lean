@@ -30,7 +30,7 @@ variable (p : ℕ) [Fact p.Prime]
 variable {G : Type*} [CommGroup G] [TopologicalSpace G] [IsTopologicalGroup G]
   [CompactSpace G] [T2Space G] [TotallyDisconnectedSpace G]
 
-private theorem primeExponent_add (q : Nat.Primes) [Fact q.1.Prime] (a b : ℤ_[q.1]) :
+private theorem primeExponent_add (q : Nat.Primes) [Fact q.val.Prime] (a b : ℤ_[q.val]) :
     primeExponent q (a + b) = primeExponent q a + primeExponent q b := by
   classical
   let e := zHatRingEquivProfiniteIntegerPrimeProduct
@@ -44,7 +44,7 @@ private theorem primeExponent_add (q : Nat.Primes) [Fact q.1.Prime] (a b : ℤ_[
     simp only [Pi.add_apply, ↓reduceDIte]
   · simp only [Pi.add_apply, hr, ↓reduceDIte, add_zero]
 
-private theorem primeExponent_zero (q : Nat.Primes) [Fact q.1.Prime] : primeExponent q 0 = 0 := by
+private theorem primeExponent_zero (q : Nat.Primes) [Fact q.val.Prime] : primeExponent q 0 = 0 := by
   classical
   unfold primeExponent
   apply zHatRingEquivProfiniteIntegerPrimeProduct.injective

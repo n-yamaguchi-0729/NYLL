@@ -56,7 +56,7 @@ private theorem invariant_moved_character_of_coprime
   intro σ
   change D σ = 1
   have heval := DFunLike.congr_fun hpow σ
-  simp only [ContinuousMonoidHom.pow_apply, ContinuousMonoidHom.coe_one, Pi.one_apply] at heval
+  simp only [pow_apply, FunLike.coe_one, Pi.one_apply] at heval
   exact hpowinj (heval.trans (one_pow (Fintype.card G)).symm)
 
 variable {F K L E : Type*} [Field F] [Field K] [Field L] [Field E]

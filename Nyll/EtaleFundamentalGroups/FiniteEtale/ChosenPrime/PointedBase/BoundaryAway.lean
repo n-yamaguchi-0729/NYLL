@@ -80,8 +80,8 @@ theorem exists_etaleChosenLocalFactor_pointedBaseComponent_boundaryAway
     let : Q.LiesOver P := Ideal.LiesOver.trans Q P' P
     let Cₚ := Localization.AtPrime P
     let Dₚ := Localization.AtPrime Q
-    let : Algebra Cₚ Dₚ :=
-      Localization.AtPrime.algebraOfLiesOver P Q
+    let cpDpAlgebra : Algebra Cₚ Dₚ := Localization.AtPrime.algebraOfLiesOver P Q
+    let : SMul Cₚ Dₚ := cpDpAlgebra.toSMul
     let : Algebra R Dₚ :=
       ((algebraMap Cₚ Dₚ).comp (algebraMap R Cₚ)).toAlgebra
     let K := FractionRing R
@@ -109,7 +109,7 @@ theorem exists_etaleChosenLocalFactor_pointedBaseComponent_boundaryAway
             _ _
             (Localization.awayMap
               (algebraMap R Dbase) f).toAlgebra := by
-  intro Q hQprime hQoverPrime hQoverP Cₚ Dₚ cpDpAlgebra
+  intro Q hQprime hQoverPrime hQoverP Cₚ Dₚ cpDpAlgebra cpDpSMul
   obtain ⟨m, q, ⟨ETag⟩⟩ :=
     exists_etaleChosenLocalFactor_finiteGenericFiberComponent_algEquiv
       (R := R) (C := C) (L := L)
@@ -129,25 +129,15 @@ theorem exists_etaleChosenLocalFactor_pointedBaseComponent_boundaryAway
     IsScalarTower.of_algebraMap_eq' rfl
   let : SMul Cₚ (FractionRing R) := cpKAlgebra.toSMul
   let : Module.Finite R Cₚ :=
-    Module.Finite.of_surjective pointed.toLinearMap pointed.surjective
+    Module.Finite.equiv pointed.toLinearEquiv
   let : FaithfulSMul R Cₚ :=
-    (faithfulSMul_iff_algebraMap_injective R Cₚ).mpr <| by
-      intro x y hxy
-      apply pointed.injective
-      calc
-        pointed x = algebraMap R Cₚ x := by
-          rw [← pointed.commutes x]
-          simp only [Algebra.algebraMap_self_apply]
-        _ = algebraMap R Cₚ y := hxy
-        _ = pointed y := by
-          rw [← pointed.commutes y]
-          simp only [Algebra.algebraMap_self_apply]
+    (faithfulSMul_iff_algebraMap_injective R Cₚ).mpr fun x y h ↦
+      pointed.injective ((pointed.commutes x).trans (h.trans (pointed.commutes y).symm))
   have hRefinement :=
     Kummer.exists_pointedRootRefinedComponent_localizationAlgEquiv
       (R := R) (C := Cₚ) (L := L)
       pointed m.asIdeal q.asIdeal
-  let n : MaximalSpectrum (K ⊗[K] L) := Classical.choose hRefinement
-  have hn := Classical.choose_spec hRefinement
+  obtain ⟨n, hn⟩ := hRefinement
   refine ⟨n, ?_⟩
   intro componentAlgebra
   obtain ⟨p, ⟨Ebase⟩⟩ := hn

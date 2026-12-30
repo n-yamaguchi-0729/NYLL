@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_PolarisationRosati.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,9 +10,9 @@ public import Nyll.AlgebraicCurves.Geometry.Picard.Theta.PolarisedAbelianScheme
 public import Nyll.SchemeTheory.Modules.PresheafInternalHom
 public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
 
-/-!
-# Polarisation Rosati
--/
+public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.GroupLaw.Product
+
+/-! # The Mumford bundle and the two actions on its factors -/
 
 @[expose] public section
 
@@ -26,83 +20,75 @@ noncomputable section
 
 universe u v
 
-open CategoryTheory CategoryTheory.Limits MonoidalCategory AlgebraicGeometry NeronModelInfra
-  GoodReductionJacobian
+open CategoryTheory CategoryTheory.Limits MonoidalCategory NeronModelInfra GoodReductionJacobian
 
 namespace AlgebraicGeometry.Polarisation
 
-variable {S : Type u} [CommRing S] {A : Scheme.{u}} (f : A ⟶ Spec (CommRingCat.of S)) (L :
-  RelativeGroupLaw S f)
+variable {S : Type u} [CommRing S] {A : Scheme.{u}} (f : A ⟶ Spec (.of S))
+  (L : RelativeGroupLaw S f)
 
-/-- The identity morphism regarded as a point of the scheme over its base. -/
-def idPt : SchemeHomOver f f := ⟨𝟙 A, Category.id_comp f⟩
+/-- Universal element of the represented functor. -/
+def idPt : SchemeHomOver f f := ⟨𝟙 _, (schemeHomOverId f).property⟩
 
-/-- The scheme morphism implementing inversion in the relative group law. -/
-def negMor : A ⟶ A := (L.inv f (idPt f)).1
+/-- The inversion morphism for the relative group law. -/
+def negMor : A ⟶ A := Subtype.val (L.inv f (idPt f))
 
-theorem negMor_over : negMor f L ≫ f = f := (L.inv f (idPt f)).2
+theorem negMor_over : negMor f L ≫ f = f :=
+  Subtype.property (L.inv f (idPt f))
 
-/-- The scheme morphism implementing multiplication in the relative group law. -/
+/-- Evaluate the group law on the universal pair of points. -/
 def addMor : pullback f f ⟶ A :=
-  (L.mul (pullback.fst f f ≫ f) ⟨pullback.fst f f, rfl⟩ ⟨pullback.snd f f,
-    pullback.condition.symm⟩).1
+  (L.mul (prodStr f f) prodFst prodSnd).val
 
 theorem addMor_over : addMor f L ≫ f = pullback.fst f f ≫ f :=
-  (L.mul (pullback.fst f f ≫ f) ⟨pullback.fst f f, rfl⟩ ⟨pullback.snd f f,
-    pullback.condition.symm⟩).2
+  (L.mul (prodStr f f) prodFst prodSnd).property
 
-/-- The module sheaves become isomorphic locally on the base spectrum. -/
-def LocIsoOnBase {S' : Type u} [CommRing S'] {X : Scheme.{u}} (g : X ⟶ Spec (CommRingCat.of S')) (M
-  M' : X.Modules) : Prop :=
-  ∀ s : ↥(Spec (CommRingCat.of S')), ∃ U : (Spec (CommRingCat.of S')).Opens, s ∈ U ∧
-    Nonempty ((Scheme.Modules.pullback (g ⁻¹ᵁ U).ι).obj M ≅ (Scheme.Modules.pullback (g ⁻¹ᵁ
-      U).ι).obj M')
-
-/-- The module sheaf is locally isomorphic on the base to its pullback under inversion. -/
+/-- Inversion preserves the bundle up to isomorphism locally on the base. -/
 def IsSymmetric (𝓛 : A.Modules) : Prop :=
-  LocIsoOnBase f ((Scheme.Modules.pullback (negMor f L)).obj 𝓛) 𝓛
+  let inversion := Scheme.Modules.pullback (negMor f L)
+  LocIsoOnBase f (inversion.obj 𝓛) 𝓛
 
-/-- The pullback under addition tensored with the duals pulled back from both factors. -/
+/-- Correct the sum bundle by one dual on each projection. -/
 def mumfordBundle (𝓛 : A.Modules) : (pullback f f).Modules :=
-  (Scheme.Modules.pullback (addMor f L)).obj 𝓛 ⊗
-    ((Scheme.Modules.pullback (pullback.fst f f)).obj (Scheme.Modules.dual 𝓛) ⊗
-      (Scheme.Modules.pullback (pullback.snd f f)).obj (Scheme.Modules.dual 𝓛))
+  let D := Scheme.Modules.tensorDual 𝓛
+  let factor (p : pullback f f ⟶ A) := (Scheme.Modules.pullback p).obj D
+  let sum := (Scheme.Modules.pullback (addMor f L)).obj 𝓛
+  sum ⊗ (factor (pullback.fst f f) ⊗ factor (pullback.snd f f))
 
-/-- The morphism into the square of the scheme defined by a point in the second factor. -/
-def sliceAt {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of S)} (x : SchemeHomOver t f) :
+/-- Graph of the second coordinate after base change to a test scheme. -/
+def sliceAt {T : Scheme.{u}} {t : T ⟶ Spec (.of S)} (x : SchemeHomOver t f) :
     pullback f t ⟶ pullback f f :=
-  pullback.lift (pullback.fst f t) (pullback.snd f t ≫ x.1)
-    (by rw [Category.assoc, x.2]; exact pullback.condition)
+  pullback.lift (pullback.fst f t) (pullback.snd f t ≫ x.val)
+    (pullback.condition.trans ((Category.assoc _ _ _).trans
+      (congrArg (pullback.snd f t ≫ ·) x.property)).symm)
 
-/-- Local triviality of the sliced Mumford bundle forces the point to be the identity. -/
+/-- The class of the slice vanishes in the relative Picard functor. -/
+abbrev vanishesAt (𝓛 : A.Modules) {T : Scheme.{u}} {t : T ⟶ Spec (.of S)}
+    (x : SchemeHomOver t f) : Prop :=
+  ∀ s : T, ∃ U : T.Opens, s ∈ U ∧
+    (let F := Scheme.Modules.pullback ((pullback.snd f t) ⁻¹ᵁ U).ι
+     let M := (Scheme.Modules.pullback (sliceAt f x)).obj (mumfordBundle f L 𝓛)
+     Nonempty (F.obj M ≅ F.obj (𝟙_ _)))
+
+/-- Only the identity section has trivial Mumford slice on every affine test scheme. -/
 def KernelTrivial (𝓛 : A.Modules) : Prop :=
-  ∀ (R : Type u) [CommRing R] (t : Spec (CommRingCat.of R) ⟶ Spec (CommRingCat.of S))
-    (x : SchemeHomOver t f),
-    LocIsoOnBase (pullback.snd f t)
-        ((Scheme.Modules.pullback (sliceAt f x)).obj (mumfordBundle f L 𝓛)) (𝟙_ ((pullback f
-          t).Modules)) →
-      x = L.one t
+  ∀ (R : Type u) [CommRing R] (t : Spec (.of R) ⟶ Spec (.of S)) (x : SchemeHomOver t f),
+    vanishesAt f L 𝓛 x → x = L.one t
 
-/-- Local triviality of the sliced Mumford bundle is equivalent to the point being two-torsion. -/
+/-- On affine tests the kernel consists precisely of sections killed by two. -/
 def KernelIsTwoTorsion (𝓛 : A.Modules) : Prop :=
-  ∀ (R : Type u) [CommRing R] (t : Spec (CommRingCat.of R) ⟶ Spec (CommRingCat.of S))
-    (x : SchemeHomOver t f),
-    LocIsoOnBase (pullback.snd f t)
-        ((Scheme.Modules.pullback (sliceAt f x)).obj (mumfordBundle f L 𝓛)) (𝟙_ ((pullback f
-          t).Modules)) ↔
-      L.mul t x x = L.one t
+  ∀ (R : Type u) [CommRing R] (t : Spec (.of R) ⟶ Spec (.of S)) (x : SchemeHomOver t f),
+    vanishesAt f L 𝓛 x ↔ L.mul t x x = L.one t
 
-/-- The action and its adjoint give locally isomorphic pullbacks of the Mumford bundle. -/
-def RosatiCompatible (𝓛 : A.Modules) {I : Type v} (ι : I → (A ⟶ A)) (hι : ∀ b, ι b ≫ f = f) (star :
-  I → I) : Prop :=
-  ∀ b : I,
-    LocIsoOnBase (pullback.fst f f ≫ f)
-      ((Scheme.Modules.pullback
-          (pullback.lift (pullback.fst f f) (pullback.snd f f ≫ ι b)
-            (by rw [Category.assoc, hι]; exact pullback.condition))).obj (mumfordBundle f L 𝓛))
-      ((Scheme.Modules.pullback
-          (pullback.lift (pullback.fst f f ≫ ι (star b)) (pullback.snd f f)
-            (by rw [Category.assoc, hι]; exact pullback.condition))).obj (mumfordBundle f L 𝓛))
+/-- Moving an endomorphism across the pairing applies its adjoint. -/
+def RosatiCompatible (𝓛 : A.Modules) {I : Type v} (ι : I → (A ⟶ A))
+    (hι : ∀ b, ι b ≫ f = f) (star : I → I) : Prop :=
+  let act (b : I) : SchemeHomOver f f := ⟨ι b, hι b⟩
+  let pair (x y : SchemeHomOver (prodStr f f) f) :=
+    (Scheme.Modules.pullback (prodPairPt x y).val).obj (mumfordBundle f L 𝓛)
+  ∀ b, LocIsoOnBase (prodStr f f)
+    (pair prodFst (NeronModelInfra.schemeHomOverComp prodSnd (act b)))
+    (pair (NeronModelInfra.schemeHomOverComp prodFst (act (star b))) prodSnd)
 
 end AlgebraicGeometry.Polarisation
 

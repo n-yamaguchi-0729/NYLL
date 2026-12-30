@@ -1,17 +1,12 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelEffCartierDiv_exists_polarisation_pair_of_block.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+import StacksFrontier.AlgebraicGeometry.Picard.HilbertFunctorFpqcGluing
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
@@ -38,294 +33,75 @@ public import Nyll.AlgebraicCurves.RelativeDivisors.Support.SupportedInOfPoint
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealPullbackInvModuleIso
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealComapOpenImmersion
 public import Nyll.SchemeTheory.Sheaves.IdealSheafComap
+public import Nyll.AlgebraicCurves.RelativeDivisors.BaseChange.ChangeBaseSubscheme
+public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveFiniteMapDataBaseChange
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.HomInvertibleKerCompEqIdMemOpens
 
-/-!
-# Rel Eff Cartier Div exists polarisation pair of block
--/
+/-! # Polarisation by a marked point and an étale multisection -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.RelativeDivisors.Proofs.RelEffCartierDiv_exists_polarisation_pair_of_block
-open _root_.PresheafOfModules.PullbackMonoidal in
-attribute [-instance]
-  pullback_monoidal
-  isIso_δ
-  PresheafOfModules.pushforward_laxMonoidal
-  isIso_η
-  PresheafOfModules.free_monoidal
-  PresheafOfModules.restrictScalars_laxMonoidal
-  isIso_δ_gS
-  PresheafOfModules.pullback_oplaxMonoidal
-  instPreservesColimitsOfSizeCompOppositeCommRingCatRingCatForget₂RingHomCarrierCarrierPb
-  PresheafOfModules.pullback_monoidal'
-  AlgebraicGeometry.Scheme.Modules.preservesBinaryProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback_monoidal
-  AlgebraicGeometry.Scheme.Modules.sheafify_isLocalization'
-  AlgebraicGeometry.Scheme.Modules.preservesTerminal_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback₀_monoidal
-  AlgebraicGeometry.Scheme.Modules.preservesFiniteProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.sheafifyPullback_lifting
-attribute [-simp] PresheafOfModules.freeεIso_hom_app PresheafOfModules.freeμIso_hom_app
+open CategoryTheory CategoryTheory.Limits NeronModelInfra
 
 universe u
 
+namespace AlgebraicGeometry.RelEffCartierDiv
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.NeronModelInfra
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry.SmoothProperCurve
-open _root_.TensorProduct
+open SmoothProperCurve RelPicard
 
-
-noncomputable section
-
-namespace AlgebraicGeometry
-
-export _root_.AlgebraicGeometry (Scheme.Hom.ker_comp_of_isIso SmoothOfRelativeDimension
-  pullbackSpecIso_inv_fst' Scheme.IdealSheafData.comap_comp Scheme.Modules.pullback
-  IsClosedImmersion.of_comp Scheme.Hom Spec Spec.map Scheme pullbackSpecIso
-  pullbackRestrictIsoRestrict_inv_fst_assoc Scheme.IdealSheafData.comap_top
-  Scheme.IdealSheafData.ker_fst_of_isClosedImmersion Scheme.Hom.comp_base IsClosedImmersion
-  IsSeparated smoothOfRelativeDimension_isStableUnderBaseChange pullbackSpecIso_inv_snd_assoc Etale
-  Scheme.Modules pullbackRestrictIsoRestrict Scheme.Hom.comp_apply Scheme.IdealSheafData
-  RelPicard.rigSection RelEffCartierDiv mapOnProdOver mapOnProdOver_fst mapOnProdOver_fst_assoc
-  RelEffCartierDiv.empty RelEffCartierDiv.empty_I RelEffCartierDiv.ofPoint RelPicard.sectionIdeal
-  RelEffCartierDiv.exists_I_eq_ker_lift_and_supportedIn_of_finite_etale
-  RelEffCartierDiv.exists_supportedIn_I_eq_mul_of_supportedIn
-  RelEffCartierDiv.isInvertible_I_of_supportedIn
-  RelEffCartierDiv.nonempty_pullback_lineBundle_pullbackAlong_iso_of_supportedIn
-  RelEffCartierDiv.supportedIn_ofPoint Scheme.IdealSheafData.comap_mul)
-
-namespace RelPicard
-
-export _root_.AlgebraicGeometry.RelPicard (baseChangeSnd rigSection sectionIdeal)
-
-namespace N12
-
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.AlgebraicGeometry
-
-
-theorem smoothOfRelativeDimension_one_preimage_ι_comp_snd {R : Type u} [CommRing R] {C : Scheme.{u}}
-    (c : C ⟶ Spec (CommRingCat.of R)) (U : C.Opens) [SmoothOfRelativeDimension 1 (U.ι ≫ c)]
-    {Y : Scheme.{u}} (s : Y ⟶ Spec (CommRingCat.of R)) :
-    SmoothOfRelativeDimension 1 ((pullback.fst c s ⁻¹ᵁ U).ι ≫ pullback.snd c s) := by
-  have h : (pullback.fst c s ⁻¹ᵁ U).ι ≫ pullback.snd c s =
-      (pullbackRestrictIsoRestrict (pullback.fst c s) U).inv ≫ (pullbackSymmetry (pullback.fst c s)
-        U.ι).hom ≫
-        (pullbackRightPullbackFstIso c s U.ι).hom ≫ pullback.snd (U.ι ≫ c) s := by
-    rw [pullbackRightPullbackFstIso_hom_snd, pullbackSymmetry_hom_comp_snd_assoc,
-      pullbackRestrictIsoRestrict_inv_fst_assoc]
-  have hs : SmoothOfRelativeDimension 1 (pullback.snd (U.ι ≫ c) s) :=
-    _root_.AlgebraicGeometry.SmoothOfRelativeDimension.pullback_snd 1 (U.ι ≫ c) s
-  rw [h, ← Category.assoc, ← Category.assoc]
-  exact inferInstanceAs (SmoothOfRelativeDimension (0 + 1)
-    ((((pullbackRestrictIsoRestrict (pullback.fst c s) U).inv ≫
-      (pullbackSymmetry (pullback.fst c s) U.ι).hom) ≫
-      (pullbackRightPullbackFstIso c s U.ι).hom) ≫ pullback.snd (U.ι ≫ c) s))
-
-/-- Transport of a relative effective Cartier divisor along an equality of degrees. -/
-def castDeg {𝒞 S : Scheme.{u}} {f : 𝒞 ⟶ S} {T : Scheme.{u}} {g : T ⟶ S} {r s : ℕ} (h : r = s)
-    (D : RelEffCartierDiv f r g) : RelEffCartierDiv f s g :=
-  ⟨D.I, D.isFinite, D.flat, D.locallyOfFinitePresentation, fun t => (D.finrank_eq t).trans h⟩
-
-@[scoped simp] theorem castDeg_I {𝒞 S : Scheme.{u}} {f : 𝒞 ⟶ S} {T : Scheme.{u}} {g : T ⟶ S} {r s :
-  ℕ} (h : r = s)
-    (D : RelEffCartierDiv f r g) : (castDeg h D).I = D.I := rfl
-
-theorem castDeg_supportedIn {𝒞 S : Scheme.{u}} {f : 𝒞 ⟶ S} {T : Scheme.{u}} {g : T ⟶ S} {r s : ℕ}
-  (h : r = s)
-    (D : RelEffCartierDiv f r g) {U : 𝒞.Opens} (hD : D.SupportedIn U) : (castDeg h D).SupportedIn U
-      := hD
-
-theorem range_subset_preimage_of_comp_eq {X C T Y : Scheme.{u}} (s : T ⟶ X) (p : X ⟶ C) (y : T ⟶ Y)
-  (z : Y ⟶ C)
-    (h : s ≫ p = y ≫ z) (U : C.Opens) (hzU : Set.range z.base ⊆ (U : Set C)) :
-    Set.range s.base ⊆ ((p ⁻¹ᵁ U : X.Opens) : Set X) := by
-  rintro _ ⟨t, rfl⟩
-  change p.base (s.base t) ∈ U
-  have e := congrArg (fun k : T ⟶ C => k.base t) h
-  simp only [Scheme.Hom.comp_base, TopCat.comp_app] at e
-  rw [e]
-  exact hzU ⟨_, rfl⟩
-
-theorem exists_I_eq_pow_and_supportedIn {𝒳 S : Scheme.{u}} {f : 𝒳 ⟶ S} [IsSeparated f] (U : 𝒳.Opens)
-    [SmoothOfRelativeDimension 1 (U.ι ≫ f)] {e : ℕ} {T : Scheme.{u}} {g : T ⟶ S}
-    (D : RelEffCartierDiv f e g) (hD : D.SupportedIn U) :
-    ∀ n : ℕ, ∃ F : RelEffCartierDiv f (n * e) g, F.I = D.I ^ n ∧ F.SupportedIn U
-  | 0 => ⟨castDeg (by simp only [Nat.zero_mul]) (RelEffCartierDiv.empty f g), by
-      rw [castDeg_I, RelEffCartierDiv.empty_I, pow_zero]; rfl, by
-      intro x hx
-      rw [castDeg_I, RelEffCartierDiv.empty_I, Scheme.IdealSheafData.support_top] at hx
-      exact False.elim hx⟩
-  | n + 1 => by
-      obtain ⟨F, hFI, hFU⟩ := exists_I_eq_pow_and_supportedIn U D hD n
-      obtain ⟨G, hGI, hGU⟩ := RelEffCartierDiv.exists_supportedIn_I_eq_mul_of_supportedIn U F D hFU
-        hD
-      exact ⟨castDeg
-        (by ring) G, by rw [castDeg_I, hGI, hFI, pow_succ], castDeg_supportedIn _ _ hGU⟩
-
-theorem exists_sectionIdeal_pow_mul_pow {R : Type u} [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec
-  (CommRingCat.of R))
-    [IsSeparated c] (U : C.Opens) [SmoothOfRelativeDimension 1 (U.ι ≫ c)]
-    (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c) (hεU : Set.range ε.1.base ⊆ (U : Set C))
-    {d : ℕ} (Z : RelEffCartierDiv c d (𝟙 (Spec (CommRingCat.of R)))) (hZU : Z.SupportedIn U) (r r'
-      : ℕ) :
-    ∃ E : RelEffCartierDiv c (r + r' * d) (𝟙 (Spec (CommRingCat.of R))),
-      E.SupportedIn U ∧ E.I = (sectionIdeal c ε (𝟙 (Spec (CommRingCat.of R)))) ^ r * Z.I ^ r' := by
-  have h1 : (𝟙 (Spec (CommRingCat.of R)) ≫ ε.1) ≫ c = 𝟙 (Spec (CommRingCat.of R)) := by
-    rw [Category.assoc, ε.2, Category.comp_id]
-  let Dε : RelEffCartierDiv c 1 (𝟙 (Spec (CommRingCat.of R))) := RelEffCartierDiv.ofPoint c (𝟙 _ ≫
-    ε.1) h1
-  have hDεI : Dε.I = sectionIdeal c ε (𝟙 (Spec (CommRingCat.of R))) := rfl
-  have hDεU : Dε.SupportedIn U := by
-    refine RelEffCartierDiv.supportedIn_ofPoint (𝟙 _ ≫ ε.1) h1 U fun t => ?_
-    rw [Scheme.Hom.comp_apply]
-    exact hεU ⟨_, rfl⟩
-  obtain ⟨F, hFI, hFU⟩ := exists_I_eq_pow_and_supportedIn U Dε hDεU r
-  obtain ⟨G, hGI, hGU⟩ := exists_I_eq_pow_and_supportedIn U Z hZU r'
-  obtain ⟨E, hEI, hEU⟩ := RelEffCartierDiv.exists_supportedIn_I_eq_mul_of_supportedIn U F G hFU hGU
-  exact ⟨castDeg (by ring) E, castDeg_supportedIn _ _ hEU, by rw [castDeg_I, hEI, hFI, hGI, hDεI]⟩
-
-theorem comap_pow {X Y : Scheme.{u}} (φ : Y ⟶ X) (I : X.IdealSheafData) (n : ℕ) :
-    (I ^ n).comap φ = (I.comap φ) ^ n := by
+private theorem multiple {C S T : Scheme.{u}} {f : C ⟶ S} [IsSeparated f]
+    (U : C.Opens) [SmoothOfRelativeDimension 1 (U.ι ≫ f)]
+    {t : T ⟶ S} {d : ℕ} (D : RelEffCartierDiv f d t) (inside : D.SupportedIn U) (n : ℕ) :
+    ∃ E : RelEffCartierDiv f (n * d) t, E.SupportedIn U ∧ E.I = D.I ^ n := by
   induction n with
-  | zero => simp only [pow_zero, Scheme.IdealSheafData.one_eq_top,
-      Scheme.IdealSheafData.comap_top]
-  | succ n ih => rw [pow_succ, pow_succ, Scheme.IdealSheafData.comap_mul, ih]
+  | zero =>
+    rw [Nat.zero_mul, pow_zero, Scheme.IdealSheafData.one_eq_top]
+    refine ⟨empty f t, ?_, empty_I f t⟩
+    intro z hz
+    rw [empty_I, Scheme.IdealSheafData.support_top] at hz
+    exact False.elim hz
+  | succ n ih =>
+    obtain ⟨E, loc, eq⟩ := ih
+    rw [Nat.succ_mul, pow_succ, ← eq]
+    obtain ⟨G, prod, supported⟩ := exists_supportedIn_I_eq_mul_of_supportedIn U E D loc inside
+    exact ⟨G, supported, prod⟩
 
-section Compat
+private theorem identityKernel {C B S : Scheme.{u}} {c : C ⟶ S}
+    (a : B ⟶ pullback c (𝟙 S)) (z : B ⟶ C) [IsClosedImmersion z]
+    (h : a ≫ pullback.fst c (𝟙 S) = z) :
+    a.ker = z.ker.comap (pullback.fst c (𝟙 S)) := by
+  have sq : IsPullback a (𝟙 B) (pullback.fst c (𝟙 S)) z :=
+    IsPullback.of_vert_isIso ⟨h.trans (Category.id_comp z).symm⟩
+  exact Stacks.Hilbert.ker_of_isPullback sq
 
-variable {R : Type u} [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R))
-  (A : Type u) [CommRing A] [Algebra R A]
+private theorem sectionKernel {R : Type u} [CommRing R] {C : Scheme.{u}}
+    (c : C ⟶ Spec (.of R)) [IsSeparated c] (ε : SchemeHomOver (𝟙 _) c) :
+    sectionIdeal c ε (𝟙 _) = ε.val.ker.comap (pullback.fst c (𝟙 _)) := by
+  have : IsClosedImmersion (ε.val ≫ c) := by rw [ε.property]; infer_instance
+  have : IsClosedImmersion ε.val := IsClosedImmersion.of_comp _ c
+  apply identityKernel (rigSection c (𝟙 _) ε) ε.val
+  rw [rigSection, pullback.lift_fst, Category.id_comp]
 
-/-- The morphism between the pullbacks induced by change of the base ring. -/
-def gMap : pullback (baseChange R c A) (𝟙 (Spec (CommRingCat.of A))) ⟶ pullback c (𝟙 (Spec
-  (CommRingCat.of R))) :=
-  pullback.map (baseChange R c A) (𝟙 _) c (𝟙 _) (pullback.fst c (specMap R A)) (specMap R A)
-    (specMap R A)
-    (pullback.condition).symm (by simp only [Category.id_comp, Category.comp_id])
-@[reassoc (attr := simp)]
-theorem gMap_fst : gMap c A ≫ pullback.fst c (𝟙 _) =
-    pullback.fst (baseChange R c A) (𝟙 _) ≫ pullback.fst c (specMap R A) :=
-  pullback.lift_fst _ _ _
+private theorem familyIdeal {C S T : Scheme.{u}} {c : C ⟶ S} {n : ℕ}
+    (E : RelEffCartierDiv c n (𝟙 S)) (J : C.IdealSheafData)
+    (eq : E.I = J.comap (pullback.fst c (𝟙 S))) (t : T ⟶ S) {u : T ⟶ S} (h : t ≫ 𝟙 S = u) :
+    (E.pullbackAlong t h).I = J.comap (pullback.fst c u) := by
+  change E.I.comap (mapOnProdOver c t h) = _
+  rw [eq, ← Scheme.IdealSheafData.comap_comp, mapOnProdOver_fst]
 
-theorem snd_eq_fst_comp (c : C ⟶ Spec (CommRingCat.of R)) :
-    pullback.snd c (𝟙 (Spec (CommRingCat.of R))) = pullback.fst c (𝟙 _) ≫ c := by
-  rw [pullback.condition, Category.comp_id]
+private theorem extendedIdeal {C S T : Scheme.{u}} {c : C ⟶ S} {n : ℕ}
+    (E : RelEffCartierDiv c n (𝟙 S)) (J : C.IdealSheafData)
+    (eq : E.I = J.comap (pullback.fst c (𝟙 S))) (s : T ⟶ S) :
+    (changeBaseOfIdentity s E).I =
+      (J.comap (pullback.fst c s)).comap (pullback.fst (pullback.snd c s) (𝟙 T)) := by
+  rw [changeBaseOfIdentity, changeBaseEquiv_symm_ideal, familyIdeal E J eq,
+    ← Scheme.IdealSheafData.comap_comp, ← Scheme.IdealSheafData.comap_comp,
+    pullbackLeftPullbackSndIso_hom_fst]
 
-scoped instance isClosedImmersion_rigSection {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
-  [IsSeparated c]
-    (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c) : IsClosedImmersion (rigSection c t ε) := by
-  have : IsSeparated (pullback.snd c t) :=
-    inferInstanceAs (_root_.AlgebraicGeometry.IsSeparated (pullback.snd c t))
-  have : IsClosedImmersion (rigSection c t ε ≫ pullback.snd c t) := by
-    rw [RelPicard.rigSection, pullback.lift_snd]; infer_instance
-  exact IsClosedImmersion.of_comp (rigSection c t ε) (pullback.snd c t)
-
-theorem comap_gMap_sectionIdeal [IsSeparated c] (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c)
-  :
-    (sectionIdeal c ε (𝟙 _)).comap (gMap c A) =
-      sectionIdeal (baseChange R c A) (sectionBaseChange A ε) (𝟙 _) := by
-  have : IsSeparated (baseChange R c A) :=
-    inferInstanceAs (_root_.AlgebraicGeometry.IsSeparated (pullback.snd c (specMap R A)))
-  have s : IsPullback ((sectionBaseChange A ε).1 ≫ baseChange R c A) (specMap R A) (specMap R A)
-    (ε.1 ≫ c) := by
-    rw [(sectionBaseChange A ε).2, ε.2]
-    exact IsPullback.of_horiz_isIso ⟨by simp only [Category.id_comp, Category.comp_id]⟩
-  have t : IsPullback (baseChange R c A) (pullback.fst c (specMap R A)) (specMap R A) c :=
-    (IsPullback.of_hasPullback c (specMap R A)).flip
-  have sq0 : IsPullback (sectionBaseChange A ε).1 (specMap R A) (pullback.fst c (specMap R A)) ε.1
-    :=
-    IsPullback.of_right s (sectionBaseChange_coe_fst A ε) t
-  have sq1 : IsPullback (rigSection (baseChange R c A) (𝟙 _) (sectionBaseChange A ε)) (specMap R A)
-      (gMap c A) (rigSection c (𝟙 _) ε) := by
-    refine sq0.of_iso (Iso.refl _) (asIso (pullback.fst (baseChange R c A) (𝟙 _))).symm (Iso.refl _)
-      (asIso (pullback.fst c (𝟙 _))).symm ?_ ?_ ?_ ?_
-    · rw [Iso.refl_hom, Category.id_comp, Iso.symm_hom, asIso_inv, IsIso.comp_inv_eq,
-        RelPicard.rigSection,
-        pullback.lift_fst, Category.id_comp]
-    · simp only [Iso.refl_hom, Category.id_comp, Category.comp_id]
-    · rw [Iso.symm_hom, asIso_inv, Iso.symm_hom, asIso_inv, IsIso.eq_inv_comp, ← Category.assoc,
-        IsIso.comp_inv_eq, gMap_fst]
-    · rw [Iso.refl_hom, Category.id_comp, Iso.symm_hom, asIso_inv, IsIso.comp_inv_eq,
-        RelPicard.rigSection,
-        pullback.lift_fst, Category.id_comp]
-  rw [RelPicard.sectionIdeal, RelPicard.sectionIdeal, ←
-    Scheme.IdealSheafData.ker_fst_of_isClosedImmersion,
-    ← sq1.isoPullback_hom_fst, Scheme.Hom.ker_comp_of_isIso]
-
-theorem ker_lift_eq_comap_gMap_ker_lift {B₀ AB : Type u} [CommRing B₀] [CommRing AB] [Algebra R B₀]
-  [Algebra A AB]
-    (z₀ : Spec (CommRingCat.of B₀) ⟶ C) [IsClosedImmersion z₀] (hz₀ : z₀ ≫ c = Spec.map
-      (CommRingCat.ofHom (algebraMap R B₀)))
-    (e : Spec (CommRingCat.of AB) ≅ pullback z₀ (pullback.fst c (specMap R A)))
-    (x : Spec (CommRingCat.of AB) ⟶ pullback c (specMap R A)) (hxe : x = e.hom ≫ pullback.snd z₀
-      (pullback.fst c (specMap R A)))
-    (hx_snd : x ≫ baseChange R c A = Spec.map (CommRingCat.ofHom (algebraMap A AB))) :
-    (pullback.lift (f := baseChange R c A) (g := 𝟙 (Spec (CommRingCat.of A))) x
-        (Spec.map (CommRingCat.ofHom (algebraMap A AB)))
-          (by rw [Category.comp_id]; exact hx_snd)).ker =
-      (pullback.lift (f := c) (g := 𝟙 (Spec (CommRingCat.of R))) z₀
-        (Spec.map (CommRingCat.ofHom (algebraMap R B₀)))
-          (by rw [Category.comp_id]; exact hz₀)).ker.comap (gMap c A) := by
-  set zA := pullback.lift (f := baseChange R c A) (g := 𝟙 (Spec (CommRingCat.of A))) x
-    (Spec.map (CommRingCat.ofHom (algebraMap A AB))) (by rw [Category.comp_id]; exact hx_snd)
-  set w₀ := pullback.lift (f := c) (g := 𝟙 (Spec (CommRingCat.of R))) z₀
-    (Spec.map (CommRingCat.ofHom (algebraMap R B₀))) (by rw [Category.comp_id]; exact hz₀)
-  have : IsClosedImmersion w₀ := by
-    rw [← MorphismProperty.cancel_right_of_respectsIso @IsClosedImmersion w₀ (pullback.fst c (𝟙
-      _)), pullback.lift_fst]
-    infer_instance
-  have sq0 : IsPullback x (e.hom ≫ pullback.fst z₀ (pullback.fst c (specMap R A))) (pullback.fst c
-    (specMap R A)) z₀ := by
-    refine (IsPullback.of_hasPullback z₀ (pullback.fst c (specMap R A))).flip.of_iso e.symm
-      (Iso.refl _) (Iso.refl _)
-      (Iso.refl _) ?_ ?_ (by simp only [Iso.refl_hom, Category.id_comp, Category.comp_id])
-        (by simp only [Iso.refl_hom, Category.id_comp, Category.comp_id])
-    · rw [hxe]
-      simp only [Iso.symm_hom, Iso.refl_hom, Iso.inv_hom_id_assoc, Category.comp_id]
-    · simp only [Iso.symm_hom, Iso.refl_hom, Iso.inv_hom_id_assoc, Category.comp_id]
-  have sq1 : IsPullback zA (e.hom ≫ pullback.fst z₀ (pullback.fst c (specMap R A))) (gMap c A) w₀
-    := by
-    refine sq0.of_iso (Iso.refl _) (asIso (pullback.fst (baseChange R c A) (𝟙 _))).symm (Iso.refl _)
-      (asIso (pullback.fst c (𝟙 _))).symm ?_ ?_ ?_ ?_
-    · rw [Iso.refl_hom, Category.id_comp, Iso.symm_hom, asIso_inv, IsIso.comp_inv_eq,
-        pullback.lift_fst]
-    · simp only [Iso.refl_hom, Category.id_comp, Category.comp_id]
-    · rw [Iso.symm_hom, asIso_inv, Iso.symm_hom, asIso_inv, IsIso.eq_inv_comp, ← Category.assoc,
-        IsIso.comp_inv_eq, gMap_fst]
-    · rw [Iso.refl_hom, Category.id_comp, Iso.symm_hom, asIso_inv, IsIso.comp_inv_eq,
-        pullback.lift_fst]
-  rw [← Scheme.IdealSheafData.ker_fst_of_isClosedImmersion, ← sq1.isoPullback_hom_fst,
-    Scheme.Hom.ker_comp_of_isIso]
-
-end Compat
-
-end AlgebraicGeometry.RelPicard.N12
-
-attribute [local simp] AlgebraicGeometry.RelPicard.N12.castDeg_I
-attribute [local instance] AlgebraicGeometry.RelPicard.N12.isClosedImmersion_rigSection
-
-
-
-
-end
-
-attribute [local simp] AlgebraicGeometry.RelPicard.N12.castDeg_I
-attribute [local instance] AlgebraicGeometry.RelPicard.N12.isClosedImmersion_rigSection
-
-
-open AlgebraicGeometry.RelPicard.N12 in
-theorem _root_.AlgebraicGeometry.RelEffCartierDiv.exists_polarisation_pair_of_block
+theorem exists_polarisation_pair_of_block
     (R : Type u) [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R)) [IsSeparated c]
     (U : C.Opens) [SmoothOfRelativeDimension 1 (U.ι ≫ c)]
-    (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c) (hεU : Set.range ε.1.base ⊆ (U : Set C))
+    (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c) (hεU : Set.range ε.val.base ⊆ (U : Set C))
     (A : Type u) [CommRing A] [Algebra R A] [Module.Finite R A] [Module.FaithfullyFlat R A]
     (B₀ : Type u) [CommRing B₀] [Algebra R B₀] [Module.Finite R B₀] [Algebra.Etale R B₀]
     (d : ℕ) (φ₀ : TensorProduct R A B₀ ≃ₐ[A] (Fin d → A))
@@ -365,155 +141,103 @@ theorem _root_.AlgebraicGeometry.RelEffCartierDiv.exists_polarisation_pair_of_bl
         Nonempty ((Scheme.Modules.pullback φ.hom).obj
             (E.pullbackAlong (sΩ ≫ specMap R A) (Category.comp_id _)).lineBundle ≅
           (E'.pullbackAlong sΩ (Category.comp_id sΩ)).lineBundle)) := by
-  have : IsSeparated (baseChange R c A) :=
-    inferInstanceAs (_root_.AlgebraicGeometry.IsSeparated (pullback.snd c (specMap R A)))
-  have : SmoothOfRelativeDimension 1 ((pullback.fst c (specMap R A) ⁻¹ᵁ U).ι ≫ baseChange R c A) :=
-    smoothOfRelativeDimension_one_preimage_ι_comp_snd c U (specMap R A)
-  let i2 : pullback (specMap R A) (z₀ ≫ c) ≅
-      pullback (Spec.map (CommRingCat.ofHom (algebraMap R A))) (Spec.map (CommRingCat.ofHom
-        (algebraMap R B₀))) :=
-    pullback.congrHom rfl hz₀
-  let e : Spec (CommRingCat.of (TensorProduct R A B₀)) ≅ pullback z₀ (pullback.fst c (specMap R A))
-    :=
-    (pullbackSpecIso R A B₀).symm ≪≫ i2.symm ≪≫ (pullbackSymmetry (z₀ ≫ c) (specMap R A)).symm ≪≫
-      (pullbackRightPullbackFstIso c (specMap R A) z₀).symm
-  let x : Spec (CommRingCat.of (TensorProduct R A B₀)) ⟶ pullback c (specMap R A) :=
-    e.hom ≫ pullback.snd z₀ (pullback.fst c (specMap R A))
-  have hxe : x = e.hom ≫ pullback.snd z₀ (pullback.fst c (specMap R A)) := rfl
-  have : IsClosedImmersion (pullback.snd z₀ (pullback.fst c (specMap R A))) :=
-    inferInstanceAs (_root_.AlgebraicGeometry.IsClosedImmersion
-      (pullback.snd z₀ (pullback.fst c (specMap R A))))
-  have hxci : IsClosedImmersion x := inferInstance
-  have hx_fst : x ≫ pullback.fst c (specMap R A) =
-      Spec.map (CommRingCat.ofHom (Algebra.TensorProduct.includeRight (R := R) (A := A) (B :=
-        B₀)).toRingHom) ≫ z₀ := by
-    simp only [x, e, i2, Iso.trans_hom, Iso.symm_hom, Category.assoc]
-    rw [← pullback.condition, pullbackRightPullbackFstIso_inv_fst_assoc,
-      pullbackSymmetry_inv_comp_fst_assoc,
-      pullback.congrHom_inv, pullback.lift_snd_assoc, Category.comp_id,
-        pullbackSpecIso_inv_snd_assoc]
-    rfl
-  have hx_snd : x ≫ baseChange R c A = Spec.map (CommRingCat.ofHom (algebraMap A (TensorProduct R A
-    B₀))) := by
-    simp only [x, e, i2, Iso.trans_hom, Iso.symm_hom, Category.assoc]
-    rw [show baseChange R c A = pullback.snd c (specMap R A) from rfl,
-      pullbackRightPullbackFstIso_inv_snd_snd,
-      pullbackSymmetry_inv_comp_snd, pullback.congrHom_inv, pullback.lift_fst, Category.comp_id,
-      pullbackSpecIso_inv_fst']
-  let zA : Spec (CommRingCat.of (TensorProduct R A B₀)) ⟶ pullback (baseChange R c A) (𝟙 (Spec
-    (CommRingCat.of A))) :=
-    pullback.lift x (Spec.map (CommRingCat.ofHom (algebraMap A (TensorProduct R A B₀))))
-      (by rw [Category.comp_id]; exact hx_snd)
-  have hzA_fst : zA ≫ pullback.fst (baseChange R c A) (𝟙 (Spec (CommRingCat.of A))) = x :=
-    pullback.lift_fst _ _ _
-  have hzAci : IsClosedImmersion zA := by
-    rw [← MorphismProperty.cancel_right_of_respectsIso @IsClosedImmersion zA
-      (pullback.fst (baseChange R c A) (𝟙 (Spec (CommRingCat.of A)))), hzA_fst]
-    exact hxci
-  have hzA1 : zA ≫ pullback.fst (baseChange R c A) (𝟙 (Spec (CommRingCat.of A))) ≫ pullback.fst c
-    (specMap R A) =
-      Spec.map (CommRingCat.ofHom (Algebra.TensorProduct.includeRight (R := R) (A := A) (B :=
-        B₀)).toRingHom) ≫ z₀ := by
-    rw [← Category.assoc, hzA_fst, hx_fst]
-  have hzA2 : zA ≫ pullback.snd (baseChange R c A) (𝟙 (Spec (CommRingCat.of A))) =
-      Spec.map (CommRingCat.ofHom (algebraMap A (TensorProduct R A B₀))) := pullback.lift_snd _ _ _
-  obtain ⟨Zblk, hZI, hZU⟩ := RelEffCartierDiv.exists_I_eq_ker_lift_and_supportedIn_of_finite_etale
+  subst ρ
+  let s := specMap R A
+  let F := pullback.fst c s
+  let p := baseChange R c A
+  let V := F ⁻¹ᵁ U
+  have : IsSeparated p := inferInstanceAs (IsSeparated (pullback.snd c s))
+  have : SmoothOfRelativeDimension 1 (V.ι ≫ p) := by
+    have := smoothOfRelativeDimension_isStableUnderBaseChange 1
+    exact MorphismProperty.IsStableUnderBaseChange.of_isPullback
+      (P := fun {X Y : Scheme.{u}} (a : X ⟶ Y) => SmoothOfRelativeDimension 1 a)
+      ((isPullback_morphismRestrict F U).paste_vert (IsPullback.of_hasPullback c s)) inferInstance
+  let u := Spec.map (CommRingCat.ofHom (algebraMap A (TensorProduct R A B₀)))
+  let v := Spec.map (CommRingCat.ofHom
+    (Algebra.TensorProduct.includeRight (R := R) (A := A) (B := B₀)).toRingHom)
+  have tensor : IsPullback v u (z₀ ≫ c) s := by
+    rw [hz₀]
+    have left := pullbackSpecIso_inv_fst' R A B₀
+    have right := pullbackSpecIso_inv_snd R A B₀
+    refine (IsPullback.of_iso_pullback ⟨?_⟩ (pullbackSpecIso R A B₀).symm left right).flip
+    rw [← left, ← right, Category.assoc, Category.assoc, pullback.condition]
+  let H := pullback.fst p (𝟙 _) ≫ F
+  let q := pullback.snd p (𝟙 _)
+  have space : IsPullback H q c s := by
+    have hv : pullback.fst p (𝟙 _) ≫ p = q :=
+      pullback.condition.trans (Category.comp_id _)
+    refine IsPullback.of_iso_pullback ⟨?_⟩ (asIso (pullback.fst p (𝟙 _))) rfl hv
+    unfold H
+    rw [Category.assoc, show F ≫ c = p ≫ s from pullback.condition, ← Category.assoc, hv]
+  have comm : (v ≫ z₀) ≫ c = u ≫ s := (Category.assoc _ _ _).trans tensor.w
+  let z := space.lift (v ≫ z₀) u comm
+  have zH : z ≫ H = v ≫ z₀ := space.lift_fst _ _ _
+  have zq : z ≫ q = u := space.lift_snd _ _ _
+  have cart : IsPullback z v H z₀ := by
+    refine (IsPullback.of_bot ?_ zH.symm space).flip
+    rw [zq]
+    exact tensor
+  have : IsClosedImmersion z :=
+    MorphismProperty.of_isPullback (P := @IsClosedImmersion) cart.flip inferInstance
+  obtain ⟨B, block, hB⟩ := exists_I_eq_ker_lift_and_supportedIn_of_finite_etale
     R c U A B₀ d φ₀ z₀ hz₀ hz₀U
-  obtain ⟨E₀, hE₀U, hE₀I⟩ := exists_sectionIdeal_pow_mul_pow c U ε hεU Zblk hZU r r'
-  have hεAU : Set.range (sectionBaseChange A ε).1.base ⊆
-      ((pullback.fst c (specMap R A) ⁻¹ᵁ U : (pullback c (specMap R A)).Opens) : Set ↥(pullback c
-        (specMap R A))) :=
-    range_subset_preimage_of_comp_eq _ _ _ _ (sectionBaseChange_coe_fst A ε) U hεU
-  have hxU : Set.range x.base ⊆
-      ((pullback.fst c (specMap R A) ⁻¹ᵁ U : (pullback c (specMap R A)).Opens) : Set ↥(pullback c
-        (specMap R A))) :=
-    range_subset_preimage_of_comp_eq _ _ _ _ hx_fst U hz₀U
-  obtain ⟨Zblk', hZ'I, hZ'U⟩ :=
-    RelEffCartierDiv.exists_I_eq_ker_lift_and_supportedIn_of_finite_etale
-    A (baseChange R c A) (pullback.fst c (specMap R A) ⁻¹ᵁ U) A (TensorProduct R A B₀) d
-    ((Algebra.TensorProduct.lid A (TensorProduct R A B₀)).trans φ₀) x hx_snd hxU
-  have hZ'I' : Zblk'.I = zA.ker := hZ'I
-  obtain ⟨E₀', hE₀'U, hE₀'I⟩ := exists_sectionIdeal_pow_mul_pow (baseChange R c A) (pullback.fst c
-    (specMap R A) ⁻¹ᵁ U)
-    (sectionBaseChange A ε) hεAU Zblk' hZ'U r r'
-  refine ⟨zA, hzAci, hzA1, hzA2, castDeg hρ.symm E₀, castDeg hρ.symm E₀', castDeg_supportedIn _ _
-    hE₀U,
-    castDeg_supportedIn _ _ hE₀'U, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [castDeg_I, hE₀I, hZI]
-  · rw [castDeg_I, hE₀'I, hZ'I']
+  let a := 𝟙 (Spec (.of R)) ≫ ε.val
+  have ha : a ≫ c = 𝟙 _ := by unfold a; rw [Category.id_comp, ε.property]
+  have loc := supportedIn_ofPoint a ha U (fun b => hεU ⟨(𝟙 (Spec (.of R))) b, rfl⟩)
+  have multiplicity := multiple U _ loc r
+  rw [Nat.mul_one] at multiplicity
+  obtain ⟨P, hP, marked⟩ := multiplicity
+  obtain ⟨Q, hQ, power⟩ := multiple U B hB r'
+  obtain ⟨E, prod, inside⟩ := exists_supportedIn_I_eq_mul_of_supportedIn U P Q hP hQ
+  have formula : E.I = sectionIdeal c ε (𝟙 _) ^ r * B.I ^ r' := by
+    exact prod.trans (congrArg₂ (· * ·) marked power)
+  let J := ε.val.ker ^ r * z₀.ker ^ r'
+  have blockIdeal : B.I = z₀.ker.comap (pullback.fst c (𝟙 _)) := by
+    rw [block]
+    apply identityKernel
+    exact pullback.lift_fst _ _ _
+  have source : E.I = J.comap (pullback.fst c (𝟙 _)) := by
+    rw [formula, sectionKernel, blockIdeal]
+    unfold J
+    rw [Stacks.IdealSheaf.comap_mul, Stacks.IdealSheaf.comap_pow, Stacks.IdealSheaf.comap_pow]
+  let E' := changeBaseOfIdentity s E
+  have target : E'.I = (J.comap F).comap (pullback.fst p (𝟙 _)) := extendedIdeal E J source s
+  have inside' : E'.SupportedIn V := by
+    intro b hb
+    rw [target, Scheme.IdealSheafData.support_comap, Scheme.IdealSheafData.support_comap] at hb
+    obtain ⟨y, hy⟩ := (pullback.fst c (𝟙 _)).surjective (F (pullback.fst p (𝟙 _) b))
+    have mem : y ∈ E.I.support := by
+      rw [source, Scheme.IdealSheafData.support_comap]
+      change pullback.fst c (𝟙 _) y ∈ J.support
+      rw [hy]
+      exact hb
+    change F (pullback.fst p (𝟙 _) b) ∈ U
+    rw [← hy]
+    exact inside mem
+  refine ⟨z, inferInstance, zH, zq, E, E', inside, inside', ?_, ?_, ?_, ?_, ?_⟩
+  · rw [formula, block]
+  · have : IsClosedImmersion (ε.val ≫ c) := by rw [ε.property]; infer_instance
+    have : IsClosedImmersion ε.val := IsClosedImmersion.of_comp _ c
+    have sec := Stacks.Hilbert.ker_of_isPullback
+      (isPullback_sectionBaseChange ε A)
+    have blk := Stacks.Hilbert.ker_of_isPullback cart
+    rw [target, ← Scheme.IdealSheafData.comap_comp]
+    unfold J
+    rw [Stacks.IdealSheaf.comap_mul,
+      Stacks.IdealSheaf.comap_pow, Stacks.IdealSheaf.comap_pow, sectionKernel, sec,
+      ← Scheme.IdealSheafData.comap_comp, blk]
   · intro T t
-    exact RelEffCartierDiv.isInvertible_I_of_supportedIn (pullback.fst c (specMap R A) ⁻¹ᵁ U) _
-      ((castDeg_supportedIn _ _ hE₀'U).pullbackAlong t _)
-  · intro T T' t t' ψ
-    exact RelEffCartierDiv.nonempty_pullback_lineBundle_pullbackAlong_iso_of_supportedIn A
-      (baseChange R c A)
-      (pullback.fst c (specMap R A) ⁻¹ᵁ U) (castDeg hρ.symm E₀') (castDeg_supportedIn _ _ hE₀'U) ψ
-  · have fibreCompat : ∀ (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (sΩ : Spec (CommRingCat.of Ω) ⟶
-      Spec (CommRingCat.of A))
-        (φ : pullback (baseChange R c A) sΩ ≅ pullback c (sΩ ≫ specMap R A)),
-        φ.hom ≫ pullback.fst c (sΩ ≫ specMap R A) =
-          pullback.fst (baseChange R c A) sΩ ≫ pullback.fst c (specMap R A) →
-        Nonempty ((Scheme.Modules.pullback φ.hom).obj
-            ((castDeg hρ.symm E₀).pullbackAlong (sΩ ≫ specMap R A) (Category.comp_id _)).lineBundle
-              ≅
-          ((castDeg hρ.symm E₀').pullbackAlong sΩ (Category.comp_id sΩ)).lineBundle) := by
-      intro Ω _ _ sΩ φ hφ
-      have hinv : ((castDeg hρ.symm E₀).pullbackAlong (sΩ ≫ specMap R A) (Category.comp_id
-        _)).I.IsInvertible :=
-        RelEffCartierDiv.isInvertible_I_of_supportedIn U _ ((castDeg_supportedIn _ _
-          hE₀U).pullbackAlong _ _)
-      obtain ⟨eT⟩ := hinv.nonempty_pullback_invModule_iso φ.hom (hinv.comap_of_isOpenImmersion
-        φ.hom)
-      have hE'g : E₀'.I = E₀.I.comap (gMap c A) := by
-        rw [hE₀'I, hZ'I', hE₀I, hZI, Scheme.IdealSheafData.comap_mul, comap_pow, comap_pow,
-          comap_gMap_sectionIdeal,
-          ker_lift_eq_comap_gMap_ker_lift c A z₀ hz₀ e x hxe hx_snd]
-      have hsq : φ.hom ≫ mapOnProdOver c (sΩ ≫ specMap R A) (Category.comp_id _) =
-          mapOnProdOver (baseChange R c A) sΩ (Category.comp_id sΩ) ≫ gMap c A := by
-        apply pullback.hom_ext
-        · rw [Category.assoc, mapOnProdOver_fst, hφ, Category.assoc, gMap_fst,
-            mapOnProdOver_fst_assoc]
-        · rw [snd_eq_fst_comp, ← Category.assoc, ← Category.assoc, Category.assoc φ.hom,
-            mapOnProdOver_fst, hφ,
-            Category.assoc (mapOnProdOver _ _ _), gMap_fst, mapOnProdOver_fst_assoc]
-      have key : ((castDeg hρ.symm E₀).pullbackAlong (sΩ ≫ specMap R A) (Category.comp_id
-        _)).I.comap φ.hom =
-          ((castDeg hρ.symm E₀').pullbackAlong sΩ (Category.comp_id sΩ)).I := by
-        change (E₀.I.comap (mapOnProdOver c (sΩ ≫ specMap R A) (Category.comp_id _))).comap φ.hom =
-          E₀'.I.comap (mapOnProdOver (baseChange R c A) sΩ (Category.comp_id sΩ))
-        rw [← Scheme.IdealSheafData.comap_comp, hsq, Scheme.IdealSheafData.comap_comp, hE'g]
-      exact ⟨eT ≪≫ eqToIso (by rw [key])⟩
-    exact fibreCompat
-end AlgebraicCurves.RelativeDivisors.Proofs.RelEffCartierDiv_exists_polarisation_pair_of_block
-end ProofImplementation
+    exact isInvertible_I_of_supportedIn V _ (inside'.pullbackAlong t (Category.comp_id t))
+  · exact fun _ _ _ _ ψ =>
+      nonempty_pullback_lineBundle_pullbackAlong_iso_of_supportedIn A p V E' inside' ψ
+  · intro Ω _ _ t e he
+    have inv := isInvertible_I_of_supportedIn U _
+      (inside.pullbackAlong (t ≫ s) (Category.comp_id _))
+    obtain ⟨iso⟩ := inv.nonempty_pullback_invModule_iso e.hom (inv.comap_of_isOpenImmersion e.hom)
+    refine ⟨iso ≪≫ eqToIso ?_⟩
+    change (((E.pullbackAlong (t ≫ s) (Category.comp_id _)).I.comap e.hom).invModule) =
+      (E'.pullbackAlong t (Category.comp_id t)).I.invModule
+    rw [familyIdeal E J source, familyIdeal E' _ target, ← Scheme.IdealSheafData.comap_comp,
+      ← Scheme.IdealSheafData.comap_comp, he]
 
-open _root_.PresheafOfModules.PullbackMonoidal in
-attribute [-instance]
-  AlgebraicGeometry.RelEffCartierDiv.isClosedImmersion_subschemeι_resProdMap
-  AlgebraicGeometry.RelEffCartierDiv.isOpenImmersion_resProdMap
-  pullback_monoidal
-  isIso_δ
-  PresheafOfModules.pushforward_laxMonoidal
-  isIso_η
-  PresheafOfModules.free_monoidal
-  PresheafOfModules.restrictScalars_laxMonoidal
-  isIso_δ_gS
-  PresheafOfModules.pullback_oplaxMonoidal
-  instPreservesColimitsOfSizeCompOppositeCommRingCatRingCatForget₂RingHomCarrierCarrierPb
-  PresheafOfModules.pullback_monoidal'
-  AlgebraicGeometry.Scheme.Modules.preservesBinaryProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback_monoidal
-  AlgebraicGeometry.Scheme.Modules.sheafify_isLocalization'
-  AlgebraicGeometry.Scheme.Modules.preservesTerminal_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback₀_monoidal
-  AlgebraicGeometry.Scheme.Modules.preservesFiniteProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.sheafifyPullback_lifting
-attribute [-simp] AlgebraicGeometry.RelEffCartierDiv.restrictAlong_extendAlong
-  AlgebraicGeometry.RelEffCartierDiv.extendAlong_I
-  AlgebraicGeometry.RelEffCartierDiv.resProdMap_snd
-  AlgebraicGeometry.RelEffCartierDiv.restrictAlong_I
-  AlgebraicGeometry.RelEffCartierDiv.extendAlong_restrictAlong
-  AlgebraicGeometry.RelEffCartierDiv.resProdMap_fst_assoc
-  AlgebraicGeometry.RelEffCartierDiv.resProdMap_snd_assoc
-  AlgebraicGeometry.RelEffCartierDiv.resProdMap_fst PresheafOfModules.freeεIso_hom_app
-  PresheafOfModules.freeμIso_hom_app
+end AlgebraicGeometry.RelEffCartierDiv

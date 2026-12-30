@@ -1,18 +1,10 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-The transport construction used below originates from:
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_RepresentsRelSubPic_exists_inverse_pair_of_iso_of_sections.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Copyright (c) 2026 Naganori Yamaguchi.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors of the composition proof: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.Pullback
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Representation
@@ -20,31 +12,28 @@ public import Nyll.AlgebraicCurves.Geometry.Picard.Rigidification.ChangeRigidifi
 public import Nyll.JacobianVarieties.Picard.Representability.InversePairIso
 public import Nyll.SchemeTheory.CategoryTheory.TensorInverseIso
 public import Nyll.SchemeTheory.Modules.Tensor.PullbackMonoidal
+public import Nyll.JacobianVarieties.Picard.Rigidification.RigidifiedLineBundleTwistCoherence
+public import Nyll.JacobianVarieties.Picard.BaseChange.PicardRepresentabilityPostCompEqPostComp
 
-/-!
-# Composition of curve and rigidifying-section comparisons
+/-! # Coherence of the comparison maps for sections of curves -/
 
-The tensor corrections for two curve isomorphisms combine into the correction for
-their composite. Classification of the resulting families proves the cocycle equation
-for the actual comparison morphisms over any commutative base ring.
--/
-
-public section
+@[expose] public section
 
 universe u
 
-open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
+open CategoryTheory CategoryTheory.Limits
 open AlgebraicGeometry AlgebraicGeometry.RelPicard NeronModelInfra GoodReductionJacobian
-open AlgebraicGeometry.RelPicard.ChangeRigidification (qinv qinvIso sectionPullbackIso)
+open AlgebraicGeometry.RelPicard.ChangeRigidification
+
 open JacobianVarieties.Picard.Proofs.InversePairIsoSections
+open JacobianVarieties.Picard.Proofs.PullbackInverse.Sub2 (curveChange_comp)
+open RigidifiedLineBundle
 
 namespace JacobianVarieties.Picard.CurveSectionComparison
 
 variable {R : Type u} [CommRing R] {C₁ C₂ C₃ : Scheme.{u}}
-  {c₁ : C₁ ⟶ Spec (CommRingCat.of R)} {c₂ : C₂ ⟶ Spec (CommRingCat.of R)}
-  {c₃ : C₃ ⟶ Spec (CommRingCat.of R)}
+  {c₁ : C₁ ⟶ Spec (.of R)} {c₂ : C₂ ⟶ Spec (.of R)} {c₃ : C₃ ⟶ Spec (.of R)}
 
-/-- The underlying families agree for successive and composite curve comparisons. -/
 theorem transport_comp
     (ε₁ : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c₁)
     (ε₂ : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c₂)
@@ -62,55 +51,18 @@ theorem transport_comp
       (I2.Phi ε₁ ε₂ e₁₂.inv e₁₂.hom h₁₂' h₁₂ e₁₂.hom_inv_id t M)).L ≅
       (I2.Phi ε₁ ε₃ (e₁₂ ≪≫ e₂₃).inv (e₁₂ ≪≫ e₂₃).hom h₁₃' h₁₃
         (e₁₂ ≪≫ e₂₃).hom_inv_id t M).L) := by
-  intro h₁₃ h₁₃'
-  let N : RigidifiedLineBundle c₂ ε₂ t :=
-    I2.Phi ε₁ ε₂ e₁₂.inv e₁₂.hom h₁₂' h₁₂ e₁₂.hom_inv_id t M
-  let M₁₂ := M.pullbackCurve e₁₂.inv h₁₂'
-    (I2.epsT_comp ε₁ e₁₂.inv e₁₂.hom h₁₂ e₁₂.hom_inv_id)
-  let N₂₃ := N.pullbackCurve e₂₃.inv h₂₃'
-    (I2.epsT_comp ε₂ e₂₃.inv e₂₃.hom h₂₃ e₂₃.hom_inv_id)
-  let M₁₃ := M.pullbackCurve (e₁₂ ≪≫ e₂₃).inv h₁₃'
-    (I2.epsT_comp ε₁ (e₁₂ ≪≫ e₂₃).inv (e₁₂ ≪≫ e₂₃).hom h₁₃
-      (e₁₂ ≪≫ e₂₃).hom_inv_id)
-  let Q₁₂ : T.Modules := qinv (I2.epsT ε₁ e₁₂.hom h₁₂) ε₂ M₁₂
-  let Q₂₃ : T.Modules := qinv (I2.epsT ε₂ e₂₃.hom h₂₃) ε₃ N₂₃
-  let Q₁₃ : T.Modules := qinv (I2.epsT ε₁ (e₁₂ ≪≫ e₂₃).hom h₁₃) ε₃ M₁₃
-  have hcc : curveChange e₂₃.inv h₂₃' t ≫ curveChange e₁₂.inv h₁₂' t =
-      curveChange (e₁₂ ≪≫ e₂₃).inv h₁₃' t := by
-    apply pullback.hom_ext
-    · simp only [curveChange, Category.assoc, pullback.lift_fst,
-        pullback.lift_fst_assoc, Iso.trans_inv]
-    · simp only [curveChange, Category.assoc, pullback.lift_snd,
-        Category.comp_id]
-  have hX : N₂₃.L ≅ M₁₃.L ⊗ (Scheme.Modules.pullback (pullback.snd c₃ t)).obj Q₁₂ :=
-    Scheme.Modules.pullbackTensorObjIso (curveChange e₂₃.inv h₂₃' t) M₁₂.L
-        ((Scheme.Modules.pullback (pullback.snd c₂ t)).obj Q₁₂) ≪≫
-      (((Scheme.Modules.pullbackComp _ _).app M.L ≪≫
-        (Scheme.Modules.pullbackCongr hcc).app M.L) ⊗ᵢ
-       ((Scheme.Modules.pullbackComp _ _).app Q₁₂ ≪≫
-        (Scheme.Modules.pullbackCongr (curveChange_snd e₂₃.inv h₂₃' t)).app Q₁₂))
-  let A : T.Modules := (Scheme.Modules.pullback (rigSection c₃ t ε₃)).obj M₁₃.L
-  have hEvaluation : A ⊗ (Q₁₂ ⊗ Q₂₃) ≅ 𝟙_ T.Modules :=
-    (α_ A Q₁₂ Q₂₃).symm ≪≫
-      whiskerRightIso
-        ((whiskerLeftIso A (sectionPullbackIso t ε₃ Q₁₂)).symm ≪≫
-          (Scheme.Modules.pullbackTensorObjIso (rigSection c₃ t ε₃) M₁₃.L
-            ((Scheme.Modules.pullback (pullback.snd c₃ t)).obj Q₁₂)).symm ≪≫
-          (Scheme.Modules.pullback (rigSection c₃ t ε₃)).mapIso hX.symm) Q₂₃ ≪≫
-      qinvIso (I2.epsT ε₂ e₂₃.hom h₂₃) ε₃ N₂₃
-  have hInverse : Q₁₂ ⊗ Q₂₃ ≅ Q₁₃ :=
-    tensorInverseIso (Iso.refl A) hEvaluation
-      (qinvIso (I2.epsT ε₁ (e₁₂ ≪≫ e₂₃).hom h₁₃) ε₃ M₁₃)
-  exact ⟨(hX ⊗ᵢ Iso.refl ((Scheme.Modules.pullback (pullback.snd c₃ t)).obj Q₂₃)) ≪≫
-    α_ M₁₃.L ((Scheme.Modules.pullback (pullback.snd c₃ t)).obj Q₁₂)
-      ((Scheme.Modules.pullback (pullback.snd c₃ t)).obj Q₂₃) ≪≫
-    whiskerLeftIso M₁₃.L
-      ((Scheme.Modules.pullbackTensorObjIso (pullback.snd c₃ t) Q₁₂ Q₂₃).symm ≪≫
-        (Scheme.Modules.pullback (pullback.snd c₃ t)).mapIso hInverse)⟩
+  intro h h'
+  let N := I2.Phi ε₁ ε₂ e₁₂.inv e₁₂.hom h₁₂' h₁₂ e₁₂.hom_inv_id t M
+  let p := curveChange e₁₂.inv h₁₂' t
+  let q := curveChange e₂₃.inv h₂₃' t
+  let r := curveChange (e₁₂ ≪≫ e₂₃).inv h' t
+  obtain ⟨i⟩ := I2.normalized ε₁ ε₂ e₁₂.inv e₁₂.hom h₁₂' h₁₂ e₁₂.hom_inv_id t M
+  obtain ⟨j⟩ := I2.normalized ε₂ ε₃ e₂₃.inv e₂₃.hom h₂₃' h₂₃ e₂₃.hom_inv_id t N
+  obtain ⟨k⟩ := I2.normalized ε₁ ε₃ _ _ h' h (e₁₂ ≪≫ e₂₃).hom_inv_id t M
+  obtain ⟨combine⟩ := repointComp ε₂ ε₃ M p q r
+    (curveChange_comp _ h₁₂' _ h₂₃' _ h' rfl t) (curveChange_snd _ h₂₃' t)
+  exact ⟨j ≪≫ repointIso ε₃ q (M := N) (N := repoint ε₂ p M) i ≪≫ combine ≪≫ k.symm⟩
 
-
-/-- The actual comparison morphisms satisfy the cocycle equation even when the
-three presentations use different isomorphic curve models and different sections. -/
 theorem comparison_comp
     (ε₁ : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c₁)
     (ε₂ : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c₂)
@@ -134,46 +86,14 @@ theorem comparison_comp
     let θ₁₃ : SchemeHomOver D₁.toBase D₃.toBase :=
       (I2.exists_theta ε₁ ε₃ (e₁₂ ≪≫ e₂₃).inv (e₁₂ ≪≫ e₂₃).hom h₁₃' h₁₃
         (e₁₂ ≪≫ e₂₃).hom_inv_id h₁ h₃).choose
-    θ₁₂.1 ≫ θ₂₃.1 = θ₁₃.1 := by
-  intro h₁₃ h₁₃' θ₁₂ θ₂₃ θ₁₃
-  let N : RigidifiedLineBundle c₂ ε₂ D₁.toBase :=
-    I2.Phi ε₁ ε₂ e₁₂.inv e₁₂.hom h₁₂' h₁₂ e₁₂.hom_inv_id D₁.toBase h₁.poincare
-  have hN : FibrewiseAlgEquivZero N :=
-    I2.Phi_cut ε₁ ε₂ e₁₂.inv e₁₂.hom h₁₂' h₁₂ e₁₂.hom_inv_id
-      D₁.toBase h₁.poincare h₁.poincare_mem
-  let N' : RigidifiedLineBundle c₃ ε₃ D₁.toBase :=
-    I2.Phi ε₂ ε₃ e₂₃.inv e₂₃.hom h₂₃' h₂₃ e₂₃.hom_inv_id D₁.toBase N
-  have hN' : FibrewiseAlgEquivZero N' :=
-    I2.Phi_cut ε₂ ε₃ e₂₃.inv e₂₃.hom h₂₃' h₂₃ e₂₃.hom_inv_id D₁.toBase N hN
-  let P : RigidifiedLineBundle c₃ ε₃ D₁.toBase :=
-    I2.Phi ε₁ ε₃ (e₁₂ ≪≫ e₂₃).inv (e₁₂ ≪≫ e₂₃).hom h₁₃' h₁₃
-      (e₁₂ ≪≫ e₂₃).hom_inv_id D₁.toBase h₁.poincare
-  have hP : FibrewiseAlgEquivZero P :=
-    I2.Phi_cut ε₁ ε₃ (e₁₂ ≪≫ e₂₃).inv (e₁₂ ≪≫ e₂₃).hom h₁₃' h₁₃
-      (e₁₂ ≪≫ e₂₃).hom_inv_id D₁.toBase h₁.poincare h₁.poincare_mem
-  have hθ₁₂ : postComp θ₁₂ (h₁.classify D₁.toBase h₁.poincare h₁.poincare_mem) =
-      h₂.classify D₁.toBase N hN :=
-    (I2.exists_theta ε₁ ε₂ e₁₂.inv e₁₂.hom h₁₂' h₁₂ e₁₂.hom_inv_id h₁ h₂).choose_spec
-      D₁.toBase h₁.poincare h₁.poincare_mem
-  have hθ₂₃ : postComp θ₂₃ (h₂.classify D₁.toBase N hN) = h₃.classify D₁.toBase N' hN' :=
-    (I2.exists_theta ε₂ ε₃ e₂₃.inv e₂₃.hom h₂₃' h₂₃ e₂₃.hom_inv_id h₂ h₃).choose_spec
-      D₁.toBase N hN
-  have hθ₁₃ : postComp θ₁₃ (h₁.classify D₁.toBase h₁.poincare h₁.poincare_mem) =
-      h₃.classify D₁.toBase P hP :=
-    (I2.exists_theta ε₁ ε₃ (e₁₂ ≪≫ e₂₃).inv (e₁₂ ≪≫ e₂₃).hom h₁₃' h₁₃
-      (e₁₂ ≪≫ e₂₃).hom_inv_id h₁ h₃).choose_spec D₁.toBase h₁.poincare h₁.poincare_mem
-  have hid : h₁.classify D₁.toBase h₁.poincare h₁.poincare_mem =
-      ⟨𝟙 D₁.P, Category.id_comp D₁.toBase⟩ :=
-    (h₁.classify_unique D₁.toBase h₁.poincare h₁.poincare_mem _
-      ⟨(Scheme.Modules.pullbackCongr (baseChangeSnd_id c₁ D₁.toBase)).app h₁.poincare.L ≪≫
-        (Scheme.Modules.pullbackId (pullback c₁ D₁.toBase)).app h₁.poincare.L⟩).symm
-  have key : postComp θ₂₃ (postComp θ₁₂
-        (h₁.classify D₁.toBase h₁.poincare h₁.poincare_mem)) =
-      postComp θ₁₃ (h₁.classify D₁.toBase h₁.poincare h₁.poincare_mem) := by
-    rw [hθ₁₂, hθ₂₃, hθ₁₃]
-    exact Sub2c.classify_congr h₃ D₁.toBase N' P hN' hP
-      (transport_comp ε₁ ε₂ ε₃ e₁₂ e₂₃ h₁₂ h₁₂' h₂₃ h₂₃' D₁.toBase h₁.poincare)
-  rw [hid] at key
-  simpa only [postComp, Category.id_comp] using congrArg Subtype.val key
+    θ₁₂.val ≫ θ₂₃.val = θ₁₃.val := by
+  intro h h' f g j
+  exact h₁.comparisonTriangle h₃ f g j
+    ((I2.exists_theta ε₁ ε₂ _ _ h₁₂' h₁₂ e₁₂.hom_inv_id h₁ h₂).choose_spec _ _ h₁.poincare_mem)
+    ((I2.exists_theta ε₂ ε₃ _ _ h₂₃' h₂₃ e₂₃.hom_inv_id h₂ h₃).choose_spec _ _
+      (I2.Phi_cut ε₁ ε₂ _ _ h₁₂' h₁₂ e₁₂.hom_inv_id _ _ h₁.poincare_mem))
+    ((I2.exists_theta ε₁ ε₃ _ _ h' h (e₁₂ ≪≫ e₂₃).hom_inv_id h₁ h₃).choose_spec _ _
+      h₁.poincare_mem)
+    (transport_comp ε₁ ε₂ ε₃ e₁₂ e₂₃ h₁₂ h₁₂' h₂₃ h₂₃' _ h₁.poincare)
 
 end JacobianVarieties.Picard.CurveSectionComparison

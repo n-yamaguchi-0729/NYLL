@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -44,7 +43,7 @@ theorem sheaf_closedFiber_restriction_bijective
     Function.Bijective
       (((TopCat.Sheaf.pullbackPushforwardAdjunction (Type u)
         (TopCat.ofHom
-          (⟨Subtype.val, continuous_subtype_val⟩ :
+          (⟨Subtype.val, continuous_subtypeVal⟩ :
             C(TopCat.of (f ⁻¹' {IsLocalRing.closedPoint R}), TopCat.of X)))).unit.app F).hom.app
         (op (⊤ : Opens X))) := by
   have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace f

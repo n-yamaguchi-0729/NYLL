@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -232,7 +232,7 @@ theorem oddCup_dyadicGenerators_conj {q : ℕ} (σ τ : G)
   let : TopologicalSpace (MulAut I) := ⊥
   let : DiscreteTopology (MulAut I) := ⟨rfl⟩
   let f : N →ₜ* MulAut I := ⟨I.normalizerMonoidHom, continuous_of_discreteTopology⟩
-  let fG : N →ₜ* G := ⟨N.subtype, continuous_subtype_val⟩
+  let fG : N →ₜ* G := ⟨N.subtype, continuous_subtypeVal⟩
   let : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   have hI : IsPGroup 2 I := (dyadicTameSubgroup_isPGroup σ τ h).to_le le_sup_left
   have hCard : ∃ k, Nat.card (MulAut I) = 2 ^ k := by

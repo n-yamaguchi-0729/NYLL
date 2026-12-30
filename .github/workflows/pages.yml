@@ -2,7 +2,7 @@ name: Library website
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'verify/lean-4.37']
   pull_request:
   workflow_dispatch:
   schedule:
@@ -31,7 +31,7 @@ jobs:
       - name: Build source browser
         run: python3 tools/build_site.py --output _site --repository https://github.com/n-yamaguchi-0729/NYLL --revision "${{ github.sha }}"
       - name: Refresh published library guides
-        run: python3 tools/build_guides.py --output _site --sources tmp/published-guide-sources --fetch
+        run: python3 tools/build_guides.py --output _site
       - name: Check published site size
         run: |
           python3 - <<'PY'
@@ -42,15 +42,15 @@ jobs:
               raise SystemExit("The site exceeds the GitHub Pages 1 GB limit.")
           PY
       - name: Configure Pages
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b
       - name: Upload website
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
         with:
           path: _site
   deploy:
-    if: github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-24.04
     permissions:

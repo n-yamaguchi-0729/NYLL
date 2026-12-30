@@ -14,7 +14,7 @@ public import Nyll.SchemeTheory.ProjectiveSpace.TwistingSheafFiniteType
 public import Nyll.SchemeTheory.Modules.Frames.Frames
 public import Nyll.SchemeTheory.Modules.Sections.GlobalGeneratingSections
 public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
-public import Nyll.SchemeTheory.Modules.Tensor.TensorPowerFrames
+public import Nyll.SchemeTheory.Modules.Tensor.TensorFrames
 public import Nyll.SchemeTheory.Modules.Tensor.TensorPowers
 public import Nyll.SchemeTheory.Modules.Tensor.TensorSections
 public import Nyll.SchemeTheory.Modules.Tensor.TensorWithFrame
@@ -88,7 +88,7 @@ theorem exists_twisting_bound_generatingSections (F : (Proj 𝒜).Modules)
         map_smul' := fun a m => tensorSections_smul_left a m c }
     have hl : Function.Surjective l :=
       (IsFrameOn.bijective_tensorSections F
-        ((isFrameOn_twistingCoordinateSection R n i.down).tensorPowSection_monoidalV2 d)
+        ((isFrameOn_twistingCoordinateSection R n i.down).tensorPowSection d)
         le_top le_rfl).2
     let P : Submodule Γ(Proj 𝒜, twistingCover R n i) Γ(M, twistingCover R n i) :=
       Submodule.span Γ(Proj 𝒜, twistingCover R n i)
@@ -114,7 +114,7 @@ theorem exists_twisting_bound_generatingSections (F : (Proj 𝒜).Modules)
         Submodule.mem_top)
   have hAffine : ∀ i : ULift.{u} (Fin (n + 1)), IsAffineOpen (twistingCover R n i) :=
     fun i => Proj.isAffineOpen_basicOpen 𝒜 (MvPolynomial.X i.down)
-      (X_mem_one R n i.down) one_pos
+      (Stacks.AlgebraicGeometry.ProjPolyChart.X_mem_one R n i.down) one_pos
   refine ⟨generatingSectionsOfAffineSpans M t (twistingCover R n) hAffine
     (iSup_twistingCover R n) hspan, ?_⟩
   exact generatingSectionsOfAffineSpans_isFiniteType M t (twistingCover R n) hAffine

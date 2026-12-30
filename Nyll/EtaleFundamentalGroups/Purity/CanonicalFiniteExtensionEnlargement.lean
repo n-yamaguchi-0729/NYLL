@@ -27,8 +27,6 @@ noncomputable section
 universe u
 
 open CategoryTheory
-open AlgebraicCurves.Foundations.Algebra.Proofs.Module_depth_quotSMulTop_succ_eq
-open Ws14Port.IsLocalRing.IsCohenMacaulayOfDim
 
 namespace EtaleFundamentalGroups.FiniteBoundaryExtension
 
@@ -41,7 +39,7 @@ theorem existsUnique_iso_restrict_of_etale_enlargement
     (X : Scheme.{u}) [IsLocallyNoetherian X] (U : X.Opens)
     {V : Scheme.{u}} (π : V ⟶ U.toScheme) [IsFinite π] [Etale π]
     (hdepth : ∀ x : X, x ∉ U →
-      (2 : ℕ∞) ≤ Module.depth (X.presheaf.stalk x) (X.presheaf.stalk x))
+      (2 : ℕ∞) ≤ Module.localDepth (X.presheaf.stalk x) (X.presheaf.stalk x))
     (W : X.Opens) (hUW : U ≤ W) {V' : Scheme.{u}}
     (π' : V' ⟶ W.toScheme) [IsFinite π'] [Etale π']
     (e : ((π' ≫ W.ι) ⁻¹ᵁ U).toScheme ≅ V)
@@ -70,15 +68,15 @@ theorem existsUnique_iso_restrict_of_etale_enlargement
   have hjrange : j.opensRange = Z.ι ⁻¹ᵁ T :=
     Scheme.opensRange_homOfLE (F.preimage_mono hUW)
   have hZ : ∀ z : Z.toScheme, z ∉ j.opensRange →
-      (2 : ℕ∞) ≤ Module.depth (Z.toScheme.presheaf.stalk z)
+      (2 : ℕ∞) ≤ Module.localDepth (Z.toScheme.presheaf.stalk z)
         (Z.toScheme.presheaf.stalk z) := by
     intro z hz
     have hzU : F (Z.ι z) ∉ U := fun hzU => hz (hjrange.ge hzU)
     exact (two_le_depth_boundary X U π hdepth (Z.ι z) hzU).trans
-      (Module.depth_le_depth_of_ringEquiv
-        (asIso (Z.ι.stalkMap z)).commRingCatIsoToRingEquiv)
+      (Module.localDepth_self_eq_of_ringEquiv
+        (asIso (Z.ι.stalkMap z)).commRingCatIsoToRingEquiv).le
   have hV' : ∀ z : V', z ∉ T' →
-      (2 : ℕ∞) ≤ Module.depth (V'.presheaf.stalk z) (V'.presheaf.stalk z) := by
+      (2 : ℕ∞) ≤ Module.localDepth (V'.presheaf.stalk z) (V'.presheaf.stalk z) := by
     intro z hz
     exact (hdepth (g z) hz).trans
       (SchemeTheory.depth_le_depth_of_flat_localHom (g.stalkMap z).hom

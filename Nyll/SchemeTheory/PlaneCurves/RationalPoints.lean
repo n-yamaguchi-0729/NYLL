@@ -40,7 +40,7 @@ def RationalPoint.ofAlgHom
           φ.comp (Ideal.Quotient.mkₐ K (equationIdeal f)) := by
       apply MvPolynomial.algHom_ext
       intro i
-      simp [coordinate]
+      exact MvPolynomial.aeval_X (fun j => φ (coordinate f j)) i
     rw [hcomp]
     have hfzero :
         Ideal.Quotient.mk (equationIdeal f) f = 0 := by
@@ -65,7 +65,8 @@ theorem pointEval_ofAlgHom
   apply Ideal.Quotient.algHom_ext
   apply MvPolynomial.algHom_ext
   intro i
-  simp [pointEval_mk, coordinate]
+  exact (pointEval_mk (RationalPoint.ofAlgHom φ) (MvPolynomial.X i)).trans
+    (MvPolynomial.aeval_X _ _)
 
 /-- Transport a rational point contravariantly along a coordinate-ring equivalence. -/
 def RationalPoint.mapCoordinateRingEquiv

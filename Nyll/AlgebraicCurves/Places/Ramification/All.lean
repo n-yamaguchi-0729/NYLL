@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -11,38 +11,33 @@ public import Nyll.AlgebraicCurves.Places.Ramification.EqFinrankLtTwoMulRamifica
 public import Nyll.AlgebraicCurves.Places.Ramification.FiberCenterResidueComparison
 public import Nyll.AlgebraicCurves.Places.Ramification.FiniteRamification
 public import Nyll.AlgebraicCurves.Places.Ramification.FiniteSetOfCardFiberAlongNeFinrankAlong
-public import Nyll.AlgebraicCurves.Places.Ramification.FinsetNotMemRamificationIndexEqOne
 public import Nyll.AlgebraicCurves.Places.Ramification.FinsumRamificationIndexRatFuncSubOneEq
 public import Nyll.AlgebraicCurves.Places.Ramification.FinsumRamificationIndexSubOneEq
 public import Nyll.AlgebraicCurves.Places.Ramification.GaloisPlaceFiber
 public import Nyll.AlgebraicCurves.Places.Ramification.InertiaDegAlongComp
 public import Nyll.AlgebraicCurves.Places.Ramification.InertiaDegAlongEqOneAlgClosed
 public import Nyll.AlgebraicCurves.Places.Ramification.InertiaDegEqOneIsRational
-public import Nyll.AlgebraicCurves.Places.Ramification.InertiaDegEqRestrictEq
-public import Nyll.AlgebraicCurves.Places.Ramification.InertiaDegPos
-public import Nyll.AlgebraicCurves.Places.Ramification.InertiaDegPosFiniteDimensional
+public import Nyll.AlgebraicCurves.Places.Ramification.GaloisRestrictionIndices
+public import Nyll.AlgebraicCurves.Places.Ramification.StabilizerEvaluation
+public import Nyll.AlgebraicCurves.Places.Residue.FiniteResidueFieldFiniteDimensional
 public import Nyll.AlgebraicCurves.Places.Ramification.LeOrdIffMemPowFiberCenter
 public import Nyll.AlgebraicCurves.Places.Ramification.LocalUnramifiedRamification
 public import Nyll.AlgebraicCurves.Places.Ramification.NatCardPlaceOrdSubPosLeNatCardDoubleCoset
 public import Nyll.AlgebraicCurves.Places.Ramification.NcardAlgHomCompEqPreimageEqRamificationIndex
-public import Nyll.AlgebraicCurves.Places.Ramification.NegLogValuationFiberCenterEqOrd
-public import Nyll.AlgebraicCurves.Places.Ramification.OneLeRamificationIndex
+public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
 public import Nyll.AlgebraicCurves.Places.Ramification.OrdDiffPullbackDiffNatCastRamificationIndexNeZero
 public import Nyll.AlgebraicCurves.Places.Ramification.OverSimpleRootAlong
 public import Nyll.AlgebraicCurves.Places.Ramification.PlaceFiberCenterEquivariance
 public import Nyll.AlgebraicCurves.Places.Ramification.PlaceNormalizationInertia
 public import Nyll.AlgebraicCurves.Places.Ramification.RamificationIndexComp
 public import Nyll.AlgebraicCurves.Places.Ramification.RamificationIndexEqDivGcdNatAbsOrd
-public import Nyll.AlgebraicCurves.Places.Ramification.RamificationIndexEqOneDvdOrd
 public import Nyll.AlgebraicCurves.Places.Ramification.RamificationIndexEqOneDvdOrdSeparable
 public import Nyll.AlgebraicCurves.Places.Ramification.RamificationIndexEqOneOrdEvalDerivativeEqZero
 public import Nyll.AlgebraicCurves.Places.Ramification.RamificationIndexEqOnePowEq
 public import Nyll.AlgebraicCurves.Places.Ramification.RamificationIndexEqOrdSub
 public import Nyll.AlgebraicCurves.Places.Ramification.RamificationIndexEqPowEq
 public import Nyll.AlgebraicCurves.Places.Ramification.RamificationIndexEqRamificationIdxFiberCenter
-public import Nyll.AlgebraicCurves.Places.Ramification.RamificationIndexEqRestrictEq
 public import Nyll.AlgebraicCurves.Places.Ramification.RamificationIndexSmul
-public import Nyll.AlgebraicCurves.Places.Ramification.RamificationStabilizerOrder
 public import Nyll.AlgebraicCurves.Places.Ramification.SumFiberOrdEqFinrank
 public import Nyll.AlgebraicCurves.Places.Ramification.SumRamificationEvalAtEq
 public import Nyll.AlgebraicCurves.Places.Ramification.SumRamificationIndexEqFinrank
@@ -52,12 +47,10 @@ public import Nyll.AlgebraicCurves.Places.Ramification.SumRamificationIndexMulIn
 public import Nyll.AlgebraicCurves.Places.Ramification.SumRamificationIndexMulInertiaDegBifiberDefect
 public import Nyll.AlgebraicCurves.Places.Ramification.SumRamificationIndexMulInertiaDegExchange
 public import Nyll.AlgebraicCurves.Places.Ramification.SumRamificationIndexMulInertiaDegExchangeAdd
-public import Nyll.AlgebraicCurves.Places.Ramification.SumRamificationIndexMulInertiaDegFiberOver
-public import Nyll.AlgebraicCurves.Places.Ramification.SumRamificationIndexMulInertiaDegLeFinrank
 public import Nyll.AlgebraicCurves.Places.Ramification.SumRamificationInertia
 public import Nyll.AlgebraicCurves.Places.Ramification.GaloisBoundaryOrbits
 public import Nyll.AlgebraicCurves.Places.Ramification.TameMixedInertiaConstantIndices
 public import Nyll.AlgebraicCurves.Places.Ramification.TamePlaceStabilizer
-public import Nyll.AlgebraicCurves.Places.Ramification.NormalizationPlaceInertiaCardinality
 public import Nyll.AlgebraicCurves.Places.Ramification.AuxiliaryFibreRelativeIndex
 public import Nyll.AlgebraicCurves.Places.Ramification.AuxiliaryFibreContractedInertiaOrder
+public import Nyll.AlgebraicCurves.Places.Ramification.RationalParameter

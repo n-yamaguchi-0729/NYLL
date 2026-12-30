@@ -34,7 +34,7 @@ variable {K : Type u} [Field K] [IsAlgClosed K]
 /-- The place of an actual rational point of an open curve. -/
 def openPointPlace (U : M.C.Opens)
     (x : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) (U.ι ≫ M.toBase)) : Place K F :=
-  M.pointEquivPlace ⟨x.1 ≫ U.ι, (Category.assoc _ _ _).trans x.2⟩
+  M.pointEquivPlace ⟨x.val ≫ U.ι, (Category.assoc _ _ _).trans x.property⟩
 
 /-- Passing from actual open-curve points to places is injective. -/
 theorem openPointPlace_injective (U : M.C.Opens) : Function.Injective (M.openPointPlace U) := by

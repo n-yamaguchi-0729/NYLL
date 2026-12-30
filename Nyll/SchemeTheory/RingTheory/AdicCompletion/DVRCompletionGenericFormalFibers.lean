@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.ValuedFieldTheory.Valuation.Completion.DVRAdicCompletionIsDomainDVRIsAdicComplete
-public import Nyll.SchemeTheory.RingTheory.Smooth.RegularBase
+public import StacksFrontier.RingTheory.Smooth.RegularRing
 public import Mathlib.Algebra.CharP.Algebra
 public import Mathlib.Algebra.Divisibility.Units
 public import Mathlib.FieldTheory.Perfect
@@ -84,7 +84,7 @@ theorem adicCompletion_tensor_isRegularRing_of_isSeparable
   have : IsDomain C := hCdomain
   have : IsDiscreteValuationRing C := hCdvr
   have : IsRegularRing C := inferInstance
-  exact Algebra.Smooth.isRegularRing_of_isRegularRing C (C ⊗[R] L)
+  exact Algebra.isRegularRing_of_smooth C (C ⊗[R] L)
 
 /-- The generic formal fibre of a characteristic-zero DVR remains
 regular after every finite field extension of its fraction field. -/

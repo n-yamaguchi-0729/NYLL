@@ -90,39 +90,15 @@ theorem all_exponents_isUnit_of_iteratedRadical_chosenFactorCoordinates
   let : Algebra S U := mapSU.toAlgebra
   have hSTU : mapTU.comp mapST = mapSU := by
     apply IsLocalization.ringHom_ext (Submonoid.powers fA)
-    ext x
-    change mapTU (mapST (algebraMap A S x)) =
-      mapSU (algebraMap A S x)
-    rw [show mapST (algebraMap A S x) =
-        algebraMap C T (algebraMap A C x) by
-      change IsLocalization.map T (algebraMap A C) _
-        (algebraMap A S x) = algebraMap C T (algebraMap A C x)
-      exact IsLocalization.map_eq _ x]
-    rw [show mapTU (algebraMap C T (algebraMap A C x)) =
-        mapCU (algebraMap A C x) by simp [mapTU]]
-    rw [show mapSU (algebraMap A S x) = algebraMap A U x by
-      change IsLocalization.map U (algebraMap A D) _
-        (algebraMap A S x) = algebraMap D U (algebraMap A D x)
-      exact IsLocalization.map_eq _ x]
-    exact (IsScalarTower.algebraMap_apply A C U x).symm
+    dsimp only [mapST, mapSU, Localization.awayMap, IsLocalization.Away.map]
+    rw [RingHom.comp_assoc, IsLocalization.map_comp, IsLocalization.map_comp,
+      ← RingHom.comp_assoc, IsLocalization.Away.lift_comp (S := T) fC hCU]
+    exact (IsScalarTower.algebraMap_eq A C U).symm.trans (IsScalarTower.algebraMap_eq A D U)
   let : IsScalarTower S T U :=
     IsScalarTower.of_algebraMap_eq' hSTU.symm
   let : Algebra.Etale S U := hAway.toAlgebra
   let : Algebra.FormallyUnramified T U :=
     Algebra.FormallyUnramified.of_restrictScalars S T U
-  let mapCRₛ : C →+* Rₛ := algebraMap C Rₛ
-  have hCRₛ : IsUnit (mapCRₛ fC) := by
-    change IsUnit (algebraMap R Rₛ fR)
-    exact IsLocalization.Away.algebraMap_isUnit _
-  let mapTRₛ : T →+* Rₛ := IsLocalization.Away.lift fC hCRₛ
-  have hmapTRₛ : mapTRₛ = algebraMap T Rₛ := by
-    apply IsLocalization.ringHom_ext (Submonoid.powers fC)
-    ext x
-    change mapTRₛ (algebraMap C T x) =
-      algebraMap T Rₛ (algebraMap C T x)
-    rw [show mapTRₛ (algebraMap C T x) = mapCRₛ x by
-      simp [mapTRₛ]]
-    exact IsScalarTower.algebraMap_apply C T Rₛ x
   have hmapPowers :
       Submonoid.map e (Submonoid.powers fR) = Submonoid.powers fD := by
     rw [Submonoid.map_powers]
@@ -133,13 +109,13 @@ theorem all_exponents_isUnit_of_iteratedRadical_chosenFactorCoordinates
   let eLocC : Rₛ ≃ₐ[C] U :=
     IsLocalization.algEquivOfAlgEquiv Rₛ U e hmapPowers
   have hLocComm : eLocC.toRingHom.comp (algebraMap T Rₛ) = mapTU := by
-    rw [← hmapTRₛ]
     apply IsLocalization.ringHom_ext (Submonoid.powers fC)
-    ext x
-    simp [eLocC, mapTRₛ, mapTU, mapCRₛ, mapCU]
+    rw [RingHom.comp_assoc, ← IsScalarTower.algebraMap_eq C T Rₛ]
+    exact eLocC.toAlgHom.comp_algebraMap.trans
+      (IsLocalization.Away.lift_comp (S := T) fC hCU).symm
   let eLocT : Rₛ ≃ₐ[T] U :=
-    { toRingEquiv := eLocC.toRingEquiv
-      commutes' := fun x ↦ DFunLike.congr_fun hLocComm x }
+    AlgEquiv.ofCommutes eLocC.toRingEquiv
+      fun x ↦ DFunLike.congr_fun hLocComm x
   let rootT :=
     iteratedRadical T r n
       (fun i ↦ algebraMap C T (algebraMap A C (a i)))
@@ -233,22 +209,18 @@ theorem all_exponents_isUnit_of_completeChosenFactor
     AlgEquiv.ofBijective (Algebra.ofId k kB)
       (residueFieldMap_bijective_iteratedRadical n a hn haMax)
   let : Module.Finite k kB :=
-    Module.Finite.of_surjective eResidue.toLinearMap eResidue.surjective
+    Module.Finite.equiv eResidue.toLinearEquiv
   let : Module.Finite k l := Module.Finite.trans kB l
   let : Algebra.IsSeparable k kB :=
     AlgEquiv.Algebra.isSeparable eResidue
   let : Algebra.IsSeparable k l := Algebra.IsSeparable.trans k kB l
-  let C := FiniteEtaleResidueLift A l
+  let C := Stacks.ArtinianGaloisLift.Lift A l
   obtain ⟨eTensor, heCoord⟩ :=
     exists_iteratedRadicalChosenFactorAlgEquiv_of_fg
       hmax n a hn haMax (D := D) q hunique
-  let : IsLocalRing C := isLocalRing_finiteEtaleResidueLift A l
-  let : Module.Finite A C := moduleFinite_finiteEtaleResidueLift A l
-  let : FaithfulSMul A C := faithfulSMul_finiteEtaleResidueLift A l
   let : Algebra.IsIntegral A C := Algebra.IsIntegral.of_finite A C
   let : IsLocalHom (algebraMap A C) :=
     Algebra.IsIntegral.isLocalHom A C
-  let : Algebra.Etale A C := etale_finiteEtaleResidueLift A l
   let : Module.FaithfullyFlat A C :=
     Module.FaithfullyFlat.of_flat_of_isLocalHom
   let : Algebra C D := tensorChosenFactorRightAlgebra eTensor

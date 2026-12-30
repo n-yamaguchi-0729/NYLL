@@ -40,7 +40,7 @@ fixes a geometric point of the original normalization over the same closed
 geometric point. -/
 theorem exists_normalizationPoint_fixed_by_geometricStalk_finiteImage
     {X : Scheme.{u}} [IsLocallyNoetherian X]
-    (D : X.EffectiveCartierDivisor) [ConnectedSpace D.1.supportComplement]
+    (D : X.EffectiveCartierDivisor) [ConnectedSpace D.val.supportComplement]
     (x : X) [IsDomain (X.presheaf.stalk x)]
     [IsDiscreteValuationRing (X.presheaf.stalk x)]
     {Ω : Type u} [Field Ω] [IsAlgClosed Ω]
@@ -49,21 +49,21 @@ theorem exists_normalizationPoint_fixed_by_geometricStalk_finiteImage
     let S := geometricStalk (Spec.map (CommRingCat.ofHom φ))
     let j := geometricStalkFractionFieldToComplement D x φ
     ∀ (xi : Spec (.of Ξ) ⟶ Spec (.of (FractionRing S)))
-      (W : FiniteEtale D.1.supportComplement) (hW : IsGalois W)
+      (W : FiniteEtale D.val.supportComplement) (hW : IsGalois W)
       (w : (FiniteEtale.fiber (xi ≫ j)).obj W),
-    ∃ z : Spec (.of Ω) ⟶ (W.hom ≫ D.1.supportComplement.ι).normalization,
-      z ≫ (W.hom ≫ D.1.supportComplement.ι).fromNormalization =
+    ∃ z : Spec (.of Ω) ⟶ (W.hom ≫ D.val.supportComplement.ι).normalization,
+      z ≫ (W.hom ≫ D.val.supportComplement.ι).fromNormalization =
         Spec.map (CommRingCat.ofHom φ) ≫ X.fromSpecStalk x ∧
       ∀ σ : (Aut W)ᵐᵒᵖ,
         σ ∈ (finiteEtaleGaloisCoverQuotientOfMorphism j xi W hW w).range →
-        z ≫ normalizationEndomorphism (W.hom ≫ D.1.supportComplement.ι) σ.unop.asIso.hom.left
+        z ≫ normalizationEndomorphism (W.hom ≫ D.val.supportComplement.ι) σ.unop.asIso.hom.left
           (by
             rw [← Category.assoc]
-            exact congrArg (fun k => k ≫ D.1.supportComplement.ι) σ.unop.asIso.hom.w) = z := by
+            exact congrArg (fun k => k ≫ D.val.supportComplement.ι) σ.unop.asIso.hom.w) = z := by
   intro S j xi W hW w
   let b : Spec (.of S) ⟶ X :=
     Spec.map (CommRingCat.ofHom (geometricStalkStructureMap φ)) ≫ X.fromSpecStalk x
-  have hjb : j ≫ D.1.supportComplement.ι =
+  have hjb : j ≫ D.val.supportComplement.ι =
       Spec.map (CommRingCat.ofHom (algebraMap S (FractionRing S))) ≫ b := by
     exact (geometricStalkFractionFieldToComplement_comp_ι D x φ).trans
       ((congrArg (fun k => k ≫ X.fromSpecStalk x)
@@ -73,7 +73,7 @@ theorem exists_normalizationPoint_fixed_by_geometricStalk_finiteImage
   let ψ : S →+* Ω := (geometricStalkEvaluation (Spec.map (CommRingCat.ofHom φ))).hom
   obtain ⟨z, hz, hfixed⟩ :=
     exists_normalizationPoint_fixed_by_strictHenselian_finiteImage S (FractionRing S)
-      D.1.supportComplement.ι b j hjb ψ xi W hW w
+      D.val.supportComplement.ι b j hjb ψ xi W hW w
   refine ⟨z, hz.trans ?_, hfixed⟩
   change Spec.map (CommRingCat.ofHom ψ) ≫
     (Spec.map (CommRingCat.ofHom (geometricStalkStructureMap φ)) ≫ X.fromSpecStalk x) = _

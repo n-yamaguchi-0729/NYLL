@@ -44,8 +44,8 @@ theorem splitStrictNormalCrossings_canonicalFundamentalGroupInertia_coprime
     [CommRing k] [Nontrivial k]
     {d r : ℕ} {f : A} {t : Fin (d + 1) → A}
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (i : Fin (d + 1)) (hi : i.1 < r)
-    (hCharZero : ∀ j, j.1 < r →
+    (i : Fin (d + 1)) (hi : i.val < r)
+    (hCharZero : ∀ j : Fin (d + 1), j.val < r →
       CharZero (A ⧸ Ideal.span ({t j} : Set A)))
     (hAwayBase : (Localization.awayMap
       (algebraMap A (integralClosure A L)) f).Etale)
@@ -82,8 +82,8 @@ theorem
     [CommRing k] [Nontrivial k]
     {d r : ℕ} {f : A} {t : Fin (d + 1) → A}
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (i : Fin (d + 1)) (hi : i.1 < r)
-    (hCharZero : ∀ j, j.1 < r →
+    (i : Fin (d + 1)) (hi : i.val < r)
+    (hCharZero : ∀ j : Fin (d + 1), j.val < r →
       CharZero (A ⧸ Ideal.span ({t j} : Set A)))
     (Y : FiniteEtale (Spec (.of (Localization.Away f)))) :
     let hf := splitStrictNormalCrossings_boundaryEquation_ne_zero hNC

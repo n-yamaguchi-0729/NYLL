@@ -69,7 +69,7 @@ def geometricTorsorMapHasModulus
     let cL := baseChange K c L
     let DL := D.changeBaseOfIdentity (specMap K L)
     let extendedGroup := (GroupSchemes.baseChange (specMap K L)).obj G
-    let _ : ModObj extendedGroup.X (F.obj Q) := F.modObjObj G.X Q
+    let _ : ModObj extendedGroup.X (F.obj Q) := F.mapModObj G.X Q
     let _ : IsIso (ModObj.leftSMul extendedGroup.X (F.obj Q)) := F.isIso_leftSMul_modObjObj G.X Q
     let _ : Algebra L (CategoryTheory.Limits.pullback c (specMap K L)).functionField :=
       (AlgebraicCurve.baseToFunctionField cL).toAlgebra
@@ -97,7 +97,7 @@ theorem geometricTorsorMapHasModulus_iff_coordinate
   · intro h L fieldL algebraL closedL cL DL algL ML qL
     let F := Over.pullback (specMap K L)
     let extendedGroup := (GroupSchemes.baseChange (specMap K L)).obj G
-    let _ : ModObj extendedGroup.X (F.obj Q) := F.modObjObj G.X Q
+    let _ : ModObj extendedGroup.X (F.obj Q) := F.mapModObj G.X Q
     have : IsIso (ModObj.leftSMul extendedGroup.X (F.obj Q)) := F.isIso_leftSMul_modObjObj G.X Q
     let pL := Functor.LaxMonoidal.ε F ≫ F.map p
     have hc := h L pL
@@ -141,7 +141,7 @@ theorem geometricTorsorMapHasModulus_comp
     geometricTorsorMapHasModulus c D H Q (q ≫ f) := by
   intro L fieldL algebraL closedL F cL DL HL targetAction targetTorsor algL ML rL p
   let extendedGroup := (GroupSchemes.baseChange (specMap K L)).obj G
-  let _ : ModObj extendedGroup.X (F.obj P) := F.modObjObj G.X P
+  let _ : ModObj extendedGroup.X (F.obj P) := F.mapModObj G.X P
   have : IsIso (ModObj.leftSMul extendedGroup.X (F.obj P)) := F.isIso_leftSMul_modObjObj G.X P
   let qL := modulusMapScalarExtension c D L P q
   let φL := (GroupSchemes.baseChange (specMap K L)).map φ
@@ -370,8 +370,6 @@ open AlgebraicGeometry AlgebraicGeometry.GeneralizedJacobian
 
 namespace AlgebraicCurve.CurveModel
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 /-- The original full principal-divisor condition implies the geometric
 condition over an algebraically closed ground field. The required complement
 point is constructed from the curve and is not an additional hypothesis. -/
@@ -383,7 +381,7 @@ theorem regularMapHasModulus_geometric
     (G : CommGrp (Over (Spec (CommRingCat.of K)))) [IsSeparated G.X.hom]
     (q : SchemeHomOver ((modulusComplement (modulusCurveMap D)).ι ≫ M.toBase) G.X.hom)
     (hmod : M.regularMapHasModulus D G q) :
-    geometricRegularMapHasModulus M.toBase D G (Over.homMk q.1 q.2) := by
+    geometricRegularMapHasModulus M.toBase D G (Over.homMk q.val q.property) := by
   obtain ⟨ε⟩ := modulusComplement_point M.toBase D
   intro L fieldL algebraL closedL
   exact M.regularMapHasModulus_scalarExtension D ε G q hmod L

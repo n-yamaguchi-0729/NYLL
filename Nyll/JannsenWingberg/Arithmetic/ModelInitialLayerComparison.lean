@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -131,10 +131,9 @@ private theorem exists_modelScalarTarget_of_coefficient_eq
   have hχN : (Units.map
       (ZMod.ringEquivCongr (rfl : p ^ (depth * 2) = p ^ (depth * 2))).toMonoidHom).comp
         χ₂ = χ₂ := by
-    apply MonoidHom.ext
-    intro δ
-    apply Units.ext
-    exact ZMod.ringEquivCongr_refl_apply (χ₂ δ : ZMod (p ^ (depth * 2)))
+    rw [ZMod.ringEquivCongr_refl]
+    change (Units.map (MonoidHom.id _)).comp χ₂ = χ₂
+    rw [Units.map_id, MonoidHom.id_comp]
   have hSingle (i : Fin n) :
       (let _ : DecidableEq (Fin n × Δ) := Classical.typeDecidableEq _
        Pi.single (M := fun _ : Fin n × Δ => R) (i, 1) (1 : R)) =
@@ -447,28 +446,17 @@ private theorem exists_directScalarLift_of_markedComparison
     eH hENu hEW hPointEval Target targetTopology A rTarget
   let Qcoef : ℕ+ := ⟨p ^ depth, pow_pos (Fact.out : p.Prime).pos depth⟩
   let eHLinear := eH.toLinearEquiv
-  have hνModel : Model.scalarFirstLayerCharacter (p ^ depth) r₀
-      (LinearMap.fst R R (R × ((Fin n × Δ) → R))) =
-        E.symm (1, 0, 0) := by
-    apply E.injective
-    exact hR₀DualNu.trans (E.apply_symm_apply (1, 0, 0)).symm
-  have hwModel : Model.scalarFirstLayerCharacter (p ^ depth) r₀
-      ((LinearMap.fst R R ((Fin n × Δ) → R)).comp
-        (LinearMap.snd R R (R × ((Fin n × Δ) → R)))) =
-          E.symm (0, 1, 0) := by
-    apply E.injective
-    exact hR₀DualW.trans (E.apply_symm_apply (0, 1, 0)).symm
   have hνTransport : eHLinear.symm
       (Model.scalarFirstLayerCharacter (p ^ depth) r₀
         (LinearMap.fst R R (R × ((Fin n × Δ) → R)))) = νAr := by
-    exact (congrArg eHLinear.symm (hνModel.trans hENu.symm)).trans
-      (eHLinear.symm_apply_apply νAr)
+    exact eHLinear.toEquiv.symm_apply_eq.mpr
+      ((E.toEquiv.eq_symm_apply.mpr hR₀DualNu).trans hENu.symm)
   have hwTransport : eHLinear.symm
       (Model.scalarFirstLayerCharacter (p ^ depth) r₀
         ((LinearMap.fst R R ((Fin n × Δ) → R)).comp
           (LinearMap.snd R R (R × ((Fin n × Δ) → R))))) = wAr := by
-    exact (congrArg eHLinear.symm (hwModel.trans hEW.symm)).trans
-      (eHLinear.symm_apply_apply wAr)
+    exact eHLinear.toEquiv.symm_apply_eq.mpr
+      ((E.toEquiv.eq_symm_apply.mpr hR₀DualW).trans hEW.symm)
   obtain ⟨rScalarAr, hrScalarAr, hScalarPoint, hScalarCoords,
     hScalarRegular, hScalarDual⟩ :=
       exists_integral_scalarFirstLayerMatches_of_h1Equiv
@@ -499,6 +487,152 @@ private theorem exists_directScalarLift_of_markedComparison
           hScalarRegular t (wildInMarked (p ^ f) πAr J x) i)
   exact ⟨rScalarAr, hScalarDual, ΨAr, hMarkAr, hΨAr, hSecAr, hRAr⟩
 
+/-- A finite presentation of the first power–commutator quotient gives
+nested open normal subgroups for the first two closed central terms. -/
+private theorem exists_openCentralLayers_of_finiteFirstQuotient
+    {G V : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Group V] [Finite V]
+    (Q : ℕ+) (D : OpenNormalSubgroup G) (r : D.toSubgroup →* V)
+    (hr : Function.Surjective r) (hKer : r.ker = closedPowerCommutator (Q : ℕ) D.toSubgroup) :
+    ∃ D₁ D₂ : OpenNormalSubgroup G,
+      D₁.toSubgroup = (closedPowerCommutator (Q : ℕ) D.toSubgroup).map D.toSubgroup.subtype ∧
+      D₂.toSubgroup = (LowerQCentral.term (G := D.toSubgroup) (Q : ℕ) 2).topologicalClosure.map
+        D.toSubgroup.subtype ∧
+      D₂.toSubgroup ≤ D₁.toSubgroup := by
+  let X := D.toSubgroup
+  let : (closedPowerCommutator (Q : ℕ) X).Normal := closedPowerCommutator_normal (Q : ℕ) X
+  let e : powerCommutatorQuotient (Q : ℕ) X ≃* V :=
+    (QuotientGroup.quotientMulEquivOfEq hKer.symm).trans
+      (QuotientGroup.quotientKerEquivOfSurjective r hr)
+  let : Finite (powerCommutatorQuotient (Q : ℕ) X) := Finite.of_injective e e.injective
+  obtain ⟨D₁, hD₁⟩ := exists_openNormal_closedPowerCommutator_of_finite_quotient (Q : ℕ) D
+  obtain ⟨D₂, hD₂⟩ := exists_openNormal_lowerQCentral_second (Q : ℕ) Q.pos D
+  refine ⟨D₁, D₂, hD₁, hD₂, ?_⟩
+  rw [hD₁, hD₂, ← lowerQCentral_first_closure]
+  exact Subgroup.map_mono (Subgroup.topologicalClosure_mono
+    (LowerQCentral.term_antitone (Q : ℕ) (by decide : 1 ≤ 2)))
+
+/-- A selected comparison gives compatible marked quotients at the first two
+central levels, for every finite quotient with the prescribed tame image. -/
+abbrev HasMarkedInitialLayersOfSelectedComparison
+    (p : ℕ) [Fact p.Prime] (f n depth : ℕ) (hf : 0 < f)
+    (g : ℤ_[p]ˣ) (β : TamePresentation.Carrier (p ^ f) → ℤ_[p]ˣ)
+    (a b : ℤ)
+    (GAr : Type) [Group GAr] [TopologicalSpace GAr] [IsTopologicalGroup GAr] : Prop :=
+  let T := TamePresentation.Carrier (p ^ f)
+  let R := ZMod (p ^ depth)
+  let Qcoef : ℕ+ := ⟨p ^ depth, pow_pos (Fact.out : p.Prime).pos depth⟩
+  let GX := FiniteExtensionModel.Carrier p f n depth g β a b
+  let πX := FiniteExtensionModel.tameProjection p f n depth g β a b hf
+  let hπX := FiniteExtensionModel.tameProjection_surjective p f n depth g β a b hf
+  let sX := FiniteExtensionModel.tameSection p f n depth g β a b
+  let hsX := FiniteExtensionModel.tameProjection_comp_tameSection p f n depth g β a b hf
+  ∀ (πAr : GAr →ₜ* T) (sAr : T →ₜ* GAr)
+    (hsAr : πAr.comp sAr = ContinuousMonoidHom.id T)
+    (J : OpenNormalSubgroup T),
+    let Δ := T ⧸ J.toSubgroup
+    let _ : Finite Δ := OpenNormalSubgroup.quotientFinite J
+    let _ : DiscreteTopology Δ := QuotientGroup.discreteTopology J.isOpen
+    let DX := markedPreimage πX J
+    let XModel := DX.toSubgroup
+    let UAr := (markedPreimage πAr J).toOpenSubgroup
+    let XAr := UAr.toSubgroup
+    let ρAr := sectionConjugationH1 (p ^ depth) πAr sAr hsAr J.toSubgroup
+    let ρModel := sectionConjugationH1 (p ^ depth) πX sX hsX J.toSubgroup
+    ∀ (kStage : ℕ)
+      (_ : J.toSubgroup = TamePresentation.stageKernel (p ^ f) 1 kStage)
+      (reps : Δ → T) (_ : Function.RightInverse reps (quotientProj J))
+      (χ : Δ →* Rˣ)
+      (_ : (χ (quotientProj J (TamePresentation.sigma (p ^ f))) : R) =
+        PadicInt.toZModPow depth (g : ℤ_[p]))
+      (_ : χ (quotientProj J (TamePresentation.tau (p ^ f))) ^ (p - 1) = 1)
+      (_ : ∀ j : ℕ, PadicInt.toZModPow depth
+        (β (TamePresentation.tau (p ^ f) ^ j) : ℤ_[p]) =
+          (↑((χ (quotientProj J (TamePresentation.tau (p ^ f))))⁻¹) : R) ^ j)
+      (χ₂ : Δ →* (ZMod (p ^ (depth * 2)))ˣ)
+      (_ : (χ₂ (quotientProj J (TamePresentation.sigma (p ^ f))) :
+        ZMod (p ^ (depth * 2))) = PadicInt.toZModPow (depth * 2) (g : ℤ_[p]))
+      (_ : χ₂ (quotientProj J (TamePresentation.tau (p ^ f))) ^ (p - 1) = 1)
+      (_ : ∀ j : ℕ, PadicInt.toZModPow (depth * 2)
+        (β (TamePresentation.tau (p ^ f) ^ j) : ℤ_[p]) =
+          (↑((χ₂ (quotientProj J (TamePresentation.tau (p ^ f))))⁻¹) :
+            ZMod (p ^ (depth * 2))) ^ j),
+      let E₂ : ZMod (p ^ (depth * 2)) ≃+* ZMod ((p ^ depth) ^ 2) :=
+        ZMod.ringEquivCongr (pow_mul p depth 2)
+      let χ₂sq := (Units.map E₂.toMonoidHom).comp χ₂
+      ∀ (mReg : ℕ) (ε : Fin mReg ≃ Fin n × Δ)
+        (uM : XModel) (xM : Fin (n + 1) → XModel)
+        (E : ContinuousH1ZMod (p := p ^ depth) (G := XModel) ≃ₗ[R]
+          (R × R × (Fin n → Δ → R)))
+        (_ : uM.val = sX
+          (TamePresentation.sigma (p ^ f) ^ TamePresentation.frobeniusPeriod 1 kStage))
+        (_ : ∀ i, (xM i).val =
+          FiniteExtensionModel.generator p f n depth g β a b (.inr i))
+        (_ : ∀ c, E c = (c (Additive.ofMul uM), c (Additive.ofMul (xM 0)),
+          fun i δ => c (Additive.ofMul (MulAut.conjNormal (sX (reps δ)) (xM i.succ)))))
+        (rM : XModel →ₜ* Multiplicative (Fin (mReg + 2) → R))
+        (_ : Function.Surjective rM)
+        (_ : rM.toMonoidHom.ker = closedPowerCommutator (p ^ depth) XModel)
+        (_ : rM uM =
+          finiteClassTwoBasis ((Model.scalarFirstCoordinatesIndex ε).symm none))
+        (_ : rM (xM 0) =
+          finiteClassTwoBasis ((Model.scalarFirstCoordinatesIndex ε).symm (some none)))
+        (_ : ∀ (i : Fin n) (δ : Δ),
+          rM (MulAut.conjNormal (sX (reps δ)) (xM i.succ)) =
+            finiteClassTwoBasis
+              ((Model.scalarFirstCoordinatesIndex ε).symm (some (some (i, δ)))))
+        (C : Module.Dual R (Fin (mReg + 2) → R) ≃ₗ[R]
+          ContinuousH1ZMod (p := p ^ depth) (G := XModel))
+        (_ : ∀ (l : Module.Dual R (Fin (mReg + 2) → R)) (z : XModel),
+          C l (Additive.ofMul z) = l (rM z).toAdd)
+        (trM : continuousCohomologyZModPLifted (p ^ depth) XModel 2 →ₗ[R] R)
+        (_ : Function.Injective trM)
+        (_ : trM (continuousH1CupClassLifted (p := p ^ depth) (G := XModel)
+          (E.symm (1, 0, 0)) (E.symm (0, 1, 0))) = -1)
+        (aAr : XAr)
+        (_ : aAr.val = sAr
+          (TamePresentation.sigma (p ^ f) ^ TamePresentation.frobeniusPeriod 1 kStage))
+        (νAr : ContinuousH1ZMod (p := p ^ depth) (G := XAr))
+        (_ : ∀ x : XAr, x.val ∈ πAr.toMonoidHom.ker →
+          νAr (Additive.ofMul x) = 0)
+        (zAr : ContinuousH1ZMod (p := (p ^ depth) ^ 2) (G := XAr))
+        (_ : ∀ (t : T) (x : XAr),
+          zAr (Additive.ofMul (MulAut.conjNormal (sAr t) x)) =
+            (χ₂sq (quotientProj J t) : ZMod ((p ^ depth) ^ 2)) *
+              zAr (Additive.ofMul x)),
+        let wAr := reduceZModCharacter
+          (dvd_pow_self (p ^ depth) (by decide : (2 : ℕ) ≠ 0)) zAr
+        ∀ (trAr : continuousCohomologyZModPLifted (p ^ depth) XAr 2 ≃+ R)
+          (eH : ρAr.Equiv ρModel)
+          (_ : ∀ v z : ContinuousH1ZMod (p := p ^ depth) (G := XAr),
+            trM (continuousH1CupClassLifted (p := p ^ depth) (G := XModel)
+              (eH.toLinearEquiv v) (eH.toLinearEquiv z)) =
+              trAr (continuousH1CupProductLifted (p := p ^ depth) (G := XAr) v z))
+          (_ : ∀ v : ContinuousH1ZMod (p := p ^ depth) (G := XAr),
+            trM (integralBockstein (G := XModel) Qcoef (eH.toLinearEquiv v)) =
+              trAr (integralBockstein (G := XAr) Qcoef v))
+          (_ : eH.toLinearEquiv νAr = E.symm (1, 0, 0))
+          (_ : eH.toLinearEquiv wAr = E.symm (0, 1, 0))
+          (_ : ∀ c : ContinuousH1ZMod (p := p ^ depth) (G := XModel),
+            eH.toLinearEquiv.symm c (Additive.ofMul aAr) = c (Additive.ofMul uM))
+          (U : OpenNormalSubgroup GX),
+          let H := GX ⧸ U.toSubgroup
+          let _ : DiscreteTopology H := QuotientGroup.discreteTopology U.isOpen
+          let qU : GX →ₜ* H := quotientProj U
+          let I := markedImage πX hπX U
+          let marking := quotientMarking πX hπX U
+          (XModel.map qU.toMonoidHom = marking.toMonoidHom.ker) →
+          (∀ t ∈ J.toSubgroup, qU (sX t) = 1) →
+          let W := marking.toMonoidHom.ker
+          let S := ambientTerm W (p ^ depth)
+          let q₁ := QuotientGroup.mk' (S 1)
+          ∃ r : GAr →ₜ* H ⧸ S 1,
+            Function.Surjective r ∧
+            πAr.toMonoidHom.ker.map r.toMonoidHom = W.map q₁ ∧
+            (∀ (u : GAr) (x : H), q₁ x = r u →
+              marking x = quotientProj I (πAr u)) ∧
+            ∃ r' : GAr →ₜ* H ⧸ S 2,
+              (ambientTransition W (p ^ depth) (by decide : 1 ≤ 2)).comp r' = r
+
 /-- The selected marked comparison constructs both ambient wild layers and
 then descends them to the original finite quotient. The native second-layer
 module, the normalized trace and both original sections are retained throughout. -/
@@ -507,122 +641,9 @@ theorem exists_markedInitialLayers_of_selectedComparison
     (g : ℤ_[p]ˣ) (β : TamePresentation.Carrier (p ^ f) → ℤ_[p]ˣ)
     (a b : ℤ) (hp : 2 < p)
     {GAr : Type} [Group GAr] [TopologicalSpace GAr] [IsTopologicalGroup GAr]
-    [CompactSpace GAr] [LocallyCompactSpace GAr] : by
-  exact
-    let T := TamePresentation.Carrier (p ^ f)
-    let R := ZMod (p ^ depth)
-    let Qcoef : ℕ+ := ⟨p ^ depth, pow_pos (Fact.out : p.Prime).pos depth⟩
-    let GX := FiniteExtensionModel.Carrier p f n depth g β a b
-    let πX := FiniteExtensionModel.tameProjection p f n depth g β a b hf
-    let hπX := FiniteExtensionModel.tameProjection_surjective p f n depth g β a b hf
-    let sX := FiniteExtensionModel.tameSection p f n depth g β a b
-    let hsX := FiniteExtensionModel.tameProjection_comp_tameSection p f n depth g β a b hf
-    ∀ (πAr : GAr →ₜ* T) (sAr : T →ₜ* GAr)
-      (hsAr : πAr.comp sAr = ContinuousMonoidHom.id T)
-      (J : OpenNormalSubgroup T),
-      let Δ := T ⧸ J.toSubgroup
-      let _ : Finite Δ := OpenNormalSubgroup.quotientFinite J
-      let _ : DiscreteTopology Δ := QuotientGroup.discreteTopology J.isOpen
-      let DX := markedPreimage πX J
-      let XModel := DX.toSubgroup
-      let UAr := (markedPreimage πAr J).toOpenSubgroup
-      let XAr := UAr.toSubgroup
-      let ρAr := sectionConjugationH1 (p ^ depth) πAr sAr hsAr J.toSubgroup
-      let ρModel := sectionConjugationH1 (p ^ depth) πX sX hsX J.toSubgroup
-      ∀ (kStage : ℕ)
-        (_ : J.toSubgroup = TamePresentation.stageKernel (p ^ f) 1 kStage)
-        (reps : Δ → T) (_ : Function.RightInverse reps (quotientProj J))
-        (χ : Δ →* Rˣ)
-        (_ : (χ (quotientProj J (TamePresentation.sigma (p ^ f))) : R) =
-          PadicInt.toZModPow depth (g : ℤ_[p]))
-        (_ : χ (quotientProj J (TamePresentation.tau (p ^ f))) ^ (p - 1) = 1)
-        (_ : ∀ j : ℕ, PadicInt.toZModPow depth
-          (β (TamePresentation.tau (p ^ f) ^ j) : ℤ_[p]) =
-            (↑((χ (quotientProj J (TamePresentation.tau (p ^ f))))⁻¹) : R) ^ j)
-        (χ₂ : Δ →* (ZMod (p ^ (depth * 2)))ˣ)
-        (_ : (χ₂ (quotientProj J (TamePresentation.sigma (p ^ f))) :
-          ZMod (p ^ (depth * 2))) = PadicInt.toZModPow (depth * 2) (g : ℤ_[p]))
-        (_ : χ₂ (quotientProj J (TamePresentation.tau (p ^ f))) ^ (p - 1) = 1)
-        (_ : ∀ j : ℕ, PadicInt.toZModPow (depth * 2)
-          (β (TamePresentation.tau (p ^ f) ^ j) : ℤ_[p]) =
-            (↑((χ₂ (quotientProj J (TamePresentation.tau (p ^ f))))⁻¹) :
-              ZMod (p ^ (depth * 2))) ^ j),
-        let E₂ : ZMod (p ^ (depth * 2)) ≃+* ZMod ((p ^ depth) ^ 2) :=
-          ZMod.ringEquivCongr (pow_mul p depth 2)
-        let χ₂sq := (Units.map E₂.toMonoidHom).comp χ₂
-        ∀ (mReg : ℕ) (ε : Fin mReg ≃ Fin n × Δ)
-          (uM : XModel) (xM : Fin (n + 1) → XModel)
-          (E : ContinuousH1ZMod (p := p ^ depth) (G := XModel) ≃ₗ[R]
-            (R × R × (Fin n → Δ → R)))
-          (_ : uM.val = sX
-            (TamePresentation.sigma (p ^ f) ^ TamePresentation.frobeniusPeriod 1 kStage))
-          (_ : ∀ i, (xM i).val =
-            FiniteExtensionModel.generator p f n depth g β a b (.inr i))
-          (_ : ∀ c, E c = (c (Additive.ofMul uM), c (Additive.ofMul (xM 0)),
-            fun i δ => c (Additive.ofMul (MulAut.conjNormal (sX (reps δ)) (xM i.succ)))))
-          (rM : XModel →ₜ* Multiplicative (Fin (mReg + 2) → R))
-          (_ : Function.Surjective rM)
-          (_ : rM.toMonoidHom.ker = closedPowerCommutator (p ^ depth) XModel)
-          (_ : rM uM =
-            finiteClassTwoBasis ((Model.scalarFirstCoordinatesIndex ε).symm none))
-          (_ : rM (xM 0) =
-            finiteClassTwoBasis ((Model.scalarFirstCoordinatesIndex ε).symm (some none)))
-          (_ : ∀ (i : Fin n) (δ : Δ),
-            rM (MulAut.conjNormal (sX (reps δ)) (xM i.succ)) =
-              finiteClassTwoBasis
-                ((Model.scalarFirstCoordinatesIndex ε).symm (some (some (i, δ)))))
-          (C : Module.Dual R (Fin (mReg + 2) → R) ≃ₗ[R]
-            ContinuousH1ZMod (p := p ^ depth) (G := XModel))
-          (_ : ∀ (l : Module.Dual R (Fin (mReg + 2) → R)) (z : XModel),
-            C l (Additive.ofMul z) = l (rM z).toAdd)
-          (trM : continuousCohomologyZModPLifted (p ^ depth) XModel 2 →ₗ[R] R)
-          (_ : Function.Injective trM)
-          (_ : trM (continuousH1CupClassLifted (p := p ^ depth) (G := XModel)
-            (E.symm (1, 0, 0)) (E.symm (0, 1, 0))) = -1)
-          (aAr : XAr)
-          (_ : aAr.val = sAr
-            (TamePresentation.sigma (p ^ f) ^ TamePresentation.frobeniusPeriod 1 kStage))
-          (νAr : ContinuousH1ZMod (p := p ^ depth) (G := XAr))
-          (_ : ∀ x : XAr, x.val ∈ πAr.toMonoidHom.ker →
-            νAr (Additive.ofMul x) = 0)
-          (zAr : ContinuousH1ZMod (p := (p ^ depth) ^ 2) (G := XAr))
-          (_ : ∀ (t : T) (x : XAr),
-            zAr (Additive.ofMul (MulAut.conjNormal (sAr t) x)) =
-              (χ₂sq (quotientProj J t) : ZMod ((p ^ depth) ^ 2)) *
-                zAr (Additive.ofMul x)),
-          let wAr := reduceZModCharacter
-            (dvd_pow_self (p ^ depth) (by decide : (2 : ℕ) ≠ 0)) zAr
-          ∀ (trAr : continuousCohomologyZModPLifted (p ^ depth) XAr 2 ≃+ R)
-            (eH : ρAr.Equiv ρModel)
-            (_ : ∀ v z : ContinuousH1ZMod (p := p ^ depth) (G := XAr),
-              trM (continuousH1CupClassLifted (p := p ^ depth) (G := XModel)
-                (eH.toLinearEquiv v) (eH.toLinearEquiv z)) =
-                trAr (continuousH1CupProductLifted (p := p ^ depth) (G := XAr) v z))
-            (_ : ∀ v : ContinuousH1ZMod (p := p ^ depth) (G := XAr),
-              trM (integralBockstein (G := XModel) Qcoef (eH.toLinearEquiv v)) =
-                trAr (integralBockstein (G := XAr) Qcoef v))
-            (_ : eH.toLinearEquiv νAr = E.symm (1, 0, 0))
-            (_ : eH.toLinearEquiv wAr = E.symm (0, 1, 0))
-            (_ : ∀ c : ContinuousH1ZMod (p := p ^ depth) (G := XModel),
-              eH.toLinearEquiv.symm c (Additive.ofMul aAr) = c (Additive.ofMul uM))
-            (U : OpenNormalSubgroup GX),
-            let H := GX ⧸ U.toSubgroup
-            let _ : DiscreteTopology H := QuotientGroup.discreteTopology U.isOpen
-            let qU : GX →ₜ* H := quotientProj U
-            let I := markedImage πX hπX U
-            let marking := quotientMarking πX hπX U
-            (XModel.map qU.toMonoidHom = marking.toMonoidHom.ker) →
-            (∀ t ∈ J.toSubgroup, qU (sX t) = 1) →
-            let W := marking.toMonoidHom.ker
-            let S := ambientTerm W (p ^ depth)
-            let q₁ := QuotientGroup.mk' (S 1)
-            ∃ r : GAr →ₜ* H ⧸ S 1,
-              Function.Surjective r ∧
-              πAr.toMonoidHom.ker.map r.toMonoidHom = W.map q₁ ∧
-              (∀ (u : GAr) (x : H), q₁ x = r u →
-                marking x = quotientProj I (πAr u)) ∧
-              ∃ r' : GAr →ₜ* H ⧸ S 2,
-                (ambientTransition W (p ^ depth) (by decide : 1 ≤ 2)).comp r' = r := by
+    [CompactSpace GAr] [LocallyCompactSpace GAr] :
+    HasMarkedInitialLayersOfSelectedComparison p f n depth hf g β a b GAr := by
+  unfold HasMarkedInitialLayersOfSelectedComparison
   classical
   intro T R Qcoef GX πX hπX sX hsX πAr sAr hsAr J Δ instFiniteΔ instDiscreteΔ
     DX XModel UAr XAr ρAr ρModel kStage hJ reps hReps χ hχσ hχτ hβseq
@@ -638,47 +659,18 @@ theorem exists_markedInitialLayers_of_selectedComparison
     isCompact_iff_compactSpace.mp DX.toOpenSubgroup.isClosed.isCompact
   let eHLinear := eH.toLinearEquiv
   let : NeZero (p ^ depth) := ⟨Qcoef.pos.ne'⟩
-  let : (closedPowerCommutator (p ^ depth) XModel).Normal :=
-    closedPowerCommutator_normal (p ^ depth) XModel
-  let eFirstQuot : powerCommutatorQuotient (p ^ depth) XModel ≃*
-      Multiplicative (Fin (mReg + 2) → R) :=
-    (QuotientGroup.quotientMulEquivOfEq hKerM.symm).trans
-      (QuotientGroup.quotientKerEquivOfSurjective rM.toMonoidHom hrM)
-  let : Finite (powerCommutatorQuotient (p ^ depth) XModel) :=
-    Finite.of_injective eFirstQuot eFirstQuot.injective
-  have suppliedFirstOpen :=
-    exists_openNormal_closedPowerCommutator_of_finite_quotient (p ^ depth) DX
-  obtain ⟨D₁, hD₁⟩ := suppliedFirstOpen
-  have suppliedSecondOpen :=
-    exists_openNormal_lowerQCentral_second (p ^ depth) Qcoef.pos DX
-  obtain ⟨D₂, hD₂⟩ := suppliedSecondOpen
+  obtain ⟨D₁, D₂, hD₁, hD₂, hD₂₁⟩ :=
+    exists_openCentralLayers_of_finiteFirstQuotient Qcoef DX rM.toMonoidHom hrM hKerM
   let : DiscreteTopology (GX ⧸ D₁.toSubgroup) := QuotientGroup.discreteTopology D₁.isOpen
   let : DiscreteTopology (GX ⧸ D₂.toSubgroup) := QuotientGroup.discreteTopology D₂.isOpen
-  have hD₂₁ : D₂.toSubgroup ≤ D₁.toSubgroup := by
-    rw [hD₁, hD₂]
-    apply Subgroup.map_mono
-    exact (Subgroup.topologicalClosure_mono
-      (LowerQCentral.term_antitone (p ^ depth) (by decide : 1 ≤ 2))).trans
-        (lowerQCentral_first_closure (G := XModel) (p ^ depth)).le
-  let qAmbient : GX ⧸ D₂.toSubgroup →ₜ* GX ⧸ D₁.toSubgroup :=
-    ProCGroups.Categorical.quotientMapOfLECont D₂.toSubgroup D₁.toSubgroup hD₂₁
-  have hTransition : qAmbient.comp (quotientProj D₂) = quotientProj D₁ := by
-    apply ContinuousMonoidHom.ext
-    intro x
-    exact ProCGroups.Categorical.quotientMapOfLECont_mk
-      D₂.toSubgroup D₁.toSubgroup hD₂₁ x
-  have suppliedAmbientTame :=
-    exists_integralFirstAmbientTameQuotient Qcoef πX J hπX D₁ hD₁
-  obtain ⟨κ₁, hκ₁Surj, hκ₁, hκ₁Kernel⟩ := suppliedAmbientTame
+  let qAmbient := OpenNormalSubgroup.transition (U := D₂) (V := D₁) hD₂₁
+  have hTransition := OpenNormalSubgroup.transition_comp_quotientProj (U := D₂) (V := D₁) hD₂₁
+  obtain ⟨κ₁, _, hκ₁, _⟩ := exists_integralFirstAmbientTameQuotient Qcoef πX J hπX D₁ hD₁
   have hOddQ : Odd (p ^ depth) := (hpPrime.odd_of_ne_two (ne_of_gt hp)).pow
   let N₂ := (LowerQCentral.term (G := XModel) (p ^ depth) 2).topologicalClosure
   let : N₂.Normal := Subgroup.is_normal_topologicalClosure _
-  let j₂ := ProCGroups.ContinuousMonoidHom.quotientMk N₂
-  have suppliedSecondPresentation :=
-    exists_integralSecondLayerCanonicalPresentation Qcoef πX J hπX hOddQ
-      rM hrM hKerM trM htrM
   obtain ⟨q₂, yM, eRel, hq₂, hyM, hEPow, hEComm, hSecondAction⟩ :=
-    suppliedSecondPresentation
+    exists_integralSecondLayerCanonicalPresentation Qcoef πX J hπX hOddQ rM hrM hKerM trM htrM
   extract_lets (config := { descend := false, onlyGivenNames := true }) B₂ at hSecondAction
   obtain ⟨hcB, hSecondAction⟩ := hSecondAction
   let : IsMulCommutative B₂ := hcB
@@ -693,14 +685,8 @@ theorem exists_markedInitialLayers_of_selectedComparison
     Qcoef rM C hCM eHLinear.symm
   let period := TamePresentation.frobeniusPeriod 1 kStage
   have hPeriod : 0 < period := TamePresentation.frobeniusPeriod_pos hM kStage
-  have hDegreeData : ∃ dT : J.toSubgroup →ₜ* ClassFormation.ZHatMul,
-      (∀ t : J.toSubgroup, ClassFormation.zHatMulNat period (dT t).toAdd =
-        (TamePresentation.degree (p ^ f) t.val).toAdd) ∧
-      ∃ aT : J.toSubgroup,
-        aT.val = TamePresentation.sigma (p ^ f) ^ period ∧
-        dT aT = Multiplicative.ofAdd (1 : ClassFormation.ZHat) := by
-    rw [hJ]
-    exact TamePresentation.exists_stage_unramifiedDegree (p ^ f) hM kStage
+  have hDegreeData := TamePresentation.exists_stage_unramifiedDegree (p ^ f) hM kStage
+  rw [← hJ] at hDegreeData
   obtain ⟨dT, hdT, aT, haT, hdaT⟩ := hDegreeData
   have hPeriodσ : quotientProj J (TamePresentation.sigma (p ^ f)) ^ period = 1 := by
     rw [← map_pow, ← haT]
@@ -715,12 +701,9 @@ theorem exists_markedInitialLayers_of_selectedComparison
     (TamePresentation.degreeCoverProjection (quotientProj J) hCover).toMonoidHom
   let ηCover := TamePresentation.degreeCoverMap (quotientProj J) hCover
   have hηCover (t : T) : qTarget (ηCover t) = quotientProj J t := rfl
-  have suppliedSquareTarget := exists_modelScalarTarget_of_coefficient_eq
-    p f n depth hf g β a b hp J
-      χ hχσ hχτ hβseq χ₂ hχ₂σ hχ₂τ hβ₂
-      period hPeriod hPeriodσ hDegree
-      ((p ^ depth) ^ 2) (pow_mul p depth 2)
-  obtain ⟨α, hAction, hαker, hTarget⟩ := suppliedSquareTarget
+  obtain ⟨α, hAction, hαker, hTarget⟩ := exists_modelScalarTarget_of_coefficient_eq
+    p f n depth hf g β a b hp J χ hχσ hχτ hβseq χ₂ hχ₂σ hχ₂τ hβ₂
+      period hPeriod hPeriodσ hDegree ((p ^ depth) ^ 2) (pow_mul p depth 2)
   extract_lets (config := { descend := false, onlyGivenNames := true })
     Target targetTopology at hTarget
   let : Group
@@ -737,10 +720,8 @@ theorem exists_markedInitialLayers_of_selectedComparison
   let A := (semidirectKernelEquiv qTarget α hαker).trans
     (eC.symm.prodCongr (MulEquiv.refl _))
   have heCStage : (eC (Multiplicative.ofAdd 1)).val = ηCover aT.val := by
-    exact (congrArg Subtype.val heC).trans
-      (hcCover.trans
-        ((map_pow ηCover (TamePresentation.sigma (p ^ f)) period).symm.trans
-          (congrArg ηCover haT.symm)))
+    rw [heC, hcCover, haT, map_pow]
+    rfl
   have hΦU : ΦModel uM.val = SemidirectProduct.inr
       (eC (Multiplicative.ofAdd 1)).val := by rw [huM, hΦPeriod, heC]
   obtain ⟨r₀, hr₀, hR₀, hR₀Dual, hR₀Scalar, hR₀Regular, hR₀Point⟩ :=
@@ -749,7 +730,7 @@ theorem exists_markedInitialLayers_of_selectedComparison
       uM xM E hEvalM ΦModel hΦModel hMarkModel ηCover.toMonoidHom hSecModel hηCover
       hΦU ((congrArg ΦModel (hxM 0)).trans hΦX0)
       (fun i => (congrArg ΦModel (hxM i.succ)).trans (hΦXi i))
-  have suppliedScalarLift :=
+  obtain ⟨rScalarAr, hScalarDual, ΨAr, hMarkAr, hΨAr, hSecAr, hRAr⟩ :=
     exists_directScalarLift_of_markedComparison
       p f n depth hf
       πAr sAr hsAr πX sX hsX J
@@ -762,15 +743,13 @@ theorem exists_markedInitialLayers_of_selectedComparison
           (LinearMap.snd R R (R × ((Fin n × Δ) → R)))))
       hR₀Regular aAr haAr νAr hνWildKernel zAr hzScalar
       eH hENu hEW hPointEval
-  obtain ⟨rScalarAr, hScalarDual, ΨAr, hMarkAr, hΨAr, hSecAr, hRAr⟩ :=
-    suppliedScalarLift
-  obtain ⟨toScalar, fromScalarRaw, hToSurj, hFromSurj, hTo, hFrom, hLe, hKernel⟩ :=
+  obtain ⟨toScalar, fromScalarRaw, _, hFromSurj, hTo, hFrom, hLe, hKernel⟩ :=
     FiniteExtensionModel.exists_integralModelScalarAmbientFactorization
       p f n depth hf g β a b J hp hM kStage hJ χ hχσ hχτ hβseq
         qTarget α hαker eC ΦModel hΦModel hMarkModel D₁ D₂ hD₁ hD₂
   let fromScalar : Target →ₜ* GX ⧸ D₁.toSubgroup := fromScalarRaw
   let φ := fromScalar.comp ΨAr
-  obtain ⟨hφSurj, hOver, hTame, hScalarRestriction, hNative, hScalarComm⟩ :=
+  obtain ⟨hφSurj, hOver, hTame, _, hNative, hScalarComm⟩ :=
     integral_modelFirstLayer_of_scalarLift Qcoef πAr sAr πX sX J D₁ κ₁ hκ₁
       qTarget ηCover α hαker eC ΦModel ΨAr hMarkModel hMarkAr hΦModel hΨAr
       hSecModel hSecAr fromScalar hFromSurj hFrom hLe hKernel r₀ rScalarAr hR₀ hRAr
@@ -789,8 +768,8 @@ theorem exists_markedInitialLayers_of_selectedComparison
     (Algebra.lsmul R R R).toMonoidHom.comp ((Units.coeHom R).comp χ)
   have hτPos (δ : Δ) (z : R) : τPos δ z = (χ δ : R) * z := rfl
   let ρS := (Representation.trivial R Δ R).prod τPos
-  obtain ⟨eFirst, aI, heFirstScalar, haI, hProjective, iS, cK, jK,
-    hiS, hcK, hjK, hAI, hSplit⟩ :=
+  obtain ⟨eFirst, aI, _, haI, hProjective, iS, cK, jK,
+    _, _, _, hAI, hSplit⟩ :=
     FiniteExtensionModel.exists_integral_modelSecondLayerScalarProjectiveSplit
       p f n depth hf g β a b J hp hM kStage hJ reps hReps χ hχσ hχτ hβseq
       uM xM E huM hxM hEvalM ε rM hrM hKerM hUM hX0M hXiM C hCM trM hNormM
@@ -802,11 +781,8 @@ theorem exists_markedInitialLayers_of_selectedComparison
   obtain ⟨hDiscreteSecond, _, _, _, _⟩ :=
     integralSecondLayerQuotient_properties Qcoef πX J rM hrM hKerM q₂ hq₂
   let : DiscreteTopology (XModel ⧸ N₂) := hDiscreteSecond
-  have hqAmbient : Function.Surjective qAmbient := by
-    intro z
-    obtain ⟨x, rfl⟩ := OpenNormalSubgroup.quotientProj_surjective D₁ z
-    exact ⟨quotientProj D₂ x, DFunLike.congr_fun hTransition x⟩
-  obtain ⟨sec, hsec⟩ := hqAmbient.hasRightInverse
+  obtain ⟨sec, hsec⟩ :=
+    (OpenNormalSubgroup.transition_surjective (U := D₂) (V := D₁) hD₂₁).hasRightInverse
   let aILinear := @Representation.IntertwiningMap.toLinearMap
     (_) (_) (_) (_) (_) (_) (_) (_) (_) (_) (_) (_) aI
   have suppliedCoefficientComparison :=
@@ -826,11 +802,9 @@ theorem exists_markedInitialLayers_of_selectedComparison
   have hκAr : Function.Surjective κAr :=
     (OpenNormalSubgroup.quotientProj_surjective J).comp
       (fun t => ⟨sAr t, DFunLike.congr_fun hsAr t⟩)
-  have hUAr : UAr.toSubgroup = κAr.toMonoidHom.ker := by
-    apply Subgroup.ext
-    intro x
-    change πAr x ∈ J.toSubgroup ↔ quotientProj J (πAr x) = 1
-    exact (OpenNormalSubgroup.quotientProj_eq_one_iff (U := J)).symm
+  have hUAr : UAr.toSubgroup = κAr.toMonoidHom.ker :=
+    congrArg (fun J' : OpenNormalSubgroup GAr => J'.toSubgroup)
+      (OpenNormalSubgroup.comap_quotientProj πAr J)
   obtain ⟨hB, hm⟩ := hCoefficientComparison
   obtain ⟨φ', hφ'⟩ := exists_ambientLift_of_equivariantKernelSplit
     (R := R) (V := Additive B₂) (S := R × R) (Δ := Δ)
@@ -839,15 +813,11 @@ theorem exists_markedInitialLayers_of_selectedComparison
       ⟨ΨAr, rfl⟩ ⟨ℓAr, hLocal⟩ κAr hκAr hUAr
       σ ρS aI hProjective iS cK jK hAI hSplit
       eBAdd eScalarAdd hB hm
-  have hD₁Term : D₁.toSubgroup =
-      (LowerQCentral.term (G := XModel) (p ^ depth) 1).topologicalClosure.map
-        XModel.subtype := by
-    simpa only [lowerQCentral_first_closure] using hD₁
-  have assembled := exists_markedInitialLayers_of_ambientLift (p ^ depth)
-    πAr πX sAr sX hsAr hsX J DX D₁ D₂ rfl hD₁Term hD₂
+  rw [← lowerQCentral_first_closure] at hD₁
+  exact exists_markedInitialLayers_of_ambientLift (p ^ depth)
+    πAr πX sAr sX hsAr hsX J DX D₁ D₂ rfl hD₁ hD₂
       qU (OpenNormalSubgroup.quotientProj_surjective U) marking.toMonoidHom
       (quotientProj I).toMonoidHom (fun _ => rfl) hImage hSection
       qAmbient hTransition κ₁ hκ₁ φ hφSurj hOver hTame ⟨φ', hφ'⟩
-  exact assembled
 
 end JannsenWingberg.Arithmetic

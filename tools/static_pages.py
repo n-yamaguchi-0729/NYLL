@@ -141,10 +141,12 @@ def sidebar(manifest: dict, prefix: str, active_library: str = "", active_module
     parts = ['<ul class="tree"><li class="tree-root">' + link(prefix + "browse/", "All source code") + "</li>"]
     for library in manifest["libraries"]:
         active = library["id"] == active_library
+        if active_module and not active:
+            continue
         current = ' aria-current="page"' if active and not active_module else ""
         parts.append(f'<li><details{" open" if active else ""}><summary>{escape(library_name(library))}</summary><ul><li>' +
                      link(prefix + route("browse", library["id"]), "Library overview", f'class="tree-overview"{current}') + "</li></ul></details></li>")
-    for module in manifest["modules"]:
+    for module in manifest.get("rootModules", manifest["modules"]):
         if not module["library"]:
             current = ' aria-current="page"' if module["name"] == active_module else ""
             parts.append("<li>" + link(prefix + route("modules", module["name"]), escape(module["name"] + ".lean"), f'class="tree-module"{current}') + "</li>")
@@ -201,16 +203,16 @@ def declaration_content(entry: dict, module: dict, prefix: str) -> str:
     short = name.rsplit(".", 1)[-1]
     href = prefix + route("modules", module["name"]) + "#" + quote("declaration-" + identity, safe="")
     context = "\n".join(command["source"] for command in entry["context"])
-    return (f'<article class="declaration" data-declaration="{escape(identity)}" id="declaration-{escape(identity)}"><div class="declaration-heading"><div class="declaration-title">' +
-            f'<span class="kind">{escape(entry["kind"])}</span><h3>{link(href, escape(short))}</h3>' +
-            ('<span class="unproved">Contains sorry</span>' if entry["hasSorry"] else "") + "</div>" +
-            source_link(entry["sourceUrl"], f'L{entry["line"]} ↗', "source-link") + "</div>" +
-            (f'<div class="qualified-name">{escape(name)}</div>' if name != short else "") +
-            (f'<section class="declaration-doc"><span class="content-label">Documentation</span><div class="documentation">{markdown(entry["doc"], entry["sourceUrl"])}</div></section>' if entry["doc"] else "") +
-            (f'<details class="context-details"><summary>Source context <span>{count(len(entry["context"]), "command")}</span></summary><div class="context-mount"><p class="context-note">Surrounding namespaces, section variables, and local commands at this declaration.</p><pre class="statement"><code>{escape(context)}</code></pre></div></details>' if context else "") +
-            '<div class="formal-statement"><span class="content-label">Lean source · ' +
-            ("full declaration" if entry["statementIncludesBody"] else "statement") + '</span><pre class="statement' +
-            (" source-complete" if entry["statementIncludesBody"] else "") + f'"><code>{escape(entry["statement"])}</code></pre></div></article>')
+    status = '<span class="unproved">Contains sorry</span>' if entry["hasSorry"] else ""
+    documentation = (f'<div class="documentation">{markdown(entry["doc"], entry["sourceUrl"])}</div>'
+                     if entry["doc"] else "")
+    local = (f'<details><summary>Source context</summary><pre class="statement">{escape(context)}</pre></details>'
+             if context else "")
+    return (f'<article class="declaration" data-declaration="{identity}" id="declaration-{identity}">'
+            f'<h3><a href="#declaration-{identity}">{escape(name)}</a> {status}</h3>'
+            f'{documentation}{local}<pre class="statement"><code>{escape(entry["statement"])}</code></pre>'
+            f'<a href="{escape(entry["sourceUrl"])}">Source line {entry["line"]} ↗</a></article>')
+
 
 
 def module_content(module: dict, modules: dict[str, dict], prefix: str) -> str:
@@ -281,7 +283,7 @@ def generated_path(output: Path, relative: str) -> Path:
     return target
 
 
-def write_pages(output: Path, shell: str, manifest: dict, modules: dict[str, dict], site_url: str) -> list[str]:
+def write_pages(output: Path, shell: str, manifest: dict, modules: dict[str, dict], site_url: str, materialize=None) -> list[str]:
     """Write source pages, deleting only unchanged stale pages in our inventory."""
     # A changed renderer or stylesheet must not reuse the previous deployment's
     # cached asset. Hash once per build, before rendering the shared shell.
@@ -291,6 +293,7 @@ def write_pages(output: Path, shell: str, manifest: dict, modules: dict[str, dic
         return f'{match[1]}="./assets/{match[2]}?v={digest}"'
 
     shell = re.sub(r'\b(href|src)="\./assets/([\w.-]+\.(?:css|js))"', version_asset, shell)
+    manifest = {**manifest, "rootModules": [m for m in manifest["modules"] if not m["library"]]}
     inventory = output / INVENTORY
     previous = {}
     if inventory.is_symlink():
@@ -330,6 +333,8 @@ def write_pages(output: Path, shell: str, manifest: dict, modules: dict[str, dic
         write(f'browse/{library["id"]}/index.html', page(shell, manifest, site_url, f"{name} · NYLL", description, canonical,
               library_content(library, modules, "../../"), "library", library["id"], library["id"]), canonical)
     for name, module in modules.items():
+        if materialize:
+            module = materialize(module)
         library = library_name(libraries[module["library"]]) if module["library"] else "Library"
         title = f"{name} · NYLL"
         description = excerpt(module["doc"]) or f"{name}: Lean source, declarations, and documentation in {library}."

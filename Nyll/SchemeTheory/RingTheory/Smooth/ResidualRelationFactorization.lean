@@ -8,6 +8,7 @@ module
 
 public import Mathlib.RingTheory.Flat.EquationalCriterion
 public import Mathlib.RingTheory.Nakayama
+public import Mathlib.RingTheory.Finiteness.Nakayama
 public import Mathlib.RingTheory.Noetherian.Basic
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic

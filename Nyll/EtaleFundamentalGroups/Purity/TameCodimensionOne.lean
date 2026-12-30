@@ -9,7 +9,7 @@ module
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.TameDVREquiv
 public import Nyll.EtaleFundamentalGroups.Purity.CodimensionOneGenericFiber
 public import Nyll.SchemeTheory.FiniteEtale.AffineEquivalence
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.SchemeTheory.RingTheory.Ramification.TameDVR
 public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.Algebra.Category.CommAlgCat.Basic

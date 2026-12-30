@@ -39,16 +39,13 @@ universe u
 
 open AlgebraicCurves.Cohomology.Cech.Proofs
 open ProjSpaceCech_GradedModule_nonempty_HEquiv_FD.ProjSpaceCech.GradedModule
-open ProjSpaceCech_GradedModule_nonempty_HEquiv_pi.ProjSpaceCech.GradedModule
-open ProjSpaceCech_Twist_finite_cohomology.ProjSpaceCech.Twist
+open ProjSpaceCech.Twist (constSec)
 
 variable {R : Type u} [CommRing R] {n : ℕ}
 
 private theorem mon_empty_nonneg (d : ℤ) (b : Twist.Mon n d ∅) (j : Fin (n + 1)) :
     0 ≤ b.val j := by
-  apply not_lt.mp
-  intro hj
-  exact Finset.notMem_empty j (b.property.2 ((Twist.mem_negSupp n).mpr hj))
+  exact b.property.2 j (Finset.notMem_empty j)
 
 private def monomialNumerator (d : ℤ) (b : Twist.Mon n d ∅) : (FD R n d).grade 0 :=
   ⟨Xprod (R := R) (fun j => (b.val j).toNat), by

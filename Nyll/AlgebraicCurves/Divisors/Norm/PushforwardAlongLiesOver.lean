@@ -1,29 +1,27 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Divisor_pushforwardAlong_liesOver_of_liesOver.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
-public import Nyll.AlgebraicCurves.Places.ConstantExtension.ComapAlgebraMapEqConstantExtension
+public import Nyll.AlgebraicCurves.Places.ConstantExtension.ComapAlgebraMapEqConstantExtensionAlgClosed
 public import Nyll.AlgebraicCurves.Places.Basic
 
+import Nyll.AlgebraicCurves.Divisors.Maps.PullbackLiesOverLiesOver
+import Nyll.AlgebraicCurves.Places.Ramification.InertiaDegEqOneIsRational
+
 /-!
-# Divisor pushforward Along lies Over of lies Over
+# Pushforward after extending the constants
+
+The extended support is exactly the image under the unique lift of places.
+Reindexing once gives a coefficient formula valid even outside the image.
 -/
 
 public section
-
-section ProofImplementation
 
 namespace AlgebraicCurves.Divisors.Proofs.Divisor_pushforwardAlong_liesOver_of_liesOver
 
@@ -44,30 +42,24 @@ theorem mem_restrictAlong_iff (φ : F →ₐ[K] F') (hφ : φ.toRingHom.IsIntegr
 theorem inertiaDegAlong_eq_one [IsAlgClosed K] [IsCurveOver K F] [IsCurveOver K F']
     (φ : F →ₐ[K] F') (hφ : φ.toRingHom.IsIntegral) (w : Place K F') :
     w.inertiaDegAlong φ hφ = 1 := by
-  let := algebraAlong φ
-  have := isScalarTower_along φ
-  have := isIntegral_along φ hφ
-  have h := w.deg_restrict_mul_inertiaDeg (F := F)
-  rw [IsCurveOver.deg_eq_one_of_isAlgClosed, IsCurveOver.deg_eq_one_of_isAlgClosed, one_mul] at h
-  exact h
+  let : Algebra F F' := algebraAlong φ
+  have : IsScalarTower K F F' := isScalarTower_along φ
+  have : Algebra.IsIntegral F F' := isIntegral_along φ hφ
+  exact ((w.isRational_iff_restrict_and_inertiaDeg_one (F := F)).mp
+    (w.isRational_iff_deg_eq_one.mpr (IsCurveOver.deg_eq_one_of_isAlgClosed w))).2
 
 theorem pushforwardAlong_apply [IsAlgClosed K] [IsCurveOver K F] [IsCurveOver K F'] [DecidableEq
   (Place K F)]
     (φ : F →ₐ[K] F') (hφ : φ.toRingHom.IsIntegral) (D : Divisor K F') (v : Place K F) :
     Divisor.pushforwardAlong φ hφ D v = ∑ w ∈ D.support, if w.restrictAlong φ hφ = v then D w else
       0 := by
-  have h1 : ∀ w : Place K F', (w.inertiaDegAlong φ hφ : ℤ) = 1 := fun w => by
-    rw [inertiaDegAlong_eq_one φ hφ w, Nat.cast_one]
-  let := algebraAlong φ
-  have := isScalarTower_along φ
-  have := isIntegral_along φ hφ
+  let : Algebra F F' := algebraAlong φ
+  have : IsScalarTower K F F' := isScalarTower_along φ
+  have : Algebra.IsIntegral F F' := isIntegral_along φ hφ
   change Divisor.pushforward F D v = _
   rw [Divisor.pushforward_apply]
   refine Finset.sum_congr rfl fun w _ => ?_
-  have h1w : (w.inertiaDeg F : ℤ) = 1 := h1 w
-  by_cases hw : w.restrict F = v
-  · rw [ite_eq_left hw, ite_eq_left (show w.restrictAlong φ hφ = v from hw), h1w, mul_one]
-  · rw [ite_eq_right hw, ite_eq_right (show ¬ w.restrictAlong φ hφ = v from hw)]
+  rw [show w.inertiaDeg F = 1 from inertiaDegAlong_eq_one φ hφ w, Nat.cast_one, mul_one] ; rfl
 
 end AlgebraicCurve.HBCAux
 
@@ -108,94 +100,63 @@ theorem _root_.AlgebraicCurve.Divisor.pushforwardAlong_liesOver_of_liesOver
           v.toValuationSubring) →
         AlgebraicCurve.Divisor.pushforwardAlong φE hφE DE v' = 0) := by
   classical
-  have hsq : ∀ (w' : AlgebraicCurve.Place E F'E) (w : AlgebraicCurve.Place K F'),
-      w'.toValuationSubring.comap (algebraMap F' F'E) = w.toValuationSubring →
-      (w'.restrictAlong φE hφE).toValuationSubring.comap (algebraMap F FE)
-        = (w.restrictAlong φ hφ).toValuationSubring := by
-    intro w' w hw
-    ext f
+  let extPlace := Place.exists_comap_algebraMap_eq_of_constantFieldExtension_of_isAlgClosed
+    K F' E F'E hfg' hfgE' hgen'
+  let i (w : Place K F') := (extPlace w).choose
+  have over (w : Place K F') :
+      (i w).toValuationSubring.comap (algebraMap F' F'E) = w.toValuationSubring :=
+    (extPlace w).choose_spec.1
+  have coeff (w : Place K F') : DE (i w) = D w := hover _ _ (over w)
+  have inj : Function.Injective i := by
+    intro x y eq
+    exact Place.ext ((over x).symm.trans
+      ((congrArg (fun W : Place E F'E => W.toValuationSubring.comap (algebraMap F' F'E))
+        eq).trans (over y)))
+  have support : DE.support = D.support.image i := by
+    ext W
+    rw [Finsupp.mem_support_iff, Finset.mem_image]
     constructor
-    · intro hf
-      have h1 : φE (algebraMap F FE f) ∈ w'.toValuationSubring :=
-        (AlgebraicCurve.HBCAux.mem_restrictAlong_iff φE hφE w' _).mp
-          (ValuationSubring.mem_comap.mp hf)
-      rw [hcomm] at h1
-      have h2 : φ f ∈ w.toValuationSubring := by
-        rw [← hw]
-        exact ValuationSubring.mem_comap.mpr h1
-      exact (AlgebraicCurve.HBCAux.mem_restrictAlong_iff φ hφ w f).mpr h2
-    · intro hf
-      have h2 : φ f ∈ w.toValuationSubring :=
-        (AlgebraicCurve.HBCAux.mem_restrictAlong_iff φ hφ w f).mp hf
-      rw [← hw] at h2
-      have h1 : algebraMap F' F'E (φ f) ∈ w'.toValuationSubring :=
-        ValuationSubring.mem_comap.mp h2
-      rw [← hcomm] at h1
-      exact ValuationSubring.mem_comap.mpr
-        ((AlgebraicCurve.HBCAux.mem_restrictAlong_iff φE hφE w' _).mpr h1)
-  have hunder : ∀ w' : AlgebraicCurve.Place E F'E, DE w' ≠ 0 →
-      ∃ w : AlgebraicCurve.Place K F', w'.toValuationSubring.comap (algebraMap F' F'E) =
-        w.toValuationSubring := by
-    intro w' hne
-    by_contra h
-    push Not at h
-    exact hne (hoff w' h)
-  refine ⟨?_, ?_⟩
-  · intro v' v hv
-    rw [AlgebraicCurve.HBCAux.pushforwardAlong_apply,
-      AlgebraicCurve.HBCAux.pushforwardAlong_apply, ← Finset.sum_filter, ← Finset.sum_filter]
-    have hPv := AlgebraicCurve.Place.exists_comap_algebraMap_eq_of_constantFieldExtension K F E FE
-      hfg hfgE hgen v
-    have huniq_v : ∀ Q' : AlgebraicCurve.Place E FE,
-        Q'.toValuationSubring.comap (algebraMap F FE) = v.toValuationSubring → Q' = v' := fun Q'
-          hQ' =>
-      (hPv.choose_spec.2.2 Q' hQ').trans (hPv.choose_spec.2.2 v' hv).symm
-    have hPw := fun w : AlgebraicCurve.Place K F' =>
-      AlgebraicCurve.Place.exists_comap_algebraMap_eq_of_constantFieldExtension K F' E F'E hfg'
-        hfgE' hgen' w
-    let lift : AlgebraicCurve.Place K F' → AlgebraicCurve.Place E F'E := fun w => (hPw w).choose
-    have hlift : ∀ w, (lift w).toValuationSubring.comap (algebraMap F' F'E) = w.toValuationSubring
-      :=
-      fun w => (hPw w).choose_spec.1
-    have hlift_uniq : ∀ (w : AlgebraicCurve.Place K F') (Q' : AlgebraicCurve.Place E F'E),
-        Q'.toValuationSubring.comap (algebraMap F' F'E) = w.toValuationSubring → Q' = lift w :=
-      fun w Q' hQ' => (hPw w).choose_spec.2.2 Q' hQ'
-    symm
-    refine Finset.sum_bij (fun w _ => lift w) ?_ ?_ ?_ ?_
-    · intro w hw
-      rw [Finset.mem_filter] at hw ⊢
-      have hval : DE (lift w) = D w := hover _ _ (hlift w)
-      refine ⟨Finsupp.mem_support_iff.mpr (by rw [hval]; exact Finsupp.mem_support_iff.mp hw.1), ?_⟩
-      apply huniq_v
-      rw [hsq _ _ (hlift w), hw.2]
-    · intro w₁ hw₁ w₂ hw₂ h
-      have h' : lift w₁ = lift w₂ := h
-      apply AlgebraicCurve.Place.ext
-      rw [← hlift w₁, ← hlift w₂, h']
-    · intro w' hw'
-      rw [Finset.mem_filter] at hw'
-      have hne : DE w' ≠ 0 := Finsupp.mem_support_iff.mp hw'.1
-      have hw := hunder w' hne
-      let w : AlgebraicCurve.Place K F' := hw.choose
-      have hww' : w'.toValuationSubring.comap (algebraMap F' F'E) = w.toValuationSubring :=
-        hw.choose_spec
-      refine ⟨w, ?_, (hlift_uniq w w' hww').symm⟩
-      rw [Finset.mem_filter]
-      refine ⟨Finsupp.mem_support_iff.mpr (by rw [← hover _ _ hww']; exact hne), ?_⟩
-      apply AlgebraicCurve.Place.ext
-      rw [← hsq _ _ hww', hw'.2, hv]
-    · intro w hw
-      exact (hover _ _ (hlift w)).symm
-  · intro v' hv'
-    rw [AlgebraicCurve.HBCAux.pushforwardAlong_apply]
-    refine Finset.sum_eq_zero fun w' _ => ?_
-    by_cases h : w'.restrictAlong φE hφE = v'
-    · rw [ite_eq_left h]
-      by_contra hne
-      have hw := hunder w' hne
-      apply hv' (hw.choose.restrictAlong φ hφ)
-      rw [← h]
-      exact hsq _ _ hw.choose_spec
-    · rw [ite_eq_right h]
+    · intro ne
+      have somePlace : ∃ w : Place K F', W.toValuationSubring.comap (algebraMap F' F'E) =
+          w.toValuationSubring := by
+        by_contra! absent
+        exact ne (hoff W absent)
+      obtain ⟨w, hw⟩ := somePlace
+      exact ⟨w, Finsupp.mem_support_iff.mpr ((hover W w hw) ▸ ne),
+        ((extPlace w).choose_spec.2.2 W hw).symm⟩
+    · rintro ⟨w, hw, rfl⟩
+      rw [coeff]
+      exact Finsupp.mem_support_iff.mp hw
+  have square (w : Place K F') :
+      ((i w).restrictAlong φE hφE).toValuationSubring.comap (algebraMap F FE) =
+        (w.restrictAlong φ hφ).toValuationSubring :=
+    (Place.comap_restrictAlong_square φ φE hφE hcomm (i w)).trans
+      (congrArg (fun R : ValuationSubring F' => R.comap φ.toRingHom) (over w))
+  have formula (V : Place E FE) :
+      Divisor.pushforwardAlong φE hφE DE V =
+        ∑ w ∈ D.support, if (i w).restrictAlong φE hφE = V then D w else 0 := by
+    rw [AlgebraicCurve.HBCAux.pushforwardAlong_apply, support, Finset.sum_image inj.injOn]
+    simp only [coeff]
+  constructor
+  · intro V v hv
+    obtain ⟨_, _, _, uniq⟩ :=
+      Place.exists_comap_algebraMap_eq_of_constantFieldExtension_of_isAlgClosed
+        K F E FE hfg hfgE hgen v
+    rw [formula, AlgebraicCurve.HBCAux.pushforwardAlong_apply]
+    refine Finset.sum_congr rfl fun w _ => ?_
+    have test : (i w).restrictAlong φE hφE = V ↔ w.restrictAlong φ hφ = v := by
+      constructor
+      · intro eq
+        apply Place.ext
+        rw [← square, eq, hv]
+      · intro eq
+        exact (uniq ((i w).restrictAlong φE hφE) (by rw [square, eq])).trans (uniq V hv).symm
+    simp only [test]
+  · intro V absent
+    rw [formula]
+    refine Finset.sum_eq_zero fun w _ => ite_eq_right ?_
+    intro eq
+    apply absent (w.restrictAlong φ hφ)
+    rw [← eq, square]
+
 end AlgebraicCurves.Divisors.Proofs.Divisor_pushforwardAlong_liesOver_of_liesOver
-end ProofImplementation

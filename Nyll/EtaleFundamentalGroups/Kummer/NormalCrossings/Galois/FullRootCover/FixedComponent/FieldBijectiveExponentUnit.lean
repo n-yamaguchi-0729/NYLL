@@ -45,10 +45,10 @@ theorem
     [Module.Finite A (integralClosure A L)]
     {d r : ℕ} {f : A} {t : Fin (d + 1) → A}
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (i : Fin (d + 1)) (hi : i.1 < r)
+    (i : Fin (d + 1)) (hi : i.val < r)
     (P : Ideal A) [P.IsPrime] (hP : P.height = 2)
     (htiP : t i ∈ P)
-    (hCharZero : ∀ j, j.1 < r →
+    (hCharZero : ∀ j : Fin (d + 1), j.val < r →
       CharZero (A ⧸ Ideal.span ({t j} : Set A)))
     (hAwayBase : (Localization.awayMap
       (algebraMap A (integralClosure A L)) f).Etale) :
@@ -104,7 +104,7 @@ theorem
     heightTwoConditionalOtherExponent_pos_of_pos t i r P e he σ
   let : Module.Finite R B := finite_iteratedRadical n a hn
   let : Module.Finite B D :=
-    (monic_X_pow_sub_C (algebraMap R B y) hN.ne').finite_adjoinRoot
+    @AlgebraicGeometry.standardTamelyRamifiedAlgebra_finite _ _ (algebraMap R B y) _ ⟨hN.ne'⟩
   let : Module.Finite R D := Module.Finite.trans B D
   let : IsScalarTower R K K' :=
     galoisFullRootCoverFractionField_isScalarTower n a hn N hN y

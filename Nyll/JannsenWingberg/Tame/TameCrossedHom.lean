@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -200,7 +200,7 @@ private theorem card_normalizedCrossedHom :
         rw [map_mul, c.val.map_mul] }
   let extend (c : CrossedHom C) : NormalizedCrossedHom q A :=
     ⟨{ toFun := fun g => (c.toFun (d g) : V).val
-       continuous_toFun := continuous_subtype_val.comp
+       continuous_toFun := continuous_subtypeVal.comp
          (c.continuous_toFun.comp (degree q).continuous_toFun)
        map_mul := fun g h => by
          have hf := congrArg (fun a : C => (a : V).val) (c.map_mul (d g) (d h))

@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -67,7 +67,7 @@ theorem exists_arithmeticKummerFiber_semilinearTorsor
     M S n w j hj hi hn (algebraMap κ Ω) hnκ
   let genericMap := X.fromSpecStalk (genericPoint X)
   let θ := fieldSourceAbsoluteGaloisHom X.functionField Ω genericMap
-  let : IsDominant genericMap := genericPoint_isDominant X
+  let : IsDominant genericMap := AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint X
   let : QuasiCompact genericMap :=
     { isCompact_preimage := fun V _ _ => (Set.toFinite (genericMap ⁻¹' V)).isCompact }
   have hsurj : Function.Surjective θ :=

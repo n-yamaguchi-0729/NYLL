@@ -6,8 +6,11 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.AlgebraicGeometry.AffinePushforward.Basic
+
 public import Nyll.SchemeTheory.Modules.Functoriality.ClosedImmersionUnit
-public import Nyll.SchemeTheory.Modules.Quasicoherent.QuasicoherentPushforward
+public import Nyll.SchemeTheory.Modules.Localization.SectionLocalization
+public import Nyll.SchemeTheory.Modules.Sections.NativeSectionObjects
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.CategoryTheory.Adjunction.Basic
@@ -64,7 +67,7 @@ theorem isIso_pullbackCounit_of_isClosedImmersion [IsClosedImmersion f]
     (N : X.Modules) [N.IsQuasicoherent] :
     IsIso ((pullbackPushforwardAdjunction f).counit.app N) := by
   have : ((pushforward f).obj N).IsQuasicoherent :=
-    isQuasicoherent_pushforward_of_isAffineHom f N
+    Stacks.AlgebraicGeometry.AffinePushforward.pushforward_isQuasicoherent_of_isAffineHom f N
   let adj : pullback f ⊣ pushforward f := pullbackPushforwardAdjunction f
   let ε : (pullback f).obj ((pushforward f).obj N) ⟶ N := adj.counit.app N
   let η : (pushforward f).obj N ⟶

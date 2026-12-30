@@ -54,7 +54,7 @@ theorem HenselianDVF.topDerived_hasOpenNormalBasisInClass_of_separablyClosedResi
       continuous_toFun := InfiniteGalois.restrictNormalHom_continuous E.toIntermediateField }
   let f : D →ₜ* Gal(E/K) :=
     { toMonoidHom := res.toMonoidHom.comp D.subtype
-      continuous_toFun := res.continuous_toFun.comp continuous_subtype_val }
+      continuous_toFun := res.continuous_toFun.comp continuous_subtypeVal }
   let U : OpenNormalSubgroup D := ProCGroups.ProC.OpenNormalSubgroup.ker f
   refine ⟨U, ?_, ?_⟩
   · intro σ hσ

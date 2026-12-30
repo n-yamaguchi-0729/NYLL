@@ -7,6 +7,5 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.SchemeTheory.FiniteEtale.Henselian.ChosenFactor.Core
-public import Nyll.SchemeTheory.FiniteEtale.Henselian.ChosenFactor.FractionFieldUniverse
 
 /-! Canonical aggregate for SchemeTheory.FiniteEtale.Henselian.ChosenFactor. -/

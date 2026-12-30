@@ -94,13 +94,12 @@ noncomputable def finiteBaseFractionFieldTensorAlgEquiv
     (Algebra.TensorProduct.commRight R L C).symm |>.trans
       (iteratedGenericFiberEquiv R K L C E eGeneric) |>.trans
       (Algebra.TensorProduct.commRight K L E)
-  refine
-    { toRingEquiv := eL.toRingEquiv
-      commutes' := ?_ }
-  intro c
+  refine AlgEquiv.ofCommutes (R := C) eL.toRingEquiv fun c => ?_
   change eL (c ⊗ₜ[R] (1 : L)) =
     (algebraMap C E c) ⊗ₜ[K] (1 : L)
-  simp [eL, eGeneric, iteratedGenericFiberEquiv]
+  change (eGeneric ((1 : K) ⊗ₜ[R] c)) ⊗ₜ[K] (1 : L) = _
+  unfold eGeneric
+  rw [finiteGenericFiberAlgEquiv_tmul, map_one, one_mul]
 
 /-- The literal maximal ideal of the fraction-field tensor product obtained
 from the already selected component of `C ⊗[R] L`. -/
@@ -163,7 +162,7 @@ noncomputable def finiteBaseFractionFieldTensorComponentAlgEquiv
     genericTensorFieldComponentLeftScalarAlgebra (R := C) n
   let qE : ((C ⊗[R] L) ⧸ m) ≃+* (T ⧸ n) :=
     Ideal.quotientEquiv m n E.toRingEquiv rfl
-  exact AlgEquiv.ofRingEquiv (f := qE) fun c ↦ by
+  exact AlgEquiv.ofCommutes (e := qE) fun c ↦ by
     change qE (Ideal.Quotient.mk m
       (algebraMap C (C ⊗[R] L) c)) =
         algebraMap C (T ⧸ n) c
@@ -269,7 +268,7 @@ noncomputable def
       (R := R) (C := C) (L := L) m q
   have hcomap : q = q'.comap E.toRingHom := by
     symm
-    exact Ideal.comap_map_of_bijective E.toRingEquiv E.bijective
+    exact Ideal.comap_map_of_bijective E.toRingEquiv.toRingHom E.bijective
   let n := finiteBaseFractionFieldTensorIdeal (R := R) (C := C) (L := L) m
   let : n.IsMaximal := finiteBaseFractionFieldTensorIdeal_isMaximal m
   let : CommRing (GenericTensorFieldComponent n) := (genericTensorFieldComponentField n).toCommRing

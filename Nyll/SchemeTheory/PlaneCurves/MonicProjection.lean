@@ -137,7 +137,7 @@ theorem mapped_equationIdeal (f : BivariatePolynomial K) :
       (asPolynomialY (K := K)).toRingEquiv.toRingHom =
       Ideal.span ({yPolynomial f} : Set _) := by
   rw [equationIdeal, Ideal.map_span]
-  simp [yPolynomial]
+  exact congrArg Ideal.span Set.image_singleton
 
 /-- The coordinate ring and the polynomial quotient are canonically
 equivalent as `K`-algebras. -/
@@ -165,14 +165,9 @@ local instance projectionAlgebraInstance (f : BivariatePolynomial K) :
 
 /-- The polynomial-quotient equivalence, now over the projection base. -/
 def coordinateRingEquivProjection (f : BivariatePolynomial K) :
-    @AlgEquiv (ProjectionBase K) (CoordinateRing f) (ProjectionModel f)
-      _ _ _ (projectionAlgebra f) _ := by
-  letI : Algebra (ProjectionBase K) (CoordinateRing f) :=
-    projectionAlgebra f
-  exact
-    { (coordinateRingEquivProjectionModel f).toRingEquiv with
-      commutes' := fun a => by
-        exact (coordinateRingEquivProjectionModel f).apply_symm_apply _ }
+    CoordinateRing f ≃ₐ[ProjectionBase K] ProjectionModel f :=
+  AlgEquiv.ofCommutes (coordinateRingEquivProjectionModel f).toRingEquiv
+    fun _ => (coordinateRingEquivProjectionModel f).apply_symm_apply _
 
 /-- The monic quotient power basis, transported to the coordinate ring. -/
 def coordinateRingPowerBasis

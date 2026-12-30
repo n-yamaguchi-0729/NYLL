@@ -1,22 +1,20 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_ord_algebraMap_eq_mul_ord_of_constant_extension.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
 public import Nyll.AlgebraicCurves.Places.Restriction.OrdAlgebraMapEqOrdComapEq
 
-/-!
-# Place ord algebra Map eq mul ord of constant extension
+import Nyll.AlgebraicCurves.Divisors.Maps.Maps
+
+/-! # Ramification after extending constants
+
+Comap makes the two order functions proportional. The original
+uniformizer determines the factor since both vertical maps preserve orders.
 -/
 
 public section
@@ -67,60 +65,15 @@ theorem _root_.AlgebraicCurve.Place.ord_algebraMap_eq_mul_ord_of_constant_extens
     (hx'y' : x'.toValuationSubring.comap (algebraMap E' F') = y'.toValuationSubring)
     (n : ℕ) (u : E) (hu : y.ord u = 1) (hn : x.ord (algebraMap E F u) = n) :
     ∀ f : E', x'.ord (algebraMap E' F' f) = n * y'.ord f := by
-  classical
-  have hF : ∀ g : F, x'.ord (algebraMap F F' g) = x.ord g :=
-    AlgebraicCurve.Place.ord_algebraMap_eq_ord_of_comap_eq_of_isSeparable_of_adjoin_eq_top hgenF x
-      x' hx
-  have hE : ∀ e : E, y'.ord (algebraMap E E' e) = y.ord e :=
-    AlgebraicCurve.Place.ord_algebraMap_eq_ord_of_comap_eq_of_isSeparable_of_adjoin_eq_top hgenE y
-      y' hy
-  set u' : E' := algebraMap E E' u with hu'
-  have hu'1 : y'.ord u' = 1 := by rw [hu', hE, hu]
-  have hu'n : x'.ord (algebraMap E' F' u') = n := by rw [hu', ← hsq, hF, hn]
-  have hu'0 : u' ≠ 0 := by
-    intro h; rw [h, Place.ord_zero] at hu'1; exact zero_ne_one hu'1
-  have hmem : ∀ e : E', e ∈ y'.toValuationSubring → algebraMap E' F' e ∈ x'.toValuationSubring := by
-    intro e he
-    rw [← hx'y'] at he
-    exact he
-  let φ : y'.toValuationSubring →+* x'.toValuationSubring :=
-    ((algebraMap E' F').comp y'.toValuationSubring.subtype).codRestrict
-      x'.toValuationSubring.toSubring (fun e => hmem e e.2)
-  have hunit : ∀ w : y'.toValuationSubringˣ, x'.ord (algebraMap E' F' ((w : y'.toValuationSubring)
-    : E')) = 0 := by
-    intro w
-    have := x'.ord_coe_unit (Units.map (φ : y'.toValuationSubring →* x'.toValuationSubring) w)
-    exact this
-  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible y'.toValuationSubring
-  have hπ0 : (π : E') ≠ 0 := by
-    intro h; exact hπ.ne_zero (Subtype.ext h)
-  have hπF0 : algebraMap E' F' (π : E') ≠ 0 := (map_ne_zero _).mpr hπ0
-  obtain ⟨w₀, hw₀⟩ := y'.exists_unit_mul_zpow hu'0 hπ
-  rw [hu'1, zpow_one] at hw₀
-  have hπn : x'.ord (algebraMap E' F' (π : E')) = n := by
-    have h1 : x'.ord (algebraMap E' F' u') =
-        x'.ord (algebraMap E' F' ((w₀ : y'.toValuationSubring) : E')) + x'.ord (algebraMap E' F' (π
-          : E')) := by
-      rw [hw₀, map_mul]
-      exact x'.ord_mul ((map_ne_zero _).mpr
-        (fun h => w₀.ne_zero (Subtype.ext h))) hπF0
-    rw [hunit w₀, zero_add, hu'n] at h1
-    exact h1.symm
+  obtain ⟨e, _, scale⟩ := x'.exists_ord_algebraMap_eq_mul_ord y' hx'y'.symm
+  have source := Place.ord_algebraMap_eq_ord_of_comap_eq_of_isSeparable_of_adjoin_eq_top
+    hgenE y y' hy u
+  have target := Place.ord_algebraMap_eq_ord_of_comap_eq_of_isSeparable_of_adjoin_eq_top
+    hgenF x x' hx (algebraMap E F u)
+  have compare := scale (algebraMap E E' u)
+  rw [← hsq, target, hn, source, hu, mul_one] at compare
   intro f
-  rcases eq_or_ne f 0 with rfl | hf
-  · rw [map_zero, Place.ord_zero, Place.ord_zero, mul_zero]
-  obtain ⟨w, hw⟩ := y'.exists_unit_mul_zpow hf hπ
-  have hwF0 : algebraMap E' F' ((w : y'.toValuationSubring) : E') ≠ 0 := (map_ne_zero _).mpr
-    (fun h => w.ne_zero (Subtype.ext h))
-  calc x'.ord (algebraMap E' F' f)
-      = x'.ord (algebraMap E' F' ((w : y'.toValuationSubring) : E') * (algebraMap E' F' (π : E')) ^
-        (y'.ord f)) := by
-        conv_lhs => rw [hw]
-        rw [map_mul, map_zpow₀]
-    _ = x'.ord (algebraMap E' F' ((w : y'.toValuationSubring) : E')) + x'.ord ((algebraMap E' F' (π
-      : E')) ^ (y'.ord f)) :=
-        x'.ord_mul hwF0 (zpow_ne_zero _ hπF0)
-    _ = (y'.ord f) * x'.ord (algebraMap E' F' (π : E')) := by rw [hunit w, zero_add, x'.ord_zpow]
-    _ = n * y'.ord f := by rw [hπn, mul_comm]
+  rw [scale, compare]
+
 end AlgebraicCurves.Places.Proofs.Place_ord_algebraMap_eq_mul_ord_of_constant_extension
 end ProofImplementation

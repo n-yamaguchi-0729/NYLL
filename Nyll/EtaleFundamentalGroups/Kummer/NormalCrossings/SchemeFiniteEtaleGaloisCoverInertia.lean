@@ -6,10 +6,10 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
 public import Mathlib.RingTheory.Spectrum.Prime.Defs
 public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.SchemeSelectedBranch
 public import Nyll.EtaleFundamentalGroups.Kummer.Normalization.FiniteEtaleGaloisCoverInertia
-public import Nyll.EtaleFundamentalGroups.LocalGeometry.RegularLocal.DimensionTwoIntegrallyClosed
 
 /-!
 # Scheme normal crossings and inertia of local Galois covers
@@ -56,8 +56,8 @@ theorem IsStrictNormalCrossings.exists_localSplitChart_galoisCover_inertia_copri
       (_ : IsDomain V) (_ : IsRegularRing V)
       (_ : IsIntegrallyClosed V)
       (hNC : IsSplitStrictNormalCrossingsAt (boundaryProduct t r) t r),
-      i.1 < r ∧ qV = Ideal.span ({t i} : Set V) ∧
-      ∀ (_hCharZero : ∀ j, j.1 < r →
+      i.val < r ∧ qV = Ideal.span ({t i} : Set V) ∧
+      ∀ (_hCharZero : ∀ j : Fin 2, j.val < r →
           CharZero (V ⧸ Ideal.span ({t j} : Set V)))
         (Y : FiniteEtale
           (Spec (.of (Localization.Away (boundaryProduct t r))))),
@@ -106,8 +106,7 @@ theorem IsStrictNormalCrossings.exists_localSplitChart_galoisCover_inertia_copri
       _ = ((2 : ℕ∞) : WithBot ℕ∞) :=
         congrArg (fun n : ℕ∞ ↦ (n : WithBot ℕ∞)) hPheight
   have hVnormal : IsIntegrallyClosed V :=
-    SpecialLocalPurity.isIntegrallyClosed_of_isRegularLocalRing_dimension_two
-      hdimV
+    _root_.isIntegrallyClosed_of_isRegularLocalRing V
   refine ⟨r, t, i, hVdomain, hVregular, hVnormal, hNC, hi, hqi, ?_⟩
   intro hCharZero Y f hf S sDomain sNormal hY yIntegral K L
     klAlgebra vkAlgebra vlAlgebra vklTower vFraction klFinite klGalois

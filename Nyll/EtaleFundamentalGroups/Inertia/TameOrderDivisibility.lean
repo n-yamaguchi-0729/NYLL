@@ -25,17 +25,6 @@ namespace EtaleFundamentalGroups.Inertia
 
 universe u
 
-/-- Invertibility of an actual residue-field integer makes it coprime to
-that field's own exponential characteristic, including characteristic zero. -/
-theorem natCast_isUnit_coprime_ringExpChar
-    (k : Type u) [Field k] (n : ℕ) (hn : IsUnit (n : k)) :
-    Nat.Coprime n (ringExpChar k) := by
-  obtain hp | hone := expChar_is_prime_or_one k (ringExpChar k)
-  · have : CharP k (ringExpChar k) := (expChar_prime_iff (R := k) hp).mp inferInstance
-    exact (hp.coprime_iff_not_dvd.mpr ((CharP.isUnit_natCast_iff hp).mp hn)).symm
-  · rw [hone]
-    exact Nat.coprime_one_right n
-
 /-- A divisor prime to p survives quotienting a finite group by any
 p-subgroup. Normality is not needed for the index calculation. -/
 theorem primeTo_dvd_quotient_card_of_dvd_card_of_isPGroup

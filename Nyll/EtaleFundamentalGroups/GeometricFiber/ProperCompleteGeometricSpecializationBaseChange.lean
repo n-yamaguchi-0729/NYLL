@@ -11,9 +11,9 @@ public import Nyll.EtaleFundamentalGroups.GeometricFiber.FieldSourceBasePointCom
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.CanonicalPointedComposition
 
 /-!
-# Comparison through compatible complete-local models
+# Comparison through compatible strictly henselian models
 
-An actual map between two proper complete-local models, together with
+An actual map between two proper strictly henselian models, together with
 commuting actual generic and geometric closed-fiber maps, compares their
 constructed specializations. This applies to compatible completed DVR
 models. Neither a common dominating DVR nor any map between unrelated
@@ -57,43 +57,15 @@ theorem properFamilyFiberMapOver_snd {X Y S T P Q : Scheme.{u}}
       Limits.pullback.snd f v ≫ j :=
   Limits.pullback.lift_snd _ _ _
 
-private theorem model_conjAut_of_point_transports_eq
-    {X : Scheme.{u}} {Ω : Type u} [Field Ω]
-    {x y z : Spec (CommRingCat.of Ω) ⟶ X}
-    (hx : x = z) (hy : y = z) (a : π₁ᵉᵗ(x)) (b : π₁ᵉᵗ(y))
-    (h : hx ▸ a = hy ▸ b) :
-    (eqToIso (congrArg fiber (hx.trans hy.symm))).conjAut a = b := by
-  subst z
-  subst y
-  exact h
-
-private theorem model_fundamentalGroupHom_square
-    {T U V X : Scheme.{u}}
-    (a : T ⟶ U) (b : U ⟶ X) (c : T ⟶ V) (d : V ⟶ X)
-    (h : a ≫ b = c ≫ d) {Ω : Type u} [Field Ω]
-    (x : Spec (CommRingCat.of Ω) ⟶ T)
-    (hx : (x ≫ a) ≫ b = (x ≫ c) ≫ d) (α : π₁ᵉᵗ(x)) :
-    (eqToIso (congrArg fiber hx)).conjAut
-        (fundamentalGroupHom b (x ≫ a) (fundamentalGroupHom a x α)) =
-      fundamentalGroupHom d (x ≫ c) (fundamentalGroupHom c x α) := by
-  let hleft : (x ≫ a) ≫ b = x ≫ c ≫ d :=
-    (Category.assoc x a b).trans (congrArg (fun k => x ≫ k) h)
-  let hright : (x ≫ c) ≫ d = x ≫ c ≫ d := Category.assoc x c d
-  exact model_conjAut_of_point_transports_eq hleft hright _ _
-    ((fundamentalGroupHom_comp_of_eq a b (c ≫ d) h.symm x hleft α).trans
-      (fundamentalGroupHom_comp_of_eq c d (c ≫ d) rfl x hright α).symm)
-
-/-- Actual compatible geometric-fiber maps between two complete-local
+/-- Actual compatible geometric-fiber maps between two strictly henselian
 models compare the constructed specializations. The common path on the
 target is induced by the given total-space map, and both closed-fiber
-isomorphisms are supplied by the proved complete-local comparison. -/
+isomorphisms are supplied by the proved strictly henselian comparison. -/
 theorem properCompleteGeometricSpecializationHom_naturality_of_fiberSquares
     (R A : Type u)
-    [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
-    [IsAdicComplete (IsLocalRing.maximalIdeal R) R]
+    [CommRing R] [IsLocalRing R] [HenselianRing R (IsLocalRing.maximalIdeal R)]
     [IsSepClosed (IsLocalRing.ResidueField R)]
-    [CommRing A] [IsLocalRing A] [IsNoetherianRing A]
-    [IsAdicComplete (IsLocalRing.maximalIdeal A) A]
+    [CommRing A] [IsLocalRing A] [HenselianRing A (IsLocalRing.maximalIdeal A)]
     [IsSepClosed (IsLocalRing.ResidueField A)]
     {X Y : Scheme.{u}}
     (f : X ⟶ Spec (CommRingCat.of R)) [IsProper f]
@@ -158,14 +130,14 @@ theorem properCompleteGeometricSpecializationHom_naturality_of_fiberSquares
     dsimp only [eX, eY]
     rw [fundamentalGroupEquivProperCompleteGeometricClosedFiber_apply,
       fundamentalGroupEquivProperCompleteGeometricClosedFiber_apply]
-    exact model_fundamentalGroupHom_square qs (Limits.pullback.fst g s')
+    exact fundamentalGroupHom_square qs (Limits.pullback.fst g s')
       (Limits.pullback.fst f s) a hqs xs htarget c
   have hgeneric : csource.conjAut
       (fundamentalGroupHom (Limits.pullback.fst g η') (xη ≫ qη)
         (fundamentalGroupHom qη xη b)) =
       fundamentalGroupHom a (xη ≫ Limits.pullback.fst f η)
         (fundamentalGroupHom (Limits.pullback.fst f η) xη b) :=
-    model_fundamentalGroupHom_square qη (Limits.pullback.fst g η')
+    fundamentalGroupHom_square qη (Limits.pullback.fst g η')
       (Limits.pullback.fst f η) a hqη xη hsource b
   have hpath (c : π₁ᵉᵗ((xη ≫ qη) ≫ Limits.pullback.fst g η')) :
       ctarget.conjAut (tY.conjAut c) = ta.conjAut (csource.conjAut c) := by
@@ -210,8 +182,7 @@ private theorem model_mulEquiv_conj {G H : Type*} [Group G] [Group H]
 /-- Changing the selected path conjugates geometric specialization by
 its actual inverse image under the proved closed-fiber group equivalence. -/
 theorem properCompleteGeometricSpecializationHom_path_change
-    (R : Type u) [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
-    [IsAdicComplete (IsLocalRing.maximalIdeal R) R]
+    (R : Type u) [CommRing R] [IsLocalRing R] [HenselianRing R (IsLocalRing.maximalIdeal R)]
     [IsSepClosed (IsLocalRing.ResidueField R)]
     {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of R)) [IsProper f]
     {k K : Type u} [Field k] [IsSepClosed k] [Field K]
@@ -242,17 +213,15 @@ theorem properCompleteGeometricSpecializationHom_path_change
       (model_mulEquiv_conj e.symm.toMulEquiv (Aut.of (t₁.symm ≪≫ t₂))
         (continuousConjAut t₁ (fundamentalGroupHom (Limits.pullback.fst f η) xη b)))
 
-/-- Compatible complete-local constructions with independently chosen
+/-- Compatible strictly henselian constructions with independently chosen
 paths agree up to the explicit inner conjugator. This is the comparison
 for compatible completed DVR models; it does not assert existence of a
 comparison map for arbitrary DVRs with the same underlying two points. -/
 theorem properCompleteGeometricSpecializationHom_naturality_up_to_conjugacy
     (R A : Type u)
-    [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
-    [IsAdicComplete (IsLocalRing.maximalIdeal R) R]
+    [CommRing R] [IsLocalRing R] [HenselianRing R (IsLocalRing.maximalIdeal R)]
     [IsSepClosed (IsLocalRing.ResidueField R)]
-    [CommRing A] [IsLocalRing A] [IsNoetherianRing A]
-    [IsAdicComplete (IsLocalRing.maximalIdeal A) A]
+    [CommRing A] [IsLocalRing A] [HenselianRing A (IsLocalRing.maximalIdeal A)]
     [IsSepClosed (IsLocalRing.ResidueField A)]
     {X Y : Scheme.{u}}
     (f : X ⟶ Spec (CommRingCat.of R)) [IsProper f]

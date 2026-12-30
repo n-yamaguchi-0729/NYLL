@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.AlgebraicGeometry.CoherentFinite.Basic
+
 public import Nyll.SchemeTheory.Modules.FiniteType.FiniteFreeLocus
 public import Nyll.SchemeTheory.Modules.FiniteType.FiniteTypeAffineSections
 public import Nyll.SchemeTheory.Modules.Frames.BasisMapEqIsAffineOpen
@@ -109,7 +111,7 @@ theorem moduleFree_basicOpen_sections_of_free_localizedModule
     Module.Free Γ(X, X.basicOpen r) Γ(M, X.basicOpen r) := by
   have : IsAffine U.toScheme := hU
   have hUqs : IsQuasiSeparated (U : Set X) := by
-    apply (isQuasiSeparated_iff_quasiSeparatedSpace (U : Set X) U.2).mpr
+    apply (isQuasiSeparated_iff_quasiSeparatedSpace (U : Set X) U.is_open').mpr
     change QuasiSeparatedSpace U.toScheme
     infer_instance
   let R : CommRingCat.{u} := Γ(X, U)
@@ -158,7 +160,7 @@ theorem mem_finiteFreeLocus_of_free_localized_affineSections
   have : IsNoetherianRing Γ(X, U) :=
     IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
   have : Module.Finite Γ(X, U) Γ(M, U) :=
-    moduleFinite_sections_of_isFiniteType M U hU
+    Stacks.AlgebraicGeometry.CoherentFinite.finite_sections M hU
   have : Module.FinitePresentation Γ(X, U) Γ(M, U) :=
     Module.finitePresentation_of_finite _ _
   obtain ⟨r, hr, hfree, _hrank⟩ :=
@@ -169,7 +171,7 @@ theorem mem_finiteFreeLocus_of_free_localized_affineSections
   have : Module.Free Γ(X, X.basicOpen r) Γ(M, X.basicOpen r) :=
     moduleFree_basicOpen_sections_of_free_localizedModule M hU r
   have : Module.Finite Γ(X, X.basicOpen r) Γ(M, X.basicOpen r) :=
-    moduleFinite_sections_of_isFiniteType M (X.basicOpen r) (hU.basicOpen r)
+    Stacks.AlgebraicGeometry.CoherentFinite.finite_sections M (hU.basicOpen r)
   apply (mem_finiteFreeLocus_iff M (hU.fromSpec p)).mpr
   refine ⟨X.basicOpen r, ?_, isFiniteFreeOn_of_free_affineSections M (hU.basicOpen r)⟩
   change p ∈ hU.fromSpec ⁻¹ᵁ X.basicOpen r

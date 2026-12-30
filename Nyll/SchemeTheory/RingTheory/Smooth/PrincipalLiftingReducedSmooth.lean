@@ -116,11 +116,10 @@ theorem principalLifting_reduced_smooth_over_original
       algebraMap D₀ E (ρ₀ (Ideal.Quotient.mk I₀ p))
     rw [principalLiftingReductionMap_mk]
   let e₀ : E ≃ₐ[C₀] MvPolynomial κ S :=
-    { e.toRingEquiv with
-      commutes' := fun x => by
+    AlgEquiv.ofCommutes e.toRingEquiv fun x => by
         change e (algebraMap C₀ E x) = algebraMap C₀ (MvPolynomial κ S) x
         rw [← hcanonical, heα]
-        rfl }
+        rfl
   have : Algebra.Smooth C₀ S :=
     Algebra.Smooth.of_isLocalization_Away (Ideal.Quotient.mk I₀ (A t))
   have : Algebra.Smooth S (MvPolynomial κ S) := ⟨inferInstance, inferInstance⟩

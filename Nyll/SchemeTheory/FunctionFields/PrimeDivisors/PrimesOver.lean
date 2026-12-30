@@ -49,11 +49,11 @@ theorem card_primesOver_le_finrank
   calc
     Fintype.card (p.primesOver S) = ∑ _q : p.primesOver S, 1 := by
       rw [Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_one]
-    _ ≤ ∑ q : p.primesOver S, q.1.ramificationIdx R * q.1.inertiaDeg R := by
+    _ ≤ ∑ q : p.primesOver S, q.val.ramificationIdx R * q.val.inertiaDeg R := by
       exact Finset.sum_le_sum fun q (_ : q ∈ Finset.univ) ↦
         Nat.one_le_iff_ne_zero.mpr
-          (Nat.mul_ne_zero (q.1.ramificationIdx_pos R).ne'
-            (q.1.inertiaDeg_pos R).ne')
+          (Nat.mul_ne_zero (q.val.ramificationIdx_pos R).ne'
+            (q.val.inertiaDeg_pos R).ne')
 
 /--
 Dedekind-domain specialization: a finite torsion-free algebra is flat, hence

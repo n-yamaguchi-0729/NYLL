@@ -60,7 +60,7 @@ private theorem boundaryAway_of_product_equiv
   let sourceFactorAlgebra : Algebra B (A i) := factorMap.toAlgebra
   let : IsScalarTower B product (A i) := IsScalarTower.of_algebraMap_eq' rfl
   let EoverB : B ≃ₐ[B] product :=
-    AlgEquiv.ofRingEquiv (R := B) (f := E.toRingEquiv) (fun _ ↦ rfl)
+    AlgEquiv.ofCommutes E.toRingEquiv (fun _ ↦ rfl)
   let : Algebra.Etale B product := Algebra.Etale.of_equiv EoverB
   let : IsLocalization.Away (Pi.single i 1 : product) (A i) := by
     refine IsLocalization.away_of_isIdempotentElem ?_
@@ -122,10 +122,10 @@ theorem
     let hres := standardDVRToCompletion_residueFieldMap_bijective V K
     let m := completedGenericTensorChosenIdeal
       (R := V) (R' := Vhat) (C := C) (K := K) (L := L) (K' := Khat)
-      hmax hres Q.1
+      hmax hres Q.val
     let : m.IsMaximal := completedGenericTensorChosenIdeal_isMaximal
       (R := V) (R' := Vhat) (C := C) (K := K) (L := L) (K' := Khat)
-      hmax hres Q.1
+      hmax hres Q.val
     let M := GenericTensorFieldComponent m
     let IC := integralClosure Vhat M
     ∀ (q : Ideal IC) (hqMax : q.IsMaximal),
@@ -204,7 +204,7 @@ theorem
     [Algebra V L] [IsScalarTower V C L]
     [Algebra K L] [IsScalarTower V K L]
     (Q : (IsLocalRing.maximalIdeal V).primesOver C)
-    (N : ℕ) (hQ : Q.1.ramificationIdx V = N)
+    (N : ℕ) (hQ : Q.val.ramificationIdx V = N)
     (f : V)
     (hAway :
       (Localization.awayMap (algebraMap V C) f).Etale) :
@@ -236,10 +236,10 @@ theorem
     let hres := standardDVRToCompletion_residueFieldMap_bijective V K
     let m := completedGenericTensorChosenIdeal
       (R := V) (R' := Vhat) (C := C) (K := K) (L := L) (K' := Khat)
-      hmax hres Q.1
+      hmax hres Q.val
     let : m.IsMaximal := completedGenericTensorChosenIdeal_isMaximal
       (R := V) (R' := Vhat) (C := C) (K := K) (L := L) (K' := Khat)
-      hmax hres Q.1
+      hmax hres Q.val
     let M := GenericTensorFieldComponent m
     let vhatMAlgebra : Algebra Vhat M :=
       genericTensorFieldComponentLeftScalarAlgebra (R := Vhat) m
@@ -248,7 +248,7 @@ theorem
     let : IsScalarTower Vhat Khat M :=
       IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
     let U := completedFiniteBaseChange (R := V) (R' := Vhat) (C := C)
-    let P := completedBaseChangeChosenPrime (R := V) (R' := Vhat) Q.1
+    let P := completedBaseChangeChosenPrime (R := V) (R' := Vhat) Q.val
     let j := completedChosenNormalizationAlgHom
       (R := V) (R' := Vhat) (C := C) (K := K) (L := L)
       (K' := Khat) m

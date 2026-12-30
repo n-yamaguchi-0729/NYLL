@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -191,7 +191,7 @@ private theorem modPBocksteinCochain_mem_cycles (a : ContinuousH1ZMod (p := p) (
   have hd := TopRep.homogeneousCochains.d_apply (trivialZModPLifted p G) 2
     (modPBocksteinCochain p a)
   rw [congrArg (fun τ => τ x y z w) hd]
-  simp only [Nat.reduceAdd, ZeroMemClass.coe_zero, ContinuousMap.zero_apply]
+  simp only [Nat.reduceAdd, ZeroMemClass.coe_zero, zero_apply]
   apply ULift.ext
   let b (g : G) := a (Additive.ofMul g)
   have hb (g h : G) : b (g * h) = b g + b h :=
@@ -231,8 +231,9 @@ theorem normalizedCocycle_modPBocksteinCocycle
     (normalizedCocycle (modPBocksteinCocycle p a) g h).down =
       modPSquareCarry p (a (Additive.ofMul g)) (a (Additive.ofMul h)) := by
   change ((((trivialZModPCochainsLifted p G).iCycles 2).hom
-      (modPBocksteinCocycle p a)).1 1 g (g * h)).down -
-    ((((trivialZModPCochainsLifted p G).iCycles 2).hom (modPBocksteinCocycle p a)).1 1 1 1).down = _
+      (modPBocksteinCocycle p a)).val 1 g (g * h)).down -
+    ((((trivialZModPCochainsLifted p G).iCycles 2).hom (modPBocksteinCocycle p a)).val 1 1 1).down =
+      _
   rw [modPBocksteinCocycle, iCycles_homogeneousCocycleOfElement]
   change modPSquareCarry p (a (Additive.ofMul (1⁻¹ * g))) (a (Additive.ofMul (g⁻¹ * (g * h)))) -
     modPSquareCarry p (a (Additive.ofMul (1⁻¹ * 1 : G))) (a (Additive.ofMul (1⁻¹ * 1 : G))) = _
@@ -258,7 +259,8 @@ theorem exists_modPBocksteinCocycle_lift {U : Type v} [Group U] [TopologicalSpac
     let z := modPBocksteinCocycle p a
     ∃ l : U →ₜ* H2CocycleExtension z,
       (H2CocycleExtension.projection z).comp l = q ∧
-      ∀ n : q.toMonoidHom.ker, modPSquareInclusion p (l n).left.down = f (Additive.ofMul n.1) := by
+      ∀ n : q.toMonoidHom.ker,
+        modPSquareInclusion p (l n).left.down = f (Additive.ofMul n.val) := by
   intro z
   let a₀ : C(U, ZMod p) :=
     ⟨fun x => a (Additive.ofMul (q x)), a.continuous_toFun.comp q.continuous_toFun⟩
@@ -292,8 +294,8 @@ theorem exists_modPBocksteinCocycle_lift {U : Type v} [Group U] [TopologicalSpac
   refine ⟨l, ?_, fun n => ?_⟩
   · ext x
     rfl
-  · have hn : q n = 1 := MonoidHom.mem_ker.mp n.2
-    change j (b n) = f (Additive.ofMul n.1)
+  · have hn : q n = 1 := MonoidHom.mem_ker.mp n.property
+    change j (b n) = f (Additive.ofMul n.val)
     rw [hb, hn, ofMul_one, map_zero a, ZMod.val_zero, Nat.cast_zero, sub_zero]
 
 /-- The actual Bockstein vanishes precisely when the original continuous character lifts to
@@ -369,11 +371,11 @@ private theorem normalizedCocycle_sub_down (z w : trivialZModPCocyclesLifted p G
     (normalizedCocycle (z - w) g h).down =
       (normalizedCocycle z g h).down - (normalizedCocycle w g h).down := by
   let C := trivialZModPCochainsLifted p G
-  change (((C.iCycles 2).hom (z - w)).1 1 g (g * h)).down -
-    (((C.iCycles 2).hom (z - w)).1 1 1 1).down = _
+  change (((C.iCycles 2).hom (z - w)).val 1 g (g * h)).down -
+    (((C.iCycles 2).hom (z - w)).val 1 1 1).down = _
   rw [map_sub]
-  let d := ((C.iCycles 2).hom z).1
-  let e := ((C.iCycles 2).hom w).1
+  let d := ((C.iCycles 2).hom z).val
+  let e := ((C.iCycles 2).hom w).val
   change (d 1 g (g * h)).down - (e 1 g (g * h)).down -
     ((d 1 1 1).down - (e 1 1 1).down) =
       ((d 1 g (g * h)).down - (d 1 1 1).down) - ((e 1 g (g * h)).down - (e 1 1 1).down)

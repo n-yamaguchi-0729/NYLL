@@ -41,27 +41,10 @@ private theorem range_inertia_transport
     (he : ∀ (g : G) (b : B), e g • b = g • b)
     (f : S →* H) (hf : f.range = Q.toAddSubgroup.inertia H) :
     (e.symm.toMonoidHom.comp f).range = Q.toAddSubgroup.inertia G := by
+  rw [MonoidHom.range_comp, hf, Subgroup.map_equiv_eq_comap_symm']
   ext g
-  constructor
-  · rintro ⟨s, hs⟩
-    change e.symm (f s) = g at hs
-    have hm : f s ∈ Q.toAddSubgroup.inertia H := hf ▸ ⟨s, rfl⟩
-    have heq : f s = e g := e.symm_apply_eq.mp hs
-    change ∀ b : B, g • b - b ∈ Q
-    intro b
-    rw [← he, ← heq]
-    exact hm b
-  · intro hg
-    have hm : e g ∈ Q.toAddSubgroup.inertia H := by
-      change ∀ b : B, e g • b - b ∈ Q
-      intro b
-      rw [he]
-      exact hg b
-    rw [← hf] at hm
-    obtain ⟨s, hs⟩ := hm
-    refine ⟨s, ?_⟩
-    change e.symm (f s) = g
-    rw [hs, e.symm_apply_apply]
+  change (∀ b : B, e g • b - b ∈ Q) ↔ ∀ b : B, g • b - b ∈ Q
+  simp only [he]
 
 /-- Compare the two normalization actions while the fields are abstract. -/
 private theorem normalization_inertia_actions_eq

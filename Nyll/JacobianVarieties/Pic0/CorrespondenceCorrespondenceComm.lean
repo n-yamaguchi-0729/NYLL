@@ -1,16 +1,10 @@
-module
-
 /-
-Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-
-This library builds on Anthropic's Fermat's Last Theorem in Lean 4;
-no direct Anthropic source-file match is established for this module.
-Upstream NOTICE (Copyright 2026 Anthropic, PBC): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
 
@@ -20,13 +14,9 @@ Commuting divisor correspondences induce commuting maps on the degree-zero Picar
 
 public section
 
-section ProofImplementation
+namespace AlgebraicCurve.Pic0
 
-namespace JacobianVarieties.Pic0.Proofs.Pic0_correspondence_correspondence_comm
-
-open IsDedekindDomain AlgebraicCurve
-
-theorem _root_.AlgebraicCurve.Pic0.correspondence_correspondence_comm {K F F₁ F₂ : Type*} [Field K]
+theorem correspondence_correspondence_comm {K F F₁ F₂ : Type*} [Field K]
     [Field F] [Field F₁] [Field F₂] [Algebra K F] [Algebra K F₁] [Algebra K F₂]
     [HasPrincipalDivisors K F₁] [HasPrincipalDivisors K F₂] (φ ψ : F →ₐ[K] F₁) (φ' ψ' : F →ₐ[K] F₂)
     (hφ : φ.toRingHom.IsIntegral) (hψ : ψ.toRingHom.IsIntegral) (hφ' : φ'.toRingHom.IsIntegral)
@@ -41,9 +31,12 @@ theorem _root_.AlgebraicCurve.Pic0.correspondence_correspondence_comm {K F F₁ 
         (Pic0.correspondence φ' ψ' hφ' hψ' hFI' hfin' hN' x) =
       Pic0.correspondence φ' ψ' hφ' hψ' hFI' hfin' hN'
         (Pic0.correspondence φ ψ hφ hψ hFI hfin hN x) := by
-  obtain ⟨D, rfl⟩ := Pic0.mk_surjective x
-  rw [Pic0.correspondence_mk, Pic0.correspondence_mk,
-    Pic0.correspondence_mk, Pic0.correspondence_mk]
-  exact congrArg Pic0.mk (Subtype.ext (hcomm (D : Divisor K F)))
-end JacobianVarieties.Pic0.Proofs.Pic0_correspondence_correspondence_comm
-end ProofImplementation
+  let P := Pic0.degZeroCorrespondence φ ψ hφ hψ hFI
+  let Q := Pic0.degZeroCorrespondence φ' ψ' hφ' hψ' hFI'
+  refine Quotient.inductionOn x fun D => ?_
+  change Pic0.mk (P (Q D)) = Pic0.mk (Q (P D))
+  have commuteOnDegZero : Function.Commute P Q := fun E =>
+    Subtype.ext (hcomm (E : Divisor K F))
+  exact congrArg Pic0.mk (commuteOnDegZero D)
+
+end AlgebraicCurve.Pic0

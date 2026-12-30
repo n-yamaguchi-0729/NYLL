@@ -1,34 +1,50 @@
+/-
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
+-/
+
 module
 
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Differential_map_correspondence_eq_correspondence_map_of_separableAlong_of_constantFieldExtension.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
 public import Nyll.AlgebraicCurves.FunctionFields.Constants.FinrankAlongEqTraceEqConstantExtensionAlgClosed
-public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
 public import Nyll.AlgebraicCurves.Differentials.Maps.Maps
-public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
+public import Nyll.AlgebraicCurves.Differentials.Trace.Trace
 
-/-!
-# Differential map correspondence eq correspondence map of separable Along of constant Field
-Extension
--/
+/-! # Correspondences and extension of the constant field -/
 
 public section
 
-section ProofImplementation
-
 namespace AlgebraicCurve.Differential
 
-open _root_.AlgebraicCurve
+/-- A commutative square with two different base fields induces a commutative
+square of differential maps. Checking on the universal derivation suffices. -/
+theorem map_pullbackAlong_of_square {K F L E M N : Type*}
+    [Field K] [Field F] [Field L] [Field E] [Field M] [Field N]
+    [Algebra K F] [Algebra K L] [Algebra K E] [Algebra F M] [Algebra L N]
+    [Algebra K M] [Algebra K N] [Algebra E M] [Algebra E N]
+    [IsScalarTower K E M] [IsScalarTower K F M]
+    [IsScalarTower K E N] [IsScalarTower K L N]
+    (f : F →ₐ[K] L) (g : M →ₐ[E] N)
+    (sq : ∀ x, g (algebraMap F M x) = algebraMap L N (f x)) (ω : Ω[F⁄K]) :
+    KaehlerDifferential.map K E L N (pullbackAlong f ω) =
+      pullbackAlong g (KaehlerDifferential.map K E F M ω) := by
+  let : Algebra F L := algebraAlong f
+  let : Algebra M N := algebraAlong g
+  have : IsScalarTower K F L := isScalarTower_along f
+  have : IsScalarTower E M N := isScalarTower_along g
+  let : Algebra F N := ((algebraMap L N).comp (algebraMap F L)).toAlgebra
+  have : IsScalarTower F L N := IsScalarTower.of_algebraMap_eq' rfl
+  have : IsScalarTower F M N := IsScalarTower.of_algebraMap_eq (fun x => (sq x).symm)
+  let left := ((KaehlerDifferential.map K E L N).restrictScalars F).comp
+    (KaehlerDifferential.map K K F L)
+  let right := ((KaehlerDifferential.map E E M N).restrictScalars F).comp
+    (KaehlerDifferential.map K E F M)
+  have natural : left = right := by
+    refine LinearMap.ext_on_range (KaehlerDifferential.span_range_derivation K F) fun x => ?_
+    change KaehlerDifferential.map K E L N (pullbackAlong f (KaehlerDifferential.D K F x)) =
+      pullbackAlong g (KaehlerDifferential.map K E F M (KaehlerDifferential.D K F x))
+    rw [pullbackAlong_D, KaehlerDifferential.map_D, KaehlerDifferential.map_D, pullbackAlong_D, sq]
+  exact LinearMap.congr_fun natural ω
 
 theorem map_correspondence_eq_correspondence_map_of_separableAlong_of_constantFieldExtension
     (K F : Type*) [Field K] [Field F] [Algebra K F] [IsAlgClosed K] [IsCurveOver K F]
@@ -59,62 +75,25 @@ theorem map_correspondence_eq_correspondence_map_of_separableAlong_of_constantFi
         Differential.traceAlong φE (KaehlerDifferential.map K E F' F'E η)) ∧
     (∀ ω : Ω[F⁄K], KaehlerDifferential.map K E F FE (Differential.correspondence φ ψ ω) =
         Differential.correspondence φE ψE (KaehlerDifferential.map K E F FE ω)) := by
-  classical
-  have hpull : ∀ (χ : F →ₐ[K] F') (χE : FE →ₐ[E] F'E),
-      (∀ f : F, χE (algebraMap F FE f) = algebraMap F' F'E (χ f)) →
-      ∀ ω : Ω[F⁄K], KaehlerDifferential.map K E F' F'E (Differential.pullbackAlong χ ω) =
-        Differential.pullbackAlong χE (KaehlerDifferential.map K E F FE ω) := by
-    intro χ χE hχ ω
-    have hmem : ω ∈ Submodule.span F (Set.range (KaehlerDifferential.D K F)) := by
-      rw [KaehlerDifferential.span_range_derivation]; trivial
-    induction hmem using Submodule.span_induction with
-    | mem x hx =>
-        obtain ⟨g, rfl⟩ := hx
-        rw [Differential.pullbackAlong_D, KaehlerDifferential.map_D, KaehlerDifferential.map_D,
-          Differential.pullbackAlong_D, hχ]
-    | zero => simp only [map_zero]
-    | add x y _ _ hx hy => simp only [map_add, hx, hy]
-    | smul f x _ hx =>
-        rw [Differential.pullbackAlong_smul, LinearMap.map_smul_of_tower, hx, LinearMap.map_smul,
-          ← algebraMap_smul FE f (KaehlerDifferential.map K E F FE x),
-            Differential.pullbackAlong_smul, hχ,
-          algebraMap_smul]
-  have htrace : ∀ η : Ω[F'⁄K], KaehlerDifferential.map K E F FE (Differential.traceAlong φ η) =
-      Differential.traceAlong φE (KaehlerDifferential.map K E F' F'E η) := by
-    have hφint : φ.toRingHom.IsIntegral := by
-      let := algebraAlong φ
-      have : Module.Finite F F' := hfin
-      intro x
-      exact (Algebra.IsIntegral.isIntegral (R := F) x)
-    have hφEint : φE.toRingHom.IsIntegral := by
-      let := algebraAlong φE
-      have : Module.Finite FE F'E := hfinE
-      intro x
-      exact (Algebra.IsIntegral.isIntegral (R := FE) x)
-    obtain ⟨-, -, -, htr⟩ :=
-      AlgebraicCurve.finrankAlong_eq_and_trace_eq_of_constantFieldExtension_of_isAlgClosed
-        K F hfg F' hfg' φ hφint E FE hfgE hgen F'E hfgE' hgen' φE hφcomm hφEint
-    intro η
+  obtain ⟨-, -, -, baseTrace⟩ :=
+    finrankAlong_eq_and_trace_eq_of_constantFieldExtension_of_isAlgClosed K F hfg F' hfg' φ
+      (show φ.toRingHom.Finite from hfin).to_isIntegral E FE hfgE hgen F'E hfgE' hgen'
+      φE hφcomm (show φE.toRingHom.Finite from hfinE).to_isIntegral
+  have pull := map_pullbackAlong_of_square ψ ψE hψcomm
+  have trace (η : Ω[F'⁄K]) : KaehlerDifferential.map K E F FE (traceAlong φ η) =
+      traceAlong φE (KaehlerDifferential.map K E F' F'E η) := by
     let : Algebra F F' := algebraAlong φ
     have : IsScalarTower K F F' := isScalarTower_along φ
     have : Algebra.IsSeparable F F' := hsep
-    have : Algebra.FormallyEtale F F' := Algebra.FormallyEtale.of_isSeparable F F'
-    obtain ⟨t, rfl⟩ := (KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale K F F').surjective η
-    induction t using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [map_add, hx, hy]
-    | tmul u ω =>
-        have hη : (KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale K F F') (u ⊗ₜ[F] ω) =
-            u • Differential.pullbackAlong φ ω := by
-          rw [KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale_apply,
-            KaehlerDifferential.mapBaseChange_tmul]
-          rfl
-        rw [hη, Differential.traceAlong_smul_pullbackAlong φ hsep u ω, LinearMap.map_smul_of_tower,
-          LinearMap.map_smul_of_tower, hpull φ φE hφcomm ω,
-          ← algebraMap_smul F'E u (Differential.pullbackAlong φE (KaehlerDifferential.map K E F FE
-            ω)),
-          Differential.traceAlong_smul_pullbackAlong φE hsepE, htr u, algebraMap_smul]
-  refine ⟨hpull ψ ψE hψcomm, htrace, fun ω => ?_⟩
-  rw [Differential.correspondence_apply, Differential.correspondence_apply, htrace, hpull ψ ψE
-    hψcomm]
+    induction η using induction_smul_map K F F' with
+    | add u v hu hv => simp only [map_add, hu, hv]
+    | pure a ω =>
+      change KaehlerDifferential.map K E F FE (traceAlong φ (a • pullbackAlong φ ω)) =
+        traceAlong φE (KaehlerDifferential.map K E F' F'E (a • pullbackAlong φ ω))
+      rw [traceAlong_smul_pullbackAlong φ hsep, map_smul, map_smul,
+        map_pullbackAlong_of_square φ φE hφcomm, ← algebraMap_smul F'E a,
+        traceAlong_smul_pullbackAlong φE hsepE, baseTrace a, algebraMap_smul]
+  refine ⟨pull, trace, fun ω => ?_⟩
+  rw [correspondence_apply, correspondence_apply, trace, pull]
+
 end AlgebraicCurve.Differential
-end ProofImplementation

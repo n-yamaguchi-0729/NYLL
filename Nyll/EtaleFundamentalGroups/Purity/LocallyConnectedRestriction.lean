@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.Purity.LocallyConnectedSectionExtension
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.SchemeTheory.FiniteEtale.DensePullback
 public import Nyll.SchemeTheory.WeilRestriction.FiniteEtale
 public import Nyll.SchemeTheory.WeilRestriction.Sheaf

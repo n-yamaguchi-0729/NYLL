@@ -19,8 +19,7 @@ public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.BoundaryTamePrimes
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.UniformizerGenericFiber
 public import Nyll.EtaleFundamentalGroups.Kummer.Radicals.Explicit
 public import Nyll.SchemeTheory.RingTheory.Ramification.TameDVR
-public import Nyll.SchemeTheory.RingTheory.Reduced.ReducedCartierDivisor
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDomain
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.TameRamification.StandardExample
 
 /-!
 # Tameness of the actual boundary generic fibre of a standard root cover
@@ -66,11 +65,10 @@ theorem standardKummerCover_tameBoundaryGenericFiber
     let V := Localization.AtPrime P
     let C₀ := AdjoinRoot (X ^ n - C f)
     let B := AdjoinRoot (X ^ n - C (algebraMap A V f))
-    let : IsRegularLocalRing V :=
-      SchemeTheory.isRegularLocalRing_localizationAtPrime_of_reduced_quotient f hf P hP
-    let : IsDomain V := IsRegularLocalRing.isDomain V
-    let : IsDiscreteValuationRing V :=
-      SchemeTheory.isDiscreteValuationRing_localizationAtPrime_of_reduced_quotient f hf P hP
+    let hvaluation :=
+      AlgebraicGeometry.isDiscreteValuationRing_of_mem_minimalPrimes hf inferInstance hP V
+    let : IsDomain V := hvaluation.choose
+    let : IsDiscreteValuationRing V := hvaluation.choose_spec.1
     ∃ hdomain : IsDomain B,
       let : IsDomain B := hdomain
       let : Module.FaithfullyFlat V B :=
@@ -92,16 +90,13 @@ theorem standardKummerCover_tameBoundaryGenericFiber
             e.hom ≫ pullback.snd _ _ =
               Spec.map (CommRingCat.ofHom
                 (algebraMap (FractionRing V) (FractionRing B))) := by
-  intro V C₀ B hregular hdomainV hdvrV
+  intro V C₀ B hvaluation hdomainV hdvrV
   obtain ⟨hdomainB, hgeneric⟩ :=
     standardKummerCover_boundaryGenericFiber f hf P hP hn
   refine ⟨hdomainB, ?_⟩
   intro hdomainB' hflat hfieldAlgebra
   let π : V := algebraMap A V f
-  have hmax : IsLocalRing.maximalIdeal V = Ideal.span ({π} : Set V) :=
-    SchemeTheory.maximalIdeal_localizationAtPrime_eq_span_of_reduced_quotient f P hP
-  have hπ : Prime π :=
-    ((IsDiscreteValuationRing.irreducible_iff_uniformizer π).mpr hmax).prime
+  have hπ : Prime π := hvaluation.choose_spec.2.prime
   have hnUnitV : IsUnit (n : V) := by
     simpa only [map_natCast] using hnUnit.map (algebraMap A V)
   obtain ⟨hfinite, hseparable, hdegree⟩ :=

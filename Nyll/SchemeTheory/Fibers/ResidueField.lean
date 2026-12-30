@@ -8,6 +8,9 @@ module
 
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.FunctionField
+import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
+import Mathlib.AlgebraicGeometry.Morphisms.Finite
+import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 
 /-!
 # Residue fields in scheme-theoretic fibres
@@ -23,11 +26,33 @@ used by divisorial generic-fibre arguments.
 
 noncomputable section
 
-open CategoryTheory TopologicalSpace
+open CategoryTheory CategoryTheory.Limits TopologicalSpace
 
 namespace AlgebraicGeometry
 
 universe u
+
+/-- The inverse image of a closed point under a field extension is finite. -/
+theorem finite_setOf_pullback_fst_eq_of_isClosed_singleton
+    {κ Ω : Type u} [Field κ] [Field Ω] [Algebra κ Ω]
+    {X : Scheme.{u}} (f : X ⟶ Spec (.of κ)) [LocallyOfFiniteType f]
+    (z : X) (hz : IsClosed ({z} : Set X)) :
+    {w : ↥(pullback f (Spec.map (CommRingCat.ofHom (algebraMap κ Ω)))) |
+      pullback.fst f (Spec.map (CommRingCat.ofHom (algebraMap κ Ω))) w = z}.Finite := by
+  let s := Spec.map (CommRingCat.ofHom (algebraMap κ Ω))
+  let g := X.fromSpecResidueField z
+  have : IsClosedImmersion g := isClosed_singleton_iff_isClosedImmersion.mp hz
+  have : IsFinite (g ≫ f) :=
+    isFinite_iff_locallyOfFiniteType_of_jacobsonSpace.mpr inferInstance
+  let p := (pullbackRightPullbackFstIso f s g).hom ≫ pullback.snd (g ≫ f) s
+  have : IsFinite p := by dsimp only [p]; infer_instance
+  have hAll : (Set.univ : Set ↥(pullback g (pullback.fst f s))).Finite :=
+    (p.finite_preimage_singleton (IsLocalRing.closedPoint Ω)).subset
+      (fun w _ => Set.mem_singleton_iff.mpr (Subsingleton.elim (p w) (IsLocalRing.closedPoint Ω)))
+  have : Finite ↥(pullback g (pullback.fst f s)) := Finite.of_finite_univ hAll
+  change ((pullback.fst f s : ↥(pullback f s) → X) ⁻¹' {z}).Finite
+  rw [← Scheme.range_fromSpecResidueField z, ← Scheme.Pullback.range_snd]
+  exact Set.finite_range _
 
 variable {X Y : Scheme.{u}}
 

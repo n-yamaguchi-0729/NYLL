@@ -38,7 +38,7 @@ theorem absoluteGalois_finiteStepSolvable_centerfree
     · have : CharP K p := (CharP.charP_iff_prime_eq_zero (Fact.out : p.Prime)).mpr hp
       refine ⟨1, formalHilbert90_absolute_of_charP p K 1 ?_⟩
       intro σ
-      rw [ContinuousMonoidHom.coe_one, Pi.one_apply, Units.val_one, map_one]
+      rw [FunLike.coe_one, Pi.one_apply, Units.val_one, map_one]
     · have : NeZero (p : K) := ⟨hp⟩
       exact ⟨absoluteCyclotomicOrientation p K,
         formalHilbert90_absoluteCyclotomicOrientation p K⟩

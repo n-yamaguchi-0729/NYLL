@@ -11,13 +11,16 @@ public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 public import Mathlib.RingTheory.Nakayama
 public import Mathlib.RingTheory.TensorProduct.Quotient
+import Nyll.SchemeTheory.RingTheory.QuotientBaseChange
+import Mathlib.RingTheory.Smooth.Flat
+import StacksFrontier.RingTheory.ZariskiPair
 
 /-!
 # Finite étale isomorphisms detected modulo a Jacobson ideal
 
 Reduction modulo an ideal in the Jacobson radical reflects isomorphisms of
-finite étale algebras. Nakayama first gives surjectivity. The kernel is then a
-finitely generated idempotent ideal in the Jacobson radical, so it vanishes.
+finite étale algebras. The quotient and tensor-product comparisons identify
+the reduced map to which Stacks Tag 0ELZ applies.
 -/
 
 @[expose] public section
@@ -39,57 +42,33 @@ theorem bijective_of_baseChange_quotient
     (hf : Function.Bijective
       (Algebra.TensorProduct.map (.id (R ⧸ I) (R ⧸ I)) f)) :
     Function.Bijective f := by
-  let JA : Ideal A := I.map (algebraMap R A)
-  let JB : Ideal B := I.map (algebraMap R B)
-  let eA := Algebra.TensorProduct.quotIdealMapEquivQuotTensor A I
-  let eB := Algebra.TensorProduct.quotIdealMapEquivQuotTensor B I
-  have hquot (b : B) : ∃ a : A, Ideal.Quotient.mk JB (f a) = Ideal.Quotient.mk JB b := by
-    obtain ⟨t, ht⟩ := hf.surjective ((1 : R ⧸ I) ⊗ₜ[R] b)
-    obtain ⟨a, rfl⟩ := Algebra.TensorProduct.includeRight_surjective
-      (R := R) (S := R ⧸ I) A Ideal.Quotient.mk_surjective t
-    refine ⟨a, eB.injective ?_⟩
-    change (1 : R ⧸ I) ⊗ₜ[R] f a = (1 : R ⧸ I) ⊗ₜ[R] b
-    exact ht
-  have hsurj : Function.Surjective f := by
-    change Function.Surjective f.toLinearMap
-    apply LinearMap.range_eq_top.mp
-    apply top_unique
-    have hI' : I ≤ Ring.jacobson R := by simpa only [Ideal.jacobson_bot] using hI
-    apply Submodule.le_of_le_smul_of_le_jacobson Module.Finite.fg_top hI'
-    intro b _
-    obtain ⟨a, ha⟩ := hquot b
-    have hdiff : b - f a ∈ I • (⊤ : Submodule R B) := by
-      rw [Ideal.smul_top_eq_map]
-      exact Ideal.Quotient.eq.mp ha.symm
-    have hmem : f a + (b - f a) ∈
-        LinearMap.range f.toLinearMap ⊔ I • (⊤ : Submodule R B) :=
-      Submodule.add_mem_sup (show f a ∈ LinearMap.range f.toLinearMap from ⟨a, rfl⟩) hdiff
-    simpa only [add_sub_cancel] using hmem
-  have hkerle : RingHom.ker f.toRingHom ≤ JA := by
-    intro a ha
-    apply Ideal.Quotient.eq_zero_iff_mem.mp
-    apply eA.injective
-    change (1 : R ⧸ I) ⊗ₜ[R] a = eA 0
-    rw [map_zero]
-    apply hf.injective
-    change (1 : R ⧸ I) ⊗ₜ[R] f a =
-      Algebra.TensorProduct.map (.id (R ⧸ I) (R ⧸ I)) f 0
-    rw [show f a = 0 from ha, TensorProduct.tmul_zero, map_zero]
-  have hkerjac : RingHom.ker f.toRingHom ≤ Ring.jacobson A := by
-    rw [← Ideal.jacobson_bot]
-    exact hkerle.trans (Ideal.map_le_jacobson_bot_of_isIntegral hI)
   let : Algebra A B := f.toAlgebra
   let : IsScalarTower R A B := .of_algebraMap_eq' f.comp_algebraMap.symm
-  have hfe : Algebra.FormallyEtale A B :=
-    Algebra.FormallyEtale.of_restrictScalars (R := R)
-  have hkeridem : IsIdempotentElem (RingHom.ker f.toRingHom) :=
-    (Algebra.FormallyEtale.iff_of_surjective (R := A) (S := B)
-      (show Function.Surjective (algebraMap A B) from hsurj)).mp hfe
-  have hkerbot : RingHom.ker f.toRingHom = ⊥ :=
-    Submodule.eq_bot_of_le_smul_of_le_jacobson
-      (RingHom.ker f.toRingHom) (RingHom.ker f.toRingHom)
-      (Algebra.FinitePresentation.ker_fG_of_surjective f hsurj)
-      (by rw [Ideal.smul_eq_mul]; exact hkeridem.ge) hkerjac
-  exact ⟨(RingHom.injective_iff_ker_eq_bot f.toRingHom).mpr hkerbot, hsurj⟩
+  have : Algebra.Etale A B := Algebra.Etale.of_restrictScalars R A B
+  have : Module.Finite A B := Module.Finite.of_restrictScalars_finite R A B
+  let JA : Ideal A := I.map (algebraMap R A)
+  let JB : Ideal B := I.map (algebraMap R B)
+  have hJB : JA.map (algebraMap A B) = JB := f.map_extendedIdeal I
+  change Function.Bijective (algebraMap A B)
+  have hJA : JA ≤ Ideal.jacobson ⊥ := Ideal.map_le_jacobson_bot_of_isIntegral hI
+  refine bijective_algebraMap_of_bijective_quotientMap JA hJA ?_
+  let eA := Algebra.TensorProduct.quotIdealMapEquivQuotTensor A I
+  let eB := Algebra.TensorProduct.quotIdealMapEquivQuotTensor B I
+  have hreduce : Function.Bijective (f.quotientBaseChange I) := by
+    apply (Function.Bijective.of_comp_iff' eB.bijective _).mp
+    change Function.Bijective (eB.toAlgHom.comp (f.quotientBaseChange I))
+    rw [f.quotientBaseChange_tensorProduct I]
+    exact hf.comp eA.bijective
+  let q := Ideal.quotientMap (JA.map (algebraMap A B)) (algebraMap A B) Ideal.le_comap_map
+  let e := Ideal.quotEquivOfEq hJB
+  have hcomp : e.toRingHom.comp q = (f.quotientBaseChange I).toRingHom := by
+    apply RingHom.ext
+    intro x
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+    exact Ideal.quotEquivOfEq_mk hJB (f a)
+  apply (Function.Bijective.of_comp_iff' e.bijective q).mp
+  change Function.Bijective (e.toRingHom.comp q)
+  rw [hcomp]
+  exact hreduce
 
 end Algebra.FiniteEtale

@@ -142,7 +142,7 @@ theorem isEtaleAt_of_flat_of_quasiFiniteAt_of_isUnramifiedAt_height_one
     let Jd := J.under D
     let Js := Jd.under S
     have hJdQ : Jd ≤ Q :=
-      ((IsLocalization.AtPrime.orderIsoOfPrime C Q) ⟨J, inferInstance⟩).2.2
+      ((IsLocalization.AtPrime.orderIsoOfPrime C Q) ⟨J, inferInstance⟩).property.2
     have hJsq : Js ≤ q := hQq ▸ Ideal.comap_mono hJdQ
     have hJsheight : Js.height = 1 := by
       rw [← height_eq_height_under_of_flat_of_formallyUnramified (R := S) Jd,

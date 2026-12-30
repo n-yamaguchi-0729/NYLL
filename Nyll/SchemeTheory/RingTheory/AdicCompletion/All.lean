@@ -12,17 +12,16 @@ public import Nyll.SchemeTheory.RingTheory.AdicCompletion.PolynomialLocalization
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.Derivation
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.CompletionClosedFormalFiber
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.DVRCompletionGenericFormalFibers
-public import Nyll.SchemeTheory.RingTheory.AdicCompletion.CompletionFromQuotientEquivalences
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.AdicCompletionLocalRing
-public import Nyll.SchemeTheory.RingTheory.AdicCompletion.AdicCompletionNoetherian
+public import StacksFrontier.RingTheory.AdicCompletion.NoetherianRing.PowerSeriesSurjection
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.CoprimeProduct
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.Dimension
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.FaithfullyFlat
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.FiniteModules
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.IntegralExtensionAlgebra
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.LocalRingLocalRingAdicCompletionIsAdicCompleteMapMaximalIdealEq
-public import Nyll.SchemeTheory.RingTheory.AdicCompletion.LocalRingIsAdicCompleteMapMaximalIdealQuotient
-public import Nyll.SchemeTheory.RingTheory.AdicCompletion.IsLocalizationAtPrimeRingEquivAdicCompletionMaximalIdeal
+public import Nyll.SchemeTheory.RingTheory.AdicCompletion.SurjectiveQuotient
+public import StacksFrontier.RingTheory.AdicCompletion.IntersectionOfMaximalIdeals
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.LocalizationAtPrime
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.MvPowerSeriesIsAdicCompleteMaximalIdeal
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.AdicProjectiveSplittings
@@ -31,10 +30,8 @@ public import Nyll.SchemeTheory.RingTheory.AdicCompletion.ModuleSystemOverComple
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.NilpotentModule
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.ProjectiveModuleSystem
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.ProjectiveOverCompletion
-public import Nyll.SchemeTheory.RingTheory.AdicCompletion.ProjectivePresentationKernels
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.ProjectiveQuotientLifting
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.ProjectiveSplittingLift
-public import Nyll.SchemeTheory.RingTheory.AdicCompletion.QuotientFreeSequence
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.QuotientRingComparison
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.SequenceLimit
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.AssociatedGradedModule
@@ -46,28 +43,22 @@ public import Nyll.SchemeTheory.RingTheory.AdicCompletion.ReesTensorNaturality
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.ModuleSystemKernelUniversal
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.ModuleSystemKernel
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.ProjectiveSystemLayers
-public import Nyll.SchemeTheory.RingTheory.AdicCompletion.FiniteEtaleSystem
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.HomogeneousPolynomialSystem
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.AssociatedGradedAction
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.ModuleSystemAssociatedGraded
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.KernelStabilization
-public import Nyll.SchemeTheory.RingTheory.AdicCompletion.FreeModuleFlat
-public import Nyll.SchemeTheory.RingTheory.AdicCompletion.NoetherianOfQuotient
+public import StacksFrontier.RingTheory.AdicCompletion.NoetherianRing.CompleteNoetherian
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.DirectSumExactness
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.CommonBasis
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.ReesApproximation
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.FinitePiCoefficients
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.StrictExactness
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.QuotientSequence
-public import Nyll.SchemeTheory.RingTheory.AdicCompletion.ReductionSystemComparison
-public import Nyll.SchemeTheory.RingTheory.AdicCompletion.ChangeBase
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.RingEquivalence
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.ModuleSystemHom
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.ModuleSystemBilinear
-public import Nyll.SchemeTheory.RingTheory.AdicCompletion.FiniteAlgebraSystem
 
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.ProjectiveSystemLayerNaturality
-public import Nyll.SchemeTheory.RingTheory.AdicCompletion.FiniteModuleCompatibleFibers
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.MapAlongIdeal
 
 /-!

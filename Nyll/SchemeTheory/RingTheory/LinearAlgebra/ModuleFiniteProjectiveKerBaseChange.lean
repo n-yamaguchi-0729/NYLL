@@ -1,48 +1,31 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_Module_finite_projective_ker_baseChange_of_forall_exists_isUnit.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.Algebra.Module.FinitePresentation
-public import Mathlib.Algebra.Module.LocalizedModule.Submodule
-public import Mathlib.LinearAlgebra.TensorProduct.Tower
-public import Mathlib.RingTheory.Flat.EquationalCriterion
-public import Mathlib.RingTheory.Flat.Localization
 public import Mathlib.RingTheory.LocalProperties.FinitePresentation
 public import Mathlib.RingTheory.LocalProperties.Submodule
-public import Mathlib.RingTheory.Localization.Away.Basic
-public import Mathlib.RingTheory.Localization.Ideal
+public import Mathlib.RingTheory.Localization.BaseChange
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
-public import Mathlib.Tactic.ByContra
-public import Mathlib.Tactic.Choose
-public import Mathlib.Tactic.Ext
-public import Nyll.SchemeTheory.Cohomology.Cech.TwoChartCech
+public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.ModuleKernelLocalization
+public import StacksFrontier.RingTheory.LocalProperties.Projective
 
 /-!
-# Module finite projective ker base Change of forall exists is Unit
+# Finite projective kernels from a principal open cover
 -/
 
 @[expose] public section
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Foundations.Algebra.Proofs
-namespace Module_finite_projective_ker_baseChange_of_forall_exists_isUnit
 
 universe u
 
 open TensorProduct
 
-theorem _root_.Module.finite_projective_ker_baseChange_of_forall_exists_isUnit
+/-- Finite generation, projectivity, constant rank and containment in the image can be checked
+on a principal cover after base change. -/
+theorem Module.finite_projective_ker_baseChange_of_forall_exists_isUnit
     {R : Type u} [CommRing R] (A : Type u) [CommRing A] [Algebra R A]
     {C0 C1 F : Type u} [AddCommGroup C0] [Module R C0] [AddCommGroup C1] [Module R C1]
     [AddCommGroup F] [Module R F]
@@ -58,153 +41,83 @@ theorem _root_.Module.finite_projective_ker_baseChange_of_forall_exists_isUnit
     (∀ 𝔮 : PrimeSpectrum A, Module.rankAtStalk (LinearMap.ker (δ.baseChange A)) 𝔮 = r) ∧
     LinearMap.ker (δ.baseChange A) ≤ LinearMap.range (Θ.baseChange A) := by
   classical
-  choose g hg hgood using hloc
-  set t : Set A := Set.range (fun 𝔮 : PrimeSpectrum A => algebraMap R A (g 𝔮)) with ht_def
-  have ht : Ideal.span t = ⊤ := by
-    by_contra hne
-    obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ hne
-    exact hg ⟨m, hm.isPrime⟩ (hle (Ideal.subset_span ⟨⟨m, hm.isPrime⟩, rfl⟩))
-  let L : t → Type u := fun a => Localization.Away (a : A)
-  let e0 : ∀ a : t, (L a) ⊗[A] (A ⊗[R] C0) ≃ₗ[A] (L a) ⊗[R] C0 :=
-    fun a => (TensorProduct.AlgebraTensorModule.cancelBaseChange R A (L a) (L a)
-      C0).restrictScalars A
-  let e1 : ∀ a : t, (L a) ⊗[A] (A ⊗[R] C1) ≃ₗ[A] (L a) ⊗[R] C1 :=
-    fun a => (TensorProduct.AlgebraTensorModule.cancelBaseChange R A (L a) (L a)
-      C1).restrictScalars A
-  let f0 : ∀ a : t, A ⊗[R] C0 →ₗ[A] (L a) ⊗[R] C0 := fun a => (e0 a).toLinearMap ∘ₗ
-    TensorProduct.mk A (L a) (A ⊗[R] C0) 1
-  let f1 : ∀ a : t, A ⊗[R] C1 →ₗ[A] (L a) ⊗[R] C1 := fun a => (e1 a).toLinearMap ∘ₗ
-    TensorProduct.mk A (L a) (A ⊗[R] C1) 1
-  have hl0 : ∀ a : t, IsLocalizedModule (Submonoid.powers (a : A)) (f0 a) :=
-    fun a => IsLocalizedModule.of_linearEquiv _ _ _
-  have hl1 : ∀ a : t, IsLocalizedModule (Submonoid.powers (a : A)) (f1 a) :=
-    fun a => IsLocalizedModule.of_linearEquiv _ _ _
-  have hf0 : ∀ (a : t) (x : A) (c : C0), f0 a (x ⊗ₜ c) = algebraMap A (L a) x ⊗ₜ c := by
-    intro a x c
-    simp only [LinearEquiv.restrictScalars_toLinearMap, LinearMap.coe_comp,
-      LinearMap.coe_restrictScalars, LinearEquiv.coe_coe, Function.comp_apply, mk_apply,
-      AlgebraTensorModule.cancelBaseChange_tmul, Algebra.smul_def, mul_one, f0, e0]
-  have hf1 : ∀ (a : t) (x : A) (c : C1), f1 a (x ⊗ₜ c) = algebraMap A (L a) x ⊗ₜ c := by
-    intro a x c
-    simp only [LinearEquiv.restrictScalars_toLinearMap, LinearMap.coe_comp,
-      LinearMap.coe_restrictScalars, LinearEquiv.coe_coe, Function.comp_apply, mk_apply,
-      AlgebraTensorModule.cancelBaseChange_tmul, Algebra.smul_def, mul_one, f1, e1]
-  have hmap : ∀ a : t, IsLocalizedModule.map (Submonoid.powers (a : A)) (f0 a) (f1 a) (δ.baseChange
-    A) =
-      (δ.baseChange (L a)).restrictScalars A := by
-    intro a
-    apply IsLocalizedModule.linearMap_ext (Submonoid.powers (a : A)) (f0 a) (f1 a)
-    rw [IsLocalizedModule.map_comp]
-    apply TensorProduct.AlgebraTensorModule.curry_injective
-    ext x
-    simp only [AlgebraTensorModule.curry_apply, LinearMap.restrictScalars_comp, curry_apply,
-      LinearMap.coe_comp, LinearMap.coe_restrictScalars, Function.comp_apply,
-      LinearMap.baseChange_tmul, hf1, map_one, LinearMap.restrictScalars_trans, hf0]
-  let eF : ∀ a : t, (L a) ⊗[A] (A ⊗[R] F) ≃ₗ[A] (L a) ⊗[R] F :=
-    fun a => (TensorProduct.AlgebraTensorModule.cancelBaseChange R A (L a) (L a) F).restrictScalars
-      A
-  let fF : ∀ a : t, A ⊗[R] F →ₗ[A] (L a) ⊗[R] F := fun a => (eF a).toLinearMap ∘ₗ TensorProduct.mk
-    A (L a) (A ⊗[R] F) 1
-  have hlF : ∀ a : t, IsLocalizedModule (Submonoid.powers (a : A)) (fF a) :=
-    fun a => IsLocalizedModule.of_linearEquiv _ _ _
-  have hfF : ∀ (a : t) (x : A) (c : F), fF a (x ⊗ₜ c) = algebraMap A (L a) x ⊗ₜ c := by
-    intro a x c
-    simp only [LinearEquiv.restrictScalars_toLinearMap, LinearMap.coe_comp,
-      LinearMap.coe_restrictScalars, LinearEquiv.coe_coe, Function.comp_apply, mk_apply,
-      AlgebraTensorModule.cancelBaseChange_tmul, Algebra.smul_def, mul_one, fF, eF]
-  have hmapΘ : ∀ a : t, IsLocalizedModule.map (Submonoid.powers (a : A)) (fF a) (f0 a)
-    (Θ.baseChange A) =
-      (Θ.baseChange (L a)).restrictScalars A := by
-    intro a
-    apply IsLocalizedModule.linearMap_ext (Submonoid.powers (a : A)) (fF a) (f0 a)
-    rw [IsLocalizedModule.map_comp]
-    apply TensorProduct.AlgebraTensorModule.curry_injective
-    ext x
-    simp only [AlgebraTensorModule.curry_apply, LinearMap.restrictScalars_comp, curry_apply,
-      LinearMap.coe_comp, LinearMap.coe_restrictScalars, Function.comp_apply,
-      LinearMap.baseChange_tmul, hf0, map_one, LinearMap.restrictScalars_trans, hfF]
-  let Kl : ∀ a : t, Submodule A ((L a) ⊗[R] C0) := fun a => (LinearMap.ker (δ.baseChange (L
-    a))).restrictScalars A
-  have hkerEq : ∀ a : t, LinearMap.ker (IsLocalizedModule.map (Submonoid.powers (a : A)) (f0 a) (f1
-    a) (δ.baseChange A)) = Kl a := by
-    intro a; rw [hmap a, LinearMap.ker_restrictScalars]
-  let φ : ∀ a : t, ↥(LinearMap.ker (δ.baseChange A)) →ₗ[A] ↥(Kl a) := fun a =>
-    (LinearEquiv.ofEq _ _ (hkerEq a)).toLinearMap ∘ₗ
-      LinearMap.toKerIsLocalized (Submonoid.powers (a : A)) (f0 a) (f1 a) (δ.baseChange A)
-  have hlφ : ∀ a : t, IsLocalizedModule (Submonoid.powers (a : A)) (φ a) := by
-    intro a
-    have := LinearMap.toKerLocalized_isLocalizedModule (L a) (Submonoid.powers (a : A)) (f0 a) (f1
-      a) (δ.baseChange A)
-    exact IsLocalizedModule.of_linearEquiv _ _ _
-  have hgood' : ∀ a : t,
-      Module.Finite (L a) ↥(LinearMap.ker (δ.baseChange (L a))) ∧
-      Module.Projective (L a) ↥(LinearMap.ker (δ.baseChange (L a))) ∧
-      (∀ 𝔮' : PrimeSpectrum (L a), Module.rankAtStalk ↥(LinearMap.ker (δ.baseChange (L a))) 𝔮' = r)
-        ∧
-      LinearMap.ker (δ.baseChange (L a)) ≤ LinearMap.range (Θ.baseChange (L a)) := by
-    intro a
-    obtain ⟨𝔮, h𝔮⟩ := a.2
-    have h𝔮' : algebraMap R A (g 𝔮) = (a : A) := h𝔮
-    refine hgood 𝔮 (L a) ?_
-    rw [IsScalarTower.algebraMap_apply R A (L a), h𝔮']
-    exact IsLocalization.Away.algebraMap_isUnit (a : A)
-  let ι : ∀ a : t, ↥(Kl a) ≃ₗ[L a] ↥(LinearMap.ker (δ.baseChange (L a))) := fun a =>
-    Submodule.restrictScalarsEquiv A (L a) _ (LinearMap.ker (δ.baseChange (L a)))
-  have hfinl : ∀ a : t, Module.Finite (L a) ↥(Kl a) := fun a => by
-    have := (hgood' a).1
-    exact Module.Finite.equiv (ι a).symm
-  have hprojl : ∀ a : t, Module.Projective (L a) ↥(Kl a) := fun a => by
-    have := (hgood' a).2.1
-    exact Module.Projective.of_equiv (ι a).symm
-  have hfp : Module.FinitePresentation A ↥(LinearMap.ker (δ.baseChange A)) := by
-    refine Module.FinitePresentation.of_localizationSpan' (M := ↥(LinearMap.ker (δ.baseChange A)))
-      t ht (Mₚ := fun a => ↥(Kl a)) (Rₚ := L) (fun a => φ a) ?_
-    intro a
-    exact Module.finitePresentation_of_projective (L a) ↥(Kl a)
-  have hfin : Module.Finite A ↥(LinearMap.ker (δ.baseChange A)) := inferInstance
-  have hflat : Module.Flat A ↥(LinearMap.ker (δ.baseChange A)) := by
-    refine Module.flat_of_isLocalized_span (R := A) A ↥(LinearMap.ker (δ.baseChange A)) t ht (fun a
-      => ↥(Kl a)) (fun a => φ a) (fun a => ?_)
-    have : Module.Flat (L a) ↥(Kl a) := Module.Flat.of_projective
-    have : Module.Flat A (L a) := IsLocalization.flat (L a) (Submonoid.powers (a : A))
-    exact Module.Flat.trans A (L a) ↥(Kl a)
-  have hproj : Module.Projective A ↥(LinearMap.ker (δ.baseChange A)) := by
-    exact Module.Flat.projective_of_finitePresentation (R := A) (M := ↥(LinearMap.ker (δ.baseChange
-      A)))
-  have hrank : ∀ 𝔮 : PrimeSpectrum A, Module.rankAtStalk ↥(LinearMap.ker (δ.baseChange A)) 𝔮 = r :=
-    by
-    intro 𝔮
-    let a : t := ⟨algebraMap R A (g 𝔮), ⟨𝔮, rfl⟩⟩
-    have ha : (a : A) ∉ 𝔮.asIdeal := hg 𝔮
-    have hdisj : Disjoint (↑(Submonoid.powers (a : A)) : Set A) ↑𝔮.asIdeal :=
-      (Ideal.disjoint_powers_iff_notMem_of_isPrime (I := 𝔮.asIdeal) (a : A)).mpr ha
-    let 𝔮' : PrimeSpectrum (L a) := ⟨Ideal.map (algebraMap A (L a)) 𝔮.asIdeal,
-      IsLocalization.isPrime_of_isPrime_disjoint (Submonoid.powers (a : A)) (L a) 𝔮.asIdeal
-        𝔮.isPrime hdisj⟩
-    have hcomap : 𝔮'.comap (algebraMap A (L a)) = 𝔮 :=
-      PrimeSpectrum.ext (IsLocalization.under_map_of_isPrime_disjoint (Submonoid.powers (a : A)) (L
-        a) 𝔮.isPrime hdisj)
-    have hbc : IsBaseChange (L a) (φ a) := IsLocalizedModule.isBaseChange (Submonoid.powers (a :
-      A)) (L a) (φ a)
-    have ebc : (L a) ⊗[A] ↥(LinearMap.ker (δ.baseChange A)) ≃ₗ[L a] ↥(Kl a) := hbc.equiv
-    rw [← hcomap, ← Module.rankAtStalk_baseChange,
-      Module.rankAtStalk_eq_of_equiv (R := L a) (M := (L a) ⊗[A] ↥(LinearMap.ker (δ.baseChange A)))
-        (N := ↥(Kl a)) ebc,
-      Module.rankAtStalk_eq_of_equiv (R := L a) (M := ↥(Kl a)) (N := ↥(LinearMap.ker (δ.baseChange
-        (L a)))) (ι a)]
-    exact (hgood' a).2.2.1 𝔮'
-  have hle : LinearMap.ker (δ.baseChange A) ≤ LinearMap.range (Θ.baseChange A) := by
-    refine Submodule.le_of_isLocalized_span t ht (fun a => (L a) ⊗[R] C0) f0 (fun a => ?_)
-    rw [← LinearMap.ker_localizedMap_eq_localized₀_ker (Submonoid.powers (a : A)) (f0 a) (f1 a)
-      (δ.baseChange A),
-      ← LinearMap.range_localizedMap_eq_localized₀_range (Submonoid.powers (a : A)) (fF a) (f0 a)
-        (Θ.baseChange A),
-      hmap a, hmapΘ a]
-    intro x hx
-    rw [LinearMap.mem_ker, LinearMap.restrictScalars_apply] at hx
-    obtain ⟨y, hy⟩ := (hgood' a).2.2.2 (LinearMap.mem_ker.mpr hx)
-    exact ⟨y, hy⟩
-  exact ⟨hfin, hproj, hrank, hle⟩
-end Module_finite_projective_ker_baseChange_of_forall_exists_isUnit
-end AlgebraicCurves.Foundations.Algebra.Proofs
-end ProofImplementation
+  -- Work only with the principal opens on which all four assertions hold.
+  let good (g : R) : Prop := ∀ (S : Type u) [CommRing S] [Algebra R S],
+    IsUnit (algebraMap R S g) →
+    Module.Finite S (LinearMap.ker (δ.baseChange S)) ∧
+    Module.Projective S (LinearMap.ker (δ.baseChange S)) ∧
+    (∀ q : PrimeSpectrum S, Module.rankAtStalk (LinearMap.ker (δ.baseChange S)) q = r) ∧
+    LinearMap.ker (δ.baseChange S) ≤ LinearMap.range (Θ.baseChange S)
+  let U := algebraMap R A '' {g | good g}
+  have cover : Ideal.span U = ⊤ := by
+    by_contra ne
+    obtain ⟨m, hm, le⟩ := Ideal.exists_le_maximal _ ne
+    obtain ⟨g, hg, ok⟩ := hloc ⟨m, hm.isPrime⟩
+    exact hg (le (Ideal.subset_span (show algebraMap R A g ∈ U from ⟨g, ok, rfl⟩)))
+  obtain ⟨s, ins, span⟩ := (Ideal.span_eq_top_iff_finite U).mp cover
+  let T := (s : Set A)
+  have : Finite T := s.finite_toSet.to_subtype
+  let S (i : T) := Localization.Away i.val
+  let K := LinearMap.ker (δ.baseChange A)
+  let H (i : T) := LinearMap.ker (δ.baseChange (S i))
+  have localFacts (i : T) : Module.Finite (S i) (H i) ∧ Module.Projective (S i) (H i) ∧
+      (∀ q : PrimeSpectrum (S i), Module.rankAtStalk (H i) q = r) ∧
+      H i ≤ LinearMap.range (Θ.baseChange (S i)) := by
+    obtain ⟨g, ok, eq⟩ := ins i.property
+    apply (show good g from ok) (S i)
+    rw [IsScalarTower.algebraMap_apply R A (S i), eq]
+    exact IsLocalization.Away.algebraMap_isUnit i.val
+  let j (i : T) (M : Type u) [AddCommGroup M] [Module R M] :=
+    AlgebraTensorModule.rTensor R M (Algebra.linearMap A (S i))
+  have loc (i : T) (M : Type u) [AddCommGroup M] [Module R M] :
+      IsLocalizedModule (Submonoid.powers i.val) (j i M) := by
+    unfold j
+    infer_instance
+  have square (i : T) {M N : Type u} [AddCommGroup M] [Module R M]
+      [AddCommGroup N] [Module R N] (f : M →ₗ[R] N) :
+      (f.baseChange (S i)).restrictScalars A ∘ₗ j i M = j i N ∘ₗ f.baseChange A :=
+    AlgebraTensorModule.ext fun _ _ => rfl
+  let restrict (i : T) : K →ₗ[A] (H i).restrictScalars A :=
+    LinearMap.kernelRestriction (j i C0) (j i C1) (δ.baseChange A)
+      ((δ.baseChange (S i)).restrictScalars A) (square i δ)
+  have compare (i : T) : IsLocalizedModule (Submonoid.powers i.val) (restrict i) :=
+    LinearMap.isLocalizedModule_kernelRestriction _ _ _ _ _ (square i δ)
+  have finite : Module.Finite A K :=
+    Module.Finite.of_localizationSpan' (Rₚ := S) T span restrict
+      (fun i => (localFacts i).1)
+  have span' : Ideal.span (Set.range (Subtype.val : T → A)) = ⊤ := by
+    rw [Subtype.range_coe_subtype]
+    exact span
+  let mods : ∀ i, Module (S i) ((H i).restrictScalars A) := fun i => (H i).module
+  have towers (i : T) : IsScalarTower A (S i) ((H i).restrictScalars A) :=
+    ⟨fun a b x => Subtype.ext (smul_assoc a b x.val)⟩
+  have projective : Module.Projective A K :=
+    @Module.projective_of_isLocalized_span_range A _ ↥K _ _ T _ (Subtype.val : T → A)
+      span' S _ _ _ (fun i => ↥((H i).restrictScalars A)) _ _ mods towers restrict compare
+      (fun i => by exact (localFacts i).2.1)
+  refine ⟨finite, projective, ?_, ?_⟩
+  · intro p
+    have miss : ¬ T ⊆ p.asIdeal := by
+      intro sub
+      apply p.isPrime.ne_top
+      exact top_unique (span.ge.trans (Ideal.span_le.mpr sub))
+    obtain ⟨a, ha, out⟩ := Set.not_subset.mp miss
+    let i : T := ⟨a, ha⟩
+    have lift : p ∈ Set.range (PrimeSpectrum.comap (algebraMap A (S i))) := by
+      rw [PrimeSpectrum.localization_away_comap_range (S i) i.val]
+      exact (PrimeSpectrum.mem_basicOpen _ _).mpr out
+    obtain ⟨q, rfl⟩ := lift
+    have bc : IsBaseChange (S i) (restrict i) :=
+      IsLocalizedModule.isBaseChange (Submonoid.powers i.val) (S i) (restrict i)
+    exact (Module.rankAtStalk_isBaseChange (M := ↥K)
+      (Mₛ := ↥((H i).restrictScalars A)) bc q).symm.trans ((localFacts i).2.2.1 q)
+  · intro x hx
+    apply Submodule.mem_of_isLocalized_span T span (fun i => S i ⊗[R] C0) (fun i => j i C0)
+    intro i
+    have hmap : (Θ.baseChange (S i)).restrictScalars A =
+        IsLocalizedModule.map (Submonoid.powers i.val) (j i F) (j i C0) (Θ.baseChange A) := by
+      apply IsLocalizedModule.linearMap_ext (S := Submonoid.powers i.val) (f := j i F) (j i C0)
+      exact (square i Θ).trans (IsLocalizedModule.map_comp _ _ _ _).symm
+    rw [← LinearMap.range_localizedMap_eq_localized₀_range (Submonoid.powers i.val)
+      (j i F) (j i C0) (Θ.baseChange A), ← hmap, LinearMap.range_restrictScalars]
+    exact (localFacts i).2.2.2 (restrict i ⟨x, hx⟩).property

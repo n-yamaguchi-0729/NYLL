@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.RingTheory.Localization.DedekindPrime
+public import Mathlib.RingTheory.DedekindDomain.Dvr
 public import Mathlib.Data.ENat.Basic
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import Mathlib.RingTheory.DedekindDomain.Basic
@@ -46,8 +46,8 @@ instance (p : ℕ) [hp : Fact p.Prime] :
     intro hP
     have hzero : (p : ℤ) = 0 := Ideal.span_singleton_eq_bot.mp hP
     exact (Int.natCast_ne_zero.mpr hp.out.ne_zero) hzero
-  exact SchemeTheory.localizationAtPrime_isDiscreteValuationRing
-    ℤ (IntegerPrimeIdeal p) hP
+  exact IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain ℤ hP (Localization.AtPrime
+    (IntegerPrimeIdeal p))
 
 /-- The normalized additive valuation of a nonzero integer in `ℤ_(p)` is `padicValInt`. -/
 theorem integerLocalization_addVal_eq_padicValInt

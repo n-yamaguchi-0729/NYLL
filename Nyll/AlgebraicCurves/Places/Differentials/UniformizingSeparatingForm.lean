@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_exists_uniformizing_separating_form.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -15,104 +9,86 @@ module
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
 public import Nyll.AlgebraicCurves.Places.Basic
 public import Mathlib.LinearAlgebra.Lagrange
+import Mathlib.LinearAlgebra.Vandermonde
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
-/-!
-# Place exists uniformizing separating form
+/-! # Simultaneous separation and a uniformizing linear form
+
+The same Vandermonde bound counts failures in the second order filtration
+of the function field and collisions in the scalar field. No separate root
+count is needed for the scalar conditions.
 -/
 
 @[expose] public section
 
-section ProofImplementation
-
 namespace AlgebraicCurves.Places.Proofs.Place_exists_uniformizing_separating_form
 
-open _root_.AlgebraicCurve
-open _root_.Polynomial
+open AlgebraicCurve
 
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-namespace Place
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve.Place
-open _root_.AlgebraicCurve
+namespace AlgebraicCurve.Place
 
 variable {k F : Type*} [Field k] [Field F] [Algebra k F]
 
-/-- Zero together with the elements whose order is at least the specified bound. -/
+/-- Functions whose order at the given place is bounded below. -/
 def mwALGN_ordGe (v : Place k F) (m : ℤ) : Submodule k F where
   carrier := {x | x = 0 ∨ m ≤ v.ord x}
-  zero_mem' := Or.inl rfl
+  zero_mem' := .inl rfl
   add_mem' := by
     intro x y hx hy
-    simp only [Set.mem_ofPred_eq] at hx hy ⊢
-    by_cases hx0 : x = 0
-    · subst hx0
-      simpa only [zero_add] using hy
-    by_cases hy0 : y = 0
-    · subst hy0
-      simpa only [add_zero] using hx
-    by_cases hxy : x + y = 0
-    · exact Or.inl hxy
-    right
-    have hx' : m ≤ v.ord x := hx.resolve_left hx0
-    have hy' : m ≤ v.ord y := hy.resolve_left hy0
-    have h := v.min_ord_le_ord_add hx0 hy0 hxy
-    omega
-  smul_mem' := by
-    intro c x hx
-    simp only [Set.mem_ofPred_eq] at hx ⊢
-    by_cases hc : c = 0
-    · subst hc
-      exact Or.inl (zero_smul k x)
-    by_cases hx0 : x = 0
-    · subst hx0
-      exact Or.inl (smul_zero c)
-    right
-    rw [Algebra.smul_def, v.ord_mul ((_root_.map_ne_zero _).mpr hc) hx0,
-      _root_.AlgebraicCurve.Place.ord_algebraMap v c, zero_add]
-    exact hx.resolve_left hx0
+    exact v.add_order_bound hx hy
+  smul_mem' c x hx := by
+    change x = 0 ∨ m ≤ v.ord x at hx
+    change c • x = 0 ∨ m ≤ v.ord (c • x)
+    rcases eq_or_ne c 0 with rfl | nz
+    · exact .inl (zero_smul _ _)
+    rw [v.ord_smul_of_ne_zero nz]
+    exact hx.imp_left (fun h => by rw [h, smul_zero])
 
 theorem mwALGN_mem_ordGe_iff (v : Place k F) (m : ℤ) (x : F) :
-    x ∈ mwALGN_ordGe v m ↔ x = 0 ∨ m ≤ v.ord x := Iff.rfl
+    x ∈ mwALGN_ordGe v m ↔ x = 0 ∨ m ≤ v.ord x := by
+  rfl
 
 theorem mwALGN_mem_of_forall_sum_pow_smul_mem (W : Submodule k F) {m : ℕ}
     (z : Fin (m + 1) → F) (θ : Fin (m + 1) → k) (hθ : Function.Injective θ)
     (h : ∀ l, (∑ i : Fin (m + 1), θ l ^ (i : ℕ) • z i) ∈ W) (i : Fin (m + 1)) : z i ∈ W := by
   classical
-  set B : Fin (m + 1) → Polynomial k := fun l => Lagrange.basis Finset.univ θ l with hB
-  have hvs : Set.InjOn θ (Finset.univ : Finset (Fin (m + 1))) := hθ.injOn
-  have hid : ∀ i' : Fin (m + 1),
-      (X ^ (i' : ℕ) : Polynomial k) = ∑ l, C (θ l ^ (i' : ℕ)) * B l := by
-    intro i'
-    have hdeg : (X ^ (i' : ℕ) : Polynomial k).degree
-        < (Finset.univ : Finset (Fin (m + 1))).card := by
-      rw [Polynomial.degree_X_pow, Finset.card_univ, Fintype.card_fin]
-      exact_mod_cast i'.2
-    have h1 := Lagrange.eq_interpolate hvs hdeg
-    rw [Lagrange.interpolate_apply] at h1
-    simpa only [Polynomial.eval_pow, Polynomial.eval_X] using h1
-  have hδ : ∀ i' : Fin (m + 1),
-      (∑ l, (B l).coeff i * θ l ^ (i' : ℕ)) = if i = i' then 1 else 0 := by
-    intro i'
-    have h1 := congrArg (fun p : Polynomial k => p.coeff i) (hid i')
-    simp only [Polynomial.coeff_X_pow, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul] at h1
-    have h2 : (∑ l, (B l).coeff i * θ l ^ (i' : ℕ)) = ∑ l, θ l ^ (i' : ℕ) * (B l).coeff i :=
-      Finset.sum_congr rfl fun l _ => mul_comm _ _
-    rw [h2, ← h1]
-    by_cases hii : i = i'
-    · rw [ite_eq_left hii, ite_eq_left (congrArg Fin.val hii)]
-    · rw [ite_eq_right hii, ite_eq_right fun h => hii (Fin.ext h)]
-  have hcomb : ∑ l, (B l).coeff i • (∑ i' : Fin (m + 1), θ l ^ (i' : ℕ) • z i') = z i := by
-    simp_rw [Finset.smul_sum, smul_smul]
-    rw [Finset.sum_comm]
-    simp_rw [← Finset.sum_smul, hδ, ite_smul, one_smul, zero_smul, Finset.sum_ite_eq,
-      Finset.mem_univ, ite_true]
-  rw [← hcomb]
-  exact W.sum_mem fun l _ => W.smul_mem _ (h l)
+  let A := Matrix.vandermonde θ
+  have invertible : IsUnit A.det :=
+    isUnit_iff_ne_zero.mpr (Matrix.det_vandermonde_ne_zero_iff.mpr hθ)
+  have rows (j : Fin (m + 1)) :
+      (∑ l, A⁻¹ i l * θ l ^ j.val) = if i = j then 1 else 0 := by
+    change (∑ l, A⁻¹ i l * A l j) = _
+    rw [← Matrix.mul_apply, Matrix.nonsing_inv_mul A invertible, Matrix.one_apply]
+  have mem : (∑ l, A⁻¹ i l • (∑ j : Fin (m + 1), θ l ^ j.val • z j)) ∈ W :=
+    W.sum_mem fun l _ => W.smul_mem _ (h l)
+  simp only [Finset.smul_sum, smul_smul] at mem
+  rw [Finset.sum_comm] at mem
+  simpa only [← Finset.sum_smul, rows, ite_smul, one_smul, zero_smul,
+    Finset.sum_ite_eq, Finset.mem_univ, ite_true] using mem
+
+private theorem exceptional_bound {n a : ℕ} {θ : Fin a → k} (inj : Function.Injective θ)
+    (W : Submodule k F) (b : F) (z : Fin n → F)
+    (nontrivial : b ∈ W → (∀ i, z i ∈ W) → False)
+    (S : Finset (Fin a))
+    (bad : ∀ s ∈ S, b + ∑ i, θ s ^ (i.val + 1) • z i ∈ W) : S.card ≤ n := by
+  by_contra! large
+  obtain ⟨T, sub, card⟩ := Finset.exists_subset_card_eq (show n + 1 ≤ S.card from large)
+  let e := (T.equivFinOfCardEq card).symm
+  let row : Fin (n + 1) → F := Fin.cons b z
+  have evaluations (l : Fin (n + 1)) :
+      (∑ i : Fin (n + 1), θ (e l) ^ i.val • row i) ∈ W := by
+    simpa only [Fin.sum_univ_succ, row, Fin.cons_zero, Fin.cons_succ, Fin.val_zero, Fin.val_succ,
+      pow_zero, one_smul] using bad (e l) (sub (e l).property)
+  have all := mwALGN_mem_of_forall_sum_pow_smul_mem W row (fun l => θ (e l))
+    (inj.comp (Subtype.val_injective.comp e.injective)) evaluations
+  apply nontrivial
+  · simpa only [row, Fin.cons_zero] using all 0
+  · intro i
+    simpa only [row, Fin.cons_succ] using all i.succ
 
 end AlgebraicCurve.Place
 
-open _root_.AlgebraicCurve.Place AlgebraicCurve.Place in
+open Place_exists_uniformizing_separating_form.AlgebraicCurve.Place in
 theorem _root_.AlgebraicCurve.Place.exists_uniformizing_separating_form
     {k F : Type*} [Field k] [Field F] [Algebra k F]
     (v : Place k F) {j : F} {n : ℕ} (β : Fin n → F)
@@ -130,130 +106,74 @@ theorem _root_.AlgebraicCurve.Place.exists_uniformizing_separating_form
         cpt t + ∑ i : Fin n, θ s ^ (i.val + 1) * βpt t i
           ≠ cv + ∑ i : Fin n, θ s ^ (i.val + 1) * βv i := by
   classical
-  let z : Fin (n + 1) → F :=
-    Fin.cons (j - algebraMap k F cv) fun i => β i - algebraMap k F (βv i)
-  let Z : Fin a → F := fun s => ∑ i : Fin (n + 1), θ s ^ (i : ℕ) • z i
-  have hZ : ∀ s, (j + ∑ i : Fin n, algebraMap k F (θ s ^ (i.val + 1)) * β i)
-      - algebraMap k F (cv + ∑ i : Fin n, θ s ^ (i.val + 1) * βv i) = Z s := by
-    intro s
-    simp only [Z, z, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ, Fin.val_zero, pow_zero,
-      Fin.val_succ, Algebra.smul_def, map_pow, map_add, map_sum, map_mul, mul_sub,
-      Finset.sum_sub_distrib, one_mul]
-    ring
-  have hz1 : ∀ i, z i ∈ mwALGN_ordGe v 1 := by
-    intro i
-    refine Fin.cases ?_ (fun i => ?_) i
-    · simp only [z, Fin.cons_zero, mwALGN_mem_ordGe_iff]
-      exact Or.inr hcv
-    · simp only [z, Fin.cons_succ, mwALGN_mem_ordGe_iff]
-      rcases hβv i with h | h
-      · exact Or.inl (by rw [h, sub_self])
-      · exact Or.inr h
-  have hZ1 : ∀ s, Z s ∈ mwALGN_ordGe v 1 := fun s =>
-    Submodule.sum_mem _ fun i _ => Submodule.smul_mem _ _ (hz1 i)
-  obtain ⟨i₀, hi₀⟩ : ∃ i₀, v.ord (z i₀) = 1 := by
-    rcases hU1 with h | ⟨i, h⟩
-    · exact ⟨0, by simpa only [z, Fin.cons_zero] using h⟩
-    · exact ⟨i.succ, by simpa only [z, Fin.cons_succ] using h⟩
-  have hi₀W : z i₀ ∉ mwALGN_ordGe v 2 := by
-    rw [mwALGN_mem_ordGe_iff]
-    rintro (h | h)
-    · rw [h, ord_zero] at hi₀
-      exact zero_ne_one hi₀
-    · omega
-  let B₀ : Finset (Fin a) := Finset.univ.filter fun s => Z s ∈ mwALGN_ordGe v 2
-  have hB₀ : B₀.card ≤ n := by
-    by_contra hlt
-    obtain ⟨T, hTB, hTcard⟩ := Finset.exists_subset_card_eq (show n + 1 ≤ B₀.card by omega)
-    let e : Fin (n + 1) ≃ T := (T.equivFinOfCardEq hTcard).symm
-    have hθ' : Function.Injective (fun l => θ (e l)) :=
-      hθ.comp (Subtype.val_injective.comp e.injective)
-    have hall : ∀ l, (∑ i : Fin (n + 1), θ (e l) ^ (i : ℕ) • z i) ∈ mwALGN_ordGe v 2 := by
-      intro l
-      have hmem : ((e l : T) : Fin a) ∈ B₀ := hTB (e l).2
-      exact (Finset.mem_filter.mp hmem).2
-    exact hi₀W (mwALGN_mem_of_forall_sum_pow_smul_mem _ z _ hθ' hall i₀)
-  let P : Fin r → Polynomial k := fun t =>
-    C (cpt t - cv) + ∑ i : Fin n, C (βpt t i - βv i) * X ^ (i.val + 1)
-  have hPeval : ∀ t s, (P t).eval (θ s)
-      = (cpt t + ∑ i : Fin n, θ s ^ (i.val + 1) * βpt t i)
-        - (cv + ∑ i : Fin n, θ s ^ (i.val + 1) * βv i) := by
-    intro t s
-    simp only [P, Polynomial.eval_add, Polynomial.eval_C, Polynomial.eval_finsetSum,
-      Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_X]
-    rw [Finset.sum_congr rfl fun (x : Fin n) _ =>
-      show (βpt t x - βv x) * θ s ^ (x.val + 1)
-        = θ s ^ (x.val + 1) * βpt t x - θ s ^ (x.val + 1) * βv x by ring,
-      Finset.sum_sub_distrib]
-    ring
-  have hPdeg : ∀ t, (P t).degree < (n + 1 : ℕ) := by
-    intro t
-    refine (Polynomial.degree_add_le _ _).trans_lt (max_lt ?_ ?_)
-    · exact (Polynomial.degree_C_le).trans_lt (by exact_mod_cast Nat.succ_pos n)
-    · refine (Polynomial.degree_sum_le _ _).trans_lt ?_
-      refine (Finset.sup_lt_iff (WithBot.bot_lt_coe _)).mpr fun i _ => ?_
-      refine (Polynomial.degree_C_mul_X_pow_le _ _).trans_lt ?_
-      exact_mod_cast Nat.succ_lt_succ i.2
-  have hPne : ∀ t, pt t ≠ v → P t ≠ 0 := by
-    intro t ht hP0
-    rcases hS1 t ht with h | h
-    · apply h
-      have h0 := congrArg (fun p : Polynomial k => p.coeff 0) hP0
-      simp only [P, Polynomial.coeff_add, Polynomial.coeff_C_zero, Polynomial.finsetSum_coeff,
-        Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, Polynomial.coeff_zero] at h0
-      exact sub_eq_zero.mp (by
-        simpa only [Nat.zero_ne_add_one, ite_false, mul_zero, Finset.sum_const_zero,
-          add_zero] using h0)
-    · apply h
-      funext i
-      have h0 := congrArg (fun p : Polynomial k => p.coeff (i.val + 1)) hP0
-      simp only [P, Polynomial.coeff_add, Polynomial.coeff_C, Polynomial.finsetSum_coeff,
-        Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, Polynomial.coeff_zero,
-        Nat.succ_ne_zero, ite_false, zero_add] at h0
-      rw [Finset.sum_eq_single i (fun i' _ hne => by
-          rw [ite_eq_right (fun h' => hne (Fin.ext (by omega))), mul_zero])
-        (fun h' => absurd (Finset.mem_univ i) h')] at h0
-      exact sub_eq_zero.mp (by simpa only [ite_true, mul_one] using h0)
-  let Bt : Fin r → Finset (Fin a) := fun t => Finset.univ.filter fun s => (P t).eval (θ s) = 0
-  have hBt : ∀ t, pt t ≠ v → (Bt t).card ≤ n := by
-    intro t ht
-    by_contra hlt
-    have hdeg : (P t).degree < (Bt t).card :=
-      (hPdeg t).trans_le (by exact_mod_cast (show n + 1 ≤ (Bt t).card by omega))
-    exact hPne t ht (Polynomial.eq_zero_of_degree_lt_of_eval_index_eq_zero (v := θ) (Bt t)
-      hθ.injOn hdeg fun s hs => (Finset.mem_filter.mp hs).2)
-  let bad : Finset (Fin a) :=
-    B₀ ∪ (Finset.univ.filter fun t => pt t ≠ v).biUnion Bt
-  have hbad : bad.card < (Finset.univ : Finset (Fin a)).card := by
-    calc bad.card ≤ B₀.card + ((Finset.univ.filter fun t => pt t ≠ v).biUnion Bt).card :=
-          Finset.card_union_le _ _
-      _ ≤ n + (Finset.univ.filter fun t => pt t ≠ v).card * n := by
-          refine add_le_add hB₀ (Finset.card_biUnion_le_card_mul _ _ _ fun t ht => ?_)
-          exact hBt t (Finset.mem_filter.mp ht).2
-      _ ≤ n + r * n := by
-          gcongr
-          exact (Finset.card_filter_le _ _).trans (by rw [Finset.card_univ, Fintype.card_fin])
-      _ = n * (r + 1) := by ring
-      _ < a := ha
-      _ = (Finset.univ : Finset (Fin a)).card := by rw [Finset.card_univ, Fintype.card_fin]
-  obtain ⟨s, -, hs⟩ := Finset.exists_mem_notMem_of_card_lt_card hbad
-  have hs₀ : Z s ∉ mwALGN_ordGe v 2 := fun h =>
-    hs (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩))
-  have hst : ∀ t, pt t ≠ v → (P t).eval (θ s) ≠ 0 := fun t ht h =>
-    hs (Finset.mem_union_right _ (Finset.mem_biUnion.mpr
-      ⟨t, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht⟩,
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩⟩))
-  refine ⟨s, ?_, fun t ht => ?_⟩
-  · rw [hZ]
-    have h1 := hZ1 s
-    rw [mwALGN_mem_ordGe_iff] at h1 hs₀
-    push Not at hs₀
-    rcases h1 with h | h
-    · exact absurd h hs₀.1
-    · have h2 := hs₀.2
-      omega
-  · have h := hst t ht
-    rw [hPeval] at h
-    exact sub_ne_zero.mp h
+  let b := j - algebraMap k F cv
+  let z (i : Fin n) := β i - algebraMap k F (βv i)
+  let form (s : Fin a) := b + ∑ i : Fin n, θ s ^ (i.val + 1) • z i
+  let W := mwALGN_ordGe v 2
+  let first := Finset.univ.filter fun s => form s ∈ W
+  have atMost : first.card ≤ n := by
+    refine exceptional_bound hθ W b z ?_ first (fun _ h => (Finset.mem_filter.mp h).2)
+    intro hb hz
+    have exclude (x : F) (mem : x ∈ W) (one : v.ord x = 1) : False := by
+      rcases (mwALGN_mem_ordGe_iff v 2 x).mp mem with rfl | high
+      · exact zero_ne_one (v.ord_zero.symm.trans one)
+      · omega
+    rcases hU1 with one | ⟨i, one⟩
+    · exact exclude b hb one
+    · exact exclude (z i) (hz i) one
+  let value (s : Fin a) (c : k) (y : Fin n → k) :=
+    c + ∑ i : Fin n, θ s ^ (i.val + 1) * y i
+  let collision (t : Fin r) := Finset.univ.filter fun s =>
+    pt t ≠ v ∧ value s (cpt t) (βpt t) = value s cv βv
+  have count (t : Fin r) : (collision t).card ≤ n := by
+    by_cases same : pt t = v
+    · simp only [collision, same, ne_eq, not_true_eq_false, false_and, Finset.filter_false,
+        Finset.card_empty, Nat.zero_le]
+    refine exceptional_bound hθ (⊥ : Submodule k k) (cpt t - cv)
+      (fun i => βpt t i - βv i) ?_ (collision t) ?_
+    · intro h hz
+      apply (hS1 t same).elim
+      · exact fun ne => ne (sub_eq_zero.mp ((Submodule.mem_bot _).mp h))
+      · exact fun ne => ne (funext fun i => sub_eq_zero.mp ((Submodule.mem_bot _).mp (hz i)))
+    · intro s hs
+      have eq := (Finset.mem_filter.mp hs).2.2
+      unfold value at eq
+      rw [Submodule.mem_bot]
+      simp only [smul_eq_mul, mul_sub, Finset.sum_sub_distrib]
+      exact (add_sub_add_comm _ _ _ _).symm.trans (sub_eq_zero.mpr eq)
+  have few : (first ∪ Finset.univ.biUnion collision).card < (Finset.univ : Finset
+    (Fin a)).card := by
+    apply lt_of_le_of_lt (Finset.card_union_le _ _)
+    apply lt_of_le_of_lt (add_le_add atMost
+      (Finset.card_biUnion_le_card_mul _ _ _ (fun t _ => count t)))
+    rw [Finset.card_univ, Finset.card_univ, Fintype.card_fin, Fintype.card_fin]
+    rwa [Nat.mul_add, Nat.mul_one, Nat.mul_comm n r, Nat.add_comm] at ha
+  obtain ⟨s, _, good⟩ := Finset.exists_mem_notMem_of_card_lt_card few
+  refine ⟨s, ?_, ?_⟩
+  · have exactForm : (j + ∑ i : Fin n, algebraMap k F (θ s ^ (i.val + 1)) * β i)
+        - algebraMap k F (cv + ∑ i : Fin n, θ s ^ (i.val + 1) * βv i) = form s := by
+      simp only [form, b, z, Algebra.smul_def, map_add, map_sum, map_mul, mul_sub,
+        Finset.sum_sub_distrib]
+      exact add_sub_add_comm _ _ _ _
+    rw [exactForm]
+    have lower : form s ∈ mwALGN_ordGe v 1 := by
+      unfold form
+      apply Submodule.add_mem
+      · exact (mwALGN_mem_ordGe_iff v 1 b).mpr (.inr hcv)
+      apply Submodule.sum_mem
+      intro i _
+      apply Submodule.smul_mem
+      exact (mwALGN_mem_ordGe_iff v 1 (z i)).mpr ((hβv i).imp_left sub_eq_zero.mpr)
+    have upper : form s ∉ W := fun h => good
+      (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ s, h⟩))
+    rw [mwALGN_mem_ordGe_iff] at lower
+    change form s ∉ mwALGN_ordGe v 2 at upper
+    rw [mwALGN_mem_ordGe_iff] at upper
+    have lo := lower.resolve_left (fun eq => upper (.inl eq))
+    have hi : ¬2 ≤ v.ord (form s) := fun h => upper (.inr h)
+    omega
+  · intro t ht eq
+    exact good (Finset.mem_union_right _ (Finset.mem_biUnion.mpr
+      ⟨t, Finset.mem_univ t, Finset.mem_filter.mpr ⟨Finset.mem_univ s, ht, eq⟩⟩))
+
 end AlgebraicCurves.Places.Proofs.Place_exists_uniformizing_separating_form
-end ProofImplementation

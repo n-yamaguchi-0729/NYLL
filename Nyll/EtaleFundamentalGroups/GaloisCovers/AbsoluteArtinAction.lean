@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -119,9 +119,10 @@ theorem absoluteArtin_lift_pointedCover
     (hσ : localAbsoluteAbelianizationQuotientMap U.functionField σ =
       coverAbsoluteArtinValue k U.functionField c)
     (W : FiniteEtale U) [IsGalois W] :
-    let _ : IsIntegral W.left := coverIntegral W
-    let _ : Algebra U.functionField W.left.functionField := coverFieldAlgebra W
-    let _ : FiniteDimensional U.functionField W.left.functionField := coverFieldFinite W
+    let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
+    let _ : Algebra U.functionField W.left.functionField := finiteEtaleFunctionFieldAlgebra W
+    let _ : FiniteDimensional U.functionField W.left.functionField :=
+      finiteDimensional_functionField_of_finiteEtale_isConnected W
     let _ : Algebra k W.left.functionField :=
       ((algebraMap U.functionField W.left.functionField).comp
         (algebraMap k U.functionField)).toAlgebra
@@ -154,10 +155,10 @@ theorem exists_absoluteArtin_pointedCover_lift
       localAbsoluteAbelianizationQuotientMap U.functionField σ =
           coverAbsoluteArtinValue k U.functionField c ∧
       ∀ (W : FiniteEtale U) [IsGalois W],
-        let _ : IsIntegral W.left := coverIntegral W
-        let _ : Algebra U.functionField W.left.functionField := coverFieldAlgebra W
+        let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
+        let _ : Algebra U.functionField W.left.functionField := finiteEtaleFunctionFieldAlgebra W
         let _ : FiniteDimensional U.functionField W.left.functionField :=
-          coverFieldFinite W
+          finiteDimensional_functionField_of_finiteEtale_isConnected W
         let _ : Algebra k W.left.functionField :=
           ((algebraMap U.functionField W.left.functionField).comp
             (algebraMap k U.functionField)).toAlgebra

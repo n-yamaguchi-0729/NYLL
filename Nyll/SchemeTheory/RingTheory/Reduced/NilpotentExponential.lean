@@ -55,14 +55,14 @@ def nilpotentExpUnit (a : R) (ha : IsNilpotent a) : Rˣ where
 /-- The finite exponential, as an actual homomorphism to principal units. -/
 def principalUnitExp (I : Ideal R) (hI : IsNilpotent I) :
     Multiplicative I →* I.principalUnits where
-  toFun a := ⟨nilpotentExpUnit (Multiplicative.toAdd a).1
-    (isNilpotent_element_of_mem hI (Multiplicative.toAdd a).2), by
+  toFun a := ⟨nilpotentExpUnit (Multiplicative.toAdd a).val
+    (isNilpotent_element_of_mem hI (Multiplicative.toAdd a).property), by
       apply (I.mem_principalUnits _).mpr
       apply Ideal.Quotient.eq_zero_iff_mem.mp
-      change Ideal.Quotient.mk I (IsNilpotent.exp (Multiplicative.toAdd a).1 - 1) = 0
+      change Ideal.Quotient.mk I (IsNilpotent.exp (Multiplicative.toAdd a).val - 1) = 0
       rw [map_sub, map_one,
-        IsNilpotent.map_exp (isNilpotent_element_of_mem hI (Multiplicative.toAdd a).2),
-        Ideal.Quotient.eq_zero_iff_mem.mpr (Multiplicative.toAdd a).2,
+        IsNilpotent.map_exp (isNilpotent_element_of_mem hI (Multiplicative.toAdd a).property),
+        Ideal.Quotient.eq_zero_iff_mem.mpr (Multiplicative.toAdd a).property,
         IsNilpotent.exp_zero, sub_self]⟩
   map_one' := by
     apply Subtype.ext
@@ -72,8 +72,8 @@ def principalUnitExp (I : Ideal R) (hI : IsNilpotent I) :
     apply Subtype.ext
     apply Units.ext
     exact IsNilpotent.exp_add_of_commute (Commute.all _ _)
-      (isNilpotent_element_of_mem hI (Multiplicative.toAdd a).2)
-      (isNilpotent_element_of_mem hI (Multiplicative.toAdd b).2)
+      (isNilpotent_element_of_mem hI (Multiplicative.toAdd a).property)
+      (isNilpotent_element_of_mem hI (Multiplicative.toAdd b).property)
 
 private theorem exp_bijective_of_pow_eq_bot (N : ℕ) :
     ∀ (I : Ideal R), I ^ N = ⊥ →
@@ -152,12 +152,12 @@ theorem principalUnitExp_bijective (I : Ideal R) (hI : IsNilpotent I) :
     · intro ha
       apply Multiplicative.toAdd.injective
       apply Subtype.ext
-      apply h.2 (Multiplicative.toAdd a).1 (Multiplicative.toAdd a).2
-      exact congrArg (fun u : I.principalUnits => ((u.1 : Rˣ) : R)) ha
+      apply h.2 (Multiplicative.toAdd a).val (Multiplicative.toAdd a).property
+      exact congrArg (fun u : I.principalUnits => ((u.val : Rˣ) : R)) ha
     · intro ha
       rw [ha, map_one]
   · intro u
-    obtain ⟨a, ha, hea⟩ := h.1 u.1 u.2
+    obtain ⟨a, ha, hea⟩ := h.1 u.val u.property
     exact ⟨Multiplicative.ofAdd ⟨a, ha⟩, Subtype.ext (Units.ext hea)⟩
 
 /-- The actual finite exponential is a group isomorphism; its inverse is
@@ -168,7 +168,7 @@ def principalUnitExpEquiv (I : Ideal R) (hI : IsNilpotent I) :
 
 /-- Evaluation of the constructed isomorphism is the original finite exponential. -/
 theorem principalUnitExpEquiv_val (I : Ideal R) (hI : IsNilpotent I) (a : I) :
-    (((I.principalUnitExpEquiv hI (Multiplicative.ofAdd a)).1 : Rˣ) : R) =
+    (((I.principalUnitExpEquiv hI (Multiplicative.ofAdd a)).val : Rˣ) : R) =
       IsNilpotent.exp (a : R) := rfl
 
 end Ideal

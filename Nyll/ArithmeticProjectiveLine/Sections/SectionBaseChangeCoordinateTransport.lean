@@ -38,6 +38,8 @@ pair with the normalized pair used in the p-adic normal-crossing criterion of
 Shimizu and Yamaguchi, Lemma 2.3, https://arxiv.org/abs/2608.15057v1.
 -/
 
+open Stacks.AlgebraicGeometry.ProjPolyChart (coeffGradedHom)
+
 @[expose] public section
 
 noncomputable section
@@ -61,8 +63,8 @@ theorem bezoutIdentity_map
 private theorem bezoutCoordinateSubstitution_map
     (R S : Type u) [CommRing R] [CommRing S] [Algebra R S] (u v a b : R) :
     (bezoutCoordinateSubstitution (algebraMap R S u) (algebraMap R S v)
-      (algebraMap R S a) (algebraMap R S b)).comp (ProjSpace.mvMapGraded R S 1) =
-      (ProjSpace.mvMapGraded R S 1).comp (bezoutCoordinateSubstitution u v a b) := by
+      (algebraMap R S a) (algebraMap R S b)).comp (coeffGradedHom R 1 (algebraMap R S)) =
+      (coeffGradedHom R 1 (algebraMap R S)).comp (bezoutCoordinateSubstitution u v a b) := by
   apply GradedRingHom.toRingHom_injective
   apply RingHom.ext
   intro P
@@ -100,8 +102,9 @@ theorem integralCoordinateChange_comp_baseChange
       ProjSpace.map R S 1 ≫ (integralCoordinateChange u v a b hab).hom := by
   change Proj.map (bezoutCoordinateSubstitution (algebraMap R S u) (algebraMap R S v)
       (algebraMap R S a) (algebraMap R S b)) _ ≫
-      Proj.map (ProjSpace.mvMapGraded R S 1) _ =
-    Proj.map (ProjSpace.mvMapGraded R S 1) _ ≫ Proj.map (bezoutCoordinateSubstitution u v a b) _
+      Proj.map (coeffGradedHom R 1 (algebraMap R S)) _ =
+    Proj.map (coeffGradedHom R 1 (algebraMap R S)) _ ≫ Proj.map
+      (bezoutCoordinateSubstitution u v a b) _
   rw [← Proj.map_comp, ← Proj.map_comp]
   simp only [bezoutCoordinateSubstitution_map]
 

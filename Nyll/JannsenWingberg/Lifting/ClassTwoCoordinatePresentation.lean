@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -59,7 +59,7 @@ theorem exists_finiteZMod_dual_ne_zero (Q : ℕ) [NeZero Q]
   intro h
   have he : e.symm (ψ (Multiplicative.ofAdd x)) = 1 := h
   have hψ : ψ (Multiplicative.ofAdd x) = 1 :=
-    e.symm.injective (he.trans (map_one e.symm).symm)
+    (_root_.map_eq_one_iff e.symm e.symm.injective).mp he
   have hv : χ (Multiplicative.ofAdd x) = 1 :=
     congrArg (fun z : rootsOfUnity Q Circle => (z.val : Circle)) hψ
   exact hχ (hv.trans (map_one χ).symm)
@@ -103,7 +103,7 @@ private def classTwoTraceVector
     (tr : continuousCohomologyZModPLifted p G 2 →ₗ[R] R) : W :=
   let a (i : Fin d) := continuousH1ZModRestriction (p := p) r (finiteCoordinateCharacter i)
   Sum.elim (fun i => tr (Bock (a i)))
-    (fun t => -tr (continuousH1CupClassLifted (a t.1.2) (a t.1.1)))
+    (fun t => -tr (continuousH1CupClassLifted (a t.val.2) (a t.val.1)))
 
 omit [LocallyCompactSpace G] in
 private theorem classTwoTraceVector_eval [NeZero p]
@@ -173,7 +173,7 @@ private theorem exists_classTwoCoordinatePresentation_of_scalarTests (hp : 0 < p
             continuousH1CupClassLifted (a k.2) (a k.1)) = 0) :
     let a (i : Fin d) := continuousH1ZModRestriction (p := p) r (finiteCoordinateCharacter i)
     let ρ : W := Sum.elim (fun i => tr (Bock (a i)))
-      (fun t => tr (continuousH1CupClassLifted (a t.1.1) (a t.1.2)))
+      (fun t => tr (continuousH1CupClassLifted (a t.val.1) (a t.val.2)))
     let N := (LowerQCentral.term (G := G) p 2).topologicalClosure
     let : N.Normal := Subgroup.is_normal_topologicalClosure _
     let j := ProCGroups.ContinuousMonoidHom.quotientMk N
@@ -182,7 +182,7 @@ private theorem exists_classTwoCoordinatePresentation_of_scalarTests (hp : 0 < p
       q.comp j = r ∧ (∀ i, q (y i) = finiteClassTwoBasis i) ∧
       (∀ i : Fin d, ((e (Submodule.Quotient.mk (Pi.single (Sum.inl i) 1))).toMul).val = y i ^ p) ∧
       ∀ t : P, ((e (Submodule.Quotient.mk (Pi.single (Sum.inr t) 1))).toMul).val =
-        ⁅y t.1.1, y t.1.2⁆ := by
+        ⁅y t.val.1, y t.val.2⁆ := by
   classical
   intro a ρ N inst j
   let : NeZero p := ⟨hp.ne'⟩
@@ -191,9 +191,9 @@ private theorem exists_classTwoCoordinatePresentation_of_scalarTests (hp : 0 < p
     cases i with
     | inl i => rfl
     | inr t =>
-      change tr (continuousH1CupClassLifted (a t.1.1) (a t.1.2)) =
-        -tr (continuousH1CupClassLifted (a t.1.2) (a t.1.1))
-      rw [continuousH1CupClassLifted_eq_neg_swap (a t.1.1) (a t.1.2), map_neg]
+      change tr (continuousH1CupClassLifted (a t.val.1) (a t.val.2)) =
+        -tr (continuousH1CupClassLifted (a t.val.2) (a t.val.1))
+      rw [continuousH1CupClassLifted_eq_neg_swap (a t.val.1) (a t.val.2), map_neg]
   obtain ⟨hDiscrete, q, hqr, hq, hKer, hCentral, hExp⟩ :
       ∃ (_ : DiscreteTopology (G ⧸ N)) (q : G ⧸ N →ₜ* V),
         q.comp j = r ∧ Function.Surjective q ∧
@@ -214,7 +214,7 @@ private theorem exists_classTwoCoordinatePresentation_of_scalarTests (hp : 0 < p
       fun i => (hq (finiteClassTwoBasis i)).choose_spec⟩
   let power (i : Fin d) : H :=
     ⟨y i ^ p, MonoidHom.mem_ker.mpr ((map_pow q (y i) p).trans (finiteCoordinateQuotient_pow _))⟩
-  let bracket (t : P) : H := ⟨⁅y t.1.1, y t.1.2⁆, MonoidHom.mem_ker.mpr (by
+  let bracket (t : P) : H := ⟨⁅y t.val.1, y t.val.2⁆, MonoidHom.mem_ker.mpr (by
     rw [map_commutatorElement]
     exact commutatorElement_eq_one_iff_mul_comm.mpr (mul_comm _ _))⟩
   let B := Pi.basisFun R I
@@ -223,7 +223,7 @@ private theorem exists_classTwoCoordinatePresentation_of_scalarTests (hp : 0 < p
   let θ : W →ₗ[R] Additive H := B.constr R gen
   have hθ (i : I) : θ.toFun (B i) = gen i := B.constr_basis R gen i
   have hGenerated : closedPowerCommutator p C = Subgroup.closure
-      (Set.range (fun i => y i ^ p) ∪ Set.range (fun t : P => ⁅y t.1.1, y t.1.2⁆)) :=
+      (Set.range (fun i => y i ^ p) ∪ Set.range (fun t : P => ⁅y t.val.1, y t.val.2⁆)) :=
     closedPowerCommutator_eq_closure_integralClassTwo_coordinates
       ⟨p, hp⟩ q.toMonoidHom hCentral hExp y hy
   have hθSurj : Function.Surjective θ.toFun := by
@@ -285,8 +285,8 @@ private theorem exists_classTwoCoordinatePresentation_of_scalarTests (hp : 0 < p
       | inl i => exact hb i (power i) rfl
       | inr t =>
         change (χ (bracket t)).toAdd = f (B (.inr t))
-        rw [hc t.1.1 t.1.2 t.2 (bracket t) rfl]
-        exact dite_eq_left t.2
+        rw [hc t.val.1 t.val.2 t.property (bracket t) rfl]
+        exact dite_eq_left t.property
   have hK : LinearMap.ker θ = Submodule.span R {ρ} := by
     apply finiteZMod_dualAnnihilator_injective p W
     change (LinearMap.ker θ).dualAnnihilator = (Submodule.span R {ρ}).dualAnnihilator
@@ -325,7 +325,7 @@ theorem exists_integralClassTwoCoordinatePresentation (Q : ℕ+)
     (_htr : Function.Injective tr) :
     let a (i : Fin d) := continuousH1ZModRestriction (p := (Q : ℕ)) r (finiteCoordinateCharacter i)
     let ρ : ((Fin d ⊕ P) → ZMod (Q : ℕ)) := Sum.elim (fun i => tr (integralBockstein Q (a i)))
-      (fun t => tr (continuousH1CupClassLifted (a t.1.1) (a t.1.2)))
+      (fun t => tr (continuousH1CupClassLifted (a t.val.1) (a t.val.2)))
     let N := (LowerQCentral.term (G := G) (Q : ℕ) 2).topologicalClosure
     let : N.Normal := Subgroup.is_normal_topologicalClosure _
     let j := ProCGroups.ContinuousMonoidHom.quotientMk N
@@ -336,7 +336,7 @@ theorem exists_integralClassTwoCoordinatePresentation (Q : ℕ+)
       (∀ i : Fin d, ((e (Submodule.Quotient.mk (Pi.single (Sum.inl i) 1))).toMul).val =
         y i ^ (Q : ℕ)) ∧
       ∀ t : P, ((e (Submodule.Quotient.mk (Pi.single (Sum.inr t) 1))).toMul).val =
-        ⁅y t.1.1, y t.1.2⁆ := by
+        ⁅y t.val.1, y t.val.2⁆ := by
   exact exists_classTwoCoordinatePresentation_of_scalarTests Q.pos (integralBockstein Q)
     r hSurj _hKer tr _htr
     (fun b c => integral_classTwoKernelCharacter_iff_cup_bockstein_eq_zero Q r b c)
@@ -352,7 +352,7 @@ theorem exists_classTwoCoordinatePresentation
     (tr : continuousCohomologyZModPLifted p G 2 →ₗ[R] R) (_htr : Function.Injective tr) :
     let a (i : Fin d) := continuousH1ZModRestriction (p := p) r (finiteCoordinateCharacter i)
     let ρ : W := Sum.elim (fun i => tr (modPBockstein p (a i)))
-      (fun t => tr (continuousH1CupClassLifted (a t.1.1) (a t.1.2)))
+      (fun t => tr (continuousH1CupClassLifted (a t.val.1) (a t.val.2)))
     let N := (LowerQCentral.term (G := G) p 2).topologicalClosure
     let : N.Normal := Subgroup.is_normal_topologicalClosure _
     let j := ProCGroups.ContinuousMonoidHom.quotientMk N
@@ -361,7 +361,7 @@ theorem exists_classTwoCoordinatePresentation
       q.comp j = r ∧ (∀ i, q (y i) = finiteClassTwoBasis i) ∧
       (∀ i : Fin d, ((e (Submodule.Quotient.mk (Pi.single (Sum.inl i) 1))).toMul).val = y i ^ p) ∧
       ∀ t : P, ((e (Submodule.Quotient.mk (Pi.single (Sum.inr t) 1))).toMul).val =
-        ⁅y t.1.1, y t.1.2⁆ := by
+        ⁅y t.val.1, y t.val.2⁆ := by
   exact exists_classTwoCoordinatePresentation_of_scalarTests (Fact.out : p.Prime).pos
     (modPBockstein p) r hSurj _hKer tr _htr
     (fun b c => classTwoKernelCharacter_iff_cup_bockstein_eq_zero r b c)

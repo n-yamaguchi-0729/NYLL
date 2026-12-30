@@ -1,26 +1,15 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.BijectiveAlgebraMapAppTop
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.BijectiveAlgebraMapSections
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.BijectiveAlgebraMapSectionsBaseChange
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.BijectiveAppBijectiveAppTopMorphismRestrict
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.BijectiveAppIsAffineOpen
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.BijectiveAppProper
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.BijectiveAppTopBijectiveAppTopPullbackSnd
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.BijectiveAppTopIsMaximal
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.BijectiveAppTopProperFlatFinitePresentation
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.BijectiveAppTopProperFlatIsAdicComplete
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.BijectiveAppTopProperFlatNoetherian
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.BijectiveAppTopPullbackSndBijectiveAlgebraMapSections
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.BijectiveAppTopPullbackSndBijectiveAppTop
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.BijectiveAppTopPullbackSndBijectiveAppTopFiberToSpecResidueField
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.BijectiveAppTopPullbackSndResidue
+public import Nyll.SchemeTheory.Affine.SectionsOnAffineOpens
+public import Nyll.SchemeTheory.Affine.FaithfullyFlatSectionSurjectivity
+public import Nyll.SchemeTheory.Affine.SpecFlatBaseChangeSections
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.BijectivePresheafMapInf
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.CompSectionCompEqIsClosedMap
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.EqAppLEMapEq
@@ -29,11 +18,11 @@ public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.FinsetNormAppLESubL
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.HomAppInjectiveIsAffineOpen
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.HomBijectiveAppPullback
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.IsAffineOpenEqAppLEEqAppLEEq
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.IsAffineOpenLinearEquivTensorSections
+public import Nyll.SchemeTheory.Affine.TensorSections
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.IsClosedImmersionAppCurveChangeInjective
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.IsUnitAppTopEqBijective
+public import Nyll.SchemeTheory.Affine.SpecSectionMap
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.NormSectionsMulMapEqNorm
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.SectionFinite
+public import Nyll.SchemeTheory.FiniteEtale.ProperHenselianSections
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.SubsingletonH1FinrankH0SectionsOfTensorInvModulePowKer
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.SumAppLEMulAppLENeZeroEqZero
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.TraceEqZeroFinrankEqChar

@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_LinearEquiv_exists_forall_finrank_inf_map_pow_add_finrank_inf_le.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -22,12 +16,17 @@ public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.RingTheory.Noetherian.Defs
-public import Mathlib.Tactic.Abel
-public import Mathlib.Tactic.Choose
-public import Mathlib.Tactic.Ext
+import Mathlib.Tactic.Choose
+import Mathlib.Algebra.Polynomial.Div
+import Mathlib.RingTheory.Polynomial.Basic
 
 /-!
-# Linear Equiv exists forall finrank inf map pow add finrank inf le
+# Comparing opposite translates of invariant subspaces
+
+In the ambient quotient, each cyclic orbit is the image of polynomials
+of bounded degree by division by a monic annihilator. On the resulting
+finite-dimensional quotients, rank-nullity and eventual kernel-range
+disjointness compare the two projections of an intersection.
 -/
 
 @[expose] public section
@@ -45,120 +44,98 @@ variable {k : Type*} [Field k] {W : Type*} [AddCommGroup W] [Module k W]
 
 theorem map_pow_le {ψ : W →ₗ[k] W} {S : Submodule k W} (hS : S.map ψ ≤ S) :
     ∀ M : ℕ, S.map (ψ^M) ≤ S := by
-  intro M; induction M with
-  | zero => rw [pow_zero, show (1:W→ₗ[k]W) = LinearMap.id from rfl, Submodule.map_id]
-  | succ n ih =>
-    rw [pow_succ, show (ψ^n * ψ : W→ₗ[k]W) = (ψ^n).comp ψ from rfl, Submodule.map_comp]
-    exact (Submodule.map_mono hS).trans ih
+  intro M y hy
+  obtain ⟨x, hx, rfl⟩ := hy
+  induction M with
+  | zero => exact hx
+  | succ i ih =>
+    rw [pow_succ']
+    exact hS ⟨_, ih, rfl⟩
 
 theorem mem_of_pow_map {ψ : W →ₗ[k] W} {S : Submodule k W} (hS : S.map ψ ≤ S)
     (M : ℕ) {x : W} (hx : x ∈ S) : (ψ^M) x ∈ S :=
   map_pow_le hS M ⟨x, hx, rfl⟩
 
-/-- The endomorphism induced on the quotient of the invariant submodule by its intersection with
-the other. -/
+/-- Restrict to the invariant submodule before passing to the quotient. -/
 def barEnd (φ : W →ₗ[k] W) (P B : Submodule k W)
     (hP : P.map φ ≤ P) (hB : B.map φ ≤ B) :
     (B ⧸ P.comap B.subtype) →ₗ[k] (B ⧸ P.comap B.subtype) :=
-  (P.comap B.subtype).mapQ (P.comap B.subtype) (φ.restrict (fun x hx => hB ⟨x, hx, rfl⟩))
-    (fun x hx => by simp only [mem_comap, coe_subtype] at hx ⊢; exact hP ⟨(x : W), hx, rfl⟩)
+  let r := φ.restrict (p := B) (q := B) (fun x hx => hB ⟨x, hx, rfl⟩)
+  (P.comap B.subtype).mapQ _ r fun x hx => hP ⟨x.val, hx, rfl⟩
+
+private theorem stable_eval {φ : W →ₗ[k] W} {P : Submodule k W}
+    (hP : P.map φ ≤ P) {x : W} (hx : x ∈ P) (q : Polynomial k) :
+    Polynomial.aeval φ q x ∈ P := by
+  induction q using Polynomial.induction_on' with
+  | add p q hp hq =>
+    rw [map_add, LinearMap.add_apply]
+    exact P.add_mem hp hq
+  | monomial i a =>
+    rw [Polynomial.aeval_monomial, mul_apply_eq_comp, Module.algebraMap_end_apply]
+    exact P.smul_mem _ (mem_of_pow_map hP i hx)
 
 theorem finiteDimensional_quot_of_monicTorsion
     (φ : W →ₗ[k] W) (P B : Submodule k W)
-    (hP : P.map φ ≤ P) (hB : B.map φ ≤ B)
+    (hP : P.map φ ≤ P) (_hB : B.map φ ≤ B)
     (S : Submodule k W) (hSB : S ≤ B) [FiniteDimensional k S]
     (hgen : B ≤ ⨆ j : ℕ, S.map (φ ^ j))
     (htor : ∀ y ∈ B, ∃ c : Polynomial k, c.Monic ∧ Polynomial.aeval φ c y ∈ P) :
     FiniteDimensional k (B ⧸ P.comap B.subtype) := by
   classical
-  have key : ∀ (s : W) (c : Polynomial k), c.Monic → Polynomial.aeval φ c s ∈ P →
-      ∀ m, (φ^m) s ∈
-        P ⊔ Submodule.span k ((Finset.range c.natDegree).image (fun j => (φ^j) s)) := by
-    intro s c hc hcs
-    set d := c.natDegree with hd
-    have happ : (φ^d) s + ∑ j ∈ Finset.range d, c.coeff j • (φ^j) s
-        = (Polynomial.aeval φ c) s := by
-      conv_rhs => rw [hc.as_sum]
-      simp only [map_add, map_pow, Polynomial.aeval_X, map_sum, map_mul, Polynomial.aeval_C,
-        LinearMap.add_apply, LinearMap.sum_apply, mul_apply_eq_comp,
-        Algebra.algebraMap_eq_smul_one, LinearMap.smul_apply, one_apply_eq_self]
-      simp only [← hd]
-    have hd_expr : (φ^d) s =
-        (Polynomial.aeval φ c) s - ∑ j ∈ Finset.range d, c.coeff j • (φ^j) s :=
-      eq_sub_of_add_eq happ
-    intro m
-    induction m using Nat.strong_induction_on with
-    | _ m ih =>
-      rcases lt_or_ge m d with hm | hm
-      · exact Submodule.mem_sup_right
-          (Submodule.subset_span (Finset.mem_image.mpr ⟨m, Finset.mem_range.mpr hm, rfl⟩))
-      · have hsplit : (φ^m) s = (φ^(m-d)) ((φ^d) s) := by
-          have h : (φ^((m-d)+d)) s = (φ^(m-d)) ((φ^d) s) := by rw [pow_add]; rfl
-          rwa [Nat.sub_add_cancel hm] at h
-        rw [hsplit, hd_expr, map_sub, map_sum]
-        refine sub_mem ?_ (Submodule.sum_mem _ fun j hj => ?_)
-        · exact Submodule.mem_sup_left (mem_of_pow_map hP (m-d) hcs)
-        · rw [map_smul]
-          refine Submodule.smul_mem _ _ ?_
-          have hlt : (m - d) + j < m := by
-            have := Finset.mem_range.mp hj; omega
-          have heq : (φ^(m-d)) ((φ^j) s) = (φ^((m-d)+j)) s := by rw [pow_add]; rfl
-          rw [heq]; exact ih _ hlt
-  have hSfg : S.FG := by
-    have h1 : (⊤ : Submodule k ↥S).FG := Module.finite_def.mp inferInstance
-    have h2 : S = (⊤ : Submodule k ↥S).map S.subtype := by
-      rw [Submodule.map_top, Submodule.range_subtype]
-    rw [h2]; exact h1.map _
-  obtain ⟨σ, hσ⟩ := hSfg
-  have hσB : ∀ s ∈ σ, s ∈ B := fun s hs => hSB (hσ ▸ Submodule.subset_span hs)
-  choose! c hcMon hcP using fun s (hs : s ∈ σ) => htor s (hσB s hs)
-  let Tof : W → Submodule k W := fun s =>
-    Submodule.span k ((Finset.range (c s).natDegree).image (fun j => (φ^j) s))
-  let T : Submodule k W := σ.sup Tof
-  have hTfd : FiniteDimensional k ↥T :=
-    Module.Finite.iff_fg.mpr (Submodule.fg_finset_sup σ Tof fun s _ =>
-      Submodule.fg_span (Finset.image _ _).finite_toSet)
-  have hTB : T ≤ B := Finset.sup_le fun s hs => Submodule.span_le.mpr fun x hx => by
-    simp only [Finset.coe_image, Set.mem_image] at hx
-    obtain ⟨j, _, rfl⟩ := hx
-    exact mem_of_pow_map hB j (hσB s hs)
-  have hBPT : B ≤ P ⊔ T := by
-    refine hgen.trans (iSup_le fun j => ?_)
-    rw [← hσ, Submodule.map_span, Submodule.span_le]
-    rintro _ ⟨s, hs, rfl⟩
-    exact (sup_le_sup_left (Finset.le_sup hs : Tof s ≤ T) P)
-      (key s (c s) (hcMon s hs) (hcP s hs) j)
-  have : FiniteDimensional k ↥(T.comap B.subtype) :=
-    LinearEquiv.finiteDimensional (Submodule.comapSubtypeEquivOfLe hTB).symm
-  refine Module.Finite.of_surjective
-    ((P.comap B.subtype).mkQ ∘ₗ (T.comap B.subtype).subtype) ?_
-  intro q
-  obtain ⟨⟨b, hbB⟩, rfl⟩ := (P.comap B.subtype).mkQ_surjective q
-  obtain ⟨p, hpP, t, htT, hbpt⟩ := Submodule.mem_sup.mp (hBPT hbB)
-  have htB : t ∈ B := hTB htT
-  refine ⟨⟨⟨t, htB⟩, Submodule.mem_comap.mpr htT⟩, ?_⟩
-  simp only [LinearMap.comp_apply, Submodule.subtype_apply, Submodule.mkQ_apply]
-  refine (Submodule.Quotient.eq _).mpr ?_
-  refine Submodule.mem_comap.mpr ?_
-  change (t : W) - b ∈ P
-  have hneg : (t : W) - b = -p := by rw [← hbpt]; abel
-  rw [hneg]; exact P.neg_mem hpP
-
-theorem disjoint_ker_pow_range_pow_aux {V : Type*} [AddCommGroup V] [Module k V]
-    [FiniteDimensional k V] (g : V →ₗ[k] V) :
-    ∃ M₀, ∀ M ≥ M₀, Disjoint (LinearMap.ker (g^M)) (LinearMap.range (g^M)) := by
-  obtain ⟨N₀, hN₀⟩ := Filter.eventually_atTop.mp g.eventually_iSup_ker_pow_eq
-  refine ⟨N₀, fun M hM => ?_⟩
-  rw [Submodule.disjoint_def]
-  rintro v hvk ⟨w, hw⟩
-  have hwk : w ∈ LinearMap.ker (g^(M+M)) := by
-    rw [LinearMap.mem_ker, pow_add]
-    change (g^M) ((g^M) w) = 0
-    rw [hw]; exact hvk
-  have hsub : LinearMap.ker (g^(M+M)) ≤ LinearMap.ker (g^M) := by
-    rw [← hN₀ M hM]; exact le_iSup (fun m => LinearMap.ker (g^m)) (M+M)
-  have : (g^M) w = 0 := hsub hwk
-  rw [← hw, this]
+  obtain ⟨G, spanG⟩ := Module.Finite.iff_fg.mp (inferInstance : Module.Finite k S)
+  have inside (i : G) : i.val ∈ B := hSB (spanG ▸ Submodule.subset_span i.property)
+  choose c monic killed using fun i : G => htor i.val (inside i)
+  let orbit (i : G) : Polynomial k →ₗ[k] (W ⧸ P) :=
+    { toFun := fun q => P.mkQ (Polynomial.aeval φ q i.val)
+      map_add' := fun p q => by rw [map_add, LinearMap.add_apply, map_add]
+      map_smul' := fun r q => by
+        rw [RingHom.id_apply, map_smul, LinearMap.smul_apply, map_smul] }
+  let piece (i : G) := (Polynomial.degreeLT k (c i).natDegree).map (orbit i)
+  have fin (i : G) : FiniteDimensional k (piece i) := by
+    have : FiniteDimensional k (Polynomial.degreeLT k (c i).natDegree) :=
+      (Polynomial.degreeLTEquiv k (c i).natDegree).symm.finiteDimensional
+    exact Module.Finite.map _ _
+  have finite : FiniteDimensional k (⨆ i : G, piece i : Submodule k (W ⧸ P)) :=
+    Submodule.finiteDimensional_iSup piece
+  have contains (i : G) (q : Polynomial k) : orbit i q ∈ piece i := by
+    let r := Polynomial.modByMonic q (c i)
+    let b := Polynomial.divByMonic q (c i)
+    have small : r ∈ Polynomial.degreeLT k (c i).natDegree := by
+      apply Polynomial.mem_degreeLT.mpr
+      exact (Polynomial.degree_modByMonic_lt q (monic i)).trans_eq
+        (Polynomial.degree_eq_natDegree (monic i).ne_zero)
+    refine ⟨r, small, ?_⟩
+    have zero : orbit i (b * c i) = 0 := by
+      change P.mkQ (Polynomial.aeval φ (b * c i) i.val) = _
+      rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, map_mul, mul_apply_eq_comp]
+      exact stable_eval hP (killed i) b
+    have decomp : r + b * c i = q := by
+      rw [mul_comm]
+      exact Polynomial.modByMonic_add_div q (c i)
+    have value := congrArg (orbit i) decomp
+    rw [map_add, zero, add_zero] at value
+    exact value
+  let T := P.mkQ.comp B.subtype
+  have bound : LinearMap.range T ≤ ⨆ i : G, piece i := by
+    rw [show T = P.mkQ.comp B.subtype from rfl, LinearMap.range_comp, Submodule.range_subtype]
+    refine (Submodule.map_mono hgen).trans ?_
+    rw [Submodule.map_iSup]
+    apply iSup_le
+    intro j
+    rw [← spanG, Submodule.map_span, Submodule.map_span, Submodule.span_le]
+    rintro _ ⟨_, ⟨x, hx, rfl⟩, rfl⟩
+    refine (le_iSup piece (⟨x, hx⟩ : G)) ?_
+    have mem := contains ⟨x, hx⟩ (Polynomial.X ^ j)
+    change P.mkQ (Polynomial.aeval φ (Polynomial.X ^ j) x) ∈ piece ⟨x, hx⟩ at mem
+    rw [map_pow, Polynomial.aeval_X] at mem
+    exact mem
+  have : FiniteDimensional k (LinearMap.range T) :=
+    Module.Finite.of_injective (Submodule.inclusion bound) (Submodule.inclusion_injective bound)
+  have kernel : LinearMap.ker T = P.comap B.subtype := by
+    unfold T
+    rw [LinearMap.ker_comp, Submodule.ker_mkQ]
+  rw [← kernel]
+  exact T.quotKerEquivRange.symm.finiteDimensional
 
 theorem fitting_step
     {V₁ V₂ : Type*} [AddCommGroup V₁] [Module k V₁] [FiniteDimensional k V₁]
@@ -168,151 +145,108 @@ theorem fitting_step
       Module.finrank k S ≤
         Module.finrank k ↥(S.map (LinearMap.prodMap (f ^ M) LinearMap.id) ⊔
           S.map (LinearMap.prodMap LinearMap.id (g ^ M))) := by
-  obtain ⟨N₀, hN₀⟩ := disjoint_ker_pow_range_pow_aux g
-  refine ⟨N₀, fun M hM => ?_⟩
-  set ψ : (V₁ × V₂) →ₗ[k] (V₁ × V₂) := LinearMap.prodMap LinearMap.id (g ^ M) with hψ
-  set T := S.map ψ with hT
-  set J : Submodule k (V₁ × V₂) := S ⊓ LinearMap.ker ψ with hJ
-  have hkerψ : LinearMap.ker ψ = (⊥ : Submodule k V₁).prod (LinearMap.ker (g^M)) := by
-    rw [hψ, LinearMap.ker_prodMap, LinearMap.ker_id]
-  have hrn := LinearMap.finrank_range_add_finrank_ker (ψ.comp S.subtype)
-  rw [LinearMap.range_comp, Submodule.range_subtype, LinearMap.ker_comp] at hrn
-  have hkereq : (LinearMap.ker ψ).comap S.subtype = J.comap S.subtype := by
-    rw [hJ, Submodule.comap_inf, Submodule.comap_subtype_self, top_inf_eq]
-  have hJdim : Module.finrank k ↥((LinearMap.ker ψ).comap S.subtype) =
-      Module.finrank k ↥J := by
-    rw [hkereq]
-    exact (Submodule.comapSubtypeEquivOfLe (hJ ▸ inf_le_left)).finrank_eq
-  have hSdim : Module.finrank k ↥S = Module.finrank k ↥T + Module.finrank k ↥J := by
-    rw [← hT] at hrn; omega
-  have hJT : Disjoint J T := by
+  obtain ⟨N, separated⟩ :=
+    Filter.eventually_atTop.mp (Module.End.eventually_disjoint_ker_pow_range_pow f)
+  refine ⟨N, fun M hM => ?_⟩
+  let u := LinearMap.prodMap (f ^ M) (LinearMap.id : V₂ →ₗ[k] V₂)
+  let v := LinearMap.prodMap (LinearMap.id : V₁ →ₗ[k] V₁) (g ^ M)
+  let t := u.comp S.subtype
+  let J := (LinearMap.ker t).map S.subtype
+  have fixed (x : S) (hx : x ∈ LinearMap.ker t) :
+      (f ^ M) x.val.1 = 0 ∧ x.val.2 = 0 := by
+    have kill : t x = 0 := hx
+    exact ⟨congrArg Prod.fst kill, congrArg Prod.snd kill⟩
+  have subset : J ≤ S.map v := by
+    rintro _ ⟨x, hx, rfl⟩
+    refine ⟨x.val, x.property, Prod.ext rfl ?_⟩
+    change (g ^ M) x.val.2 = x.val.2
+    rw [(fixed x hx).2, map_zero]
+  have disjoint : Disjoint (LinearMap.range t) J := by
     rw [Submodule.disjoint_def]
-    rintro ⟨a, b⟩ hJmem hTmem
-    obtain ⟨hS, hK⟩ := Submodule.mem_inf.mp hJmem
-    rw [hkerψ] at hK
-    obtain ⟨ha, hb⟩ := Submodule.mem_prod.mp hK
-    obtain ⟨c, hcS, hc⟩ := Submodule.mem_map.mp hTmem
-    have hcb : (g^M) c.2 = b := by
-      have h := congrArg Prod.snd hc
-      simpa [hψ, LinearMap.prodMap_apply] using h
-    have hb0 : b = 0 :=
-      Submodule.disjoint_def.mp (hN₀ M hM) b hb ⟨c.2, hcb⟩
-    have ha0 : a = 0 := (Submodule.mem_bot k).mp ha
-    exact Prod.ext ha0 hb0
-  have hJle : J ≤ S.map (LinearMap.prodMap (f^M) LinearMap.id) := by
-    rintro ⟨a, b⟩ hJmem
-    obtain ⟨hS, hK⟩ := Submodule.mem_inf.mp hJmem
-    rw [hkerψ] at hK
-    obtain ⟨ha, _⟩ := Submodule.mem_prod.mp hK
-    have ha0 : a = 0 := (Submodule.mem_bot k).mp ha
-    refine ⟨(a, b), hS, ?_⟩
-    simp only [LinearMap.prodMap_apply, LinearMap.id_apply, ha0, map_zero]
-  have hGrass := Submodule.finrank_sup_add_finrank_inf_eq J T
-  rw [hJT.eq_bot, finrank_bot] at hGrass
-  have hJTdim : Module.finrank k ↥(J ⊔ T) = Module.finrank k ↥S := by omega
-  have hbig : J ⊔ T ≤ S.map (LinearMap.prodMap (f^M) LinearMap.id) ⊔
-      S.map (LinearMap.prodMap LinearMap.id (g^M)) :=
-    sup_le_sup hJle (le_of_eq hT)
-  calc Module.finrank k ↥S = Module.finrank k ↥(J ⊔ T) := hJTdim.symm
-    _ ≤ _ := Submodule.finrank_mono hbig
+    rintro _ ⟨y, hy⟩ ⟨x, hx, rfl⟩
+    have fst : (f ^ M) y.val.1 = x.val.1 := congrArg Prod.fst hy
+    exact Prod.ext (Submodule.disjoint_def.mp (separated M hM) _ (fixed x hx).1
+      ⟨y.val.1, fst⟩) (fixed x hx).2
+  have rank := LinearMap.finrank_range_add_finrank_ker t
+  have dim := Submodule.finrank_sup_add_finrank_inf_eq (LinearMap.range t) J
+  rw [disjoint.eq_bot, finrank_bot, add_zero,
+    ← (Submodule.equivMapOfInjective S.subtype S.injective_subtype (LinearMap.ker t)).finrank_eq,
+    rank] at dim
+  rw [← dim]
+  apply Submodule.finrank_mono
+  exact sup_le_sup (by unfold t; rw [LinearMap.range_comp, Submodule.range_subtype])
+    subset
 
 variable (φ : W ≃ₗ[k] W) (P B P' B' : Submodule k W)
 
-theorem aux_symm_mul : (φ.symm : W →ₗ[k] W) * (φ : W →ₗ[k] W) = 1 :=
-  LinearMap.ext fun x => φ.symm_apply_apply x
-
-theorem aux_mul_symm : (φ : W →ₗ[k] W) * (φ.symm : W →ₗ[k] W) = 1 :=
-  LinearMap.ext fun x => φ.apply_symm_apply x
-
 theorem pow_symm_pow (M : ℕ) (x : W) :
     ((φ.symm : W →ₗ[k] W) ^ M) (((φ : W →ₗ[k] W) ^ M) x) = x := by
-  have hcomm : Commute (φ.symm : W →ₗ[k] W) (φ : W →ₗ[k] W) :=
-    (aux_symm_mul φ).trans (aux_mul_symm φ).symm
-  have h1 : ((φ.symm : W →ₗ[k] W) ^ M) * ((φ : W →ₗ[k] W) ^ M) = 1 := by
-    rw [← hcomm.mul_pow, aux_symm_mul, one_pow]
-  calc ((φ.symm:W→ₗ[k]W)^M) (((φ:W→ₗ[k]W)^M) x)
-      = (((φ.symm:W→ₗ[k]W)^M) * ((φ:W→ₗ[k]W)^M)) x := rfl
-    _ = (1 : W →ₗ[k] W) x := by rw [h1]
-    _ = x := rfl
+  let e : (W ≃ₗ[k] W) →* (W →ₗ[k] W) := LinearEquiv.automorphismGroup.toLinearMapMonoidHom
+  change (e φ⁻¹ ^ M) ((e φ ^ M) x) = x
+  rw [← map_pow e φ⁻¹ M, ← map_pow e φ M, inv_pow]
+  exact (φ ^ M).symm_apply_apply x
 
 theorem pow_pow_symm (M : ℕ) (x : W) :
     ((φ : W →ₗ[k] W) ^ M) (((φ.symm : W →ₗ[k] W) ^ M) x) = x := by
-  have := pow_symm_pow φ.symm M x; simpa using this
+  exact pow_symm_pow φ.symm M x
 
 theorem barEnd_mkQ (ψ : W →ₗ[k] W) (P B : Submodule k W)
     (hP : P.map ψ ≤ P) (hB : B.map ψ ≤ B) (x : W) (hx : x ∈ B) :
     barEnd ψ P B hP hB ((P.comap B.subtype).mkQ ⟨x, hx⟩) =
       (P.comap B.subtype).mkQ ⟨ψ x, hB ⟨x, hx, rfl⟩⟩ := by
-  simp only [barEnd, Submodule.mapQ_apply, Submodule.mkQ_apply]
   rfl
 
 theorem barEnd_pow_mkQ (ψ : W →ₗ[k] W) (P B : Submodule k W)
     (hP : P.map ψ ≤ P) (hB : B.map ψ ≤ B) (M : ℕ) (x : W) (hx : x ∈ B) :
     ((barEnd ψ P B hP hB) ^ M) ((P.comap B.subtype).mkQ ⟨x, hx⟩) =
       (P.comap B.subtype).mkQ ⟨(ψ^M) x, mem_of_pow_map hB M hx⟩ := by
-  induction M with
-  | zero => simp only [pow_zero]; rfl
-  | succ n ih =>
-    have hstep : ((barEnd ψ P B hP hB) ^ (n+1)) ((P.comap B.subtype).mkQ ⟨x, hx⟩)
-        = (barEnd ψ P B hP hB) (((barEnd ψ P B hP hB) ^ n) ((P.comap B.subtype).mkQ ⟨x, hx⟩)) := by
-      rw [pow_succ']; rfl
-    have hval : ψ ((ψ^n) x) = (ψ^(n+1)) x := by rw [pow_succ']; rfl
-    rw [hstep, ih, barEnd_mkQ]
-    exact congrArg _ (Subtype.ext hval)
+  induction M generalizing x with
+  | zero => rfl
+  | succ j ih =>
+    rw [pow_succ]
+    refine (ih (ψ x) (hB ⟨x, hx, rfl⟩)).trans ?_
+    apply congrArg (P.comap B.subtype).mkQ
+    apply Subtype.ext
+    change (ψ ^ j) (ψ x) = (ψ ^ (j + 1)) x
+    rw [pow_succ]
+    rfl
 
 theorem symm_pow_mem_of_mem_map (M : ℕ) (x : W) (hx : x ∈ B'.map ((φ : W →ₗ[k] W) ^ M)) :
     ((φ.symm : W →ₗ[k] W) ^ M) x ∈ B' := by
-  obtain ⟨y, hyB', hy⟩ := hx; rw [← hy, pow_symm_pow]; exact hyB'
+  obtain ⟨y, hy, rfl⟩ := hx
+  exact (pow_symm_pow φ M y).symm ▸ hy
 
-/-- The map to the two quotient spaces, using inclusion and the inverse power of the given
-equivalence. -/
+/-- Record both quotient classes in their original coordinates. -/
 def Psi (M : ℕ) :
     ↥(B ⊓ B'.map ((φ : W →ₗ[k] W) ^ M)) →ₗ[k]
       (B ⧸ P.comap B.subtype) × (B' ⧸ P'.comap B'.subtype) :=
-  LinearMap.prod
-    ((P.comap B.subtype).mkQ ∘ₗ Submodule.inclusion inf_le_left)
-    ((P'.comap B'.subtype).mkQ ∘ₗ
-      { toFun := fun x => ⟨((φ.symm : W →ₗ[k] W) ^ M) x.1, symm_pow_mem_of_mem_map φ B' M x.1 x.2.2⟩
-        map_add' := fun x y =>
-          Subtype.ext (map_add ((φ.symm : W →ₗ[k] W) ^ M) x.1 y.1)
-        map_smul' := fun c x =>
-          Subtype.ext (map_smul ((φ.symm : W →ₗ[k] W) ^ M) c x.1) })
+  let D := B ⊓ B'.map ((φ : W →ₗ[k] W) ^ M)
+  let back : D →ₗ[k] B' :=
+    (((φ.symm : W →ₗ[k] W) ^ M).comp D.subtype).codRestrict B'
+      (fun x => symm_pow_mem_of_mem_map φ B' M x.val x.property.2)
+  ((P.comap B.subtype).mkQ.comp (Submodule.inclusion inf_le_left)).prod
+    ((P'.comap B'.subtype).mkQ.comp back)
+
+theorem Psi_fst (M : ℕ) (z : ↥(B ⊓ B'.map ((φ : W →ₗ[k] W) ^ M))) :
+    (Psi φ P B P' B' M z).1 = (P.comap B.subtype).mkQ ⟨z.val, z.property.1⟩ := rfl
+
+theorem Psi_snd (M : ℕ) (z : ↥(B ⊓ B'.map ((φ : W →ₗ[k] W) ^ M))) :
+    (Psi φ P B P' B' M z).2 =
+      (P'.comap B'.subtype).mkQ ⟨((φ.symm:W→ₗ[k]W)^M) z.val,
+        symm_pow_mem_of_mem_map φ B' M z.val z.property.2⟩ := rfl
 
 theorem ker_Psi_eq (_hPB : P ≤ B) (_hP'B' : P' ≤ B') (M : ℕ) :
     LinearMap.ker (Psi φ P B P' B' M) =
       (P ⊓ P'.map ((φ : W →ₗ[k] W) ^ M)).comap
         (B ⊓ B'.map ((φ : W →ₗ[k] W) ^ M)).subtype := by
-  ext ⟨x, hx⟩
-  have hxB : x ∈ B := hx.1
-  have hxB' : x ∈ B'.map ((φ : W →ₗ[k] W) ^ M) := hx.2
-  constructor
-  · intro hker
-    have h1 : (P.comap B.subtype).mkQ ⟨x, hxB⟩ = 0 := congrArg Prod.fst hker
-    have h2 : (P'.comap B'.subtype).mkQ
-        ⟨((φ.symm:W→ₗ[k]W)^M) x, symm_pow_mem_of_mem_map φ B' M x hxB'⟩ = 0 :=
-      congrArg Prod.snd hker
-    rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at h1 h2
-    simp only [mem_comap, coe_subtype] at h1 h2 ⊢
-    exact ⟨h1, ((φ.symm:W→ₗ[k]W)^M) x, h2, pow_pow_symm φ M x⟩
-  · intro hmem
-    simp only [mem_comap, coe_subtype, mem_inf] at hmem
-    obtain ⟨h1, y, hyP', hy⟩ := hmem
-    have hy' : ((φ.symm:W→ₗ[k]W)^M) x = y := by rw [← hy, pow_symm_pow]
-    change Psi φ P B P' B' M ⟨x, hx⟩ = 0
-    ext
-    · change (P.comap B.subtype).mkQ ⟨x, hxB⟩ = 0
-      rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]; exact h1
-    · change (P'.comap B'.subtype).mkQ ⟨_, _⟩ = 0
-      rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-      simp only [mem_comap, coe_subtype, hy']; exact hyP'
-
-theorem Psi_fst (M : ℕ) (z : ↥(B ⊓ B'.map ((φ : W →ₗ[k] W) ^ M))) :
-    (Psi φ P B P' B' M z).1 = (P.comap B.subtype).mkQ ⟨z.1, z.2.1⟩ := rfl
-
-theorem Psi_snd (M : ℕ) (z : ↥(B ⊓ B'.map ((φ : W →ₗ[k] W) ^ M))) :
-    (Psi φ P B P' B' M z).2 =
-      (P'.comap B'.subtype).mkQ ⟨((φ.symm:W→ₗ[k]W)^M) z.1,
-        symm_pow_mem_of_mem_map φ B' M z.1 z.2.2⟩ := rfl
+  refine Submodule.ext fun z => ?_
+  rw [LinearMap.mem_ker, Prod.ext_iff, Psi_fst, Psi_snd,
+    Prod.fst_zero, Prod.snd_zero, Submodule.mkQ_apply, Submodule.mkQ_apply,
+    Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_eq_zero]
+  change (z.val ∈ P ∧ ((φ.symm : W →ₗ[k] W) ^ M) z.val ∈ P') ↔
+    z.val ∈ P ∧ z.val ∈ P'.map ((φ : W →ₗ[k] W) ^ M)
+  exact and_congr_right fun _ =>
+    ⟨fun hz => ⟨_, hz, pow_pow_symm φ M z.val⟩, symm_pow_mem_of_mem_map φ P' M z.val⟩
 
 theorem range_Psi_superset
     (hP : P.map (φ : W →ₗ[k] W) ≤ P) (hB : B.map (φ : W →ₗ[k] W) ≤ B)
@@ -323,35 +257,36 @@ theorem range_Psi_superset
       (LinearMap.range (Psi φ P B P' B' 0)).map
         (LinearMap.prodMap LinearMap.id ((barEnd (φ.symm : W →ₗ[k] W) P' B' hP' hB') ^ M))
       ≤ LinearMap.range (Psi φ P B P' B' M) := by
-  have hmap0 : B'.map ((φ:W→ₗ[k]W)^(0:ℕ)) = B' := by
-    rw [pow_zero, show (1:W→ₗ[k]W) = LinearMap.id from rfl, Submodule.map_id]
+  have lift (x y : W) (hx : x ∈ B) (hy : y ∈ B')
+      (eq : ((φ : W →ₗ[k] W) ^ M) y = x) :
+      ((P.comap B.subtype).mkQ ⟨x, hx⟩, (P'.comap B'.subtype).mkQ ⟨y, hy⟩) ∈
+        LinearMap.range (Psi φ P B P' B' M) := by
+    refine ⟨⟨x, hx, y, hy, eq⟩, Prod.ext rfl ?_⟩
+    rw [Psi_snd]
+    apply congrArg (P'.comap B'.subtype).mkQ
+    apply Subtype.ext
+    change ((φ.symm : W →ₗ[k] W) ^ M) x = y
+    rw [← eq, pow_symm_pow]
   apply sup_le
-  · rintro _ ⟨_, ⟨⟨x, hx⟩, rfl⟩, rfl⟩
-    have hx0 : x ∈ B := hx.1
-    have hx0' : x ∈ B' := hmap0 ▸ hx.2
-    have hφMx : ((φ:W→ₗ[k]W)^M) x ∈ B := mem_of_pow_map hB M hx0
-    refine ⟨⟨((φ:W→ₗ[k]W)^M) x, hφMx, x, hx0', rfl⟩, Prod.ext ?_ ?_⟩
-    · rw [Psi_fst, LinearMap.prodMap_apply, Psi_fst]
-      exact (barEnd_pow_mkQ (φ:W→ₗ[k]W) P B hP hB M x hx.1).symm
-    · rw [Psi_snd, LinearMap.prodMap_apply, Psi_snd, LinearMap.id_apply]
-      refine congrArg _ (Subtype.ext ?_)
-      change ((φ.symm:W→ₗ[k]W)^M) (((φ:W→ₗ[k]W)^M) x) = ((φ.symm:W→ₗ[k]W)^0) x
-      rw [pow_symm_pow, pow_zero]; rfl
-  · rintro _ ⟨_, ⟨⟨x, hx⟩, rfl⟩, rfl⟩
-    have hx0 : x ∈ B := hx.1
-    have hx0' : x ∈ B' := hmap0 ▸ hx.2
-    have hφMx' : ((φ.symm:W→ₗ[k]W)^M) x ∈ B' := mem_of_pow_map hB' M hx0'
-    have hxM : x ∈ B'.map ((φ:W→ₗ[k]W)^M) :=
-      ⟨((φ.symm:W→ₗ[k]W)^M) x, hφMx', pow_pow_symm φ M x⟩
-    refine ⟨⟨x, hx0, hxM⟩, Prod.ext ?_ ?_⟩
-    · rw [Psi_fst, LinearMap.prodMap_apply, Psi_fst, LinearMap.id_apply]
-    · rw [Psi_snd, LinearMap.prodMap_apply, Psi_snd]
-      have hval0 : ((φ.symm:W→ₗ[k]W)^0) x = x := by rw [pow_zero]; rfl
-      have hxval : (⟨((φ.symm:W→ₗ[k]W)^0) x,
-          symm_pow_mem_of_mem_map φ B' 0 x hx.2⟩ : ↥B') = ⟨x, hx0'⟩ :=
-        Subtype.ext hval0
-      rw [congrArg (P'.comap B'.subtype).mkQ hxval]
-      exact (barEnd_pow_mkQ (φ.symm:W→ₗ[k]W) P' B' hP' hB' M x hx0').symm
+  · rintro _ ⟨_, ⟨z, rfl⟩, rfl⟩
+    have hz := symm_pow_mem_of_mem_map φ B' 0 z.val z.property.2
+    rw [LinearMap.prodMap_apply, Psi_fst, Psi_snd, barEnd_pow_mkQ]
+    exact lift _ z.val (mem_of_pow_map hB M z.property.1) hz rfl
+  · rintro _ ⟨_, ⟨z, rfl⟩, rfl⟩
+    have hz : z.val ∈ B' := symm_pow_mem_of_mem_map φ B' 0 z.val z.property.2
+    rw [LinearMap.prodMap_apply, Psi_fst, Psi_snd, barEnd_pow_mkQ]
+    exact lift z.val _ z.property.1 (mem_of_pow_map hB' M hz) (pow_pow_symm φ M _)
+
+private theorem intersection_rank (hPB : P ≤ B) (hP'B' : P' ≤ B') (M : ℕ)
+    [FiniteDimensional k ↥(B ⊓ B'.map ((φ : W →ₗ[k] W) ^ M))] :
+    Module.finrank k ↥(LinearMap.range (Psi φ P B P' B' M)) +
+      Module.finrank k ↥(P ⊓ P'.map ((φ : W →ₗ[k] W) ^ M)) =
+      Module.finrank k ↥(B ⊓ B'.map ((φ : W →ₗ[k] W) ^ M)) := by
+  have le : P ⊓ P'.map ((φ : W →ₗ[k] W) ^ M) ≤ B ⊓ B'.map ((φ : W →ₗ[k] W) ^ M) :=
+    inf_le_inf hPB (Submodule.map_mono hP'B')
+  have rank := LinearMap.finrank_range_add_finrank_ker (Psi φ P B P' B' M)
+  rw [ker_Psi_eq _ _ _ _ _ hPB hP'B', (Submodule.comapSubtypeEquivOfLe le).finrank_eq] at rank
+  exact rank
 
 end Ef8d
 
@@ -375,59 +310,42 @@ theorem _root_.LinearEquiv.exists_forall_finrank_inf_map_pow_add_finrank_inf_le
         Module.finrank k ↥(B ⊓ B'.map ((φ : W →ₗ[k] W) ^ M)) +
           Module.finrank k ↥(P ⊓ P') := by
   classical
-  obtain ⟨M₁, hM₁⟩ := hgen
-  have := hfin M₁
-  have hBP : FiniteDimensional k (B ⧸ P.comap B.subtype) :=
-    finiteDimensional_quot_of_monicTorsion (φ:W→ₗ[k]W) P B hP hB
-      (B ⊓ B'.map ((φ:W→ₗ[k]W)^M₁)) inf_le_left hM₁ htor
-  obtain ⟨M₁', hM₁'⟩ := hgen'
-  have hfin' : FiniteDimensional k ↥(B' ⊓ B.map ((φ.symm:W→ₗ[k]W)^M₁')) := by
-    have e : B' ⊓ B.map ((φ.symm:W→ₗ[k]W)^M₁') =
-        (B ⊓ B'.map ((φ:W→ₗ[k]W)^M₁')).map ((φ.symm:W→ₗ[k]W)^M₁') := by
-      ext x; simp only [mem_inf, mem_map]
-      constructor
-      · rintro ⟨hxB', z, hzB, hzx⟩
-        refine ⟨((φ:W→ₗ[k]W)^M₁') x, ⟨?_, x, hxB', rfl⟩, pow_symm_pow φ M₁' x⟩
-        rw [← hzx, pow_pow_symm]; exact hzB
-      · rintro ⟨y, ⟨hyB, z, hzB', hzy⟩, hyx⟩
-        refine ⟨?_, y, hyB, hyx⟩
-        rw [← hyx, ← hzy, pow_symm_pow]; exact hzB'
-    rw [e]; have := hfin M₁'; exact Module.Finite.map _ _
-  have hB'P' : FiniteDimensional k (B' ⧸ P'.comap B'.subtype) :=
-    finiteDimensional_quot_of_monicTorsion (φ.symm:W→ₗ[k]W) P' B' hP' hB'
-      (B' ⊓ B.map ((φ.symm:W→ₗ[k]W)^M₁')) inf_le_left hM₁' htor'
-  have hrank : ∀ M, Module.finrank k ↥(B ⊓ B'.map ((φ:W→ₗ[k]W)^M)) =
-      Module.finrank k (LinearMap.range (Psi φ P B P' B' M)) +
-        Module.finrank k ↥(P ⊓ P'.map ((φ:W→ₗ[k]W)^M)) := by
-    intro M; have := hfin M
-    have hle : P ⊓ P'.map ((φ:W→ₗ[k]W)^M) ≤ B ⊓ B'.map ((φ:W→ₗ[k]W)^M) :=
-      inf_le_inf hPB (Submodule.map_mono hP'B')
-    have hrn := LinearMap.finrank_range_add_finrank_ker (Psi φ P B P' B' M)
-    rw [ker_Psi_eq φ P B P' B' hPB hP'B' M] at hrn
-    have heq : Module.finrank k ↥((P ⊓ P'.map ((φ:W→ₗ[k]W)^M)).comap
-        (B ⊓ B'.map ((φ:W→ₗ[k]W)^M)).subtype) =
-        Module.finrank k ↥(P ⊓ P'.map ((φ:W→ₗ[k]W)^M)) :=
-      (Submodule.comapSubtypeEquivOfLe hle).finrank_eq
-    omega
-  obtain ⟨M₀, hM₀⟩ := fitting_step
-    (barEnd (φ:W→ₗ[k]W) P B hP hB) (barEnd (φ.symm:W→ₗ[k]W) P' B' hP' hB')
+  obtain ⟨i, forward⟩ := hgen
+  obtain ⟨j, backward⟩ := hgen'
+  have dimForward := hfin i
+  have : FiniteDimensional k (B ⧸ P.comap B.subtype) :=
+    finiteDimensional_quot_of_monicTorsion _ _ _ hP hB
+      (B ⊓ B'.map ((φ : W →ₗ[k] W) ^ i)) inf_le_left forward htor
+  have back : FiniteDimensional k ↥(B' ⊓ B.map ((φ.symm : W →ₗ[k] W) ^ j)) := by
+    let A := B ⊓ B'.map ((φ : W →ₗ[k] W) ^ j)
+    let inv := (φ.symm : W →ₗ[k] W) ^ j
+    have bound : B' ⊓ B.map inv ≤ A.map inv := by
+      rintro _ ⟨hx, y, hy, rfl⟩
+      exact ⟨y, ⟨hy, inv y, hx, pow_pow_symm φ j y⟩, rfl⟩
+    have : FiniteDimensional k A := hfin j
+    have : FiniteDimensional k (A.map inv) := Module.Finite.map _ _
+    exact Module.Finite.of_injective (Submodule.inclusion bound)
+      (Submodule.inclusion_injective bound)
+  have : FiniteDimensional k (B' ⧸ P'.comap B'.subtype) :=
+    finiteDimensional_quot_of_monicTorsion _ _ _ hP' hB'
+      (B' ⊓ B.map ((φ.symm : W →ₗ[k] W) ^ j)) inf_le_left backward htor'
+  obtain ⟨N, larger⟩ := fitting_step (barEnd _ _ _ hP hB) (barEnd _ _ _ hP' hB')
     (LinearMap.range (Psi φ P B P' B' 0))
-  refine ⟨M₀, fun M hM => ?_⟩
-  have := hfin M; have := hfin 0
-  have hwin0 : B ⊓ B'.map ((φ:W→ₗ[k]W)^(0:ℕ)) = B ⊓ B' := by
-    rw [pow_zero, show (1:W→ₗ[k]W) = LinearMap.id from rfl, Submodule.map_id]
-  have hP0 : P ⊓ P'.map ((φ:W→ₗ[k]W)^(0:ℕ)) = P ⊓ P' := by
-    rw [pow_zero, show (1:W→ₗ[k]W) = LinearMap.id from rfl, Submodule.map_id]
-  have h0' := hrank 0
-  have hB0 : Module.finrank k ↥(B ⊓ B') =
-      Module.finrank k ↥(B ⊓ B'.map ((φ:W→ₗ[k]W)^(0:ℕ))) := by rw [hwin0]
-  have hP0' : Module.finrank k ↥(P ⊓ P') =
-      Module.finrank k ↥(P ⊓ P'.map ((φ:W→ₗ[k]W)^(0:ℕ))) := by rw [hP0]
-  have hMr := hrank M
-  have hI : Module.finrank k ↥(LinearMap.range (Psi φ P B P' B' 0)) ≤
-      Module.finrank k ↥(LinearMap.range (Psi φ P B P' B' M)) :=
-    (hM₀ M hM).trans (Submodule.finrank_mono (range_Psi_superset φ P B P' B' hP hB hP' hB' M))
+  refine ⟨N, fun M hM => ?_⟩
+  have grow := (larger M hM).trans
+    (Submodule.finrank_mono (range_Psi_superset φ P B P' B' hP hB hP' hB' M))
+  have currentDim := hfin M
+  have initialDim := hfin 0
+  have current := intersection_rank φ P B P' B' hPB hP'B' M
+  have initial := intersection_rank φ P B P' B' hPB hP'B' 0
+  have trivial (U : Submodule k W) : U.map ((φ : W →ₗ[k] W) ^ 0) = U :=
+    by rw [pow_zero, show (1 : W →ₗ[k] W) = LinearMap.id from rfl, Submodule.map_id]
+  have h₀ : Module.finrank k ↥(P ⊓ P'.map ((φ : W →ₗ[k] W) ^ 0)) =
+      Module.finrank k ↥(P ⊓ P') := by rw [trivial]
+  have h₁ : Module.finrank k ↥(B ⊓ B'.map ((φ : W →ₗ[k] W) ^ 0)) =
+      Module.finrank k ↥(B ⊓ B') := by rw [trivial]
   omega
+
 end
 end LinearEquiv_exists_forall_finrank_inf_map_pow_add_finrank_inf_le
 end AlgebraicCurves.Foundations.Algebra.Proofs

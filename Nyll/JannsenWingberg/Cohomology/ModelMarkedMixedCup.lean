@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -44,8 +44,8 @@ theorem markedCyclotomic_regularCup_eq_zero (hp : 2 < p) [Finite Δ]
     (χ : Δ →* ℤ_[p]ˣ)
     (hχσ : χ (quotientProj J (TamePresentation.sigma p)) = 1)
     (hχτ : χ (quotientProj J (TamePresentation.tau p)) = h) (hh : h ^ (p - 1) = 1)
-    (u x₀ x₁ : X) (t₀ : T) (hu : u.1 = tameSection p h t₀)
-    (hx₀ : x₀.1 = generator p h .wildZero) (hx₁ : x₁.1 = generator p h .wildOne)
+    (u x₀ x₁ : X) (t₀ : T) (hu : u.val = tameSection p h t₀)
+    (hx₀ : x₀.val = generator p h .wildZero) (hx₁ : x₁.val = generator p h .wildOne)
     (E : H ≃ₗ[R] (R × R × (Δ → R)))
     (hEval : ∀ c, E c = (c (Additive.ofMul u), c (Additive.ofMul x₀),
       fun δ => c (Additive.ofMul (MulAut.conjNormal (tameSection p h (s δ)) x₁))))
@@ -91,7 +91,7 @@ theorem markedCyclotomic_regularCup_eq_zero (hp : 2 < p) [Finite Δ]
   dsimp only at hFaces
   rw [← hX] at hFaces
   obtain ⟨α, β, hTame, hZero, hOne, hCup⟩ := hFaces
-  have hX₀ : x₀.1 = tameSection p h 1 * generator p h .wildZero *
+  have hX₀ : x₀.val = tameSection p h 1 * generator p h .wildZero *
       (tameSection p h 1)⁻¹ := by
     simpa only [map_one, one_mul, inv_one, mul_one] using hx₀
   have hZeroValues : α (Additive.ofMul x₀) = 1 ∧ β (Additive.ofMul x₀) = 0 := by

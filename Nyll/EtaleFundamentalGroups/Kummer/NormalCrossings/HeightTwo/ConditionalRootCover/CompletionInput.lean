@@ -47,13 +47,13 @@ theorem
     a k ∈ maximalIdeal R ∨ n k = 1 := by
   dsimp only
   let j : Fin (d + 1) := i.succAbove (sigma k)
-  by_cases hk : j.1 < r ∧ t j ∈ P
+  by_cases hk : j.val < r ∧ t j ∈ P
   · left
     exact
       (IsLocalization.AtPrime.to_map_mem_maximal_iff
         (Localization.AtPrime P) P (t j)).mpr hk.2
   · right
-    simp [heightTwoConditionalOtherExponent, j, hk]
+    exact ite_eq_right hk
 
 /-- Appending the selected branch to the conditional other-root prefix
 preserves the completion support condition.  The final radicand is supported

@@ -75,7 +75,6 @@ public import Nyll.ValuedFieldTheory.Valuation.Completion.StableGalois
 public import Nyll.ValuedFieldTheory.Valuation.Completion.TensorProductDecomposition
 public import Nyll.ValuedFieldTheory.Valuation.Completion.TensorProductProductFormulas
 public import Nyll.ValuedFieldTheory.Valuation.Completion.ValuationSubringAlgClosedCompletion
-public import Nyll.ValuedFieldTheory.Valuation.Completion.ValuationCompletionAlgebra
 public import Nyll.ValuedFieldTheory.Valuation.Completion.WeakApproximation
 public import Nyll.ValuedFieldTheory.Valuation.Completion.WithValScalars
 

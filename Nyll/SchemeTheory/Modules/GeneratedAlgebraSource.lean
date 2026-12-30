@@ -66,8 +66,8 @@ def toGenerated : T ⟶ GeneratedAlgebra.scheme (structureMap g) N :=
 actual inclusion of generated sections. -/
 @[reassoc]
 theorem fromSpec_toGenerated (U : X.AffineZariskiSite) :
-    (U.2.preimage g).fromSpec ≫ toGenerated g N =
-      Spec.map ((GeneratedAlgebra.inclusion (structureMap g) N.toSubmodule).app (op U.1)) ≫
+    (U.property.preimage g).fromSpec ≫ toGenerated g N =
+      Spec.map ((GeneratedAlgebra.inclusion (structureMap g) N.toSubmodule).app (op U.val)) ≫
         colimit.ι (GeneratedAlgebra.gluingData (structureMap g) N).functor U :=
   (AffineSourceColimit.coconeIsColimit g).fac (generatedCocone g N) U
 
@@ -75,17 +75,17 @@ omit [IsAffineHom g] in
 private theorem generatedChart_toBase (U : X.AffineZariskiSite) :
     colimit.ι (GeneratedAlgebra.gluingData (structureMap g) N).functor U ≫
         GeneratedAlgebra.toBase (structureMap g) N =
-      Spec.map ((GeneratedAlgebra.structureMap (structureMap g) N.toSubmodule).app (op U.1)) ≫
-        U.2.fromSpec := by
+      Spec.map ((GeneratedAlgebra.structureMap (structureMap g) N.toSubmodule).app (op U.val)) ≫
+        U.property.fromSpec := by
   have h := (GeneratedAlgebra.gluingData (structureMap g) N).ι_toBase U
   change
     colimit.ι (GeneratedAlgebra.gluingData (structureMap g) N).functor U ≫
         GeneratedAlgebra.toBase (structureMap g) N =
-      (Spec.map ((GeneratedAlgebra.structureMap (structureMap g) N.toSubmodule).app (op U.1)) ≫
-        U.2.isoSpec.inv) ≫ U.1.ι at h
+      (Spec.map ((GeneratedAlgebra.structureMap (structureMap g) N.toSubmodule).app (op U.val)) ≫
+        U.property.isoSpec.inv) ≫ U.val.ι at h
   exact h.trans (Category.assoc
-    (Spec.map ((GeneratedAlgebra.structureMap (structureMap g) N.toSubmodule).app (op U.1)))
-    U.2.isoSpec.inv U.1.ι)
+    (Spec.map ((GeneratedAlgebra.structureMap (structureMap g) N.toSubmodule).app (op U.val)))
+    U.property.isoSpec.inv U.val.ι)
 
 /-- The actual original source morphism factors through the generated model. -/
 @[reassoc]
@@ -93,18 +93,18 @@ theorem toGenerated_toBase :
     toGenerated g N ≫ GeneratedAlgebra.toBase (structureMap g) N = g := by
   apply (AffineSourceColimit.coconeIsColimit g).hom_ext
   intro U
-  let R : CommRingCat.{u} := Γ(X, U.1)
-  let B : CommRingCat.{u} := Γ(T, g ⁻¹ᵁ U.1)
+  let R : CommRingCat.{u} := Γ(X, U.val)
+  let B : CommRingCat.{u} := Γ(T, g ⁻¹ᵁ U.val)
   let C : CommRingCat.{u} :=
-    (GeneratedAlgebra.presheaf (structureMap g) N.toSubmodule).obj (op U.1)
-  let a : R ⟶ C := (GeneratedAlgebra.structureMap (structureMap g) N.toSubmodule).app (op U.1)
-  let b : C ⟶ B := (GeneratedAlgebra.inclusion (structureMap g) N.toSubmodule).app (op U.1)
-  let γ : R ⟶ B := g.app U.1
+    (GeneratedAlgebra.presheaf (structureMap g) N.toSubmodule).obj (op U.val)
+  let a : R ⟶ C := (GeneratedAlgebra.structureMap (structureMap g) N.toSubmodule).app (op U.val)
+  let b : C ⟶ B := (GeneratedAlgebra.inclusion (structureMap g) N.toSubmodule).app (op U.val)
+  let γ : R ⟶ B := g.app U.val
   let Y : Scheme.{u} := GeneratedAlgebra.scheme (structureMap g) N
   let t : T ⟶ Y := toGenerated g N
   let q : Y ⟶ X := GeneratedAlgebra.toBase (structureMap g) N
-  let p : Spec B ⟶ T := (U.2.preimage g).fromSpec
-  let v : Spec R ⟶ X := U.2.fromSpec
+  let p : Spec B ⟶ T := (U.property.preimage g).fromSpec
+  let v : Spec R ⟶ X := U.property.fromSpec
   let c : Spec C ⟶ Y :=
     colimit.ι (GeneratedAlgebra.gluingData (structureMap g) N).functor U
   let k : Spec B ⟶ Spec C := Spec.map b
@@ -112,13 +112,13 @@ theorem toGenerated_toBase :
   have hp : p ≫ t = k ≫ c := fromSpec_toGenerated g N U
   have hc : c ≫ q = s ≫ v := generatedChart_toBase g N U
   have hstructure : a ≫ b = γ :=
-    congrArg (fun τ => τ.app (op U.1))
+    congrArg (fun τ => τ.app (op U.val))
       (GeneratedAlgebra.structureMap_inclusion (structureMap g) N.toSubmodule)
   have hmap : k ≫ s = Spec.map γ :=
     (Spec.map_comp a b).symm.trans (congrArg (fun z : R ⟶ B => Spec.map z) hstructure)
   have happ : Spec.map γ ≫ v = p ≫ g :=
-    (congrArg (fun z : R ⟶ B => Spec.map z ≫ v) (g.app_eq_appLE (U := U.1))).trans
-      (IsAffineOpen.SpecMap_appLE_fromSpec g U.2 (U.2.preimage g) le_rfl)
+    (congrArg (fun z : R ⟶ B => Spec.map z ≫ v) (g.app_eq_appLE (U := U.val))).trans
+      (IsAffineOpen.SpecMap_appLE_fromSpec g U.property (U.property.preimage g) le_rfl)
   calc
     p ≫ (t ≫ q) = (p ≫ t) ≫ q := (Category.assoc p t q).symm
     _ = (k ≫ c) ≫ q := congrArg (fun z : Spec B ⟶ Y => z ≫ q) hp

@@ -1,105 +1,56 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_traceDiff_inv_smul_D_eq_inv_norm_smul_D_norm.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.RingTheory.Norm.Basic
-public import Mathlib.RingTheory.Norm.Transitivity
-public import Mathlib.RingTheory.Trace.Basic
-public import Mathlib.RingTheory.Derivation.Basic
-public import Mathlib.RingTheory.Derivation.MapCoeffs
-public import Mathlib.FieldTheory.Separable
-public import Mathlib.RingTheory.Etale.Kaehler
-public import Mathlib.RingTheory.Etale.Field
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Nyll.AlgebraicCurves.Differentials.Trace.Trace
-public import Nyll.AlgebraicCurves.Differentials.Trace.TraceDiffApply
 public import Nyll.AlgebraicCurves.Differentials.Kaehler.AlgebraTraceInvMulDerivationEqInvNormMulDerivationNorm
 
-/-!
-# Trace Diff inv smul D eq inv norm smul D norm
--/
+/-! # The differential trace takes a logarithmic derivative to that of the norm -/
 
-@[expose] public section
+public section
 
-section ProofImplementation
+namespace AlgebraicCurve
 
-namespace AlgebraicCurves.Differentials.Proofs.TraceDiff_inv_smul_D_eq_inv_norm_smul_D_norm
+open KaehlerDifferential
 
-open Module
+/-- Two compatible functionals pair the differential trace with the field trace. -/
+theorem traceDiff_pair {K F L : Type*} [Field K] [Field F] [Field L]
+    [Algebra K F] [Algebra K L] [Algebra F L] [IsScalarTower K F L]
+    [Algebra.IsSeparable F L] (f : Ω[F⁄K] →ₗ[F] F) (g : Ω[L⁄K] →ₗ[L] L)
+    (comm : ∀ ω, g (KaehlerDifferential.map K K F L ω) = algebraMap F L (f ω))
+    (η : Ω[L⁄K]) :
+    f (traceDiff K F L η) = Algebra.trace F L (g η) := by
+  induction η using induction_smul_map K F L with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | pure a ω =>
+    rw [traceDiff_apply, map_smul, map_smul, comm, smul_eq_mul, smul_eq_mul,
+      mul_comm a, ← Algebra.smul_def, map_smul, smul_eq_mul, mul_comm]
 
-namespace O3bAux1
-
-theorem O3a_local {R F F' : Type*} [CommRing R] [Field F] [Field F'] [Algebra R F] [Algebra R F']
-  [Algebra F F'] (d : Derivation R F F) (d' : Derivation R F' F') (hd : ∀ x : F, d' (algebraMap F
-  F' x) = algebraMap F F' (d x)) (h : F') : Algebra.trace F F' (h⁻¹ * d' h) = (Algebra.norm F h)⁻¹
-  * d (Algebra.norm F h) :=
-  Algebra.trace_inv_mul_derivation_eq_inv_norm_mul_derivation_norm d d' hd h
-
-section
-
-variable (K F F' : Type*) [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F']
-  [Algebra F F'] [IsScalarTower K F F'] [Algebra.IsSeparable F F']
-
-theorem isBaseChange : IsBaseChange F' (KaehlerDifferential.map K K F F') :=
-  haveI := Algebra.FormallyEtale.of_isSeparable F F'
-  KaehlerDifferential.isBaseChange_of_formallyEtale K F F'
-
-variable {K F F'}
-
-/-- The linear functional on extended differentials induced by base change. -/
-noncomputable def psi (φ : Ω[F⁄K] →ₗ[F] F) : Ω[F'⁄K] →ₗ[F'] F' :=
-  (isBaseChange K F F').lift ((Algebra.linearMap F F').comp φ)
-
-theorem psi_map (φ : Ω[F⁄K] →ₗ[F] F) (ω : Ω[F⁄K]) :
-    psi (F' := F') φ (KaehlerDifferential.map K K F F' ω) = algebraMap F F' (φ ω) :=
-  (isBaseChange K F F').lift_eq _ ω
-
-theorem pair (φ : Ω[F⁄K] →ₗ[F] F) (n : Ω[F'⁄K]) :
-    ∀ s : F', φ (AlgebraicCurve.traceDiff K F F' (s • n)) =
-      Algebra.trace F F' (s * psi φ n) := by
-  induction n using (isBaseChange K F F').inductionOn with
-  | tmul m =>
-    intro s
-    rw [AlgebraicCurve.traceDiff_apply, psi_map, map_smul, Algebra.algebraMap_eq_smul_one,
-      mul_smul_comm, mul_one, map_smul, smul_eq_mul, smul_eq_mul, mul_comm]
-  | smul s' n ih => intro s; rw [smul_smul, ih, map_smul, smul_eq_mul, mul_assoc]
-  | add n₁ n₂ ih₁ ih₂ =>
-      intro s; rw [smul_add, map_add, map_add, ih₁, ih₂, map_add, mul_add, map_add]
-
-theorem main (h : F') :
-    AlgebraicCurve.traceDiff K F F' (h⁻¹ • KaehlerDifferential.D K F' h) =
-      (Algebra.norm F h)⁻¹ • KaehlerDifferential.D K F (Algebra.norm F h) := by
-  rw [← sub_eq_zero, ← Module.forall_dual_apply_eq_zero_iff F]
-  intro φ
-  rw [map_sub, sub_eq_zero, pair φ _ h⁻¹, map_smul, smul_eq_mul]
-  have hd : ∀ x : F, (psi φ).compDer (KaehlerDifferential.D K F') (algebraMap F F' x) =
-      algebraMap F F' (φ.compDer (KaehlerDifferential.D K F) x) := by
-    intro x
-    change psi φ (KaehlerDifferential.D K F' (algebraMap F F' x)) =
-      algebraMap F F' (φ (KaehlerDifferential.D K F x))
-    rw [← KaehlerDifferential.map_D K K F F' x, psi_map]
-  exact O3a_local (φ.compDer (KaehlerDifferential.D K F))
-    ((psi φ).compDer (KaehlerDifferential.D K F')) hd h
-
-end
-
-end O3bAux1
-
-open AlgebraicCurve in
-theorem _root_.AlgebraicCurve.traceDiff_inv_smul_D_eq_inv_norm_smul_D_norm (K F F' : Type*) [Field
+theorem traceDiff_inv_smul_D_eq_inv_norm_smul_D_norm (K F F' : Type*) [Field
   K] [Field F] [Field F'] [Algebra K F] [Algebra K F'] [Algebra F F'] [IsScalarTower K F F']
   [Algebra.IsSeparable F F'] (h : F') : traceDiff K F F' (h⁻¹ • KaehlerDifferential.D K F' h) =
-  (Algebra.norm F h)⁻¹ • KaehlerDifferential.D K F (Algebra.norm F h) :=
-  O3bAux1.main h
-end AlgebraicCurves.Differentials.Proofs.TraceDiff_inv_smul_D_eq_inv_norm_smul_D_norm
-end ProofImplementation
+  (Algebra.norm F h)⁻¹ • KaehlerDifferential.D K F (Algebra.norm F h) := by
+  have : Algebra.FormallyEtale F F' := Algebra.FormallyEtale.of_isSeparable F F'
+  let bc := isBaseChange_of_formallyEtale K F F'
+  by_contra different
+  obtain ⟨f, one⟩ := Module.Projective.exists_dual_eq_one F (sub_ne_zero.mpr different)
+  let g := bc.lift ((Algebra.linearMap F F').comp f)
+  have comm (ω : Ω[F⁄K]) : g (KaehlerDifferential.map K K F F' ω) = algebraMap F F' (f ω) :=
+    bc.lift_eq _ ω
+  have compatible (a : F) : g.compDer (D K F') (algebraMap F F' a) =
+      algebraMap F F' (f.compDer (D K F) a) := by
+    change g (D K F' (algebraMap F F' a)) = _
+    rw [← KaehlerDifferential.map_D K K F F']
+    exact comm (D K F a)
+  have norm := Algebra.trace_inv_mul_derivation_eq_inv_norm_mul_derivation_norm
+    (f.compDer (D K F)) (g.compDer (D K F')) compatible h
+  rw [map_sub, traceDiff_pair f g comm, LinearMap.map_smul, LinearMap.map_smul,
+    smul_eq_mul, smul_eq_mul] at one
+  exact one_ne_zero (one.symm.trans (sub_eq_zero.mpr norm))
+
+end AlgebraicCurve

@@ -13,9 +13,8 @@ public import Nyll.EtaleFundamentalGroups.FiniteEtale.BaseChange.GenericTensor.N
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Boundary.Complement
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.ChosenPrime.Henselian.BoundaryAwayNoetherian
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.ChosenPrime.PointedBase.BoundaryAway
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.GenericFiber.ComponentDimensionTwo
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.GenericFiber.Component
 public import Nyll.SchemeTheory.FiniteEtale.Henselian.ChosenLocalizationEtale
-public import Nyll.SchemeTheory.FiniteEtale.Henselian.ResidueTrivialFiniteEtale
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.HenselianAscent
 public import Nyll.SchemeTheory.FiniteEtale.Local.OfTargetLocalizations
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Local.OverDiscreteValuationRing

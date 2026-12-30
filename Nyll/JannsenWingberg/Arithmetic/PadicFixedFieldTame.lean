@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -13,7 +13,7 @@ public import Nyll.ValuedFieldTheory.LocalField.Padic.NonarchimedeanLocalField
 import Nyll.JannsenWingberg.Arithmetic.PadicResidueCharacteristic
 import Nyll.EtaleFundamentalGroups.Inertia.Tame.FiniteCoverCriterion
 import Nyll.EtaleFundamentalGroups.Inertia.FiniteNormalizationDedekind
-import Nyll.EtaleFundamentalGroups.Ramification.BaseChange.Equiv
+import StacksFrontier.RingTheory.DiscreteValuationRing.EppRamificationTransport
 import Nyll.ValuedFieldTheory.LocalField.DiscreteValuationField.PadicValuationComparison
 import Nyll.ValuedFieldTheory.LocalField.NonarchimedeanLocalField.FiniteExtensionCompleteDVF
 
@@ -129,7 +129,9 @@ private theorem padicNative_ramificationIdx_eq_integralClosure
     exact (DFunLike.congr_fun hBase x).symm
   have hm : (q.map eB.toRingHom).IsMaximal :=
     Ideal.IsMaximal.map_bijective eB.toRingHom eB.bijective ‹q.IsMaximal›
-  have he := ramificationIdx_map_eq_of_compatible_ringEquiv eA eB hcompat q
+  have he := (Stacks.DiscreteValuationRing.EppLevelInduction.ramificationIdx_map
+    eA eB (fun x ↦ (DFunLike.congr_fun hcompat x).symm) q).symm
+  change (q.map eB.toRingHom).ramificationIdx 𝒪[Kp] = q.ramificationIdx Ap at he
   rw [IsLocalRing.eq_maximalIdeal hm] at he
   exact he
 
@@ -226,7 +228,9 @@ theorem padicFiniteExtensionStage_ramificationIdx_not_dvd
     IsIntegralClosure.equiv 𝒪[K] (integralClosure 𝒪[K] E) E 𝒪[E]
   have hMax : (qE.map e.toRingEquiv.toRingHom).IsMaximal :=
     Ideal.IsMaximal.map_bijective e.toRingEquiv.toRingHom e.bijective ‹qE.IsMaximal›
-  have hRam := ramificationIdx_map_eq_of_algEquiv e qE
+  have hRam := (Stacks.DiscreteValuationRing.EppLevelInduction.ramificationIdx_map
+    (RingEquiv.refl 𝒪[K]) e.toRingEquiv (fun x ↦ (e.commutes x).symm) qE).symm
+  change (qE.map e.toRingEquiv.toRingHom).ramificationIdx 𝒪[K] = qE.ramificationIdx 𝒪[K] at hRam
   rw [IsLocalRing.eq_maximalIdeal hMax] at hRam
   rw [hRam]
   exact (Fact.out : p.Prime).coprime_iff_not_dvd.mp

@@ -99,12 +99,10 @@ theorem dvrInertiaCharacter_conjugate_apply_mk_mk
   rw [← IsLocalRing.ResidueField.residue_smul]
   congr 1
   apply Subtype.ext
-  have coe_smul (a : V) : ((g • a : V) : L) =
-      (g : L ≃ₐ[K] L) (a : L) := rfl
-  rw [coe_smul]
-  simp [valueTrivialAutomorphismUnit,
-    automorphismUnitQuotient, inertiaConjugate,
-    inertiaToValueTrivialOfDVR, mul_assoc, div_eq_mul_inv]
+  let e := Units.mapEquiv (g : L ≃ₐ[K] L).toMulEquiv
+  let s := Units.mapEquiv ((sigma : decompositionGroup K V) : L ≃ₐ[K] L).toMulEquiv
+  change ((e (s (e.symm x)) / x : Lˣ) : L) = ((e (s (e.symm x) / e.symm x) : Lˣ) : L)
+  rw [map_div, MulEquiv.apply_symm_apply]
 
 /-- A decomposition automorphism does not change the relative value-class
 argument of the DVR inertia character. -/

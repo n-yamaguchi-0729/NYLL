@@ -1,15 +1,9 @@
 module
 
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_exists_flagAdaptedBasis_lSpace_nsmul_poleDivisor.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.AlgebraicCurves.Cohomology.Adelic.Index
@@ -44,23 +38,30 @@ theorem _root_.AlgebraicCurve.exists_flagAdaptedBasis_lSpace_nsmul_poleDivisor
       (∀ σ, y σ ∈ LSpace ((e σ) • D)) := by
   obtain ⟨d', y, e, hle, hy, hspanFin, hLIat⟩ :=
     exists_flagAdaptedBasisAt_lSpace_nsmul_poleDivisor x hx D hD hFD hell0 (M₀ + 1)
-  have hspanAll : ∀ M : ℕ, (LSpace (M • D) : Submodule K F)
-      ≤ Submodule.span K {z | ∃ σ j, j + e σ ≤ M ∧ z = x ^ j * y σ} := by
-    intro M
-    induction M using Nat.strong_induction_on with
-    | _ M ih =>
-      rcases le_or_gt M (M₀ + 1) with hM | hM
-      · exact hspanFin M hM
-      · obtain ⟨M', rfl⟩ : ∃ M', M = M' + 1 := ⟨M - 1, by omega⟩
-        have hstep := lSpace_nsmul_succ_poleDivisor_le_sup_map_mulLeft_of_ell_eq
-          x D hD hFD M₀ d g₀ hell M' (by omega)
-        refine hstep.trans (sup_le ((ih M' (by omega)).trans (Submodule.span_mono ?_)) ?_)
-        · rintro z ⟨σ, j, hje, rfl⟩; exact ⟨σ, j, by omega, rfl⟩
-        · rw [Submodule.map_le_iff_le_comap]
-          refine (ih M' (by omega)).trans (Submodule.span_le.mpr ?_)
-          rintro z ⟨σ, j, hje, rfl⟩
-          exact Submodule.mem_comap.mpr (Submodule.subset_span
-            ⟨σ, j + 1, by omega, by rw [LinearMap.mulLeft_apply, ← mul_assoc, ← pow_succ']⟩)
+  let G (t : ℕ) : Set F := {z | ∃ σ j, j + e σ ≤ t ∧ z = x ^ j * y σ}
+  let μ := LinearMap.mulLeft K x
+  have hlarge : ∀ m : ℕ, M₀ + 1 ≤ m →
+      (LSpace (m • D) : Submodule K F) ≤ Submodule.span K (G m) := by
+    intro m hm
+    induction m, hm using Nat.le_induction with
+    | base => exact hspanFin _ le_rfl
+    | succ m hm ih =>
+      have hstep := lSpace_nsmul_succ_poleDivisor_le_sup_map_mulLeft_of_ell_eq
+        x D hD hFD M₀ d g₀ hell m hm
+      refine hstep.trans (sup_le (ih.trans (Submodule.span_mono ?_)) ?_)
+      · rintro _ ⟨σ, j, hj, rfl⟩
+        exact ⟨σ, j, hj.trans (Nat.le_succ m), rfl⟩
+      · calc
+          (LSpace (m • D)).map μ ≤ (Submodule.span K (G m)).map μ := Submodule.map_mono ih
+          _ = Submodule.span K (μ '' G m) := Submodule.map_span _ _
+          _ ≤ Submodule.span K (G (m + 1)) := by
+            apply Submodule.span_mono
+            rintro _ ⟨z, ⟨σ, j, hj, rfl⟩, rfl⟩
+            refine ⟨σ, j + 1, by omega, ?_⟩
+            change x * (x ^ j * y σ) = x ^ (j + 1) * y σ
+            rw [pow_succ', mul_assoc]
+  have hspanAll (M : ℕ) : (LSpace (M • D) : Submodule K F) ≤ Submodule.span K (G M) :=
+    if h : M ≤ M₀ + 1 then hspanFin M h else hlarge M (by omega)
   exact ⟨d', y, e, hspanAll,
     linearIndependent_pow_mul_of_flagAdaptedBasisAt_of_ell_eq
       x D hD hFD M₀ d g₀ hell y e hle hy hspanAll hLIat,

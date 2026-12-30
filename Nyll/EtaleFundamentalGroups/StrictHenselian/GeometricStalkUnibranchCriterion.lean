@@ -11,7 +11,7 @@ public import Nyll.SchemeTheory.RingTheory.Reduced.GeometricallyUnibranch
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 
 /-!
-# Geometric unibranchness implies irreducibility of the actual strict stalk
+# Geometric unibranchness implies primeness of the strict stalk nilradical
 
 The original definition is phrased using the normalization of the reduction.
 Its canonical normalization map supplies the integral normal extension used
@@ -68,13 +68,5 @@ theorem geometricStalk_nilradical_isPrime_of_geometricallyUnibranch
     rw [RingHom.ker_comp_of_injective (Ideal.Quotient.mk (nilradical R)) hinj,
       Ideal.mk_ker]
   exact geometricStalk_nilradical_isPrime_of_integral_normal_extension φ N hker
-
-/-- The spectrum of the actual strict stalk of a geometrically unibranch
-local ring is irreducible. The field-valued point may have any overfield. -/
-theorem geometricStalk_irreducibleSpace_of_geometricallyUnibranch
-    (hR : IsLocalRing.IsGeometricallyUnibranch R) :
-    IrreducibleSpace (PrimeSpectrum (geometricStalk (Spec.map (CommRingCat.ofHom φ)))) :=
-  PrimeSpectrum.irreducibleSpace_iff_isPrime_nilradical.mpr
-    (geometricStalk_nilradical_isPrime_of_geometricallyUnibranch φ hR)
 
 end EtaleFundamentalGroups.StrictHenselian

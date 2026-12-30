@@ -85,7 +85,7 @@ theorem canonicalGaloisCoverInertiaTrivial_of_range_coprime
     [IsRegularRing V] [IsIntegrallyClosed V]
     {r : ℕ} {t : Fin 2 → V}
     (hNC : IsSplitStrictNormalCrossingsAt (boundaryProduct t r) t r)
-    (i : Fin 2) (hi : i.1 < r)
+    (i : Fin 2) (hi : i.val < r)
     (q : Ideal V) [q.IsPrime] (hqheight : q.height = 1)
     (hqi : q = Ideal.span {t i})
     (k : Type u) [Field k] (ek : k ≃+* ℚ)
@@ -141,12 +141,12 @@ theorem exists_localSplitChart_abelianGaloisCover_canonicalInertia_trivial
     (hD : D.SatisfiesResidueCharacteristicTwoBoundaryCondition structural)
     (ek : S.residueField (genericPoint S) ≃+* ℚ)
     (Y : FiniteEtale X) (hY : IsGalois Y)
-    (Z : Set (D.1.comap Y.hom).subscheme)
-    (hZ : Z ∈ irreducibleComponents (D.1.comap Y.hom).subscheme)
-    (z : (D.1.comap Y.hom).subscheme) (hz : z ∈ Z)
-    (hNC : (D.1.comap Y.hom).IsStrictNormalCrossings)
+    (Z : Set (D.val.comap Y.hom).subscheme)
+    (hZ : Z ∈ irreducibleComponents (D.val.comap Y.hom).subscheme)
+    (z : (D.val.comap Y.hom).subscheme) (hz : z ∈ Z)
+    (hNC : (D.val.comap Y.hom).IsStrictNormalCrossings)
     (hchar : ringChar
-      (Y.left.residueField ((D.1.comap Y.hom).subschemeι z)) = 2) :
+      (Y.left.residueField ((D.val.comap Y.hom).subschemeι z)) = 2) :
     let : IsGalois Y := hY
     let : IsIntegral Y.left :=
       isIntegral_left_of_isConnected_finiteEtale Y
@@ -154,7 +154,7 @@ theorem exists_localSplitChart_abelianGaloisCover_canonicalInertia_trivial
       isNormalIntegral_left_of_isConnected_finiteEtale Y
     let : IsLocallyNoetherian Y.left :=
       isLocallyNoetherian_left_finiteEtale Y
-    let I : Y.left.IdealSheafData := D.1.comap Y.hom
+    let I : Y.left.IdealSheafData := D.val.comap Y.hom
     let x : Y.left := I.subschemeι z
     let q := (I.componentBranchPrimeAt Z hZ z hz).asIdeal
     let A := Y.left.presheaf.stalk x
@@ -170,9 +170,9 @@ theorem exists_localSplitChart_abelianGaloisCover_canonicalInertia_trivial
             Ideal.span {boundaryProduct t r})
           (hLocalNC : IsSplitStrictNormalCrossingsAt
             (boundaryProduct t r) t r)
-          (hi : i.1 < r)
+          (hi : i.val < r)
           (hqi : qV = Ideal.span {t i})
-          (_hlocalizedCharZero : ∀ j : Fin 2, j.1 < r →
+          (_hlocalizedCharZero : ∀ j : Fin 2, j.val < r →
             CharZero (V ⧸ Ideal.span {t j}))
           (_hpV : CharP (V ⧸ IsLocalRing.maximalIdeal V) 2),
             let : IsDomain V := hVdomain
@@ -206,9 +206,9 @@ theorem exists_localSplitChart_abelianGaloisCover_canonicalInertia_trivial
                   hLocalNC qV Wlocal := by
   intro galoisY integralY normalY noetherianY I x q A
   let qSpec := I.componentBranchPrimeAt Z hZ z hz
-  let : q.IsPrime := qSpec.2
+  let : q.IsPrime := qSpec.isPrime
   have hqheight : q.height = 1 :=
-    (D.comapFiniteEtale Y).2.componentBranchPrimeAt_height_eq_one Z hZ z hz
+    (D.comapFiniteEtale Y).property.componentBranchPrimeAt_height_eq_one Z hZ z hz
   have hIq : I.stalkIdeal x ≤ q :=
     I.stalkIdeal_le_componentBranchPrimeAt Z hZ z hz
   have hCharZero : I.HasCharacteristicZeroBranchesAt x :=

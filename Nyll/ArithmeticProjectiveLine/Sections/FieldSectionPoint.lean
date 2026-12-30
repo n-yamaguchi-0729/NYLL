@@ -35,6 +35,8 @@ Ryoji Shimizu and Naganori Yamaguchi,
 The uniqueness, closedness, and intersection-length comparisons are separate results.
 -/
 
+open Stacks.AlgebraicGeometry.ProjPolyChart (X_mem_one irrelevant_le_span_X)
+
 @[expose] public section
 
 noncomputable section
@@ -59,7 +61,7 @@ theorem projectiveLine_not_both_coordinates_mem (x : ProjectiveLine R)
     · exact hzero
     · exact hone
   exact x.not_irrelevant_le
-    ((AlgebraicGeometry.ProjSpace.irrelevant_le_span_X R 1).trans hspan)
+    ((irrelevant_le_span_X R 1).trans hspan)
 
 variable {k : Type u} [Field k]
 
@@ -102,7 +104,7 @@ def fieldSectionPoint (u v : k) (huv : u ≠ 0 ∨ v ≠ 0) : ProjectiveLine k w
           (MvPolynomial.homogeneousSubmodule (Fin 2) k)
           (RingHom.ker (fieldSectionEvaluation u v))
           (hle (HomogeneousIdeal.mem_irrelevant_of_mem _ one_pos
-            (AlgebraicGeometry.ProjSpace.X_mem_one k 1 i)))
+            (X_mem_one k 1 i)))
       exact RingHom.mem_ker.mp hmem
     rcases huv with hu | hv
     · exact hu ((fieldSectionEvaluation_X_zero u v).symm.trans (hcoordinates 0))

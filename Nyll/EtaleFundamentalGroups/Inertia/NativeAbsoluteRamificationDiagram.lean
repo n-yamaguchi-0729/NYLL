@@ -54,16 +54,7 @@ structure NativeAbsoluteRamificationGroups where
 /-- Share actual group objects and topologies from the existing DVR diagram. -/
 def nativeAbsoluteRamificationGroupsOfDiagram
     (R : NativeRamificationResidues.{u, w}) (D : NativeRamificationDiagram R) :
-    NativeAbsoluteRamificationGroups.{w} where
-  decomposition := D.decomposition
-  inertia := D.inertia
-  tameQuotient := D.tameQuotient
-  wild := D.wild
-  inertiaInclusion := D.inertiaInclusion
-  quotientProjection := D.quotientProjection
-  conjugate := D.conjugate
-  inertiaTopology := D.inertiaTopology
-  tameQuotientTopology := D.tameQuotientTopology
+    NativeAbsoluteRamificationGroups.{w} := { D with }
 
 /-- The two actual absolute maps into intrinsically computed full targets. -/
 structure NativeAbsoluteRamificationDiagram

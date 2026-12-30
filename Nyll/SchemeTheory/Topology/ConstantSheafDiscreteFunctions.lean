@@ -75,18 +75,18 @@ def constantSheafIsoDiscreteFunctions :
     let W : Set U := {y | s' y = a}
     have hW : IsOpen W :=
       s'.hom.continuous.isOpen_preimage {a} (isOpen_discrete {a})
-    let V : Opens X := ⟨Subtype.val '' W, U.isOpen.isOpenMap_subtype_val W hW⟩
+    let V : Opens X := ⟨Subtype.val '' W, U.isOpen.isOpenMap_subtypeVal W hW⟩
     have hVU : V ≤ U := by
       rintro y ⟨z, _, rfl⟩
-      exact z.2
+      exact z.property
     have hxV : x ∈ V := ⟨⟨x, hx⟩, rfl, rfl⟩
     refine ⟨V, homOfLE hVU, ⟨a, ?_⟩, hxV⟩
     apply TopCat.hom_ext
     apply ContinuousMap.ext
     intro y
-    change a = s' ⟨y.1, hVU y.2⟩
-    obtain ⟨z, hz, hzy⟩ := y.2
-    have heq : z = ⟨y.1, hVU y.2⟩ := Subtype.ext hzy
+    change a = s' ⟨y.val, hVU y.property⟩
+    obtain ⟨z, hz, hzy⟩ := y.property
+    have heq : z = ⟨y.val, hVU y.property⟩ := Subtype.ext hzy
     exact hz.symm.trans (congrArg s' heq)
   have hW : J.W τ := J.W_of_isLocallyBijective τ
   let F : CategoryTheory.Sheaf J (Type u) := sheafToTop (X := X) (TopCat.discrete.obj A)

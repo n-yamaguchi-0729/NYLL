@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -41,6 +41,8 @@ action, obtained by applying cohomology to scalar endomorphisms.
 
 noncomputable section
 
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
+
 open AlgebraicGeometry CategoryTheory
 open AlgebraicCurve GoodReductionJacobian
 open JacobianVarieties.Picard.Proofs.Pic0PointsAbelJacobi.AlgebraicGeometry.RelPicard
@@ -71,15 +73,11 @@ theorem exists_finiteLevelH1_basis :
   obtain ⟨ε⟩ := M.nonempty_rationalPoint
   obtain ⟨A, f, G, hc, d, hA, hd, ⟨e⟩⟩ := M.exists_pic0_addEquiv_abelianPoints ε
   have : SmoothOfRelativeDimension d f := hd
-  refine ⟨d, fun n => ?_⟩
-  let : Module (ZMod (ℓ ^ (n + 1))) (finiteLevelCohomology M.C ℓ n 1) :=
-    additiveCoefficientModule
-      (constantSheaf M.C.smallEtaleTopology AddCommGrpCat.{0} ⋙
-        Sheaf.functorH M.C.smallEtaleTopology 1)
-      (ZMod (ℓ ^ (n + 1))) (ellPowerCoefficients ℓ n)
+  refine ⟨d, ?_⟩
+  intro n coeffModule
   let E : Pic0.torsion K F (ℓ ^ (n + 1)) ≃+
       finiteLevelCohomology M.C ℓ n 1 :=
-    M.kummerEllPowerCohomologyEquiv ε.1 ℓ hℓ n
+    M.kummerEllPowerCohomologyEquiv ε.val ℓ hℓ n
   let ι : finiteLevelCohomology M.C ℓ n 1 →+ G.AlgPoints hc K :=
     e.toAddMonoidHom.comp
       ((Pic0.torsion K F (ℓ ^ (n + 1))).subtype.comp E.symm.toAddMonoidHom)

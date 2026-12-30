@@ -7,6 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.Purity.CompleteLocalSymbolicPowers
+public import StacksFrontier.RingTheory.Ideal.SymbolicPower
 public import Nyll.EtaleFundamentalGroups.Purity.DerivedLocalCohomology
 public import Nyll.EtaleFundamentalGroups.Purity.DerivedLocalCohomologyDegreeZeroModule
 public import Nyll.EtaleFundamentalGroups.Purity.DerivedLocalCohomologyModule
@@ -38,18 +39,18 @@ variable {R : Type u} [CommRing R]
 
 private theorem mul_mem_primeSymbolicPower_iff_of_notMem
     (P : Ideal R) [P.IsPrime] (n : ℕ) {s x : R} (hs : s ∉ P) :
-    s * x ∈ primeSymbolicPower P n ↔ x ∈ primeSymbolicPower P n := by
+    s * x ∈ P.symbolicPower n ↔ x ∈ P.symbolicPower n := by
   constructor
   · intro h
-    obtain ⟨t, ht, htx⟩ := (mem_primeSymbolicPower_iff P n (s * x)).mp h
-    apply (mem_primeSymbolicPower_iff P n x).mpr
+    obtain ⟨t, ht, htx⟩ := (_root_.mem_symbolicPower_iff P n (s * x)).mp h
+    apply (_root_.mem_symbolicPower_iff P n x).mpr
     exact ⟨t * s, (inferInstance : P.IsPrime).mul_notMem ht hs,
       by simpa only [mul_assoc] using htx⟩
-  · exact (primeSymbolicPower P n).mul_mem_left s
+  · exact (P.symbolicPower n).mul_mem_left s
 
 private theorem smul_eq_zero_primeSymbolicPower_quotient
     (P : Ideal R) [P.IsPrime] (n : ℕ) {s : R} (hs : s ∉ P)
-    (z : R ⧸ primeSymbolicPower P n) (hz : s • z = 0) : z = 0 := by
+    (z : R ⧸ P.symbolicPower n) (hz : s • z = 0) : z = 0 := by
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective z
   apply Ideal.Quotient.eq_zero_iff_mem.mpr
   apply (mul_mem_primeSymbolicPower_iff_of_notMem P n hs).mp
@@ -62,10 +63,10 @@ theorem derivedLocalCohomology_maximalIdeal_primeSymbolicPower_quotient_zero
     [IsLocalRing R] (P : Ideal R) [P.IsPrime]
     (hP : P ≠ maximalIdeal R) (n : ℕ) :
     IsZero (derivedLocalCohomology (maximalIdeal R)
-      (ModuleCat.of R (R ⧸ primeSymbolicPower P n)) 0) := by
-  obtain ⟨s, hsm, hsp⟩ := IsConcreteLE.exists_of_lt
+      (ModuleCat.of R (R ⧸ P.symbolicPower n)) 0) := by
+  obtain ⟨s, hsm, hsp⟩ := exists_mem_notMem_of_lt
     (lt_of_le_of_ne (IsLocalRing.le_maximalIdeal_of_isPrime P) hP)
-  let M := ModuleCat.of R (R ⧸ primeSymbolicPower P n)
+  let M := ModuleCat.of R (R ⧸ P.symbolicPower n)
   let e := derivedLocalCohomologyZeroToModule (maximalIdeal R) M
   have he : Function.Injective e :=
     derivedLocalCohomologyZeroToModule_injective (maximalIdeal R) M

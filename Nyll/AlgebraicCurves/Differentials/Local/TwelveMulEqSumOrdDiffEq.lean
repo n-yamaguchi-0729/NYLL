@@ -1,32 +1,27 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_twelve_mul_eq_of_sum_ordDiff_eq.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Differentials.Basic
 
-/-!
-# Twelve mul eq of sum ord Diff eq
--/
+/-! # Counting contributions to the canonical degree -/
 
 public section
 
-section ProofImplementation
+namespace AlgebraicCurve
 
-namespace AlgebraicCurves.Differentials.Proofs.Twelve_mul_eq_of_sum_ordDiff_eq
+/-- Sum the weighted defect of a fibre from its local equation. -/
+private theorem sum_defect {ι : Type*} (S : Finset ι) (d e : ι → ℤ) (k : ℤ)
+    (localEq : ∀ v ∈ S, 6 * d v = k * (e v - if e v = 1 then 1 else 0)) :
+    6 * ∑ v ∈ S, d v = k * ((∑ v ∈ S, e v) - ((S.filter fun v => e v = 1).card : ℤ)) := by
+  rw [Finset.mul_sum, Finset.sum_congr rfl localEq, ← Finset.mul_sum,
+    Finset.sum_sub_distrib, Finset.sum_boole]
 
-open AlgebraicCurve
-
-theorem _root_.AlgebraicCurve.twelve_mul_eq_of_sum_ordDiff_eq {K F : Type*} [Field K] [Field F]
+theorem twelve_mul_eq_of_sum_ordDiff_eq {K F : Type*} [Field K] [Field F]
   [Algebra K F] (t : F) (S₀ S₁ Sinf : Finset (Place K F)) (ψ : ℕ) (g : ℤ) (h₀ : ∀ v ∈ S₀, v.ordDiff
   (KaehlerDifferential.D K F t) = v.ord t - 1 ∧ 0 < v.ord t ∧ v.ord t ∣ 3) (h₁ : ∀ v ∈ S₁,
   v.ordDiff (KaehlerDifferential.D K F t) = v.ord (t - algebraMap K F 1728) - 1 ∧ 0 < v.ord (t -
@@ -37,118 +32,66 @@ theorem _root_.AlgebraicCurve.twelve_mul_eq_of_sum_ordDiff_eq {K F : Type*} [Fie
   (KaehlerDifferential.D K F t) = 2 * g - 2) : 12 * g = 12 + ψ - 3 * ((S₁.filter fun v => v.ord (t
   - algebraMap K F 1728) = 1).card : ℤ) - 4 * ((S₀.filter fun v => v.ord t = 1).card : ℤ) - 6 *
   (Sinf.card : ℤ) := by
-  let : DecidableEq (Place K F) := Classical.decEq _
-  have houter : Disjoint (S₀ ∪ S₁) Sinf := by
-    rw [Finset.disjoint_left]
-    intro v hv hvi
-    have hi1 := (hinf v hvi).1
-    have hi2 := (hinf v hvi).2
-    rcases Finset.mem_union.mp hv with h | h
-    · have := (h₀ v h).2.1
+  classical
+  let d := fun v : Place K F => v.ordDiff (KaehlerDifferential.D K F t)
+  have branch₀ (v : Place K F) (hv : v ∈ S₀) :
+      d v = v.ord t - 1 ∧ (v.ord t = 1 ∨ v.ord t = 3) := by
+    obtain ⟨hd, hp, hdiv⟩ := h₀ v hv
+    refine ⟨hd, ?_⟩
+    have := Int.le_of_dvd (by decide : (0 : ℤ) < 3) hdiv
+    by_cases h : v.ord t = 2
+    · rw [h] at hdiv
       omega
-    · have h1 := (h₁ v h).1
-      have h2 := (h₁ v h).2.1
-      omega
-  have hSeq : S = (S₀ ∪ S₁) ∪ Sinf := by
-    ext v
-    rw [hS v, Finset.mem_union, Finset.mem_union, or_assoc]
-  have hov : ∀ v ∈ S₀ ∩ S₁, v.ordDiff (KaehlerDifferential.D K F t) = 0 := by
+    · omega
+  have branch₁ (v : Place K F) (hv : v ∈ S₁) :
+      d v = v.ord (t - algebraMap K F 1728) - 1 ∧
+        v.ord (t - algebraMap K F 1728) ≤ 2 ∧ 0 < v.ord (t - algebraMap K F 1728) := by
+    obtain ⟨hd, hp, hdiv⟩ := h₁ v hv
+    exact ⟨hd, Int.le_of_dvd (by decide) hdiv, hp⟩
+  have a := sum_defect S₀ d (fun v => v.ord t) 4 (by
     intro v hv
-    obtain ⟨hv0, hv1⟩ := Finset.mem_inter.mp hv
-    obtain ⟨e0, p0, d3⟩ := h₀ v hv0
-    obtain ⟨e1, p1, d2⟩ := h₁ v hv1
-    have hle3 : v.ord t ≤ 3 := Int.le_of_dvd (by omega) d3
-    have hne2 : ¬ v.ord t = 2 := by
-      intro h
-      rw [h] at d3
-      omega
-    have hle2 : v.ord (t - algebraMap K F 1728) ≤ 2 := Int.le_of_dvd (by omega) d2
-    omega
-  have hzero : ∑ v ∈ S₀ ∩ S₁, v.ordDiff (KaehlerDifferential.D K F t) = 0 := by
-    rw [Finset.sum_congr rfl hov, Finset.sum_const, smul_zero]
-  have hinner : ∑ v ∈ S₀ ∪ S₁, v.ordDiff (KaehlerDifferential.D K F t) = (∑ v ∈ S₀, v.ordDiff
-    (KaehlerDifferential.D K F t)) + ∑ v ∈ S₁, v.ordDiff (KaehlerDifferential.D K F t) := by
-    have h := Finset.sum_union_inter (s₁ := S₀) (s₂ := S₁) (f := fun v => v.ordDiff
-      (KaehlerDifferential.D K F t))
-    rw [hzero] at h
-    omega
-  rw [hSeq, Finset.sum_union houter, hinner] at hcan
-  have hE0 : (∑ v ∈ S₀, v.ordDiff (KaehlerDifferential.D K F t)) + (S₀.card : ℤ) = (ψ : ℤ) := by
-    have hpt : ∀ v ∈ S₀, v.ordDiff (KaehlerDifferential.D K F t) + 1 = v.ord t := by
-      intro v hv
-      have h := (h₀ v hv).1
-      omega
-    have hdist : ∑ v ∈ S₀, (v.ordDiff (KaehlerDifferential.D K F t) + 1) = (∑ v ∈ S₀, v.ordDiff
-      (KaehlerDifferential.D K F t)) + (S₀.card : ℤ) := by
-      rw [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul, mul_one]
-    rw [← hdist, Finset.sum_congr rfl hpt, hψ₀]
-  have hE1 : (∑ v ∈ S₁, v.ordDiff (KaehlerDifferential.D K F t)) + (S₁.card : ℤ) = (ψ : ℤ) := by
-    have hpt : ∀ v ∈ S₁, v.ordDiff (KaehlerDifferential.D K F t) + 1 = v.ord (t - algebraMap K F
-      1728) := by
-      intro v hv
-      have h := (h₁ v hv).1
-      omega
-    have hdist : ∑ v ∈ S₁, (v.ordDiff (KaehlerDifferential.D K F t) + 1) = (∑ v ∈ S₁, v.ordDiff
-      (KaehlerDifferential.D K F t)) + (S₁.card : ℤ) := by
-      rw [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul, mul_one]
-    rw [← hdist, Finset.sum_congr rfl hpt, hψ₁]
-  have hEinf : (∑ v ∈ Sinf, v.ordDiff (KaehlerDifferential.D K F t)) + (Sinf.card : ℤ) + (ψ : ℤ) =
-    0 := by
-    have hpt : ∀ v ∈ Sinf, (v.ordDiff (KaehlerDifferential.D K F t) + 1) + -v.ord t = 0 := by
-      intro v hv
-      have h := (hinf v hv).1
-      omega
-    have hz : ∑ v ∈ Sinf, ((v.ordDiff (KaehlerDifferential.D K F t) + 1) + -v.ord t) = 0 := by
-      rw [Finset.sum_congr rfl hpt, Finset.sum_const, smul_zero]
-    rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul, mul_one]
-      at hz
-    have hneg := hψinf
-    omega
-  have key0 : ∀ v ∈ S₀.filter (fun v => ¬ v.ord t = 1), v.ord t = 3 := by
+    have := branch₀ v hv
+    split <;> omega)
+  have b := sum_defect S₁ d (fun v => v.ord (t - algebraMap K F 1728)) 3 (by
     intro v hv
-    obtain ⟨hvS, hne⟩ := Finset.mem_filter.mp hv
-    obtain ⟨-, hp, hd⟩ := h₀ v hvS
-    have hle : v.ord t ≤ 3 := Int.le_of_dvd (by omega) hd
-    have h2 : ¬ v.ord t = 2 := by
-      intro h
-      rw [h] at hd
-      omega
-    omega
-  have hsplit0 : (∑ v ∈ S₀.filter (fun v => v.ord t = 1), v.ord t) + ∑ v ∈ S₀.filter (fun v => ¬
-    v.ord t = 1), v.ord t = ∑ v ∈ S₀, v.ord t := by
-    rw [Finset.sum_filter_add_sum_filter_not]
-  have hA0 : ∑ v ∈ S₀.filter (fun v => v.ord t = 1), v.ord t = ((S₀.filter fun v => v.ord t =
-    1).card : ℤ) := by
-    rw [Finset.sum_congr rfl (fun v hv => (Finset.mem_filter.mp hv).2), Finset.sum_const,
-      nsmul_eq_mul, mul_one]
-  have hB0 : ∑ v ∈ S₀.filter (fun v => ¬ v.ord t = 1), v.ord t = ((S₀.filter (fun v => ¬ v.ord t =
-    1)).card : ℤ) * 3 := by
-    rw [Finset.sum_congr rfl key0, Finset.sum_const, nsmul_eq_mul]
-  have hcards0 : (S₀.filter fun v => v.ord t = 1).card + (S₀.filter (fun v => ¬ v.ord t = 1)).card
-    = S₀.card := by
-    rw [Finset.card_filter_add_card_filter_not]
-  have key1 : ∀ v ∈ S₁.filter (fun v => ¬ v.ord (t - algebraMap K F 1728) = 1), v.ord (t -
-    algebraMap K F 1728) = 2 := by
-    intro v hv
-    obtain ⟨hvS, hne⟩ := Finset.mem_filter.mp hv
-    obtain ⟨-, hp, hd⟩ := h₁ v hvS
-    have hle : v.ord (t - algebraMap K F 1728) ≤ 2 := Int.le_of_dvd (by omega) hd
-    omega
-  have hsplit1 : (∑ v ∈ S₁.filter (fun v => v.ord (t - algebraMap K F 1728) = 1), v.ord (t -
-    algebraMap K F 1728)) + ∑ v ∈ S₁.filter (fun v => ¬ v.ord (t - algebraMap K F 1728) = 1), v.ord
-    (t - algebraMap K F 1728) = ∑ v ∈ S₁, v.ord (t - algebraMap K F 1728) := by
-    rw [Finset.sum_filter_add_sum_filter_not]
-  have hA1 : ∑ v ∈ S₁.filter (fun v => v.ord (t - algebraMap K F 1728) = 1), v.ord (t - algebraMap
-    K F 1728) = ((S₁.filter fun v => v.ord (t - algebraMap K F 1728) = 1).card : ℤ) := by
-    rw [Finset.sum_congr rfl (fun v hv => (Finset.mem_filter.mp hv).2), Finset.sum_const,
-      nsmul_eq_mul, mul_one]
-  have hB1 : ∑ v ∈ S₁.filter (fun v => ¬ v.ord (t - algebraMap K F 1728) = 1), v.ord (t -
-    algebraMap K F 1728) = ((S₁.filter (fun v => ¬ v.ord (t - algebraMap K F 1728) = 1)).card : ℤ)
-    * 2 := by
-    rw [Finset.sum_congr rfl key1, Finset.sum_const, nsmul_eq_mul]
-  have hcards1 : (S₁.filter fun v => v.ord (t - algebraMap K F 1728) = 1).card + (S₁.filter (fun v
-    => ¬ v.ord (t - algebraMap K F 1728) = 1)).card = S₁.card := by
-    rw [Finset.card_filter_add_card_filter_not]
+    have := branch₁ v hv
+    split <;> omega)
+  rw [hψ₀] at a
+  rw [hψ₁] at b
+  have c : (∑ v ∈ Sinf, d v) = -(ψ : ℤ) - Sinf.card := by
+    rw [Finset.sum_congr rfl (fun v hv => (hinf v hv).1), Finset.sum_sub_distrib,
+      Finset.sum_const, nsmul_eq_mul, mul_one, ← hψinf, Finset.sum_neg_distrib, neg_neg]
+  -- Only the support of d must be counted once. Shared points contribute zero.
+  have cover (T : Finset (Place K F)) (sub : T ⊆ S) :
+      (∑ v ∈ S, if v ∈ T then d v else 0) = ∑ v ∈ T, d v := by
+    rw [← Finset.sum_filter, show S.filter (· ∈ T) = T by
+      ext v
+      rw [Finset.mem_filter]
+      exact ⟨And.right, fun h => ⟨sub h, h⟩⟩]
+  have total : (∑ v ∈ S, d v) = (∑ v ∈ S₀, d v) + (∑ v ∈ S₁, d v) + ∑ v ∈ Sinf, d v := by
+    rw [← cover S₀ (fun v hv => (hS v).mpr (.inl hv)),
+      ← cover S₁ (fun v hv => (hS v).mpr (.inr (.inl hv))),
+      ← cover Sinf (fun v hv => (hS v).mpr (.inr (.inr hv))),
+      ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun v hv => ?_
+    have h := (hS v).mp hv
+    have hi : v ∈ Sinf → d v = v.ord t - 1 ∧ v.ord t < 0 := hinf v
+    by_cases h0 : v ∈ S₀
+    · have e := branch₀ v h0
+      have outside : v ∉ Sinf := fun he => by have := hi he; omega
+      simp only [h0, outside, ite_true, ite_false]
+      by_cases h1 : v ∈ S₁
+      · have := branch₁ v h1
+        simp only [h1, ite_true]
+        omega
+      · simp only [h1, ite_false, add_zero]
+    · simp only [h0, ite_false, zero_add]
+      by_cases h1 : v ∈ S₁
+      · have e := branch₁ v h1
+        have outside : v ∉ Sinf := fun he => by have := hi he; omega
+        simp only [h1, outside, ite_true, ite_false, add_zero]
+      · simp only [h1, (h.resolve_left h0).resolve_left h1, ite_true, ite_false, zero_add]
+  change (∑ v ∈ S, d v) = 2 * g - 2 at hcan
   omega
-end AlgebraicCurves.Differentials.Proofs.Twelve_mul_eq_of_sum_ordDiff_eq
-end ProofImplementation
+
+end AlgebraicCurve

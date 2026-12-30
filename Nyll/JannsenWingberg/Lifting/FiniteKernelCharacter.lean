@@ -44,7 +44,7 @@ instance quotientImage_normal (R : Subgroup G) [R.Normal] (U : OpenNormalSubgrou
 /-- The map from the subgroup to its actual image in the quotient. -/
 def quotientImageHom (R : Subgroup G) (U : OpenNormalSubgroup G) :
     R →* quotientImage R U :=
-  ((quotientProj U).toMonoidHom.comp R.subtype).codRestrict _ fun r => ⟨r.1, r.2, rfl⟩
+  ((quotientProj U).toMonoidHom.comp R.subtype).codRestrict _ fun r => ⟨r.val, r.property, rfl⟩
 
 omit [IsTopologicalGroup G] [CompactSpace G] [T2Space G] [TotallyDisconnectedSpace G] in
 /-- The image map is surjective. -/
@@ -63,21 +63,21 @@ theorem exists_invariant_character_on_finite_image (R : ClosedSubgroup G) [R.Nor
   let K := (OpenNormalSubgroup.ker χ).toOpenSubgroup
   obtain ⟨U, hU⟩ := exists_openNormalSubgroupInClass_inter_closedSubgroup_le
     (hasOpenNormalBasisInClass_allFinite (G := G)) R K
-  let f := quotientImageHom (R : Subgroup G) U.1
-  have hf : Function.Surjective f := quotientImageHom_surjective (R : Subgroup G) U.1
+  let f := quotientImageHom (R : Subgroup G) U.val
+  have hf : Function.Surjective f := quotientImageHom_surjective (R : Subgroup G) U.val
   have hker : f.ker ≤ χ.toMonoidHom.ker := by
     intro r hr
-    have hr' : quotientProj U.1 r.1 = 1 := congrArg Subtype.val hr
-    exact hU ((OpenNormalSubgroup.quotientProj_eq_one_iff (U := U.1)).mp hr')
+    have hr' : quotientProj U.val r.val = 1 := congrArg Subtype.val hr
+    exact hU ((OpenNormalSubgroup.quotientProj_eq_one_iff (U := U.val)).mp hr')
   let ψ := f.liftOfSurjective hf ⟨χ.toMonoidHom, hker⟩
   have hψ : ψ.comp f = χ.toMonoidHom :=
     f.liftOfRightInverse_comp (Function.surjInv hf) (Function.rightInverse_surjInv hf)
       ⟨χ.toMonoidHom, hker⟩
-  refine ⟨U.1, ψ, hψ, ?_⟩
+  refine ⟨U.val, ψ, hψ, ?_⟩
   intro g n
-  obtain ⟨g, rfl⟩ := OpenNormalSubgroup.quotientProj_surjective U.1 g
+  obtain ⟨g, rfl⟩ := OpenNormalSubgroup.quotientProj_surjective U.val g
   obtain ⟨r, rfl⟩ := hf n
-  have hconj : MulAut.conjNormal (quotientProj U.1 g) (f r) =
+  have hconj : MulAut.conjNormal (quotientProj U.val g) (f r) =
       f (MulAut.conjNormal g r) := rfl
   rw [hconj]
   exact (DFunLike.congr_fun hψ _).trans ((hχ g r).trans (DFunLike.congr_fun hψ r).symm)

@@ -93,7 +93,7 @@ theorem exists_localizationAtPrime_pi_factor_algEquiv
           Localization.AtPrime q.asIdeal) := by
   obtain ⟨i, q, E, hE⟩ :=
     exists_localizationAtPrime_pi_factor_ringEquiv A P
-  refine ⟨i, q, ⟨AlgEquiv.ofRingEquiv (f := E) fun r ↦ ?_⟩⟩
+  refine ⟨i, q, ⟨AlgEquiv.ofCommutes (e := E) fun r ↦ ?_⟩⟩
   simpa only [Pi.algebraMap_apply,
     IsScalarTower.algebraMap_apply R (∀ i, A i)
       (Localization.AtPrime P),
@@ -129,18 +129,15 @@ theorem
       (∀ m, integralClosure B (A m)) :=
     SchemeTheory.integralClosureFactorsEquiv B G
   let Pprod : Ideal (∀ m, integralClosure B (A m)) :=
-    P.map eIC.toRingEquiv
+    P.map eIC.toRingEquiv.toRingHom
   let : Pprod.IsPrime := by
-    exact Ideal.map_isPrime_of_surjective eIC.surjective fun x hx ↦ by
-      have hx0 : x = 0 := eIC.injective (hx.trans eIC.map_zero.symm)
-      subst x
-      exact P.zero_mem
+    exact Ideal.map_isPrime_of_equiv eIC.toRingEquiv
   obtain ⟨m, q, ⟨Ecoord⟩⟩ :=
     exists_localizationAtPrime_pi_factor_algEquiv
       (R := B) (fun m ↦ integralClosure B (A m)) Pprod
   have hcomap : P = Pprod.comap eIC.toRingHom := by
     symm
-    exact Ideal.comap_map_of_bijective eIC.toRingEquiv eIC.bijective
+    exact Ideal.comap_map_of_bijective eIC.toRingEquiv.toRingHom eIC.bijective
   let Eprod : Localization.AtPrime P ≃ₐ[B]
       Localization.AtPrime Pprod :=
     Localization.localAlgEquiv P Pprod eIC hcomap
@@ -580,7 +577,7 @@ noncomputable def
       Localization.AtPrime PBS :=
     etaleChosenAwayPointedBaseChangeLocalizationAlgEquiv
       (R := R) (S := S) P e P' heP'
-  refine AlgEquiv.ofRingEquiv (f := EC.toRingEquiv) fun x ↦ ?_
+  refine AlgEquiv.ofCommutes (e := EC.toRingEquiv) fun x ↦ ?_
   have hmaps :
       EC.toRingHom.comp
           (algebraMap Cₚ (Localization.AtPrime Q)) =
@@ -659,24 +656,66 @@ noncomputable def
     (heP' : e ∉ P') :
     let E := smoothNormalizationBaseChangeAlgEquiv
       (R := R) (C := C) (L := L)
-    let Pᵢ := P'.map E.toRingEquiv
+    let Pᵢ := P'.map E.toRingEquiv.toRingHom
     let Q := etaleChosenAwayPrime e P'
-    letI : Pᵢ.IsPrime := inferInstance
+    letI : Pᵢ.IsPrime := Ideal.map_isPrime_of_equiv E.toRingEquiv
     letI : Q.IsPrime := etaleChosenAwayPrime_isPrime e P' heP'
     Localization.AtPrime Q ≃ₐ[C] Localization.AtPrime Pᵢ := by
   dsimp only
   let E := smoothNormalizationBaseChangeAlgEquiv
     (R := R) (C := C) (L := L)
-  let Pᵢ : Ideal (integralClosure C (C ⊗[R] L)) := P'.map E.toRingEquiv
+  let Pᵢ : Ideal (integralClosure C (C ⊗[R] L)) := P'.map E.toRingEquiv.toRingHom
   let Q := etaleChosenAwayPrime e P'
-  letI : Pᵢ.IsPrime := inferInstance
+  letI : Pᵢ.IsPrime := Ideal.map_isPrime_of_equiv E.toRingEquiv
   letI : Q.IsPrime := etaleChosenAwayPrime_isPrime e P' heP'
   have hcomap : P' = Pᵢ.comap E.toRingHom := by
     symm
-    exact Ideal.comap_map_of_bijective E.toRingEquiv E.bijective
+    exact Ideal.comap_map_of_bijective E.toRingEquiv.toRingHom E.bijective
   exact
     (etaleChosenAwayLocalizationAtPrimeAlgEquiv e P' heP').trans
       (Localization.localAlgEquiv P' Pᵢ E hcomap)
+
+omit [Algebra.Smooth R C] in
+private theorem pointedGenericFiber_properties [Algebra.Etale R C]
+    (P : Ideal C) [P.IsPrime] :
+    let G := Localization.AtPrime P ⊗[R] L
+    IsArtinianRing G ∧ IsReduced G := by
+  intro G
+  let Cₚ := Localization.AtPrime P
+  let Gleft := L ⊗[R] Cₚ
+  let : Algebra L G := Algebra.TensorProduct.rightAlgebra
+  let commL : Gleft ≃ₐ[L] G :=
+    AlgEquiv.ofCommutes (Algebra.TensorProduct.comm R L Cₚ).toRingEquiv fun l =>
+      (Algebra.TensorProduct.right_algebraMap_apply l).symm
+  let : Algebra.FormallyEtale R Cₚ := inferInstance
+  let : Algebra.FormallyEtale L Gleft := inferInstance
+  let : Module.Finite L Gleft :=
+    Algebra.FormallyUnramified.finite_of_free L Gleft
+  let : IsArtinianRing Gleft := IsArtinianRing.of_finite L Gleft
+  let : IsArtinianRing G := commL.toRingEquiv.isArtinianRing
+  let : Algebra.EssFiniteType L G :=
+    Algebra.EssFiniteType.of_surjective commL.toAlgHom commL.surjective
+  let : Algebra.FormallyEtale L G :=
+    Algebra.FormallyEtale.of_equiv commL
+  let : IsReduced G :=
+    Algebra.FormallyUnramified.isReduced_of_field L G
+  exact ⟨inferInstance, inferInstance⟩
+
+private theorem component_of_normalization_equiv
+    {D : Type*} {G : Type*} {A : Type*} {T : Type*}
+    [CommRing D] [CommRing G] [Algebra D G] [IsArtinianRing G] [IsReduced G]
+    [CommRing A] [Algebra D A] [CommRing T] [Algebra D T]
+    (p : Ideal A) [p.IsPrime] (e : A ≃ₐ[D] integralClosure D G)
+    (f : T ≃ₐ[D] Localization.AtPrime p) :
+    ∃ (m : MaximalSpectrum G) (q : PrimeSpectrum (integralClosure D (G ⧸ m.asIdeal))),
+      Nonempty (T ≃ₐ[D] Localization.AtPrime q.asIdeal) := by
+  let P := p.map e.toRingEquiv.toRingHom
+  have : P.IsPrime := Ideal.map_isPrime_of_equiv e.toRingEquiv
+  have h : p = P.comap e.toRingHom :=
+    (Ideal.comap_map_of_bijective e.toRingEquiv.toRingHom e.bijective).symm
+  obtain ⟨m, q, ⟨g⟩⟩ :=
+    exists_integralClosure_artinianComponent_localizationAtPrime_algEquiv P
+  exact ⟨m, q, ⟨(f.trans (Localization.localAlgEquiv p P e h)).trans g⟩⟩
 
 /-- The actual generic field component selected by the non-Henselian Tag
 local factor.
@@ -721,47 +760,13 @@ theorem
   let Epoint : BS ≃ₐ[Cₚ] integralClosure Cₚ G :=
     pointedSmoothNormalizationBaseChangeAlgEquiv
       (R := R) (C := C) (L := L) P
-  let Pnorm : Ideal (integralClosure Cₚ G) :=
-    PBS.map Epoint.toRingEquiv
-  let : Pnorm.IsPrime := by
-    exact Ideal.map_isPrime_of_surjective Epoint.surjective fun x hx ↦ by
-      have hx0 : x = 0 := Epoint.injective (hx.trans Epoint.map_zero.symm)
-      subst x
-      exact PBS.zero_mem
-  have hcomap : PBS = Pnorm.comap Epoint.toRingHom := by
-    symm
-    exact Ideal.comap_map_of_bijective Epoint.toRingEquiv Epoint.bijective
-  let Esmooth : Localization.AtPrime PBS ≃ₐ[Cₚ]
-      Localization.AtPrime Pnorm :=
-    Localization.localAlgEquiv PBS Pnorm Epoint hcomap
   let ETag : Localization.AtPrime Q ≃ₐ[Cₚ]
       Localization.AtPrime PBS :=
     etaleChosenAwayPointedBaseChangeLocalizationAtPrimeAlgEquiv
       (R := R) (S := Sₙ) P e P' heP'
-  let Gleft := L ⊗[R] Cₚ
-  let : Algebra L G := Algebra.TensorProduct.rightAlgebra
-  let commL : Gleft ≃ₐ[L] G :=
-    { toRingEquiv :=
-        (Algebra.TensorProduct.comm R L Cₚ).toRingEquiv
-      commutes' := by
-        intro l
-        exact (Algebra.TensorProduct.right_algebraMap_apply l).symm }
-  let : Algebra.FormallyEtale R Cₚ := inferInstance
-  let : Algebra.FormallyEtale L Gleft := inferInstance
-  let : Module.Finite L Gleft :=
-    Algebra.FormallyUnramified.finite_of_free L Gleft
-  let : IsArtinianRing Gleft := IsArtinianRing.of_finite L Gleft
-  let : IsArtinianRing G := commL.toRingEquiv.isArtinianRing
-  let : Algebra.EssFiniteType L G :=
-    Algebra.EssFiniteType.of_surjective commL.toAlgHom commL.surjective
-  let : Algebra.FormallyEtale L G :=
-    Algebra.FormallyEtale.of_equiv commL
-  let : IsReduced G :=
-    Algebra.FormallyUnramified.isReduced_of_field L G
-  obtain ⟨m, q, ⟨Ecomponent⟩⟩ :=
-    exists_integralClosure_artinianComponent_localizationAtPrime_algEquiv
-      Pnorm
-  exact ⟨m, q, ⟨(ETag.trans Esmooth).trans Ecomponent⟩⟩
+  obtain ⟨hArtinian, hReduced⟩ := pointedGenericFiber_properties (R := R) (L := L) P
+  exact component_of_normalization_equiv (D := Cₚ) (G := G) (A := BS)
+    (T := Localization.AtPrime Q) PBS Epoint ETag
 
 end SmoothNormalizationComparison
 

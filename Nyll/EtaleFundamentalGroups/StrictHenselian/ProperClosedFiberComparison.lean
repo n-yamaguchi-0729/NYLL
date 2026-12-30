@@ -12,7 +12,7 @@ public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkResidue
 public import Mathlib.AlgebraicGeometry.Stalk
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 
 /-!
 # The actual closed fiber of the strict local specialization model

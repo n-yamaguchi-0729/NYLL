@@ -8,8 +8,8 @@ module
 
 public import Nyll.JacobianVarieties.Generalized.FiniteCurveTrace
 public import Nyll.JacobianVarieties.Generalized.FiniteCurveTraceDomain
-public import Nyll.AlgebraicCurves.FunctionFields.Rational.FunctionFieldRatFuncAlgHomApplyXEq
-public import Nyll.AlgebraicCurves.FunctionFields.Rational.FunctionFieldFiniteRatFuncAlgHom
+public import Nyll.AlgebraicCurves.FunctionFields.Rational.RatFuncCoordinateFromAdjoin
+public import Nyll.AlgebraicCurves.FunctionFields.Rational.SeparableRationalCoordinate
 public import Nyll.AlgebraicCurves.FunctionFields.Rational.SeparatingRationalPresentation
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.EssFiniteTypeFunctionField
 public import Nyll.AlgebraicCurves.Models.FunctionFields.CurveRingEquivFunctionField
@@ -35,7 +35,6 @@ universe u v
 
 open CategoryTheory AlgebraicGeometry AlgebraicCurve
 open NeronModelInfra GoodReductionJacobian
-open AlgebraicCurves.RelativeDivisors.Proofs
 
 namespace AlgebraicGeometry.GeneralizedJacobian
 
@@ -112,7 +111,7 @@ theorem exists_rationalFunctionTrace (g : F)
           ∃ xs : Fin (finrankAlong K φ) →
             SchemeHomOver (a ≫ (V.ι ≫ P.toBase)) (U.ι ≫ M.toBase),
             ((A.pullbackAlong a rfl).restrictToOpen M.toBase U (hA.pullbackAlong a rfl)).I =
-              prodKerGraph (U.ι ≫ M.toBase) (fun i => (xs i).1) (fun i => (xs i).2) ∧
+              prodKerGraph (U.ι ≫ M.toBase) (fun i => (xs i).val) (fun i => (xs i).property) ∧
             GoodReductionJacobian.schemeHomOverComp a rfl τ =
               (commGroupRelativeLaw G).sumList (a ≫ (V.ι ≫ P.toBase))
                 (List.ofFn fun i => NeronModelInfra.schemeHomOverComp (xs i) q) := by

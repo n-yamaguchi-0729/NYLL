@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -82,32 +82,32 @@ theorem equiv_or_exists_commonSummand_of_splitPair [Finite U] [Finite W]
     let πC := (IntertwiningMap.fst k ρC ρK).comp eu.symm.toIntertwiningMap
     have hπC (x : C₀) : πC (x : U) = x :=
       congrArg Prod.fst (C₀.prodEquivOfIsCompl_symm_apply_left K₀ hFit.symm x)
-    have hMapC (x : C₀) : a x.1 ∈ C₀ := by
-      have hx : x.1 ∈ LinearMap.range (a₀ ^ n) := by
-        have hv : x.1 ∈ LinearMap.range (a ^ n).toLinearMap := x.2
+    have hMapC (x : C₀) : a x.val ∈ C₀ := by
+      have hx : x.val ∈ LinearMap.range (a₀ ^ n) := by
+        have hv : x.val ∈ LinearMap.range (a ^ n).toLinearMap := x.property
         rw [hPow] at hv
         exact hv
       obtain ⟨y, hy⟩ := hx
-      change a₀ x.1 ∈ LinearMap.range (a ^ n).toLinearMap
+      change a₀ x.val ∈ LinearMap.range (a ^ n).toLinearMap
       rw [hPow, ← hStable]
       refine ⟨y, ?_⟩
       rw [pow_succ', mul_apply_eq_comp, hy]
     let aC : ρC.IntertwiningMap ρC :=
       { toLinearMap := (a₀.comp C₀.subtype).codRestrict C₀ hMapC
         isIntertwining' g := LinearMap.ext fun x =>
-          Subtype.ext (DFunLike.congr_fun (a.isIntertwining' g) x.1) }
+          Subtype.ext (DFunLike.congr_fun (a.isIntertwining' g) x.val) }
     have hSurj : Function.Surjective aC := by
       intro x
-      have hx : x.1 ∈ LinearMap.range (a₀ ^ (n + 1)) := by
+      have hx : x.val ∈ LinearMap.range (a₀ ^ (n + 1)) := by
         rw [hStable, ← hPow]
-        exact x.2
+        exact x.property
       obtain ⟨y, hy⟩ := hx
       have hyC : (a₀ ^ n) y ∈ C₀ := by
         change (a₀ ^ n) y ∈ LinearMap.range (a ^ n).toLinearMap
         rw [hPow]
         exact LinearMap.mem_range_self _ _
       refine ⟨⟨(a₀ ^ n) y, hyC⟩, Subtype.ext ?_⟩
-      change a₀ ((a₀ ^ n) y) = x.1
+      change a₀ ((a₀ ^ n) y) = x.val
       simpa only [pow_succ', mul_apply_eq_comp] using hy
     let : Finite C₀ := Finite.of_injective Subtype.val Subtype.coe_injective
     let eC : ρC.Equiv ρC := aC.ofBijective hSurj.bijective_of_finite
@@ -117,7 +117,7 @@ theorem equiv_or_exists_commonSummand_of_splitPair [Finite U] [Finite W]
     have hr (x : C₀) : r (i x) = x := by
       have hix : jC x = (x : U) := add_zero _
       have h := hπC (aC x)
-      change πC (a x.1) = aC x at h
+      change πC (a x.val) = aC x at h
       change eC.symm (πC (a (jC x))) = x
       rw [hix, h]
       exact eC.symm_apply_apply x
@@ -127,8 +127,8 @@ theorem equiv_or_exists_commonSummand_of_splitPair [Finite U] [Finite W]
     have hf : Function.Bijective f := by
       constructor
       · intro x y h
-        have hx : r x.2 = 0 := x.2.2
-        have hy : r y.2 = 0 := y.2.2
+        have hx : r x.2 = 0 := x.2.property
+        have hy : r y.2 = 0 := y.2.property
         have hr' := congrArg r h
         change r (i x.1 + x.2) = r (i y.1 + y.2) at hr'
         simp only [map_add, hr, hx, hy, add_zero] at hr'

@@ -5,6 +5,16 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 module
 
+public import Nyll.GaloisCohomology.FieldTheory.ClosedUltrapower
+public import Nyll.GaloisCohomology.FieldTheory.ConjugateSpaces
+public import Nyll.GaloisCohomology.FieldTheory.EmbeddingOrbit
+public import Nyll.GaloisCohomology.FieldTheory.FrobeniusGerms
+public import Nyll.GaloisCohomology.FieldTheory.FrobeniusWeightCriterion
+public import Nyll.GaloisCohomology.FieldTheory.GermIndependence
+public import Nyll.GaloisCohomology.FieldTheory.PerfectionLevel
+public import Nyll.GaloisCohomology.FieldTheory.QuadraticFixedTests
+public import Nyll.GaloisCohomology.FieldTheory.QuadraticShifts
+public import Nyll.GaloisCohomology.FieldTheory.RadicalGalois
 public import Nyll.GaloisCohomology.FieldTheory.RestrictionQuotient
 public import Nyll.GaloisCohomology.FieldTheory.FiniteAlgebraicConstants
 public import Nyll.GaloisCohomology.FieldTheory.FiniteConstants
@@ -17,8 +27,6 @@ public import Nyll.GaloisCohomology.FieldTheory.NumberFieldFiniteGeneration
 public import Nyll.GaloisCohomology.FieldTheory.FinitelyGeneratedPositiveChar
 public import Nyll.GaloisCohomology.FieldTheory.FinitelyGeneratedRoots
 public import Nyll.GaloisCohomology.FieldTheory.IntegralClosureTorsion
-public import Nyll.GaloisCohomology.FieldTheory.ContinuousAdditiveHilbert90
-public import Nyll.GaloisCohomology.FieldTheory.AdditiveH2Finite
 public import Nyll.GaloisCohomology.FieldTheory.ScalarRatioRigidity
 
 public import Nyll.GaloisCohomology.FieldTheory.FiniteCompositumDegree
@@ -42,6 +50,8 @@ public import Nyll.GaloisCohomology.FieldTheory.CompositumCyclic
 
 public import Nyll.GaloisCohomology.FieldTheory.CoefficientFrobenius
 public import Nyll.GaloisCohomology.FieldTheory.FiniteFrobeniusFixed
+public import Nyll.GaloisCohomology.FieldTheory.SimultaneousFrobeniusWeights
+public import Nyll.GaloisCohomology.FieldTheory.SupportedTests
 public import Nyll.GaloisCohomology.FieldTheory.WittCoefficientClasses
 public import Nyll.GaloisCohomology.FieldTheory.WittCoefficientFrobenius
 public import Nyll.GaloisCohomology.FieldTheory.AlgebraicConstantGeneration
@@ -54,5 +64,5 @@ public import Nyll.GaloisCohomology.FieldTheory.PadicFiniteTypeRoots
 # Field-theoretic inputs for Galois cohomology
 
 Collects finite algebraic constants, finitely generated field models, roots,
-integral-closure torsion, and additive cohomology results.
+and integral-closure torsion.
 -/

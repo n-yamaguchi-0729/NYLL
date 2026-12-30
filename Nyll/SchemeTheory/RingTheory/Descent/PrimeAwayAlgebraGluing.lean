@@ -90,16 +90,16 @@ theorem exists_algEquiv_tensor_primeAwayPair
     (ea : P ⊗[R] Aₓ ≃ₐ[S] M ⊗[R] Aₓ)
     (eb : P ⊗[R] Aᵧ ≃ₐ[S] M ⊗[R] Aᵧ)
     (hab : ∀ p : P,
-      ((Aₓ).val.toLinearMap.lTensor M) (ea (p ⊗ₜ[R] 1)) =
-        ((Aᵧ).val.toLinearMap.lTensor M) (eb (p ⊗ₜ[R] 1)))
+      ((Aₓ).val.toLinearMap.lTensor M) (ea (p ⊗ₜ[R] (1 : Aₓ))) =
+        ((Aᵧ).val.toLinearMap.lTensor M) (eb (p ⊗ₜ[R] (1 : Aᵧ))))
     (hba : ∀ m : M,
-      ((Aₓ).val.toLinearMap.lTensor P) (ea.symm (m ⊗ₜ[R] 1)) =
-        ((Aᵧ).val.toLinearMap.lTensor P) (eb.symm (m ⊗ₜ[R] 1))) :
+      ((Aₓ).val.toLinearMap.lTensor P) (ea.invFun (m ⊗ₜ[R] (1 : Aₓ))) =
+        ((Aᵧ).val.toLinearMap.lTensor P) (eb.invFun (m ⊗ₜ[R] (1 : Aᵧ)))) :
     ∃ e : P ≃ₐ[S] M,
-      (∀ p : P, e p ⊗ₜ[R] 1 = ea (p ⊗ₜ[R] 1) ∧
-        e p ⊗ₜ[R] 1 = eb (p ⊗ₜ[R] 1)) ∧
-      (∀ m : M, e.symm m ⊗ₜ[R] 1 = ea.symm (m ⊗ₜ[R] 1) ∧
-        e.symm m ⊗ₜ[R] 1 = eb.symm (m ⊗ₜ[R] 1)) := by
+      (∀ p : P, e p ⊗ₜ[R] (1 : Aₓ) = ea (p ⊗ₜ[R] (1 : Aₓ)) ∧
+        e p ⊗ₜ[R] (1 : Aᵧ) = eb (p ⊗ₜ[R] (1 : Aᵧ))) ∧
+      (∀ m : M, e.symm m ⊗ₜ[R] (1 : Aₓ) = ea.invFun (m ⊗ₜ[R] (1 : Aₓ)) ∧
+        e.symm m ⊗ₜ[R] (1 : Aᵧ) = eb.invFun (m ⊗ₜ[R] (1 : Aᵧ))) := by
   obtain ⟨f, hf, _⟩ := existsUnique_algHom_tensor_primeAwayPair F hx hy hxy S P M
     (ea.toAlgHom.comp Algebra.TensorProduct.includeLeft)
     (eb.toAlgHom.comp Algebra.TensorProduct.includeLeft) hab
@@ -110,26 +110,14 @@ theorem exists_algEquiv_tensor_primeAwayPair
     apply AlgHom.ext
     intro m
     apply tensor_primeAwayPair_ext F hx hy hxy M
-    · calc
-        f (g m) ⊗ₜ[R] (1 : Aₓ) = ea (g m ⊗ₜ[R] 1) := (hf (g m)).1
-        _ = ea (ea.symm (m ⊗ₜ[R] 1)) := congrArg ea (hg m).1
-        _ = m ⊗ₜ[R] 1 := ea.apply_symm_apply _
-    · calc
-        f (g m) ⊗ₜ[R] (1 : Aᵧ) = eb (g m ⊗ₜ[R] 1) := (hf (g m)).2
-        _ = eb (eb.symm (m ⊗ₜ[R] 1)) := congrArg eb (hg m).2
-        _ = m ⊗ₜ[R] 1 := eb.apply_symm_apply _
+    · exact ((hf (g m)).1.trans (congrArg ea (hg m).1)).trans (ea.apply_symm_apply _)
+    · exact ((hf (g m)).2.trans (congrArg eb (hg m).2)).trans (eb.apply_symm_apply _)
   have hgf : g.comp f = AlgHom.id S P := by
     apply AlgHom.ext
     intro p
     apply tensor_primeAwayPair_ext F hx hy hxy P
-    · calc
-        g (f p) ⊗ₜ[R] (1 : Aₓ) = ea.symm (f p ⊗ₜ[R] 1) := (hg (f p)).1
-        _ = ea.symm (ea (p ⊗ₜ[R] 1)) := congrArg ea.symm (hf p).1
-        _ = p ⊗ₜ[R] 1 := ea.symm_apply_apply _
-    · calc
-        g (f p) ⊗ₜ[R] (1 : Aᵧ) = eb.symm (f p ⊗ₜ[R] 1) := (hg (f p)).2
-        _ = eb.symm (eb (p ⊗ₜ[R] 1)) := congrArg eb.symm (hf p).2
-        _ = p ⊗ₜ[R] 1 := eb.symm_apply_apply _
+    · exact ((hg (f p)).1.trans (congrArg ea.symm (hf p).1)).trans (ea.symm_apply_apply _)
+    · exact ((hg (f p)).2.trans (congrArg eb.symm (hf p).2)).trans (eb.symm_apply_apply _)
   exact ⟨AlgEquiv.ofAlgHom f g hfg hgf, hf, hg⟩
 
 end SchemeTheory

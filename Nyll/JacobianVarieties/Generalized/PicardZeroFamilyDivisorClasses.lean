@@ -39,7 +39,7 @@ theorem picardZeroFamily_eventually_divisor_class_specMap [Algebra K R]
       (modulusPicardZeroSubfunctor c (modulusCurveMap D)).obj (op (Over.mk (specMap K R)))) :
     let x : SchemeHomOver (specMap K R)
         ((modulusComplement (modulusCurveMap D)).ι ≫ c) :=
-      ⟨specMap K R ≫ ε.1, by rw [Category.assoc, ε.2, Category.comp_id]⟩
+      ⟨specMap K R ≫ ε.val, by rw [Category.assoc, ε.property, Category.comp_id]⟩
     ∃ b : ℕ, ∀ n : ℕ, b ≤ n → ∃ E : RelEffCartierDiv c n (specMap K R),
       ∃ hE : E.SupportedIn (modulusComplement (modulusCurveMap D)),
         RigidifiedLineBundle.classOf M *
@@ -47,9 +47,9 @@ theorem picardZeroFamily_eventually_divisor_class_specMap [Algebra K R]
           modulusDivisorFamilyClass c (modulusCurveMap D) E hE := by
   let x : SchemeHomOver (specMap K R)
       ((modulusComplement (modulusCurveMap D)).ι ≫ c) :=
-    ⟨specMap K R ≫ ε.1, by rw [Category.assoc, ε.2, Category.comp_id]⟩
+    ⟨specMap K R ≫ ε.val, by rw [Category.assoc, ε.property, Category.comp_id]⟩
   let P := RelEffCartierDiv.ofPoint c
-    (x.1 ≫ (modulusComplement (modulusCurveMap D)).ι) ((Category.assoc _ _ _).trans x.2)
+    (x.val ≫ (modulusComplement (modulusCurveMap D)).ι) ((Category.assoc _ _ _).trans x.property)
   obtain ⟨b, hb⟩ := picardZeroFamily_eventually_divisor_original c D hd ε R M hM
   refine ⟨b, ?_⟩
   intro n hn
@@ -76,7 +76,7 @@ theorem picardZeroFamily_eventually_divisor_class
     (hM : RigidifiedLineBundle.classOf M ∈
       (modulusPicardZeroSubfunctor c (modulusCurveMap D)).obj (op (Over.mk t))) :
     let x : SchemeHomOver t ((modulusComplement (modulusCurveMap D)).ι ≫ c) :=
-      ⟨t ≫ ε.1, by rw [Category.assoc, ε.2, Category.comp_id]⟩
+      ⟨t ≫ ε.val, by rw [Category.assoc, ε.property, Category.comp_id]⟩
     ∃ b : ℕ, ∀ n : ℕ, b ≤ n → ∃ E : RelEffCartierDiv c n t,
       ∃ hE : E.SupportedIn (modulusComplement (modulusCurveMap D)),
         RigidifiedLineBundle.classOf M *

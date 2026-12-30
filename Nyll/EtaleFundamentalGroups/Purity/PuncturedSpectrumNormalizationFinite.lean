@@ -6,13 +6,16 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
 public import Nyll.SchemeTheory.Normalization.IntegralClosure.FiniteProduct
-public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumNormalizationExtension
+public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrum
+public import Nyll.SchemeTheory.Normalization.FiniteEtaleOpen
+public import Mathlib.AlgebraicGeometry.Morphisms.Finite
+import StacksFrontier.AlgebraicGeometry.Spaces.AffinePushforwardAlgebraFinite
 public import Nyll.EtaleFundamentalGroups.Purity.SpecialLocal.DimensionTwo.IntegralClosure.HeightTwo
 public import Nyll.SchemeTheory.Etale.OverField.Decomposition
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
-public import Nyll.EtaleFundamentalGroups.LocalGeometry.RegularLocal.DimensionTwoIntegrallyClosed
 
 /-!
 # Finiteness of the normalization across a punctured regular local spectrum
@@ -35,6 +38,41 @@ namespace AlgebraicGeometry.FiniteEtale
 
 universe u
 
+section PuncturedCover
+
+variable (R : Type u) [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
+
+/-- The composite morphism from a finite-etale punctured cover to the full
+local spectrum. -/
+def puncturedSpectrumCoverToSpec
+    (R : Type u) [CommRing R] [IsLocalRing R]
+    (W : FiniteEtale (Scheme.puncturedSpectrum R)) :
+    W.left ⟶ Spec (.of R) :=
+  W.hom ≫ Scheme.puncturedSpectrumInclusion R
+
+/-- A finite étale punctured cover is quasi-compact over the Noetherian local base. -/
+theorem puncturedSpectrumComposite_quasiCompact
+    (W : FiniteEtale (Scheme.puncturedSpectrum R)) :
+    QuasiCompact (puncturedSpectrumCoverToSpec R W) := by
+  change QuasiCompact (W.hom ≫ Scheme.puncturedSpectrumInclusion R)
+  let : IsLocallyNoetherian (Spec (.of R)) := inferInstance
+  exact @quasiCompact_comp _ _ _ W.hom (Scheme.puncturedSpectrumInclusion R)
+    inferInstance inferInstance
+
+omit [IsNoetherianRing R] in
+/-- A finite étale punctured cover is quasi-separated over the local base. -/
+theorem puncturedSpectrumComposite_quasiSeparated
+    (W : FiniteEtale (Scheme.puncturedSpectrum R)) :
+    QuasiSeparated (puncturedSpectrumCoverToSpec R W) := by
+  change QuasiSeparated (W.hom ≫ Scheme.puncturedSpectrumInclusion R)
+  exact @quasiSeparated_comp _ _ _ W.hom (Scheme.puncturedSpectrumInclusion R)
+    inferInstance inferInstance
+
+end PuncturedCover
+
+attribute [local instance] puncturedSpectrumComposite_quasiCompact
+  puncturedSpectrumComposite_quasiSeparated
+
 variable (R : Type u) [CommRing R] [IsDomain R] [IsRegularLocalRing R]
 
 /-- The punctured spectrum of a two-dimensional regular local domain is nonempty. -/
@@ -54,7 +92,6 @@ noncomputable def puncturedSpectrumGenericMorphism
   let U := Scheme.puncturedSpectrum R
   let j : U ⟶ X := Scheme.puncturedSpectrumInclusion R
   letI : Nonempty U := puncturedSpectrum_nonempty_dimension_two R hdim
-  letI : IsOpenImmersion j := puncturedSpectrumInclusion_isOpenImmersion R
   letI : IsIntegral X := inferInstance
   letI : IsIntegral U := isIntegral_of_isOpenImmersion j
   let ηX : Spec (.of X.functionField) ⟶ X :=
@@ -77,7 +114,6 @@ theorem puncturedSpectrumGenericMorphism_comp_inclusion
   let U := Scheme.puncturedSpectrum R
   let j : U ⟶ X := Scheme.puncturedSpectrumInclusion R
   let : Nonempty U := puncturedSpectrum_nonempty_dimension_two R hdim
-  let : IsOpenImmersion j := puncturedSpectrumInclusion_isOpenImmersion R
   let : IsIntegral X := inferInstance
   let : IsIntegral U := isIntegral_of_isOpenImmersion j
   change IsOpenImmersion.lift j
@@ -115,7 +151,6 @@ private theorem puncturedSpectrumGenericMorphism_denseRange
   let j : U ⟶ X := Scheme.puncturedSpectrumInclusion R
   let η := puncturedSpectrumGenericMorphism R hdim
   let : Nonempty U := puncturedSpectrum_nonempty_dimension_two R hdim
-  let : IsOpenImmersion j := puncturedSpectrumInclusion_isOpenImmersion R
   let : IsIntegral X := inferInstance
   let : IsIntegral U := isIntegral_of_isOpenImmersion j
   have hη (x : Spec (.of X.functionField)) : η x = genericPoint U := by
@@ -152,8 +187,6 @@ theorem puncturedSpectrumGenericFiberToCover_appTop_injective
   let q : G.left ⟶ W.left := puncturedSpectrumGenericFiberToCover R hdim W
   let : Nonempty U := puncturedSpectrum_nonempty_dimension_two R hdim
   let : IsIntegral X := inferInstance
-  let : IsOpenImmersion (Scheme.puncturedSpectrumInclusion R) :=
-    puncturedSpectrumInclusion_isOpenImmersion R
   let : IsIntegral U :=
     isIntegral_of_isOpenImmersion (Scheme.puncturedSpectrumInclusion R)
   let : IsDominant η :=
@@ -257,7 +290,7 @@ private theorem genericExtensionMorphism_appTop_eq_germ :
   have h := X.genericExtensionSectionsIso_hom_app K ⊤ r
   change e ((X.genericExtensionMorphism K).app ⊤ r) =
     algebraMap K K (X.germToFunctionField ⊤ r) at h
-  simpa using h
+  exact h
 
 /-- The injection from the punctured cover to its generic fibre respects
 the base section ring, where the latter acts through the function field. -/
@@ -275,34 +308,15 @@ theorem puncturedSpectrumGenericFiberToCover_appTop_comp
     q.appTop.hom.comp f.appTop.hom =
       (G.hom.appTop.hom.comp (Scheme.ΓSpecIso (.of K)).inv.hom).comp
         (X.germToFunctionField ⊤).hom := by
-  intro X K G
-  let η := puncturedSpectrumGenericMorphism R hdim
-  let q := puncturedSpectrumGenericFiberToCover R hdim W
-  let f := puncturedSpectrumCoverToSpec R W
-  let : IsIntegral X := inferInstance
-  let : Nonempty (⊤ : X.Opens) :=
-    ⟨⟨genericPoint X, by trivial⟩⟩
-  dsimp only
-  have hs : q ≫ f =
-      (puncturedSpectrumGenericFiber R hdim W).hom ≫
-        X.genericExtensionMorphism K := by
-    calc
-      q ≫ f = (q ≫ W.hom) ≫ Scheme.puncturedSpectrumInclusion R := by
-        simp only [f, puncturedSpectrumCoverToSpec, Category.assoc]
-      _ = ((puncturedSpectrumGenericFiber R hdim W).hom ≫
-          puncturedSpectrumGenericMorphism R hdim) ≫
-          Scheme.puncturedSpectrumInclusion R := by
-        exact congrArg
-          (fun t ↦ t ≫ Scheme.puncturedSpectrumInclusion R)
-          (puncturedSpectrumGenericFiberToCover_comp R hdim W)
-      _ = (puncturedSpectrumGenericFiber R hdim W).hom ≫
-          X.genericExtensionMorphism K := by
-        exact congrArg
-          (fun t ↦ (puncturedSpectrumGenericFiber R hdim W).hom ≫ t)
-          (puncturedSpectrumGenericMorphism_comp_inclusion R hdim)
+  intro X K G q f
+  let : Nonempty (⊤ : X.Opens) := ⟨⟨genericPoint X, by trivial⟩⟩
+  have hs : q ≫ f = G.hom ≫ X.genericExtensionMorphism K := by
+    change puncturedSpectrumGenericFiberToCover R hdim W ≫ W.hom ≫
+      Scheme.puncturedSpectrumInclusion R = _
+    rw [← Category.assoc, puncturedSpectrumGenericFiberToCover_comp,
+      Category.assoc, puncturedSpectrumGenericMorphism_comp_inclusion]
   rw [← CommRingCat.hom_comp, ← Scheme.Hom.comp_appTop, hs]
-  change (puncturedSpectrumGenericFiber R hdim W).hom.appTop.hom.comp
-      (X.genericExtensionMorphism K).appTop.hom = _
+  change G.hom.appTop.hom.comp (X.genericExtensionMorphism K).appTop.hom = _
   rw [genericExtensionMorphism_appTop_eq_germ (R := R)]
   rfl
 
@@ -326,8 +340,7 @@ theorem puncturedSpectrumNormalizationExtension_integralClosure_finite
   let B : Type u := Γ(W.left, ⊤)
   let C : Type u := Γ(G.left, ⊤)
   let : IsIntegrallyClosed R :=
-    EtaleFundamentalGroups.SpecialLocalPurity.isIntegrallyClosed_of_isRegularLocalRing_dimension_two
-      hdim
+    _root_.isIntegrallyClosed_of_isRegularLocalRing R
   let : IsIntegral X := inferInstance
   let : IsNormalIntegral X := inferInstance
   let : IsLocallyNoetherian X := inferInstance
@@ -388,7 +401,7 @@ theorem puncturedSpectrumNormalizationExtension_integralClosure_finite
   let : Module.Finite A (∀ i, integralClosure A (L i)) := inferInstance
   let : Module.Finite A (integralClosure A (∀ i, L i)) :=
     Module.Finite.equiv
-      (EtaleFundamentalGroups.integralClosurePiAlgEquiv L).symm.toLinearEquiv
+      (integralClosurePiEquiv A L).symm.toLinearEquiv
   exact Module.Finite.of_injective φInt.toLinearMap hφInt
 
 /-- The relative normalization of a two-dimensional regular local spectrum
@@ -396,30 +409,13 @@ in any finite-etale cover of its puncture is finite. -/
 theorem puncturedSpectrumNormalizationExtensionHom_isFinite
     (hdim : ringKrullDim R = ((2 : ℕ∞) : WithBot ℕ∞))
     (W : FiniteEtale (Scheme.puncturedSpectrum R)) :
-    IsFinite (puncturedSpectrumNormalizationExtensionHom R W) := by
-  apply (puncturedSpectrumNormalizationExtensionHom_isFinite_iff_appTop R W).2
+    IsFinite (puncturedSpectrumCoverToSpec R W).fromNormalization := by
   let X := Spec (.of R)
   let f := puncturedSpectrumCoverToSpec R W
   let A : Type u := Γ(X, ⊤)
   let B : Type u := Γ(W.left, ⊤)
-  let : IsLocallyNoetherian X := inferInstance
-  let : IsFiniteEtale W.hom := W.prop
-  let : IsOpenImmersion (Scheme.puncturedSpectrumInclusion R) :=
-    puncturedSpectrumInclusion_isOpenImmersion R
-  let : QuasiCompact f := by
-    dsimp only [f, puncturedSpectrumCoverToSpec]
-    have hW : QuasiCompact W.hom := inferInstance
-    have hj : QuasiCompact (Scheme.puncturedSpectrumInclusion R) :=
-      inferInstance
-    exact @quasiCompact_comp W.left (Scheme.puncturedSpectrum R) X
-      W.hom (Scheme.puncturedSpectrumInclusion R) hW hj
-  let : QuasiSeparated f := by
-    dsimp only [f, puncturedSpectrumCoverToSpec]
-    have hW : QuasiSeparated W.hom := inferInstance
-    have hj : QuasiSeparated (Scheme.puncturedSpectrumInclusion R) :=
-      inferInstance
-    exact @quasiSeparated_comp W.left (Scheme.puncturedSpectrum R) X
-      W.hom (Scheme.puncturedSpectrumInclusion R) hW hj
+  let : IsAffine f.normalization := isAffine_of_isAffineHom f.fromNormalization
+  apply Space.isFinite_of_isAffine_of_finite_appTop f.fromNormalization
   let : Algebra A B := f.appTop.hom.toAlgebra
   have hfinite : Module.Finite A (integralClosure A B) :=
     puncturedSpectrumNormalizationExtension_integralClosure_finite R hdim W

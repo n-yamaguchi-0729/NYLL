@@ -24,14 +24,14 @@ variable (p : ℕ) [Fact p.Prime] (K : Type*) [Field K] [Algebra ℚ_[p] K]
 /-- Dividing the extension degree by the residue degree gives the ramification index. -/
 theorem padicFiniteExtension_finrank_div_residueDegree :
     Module.finrank ℚ_[p] K / Module.finrank 𝓀[ℚ_[p]] 𝓀[K] =
-      Ideal.ramificationIdx' (𝓂[ℚ_[p]] : Ideal 𝒪[ℚ_[p]]) (𝓂[K] : Ideal 𝒪[K]) := by
+      (𝓂[K] : Ideal 𝒪[K]).ramificationIdx 𝒪[ℚ_[p]] := by
   obtain ⟨_, hf, hDegree, _⟩ := padicFiniteExtension_degree_formula p K
   rw [hDegree, Nat.mul_div_cancel _ hf]
 
 /-- Dividing the extension degree by the ramification index gives the residue degree. -/
 theorem padicFiniteExtension_finrank_div_ramificationIdx :
     Module.finrank ℚ_[p] K /
-        Ideal.ramificationIdx' (𝓂[ℚ_[p]] : Ideal 𝒪[ℚ_[p]]) (𝓂[K] : Ideal 𝒪[K]) =
+        (𝓂[K] : Ideal 𝒪[K]).ramificationIdx 𝒪[ℚ_[p]] =
       Module.finrank 𝓀[ℚ_[p]] 𝓀[K] := by
   obtain ⟨he, _, hDegree, _⟩ := padicFiniteExtension_degree_formula p K
   rw [hDegree, Nat.mul_div_cancel_left _ he]

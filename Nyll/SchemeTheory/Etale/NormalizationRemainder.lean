@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.Morphisms.QuasiFinite
+import StacksFrontier.AlgebraicGeometry.Descent.Germs.EtaleQuasiFinite
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatMono
@@ -71,24 +71,19 @@ variable [Etale f]
 /-- The normalization graph of a separated étale morphism has open and closed image. -/
 theorem isClopen_range_normalizationEtaleGraph :
     IsClopen (Set.range (normalizationEtaleGraph f)) := by
-  have : LocallyQuasiFinite f :=
-    LocallyQuasiFinite.of_formallyUnramified_of_locallyOfFiniteType f
+  have : LocallyQuasiFinite f := (AlgebraicGeometry.locallyQuasiFinite_of_etale f).2
   have : Etale (normalizationEtaleGraph f ≫ pullback.snd f f.fromNormalization) := by
     rw [normalizationEtaleGraph_snd]
     infer_instance
   have : Etale (normalizationEtaleGraph f) :=
     Etale.of_comp (normalizationEtaleGraph f) (pullback.snd f f.fromNormalization)
-  have : IsSplitMono (normalizationEtaleGraph f) :=
-    IsSplitMono.mk' ⟨pullback.fst f f.fromNormalization, normalizationEtaleGraph_fst f⟩
-  have : IsOpenImmersion (normalizationEtaleGraph f) :=
-    IsOpenImmersion.of_flat_of_mono (normalizationEtaleGraph f)
   have : IsClosedImmersion (normalizationEtaleGraph f ≫ pullback.fst f f.fromNormalization) := by
     rw [normalizationEtaleGraph_fst]
     infer_instance
   have : IsClosedImmersion (normalizationEtaleGraph f) :=
     IsClosedImmersion.of_comp (normalizationEtaleGraph f) (pullback.fst f f.fromNormalization)
   exact ⟨(normalizationEtaleGraph f).isClosedEmbedding.isClosed_range,
-    IsOpenImmersion.isOpen_range (normalizationEtaleGraph f)⟩
+    (normalizationEtaleGraph f).isOpenMap.isOpen_range⟩
 
 /-- The open complement of the normalization graph. Composing its inclusion
 with the second projection is étale by the existing base-change and

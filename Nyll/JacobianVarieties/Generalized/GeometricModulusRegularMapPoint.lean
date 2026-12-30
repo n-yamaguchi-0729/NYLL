@@ -15,7 +15,7 @@ public import Nyll.JacobianVarieties.Generalized.PicardZeroLocalSums
 public import Nyll.JacobianVarieties.Generalized.Construction
 public import Nyll.AlgebraicCurves.Models.Construction.OfSmoothProperCurve
 public import Nyll.AlgebraicCurves.Models.Charts.OpenPointValues
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.ReducedSmoothOverField
+public import StacksFrontier.RingTheory.Smooth.GeometricallyReducedFibres
 public import Nyll.JacobianVarieties.Generalized.GeometricModulusAtlasGluing
 public import Nyll.JacobianVarieties.Generalized.ModulusPointClassification
 public import Nyll.JacobianVarieties.Generalized.ModulusFamilyPointEvaluation
@@ -55,7 +55,7 @@ variable {K : Type u} [Field K] {C : Scheme.{u}}
     ((modulusComplement (modulusCurveMap D)).ι ≫ c))
   (G : CommGrp (Over (Spec (CommRingCat.of K)))) [IsSeparated G.X.hom]
   (q : SchemeHomOver ((modulusComplement (modulusCurveMap D)).ι ≫ c) G.X.hom)
-  (hmod : geometricRegularMapHasModulus c D G (Over.homMk q.1 q.2))
+  (hmod : geometricRegularMapHasModulus c D G (Over.homMk q.val q.property))
 
 /-- The actual regular map has the full divisor evaluation on every geometric point. -/
 theorem geometricModulusRegularMap_point (hd : 0 < d)
@@ -65,7 +65,7 @@ theorem geometricModulusRegularMap_point (hd : 0 < d)
     let cL := baseChange K c L
     let DL := D.changeBaseOfIdentity (specMap K L)
     let G_L := (GroupSchemes.baseChange (specMap K L)).obj G
-    let qL := modulusGroupMapScalarExtension c D L G (Over.homMk q.1 q.2)
+    let qL := modulusGroupMapScalarExtension c D L G (Over.homMk q.val q.property)
     let _ : Algebra L (pullback c (specMap K L)).functionField :=
       (AlgebraicCurve.baseToFunctionField cL).toAlgebra
     let ML := AlgebraicCurve.CurveModel.ofSmoothProperCurve cL
@@ -75,7 +75,7 @@ theorem geometricModulusRegularMap_point (hd : 0 < d)
     let hmodL : ML.regularMapHasModulus DL G_L ⟨qL.left, Over.w qL⟩ := hmod L
     let f := geometricModulusRegularMap c D ε G q hmod hd
     Additive.ofMul ((Over.mapPullbackAdj (specMap K L)).homEquiv
-      (Over.mk (𝟙 (Spec (CommRingCat.of L)))) G.X (p ≫ Over.homMk f.1 f.2)) =
+      (Over.mk (𝟙 (Spec (CommRingCat.of L)))) G.X (p ≫ Over.homMk f.val f.property)) =
       ML.modulusPointEvaluation DL
         (ML.regularMapValues (modulusComplement (modulusCurveMap DL)) G_L
           ⟨qL.left, Over.w qL⟩) hmodL
@@ -85,7 +85,7 @@ theorem geometricModulusRegularMap_point (hd : 0 < d)
   let T := Over.mk (𝟙 (Spec (CommRingCat.of L)))
   let t := T.hom
   let εK : Over.mk (𝟙 (Spec (CommRingCat.of K))) ⟶
-      Over.mk ((modulusComplement (modulusCurveMap D)).ι ≫ c) := Over.homMk ε.1 ε.2
+      Over.mk ((modulusComplement (modulusCurveMap D)).ι ≫ c) := Over.homMk ε.val ε.property
   let εL := modulusBasepointScalarExtension c D L εK
   have : IsSeparated G_L.X.hom := by
     change IsSeparated (pullback.snd G.X.hom (specMap K L))
@@ -95,7 +95,7 @@ theorem geometricModulusRegularMap_point (hd : 0 < d)
   have : Smooth (groupScheme c D).X.hom :=
     SmoothOfRelativeDimension.smooth (geometricGenus K c + (d - 1)) _
   have : IsReduced (groupScheme c D).X.left :=
-    isReduced_of_smooth_over_field (g := (groupScheme c D).X.hom) inferInstance
+    isReduced_of_smooth_of_isAffine (groupScheme c D).X.hom
   let atlas := generalizedJacobianDivisorAtlas c D ε hd
   obtain ⟨j, z, hz, hs⟩ := geometricModulusAtlasSum_fieldPoint c D ε G q hmod atlas p
   let E : RelEffCartierDiv c (atlas.degree j) ((Over.map (specMap K L)).obj T).hom :=
@@ -181,14 +181,14 @@ theorem geometricModulusRegularMap_point (hd : 0 < d)
         hzL⟩ : modulusPicardZeroSubgroup cL (modulusCurveMap DL) T))) at heval
   rw [hrawL, hpoint] at heval
   have hsum : (Over.mapPullbackAdj (specMap K L)).homEquiv T G.X
-      (p ≫ Over.homMk f.1 f.2) =
+      (p ≫ Over.homMk f.val f.property) =
       commGroupPointEquiv G_L t
         (modulusFamilySum cL DL ⟨εL.left, Over.w εL⟩ (commGroupRelativeLaw G_L)
           (commGroupRelativeLaw_isCommutative G_L) ⟨qL.left, Over.w qL⟩ EL hEL) := by
     exact (congrArg (fun r => (Over.mapPullbackAdj (specMap K L)).homEquiv T G.X
       (commGroupPointEquiv G (t ≫ specMap K L) r)) hs).trans
-        (modulusFamilySum_scalarExtension_geometric c D (Over.homMk ε.1 ε.2)
-          G (Over.homMk q.1 q.2) L E hE)
+        (modulusFamilySum_scalarExtension_geometric c D (Over.homMk ε.val ε.property)
+          G (Over.homMk q.val q.property) L E hE)
   rw [hsum]
   exact heval
 

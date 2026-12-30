@@ -1,159 +1,109 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_Ideal_exists_isPrime_le_and_le_and_ringKrullDim_quotient_eq_one.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.SchemeTheory.RingTheory.IdealMemMemRadicalSpanSingletonIsPrime
 public import Nyll.SchemeTheory.RingTheory.Dimension.IdealHeightAddKrullDimensionQuotientEqKrullDimension
+import StacksFrontier.RingTheory.Spectrum.Prime.LocalDimension
 
-/-!
-# Ideal exists is Prime le and le and ring Krull Dim quotient eq one
--/
+/-! # An integral curve through two closed points of an affine variety -/
 
-@[expose] public section
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Foundations.CommutativeAlgebra.Proofs
-namespace Ideal_exists_isPrime_le_and_le_and_ringKrullDim_quotient_eq_one
+public section
 
 universe u v
 
+open AlgebraicCurves.Foundations.CommutativeAlgebra.Proofs
 open Ideal_height_add_ringKrullDim_quotient_eq_ringKrullDim_of_finiteType.P2mDimFormula
-  (ringKrullDim_quotient_radical_span_add_one exists_ringKrullDim_eq_natCast)
+  (exists_ringKrullDim_eq_natCast)
 
-namespace P2mBertiniHyp
+private theorem curveThroughDistinct (k : Type u) [Field k] [IsAlgClosed k]
+    {A : Type v} [CommRing A] [IsDomain A] [Algebra k A] [Algebra.FiniteType k A]
+    (m n : Ideal A) [m.IsMaximal] [n.IsMaximal] (hne : m ≠ n) :
+    ∃ P : Ideal A, P.IsPrime ∧ P ≤ m ∧ P ≤ n ∧ ringKrullDim (A ⧸ P) = 1 := by
+  let : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing k A
+  let common : Ideal A → Prop := fun I => I.IsPrime ∧ I ≤ m ∧ I ≤ n
+  obtain ⟨P, hP⟩ := exists_maximal_of_wellFoundedGT common
+    ⟨⊥, Ideal.isPrime_bot, bot_le, bot_le⟩
+  obtain ⟨hp, hm, hn⟩ := hP.1
+  let : P.IsPrime := hp
+  refine ⟨P, hp, hm, hn, ?_⟩
+  let π : A →+* A ⧸ P := Ideal.Quotient.mk P
+  have imageMax (I : Ideal A) [I.IsMaximal] (hi : P ≤ I) : (I.map π).IsMaximal :=
+    Ideal.IsMaximal.map_of_surjective_of_ker_le Ideal.Quotient.mk_surjective
+      (by rw [Ideal.mk_ker]; exact hi)
+  have hm' : (m.map π).IsMaximal := imageMax m hm
+  have hn' : (n.map π).IsMaximal := imageMax n hn
+  have different : m.map π ≠ n.map π := by
+    intro e
+    exact hne ((Ideal.comap_map_mk hm).symm.trans
+      ((congrArg (Ideal.comap π) e).trans (Ideal.comap_map_mk hn)))
+  obtain ⟨d, hd⟩ := exists_ringKrullDim_eq_natCast k (A ⧸ P)
+  have positive : d ≠ 0 := by
+    intro hz
+    have bound : ((m.map π).height : WithBot ℕ∞) = 0 := by
+      change ((m.map (Ideal.Quotient.mk P)).height : WithBot ℕ∞) = 0
+      rw [← Stacks.Spectrum.LocalDimensionFormula.ringKrullDim_quotient_eq_height_map_quotientMk
+        k P m inferInstance hm, hd, hz, Nat.cast_zero]
+    have trivialImage : m.map π = ⊥ :=
+      Ideal.height_eq_zero_iff_eq_bot.mp (by exact_mod_cast bound)
+    exact different (hm'.eq_of_le hn'.isPrime.ne_top (trivialImage.le.trans bot_le))
+  by_cases one : d = 1
+  · rw [hd, one, Nat.cast_one]
+  have large : 2 ≤ ringKrullDim (A ⧸ P) := by
+    rw [hd]
+    exact_mod_cast (show 2 ≤ d by omega)
+  obtain ⟨f, hfm, hfn, hf, prime⟩ :=
+    Ideal.exists_mem_and_mem_and_radical_span_singleton_isPrime k large (m.map π) (n.map π)
+      different
+  let Q : Ideal (A ⧸ P) := (Ideal.span {f}).radical
+  have below (I : Ideal A) [I.IsMaximal] (hi : P ≤ I) (hfi : f ∈ I.map π) :
+      Q.comap π ≤ I := by
+    have incl : Q ≤ I.map π := (Ideal.IsPrime.radical_le_iff (imageMax I hi).isPrime).mpr
+      ((Ideal.span_singleton_le_iff_mem _).mpr hfi)
+    exact (Ideal.comap_mono incl).trans (Ideal.comap_map_mk hi).le
+  let : Q.IsPrime := prime
+  have lifted : common (Q.comap π) :=
+    ⟨Ideal.comap_isPrime Q π, below m hm hfm, below n hn hfn⟩
+  have reverse : Q.comap π ≤ P := hP.2 lifted (by
+    intro x hx
+    change Ideal.Quotient.mk P x ∈ Q
+    rw [Ideal.Quotient.eq_zero_iff_mem.mpr hx]
+    exact Q.zero_mem)
+  obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective f
+  have hxp : x ∈ P := reverse (by
+    change Ideal.Quotient.mk P x ∈ Q
+    rw [hx]
+    exact Ideal.le_radical (Ideal.subset_span (Set.mem_singleton f)))
+  exact (hf (hx.symm.trans (Ideal.Quotient.eq_zero_iff_mem.mpr hxp))).elim
 
-open _root_.Ideal _root_.Polynomial
-
-
-theorem exists_isMaximal_ne (k : Type u) {A : Type v} [Field k] [CommRing A] [IsDomain A] [Algebra
-  k A]
-    [Algebra.FiniteType k A] (hA : 1 ≤ ringKrullDim A) (m : Ideal A) [hm : m.IsMaximal] :
-    ∃ m' : Ideal A, m'.IsMaximal ∧ m' ≠ m := by
-  by_contra! h
-  have : IsJacobsonRing A := isJacobsonRing_of_finiteType (A := k) (B := A)
-  have hjac : (⊥ : Ideal A).jacobson = ⊥ :=
-    IsJacobsonRing.out ‹_› Ideal.isRadical_bot
-  have hle : m ≤ (⊥ : Ideal A).jacobson :=
-    le_sInf fun J hJ => le_of_eq (h J hJ.2).symm
-  rw [hjac, le_bot_iff] at hle
-  subst hle
-  have hF : IsField A := (Ring.isField_iff_maximal_bot).mpr hm
-  have h0 := ringKrullDim_eq_zero_of_isField hF
-  rw [h0] at hA
-  exact absurd hA (by decide)
-
-section Main
-
-variable (k : Type u) [Field k] [IsAlgClosed k]
-
-theorem step {A : Type v} [CommRing A] [IsDomain A] [Algebra k A] [Algebra.FiniteType k A]
-    (hA : 2 ≤ ringKrullDim A) (m₀ m₁ : Ideal A) [m₀.IsMaximal] [m₁.IsMaximal] (hne : m₀ ≠ m₁) :
-    ∃ P : Ideal A, P.IsPrime ∧ P ≤ m₀ ∧ P ≤ m₁ ∧ ringKrullDim (A ⧸ P) + 1 = ringKrullDim A := by
-  obtain ⟨f, hf₀, hf₁, hf, hprime⟩ :=
-    Ideal.exists_mem_and_mem_and_radical_span_singleton_isPrime k hA m₀ m₁ hne
-  refine ⟨(Ideal.span {f}).radical, hprime, ?_, ?_,
-    ringKrullDim_quotient_radical_span_add_one k m₀ hf hf₀⟩
-  · exact (Ideal.IsPrime.radical_le_iff inferInstance).mpr
-      ((Ideal.span_singleton_le_iff_mem _).mpr hf₀)
-  · exact (Ideal.IsPrime.radical_le_iff inferInstance).mpr
-      ((Ideal.span_singleton_le_iff_mem _).mpr hf₁)
-
-theorem comap_mk_le {A : Type v} [CommRing A] {P' n : Ideal A} (h : P' ≤ n)
-    {Q : Ideal (A ⧸ P')} (hQ : Q ≤ n.map (Ideal.Quotient.mk P')) :
-    Q.comap (Ideal.Quotient.mk P') ≤ n := by
-  calc Q.comap (Ideal.Quotient.mk P')
-      ≤ (n.map (Ideal.Quotient.mk P')).comap (Ideal.Quotient.mk P') := Ideal.comap_mono hQ
-    _ = n ⊔ Ideal.comap (Ideal.Quotient.mk P') ⊥ :=
-        Ideal.comap_map_of_surjective _ Ideal.Quotient.mk_surjective _
-    _ = n := by
-        refine sup_eq_left.mpr ?_
-        rw [← RingHom.ker_eq_comap_bot, Ideal.mk_ker]
-        exact h
-
-theorem ringKrullDim_quotient_comap_mk {A : Type v} [CommRing A] (P' : Ideal A)
-    (Q : Ideal (A ⧸ P')) :
-    ringKrullDim (A ⧸ Q.comap (Ideal.Quotient.mk P')) = ringKrullDim ((A ⧸ P') ⧸ Q) := by
-  let g : A →+* (A ⧸ P') ⧸ Q := (Ideal.Quotient.mk Q).comp (Ideal.Quotient.mk P')
-  have hg : Function.Surjective g :=
-    Ideal.Quotient.mk_surjective.comp Ideal.Quotient.mk_surjective
-  have hker : RingHom.ker g = Q.comap (Ideal.Quotient.mk P') := by
-    rw [← RingHom.comap_ker, Ideal.mk_ker]
-  rw [← hker]
-  exact ringKrullDim_eq_of_ringEquiv (RingHom.quotientKerEquivOfSurjective hg)
-
-theorem main : ∀ (n : ℕ) {A : Type v} [CommRing A] [IsDomain A] [Algebra k A] [Algebra.FiniteType k
-  A],
-    ringKrullDim A = n → 1 ≤ n → ∀ (m₀ m₁ : Ideal A) [m₀.IsMaximal] [m₁.IsMaximal],
-      ∃ P : Ideal A, P.IsPrime ∧ P ≤ m₀ ∧ P ≤ m₁ ∧ ringKrullDim (A ⧸ P) = 1 := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-  intro A _ _ _ _ hdim hn m₀ m₁ _ _
-  by_cases h1 : n = 1
-  · subst h1
-    refine ⟨⊥, Ideal.isPrime_bot, bot_le, bot_le, ?_⟩
-    rw [ringKrullDim_eq_of_ringEquiv (RingEquiv.quotientBot A)]
-    exact hdim
-  have hn2 : 2 ≤ n := by omega
-  have hA2 : (2 : WithBot ℕ∞) ≤ ringKrullDim A := by rw [hdim]; exact_mod_cast hn2
-  have hA1 : (1 : WithBot ℕ∞) ≤ ringKrullDim A := le_trans (by decide) hA2
-  have key : ∀ (n₀ n₁ : Ideal A) [n₀.IsMaximal] [n₁.IsMaximal], n₀ ≠ n₁ →
-      ∃ P : Ideal A, P.IsPrime ∧ P ≤ n₀ ∧ P ≤ n₁ ∧ ringKrullDim (A ⧸ P) = 1 := by
-    intro n₀ n₁ _ _ hne
-    obtain ⟨P', hP', h0, h1', hdimP'⟩ := step k hA2 n₀ n₁ hne
-    have := hP'
-    have hq : ringKrullDim (A ⧸ P') = (n - 1 : ℕ) := by
-      obtain ⟨d, hd⟩ := exists_ringKrullDim_eq_natCast k (A ⧸ P')
-      rw [hdim, hd] at hdimP'
-      have hdn : d + 1 = n := by exact_mod_cast hdimP'
-      rw [hd]
-      have : d = n - 1 := by omega
-      rw [this]
-    have hM0 : (n₀.map (Ideal.Quotient.mk P')).IsMaximal :=
-      Ideal.IsMaximal.map_of_surjective_of_ker_le Ideal.Quotient.mk_surjective
-        (by rw [Ideal.mk_ker]; exact h0)
-    have hM1 : (n₁.map (Ideal.Quotient.mk P')).IsMaximal :=
-      Ideal.IsMaximal.map_of_surjective_of_ker_le Ideal.Quotient.mk_surjective
-        (by rw [Ideal.mk_ker]; exact h1')
-    obtain ⟨Q, hQ, hQ0, hQ1, hQdim⟩ := ih (n - 1) (by omega) hq (by omega)
-      (n₀.map (Ideal.Quotient.mk P')) (n₁.map (Ideal.Quotient.mk P'))
-    have := hQ
-    refine ⟨Q.comap (Ideal.Quotient.mk P'), Ideal.comap_isPrime _ Q, comap_mk_le h0 hQ0,
-      comap_mk_le h1' hQ1, ?_⟩
-    rw [ringKrullDim_quotient_comap_mk, hQdim]
-  by_cases heq : m₀ = m₁
-  · subst heq
-    obtain ⟨m₂, hm₂, hne⟩ := exists_isMaximal_ne k hA1 m₀
-    have := hm₂
-    obtain ⟨P, hP, hP0, -, hd⟩ := key m₀ m₂ hne.symm
-    exact ⟨P, hP, hP0, hP0, hd⟩
-  · exact key m₀ m₁ heq
-
-end Main
-
-end P2mBertiniHyp
-
-theorem _root_.Ideal.exists_isPrime_le_and_le_and_ringKrullDim_quotient_eq_one
+/-- A positive-dimensional integral affine variety admits an integral curve through any
+two closed points, including coincident points. -/
+theorem Ideal.exists_isPrime_le_and_le_and_ringKrullDim_quotient_eq_one
     (k : Type u) [Field k] [IsAlgClosed k] {A : Type v} [CommRing A] [IsDomain A] [Algebra k A]
     [Algebra.FiniteType k A] (hA : 1 ≤ ringKrullDim A)
     (m₀ m₁ : Ideal A) [m₀.IsMaximal] [m₁.IsMaximal] :
     ∃ P : Ideal A, P.IsPrime ∧ P ≤ m₀ ∧ P ≤ m₁ ∧ ringKrullDim (A ⧸ P) = 1 := by
-  obtain ⟨n, hn⟩ := exists_ringKrullDim_eq_natCast k A
-  have h1 : 1 ≤ n := by
-    rw [hn] at hA
-    exact_mod_cast hA
-  exact P2mBertiniHyp.main k n hn h1 m₀ m₁
-end Ideal_exists_isPrime_le_and_le_and_ringKrullDim_quotient_eq_one
-end AlgebraicCurves.Foundations.CommutativeAlgebra.Proofs
-end ProofImplementation
+  by_cases same : m₀ = m₁
+  · subst m₁
+    have witness : ∃ x ∈ m₀, x ≠ (0 : A) := by
+      by_contra! h
+      have e : m₀ = ⊥ := bot_unique fun x hx => Ideal.mem_bot.mpr (h x hx)
+      have field : IsField A := Ring.isField_iff_maximal_bot.mpr
+        (e ▸ (inferInstance : m₀.IsMaximal))
+      rw [ringKrullDim_eq_zero_of_isField field] at hA
+      exact absurd hA (by decide)
+    obtain ⟨x, hx, hx0⟩ := witness
+    let : IsJacobsonRing A := isJacobsonRing_of_finiteType (A := k) (B := A)
+    let η : PrimeSpectrum A := ⟨⊥, Ideal.isPrime_bot⟩
+    have mem : η ∈ PrimeSpectrum.basicOpen x := fun h => hx0 (Ideal.mem_bot.mp h)
+    obtain ⟨y, hy, _, hyx⟩ := Stacks.Spectrum.LocalDimension.exists_isMaximal_mem
+      (PrimeSpectrum.basicOpen x).isOpen mem
+    change x ∉ y.asIdeal at hyx
+    have diff : m₀ ≠ y.asIdeal := fun e => hyx (e ▸ hx)
+    obtain ⟨P, hp, h, _, hd⟩ := curveThroughDistinct k m₀ y.asIdeal diff
+    exact ⟨P, hp, h, h, hd⟩
+  · exact curveThroughDistinct k m₀ m₁ same

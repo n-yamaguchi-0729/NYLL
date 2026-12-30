@@ -7,16 +7,9 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.SchemeTheory.Morphisms.ProperNormalization
-public import Nyll.SchemeTheory.Affine.FlatBaseChangeAffinization
+public import StacksFrontier.AlgebraicGeometry.MoreMorphisms.SteinFactorization.FlatBaseChange
 
-/-!
-# Flat affine base change for a universally closed normalization
-
-The relative normalization of a universally closed qcqs morphism agrees
-with affinization over an affine base. The flat base-change theorem for
-sections therefore gives the cartesian square for the native normalization
-maps. No connected-fibre or finite-etale hypothesis is used.
--/
+/-! # The cartesian square of the first maps in Stein factorization -/
 
 @[expose] public section
 
@@ -48,33 +41,29 @@ lemma normalizationPullback_fst_normalizationIsoSpec :
     toNormalization_normalizationIsoSpec_hom]
   exact Scheme.toSpecΓ_naturality (pullback.fst f g)
 
-variable [Flat g]
-
-/-- The canonical first morphism of relative normalization commutes with flat
-base change between affine bases for universally closed qcqs morphisms. -/
-lemma isPullback_toNormalization_of_flat :
+omit [IsAffine S] [IsAffine T] in
+/-- The Stacks comparison identifies the second square with the pullback
+of the integral factor. Cancelling it from the outer square works over
+arbitrary bases. -/
+lemma isPullback_toNormalization_of_flat [Flat g] :
     IsPullback (pullback.snd f g).toNormalization (pullback.fst f g)
       (f.normalizationPullback g ≫ pullback.fst f.fromNormalization g)
       f.toNormalization := by
-  refine (isPullback_toSpecΓ_of_flat f g).of_iso
-    (Iso.refl _) (pullback.snd f g).normalizationIsoSpec.symm
-    (Iso.refl _) f.normalizationIsoSpec.symm ?_ ?_ ?_ ?_
-  · change (pullback f g).toSpecΓ ≫
-        (pullback.snd f g).normalizationIsoSpec.inv =
-      𝟙 _ ≫ (pullback.snd f g).toNormalization
-    rw [Category.id_comp,
-      ← (pullback.snd f g).toNormalization_normalizationIsoSpec_hom,
-      Category.assoc, Iso.hom_inv_id, Category.comp_id]
-  · exact (Category.comp_id _).trans (Category.id_comp _).symm
-  · change Spec.map (pullback.fst f g).appTop ≫ f.normalizationIsoSpec.inv =
-      (pullback.snd f g).normalizationIsoSpec.inv ≫
-        (f.normalizationPullback g ≫ pullback.fst f.fromNormalization g)
-    rw [← cancel_epi (pullback.snd f g).normalizationIsoSpec.hom,
-      Iso.hom_inv_id_assoc, ← Category.assoc,
-      ← f.normalizationPullback_fst_normalizationIsoSpec g,
-      Category.assoc, Iso.hom_inv_id, Category.comp_id]
-  · change X.toSpecΓ ≫ f.normalizationIsoSpec.inv = 𝟙 _ ≫ f.toNormalization
-    rw [Category.id_comp, ← f.toNormalization_normalizationIsoSpec_hom,
-      Category.assoc, Iso.hom_inv_id, Category.comp_id]
+  have bottom : IsPullback
+      (f.normalizationPullback g ≫ pullback.fst f.fromNormalization g)
+      (pullback.snd f g).fromNormalization f.fromNormalization g := by
+    refine (IsPullback.of_hasPullback f.fromNormalization g).of_iso'
+      (asIso (f.normalizationPullback g)) (Iso.refl _) (Iso.refl _) (Iso.refl _)
+      ?_ ?_ ?_ ?_
+    · exact (Category.comp_id _).symm
+    · exact (normalizationPullback_snd f g).trans (Category.comp_id _).symm
+    · exact (Category.id_comp _).trans (Category.comp_id _).symm
+    · exact (Category.id_comp _).trans (Category.comp_id _).symm
+  have outer : IsPullback (pullback.fst f g)
+      ((pullback.snd f g).toNormalization ≫ (pullback.snd f g).fromNormalization)
+      (f.toNormalization ≫ f.fromNormalization) g := by
+    rw [toNormalization_fromNormalization, toNormalization_fromNormalization]
+    exact IsPullback.of_hasPullback f g
+  exact (outer.of_bot (toNormalization_normalizationPullback_fst f g).symm bottom).flip
 
 end AlgebraicGeometry.Scheme.Hom

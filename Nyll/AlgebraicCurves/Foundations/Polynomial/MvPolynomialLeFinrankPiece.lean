@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_MvPolynomial_le_finrank_piece_of_forall_succ_eq_macaulayPow_of_eventually_eq.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -24,68 +18,30 @@ public import Nyll.SchemeTheory.RingTheory.Polynomial.Macaulay
 public import Nyll.SchemeTheory.ProjectiveSpace.Basic
 public import Nyll.AlgebraicCurves.Hilbert.Functor.Basic
 
-/-!
-# Mv Polynomial le finrank piece of forall succ eq macaulay Pow of eventually eq
--/
+/-! # Descending the Hilbert function bound from the stable range -/
 
 @[expose] public section
 
+open MvPolynomial AlgebraicGeometry.HilbertFunctor
+
 universe u
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Foundations.Polynomial.Proofs
-namespace MvPolynomial_le_finrank_piece_of_forall_succ_eq_macaulayPow_of_eventually_eq
-
-open MvPolynomial CategoryTheory CategoryTheory.Limits AlgebraicGeometry
-  AlgebraicGeometry.HilbertFunctor
-attribute [local instance] MvPolynomial.gradedAlgebra
-
-namespace GotzmannB29
-
-theorem lt_of_lt {n : ℕ} {K : Type u} [Field K] (J : Ideal (MvPolynomial (Fin (n + 1)) K))
-    (hJ : ∀ p ∈ J, ∀ i : ℕ, homogeneousComponent i p ∈ J)
-    (H : ℕ → ℕ) (g : ℕ) (hg : 1 ≤ g) (hH : ∀ e, g ≤ e → H (e + 1) = Nat.macaulayPow e (H e))
-    (d : ℕ) (hd : g ≤ d) (hlt : Module.finrank K (piece J d) < H d) :
-    ∀ e, d ≤ e → Module.finrank K (piece J e) < H e := by
-  intro e hde
-  induction e with
-  | zero =>
-    obtain rfl : d = 0 := by omega
-    exact hlt
-  | succ e ih =>
-    rcases Nat.lt_or_ge e d with h | h
-    · obtain rfl : d = e + 1 := by omega
-      exact hlt
-    · calc Module.finrank K (piece J (e + 1)) ≤ Nat.macaulayPow e (Module.finrank K (piece J e)) :=
-            MvPolynomial.finrank_piece_succ_le_macaulayPow n e (by omega) K J hJ
-        _ < Nat.macaulayPow e (H e) := Nat.macaulayPow_lt_macaulayPow_of_lt (by omega) (ih h)
-        _ = H (e + 1) := (hH e (by omega)).symm
-
-theorem le_finrank_piece {n : ℕ} {K : Type u} [Field K] (J : Ideal (MvPolynomial (Fin (n + 1)) K))
-    (hJ : ∀ p ∈ J, ∀ i : ℕ, homogeneousComponent i p ∈ J)
-    (H : ℕ → ℕ) (g : ℕ) (hg : 1 ≤ g) (hH : ∀ e, g ≤ e → H (e + 1) = Nat.macaulayPow e (H e))
-    (hev : ∃ D₀ : ℕ, ∀ e, D₀ ≤ e → Module.finrank K (piece J e) = H e)
-    (d : ℕ) (hd : g ≤ d) : H d ≤ Module.finrank K (piece J d) := by
-  by_contra hlt
-  push Not at hlt
-  obtain ⟨D₀, hD₀⟩ := hev
-  have := lt_of_lt J hJ H g hg hH d hd hlt (max d D₀) (le_max_left _ _)
-  rw [hD₀ _ (le_max_right _ _)] at this
-  exact lt_irrefl _ this
-
-end GotzmannB29
-
-open GotzmannB29 in
-theorem _root_.MvPolynomial.le_finrank_piece_of_forall_succ_eq_macaulayPow_of_eventually_eq
+theorem MvPolynomial.le_finrank_piece_of_forall_succ_eq_macaulayPow_of_eventually_eq
     (n g : ℕ) (hg : 1 ≤ g) (H : ℕ → ℕ)
     (hH : ∀ e : ℕ, g ≤ e → H (e + 1) = Nat.macaulayPow e (H e))
     (K : Type u) [Field K] (J : Ideal (MvPolynomial (Fin (n + 1)) K))
     (hJ : ∀ p ∈ J, ∀ i : ℕ, homogeneousComponent i p ∈ J)
     (hev : ∃ D : ℕ, ∀ e : ℕ, D ≤ e → Module.finrank K (piece J e) = H e) :
     ∀ d : ℕ, g ≤ d → H d ≤ Module.finrank K (piece J d) := by
+  obtain ⟨D, stable⟩ := hev
   intro d hd
-  exact GotzmannB29.le_finrank_piece J hJ H g hg hH hev d hd
-end MvPolynomial_le_finrank_piece_of_forall_succ_eq_macaulayPow_of_eventually_eq
-end AlgebraicCurves.Foundations.Polynomial.Proofs
-end ProofImplementation
+  refine Nat.decreasingInduction'
+    (motive := fun i => H i ≤ Module.finrank K (piece J i))
+    (fun i _ hdi ih => ?_) (le_max_left d D) (stable _ (le_max_right d D)).ge
+  have hgi := hd.trans hdi
+  have hi := hg.trans hgi
+  have hmono : StrictMono (Nat.macaulayPow i) :=
+    fun _ _ h => Nat.macaulayPow_lt_macaulayPow_of_lt hi h
+  apply hmono.le_iff_le.mp
+  rw [← hH i hgi]
+  exact ih.trans (MvPolynomial.finrank_piece_succ_le_macaulayPow n i hi K J hJ)

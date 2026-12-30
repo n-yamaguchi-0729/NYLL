@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -82,7 +82,7 @@ noncomputable def splitCrossedHomEquiv :
       map_mul' := fun x y => congrArg Multiplicative.ofAdd (by
         change c.toFun ((x : E) * (y : E)) = c.toFun (x : E) + c.toFun (y : E)
         rw [c.map_mul, hTrivial x])
-      continuous_toFun := c.continuous_toFun.comp continuous_subtype_val }
+      continuous_toFun := c.continuous_toFun.comp continuous_subtypeVal }
   have hWild (c : CrossedHom X) : ∀ (t : T) (x : P),
       (restrictWild c (MulAut.conjNormal (s t) x)).toAdd = A.ρ t (restrictWild c x).toAdd := by
     intro t x
@@ -100,16 +100,16 @@ noncomputable def splitCrossedHomEquiv :
         change c.toFun (s (t * u)) = c.toFun (s t) + A.ρ t (c.toFun (s u))
         rw [map_mul, c.map_mul, hSection t] }
   let extend (pair : Wild × CrossedHom A) : CrossedHom X :=
-    { toFun := fun g => (pair.1.1 (n g)).toAdd + pair.2.toFun (π g)
+    { toFun := fun g => (pair.1.val (n g)).toAdd + pair.2.toFun (π g)
       continuous_toFun := by
-        have hWildCont : Continuous fun g => (pair.1.1 (n g)).toAdd :=
-          pair.1.1.continuous_toFun.comp hn
+        have hWildCont : Continuous fun g => (pair.1.val (n g)).toAdd :=
+          pair.1.val.continuous_toFun.comp hn
         exact hWildCont.add (pair.2.continuous_toFun.comp π.continuous_toFun)
       map_mul := fun g h => by
-        change (pair.1.1 (n (g * h))).toAdd + pair.2.toFun (π (g * h)) =
-          ((pair.1.1 (n g)).toAdd + pair.2.toFun (π g)) +
-            A.ρ (π g) ((pair.1.1 (n h)).toAdd + pair.2.toFun (π h))
-        rw [hn_mul, map_mul pair.1.1, toAdd_mul, pair.1.2,
+        change (pair.1.val (n (g * h))).toAdd + pair.2.toFun (π (g * h)) =
+          ((pair.1.val (n g)).toAdd + pair.2.toFun (π g)) +
+            A.ρ (π g) ((pair.1.val (n h)).toAdd + pair.2.toFun (π h))
+        rw [hn_mul, map_mul pair.1.val, toAdd_mul, pair.1.property,
           map_mul π, pair.2.map_mul, map_add]
         abel }
   refine
@@ -130,16 +130,16 @@ noncomputable def splitCrossedHomEquiv :
       apply ContinuousMonoidHom.ext
       intro x
       apply Multiplicative.toAdd.injective
-      change (pair.1.1 (n (x : E))).toAdd + pair.2.toFun (π (x : E)) = (pair.1.1 x).toAdd
+      change (pair.1.val (n (x : E))).toAdd + pair.2.toFun (π (x : E)) = (pair.1.val x).toAdd
       rw [hn_p, hP, pair.2.map_one, add_zero]
     · apply splitCrossedHom_ext
       intro t
-      change (pair.1.1 (n (s t))).toAdd + pair.2.toFun (π (s t)) = pair.2.toFun t
+      change (pair.1.val (n (s t))).toAdd + pair.2.toFun (π (s t)) = pair.2.toFun t
       rw [hn_s, hs_apply, map_one, toAdd_one, zero_add]
 
 @[simp] theorem splitCrossedHomEquiv_apply_wild (c : CrossedHom (TopRep.res π.toMonoidHom A))
     (x : π.toMonoidHom.ker) :
-    ((splitCrossedHomEquiv π s hs A c).1.1 x).toAdd = c.toFun (x : E) := by
+    ((splitCrossedHomEquiv π s hs A c).1.val x).toAdd = c.toFun (x : E) := by
   unfold splitCrossedHomEquiv
   rfl
 

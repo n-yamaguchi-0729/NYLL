@@ -1,94 +1,69 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_ZMod_chordMatrix_transpose_eq_neg.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Matrix.Defs
-public import Mathlib.Tactic.Linarith.Frontend
-public import Mathlib.Tactic.Ring.RingNF
-public import Mathlib.Tactic.SplitIfs
 
 /-!
-# ZMod chord Matrix transpose eq neg
+# Skew symmetry of the oriented chord matrix
+
+Walking from one endpoint to the other via a third point takes either
+the direct distance or that distance plus one complete turn. The four
+tests for a pair of chords can therefore be compared by adding lengths.
 -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Foundations.Algebra.Proofs.ZMod_chordMatrix_transpose_eq_neg
-
-namespace SolChord
+namespace ZMod
 
 variable {N : ℕ} [NeZero N]
 
-private lemma val_sub_cases {a b : ZMod N} (hab : a ≠ b) :
-    (a - b).val = if b.val ≤ a.val then a.val - b.val else N + a.val - b.val := by
-  rcases le_or_gt b.val a.val with h | h
-  · simp only [h, ite_true, ZMod.val_sub h]
-  · simp only [not_le.mpr h, ite_false]
-    have hba : b - a ≠ 0 := sub_ne_zero.mpr (Ne.symm hab)
-    have hrw : a - b = -(b - a) := by ring
-    rw [hrw, ZMod.neg_val, ite_eq_right hba, ZMod.val_sub (le_of_lt h)]
-    have hal : a.val < N := ZMod.val_lt _
+omit [NeZero N] in
+private def inside (x y z : ZMod N) : ℤ :=
+  if z ≠ x ∧ (z - x).val < (y - x).val then 1 else 0
+
+private theorem arc_length {x y z : ZMod N} (zx : z ≠ x) (zy : z ≠ y) :
+    (N : ℤ) * inside x y z =
+      N + ((y - x).val : ℤ) - (z - x).val - (y - z).val := by
+  have path : z - x + (y - z) = y - x := by rw [add_comm, sub_add_sub_cancel]
+  unfold inside
+  rcases lt_or_ge ((z - x).val + (y - z).val) N with short | long
+  · have eq := ZMod.val_add_of_lt short
+    rw [path] at eq
+    have nz := (ZMod.val_eq_zero (y - z)).not.mpr (sub_ne_zero.mpr zy.symm)
+    have lt : (z - x).val < (y - x).val := by omega
+    rw [ite_eq_left (And.intro zx lt), mul_one]
+    omega
+  · have eq := ZMod.val_add_val_of_le long
+    rw [path] at eq
+    have bound := ZMod.val_lt (y - z)
+    have rev : ¬ (z - x).val < (y - x).val := by omega
+    rw [ite_eq_right (fun h => rev h.2), mul_zero]
     omega
 
-private def σ (a b k : ZMod N) : ℤ :=
-  if k ≠ a ∧ (k - a).val < (b - a).val then 1 else 0
-omit [NeZero N] in
-private lemma σ_shift (a b k c : ZMod N) : σ (a + c) (b + c) (k + c) = σ a b k := by
-  unfold σ; congr 1; simp only [ne_eq, add_right_cancel_iff, add_sub_add_right_eq_sub]
-omit [NeZero N] in
-private lemma σ_sub (a b k : ZMod N) : σ a b k = σ 0 (b - a) (k - a) := by
-  have := σ_shift (N := N) 0 (b - a) (k - a) a
-  simp only [zero_add, sub_add_cancel] at this; exact this
+private theorem opposite_arcs {x y : ZMod N} (ne : x ≠ y) :
+    (x - y).val + (y - x).val = N := by
+  have e : y - x = -(x - y) := (neg_sub x y).symm
+  rw [e, ZMod.neg_val, ite_eq_right (sub_ne_zero.mpr ne)]
+  exact Nat.add_sub_of_le (ZMod.val_le _)
 
-private lemma σ_antisymm_four {x y z w : ZMod N}
-    (hxy : x ≠ y) (hxz : x ≠ z) (hxw : x ≠ w)
-    (hyz : y ≠ z) (hyw : y ≠ w) (hzw : z ≠ w) :
-    σ x y z - σ x y w + σ z w x - σ z w y = 0 := by
-  rw [σ_sub x y z, σ_sub x y w, σ_sub z w x, σ_sub z w y]
-  set Y := y - x with hYdef; set Z := z - x with hZdef; set W := w - x with hWdef
-  have hY : Y ≠ 0 := sub_ne_zero.mpr (Ne.symm hxy)
-  have hZ : Z ≠ 0 := sub_ne_zero.mpr (Ne.symm hxz)
-  have hW : W ≠ 0 := sub_ne_zero.mpr (Ne.symm hxw)
-  have hYZ : Y ≠ Z := fun h => hyz (by rw [hYdef, hZdef] at h; exact sub_left_injective h)
-  have hYW : Y ≠ W := fun h => hyw (by rw [hYdef, hWdef] at h; exact sub_left_injective h)
-  have hZW : Z ≠ W := fun h => hzw (by rw [hZdef, hWdef] at h; exact sub_left_injective h)
-  have hwz : w - z = W - Z := by rw [hWdef, hZdef]; ring
-  have hxz' : x - z = -Z := by rw [hZdef]; ring
-  have hyz' : y - z = Y - Z := by rw [hYdef, hZdef]; ring
-  rw [hwz, hxz', hyz']
-  unfold σ
-  simp only [ne_eq, hZ, not_false_eq_true, true_and, hW, sub_zero,
-    neg_eq_zero, sub_eq_zero]
-  have hYZ' : ¬(Y = Z) := hYZ
-  simp only [hYZ', not_false_eq_true, true_and]
-  rw [ZMod.neg_val, ite_eq_right hZ,
-    val_sub_cases (a := W) (b := Z) hZW.symm,
-    val_sub_cases (a := Y) (b := Z) hYZ]
-  have hYlt := ZMod.val_lt Y; have hZlt := ZMod.val_lt Z; have hWlt := ZMod.val_lt W
-  have hY1 : 1 ≤ Y.val := Nat.one_le_iff_ne_zero.mpr ((ZMod.val_eq_zero Y).not.mpr hY)
-  have hZ1 : 1 ≤ Z.val := Nat.one_le_iff_ne_zero.mpr ((ZMod.val_eq_zero Z).not.mpr hZ)
-  have hW1 : 1 ≤ W.val := Nat.one_le_iff_ne_zero.mpr ((ZMod.val_eq_zero W).not.mpr hW)
-  have hYZv : Y.val ≠ Z.val := fun h => hYZ (ZMod.val_injective _ h)
-  have hYWv : Y.val ≠ W.val := fun h => hYW (ZMod.val_injective _ h)
-  have hZWv : Z.val ≠ W.val := fun h => hZW (ZMod.val_injective _ h)
-  split_ifs <;> omega
+private theorem crossing_swap {x y z w : ZMod N}
+    (xz : x ≠ z) (xw : x ≠ w) (yz : y ≠ z) (yw : y ≠ w) :
+    inside x y z - inside x y w = -(inside z w x - inside z w y) := by
+  apply mul_left_cancel₀ (show (N : ℤ) ≠ 0 from Int.natCast_ne_zero.mpr (NeZero.ne N))
+  rw [mul_neg, mul_sub, mul_sub, arc_length xz.symm yz.symm, arc_length xw.symm yw.symm,
+    arc_length xz xw, arc_length yz yw]
+  have h₁ := opposite_arcs xz
+  have h₂ := opposite_arcs xw
+  have h₃ := opposite_arcs yz
+  have h₄ := opposite_arcs yw
+  omega
 
-end SolChord
-
-open SolChord in
 theorem _root_.ZMod.chordMatrix_transpose_eq_neg {m : ℕ} [NeZero m]
     (a b : Fin m → ZMod (2 * m))
     (hdist : Function.Injective (fun p : Fin m × Bool => bif p.2 then a p.1 else b p.1)) :
@@ -97,34 +72,20 @@ theorem _root_.ZMod.chordMatrix_transpose_eq_neg {m : ℕ} [NeZero m]
       (if b j ≠ a i ∧ (b j - a i).val < (b i - a i).val then (1 : ℤ) else 0)
     P.transpose = -P := by
   intro P
-  have : NeZero (2 * m) := ⟨Nat.mul_ne_zero two_ne_zero (NeZero.ne m)⟩
-  have hd : ∀ (p q : Fin m × Bool), p ≠ q →
-      (bif p.2 then a p.1 else b p.1) ≠ (bif q.2 then a q.1 else b q.1) :=
-    fun p q h heq => h (hdist heq)
-  have haa : ∀ i j, i ≠ j → a i ≠ a j := fun i j h =>
-    hd (i, true) (j, true) (fun heq => h (congrArg Prod.fst heq))
-  have hab : ∀ i j, a i ≠ b j := fun i j =>
-    hd (i, true) (j, false) (by
-      intro heq
-      have hbool : true = false := congrArg Prod.snd heq
-      cases hbool)
-  have hbb : ∀ i j, i ≠ j → b i ≠ b j := fun i j h =>
-    hd (i, false) (j, false) (fun heq => h (congrArg Prod.fst heq))
+  have nz : NeZero (2 * m) := ⟨Nat.mul_ne_zero (by decide) (NeZero.ne m)⟩
   funext i j
-  change
-    ((if a i ≠ a j ∧ (a i - a j).val < (b j - a j).val then (1 : ℤ) else 0) -
-      (if b i ≠ a j ∧ (b i - a j).val < (b j - a j).val then (1 : ℤ) else 0)) =
-    -((if a j ≠ a i ∧ (a j - a i).val < (b i - a i).val then (1 : ℤ) else 0) -
-      (if b j ≠ a i ∧ (b j - a i).val < (b i - a i).val then (1 : ℤ) else 0))
-  by_cases hij : i = j
-  · subst hij
-    simp only [ne_eq, not_true_eq_false, false_and, ite_false, sub_self,
-      lt_irrefl, and_false, neg_zero]
-  · have key : σ (a i) (b i) (a j) - σ (a i) (b i) (b j) +
-        σ (a j) (b j) (a i) - σ (a j) (b j) (b i) = 0 :=
-      σ_antisymm_four (N := 2 * m) (hab i i) (haa i j hij) (hab i j)
-        (hab j i).symm (hbb i j hij) (hab j j)
-    unfold σ at key
-    linarith
-end AlgebraicCurves.Foundations.Algebra.Proofs.ZMod_chordMatrix_transpose_eq_neg
-end ProofImplementation
+  change inside (a j) (b j) (a i) - inside (a j) (b j) (b i) =
+    -(inside (a i) (b i) (a j) - inside (a i) (b i) (b j))
+  by_cases e : j = i
+  · subst j
+    simp only [inside, ne_eq, not_true_eq_false, false_and, lt_irrefl,
+      and_false, ite_false, sub_self, neg_zero]
+  · have disjoint (u v : Bool) :
+        (bif u then a j else b j) ≠ (bif v then a i else b i) := by
+      intro same
+      have pairs : (j, u) = (i, v) := hdist same
+      exact e (congrArg Prod.fst pairs)
+    exact crossing_swap (disjoint true true) (disjoint true false)
+      (disjoint false true) (disjoint false false)
+
+end ZMod

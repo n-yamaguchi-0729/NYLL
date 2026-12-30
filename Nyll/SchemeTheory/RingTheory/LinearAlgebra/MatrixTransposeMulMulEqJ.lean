@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_Matrix_exists_transpose_mul_mul_eq_J.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -22,22 +16,21 @@ public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.SymplecticGroup
 public import Mathlib.Logic.Equiv.Sum
-public import Mathlib.Tactic.Abel
-public import Mathlib.Tactic.Ring.RingNF
 
 /-!
-# Matrix exists transpose mul mul eq J
+# Integral symplectic bases
+
+Split off a hyperbolic plane by taking the kernel of its two coordinate functionals.
+The inverse of the resulting direct sum decomposition extends forms on the kernel.
 -/
 
 @[expose] public section
 
-section ProofImplementation
+open LinearMap (BilinForm)
+open Module (Basis)
 
 namespace AlgebraicCurves.Foundations.Algebra.Proofs.Matrix_exists_transpose_mul_mul_eq_J
-
 namespace SymplecticNormalFormZ
-
-open LinearMap (BilinForm)
 
 theorem exists_basis (k : ℕ) :
     ∀ (M : Type*) [AddCommGroup M] [Module.Free ℤ M] [Module.Finite ℤ M],
@@ -48,198 +41,126 @@ theorem exists_basis (k : ℕ) :
         (∀ i j, B (e (Sum.inr i)) (e (Sum.inr j)) = 0) ∧
         (∀ i, B (e (Sum.inr i)) (e (Sum.inl i)) = 1) ∧
         (∀ i j, i ≠ j → B (e (Sum.inr i)) (e (Sum.inl j)) = 0) := by
-  induction k using Nat.strong_induction_on with
-  | _ k ih =>
-  intro M _ _ _ hk B halt hinj hsurj
   classical
-  have hskew : ∀ x y, B x y = -B y x := fun x y => by
-    have h := halt (x + y)
-    simp only [map_add, LinearMap.add_apply, halt, zero_add, add_zero] at h
-    omega
-  have : Module.IsTorsionFree ℤ M := Module.free_iff_isTorsionFree.1 inferInstance
-  rcases Nat.eq_zero_or_pos k with hk0 | hkpos
-  · subst hk0
-    have : Subsingleton M := Module.finrank_zero_iff.1 hk
-    exact ⟨PEmpty, inferInstance, Module.Basis.empty _, fun i => i.elim, fun i => i.elim,
-      fun i => i.elim, fun i => i.elim⟩
-  let bM := Module.Free.chooseBasis ℤ M
-  have hcard : Fintype.card (Module.Free.ChooseBasisIndex ℤ M) = k := by
-    rw [← Module.finrank_eq_card_basis bM, hk]
-  have : Nonempty (Module.Free.ChooseBasisIndex ℤ M) := by
-    rw [← Fintype.card_pos_iff, hcard]; exact hkpos
-  obtain ⟨i₀⟩ := ‹Nonempty (Module.Free.ChooseBasisIndex ℤ M)›
-  set v : M := bM i₀ with hv
-  obtain ⟨u, hu⟩ := hsurj (bM.coord i₀)
-  have huv : B u v = 1 := by
-    rw [hu, hv, Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_eq_same]
-  have hvu : B v u = -1 := by rw [hskew, huv]
-  let N : Submodule ℤ M := LinearMap.ker (B.flip u) ⊓ LinearMap.ker (B.flip v)
-  have hN : ∀ x, x ∈ N ↔ B x u = 0 ∧ B x v = 0 := fun x => Iff.rfl
-  let p₀ : M →ₗ[ℤ] M := LinearMap.id - (B.flip v).smulRight u + (B.flip u).smulRight v
-  have hp₀ : ∀ x, p₀ x = x - B x v • u + B x u • v := fun x => by
-    simp only [p₀, LinearMap.add_apply, LinearMap.sub_apply, LinearMap.id_apply,
-      LinearMap.smulRight_apply, LinearMap.BilinForm.flip_apply]
-  have hp₀N : ∀ x, p₀ x ∈ N := fun x => by
-    rw [hN, hp₀]
-    simp only [map_add, map_sub, map_smul, LinearMap.add_apply, LinearMap.sub_apply,
-      LinearMap.smul_apply, smul_eq_mul, halt, huv, hvu]
-    constructor <;> ring
-  let p : M →ₗ[ℤ] N := LinearMap.codRestrict N p₀ hp₀N
-  have hp : ∀ x, (p x : M) = x - B x v • u + B x u • v := fun x => hp₀ x
-  have hpN : ∀ y : N, p y = y := fun y => by
+  induction k using Nat.strong_induction_on with
+  | _ k recBasis =>
+  intro M _ _ _ dim B alt sep onto
+  have : Module.IsTorsionFree ℤ M := Module.free_iff_isTorsionFree.mp inferInstance
+  by_cases small : k = 0
+  · have : Subsingleton M := Module.finrank_zero_iff.mp (dim.trans small)
+    exact ⟨Empty, inferInstance, Basis.empty _, nofun, nofun, nofun, nofun⟩
+  let b := Module.finBasis ℤ M
+  let i : Fin (Module.finrank ℤ M) := ⟨0, by omega⟩
+  let v := b i
+  obtain ⟨u, dual⟩ := onto (b.coord i)
+  have unit : B u v = 1 := by
+    rw [dual, Basis.coord_apply, show v = b i from rfl, Basis.repr_self, Finsupp.single_eq_same]
+  have skew (x y : M) : B x y = -B y x := by
+    apply eq_neg_of_add_eq_zero_left
+    simpa only [map_add, LinearMap.add_apply, alt, zero_add, add_zero] using alt (y + x)
+  let q := (B u).prod (B.flip v)
+  let j : ℤ × ℤ →ₗ[ℤ] M :=
+    (LinearMap.id.smulRight v : ℤ →ₗ[ℤ] M).coprod (LinearMap.id.smulRight u)
+  have split (w : ℤ × ℤ) : q (j w) = w := by
+    change (B u (w.1 • v + w.2 • u), B (w.1 • v + w.2 • u) v) = w
+    simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply,
+      smul_eq_mul, unit, alt, mul_one, mul_zero, zero_add, add_zero, Prod.mk.eta]
+  let K := LinearMap.ker q
+  have van (z : K) : q z = 0 := z.property
+  have uz (z : K) : B u z = 0 := congrArg Prod.fst (van z)
+  have zv (z : K) : B z v = 0 := congrArg Prod.snd (van z)
+  have vz (z : K) : B v z = 0 := by rw [skew, zv, neg_zero]
+  have zu (z : K) : B z u = 0 := by rw [skew, uz, neg_zero]
+  let add := j.coprod K.subtype
+  have recover (w : (ℤ × ℤ) × K) : q (add w) = w.1 := by
+    change q (j w.1 + ↑w.2) = w.1
+    rw [map_add, split, van, add_zero]
+  have inj : Function.Injective add := by
+    rintro ⟨a,x⟩ ⟨c,y⟩ h
+    have e : a = c := (recover (a,x)).symm.trans ((congrArg q h).trans (recover (c,y)))
+    subst c
+    change j a + ↑x = j a + ↑y at h
+    exact congrArg (Prod.mk a) (Subtype.ext (add_left_cancel h))
+  have sur : Function.Surjective add := by
+    intro x
+    have hk : x - j (q x) ∈ K := by
+      change q (x - j (q x)) = 0
+      rw [map_sub, split, sub_self]
+    refine ⟨(q x, ⟨_, hk⟩), ?_⟩
+    change j (q x) + (x - j (q x)) = x
+    rw [add_comm, sub_add_cancel]
+  let E := LinearEquiv.ofBijective add ⟨inj, sur⟩
+  have atK (z : K) : E (0, z) = ↑z := by
+    change j 0 + ↑z = ↑z
+    rw [map_zero, zero_add]
+  have orth (w : ℤ × ℤ) (z : K) : B (j w) z = 0 := by
+    change B (w.1 • v + w.2 • u) z = 0
+    simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, vz, uz,
+      smul_zero, add_zero]
+  let C := B.compl₁₂ K.subtype K.subtype
+  have pair (w : ℤ × ℤ) (x z : K) : B (E (w,x)) z = C x z := by
+    change B (j w + ↑x) z = B x z
+    rw [map_add, LinearMap.add_apply, orth, zero_add]
+  have faithful (z : K) (h : ∀ x, C z x = 0) : z = 0 := by
     apply Subtype.ext
-    rw [hp]
-    have h := (hN y).1 y.2
-    rw [h.1, h.2, zero_smul, zero_smul, sub_zero, add_zero]
-  let Φ : M ≃ₗ[ℤ] (ℤ × ℤ) × N :=
-    { toFun := fun x => ((B x v, B x u), p x)
-      map_add' := fun x y => by
-        simp only [map_add, LinearMap.add_apply, Prod.mk_add_mk]
-      map_smul' := fun a x => by
-        simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, RingHom.id_apply, Prod.smul_mk]
-      invFun := fun q => q.1.1 • u - q.1.2 • v + (q.2 : M)
-      left_inv := fun x => by
-        simp only [hp]
-        abel
-      right_inv := fun q => by
-        obtain ⟨⟨a, c⟩, y⟩ := q
-        have hy := (hN y).1 y.2
-        simp only
-        refine Prod.ext (Prod.ext ?_ ?_) ?_
-        · simp only [map_add, map_sub, map_smul, LinearMap.add_apply, LinearMap.sub_apply,
-            LinearMap.smul_apply, smul_eq_mul, huv, halt, hy.2]
-          ring
-        · simp only [map_add, map_sub, map_smul, LinearMap.add_apply, LinearMap.sub_apply,
-            LinearMap.smul_apply, smul_eq_mul, hvu, halt, hy.1]
-          ring
-        · have h1 : p u = 0 := by
-            apply Subtype.ext
-            rw [hp, huv, halt]
-            simp only [one_smul, zero_smul, sub_self, add_zero, Submodule.coe_zero]
-          have h2 : p v = 0 := by
-            apply Subtype.ext
-            rw [hp, hvu, halt]
-            simp only [zero_smul, neg_one_smul, sub_zero, add_neg_cancel, Submodule.coe_zero]
-          simp only [map_add, map_sub, map_smul, h1, h2, hpN, smul_zero, sub_zero, zero_add] }
-  have hΦsymm : ∀ (a c : ℤ) (y : N), Φ.symm ((a, c), y) = a • u - c • v + (y : M) :=
-    fun _ _ _ => rfl
-  have : IsNoetherian ℤ M := inferInstance
-  have : Module.Finite ℤ N := Module.Finite.iff_fg.mpr (IsNoetherian.noetherian N)
-  have : Module.IsTorsionFree ℤ N :=
-    Function.Injective.moduleIsTorsionFree (fun y : N => (y : M)) Subtype.val_injective
-      (fun _ _ => rfl)
-  have : Module.Free ℤ N := inferInstance
-  have hrankN : Module.finrank ℤ N = k - 2 := by
-    have h1 := Φ.finrank_eq
-    rw [Module.finrank_prod, Module.finrank_prod, Module.finrank_self, hk] at h1
+    refine sep z fun m => ?_
+    obtain ⟨⟨w,x⟩, rfl⟩ := E.surjective m
+    rw [skew, pair]
+    change -B x z = 0
+    rw [skew, neg_neg]
+    exact h x
+  have perfect (f : Module.Dual ℤ K) : ∃ x, ∀ z, C x z = f z := by
+    obtain ⟨m, hm⟩ := onto (f.comp ((LinearMap.snd ℤ (ℤ × ℤ) K).comp E.symm.toLinearMap))
+    obtain ⟨⟨w,x⟩, rfl⟩ := E.surjective m
+    refine ⟨x, fun z => ?_⟩
+    rw [← pair w, hm]
+    change f (E.symm ↑z).2 = f z
+    rw [← atK z, E.symm_apply_apply]
+  have : Module.Finite ℤ K := Module.Finite.iff_fg.mpr (IsNoetherian.noetherian K)
+  have : Module.IsTorsionFree ℤ K :=
+    Function.Injective.moduleIsTorsionFree K.subtype Subtype.val_injective (fun _ _ => rfl)
+  have : Module.Free ℤ K := inferInstance
+  have smaller : Module.finrank ℤ K < k := by
+    have eq := E.finrank_eq
+    rw [Module.finrank_prod, Module.finrank_prod, Module.finrank_self, dim] at eq
     omega
-  have hlt : k - 2 < k := by omega
-  let B' : BilinForm ℤ N := B.compl₁₂ N.subtype N.subtype
-  have hB' : ∀ x y : N, B' x y = B (x : M) (y : M) := fun x y => rfl
-  have halt' : ∀ x, B' x x = 0 := fun x => by rw [hB']; exact halt _
-  have hinj' : ∀ x : N, (∀ y, B' x y = 0) → x = 0 := by
-    intro x hx
-    apply Subtype.ext
-    refine hinj _ fun m => ?_
-    have hm : m = Φ.symm (Φ m) := (Φ.symm_apply_apply m).symm
-    rw [hm]
-    change B x (Φ.symm ((B m v, B m u), p m)) = 0
-    rw [hΦsymm]
-    have hxN := (hN x).1 x.2
-    simp only [map_add, map_sub, map_smul, smul_eq_mul, hxN.1, hxN.2, mul_zero, sub_zero,
-      zero_add]
-    exact hx (p m)
-  have hsurj' : ∀ ψ : Module.Dual ℤ N, ∃ x : N, ∀ y, B' x y = ψ y := by
-    intro ψ
-    obtain ⟨x, hx⟩ := hsurj (ψ.comp p)
-    refine ⟨p x, fun y => ?_⟩
-    have hy := (hN y).1 y.2
-    rw [hB', hp]
-    simp only [map_add, map_sub, map_smul, LinearMap.add_apply, LinearMap.sub_apply,
-      LinearMap.smul_apply, smul_eq_mul]
-    rw [hskew u, hskew v, hy.1, hy.2, hx]
-    simp only [LinearMap.comp_apply, hpN, neg_zero, mul_zero, sub_zero, add_zero]
-  obtain ⟨ι', hι', e', h1', h2', h3', h4'⟩ := ih (k - 2) hlt N hrankN B' halt' hinj' hsurj'
-  let bH : Module.Basis (Unit ⊕ Unit) ℤ (ℤ × ℤ) :=
-    (Module.Basis.singleton Unit ℤ).prod (Module.Basis.singleton Unit ℤ)
-  let e₀ : Module.Basis ((Unit ⊕ Unit) ⊕ (ι' ⊕ ι')) ℤ M := (bH.prod e').map Φ.symm
-  let e : Module.Basis ((Unit ⊕ ι') ⊕ (Unit ⊕ ι')) ℤ M :=
-    e₀.reindex (Equiv.sumSumSumComm Unit Unit ι' ι')
-  have hval : ∀ s, e s = Φ.symm ((bH.prod e') (Equiv.sumSumSumComm Unit ι' Unit ι' s)) := by
-    intro s
-    simp only [e, e₀, Module.Basis.reindex_apply, Equiv.sumSumSumComm_symm, Module.Basis.map_apply]
-  have hbH1 : bH (Sum.inl ()) = (1, 0) := by
-    simp only [bH, Module.Basis.prod_apply, Sum.elim_inl, Function.comp_apply,
-      LinearMap.inl_apply, Module.Basis.singleton_apply]
-  have hbH2 : bH (Sum.inr ()) = (0, 1) := by
-    simp only [bH, Module.Basis.prod_apply, Sum.elim_inr, Function.comp_apply,
-      LinearMap.inr_apply, Module.Basis.singleton_apply]
-  have hs1 : ∀ a : Unit, Equiv.sumSumSumComm Unit ι' Unit ι' (Sum.inl (Sum.inl a)) =
-      Sum.inl (Sum.inl a) := fun a => by simp only [Equiv.sumSumSumComm_apply, Equiv.sumComm_apply,
-        Function.comp_apply, Equiv.sumAssoc_symm_apply_inl, Sum.map_inl,
-        Equiv.sumAssoc_apply_inl_inl, id_eq]
-  have hs2 : ∀ i : ι', Equiv.sumSumSumComm Unit ι' Unit ι' (Sum.inl (Sum.inr i)) =
-      Sum.inr (Sum.inl i) := fun i => by simp only [Equiv.sumSumSumComm_apply, Equiv.sumComm_apply,
-        Function.comp_apply, Equiv.sumAssoc_symm_apply_inl, Sum.map_inl,
-        Equiv.sumAssoc_apply_inl_inr, Sum.map_inr, Sum.swap_inl, Equiv.sumAssoc_symm_apply_inr_inr]
-  have hs3 : ∀ a : Unit, Equiv.sumSumSumComm Unit ι' Unit ι' (Sum.inr (Sum.inl a)) =
-      Sum.inl (Sum.inr a) := fun a => by simp only [Equiv.sumSumSumComm_apply, Equiv.sumComm_apply,
-        Function.comp_apply, Equiv.sumAssoc_symm_apply_inr_inl, Sum.map_inl,
-        Equiv.sumAssoc_apply_inr, Sum.map_inr, Sum.swap_inr, Equiv.sumAssoc_apply_inl_inl]
-  have hs4 : ∀ i : ι', Equiv.sumSumSumComm Unit ι' Unit ι' (Sum.inr (Sum.inr i)) =
-      Sum.inr (Sum.inr i) := fun i => by simp only [Equiv.sumSumSumComm_apply, Equiv.sumComm_apply,
-        Function.comp_apply, Equiv.sumAssoc_symm_apply_inr_inr, Sum.map_inr, id_eq,
-        Equiv.sumAssoc_apply_inr]
-  have he1 : ∀ a : Unit, e (Sum.inl (Sum.inl a)) = u := fun a => by
-    obtain ⟨⟩ := a
-    rw [hval, hs1, Module.Basis.prod_apply]
-    simp only [Sum.elim_inl, Function.comp_apply, LinearMap.inl_apply, hbH1]
-    rw [show ((((1 : ℤ), (0 : ℤ)), (0 : N)) : (ℤ × ℤ) × N) = (((1 : ℤ), (0 : ℤ)), (0 : N)) from rfl,
-      hΦsymm]
-    simp only [one_smul, zero_smul, Submodule.coe_zero, sub_zero, add_zero]
-  have he2 : ∀ i : ι', e (Sum.inl (Sum.inr i)) = (e' (Sum.inl i) : M) := fun i => by
-    rw [hval, hs2, Module.Basis.prod_apply]
-    simp only [Sum.elim_inr, Function.comp_apply, LinearMap.inr_apply]
-    rw [show (((0 : ℤ × ℤ)), e' (Sum.inl i)) = (((0 : ℤ), (0 : ℤ)), e' (Sum.inl i)) from rfl,
-      hΦsymm]
-    simp only [zero_smul, sub_zero, zero_add]
-  have he3 : ∀ a : Unit, e (Sum.inr (Sum.inl a)) = -v := fun a => by
-    obtain ⟨⟩ := a
-    rw [hval, hs3, Module.Basis.prod_apply]
-    simp only [Sum.elim_inl, Function.comp_apply, LinearMap.inl_apply, hbH2]
-    rw [show ((((0 : ℤ), (1 : ℤ)), (0 : N)) : (ℤ × ℤ) × N) = (((0 : ℤ), (1 : ℤ)), (0 : N)) from rfl,
-      hΦsymm]
-    simp only [zero_smul, one_smul, Submodule.coe_zero, zero_sub, add_zero]
-  have he4 : ∀ i : ι', e (Sum.inr (Sum.inr i)) = (e' (Sum.inr i) : M) := fun i => by
-    rw [hval, hs4, Module.Basis.prod_apply]
-    simp only [Sum.elim_inr, Function.comp_apply, LinearMap.inr_apply]
-    rw [show (((0 : ℤ × ℤ)), e' (Sum.inr i)) = (((0 : ℤ), (0 : ℤ)), e' (Sum.inr i)) from rfl,
-      hΦsymm]
-    simp only [zero_smul, sub_zero, zero_add]
-  have hNu : ∀ y : N, B (y : M) u = 0 := fun y => ((hN y).1 y.2).1
-  have hNv : ∀ y : N, B (y : M) v = 0 := fun y => ((hN y).1 y.2).2
-  have huN : ∀ y : N, B u (y : M) = 0 := fun y => by rw [hskew, hNu, neg_zero]
-  have hvN : ∀ y : N, B v (y : M) = 0 := fun y => by rw [hskew, hNv, neg_zero]
-  refine ⟨Unit ⊕ ι', inferInstance, e, ?_, ?_, ?_, ?_⟩
-  · rintro (a | i) (a' | j)
-    · simp only [he1, halt]
-    · simp only [he1, he2, huN]
-    · simp only [he2, he1, hNu]
-    · simp only [he2, ← hB', h1']
-  · rintro (a | i) (a' | j)
-    · simp only [he3, halt]
-    · simp only [he3, he4, map_neg, LinearMap.neg_apply, hvN, neg_zero]
-    · simp only [he4, he3, map_neg, hNv, neg_zero]
-    · simp only [he4, ← hB', h2']
-  · rintro (a | i)
-    · simp only [he3, he1, map_neg, LinearMap.neg_apply, hvu, neg_neg]
-    · simp only [he4, he2, ← hB', h3']
-  · rintro (a | i) (a' | j) hne
-    · exact absurd (by obtain ⟨⟩ := a; obtain ⟨⟩ := a'; rfl) hne
-    · simp only [he3, he2, map_neg, LinearMap.neg_apply, hvN, neg_zero]
-    · simp only [he4, he1, hNu]
-    · simp only [he4, he2, ← hB']
-      exact h4' i j fun h => hne (congrArg Sum.inr h)
+  obtain ⟨α, _, d, ll, rr, diag, off⟩ :=
+    recBasis _ smaller K rfl C (fun z => alt z) faithful perfect
+  let one := Basis.singleton Unit ℤ
+  let all := (((one.prod one).prod d).map E).reindex (Equiv.sumSumSumComm Unit Unit α α)
+  have first (a : Unit) : all (.inl (.inl a)) = v := by
+    rw [show all (.inl (.inl a)) = E ((one a,0),0) by
+          simp only [all, Basis.reindex_apply, Basis.map_apply]
+          change E (((one.prod one).prod d) (.inl (.inl a))) = _
+          simp only [Basis.prod_apply, Sum.elim_inl, Function.comp_apply, LinearMap.inl_apply]]
+    change one a • v + (0 : ℤ) • u + ((0 : K) : M) = v
+    simp only [one, Basis.singleton_apply, one_smul, zero_smul, Submodule.coe_zero, add_zero]
+  have second (a : Unit) : all (.inr (.inl a)) = u := by
+    simp only [all, Basis.reindex_apply, Basis.map_apply]
+    change E (((one.prod one).prod d) (.inl (.inr a))) = u
+    simp only [Basis.prod_apply, Sum.elim_inl, Sum.elim_inr, Function.comp_apply,
+      LinearMap.inl_apply, LinearMap.inr_apply]
+    change (0 : ℤ) • v + one a • u + ((0 : K) : M) = u
+    simp only [one, Basis.singleton_apply, one_smul, zero_smul, Submodule.coe_zero, zero_add,
+      add_zero]
+  have left (a : α) : all (.inl (.inr a)) = ↑(d (.inl a)) := by
+    simp only [all, Basis.reindex_apply, Basis.map_apply]
+    change E (((one.prod one).prod d) (.inr (.inl a))) = _
+    simp only [Basis.prod_apply, Sum.elim_inr, Function.comp_apply, LinearMap.inr_apply, atK]
+  have right (a : α) : all (.inr (.inr a)) = ↑(d (.inr a)) := by
+    simp only [all, Basis.reindex_apply, Basis.map_apply]
+    change E (((one.prod one).prod d) (.inr (.inr a))) = _
+    simp only [Basis.prod_apply, Sum.elim_inr, Function.comp_apply, LinearMap.inr_apply, atK]
+  refine ⟨Unit ⊕ α, inferInstance, all, ?_, ?_, ?_, ?_⟩
+  · rintro (a | a) (c | c) <;> simp only [first, left, alt, vz, zv]
+    exact ll a c
+  · rintro (a | a) (c | c) <;> simp only [second, right, alt, uz, zu]
+    exact rr a c
+  · rintro (a | a) <;> simp only [first, second, left, right, unit]
+    exact diag a
+  · rintro (a | a) (c | c) h <;> simp only [first, second, left, right, uz, zv]
+    · exact (h (congrArg Sum.inl (Subsingleton.elim a c))).elim
+    · exact off a c (fun eq => h (congrArg Sum.inr eq))
 
 end SymplecticNormalFormZ
 
@@ -250,91 +171,61 @@ theorem _root_.Matrix.exists_transpose_mul_mul_eq_J {n : ℕ} (Q : Matrix (Fin n
     ∃ P : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℤ, IsUnit P.det ∧
       P.transpose * Q * P = Matrix.J (Fin n) ℤ := by
   classical
-  set V := Fin n ⊕ Fin n → ℤ with hV
-  let B : LinearMap.BilinForm ℤ V := Matrix.toBilin' Q
-  have hB : ∀ x y : V, B x y = x ⬝ᵥ (Q *ᵥ y) := fun x y => Matrix.toBilin'_apply' _ _ _
-  have hB' : ∀ x y : V, B x y = (x ᵥ* Q) ⬝ᵥ y := fun x y => by rw [hB, Matrix.dotProduct_mulVec]
-  have halt : ∀ x, B x x = 0 := fun x => by
-    have h1 : B x x = -(B x x) := by
-      conv_lhs => rw [hB', ← Matrix.mulVec_transpose, hQ, Matrix.neg_mulVec, neg_dotProduct,
-        dotProduct_comm, ← hB]
+  let I := Fin n ⊕ Fin n
+  let std := Pi.basisFun ℤ I
+  let F := Q.toBilin'
+  have eval (x y : I → ℤ) : F x y = (x ᵥ* Q) ⬝ᵥ y := by
+    rw [show F x y = x ⬝ᵥ (Q *ᵥ y) from Matrix.toBilin'_apply' _ _ _, dotProduct_mulVec]
+  have skew (x y : I → ℤ) : F x y = -F y x := by
+    rw [eval, ← Matrix.mulVec_transpose, hQ, Matrix.neg_mulVec, neg_dotProduct,
+      dotProduct_comm, show F y x = y ⬝ᵥ (Q *ᵥ x) from Matrix.toBilin'_apply' _ _ _]
+  have alternating (x : I → ℤ) : F x x = 0 := by
+    have h := skew x x
     omega
-  have hinv1 : Q * Q⁻¹ = 1 := Matrix.mul_nonsing_inv Q hdet
-  have hinv2 : Q⁻¹ * Q = 1 := Matrix.nonsing_inv_mul Q hdet
-  have hinj : ∀ x : V, (∀ y, B x y = 0) → x = 0 := by
-    intro x hx
-    have h1 : x ᵥ* Q = 0 := by
-      funext k
-      have := hx (Pi.single k 1)
-      rwa [hB', dotProduct_single, mul_one] at this
-    calc x = x ᵥ* (Q * Q⁻¹) := by rw [hinv1, Matrix.vecMul_one]
-      _ = 0 := by rw [← Matrix.vecMul_vecMul, h1, Matrix.zero_vecMul]
-  have hsurj : ∀ φ : Module.Dual ℤ V, ∃ x, ∀ y, B x y = φ y := by
-    intro φ
-    let c : V := fun k => φ (Pi.single k 1)
-    have hφ : ∀ y, φ y = c ⬝ᵥ y := fun y => by
-      conv_lhs => rw [← Finset.univ_sum_single y]
-      rw [map_sum]
-      simp only [dotProduct, c]
-      refine Finset.sum_congr rfl fun k _ => ?_
-      have hk : (Pi.single k (y k) : V) = y k • (Pi.single k 1 : V) := by
-        ext l
-        by_cases h : l = k
-        · simp only [h, Pi.single_eq_same, Pi.smul_apply, Int.zsmul_eq_mul, mul_one]
-        · simp only [ne_eq, h, not_false_eq_true, Pi.single_eq_of_ne,
-            Pi.smul_apply, Int.zsmul_eq_mul, mul_zero]
-      rw [hk, map_smul, smul_eq_mul, mul_comm]
-    refine ⟨c ᵥ* Q⁻¹, fun y => ?_⟩
-    rw [hB', Matrix.vecMul_vecMul, hinv2, Matrix.vecMul_one, hφ]
-  have hrank : Module.finrank ℤ V = Fintype.card (Fin n ⊕ Fin n) :=
-    Module.finrank_fintype_fun_eq_card ℤ
-  obtain ⟨ι, hι, e, h1, h2, h3, h4⟩ := exists_basis _ V rfl B halt hinj hsurj
-  have hcardι : Fintype.card ι = n := by
-    have h := Module.finrank_eq_card_basis e
-    rw [hrank, Fintype.card_sum, Fintype.card_sum, Fintype.card_fin] at h
+  have onto (g : Module.Dual ℤ (I → ℤ)) : ∃ x, ∀ y, F x y = g y := by
+    let c : I → ℤ := fun i => g (std i)
+    let x := c ᵥ* Q⁻¹
+    have eq : F x = g := by
+      apply std.ext
+      intro i
+      rw [eval, show x = c ᵥ* Q⁻¹ from rfl, Matrix.vecMul_vecMul, Matrix.nonsing_inv_mul Q hdet,
+        Matrix.vecMul_one]
+      simp only [c, std, Pi.basisFun_apply, dotProduct_single, mul_one]
+    exact ⟨x, fun y => DFunLike.congr_fun eq y⟩
+  have nd : F.Nondegenerate := BilinForm.nondegenerate_toBilin'_iff_det_ne_zero.mpr hdet.ne_zero
+  obtain ⟨α, _, b, left, right, diag, off⟩ :=
+    exists_basis _ (I → ℤ) rfl F alternating nd.1 onto
+  have card : Fintype.card α = n := by
+    have eq := Module.finrank_eq_card_basis b
+    simp only [I, Module.finrank_fintype_fun_eq_card, Fintype.card_sum, Fintype.card_fin] at eq
     omega
-  let σ : ι ≃ Fin n := Fintype.equivFinOfCardEq hcardι
-  let τ : ι ⊕ ι ≃ Fin n ⊕ Fin n := σ.sumCongr σ
-  let e₁ : Module.Basis (Fin n ⊕ Fin n) ℤ V := e.reindex τ
-  have he₁ : ∀ s, e₁ s = e (τ.symm s) := fun s => Module.Basis.reindex_apply _ _ _
-  let P : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℤ := Matrix.of fun k j => e₁ j k
-  have hPcol : ∀ j, (fun k => P k j) = e₁ j := fun j => rfl
-  have hP : P = (Pi.basisFun ℤ (Fin n ⊕ Fin n)).toMatrix e₁ := by
-    ext k j
-    simp only [of_apply, Module.Basis.toMatrix_apply, Pi.basisFun_repr, P]
-  refine ⟨P, ?_, ?_⟩
-  · rw [hP]
-    let := (Pi.basisFun ℤ (Fin n ⊕ Fin n)).invertibleToMatrix e₁
+  let s := Fintype.equivFinOfCardEq card
+  let d := b.reindex (s.sumCongr s)
+  have L (i : Fin n) : d (.inl i) = b (.inl (s.symm i)) := Basis.reindex_apply _ _ _
+  have R (i : Fin n) : d (.inr i) = b (.inr (s.symm i)) := Basis.reindex_apply _ _ _
+  have cross (i j : Fin n) : F (d (.inr i)) (d (.inl j)) = (1 : Matrix _ _ ℤ) i j := by
+    rw [L, R, Matrix.one_apply]
+    split
+    · subst j
+      exact diag _
+    · rename_i h
+      exact off _ _ (s.symm.injective.ne h)
+  refine ⟨std.toMatrix d, ?_, ?_⟩
+  · let := std.invertibleToMatrix d
     exact Matrix.isUnit_det_of_invertible _
-  · have hentry : ∀ j j', (P.transpose * Q * P) j j' = B (e₁ j) (e₁ j') := by
-      intro j j'
-      rw [hB, Matrix.mul_assoc]
-      simp only [Matrix.mul_apply, Matrix.transpose_apply, dotProduct, Matrix.mulVec, P,
-        Matrix.of_apply]
-    ext j j'
-    rw [hentry, he₁, he₁]
-    have hsk : ∀ x y, B x y = -B y x := fun x y => by
-      have h := halt (x + y)
-      simp only [map_add, LinearMap.add_apply, halt, zero_add, add_zero] at h
-      omega
-    have hτ1 : ∀ i, τ.symm (Sum.inl i) = Sum.inl (σ.symm i) := fun i => rfl
-    have hτ2 : ∀ i, τ.symm (Sum.inr i) = Sum.inr (σ.symm i) := fun i => rfl
-    rcases j with i | i <;> rcases j' with i' | i'
-    · rw [hτ1, hτ1, h1]
-      simp only [Matrix.J, Matrix.fromBlocks_apply₁₁, Matrix.zero_apply]
-    · rw [hτ1, hτ2, hsk, Matrix.J, Matrix.fromBlocks_apply₁₂, Matrix.neg_apply, Matrix.one_apply]
-      by_cases h : i = i'
-      · subst h
-        rw [h3, ite_eq_left rfl]
-      · have h' : σ.symm i' ≠ σ.symm i := fun hh => h (σ.symm.injective hh).symm
-        rw [h4 _ _ h', ite_eq_right h, neg_zero]
-    · rw [hτ2, hτ1, Matrix.J, Matrix.fromBlocks_apply₂₁, Matrix.one_apply]
-      by_cases h : i = i'
-      · subst h
-        rw [h3, ite_eq_left rfl]
-      · have h' : σ.symm i ≠ σ.symm i' := fun hh => h (σ.symm.injective hh)
-        rw [h4 _ _ h', ite_eq_right h]
-    · rw [hτ2, hτ2, h2]
-      simp only [Matrix.J, Matrix.fromBlocks_apply₂₂, Matrix.zero_apply]
+  · have gram : BilinForm.toMatrix std F = Q := by
+      rw [show std = Pi.basisFun ℤ I from rfl, BilinForm.toMatrix_basisFun]
+      exact BilinForm.toMatrix'_toBilin' Q
+    have changeBasis := BilinForm.toMatrix_mul_basis_toMatrix std d F
+    rw [gram] at changeBasis
+    rw [changeBasis]
+    ext i j
+    rcases i with i | i <;> rcases j with j | j <;> rw [BilinForm.toMatrix_apply]
+    · simp only [L, left, Matrix.J, Matrix.fromBlocks_apply₁₁, Matrix.zero_apply]
+    · rw [skew, cross, Matrix.J, Matrix.fromBlocks_apply₁₂, Matrix.neg_apply,
+        Matrix.one_apply, Matrix.one_apply]
+      exact congrArg Neg.neg (if_congr (eq_comm (a := j)) rfl rfl)
+    · rw [Matrix.J, Matrix.fromBlocks_apply₂₁, cross]
+    · simp only [R, right, Matrix.J, Matrix.fromBlocks_apply₂₂, Matrix.zero_apply]
+
 end AlgebraicCurves.Foundations.Algebra.Proofs.Matrix_exists_transpose_mul_mul_eq_J
-end ProofImplementation

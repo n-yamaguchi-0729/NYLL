@@ -83,6 +83,9 @@ public import Nyll.AnabelianGeometry.FiniteField.Frobenius.GeometricSectionActio
 public import Nyll.AnabelianGeometry.FiniteField.Frobenius.SectionFrobeniusEquivalence
 public import Nyll.AnabelianGeometry.FiniteField.Frobenius.MarkedSectionFrobeniusComparison
 public import Nyll.AnabelianGeometry.FiniteField.Frobenius.SectionFrobeniusTransfer
+public import Nyll.AnabelianGeometry.FiniteField.Reconstruction.AbelImageRealization
+public import Nyll.AnabelianGeometry.GrothendieckConjecture.MStep.FiniteField.MixedQuotient.HyperbolicEtaleMetabelian
+public import Nyll.AnabelianGeometry.GrothendieckConjecture.MStep.FiniteField.ThreeStep.ThreeStepSmoothCurveReconstruction
 public import Nyll.AnabelianGeometry.GrothendieckConjecture.MStep.FiniteField.MixedQuotient.AffineCurves.MixedAffineCurveReconstruction
 public import Nyll.AnabelianGeometry.GrothendieckConjecture.MStep.FiniteField.MixedQuotient.AffineCurves.AffineSchemeReconstruction
 public import Nyll.AnabelianGeometry.WeightFiltration.MarkedCompleteDVRAbelianSpecialization
@@ -186,6 +189,9 @@ public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.AllGenusAbe
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.FiniteUnramifiedSplitModel
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.FinitelyGeneratedPrimeResidueModel
 public import Nyll.AnabelianGeometry.WeightFiltration.Reconstruction.FinitelyGeneratedPrimeValuation
+public import Nyll.AnabelianGeometry.GrothendieckConjecture.MStep.NumberField.MixedQuotient.MetabelianCurveReconstruction
+public import Nyll.AnabelianGeometry.GrothendieckConjecture.MStep.NumberField.MixedQuotient.MixedHyperbolicReconstruction
+public import Nyll.AnabelianGeometry.GrothendieckConjecture.MStep.NumberField.NumberFieldOpenCurveReconstruction
 public import Nyll.AnabelianGeometry.GrothendieckConjecture.MStep.NumberField.MixedQuotient.PuncturedCurves.MixedPuncturedCurveReconstruction
 public import Nyll.AnabelianGeometry.GrothendieckConjecture.MStep.NumberField.MixedQuotient.PuncturedCurves.FinitelyGeneratedMixedPuncturedCurveReconstruction
 public import Nyll.AnabelianGeometry.GrothendieckConjecture.MStep.NumberField.ThreeStep.AffineCurves.NumberFieldThreeStepAffineIsom
@@ -245,7 +251,7 @@ public import Nyll.ProCGroups.CrowellExactSequence.Applications.ActualFreeProPBa
 public import Nyll.ProCGroups.CrowellExactSequence.Applications.ActualFreeProPGeneratorLine
 public import Nyll.ProCGroups.Topologies.OpenMatrixCentralizer
 public import Nyll.GaloisCohomology.FieldTheory.NormalArithmeticSubalgebra
-public import Nyll.SchemeTheory.RingTheory.Smooth.RegularBase
+public import StacksFrontier.RingTheory.Smooth.RegularRing
 public import Nyll.AnabelianGeometry.FiniteField.OriginalOpenBoundaryGeometry
 public import Nyll.AnabelianGeometry.FiniteField.RayClass.OriginalOpenPointCoefficient
 public import Nyll.AnabelianGeometry.GrothendieckConjecture.MStep.GenusZero.Metabelian.PuncturedCurves.PuncturedGenusZeroIsom
@@ -513,13 +519,21 @@ use several declarations and describe how their conclusions fit together.
   geometric place coordinates.
   `exists_originalMarkedPointCorrespondence_of_cofinalPlaces` passes these point maps
   to the original open curves and supplies the Frobenius comparison in the Abel diagram.
-  `exists_originalMarkedGeometricJacobianEquiv_abel_of_threeCusps` derives the
-  geometric Abel diagram from the marked mixed isomorphism itself in the
-  semilocal reconstruction range.
-  For any hyperbolic type, apply `originalMarkedPointCorrespondenceAtStage_of_frobenius`
-  to the finite-stage bijections and their compatible geometric extension from
-  Proposition 2.4. The resulting correspondences are the inputs of
-  `existsUnique_originalMarkedGeometricJacobianEquiv_abel`.
+  `exists_originalMarkedGeometricJacobianEquiv_abel_of_hyperbolic` assembles the
+  Frobenius correspondences over all finite fields of definition and compares
+  Abel differences. This includes proper hyperbolic curves and does not require
+  a lower bound on the number of cusps.
+* **Theorem 2.7, including proper curves.**
+  For hyperbolic curves of type other than `(1,1)`,
+  `finiteField_tame_mixed_hyperbolic_reconstruction` and
+  `finiteField_etaleMixed_hyperbolic_reconstruction` give a semilinear
+  isomorphism inducing the specified geometric abelian action. On the
+  arithmetic first quotient one geometric conjugation suffices.
+  `finiteField_etaleMetabelian_hyperbolic_field_realization` includes the
+  function field and closed points for the full metabelian quotient.
+  The independent geometric statement
+  `finiteField_semilinear_of_frobenius_abelImage` realizes a pointed
+  Frobenius-equivariant Abel image comparison in every characteristic.
 * **Theorem 2.7 with at least three geometric cusps.**
   `AnabelianGeometry.FiniteField.finiteField_mixed_reconstruction` realizes the
   geometric abelian and arithmetic first-quotient actions by a semilinear curve isomorphism.
@@ -642,6 +656,15 @@ use several declarations and describe how their conclusions fit together.
 
 ## 4. Characteristic zero
 
+* **Theorem A (Theorem 4.1), including proper curves.**
+  `finitelyGeneratedMixedHyperbolicReconstruction_of_isSepClosure` gives
+  the unique realization of the geometric abelian action over a field
+  finitely generated over `ℚ`. It requires hyperbolicity of the source
+  and excludes type `(1,1)`. The boundary may be empty.
+  `finitelyGeneratedMetabelianCurveReconstruction` treats the full
+  metabelian quotient. The number field specializations are
+  `numberFieldMixedHyperbolicReconstruction` and
+  `numberFieldMetabelianCurveReconstruction`.
 * **Theorem A (Theorem 4.1) with at least three geometric cusps.**
   `finitelyGeneratedMixedCurveReconstruction_of_isSepClosure`
   gives the unique realization of the full geometric abelian action over a
@@ -655,7 +678,7 @@ use several declarations and describe how their conclusions fit together.
   the common split marked models with the comparison integer invertible for
   any characteristic-zero finitely generated base. Enlarge the coefficient ring
   with `Subalgebra.exists_le_normal_int_model_of_fg` and select the prime-field
-  closed point on the resulting smooth ring. `Algebra.Smooth.isRegularRing_of_isRegularRing`
+  closed point on the resulting smooth ring. `Algebra.isRegularRing_of_smooth`
   gives regularity of the local model at that point.
   `PadicInt.exists_algebraicIndependent_lifts` supplies generic coordinates
   with the prescribed values in the prime residue field. Apply
@@ -667,6 +690,17 @@ use several declarations and describe how their conclusions fit together.
   isomorphism of the original geometric curves with the prescribed action
   modulo the comparison power. The realization theorem descends that
   isomorphism and recovers the full abelian action.
+* **Proposition 4.2, all hyperbolic types.**
+  `finitelyGeneratedEtaleThreeStepOpenCurveReconstruction_of_hyperbolic`
+  realizes the geometric abelian action uniquely. In type `(1,1)` the
+  proof derives affineness on both sides and uses the covering argument.
+  For every other type it passes to the mixed quotient and applies Theorem A.
+  `finitelyGeneratedEtaleThreeStepOpenCurveIsomEquiv_of_hyperbolic` and
+  `finitelyGeneratedTameThreeStepOpenCurveIsomEquiv_of_hyperbolic`
+  identify curve isomorphisms with the image of the corresponding action
+  of outer isomorphisms. Over a finite field the separate theorem
+  `finiteField_threeStep_smooth_scheme_isomorphism` gives existence
+  of a scheme isomorphism for every hyperbolic type.
 * **Proposition 4.2, affine case.**
   `finitelyGeneratedTameThreeStepAffineCurveReconstruction` realizes the full
   geometric abelian action over a field finitely generated over `ℚ`.

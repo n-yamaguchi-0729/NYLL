@@ -1,383 +1,195 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_ValuationSubring_exists_ringHom_extend_of_isAlgClosed.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.Algebra.Polynomial.AlgebraMap
-public import Mathlib.Algebra.Polynomial.Eval.Defs
-public import Mathlib.Algebra.Polynomial.Eval.SMul
-public import Mathlib.Algebra.Polynomial.FieldDivision
-public import Mathlib.Algebra.Ring.Subring.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
-public import Mathlib.Order.Zorn
-public import Mathlib.RingTheory.Ideal.Maps
-public import Mathlib.RingTheory.Ideal.Quotient.Operations
-public import Mathlib.RingTheory.LocalRing.Basic
-public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
-public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
-public import Mathlib.RingTheory.Polynomial.Basic
-public import Mathlib.RingTheory.PrincipalIdealDomain
-public import Mathlib.RingTheory.Valuation.LocalSubring
 public import Mathlib.RingTheory.Valuation.ValuationSubring
-public import Mathlib.Tactic.Ring.RingNF
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+
+import Mathlib.Order.Zorn
+import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
+import Mathlib.RingTheory.Localization.AtPrime.Basic
+import Nyll.ValuedFieldTheory.Valuation.Subring.Integral.IntegralCriterion
 
 /-!
-# Valuation Subring exists ring Hom extend of is Alg Closed
+# Extending a specialization to a valuation
+
+Localize at the kernel and take a minimal dominating valuation subring.
+Its residue field is algebraic over the original residue field: any
+valuation on the residue field trivial on that base could otherwise
+refine the chosen valuation. Embed the algebraic extension in the
+algebraically closed target.
 -/
 
 @[expose] public section
 
-section ProofImplementation
+namespace ValuationSubring
 
-namespace AlgebraicCurves.Valuations.Proofs.ValuationSubring_exists_ringHom_extend_of_isAlgClosed
+open IsLocalRing
 
-namespace ChevalleyHom
+variable {L : Type*} [Field L]
 
-variable {L Ω : Type*} [Field L] [Field Ω]
+/-- Pull back a valuation on the residue field. -/
+private theorem refine_residue (V : ValuationSubring L) (W : ValuationSubring (ResidueField V)) :
+    ∃ U : ValuationSubring L, U ≤ V ∧ ∀ a : V, (a : L) ∈ U ↔ residue V a ∈ W := by
+  let B := (W.toSubring.comap (residue V)).map V.subtype
+  have mem (a : V) : (a : L) ∈ B ↔ residue V a ∈ W := by
+    refine ⟨?_, fun ha ↦ ⟨a, ha, rfl⟩⟩
+    rintro ⟨b, hb, h⟩
+    have he : b = a := Subtype.ext h
+    exact he ▸ (show residue V b ∈ W from hb)
+  have small (x : L) (hx : x ∈ V.nonunits) : x ∈ B :=
+    (mem ⟨x, V.nonunits_subset hx⟩).mpr (by
+      rw [(residue_eq_zero_iff _).mpr ((V.coe_mem_nonunits_iff (a := ⟨x,
+        V.nonunits_subset hx⟩)).mp hx)]
+      exact W.zero_mem)
+  have total (x : L) : x ∈ B ∨ x⁻¹ ∈ B := by
+    by_cases hx : x ∈ V
+    · let a : V := ⟨x, hx⟩
+      rcases W.mem_or_inv_mem (residue V a) with ha | ha
+      · exact Or.inl ((mem a).mpr ha)
+      by_cases hu : IsUnit a
+      · obtain ⟨u, hu⟩ := hu
+        have hh : residue V (↑(u⁻¹) : V) ∈ W := by
+          rw [← hu] at ha
+          rwa [map_units_inv]
+        right
+        have h := (mem (↑(u⁻¹) : V)).mpr hh
+        change V.subtype (↑(u⁻¹) : V) ∈ B at h
+        rw [map_units_inv, hu] at h
+        exact h
+      · exact Or.inl (small x ((V.coe_mem_nonunits_iff (a := a)).mpr ((mem_maximalIdeal a).mpr hu)))
+    · exact Or.inr (small _ (V.inv_mem_nonunits_iff.mpr (Or.inr hx)))
+  refine ⟨.ofSubring B total, ?_, mem⟩
+  rintro x ⟨a, _, rfl⟩
+  exact a.property
 
-/-- The condition that a subring of the product has a unique second coordinate over zero. -/
-def IsGraph (Γ : Subring (L × Ω)) : Prop := ∀ a : Ω, ((0 : L), a) ∈ Γ → a = 0
+section
 
-namespace IsGraph
+variable {R : Type*} [CommRing R] [IsLocalRing R] (f : R →+* L)
 
-variable {Γ : Subring (L × Ω)}
+private def dominates (V : ValuationSubring L) : Prop :=
+  (∀ a, f a ∈ V) ∧ ∀ a ∈ maximalIdeal R, f a ∈ V.nonunits
 
-theorem snd_eq (hΓ : IsGraph Γ) {x : L} {a b : Ω} (ha : (x, a) ∈ Γ) (hb : (x, b) ∈ Γ) : a = b := by
-  have h := Γ.sub_mem ha hb
-  rw [Prod.mk_sub_mk, sub_self] at h
-  exact sub_eq_zero.mp (hΓ _ h)
+private theorem minimal_over : ∃ V, Minimal (dominates f) V := by
+  obtain ⟨V, hV, hl⟩ := IsLocalRing.exists_factor_valuationRing f
+  have initial : dominates f V := by
+    refine ⟨hV, fun a ha ↦ (V.coe_mem_nonunits_iff (a := ⟨f a, hV a⟩)).mpr ?_⟩
+    apply (mem_maximalIdeal _).mpr
+    exact fun hu ↦ (mem_maximalIdeal a).mp ha (IsUnit.of_map (f.codRestrict V.toSubring hV) a hu)
+  suffices ∃ U, U ≤ V ∧ Minimal (dominates f) U by
+    obtain ⟨U, _, hU⟩ := this
+    exact ⟨U, hU⟩
+  refine zorn_ge_nonempty₀ {V | dominates f V} (fun c hc chain Y hY ↦ ?_) V initial
+  · let B := ⨅ Z : c, Z.val.toSubring
+    have total (x : L) : x ∈ B ∨ x⁻¹ ∈ B := by
+      by_cases hx : x ∈ B
+      · exact Or.inl hx
+      right
+      unfold B at hx ⊢
+      rw [Subring.mem_iInf] at hx ⊢
+      obtain ⟨Z, hZ⟩ := not_forall.mp hx
+      have hz := (Z.val.mem_or_inv_mem x).resolve_left hZ
+      intro T
+      by_cases he : Z.val = T.val
+      · exact he ▸ hz
+      have comp : T.val ≤ Z.val ∨ Z.val ≤ T.val := by
+        rcases chain Z.property T.property he with ht | ht
+        · exact Or.inl ht
+        · exact Or.inr ht
+      rcases comp with ht | ht
+      · exact (T.val.mem_or_inv_mem x).resolve_left fun h ↦ hZ (ht h)
+      · exact ht hz
+    let U := ValuationSubring.ofSubring B total
+    have below (Z) (hZ : Z ∈ c) : U ≤ Z :=
+      iInf_le (fun T : c ↦ T.val.toSubring) ⟨Z, hZ⟩
+    refine ⟨U, ⟨fun a ↦ ?_, fun a ha ↦ ?_⟩, below⟩
+    · change f a ∈ B
+      exact Subring.mem_iInf.mpr fun Z ↦ (hc Z.property).1 a
+    · exact nonunits_le_nonunits.mpr (below Y hY) ((hc hY).2 a ha)
 
-theorem fst_ne_zero (hΓ : IsGraph Γ) {x : L} {a : Ω} (h : (x, a) ∈ Γ) (ha : a ≠ 0) : x ≠ 0 := by
-  rintro rfl; exact ha (hΓ a h)
+private theorem minimal_residue_integral (V : ValuationSubring L)
+    (h : Minimal (dominates f) V) (j : R →+* V) [IsLocalHom j]
+    (hj : V.subtype.comp j = f) :
+    let : Algebra (ResidueField R) (ResidueField V) := (ResidueField.map j).toAlgebra
+    Algebra.IsIntegral (ResidueField R) (ResidueField V) := by
+  intro alg
+  let g := algebraMap (ResidueField R) (ResidueField V)
+  let : Algebra (ResidueField R) g.range := g.rangeRestrict.toAlgebra
+  have : IsScalarTower (ResidueField R) g.range (ResidueField V) :=
+    IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have : Algebra.IsIntegral (ResidueField R) g.range :=
+    ⟨g.rangeRestrict.isIntegral_of_surjective g.rangeRestrict_surjective⟩
+  refine ⟨fun x ↦ isIntegral_trans x (show IsIntegral g.range x from ?_)⟩
+  apply g.range.isIntegral_of_mem_all_valuationSubrings
+  intro W hw
+  obtain ⟨U, hu, mem⟩ := refine_residue V W
+  have du : dominates f U := by
+    refine ⟨fun a ↦ ?_, fun a ha ↦ nonunits_le_nonunits.mpr hu (h.prop.2 a ha)⟩
+    rw [← hj, RingHom.comp_apply]
+    exact (mem (j a)).mpr (hw ⟨residue R a, ResidueField.map_residue j a⟩)
+  obtain ⟨a, rfl⟩ := residue_surjective x
+  have back : V ≤ U := h.2 du hu
+  exact (mem a).mp (back a.property)
 
-/-- The domain of a relation, obtained by projecting its subring onto the first factor. -/
-def dom (Γ : Subring (L × Ω)) : Subring L := Γ.map (RingHom.fst L Ω)
+end
 
-theorem mem_dom {x : L} : x ∈ dom Γ ↔ ∃ a, (x, a) ∈ Γ := by
-  simp only [dom, Subring.mem_map, RingHom.coe_fst, Prod.exists, exists_and_right, exists_eq_right]
-
-/-- A selected second coordinate of the relation, with value zero outside its domain. -/
-noncomputable def fn (Γ : Subring (L × Ω)) (x : L) : Ω :=
-  open Classical in if h : ∃ a, (x, a) ∈ Γ then Classical.choose h else 0
-
-theorem fn_spec (hΓ : IsGraph Γ) {x : L} {a : Ω} (h : (x, a) ∈ Γ) : fn Γ x = a := by
-  unfold fn
-  rw [dite_eq_left ⟨a, h⟩]
-  exact hΓ.snd_eq (Classical.choose_spec (⟨a, h⟩ : ∃ a, (x, a) ∈ Γ)) h
-
-theorem mem_of_mem_dom {x : L} (hx : x ∈ dom Γ) : (x, fn Γ x) ∈ Γ := by
-  obtain ⟨a, ha⟩ := mem_dom.mp hx
-  unfold fn
-  rw [dite_eq_left ⟨a, ha⟩]
-  exact Classical.choose_spec (⟨a, ha⟩ : ∃ a, (x, a) ∈ Γ)
-
-/-- The ring homomorphism determined by a subring satisfying the graph condition. -/
-noncomputable def hom (hΓ : IsGraph Γ) : dom Γ →+* Ω where
-  toFun x := fn Γ x
-  map_one' := hΓ.fn_spec Γ.one_mem
-  map_mul' x y := hΓ.fn_spec (by simpa using Γ.mul_mem (mem_of_mem_dom x.2) (mem_of_mem_dom y.2))
-  map_zero' := hΓ.fn_spec Γ.zero_mem
-  map_add' x y := hΓ.fn_spec (by simpa using Γ.add_mem (mem_of_mem_dom x.2) (mem_of_mem_dom y.2))
-
-theorem hom_apply (hΓ : IsGraph Γ) (x : dom Γ) : hΓ.hom x = fn Γ x := rfl
-
-theorem hom_eq_of_mem (hΓ : IsGraph Γ) {x : L} {a : Ω} (h : (x, a) ∈ Γ) :
-    hΓ.hom ⟨x, mem_dom.mpr ⟨a, h⟩⟩ = a := hΓ.fn_spec h
-
-end IsGraph
-
-/-- The graph subring of a ring homomorphism defined on a subring of the source field. -/
-def graph (R : Subring L) (φ : R →+* Ω) : Subring (L × Ω) :=
-  ((R.subtype).prod (φ)).range.copy {p | ∃ h : p.1 ∈ R, φ ⟨p.1, h⟩ = p.2} (by
-    ext ⟨x, a⟩
-    simp only [Set.mem_ofPred_eq, RingHom.coe_range, Set.mem_range, RingHom.prod_apply,
-      Prod.mk.injEq,
-      Subring.coe_subtype]
-    constructor
-    · rintro ⟨h, ha⟩; exact ⟨⟨x, h⟩, rfl, ha⟩
-    · rintro ⟨⟨y, hy⟩, rfl, rfl⟩; exact ⟨hy, rfl⟩)
-
-theorem mem_graph {R : Subring L} {φ : R →+* Ω} {p : L × Ω} :
-    p ∈ graph R φ ↔ ∃ h : p.1 ∈ R, φ ⟨p.1, h⟩ = p.2 := Iff.rfl
-
-theorem isGraph_graph (R : Subring L) (φ : R →+* Ω) : IsGraph (graph R φ) := by
-  rintro a ⟨h, ha⟩
-  have h0 : (⟨(((0 : L), a) : L × Ω).1, h⟩ : R) = 0 := Subtype.ext rfl
-  rw [h0, map_zero] at ha
-  exact ha.symm
-
-end ChevalleyHom
-
-namespace ChevalleyHom
-
-variable {L Ω : Type*} [Field L] [Field Ω]
-
-/-- The graph subrings containing the initial relation. -/
-def Above (Γ₀ : Subring (L × Ω)) : Set (Subring (L × Ω)) := {Γ | Γ₀ ≤ Γ ∧ IsGraph Γ}
-
-theorem exists_maximal (Γ₀ : Subring (L × Ω)) (h₀ : IsGraph Γ₀) :
-    ∃ Γ, Γ₀ ≤ Γ ∧ Maximal (· ∈ Above Γ₀) Γ := by
-  refine zorn_le_nonempty₀ (Above Γ₀) (fun c hc hchain y hy => ?_) Γ₀ ⟨le_rfl, h₀⟩
-  have : Nonempty c := ⟨⟨y, hy⟩⟩
-  have hdir : Directed (· ≤ ·) (fun Γ : c => (Γ : Subring (L × Ω))) :=
-    hchain.directedOn.directed_val
-  refine ⟨⨆ Γ : c, (Γ : Subring (L × Ω)), ⟨?_, ?_⟩, fun z hz => le_iSup (fun Γ : c => (Γ : Subring
-    (L × Ω))) ⟨z, hz⟩⟩
-  · exact (hc hy).1.trans (le_iSup (fun Γ : c => (Γ : Subring (L × Ω))) ⟨y, hy⟩)
-  · intro a ha
-    obtain ⟨Γ, hΓ⟩ := (Subring.mem_iSup_of_directed hdir).mp ha
-    exact (hc Γ.2).2 a hΓ
-
-section Maximal
-
-variable {Γ₀ Γ : Subring (L × Ω)} (hmax : Maximal (· ∈ Above Γ₀) Γ)
-include hmax
-
-theorem isGraph_of_maximal : IsGraph Γ := hmax.prop.2
-
-theorem le_of_maximal : Γ₀ ≤ Γ := hmax.prop.1
-
-theorem eq_of_le (Γ' : Subring (L × Ω)) (hΓ' : IsGraph Γ') (hle : Γ ≤ Γ') : Γ' = Γ :=
-  (hmax.eq_of_ge ⟨hmax.prop.1.trans hle, hΓ'⟩ hle)
-
-theorem inv_mem {x : L} {a : Ω} (h : (x, a) ∈ Γ) (ha : a ≠ 0) : (x⁻¹, a⁻¹) ∈ Γ := by
-  have hΓ := isGraph_of_maximal hmax
-  let Γ' : Subring (L × Ω) :=
-    { carrier := {q | ∃ p ∈ Γ, ∃ s ∈ Γ, s.2 ≠ 0 ∧ q = (p.1 / s.1, p.2 / s.2)}
-      mul_mem' := by
-        rintro _ _ ⟨p, hp, s, hs, hs0, rfl⟩ ⟨p', hp', s', hs', hs0', rfl⟩
-        refine ⟨p * p', Γ.mul_mem hp hp', s * s', Γ.mul_mem hs hs', mul_ne_zero hs0 hs0', ?_⟩
-        ext <;> simp [div_mul_div_comm]
-      one_mem' := ⟨1, Γ.one_mem, 1, Γ.one_mem, one_ne_zero, by ext <;> exact (one_div_one).symm⟩
-      add_mem' := by
-        rintro _ _ ⟨p, hp, s, hs, hs0, rfl⟩ ⟨p', hp', s', hs', hs0', rfl⟩
-        have hs1 : s.1 ≠ 0 := hΓ.fst_ne_zero (by simpa using hs) hs0
-        have hs1' : s'.1 ≠ 0 := hΓ.fst_ne_zero (by simpa using hs') hs0'
-        refine ⟨p * s' + p' * s, Γ.add_mem (Γ.mul_mem hp hs') (Γ.mul_mem hp' hs), s * s',
-          Γ.mul_mem hs hs', mul_ne_zero hs0 hs0', ?_⟩
-        ext
-        · simp only [Prod.fst_add, Prod.fst_mul]; rw [div_add_div _ _ hs1 hs1']; ring
-        · simp only [Prod.snd_add, Prod.snd_mul]; rw [div_add_div _ _ hs0 hs0']; ring
-      zero_mem' := ⟨0, Γ.zero_mem, 1, Γ.one_mem, one_ne_zero,
-        by ext <;> exact (zero_div (1 : _)).symm⟩
-      neg_mem' := by
-        rintro _ ⟨p, hp, s, hs, hs0, rfl⟩
-        exact ⟨-p, Γ.neg_mem hp, s, hs, hs0, by ext <;> simp [neg_div]⟩ }
-  have hle : Γ ≤ Γ' := fun p hp =>
-    ⟨p, hp, 1, Γ.one_mem, one_ne_zero, by simp only [Prod.fst_one, Prod.snd_one, div_one]⟩
-  have hΓ' : IsGraph Γ' := by
-    rintro b ⟨p, hp, s, hs, hs0, hq⟩
-    simp only [Prod.mk.injEq] at hq
-    obtain ⟨h1, h2⟩ := hq
-    have hs1 : s.1 ≠ 0 := hΓ.fst_ne_zero (by simpa using hs) hs0
-    have hp1 : p.1 = 0 := by
-      rcases div_eq_zero_iff.mp h1.symm with h | h
-      · exact h
-      · exact absurd h hs1
-    have hp2 : p.2 = 0 := hΓ p.2 (by rwa [← hp1])
-    rw [h2, hp2, zero_div]
-  have heq := eq_of_le hmax Γ' hΓ' hle
-  have : (x⁻¹, a⁻¹) ∈ Γ' := ⟨1, Γ.one_mem, (x, a), h, ha, by ext <;> exact (one_div _).symm⟩
-  rwa [heq] at this
-
-theorem isUnit_iff {x : IsGraph.dom Γ} : IsUnit x ↔ (isGraph_of_maximal hmax).hom x ≠ 0 := by
-  have hΓ := isGraph_of_maximal hmax
-  constructor
-  · intro hu h0
-    have := hu.map hΓ.hom
-    rw [h0] at this
-    exact not_isUnit_zero this
-  · intro hne
-    have hmem : ((x : L), IsGraph.fn Γ x) ∈ Γ := IsGraph.mem_of_mem_dom x.2
-    have hinv := inv_mem hmax hmem hne
-    have hx0 : (x : L) ≠ 0 := hΓ.fst_ne_zero hmem hne
-    refine ⟨⟨x, ⟨(x : L)⁻¹, IsGraph.mem_dom.mpr ⟨_, hinv⟩⟩, ?_, ?_⟩, rfl⟩
-    · exact Subtype.ext (mul_inv_cancel₀ hx0)
-    · exact Subtype.ext (inv_mul_cancel₀ hx0)
-
-theorem isLocalRing : IsLocalRing (IsGraph.dom Γ) := by
-  have hΓ := isGraph_of_maximal hmax
-  have : Nontrivial (IsGraph.dom Γ) := inferInstance
-  refine IsLocalRing.of_nonunits_add fun a b ha hb => ?_
-  rw [mem_nonunits_iff, isUnit_iff hmax, not_not] at ha hb ⊢
-  rw [map_add, ha, hb, add_zero]
-
-theorem mem_maximalIdeal_iff (x : IsGraph.dom Γ) :
-    let : IsLocalRing (IsGraph.dom Γ) := isLocalRing hmax
-    x ∈ IsLocalRing.maximalIdeal (IsGraph.dom Γ) ↔ (isGraph_of_maximal hmax).hom x = 0 := by
-  intro localRing
-  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, isUnit_iff hmax, not_not]
-
-end Maximal
-
-end ChevalleyHom
-
-namespace ChevalleyHom
-
-variable {L Ω : Type*} [Field L] [Field Ω]
-
-section Extend
-
-variable {Γ₀ Γ : Subring (L × Ω)} (hmax : Maximal (· ∈ Above Γ₀) Γ)
-include hmax
-
-open IsGraph Polynomial in
-theorem mem_dom_of_hom [IsAlgClosed Ω] (z : L) {F : Type*} [Field F]
-    (θ : Polynomial (dom Γ) →+* F)
-    (hθm : haveI := isLocalRing hmax; ∀ b ∈ IsLocalRing.maximalIdeal (dom Γ), θ (C b) = 0)
-    (hθz : ∀ p : Polynomial (dom Γ), aeval z p = 0 → θ p = 0) :
-    z ∈ dom Γ := by
-  classical
-  have := isLocalRing hmax
-  have hΓ := isGraph_of_maximal hmax
-  let B := dom Γ
-  let m := IsLocalRing.maximalIdeal B
-  let k := B ⧸ m
-  let : Field k := Ideal.Quotient.field m
-  let π : Polynomial B →+* Polynomial k := mapRingHom (Ideal.Quotient.mk m)
-  have hπ : Function.Surjective π := map_surjective _ Ideal.Quotient.mk_surjective
-  let ev : Polynomial B →+* L := (aeval z : Polynomial B →ₐ[B] L).toRingHom
-  let K₀ : Ideal (Polynomial B) := RingHom.ker ev
-  let Jk : Ideal (Polynomial k) := K₀.map π
-  have hθker : ∀ q, π q = 0 → θ q = 0 := by
-    intro q hq
-    have hq' : q ∈ RingHom.ker π := hq
-    rw [ker_mapRingHom, Ideal.mk_ker] at hq'
-    have hle : Ideal.map (C : B →+* Polynomial B) m ≤ RingHom.ker θ :=
-      Ideal.map_le_iff_le_comap.mpr fun b hb => Ideal.mem_comap.mpr (RingHom.mem_ker.mpr (hθm b hb))
-    exact hle hq'
-  have hJk : Jk ≠ ⊤ := by
-    intro htop
-    have h1 : (1 : Polynomial k) ∈ Jk := htop ▸ Submodule.mem_top
-    obtain ⟨q, hq, hq1⟩ := (Ideal.mem_map_iff_of_surjective π hπ).mp h1
-    have hq0 : θ q = 0 := hθz q hq
-    have h1q : θ (1 - q) = 0 := hθker _ (by rw [map_sub, map_one, hq1, sub_self])
-    rw [map_sub, map_one, hq0, sub_zero] at h1q
-    exact one_ne_zero h1q
-  obtain ⟨h, hh⟩ := (IsPrincipalIdealRing.principal Jk).principal
-  have hhu : ¬ IsUnit h := fun hu => hJk (by
-    rw [hh, Ideal.submodule_span_eq, Ideal.span_singleton_eq_top]
-    exact hu)
-  have hker : ∀ b ∈ m, hΓ.hom b = 0 := fun b hb => (mem_maximalIdeal_iff hmax b).mp hb
-  let ι : k →+* Ω := Ideal.Quotient.lift m hΓ.hom hker
-  obtain ⟨ω, hω⟩ : ∃ ω : Ω, (h.map ι).eval ω = 0 := by
-    by_cases h0 : h = 0
-    · exact ⟨0, by rw [h0, Polynomial.map_zero, Polynomial.eval_zero]⟩
-    · have hdeg : (h.map ι).degree ≠ 0 := by
-        rw [degree_map]
-        exact fun hd => hhu (isUnit_iff_degree_eq_zero.mpr hd)
-      obtain ⟨ω, hω⟩ := IsAlgClosed.exists_root (h.map ι) hdeg
-      exact ⟨ω, hω⟩
-  let G : Polynomial B →+* Ω := eval₂RingHom (ι.comp (Ideal.Quotient.mk m)) ω
-  have hG : ∀ q ∈ K₀, G q = 0 := by
-    intro q hq
-    have hπq : π q ∈ Jk := Ideal.mem_map_of_mem π hq
-    rw [hh, Ideal.submodule_span_eq, Ideal.mem_span_singleton] at hπq
-    obtain ⟨r, hr⟩ := hπq
-    have : G q = (π q).eval₂ ι ω := by
-      simp only [G, π, coe_eval₂RingHom, coe_mapRingHom, eval₂_map]
-    rw [this, hr, eval₂_mul, ← eval_map, hω, zero_mul]
-  let S : Subring L := ev.range
-  let e := RingHom.quotientKerEquivRange ev
-  let g' : S →+* Ω := (Ideal.Quotient.lift K₀ G hG).comp e.symm.toRingHom
-  have hg' : ∀ q : Polynomial B, g' ⟨ev q, ⟨q, rfl⟩⟩ = G q := by
-    intro q
-    have he : e (Ideal.Quotient.mk K₀ q) = ⟨ev q, ⟨q, rfl⟩⟩ := rfl
-    change (Ideal.Quotient.lift K₀ G hG) (e.symm ⟨ev q, ⟨q, rfl⟩⟩) = G q
-    rw [← he, RingEquiv.symm_apply_apply, Ideal.Quotient.lift_mk]
-  let Γ' : Subring (L × Ω) := (S.subtype.prod g').range
-  have hΓ' : IsGraph Γ' := by
-    rintro a ⟨s, hs⟩
-    simp only [RingHom.prod_apply, Prod.mk.injEq, Subring.coe_subtype] at hs
-    obtain ⟨hs1, hs2⟩ := hs
-    have : s = 0 := Subtype.ext hs1
-    rw [← hs2, this, map_zero]
-  have evC : ∀ b : B, ev (C b) = (b : L) := fun b => by
-    change aeval z (C b) = (b : L)
-    rw [aeval_C]
-    rfl
-  have hle : Γ ≤ Γ' := by
-    rintro ⟨x, a⟩ hxa
-    have hx : x ∈ B := mem_dom.mpr ⟨a, hxa⟩
-    have hmemS : x ∈ S := ⟨C ⟨x, hx⟩, evC ⟨x, hx⟩⟩
-    refine ⟨⟨x, hmemS⟩, ?_⟩
-    simp only [RingHom.prod_apply, Prod.mk.injEq, Subring.coe_subtype, true_and]
-    have h1 : g' ⟨x, hmemS⟩ = G (C ⟨x, hx⟩) := by
-      have h2 := hg' (C ⟨x, hx⟩)
-      have h3 : (⟨ev (C ⟨x, hx⟩), ⟨C ⟨x, hx⟩, rfl⟩⟩ : S) = ⟨x, hmemS⟩ := Subtype.ext (evC ⟨x, hx⟩)
-      rw [h3] at h2
-      exact h2
-    rw [h1]
-    simp only [G, coe_eval₂RingHom, eval₂_C, RingHom.comp_apply]
-    change ι (Ideal.Quotient.mk m ⟨x, hx⟩) = a
-    rw [Ideal.Quotient.lift_mk]
-    exact hΓ.hom_eq_of_mem hxa
-  have heq := eq_of_le hmax Γ' hΓ' hle
-  have evX : ev X = z := by change aeval z (X : Polynomial B) = z; exact aeval_X z
-  have hz : ((z, g' ⟨z, ⟨X, evX⟩⟩) : L × Ω) ∈ Γ' := ⟨⟨z, ⟨X, evX⟩⟩, rfl⟩
-  rw [heq] at hz
-  exact mem_dom.mpr ⟨_, hz⟩
-
-end Extend
-
-open IsGraph Polynomial in
-theorem main [IsAlgClosed Ω] (R : Subring L) (φ : R →+* Ω) :
-    ∃ (O : ValuationSubring L) (h : R ≤ O.toSubring) (ψ : O →+* Ω),
-      ψ.comp (Subring.inclusion h) = φ ∧ RingHom.ker ψ = IsLocalRing.maximalIdeal O := by
-  classical
-  obtain ⟨Γ, -, hmax⟩ := exists_maximal (graph R φ) (isGraph_graph R φ)
-  have hΓ := isGraph_of_maximal hmax
-  have := isLocalRing hmax
-  let B := dom Γ
-  obtain ⟨V, hV⟩ := LocalSubring.exists_le_valuationSubring (LocalSubring.mk B : LocalSubring L)
-  obtain ⟨hBV, hloc⟩ := LocalSubring.le_def.mp hV
-  have key : ∀ z : L, z ∈ V → z ∈ B := by
-    intro z hz
-    let incl : B →+* V := Subring.inclusion hBV
-    have : IsLocalHom incl := hloc
-    let θ : Polynomial B →+* IsLocalRing.ResidueField V :=
-      (IsLocalRing.residue V).comp (eval₂RingHom incl ⟨z, hz⟩)
-    refine mem_dom_of_hom hmax z θ (fun b hb => ?_) (fun p hp => ?_)
-    · simp only [θ, RingHom.comp_apply, coe_eval₂RingHom, eval₂_C, IsLocalRing.residue_eq_zero_iff]
-      rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff] at hb ⊢
-      exact fun hu => hb (IsUnit.of_map incl _ hu)
-    · simp only [θ, RingHom.comp_apply, coe_eval₂RingHom]
-      have hval : (V.subtype) (eval₂ incl ⟨z, hz⟩ p) = aeval z p := by
-        rw [hom_eval₂]
-        rfl
-      have : eval₂ incl ⟨z, hz⟩ p = 0 := by
-        apply Subtype.val_injective
-        change (V.subtype) (eval₂ incl ⟨z, hz⟩ p) = ((0 : V) : L)
-        rw [hval, hp]
-        rfl
-      rw [this, map_zero]
-  have hval : ∀ z : L, z ∈ B ∨ z⁻¹ ∈ B := fun z =>
-    (V.mem_or_inv_mem z).imp (key z) (key z⁻¹)
-  let O : ValuationSubring L := { toSubring := B, mem_or_inv_mem' := hval }
-  have hR : R ≤ O.toSubring := fun r hr => mem_dom.mpr ⟨φ ⟨r, hr⟩, mem_graph.mpr ⟨hr, rfl⟩ |>
-    le_of_maximal hmax⟩
-  refine ⟨O, hR, hΓ.hom, ?_, ?_⟩
-  · ext r
-    exact hΓ.hom_eq_of_mem (le_of_maximal hmax (mem_graph.mpr ⟨r.2, rfl⟩))
-  · ext x
-    rw [RingHom.mem_ker]
-    exact (mem_maximalIdeal_iff hmax x).symm
-
-end ChevalleyHom
-
-theorem _root_.ValuationSubring.exists_ringHom_extend_of_isAlgClosed
+theorem exists_ringHom_extend_of_isAlgClosed
     {L Ω : Type*} [Field L] [Field Ω] [IsAlgClosed Ω] (R : Subring L) (φ : R →+* Ω) :
     ∃ (O : ValuationSubring L) (h : R ≤ O.toSubring) (ψ : O →+* Ω),
-      ψ.comp (Subring.inclusion h) = φ ∧ RingHom.ker ψ = IsLocalRing.maximalIdeal O :=
-  ChevalleyHom.main R φ
-end AlgebraicCurves.Valuations.Proofs.ValuationSubring_exists_ringHom_extend_of_isAlgClosed
-end ProofImplementation
+      ψ.comp (Subring.inclusion h) = φ ∧ RingHom.ker ψ = IsLocalRing.maximalIdeal O := by
+  let P := RingHom.ker φ
+  have : P.IsPrime := RingHom.ker_isPrime φ
+  let B := Localization.AtPrime P
+  have hf (s : P.primeCompl) : IsUnit (R.subtype s) := by
+    apply isUnit_iff_ne_zero.mpr
+    exact fun h ↦ s.property (show (s : R) ∈ P from
+      (Subtype.ext h : (s : R) = 0).symm ▸ P.zero_mem)
+  have hg (s : P.primeCompl) : IsUnit (φ s) :=
+    isUnit_iff_ne_zero.mpr fun h ↦ s.property (RingHom.mem_ker.mpr h)
+  let f : B →+* L := IsLocalization.lift hf
+  let g : B →+* Ω := IsLocalization.lift hg
+  have : IsLocalHom g := by
+    refine ⟨fun b hb ↦ ?_⟩
+    obtain ⟨⟨a, t⟩, he⟩ := IsLocalization.surj P.primeCompl b
+    change b * algebraMap R B t = algebraMap R B a at he
+    have ha : IsUnit (φ a) := by
+      have h := (hb.mul ((IsLocalization.map_units B t).map g))
+      rw [← map_mul, he,
+        show g (algebraMap R B a) = φ a from IsLocalization.lift_eq (S := B) hg a] at h
+      exact h
+    have hu : a ∈ P.primeCompl := fun h ↦ ha.ne_zero (RingHom.mem_ker.mp h)
+    apply isUnit_of_mul_isUnit_left (y := algebraMap R B t)
+    rw [he]
+    exact IsLocalization.map_units B (⟨a, hu⟩ : P.primeCompl)
+  obtain ⟨V, hV⟩ := minimal_over f
+  let j : B →+* V := f.codRestrict V hV.prop.1
+  have : IsLocalHom j := by
+    refine ⟨fun b hb ↦ notMem_maximalIdeal.mp fun h ↦ ?_⟩
+    exact (mem_maximalIdeal (j b)).mp ((V.coe_mem_nonunits_iff (a := j b)).mp (hV.prop.2 b h)) hb
+  let : Algebra (ResidueField B) (ResidueField V) := (ResidueField.map j).toAlgebra
+  let : Algebra (ResidueField B) Ω := (ResidueField.lift g).toAlgebra
+  have : Algebra.IsIntegral (ResidueField B) (ResidueField V) :=
+    minimal_residue_integral f V hV j rfl
+  let e : ResidueField V →ₐ[ResidueField B] Ω := IsAlgClosed.lift
+  have hr (r : R) : (j (algebraMap R B r) : L) = (r : L) := IsLocalization.lift_eq (S := B) hf r
+  have hle : R ≤ V.toSubring := fun x hx ↦
+    (show (j (algebraMap R B ⟨x, hx⟩) : L) = x from hr ⟨x, hx⟩) ▸
+      (j (algebraMap R B ⟨x, hx⟩)).property
+  refine ⟨V, hle, e.toRingHom.comp (residue V), ?_, ?_⟩
+  · apply RingHom.ext
+    intro a
+    have h : (Subring.inclusion hle a : V) = j (algebraMap R B a) := Subtype.ext (hr a).symm
+    change e (residue V (Subring.inclusion hle a)) = φ a
+    rw [h, ← ResidueField.map_residue j]
+    exact (e.commutes (residue B (algebraMap R B a))).trans
+      ((ResidueField.lift_residue_apply g _).trans (IsLocalization.lift_eq (S := B) hg a))
+  · ext x
+    rw [RingHom.mem_ker, RingHom.comp_apply, map_eq_zero_iff _ e.injective,
+      residue_eq_zero_iff]
+
+end ValuationSubring

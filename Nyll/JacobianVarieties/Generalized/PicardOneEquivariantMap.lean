@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -98,8 +97,8 @@ theorem picardOneMap_scalarExtension_equivariant
     let F := Over.pullback (SmoothProperCurve.specMap K L)
     let cL := SmoothProperCurve.baseChange K c L
     let DL := D.changeBaseOfIdentity (SmoothProperCurve.specMap K L)
-    let _ : ModObj (F.obj H.X) (F.obj Q) := F.modObjObj H.X Q
-    let _ : ModObj (F.mapCommGrp.obj H).X (F.obj Q) := F.modObjObj H.X Q
+    let _ : ModObj (F.obj H.X) (F.obj Q) := F.mapModObj H.X Q
+    let _ : ModObj (F.mapCommGrp.obj H).X (F.obj Q) := F.mapModObj H.X Q
     let eG : F.mapCommGrp.obj (groupScheme c D) ≅ groupScheme cL DL :=
       groupActualScalarExtensionIso c D L
     let eP : F.obj (picardOne c D) ≅ picardOne cL DL :=
@@ -111,7 +110,7 @@ theorem picardOneMap_scalarExtension_equivariant
           (x ≫ (eP.inv ≫ F.map f)) := by
   intro F cL DL targetAction targetBundledAction eG eP T a x
   let _ : ModObj (F.obj (groupScheme c D).X) (F.obj (picardOne c D)) :=
-    F.modObjObj (groupScheme c D).X (picardOne c D)
+    F.mapModObj (groupScheme c D).X (picardOne c D)
   have h := F.map_modObj_equivariant φ.hom.hom.hom f hf T
     (a ≫ eG.inv.hom.hom.hom) (x ≫ eP.inv)
   rw [← Category.assoc, picardOneScalarExtensionIso_inv_smul]
@@ -131,8 +130,8 @@ theorem picardOneEquivariantMap_scalarExtension
     let F := Over.pullback (SmoothProperCurve.specMap K L)
     let cL := SmoothProperCurve.baseChange K c L
     let DL := D.changeBaseOfIdentity (SmoothProperCurve.specMap K L)
-    let _ : ModObj (F.obj H.X) (F.obj Q) := F.modObjObj H.X Q
-    let _ : ModObj (F.mapCommGrp.obj H).X (F.obj Q) := F.modObjObj H.X Q
+    let _ : ModObj (F.obj H.X) (F.obj Q) := F.mapModObj H.X Q
+    let _ : ModObj (F.mapCommGrp.obj H).X (F.obj Q) := F.mapModObj H.X Q
     let eG : F.mapCommGrp.obj (groupScheme c D) ≅ groupScheme cL DL :=
       groupActualScalarExtensionIso c D L
     let eP : F.obj (picardOne c D) ≅ picardOne cL DL :=

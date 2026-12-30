@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_ValuationSubring_exists_padicInt_forall_apply_eq_pow_appr_mul_of_pow_eq_of_residue_eq.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -19,59 +13,40 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 
+import Nyll.ValuedFieldTheory.Valuation.PrincipalUnitTorsion
+import Nyll.ValuedFieldTheory.LocalField.Padic.ResidueInverseLimit
+
 /-!
-# Valuation Subring exists padic Int forall apply eq pow appr mul of pow eq of residue eq
+# Translation on a tower of radicals
+
+On a single fibre, fixing the cyclic generator makes the action a translation.
+The translations define an element of the inverse limit of finite residue rings.
 -/
 
 @[expose] public section
 
-section ProofImplementation
+namespace ValuationSubring
 
-namespace AlgebraicCurves.Valuations.Proofs
-namespace ValuationSubring_exists_padicInt_forall_apply_eq_pow_appr_mul_of_pow_eq_of_residue_eq
+open IsLocalRing LocalFieldTheory.PadicResidues
 
-namespace TameExpAux
-
-open IsLocalRing Polynomial
-
-variable {L : Type} [Field L] (A : ValuationSubring L)
-
-theorem mem_of_pow_eq_one {ω : L} {n : ℕ} (hn : n ≠ 0) (h : ω ^ n = 1) : ω ∈ A := by
-  rcases A.mem_or_inv_mem ω with h1 | h1
-  · exact h1
-  · have hω0 : ω ≠ 0 := by
-      rintro rfl
-      rw [zero_pow hn] at h
-      exact zero_ne_one h
-    have h2 : ω * ω ^ (n - 1) = 1 := by
-      rw [← pow_succ', Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hn), h]
-    have key : ω = (ω ^ (n - 1))⁻¹ := eq_inv_of_mul_eq_one_left h2
-    rw [key, ← inv_pow]
-    exact pow_mem h1 _
-
-theorem eq_one_of_pow_eq_one_of_residue_eq_one {n : ℕ} (hn : ((n : ℕ) : ResidueField A) ≠ 0)
-    {η : L} (hη : η ^ n = 1) (hηA : η ∈ A) (hres : residue A ⟨η, hηA⟩ = 1) : η = 1 := by
-  by_contra hne
-  have hsum : (∑ i ∈ Finset.range n, (⟨η, hηA⟩ : A) ^ i) = 0 := by
-    have h1 : ((⟨η, hηA⟩ : A) - 1) * ∑ i ∈ Finset.range n, (⟨η, hηA⟩ : A) ^ i = 0 := by
-      rw [mul_geom_sum, sub_eq_zero]
-      exact Subtype.ext (by simpa using hη)
-    refine (mul_eq_zero.mp h1).resolve_left ?_
+private theorem fibre_translation {L : Type*} [Field L] {n : ℕ} [NeZero n] {z x : L}
+    (hz : IsPrimitiveRoot z n) (hx : x ^ n ≠ 0)
+    (σ : L ≃+* L) (hs : σ z = z) (hfix : σ (x ^ n) = x ^ n) :
+    ∃ i : ℕ, i < n ∧ ∀ y : L, y ^ n = x ^ n → σ y = z ^ i * y := by
+  have hratio (a : L) (ha : a ^ n = x ^ n) : ∃ j : ℕ, j < n ∧ z ^ j = a / x :=
+    hz.eq_pow_of_pow_eq_one (by rw [div_pow, ha, div_self hx])
+  obtain ⟨i, hi, hix⟩ := hratio (σ x) ((map_pow σ x n).symm.trans hfix)
+  refine ⟨i, hi, fun y hy ↦ ?_⟩
+  obtain ⟨j, _, hj⟩ := hratio y hy
+  have hx0 : x ≠ 0 := by
     intro h
-    apply hne
-    have h' := congrArg Subtype.val (sub_eq_zero.mp h)
-    simpa using h'
-  have h2 := congrArg (residue A) hsum
-  rw [map_sum, map_zero] at h2
-  simp only [map_pow, hres, one_pow, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one]
-    at h2
-  exact hn h2
+    have hn : n ≠ 0 := (lt_of_le_of_lt (Nat.zero_le i) hi).ne'
+    exact hx (by rw [h, zero_pow hn])
+  rw [← (eq_div_iff hx0).mp hj, map_mul, map_pow, hs, ← (eq_div_iff hx0).mp hix,
+    mul_left_comm]
 
-end TameExpAux
-
-open TameExpAux IsLocalRing Polynomial in
-theorem _root_.ValuationSubring.exists_padicInt_forall_apply_eq_pow_appr_mul_of_pow_eq_of_residue_eq
-    {L : Type} [Field L] [IsAlgClosed L] (A : ValuationSubring L)
+theorem exists_padicInt_forall_apply_eq_pow_appr_mul_of_pow_eq_of_residue_eq
+    {L : Type*} [Field L] [IsAlgClosed L] (A : ValuationSubring L)
     (ℓ : ℕ) [Fact ℓ.Prime] (hℓ : IsUnit ((ℓ : ℕ) : IsLocalRing.ResidueField A))
     (ζ : ℕ → L) (hζ : ∀ k, IsPrimitiveRoot (ζ k) (ℓ ^ k)) (hζc : ∀ k, ζ (k + 1) ^ ℓ = ζ k)
     (π : L) (hπ0 : π ≠ 0)
@@ -80,125 +55,62 @@ theorem _root_.ValuationSubring.exists_padicInt_forall_apply_eq_pow_appr_mul_of_
       IsLocalRing.residue A a) :
     ∃ t : ℤ_[ℓ], (∀ (k : ℕ) (r : L), r ^ (ℓ ^ k) = π → σ r = ζ k ^ (t.appr k) * r) ∧
       (IsUnit t ↔ ∃ r : L, r ^ ℓ = π ∧ σ r ≠ r) := by
-  classical
-  have hℓp : ℓ.Prime := Fact.out
-  have hℓ0 : ((ℓ : ℕ) : ResidueField A) ≠ 0 := hℓ.ne_zero
-  have hℓk0 : ∀ k : ℕ, ((ℓ ^ k : ℕ) : ResidueField A) ≠ 0 := fun k => by
-    rw [Nat.cast_pow]; exact pow_ne_zero k hℓ0
-  have hpk : ∀ k : ℕ, ℓ ^ k ≠ 0 := fun k => pow_ne_zero k hℓp.ne_zero
-  have hfix : ∀ (k : ℕ) (ω : L), ω ^ (ℓ ^ k) = 1 → σ ω = ω := by
-    intro k ω hω
-    have hω0 : ω ≠ 0 := by
-      rintro rfl; rw [zero_pow (hpk k)] at hω; exact zero_ne_one hω
-    have hωA : ω ∈ A := mem_of_pow_eq_one A (hpk k) hω
-    have hσω : (σ ω) ^ (ℓ ^ k) = 1 := by rw [← map_pow, hω, map_one]
-    have hσωA : σ ω ∈ A := mem_of_pow_eq_one A (hpk k) hσω
-    have hωi : (ω⁻¹) ^ (ℓ ^ k) = 1 := by rw [inv_pow, hω, inv_one]
-    have hωiA : ω⁻¹ ∈ A := mem_of_pow_eq_one A (hpk k) hωi
-    have hη : (σ ω * ω⁻¹) ^ (ℓ ^ k) = 1 := by rw [mul_pow, hσω, hωi, one_mul]
-    have hηA : σ ω * ω⁻¹ ∈ A := mul_mem hσωA hωiA
-    have hres : residue A ⟨σ ω * ω⁻¹, hηA⟩ = 1 := by
-      have e1 : (⟨σ ω * ω⁻¹, hηA⟩ : A) = ⟨σ ω, hσωA⟩ * ⟨ω⁻¹, hωiA⟩ := rfl
-      have e2 : (⟨ω, hωA⟩ : A) * ⟨ω⁻¹, hωiA⟩ = 1 := Subtype.ext (mul_inv_cancel₀ hω0)
-      rw [e1, map_mul, hσres ⟨ω, hωA⟩ hσωA, ← map_mul, e2, map_one]
-    have h1 := eq_one_of_pow_eq_one_of_residue_eq_one A (hℓk0 k) hη hηA hres
-    calc σ ω = σ ω * ω⁻¹ * ω := by rw [mul_assoc, inv_mul_cancel₀ hω0, mul_one]
-      _ = ω := by rw [h1, one_mul]
-  have hroot : ∀ k : ℕ, ∃ r : L, r ^ (ℓ ^ k) = π := fun k =>
-    IsAlgClosed.exists_pow_nat_eq π (Nat.pos_of_ne_zero (hpk k))
-  choose r hr using hroot
-  have hr0 : ∀ k, r k ≠ 0 := fun k h => hπ0 (by rw [← hr k, h, zero_pow (hpk k)])
-  have hu : ∀ k, (σ (r k) * (r k)⁻¹) ^ (ℓ ^ k) = 1 := fun k => by
-    rw [mul_pow, inv_pow, ← map_pow, hr, hσπ, mul_inv_cancel₀ hπ0]
-  have he : ∀ k, ∃ i : ℕ, i < ℓ ^ k ∧ ζ k ^ i = σ (r k) * (r k)⁻¹ := fun k =>
-    (hζ k).eq_pow_of_pow_eq_one (hu k)
-  choose e he_lt he_eq using he
-  have hind : ∀ (k : ℕ) (r' : L), r' ^ (ℓ ^ k) = π → σ r' = ζ k ^ e k * r' := by
-    intro k r' hr'
-    have hω : (r' * (r k)⁻¹) ^ (ℓ ^ k) = 1 := by
-      rw [mul_pow, inv_pow, hr', hr, mul_inv_cancel₀ hπ0]
-    have hσω := hfix k _ hω
-    rw [map_mul, map_inv₀] at hσω
-    have hσr : σ (r k) = ζ k ^ e k * r k := by
-      rw [he_eq, mul_assoc, inv_mul_cancel₀ (hr0 k), mul_one]
-    have hσr0 : σ (r k) ≠ 0 := (map_ne_zero σ).mpr (hr0 k)
-    calc σ r' = σ r' * (σ (r k))⁻¹ * σ (r k) := by rw [mul_assoc, inv_mul_cancel₀ hσr0, mul_one]
-      _ = r' * (r k)⁻¹ * (ζ k ^ e k * r k) := by rw [hσω, hσr]
-      _ = ζ k ^ e k * r' := by
-          rw [mul_comm (ζ k ^ e k) (r k), ← mul_assoc, mul_assoc r', inv_mul_cancel₀ (hr0 k),
-            mul_one,
-            mul_comm]
-  have hstep : ∀ k, (e (k + 1) : ZMod (ℓ ^ k)) = (e k : ZMod (ℓ ^ k)) := by
-    intro k
-    have h1 : ((r (k + 1)) ^ ℓ) ^ (ℓ ^ k) = π := by rw [← pow_mul, ← pow_succ', hr]
-    have h2 := hind k _ h1
-    have h3 := hind (k + 1) _ (hr (k + 1))
-    have h4 : σ ((r (k + 1)) ^ ℓ) = ζ k ^ e (k + 1) * (r (k + 1)) ^ ℓ := by
-      rw [map_pow, h3, mul_pow, ← pow_mul, mul_comm (e (k + 1)) ℓ, pow_mul, hζc]
-    have h5 : ζ k ^ e (k + 1) = ζ k ^ e k := by
-      have hne : (r (k + 1)) ^ ℓ ≠ 0 := pow_ne_zero _ (hr0 _)
-      exact mul_right_cancel₀ hne (h4.symm.trans h2)
-    have hζ0 : ζ k ≠ 0 := (hζ k).ne_zero (hpk k)
-    have h6 : ζ k ^ ((e k : ℤ) - (e (k + 1) : ℤ)) = 1 := by
-      rw [zpow_sub₀ hζ0, zpow_natCast, zpow_natCast, ← h5, div_self (pow_ne_zero _ hζ0)]
-    have h7 := ((hζ k).zpow_eq_one_iff_dvd _).mp h6
-    rw [ZMod.natCast_eq_natCast_iff]
-    exact Nat.modEq_iff_dvd.mpr (by exact_mod_cast h7)
-  have hcompat : ∀ k1 k2 : ℕ, k1 ≤ k2 → (e k2 : ZMod (ℓ ^ k1)) = (e k1 : ZMod (ℓ ^ k1)) := by
-    intro k1 k2 hk
-    induction k2, hk using Nat.le_induction with
-    | base => rfl
-    | succ k2 hk ih =>
-        have h := congrArg (ZMod.castHom (pow_dvd_pow ℓ hk) (ZMod (ℓ ^ k1))) (hstep k2)
-        rw [map_natCast, map_natCast] at h
-        exact h.trans ih
-  let f : ∀ k : ℕ, Polynomial ℤ →+* ZMod (ℓ ^ k) := fun k => (Polynomial.aeval (R := ℤ) (e k : ZMod
-    (ℓ ^ k))).toRingHom
-  have hfX : ∀ k, f k X = (e k : ZMod (ℓ ^ k)) := fun k =>
-    Polynomial.aeval_X (e k : ZMod (ℓ ^ k))
-  have hfC : ∀ k (z : ℤ), f k (C z) = (z : ZMod (ℓ ^ k)) := fun k z =>
-    Polynomial.aeval_C (e k : ZMod (ℓ ^ k)) z
-  have hfc : ∀ (k1 k2 : ℕ) (hk : k1 ≤ k2), (ZMod.castHom (pow_dvd_pow ℓ hk) (ZMod (ℓ ^ k1))).comp
-    (f k2) = f k1 := by
-    intro k1 k2 hk
-    apply Polynomial.ringHom_ext
-    · intro z; rw [RingHom.comp_apply, hfC, hfC, map_intCast]
-    · rw [RingHom.comp_apply, hfX, hfX, map_natCast, hcompat k1 k2 hk]
-  let t : ℤ_[ℓ] := PadicInt.lift hfc X
-  have ht : ∀ k, PadicInt.toZModPow k t = (e k : ZMod (ℓ ^ k)) := fun k => by
-    have := PadicInt.lift_spec hfc k
-    rw [← hfX k, ← this]; rfl
-  have happr : ∀ k, t.appr k = e k := by
-    intro k
-    have h1 : ((t.appr k : ℕ) : ZMod (ℓ ^ k)) = (e k : ZMod (ℓ ^ k)) := by rw [← ht k]; rfl
-    rw [ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt (PadicInt.appr_lt t k), Nat.mod_eq_of_lt
-      (he_lt k)] at h1
-    exact h1
-  refine ⟨t, fun k r' hr' => by rw [happr k]; exact hind k r' hr', ?_⟩
-  have hunit : IsUnit t ↔ PadicInt.toZModPow 1 t ≠ 0 := by
-    rw [← not_iff_not, not_not, ← mem_nonunits_iff, ← IsLocalRing.mem_maximalIdeal,
-      PadicInt.maximalIdeal_eq_span_p, ← RingHom.mem_ker, PadicInt.ker_toZModPow, pow_one]
-  have he1 : PadicInt.toZModPow 1 t ≠ 0 ↔ ζ 1 ^ e 1 ≠ 1 := by
-    rw [ht 1]
-    have hval : ((e 1 : ℕ) : ZMod (ℓ ^ 1)) = 0 ↔ e 1 = 0 := by
-      rw [← ZMod.val_eq_zero, ZMod.val_natCast, Nat.mod_eq_of_lt (he_lt 1)]
-    rw [ne_eq, hval]
-    constructor
-    · intro h0 h1
-      exact h0 (Nat.eq_zero_of_dvd_of_lt ((hζ 1).dvd_of_pow_eq_one _ h1) (he_lt 1))
-    · intro h1 h0
-      exact h1 (by rw [h0, pow_zero])
-  rw [hunit, he1]
+  have hp : ℓ.Prime := Fact.out
+  have hn (k : ℕ) := pow_ne_zero k hp.ne_zero
+  have fixed (k : ℕ) : σ (ζ k) = ζ k := by
+    let a : A := ⟨ζ k, A.mem_of_nat_pow_eq_one (hn k) (hζ k).pow_eq_one⟩
+    have hs : σ (a : L) ^ (ℓ ^ k) = 1 := by
+      rw [← map_pow, show (a : L) ^ (ℓ ^ k) = 1 from (hζ k).pow_eq_one, map_one]
+    have hm := A.mem_of_nat_pow_eq_one (hn k) hs
+    have hc : ((ℓ ^ k : ℕ) : ResidueField A) ≠ 0 := by
+      rw [Nat.cast_pow]
+      exact pow_ne_zero k hℓ.ne_zero
+    exact congrArg A.subtype
+      (eq_of_pow_eq_one_of_residue_eq_of_natCast_ne_zero hc (a := ⟨σ (a : L), hm⟩) (b := a)
+        (Subtype.ext hs) (Subtype.ext (hζ k).pow_eq_one) (hσres a hm))
+  have roots (k : ℕ) := IsAlgClosed.exists_pow_nat_eq π (Nat.pos_of_ne_zero (hn k))
+  have level (k : ℕ) :
+      ∃ i : ℕ, i < ℓ ^ k ∧ ∀ r : L, r ^ (ℓ ^ k) = π → σ r = ζ k ^ i * r := by
+    obtain ⟨x, hx⟩ := roots k
+    rw [← hx] at hπ0 hσπ ⊢
+    exact fibre_translation (hζ k) hπ0 σ (fixed k) hσπ
+  choose e small act using level
+  let a (n : ℕ) : ZMod (ℓ ^ n) := e n
+  have compat : a ∈ compatibleResidues ℓ := by
+    apply compatibleResidues_of_adjacent
+    intro n
+    obtain ⟨y, hy⟩ := roots (n + 1)
+    have hdown : (y ^ ℓ) ^ (ℓ ^ n) = π := by rw [← pow_mul, ← pow_succ', hy]
+    have hy0 : y ^ ℓ ≠ 0 := fun h ↦ hπ0 (by rw [← hdown, h, zero_pow (hn n)])
+    have h := act n _ hdown
+    rw [map_pow, act (n + 1) _ hy, mul_pow, ← pow_mul, mul_comm (e _) ℓ,
+      pow_mul, hζc] at h
+    unfold a
+    rw [map_natCast, ZMod.natCast_eq_natCast_iff, (hζ n).eq_orderOf]
+    exact ((hζ n).isOfFinOrder (hn n)).pow_eq_pow_iff_modEq.mp (mul_right_cancel₀ hy0 h)
+  let t := residueLimit ℓ ⟨a, compat⟩
+  have red (k : ℕ) : PadicInt.toZModPow k t = (e k : ZMod (ℓ ^ k)) :=
+    residueLimit_spec ℓ ⟨a, compat⟩ k
+  have digit (k : ℕ) : t.appr k = e k := by
+    have h : (t.appr k : ZMod (ℓ ^ k)) = (e k : ZMod (ℓ ^ k)) := red k
+    exact (ZMod.val_natCast_of_lt (PadicInt.appr_lt t k)).symm.trans
+      ((congrArg ZMod.val h).trans (ZMod.val_natCast_of_lt (small k)))
+  refine ⟨t, fun k r hr ↦ by rw [digit]; exact act k r hr, ?_⟩
+  have criterion : ¬ IsUnit t ↔ ζ 1 ^ e 1 = 1 := by
+    have hker : ¬ IsUnit t ↔ PadicInt.toZModPow 1 t = 0 := by
+      rw [← _root_.mem_nonunits_iff, ← IsLocalRing.mem_maximalIdeal,
+        PadicInt.maximalIdeal_eq_span_p,
+        ← RingHom.mem_ker, PadicInt.ker_toZModPow, pow_one]
+    rw [hker, red, ZMod.natCast_eq_zero_iff, (hζ 1).pow_eq_one_iff_dvd]
+  rw [← not_iff_not, criterion, not_exists]
   constructor
-  · intro hne
-    refine ⟨r 1, by simpa using hr 1, ?_⟩
-    rw [hind 1 (r 1) (hr 1)]
-    intro h
-    apply hne
-    exact mul_left_eq_self₀.mp h |>.resolve_right (hr0 1)
-  · rintro ⟨r', hr', hσr'⟩ h1
-    apply hσr'
-    rw [hind 1 r' (by simpa using hr'), h1, one_mul]
-end ValuationSubring_exists_padicInt_forall_apply_eq_pow_appr_mul_of_pow_eq_of_residue_eq
-end AlgebraicCurves.Valuations.Proofs
-end ProofImplementation
+  · intro h r hmov
+    exact hmov.2 (by rw [act 1 r (by rw [pow_one, hmov.1]), h, one_mul])
+  · intro h
+    obtain ⟨r, hr⟩ := roots 1
+    have hr' : r ^ ℓ = π := by simpa only [pow_one] using hr
+    have hr0 : r ≠ 0 := fun h ↦ hπ0 (by rw [← hr', h, zero_pow hp.ne_zero])
+    have heq : σ r = r := Classical.byContradiction fun he ↦ h r ⟨hr', he⟩
+    exact mul_right_cancel₀ hr0 ((act 1 r hr).symm.trans (heq.trans (one_mul r).symm))
+
+end ValuationSubring

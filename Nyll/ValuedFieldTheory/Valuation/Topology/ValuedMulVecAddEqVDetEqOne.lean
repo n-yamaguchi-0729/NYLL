@@ -1,164 +1,98 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_Valued_exists_mulVec_add_eq_of_v_det_eq_one.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
-public import Mathlib.Algebra.GroupWithZero.Range
-public import Mathlib.Algebra.GroupWithZero.Units.Basic
-public import Mathlib.Algebra.Order.BigOperators.Group.Finset
-public import Mathlib.Algebra.Order.Monoid.Unbundled.Pow
-public import Mathlib.Algebra.Ring.Int.Units
-public import Mathlib.Data.Finset.Lattice.Fold
-public import Mathlib.Data.Matrix.Mul
-public import Mathlib.LinearAlgebra.Matrix.Adjugate
-public import Mathlib.LinearAlgebra.Matrix.Defs
-public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-public import Mathlib.LinearAlgebra.Matrix.RowCol
-public import Mathlib.RingTheory.Valuation.Basic
 public import Mathlib.Topology.Algebra.Valued.ValuationTopology
-public import Mathlib.Topology.UniformSpace.Cauchy
-public import Mathlib.Tactic.Choose
-public import Mathlib.Tactic.Ring.RingNF
-public import Mathlib.Tactic.SplitIfs
+
+import Mathlib.Analysis.Normed.Group.Constructions
+import Mathlib.Data.Finset.Max
+import Mathlib.RingTheory.Valuation.ValuationSubring
+import Mathlib.Topology.MetricSpace.Contracting
+import Nyll.ValuedFieldTheory.Valuation.Topology.ValuedIsClosedSubmodule
 
 /-!
-# Valued exists mul Vec add eq of v det eq one
+# Small nonlinear perturbations of integral invertible matrices
+
+The adjugate descends to the valuation ring. On the closed sup-norm ball with
+radius given by the largest coordinate of the target, the correction map is
+a strict contraction. Banach's theorem supplies the solution.
 -/
 
 @[expose] public section
 
-universe uK uΓ
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Valuations.Proofs.Valued_exists_mulVec_add_eq_of_v_det_eq_one
-
-namespace NewtonNA
+namespace Valued
 
 open Matrix
 
-variable {K : Type uK} [Field K] {Γ₀ : Type uΓ} [LinearOrderedCommGroupWithZero Γ₀] [Valued K Γ₀]
+section
 
-theorem v_sum_le {ι : Type} (s : Finset ι) (f : ι → K) (g : Γ₀) (h : ∀ i ∈ s, Valued.v (f i) ≤ g) :
-    Valued.v (∑ i ∈ s, f i) ≤ g :=
-  Valuation.map_sum_le _ h
+variable {K Γ ι : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ]
+    [Fintype ι] [DecidableEq ι]
 
-theorem v_det_le_one {n : ℕ} (M : Matrix (Fin n) (Fin n) K) (hM : ∀ i j, Valued.v (M i j) ≤ 1) :
-    Valued.v M.det ≤ 1 := by
-  rw [Matrix.det_apply']
-  refine v_sum_le _ _ _ fun σ _ => ?_
-  rw [map_mul, map_prod]
-  have hsign : Valued.v ((Equiv.Perm.sign σ : ℤ) : K) = 1 := by
-    rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h
-    · simp only [h, Units.val_one, Int.cast_one, map_one]
-    · simp only [h, Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one,
-        Valuation.map_neg, map_one]
-  rw [hsign, one_mul]
-  exact Finset.prod_le_one fun i _ => hM _ _
+private theorem inverse_action_bound (w : Valuation K Γ) (A : Matrix ι ι K)
+    (hA : ∀ i j, w (A i j) ≤ 1) (hd : w A.det = 1)
+    (x : ι → K) {r : Γ} (hx : ∀ i, w (x i) ≤ r) (i : ι) :
+    w ((A⁻¹ *ᵥ x) i) ≤ r := by
+  let B : Matrix ι ι w.valuationSubring := Matrix.of fun i j ↦ ⟨A i j, hA i j⟩
+  have hB : w.valuationSubring.subtype.mapMatrix B = A := rfl
+  have hadj (j : ι) : w (A.adjugate i j) ≤ 1 := by
+    rw [← hB, ← RingHom.map_adjugate]
+    exact (B.adjugate i j).property
+  change w (∑ j, A⁻¹ i j * x j) ≤ r
+  apply w.map_sum_le
+  intro j _
+  rw [Matrix.inv_def, Matrix.smul_apply, smul_eq_mul, Ring.inverse_eq_inv', map_mul,
+    map_mul, map_inv₀, hd, inv_one, one_mul]
+  exact (mul_le_of_le_one_left' (hadj j)).trans (hx j)
 
-theorem v_adjugate_le_one {n : ℕ} (M : Matrix (Fin n) (Fin n) K) (hM : ∀ i j, Valued.v (M i j) ≤ 1)
-  (i j : Fin n) :
-    Valued.v (M.adjugate i j) ≤ 1 := by
-  rw [Matrix.adjugate_apply]
-  refine v_det_le_one _ fun k l => ?_
-  rw [Matrix.updateRow_apply]
-  split_ifs with h
-  · rw [Pi.single_apply]
-    split_ifs <;> simp only [map_one, le_refl, map_zero, zero_le]
-  · exact hM k l
+omit [DecidableEq ι] [Fintype ι] in
+private theorem fixed_on_box [Finite ι] [hv : Valued K Γ] [hv.v.RankOne] [CompleteSpace K]
+    [Nonempty ι] (z : K) (hz : hv.v z < 1) (T : (ι → K) → ι → K)
+    (hT : ∀ x, (∀ i, hv.v (x i) ≤ hv.v z) → ∀ i, hv.v (T x i) ≤ hv.v z)
+    (hLip : ∀ x y, (∀ i, hv.v (x i) ≤ hv.v z) → (∀ i, hv.v (y i) ≤ hv.v z) →
+      ∀ r, (∀ i, hv.v (x i - y i) ≤ r) → ∀ i, hv.v (T x i - T y i) ≤ r * hv.v z) :
+    ∃ x, (∀ i, hv.v (x i) ≤ hv.v z) ∧ T x = x := by
+  let := Fintype.ofFinite ι
+  let : NontriviallyNormedField K := Valued.toNontriviallyNormedField K Γ
+  let S := Metric.closedBall (0 : ι → K) ‖z‖
+  have box (x : ι → K) : x ∈ S ↔ ∀ i, hv.v (x i) ≤ hv.v z := by
+    rw [Metric.mem_closedBall, dist_zero_right, pi_norm_le_iff_of_nonneg (norm_nonneg z)]
+    exact forall_congr' fun i ↦ toNormedField.norm_le_iff
+  have stable : Set.MapsTo T S S :=
+    fun x hx ↦ (box _).mpr (hT x ((box x).mp hx))
+  have hcon : ContractingWith ‖z‖₊ (stable.restrict T S S) := by
+    refine ⟨?_, LipschitzWith.of_dist_le_mul fun x y ↦ ?_⟩
+    · change ‖z‖ < (1 : ℝ)
+      exact toNormedField.norm_lt_one_iff.mpr hz
+    · obtain ⟨j, _, hj⟩ := Finset.exists_max_image Finset.univ
+        (fun i ↦ hv.v (x.val i - y.val i)) Finset.univ_nonempty
+      have h := hLip x.val y.val ((box _).mp x.property) ((box _).mp y.property)
+        (hv.v (x.val j - y.val j))
+        (fun i ↦ hj i (Finset.mem_univ i))
+      change dist (T x.val) (T y.val) ≤ ‖z‖ * dist x.val y.val
+      rw [dist_eq_norm, dist_eq_norm, pi_norm_le_iff_of_nonneg
+        (mul_nonneg (norm_nonneg _) (norm_nonneg _))]
+      intro i
+      have hbound : hv.v ((T x.val - T y.val) i) ≤ hv.v (z * ((x.val - y.val) j)) := by
+        rw [map_mul, mul_comm]
+        exact h i
+      apply (toNormedField.norm_le_iff.mpr hbound).trans
+      rw [norm_mul]
+      exact mul_le_mul_of_nonneg_left (norm_le_pi_norm _ j) (norm_nonneg z)
+  have hzero : (0 : ι → K) ∈ S := Metric.mem_closedBall_self (norm_nonneg z)
+  obtain ⟨x, hx, hfix, _⟩ := ContractingWith.exists_fixedPoint'
+    Metric.isClosed_closedBall.isComplete stable hcon hzero (edist_ne_top _ _)
+  exact ⟨x, (box x).mp hx, hfix⟩
 
-theorem v_inv_le_one {n : ℕ} (M : Matrix (Fin n) (Fin n) K) (hM : ∀ i j, Valued.v (M i j) ≤ 1)
-    (hdet : Valued.v M.det = 1) (i j : Fin n) : Valued.v (M⁻¹ i j) ≤ 1 := by
-  rw [Matrix.inv_def, Matrix.smul_apply, smul_eq_mul, map_mul, Ring.inverse_eq_inv', map_inv₀,
-    hdet, inv_one, one_mul]
-  exact v_adjugate_le_one M hM i j
+end
 
-theorem v_mulVec_le {n : ℕ} (M : Matrix (Fin n) (Fin n) K) (hM : ∀ i j, Valued.v (M i j) ≤ 1)
-    (w : Fin n → K) (τ : Γ₀) (hw : ∀ j, Valued.v (w j) ≤ τ) (i : Fin n) :
-    Valued.v ((M *ᵥ w) i) ≤ τ := by
-  change Valued.v (∑ j, M i j * w j) ≤ τ
-  refine v_sum_le _ _ _ fun j _ => ?_
-  rw [map_mul]
-  exact mul_le_of_le_one_left' (hM i j) |>.trans (hw j)
-
-end NewtonNA
-
-namespace NewtonNA
-
-variable {K : Type uK} [Field K] {Γ₀ : Type uΓ} [LinearOrderedCommGroupWithZero Γ₀] [Valued K Γ₀]
-
-theorem exists_eq_restrict (γ : (MonoidWithZeroHom.ValueGroup₀ (MonoidWithZeroHom.ofClass (Valued.v
-  : Valuation K Γ₀)))ˣ) :
-    ∃ w : K, w ≠ 0 ∧ (Valued.v : Valuation K Γ₀).restrict w = (γ : MonoidWithZeroHom.ValueGroup₀
-      (MonoidWithZeroHom.ofClass (Valued.v : Valuation K Γ₀))) := by
-  obtain ⟨w, hw⟩ := MonoidWithZeroHom.ValueGroup₀.restrict₀_surjective (MonoidWithZeroHom.ofClass
-    (Valued.v : Valuation K Γ₀)) γ
-  refine ⟨w, ?_, hw⟩
-  intro h0
-  rw [h0, map_zero] at hw
-  exact γ.ne_zero hw.symm
-
-theorem eventually_lt_of_tendsto {f : ℕ → K} {a : K} (h : Filter.Tendsto f Filter.atTop (nhds a))
-    (w : K) (hw : w ≠ 0) : ∃ N : ℕ, ∀ k, N ≤ k → Valued.v (f k - a) < Valued.v w := by
-  have hw' : (Valued.v : Valuation K Γ₀).restrict w ≠ 0 :=
-    ((Valuation.restrict_pos_iff (Valued.v : Valuation K Γ₀) w).2 (zero_lt_iff.2
-      ((Valuation.ne_zero_iff _).2 hw))).ne'
-  have hmem : {x : K | (Valued.v : Valuation K Γ₀).restrict (x - a) < (Units.mk0 _ hw' :
-    (MonoidWithZeroHom.ValueGroup₀ (MonoidWithZeroHom.ofClass (Valued.v : Valuation K Γ₀)))ˣ).1} ∈
-    nhds a :=
-    Valued.mem_nhds.2 ⟨Units.mk0 _ hw', fun x hx => hx⟩
-  have hev := h hmem
-  rw [Filter.mem_map, Filter.mem_atTop_sets] at hev
-  obtain ⟨N, hN⟩ := hev
-  refine ⟨N, fun k hk => ?_⟩
-  have := hN k hk
-  simp only [Set.mem_preimage, Set.mem_ofPred_eq] at this
-  exact (Valuation.restrict_lt_iff _).1 this
-
-theorem exists_tendsto_of_v_sub_le_pow [CompleteSpace K]
-    (hrk : ∀ x y : K, Valued.v x < 1 → y ≠ 0 → ∃ m : ℕ, Valued.v x ^ m ≤ Valued.v y)
-    (x₀ : K) (hx₀0 : Valued.v x₀ ≠ 0) (hx₀ : Valued.v x₀ < 1) (f : ℕ → K)
-    (hf : ∀ a b : ℕ, a ≤ b → Valued.v (f b - f a) ≤ Valued.v x₀ ^ (a + 1)) :
-    ∃ a : K, Filter.Tendsto f Filter.atTop (nhds a) := by
-  apply cauchySeq_tendsto_of_complete
-  rw [CauchySeq, Valued.cauchy_iff]
-  refine ⟨Filter.map_neBot, fun γ => ?_⟩
-  obtain ⟨w, hw, hγ⟩ := exists_eq_restrict γ
-  obtain ⟨m, hm⟩ := hrk x₀ w hx₀ hw
-  refine ⟨f '' Set.Ici m, Filter.mem_map.2 (Filter.mem_of_superset (Filter.Ici_mem_atTop m)
-    (Set.subset_preimage_image _ _)), ?_⟩
-  rintro x ⟨a, ha, rfl⟩ y ⟨b, hb, rfl⟩
-  rw [← hγ, Valuation.restrict_lt_iff]
-  have key : ∀ a b : ℕ, m ≤ a → a ≤ b → Valued.v (f b - f a) < Valued.v w := by
-    intro a b ha hab
-    refine (hf a b hab).trans_lt ?_
-    calc
-      Valued.v x₀ ^ (a + 1) ≤ Valued.v x₀ ^ (m + 1) :=
-        pow_le_pow_right_of_le_one' hx₀.le (by omega)
-      _ = Valued.v x₀ ^ m * Valued.v x₀ := pow_succ _ _
-      _ < Valued.v x₀ ^ m * 1 := mul_lt_mul_of_pos_left hx₀ (pow_pos (zero_lt_iff.2 hx₀0) m)
-      _ = Valued.v x₀ ^ m := mul_one _
-      _ ≤ Valued.v w := hm
-  rcases le_total a b with hab | hba
-  · exact key a b ha hab
-  · rw [Valuation.map_sub_swap]; exact key b a hb hba
-
-end NewtonNA
-
-open Matrix NewtonNA in
-theorem _root_.Valued.exists_mulVec_add_eq_of_v_det_eq_one
-    {K : Type uK} [Field K] {Γ₀ : Type uΓ} [LinearOrderedCommGroupWithZero Γ₀] [Valued K Γ₀]
+theorem exists_mulVec_add_eq_of_v_det_eq_one
+    {K : Type*} [Field K] {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] [hv : Valued K Γ₀]
       [CompleteSpace K]
     (hrk : ∀ x y : K, Valued.v x < 1 → y ≠ 0 → ∃ m : ℕ, Valued.v x ^ m ≤ Valued.v y)
     {n : ℕ} (A : Matrix (Fin n) (Fin n) K) (hA : ∀ i j : Fin n, Valued.v (A i j) ≤ 1)
@@ -169,129 +103,48 @@ theorem _root_.Valued.exists_mulVec_add_eq_of_v_det_eq_one
       (∀ j, Valued.v (ε j - ε' j) ≤ t) → ∀ i, Valued.v (R ε i - R ε' i) ≤ t * s)
     (y : Fin n → K) (s : Γ₀) (hs : s < 1) (hy : ∀ i, Valued.v (y i) ≤ s) :
     ∃ ε : Fin n → K, (∀ i, Valued.v (ε i) ≤ s) ∧ A.mulVec ε + R ε = y := by
-  classical
-  set σ : Γ₀ := Finset.univ.sup (fun i => Valued.v (y i)) with hσ
-  have hyσ : ∀ i, Valued.v (y i) ≤ σ := fun i => Finset.le_sup (f := fun i => Valued.v (y i))
-    (Finset.mem_univ i)
-  have hσs : σ ≤ s := Finset.sup_le fun i _ => hy i
-  have hσ1 : σ < 1 := hσs.trans_lt hs
-  by_cases hσ0 : σ = 0
-  · have hy0 : y = 0 := by
-      funext i
-      exact (Valuation.zero_iff _).1 (le_antisymm (hσ0 ▸ hyσ i) zero_le)
-    refine ⟨0, fun i => by change Valued.v (0 : K) ≤ s; rw [map_zero]; exact zero_le, ?_⟩
-    rw [hy0, Matrix.mulVec_zero, hR0, add_zero]
-  have hne : (Finset.univ : Finset (Fin n)).Nonempty := by
-    by_contra h
-    rw [Finset.not_nonempty_iff_eq_empty] at h
-    apply hσ0
-    have : σ ≤ 0 := by rw [hσ, h, Finset.sup_empty]; exact bot_le
-    exact le_antisymm this zero_le
-  obtain ⟨i₀, -, hi₀⟩ := Finset.exists_mem_eq_sup _ hne (fun i => Valued.v (y i))
-  have hσx : σ = Valued.v (y i₀) := hi₀
-  have hx₀0 : Valued.v (y i₀) ≠ 0 := hσx ▸ hσ0
-  have hx₀ne : y i₀ ≠ 0 := (Valuation.ne_zero_iff _).1 hx₀0
-  have hx₀1 : Valued.v (y i₀) < 1 := hσx ▸ hσ1
-  have hdet0 : A.det ≠ 0 := (Valuation.ne_zero_iff Valued.v).1 (by rw [hdet]; exact one_ne_zero)
-  have hB : ∀ i j, Valued.v (A⁻¹ i j) ≤ 1 := v_inv_le_one A hA hdet
-  have hAB : ∀ w : Fin n → K, A *ᵥ (A⁻¹ *ᵥ w) = w := by
-    intro w
-    rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv _ (isUnit_iff_ne_zero.2 hdet0),
-      Matrix.one_mulVec]
-  set T : (Fin n → K) → (Fin n → K) := fun ε => A⁻¹ *ᵥ (y - R ε) with hT
-  set e : ℕ → (Fin n → K) := fun k => (T^[k]) 0 with he
-  have e0 : e 0 = 0 := rfl
-  have esucc' : ∀ k, e (k + 1) = T (e k) := fun k => Function.iterate_succ_apply' T k 0
-  have esucc : ∀ k, e (k + 1) = A⁻¹ *ᵥ (y - R (e k)) := fun k => Function.iterate_succ_apply' T k 0
-  have hTsub : ∀ a b : Fin n → K, T a - T b = A⁻¹ *ᵥ (R b - R a) := by
-    intro a b
-    change A⁻¹ *ᵥ (y - R a) - A⁻¹ *ᵥ (y - R b) = A⁻¹ *ᵥ (R b - R a)
-    rw [← Matrix.mulVec_sub, sub_sub_sub_cancel_left]
-  have hball : ∀ k i, Valued.v (e k i) ≤ σ := by
-    intro k
-    induction k with
-    | zero => intro i; rw [e0, Pi.zero_apply, map_zero]; exact zero_le
-    | succ k ih =>
-      intro i
-      rw [esucc]
-      refine v_mulVec_le _ hB _ σ (fun j => ?_) i
-      rw [Pi.sub_apply]
-      have hRj : Valued.v (R (e k) j) ≤ σ := by
-        have h := hR (e k) 0 σ σ hσ1 ih (fun j => by rw [Pi.zero_apply, map_zero]; exact zero_le)
-          (fun j => by rw [Pi.zero_apply, sub_zero]; exact ih j) j
-        rw [hR0, Pi.zero_apply, sub_zero] at h
-        exact h.trans (mul_le_of_le_one_right' hσ1.le)
-      exact Valuation.map_sub_le Valued.v (hyσ j) hRj
-  have hdiff : ∀ k i, Valued.v (e (k + 1) i - e k i) ≤ σ ^ (k + 1) := by
-    intro k
-    induction k with
-    | zero =>
-      intro i
-      rw [esucc, e0, hR0, sub_zero, Pi.zero_apply, sub_zero, pow_one]
-      exact v_mulVec_le _ hB y σ hyσ i
-    | succ k ih =>
-      intro i
-      have hstep : e (k + 1 + 1) - e (k + 1) = A⁻¹ *ᵥ (R (e k) - R (e (k + 1))) := by
-        have h2 : e (k + 1 + 1) = T (e (k + 1)) := esucc' (k + 1)
-        have h1 : e (k + 1) = T (e k) := esucc' k
-        calc e (k + 1 + 1) - e (k + 1) = T (e (k + 1)) - T (e k) := by rw [← h2, ← h1]
-          _ = A⁻¹ *ᵥ (R (e k) - R (e (k + 1))) := hTsub _ _
-      rw [← Pi.sub_apply, hstep]
-      refine v_mulVec_le _ hB _ _ (fun j => ?_) i
-      rw [Pi.sub_apply]
-      have h := hR (e k) (e (k + 1)) σ (σ ^ (k + 1)) hσ1 (hball k) (hball (k + 1))
-        (fun j => by rw [Valuation.map_sub_swap]; exact ih j) j
-      rw [pow_succ]
-      exact h
-  have htel : ∀ i (a b : ℕ), a ≤ b → Valued.v (e b i - e a i) ≤ σ ^ (a + 1) := by
-    intro i a b hab
-    induction b, hab using Nat.le_induction with
-    | base => rw [sub_self, map_zero]; exact zero_le
-    | succ b hab ih =>
-      have hstep : Valued.v (e (b + 1) i - e b i) ≤ σ ^ (a + 1) :=
-        (hdiff b i).trans (pow_le_pow_right_of_le_one' hσ1.le (by omega))
-      have := Valuation.map_add_le Valued.v hstep ih
-      rwa [sub_add_sub_cancel] at this
-  have hlim : ∀ i, ∃ a : K, Filter.Tendsto (fun k => e k i) Filter.atTop (nhds a) := fun i =>
-    exists_tendsto_of_v_sub_le_pow hrk (y i₀) hx₀0 hx₀1 _ (fun a b hab =>
-      by rw [← hσx]; exact htel i a b hab)
-  choose ε hε using hlim
-  have hclose : ∀ w : K, w ≠ 0 → ∃ N : ℕ, ∀ k, N ≤ k → ∀ j, Valued.v (e k j - ε j) < Valued.v w :=
-    by
-    intro w hw
-    have h := fun j => eventually_lt_of_tendsto (hε j) w hw
-    choose N hN using h
-    exact ⟨Finset.univ.sup N, fun k hk j => hN j k ((Finset.le_sup (f := N) (Finset.mem_univ
-      j)).trans hk)⟩
-  have hεσ : ∀ i, Valued.v (ε i) ≤ σ := by
-    intro i
-    obtain ⟨N, hN⟩ := hclose (y i₀) hx₀ne
-    have h1 : Valued.v (e N i - ε i) ≤ σ := by rw [hσx]; exact (hN N le_rfl i).le
-    have := Valuation.map_sub_le Valued.v (hball N i) h1
-    rwa [sub_sub_cancel] at this
-  refine ⟨ε, fun i => (hεσ i).trans hσs, ?_⟩
-  funext i
-  by_contra hne'
-  have hd0 : (A *ᵥ ε + R ε) i - y i ≠ 0 := sub_ne_zero.2 hne'
-  obtain ⟨N, hN⟩ := hclose _ hd0
-  have hAe : A *ᵥ e (N + 1) = y - R (e N) := by rw [esucc]; exact hAB _
-  have hdecomp : (A *ᵥ ε + R ε) i - y i = (A *ᵥ (ε - e (N + 1))) i + (R ε i - R (e N) i) := by
-    rw [Matrix.mulVec_sub, Pi.sub_apply, hAe, Pi.add_apply, Pi.sub_apply]
-    ring
-  have h1 : Valued.v ((A *ᵥ (ε - e (N + 1))) i) < Valued.v ((A *ᵥ ε + R ε) i - y i) := by
-    change Valued.v (∑ j, A i j * (ε - e (N + 1)) j) < _
-    refine Valuation.map_sum_lt _ ((Valuation.ne_zero_iff _).2 hd0) fun j _ => ?_
-    rw [map_mul, Pi.sub_apply, Valuation.map_sub_swap]
-    exact (mul_le_of_le_one_left' (hA i j)).trans_lt (hN (N + 1) (Nat.le_succ N) j)
-  have h2 : Valued.v (R ε i - R (e N) i) < Valued.v ((A *ᵥ ε + R ε) i - y i) := by
-    have h := hR ε (e N) σ (Valued.v ((A *ᵥ ε + R ε) i - y i)) hσ1 hεσ (hball N)
-      (fun j => by rw [Valuation.map_sub_swap]; exact (hN N le_rfl j).le) i
-    refine h.trans_lt ?_
-    calc Valued.v ((A *ᵥ ε + R ε) i - y i) * σ < Valued.v ((A *ᵥ ε + R ε) i - y i) * 1 :=
-          mul_lt_mul_of_pos_left hσ1 (zero_lt_iff.2 ((Valuation.ne_zero_iff _).2 hd0))
-      _ = _ := mul_one _
-  have := Valuation.map_add_lt Valued.v h1 h2
-  rw [← hdecomp] at this
-  exact lt_irrefl _ this
-end AlgebraicCurves.Valuations.Proofs.Valued_exists_mulVec_add_eq_of_v_det_eq_one
-end ProofImplementation
+  by_cases hzero : y = 0
+  · refine ⟨0, fun i ↦ ?_, ?_⟩
+    · rw [Pi.zero_apply, map_zero]
+      exact zero_le
+    · rw [hR0, Matrix.mulVec_zero, add_zero, hzero]
+  obtain ⟨k, hk⟩ := Function.ne_iff.mp hzero
+  have : Nonempty (Fin n) := ⟨k⟩
+  have : hv.v.IsNontrivial := ⟨⟨y k, hv.v.ne_zero_iff.mpr hk, ((hy k).trans_lt hs).ne⟩⟩
+  let : hv.v.RankOne := (hv.v.rankOne_of_small_powers hrk).some
+  obtain ⟨j, _, hj⟩ := Finset.exists_max_image Finset.univ
+    (fun i ↦ hv.v (y i)) Finset.univ_nonempty
+  have hj' := (hy j).trans_lt hs
+  let T (x : Fin n → K) := A⁻¹ *ᵥ (y - R x)
+  have step (a b : Fin n → K) (ha : ∀ i, hv.v (a i) ≤ hv.v (y j))
+      (hb : ∀ i, hv.v (b i) ≤ hv.v (y j)) (r : Γ₀)
+      (hab : ∀ i, hv.v (a i - b i) ≤ r) (i : Fin n) :
+      hv.v (T a i - T b i) ≤ r * hv.v (y j) := by
+    rw [← Pi.sub_apply, show T a - T b = A⁻¹ *ᵥ (R b - R a) by
+      unfold T
+      rw [← Matrix.mulVec_sub, sub_sub_sub_cancel_left]]
+    apply inverse_action_bound hv.v A hA hdet
+    intro l
+    rw [Pi.sub_apply, Valuation.map_sub_swap]
+    exact hR a b _ _ hj' ha hb hab l
+  have stable (x : Fin n → K) (hx : ∀ i, hv.v (x i) ≤ hv.v (y j)) (i : Fin n) :
+      hv.v (T x i) ≤ hv.v (y j) := by
+    have small := step x 0 hx (fun _ ↦ by rw [Pi.zero_apply, map_zero]; exact zero_le)
+      (hv.v (y j)) (by simpa only [Pi.zero_apply, sub_zero] using hx) i
+    have base : hv.v (T 0 i) ≤ hv.v (y j) := by
+      unfold T
+      rw [hR0, sub_zero]
+      exact inverse_action_bound hv.v A hA hdet y (fun l ↦ hj l (Finset.mem_univ l)) i
+    have h := hv.v.map_add_le (small.trans (mul_le_of_le_one_right' hj'.le)) base
+    rwa [sub_add_cancel] at h
+  obtain ⟨x, hx, hfix⟩ := fixed_on_box (y j) hj' T stable step
+  refine ⟨x, fun i ↦ (hx i).trans (hy j), eq_sub_iff_add_eq.mp ?_⟩
+  have hu : IsUnit A.det := isUnit_iff_ne_zero.mpr
+    (hv.v.ne_zero_iff.mp (hdet.trans_ne one_ne_zero))
+  calc
+    A *ᵥ x = A *ᵥ T x := congrArg A.mulVec hfix.symm
+    _ = y - R x := by
+      unfold T
+      rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv A hu, Matrix.one_mulVec]
+
+end Valued

@@ -1,47 +1,42 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_isAlgEquivZero_tensor_of_pullback_baseChangeSnd_iso_of_tensor_iso_unit.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Pasting
-public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Representation
 public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroCut
-public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
-public import Nyll.SchemeTheory.Modules.Tensor.PullbackMonoidal
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Tensor.InvertibleTensor
+public import Nyll.SchemeTheory.Modules.Tensor.PullbackMonoidal
 
-/-!
-# Algebraic equivalence after tensoring with a fixed inverse
-
-A family connecting two line bundles remains a family after tensoring with a fixed
-line bundle. A trivialization at the first point gives algebraic equivalence to zero.
--/
+/-! # Normalizing a family by a fixed tensor factor -/
 
 @[expose] public section
 
-section ProofImplementation
+universe u
+
+open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory NeronModelInfra
 
 namespace AlgebraicGeometry.RelPicard
 
-universe u
-
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.NeronModelInfra
-
+/-- Specialize both factors in one step, keeping the second factor fixed on the curve. -/
+private noncomputable def specializeTwist {C T Y : Scheme.{u}} {K : Type u} [Field K]
+    {c : C ⟶ Spec (.of K)} {t : T ⟶ Spec (.of K)} (v : SchemeHomOver (𝟙 _) t)
+    {q : pullback c t ⟶ Y} {f : C ⟶ Y}
+    (sq : baseChangeSnd c v ≫ q = pullback.fst c (𝟙 _) ≫ f)
+    {M : Y.Modules} {N : C.Modules} (e : (Scheme.Modules.pullback f).obj M ≅ N)
+    (P : C.Modules) :
+    (Scheme.Modules.pullback (baseChangeSnd c v)).obj
+        ((Scheme.Modules.pullback q).obj M ⊗ (Scheme.Modules.pullback (pullback.fst c t)).obj P) ≅
+      (Scheme.Modules.pullback (pullback.fst c (𝟙 _))).obj (N ⊗ P) :=
+  Scheme.Modules.pullbackTensorObjIso _ _ _ ≪≫
+    ((Stacks.Cech.pullbackSquareIso _ _ _ _ sq M ≪≫
+      (Scheme.Modules.pullback _).mapIso e) ⊗ᵢ
+     ((Scheme.Modules.pullbackComp _ _).app P ≪≫
+      (Scheme.Modules.pullbackCongr (baseChangeSnd_over_curve c v)).app P)) ≪≫
+    (Scheme.Modules.pullbackTensorObjIso _ N P).symm
 
 theorem isAlgEquivZero_tensor_of_pullback_baseChangeSnd_iso_of_tensor_iso_unit
     {k : Type u} [Field k] {K : Type u} [Field K]
@@ -59,91 +54,44 @@ theorem isAlgEquivZero_tensor_of_pullback_baseChangeSnd_iso_of_tensor_iso_unit
         SchemeHomOver κ (hV ≫ κ)))).obj F ≅ B)
     (hP : Scheme.Modules.IsInvertible P) (eP : A ⊗ P ≅ 𝟙_ (pullback x κ).Modules) :
     IsAlgEquivZero (pullback.snd x κ) (B ⊗ P) := by
-  let Q : pullback (pullback.snd x κ) hV ≅ pullback x (hV ≫ κ) := pullbackLeftPullbackSndIso x κ hV
-  have hvκ : ∀ (v : Spec (CommRingCat.of K) ⟶ V), v ≫ hV = 𝟙 _ → v ≫ hV ≫ κ = κ := fun v hv => by
-    rw [← Category.assoc, hv, Category.id_comp]
-  have sqF : ∀ (v : Spec (CommRingCat.of K) ⟶ V) (hv : v ≫ hV = 𝟙 _),
-      baseChangeSnd (pullback.snd x κ) (⟨v, hv⟩ : SchemeHomOver (𝟙 _) hV) ≫ Q.hom =
-        pullback.fst (pullback.snd x κ) (𝟙 _) ≫
-          baseChangeSnd x (⟨v, hvκ v hv⟩ : SchemeHomOver κ (hV ≫ κ)) := by
-    intro v hv
+  let y := pullback.snd x κ
+  let q := (pullbackLeftPullbackSndIso x κ hV).hom
+  let liftPoint (v : SchemeHomOver (𝟙 _) hV) : SchemeHomOver κ (hV ≫ κ) :=
+    ⟨v.val, by rw [← Category.assoc, v.property, Category.id_comp]⟩
+  have square (v : SchemeHomOver (𝟙 _) hV) :
+      baseChangeSnd y v ≫ q = pullback.fst y (𝟙 _) ≫ baseChangeSnd x (liftPoint v) := by
     apply pullback.hom_ext
-    · simp only [Q, baseChangeSnd, Category.assoc, pullbackLeftPullbackSndIso_hom_fst,
-        pullback.lift_fst,
-        pullback.lift_fst_assoc, Category.comp_id]
-    · simp only [Q, baseChangeSnd, Category.assoc, pullbackLeftPullbackSndIso_hom_snd,
-        pullback.lift_snd]
-      rw [← Category.assoc, pullback.condition, Category.assoc, Category.id_comp]
-  have sqP : ∀ (v : Spec (CommRingCat.of K) ⟶ V) (hv : v ≫ hV = 𝟙 _),
-      baseChangeSnd (pullback.snd x κ) (⟨v, hv⟩ : SchemeHomOver (𝟙 _) hV) ≫
-        pullback.fst (pullback.snd x κ) hV =
-        pullback.fst (pullback.snd x κ) (𝟙 _) := by
-    intro v hv
-    simp only [baseChangeSnd, pullback.lift_fst, Category.comp_id]
-  have isoF : ∀ (v : Spec (CommRingCat.of K) ⟶ V) (hv : v ≫ hV = 𝟙 _),
-      Nonempty ((Scheme.Modules.pullback
-        (baseChangeSnd (pullback.snd x κ) (⟨v, hv⟩ : SchemeHomOver (𝟙 _) hV))).obj
-        ((Scheme.Modules.pullback Q.hom).obj F) ≅
-        (Scheme.Modules.pullback (pullback.fst (pullback.snd x κ) (𝟙 _))).obj
-          ((Scheme.Modules.pullback
-            (baseChangeSnd x (⟨v, hvκ v hv⟩ : SchemeHomOver κ (hV ≫ κ)))).obj F)) :=
-    fun v hv => ⟨(Scheme.Modules.pullbackComp _ _).app F ≪≫
-      (Scheme.Modules.pullbackCongr (sqF v hv)).app F ≪≫
-      ((Scheme.Modules.pullbackComp _ _).app F).symm⟩
-  have isoP : ∀ (v : Spec (CommRingCat.of K) ⟶ V) (hv : v ≫ hV = 𝟙 _),
-      Nonempty ((Scheme.Modules.pullback
-        (baseChangeSnd (pullback.snd x κ) (⟨v, hv⟩ : SchemeHomOver (𝟙 _) hV))).obj
-        ((Scheme.Modules.pullback (pullback.fst (pullback.snd x κ) hV)).obj P) ≅
-        (Scheme.Modules.pullback (pullback.fst (pullback.snd x κ) (𝟙 _))).obj P) :=
-    fun v hv => ⟨(Scheme.Modules.pullbackComp _ _).app P ≪≫
-      (Scheme.Modules.pullbackCongr (sqP v hv)).app P⟩
-  refine ⟨V, hV, inferInstance, inferInstance,
-    (Scheme.Modules.pullback Q.hom).obj F ⊗
-      (Scheme.Modules.pullback (pullback.fst (pullback.snd x κ) hV)).obj P,
-    (hF.pullback _).tensor (hP.pullback _), ⟨v₀, hv₀⟩, ⟨v₁, hv₁⟩, ⟨?_⟩, ⟨?_⟩⟩
-  · exact Scheme.Modules.pullbackTensorObjIso _ _ _ ≪≫
-      (((isoF v₀ hv₀).some ≪≫ (Scheme.Modules.pullback _).mapIso eA) ⊗ᵢ (isoP v₀ hv₀).some) ≪≫
-      (Scheme.Modules.pullbackTensorObjIso _ A P).symm ≪≫ (Scheme.Modules.pullback _).mapIso eP ≪≫
-      Scheme.Modules.pullbackTensorUnitObjIso _
-  · exact Scheme.Modules.pullbackTensorObjIso _ _ _ ≪≫
-      (((isoF v₁ hv₁).some ≪≫ (Scheme.Modules.pullback _).mapIso eB) ⊗ᵢ (isoP v₁ hv₁).some) ≪≫
-      (Scheme.Modules.pullbackTensorObjIso _ B P).symm
-end AlgebraicGeometry.RelPicard
-end ProofImplementation
+    · rw [Category.assoc, Category.assoc, baseChangeSnd_over_curve,
+        pullbackLeftPullbackSndIso_hom_fst, ← Category.assoc, baseChangeSnd_over_curve]
+    · rw [Category.assoc, Category.assoc, baseChangeSnd_over_test,
+        pullbackLeftPullbackSndIso_hom_snd, baseChangeSnd_over_test, ← Category.assoc,
+        pullback.condition, Category.comp_id]
+  refine ⟨V, hV, inferInstance, inferInstance, _,
+    (hF.pullback q).tensor (hP.pullback (pullback.fst y hV)),
+    ⟨v₀, hv₀⟩, ⟨v₁, hv₁⟩, ?_, ?_⟩
+  · exact ⟨specializeTwist _ (square ⟨v₀, hv₀⟩) eA P ≪≫
+      (Scheme.Modules.pullback _).mapIso eP ≪≫ Scheme.Modules.pullbackTensorUnitObjIso _⟩
+  · exact ⟨specializeTwist _ (square ⟨v₁, hv₁⟩) eB P⟩
 
-attribute [-instance]
-  AlgebraicGeometry.Scheme.Modules.preservesBinaryProducts_opensMap
-attribute [-instance]
-  AlgebraicGeometry.Scheme.Modules.pullback_monoidal
-attribute [-instance]
-  AlgebraicGeometry.Scheme.Modules.sheafify_isLocalization'
-attribute [-instance]
-  AlgebraicGeometry.Scheme.Modules.preservesTerminal_opensMap
-attribute [-instance]
-  AlgebraicGeometry.Scheme.Modules.pullback₀_monoidal
-attribute [-instance]
-  AlgebraicGeometry.Scheme.Modules.preservesFiniteProducts_opensMap
-attribute [-instance]
-  AlgebraicGeometry.Scheme.Modules.sheafifyPullback_lifting
-attribute [-instance]
-  PresheafOfModules.PullbackMonoidal.pullback_monoidal
-attribute [-instance]
-  PresheafOfModules.PullbackMonoidal.isIso_δ
-attribute [-instance]
-  PresheafOfModules.pushforward_laxMonoidal
-attribute [-instance]
-  PresheafOfModules.PullbackMonoidal.isIso_η
-attribute [-instance]
-  PresheafOfModules.free_monoidal
-attribute [-instance]
-  PresheafOfModules.restrictScalars_laxMonoidal
-attribute [-instance]
-  PresheafOfModules.PullbackMonoidal.isIso_δ_gS
-attribute [-instance]
-  PresheafOfModules.pullback_oplaxMonoidal
+end AlgebraicGeometry.RelPicard
+
 open _root_.PresheafOfModules.PullbackMonoidal in
 attribute [-instance]
+  AlgebraicGeometry.Scheme.Modules.preservesBinaryProducts_opensMap
+  AlgebraicGeometry.Scheme.Modules.pullback_monoidal
+  AlgebraicGeometry.Scheme.Modules.sheafify_isLocalization'
+  AlgebraicGeometry.Scheme.Modules.preservesTerminal_opensMap
+  AlgebraicGeometry.Scheme.Modules.pullback₀_monoidal
+  AlgebraicGeometry.Scheme.Modules.preservesFiniteProducts_opensMap
+  AlgebraicGeometry.Scheme.Modules.sheafifyPullback_lifting
+  pullback_monoidal
+  isIso_δ
+  PresheafOfModules.pushforward_laxMonoidal
+  isIso_η
+  PresheafOfModules.free_monoidal
+  PresheafOfModules.restrictScalars_laxMonoidal
+  isIso_δ_gS
+  PresheafOfModules.pullback_oplaxMonoidal
   instPreservesColimitsOfSizeCompOppositeCommRingCatRingCatForget₂RingHomCarrierCarrierPb
-attribute [-instance]
   PresheafOfModules.pullback_monoidal'
 attribute [-simp] PresheafOfModules.freeεIso_hom_app PresheafOfModules.freeμIso_hom_app

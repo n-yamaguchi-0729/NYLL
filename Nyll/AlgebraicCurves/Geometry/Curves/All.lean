@@ -1,78 +1,78 @@
-module
-
 /-
-Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-
-This library builds on Anthropic's Fermat's Last Theorem in Lean 4;
-no direct Anthropic source-file match is established for this module.
-Upstream NOTICE (Copyright 2026 Anthropic, PBC): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
 
+module
+
+-- Descent, connectedness and integrality
+public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricFibreGenus
+public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricOpenFibreGenus
 public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricallyConnectedFgSubalgebra
-public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricallyConnectedComp
-public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricallyIntegralIsIntegral
+public import Nyll.SchemeTheory.Morphisms.GeometricallyConnectedDescent
+public import Nyll.SchemeTheory.Morphisms.GeometricallyIntegralDescent
+public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricallyConnectedBijectiveAlgebraMapSections
+public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricallyConnectedProperBijectiveAppTop
+public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricallyConnectedProperFlatBijectiveAppTopPullbackSnd
+public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricallyIntegralBijectiveAlgebraMapSections
+public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricallyIntegralAlgClosedIsIntegralPullback
+public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothSeparatedQuasiCompactSurjectiveGeometricallyConnected
+public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProductIntegral
+public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperComponents
+
+-- Finite maps and affine covers
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveFiniteMapDataBaseChange
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveFiniteMapDataHomProjPreimageBasicOpenEq
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveFiniteMapDataIsAffineOpenLePreimage
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveFiniteMapDataFiniteH0H1LineBundle
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveFiniteMapDataFiniteH0H1SectionsOf
-public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBijectiveAlgebraMapSectionsBaseChange
-public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveCurveModelIsoFunctionFieldGermEq
-public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveCurveModelIsoPullbackFunctionFieldGermEq
-public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveCurveModelIsoPullback
-public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveCurveModelRiemannRoch
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveFiniteMapDataLeIsUnit
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveFiniteMapDataLeIsUnitTwoAffineCover
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveFiniteEtaleClosedImmersionLeFinrank
-public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveLeSectionInvModuleDisjoint
-public import Nyll.AlgebraicCurves.Geometry.Curves.ConnectedFibreRiemannRochGenus
-public import Nyll.AlgebraicCurves.Geometry.Curves.FiniteMapFibreRiemannRochGenus
-public import Nyll.AlgebraicCurves.Geometry.Curves.TwoAffineFibreRiemannRochGenus
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveClosedImmersionLevelSet
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurvePolynomialIsUnitAevalImpEtaleLevelSet
+public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveTwoAffineCoverMem
+public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveTwoAffineCover
+public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveFiniteMapData
+
+-- Sections and line bundles
+public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBijectiveAlgebraMapSectionsBaseChange
+public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveLeSectionInvModuleDisjoint
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveSectionInvModulePowKerDisjoint
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveSectionInvModulePowKerNotMemSupport
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveSectionPullbackInvModulePowKerNotMemSupport
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveSectionsInjectiveCompFstEqComp
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveSectionsInjective
-public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveTwoAffineCoverMem
-public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveTwoAffineCover
-public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveGeometricFibreRiemannRochImpEq
-public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveFreeFinrankQuotientSpan
 public import Nyll.AlgebraicCurves.Geometry.Curves.IdealTwistFibreCohomology
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveSurjectiveUnitAppTopInvModulePowKer
 public import Nyll.AlgebraicCurves.Geometry.Curves.BijectiveAppTopUniversallyClosed
-public import Nyll.AlgebraicCurves.Geometry.Curves.BijectiveAppProper
-public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveHomCompEq
-public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveOpensHomCompEq
-public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricallyConnectedBijectiveAlgebraMapSections
-public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricallyConnectedProperBijectiveAppTop
-public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricallyConnectedProperFlatBijectiveAppTopPullbackSnd
-public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricallyConnectedProperFlatGeometricallyReduced
-public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricallyIntegralBijectiveAlgebraMapSections
-public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricallyIntegralAlgClosedIsIntegralPullback
-public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricallyIntegralSmooth
 public import Nyll.AlgebraicCurves.Geometry.Curves.IsDomainTensorSections
-public import Nyll.AlgebraicCurves.Geometry.Curves.IsIntegralSmooth
-public import Nyll.AlgebraicCurves.Geometry.Curves.MemProper
-public import Nyll.AlgebraicCurves.Geometry.Curves.MemSeparated
-public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothSeparatedQuasiCompactSurjectiveGeometricallyConnected
-public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperGeometricallyConnected
-public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothSeparatedQuasiCompactGeometricallyConnected
-public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
-public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveFiniteMapData
-public import Nyll.AlgebraicCurves.Geometry.Curves.IsIsoOfBijectivePointsCharZero
 
+-- Genus and Riemann–Roch
+public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveCurveModelRiemannRoch
+public import Nyll.AlgebraicCurves.Geometry.Curves.ConnectedFibreRiemannRochGenus
+public import Nyll.AlgebraicCurves.Geometry.Curves.FiniteMapFibreRiemannRochGenus
+public import Nyll.AlgebraicCurves.Geometry.Curves.TwoAffineFibreRiemannRochGenus
+public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveGeometricFibreRiemannRochImpEq
 public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricGenus
 public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricGenusBaseChange
-
-public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProductIntegral
-public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperComponents
-public import Nyll.AlgebraicCurves.Geometry.Curves.FrobeniusComponentPointCount
 public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricGenusClosureComparison
 public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricGenusOriginalBase
 public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricGenusIso
+
+-- Models and morphisms
+public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveCurveModelIsoFunctionFieldGermEq
+public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveCurveModelIsoPullbackFunctionFieldGermEq
+public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveCurveModelIsoPullback
+public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveFreeFinrankQuotientSpan
+public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveHomCompEq
+public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveOpensHomCompEq
+public import Nyll.AlgebraicCurves.Geometry.Curves.IsIntegralSmooth
+public import Nyll.AlgebraicCurves.Geometry.Curves.MemProper
+public import Nyll.AlgebraicCurves.Geometry.Curves.MemSeparated
+public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
+public import Nyll.AlgebraicCurves.Geometry.Curves.IsIsoOfBijectivePointsCharZero
+public import Nyll.AlgebraicCurves.Geometry.Curves.FrobeniusComponentPointCount
+
+/-! # Geometric and cohomological properties of curves -/

@@ -6,7 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
+import Nyll.SchemeTheory.Gluing.TwoOpenOverlap
 public import Mathlib.AlgebraicGeometry.Gluing
 public import Mathlib.AlgebraicGeometry.Limits
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
@@ -30,46 +31,6 @@ noncomputable section
 open CategoryTheory Limits
 namespace AlgebraicGeometry.FiniteEtale
 universe u
-
-private theorem pushout_jointly_surjective
-    {W A B : Scheme.{u}} (f : W ⟶ A) (g : W ⟶ B)
-    [IsOpenImmersion f] [IsOpenImmersion g] (x : ↑(pushout f g)) :
-    (∃ a, pushout.inl f g a = x) ∨ (∃ b, pushout.inr f g b = x) := by
-  obtain ⟨i, y, rfl⟩ := Scheme.IsLocallyDirected.ι_jointly_surjective (span f g) x
-  rcases i with _ | (_ | _)
-  · left
-    refine ⟨f y, ?_⟩
-    rw [← Scheme.Hom.comp_apply]
-    exact congrArg (fun h ↦ h y) (colimit.w (span f g) WalkingSpan.Hom.fst)
-  · exact Or.inl ⟨y, rfl⟩
-  · exact Or.inr ⟨y, rfl⟩
-
-private theorem range_of_two_open_gluing
-    {S U V O A B W Z : Scheme.{u}}
-    (u : U ⟶ S) (v : V ⟶ S) (iU : O ⟶ U) (iV : O ⟶ V)
-    (hO : IsPullback iU iV u v)
-    (a : A ⟶ U) (b : B ⟶ V) (f : W ⟶ A) (g : W ⟶ B) (l : W ⟶ O)
-    (hB : IsPullback g l b iV)
-    (ia : A ⟶ Z) (ib : B ⟶ Z) (q : Z ⟶ S)
-    (hab : f ≫ ia = g ≫ ib)
-    (ha : ia ≫ q = a ≫ u) (hb : ib ≫ q = b ≫ v)
-    (hc : ∀ z : Z, (∃ x, ia x = z) ∨ (∃ y, ib y = z)) :
-    q ⁻¹' Set.range u = Set.range ia := by
-  ext z
-  constructor
-  · rintro ⟨s, hs⟩
-    rcases hc z with ⟨x, rfl⟩ | ⟨y, rfl⟩
-    · exact ⟨x, rfl⟩
-    · have hsy : u s = v (b y) := by
-        rw [← Scheme.Hom.comp_apply, ← hb, Scheme.Hom.comp_apply]
-        exact hs
-      obtain ⟨o, _, ho⟩ := Scheme.exists_preimage_of_isPullback hO s (b y) hsy
-      obtain ⟨w, hw, _⟩ := Scheme.exists_preimage_of_isPullback hB y o ho.symm
-      refine ⟨f w, ?_⟩
-      rw [← Scheme.Hom.comp_apply, hab, Scheme.Hom.comp_apply, hw]
-  · rintro ⟨x, rfl⟩
-    refine ⟨a x, ?_⟩
-    rw [← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply, ha]
 
 /-- Two finite étale covers with an isomorphism over a Cartesian overlap glue
 over a jointly surjective pair of open immersions. -/
@@ -181,8 +142,8 @@ theorem exists_glued_over_sup
     (X.homOfLE (inf_le_right : U ⊓ N ≤ N))
     (isPullback_opens_inf_le le_sup_left le_sup_right) A B e
   intro x
-  rcases x.2 with hx | hx
-  · exact Or.inl ⟨⟨x.1, hx⟩, X.homOfLE_apply' le_sup_left x.1 hx⟩
-  · exact Or.inr ⟨⟨x.1, hx⟩, X.homOfLE_apply' le_sup_right x.1 hx⟩
+  rcases x.property with hx | hx
+  · exact Or.inl ⟨⟨x.val, hx⟩, X.homOfLE_apply' le_sup_left x.val hx⟩
+  · exact Or.inr ⟨⟨x.val, hx⟩, X.homOfLE_apply' le_sup_right x.val hx⟩
 
 end AlgebraicGeometry.FiniteEtale

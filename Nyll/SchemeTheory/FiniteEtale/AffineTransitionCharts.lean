@@ -6,8 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
-public import Nyll.SchemeTheory.FiniteEtale.AffineTransitionModel
+public import Nyll.SchemeTheory.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.InverseLimitModel
 public import Mathlib.AlgebraicGeometry.AffineTransitionLimit
 public import Mathlib.CategoryTheory.Filtered.Basic
 public import Mathlib.CategoryTheory.MorphismProperty.OverAdjunction
@@ -16,8 +16,8 @@ public import Mathlib.CategoryTheory.MorphismProperty.OverAdjunction
 # Finite-etale chart models at a common inverse-system stage
 
 The inverse images of an affine open at an original stage form an actual
-affine inverse system. Descend each finite-etale chart cover through its
-global-sections colimit, then use a finite cofiltered wide cospan to put all
+affine inverse system. Descend each finite-etale chart cover by Stacks Tag 0BTV, then use a finite
+  cofiltered wide cospan to put all
 models over the same stage. Native pullback composition preserves every
 recovery isomorphism and the pulled-back opens still cover that stage.
 -/
@@ -48,7 +48,11 @@ theorem exists_affine_chart_model (i : I) (U : (D.obj i).Opens) (hU : IsAffineOp
       Nonempty ((FiniteEtale.pullback ((opensCone D c i U).π.app j)).obj Xⱼ ≅ X) := by
   have : ∀ j : Over i, IsAffine ((opensDiagram D i U).obj j) :=
     fun j ↦ hU.preimage (D.map j.hom)
-  exact exists_affine_inverse_limit_model
+  have : ∀ j : Over i, CompactSpace ((opensDiagram D i U).obj j) := fun _ ↦ inferInstance
+  have : ∀ j : Over i, QuasiSeparatedSpace ((opensDiagram D i U).obj j) := fun _ ↦ inferInstance
+  have : ∀ {j k : Over i} (f : j ⟶ k), IsAffineHom ((opensDiagram D i U).map f) :=
+    fun f ↦ isAffineHom_of_isAffine ((opensDiagram D i U).map f)
+  exact exists_inverse_limit_model
     (opensDiagram D i U) (opensCone D c i U) (isLimitOpensCone D c hc i U) X
 
 /-- Finite-etale covers on the limit charts of a finite affine stage cover

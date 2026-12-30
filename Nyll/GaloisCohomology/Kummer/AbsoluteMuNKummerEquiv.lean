@@ -121,12 +121,12 @@ private theorem absoluteKummerMuNRootCocycle_one (a : Kˣ) :
 
 private theorem zeroCochain_eq_orbit
     (b : (homogeneousCochains (absoluteMuNTopRep K (n : ℕ))).X 0) :
-    b = absoluteMuNHomogeneousZeroCochain K (n : ℕ) (b.1 1) := by
+    b = absoluteMuNHomogeneousZeroCochain K (n : ℕ) (b.val 1) := by
   apply Subtype.ext
   apply ContinuousMap.ext
   intro g
-  have h := congrArg (fun τ => τ g) (b.2 g)
-  change absoluteMuNActionContinuousLinearMap K (n : ℕ) g (b.1 (g⁻¹ * g)) = b.1 g at h
+  have h := congrArg (fun τ => τ g) (b.property g)
+  change absoluteMuNActionContinuousLinearMap K (n : ℕ) g (b.val (g⁻¹ * g)) = b.val g at h
   rw [inv_mul_cancel] at h
   exact h.symm
 
@@ -138,13 +138,13 @@ theorem mem_powerRange_of_absoluteKummerMuNH1Class_eq_zero
   let A := absoluteMuNTopRep K (n : ℕ)
   obtain ⟨b, hb⟩ := ContinuousCohomology.exists_boundary_of_π_eq_zero A 0
     (absoluteKummerMuNHomogeneousOneCocycle K n a) ha
-  let t : AbsoluteMuN K (n : ℕ) := b.1 1
+  let t : AbsoluteMuN K (n : ℕ) := b.val 1
   have hbOrbit : b = absoluteMuNHomogeneousZeroCochain K (n : ℕ) t :=
     zeroCochain_eq_orbit K n b
   have hvalue (σ : Field.absoluteGaloisGroup K) :
       absoluteKummerMuNRootCocycle K n a σ =
         absoluteMuNActionContinuousLinearMap K (n : ℕ) σ t - t := by
-    have h := congrArg (fun q => q.1 1 σ) hb
+    have h := congrArg (fun q => q.val 1 σ) hb
     rw [hbOrbit, absoluteMuNHomogeneousZeroCochain_boundary_apply,
       iCycles_absoluteKummerMuNHomogeneousOneCocycle,
       absoluteKummerMuNHomogeneousOneCochain_apply,
@@ -154,7 +154,7 @@ theorem mem_powerRange_of_absoluteKummerMuNH1Class_eq_zero
       rw [map_one, one_apply_eq_self]
     rw [hone] at h
     exact h.symm
-  let u := absoluteKummerMuNChosenRoot K n a / t.toMul.1
+  let u := absoluteKummerMuNChosenRoot K n a / t.toMul.val
   have hupow : u ^ (n : ℕ) = Units.map (algebraMap K (AlgebraicClosure K)).toMonoidHom a := by
     dsimp only [u]
     rw [div_pow, absoluteKummerMuNChosenRoot_pow,
@@ -162,11 +162,11 @@ theorem mem_powerRange_of_absoluteKummerMuNH1Class_eq_zero
   have hfix (σ : Field.absoluteGaloisGroup K) :
       absoluteGaloisGroupContinuousMulEquiv K σ • u = u := by
     apply div_eq_one.mp
-    change rootQuotient (K := K) (absoluteKummerMuNChosenRoot K n a / t.toMul.1)
+    change rootQuotient (K := K) (absoluteKummerMuNChosenRoot K n a / t.toMul.val)
       (absoluteGaloisGroupContinuousMulEquiv K σ) = 1
     rw [rootQuotient_div]
     apply div_eq_one.mpr
-    exact congrArg (fun x : AbsoluteMuN K (n : ℕ) => x.toMul.1) (hvalue σ)
+    exact congrArg (fun x : AbsoluteMuN K (n : ℕ) => x.toMul.val) (hvalue σ)
   obtain ⟨v, hv⟩ := exists_baseUnit_of_separable_fixed K u
     (unit_mem_separableClosure_of_pow_eq K n hn u a hupow) hfix
   refine ⟨v, ?_⟩
@@ -191,25 +191,25 @@ theorem absoluteKummerMuNPowerClassHom_injective (hn : ((n : ℕ) : K) ≠ 0) :
 
 private def muNCocycleValue (z : ContinuousCohomology.cocycles (absoluteMuNTopRep K n) 1)
     (σ : Field.absoluteGaloisGroup K) : AbsoluteMuN K (n : ℕ) :=
-  ((homogeneousCochains (absoluteMuNTopRep K n)).iCycles 1 z).1 1 σ
+  ((homogeneousCochains (absoluteMuNTopRep K n)).iCycles 1 z).val 1 σ
 
 private theorem muNCocycle_eq_difference
     (z : ContinuousCohomology.cocycles (absoluteMuNTopRep K n) 1)
     (g h : Field.absoluteGaloisGroup K) :
-    ((homogeneousCochains (absoluteMuNTopRep K n)).iCycles 1 z).1 g h =
+    ((homogeneousCochains (absoluteMuNTopRep K n)).iCycles 1 z).val g h =
       muNCocycleValue K n z h - muNCocycleValue K n z g := by
   let A := absoluteMuNTopRep K (n : ℕ)
   let C := homogeneousCochains A
   let c := C.iCycles 1 z
   have hz := ConcreteCategory.congr_hom (C.iCycles_d 1 2) z
   have hd := congrArg (fun τ => τ 1 g h) (homogeneousCochains.d_apply A 1 c)
-  have hz' := congrArg (fun τ => τ.1 1 g h) hz
-  change ((C.d 1 2).hom c).1 1 g h = 0 at hz'
+  have hz' := congrArg (fun τ => τ.val 1 g h) hz
+  change ((C.d 1 2).hom c).val 1 g h = 0 at hz'
   rw [hd] at hz'
-  simp only [d_succ, d_zero, TopRep.hom_sub, ContIntertwiningMap.sub_apply,
+  simp only [d_succ, d_zero, TopRep.hom_sub, sub_apply,
     coind₁ι_toFun, coind₁Map_toFun, ContinuousMap.const_apply, ContinuousMap.comp_apply,
-    ConcreteCategory.hom_ofHom, ContinuousMap.sub_apply] at hz'
-  change c.1 g h - (c.1 1 h - c.1 1 g) = 0 at hz'
+    ConcreteCategory.hom_ofHom, sub_apply] at hz'
+  change c.val g h - (c.val 1 h - c.val 1 g) = 0 at hz'
   exact sub_eq_zero.mp hz'
 
 private theorem muNCocycleValue_mul
@@ -219,12 +219,12 @@ private theorem muNCocycleValue_mul
       absoluteMuNActionContinuousLinearMap K (n : ℕ) g (muNCocycleValue K n z h) +
         muNCocycleValue K n z g := by
   let c := (homogeneousCochains (absoluteMuNTopRep K n)).iCycles 1 z
-  have hact := congrArg (fun τ => τ g (g * h)) (c.2 g)
+  have hact := congrArg (fun τ => τ g (g * h)) (c.property g)
   change absoluteMuNActionContinuousLinearMap K (n : ℕ) g
-      (c.1 (g⁻¹ * g) (g⁻¹ * (g * h))) = c.1 g (g * h) at hact
+      (c.val (g⁻¹ * g) (g⁻¹ * (g * h))) = c.val g (g * h) at hact
   rw [inv_mul_cancel, inv_mul_cancel_left] at hact
   have hd := muNCocycle_eq_difference K n z g (g * h)
-  change c.1 g (g * h) = _ at hd
+  change c.val g (g * h) = _ at hd
   rw [← hact] at hd
   exact (eq_sub_iff_add_eq.mp hd).symm
 
@@ -234,19 +234,19 @@ private theorem exists_absolute_radical_of_muNCocycle (hn : ((n : ℕ) : K) ≠ 
       u ^ (n : ℕ) = Units.map (algebraMap K (AlgebraicClosure K)).toMonoidHom a ∧
         ∀ σ : Field.absoluteGaloisGroup K,
           rootQuotient (K := K) u (absoluteGaloisGroupContinuousMulEquiv K σ) =
-            (muNCocycleValue K n z σ).toMul.1 := by
+            (muNCocycleValue K n z σ).toMul.val := by
   let e := absoluteToSeparable K
   let c := muNCocycleValue K n z
   have hcSep (σ : Gal(SeparableClosure K/K)) :
-      ((c (e.symm σ)).toMul.1 : AlgebraicClosure K) ∈
+      ((c (e.symm σ)).toMul.val : AlgebraicClosure K) ∈
         separableClosure K (AlgebraicClosure K) := by
     apply unit_mem_separableClosure_of_pow_eq K n hn _ (1 : Kˣ)
     rw [map_one, (mem_nthRootsSubgroup_iff (AlgebraicClosure K)).mp
       (c (e.symm σ)).toMul.property]
   let d (σ : Gal(SeparableClosure K/K)) : (SeparableClosure K)ˣ :=
-    separableUnitOfMem K (c (e.symm σ)).toMul.1 (hcSep σ)
+    separableUnitOfMem K (c (e.symm σ)).toMul.val (hcSep σ)
   have hmap (σ : Gal(SeparableClosure K/K)) :
-      separableUnitsMap K (d σ) = (c (e.symm σ)).toMul.1 :=
+      separableUnitsMap K (d σ) = (c (e.symm σ)).toMul.val :=
     separableUnitsMap_separableUnitOfMem K _ (hcSep σ)
   have hd : IsMulCocycle₁ d := by
     intro σ τ
@@ -257,10 +257,10 @@ private theorem exists_absolute_radical_of_muNCocycle (hn : ((n : ℕ) : K) ≠ 
         _ = separableUnitsMap K (e (e.symm σ) • d τ) := by rw [e.apply_symm_apply]
         _ = _ := separableUnitsMap_smul K (e.symm σ) (d τ)
     simp only [hmap, map_mul, hact]
-    exact congrArg (fun x : AbsoluteMuN K (n : ℕ) => x.toMul.1)
+    exact congrArg (fun x : AbsoluteMuN K (n : ℕ) => x.toMul.val)
       (muNCocycleValue_mul K n z (e.symm σ) (e.symm τ))
   have hcCont : Continuous c :=
-    (((homogeneousCochains (absoluteMuNTopRep K n)).iCycles 1 z).1 1).continuous
+    (((homogeneousCochains (absoluteMuNTopRep K n)).iCycles 1 z).val 1).continuous
   have hdLC : IsLocallyConstant d := by
     have h := ((IsLocallyConstant.iff_continuous c).mpr hcCont).comp_continuous e.symm.continuous
     apply (IsLocallyConstant.iff_exists_open _).mpr
@@ -270,7 +270,7 @@ private theorem exists_absolute_radical_of_muNCocycle (hn : ((n : ℕ) : K) ≠ 
     intro τ hτ
     apply separableUnitsMap_injective K
     rw [hmap, hmap]
-    exact congrArg (fun x : AbsoluteMuN K (n : ℕ) => x.toMul.1) (hconst τ hτ)
+    exact congrArg (fun x : AbsoluteMuN K (n : ℕ) => x.toMul.val) (hconst τ hτ)
   have hdPow (σ : Gal(SeparableClosure K/K)) : d σ ^ (n : ℕ) = 1 := by
     apply separableUnitsMap_injective K
     rw [map_pow, map_one, hmap]
@@ -286,7 +286,7 @@ private theorem exists_absolute_radical_of_muNCocycle (hn : ((n : ℕ) : K) ≠ 
       _ = Units.map (algebraMap K (AlgebraicClosure K)).toMonoidHom a := Units.ext rfl
   · intro σ
     change absoluteGaloisGroupContinuousMulEquiv K σ • separableUnitsMap K β /
-      separableUnitsMap K β = (c σ).toMul.1
+      separableUnitsMap K β = (c σ).toMul.val
     rw [← separableUnitsMap_smul, ← _root_.map_div]
     change separableUnitsMap K (rootQuotient (K := K) β (e σ)) = _
     rw [hq, hmap, e.symm_apply_apply]
@@ -309,7 +309,7 @@ theorem absoluteKummerMuNPowerClassHom_surjective (hn : ((n : ℕ) : K) ≠ 0) :
         absoluteMuNActionContinuousLinearMap K (n : ℕ) σ t - t := by
     apply Additive.toMul.injective
     apply Subtype.ext
-    change (muNCocycleValue K n z σ).toMul.1 /
+    change (muNCocycleValue K n z σ).toMul.val /
       rootQuotient (K := K) r (absoluteGaloisGroupContinuousMulEquiv K σ) =
         rootQuotient (K := K) (u / r) (absoluteGaloisGroupContinuousMulEquiv K σ)
     rw [← hq σ, rootQuotient_div]
@@ -323,8 +323,8 @@ theorem absoluteKummerMuNPowerClassHom_surjective (hn : ((n : ℕ) : K) ≠ 0) :
     rw [map_sub, iCycles_absoluteKummerMuNHomogeneousOneCocycle, htoCycles]
     apply Subtype.ext
     ext g h
-    change (C.iCycles 1 z).1 g h - (absoluteKummerMuNHomogeneousOneCochain K n a).1 g h =
-      ((C.d 0 1).hom b).1 g h
+    change (C.iCycles 1 z).val g h - (absoluteKummerMuNHomogeneousOneCochain K n a).val g h =
+      ((C.d 0 1).hom b).val g h
     rw [muNCocycle_eq_difference, absoluteKummerMuNHomogeneousOneCochain_apply,
       absoluteMuNHomogeneousZeroCochain_boundary_apply]
     calc

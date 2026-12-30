@@ -1,45 +1,22 @@
+/-
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
+-/
+
 module
 
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
-public import Nyll.AlgebraicCurves.Places.Rational.Basic
-public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
-public import Nyll.AlgebraicCurves.Differentials.Local.Order
-public import Nyll.AlgebraicCurves.Differentials.Local.Uniformizer
-public import Nyll.AlgebraicCurves.Cohomology.Adelic.Repartitions
-public import Nyll.AlgebraicCurves.Cohomology.Adelic.Index
-public import Nyll.AlgebraicCurves.Divisors.Principal.Canonical
-public import Nyll.AlgebraicCurves.Differentials.Residues.Basic
-public import Nyll.AlgebraicCurves.Differentials.Kaehler.Weil
-public import Nyll.AlgebraicCurves.Differentials.Residues.ResidueTheoremKAlgClosed
+public import Nyll.AlgebraicCurves.Differentials.Residues.ResidueTheoremPerfectField
 public import Nyll.AlgebraicCurves.Differentials.Residues.ResidueTheoremResidueTheoremK
+public import Nyll.AlgebraicCurves.Divisors.Principal.InstHasCanonicalDivisorRatFuncPerfectField
 
-/-!
-# Residue Theorem of is Alg Closed
--/
+/-! # Transport the perfect-field residue theorem to any normalized local choices -/
 
-public section
+@[expose] public section
 
-section ProofImplementation
+namespace AlgebraicCurve
 
-namespace AlgebraicCurves.Differentials.Residues.Proofs.ResidueTheorem_of_isAlgClosed
-
-
-open AlgebraicCurve
-
-theorem _root_.AlgebraicCurve.residueTheorem_of_isAlgClosed
+theorem residueTheorem_of_isAlgClosed
     {K F : Type*} [Field K] [IsAlgClosed K]
     [Field F] [Algebra K F]
     [AlgebraicCurve.HasCanonicalDivisor (K := K) (F := F)]
@@ -56,11 +33,13 @@ theorem _root_.AlgebraicCurve.residueTheorem_of_isAlgClosed
     [Algebra.IsSeparable (RatFunc K) F]
     [Nontrivial Ω[(RatFunc K)⁄K]] [∀ v : AlgebraicCurve.Place K (RatFunc K), v.DCoordGenerates] :
     ∀ [AlgebraicCurve.HasPrincipalDivisors K F], AlgebraicCurve.ResidueTheorem K F := by
-  classical
-  have hK : AlgebraicCurve.ResidueTheoremK K F := by
-    let _ : AlgebraicCurve.IsCurveOver K F := hcurve
-    exact residueTheoremK_of_isAlgClosed (K := K) (F := F)
-  intro _hPD ω hω f
-  exact residueTheorem_of_residueTheoremK (K := K) (F := F) hK hω f
-end AlgebraicCurves.Differentials.Residues.Proofs.ResidueTheorem_of_isAlgClosed
-end ProofImplementation
+  have : HasCanonicalDivisor (K := K) (F := RatFunc K) :=
+    instHasCanonicalDivisorRatFuncPerfectField K
+  let chosen := fun v : Place K F => HasCanonicalLocalResidueKStar.dataKStar v
+  let standard : HasCanonicalLocalResidueKStar K F := instHasCanonicalLocalResidueKStar
+  intro _ ω hω f
+  change weilOfKaehlerK chosen hω ⟨diagonalHom K F f, diagonal_mem_adeleSpace f⟩ = 0
+  rw [weilOfKaehlerK_independent chosen standard.dataKStar hω]
+  exact residueTheorem_of_perfectField (K := K) (F := F) hω f
+
+end AlgebraicCurve

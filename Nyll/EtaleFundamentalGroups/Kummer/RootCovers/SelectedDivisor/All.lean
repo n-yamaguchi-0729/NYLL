@@ -7,6 +7,5 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.EtaleFundamentalGroups.Kummer.RootCovers.SelectedDivisor.ConditionalRootCover
-public import Nyll.EtaleFundamentalGroups.Kummer.RootCovers.SelectedDivisor.RootCover
 
 /-! Canonical aggregate for EtaleFundamentalGroups.Kummer.RootCovers.SelectedDivisor. -/

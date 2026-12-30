@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -38,21 +38,22 @@ variable {X : Scheme.{u}} (ℓ : ℕ) [Fact ℓ.Prime]
 
 private theorem component_pullback_transport (i : ℕ) [DecidableEq (irreducibleComponents X)]
     (Z W : irreducibleComponents X)
-    (a : X.reducedIrreducibleComponent Z.1 Z.2 ≅ X.reducedIrreducibleComponent W.1 W.2)
+    (a : X.reducedIrreducibleComponent Z.val Z.property ≅ X.reducedIrreducibleComponent W.val
+      W.property)
     (h : W = Z) :
     (rationalEllAdicCohomologyPullback ℓ a.hom i).comp
         ((LinearMap.proj W).comp (LinearMap.single ℚ_[ℓ]
           (fun U : irreducibleComponents X =>
-            rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent U.1 U.2) i) Z)) =
+            rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent U.val U.property) i) Z)) =
       rationalEllAdicCohomologyPullback ℓ
         (a.trans (eqToIso (congrArg (fun U : irreducibleComponents X =>
-          X.reducedIrreducibleComponent U.1 U.2) h))).hom i := by
+          X.reducedIrreducibleComponent U.val U.property) h))).hom i := by
   classical
   subst W
   change (rationalEllAdicCohomologyPullback ℓ a.hom i).comp
       ((LinearMap.proj Z).comp (LinearMap.single ℚ_[ℓ]
         (fun U : irreducibleComponents X =>
-          rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent U.1 U.2) i) Z)) =
+          rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent U.val U.property) i) Z)) =
     rationalEllAdicCohomologyPullback ℓ (a.hom ≫ 𝟙 _) i
   rw [LinearMap.proj_comp_single_same, LinearMap.comp_id, Category.comp_id]
 

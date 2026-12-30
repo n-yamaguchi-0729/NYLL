@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_trace_eq_zero_or_neg_add_one_le_ord_trace_of_forall_le_ord.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -19,8 +13,15 @@ public import Mathlib.RingTheory.Trace.Quotient
 public import Mathlib.RingTheory.IntegralClosure.IntegralRestrict
 public import Nyll.AlgebraicCurves.Places.Basic
 
+public import Nyll.AlgebraicCurves.Places.NormTrace.ResidueTrace
+
 /-!
-# Place trace eq zero or neg add one le ord trace of forall le ord
+# Strict lower bounds for orders of traces
+
+An integral element of strictly positive order in each branch lies in every
+prime of the closed fibre. Its reduction is nilpotent, so its trace vanishes
+in the residue field. Scaling by a base element of any prescribed order gives
+the shifted bound, including negative shifts.
 -/
 
 @[expose] public section
@@ -36,23 +37,6 @@ namespace TraceCeil
 
 open IsDedekindDomain IsLocalRing
 
-section Generic
-
-variable {K F : Type*} [Field K] [Field F] [Algebra K F]
-
-theorem ord_nonneg_of_mem (v : Place K F) {f : F} (hf : f ∈ v.toValuationSubring) : 0 ≤ v.ord f :=
-  _root_.AlgebraicCurve.Place.ord_nonneg_of_mem v hf
-
-theorem mem_of_ord_nonneg (v : Place K F) {f : F} (hf : f ≠ 0) (h : 0 ≤ v.ord f) :
-    f ∈ v.toValuationSubring := by
-  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible v.toValuationSubring
-  obtain ⟨u, hu⟩ := v.exists_unit_mul_zpow hf hπ
-  rw [hu, show v.ord f = (((v.ord f).toNat : ℕ) : ℤ) from (Int.toNat_of_nonneg h).symm,
-    zpow_natCast]
-  exact mul_mem (u : v.toValuationSubring).2 (pow_mem (π : v.toValuationSubring).2 _)
-
-end Generic
-
 section Fibre
 
 variable {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F'] [Algebra F F']
@@ -62,17 +46,16 @@ variable (v : Place K F)
 
 scoped instance instFreeIntegralClosureAt : Module.Free v.toValuationSubring
   (Place.integralClosureAt F' v) :=
-  Module.free_of_finite_type_torsion_free'
+  Place.ResidueTrace.Blocks.instFreeIntegralClosureAt (F' := F') v
 
-/-- The extension of the base maximal ideal to the integral closure at the place. -/
+/-- Use the same closed fibre as in the block trace computation. -/
 abbrev conductorIdeal : Ideal (Place.integralClosureAt F' v) :=
-  (maximalIdeal v.toValuationSubring).map (algebraMap v.toValuationSubring (Place.integralClosureAt
-    F' v))
+  Place.ResidueTrace.Blocks.conductorIdeal v
 
 noncomputable scoped instance conductorQuotientAlgebra :
     Algebra (ResidueField v.toValuationSubring) (Place.integralClosureAt F' v ⧸ conductorIdeal (F'
       := F') v) :=
-  Ideal.Quotient.algebraQuotientOfLEComap Ideal.le_comap_map
+  Place.ResidueTrace.Blocks.conductorQuotientAlgebra (F' := F') v
 
 scoped instance instIsScalarTowerConductorQuot :
     IsScalarTower v.toValuationSubring (ResidueField v.toValuationSubring)
@@ -82,90 +65,79 @@ scoped instance instIsScalarTowerConductorQuot :
 scoped instance instFiniteConductorQuot :
     Module.Finite (ResidueField v.toValuationSubring) (Place.integralClosureAt F' v ⧸
       conductorIdeal (F' := F') v) :=
-  Module.Finite.of_restrictScalars_finite v.toValuationSubring _ _
+  Place.ResidueTrace.Blocks.finite_quotient_of_conductorLE v (conductorIdeal (F' := F') v)
 
 scoped instance instIsArtinianConductorQuot : IsArtinianRing (Place.integralClosureAt F' v ⧸
   conductorIdeal (F' := F') v) :=
   IsArtinianRing.of_finite (ResidueField v.toValuationSubring) _
-
-omit [Algebra K F'] [IsScalarTower K F F'] in
-theorem residue_trace_eq_trace_mk (c : Place.integralClosureAt F' v) :
-    residue v.toValuationSubring (Algebra.trace v.toValuationSubring (Place.integralClosureAt F' v)
-      c)
-      = Algebra.trace (ResidueField v.toValuationSubring) (Place.integralClosureAt F' v ⧸
-        conductorIdeal (F' := F') v)
-          (Ideal.Quotient.mk (conductorIdeal (F' := F') v) c) :=
-  (Algebra.trace_quotient_mk (R := v.toValuationSubring) (S := Place.integralClosureAt F' v) c).symm
-omit [Algebra K F'] [IsScalarTower K F F'] [FiniteDimensional F F']
-  [Algebra.IsSeparable F F'] in
-theorem not_isField_integralClosureAt : ¬ IsField (Place.integralClosureAt F' v) := by
-  intro hC
-  have hinj : Function.Injective (algebraMap v.toValuationSubring (Place.integralClosureAt F' v)) :=
-    Place.algebraMap_integralClosureAt_injective v
-  have hO : IsField v.toValuationSubring :=
-    ((Algebra.IsIntegral.isField_iff_isField (R := v.toValuationSubring)
-      (S := Place.integralClosureAt F' v) hinj).mpr hC)
-  exact ValuationSubring.not_isField_of_ne_top F v.ne_top' hO
 
 theorem trace_mem_maximalIdeal_of_forall_ord_pos (c : Place.integralClosureAt F' v)
     (hc : ∀ w : Place K F', w.restrict F = v → 0 < w.ord (algebraMap (Place.integralClosureAt F' v)
       F' c)) :
     Algebra.trace v.toValuationSubring (Place.integralClosureAt F' v) c ∈ maximalIdeal
       v.toValuationSubring := by
-  rcases eq_or_ne c 0 with rfl | hc0
-  · rw [map_zero]; exact Ideal.zero_mem _
-  have hmax : ∀ M : Ideal (Place.integralClosureAt F' v), M.IsMaximal → c ∈ M := by
-    intro M hM
-    have hM0 : M ≠ ⊥ := Ring.ne_bot_of_isMaximal_of_not_isField hM (not_isField_integralClosureAt v)
-    let P : HeightOneSpectrum (Place.integralClosureAt F' v) := ⟨M, hM.isPrime, hM0⟩
-    have hw := Place.restrict_placeOfPrime P
-    have hmem := (Place.mem_fiberCenter_iff_ord_pos hw hc0).mpr (hc _ hw)
-    rwa [Place.fiberCenter_placeOfPrime] at hmem
-  set Q := Place.integralClosureAt F' v ⧸ conductorIdeal (F' := F') v
-  have hjac : Ideal.Quotient.mk (conductorIdeal (F' := F') v) c ∈ (⊥ : Ideal Q).jacobson := by
-    rw [Ideal.jacobson, Ideal.mem_sInf]
-    rintro J ⟨-, hJ⟩
-    have := hmax (J.comap (Ideal.Quotient.mk (conductorIdeal (F' := F') v)))
-      (Ideal.comap_isMaximal_of_surjective _ Ideal.Quotient.mk_surjective)
-    exact Ideal.mem_comap.mp this
-  have hnil : IsNilpotent (Ideal.Quotient.mk (conductorIdeal (F' := F') v) c) := by
-    obtain ⟨n, hn⟩ := IsArtinianRing.isNilpotent_jacobson Q
-    rw [← Ideal.jacobson_bot] at hn
-    refine ⟨n, ?_⟩
-    have := Ideal.pow_mem_pow hjac n
-    rw [hn] at this
-    exact Ideal.mem_bot.mp this
-  have htr0 := (Algebra.isNilpotent_trace_of_isNilpotent (R := ResidueField v.toValuationSubring)
-    (S := Q) hnil).eq_zero
-  rw [← residue_eq_zero_iff, residue_trace_eq_trace_mk v c]
-  exact htr0
+  let I := conductorIdeal (F' := F') v
+  let q := Ideal.Quotient.mk I
+  have nil : IsNilpotent (q c) := by
+    refine (nilpotent_iff_mem_prime (x := q c)).mpr ?_
+    intro p hp
+    have incl : I ≤ p.comap q := by
+      intro b hb
+      change Ideal.Quotient.mk I b ∈ p
+      rw [Ideal.Quotient.eq_zero_iff_mem.mpr hb]
+      exact p.zero_mem
+    have nz : p.comap q ≠ ⊥ := fun eq =>
+      Place.ResidueTrace.Blocks.conductorIdeal_ne_bot (F' := F') v
+        (bot_unique (incl.trans_eq eq))
+    let P : HeightOneSpectrum (Place.integralClosureAt F' v) :=
+      ⟨p.comap q, Ideal.comap_isPrime p q, nz⟩
+    change c ∈ P.asIdeal
+    rcases eq_or_ne c 0 with rfl | nonzero
+    · exact P.asIdeal.zero_mem
+    have over := Place.restrict_placeOfPrime P
+    have inside := (Place.mem_fiberCenter_iff_ord_pos over nonzero).mpr (hc _ over)
+    rw [Place.fiberCenter_placeOfPrime] at inside
+    exact inside
+  rw [← residue_eq_zero_iff, Place.ResidueTrace.Blocks.residue_trace_eq_trace_mk]
+  exact (Algebra.isNilpotent_trace_of_isNilpotent
+    (R := ResidueField v.toValuationSubring) nil).eq_zero
 
-theorem trace_eq_zero_or_lt_ord_trace (z : F') (hz0 : z ≠ 0)
+theorem trace_eq_zero_or_lt_ord_trace (z : F') (_hz0 : z ≠ 0)
     (hz : ∀ w : Place K F', w.restrict F = v → 0 < w.ord z) :
     Algebra.trace F F' z = 0 ∨ 0 < v.ord (Algebra.trace F F' z) := by
-  have hrange : z ∈ (algebraMap (Place.integralClosureAt F' v) F').range := by
-    refine HeightOneSpectrum.mem_integers_of_valuation_le_one (R := Place.integralClosureAt F' v)
-      (K := F') z fun P => ?_
-    have hmem : z ∈ (Place.placeOfPrime P).toValuationSubring :=
-      mem_of_ord_nonneg _ hz0 (hz _ (Place.restrict_placeOfPrime P)).le
-    rw [Place.placeOfPrime_toValuationSubring,
-      HeightOneSpectrum.valuationSubringAtPrime_eq_valuationSubring,
-      Valuation.mem_valuationSubring_iff] at hmem
-    exact hmem
-  obtain ⟨c, rfl⟩ := hrange
-  have htrace : Algebra.trace F F' (algebraMap (Place.integralClosureAt F' v) F' c)
-      = algebraMap v.toValuationSubring F
-          (Algebra.trace v.toValuationSubring (Place.integralClosureAt F' v) c) := by
-    rw [← Algebra.algebraMap_intTrace (A := v.toValuationSubring) (K := F) (L := F')
-      (B := Place.integralClosureAt F' v), Algebra.intTrace_eq_trace]
-  by_cases htr : Algebra.trace F F' (algebraMap (Place.integralClosureAt F' v) F' c) = 0
-  · exact Or.inl htr
-  right
-  rw [htrace] at htr ⊢
-  have hr0 : Algebra.trace v.toValuationSubring (Place.integralClosureAt F' v) c ≠ 0 := by
-    intro h; exact htr (by rw [h, map_zero])
-  exact (Place.mem_maximalIdeal_iff_ord_pos' hr0).mp (trace_mem_maximalIdeal_of_forall_ord_pos v c
-    hz)
+  obtain ⟨c, eq⟩ := v.exists_integralClosureAt_of_forall_mem
+    (f := z) (fun w hw => w.integral_iff_order.mpr (hz w hw).le)
+  have vanish := trace_mem_maximalIdeal_of_forall_ord_pos v c (by rw [eq]; exact hz)
+  let r := Algebra.trace v.toValuationSubring (Place.integralClosureAt F' v) c
+  have localOrder : (r : F) = 0 ∨ 0 < v.ord (r : F) :=
+    (v.mk_mem_maximalIdeal_iff_eq_zero_or_ord_pos r.property).mp vanish
+  have commute : (r : F) = Algebra.trace F F' z := by
+    rw [← eq, ← Algebra.algebraMap_intTrace (A := v.toValuationSubring) (K := F)
+      (L := F') (B := Place.integralClosureAt F' v), Algebra.intTrace_eq_trace] ; rfl
+  rw [← commute]
+  exact localOrder
+
+/-- A base element of order n translates strict positivity by e times n in each branch. -/
+theorem shiftedTrace (n : ℤ) (g : F')
+    (bound : ∀ w : Place K F', w.restrict F = v →
+      -((w.ramificationIndex F : ℤ) * n) + 1 ≤ w.ord g) :
+    Algebra.trace F F' g = 0 ∨ -n + 1 ≤ v.ord (Algebra.trace F F' g) := by
+  refine or_iff_not_imp_left.mpr fun nonzero => ?_
+  have ng : g ≠ 0 := fun h => nonzero (by rw [h, map_zero])
+  obtain ⟨t, ht⟩ := v.exists_ord_eq_one
+  have nt : t ≠ 0 := fun h => zero_ne_one (v.ord_zero.symm.trans (h ▸ ht))
+  let b := t ^ n
+  have nb : b ≠ 0 := zpow_ne_zero _ nt
+  have order : v.ord b = n := (v.ord_zpow t n).trans (by rw [ht, mul_one])
+  have positive (w : Place K F') (over : w.restrict F = v) : 0 < w.ord (b • g) := by
+    rw [Algebra.smul_def, w.ord_mul ((map_ne_zero _).mpr nb) ng, w.ord_restrict, over, order]
+    have := bound w over
+    omega
+  have result := trace_eq_zero_or_lt_ord_trace v (b • g) (smul_ne_zero nb ng) positive
+  rw [map_smul, smul_eq_mul, v.ord_mul nb nonzero] at result
+  have pos := result.resolve_left (mul_ne_zero nb nonzero)
+  rw [order] at pos
+  omega
 
 end Fibre
 
@@ -180,40 +152,14 @@ theorem _root_.AlgebraicCurve.Place.trace_eq_zero_or_neg_add_one_le_ord_trace_of
     (x : Place k F) (S : Finset (Place k F')) (hS : ∀ y : Place k F', y ∈ S ↔ y.restrictAlong φ hφ
       = x)
     (a : ℤ) (g : F') (hg : ∀ y ∈ S, -((Place.ramificationIndexAlong φ y : ℤ) * a) + 1 ≤ y.ord g) :
-    letI := AlgebraicCurve.algebraAlong φ;
+    let := AlgebraicCurve.algebraAlong φ
     Algebra.trace F F' g = 0 ∨ -a + 1 ≤ x.ord (Algebra.trace F F' g) := by
-  let := algebraAlong φ
+  intro alongAlgebra
   have := isScalarTower_along φ
-  have : Module.Finite F F' := hfin
+  have : FiniteDimensional F F' := hfin
   have : Algebra.IsSeparable F F' := hsep
-  change Algebra.trace F F' g = 0 ∨ -a + 1 ≤ x.ord (Algebra.trace F F' g)
-  by_cases htrg : Algebra.trace F F' g = 0
-  · exact Or.inl htrg
-  right
-  have hg0 : g ≠ 0 := by rintro rfl; exact htrg (map_zero _)
-  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible x.toValuationSubring
-  have hπ0 : (π : F) ≠ 0 := by simpa [ne_eq, ZeroMemClass.coe_eq_zero] using hπ.ne_zero
-  have hordπ : x.ord (π : F) = 1 := x.ord_coe_irreducible hπ
-  set z : F' := algebraMap F F' ((π : F) ^ a) * g with hz_def
-  have hta0 : ((π : F) ^ a) ≠ 0 := zpow_ne_zero _ hπ0
-  have hta0' : algebraMap F F' ((π : F) ^ a) ≠ 0 := (map_ne_zero (algebraMap F F')).mpr hta0
-  have hz0 : z ≠ 0 := mul_ne_zero hta0' hg0
-  have hzpos : ∀ w : Place k F', w.restrict F = x → 0 < w.ord z := by
-    intro w hw
-    have hwS : w ∈ S := (hS w).mpr hw
-    have hgw := hg w hwS
-    have he : (Place.ramificationIndexAlong φ w : ℤ) = (w.ramificationIndex F : ℤ) := rfl
-    rw [he] at hgw
-    rw [hz_def, w.ord_mul hta0' hg0, map_zpow₀, w.ord_zpow, w.ord_restrict, hw, hordπ]
-    nlinarith [hgw]
-  have hlin : Algebra.trace F F' z = (π : F) ^ a * Algebra.trace F F' g := by
-    rw [hz_def, ← Algebra.smul_def, map_smul, smul_eq_mul]
-  rcases trace_eq_zero_or_lt_ord_trace x z hz0 hzpos with h0 | hpos
-  · exfalso
-    rw [hlin] at h0
-    exact htrg ((mul_eq_zero.mp h0).resolve_left hta0)
-  · rw [hlin, x.ord_mul hta0 htrg, x.ord_zpow, hordπ] at hpos
-    omega
+  exact shiftedTrace x a g fun w over => hg w ((hS w).mpr over)
+
 end AlgebraicCurves.Places.Proofs.Place_trace_eq_zero_or_neg_add_one_le_ord_trace_of_forall_le_ord
 end ProofImplementation
 

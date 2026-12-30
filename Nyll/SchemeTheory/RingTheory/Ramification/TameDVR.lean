@@ -43,7 +43,7 @@ namespace SchemeTheory
 /-- Tameness of a field extension with respect to a DVR, expressed on the
 actual maximal primes of its integral closure. Finiteness and separability
 of the ambient fraction-field extension are supplied separately by users
-of this predicate, as with `IsUnramifiedOverDVR`. -/
+of this predicate. -/
 def IsTamelyRamifiedOverDVR (R : Type u) (L : Type v)
     [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
     [Field L] [Algebra R L] : Prop :=
@@ -53,6 +53,7 @@ def IsTamelyRamifiedOverDVR (R : Type u) (L : Type v)
         (Ideal.ResidueField.map (Q.under R) Q
           (algebraMap R (integralClosure R L)) rfl).toAlgebra
       Algebra.IsSeparable (Q.under R).ResidueField Q.ResidueField ∧
-        IsUnit (Ideal.ramificationIdx' (Q.under R) Q : (Q.under R).ResidueField)
+        IsUnit ((sSup {n : ℕ | (Q.under R).map (algebraMap R (integralClosure R L)) ≤ Q ^ n} : ℕ) :
+          (Q.under R).ResidueField)
 
 end SchemeTheory

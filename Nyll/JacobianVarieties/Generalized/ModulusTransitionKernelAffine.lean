@@ -8,7 +8,7 @@ module
 
 public import Nyll.JacobianVarieties.Generalized.ModulusTransitionFibers
 public import Nyll.JacobianVarieties.Generalized.AbelianSchemeExamples
-public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricallyIntegralSmooth
+public import Nyll.SchemeTheory.Morphisms.SmoothGeometricallyIntegral
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 
 /-! # Affineness of the actual changing-modulus identity kernel -/
@@ -149,7 +149,7 @@ theorem transitionAlong_geometricallyIntegral :
     transitionAlong_smooth c D D' j w
   have : GeometricallyConnected (transitionAlong c D D' j w).hom.hom.hom.left :=
     transitionAlong_geometricallyConnected c D D' j w
-  exact geometricallyIntegral_of_smooth_of_geometricallyConnected _
+  exact Smooth.geometricallyIntegral_of_geometricallyConnected _
 
 /-- The actual affine transition kernel remains integral after every field extension. -/
 theorem transitionKernelScheme_geometricallyIntegral :
@@ -158,6 +158,6 @@ theorem transitionKernelScheme_geometricallyIntegral :
     transitionKernelScheme_smooth c D D' j w
   have : GeometricallyConnected (transitionKernelScheme c D D' j w).hom :=
     transitionKernelScheme_geometricallyConnected c D D' j w
-  exact geometricallyIntegral_of_smooth_of_geometricallyConnected _
+  exact Smooth.geometricallyIntegral_of_geometricallyConnected _
 
 end AlgebraicGeometry.GeneralizedJacobian

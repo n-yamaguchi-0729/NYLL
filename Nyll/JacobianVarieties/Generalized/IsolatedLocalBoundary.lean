@@ -42,8 +42,8 @@ jet, together with its actual boundary evaluation. -/
 theorem HasModulus.exists_isolated_unitBoundary (ha : D.HasModulus a)
     (v : Place K F) (hv : D v ≠ 0) (g : Fˣ) (hg : v.ord (g : F) = 0) :
     ∃ f : D.awayUnits,
-      v.CongruentOne (D v) ((f.1 / g : Fˣ) : F) ∧
-      (∀ w : Place K F, D w ≠ 0 → w ≠ v → w.CongruentOne (D w) (f.1 : F)) ∧
+      v.CongruentOne (D v) ((f.val / g : Fˣ) : F) ∧
+      (∀ w : Place K F, D w ≠ 0 → w ≠ v → w.CongruentOne (D w) (f.val : F)) ∧
       ha.classEvaluationZero (D.unitBoundary (Additive.ofMul f)) =
         -ha.localSymbol v (Additive.ofMul g) := by
   classical
@@ -59,15 +59,15 @@ theorem HasModulus.exists_isolated_unitBoundary (ha : D.HasModulus a)
       exact he
     · exact (hother w (Finsupp.mem_support_iff.mpr hw) hwv).ord_eq_zero
   let u : D.awayUnits := ⟨Units.mk0 f hf, hunit⟩
-  have hlocal : v.CongruentOne (D v) ((u.1 / g : Fˣ) : F) := by
+  have hlocal : v.CongruentOne (D v) ((u.val / g : Fˣ) : F) := by
     rw [Units.val_div_eq_div_val]
     exact hjet
   have hisolated : ∀ w : Place K F, D w ≠ 0 → w ≠ v →
-      w.CongruentOne (D w) (u.1 : F) :=
+      w.CongruentOne (D w) (u.val : F) :=
     fun w hw hwv => hother w (Finsupp.mem_support_iff.mpr hw) hwv
   refine ⟨u, hlocal, hisolated, ?_⟩
   rw [ha.classEvaluationZero_isolated_unitBoundary u v hv hisolated,
-    ha.isLocalSymbol.eq_of_congruent_div v u.1 g hlocal]
+    ha.isLocalSymbol.eq_of_congruent_div v u.val g hlocal]
 
 /-- In particular the class Abel local symbol is the negative of an actual
 kernel boundary with the prescribed isolated full local jet. -/
@@ -75,8 +75,8 @@ theorem exists_unitBoundary_eq_neg_classAbel_localSymbol (D : Modulus K F)
     (v₀ : Place K F) (h₀ : D v₀ = 0) (hdeg : v₀.deg = 1)
     (v : Place K F) (hv : D v ≠ 0) (g : Fˣ) (hg : v.ord (g : F) = 0) :
     ∃ f : D.awayUnits,
-      v.CongruentOne (D v) ((f.1 / g : Fˣ) : F) ∧
-      (∀ w : Place K F, D w ≠ 0 → w ≠ v → w.CongruentOne (D w) (f.1 : F)) ∧
+      v.CongruentOne (D v) ((f.val / g : Fˣ) : F) ∧
+      (∀ w : Place K F, D w ≠ 0 → w ≠ v → w.CongruentOne (D w) (f.val : F)) ∧
       D.unitBoundary (Additive.ofMul f) =
         -(D.hasModulus_classAbel v₀ h₀ hdeg).localSymbol v (Additive.ofMul g) := by
   obtain ⟨f, hf, hisolated, he⟩ :=

@@ -12,6 +12,7 @@ public import Nyll.EtaleFundamentalGroups.FiniteEtale.Away.FunctionFieldNormaliz
 public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.SchemeNormalCrossingsComplementCover
 public import Nyll.SchemeTheory.FunctionFields.StalkFactorization
 public import Mathlib.RingTheory.Flat.TorsionFree
+import Nyll.SchemeTheory.FunctionFields.GenericFieldSourceNaturality
 
 /-!
 # Function-field compatibility for local etale charts
@@ -36,14 +37,6 @@ variable {X Y : Scheme.{u}}
 
 local instance (y : Y) (P : Spec (Y.presheaf.stalk y)) :
     P.asIdeal.IsPrime := P.isPrime
-
-private theorem functionFieldMap_eq_of_eq
-    {T R : Scheme.{u}} [IsIntegral T] [IsIntegral R]
-    (a b : R ⟶ T) (hab : a = b)
-    (ha : DenseRange a) (hb : DenseRange b) :
-    a.functionFieldMap ha = b.functionFieldMap hb := by
-  subst b
-  rfl
 
 /-- The canonical algebra structure from an ambient stalk to a
 prime-localized stalk on an etale chart. -/
@@ -188,7 +181,7 @@ theorem boundaryAway_functionFieldMap_comp_ambientStalk
     let hc : DenseRange c :=
       boundaryAwayToSupportComplement_denseRange
         I f y P t hf hboundary inferInstance
-    (c.functionFieldMap hc).comp
+    (c.denseFieldMap hc).comp
         ((Scheme.Hom.functionFieldRingEquivOfIsOpenImmersion
           I.supportComplement.ι).toRingHom.comp
             (algebraMap (X.presheaf.stalk (f y)) X.functionField)) =
@@ -239,21 +232,21 @@ theorem boundaryAway_functionFieldMap_comp_ambientStalk
   have hcanonical : c ≫ j = g := by
     exact boundaryAwayToSupportComplement_comp_ι_eq_specMap_fromSpecStalk
       I f y P t hboundary
-  have hfield : (c ≫ j).functionFieldMap hcj =
-      g.functionFieldMap hg :=
-    functionFieldMap_eq_of_eq (c ≫ j) g hcanonical hcj hg
+  have hfield : (c ≫ j).denseFieldMap hcj =
+      g.denseFieldMap hg :=
+    Scheme.Hom.functionFieldMap_congr (c ≫ j) g hcanonical hcj hg
   calc
-    (c.functionFieldMap hc).comp
+    (c.denseFieldMap hc).comp
         ((j.functionFieldRingEquivOfIsOpenImmersion.toRingHom).comp
           (algebraMap A X.functionField)) =
-      ((c.functionFieldMap hc).comp (j.functionFieldMap hj)).comp
+      ((c.denseFieldMap hc).comp (j.denseFieldMap hj)).comp
         (algebraMap A X.functionField) := by
           rw [RingHom.comp_assoc]
           rfl
-    _ = ((c ≫ j).functionFieldMap hcj).comp
+    _ = ((c ≫ j).denseFieldMap hcj).comp
         (algebraMap A X.functionField) := by
-          rw [Scheme.Hom.functionFieldMap_comp_of_denseRange j hj c hc]
-    _ = (g.functionFieldMap hg).comp
+          rw [functionFieldMap_comp_of_dense j hj c hc]
+    _ = (g.denseFieldMap hg).comp
         (algebraMap A X.functionField) := by rw [hfield]
     _ = (algebraMap S (Spec (.of S)).functionField).comp phi :=
       Scheme.Hom.functionFieldMap_comp_stalkFunctionField_of_injective

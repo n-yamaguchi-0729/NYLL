@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -160,19 +160,19 @@ attribute [local instance] finiteCoverIdeleClassMulOneClass finiteCoverIdeleClas
 
 variable {U : Scheme.{u}} [IsIntegral U] [IsNormalIntegral U] [IsLocallyNoetherian U]
     (W : FiniteEtale U) [IsGalois W]
-    [coverAbelian : let _ : IsIntegral W.left := coverIntegral W;
-      let _ : Algebra U.functionField W.left.functionField := coverFieldAlgebra W;
+    [coverAbelian : let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W;
+      let _ : Algebra U.functionField W.left.functionField := finiteEtaleFunctionFieldAlgebra W;
       IsAbelianGalois U.functionField W.left.functionField]
     (w : (fiber (U.genericExtensionMorphism (SeparableClosure U.functionField))).obj W)
 
 /-- The actual pointed deck quotient, factored through the absolute
 abelian Galois group by restriction through the same generic fibre point. -/
 def finiteEtaleCoverAbsoluteAction :
-    let _ : IsIntegral W.left := coverIntegral W
+    let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
     let _ : Algebra U.functionField W.left.functionField :=
-      coverFieldAlgebra W
+      finiteEtaleFunctionFieldAlgebra W
     let _ : FiniteDimensional U.functionField W.left.functionField :=
-      coverFieldFinite W
+      finiteDimensional_functionField_of_finiteEtale_isConnected W
     localAbsoluteAbelianProfinite U.functionField →* (Aut W)ᵐᵒᵖ := by
   intro integralCover coverAlgebra finiteCover
   exact
@@ -183,11 +183,11 @@ def finiteEtaleCoverAbsoluteAction :
 /-- This is the original pointed quotient of the original generic Galois
 map on each representative, with the chosen fibre point retained. -/
 theorem finiteEtaleCoverAbsoluteAction_mk :
-    let _ : IsIntegral W.left := coverIntegral W
+    let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
     let _ : Algebra U.functionField W.left.functionField :=
-      coverFieldAlgebra W
+      finiteEtaleFunctionFieldAlgebra W
     let _ : FiniteDimensional U.functionField W.left.functionField :=
-      coverFieldFinite W
+      finiteDimensional_functionField_of_finiteEtale_isConnected W
     ∀ (σ : Gal(SeparableClosure U.functionField/U.functionField)),
     finiteEtaleCoverAbsoluteAction W w
         (localAbsoluteAbelianizationQuotientMap U.functionField σ) =
@@ -211,11 +211,11 @@ theorem finiteEtaleCoverAbsoluteAction_mk :
 /-- Every actual deck automorphism is reached from the same absolute
 abelian Galois group. -/
 theorem finiteEtaleCoverAbsoluteAction_surjective :
-    let _ : IsIntegral W.left := coverIntegral W
+    let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
     let _ : Algebra U.functionField W.left.functionField :=
-      coverFieldAlgebra W
+      finiteEtaleFunctionFieldAlgebra W
     let _ : FiniteDimensional U.functionField W.left.functionField :=
-      coverFieldFinite W
+      finiteDimensional_functionField_of_finiteEtale_isConnected W
     Function.Surjective (finiteEtaleCoverAbsoluteAction W w) := by
   intro integralCover coverAlgebra finiteCover τ
   obtain ⟨g, hg⟩ := finiteEtaleGaloisCoverQuotientMonoidHom_surjective
@@ -228,11 +228,11 @@ theorem finiteEtaleCoverAbsoluteAction_surjective :
 /-- The original pointed action has closed kernel in the actual Krull
 quotient topology, without imposing a topology on the categorical deck group. -/
 theorem isClosed_finiteEtaleCoverAbsoluteAction_ker :
-    let _ : IsIntegral W.left := coverIntegral W
+    let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
     let _ : Algebra U.functionField W.left.functionField :=
-      coverFieldAlgebra W
+      finiteEtaleFunctionFieldAlgebra W
     let _ : FiniteDimensional U.functionField W.left.functionField :=
-      coverFieldFinite W
+      finiteDimensional_functionField_of_finiteEtale_isConnected W
     IsClosed ((finiteEtaleCoverAbsoluteAction W w).ker :
       Set (localAbsoluteAbelianProfinite U.functionField)) := by
   intro integralCover coverAlgebra finiteCover
@@ -254,11 +254,11 @@ attribute [local instance] basePrincipalDivisors
 /-- The absolute action on the original cover takes the entire absolute
 Artin value to its original finite deck reciprocity value. -/
 theorem finiteEtaleCoverAbsoluteAction_artin :
-    let _ : IsIntegral W.left := coverIntegral W
+    let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
     let _ : Algebra U.functionField W.left.functionField :=
-      coverFieldAlgebra W
+      finiteEtaleFunctionFieldAlgebra W
     let _ : FiniteDimensional U.functionField W.left.functionField :=
-      coverFieldFinite W
+      finiteDimensional_functionField_of_finiteEtale_isConnected W
     let _ : Algebra k W.left.functionField :=
       ((algebraMap U.functionField W.left.functionField).comp
         (algebraMap k U.functionField)).toAlgebra
@@ -288,11 +288,11 @@ include k in
 /-- For an abelian cover the original action does not depend on the chosen
 generic fibre point. The underlying finite Artin map supplies the comparison. -/
 theorem finiteEtaleCoverAbsoluteAction_eq :
-    let _ : IsIntegral W.left := coverIntegral W
+    let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
     let _ : Algebra U.functionField W.left.functionField :=
-      coverFieldAlgebra W
+      finiteEtaleFunctionFieldAlgebra W
     let _ : FiniteDimensional U.functionField W.left.functionField :=
-      coverFieldFinite W
+      finiteDimensional_functionField_of_finiteEtale_isConnected W
     let _ : Algebra k W.left.functionField :=
       ((algebraMap U.functionField W.left.functionField).comp
         (algebraMap k U.functionField)).toAlgebra
@@ -323,11 +323,11 @@ theorem finiteEtaleCoverAbsoluteAction_eq :
 /-- Triviality of the actual ray Artin subgroup on the original cover is
 equivalent to the actual norm conductor bound. No cover comparison is an input. -/
 theorem artinRaySubgroup_le_coverAction_ker_iff :
-    let _ : IsIntegral W.left := coverIntegral W
+    let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
     let _ : Algebra U.functionField W.left.functionField :=
-      coverFieldAlgebra W
+      finiteEtaleFunctionFieldAlgebra W
     let _ : FiniteDimensional U.functionField W.left.functionField :=
-      coverFieldFinite W
+      finiteDimensional_functionField_of_finiteEtale_isConnected W
     let _ : Algebra k W.left.functionField :=
       ((algebraMap U.functionField W.left.functionField).comp
         (algebraMap k U.functionField)).toAlgebra
@@ -365,11 +365,11 @@ theorem artinRaySubgroup_le_coverAction_ker_iff :
 /-- The actual absolute ray quotient acts on every original pointed
 abelian cover whose proved conductor is bounded by this modulus. -/
 def finiteEtaleCoverRayAction :
-    let _ : IsIntegral W.left := coverIntegral W
+    let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
     let _ : Algebra U.functionField W.left.functionField :=
-      coverFieldAlgebra W
+      finiteEtaleFunctionFieldAlgebra W
     let _ : FiniteDimensional U.functionField W.left.functionField :=
-      coverFieldFinite W
+      finiteDimensional_functionField_of_finiteEtale_isConnected W
     let _ : Algebra k W.left.functionField :=
       ((algebraMap U.functionField W.left.functionField).comp
         (algebraMap k U.functionField)).toAlgebra
@@ -397,11 +397,11 @@ def finiteEtaleCoverRayAction :
 
 /-- Representatives retain the original cover action. -/
 theorem finiteEtaleCoverRayAction_mk :
-    let _ : IsIntegral W.left := coverIntegral W
+    let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
     let _ : Algebra U.functionField W.left.functionField :=
-      coverFieldAlgebra W
+      finiteEtaleFunctionFieldAlgebra W
     let _ : FiniteDimensional U.functionField W.left.functionField :=
-      coverFieldFinite W
+      finiteDimensional_functionField_of_finiteEtale_isConnected W
     let _ : Algebra k W.left.functionField :=
       ((algebraMap U.functionField W.left.functionField).comp
         (algebraMap k U.functionField)).toAlgebra
@@ -430,11 +430,11 @@ theorem finiteEtaleCoverRayAction_mk :
 
 /-- The actual ray-quotient action reaches every deck transformation. -/
 theorem finiteEtaleCoverRayAction_surjective :
-    let _ : IsIntegral W.left := coverIntegral W
+    let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
     let _ : Algebra U.functionField W.left.functionField :=
-      coverFieldAlgebra W
+      finiteEtaleFunctionFieldAlgebra W
     let _ : FiniteDimensional U.functionField W.left.functionField :=
-      coverFieldFinite W
+      finiteDimensional_functionField_of_finiteEtale_isConnected W
     let _ : Algebra k W.left.functionField :=
       ((algebraMap U.functionField W.left.functionField).comp
         (algebraMap k U.functionField)).toAlgebra
@@ -462,11 +462,11 @@ theorem finiteEtaleCoverRayAction_surjective :
 /-- The action of each actual restricted ray family is exactly its native
 finite Artin value in the original deck group. -/
 theorem finiteEtaleCoverRayAction_restrictedProduct :
-    let _ : IsIntegral W.left := coverIntegral W
+    let _ : IsIntegral W.left := isIntegral_left_of_isConnected_finiteEtale W
     let _ : Algebra U.functionField W.left.functionField :=
-      coverFieldAlgebra W
+      finiteEtaleFunctionFieldAlgebra W
     let _ : FiniteDimensional U.functionField W.left.functionField :=
-      coverFieldFinite W
+      finiteDimensional_functionField_of_finiteEtale_isConnected W
     let _ : Algebra k W.left.functionField :=
       ((algebraMap U.functionField W.left.functionField).comp
         (algebraMap k U.functionField)).toAlgebra

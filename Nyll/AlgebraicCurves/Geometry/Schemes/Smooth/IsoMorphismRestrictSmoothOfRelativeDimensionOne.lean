@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_isIso_morphismRestrict_and_smoothOfRelativeDimension_one_of_coe_eq_compl_range_of_isClosedImmersion.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -17,18 +11,20 @@ public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Properties
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
 
+import StacksFrontier.AlgebraicGeometry.Morphisms.Misc.ClosedImmersionReducedLift
+
 /-!
-# is Iso morphism Restrict and smooth Of Relative Dimension one of coe eq compl range of is
-Closed Immersion
+# Smoothness on the complement of a closed component
+
+Factor the open inclusion through the other component by reducedness.
+The lift is an open immersion and a section after base change.
 -/
 
 @[expose] public section
 
-section ProofImplementation
-
 universe u
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry NeronModelInfra
+open CategoryTheory NeronModelInfra
 
 namespace AlgebraicGeometry
 
@@ -37,35 +33,33 @@ theorem
     {k : Type u} [Field k]
     {X C₁ C₂ : Scheme.{u}} (x : X ⟶ Spec (CommRingCat.of k)) (hXred : IsReduced X)
     (c₁ : C₁ ⟶ Spec (CommRingCat.of k)) [SmoothOfRelativeDimension 1 c₁]
-    (i₁ : SchemeHomOver c₁ x) (i₂ : C₂ ⟶ X) [IsClosedImmersion i₁.1] [IsClosedImmersion i₂]
-    (hjs : ∀ z : X, z ∈ Set.range i₁.1.base ∨ z ∈ Set.range i₂.base)
+    (i₁ : SchemeHomOver c₁ x) (i₂ : C₂ ⟶ X) [IsClosedImmersion i₁.val] [IsClosedImmersion i₂]
+    (hjs : ∀ z : X, z ∈ Set.range i₁.val.base ∨ z ∈ Set.range i₂.base)
     (U : X.Opens) (hU : (U : Set X) = (Set.range i₂.base)ᶜ) :
-    IsIso (i₁.1 ∣_ U) ∧ SmoothOfRelativeDimension 1 (U.ι ≫ x) := by
-  obtain ⟨i, hi⟩ := i₁
-  subst hi
-  let _ : Surjective (i ∣_ U) := by
-    refine ⟨fun u => ?_⟩
-    rcases hjs u.1 with ⟨z, hz⟩ | ⟨z, hz⟩
-    · have hzU : z ∈ i ⁻¹ᵁ U := by
-        change i.base z ∈ U
-        rw [hz]; exact u.2
-      let z' : (i ⁻¹ᵁ U : Scheme.{u}) := ⟨z, hzU⟩
-      refine ⟨z', Subtype.ext ?_⟩
-      exact (morphismRestrict_base_coe i U z').trans hz
-    · exfalso
-      have hu : (u.1 : X) ∈ (U : Set X) := u.2
-      rw [hU] at hu
-      exact hu ⟨z, hz⟩
-  let _ : IsReduced (U : Scheme.{u}) := isReduced_of_isOpenImmersion U.ι
-  have hiso : IsIso (i ∣_ U) := isIso_of_isClosedImmersion_of_surjective _
-  refine ⟨hiso, ?_⟩
-  have hfac : U.ι ≫ x = inv (i ∣_ U) ≫ ((i ⁻¹ᵁ U).ι ≫ i ≫ x) := by
-    rw [← Category.assoc (i ⁻¹ᵁ U).ι i x, ← morphismRestrict_ι, Category.assoc,
-      IsIso.inv_hom_id_assoc]
-  have h01 : SmoothOfRelativeDimension (0 + 1) ((i ⁻¹ᵁ U).ι ≫ i ≫ x) := inferInstance
-  let _ : SmoothOfRelativeDimension 1 ((i ⁻¹ᵁ U).ι ≫ i ≫ x) := by simpa using h01
-  have h : SmoothOfRelativeDimension (0 + 1) (inv (i ∣_ U) ≫ ((i ⁻¹ᵁ U).ι ≫ i ≫ x)) := inferInstance
-  rw [hfac]
-  simpa using h
+    IsIso (i₁.val ∣_ U) ∧ SmoothOfRelativeDimension 1 (U.ι ≫ x) := by
+  have : IsReduced U.toScheme := isReduced_of_isOpenImmersion U.ι
+  have inside : Set.range U.ι ⊆ Set.range i₁.val := by
+    rw [Scheme.Opens.range_ι, hU]
+    exact fun z hz => (hjs z).resolve_right hz
+  let j := IsClosedImmersion.liftOfReduced i₁.val U.ι inside
+  have hj : j ≫ i₁.val = U.ι := IsClosedImmersion.liftOfReduced_fac _ _ inside
+  have square := isPullback_morphismRestrict i₁.val U
+  have w : 𝟙 U.toScheme ≫ U.ι = j ≫ i₁.val := (Category.id_comp _).trans hj.symm
+  have : IsSplitEpi (i₁.val ∣_ U) :=
+    IsSplitEpi.mk' ⟨square.lift _ _ w, square.lift_fst _ _ w⟩
+  have iso : IsIso (i₁.val ∣_ U) := isIso_of_mono_of_isSplitEpi _
+  have : IsIso (square.lift _ _ w) :=
+    by
+      have : IsIso (square.lift _ _ w ≫ (i₁.val ∣_ U)) := by
+        rw [square.lift_fst]
+        infer_instance
+      exact IsIso.of_isIso_comp_right _ (i₁.val ∣_ U)
+  have : IsOpenImmersion j := by
+    rw [← square.lift_snd _ _ w]
+    infer_instance
+  refine ⟨iso, ?_⟩
+  · rw [← hj, Category.assoc, i₁.property]
+    have : SmoothOfRelativeDimension (0 + 1) (j ≫ c₁) := inferInstance
+    exact this
+
 end AlgebraicGeometry
-end ProofImplementation

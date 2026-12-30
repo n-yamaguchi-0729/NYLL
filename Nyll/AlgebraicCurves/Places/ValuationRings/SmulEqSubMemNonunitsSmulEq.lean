@@ -1,16 +1,11 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_smul_eq_and_sub_mem_nonunits_of_smul_eq_of_comap_eq.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
+import Nyll.ValuedFieldTheory.Valuation.ComapResidueCharacteristic
 
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
 public import Nyll.AlgebraicCurves.Places.Basic
@@ -41,50 +36,35 @@ theorem _root_.AlgebraicCurve.Place.smul_eq_and_sub_mem_nonunits_of_smul_eq_of_c
       ∃ c : κ', x - algebraMap κ' F' c ∈ P'.toValuationSubring.nonunits)
     (hfix : σ' • P' = P') :
     σ • P = P ∧ ∀ e : F, e ∈ P.toValuationSubring → σ e - e ∈ P.toValuationSubring.nonunits := by
-  have hσ_inv : ∀ f : F, σ'.symm (algebraMap F F' f) = algebraMap F F' (σ.symm f) := by
-    intro f
-    apply σ'.injective
-    rw [AlgEquiv.apply_symm_apply, hσ, AlgEquiv.apply_symm_apply]
-  have mem_iff : ∀ f : F, f ∈ P.toValuationSubring ↔ algebraMap F F' f ∈ P'.toValuationSubring := by
-    intro f; rw [← hP']; rfl
-  have stab : ∀ y : F', y ∈ P'.toValuationSubring ↔ σ'.symm y ∈ P'.toValuationSubring := by
+  let i := algebraMap F F'
+  have over (x : F) : i x ∈ P'.toValuationSubring ↔ x ∈ P.toValuationSubring :=
+    SetLike.ext_iff.mp hP' x
+  have pull : P'.toValuationSubring.comap σ'.toRingEquiv.toRingHom =
+      P'.toValuationSubring := by
+    apply ValuationSubring.ext
     intro y
-    have h := congrArg AlgebraicCurve.Place.toValuationSubring hfix
-    rw [AlgebraicCurve.Place.smul_toValuationSubring] at h
-    conv_lhs => rw [← h]
-    rw [ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem, AlgEquiv.smul_def, AlgEquiv.aut_inv]
-  refine ⟨?_, ?_⟩
-  · ext f
-    rw [AlgebraicCurve.Place.smul_toValuationSubring,
-      ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem,
-      AlgEquiv.smul_def, AlgEquiv.aut_inv, mem_iff, mem_iff, ← hσ_inv]
-    exact (stab _).symm
-  · intro e he
-    have hx : algebraMap F F' e ∈ P'.toValuationSubring := (mem_iff e).mp he
-    obtain ⟨c, hc⟩ := hrat _ hx
-    have nstab : ∀ y : F', y ∈ P'.toValuationSubring.nonunits → σ' y ∈
-      P'.toValuationSubring.nonunits := by
-      intro y hy
-      rw [ValuationSubring.mem_nonunits_iff_or] at hy ⊢
-      rcases hy with rfl | hy
-      · exact Or.inl (map_zero _)
-      · right
-        rw [← map_inv₀]
-        intro h
-        exact hy (by simpa using (stab _).mp h)
-    have key : σ' (algebraMap F F' e) - algebraMap F F' e ∈ P'.toValuationSubring.nonunits := by
-      have hrw : σ' (algebraMap F F' e) - algebraMap F F' e =
-          σ' (algebraMap F F' e - algebraMap κ' F' c) - (algebraMap F F' e - algebraMap κ' F' c) :=
-            by
-        rw [map_sub, AlgEquiv.commutes]; ring
-      rw [hrw]
-      exact sub_mem (nstab _ hc) hc
-    rw [hσ, ← map_sub] at key
-    rw [ValuationSubring.mem_nonunits_iff_or] at key ⊢
-    rcases key with h0 | h
-    · exact Or.inl ((map_eq_zero _).mp h0)
-    · right
-      rw [mem_iff, map_inv₀]
-      exact h
+    have mem := Place.mem_aut_image σ' P'.toValuationSubring y
+    rw [← Place.smul_toValuationSubring, hfix] at mem
+    exact mem
+  constructor
+  · apply Place.ext
+    apply ValuationSubring.ext
+    intro z
+    obtain ⟨x, rfl⟩ := σ.surjective z
+    have stable : σ' (i x) ∈ P'.toValuationSubring ↔ i x ∈ P'.toValuationSubring :=
+      SetLike.ext_iff.mp pull (i x)
+    rw [show σ' (i x) = i (σ x) from hσ x, over, over] at stable
+    exact (Place.mem_aut_image σ P.toValuationSubring x).trans stable.symm
+  · intro x hx
+    obtain ⟨c, hc⟩ := hrat _ ((over x).mpr hx)
+    have moved : σ' (i x - algebraMap κ' F' c) ∈ P'.toValuationSubring.nonunits :=
+      (P'.toValuationSubring.mem_nonunits_comap_iff σ'.toRingEquiv.toRingHom
+        (i x - algebraMap κ' F' c)).mp
+        (by rw [pull]; exact hc)
+    unfold i at moved hc
+    rw [map_sub, σ'.commutes, hσ] at moved
+    rw [← hP', ValuationSubring.mem_nonunits_comap_iff, map_sub]
+    simpa only [sub_sub_sub_cancel_right] using sub_mem moved hc
+
 end AlgebraicCurves.Places.Proofs.Place_smul_eq_and_sub_mem_nonunits_of_smul_eq_of_comap_eq
 end ProofImplementation

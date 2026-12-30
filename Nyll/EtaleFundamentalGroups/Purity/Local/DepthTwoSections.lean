@@ -13,6 +13,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.RingTheory.RingHom.Flat
+import StacksFrontier.AlgebraicGeometry.Perfect.SupportClosedSubset.EquationsBaseChange
 
 /-!
 # Global sections over punctures of depth at least two
@@ -36,7 +37,7 @@ universe u
 at least two. -/
 theorem restrict_punctured_finiteFlat_bijective_of_two_le_depth
     (R : Type u) [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
-    (hdepth : (2 : ℕ∞) ≤ Module.depth R R)
+    (hdepth : (2 : ℕ∞) ≤ Module.localDepth R R)
     {X : Scheme.{u}} (p : X ⟶ Spec (.of R)) [IsFinite p] [Flat p] :
     Function.Bijective (X.presheaf.map
       (homOfLE (show p ⁻¹ᵁ Scheme.puncturedSpectrumOpen R ≤ ⊤ from le_top)).op) := by
@@ -84,17 +85,13 @@ theorem restrict_punctured_finiteFlat_bijective_of_two_le_depth
 section object of a finite flat cover. -/
 theorem isIso_punctured_finiteFlat_inclusion_appTop_of_two_le_depth
     (R : Type u) [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
-    (hdepth : (2 : ℕ∞) ≤ Module.depth R R)
+    (hdepth : (2 : ℕ∞) ≤ Module.localDepth R R)
     {X : Scheme.{u}} (p : X ⟶ Spec (.of R)) [IsFinite p] [Flat p] :
     IsIso (p ⁻¹ᵁ Scheme.puncturedSpectrumOpen R).ι.appTop := by
   let V := p ⁻¹ᵁ Scheme.puncturedSpectrumOpen R
   have hcomp : V.ι.appTop ≫ V.topIso.hom =
-      X.presheaf.map (homOfLE (show V ≤ ⊤ from le_top)).op := by
-    change X.presheaf.map (homOfLE
-      (show V.ι ''ᵁ ⊤ ≤ ⊤ from le_top)).op ≫
-      X.presheaf.map (eqToHom V.ι_image_top.symm).op = _
-    rw [← Functor.map_comp]
-    congr 1
+      X.presheaf.map (homOfLE (show V ≤ ⊤ from le_top)).op :=
+    Stacks.IdealSheaf.ι_appTop_comp_topIso_hom V
   let : IsIso (V.ι.appTop ≫ V.topIso.hom) := by
     rw [hcomp, ConcreteCategory.isIso_iff_bijective]
     exact restrict_punctured_finiteFlat_bijective_of_two_le_depth R hdepth p

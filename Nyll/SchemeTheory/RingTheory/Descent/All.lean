@@ -6,9 +6,6 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.RingTheory.Descent.AlgebraizedRingEtaleNeighborhood
-public import Nyll.SchemeTheory.RingTheory.Descent.FaithfullyFlatModuleDatum
-public import Nyll.SchemeTheory.RingTheory.Descent.FaithfullyFlatOnOpenImage
 public import Nyll.SchemeTheory.RingTheory.Descent.FaithfullyFlatAlgebraEqualizer
 public import Nyll.SchemeTheory.RingTheory.Descent.FaithfullyFlatGradedAlgebraEqualizer
 public import Nyll.SchemeTheory.RingTheory.Descent.FaithfullyFlatModuleEqualizer
@@ -29,14 +26,9 @@ public import Nyll.SchemeTheory.RingTheory.Descent.EtalePrimeLocalization
 public import Nyll.SchemeTheory.RingTheory.Descent.FiniteNormalizationNeighborhood
 public import Nyll.SchemeTheory.RingTheory.Descent.FiniteNormalizationSpreading
 
-public import Nyll.SchemeTheory.RingTheory.Descent.FiniteType
-public import Nyll.SchemeTheory.RingTheory.Descent.FinitePresentation
-public import Nyll.SchemeTheory.RingTheory.Descent.EtaleAtPrimeNormality
 public import Nyll.SchemeTheory.RingTheory.Descent.FaithfullyFlatNormality
-public import Nyll.SchemeTheory.RingTheory.Descent.SmoothAtPrimeNormality
-
-public import Nyll.SchemeTheory.RingTheory.Descent.InvertibleModule
-
+public import StacksFrontier.AlgebraicGeometry.PicardBaseChange.Basic
+public import StacksFrontier.RingTheory.Smooth.Normal
 
 /- Canonical aggregate for SchemeTheory.RingTheory.Descent. -/
 public import Nyll.SchemeTheory.RingTheory.Descent.TensorComparison

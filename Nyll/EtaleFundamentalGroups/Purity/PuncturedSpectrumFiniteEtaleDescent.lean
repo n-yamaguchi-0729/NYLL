@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumDirectedRefinement
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 
 /-!
 # Finite-etale descent over the directed punctured-spectrum cover
@@ -58,16 +58,6 @@ theorem isFiniteEtale_toBase_of_puncturedSpectrumRelativeGluingData
   exact MorphismProperty.IsStableUnderComposition.comp_mem
     (P := (@IsFiniteEtale : MorphismProperty Scheme.{u}))
     h.isoPullback.inv (d.natTrans.app s) hinv (hfinite s)
-
-/-- The finite-etale cover obtained from an actual cartesian finite-etale
-diagram on the directed principal-open cover. -/
-def finiteEtaleOfPuncturedSpectrumRelativeGluingData
-    (d : Cover.RelativeGluingData
-      (puncturedSpectrumDirectedOpenCover R))
-    (hfinite : ∀ s, IsFiniteEtale (d.natTrans.app s)) :
-    FiniteEtale (puncturedSpectrum R) :=
-  ⟨Over.mk d.toBase,
-    isFiniteEtale_toBase_of_puncturedSpectrumRelativeGluingData R d hfinite⟩
 
 end AlgebraicGeometry.Scheme
 

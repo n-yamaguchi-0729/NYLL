@@ -280,25 +280,25 @@ private theorem transportedComponentBranchData
     [IsIntegral X] [IsNormalIntegral X] [IsLocallyNoetherian X]
     [IsIntegral S]
     (D : EffectiveCartierDivisor X) (structural : X ⟶ S)
-    (Z : Set D.1.subscheme)
-    (hZ : Z ∈ irreducibleComponents D.1.subscheme)
-    (z : D.1.subscheme) (hz : z ∈ Z)
+    (Z : Set D.val.subscheme)
+    (hZ : Z ∈ irreducibleComponents D.val.subscheme)
+    (z : D.val.subscheme) (hz : z ∈ Z)
     (hD : D.ComponentsThroughPointAreHorizontal structural z)
     [CharZero (S.residueField (genericPoint S))]
     {U : Scheme.{u}} (f : U ⟶ X) (u : U)
-    (hfu : f u = D.1.subschemeι z) :
+    (hfu : f u = D.val.subschemeι z) :
     let A := X.presheaf.stalk (f u)
-    let p0 := (D.1.componentBranchPrimeAt Z hZ z hz).asIdeal
+    let p0 := (D.val.componentBranchPrimeAt Z hZ z hz).asIdeal
     let pA : Ideal A := transportStalkIdeal hfu.symm p0
     pA.IsPrime ∧ pA.height = 1 ∧ CharZero (A ⧸ pA) := by
   intro A p0 pA
-  let x := D.1.subschemeι z
+  let x := D.val.subschemeι z
   let : p0.IsPrime :=
-    (D.1.componentBranchPrimeAt Z hZ z hz).isPrime
+    (D.val.componentBranchPrimeAt Z hZ z hz).isPrime
   have hp0height : p0.height = 1 :=
-    D.2.componentBranchPrimeAt_height_eq_one Z hZ z hz
-  have hIp0 : D.1.stalkIdeal x ≤ p0 :=
-    D.1.stalkIdeal_le_componentBranchPrimeAt Z hZ z hz
+    D.property.componentBranchPrimeAt_height_eq_one Z hZ z hz
+  have hIp0 : D.val.stalkIdeal x ≤ p0 :=
+    D.val.stalkIdeal_le_componentBranchPrimeAt Z hZ z hz
   let : CharZero (X.presheaf.stalk x ⧸ p0) :=
     (hD.hasCharacteristicZeroBranchesAt D structural)
       p0 inferInstance hp0height hIp0
@@ -364,16 +364,16 @@ private theorem exists_contractedNormalizationPrime_coprime
 private def ComponentNormalizationInertiaCoprimeResult
     [IsIntegral X] [IsNormalIntegral X] [IsLocallyNoetherian X]
     (D : EffectiveCartierDivisor X)
-    (Z : Set D.1.subscheme)
-    (hZ : Z ∈ irreducibleComponents D.1.subscheme)
-    (z : D.1.subscheme) (hz : z ∈ Z)
-    (p : ℕ) [Nonempty D.1.supportComplement]
-    (W : FiniteEtale D.1.supportComplement) (hW : IsGalois W)
+    (Z : Set D.val.subscheme)
+    (hZ : Z ∈ irreducibleComponents D.val.subscheme)
+    (z : D.val.subscheme) (hz : z ∈ Z)
+    (p : ℕ) [Nonempty D.val.supportComplement]
+    (W : FiniteEtale D.val.supportComplement) (hW : IsGalois W)
     {U : Scheme.{u}} (f : U ⟶ X) (u : U)
-    (hfu : f u = D.1.subschemeι z) : Prop :=
-  let K := (D.1.supportComplement : Scheme).functionField
-  let : IsIntegral D.1.supportComplement :=
-    isIntegral_of_isOpenImmersion D.1.supportComplement.ι
+    (hfu : f u = D.val.subschemeι z) : Prop :=
+  let K := (D.val.supportComplement : Scheme).functionField
+  let : IsIntegral D.val.supportComplement :=
+    isIntegral_of_isOpenImmersion D.val.supportComplement.ι
   let : IsIntegral W.left :=
     EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale W
   let L := W.left.functionField
@@ -384,9 +384,9 @@ private def ComponentNormalizationInertiaCoprimeResult
   let : _root_.IsGalois K L :=
     EtaleFundamentalGroups.isGalois_functionField_of_isGalois_finiteEtale W hW
   let A := X.presheaf.stalk (f u)
-  let : Algebra A K := D.1.supportComplementFunctionFieldAlgebra (f u)
+  let : Algebra A K := D.val.supportComplementFunctionFieldAlgebra (f u)
   let : IsFractionRing A K :=
-    D.1.supportComplementFunctionField_isFractionRing (f u)
+    D.val.supportComplementFunctionField_isFractionRing (f u)
   let : Algebra A L :=
     ((algebraMap K L).comp (algebraMap A K)).toAlgebra
   let : IsScalarTower A K L := IsScalarTower.of_algebraMap_eq' rfl
@@ -394,7 +394,7 @@ private def ComponentNormalizationInertiaCoprimeResult
   let : IsFractionRing B L :=
     IsIntegralClosure.isFractionRing_of_finite_extension A K L B
   let branchPrime : Ideal (X.presheaf.stalk (f u)) :=
-    hfu.symm ▸ (D.1.componentBranchPrimeAt Z hZ z hz).asIdeal
+    hfu.symm ▸ (D.val.componentBranchPrimeAt Z hZ z hz).asIdeal
   ∃ q : Ideal B, q.IsPrime ∧ q.LiesOver branchPrime ∧
     Nat.Coprime (Nat.card (q.toAddSubgroup.inertia Gal(L/K))) p
 
@@ -402,31 +402,31 @@ private theorem exists_componentNormalizationInertia_coprime_of_mappedChart
     [IsIntegral X] [IsNormalIntegral X] [IsLocallyNoetherian X]
     [IsIntegral S]
     (D : EffectiveCartierDivisor X) (structural : X ⟶ S)
-    (Z : Set D.1.subscheme)
-    (hZ : Z ∈ irreducibleComponents D.1.subscheme)
-    (z : D.1.subscheme) (hz : z ∈ Z)
+    (Z : Set D.val.subscheme)
+    (hZ : Z ∈ irreducibleComponents D.val.subscheme)
+    (z : D.val.subscheme) (hz : z ∈ Z)
     (hD : D.ComponentsThroughPointAreHorizontal structural z)
     [CharZero (S.residueField (genericPoint S))]
-    (p : ℕ) [CharP (X.residueField (D.1.subschemeι z)) p]
-    [Nonempty D.1.supportComplement]
-    (W : FiniteEtale D.1.supportComplement) (hW : IsGalois W)
+    (p : ℕ) [CharP (X.residueField (D.val.subschemeι z)) p]
+    [Nonempty D.val.supportComplement]
+    (W : FiniteEtale D.val.supportComplement) (hW : IsGalois W)
     (U : Scheme.{u}) (f : U ⟶ X) (u : U)
-    (hfu : f u = D.1.subschemeι z) (hf : Etale f)
+    (hfu : f u = D.val.subschemeι z) (hf : Etale f)
     (qU : Ideal (U.presheaf.stalk u))
     (hqUPrime : qU.IsPrime) (hqUheight : qU.height = 1)
     (hqUcomap : qU.comap (f.stalkMap u).hom =
-      hfu.symm ▸ (D.1.componentBranchPrimeAt Z hZ z hz).asIdeal)
+      hfu.symm ▸ (D.val.componentBranchPrimeAt Z hZ z hz).asIdeal)
     (hlocal :
-      letI : IsIntegral D.1.supportComplement :=
-        isIntegral_of_isOpenImmersion D.1.supportComplement.ι
-      D.1.HasMappedQuotientIdealInertiaCoprime f u qU p) :
+      letI : IsIntegral D.val.supportComplement :=
+        isIntegral_of_isOpenImmersion D.val.supportComplement.ι
+      D.val.HasMappedQuotientIdealInertiaCoprime f u qU p) :
     ComponentNormalizationInertiaCoprimeResult
       D Z hZ z hz p W hW f u hfu := by
   delta ComponentNormalizationInertiaCoprimeResult
   intro F integralComplement integralW L algebraFL finiteFL galoisFL A algebraAF fractionAF
     algebraAL towerAFL B fractionBL branchPrime
-  let : IsNormalIntegral D.1.supportComplement := inferInstance
-  let : IsLocallyNoetherian D.1.supportComplement := inferInstance
+  let : IsNormalIntegral D.val.supportComplement := inferInstance
+  let : IsLocallyNoetherian D.val.supportComplement := inferInstance
   let : IsGalois W := hW
   let : Etale f := hf
   let : qU.IsPrime := hqUPrime
@@ -444,7 +444,7 @@ private theorem exists_componentNormalizationInertia_coprime_of_mappedChart
     Ideal.isPrime_map_of_isLocalizationAtPrime P.asIdeal hqUP.le
   have hc : DenseRange c :=
     Scheme.IdealSheafData.boundaryAwayToSupportComplement_denseRange
-      D.1 f u P t hboundary_ne hboundary hVdomain
+      D.val f u P t hboundary_ne hboundary hVdomain
   have hcomponent := hcovers W hW
   extract_lets -descend -merge s Omega xiLocal wLocal at hcomponent
   obtain ⟨Y, i, y, hiy, hY, hi, hQmapped⟩ := hcomponent
@@ -471,7 +471,7 @@ private theorem exists_componentNormalizationInertia_coprime_of_mappedChart
   let : IsScalarTower A V KC := IsScalarTower.of_algebraMap_eq' rfl
   let : IsScalarTower A F KC := IsScalarTower.of_algebraMap_eq'
     (Scheme.IdealSheafData.boundaryAway_functionFieldMap_comp_ambientStalk
-      D.1 f u P t hboundary_ne hboundary).symm
+      D.val f u P t hboundary_ne hboundary).symm
   let : Algebra A M :=
     ((algebraMap V M).comp (algebraMap A V)).toAlgebra
   let : IsScalarTower A V M := IsScalarTower.of_algebraMap_eq' rfl
@@ -482,7 +482,7 @@ private theorem exists_componentNormalizationInertia_coprime_of_mappedChart
     f.stalkPrimeLocalization_essFiniteType_of_etale u P.asIdeal
   let : Algebra.FormallyEtale A V :=
     f.stalkPrimeLocalization_formallyEtale_of_etale u P.asIdeal
-  let p0 := (D.1.componentBranchPrimeAt Z hZ z hz).asIdeal
+  let p0 := (D.val.componentBranchPrimeAt Z hZ z hz).asIdeal
   let pA : Ideal A := transportStalkIdeal hfu.symm p0
   have hbranchData :
       pA.IsPrime ∧ pA.height = 1 ∧ CharZero (A ⧸ pA) := by
@@ -544,18 +544,18 @@ theorem ComponentsThroughPointAreHorizontal.exists_componentNormalizationInertia
     [IsIntegral X] [IsNormalIntegral X] [IsLocallyNoetherian X]
     [IsIntegral S]
     (D : EffectiveCartierDivisor X) (structural : X ⟶ S)
-    (Z : Set D.1.subscheme)
-    (hZ : Z ∈ irreducibleComponents D.1.subscheme)
-    (z : D.1.subscheme) (hz : z ∈ Z)
+    (Z : Set D.val.subscheme)
+    (hZ : Z ∈ irreducibleComponents D.val.subscheme)
+    (z : D.val.subscheme) (hz : z ∈ Z)
     (hD : D.ComponentsThroughPointAreHorizontal structural z)
     [CharZero (S.residueField (genericPoint S))]
-    (hNC : D.1.IsNormalCrossingsAt (D.1.subschemeι z))
-    (p : ℕ) [CharP (X.residueField (D.1.subschemeι z)) p]
-    (hp : p.Prime) [Nonempty D.1.supportComplement]
-    (W : FiniteEtale D.1.supportComplement) (hW : IsGalois W) :
-    let K := (D.1.supportComplement : Scheme).functionField
-    let : IsIntegral D.1.supportComplement :=
-      isIntegral_of_isOpenImmersion D.1.supportComplement.ι
+    (hNC : D.val.IsNormalCrossingsAt (D.val.subschemeι z))
+    (p : ℕ) [CharP (X.residueField (D.val.subschemeι z)) p]
+    (hp : p.Prime) [Nonempty D.val.supportComplement]
+    (W : FiniteEtale D.val.supportComplement) (hW : IsGalois W) :
+    let K := (D.val.supportComplement : Scheme).functionField
+    let : IsIntegral D.val.supportComplement :=
+      isIntegral_of_isOpenImmersion D.val.supportComplement.ι
     let : IsIntegral W.left :=
       EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale W
     let L := W.left.functionField
@@ -566,11 +566,11 @@ theorem ComponentsThroughPointAreHorizontal.exists_componentNormalizationInertia
     let : _root_.IsGalois K L :=
       EtaleFundamentalGroups.isGalois_functionField_of_isGalois_finiteEtale W hW
     ∃ (U : Scheme.{u}) (f : U ⟶ X) (u : U)
-      (hfu : f u = D.1.subschemeι z), Etale f ∧
+      (hfu : f u = D.val.subschemeι z), Etale f ∧
       let A := X.presheaf.stalk (f u)
-      let : Algebra A K := D.1.supportComplementFunctionFieldAlgebra (f u)
+      let : Algebra A K := D.val.supportComplementFunctionFieldAlgebra (f u)
       let : IsFractionRing A K :=
-        D.1.supportComplementFunctionField_isFractionRing (f u)
+        D.val.supportComplementFunctionField_isFractionRing (f u)
       let : Algebra A L :=
         ((algebraMap K L).comp (algebraMap A K)).toAlgebra
       let : IsScalarTower A K L := IsScalarTower.of_algebraMap_eq' rfl
@@ -578,12 +578,12 @@ theorem ComponentsThroughPointAreHorizontal.exists_componentNormalizationInertia
       let : IsFractionRing B L :=
         IsIntegralClosure.isFractionRing_of_finite_extension A K L B
       let branchPrime : Ideal (X.presheaf.stalk (f u)) :=
-        hfu.symm ▸ (D.1.componentBranchPrimeAt Z hZ z hz).asIdeal
+        hfu.symm ▸ (D.val.componentBranchPrimeAt Z hZ z hz).asIdeal
       ∃ q : Ideal B, q.IsPrime ∧ q.LiesOver branchPrime ∧
         Nat.Coprime (Nat.card (q.toAddSubgroup.inertia Gal(L/K))) p := by
   intro K integralComplement integralW L algebraKL finiteKL galoisKL
-  let : IsNormalIntegral D.1.supportComplement := inferInstance
-  let : IsLocallyNoetherian D.1.supportComplement := inferInstance
+  let : IsNormalIntegral D.val.supportComplement := inferInstance
+  let : IsLocallyNoetherian D.val.supportComplement := inferInstance
   obtain ⟨U, f, u, hfu, hf, -, -, qU, hqUPrime, hqUheight, -,
       hqUcomap, hlocal⟩ :=
     hD.exists_etaleStrictChart_component_mappedQuotientIdealInertia_coprime
@@ -605,34 +605,34 @@ theorem exists_finiteQuotient_componentNormalizationInertiaImage_coprime
     [IsIntegral X] [IsNormalIntegral X] [IsLocallyNoetherian X]
     [IsIntegral S]
     (D : EffectiveCartierDivisor X) (structural : X ⟶ S)
-    (Z : Set D.1.subscheme)
-    (hZ : Z ∈ irreducibleComponents D.1.subscheme)
-    (z : D.1.subscheme) (hz : z ∈ Z)
+    (Z : Set D.val.subscheme)
+    (hZ : Z ∈ irreducibleComponents D.val.subscheme)
+    (z : D.val.subscheme) (hz : z ∈ Z)
     (hD : D.ComponentsThroughPointAreHorizontal structural z)
     [CharZero (S.residueField (genericPoint S))]
-    (hNC : D.1.IsNormalCrossingsAt (D.1.subschemeι z))
-    (p : ℕ) [CharP (X.residueField (D.1.subschemeι z)) p]
+    (hNC : D.val.IsNormalCrossingsAt (D.val.subschemeι z))
+    (p : ℕ) [CharP (X.residueField (D.val.subschemeι z)) p]
     (hp : p.Prime)
     {Omega : Type u} [Field Omega] [IsSepClosed Omega]
-    (xi : Spec (.of Omega) ⟶ D.1.supportComplement)
+    (xi : Spec (.of Omega) ⟶ D.val.supportComplement)
     {G : Type v} [Finite G] [Group G] [TopologicalSpace G]
     [DiscreteTopology G]
     (phi : π₁ᵉᵗ(xi) →ₜ* G) (hphi : Function.Surjective phi) :
-    let : Nonempty D.1.supportComplement :=
+    let : Nonempty D.val.supportComplement :=
       ⟨xi (genericPoint (Spec (.of Omega)))⟩
-    let : IsIntegral D.1.supportComplement :=
-      isIntegral_of_isOpenImmersion D.1.supportComplement.ι
-    let : IsNormalIntegral D.1.supportComplement := inferInstance
-    let : IsLocallyNoetherian D.1.supportComplement := inferInstance
-    ∃ (W : FiniteEtale D.1.supportComplement) (hW : IsGalois W)
+    let : IsIntegral D.val.supportComplement :=
+      isIntegral_of_isOpenImmersion D.val.supportComplement.ι
+    let : IsNormalIntegral D.val.supportComplement := inferInstance
+    let : IsLocallyNoetherian D.val.supportComplement := inferInstance
+    ∃ (W : FiniteEtale D.val.supportComplement) (hW : IsGalois W)
       (w : (FiniteEtale.fiber xi).obj W) (e : (Aut W)ᵐᵒᵖ ≃* G),
       let : IsGalois W := hW
       e.toMonoidHom.comp
           (EtaleFundamentalGroups.finiteEtaleGaloisCoverQuotientMonoidHom
             xi W hW w) = phi.toMonoidHom ∧
         ∃ (U : Scheme.{u}) (f : U ⟶ X) (u : U)
-          (hfu : f u = D.1.subschemeι z), Etale f ∧
-          let K := (D.1.supportComplement : Scheme).functionField
+          (hfu : f u = D.val.subschemeι z), Etale f ∧
+          let K := (D.val.supportComplement : Scheme).functionField
           let : IsIntegral W.left :=
             EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale W
           let L := W.left.functionField
@@ -646,9 +646,9 @@ theorem exists_finiteQuotient_componentNormalizationInertiaImage_coprime
           let : IsIntegrallyClosed A :=
             IsNormalIntegral.stalk_isIntegrallyClosed (f u)
           let : Algebra A K :=
-            D.1.supportComplementFunctionFieldAlgebra (f u)
+            D.val.supportComplementFunctionFieldAlgebra (f u)
           let : IsFractionRing A K :=
-            D.1.supportComplementFunctionField_isFractionRing (f u)
+            D.val.supportComplementFunctionField_isFractionRing (f u)
           let : Algebra A L :=
             ((algebraMap K L).comp (algebraMap A K)).toAlgebra
           let : IsScalarTower A K L := IsScalarTower.of_algebraMap_eq' rfl
@@ -659,7 +659,7 @@ theorem exists_finiteQuotient_componentNormalizationInertiaImage_coprime
             EtaleFundamentalGroups.Kummer.finiteEtaleGaloisCoverNormalizationAction
               W hW A B
           let branchPrime : Ideal (X.presheaf.stalk (f u)) :=
-            hfu.symm ▸ (D.1.componentBranchPrimeAt Z hZ z hz).asIdeal
+            hfu.symm ▸ (D.val.componentBranchPrimeAt Z hZ z hz).asIdeal
           ∃ q : Ideal B, q.IsPrime ∧ q.LiesOver branchPrime ∧
             Nat.Coprime
               (Nat.card
@@ -699,8 +699,7 @@ end ComponentsThroughPointAreHorizontal
 
 section IntegerBase
 
-local instance : IsDomain (ULift.{u} ℤ) :=
-  (ULift.ringEquiv : ULift.{u} ℤ ≃+* ℤ).toMulEquiv.isDomain ℤ
+attribute [local instance] uliftIntegerBaseIsDomain
 
 namespace ComponentsThroughPointAreHorizontal
 
@@ -710,34 +709,34 @@ characteristic-zero generic residue field are constructed internally. -/
 theorem exists_finiteQuotient_componentNormalizationInertiaImage_coprime_overIntegers
     [IsIntegral X] [IsNormalIntegral X] [IsLocallyNoetherian X]
     (D : EffectiveCartierDivisor X)
-    (Z : Set D.1.subscheme)
-    (hZ : Z ∈ irreducibleComponents D.1.subscheme)
-    (z : D.1.subscheme) (hz : z ∈ Z)
+    (Z : Set D.val.subscheme)
+    (hZ : Z ∈ irreducibleComponents D.val.subscheme)
+    (z : D.val.subscheme) (hz : z ∈ Z)
     (hD : D.ComponentsThroughPointAreHorizontal
       (specULiftZIsTerminal.from X) z)
-    (hNC : D.1.IsNormalCrossingsAt (D.1.subschemeι z))
-    (p : ℕ) [CharP (X.residueField (D.1.subschemeι z)) p]
+    (hNC : D.val.IsNormalCrossingsAt (D.val.subschemeι z))
+    (p : ℕ) [CharP (X.residueField (D.val.subschemeι z)) p]
     (hp : p.Prime)
     {Omega : Type u} [Field Omega] [IsSepClosed Omega]
-    (xi : Spec (.of Omega) ⟶ D.1.supportComplement)
+    (xi : Spec (.of Omega) ⟶ D.val.supportComplement)
     {G : Type v} [Finite G] [Group G] [TopologicalSpace G]
     [DiscreteTopology G]
     (phi : π₁ᵉᵗ(xi) →ₜ* G) (hphi : Function.Surjective phi) :
-    letI : Nonempty D.1.supportComplement :=
+    letI : Nonempty D.val.supportComplement :=
       ⟨xi (genericPoint (Spec (.of Omega)))⟩
-    letI : IsIntegral D.1.supportComplement :=
-      isIntegral_of_isOpenImmersion D.1.supportComplement.ι
-    letI : IsNormalIntegral D.1.supportComplement := inferInstance
-    letI : IsLocallyNoetherian D.1.supportComplement := inferInstance
-    ∃ (W : FiniteEtale D.1.supportComplement) (hW : IsGalois W)
+    letI : IsIntegral D.val.supportComplement :=
+      isIntegral_of_isOpenImmersion D.val.supportComplement.ι
+    letI : IsNormalIntegral D.val.supportComplement := inferInstance
+    letI : IsLocallyNoetherian D.val.supportComplement := inferInstance
+    ∃ (W : FiniteEtale D.val.supportComplement) (hW : IsGalois W)
       (w : (FiniteEtale.fiber xi).obj W) (e : (Aut W)ᵐᵒᵖ ≃* G),
       letI : IsGalois W := hW
       e.toMonoidHom.comp
           (EtaleFundamentalGroups.finiteEtaleGaloisCoverQuotientMonoidHom
             xi W hW w) = phi.toMonoidHom ∧
         ∃ (U : Scheme.{u}) (f : U ⟶ X) (u : U)
-          (hfu : f u = D.1.subschemeι z), Etale f ∧
-          let K := (D.1.supportComplement : Scheme).functionField
+          (hfu : f u = D.val.subschemeι z), Etale f ∧
+          let K := (D.val.supportComplement : Scheme).functionField
           letI : IsIntegral W.left :=
             EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale W
           let L := W.left.functionField
@@ -751,9 +750,9 @@ theorem exists_finiteQuotient_componentNormalizationInertiaImage_coprime_overInt
           letI : IsIntegrallyClosed A :=
             IsNormalIntegral.stalk_isIntegrallyClosed (f u)
           letI : Algebra A K :=
-            D.1.supportComplementFunctionFieldAlgebra (f u)
+            D.val.supportComplementFunctionFieldAlgebra (f u)
           letI : IsFractionRing A K :=
-            D.1.supportComplementFunctionField_isFractionRing (f u)
+            D.val.supportComplementFunctionField_isFractionRing (f u)
           letI : Algebra A L :=
             ((algebraMap K L).comp (algebraMap A K)).toAlgebra
           letI : IsScalarTower A K L := IsScalarTower.of_algebraMap_eq' rfl
@@ -764,7 +763,7 @@ theorem exists_finiteQuotient_componentNormalizationInertiaImage_coprime_overInt
             EtaleFundamentalGroups.Kummer.finiteEtaleGaloisCoverNormalizationAction
               W hW A B
           let branchPrime : Ideal (X.presheaf.stalk (f u)) :=
-            hfu.symm ▸ (D.1.componentBranchPrimeAt Z hZ z hz).asIdeal
+            hfu.symm ▸ (D.val.componentBranchPrimeAt Z hZ z hz).asIdeal
           ∃ q : Ideal B, q.IsPrime ∧ q.LiesOver branchPrime ∧
             Nat.Coprime
               (Nat.card

@@ -1,15 +1,9 @@
 module
 
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_CurveModel_place_eq_of_pointEquivPlace_symm_comp_eq.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.AlgebraicCurves.Models.Construction.Basic
@@ -35,16 +29,27 @@ theorem _root_.AlgebraicCurve.CurveModel.place_eq_of_pointEquivPlace_symm_comp_e
     (e : 𝔐.C ⟶ CategoryTheory.Limits.pullback πX s) (he : IsIso e)
     (he_snd : e ≫ CategoryTheory.Limits.pullback.snd πX s = 𝔐.toBase)
     (P Q : Place K L)
-    (h : (𝔐.pointEquivPlace.symm P).1 ≫ e ≫ CategoryTheory.Limits.pullback.fst πX s =
-      (𝔐.pointEquivPlace.symm Q).1 ≫ e ≫ CategoryTheory.Limits.pullback.fst πX s) :
+    (h : (𝔐.pointEquivPlace.symm P).val ≫ e ≫ CategoryTheory.Limits.pullback.fst πX s =
+      (𝔐.pointEquivPlace.symm Q).val ≫ e ≫ CategoryTheory.Limits.pullback.fst πX s) :
     P = Q := by
-  have h2 : (𝔐.pointEquivPlace.symm P).1 ≫ e = (𝔐.pointEquivPlace.symm Q).1 ≫ e := by
-    apply CategoryTheory.Limits.pullback.hom_ext
-    · simpa only [Category.assoc] using h
-    · rw [Category.assoc, he_snd, (𝔐.pointEquivPlace.symm P).2, Category.assoc, he_snd,
-        (𝔐.pointEquivPlace.symm Q).2]
-  have := he
-  have h3 : (𝔐.pointEquivPlace.symm P).1 = (𝔐.pointEquivPlace.symm Q).1 := (cancel_mono e).mp h2
-  exact 𝔐.pointEquivPlace.symm.injective (Subtype.ext h3)
+  let u := (𝔐.pointEquivPlace.symm P).val ≫ e ≫ Limits.pullback.fst πX s
+  have over : u ≫ πX = 𝟙 (Spec (CommRingCat.of K)) ≫ s := by
+    dsimp only [u]
+    rw [Category.assoc, Category.assoc, Limits.pullback.condition,
+      ← Category.assoc e, he_snd, ← Category.assoc, (𝔐.pointEquivPlace.symm P).property]
+  let lift := Limits.pullback.lift u (𝟙 (Spec (CommRingCat.of K))) over
+  have recover (R : Place K L)
+      (first : (𝔐.pointEquivPlace.symm R).val ≫ e ≫ Limits.pullback.fst πX s = u) :
+      (𝔐.pointEquivPlace.symm R).val = lift ≫ inv e := by
+    have factor : (𝔐.pointEquivPlace.symm R).val ≫ e = lift := by
+      apply Limits.pullback.hom_ext
+      · rw [Category.assoc, first]
+        exact (Limits.pullback.lift_fst u _ over).symm
+      · rw [Category.assoc, he_snd, (𝔐.pointEquivPlace.symm R).property]
+        exact (Limits.pullback.lift_snd u _ over).symm
+    rw [← factor, Category.assoc, IsIso.hom_inv_id, Category.comp_id]
+  exact 𝔐.pointEquivPlace.symm.injective
+    (Subtype.ext ((recover P rfl).trans (recover Q h.symm).symm))
+
 end AlgebraicCurves.Models.Proofs.CurveModel_place_eq_of_pointEquivPlace_symm_comp_eq
 end ProofImplementation

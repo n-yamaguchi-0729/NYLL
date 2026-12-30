@@ -11,7 +11,6 @@ public import Nyll.EtaleFundamentalGroups.FiniteEtale.HenselianAscent
 public import Nyll.EtaleFundamentalGroups.GenericTensor.FieldComponent.Basic
 public import Nyll.EtaleFundamentalGroups.Kummer.Completions.ChosenFactor.ExactRootFractionDegree
 public import Nyll.EtaleFundamentalGroups.Kummer.Completions.ChosenFactor.RightDomain
-public import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.AdicPower
 
 /-!
 # Exact right comparison without a Noetherian complete base
@@ -43,114 +42,6 @@ open Polynomial
 open scoped TensorProduct
 
 universe u
-
-/-- A finite-etale local algebra over a complete local ring is complete for
-its own maximal ideal, without a Noetherian hypothesis.
-
-Freeness follows from flatness over a local base, so completeness transfers
-through a finite basis.  Formal unramifiedness identifies the extended base
-maximal ideal with the target maximal ideal. -/
-theorem isAdicComplete_maximalIdeal_of_finiteEtale_local_without_noetherian
-    {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
-    [IsLocalRing R] [IsLocalRing S] [IsLocalHom (algebraMap R S)]
-    [IsAdicComplete (IsLocalRing.maximalIdeal R) R]
-    [Module.Finite R S] [Algebra.Etale R S] :
-    IsAdicComplete (IsLocalRing.maximalIdeal S) S := by
-  let : Module.Free R S := Module.free_of_flat_of_isLocalRing
-  have hcomplete :
-      IsAdicComplete (IsLocalRing.maximalIdeal R) S :=
-    isAdicComplete_of_moduleFinite_of_moduleFree
-      (I := IsLocalRing.maximalIdeal R) (M := S)
-  have hm :
-      (IsLocalRing.maximalIdeal R).map (algebraMap R S) =
-        IsLocalRing.maximalIdeal S :=
-    Algebra.FormallyUnramified.map_maximalIdeal
-  rw [← hm]
-  exact
-    (ValuationTheory.DiscreteValuationField.isAdicComplete_map_algebraMap_iff
-      (R := R) (S := S) (IsLocalRing.maximalIdeal R)).2 hcomplete
-
-/-- The generic fraction field of a positive one-root domain has degree the
-root exponent over the fraction field of the base.
-
-Primality of the radicand is not needed once domainhood of the actual
-one-root algebra is already source-produced by an equivalence with the
-chosen normal factor. -/
-theorem oneRoot_fractionRing_finrank_eq_exponent_of_domain
-    {A K F : Type u}
-    [CommRing A] [IsDomain A]
-    [Field K] [Field F]
-    [Algebra A K] [IsFractionRing A K]
-    [Algebra K F]
-    {N : ℕ} (hN : 0 < N) (y : A)
-    [IsDomain (AdjoinRoot (X ^ N - Polynomial.C y))]
-    [Algebra (AdjoinRoot (X ^ N - Polynomial.C y)) F]
-    [IsFractionRing (AdjoinRoot (X ^ N - Polynomial.C y)) F]
-    [Algebra A F]
-    [IsScalarTower A (AdjoinRoot (X ^ N - Polynomial.C y)) F]
-    [IsScalarTower A K F] :
-    Module.finrank K F = N := by
-  let Rn := AdjoinRoot (X ^ N - Polynomial.C y)
-  let : Module.Free A Rn :=
-    (monic_X_pow_sub_C y hN.ne').free_adjoinRoot
-  let : Module.Finite A Rn :=
-    (monic_X_pow_sub_C y hN.ne').finite_adjoinRoot
-  let : Module.Finite K (K ⊗[A] Rn) :=
-    Module.Finite.base_change A K Rn
-  let eFinite : (K ⊗[A] Rn) ≃ₐ[K] F :=
-    finiteGenericFiberAlgEquiv
-      (R := A) (C := Rn) (K := K) (E := F)
-  calc
-    Module.finrank K F = Module.finrank K (K ⊗[A] Rn) :=
-      eFinite.toLinearEquiv.finrank_eq.symm
-    _ = Module.finrank A Rn := Module.finrank_baseChange
-    _ = (AdjoinRoot.powerBasis'
-          (monic_X_pow_sub_C y hN.ne')).dim := by
-      simpa only [Rn] using
-        (AdjoinRoot.powerBasis'
-          (monic_X_pow_sub_C y hN.ne')).finrank
-    _ = (X ^ N - Polynomial.C y).natDegree := rfl
-    _ = N := Polynomial.natDegree_X_pow_sub_C _
-
-/-- Finite-dimensionality companion to
-`oneRoot_fractionRing_finrank_eq_exponent_of_domain`. -/
-theorem oneRoot_fractionRing_finiteDimensional_of_domain
-    {A K F : Type u}
-    [CommRing A] [IsDomain A]
-    [Field K] [Field F]
-    [Algebra A K] [IsFractionRing A K]
-    [Algebra K F]
-    {N : ℕ} (hN : 0 < N) (y : A)
-    [IsDomain (AdjoinRoot (X ^ N - Polynomial.C y))]
-    [Algebra (AdjoinRoot (X ^ N - Polynomial.C y)) F]
-    [IsFractionRing (AdjoinRoot (X ^ N - Polynomial.C y)) F]
-    [Algebra A F]
-    [IsScalarTower A (AdjoinRoot (X ^ N - Polynomial.C y)) F]
-    [IsScalarTower A K F] :
-    FiniteDimensional K F := by
-  let Rn := AdjoinRoot (X ^ N - Polynomial.C y)
-  let : Module.Finite A Rn :=
-    (monic_X_pow_sub_C y hN.ne').finite_adjoinRoot
-  let : Module.Finite K (K ⊗[A] Rn) :=
-    Module.Finite.base_change A K Rn
-  let eFinite : (K ⊗[A] Rn) ≃ₐ[K] F :=
-    finiteGenericFiberAlgEquiv
-      (R := A) (C := Rn) (K := K) (E := F)
-  exact Module.Finite.equiv eFinite.toLinearEquiv
-
-/-- The algebra structure induced by composing algebra maps has the corresponding scalar tower. -/
-theorem compositeAlgebra_toSMul_isScalarTower
-    {C KC Omega : Type u}
-    [CommRing C] [CommRing KC] [CommRing Omega]
-    [Algebra C KC] [Algebra KC Omega] :
-    @IsScalarTower C KC Omega
-      (inferInstance : Algebra C KC).toSMul
-      (inferInstance : Algebra KC Omega).toSMul
-      (((algebraMap KC Omega).comp (algebraMap C KC)).toAlgebra).toSMul := by
-  let : Algebra C Omega :=
-    ((algebraMap KC Omega).comp (algebraMap C KC)).toAlgebra
-  apply IsScalarTower.of_algebraMap_eq'
-  rw [RingHom.algebraMap_toAlgebra]
 
 /-- Exact-normalization-prime degree sandwich for a complete local domain.
 
@@ -194,8 +85,7 @@ theorem
           let : IsLocalHom (algebraMap A B) :=
             Algebra.IsIntegral.isLocalHom A B
           let : IsAdicComplete (IsLocalRing.maximalIdeal B) B :=
-            isAdicComplete_maximalIdeal_iteratedRadical_of_fg
-              hmax n a (fun _ ↦ hN) (fun _ ↦ hymax)
+            isAdicComplete_maximalIdeal_of_finite_local_of_fg (A := A) (B := B) hmax
           let : IsLocalRing D :=
             isLocalRing_of_unique_prime_over_maximal q hunique
           let : IsLocalHom (algebraMap B D) :=
@@ -213,25 +103,24 @@ theorem
               (residueFieldMap_bijective_iteratedRadical n a
                 (fun _ ↦ hN) (fun _ ↦ hymax))
           let : Module.Finite k kB :=
-            Module.Finite.of_surjective
-              eResidue.toLinearMap eResidue.surjective
+            Module.Finite.equiv eResidue.toLinearEquiv
           let : Module.Finite k l := Module.Finite.trans kB l
           let : Algebra.IsSeparable k kB :=
             AlgEquiv.Algebra.isSeparable eResidue
           let : Algebra.IsSeparable k l :=
             Algebra.IsSeparable.trans k kB l
-          let C := FiniteEtaleResidueLift A l
-          let : Algebra.Etale A C := etale_finiteEtaleResidueLift A l
+          let C := Stacks.ArtinianGaloisLift.Lift A l
+          let : Algebra.Etale A C := inferInstance
           ∃ eTensor : (B ⊗[A] C) ≃ₐ[B] D,
             let : Algebra C D := tensorChosenFactorRightAlgebra eTensor
             let : IsDomain C := tensorChosenFactorRight_isDomain eTensor
             let yC := algebraMap A C y
-            let Rn := AdjoinRoot (X ^ N - Polynomial.C yC)
+            let Rn := AdjoinRoot (Polynomial.X ^ N - Polynomial.C yC)
             let eRoot : Rn ≃ₐ[C] D :=
               oneRootChosenFactorAlgEquiv N y eTensor
             let : IsDomain Rn := eRoot.toMulEquiv.isDomain D
             let : Module.Free C Rn :=
-              (monic_X_pow_sub_C yC hN.ne').free_adjoinRoot
+              @AlgebraicGeometry.standardTamelyRamifiedAlgebra_free _ _ yC _ ⟨hN.ne'⟩
             let : FaithfulSMul C Rn := inferInstance
             let P := FractionRing D
             let KC := FractionRing C
@@ -277,16 +166,13 @@ theorem
     separablekkB separablekl C etaleAC
   have hn : ∀ i, 0 < n i := fun _ ↦ hN
   have ha : ∀ i, a i ∈ IsLocalRing.maximalIdeal A := fun _ ↦ hymax
-  let : IsLocalRing C := isLocalRing_finiteEtaleResidueLift A l
-  let : Module.Finite A C := moduleFinite_finiteEtaleResidueLift A l
-  let : FaithfulSMul A C := faithfulSMul_finiteEtaleResidueLift A l
   let : Algebra.IsIntegral A C := Algebra.IsIntegral.of_finite A C
   let : IsLocalHom (algebraMap A C) :=
     Algebra.IsIntegral.isLocalHom A C
   let : Module.FaithfullyFlat A C :=
     Module.FaithfullyFlat.of_flat_of_isLocalHom
   let : IsAdicComplete (IsLocalRing.maximalIdeal C) C :=
-    isAdicComplete_maximalIdeal_of_finiteEtale_local_without_noetherian
+    isAdicComplete_maximalIdeal_of_finiteEtale_of_isLocalHom
       (R := A) (S := C)
   let eTensor := Classical.choose
     (exists_iteratedRadicalChosenFactorAlgEquiv_of_fg
@@ -294,39 +180,10 @@ theorem
   refine ⟨eTensor, ?_⟩
   intro algCD domainC yC Rn eRoot domainRn freeRn faithfulRn P KC
     algCP faithfulCP towerCDP algKCP towerCKCP
-  let Froot := FractionRing Rn
-  let eRefl : Rn ≃ₐ[C] Rn := AlgEquiv.refl
-  let : Algebra C Froot :=
-    fractionRingTargetBaseAlgebraOfAlgEquiv eRefl
-  let : @FaithfulSMul C Froot
-      (fractionRingTargetBaseAlgebraOfAlgEquiv eRefl).toSMul :=
-    fractionRingTargetBaseAlgebraOfAlgEquiv_faithfulSMul eRefl
-  let : @IsScalarTower C Rn Froot
-      (inferInstance : Algebra C Rn).toSMul
-      (inferInstance : Algebra Rn Froot).toSMul
-      (fractionRingTargetBaseAlgebraOfAlgEquiv eRefl).toSMul :=
-    fractionRingTargetBaseAlgebraOfAlgEquiv_isScalarTower eRefl
-  let : Algebra KC Froot := fractionRingAlgebraOfAlgEquiv eRefl
-  let : @IsScalarTower C KC Froot
-      (inferInstance : Algebra C KC).toSMul
-      (fractionRingAlgebraOfAlgEquiv eRefl).toSMul
-      (fractionRingTargetBaseAlgebraOfAlgEquiv eRefl).toSMul :=
-    fractionRingAlgebraOfAlgEquiv_isScalarTower eRefl
-  let eFrac : Froot ≃ₐ[KC] P :=
-    IsFractionRing.fieldEquivOfAlgEquiv KC Froot P eRoot
-  let : FiniteDimensional KC Froot :=
-    oneRoot_fractionRing_finiteDimensional_of_domain
-      (A := C) (K := KC) (F := Froot) hN yC
-  let : FiniteDimensional KC P :=
-    Module.Finite.equiv eFrac.toLinearEquiv
-  have hRootDegree : Module.finrank KC Froot = N :=
-    oneRoot_fractionRing_finrank_eq_exponent_of_domain
-      (A := C) (K := KC) (F := Froot) hN yC
-  have hDegree : Module.finrank KC P = N := by
-    calc
-      Module.finrank KC P = Module.finrank KC Froot :=
-        eFrac.toLinearEquiv.finrank_eq.symm
-      _ = N := hRootDegree
+  have hP : Module.finrank KC P = N := by
+    rw [IsFractionRing.finrank_eq C KC D P, ← eRoot.toLinearEquiv.finrank_eq]
+    exact @AlgebraicGeometry.standardTamelyRamifiedAlgebra_finrank C _ inferInstance yC N ⟨hN.ne'⟩
+  let : FiniteDimensional KC P := Module.finite_of_finrank_pos (hP.symm ▸ hN)
   intro K₀ L₀ hFieldK₀ hFieldL₀ algK₀KC algK₀L₀ finiteK₀L₀ galoisK₀L₀
     m hm hMax Omega algCOmega towerCKCOmega algOmegaP towerKCOmegaP
     pC Q hQPrime hQOver hExact
@@ -340,44 +197,24 @@ theorem
   let pA := Ideal.span ({y} : Set A)
   have hpMap : pA.map (algebraMap A C) = pC := by
     simp only [pA, pC, yC, Ideal.map_span, Set.image_singleton]
-  have hCharCMap :
-      CharZero (C ⧸ pA.map (algebraMap A C)) := by
-    let J := pA.map (algebraMap A C)
-    have hUnder : J.under A = pA :=
-      Ideal.comap_map_eq_self_of_faithfullyFlat (B := C) pA
-    let : CharZero (A ⧸ J.under A) := by
-      rw [hUnder]
-      exact hCharZero
-    exact charZero_of_injective_algebraMap
-      (Ideal.algebraMap_quotient_injective (R := A) (A := C) (I := J))
-  let : CharZero (C ⧸ pC) := by
-    rw [← hpMap]
-    exact hCharCMap
-  have hRamDiv : N ∣ Module.finrank KC Omega := by
-    have hDiv : Q.ramificationIdx C ∣ Module.finrank KC Omega :=
-      normalization_ramificationIdx_dvd_finrank_of_prime_isHausdorff
-        (A := C) (K := KC) (L := Omega) yC hyC Q
-    obtain ⟨d, hd⟩ := hDiv
-    refine ⟨d, ?_⟩
-    calc
-      Module.finrank KC Omega = Q.ramificationIdx C * d := hd
-      _ = N * d := by rw [hExact]
-  let i : Omega →ₗ[KC] P :=
-    (Algebra.linearMap Omega P).restrictScalars KC
+  let : CharZero (A ⧸ pC.under A) := by
+    have hUnder : pC.under A = pA := by
+      rw [← hpMap]
+      exact Ideal.comap_map_eq_self_of_faithfullyFlat (B := C) pA
+    rw [hUnder]
+    exact hCharZero
+  let : CharZero (C ⧸ pC) := charZero_of_injective_algebraMap
+    (Ideal.algebraMap_quotient_injective (R := A) (A := C) (I := pC))
+  have hRamLe : N ≤ Module.finrank KC Omega := by
+    rw [← hExact]
+    exact Nat.le_of_dvd Module.finrank_pos
+      (normalization_ramificationIdx_dvd_finrank_of_prime_isHausdorff
+        (A := C) (K := KC) (L := Omega) yC hyC Q)
+  let i : Omega →ₗ[KC] P := (Algebra.linearMap Omega P).restrictScalars KC
   have hi : Function.Injective i := (algebraMap Omega P).injective
-  have hOmegaLeP : Module.finrank KC Omega ≤ Module.finrank KC P :=
-    i.finrank_le_finrank_of_injective hi
-  have hRamLeOmega : N ≤ Module.finrank KC Omega :=
-    Nat.le_of_dvd Module.finrank_pos hRamDiv
-  have hFinrankEq : Module.finrank KC Omega = Module.finrank KC P := by
-    omega
-  have hiSurjective : Function.Surjective i :=
-    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-      hFinrankEq).mp hi
-  refine ⟨(algebraMap Omega P).injective, ?_⟩
-  intro z
-  obtain ⟨x, hx⟩ := hiSurjective z
-  exact ⟨x, hx⟩
+  have heq : Module.finrank KC Omega = Module.finrank KC P :=
+    le_antisymm (i.finrank_le_finrank_of_injective hi) (hP.le.trans hRamLe)
+  exact ⟨hi, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank heq).mp hi⟩
 
 end EtaleFundamentalGroups.Kummer
 

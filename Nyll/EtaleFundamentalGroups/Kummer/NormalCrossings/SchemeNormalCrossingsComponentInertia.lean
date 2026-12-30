@@ -112,8 +112,8 @@ theorem
         Ideal.span {boundaryProduct t r})
     (hNC : IsSplitStrictNormalCrossingsAt
       (boundaryProduct t r) t r)
-    (branch : Fin 2) (_hbranch : branch.1 < r)
-    (_hCharZero : ∀ j : Fin 2, j.1 < r →
+    (branch : Fin 2) (_hbranch : branch.val < r)
+    (_hCharZero : ∀ j : Fin 2, j.val < r →
       CharZero
         (Localization.AtPrime P.asIdeal ⧸ Ideal.span {t j}))
     (hVdomain : IsDomain (Localization.AtPrime P.asIdeal))
@@ -198,9 +198,9 @@ theorem IsNormalCrossingsAt.exists_etaleStrictChart_galoisComponent_quotientIdea
                     Ideal.span {boundaryProduct t r})
                 (hNC : IsSplitStrictNormalCrossingsAt
                   (boundaryProduct t r) t r)
-                (_hbranch : branch.1 < r)
+                (_hbranch : branch.val < r)
                 (_hqV : qV = Ideal.span {t branch})
-                (_hlocalizedCharZero : ∀ j : Fin 2, j.1 < r →
+                (_hlocalizedCharZero : ∀ j : Fin 2, j.val < r →
                   CharZero (V ⧸ Ideal.span {t j}))
                 (_hpV : CharP (V ⧸ maximalIdeal V) p),
                   let _ : IsDomain V := hVdomain

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -37,7 +37,7 @@ theorem eq_uniquePole_of_ord_pullback_neg (M : CurveModel K F) (N : CurveModel K
     (p : closedPoints N.C) (q : closedPoints M.C) (x : F)
     (hp : (N.placeOfPoint p).ord (f x) < 0)
     (hq : ∀ r : closedPoints M.C, (M.placeOfPoint r).ord x < 0 → r = q) :
-    π p.1 = q.1 := by
+    π p.val = q.val := by
   let : Algebra F F' := algebraAlong f
   let : Module.Finite F F' := Module.finite_of_finrank_pos (Nat.pos_of_ne_zero hfin)
   have hInt : f.toRingHom.IsIntegral := fun y => IsIntegral.of_finite F y
@@ -45,10 +45,10 @@ theorem eq_uniquePole_of_ord_pullback_neg (M : CurveModel K F) (N : CurveModel K
     M.exists_hom_of_algHom N f hInt (inferInstanceAs (Module.Finite F F'))
   have hπ : π = π' := hUnique π (hGeneric.trans hGen'.symm)
   obtain ⟨hr, hPlace⟩ := hPoint' p
-  have hOrd : (M.placeOfPoint ⟨π' p.1, hr⟩).ord x < 0 := by
+  have hOrd : (M.placeOfPoint ⟨π' p.val, hr⟩).ord x < 0 := by
     rw [hPlace]
     exact (Place.ord_restrictAlong_neg_iff f hInt (N.placeOfPoint p) x).mpr hp
-  exact (congrArg (fun a : N.C ⟶ M.C => a p.1) hπ).trans
-    (congrArg Subtype.val (hq ⟨π' p.1, hr⟩ hOrd))
+  exact (congrArg (fun a : N.C ⟶ M.C => a p.val) hπ).trans
+    (congrArg Subtype.val (hq ⟨π' p.val, hr⟩ hOrd))
 
 end AlgebraicCurve.CurveModel

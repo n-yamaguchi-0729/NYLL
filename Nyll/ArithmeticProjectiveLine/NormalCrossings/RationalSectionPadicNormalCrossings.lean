@@ -8,7 +8,7 @@ module
 
 public import Nyll.SchemeTheory.Divisors.ArithmeticBoundaryEtale
 public import Nyll.SchemeTheory.Divisors.Basic
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.SchemeTheory.ProjectiveSpace.Basic
 public import Nyll.ArithmeticProjectiveLine.Coordinates.Determinant
 public import Nyll.ArithmeticProjectiveLine.Coordinates.RationalProjectiveCoordinates
@@ -104,8 +104,8 @@ theorem rationalSectionPair_padic_isStrictNormalCrossingsAt_iff
   have hback : J.comap e.hom = I := by
     rw [← hpull, ← Scheme.IdealSheafData.comap_comp,
       e.hom_inv_id, Scheme.IdealSheafData.comap_id]
-  have : IsFiniteEtale e.inv := by constructor
-  have : IsFiniteEtale e.hom := by constructor
+  have : IsFiniteEtale e.inv := IsFiniteEtale.of_stacks (finiteEtale.of_isIso e.inv)
+  have : IsFiniteEtale e.hom := IsFiniteEtale.of_stacks (finiteEtale.of_isIso e.hom)
   have hpoint : e.hom (rationalSectionPadicPoint p b) = y :=
     (Scheme.homeoOfIso e).apply_symm_apply y
   have hNC : I.IsStrictNormalCrossingsAt (rationalSectionPadicPoint p b) ↔

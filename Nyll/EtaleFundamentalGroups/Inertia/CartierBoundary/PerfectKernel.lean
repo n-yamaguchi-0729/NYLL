@@ -44,21 +44,19 @@ variable {X : Scheme.{u}} [ConnectedSpace X] [IsLocallyNoetherian X]
 theorem boundaryKernel_topologicallyPerfect_and_prosolvableEquiv
     (D : X.EffectiveCartierDivisor) (hhor : IsHorizontal D)
     (hD : ConnectedCoverBoundaryCondition D) :
-    ConnectedSpace D.1.supportComplement ∧
+    ConnectedSpace D.val.supportComplement ∧
       ∀ (Ω : Type u) [Field Ω] [IsSepClosed Ω]
-        (point : Spec (CommRingCat.of Ω) ⟶ D.1.supportComplement),
-        let f : π₁ᵉᵗ(point) →ₜ* π₁ᵉᵗ(point ≫ D.1.supportComplement.ι) :=
-          fundamentalGroupHom D.1.supportComplement.ι point
+        (point : Spec (CommRingCat.of Ω) ⟶ D.val.supportComplement),
+        let f : π₁ᵉᵗ(point) →ₜ* π₁ᵉᵗ(point ≫ D.val.supportComplement.ι) :=
+          fundamentalGroupHom D.val.supportComplement.ι point
         (commutator f.toMonoidHom.ker).topologicalClosure = ⊤ ∧
           ∃ e : ProsolvableQuotient π₁ᵉᵗ(point) ≃ₜ*
-              ProsolvableQuotient π₁ᵉᵗ(point ≫ D.1.supportComplement.ι),
+              ProsolvableQuotient π₁ᵉᵗ(point ≫ D.val.supportComplement.ι),
             ∀ g : π₁ᵉᵗ(point), e (QuotientGroup.mk g) = QuotientGroup.mk (f g) := by
   obtain ⟨hU, hboundary⟩ := fundamentalGroupHom_surjective_ker_eq_strictInertiaClosure D hD.1
   refine ⟨hU, ?_⟩
-  let : ConnectedSpace D.1.supportComplement := hU
-  intro Ω _ _ point
-  let f : π₁ᵉᵗ(point) →ₜ* π₁ᵉᵗ(point ≫ D.1.supportComplement.ι) :=
-    fundamentalGroupHom D.1.supportComplement.ι point
+  let : ConnectedSpace D.val.supportComplement := hU
+  intro Ω _ _ point f
   have hf : Function.Surjective f := (hboundary Ω point).1
   have hAb : OpenNormalAbelianizationInjective f :=
     openNormalAbelianizationInjective_of_finiteDiscreteAbelianMapsKillKernel

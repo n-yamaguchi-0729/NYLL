@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -40,14 +40,14 @@ here is an original finite representation of the specified tame level. -/
 theorem exists_padicInitialWildHom_count_eq_card_eigenvectors
     (Q : Ideal N) [Q.IsMaximal] (e : T ≃ₜ* PadicTameQuotient p Q)
     (s : T →ₜ* Gp)
-    (hs : ((ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp
+    (hs : ((ContinuousMonoidHom.ofClass e.symm).comp
       (padicTameProjection p Q)).comp s = ContinuousMonoidHom.id T)
     {ζ : Ωp} (hζ : IsPrimitiveRoot ζ p) (J : OpenNormalSubgroup T)
     (hJ : J.toSubgroup ≤ ((padicTameModCyclotomicCharacter Q hζ).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom e)).toMonoidHom.ker) :
-    let π := (ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp (padicTameProjection p Q)
+      (ContinuousMonoidHom.ofClass e)).toMonoidHom.ker) :
+    let π := (ContinuousMonoidHom.ofClass e.symm).comp (padicTameProjection p Q)
     let χ := (padicTameModCyclotomicCharacter Q hζ).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom e)
+      (ContinuousMonoidHom.ofClass e)
     let χJ := QuotientGroup.lift (J : Subgroup T) χ.toMonoidHom hJ
     let Γ := (markedPreimage π J : Subgroup Gp)
     ∃ F : OpenNormalSubgroup Gp,
@@ -82,9 +82,9 @@ theorem exists_padicInitialWildHom_count_eq_card_eigenvectors
   have hpp (a : V) : p • a = 0 := by
     rw [← Nat.cast_smul_eq_nsmul (ZMod p), ZMod.natCast_self, zero_smul]
   have hpA (a : A) : p • a = 0 := hpp a
-  have hJρ (t : J.toSubgroup) (a : V) : ρ (κ t.1) a = a := by
-    rw [show κ t.1 = 1 from quotientProj_eq_one_iff.mpr t.2, map_one, one_apply_eq_self]
-  have hJA (t : J.toSubgroup) (a : A) : A.ρ t.1 a = a := hJρ t a
+  have hJρ (t : J.toSubgroup) (a : V) : ρ (κ t.val) a = a := by
+    rw [show κ t.val = 1 from quotientProj_eq_one_iff.mpr t.property, map_one, one_apply_eq_self]
+  have hJA (t : J.toSubgroup) (a : A) : A.ρ t.val a = a := hJρ t a
   obtain ⟨F', hF', hCount⟩ := exists_padicInitialWildHom_count p Q e s hs hζ J hJ A hA hpA hJA
   have hEq : (F' : Subgroup Gp) = (F : Subgroup Gp) := hF'.trans hF.symm
   have hEq' : F' = F := by
@@ -96,10 +96,10 @@ theorem exists_padicInitialWildHom_count_eq_card_eigenvectors
   let fEquiv :
       {f : V →+ ZMod p // ∀ t : T, ∀ x : V, f (ρ (κ t) x) = (χ t : ZMod p) * f x} ≃
       {f : V →ₗ[ZMod p] ZMod p // ∀ δ x, f (ρ δ x) = (χJ δ : ZMod p) * f x} :=
-    { toFun := fun f => ⟨f.1.toZModLinearMap p, fun δ x => by
+    { toFun := fun f => ⟨f.val.toZModLinearMap p, fun δ x => by
         obtain ⟨t, rfl⟩ := hκ δ
-        exact f.2 t x⟩
-      invFun := fun f => ⟨f.1.toAddMonoidHom, fun t x => f.2 (κ t) x⟩
+        exact f.property t x⟩
+      invFun := fun f => ⟨f.val.toAddMonoidHom, fun t x => f.property (κ t) x⟩
       left_inv := fun _ => Subtype.ext (AddMonoidHom.ext fun _ => rfl)
       right_inv := fun _ => Subtype.ext (LinearMap.ext fun _ => rfl) }
   let : FiniteDimensional (ZMod p) V := Module.Finite.of_finite
@@ -165,10 +165,10 @@ theorem exists_padicFiniteExtensionInitialWildHom_count_eq_card_eigenvectors
   have hpp (x : V) : p • x = 0 := by
     rw [← Nat.cast_smul_eq_nsmul (ZMod p), ZMod.natCast_self, zero_smul]
   have hpA (x : A) : p • x = 0 := hpp x
-  have hJρ (t : J.toSubgroup) (x : V) : ρ (κ t.1) x = x := by
-    rw [show κ t.1 = 1 from quotientProj_eq_one_iff.mpr t.2, map_one, one_apply_eq_self]
+  have hJρ (t : J.toSubgroup) (x : V) : ρ (κ t.val) x = x := by
+    rw [show κ t.val = 1 from quotientProj_eq_one_iff.mpr t.property, map_one, one_apply_eq_self]
   let action (t : T₀) (x : Multiplicative A) := Multiplicative.ofAdd (A.ρ t x.toAdd)
-  have hAction (t : J.toSubgroup) (x : Multiplicative A) : action t.1 x = x :=
+  have hAction (t : J.toSubgroup) (x : Multiplicative A) : action t.val x = x :=
     congrArg Multiplicative.ofAdd (hJρ t x.toAdd)
   let : Finite (Multiplicative A) := inferInstanceAs (Finite A)
   let : DiscreteTopology (Multiplicative A) := inferInstanceAs (DiscreteTopology A)
@@ -180,15 +180,15 @@ theorem exists_padicFiniteExtensionInitialWildHom_count_eq_card_eigenvectors
   let fEquiv :
       {f : V →+ ZMod p // ∀ t : T₀, ∀ x : V, f (ρ (κ t) x) = (χ t : ZMod p) * f x} ≃
       {f : V →ₗ[ZMod p] ZMod p // ∀ δ x, f (ρ δ x) = (χJ δ : ZMod p) * f x} :=
-    { toFun := fun f => ⟨f.1.toZModLinearMap p, fun δ x => by
+    { toFun := fun f => ⟨f.val.toZModLinearMap p, fun δ x => by
         obtain ⟨t, rfl⟩ := hκ δ
-        exact f.2 t x⟩
-      invFun := fun f => ⟨f.1.toAddMonoidHom, fun t x => f.2 (κ t) x⟩
+        exact f.property t x⟩
+      invFun := fun f => ⟨f.val.toAddMonoidHom, fun t x => f.property (κ t) x⟩
       left_inv := fun _ => Subtype.ext (AddMonoidHom.ext fun _ => rfl)
       right_inv := fun _ => Subtype.ext (LinearMap.ext fun _ => rfl) }
   let : FiniteDimensional (ZMod p) V := Module.Finite.of_finite
   have hcyc := TamePresentation.card_cyclotomicLinearForms_eq_card_eigenvectors_finiteQuotient
-    q (κ.comp (ContinuousMonoidHom.toContinuousMonoidHom eT))
+    q (κ.comp (ContinuousMonoidHom.ofClass eT))
     (hκ.comp eT.surjective) p hpq ρ χJ
   exact (Nat.card_congr hWild).symm.trans (hCount.trans (congrArg
     (fun m => Nat.card V ^ (@Module.finrank ℚ_[p] K _ _ a.toModule) * m)

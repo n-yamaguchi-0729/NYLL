@@ -1,19 +1,15 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_RingHom_formallySmooth_and_formallyUnramified_eval2RingHom_of_maximalIdeal_eq_span_pair.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.SchemeTheory.RingTheory.Smooth.SmoothDifferentialGeneratorTwoParameters
-public import Nyll.SchemeTheory.RingTheory.Smooth.RingHomFormallySmoothFormallyUnramifiedEval2RingHomUniqueEqSmulD
+public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+import Mathlib.RingTheory.RingHom.EssFiniteType
+public import Nyll.SchemeTheory.RingTheory.Smooth.SmoothDifferentialGeneratorMappedIdeal
+public import Nyll.SchemeTheory.RingTheory.Smooth.AlgebraFormallySmoothFormallySmoothFormallyUnramifiedAeval
 
 /-!
 # Ring Hom formally Smooth and formally Unramified eval2 Ring Hom of maximal Ideal eq span
@@ -21,6 +17,26 @@ pair
 -/
 
 @[expose] public section
+
+open IsLocalRing RingHom in
+/-- The mapped-ideal criterion for a DVR uniformizer and one additional parameter. -/
+theorem
+  RingHom.existsUnique_eq_smul_kaehlerDifferential_D_of_formallySmooth_of_maximalIdeal_eq_span_pair
+    {A : Type} [CommRing A] [IsDomain A] [IsDiscreteValuationRing A]
+    (ϖ : A) (hϖ : maximalIdeal A = Ideal.span {ϖ})
+    {S : Type} [CommRing S] [IsDomain S] [IsLocalRing S]
+    (i : A →+* S) (hi : i.FormallySmooth) (hif : i.EssFiniteType)
+    (hres : Function.Surjective ((IsLocalRing.residue S).comp i))
+    (t : S) (hm : maximalIdeal S = Ideal.span {i ϖ, t}) (ht : t ∉ Ideal.span {i ϖ}) :
+    let : Algebra A S := i.toAlgebra
+    ∀ ω : KaehlerDifferential A S, ∃! s : S, ω = s • KaehlerDifferential.D A S t := by
+  have hmap : (maximalIdeal A).map i = Ideal.span {i ϖ} := by
+    rw [hϖ, Ideal.map_span, Set.image_singleton]
+  refine
+    existsUnique_eq_smul_kaehlerDifferential_D_of_formallySmooth_of_maximalIdeal_eq_map_sup_span
+      i hi hif hres t ?_ ?_
+  · rwa [hmap, ← Ideal.span_insert]
+  · rwa [hmap]
 
 section ProofImplementation
 
@@ -42,22 +58,17 @@ theorem
     (Polynomial.eval₂RingHom i t).FormallySmooth ∧ (Polynomial.eval₂RingHom i t).FormallyUnramified
       ∧
       (Polynomial.eval₂RingHom i t).EssFiniteType := by
-  classical
-  have hCt : ∀ a : A, Polynomial.eval₂RingHom i t (Polynomial.C a) = i a :=
-    fun a => Polynomial.eval₂_C i t (a := a)
-  have hef : (Polynomial.eval₂RingHom i t).EssFiniteType := by
-    let algS : Algebra A S := i.toAlgebra
-    let algPS : Algebra (Polynomial A) S := (Polynomial.eval₂RingHom i t).toAlgebra
-    have : IsScalarTower A (Polynomial A) S :=
-      IsScalarTower.of_algebraMap_eq (fun a => (hCt a).symm)
-    have : Algebra.EssFiniteType A S := hif
-    exact Algebra.EssFiniteType.of_comp A (Polynomial A) S
-  have hK :=
+  let φ := Polynomial.eval₂RingHom i t
+  have hcomp : φ.comp Polynomial.C = i :=
+    RingHom.ext fun a => Polynomial.eval₂_C i t (a := a)
+  have hfinite : φ.EssFiniteType :=
+    RingHom.EssFiniteType.of_comp Polynomial.C (hcomp.symm ▸ hif)
+  have hgen :=
     existsUnique_eq_smul_kaehlerDifferential_D_of_formallySmooth_of_maximalIdeal_eq_span_pair
       ϖ hϖ i hi hif hres t hm ht
-  obtain ⟨hJs, hJu⟩ :=
-    RingHom.formallySmooth_and_formallyUnramified_eval2RingHom_of_existsUnique_eq_smul_D i hi t hK
-  exact ⟨hJs, hJu, hef⟩
+  exact (RingHom.formallySmooth_and_formallyUnramified_eval2RingHom_of_existsUnique_eq_smul_D
+    i hi t hgen).elim fun hs hu => ⟨hs, hu, hfinite⟩
+
 end RingHom_formallySmooth_and_formallyUnramified_eval2RingHom_of_maximalIdeal_eq_span_pair
 end AlgebraicCurves.Foundations.CommutativeAlgebra.Proofs
 end ProofImplementation

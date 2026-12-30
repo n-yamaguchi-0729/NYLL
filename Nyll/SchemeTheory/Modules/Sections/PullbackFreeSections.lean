@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import StacksFrontier.AlgebraicGeometry.Flatness.Devissage.Complete.Transport
 public import Nyll.SchemeTheory.Modules.Functoriality.PullbackLocalSection
 public import Nyll.SchemeTheory.Modules.LocallyFreeOfRank
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf
@@ -35,8 +36,6 @@ open CategoryTheory Opposite
 
 namespace AlgebraicGeometry.Scheme.Modules
 
-open AlgebraicCurves.Geometry.Sheaves.Proofs
-open Scheme_Modules_IsLocallyFreeOfRank_pullback.AlgebraicGeometry.Scheme.Modules
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 

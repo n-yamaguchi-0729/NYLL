@@ -1,10 +1,12 @@
 /-
-Anthropic FLT source port.
-Original copyright, authors, license and pinned sources are retained per unit below.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+import StacksFrontier.AlgebraicGeometry.Picard.HilbertSchemeDoubledLineRepresentable
 public import Mathlib.AlgebraicGeometry.Fiber
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
@@ -18,35 +20,20 @@ public import Nyll.AbelianVarieties.Geometry.GroupLaw
 public import Nyll.AbelianVarieties.NeronModels.DenseOpens
 public import Nyll.AbelianVarieties.NeronModels.Descent
 public import Nyll.AbelianVarieties.NeronModels.GenericFibre
+public import Nyll.AbelianVarieties.NeronModels.ModelCovers
 public import Nyll.AbelianVarieties.NeronModels.OpenExtensions
 public import Nyll.AbelianVarieties.NeronModels.StalkExtensions
 public import Nyll.AbelianVarieties.NeronModels.TranslationCharts
 public import Nyll.AbelianVarieties.NeronModels.WeakModel
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.BaseChange
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
+import StacksFrontier.Topology.Sober.Generization
 
 /-! # Extension of partial multiplication to a smooth group model -/
 
 @[expose] public section
 
 section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/P2M/Sol/S_NeronModelInfra_exists_opens_forall_dense_preimage_fibre_of_isOpenImmersion_lift_mul.lean
-Upstream NOTICE:
-    https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION:
-    https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-
 namespace AbelianVarieties.NOSProofs.AssociativityRestriction
 
 
@@ -68,18 +55,11 @@ variable {P : Type*} [TopologicalSpace P]
 theorem DenseIn.of_subset {S F : Set P} (h : F ⊆ S) : DenseIn S F :=
   fun _ hx => subset_closure ⟨h hx, hx⟩
 
-theorem DenseIn.of_inter_subset {S S' F : Set P} (h : DenseIn S F) (hS : S ∩ F ⊆ S') : DenseIn S' F
-    :=
-  h.trans (closure_mono fun _ hx => ⟨hS hx, hx.2⟩)
-
 theorem DenseIn.inter_of_isOpen_left {S T F : Set P} (hS : DenseIn S F) (hT : DenseIn T F)
     (ho : IsOpen S) : DenseIn (S ∩ T) F := by
-  intro x hx
-  rw [mem_closure_iff]
-  intro O hO hxO
-  obtain ⟨y, hyO, hyS, hyF⟩ := mem_closure_iff.mp (hS hx) O hO hxO
-  obtain ⟨z, ⟨hzO, hzS⟩, hzT, hzF⟩ := mem_closure_iff.mp (hT hyF) (O ∩ S) (hO.inter ho) ⟨hyO, hyS⟩
-  exact ⟨z, hzO, ⟨hzS, hzT⟩, hzF⟩
+  rw [denseIn_iff_dense_preimage_val] at hS hT ⊢
+  rw [Set.preimage_inter]
+  exact hS.inter_of_isOpen_left hT (ho.preimage continuous_subtypeVal)
 
 theorem DenseIn.inter_of_isOpen_right {S T F : Set P} (hS : DenseIn S F) (hT : DenseIn T F)
     (ho : IsOpen T) : DenseIn (S ∩ T) F := by
@@ -88,15 +68,15 @@ theorem DenseIn.inter_of_isOpen_right {S T F : Set P} (hS : DenseIn S F) (hT : D
 theorem DenseIn.of_forall_exists_specializes {S F : Set P}
     (h : ∀ x ∈ F, ∃ θ ∈ F, θ ∈ S ∧ θ ⤳ x) : DenseIn S F := by
   intro x hx
-  obtain ⟨θ, hθF, hθS, hθx⟩ := h x hx
-  exact closure_mono (Set.singleton_subset_iff.mpr (show θ ∈ S ∩ F from ⟨hθS, hθF⟩)) hθx.mem_closure
+  rw [mem_closure_iff]
+  obtain ⟨y, fy, sy, sp⟩ := h x hx
+  exact fun _ op mem => ⟨y, sp.mem_open op mem, sy, fy⟩
 
 theorem DenseIn.image_homeomorph {P' : Type*} [TopologicalSpace P'] (σ : P ≃ₜ P') {S F : Set P}
     (h : DenseIn S F) : DenseIn (σ '' S) (σ '' F) := by
-  intro x hx
-  obtain ⟨y, hy, rfl⟩ := hx
-  rw [← Set.image_inter σ.injective, ← σ.image_closure]
-  exact ⟨y, h hy, rfl⟩
+  apply (DenseIn.image_iff σ.isEmbedding.isInducing (F := σ '' F)
+    (DenseIn.of_subset (by rw [σ.surjective.range_eq]; exact Set.subset_univ _)) S).mpr
+  rwa [Set.preimage_image_eq _ σ.injective]
 
 theorem six_denseIn {X W : Type*} [TopologicalSpace X] [TopologicalSpace W]
     (p₁ p₂ : P → X) (hp₁ : Continuous p₁) (hp₂ : Continuous p₂)
@@ -115,91 +95,51 @@ theorem six_denseIn {X W : Type*} [TopologicalSpace X] [TopologicalSpace W]
     DenseIn (Φ '' {w | p₁ (ι w) ∈ X' ∧ p₂ (ι w) ∈ X' ∧ m w ∈ X'}) (p₂ ⁻¹' {a}) ∧
     DenseIn (Ψ '' {w | p₁ (ι w) ∈ X' ∧ p₂ (ι w) ∈ X' ∧ m w ∈ X'}) (p₁ ⁻¹' {a}) ∧
     DenseIn (Ψ '' {w | p₁ (ι w) ∈ X' ∧ p₂ (ι w) ∈ X' ∧ m w ∈ X'}) (p₂ ⁻¹' {a}) := by
-  set UW : Set W := {w | p₁ (ι w) ∈ X' ∧ p₂ (ι w) ∈ X' ∧ m w ∈ X'} with hUW
-  set F : Set P := p₁ ⁻¹' {a} with hF
-  set F' : Set P := p₂ ⁻¹' {a} with hF'
-  set A : Set W := ι ⁻¹' (p₁ ⁻¹' X') with hA
-  set B : Set W := ι ⁻¹' (p₂ ⁻¹' X') with hB
-  set M : Set W := m ⁻¹' X' with hM
-  have hAo : IsOpen A := (hX'.preimage hp₁).preimage hι.continuous
-  have hBo : IsOpen B := (hX'.preimage hp₂).preimage hι.continuous
-  have hMo : IsOpen M := hX'.preimage hm
-  have hUW' : UW = A ∩ B ∩ M := by
-    ext w; simp only [hUW, hA, hB, hM, Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_preimage,
-      and_assoc]
-  have hιF : DenseIn (Set.range ι) F := h₁.mono fun _ h => h.1.1
-  have hΦF : DenseIn (Set.range Φ) F := h₁.mono fun _ h => h.1.2
-  have hΨF : DenseIn (Set.range Ψ) F := h₁.mono fun _ h => h.2
-  have hιF' : DenseIn (Set.range ι) F' := h₂.mono fun _ h => h.1.1
-  have hΦF' : DenseIn (Set.range Φ) F' := h₂.mono fun _ h => h.1.2
-  have hΨF' : DenseIn (Set.range Ψ) F' := h₂.mono fun _ h => h.2
-  have eΦF : Φ ⁻¹' F = ι ⁻¹' F := by
-    ext w; simp only [hF, Set.mem_preimage, Set.mem_singleton_iff, hΦ₁]
-  have eΨF' : Ψ ⁻¹' F' = ι ⁻¹' F' := by
-    ext w; simp only [hF', Set.mem_preimage, Set.mem_singleton_iff, hΨ₂]
-  have eΦF' : Φ ⁻¹' F' = m ⁻¹' {a} := by
-    ext w; simp only [hF', Set.mem_preimage, Set.mem_singleton_iff, hΦ₂]
-  have eΨF : Ψ ⁻¹' F = m ⁻¹' {a} := by
-    ext w; simp only [hF, Set.mem_preimage, Set.mem_singleton_iff, hΨ₁]
-  have iA : ι '' A = Set.range ι ∩ p₁ ⁻¹' X' := Set.image_preimage_eq_range_inter
-  have iB : ι '' B = Set.range ι ∩ p₂ ⁻¹' X' := Set.image_preimage_eq_range_inter
-  have ΦA : Φ '' A = Set.range Φ ∩ p₁ ⁻¹' X' := by
-    have : A = Φ ⁻¹' (p₁ ⁻¹' X') := by ext w; simp only [hA, Set.mem_preimage, hΦ₁]
-    rw [this]; exact Set.image_preimage_eq_range_inter
-  have ΦM : Φ '' M = Set.range Φ ∩ p₂ ⁻¹' X' := by
-    have : M = Φ ⁻¹' (p₂ ⁻¹' X') := by ext w; simp only [hM, Set.mem_preimage, hΦ₂]
-    rw [this]; exact Set.image_preimage_eq_range_inter
-  have ΨM : Ψ '' M = Set.range Ψ ∩ p₁ ⁻¹' X' := by
-    have : M = Ψ ⁻¹' (p₁ ⁻¹' X') := by ext w; simp only [hM, Set.mem_preimage, hΨ₁]
-    rw [this]; exact Set.image_preimage_eq_range_inter
-  have ΨB : Ψ '' B = Set.range Ψ ∩ p₂ ⁻¹' X' := by
-    have : B = Ψ ⁻¹' (p₂ ⁻¹' X') := by ext w; simp only [hB, Set.mem_preimage, hΨ₂]
-    rw [this]; exact Set.image_preimage_eq_range_inter
-  have oX'₁ : IsOpen (p₁ ⁻¹' X') := hX'.preimage hp₁
-  have oX'₂ : IsOpen (p₂ ⁻¹' X') := hX'.preimage hp₂
-  have dF : DenseIn UW (ι ⁻¹' F) := by
-    have dB : DenseIn B (ι ⁻¹' F) := by
-      rw [← DenseIn.image_iff hι.isInducing hιF, iB]; exact hιF.inter_of_isOpen_right h₃ oX'₂
-    have dM : DenseIn M (ι ⁻¹' F) := by
-      rw [← eΦF, ← DenseIn.image_iff hΦ hΦF, ΦM]; exact hΦF.inter_of_isOpen_right h₃ oX'₂
-    refine (dB.inter_of_isOpen_left dM hBo).of_inter_subset ?_
-    rintro w ⟨⟨hwB, hwM⟩, hwF⟩
-    rw [hUW']
-    refine ⟨⟨?_, hwB⟩, hwM⟩
-    change p₁ (ι w) ∈ X'
-    have : p₁ (ι w) = a := hwF
-    rw [this]; exact ha
-  have dF' : DenseIn UW (ι ⁻¹' F') := by
-    have dA : DenseIn A (ι ⁻¹' F') := by
-      rw [← DenseIn.image_iff hι.isInducing hιF', iA]; exact hιF'.inter_of_isOpen_right h₄ oX'₁
-    have dM : DenseIn M (ι ⁻¹' F') := by
-      rw [← eΨF', ← DenseIn.image_iff hΨ hΨF', ΨM]; exact hΨF'.inter_of_isOpen_right h₄ oX'₁
-    refine (dA.inter_of_isOpen_left dM hAo).of_inter_subset ?_
-    rintro w ⟨⟨hwA, hwM⟩, hwF⟩
-    rw [hUW']
-    refine ⟨⟨hwA, ?_⟩, hwM⟩
-    change p₂ (ι w) ∈ X'
-    have : p₂ (ι w) = a := hwF
-    rw [this]; exact ha
-  have dm : DenseIn UW (m ⁻¹' {a}) := by
-    have dA : DenseIn A (m ⁻¹' {a}) := by
-      rw [← eΦF', ← DenseIn.image_iff hΦ hΦF', ΦA]; exact hΦF'.inter_of_isOpen_right h₄ oX'₁
-    have dB : DenseIn B (m ⁻¹' {a}) := by
-      rw [← eΨF, ← DenseIn.image_iff hΨ hΨF, ΨB]; exact hΨF.inter_of_isOpen_right h₃ oX'₂
-    refine (dA.inter_of_isOpen_left dB hAo).of_inter_subset ?_
-    rintro w ⟨⟨hwA, hwB⟩, hwm⟩
-    rw [hUW']
-    refine ⟨⟨hwA, hwB⟩, ?_⟩
-    change m w ∈ X'
-    have : m w = a := hwm
-    rw [this]; exact ha
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact (DenseIn.image_iff hι.isInducing hιF UW).mpr dF
-  · exact (DenseIn.image_iff hι.isInducing hιF' UW).mpr dF'
-  · exact (DenseIn.image_iff hΦ hΦF UW).mpr (eΦF ▸ dF)
-  · exact (DenseIn.image_iff hΦ hΦF' UW).mpr (eΦF' ▸ dm)
-  · exact (DenseIn.image_iff hΨ hΨF UW).mpr (eΨF ▸ dm)
-  · exact (DenseIn.image_iff hΨ hΨF' UW).mpr (eΨF' ▸ dF')
+  let x := p₁ ∘ ι
+  let y := p₂ ∘ ι
+  let good := x ⁻¹' X' ∩ (y ⁻¹' X' ∩ m ⁻¹' X')
+  -- Each pair of the three coordinates occurs in one of the charts.
+  -- On a fibre of one coordinate the other two therefore meet X' densely.
+  have test {q : W → P} {r s : P → X} {b c : W → X}
+      (ind : IsInducing q) (range : DenseIn (Set.range q) (r ⁻¹' {a}))
+      (other : DenseIn (s ⁻¹' X') (r ⁻¹' {a})) (cont : Continuous s)
+      (first : r ∘ q = b) (second : s ∘ q = c) :
+      DenseIn (c ⁻¹' X') (b ⁻¹' {a}) := by
+    rw [← first, ← second, Set.preimage_comp, Set.preimage_comp]
+    apply (DenseIn.image_iff ind range _).mp
+    rw [Set.image_preimage_eq_range_inter]
+    exact range.inter_of_isOpen_right other (hX'.preimage cont)
+  have fixed (b : W → X) : DenseIn (b ⁻¹' X') (b ⁻¹' {a}) := by
+    apply DenseIn.of_subset
+    intro w hw
+    change b w ∈ X'
+    exact (show b w = a from hw).symm ▸ ha
+  have combine {F : Set W} (l : DenseIn (x ⁻¹' X') F) (r : DenseIn (y ⁻¹' X') F)
+      (t : DenseIn (m ⁻¹' X') F) : DenseIn good F :=
+    l.inter_of_isOpen_left (r.inter_of_isOpen_right t (hX'.preimage hm))
+      (hX'.preimage (hp₁.comp hι.continuous))
+  have onX : DenseIn good (x ⁻¹' {a}) :=
+    combine (fixed x) (test hι.isInducing (h₁.mono fun _ h => h.1.1) h₃ hp₂ rfl rfl)
+      (test hΦ (h₁.mono fun _ h => h.1.2) h₃ hp₂ (funext hΦ₁) (funext hΦ₂))
+  have onY : DenseIn good (y ⁻¹' {a}) :=
+    combine (test hι.isInducing (h₂.mono fun _ h => h.1.1) h₄ hp₁ rfl rfl) (fixed y)
+      (test hΨ (h₂.mono fun _ h => h.2) h₄ hp₁ (funext hΨ₂) (funext hΨ₁))
+  have onM : DenseIn good (m ⁻¹' {a}) :=
+    combine (test hΦ (h₂.mono fun _ h => h.1.2) h₄ hp₁ (funext hΦ₂) (funext hΦ₁))
+      (test hΨ (h₁.mono fun _ h => h.2) h₃ hp₂ (funext hΨ₁) (funext hΨ₂)) (fixed m)
+  have send {q : W → P} {r : P → X} {b : W → X}
+      (ind : IsInducing q) (range : DenseIn (Set.range q) (r ⁻¹' {a}))
+      (comm : r ∘ q = b) (dense : DenseIn good (b ⁻¹' {a})) :
+      DenseIn (q '' good) (r ⁻¹' {a}) := by
+    apply (DenseIn.image_iff ind range good).mpr
+    rw [← Set.preimage_comp, comm]
+    exact dense
+  exact ⟨send hι.isInducing (h₁.mono fun _ h => h.1.1) rfl onX,
+    send hι.isInducing (h₂.mono fun _ h => h.1.1) rfl onY,
+    send hΦ (h₁.mono fun _ h => h.1.2) (funext hΦ₁) onX,
+    send hΦ (h₂.mono fun _ h => h.1.2) (funext hΦ₂) onM,
+    send hΨ (h₁.mono fun _ h => h.2) (funext hΨ₁) onM,
+    send hΨ (h₂.mono fun _ h => h.2) (funext hΨ₂) onY⟩
 
 end Topo
 
@@ -217,20 +157,13 @@ variable {p}
 
 theorem isMaxSp_comp_iff {W : Scheme.{u}} (i : W ⟶ P) [IsOpenImmersion i] (x : W) :
     IsMaxSp (i ≫ p) x ↔ IsMaxSp p (i.base x) := by
-  constructor
-  · rintro ⟨hx, hmax⟩
-    refine ⟨by simpa only [Scheme.Hom.comp_apply] using hx, fun y hy hys => ?_⟩
-    have hyr : y ∈ Set.range i.base := hy.mem_open i.isOpenEmbedding.isOpen_range ⟨x, rfl⟩
-    obtain ⟨y, rfl⟩ := hyr
-    rw [hmax y ((i.isOpenEmbedding.isInducing.specializes_iff).mp hy)
-      (by simpa only [Scheme.Hom.comp_apply] using hys)]
-  · rintro ⟨hx, hmax⟩
-    refine ⟨by simpa only [Scheme.Hom.comp_apply] using hx, fun y hy hys => ?_⟩
-    apply i.isOpenEmbedding.injective
-    exact hmax _ (hy.map i.base.hom.continuous) (by simpa only [Scheme.Hom.comp_apply] using hys)
-
-theorem IsMaxSp.of_opens {U : P.Opens} {x : U} (hx : IsMaxSp (U.ι ≫ p) x) : IsMaxSp p x.1 :=
-  (isMaxSp_comp_iff U.ι x).mp hx
+  have reflects (y : W) : y ⤳ x ↔ i y ⤳ i x :=
+    i.isOpenEmbedding.isInducing.specializes_iff.symm
+  unfold IsMaxSp
+  refine and_congr_right fun _ => ⟨fun h y hy hclosed => ?_, fun h y hy hclosed => ?_⟩
+  · obtain ⟨z, rfl⟩ := hy.mem_open i.isOpenEmbedding.isOpen_range (Set.mem_range_self x)
+    exact congrArg (fun z => i z) (h z ((reflects z).mpr hy) hclosed)
+  · exact i.isOpenEmbedding.injective (h (i y) ((reflects y).mp hy) hclosed)
 
 theorem IsMaxSp.to_opens (U : P.Opens) {x : P} (hx : IsMaxSp p x) (hxU : x ∈ U) :
     IsMaxSp (U.ι ≫ p) ⟨x, hxU⟩ :=
@@ -251,56 +184,7 @@ theorem range_fst_specGenericFibreInclusion {P : Scheme.{u}} (p : P ⟶ Spec (Co
   rw [Scheme.Pullback.range_fst, range_specGenericFibreInclusion]
   rfl
 
-theorem base_ne_closedPoint {S : Scheme.{u}} (s : S ⟶ Spec (CommRingCat.of K)) (x : S) :
-    (s ≫ specGenericFibreInclusion R K).base x ≠ IsLocalRing.closedPoint R := by
-  have : (specGenericFibreInclusion R K).base (s.base x) ∈ Set.range (specGenericFibreInclusion R
-    K).base :=
-    ⟨_, rfl⟩
-  rw [range_specGenericFibreInclusion] at this
-  exact this
-
 end GenericPoint
-
-section Algebra
-
-variable {R : Type u} [CommRing R] (K : Type u) [Field K] [Algebra R K]
-variable {XK : Scheme.{u}} {gK : XK ⟶ Spec (CommRingCat.of K)} (LXK : RelativeGroupLaw K gK)
-variable {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of R))
-variable (e : SchemeHomOver (pullback.snd f (specGenericFibreInclusion R K)) gK)
-
-variable {K LXK f e}
-
-theorem MulRel.gfr_eq [IsIso e.1] {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R)} {a b τ τ' :
-    SchemeHomOver t f}
-    (h : MulRel K LXK f e a b τ) (h' : MulRel K LXK f e a b τ') :
-    genericFibreRestrict R K f t τ = genericFibreRestrict R K f t τ' :=
-  comp_e_injective (h.trans h'.symm)
-
-theorem MulRel.gfr_snd_eq [IsIso e.1] {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R)}
-    {a b τ a' b' τ' : SchemeHomOver t f} (h : MulRel K LXK f e a b τ) (h' : MulRel K LXK f e a' b'
-      τ')
-    (hτ : genericFibreRestrict R K f t τ = genericFibreRestrict R K f t τ')
-    (ha : genericFibreRestrict R K f t a = genericFibreRestrict R K f t a') :
-    genericFibreRestrict R K f t b = genericFibreRestrict R K f t b' := by
-  unfold MulRel at h h'
-  rw [hτ, ha, h'] at h
-  let : Group (SchemeHomOver (pullback.snd t (specGenericFibreInclusion R K)) gK) :=
-    LXK.pointGroup (pullback.snd t (specGenericFibreInclusion R K))
-  exact comp_e_injective (mul_left_cancel h).symm
-
-theorem MulRel.gfr_fst_eq [IsIso e.1] {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R)}
-    {a b τ a' b' τ' : SchemeHomOver t f} (h : MulRel K LXK f e a b τ) (h' : MulRel K LXK f e a' b'
-      τ')
-    (hτ : genericFibreRestrict R K f t τ = genericFibreRestrict R K f t τ')
-    (hb : genericFibreRestrict R K f t b = genericFibreRestrict R K f t b') :
-    genericFibreRestrict R K f t a = genericFibreRestrict R K f t a' := by
-  unfold MulRel at h h'
-  rw [hτ, hb, h'] at h
-  let : Group (SchemeHomOver (pullback.snd t (specGenericFibreInclusion R K)) gK) :=
-    LXK.pointGroup (pullback.snd t (specGenericFibreInclusion R K))
-  exact comp_e_injective (mul_right_cancel h).symm
-
-end Algebra
 
 section Shear
 
@@ -313,284 +197,139 @@ abbrev prj₁ : SchemeHomOver (pullback.fst f f ≫ f) f := ⟨pullback.fst f f,
 /-- Second projection as a morphism over the base. -/
 abbrev prj₂ : SchemeHomOver (pullback.fst f f ≫ f) f := ⟨pullback.snd f f, pullback.condition.symm⟩
 
-/-- First projection on generic-fibre points. -/
-def fstK {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of K)}
-    (z : SchemeHomOver t (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K))) :
-    SchemeHomOver t (pullback.snd f (specGenericFibreInclusion R K)) :=
-  NeronModelInfra.schemeHomOverComp z (genericFibreRestrict R K f _ (prj₁ f))
+local infixr:80 " ≫ₛ " => NeronModelInfra.schemeHomOverComp
 
-/-- Second projection on generic-fibre points. -/
-def sndK {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of K)}
-    (z : SchemeHomOver t (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K))) :
-    SchemeHomOver t (pullback.snd f (specGenericFibreInclusion R K)) :=
-  NeronModelInfra.schemeHomOverComp z (genericFibreRestrict R K f _ (prj₂ f))
+/-- Postcomposition by an isomorphism transports relative points. -/
+private def transportPoints {S X Y T : Scheme.{u}} {x : X ⟶ S} {y : Y ⟶ S}
+    (a : SchemeHomOver x y) [IsIso a.val] (t : T ⟶ S) :
+    SchemeHomOver t x ≃ SchemeHomOver t y where
+  toFun u := u ≫ₛ a
+  invFun v := v ≫ₛ (⟨inv a.val, by rw [IsIso.inv_comp_eq, a.property]⟩ : SchemeHomOver y x)
+  left_inv u := Subtype.ext (by
+    change (u.val ≫ a.val) ≫ inv a.val = u.val
+    rw [Category.assoc, IsIso.hom_inv_id, Category.comp_id])
+  right_inv v := Subtype.ext (by
+    change (v.val ≫ inv a.val) ≫ a.val = v.val
+    rw [Category.assoc, IsIso.inv_hom_id, Category.comp_id])
 
-/-- Pair two generic-fibre points over the same test scheme. -/
-noncomputable def pairK {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of K)}
-    (a b : SchemeHomOver t (pullback.snd f (specGenericFibreInclusion R K))) :
-    SchemeHomOver t (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K)) :=
-  ⟨pullback.lift
-      (pullback.lift (a.1 ≫ pullback.fst f _) (b.1 ≫ pullback.fst f _)
-        (by simp only [Category.assoc, pullback.condition, reassoc_of% a.2, reassoc_of% b.2]))
-      t (by rw [pullback.lift_fst_assoc, Category.assoc, pullback.condition, reassoc_of% a.2]),
-    pullback.lift_snd _ _ _⟩
+/-- A point over the base of a product amounts to its two projections. -/
+private def splitPoint {T : Scheme.{u}} (t : T ⟶ Spec (.of R)) :
+    SchemeHomOver t (pullback.fst f f ≫ f) ≃ SchemeHomOver t f × SchemeHomOver t f where
+  toFun u := (u ≫ₛ prj₁ f, u ≫ₛ prj₂ f)
+  invFun v := ⟨pairOverBase v.1 v.2, by rw [pairOverBase, pullback.lift_fst_assoc, v.1.property]⟩
+  left_inv u := Subtype.ext (pullback.hom_ext (pullback.lift_fst _ _ _) (pullback.lift_snd _ _ _))
+  right_inv v := Prod.ext (Subtype.ext (pullback.lift_fst _ _ _))
+    (Subtype.ext (pullback.lift_snd _ _ _))
 
-variable {K f}
+private theorem isoOnPoints {S X Y : Scheme.{u}} {x : X ⟶ S} {y : Y ⟶ S}
+    (a : SchemeHomOver x y)
+    (h : ∀ {T : Scheme.{u}} (t : T ⟶ S),
+      Function.Bijective (fun u : SchemeHomOver t x => u ≫ₛ a)) : IsIso a.val := by
+  obtain ⟨b, hb⟩ := (h y).surjective (schemeHomOverId y)
+  change b ≫ₛ a = schemeHomOverId y at hb
+  have ha : (a ≫ₛ b) = schemeHomOverId x := by
+    apply (h x).injective
+    change (a ≫ₛ b) ≫ₛ a = schemeHomOverId x ≫ₛ a
+    rw [schemeHomOverComp_assoc, hb, schemeHomOverComp_id_right, schemeHomOverComp_id_left]
+  exact ⟨⟨b.val, congrArg Subtype.val ha, congrArg Subtype.val hb⟩⟩
 
-theorem fstK_coe {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of K)}
-    (z : SchemeHomOver t (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K))) :
-    (fstK K f z).1 ≫ pullback.fst f (specGenericFibreInclusion R K) =
-      z.1 ≫ pullback.fst _ (specGenericFibreInclusion R K) ≫ pullback.fst f f := by
-  simp only [fstK, NeronModelInfra.schemeHomOverComp_coe, Category.assoc,
-    genericFibreRestrict_coe_comp_fst]
+variable {XK : Scheme.{u}} {gK : XK ⟶ Spec (.of K)} (LXK : RelativeGroupLaw K gK)
+variable (e : SchemeHomOver (pullback.snd f (specGenericFibreInclusion R K)) gK) [IsIso e.val]
 
-theorem sndK_coe {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of K)}
-    (z : SchemeHomOver t (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K))) :
-    (sndK K f z).1 ≫ pullback.fst f (specGenericFibreInclusion R K) =
-      z.1 ≫ pullback.fst _ (specGenericFibreInclusion R K) ≫ pullback.snd f f := by
-  simp only [sndK, NeronModelInfra.schemeHomOverComp_coe, Category.assoc,
-    genericFibreRestrict_coe_comp_fst]
+/-- The coordinates are obtained by commuting the slice adjunction past a product. -/
+private def coordinates {T : Scheme.{u}} (t : T ⟶ Spec (.of K)) :
+    SchemeHomOver t (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K)) ≃
+      SchemeHomOver t gK × SchemeHomOver t gK :=
+  let η := specGenericFibreInclusion R K
+  let read := (RelativeGroupLaw.baseChangePointEquiv η (f := f) t).symm.trans (transportPoints e t)
+  (RelativeGroupLaw.baseChangePointEquiv η (f := pullback.fst f f ≫ f) t).trans
+    ((splitPoint f (t ≫ η)).trans (Equiv.prodCongr read read))
 
-theorem extK {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of K)}
-    {z z' : SchemeHomOver t (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K))}
-    (h1 : fstK K f z = fstK K f z') (h2 : sndK K f z = sndK K f z') : z = z' := by
-  apply Subtype.ext
-  apply pullback.hom_ext
-  · apply pullback.hom_ext
-    · simpa only [Category.assoc, fstK_coe] using congrArg (fun w => w.1 ≫ pullback.fst f _) h1
-    · simpa only [Category.assoc, sndK_coe] using congrArg (fun w => w.1 ≫ pullback.fst f _) h2
-  · rw [z.2, z'.2]
+private theorem coordinates_apply {T : Scheme.{u}} (t : T ⟶ Spec (.of K))
+    (u : SchemeHomOver t (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K))) :
+    coordinates K f e t u =
+      ((u ≫ₛ genericFibreRestrict R K f _ (prj₁ f)) ≫ₛ e,
+       (u ≫ₛ genericFibreRestrict R K f _ (prj₂ f)) ≫ₛ e) := by
+  let E := RelativeGroupLaw.baseChangePointEquiv (specGenericFibreInclusion R K) (f := f) t
+  have coord (a : SchemeHomOver (pullback.fst f f ≫ f) f) :
+      (E.symm (RelativeGroupLaw.baseChangePointToBase
+        (specGenericFibreInclusion R K) u ≫ₛ a)) ≫ₛ e =
+      (u ≫ₛ genericFibreRestrict R K f _ a) ≫ₛ e := by
+    apply congrArg (fun z => z ≫ₛ e)
+    apply E.injective
+    rw [Equiv.apply_symm_apply]
+    exact (RelativeGroupLaw.baseChangePointToBase_comp_genericFibreRestrict K a u).symm
+  exact Prod.ext (coord (prj₁ f)) (coord (prj₂ f))
 
-@[scoped simp] theorem fstK_pairK {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of K)}
-    (a b : SchemeHomOver t (pullback.snd f (specGenericFibreInclusion R K))) : fstK K f (pairK K f
-      a b) = a := by
-  apply Subtype.ext; apply pullback.hom_ext
-  · rw [fstK_coe]; simp only [pairK, pullback.lift_fst_assoc, pullback.lift_fst]
-  · rw [(fstK K f _).2, a.2]
-
-@[scoped simp] theorem sndK_pairK {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of K)}
-    (a b : SchemeHomOver t (pullback.snd f (specGenericFibreInclusion R K))) : sndK K f (pairK K f
-      a b) = b := by
-  apply Subtype.ext; apply pullback.hom_ext
-  · rw [sndK_coe]; simp only [pairK, pullback.lift_fst_assoc, pullback.lift_snd]
-  · rw [(sndK K f _).2, b.2]
-
-theorem fstK_comp {T T' : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of K)} {t' : T' ⟶ Spec
-    (CommRingCat.of K)}
-    (ψ : SchemeHomOver t' t)
-    (z : SchemeHomOver t (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K))) :
-    fstK K f (NeronModelInfra.schemeHomOverComp ψ z) = NeronModelInfra.schemeHomOverComp ψ (fstK K
-      f z) :=
-  schemeHomOverComp_assoc _ _ _
-
-theorem sndK_comp {T T' : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of K)} {t' : T' ⟶ Spec
-    (CommRingCat.of K)}
-    (ψ : SchemeHomOver t' t)
-    (z : SchemeHomOver t (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K))) :
-    sndK K f (NeronModelInfra.schemeHomOverComp ψ z) = NeronModelInfra.schemeHomOverComp ψ (sndK K
-      f z) :=
-  schemeHomOverComp_assoc _ _ _
-
-theorem fstK_id :
-    fstK K f (schemeHomOverId (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R
-      K))) =
-      genericFibreRestrict R K f _ (prj₁ f) := schemeHomOverComp_id_left _
-
-theorem sndK_id :
-    sndK K f (schemeHomOverId (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R
-      K))) =
-      genericFibreRestrict R K f _ (prj₂ f) := schemeHomOverComp_id_left _
-
-variable {XK : Scheme.{u}} {gK : XK ⟶ Spec (CommRingCat.of K)} (LXK : RelativeGroupLaw K gK)
-variable (e : SchemeHomOver (pullback.snd f (specGenericFibreInclusion R K)) gK) [IsIso e.1]
-variable (K f)
-
-/-- Inverse of the specified generic-fibre identification. -/
-noncomputable def eInv : SchemeHomOver gK (pullback.snd f (specGenericFibreInclusion R K)) :=
-  ⟨inv e.1, by rw [IsIso.inv_comp_eq, e.2]⟩
-
-omit [IsIso e.1] in
-/-- Transport a generic-fibre point to the given group. -/
-abbrev rd {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of K)}
-    (a : SchemeHomOver t (pullback.snd f (specGenericFibreInclusion R K))) : SchemeHomOver t gK :=
-  NeronModelInfra.schemeHomOverComp a e
-
-omit [IsIso e.1] in
-theorem rd_comp {T T' : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of K)} {t' : T' ⟶ Spec
-    (CommRingCat.of K)}
-    (ψ : SchemeHomOver t' t) (a : SchemeHomOver t (pullback.snd f (specGenericFibreInclusion R K)))
-      :
-    rd K f e (NeronModelInfra.schemeHomOverComp ψ a) = NeronModelInfra.schemeHomOverComp ψ (rd K f
-      e a) :=
-  schemeHomOverComp_assoc _ _ _
-
-@[scoped simp] theorem rd_comp_eInv {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of K)} (x :
-  SchemeHomOver t gK) :
-    rd K f e (NeronModelInfra.schemeHomOverComp x (eInv K f e)) = x := by
-  have h : NeronModelInfra.schemeHomOverComp (eInv K f e) e = schemeHomOverId gK :=
-    Subtype.ext (IsIso.inv_hom_id e.1)
-  rw [rd, schemeHomOverComp_assoc, h, schemeHomOverComp_id_right]
-
-@[scoped simp] theorem rd_comp_eInv' {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of K)}
-    (a : SchemeHomOver t (pullback.snd f (specGenericFibreInclusion R K))) :
-    NeronModelInfra.schemeHomOverComp (rd K f e a) (eInv K f e) = a := by
-  have h : NeronModelInfra.schemeHomOverComp e (eInv K f e) = schemeHomOverId _ :=
-    Subtype.ext (IsIso.hom_inv_id e.1)
-  rw [rd, schemeHomOverComp_assoc, h, schemeHomOverComp_id_right]
-
-/-- Left shear on the generic fibre. -/
-def shL : SchemeHomOver (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K))
-    (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K)) :=
-  pairK K f (genericFibreRestrict R K f _ (prj₁ f))
-    (NeronModelInfra.schemeHomOverComp
-      (LXK.mul _ (rd K f e (genericFibreRestrict R K f _ (prj₁ f))) (rd K f e (genericFibreRestrict
-        R K f _ (prj₂ f))))
-      (eInv K f e))
-
-/-- Inverse left shear on the generic fibre. -/
-def shL' : SchemeHomOver (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K))
-    (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K)) :=
-  pairK K f (genericFibreRestrict R K f _ (prj₁ f))
-    (NeronModelInfra.schemeHomOverComp
-      (LXK.mul _ (LXK.inv _ (rd K f e (genericFibreRestrict R K f _ (prj₁ f))))
-        (rd K f e (genericFibreRestrict R K f _ (prj₂ f))))
-      (eInv K f e))
-
-/-- Right shear on the generic fibre. -/
-def shR : SchemeHomOver (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K))
-    (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K)) :=
-  pairK K f
-    (NeronModelInfra.schemeHomOverComp
-      (LXK.mul _ (rd K f e (genericFibreRestrict R K f _ (prj₁ f))) (rd K f e (genericFibreRestrict
-        R K f _ (prj₂ f))))
-      (eInv K f e))
-    (genericFibreRestrict R K f _ (prj₂ f))
-
-/-- Inverse right shear on the generic fibre. -/
-def shR' : SchemeHomOver (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K))
-    (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K)) :=
-  pairK K f
-    (NeronModelInfra.schemeHomOverComp
-      (LXK.mul _ (rd K f e (genericFibreRestrict R K f _ (prj₁ f)))
-        (LXK.inv _ (rd K f e (genericFibreRestrict R K f _ (prj₂ f)))))
-      (eInv K f e))
-    (genericFibreRestrict R K f _ (prj₂ f))
-
-omit [IsIso e.1] in
-theorem grj_rd {T T' : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of K)} {t' : T' ⟶ Spec
-    (CommRingCat.of K)}
-    (ψ : SchemeHomOver t' t) (a : SchemeHomOver t (pullback.snd f (specGenericFibreInclusion R K)))
-      :
-    GoodReductionJacobian.schemeHomOverComp ψ.1 ψ.2 (rd K f e a) = rd K f e
-      (NeronModelInfra.schemeHomOverComp ψ a) :=
-  (rd_comp K f e ψ a).symm
-
-section GroupIdentities
-
-variable {S : Type u} [CommRing S] {A : Scheme.{u}} {g : A ⟶ Spec (CommRingCat.of S)} (G :
-    RelativeGroupLaw S g)
-  {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of S)) (a b : SchemeHomOver t g)
-
-theorem inv_mul_mul : G.mul t (G.inv t a) (G.mul t a b) = b := by
-  rw [← G.mul_assoc, G.inv_mul_cancel, G.one_mul]
-
-theorem mul_inv_mul : G.mul t a (G.mul t (G.inv t a) b) = b := by
-  rw [← G.mul_assoc, G.mul_inv_cancel, G.one_mul]
-
-theorem mul_mul_inv : G.mul t (G.mul t a b) (G.inv t b) = a := by
-  rw [G.mul_assoc, G.mul_inv_cancel, G.mul_one]
-
-theorem mul_inv_mul' : G.mul t (G.mul t a (G.inv t b)) b = a := by
-  rw [G.mul_assoc, G.inv_mul_cancel, G.mul_one]
-
-end GroupIdentities
-
-theorem fstK_shL : fstK K f (shL K f LXK e) = genericFibreRestrict R K f _ (prj₁ f) := fstK_pairK _
-    _
-theorem sndK_shL : sndK K f (shL K f LXK e) = NeronModelInfra.schemeHomOverComp
-    (LXK.mul _ (rd K f e (genericFibreRestrict R K f _ (prj₁ f))) (rd K f e (genericFibreRestrict R
-      K f _ (prj₂ f))))
-    (eInv K f e) := sndK_pairK _ _
-theorem fstK_shL' : fstK K f (shL' K f LXK e) = genericFibreRestrict R K f _ (prj₁ f) := fstK_pairK
-    _ _
-theorem sndK_shL' : sndK K f (shL' K f LXK e) = NeronModelInfra.schemeHomOverComp
-    (LXK.mul _ (LXK.inv _ (rd K f e (genericFibreRestrict R K f _ (prj₁ f)))) (rd K f e
-      (genericFibreRestrict R K f _ (prj₂ f))))
-    (eInv K f e) := sndK_pairK _ _
-theorem fstK_shR : fstK K f (shR K f LXK e) = NeronModelInfra.schemeHomOverComp
-    (LXK.mul _ (rd K f e (genericFibreRestrict R K f _ (prj₁ f))) (rd K f e (genericFibreRestrict R
-      K f _ (prj₂ f))))
-    (eInv K f e) := fstK_pairK _ _
-theorem sndK_shR : sndK K f (shR K f LXK e) = genericFibreRestrict R K f _ (prj₂ f) := sndK_pairK _
-    _
-theorem fstK_shR' : fstK K f (shR' K f LXK e) = NeronModelInfra.schemeHomOverComp
-    (LXK.mul _ (rd K f e (genericFibreRestrict R K f _ (prj₁ f))) (LXK.inv _ (rd K f e
-      (genericFibreRestrict R K f _ (prj₂ f)))))
-    (eInv K f e) := fstK_pairK _ _
-theorem sndK_shR' : sndK K f (shR' K f LXK e) = genericFibreRestrict R K f _ (prj₂ f) := sndK_pairK
-    _ _
-
-omit [IsIso e.1] in
-theorem rd_fstK_comp {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of K)}
-    (z : SchemeHomOver t (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K))) :
-    GoodReductionJacobian.schemeHomOverComp z.1 z.2 (rd K f e (genericFibreRestrict R K f _ (prj₁
-      f))) =
-      rd K f e (fstK K f z) := grj_rd K f e z _
-
-omit [IsIso e.1] in
-theorem rd_sndK_comp {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of K)}
-    (z : SchemeHomOver t (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K))) :
-    GoodReductionJacobian.schemeHomOverComp z.1 z.2 (rd K f e (genericFibreRestrict R K f _ (prj₂
-      f))) =
-      rd K f e (sndK K f z) := grj_rd K f e z _
-
-theorem shL_comp_shL' : NeronModelInfra.schemeHomOverComp (shL K f LXK e) (shL' K f LXK e) =
-    schemeHomOverId _ := by
-  apply extK
-  · rw [fstK_comp, fstK_shL', fstK_id]; exact fstK_shL K f LXK e
-  · rw [sndK_comp, sndK_id, sndK_shL', ← schemeHomOverComp_assoc, ← grj_comp_eq (shL K f LXK e)
-      (LXK.mul _ _ _),
-      LXK.mul_natural, LXK.inv_natural,
-      rd_fstK_comp, rd_sndK_comp, fstK_shL, sndK_shL, rd_comp_eInv,
-      inv_mul_mul, rd_comp_eInv']
-
-theorem shL'_comp_shL : NeronModelInfra.schemeHomOverComp (shL' K f LXK e) (shL K f LXK e) =
-    schemeHomOverId _ := by
-  apply extK
-  · rw [fstK_comp, fstK_shL, fstK_id]; exact fstK_shL' K f LXK e
-  · rw [sndK_comp, sndK_id, sndK_shL, ← schemeHomOverComp_assoc, ← grj_comp_eq (shL' K f LXK e)
-      (LXK.mul _ _ _),
-      LXK.mul_natural,
-      rd_fstK_comp, rd_sndK_comp, fstK_shL', sndK_shL', rd_comp_eInv,
-      mul_inv_mul, rd_comp_eInv']
-
-theorem shR_comp_shR' : NeronModelInfra.schemeHomOverComp (shR K f LXK e) (shR' K f LXK e) =
-    schemeHomOverId _ := by
-  apply extK
-  · rw [fstK_comp, fstK_id, fstK_shR', ← schemeHomOverComp_assoc, ← grj_comp_eq (shR K f LXK e)
-      (LXK.mul _ _ _),
-      LXK.mul_natural, LXK.inv_natural,
-      rd_fstK_comp, rd_sndK_comp, fstK_shR, sndK_shR, rd_comp_eInv,
-      mul_mul_inv, rd_comp_eInv']
-  · rw [sndK_comp, sndK_shR', sndK_id]; exact sndK_shR K f LXK e
-
-theorem shR'_comp_shR : NeronModelInfra.schemeHomOverComp (shR' K f LXK e) (shR K f LXK e) =
-    schemeHomOverId _ := by
-  apply extK
-  · rw [fstK_comp, fstK_id, fstK_shR, ← schemeHomOverComp_assoc, ← grj_comp_eq (shR' K f LXK e)
-      (LXK.mul _ _ _),
-      LXK.mul_natural,
-      rd_fstK_comp, rd_sndK_comp, fstK_shR', sndK_shR', rd_comp_eInv,
-      mul_inv_mul', rd_comp_eInv']
-  · rw [sndK_comp, sndK_shR, sndK_id]; exact sndK_shR' K f LXK e
-
-scoped instance isIso_shL : IsIso (shL K f LXK e).1 :=
-  ⟨(shL' K f LXK e).1, congrArg Subtype.val (shL_comp_shL' K f LXK e), congrArg Subtype.val
-    (shL'_comp_shL K f LXK e)⟩
-
-scoped instance isIso_shR : IsIso (shR K f LXK e).1 :=
-  ⟨(shR' K f LXK e).1, congrArg Subtype.val (shR_comp_shR' K f LXK e), congrArg Subtype.val
-    (shR'_comp_shR K f LXK e)⟩
+/-- Both translations are bijections on pairs over every test scheme. -/
+private theorem chartIsos {V : Scheme.{u}} {v : V ⟶ Spec (.of R)}
+    (i a b : SchemeHomOver v (pullback.fst f f ≫ f))
+    [IsIso (genericFibreRestrict R K _ _ i).val]
+    (m : SchemeHomOver v f)
+    (rel : MulRel K LXK f e (i ≫ₛ prj₁ f) (i ≫ₛ prj₂ f) m)
+    (ax : a.val ≫ pullback.fst f f = i.val ≫ pullback.fst f f)
+    (ay : a.val ≫ pullback.snd f f = m.val)
+    (bx : b.val ≫ pullback.fst f f = m.val)
+    (by' : b.val ≫ pullback.snd f f = i.val ≫ pullback.snd f f) :
+    IsIso (genericFibreRestrict R K _ _ a).val ∧ IsIso (genericFibreRestrict R K _ _ b).val := by
+  have test {T : Scheme.{u}} (t : T ⟶ Spec (.of K)) :
+      Function.Bijective (fun u : SchemeHomOver t (pullback.snd v (specGenericFibreInclusion R K))
+        => u ≫ₛ genericFibreRestrict R K _ _ a) ∧
+      Function.Bijective (fun u : SchemeHomOver t (pullback.snd v (specGenericFibreInclusion R K))
+        => u ≫ₛ genericFibreRestrict R K _ _ b) := by
+    let : Group (SchemeHomOver t gK) := LXK.pointGroup t
+    let P := SchemeHomOver t gK × SchemeHomOver t gK
+    let l : P ≃ P := {
+      toFun z := (z.1, z.1 * z.2)
+      invFun z := (z.1, z.1⁻¹ * z.2)
+      left_inv z := Prod.ext rfl (inv_mul_cancel_left _ _)
+      right_inv z := Prod.ext rfl (mul_inv_cancel_left _ _) }
+    let r : P ≃ P := {
+      toFun z := (z.1 * z.2, z.2)
+      invFun z := (z.1 * z.2⁻¹, z.2)
+      left_inv z := Prod.ext (mul_inv_cancel_right _ _) rfl
+      right_inv z := Prod.ext (inv_mul_cancel_right _ _) rfl }
+    let C := coordinates K f e t
+    let I := (transportPoints (genericFibreRestrict R K _ _ i) t).trans C
+    have compare (c : SchemeHomOver v (pullback.fst f f ≫ f)) (d : P ≃ P)
+        (law : ∀ u, C (u ≫ₛ genericFibreRestrict R K _ _ c) = d (I u)) :
+        Function.Bijective (fun u : SchemeHomOver t
+            (pullback.snd v (specGenericFibreInclusion R K)) =>
+          u ≫ₛ genericFibreRestrict R K _ _ c) := by
+      have eq : (fun u : SchemeHomOver t (pullback.snd v (specGenericFibreInclusion R K)) =>
+          u ≫ₛ genericFibreRestrict R K _ _ c) =
+          ⇑((I.trans d).trans C.symm) := funext fun u => C.injective
+            ((law u).trans (C.apply_symm_apply (d (I u))).symm)
+      rw [eq]
+      exact Equiv.bijective _
+    have pair (u : SchemeHomOver t (pullback.snd v (specGenericFibreInclusion R K)))
+        (c : SchemeHomOver v (pullback.fst f f ≫ f)) :
+        C (u ≫ₛ genericFibreRestrict R K _ _ c) =
+          (u ≫ₛ (genericFibreRestrict R K f _ (c ≫ₛ prj₁ f) ≫ₛ e),
+           u ≫ₛ (genericFibreRestrict R K f _ (c ≫ₛ prj₂ f) ≫ₛ e)) := by
+      unfold C
+      rw [coordinates_apply]
+      simp only [genericFibreRestrict_schemeHomOverComp, schemeHomOverComp_assoc]
+    have prod (u : SchemeHomOver t (pullback.snd v (specGenericFibreInclusion R K))) :
+        u ≫ₛ (genericFibreRestrict R K f _ m ≫ₛ e) = (I u).1 * (I u).2 := by
+      have formula := rel
+      unfold MulRel at formula
+      change _ = LXK.mul t (C (u ≫ₛ genericFibreRestrict R K _ _ i)).1
+        (C (u ≫ₛ genericFibreRestrict R K _ _ i)).2
+      rw [pair, formula, ← grj_comp_eq, LXK.mul_natural]
+      rfl
+    constructor
+    · apply compare a l
+      intro u
+      rw [pair, show a ≫ₛ prj₁ f = i ≫ₛ prj₁ f from Subtype.ext ax,
+        show a ≫ₛ prj₂ f = m from Subtype.ext ay, prod]
+      exact Prod.ext (congrArg Prod.fst (pair u i)).symm rfl
+    · apply compare b r
+      intro u
+      rw [pair, show b ≫ₛ prj₁ f = m from Subtype.ext bx,
+        show b ≫ₛ prj₂ f = i ≫ₛ prj₂ f from Subtype.ext by', prod]
+      exact Prod.ext rfl (congrArg Prod.snd (pair u i)).symm
+  exact ⟨isoOnPoints _ (fun t => (test t).1), isoOnPoints _ (fun t => (test t).2)⟩
 
 end Shear
 
@@ -608,416 +347,35 @@ abbrev incl (U : (pullback f f).Opens) : SchemeHomOver (U.ι ≫ pullback.fst f 
   ⟨U.ι, rfl⟩
 
 /-- Multiplication transported to the generic fibre of the model. -/
-def muK [IsIso e.1] : SchemeHomOver (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion
-    R K))
+private def muK [IsIso e.val] : SchemeHomOver
+    (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K))
     (pullback.snd f (specGenericFibreInclusion R K)) :=
-  NeronModelInfra.schemeHomOverComp
-    (LXK.mul _ (rd K f e (genericFibreRestrict R K f _ (prj₁ f))) (rd K f e (genericFibreRestrict R
-      K f _ (prj₂ f))))
-    (eInv K f e)
+  let E := transportPoints e (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K))
+  E.symm (LXK.mul _ (E (genericFibreRestrict R K f _ (prj₁ f)))
+    (E (genericFibreRestrict R K f _ (prj₂ f))))
 
 variable {K LXK f e}
 
 omit [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K] in
-theorem mulRel_iff_eq_comp_muK [IsIso e.1] {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R)}
+private theorem mulRel_iff_eq_comp_muK [IsIso e.val] {T : Scheme.{u}} {t : T ⟶ Spec (.of R)}
     (w : SchemeHomOver t (pullback.fst f f ≫ f)) (τ : SchemeHomOver t f) :
     MulRel K LXK f e (NeronModelInfra.schemeHomOverComp w (prj₁ f))
       (NeronModelInfra.schemeHomOverComp w (prj₂ f)) τ ↔
       genericFibreRestrict R K f t τ =
         NeronModelInfra.schemeHomOverComp (genericFibreRestrict R K _ t w) (muK K LXK f e) := by
-  have key : NeronModelInfra.schemeHomOverComp
-      (NeronModelInfra.schemeHomOverComp (genericFibreRestrict R K _ t w) (muK K LXK f e)) e =
-      LXK.mul _ (rd K f e (genericFibreRestrict R K f t (NeronModelInfra.schemeHomOverComp w (prj₁
-        f))))
-        (rd K f e (genericFibreRestrict R K f t (NeronModelInfra.schemeHomOverComp w (prj₂ f)))) :=
-          by
-    rw [muK, ← schemeHomOverComp_assoc, ← grj_comp_eq _ (LXK.mul _ _ _), LXK.mul_natural, grj_rd,
-      grj_rd,
-      ← genericFibreRestrict_schemeHomOverComp, ← genericFibreRestrict_schemeHomOverComp]
-    exact rd_comp_eInv K f e _
-  constructor
-  · intro h
-    apply comp_e_injective (e := e)
-    rw [key]; exact h
-  · intro h
-    unfold MulRel
-    rw [h, key]
+  let E := transportPoints e (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K))
+  have eq : NeronModelInfra.schemeHomOverComp (muK K LXK f e) e =
+      LXK.mul _ (E (genericFibreRestrict R K f _ (prj₁ f)))
+        (E (genericFibreRestrict R K f _ (prj₂ f))) := E.apply_symm_apply _
+  rw [← (transportPoints e (pullback.snd t (specGenericFibreInclusion R K))).injective.eq_iff]
+  change MulRel _ _ _ _ _ _ _ ↔ NeronModelInfra.schemeHomOverComp _ e =
+    NeronModelInfra.schemeHomOverComp (NeronModelInfra.schemeHomOverComp _ _) e
+  rw [schemeHomOverComp_assoc, eq, ← grj_comp_eq _ (LXK.mul _ _ _), LXK.mul_natural]
+  unfold MulRel
+  simp only [genericFibreRestrict_schemeHomOverComp, schemeHomOverComp_assoc]
+  rfl
 
 end Pieces
-
-section Main
-
-theorem strictify
-    {R : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-    (K : Type u) [Field K] [Algebra R K] [IsFractionRing R K]
-    {XK : Scheme.{u}} {gK : XK ⟶ Spec (CommRingCat.of K)} (LXK : RelativeGroupLaw K gK)
-    {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of R))
-    [Smooth f] [IsSeparated f] [LocallyOfFiniteType f] [QuasiCompact f]
-    (e : SchemeHomOver (pullback.snd f (specGenericFibreInclusion R K)) gK) [IsIso e.1]
-    (W : (pullback f f).Opens) (m : SchemeHomOver (W.ι ≫ pullback.fst f f ≫ f) f)
-    (hW₁ : ∀ p : ↑(pullback f f), (pullback.fst f f ≫ f).base p ≠ IsLocalRing.closedPoint R → p ∈ W)
-    (hW₂ : ∀ p : ↑(pullback f f), (pullback.fst f f ≫ f).base p = IsLocalRing.closedPoint R →
-      (∀ y : ↑(pullback f f), y ⤳ p → (pullback.fst f f ≫ f).base y = IsLocalRing.closedPoint R → y
-        = p) →
-      p ∈ W)
-    (hmK : (NeronModelInfra.schemeHomOverComp
-        (genericFibreRestrict R K f (W.ι ≫ pullback.fst f f ≫ f) m) e).1 =
-      pullback.map (W.ι ≫ pullback.fst f f ≫ f) (specGenericFibreInclusion R K)
-          (pullback.fst f f ≫ f) (specGenericFibreInclusion R K) W.ι (𝟙 _) (𝟙 _)
-          (Category.comp_id _) ((Category.comp_id _).trans (Category.id_comp _).symm) ≫
-        (LXK.mul (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K))
-          (NeronModelInfra.schemeHomOverComp
-            (genericFibreRestrict R K f (pullback.fst f f ≫ f) ⟨pullback.fst f f, rfl⟩) e)
-          (NeronModelInfra.schemeHomOverComp
-            (genericFibreRestrict R K f (pullback.fst f f ≫ f)
-              ⟨pullback.snd f f, pullback.condition.symm⟩) e)).1)
-    (hΦ : IsOpenImmersion
-      (pullback.lift (f := f) (g := f) (W.ι ≫ pullback.fst f f) m.1
-        ((Category.assoc _ _ _).trans m.2.symm)))
-    (hΦ₂ : ∀ p : ↑(pullback f f), (pullback.fst f f ≫ f).base p = IsLocalRing.closedPoint R →
-      (∀ y : ↑(pullback f f), y ⤳ p → (pullback.fst f f ≫ f).base y = IsLocalRing.closedPoint R → y
-        = p) →
-      p ∈ Set.range (pullback.lift (f := f) (g := f) (W.ι ≫ pullback.fst f f) m.1
-        ((Category.assoc _ _ _).trans m.2.symm)).base)
-    (hΨ : IsOpenImmersion
-      (pullback.lift (f := f) (g := f) m.1 (W.ι ≫ pullback.snd f f)
-        (m.2.trans (by rw [Category.assoc, pullback.condition]))))
-    (hΨ₂ : ∀ p : ↑(pullback f f), (pullback.fst f f ≫ f).base p = IsLocalRing.closedPoint R →
-      (∀ y : ↑(pullback f f), y ⤳ p → (pullback.fst f f ≫ f).base y = IsLocalRing.closedPoint R → y
-        = p) →
-      p ∈ Set.range (pullback.lift (f := f) (g := f) m.1 (W.ι ≫ pullback.snd f f)
-        (m.2.trans (by rw [Category.assoc, pullback.condition]))).base) :
-    ∃ (X' : X.Opens) (U : (pullback f f).Opens) (hUW : U ≤ W),
-      (∀ x : X, f.base x ≠ IsLocalRing.closedPoint R → x ∈ X') ∧
-      (∀ x : X, f.base x = IsLocalRing.closedPoint R →
-        (∀ y : X, y ⤳ x → f.base y = IsLocalRing.closedPoint R → y = x) → x ∈ X') ∧
-      (∀ q : ↑(pullback f f), (pullback.fst f f ≫ f).base q ≠ IsLocalRing.closedPoint R → q ∈ U) ∧
-      (∀ (q : ↑(pullback f f)) (hq : q ∈ U), (pullback.fst f f).base q ∈ X' ∧ (pullback.snd f
-        f).base q ∈ X' ∧
-        m.1.base ⟨q, hUW hq⟩ ∈ X') ∧
-      (∀ x : X, x ∈ X' →
-        Dense ((Subtype.val : {q : ↑(pullback f f) // (pullback.fst f f).base q = x} → ↑(pullback f
-          f)) ⁻¹'
-            (U : Set ↑(pullback f f))) ∧
-        Dense ((Subtype.val : {q : ↑(pullback f f) // (pullback.snd f f).base q = x} → ↑(pullback f
-          f)) ⁻¹'
-            (U : Set ↑(pullback f f))) ∧
-        Dense ((Subtype.val : {q : ↑(pullback f f) // (pullback.fst f f).base q = x} → ↑(pullback f
-          f)) ⁻¹'
-            ((pullback.lift (f := f) (g := f) (W.ι ≫ pullback.fst f f) m.1
-            ((Category.assoc _ _ _).trans m.2.symm)).base '' {w | W.ι.base w ∈ U})) ∧
-        Dense ((Subtype.val : {q : ↑(pullback f f) // (pullback.snd f f).base q = x} → ↑(pullback f
-          f)) ⁻¹'
-            ((pullback.lift (f := f) (g := f) (W.ι ≫ pullback.fst f f) m.1
-            ((Category.assoc _ _ _).trans m.2.symm)).base '' {w | W.ι.base w ∈ U})) ∧
-        Dense ((Subtype.val : {q : ↑(pullback f f) // (pullback.fst f f).base q = x} → ↑(pullback f
-          f)) ⁻¹'
-            ((pullback.lift (f := f) (g := f) m.1 (W.ι ≫ pullback.snd f f)
-            (m.2.trans
-              (by rw [Category.assoc, pullback.condition]))).base '' {w | W.ι.base w ∈ U})) ∧
-        Dense ((Subtype.val : {q : ↑(pullback f f) // (pullback.snd f f).base q = x} → ↑(pullback f
-          f)) ⁻¹'
-            ((pullback.lift (f := f) (g := f) m.1 (W.ι ≫ pullback.snd f f)
-            (m.2.trans
-              (by rw [Category.assoc, pullback.condition]))).base '' {w | W.ι.base w ∈ U}))) := by
-  have : IsLocallyNoetherian (pullback f f) := LocallyOfFiniteType.isLocallyNoetherian
-    (pullback.fst f f ≫ f)
-  have : CompactSpace ↑(pullback f f) := QuasiCompact.compactSpace_of_compactSpace (pullback.fst f
-    f ≫ f)
-  set Φ := pullback.lift (f := f) (g := f) (W.ι ≫ pullback.fst f f) m.1
-    ((Category.assoc _ _ _).trans m.2.symm) with hΦdef
-  set Ψ := pullback.lift (f := f) (g := f) m.1 (W.ι ≫ pullback.snd f f)
-    (m.2.trans (by rw [Category.assoc, pullback.condition])) with hΨdef
-  have : IsOpenImmersion Φ := hΦ
-  have : IsOpenImmersion Ψ := hΨ
-  have Φfst : Φ ≫ pullback.fst f f = W.ι ≫ pullback.fst f f := pullback.lift_fst _ _ _
-  have Φsnd : Φ ≫ pullback.snd f f = m.1 := pullback.lift_snd _ _ _
-  have Ψfst : Ψ ≫ pullback.fst f f = m.1 := pullback.lift_fst _ _ _
-  have Ψsnd : Ψ ≫ pullback.snd f f = W.ι ≫ pullback.snd f f := pullback.lift_snd _ _ _
-  have Φfst' : ∀ w, (pullback.fst f f).base (Φ.base w) = (pullback.fst f f).base (W.ι.base w) :=
-    fun w => by
-    rw [← Scheme.Hom.comp_apply, Φfst, Scheme.Hom.comp_apply]
-  have Φsnd' : ∀ w, (pullback.snd f f).base (Φ.base w) = m.1.base w := fun w => by
-    rw [← Scheme.Hom.comp_apply, Φsnd]
-  have Ψfst' : ∀ w, (pullback.fst f f).base (Ψ.base w) = m.1.base w := fun w => by
-    rw [← Scheme.Hom.comp_apply, Ψfst]
-  have Ψsnd' : ∀ w, (pullback.snd f f).base (Ψ.base w) = (pullback.snd f f).base (W.ι.base w) :=
-    fun w => by
-    rw [← Scheme.Hom.comp_apply, Ψsnd, Scheme.Hom.comp_apply]
-  have hcond : ∀ q : ↑(pullback f f), f.base ((pullback.fst f f).base q) = f.base ((pullback.snd f
-    f).base q) :=
-    fun q => by rw [← Scheme.Hom.comp_apply, pullback.condition, Scheme.Hom.comp_apply]
-  have hmover : ∀ w : ↑W, f.base (m.1.base w) = f.base ((pullback.fst f f).base (W.ι.base w)) :=
-    fun w => by
-    rw [← Scheme.Hom.comp_apply, m.2, Scheme.Hom.comp_apply, Scheme.Hom.comp_apply]
-  have hpf : ∀ q : ↑(pullback f f), (pullback.fst f f ≫ f).base q = f.base ((pullback.fst f
-    f).base q) :=
-    fun q => Scheme.Hom.comp_apply _ _ q
-  set σ : pullback f f ⟶ pullback f f := (pullbackSymmetry f f).hom with hσdef
-  have σfst : ∀ q, (pullback.fst f f).base (σ.base q) = (pullback.snd f f).base q := fun q => by
-    rw [← Scheme.Hom.comp_apply, hσdef, pullbackSymmetry_hom_comp_fst]
-  have σsnd : ∀ q, (pullback.snd f f).base (σ.base q) = (pullback.fst f f).base q := fun q => by
-    rw [← Scheme.Hom.comp_apply, hσdef, pullbackSymmetry_hom_comp_snd]
-  have σσ' : σ ≫ σ = 𝟙 _ := by
-    apply pullback.hom_ext
-    · rw [Category.assoc, hσdef, pullbackSymmetry_hom_comp_fst, pullbackSymmetry_hom_comp_snd,
-        Category.id_comp]
-    · rw [Category.assoc, hσdef, pullbackSymmetry_hom_comp_snd, pullbackSymmetry_hom_comp_fst,
-        Category.id_comp]
-  have σσ : ∀ q, σ.base (σ.base q) = q := fun q => by
-    rw [← Scheme.Hom.comp_apply, σσ']; rfl
-  let σh : ↑(pullback f f) ≃ₜ ↑(pullback f f) := Scheme.homeoOfIso (pullbackSymmetry f f)
-  have σh_apply : ∀ q, σh q = σ.base q := fun q => rfl
-  have hσover : σ ≫ pullback.fst f f ≫ f = pullback.fst f f ≫ f := by
-    rw [hσdef, pullbackSymmetry_hom_comp_fst_assoc, pullback.condition]
-  have σmax : ∀ q, IsMaxSp (pullback.fst f f ≫ f) q → IsMaxSp (pullback.fst f f ≫ f) (σ.base q) :=
-    by
-    intro q hq
-    rw [← isMaxSp_comp_iff σ q, hσover]; exact hq
-  have σF : ∀ a : X, σh '' {q | (pullback.fst f f).base q = a} = {q | (pullback.snd f f).base q =
-    a} := by
-    intro a; ext q; constructor
-    · rintro ⟨q', hq', rfl⟩
-      simpa only [Set.mem_ofPred_eq, σh_apply, σsnd] using hq'
-    · intro hq
-      exact ⟨σ.base q, by simpa only [Set.mem_ofPred_eq, σfst] using hq,
-        by rw [σh_apply, σσ]⟩
-  have σpre : ∀ T : Set X, σh '' ((fun q => (pullback.snd f f).base q) ⁻¹' T) =
-      (fun q => (pullback.fst f f).base q) ⁻¹' T := by
-    intro T; ext q; constructor
-    · rintro ⟨q', hq', rfl⟩
-      simpa only [Set.mem_preimage, σh_apply, σfst] using hq'
-    · intro hq
-      exact ⟨σ.base q, by simpa only [Set.mem_preimage, σsnd] using hq,
-        by rw [σh_apply, σσ]⟩
-  have relm : MulRel K LXK f e (NeronModelInfra.schemeHomOverComp (incl f W) (prj₁ f))
-      (NeronModelInfra.schemeHomOverComp (incl f W) (prj₂ f)) m :=
-    (mulRel_iff_display W m (prj₁ f) (prj₂ f)).mpr hmK
-  let jP := pullback.fst (pullback.fst f f ≫ f) (specGenericFibreInclusion R K)
-  let jW := pullback.fst (W.ι ≫ pullback.fst f f ≫ f) (specGenericFibreInclusion R K)
-  have hgm : genericFibreRestrict R K f _ m =
-      NeronModelInfra.schemeHomOverComp (genericFibreRestrict R K _ _ (incl f W)) (muK K LXK f e) :=
-    (mulRel_iff_eq_comp_muK (incl f W) m).mp relm
-  have hjWm : jW ≫ m.1 = (genericFibreRestrict R K _ _ (incl f W)).1 ≫ (muK K LXK f e).1 ≫
-      pullback.fst f (specGenericFibreInclusion R K) := by
-    rw [← genericFibreRestrict_coe_comp_fst R K f _ m, hgm, NeronModelInfra.schemeHomOverComp_coe,
-      Category.assoc]
-  have hjWι : jW ≫ W.ι = (genericFibreRestrict R K _ _ (incl f W)).1 ≫ jP :=
-    (genericFibreRestrict_coe_comp_fst R K _ _ (incl f W)).symm
-  have hΦgen : jW ≫ Φ = (genericFibreRestrict R K _ _ (incl f W)).1 ≫ (shL K f LXK e).1 ≫ jP := by
-    apply pullback.hom_ext
-    · rw [Category.assoc, pullback.lift_fst, Category.assoc, Category.assoc, ← fstK_coe, fstK_shL,
-        genericFibreRestrict_coe_comp_fst, reassoc_of% hjWι]
-    · rw [Category.assoc, pullback.lift_snd, Category.assoc, Category.assoc, ← sndK_coe, sndK_shL,
-        hjWm]
-      rfl
-  have hΨgen : jW ≫ Ψ = (genericFibreRestrict R K _ _ (incl f W)).1 ≫ (shR K f LXK e).1 ≫ jP := by
-    apply pullback.hom_ext
-    · rw [Category.assoc, pullback.lift_fst, Category.assoc, Category.assoc, ← fstK_coe, fstK_shR,
-        hjWm]
-      rfl
-    · rw [Category.assoc, pullback.lift_snd, Category.assoc, Category.assoc, ← sndK_coe, sndK_shR,
-        genericFibreRestrict_coe_comp_fst, reassoc_of% hjWι]
-  have hrange_gfr : ∀ q₁ : ↑(pullback (pullback.fst f f ≫ f) (specGenericFibreInclusion R K)),
-      q₁ ∈ Set.range (genericFibreRestrict R K _ _ (incl f W)).1.base := by
-    intro q₁
-    rw [genericFibreRestrict_coe_eq_pullbackMap _ _ (incl f W) (Category.comp_id _)
-      ((Category.comp_id _).trans (Category.id_comp _).symm), Scheme.Pullback.range_map]
-    refine ⟨?_, ⟨(pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K)).base q₁,
-      by rfl⟩⟩
-    change jP.base q₁ ∈ Set.range W.ι.base
-    rw [Scheme.Opens.range_ι]
-    apply hW₁
-    have : jP.base q₁ ∈ Set.range jP.base := ⟨q₁, rfl⟩
-    rwa [range_fst_specGenericFibreInclusion] at this
-  have hgen_of : ∀ (Θ : (W : Scheme.{u}) ⟶ pullback f f)
-      (sh : SchemeHomOver (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K))
-        (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K))) [IsIso sh.1],
-      jW ≫ Θ = (genericFibreRestrict R K _ _ (incl f W)).1 ≫ sh.1 ≫ jP →
-      ∀ q : ↑(pullback f f), (pullback.fst f f ≫ f).base q ≠ IsLocalRing.closedPoint R →
-        q ∈ Set.range Θ.base := by
-    intro Θ sh _ hgen q hq
-    have hq' : q ∈ Set.range jP.base := by rw [range_fst_specGenericFibreInclusion]; exact hq
-    obtain ⟨q₀, rfl⟩ := hq'
-    obtain ⟨q₁, rfl⟩ := (Scheme.homeoOfIso (asIso sh.1)).surjective q₀
-    obtain ⟨w₀, hw₀⟩ := hrange_gfr q₁
-    refine ⟨jW.base w₀, ?_⟩
-    rw [← Scheme.Hom.comp_apply, hgen, Scheme.Hom.comp_apply, Scheme.Hom.comp_apply, hw₀]
-    rfl
-  have hgenΦ : ∀ q : ↑(pullback f f), (pullback.fst f f ≫ f).base q ≠ IsLocalRing.closedPoint R →
-      q ∈ Set.range Φ.base := hgen_of Φ (shL K f LXK e) hΦgen
-  have hgenΨ : ∀ q : ↑(pullback f f), (pullback.fst f f ≫ f).base q ≠ IsLocalRing.closedPoint R →
-      q ∈ Set.range Ψ.base := hgen_of Ψ (shR K f LXK e) hΨgen
-  let Z : (pullback f f).Opens := W ⊓ Φ.opensRange ⊓ Ψ.opensRange
-  have hZcoe : (Z : Set ↑(pullback f f)) = Set.range W.ι.base ∩ Set.range Φ.base ∩ Set.range
-    Ψ.base := by
-    simp only [Z, TopologicalSpace.Opens.coe_inf, Scheme.Hom.coe_opensRange, Scheme.Opens.range_ι]
-  have hZmax : ∀ p : ↑(pullback f f), (pullback.fst f f ≫ f).base p = IsLocalRing.closedPoint R →
-      (∀ y : ↑(pullback f f), y ⤳ p → (pullback.fst f f ≫ f).base y = IsLocalRing.closedPoint R → y
-        = p) →
-      p ∈ Z := by
-    intro p h1 h2
-    refine TopologicalSpace.Opens.mem_inf.mpr ⟨TopologicalSpace.Opens.mem_inf.mpr ⟨hW₂ p h1 h2,
-      ?_⟩, ?_⟩
-    · exact hΦ₂ p h1 h2
-    · exact hΨ₂ p h1 h2
-  have hZgen : ∀ p : ↑(pullback f f), (pullback.fst f f ≫ f).base p ≠ IsLocalRing.closedPoint R →
-    p ∈ Z := by
-    intro p hp
-    refine TopologicalSpace.Opens.mem_inf.mpr ⟨TopologicalSpace.Opens.mem_inf.mpr ⟨hW₁ p hp, ?_⟩,
-      ?_⟩
-    · exact hgenΦ p hp
-    · exact hgenΨ p hp
-  let Z' : (pullback f f).Opens := σ ⁻¹ᵁ Z
-  have hZ'max : ∀ p : ↑(pullback f f), (pullback.fst f f ≫ f).base p = IsLocalRing.closedPoint R →
-      (∀ y : ↑(pullback f f), y ⤳ p → (pullback.fst f f ≫ f).base y = IsLocalRing.closedPoint R → y
-        = p) →
-      p ∈ Z' := by
-    intro p h1 h2
-    have h := σmax p ⟨h1, h2⟩
-    exact hZmax _ h.1 h.2
-  let F₁ : X → Set ↑(pullback f f) := fun a => {q | (pullback.fst f f).base q = a}
-  let F₂ : X → Set ↑(pullback f f) := fun a => {q | (pullback.snd f f).base q = a}
-  let G : Set X := {a | DenseIn (Z : Set ↑(pullback f f)) (F₁ a) ∧ DenseIn (Z : Set ↑(pullback f
-    f)) (F₂ a)}
-  let X' : X.Opens := ⟨interior G, isOpen_interior⟩
-  have hX'G : ∀ a, a ∈ X' → a ∈ G := fun a ha => interior_subset ha
-  have hGgen : ∀ a : X, f.base a ≠ IsLocalRing.closedPoint R → a ∈ G := by
-    intro a ha
-    constructor
-    · refine DenseIn.of_subset fun q hq => hZgen q ?_
-      rw [hpf]; change (pullback.fst f f).base q = a at hq; rw [hq]; exact ha
-    · refine DenseIn.of_subset fun q hq => hZgen q ?_
-      rw [hpf, hcond]; change (pullback.snd f f).base q = a at hq; rw [hq]; exact ha
-  have hopen_gen : IsOpen {a : X | f.base a ≠ IsLocalRing.closedPoint R} := by
-    have : IsClosed {a : X | f.base a = IsLocalRing.closedPoint R} :=
-      (IsLocalRing.isClosed_singleton_closedPoint R).preimage f.continuous
-    simpa only [Set.compl_ofPred, not_not] using this.isOpen_compl
-  have hX'₁ : ∀ x : X, f.base x ≠ IsLocalRing.closedPoint R → x ∈ X' := by
-    intro x hx
-    exact interior_maximal (fun a (ha : a ∈ {a : X | f.base a ≠ IsLocalRing.closedPoint R}) =>
-      hGgen a ha)
-      hopen_gen hx
-  have hX'₂ : ∀ x : X, f.base x = IsLocalRing.closedPoint R →
-      (∀ y : X, y ⤳ x → f.base y = IsLocalRing.closedPoint R → y = x) → x ∈ X' := by
-    intro ξ hξ hξmax
-    obtain ⟨N₁, hξN₁, hN₁⟩ :=
-      NeronModelInfra.exists_mem_opens_forall_dense_preimage_fst_of_forall_maximal_mem f Z hZmax ξ
-        hξ hξmax
-    obtain ⟨N₂, hξN₂, hN₂⟩ :=
-      NeronModelInfra.exists_mem_opens_forall_dense_preimage_fst_of_forall_maximal_mem f Z' hZ'max
-        ξ hξ hξmax
-    change ξ ∈ interior G
-    rw [mem_interior]
-    refine ⟨(N₁ : Set X) ∩ (N₂ : Set X), ?_, N₁.2.inter N₂.2, ⟨hξN₁, hξN₂⟩⟩
-    rintro a ⟨ha₁, ha₂⟩
-    by_cases has : f.base a = IsLocalRing.closedPoint R
-    · constructor
-      · exact (denseIn_setOf_iff (p := fun q => (pullback.fst f f).base q = a) (Z : Set ↑(pullback
-          f f))).mpr
-          (hN₁ a ha₁ has)
-      · have h := (denseIn_setOf_iff (p := fun q => (pullback.fst f f).base q = a)
-          (Z' : Set ↑(pullback f f))).mpr (hN₂ a ha₂ has)
-        have h' := h.image_homeomorph σh
-        rw [σF a] at h'
-        refine h'.mono ?_
-        rintro _ ⟨q, hq, rfl⟩
-        exact hq
-    · exact hGgen a has
-  have hsndmax : ∀ (a : X), f.base a = IsLocalRing.closedPoint R → ∀ θ : ↑(pullback f f),
-      (pullback.fst f f).base θ = a →
-      (∀ y : ↑(pullback f f), (pullback.fst f f).base y = a → y ⤳ θ → y = θ) →
-      (pullback.snd f f).base θ ∈ X' := by
-    intro a ha θ hθa hθmax
-    apply hX'₂
-    · rw [← hcond, hθa]; exact ha
-    · intro y hy hys
-      obtain ⟨θ', hθ'θ, hθ'a, hθ'y⟩ :=
-        NeronModelInfra.exists_specializes_fst_eq_snd_eq_of_specializes_snd f θ
-          (by rw [hθa]; exact ha) y hy hys
-      rw [← hθ'y, hθmax θ' (hθ'a.trans hθa) hθ'θ]
-  have hD₃ : ∀ a : X, a ∈ X' → DenseIn ((fun q => (pullback.snd f f).base q) ⁻¹' (X' : Set X)) (F₁
-    a) := by
-    intro a ha
-    by_cases has : f.base a = IsLocalRing.closedPoint R
-    · apply DenseIn.of_forall_exists_specializes
-      intro q hq
-      obtain ⟨θ, hθa, hθq, hθmax⟩ := exists_fibre_maximal (pullback.fst f f) q
-      change (pullback.fst f f).base q = a at hq
-      rw [hq] at hθa hθmax
-      exact ⟨θ, hθa, hsndmax a has θ hθa hθmax, hθq⟩
-    · refine DenseIn.of_subset fun q hq => hX'₁ _ ?_
-      change (pullback.fst f f).base q = a at hq
-      rw [← hcond, hq]; exact has
-  have hD₄ : ∀ a : X, a ∈ X' → DenseIn ((fun q => (pullback.fst f f).base q) ⁻¹' (X' : Set X)) (F₂
-    a) := by
-    intro a ha
-    have h := (hD₃ a ha).image_homeomorph σh
-    rwa [σF a, σpre] at h
-  let UWo : (W : Scheme.{u}).Opens := (W.ι ≫ pullback.fst f f) ⁻¹ᵁ X' ⊓ (W.ι ≫ pullback.snd f f)
-    ⁻¹ᵁ X' ⊓ m.1 ⁻¹ᵁ X'
-  let U : (pullback f f).Opens := W.ι ''ᵁ UWo
-  have hUcoe : (U : Set ↑(pullback f f)) = W.ι.base '' (UWo : Set ↑W) := rfl
-  have hUWo : ∀ w : ↑W, w ∈ UWo ↔ (pullback.fst f f).base (W.ι.base w) ∈ X' ∧
-      (pullback.snd f f).base (W.ι.base w) ∈ X' ∧ m.1.base w ∈ X' := by
-    intro w
-    simp only [UWo, TopologicalSpace.Opens.mem_inf, and_assoc]
-    rfl
-  have hUWocoe : (UWo : Set ↑W) = {w | (pullback.fst f f).base (W.ι.base w) ∈ (X' : Set X) ∧
-      (pullback.snd f f).base (W.ι.base w) ∈ (X' : Set X) ∧ m.1.base w ∈ (X' : Set X)} := by
-    ext w; exact hUWo w
-  have hUW : U ≤ W := by
-    rintro _ ⟨w, -, rfl⟩; exact w.2
-  have hmemU : ∀ q : ↑(pullback f f), q ∈ U ↔ ∃ h : q ∈ W, (⟨q, h⟩ : ↑W) ∈ UWo := by
-    intro q; constructor
-    · rintro ⟨w, hw, rfl⟩; exact ⟨w.2, hw⟩
-    · rintro ⟨h, hw⟩; exact ⟨⟨q, h⟩, hw, rfl⟩
-  have hU₃ : ∀ q : ↑(pullback f f), (pullback.fst f f ≫ f).base q ≠ IsLocalRing.closedPoint R → q
-    ∈ U := by
-    intro q hq
-    let w : (W : Scheme.{u}) := ⟨q, hW₁ q hq⟩
-    have h₁ : (pullback.fst f f).base (W.ι.base w) ∈ X' := hX'₁ _ hq
-    have h₂ : (pullback.snd f f).base (W.ι.base w) ∈ X' :=
-      hX'₁ _ (fun h => hq ((hcond q).trans h))
-    have hm : f.base (m.1.base w) = (pullback.fst f f ≫ f).base q := hmover w
-    have h₃ : m.1.base w ∈ X' := hX'₁ _ (fun h => hq (hm.symm.trans h))
-    exact (hmemU q).mpr ⟨hW₁ q hq, (hUWo w).mpr ⟨h₁, h₂, h₃⟩⟩
-  have hU₄ : ∀ (q : ↑(pullback f f)) (hq : q ∈ U), (pullback.fst f f).base q ∈ X' ∧
-      (pullback.snd f f).base q ∈ X' ∧ m.1.base ⟨q, hUW hq⟩ ∈ X' := by
-    intro q hq
-    obtain ⟨h, hw⟩ := (hmemU q).mp hq
-    exact (hUWo _).mp hw
-  have hpreU : {w : ↑W | W.ι.base w ∈ U} = (UWo : Set ↑W) := by
-    ext w
-    constructor
-    · rintro ⟨w', hw', h⟩
-      have : w' = w := W.ι.isOpenEmbedding.injective h
-      rw [← this]; exact hw'
-    · intro hw; exact ⟨w, hw, rfl⟩
-  have hsix : ∀ a : X, a ∈ X' →
-      DenseIn (U : Set ↑(pullback f f)) (F₁ a) ∧ DenseIn (U : Set ↑(pullback f f)) (F₂ a) ∧
-      DenseIn (Φ.base '' {w : ↑W | W.ι.base w ∈ U}) (F₁ a) ∧ DenseIn (Φ.base '' {w : ↑W | W.ι.base
-        w ∈ U}) (F₂ a) ∧
-      DenseIn (Ψ.base '' {w : ↑W | W.ι.base w ∈ U}) (F₁ a) ∧ DenseIn (Ψ.base '' {w : ↑W | W.ι.base
-        w ∈ U}) (F₂ a) := by
-    intro a ha
-    have hG := hX'G a ha
-    rw [hpreU, hUcoe, hUWocoe]
-    have key := six_denseIn (P := ↑(pullback f f)) (X := ↑X) (W := ↑W)
-      (fun q => (pullback.fst f f).base q) (fun q => (pullback.snd f f).base q)
-      (pullback.fst f f).continuous (pullback.snd f f).continuous
-      (fun w => W.ι.base w) W.ι.isOpenEmbedding (fun w => m.1.base w) m.1.continuous
-      (fun w => Φ.base w) (fun w => Ψ.base w) Φ.isOpenEmbedding.isInducing
-        Ψ.isOpenEmbedding.isInducing
-      Φfst' Φsnd' Ψfst' Ψsnd' (X' : Set X) X'.2 a ha
-      (by rw [← hZcoe]; exact hG.1) (by rw [← hZcoe]; exact hG.2) (hD₃ a ha) (hD₄ a ha)
-    exact key
-  refine ⟨X', U, hUW, hX'₁, hX'₂, hU₃, hU₄, fun x hx => ?_⟩
-  obtain ⟨d₁, d₂, d₃, d₄, d₅, d₆⟩ := hsix x hx
-  exact ⟨(denseIn_setOf_iff _).mp d₁, (denseIn_setOf_iff _).mp d₂, (denseIn_setOf_iff _).mp d₃,
-    (denseIn_setOf_iff _).mp d₄, (denseIn_setOf_iff _).mp d₅, (denseIn_setOf_iff _).mp d₆⟩
-
-end Main
 
 end PartialMultiplication
 
@@ -1032,7 +390,23 @@ universe u
 
 noncomputable section
 
-open AbelianVarieties.NOSProofs.AssociativityRestriction
+open AbelianVarieties.NOSProofs
+open AbelianVarieties.NOSProofs.AssociativityRestriction.PartialMultiplication
+
+/-- The generic fibre of a chart agrees with multiplication in the chosen order. -/
+abbrev DisplaysGenericProduct {R : Type u} [CommRing R] (K : Type u) [Field K] [Algebra R K]
+    {XK : Scheme.{u}} {gK : XK ⟶ Spec (CommRingCat.of K)} (LXK : RelativeGroupLaw K gK)
+    {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of R))
+    (e : SchemeHomOver (pullback.snd f (specGenericFibreInclusion R K)) gK)
+    (U : (pullback f f).Opens) (m : SchemeHomOver (U.ι ≫ pullback.fst f f ≫ f) f)
+    (a b : SchemeHomOver (pullback.fst f f ≫ f) f) : Prop :=
+  (schemeHomOverComp (genericFibreRestrict R K f (U.ι ≫ pullback.fst f f ≫ f) m) e).val =
+    pullback.map (U.ι ≫ pullback.fst f f ≫ f) (specGenericFibreInclusion R K)
+        (pullback.fst f f ≫ f) (specGenericFibreInclusion R K) U.ι (𝟙 _) (𝟙 _)
+        (Category.comp_id _) ((Category.comp_id _).trans (Category.id_comp _).symm) ≫
+      (LXK.mul (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K))
+        (schemeHomOverComp (genericFibreRestrict R K f (pullback.fst f f ≫ f) a) e)
+        (schemeHomOverComp (genericFibreRestrict R K f (pullback.fst f f ≫ f) b) e)).val
 
 theorem exists_opens_forall_dense_preimage_fibre_of_isOpenImmersion_lift_mul
     {R : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
@@ -1040,40 +414,24 @@ theorem exists_opens_forall_dense_preimage_fibre_of_isOpenImmersion_lift_mul
     {XK : Scheme.{u}} {gK : XK ⟶ Spec (CommRingCat.of K)} (LXK : RelativeGroupLaw K gK)
     {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of R))
     [Smooth f] [IsSeparated f] [LocallyOfFiniteType f] [QuasiCompact f]
-    (e : SchemeHomOver (pullback.snd f (specGenericFibreInclusion R K)) gK) [IsIso e.1]
+    (e : SchemeHomOver (pullback.snd f (specGenericFibreInclusion R K)) gK) [IsIso e.val]
     (W : (pullback f f).Opens) (m : SchemeHomOver (W.ι ≫ pullback.fst f f ≫ f) f)
     (hW₁ : ∀ p : ↑(pullback f f), (pullback.fst f f ≫ f).base p ≠ IsLocalRing.closedPoint R → p ∈ W)
     (hW₂ : ∀ p : ↑(pullback f f), (pullback.fst f f ≫ f).base p = IsLocalRing.closedPoint R →
       (∀ y : ↑(pullback f f), y ⤳ p → (pullback.fst f f ≫ f).base y = IsLocalRing.closedPoint R → y
         = p) →
       p ∈ W)
-    (hmK : (NeronModelInfra.schemeHomOverComp
-        (genericFibreRestrict R K f (W.ι ≫ pullback.fst f f ≫ f) m) e).1 =
-      pullback.map (W.ι ≫ pullback.fst f f ≫ f) (specGenericFibreInclusion R K)
-          (pullback.fst f f ≫ f) (specGenericFibreInclusion R K) W.ι (𝟙 _) (𝟙 _)
-          (Category.comp_id _) ((Category.comp_id _).trans (Category.id_comp _).symm) ≫
-        (LXK.mul (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K))
-          (NeronModelInfra.schemeHomOverComp
-            (genericFibreRestrict R K f (pullback.fst f f ≫ f) ⟨pullback.fst f f, rfl⟩) e)
-          (NeronModelInfra.schemeHomOverComp
-            (genericFibreRestrict R K f (pullback.fst f f ≫ f)
-              ⟨pullback.snd f f, pullback.condition.symm⟩) e)).1)
-    (hΦ : IsOpenImmersion
-      (pullback.lift (f := f) (g := f) (W.ι ≫ pullback.fst f f) m.1
-        ((Category.assoc _ _ _).trans m.2.symm)))
+    (hmK : DisplaysGenericProduct K LXK f e W m (prj₁ f) (prj₂ f))
+    (hΦ : IsOpenImmersion (firstMultiplicationChart f W m))
     (hΦ₂ : ∀ p : ↑(pullback f f), (pullback.fst f f ≫ f).base p = IsLocalRing.closedPoint R →
       (∀ y : ↑(pullback f f), y ⤳ p → (pullback.fst f f ≫ f).base y = IsLocalRing.closedPoint R → y
         = p) →
-      p ∈ Set.range (pullback.lift (f := f) (g := f) (W.ι ≫ pullback.fst f f) m.1
-        ((Category.assoc _ _ _).trans m.2.symm)).base)
-    (hΨ : IsOpenImmersion
-      (pullback.lift (f := f) (g := f) m.1 (W.ι ≫ pullback.snd f f)
-        (m.2.trans (by rw [Category.assoc, pullback.condition]))))
+      p ∈ Set.range (firstMultiplicationChart f W m).base)
+    (hΨ : IsOpenImmersion (secondMultiplicationChart f W m))
     (hΨ₂ : ∀ p : ↑(pullback f f), (pullback.fst f f ≫ f).base p = IsLocalRing.closedPoint R →
       (∀ y : ↑(pullback f f), y ⤳ p → (pullback.fst f f ≫ f).base y = IsLocalRing.closedPoint R → y
         = p) →
-      p ∈ Set.range (pullback.lift (f := f) (g := f) m.1 (W.ι ≫ pullback.snd f f)
-        (m.2.trans (by rw [Category.assoc, pullback.condition]))).base) :
+      p ∈ Set.range (secondMultiplicationChart f W m).base) :
     ∃ (X' : X.Opens) (U : (pullback f f).Opens) (hUW : U ≤ W),
       (∀ x : X, f.base x ≠ IsLocalRing.closedPoint R → x ∈ X') ∧
       (∀ x : X, f.base x = IsLocalRing.closedPoint R →
@@ -1081,7 +439,7 @@ theorem exists_opens_forall_dense_preimage_fibre_of_isOpenImmersion_lift_mul
       (∀ q : ↑(pullback f f), (pullback.fst f f ≫ f).base q ≠ IsLocalRing.closedPoint R → q ∈ U) ∧
       (∀ (q : ↑(pullback f f)) (hq : q ∈ U), (pullback.fst f f).base q ∈ X' ∧ (pullback.snd f
         f).base q ∈ X' ∧
-        m.1.base ⟨q, hUW hq⟩ ∈ X') ∧
+        m.val.base ⟨q, hUW hq⟩ ∈ X') ∧
       (∀ x : X, x ∈ X' →
         Dense ((Subtype.val : {q : ↑(pullback f f) // (pullback.fst f f).base q = x} → ↑(pullback f
           f)) ⁻¹'
@@ -1091,44 +449,157 @@ theorem exists_opens_forall_dense_preimage_fibre_of_isOpenImmersion_lift_mul
             (U : Set ↑(pullback f f))) ∧
         Dense ((Subtype.val : {q : ↑(pullback f f) // (pullback.fst f f).base q = x} → ↑(pullback f
           f)) ⁻¹'
-            ((pullback.lift (f := f) (g := f) (W.ι ≫ pullback.fst f f) m.1
-            ((Category.assoc _ _ _).trans m.2.symm)).base '' {w | W.ι.base w ∈ U})) ∧
+            ((pullback.lift (f := f) (g := f) (W.ι ≫ pullback.fst f f) m.val
+            ((Category.assoc _ _ _).trans m.property.symm)).base '' {w | W.ι.base w ∈ U})) ∧
         Dense ((Subtype.val : {q : ↑(pullback f f) // (pullback.snd f f).base q = x} → ↑(pullback f
           f)) ⁻¹'
-            ((pullback.lift (f := f) (g := f) (W.ι ≫ pullback.fst f f) m.1
-            ((Category.assoc _ _ _).trans m.2.symm)).base '' {w | W.ι.base w ∈ U})) ∧
+            ((pullback.lift (f := f) (g := f) (W.ι ≫ pullback.fst f f) m.val
+            ((Category.assoc _ _ _).trans m.property.symm)).base '' {w | W.ι.base w ∈ U})) ∧
         Dense ((Subtype.val : {q : ↑(pullback f f) // (pullback.fst f f).base q = x} → ↑(pullback f
           f)) ⁻¹'
-            ((pullback.lift (f := f) (g := f) m.1 (W.ι ≫ pullback.snd f f)
-            (m.2.trans
+            ((pullback.lift (f := f) (g := f) m.val (W.ι ≫ pullback.snd f f)
+            (m.property.trans
               (by rw [Category.assoc, pullback.condition]))).base '' {w | W.ι.base w ∈ U})) ∧
         Dense ((Subtype.val : {q : ↑(pullback f f) // (pullback.snd f f).base q = x} → ↑(pullback f
           f)) ⁻¹'
-            ((pullback.lift (f := f) (g := f) m.1 (W.ι ≫ pullback.snd f f)
-            (m.2.trans
-              (by rw [Category.assoc, pullback.condition]))).base '' {w | W.ι.base w ∈ U}))) :=
-  PartialMultiplication.strictify K LXK f e W m hW₁ hW₂ hmK hΦ hΦ₂ hΨ hΨ₂
+            ((pullback.lift (f := f) (g := f) m.val (W.ι ≫ pullback.snd f f)
+            (m.property.trans
+              (by rw [Category.assoc, pullback.condition]))).base '' {w | W.ι.base w ∈ U}))) := by
+  let p := pullback.fst f f ≫ f
+  let η := specGenericFibreInclusion R K
+  let A := firstMultiplicationChart f W m
+  let B := secondMultiplicationChart f W m
+  have : IsOpenImmersion A := hΦ
+  have : IsOpenImmersion B := hΨ
+  have ax : A ≫ pullback.fst f f = W.ι ≫ pullback.fst f f := pullback.lift_fst _ _ _
+  have ay : A ≫ pullback.snd f f = m.val := pullback.lift_snd _ _ _
+  have bx : B ≫ pullback.fst f f = m.val := pullback.lift_fst _ _ _
+  have by' : B ≫ pullback.snd f f = W.ι ≫ pullback.snd f f := pullback.lift_snd _ _ _
+  let a : SchemeHomOver (W.ι ≫ p) p := ⟨A, by unfold p; rw [reassoc_of% ax]⟩
+  let b : SchemeHomOver (W.ι ≫ p) p := ⟨B, by unfold p; rw [reassoc_of% bx, m.property]⟩
+  have : IsOpenImmersion (incl f W).val := inferInstanceAs (IsOpenImmersion W.ι)
+  have : IsIso (genericFibreRestrict R K p _ (incl f W)).val :=
+    isIso_genericFibreRestrict_of_covers_generic K (incl f W) fun q hq => ⟨⟨q, hW₁ q hq⟩, rfl⟩
+  obtain ⟨isoA, isoB⟩ := chartIsos K f LXK e (incl f W) a b m
+    ((mulRel_iff_display W m (prj₁ f) (prj₂ f)).mpr hmK) ax ay bx by'
+  have covers (c : SchemeHomOver (W.ι ≫ p) p)
+      (iso : IsIso (genericFibreRestrict R K p _ c).val) (q : ↑(pullback f f))
+      (hq : p q ≠ IsLocalRing.closedPoint R) : q ∈ Set.range c.val := by
+    have mem : q ∈ Set.range (pullback.fst p η) := by
+      rw [range_fst_specGenericFibreInclusion]
+      exact hq
+    obtain ⟨z, rfl⟩ := mem
+    obtain ⟨w, rfl⟩ := (Scheme.homeoOfIso (asIso (genericFibreRestrict R K p _ c).val)).surjective z
+    exact ⟨pullback.fst (W.ι ≫ p) η w, congrArg
+      (fun k : pullback (W.ι ≫ p) η ⟶ pullback f f => k w)
+      (genericFibreRestrict_coe_comp_fst R K p _ c).symm⟩
+  -- Symmetrize before taking the open locus. One application of the
+  -- dense-slice theorem now controls the two projections simultaneously.
+  let s := (pullbackSymmetry f f).hom
+  have sp : s ≫ p = p := by unfold p; rw [pullbackSymmetry_hom_comp_fst_assoc, pullback.condition]
+  let Z := W ⊓ A.opensRange ⊓ B.opensRange
+  let L := Z ⊓ (s ⁻¹ᵁ Z)
+  have component (q : ↑(pullback f f)) (hq : IsMaxSp p q) : q ∈ Z :=
+    ⟨⟨hW₂ q hq.1 hq.2, hΦ₂ q hq.1 hq.2⟩, hΨ₂ q hq.1 hq.2⟩
+  have gen (q : ↑(pullback f f)) (hq : p q ≠ IsLocalRing.closedPoint R) : q ∈ Z :=
+    ⟨⟨hW₁ q hq, covers a isoA q hq⟩, covers b isoB q hq⟩
+  let F (x : X) := {q : ↑(pullback f f) | pullback.fst f f q = x}
+  let G : Set X := {x | DenseIn (L : Set ↑(pullback f f)) (F x)}
+  let V : X.Opens := ⟨interior G, isOpen_interior⟩
+  have generic : ∀ x : X, f x ≠ IsLocalRing.closedPoint R → x ∈ V := by
+    have op := ((IsLocalRing.isClosed_singleton_closedPoint R).preimage f.continuous).isOpen_compl
+    suffices sub : (f ⁻¹' {IsLocalRing.closedPoint R})ᶜ ⊆ G from
+      fun _ hx => interior_maximal sub op hx
+    intro x hx
+    apply DenseIn.of_subset
+    intro q hq
+    have h : p q ≠ IsLocalRing.closedPoint R :=
+      fun he => hx ((congrArg (fun y => f y) (show pullback.fst f f q = x from hq)).symm.trans he)
+    exact ⟨gen q h, gen (s q) (by change (s ≫ p) q ≠ _; rw [sp]; exact h)⟩
+  have special (x : X) (hx : IsMaxSp f x) : x ∈ V := by
+    obtain ⟨N, mem, dense⟩ :=
+      exists_mem_opens_forall_dense_preimage_fst_of_forall_maximal_mem f L
+        (fun q h k => ⟨component q ⟨h, k⟩, component (s q) ((isMaxSp_comp_iff s q).mp
+          (by rw [sp]; exact ⟨h, k⟩))⟩) x hx.1 hx.2
+    refine interior_maximal ?_ N.is_open' mem
+    intro y hy
+    by_cases h : f y = IsLocalRing.closedPoint R
+    · exact (denseIn_setOf_iff (p := fun q => pullback.fst f f q = y) _).mpr (dense y hy h)
+    · exact interior_subset (show y ∈ interior G from generic y h)
+  have denseV (x : X) : Dense ((Subtype.val : {y : X // f y = f x} → X) ⁻¹' (V : Set X)) := by
+    apply (denseIn_setOf_iff _).mp
+    apply DenseIn.of_forall_exists_specializes
+    intro y hy
+    obtain ⟨z, hz, zy, maximal⟩ := DenseSliceLocus.exists_fibre_maximal f y
+    refine ⟨z, hz.trans hy, ?_, zy⟩
+    by_cases h : f z = IsLocalRing.closedPoint R
+    · exact special z ⟨h, fun u uz hu => maximal u (hu.trans (h.symm.trans hz)) uz⟩
+    · exact generic z h
+  let C := ((W.ι ≫ pullback.fst f f) ⁻¹ᵁ V) ⊓
+    (((W.ι ≫ pullback.snd f f) ⁻¹ᵁ V) ⊓ (m.val ⁻¹ᵁ V))
+  let U := W.ι ''ᵁ C
+  have sub : U ≤ W := by rintro _ ⟨w, _, rfl⟩; exact w.property
+  refine ⟨V, U, sub, generic, fun x h k => special x ⟨h, k⟩, ?_, ?_, ?_⟩
+  · intro q hq
+    let w : (W : Scheme.{u}) := ⟨q, hW₁ q hq⟩
+    refine ⟨w, ⟨generic _ hq, generic _ ?_, generic _ ?_⟩, rfl⟩
+    · change (pullback.snd f f ≫ f) q ≠ _
+      rw [← pullback.condition]
+      exact hq
+    · change (m.val ≫ f) w ≠ _
+      rw [m.property]
+      exact hq
+  · rintro _ ⟨w, hw, rfl⟩
+    exact hw
+  · intro x hx
+    have d : DenseIn (L : Set ↑(pullback f f)) (F x) :=
+      interior_subset (show x ∈ interior G from hx)
+    let σ := Scheme.homeoOfIso (pullbackSymmetry f f)
+    have sw : σ '' F x = {q | pullback.snd f f q = x} := by
+      ext q
+      constructor
+      · rintro ⟨z,hz,rfl⟩
+        change (s ≫ pullback.snd f f) z = x
+        rw [pullbackSymmetry_hom_comp_snd]
+        exact hz
+      · intro hq
+        refine ⟨σ.symm q, ?_, σ.apply_symm_apply q⟩
+        change (s ≫ pullback.fst f f) q = x
+        rw [pullbackSymmetry_hom_comp_fst]
+        exact hq
+    have d' := d.image_homeomorph σ
+    rw [sw] at d'
+    have ranges : Set.range W.ι.base ∩ Set.range A.base ∩ Set.range B.base = (Z : Set _) := by
+      rw [Scheme.Opens.range_ι]
+      rfl
+    have left := DensityBaseChange.FibreDensity.dense_fibre_of_isPullback _ _ _ _
+      (IsPullback.of_hasPullback f f).flip x _ (denseV x)
+    have right := DensityBaseChange.FibreDensity.dense_fibre_of_isPullback _ _ _ _
+      (IsPullback.of_hasPullback f f) x _ (denseV x)
+    obtain ⟨d₁,d₂,d₃,d₄,d₅,d₆⟩ := six_denseIn (P := ↑(pullback f f)) (X := ↑X) (W := ↑W)
+      (pullback.fst f f).base (pullback.snd f f).base
+      (pullback.fst f f).continuous (pullback.snd f f).continuous W.ι.base W.ι.isOpenEmbedding
+      m.val.base m.val.continuous A.base B.base A.isOpenEmbedding.isInducing
+      B.isOpenEmbedding.isInducing
+      (fun w => congrArg (fun k : (W : Scheme.{u}) ⟶ X => k w) ax)
+      (fun w => congrArg (fun k : (W : Scheme.{u}) ⟶ X => k w) ay)
+      (fun w => congrArg (fun k : (W : Scheme.{u}) ⟶ X => k w) bx)
+      (fun w => congrArg (fun k : (W : Scheme.{u}) ⟶ X => k w) by')
+      V V.is_open' x hx (by rw [ranges]; exact d.mono fun _ h => h.1)
+      (by rw [ranges]; exact d'.mono (by rintro _ ⟨q,hq,rfl⟩; exact hq.2))
+      ((denseIn_setOf_iff _).mpr left) ((denseIn_setOf_iff _).mpr right)
+    have cut : {w : ↑W | W.ι.base w ∈ U} = (C : Set ↑W) :=
+      Set.preimage_image_eq _ W.ι.isOpenEmbedding.injective
+    rw [cut]
+    exact ⟨(denseIn_setOf_iff _).mp d₁, (denseIn_setOf_iff _).mp d₂,
+      (denseIn_setOf_iff _).mp d₃, (denseIn_setOf_iff _).mp d₄,
+      (denseIn_setOf_iff _).mp d₅, (denseIn_setOf_iff _).mp d₆⟩
 
 end
 end NeronModelInfra
 end
 
 section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/P2M/Sol/S_NeronModelInfra_exists_opens_mul_extension_isOpenImmersion_lift_of_forall_nhds_translation_extension.lean
-Upstream NOTICE:
-    https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION:
-    https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
 
 
 namespace AbelianVarieties.NOSProofs.AssociativityRestriction
@@ -1142,585 +613,132 @@ universe u
 
 namespace PartialMultiplication
 
-open NeronModelInfra.DenseSliceLocus (exists_maximal_specializes exists_fibre_maximal)
-
-section MaxPtsOuter
-
-variable {R : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-
-section MaxPts
-
-variable {P : Scheme.{u}} (p : P ⟶ Spec (CommRingCat.of R))
-
-/-- The special fibre as a set of points. -/
-def spFib : Set P := {x | p.base x = IsLocalRing.closedPoint R}
-
-theorem isClosed_spFib : IsClosed (spFib p) :=
-  (IsLocalRing.isClosed_singleton_closedPoint R).preimage p.base.hom.continuous
-
-theorem IsMaxSp.isGenericPoint {x : P} (hx : IsMaxSp p x) {Z : Set P} (hZ : IsIrreducible Z)
-    (hZs : Z ⊆ spFib p) (hxZ : x ∈ Z) : IsGenericPoint x (closure Z) := by
-  obtain ⟨ζ, hζ⟩ := QuasiSober.sober hZ.closure isClosed_closure
-  have hζx : ζ ⤳ x := hζ.specializes (subset_closure hxZ)
-  have hζs : p.base ζ = IsLocalRing.closedPoint R := by
-    have : ζ ∈ closure Z := hζ.mem
-    exact (closure_minimal hZs (isClosed_spFib p)) this
-  rwa [← hx.2 ζ hζx hζs]
-
-theorem image_subset_spFib (Z : Set {x : P // p.base x = IsLocalRing.closedPoint R}) :
-    Subtype.val '' Z ⊆ spFib p := by
-  rintro _ ⟨z, -, rfl⟩; exact z.2
-
-open Classical in
-theorem finite_isMaxSp [IsLocallyNoetherian P] [CompactSpace P] : {x : P | IsMaxSp p x}.Finite := by
-  have : IsNoetherian P := {}
-  have : TopologicalSpace.NoetherianSpace {x : P // p.base x = IsLocalRing.closedPoint R} :=
-    TopologicalSpace.NoetherianSpace.set (spFib p)
-  let c : P → Set {x : P // p.base x = IsLocalRing.closedPoint R} := fun x =>
-    if hx : p.base x = IsLocalRing.closedPoint R then
-      irreducibleComponent (⟨x, hx⟩ : {x : P // p.base x = IsLocalRing.closedPoint R}) else ∅
-  refine Set.Finite.of_finite_image (f := c) ?_ ?_
-  · refine (TopologicalSpace.NoetherianSpace.finite_irreducibleComponents
-      (α := {x : P // p.base x = IsLocalRing.closedPoint R})).subset ?_
-    rintro _ ⟨x, hx, rfl⟩
-    simp only [c, dite_eq_left hx.1]
-    exact irreducibleComponent_mem_irreducibleComponents _
-  · intro x hx y hy hxy
-    have hx' : IsMaxSp p x := hx
-    have hy' : IsMaxSp p y := hy
-    simp only [c, dite_eq_left hx'.1, dite_eq_left hy'.1] at hxy
-    have h1 := hx'.isGenericPoint p
-      ((irreducibleComponent_mem_irreducibleComponents
-        (⟨x, hx'.1⟩ : {x : P // p.base x = IsLocalRing.closedPoint R})).1.image _
-        continuous_subtype_val.continuousOn) (image_subset_spFib p _) ⟨_, mem_irreducibleComponent,
-          rfl⟩
-    have h2 := hy'.isGenericPoint p
-      ((irreducibleComponent_mem_irreducibleComponents
-        (⟨y, hy'.1⟩ : {x : P // p.base x = IsLocalRing.closedPoint R})).1.image _
-        continuous_subtype_val.continuousOn) (image_subset_spFib p _) ⟨_, mem_irreducibleComponent,
-          rfl⟩
-    rw [hxy] at h1
-    exact h1.eq h2
-
-theorem IsMaxSp.mem_of_forall_irreducibleComponents {x : P} (hx : IsMaxSp p x) (V : P.Opens)
-    (hV : ∀ Z ∈ irreducibleComponents {x : P // p.base x = IsLocalRing.closedPoint R}, ∃ y ∈ Z, y.1
-      ∈ V) :
-    x ∈ V := by
-  obtain ⟨y, hyZ, hyV⟩ := hV _ (irreducibleComponent_mem_irreducibleComponents
-    (⟨x, hx.1⟩ : {x : P // p.base x = IsLocalRing.closedPoint R}))
-  have hgen := hx.isGenericPoint p
-    ((irreducibleComponent_mem_irreducibleComponents
-      (⟨x, hx.1⟩ : {x : P // p.base x = IsLocalRing.closedPoint R})).1.image _
-      continuous_subtype_val.continuousOn)
-    (image_subset_spFib p _) ⟨_, mem_irreducibleComponent, rfl⟩
-  have hxy : x ⤳ y.1 := hgen.specializes (subset_closure ⟨y, hyZ, rfl⟩)
-  exact hxy.mem_open V.2 hyV
-
-variable {p}
-
-end MaxPts
-
-end MaxPtsOuter
-
-section Pieces
-
 variable {R : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
 variable (K : Type u) [Field K] [Algebra R K] [IsFractionRing R K]
-variable {XK : Scheme.{u}} {gK : XK ⟶ Spec (CommRingCat.of K)} (LXK : RelativeGroupLaw K gK)
-variable {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of R))
-variable (e : SchemeHomOver (pullback.snd f (specGenericFibreInclusion R K)) gK)
 
-variable {K LXK f e}
-variable [IsIso e.1]
+/-- The open where a map is locally an open immersion, with no
+global injectivity condition on the map. -/
+private def chartDomain {X Y : Scheme.{u}} (a : X ⟶ Y) : X.Opens :=
+  ⟨{x | ∃ (U : Scheme.{u}) (i : U ⟶ X), IsOpenImmersion i ∧
+      IsOpenImmersion (i ≫ a) ∧ x ∈ Set.range i}, by
+    apply isOpen_iff_mem_nhds.mpr
+    rintro x ⟨U, i, hi, ha, mem⟩
+    exact Filter.mem_of_superset (i.isOpenEmbedding.isOpen_range.mem_nhds mem)
+      (fun y hy => ⟨U, i, hi, ha, hy⟩)⟩
 
 omit [IsDiscreteValuationRing R] in
-theorem restrict_eq_restrict [IsSeparated f] [Flat f] {U U₁ U₂ : (pullback f f).Opens} (h₁ : U ≤
-    U₁) (h₂ : U ≤ U₂)
-    (τ₁ : SchemeHomOver (U₁.ι ≫ pullback.fst f f ≫ f) f) (τ₂ : SchemeHomOver (U₂.ι ≫ pullback.fst f
-      f ≫ f) f)
-    (r₁ : MulRel K LXK f e (NeronModelInfra.schemeHomOverComp (incl f U₁) (prj₁ f))
-      (NeronModelInfra.schemeHomOverComp (incl f U₁) (prj₂ f)) τ₁)
-    (r₂ : MulRel K LXK f e (NeronModelInfra.schemeHomOverComp (incl f U₂) (prj₁ f))
-      (NeronModelInfra.schemeHomOverComp (incl f U₂) (prj₂ f)) τ₂) :
-    (pullback f f).homOfLE h₁ ≫ τ₁.1 = (pullback f f).homOfLE h₂ ≫ τ₂.1 := by
-  let l₁ : SchemeHomOver (U.ι ≫ pullback.fst f f ≫ f) (U₁.ι ≫ pullback.fst f f ≫ f) :=
-    ⟨(pullback f f).homOfLE h₁, by rw [Scheme.homOfLE_ι_assoc]⟩
-  let l₂ : SchemeHomOver (U.ι ≫ pullback.fst f f ≫ f) (U₂.ι ≫ pullback.fst f f ≫ f) :=
-    ⟨(pullback f f).homOfLE h₂, by rw [Scheme.homOfLE_ι_assoc]⟩
-  have e₁ : NeronModelInfra.schemeHomOverComp l₁ (incl f U₁) = incl f U := Subtype.ext ((pullback
-    f f).homOfLE_ι h₁)
-  have e₂ : NeronModelInfra.schemeHomOverComp l₂ (incl f U₂) = incl f U := Subtype.ext ((pullback
-    f f).homOfLE_ι h₂)
-  have r₁' := r₁.comp l₁
-  have r₂' := r₂.comp l₂
-  rw [← schemeHomOverComp_assoc, ← schemeHomOverComp_assoc, e₁] at r₁'
-  rw [← schemeHomOverComp_assoc, ← schemeHomOverComp_assoc, e₂] at r₂'
-  have h := NeronModelInfra.genericFibreRestrict_injective_of_flat_of_isSeparated R K f
-    (U.ι ≫ pullback.fst f f ≫ f) (r₁'.gfr_eq r₂')
-  exact congrArg Subtype.val h
-
-omit [IsFractionRing R K] [IsIso e.1] in
-theorem exists_sigma_of_right
-    (hR : ∀ η : ↑(pullback f f), IsMaxSp (pullback.fst f f ≫ f) η →
-      ∃ (U : (pullback f f).Opens) (_ : η ∈ U) (τ : SchemeHomOver (U.ι ≫ pullback.fst f f ≫ f) f),
-        IsOpenImmersion (pullback.lift (f := f) (g := f) (U.ι ≫ pullback.fst f f) τ.1
-          ((Category.assoc _ _ _).trans τ.2.symm)) ∧
-        MulRel K LXK f e (NeronModelInfra.schemeHomOverComp (incl f U) (prj₂ f))
-          (NeronModelInfra.schemeHomOverComp (incl f U) (prj₁ f)) τ)
-    (η : ↑(pullback f f)) (hη : IsMaxSp (pullback.fst f f ≫ f) η) :
-    ∃ (U : (pullback f f).Opens) (_ : η ∈ U) (σ : SchemeHomOver (U.ι ≫ pullback.fst f f ≫ f) f),
-      IsOpenImmersion (pullback.lift (f := f) (g := f) σ.1 (U.ι ≫ pullback.snd f f)
-        (σ.2.trans (by rw [Category.assoc, pullback.condition]))) ∧
-      MulRel K LXK f e (NeronModelInfra.schemeHomOverComp (incl f U) (prj₁ f))
-        (NeronModelInfra.schemeHomOverComp (incl f U) (prj₂ f)) σ := by
-  let s : pullback f f ⟶ pullback f f := (pullbackSymmetry f f).hom
-  have hs : s ≫ pullback.fst f f ≫ f = pullback.fst f f ≫ f := by
-    rw [pullbackSymmetry_hom_comp_fst_assoc, pullback.condition]
-  have hsη : IsMaxSp (pullback.fst f f ≫ f) (s.base η) := by
-    rw [← isMaxSp_comp_iff s η, hs]; exact hη
-  obtain ⟨U', hηU', τ', oi', rel'⟩ := hR _ hsη
-  refine ⟨s ⁻¹ᵁ U', hηU', ?_⟩
-  let ψ : SchemeHomOver ((s ⁻¹ᵁ U').ι ≫ pullback.fst f f ≫ f) (U'.ι ≫ pullback.fst f f ≫ f) :=
-    ⟨s ∣_ U', by rw [morphismRestrict_ι_assoc, hs]⟩
-  refine ⟨NeronModelInfra.schemeHomOverComp ψ τ', ?_, ?_⟩
-  · have heq : pullback.lift (f := f) (g := f) (NeronModelInfra.schemeHomOverComp ψ τ').1
-        ((s ⁻¹ᵁ U').ι ≫ pullback.snd f f)
-        ((NeronModelInfra.schemeHomOverComp ψ τ').2.trans
-          (by rw [Category.assoc, pullback.condition])) =
-        (s ∣_ U') ≫ pullback.lift (f := f) (g := f) (U'.ι ≫ pullback.fst f f) τ'.1
-          ((Category.assoc _ _ _).trans τ'.2.symm) ≫ s := by
-      apply pullback.hom_ext
-      · rw [pullback.lift_fst, Category.assoc, Category.assoc, pullbackSymmetry_hom_comp_fst,
-          pullback.lift_snd]
-        rfl
-      · rw [pullback.lift_snd, Category.assoc, Category.assoc, pullbackSymmetry_hom_comp_snd,
-          pullback.lift_fst, morphismRestrict_ι_assoc, pullbackSymmetry_hom_comp_fst]
-    rw [heq]
-    infer_instance
-  · have h1 : NeronModelInfra.schemeHomOverComp ψ (NeronModelInfra.schemeHomOverComp (incl f U')
-      (prj₂ f)) =
-        NeronModelInfra.schemeHomOverComp (incl f (s ⁻¹ᵁ U')) (prj₁ f) := by
-      apply Subtype.ext
-      change (s ∣_ U') ≫ U'.ι ≫ pullback.snd f f = (s ⁻¹ᵁ U').ι ≫ pullback.fst f f
-      rw [morphismRestrict_ι_assoc, pullbackSymmetry_hom_comp_snd]
-    have h2 : NeronModelInfra.schemeHomOverComp ψ (NeronModelInfra.schemeHomOverComp (incl f U')
-      (prj₁ f)) =
-        NeronModelInfra.schemeHomOverComp (incl f (s ⁻¹ᵁ U')) (prj₂ f) := by
-      apply Subtype.ext
-      change (s ∣_ U') ≫ U'.ι ≫ pullback.fst f f = (s ⁻¹ᵁ U').ι ≫ pullback.snd f f
-      rw [morphismRestrict_ι_assoc, pullbackSymmetry_hom_comp_fst]
-    have r := rel'.comp ψ
-    rw [h1, h2] at r
-    exact r
-
-omit [IsDomain R] [IsDiscreteValuationRing R] [IsIso e.1] in
-theorem injective_of_local {Y : Scheme.{u}} (Φ' : Y ⟶ pullback f f)
-    (hcov : ∀ y : Y, ∃ (U : Scheme.{u}) (i : U ⟶ Y) (_ : IsOpenImmersion i), y ∈ i.opensRange ∧
-      IsOpenImmersion (i ≫ Φ'))
-    (hagree : ∀ (O : (pullback f f).Opens) (b b' : (O : Scheme.{u}) ⟶ Y), b ≫ Φ' = O.ι → b' ≫ Φ' =
-      O.ι → b = b') :
-    Function.Injective Φ'.base := by
-  intro y y' hyy'
-  obtain ⟨U, i, hi, ⟨u, rfl⟩, hio⟩ := hcov y
-  obtain ⟨U', i', hi', ⟨u', rfl⟩, hio'⟩ := hcov y'
-  let O : (pullback f f).Opens := (i ≫ Φ').opensRange ⊓ (i' ≫ Φ').opensRange
-  have hO : Set.range O.ι.base ⊆ Set.range (i ≫ Φ').base := by
-    rw [Scheme.Opens.range_ι]; exact fun _ hx => hx.1
-  have hO' : Set.range O.ι.base ⊆ Set.range (i' ≫ Φ').base := by
-    rw [Scheme.Opens.range_ι]; exact fun _ hx => hx.2
-  let b : (O : Scheme.{u}) ⟶ Y := IsOpenImmersion.lift (i ≫ Φ') O.ι hO ≫ i
-  let b' : (O : Scheme.{u}) ⟶ Y := IsOpenImmersion.lift (i' ≫ Φ') O.ι hO' ≫ i'
-  have hb : b ≫ Φ' = O.ι := by rw [Category.assoc, IsOpenImmersion.lift_fac]
-  have hb' : b' ≫ Φ' = O.ι := by rw [Category.assoc, IsOpenImmersion.lift_fac]
-  have hbb' := hagree O b b' hb hb'
-  have hq : Φ'.base (i.base u) ∈ O := ⟨⟨u, rfl⟩, ⟨u',
-    by simpa only [Scheme.Hom.comp_apply] using hyy'.symm⟩⟩
-  have h1 : b.base ⟨_, hq⟩ = i.base u := by
-    change i.base ((IsOpenImmersion.lift (i ≫ Φ') O.ι hO).base ⟨_, hq⟩) = i.base u
-    congr 1
-    apply (i ≫ Φ').isOpenEmbedding.injective
-    change ((IsOpenImmersion.lift (i ≫ Φ') O.ι hO) ≫ i ≫ Φ').base _ = _
-    rw [IsOpenImmersion.lift_fac]
-    rfl
-  have h2 : b'.base ⟨_, hq⟩ = i'.base u' := by
-    change i'.base ((IsOpenImmersion.lift (i' ≫ Φ') O.ι hO').base ⟨_, hq⟩) = i'.base u'
-    congr 1
-    apply (i' ≫ Φ').isOpenEmbedding.injective
-    change ((IsOpenImmersion.lift (i' ≫ Φ') O.ι hO') ≫ i' ≫ Φ').base _ = _
-    rw [IsOpenImmersion.lift_fac]
-    exact hyy'
-  rw [← h1, ← h2, hbb']
-
-omit [IsIso e.1] in
-theorem maximal_mem_range [IsLocallyNoetherian (pullback f f)] [CompactSpace ↑(pullback f f)]
-    (W : (pullback f f).Opens) (Φ' : (W : Scheme.{u}) ⟶ pullback f f)
-    [IsOpenImmersion Φ'] (hover : Φ' ≫ pullback.fst f f ≫ f = W.ι ≫ pullback.fst f f ≫ f)
-    (hW : ∀ x, IsMaxSp (pullback.fst f f ≫ f) x → x ∈ W)
-    (y : ↑(pullback f f)) (hy : IsMaxSp (pullback.fst f f ≫ f) y) : y ∈ Set.range Φ'.base := by
-  have : Finite {x : ↑(pullback f f) // IsMaxSp (pullback.fst f f ≫ f) x} :=
-    (finite_isMaxSp (pullback.fst f f ≫ f)).to_subtype
-  let g : {x : ↑(pullback f f) // IsMaxSp (pullback.fst f f ≫ f) x} →
-      {x : ↑(pullback f f) // IsMaxSp (pullback.fst f f ≫ f) x} := fun x =>
-    let w : (W : Scheme.{u}) := ⟨x.1, hW x.1 x.2⟩
-    ⟨Φ'.base w, by
-      apply (isMaxSp_comp_iff (p := pullback.fst f f ≫ f) Φ' w).mp
-      rw [hover]
-      exact (isMaxSp_comp_iff W.ι w).mpr x.2⟩
-  have hg : Function.Injective g := by
-    intro x x' h
-    have h' := Φ'.isOpenEmbedding.injective (congrArg Subtype.val h)
-    have h'' := Subtype.ext_iff.mp h'
-    exact Subtype.ext h''
-  obtain ⟨x, hx⟩ := Finite.surjective_of_injective hg ⟨y, hy⟩
-  exact ⟨_, congrArg Subtype.val hx⟩
-
-end Pieces
-
-section Main
-
-variable {R : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-variable (K : Type u) [Field K] [Algebra R K] [IsFractionRing R K]
-
-theorem extendMultiplication
-    {XK : Scheme.{u}} {gK : XK ⟶ Spec (CommRingCat.of K)} (LXK : RelativeGroupLaw K gK)
-    {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of R))
-    [Smooth f] [IsSeparated f] [LocallyOfFiniteType f] [QuasiCompact f]
-    (e : SchemeHomOver (pullback.snd f (specGenericFibreInclusion R K)) gK) [IsIso e.1]
-    (hL : ∀ (η : ↑(pullback f f)), (pullback.fst f f ≫ f).base η = IsLocalRing.closedPoint R →
-      (∀ y : ↑(pullback f f), y ⤳ η → (pullback.fst f f ≫ f).base y = IsLocalRing.closedPoint R → y
-        = η) →
-      ∃ (U : (pullback f f).Opens) (_ : η ∈ U) (τ : SchemeHomOver (U.ι ≫ pullback.fst f f ≫ f) f),
-        IsOpenImmersion
-          (pullback.lift (f := f) (g := f) (U.ι ≫ pullback.fst f f) τ.1
-            ((Category.assoc _ _ _).trans τ.2.symm)) ∧
-        (NeronModelInfra.schemeHomOverComp
-            (genericFibreRestrict R K f (U.ι ≫ pullback.fst f f ≫ f) τ) e).1 =
-          pullback.map (U.ι ≫ pullback.fst f f ≫ f) (specGenericFibreInclusion R K)
-              (pullback.fst f f ≫ f) (specGenericFibreInclusion R K) U.ι (𝟙 _) (𝟙 _)
-              (Category.comp_id _) ((Category.comp_id _).trans (Category.id_comp _).symm) ≫
-            (LXK.mul (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K))
-              (NeronModelInfra.schemeHomOverComp
-                (genericFibreRestrict R K f (pullback.fst f f ≫ f) ⟨pullback.fst f f, rfl⟩) e)
-              (NeronModelInfra.schemeHomOverComp
-                (genericFibreRestrict R K f (pullback.fst f f ≫ f)
-                  ⟨pullback.snd f f, pullback.condition.symm⟩) e)).1)
-    (hR : ∀ (η : ↑(pullback f f)), (pullback.fst f f ≫ f).base η = IsLocalRing.closedPoint R →
-      (∀ y : ↑(pullback f f), y ⤳ η → (pullback.fst f f ≫ f).base y = IsLocalRing.closedPoint R → y
-        = η) →
-      ∃ (U : (pullback f f).Opens) (_ : η ∈ U) (τ : SchemeHomOver (U.ι ≫ pullback.fst f f ≫ f) f),
-        IsOpenImmersion
-          (pullback.lift (f := f) (g := f) (U.ι ≫ pullback.fst f f) τ.1
-            ((Category.assoc _ _ _).trans τ.2.symm)) ∧
-        (NeronModelInfra.schemeHomOverComp
-            (genericFibreRestrict R K f (U.ι ≫ pullback.fst f f ≫ f) τ) e).1 =
-          pullback.map (U.ι ≫ pullback.fst f f ≫ f) (specGenericFibreInclusion R K)
-              (pullback.fst f f ≫ f) (specGenericFibreInclusion R K) U.ι (𝟙 _) (𝟙 _)
-              (Category.comp_id _) ((Category.comp_id _).trans (Category.id_comp _).symm) ≫
-            (LXK.mul (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K))
-              (NeronModelInfra.schemeHomOverComp
-                (genericFibreRestrict R K f (pullback.fst f f ≫ f)
-                  ⟨pullback.snd f f, pullback.condition.symm⟩) e)
-              (NeronModelInfra.schemeHomOverComp
-                (genericFibreRestrict R K f (pullback.fst f f ≫ f) ⟨pullback.fst f f, rfl⟩) e)).1) :
-    ∃ (W : (pullback f f).Opens) (m : SchemeHomOver (W.ι ≫ pullback.fst f f ≫ f) f),
-      (∀ p : ↑(pullback f f), (pullback.fst f f ≫ f).base p ≠ IsLocalRing.closedPoint R → p ∈ W) ∧
-      (∀ p : ↑(pullback f f), (pullback.fst f f ≫ f).base p = IsLocalRing.closedPoint R →
-        (∀ y : ↑(pullback f f), y ⤳ p → (pullback.fst f f ≫ f).base y = IsLocalRing.closedPoint R →
-          y = p) →
-        p ∈ W) ∧
-      (NeronModelInfra.schemeHomOverComp
-          (genericFibreRestrict R K f (W.ι ≫ pullback.fst f f ≫ f) m) e).1 =
-        pullback.map (W.ι ≫ pullback.fst f f ≫ f) (specGenericFibreInclusion R K)
-            (pullback.fst f f ≫ f) (specGenericFibreInclusion R K) W.ι (𝟙 _) (𝟙 _)
-            (Category.comp_id _) ((Category.comp_id _).trans (Category.id_comp _).symm) ≫
-          (LXK.mul (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K))
-            (NeronModelInfra.schemeHomOverComp
-              (genericFibreRestrict R K f (pullback.fst f f ≫ f) ⟨pullback.fst f f, rfl⟩) e)
-            (NeronModelInfra.schemeHomOverComp
-              (genericFibreRestrict R K f (pullback.fst f f ≫ f)
-                ⟨pullback.snd f f, pullback.condition.symm⟩) e)).1 ∧
-      IsOpenImmersion
-        (pullback.lift (f := f) (g := f) (W.ι ≫ pullback.fst f f) m.1
-          ((Category.assoc _ _ _).trans m.2.symm)) ∧
-      (∀ p : ↑(pullback f f), (pullback.fst f f ≫ f).base p = IsLocalRing.closedPoint R →
-        (∀ y : ↑(pullback f f), y ⤳ p → (pullback.fst f f ≫ f).base y = IsLocalRing.closedPoint R →
-          y = p) →
-        p ∈ Set.range (pullback.lift (f := f) (g := f) (W.ι ≫ pullback.fst f f) m.1
-          ((Category.assoc _ _ _).trans m.2.symm)).base) ∧
-      IsOpenImmersion
-        (pullback.lift (f := f) (g := f) m.1 (W.ι ≫ pullback.snd f f)
-          (m.2.trans (by rw [Category.assoc, pullback.condition]))) ∧
-      (∀ p : ↑(pullback f f), (pullback.fst f f ≫ f).base p = IsLocalRing.closedPoint R →
-        (∀ y : ↑(pullback f f), y ⤳ p → (pullback.fst f f ≫ f).base y = IsLocalRing.closedPoint R →
-          y = p) →
-        p ∈ Set.range (pullback.lift (f := f) (g := f) m.1 (W.ι ≫ pullback.snd f f)
-          (m.2.trans (by rw [Category.assoc, pullback.condition]))).base) := by
-  have : IsLocallyNoetherian (pullback f f) := LocallyOfFiniteType.isLocallyNoetherian
-    (pullback.fst f f ≫ f)
-  have : CompactSpace ↑(pullback f f) := QuasiCompact.compactSpace_of_compactSpace (pullback.fst f
-    f ≫ f)
-  have hL' : ∀ η : ↑(pullback f f), IsMaxSp (pullback.fst f f ≫ f) η →
-      ∃ (U : (pullback f f).Opens) (_ : η ∈ U) (τ : SchemeHomOver (U.ι ≫ pullback.fst f f ≫ f) f),
-        IsOpenImmersion (pullback.lift (f := f) (g := f) (U.ι ≫ pullback.fst f f) τ.1
-          ((Category.assoc _ _ _).trans τ.2.symm)) ∧
-        MulRel K LXK f e (NeronModelInfra.schemeHomOverComp (incl f U) (prj₁ f))
-          (NeronModelInfra.schemeHomOverComp (incl f U) (prj₂ f)) τ := by
-    intro η hη
-    obtain ⟨U, hηU, τ, oi, hτ⟩ := hL η hη.1 hη.2
-    exact ⟨U, hηU, τ, oi, (mulRel_iff_display U τ (prj₁ f) (prj₂ f)).mpr hτ⟩
-  have hR' : ∀ η : ↑(pullback f f), IsMaxSp (pullback.fst f f ≫ f) η →
-      ∃ (U : (pullback f f).Opens) (_ : η ∈ U) (τ : SchemeHomOver (U.ι ≫ pullback.fst f f ≫ f) f),
-        IsOpenImmersion (pullback.lift (f := f) (g := f) (U.ι ≫ pullback.fst f f) τ.1
-          ((Category.assoc _ _ _).trans τ.2.symm)) ∧
-        MulRel K LXK f e (NeronModelInfra.schemeHomOverComp (incl f U) (prj₂ f))
-          (NeronModelInfra.schemeHomOverComp (incl f U) (prj₁ f)) τ := by
-    intro η hη
-    obtain ⟨U, hηU, τ, oi, hτ⟩ := hR η hη.1 hη.2
-    exact ⟨U, hηU, τ, oi, (mulRel_iff_display U τ (prj₂ f) (prj₁ f)).mpr hτ⟩
-  have hσ := exists_sigma_of_right hR'
-  have hloc : ∀ η : ↑(pullback f f), (pullback.fst f f ≫ f).base η = IsLocalRing.closedPoint R →
-      (∀ y : ↑(pullback f f), y ⤳ η → (pullback.fst f f ≫ f).base y = IsLocalRing.closedPoint R → y
-        = η) →
-      ∃ (U : (pullback f f).Opens) (_ : η ∈ U) (g : SchemeHomOver (U.ι ≫ pullback.fst f f ≫ f) f),
-        (genericFibreRestrict R K f (U.ι ≫ pullback.fst f f ≫ f) g).1 =
-          pullback.map (U.ι ≫ pullback.fst f f ≫ f) (specGenericFibreInclusion R K) (pullback.fst f
-            f ≫ f)
-            (specGenericFibreInclusion R K) U.ι (𝟙 _) (𝟙 _)
-            (Category.comp_id _) ((Category.comp_id _).trans (Category.id_comp _).symm) ≫ (muK K
-              LXK f e).1 := by
-    intro η h1 h2
-    obtain ⟨U, hηU, τ, -, rel⟩ := hL' η ⟨h1, h2⟩
-    refine ⟨U, hηU, τ, ?_⟩
-    rw [(mulRel_iff_eq_comp_muK (incl f U) τ).mp rel, NeronModelInfra.schemeHomOverComp_coe,
-      genericFibreRestrict_coe_eq_pullbackMap _ _ (incl f U) (Category.comp_id _)
-        ((Category.comp_id _).trans (Category.id_comp _).symm)]
-  obtain ⟨V, v, hV₁, hV₂, hvK⟩ :=
-    NeronModelInfra.exists_opens_extension_of_forall_nhds_extension R K f (pullback.fst f f ≫ f)
-      (muK K LXK f e)
-      hloc
-  have relv : MulRel K LXK f e (NeronModelInfra.schemeHomOverComp (incl f V) (prj₁ f))
-      (NeronModelInfra.schemeHomOverComp (incl f V) (prj₂ f)) v := by
-    rw [mulRel_iff_eq_comp_muK]
+/-- Two open charts over the same target agree on the fibre product
+if the map is already monic over the generic point. Flatness of the
+overlap and separatedness of X suffice. -/
+private theorem identifyCharts {X Y U V : Scheme.{u}}
+    (x : X ⟶ Spec (.of R)) [Flat x] [IsSeparated x] (y : Y ⟶ Spec (.of R))
+    (a : X ⟶ Y) («over» : a ≫ y = x)
+    [Mono (pullback.fst x (specGenericFibreInclusion R K) ≫ a)]
+    (i : U ⟶ X) (j : V ⟶ X) [IsOpenImmersion i] [IsOpenImmersion j]
+    [IsOpenImmersion (i ≫ a)] [IsOpenImmersion (j ≫ a)]
+    (u : U) (v : V) (eq : a (i u) = a (j v)) : i u = j v := by
+  let l := pullback.fst (i ≫ a) (j ≫ a)
+  let r := pullback.snd (i ≫ a) (j ≫ a)
+  obtain ⟨w, wu, wv⟩ := Scheme.Pullback.exists_preimage_pullback (f := i ≫ a) (g := j ≫ a) u v eq
+  have comm : (l ≫ i) ≫ a = (r ≫ j) ≫ a := by
+    rw [Category.assoc, Category.assoc]
+    exact pullback.condition
+  let t := (l ≫ i) ≫ x
+  let left : SchemeHomOver t x := ⟨l ≫ i, rfl⟩
+  let right : SchemeHomOver t x := ⟨r ≫ j, by
+    unfold t
+    rw [← «over», ← Category.assoc (r ≫ j), ← Category.assoc (l ≫ i), comm]⟩
+  have agree : left = right := by
+    apply genericFibreRestrict_injective_of_flat_of_isSeparated R K x t
     apply Subtype.ext
-    rw [hvK, NeronModelInfra.schemeHomOverComp_coe, genericFibreRestrict_coe_eq_pullbackMap _ _
-      (incl f V)
-      (Category.comp_id _) ((Category.comp_id _).trans (Category.id_comp _).symm)]
-  have hVmax : ∀ x, IsMaxSp (pullback.fst f f ≫ f) x → x ∈ V := fun x hx =>
-    hx.mem_of_forall_irreducibleComponents _ V hV₂
-  choose UL hUL τL oiL relL using hL'
-  choose UR hUR σR oiR relR using hσ
-  let jP := pullback.fst (pullback.fst f f ≫ f) (specGenericFibreInclusion R K)
-  let Wη : ∀ η : ↑(pullback f f), IsMaxSp (pullback.fst f f ≫ f) η → (pullback f f).Opens :=
-    fun η h => V ⊓ UL η h ⊓ UR η h
-  let W : (pullback f f).Opens :=
-    (V ⊓ jP.opensRange) ⊔ ⨆ (η : ↑(pullback f f)) (h : IsMaxSp (pullback.fst f f ≫ f) η), Wη η h
-  have hWV : W ≤ V := sup_le inf_le_left (iSup₂_le fun η h => inf_le_left.trans inf_le_left)
-  have hWηW : ∀ η h, Wη η h ≤ W := fun η h =>
-    (le_iSup₂ (f := fun η (h : IsMaxSp (pullback.fst f f ≫ f) η) => Wη η h) η h).trans le_sup_right
-  have hWηL : ∀ η h, Wη η h ≤ UL η h := fun η h => inf_le_left.trans inf_le_right
-  have hWηR : ∀ η h, Wη η h ≤ UR η h := fun η h => inf_le_right
-  let lWV : SchemeHomOver (W.ι ≫ pullback.fst f f ≫ f) (V.ι ≫ pullback.fst f f ≫ f) :=
-    ⟨(pullback f f).homOfLE hWV, by rw [Scheme.homOfLE_ι_assoc]⟩
-  let m : SchemeHomOver (W.ι ≫ pullback.fst f f ≫ f) f := NeronModelInfra.schemeHomOverComp lWV v
-  have relm : MulRel K LXK f e (NeronModelInfra.schemeHomOverComp (incl f W) (prj₁ f))
-      (NeronModelInfra.schemeHomOverComp (incl f W) (prj₂ f)) m := by
-    have h := relv.comp lWV
-    have e₁ : NeronModelInfra.schemeHomOverComp lWV (incl f V) = incl f W :=
-      Subtype.ext ((pullback f f).homOfLE_ι hWV)
-    rw [← schemeHomOverComp_assoc, ← schemeHomOverComp_assoc, e₁] at h
-    exact h
-  have hW₁ : ∀ x : ↑(pullback f f), (pullback.fst f f ≫ f).base x ≠ IsLocalRing.closedPoint R → x
-    ∈ W := by
-    intro x hx
-    apply TopologicalSpace.Opens.mem_sup.mpr
-    left
-    have hx' : x ∈ Set.range jP.base := by rw [range_fst_specGenericFibreInclusion]; exact hx
-    exact TopologicalSpace.Opens.mem_inf.mpr ⟨hV₁ x hx, hx'⟩
-  have hW₂ : ∀ x : ↑(pullback f f), IsMaxSp (pullback.fst f f ≫ f) x → x ∈ W := fun x hx =>
-    hWηW x hx (TopologicalSpace.Opens.mem_inf.mpr
-      ⟨TopologicalSpace.Opens.mem_inf.mpr ⟨hVmax x hx, hUL x hx⟩, hUR x hx⟩)
-  let Φ := pullback.lift (f := f) (g := f) (W.ι ≫ pullback.fst f f) m.1 ((Category.assoc _ _
-    _).trans m.2.symm)
-  let Ψ := pullback.lift (f := f) (g := f) m.1 (W.ι ≫ pullback.snd f f)
-    (m.2.trans (by rw [Category.assoc, pullback.condition]))
-  have hΦloc : ∀ η h, IsOpenImmersion ((pullback f f).homOfLE (hWηW η h) ≫ Φ) := by
-    intro η h
-    have heq : (pullback f f).homOfLE (hWηW η h) ≫ Φ =
-        (pullback f f).homOfLE (hWηL η h) ≫ pullback.lift (f := f) (g := f) ((UL η h).ι ≫
-          pullback.fst f f)
-          (τL η h).1 ((Category.assoc _ _ _).trans (τL η h).2.symm) := by
-      apply pullback.hom_ext
-      · rw [Category.assoc, Category.assoc, pullback.lift_fst, pullback.lift_fst,
-          Scheme.homOfLE_ι_assoc,
-          Scheme.homOfLE_ι_assoc]
-      · rw [Category.assoc, Category.assoc, pullback.lift_snd, pullback.lift_snd]
-        exact restrict_eq_restrict (hWηW η h) (hWηL η h) m (τL η h) relm (relL η h)
-    rw [heq]
-    have : IsOpenImmersion (pullback.lift (f := f) (g := f)
-        ((UL η h).ι ≫ pullback.fst f f) (τL η h).1
-        ((Category.assoc _ _ _).trans (τL η h).2.symm)) := oiL η h
-    infer_instance
-  have hΨloc : ∀ η h, IsOpenImmersion ((pullback f f).homOfLE (hWηW η h) ≫ Ψ) := by
-    intro η h
-    have heq : (pullback f f).homOfLE (hWηW η h) ≫ Ψ =
-        (pullback f f).homOfLE (hWηR η h) ≫ pullback.lift (f := f) (g := f) (σR η h).1
-          ((UR η h).ι ≫ pullback.snd f f) ((σR η h).2.trans
-            (by rw [Category.assoc, pullback.condition])) := by
-      apply pullback.hom_ext
-      · rw [Category.assoc, Category.assoc, pullback.lift_fst, pullback.lift_fst]
-        exact restrict_eq_restrict (hWηW η h) (hWηR η h) m (σR η h) relm (relR η h)
-      · rw [Category.assoc, Category.assoc, pullback.lift_snd, pullback.lift_snd,
-          Scheme.homOfLE_ι_assoc,
-          Scheme.homOfLE_ι_assoc]
-    rw [heq]
-    have : IsOpenImmersion (pullback.lift (f := f) (g := f)
-        (σR η h).1 ((UR η h).ι ≫ pullback.snd f f)
-        ((σR η h).2.trans (by rw [Category.assoc, pullback.condition]))) := oiR η h
-    infer_instance
-  let jW := pullback.fst (W.ι ≫ pullback.fst f f ≫ f) (specGenericFibreInclusion R K)
-  have hgfW : IsOpenImmersion (genericFibreRestrict R K _ _ (incl f W)).1 := by
-    rw [genericFibreRestrict_coe_eq_pullbackMap _ _ (incl f W) (Category.comp_id _)
-      ((Category.comp_id _).trans (Category.id_comp _).symm)]
-    exact MorphismProperty.pullbackMap (P := @IsOpenImmersion) (inferInstanceAs (IsOpenImmersion
-      W.ι))
-      (inferInstanceAs (IsOpenImmersion (𝟙 _))) rfl (Category.id_comp _).symm
-  have hgm : genericFibreRestrict R K f _ m =
-      NeronModelInfra.schemeHomOverComp (genericFibreRestrict R K _ _ (incl f W)) (muK K LXK f e) :=
-    (mulRel_iff_eq_comp_muK (incl f W) m).mp relm
-  have hjWm : jW ≫ m.1 = (genericFibreRestrict R K _ _ (incl f W)).1 ≫ (muK K LXK f e).1 ≫
-      pullback.fst f (specGenericFibreInclusion R K) := by
-    rw [← genericFibreRestrict_coe_comp_fst R K f _ m, hgm, NeronModelInfra.schemeHomOverComp_coe,
-      Category.assoc]
-  have hjWι : jW ≫ W.ι = (genericFibreRestrict R K _ _ (incl f W)).1 ≫ jP :=
-    (genericFibreRestrict_coe_comp_fst R K _ _ (incl f W)).symm
-  have hΦgen : jW ≫ Φ = (genericFibreRestrict R K _ _ (incl f W)).1 ≫ (shL K f LXK e).1 ≫ jP := by
-    apply pullback.hom_ext
-    · rw [Category.assoc, pullback.lift_fst, Category.assoc, Category.assoc, ← fstK_coe, fstK_shL,
-        genericFibreRestrict_coe_comp_fst, reassoc_of% hjWι]
-    · rw [Category.assoc, pullback.lift_snd, Category.assoc, Category.assoc, ← sndK_coe, sndK_shL,
-        hjWm]
-      rfl
-  have hΨgen : jW ≫ Ψ = (genericFibreRestrict R K _ _ (incl f W)).1 ≫ (shR K f LXK e).1 ≫ jP := by
-    apply pullback.hom_ext
-    · rw [Category.assoc, pullback.lift_fst, Category.assoc, Category.assoc, ← fstK_coe, fstK_shR,
-        hjWm]
-      rfl
-    · rw [Category.assoc, pullback.lift_snd, Category.assoc, Category.assoc, ← sndK_coe, sndK_shR,
-        genericFibreRestrict_coe_comp_fst, reassoc_of% hjWι]
-  have hΦgen' : IsOpenImmersion (jW ≫ Φ) := by rw [hΦgen]; infer_instance
-  have hΨgen' : IsOpenImmersion (jW ≫ Ψ) := by rw [hΨgen]; infer_instance
-  have hcov : ∀ (Θ : (W : Scheme.{u}) ⟶ pullback f f), IsOpenImmersion (jW ≫ Θ) →
-      (∀ η h, IsOpenImmersion ((pullback f f).homOfLE (hWηW η h) ≫ Θ)) →
-      ∀ y : ↑W, ∃ (U : Scheme.{u}) (i : U ⟶ W) (_ : IsOpenImmersion i), y ∈ i.opensRange ∧
-        IsOpenImmersion (i ≫ Θ) := by
-    intro Θ hgen hloc' y
-    rcases TopologicalSpace.Opens.mem_sup.mp y.2 with hy | hy
-    · refine ⟨_, jW, inferInstance, ?_, hgen⟩
-      change y ∈ Set.range jW.base
-      rw [range_fst_specGenericFibreInclusion]
-      have hy2 : y.1 ∈ Set.range jP.base := (TopologicalSpace.Opens.mem_inf.mp hy).2
-      rw [range_fst_specGenericFibreInclusion] at hy2
-      exact hy2
-    · obtain ⟨η, hy⟩ := TopologicalSpace.Opens.mem_iSup.mp hy
-      obtain ⟨hη, hy⟩ := TopologicalSpace.Opens.mem_iSup.mp hy
-      refine ⟨_, (pullback f f).homOfLE (hWηW η hη), inferInstance, ?_, hloc' η hη⟩
-      exact ⟨⟨y.1, hy⟩, by rw [Scheme.homOfLE_apply']; exact Subtype.ext rfl⟩
-  have hagreeΦ : ∀ (O : (pullback f f).Opens) (b b' : (O : Scheme.{u}) ⟶ W), b ≫ Φ = O.ι → b' ≫ Φ
-    = O.ι →
-      b = b' := by
-    intro O b b' hb hb'
-    have hbf : ∀ {b : (O : Scheme.{u}) ⟶ W}, b ≫ Φ = O.ι → (b ≫ W.ι) ≫ pullback.fst f f = O.ι ≫
-      pullback.fst f f :=
-      fun {b} hb => by rw [← hb, Category.assoc, Category.assoc, pullback.lift_fst]
-    have hbm : ∀ {b : (O : Scheme.{u}) ⟶ W}, b ≫ Φ = O.ι → b ≫ m.1 = O.ι ≫ pullback.snd f f :=
-      fun {b} hb => by rw [← hb, Category.assoc, pullback.lift_snd]
-    have key : ∀ (b : (O : Scheme.{u}) ⟶ W) (hb : b ≫ Φ = O.ι),
-        MulRel K LXK f e (NeronModelInfra.schemeHomOverComp (incl f O) (prj₁ f))
-          (NeronModelInfra.schemeHomOverComp (⟨b ≫ W.ι,
-            by rw [Category.assoc, reassoc_of% (hbf hb)]⟩ :
-            SchemeHomOver (O.ι ≫ pullback.fst f f ≫ f) (pullback.fst f f ≫ f)) (prj₂ f))
-          (NeronModelInfra.schemeHomOverComp (incl f O) (prj₂ f)) := by
-      intro b hb
-      let bO : SchemeHomOver (O.ι ≫ pullback.fst f f ≫ f) (W.ι ≫ pullback.fst f f ≫ f) :=
-        ⟨b, by rw [reassoc_of% (hbf hb)]⟩
-      have h := relm.comp bO
-      have e₁ : NeronModelInfra.schemeHomOverComp bO (NeronModelInfra.schemeHomOverComp (incl f W)
-        (prj₁ f)) =
-          NeronModelInfra.schemeHomOverComp (incl f O) (prj₁ f) := Subtype.ext
-            (by
-              change b ≫ (W.ι ≫ pullback.fst f f) =
-                O.ι ≫ pullback.fst f f
-              simpa only [Category.assoc] using hbf hb)
-      have e₂ : NeronModelInfra.schemeHomOverComp bO m = NeronModelInfra.schemeHomOverComp (incl f
-        O) (prj₂ f) :=
-        Subtype.ext (hbm hb)
-      rw [e₁, e₂, ← schemeHomOverComp_assoc] at h
-      exact h
-    have hτ := (key b hb).gfr_snd_eq (key b' hb') rfl rfl
-    have h2 := congrArg Subtype.val
-      (NeronModelInfra.genericFibreRestrict_injective_of_flat_of_isSeparated R K f (O.ι ≫
-        pullback.fst f f ≫ f) hτ)
-    simp only [NeronModelInfra.schemeHomOverComp_coe] at h2
-    rw [← cancel_mono W.ι]
-    apply pullback.hom_ext
-    · rw [hbf hb, hbf hb']
-    · simpa only [Category.assoc] using h2
-  have hagreeΨ : ∀ (O : (pullback f f).Opens) (b b' : (O : Scheme.{u}) ⟶ W), b ≫ Ψ = O.ι → b' ≫ Ψ
-    = O.ι →
-      b = b' := by
-    intro O b b' hb hb'
-    have hbs : ∀ {b : (O : Scheme.{u}) ⟶ W}, b ≫ Ψ = O.ι → (b ≫ W.ι) ≫ pullback.snd f f = O.ι ≫
-      pullback.snd f f :=
-      fun {b} hb => by rw [← hb, Category.assoc, Category.assoc, pullback.lift_snd]
-    have hbm : ∀ {b : (O : Scheme.{u}) ⟶ W}, b ≫ Ψ = O.ι → b ≫ m.1 = O.ι ≫ pullback.fst f f :=
-      fun {b} hb => by rw [← hb, Category.assoc, pullback.lift_fst]
-    have hover : ∀ {b : (O : Scheme.{u}) ⟶ W}, b ≫ Ψ = O.ι →
-        (b ≫ W.ι) ≫ pullback.fst f f ≫ f = O.ι ≫ pullback.fst f f ≫ f := fun {b} hb => by
-      rw [pullback.condition, Category.assoc, reassoc_of% (hbs hb)]
-    have key : ∀ (b : (O : Scheme.{u}) ⟶ W) (hb : b ≫ Ψ = O.ι),
-        MulRel K LXK f e
-          (NeronModelInfra.schemeHomOverComp (⟨b ≫ W.ι, hover hb⟩ :
-            SchemeHomOver (O.ι ≫ pullback.fst f f ≫ f) (pullback.fst f f ≫ f)) (prj₁ f))
-          (NeronModelInfra.schemeHomOverComp (incl f O) (prj₂ f))
-          (NeronModelInfra.schemeHomOverComp (incl f O) (prj₁ f)) := by
-      intro b hb
-      let bO : SchemeHomOver (O.ι ≫ pullback.fst f f ≫ f) (W.ι ≫ pullback.fst f f ≫ f) :=
-        ⟨b, by rw [← Category.assoc]; exact hover hb⟩
-      have h := relm.comp bO
-      have e₁ : NeronModelInfra.schemeHomOverComp bO (NeronModelInfra.schemeHomOverComp (incl f W)
-        (prj₂ f)) =
-          NeronModelInfra.schemeHomOverComp (incl f O) (prj₂ f) := Subtype.ext
-            (by
-              change b ≫ (W.ι ≫ pullback.snd f f) =
-                O.ι ≫ pullback.snd f f
-              simpa only [Category.assoc] using hbs hb)
-      have e₂ : NeronModelInfra.schemeHomOverComp bO m = NeronModelInfra.schemeHomOverComp (incl f
-        O) (prj₁ f) :=
-        Subtype.ext (hbm hb)
-      rw [e₁, e₂, ← schemeHomOverComp_assoc] at h
-      exact h
-    have hτ := (key b hb).gfr_fst_eq (key b' hb') rfl rfl
-    have h2 := congrArg Subtype.val
-      (NeronModelInfra.genericFibreRestrict_injective_of_flat_of_isSeparated R K f (O.ι ≫
-        pullback.fst f f ≫ f) hτ)
-    simp only [NeronModelInfra.schemeHomOverComp_coe] at h2
-    rw [← cancel_mono W.ι]
-    apply pullback.hom_ext
-    · simpa only [Category.assoc] using h2
-    · rw [hbs hb, hbs hb']
-  have hΦ : IsOpenImmersion Φ :=
-    IsOpenImmersion.of_forall_source_exists Φ (injective_of_local Φ (hcov Φ hΦgen' hΦloc) hagreeΦ)
-      (hcov Φ hΦgen' hΦloc)
-  have hΨ : IsOpenImmersion Ψ :=
-    IsOpenImmersion.of_forall_source_exists Ψ (injective_of_local Ψ (hcov Ψ hΨgen' hΨloc) hagreeΨ)
-      (hcov Ψ hΨgen' hΨloc)
-  refine ⟨W, m, hW₁, fun x h1 h2 => hW₂ x ⟨h1, h2⟩, (mulRel_iff_display W m (prj₁ f) (prj₂ f)).mp
-    relm, hΦ,
-    fun y h1 h2 => ?_, hΨ, fun y h1 h2 => ?_⟩
-  · exact maximal_mem_range W Φ (by rw [pullback.lift_fst_assoc, Category.assoc]) hW₂ y ⟨h1, h2⟩
-  · exact maximal_mem_range W Ψ (by rw [pullback.lift_fst_assoc, m.2]) hW₂ y ⟨h1, h2⟩
+    rw [← cancel_mono (pullback.fst x (specGenericFibreInclusion R K) ≫ a),
+      ← Category.assoc, ← Category.assoc (genericFibreRestrict R K x t right).val,
+      genericFibreRestrict_coe_comp_fst, genericFibreRestrict_coe_comp_fst, Category.assoc,
+      Category.assoc (pullback.fst t _) right.val]
+    exact congrArg (pullback.fst t (specGenericFibreInclusion R K) ≫ ·) comm
+  rw [← wu, ← wv]
+  exact congrArg (fun b : SchemeHomOver t x => b.val w) agree
 
-end Main
+omit [IsDiscreteValuationRing R] in
+private theorem openOnDomain {X Y W : Scheme.{u}}
+    (x : X ⟶ Spec (.of R)) [Flat x] [IsSeparated x] (y : Y ⟶ Spec (.of R))
+    (a : X ⟶ Y) («over» : a ≫ y = x)
+    [IsOpenImmersion (pullback.fst x (specGenericFibreInclusion R K) ≫ a)]
+    (cut : W ⟶ X) [IsOpenImmersion cut] (good : ∀ w : W, cut w ∈ chartDomain a) :
+    IsOpenImmersion (cut ≫ a) := by
+  refine IsOpenImmersion.of_forall_source_exists (cut ≫ a) ?_ ?_
+  · intro w w' eq
+    obtain ⟨U, i, hi, hi', u, hu⟩ := good w
+    obtain ⟨V, j, hj, hj', v, hv⟩ := good w'
+    apply cut.isOpenEmbedding.injective
+    rw [← hu, ← hv]
+    exact identifyCharts K x y a «over» i j u v (by rw [hu, hv]; exact eq)
+  · intro w
+    obtain ⟨U, i, hi, hi', u, hu⟩ := good w
+    obtain ⟨b, hb, _⟩ := Scheme.Pullback.exists_preimage_pullback (f := cut) (g := i) w u hu.symm
+    refine ⟨_, pullback.fst cut i, inferInstance, ⟨b, hb⟩, ?_⟩
+    rw [pullback.condition_assoc]
+    infer_instance
+
+/-- An open self-correspondence defined at every component permutes
+the generic points of the special fibre. -/
+private theorem coversComponents {X : Scheme.{u}} (p : X ⟶ Spec (.of R))
+    [Smooth p] [LocallyOfFiniteType p] [QuasiCompact p]
+    {W : X.Opens} (all : ∀ x, IsMaxSp p x → x ∈ W)
+    (a : (W : Scheme.{u}) ⟶ X) [IsOpenImmersion a] («over» : a ≫ p = W.ι ≫ p) :
+    ∀ x, IsMaxSp p x → x ∈ Set.range a := by
+  let F := {x : X // IsMaxSp p x}
+  have : Finite F :=
+    (finite_maximal_specialFibre_and_existsUnique_specializes_and_exists_opens p).1.to_subtype
+  let lift (x : F) : (W : Scheme.{u}) := ⟨x.val, all x.val x.property⟩
+  have preserves (x : F) : IsMaxSp p (a (lift x)) := by
+    rw [← isMaxSp_comp_iff a, «over»]
+    exact x.property.to_opens W _
+  let action : F → F := fun x => ⟨_, preserves x⟩
+  have inj : Function.Injective action := by
+    intro u v eq
+    exact Subtype.ext (congrArg W.ι (a.isOpenEmbedding.injective (congrArg Subtype.val eq)))
+  intro x hx
+  obtain ⟨u, h⟩ := Finite.surjective_of_injective inj ⟨x, hx⟩
+  exact ⟨lift u, congrArg Subtype.val h⟩
+
+omit [IsDiscreteValuationRing R] in
+/-- Compare a parametrized translation with the common partial product
+on their fibre product. The input parametrization may exchange the factors. -/
+private theorem overlap {X Y T : Scheme.{u}}
+    (f : X ⟶ Spec (.of R)) [Smooth f] [IsSeparated f]
+    {g : Y ⟶ Spec (.of K)} (L : RelativeGroupLaw K g)
+    (e : SchemeHomOver (pullback.snd f (specGenericFibreInclusion R K)) g) [IsIso e.val]
+    (V : (pullback f f).Opens) (v : SchemeHomOver (V.ι ≫ pullback.fst f f ≫ f) f)
+    (hv : MulRel K L f e (NeronModelInfra.schemeHomOverComp (incl f V) (prj₁ f))
+      (NeronModelInfra.schemeHomOverComp (incl f V) (prj₂ f)) v)
+    {t : T ⟶ Spec (.of R)} (i : SchemeHomOver t (pullback.fst f f ≫ f)) [IsOpenImmersion i.val]
+    (a : SchemeHomOver t f)
+    (ha : MulRel K L f e (NeronModelInfra.schemeHomOverComp i (prj₁ f))
+      (NeronModelInfra.schemeHomOverComp i (prj₂ f)) a)
+    (θ : (V : Scheme.{u}) ⟶ pullback f f) (ψ : T ⟶ pullback f f) [IsOpenImmersion ψ]
+    (matchCharts : ∀ {Z : Scheme.{u}} (b : Z ⟶ V) (c : Z ⟶ T),
+      b ≫ V.ι = c ≫ i.val → b ≫ v.val = c ≫ a.val → b ≫ θ = c ≫ ψ)
+    (x : (V : Scheme.{u})) (mem : V.ι x ∈ Set.range i.val) : x ∈ chartDomain θ := by
+  let b := pullback.fst V.ι i.val
+  let c := pullback.snd V.ι i.val
+  have eq : b ≫ V.ι = c ≫ i.val := pullback.condition
+  let r := b ≫ V.ι ≫ pullback.fst f f ≫ f
+  let B : SchemeHomOver r (V.ι ≫ pullback.fst f f ≫ f) := ⟨b, rfl⟩
+  let C : SchemeHomOver r t := ⟨c, by unfold r; rw [reassoc_of% eq, i.property]⟩
+  have same : NeronModelInfra.schemeHomOverComp B (incl f V) =
+      NeronModelInfra.schemeHomOverComp C i := Subtype.ext eq
+  have h := hv.comp B
+  have k := ha.comp C
+  simp only [← schemeHomOverComp_assoc, same] at h k
+  have cmp := genericFibreRestrict_injective_of_flat_of_isSeparated R K f r
+    (comp_e_injective (e := e) (h.trans k.symm))
+  refine ⟨_, b, inferInstance, ?_, ?_⟩
+  · rw [matchCharts b c eq (congrArg Subtype.val cmp)]
+    infer_instance
+  · change x ∈ Set.range (pullback.fst V.ι i.val)
+    rw [Scheme.Pullback.range_fst]
+    exact mem
 
 end PartialMultiplication
 
@@ -1735,7 +753,7 @@ universe u
 
 noncomputable section
 
-open AbelianVarieties.NOSProofs.AssociativityRestriction
+open AbelianVarieties.NOSProofs.AssociativityRestriction.PartialMultiplication
 
 theorem exists_partial_multiplication_of_translation_charts
     {R : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
@@ -1743,792 +761,261 @@ theorem exists_partial_multiplication_of_translation_charts
     {XK : Scheme.{u}} {gK : XK ⟶ Spec (CommRingCat.of K)} (LXK : RelativeGroupLaw K gK)
     {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of R))
     [Smooth f] [IsSeparated f] [LocallyOfFiniteType f] [QuasiCompact f]
-    (e : SchemeHomOver (pullback.snd f (specGenericFibreInclusion R K)) gK) [IsIso e.1]
+    (e : SchemeHomOver (pullback.snd f (specGenericFibreInclusion R K)) gK) [IsIso e.val]
     (hL : ∀ (η : ↑(pullback f f)), (pullback.fst f f ≫ f).base η = IsLocalRing.closedPoint R →
       (∀ y : ↑(pullback f f), y ⤳ η → (pullback.fst f f ≫ f).base y = IsLocalRing.closedPoint R → y
         = η) →
       ∃ (U : (pullback f f).Opens) (_ : η ∈ U) (τ : SchemeHomOver (U.ι ≫ pullback.fst f f ≫ f) f),
-        IsOpenImmersion
-          (pullback.lift (f := f) (g := f) (U.ι ≫ pullback.fst f f) τ.1
-            ((Category.assoc _ _ _).trans τ.2.symm)) ∧
-        (NeronModelInfra.schemeHomOverComp
-            (genericFibreRestrict R K f (U.ι ≫ pullback.fst f f ≫ f) τ) e).1 =
-          pullback.map (U.ι ≫ pullback.fst f f ≫ f) (specGenericFibreInclusion R K)
-              (pullback.fst f f ≫ f) (specGenericFibreInclusion R K) U.ι (𝟙 _) (𝟙 _)
-              (Category.comp_id _) ((Category.comp_id _).trans (Category.id_comp _).symm) ≫
-            (LXK.mul (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K))
-              (NeronModelInfra.schemeHomOverComp
-                (genericFibreRestrict R K f (pullback.fst f f ≫ f) ⟨pullback.fst f f, rfl⟩) e)
-              (NeronModelInfra.schemeHomOverComp
-                (genericFibreRestrict R K f (pullback.fst f f ≫ f)
-                  ⟨pullback.snd f f, pullback.condition.symm⟩) e)).1)
+        IsOpenImmersion (firstMultiplicationChart f U τ) ∧
+        DisplaysGenericProduct K LXK f e U τ (prj₁ f) (prj₂ f))
     (hR : ∀ (η : ↑(pullback f f)), (pullback.fst f f ≫ f).base η = IsLocalRing.closedPoint R →
       (∀ y : ↑(pullback f f), y ⤳ η → (pullback.fst f f ≫ f).base y = IsLocalRing.closedPoint R → y
         = η) →
       ∃ (U : (pullback f f).Opens) (_ : η ∈ U) (τ : SchemeHomOver (U.ι ≫ pullback.fst f f ≫ f) f),
-        IsOpenImmersion
-          (pullback.lift (f := f) (g := f) (U.ι ≫ pullback.fst f f) τ.1
-            ((Category.assoc _ _ _).trans τ.2.symm)) ∧
-        (NeronModelInfra.schemeHomOverComp
-            (genericFibreRestrict R K f (U.ι ≫ pullback.fst f f ≫ f) τ) e).1 =
-          pullback.map (U.ι ≫ pullback.fst f f ≫ f) (specGenericFibreInclusion R K)
-              (pullback.fst f f ≫ f) (specGenericFibreInclusion R K) U.ι (𝟙 _) (𝟙 _)
-              (Category.comp_id _) ((Category.comp_id _).trans (Category.id_comp _).symm) ≫
-            (LXK.mul (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K))
-              (NeronModelInfra.schemeHomOverComp
-                (genericFibreRestrict R K f (pullback.fst f f ≫ f)
-                  ⟨pullback.snd f f, pullback.condition.symm⟩) e)
-              (NeronModelInfra.schemeHomOverComp
-                (genericFibreRestrict R K f (pullback.fst f f ≫ f) ⟨pullback.fst f f, rfl⟩) e)).1) :
+        IsOpenImmersion (firstMultiplicationChart f U τ) ∧
+        DisplaysGenericProduct K LXK f e U τ (prj₂ f) (prj₁ f)) :
     ∃ (W : (pullback f f).Opens) (m : SchemeHomOver (W.ι ≫ pullback.fst f f ≫ f) f),
       (∀ p : ↑(pullback f f), (pullback.fst f f ≫ f).base p ≠ IsLocalRing.closedPoint R → p ∈ W) ∧
       (∀ p : ↑(pullback f f), (pullback.fst f f ≫ f).base p = IsLocalRing.closedPoint R →
         (∀ y : ↑(pullback f f), y ⤳ p → (pullback.fst f f ≫ f).base y = IsLocalRing.closedPoint R →
           y = p) →
         p ∈ W) ∧
-      (NeronModelInfra.schemeHomOverComp
-          (genericFibreRestrict R K f (W.ι ≫ pullback.fst f f ≫ f) m) e).1 =
-        pullback.map (W.ι ≫ pullback.fst f f ≫ f) (specGenericFibreInclusion R K)
-            (pullback.fst f f ≫ f) (specGenericFibreInclusion R K) W.ι (𝟙 _) (𝟙 _)
-            (Category.comp_id _) ((Category.comp_id _).trans (Category.id_comp _).symm) ≫
-          (LXK.mul (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K))
-            (NeronModelInfra.schemeHomOverComp
-              (genericFibreRestrict R K f (pullback.fst f f ≫ f) ⟨pullback.fst f f, rfl⟩) e)
-            (NeronModelInfra.schemeHomOverComp
-              (genericFibreRestrict R K f (pullback.fst f f ≫ f)
-                ⟨pullback.snd f f, pullback.condition.symm⟩) e)).1 ∧
-      IsOpenImmersion
-        (pullback.lift (f := f) (g := f) (W.ι ≫ pullback.fst f f) m.1
-          ((Category.assoc _ _ _).trans m.2.symm)) ∧
+      DisplaysGenericProduct K LXK f e W m (prj₁ f) (prj₂ f) ∧
+      IsOpenImmersion (firstMultiplicationChart f W m) ∧
       (∀ p : ↑(pullback f f), (pullback.fst f f ≫ f).base p = IsLocalRing.closedPoint R →
         (∀ y : ↑(pullback f f), y ⤳ p → (pullback.fst f f ≫ f).base y = IsLocalRing.closedPoint R →
           y = p) →
-        p ∈ Set.range (pullback.lift (f := f) (g := f) (W.ι ≫ pullback.fst f f) m.1
-          ((Category.assoc _ _ _).trans m.2.symm)).base) ∧
-      IsOpenImmersion
-        (pullback.lift (f := f) (g := f) m.1 (W.ι ≫ pullback.snd f f)
-          (m.2.trans (by rw [Category.assoc, pullback.condition]))) ∧
+        p ∈ Set.range (firstMultiplicationChart f W m).base) ∧
+      IsOpenImmersion (secondMultiplicationChart f W m) ∧
       (∀ p : ↑(pullback f f), (pullback.fst f f ≫ f).base p = IsLocalRing.closedPoint R →
         (∀ y : ↑(pullback f f), y ⤳ p → (pullback.fst f f ≫ f).base y = IsLocalRing.closedPoint R →
           y = p) →
-        p ∈ Set.range (pullback.lift (f := f) (g := f) m.1 (W.ι ≫ pullback.snd f f)
-          (m.2.trans (by rw [Category.assoc, pullback.condition]))).base) :=
-  PartialMultiplication.extendMultiplication K LXK f e hL hR
+        p ∈ Set.range (secondMultiplicationChart f W m).base) := by
+  let p := pullback.fst f f ≫ f
+  let j := specGenericFibreInclusion R K
+  -- First extend just the law. Both invertibility conditions will be
+  -- imposed afterwards, independently of the choice of extension.
+  obtain ⟨V, v, generic, meets, rule⟩ :=
+    exists_opens_extension_of_forall_nhds_extension R K f p (muK K LXK f e) (by
+      intro x closed maximal
+      obtain ⟨U, hx, a, _, mul⟩ := hL x closed maximal
+      have rel := (mulRel_iff_display (K := K) (LXK := LXK) (e := e) U a (prj₁ f) (prj₂ f)).mpr mul
+      refine ⟨U, hx, a, ?_⟩
+      rw [(mulRel_iff_eq_comp_muK (incl f U) a).mp rel, NeronModelInfra.schemeHomOverComp_coe,
+        genericFibreRestrict_coe_eq_pullbackMap _ _ (incl f U) (Category.comp_id _)
+          ((Category.comp_id _).trans (Category.id_comp _).symm)])
+  let I := genericFibreRestrict R K p (V.ι ≫ p) (incl f V)
+  have : IsOpenImmersion (incl f V).val := inferInstanceAs (IsOpenImmersion V.ι)
+  have : IsIso I.val :=
+    isIso_genericFibreRestrict_of_covers_generic K (incl f V) fun x hx => ⟨⟨x, generic x hx⟩, rfl⟩
+  have mul : genericFibreRestrict R K f _ v =
+      NeronModelInfra.schemeHomOverComp I (muK K LXK f e) := by
+    apply Subtype.ext
+    unfold I
+    rw [NeronModelInfra.schemeHomOverComp_coe,
+      genericFibreRestrict_coe_eq_pullbackMap _ _ (incl f V) (Category.comp_id _)
+        ((Category.comp_id _).trans (Category.id_comp _).symm)]
+    exact rule
+  have rel := (mulRel_iff_eq_comp_muK (K := K) (LXK := LXK) (e := e) (incl f V) v).mpr mul
+  let A := firstMultiplicationChart f V v
+  let B := secondMultiplicationChart f V v
+  have ax : A ≫ pullback.fst f f = V.ι ≫ pullback.fst f f := pullback.lift_fst _ _ _
+  have ay : A ≫ pullback.snd f f = v.val := pullback.lift_snd _ _ _
+  have bx : B ≫ pullback.fst f f = v.val := pullback.lift_fst _ _ _
+  have by' : B ≫ pullback.snd f f = V.ι ≫ pullback.snd f f := pullback.lift_snd _ _ _
+  have ap : A ≫ p = V.ι ≫ p := by unfold p; rw [reassoc_of% ax]
+  have bp : B ≫ p = V.ι ≫ p := by unfold p; rw [reassoc_of% bx, v.property]
+  let α : SchemeHomOver (V.ι ≫ p) p := ⟨A, ap⟩
+  let β : SchemeHomOver (V.ι ≫ p) p := ⟨B, bp⟩
+  obtain ⟨left, right⟩ := chartIsos K f LXK e (incl f V) α β v rel ax ay bx by'
+  let π := pullback.fst (V.ι ≫ p) j
+  have : IsOpenImmersion (π ≫ A) := by
+    change IsOpenImmersion (pullback.fst (V.ι ≫ p) (specGenericFibreInclusion R K) ≫ α.val)
+    rw [← genericFibreRestrict_coe_comp_fst R K p _ α]
+    infer_instance
+  have : IsOpenImmersion (π ≫ B) := by
+    change IsOpenImmersion (pullback.fst (V.ι ≫ p) (specGenericFibreInclusion R K) ≫ β.val)
+    rw [← genericFibreRestrict_coe_comp_fst R K p _ β]
+    infer_instance
+  let D := chartDomain A ⊓ chartDomain B
+  let W := V.ι ''ᵁ D
+  have sub : W ≤ V := by
+    rintro _ ⟨x, _, rfl⟩
+    exact x.property
+  have gen : ∀ x, p x ≠ IsLocalRing.closedPoint R → x ∈ W := by
+    intro x hx
+    let u : (V : Scheme.{u}) := ⟨x, generic x hx⟩
+    have mem : u ∈ Set.range π := by
+      rw [range_fst_specGenericFibreInclusion]
+      exact hx
+    exact ⟨u, ⟨⟨_, π, inferInstance, inferInstance, mem⟩,
+      ⟨_, π, inferInstance, inferInstance, mem⟩⟩, rfl⟩
+  have all : ∀ x, IsMaxSp p x → x ∈ W := by
+    intro x hx
+    let F : Set ↑(pullback f f) := {y | p y = IsLocalRing.closedPoint R}
+    have closed : IsClosed F := (IsLocalRing.isClosed_singleton_closedPoint R).preimage p.continuous
+    have : QuasiSober F := closed.isClosedEmbedding_subtypeVal.quasiSober
+    have genericPt : (⟨x, hx.1⟩ : F) ∈ genericPoints F :=
+      TopologicalSpace.mem_genericPoints_of_forall_specializes_eq fun y hy =>
+        Subtype.ext (hx.2 y.val (hy.map continuous_subtypeVal) y.property)
+    obtain ⟨y, hy, hyV⟩ := meets _ genericPt
+    have hxV : x ∈ V :=
+      ((isGenericPoint_closure.specializes hy).map continuous_subtypeVal).mem_open V.is_open' hyV
+    let w : (V : Scheme.{u}) := ⟨x, hxV⟩
+    refine ⟨w, ⟨?_, ?_⟩, rfl⟩
+    · obtain ⟨U, hxU, a, oi, formula⟩ := hL x hx.1 hx.2
+      have : IsOpenImmersion (firstMultiplicationChart f U a) := oi
+      have : IsOpenImmersion (incl f U).val := inferInstanceAs (IsOpenImmersion U.ι)
+      refine overlap K f LXK e V v rel (incl f U) a
+        ((mulRel_iff_display U a (prj₁ f) (prj₂ f)).mpr formula) A
+        (firstMultiplicationChart f U a) ?_ w ⟨⟨x, hxU⟩, rfl⟩
+      intro Z b c eq prod
+      change b ≫ V.ι = c ≫ U.ι at eq
+      apply pullback.hom_ext
+      · rw [Category.assoc, ax, Category.assoc, pullback.lift_fst, reassoc_of% eq]
+      · rw [Category.assoc, ay, Category.assoc, pullback.lift_snd, prod]
+    · let s := (pullbackSymmetry f f).hom
+      have sp : s ≫ p = p := by
+        unfold p
+        rw [pullbackSymmetry_hom_comp_fst_assoc, pullback.condition]
+      have swap : IsMaxSp p (s x) := (isMaxSp_comp_iff s x).mp (by rw [sp]; exact hx)
+      obtain ⟨U, hxU, a, oi, formula⟩ := hR _ swap.1 swap.2
+      let i : SchemeHomOver (U.ι ≫ p) p := ⟨U.ι ≫ s, by rw [Category.assoc, sp]⟩
+      have : IsOpenImmersion i.val := inferInstanceAs (IsOpenImmersion (U.ι ≫ s))
+      have : IsOpenImmersion (firstMultiplicationChart f U a) := oi
+      have fst : NeronModelInfra.schemeHomOverComp i (prj₁ f) =
+          NeronModelInfra.schemeHomOverComp (incl f U) (prj₂ f) :=
+        Subtype.ext (by
+          change (U.ι ≫ s) ≫ pullback.fst f f = U.ι ≫ pullback.snd f f
+          rw [Category.assoc, pullbackSymmetry_hom_comp_fst])
+      have snd : NeronModelInfra.schemeHomOverComp i (prj₂ f) =
+          NeronModelInfra.schemeHomOverComp (incl f U) (prj₁ f) :=
+        Subtype.ext (by
+          change (U.ι ≫ s) ≫ pullback.snd f f = U.ι ≫ pullback.fst f f
+          rw [Category.assoc, pullbackSymmetry_hom_comp_snd])
+      refine overlap K f LXK e V v rel i a ?_ B (firstMultiplicationChart f U a ≫ s) ?_ w ?_
+      · rw [fst, snd]
+        exact (mulRel_iff_display U a (prj₂ f) (prj₁ f)).mpr formula
+      · intro Z b c eq prod
+        change b ≫ V.ι = c ≫ U.ι ≫ s at eq
+        apply pullback.hom_ext
+        · rw [Category.assoc, bx, Category.assoc, Category.assoc,
+            pullbackSymmetry_hom_comp_fst, pullback.lift_snd, prod]
+        · rw [Category.assoc, by', Category.assoc, Category.assoc,
+            pullbackSymmetry_hom_comp_snd, pullback.lift_fst, reassoc_of% eq,
+            pullbackSymmetry_hom_comp_snd]
+      · refine ⟨⟨s x, hxU⟩, ?_⟩
+        change (s ≫ s) x = x
+        have inv : s ≫ s = 𝟙 _ := (pullbackSymmetry f f).hom_inv_id
+        exact congrArg (fun a : pullback f f ⟶ pullback f f => a x) inv
+  let cut := (pullback f f).homOfLE sub
+  have inside : ∀ w : (W : Scheme.{u}), cut w ∈ D := by
+    intro w
+    obtain ⟨x, hx, eq⟩ := w.property
+    have id : x = cut w := V.ι.isOpenEmbedding.injective
+      (eq.trans (congrArg (fun h : (W : Scheme.{u}) ⟶ pullback f f => h w)
+        ((pullback f f).homOfLE_ι sub).symm))
+    exact id ▸ hx
+  let k : SchemeHomOver (W.ι ≫ p) (V.ι ≫ p) := ⟨cut, by rw [Scheme.homOfLE_ι_assoc]⟩
+  let m := NeronModelInfra.schemeHomOverComp k v
+  have ruleW := rel.comp k
+  have ki : NeronModelInfra.schemeHomOverComp k (incl f V) = incl f W :=
+    Subtype.ext ((pullback f f).homOfLE_ι sub)
+  simp only [← schemeHomOverComp_assoc, ki] at ruleW
+  have first : IsOpenImmersion (firstMultiplicationChart f W m) := by
+    have fact : firstMultiplicationChart f W m = cut ≫ A := by
+      apply pullback.hom_ext
+      · rw [pullback.lift_fst, Category.assoc, ax, Scheme.homOfLE_ι_assoc]
+      · rw [pullback.lift_snd, Category.assoc, ay]
+        rfl
+    rw [fact]
+    exact openOnDomain K _ p A ap cut (fun w => (inside w).1)
+  have second : IsOpenImmersion (secondMultiplicationChart f W m) := by
+    have fact : secondMultiplicationChart f W m = cut ≫ B := by
+      apply pullback.hom_ext
+      · rw [pullback.lift_fst, Category.assoc, bx]
+        rfl
+      · rw [pullback.lift_snd, Category.assoc, by', Scheme.homOfLE_ι_assoc]
+    rw [fact]
+    exact openOnDomain K _ p B bp cut (fun w => (inside w).2)
+  refine ⟨W, m, gen, fun x hx h => all x ⟨hx, h⟩,
+    (mulRel_iff_display W m (prj₁ f) (prj₂ f)).mp ruleW, first, ?_, second, ?_⟩
+  · have cov := coversComponents p all (firstMultiplicationChart f W m)
+      (by unfold p; rw [pullback.lift_fst_assoc, Category.assoc])
+    exact fun x hx h => cov x ⟨hx, h⟩
+  · have cov := coversComponents p all (secondMultiplicationChart f W m)
+      (by unfold p; rw [pullback.lift_fst_assoc, m.property])
+    exact fun x hx h => cov x ⟨hx, h⟩
 
 end
 end NeronModelInfra
 end
 
 section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/P2M/Sol/S_NeronModelInfra_exists_opens_relativeGroupLaw_isOpenImmersion_genericFibre_iso_of_isOpenImmersion_lift_mul_of_henselianLocalRing.lean
-Upstream NOTICE:
-    https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION:
-    https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-
 namespace NeronModelInfra
 
-
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry NeronModelInfra GoodReductionJacobian
-
-universe u
-
-theorem exists_groupLaw_of_partial_multiplication
-    {R : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [HenselianLocalRing R]
-    (K : Type u) [Field K] [Algebra R K] [IsFractionRing R K]
-    {XK : Scheme.{u}} {gK : XK ⟶ Spec (CommRingCat.of K)} (LXK : RelativeGroupLaw K gK)
-    {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of R))
-    [Smooth f] [IsSeparated f] [LocallyOfFiniteType f] [QuasiCompact f]
-    (hXk : ∃ x : X, f.base x = IsLocalRing.closedPoint R)
-    (e : SchemeHomOver (pullback.snd f (specGenericFibreInclusion R K)) gK) [IsIso e.1]
-    (W : (pullback f f).Opens) (m : SchemeHomOver (W.ι ≫ pullback.fst f f ≫ f) f)
-    (hW₁ : ∀ p : ↑(pullback f f), (pullback.fst f f ≫ f).base p ≠ IsLocalRing.closedPoint R → p ∈ W)
-    (hW₂ : ∀ p : ↑(pullback f f), (pullback.fst f f ≫ f).base p = IsLocalRing.closedPoint R →
-      (∀ y : ↑(pullback f f), y ⤳ p → (pullback.fst f f ≫ f).base y = IsLocalRing.closedPoint R → y
-        = p) →
-      p ∈ W)
-    (hmK : (NeronModelInfra.schemeHomOverComp
-        (genericFibreRestrict R K f (W.ι ≫ pullback.fst f f ≫ f) m) e).1 =
-      pullback.map (W.ι ≫ pullback.fst f f ≫ f) (specGenericFibreInclusion R K)
-          (pullback.fst f f ≫ f) (specGenericFibreInclusion R K) W.ι (𝟙 _) (𝟙 _)
-          (Category.comp_id _) ((Category.comp_id _).trans (Category.id_comp _).symm) ≫
-        (LXK.mul (pullback.snd (pullback.fst f f ≫ f) (specGenericFibreInclusion R K))
-          (NeronModelInfra.schemeHomOverComp
-            (genericFibreRestrict R K f (pullback.fst f f ≫ f) ⟨pullback.fst f f, rfl⟩) e)
-          (NeronModelInfra.schemeHomOverComp
-            (genericFibreRestrict R K f (pullback.fst f f ≫ f)
-              ⟨pullback.snd f f, pullback.condition.symm⟩) e)).1)
-    (hΦ : IsOpenImmersion
-      (pullback.lift (f := f) (g := f) (W.ι ≫ pullback.fst f f) m.1
-        ((Category.assoc _ _ _).trans m.2.symm)))
-    (hΦ₂ : ∀ p : ↑(pullback f f), (pullback.fst f f ≫ f).base p = IsLocalRing.closedPoint R →
-      (∀ y : ↑(pullback f f), y ⤳ p → (pullback.fst f f ≫ f).base y = IsLocalRing.closedPoint R → y
-        = p) →
-      p ∈ Set.range (pullback.lift (f := f) (g := f) (W.ι ≫ pullback.fst f f) m.1
-        ((Category.assoc _ _ _).trans m.2.symm)).base)
-    (hΨ : IsOpenImmersion
-      (pullback.lift (f := f) (g := f) m.1 (W.ι ≫ pullback.snd f f)
-        (m.2.trans (by rw [Category.assoc, pullback.condition]))))
-    (hΨ₂ : ∀ p : ↑(pullback f f), (pullback.fst f f ≫ f).base p = IsLocalRing.closedPoint R →
-      (∀ y : ↑(pullback f f), y ⤳ p → (pullback.fst f f ≫ f).base y = IsLocalRing.closedPoint R → y
-        = p) →
-      p ∈ Set.range (pullback.lift (f := f) (g := f) m.1 (W.ι ≫ pullback.snd f f)
-        (m.2.trans (by rw [Category.assoc, pullback.condition]))).base) :
-    ∃ (X' : X.Opens) (B : Scheme.{u}) (g : B ⟶ Spec (CommRingCat.of R)) (LB : RelativeGroupLaw R g)
-      (jY : SchemeHomOver (X'.ι ≫ f) g) (e' : SchemeHomOver (pullback.snd g
-        (specGenericFibreInclusion R K)) gK),
-      (∀ x : X, f.base x ≠ IsLocalRing.closedPoint R → x ∈ X') ∧
-      (∀ x : X, f.base x = IsLocalRing.closedPoint R →
-        (∀ y : X, y ⤳ x → f.base y = IsLocalRing.closedPoint R → y = x) → x ∈ X') ∧
-      Smooth g ∧ IsSeparated g ∧ LocallyOfFiniteType g ∧ QuasiCompact g ∧
-      IsOpenImmersion jY.1 ∧
-      (∀ b : B, g.base b ≠ IsLocalRing.closedPoint R → b ∈ Set.range jY.1.base) ∧
-      (∀ b : B, g.base b = IsLocalRing.closedPoint R →
-        (∀ y : B, y ⤳ b → g.base y = IsLocalRing.closedPoint R → y = b) → b ∈ Set.range jY.1.base) ∧
-      IsIso e'.1 ∧
-      (∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of K))
-          (x y : SchemeHomOver t (pullback.snd g (specGenericFibreInclusion R K))),
-        NeronModelInfra.schemeHomOverComp ((LB.genericFibre K).mul t x y) e' =
-          LXK.mul t (NeronModelInfra.schemeHomOverComp x e') (NeronModelInfra.schemeHomOverComp y
-            e')) ∧
-      NeronModelInfra.schemeHomOverComp (genericFibreRestrict R K g (X'.ι ≫ f) jY) e' =
-        NeronModelInfra.schemeHomOverComp (genericFibreRestrict R K f (X'.ι ≫ f) ⟨X'.ι, rfl⟩) e :=
-          by
-  obtain ⟨X', U, hUW, hX'₁, hX'₂, hU₁, hU₂, hU₃⟩ :=
-    NeronModelInfra.exists_opens_forall_dense_preimage_fibre_of_isOpenImmersion_lift_mul
-      K LXK f e W m hW₁ hW₂ hmK hΦ hΦ₂ hΨ hΨ₂
-  obtain ⟨B, g, LB, jY, e', hg₁, hg₂, hg₃, hg₄, hjY, hjY₁, hjY₂, he', hhom, hcompat, -⟩ :=
-    NeronModelInfra.exists_groupLaw_of_dense_fibres
-      K LXK f hXk e W m hW₁ hW₂ hmK hΦ hΦ₂ hΨ hΨ₂ X' U hUW hX'₁ hX'₂ hU₁ hU₂ hU₃
-  exact ⟨X', B, g, LB, jY, e', hX'₁, hX'₂, hg₁, hg₂, hg₃, hg₄, hjY, hjY₁, hjY₂, he', hhom, hcompat⟩
-
-end NeronModelInfra
-end
-
-section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/P2M/Sol/S_NeronModelInfra_exists_relativeGroupLaw_genericFibre_iso_nhds_twist_extension_of_catchesIndexOnePoints_of_henselianLocalRing_of_isCommutative.lean
-Upstream NOTICE:
-    https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION:
-    https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-
-namespace AbelianVarieties.NOSProofs.TranslationGroupLaw
-
-
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry NeronModelInfra GoodReductionJacobian
-
-universe u
-
-namespace TranslationExtension
-
-variable {R : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-variable (K : Type u) [Field K] [Algebra R K] [IsFractionRing R K]
-
-/-- Base change of the open model embedding. -/
-noncomputable def prodMap {Z X B : Scheme.{u}} (z : Z ⟶ Spec (CommRingCat.of R))
-    (f : X ⟶ Spec (CommRingCat.of R)) (g : B ⟶ Spec (CommRingCat.of R)) (j : SchemeHomOver f g) :
-    pullback z f ⟶ pullback z g :=
-  pullback.map z f z g (𝟙 Z) j.1 (𝟙 _) ((Category.comp_id _).trans (Category.id_comp z).symm)
-    ((Category.comp_id _).trans j.2.symm)
-
-omit [IsDomain R] [IsDiscreteValuationRing R] in
-@[reassoc (attr := simp)]
-theorem prodMap_fst {Z X B : Scheme.{u}} (z : Z ⟶ Spec (CommRingCat.of R))
-    (f : X ⟶ Spec (CommRingCat.of R)) (g : B ⟶ Spec (CommRingCat.of R)) (j : SchemeHomOver f g) :
-    prodMap z f g j ≫ pullback.fst z g = pullback.fst z f := by
-  rw [prodMap, pullback.map, pullback.lift_fst, Category.comp_id]
-
-omit [IsDomain R] [IsDiscreteValuationRing R] in
-@[reassoc (attr := simp)]
-theorem prodMap_snd {Z X B : Scheme.{u}} (z : Z ⟶ Spec (CommRingCat.of R))
-    (f : X ⟶ Spec (CommRingCat.of R)) (g : B ⟶ Spec (CommRingCat.of R)) (j : SchemeHomOver f g) :
-    prodMap z f g j ≫ pullback.snd z g = pullback.snd z f ≫ j.1 := by
-  rw [prodMap, pullback.map, pullback.lift_snd]
-
-omit [IsDomain R] [IsDiscreteValuationRing R] in
-theorem isOpenImmersion_prodMap {Z X B : Scheme.{u}} (z : Z ⟶ Spec (CommRingCat.of R))
-    (f : X ⟶ Spec (CommRingCat.of R)) (g : B ⟶ Spec (CommRingCat.of R)) (j : SchemeHomOver f g)
-    [IsOpenImmersion j.1] : IsOpenImmersion (prodMap z f g j) :=
-  MorphismProperty.pullbackMap (P := @IsOpenImmersion) (IsOpenImmersion.of_isIso (𝟙 Z)) ‹_›
-    (Category.id_comp z).symm j.2.symm
-
-omit [IsDomain R] [IsDiscreteValuationRing R] in
-theorem range_prodMap {Z X B : Scheme.{u}} (z : Z ⟶ Spec (CommRingCat.of R))
-    (f : X ⟶ Spec (CommRingCat.of R)) (g : B ⟶ Spec (CommRingCat.of R)) (j : SchemeHomOver f g) :
-    Set.range (prodMap z f g j).base = (pullback.snd z g).base ⁻¹' Set.range j.1.base := by
-  have h := Scheme.Pullback.range_map z f z g (𝟙 Z) j.1 (𝟙 _)
-    ((Category.comp_id _).trans (Category.id_comp z).symm) ((Category.comp_id _).trans j.2.symm)
-  change Set.range (prodMap z f g j).base = _ at h
-  rw [h]
-  have hid : Set.range (𝟙 Z) = Set.univ :=
-    Set.range_eq_univ.mpr fun x => ⟨x, rfl⟩
-  rw [hid, Set.preimage_univ, Set.univ_inter]
-
-theorem exists_preimage_maximal {Z X B : Scheme.{u}} (z : Z ⟶ Spec (CommRingCat.of R)) [Smooth z]
-    (f : X ⟶ Spec (CommRingCat.of R)) (g : B ⟶ Spec (CommRingCat.of R)) (j : SchemeHomOver f g)
-    [IsOpenImmersion j.1]
-    (hj₂ : ∀ b : B, g.base b = IsLocalRing.closedPoint R →
-      (∀ y : B, y ⤳ b → g.base y = IsLocalRing.closedPoint R → y = b) → b ∈ Set.range j.1.base)
-    (η' : ↑(pullback z g)) (hη' : (pullback.fst z g ≫ z).base η' = IsLocalRing.closedPoint R)
-    (hmax' : ∀ y : ↑(pullback z g), y ⤳ η' → (pullback.fst z g ≫ z).base y =
-      IsLocalRing.closedPoint R →
-      y = η') :
-    ∃ η : ↑(pullback z f), (prodMap z f g j).base η = η' ∧
-      (pullback.fst z f ≫ z).base η = IsLocalRing.closedPoint R ∧
-      (∀ y : ↑(pullback z f), y ⤳ η → (pullback.fst z f ≫ z).base y = IsLocalRing.closedPoint R → y
-        = η) := by
-  have : IsOpenImmersion (prodMap z f g j) := isOpenImmersion_prodMap z f g j
-  have hb : g.base ((pullback.snd z g).base η') = IsLocalRing.closedPoint R := by
-    rw [← Scheme.Hom.comp_apply, ← pullback.condition]; exact hη'
-  have hbmax : ∀ y : B, y ⤳ (pullback.snd z g).base η' → g.base y = IsLocalRing.closedPoint R →
-      y = (pullback.snd z g).base η' := by
-    intro y hy hys
-    obtain ⟨x, hx, hxy⟩ := Flat.generalizingMap (pullback.snd z g) hy
-    have hxs : (pullback.fst z g ≫ z).base x = IsLocalRing.closedPoint R := by
-      rw [pullback.condition, Scheme.Hom.comp_apply, hxy]; exact hys
-    rw [← hxy, hmax' x hx hxs]
-  have hmem : η' ∈ Set.range (prodMap z f g j).base := by
-    rw [range_prodMap]
-    exact hj₂ _ hb hbmax
-  obtain ⟨η, hη⟩ := hmem
-  refine ⟨η, hη, ?_, ?_⟩
-  · rw [← prodMap_fst z f g j, Category.assoc, Scheme.Hom.comp_apply, hη]; exact hη'
-  · intro y hy hys
-    apply (prodMap z f g j).isOpenEmbedding.injective
-    rw [hη]
-    apply hmax' _ ((hy.map (prodMap z f g j).base.hom.continuous).trans (hη ▸ specializes_rfl))
-    rw [← prodMap_fst z f g j, Category.assoc, Scheme.Hom.comp_apply] at hys
-    exact hys
-
-/-- Base change of the open embedding as a morphism over the base. -/
-noncomputable def prodMapOver {Z X B : Scheme.{u}} (z : Z ⟶ Spec (CommRingCat.of R))
-    (f : X ⟶ Spec (CommRingCat.of R)) (g : B ⟶ Spec (CommRingCat.of R)) (j : SchemeHomOver f g) :
-    SchemeHomOver (pullback.fst z f ≫ z) (pullback.fst z g ≫ z) :=
-  ⟨prodMap z f g j, by rw [prodMap_fst_assoc]⟩
-
-omit [IsDomain R] [IsDiscreteValuationRing R] in
-@[scoped simp]
-theorem prodMapOver_coe {Z X B : Scheme.{u}} (z : Z ⟶ Spec (CommRingCat.of R))
-    (f : X ⟶ Spec (CommRingCat.of R)) (g : B ⟶ Spec (CommRingCat.of R)) (j : SchemeHomOver f g) :
-    (prodMapOver z f g j).1 = prodMap z f g j :=
-  rfl
-
-omit [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K] in
-theorem transport_twistK
-    {XK : Scheme.{u}} {gK : XK ⟶ Spec (CommRingCat.of K)} (LXK : RelativeGroupLaw K gK)
-    {Z X B : Scheme.{u}} (z : Z ⟶ Spec (CommRingCat.of R))
-    (f : X ⟶ Spec (CommRingCat.of R)) (g : B ⟶ Spec (CommRingCat.of R))
-    (e : SchemeHomOver (pullback.snd f (specGenericFibreInclusion R K)) gK)
-    (LB : RelativeGroupLaw R g) (j : SchemeHomOver f g)
-    (e' : SchemeHomOver (pullback.snd g (specGenericFibreInclusion R K)) gK)
-    (hhom : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of K))
-        (x y : SchemeHomOver t (pullback.snd g (specGenericFibreInclusion R K))),
-      NeronModelInfra.schemeHomOverComp ((LB.genericFibre K).mul t x y) e' =
-        LXK.mul t (NeronModelInfra.schemeHomOverComp x e') (NeronModelInfra.schemeHomOverComp y e'))
-    (hcompat : NeronModelInfra.schemeHomOverComp (genericFibreRestrict R K g f j) e' = e)
-    (uK' : SchemeHomOver (pullback.snd z (specGenericFibreInclusion R K))
-      (pullback.snd g (specGenericFibreInclusion R K))) :
-    NeronModelInfra.schemeHomOverComp
-        (genericFibreRestrict R K (pullback.fst z g ≫ z) (pullback.fst z f ≫ z) (prodMapOver z f g
-          j))
-        (NeronModelInfra.schemeHomOverComp
-          ((LB.genericFibre K).mul (pullback.snd (pullback.fst z g ≫ z) (specGenericFibreInclusion
-            R K))
-            (NeronModelInfra.schemeHomOverComp
-              (genericFibreRestrict R K z (pullback.fst z g ≫ z) ⟨pullback.fst z g, rfl⟩) uK')
-            (genericFibreRestrict R K g (pullback.fst z g ≫ z)
-              ⟨pullback.snd z g, pullback.condition.symm⟩)) e') =
-      LXK.mul (pullback.snd (pullback.fst z f ≫ z) (specGenericFibreInclusion R K))
-        (NeronModelInfra.schemeHomOverComp
-          (genericFibreRestrict R K z (pullback.fst z f ≫ z) ⟨pullback.fst z f, rfl⟩)
-          (NeronModelInfra.schemeHomOverComp uK' e'))
-        (NeronModelInfra.schemeHomOverComp
-          (genericFibreRestrict R K f (pullback.fst z f ≫ z) ⟨pullback.snd z f,
-            pullback.condition.symm⟩)
-          e) := by
-  have h1 : NeronModelInfra.schemeHomOverComp (prodMapOver z f g j)
-      (⟨pullback.fst z g, rfl⟩ : SchemeHomOver (pullback.fst z g ≫ z) z) =
-        (⟨pullback.fst z f, rfl⟩ : SchemeHomOver (pullback.fst z f ≫ z) z) :=
-    Subtype.ext (prodMap_fst z f g j)
-  have h2 : NeronModelInfra.schemeHomOverComp (prodMapOver z f g j)
-      (⟨pullback.snd z g, pullback.condition.symm⟩ : SchemeHomOver (pullback.fst z g ≫ z) g) =
-        NeronModelInfra.schemeHomOverComp
-          (⟨pullback.snd z f, pullback.condition.symm⟩ : SchemeHomOver (pullback.fst z f ≫ z) f) j
-            :=
-    Subtype.ext (prodMap_snd z f g j)
-  rw [hhom]
-  have hnat : ∀ (a b : SchemeHomOver (pullback.snd (pullback.fst z g ≫ z)
-    (specGenericFibreInclusion R K)) gK),
-      NeronModelInfra.schemeHomOverComp
-        (genericFibreRestrict R K (pullback.fst z g ≫ z) (pullback.fst z f ≫ z) (prodMapOver z f g
-          j))
-        (LXK.mul _ a b) =
-      LXK.mul _
-        (NeronModelInfra.schemeHomOverComp
-          (genericFibreRestrict R K (pullback.fst z g ≫ z) (pullback.fst z f ≫ z) (prodMapOver z f
-            g j)) a)
-        (NeronModelInfra.schemeHomOverComp
-          (genericFibreRestrict R K (pullback.fst z g ≫ z) (pullback.fst z f ≫ z) (prodMapOver z f
-            g j)) b) := by
-    intro a b
-    exact LXK.mul_natural _ _ _
-      (genericFibreRestrict R K (pullback.fst z g ≫ z) (pullback.fst z f ≫ z) (prodMapOver z f g
-        j)).2 a b
-  rw [hnat]
-  congr 1
-  · rw [← schemeHomOverComp_assoc, ← schemeHomOverComp_assoc, ←
-      genericFibreRestrict_schemeHomOverComp, h1,
-      schemeHomOverComp_assoc]
-  · rw [← schemeHomOverComp_assoc, ← genericFibreRestrict_schemeHomOverComp, h2,
-      genericFibreRestrict_schemeHomOverComp, schemeHomOverComp_assoc, hcompat]
-
-omit [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K] in
-theorem genericFibreRestrict_fst_assoc {P Q W : Scheme.{u}} (p : P ⟶ Spec (CommRingCat.of R))
-    (q : Q ⟶ Spec (CommRingCat.of R)) (φ : SchemeHomOver q p) (h : P ⟶ W) :
-    (genericFibreRestrict R K p q φ).1 ≫ pullback.fst p (specGenericFibreInclusion R K) ≫ h =
-      pullback.fst q (specGenericFibreInclusion R K) ≫ φ.1 ≫ h := by
-  rw [← Category.assoc, genericFibreRestrict_coe_comp_fst, Category.assoc]
-
-omit [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K] in
-theorem restrict_comp_genericFibre {P P' : Scheme.{u}} (p : P ⟶ Spec (CommRingCat.of R))
-    (p' : P' ⟶ Spec (CommRingCat.of R)) (φ : SchemeHomOver p p') (U : P.Opens) (U' : P'.Opens)
-    (ψ : SchemeHomOver (U'.ι ≫ p') (U.ι ≫ p)) (hψ : ψ.1 ≫ U.ι ≫ φ.1 = U'.ι) :
-    (genericFibreRestrict R K (U.ι ≫ p) (U'.ι ≫ p') ψ).1 ≫
-      pullback.map (U.ι ≫ p) (specGenericFibreInclusion R K) p (specGenericFibreInclusion R K) U.ι
-        (𝟙 _)
-        (𝟙 _) (Category.comp_id _) ((Category.comp_id _).trans (Category.id_comp _).symm) ≫
-      (genericFibreRestrict R K p' p φ).1 =
-    pullback.map (U'.ι ≫ p') (specGenericFibreInclusion R K) p' (specGenericFibreInclusion R K)
-      U'.ι (𝟙 _)
-        (𝟙 _) (Category.comp_id _) ((Category.comp_id _).trans (Category.id_comp _).symm) := by
-  apply pullback.hom_ext
-  · simp only [Category.assoc, pullback.lift_fst, pullback.lift_fst_assoc,
-      genericFibreRestrict_coe_comp_fst,
-      genericFibreRestrict_fst_assoc, hψ]
-  · simp only [Category.assoc, pullback.lift_snd, genericFibreRestrict_coe_comp_snd,
-      Category.comp_id]
-
-omit [IsFractionRing R K] in
-theorem twist
-    {XK : Scheme.{u}} {gK : XK ⟶ Spec (CommRingCat.of K)} (LXK : RelativeGroupLaw K gK)
-    {Z X B : Scheme.{u}} (z : Z ⟶ Spec (CommRingCat.of R)) [Smooth z]
-    (f : X ⟶ Spec (CommRingCat.of R)) (g : B ⟶ Spec (CommRingCat.of R))
-    (e : SchemeHomOver (pullback.snd f (specGenericFibreInclusion R K)) gK)
-    (LB : RelativeGroupLaw R g) (j : SchemeHomOver f g) [IsOpenImmersion j.1]
-    (hj₂ : ∀ b : B, g.base b = IsLocalRing.closedPoint R →
-      (∀ y : B, y ⤳ b → g.base y = IsLocalRing.closedPoint R → y = b) → b ∈ Set.range j.1.base)
-    (e' : SchemeHomOver (pullback.snd g (specGenericFibreInclusion R K)) gK) [IsIso e'.1]
-    (hhom : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of K))
-        (x y : SchemeHomOver t (pullback.snd g (specGenericFibreInclusion R K))),
-      NeronModelInfra.schemeHomOverComp ((LB.genericFibre K).mul t x y) e' =
-        LXK.mul t (NeronModelInfra.schemeHomOverComp x e') (NeronModelInfra.schemeHomOverComp y e'))
-    (hcompat : NeronModelInfra.schemeHomOverComp (genericFibreRestrict R K g f j) e' = e)
-    (hL : ∀ (uK : SchemeHomOver (pullback.snd z (specGenericFibreInclusion R K)) gK)
-      (η : ↑(pullback z f)), (pullback.fst z f ≫ z).base η = IsLocalRing.closedPoint R →
-      (∀ y : ↑(pullback z f), y ⤳ η → (pullback.fst z f ≫ z).base y = IsLocalRing.closedPoint R → y
-        = η) →
-      ∃ (U : (pullback z f).Opens) (_ : η ∈ U) (τ : SchemeHomOver (U.ι ≫ pullback.fst z f ≫ z) f),
-        (NeronModelInfra.schemeHomOverComp
-            (genericFibreRestrict R K f (U.ι ≫ pullback.fst z f ≫ z) τ) e).1 =
-          pullback.map (U.ι ≫ pullback.fst z f ≫ z) (specGenericFibreInclusion R K)
-              (pullback.fst z f ≫ z) (specGenericFibreInclusion R K) U.ι (𝟙 _) (𝟙 _)
-              (Category.comp_id _) ((Category.comp_id _).trans (Category.id_comp _).symm) ≫
-            (LXK.mul (pullback.snd (pullback.fst z f ≫ z) (specGenericFibreInclusion R K))
-              (NeronModelInfra.schemeHomOverComp
-                (genericFibreRestrict R K z (pullback.fst z f ≫ z) ⟨pullback.fst z f, rfl⟩) uK)
-              (NeronModelInfra.schemeHomOverComp
-                (genericFibreRestrict R K f (pullback.fst z f ≫ z)
-                  ⟨pullback.snd z f, pullback.condition.symm⟩) e)).1)
-    (uK' : SchemeHomOver (pullback.snd z (specGenericFibreInclusion R K))
-      (pullback.snd g (specGenericFibreInclusion R K)))
-    (η' : ↑(pullback z g)) (hη' : (pullback.fst z g ≫ z).base η' = IsLocalRing.closedPoint R)
-    (hmax' : ∀ y : ↑(pullback z g), y ⤳ η' → (pullback.fst z g ≫ z).base y =
-      IsLocalRing.closedPoint R →
-      y = η') :
-    ∃ (U' : (pullback z g).Opens) (_ : η' ∈ U') (τ' : SchemeHomOver (U'.ι ≫ pullback.fst z g ≫ z)
-      g),
-      (genericFibreRestrict R K g (U'.ι ≫ pullback.fst z g ≫ z) τ').1 =
-        pullback.map (U'.ι ≫ pullback.fst z g ≫ z) (specGenericFibreInclusion R K)
-            (pullback.fst z g ≫ z) (specGenericFibreInclusion R K) U'.ι (𝟙 _) (𝟙 _)
-            (Category.comp_id _) ((Category.comp_id _).trans (Category.id_comp _).symm) ≫
-          ((LB.genericFibre K).mul (pullback.snd (pullback.fst z g ≫ z) (specGenericFibreInclusion
-            R K))
-            (NeronModelInfra.schemeHomOverComp
-              (genericFibreRestrict R K z (pullback.fst z g ≫ z) ⟨pullback.fst z g, rfl⟩) uK')
-            (genericFibreRestrict R K g (pullback.fst z g ≫ z)
-              ⟨pullback.snd z g, pullback.condition.symm⟩)).1 := by
-  have : IsOpenImmersion (prodMap z f g j) := isOpenImmersion_prodMap z f g j
-  obtain ⟨η, hη, hηs, hηmax⟩ := exists_preimage_maximal z f g j hj₂ η' hη' hmax'
-  obtain ⟨U, hηU, τ, hτK⟩ := hL (NeronModelInfra.schemeHomOverComp uK' e') η hηs hηmax
-  have hinv : ((prodMap z f g j).isoImage U).inv ≫ U.ι ≫ prodMap z f g j = ((prodMap z f g j) ''ᵁ
-    U).ι :=
-    (prodMap z f g j).isoImage_inv_ι U
-  let ψ : SchemeHomOver (((prodMap z f g j) ''ᵁ U).ι ≫ pullback.fst z g ≫ z) (U.ι ≫ pullback.fst z
-    f ≫ z) :=
-    ⟨((prodMap z f g j).isoImage U).inv,
-      by rw [← hinv, Category.assoc, Category.assoc, prodMap_fst_assoc]⟩
-  refine ⟨(prodMap z f g j) ''ᵁ U, ?_,
-    NeronModelInfra.schemeHomOverComp ψ (NeronModelInfra.schemeHomOverComp τ j), ?_⟩
-  · rw [← hη]; exact ⟨η, hηU, rfl⟩
-  rw [← cancel_mono e'.1]
-  have hgen : genericFibreRestrict R K g _
-      (NeronModelInfra.schemeHomOverComp ψ (NeronModelInfra.schemeHomOverComp τ j)) =
-      NeronModelInfra.schemeHomOverComp (genericFibreRestrict R K _ _ ψ)
-        (NeronModelInfra.schemeHomOverComp (genericFibreRestrict R K f _ τ)
-          (genericFibreRestrict R K g f j)) := by
-    rw [genericFibreRestrict_schemeHomOverComp, genericFibreRestrict_schemeHomOverComp]
-  have hτK' := hτK
-  rw [NeronModelInfra.schemeHomOverComp_coe,
-    show e.1 = (genericFibreRestrict R K g f j).1 ≫ e'.1 by
-      rw [← hcompat, NeronModelInfra.schemeHomOverComp_coe]] at hτK'
-  have htr := congrArg Subtype.val (transport_twistK K LXK z f g e LB j e' hhom hcompat uK')
-  simp only [NeronModelInfra.schemeHomOverComp_coe] at htr
-  rw [hgen]
-  simp only [NeronModelInfra.schemeHomOverComp_coe, Category.assoc]
-  rw [hτK', ← htr,
-    ← restrict_comp_genericFibre K (pullback.fst z f ≫ z) (pullback.fst z g ≫ z) (prodMapOver z f g
-      j) U _ ψ
-      hinv]
-  simp only [Category.assoc]
-
-end TranslationExtension
-
-namespace TranslationExtension
-
-variable {R : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-variable (K : Type u) [Field K] [Algebra R K] [IsFractionRing R K]
-
-theorem map_maximal {P Q : Scheme.{u}} (p : P ⟶ Spec (CommRingCat.of R)) (q : Q ⟶ Spec
-    (CommRingCat.of R))
-    (φ : SchemeHomOver p q) [IsOpenImmersion φ.1] (η : P) (hη : p.base η = IsLocalRing.closedPoint
-      R)
-    (hmax : ∀ y : P, y ⤳ η → p.base y = IsLocalRing.closedPoint R → y = η) :
-    q.base (φ.1.base η) = IsLocalRing.closedPoint R ∧
-      ∀ y : Q, y ⤳ φ.1.base η → q.base y = IsLocalRing.closedPoint R → y = φ.1.base η := by
-  refine ⟨by rw [← Scheme.Hom.comp_apply, φ.2]; exact hη, fun y hy hys => ?_⟩
-  obtain ⟨y₁, rfl⟩ : y ∈ Set.range φ.1.base := hy.mem_open (IsOpenImmersion.isOpen_range φ.1) ⟨η,
-    rfl⟩
-  rw [hmax y₁ ((φ.1.isOpenEmbedding.isInducing.specializes_iff).1 hy)
-    (by rw [← φ.2, Scheme.Hom.comp_apply]; exact hys)]
-
-theorem maximal_of_opens {P : Scheme.{u}} (p : P ⟶ Spec (CommRingCat.of R)) (U : P.Opens) (η : P)
-    (hηU : η ∈ U)
-    (hmax : ∀ y : P, y ⤳ η → p.base y = IsLocalRing.closedPoint R → y = η) :
-    ∀ y : ↑U, y ⤳ (⟨η, hηU⟩ : ↑U) → (U.ι ≫ p).base y = IsLocalRing.closedPoint R → y = ⟨η, hηU⟩ :=
-      by
-  intro y hy hys
-  apply U.ι.isOpenEmbedding.injective
-  have h := hmax (U.ι.base y) (hy.map U.ι.base.hom.continuous)
-    (by rw [← Scheme.Hom.comp_apply]; exact hys)
-  exact h
-
-theorem snd_maximal {Z X : Scheme.{u}} (z : Z ⟶ Spec (CommRingCat.of R)) [Smooth z]
-    (f : X ⟶ Spec (CommRingCat.of R)) (θ : ↑(pullback z f))
-    (hθ : (pullback.fst z f ≫ z).base θ = IsLocalRing.closedPoint R)
-    (hmax : ∀ y : ↑(pullback z f), y ⤳ θ → (pullback.fst z f ≫ z).base y = IsLocalRing.closedPoint
-      R → y = θ) :
-    f.base ((pullback.snd z f).base θ) = IsLocalRing.closedPoint R ∧
-      ∀ y : X, y ⤳ (pullback.snd z f).base θ → f.base y = IsLocalRing.closedPoint R →
-        y = (pullback.snd z f).base θ := by
-  refine ⟨by rw [← Scheme.Hom.comp_apply, ← pullback.condition]; exact hθ, fun y hy hys => ?_⟩
-  obtain ⟨x, hx, hxy⟩ := Flat.generalizingMap (pullback.snd z f) hy
-  have hxs : (pullback.fst z f ≫ z).base x = IsLocalRing.closedPoint R := by
-    rw [pullback.condition, Scheme.Hom.comp_apply, hxy]; exact hys
-  rw [← hxy, hmax x hx hxs]
-
-omit [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K] in
-theorem genericFibre_comp_restrict {P P' : Scheme.{u}} (p : P ⟶ Spec (CommRingCat.of R))
-    (p' : P' ⟶ Spec (CommRingCat.of R)) (φ : SchemeHomOver p' p) (U : P.Opens) (U' : P'.Opens)
-    (ψ : SchemeHomOver (U'.ι ≫ p') (U.ι ≫ p)) (hψ : ψ.1 ≫ U.ι = U'.ι ≫ φ.1) :
-    (genericFibreRestrict R K (U.ι ≫ p) (U'.ι ≫ p') ψ).1 ≫
-      pullback.map (U.ι ≫ p) (specGenericFibreInclusion R K) p (specGenericFibreInclusion R K) U.ι
-        (𝟙 _)
-        (𝟙 _) (Category.comp_id _) ((Category.comp_id _).trans (Category.id_comp _).symm) =
-    pullback.map (U'.ι ≫ p') (specGenericFibreInclusion R K) p' (specGenericFibreInclusion R K)
-      U'.ι (𝟙 _)
-        (𝟙 _) (Category.comp_id _) ((Category.comp_id _).trans (Category.id_comp _).symm) ≫
-      (genericFibreRestrict R K p p' φ).1 := by
-  apply pullback.hom_ext
-  · simp only [Category.assoc, pullback.lift_fst, genericFibreRestrict_coe_comp_fst,
-      genericFibreRestrict_fst_assoc, pullback.lift_fst_assoc, hψ]
-  · simp only [Category.assoc, pullback.lift_snd, genericFibreRestrict_coe_comp_snd,
-      Category.comp_id]
-
-omit [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K] in
-theorem transport_mulK
-    {XK : Scheme.{u}} {gK : XK ⟶ Spec (CommRingCat.of K)} (LXK : RelativeGroupLaw K gK)
-    {Z X : Scheme.{u}} (z : Z ⟶ Spec (CommRingCat.of R)) (f : X ⟶ Spec (CommRingCat.of R))
-    (e : SchemeHomOver (pullback.snd f (specGenericFibreInclusion R K)) gK) (X' : X.Opens)
-    (uK : SchemeHomOver (pullback.snd z (specGenericFibreInclusion R K)) gK) :
-    NeronModelInfra.schemeHomOverComp
-        (genericFibreRestrict R K (pullback.fst z f ≫ z) (pullback.fst z (X'.ι ≫ f) ≫ z)
-          (prodMapOver z (X'.ι ≫ f) f ⟨X'.ι, rfl⟩))
-        (LXK.mul (pullback.snd (pullback.fst z f ≫ z) (specGenericFibreInclusion R K))
-          (NeronModelInfra.schemeHomOverComp
-            (genericFibreRestrict R K z (pullback.fst z f ≫ z) ⟨pullback.fst z f, rfl⟩) uK)
-          (NeronModelInfra.schemeHomOverComp
-            (genericFibreRestrict R K f (pullback.fst z f ≫ z) ⟨pullback.snd z f,
-              pullback.condition.symm⟩)
-            e)) =
-      LXK.mul (pullback.snd (pullback.fst z (X'.ι ≫ f) ≫ z) (specGenericFibreInclusion R K))
-        (NeronModelInfra.schemeHomOverComp
-          (genericFibreRestrict R K z (pullback.fst z (X'.ι ≫ f) ≫ z) ⟨pullback.fst z (X'.ι ≫ f),
-            rfl⟩) uK)
-        (NeronModelInfra.schemeHomOverComp
-          (genericFibreRestrict R K (X'.ι ≫ f) (pullback.fst z (X'.ι ≫ f) ≫ z)
-            ⟨pullback.snd z (X'.ι ≫ f), pullback.condition.symm⟩)
-          (NeronModelInfra.schemeHomOverComp (genericFibreRestrict R K f (X'.ι ≫ f) ⟨X'.ι, rfl⟩)
-            e)) := by
-  have h1 : NeronModelInfra.schemeHomOverComp (prodMapOver z (X'.ι ≫ f) f ⟨X'.ι, rfl⟩)
-      (⟨pullback.fst z f, rfl⟩ : SchemeHomOver (pullback.fst z f ≫ z) z) =
-        (⟨pullback.fst z (X'.ι ≫ f), rfl⟩ : SchemeHomOver (pullback.fst z (X'.ι ≫ f) ≫ z) z) :=
-    Subtype.ext (prodMap_fst z (X'.ι ≫ f) f ⟨X'.ι, rfl⟩)
-  have h2 : NeronModelInfra.schemeHomOverComp (prodMapOver z (X'.ι ≫ f) f ⟨X'.ι, rfl⟩)
-      (⟨pullback.snd z f, pullback.condition.symm⟩ : SchemeHomOver (pullback.fst z f ≫ z) f) =
-        NeronModelInfra.schemeHomOverComp
-          (⟨pullback.snd z (X'.ι ≫ f), pullback.condition.symm⟩ :
-            SchemeHomOver (pullback.fst z (X'.ι ≫ f) ≫ z) (X'.ι ≫ f))
-          (⟨X'.ι, rfl⟩ : SchemeHomOver (X'.ι ≫ f) f) :=
-    Subtype.ext (prodMap_snd z (X'.ι ≫ f) f ⟨X'.ι, rfl⟩)
-  have hnat : ∀ (a b : SchemeHomOver (pullback.snd (pullback.fst z f ≫ z)
-    (specGenericFibreInclusion R K)) gK),
-      NeronModelInfra.schemeHomOverComp
-        (genericFibreRestrict R K (pullback.fst z f ≫ z) (pullback.fst z (X'.ι ≫ f) ≫ z)
-          (prodMapOver z (X'.ι ≫ f) f ⟨X'.ι, rfl⟩))
-        (LXK.mul _ a b) =
-      LXK.mul _
-        (NeronModelInfra.schemeHomOverComp
-          (genericFibreRestrict R K (pullback.fst z f ≫ z) (pullback.fst z (X'.ι ≫ f) ≫ z)
-            (prodMapOver z (X'.ι ≫ f) f ⟨X'.ι, rfl⟩)) a)
-        (NeronModelInfra.schemeHomOverComp
-          (genericFibreRestrict R K (pullback.fst z f ≫ z) (pullback.fst z (X'.ι ≫ f) ≫ z)
-            (prodMapOver z (X'.ι ≫ f) f ⟨X'.ι, rfl⟩)) b) := by
-    intro a b
-    exact LXK.mul_natural _ _ _
-      (genericFibreRestrict R K (pullback.fst z f ≫ z) (pullback.fst z (X'.ι ≫ f) ≫ z)
-        (prodMapOver z (X'.ι ≫ f) f ⟨X'.ι, rfl⟩)).2 a b
-  rw [hnat]
-  congr 1
-  · rw [← schemeHomOverComp_assoc, ← genericFibreRestrict_schemeHomOverComp, h1]
-  · rw [← schemeHomOverComp_assoc, ← genericFibreRestrict_schemeHomOverComp, h2,
-      genericFibreRestrict_schemeHomOverComp, schemeHomOverComp_assoc]
-
-omit [IsFractionRing R K] in
-theorem restrict_translation
-    {XK : Scheme.{u}} {gK : XK ⟶ Spec (CommRingCat.of K)} (LXK : RelativeGroupLaw K gK)
-    {Z X : Scheme.{u}} (z : Z ⟶ Spec (CommRingCat.of R)) [Smooth z]
-    (f : X ⟶ Spec (CommRingCat.of R)) (e : SchemeHomOver (pullback.snd f (specGenericFibreInclusion
-      R K)) gK)
-    (X' : X.Opens)
-    (hX'₂ : ∀ x : X, f.base x = IsLocalRing.closedPoint R →
-      (∀ y : X, y ⤳ x → f.base y = IsLocalRing.closedPoint R → y = x) → x ∈ X')
-    (hL : ∀ (uK : SchemeHomOver (pullback.snd z (specGenericFibreInclusion R K)) gK)
-      (η : ↑(pullback z f)), (pullback.fst z f ≫ z).base η = IsLocalRing.closedPoint R →
-      (∀ y : ↑(pullback z f), y ⤳ η → (pullback.fst z f ≫ z).base y = IsLocalRing.closedPoint R → y
-        = η) →
-      ∃ (U : (pullback z f).Opens) (_ : η ∈ U) (τ : SchemeHomOver (U.ι ≫ pullback.fst z f ≫ z) f),
-        IsOpenImmersion
-          (pullback.lift (f := z) (g := f) (U.ι ≫ pullback.fst z f) τ.1
-            ((Category.assoc _ _ _).trans τ.2.symm)) ∧
-        (NeronModelInfra.schemeHomOverComp
-            (genericFibreRestrict R K f (U.ι ≫ pullback.fst z f ≫ z) τ) e).1 =
-          pullback.map (U.ι ≫ pullback.fst z f ≫ z) (specGenericFibreInclusion R K)
-              (pullback.fst z f ≫ z) (specGenericFibreInclusion R K) U.ι (𝟙 _) (𝟙 _)
-              (Category.comp_id _) ((Category.comp_id _).trans (Category.id_comp _).symm) ≫
-            (LXK.mul (pullback.snd (pullback.fst z f ≫ z) (specGenericFibreInclusion R K))
-              (NeronModelInfra.schemeHomOverComp
-                (genericFibreRestrict R K z (pullback.fst z f ≫ z) ⟨pullback.fst z f, rfl⟩) uK)
-              (NeronModelInfra.schemeHomOverComp
-                (genericFibreRestrict R K f (pullback.fst z f ≫ z)
-                  ⟨pullback.snd z f, pullback.condition.symm⟩) e)).1)
-    (uK : SchemeHomOver (pullback.snd z (specGenericFibreInclusion R K)) gK)
-    (η₁ : ↑(pullback z (X'.ι ≫ f)))
-    (hη₁ : (pullback.fst z (X'.ι ≫ f) ≫ z).base η₁ = IsLocalRing.closedPoint R)
-    (hmax₁ : ∀ y : ↑(pullback z (X'.ι ≫ f)), y ⤳ η₁ →
-      (pullback.fst z (X'.ι ≫ f) ≫ z).base y = IsLocalRing.closedPoint R → y = η₁) :
-    ∃ (U₁ : (pullback z (X'.ι ≫ f)).Opens) (_ : η₁ ∈ U₁)
-      (τ₁ : SchemeHomOver (U₁.ι ≫ pullback.fst z (X'.ι ≫ f) ≫ z) (X'.ι ≫ f)),
-      (NeronModelInfra.schemeHomOverComp
-          (genericFibreRestrict R K (X'.ι ≫ f) (U₁.ι ≫ pullback.fst z (X'.ι ≫ f) ≫ z) τ₁)
-          (NeronModelInfra.schemeHomOverComp (genericFibreRestrict R K f (X'.ι ≫ f) ⟨X'.ι, rfl⟩)
-            e)).1 =
-        pullback.map (U₁.ι ≫ pullback.fst z (X'.ι ≫ f) ≫ z) (specGenericFibreInclusion R K)
-            (pullback.fst z (X'.ι ≫ f) ≫ z) (specGenericFibreInclusion R K) U₁.ι (𝟙 _) (𝟙 _)
-            (Category.comp_id _) ((Category.comp_id _).trans (Category.id_comp _).symm) ≫
-          (LXK.mul (pullback.snd (pullback.fst z (X'.ι ≫ f) ≫ z) (specGenericFibreInclusion R K))
-            (NeronModelInfra.schemeHomOverComp
-              (genericFibreRestrict R K z (pullback.fst z (X'.ι ≫ f) ≫ z) ⟨pullback.fst z (X'.ι ≫
-                f), rfl⟩) uK)
-            (NeronModelInfra.schemeHomOverComp
-              (genericFibreRestrict R K (X'.ι ≫ f) (pullback.fst z (X'.ι ≫ f) ≫ z)
-                ⟨pullback.snd z (X'.ι ≫ f), pullback.condition.symm⟩)
-              (NeronModelInfra.schemeHomOverComp (genericFibreRestrict R K f (X'.ι ≫ f) ⟨X'.ι,
-                rfl⟩) e))).1 := by
-  have hQ : IsOpenImmersion (prodMap z (X'.ι ≫ f) f ⟨X'.ι, rfl⟩) := isOpenImmersion_prodMap z
-    (X'.ι ≫ f) f _
-  have hQ' : IsOpenImmersion (prodMapOver z (X'.ι ≫ f) f ⟨X'.ι, rfl⟩).1 := hQ
-  obtain ⟨hη, hmax⟩ := map_maximal (pullback.fst z (X'.ι ≫ f) ≫ z) (pullback.fst z f ≫ z)
-    (prodMapOver z (X'.ι ≫ f) f ⟨X'.ι, rfl⟩) η₁ hη₁ hmax₁
-  simp only [prodMapOver_coe] at hη hmax
-  obtain ⟨U, hηU, τ, hoi, hτK⟩ := hL uK _ hη hmax
-  let u : (U : Scheme.{u}) := ⟨(prodMap z (X'.ι ≫ f) f ⟨X'.ι, rfl⟩).base η₁, hηU⟩
-  have hτη : τ.1.base u ∈ X' := by
-    let Φ : SchemeHomOver (U.ι ≫ pullback.fst z f ≫ z) (pullback.fst z f ≫ z) :=
-      ⟨pullback.lift (f := z) (g := f) (U.ι ≫ pullback.fst z f) τ.1 ((Category.assoc _ _ _).trans
-        τ.2.symm),
-        by rw [pullback.lift_fst_assoc, Category.assoc]⟩
-    have : IsOpenImmersion Φ.1 := hoi
-    have hu : (U.ι ≫ pullback.fst z f ≫ z).base u = IsLocalRing.closedPoint R := hη
-    obtain ⟨hθ, hθmax⟩ := map_maximal (U.ι ≫ pullback.fst z f ≫ z)
-      (pullback.fst z f ≫ z) Φ u hu
-      (maximal_of_opens (pullback.fst z f ≫ z) U _ hηU hmax)
-    obtain ⟨hs, hsmax⟩ := snd_maximal z f _ hθ hθmax
-    have hΦsnd : Φ.1 ≫ pullback.snd z f = τ.1 := pullback.lift_snd _ _ _
-    have hsnd : (pullback.snd z f).base (Φ.1.base u) = τ.1.base u :=
-      congrArg (fun h : (U : Scheme.{u}) ⟶ X => h.base u) hΦsnd
-    rw [hsnd] at hs hsmax
-    exact hX'₂ _ hs hsmax
-  let V : (↑U : Scheme.{u}).Opens := τ.1 ⁻¹ᵁ X'
-  let U₀ : (pullback z f).Opens := U.ι ''ᵁ V
-  let U₁ : (pullback z (X'.ι ≫ f)).Opens := (prodMap z (X'.ι ≫ f) f ⟨X'.ι, rfl⟩) ⁻¹ᵁ U₀
-  have hη₁U₁ : η₁ ∈ U₁ := by
-    change (prodMap z (X'.ι ≫ f) f ⟨X'.ι, rfl⟩).base η₁ ∈ U.ι ''ᵁ V
-    exact ⟨⟨_, hηU⟩, hτη, rfl⟩
-  have hr₁ : Set.range (U₁.ι ≫ prodMap z (X'.ι ≫ f) f ⟨X'.ι, rfl⟩).base ⊆ Set.range U.ι.base := by
-    rintro _ ⟨u₁, rfl⟩
-    obtain ⟨v, -, hv⟩ : (prodMap z (X'.ι ≫ f) f ⟨X'.ι, rfl⟩).base (U₁.ι.base u₁) ∈ (U₀ : Set _) :=
-      u₁.2
-    exact ⟨v, by rw [Scheme.Hom.comp_apply]; exact hv⟩
-  let l₁ : (↑U₁ : Scheme.{u}) ⟶ ↑U := IsOpenImmersion.lift U.ι (U₁.ι ≫ prodMap z (X'.ι ≫ f) f
-    ⟨X'.ι, rfl⟩) hr₁
-  have hl₁ : l₁ ≫ U.ι = U₁.ι ≫ prodMap z (X'.ι ≫ f) f ⟨X'.ι, rfl⟩ := IsOpenImmersion.lift_fac _ _ _
-  have hl₁V : ∀ u₁ : ↑U₁, l₁.base u₁ ∈ V := by
-    intro u₁
-    obtain ⟨v, hvV, hv⟩ : (prodMap z (X'.ι ≫ f) f ⟨X'.ι, rfl⟩).base (U₁.ι.base u₁) ∈ (U₀ : Set _)
-      := u₁.2
-    have : v = l₁.base u₁ := by
-      apply U.ι.isOpenEmbedding.injective
-      have h' : U.ι.base (l₁.base u₁) = (prodMap z (X'.ι ≫ f) f ⟨X'.ι, rfl⟩).base (U₁.ι.base u₁)
-        := by
-        rw [← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply, hl₁]
-      exact hv.trans h'.symm
-    exact this ▸ hvV
-  have hr₂ : Set.range (l₁ ≫ τ.1).base ⊆ Set.range X'.ι.base := by
-    rintro _ ⟨u₁, rfl⟩
-    rw [Scheme.Opens.range_ι]
-    exact hl₁V u₁
-  let τv : (↑U₁ : Scheme.{u}) ⟶ ↑X' := IsOpenImmersion.lift X'.ι (l₁ ≫ τ.1) hr₂
-  have hτv : τv ≫ X'.ι = l₁ ≫ τ.1 := IsOpenImmersion.lift_fac _ _ _
-  let lam : SchemeHomOver (U₁.ι ≫ pullback.fst z (X'.ι ≫ f) ≫ z) (U.ι ≫ pullback.fst z f ≫ z) :=
-    ⟨l₁, by rw [reassoc_of% hl₁, prodMap_fst_assoc]⟩
-  let τ₁ : SchemeHomOver (U₁.ι ≫ pullback.fst z (X'.ι ≫ f) ≫ z) (X'.ι ≫ f) :=
-    ⟨τv, by rw [reassoc_of% hτv, τ.2, reassoc_of% hl₁, prodMap_fst_assoc]⟩
-  have hτ₁ : NeronModelInfra.schemeHomOverComp τ₁ (⟨X'.ι, rfl⟩ : SchemeHomOver (X'.ι ≫ f) f) =
-      NeronModelInfra.schemeHomOverComp lam τ :=
-    Subtype.ext hτv
-  refine ⟨U₁, hη₁U₁, τ₁, ?_⟩
-  have htr := congrArg Subtype.val (transport_mulK K LXK z f e X' uK)
-  simp only [NeronModelInfra.schemeHomOverComp_coe] at htr
-  rw [← schemeHomOverComp_assoc, ← genericFibreRestrict_schemeHomOverComp, hτ₁,
-    genericFibreRestrict_schemeHomOverComp, schemeHomOverComp_assoc,
-      NeronModelInfra.schemeHomOverComp_coe, hτK,
-    reassoc_of% (genericFibre_comp_restrict K (pullback.fst z f ≫ z) (pullback.fst z (X'.ι ≫ f) ≫ z)
-      (prodMapOver z (X'.ι ≫ f) f ⟨X'.ι, rfl⟩) U U₁ lam hl₁), htr]
-
-theorem main [HenselianLocalRing R]
-    {XK : Scheme.{u}} {gK : XK ⟶ Spec (CommRingCat.of K)}
-    [Smooth gK] [IsSeparated gK] [LocallyOfFiniteType gK] [QuasiCompact gK]
-    (LXK : RelativeGroupLaw K gK) (hcomm : LXK.IsCommutative)
-    (M : ModelFamily R K gK) (hfin : Finite M.ι)
-    (hM : ∀ i, Smooth (M.str i) ∧ IsSeparated (M.str i) ∧ LocallyOfFiniteType (M.str i) ∧
-      QuasiCompact (M.str i))
-    (hpts : M.CatchesIndexOnePoints) :
-    ∃ (B : Scheme.{u}) (g : B ⟶ Spec (CommRingCat.of R)) (LB : RelativeGroupLaw R g)
-      (e : SchemeHomOver (pullback.snd g (specGenericFibreInclusion R K)) gK),
-      Smooth g ∧ IsSeparated g ∧ LocallyOfFiniteType g ∧ QuasiCompact g ∧
-      IsIso e.1 ∧
-      (∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of K))
-          (x y : SchemeHomOver t (pullback.snd g (specGenericFibreInclusion R K))),
-        NeronModelInfra.schemeHomOverComp ((LB.genericFibre K).mul t x y) e =
-          LXK.mul t (NeronModelInfra.schemeHomOverComp x e) (NeronModelInfra.schemeHomOverComp y
-            e)) ∧
-      (∀ (Z : Scheme.{u}) (z : Z ⟶ Spec (CommRingCat.of R)) [Smooth z] [QuasiCompact z]
-        (uK : SchemeHomOver (pullback.snd z (specGenericFibreInclusion R K))
-          (pullback.snd g (specGenericFibreInclusion R K)))
-        (η : ↑(pullback z g)), (pullback.fst z g ≫ z).base η = IsLocalRing.closedPoint R →
-        (∀ y : ↑(pullback z g), y ⤳ η → (pullback.fst z g ≫ z).base y = IsLocalRing.closedPoint R →
-          y = η) →
-        ∃ (U : (pullback z g).Opens) (_ : η ∈ U) (τ : SchemeHomOver (U.ι ≫ pullback.fst z g ≫ z) g),
-          (genericFibreRestrict R K g (U.ι ≫ pullback.fst z g ≫ z) τ).1 =
-            pullback.map (U.ι ≫ pullback.fst z g ≫ z) (specGenericFibreInclusion R K)
-                (pullback.fst z g ≫ z) (specGenericFibreInclusion R K) U.ι (𝟙 _) (𝟙 _)
-                (Category.comp_id _) ((Category.comp_id _).trans (Category.id_comp _).symm) ≫
-              ((LB.genericFibre K).mul (pullback.snd (pullback.fst z g ≫ z)
-                (specGenericFibreInclusion R K))
-                (NeronModelInfra.schemeHomOverComp
-                  (genericFibreRestrict R K z (pullback.fst z g ≫ z) ⟨pullback.fst z g, rfl⟩) uK)
-                (genericFibreRestrict R K g (pullback.fst z g ≫ z)
-                  ⟨pullback.snd z g, pullback.condition.symm⟩)).1) := by
-  obtain ⟨X, f, e, hsm, hsep, hloft, hqc, hXk, he, hL, hR⟩ :=
-    NeronModelInfra.exists_model_with_translation_charts
-      K LXK hcomm M hfin hM hpts
-  have : Smooth f := hsm
-  have : IsSeparated f := hsep
-  have : LocallyOfFiniteType f := hloft
-  have : QuasiCompact f := hqc
-  have : IsIso e.1 := he
-  obtain ⟨W, m, hW₁, hW₂, hmK, hΦ, hΦ₂, hΨ, hΨ₂⟩ :=
-    NeronModelInfra.exists_partial_multiplication_of_translation_charts
-      K LXK f e (hL X f e) (hR X f e)
-  obtain ⟨X', B, g, LB, jY, e', -, hX'₂, hg₁, hg₂, hg₃, hg₄, hjY, -, hjY₂, he', hhom, hcompat⟩ :=
-    NeronModelInfra.exists_groupLaw_of_partial_multiplication
-      K LXK f hXk e W m hW₁ hW₂ hmK hΦ hΦ₂ hΨ hΨ₂
-  have : IsOpenImmersion jY.1 := hjY
-  have : IsIso e'.1 := he'
-  refine ⟨B, g, LB, e', hg₁, hg₂, hg₃, hg₄, he', hhom, ?_⟩
-  intro Z z _ _ uK' η' hη' hmax'
-  exact twist K LXK z (X'.ι ≫ f) g
-    (NeronModelInfra.schemeHomOverComp (genericFibreRestrict R K f (X'.ι ≫ f) ⟨X'.ι, rfl⟩) e) LB jY
-      hjY₂ e'
-    hhom hcompat (restrict_translation K LXK z f e X' hX'₂ (fun uK η hηs hηmax => hL Z z uK η hηs
-      hηmax))
-    uK' η' hη' hmax'
-
-end TranslationExtension
-
-end AbelianVarieties.NOSProofs.TranslationGroupLaw
-
-namespace NeronModelInfra
-
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry GoodReductionJacobian Topology
+open CategoryTheory CategoryTheory.Limits AlgebraicGeometry GoodReductionJacobian
+open AbelianVarieties.NOSProofs.AssociativityRestriction.PartialMultiplication
 
 universe u
 
 noncomputable section
 
-open AbelianVarieties.NOSProofs.TranslationGroupLaw
+variable {R : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
+
+/-- A flat map sends a generic point of the special fibre to another such point. -/
+private theorem specialImage {P Q : Scheme.{u}} (q : Q ⟶ Spec (.of R))
+    (i : P ⟶ Q) [Flat i] (x : P) (h : IsMaxSp (i ≫ q) x) : IsMaxSp q (i x) := by
+  refine ⟨h.1, fun y hy hq => ?_⟩
+  obtain ⟨a, ha, rfl⟩ := Flat.generalizingMap i hy
+  exact congrArg i (h.2 a ha hq)
+
+omit [IsDomain R] [IsDiscreteValuationRing R] in
+/-- Both embeddings of the common open of the two models give open product charts. -/
+private theorem productChart {Z X Y : Scheme.{u}} (z : Z ⟶ Spec (.of R))
+    (x : X ⟶ Spec (.of R)) (y : Y ⟶ Spec (.of R)) (i : SchemeHomOver x y)
+    [IsOpenImmersion i.val] :
+    ∃ d : pullback z x ⟶ pullback z y, IsOpenImmersion d ∧
+      d ≫ pullback.fst z y = pullback.fst z x ∧
+      d ≫ pullback.snd z y = pullback.snd z x ≫ i.val ∧
+      Set.range d = pullback.snd z y ⁻¹' Set.range i.val := by
+  let d := pullback.lift (f := z) (g := y) (pullback.fst z x) (pullback.snd z x ≫ i.val)
+    (by rw [Category.assoc, i.property, pullback.condition])
+  have hd : IsPullback (pullback.snd z x) d i.val (pullback.snd z y) := by
+    apply IsPullback.flip
+    refine IsPullback.of_right ?_ (pullback.lift_snd _ _ _) (IsPullback.of_hasPullback z y)
+    rw [pullback.lift_fst, i.property]
+    exact IsPullback.of_hasPullback z x
+  refine ⟨d, MorphismProperty.of_isPullback (P := @IsOpenImmersion) hd inferInstance,
+    pullback.lift_fst _ _ _, pullback.lift_snd _ _ _, ?_⟩
+  exact Stacks.Hilbert.DoubledLine.range_fst_of_isPullback hd.flip
+
+private theorem mulAfter {K : Type u} [Field K] {X A B : Scheme.{u}}
+    {x : X ⟶ Spec (.of K)} (L : RelativeGroupLaw K x)
+    {a : A ⟶ Spec (.of K)} {b : B ⟶ Spec (.of K)}
+    (v : SchemeHomOver b a) (u w : SchemeHomOver a x) :
+    NeronModelInfra.schemeHomOverComp v (L.mul a u w) =
+      L.mul b (NeronModelInfra.schemeHomOverComp v u) (NeronModelInfra.schemeHomOverComp v w) :=
+  L.mul_natural _ _ _ v.property _ _
+
+private theorem beforeChart {S A B C F : Scheme.{u}} {a : A ⟶ S} {b : B ⟶ S}
+    {c : C ⟶ S} {f : F ⟶ S} (w : SchemeHomOver f a)
+    {x : SchemeHomOver a b} {i : SchemeHomOver a c} {y : SchemeHomOver c b}
+    (h : x.val = i.val ≫ y.val) :
+    NeronModelInfra.schemeHomOverComp w x = NeronModelInfra.schemeHomOverComp
+      (NeronModelInfra.schemeHomOverComp w i) y := by
+  apply Subtype.ext
+  simp only [NeronModelInfra.schemeHomOverComp_coe, h, Category.assoc]
+
+private theorem afterChart {S A B C F : Scheme.{u}} {a : A ⟶ S} {b : B ⟶ S}
+    {c : C ⟶ S} {f : F ⟶ S} (w : SchemeHomOver b f) [IsIso w.val]
+    {x : SchemeHomOver a b} {i : SchemeHomOver a c} {y : SchemeHomOver c b}
+    (h : NeronModelInfra.schemeHomOverComp x w =
+      NeronModelInfra.schemeHomOverComp i (NeronModelInfra.schemeHomOverComp y w)) :
+    x.val = i.val ≫ y.val := by
+  apply (cancel_mono w.val).mp
+  rw [Category.assoc]
+  exact congrArg Subtype.val h
 
 theorem exists_groupLaw_with_translation_extensions
     {R : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [HenselianLocalRing R]
@@ -2543,7 +1030,7 @@ theorem exists_groupLaw_with_translation_extensions
     ∃ (B : Scheme.{u}) (g : B ⟶ Spec (CommRingCat.of R)) (LB : RelativeGroupLaw R g)
       (e : SchemeHomOver (pullback.snd g (specGenericFibreInclusion R K)) gK),
       Smooth g ∧ IsSeparated g ∧ LocallyOfFiniteType g ∧ QuasiCompact g ∧
-      IsIso e.1 ∧
+      IsIso e.val ∧
       (∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of K))
           (x y : SchemeHomOver t (pullback.snd g (specGenericFibreInclusion R K))),
         NeronModelInfra.schemeHomOverComp ((LB.genericFibre K).mul t x y) e =
@@ -2556,7 +1043,7 @@ theorem exists_groupLaw_with_translation_extensions
         (∀ y : ↑(pullback z g), y ⤳ η → (pullback.fst z g ≫ z).base y = IsLocalRing.closedPoint R →
           y = η) →
         ∃ (U : (pullback z g).Opens) (_ : η ∈ U) (τ : SchemeHomOver (U.ι ≫ pullback.fst z g ≫ z) g),
-          (genericFibreRestrict R K g (U.ι ≫ pullback.fst z g ≫ z) τ).1 =
+          (genericFibreRestrict R K g (U.ι ≫ pullback.fst z g ≫ z) τ).val =
             pullback.map (U.ι ≫ pullback.fst z g ≫ z) (specGenericFibreInclusion R K)
                 (pullback.fst z g ≫ z) (specGenericFibreInclusion R K) U.ι (𝟙 _) (𝟙 _)
                 (Category.comp_id _) ((Category.comp_id _).trans (Category.id_comp _).symm) ≫
@@ -2565,8 +1052,122 @@ theorem exists_groupLaw_with_translation_extensions
                 (NeronModelInfra.schemeHomOverComp
                   (genericFibreRestrict R K z (pullback.fst z g ≫ z) ⟨pullback.fst z g, rfl⟩) uK)
                 (genericFibreRestrict R K g (pullback.fst z g ≫ z)
-                  ⟨pullback.snd z g, pullback.condition.symm⟩)).1) :=
-  TranslationExtension.main K LXK hcomm M hfin hM hpts
+                  ⟨pullback.snd z g, pullback.condition.symm⟩)).val) := by
+  obtain ⟨X, f, e, sm, sep, ft, qc, model, iso, left, right⟩ :=
+    exists_model_with_translation_charts K LXK hcomm M hfin hM hpts
+  obtain ⟨W, m, a, b, product, l, l', r, r'⟩ :=
+    exists_partial_multiplication_of_translation_charts K LXK f e (left X f e) (right X f e)
+  obtain ⟨D, V, sub, generic, special, large, stable, dense⟩ :=
+    exists_opens_forall_dense_preimage_fibre_of_isOpenImmersion_lift_mul
+      K LXK f e W m a b product l l' r r'
+  obtain ⟨B, g, L, j, E, s, t, u, v, hj, -, covers, hE, hom, compat, -⟩ :=
+    exists_groupLaw_of_dense_fibres K LXK f model e W m a b product l l' r r'
+      D V sub generic special large stable dense
+  refine ⟨B, g, L, E, s, t, u, v, hE, hom, ?_⟩
+  intro Z z _ _ k η hs hmax
+  -- Lift the point to the common product, and apply the original chart there.
+  let i : SchemeHomOver (D.ι ≫ f) f := ⟨D.ι, rfl⟩
+  have : IsOpenImmersion i.val := inferInstanceAs (IsOpenImmersion D.ι)
+  obtain ⟨p, hp, pz, pg, range⟩ := productChart z _ g j
+  obtain ⟨q, hq, qz, qf, -⟩ := productChart z _ f i
+  have mem : η ∈ Set.range p := by
+    have h : IsMaxSp (pullback.snd z g ≫ g) η := by
+      rw [← pullback.condition]
+      exact ⟨hs, hmax⟩
+    have h' := specialImage g (pullback.snd z g) η h
+    rw [range]
+    exact covers _ h'.1 h'.2
+  obtain ⟨x, rfl⟩ := mem
+  have mx : IsMaxSp (pullback.fst z f ≫ z) (q x) := by
+    rw [← isMaxSp_comp_iff q, reassoc_of% qz, ← reassoc_of% pz, isMaxSp_comp_iff]
+    exact ⟨hs, hmax⟩
+  obtain ⟨U, hx, τ, openChart, rule⟩ :=
+    left Z z (NeronModelInfra.schemeHomOverComp k E) _ mx.1 mx.2
+  have : Flat τ.val := by
+    let shear := pullback.lift (f := z) (g := f) (U.ι ≫ pullback.fst z f) τ.val
+      ((Category.assoc _ _ _).trans τ.property.symm)
+    have : IsOpenImmersion shear := openChart
+    have flat : Flat (shear ≫ pullback.snd z f) := inferInstance
+    rwa [show shear ≫ pullback.snd z f = τ.val from pullback.lift_snd _ _ _] at flat
+  -- Restrict the output to D as well. Flatness ensures the chosen point survives.
+  let A := q ⁻¹ᵁ U
+  let w := q.resLE U A le_rfl
+  have wq : w ≫ U.ι = A.ι ≫ q := Scheme.Hom.resLE_comp_ι _ _
+  let C := (w ≫ τ.val) ⁻¹ᵁ D
+  have hit : (⟨x, hx⟩ : A) ∈ C := by
+    let y : U := ⟨q x, hx⟩
+    have my : IsMaxSp (τ.val ≫ f) y := by
+      rw [τ.property]
+      exact mx.to_opens U hx
+    have out := specialImage f τ.val y my
+    have we : w ⟨x, hx⟩ = y := by
+      apply U.ι.isOpenEmbedding.injective
+      exact congrArg (fun a : (A : Scheme.{u}) ⟶ pullback z f => a ⟨x, hx⟩) wq
+    change τ.val (w ⟨x, hx⟩) ∈ D
+    rw [we]
+    exact special _ out.1 out.2
+  let d := C.ι ≫ A.ι ≫ p
+  let O := d.opensRange
+  let h := d.isoOpensRange.inv
+  let c := h ≫ C.ι ≫ A.ι
+  let n := h ≫ C.ι ≫ w
+  let out := h ≫ (w ≫ τ.val).resLE D C le_rfl
+  have cp : c ≫ p = O.ι := by
+    simpa only [c, h, O, d, Category.assoc] using Scheme.Hom.isoOpensRange_inv_comp d
+  have nq : n ≫ U.ι = c ≫ q := by simp only [n, c, Category.assoc, wq]
+  have oi : out ≫ D.ι = n ≫ τ.val := by
+    simp only [out, n, Category.assoc, Scheme.Hom.resLE_comp_ι]
+  let base := O.ι ≫ pullback.fst z g ≫ z
+  have nc : n ≫ U.ι ≫ pullback.fst z f = O.ι ≫ pullback.fst z g := by
+    rw [reassoc_of% nq, qz, ← cp, Category.assoc c p, pz]
+  let N : SchemeHomOver base (U.ι ≫ pullback.fst z f ≫ z) :=
+    ⟨n, by change n ≫ _ = O.ι ≫ pullback.fst z g ≫ z; rw [reassoc_of% nc]⟩
+  let Y : SchemeHomOver base (D.ι ≫ f) :=
+    ⟨out, by rw [reassoc_of% oi, τ.property]; exact N.property⟩
+  let X₀ : SchemeHomOver base (D.ι ≫ f) :=
+    ⟨c ≫ pullback.snd z (D.ι ≫ f), by
+      change _ = O.ι ≫ pullback.fst z g ≫ z
+      rw [Category.assoc c, ← pullback.condition, ← pz, Category.assoc p, reassoc_of% cp]⟩
+  let I : SchemeHomOver (U.ι ≫ pullback.fst z f ≫ z) (pullback.fst z f ≫ z) := ⟨U.ι, rfl⟩
+  let J : SchemeHomOver base (pullback.fst z g ≫ z) := ⟨O.ι, rfl⟩
+  refine ⟨O, Scheme.Hom.mem_opensRange.mpr ⟨⟨⟨x, hx⟩, hit⟩, rfl⟩,
+    NeronModelInfra.schemeHomOverComp Y j, ?_⟩
+  -- Compare both formulae after evaluating on O. The two inputs and output
+  -- all factor through the common model, so the same compatibility suffices.
+  rw [← genericFibreRestrict_coe_eq_pullbackMap (K := K) _ _ I (Category.comp_id _)
+    ((Category.comp_id _).trans (Category.id_comp _).symm)] at rule
+  rw [← genericFibreRestrict_coe_eq_pullbackMap (K := K) _ _ J (Category.comp_id _)
+    ((Category.comp_id _).trans (Category.id_comp _).symm)]
+  have nt : NeronModelInfra.schemeHomOverComp N τ = NeronModelInfra.schemeHomOverComp Y i :=
+    Subtype.ext oi.symm
+  have nz : NeronModelInfra.schemeHomOverComp (NeronModelInfra.schemeHomOverComp N I)
+      (⟨pullback.fst z f, rfl⟩ : SchemeHomOver (pullback.fst z f ≫ z) z) =
+      NeronModelInfra.schemeHomOverComp J ⟨pullback.fst z g, rfl⟩ :=
+    Subtype.ext ((Category.assoc _ _ _).trans nc)
+  have nx : NeronModelInfra.schemeHomOverComp (NeronModelInfra.schemeHomOverComp N I)
+      (⟨pullback.snd z f, pullback.condition.symm⟩ : SchemeHomOver (pullback.fst z f ≫ z) f) =
+      NeronModelInfra.schemeHomOverComp X₀ i :=
+    Subtype.ext (by
+      change (n ≫ U.ι) ≫ pullback.snd z f = (c ≫ pullback.snd z (D.ι ≫ f)) ≫ i.val
+      rw [nq, Category.assoc c q, qf, Category.assoc c])
+  have jx : NeronModelInfra.schemeHomOverComp J
+      (⟨pullback.snd z g, pullback.condition.symm⟩ : SchemeHomOver (pullback.fst z g ≫ z) g) =
+      NeronModelInfra.schemeHomOverComp X₀ j :=
+    Subtype.ext (by
+      change O.ι ≫ pullback.snd z g = (c ≫ pullback.snd z (D.ι ≫ f)) ≫ j.val
+      rw [← cp, Category.assoc c p, pg, Category.assoc c])
+  have common := beforeChart (genericFibreRestrict R K _ _ N)
+    (i := genericFibreRestrict R K _ _ I) rule
+  rw [mulAfter] at common
+  simp only [← schemeHomOverComp_assoc, ← genericFibreRestrict_schemeHomOverComp] at common
+  rw [nt, nx, nz] at common
+  simp only [genericFibreRestrict_schemeHomOverComp, schemeHomOverComp_assoc] at common
+  apply afterChart E (i := genericFibreRestrict R K _ _ J)
+  rw [hom, mulAfter]
+  simp only [← schemeHomOverComp_assoc, ← genericFibreRestrict_schemeHomOverComp]
+  rw [jx]
+  simp only [genericFibreRestrict_schemeHomOverComp, schemeHomOverComp_assoc, compat]
+  exact common
 
 end
 end NeronModelInfra

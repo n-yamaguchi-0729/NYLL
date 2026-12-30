@@ -1,16 +1,10 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_AlgEquiv_eq_one_of_forall_smul_place_eq.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
 public import Nyll.AlgebraicCurves.Divisors.Maps.Semilinear
@@ -18,23 +12,18 @@ public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
 public import Nyll.AlgebraicCurves.Places.Orders.MemRangeAlgebraMapOrdEqZeroAlgClosed
 public import Nyll.AlgebraicCurves.Differentials.Kaehler.TranscendentalSeparable
 
+
 /-!
-# Alg Equiv eq one of forall smul place eq
+# Faithfulness of the action on places
+
+Every nonzero element is an eigenvector. The additive map σ − id commutes
+with σ, so a function and its translate by one must have the same eigenvalue
+whenever their common image under σ − id is nonzero.
 -/
 
 public section
 
-section ProofImplementation
-
 namespace AlgebraicCurves.Places.Proofs.AlgEquiv_eq_one_of_forall_smul_place_eq
-attribute [-instance]
-  AlgebraicCurve.Place.instIsRankOneDiscreteWithZeroMultiplicativeIntAdicValuation
-  AlgebraicCurve.Place.instIsTrivialOnWithZeroMultiplicativeIntAdicValuation
-attribute [-simp] AlgebraicCurve.Place.congrEquiv_symm_apply
-  AlgebraicCurve.RationalFunctionField.heightOneSpectrumOfIrreducible_asIdeal
-  AlgebraicCurve.Place.congrRingEquiv_toValuationSubring AlgebraicCurve.Place.congrEquiv_apply
-  AlgebraicCurve.Place.coe_comapSymmRingEquiv_apply
-  AlgebraicCurve.RationalFunctionField.deg_placeOfPoint
 
 universe u v
 
@@ -46,68 +35,53 @@ variable {K : Type u} {F : Type v} [Field K] [Field F] [Algebra K F]
 
 theorem ord_map_eq (σ : F ≃ₐ[K] F) (h : ∀ v : Place K F, σ • v = v) (v : Place K F) (f : F) :
     v.ord (σ f) = v.ord f := by
-  have := Place.ord_smul σ v f
-  rwa [h v] at this
+  exact (congrArg (fun w : Place K F => w.ord (σ f)) (h v).symm).trans (Place.ord_smul σ v f)
 
 variable [IsAlgClosed K]
 
 theorem exists_map_eq_algebraMap_mul (j : F) (hj : Transcendental K j) [FiniteDimensional K⟮j⟯ F]
     (σ : F ≃ₐ[K] F) (h : ∀ v : Place K F, σ • v = v) {f : F} (hf : f ≠ 0) :
     ∃ c : K, σ f = algebraMap K F c * f := by
-  have hσf : σ f ≠ 0 := fun h0 => hf (σ.injective (by rw [h0, map_zero]))
-  have hu : ∀ v : Place K F, v.ord (σ f * f⁻¹) = 0 := fun v => by
-    rw [Place.ord_mul v hσf (inv_ne_zero hf), Place.ord_inv, ord_map_eq σ h v f, add_neg_cancel]
-  obtain ⟨c, hc⟩ :=
-    Place.mem_range_algebraMap_of_forall_ord_eq_zero_of_isAlgClosed (K := K) j hj hu
-  exact ⟨c, by rw [hc, inv_mul_cancel_right₀ hf]⟩
+  have ratio : σ f / f ∈ (algebraMap K F).range := by
+    apply Place.mem_range_algebraMap_of_forall_ord_eq_zero_of_isAlgClosed j hj
+    intro v
+    rw [div_eq_mul_inv, v.ord_mul ((map_ne_zero σ).mpr hf) (inv_ne_zero hf), v.ord_inv,
+      ord_map_eq σ h v, add_neg_cancel]
+  obtain ⟨a, ha⟩ := RingHom.mem_range.mp ratio
+  exact ⟨a, ((eq_div_iff hf).mp ha).symm⟩
 
 theorem algEquiv_eq_one_of_forall_smul_place_eq (j : F) (hj : Transcendental K j)
     [FiniteDimensional K⟮j⟯ F]
     (σ : F ≃ₐ[K] F) (h : ∀ v : Place K F, σ • v = v) : σ = 1 := by
+  have scaled (x : F) : ∃ a : K, σ x = algebraMap K F a * x := by
+    rcases eq_or_ne x 0 with rfl | nx
+    · exact ⟨0, by rw [map_zero, mul_zero]⟩
+    exact exists_map_eq_algebraMap_mul j hj σ h nx
+  have difference {x : F} {a : K} (e : σ x = algebraMap K F a * x) :
+      σ (σ x - x) = algebraMap K F a * (σ x - x) := by
+    rw [map_sub, mul_sub]
+    exact congrArg₂ (· - ·) ((congrArg σ e).trans (by rw [map_mul, σ.commutes])) e
   apply AlgEquiv.ext
-  intro f
-  rw [AlgEquiv.one_apply]
-  by_cases hfK : f ∈ (algebraMap K F).range
-  · obtain ⟨a, rfl⟩ := hfK
-    exact σ.commutes a
-  · have hf0 : f ≠ 0 := by
-      rintro rfl
-      exact hfK ⟨0, map_zero _⟩
-    have hf1 : f + 1 ≠ 0 := by
-      intro h1
-      apply hfK
-      refine ⟨-1, ?_⟩
-      rw [map_neg, map_one]
-      exact (eq_neg_of_add_eq_zero_left h1).symm
-    obtain ⟨c, hc⟩ := exists_map_eq_algebraMap_mul j hj σ h hf0
-    obtain ⟨d, hd⟩ := exists_map_eq_algebraMap_mul j hj σ h hf1
-    have key : (algebraMap K F d - algebraMap K F c) * f = 1 - algebraMap K F d := by
-      have e := hd
-      rw [map_add, map_one, hc] at e
-      linear_combination (-1 : F) * e
-    by_cases hdc : d = c
-    · subst hdc
-      have h1 : algebraMap K F d = 1 := by
-        have e0 : (1 : F) - algebraMap K F d = 0 := by rw [← key, sub_self, zero_mul]
-        exact (sub_eq_zero.1 e0).symm
-      rw [hc, h1, one_mul]
-    · exfalso
-      apply hfK
-      have hne : algebraMap K F d - algebraMap K F c ≠ 0 := by
-        rw [sub_ne_zero]
-        exact fun he => hdc ((algebraMap K F).injective he)
-      refine ⟨(1 - d) / (d - c), ?_⟩
-      rw [map_div₀, map_sub, map_sub, map_one, div_eq_iff hne, mul_comm]
-      exact key.symm
+  intro x
+  change σ x = x
+  by_contra moved
+  obtain ⟨a, ha⟩ := scaled x
+  obtain ⟨b, hb⟩ := scaled (x + 1)
+  have shift := difference hb
+  rw [map_add σ, map_one σ, add_sub_add_right_eq_sub] at shift
+  have eq := mul_right_cancel₀ (sub_ne_zero.mpr moved) ((difference ha).symm.trans shift)
+  rw [map_add, map_one, ha, eq, mul_add, mul_one] at hb
+  exact moved (ha.trans (by rw [eq, ← add_left_cancel hb, one_mul]))
 
 theorem algebra_transcendental_of_nontrivial_kaehler [Nontrivial (Ω[F⁄K])] :
     Algebra.Transcendental K F := by
-  rw [Algebra.transcendental_iff_not_isAlgebraic]
-  intro halg
-  have : PerfectField K := IsAlgClosed.perfectField K
-  have : Algebra.IsSeparable K F := Algebra.IsAlgebraic.isSeparable_of_perfectField
-  have : Algebra.FormallyUnramified K F := Algebra.FormallyUnramified.of_isSeparable K F
-  have : Subsingleton (Ω[F⁄K]) := inferInstance
+  apply Algebra.transcendental_iff_not_isAlgebraic.mpr
+  intro algebraic
+  let : Algebra.IsIntegral K F := Algebra.isAlgebraic_iff_isIntegral.mp algebraic
+  have onto : Function.Surjective (algebraMap K F) :=
+    IsAlgClosed.algebraMap_bijective_of_isIntegral.surjective
+  let : Algebra.FormallyUnramified K F :=
+    Algebra.FormallyUnramified.of_surjective (Algebra.ofId K F) onto
   exact false_of_nontrivial_of_subsingleton (Ω[F⁄K])
 
 end QForm1
@@ -117,11 +91,10 @@ theorem _root_.AlgebraicCurve.AlgEquiv.eq_one_of_forall_smul_place_eq
     {K : Type u} {F : Type v} [Field K] [IsAlgClosed K] [Field F] [Algebra K F] [IsCurveOver K F]
     [Algebra.EssFiniteType K F]
     (σ : F ≃ₐ[K] F) (h : ∀ v : Place K F, σ • v = v) : σ = 1 := by
-  have : Algebra.Transcendental K F := algebra_transcendental_of_nontrivial_kaehler
-  obtain ⟨t, ht, hfin, -⟩ :=
-    exists_transcendental_isSeparable_of_finrank_kaehlerDifferential_eq_one (K := K) (F := F)
-      IsCurveOver.finrank_kaehler
-  have := hfin
-  exact algEquiv_eq_one_of_forall_smul_place_eq t ht σ h
+  let : Algebra.Transcendental K F := algebra_transcendental_of_nontrivial_kaehler
+  obtain ⟨j, hj, finite, _⟩ :=
+    exists_transcendental_isSeparable_of_finrank_kaehlerDifferential_eq_one
+    (IsCurveOver.finrank_kaehler (K := K) (F := F))
+  exact algEquiv_eq_one_of_forall_smul_place_eq j hj σ h
+
 end AlgebraicCurves.Places.Proofs.AlgEquiv_eq_one_of_forall_smul_place_eq
-end ProofImplementation

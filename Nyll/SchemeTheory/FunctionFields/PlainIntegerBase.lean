@@ -29,20 +29,12 @@ noncomputable def specZGenericResidueFieldEquivQ :
   let x : PrimeSpectrum ℤ := genericPoint X
   let e : X.residueField x ≃+* x.asIdeal.ResidueField :=
     (Scheme.Spec.residueFieldIso (CommRingCat.of ℤ) x).commRingCatIsoToRingEquiv
-  let : Algebra ℤ (X.residueField x) :=
-    (e.symm.toRingHom.comp (algebraMap ℤ x.asIdeal.ResidueField)).toAlgebra
-  let eAlg : X.residueField x ≃ₐ[ℤ] x.asIdeal.ResidueField :=
-    AlgEquiv.ofRingEquiv (f := e) (by
-      intro z
-      rw [RingHom.algebraMap_toAlgebra]
-      exact e.apply_symm_apply _)
   have hx : x = (⊥ : PrimeSpectrum ℤ) := genericPoint_eq_bot_of_affine (CommRingCat.of ℤ)
   let : IsFractionRing ℤ x.asIdeal.ResidueField := by
     rw [hx]
     change IsFractionRing ℤ ((⊥ : Ideal ℤ).ResidueField)
     infer_instance
-  let : IsFractionRing ℤ (X.residueField x) := IsFractionRing.of_algEquiv eAlg.symm
-  exact IsFractionRing.ringEquivOfRingEquiv
-    (K := X.residueField x) (L := ℚ) (RingEquiv.refl ℤ)
+  exact e.trans (IsFractionRing.ringEquivOfRingEquiv
+    (K := x.asIdeal.ResidueField) (L := ℚ) (RingEquiv.refl ℤ))
 
 end AlgebraicGeometry

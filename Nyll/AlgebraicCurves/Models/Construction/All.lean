@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -14,6 +14,7 @@ public import Nyll.AlgebraicCurves.Models.Construction.FiniteHomProjProper
 public import Nyll.AlgebraicCurves.Models.Construction.GeometricallyIntegralOfConstants
 public import Nyll.AlgebraicCurves.Models.Construction.FullConstantStructure
 public import Nyll.AlgebraicCurves.Models.Construction.LiteralArithmeticCurveModel
+public import Nyll.AlgebraicCurves.Models.Construction.NormalCurve
 public import Nyll.AlgebraicCurves.Models.Construction.OfSmoothProperCurve
 public import Nyll.AlgebraicCurves.Models.Construction.Smoothness
 public import Nyll.AlgebraicCurves.Models.Construction.Transport
@@ -36,3 +37,4 @@ public import Nyll.AlgebraicCurves.Models.Construction.WeierstrassGenus
 public import Nyll.AlgebraicCurves.Models.Construction.WeierstrassHorizontalPole
 public import Nyll.AlgebraicCurves.Models.Construction.WeierstrassQuadraticSplitting
 public import Nyll.AlgebraicCurves.Models.Construction.WeierstrassRationalBoundaryCompactification
+public import Nyll.AlgebraicCurves.Models.Construction.SmoothCurveThroughClosedPoints

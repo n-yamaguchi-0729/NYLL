@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.Modules.Sections.AffineEpi
+public import StacksFrontier.AlgebraicGeometry.QuasicoherentBasicOpen.LocalSections
 public import Nyll.SchemeTheory.Modules.Sections.FreeHomSections
 public import Nyll.SchemeTheory.Modules.Sections.InverseLimit
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
@@ -117,7 +117,7 @@ theorem freeHomTopSectionsEquiv_app_linearCombination (c : J →₀ Γ(X, U)) :
       φ.app U ((SheafOfModules.freeSection (R := X.ringCatSheaf) j).val (op U)) =
         M.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op (s j) := by
     have h := SheafOfModules.sectionsMap_freeHomEquiv_symm_freeSection
-      (fun i : J => (sectionsTopEquiv M).symm (s i)) j
+      (fun i : J => sectionsTopEquiv M (s i)) j
     exact congrArg (fun z : M.sections => z.val (op U)) h
   let l : (J →₀ Γ(X, U)) →ₗ[Γ(X, U)] Γ(M, U) :=
     φU.hom.comp (finiteFreeSectionsEquiv J U).toLinearMap
@@ -141,7 +141,7 @@ theorem linearCombination_restriction_surjective_of_epi [M.IsQuasicoherent]
   let φ : (show X.Modules from SheafOfModules.free J) ⟶ M :=
     (freeHomTopSectionsEquiv M J).symm s
   have hφ : Function.Surjective (φ.app U) :=
-    Hom.app_surjective_of_epi_of_isAffineOpen φ U hU
+    AlgebraicGeometry.surjective_app_of_epi_of_isAffineOpen φ hU
   intro y
   obtain ⟨x, hx⟩ := hφ y
   let e := finiteFreeSectionsEquiv J U

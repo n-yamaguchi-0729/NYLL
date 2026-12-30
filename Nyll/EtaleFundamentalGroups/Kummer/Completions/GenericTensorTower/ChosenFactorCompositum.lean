@@ -244,20 +244,10 @@ noncomputable def
     integralClosureLocalizationFractionRingAlgEquiv
       (B := B) (K := F') (M := M) p
   let eA : P ≃ₐ[A] M :=
-    { toRingEquiv := eDM.toRingEquiv
-      commutes' := by
-        intro z
-        change eDM
-            (algebraMap D P
-              (algebraMap B D (algebraMap A B z))) =
-          algebraMap A M z
-        rw [eDM.commutes]
-        calc
-          algebraMap D M (algebraMap B D (algebraMap A B z)) =
-              algebraMap B M (algebraMap A B z) :=
-            (IsScalarTower.algebraMap_apply B D M _).symm
-          _ = algebraMap A M z :=
-            (IsScalarTower.algebraMap_apply A B M z).symm }
+    AlgEquiv.ofCommutes eDM.toRingEquiv fun z ↦ by
+      change eDM (algebraMap D P (algebraMap B D (algebraMap A B z))) = algebraMap A M z
+      rw [eDM.commutes, ← IsScalarTower.algebraMap_apply B D M,
+        ← IsScalarTower.algebraMap_apply A B M]
   let f : M₀ →ₐ[A] M :=
     genericTensorTowerIntermediateComponentAlgHomRestrictBase
       (A := A) (K := K) (F := F) (F' := F') (L := L) m

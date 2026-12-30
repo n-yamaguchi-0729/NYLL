@@ -6,27 +6,23 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkTensorLocal
+public import StacksFrontier.RingTheory.Etale.IndEtaleFibres
+import StacksFrontier.RingTheory.FormalFibres.HenselizationShared
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkGenericIntegral
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.LocalProperties.Reduced
 public import Mathlib.RingTheory.Nilpotent.GeometricallyReduced
 public import Mathlib.RingTheory.KrullDimension.Zero
 public import Mathlib.RingTheory.Ideal.GoingUp
+import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
 
 /-!
 # Actual geometric fibers of the pointed étale stalk
 
-The existing local comparison after a strictly henselian base change
-identifies each local ring of a geometric fiber with its algebraically
-closed coefficient field, proving reducedness. The already proved
-integrality of every field fiber supplies zero-dimensionality.
-These statements concern every original base prime, not only the
-closed-point residue field of the henselization.
-
-This supplies geometric reducedness of the actual henselization map.
-It does not assert regularity or an approximation property of its
-completion map.
+The Stacks filtered-colimit theorems give reducedness and dimension
+zero over any field.
+This also shows that every point over the closed point after local base
+change is closed, by the order correspondence for primes in a fiber.
 -/
 
 @[expose] public section
@@ -40,48 +36,17 @@ namespace EtaleFundamentalGroups.StrictHenselian
 
 universe u
 
-private theorem fieldResidue_isAlgClosed
-    (K : Type u) [Field K] [IsAlgClosed K] :
-    IsAlgClosed (IsLocalRing.ResidueField K) :=
-  IsAlgClosed.of_ringEquiv K (IsLocalRing.ResidueField K)
-    (RingEquiv.ofBijective (IsLocalRing.residue K)
-      ⟨RingHom.injective _, IsLocalRing.residue_surjective⟩)
-
-/-- Every localization of an actual geometric fiber is its original
-algebraically closed coefficient field, hence the geometric fiber is reduced. -/
-theorem geometricStalk_tensor_isReduced_of_isAlgClosed
-    {R Ω K : Type u} [CommRing R] [Field Ω] [Field K]
-    [Algebra R K] [IsAlgClosed K] (φ : R →+* Ω) :
+/-- The actual tensor product has the filtered étale presentation used
+in the Stacks fiber theorems. -/
+theorem geometricStalk_tensor_filteredColimitEtale
+    {R Ω : Type u} [CommRing R] [Field Ω]
+    (φ : R →+* Ω) (T : Type u) [CommRing T] [Algebra R T] :
     let H := geometricStalk (Spec.map (CommRingCat.ofHom φ))
     let : Algebra R H := (geometricStalkStructureMap φ).toAlgebra
-    IsReduced (K ⊗[R] H) := by
+    IsFilteredColimitEtale.{u, u, u, u} T (T ⊗[R] H) := by
   intro H actualStructureAlgebra
-  have : IsAlgClosed (IsLocalRing.ResidueField K) := fieldResidue_isAlgClosed K
-  apply isReduced_ofLocalizationMaximal (K ⊗[R] H)
-  intro q hq
-  have : q.IsPrime := hq.isPrime
-  have : q.LiesOver (IsLocalRing.maximalIdeal K) := by
-    rw [IsLocalRing.maximalIdeal_eq_bot]
-    infer_instance
-  let e : K ≃+* Localization.AtPrime q :=
-    RingEquiv.ofBijective (algebraMap K (Localization.AtPrime q))
-      (geometricStalk_tensor_localizationAtPrime_bijective φ q)
-  exact isReduced_of_injective e.symm e.symm.injective
-
-/-- The existing integrality theorem makes every prime in any actual
-field fiber maximal; algebraic closedness of the field is unnecessary. -/
-theorem geometricStalk_tensor_krullDimLE_zero
-    {R Ω K : Type u} [CommRing R] [Field Ω] [Field K]
-    [Algebra R K] (φ : R →+* Ω) :
-    let H := geometricStalk (Spec.map (CommRingCat.ofHom φ))
-    let : Algebra R H := (geometricStalkStructureMap φ).toAlgebra
-    Ring.KrullDimLE 0 (K ⊗[R] H) := by
-  intro H actualStructureAlgebra
-  have : Algebra.IsIntegral K (K ⊗[R] H) := geometricStalk_tensor_isIntegral φ K
-  apply Ring.KrullDimLE.mk₀
-  intro q hq
-  exact Ideal.isMaximal_of_isIntegral_of_isMaximal_under q
-    (Ideal.isMaximal_of_isPrime (q.under K))
+  exact Stacks.Henselization.Shared.isFilteredColimitEtale_of_ind T _
+    (geometricStalk_tensor_ind_etale φ T)
 
 /-- The original structure map to the actual geometric stalk has reduced
 geometric fibers at every original base prime. -/
@@ -93,7 +58,38 @@ theorem geometricStalkStructureMap_isGeometricallyReduced
   intro H actualStructureAlgebra
   constructor
   intro p hp
-  exact geometricStalk_tensor_isReduced_of_isAlgClosed
-    (K := AlgebraicClosure p.ResidueField) φ
+  exact (geometricStalk_tensor_filteredColimitEtale φ (AlgebraicClosure p.ResidueField)).isReduced
+
+/-- Every point of the closed fiber of a base-changed actual geometric
+stalk over a local ring is a closed point. -/
+theorem geometricStalk_tensor_isMaximal_of_liesOver
+    {R Ω T : Type u} [CommRing R] [Field Ω] [CommRing T] [Algebra R T]
+    [IsLocalRing T]
+    (φ : R →+* Ω) :
+    let H := geometricStalk (Spec.map (CommRingCat.ofHom φ))
+    let : Algebra R H := (geometricStalkStructureMap φ).toAlgebra
+    ∀ (q : Ideal (T ⊗[R] H)) [q.IsPrime]
+      [q.LiesOver (IsLocalRing.maximalIdeal T)], q.IsMaximal := by
+  intro H hH q hq hqover
+  let B := T ⊗[R] H
+  obtain ⟨M, hM, hqM⟩ := Ideal.exists_le_maximal q hq.ne_top
+  have : M.IsMaximal := hM
+  have : M.LiesOver (IsLocalRing.maximalIdeal T) := by
+    constructor
+    apply (IsLocalRing.maximalIdeal.isMaximal T).eq_of_le
+      (Ideal.comap_isPrime M (algebraMap T B)).ne_top
+    rw [q.over_def (IsLocalRing.maximalIdeal T)]
+    exact Ideal.comap_mono hqM
+  let p := IsLocalRing.maximalIdeal T
+  have : Ring.KrullDimLE 0 (p.Fiber B) :=
+    ((geometricStalk_tensor_filteredColimitEtale φ T).baseChange p.ResidueField).krullDimLE_zero
+  let e := PrimeSpectrum.primesOverOrderIsoFiber T B p
+  let x : p.primesOver B := ⟨q, hq, hqover⟩
+  let y : p.primesOver B := ⟨M, hM.isPrime, inferInstance⟩
+  have hx : (e x).asIdeal.IsMaximal := (e x).isPrime.isMaximal'
+  have hle : e x ≤ e y := e.monotone (show x ≤ y from hqM)
+  have hxy : e x = e y := PrimeSpectrum.ext (hx.eq_of_le (e y).isPrime.ne_top hle)
+  have heq : q = M := congrArg Subtype.val (e.injective hxy)
+  exact heq.symm ▸ hM
 
 end EtaleFundamentalGroups.StrictHenselian

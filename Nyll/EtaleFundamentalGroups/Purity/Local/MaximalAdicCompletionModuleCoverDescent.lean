@@ -10,6 +10,9 @@ public import Nyll.EtaleFundamentalGroups.Purity.Local.MaximalAdicCompletionModu
 public import Mathlib.Algebra.Category.ModuleCat.Descent
 public import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumCover
+import StacksFrontier.RingTheory.Flat.Pi
+import StacksFrontier.RingTheory.Flat.Prod
+import Nyll.SchemeTheory.RingTheory.AdicCompletion.FaithfullyFlat
 
 /-!
 # Faithfully flat descent for the maximal-adic module cover
@@ -108,8 +111,8 @@ variable [IsNoetherianRing R]
 
 /-- The completion/principal product is flat over the original local ring. -/
 theorem maximalAdicModuleCover_flat :
-    Module.Flat R (MaximalAdicModuleCover R) := by
-  infer_instance
+    Module.Flat R (MaximalAdicModuleCover R) :=
+  Module.Flat.prod_iff.mpr ⟨inferInstance, Module.Flat.pi (MaximalAdicModuleCoverLocalization R)⟩
 
 /-- The completion/principal product is faithfully flat over the original
 local ring.  Faithfulness is detected by the completion factor. -/
@@ -120,7 +123,7 @@ theorem maximalAdicModuleCover_faithfullyFlat :
   intro N _ _ hN
   let : Nontrivial N := hN
   let : Module.FaithfullyFlat R (MaximalAdicModuleCoverCompletion R) :=
-    maximalAdicCompletion_faithfullyFlat R
+    IsLocalRing.faithfullyFlat_adicCompletion_maximalIdeal R
   let : Nontrivial
       (TensorProduct R (MaximalAdicModuleCoverCompletion R) N) :=
     inferInstance
@@ -180,7 +183,7 @@ abbrev Sections :=
 def sectionsFork : Fork (D.left (R := R)) (D.right (R := R)) :=
   Fork.ofι (ModuleCat.ofHom D.Sections.subtype) <| by
     ext x
-    exact x.2
+    exact x.property
 
 /-- The explicit `Sections` fork has the universal property of an equalizer. -/
 def sectionsForkIsLimit : IsLimit (D.sectionsFork (R := R)) :=
@@ -285,27 +288,27 @@ def eqLocusCongr
     (hr : eB.toLinearMap.comp r = r'.comp eA.toLinearMap) :
     LinearMap.eqLocus l r ≃ₗ[R] LinearMap.eqLocus l' r' where
   toFun x := ⟨eA x, by
-    have hlx := (LinearMap.ext_iff.mp hl) x.1
-    have hrx := (LinearMap.ext_iff.mp hr) x.1
-    change eB (l x.1) = l' (eA x.1) at hlx
-    change eB (r x.1) = r' (eA x.1) at hrx
-    exact hlx.symm.trans ((congrArg eB x.2).trans hrx)⟩
+    have hlx := (LinearMap.ext_iff.mp hl) x.val
+    have hrx := (LinearMap.ext_iff.mp hr) x.val
+    change eB (l x.val) = l' (eA x.val) at hlx
+    change eB (r x.val) = r' (eA x.val) at hrx
+    exact hlx.symm.trans ((congrArg eB x.property).trans hrx)⟩
   invFun x := ⟨eA.symm x, by
     apply eB.injective
-    have hlx := (LinearMap.ext_iff.mp hl) (eA.symm x.1)
-    have hrx := (LinearMap.ext_iff.mp hr) (eA.symm x.1)
-    change eB (l (eA.symm x.1)) = l' (eA (eA.symm x.1)) at hlx
-    change eB (r (eA.symm x.1)) = r' (eA (eA.symm x.1)) at hrx
+    have hlx := (LinearMap.ext_iff.mp hl) (eA.symm x.val)
+    have hrx := (LinearMap.ext_iff.mp hr) (eA.symm x.val)
+    change eB (l (eA.symm x.val)) = l' (eA (eA.symm x.val)) at hlx
+    change eB (r (eA.symm x.val)) = r' (eA (eA.symm x.val)) at hrx
     calc
-      eB (l (eA.symm x.1)) = l' (eA (eA.symm x.1)) := hlx
-      _ = l' x.1 := by rw [eA.apply_symm_apply]
-      _ = r' x.1 := x.2
-      _ = r' (eA (eA.symm x.1)) := by rw [eA.apply_symm_apply]
-      _ = eB (r (eA.symm x.1)) := hrx.symm⟩
-  left_inv x := Subtype.ext (eA.symm_apply_apply x.1)
-  right_inv x := Subtype.ext (eA.apply_symm_apply x.1)
-  map_add' x y := Subtype.ext (map_add eA x.1 y.1)
-  map_smul' r x := Subtype.ext (map_smul eA r x.1)
+      eB (l (eA.symm x.val)) = l' (eA (eA.symm x.val)) := hlx
+      _ = l' x.val := by rw [eA.apply_symm_apply]
+      _ = r' x.val := x.property
+      _ = r' (eA (eA.symm x.val)) := by rw [eA.apply_symm_apply]
+      _ = eB (r (eA.symm x.val)) := hrx.symm⟩
+  left_inv x := Subtype.ext (eA.symm_apply_apply x.val)
+  right_inv x := Subtype.ext (eA.apply_symm_apply x.val)
+  map_add' x y := Subtype.ext (map_add eA x.val y.val)
+  map_smul' r x := Subtype.ext (map_smul eA r x.val)
 
 /-- Evidence that an abstract formal-gluing equalizer is the degree-zero
 diagram of a genuine descent coalgebra on the full completion/principal

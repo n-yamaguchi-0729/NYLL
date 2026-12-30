@@ -41,7 +41,7 @@ def principalOpenStalkIso {Y : TopCat.{u}} [Preorder Y] [Topology.IsUpperSet Y]
   have hterminal : IsTerminal (op W) := by
     exact IsTerminal.ofUniqueHom
       (fun V : (OpenNhds y)ᵒᵖ => (homOfLE (show W ≤ V.unop from
-        (Alexandrov.principalOpen_le_iff V.unop.1).mpr V.unop.2)).op)
+        (Alexandrov.principalOpen_le_iff V.unop.val).mpr V.unop.property)).op)
       (fun _ f => Subsingleton.elim f _)
   have hg : IsIso (TopCat.Presheaf.germ P (Alexandrov.principalOpen y) y
       (Alexandrov.self_mem_principalOpen y)) :=

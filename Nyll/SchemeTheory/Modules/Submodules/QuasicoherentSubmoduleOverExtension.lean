@@ -95,9 +95,10 @@ private def submoduleOverKernelIso
     ((extendQuasicoherentSubmoduleOver F V N).over V).toSheafOfModules ≅
       ((sheafOfModulesEquivalence X).functor.obj
         (kernel (submoduleExtensionMap V.ι F (submoduleOverInclusion F V N)))).over V :=
-  SheafOfModules.Submodule.overSheafIso (extendQuasicoherentSubmoduleOver F V N) V ≪≫
+  SheafOfModules.Submodule.overIso (extendQuasicoherentSubmoduleOver F V N) V ≪≫
     (SheafOfModules.overFunctor X.ringCatSheaf V).mapIso
-      (kernelSubmoduleIso (submoduleExtensionMap V.ι F (submoduleOverInclusion F V N)))
+      ((sheafOfModulesEquivalence X).functor.mapIso
+        (kernelSubmoduleIso (submoduleExtensionMap V.ι F (submoduleOverInclusion F V N))))
 
 private theorem submoduleOverKernelIso_hom_ι
     {X : Scheme.{u}} (F : X.Modules) (V : X.Opens) (N : (F.over V).Submodule) :
@@ -107,16 +108,18 @@ private theorem submoduleOverKernelIso_hom_ι
       ((extendQuasicoherentSubmoduleOver F V N).over V).ι := by
   let ψ := submoduleExtensionMap V.ι F (submoduleOverInclusion F V N)
   let T := SheafOfModules.overFunctor X.ringCatSheaf V
-  let κ := kernelSubmoduleIso ψ
+  let E := (sheafOfModulesEquivalence X).functor
+  let κ := E.mapIso (kernelSubmoduleIso ψ)
   let k := (sheafOfModulesEquivalence X).functor.map (kernel.ι ψ)
-  let o := SheafOfModules.Submodule.overSheafIso
+  let o := SheafOfModules.Submodule.overIso
     (extendQuasicoherentSubmoduleOver F V N) V
   have hk : T.map κ.hom ≫ T.map k = T.map (kernelSubmodule ψ).ι :=
     (T.map_comp κ.hom k).symm.trans
-      (congrArg T.map (kernelSubmoduleIso_hom_ι ψ))
+      (congrArg T.map ((E.map_comp (kernelSubmoduleIso ψ).hom (kernel.ι ψ)).symm.trans
+        (congrArg E.map (kernelSubmoduleIso_hom_ι ψ))))
   exact (Category.assoc o.hom (T.map κ.hom) (T.map k)).trans
     ((congrArg (fun t => o.hom ≫ t) hk).trans
-      (SheafOfModules.Submodule.overSheafIso_hom_ι
+      (SheafOfModules.Submodule.overIso_hom_ι
         (extendQuasicoherentSubmoduleOver F V N) V))
 
 private def submoduleOverExtensionSchemeIso
@@ -199,7 +202,8 @@ theorem isQuasicoherent_extendQuasicoherentSubmoduleOver
       (kernel (submoduleExtensionMap V.ι F
         (submoduleOverInclusion F V N)))).IsQuasicoherent := hK
   exact (SheafOfModules.isQuasicoherent X.ringCatSheaf).prop_of_iso
-    (kernelSubmoduleIso (submoduleExtensionMap V.ι F
-      (submoduleOverInclusion F V N))).symm hK'
+    ((sheafOfModulesEquivalence X).functor.mapIso
+      (kernelSubmoduleIso (submoduleExtensionMap V.ι F
+        (submoduleOverInclusion F V N)))).symm hK'
 
 end AlgebraicGeometry.Scheme.Modules

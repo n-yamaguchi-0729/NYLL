@@ -42,14 +42,14 @@ theorem exists_finiteStage_continuousH1Cup
     (χ ψ : ContinuousH1ZMod (p := p) (G := G)) :
     ∃ U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) G,
       ∃ χU ψU : ContinuousH1ZMod
-          (p := p) (G := G ⧸ (U.1 : Subgroup G)),
+          (p := p) (G := G ⧸ (U.val : Subgroup G)),
         continuousH1ZModRestriction (p := p)
             (OpenNormalSubgroupInClass.quotientProj U) χU = χ ∧
           continuousH1ZModRestriction (p := p)
             (OpenNormalSubgroupInClass.quotientProj U) ψU = ψ ∧
           (continuousCohomologyZModPMapLifted p
               (OpenNormalSubgroupInClass.quotientProj U) 2).hom
-              (continuousH1CupProductLifted (p := p) (G := G ⧸ (U.1 : Subgroup G)) χU ψU) =
+              (continuousH1CupProductLifted (p := p) (G := G ⧸ (U.val : Subgroup G)) χU ψU) =
             continuousH1CupProductLifted (p := p) (G := G) χ ψ := by
   let ρ : G → ZMod p × ZMod p :=
     fun g ↦ (χ (Additive.ofMul g), ψ (Additive.ofMul g))
@@ -58,11 +58,11 @@ theorem exists_finiteStage_continuousH1Cup
   obtain ⟨U, ρU, _hρU, hfac⟩ :=
     exists_openNormalSubgroupInClass_factor_continuousMap_finite
       (FiniteGroupClass.pGroup_formation p) hG ρ hρ
-  let Q := G ⧸ (U.1 : Subgroup G)
+  let Q := G ⧸ (U.val : Subgroup G)
   let q : G →ₜ* Q := OpenNormalSubgroupInClass.quotientProj U
   let _ : DiscreteTopology Q :=
     QuotientGroup.discreteTopology
-      (openNormalSubgroup_isOpen (G := G) U.1)
+      (openNormalSubgroup_isOpen (G := G) U.val)
   have hρU (g : G) : ρU (q g) = ρ g :=
     (congrFun hfac g).symm
   have hfst_one : (ρU 1).1 = 0 := by

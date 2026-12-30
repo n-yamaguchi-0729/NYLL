@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -66,7 +66,7 @@ cyclic subgroup of its chosen image in the full tame quotient. -/
   · intro z t heq
     exact tameInertia_injective A K Ω Q (congrArg Subtype.val heq)
   · intro z
-    have hz : z.1 ∈ f.toMonoidHom.range := (markedInertia_range A K Ω Q) ▸ z.2
+    have hz : z.val ∈ f.toMonoidHom.range := (markedInertia_range A K Ω Q) ▸ z.property
     obtain ⟨t, ht⟩ := hz
     exact ⟨t, Subtype.ext ht⟩
 
@@ -87,7 +87,7 @@ theorem cyclicCoordinates (n : ℕ) [NeZero n]
         Multiplicative.ofAdd 1 := by
   have hu : IsUnit (n : κ) := by
     apply isCoprime_zero_right.mp
-    simpa only [FiniteField.cast_card_eq_zero] using (hn.cast (R := κ))
+    simpa only [Nat.cast_card_eq_zero] using (hn.cast (R := κ))
   let m : InvertibleExponent κ := ⟨n, hu⟩
   have : IsAlgClosed F := normalizationAbsoluteResidue_isAlgClosed A K Ω Q
   let : Algebra κ F := normalizationResidueFieldAlgebra A Ω Q
@@ -100,7 +100,7 @@ theorem cyclicCoordinates (n : ℕ) [NeZero n]
     { toMonoidHom := projectionHom S m
       continuous_toFun := S.continuous_projection m }
   have hq : Function.Surjective q := primeToRoots_projection_surjective κ F m
-  let r := q.comp (ContinuousMonoidHom.toContinuousMonoidHom root)
+  let r := q.comp (ContinuousMonoidHom.ofClass root)
   have hr : Function.Surjective r := hq.comp root.surjective
   let z := (actualTameQuotientProjection A K Ω Q).hom' (inertiaRepresentative A K Ω Q)
   let P := actualNormalizationWildSubgroup A K Ω Q
@@ -126,7 +126,7 @@ theorem cyclicCoordinates (n : ℕ) [NeZero n]
     apply Subtype.ext
     change tameInertia A K Ω Q z = markedInertia A K Ω Q
     exact tameInertia_projection A K Ω Q _
-  refine ⟨asCharacter.comp (r.comp (ContinuousMonoidHom.toContinuousMonoidHom image.symm)), ?_⟩
+  refine ⟨asCharacter.comp (r.comp (ContinuousMonoidHom.ofClass image.symm)), ?_⟩
   change coord.symm
     (r (image.symm (TamePresentation.closedCyclicGenerator (markedInertia A K Ω Q)))) = _
   rw [← hMark, ContinuousMulEquiv.symm_apply_apply]

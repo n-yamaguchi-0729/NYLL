@@ -27,9 +27,9 @@ on the affine complement determines the global inverse-ideal section. -/
 theorem pullbackSection_injective_of_denseRange
     {X Y : Scheme.{u}} [IsReduced X] (f : Y ⟶ X) (hf : DenseRange f)
     {L : X.Modules} (hL : Scheme.Modules.IsInvertible L) :
-    Function.Injective (pullbackSection (M := L) f) := by
+    Function.Injective (pullbackUnitHom (M := L) f) := by
   intro s t h
-  have hz : pullbackSection f (s - t) = 0 := by
+  have hz : pullbackUnitHom f (s - t) = 0 := by
     rw [pullbackSection_sub, h, sub_self]
   let J := zeroSchemeIdeal (s - t)
   have hcomap : J.comap f = ⊥ := by

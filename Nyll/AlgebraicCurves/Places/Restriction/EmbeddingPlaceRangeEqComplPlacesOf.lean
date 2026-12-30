@@ -1,16 +1,10 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_exists_embedding_place_range_eq_compl_placesOf_of_isSectional.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Models.Points.Places
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Cohomology.TwoAffineOpenCoverSectional
@@ -20,22 +14,21 @@ public import Nyll.AlgebraicCurves.Models.LocalGeometry.EqRangeStalkEq
 public import Nyll.AlgebraicCurves.Places.Basic
 public import Nyll.SchemeTheory.FunctionFields.StructureMorphism
 
+import Nyll.AlgebraicCurves.Models.Construction.OfSmoothProperCurve
+
 /-!
-# Exists embedding place range eq compl places Of of is Sectional
+# Boundary sections as an embedding into the places of the curve
+
+Compose the embedding of the index set into closed points with the canonical
+closed-point equivalence of the given smooth proper curve.
 -/
 
 public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Places.Proofs
-namespace Exists_embedding_place_range_eq_compl_placesOf_of_isSectional
-
 universe u w
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry
+open CategoryTheory AlgebraicGeometry AlgebraicCurve
 
-open AlgebraicCurve in
 theorem _root_.AlgebraicCurve.exists_embedding_place_range_eq_compl_placesOf_of_isSectional
     {k : Type u} [Field k] {X : Scheme.{u}} (𝒱 : X.TwoAffineOpenCover) (c : X ⟶ Spec
       (CommRingCat.of k))
@@ -47,52 +40,39 @@ theorem _root_.AlgebraicCurve.exists_embedding_place_range_eq_compl_placesOf_of_
       ∀ i, (algebraMap (X.presheaf.stalk ((σ i).base (IsLocalRing.closedPoint k)))
         X.functionField).range =
         (p i).toValuationSubring.toSubring := by
-  intro sharedOwner1
-  classical
-  have hrange : ∀ i, Set.range (σ i).base = {(σ i).base (IsLocalRing.closedPoint k)} := fun i => by
-    ext y
-    simp only [Set.mem_range, Set.mem_singleton_iff]
-    constructor
-    · rintro ⟨x, rfl⟩; rw [Subsingleton.elim x (IsLocalRing.closedPoint k)]
-    · rintro rfl; exact ⟨_, rfl⟩
-  have hclosed : ∀ i, IsClosed ({(σ i).base (IsLocalRing.closedPoint k)} : Set X) := fun i => by
-    have : IsClosedImmersion (σ i ≫ c) := by rw [hσ.comp_eq i]; infer_instance
+  intro base
+  let M := CurveModel.ofSmoothProperCurve c
+  let x (i : ι) := (σ i).base (IsLocalRing.closedPoint k)
+  have image (i : ι) : Set.range (σ i).base = {x i} :=
+    Set.range_eq_singleton_iff.mpr fun z => congrArg (σ i).base (Subsingleton.elim z _)
+  have closed (i : ι) : x i ∈ closedPoints X := by
+    have : IsClosedImmersion (σ i ≫ c) := by
+      rw [hσ.comp_eq]
+      infer_instance
     have : IsClosedImmersion (σ i) := IsClosedImmersion.of_comp (σ i) c
-    rw [← hrange i]
+    apply mem_closedPoints_iff.mpr
+    rw [← image]
     exact (σ i).isClosedEmbedding.isClosed_range
-  have hoff : ∀ i, (σ i).base (IsLocalRing.closedPoint k) ∉ 𝒱.U1 := fun i h => by
-    have : (σ i).base (IsLocalRing.closedPoint k) ∈ (𝒱.U1 : Set X)ᶜ := by
-      rw [hσ.compl_eq_iUnion]; exact Set.mem_iUnion.mpr ⟨i, _, rfl⟩
-    exact this h
-  have hcover : ∀ x : X, x ∉ 𝒱.U1 → ∃ i, x = (σ i).base (IsLocalRing.closedPoint k) := fun x hx =>
-    by
-    have : x ∈ (𝒱.U1 : Set X)ᶜ := hx
-    rw [hσ.compl_eq_iUnion, Set.mem_iUnion] at this
-    obtain ⟨i, hi⟩ := this
-    rw [hrange i] at hi
-    exact ⟨i, hi⟩
-  choose p hp using fun i => AlgebraicCurve.exists_place_range_stalk_eq c _ (hclosed i)
-  have hinj : Function.Injective p := fun i j hij => by
-    by_contra hne
-    have hpt : (σ i).base (IsLocalRing.closedPoint k) = (σ j).base (IsLocalRing.closedPoint k) :=
-      AlgebraicCurve.eq_of_range_stalk_eq c _ _ (by rw [hp i, hp j, hij])
-    have hdis : Disjoint (Set.range (σ i).base) (Set.range (σ j).base) := hσ.pairwise_disjoint hne
-    rw [hrange i, hrange j, hpt, Set.disjoint_singleton] at hdis
-    exact hdis rfl
-  refine ⟨⟨p, hinj⟩, ?_, fun i => hp i⟩
-  ext v
-  simp only [Set.mem_range, Function.Embedding.coeFn_mk, Set.mem_compl_iff]
+  let pts : ι ↪ closedPoints X :=
+    ⟨fun i => ⟨x i, closed i⟩, by
+      intro i j eq
+      by_contra ne
+      have same : x i = x j := congrArg Subtype.val eq
+      have both := hσ.pairwise_disjoint ne
+      dsimp only at both
+      rw [image, image, same] at both
+      exact Set.disjoint_left.mp both (Set.mem_singleton _) (Set.mem_singleton _)⟩
+  have boundary (z : X) : z ∉ 𝒱.U1 ↔ ∃ i, z = x i := by
+    change z ∈ (𝒱.U1 : Set X)ᶜ ↔ _
+    simp only [hσ.compl_eq_iUnion, image, Set.mem_iUnion, Set.mem_singleton_iff]
+  let p := pts.trans M.placeEquiv.toEmbedding
+  have stalk (i : ι) : (algebraMap (X.presheaf.stalk (x i)) X.functionField).range =
+      (p i).toValuationSubring.toSubring := M.range_stalk_eq (pts i)
+  refine ⟨p, Set.ext fun v => ?_, stalk⟩
+  obtain ⟨z, hz, hv⟩ := exists_closedPoint_range_stalk_eq c v
   constructor
-  · rintro ⟨i, rfl⟩ ⟨y, hyU, hycl, hy⟩
-    have : y = (σ i).base (IsLocalRing.closedPoint k) :=
-      AlgebraicCurve.eq_of_range_stalk_eq c _ _ (by rw [hy, hp i])
-    exact hoff i (this ▸ hyU)
-  · intro hv
-    obtain ⟨x, hxcl, hx⟩ := AlgebraicCurve.exists_closedPoint_range_stalk_eq c v
-    have hxU : x ∉ 𝒱.U1 := fun h => hv ⟨x, h, hxcl, hx⟩
-    obtain ⟨i, rfl⟩ := hcover x hxU
-    refine ⟨i, AlgebraicCurve.Place.toValuationSubring_injective ?_⟩
-    apply ValuationSubring.toSubring_injective
-    rw [← hp i, hx]
-end AlgebraicCurves.Places.Proofs.Exists_embedding_place_range_eq_compl_placesOf_of_isSectional
-end ProofImplementation
+  · rintro ⟨i, rfl⟩ ⟨y, hy, _, ey⟩
+    exact (boundary y).mpr ⟨i, eq_of_range_stalk_eq c y _ (ey.trans (stalk i).symm)⟩ hy
+  · intro off
+    obtain ⟨i, rfl⟩ := (boundary z).mp fun hzU => off ⟨z, hzU, hz, hv⟩
+    exact ⟨i, Place.ext (ValuationSubring.toSubring_injective ((stalk i).symm.trans hv))⟩

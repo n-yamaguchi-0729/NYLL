@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -7,7 +7,6 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.SchemeTheory.Modules.Functoriality.PushforwardIhom
-public import Nyll.SchemeTheory.Modules.Functoriality.RelativeSpecEtaleBasicOpen
 public import Nyll.SchemeTheory.Modules.Functoriality.AffineFlatSectionsBaseChange
 public import Nyll.SchemeTheory.Modules.Functoriality.AffinePullbackSections
 public import Nyll.SchemeTheory.Modules.Functoriality.AffineSectionsBaseChange
@@ -28,31 +27,19 @@ public import Nyll.SchemeTheory.Modules.Functoriality.PullbackIsoBijectiveApp
 public import Nyll.SchemeTheory.Modules.Functoriality.PullbackLocalSection
 public import Nyll.SchemeTheory.Modules.Functoriality.PullbackLocallyMemSpanUnit
 public import Nyll.SchemeTheory.Modules.Functoriality.PullbackUnitComposition
-public import Nyll.SchemeTheory.Modules.Functoriality.PushforwardCoefficients
 public import Nyll.SchemeTheory.Modules.Functoriality.PushforwardHomCompIso
-public import Nyll.SchemeTheory.Modules.Functoriality.PushforwardRestrict
-public import Nyll.SchemeTheory.Modules.Functoriality.PushforwardSectionComparison
+public import StacksFrontier.AlgebraicGeometry.AffinePushforward.Basic
 public import Nyll.SchemeTheory.Modules.Functoriality.UniqueIsoPullbackMapIsoEq
 public import Nyll.SchemeTheory.Modules.Functoriality.ClosedImmersionUnit
 public import Nyll.SchemeTheory.Modules.Functoriality.ClosedImmersionUnitKernel
 public import Nyll.SchemeTheory.Modules.Functoriality.DirectImageAlgebraMap
 public import Nyll.SchemeTheory.Modules.Functoriality.PullbackPresentation
-public import Nyll.SchemeTheory.Modules.Functoriality.PullbackQuotientTransition
-public import Nyll.SchemeTheory.Modules.Functoriality.PullbackSectionComposition
 public import Nyll.SchemeTheory.Modules.Functoriality.PullbackSections
 public import Nyll.SchemeTheory.Modules.Functoriality.QuasicoherentPullbackSections
 public import Nyll.SchemeTheory.Modules.Functoriality.SpecPullbackSections
-public import Nyll.SchemeTheory.Modules.Functoriality.PullbackSectionRestriction
-public import Nyll.SchemeTheory.Modules.Functoriality.AlgebraObjectSheaf
 public import Nyll.SchemeTheory.Modules.Functoriality.RelativeSpecDirectImage
-public import Nyll.SchemeTheory.Modules.Functoriality.AlgebraObjectSections
-public import Nyll.SchemeTheory.Modules.Functoriality.DirectImageAlgebraImage
 public import Nyll.SchemeTheory.Modules.Functoriality.RelativeSpecMap
 public import Nyll.SchemeTheory.Modules.Functoriality.ClosedImmersionCounit
-public import Nyll.SchemeTheory.Modules.Functoriality.ClosedImmersionPushforwardUnit
-public import Nyll.SchemeTheory.Modules.Functoriality.AlgebraSheafObject
-public import Nyll.SchemeTheory.Modules.Functoriality.AlgebraSheafObjectMap
-public import Nyll.SchemeTheory.Modules.Functoriality.AlgebraObjectMap
 
 public import Nyll.SchemeTheory.Modules.Functoriality.RelativeSpecOpenRecovery
 public import Nyll.SchemeTheory.Modules.Functoriality.DirectImageAlgebraHomRecovery

@@ -1,16 +1,10 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Pic0_exists_equiv_points_add_and_poincare_iso_ofPoint_of_representsRelSubPic_of_curveModel.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Representation
@@ -31,438 +25,19 @@ public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.AbelJacobiPi
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Pic0EquivPointsPicardRepresentability
 
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicGroup
-/-!
-# Pic0 and Poincare-normalized points of a represented relative Picard functor
--/
+
+/-! # Normalizing the Abel–Jacobi map in the original curve coordinates -/
 
 public section
 
-section ProofImplementation
-
-namespace JacobianVarieties.Pic0.Proofs.CurveModelPoints
-attribute [-instance]
-  PresheafOfModules.ExteriorPower.instModulePresheafAb
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instNeg
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSMulInt
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instAddCommGroup
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instAdd
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSub
-open _root_.AlgebraicGeometry.Scheme.IdealSheafData.IdealHom in
-attribute [-instance]
-  instModuleCarrierObjOppositeOpensCarrierCarrierCommRingCatPresheafOpOpensTop
-open _root_.AlgebraicGeometry.Scheme.IdealSheafData.IdealHom in
-attribute [-instance]
-  instSMulCarrierObjOppositeOpensCarrierCarrierCommRingCatPresheafOpOpensTop
-attribute [-instance]
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSMulNat
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instZero
-  AlgebraicGeometry.SmoothOfRelativeDimension.fiberToSpecResidueField
-  AlgebraicGeometry.SmoothOfRelativeDimension.pullback_snd
-  AlgebraicGeometry.SmoothOfRelativeDimension.pullback_fst
-  AlgebraicGeometry.SmoothOfRelativeDimension.smooth_one
-  AlgebraicGeometry.SmoothProperCurve.isIntegral_pullback_Spec_field
-  AlgebraicGeometry.IsProper.fiberToSpecResidueField
-  TwoChartCech.Sections.M0_moduleA
-  TwoChartCech.Sections.M1_module
-  TwoChartCech.Cover.A01_algebra
-  TwoChartCech.Cover.A0_algebra
-  TwoChartCech.Cover.A1_commRing
-  TwoChartCech.Cover.A1_algebra
-  TwoChartCech.Sections.M01_module
-  TwoChartCech.Sections.M0_addCommGroup
-  TwoChartCech.Sections.M0_tower
-  TwoChartCech.Sections.M01_addCommGroup
-  TwoChartCech.Cover.A0_commRing
-  TwoChartCech.Sections.M1_tower
-  TwoChartCech.Sections.M01_moduleA
-  TwoChartCech.Sections.M0_module
-  TwoChartCech.Sections.M1_moduleA
-  TwoChartCech.Sections.M1_addCommGroup
-  TwoChartCech.Cover.A01_commRing
-  TwoChartCech.Sections.M01_tower
-  CoherentBaseChange.TwoTermComplex.C0_module
-  CoherentBaseChange.TwoTermComplex.C0_addCommGroup
-  CoherentBaseChange.TwoTermComplex.C1_module
-  CoherentBaseChange.TwoTermComplex.C1_addCommGroup
-  CoherentBaseChange.TwoTermComplex.C0_free
-  CoherentBaseChange.TwoTermComplex.C1_finite
-attribute [-instance]
-  CoherentBaseChange.TwoTermComplex.C0_finite
-  CoherentBaseChange.TwoTermComplex.C1_free
-  AlgebraicCurve.Place.instIsRankOneDiscreteWithZeroMultiplicativeIntAdicValuation
-  AlgebraicCurve.Place.instIsTrivialOnWithZeroMultiplicativeIntAdicValuation
-  AlgebraicCurve.instFundamentalIdentityOfSumRamificationInertia
-  AlgebraicCurve.Place.instIsScalarTowerResidueFieldRestrictPushforward
-  AlgebraicCurve.Place.instAlgebraResidueFieldRestrictPushforward
-  AlgebraicCurve.Place.instIsLocalHomRestrictInclusion
-  AlgebraicCurve.Place.instIsPrimeCenter
-  AlgebraicCurve.Place.instIsFractionRingIntegralClosureAt
-open _root_.AlgebraicCurve.Place in
-attribute [-instance]
-  instIsTorsionFreeSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-attribute [-instance]
-  AlgebraicCurve.Place.instIsDedekindDomainIntegralClosureAt
-  AlgebraicCurve.Place.instFiniteSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-  AlgebraicCurve.SemilinearAut.instDistribMulActionSubtypeProdRingAutMemSubgroupPic0
-  AlgebraicCurve.SemilinearAut.instDistribMulActionSubtypeProdRingAutMemSubgroupDivisor
-  AlgebraicCurve.Pic0.instModuleZModTorsion
-  AlgebraicCurve.SemilinearAut.instSMulSubtypeProdRingAutMemSubgroupPlace
-  AlgebraicCurve.SemilinearAut.instDistribMulActionTorsion
-  AlgebraicCurve.SemilinearAut.instSMulSubtypeProdRingAutMemSubgroupPic0
-  AlgebraicCurve.SemilinearAut.instSMulTorsion
-  AlgebraicCurve.SemilinearAut.instMulActionSubtypeProdRingAutMemSubgroupPlace
-  AlgebraicCurve.SemilinearAut.instSMulCommClassZModTorsion
-  AlgebraicCurve.SemilinearAut.instMulSemiringActionSubtypeProdRingAutMemSubgroup
-  AlgebraicCurve.RationalFunctionField.instNontrivialInftyValueGroup
-  SheafOfModules.isIso_ihomModelToIhom
-  AlgebraicCurve.instHasLocalResidue_of_hasCanonicalLocalResidueK
-  AlgebraicCurve.instHasCanonicalLocalResidueK_of_hasCanonicalLocalResidueKStar
-  AlgebraicCurve.Place.kw_ffgc_finiteDimensional_adicCompletion
-  AlgebraicCurve.Place.kw_ffgc_isScalarTower_integersIntegersCompletion
-  ModularCurve.KwF4gRRTate.instAlgebraKAdicCompletionIntegers
-  AlgebraicCurve.Place.kw_ffgc_continuousSMul_adicCompletionComap
-  AlgebraicCurve.Place.kw_ffgc_isScalarTower_integersCompletionCompletion
-open _root_.IsDedekindDomain.HeightOneSpectrum in
-attribute [-instance]
-  instLiesOverSubtypeAdicCompletionMemValuationSubringAdicCompletionIntegersCompletionIdealAsIdeal
-attribute [-instance]
-  AlgebraicCurve.instHasCanonicalLocalResidueK
-  AlgebraicCurve.instHasLocalResidue
-  AlgebraicCurve.HasSeparableResidue.of_perfectField_of_isCurveOver
-  AlgebraicCurve.HasSeparableResidue.of_perfectField
-  AlgebraicCurve.Place.instIsLocalHom_restrictSubringHom
-  AlgebraicCurve.instHasCanonicalLocalResidueKStar
-  ModularCurve.KwNo6Pin.isLocalRing_completion
-  AlgebraicGeometry.RelEffCartierDiv.subsingleton_of_degree_zero
-  AlgebraicGeometry.OModulePresheaf.isScalarTower
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instLinearOrder
-  AlgebraicGeometry.OModulePresheaf.module
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instFintypeIdx
-  AlgebraicGeometry.OModulePresheaf.addCommGroup
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instDecidableEqIdx
-  AlgebraicGeometry.OModulePresheaf.moduleSections
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instDecidableEqIdx
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instLinearOrder
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintypeIdx
-  AlgebraicGeometry.OModulePresheaf.instSubsingletonObjZero
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_abGrp
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_module
-  DoubleComplex.instModuleE₂I
-  DoubleComplex.Bounded.modR
-attribute [-instance]
-  DoubleComplex.instModuleE₂II
-  DoubleComplex.instAddCommGroupE₂II
-  DoubleComplex.Bounded.abGrp
-  DoubleComplex.instAddCommGroupE₂I
-  AlgebraicGeometry.ChowDatum.hι_closed
-  AlgebraicGeometry.ChowDatumProj.hιN_closed
-  AlgebraicGeometry.ChowDatumProj.hp_proper
-  AlgebraicGeometry.ChowDatum.hp_isoU
-  AlgebraicGeometry.ChowDatum.hp_proper
-  AlgebraicGeometry.ProjSpace.algebraAway
-  AlgebraicGeometry.ProjSpace.instIsProperProdOverπ
-  AlgebraicGeometry.ChowDatumProj.hp_isoU
-  AlgebraicGeometry.ProjSpace.isProper_π
-  AlgebraicGeometry.ProjSpace.finiteType_mvPolynomial
-  ProjSpaceCech.GradedModule.H.module
-  ProjSpaceCech.GradedModule.H.addCommGroup
-  ProjSpaceCech.GradedModule.sec.instAdd
-  ProjSpaceCech.GradedModule.sec.instNeg
-  ProjSpaceCech.GradedModule.acg
-  ProjSpaceCech.GradedModule.Frac.setoid
-  ProjSpaceCech.GradedModule.modR
-  ProjSpaceCech.GradedModule.sec.instModule
-  ProjSpaceCech.GradedModule.sec.instAddCommGroup
-  ProjSpaceCech.GradedModule.sec.instZero
-  ProjSpaceCech.GradedModule.Presentation.fJ
-  ProjSpaceCech.GradedModule.sec.instSMul
-  ProjSpaceCech.Twist.H.module
-  ProjSpaceCech.Idx.instFintype
-  ProjSpaceCech.Twist.H.addCommGroup
-  ProjSpaceCech.Idx.instDecidableEq
-  ProjSpaceCech.Twist.Mon.instDecidableEq
-  ProjSpaceCech.Twist.cochain.instAddCommGroup
-  ProjSpaceCech.Twist.cochain.instModule
-attribute [-simp]
-  AlgebraicGeometry.RelPicard.thetaBundle_def
-  AlgebraicGeometry.RelPicard.picardBundle_def
-  AlgebraicGeometry.Scheme.Modules.exteriorPower_obj
-  PresheafOfModules.exteriorPower_map_ιMulti
-  PresheafOfModules.ExteriorPower.appₗ_apply
-  AlgebraicGeometry.RelPicard.fst_toProdSpec
-  AlgebraicGeometry.RelPicard.toProdSpec_fst_assoc
-  AlgebraicGeometry.RelPicard.pointsSubBasepointModule_cons
-  AlgebraicGeometry.RelPicard.pointsSubBasepointModule_nil
-  AlgebraicGeometry.RelPicard.fst_toProdSpec_assoc
-  AlgebraicGeometry.RelPicard.toProdSpec_fst
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.sub_app
-  AlgebraicGeometry.Scheme.IdealSheafData.sres_sresTop
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.add_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.IdealSheafData.coe_resLE
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.smul_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.coe_ofLE_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.ideal_range
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.zero_app
-  AlgebraicGeometry.Scheme.IdealSheafData.sres_sres
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.comp_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.neg_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.id_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.coe_mulRight_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.nsmul_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.mk.injEq
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.zsmul_app
-  AlgebraicGeometry.SmoothProperCurve.sectionBaseChange_coe_snd
-  AlgebraicGeometry.SmoothProperCurve.sectionBaseChange_coe_fst
-  AlgebraicGeometry.RelPicard.BaseChange.relSubPicPresheafRestrictIso_hom_app_coe
-  AlgebraicGeometry.RelPicard.BaseChange.relSubPicPresheafRestrictIso_inv_app_coe
-  AlgebraicGeometry.RelPicard.BaseChange.restrict_P
-  AlgebraicGeometry.SmoothProperCurve.FiniteMapData.twoAffineOpenCover_U1
-  AlgebraicGeometry.SmoothProperCurve.FiniteMapData.mk.injEq
-  AlgebraicGeometry.SmoothProperCurve.FiniteMapData.mk.sizeOf_spec
-  AlgebraicGeometry.SmoothProperCurve.FiniteMapData.twoAffineOpenCover_U0
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.mk.injEq
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.pullback_U1
-attribute [-simp]
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.pullback_U0
-  TwoChartCech.Sections.mk.injEq
-  TwoChartCech.Cover.mk.injEq
-  TwoChartCech.GrothendieckComplex.mk.injEq
-  TwoChartCech.Sections.mk.sizeOf_spec
-  TwoChartCech.Cover.mk.sizeOf_spec
-  TwoChartCech.Cover.lineBundle_r0_apply
-  TwoChartCech.GrothendieckComplex.mk.sizeOf_spec
-  TwoChartCech.Cover.lineBundle_r1_apply
-  CoherentBaseChange.TwoTermComplex.mk.sizeOf_spec
-  CoherentBaseChange.TwoTermComplex.mk.injEq
-  AlgebraicGeometry.Scheme.Modules.toUnitSection_ofUnitSection
-  AlgebraicGeometry.Scheme.Modules.pullbackSection_def
-  AlgebraicGeometry.Scheme.Modules.ofUnitSection_toUnitSection
-  AlgebraicCurve.coe_cechH0Equiv_apply
-  AlgebraicCurve.cechH1ToH1_mk
-  AlgebraicCurve.lSpaceOn_univ
-  AlgebraicCurve.lSpaceOn_empty
-  AlgebraicCurve.Place.congrEquiv_symm_apply
-  AlgebraicCurve.RationalFunctionField.heightOneSpectrumOfIrreducible_asIdeal
-  AlgebraicCurve.Place.congrRingEquiv_toValuationSubring
-  AlgebraicCurve.Place.congrEquiv_apply
-  AlgebraicCurve.Place.coe_comapSymmRingEquiv_apply
-  AlgebraicCurve.RationalFunctionField.deg_placeOfPoint
-  AlgebraicCurve.Divisor.mapRestrict_single
-  AlgebraicCurve.Divisor.pushforward_single
-  AlgebraicCurve.Place.coe_restrictInclusion
-  AlgebraicCurve.Place.mem_fiber
-  AlgebraicCurve.Place.restrict_toValuationSubring
-  AlgebraicCurve.Divisor.degree_pushforward
-  AlgebraicCurve.Place.restrictResidueMap_residue
-  AlgebraicCurve.Pic0.coe_pushforwardDegZeroHom
-  AlgebraicCurve.Pic0.coe_pullbackDegZeroHom
-  AlgebraicCurve.Place.placeOfPrime_toValuationSubring
-  AlgebraicCurve.Place.mem_fiberOver
-  AlgebraicCurve.Place.fiberEquiv_symm_apply
-  AlgebraicCurve.Place.fiberEquiv_apply
-  AlgebraicCurve.Place.centerHeightOneSpectrum_asIdeal
-attribute [-simp]
-  AlgebraicCurve.Divisor.degree_pushforwardAlong
-  AlgebraicCurve.Pic0.coe_degZeroCorrespondence
-  AlgebraicCurve.Place.mem_fiberAlong
-  AlgebraicCurve.SemilinearAut.toRingAut_inv
-  AlgebraicCurve.SemilinearAut.smul_def
-  AlgebraicCurve.SemilinearAut.smul_single
-  AlgebraicCurve.SemilinearAut.smul_toValuationSubring
-  AlgebraicCurve.SemilinearAut.baseAut_inv
-  AlgebraicCurve.SemilinearAut.baseAut_ofAlgAut
-  AlgebraicCurve.SemilinearAut.toRingAut_ofAlgAut
-  AlgebraicCurve.SemilinearAut.toRingAut_one
-  AlgebraicCurve.SemilinearAut.deg_smul
-  AlgebraicCurve.SemilinearAut.degree_smul
-  AlgebraicCurve.SemilinearAut.coe_degZeroSMulHom
-  AlgebraicCurve.SemilinearAut.baseAut_mul
-  AlgebraicCurve.SemilinearAut.coe_smulValuationSubringEquiv_apply
-  AlgebraicCurve.SemilinearAut.baseAut_one
-  AlgebraicCurve.SemilinearAut.ofAlgAut_smul
-  AlgebraicCurve.SemilinearAut.coe_torsion_smul
-  AlgebraicCurve.SemilinearAut.toRingAut_mul
-attribute [-simp]
-  AlgebraicCurve.RationalFunctionField.placeInfty_toValuationSubring
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_placeInfty
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_symm_some
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_placeOfPoint
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_symm_none
-  AlgebraicCurve.Divisor.evalFun_zero
-  AlgebraicCurve.Place.evalAt_one
-  AlgebraicCurve.Place.differentialCoeff_zero
-  AlgebraicCurve.Place.differentialCoeff_dCoord
-  AlgebraicCurve.TranscendenceTower.mk.sizeOf_spec
-  AlgebraicCurve.IntegralBasisInLSpace.mk.injEq
-  AlgebraicCurve.TranscendenceTower.mk.injEq
-  AlgebraicCurve.PoleDivisorPackage.mk.sizeOf_spec
-  AlgebraicCurve.IntegralBasisInLSpace.mk.sizeOf_spec
-  AlgebraicCurve.PoleDivisorPackage.mk.injEq
-  AlgebraicGeometry.Scheme.Modules.tensorPow_zero
-attribute [-simp]
-  AlgebraicGeometry.Scheme.Modules.tensorPow_succ
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_right
-  AlgebraicGeometry.Scheme.Modules.map_unitSection
-  AlgebraicGeometry.Scheme.Modules.tensorSectionsBilin_apply
-  AlgebraicGeometry.Scheme.Modules.tensorPowSection_zero
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_left
-  PresheafOfModules.InternalHom.IsSheafAux.appAt_toPresheafHom
-  SheafOfModules.ihomSectionsEquivFamily_unit
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_apply
-  SheafOfModules.ihomEval_unit_app
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_right
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_left
-  AlgebraicGeometry.Scheme.Modules.homOfFamily_app_apply
-  SheafOfModules.unit_ihomSectionsEquivFamily
-  AlgebraicGeometry.Scheme.Modules.familyOfHom_app
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_hom_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_inv_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomOfFamily_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_symm_apply
-  AlgebraicCurve.Place.CanonicalLocalResidueDataK.mk.sizeOf_spec
-  AlgebraicCurve.Place.CanonicalLocalResidueDataK.mk.injEq
-  AlgebraicCurve.adeleSingle_coe
-  AlgebraicCurve.kaehlerResidueTermKFam_apply
-  AlgebraicCurve.Place.LocalResidueData.mk.injEq
-  AlgebraicCurve.Place.LocalResidueData.mk.sizeOf_spec
-  AlgebraicCurve.Place.adicCompletionComapIntegers_coe
-  AlgebraicCurve.Place.CanonicalLocalResidueDataS.mk.sizeOf_spec
-  AlgebraicCurve.Place.mem_simplePoleSubmodule
-  AlgebraicCurve.Place.coe_uniformizerSubring
-  ModularCurve.Lg37.Lg37CompletionSection.mk.injEq
-  AlgebraicCurve.Place.CoefficientFieldSection.mk.injEq
-  AlgebraicCurve.Place.CanonicalLocalResidueDataS.mk.injEq
-  ModularCurve.Lg37.Lg37CompletionSection.mk.sizeOf_spec
-  AlgebraicCurve.Place.CoefficientFieldSection.mk.sizeOf_spec
-  AlgebraicCurve.Place.poleSubmodule_one
-  AlgebraicCurve.Place.mem_poleSubmodule
-  AlgebraicGeometry.prodKerGraph_one
-  AlgebraicGeometry.fibrePowOver.proj_comp
-  AlgebraicGeometry.prodKerGraph_zero
-  AlgebraicGeometry.RelEffCartierDiv.empty_I
-attribute [-simp]
-  AlgebraicGeometry.fibrePowOver.proj_comp_assoc
-  AlgebraicCurve.SymmetricPowerPackage.mk.sizeOf_spec
-  AlgebraicCurve.SymmetricPowerPackage.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.mk.injEq
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_neg
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_zero
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_sub
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_add
-  AlgebraicGeometry.Scheme.OrderedAffineCover.toCoverOf_U
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.restrict_U
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.id_app
-  AlgebraicGeometry.OModulePresheaf.AffHom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffHom.comp_app
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.kerMap_coe
-  AlgebraicGeometry.OModulePresheaf.AffHom.id_app
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.toAffHom_app
-  AlgebraicGeometry.OModulePresheaf.SES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.comp_app
-  AlgebraicGeometry.OModulePresheaf.SES.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.prod_obj
-  AlgebraicGeometry.OModulePresheaf.restrOpen_obj
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.pushforward_obj
-  AlgebraicGeometry.OModulePresheaf.im_obj
-  AlgebraicGeometry.OModulePresheaf.pow_obj
-  AlgebraicGeometry.OModulePresheaf.fstHom_app
-  AlgebraicGeometry.OModulePresheaf.ker_obj
-  AlgebraicGeometry.OModulePresheaf.coker_obj
-attribute [-simp]
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.preimage_U
-  AlgebraicGeometry.OModulePresheaf.sndHom_app
-  AlgebraicGeometry.OModulePresheaf.Leray.restrictToPreimage_U
-  DoubleComplex.Bounded.mk.injEq
-  DoubleComplex.Bounded.mk.sizeOf_spec
-  DoubleComplex.Convergence.mk.injEq
-  DoubleComplex.Convergence.mk.sizeOf_spec
-  DoubleComplex.SubQuot.mk.sizeOf_spec
-  DoubleComplex.SubQuot.mk.injEq
-  AlgebraicGeometry.ChowDatumProj.mk.sizeOf_spec
-  AlgebraicGeometry.ChowDatum.mk.sizeOf_spec
-  AlgebraicGeometry.ChowDatumProj.mk.injEq
-  AlgebraicGeometry.ChowDatum.mk.injEq
-  ProjSpaceCech.GradedModule.mk.injEq
-  ProjSpaceCech.GradedModule.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Frac.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Presentation.mk.injEq
-  ProjSpaceCech.GradedModule.Frac.mk.injEq
-  ProjSpaceCech.GradedModule.Presentation.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.shift_toLinearMap
-  ProjSpaceCech.GradedModule.Hom.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.mk.injEq
-  TwoChartCech.Mumford.dK_apply
-  TwoChartCech.Mumford.ι0_apply
-  TwoChartCech.Mumford.ι1_apply
-  TwoChartCech.KerCoprod.dK_apply
-  TwoChartCech.KerCoprod.ι1_apply
-  TwoChartCech.KerCoprod.ι0_apply
-  AlgebraicGeometry.tilde.functorCompPullbackSpecIso_app
-  AlgebraicGeometry.RelPicard.rigSection_snd
-  AlgebraicGeometry.RelPicard.RigidifiedLineBundle.ofInvertible_L
-  AlgebraicGeometry.RelPicard.rigSection_snd_assoc
-
 universe u
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.NeronModelInfra
-open _root_.GoodReductionJacobian
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.AlgebraicCurve
-
-namespace SmoothDictAux
-
-/-- Equal sections determine the same ideal module of the associated point divisor. -/
-theorem ofPoint_idealModule_congr {R : Type u} [CommRing R] {C T : Scheme.{u}}
-    (c : C ⟶ Spec (CommRingCat.of R))
-    [IsSeparated c] {t : T ⟶ Spec (CommRingCat.of R)} {p p' : T ⟶ C} (h : p = p') (hp : p ≫ c = t)
-      (hp' : p' ≫ c = t) :
-    (RelEffCartierDiv.ofPoint c p hp).idealModule = (RelEffCartierDiv.ofPoint c p' hp').idealModule
-      := by
-  subst h; rfl
-
-end SmoothDictAux
-
-end JacobianVarieties.Pic0.Proofs.CurveModelPoints
-
-namespace AlgebraicCurve.Pic0
 
 open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
 open AlgebraicGeometry AlgebraicGeometry.RelPicard NeronModelInfra GoodReductionJacobian
+open AlgebraicCurve
 
-universe u
+namespace AlgebraicCurve.Pic0
 
-open _root_.JacobianVarieties.Pic0.Proofs.CurveModelPoints.SmoothDictAux in
-/-- Identify Pic0 with representing points while normalizing
-the Poincare bundle on point differences. -/
 theorem
 exists_equiv_points_add_and_poincare_iso_ofPoint_of_representsRelSubPic_of_curveModel
     {k : Type u} [Field k] [IsAlgClosed k]
@@ -481,54 +56,54 @@ exists_equiv_points_add_and_poincare_iso_ofPoint_of_representsRelSubPic_of_curve
       (∀ (P : SchemeHomOver (𝟙 (Spec (CommRingCat.of k))) c) (Dv : Divisor.degZero (K := k) (F :=
         F)),
         (Dv : Divisor k F) =
-          Finsupp.single (Mdl.pointEquivPlace ⟨P.1 ≫ e.inv,
-            by rw [← he, Category.assoc, e.inv_hom_id_assoc]; exact P.2⟩) 1 -
-            Finsupp.single (Mdl.pointEquivPlace ⟨ε.1 ≫ e.inv,
-              by rw [← he, Category.assoc, e.inv_hom_id_assoc]; exact ε.2⟩) 1 →
+          Finsupp.single (Mdl.pointEquivPlace ⟨P.val ≫ e.inv,
+            by rw [← he, Category.assoc, e.inv_hom_id_assoc]; exact P.property⟩) 1 -
+            Finsupp.single (Mdl.pointEquivPlace ⟨ε.val ≫ e.inv,
+              by rw [← he, Category.assoc, e.inv_hom_id_assoc]; exact ε.property⟩) 1 →
         Nonempty ((hD.poincare.pullbackAlong (Φ (Pic0.mk Dv))).L ≅
-          (RelEffCartierDiv.ofPoint c P.1 P.2).lineBundle ⊗ (RelEffCartierDiv.ofPoint c ε.1
-            ε.2).idealModule)) := by
-  classical
-  obtain ⟨aj, -, haj⟩ := AlgebraicGeometry.RelPicard.exists_abelJacobi_of_representsRelSubPic k c ε
-    D hD
-  have hpts :=
-    (AlgebraicGeometry.RelPicard.exists_pic0_equiv_points_of_representsRelSubPic_of_abelJacobi
-    k c ε D hD hsm hpr hgc aj haj).2 k (RingHom.id k) F Mdl
-  generalize hι : Spec.map (CommRingCat.ofHom (RingHom.id k)) = ι at hpts
-  have hι1 : ι = 𝟙 _ := by rw [← hι, CommRingCat.ofHom_id, Spec.map_id]
-  subst hι1
-  let e' : Mdl.C ⟶ pullback c (𝟙 (Spec (CommRingCat.of k))) :=
-    pullback.lift e.hom Mdl.toBase (by rw [Category.comp_id, he])
-  have he'fst : e' ≫ pullback.fst c (𝟙 _) = e.hom := pullback.lift_fst _ _ _
-  have he'snd : e' ≫ pullback.snd c (𝟙 _) = Mdl.toBase := pullback.lift_snd _ _ _
-  have : IsIso (pullback.fst c (𝟙 (Spec (CommRingCat.of k)))) := inferInstance
-  have : IsIso e' := by
-    have : IsIso (e' ≫ pullback.fst c (𝟙 _)) := by rw [he'fst]; infer_instance
-    exact IsIso.of_isIso_comp_right e' (pullback.fst c (𝟙 _))
-  obtain ⟨Φ, hΦadd, hΦpin⟩ := hpts e' he'snd
-  refine ⟨Φ, hΦadd, ?_⟩
-  intro P Dv hDv
-  let xP : {q : Spec (CommRingCat.of k) ⟶ Mdl.C // q ≫ Mdl.toBase = 𝟙 _} :=
-    ⟨P.1 ≫ e.inv, by rw [← he, Category.assoc, e.inv_hom_id_assoc]; exact P.2⟩
-  let xε : {q : Spec (CommRingCat.of k) ⟶ Mdl.C // q ≫ Mdl.toBase = 𝟙 _} :=
-    ⟨ε.1 ≫ e.inv, by rw [← he, Category.assoc, e.inv_hom_id_assoc]; exact ε.2⟩
-  have hxε : xε.1 ≫ e' ≫ pullback.fst c (𝟙 _) = 𝟙 _ ≫ ε.1 := by
-    change (ε.1 ≫ e.inv) ≫ e' ≫ pullback.fst c (𝟙 _) = 𝟙 _ ≫ ε.1
-    rw [he'fst, Category.assoc, e.inv_hom_id, Category.comp_id, Category.id_comp]
-  obtain ⟨Dv', hDv', hpt⟩ := hΦpin xP xε hxε
-  have hDD : Dv = Dv' := Subtype.ext (hDv.trans hDv'.symm)
-  subst hDD
-  have hP1 : xP.1 ≫ e' ≫ pullback.fst c (𝟙 _) ≫ aj.1 = P.1 ≫ aj.1 := by
-    change (P.1 ≫ e.inv) ≫ e' ≫ pullback.fst c (𝟙 _) ≫ aj.1 = P.1 ≫ aj.1
-    rw [← Category.assoc e', he'fst, Category.assoc, e.inv_hom_id_assoc]
-  rw [hP1] at hpt
-  have hΦeq : Φ (Pic0.mk Dv) = (⟨P.1 ≫ aj.1, (Category.assoc _ _ _).trans ((congrArg (P.1 ≫ ·)
-    aj.2).trans P.2)⟩ :
-      SchemeHomOver (𝟙 (Spec (CommRingCat.of k))) D.toBase) := Subtype.ext hpt
-  rw [hΦeq]
-  obtain ⟨i⟩ := haj k (𝟙 _) P
-  rw [ofPoint_idealModule_congr c (Category.id_comp ε.1)
-    ((Category.assoc _ _ _).trans ((congrArg (𝟙 _ ≫ ·) ε.2).trans (Category.comp_id _))) ε.2] at i
-  exact ⟨i⟩
+          (RelEffCartierDiv.ofPoint c P.val P.property).lineBundle ⊗
+            (RelEffCartierDiv.ofPoint c ε.val
+            ε.property).idealModule)) := by
+  obtain ⟨a, _, fibres⟩ := exists_abelJacobi_of_representsRelSubPic k c ε D hD
+  have classify := (exists_pic0_equiv_points_of_representsRelSubPic_of_abelJacobi
+    k c ε D hD hsm hpr hgc a fibres).2 k (RingHom.id k) F Mdl
+  rw [CommRingCat.ofHom_id, Spec.map_id] at classify
+  let π := asIso (pullback.fst c (𝟙 (Spec (CommRingCat.of k))))
+  let j := e ≪≫ π.symm
+  have proj : j.hom ≫ pullback.fst c (𝟙 _) = e.hom :=
+    (Category.assoc e.hom π.inv π.hom).trans ((congrArg (e.hom ≫ ·) π.inv_hom_id).trans
+      (Category.comp_id _))
+  have base : j.hom ≫ pullback.snd c (𝟙 _) = Mdl.toBase := by
+    have rel : pullback.fst c (𝟙 _) ≫ c = pullback.snd c (𝟙 _) :=
+      pullback.condition.trans (Category.comp_id _)
+    rw [← rel, ← Category.assoc, proj, he]
+  obtain ⟨points, add, normalize⟩ := classify j.hom base
+  let back (x : SchemeHomOver (𝟙 (Spec (CommRingCat.of k))) c) :
+      SchemeHomOver (𝟙 _) Mdl.toBase :=
+    ⟨x.val ≫ e.inv, by rw [← he, Category.assoc, e.inv_hom_id_assoc]; exact x.property⟩
+  have recover (x : SchemeHomOver (𝟙 (Spec (CommRingCat.of k))) c) :
+      (back x).val ≫ j.hom ≫ pullback.fst c (𝟙 _) = x.val := by
+    rw [proj]
+    exact (Category.assoc x.val e.inv e.hom).trans
+      ((congrArg (x.val ≫ ·) e.inv_hom_id).trans (Category.comp_id _))
+  refine ⟨points, add, ?_⟩
+  intro P Z description
+  obtain ⟨W, div, value⟩ := normalize (back P) (back ε)
+    ((recover ε).trans (Category.id_comp ε.val).symm)
+  have same : Z = W := Subtype.ext (description.trans div.symm)
+  let image : SchemeHomOver (𝟙 _) D.toBase :=
+    ⟨P.val ≫ a.val, by rw [Category.assoc, a.property, P.property]⟩
+  have identified : points (Pic0.mk W) = image := by
+    refine Subtype.ext (value.trans ?_)
+    change (back P).val ≫ j.hom ≫ pullback.fst c (𝟙 _) ≫ a.val = P.val ≫ a.val
+    rw [← Category.assoc j.hom, ← Category.assoc (back P).val, recover]
+  rw [same, identified]
+  have canonical := fibres k (𝟙 _) P
+  have eq : (⟨𝟙 _ ≫ ε.val, by rw [Category.id_comp]; exact ε.property⟩ :
+      SchemeHomOver (𝟙 _) c) = ε := Subtype.ext (Category.id_comp _)
+  have transport := congrArg (fun q : SchemeHomOver (𝟙 _) c =>
+    (RelEffCartierDiv.ofPoint c q.val q.property).idealModule) eq
+  erw [transport] at canonical
+  exact canonical
+
 end AlgebraicCurve.Pic0
-end ProofImplementation

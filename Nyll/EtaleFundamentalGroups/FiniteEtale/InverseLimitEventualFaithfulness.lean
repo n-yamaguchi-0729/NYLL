@@ -82,14 +82,7 @@ theorem exists_refinement_map_eq_of_stage_equality
       _ = (baseChange F s).map (ag ≫ d) := congrArg (baseChange F s).map hfacg.symm
       _ = (baseChange F s).map ag ≫ (baseChange F s).map d :=
         (baseChange F s).map_comp ag d
-  have hf₀ : (baseChange F s).map af = (pullback (s.π.app i)).map f₀ :=
-    (Functor.congr_hom (stageInclusion_comp_baseChange F s i) f₀).trans
-      ((Category.id_comp _).trans (Category.comp_id _))
-  have hg₀ : (baseChange F s).map ag = (pullback (s.π.app i)).map g₀ :=
-    (Functor.congr_hom (stageInclusion_comp_baseChange F s i) g₀).trans
-      ((Category.id_comp _).trans (Category.comp_id _))
-  obtain ⟨j, h, hh⟩ := heq i f₀ g₀
-    (hf₀.symm.trans (hv.trans hg₀))
+  obtain ⟨j, h, hh⟩ := heq i f₀ g₀ hv
   have hv' : refinementHom F A h ≫ af = refinementHom F A h ≫ ag :=
     ((transition F h).naturality f₀).symm.trans
       ((congrArg
@@ -114,14 +107,9 @@ theorem localizedBaseChange_faithful_of_stage_equality : (localizedBaseChange F 
   have hbase : ∀ {A B : InverseLimitModel F} (f g : A ⟶ B),
       G.map (Q.map f) = G.map (Q.map g) → Q.map f = Q.map g := by
     intro A B f g h
-    have hf : G.map (Q.map f) = (baseChange F s).map f :=
-      (Functor.congr_hom (q_comp_localizedBaseChange F s) f).trans
-        ((Category.id_comp _).trans (Category.comp_id _))
-    have hg : G.map (Q.map g) = (baseChange F s).map g :=
-      (Functor.congr_hom (q_comp_localizedBaseChange F s) g).trans
-        ((Category.id_comp _).trans (Category.comp_id _))
-    obtain ⟨j, a, ha⟩ := exists_refinement_map_eq_of_stage_equality F s heq f g
-      (hf.symm.trans (h.trans hg))
+    change (Q ⋙ G).map f = (Q ⋙ G).map g at h
+    rw [show Q ⋙ G = baseChange F s from q_comp_localizedBaseChange F s] at h
+    obtain ⟨j, a, ha⟩ := exists_refinement_map_eq_of_stage_equality F s heq f g h
     exact (MorphismProperty.map_eq_iff_precomp Q (cartesian F) f g).2
       ⟨refinementObj F A a, refinementHom F A a, refinementHom_cartesian F A a, ha⟩
   have hop : G.op.Faithful :=

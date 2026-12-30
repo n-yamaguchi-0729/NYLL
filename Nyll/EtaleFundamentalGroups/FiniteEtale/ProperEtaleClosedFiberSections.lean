@@ -105,16 +105,14 @@ theorem surjective_closedFiber_appTop_of_isProper_of_etale
     exact isPullback_closedFiberBaseChangeMap (B := B) f
   let ξ : pullback fB qB ≅ pullback pA r := hSquare.isoPullback
   let eSections : Γ(pullback pA r, ⊤) ≃ₐ[IsLocalRing.ResidueField B]
-      Γ(pullback fB qB, ⊤) := {
-    toRingEquiv := (Scheme.Γ.mapIso ξ.op).commRingCatIsoToRingEquiv
-    commutes' := fun b => by
+      Γ(pullback fB qB, ⊤) :=
+    AlgEquiv.ofCommutes (Scheme.Γ.mapIso ξ.op).commRingCatIsoToRingEquiv fun b => by
       change (((Scheme.ΓSpecIso (CommRingCat.of (IsLocalRing.ResidueField B))).inv ≫
         (pullback.snd pA r).appTop) ≫ ξ.hom.appTop) b =
         ((Scheme.ΓSpecIso (CommRingCat.of (IsLocalRing.ResidueField B))).inv ≫
           (pullback.snd fB qB).appTop) b
       congr 2
       rw [Category.assoc, ← Scheme.Hom.comp_appTop, hSquare.isoPullback_hom_snd]
-  }
   let eTensor : (IsLocalRing.ResidueField B) ⊗[IsLocalRing.ResidueField A]
       Γ(pullback f qA, ⊤) ≃ₐ[IsLocalRing.ResidueField B] Γ(pullback pA r, ⊤) :=
     specPullbackSectionsTensorEquiv (A := IsLocalRing.ResidueField B) pA

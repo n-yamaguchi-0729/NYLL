@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import StacksFrontier.AlgebraicGeometry.Descent.PullbackSectionsSheaf.UnitComparison
+
 public import Nyll.SchemeTheory.Modules.Quasicoherent.QuasicoherentLocal
 public import Nyll.SchemeTheory.Modules.Submodules.FiniteSectionSubmodule
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf
@@ -41,23 +43,6 @@ namespace AlgebraicGeometry.Scheme.Modules
 
 variable {X : Scheme.{u}} (M : X.Modules)
 
-/-- A compatible family is exactly its original section on the top open. -/
-def sectionsTopEquiv : M.sections ≃ Γ(M, ⊤) where
-  toFun s := s.val (op ⊤)
-  invFun s := M.topSection s
-  left_inv s := PresheafOfModules.sections_ext _ _
-    (fun U => PresheafOfModules.sections_property s U.unop.leTop.op)
-  right_inv s := SheafOfModules.topSection_top M s
-
-/-- Evaluation in the top-section comparison is the original evaluation. -/
-theorem sectionsTopEquiv_apply (s : M.sections) :
-    sectionsTopEquiv M s = s.val (op ⊤) := rfl
-
-/-- The inverse top-section comparison restricts the original section. -/
-theorem sectionsTopEquiv_symm_apply (s : Γ(M, ⊤)) (U : X.Opens) :
-    ((sectionsTopEquiv M).symm s).val (op U) =
-      M.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op s := rfl
-
 /-- Morphisms from the actual free sheaf correspond to families of
 original global sections, in the native scheme-module category. -/
 def freeHomTopSectionsEquiv (I : Type u) :
@@ -67,7 +52,7 @@ def freeHomTopSectionsEquiv (I : Type u) :
         (show SheafOfModules.{u} X.ringCatSheaf from M)) :=
     (sheafOfModulesEquivalence X).fullyFaithfulFunctor.homEquiv
   exact e.trans ((SheafOfModules.freeHomEquiv M).trans
-    (Equiv.piCongrRight (fun _ : I => sectionsTopEquiv M)))
+    (Equiv.piCongrRight (fun _ : I => (sectionsTopEquiv M).symm)))
 
 /-- The forward comparison applies the original morphism to the
 original free generator on the top open. -/

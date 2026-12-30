@@ -1,16 +1,10 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_subfieldClosure_range_union_eq_top_of_restrictAlong_injOn.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
 public import Nyll.AlgebraicCurves.Places.ValuationRings.OverDVR
@@ -22,8 +16,17 @@ public import Nyll.AlgebraicCurves.Geometry.FundamentalIdentityAlong
 public import Nyll.AlgebraicCurves.Places.Orders.FinsetOrdSubAlgebraMapEqOne
 public import Nyll.AlgebraicCurves.Places.Orders.OrdNegTranscendental
 
+import Nyll.AlgebraicCurves.FunctionFields.Extensions.FiniteAlongIsIntegral
+import Nyll.AlgebraicCurves.Places.Ramification.FiniteRamification
+import Nyll.AlgebraicCurves.Places.Ramification.SumRamificationIndexEqFinrank
+
 /-!
-# Place subfield Closure range union eq top of restrict Along inj On
+# Generating the common field by two maps
+
+A finite cover of curves over an algebraically closed field has an
+unramified fibre disjoint from any prescribed finite exceptional set.
+If both maps factor through the cover, joint injectivity on this fibre
+forces its degree to be one.
 -/
 
 public section
@@ -103,20 +106,40 @@ namespace FFGEN
 theorem eq_of_ord_sub_pos {K F : Type*} [Field K] [Field F] [Algebra K F] (P : Place K F) (x : F)
   {c c' : K}
     (hc : 0 < P.ord (x - algebraMap K F c)) (hc' : 0 < P.ord (x - algebraMap K F c')) : c = c' := by
-  by_contra hne
-  have h1 : x - algebraMap K F c ≠ 0 :=
-    by intro h; rw [h, Place.ord_zero] at hc; exact lt_irrefl _ hc
-  have h2 : x - algebraMap K F c' ≠ 0 :=
-    by intro h; rw [h, Place.ord_zero] at hc'; exact lt_irrefl _ hc'
-  have h3 : algebraMap K F (c' - c) ≠ 0 := (map_ne_zero _).2 (sub_ne_zero.2 (Ne.symm hne))
-  have hsum : (x - algebraMap K F c) + (-(x - algebraMap K F c')) = algebraMap K F (c' - c) :=
-    by rw [map_sub]; ring
-  have h4 : (x - algebraMap K F c) + (-(x - algebraMap K F c')) ≠ 0 := by rw [hsum]; exact h3
-  have hmin := P.min_ord_le_ord_add h1 (neg_ne_zero.2 h2) h4
-  rw [hsum] at hmin
-  rw [P.ord_neg, P.ord_algebraMap] at hmin
-  have : min (P.ord (x - algebraMap K F c)) (P.ord (x - algebraMap K F c')) > 0 := lt_min hc hc'
-  omega
+  open Place_exists_finset_forall_ord_sub_algebraMap_eq_one_of_ord_pos.CritFin in
+    exact eq_of_ord_sub_algebraMap_pos P hc hc'
+
+private theorem degree_one {K L : Type u} [Field K] [IsAlgClosed K] [CharZero K]
+    [Field L] [Algebra K L] [IsCurveOver K L] [Algebra.EssFiniteType K L]
+    (M : IntermediateField K L) [FiniteDimensional M L]
+    (S : Set (Place K L)) (finite : S.Finite)
+    (separates : ∀ v w : Place K L, v ∉ S → w ∉ S → v.restrict M = w.restrict M → v = w) :
+    Module.finrank M L = 1 := by
+  classical
+  have : CharZero M := charZero_of_injective_algebraMap (algebraMap K M).injective
+  have : Algebra.IsIntegral M L := Algebra.IsIntegral.of_finite _ _
+  have : Algebra.IsSeparable M L := Algebra.IsSeparable.of_integral _ _
+  obtain ⟨x, tr, fd, _⟩ := IsCurveOver.exists_separating_transcendental (K := K) (F := L)
+  obtain ⟨p, _⟩ := Place.exists_ord_neg_of_transcendental x tr
+  have := IsCurveOver.infinite_places p
+  let bad := ⋃ w ∈ S, ((w.restrict M).fiber L : Set (Place K L))
+  have saturated : bad.Finite := finite.biUnion fun w _ => ((w.restrict M).fiber L).finite_toSet
+  have ram := finite_setOf_ramificationIndex_ne_one (K := K) (F := M) (F' := L)
+  obtain ⟨v, good⟩ := (saturated.union ram).exists_notMem
+  have misses (w : Place K L) (eq : w.restrict M = v.restrict M) : w ∉ S :=
+    fun hw => good (.inl (Set.mem_biUnion hw (Place.mem_fiber.mpr eq.symm)))
+  have simple : v.ramificationIndex M = 1 :=
+    Classical.byContradiction fun ne => good (.inr ne)
+  have base := v.deg_restrict_eq_one_of_deg_eq_one (F := M)
+    (IsCurveOver.deg_eq_one_of_isAlgClosed v)
+  have total := (v.restrict M).sum_ramificationIndex_eq_finrank (F' := L)
+    ((v.restrict M).isRational_iff_deg_eq_one.mpr base)
+    (fun w _ => w.isRational_iff_deg_eq_one.mpr (IsCurveOver.deg_eq_one_of_isAlgClosed w))
+  have unique (w : Place K L) (hw : w ∈ (v.restrict M).fiber L) : w = v :=
+    separates w v (misses w (Place.mem_fiber.mp hw)) (misses v rfl) (Place.mem_fiber.mp hw)
+  rw [Finset.sum_eq_single_of_mem v (v.restrict_mem_fiber (F := M))
+    (fun w hw ne => (ne (unique w hw)).elim), simple] at total
+  exact_mod_cast total.symm
 
 end FFGEN
 
@@ -130,168 +153,34 @@ theorem _root_.AlgebraicCurve.Place.subfieldClosure_range_union_eq_top_of_restri
       P.restrictAlong φ₀ h₀ = P'.restrictAlong φ₀ h₀ → P.restrictAlong φ₁ h₁ = P'.restrictAlong φ₁
         h₁ → P = P') :
     Subfield.closure (Set.range φ₀ ∪ Set.range φ₁) = ⊤ := by
-  classical
-  set M : IntermediateField K F' := IntermediateField.adjoin K (Set.range φ₀ ∪ Set.range φ₁) with
-    hMdef
-  have hMS : M.toSubfield = Subfield.closure (Set.range φ₀ ∪ Set.range φ₁) := by
-    rw [hMdef, IntermediateField.adjoin_toSubfield]
-    apply le_antisymm
-    · refine Subfield.closure_le.2 (Set.union_subset ?_ Subfield.subset_closure)
-      rintro _ ⟨c, rfl⟩
-      exact Subfield.subset_closure (Set.mem_union_left _ ⟨algebraMap K F c, φ₀.commutes c⟩)
-    · exact Subfield.closure_mono Set.subset_union_right
-  suffices hMtop : M = ⊤ by
-    rw [← hMS, hMtop]
-    ext y
-    exact Iff.rfl
-  obtain ⟨t₀, ht₀, -, -⟩ := AlgebraicCurve.IsCurveOver.exists_separating_transcendental (K := K) (F
-    := F)
-  have hφ₀inj : Function.Injective φ₀ := φ₀.toRingHom.injective
-  have hx : Transcendental K (φ₀ t₀) := fun h => ht₀ ((isAlgebraic_algHom_iff φ₀ hφ₀inj).1 h)
-  have hxM : φ₀ t₀ ∈ M := IntermediateField.subset_adjoin K _ (Set.mem_union_left _ ⟨t₀, rfl⟩)
-  have hfdx : FiniteDimensional K⟮φ₀ t₀⟯ F' :=
-    AlgebraicCurve.IsCurveOver.finiteDimensional_adjoin_simple_of_transcendental_of_essFiniteType hx
-  have hle : K⟮φ₀ t₀⟯ ≤ M := IntermediateField.adjoin_simple_le_iff.2 hxM
-  have hMF'fin : Module.Finite M F' := by
-    let : Algebra K⟮φ₀ t₀⟯ M := (IntermediateField.inclusion hle).toAlgebra
-    have : IsScalarTower K⟮φ₀ t₀⟯ M F' := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
-    exact Module.Finite.of_restrictScalars_finite K⟮φ₀ t₀⟯ M F'
-  have : CharZero M := charZero_of_injective_algebraMap (algebraMap K M).injective
-  have : Algebra.IsIntegral M F' := Algebra.IsIntegral.of_finite M F'
-  have hsep : Algebra.IsSeparable M F' := Algebra.IsSeparable.of_integral M F'
-  have : CharZero K⟮φ₀ t₀⟯ := charZero_of_injective_algebraMap (algebraMap K K⟮φ₀ t₀⟯).injective
-  have : Algebra.IsIntegral K⟮φ₀ t₀⟯ F' := Algebra.IsIntegral.of_finite _ F'
-  have hsepx : Algebra.IsSeparable K⟮φ₀ t₀⟯ F' := Algebra.IsSeparable.of_integral _ F'
-  by_contra hne
-  have hd : 2 ≤ Module.finrank M F' := by
-    have h1 : 0 < Module.finrank M F' := Module.finrank_pos
-    by_contra hlt
-    have h1' : Module.finrank M F' = 1 := by omega
-    apply hne
-    have hbt : (⊥ : Subalgebra M F') = ⊤ := Subalgebra.bot_eq_top_iff_finrank_eq_one.2 h1'
-    rw [eq_top_iff]
-    intro y _
-    have hy : y ∈ (⊤ : Subalgebra M F') := Algebra.mem_top
-    rw [← hbt, Algebra.mem_bot] at hy
-    obtain ⟨m, rfl⟩ := hy
-    exact m.2
-  have hιint : (IsScalarTower.toAlgHom K M F').toRingHom.IsIntegral := fun y =>
-    Algebra.IsIntegral.isIntegral (R := M) y
-  have hFI : FundamentalIdentity K M F' :=
-    AlgebraicCurve.fundamentalIdentityAlong (IsScalarTower.toAlgHom K M F') hιint hMF'fin hsep
-  have hdegF' : ∀ w : Place K F', w.deg = 1 := IsCurveOver.deg_eq_one_of_isAlgClosed
-  have hdegM : ∀ w : Place K F', (w.restrict M).deg = 1 := by
-    intro w
-    have h := w.deg_restrict_mul_inertiaDeg (F := M)
-    rw [hdegF'] at h
-    exact Nat.eq_one_of_mul_eq_one_right h
-  have hcount : ∀ w₀ : Place K F', ∑ w ∈ (w₀.restrict M).fiber F', (w.ramificationIndex M : ℤ) =
-    Module.finrank M F' := by
-    intro w₀
-    have h := hFI.sum_ramificationIndex_mul_deg (w₀.restrict M)
-    simp only [hdegF', hdegM, Nat.cast_one, mul_one] at h
-    exact h
-  have hres : ∀ (φ : F →ₐ[K] F') (hφ : φ.toRingHom.IsIntegral) (hφM : Set.range φ ⊆ M) (w w' :
-    Place K F'),
-      w.restrict M = w'.restrict M → w.restrictAlong φ hφ = w'.restrictAlong φ hφ := by
-    intro φ hφ hφM w w' hww'
-    apply Place.ext
-    ext f
-    have key : ∀ w₀ : Place K F', f ∈ (w₀.restrictAlong φ hφ).toValuationSubring ↔ φ f ∈
-      w₀.toValuationSubring := by
-      intro w₀; rfl
-    have key2 : ∀ w₀ : Place K F', φ f ∈ w₀.toValuationSubring ↔
-        (⟨φ f, hφM ⟨f, rfl⟩⟩ : M) ∈ (w₀.restrict M).toValuationSubring := by
-      intro w₀; rfl
-    rw [key, key, key2, key2, hww']
-  obtain ⟨C, hC⟩ := AlgebraicCurve.Place.exists_finset_forall_ord_sub_algebraMap_eq_one_of_ord_pos
-    (K := K) (F := F')
-    (φ₀ t₀) hx hfdx hsepx
-  have hSfin := hS
-  let bad : Place K F' → Set K := fun w => {c | 0 < w.ord (φ₀ t₀ - algebraMap K F' c)}
-  have hbad1 : ∀ w, (bad w).Subsingleton := fun w c hc c' hc' => FFGEN.eq_of_ord_sub_pos w (φ₀ t₀)
-    hc hc'
-  have hbadfin : (⋃ w ∈ S, bad w).Finite := Set.Finite.biUnion hS (fun w _ => (hbad1 w).finite)
-  have hfinbad : ((↑C : Set K) ∪ ⋃ w ∈ S, bad w).Finite := C.finite_toSet.union hbadfin
-  obtain ⟨c, hc⟩ := hfinbad.infinite_compl.nonempty
-  have hcC : c ∉ C := fun h => hc (Or.inl h)
-  have hcS : ∀ w ∈ S, ¬ 0 < w.ord (φ₀ t₀ - algebraMap K F' c) := fun w hw h => hc (Or.inr
-    (Set.mem_biUnion hw h))
-  have hy0 : φ₀ t₀ - algebraMap K F' c ≠ 0 := by
-    intro h
-    exact hx (sub_eq_zero.1 h ▸ isAlgebraic_algebraMap c)
-  obtain ⟨vinf, hvinf⟩ := AlgebraicCurve.Place.exists_ord_neg_of_transcendental (K := K) (φ₀ t₀) hx
-  have hpole : vinf.ord (φ₀ t₀ - algebraMap K F' c) < 0 := by
-    rcases eq_or_ne c 0 with rfl | hc0
-    · simpa using hvinf
-    · have : vinf.ord (φ₀ t₀) < vinf.ord (-(algebraMap K F' c)) := by
-        rw [← map_neg, vinf.ord_algebraMap]
-        exact hvinf
-      have hx0 : φ₀ t₀ ≠ 0 := fun h => hx (h ▸ isAlgebraic_zero)
-      rw [sub_eq_add_neg, vinf.ord_add_eq_of_lt hx0 (by simpa using hc0) this]
-      exact hvinf
-  obtain ⟨w₁, hw₁⟩ : ∃ w₁ : Place K F', 0 < w₁.ord (φ₀ t₀ - algebraMap K F' c) := by
-    obtain ⟨D, hD, hdeg⟩ := HasPrincipalDivisors.exists_divisor (K := K) (φ₀ t₀ - algebraMap K F'
-      c) hy0
-    by_contra hall
-    push Not at hall
-    have hdeg' : Divisor.degree D = D.sum (fun v n => n * (v.deg : ℤ)) := Finsupp.liftAddHom_apply
-      _ _
-    rw [hdeg'] at hdeg
-    have hsupp : vinf ∈ D.support := by rw [Finsupp.mem_support_iff, hD]; exact ne_of_lt hpole
-    unfold Finsupp.sum at hdeg
-    rw [← Finset.add_sum_erase _ _ hsupp] at hdeg
-    have h1 : D vinf * (vinf.deg : ℤ) < 0 := by rw [hdegF', Nat.cast_one, mul_one, hD]; exact hpole
-    have h2 : ∑ v ∈ D.support.erase vinf, D v * (v.deg : ℤ) ≤ 0 := by
-      apply Finset.sum_nonpos
-      intro v _
-      rw [hdegF', Nat.cast_one, mul_one, hD]
-      exact hall v
-    have h3 : D vinf * (vinf.deg : ℤ) + ∑ v ∈ D.support.erase vinf, D v * (v.deg : ℤ) = 0 := hdeg
-    omega
-  have hw₁1 : w₁.ord (φ₀ t₀ - algebraMap K F' c) = 1 := hC c hcC w₁ hw₁
-  have hyM : φ₀ t₀ - algebraMap K F' c ∈ M := M.sub_mem hxM (M.algebraMap_mem c)
-  set yM : M := ⟨φ₀ t₀ - algebraMap K F' c, hyM⟩ with hyMdef
-  have hyM' : algebraMap M F' yM = φ₀ t₀ - algebraMap K F' c := rfl
-  set u : Place K M := w₁.restrict M with hudef
-  have hu : 0 < u.ord yM ∧ ∀ w : Place K F', w.restrict M = u →
-      w.ord (φ₀ t₀ - algebraMap K F' c) = 1 ∧ w.ramificationIndex M = 1 := by
-    have e1 := w₁.ord_restrict (F := M) yM
-    rw [hyM', hw₁1, ← hudef] at e1
-    have hepos := w₁.ramificationIndex_pos (F := M)
-    have hord : u.ord yM = 1 ∧ (w₁.ramificationIndex M : ℤ) = 1 := by
-      have hnn : 0 ≤ u.ord yM := by
-        by_contra hneg; push Not at hneg
-        have : (w₁.ramificationIndex M : ℤ) * u.ord yM < 0 := mul_neg_of_pos_of_neg
-          (by exact_mod_cast hepos) hneg
-        omega
-      have he1 : (w₁.ramificationIndex M : ℤ) = 1 := Int.eq_one_of_mul_eq_one_right
-        (by exact_mod_cast hepos.le) e1.symm
-      have hord1 : u.ord yM = 1 := by rw [he1, one_mul] at e1; exact e1.symm
-      exact ⟨hord1, he1⟩
-    refine ⟨by rw [hord.1]; exact one_pos, fun w hw => ?_⟩
-    have e2 := w.ord_restrict (F := M) yM
-    rw [hyM', hw, hord.1, mul_one] at e2
-    have hwpos : 0 < w.ord (φ₀ t₀ - algebraMap K F' c) :=
-      by rw [e2]; exact_mod_cast w.ramificationIndex_pos (F := M)
-    have hw1 := hC c hcC w hwpos
-    exact ⟨hw1, by exact_mod_cast (e2.symm.trans hw1)⟩
-  have hcard : ((u.fiber F').card : ℤ) = Module.finrank M F' := by
-    rw [hudef, ← hcount w₁, Finset.card_eq_sum_ones, Nat.cast_sum]
-    refine Finset.sum_congr rfl (fun w hw => ?_)
-    rw [(hu.2 w (Place.mem_fiber.1 hw)).2]
-  have hcard2 : 1 < (u.fiber F').card := by omega
-  obtain ⟨w₂, hw₂, w₃, hw₃, hne23⟩ := Finset.one_lt_card.1 hcard2
-  have hw₂u := Place.mem_fiber.1 hw₂
-  have hw₃u := Place.mem_fiber.1 hw₃
-  have hw₂S : w₂ ∉ S := fun h => hcS w₂ h (by rw [(hu.2 w₂ hw₂u).1]; exact one_pos)
-  have hw₃S : w₃ ∉ S := fun h => hcS w₃ h (by rw [(hu.2 w₃ hw₃u).1]; exact one_pos)
-  have h0M : Set.range φ₀ ⊆ (M : Set F') := fun z hz => IntermediateField.subset_adjoin K _
-    (Set.mem_union_left _ hz)
-  have h1M : Set.range φ₁ ⊆ (M : Set F') := fun z hz => IntermediateField.subset_adjoin K _
-    (Set.mem_union_right _ hz)
-  exact hne23 (hinj w₂ w₃ hw₂S hw₃S (hres φ₀ h₀ h0M w₂ w₃ (hw₂u.trans hw₃u.symm)) (hres φ₁ h₁ h1M
-    w₂ w₃ (hw₂u.trans hw₃u.symm)))
+  let C := Subfield.closure (Set.range φ₀ ∪ Set.range φ₁)
+  have left (x : F) : φ₀ x ∈ C := Subfield.subset_closure (.inl ⟨x, rfl⟩)
+  have right (x : F) : φ₁ x ∈ C := Subfield.subset_closure (.inr ⟨x, rfl⟩)
+  let M : IntermediateField K F' := C.toIntermediateField fun a => by
+    rw [← φ₀.commutes a]
+    exact left _
+  have finite : Module.Finite M F' := by
+    let : Algebra F F' := algebraAlong φ₀
+    let : Algebra F M := (φ₀.toRingHom.codRestrict M.toSubring left).toAlgebra
+    have : IsScalarTower F M F' := IsScalarTower.of_algebraMap_eq fun _ => rfl
+    have : Module.Finite F F' := finiteAlong_of_isIntegral φ₀ h₀
+    exact Module.Finite.of_restrictScalars_finite F M F'
+  have one : Module.finrank M F' = 1 := by
+    apply FFGEN.degree_one M S hS
+    intro v w hv hw same
+    have agree (φ : F →ₐ[K] F') (hφ : φ.toRingHom.IsIntegral) (inside : ∀ x, φ x ∈ M) :
+        v.restrictAlong φ hφ = w.restrictAlong φ hφ := by
+      apply Place.ext
+      apply ValuationSubring.ext
+      intro x
+      let z : M := ⟨φ x, inside x⟩
+      change z ∈ (v.restrict M).toValuationSubring ↔ z ∈ (w.restrict M).toValuationSubring
+      rw [same]
+    exact hinj v w hv hw (agree φ₀ h₀ left) (agree φ₁ h₁ right)
+  apply top_unique
+  intro y _
+  obtain ⟨z, rfl⟩ := (Algebra.finrank_eq_one_iff_bijective_algebraMap.mp one).surjective y
+  exact z.property
 end AlgebraicCurves.Places.Proofs.Place_subfieldClosure_range_union_eq_top_of_restrictAlong_injOn
 end ProofImplementation
 

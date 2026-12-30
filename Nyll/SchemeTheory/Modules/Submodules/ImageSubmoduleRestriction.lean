@@ -34,11 +34,6 @@ namespace SheafOfModules
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
   {R : Sheaf J RingCat.{u}}
 
-private theorem overSheafIso_inv_ι {M : SheafOfModules.{u} R}
-    (N : M.Submodule) (U : C) :
-    (Submodule.overSheafIso N U).inv ≫ (N.over U).ι = N.ι.over U := by
-  rw [← Submodule.overSheafIso_hom_ι, Iso.inv_hom_id_assoc]
-
 variable [HasSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
   [∀ U : C, HasSheafify (J.over U) AddCommGrpCat.{u}]
   [∀ U : C, (J.over U).WEqualsLocallyBijective AddCommGrpCat.{u}]
@@ -54,15 +49,15 @@ theorem imageSubmodule_over_eq_of_epi {A M : SheafOfModules.{u} R}
   · intro X
     exact hNP (Opposite.op X.unop.left)
   · let a : A.over U ⟶ (P.over U).toSheafOfModules :=
-      f.over U ≫ (Submodule.overSheafIso P U).inv
+      f.over U ≫ (Submodule.overIso P U).inv
     let b : A.over U ⟶ (N.over U).toSheafOfModules :=
-      (toImageSubmodule (f ≫ P.ι)).over U ≫ (Submodule.overSheafIso N U).inv
+      (toImageSubmodule (f ≫ P.ι)).over U ≫ (Submodule.overIso N U).inv
     have : Epi a := inferInstanceAs
-      (Epi (f.over U ≫ (Submodule.overSheafIso P U).inv))
+      (Epi (f.over U ≫ (Submodule.overIso P U).inv))
     have : StrongEpi a := strongEpi_of_epi a
     let sq : CommSq b a (N.over U).ι (P.over U).ι := ⟨by
       dsimp only [a, b]
-      rw [Category.assoc, overSheafIso_inv_ι, Category.assoc, overSheafIso_inv_ι]
+      rw [Category.assoc, Submodule.overIso_inv_ι, Category.assoc, Submodule.overIso_inv_ι]
       change (overFunctor R U).map (toImageSubmodule (f ≫ P.ι)) ≫
           (overFunctor R U).map N.ι =
         (overFunctor R U).map f ≫ (overFunctor R U).map P.ι

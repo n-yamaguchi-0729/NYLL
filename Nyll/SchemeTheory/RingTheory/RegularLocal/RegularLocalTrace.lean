@@ -7,7 +7,6 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalFiniteFreeResolution
-public import Nyll.SchemeTheory.RingTheory.FieldExtensions.FractionFieldSubalgebraTrace
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDomain
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
@@ -17,14 +16,12 @@ public import Mathlib.LinearAlgebra.Trace
 # Traces over regular local rings
 
 A finite free resolution expresses the trace after flat field extension as an
-alternating sum of traces of finite free modules. We use only the finite free
-resolution theorem for a regular local ring from the imported source; the
-stronger hypothesis of its unique factorization theorem is not used.
+alternating sum of traces of finite free modules.
 -/
 
 @[expose] public section
 
-open scoped TensorProduct nonZeroDivisors
+open scoped TensorProduct
 
 universe u v w₁ w₂ w₃
 
@@ -140,21 +137,5 @@ theorem trace_baseChange_mem_range_of_isRegularLocalRing
     (IsLocalRing.maximalIdeal R).spanFinrank M
     (hasFFR (IsLocalRing.maximalIdeal R).spanFinrank
       (IsRegularLocalRing.spanFinrank_maximalIdeal (R := R)).symm M) φ
-
-/-- A regular local ring is integrally closed. An integral fraction generates a
-finite module whose multiplication trace is that fraction itself. -/
-theorem isIntegrallyClosed_of_isRegularLocalRing
-    (R : Type u) [CommRing R] [IsRegularLocalRing R] : IsIntegrallyClosed R := by
-  let : IsDomain R := IsRegularLocalRing.isDomain R
-  let K := FractionRing R
-  let : Module.Flat R K := IsLocalization.flat K (nonZeroDivisors R)
-  apply (isIntegrallyClosed_iff K).mpr
-  intro z hz
-  let B : Subalgebra R K := Algebra.adjoin R {z}
-  let : Module.Finite R B := Algebra.finite_adjoin_simple_of_isIntegral hz
-  let b : B := ⟨z, Algebra.subset_adjoin (Set.mem_singleton z)⟩
-  obtain ⟨r, hr⟩ := trace_baseChange_mem_range_of_isRegularLocalRing R K B
-    (Algebra.lmul R B b)
-  exact ⟨r, hr.trans (trace_baseChange_lmul_subalgebra R K B b)⟩
 
 end SchemeTheory

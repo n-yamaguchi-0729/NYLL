@@ -15,8 +15,8 @@ public import Mathlib.CategoryTheory.NatIso
 
 The actual native residue fields identify the existing residue-fiber diagram
 with a diagram of the native closed fibers of the proper image schemes.
-Its affine transitions retain the actual closed-fiber inclusions, and its
-limit cone has the original native closed fiber as vertex. The existing
+The diagram has affine transitions,
+  and its limit cone has the original native closed fiber as vertex. The existing
 finite-etale inverse-limit Hom, equality and isomorphism theorems therefore
 apply directly to the native covers and the constructed stage maps.
 -/
@@ -63,31 +63,6 @@ def nativeClosedFiberDiagramIso :
       dsimp only [nativeClosedFiberDiagram]
       simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id])
 
-/-- Each native transition lies over the actual transition of the image schemes. -/
-@[reassoc]
-theorem nativeClosedFiberDiagram_map_fst {i k : (FGSubalgebra R A)ᵒᵖ}
-    (h : i ⟶ k) :
-    (nativeClosedFiberDiagram R A f₀ j).map h ≫
-        pullback.fst (schemeBaseMap R A f₀ j k)
-          (Spec.map (CommRingCat.ofHom (IsLocalRing.residue (image R A k.unop)))) =
-      pullback.fst (schemeBaseMap R A f₀ j i)
-        (Spec.map (CommRingCat.ofHom (IsLocalRing.residue (image R A i.unop)))) ≫
-          (schemeDiagram R A f₀ j).map h := by
-  change ((stageClosedFiberResidueIso R A f₀ j i).hom ≫
-    SubalgebraImageApproximation.residueFiberTrans
-      (images R A) f₀ j (IsLocalRing.maximalIdeal A) h ≫
-        (stageClosedFiberResidueIso R A f₀ j k).inv) ≫ _ = _
-  rw [Category.assoc, Category.assoc, stageClosedFiberResidueIso_inv_fst,
-    SubalgebraImageApproximation.residueFiberTrans_fst,
-    stageClosedFiberResidueIso_hom_fst_assoc]
-
-/-- The native closed-fiber inclusions form an actual morphism of the two diagrams. -/
-def nativeClosedFiberFst :
-    nativeClosedFiberDiagram R A f₀ j ⟶ schemeDiagram R A f₀ j where
-  app i := pullback.fst (schemeBaseMap R A f₀ j i)
-    (Spec.map (CommRingCat.ofHom (IsLocalRing.residue (image R A i.unop))))
-  naturality _ _ h := nativeClosedFiberDiagram_map_fst R A f₀ j h
-
 instance {i k : (FGSubalgebra R A)ᵒᵖ} (h : i ⟶ k) :
     IsAffineHom ((nativeClosedFiberDiagram R A f₀ j).map h) :=
   inferInstanceAs (IsAffineHom ((stageClosedFiberResidueIso R A f₀ j i).hom ≫
@@ -113,18 +88,6 @@ def nativeClosedFiberCone : Cone (nativeClosedFiberDiagram R A f₀ j) :=
   (Cone.postcompose (nativeClosedFiberDiagramIso R A f₀ j).inv).obj
     (closedFiberCone R A f₀ j)
 
-theorem nativeClosedFiberCone_projection (i : (FGSubalgebra R A)ᵒᵖ) :
-    (nativeClosedFiberCone R A f₀ j).π.app i = closedFiberStageMap R A f₀ j i := rfl
-
-/-- The morphism of cones is the original native closed-fiber inclusion. -/
-theorem nativeClosedFiberCone_fst (i : (FGSubalgebra R A)ᵒᵖ) :
-    (nativeClosedFiberCone R A f₀ j).π.app i ≫
-        (nativeClosedFiberFst R A f₀ j).app i =
-      pullback.fst (originalSchemeBaseMap R A f₀ j)
-        (Spec.map (CommRingCat.ofHom (IsLocalRing.residue A))) ≫
-          (schemeCone R A f₀ j).π.app i :=
-  closedFiberStageMap_fst R A f₀ j i
-
 /-- The original native closed fiber is the limit of the native stage closed fibers. -/
 def nativeClosedFiberConeIsLimit [IsProper f₀] [IsClosedImmersion j] :
     IsLimit (nativeClosedFiberCone R A f₀ j) :=
@@ -136,22 +99,6 @@ def nativeClosedFiberConeOfBaseEq (f : Z ⟶ Spec (CommRingCat.of A))
     (hf : originalSchemeBaseMap R A f₀ j = f) :
     Cone (nativeClosedFiberDiagram R A f₀ j) :=
   (nativeClosedFiberCone R A f₀ j).extend (closedFiberSourceIso R A f₀ j f hf).hom
-
-theorem nativeClosedFiberConeOfBaseEq_projection (f : Z ⟶ Spec (CommRingCat.of A))
-    (hf : originalSchemeBaseMap R A f₀ j = f) (i : (FGSubalgebra R A)ᵒᵖ) :
-    (nativeClosedFiberConeOfBaseEq R A f₀ j f hf).π.app i =
-      closedFiberStageMapOfBaseEq R A f₀ j f hf i := rfl
-
-/-- The retained original structure map gives the literal native closed-fiber
-inclusion as the map between the two actual cones. -/
-theorem nativeClosedFiberConeOfBaseEq_fst (f : Z ⟶ Spec (CommRingCat.of A))
-    (hf : originalSchemeBaseMap R A f₀ j = f) (i : (FGSubalgebra R A)ᵒᵖ) :
-    (nativeClosedFiberConeOfBaseEq R A f₀ j f hf).π.app i ≫
-        (nativeClosedFiberFst R A f₀ j).app i =
-      pullback.fst f (Spec.map (CommRingCat.ofHom (IsLocalRing.residue A))) ≫
-        (schemeCone R A f₀ j).π.app i := by
-  rw [nativeClosedFiberConeOfBaseEq_projection]
-  exact closedFiberStageMapOfBaseEq_fst R A f₀ j f hf i
 
 /-- The native closed-fiber cone with the retained original structure map is limiting. -/
 def nativeClosedFiberConeOfBaseEqIsLimit [IsProper f₀] [IsClosedImmersion j]

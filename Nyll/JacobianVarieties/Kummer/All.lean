@@ -6,6 +6,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
+public import Nyll.JacobianVarieties.Kummer.FixedPointFreeTrace
 public import Nyll.JacobianVarieties.Kummer.JacobianWeilCohomologyInjective
 public import Nyll.JacobianVarieties.Kummer.AbelJacobiPrimePowerKernel
 public import Nyll.JacobianVarieties.Kummer.KummerSignedLocalEquation
@@ -18,6 +19,9 @@ public import Nyll.JacobianVarieties.Kummer.CohomologyPullbackFibers
 public import Nyll.JacobianVarieties.Kummer.CohomologyAbelianPullbackCharacters
 public import Nyll.JacobianVarieties.Kummer.JacobianWeilCharacters
 public import Nyll.JacobianVarieties.Kummer.CurveCoverNormalizedRoot
+public import Nyll.JacobianVarieties.Kummer.PeriodicCurvePoint
+public import Nyll.JacobianVarieties.Kummer.ProperCurveCohomologyTrace
+public import Nyll.JacobianVarieties.Kummer.ProperCurveH1Faithfulness
 public import Nyll.JacobianVarieties.Kummer.WeilGenericCharacter
 public import Nyll.JacobianVarieties.Kummer.MovingRepresentatives
 public import Nyll.JacobianVarieties.Kummer.ActualGenericWeilComparison

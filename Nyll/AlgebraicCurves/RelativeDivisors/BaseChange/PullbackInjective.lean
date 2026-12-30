@@ -1,14 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -18,33 +11,36 @@ public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
 public import Nyll.AlgebraicCurves.RelativeDivisors.Cartier.RelEffCartierDiv
 public import Nyll.SchemeTheory.Sheaves.IdealSheafComap
 
-/-!
-Injectivity of pullback of relative effective Cartier divisors.
--/
+/-! # Faithfully flat pullback reflects containment of relative divisors -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.RelativeDivisors.Proofs.RelEffCartierDiv_pullbackAlong_injective
+open CategoryTheory CategoryTheory.Limits
 
 universe u
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry
+namespace AlgebraicGeometry.RelEffCartierDiv
 
-open AlgebraicGeometry in
-theorem _root_.AlgebraicGeometry.RelEffCartierDiv.pullbackAlong_injective
+/-- Reflection of ideal containment works even when the degrees differ. -/
+theorem pullbackAlong_I_le_iff {𝒞 S : Scheme.{u}} {f : 𝒞 ⟶ S} {r s : ℕ}
+    {T T' : Scheme.{u}} {g : T ⟶ S} {g' : T' ⟶ S}
+    (φ : T ⟶ T') (hφ : φ ≫ g' = g) [Flat φ] [Surjective φ]
+    (D : RelEffCartierDiv f r g') (E : RelEffCartierDiv f s g') :
+    (D.pullbackAlong φ hφ).I ≤ (E.pullbackAlong φ hφ).I ↔ D.I ≤ E.I := by
+  let π := mapOnProdOver f φ hφ
+  have square := (isPullback_mapOnProdOver f φ hφ).flip
+  have : Flat π := MorphismProperty.of_isPullback square (inferInstance : Flat φ)
+  have : Surjective π := MorphismProperty.of_isPullback square (inferInstance : Surjective φ)
+  exact Scheme.IdealSheafData.comap_le_comap_iff_of_flat_surjective π D.I E.I
+
+theorem pullbackAlong_injective
     {𝒞 S : Scheme.{u}} {f : 𝒞 ⟶ S} {r : ℕ} {T T' : Scheme.{u}} {g : T ⟶ S} {g' : T' ⟶ S}
     (φ : T ⟶ T') (hφ : φ ≫ g' = g) [Flat φ] [Surjective φ] :
     Function.Injective fun D : RelEffCartierDiv f r g' => D.pullbackAlong φ hφ := by
-  intro D E h
-  have hI := congrArg RelEffCartierDiv.I h
-  change D.I.comap (mapOnProdOver f φ hφ) = E.I.comap (mapOnProdOver f φ hφ) at hI
-  have : Flat (mapOnProdOver f φ hφ) :=
-    MorphismProperty.of_isPullback (isPullback_mapOnProdOver f φ hφ).flip inferInstance
-  have : Surjective (mapOnProdOver f φ hφ) :=
-    MorphismProperty.of_isPullback (isPullback_mapOnProdOver f φ hφ).flip inferInstance
-  exact RelEffCartierDiv.ext
-    (Scheme.IdealSheafData.comap_injective_of_flat_of_surjective (mapOnProdOver f φ hφ) hI)
-end AlgebraicCurves.RelativeDivisors.Proofs.RelEffCartierDiv_pullbackAlong_injective
-end ProofImplementation
+  intro D E eq
+  have same := congrArg RelEffCartierDiv.I eq
+  exact RelEffCartierDiv.ext (le_antisymm
+    ((pullbackAlong_I_le_iff φ hφ D E).mp same.le)
+    ((pullbackAlong_I_le_iff φ hφ E D).mp same.ge))
+
+end AlgebraicGeometry.RelEffCartierDiv

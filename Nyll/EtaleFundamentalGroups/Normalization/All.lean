@@ -27,7 +27,6 @@ public import Nyll.EtaleFundamentalGroups.Normalization.FiniteNormalModelNeighbo
 public import Nyll.EtaleFundamentalGroups.Normalization.FiniteNormalizationLocalCriterion
 public import Nyll.EtaleFundamentalGroups.Normalization.LocalUnramifiedCriterion
 
-public import Nyll.EtaleFundamentalGroups.Normalization.GlobalLocalUnramifiedCriterion
 
 public import Nyll.EtaleFundamentalGroups.Normalization.FieldSourceNormalization
 public import Nyll.EtaleFundamentalGroups.Normalization.AffineUnramifiedSubfield

@@ -199,12 +199,7 @@ theorem generatedOverMaximalUnramifiedByRadicals_of_finiteTame
   let e : Q ≃ Fin (Fintype.card Q) := Fintype.equivFin Q
   have hrange : Set.range (fun i : Fin (Fintype.card Q) ↦ alpha (e.symm i)) =
       Set.range alpha := by
-    ext x
-    constructor
-    · rintro ⟨i, rfl⟩
-      exact ⟨e.symm i, rfl⟩
-    · rintro ⟨q, rfl⟩
-      exact ⟨e q, congrArg alpha (e.symm_apply_apply q)⟩
+    exact EquivLike.range_comp alpha e.symm
   refine ⟨Fintype.card Q,
     (fun i ↦ m (e.symm i)),
     (fun i ↦ a (e.symm i)),

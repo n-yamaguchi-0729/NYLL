@@ -62,8 +62,8 @@ noncomputable def specULiftZGenericResidueFieldEquivULiftQ :
     ((algebraMap ℤ ℚ).ulift).toAlgebra
   letI : IsFractionRing (ULift.{u} ℤ) (ULift.{u} ℚ) := by
     let eQ : ℚ ≃ₐ[ℤ] ULift.{u} ℚ :=
-      AlgEquiv.ofRingEquiv
-        (f := (ULift.ringEquiv : ULift.{u} ℚ ≃+* ℚ).symm) (by
+      AlgEquiv.ofCommutes
+        (e := (ULift.ringEquiv : ULift.{u} ℚ ≃+* ℚ).symm) (by
           intro z
           exact map_intCast (ULift.ringEquiv : ULift.{u} ℚ ≃+* ℚ).symm z)
     let : IsFractionRing ℤ (ULift.{u} ℚ) :=
@@ -78,15 +78,6 @@ noncomputable def specULiftZGenericResidueFieldEquivULiftQ :
   let x : PrimeSpectrum (ULift.{u} ℤ) := genericPoint X
   let e : X.residueField x ≃+* x.asIdeal.ResidueField :=
     (Scheme.Spec.residueFieldIso R x).commRingCatIsoToRingEquiv
-  letI : Algebra (ULift.{u} ℤ) (X.residueField x) :=
-    (e.symm.toRingHom.comp
-      (algebraMap (ULift.{u} ℤ) x.asIdeal.ResidueField)).toAlgebra
-  let eAlg : X.residueField x ≃ₐ[ULift.{u} ℤ]
-      x.asIdeal.ResidueField :=
-    AlgEquiv.ofRingEquiv (f := e) (by
-      intro z
-      rw [RingHom.algebraMap_toAlgebra]
-      exact e.apply_symm_apply _)
   have hx : x = (⊥ : PrimeSpectrum (ULift.{u} ℤ)) := by
     exact genericPoint_eq_bot_of_affine R
   letI : IsFractionRing (ULift.{u} ℤ) x.asIdeal.ResidueField := by
@@ -94,11 +85,8 @@ noncomputable def specULiftZGenericResidueFieldEquivULiftQ :
     change IsFractionRing (ULift.{u} ℤ)
       ((⊥ : Ideal (ULift.{u} ℤ)).ResidueField)
     infer_instance
-  letI : IsFractionRing (ULift.{u} ℤ) (X.residueField x) :=
-    IsFractionRing.of_algEquiv eAlg.symm
-  exact IsFractionRing.ringEquivOfRingEquiv
-    (K := X.residueField x) (L := ULift.{u} ℚ)
-    (RingEquiv.refl (ULift.{u} ℤ))
+  exact e.trans (IsFractionRing.ringEquivOfRingEquiv
+    (K := x.asIdeal.ResidueField) (L := ULift.{u} ℚ) (RingEquiv.refl (ULift.{u} ℤ)))
 
 /-- The generic residue field of `Spec (ULift ℤ)` is the rational field.
 

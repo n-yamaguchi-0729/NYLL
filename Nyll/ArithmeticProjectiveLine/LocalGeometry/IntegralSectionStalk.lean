@@ -92,7 +92,7 @@ theorem integralSection_infinityChart_ideal_top
       apply Set.ext
       intro q
       exact Scheme.IdealSheafData.mem_support_iff_of_mem (I := K) (U := T)
-        (show q ∈ T.1 from trivial)
+        (show q ∈ T.val from trivial)
     exact hsupportTop.trans (AlgebraicGeometry.Spec_zeroLocus
       (R := CommRingCat.of ℤ[X]) (K.ideal T : Set Γ(X, ⊤)))
   have hzero : PrimeSpectrum.zeroLocus (L : Set ℤ[X]) =

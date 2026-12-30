@@ -6,7 +6,11 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.GeometricFiber.HomotopySequenceMaps
+import Nyll.SchemeTheory.FiniteEtale.ClopenFull
+public import Nyll.SchemeTheory.FiniteEtale.Basic
+public import Mathlib.AlgebraicGeometry.Geometrically.Connected
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.ProperFlatHomotopySequence
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.NeighborhoodsStalksPoints.StalksTestMaps
 
 /-!
 # Descending an actual finite etale section along connected fibres
@@ -22,7 +26,7 @@ section in the homotopy sequence.
 
 noncomputable section
 
-open CategoryTheory CategoryTheory.Limits CategoryTheory.PreGaloisCategory
+open CategoryTheory CategoryTheory.Limits
 
 namespace AlgebraicGeometry.FiniteEtale
 
@@ -33,47 +37,14 @@ a flat morphism locally of finite presentation with connected geometric fibres. 
 theorem exists_section_descent_of_flat_geometricallyConnected
     {X S : Scheme.{u}} (f : X ⟶ S) [Flat f] [LocallyOfFinitePresentation f]
     [GeometricallyConnected f] [ConnectedSpace S]
-    {Ω : Type u} [Field Ω] [IsSepClosed Ω] (xi : Spec (CommRingCat.of Ω) ⟶ X)
     (T : FiniteEtale S) (a : X ⟶ T.left) (ha : a ≫ T.hom = f) :
     ∃ t : S ⟶ T.left, t ≫ T.hom = 𝟙 S ∧ f ≫ t = a := by
   have : ConnectedSpace X := GeometricallyConnected.connectedSpace f f.isOpenMap
-  have : PreservesLimitsOfShape (Discrete PEmpty.{1}) (pullback f) :=
-    pullback_preservesLimitsOfShape_pempty f
-  obtain ⟨F⟩ := ((autHomOfCompIso_surjective_tfae
-    (fiber (xi ≫ f)) (fiber xi) (pullback f) (pullbackFiberIso f xi)).out 1 2).mp
-      (fundamentalGroupHom_surjective_of_flat_geometricallyConnected f xi)
-  have : IsFiniteEtale (𝟙 S) := .mk
-  let I : FiniteEtale S := mk (𝟙 S)
-  let v : ((pullback f).obj I).left ⟶ X := Limits.pullback.snd I.hom f
-  let m : (pullback f).obj I ⟶ (pullback f).obj T :=
-    MorphismProperty.Over.homMk
-      (Limits.pullback.lift (v ≫ a) v (by rw [Category.assoc, ha]))
-      (Limits.pullback.lift_snd _ _ _)
-  let n : I ⟶ T := F.preimage m
-  have hn : (pullback f).map n = m := F.map_preimage m
-  refine ⟨n.left, MorphismProperty.Over.w n, ?_⟩
-  have hnLeft : ((pullback f).map n).left = m.left :=
-    (forget X ⋙ Over.forget X).congr_map hn
-  have hMap : ((pullback f).map n).left ≫ Limits.pullback.fst T.hom f =
-      Limits.pullback.fst I.hom f ≫ n.left := Limits.pullback.lift_fst _ _ _
-  have hLift : m.left ≫ Limits.pullback.fst T.hom f = v ≫ a :=
-    Limits.pullback.lift_fst _ _ _
-  have hLeft : Limits.pullback.fst I.hom f ≫ n.left = v ≫ a :=
-    hMap.symm.trans ((congrArg
-      (fun z : ((pullback f).obj I).left ⟶ ((pullback f).obj T).left =>
-        z ≫ Limits.pullback.fst T.hom f) hnLeft).trans hLift)
-  let w : X ⟶ ((pullback f).obj I).left :=
-    Limits.pullback.lift f (𝟙 X)
-      ((Category.comp_id f).trans (Category.id_comp f).symm)
-  have hw₁ : w ≫ Limits.pullback.fst I.hom f = f := Limits.pullback.lift_fst _ _ _
-  have hw₂ : w ≫ v = 𝟙 X := Limits.pullback.lift_snd _ _ _
-  calc
-    f ≫ n.left = (w ≫ Limits.pullback.fst I.hom f) ≫ n.left :=
-      congrArg (fun z : X ⟶ S => z ≫ n.left) hw₁.symm
-    _ = w ≫ (Limits.pullback.fst I.hom f ≫ n.left) := Category.assoc _ _ _
-    _ = w ≫ (v ≫ a) := congrArg
-      (fun z : ((pullback f).obj I).left ⟶ T.left => w ≫ z) hLeft
-    _ = (w ≫ v) ≫ a := (Category.assoc _ _ _).symm
-    _ = a := (congrArg (fun z : X ⟶ X => z ≫ a) hw₂).trans (Category.id_comp a)
+  obtain ⟨h⟩ := fullyFaithful_finiteEtaleBaseChange_of_geometricallyConnected f
+    (X.algClosedPoint (Classical.arbitrary X))
+  let F : (pullback f).FullyFaithful :=
+    (equivStacks S).fullyFaithfulFunctor.comp (h.comp (equivStacks X).fullyFaithfulInverse)
+  have : (pullback f).Full := F.full
+  exact section_descent_of_pullback_full f T a ha
 
 end AlgebraicGeometry.FiniteEtale

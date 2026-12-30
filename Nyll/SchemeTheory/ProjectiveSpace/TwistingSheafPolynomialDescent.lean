@@ -16,7 +16,7 @@ public import Nyll.SchemeTheory.ProjectiveSpace.TwistingSheafPolynomialSections
 public import Nyll.SchemeTheory.Modules.Descent.GlueOfCocycle
 public import Nyll.SchemeTheory.Modules.Frames.Frames
 public import Nyll.SchemeTheory.Modules.Sections.SectionsGluing
-public import Nyll.SchemeTheory.Modules.Tensor.TensorPowerFrames
+public import Nyll.SchemeTheory.Modules.Tensor.TensorFrames
 public import Nyll.SchemeTheory.Modules.Tensor.TensorPowers
 public import Nyll.SchemeTheory.RingTheory.Polynomial.HomogeneousCoordinateDivision
 public import Mathlib.Algebra.Group.Equiv.Defs
@@ -26,6 +26,7 @@ public import Mathlib.Data.Fin.Basic
 public import Mathlib.Data.Fin.SuccPred
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.Tactic.Choose
+import StacksFrontier.AlgebraicGeometry.Scheme.QuasiCoherent.BasicOpenUnionSections
 
 /-!
 # Recovering a homogeneous polynomial from an actual twisting-sheaf section
@@ -49,19 +50,12 @@ open CategoryTheory
 namespace AlgebraicGeometry.ProjSpace
 
 open Scheme.Modules Scheme.Modules.GlueOfCocycle
+open _root_.Stacks.AlgebraicGeometry.BasicOpenUnion (res_res)
 
 attribute [local instance] MvPolynomial.gradedAlgebra
 
 private abbrev res {X : Scheme.{u}} (M : X.Modules) {U V : X.Opens} (h : V ≤ U) :
     Γ(M, U) →+ Γ(M, V) := (M.presheaf.map (homOfLE h).op).hom
-
-private theorem res_res {X : Scheme.{u}} (M : X.Modules) {U V W : X.Opens}
-    (hVU : V ≤ U) (hWV : W ≤ V) (s : Γ(M, U)) :
-    res M hWV (res M hVU s) = res M (hWV.trans hVU) s := by
-  change (M.presheaf.map (homOfLE hVU).op ≫
-    M.presheaf.map (homOfLE hWV).op).hom s = _
-  rw [← CategoryTheory.Functor.map_comp]
-  rfl
 
 private theorem res_smul {X : Scheme.{u}} (M : X.Modules) {U V : X.Opens}
     (h : V ≤ U) (r : Γ(X, U)) (s : Γ(M, U)) :
@@ -122,7 +116,7 @@ theorem exists_twistingSection_coefficients (d : ℕ)
   classical
   let M : (Proj 𝒜).Modules := (twistingSheaf R n).tensorPow d
   choose c hc using fun i : Fin (n + 1) =>
-    (((isFrameOn_twistingCoordinateSection R n i).tensorPowSection_monoidalV2 d)
+    (((isFrameOn_twistingCoordinateSection R n i).tensorPowSection d)
       (le_top : standardOpen R n i ≤ ⊤) le_rfl).2
         (res M (le_top : standardOpen R n i ≤ ⊤) z)
   refine ⟨c, hc, fun i j => ?_⟩
@@ -139,7 +133,7 @@ theorem exists_twistingSection_coefficients (d : ℕ)
       (res M (le_top : standardOpen R n i ≤ ⊤)
       (tensorPowSection (twistingCoordinateSection R n j) d)) at hframe
   rw [res_smul, map_pow, res_res, res_res] at hframe
-  apply (((isFrameOn_twistingCoordinateSection R n i).tensorPowSection_monoidalV2 d)
+  apply (((isFrameOn_twistingCoordinateSection R n i).tensorPowSection d)
     (le_top : V ≤ ⊤) inf_le_left).1
   calc
     rO (inf_le_left : V ≤ standardOpen R n i) (c i) • res M (le_top : V ≤ ⊤)

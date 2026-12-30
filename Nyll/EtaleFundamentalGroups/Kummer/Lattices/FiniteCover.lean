@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.TameRamification.Basic
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import Mathlib.RingTheory.TensorProduct.MonoidAlgebra
 public import Nyll.EtaleFundamentalGroups.Kummer.Laurent.DiagonalRadical
@@ -79,9 +80,9 @@ private theorem nestedDiagonalRadicalBase_isFinite
           (AddMonoidAlgebra.mapRingHom ℤ
             (nestedDiagonalRadicalBase R r nInit)).Finite :=
         mapRingHom_isFinite _ hInit
-      have hpA : pA.Monic :=
-        Polynomial.monic_X_pow_sub_C uA (hn (Fin.last r)).ne'
-      let : Module.Finite A (AdjoinRoot pA) := hpA.finite_adjoinRoot
+      let : Module.Finite A (AdjoinRoot pA) :=
+        @AlgebraicGeometry.standardTamelyRamifiedAlgebra_finite A _ uA _
+          ⟨(hn (Fin.last r)).ne'⟩
       have hRoot : (AdjoinRoot.of pA).Finite :=
         RingHom.finite_algebraMap.mpr inferInstance
       exact RingHom.Finite.comp hRoot hMap

@@ -6,69 +6,63 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.RingTheory.Descent.FinitePresentation
-public import Mathlib.LinearAlgebra.TensorProduct.Tower
-public import Mathlib.RingTheory.Etale.Kaehler
-public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.RingTheory.Etale.Basic
+public import Mathlib.RingTheory.FinitePresentation
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
-public import Mathlib.RingTheory.Flat.Tensor
-public import Mathlib.RingTheory.Smooth.Fiber
-public import Mathlib.RingTheory.Smooth.Flat
-
+import StacksFrontier.AlgebraicGeometry.Descent.MorphismProperty.FaithfullyFlatRing
+import StacksFrontier.RingTheory.Etale.PushoutLift.Auxiliary
 
 /-!
-# Étaleness descends through a faithfully flat étale source cover
+# Faithfully flat descent along an algebra tower
 
-For a tower R → A → B, faithful flatness of A → B reflects the ideal
-injectivity criterion for flatness. The existing iterated-base-change
-identity supplies the comparison, without any new tensor construction.
-
-If both R → B and A → B are étale, the existing differential equivalence
-reflects formal unramifiedness to R → A. Source-side finite-presentation
-descent supplies the remaining finite-presentation condition, so R → A is
-genuinely étale.
+The ring-homomorphism descent theorems give the algebra forms of finite type
+and finite presentation. Stacks also supplies étaleness descent.
 -/
 
 @[expose] public section
 
-open scoped TensorProduct
+universe u v w
+
+/-- The algebra form of Stacks Tag 0367 for a tower with a faithfully flat upper map. -/
+theorem Algebra.FiniteType.of_faithfullyFlat_of_finitePresentation
+    (R : Type u) (A : Type v) (B : Type w) [CommRing R] [CommRing A] [CommRing B]
+    [Algebra R A] [Algebra R B] [Algebra A B] [IsScalarTower R A B]
+    [Module.FaithfullyFlat A B] [Algebra.FinitePresentation A B] [Algebra.FiniteType R B] :
+    Algebra.FiniteType R A := by
+  have hcomp : ((algebraMap A B).comp (algebraMap R A)).FiniteType := by
+    rw [← IsScalarTower.algebraMap_eq R A B, RingHom.finiteType_algebraMap]
+    infer_instance
+  exact RingHom.finiteType_algebraMap.mp
+    (RingHom.finiteType_of_comp_of_faithfullyFlat_of_finitePresentation hcomp
+      (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance)
+      (RingHom.finitePresentation_algebraMap.mpr inferInstance))
+
+/-- The algebra form of Stacks Tag 02KK for a tower with a faithfully flat upper map. -/
+theorem Algebra.FinitePresentation.of_faithfullyFlat_of_finitePresentation
+    (R : Type u) (A : Type v) (B : Type w) [CommRing R] [CommRing A] [CommRing B]
+    [Algebra R A] [Algebra R B] [Algebra A B] [IsScalarTower R A B]
+    [Module.FaithfullyFlat A B] [Algebra.FinitePresentation A B] [Algebra.FinitePresentation R B] :
+    Algebra.FinitePresentation R A := by
+  have hcomp : ((algebraMap A B).comp (algebraMap R A)).FinitePresentation := by
+    rw [← IsScalarTower.algebraMap_eq R A B, RingHom.finitePresentation_algebraMap]
+    infer_instance
+  exact RingHom.finitePresentation_algebraMap.mp
+    (RingHom.finitePresentation_of_comp_of_faithfullyFlat (algebraMap R A) (algebraMap A B)
+      hcomp (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance)
+      (RingHom.finitePresentation_algebraMap.mpr inferInstance))
 
 namespace SchemeTheory
-
-universe u v w
 
 variable (R : Type u) (A : Type v) (B : Type w)
   [CommRing R] [CommRing A] [CommRing B]
   [Algebra R A] [Algebra R B] [Algebra A B] [IsScalarTower R A B]
 
-/-- Flatness descends through a faithfully flat source extension. -/
-theorem flat_of_faithfullyFlat_of_flat
-    [Module.FaithfullyFlat A B] [Module.Flat R B] : Module.Flat R A := by
-  apply (Module.Flat.iff_lTensor_injective').mpr
-  intro I
-  change Function.Injective (I.subtype.baseChange A)
-  apply (Module.FaithfullyFlat.lTensor_injective_iff_injective A B (I.subtype.baseChange A)).mp
-  change Function.Injective ((I.subtype.baseChange A).baseChange B)
-  rw [LinearMap.baseChange_baseChange]
-  have hB : Function.Injective (I.subtype.baseChange B) :=
-    Module.Flat.lTensor_preserves_injective_linearMap I.subtype I.subtype_injective
-  exact (TensorProduct.AlgebraTensorModule.cancelBaseChange R A B B R).symm.injective.comp
-    (hB.comp (TensorProduct.AlgebraTensorModule.cancelBaseChange R A B B I).injective)
-
-/-- A faithfully flat étale source cover detects genuine étaleness of the
-original algebra. Both finite-presentation inputs come from the two given
-étale maps and are descended by the existing source-side owner. -/
+/-- Étaleness descends along a faithfully flat étale source cover. -/
 theorem etale_of_faithfullyFlat_of_etale
     [Module.FaithfullyFlat A B] [Algebra.Etale A B] [Algebra.Etale R B] :
     Algebra.Etale R A := by
-  have : Module.Flat R A := flat_of_faithfullyFlat_of_flat R A B
-  have : Subsingleton (B ⊗[A] Ω[A⁄R]) :=
-    (KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale R A B).subsingleton
-  have : Subsingleton Ω[A⁄R] :=
-    Module.FaithfullyFlat.lTensor_reflects_triviality A B Ω[A⁄R]
-  have : Algebra.FormallyUnramified R A := ⟨inferInstance⟩
   have : Algebra.FinitePresentation R A :=
     Algebra.FinitePresentation.of_faithfullyFlat_of_finitePresentation R A B
-  exact Algebra.Etale.of_formallyUnramified_of_flat
+  exact Stacks.Etale.PushoutLift.etale_of_faithfullyFlat_of_etale (U := B)
 
 end SchemeTheory

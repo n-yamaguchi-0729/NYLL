@@ -6,7 +6,10 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.RingTheory.Smooth.SmoothReduced
+public import StacksFrontier.RingTheory.Smooth.Reduced
+public import Mathlib.RingTheory.Smooth.Flat
+public import Mathlib.RingTheory.Unramified.Field
+public import Mathlib.RingTheory.Unramified.LocalStructure
 public import Mathlib.Data.Int.Order.Units
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
@@ -90,7 +93,7 @@ theorem ringOfIntegers_unramifiedAt_of_smooth_faithfullyFlat
     Algebra.IsUnramifiedAt ℤ q := by
   let : Field (ℤ ⧸ p) := Ideal.Quotient.field p
   have : IsReduced ((ℤ ⧸ p) ⊗[ℤ] A) :=
-    Algebra.Smooth.isReduced_of_field (K := ℤ ⧸ p)
+    Algebra.isReduced_of_smooth (ℤ ⧸ p) _
   have hredA : (p.map (algebraMap ℤ A)).IsRadical := by
     apply (Ideal.isRadical_iff_quotient_reduced _).mpr
     exact isReduced_of_injective

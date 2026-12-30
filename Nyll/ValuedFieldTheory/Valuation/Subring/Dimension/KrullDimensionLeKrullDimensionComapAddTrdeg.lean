@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_ValuationSubring_ringKrullDim_le_ringKrullDim_comap_add_trdeg.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -30,279 +24,183 @@ public import Mathlib.RingTheory.Valuation.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import Mathlib.SetTheory.Cardinal.ENat
 public import Mathlib.Tactic.Push
+public import Nyll.ValuedFieldTheory.Valuation.Subring.AlgebraicCoarsening
+
+import Mathlib.Data.Finset.Sort
+import Mathlib.Tactic.Choose
+import Nyll.ValuedFieldTheory.Valuation.Subring.Dimension.KrullDimensionEqKrullDimensionResidueValuationSubringAdd
 
 /-!
-# Valuation Subring ring Krull Dim le ring Krull Dim comap add trdeg
+# Bounding dimension by restriction of a valuation
+
+In a finite chain of valuation overrings count the distinct restrictions
+to a subfield. At every step where the restriction stays constant choose
+a new unit of the larger ring. The largest step where two exponents
+differ distinguishes the valuations of the corresponding monomials,
+even after rescaling by base-field coefficients.
 -/
 
 @[expose] public section
 
-section ProofImplementation
+namespace ValuationSubring
+open Order
 
-namespace AlgebraicCurves.Valuations.Proofs
-namespace ValuationSubring_ringKrullDim_le_ringKrullDim_comap_add_trdeg
+universe u v
+variable {L : Type v} [Field L] {A : ValuationSubring L}
 
-namespace AbhSol
+private abbrev Above (A : ValuationSubring L) := ↥(Set.Ici A)
 
-open ValuationSubring
+private noncomputable def project (K : Type u) [Field K] [Algebra K L] (V : Above A) :
+    Above (A.comap (algebraMap K L)) :=
+  ⟨V.val.comap (algebraMap K L), fun _ hx ↦ V.property hx⟩
 
-section General
-
-variable {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
-
-lemma zpow_eq_one_imp {γ : Γ₀} (h1 : γ < 1) {m : ℤ} (hm : γ ^ m = 1) : m = 0 := by
-  have key : ∀ n : ℕ, γ ^ (n : ℤ) = 1 → n = 0 := by
-    intro n hn
-    by_contra hne
-    rw [zpow_natCast] at hn
-    exact absurd hn (pow_lt_one₀ (zero_le) h1 hne).ne
-  rcases le_or_gt 0 m with hpos | hneg
-  · obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hpos
-    have := key n hm
-    exact congrArg (fun n : ℕ => (n : ℤ)) this
-  · have hm' : γ ^ (-m) = 1 := by rw [zpow_neg, hm, inv_one]
-    obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le (neg_nonneg.mpr hneg.le)
-    rw [hn] at hm'
-    have := key n hm'
-    omega
-
-lemma exists_ne_map_eq_of_sum_eq_zero {R : Type*} [CommRing R] (v : Valuation R Γ₀)
-    {ι : Type*} (s : Finset ι) (t : ι → R) (hs : s.Nonempty) (ht : ∀ i ∈ s, v (t i) ≠ 0)
-    (hsum : ∑ i ∈ s, t i = 0) : ∃ i ∈ s, ∃ j ∈ s, i ≠ j ∧ v (t i) = v (t j) := by
+private theorem independent_separators (K : Type u) [Field K] [Algebra K L]
+    (T : Finset (Above A)) (W : T → Above A) (x : T → Lˣ)
+    (hstep : ∀ i : T, i.val < W i)
+    (hbefore : ∀ i j : T, i < j → W i ≤ j.val)
+    (hsame : ∀ i : T, project K i.val = project K (W i))
+    (hx : ∀ i : T, x i ∈ (W i).val.unitGroup ∧ x i ∉ i.val.val.unitGroup) :
+    AlgebraicIndependent K (fun i ↦ (x i : L)) := by
   classical
-  by_contra hcon
-  push Not at hcon
-  obtain ⟨i₀, hi₀, hmax⟩ := s.exists_max_image (fun i => v (t i)) hs
-  have hlt : ∀ j ∈ s.erase i₀, v (t j) < v (t i₀) := by
-    intro j hj
-    obtain ⟨hji, hjs⟩ := Finset.mem_erase.mp hj
-    exact lt_of_le_of_ne (hmax j hjs) (hcon j hjs i₀ hi₀ hji)
-  have hrest : v (∑ j ∈ s.erase i₀, t j) < v (t i₀) := v.map_sum_lt (ht i₀ hi₀) hlt
-  have hsplit : ∑ i ∈ s, t i = t i₀ + ∑ j ∈ s.erase i₀, t j := (Finset.add_sum_erase s t hi₀).symm
-  have h : v (∑ i ∈ s, t i) = v (t i₀) := by rw [hsplit, v.map_add_eq_of_lt_left hrest]
-  rw [hsum, map_zero] at h
-  exact ht i₀ hi₀ h.symm
-
-end General
-
-section Main
-
-variable (K : Type*) {L : Type*} [Field K] [Field L] [Algebra K L] (A : ValuationSubring L)
-
-/-- The restriction of the field inclusion to the valuation ring of the base field. -/
-def resHom : A.comap (algebraMap K L) →+* A :=
-  (algebraMap K L).restrict (A.comap (algebraMap K L)).toSubring A.toSubring (fun _ hx => hx)
-
-@[scoped simp] lemma coe_resHom_apply (c : A.comap (algebraMap K L)) :
-    ((resHom K A c : A) : L) = algebraMap K L c := rfl
-
-/-- Multiplicative independence of the valuations of the selected elements modulo base-field
-values. -/
-def ValIndep {b : ℕ} (x : Fin b → L) : Prop :=
-  ∀ (c : K) (m : Fin b → ℤ), A.valuation (algebraMap K L c * ∏ k, x k ^ m k) = 1 → m = 0
-
-variable {K A}
-
-lemma valuation_eq_one_of_le {S : ValuationSubring L} (h : A ≤ S) {y : L}
-    (hy : A.valuation y = 1) : S.valuation y = 1 := by
-  rw [← mapOfLE_valuation_apply A S h, hy, map_one]
-
-lemma dagger {P Q : Ideal A} [P.IsPrime] [Q.IsPrime]
-    (hinv : Ideal.comap (resHom K A) P = Ideal.comap (resHom K A) Q) (c : K)
-    (h0 : (ofPrime A P).valuation (algebraMap K L c) = 1) :
-    (ofPrime A Q).valuation (algebraMap K L c) = 1 := by
-  have key : ∀ c : K, ∀ hc : algebraMap K L c ∈ A,
-      (ofPrime A P).valuation (algebraMap K L c) = 1 →
-      (ofPrime A Q).valuation (algebraMap K L c) = 1 := by
-    intro c hc hP
-    have hP' : (⟨algebraMap K L c, hc⟩ : A) ∈ P.primeCompl :=
-      (ofPrime_valuation_eq_one_iff_mem_primeCompl A P ⟨_, hc⟩).mp hP
-    have hQ' : (⟨algebraMap K L c, hc⟩ : A) ∈ Q.primeCompl := by
-      rw [Ideal.mem_primeCompl_iff] at hP' ⊢
-      intro hQ
-      apply hP'
-      have h1 : (⟨c, hc⟩ : A.comap (algebraMap K L)) ∈ Ideal.comap (resHom K A) Q := hQ
-      rw [← hinv] at h1
-      exact h1
-    exact (ofPrime_valuation_eq_one_iff_mem_primeCompl A Q ⟨_, hc⟩).mpr hQ'
-  rcases A.mem_or_inv_mem (algebraMap K L c) with hc | hc
-  · exact key c hc h0
-  · have hc' : algebraMap K L c⁻¹ ∈ A := by rwa [map_inv₀]
-    have h0' : (ofPrime A P).valuation (algebraMap K L c⁻¹) = 1 := by
-      rw [map_inv₀, map_inv₀, h0, inv_one]
-    have h1 := key c⁻¹ hc' h0'
-    rwa [map_inv₀, map_inv₀, inv_eq_one] at h1
-
-lemma valIndep_cons {P Q : Ideal A} [P.IsPrime] [Q.IsPrime] (hPQ : P ≤ Q)
-    (hinv : Ideal.comap (resHom K A) P = Ideal.comap (resHom K A) Q)
-    (f : A) (hfQ : f ∈ Q) (hfP : f ∉ P) {b : ℕ} (x : Fin b → A) (hx : ∀ k, x k ∉ Q)
-    (hVI : ValIndep K A (fun k => (x k : L))) :
-    ValIndep K A (Fin.cons (f : L) (fun k => (x k : L)) : Fin (b + 1) → L) := by
-  intro c m hm
-  set O₀ := ofPrime A P
-  set O₁ := ofPrime A Q
-  have hA0 : A ≤ O₀ := le_ofPrime A P
-  have hA1 : A ≤ O₁ := le_ofPrime A Q
-  rw [Fin.prod_univ_succ] at hm
-  simp only [Fin.cons_zero, Fin.cons_succ] at hm
-  have hf0 : O₀.valuation (f : L) = 1 :=
-    (ofPrime_valuation_eq_one_iff_mem_primeCompl A P f).mpr hfP
-  have hx0 : ∀ k, O₀.valuation (x k : L) = 1 := fun k =>
-    (ofPrime_valuation_eq_one_iff_mem_primeCompl A P (x k)).mpr (fun h => hx k (hPQ h))
-  have hx1 : ∀ k, O₁.valuation (x k : L) = 1 := fun k =>
-    (ofPrime_valuation_eq_one_iff_mem_primeCompl A Q (x k)).mpr (hx k)
-  have hf1 : O₁.valuation (f : L) < 1 := by
-    have hle : O₁.valuation (f : L) ≤ 1 := (O₁.valuation_le_one_iff _).mpr (hA1 f.2)
-    have hne : O₁.valuation (f : L) ≠ 1 := fun h =>
-      (Ideal.mem_primeCompl_iff.mp
-        ((ofPrime_valuation_eq_one_iff_mem_primeCompl A Q f).mp h)) hfQ
-    exact lt_of_le_of_ne hle hne
-  have h0 : O₀.valuation (algebraMap K L c) = 1 := by
-    have h := valuation_eq_one_of_le hA0 hm
-    rw [map_mul, map_mul, map_prod, map_zpow₀, hf0, one_zpow, one_mul] at h
-    simp_rw [map_zpow₀, hx0, one_zpow, Finset.prod_const_one, mul_one] at h
-    exact h
-  have h1 : O₁.valuation (algebraMap K L c) = 1 := dagger hinv c h0
-  have hm0 : m 0 = 0 := by
-    have h := valuation_eq_one_of_le hA1 hm
-    rw [map_mul, map_mul, map_prod, map_zpow₀, h1, one_mul] at h
-    simp_rw [map_zpow₀, hx1, one_zpow, Finset.prod_const_one, mul_one] at h
-    exact zpow_eq_one_imp hf1 h
-  have hrest : (fun k : Fin b => m k.succ) = 0 := by
-    apply hVI c
-    rw [hm0, zpow_zero, one_mul] at hm
-    exact hm
-  funext i
-  refine Fin.cases ?_ ?_ i
-  · exact hm0
-  · intro j; exact congr_fun hrest j
-
-variable (K A)
-
-lemma extraction (s : LTSeries (PrimeSpectrum A)) :
-    ∃ (s₀ : LTSeries (PrimeSpectrum (A.comap (algebraMap K L)))) (b : ℕ) (x : Fin b → A),
-      s₀.head = PrimeSpectrum.comap (resHom K A) s.head ∧
-      (∀ k, x k ∉ s.head.asIdeal) ∧
-      ValIndep K A (fun k => (x k : L)) ∧
-      s.length ≤ s₀.length + b := by
-  induction s using RelSeries.inductionOn with
-  | singleton P =>
-    refine ⟨RelSeries.singleton _ (PrimeSpectrum.comap (resHom K A) P), 0, Fin.elim0, ?_, ?_, ?_,
-      ?_⟩
-    · rw [RelSeries.head_singleton, RelSeries.head_singleton]
-    · intro k; exact k.elim0
-    · intro c m _; funext k; exact k.elim0
-    · exact Nat.le_refl 0
-  | cons p P hP ih =>
-    obtain ⟨s₀, b, x, hhead, hx, hVI, hlen⟩ := ih
-    have hlt : P < p.head := hP
-    have hle : P.asIdeal ≤ p.head.asIdeal := (PrimeSpectrum.asIdeal_le_asIdeal _ _).mpr hlt.le
-    have hcomap_le :
-        PrimeSpectrum.comap (resHom K A) P ≤ PrimeSpectrum.comap (resHom K A) p.head :=
-      (PrimeSpectrum.asIdeal_le_asIdeal _ _).mp (Ideal.comap_mono hle)
-    by_cases hvis : PrimeSpectrum.comap (resHom K A) P < PrimeSpectrum.comap (resHom K A) p.head
-    · have hrel : PrimeSpectrum.comap (resHom K A) P < s₀.head := by rwa [hhead]
-      refine ⟨s₀.cons _ hrel, b, x, ?_, ?_, hVI, ?_⟩
-      · simp only [RelSeries.head_cons]
-      · intro k hk
-        rw [RelSeries.head_cons] at hk
-        exact hx k (hle hk)
-      · simp only [RelSeries.cons_length]; omega
-    · have heq : PrimeSpectrum.comap (resHom K A) P = PrimeSpectrum.comap (resHom K A) p.head :=
-        eq_of_le_of_not_lt hcomap_le hvis
-      have hne : P.asIdeal ≠ p.head.asIdeal := fun h => hlt.ne (PrimeSpectrum.ext h)
-      obtain ⟨f, hfQ, hfP⟩ : ∃ f, f ∈ p.head.asIdeal ∧ f ∉ P.asIdeal :=
-        IsConcreteLE.exists_of_lt (hle.lt_of_ne hne)
-      have hinv : Ideal.comap (resHom K A) P.asIdeal = Ideal.comap (resHom K A) p.head.asIdeal := by
-        have h := congrArg PrimeSpectrum.asIdeal heq
-        simpa using h
-      refine ⟨s₀, b + 1, Fin.cons f x, ?_, ?_, ?_, ?_⟩
-      · rw [RelSeries.head_cons, heq]; exact hhead
-      · intro k
-        rw [RelSeries.head_cons]
-        refine Fin.cases ?_ ?_ k
-        · simpa using hfP
-        · intro j; simp only [Fin.cons_succ]; exact fun h => hx j (hle h)
-      · have h := valIndep_cons hle hinv f hfQ hfP x hx hVI
-        have hfun : (fun k => ((Fin.cons f x : Fin (b + 1) → A) k : L)) =
-            (Fin.cons (f : L) (fun k => (x k : L)) : Fin (b + 1) → L) := by
-          funext k
-          refine Fin.cases ?_ ?_ k
-          · simp only [Fin.cons_zero]
-          · intro j; simp only [Fin.cons_succ]
-        rw [hfun]; exact h
-      · simp only [RelSeries.cons_length]; omega
-
-variable {K A}
-
-lemma algebraicIndependent_of_valIndep {b : ℕ} (x : Fin b → L) (hx0 : ∀ k, x k ≠ 0)
-    (hVI : ValIndep K A x) : AlgebraicIndependent K x := by
-  classical
+  let m (a : T →₀ ℕ) := ∏ i : T, (x i : L) ^ a i
+  have hm (a : T →₀ ℕ) : m a ≠ 0 :=
+    Finset.prod_ne_zero_iff.mpr fun i _ ↦ pow_ne_zero _ (x i).ne_zero
+  have separate (a b : T →₀ ℕ) (hab : a ≠ b) (c : K) :
+      A.valuation (algebraMap K L c * (m a / m b)) ≠ 1 := by
+    intro he
+    let D := Finset.univ.filter fun i : T ↦ a i ≠ b i
+    have hn : D.Nonempty := by
+      obtain ⟨i, hi⟩ := Function.ne_iff.mp (show (⇑a : T → ℕ) ≠ ⇑b from
+        fun h ↦ hab (Finsupp.ext (congrFun h)))
+      exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi⟩⟩
+    let i := D.max' hn
+    let V := i.val.val
+    let U := (W i).val
+    have hV : A ≤ V := i.val.property
+    have hVU : V ≤ U := (hstep i).le
+    have cancel (j : T) (_ : j ∈ Finset.univ) (hj : j ≠ i) :
+        V.valuation ((x j : L) ^ a j / (x j : L) ^ b j) = 1 := by
+      by_cases hj' : a j = b j
+      · rw [hj', div_self (pow_ne_zero _ (x j).ne_zero), map_one]
+      have hji : j < i := (D.le_max' j (Finset.mem_filter.mpr
+        ⟨Finset.mem_univ _, hj'⟩)).lt_of_ne hj
+      have hu : x j ∈ V.unitGroup := unitGroup_le_unitGroup.mpr
+        (show (W j).val ≤ V from hbefore j i hji) (hx j).1
+      rw [map_div₀, map_pow, map_pow, (V.mem_unitGroup_iff _).mp hu, one_pow, one_pow, div_one]
+    have hVeq := congrArg (A.mapOfLE V hV) he
+    rw [mapOfLE_valuation_apply, map_one, map_mul] at hVeq
+    unfold m at hVeq
+    rw [← Finset.prod_div_distrib, map_prod, Finset.prod_eq_single_of_mem i
+      (Finset.mem_univ i) cancel] at hVeq
+    have hUeq := congrArg (V.mapOfLE U hVU) hVeq
+    rw [map_mul, mapOfLE_valuation_apply, mapOfLE_valuation_apply, map_div₀, map_pow, map_pow,
+      (U.mem_unitGroup_iff _).mp (hx i).1, one_pow, one_pow, div_one, mul_one, map_one] at hUeq
+    have hr : V.comap (algebraMap K L) = U.comap (algebraMap K L) :=
+      congrArg Subtype.val (hsame i)
+    have hbase := (valuation_algebraMap_eq_one_iff_of_comap_eq hr c).mpr
+      ((U.valuation_comap_isEquiv (algebraMap K L)).eq_one_iff_eq_one.mp hUeq)
+    rw [hbase, one_mul, map_div₀, map_pow, map_pow] at hVeq
+    have hv := (V.valuation.ne_zero_iff).mpr (x i).ne_zero
+    have hne : V.valuation (x i : L) ≠ 1 := (V.mem_unitGroup_iff _).not.mp (hx i).2
+    have hpow := (div_eq_one_iff_eq (pow_ne_zero _ hv)).mp hVeq
+    have hz : (a i : ℤ) = (b i : ℤ) := by
+      apply zpow_right_injective₀ (lt_of_le_of_ne zero_le hv.symm) hne
+      dsimp only
+      rw [zpow_natCast, zpow_natCast]
+      exact hpow
+    exact (Finset.mem_filter.mp (D.max'_mem hn)).2 (Int.ofNat_inj.mp hz)
   rw [algebraicIndependent_iff]
   intro p hp
-  by_contra hp0
-  set t : (Fin b →₀ ℕ) → L := fun μ => algebraMap K L (p.coeff μ) * ∏ k, x k ^ (μ k) with ht
-  have hsum : ∑ μ ∈ p.support, t μ = 0 := by
-    have h := hp
-    rw [p.as_sum, map_sum] at h
-    simp_rw [MvPolynomial.aeval_monomial, Finsupp.prod_fintype _ _ (fun i => pow_zero (x i))] at h
-    exact h
-  have hsupp : p.support.Nonempty := MvPolynomial.support_nonempty.mpr hp0
-  have htne : ∀ μ ∈ p.support, A.valuation (t μ) ≠ 0 := by
-    intro μ hμ
-    rw [Valuation.ne_zero_iff]
-    refine mul_ne_zero ?_ ?_
-    · exact (map_ne_zero (algebraMap K L)).mpr (MvPolynomial.mem_support_iff.mp hμ)
-    · exact Finset.prod_ne_zero_iff.mpr (fun k _ => pow_ne_zero _ (hx0 k))
-  obtain ⟨μ, hμ, ν, hν, hμν, hval⟩ :=
-    exists_ne_map_eq_of_sum_eq_zero A.valuation p.support t hsupp htne hsum
-  have htν : t ν ≠ 0 := (Valuation.ne_zero_iff _).mp (htne ν hν)
-  set c : K := p.coeff μ / p.coeff ν with hc
-  set m : Fin b → ℤ := fun k => (μ k : ℤ) - (ν k : ℤ) with hm_def
-  have hquot : algebraMap K L c * ∏ k, x k ^ m k = t μ / t ν := by
-    simp only [ht, hc, hm_def, map_div₀]
-    rw [Finset.prod_congr rfl (fun k _ => zpow_sub₀ (hx0 k) _ _), Finset.prod_div_distrib]
-    simp_rw [zpow_natCast]
-    rw [div_mul_div_comm]
-  have hone : A.valuation (algebraMap K L c * ∏ k, x k ^ m k) = 1 := by
-    rw [hquot, map_div₀, hval, div_self (htne ν hν)]
-  have hm := hVI c m hone
-  apply hμν
-  ext k
-  have h := congr_fun hm k
-  simp only [hm_def, Pi.zero_apply, sub_eq_zero, Nat.cast_inj] at h
-  exact h
+  by_contra hn
+  let term (a : T →₀ ℕ) := algebraMap K L (p.coeff a) * m a
+  have he : ∑ a ∈ p.support, term a = 0 := by
+    rw [p.as_sum, map_sum] at hp
+    simp only [MvPolynomial.aeval_monomial, Finsupp.prod_fintype _ _
+      (fun i ↦ pow_zero (x i : L))] at hp
+    exact hp
+  obtain ⟨a, ha⟩ := MvPolynomial.support_nonempty.mpr hn
+  have hne : A.valuation (term a) ≠ 0 := A.valuation.ne_zero_iff.mpr
+    (mul_ne_zero ((map_ne_zero _).mpr (MvPolynomial.mem_support_iff.mp ha)) (hm a))
+  obtain ⟨b, _, d, _, hbd, _, hd, heq⟩ :=
+    A.valuation.exists_map_eq_of_map_sum_eq_zero (f := term) ha hne (by rw [he, map_zero])
+  apply separate b d hbd (p.coeff b / p.coeff d)
+  rw [map_div₀, div_mul_div_comm]
+  change A.valuation (term b / term d) = 1
+  rw [map_div₀, heq, div_self hd]
 
-end Main
+private theorem card_bound (K : Type u) [Field K] [Algebra K L] (S : Finset (Above A)) :
+    ∃ d : ℕ, S.card ≤ (S.image (project K)).card + d ∧
+      (d : ℕ∞) ≤ Cardinal.toENat (Algebra.trdeg K L) := by
+  classical
+  let repeatAt (V : Above A) := ∃ W ∈ S, V < W ∧ project K V = project K W
+  let T := S.filter repeatAt
+  let R := S.filter fun V ↦ ¬ repeatAt V
+  have hinj : Set.InjOn (project K) (R : Set (Above A)) := by
+    intro V hV W hW he
+    rcases lt_trichotomy V W with h | h | h
+    · exact ((Finset.mem_filter.mp hV).2 ⟨W, (Finset.mem_filter.mp hW).1, h, he⟩).elim
+    · exact h
+    · exact ((Finset.mem_filter.mp hW).2 ⟨V, (Finset.mem_filter.mp hV).1, h, he.symm⟩).elim
+  refine ⟨T.card, ?_, ?_⟩
+  · have hR : R.card ≤ (S.image (project K)).card := by
+      rw [← Finset.card_image_of_injOn hinj]
+      exact Finset.card_le_card (Finset.image_mono _ (Finset.filter_subset _ _))
+    have hc : T.card + R.card = S.card :=
+      Finset.card_filter_add_card_filter_not (s := S) (p := repeatAt)
+    rw [← hc, add_comm]
+    convert Nat.add_le_add_right hR T.card using 3
+    ext a
+    simp only [Finset.mem_image]
+  have pick (i : T) : ∃ W : Above A, i.val < W ∧ (∀ j : T, i < j → W ≤ j.val) ∧
+      project K i.val = project K W := by
+    obtain ⟨U, hU, hi, he⟩ := (Finset.mem_filter.mp i.property).2
+    let B := S.filter fun V ↦ i.val < V
+    have hu : U ∈ B := Finset.mem_filter.mpr ⟨hU, hi⟩
+    have hn : B.Nonempty := ⟨U, hu⟩
+    have hw := (Finset.mem_filter.mp (B.min'_mem hn)).2
+    refine ⟨B.min' hn, hw, fun j hj ↦ B.min'_le j.val (Finset.mem_filter.mpr
+      ⟨(Finset.mem_filter.mp j.property).1, hj⟩), ?_⟩
+    have hmono : Monotone (project (A := A) K) := by
+      intro X Y h
+      have hXY : X.val ≤ Y.val := h
+      change X.val.comap (algebraMap K L) ≤ Y.val.comap (algebraMap K L)
+      exact fun _ hx ↦ hXY hx
+    exact le_antisymm (hmono hw.le) ((hmono (B.min'_le U hu)).trans_eq he.symm)
+  choose W hstep hbefore hsame using pick
+  have choose_unit (i : T) : ∃ x : Lˣ, x ∈ (W i).val.unitGroup ∧ x ∉ i.val.val.unitGroup :=
+    exists_mem_notMem_of_lt (unitGroup_strictMono (show i.val.val < (W i).val from hstep i))
+  choose x hx using choose_unit
+  have hi := independent_separators K T W x hstep hbefore hsame hx
+  simpa only [Cardinal.mk_fintype, Fintype.card_coe, Cardinal.toENat_nat] using
+    OrderHomClass.mono Cardinal.toENat hi.cardinalMk_le_trdeg
 
-end AbhSol
-
-open AbhSol in
-theorem _root_.ValuationSubring.ringKrullDim_le_ringKrullDim_comap_add_trdeg
+/-- Restriction of a valuation loses at most the transcendence degree in dimension. -/
+theorem ringKrullDim_le_ringKrullDim_comap_add_trdeg
     {K L : Type*} [Field K] [Field L] [Algebra K L] (A : ValuationSubring L) :
     ringKrullDim A ≤ ringKrullDim (A.comap (algebraMap K L)) +
       (Cardinal.toENat (Algebra.trdeg K L) : WithBot ℕ∞) := by
-  classical
-  change Order.krullDim (PrimeSpectrum A) ≤
-    Order.krullDim (PrimeSpectrum (A.comap (algebraMap K L))) + _
-  refine iSup_le fun s => ?_
-  obtain ⟨s₀, b, x, -, hx, hVI, hlen⟩ := extraction K A s
-  have hx0 : ∀ k, ((x k : A) : L) ≠ 0 := by
-    intro k h
-    apply hx k
-    have h' : x k = 0 := Subtype.ext h
-    rw [h']; exact Ideal.zero_mem _
-  have hind : AlgebraicIndependent K (fun k => (x k : L)) :=
-    algebraicIndependent_of_valIndep _ hx0 hVI
-  have hcard : (b : ℕ∞) ≤ Cardinal.toENat (Algebra.trdeg K L) := by
-    have h := OrderHomClass.mono Cardinal.toENat hind.lift_cardinalMk_le_trdeg
-    simpa using h
-  have h1 : (s₀.length : WithBot ℕ∞) ≤ Order.krullDim (PrimeSpectrum (A.comap (algebraMap K L))) :=
-    Order.LTSeries.length_le_krullDim s₀
-  have h2 : ((b : ℕ∞) : WithBot ℕ∞) ≤ (Cardinal.toENat (Algebra.trdeg K L) : WithBot ℕ∞) := by
-    exact_mod_cast hcard
-  calc (s.length : WithBot ℕ∞) ≤ ((s₀.length + b : ℕ) : WithBot ℕ∞) := by exact_mod_cast hlen
-    _ = (s₀.length : WithBot ℕ∞) + ((b : ℕ∞) : WithBot ℕ∞) := by push_cast; rfl
-    _ ≤ _ := add_le_add h1 h2
-end AlgebraicCurves.Valuations.Proofs.ValuationSubring_ringKrullDim_le_ringKrullDim_comap_add_trdeg
-end ProofImplementation
+  rw [overring_dimension, overring_dimension]
+  change Order.krullDim A.Above ≤ Order.krullDim (A.comap (algebraMap K L)).Above + _
+  refine iSup_le fun s ↦ ?_
+  let S := Finset.univ.image s
+  have hS : S.card = s.length + 1 := by
+    rw [show S = Finset.univ.image s from rfl,
+      Finset.card_image_of_injective _ s.strictMono.injective,
+      Finset.card_univ, Fintype.card_fin]
+  let T := S.image (project K)
+  have ht : 0 < T.card := Finset.card_pos.mpr
+    ((Finset.card_pos.mp (show 0 < S.card by omega)).image _)
+  let e := T.orderEmbOfFin (show T.card = (T.card - 1) + 1 by omega)
+  let t := LTSeries.mk (T.card - 1) e e.strictMono
+  obtain ⟨d, hc, hd⟩ := card_bound K S
+  change S.card ≤ T.card + d at hc
+  have hlen : s.length ≤ (T.card - 1) + d := by omega
+  calc
+    (s.length : WithBot ℕ∞) ≤ (((T.card - 1) + d : ℕ) : WithBot ℕ∞) := by
+      exact_mod_cast hlen
+    _ = (t.length : WithBot ℕ∞) + ((d : ℕ∞) : WithBot ℕ∞) := by
+      rw [Nat.cast_add]
+      rfl
+    _ ≤ _ := add_le_add (Order.LTSeries.length_le_krullDim t) (WithBot.coe_mono hd)
+
+end ValuationSubring

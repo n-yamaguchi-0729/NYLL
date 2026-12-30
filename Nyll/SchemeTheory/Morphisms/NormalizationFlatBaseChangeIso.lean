@@ -38,11 +38,11 @@ lemma isIso_normalizationPullback_of_flat_affine :
     IsIso (f.normalizationPullback g) := by
   let p : (pullback.snd f g).normalization ⟶ pullback f.fromNormalization g :=
     f.normalizationPullback g
-  have hPushout := isPushout_appTop_of_flat f.fromNormalization g
+  have hPushout := isPushout_pullback_appTop_of_flat f.fromNormalization g
   have hTransport : IsPushout f.fromNormalization.appTop g.appTop
       ((pullback.fst f.fromNormalization g).appTop ≫ p.appTop)
       ((pullback.snd f.fromNormalization g).appTop ≫ p.appTop) := by
-    refine (isPushout_appTop_of_flat f g).of_iso'
+    refine (isPushout_pullback_appTop_of_flat f g).of_iso'
       (Iso.refl _) (asIso f.toNormalization.appTop)
       (Iso.refl _) (asIso (pullback.snd f g).toNormalization.appTop)
       ?_ ?_ ?_ ?_

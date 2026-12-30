@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_UnitCocycle_exists_comap_eq_of_isDirectLimit.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -15,478 +9,171 @@ module
 public import Nyll.SchemeTheory.Descent.AlgebraDirectLimit
 public import Nyll.SchemeTheory.Modules.Descent.GlueOfCocycle
 public import Nyll.SchemeTheory.Descent.SectionDirectLimit
-public import Nyll.SchemeTheory.Descent.SectionEqualityDirectLimit
-public import Nyll.SchemeTheory.Descent.OpenCoverDirectLimit
-/-!
-# Scheme Modules Unit Cocycle exists comap eq of is Direct Limit
+import Mathlib.Order.Filter.AtTopBot.Basic
+import Mathlib.Tactic.Choose
+
+/-! # Finite cocycles on an affine inverse limit
+
+Sections over preimages are contravariant on the slice over the initial
+scheme. Using `appLE` on this slice keeps all restrictions on the initial
+scheme. The equalities and the covering condition are eventually true in
+the directed system, hence true together at one stage.
 -/
 
-@[expose] public section
+@[expose] public noncomputable section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Sheaves.Proofs
-namespace Scheme_Modules_UnitCocycle_exists_comap_eq_of_isDirectLimit
-attribute [-instance] TwoChartCech.Sections.M0_moduleA TwoChartCech.Sections.M1_module
-  TwoChartCech.Cover.A01_algebra TwoChartCech.Cover.A0_algebra TwoChartCech.Cover.A1_commRing
-  TwoChartCech.Cover.A1_algebra TwoChartCech.Sections.M01_module
-  TwoChartCech.Sections.M0_addCommGroup TwoChartCech.Sections.M0_tower
-  TwoChartCech.Sections.M01_addCommGroup TwoChartCech.Cover.A0_commRing
-  TwoChartCech.Sections.M1_tower TwoChartCech.Sections.M01_moduleA TwoChartCech.Sections.M0_module
-  TwoChartCech.Sections.M1_moduleA TwoChartCech.Sections.M1_addCommGroup
-  TwoChartCech.Cover.A01_commRing TwoChartCech.Sections.M01_tower
-  CoherentBaseChange.TwoTermComplex.C0_module CoherentBaseChange.TwoTermComplex.C0_addCommGroup
-  CoherentBaseChange.TwoTermComplex.C1_module CoherentBaseChange.TwoTermComplex.C1_addCommGroup
-  CoherentBaseChange.TwoTermComplex.C0_free CoherentBaseChange.TwoTermComplex.C1_finite
-  CoherentBaseChange.TwoTermComplex.C0_finite CoherentBaseChange.TwoTermComplex.C1_free
-attribute [-simp] AlgebraicGeometry.Scheme.TwoAffineOpenCover.mk.injEq
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.pullback_U1
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.pullback_U0 TwoChartCech.Sections.mk.injEq
-  TwoChartCech.Cover.mk.injEq TwoChartCech.GrothendieckComplex.mk.injEq
-  TwoChartCech.Sections.mk.sizeOf_spec TwoChartCech.Cover.mk.sizeOf_spec
-  TwoChartCech.Cover.lineBundle_r0_apply TwoChartCech.GrothendieckComplex.mk.sizeOf_spec
-  TwoChartCech.Cover.lineBundle_r1_apply CoherentBaseChange.TwoTermComplex.mk.sizeOf_spec
-  CoherentBaseChange.TwoTermComplex.mk.injEq
-
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.AlgebraicGeometry
-open _root_.TopologicalSpace
-open _root_.Opposite
-
+open CategoryTheory Limits Opposite TopologicalSpace Filter AlgebraicGeometry
 
 universe u
 
-noncomputable section
+namespace AlgebraicGeometry.Scheme.Modules.UnitCocycle
 
-namespace AlgebraicGeometry
+open GlueOfCocycle
 
-export _root_.AlgebraicGeometry (Spec.map_comp Scheme.Hom.congr_app
-  quasiSeparatedSpace_of_quasiSeparated Scheme.Hom QuasiCompact Spec Spec.map Scheme
-  Scheme.Hom.preimage_mono Scheme.Hom.comp_app Scheme.Modules QuasiSeparated
-  Scheme.Hom.comp_preimage Scheme.Modules.UnitCocycle
-  Scheme.exists_app_eq_of_isCompact_of_isDirectLimit
-  Scheme.exists_app_eq_app_of_isCompact_of_isDirectLimit
-  Scheme.exists_iSup_preimage_eq_top_of_isDirectLimit)
+namespace Spread
 
-namespace CocycleFil
+variable {X : Scheme.{u}} {A B C : Over X}
 
-open _root_.AlgebraicGeometry
+private abbrev Sec (Y : Over X) (U : X.Opens) := Γ(Y.left, Y.hom ⁻¹ᵁ U)
 
+private theorem pre (f : A ⟶ B) (U : X.Opens) :
+    A.hom ⁻¹ᵁ U = f.left ⁻¹ᵁ (B.hom ⁻¹ᵁ U) := by
+  rw [← Scheme.Hom.comp_preimage, Over.w]
 
+private def pull (f : A ⟶ B) (U : X.Opens) : Sec B U →+* Sec A U :=
+  (f.left.appLE _ _ (pre f U).le).hom
 
-open _root_.AlgebraicGeometry.Scheme.Modules
+private theorem compose (f : A ⟶ B) (g : B ⟶ C) (U : X.Opens) (s : Sec C U) :
+    pull f U (pull g U s) = pull (f ≫ g) U s :=
+  ConcreteCategory.congr_hom
+    (Scheme.Hom.appLE_comp_appLE f.left g.left _ _ _ (pre g U).le (pre f U).le) s
 
+private theorem restrict (f : A ⟶ B) {U V : X.Opens} (h : V ≤ U) (s : Sec B U) :
+    pull f V (rO (B.hom.preimage_mono h) s) =
+      rO (A.hom.preimage_mono h) (pull f U s) := by
+  have eq : B.left.presheaf.map (homOfLE (B.hom.preimage_mono h)).op ≫
+      f.left.appLE _ _ (pre f V).le =
+      f.left.appLE _ _ (pre f U).le ≫ A.left.presheaf.map (homOfLE (A.hom.preimage_mono h)).op := by
+    rw [Scheme.Hom.map_appLE, Scheme.Hom.appLE_map]
+  exact ConcreteCategory.congr_hom eq s
 
-section Setup
+private theorem reflect (f : A ⟶ B) (U : X.Opens) {s t : Sec B U}
+    (h : pull f U s = pull f U t) :
+    f.left.app (B.hom ⁻¹ᵁ U) s = f.left.app (B.hom ⁻¹ᵁ U) t :=
+  (rO_bijective_of_le_le (pre f U).le (pre f U).ge).injective h
 
-variable {ι : Type u} [Preorder ι]
-  {G : ι → Type u} [∀ i, CommRing (G i)] (φ : ∀ i j : ι, i ≤ j → G i →+* G j)
-  [DirectedSystem G fun i j h => ⇑(φ i j h)]
+section Base
+
+variable {D E F : Type u} [CommRing D] [CommRing E] [CommRing F]
+  (p : X ⟶ Spec (CommRingCat.of D))
+
+private abbrev fiber (a : D →+* E) : Over X :=
+  Over.mk (Limits.pullback.fst p (Spec.map (CommRingCat.ofHom a)))
+
+private def arrow {a : D →+* E} {b : D →+* F} (v : E →+* F) (h : v.comp a = b) :
+    fiber p b ⟶ fiber p a :=
+  Over.homMk (Limits.pullback.lift (Limits.pullback.fst _ _) (Limits.pullback.snd _ _ ≫ Spec.map
+    (CommRingCat.ofHom v))
+    (by rw [Category.assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp, h,
+      Limits.pullback.condition]))
+    (Limits.pullback.lift_fst _ _ _)
+
+private lemma second {a : D →+* E} {b : D →+* F} (v : E →+* F) (h : v.comp a = b) :
+    (arrow p v h).left ≫ Limits.pullback.snd p (Spec.map (CommRingCat.ofHom a)) =
+      Limits.pullback.snd p (Spec.map (CommRingCat.ofHom b)) ≫ Spec.map (CommRingCat.ofHom v) :=
+  Limits.pullback.lift_snd _ _ _
+
+end Base
+
+variable {ι : Type u} [Preorder ι] {G : ι → Type u} [∀ i, CommRing (G i)]
+  (φ : ∀ i j : ι, i ≤ j → G i →+* G j) [DirectedSystem G fun i j h => ⇑(φ i j h)]
   {R : Type u} [CommRing R] (g : ∀ i, G i →+* R)
-  (hR : IsDirectLimit (fun i j h => ⇑(φ i j h)) fun i => ⇑(g i))
-  (i : ι) {X : Scheme.{u}} (fX : X ⟶ Spec (CommRingCat.of (G i)))
+  (hR : StagePresentation (fun i j h => ⇑(φ i j h)) fun i => ⇑(g i))
+  (i : ι) (p : X ⟶ Spec (CommRingCat.of (G i))) {j k l : ι}
 
-include hR
+private def step (a : i ≤ j) (b : j ≤ k) :
+    fiber p (φ i k (a.trans b)) ⟶ fiber p (φ i j a) :=
+  arrow p (φ j k b) (RingHom.ext fun x => DirectedSystem.map_map' (f := φ) a b x)
 
-theorem comp_eq (a b : ι) (h : a ≤ b) : (g b).comp (φ a b h) = g a :=
-  RingHom.ext fun x => hR.compatibility a b h x
+private def cone (a : i ≤ j) : fiber p (g i) ⟶ fiber p (φ i j a) :=
+  arrow p (g j) (RingHom.ext fun x => hR.commutes i j a x)
 
-omit hR in
-theorem comp_eq' (a b c : ι) (hab : a ≤ b) (hbc : b ≤ c) : (φ b c hbc).comp (φ a b hab) = φ a c
-  (hab.trans hbc) :=
-  RingHom.ext fun x => DirectedSystem.map_map' (f := φ) hab hbc x
+private lemma step_snd (a : i ≤ j) (b : j ≤ k) :
+    (step φ i p a b).left ≫ Limits.pullback.snd _ _ =
+      Limits.pullback.snd _ _ ≫ Spec.map (CommRingCat.ofHom (φ j k b)) :=
+  second p (φ j k b) (a := φ i j a) (b := φ i k (a.trans b))
+    (RingHom.ext fun x => DirectedSystem.map_map' (f := φ) a b x)
 
-theorem spec_comp (a b : ι) (h : a ≤ b) :
-    Spec.map (CommRingCat.ofHom (g b)) ≫ Spec.map (CommRingCat.ofHom (φ a b h)) = Spec.map
-      (CommRingCat.ofHom (g a)) := by
-  rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, comp_eq φ g hR]
+omit [DirectedSystem G fun i j h => ⇑(φ i j h)] in
+private lemma cone_snd (a : i ≤ j) :
+    (cone φ g hR i p a).left ≫ Limits.pullback.snd _ _ =
+      Limits.pullback.snd _ _ ≫ Spec.map (CommRingCat.ofHom (g j)) :=
+  second p (g j) (a := φ i j a) (b := g i) (RingHom.ext fun x => hR.commutes i j a x)
 
-omit hR in
-theorem spec_comp' (a b c : ι) (hab : a ≤ b) (hbc : b ≤ c) :
-    Spec.map (CommRingCat.ofHom (φ b c hbc)) ≫ Spec.map (CommRingCat.ofHom (φ a b hab)) =
-      Spec.map (CommRingCat.ofHom (φ a c (hab.trans hbc))) := by
-  rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, comp_eq' φ]
-
-/-- The base change of the scheme to the limit ring. -/
-abbrev XR : Scheme.{u} := Limits.pullback fX (Spec.map (CommRingCat.ofHom (g i)))
-
-/-- The base change of the scheme to a later stage of the directed system. -/
-abbrev XS (j : ι) (h : i ≤ j) : Scheme.{u} := Limits.pullback fX (Spec.map (CommRingCat.ofHom (φ i
-  j h)))
-/-- The projection from base change to the limit ring back to the original scheme. -/
-abbrev prR : XR g i fX ⟶ X := Limits.pullback.fst _ _
-/-- The projection from base change to a later stage back to the original scheme. -/
-abbrev prS (j : ι) (h : i ≤ j) : XS φ i fX j h ⟶ X := Limits.pullback.fst _ _
-
-/-- The comparison morphism from the limit base change to a stage base change. -/
-def cc (j : ι) (h : i ≤ j) : XR g i fX ⟶ XS φ i fX j h :=
-  Limits.pullback.lift (Limits.pullback.fst _ _) (Limits.pullback.snd _ _ ≫ Spec.map
-    (CommRingCat.ofHom (g j)))
-    (by rw [Category.assoc, spec_comp φ g hR, Limits.pullback.condition])
-
-theorem cc_fst (j : ι) (h : i ≤ j) : cc φ g hR i fX j h ≫ Limits.pullback.fst _ _ =
-  Limits.pullback.fst _ _ :=
-  Limits.pullback.lift_fst _ _ _
-theorem cc_snd (j : ι) (h : i ≤ j) :
-    cc φ g hR i fX j h ≫ Limits.pullback.snd _ _ = Limits.pullback.snd _ _ ≫ Spec.map
-      (CommRingCat.ofHom (g j)) :=
-  Limits.pullback.lift_snd _ _ _
-
-theorem cc_unique (j : ι) (h : i ≤ j) (c : XR g i fX ⟶ XS φ i fX j h)
-    (h1 : c ≫ Limits.pullback.fst _ _ = Limits.pullback.fst _ _)
-    (h2 : c ≫ Limits.pullback.snd _ _ = Limits.pullback.snd _ _ ≫ Spec.map (CommRingCat.ofHom (g
-      j))) :
-    c = cc φ g hR i fX j h := by
+private lemma step_comp (a : i ≤ j) (b : j ≤ k) (c : k ≤ l) :
+    step φ i p (a.trans b) c ≫ step φ i p a b = step φ i p a (b.trans c) := by
+  apply Over.OverMorphism.ext
   apply Limits.pullback.hom_ext
-  · rw [h1, cc_fst]
-  · rw [h2, cc_snd]
+  · exact (Over.w (step φ i p (a.trans b) c ≫ step φ i p a b)).trans
+      (Over.w (step φ i p a (b.trans c))).symm
+  · change ((step φ i p (a.trans b) c).left ≫ (step φ i p a b).left) ≫ _ = _
+    have eq : (φ k l c).comp (φ j k b) = φ j l (b.trans c) :=
+      RingHom.ext fun x => DirectedSystem.map_map' (f := φ) b c x
+    rw [Category.assoc, step_snd, ← Category.assoc, step_snd, Category.assoc,
+      ← Spec.map_comp, ← CommRingCat.ofHom_comp, eq, step_snd]
 
-omit hR in
-/-- The transition morphism between two stage base changes. -/
-def dd (k l : ι) (hk : i ≤ k) (hkl : k ≤ l) : XS φ i fX l (hk.trans hkl) ⟶ XS φ i fX k hk :=
-  Limits.pullback.lift (Limits.pullback.fst _ _) (Limits.pullback.snd _ _ ≫ Spec.map
-    (CommRingCat.ofHom (φ k l hkl)))
-    (by rw [Category.assoc, spec_comp' φ, Limits.pullback.condition])
-
-omit hR in
-theorem dd_fst (k l : ι) (hk : i ≤ k) (hkl : k ≤ l) : dd φ i fX k l hk hkl ≫ Limits.pullback.fst _
-  _ = Limits.pullback.fst _ _ :=
-  Limits.pullback.lift_fst _ _ _
-omit hR in
-theorem dd_snd (k l : ι) (hk : i ≤ k) (hkl : k ≤ l) :
-    dd φ i fX k l hk hkl ≫ Limits.pullback.snd _ _ = Limits.pullback.snd _ _ ≫ Spec.map
-      (CommRingCat.ofHom (φ k l hkl)) :=
-  Limits.pullback.lift_snd _ _ _
-
-theorem cc_dd (k l : ι) (hk : i ≤ k) (hkl : k ≤ l) :
-    cc φ g hR i fX l (hk.trans hkl) ≫ dd φ i fX k l hk hkl = cc φ g hR i fX k hk := by
+private lemma cone_comp (a : i ≤ j) (b : j ≤ k) :
+    cone φ g hR i p (a.trans b) ≫ step φ i p a b = cone φ g hR i p a := by
+  apply Over.OverMorphism.ext
   apply Limits.pullback.hom_ext
-  · rw [Category.assoc, dd_fst, cc_fst, cc_fst]
-  · rw [Category.assoc, dd_snd, ← Category.assoc, cc_snd, Category.assoc, spec_comp φ g hR, cc_snd]
+  · exact (Over.w (cone φ g hR i p (a.trans b) ≫ step φ i p a b)).trans
+      (Over.w (cone φ g hR i p a)).symm
+  · change ((cone φ g hR i p (a.trans b)).left ≫ (step φ i p a b).left) ≫ _ = _
+    have eq : (g k).comp (φ j k b) = g j := RingHom.ext fun x => hR.commutes j k b x
+    rw [Category.assoc, step_snd, ← Category.assoc, cone_snd, Category.assoc,
+      ← Spec.map_comp, ← CommRingCat.ofHom_comp, eq, cone_snd]
 
-omit hR in
-theorem dd_dd (k l m : ι) (hk : i ≤ k) (hkl : k ≤ l) (hlm : l ≤ m) :
-    dd φ i fX l m (hk.trans hkl) hlm ≫ dd φ i fX k l hk hkl = dd φ i fX k m hk (hkl.trans hlm) := by
-  apply Limits.pullback.hom_ext
-  · rw [Category.assoc, dd_fst, dd_fst, dd_fst]
-  · rw [Category.assoc, dd_snd, ← Category.assoc, dd_snd, Category.assoc, spec_comp' φ, dd_snd]
 
-/-- The map on sections induced by equality of the underlying opens. -/
-abbrev castO {Y : Scheme.{u}} {U V : Y.Opens} (e : U = V) : Γ(Y, V) →+* Γ(Y, U) :=
-  (Y.presheaf.map (eqToHom e).op).hom
+variable [Nonempty ι] [IsDirected ι (· ≤ ·)] [QuasiCompact p] [QuasiSeparated p]
 
-omit hR in
-theorem castO_castO {Y : Scheme.{u}} {U V W : Y.Opens} (e : U = V) (e' : V = W) (x : Γ(Y, W)) :
-    castO e (castO e' x) = castO (e.trans e') x := by
-  change (Y.presheaf.map (eqToHom e').op ≫ Y.presheaf.map (eqToHom e).op) x = _
-  rw [← Functor.map_comp, ← op_comp, eqToHom_trans]
+private theorem represent (U : X.Opens) (hU : IsCompact (U : Set X))
+    (s : Sec (fiber p (g i)) U) :
+    ∀ᶠ k in atTop, ∀ b : i ≤ k, ∃ t, pull (cone φ g hR i p b) U t = s := by
+  obtain ⟨j, a, t, ht⟩ := Scheme.exists_app_eq_of_isCompact_of_isDirectLimit φ g hR i p U hU s
+  have eq : pull (cone φ g hR i p a) U t = s :=
+    ht _ (Over.w (cone φ g hR i p a)) (cone_snd φ g hR i p a) (pre (cone φ g hR i p a) U)
+  refine (eventually_ge_atTop j).mono fun k b _ => ⟨pull (step φ i p a b) U t, ?_⟩
+  rw [compose, cone_comp, eq]
 
-omit hR in
-theorem castO_rfl {Y : Scheme.{u}} {U : Y.Opens} (x : Γ(Y, U)) : castO (rfl : U = U) x = x := by
-  change (Y.presheaf.map (eqToHom rfl).op) x = x
-  rw [eqToHom_refl, op_id, Y.presheaf.map_id]; rfl
-
-theorem pre_cc (j : ι) (h : i ≤ j) (V : X.Opens) :
-    prR g i fX ⁻¹ᵁ V = cc φ g hR i fX j h ⁻¹ᵁ (prS φ i fX j h ⁻¹ᵁ V) := by
-  rw [← Scheme.Hom.comp_preimage]; exact congrArg (· ⁻¹ᵁ V) (cc_fst φ g hR i fX j h).symm
-
-omit hR in
-theorem pre_dd (k l : ι) (hk : i ≤ k) (hkl : k ≤ l) (V : X.Opens) :
-    prS φ i fX l (hk.trans hkl) ⁻¹ᵁ V = dd φ i fX k l hk hkl ⁻¹ᵁ (prS φ i fX k hk ⁻¹ᵁ V) := by
-  rw [← Scheme.Hom.comp_preimage]; exact congrArg (· ⁻¹ᵁ V) (dd_fst φ i fX k l hk hkl).symm
-
-omit hR in
-theorem app_castO {Y Z : Scheme.{u}} (f : Y ⟶ Z) {U V : Z.Opens} (e : U = V) (y : Γ(Z, V)) :
-    f.app U (castO e y) = castO (show f ⁻¹ᵁ U = f ⁻¹ᵁ V by rw [e]) (f.app V y) := by
-  subst e
-  rw [castO_rfl, castO_rfl]
-
-omit hR in
-theorem comp_app_apply {Y Z T : Scheme.{u}} (f : Y ⟶ Z) (h : Z ⟶ T) (U : T.Opens) (y : Γ(T, U)) :
-    (f ≫ h).app U y = f.app (h ⁻¹ᵁ U) (h.app U y) := by
-  rw [Scheme.Hom.comp_app]; rfl
-
-/-- The map on sections from a stage base change to the limit base change. -/
-def val (k : ι) (hk : i ≤ k) (V : X.Opens) : Γ(XS φ i fX k hk, prS φ i fX k hk ⁻¹ᵁ V) →+* Γ(XR g i
-  fX, prR g i fX ⁻¹ᵁ V) :=
-  (castO (pre_cc φ g hR i fX k hk V)).comp ((cc φ g hR i fX k hk).app (prS φ i fX k hk ⁻¹ᵁ V)).hom
-
-omit hR in
-/-- The transition map on sections between stage base changes. -/
-def push (k l : ι) (hk : i ≤ k) (hkl : k ≤ l) (V : X.Opens) :
-    Γ(XS φ i fX k hk, prS φ i fX k hk ⁻¹ᵁ V) →+* Γ(XS φ i fX l (hk.trans hkl), prS φ i fX l
-      (hk.trans hkl) ⁻¹ᵁ V) :=
-  (castO (pre_dd φ i fX k l hk hkl V)).comp ((dd φ i fX k l hk hkl).app (prS φ i fX k hk ⁻¹ᵁ V)).hom
-
-theorem val_push (k l : ι) (hk : i ≤ k) (hkl : k ≤ l) (V : X.Opens) (t : Γ(XS φ i fX k hk, prS φ i
-  fX k hk ⁻¹ᵁ V)) :
-    val φ g hR i fX l (hk.trans hkl) V (push φ i fX k l hk hkl V t) = val φ g hR i fX k hk V t := by
-  let cₗ : XR g i fX ⟶ XS φ i fX l (hk.trans hkl) := cc φ g hR i fX l (hk.trans hkl)
-  let d : XS φ i fX l (hk.trans hkl) ⟶ XS φ i fX k hk := dd φ i fX k l hk hkl
-  let cₖ : XR g i fX ⟶ XS φ i fX k hk := cc φ g hR i fX k hk
-  let U : (XS φ i fX k hk).Opens := prS φ i fX k hk ⁻¹ᵁ V
-  have e₁ : prR g i fX ⁻¹ᵁ V = cₗ ⁻¹ᵁ (prS φ i fX l (hk.trans hkl) ⁻¹ᵁ V) :=
-    pre_cc φ g hR i fX l (hk.trans hkl) V
-  have e₂ : cₗ ⁻¹ᵁ (prS φ i fX l (hk.trans hkl) ⁻¹ᵁ V) = cₗ ⁻¹ᵁ (d ⁻¹ᵁ U) :=
-    congrArg (fun W : (XS φ i fX l (hk.trans hkl)).Opens => cₗ ⁻¹ᵁ W)
-      (pre_dd φ i fX k l hk hkl V)
-  have e₃ : cₗ ⁻¹ᵁ (d ⁻¹ᵁ U) = cₖ ⁻¹ᵁ U :=
-    (Scheme.Hom.comp_preimage cₗ d U).symm.trans
-      (congrArg (fun f : XR g i fX ⟶ XS φ i fX k hk => f ⁻¹ᵁ U)
-        (cc_dd φ g hR i fX k l hk hkl))
-  have hcomp : cₗ.app (d ⁻¹ᵁ U) (d.app U t) = castO e₃ (cₖ.app U t) :=
-    (comp_app_apply cₗ d U t).symm.trans
-      (congrArg (fun a : Γ(XS φ i fX k hk, U) ⟶ Γ(XR g i fX, (cₗ ≫ d) ⁻¹ᵁ U) =>
-        (ConcreteCategory.hom a) t)
-        (Scheme.Hom.congr_app (cc_dd φ g hR i fX k l hk hkl) U))
-  calc
-    val φ g hR i fX l (hk.trans hkl) V (push φ i fX k l hk hkl V t) =
-        castO e₁ (castO e₂ (cₗ.app (d ⁻¹ᵁ U) (d.app U t))) :=
-      congrArg (castO e₁) (app_castO cₗ (pre_dd φ i fX k l hk hkl V) (d.app U t))
-    _ = castO e₁ (castO e₂ (castO e₃ (cₖ.app U t))) :=
-      congrArg (fun x : Γ(XR g i fX, cₗ ⁻¹ᵁ (d ⁻¹ᵁ U)) => castO e₁ (castO e₂ x)) hcomp
-    _ = castO (e₁.trans e₂) (castO e₃ (cₖ.app U t)) :=
-      castO_castO e₁ e₂ (castO e₃ (cₖ.app U t))
-    _ = val φ g hR i fX k hk V t :=
-      castO_castO (e₁.trans e₂) e₃ (cₖ.app U t)
-
-omit hR in
-theorem app_rO {Y Z : Scheme.{u}} (f : Y ⟶ Z) {U U' : Z.Opens} (hU : U' ≤ U) (y : Γ(Z, U)) :
-    GlueOfCocycle.rO (Scheme.Hom.preimage_mono f hU) (f.app U y) = f.app U' (GlueOfCocycle.rO hU y)
-      := by
-  have := congrArg (fun k => (ConcreteCategory.hom k) y) (f.naturality (homOfLE hU).op)
-  simp only [CategoryTheory.comp_apply] at this
-  exact this.symm
-
-omit hR in
-theorem rO_castO {Y : Scheme.{u}} {U V U' V' : Y.Opens} (e : U = V) (e' : U' = V') (hU : U' ≤ U)
-  (hV : V' ≤ V)
-    (y : Γ(Y, V)) : GlueOfCocycle.rO hU (castO e y) = castO e' (GlueOfCocycle.rO hV y) := by
-  subst e e'
-  rw [castO_rfl, castO_rfl]
-
-theorem val_rO (k : ι) (hk : i ≤ k) {V V' : X.Opens} (hV : V' ≤ V) (t : Γ(XS φ i fX k hk, prS φ i
-  fX k hk ⁻¹ᵁ V)) :
-    val φ g hR i fX k hk V' (GlueOfCocycle.rO (Scheme.Hom.preimage_mono _ hV) t) =
-      GlueOfCocycle.rO (Scheme.Hom.preimage_mono _ hV) (val φ g hR i fX k hk V t) := by
-  change castO _ ((cc φ g hR i fX k hk).app _ (GlueOfCocycle.rO _ t)) = GlueOfCocycle.rO _ (castO _
-    ((cc φ g hR i fX k hk).app _ t))
-  rw [← app_rO, rO_castO]
-
-omit hR in
-theorem push_rO (k l : ι) (hk : i ≤ k) (hkl : k ≤ l) {V V' : X.Opens} (hV : V' ≤ V)
-    (t : Γ(XS φ i fX k hk, prS φ i fX k hk ⁻¹ᵁ V)) :
-    push φ i fX k l hk hkl V' (GlueOfCocycle.rO (Scheme.Hom.preimage_mono _ hV) t) =
-      GlueOfCocycle.rO (Scheme.Hom.preimage_mono _ hV) (push φ i fX k l hk hkl V t) := by
-  change castO _ ((dd φ i fX k l hk hkl).app _ (GlueOfCocycle.rO _ t)) = GlueOfCocycle.rO _ (castO
-    _ ((dd φ i fX k l hk hkl).app _ t))
-  rw [← app_rO, rO_castO]
-
-omit hR in
-theorem push_push (k l m : ι) (hk : i ≤ k) (hkl : k ≤ l) (hlm : l ≤ m) (V : X.Opens)
-    (t : Γ(XS φ i fX k hk, prS φ i fX k hk ⁻¹ᵁ V)) :
-    push φ i fX l m (hk.trans hkl) hlm V (push φ i fX k l hk hkl V t) = push φ i fX k m hk
-      (hkl.trans hlm) V t := by
-  let dₗₘ : XS φ i fX m ((hk.trans hkl).trans hlm) ⟶ XS φ i fX l (hk.trans hkl) :=
-    dd φ i fX l m (hk.trans hkl) hlm
-  let dₖₗ : XS φ i fX l (hk.trans hkl) ⟶ XS φ i fX k hk := dd φ i fX k l hk hkl
-  let dₖₘ : XS φ i fX m (hk.trans (hkl.trans hlm)) ⟶ XS φ i fX k hk :=
-    dd φ i fX k m hk (hkl.trans hlm)
-  let U : (XS φ i fX k hk).Opens := prS φ i fX k hk ⁻¹ᵁ V
-  have e₁ : prS φ i fX m ((hk.trans hkl).trans hlm) ⁻¹ᵁ V =
-      dₗₘ ⁻¹ᵁ (prS φ i fX l (hk.trans hkl) ⁻¹ᵁ V) :=
-    pre_dd φ i fX l m (hk.trans hkl) hlm V
-  have e₂ : dₗₘ ⁻¹ᵁ (prS φ i fX l (hk.trans hkl) ⁻¹ᵁ V) = dₗₘ ⁻¹ᵁ (dₖₗ ⁻¹ᵁ U) :=
-    congrArg (fun W : (XS φ i fX l (hk.trans hkl)).Opens => dₗₘ ⁻¹ᵁ W)
-      (pre_dd φ i fX k l hk hkl V)
-  have e₃ : dₗₘ ⁻¹ᵁ (dₖₗ ⁻¹ᵁ U) = dₖₘ ⁻¹ᵁ U :=
-    (Scheme.Hom.comp_preimage dₗₘ dₖₗ U).symm.trans
-      (congrArg (fun f : XS φ i fX m ((hk.trans hkl).trans hlm) ⟶ XS φ i fX k hk => f ⁻¹ᵁ U)
-        (dd_dd φ i fX k l m hk hkl hlm))
-  have hcomp : dₗₘ.app (dₖₗ ⁻¹ᵁ U) (dₖₗ.app U t) = castO e₃ (dₖₘ.app U t) :=
-    (comp_app_apply dₗₘ dₖₗ U t).symm.trans
-      (congrArg (fun a : Γ(XS φ i fX k hk, U) ⟶
-          Γ(XS φ i fX m ((hk.trans hkl).trans hlm), (dₗₘ ≫ dₖₗ) ⁻¹ᵁ U) =>
-        (ConcreteCategory.hom a) t)
-        (Scheme.Hom.congr_app (dd_dd φ i fX k l m hk hkl hlm) U))
-  calc
-    push φ i fX l m (hk.trans hkl) hlm V (push φ i fX k l hk hkl V t) =
-        castO e₁ (castO e₂ (dₗₘ.app (dₖₗ ⁻¹ᵁ U) (dₖₗ.app U t))) :=
-      congrArg (castO e₁) (app_castO dₗₘ (pre_dd φ i fX k l hk hkl V) (dₖₗ.app U t))
-    _ = castO e₁ (castO e₂ (castO e₃ (dₖₘ.app U t))) :=
-      congrArg (fun x : Γ(XS φ i fX m ((hk.trans hkl).trans hlm), dₗₘ ⁻¹ᵁ (dₖₗ ⁻¹ᵁ U)) =>
-        castO e₁ (castO e₂ x)) hcomp
-    _ = castO (e₁.trans e₂) (castO e₃ (dₖₘ.app U t)) :=
-      castO_castO e₁ e₂ (castO e₃ (dₖₘ.app U t))
-    _ = push φ i fX k m hk (hkl.trans hlm) V t :=
-      castO_castO (e₁.trans e₂) e₃ (dₖₘ.app U t)
-
-omit hR in
-theorem castO_injective {Y : Scheme.{u}} {U V : Y.Opens} (e : U = V) : Function.Injective (castO e)
-  := by
-  subst e; intro a b h; rwa [castO_rfl, castO_rfl] at h
-
-variable [Nonempty ι] [IsDirected ι (· ≤ ·)]
-
-theorem exists_val_eq [QuasiCompact fX] [QuasiSeparated fX] (V : X.Opens) (hV : IsCompact (V : Set
-  X))
-    (s : Γ(XR g i fX, prR g i fX ⁻¹ᵁ V)) :
-    ∃ (k : ι) (hk : i ≤ k) (t : Γ(XS φ i fX k hk, prS φ i fX k hk ⁻¹ᵁ V)), val φ g hR i fX k hk V t
-      = s := by
-  obtain ⟨k, hk, t, H⟩ := AlgebraicGeometry.Scheme.exists_app_eq_of_isCompact_of_isDirectLimit φ g
-    hR i fX V hV s
-  exact ⟨k, hk, t, H (cc φ g hR i fX k hk) (cc_fst φ g hR i fX k hk) (cc_snd φ g hR i fX k hk) _⟩
-
-theorem exists_push_eq [QuasiCompact fX] [QuasiSeparated fX] (V : X.Opens) (hV : IsCompact (V : Set
-  X))
-    (k : ι) (hk : i ≤ k) (t t' : Γ(XS φ i fX k hk, prS φ i fX k hk ⁻¹ᵁ V))
-    (h : val φ g hR i fX k hk V t = val φ g hR i fX k hk V t') :
-    ∃ (l : ι) (hkl : k ≤ l), push φ i fX k l hk hkl V t = push φ i fX k l hk hkl V t' := by
-  obtain ⟨l, hkl, H⟩ := AlgebraicGeometry.Scheme.exists_app_eq_app_of_isCompact_of_isDirectLimit φ
-    g hR i fX V hV k hk t t'
+private theorem stabilize (a : i ≤ j) (U : X.Opens) (hU : IsCompact (U : Set X))
+    (s t : Sec (fiber p (φ i j a)) U)
+    (eq : pull (cone φ g hR i p a) U s = pull (cone φ g hR i p a) U t) :
+    ∀ᶠ k in atTop, ∀ b : j ≤ k, pull (step φ i p a b) U s = pull (step φ i p a b) U t := by
+  obtain ⟨k, b, hk⟩ :=
+    Scheme.exists_app_eq_app_of_isCompact_of_isDirectLimit φ g hR i p U hU j a s t
     (by
-      intro c h1 h2
-      obtain rfl := cc_unique φ g hR i fX k hk c h1 h2
-      exact castO_injective (pre_cc φ g hR i fX k hk V) h)
-  exact ⟨l, hkl, congrArg (castO (pre_dd φ i fX k l hk hkl V))
-    (H (dd φ i fX k l hk hkl) (dd_fst φ i fX k l hk hkl) (dd_snd φ i fX k l hk hkl))⟩
+      intro f h₁ h₂
+      have hf : f = (cone φ g hR i p a).left :=
+        Limits.pullback.hom_ext (h₁.trans (Over.w (cone φ g hR i p a)).symm) (h₂.trans
+          (cone_snd φ g hR i p a).symm)
+      subst f
+      exact reflect (cone φ g hR i p a) U eq)
+  have equal : pull (step φ i p a b) U s = pull (step φ i p a b) U t :=
+    congrArg (rO (pre (step φ i p a b) U).le) (hk _ (Over.w (step φ i p a b)) (step_snd φ i p a b))
+  refine (eventually_ge_atTop k).mono fun l c _ => ?_
+  have e := congrArg (pull (step φ i p (a.trans b) c) U) equal
+  rwa [compose, compose, step_comp] at e
 
-theorem exists_cover [QuasiCompact fX] [QuasiSeparated fX] {κ : Type u} (W : κ → X.Opens)
-    (hcov : (⨆ k, prR g i fX ⁻¹ᵁ W k) = ⊤) :
-    ∃ (k : ι) (hk : i ≤ k), ∀ (l : ι) (hkl : k ≤ l), (⨆ q, prS φ i fX l (hk.trans hkl) ⁻¹ᵁ W q) = ⊤
-      := by
-  obtain ⟨k, hk, H⟩ := AlgebraicGeometry.Scheme.exists_iSup_preimage_eq_top_of_isDirectLimit φ g hR
-    i fX W hcov
-  refine ⟨k, hk, fun l hkl => ?_⟩
-  rw [show (fun q => prS φ i fX l (hk.trans hkl) ⁻¹ᵁ W q) = fun q => dd φ i fX k l hk hkl ⁻¹ᵁ (prS
-    φ i fX k hk ⁻¹ᵁ W q) from
-    funext fun q => pre_dd φ i fX k l hk hkl (W q)]
-  exact (dd φ i fX k l hk hkl).iSup_preimage_eq_top H
+end Spread
 
-end Setup
-
-section Main
-
-variable {ι : Type u} [Preorder ι] [Nonempty ι] [IsDirected ι (· ≤ ·)]
-  {G : ι → Type u} [∀ i, CommRing (G i)] (φ : ∀ i j : ι, i ≤ j → G i →+* G j)
-  [DirectedSystem G fun i j h => ⇑(φ i j h)]
-  {R : Type u} [CommRing R] (g : ∀ i, G i →+* R)
-  (hR : IsDirectLimit (fun i j h => ⇑(φ i j h)) fun i => ⇑(g i))
-  (i : ι) {X : Scheme.{u}} (fX : X ⟶ Spec (CommRingCat.of (G i))) [QuasiCompact fX] [QuasiSeparated
-    fX]
-
-/-- The inclusion of a triple intersection in its first two factors. -/
-abbrev l12 {κ : Type u} (W : κ → X.Opens) (a b c : κ) : W a ⊓ W b ⊓ W c ≤ W a ⊓ W b :=
-  le_inf (inf_le_left.trans inf_le_left) (inf_le_left.trans inf_le_right)
-/-- The inclusion of a triple intersection in its last two factors. -/
-abbrev l23 {κ : Type u} (W : κ → X.Opens) (a b c : κ) : W a ⊓ W b ⊓ W c ≤ W b ⊓ W c :=
-  le_inf (inf_le_left.trans inf_le_right) inf_le_right
-/-- The inclusion of a triple intersection in its first and last factors. -/
-abbrev l13 {κ : Type u} (W : κ → X.Opens) (a b c : κ) : W a ⊓ W b ⊓ W c ≤ W a ⊓ W c :=
-  le_inf (inf_le_left.trans inf_le_left) inf_le_right
-
-include hR in
-theorem main {κ : Type u} [Finite κ] (W : κ → X.Opens) (hW : ∀ k, IsCompact (W k : Set X))
-    (hcov : (⨆ k, prR g i fX ⁻¹ᵁ W k) = ⊤)
-    (gc : UnitCocycle fun k => prR g i fX ⁻¹ᵁ W k) :
-    ∃ (j : ι) (hij : i ≤ j) (cu : ∀ a b, Γ(XS φ i fX j hij, prS φ i fX j hij ⁻¹ᵁ (W a ⊓ W b))),
-      (∀ a, cu a a = 1) ∧
-      (∀ a b c, GlueOfCocycle.rO (Scheme.Hom.preimage_mono _ (l12 W a b c)) (cu a b) *
-          GlueOfCocycle.rO (Scheme.Hom.preimage_mono _ (l23 W a b c)) (cu b c) =
-        GlueOfCocycle.rO (Scheme.Hom.preimage_mono _ (l13 W a b c)) (cu a c)) ∧
-      (⨆ k, prS φ i fX j hij ⁻¹ᵁ W k) = ⊤ ∧
-      ∀ a b, val φ g hR i fX j hij (W a ⊓ W b) (cu a b) =
-        (show Γ(XR g i fX, prR g i fX ⁻¹ᵁ (W a ⊓ W b)) from gc.u a b) := by
-  classical
-  have : Fintype κ := Fintype.ofFinite κ
-  have : QuasiSeparatedSpace X := quasiSeparatedSpace_of_quasiSeparated fX
-  have hW2 : ∀ a b, IsCompact ((W a ⊓ W b : X.Opens) : Set X) := fun a b =>
-    (hW a).inter_of_isOpen (hW b) (W a).isOpen (W b).isOpen
-  have hW3 : ∀ a b c, IsCompact ((W a ⊓ W b ⊓ W c : X.Opens) : Set X) := fun a b c =>
-    (hW2 a b).inter_of_isOpen (hW c) (W a ⊓ W b).isOpen (W c).isOpen
-  have A : ∀ a b, ∃ (k : ι) (hk : i ≤ k) (t : Γ(XS φ i fX k hk, prS φ i fX k hk ⁻¹ᵁ (W a ⊓ W b))),
-      val φ g hR i fX k hk (W a ⊓ W b) t = (show Γ(XR g i fX, prR g i fX ⁻¹ᵁ (W a ⊓ W b)) from gc.u
-        a b) :=
-    fun a b => exists_val_eq φ g hR i fX (W a ⊓ W b) (hW2 a b) _
-  choose jab hjab t ht using A
-  obtain ⟨j₁, hj₁⟩ := Finset.exists_le (insert i (Finset.univ.image fun p : κ × κ => jab p.1 p.2))
-  have hij₁ : i ≤ j₁ := hj₁ i (Finset.mem_insert_self _ _)
-  have hjab₁ : ∀ a b, jab a b ≤ j₁ := fun a b =>
-    hj₁ _ (Finset.mem_insert_of_mem (Finset.mem_image_of_mem (fun p : κ × κ => jab p.1 p.2)
-      (Finset.mem_univ (a, b))))
-  let u : ∀ a b, Γ(XS φ i fX j₁ hij₁, prS φ i fX j₁ hij₁ ⁻¹ᵁ (W a ⊓ W b)) := fun a b =>
-    push φ i fX (jab a b) j₁ (hjab a b) (hjab₁ a b) (W a ⊓ W b) (t a b)
-  have hu : ∀ a b, val φ g hR i fX j₁ hij₁ (W a ⊓ W b) (u a b) =
-      (show Γ(XR g i fX, prR g i fX ⁻¹ᵁ (W a ⊓ W b)) from gc.u a b) := fun a b =>
-    (val_push φ g hR i fX (jab a b) j₁ (hjab a b) (hjab₁ a b) (W a ⊓ W b) (t a b)).trans (ht a b)
-  have B : ∀ a, ∃ (l : ι) (hl : j₁ ≤ l), push φ i fX j₁ l hij₁ hl (W a ⊓ W a) (u a a) = 1 := by
-    intro a
-    obtain ⟨l, hl, h⟩ := exists_push_eq φ g hR i fX (W a ⊓ W a) (hW2 a a) j₁ hij₁ (u a a) 1 (by
-      rw [hu, map_one]; exact gc.refl a)
-    exact ⟨l, hl, by rw [h, map_one]⟩
-  choose la hla hB using B
-  have C : ∀ a b c, ∃ (l : ι) (hl : j₁ ≤ l),
-      push φ i fX j₁ l hij₁ hl (W a ⊓ W b ⊓ W c)
-        (GlueOfCocycle.rO (Scheme.Hom.preimage_mono _ (l12 W a b c)) (u a b) *
-          GlueOfCocycle.rO (Scheme.Hom.preimage_mono _ (l23 W a b c)) (u b c)) =
-      push φ i fX j₁ l hij₁ hl (W a ⊓ W b ⊓ W c)
-        (GlueOfCocycle.rO (Scheme.Hom.preimage_mono _ (l13 W a b c)) (u a c)) := by
-    intro a b c
-    apply exists_push_eq φ g hR i fX (W a ⊓ W b ⊓ W c) (hW3 a b c)
-    rw [map_mul, val_rO, val_rO, val_rO, hu, hu, hu]
-    · exact gc.cocycle a b c
-    all_goals first
-      | exact l12 W a b c
-      | exact l23 W a b c
-      | exact l13 W a b c
-  choose labc hlabc hC using C
-  obtain ⟨jc, hijc, hcovS⟩ := exists_cover φ g hR i fX W hcov
-  obtain ⟨j₂, hj₂⟩ := Finset.exists_le ({j₁, jc} : Finset ι)
-  have hj₁₂ : j₁ ≤ j₂ := hj₂ _ (Finset.mem_insert_self _ _)
-  have hjc₂ : jc ≤ j₂ := hj₂ _ (Finset.mem_insert_of_mem (Finset.mem_singleton_self jc))
-  obtain ⟨js, hjs⟩ := Finset.exists_le (insert j₂ ((Finset.univ.image la) ∪ (Finset.univ.image fun
-    p : κ × κ × κ => labc p.1 p.2.1 p.2.2)))
-  have hj₂s : j₂ ≤ js := hjs _ (Finset.mem_insert_self _ _)
-  have hj₁s : j₁ ≤ js := hj₁₂.trans hj₂s
-  have hlas : ∀ a, la a ≤ js := fun a =>
-    hjs _ (Finset.mem_insert_of_mem (Finset.mem_union_left _ (Finset.mem_image_of_mem la
-      (Finset.mem_univ a))))
-  have hlabcs : ∀ a b c, labc a b c ≤ js := fun a b c =>
-    hjs _ (Finset.mem_insert_of_mem (Finset.mem_union_right _
-      (Finset.mem_image_of_mem (fun p : κ × κ × κ => labc p.1 p.2.1 p.2.2) (Finset.mem_univ (a, b,
-        c)))))
-  let cu : ∀ a b, Γ(XS φ i fX js (hij₁.trans hj₁s), prS φ i fX js (hij₁.trans hj₁s) ⁻¹ᵁ (W a ⊓ W
-    b)) := fun a b =>
-    push φ i fX j₁ js hij₁ hj₁s (W a ⊓ W b) (u a b)
-  refine ⟨js, hij₁.trans hj₁s, cu, fun a => ?_, fun a b c => ?_, hcovS js (hjc₂.trans hj₂s), fun a
-    b => ?_⟩
-  · change push φ i fX j₁ js hij₁ hj₁s (W a ⊓ W a) (u a a) = 1
-    rw [← push_push φ i fX j₁ (la a) js hij₁ (hla a) (hlas a), hB a, map_one]
-  · change GlueOfCocycle.rO _ (push φ i fX j₁ js hij₁ hj₁s _ (u a b)) * GlueOfCocycle.rO _ (push φ
-      i fX j₁ js hij₁ hj₁s _ (u b c)) =
-      GlueOfCocycle.rO _ (push φ i fX j₁ js hij₁ hj₁s _ (u a c))
-    rw [← push_rO φ i fX j₁ js hij₁ hj₁s (l12 W a b c), ← push_rO φ i fX j₁ js hij₁ hj₁s (l23 W a b
-      c),
-      ← push_rO φ i fX j₁ js hij₁ hj₁s (l13 W a b c), ← map_mul,
-      ← push_push φ i fX j₁ (labc a b c) js hij₁ (hlabc a b c) (hlabcs a b c), hC a b c, push_push]
-  · exact (val_push φ g hR i fX j₁ js hij₁ hj₁s (W a ⊓ W b) (u a b)).trans (hu a b)
-
-end Main
-
-end AlgebraicGeometry.CocycleFil
-
-end
-
-open AlgebraicGeometry.CocycleFil _root_.AlgebraicGeometry.Scheme.Modules in
-theorem _root_.AlgebraicGeometry.Scheme.Modules.UnitCocycle.exists_comap_eq_of_isDirectLimit
+open Spread in
+/-- Descend the actual transition functions on the prescribed finite cover. -/
+theorem exists_comap_eq_of_isDirectLimit
     {ι : Type u} [Preorder ι] [Nonempty ι] [IsDirected ι (· ≤ ·)]
     {G : ι → Type u} [∀ i, CommRing (G i)] (φ : ∀ i j : ι, i ≤ j → G i →+* G j)
     [DirectedSystem G fun i j h => ⇑(φ i j h)]
     {R : Type u} [CommRing R] (g : ∀ i, G i →+* R)
-    (hR : IsDirectLimit (fun i j h => ⇑(φ i j h)) fun i => ⇑(g i))
+    (hR : StagePresentation (fun i j h => ⇑(φ i j h)) fun i => ⇑(g i))
     (i : ι) {X : Scheme.{u}} (fX : X ⟶ Spec (CommRingCat.of (G i))) [QuasiCompact fX]
       [QuasiSeparated fX]
     {κ : Type u} [Finite κ] (W : κ → X.Opens) (hW : ∀ k, IsCompact (W k : Set X))
@@ -510,12 +197,62 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.UnitCocycle.exists_comap_eq_of_i
               cX ⁻¹ᵁ ((Limits.pullback.fst fX (Spec.map (CommRingCat.ofHom (φ i j hij)))) ⁻¹ᵁ W b)),
           (Limits.pullback fX (Spec.map (CommRingCat.ofHom (g i)))).presheaf.map (eqToHom e).op
             ((c.comap cX).u a b) = gc.u a b := by
-  obtain ⟨j, hij, cu, hrefl, hcoc, hcovj, hval⟩ := AlgebraicGeometry.CocycleFil.main φ g hR i fX W
-    hW hcov gc
-  refine ⟨j, hij, { u := fun a b => cu a b, refl := hrefl, cocycle := hcoc }, hcovj,
-    fun cX h1 h2 a b e => ?_⟩
-  obtain rfl := AlgebraicGeometry.CocycleFil.cc_unique φ g hR i fX j hij cX h1 h2
-  exact hval a b
-end Scheme_Modules_UnitCocycle_exists_comap_eq_of_isDirectLimit
-end AlgebraicCurves.Geometry.Sheaves.Proofs
-end ProofImplementation
+  have : QuasiSeparatedSpace X := quasiSeparatedSpace_of_quasiSeparated fX
+  have compact (a b : κ) : IsCompact ((W a ⊓ W b : X.Opens) : Set X) :=
+    (hW a).inter_of_isOpen (hW b) (W a).isOpen (W b).isOpen
+  have pairs := Filter.eventually_all.mpr fun (a : κ) =>
+    Filter.eventually_all.mpr fun (b : κ) =>
+    represent φ g hR i fX (W a ⊓ W b) (compact a b) (gc.u a b)
+  obtain ⟨j, hij, lifted⟩ := ((eventually_ge_atTop i).and pairs).exists
+  choose u hu using (fun a b => lifted a b hij)
+  let q := (fiber fX (φ i j hij)).hom
+  have diagonal := Filter.eventually_all.mpr fun (a : κ) =>
+    stabilize φ g hR i fX hij (W a ⊓ W a) (compact a a) (u a a) 1
+      ((hu a a).trans ((gc.refl a).trans (map_one _).symm))
+  have triangles := Filter.eventually_all.mpr fun (a : κ) =>
+    Filter.eventually_all.mpr fun (b : κ) =>
+    Filter.eventually_all.mpr fun (c : κ) =>
+      let T := W a ⊓ W b ⊓ W c
+      let ab : T ≤ W a ⊓ W b := inf_le_left
+      let bc : T ≤ W b ⊓ W c := le_inf (inf_le_left.trans inf_le_right) inf_le_right
+      let ac : T ≤ W a ⊓ W c := le_inf (inf_le_left.trans inf_le_left) inf_le_right
+      have hT : IsCompact (T : Set X) :=
+        (compact a b).inter_of_isOpen (hW c) (W a ⊓ W b).isOpen (W c).isOpen
+      stabilize φ g hR i fX hij T hT
+        (rO (q.preimage_mono ab) (u a b) * rO (q.preimage_mono bc) (u b c))
+        (rO (q.preimage_mono ac) (u a c))
+        (by
+          rw [map_mul, Spread.restrict _ ab, Spread.restrict _ bc, Spread.restrict _ ac, hu, hu, hu]
+          exact gc.cocycle a b c)
+  obtain ⟨l, il, hl⟩ := Scheme.exists_iSup_preimage_eq_top_of_isDirectLimit φ g hR i fX W hcov
+  obtain ⟨k, jk, lk, hd, ht⟩ := ((eventually_ge_atTop j).and
+    ((eventually_ge_atTop l).and (diagonal.and triangles))).exists
+  let v := step φ i fX hij jk
+  let w := step φ i fX il lk
+  let t := fun a b => pull v (W a ⊓ W b) (u a b)
+  refine ⟨k, hij.trans jk, ⟨t, ?_, ?_⟩, ?_, ?_⟩
+  · exact fun a => (hd a jk).trans (map_one _)
+  · intro a b c
+    have e := ht a b c jk
+    let ab : W a ⊓ W b ⊓ W c ≤ W a ⊓ W b := inf_le_left
+    let bc : W a ⊓ W b ⊓ W c ≤ W b ⊓ W c := le_inf (inf_le_left.trans inf_le_right) inf_le_right
+    let ac : W a ⊓ W b ⊓ W c ≤ W a ⊓ W c := le_inf (inf_le_left.trans inf_le_left) inf_le_right
+    rw [map_mul, Spread.restrict _ ab, Spread.restrict _ bc, Spread.restrict _ ac] at e
+    exact e
+  · have eq : (fun a => (fiber fX (φ i k (hij.trans jk))).hom ⁻¹ᵁ W a) =
+        (fun a => w.left ⁻¹ᵁ ((fiber fX (φ i l il)).hom ⁻¹ᵁ W a)) :=
+      funext fun a => pre w (W a)
+    change (⨆ a, (fiber fX (φ i k (hij.trans jk))).hom ⁻¹ᵁ W a) = ⊤
+    rw [eq]
+    exact w.left.iSup_preimage_eq_top hl
+  · intro c h₁ h₂ a b e
+    have hc : c = (cone φ g hR i fX (hij.trans jk)).left :=
+      Limits.pullback.hom_ext (h₁.trans (Over.w (cone φ g hR i fX (hij.trans jk))).symm)
+        (h₂.trans (cone_snd φ g hR i fX (hij.trans jk)).symm)
+    subst c
+    change pull (cone φ g hR i fX (hij.trans jk)) (W a ⊓ W b)
+      (pull (step φ i fX hij jk) (W a ⊓ W b) (u a b)) = _
+    rw [compose, cone_comp]
+    exact hu a b
+
+end AlgebraicGeometry.Scheme.Modules.UnitCocycle

@@ -14,7 +14,6 @@ public import Nyll.EtaleFundamentalGroups.GaloisCategories.EquivalenceFunctorial
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.ExactSequence
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.FiberFunctorComparison
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.FiberFunctorExactness
-public import Nyll.EtaleFundamentalGroups.GaloisCategories.FiberFunctorUniqueness
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.FiberIso
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.FunctorFromHom
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.Functoriality
@@ -28,6 +27,9 @@ public import Nyll.EtaleFundamentalGroups.GaloisCategories.PointedDeckTransport
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.RelativeDeckTransitivity
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.Surjectivity
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.TrivialComposite
+public import Nyll.EtaleFundamentalGroups.GaloisCategories.TrivialMonodromy
+public import Nyll.EtaleFundamentalGroups.GaloisCategories.TrivialMonodromyFiber
+public import Nyll.EtaleFundamentalGroups.GaloisCategories.TrivialMonodromyQuotient
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.TrivialQuotient
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.SectionFactorizationEpi
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.FiberIsoKernel

@@ -47,8 +47,8 @@ dividing the order of its deck group. -/
 theorem boundaryUnramified_of_normalCrossingPoints_at_card_primes
     (D : X.EffectiveCartierDivisor) (hhor : IsHorizontal D)
     (hreg : D.IsAmbientRegularAlongSupport) :
-    let : ConnectedSpace D.1.supportComplement := boundaryComplement_connectedSpace D hreg
-    ∀ (W : FiniteEtale D.1.supportComplement) (_hW : IsGalois W),
+    let : ConnectedSpace D.val.supportComplement := boundaryComplement_connectedSpace D hreg
+    ∀ (W : FiniteEtale D.val.supportComplement) (_hW : IsGalois W),
       (∀ p : ℕ, p.Prime → p ∣ Nat.card (Aut W) →
         D.HasNormalCrossingPointOfResidueCharacteristicOnEachComponent p) →
       IsBoundaryUnramified D W := by
@@ -75,29 +75,29 @@ theorem fundamentalGroupEquiv_of_normalCrossingsAtAllPrimes
     (hreg : D.IsAmbientRegularAlongSupport)
     (hnc : ∀ p : ℕ, p.Prime →
       D.HasNormalCrossingPointOfResidueCharacteristicOnEachComponent p) :
-    ConnectedSpace D.1.supportComplement ∧
+    ConnectedSpace D.val.supportComplement ∧
       ∀ (Ω : Type u) [Field Ω] [IsSepClosed Ω]
-        (point : Spec (CommRingCat.of Ω) ⟶ D.1.supportComplement),
-        ∃ e : π₁ᵉᵗ(point) ≃ₜ* π₁ᵉᵗ(point ≫ D.1.supportComplement.ι),
-          ∀ g : π₁ᵉᵗ(point), e g = fundamentalGroupHom D.1.supportComplement.ι point g := by
+        (point : Spec (CommRingCat.of Ω) ⟶ D.val.supportComplement),
+        ∃ e : π₁ᵉᵗ(point) ≃ₜ* π₁ᵉᵗ(point ≫ D.val.supportComplement.ι),
+          ∀ g : π₁ᵉᵗ(point), e g = fundamentalGroupHom D.val.supportComplement.ι point g := by
   obtain ⟨hU, hquotient⟩ := boundary_quotient_finite_cover D hreg
-  let _ : ConnectedSpace D.1.supportComplement := hU
+  let _ : ConnectedSpace D.val.supportComplement := hU
   refine ⟨hU, ?_⟩
   intro Ω _ _ point
-  have hunramified : ∀ (W : FiniteEtale D.1.supportComplement)
+  have hunramified : ∀ (W : FiniteEtale D.val.supportComplement)
       (_hW : IsGalois W), IsBoundaryUnramified D W := by
     intro W hW
     exact boundaryUnramified_of_normalCrossingPoints_at_card_primes D hhor hreg W hW
       (fun p hp _ => hnc p hp)
-  let f : π₁ᵉᵗ(point) →ₜ* π₁ᵉᵗ(point ≫ D.1.supportComplement.ι) :=
-    fundamentalGroupHom D.1.supportComplement.ι point
+  let f : π₁ᵉᵗ(point) →ₜ* π₁ᵉᵗ(point ≫ D.val.supportComplement.ι) :=
+    fundamentalGroupHom D.val.supportComplement.ι point
   have hsurjective : Function.Surjective f := (hquotient Ω point).1
   have hkernel : f.toMonoidHom.ker = ⊥ := by
-    change (fundamentalGroupHom D.1.supportComplement.ι point).toMonoidHom.ker = ⊥
+    change (fundamentalGroupHom D.val.supportComplement.ι point).toMonoidHom.ker = ⊥
     rw [(hquotient Ω point).2]
     apply le_antisymm ?_ bot_le
     intro g hg
-    have hall : g ∈ ⨅ (W : FiniteEtale D.1.supportComplement)
+    have hall : g ∈ ⨅ (W : FiniteEtale D.val.supportComplement)
         (hW : IsGalois W) (w : (fiber point).obj W),
         (let : IsGalois W := hW
          galoisObjectQuotientMonoidHom (fiber point) π₁ᵉᵗ(point) W w).ker := by

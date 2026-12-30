@@ -1,0 +1,12 @@
+{
+  "slug": "etale-cohomology",
+  "repository": "EtaleCohomology",
+  "title": "Étale Cohomology",
+  "summary": "Lefschetz theorems, Poincaré duality, Frobenius weights and the K(π,1) property of affine schemes in positive characteristic.",
+  "overview": [
+    "An ample line bundle supplies a degree-two class. Its powers relate cohomology groups on opposite sides of the middle dimension. Restriction to a section gives a second comparison, even when that section is singular.",
+    "The duality theorem pairs complementary degrees by cup product. Over a finite field, geometric Frobenius detects the distinction between bounds on weights and purity. For a connected affine scheme in positive characteristic, Achinger’s theorem computes étale cohomology with finite locally constant coefficients from the fundamental group."
+  ],
+  "references": [],
+  "entries": []
+}

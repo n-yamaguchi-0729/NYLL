@@ -111,7 +111,7 @@ def modulusFamilySum {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of K)} {n : �
     SchemeHomOver t b :=
   let S := chooseOpenCurveSum c (modulusComplement (modulusCurveMap D)) G q n hc ε
   correctedSupportedDivisorSum c (modulusComplement (modulusCurveMap D)) S.universal G S.sum
-    (schemeHomOverComp ε.1 ε.2 q) E hE
+    (schemeHomOverComp ε.val ε.property q) E hE
 
 /-- These are actual morphisms and retain pullback along every parameter map. -/
 theorem modulusFamilySum_naturality {T T' : Scheme.{u}}
@@ -123,7 +123,7 @@ theorem modulusFamilySum_naturality {T T' : Scheme.{u}}
   correctedSupportedDivisorSum_naturality c (modulusComplement (modulusCurveMap D))
     (chooseOpenCurveSum c (modulusComplement (modulusCurveMap D)) G q n hc ε).universal G
     (chooseOpenCurveSum c (modulusComplement (modulusCurveMap D)) G q n hc ε).sum
-    (schemeHomOverComp ε.1 ε.2 q) E hE f hf
+    (schemeHomOverComp ε.val ε.property q) E hE f hf
 
 /-- The specified regular corrected sum on an actual affine chart of the constructed group. -/
 def generalizedJacobianLocalSum (hd : 0 < d)

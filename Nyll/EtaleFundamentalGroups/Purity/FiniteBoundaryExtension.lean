@@ -6,12 +6,15 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.AlgebraicGeometry.CoherentFinite.Basic
+
 public import Nyll.EtaleFundamentalGroups.Purity.AffineReflexiveExtension
 public import Nyll.EtaleFundamentalGroups.Purity.BoundaryScalarHartogs
 public import Nyll.SchemeTheory.Modules.Functoriality.BaseChangeIsomorphism
 public import Nyll.SchemeTheory.Modules.FiniteType.FiniteTypeAffineLocal
 public import Nyll.SchemeTheory.Modules.FiniteType.FiniteTypeLocality
 public import Nyll.SchemeTheory.RingTheory.Localization.LocalAlgebra
+import StacksFrontier.AlgebraicGeometry.Scheme.FunctorialityQuasiCoherent.Basic.Pushforward
 
 /-!
 # The finite canonical extension over a locally Noetherian base
@@ -24,13 +27,13 @@ and the original relative spectrum is finite over the given base.
 
 @[expose] public section
 
+open Stacks.AlgebraicGeometry.AffinePushforward (baseChangeNatTrans)
+
 noncomputable section
 
 universe u
 
 open CategoryTheory Limits MonoidalCategory TopologicalSpace
-open AlgebraicCurves.Foundations.Algebra.Proofs.Module_depth_quotSMulTop_succ_eq
-open Ws14Port.IsLocalRing.IsCohenMacaulayOfDim
 
 open AlgebraicCurves.Geometry.Sheaves.Proofs
   Scheme_IdealSheafData_IsInvertible_zeroSchemeIdeal_invModuleSection
@@ -51,10 +54,10 @@ def directImageRestrictionIso {X Y V : Scheme.{u}} (U : X.Opens)
   have h : IsPullback a (q ≫ (j ⁻¹ᵁ U).ι) (π ≫ U.ι) j :=
     (IsPullback.of_hasPullback π (j ∣_ U)).paste_vert
       (isPullback_morphismRestrict j U)
-  have : IsIso (baseChangeHom h.w (𝟙_ V.Modules)) :=
+  have : IsIso ((baseChangeNatTrans h.w).app (𝟙_ V.Modules)) :=
     isIso_baseChangeHom_of_isOpenImmersion h (𝟙_ V.Modules)
   exact (restrictFunctorIsoPullback j).app _ ≪≫
-    asIso (baseChangeHom h.w (𝟙_ V.Modules)) ≪≫
+    asIso ((baseChangeNatTrans h.w).app (𝟙_ V.Modules)) ≪≫
       (pushforward (q ≫ (j ⁻¹ᵁ U).ι)).mapIso (pullbackTensorUnitObjIso a)
 
 variable (X : Scheme.{u}) [IsLocallyNoetherian X]
@@ -69,7 +72,7 @@ theorem isQuasicoherent_underlyingModule :
   have : N.IsQuasicoherent := isQuasicoherent_of_finiteFreeLocus_eq_top N
     (finiteFreeLocus_pushforward_unit_eq_top π)
   have hP : ((pushforward U.ι).obj N).IsQuasicoherent :=
-    isQuasicoherent_pushforward_of_quasiCompact_openImmersion U.ι N
+    AlgebraicGeometry.pushforward_isQuasicoherent U.ι N
   let e : Scheme.RelativeSpec.underlyingModule
       (Scheme.DirectImageAlgebra.structureMap (π ≫ U.ι)) ≅ (pushforward U.ι).obj N :=
     Scheme.DirectImageAlgebra.underlyingModuleIso (π ≫ U.ι) ≪≫
@@ -77,7 +80,7 @@ theorem isQuasicoherent_underlyingModule :
   exact (SheafOfModules.isQuasicoherent X.ringCatSheaf).prop_of_iso e.symm hP
 
 variable (hdepth : ∀ x : X, x ∉ U →
-  (2 : ℕ∞) ≤ Module.depth (X.presheaf.stalk x) (X.presheaf.stalk x))
+  (2 : ℕ∞) ≤ Module.localDepth (X.presheaf.stalk x) (X.presheaf.stalk x))
 
 include hdepth in
 /-- Depth two on the boundary gives finite type of the original
@@ -96,20 +99,20 @@ theorem isFiniteType_underlyingModule :
     let T : (Spec R).Opens := j ⁻¹ᵁ U
     let q := pullback.snd π (j ∣_ U)
     have hT : ∀ p : Spec R, p ∉ T →
-        (2 : ℕ∞) ≤ Module.depth ((Spec R).presheaf.stalk p)
+        (2 : ℕ∞) ≤ Module.localDepth ((Spec R).presheaf.stalk p)
           ((Spec R).presheaf.stalk p) := by
       intro p hp
       exact (hdepth (j p) hp).trans
-        (Module.depth_le_depth_of_ringEquiv
-          (asIso (j.stalkMap p)).commRingCatIsoToRingEquiv)
+        (Module.localDepth_self_eq_of_ringEquiv
+          (asIso (j.stalkMap p)).commRingCatIsoToRingEquiv).le
     have hB := AffineReflexiveExtension.isFiniteType_underlyingModule R T q hT
     let e : P.restrict j ≅ Scheme.RelativeSpec.underlyingModule
         (Scheme.DirectImageAlgebra.structureMap (q ≫ T.ι)) :=
       directImageRestrictionIso U π j ≪≫
         (Scheme.DirectImageAlgebra.underlyingModuleIso (q ≫ T.ι)).symm
-    exact SheafOfModules.IsFiniteType.of_iso
+    exact SheafOfModules.IsFiniteType.of_sheaf_iso
       (C := (Spec R).Opens) (R := (Spec R).ringCatSheaf) e.symm hB
-  exact SheafOfModules.IsFiniteType.of_iso (C := X.Opens) (R := X.ringCatSheaf)
+  exact SheafOfModules.IsFiniteType.of_sheaf_iso (C := X.Opens) (R := X.ringCatSheaf)
     (Scheme.DirectImageAlgebra.underlyingModuleIso (π ≫ U.ι)).symm hP
 
 include hdepth in
@@ -129,9 +132,9 @@ theorem isFinite_relativeSpec_toBase :
     isFiniteType_underlyingModule X U π hdepth
   apply Scheme.RelativeSpec.isFinite_toBase
   intro W
-  exact moduleFinite_sections_of_isFiniteType
+  exact Stacks.AlgebraicGeometry.CoherentFinite.finite_sections
     (Scheme.RelativeSpec.underlyingModule
-      (Scheme.DirectImageAlgebra.structureMap (π ≫ U.ι))) W.1 W.2
+      (Scheme.DirectImageAlgebra.structureMap (π ≫ U.ι))) W.property
 
 
 include hdepth in

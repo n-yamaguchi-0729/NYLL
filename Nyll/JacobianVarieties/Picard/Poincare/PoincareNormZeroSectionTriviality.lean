@@ -1,526 +1,173 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_RepresentsRelSubPic_nonempty_pullback_zeroSection_norm_pullback_poincare_iso_unit_of_mem_of_ringKrullDim_le_one.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.AlgebraicGeometry.AffineScheme
-public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
-public import Mathlib.RingTheory.Localization.Defs
-public import Mathlib.RingTheory.Ideal.Operations
+public import Nyll.JacobianVarieties.Picard.Poincare.PicardRepresentabilityPoincarePullbackCompIsoRigidifyNorm
+public import Nyll.SchemeTheory.Normalization.Normal
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.InvertibleUniquePullbackMapEq
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Norm.PullbackNormIso
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Norm.NormUnitIso
-public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Representation
-public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroCut
-public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroGroupCut
-public import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.Pullback
-public import Nyll.SchemeTheory.Modules.Invertible.Rigidify
-public import Nyll.AlgebraicCurves.Geometry.Schemes.RigidifiedLineBundleOfInvertible
-public import Nyll.SchemeTheory.Modules.Norm.NormModule
-public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
-public import Nyll.JacobianVarieties.Pic0.RelativePic0DesignationBaseChange
+public import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.RelativePic0DesignationBaseChange
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.BaseChange
-public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
 
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicPullback
-/-!
-# Triviality of the norm of the Poincare bundle along the zero section
--/
+/-! # Triviality of the normalized Poincaré bundle on the zero section -/
 
 @[expose] public section
 
-section ProofImplementation
+universe u v
 
-namespace JacobianVarieties.Picard.Proofs.NormZeroSection
-attribute [-instance]
-  TwoChartCech.Sections.M0_moduleA
-  TwoChartCech.Sections.M1_module
-  TwoChartCech.Cover.A01_algebra
-  TwoChartCech.Cover.A0_algebra
-  TwoChartCech.Cover.A1_commRing
-  TwoChartCech.Cover.A1_algebra
-  TwoChartCech.Sections.M01_module
-  TwoChartCech.Sections.M0_addCommGroup
-  TwoChartCech.Sections.M0_tower
-  TwoChartCech.Sections.M01_addCommGroup
-  TwoChartCech.Cover.A0_commRing
-  TwoChartCech.Sections.M1_tower
-  TwoChartCech.Sections.M01_moduleA
-  TwoChartCech.Sections.M0_module
-  TwoChartCech.Sections.M1_moduleA
-  TwoChartCech.Sections.M1_addCommGroup
-  TwoChartCech.Cover.A01_commRing
-  TwoChartCech.Sections.M01_tower
-  CoherentBaseChange.TwoTermComplex.C0_module
-  CoherentBaseChange.TwoTermComplex.C0_addCommGroup
-  CoherentBaseChange.TwoTermComplex.C1_module
-  CoherentBaseChange.TwoTermComplex.C1_addCommGroup
-  CoherentBaseChange.TwoTermComplex.C0_free
-  CoherentBaseChange.TwoTermComplex.C1_finite
-  CoherentBaseChange.TwoTermComplex.C0_finite
-  CoherentBaseChange.TwoTermComplex.C1_free
-attribute [-simp]
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_right
-  AlgebraicGeometry.Scheme.Modules.map_unitSection
-  AlgebraicGeometry.Scheme.Modules.tensorSectionsBilin_apply
-  AlgebraicGeometry.Scheme.Modules.tensorPowSection_zero
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_left
-  AlgebraicGeometry.Scheme.Modules.tensorPow_zero
-  AlgebraicGeometry.Scheme.Modules.tensorPow_succ
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_neg
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_zero
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_sub
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_add
-  PresheafOfModules.pushforwardCongr_inv_app_app_apply
-  PresheafOfModules.pushforwardNatTrans_app_app_apply
-  PresheafOfModules.pushforwardCongr_hom_app_app_apply
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.mk.injEq
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.pullback_U1
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.pullback_U0
-  TwoChartCech.Sections.mk.injEq
-  TwoChartCech.Cover.mk.injEq
-  TwoChartCech.GrothendieckComplex.mk.injEq
-  TwoChartCech.Sections.mk.sizeOf_spec
-  TwoChartCech.Cover.mk.sizeOf_spec
-  TwoChartCech.Cover.lineBundle_r0_apply
-  TwoChartCech.GrothendieckComplex.mk.sizeOf_spec
-  TwoChartCech.Cover.lineBundle_r1_apply
-  CoherentBaseChange.TwoTermComplex.mk.sizeOf_spec
-  CoherentBaseChange.TwoTermComplex.mk.injEq
-  AlgebraicGeometry.tilde.functorCompPullbackSpecIso_app
-  TwoChartCech.Mumford.dK_apply
-  TwoChartCech.Mumford.ι0_apply
-  TwoChartCech.Mumford.ι1_apply
-  TwoChartCech.KerCoprod.dK_apply
-  TwoChartCech.KerCoprod.ι1_apply
-  TwoChartCech.KerCoprod.ι0_apply
-  AlgebraicGeometry.Scheme.Modules.toUnitSection_ofUnitSection
-  AlgebraicGeometry.Scheme.Modules.pullbackSection_def
-  AlgebraicGeometry.Scheme.Modules.ofUnitSection_toUnitSection
-  AlgebraicGeometry.RelEffCartierDiv.toRelEffDivisor_ofRelEffDivisor
-  AlgebraicGeometry.RelEffCartierDiv.toRelEffDivisor_I
-attribute [-simp]
-  AlgebraicGeometry.mapOnProdOver_fst_assoc
-  AlgebraicGeometry.RelEffCartierDiv.mk.sizeOf_spec
-  AlgebraicGeometry.RelEffCartierDiv.mk.injEq
-  AlgebraicGeometry.mapOnProdOver_snd
-  AlgebraicGeometry.mapOnProdOver_fst
-  AlgebraicGeometry.mapOnProdOver_snd_assoc
-  AlgebraicGeometry.mapOnProdOver_id
-  AlgebraicCurve.RelEffDivisor.mk.sizeOf_spec
-  AlgebraicCurve.mapOnProd_fst
-  AlgebraicCurve.mapOnProd_fst_assoc
-  AlgebraicCurve.mapOnProd_snd
-  AlgebraicCurve.UnivDivisorPack.mk.injEq
-  AlgebraicCurve.RelEffDivisor.mk.injEq
-  AlgebraicCurve.UnivDivisorPack.mk.sizeOf_spec
-  AlgebraicCurve.mapOnProd_snd_assoc
+open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
+open NeronModelInfra GoodReductionJacobian AlgebraicGeometry AlgebraicGeometry.RelPicard
 
+noncomputable section
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.NeronModelInfra
-open _root_.GoodReductionJacobian
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.AlgebraicGeometry.SmoothProperCurve
+open AlgebraicGeometry.RelPicard.NormChange
 
-
-universe u
-
-namespace AlgebraicGeometry
-
-export _root_.AlgebraicGeometry (
-  Scheme.Hom.resLE_comp_ι
-  IsLocallyNoetherian
-  Surjective
-  Scheme.Modules.pullback
-  Scheme.Hom
-  stalkwise
-  IsFinite
-  isPullback_morphismRestrict
-  LocallyOfFiniteType
-  Spec
-  IsIntegral
-  Scheme
-  Flat
-  Scheme.Hom.finrank_of_isPullback
-  Scheme.Modules.pullbackCongr
-  Scheme.isBasis_affineOpens
-  IsAffineOpen
-  Scheme.Modules
-  Scheme.Hom.resLE_comp_ι_assoc
-  Scheme.Hom.resLE_eq_morphismRestrict
-  LocallyOfFinitePresentation
-  Scheme.Modules.pullbackComp
-  Scheme.Modules.IsInvertible.existsUnique_pullback_map_eq_of_isIntegrallyClosed_stalk
-  Scheme.Modules.IsInvertible
-  Scheme.Modules.pullbackUnitIso
-  Scheme.Modules.isInvertible_unit
-  Scheme.Modules.nonempty_pullback_normModule_iso
-  Scheme.Modules.normModule
-  Scheme.Modules.normModuleFunctor
-  Scheme.Modules.nonempty_normModule_unit_iso)
-
-namespace ZeroSectionTriv
-
-open _root_.AlgebraicGeometry
-
+namespace JacobianVarieties.Picard.Proofs.NormZeroSection.AlgebraicGeometry.ZeroSectionTriv
 
 section Squares
 
 variable {R : Type u} [CommRing R] {C C' : Scheme.{u}} {c : C ⟶ Spec (CommRingCat.of R)}
   {c' : C' ⟶ Spec (CommRingCat.of R)} (f : C' ⟶ C) (hf : f ≫ c = c')
 
-/-- The square formed by curve base change and the first projections is Cartesian. -/
-theorem isPullback_curveChange_fst {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) :
-    IsPullback (curveChange f hf t) (pullback.fst c' t) (pullback.fst c t) f := by
-  have big : IsPullback (curveChange f hf t ≫ pullback.snd c t) (pullback.fst c' t) t (f ≫ c) := by
-    rw [curveChange_snd, hf]
-    exact (IsPullback.of_hasPullback c' t).flip
-  have hcomm : curveChange f hf t ≫ pullback.fst c t = pullback.fst c' t ≫ f := by
-    simp only [curveChange, pullback.lift_fst]
-  exact IsPullback.of_right big hcomm (IsPullback.of_hasPullback c t).flip
-
-/-- The slice of the curve product along a section of its base. -/
+/-- The slice of the family over the given section. -/
 noncomputable def sliceAt {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
     (σ : Spec (CommRingCat.of R) ⟶ T) (hσ : σ ≫ t = 𝟙 _) :
     C ⟶ pullback c t :=
-  pullback.lift (𝟙 C) (c ≫ σ) (by rw [Category.id_comp, Category.assoc, hσ, Category.comp_id])
+  inv (pullback.fst c (𝟙 _)) ≫ baseChangeSnd c (⟨σ, hσ⟩ : SchemeHomOver (𝟙 _) t)
 
-/-- The first projection of the section slice is the identity. -/
+theorem sliceProjection {T : Scheme.{u}} (t : T ⟶ Spec (.of R)) (z : SchemeHomOver (𝟙 _) t) :
+    pullback.fst c (𝟙 _) ≫ sliceAt (c := c) t z.val z.property = baseChangeSnd c z := by
+  unfold sliceAt
+  rw [IsIso.hom_inv_id_assoc]
+
 @[scoped simp] theorem sliceAt_fst {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
     (σ : Spec (CommRingCat.of R) ⟶ T)
-    (hσ : σ ≫ t = 𝟙 _) : sliceAt (c := c) t σ hσ ≫ pullback.fst c t = 𝟙 C :=
-  pullback.lift_fst _ _ _
+    (hσ : σ ≫ t = 𝟙 _) : sliceAt (c := c) t σ hσ ≫ pullback.fst c t = 𝟙 C := by
+  rw [sliceAt, Category.assoc, BaseChange.baseChangeSnd_fst', IsIso.inv_hom_id]
 
-/-- The second projection of the section slice is the base map followed by the section. -/
 @[scoped simp] theorem sliceAt_snd {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
     (σ : Spec (CommRingCat.of R) ⟶ T)
-    (hσ : σ ≫ t = 𝟙 _) : sliceAt (c := c) t σ hσ ≫ pullback.snd c t = c ≫ σ :=
-  pullback.lift_snd _ _ _
+    (hσ : σ ≫ t = 𝟙 _) : sliceAt (c := c) t σ hσ ≫ pullback.snd c t = c ≫ σ := by
+  apply (cancel_epi (pullback.fst c (𝟙 _))).mp
+  have eq := sliceProjection (c := c) t ⟨σ, hσ⟩
+  rw [← Category.assoc, eq, baseChangeSnd_snd, ← Category.assoc, pullback.condition,
+    Category.comp_id]
 
-/-- Taking a section slice commutes with changing the curve. -/
 theorem sliceAt_curveChange {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
     (σ : Spec (CommRingCat.of R) ⟶ T)
     (hσ : σ ≫ t = 𝟙 _) : sliceAt (c := c') t σ hσ ≫ curveChange f hf t = f ≫ sliceAt (c := c) t σ
       hσ := by
-  apply pullback.hom_ext
-  · rw [Category.assoc, Category.assoc, sliceAt_fst, Category.comp_id]
-    rw [show curveChange f hf t ≫ pullback.fst c t = pullback.fst c' t ≫ f
-      by simp only [curveChange, pullback.lift_fst],
-      ← Category.assoc, sliceAt_fst, Category.id_comp]
-  · rw [Category.assoc, Category.assoc, curveChange_snd, sliceAt_snd, sliceAt_snd,
-      ← Category.assoc, hf]
+  let z : SchemeHomOver (𝟙 _) t := ⟨σ, hσ⟩
+  apply (cancel_epi (pullback.fst c' (𝟙 _))).mp
+  have w : pullback.fst c' (𝟙 _) ≫ f = curveChange f hf (𝟙 _) ≫ pullback.fst c (𝟙 _) :=
+    (cartesian c c' (𝟙 _) f hf).w
+  rw [← Category.assoc, sliceProjection (c := c') t z, ← Category.assoc, w, Category.assoc,
+    sliceProjection (c := c) t z]
+  exact (curveChange_baseChangeSnd f hf z).symm
 
-/-- The square of section slices and curve change is Cartesian. -/
 theorem isPullback_sliceAt {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
     (σ : Spec (CommRingCat.of R) ⟶ T)
     (hσ : σ ≫ t = 𝟙 _) :
     IsPullback (sliceAt (c := c') t σ hσ) f (curveChange f hf t) (sliceAt (c := c) t σ hσ) := by
-  refine IsPullback.of_right ?_ (sliceAt_curveChange f hf t σ hσ) (isPullback_curveChange_fst f hf
-    t).flip
+  refine IsPullback.of_right ?_ (sliceAt_curveChange f hf t σ hσ) (cartesian c c' t f hf)
   rw [sliceAt_fst, sliceAt_fst]
-  exact IsPullback.of_horiz_isIso ⟨by rw [Category.id_comp, Category.comp_id]⟩
+  exact IsPullback.id_horiz f
 
 end Squares
 
-section Restrict
+theorem extendUnit {X : Scheme.{u}} [IsIntegral X] [IsLocallyNoetherian X]
+    (normal : ∀ x : X, IsIntegrallyClosed (X.presheaf.stalk x))
+    {L : X.Modules} (line : Scheme.Modules.IsInvertible L)
+    (V : X.Opens) (big : ∀ x : X, ringKrullDim (X.presheaf.stalk x) ≤ 1 → x ∈ V)
+    (e : (Scheme.Modules.pullback V.ι).obj L ≅ 𝟙_ V.toScheme.Modules) :
+    Nonempty (L ≅ 𝟙_ X.Modules) := by
+  let i := e ≪≫ (Scheme.Modules.pullbackUnitIso V.ι).symm
+  have extend :=
+    Scheme.Modules.IsInvertible.existsUnique_pullback_map_eq_of_isIntegrallyClosed_stalk
+    (fun x : X => ⟨inferInstance, normal x⟩) V big line (Scheme.Modules.IsInvertible.unit X) i.hom
+  obtain ⟨g, hg, _⟩ := extend.1
+  have : IsIso g := extend.2 g hg (Iso.isIso_hom i)
+  exact ⟨asIso g⟩
 
-variable {X Y X' Y' : Scheme.{u}} (π : X ⟶ Y) (g : Y' ⟶ Y) (π' : X' ⟶ Y') (g' : X' ⟶ X)
-  (sq : IsPullback g' π' π g)
-
-include sq in
-/-- The chosen restricted opens are compatible with a Cartesian square. -/
-theorem preimage_le (V : Y.Opens) (V' : Y'.Opens) (hV' : V' ≤ g ⁻¹ᵁ V) :
-    π' ⁻¹ᵁ V' ≤ g' ⁻¹ᵁ (π ⁻¹ᵁ V) := by
-  intro x hx
-  change (g' ≫ π).base x ∈ V
-  rw [sq.w]
-  exact hV' hx
-
-include sq in
-/-- Restriction to compatible opens preserves the Cartesian square. -/
-theorem isPullback_resLE (V : Y.Opens) (V' : Y'.Opens) (hV' : V' ≤ g ⁻¹ᵁ V) :
-    IsPullback (g'.resLE (π ⁻¹ᵁ V) (π' ⁻¹ᵁ V') (preimage_le π g π' g' sq V V' hV'))
-      (π'.resLE V' (π' ⁻¹ᵁ V') le_rfl) (π.resLE V (π ⁻¹ᵁ V) le_rfl) (g.resLE V V' hV') := by
-  have big : IsPullback ((π' ⁻¹ᵁ V').ι ≫ g') (π' ∣_ V') π (V'.ι ≫ g) :=
-    (isPullback_morphismRestrict π' V').flip.paste_horiz sq
-  rw [← Scheme.Hom.resLE_comp_ι g' (preimage_le π g π' g' sq V V' hV'), ← Scheme.Hom.resLE_comp_ι g
-    hV',
-    ← Scheme.Hom.resLE_eq_morphismRestrict] at big
-  have right : IsPullback (π ⁻¹ᵁ V).ι (π.resLE V (π ⁻¹ᵁ V) le_rfl) π V.ι := by
-    rw [Scheme.Hom.resLE_eq_morphismRestrict]
-    exact (isPullback_morphismRestrict π V).flip
-  refine IsPullback.of_right big ?_ right
-  rw [← cancel_mono V.ι]
-  simp only [Category.assoc, Scheme.Hom.resLE_comp_ι]
-  rw [Scheme.Hom.resLE_comp_ι_assoc, Scheme.Hom.resLE_comp_ι_assoc, sq.w]
-
-end Restrict
-
-/-- Affine normality of an integral scheme makes each stalk an integrally closed domain. -/
-theorem isDomain_and_isIntegrallyClosed_stalk {X : Scheme.{u}} [IsIntegral X]
-    (hnorm : ∀ U : X.Opens, IsAffineOpen U → IsIntegrallyClosed Γ(X, U)) (x : X) :
-    IsDomain (X.presheaf.stalk x) ∧ IsIntegrallyClosed (X.presheaf.stalk x) := by
-  obtain ⟨U, hU, hxU, -⟩ := (TopologicalSpace.Opens.isBasis_iff_nbhd.mp (Scheme.isBasis_affineOpens
-    X)) (show x ∈ (⊤ : X.Opens) from trivial)
-  have : Nonempty U := ⟨⟨x, hxU⟩⟩
-  have : IsIntegrallyClosed Γ(X, U) := hnorm U hU
-  obtain ⟨y, rfl⟩ : ∃ y : U, (y : X) = x := ⟨⟨x, hxU⟩, rfl⟩
-  have := hU.isLocalization_stalk y
-  have hle : (hU.primeIdealOf y).asIdeal.primeCompl ≤ nonZeroDivisors Γ(X, U) :=
-    Ideal.primeCompl_le_nonZeroDivisors _
-  have h1 : IsDomain (X.presheaf.stalk (y : X)) :=
-    IsLocalization.isDomain_of_le_nonZeroDivisors (M := (hU.primeIdealOf y).asIdeal.primeCompl) _
-      hle
-  have h2 : IsIntegrallyClosed (X.presheaf.stalk (y : X)) :=
-    isIntegrallyClosed_of_isLocalization (X.presheaf.stalk (y : X)) _ hle
-  exact ⟨h1, h2⟩
-
-end AlgebraicGeometry.ZeroSectionTriv
-
-attribute [local simp] AlgebraicGeometry.ZeroSectionTriv.sliceAt_fst
-attribute [local simp] AlgebraicGeometry.ZeroSectionTriv.sliceAt_snd
-
-
-
-namespace AlgebraicGeometry
-
-export _root_.AlgebraicGeometry (
-  Scheme.Hom.resLE_comp_ι
-  IsLocallyNoetherian
-  Surjective
-  Scheme.Modules.pullback
-  Scheme.Hom
-  stalkwise
-  IsFinite
-  isPullback_morphismRestrict
-  LocallyOfFiniteType
-  Spec
-  IsIntegral
-  Scheme
-  Flat
-  Scheme.Hom.finrank_of_isPullback
-  Scheme.Modules.pullbackCongr
-  Scheme.isBasis_affineOpens
-  IsAffineOpen
-  Scheme.Modules
-  Scheme.Hom.resLE_comp_ι_assoc
-  Scheme.Hom.resLE_eq_morphismRestrict
-  LocallyOfFinitePresentation
-  Scheme.Modules.pullbackComp
-  Scheme.Modules.IsInvertible.existsUnique_pullback_map_eq_of_isIntegrallyClosed_stalk
-  Scheme.Modules.IsInvertible
-  Scheme.Modules.pullbackUnitIso
-  Scheme.Modules.isInvertible_unit
-  Scheme.Modules.nonempty_pullback_normModule_iso
-  Scheme.Modules.normModule
-  Scheme.Modules.normModuleFunctor
-  Scheme.Modules.nonempty_normModule_unit_iso)
-
-namespace ZeroSectionTriv
-
-open _root_.AlgebraicGeometry
-
-
-open AlgebraicGeometry.RelPicard
-
-/-- The module isomorphism comparing successive pullbacks with pullback along a composite. -/
-noncomputable def pbComp {X Y Z : Scheme.{0}} (f : X ⟶ Y) (g : Y ⟶ Z) (N : Z.Modules) :
-    (Scheme.Modules.pullback f).obj ((Scheme.Modules.pullback g).obj N) ≅ (Scheme.Modules.pullback
-      (f ≫ g)).obj N :=
-  (Scheme.Modules.pullbackComp f g).app N
-
-/-- The module isomorphism induced by equality of the pullback maps. -/
-noncomputable def pbCongr {X Y : Scheme.{0}} {f g : X ⟶ Y} (h : f = g) (N : Y.Modules) :
-    (Scheme.Modules.pullback f).obj N ≅ (Scheme.Modules.pullback g).obj N :=
-  (Scheme.Modules.pullbackCongr h).app N
-
-
-/-- Extend the norm trivialization from the flat locus
-across the normal codimension-one complement. -/
 theorem nonempty_iso_unit_of_slice
     (R : Type) [CommRing R] [IsLocalRing R]
     {C C' : Scheme.{0}} (c : C ⟶ Spec (CommRingCat.of R)) (c' : C' ⟶ Spec (CommRingCat.of R))
     [IsIntegral C] [IsLocallyNoetherian C] (hCnorm : ∀ x : C, IsIntegrallyClosed (C.presheaf.stalk
       x))
     (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c)
-    (π₁ π₂ : SchemeHomOver c' c) [IsFinite π₂.1] [Surjective π₂.1]
+    (π₁ π₂ : SchemeHomOver c' c) [IsFinite π₂.val] [Surjective π₂.val]
     (D : RelativePic0Designation R c)
     (hD : RepresentsRelSubPic c ε (algEquivZeroCut c ε) D)
     (Nm : ∀ ⦃X Y : Scheme.{0}⦄, (X ⟶ Y) → X.Modules → Y.Modules)
     (h0 : ∀ L : (pullback c' D.toBase).Modules, Scheme.Modules.IsInvertible L →
-      Scheme.Modules.IsInvertible (Nm (curveChange π₂.1 π₂.2 D.toBase) L))
-    (he : ∀ (W : (pullback c D.toBase).Opens) (d : ℕ), Flat ((curveChange π₂.1 π₂.2 D.toBase) ∣_ W)
-      → LocallyOfFinitePresentation ((curveChange π₂.1 π₂.2 D.toBase) ∣_ W) →
-          (∀ y : W, ((curveChange π₂.1 π₂.2 D.toBase) ∣_ W).finrank y = d) →
+      Scheme.Modules.IsInvertible (Nm (curveChange π₂.val π₂.property D.toBase) L))
+    (he : ∀ (W : (pullback c D.toBase).Opens) (d : ℕ),
+      Flat ((curveChange π₂.val π₂.property D.toBase) ∣_ W)
+      → LocallyOfFinitePresentation ((curveChange π₂.val π₂.property D.toBase) ∣_ W) →
+          (∀ y : W, ((curveChange π₂.val π₂.property D.toBase) ∣_ W).finrank y = d) →
           ∀ L : (pullback c' D.toBase).Modules, Scheme.Modules.IsInvertible L →
-            Nonempty ((Scheme.Modules.pullback W.ι).obj (Nm (curveChange π₂.1 π₂.2 D.toBase) L) ≅
-              Scheme.Modules.normModule ((curveChange π₂.1 π₂.2 D.toBase) ∣_ W) d
-                ((Scheme.Modules.pullback ((curveChange π₂.1 π₂.2 D.toBase) ⁻¹ᵁ W).ι).obj L)))
-    (V : C.Opens) (d : ℕ) [Flat (π₂.1 ∣_ V)] [LocallyOfFinitePresentation (π₂.1 ∣_ V)]
-    (hrk : ∀ y : V, (π₂.1 ∣_ V).finrank y = d)
+            Nonempty ((Scheme.Modules.pullback W.ι).obj (Nm
+              (curveChange π₂.val π₂.property D.toBase) L) ≅
+              Scheme.Modules.normModule ((curveChange π₂.val π₂.property D.toBase) ∣_ W) d
+                ((Scheme.Modules.pullback
+                  ((curveChange π₂.val π₂.property D.toBase) ⁻¹ᵁ W).ι).obj L)))
+    (V : C.Opens) (d : ℕ) [Flat (π₂.val ∣_ V)] [LocallyOfFinitePresentation (π₂.val ∣_ V)]
+    (hrk : ∀ y : V, (π₂.val ∣_ V).finrank y = d)
     (hVcodim : ∀ x : C, ringKrullDim (C.presheaf.stalk x) ≤ 1 → x ∈ V) :
     Nonempty ((Scheme.Modules.pullback (ZeroSectionTriv.sliceAt (c := c) D.toBase D.zeroSection
-      D.zeroSection_toBase)).obj (Nm (curveChange π₂.1 π₂.2 D.toBase) ((Scheme.Modules.pullback
-      (curveChange π₁.1 π₁.2 D.toBase)).obj hD.poincare.L)) ≅ 𝟙_ C.Modules) := by
-  have hP : Scheme.Modules.IsInvertible hD.poincare.L := hD.poincare.isInvertible
-  have hL : Scheme.Modules.IsInvertible ((Scheme.Modules.pullback (curveChange π₁.1 π₁.2
-    D.toBase)).obj hD.poincare.L) := hP.pullback _
-  have hM : Scheme.Modules.IsInvertible (Nm (curveChange π₂.1 π₂.2 D.toBase)
-    ((Scheme.Modules.pullback (curveChange π₁.1 π₁.2 D.toBase)).obj hD.poincare.L)) := h0 _ hL
-  have hPz : Nonempty ((Scheme.Modules.pullback (ZeroSectionTriv.sliceAt (c := c) D.toBase
-    D.zeroSection D.zeroSection_toBase)).obj hD.poincare.L ≅ 𝟙_ C.Modules) := by
-    let j : C ⟶ pullback c (𝟙 (Spec (CommRingCat.of R))) := pullback.lift (𝟙 _) c
-      (by rw [Category.id_comp, Category.comp_id])
-    have hj : j ≫ baseChangeSnd c (⟨D.zeroSection, D.zeroSection_toBase⟩ : SchemeHomOver (𝟙 (Spec
-      (CommRingCat.of R))) D.toBase) = (ZeroSectionTriv.sliceAt (c := c) D.toBase D.zeroSection
-      D.zeroSection_toBase) := by
-      apply pullback.hom_ext
-      · rw [Category.assoc, sliceAt_fst, baseChangeSnd, pullback.lift_fst, ← Category.assoc,
-          pullback.lift_fst,
-          Category.id_comp]
-      · rw [Category.assoc, sliceAt_snd, baseChangeSnd, pullback.lift_snd, ← Category.assoc,
-          pullback.lift_snd]
-    exact ⟨pbCongr hj.symm _ ≪≫ (pbComp j _ _).symm ≪≫ (Scheme.Modules.pullback j).mapIso
-      hD.zero.some ≪≫
-      Scheme.Modules.pullbackUnitIso j⟩
-  have sqF : IsPullback (pullback.fst c' D.toBase) (curveChange π₂.1 π₂.2 D.toBase) π₂.1
-    (pullback.fst c D.toBase) := (isPullback_curveChange_fst π₂.1 π₂.2 D.toBase).flip
-  have sqZ : IsPullback (ZeroSectionTriv.sliceAt (c := c') D.toBase D.zeroSection
-    D.zeroSection_toBase) π₂.1 (curveChange π₂.1 π₂.2 D.toBase) (ZeroSectionTriv.sliceAt (c := c)
-    D.toBase D.zeroSection D.zeroSection_toBase) := isPullback_sliceAt π₂.1 π₂.2 D.toBase
-    D.zeroSection D.zeroSection_toBase
-  have : IsFinite (curveChange π₂.1 π₂.2 D.toBase) := MorphismProperty.of_isPullback (P :=
-    @IsFinite) sqF inferInstance
-  have sqFV := isPullback_resLE π₂.1 (pullback.fst c D.toBase) (curveChange π₂.1 π₂.2 D.toBase)
-    (pullback.fst c' D.toBase) sqF V ((pullback.fst c D.toBase) ⁻¹ᵁ V) le_rfl
-  rw [Scheme.Hom.resLE_eq_morphismRestrict, Scheme.Hom.resLE_eq_morphismRestrict] at sqFV
-  have : Flat ((curveChange π₂.1 π₂.2 D.toBase) ∣_ ((pullback.fst c D.toBase) ⁻¹ᵁ V)) :=
-    MorphismProperty.of_isPullback (P := @Flat) sqFV inferInstance
-  have : LocallyOfFinitePresentation ((curveChange π₂.1 π₂.2 D.toBase) ∣_ ((pullback.fst c
-    D.toBase) ⁻¹ᵁ V)) :=
-    MorphismProperty.of_isPullback (P := @LocallyOfFinitePresentation) sqFV inferInstance
-  have : IsFinite (π₂.1 ∣_ V) := MorphismProperty.of_isPullback (P := @IsFinite)
-    (isPullback_morphismRestrict π₂.1 V).flip inferInstance
-  have : IsFinite ((curveChange π₂.1 π₂.2 D.toBase) ∣_ ((pullback.fst c D.toBase) ⁻¹ᵁ V)) :=
-    MorphismProperty.of_isPullback (P := @IsFinite) (isPullback_morphismRestrict (curveChange π₂.1
-    π₂.2 D.toBase) ((pullback.fst c D.toBase) ⁻¹ᵁ V)).flip inferInstance
-  have hrkD : ∀ y : ((pullback.fst c D.toBase) ⁻¹ᵁ V), ((curveChange π₂.1 π₂.2 D.toBase) ∣_
-    ((pullback.fst c D.toBase) ⁻¹ᵁ V)).finrank y = d := fun y => by
-    rw [Scheme.Hom.finrank_of_isPullback _ _ _ _ sqFV y]
-    exact hrk _
-  obtain ⟨e₁⟩ := he ((pullback.fst c D.toBase) ⁻¹ᵁ V) d inferInstance inferInstance hrkD _ hL
-  have hVz : V ≤ (ZeroSectionTriv.sliceAt (c := c) D.toBase D.zeroSection D.zeroSection_toBase) ⁻¹ᵁ
-    ((pullback.fst c D.toBase) ⁻¹ᵁ V) := by
-    intro x hx
-    change ((ZeroSectionTriv.sliceAt (c := c) D.toBase D.zeroSection D.zeroSection_toBase) ≫
-      (pullback.fst c D.toBase)).base x ∈ V
-    rw [sliceAt_fst]
-    exact hx
-  have sqZV := isPullback_resLE (curveChange π₂.1 π₂.2 D.toBase) (ZeroSectionTriv.sliceAt (c := c)
-    D.toBase D.zeroSection D.zeroSection_toBase) π₂.1 (ZeroSectionTriv.sliceAt (c := c') D.toBase
-    D.zeroSection D.zeroSection_toBase) sqZ ((pullback.fst c D.toBase) ⁻¹ᵁ V) V hVz
-  rw [Scheme.Hom.resLE_eq_morphismRestrict, Scheme.Hom.resLE_eq_morphismRestrict] at sqZV
-  obtain ⟨e₂⟩ := Scheme.Modules.nonempty_pullback_normModule_iso ((curveChange π₂.1 π₂.2 D.toBase)
-    ∣_ ((pullback.fst c D.toBase) ⁻¹ᵁ V)) d hrkD
-    ((ZeroSectionTriv.sliceAt (c := c) D.toBase D.zeroSection D.zeroSection_toBase).resLE
-      ((pullback.fst c D.toBase) ⁻¹ᵁ V) V hVz) (π₂.1 ∣_ V)
-    ((ZeroSectionTriv.sliceAt (c := c') D.toBase D.zeroSection D.zeroSection_toBase).resLE
-      ((curveChange π₂.1 π₂.2 D.toBase) ⁻¹ᵁ ((pullback.fst c D.toBase) ⁻¹ᵁ V)) (π₂.1 ⁻¹ᵁ V)
-      (preimage_le (curveChange π₂.1 π₂.2 D.toBase) (ZeroSectionTriv.sliceAt (c := c) D.toBase
-      D.zeroSection D.zeroSection_toBase) π₂.1 (ZeroSectionTriv.sliceAt (c := c') D.toBase
-      D.zeroSection D.zeroSection_toBase) sqZ ((pullback.fst c D.toBase) ⁻¹ᵁ V) V hVz))
-    sqZV (hL.pullback _)
-  have hcomm : (ZeroSectionTriv.sliceAt (c := c') D.toBase D.zeroSection
-    D.zeroSection_toBase).resLE ((curveChange π₂.1 π₂.2 D.toBase) ⁻¹ᵁ ((pullback.fst c D.toBase)
-    ⁻¹ᵁ V)) (π₂.1 ⁻¹ᵁ V)
-      (preimage_le (curveChange π₂.1 π₂.2 D.toBase) (ZeroSectionTriv.sliceAt (c := c) D.toBase
-        D.zeroSection D.zeroSection_toBase) π₂.1 (ZeroSectionTriv.sliceAt (c := c') D.toBase
-        D.zeroSection D.zeroSection_toBase) sqZ ((pullback.fst c D.toBase) ⁻¹ᵁ V) V hVz) ≫
-        ((curveChange π₂.1 π₂.2 D.toBase) ⁻¹ᵁ ((pullback.fst c D.toBase) ⁻¹ᵁ V)).ι ≫ (curveChange
-        π₁.1 π₁.2 D.toBase) =
-      ((π₂.1 ⁻¹ᵁ V).ι ≫ π₁.1) ≫ (ZeroSectionTriv.sliceAt (c := c) D.toBase D.zeroSection
-        D.zeroSection_toBase) := by
-    rw [Scheme.Hom.resLE_comp_ι_assoc, Category.assoc, sliceAt_curveChange π₁.1 π₁.2]
-  obtain ⟨u⟩ := hPz
-  let e₃ : (Scheme.Modules.pullback ((ZeroSectionTriv.sliceAt (c := c') D.toBase D.zeroSection
-    D.zeroSection_toBase).resLE ((curveChange π₂.1 π₂.2 D.toBase) ⁻¹ᵁ ((pullback.fst c D.toBase)
-    ⁻¹ᵁ V)) (π₂.1 ⁻¹ᵁ V)
-      (preimage_le (curveChange π₂.1 π₂.2 D.toBase) (ZeroSectionTriv.sliceAt (c := c) D.toBase
-        D.zeroSection D.zeroSection_toBase) π₂.1 (ZeroSectionTriv.sliceAt (c := c') D.toBase
-        D.zeroSection D.zeroSection_toBase) sqZ ((pullback.fst c D.toBase) ⁻¹ᵁ V) V hVz))).obj
-      ((Scheme.Modules.pullback ((curveChange π₂.1 π₂.2 D.toBase) ⁻¹ᵁ ((pullback.fst c D.toBase)
-        ⁻¹ᵁ V)).ι).obj ((Scheme.Modules.pullback (curveChange π₁.1 π₁.2 D.toBase)).obj
-        hD.poincare.L)) ≅
-      𝟙_ _ :=
-    (Scheme.Modules.pullback _).mapIso (pbComp _ _ _) ≪≫ pbComp _ _ _ ≪≫ pbCongr hcomm _ ≪≫ (pbComp
-      _ _ _).symm ≪≫
-      (Scheme.Modules.pullback _).mapIso u ≪≫ Scheme.Modules.pullbackUnitIso _
-  obtain ⟨e₄⟩ := Scheme.Modules.nonempty_normModule_unit_iso (π₂.1 ∣_ V) d hrk
-  let e₅ := (Scheme.Modules.normModuleFunctor (π₂.1 ∣_ V) d).mapIso e₃ ≪≫ e₄
-  have hcomm' : (ZeroSectionTriv.sliceAt (c := c) D.toBase D.zeroSection
-    D.zeroSection_toBase).resLE ((pullback.fst c D.toBase) ⁻¹ᵁ V) V hVz ≫ (((pullback.fst c
-    D.toBase) ⁻¹ᵁ V)).ι = V.ι ≫ (ZeroSectionTriv.sliceAt (c := c) D.toBase D.zeroSection
-    D.zeroSection_toBase) := Scheme.Hom.resLE_comp_ι _ _
-  have φV : Nonempty ((Scheme.Modules.pullback V.ι).obj ((Scheme.Modules.pullback
-    (ZeroSectionTriv.sliceAt (c := c) D.toBase D.zeroSection D.zeroSection_toBase)).obj (Nm
-    (curveChange π₂.1 π₂.2 D.toBase) ((Scheme.Modules.pullback (curveChange π₁.1 π₁.2
-    D.toBase)).obj hD.poincare.L))) ≅
-      (Scheme.Modules.pullback V.ι).obj (𝟙_ C.Modules)) :=
-    ⟨pbComp _ _ _ ≪≫ pbCongr hcomm'.symm _ ≪≫ (pbComp _ _ _).symm ≪≫ (Scheme.Modules.pullback
-      _).mapIso e₁ ≪≫ e₂ ≪≫
-      (by exact e₅) ≪≫ (Scheme.Modules.pullbackUnitIso V.ι).symm⟩
-  have hst : ∀ x : C, IsDomain (C.presheaf.stalk x) ∧ IsIntegrallyClosed (C.presheaf.stalk x) :=
-    fun x => ⟨inferInstance, hCnorm x⟩
-  obtain ⟨φ⟩ := φV
-  obtain ⟨⟨ψ, hψ, -⟩, hiso⟩ :=
-    Scheme.Modules.IsInvertible.existsUnique_pullback_map_eq_of_isIntegrallyClosed_stalk hst V
-      hVcodim
-      (hM.pullback _) (Scheme.Modules.isInvertible_unit _) φ.hom
-  exact ⟨@asIso _ _ _ _ ψ (hiso ψ hψ (CategoryTheory.Iso.isIso_hom φ))⟩
+      D.zeroSection_toBase)).obj (Nm (curveChange π₂.val π₂.property D.toBase)
+        ((Scheme.Modules.pullback
+      (curveChange π₁.val π₁.property D.toBase)).obj hD.poincare.L)) ≅ 𝟙_ C.Modules) := by
+  let z : SchemeHomOver (𝟙 _) D.toBase := ⟨D.zeroSection, D.zeroSection_toBase⟩
+  let j := sliceAt (c := c) D.toBase z.val z.property
+  let j' := sliceAt (c := c') D.toBase z.val z.property
+  let f := curveChange π₁.val π₁.property D.toBase
+  let L := (Scheme.Modules.pullback f).obj hD.poincare.L
+  have invL := hD.poincare.isInvertible.pullback f
+  let r := pullback.fst c (𝟙 _)
+  let trivial : (Scheme.Modules.pullback j).obj hD.poincare.L ≅ 𝟙_ C.Modules :=
+    ((Scheme.Modules.pullbackComp (inv r) (baseChangeSnd c z)).app hD.poincare.L).symm ≪≫
+      (Scheme.Modules.pullback (inv r)).mapIso hD.zero.some ≪≫ Scheme.Modules.pullbackUnitIso
+        (inv r)
+  have slice : (Scheme.Modules.pullback j').obj L ≅ 𝟙_ C'.Modules :=
+    Stacks.Cech.pullbackSquareIso j f π₁.val j'
+      (sliceAt_curveChange π₁.val π₁.property D.toBase z.val z.property) hD.poincare.L ≪≫
+      (Scheme.Modules.pullback π₁.val).mapIso trivial ≪≫ Scheme.Modules.pullbackUnitIso π₁.val
+  have deg : Degree (π₂.val ∣_ V) d :=
+    ⟨MorphismProperty.of_isPullback (P := @IsFinite) (isPullback_morphismRestrict π₂.val V).flip
+      inferInstance, inferInstance, inferInstance, hrk⟩
+  let W := (pullback.fst c D.toBase) ⁻¹ᵁ V
+  have family := degreeOverOpen (cartesian c c' D.toBase π₂.val π₂.property) deg
+  have inside : Set.range (V.ι ≫ j).base ⊆ (W : Set ↥(pullback c D.toBase)) := by
+    rintro _ ⟨v, rfl⟩
+    change ((V.ι ≫ sliceAt (c := c) D.toBase z.val z.property) ≫ pullback.fst c D.toBase).base v ∈ V
+    rw [Category.assoc, sliceAt_fst, Category.comp_id]
+    exact v.property
+  let a := (π₂.val ⁻¹ᵁ V).ι
+  have outer := (isPullback_morphismRestrict π₂.val V).flip.paste_horiz
+    (isPullback_sliceAt π₂.val π₂.property D.toBase z.val z.property)
+  have model := he W d family.flat family.fp family.rank L invL
+  have localNorm := specializeOpen outer W inside family invL model
+    (((Scheme.Modules.pullbackComp a j').app L).symm ≪≫ (Scheme.Modules.pullback a).mapIso slice ≪≫
+      Scheme.Modules.pullbackUnitIso a)
+  exact extendUnit hCnorm ((h0 L invL).pullback j) V hVcodim
+    ((Scheme.Modules.pullbackComp V.ι j).app _ ≪≫ localNorm.some ≪≫ deg.unit.some)
 
-end AlgebraicGeometry.ZeroSectionTriv
-
-attribute [local simp] AlgebraicGeometry.ZeroSectionTriv.sliceAt_fst
-attribute [local simp] AlgebraicGeometry.ZeroSectionTriv.sliceAt_snd
-
-
-attribute [local simp] AlgebraicGeometry.ZeroSectionTriv.sliceAt_fst
-attribute [local simp] AlgebraicGeometry.ZeroSectionTriv.sliceAt_snd
-
-
-end JacobianVarieties.Picard.Proofs.NormZeroSection
+end JacobianVarieties.Picard.Proofs.NormZeroSection.AlgebraicGeometry.ZeroSectionTriv
 
 namespace AlgebraicGeometry.RelPicard.RepresentsRelSubPic
 
-open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
-open NeronModelInfra GoodReductionJacobian AlgebraicGeometry.SmoothProperCurve
-
-open _root_.JacobianVarieties.Picard.Proofs.NormZeroSection.AlgebraicGeometry in
-open ZeroSectionTriv in
-/-- The norm of the pulled-back Poincare bundle is trivial along the zero section. -/
-theorem
-nonempty_pullback_zeroSection_norm_pullback_poincare_iso_unit_of_mem_of_ringKrullDim_le_one
+open JacobianVarieties.Picard.Proofs.NormZeroSection.AlgebraicGeometry.ZeroSectionTriv in
+theorem nonempty_pullback_zeroSection_norm_pullback_poincare_iso_unit_of_mem_of_ringKrullDim_le_one
     (R : Type) [CommRing R] [IsLocalRing R]
     {C C' : Scheme.{0}} (c : C ⟶ Spec (CommRingCat.of R)) (c' : C' ⟶ Spec (CommRingCat.of R))
     [IsIntegral C] [IsLocallyNoetherian C] (hCnorm : ∀ x : C, IsIntegrallyClosed (C.presheaf.stalk
       x))
     (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c)
-    (π₁ π₂ : SchemeHomOver c' c) [IsFinite π₂.1] [Surjective π₂.1]
+    (π₁ π₂ : SchemeHomOver c' c) [IsFinite π₂.val] [Surjective π₂.val]
     (D : RelativePic0Designation R c)
     (hD : RepresentsRelSubPic c ε (algEquivZeroCut c ε) D)
     [IsIntegral ↑(pullback c' D.toBase)] [IsIntegral ↑(pullback c D.toBase)]
@@ -549,54 +196,40 @@ nonempty_pullback_zeroSection_norm_pullback_poincare_iso_unit_of_mem_of_ringKrul
             Nonempty ((Scheme.Modules.pullback V.ι).obj (Nm π L) ≅
               Scheme.Modules.normModule (π ∣_ V) d ((Scheme.Modules.pullback (π ⁻¹ᵁ V).ι).obj L))))
     (hinv : Scheme.Modules.IsInvertible
-      (Nm (curveChange π₂.1 π₂.2 D.toBase) ((Scheme.Modules.pullback (curveChange π₁.1 π₁.2
+      (Nm (curveChange π₂.val π₂.property D.toBase) ((Scheme.Modules.pullback
+        (curveChange π₁.val π₁.property
         D.toBase)).obj hD.poincare.L)))
-    (V : C.Opens) (d : ℕ) [Flat (π₂.1 ∣_ V)] [LocallyOfFinitePresentation (π₂.1 ∣_ V)]
-    (hrk : ∀ y : V, (π₂.1 ∣_ V).finrank y = d)
+    (V : C.Opens) (d : ℕ) [Flat (π₂.val ∣_ V)] [LocallyOfFinitePresentation (π₂.val ∣_ V)]
+    (hrk : ∀ y : V, (π₂.val ∣_ V).finrank y = d)
     (hVcodim : ∀ x : C, ringKrullDim (C.presheaf.stalk x) ≤ 1 → x ∈ V) :
     Nonempty ((Scheme.Modules.pullback (baseChangeSnd c
         (⟨D.zeroSection, D.zeroSection_toBase⟩ : SchemeHomOver (𝟙 (Spec (CommRingCat.of R)))
           D.toBase))).obj
-      (Nm (curveChange π₂.1 π₂.2 D.toBase) ((Scheme.Modules.pullback (curveChange π₁.1 π₁.2
+      (Nm (curveChange π₂.val π₂.property D.toBase) ((Scheme.Modules.pullback
+        (curveChange π₁.val π₁.property
         D.toBase)).obj hD.poincare.L)) ≅
       SheafOfModules.unit (pullback c (𝟙 (Spec (CommRingCat.of R)))).ringCatSheaf) ∧
     Nonempty (((RigidifiedLineBundle.ofInvertible (ε := ε)
-        (Nm (curveChange π₂.1 π₂.2 D.toBase) ((Scheme.Modules.pullback (curveChange π₁.1 π₁.2
+        (Nm (curveChange π₂.val π₂.property D.toBase) ((Scheme.Modules.pullback
+          (curveChange π₁.val π₁.property
           D.toBase)).obj hD.poincare.L)) hinv).pullbackAlong
         ⟨D.zeroSection, D.zeroSection_toBase⟩).L ≅
       (RigidifiedLineBundle.unit (c := c) (ε := ε) (𝟙 _)).L) := by
-  have sqF : IsPullback (pullback.fst c' D.toBase) (curveChange π₂.1 π₂.2 D.toBase) π₂.1
-    (pullback.fst c D.toBase) := (isPullback_curveChange_fst π₂.1 π₂.2 D.toBase).flip
-  have : IsFinite (curveChange π₂.1 π₂.2 D.toBase) := MorphismProperty.of_isPullback (P :=
-    @IsFinite) sqF inferInstance
-  have : Surjective (curveChange π₂.1 π₂.2 D.toBase) := MorphismProperty.of_isPullback (P :=
-    @Surjective) sqF inferInstance
-  obtain ⟨h0, -, -, -, -, he⟩ := hNm (curveChange π₂.1 π₂.2 D.toBase) hnorm
-  obtain ⟨u⟩ := nonempty_iso_unit_of_slice R c c' hCnorm ε π₁ π₂ D hD Nm h0 he V d hrk hVcodim
-  have hs : (pullback.fst c (𝟙 (Spec (CommRingCat.of R)))) ≫ (ZeroSectionTriv.sliceAt (c := c)
-    D.toBase D.zeroSection D.zeroSection_toBase) = (baseChangeSnd c (⟨D.zeroSection,
-    D.zeroSection_toBase⟩ : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) D.toBase)) := by
-    apply pullback.hom_ext
-    · rw [Category.assoc, sliceAt_fst, Category.comp_id, baseChangeSnd, pullback.lift_fst,
-        Category.comp_id]
-    · rw [Category.assoc, sliceAt_snd, baseChangeSnd, pullback.lift_snd, ← Category.assoc,
-        pullback.condition,
-        Category.comp_id]
-  have h1 : Nonempty ((Scheme.Modules.pullback (baseChangeSnd c (⟨D.zeroSection,
-    D.zeroSection_toBase⟩ : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) D.toBase))).obj (Nm
-    (curveChange π₂.1 π₂.2 D.toBase) ((Scheme.Modules.pullback (curveChange π₁.1 π₁.2
-    D.toBase)).obj hD.poincare.L)) ≅
-      SheafOfModules.unit (pullback c (𝟙 (Spec (CommRingCat.of R)))).ringCatSheaf) :=
-    ⟨pbCongr hs.symm _ ≪≫ (pbComp _ _ _).symm ≪≫ (Scheme.Modules.pullback _).mapIso u ≪≫
-      Scheme.Modules.pullbackUnitIso _⟩
-  refine ⟨h1, ?_⟩
-  obtain ⟨α⟩ := RigidifiedLineBundle.nonempty_ofInvertible_pullbackAlong_iso (ε := ε)
-    (⟨D.zeroSection, D.zeroSection_toBase⟩ : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) D.toBase)
-    hinv
-  obtain ⟨β⟩ := RigidifiedLineBundle.nonempty_ofInvertible_iso_of_iso (ε := ε) (hinv.pullback _)
-    (Scheme.Modules.isInvertible_unit _) h1.some
-  obtain ⟨γ⟩ := RigidifiedLineBundle.nonempty_ofInvertible_iso_of_rigidified
-    (RigidifiedLineBundle.unit (c := c) (ε := ε) (𝟙 (Spec (CommRingCat.of R))))
-  exact ⟨α ≪≫ β ≪≫ γ⟩
+  have : IsFinite (curveChange π₂.val π₂.property D.toBase) :=
+    isFinite_mapT c c' D.toBase π₂.val π₂.property
+  have : Surjective (curveChange π₂.val π₂.property D.toBase) :=
+    stable c c' D.toBase π₂.val π₂.property @Surjective inferInstance
+  obtain ⟨lines, _, _, _, _, restrict⟩ := hNm (curveChange π₂.val π₂.property D.toBase) hnorm
+  obtain ⟨triv⟩ := nonempty_iso_unit_of_slice R c c' hCnorm ε π₁ π₂ D hD Nm lines restrict
+    V d hrk hVcodim
+  let z : SchemeHomOver (𝟙 _) D.toBase := ⟨D.zeroSection, D.zeroSection_toBase⟩
+  let r := pullback.fst c (𝟙 _)
+  let e := ((Scheme.Modules.pullbackComp r (sliceAt (c := c) D.toBase z.val z.property)).app _ ≪≫
+    (Scheme.Modules.pullbackCongr (sliceProjection (c := c) D.toBase z)).app _).symm ≪≫
+      (Scheme.Modules.pullback r).mapIso triv ≪≫ Scheme.Modules.pullbackUnitIso r
+  let unit := RigidifiedLineBundle.unit (c := c) (ε := ε) (𝟙 _)
+  exact ⟨⟨e⟩, ⟨(RigidifiedLineBundle.nonempty_ofInvertible_pullbackAlong_iso (ε := ε) z hinv).some
+    ≪≫ Scheme.Modules.rigidifyMapIso (rigSection c (𝟙 _) ε) (pullback.snd c (𝟙 _)) e
+    ≪≫ (RigidifiedLineBundle.nonempty_ofInvertible_iso_of_rigidified unit).some⟩⟩
+
 end AlgebraicGeometry.RelPicard.RepresentsRelSubPic
-end ProofImplementation

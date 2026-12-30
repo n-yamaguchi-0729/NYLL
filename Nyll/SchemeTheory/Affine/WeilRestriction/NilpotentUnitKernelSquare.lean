@@ -89,7 +89,7 @@ theorem nilpotentUnitKernelInclusion_homEquiv
     (g : T ⟶ (nilpotentUnitKernelGroup f bA bB hleft hright hf hnil).X) :
     (normTensorUnitRepresentable bA).homEquiv
       (g ≫ (nilpotentUnitKernelInclusion f bA bB hleft hright hf hnil).hom.hom.hom) =
-      ((nilpotentUnitKernelRepresentable f bA bB hleft hright hf hnil).homEquiv g).1 :=
+      ((nilpotentUnitKernelRepresentable f bA bB hleft hright hf hnil).homEquiv g).val :=
   RepresentedGroups.mapMorphism_homEquiv _ _ _ _ _ g
 
 /-- Every actual point of the affine kernel restricts to the identity. -/

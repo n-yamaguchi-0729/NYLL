@@ -97,9 +97,9 @@ theorem fieldTowerTensorComponentIntegralBasePrime_isPrime
     (fieldTowerTensorComponentIntegralBasePrime
       (A := A) (B := B) (K := K) (K' := K') (L := L) q).IsPrime := by
   dsimp only
-  exact Ideal.comap_isPrime
+  exact Ideal.comap_isPrime q
     (fieldTowerTensorComponentIntegralBaseAlgEquiv
-      (A := A) (B := B) (K := K) (K' := K') (L := L)).toRingHom q
+      (A := A) (B := B) (K := K) (K' := K') (L := L)).toRingHom
 
 /-- Localization at the pulled-back full-component prime is canonically the
 original chosen normalization localization. -/

@@ -116,7 +116,7 @@ theorem stageMap_eval (F : sections M tM →ₗ[R] sections N tN)
     stageMap M tM N tN I htM hkerM hpowM hpowN F n (eval M tM n x) =
       eval N tN n (F x) := by
   rw [← quotientEquiv_mk M tM I htM hkerM hpowM n x]
-  simp only [stageMap, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [stageMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.symm_apply_apply, Submodule.liftQ_apply]
 
 /-- The descended stage maps commute with the originally supplied transitions. -/

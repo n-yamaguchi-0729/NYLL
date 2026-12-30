@@ -43,77 +43,77 @@ private theorem normalizedCocycle_sub
       normalizedCocycle z g h - normalizedCocycle w g h := by
   unfold normalizedCocycle
   change
-    ((((trivialZModPCochainsLifted p H).iCycles 2).hom (z - w)).1 1 g (g * h) -
-      (((trivialZModPCochainsLifted p H).iCycles 2).hom (z - w)).1 1 1 1) = _
+    ((((trivialZModPCochainsLifted p H).iCycles 2).hom (z - w)).val 1 g (g * h) -
+      (((trivialZModPCochainsLifted p H).iCycles 2).hom (z - w)).val 1 1 1) = _
   rw [map_sub]
   change
-    ((((trivialZModPCochainsLifted p H).iCycles 2).hom z).1 1 g (g * h) -
-        (((trivialZModPCochainsLifted p H).iCycles 2).hom w).1 1 g (g * h)) -
-      ((((trivialZModPCochainsLifted p H).iCycles 2).hom z).1 1 1 1 -
-        (((trivialZModPCochainsLifted p H).iCycles 2).hom w).1 1 1 1) =
-      ((((trivialZModPCochainsLifted p H).iCycles 2).hom z).1 1 g (g * h) -
-        (((trivialZModPCochainsLifted p H).iCycles 2).hom z).1 1 1 1) -
-      ((((trivialZModPCochainsLifted p H).iCycles 2).hom w).1 1 g (g * h) -
-        (((trivialZModPCochainsLifted p H).iCycles 2).hom w).1 1 1 1)
+    ((((trivialZModPCochainsLifted p H).iCycles 2).hom z).val 1 g (g * h) -
+        (((trivialZModPCochainsLifted p H).iCycles 2).hom w).val 1 g (g * h)) -
+      ((((trivialZModPCochainsLifted p H).iCycles 2).hom z).val 1 1 1 -
+        (((trivialZModPCochainsLifted p H).iCycles 2).hom w).val 1 1 1) =
+      ((((trivialZModPCochainsLifted p H).iCycles 2).hom z).val 1 g (g * h) -
+        (((trivialZModPCochainsLifted p H).iCycles 2).hom z).val 1 1 1) -
+      ((((trivialZModPCochainsLifted p H).iCycles 2).hom w).val 1 g (g * h) -
+        (((trivialZModPCochainsLifted p H).iCycles 2).hom w).val 1 1 1)
   abel
 
 omit [CompactSpace G] [T2Space G] [TotallyDisconnectedSpace G] in
 private theorem normalizedCocycle_continuousTransgression
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) G)
     (chi : InvariantContinuousH1 U)
-    (q r : G ⧸ (U.1 : Subgroup G)) :
+    (q r : G ⧸ (U.val : Subgroup G)) :
     normalizedCocycle (continuousTransgressionHomogeneousCocycle U chi) q r =
-      ULift.up (transgressionFactor (U.1 : Subgroup G)
-        (characterOfH1 chi.1).toMonoidHom q r) -
-      ULift.up (transgressionFactor (U.1 : Subgroup G)
-        (characterOfH1 chi.1).toMonoidHom 1 1) := by
+      ULift.up (transgressionFactor (U.val : Subgroup G)
+        (characterOfH1 chi.val).toMonoidHom q r) -
+      ULift.up (transgressionFactor (U.val : Subgroup G)
+        (characterOfH1 chi.val).toMonoidHom 1 1) := by
   unfold normalizedCocycle
   change (((trivialZModPCochainsLifted p
-      (G ⧸ (U.1 : Subgroup G))).iCycles 2).hom
-        (continuousTransgressionHomogeneousCocycle U chi)).1 1 q (q * r) -
+      (G ⧸ (U.val : Subgroup G))).iCycles 2).hom
+        (continuousTransgressionHomogeneousCocycle U chi)).val 1 q (q * r) -
       (((trivialZModPCochainsLifted p
-        (G ⧸ (U.1 : Subgroup G))).iCycles 2).hom
-          (continuousTransgressionHomogeneousCocycle U chi)).1 1 1 1 = _
+        (G ⧸ (U.val : Subgroup G))).iCycles 2).hom
+          (continuousTransgressionHomogeneousCocycle U chi)).val 1 1 1 = _
   rw [show ((trivialZModPCochainsLifted p
-      (G ⧸ (U.1 : Subgroup G))).iCycles 2).hom
+      (G ⧸ (U.val : Subgroup G))).iCycles 2).hom
         (continuousTransgressionHomogeneousCocycle U chi) =
       continuousTransgressionHomogeneousCochain U chi by
     exact iCycles_continuousTransgressionHomogeneousCocycle U chi]
-  change ULift.up (transgressionFactor (U.1 : Subgroup G)
-      (characterOfH1 chi.1).toMonoidHom (1⁻¹ * q) (q⁻¹ * (q * r))) -
-    ULift.up (transgressionFactor (U.1 : Subgroup G)
-      (characterOfH1 chi.1).toMonoidHom (1⁻¹ * 1) (1⁻¹ * 1)) = _
+  change ULift.up (transgressionFactor (U.val : Subgroup G)
+      (characterOfH1 chi.val).toMonoidHom (1⁻¹ * q) (q⁻¹ * (q * r))) -
+    ULift.up (transgressionFactor (U.val : Subgroup G)
+      (characterOfH1 chi.val).toMonoidHom (1⁻¹ * 1) (1⁻¹ * 1)) = _
   simp only [inv_one, one_mul, inv_mul_cancel_left]
 
 omit [CompactSpace G] [T2Space G] [TotallyDisconnectedSpace G] in
 /-- A reconstructed invariant character transgresses to the original quotient cocycle class. -/
 theorem continuousTransgressionClass_invariantContinuousH1OfInflationPrimitive
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) G)
-    (z : trivialZModPCocyclesLifted p (G ⧸ (U.1 : Subgroup G)) 2)
+    (z : trivialZModPCocyclesLifted p (G ⧸ (U.val : Subgroup G)) 2)
     (c : (trivialZModPCochainsLifted p G).X 1)
     (hc : ((trivialZModPCochainsLifted p G).d 1 2).hom c =
       (((trivialZModPCochainsMapLifted p
         (OpenNormalSubgroupInClass.quotientProj U)).f 2).hom
           (((trivialZModPCochainsLifted p
-            (G ⧸ (U.1 : Subgroup G))).iCycles 2).hom z))) :
+            (G ⧸ (U.val : Subgroup G))).iCycles 2).hom z))) :
     continuousTransgressionClass U
         (invariantContinuousH1OfInflationPrimitive U z c hc) =
       ContinuousCohomology.π
-        (trivialZModPLifted p (G ⧸ (U.1 : Subgroup G))) 2 z := by
-  let : Finite (G ⧸ (U.1 : Subgroup G)) := U.2.1
-  let : DiscreteTopology (G ⧸ (U.1 : Subgroup G)) :=
-    QuotientGroup.discreteTopology (openNormalSubgroup_isOpen (G := G) U.1)
+        (trivialZModPLifted p (G ⧸ (U.val : Subgroup G))) 2 z := by
+  let : Finite (G ⧸ (U.val : Subgroup G)) := U.property.1
+  let : DiscreteTopology (G ⧸ (U.val : Subgroup G)) :=
+    QuotientGroup.discreteTopology (openNormalSubgroup_isOpen (G := G) U.val)
   let chi := invariantContinuousH1OfInflationPrimitive U z c hc
   let t := continuousTransgressionHomogeneousCocycle U chi
   let w := t - z
   let b := inflationPrimitiveQuotientCorrection U c
-  have hnormalized (q r : G ⧸ (U.1 : Subgroup G)) :
+  have hnormalized (q r : G ⧸ (U.val : Subgroup G)) :
       normalizedCocycle w q r =
         -normalizedInflationPrimitiveValue c (Quotient.out q) -
           normalizedInflationPrimitiveValue c (Quotient.out r) +
           normalizedInflationPrimitiveValue c (Quotient.out (q * r)) +
           normalizedInflationPrimitiveValue c
-            (Quotient.out (1 : G ⧸ (U.1 : Subgroup G))) := by
+            (Quotient.out (1 : G ⧸ (U.val : Subgroup G))) := by
     rw [show w = t - z by rfl, normalizedCocycle_sub,
       normalizedCocycle_continuousTransgression]
     dsimp only [chi]
@@ -122,21 +122,21 @@ theorem continuousTransgressionClass_invariantContinuousH1OfInflationPrimitive
       normalizedCocycle_one_left]
     simp only [one_mul]
     abel
-  have hb (q r : G ⧸ (U.1 : Subgroup G)) :
+  have hb (q r : G ⧸ (U.val : Subgroup G)) :
       b (q * r) = b q + b r + normalizedCocycle w q r := by
     change normalizedInflationPrimitiveValue c (Quotient.out (q * r)) -
         normalizedInflationPrimitiveValue c
-          (Quotient.out (1 : G ⧸ (U.1 : Subgroup G))) =
+          (Quotient.out (1 : G ⧸ (U.val : Subgroup G))) =
       (normalizedInflationPrimitiveValue c (Quotient.out q) -
           normalizedInflationPrimitiveValue c
-            (Quotient.out (1 : G ⧸ (U.1 : Subgroup G)))) +
+            (Quotient.out (1 : G ⧸ (U.val : Subgroup G)))) +
         (normalizedInflationPrimitiveValue c (Quotient.out r) -
           normalizedInflationPrimitiveValue c
-            (Quotient.out (1 : G ⧸ (U.1 : Subgroup G)))) +
+            (Quotient.out (1 : G ⧸ (U.val : Subgroup G)))) +
           normalizedCocycle w q r
     rw [hnormalized]
     abel
-  let K := trivialZModPCochainsLifted p (G ⧸ (U.1 : Subgroup G))
+  let K := trivialZModPCochainsLifted p (G ⧸ (U.val : Subgroup G))
   let primitive : K.X 1 := homogeneousPrimitive w b
   have hboundary : (K.d 1 2).hom primitive = (K.iCycles 2).hom w :=
     homogeneousPrimitive_boundary w b hb
@@ -148,15 +148,15 @@ theorem continuousTransgressionClass_invariantContinuousH1OfInflationPrimitive
         exact ConcreteCategory.congr_hom (K.toCycles_i 1 2) primitive
       _ = (K.iCycles 2).hom w := hboundary
   have hwzero : ContinuousCohomology.π
-      (trivialZModPLifted p (G ⧸ (U.1 : Subgroup G))) 2 w = 0 := by
+      (trivialZModPLifted p (G ⧸ (U.val : Subgroup G))) 2 w = 0 := by
     rw [← hwCycles]
     exact ConcreteCategory.congr_hom (K.toCycles_comp_homologyπ 1 2) primitive
   change ContinuousCohomology.π
-      (trivialZModPLifted p (G ⧸ (U.1 : Subgroup G))) 2 t =
+      (trivialZModPLifted p (G ⧸ (U.val : Subgroup G))) 2 t =
     ContinuousCohomology.π
-      (trivialZModPLifted p (G ⧸ (U.1 : Subgroup G))) 2 z
+      (trivialZModPLifted p (G ⧸ (U.val : Subgroup G))) 2 z
   change ContinuousCohomology.π
-      (trivialZModPLifted p (G ⧸ (U.1 : Subgroup G))) 2 (t - z) = 0 at hwzero
+      (trivialZModPLifted p (G ⧸ (U.val : Subgroup G))) 2 (t - z) = 0 at hwzero
   rw [map_sub] at hwzero
   exact sub_eq_zero.mp hwzero
 
@@ -187,7 +187,7 @@ theorem continuousTransgression_range_eq_degreeTwoInflation_ker
       rw [← hnat]
       change degreeTwoInflationLinearMap U
         (ContinuousCohomology.π
-          (trivialZModPLifted p (G ⧸ (U.1 : Subgroup G))) 2 z) = 0
+          (trivialZModPLifted p (G ⧸ (U.val : Subgroup G))) 2 z) = 0
       rw [ProP.PresentationH2Aux.targetCocycleSection_π]
       exact hx
     obtain ⟨c, hc⟩ := exists_boundary_of_homologyπ_apply_eq_zero
@@ -196,7 +196,7 @@ theorem continuousTransgression_range_eq_degreeTwoInflation_ker
         (((trivialZModPCochainsMapLifted p
           (OpenNormalSubgroupInClass.quotientProj U)).f 2).hom
             (((trivialZModPCochainsLifted p
-              (G ⧸ (U.1 : Subgroup G))).iCycles 2).hom z)) := by
+              (G ⧸ (U.val : Subgroup G))).iCycles 2).hom z)) := by
       rw [hc]
       change ((trivialZModPCochainsLifted p G).iCycles 2).hom
           ((trivialZModPCocyclesMapLifted p
@@ -210,7 +210,7 @@ theorem continuousTransgression_range_eq_degreeTwoInflation_ker
       continuousTransgressionClass U
           (invariantContinuousH1OfInflationPrimitive U z c hc') =
         ContinuousCohomology.π
-          (trivialZModPLifted p (G ⧸ (U.1 : Subgroup G))) 2 z :=
+          (trivialZModPLifted p (G ⧸ (U.val : Subgroup G))) 2 z :=
             continuousTransgressionClass_invariantContinuousH1OfInflationPrimitive
               U z c hc'
       _ = x := by

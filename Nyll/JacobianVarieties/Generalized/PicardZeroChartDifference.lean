@@ -36,16 +36,16 @@ variable {K : Type u} [Field K] {C : Scheme.{u}}
 /-- The actual rational basepoint divisor used by the atlas. -/
 def basepointDivisor (_A : ModulusDivisorAtlas c D ε T x) :
     RelEffCartierDiv c 1 (𝟙 (Spec (CommRingCat.of K))) :=
-  RelEffCartierDiv.ofPoint c (ε.1 ≫ (modulusComplement (modulusCurveMap D)).ι)
-    ((Category.assoc _ _ _).trans ε.2)
+  RelEffCartierDiv.ofPoint c (ε.val ≫ (modulusComplement (modulusCurveMap D)).ι)
+    ((Category.assoc _ _ _).trans ε.property)
 
 /-- The specified basepoint divisor avoids the full modulus. -/
 theorem basepointDivisor_supported :
     A.basepointDivisor.SupportedIn (modulusComplement (modulusCurveMap D)) :=
   RelEffCartierDiv.supportedIn_ofPoint (f := c)
-    (ε.1 ≫ (modulusComplement (modulusCurveMap D)).ι)
-    ((Category.assoc _ _ _).trans ε.2) (modulusComplement (modulusCurveMap D))
-    (fun z => (ε.1 z).property)
+    (ε.val ≫ (modulusComplement (modulusCurveMap D)).ι)
+    ((Category.assoc _ _ _).trans ε.property) (modulusComplement (modulusCurveMap D))
+    (fun z => (ε.val z).property)
 
 /-- On each actual chart the normalized divisor class is the chosen original raw class. -/
 theorem differenceClass_eq_rawClass (j : A.cover.I₀) :

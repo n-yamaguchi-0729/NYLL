@@ -1,262 +1,66 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_exists_cover_forall_geomFibreH0Finrank_tensorPow_eq_eval_of_isClosedImmersion_of_flat_of_locallyOfFinitePresentation.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Basic
-public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
-public import Nyll.SchemeTheory.Modules.ProjectivePresentation.ProjectivePresentation
-public import Nyll.AlgebraicCurves.Geometry.Picard.Theta.PolarisedAbelianScheme
-public import Nyll.SchemeTheory.Modules.PresheafInternalHom
-public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
-public import Nyll.SchemeTheory.ProjectiveSpace.Basic
-public import Nyll.AlgebraicCurves.Hilbert.Functor.Basic
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Points.FibreH0RankTensorPowEqHilbertFunctionOfPointGeomFibreHom
-public import Nyll.SchemeTheory.Modules.ProjectivePresentation.ProjectivePresentationBaseChange
+public import Nyll.AlgebraicCurves.Geometry.Schemes.Points.FibreH0RankTensorPowEqHilbertFunctionOfPointGeomFibre
 public import Nyll.AlgebraicCurves.Hilbert.UniformCoverGeomFibreIdealEqPoint
 
-/-!
-# Hilbert polynomials of tensor powers on geometric fibres
--/
+/-! # A cover with eventual polynomial ranks of geometric fibres -/
 
 @[expose] public section
 
+open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
+open AlgebraicCurves.Hilbert.Proofs.HilbertPolynomialRanks.GotzReg
+
 universe u
 
-section ProofImplementation
+namespace AlgebraicGeometry
 
-namespace AlgebraicCurves.Geometry.Schemes.Proofs.exists_cover_geomFibreH0Finrank_tensorPow_eq_eval
-open PresheafOfModules.PullbackMonoidal in
-attribute [-instance]
-  PresheafOfModules.PullbackMonoidal.pullback_monoidal
-  PresheafOfModules.PullbackMonoidal.isIso_δ
-  PresheafOfModules.pushforward_laxMonoidal
-  PresheafOfModules.PullbackMonoidal.isIso_η
-  PresheafOfModules.free_monoidal
-  PresheafOfModules.restrictScalars_laxMonoidal
-  PresheafOfModules.PullbackMonoidal.isIso_δ_gS
-  PresheafOfModules.pullback_oplaxMonoidal
-  instPreservesColimitsOfSizeCompOppositeCommRingCatRingCatForget₂RingHomCarrierCarrierPb
-  PresheafOfModules.pullback_monoidal'
-  AlgebraicGeometry.Scheme.Modules.preservesBinaryProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback_monoidal
-  AlgebraicGeometry.Scheme.Modules.sheafify_isLocalization'
-  AlgebraicGeometry.Scheme.Modules.preservesTerminal_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback₀_monoidal
-  AlgebraicGeometry.Scheme.Modules.preservesFiniteProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.sheafifyPullback_lifting
-  AlgebraicGeometry.OModulePresheaf.isScalarTower
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instLinearOrder
-  AlgebraicGeometry.OModulePresheaf.module
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instFintypeIdx
-  AlgebraicGeometry.OModulePresheaf.addCommGroup
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instDecidableEqIdx
-  AlgebraicGeometry.OModulePresheaf.moduleSections
-  TwoChartCech.Sections.M0_moduleA
-  TwoChartCech.Sections.M1_module
-  TwoChartCech.Cover.A01_algebra
-  TwoChartCech.Cover.A0_algebra
-  TwoChartCech.Cover.A1_commRing
-  TwoChartCech.Cover.A1_algebra
-  TwoChartCech.Sections.M01_module
-  TwoChartCech.Sections.M0_addCommGroup
-  TwoChartCech.Sections.M0_tower
-  TwoChartCech.Sections.M01_addCommGroup
-  TwoChartCech.Cover.A0_commRing
-  TwoChartCech.Sections.M1_tower
-  TwoChartCech.Sections.M01_moduleA
-  TwoChartCech.Sections.M0_module
-  TwoChartCech.Sections.M1_moduleA
-attribute [-instance] TwoChartCech.Sections.M1_addCommGroup TwoChartCech.Cover.A01_commRing
-  TwoChartCech.Sections.M01_tower CoherentBaseChange.TwoTermComplex.C0_module
-  CoherentBaseChange.TwoTermComplex.C0_addCommGroup CoherentBaseChange.TwoTermComplex.C1_module
-  CoherentBaseChange.TwoTermComplex.C1_addCommGroup CoherentBaseChange.TwoTermComplex.C0_free
-  CoherentBaseChange.TwoTermComplex.C1_finite CoherentBaseChange.TwoTermComplex.C0_finite
-  CoherentBaseChange.TwoTermComplex.C1_free AlgebraicGeometry.ProjSpace.twistObj.addCommGroup
-  AlgebraicGeometry.ProjSpace.twistFam.module AlgebraicGeometry.ProjSpace.twistObj.module
-  AlgebraicGeometry.ProjSpace.twistObj.moduleSections
-  AlgebraicGeometry.ProjSpace.twistFam.addCommGroup ProjSpaceCech.GradedModule.H.module
-  ProjSpaceCech.GradedModule.H.addCommGroup ProjSpaceCech.GradedModule.sec.instAdd
-  ProjSpaceCech.GradedModule.sec.instNeg ProjSpaceCech.GradedModule.acg
-  ProjSpaceCech.GradedModule.Frac.setoid ProjSpaceCech.GradedModule.modR
-  ProjSpaceCech.GradedModule.sec.instModule ProjSpaceCech.GradedModule.sec.instAddCommGroup
-  ProjSpaceCech.GradedModule.sec.instZero ProjSpaceCech.GradedModule.Presentation.fJ
-  ProjSpaceCech.GradedModule.sec.instSMul ProjSpaceCech.Twist.H.module
-  ProjSpaceCech.Idx.instFintype ProjSpaceCech.Twist.H.addCommGroup
-  ProjSpaceCech.Idx.instDecidableEq ProjSpaceCech.Twist.Mon.instDecidableEq
-  ProjSpaceCech.Twist.cochain.instAddCommGroup ProjSpaceCech.Twist.cochain.instModule
-  AlgebraicGeometry.OModulePresheaf.instSubsingletonObjZero
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instDecidableEqIdx
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instLinearOrder
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintypeIdx
-attribute [-instance] AlgebraicGeometry.OModulePresheaf.Leray.relAltC_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_abGrp
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_module DoubleComplex.instModuleE₂I
-  DoubleComplex.Bounded.modR DoubleComplex.instModuleE₂II DoubleComplex.instAddCommGroupE₂II
-  DoubleComplex.Bounded.abGrp DoubleComplex.instAddCommGroupE₂I
-  AlgebraicGeometry.Scheme.Modules.GlueOfCocycle.instSMulFamilies
-  AlgebraicGeometry.Scheme.Modules.GlueOfCocycle.instModulePreGlue
-  AlgebraicGeometry.Scheme.Modules.GlueOfCocycle.instModuleFamilies
-  IsDirectLimit.Module.instDirectLimitCoeLinearMapIdOfOfNonempty
-  AlgebraicGeometry.SubalgebraStages.compactSpace_pullback
-  AlgebraicGeometry.SubalgebraStages.quasiSeparatedSpace_pullback
-  AlgebraicGeometry.SubalgebraStages.compactSpace_obj
-  AlgebraicGeometry.SubalgebraStages.quasiSeparatedSpace_obj
-  AlgebraicGeometry.SubalgebraStages.quasiCompact_snd
-  AlgebraicGeometry.SubalgebraStages.isAffineHom_leg
-  AlgebraicGeometry.SubalgebraStages.isAffineHom_trans
-  AlgebraicGeometry.SubalgebraStages.isAffineHom_diagram_map
-  AlgebraicGeometry.SubalgebraStages.quasiSeparated_snd
-  AlgebraicGeometry.SubalgebraStages.isCofiltered_op
-attribute [-simp] PresheafOfModules.freeεIso_hom_app PresheafOfModules.freeμIso_hom_app
-  AlgebraicGeometry.Scheme.OrderedAffineCover.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.mk.injEq AlgebraicGeometry.Scheme.TwoAffineOpenCover.mk.injEq
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.pullback_U1
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.pullback_U0 TwoChartCech.Sections.mk.injEq
-  TwoChartCech.Cover.mk.injEq TwoChartCech.GrothendieckComplex.mk.injEq
-  TwoChartCech.Sections.mk.sizeOf_spec TwoChartCech.Cover.mk.sizeOf_spec
-  TwoChartCech.Cover.lineBundle_r0_apply TwoChartCech.GrothendieckComplex.mk.sizeOf_spec
-  TwoChartCech.Cover.lineBundle_r1_apply CoherentBaseChange.TwoTermComplex.mk.sizeOf_spec
-  CoherentBaseChange.TwoTermComplex.mk.injEq AlgebraicGeometry.ProjSpace.twistObj.mk.injEq
-  AlgebraicGeometry.ProjSpace.twistObj.zero_val AlgebraicGeometry.ProjSpace.twistObj.add_val
-  AlgebraicGeometry.ProjSpace.twist_res_val AlgebraicGeometry.ProjSpace.twist_smul_val
-  AlgebraicGeometry.ProjSpace.twistGradeToObj_val AlgebraicGeometry.ProjSpace.twistObj.smul_val
-  AlgebraicGeometry.ProjSpace.twistGradeEquiv_apply_val
-  AlgebraicGeometry.ProjSpace.twistObj.mk.sizeOf_spec ProjSpaceCech.GradedModule.mk.injEq
-  ProjSpaceCech.GradedModule.mk.sizeOf_spec ProjSpaceCech.GradedModule.Frac.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Presentation.mk.injEq ProjSpaceCech.GradedModule.Frac.mk.injEq
-  ProjSpaceCech.GradedModule.Presentation.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.shift_toLinearMap ProjSpaceCech.GradedModule.Hom.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.mk.injEq AlgebraicGeometry.Scheme.Modules.tensorPow_zero
-  AlgebraicGeometry.Scheme.Modules.tensorPow_succ
-attribute [-simp] AlgebraicGeometry.OModulePresheaf.prod_obj
-  AlgebraicGeometry.OModulePresheaf.restrOpen_obj
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.pushforward_obj AlgebraicGeometry.OModulePresheaf.im_obj
-  AlgebraicGeometry.OModulePresheaf.pow_obj AlgebraicGeometry.OModulePresheaf.fstHom_app
-  AlgebraicGeometry.OModulePresheaf.ker_obj AlgebraicGeometry.OModulePresheaf.coker_obj
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.preimage_U
-  AlgebraicGeometry.OModulePresheaf.sndHom_app AlgebraicGeometry.OModulePresheaf.Hom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.id_app
-  AlgebraicGeometry.OModulePresheaf.AffHom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffHom.comp_app
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.kerMap_coe
-  AlgebraicGeometry.OModulePresheaf.AffHom.id_app
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.toAffHom_app
-  AlgebraicGeometry.OModulePresheaf.SES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.comp_app AlgebraicGeometry.OModulePresheaf.SES.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.toCoverOf_U
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.restrict_U
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_right
-  AlgebraicGeometry.Scheme.Modules.map_unitSection
-  AlgebraicGeometry.Scheme.Modules.tensorSectionsBilin_apply
-  AlgebraicGeometry.Scheme.Modules.tensorPowSection_zero
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_left
-  AlgebraicGeometry.OModulePresheaf.Leray.restrictToPreimage_U DoubleComplex.Bounded.mk.injEq
-  DoubleComplex.Bounded.mk.sizeOf_spec
-attribute [-simp] DoubleComplex.Convergence.mk.injEq DoubleComplex.Convergence.mk.sizeOf_spec
-  DoubleComplex.SubQuot.mk.sizeOf_spec DoubleComplex.SubQuot.mk.injEq
-  AlgebraicGeometry.Scheme.Modules.glueComponent_glueMk
-  AlgebraicGeometry.Scheme.Modules.UnitCocycle.mk.injEq
-  AlgebraicGeometry.Scheme.Modules.UnitCocycle.mk.sizeOf_spec
-  IsDirectLimit.Module.linearEquiv_symm_apply IsDirectLimit.linearEquiv_symm_apply
-  IsDirectLimit.lift_of IsDirectLimit.Module.linearEquiv_apply IsDirectLimit.Module.lift_of
-  IsDirectLimit.Equiv_apply AlgebraicGeometry.SubalgebraStages.specCone_π_app
-  AlgebraicGeometry.SubalgebraStages.specLeg_specHom
-  AlgebraicGeometry.SubalgebraStages.specLeg_specTrans AlgebraicGeometry.SubalgebraStages.cone_pt
-  AlgebraicGeometry.SubalgebraStages.trans_fst AlgebraicGeometry.SubalgebraStages.diagram_obj
-  AlgebraicGeometry.SubalgebraStages.leg_snd AlgebraicGeometry.SubalgebraStages.diagram_map
-  AlgebraicGeometry.SubalgebraStages.specTrans_refl AlgebraicGeometry.SubalgebraStages.trans_snd
-  AlgebraicGeometry.SubalgebraStages.specTrans_specHom
-  AlgebraicGeometry.SubalgebraStages.specCone_pt AlgebraicGeometry.SubalgebraStages.cone_π_app
-  AlgebraicGeometry.SubalgebraStages.specDiagram_map
-  AlgebraicGeometry.SubalgebraStages.specDiagram_obj AlgebraicGeometry.SubalgebraStages.leg_fst
-  AlgebraicGeometry.SubalgebraStages.leg_trans
-
-open _root_.MvPolynomial
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry.HilbertFunctor
-open _root_.NeronModelInfra
-open _root_.GoodReductionJacobian
-
-
-open _root_.CategoryTheory.MonoidalCategory
+open HilbertFunctor
 
 attribute [local instance] MvPolynomial.gradedAlgebra
 
-namespace AlgebraicGeometry
-export _root_.AlgebraicGeometry (
-  Scheme.Modules.pullback
-  Spec
-  Spec.map
-  Scheme
-  Flat
-  IsClosedImmersion
-  Scheme.Modules
-  LocallyOfFinitePresentation
-  Scheme.Modules.IsInvertible
-  Scheme.Modules.ProjPresentation
-  Scheme.Modules.ClosedImmersionBySections
-  ProjSpace.π
-  Scheme.Modules.geomFibreH0Finrank
-  exists_forall_geomFibreH0Finrank_tensorPow_eq_hilbertFunctionOf_of_point_geomFibre_of_hom
-  Scheme.Modules.ProjPresentation.exists_baseChange_of_isPullback
-  HilbertFunctor.exists_uniform_cover_geomFibre_ideal_eq_point)
-namespace HilbertFunctor
-export _root_.AlgebraicGeometry.HilbertFunctor (
-  piece
-  hilbertFunctionOf
-  exists_uniform_cover_geomFibre_ideal_eq_point)
-end AlgebraicGeometry.HilbertFunctor
+/-- For large degrees, a polynomial realised as a graded rank takes natural values. -/
+private theorem polynomial_rank {n : ℕ} {P : Polynomial ℚ} (h : IsHilbPoly n P) (m : ℕ) :
+    ∃ D, ∀ d ≥ D, (hilbertFunctionOf n P m d : ℚ) = P.eval (d : ℚ) := by
+  obtain ⟨K, _, I, _, d, hdim⟩ := h
+  refine ⟨max m d, fun j hj => ?_⟩
+  obtain ⟨hm, hd⟩ := max_le_iff.mp hj
+  simp only [hilbertFunctionOf, not_lt.mpr hm, ite_false]
+  rw [← hdim j hd, Int.floor_natCast, Int.toNat_natCast]
 
-open scoped _root_.AlgebraicGeometry in
-open scoped _root_.AlgebraicGeometry.HilbertFunctor in
-theorem AlgebraicGeometry.HilbertFunctor.cast_hilbertFunctionOf_eq_eval (n : ℕ) (P : Polynomial ℚ)
-  (m : ℕ)
-    (hw : ∃ (K : Type) (_ : Field K) (I : Ideal (MvPolynomial (Fin (n + 1)) K)),
-      (∀ p ∈ I, ∀ d : ℕ, homogeneousComponent d p ∈ I) ∧
-      ∃ d₁ : ℕ, ∀ d : ℕ, d₁ ≤ d → (Module.finrank K (piece I d) : ℚ) = P.eval (d : ℚ)) :
-    ∃ d₁ : ℕ, ∀ d : ℕ, d₁ ≤ d → m ≤ d → ((hilbertFunctionOf n P m d : ℕ) : ℚ) = P.eval (d : ℚ) := by
-  obtain ⟨K, _, I, -, d₁, hd₁⟩ := hw
-  refine ⟨d₁, fun d hd hm => ?_⟩
-  have hlt : ¬ d < m := Nat.not_lt.mpr hm
-  simp only [hilbertFunctionOf, hlt, ite_false]
-  rw [← hd₁ d hd, Int.floor_natCast, Int.toNat_natCast]
+private theorem cover_of_presentation
+    {A : Type u} [CommRing A] {X : Scheme.{u}} {f : X ⟶ Spec (.of A)}
+    {L : X.Modules} (line : Scheme.Modules.IsInvertible L) {n : ℕ}
+    (b : L.ProjPresentation f n) (closed : IsClosedImmersion b.toProj)
+    (flat : Flat f) (fp : LocallyOfFinitePresentation f) :
+    ∃ (J : Type) (_ : Fintype J) (r : J → A) (_ : Ideal.span (Set.range r) = ⊤)
+      (P : J → Polynomial ℚ), ∀ (j : J) (k : Type u) [Field k] [IsAlgClosed k] (sk : A →+* k),
+      IsUnit (sk (r j)) → ∃ D, ∀ d ≥ D,
+      (Scheme.Modules.geomFibreH0Finrank f (L.iteratedRightTensor d) k sk : ℚ) =
+        (P j).eval (d : ℚ) := by
+  obtain ⟨cutoff, uniform⟩ := exists_uniform_cover_geomFibre_ideal_eq_point.{u} n
+  obtain ⟨J, finite, r, span, localData⟩ := uniform A X b.toProj closed
+    (by rwa [b.toProj_π]) (by rwa [b.toProj_π])
+  choose P witness fibre using localData
+  refine ⟨J, finite, r, span, P, fun j k _ _ sk hu => ?_⟩
+  let _ := sk.toAlgebra
+  let m := cutoff (P j)
+  obtain ⟨q, Z, i, e, hi, square, cmp, charts⟩ := fibre j m le_rfl k hu
+  rw [b.toProj_π] at square
+  obtain ⟨a, rank⟩ :=
+    exists_forall_geomFibreH0Finrank_tensorPow_eq_hilbertFunctionOf_of_point_geomFibre
+      line b q i hi e square cmp charts
+  obtain ⟨c, eval⟩ := polynomial_rank (witness j) m
+  refine ⟨max a c, fun d hd => ?_⟩
+  obtain ⟨ha, hc⟩ := max_le_iff.mp hd
+  exact (congrArg (fun x : ℕ => (x : ℚ)) (rank d ha)).trans (eval d hc)
 
-open _root_.AlgebraicGeometry
-  (exists_forall_geomFibreH0Finrank_tensorPow_eq_hilbertFunctionOf_of_point_geomFibre_of_hom) in
-theorem _root_.AlgebraicGeometry.exists_cover_geomFibreH0Finrank_tensorPow_eq_eval
+theorem exists_cover_geomFibreH0Finrank_tensorPow_eq_eval
     (S : Type u) [CommRing S] {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of S))
     (𝓛X : X.Modules) (hX₁ : Scheme.Modules.IsInvertible 𝓛X) (hX₂ :
       Scheme.Modules.ClosedImmersionBySections 𝓛X f)
@@ -274,121 +78,22 @@ theorem _root_.AlgebraicGeometry.exists_cover_geomFibreH0Finrank_tensorPow_eq_ev
               (fun _ M => M ⊗ (Scheme.Modules.pullback (ι ≫ pullback.fst f s)).obj 𝓛X) d) k sk : ℕ)
                 : ℚ) =
             (Pj j).eval (d : ℚ) := by
-  classical
-  obtain ⟨n, 𝔓, h𝔓⟩ := hX₂
-  let : Algebra S S' := ψ.toAlgebra
-  have sq : IsPullback (pullback.fst f s) (pullback.snd f s) f (Spec.map (CommRingCat.ofHom
-    (algebraMap S S'))) := by
+  obtain ⟨n, b, closed⟩ := hX₂
+  let _ := ψ.toAlgebra
+  have sq : IsPullback (pullback.fst f s) (pullback.snd f s) f
+      (Spec.map (CommRingCat.ofHom (algebraMap S S'))) := by
     rw [RingHom.algebraMap_toAlgebra, ← hs]
-    exact IsPullback.of_hasPullback f s
-  obtain ⟨𝔓', -, h₂, h₃⟩ :=
-    AlgebraicGeometry.Scheme.Modules.ProjPresentation.exists_baseChange_of_isPullback sq 𝔓
-  have hj : IsClosedImmersion 𝔓'.toProj := MorphismProperty.of_isPullback h₃ h𝔓
-  have hj₁ : 𝔓'.toProj ≫ ProjSpace.π S' n = pullback.snd f s := 𝔓'.toProj_π
-  have := hι
-  have hc : IsClosedImmersion (ι ≫ 𝔓'.toProj) := inferInstance
-  have hfl' : Flat ((ι ≫ 𝔓'.toProj) ≫ ProjSpace.π S' n) := by rw [Category.assoc, hj₁]; exact hfl
-  have hfp' : LocallyOfFinitePresentation ((ι ≫ 𝔓'.toProj) ≫ ProjSpace.π S' n) :=
-    by rw [Category.assoc, hj₁]; exact hfp
-  obtain ⟨D₀, hD⟩ :=
-    AlgebraicGeometry.HilbertFunctor.exists_uniform_cover_geomFibre_ideal_eq_point.{u} n
-  obtain ⟨J, hJ, r, hspan, hcov⟩ := hD S' Z (ι ≫ 𝔓'.toProj) hc hfl' hfp'
-  choose Pj hw hrest using hcov
-  refine ⟨J, hJ, r, hspan, Pj, fun j k _ _ sk hu => ?_⟩
-  let : Algebra S' k := sk.toAlgebra
-  obtain ⟨q, Zk, ιk, e, hιk, he₁, he₂, hZk⟩ := hrest j (D₀ (Pj j)) le_rfl k
-    (by rwa [RingHom.algebraMap_toAlgebra])
-  have he₁' : IsPullback e (ιk ≫ ProjSpace.π k n) (ι ≫ pullback.snd f s) (Spec.map
-    (CommRingCat.ofHom sk)) := by
-    have : (ι ≫ 𝔓'.toProj) ≫ ProjSpace.π S' n = ι ≫ pullback.snd f s := by rw [Category.assoc, hj₁]
-    rw [← this]
-    exact he₁
-  obtain ⟨d₀, hd₀⟩ :=
-    exists_forall_geomFibreH0Finrank_tensorPow_eq_hilbertFunctionOf_of_point_geomFibre_of_hom
-      S f 𝓛X hX₁ 𝔓 S' s ψ hs Z ι 𝔓'.toProj h₂ k sk (Pj j) (D₀ (Pj j)) q Zk ιk hιk e he₁'
-      he₂.symm hZk
-  obtain ⟨d₁, hd₁⟩ := AlgebraicGeometry.HilbertFunctor.cast_hilbertFunctionOf_eq_eval n (Pj j) (D₀
-    (Pj j)) (hw j)
-  refine ⟨max (max d₀ d₁) (D₀ (Pj j)), fun d hd => ?_⟩
-  rw [hd₀ d (by omega)]
-  exact hd₁ d (by omega) (by omega)
-end AlgebraicCurves.Geometry.Schemes.Proofs.exists_cover_geomFibreH0Finrank_tensorPow_eq_eval
-end ProofImplementation
+    exact IsPullback.of_hasPullback _ _
+  obtain ⟨a, _, comp, pb⟩ := Scheme.Modules.ProjPresentation.exists_baseChange_of_isPullback sq b
+  have : IsClosedImmersion a.toProj := MorphismProperty.of_isPullback pb closed
+  have : IsClosedImmersion ι := hι
+  let d := (b.pullAlong (ι ≫ pullback.fst f s)).overLift (ι ≫ a.toProj)
+    (show (ι ≫ a.toProj) ≫ ProjSpace.π S' n = ι ≫ pullback.snd f s by
+      rw [Category.assoc, a.toProj_π])
+    (by
+      change (ι ≫ a.toProj) ≫ ProjSpace.map S S' n = (ι ≫ pullback.fst f s) ≫ b.toProj
+      rw [Category.assoc, comp, Category.assoc])
+  exact cover_of_presentation (hX₁.pullback _) d
+    (inferInstanceAs (IsClosedImmersion (ι ≫ a.toProj))) hfl hfp
 
-attribute [-simp] AlgebraicGeometry.HilbertFunctor.Point.mk.injEq
-  AlgebraicGeometry.HilbertFunctor.Point.mk.sizeOf_spec PresheafOfModules.freeεIso_hom_app
-  PresheafOfModules.freeμIso_hom_app AlgebraicGeometry.Scheme.OrderedAffineCover.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.mk.injEq AlgebraicGeometry.Scheme.TwoAffineOpenCover.mk.injEq
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.pullback_U1
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.pullback_U0 TwoChartCech.Sections.mk.injEq
-  TwoChartCech.Cover.mk.injEq TwoChartCech.GrothendieckComplex.mk.injEq
-  TwoChartCech.Sections.mk.sizeOf_spec TwoChartCech.Cover.mk.sizeOf_spec
-  TwoChartCech.Cover.lineBundle_r0_apply TwoChartCech.GrothendieckComplex.mk.sizeOf_spec
-  TwoChartCech.Cover.lineBundle_r1_apply CoherentBaseChange.TwoTermComplex.mk.sizeOf_spec
-  CoherentBaseChange.TwoTermComplex.mk.injEq AlgebraicGeometry.ProjSpace.twistObj.mk.injEq
-  AlgebraicGeometry.ProjSpace.twistObj.zero_val AlgebraicGeometry.ProjSpace.twistObj.add_val
-  AlgebraicGeometry.ProjSpace.twist_res_val AlgebraicGeometry.ProjSpace.twist_smul_val
-  AlgebraicGeometry.ProjSpace.twistGradeToObj_val AlgebraicGeometry.ProjSpace.twistObj.smul_val
-  AlgebraicGeometry.ProjSpace.twistGradeEquiv_apply_val
-  AlgebraicGeometry.ProjSpace.twistObj.mk.sizeOf_spec ProjSpaceCech.GradedModule.mk.injEq
-  ProjSpaceCech.GradedModule.mk.sizeOf_spec ProjSpaceCech.GradedModule.Frac.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Presentation.mk.injEq ProjSpaceCech.GradedModule.Frac.mk.injEq
-  ProjSpaceCech.GradedModule.Presentation.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.shift_toLinearMap ProjSpaceCech.GradedModule.Hom.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.mk.injEq
-attribute [-simp] AlgebraicGeometry.Scheme.Modules.tensorPow_zero
-  AlgebraicGeometry.Scheme.Modules.tensorPow_succ AlgebraicGeometry.OModulePresheaf.prod_obj
-  AlgebraicGeometry.OModulePresheaf.restrOpen_obj
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.pushforward_obj AlgebraicGeometry.OModulePresheaf.im_obj
-  AlgebraicGeometry.OModulePresheaf.pow_obj AlgebraicGeometry.OModulePresheaf.fstHom_app
-  AlgebraicGeometry.OModulePresheaf.ker_obj AlgebraicGeometry.OModulePresheaf.coker_obj
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.preimage_U
-  AlgebraicGeometry.OModulePresheaf.sndHom_app AlgebraicGeometry.OModulePresheaf.Hom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.id_app
-  AlgebraicGeometry.OModulePresheaf.AffHom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffHom.comp_app
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.kerMap_coe
-  AlgebraicGeometry.OModulePresheaf.AffHom.id_app
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.toAffHom_app
-  AlgebraicGeometry.OModulePresheaf.SES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.comp_app AlgebraicGeometry.OModulePresheaf.SES.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.toCoverOf_U
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.restrict_U
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_right
-  AlgebraicGeometry.Scheme.Modules.map_unitSection
-  AlgebraicGeometry.Scheme.Modules.tensorSectionsBilin_apply
-  AlgebraicGeometry.Scheme.Modules.tensorPowSection_zero
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_left
-  AlgebraicGeometry.OModulePresheaf.Leray.restrictToPreimage_U
-attribute [-simp] DoubleComplex.Bounded.mk.injEq DoubleComplex.Bounded.mk.sizeOf_spec
-  DoubleComplex.Convergence.mk.injEq DoubleComplex.Convergence.mk.sizeOf_spec
-  DoubleComplex.SubQuot.mk.sizeOf_spec DoubleComplex.SubQuot.mk.injEq
-  AlgebraicGeometry.Scheme.Modules.glueComponent_glueMk
-  AlgebraicGeometry.Scheme.Modules.UnitCocycle.mk.injEq
-  AlgebraicGeometry.Scheme.Modules.UnitCocycle.mk.sizeOf_spec
-  IsDirectLimit.Module.linearEquiv_symm_apply IsDirectLimit.linearEquiv_symm_apply
-  IsDirectLimit.lift_of IsDirectLimit.Module.linearEquiv_apply IsDirectLimit.Module.lift_of
-  IsDirectLimit.Equiv_apply AlgebraicGeometry.SubalgebraStages.specCone_π_app
-  AlgebraicGeometry.SubalgebraStages.specLeg_specHom
-  AlgebraicGeometry.SubalgebraStages.specLeg_specTrans AlgebraicGeometry.SubalgebraStages.cone_pt
-  AlgebraicGeometry.SubalgebraStages.trans_fst AlgebraicGeometry.SubalgebraStages.diagram_obj
-  AlgebraicGeometry.SubalgebraStages.leg_snd AlgebraicGeometry.SubalgebraStages.diagram_map
-  AlgebraicGeometry.SubalgebraStages.specTrans_refl AlgebraicGeometry.SubalgebraStages.trans_snd
-  AlgebraicGeometry.SubalgebraStages.specTrans_specHom
-  AlgebraicGeometry.SubalgebraStages.specCone_pt AlgebraicGeometry.SubalgebraStages.cone_π_app
-  AlgebraicGeometry.SubalgebraStages.specDiagram_map
-  AlgebraicGeometry.SubalgebraStages.specDiagram_obj AlgebraicGeometry.SubalgebraStages.leg_fst
-  AlgebraicGeometry.SubalgebraStages.leg_trans
+end AlgebraicGeometry

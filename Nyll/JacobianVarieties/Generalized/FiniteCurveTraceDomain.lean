@@ -124,7 +124,7 @@ theorem finiteMapTraceLocus_nonempty :
   let M := AlgebraicCurve.CurveModel.ofSmoothProperCurve b
   have : Infinite (AlgebraicCurve.Place K B.functionField) := M.infinite_place
   have : Infinite B := Infinite.of_injective
-    (fun v : AlgebraicCurve.Place K B.functionField => (M.placeEquiv.symm v).1)
+    (fun v : AlgebraicCurve.Place K B.functionField => (M.placeEquiv.symm v).val)
     (Subtype.val_injective.comp M.placeEquiv.symm.injective)
   obtain ⟨y, hy⟩ := (finite_finiteMapTraceLocus_compl c b π hπ n hn U hU).exists_notMem
   exact ⟨y, by simpa only [Set.mem_compl_iff, not_not] using hy⟩

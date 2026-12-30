@@ -167,9 +167,7 @@ theorem genericTensorTowerIntermediateNormalizationPrime_isPrime
       (A := A) (B := B) (K := K) (F := F) (F' := F') (L := L)
       m p).IsPrime := by
   dsimp only at p ⊢
-  exact Ideal.comap_isPrime
-    (genericTensorTowerIntermediateNormalizationRingHom
-      (A := A) (B := B) (K := K) (F := F) (F' := F') (L := L) m) p
+  exact Ideal.comap_isPrime p _
 
 /-- A maximal final normalization prime contracts to a maximal prime on the
 canonical intermediate normalization.  This uses integrality of `B / A`;

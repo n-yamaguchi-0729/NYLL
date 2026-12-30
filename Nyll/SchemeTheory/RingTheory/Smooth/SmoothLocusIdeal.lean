@@ -73,7 +73,7 @@ theorem radical_map_smoothLocusIdeal_not_le_iff
     {L : Type*} [CommRing L] (β : B →+* L) (q : PrimeSpectrum L) :
     ¬ ((smoothLocusIdeal R B).map β).radical ≤ q.asIdeal ↔
       PrimeSpectrum.comap β q ∈ smoothLocus R B := by
-  rw [q.2.radical_le_iff]
+  rw [q.isPrime.radical_le_iff]
   exact map_smoothLocusIdeal_not_le_iff R B β q
 
 /-- Actual pointwise propagation along a ring map sends the original

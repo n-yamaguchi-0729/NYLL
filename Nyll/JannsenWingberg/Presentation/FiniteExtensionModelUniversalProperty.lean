@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -33,8 +33,8 @@ theorem wild_image_isProP {G : Type} [Group G] [TopologicalSpace G]
   let : CompactSpace W := isCompact_iff_compactSpace.mp (closedNormalClosure_isClosed _).isCompact
   let ψ : W →ₜ* W.map φ.toMonoidHom :=
     ⟨φ.toMonoidHom.subgroupMap W,
-      (φ.continuous_toFun.comp continuous_subtype_val).subtype_mk
-        (fun w => ⟨w.1, w.2, rfl⟩)⟩
+      (φ.continuous_toFun.comp continuous_subtypeVal).subtype_mk
+        (fun w => ⟨w.val, w.property, rfl⟩)⟩
   have hImage : W.map φ.toMonoidHom = closedNormalClosure (φ '' Set.range x) :=
     Abelian.map_closedNormalClosure_of_surjective φ hφ (Set.range x)
   change ProC.HasOpenNormalBasisInClass (FiniteGroupClass.pGroup p)

@@ -39,9 +39,9 @@ theorem picardZeroFamily_eventually_divisor_original
     let t := specMap K R
     let i := modulusBaseChange c (modulusCurveMap D) t
     let x : SchemeHomOver t ((modulusComplement (modulusCurveMap D)).ι ≫ c) :=
-      ⟨t ≫ ε.1, by rw [Category.assoc, ε.2, Category.comp_id]⟩
+      ⟨t ≫ ε.val, by rw [Category.assoc, ε.property, Category.comp_id]⟩
     let P := RelEffCartierDiv.ofPoint c
-      (x.1 ≫ (modulusComplement (modulusCurveMap D)).ι) ((Category.assoc _ _ _).trans x.2)
+      (x.val ≫ (modulusComplement (modulusCurveMap D)).ι) ((Category.assoc _ _ _).trans x.property)
     ∃ b : ℕ, ∀ n : ℕ, b ≤ n →
       ∃ (E : RelEffCartierDiv c n t)
         (ha : ∀ y : (pullback (modulusCurveMap D ≫ c) t : Scheme.{u}), i.base y ∉ E.I.support)
@@ -53,11 +53,7 @@ theorem picardZeroFamily_eventually_divisor_original
               ((RelEffCartierDiv.isInvertible_I P).pow n) hp))
             (RigidifiedLineBundle.ofInvertibleIdeal i E.I
               (RelEffCartierDiv.isInvertible_I E) ha)) := by
-  let t := specMap K R
-  let x : SchemeHomOver t ((modulusComplement (modulusCurveMap D)).ι ≫ c) :=
-    ⟨t ≫ ε.1, by rw [Category.assoc, ε.2, Category.comp_id]⟩
-  let P := RelEffCartierDiv.ofPoint c
-    (x.1 ≫ (modulusComplement (modulusCurveMap D)).ι) ((Category.assoc _ _ _).trans x.2)
+  intro t i x P
   obtain ⟨b, hb⟩ := picardZeroFamily_eventually_divisor c D hd ε R M hM
   refine ⟨b, ?_⟩
   intro n hn

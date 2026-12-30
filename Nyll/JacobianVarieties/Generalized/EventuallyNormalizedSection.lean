@@ -28,8 +28,6 @@ universe u
 
 open CategoryTheory MonoidalCategory
 open AlgebraicGeometry.Scheme.Modules
-open AlgebraicCurves.Cohomology.Sheaves.Proofs
-open Scheme_IdealSheafData_IsInvertible_eulerChar_sectionsOf_tensor_invModule_eq.Ws31ChiA
 
 namespace AlgebraicGeometry.GeneralizedJacobian.RigidifiedLineBundle
 
@@ -47,13 +45,13 @@ theorem eventually_exists_normalizedSection
     ∃ N : ℕ, ∀ n : ℕ, N ≤ n →
       ∃ ha : ∀ y : I.subscheme, I.subschemeι.base y ∉ (ε.ker ^ (n + 1)).support,
         ∃ s : 𝟙_ X.Modules ⟶ M.L ⊗ (ε.ker ^ (n + 1)).invModule,
-          pullbackSection I.subschemeι s ≫
+          pullbackUnitHom I.subschemeι s ≫
               (M.tensor (ofInvertibleIdeal I.subschemeι (ε.ker ^ (n + 1))
                 ((Scheme.Hom.isInvertible_ker_of_comp_eq_id ε hε).pow (n + 1))
                 ha)).trivialization.hom =
             𝟙 (𝟙_ I.subscheme.Modules) := by
   let L := M.L ⊗ I.module
-  have hL : IsInvertible L := M.isInvertible.tensor hI.isInvertible_module
+  have hL : L.IsInvertible := M.isInvertible.tensor hI.isInvertible_module
   let χL : ℤ := (Module.finrank K (𝒱.sectionsOf c L).H0 : ℤ) -
     Module.finrank K (𝒱.sectionsOf c L).H1
   let χO : ℤ := (Module.finrank K (𝒱.sectionsOf c (𝟙_ X.Modules)).H0 : ℤ) -

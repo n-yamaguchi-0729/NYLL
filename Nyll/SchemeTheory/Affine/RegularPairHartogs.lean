@@ -8,6 +8,7 @@ module
 
 public import Nyll.SchemeTheory.Affine.PrimePairHartogs
 public import Mathlib.RingTheory.Regular.RegularSequence
+import StacksFrontier.AlgebraicGeometry.PushforwardRegularity.FlatRelations
 
 /-!
 # Hartogs extension for a regular pair
@@ -21,7 +22,7 @@ locus. The parameters need not be prime, and the ring need not be a domain.
 noncomputable section
 
 open CategoryTheory TopologicalSpace
-open scoped nonZeroDivisors Pointwise
+open scoped nonZeroDivisors
 
 namespace AlgebraicGeometry
 
@@ -35,25 +36,15 @@ private theorem pow_dvd_of_regular_pair
   | zero => simpa only [pow_zero] using one_dvd a
   | succ n ih =>
     obtain ⟨b, hb⟩ := h
-    have hzero : y ^ m • (Submodule.Quotient.mk a : QuotSMulTop x R) = 0 := by
-      rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
-      change y ^ m * a ∈ x • (⊤ : Submodule R R)
-      rw [hb, pow_succ', mul_assoc]
-      exact Submodule.smul_mem_pointwise_smul _ x ⊤ Submodule.mem_top
-    have ha : a ∈ x • (⊤ : Submodule R R) := by
-      have ha0 := (hy.pow m).right_eq_zero_of_smul hzero
-      rwa [Submodule.Quotient.mk_eq_zero] at ha0
-    obtain ⟨c, -, hc⟩ := (Submodule.mem_smul_pointwise_iff_exists a x ⊤).mp ha
-    have hc' : a = x * c := hc.symm
+    rw [pow_succ', mul_assoc] at hb
+    obtain ⟨c, rfl⟩ := Stacks.RingTheory.exists_mul_eq_of_isSMulRegular_quotSMulTop
+      x (y ^ m) (hy.pow m) a (x ^ n * b) hb
     have hcancel : y ^ m * c = x ^ n * b := by
       apply hx
       change x * (y ^ m * c) = x * (x ^ n * b)
-      calc
-        x * (y ^ m * c) = y ^ m * a := by rw [hc']; ring
-        _ = x * (x ^ n * b) := by rw [hb, pow_succ', mul_assoc]
+      exact (mul_left_comm x (y ^ m) c).trans hb
     obtain ⟨d, hd⟩ := ih (a := c) ⟨b, hcancel⟩
-    refine ⟨d, ?_⟩
-    rw [hc', hd, pow_succ', mul_assoc]
+    exact ⟨d, by rw [hd, pow_succ', mul_assoc]⟩
 
 /-- Sections extend uniquely across the common zero locus of a regular
 pair. Regularity of both parameters is enough; neither primality nor a
@@ -63,7 +54,7 @@ theorem restrict_bijective_of_regular_pair
     (x y : Γ(X, ⊤))
     (hx : IsSMulRegular Γ(X, ⊤) x) (hy : IsSMulRegular Γ(X, ⊤) y)
     (hxy : IsSMulRegular (QuotSMulTop x Γ(X, ⊤)) y)
-    (U : X.Opens) (hU : IsCompact U.1) (hU' : IsQuasiSeparated U.1)
+    (U : X.Opens) (hU : IsCompact U.carrier) (hU' : IsQuasiSeparated U.carrier)
     (hxU : X.basicOpen x ≤ U) (hyU : X.basicOpen y ≤ U) :
     Function.Bijective
       (X.presheaf.map (homOfLE (show U ≤ ⊤ from le_top)).op) := by

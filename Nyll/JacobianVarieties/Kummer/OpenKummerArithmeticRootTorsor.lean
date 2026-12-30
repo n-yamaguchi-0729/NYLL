@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -27,7 +27,8 @@ open scoped FintypeCatDiscrete
 
 namespace AlgebraicCurve.CurveModel.OpenKummer
 
-private theorem exists_rootCoordinate_torsor
+/-- The roots of a nonzero scalar form a torsor in any chosen system of root coordinates. -/
+theorem exists_rootCoordinate_torsor
     {κ Ω T : Type} [Field κ] [IsSepClosed κ] [Field Ω] [Nonempty T]
     (ι : κ →+* Ω) (n : ℕ+) (hn : IsUnit ((n : ℕ) : κ))
     (a : Ωˣ) (e : T ≃ {β : Ω // β ^ (n : ℕ) = (a : Ω)}) :

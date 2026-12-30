@@ -132,8 +132,7 @@ theorem inertiaRestriction_ker_eq_range_relative
       rw [inertiaRestriction_apply_coe] at hx'
       exact hx'
     let sigmaM : E ≃ₐ[M] E :=
-      { sigmaE with
-        commutes' := hfix }
+      AlgEquiv.ofCommutes sigmaE.toRingEquiv hfix
     have hsigmaM_decomposition :
         sigmaM ∈ decompositionGroup M A := by
       apply (mem_decompositionGroup_restrictScalars_iff

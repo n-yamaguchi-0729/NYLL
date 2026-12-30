@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -46,13 +46,13 @@ variable (p : ℕ) [Fact p.Prime] {A B : Type u}
 private theorem cup_eq_zero_iff_of_equiv (e : A ≃ₜ* B) (k : ZMod p) (hk : k ≠ 0)
     (w : ContinuousH1ZMod (p := p) (G := A))
     (ν c : ContinuousH1ZMod (p := p) (G := B))
-    (hν : continuousH1ZModRestriction (p := p) (ContinuousMonoidHom.toContinuousMonoidHom e) ν =
+    (hν : continuousH1ZModRestriction (p := p) (ContinuousMonoidHom.ofClass e) ν =
       k • w) :
     continuousH1CupProductLifted (p := p) (G := B) ν c = 0 ↔
       continuousH1CupProductLifted (p := p) (G := A) w
         (continuousH1ZModRestriction (p := p)
-          (ContinuousMonoidHom.toContinuousMonoidHom e) c) = 0 := by
-  let f : A →ₜ* B := e
+          (ContinuousMonoidHom.ofClass e) c) = 0 := by
+  let f := ContinuousMonoidHom.ofClass e
   let e₂ := continuousCohomologyZModPLiftedLinearEquiv (p := p) e 2
   let cA := continuousH1ZModRestriction (p := p) f c
   have hMap : e₂ (continuousH1CupProductLifted (p := p) (G := B) ν c) =
@@ -80,7 +80,7 @@ private theorem localCharacter_eq_nonzero_smul_residueDegree (ν : HL) (a : ΓL)
     rw [LinearMap.mem_ker]
     apply ContinuousAddMonoidHom.ext
     intro x
-    exact hν x.toMul.1 x.toMul.2
+    exact hν x.toMul.val x.toMul.property
   obtain ⟨k, hk⟩ := localIntrinsicUnramifiedH1_eq_smul L p ν hU
   refine ⟨k, ?_, hk⟩
   intro hzero
@@ -127,7 +127,7 @@ private theorem fixedFieldAbsoluteEquiv_intrinsicUnramified_eq_smul
     [IsNonarchimedeanLocalField L]
     (U : OpenSubgroup Gal(SeparableClosure L/L)) (ν : H[U]) (a : U)
     (ha : ν (Additive.ofMul a) = 1)
-    (hν : ∀ g : U, localResidueDegree L g.1 = 1 → ν (Additive.ofMul g) = 0) :
+    (hν : ∀ g : U, localResidueDegree L g.val = 1 → ν (Additive.ofMul g) = 0) :
     let E := IntermediateField.fixedField U.toSubgroup
     ∀ (hFinite : FiniteDimensional L E) (hFix : E.fixingSubgroup = U.toSubgroup),
       let _ : FiniteDimensional L E := hFinite
@@ -138,10 +138,10 @@ private theorem fixedFieldAbsoluteEquiv_intrinsicUnramified_eq_smul
       let _ : Algebra E (SeparableClosure E) := (separableClosure E (AlgebraicClosure E)).algebra
       let A := fixedFieldAbsoluteEquiv L U E hFix
       ∃ k : ZMod p, k ≠ 0 ∧
-        continuousH1ZModRestriction (p := p) (ContinuousMonoidHom.toContinuousMonoidHom A) ν =
+        continuousH1ZModRestriction (p := p) (ContinuousMonoidHom.ofClass A) ν =
           k • localResidueDegreeModPH1 E p := by
   intro E hFinite hFix instFinite instTopology instVal instLocal instAlgebra A
-  let f : Gal(SeparableClosure E/E) →ₜ* U := A
+  let f := ContinuousMonoidHom.ofClass A
   let νE := continuousH1ZModRestriction (p := p) f ν
   have heval : νE (Additive.ofMul (A.symm a)) = 1 := by
     change ν (Additive.ofMul (A (A.symm a))) = 1
@@ -155,7 +155,7 @@ private theorem fixedFieldAbsoluteEquiv_intrinsicUnramified_eq_smul
 character lies on the intrinsic residue-degree line. -/
 theorem fixedFieldAbsoluteEquiv_unramified_eq_smul (Q : Ideal R) [Q.IsMaximal]
     (U : OpenSubgroup Γ) (ν : H[U]) (a : U) (ha : ν (Additive.ofMul a) = 1)
-    (hν : ∀ g : U, padicTameDegree p Q (padicTameProjection p Q g.1) = 1 →
+    (hν : ∀ g : U, padicTameDegree p Q (padicTameProjection p Q g.val) = 1 →
       ν (Additive.ofMul g) = 0) :
     let E := IntermediateField.fixedField U.toSubgroup
     ∀ (hFinite : FiniteDimensional K E) (hFix : E.fixingSubgroup = U.toSubgroup),
@@ -166,7 +166,7 @@ theorem fixedFieldAbsoluteEquiv_unramified_eq_smul (Q : Ideal R) [Q.IsMaximal]
       letI : Algebra E (SeparableClosure E) := (separableClosure E (AlgebraicClosure E)).algebra
       let A := fixedFieldAbsoluteEquiv K U E hFix
       ∃ k : ZMod p, k ≠ 0 ∧
-        continuousH1ZModRestriction (p := p) (ContinuousMonoidHom.toContinuousMonoidHom A) ν =
+        continuousH1ZModRestriction (p := p) (ContinuousMonoidHom.ofClass A) ν =
           k • localResidueDegreeModPH1 E p := by
   intro E hFinite hFix A
   let : FiniteDimensional K E := hFinite
@@ -176,7 +176,7 @@ theorem fixedFieldAbsoluteEquiv_unramified_eq_smul (Q : Ideal R) [Q.IsMaximal]
   let : Algebra E (SeparableClosure E) := (separableClosure E (AlgebraicClosure E)).algebra
   exact fixedFieldAbsoluteEquiv_intrinsicUnramified_eq_smul p K U ν a ha
     (fun g hg => hν g
-      (padicTameDegree_projection_eq_one_of_localResidueDegree_eq_one p Q g.1 hg)) hFinite hFix
+      (padicTameDegree_projection_eq_one_of_localResidueDegree_eq_one p Q g.val hg)) hFinite hFix
 
 /-- The original native tame degree identifies the nonzero unramified character
 with the intrinsic residue-degree line of the same actual fixed field. -/
@@ -190,7 +190,7 @@ theorem fixedFieldAbsoluteEquiv_localUnramified_eq_smul
     ∀ (U : OpenSubgroup Gal(SeparableClosure L/L)) (ν : H[U]) (a : U),
       ν (Additive.ofMul a) = 1 →
       (∀ g : U, LocalTame.degree 𝒪[L] L (SeparableClosure L) Q
-        (LocalTame.projection 𝒪[L] L (SeparableClosure L) Q g.1) = 1 →
+        (LocalTame.projection 𝒪[L] L (SeparableClosure L) Q g.val) = 1 →
           ν (Additive.ofMul g) = 0) →
       let E := IntermediateField.fixedField U.toSubgroup
       ∀ (hFinite : FiniteDimensional L E) (hFix : E.fixingSubgroup = U.toSubgroup),
@@ -203,20 +203,20 @@ theorem fixedFieldAbsoluteEquiv_localUnramified_eq_smul
         let _ : Algebra E (SeparableClosure E) := (separableClosure E (AlgebraicClosure E)).algebra
         let A := fixedFieldAbsoluteEquiv L U E hFix
         ∃ k : ZMod p, k ≠ 0 ∧
-          continuousH1ZModRestriction (p := p) (ContinuousMonoidHom.toContinuousMonoidHom A) ν =
+          continuousH1ZModRestriction (p := p) (ContinuousMonoidHom.ofClass A) ν =
             k • localResidueDegreeModPH1 E p := by
   intro instLocalBase instResidue U ν a ha hν E hFinite hFix
     instFinite instTopology instVal instLocal instAlgebra A
   exact fixedFieldAbsoluteEquiv_intrinsicUnramified_eq_smul p L U ν a ha
     (fun g hg => hν g
-      (localTameDegree_projection_eq_one_of_localResidueDegree_eq_one L Q g.1 hg)) hFinite hFix
+      (localTameDegree_projection_eq_one_of_localResidueDegree_eq_one L Q g.val hg)) hFinite hFix
 
 /-- On the actual open preimage the unramified cup annihilates precisely the
 Kummer classes in the image of the first principal-unit subgroup. -/
 theorem fixedFieldAbsoluteEquiv_unramified_cup_eq_zero_iff_principalUnits
     (Q : Ideal R) [Q.IsMaximal] (U : OpenSubgroup Γ) (ν : H[U]) (a : U)
     (ha : ν (Additive.ofMul a) = 1)
-    (hν : ∀ g : U, padicTameDegree p Q (padicTameProjection p Q g.1) = 1 →
+    (hν : ∀ g : U, padicTameDegree p Q (padicTameProjection p Q g.val) = 1 →
       ν (Additive.ofMul g) = 0) (c : H[U]) :
     let E := IntermediateField.fixedField U.toSubgroup
     ∀ (hFinite : FiniteDimensional K E) (hFix : E.fixingSubgroup = U.toSubgroup),
@@ -226,7 +226,7 @@ theorem fixedFieldAbsoluteEquiv_unramified_cup_eq_zero_iff_principalUnits
       letI : IsNonarchimedeanLocalField E := finiteExtensionSpectralIsNonarchimedeanLocalField K E
       letI : Algebra E (SeparableClosure E) := (separableClosure E (AlgebraicClosure E)).algebra
       let A := fixedFieldAbsoluteEquiv K U E hFix
-      let f := ContinuousMonoidHom.toContinuousMonoidHom A
+      let f := ContinuousMonoidHom.ofClass A
       let n : ℕ+ := ⟨p, (Fact.out : p.Prime).pos⟩
       letI : CommGroup (PowerClassGroup E n) := instCommGroupPowerClassGroup E n
       ∀ {ζ : E} (hζ : IsPrimitiveRoot ζ p) (x : Eˣ),
@@ -265,7 +265,7 @@ theorem fixedFieldAbsoluteEquiv_localUnramified_cup_eq_zero_iff_principalUnits
     ∀ (U : OpenSubgroup Gal(SeparableClosure L/L)) (ν : H[U]) (a : U),
       ν (Additive.ofMul a) = 1 →
       (∀ g : U, LocalTame.degree 𝒪[L] L (SeparableClosure L) Q
-        (LocalTame.projection 𝒪[L] L (SeparableClosure L) Q g.1) = 1 →
+        (LocalTame.projection 𝒪[L] L (SeparableClosure L) Q g.val) = 1 →
           ν (Additive.ofMul g) = 0) →
       ∀ c : H[U],
         let E := IntermediateField.fixedField U.toSubgroup
@@ -279,7 +279,7 @@ theorem fixedFieldAbsoluteEquiv_localUnramified_cup_eq_zero_iff_principalUnits
           let _ : Algebra E (SeparableClosure E) :=
             (separableClosure E (AlgebraicClosure E)).algebra
           let A := fixedFieldAbsoluteEquiv L U E hFix
-          let f := ContinuousMonoidHom.toContinuousMonoidHom A
+          let f := ContinuousMonoidHom.ofClass A
           let n : ℕ+ := ⟨p, (Fact.out : p.Prime).pos⟩
           let _ : CommGroup (PowerClassGroup E n) := instCommGroupPowerClassGroup E n
           ∀ {ζ : E} (hζ : IsPrimitiveRoot ζ p) (x : Eˣ),
@@ -320,14 +320,14 @@ theorem markedCharacter_eq_zero_of_tameDegree_eq_one
   intro U ν hWild g hg
   let s₀ : (J : Subgroup (TamePresentation.Carrier q)) →ₜ* U :=
     markedTameSectionRestriction q π s hs J
-  let t : (J : Subgroup (TamePresentation.Carrier q)) := ⟨π (g : G), g.2⟩
+  let t : (J : Subgroup (TamePresentation.Carrier q)) := ⟨π (g : G), g.property⟩
   obtain ⟨_, _, _, _, ht⟩ := TamePresentation.exists_unramifiedH1Equiv p q hpq J
   have hs₀ : ν (Additive.ofMul (s₀ t)) = 0 :=
     ht t hg (h1OfCharacter ((characterOfH1 ν).comp s₀))
   let x := g * (s₀ t)⁻¹
   have hπx : π (x : G) = 1 := by
-    have h : π (s t.1) = π (g : G) := DFunLike.congr_fun hs t.1
-    change π ((g : G) * (s t.1)⁻¹) = 1
+    have h : π (s t.val) = π (g : G) := DFunLike.congr_fun hs t.val
+    change π ((g : G) * (s t.val)⁻¹) = 1
     rw [map_mul, map_inv, h, mul_inv_cancel]
   have hval := hWild x hπx
   change ν (Additive.ofMul (g * (s₀ t)⁻¹)) = 0 at hval
@@ -339,27 +339,26 @@ theorem markedCharacter_eq_zero_of_tameDegree_eq_one
 element of degree zero. This applies to the marked normalized unramified character. -/
 theorem padic_markedCharacter_eq_zero_of_degree_eq_one (Q : Ideal R) [Q.IsMaximal]
     (e : TamePresentation.Carrier p ≃ₜ* PadicTameQuotient p Q)
-    (he : (padicTameDegree p Q).comp (ContinuousMonoidHom.toContinuousMonoidHom e) =
+    (he : (padicTameDegree p Q).comp (ContinuousMonoidHom.ofClass e) =
       TamePresentation.degree p)
     (s : TamePresentation.Carrier p →ₜ* Γ)
-    (hs : ((ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp
+    (hs : ((ContinuousMonoidHom.ofClass e.symm).comp
       (padicTameProjection p Q)).comp s = ContinuousMonoidHom.id (TamePresentation.Carrier p))
     (J : OpenNormalSubgroup (TamePresentation.Carrier p)) :
-    let π := (ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp (padicTameProjection p Q)
+    let π := (ContinuousMonoidHom.ofClass e.symm).comp (padicTameProjection p Q)
     let U := (markedPreimage π J).toOpenSubgroup
     ∀ (ν : H[U]),
       (∀ g : U, (g : Γ) ∈ padicWildSubgroup p Q → ν (Additive.ofMul g) = 0) →
-      ∀ g : U, padicTameDegree p Q (padicTameProjection p Q g.1) = 1 →
+      ∀ g : U, padicTameDegree p Q (padicTameProjection p Q g.val) = 1 →
         ν (Additive.ofMul g) = 0 := by
   intro π U ν hWild g hg
   apply markedCharacter_eq_zero_of_tameDegree_eq_one p p dvd_rfl π s hs J ν ?_ g ?_
   · intro x hx
     apply hWild x
     apply (QuotientGroup.eq_one_iff (x : Γ)).mp
-    apply e.symm.injective
-    exact hx.trans (map_one e.symm).symm
+    exact (_root_.map_eq_one_iff e.symm e.symm.injective).mp hx
   · have h := DFunLike.congr_fun he (π (g : Γ))
-    change padicTameDegree p Q (e (e.symm (padicTameProjection p Q g.1))) =
+    change padicTameDegree p Q (e (e.symm (padicTameProjection p Q g.val))) =
       TamePresentation.degree p (π (g : Γ)) at h
     exact h.symm.trans ((congrArg (padicTameDegree p Q) (e.apply_symm_apply _)).trans hg)
 

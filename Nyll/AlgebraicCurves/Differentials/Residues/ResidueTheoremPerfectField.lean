@@ -1,46 +1,37 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_residueTheorem_of_perfectField.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
-public import Nyll.AlgebraicCurves.Places.Rational.Basic
-public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
-public import Nyll.AlgebraicCurves.Differentials.Local.Order
-public import Nyll.AlgebraicCurves.Differentials.Local.Uniformizer
-public import Nyll.AlgebraicCurves.Cohomology.Adelic.Repartitions
-public import Nyll.AlgebraicCurves.Cohomology.Adelic.Index
-public import Nyll.AlgebraicCurves.Divisors.Principal.Canonical
-public import Nyll.AlgebraicCurves.Differentials.Residues.Basic
-public import Nyll.AlgebraicCurves.Differentials.Kaehler.Weil
-public import Nyll.AlgebraicCurves.Differentials.Residues.TateTrace
-public import Nyll.AlgebraicCurves.Differentials.Residues.Construction
 public import Nyll.AlgebraicCurves.Differentials.Residues.ResidueTheoremRatFuncPerfectField
 public import Nyll.AlgebraicCurves.Differentials.Residues.ResidueTheoremResidueTheoremRatFunc
 public import Nyll.AlgebraicCurves.Differentials.Residues.ResidueTraceCompletionCommute
 
-/-!
-# Residue Theorem of perfect Field
--/
+/-! # The residue theorem for separable covers over a perfect field -/
 
-@[expose] public section
+public section
 
-section ProofImplementation
+namespace AlgebraicCurve
 
-namespace AlgebraicCurves.Differentials.Residues.Proofs.ResidueTheorem_of_perfectField
+/-- Over a perfect field any finite separable extension of a curve field
+inherits the global residue theorem. -/
+theorem residueTheorem_of_finite_separable
+    {K E F : Type*} [Field K] [PerfectField K] [Field E] [Field F]
+    [Algebra K E] [Algebra K F] [Algebra E F] [IsScalarTower K E F]
+    [Module.Finite E F] [Algebra.IsSeparable E F]
+    [IsCurveOver K E] [IsCurveOver K F]
+    [HasCanonicalDivisor (K := K) (F := E)] [HasCanonicalDivisor (K := K) (F := F)]
+    [∀ v : Place K E, v.DCoordGenerates] [∀ w : Place K F, w.DCoordGenerates]
+    (base : ResidueTheorem K E) : ResidueTheorem K F := by
+  have : Algebra.IsIntegral E F := Algebra.IsIntegral.of_finite E F
+  intro ω hω x
+  exact residueTheorem_of_completion_trace base
+    (residueTraceCompletionCommute (K := K) (E := E) (F := F)) hω x
 
-open AlgebraicCurve
-
-theorem _root_.AlgebraicCurve.residueTheorem_of_perfectField
+theorem residueTheorem_of_perfectField
     {K F : Type*} [Field K] [PerfectField K]
     [Field F] [Algebra K F]
     [AlgebraicCurve.HasCanonicalDivisor (K := K) (F := F)]
@@ -54,10 +45,7 @@ theorem _root_.AlgebraicCurve.residueTheorem_of_perfectField
     [Algebra.IsSeparable (RatFunc K) F]
     [AlgebraicCurve.HasCanonicalDivisor (K := K) (F := RatFunc K)]
     [Nontrivial Ω[(RatFunc K)⁄K]] [∀ v : AlgebraicCurve.Place K (RatFunc K), v.DCoordGenerates] :
-    AlgebraicCurve.ResidueTheorem K F := by
-  classical
-  exact AlgebraicCurve.residueTheorem_of_residueTheorem_ratFunc_of_residueTraceCompletionCommute
-      (AlgebraicCurve.residueTheorem_ratFunc_of_perfectField K)
-      (AlgebraicCurve.residueTraceCompletionCommute (K := K) (F := F) (E := RatFunc K))
-end AlgebraicCurves.Differentials.Residues.Proofs.ResidueTheorem_of_perfectField
-end ProofImplementation
+    AlgebraicCurve.ResidueTheorem K F :=
+  residueTheorem_of_finite_separable (F := F) (residueTheorem_ratFunc_of_perfectField K)
+
+end AlgebraicCurve

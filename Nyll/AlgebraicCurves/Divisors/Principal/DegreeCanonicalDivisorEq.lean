@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_degree_canonicalDivisor_eq_of_isAlgClosed.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -27,7 +21,7 @@ public import Nyll.AlgebraicCurves.FunctionFields.Constants.ConstantsAreBaseAlgC
 public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Duality.DegreeCanonicalDivisorEq
 
 /-!
-# Degree canonical Divisor eq of is Alg Closed
+# The canonical degree by cancellation of complementary Riemann–Roch dimensions
 -/
 
 @[expose] public section
@@ -120,9 +114,13 @@ theorem _root_.AlgebraicCurve.degree_canonicalDivisor_eq_of_isAlgClosed
     {ω : Ω[F⁄K]} (hω : ω ≠ 0) :
     AlgebraicCurve.Divisor.degree (AlgebraicCurve.canonicalDivisorOf hω) = 2 *
       (AlgebraicCurve.genus K F : ℤ) - 2 := by
-  classical
-  exact AlgebraicCurve.degree_canonicalDivisor_eq_of_riemannRoch
-      AlgebraicCurve.functionFieldRiemannRoch_of_isAlgClosed
-      (AlgebraicCurve.constantsAreBase_of_isAlgClosed K F) hω
+  have rr : AlgebraicCurve.FunctionFieldRiemannRoch K F :=
+    AlgebraicCurve.functionFieldRiemannRoch_of_isAlgClosed
+  have atZero := rr hω (0 : AlgebraicCurve.Divisor K F)
+  have atCanonical := rr hω (AlgebraicCurve.canonicalDivisorOf hω)
+  rw [sub_zero, map_zero] at atZero
+  rw [sub_self] at atCanonical
+  omega
+
 end AlgebraicCurves.Divisors.Proofs.Degree_canonicalDivisor_eq_of_isAlgClosed
 end ProofImplementation

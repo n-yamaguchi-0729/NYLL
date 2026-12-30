@@ -50,16 +50,16 @@ theorem isFiniteType_glueOn {M : SheafOfModules.{u} R}
   intro b
   rcases b with ⟨b⟩
   cases b
-  · exact SheafOfModules.IsFiniteType.of_iso
+  · exact SheafOfModules.IsFiniteType.of_sheaf_iso
       (glueOnOverIsoRight N P U V h).symm hP
-  · exact SheafOfModules.IsFiniteType.of_iso
+  · exact SheafOfModules.IsFiniteType.of_sheaf_iso
       (glueOnOverIsoLeft N P U V h).symm hN
 
 /-- The native restricted submodule is finite type whenever the original one is. -/
 theorem isFiniteType_over [CategoryTheory.Limits.HasPullbacks C] {M : SheafOfModules.{u} R}
     (N : M.Submodule) (U : C) (hN : N.toSheafOfModules.IsFiniteType) :
     (N.over U).toSheafOfModules.IsFiniteType :=
-  SheafOfModules.IsFiniteType.of_iso (overSheafIso N U).symm
+  SheafOfModules.IsFiniteType.of_sheaf_iso (overIso N U).symm
     (SheafOfModules.IsFiniteType.over N.toSheafOfModules U hN)
 
 end SheafOfModules.Submodule

@@ -13,6 +13,7 @@ public import Nyll.SchemeTheory.FunctionFields.AlgebraTensorIsFieldSeparable
 public import Nyll.SchemeTheory.FunctionFields.AlgebraAlgHomApplyNeZero
 public import Nyll.SchemeTheory.FunctionFields.AlgebraFiniteIntegralClosureAdjoinSingleton
 public import Nyll.SchemeTheory.FunctionFields.ArithmeticGeometricIntegrality
+public import Nyll.SchemeTheory.FunctionFields.DivisorResidueDegree
 public import Nyll.SchemeTheory.FunctionFields.FrobeniusSubfield
 public import Nyll.SchemeTheory.FunctionFields.Functoriality
 public import Nyll.SchemeTheory.FunctionFields.GenericFieldSource
@@ -20,11 +21,14 @@ public import Nyll.SchemeTheory.FunctionFields.GenericFieldSourceNaturality
 public import Nyll.SchemeTheory.FunctionFields.GenericPointNaturality
 public import Nyll.SchemeTheory.FunctionFields.GenericSourceIso
 public import Nyll.SchemeTheory.FunctionFields.GeometricIntegrality
+public import Nyll.SchemeTheory.FunctionFields.GeometricallyConnectedOpen
 public import Nyll.SchemeTheory.FunctionFields.IntegerBase
 public import Nyll.SchemeTheory.FunctionFields.IntegerBaseChange
+public import Nyll.SchemeTheory.FunctionFields.IntegralFibresCurve
 public import Nyll.SchemeTheory.FunctionFields.IntegralGenericPointReflection
 public import Nyll.SchemeTheory.FunctionFields.IntermediateFieldFiniteDimensionalAdjoin
 public import Nyll.SchemeTheory.FunctionFields.AlgClosedAlgEquivApplyEqAddAlgebraMap
+public import Nyll.SchemeTheory.FunctionFields.InvariantAffineModel
 public import Nyll.SchemeTheory.FunctionFields.IsSeparableAlgHomApplyEqPow
 public import Nyll.SchemeTheory.FunctionFields.MathlibFieldTheoryRatFuncImperfectionDegree
 public import Nyll.SchemeTheory.FunctionFields.ModuleFlatMemNonZeroDivisorsFlatQuotientSpan
@@ -34,7 +38,9 @@ public import Nyll.SchemeTheory.FunctionFields.OpenImmersionSections
 public import Nyll.SchemeTheory.FunctionFields.PlainIntegerBase
 public import Nyll.SchemeTheory.FunctionFields.RatFuncAlgEquivApplyXEqMoebius
 public import Nyll.SchemeTheory.FunctionFields.RatFuncScalarAction
+public import Nyll.SchemeTheory.FunctionFields.RelativelyClosedFractionFields
 public import Nyll.SchemeTheory.FunctionFields.ScalarFunctoriality
+public import Nyll.SchemeTheory.FunctionFields.SectionRanges
 public import Nyll.SchemeTheory.FunctionFields.StalkFactorization
 public import Nyll.SchemeTheory.FunctionFields.StalkFunctoriality
 public import Nyll.SchemeTheory.FunctionFields.StructureMorphism

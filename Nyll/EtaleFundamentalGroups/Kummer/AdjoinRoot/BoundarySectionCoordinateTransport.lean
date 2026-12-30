@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -69,7 +69,7 @@ theorem hasBoundarySectionCoordinate_of_chart
     hsquare.of_iso (Iso.refl _) eJ (Iso.refl _) (Iso.refl _)
       (by simp only [Iso.refl_hom, Spec.map_comp, Spec.map_preimage, Category.id_comp, q', e])
       (by simp only [Iso.refl_hom, Category.comp_id, Category.id_comp])
-      (by simpa using hj.symm)
+      (by simpa only [Iso.refl_hom, Category.id_comp, Category.comp_id] using hj.symm)
       (by simp only [Iso.refl_hom, Category.comp_id, Category.id_comp])
   have hIdeal : I.ideal ⟨U, hU⟩ = Ideal.span {g' Polynomial.X} := by
     have hp : (Spec.map q').ker = I.comap hU.fromSpec := by

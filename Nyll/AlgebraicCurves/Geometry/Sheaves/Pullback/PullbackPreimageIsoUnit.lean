@@ -1,14 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,31 +9,32 @@ module
 public import Mathlib.AlgebraicGeometry.Restrict
 public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
 
-/-!
-# Scheme Modules nonempty pullback preimage iso unit of pullback iso unit
--/
+public import StacksFrontier.AlgebraicGeometry.Descent.FlatBaseChange
+
+/-! # Pullbacks of the unit on inverse images -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Sheaves.Proofs.PreimageTriviality
+open CategoryTheory MonoidalCategory
 
 universe u
 
-open CategoryTheory AlgebraicGeometry
+namespace AlgebraicGeometry.Scheme.Modules
 
-theorem
-  _root_.AlgebraicGeometry.Scheme.Modules.nonempty_pullback_preimage_iso_unit_of_pullback_iso_unit
+/-- A chosen model pulls back to a chosen model on the inverse image. -/
+noncomputable def preimageUnitModel {X Y : Scheme.{u}} (g : Y ⟶ X) {L : X.Modules}
+    {U : X.Opens} (e : (pullback U.ι).obj L ≅ SheafOfModules.unit U.toScheme.ringCatSheaf) :
+    (pullback (g ⁻¹ᵁ U).ι).obj ((pullback g).obj L) ≅
+      SheafOfModules.unit (g ⁻¹ᵁ U).toScheme.ringCatSheaf :=
+  (Stacks.Modules.pullbackSquareIso U.ι (g ⁻¹ᵁ U).ι g (g ∣_ U)
+    (morphismRestrict_ι g U)).app L ≪≫
+    (pullback (g ∣_ U)).mapIso e ≪≫ pullbackUnitIso (g ∣_ U)
+
+theorem nonempty_pullback_preimage_iso_unit_of_pullback_iso_unit
     {X Y : Scheme.{u}} (g : Y ⟶ X) {L : X.Modules} {U : X.Opens}
-    (e : (Scheme.Modules.pullback U.ι).obj L ≅ SheafOfModules.unit U.toScheme.ringCatSheaf) :
-    Nonempty ((Scheme.Modules.pullback (g ⁻¹ᵁ U).ι).obj ((Scheme.Modules.pullback g).obj L) ≅
-      SheafOfModules.unit (g ⁻¹ᵁ U).toScheme.ringCatSheaf) := by
-  have hfact : (g ⁻¹ᵁ U).ι ≫ g = (g ∣_ U) ≫ U.ι := (morphismRestrict_ι g U).symm
-  exact ⟨(Scheme.Modules.pullbackComp _ _).app L ≪≫
-    (Scheme.Modules.pullbackCongr hfact).app L ≪≫
-    ((Scheme.Modules.pullbackComp _ _).app L).symm ≪≫
-    (Scheme.Modules.pullback (g ∣_ U)).mapIso e ≪≫
-    Scheme.Modules.pullbackUnitIso (g ∣_ U)⟩
-end AlgebraicCurves.Geometry.Sheaves.Proofs.PreimageTriviality
-end ProofImplementation
+    (e : (pullback U.ι).obj L ≅ SheafOfModules.unit U.toScheme.ringCatSheaf) :
+    Nonempty ((pullback (g ⁻¹ᵁ U).ι).obj ((pullback g).obj L) ≅
+      SheafOfModules.unit (g ⁻¹ᵁ U).toScheme.ringCatSheaf) :=
+  ⟨preimageUnitModel g e⟩
+
+end AlgebraicGeometry.Scheme.Modules

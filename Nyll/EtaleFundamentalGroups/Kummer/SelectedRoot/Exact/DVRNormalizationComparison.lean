@@ -152,7 +152,7 @@ noncomputable def
   let V := base.valuationSubring
   let e := ramificationIndex base target
   let B := AdjoinRoot (X ^ e - C varpi)
-  have he : 0 < e := ramificationIndex_pos_of_moduleFinite base target
+  have he : 0 < e := dvfRamificationIndex_pos base target
   have hFieldBijective : Function.Bijective (algebraMap Omega P) :=
     selectedExactRamificationRoot_rightAlgebraMap_bijective_of_strictHenselianChosenFactor
       (K := K) (Omega := Omega) (Froot := Froot) (D := D) (P := P)
@@ -165,7 +165,7 @@ noncomputable def
   let mappedTagEquiv : integralClosure V Omega ≃ₐ[V]
       integralClosure V P := fieldEquiv.mapIntegralClosure
   letI : Module.Finite V B :=
-    (monic_X_pow_sub_C varpi he.ne').finite_adjoinRoot
+    @AlgebraicGeometry.standardTamelyRamifiedAlgebra_finite _ _ varpi _ ⟨he.ne'⟩
   letI : Algebra.IsIntegral V B := Algebra.IsIntegral.of_finite V B
   letI : Algebra B (integralClosure V P) :=
     integralClosureIntegralBaseAlgebra
@@ -179,14 +179,7 @@ noncomputable def
     IsIntegralClosure.equiv B (integralClosure B P) P D
   let rootEquivB : integralClosure V P ≃ₐ[B] D :=
     integralBaseEquiv.symm.trans chosenEquiv
-  let rootEquivV : integralClosure V P ≃ₐ[V] D :=
-    { toRingEquiv := rootEquivB.toRingEquiv
-      commutes' := by
-        intro a
-        rw [IsScalarTower.algebraMap_apply V B (integralClosure V P),
-          IsScalarTower.algebraMap_apply V B D]
-        exact rootEquivB.commutes (algebraMap V B a) }
-  exact (tagEquiv.trans mappedTagEquiv).trans rootEquivV
+  exact (tagEquiv.trans mappedTagEquiv).trans (rootEquivB.restrictScalars V)
 
 end EtaleFundamentalGroups.Kummer
 

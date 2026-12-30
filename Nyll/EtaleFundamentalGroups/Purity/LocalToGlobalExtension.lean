@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.EtaleFundamentalGroups.Purity.GenericComplementCoverExtension
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.CompatibleStalkCoverSpreading
 public import Nyll.SchemeTheory.FiniteEtale.BaseChange.PullbackIdentity
@@ -61,16 +61,16 @@ theorem pullback_essSurj_of_hasPuncturedPurity
     let Z : irreducibleComponents {z : X // z ∉ N} :=
       ⟨irreducibleComponent zC, irreducibleComponent_mem_irreducibleComponents zC⟩
     let x : genericPoints {z : X // z ∉ N} := genericPoints.ofComponent Z
-    have hxU : x.1.1 ∉ U := fun hx => x.1.2 (hUN hx)
+    have hxU : x.val.val ∉ U := fun hx => x.val.property (hUN hx)
     obtain ⟨L, ⟨a⟩⟩ := exists_stalk_cover_extension_of_generic_complement N x
-      (hpurity x.1.1 hxU) W
+      (hpurity x.val.val hxU) W
     let : NoetherianSpace N.toScheme :=
       N.ι.isOpenEmbedding.isEmbedding.isInducing.noetherianSpace
     obtain ⟨M, hxM, B, ⟨b⟩⟩ := exists_compatible_open_cover_fromSpecStalk
-      X N x.1.1 W L a
+      X N x.val.val W L a
     obtain ⟨C, hCN, _⟩ := exists_glued_over_sup X N M W B b.symm
     have hNM : N ⊔ M ≤ N := hmax (N ⊔ M) le_sup_left C hCN
-    exact x.1.2 (hNM ((show M ≤ N ⊔ M from le_sup_right) hxM))
+    exact x.val.property (hNM ((show M ≤ N ⊔ M from le_sup_right) hxM))
   let eN : N.toScheme ≅ X := X.isoOfEq hN ≪≫ X.topIso
   have heN : eN.hom = N.ι := X.isoOfEq_hom_ι hN
   have hUi : X.homOfLE hUN = U.ι ≫ eN.inv := by

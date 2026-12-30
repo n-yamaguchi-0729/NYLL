@@ -8,7 +8,7 @@ module
 
 public import Nyll.AlgebraicCurves.RelativeDivisors.Representability.OpenCurveUniversalDivisor
 public import Nyll.JacobianVarieties.Albanese.SameDivisorDescent
-public import Nyll.SchemeTheory.Morphisms.GeometricallyIrreducibleConnected
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-!
 # Regular sums on the actual divisor space of an open curve
@@ -49,7 +49,7 @@ theorem exists_openCurveDivisorSum
         E.I.comap (mapOnProdOver (U.ι ≫ c) σ hσ) =
           fibrePowOver.tautIdeal (U.ι ≫ c) n ∧
         IsFinite σ ∧ Flat σ ∧ Surjective σ ∧
-        σ ≫ sum.1 = (G.finiteSumMap (U.ι ≫ c) q n).1 ∧
+        σ ≫ sum.val = (G.finiteSumMap (U.ι ≫ c) q n).val ∧
         ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of K))
           (v w : T ⟶ finFibrePow (U.ι ≫ c) n)
           (hv : v ≫ finFibrePow.toBase (U.ι ≫ c) n = t)

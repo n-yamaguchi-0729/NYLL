@@ -7,6 +7,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.GaloisCohomology.Topology.FiniteCocycleLifting
+public import Nyll.GaloisCohomology.Topology.FrobeniusGenerator
+public import Nyll.GaloisCohomology.Topology.FrobeniusPowers
 public import Nyll.GaloisCohomology.Topology.GaloisConjugation
 public import Nyll.GaloisCohomology.Topology.AbsoluteGaloisAbelianModPower
 public import Nyll.GaloisCohomology.Topology.AbsoluteGaloisMap

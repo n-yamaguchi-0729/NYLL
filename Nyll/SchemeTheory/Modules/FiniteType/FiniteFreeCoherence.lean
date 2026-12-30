@@ -106,7 +106,7 @@ theorem IsFiniteFreeOn.exists_free_iso_over
       exact B.repr.symm.bijective
     have hcomp : Function.Bijective (fun z => l (A.symm z)) :=
       hbij.comp A.symm.bijective
-    simp only [l, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [l, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply] at hcomp
     exact hcomp
   have hφpres : IsIso

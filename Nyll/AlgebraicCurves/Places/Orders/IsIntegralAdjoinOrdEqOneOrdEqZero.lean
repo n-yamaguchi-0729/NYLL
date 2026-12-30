@@ -1,22 +1,24 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_exists_isIntegral_adjoin_and_ord_eq_one_and_forall_ord_eq_zero.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
 public import Nyll.AlgebraicCurves.Places.ValuationRings.OverDVR
 
+import Mathlib.RingTheory.DedekindDomain.Factorization
+import StacksFrontier.NumberTheory.Adeles.GlobalFunctionField.DedekindPlaces
+import StacksFrontier.RingTheory.IntegralClosure.DedekindDomain
+
 /-!
-# Place exists is Integral adjoin and ord eq one and forall ord eq zero
+# An integral function with one prescribed simple zero
+
+Let J be the product of the marked prime ideals and p the selected one.
+Choose a generator for p modulo pJ. It cannot lie in p², nor in any other
+marked prime. This gives the exact orders without choosing local parameters.
 -/
 
 public section
@@ -47,116 +49,19 @@ theorem adicValuation_eq_valuation {R : Type*} [CommRing R] [IsDedekindDomain R]
     [IsFractionRing R F] (v : Place k F) (w : HeightOneSpectrum R)
     (h : v.toValuationSubring = (w.valuation F).valuationSubring) (f : F) :
     v.adicValuation f = w.valuation F f := by
-  classical
-  let u := w.valuation F
-  have hmem : ∀ g : F, g ∈ v.toValuationSubring ↔ u g ≤ 1 := fun g => by
-    rw [h, Valuation.mem_valuationSubring_iff]
-  have hunit : ∀ g : v.toValuationSubring, IsUnit g ↔ u (g : F) = 1 := by
-    intro g
-    constructor
-    · intro hg
-      obtain ⟨g', hg'⟩ := hg.exists_right_inv
-      have h1 : u (g : F) ≤ 1 := (hmem _).mp g.2
-      have h2 : u ((g' : v.toValuationSubring) : F) ≤ 1 := (hmem _).mp g'.2
-      have hprod : u (g : F) * u ((g' : v.toValuationSubring) : F) = 1 := by
-        rw [← map_mul, show (g : F) * (g' : F) = ((g * g' : v.toValuationSubring) : F) from rfl,
-          hg']
-        change u 1 = 1
-        exact map_one u
-      apply le_antisymm h1
-      by_contra hlt
-      rw [not_le] at hlt
-      have : u (g : F) * u ((g' : v.toValuationSubring) : F) < 1 * 1 :=
-        mul_lt_mul_of_lt_of_le_of_nonneg_of_pos hlt h2 zero_le zero_lt_one
-      rw [hprod, one_mul] at this
-      exact lt_irrefl 1 this
-    · intro hg
-      have hg0 : (g : F) ≠ 0 := by
-        intro h0
-        rw [h0, map_zero] at hg
-        exact zero_ne_one hg
-      have hinv : (g : F)⁻¹ ∈ v.toValuationSubring := by
-        rw [hmem, map_inv₀, hg, inv_one]
-      refine ⟨⟨g, ⟨(g : F)⁻¹, hinv⟩, ?_, ?_⟩, rfl⟩
-      · exact Subtype.ext (mul_inv_cancel₀ hg0)
-      · exact Subtype.ext (inv_mul_cancel₀ hg0)
-  obtain ⟨ϖ, hϖ⟩ := w.valuation_exists_uniformizer F
-  have hϖmem : ϖ ∈ v.toValuationSubring := by
-    rw [hmem]
-    change w.valuation F ϖ ≤ 1
-    rw [hϖ]
-    exact le_of_lt (WithZero.exp_lt_exp.mpr (by norm_num))
-  have hϖ0 : ϖ ≠ 0 := by
-    intro h0
-    rw [h0, map_zero] at hϖ
-    exact WithZero.coe_ne_zero hϖ.symm
-  set ϖ' : v.toValuationSubring := ⟨ϖ, hϖmem⟩ with hϖ'
-  have hϖ'0 : ϖ' ≠ 0 := by
-    intro h0
-    exact hϖ0 (congrArg Subtype.val h0)
-  have hmax : IsLocalRing.maximalIdeal v.toValuationSubring = Ideal.span {ϖ'} := by
-    apply le_antisymm
-    · intro g hg
-      rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, hunit] at hg
-      rcases eq_or_ne g 0 with rfl | hg0
-      · exact Ideal.zero_mem _
-      have hgF0 : (g : F) ≠ 0 := fun h0 => hg0 (Subtype.ext h0)
-      have hle1 : u (g : F) ≤ 1 := (hmem _).mp g.2
-      have hlt : u (g : F) < 1 := lt_of_le_of_ne hle1 hg
-      have hle : u (g : F) ≤ u ϖ := by
-        rw [hϖ]
-        have hne : u (g : F) ≠ 0 := (Valuation.ne_zero_iff _).mpr hgF0
-        rw [← WithZero.exp_log hne] at hlt ⊢
-        rw [← WithZero.exp_zero, WithZero.exp_lt_exp] at hlt
-        rw [WithZero.exp_le_exp]
-        omega
-      have hquot : (g : F) * ϖ⁻¹ ∈ v.toValuationSubring := by
-        rw [hmem, map_mul, map_inv₀]
-        have huϖ : u ϖ ≠ 0 := (Valuation.ne_zero_iff _).mpr hϖ0
-        calc u (g : F) * (u ϖ)⁻¹ ≤ u ϖ * (u ϖ)⁻¹ := by gcongr
-          _ = 1 := mul_inv_cancel₀ huϖ
-      rw [Ideal.mem_span_singleton']
-      refine ⟨⟨(g : F) * ϖ⁻¹, hquot⟩, Subtype.ext ?_⟩
-      change (g : F) * ϖ⁻¹ * ϖ = g
-      rw [inv_mul_cancel_right₀ hϖ0]
-    · rw [Ideal.span_le, Set.singleton_subset_iff, SetLike.mem_coe, IsLocalRing.mem_maximalIdeal,
-        mem_nonunits_iff, hunit, hϖ]
-      intro h1
-      have : (-1 : ℤ) = 0 := by
-        have := congrArg WithZero.log h1
-        rwa [WithZero.log_exp, show (1 : WithZero (Multiplicative ℤ)) = WithZero.exp 0 from
-          WithZero.exp_zero.symm,
-          WithZero.log_exp] at this
-      omega
-  have hirr : Irreducible ϖ' :=
-    IsDiscreteValuationRing.irreducible_of_span_eq_maximalIdeal ϖ' hϖ'0 hmax
-  rcases eq_or_ne f 0 with rfl | hf0
-  · simp only [map_zero]
-  obtain ⟨e, he⟩ := v.exists_unit_mul_zpow hf0 hirr
-  have hue : u ((e : v.toValuationSubring) : F) = 1 := (hunit _).mp e.isUnit
-  have hve : v.adicValuation ((e : v.toValuationSubring) : F) = 1 :=
-    (v.adicValuation_coe_eq_one_iff _).mpr e.isUnit
-  have hvϖ : v.adicValuation ϖ = WithZero.exp (-1 : ℤ) := v.adicValuation_coe_irreducible hirr
-  rw [he, map_mul, map_mul, map_zpow₀, map_zpow₀, hue, hve]
-  change 1 * v.adicValuation ϖ ^ v.ord f = 1 * u ϖ ^ v.ord f
-  rw [hvϖ, hϖ]
+  have equal := Valuation.eq_of_valuationSubring_eq_of_surjective
+    (v.adicValuation_valuationSubring.trans h) (v.heightOneSpectrum.valuation_surjective F)
+    (w.valuation_surjective F)
+  rw [equal]
 
 scoped instance instIsPrincipalIdealRingAdjoinSingleton (x : F) :
     IsPrincipalIdealRing (Algebra.adjoin k ({x} : Set F)) := by
-  have hmem : ∀ p : Polynomial k, Polynomial.aeval x p ∈ Algebra.adjoin k ({x} : Set F) := by
-    intro p
-    rw [Algebra.adjoin_singleton_eq_range_aeval]
-    exact ⟨p, rfl⟩
-  refine IsPrincipalIdealRing.of_surjective
-    ((Polynomial.aeval x).codRestrict (Algebra.adjoin k ({x} : Set F)) hmem) ?_
-  rintro ⟨a, ha⟩
-  obtain ⟨p, hp⟩ : ∃ p : Polynomial k, Polynomial.aeval x p = a := by
-    rw [Algebra.adjoin_singleton_eq_range_aeval] at ha
-    exact (AlgHom.mem_range _).mp ha
-  exact ⟨p, Subtype.ext hp⟩
+  rw [Algebra.adjoin_singleton_eq_range_aeval]
+  exact IsPrincipalIdealRing.of_surjective (Polynomial.aeval x (R := k)).rangeRestrict
+    (AlgHom.rangeRestrict_surjective _)
 
 variable (k) in
-/-- The integral closure of the algebra generated by the selected function. -/
+/-- The normalization of the polynomial chart determined by x. -/
 abbrev holRing (x : F) : Subalgebra (Algebra.adjoin k ({x} : Set F)) F :=
   integralClosure (Algebra.adjoin k ({x} : Set F)) F
 
@@ -166,30 +71,47 @@ variable (x : F) [FiniteDimensional (IntermediateField.adjoin k ({x} : Set F)) F
   [Algebra.IsSeparable (IntermediateField.adjoin k ({x} : Set F)) F]
 
 scoped instance instIsDedekindDomainHolRing : IsDedekindDomain (holRing k x) :=
-  integralClosure.isDedekindDomain (Algebra.adjoin k ({x} : Set F))
-    (IntermediateField.adjoin k ({x} : Set F)) F
+  (IsIntegralClosure.isDedekindDomain_and_comap_surjective_and_quasiFinite
+    (Algebra.adjoin k ({x} : Set F)) (IntermediateField.adjoin k ({x} : Set F)) F
+    (holRing k x)).1
 
 scoped instance instIsFractionRingHolRing : IsFractionRing (holRing k x) F :=
-  integralClosure.isFractionRing_of_finite_extension
-    (IntermediateField.adjoin k ({x} : Set F)) F
+  IsIntegralClosure.isFractionRing_of_finite_extension (Algebra.adjoin k ({x} : Set F))
+    (IntermediateField.adjoin k ({x} : Set F)) F (holRing k x)
 
 end Dedekind
 
 theorem forall_mem_of_mem (x : F) (w : Place k F) (hx : x ∈ w.toValuationSubring)
     (a : holRing k x) : algebraMap (holRing k x) F a ∈ w.toValuationSubring := by
-  have hadj : ∀ y : F, y ∈ Algebra.adjoin k ({x} : Set F) → y ∈ w.toValuationSubring := by
-    intro y hy
-    refine Algebra.adjoin_induction (fun z hz => ?_) (fun c => w.algebraMap_mem' c)
-      (fun _ _ _ _ h1 h2 => add_mem h1 h2) (fun _ _ _ _ h1 h2 => mul_mem h1 h2) hy
-    rw [Set.mem_singleton_iff.mp hz]
-    exact hx
-  obtain ⟨P, hPmonic, hPeval⟩ : IsIntegral (Algebra.adjoin k ({x} : Set F)) (a : F) := a.2
-  refine w.mem_of_eval_monic_eq_zero (P := P.map (algebraMap _ F)) (hPmonic.map _)
-    (fun i => ?_) ?_
-  · rw [Polynomial.coeff_map]
-    exact hadj _ (P.coeff i).2
-  · rw [Polynomial.eval_map]
-    exact hPeval
+  exact w.mem_toValuationSubring_of_isIntegral_adjoin hx a.property
+
+private theorem selectGenerator {R ι : Type*} [CommRing R] [IsDedekindDomain R] [Finite ι]
+    (prime : ι → HeightOneSpectrum R) (injective : Function.Injective prime) (i : ι) :
+    ∃ y : R, y ∈ (prime i).asIdeal ∧ y ∉ (prime i).asIdeal ^ 2 ∧
+      ∀ j, j ≠ i → y ∉ (prime j).asIdeal := by
+  classical
+  let := Fintype.ofFinite ι
+  let p := (prime i).asIdeal
+  let J := ∏ j, (prime j).asIdeal
+  have below (j : ι) : J ≤ (prime j).asIdeal :=
+    Ideal.prod_le_inf.trans (Finset.inf_le (Finset.mem_univ j))
+  have nz : p * J ≠ 0 := mul_ne_zero (prime i).ne_bot
+    (Finset.prod_ne_zero_iff.mpr fun j _ => (prime j).ne_bot)
+  obtain ⟨y, gen⟩ := IsDedekindDomain.exists_sup_span_eq
+    (show p * J ≤ p from Ideal.mul_le_left) nz
+  have force (I : Ideal R) (lo : p * J ≤ I) (hy : y ∈ I) : p ≤ I := by
+    exact gen.ge.trans (sup_le lo ((Ideal.span_singleton_le_iff_mem _).mpr hy))
+  have inside : y ∈ p :=
+    (show Ideal.span {y} ≤ p from le_sup_right.trans gen.le) (Ideal.mem_span_singleton_self _)
+  refine ⟨y, inside, fun square => ?_, fun j ne hj => ?_⟩
+  · have strict : p ^ 2 < p ^ 1 :=
+      Ideal.pow_right_strictAnti p (prime i).ne_bot (prime i).isPrime.ne_top (by decide)
+    rw [pow_one] at strict
+    apply strict.not_ge
+    exact force _ (by rw [pow_two]; exact Ideal.mul_mono_right (below i)) square
+  · have le := force _ (Ideal.mul_le_right.trans (below j)) hj
+    exact ne (injective (HeightOneSpectrum.ext
+      ((prime i).isMaximal.eq_of_le (prime j).isPrime.ne_top le).symm))
 
 theorem exists_isIntegral_and_ord_eq_one_and_forall_ord_eq_zero
     (x : F) (_hx : Transcendental k x)
@@ -200,64 +122,48 @@ theorem exists_isIntegral_and_ord_eq_one_and_forall_ord_eq_zero
     ∃ y : F, IsIntegral (Algebra.adjoin k ({x} : Set F)) y ∧ P.ord y = 1 ∧
       ∀ Q ∈ S, Q ≠ P → Q.ord y = 0 := by
   classical
-  set R := holRing k x with hR
-  have hw : ∀ Q ∈ S, ∀ r : R, algebraMap R F r ∈ Q.toValuationSubring :=
-    fun Q hQ r => forall_mem_of_mem x Q (hS Q hQ) r
-  let ctr : ∀ Q ∈ S, HeightOneSpectrum R := fun Q hQ => Place.centerHeightOneSpectrum R Q (hw Q hQ)
-  have hval : ∀ Q (hQ : Q ∈ S) (f : F), Q.adicValuation f = (ctr Q hQ).valuation F f := by
-    intro Q hQ f
-    apply adicValuation_eq_valuation
-    rw [Place.toValuationSubring_eq_of_forall_mem Q (hw Q hQ),
-      HeightOneSpectrum.valuationSubringAtPrime_eq_valuationSubring]
-  let I : Place k F → Ideal R := fun Q => if hQ : Q ∈ S then (ctr Q hQ).asIdeal else ⊥
-  have hI : ∀ Q (hQ : Q ∈ S), I Q = (ctr Q hQ).asIdeal := fun Q hQ => dite_eq_left hQ
-  let e : Place k F → ℕ := fun Q => if Q = P then 2 else 1
-  obtain ⟨π, hπ⟩ := (ctr P hP).intValuation_exists_uniformizer
-  let t : ↥S → R := fun Q => if (Q : Place k F) = P then π else 1
-  have hprime : ∀ Q ∈ S, Prime (I Q) := by
-    intro Q hQ
-    rw [hI Q hQ]
-    exact (ctr Q hQ).prime
-  have hcop : ∀ Q ∈ S, ∀ Q' ∈ S, Q ≠ Q' → I Q ≠ I Q' := by
-    intro Q hQ Q' hQ' hne heq
-    apply hne
-    rw [hI Q hQ, hI Q' hQ'] at heq
-    have hc : ctr Q hQ = ctr Q' hQ' := HeightOneSpectrum.ext heq
+  let R := holRing k x
+  have inside (i : S) := forall_mem_of_mem x i.val (hS i.val i.property)
+  let prime (i : S) := Place.centerHeightOneSpectrum R i.val (inside i)
+  have chart (i : S) : i.val.toValuationSubring = (prime i).valuationSubringAtPrime F :=
+    i.val.toValuationSubring_eq_of_forall_mem (inside i)
+  have inj : Function.Injective prime := by
+    intro i j eq
+    apply Subtype.ext
     apply Place.ext
-    rw [Place.toValuationSubring_eq_of_forall_mem Q (hw Q hQ),
-      Place.toValuationSubring_eq_of_forall_mem Q' (hw Q' hQ')]
-    exact congrArg (HeightOneSpectrum.valuationSubringAtPrime F) hc
-  obtain ⟨y, hy⟩ := IsDedekindDomain.exists_forall_sub_mem_ideal I e hprime hcop t
-  refine ⟨algebraMap R F y, ?_, ?_, ?_⟩
-  · exact y.2
-  · have hyP := hy P hP
-    simp only [t, e, ite_eq_left rfl, I, dite_eq_left hP] at hyP
-    have h2 : (ctr P hP).intValuation (y - π) ≤ WithZero.exp (-(2 : ℕ) : ℤ) :=
-      ((ctr P hP).intValuation_le_pow_iff_mem _ 2).mpr hyP
-    have hvy : (ctr P hP).intValuation y = WithZero.exp (-1 : ℤ) := by
-      have hsum : y = π + (y - π) := by ring
-      rw [hsum]
-      rw [Valuation.map_add_eq_of_lt_left]
-      · exact hπ
-      · rw [hπ]
-        refine lt_of_le_of_lt h2 ?_
-        exact WithZero.exp_lt_exp.mpr (by norm_num)
-    change -(WithZero.log (P.adicValuation (algebraMap R F y))) = 1
-    rw [hval P hP, HeightOneSpectrum.valuation_of_algebraMap, hvy, WithZero.log_exp]
-    norm_num
-  · intro Q hQ hQP
-    have hyQ := hy Q hQ
-    simp only [t, e, ite_eq_right hQP, I, dite_eq_left hQ, pow_one] at hyQ
-    have h1 : (ctr Q hQ).intValuation (y - 1) < 1 :=
-      ((ctr Q hQ).intValuation_lt_one_iff_mem _).mpr hyQ
-    have hvy : (ctr Q hQ).intValuation y = 1 := by
-      have hsum : y = 1 + (y - 1) := by ring
-      rw [hsum, Valuation.map_add_eq_of_lt_left]
-      · exact map_one _
-      · rwa [map_one]
-    change -(WithZero.log (Q.adicValuation (algebraMap R F y))) = 0
-    rw [hval Q hQ, HeightOneSpectrum.valuation_of_algebraMap, hvy]
-    rw [WithZero.log_one, neg_zero]
+    rw [chart i, chart j, eq]
+  let p : S := ⟨P, hP⟩
+  obtain ⟨y, mem, square, away⟩ := selectGenerator prime inj p
+  let f := algebraMap R F y
+  have nz : f ≠ 0 := fun h => square (by
+    have he : y = 0 := Subtype.ext h
+    rw [he]
+    exact Ideal.zero_mem _)
+  have formula (i : S) : i.val.adicValuation f = (prime i).intValuation y := by
+    have eq : i.val.toValuationSubring = ((prime i).valuation F).valuationSubring := by
+      rw [chart i, HeightOneSpectrum.valuationSubringAtPrime_eq_valuationSubring]
+    rw [adicValuation_eq_valuation i.val (prime i) eq f]
+    change (prime i).valuation F (algebraMap R F y) = _
+    rw [HeightOneSpectrum.valuation_of_algebraMap]
+  have criterion (i : S) (n : ℕ) :
+      (n : ℤ) ≤ i.val.ord f ↔ y ∈ (prime i).asIdeal ^ n := by
+    rw [← (prime i).intValuation_le_pow_iff_mem y n, ← formula i,
+      i.val.adicValuation_eq_exp_neg_ord nz, WithZero.exp_le_exp, neg_le_neg_iff]
+  refine ⟨f, y.property, ?_, ?_⟩
+  · have lo := (criterion p 1).mpr (by rw [pow_one]; exact mem)
+    have hi := mt (criterion p 2).mp square
+    change p.val.ord f = 1
+    omega
+  · intro Q hQ ne
+    let q : S := ⟨Q, hQ⟩
+    have lo := (criterion q 0).mpr (by rw [pow_zero, Ideal.one_eq_top]; exact Submodule.mem_top)
+    have hi : ¬(↑(1 : ℕ) : ℤ) ≤ q.val.ord f := by
+      intro h
+      have bad := (criterion q 1).mp h
+      rw [pow_one] at bad
+      exact away q (fun h => ne (congrArg Subtype.val h)) bad
+    change q.val.ord f = 0
+    omega
 
 end AlgebraicCurve.Place.MovingLemma
 

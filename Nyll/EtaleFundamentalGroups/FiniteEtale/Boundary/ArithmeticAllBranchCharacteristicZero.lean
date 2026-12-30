@@ -40,14 +40,14 @@ theorem IsHorizontalOver.hasCharacteristicZeroBranchesAt
     (D : EffectiveCartierDivisor X) (p : X ⟶ S)
     (hD : D.IsHorizontalOver p)
     [CharZero (S.residueField (genericPoint S))]
-    (x : X) : D.1.HasCharacteristicZeroBranchesAt x := by
-  let I : X.IdealSheafData := D.1
+    (x : X) : D.val.HasCharacteristicZeroBranchesAt x := by
+  let I : X.IdealSheafData := D.val
   dsimp only [Scheme.IdealSheafData.HasCharacteristicZeroBranchesAt]
   intro q hqPrime hqHeight hIq
   let : q.IsPrime := hqPrime
   let qSpec : Spec (X.presheaf.stalk x) := ⟨q, hqPrime⟩
   obtain ⟨Z, hZ, hgeneric⟩ :=
-    D.2.exists_componentGenericPoint_eq_fromSpecStalk
+    D.property.exists_componentGenericPoint_eq_fromSpecStalk
       x qSpec hqHeight hIq
   let eta := I.componentGenericPoint Z hZ
   have hetaBase : p eta = genericPoint S := by
@@ -83,7 +83,7 @@ theorem galoisPullback_hasCharacteristicZeroBranchesAt_of_ratEquiv
       EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale Y
     let : IsLocallyNoetherian Y.left :=
       EtaleFundamentalGroups.isLocallyNoetherian_left_finiteEtale Y
-    let I : Y.left.IdealSheafData := D.1.comap Y.hom
+    let I : Y.left.IdealSheafData := D.val.comap Y.hom
     I.HasCharacteristicZeroBranchesAt x := by
   intro sharedOwner1 sharedOwner2 sharedOwner3 I
   let D' : EffectiveCartierDivisor Y.left := D.comapFiniteEtale Y
@@ -92,7 +92,7 @@ theorem galoisPullback_hasCharacteristicZeroBranchesAt_of_ratEquiv
   let : q.IsPrime := hqPrime
   let qSpec : Spec (Y.left.presheaf.stalk x) := ⟨q, hqPrime⟩
   obtain ⟨Z, hZ, hgeneric⟩ :=
-    D'.2.exists_componentGenericPoint_eq_fromSpecStalk
+    D'.property.exists_componentGenericPoint_eq_fromSpecStalk
       x qSpec hqHeight hIq
   let eta := I.componentGenericPoint Z hZ
   let k := S.residueField (genericPoint S)
@@ -114,8 +114,7 @@ theorem galoisPullback_hasCharacteristicZeroBranchesAt_of_ratEquiv
 
 section IntegerBase
 
-local instance : IsDomain (ULift.{u} ℤ) :=
-  (ULift.ringEquiv : ULift.{u} ℤ ≃+* ℤ).toMulEquiv.isDomain ℤ
+attribute [local instance] uliftIntegerBaseIsDomain
 
 /-- Integer-base form: the structure morphism and rational generic residue
 field are canonical. -/
@@ -130,7 +129,7 @@ theorem galoisPullback_hasCharacteristicZeroBranchesAt_overIntegers
       EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale Y
     letI : IsLocallyNoetherian Y.left :=
       EtaleFundamentalGroups.isLocallyNoetherian_left_finiteEtale Y
-    let I : Y.left.IdealSheafData := D.1.comap Y.hom
+    let I : Y.left.IdealSheafData := D.val.comap Y.hom
     I.HasCharacteristicZeroBranchesAt x := by
   exact D.galoisPullback_hasCharacteristicZeroBranchesAt_of_ratEquiv
     (specULiftZIsTerminal.from X) hD

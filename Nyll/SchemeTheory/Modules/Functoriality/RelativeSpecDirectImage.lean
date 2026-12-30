@@ -57,7 +57,7 @@ the original inverse-image affine open by its original `fromSpec` morphism. -/
 theorem openCover_relativeSpecIso_hom (g : T ⟶ X) [IsAffineHom g]
     (U : X.AffineZariskiSite) :
     (RelativeSpec.openCover (structureMap g)).f U ≫ (relativeSpecIso g).hom =
-      (U.2.preimage g).fromSpec :=
+      (U.property.preimage g).fromSpec :=
   IsColimit.comp_coconePointUniqueUpToIso_hom
     (colimit.isColimit (RelativeSpec.gluingData (structureMap g)).functor)
     (AffineSourceColimit.coconeIsColimit g) U
@@ -66,13 +66,13 @@ theorem openCover_relativeSpecIso_hom (g : T ⟶ X) [IsAffineHom g]
 @[reassoc]
 theorem fromSpec_relativeSpecIso_inv (g : T ⟶ X) [IsAffineHom g]
     (U : X.AffineZariskiSite) :
-    (U.2.preimage g).fromSpec ≫ (relativeSpecIso g).inv =
+    (U.property.preimage g).fromSpec ≫ (relativeSpecIso g).inv =
       (RelativeSpec.openCover (structureMap g)).f U := by
-  let S : Scheme.{u} := Spec Γ(T, g ⁻¹ᵁ U.1)
+  let S : Scheme.{u} := Spec Γ(T, g ⁻¹ᵁ U.val)
   let e : RelativeSpec.scheme (structureMap g) ≅ T := relativeSpecIso g
   let j : S ⟶ RelativeSpec.scheme (structureMap g) :=
     (RelativeSpec.openCover (structureMap g)).f U
-  let p : S ⟶ T := (U.2.preimage g).fromSpec
+  let p : S ⟶ T := (U.property.preimage g).fromSpec
   have hj : j ≫ e.hom = p := openCover_relativeSpecIso_hom g U
   calc
     p ≫ e.inv = (j ≫ e.hom) ≫ e.inv :=
@@ -92,10 +92,10 @@ theorem relativeSpecIso_hom_toBase (g : T ⟶ X) [IsAffineHom g] :
       ((relativeSpecIso g).hom ≫ g) =
     (RelativeSpec.openCover (structureMap g)).f U ≫ RelativeSpec.toBase (structureMap g)
   rw [← Category.assoc, openCover_relativeSpecIso_hom, RelativeSpec.openCover_toBase]
-  change (U.2.preimage g).fromSpec ≫ g = Spec.map (g.app U.1) ≫ U.2.fromSpec
-  exact ((congrArg (fun a : Γ(X, U.1) ⟶ Γ(T, g ⁻¹ᵁ U.1) =>
-      Spec.map a ≫ U.2.fromSpec) (g.app_eq_appLE (U := U.1))).trans
-    (IsAffineOpen.SpecMap_appLE_fromSpec g U.2 (U.2.preimage g) le_rfl)).symm
+  change (U.property.preimage g).fromSpec ≫ g = Spec.map (g.app U.val) ≫ U.property.fromSpec
+  exact ((congrArg (fun a : Γ(X, U.val) ⟶ Γ(T, g ⁻¹ᵁ U.val) =>
+      Spec.map a ≫ U.property.fromSpec) (g.app_eq_appLE (U := U.val))).trans
+    (IsAffineOpen.SpecMap_appLE_fromSpec g U.property (U.property.preimage g) le_rfl)).symm
 
 /-- The inverse recovery isomorphism is also over the original base. -/
 @[reassoc]
@@ -114,25 +114,25 @@ theorem relativeSpecIso_naturality (g : T ⟶ X) (g' : T' ⟶ X)
   apply colimit.hom_ext
   intro i
   let U : X.AffineZariskiSite := i
-  let A : CommRingCat.{u} := Γ(T, g ⁻¹ᵁ U.1)
-  let B : CommRingCat.{u} := Γ(T', g' ⁻¹ᵁ U.1)
-  let a : B ⟶ A := (map g g' r h).hom.app (op U.1)
+  let A : CommRingCat.{u} := Γ(T, g ⁻¹ᵁ U.val)
+  let B : CommRingCat.{u} := Γ(T', g' ⁻¹ᵁ U.val)
+  let a : B ⟶ A := (map g g' r h).hom.app (op U.val)
   let Y : Scheme.{u} := RelativeSpec.scheme (structureMap g)
   let Y' : Scheme.{u} := RelativeSpec.scheme (structureMap g')
   let e : Y ≅ T := relativeSpecIso g
   let e' : Y' ≅ T' := relativeSpecIso g'
   let j : Spec A ⟶ Y := (RelativeSpec.openCover (structureMap g)).f U
   let j' : Spec B ⟶ Y' := (RelativeSpec.openCover (structureMap g')).f U
-  let p : Spec A ⟶ T := (U.2.preimage g).fromSpec
-  let p' : Spec B ⟶ T' := (U.2.preimage g').fromSpec
+  let p : Spec A ⟶ T := (U.property.preimage g).fromSpec
+  let p' : Spec B ⟶ T' := (U.property.preimage g').fromSpec
   let f : Y ⟶ Y' := RelativeSpec.map (structureMap g') (structureMap g) (map g g' r h)
   have hf : j ≫ f = Spec.map a ≫ j' :=
     RelativeSpec.openCover_map (structureMap g') (structureMap g) (map g g' r h) U
   have hj : j ≫ e.hom = p := openCover_relativeSpecIso_hom g U
   have hj' : j' ≫ e'.hom = p' := openCover_relativeSpecIso_hom g' U
   have ha : Spec.map a ≫ p' = p ≫ r :=
-    IsAffineOpen.SpecMap_appLE_fromSpec r (U.2.preimage g') (U.2.preimage g)
-    (map_preimage_le g g' r h U.1)
+    IsAffineOpen.SpecMap_appLE_fromSpec r (U.property.preimage g') (U.property.preimage g)
+    (map_preimage_le g g' r h U.val)
   calc
     j ≫ (f ≫ e'.hom) = (j ≫ f) ≫ e'.hom := (Category.assoc j f e'.hom).symm
     _ = (Spec.map a ≫ j') ≫ e'.hom :=

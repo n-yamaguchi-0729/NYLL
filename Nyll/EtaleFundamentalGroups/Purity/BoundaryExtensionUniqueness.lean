@@ -34,7 +34,7 @@ including on nonaffine opens. -/
 theorem isIso_open_app_of_boundary_two_le_depth
     (X : Scheme.{u}) [IsLocallyNoetherian X] (U : X.Opens)
     (hdepth : ∀ x : X, x ∉ U →
-      (2 : ℕ∞) ≤ Module.depth (X.presheaf.stalk x) (X.presheaf.stalk x))
+      (2 : ℕ∞) ≤ Module.localDepth (X.presheaf.stalk x) (X.presheaf.stalk x))
     (W : X.Opens) : IsIso (U.ι.app W) := by
   let η := (restrictAdjunction U.ι).unit.app (𝟙_ X.Modules)
   have : IsIso η :=
@@ -54,7 +54,7 @@ open direct-image algebra map an isomorphism. -/
 theorem isIso_boundaryMap {Y X : Scheme.{u}} [IsLocallyNoetherian Y]
     (f : Y ⟶ X) (T : Y.Opens)
     (hdepth : ∀ y : Y, y ∉ T →
-      (2 : ℕ∞) ≤ Module.depth (Y.presheaf.stalk y) (Y.presheaf.stalk y)) :
+      (2 : ℕ∞) ≤ Module.localDepth (Y.presheaf.stalk y) (Y.presheaf.stalk y)) :
     IsIso (map (T.ι ≫ f) f T.ι rfl) := by
   let φ := map (T.ι ≫ f) f T.ι rfl
   have (W : X.Opensᵒᵖ) : IsIso (φ.hom.app W) := by
@@ -72,7 +72,7 @@ def relativeSpecBoundaryIso {Y X : Scheme.{u}} [IsLocallyNoetherian Y]
     (f : Y ⟶ X) [IsAffineHom f] (T : Y.Opens)
     [(Scheme.RelativeSpec.underlyingModule (structureMap (T.ι ≫ f))).IsQuasicoherent]
     (hdepth : ∀ y : Y, y ∉ T →
-      (2 : ℕ∞) ≤ Module.depth (Y.presheaf.stalk y) (Y.presheaf.stalk y)) :
+      (2 : ℕ∞) ≤ Module.localDepth (Y.presheaf.stalk y) (Y.presheaf.stalk y)) :
     RelativeSpec.scheme (structureMap (T.ι ≫ f)) ≅ Y := by
   have : (RelativeSpec.underlyingModule (structureMap f)).IsQuasicoherent :=
     isQuasicoherent_underlyingModule f
@@ -86,7 +86,7 @@ theorem relativeSpecBoundaryIso_hom_toBase {Y X : Scheme.{u}} [IsLocallyNoetheri
     (f : Y ⟶ X) [IsAffineHom f] (T : Y.Opens)
     [(RelativeSpec.underlyingModule (structureMap (T.ι ≫ f))).IsQuasicoherent]
     (hdepth : ∀ y : Y, y ∉ T →
-      (2 : ℕ∞) ≤ Module.depth (Y.presheaf.stalk y) (Y.presheaf.stalk y)) :
+      (2 : ℕ∞) ≤ Module.localDepth (Y.presheaf.stalk y) (Y.presheaf.stalk y)) :
     (relativeSpecBoundaryIso f T hdepth).hom ≫ f =
       RelativeSpec.toBase (structureMap (T.ι ≫ f)) := by
   have : (RelativeSpec.underlyingModule (structureMap f)).IsQuasicoherent :=

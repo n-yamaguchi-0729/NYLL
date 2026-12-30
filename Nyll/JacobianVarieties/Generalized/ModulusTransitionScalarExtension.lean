@@ -1,10 +1,9 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 public import Nyll.JacobianVarieties.Generalized.ModulusTransitionScalarExtensionSheaf
@@ -67,6 +66,27 @@ theorem transitionAlongScalarExtension_eq :
     (modulusRestrictionZeroSheaf c j w).hom).trans
       (congrArg (Over.pullback (specMap K L)).map (transitionAlong_hom c D D' j w).symm)
 
+private theorem represented_square {S : Scheme.{u}}
+    {A B A' B' : CommGrp (Over S)}
+    (F G F' G' : (Over S)ᵒᵖ ⥤ CommGrpCat.{u + 1})
+    (eF : (F ⋙ forget CommGrpCat).RepresentableBy A.X)
+    (eG : (G ⋙ forget CommGrpCat).RepresentableBy B.X)
+    (eF' : (F' ⋙ forget CommGrpCat).RepresentableBy A'.X)
+    (eG' : (G' ⋙ forget CommGrpCat).RepresentableBy B'.X)
+    (a : F ⟶ F') (b : G ⟶ G') (p : F ⟶ G) (p' : F' ⟶ G')
+    (h : a ≫ p' = p ≫ b)
+    (α : A ⟶ A') (β : B ⟶ B') (f : A ⟶ B) (f' : A' ⟶ B')
+    (ha : α.hom.hom.hom = SchemeTheory.RepresentedGroups.mapMorphism F F' eF eF' a)
+    (hb : β.hom.hom.hom = SchemeTheory.RepresentedGroups.mapMorphism G G' eG eG' b)
+    (hp : f.hom.hom.hom = SchemeTheory.RepresentedGroups.mapMorphism F G eF eG p)
+    (hp' : f'.hom.hom.hom = SchemeTheory.RepresentedGroups.mapMorphism F' G' eF' eG' p') :
+    α ≫ f' = f ≫ β := by
+  apply CommGrp.hom_ext
+  change α.hom.hom.hom ≫ f'.hom.hom.hom = f.hom.hom.hom ≫ β.hom.hom.hom
+  rw [ha, hb, hp, hp']
+  exact SchemeTheory.RepresentedGroups.mapMorphism_square F G F' G'
+    eF eG eF' eG' a b p p' h
+
 /-- The canonical group-scheme scalar comparisons preserve the actual modulus transition. -/
 theorem transitionAlong_scalarExtension_square :
     (groupScalarExtensionIso c D L).hom ≫
@@ -80,7 +100,10 @@ theorem transitionAlong_scalarExtension_square :
     modulusPicardZeroGroupSheaf (baseChange K c L)
       (modulusCurveMap (D'.changeBaseOfIdentity (specMap K L))) => m.hom)
     (modulusRestrictionZeroSheaf_divisorScalarExtension_inv D D' j w L)
-  have h := SchemeTheory.RepresentedGroups.mapMorphism_square
+  exact represented_square
+    (A := groupScalarExtension c D L) (B := groupScalarExtension c D' L)
+    (A' := groupScheme (baseChange K c L) (D.changeBaseOfIdentity (specMap K L)))
+    (B' := groupScheme (baseChange K c L) (D'.changeBaseOfIdentity (specMap K L)))
     ((Over.map (specMap K L)).op ⋙ (modulusPicardZeroGroupSheaf c (modulusCurveMap D)).obj)
     ((Over.map (specMap K L)).op ⋙ (modulusPicardZeroGroupSheaf c (modulusCurveMap D')).obj)
     (modulusPicardZeroGroupSheaf (baseChange K c L)
@@ -95,13 +118,14 @@ theorem transitionAlong_scalarExtension_square :
     (Functor.whiskerLeft (Over.map (specMap K L)).op (modulusRestrictionZeroSheaf c j w).hom)
     (modulusRestrictionZeroSheaf (baseChange K c L) (divisorRestrictionScalarMap D D' j w L)
       (divisorRestrictionScalarMap_square D D' j w L)).hom hs
-  apply CommGrp.hom_ext
-  exact (congrArg₂ (fun f g => f ≫ g) (groupScalarExtensionIso_hom c D L)
+    (groupScalarExtensionIso c D L).hom (groupScalarExtensionIso c D' L).hom
+    (transitionAlongScalarExtension c D D' j w L)
+    (transitionAlong (baseChange K c L)
+      (D.changeBaseOfIdentity (specMap K L)) (D'.changeBaseOfIdentity (specMap K L))
+      (divisorRestrictionScalarMap D D' j w L) (divisorRestrictionScalarMap_square D D' j w L))
+    (groupScalarExtensionIso_hom c D L) (groupScalarExtensionIso_hom c D' L) rfl
     (transitionAlong_hom (baseChange K c L)
       (D.changeBaseOfIdentity (specMap K L)) (D'.changeBaseOfIdentity (specMap K L))
-      (divisorRestrictionScalarMap D D' j w L)
-      (divisorRestrictionScalarMap_square D D' j w L))).trans
-        (h.trans (congrArg (fun f => (transitionAlongScalarExtension c D D' j w L).hom.hom.hom ≫ f)
-          (groupScalarExtensionIso_hom c D' L).symm))
+      (divisorRestrictionScalarMap D D' j w L) (divisorRestrictionScalarMap_square D D' j w L))
 
 end AlgebraicGeometry.GeneralizedJacobian

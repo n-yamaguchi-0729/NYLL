@@ -84,7 +84,7 @@ theorem derivedHomComplexHomologyEquiv_symm_mapPrecomp
     (homologyAddEquiv K L n).injective (by rw [AddEquiv.apply_symm_apply, hc])
   have hmap : HomologicalComplex.homologyMap (mapPrecomp F a) n z =
       (homologyAddEquiv K' ((F.mapHomologicalComplex (ComplexShape.up ℤ)).obj L) n).symm
-        (CohomologyClass.mk ((cocycleMap F c).precomp a)) := by
+        (CohomologyClass.mk ((mapCocycleByFunctor F c).precomp a)) := by
     apply (homologyAddEquiv K' ((F.mapHomologicalComplex (ComplexShape.up ℤ)).obj L) n).injective
     rw [homologyAddEquiv_mapPrecomp, ← hc, cohomologyClassMapPrecomp_mk,
       AddEquiv.apply_symm_apply]

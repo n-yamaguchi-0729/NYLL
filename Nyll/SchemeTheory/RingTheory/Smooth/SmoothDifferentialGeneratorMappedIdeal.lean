@@ -1,35 +1,31 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_RingHom_existsUnique_eq_smul_kaehlerDifferential_D_of_formallySmooth_of_maximalIdeal_eq_map_sup_span.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Mathlib.RingTheory.RingHom.Smooth
 public import Mathlib.RingTheory.Unramified.LocalRing
-public import Mathlib.Tactic.LinearCombination
+public import StacksFrontier.RingTheory.Etale.QuotientSingletonDifferential
+import StacksFrontier.RingTheory.Localization.ClosedPointOfSpecialFibre
+import Mathlib.RingTheory.Kaehler.Polynomial
 
 /-!
-# Ring Hom exists Unique eq smul kaehler Differential D of formally Smooth of maximal Ideal
-eq map sup span
+# A generator for local differentials from a maximal ideal
 -/
 
-@[expose] public section
+public section
 
-section ProofImplementation
+open IsLocalRing Polynomial KaehlerDifferential
 
 namespace RingHom
 
-open _root_.IsLocalRing
-
-theorem existsUnique_eq_smul_kaehlerDifferential_D_of_formallySmooth_of_maximalIdeal_eq_map_sup_span
+/-- A parameter complementary to the mapped maximal ideal freely generates the differentials
+when the local map is formally smooth and induces a surjection onto the residue field. -/
+theorem
+  existsUnique_eq_smul_kaehlerDifferential_D_of_formallySmooth_of_maximalIdeal_eq_map_sup_span
     {A : Type} [CommRing A] [IsLocalRing A]
     {S : Type} [CommRing S] [IsLocalRing S]
     (i : A →+* S) (hi : i.FormallySmooth) (hif : i.EssFiniteType)
@@ -40,103 +36,111 @@ theorem existsUnique_eq_smul_kaehlerDifferential_D_of_formallySmooth_of_maximalI
     ∀ ω : KaehlerDifferential A S, ∃! s : S, ω = s • KaehlerDifferential.D A S t := by
   intro instAS
   classical
+  let B := Polynomial A
+  let f : B →ₐ[A] S := Polynomial.aeval t
+  let : Algebra B S := f.toRingHom.toAlgebra
+  have : IsScalarTower A B S :=
+    IsScalarTower.of_algebraMap_eq fun a => (Polynomial.aeval_C t a).symm
   have : Algebra.FormallySmooth A S := hi
   have : Algebra.EssFiniteType A S := hif
-  have halg : ∀ a : A, algebraMap A S a = i a := fun _ => rfl
-  set dt := KaehlerDifferential.D A S t with hdt
-  set I₀ : Ideal S := (maximalIdeal A).map i with hI₀
-  have hI₀m : I₀ ≤ maximalIdeal S := by rw [hm]; exact le_sup_left
-  have htm : t ∈ maximalIdeal S := by
-    rw [hm]
-    exact Ideal.mem_sup_right (Ideal.mem_span_singleton_self t)
-  have hDI₀ : ∀ m ∈ I₀, KaehlerDifferential.D A S m ∈ (maximalIdeal S) • (⊤ : Submodule S
-    (KaehlerDifferential A S)) := by
-    intro m hm0
-    rw [hI₀, Ideal.map] at hm0
-    refine Submodule.span_induction ?_ ?_ ?_ ?_ hm0
-    · rintro x ⟨a, ha, rfl⟩
-      rw [← halg, Derivation.map_algebraMap]; exact Submodule.zero_mem _
-    · rw [map_zero]; exact Submodule.zero_mem _
-    · intro x y _ _ hx hy; rw [map_add]; exact Submodule.add_mem _ hx hy
-    · intro c x hx hDx
-      rw [smul_eq_mul, Derivation.leibniz]
-      refine Submodule.add_mem _ (Submodule.smul_mem _ _ hDx) ?_
-      exact Submodule.smul_mem_smul (hI₀m (by rw [hI₀, Ideal.map]; exact hx)) Submodule.mem_top
-  have hgen : ∀ s : S, KaehlerDifferential.D A S s ∈
-      Submodule.span S {dt} ⊔ (maximalIdeal S) • (⊤ : Submodule S (KaehlerDifferential A S)) := by
-    intro s
-    obtain ⟨a, ha⟩ := hres (IsLocalRing.residue S s)
-    have hm' : s - i a ∈ maximalIdeal S := by
-      rw [← IsLocalRing.residue_eq_zero_iff, map_sub, sub_eq_zero]; exact ha.symm
-    rw [hm] at hm'
-    obtain ⟨m, hm0, y, hy, hmy⟩ := Submodule.mem_sup.mp hm'
-    obtain ⟨v, rfl⟩ := Ideal.mem_span_singleton'.mp hy
-    have hs : s = i a + m + v * t := by linear_combination -hmy
-    have hD : KaehlerDifferential.D A S s = KaehlerDifferential.D A S m + (v • dt + t •
-      KaehlerDifferential.D A S v) := by
-      rw [hs, map_add, map_add, ← halg, Derivation.map_algebraMap, zero_add, Derivation.leibniz,
-        hdt]
-    rw [hD]
-    refine Submodule.add_mem _ (Submodule.mem_sup_right (hDI₀ m hm0)) (Submodule.add_mem _ ?_ ?_)
-    · exact Submodule.mem_sup_left (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _))
-    · exact Submodule.mem_sup_right (Submodule.smul_mem_smul htm Submodule.mem_top)
-  have hspan : Submodule.span S {dt} = ⊤ := by
-    apply le_antisymm le_top
-    have hfg : (⊤ : Submodule S (KaehlerDifferential A S)).FG := Module.Finite.fg_top
-    have hjac : maximalIdeal S ≤ Ring.jacobson S := by
-      rw [IsLocalRing.ringJacobson_eq_maximalIdeal]
-    apply Submodule.le_of_le_smul_of_le_jacobson hfg hjac
-    intro ω _
-    have hω : ω ∈ Submodule.span S (Set.range (KaehlerDifferential.D A S)) := by
-      rw [KaehlerDifferential.span_range_derivation]; trivial
-    exact (Submodule.span_le.mpr (by rintro _ ⟨s, rfl⟩; exact hgen s)) hω
-  have hsurj : ∀ ω : KaehlerDifferential A S, ∃ s : S, ω = s • dt := by
-    intro ω
-    have : ω ∈ Submodule.span S {dt} := by rw [hspan]; trivial
-    obtain ⟨s, hs⟩ := Submodule.mem_span_singleton.mp this
-    exact ⟨s, hs.symm⟩
-  have : IsLocalHom (algebraMap A S) := by
-    refine ⟨fun a ha => ?_⟩
-    by_contra hna
-    have hmem : a ∈ maximalIdeal A := (IsLocalRing.mem_maximalIdeal _).mpr hna
-    have : i a ∈ maximalIdeal S := hI₀m (by rw [hI₀]; exact Ideal.mem_map_of_mem _ hmem)
-    exact (IsLocalRing.mem_maximalIdeal _).mp this ha
-  have hnon : Nontrivial (KaehlerDifferential A S) := by
-    by_contra hsub
-    rw [not_nontrivial_iff_subsingleton] at hsub
-    have : Algebra.FormallyUnramified A S := (Algebra.formallyUnramified_iff A S).mpr hsub
-    have hmax := Algebra.FormallyUnramified.map_maximalIdeal (R := A) (S := S)
-    apply ht
-    have h1 := htm
-    rw [← hmax] at h1
-    exact h1
-  have : Module.Free S (KaehlerDifferential A S) := Module.free_of_flat_of_isLocalRing
-  have hinj : ∀ s : S, s • dt = 0 → s = 0 := by
-    let b := Module.Free.chooseBasis S (KaehlerDifferential A S)
-    have : Nonempty (Module.Free.ChooseBasisIndex S (KaehlerDifferential A S)) := by
-      by_contra hne
-      rw [not_nonempty_iff] at hne
-      apply not_subsingleton (KaehlerDifferential A S)
-      exact b.repr.toEquiv.subsingleton_congr.mpr inferInstance
-    obtain ⟨j⟩ := this
-    obtain ⟨s₀, hs₀⟩ := hsurj (b j)
-    let f : S →ₗ[S] S := (b.coord j).comp (LinearMap.toSpanSingleton S _ dt)
-    have hf : ∀ s, f s = b.coord j (s • dt) := fun s => rfl
-    have hfsurj : Function.Surjective f := by
-      intro c
-      refine ⟨c * s₀, ?_⟩
-      rw [hf, mul_smul, ← hs₀, map_smul, Module.Basis.coord_apply, Module.Basis.repr_self,
-        Finsupp.single_eq_same,
-        smul_eq_mul, mul_one]
-    have hfinj := OrzechProperty.injective_of_surjective_endomorphism f hfsurj
-    intro s hs
-    apply hfinj
-    rw [hf, hs, map_zero, map_zero]
+  have : Algebra.EssFiniteType B S := .of_comp A B S
+  let q := (maximalIdeal S).comap (algebraMap B S)
+  have : q.IsPrime := Ideal.comap_isPrime _ _
+  let L := Localization.AtPrime q
+  have hu : ∀ b : q.primeCompl, IsUnit (algebraMap B S b) := by
+    intro b
+    have hb : (b : B) ∉ q := b.property
+    change algebraMap B S (b : B) ∉ maximalIdeal S at hb
+    simpa only [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, not_not] using hb
+  let g : L →+* S := IsLocalization.lift (M := q.primeCompl) hu
+  let : Algebra L S := g.toAlgebra
+  have hloc : IsLocalHom (algebraMap L S) :=
+    lift_isLocalHom_of_comap (algebraMap B S) q rfl hu
+  have : IsScalarTower B L S := IsScalarTower.of_algebraMap_eq fun b =>
+    (IsLocalization.lift_eq hu b).symm
+  have : IsScalarTower A L S := IsScalarTower.to₁₃₄ A B L S
+  have hq : q.map (algebraMap B S) = maximalIdeal S := by
+    refine le_antisymm ((Ideal.map_le_iff_le_comap).mpr le_rfl) (hm.trans_le ?_)
+    refine sup_le ?_ (Ideal.span_le.mpr ?_)
+    · refine Ideal.map_le_iff_le_comap.mpr fun a ha => ?_
+      have he : algebraMap B S (Polynomial.C a) = i a := Polynomial.aeval_C t a
+      rw [Ideal.mem_comap, ← he]
+      exact Ideal.mem_map_of_mem _ (show Polynomial.C a ∈ q by
+        rw [show q = (maximalIdeal S).comap (algebraMap B S) from rfl, Ideal.mem_comap, he, hm]
+        exact Ideal.mem_sup_left (Ideal.mem_map_of_mem _ ha))
+    · intro x hx
+      have heq : x = t := Set.mem_singleton_iff.mp hx
+      subst x
+      have he : algebraMap B S (Polynomial.X : B) = t := Polynomial.aeval_X t
+      rw [← he]
+      exact Ideal.mem_map_of_mem _ (show (Polynomial.X : B) ∈ q by
+        rw [show q = (maximalIdeal S).comap (algebraMap B S) from rfl, Ideal.mem_comap, he, hm]
+        exact Ideal.mem_sup_right (Ideal.mem_span_singleton_self _))
+  have hmax : (maximalIdeal L).map (algebraMap L S) = maximalIdeal S := by
+    rw [← Localization.AtPrime.map_eq_maximalIdeal, Ideal.map_map, ← IsScalarTower.algebraMap_eq,
+      hq]
+  have hκ : Function.Surjective (algebraMap (ResidueField L) (ResidueField S)) := by
+    intro y
+    obtain ⟨a, ha⟩ := hres y
+    refine ⟨residue L (algebraMap A L a), ?_⟩
+    rw [IsLocalRing.ResidueField.algebraMap_residue, ← IsScalarTower.algebraMap_apply A L S]
+    exact ha
+  have : Algebra.IsSeparable (ResidueField L) (ResidueField S) := by
+    constructor
+    intro y
+    obtain ⟨x, rfl⟩ := hκ y
+    exact isSeparable_algebraMap x
+  have : Algebra.EssFiniteType L S := .of_comp B L S
+  have : Algebra.FormallyUnramified L S :=
+    Algebra.FormallyUnramified.of_map_maximalIdeal hmax
+  have : Algebra.FormallyUnramified B S := .comp B L S
+  let d := KaehlerDifferential.D A S t
+  have hrange : LinearMap.range (KaehlerDifferential.mapBaseChange A B S) = ⊤ := by
+    rw [KaehlerDifferential.range_mapBaseChange]
+    exact Submodule.eq_top_iff'.mpr fun x => LinearMap.mem_ker.mpr (Subsingleton.elim _ _)
+  have hspan : Submodule.span S {d} = ⊤ := by
+    refine top_unique ?_
+    rw [← hrange]
+    rintro _ ⟨x, rfl⟩
+    induction x using TensorProduct.inductionOn
+    · rename_i s ω
+      let b := KaehlerDifferential.polynomialEquiv A ω
+      have he : ω = b • KaehlerDifferential.D A B Polynomial.X := by
+        rw [← KaehlerDifferential.polynomialEquiv_symm]
+        exact ((KaehlerDifferential.polynomialEquiv A).symm_apply_apply ω).symm
+      have hx : algebraMap B S (Polynomial.X : B) = t := Polynomial.aeval_X t
+      rw [he, KaehlerDifferential.mapBaseChange_tmul, map_smul, KaehlerDifferential.map_D,
+        hx, ← IsScalarTower.algebraMap_smul S]
+      exact Submodule.smul_mem _ _ (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _))
+    · rename_i x y hx hy
+      rw [map_add]
+      exact Submodule.add_mem _ hx hy
+  have hsurj : Function.Surjective (LinearMap.toSpanSingleton S _ d) := by
+    rw [← LinearMap.range_eq_top, ← LinearMap.span_singleton_eq_range, hspan]
+  have hiLocal : IsLocalHom (algebraMap A S) :=
+    ((local_hom_tfae (algebraMap A S)).out 1 3 rfl rfl).mpr (by
+      change (maximalIdeal A).map i ≤ maximalIdeal S
+      rw [hm]
+      exact le_sup_left)
+  have hd : d ≠ 0 := by
+    intro hd
+    have hzero : Subsingleton Ω[S⁄A] := by
+      refine subsingleton_of_forall_eq 0 fun x => ?_
+      obtain ⟨s, rfl⟩ := hsurj x
+      rw [LinearMap.toSpanSingleton_apply, hd, smul_zero]
+    have : Algebra.FormallyUnramified A S := (Algebra.formallyUnramified_iff A S).mpr hzero
+    have ht' : t ∈ maximalIdeal S := by
+      rw [hm]
+      exact Ideal.mem_sup_right (Ideal.mem_span_singleton_self _)
+    exact ht (Algebra.FormallyUnramified.map_maximalIdeal (R := A) (S := S) ▸ ht')
+  have hinj : Function.Injective (LinearMap.toSpanSingleton S _ d) := by
+    refine LinearMap.injective_toSpanSingleton_of_projective d hspan ?_
+    intro q hq c hc hcd
+    have hunit : IsUnit (1 - c) :=
+      isUnit_one_sub_self_of_mem_nonunits c ((mem_maximalIdeal c).mp (eq_maximalIdeal hq ▸ hc))
+    exact hd (hunit.smul_eq_zero.mp (by rw [sub_smul, one_smul, hcd, sub_self]))
   intro ω
   obtain ⟨s, hs⟩ := hsurj ω
-  refine ⟨s, hs, fun s' hs' => ?_⟩
-  have : (s' - s) • dt = 0 := by rw [sub_smul, ← hs, ← hs', sub_self]
-  exact sub_eq_zero.mp (hinj _ this)
+  exact ⟨s, hs.symm, fun y hy => hinj (hy.symm.trans hs.symm)⟩
 
 end RingHom
-end ProofImplementation

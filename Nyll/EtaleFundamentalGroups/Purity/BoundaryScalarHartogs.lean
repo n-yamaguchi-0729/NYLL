@@ -30,8 +30,6 @@ noncomputable section
 universe u
 
 open CategoryTheory MonoidalCategory Opposite TopologicalSpace
-open AlgebraicCurves.Foundations.Algebra.Proofs.Module_depth_quotSMulTop_succ_eq
-open Ws14Port.IsLocalRing.IsCohenMacaulayOfDim
 
 open AlgebraicCurves.Geometry.Sheaves.Proofs
   Scheme_IdealSheafData_IsInvertible_zeroSchemeIdeal_invModuleSection
@@ -43,7 +41,7 @@ across a depth-two boundary of a locally Noetherian scheme. -/
 theorem restrict_affine_bijective_of_boundary_two_le_depth
     (X : Scheme.{u}) [IsLocallyNoetherian X] (U : X.Opens)
     (hdepth : ∀ x : X, x ∉ U →
-      (2 : ℕ∞) ≤ Module.depth (X.presheaf.stalk x) (X.presheaf.stalk x))
+      (2 : ℕ∞) ≤ Module.localDepth (X.presheaf.stalk x) (X.presheaf.stalk x))
     (W : X.Opens) (hW : IsAffineOpen W) :
     Function.Bijective (X.presheaf.map (homOfLE (inf_le_left : W ⊓ U ≤ W)).op) := by
   let R : CommRingCat.{u} := Γ(X, W)
@@ -52,12 +50,12 @@ theorem restrict_affine_bijective_of_boundary_two_le_depth
   have : IsOpenImmersion j := hW.isOpenImmersion_fromSpec
   let T : (Spec R).Opens := j ⁻¹ᵁ U
   have hT : ∀ p : Spec R, p ∉ T →
-      (2 : ℕ∞) ≤ Module.depth ((Spec R).presheaf.stalk p)
+      (2 : ℕ∞) ≤ Module.localDepth ((Spec R).presheaf.stalk p)
         ((Spec R).presheaf.stalk p) := by
     intro p hp
     exact (hdepth (j p) hp).trans
-      (Module.depth_le_depth_of_ringEquiv
-        (asIso (j.stalkMap p)).commRingCatIsoToRingEquiv)
+      (Module.localDepth_self_eq_of_ringEquiv
+        (asIso (j.stalkMap p)).commRingCatIsoToRingEquiv).le
   let res : Γ(X, j ''ᵁ ⊤) ⟶ Γ(X, j ''ᵁ T) :=
     X.presheaf.map (homOfLE (j.image_mono (le_top : T ≤ ⊤))).op
   have hnat :
@@ -92,7 +90,7 @@ invertible globally on a locally Noetherian scheme. -/
 theorem isIso_structure_unit_of_locallyNoetherian_boundary_two_le_depth
     (X : Scheme.{u}) [IsLocallyNoetherian X] (U : X.Opens)
     (hdepth : ∀ x : X, x ∉ U →
-      (2 : ℕ∞) ≤ Module.depth (X.presheaf.stalk x) (X.presheaf.stalk x)) :
+      (2 : ℕ∞) ≤ Module.localDepth (X.presheaf.stalk x) (X.presheaf.stalk x)) :
     IsIso ((restrictAdjunction U.ι).unit.app (𝟙_ X.Modules)) := by
   let O : X.Modules := 𝟙_ X.Modules
   let P : X.Modules := (pushforward U.ι).obj (O.restrict U.ι)
@@ -100,21 +98,21 @@ theorem isIso_structure_unit_of_locallyNoetherian_boundary_two_le_depth
   let F : TopCat.Sheaf AddCommGrpCat.{u} X := ⟨O.presheaf, O.isSheaf⟩
   let G : TopCat.Sheaf AddCommGrpCat.{u} X := ⟨P.presheaf, P.isSheaf⟩
   let ψ : F ⟶ G := ⟨η.mapPresheaf⟩
-  have hb : Opens.IsBasis (Set.range (fun W : X.affineOpens => W.1)) := by
+  have hb : Opens.IsBasis (Set.range (fun W : X.affineOpens => W.val)) := by
     rw [Subtype.range_coe_subtype]
     exact X.isBasis_affineOpens
-  have hη (W : X.affineOpens) : Function.Bijective (η.app W.1) := by
+  have hη (W : X.affineOpens) : Function.Bijective (η.app W.val) := by
     change Function.Bijective
-      (X.presheaf.map (homOfLE (U.ι.image_preimage_le W.1)).op)
-    have heq : U.ι ''ᵁ (U.ι ⁻¹ᵁ W.1) = W.1 ⊓ U := by
+      (X.presheaf.map (homOfLE (U.ι.image_preimage_le W.val)).op)
+    have heq : U.ι ''ᵁ (U.ι ⁻¹ᵁ W.val) = W.val ⊓ U := by
       rw [U.ι.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι, inf_comm]
-    have hres (A : X.Opens) (hA : A = W.1 ⊓ U) (hAW : A ≤ W.1) :
+    have hres (A : X.Opens) (hA : A = W.val ⊓ U) (hAW : A ≤ W.val) :
         Function.Bijective (X.presheaf.map (homOfLE hAW).op) := by
       subst A
-      exact restrict_affine_bijective_of_boundary_two_le_depth X U hdepth W.1 W.2
+      exact restrict_affine_bijective_of_boundary_two_le_depth X U hdepth W.val W.property
     exact hres _ heq _
   have hψ : IsIso ψ := TopCat.Sheaf.isIso_iff_isIso_basis hb
-    (fun W => (ConcreteCategory.isIso_iff_bijective (η.app W.1)).mpr (hη W))
+    (fun W => (ConcreteCategory.isIso_iff_bijective (η.app W.val)).mpr (hη W))
   have hForget : IsIso ((TopCat.Sheaf.forget AddCommGrpCat.{u} X).map ψ) := inferInstance
   have hPresheaf : IsIso ((toPresheaf X).map η) := hForget
   exact isIso_of_reflects_iso η (toPresheaf X)
@@ -124,9 +122,9 @@ open direct image of the restricted dual across a depth-two boundary. -/
 def dualOpenDirectImageIsoOfLocallyNoetherian
     (X : Scheme.{u}) [IsLocallyNoetherian X] (U : X.Opens)
     (hdepth : ∀ x : X, x ∉ U →
-      (2 : ℕ∞) ≤ Module.depth (X.presheaf.stalk x) (X.presheaf.stalk x))
+      (2 : ℕ∞) ≤ Module.localDepth (X.presheaf.stalk x) (X.presheaf.stalk x))
     (M : X.Modules) :
-    dual M ≅ (pushforward U.ι).obj (dual (M.restrict U.ι)) := by
+    tensorDual M ≅ (pushforward U.ι).obj (tensorDual (M.restrict U.ι)) := by
   have : IsIso ((restrictAdjunction U.ι).unit.app (𝟙_ X.Modules)) :=
     isIso_structure_unit_of_locallyNoetherian_boundary_two_le_depth X U hdepth
   let e : (𝟙_ X.Modules) ≅ (pushforward U.ι).obj (𝟙_ U.toScheme.Modules) :=
@@ -139,33 +137,33 @@ def dualOpenDirectImageIsoOfLocallyNoetherian
 theorem isIso_reflexive_unit_of_locallyNoetherian_boundary_two_le_depth
     (X : Scheme.{u}) [IsLocallyNoetherian X] (U : X.Opens)
     (hdepth : ∀ x : X, x ∉ U →
-      (2 : ℕ∞) ≤ Module.depth (X.presheaf.stalk x) (X.presheaf.stalk x))
+      (2 : ℕ∞) ≤ Module.localDepth (X.presheaf.stalk x) (X.presheaf.stalk x))
     (M : X.Modules) [IsIso (ZeroSchemeCanonMC.toBidual M)] :
     IsIso ((restrictAdjunction U.ι).unit.app M) :=
   (restrictAdjunction U.ι).isIso_unit_app_of_iso
     (asIso (ZeroSchemeCanonMC.toBidual M) ≪≫
-      dualOpenDirectImageIsoOfLocallyNoetherian X U hdepth (dual M))
+      dualOpenDirectImageIsoOfLocallyNoetherian X U hdepth (tensorDual M))
 
 /-- An actual dual which is finite locally free on the given open is
 reflexive globally across its depth-two boundary. -/
 theorem isIso_toBidual_dual_of_locallyNoetherian_boundary_two_le_depth
     (X : Scheme.{u}) [IsLocallyNoetherian X] (U : X.Opens)
     (hdepth : ∀ x : X, x ∉ U →
-      (2 : ℕ∞) ≤ Module.depth (X.presheaf.stalk x) (X.presheaf.stalk x))
+      (2 : ℕ∞) ≤ Module.localDepth (X.presheaf.stalk x) (X.presheaf.stalk x))
     (M : X.Modules) (hfree : U ≤ finiteFreeLocus M) :
-    IsIso (ZeroSchemeCanonMC.toBidual (dual M)) := by
+    IsIso (ZeroSchemeCanonMC.toBidual (tensorDual M)) := by
   let F := restrictFunctor U.ι
-  let a := ZeroSchemeCanonMC.toBidual (dual M)
+  let a := ZeroSchemeCanonMC.toBidual (tensorDual M)
   let b := (MonoidalClosed.pre (ZeroSchemeCanonMC.toBidual M)).app (𝟙_ X.Modules)
   have : IsIso (F.map a) := isIso_restrict_toBidual_of_le_finiteFreeLocus
-    (dual M) U (hfree.trans (finiteFreeLocus_le_dual M))
-  have hunit : IsIso ((restrictAdjunction U.ι).unit.app (dual (dual (dual M)))) :=
+    (tensorDual M) U (hfree.trans (finiteFreeLocus_le_dual M))
+  have hunit : IsIso ((restrictAdjunction U.ι).unit.app (tensorDual (tensorDual (tensorDual M)))) :=
     (restrictAdjunction U.ι).isIso_unit_app_of_iso
-      (dualOpenDirectImageIsoOfLocallyNoetherian X U hdepth (dual (dual M)))
-  have hab : a ≫ b = 𝟙 (dual M) := toBidual_dual_comp_pre M
-  have hba : b ≫ a = 𝟙 (dual (dual (dual M))) := by
+      (dualOpenDirectImageIsoOfLocallyNoetherian X U hdepth (tensorDual (tensorDual M)))
+  have hab : a ≫ b = 𝟙 (tensorDual M) := toBidual_dual_comp_pre M
+  have hba : b ≫ a = 𝟙 (tensorDual (tensorDual (tensorDual M))) := by
     apply (hom_restrict_bijective_of_unit_isIso U.ι
-      (dual (dual (dual M))) (dual (dual (dual M)))).1
+      (tensorDual (tensorDual (tensorDual M))) (tensorDual (tensorDual (tensorDual M)))).1
     change F.map (b ≫ a) = F.map (𝟙 _)
     apply (cancel_epi (F.map a)).mp
     rw [← F.map_comp, ← Category.assoc, hab, Category.id_comp,
@@ -178,26 +176,27 @@ with boundary depth at least two. -/
 theorem isIso_toBidual_pushforward_of_locallyNoetherian_boundary_two_le_depth
     (X : Scheme.{u}) [IsLocallyNoetherian X] (U : X.Opens)
     (hdepth : ∀ x : X, x ∉ U →
-      (2 : ℕ∞) ≤ Module.depth (X.presheaf.stalk x) (X.presheaf.stalk x))
+      (2 : ℕ∞) ≤ Module.localDepth (X.presheaf.stalk x) (X.presheaf.stalk x))
     (V : U.toScheme.Modules) (hfree : finiteFreeLocus V = ⊤) :
     IsIso (ZeroSchemeCanonMC.toBidual ((pushforward U.ι).obj V)) := by
-  let F : X.Modules := (pushforward U.ι).obj (dual V)
-  let e : F.restrict U.ι ≅ dual V := asIso ((restrictAdjunction U.ι).counit.app (dual V))
-  have hdual : finiteFreeLocus (dual V) = ⊤ :=
+  let F : X.Modules := (pushforward U.ι).obj (tensorDual V)
+  let e : F.restrict U.ι ≅ tensorDual V :=
+    asIso ((restrictAdjunction U.ι).counit.app (tensorDual V))
+  have hdual : finiteFreeLocus (tensorDual V) = ⊤ :=
     top_unique (hfree ▸ finiteFreeLocus_le_dual V)
   have hFU : finiteFreeLocus (F.restrict U.ι) = ⊤ :=
     (finiteFreeLocus_eq_of_iso e).trans hdual
   have hF : U ≤ finiteFreeLocus F := le_finiteFreeLocus_of_restrict_eq_top F U hFU
-  have : IsIso (ZeroSchemeCanonMC.toBidual (dual F)) :=
+  have : IsIso (ZeroSchemeCanonMC.toBidual (tensorDual F)) :=
     isIso_toBidual_dual_of_locallyNoetherian_boundary_two_le_depth X U hdepth F hF
   have : IsIso (ZeroSchemeCanonMC.toBidual V) :=
     isIso_toBidual_of_finiteFreeLocus_eq_top V hfree
-  let eDual : dual (F.restrict U.ι) ≅ dual (dual V) :=
+  let eDual : tensorDual (F.restrict U.ι) ≅ tensorDual (tensorDual V) :=
     ((MonoidalClosed.internalHom (C := U.toScheme.Modules)).mapIso e.symm.op).app
       (𝟙_ U.toScheme.Modules)
-  let eOpen : dual (F.restrict U.ι) ≅ V :=
+  let eOpen : tensorDual (F.restrict U.ι) ≅ V :=
     eDual ≪≫ (asIso (ZeroSchemeCanonMC.toBidual V)).symm
-  let d : dual F ≅ (pushforward U.ι).obj V :=
+  let d : tensorDual F ≅ (pushforward U.ι).obj V :=
     dualOpenDirectImageIsoOfLocallyNoetherian X U hdepth F ≪≫
       (pushforward U.ι).mapIso eOpen
   exact isIso_toBidual_of_iso d
@@ -207,7 +206,7 @@ exactly one identification with the original direct image globally. -/
 theorem existsUnique_reflexive_extensionIso_of_locallyNoetherian_boundary_two_le_depth
     (X : Scheme.{u}) [IsLocallyNoetherian X] (U : X.Opens)
     (hdepth : ∀ x : X, x ∉ U →
-      (2 : ℕ∞) ≤ Module.depth (X.presheaf.stalk x) (X.presheaf.stalk x))
+      (2 : ℕ∞) ≤ Module.localDepth (X.presheaf.stalk x) (X.presheaf.stalk x))
     (M : X.Modules) [IsIso (ZeroSchemeCanonMC.toBidual M)]
     (V : U.toScheme.Modules) (eU : M.restrict U.ι ≅ V) :
     ∃! e : M ≅ (pushforward U.ι).obj V,

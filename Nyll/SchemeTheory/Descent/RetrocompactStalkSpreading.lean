@@ -120,7 +120,7 @@ theorem exists_compatible_open_extension_fromSpecStalk_of_quasiCompact
     have hyrange : y ∈ Set.range (pullback.fst O.ι q ≫ O.ι) := by
       rw [IsOpenImmersion.range_pullback_to_base_of_left,
         Scheme.Opens.range_ι, Scheme.range_fromSpecStalk]
-      exact ⟨hy ▸ yO.2, hyx⟩
+      exact ⟨hy ▸ yO.property, hyx⟩
     obtain ⟨p, hp⟩ := hyrange
     have hpO : qO p = yO := O.ι.isOpenEmbedding.injective (hp.trans hy.symm)
     apply hyO
@@ -151,9 +151,9 @@ theorem exists_compatible_open_extension_fromSpecStalk_of_quasiCompact
     by_contra hz
     have hbad : O.ι (j z) ∈ K := ⟨j z, hz, rfl⟩
     have hjι : j ≫ O.ι = (U ⊓ V).ι := X.homOfLE_ι hVO
-    have hy : O.ι (j z) = z.1 :=
+    have hy : O.ι (j z) = z.val :=
       congrArg (fun m : (U ⊓ V).toScheme ⟶ X => m z) hjι
-    have hzN : O.ι (j z) ∈ N := hy.symm ▸ z.2.2.2
+    have hzN : O.ι (j z) ∈ N := hy.symm ▸ z.property.2.2
     exact (Set.disjoint_left.mp hNK) hzN hbad
   let jE : (U ⊓ V).toScheme ⟶ (equalizer s₁ s₂).left :=
     IsOpenImmersion.lift e j hjrange

@@ -1,16 +1,10 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_exists_twoSidedPool_of_oneSided_of_iso.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroCut
 public import Nyll.SchemeTheory.Cohomology.Cech.TwoAffineOpenCover
@@ -22,346 +16,68 @@ public import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.Pullback
 
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicPullback
 /-!
-# Two-sided chart-section pools from a curve automorphism
+# Enlarging a family of sections by a curve automorphism
+
+The second family consists of the translated marked section followed by
+the translates of the original family. Base change of the automorphism
+is an isomorphism on every fibre. Its surjectivity supplies the point to
+which the component hypothesis applies.
 -/
 
 public section
 
-section ProofImplementation
+open CategoryTheory CategoryTheory.Limits AlgebraicGeometry NeronModelInfra
+open AlgebraicGeometry.SmoothProperCurve TensorProduct
 
-namespace JacobianVarieties.Picard.Proofs.TwoSidedPool
+namespace AlgebraicGeometry.RelPicard
 
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.NeronModelInfra
-open _root_.GoodReductionJacobian
-
-open AlgebraicGeometry.RelPicard AlgebraicGeometry.SmoothProperCurve TensorProduct
-
-noncomputable section
-
-namespace E9PMerge
-
-variable {R : Type} [CommRing R] {C : Scheme.{0}} {c : C ⟶ Spec (CommRingCat.of R)} {U : C.Opens}
-  {ε ε' : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c} {σ : C ≅ C} (hσ : σ.hom ≫ c = c)
-  (hσε : ε.1 ≫ σ.hom = ε'.1) (hσU : σ.hom ⁻¹ᵁ U = U)
-  (hε'U : Set.range ε'.1.base ⊆ (U : Set C)) (f : R)
-
-local notation "L" => Localization.Away f
-local notation "XL" => pullback (c) (specMap R (Localization.Away f))
-local notation "bcL" => baseChange R (c) (Localization.Away f)
-
-private abbrev wL : XL ⟶ XL := curveChange σ.hom hσ (specMap R (Localization.Away f))
-
-@[reassoc] private theorem wL_fst : wL hσ f ≫ pullback.fst _ _ = pullback.fst _ _ ≫ σ.hom := by
-  unfold wL curveChange; rw [pullback.lift_fst]
-
-@[reassoc] private theorem wL_snd : wL hσ f ≫ bcL = bcL := curveChange_snd _ _ _
-
-include hσ in
-private theorem hσinv : σ.inv ≫ c = c := by rw [Iso.inv_comp_eq, hσ]
-
-private abbrev wLinv : XL ⟶ XL := curveChange σ.inv (hσinv hσ) (specMap R (Localization.Away f))
-
-@[reassoc] private theorem wLinv_fst : wLinv hσ f ≫ pullback.fst _ _ = pullback.fst _ _ ≫ σ.inv
-  := by
-  unfold wLinv curveChange; rw [pullback.lift_fst]
-
-@[reassoc] private theorem wLinv_snd : wLinv hσ f ≫ bcL = bcL := curveChange_snd _ _ _
-
-@[reassoc] private theorem wL_wLinv : wL hσ f ≫ wLinv hσ f = 𝟙 _ := by
-  apply pullback.hom_ext
-  · rw [Category.assoc, wLinv_fst, wL_fst_assoc, Iso.hom_inv_id, Category.comp_id, Category.id_comp]
-  · rw [Category.assoc, wLinv_snd, wL_snd, Category.id_comp]
-
-@[reassoc] private theorem wLinv_wL : wLinv hσ f ≫ wL hσ f = 𝟙 _ := by
-  apply pullback.hom_ext
-  · rw [Category.assoc, wL_fst, wLinv_fst_assoc, Iso.inv_hom_id, Category.comp_id, Category.id_comp]
-  · rw [Category.assoc, wL_snd, wLinv_snd, Category.id_comp]
-
-private theorem wLinv_base_wL_base (x : ↥XL) : (wLinv hσ f).base ((wL hσ f).base x) = x := by
-  rw [← Scheme.Hom.comp_apply, wL_wLinv]; rfl
-
-private theorem wL_base_injective : Function.Injective (wL hσ f).base :=
-  Function.LeftInverse.injective (wLinv_base_wL_base hσ f)
-
-include hσε in
-private theorem εinf_wL : (sectionBaseChange (Localization.Away f) ε).1 ≫ wL hσ f =
-    (sectionBaseChange (Localization.Away f) ε').1 := by
-  apply pullback.hom_ext
-  · rw [Category.assoc, wL_fst, ← Category.assoc, sectionBaseChange_coe_fst,
-      sectionBaseChange_coe_fst, Category.assoc,
-      hσε]
-  · rw [Category.assoc, wL_snd]
-    exact ((sectionBaseChange (Localization.Away f) ε).2).trans ((sectionBaseChange
-      (Localization.Away f) ε').2).symm
-
-include hσε in
-private theorem range_εzero_eq : Set.range (sectionBaseChange (Localization.Away f) ε').1.base =
-    (wL hσ f).base '' Set.range (sectionBaseChange (Localization.Away f) ε).1.base := by
-  rw [← Set.range_comp, ← εinf_wL hσ hσε f]; rfl
-
-include hσU in
-private theorem w_base_mem_smoothLocus {x : ↥C} (hx : x ∈ (U : Set ↥C)) :
-    σ.hom.base x ∈ (U : Set ↥C) := by
-  have h : x ∈ σ.hom ⁻¹ᵁ U := by rw [hσU]; exact hx
-  exact h
-
-include hσU in
-private theorem wL_base_mem_preimage_smoothLocus {x : ↥XL}
-    (hx : x ∈ ((pullback.fst (c) (specMap R (Localization.Away f)) ⁻¹ᵁ U : (XL).Opens) : Set ↥XL)) :
-    (wL hσ f).base x ∈ ((pullback.fst (c) (specMap R (Localization.Away f)) ⁻¹ᵁ U : (XL).Opens) :
-      Set ↥XL) := by
-  change (pullback.fst (c) (specMap R (Localization.Away f))).base ((wL hσ f).base x) ∈ (U : Set ↥C)
-  rw [← Scheme.Hom.comp_apply, wL_fst, Scheme.Hom.comp_apply]
-  exact w_base_mem_smoothLocus hσU hx
-
-private theorem isClosedImmersion_εzero [IsSeparated c] :
-    IsClosedImmersion (sectionBaseChange (Localization.Away f) ε').1 := by
-  have : IsClosedImmersion ((sectionBaseChange (Localization.Away f) ε').1 ≫ bcL) := by
-    rw [(sectionBaseChange (Localization.Away f) ε').2]; infer_instance
-  exact .of_comp _ (bcL)
-
-include hε'U in
-private theorem range_εzero_subset : Set.range (sectionBaseChange (Localization.Away f) ε').1.base ⊆
-    ((pullback.fst (c) (specMap R (Localization.Away f)) ⁻¹ᵁ U : (XL).Opens) : Set ↥XL) := by
-  rintro _ ⟨t, rfl⟩
-  change (pullback.fst (c) (specMap R (Localization.Away f))).base ((sectionBaseChange
-    (Localization.Away f) ε').1.base t) ∈ (U : Set ↥C)
-  rw [← Scheme.Hom.comp_apply, sectionBaseChange_coe_fst, Scheme.Hom.comp_apply]
-  exact hε'U ⟨_, rfl⟩
-
-private theorem eq_sectionFibrePoint_of_mem {k : Type} [Field k]
-    (s : Spec (CommRingCat.of k) ⟶ Spec (CommRingCat.of (Localization.Away f)))
-    (γ : SchemeHomOver (𝟙 (Spec (CommRingCat.of (Localization.Away f)))) (bcL)) (y : ↥(pullback
-      (bcL) s))
-    (hy : (pullback.fst (bcL) s).base y ∈ Set.range γ.1.base) :
-    y = (sectionFibrePoint γ s).1.base (IsLocalRing.closedPoint k) := by
-  have hrange := Scheme.Pullback.range_map (𝟙 (Spec (CommRingCat.of (Localization.Away f)))) s
-    (bcL) s γ.1 (𝟙 _) (𝟙 _)
-    (by rw [γ.2, Category.comp_id]) (by rw [Category.comp_id, Category.id_comp])
-  have hy' : y ∈ Set.range (pullback.map (𝟙 (Spec (CommRingCat.of (Localization.Away f)))) s (bcL)
-    s γ.1 (𝟙 _) (𝟙 _)
-      (by rw [γ.2, Category.comp_id]) (by rw [Category.comp_id, Category.id_comp])).base := by
-    rw [hrange]
-    exact ⟨hy, ⟨(pullback.snd (bcL) s).base y, rfl⟩⟩
-  obtain ⟨t, rfl⟩ := hy'
-  have ht : t = (pullback.lift s (𝟙 _) ((Category.comp_id s).trans (Category.id_comp s).symm)).base
-    (IsLocalRing.closedPoint k) := by
-    have hid : pullback.snd (𝟙 (Spec (CommRingCat.of (Localization.Away f)))) s ≫ pullback.lift s
-      (𝟙 _) ((Category.comp_id s).trans (Category.id_comp s).symm) = 𝟙 _ := by
-      apply pullback.hom_ext
-      · rw [Category.assoc, pullback.lift_fst, Category.id_comp, ← pullback.condition,
-          Category.comp_id]
-      · rw [Category.assoc, pullback.lift_snd, Category.id_comp, Category.comp_id]
-    have h1 : t = (pullback.lift s (𝟙 _) ((Category.comp_id s).trans (Category.id_comp
-      s).symm)).base ((pullback.snd (𝟙 (Spec (CommRingCat.of (Localization.Away f)))) s).base t)
-      := by
-      rw [← Scheme.Hom.comp_apply, hid]; rfl
-    rw [h1, Subsingleton.elim ((pullback.snd (𝟙 _) s).base t) (IsLocalRing.closedPoint k)]
-  have hm : pullback.lift s (𝟙 _) ((Category.comp_id s).trans (Category.id_comp s).symm) ≫
-    pullback.map (𝟙 (Spec (CommRingCat.of (Localization.Away f)))) s (bcL) s γ.1
-      (𝟙 _) (𝟙 _) (by rw [γ.2, Category.comp_id]) (by rw [Category.comp_id, Category.id_comp]) =
-        (sectionFibrePoint γ s).1 := by
+private theorem fibreOfSection {R k : Type} [CommRing R] [Field k] {C : Scheme.{0}}
+    {p : C ⟶ Spec (.of R)} (a : SchemeHomOver (𝟙 _) p) (s : Spec (.of k) ⟶ Spec (.of R))
+    (y : ↥(pullback p s : Scheme.{0})) (h : (pullback.fst p s).base y ∈ Set.range a.val.base) :
+    y = (sectionFibrePoint a s).val.base (IsLocalRing.closedPoint k) := by
+  let j := curveChange a.val a.property s
+  have inside : y ∈ Set.range j.base := by
+    unfold j curveChange
+    rw [Scheme.Pullback.range_map]
+    exact ⟨h, ⟨(pullback.snd p s).base y, rfl⟩⟩
+  obtain ⟨t, rfl⟩ := inside
+  let q := pullback.snd (𝟙 (Spec (.of R))) s
+  have eq : j = q ≫ (sectionFibrePoint a s).val := by
     apply pullback.hom_ext
-    · rw [Category.assoc, pullback.lift_fst, pullback.lift_fst_assoc]
-      exact (pullback.lift_fst _ _ _).symm
-    · rw [Category.assoc, pullback.lift_snd, pullback.lift_snd_assoc, Category.id_comp]
-      exact (sectionFibrePoint γ s).2.symm
-  rw [ht]
-  exact congrArg
-    (fun q : Spec (CommRingCat.of k) ⟶ pullback (bcL) s =>
-      q.base (show ↥(Spec (CommRingCat.of k)) from IsLocalRing.closedPoint k)) hm
+    · rw [Category.assoc, show (sectionFibrePoint a s).val ≫ pullback.fst p s = s ≫ a.val from
+        pullback.lift_fst _ _ _, ← Category.assoc, curveChange_to_curve]
+      have base : pullback.fst (𝟙 (Spec (.of R))) s = q ≫ s :=
+        (Category.comp_id _).symm.trans pullback.condition
+      rw [base]
+    · rw [Category.assoc, (sectionFibrePoint a s).property, Category.comp_id, curveChange_snd]
+  rw [eq, Scheme.Hom.comp_apply, Subsingleton.elim (q.base t) (IsLocalRing.closedPoint k)]
 
-private abbrev wLs {k : Type} [Field k]
-    (s : Spec (CommRingCat.of k) ⟶ Spec (CommRingCat.of (Localization.Away f))) :
-    pullback (bcL) s ⟶ pullback (bcL) s :=
-  pullback.map (bcL) s (bcL) s (wL hσ f) (𝟙 _) (𝟙 _)
-    ((Category.comp_id _).trans (curveChange_snd _ _ _).symm) ((Category.comp_id _).trans
-      (Category.id_comp _).symm)
+private theorem addDisjoint {X : Type} {m : ℕ} (V : Fin (m + 1) → Set X)
+    (first : ∀ i : Fin m, Disjoint (V i.succ) (V 0))
+    (rest : Pairwise fun i j : Fin m => Disjoint (V i.succ) (V j.succ)) :
+    Pairwise fun i j => Disjoint (V i) (V j) :=
+  pairwise_fin_succ_iff.mpr ⟨first, fun i => (first i).symm, rest⟩
 
-private theorem wLs_fst {k : Type} [Field k]
-    (s : Spec (CommRingCat.of k) ⟶ Spec (CommRingCat.of (Localization.Away f))) :
-    wLs hσ f s ≫ pullback.fst _ _ = pullback.fst _ _ ≫ wL hσ f := pullback.lift_fst _ _ _
-
-private abbrev wLsInv {k : Type} [Field k]
-    (s : Spec (CommRingCat.of k) ⟶ Spec (CommRingCat.of (Localization.Away f))) :
-    pullback (bcL) s ⟶ pullback (bcL) s :=
-  pullback.map (bcL) s (bcL) s (wLinv hσ f) (𝟙 _) (𝟙 _)
-    ((Category.comp_id _).trans (curveChange_snd _ _ _).symm) ((Category.comp_id _).trans
-      (Category.id_comp _).symm)
-
-private theorem wLsInv_fst {k : Type} [Field k]
-    (s : Spec (CommRingCat.of k) ⟶ Spec (CommRingCat.of (Localization.Away f))) :
-    wLsInv hσ f s ≫ pullback.fst _ _ = pullback.fst _ _ ≫ wLinv hσ f := pullback.lift_fst _ _ _
-
-private theorem wLsInv_wLs {k : Type} [Field k]
-    (s : Spec (CommRingCat.of k) ⟶ Spec (CommRingCat.of (Localization.Away f))) :
-    wLsInv hσ f s ≫ wLs hσ f s = 𝟙 _ := by
-  apply pullback.hom_ext
-  · rw [Category.assoc, wLs_fst, ← Category.assoc, wLsInv_fst, Category.assoc, wLinv_wL,
-      Category.comp_id, Category.id_comp]
-  · unfold wLs wLsInv
-    rw [Category.assoc, pullback.lift_snd, ← Category.assoc, pullback.lift_snd, Category.comp_id,
-      Category.comp_id,
-      Category.id_comp]
-
-private theorem wLs_base_wLsInv_base {k : Type} [Field k]
-    (s : Spec (CommRingCat.of k) ⟶ Spec (CommRingCat.of (Localization.Away f)))
-    (y : ↥(pullback (bcL) s)) : (wLs hσ f s).base ((wLsInv hσ f s).base y) = y := by
-  rw [← Scheme.Hom.comp_apply, wLsInv_wLs]; rfl
-
-end E9PMerge
-
-namespace E9PMerge
-
-variable {R : Type} [CommRing R] {C : Scheme.{0}} {c : C ⟶ Spec (CommRingCat.of R)} {U : C.Opens}
-  {ε ε' : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c} {σ : C ≅ C} (hσ : σ.hom ≫ c = c)
-  (hσε : ε.1 ≫ σ.hom = ε'.1) (hσU : σ.hom ⁻¹ᵁ U = U)
-  (hε'U : Set.range ε'.1.base ⊆ (U : Set C)) (f : R)
-
-private scoped instance isIso_wL : IsIso (wL hσ f) := ⟨⟨wLinv hσ f, wL_wLinv hσ f, wLinv_wL hσ f⟩⟩
-
-private theorem range_comp_wL {Y : Scheme.{0}}
-    (g : Y ⟶ pullback (c) (specMap R (Localization.Away f))) :
-    Set.range (g ≫ wL hσ f).base = (wL hσ f).base '' Set.range g.base := by
-  rw [← Set.range_comp]; rfl
-
-private theorem wLsInv_fst_base {k : Type} [Field k]
-    (s : Spec (CommRingCat.of k) ⟶ Spec (CommRingCat.of (Localization.Away f)))
-    (y : ↥(pullback (baseChange R (c) (Localization.Away f)) s)) :
-    (pullback.fst (baseChange R (c) (Localization.Away f)) s).base ((wLsInv hσ f s).base y) =
-      (wLinv hσ f).base ((pullback.fst (baseChange R (c) (Localization.Away f)) s).base y) := by
-  rw [← Scheme.Hom.comp_apply, wLsInv_fst, Scheme.Hom.comp_apply]
-
-section Far
-
-variable {M : ℕ} (B : Fin M → Type) [∀ i, CommRing (B i)] [∀ i, Algebra (Localization.Away f) (B i)]
-
-private def farB : Fin (M + 1) → Type := Fin.cases (Localization.Away f) B
-
-private scoped instance farCommRing : ∀ i, CommRing (farB f B i) :=
-  Fin.cases (inferInstanceAs (CommRing (Localization.Away f))) (fun j => inferInstanceAs (CommRing
-    (B j)))
-
-private scoped instance farAlgebra : ∀ i, Algebra (Localization.Away f) (farB f B i) :=
-  Fin.cases (inferInstanceAs (Algebra (Localization.Away f) (Localization.Away f)))
-    (fun j => inferInstanceAs (Algebra (Localization.Away f) (B j)))
-
-private theorem farFinite [∀ i, Module.Finite (Localization.Away f) (B i)] :
-    ∀ i, Module.Finite (Localization.Away f) (farB f B i) :=
-  Fin.cases (inferInstanceAs (Module.Finite (Localization.Away f) (Localization.Away f)))
-    (fun j => inferInstanceAs (Module.Finite (Localization.Away f) (B j)))
-
-private theorem farEtale [∀ i, Algebra.Etale (Localization.Away f) (B i)] :
-    ∀ i, Algebra.Etale (Localization.Away f) (farB f B i) :=
-  Fin.cases (inferInstanceAs (Algebra.Etale (Localization.Away f) (Localization.Away f)))
-    (fun j => inferInstanceAs (Algebra.Etale (Localization.Away f) (B j)))
-
-private def farDeg (deg : Fin M → ℕ) : Fin (M + 1) → ℕ := Fin.cases 1 deg
-
-private def farφ (R' : Type) [CommRing R'] [Algebra (Localization.Away f) R'] (deg : Fin M → ℕ)
-    (φ : ∀ i, TensorProduct (Localization.Away f) R' (B i) ≃ₐ[R'] (Fin (deg i) → R')) :
-    ∀ i, TensorProduct (Localization.Away f) R' (farB f B i) ≃ₐ[R'] (Fin (farDeg deg i) → R') :=
-  Fin.cases ((Algebra.TensorProduct.rid (Localization.Away f) R' R').trans (AlgEquiv.funUnique R'
-    (Fin 1) R').symm)
-    (fun j => φ j)
-
-private def farZ (ε' : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c)
-    (z : ∀ i, Spec (CommRingCat.of (B i)) ⟶ pullback (c) (specMap R (Localization.Away f))) :
-    ∀ i, Spec (CommRingCat.of (farB f B i)) ⟶ pullback (c) (specMap R (Localization.Away f)) :=
-  Fin.cases (sectionBaseChange (Localization.Away f) ε').1 (fun j => z j ≫ wL hσ f)
-
-omit [∀ i, Algebra (Localization.Away f) (B i)] in
-private theorem farZ_isClosedImmersion [IsSeparated c]
-    (z : ∀ i, Spec (CommRingCat.of (B i)) ⟶ pullback (c) (specMap R (Localization.Away f)))
-    [∀ i, IsClosedImmersion (z i)] : ∀ i, IsClosedImmersion (farZ hσ f B ε' z i) :=
-  Fin.cases (isClosedImmersion_εzero f) (fun j => inferInstanceAs (IsClosedImmersion (z j ≫ wL hσ
-    f)))
-
-omit [∀ i, CommRing (B i)] [∀ i, Algebra (Localization.Away f) (B i)] in
-@[scoped simp] private theorem farB_zero : farB f B 0 = Localization.Away f := rfl
-omit [∀ i, CommRing (B i)] [∀ i, Algebra (Localization.Away f) (B i)] in
-@[scoped simp] private theorem farB_succ (j : Fin M) : farB f B j.succ = B j := rfl
-@[scoped simp] private theorem farDeg_zero (deg : Fin M → ℕ) : farDeg deg 0 = 1 := rfl
-@[scoped simp] private theorem farDeg_succ (deg : Fin M → ℕ) (j : Fin M) :
-    farDeg deg j.succ = deg j := rfl
-omit [∀ i, Algebra (Localization.Away f) (B i)] in
-@[scoped simp] private theorem farZ_zero
-    (z : ∀ i, Spec (CommRingCat.of (B i)) ⟶ pullback (c) (specMap R (Localization.Away f))) :
-    farZ hσ f B ε' z 0 = (sectionBaseChange (Localization.Away f) ε').1 := rfl
-omit [∀ i, Algebra (Localization.Away f) (B i)] in
-@[scoped simp] private theorem farZ_succ
-    (z : ∀ i, Spec (CommRingCat.of (B i)) ⟶ pullback (c) (specMap R (Localization.Away f)))
-    (j : Fin M) : farZ hσ f B ε' z j.succ = z j ≫ wL hσ f := rfl
-
-end Far
-
-end E9PMerge
-
-attribute [local instance] E9PMerge.isIso_wL
-attribute [local instance] E9PMerge.farCommRing
-attribute [local instance] E9PMerge.farAlgebra
-attribute [local simp] E9PMerge.farB_zero
-attribute [local simp] E9PMerge.farB_succ
-attribute [local simp] E9PMerge.farDeg_zero
-attribute [local simp] E9PMerge.farDeg_succ
-attribute [local simp] E9PMerge.farZ_zero
-attribute [local simp] E9PMerge.farZ_succ
-
-
-open E9PMerge in
-/-- Extend a one-sided pool by its image under the curve automorphism and the second section. -/
-theorem _root_.AlgebraicGeometry.RelPicard.exists_twoSidedPool_of_oneSided_of_iso
+theorem exists_twoSidedPool_of_oneSided_of_iso
     (R : Type) [CommRing R] {C : Scheme.{0}} (c : C ⟶ Spec (CommRingCat.of R)) (U : C.Opens)
     (ε ε' : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c)
     (σ : C ≅ C) (hσ : σ.hom ≫ c = c)
-    (hσε : ε.1 ≫ σ.hom = ε'.1) (hσU : σ.hom ⁻¹ᵁ U = U)
-    [IsSeparated c] (hε'U : Set.range ε'.1.base ⊆ (U : Set C))
+    (hσε : ε.val ≫ σ.hom = ε'.val) (hσU : σ.hom ⁻¹ᵁ U = U)
+    [IsSeparated c] (hε'U : Set.range ε'.val.base ⊆ (U : Set C))
     (A₀ B₀ n₀ : ℕ) (f : R)
     (hfar : ∀ (k : Type) [Field k] [IsAlgClosed k] (s : Spec (CommRingCat.of k) ⟶ Spec
       (CommRingCat.of (Localization.Away f))),
       ¬ Smooth (pullback.snd (baseChange R c (Localization.Away f)) s) →
-      (∀ y : ↥(pullback (baseChange R c (Localization.Away f)) s),
-        y ∈ connectedComponentIn
-            (((pullback.fst (baseChange R c (Localization.Away f)) s ≫ pullback.fst c (specMap R
-              (Localization.Away f))) ⁻¹ᵁ U :
-                (pullback (baseChange R c (Localization.Away f)) s).Opens) : Set ↥(pullback
-                  (baseChange R c (Localization.Away f)) s))
-            (((sectionFibrePoint (sectionBaseChange (Localization.Away f) ε) s).1).base
-              (IsLocalRing.closedPoint k)) →
-        (pullback.map (baseChange R c (Localization.Away f)) s (baseChange R c (Localization.Away
-          f)) s
-            (curveChange σ.hom hσ (specMap R (Localization.Away f))) (𝟙 _) (𝟙 _)
-            ((Category.comp_id _).trans (curveChange_snd _ _ _).symm)
-            ((Category.comp_id _).trans (Category.id_comp _).symm)).base y ∈
-          (((pullback.fst (baseChange R c (Localization.Away f)) s ≫ pullback.fst c (specMap R
-            (Localization.Away f))) ⁻¹ᵁ U :
-                (pullback (baseChange R c (Localization.Away f)) s).Opens) : Set ↥(pullback
-                  (baseChange R c (Localization.Away f)) s)) \
-          connectedComponentIn
-            (((pullback.fst (baseChange R c (Localization.Away f)) s ≫ pullback.fst c (specMap R
-              (Localization.Away f))) ⁻¹ᵁ U :
-                (pullback (baseChange R c (Localization.Away f)) s).Opens) : Set ↥(pullback
-                  (baseChange R c (Localization.Away f)) s))
-            (((sectionFibrePoint (sectionBaseChange (Localization.Away f) ε) s).1).base
-              (IsLocalRing.closedPoint k))) ∧
-      ((sectionFibrePoint (sectionBaseChange (Localization.Away f) ε') s).1).base
-        (IsLocalRing.closedPoint k) ∈
-          (((pullback.fst (baseChange R c (Localization.Away f)) s ≫ pullback.fst c (specMap R
-            (Localization.Away f))) ⁻¹ᵁ U :
-                (pullback (baseChange R c (Localization.Away f)) s).Opens) : Set ↥(pullback
-                  (baseChange R c (Localization.Away f)) s)) \
-          connectedComponentIn
-            (((pullback.fst (baseChange R c (Localization.Away f)) s ≫ pullback.fst c (specMap R
-              (Localization.Away f))) ⁻¹ᵁ U :
-                (pullback (baseChange R c (Localization.Away f)) s).Opens) : Set ↥(pullback
-                  (baseChange R c (Localization.Away f)) s))
-            (((sectionFibrePoint (sectionBaseChange (Localization.Away f) ε) s).1).base
-              (IsLocalRing.closedPoint k)))
+      let t := specMap R (Localization.Away f)
+      let V : Set ↥(pullback (pullback.snd c t) s) :=
+        (pullback.fst (pullback.snd c t) s ≫ pullback.fst c t) ⁻¹ᵁ U
+      let D := connectedComponentIn V
+        ((sectionFibrePoint (sectionBaseChange (Localization.Away f) ε) s).val.base
+          (IsLocalRing.closedPoint k))
+      let w := curveChange σ.hom hσ t
+      (∀ y ∈ D, (curveChange w (curveChange_snd σ.hom hσ t) s).base y ∈ V \ D) ∧
+        (sectionFibrePoint (sectionBaseChange (Localization.Away f) ε') s).val.base
+          (IsLocalRing.closedPoint k) ∈ V \ D)
     (b M : ℕ) (hM : A₀ * b ^ n₀ + B₀ < M)
     (R' : Type) [CommRing R'] [Algebra R R'] [Algebra (Localization.Away f) R'] [IsScalarTower R
       (Localization.Away f) R']
@@ -389,12 +105,12 @@ theorem _root_.AlgebraicGeometry.RelPicard.exists_twoSidedPool_of_oneSided_of_is
             (Localization.Away f))) ⁻¹ᵁ U :
               (pullback (baseChange R c (Localization.Away f)) s).Opens) : Set ↥(pullback
                 (baseChange R c (Localization.Away f)) s))
-          (((sectionFibrePoint (sectionBaseChange (Localization.Away f) ε) s).1).base
+          (((sectionFibrePoint (sectionBaseChange (Localization.Away f) ε) s).val).base
             (IsLocalRing.closedPoint k)))
     (hzinf : ∀ i, Disjoint (Set.range (z i).base) (Set.range (sectionBaseChange (Localization.Away
-      f) ε).1.base))
+      f) ε).val.base))
     (hzzero : ∀ i, Disjoint (Set.range (z i).base) (Set.range (sectionBaseChange (Localization.Away
-      f) ε').1.base))
+      f) ε').val.base))
     (hzw : ∀ i j, Disjoint (Set.range (z i).base)
       (Set.range (z j ≫ curveChange σ.hom hσ (specMap R (Localization.Away f))).base)) :
     ∃ (b M M' : ℕ)
@@ -433,7 +149,7 @@ theorem _root_.AlgebraicGeometry.RelPicard.exists_twoSidedPool_of_oneSided_of_is
               (Localization.Away f))) ⁻¹ᵁ U :
                 (pullback (baseChange R c (Localization.Away f)) s).Opens) : Set ↥(pullback
                   (baseChange R c (Localization.Away f)) s))
-            (((sectionFibrePoint (sectionBaseChange (Localization.Away f) ε) s).1).base
+            (((sectionFibrePoint (sectionBaseChange (Localization.Away f) ε) s).val).base
               (IsLocalRing.closedPoint k))) ∧
       (∃ j, deg' j ≤ 1) ∧
       (∀ i, z' i ≫ baseChange R c (Localization.Away f) = specMap (Localization.Away f) (B' i)) ∧
@@ -456,88 +172,89 @@ theorem _root_.AlgebraicGeometry.RelPicard.exists_twoSidedPool_of_oneSided_of_is
               (Localization.Away f))) ⁻¹ᵁ U :
                 (pullback (baseChange R c (Localization.Away f)) s).Opens) : Set ↥(pullback
                   (baseChange R c (Localization.Away f)) s))
-            (((sectionFibrePoint (sectionBaseChange (Localization.Away f) ε) s).1).base
+            (((sectionFibrePoint (sectionBaseChange (Localization.Away f) ε) s).val).base
               (IsLocalRing.closedPoint k))) := by
-  have hM0 : 0 < M := lt_of_le_of_lt (Nat.zero_le _) hM
-  have h1b : 1 ≤ b := (hdeg ⟨0, hM0⟩).trans (hdegb ⟨0, hM0⟩)
-  refine ⟨b, M, M + 1, hM, Nat.lt_succ_of_lt hM, R', inferInstance, inferInstance, inferInstance,
-    inferInstance,
-    inferInstance, inferInstance, inferInstance, B, inferInstance, inferInstance, inferInstance,
-      inferInstance,
-    deg, hdeg, hdegb, φ, z, inferInstance, farB f B, inferInstance, inferInstance, farFinite f B,
-      farEtale f B, farDeg deg,
-    Fin.cases le_rfl hdeg, Fin.cases h1b hdegb, farφ f B R' deg φ, farZ hσ f B ε' z,
-      farZ_isClosedImmersion hσ f B z,
-    hz₁, hz₂, hz₃, hz₄, ⟨0, le_rfl⟩, ?_, ?_, ?_, ?_, ?_⟩
-  · refine Fin.cases ?_ (fun j => ?_)
-    · change (sectionBaseChange (Localization.Away f) ε').1 ≫ _ = Spec.map (CommRingCat.ofHom
-        (RingHom.id _))
-      rw [(sectionBaseChange (Localization.Away f) ε').2, CommRingCat.ofHom_id, Spec.map_id]
-    · change (z j ≫ wL hσ f) ≫ _ = _
-      rw [Category.assoc, wL_snd]
-      exact hz₁ j
-  · refine Fin.cases (range_εzero_subset hε'U f) (fun j => ?_)
-    change Set.range (z j ≫ wL hσ f).base ⊆ _
-    rw [range_comp_wL]
-    rintro _ ⟨x, hx, rfl⟩
-    exact wL_base_mem_preimage_smoothLocus hσ hσU f (hz₂ j hx)
-  · intro i j hij
-    induction i using Fin.cases with
-    | zero =>
-      induction j using Fin.cases with
-      | zero => exact (hij rfl).elim
-      | succ j =>
-        change Disjoint (Set.range (sectionBaseChange (Localization.Away f) ε').1.base) (Set.range
-          (z j ≫ wL hσ f).base)
-        rw [range_εzero_eq hσ hσε f, range_comp_wL]
-        exact (Set.disjoint_image_iff (wL_base_injective hσ f)).2 (hzinf j).symm
-    | succ i =>
-      induction j using Fin.cases with
-      | zero =>
-        change Disjoint (Set.range (z i ≫ wL hσ f).base) (Set.range (sectionBaseChange
-          (Localization.Away f) ε').1.base)
-        rw [range_εzero_eq hσ hσε f, range_comp_wL]
-        exact (Set.disjoint_image_iff (wL_base_injective hσ f)).2 (hzinf i)
-      | succ j =>
-        change Disjoint (Set.range (z i ≫ wL hσ f).base) (Set.range (z j ≫ wL hσ f).base)
-        rw [range_comp_wL, range_comp_wL]
-        exact (Set.disjoint_image_iff (wL_base_injective hσ f)).2 (hz₃ fun h => hij (congrArg
-          Fin.succ h))
-  · intro i j
-    induction j using Fin.cases with
-    | zero => exact hzzero i
-    | succ j => exact hzw i j
-  · intro k _ _ s i hns
+  let A := Localization.Away f
+  let t := specMap R A
+  let p := baseChange R c A
+  let w := curveChange σ.hom hσ t
+  have : IsIso w := by unfold w curveChange; infer_instance
+  have over : w ≫ p = p := curveChange_snd _ _ _
+  let a := sectionBaseChange A ε
+  let d := sectionBaseChange A ε'
+  have moved : a.val ≫ w = d.val :=
+    rigSection_curveChange (ε := ε') (ε' := ε) σ.hom hσ hσε t
+  have : IsClosedImmersion d.val := by
+    have : IsClosedImmersion (d.val ≫ p) := by rw [d.property]; infer_instance
+    exact IsClosedImmersion.of_comp d.val p
+  let rings : Fin (M + 1) → Type := Fin.cases A B
+  let cr : ∀ i, CommRing (rings i) := Fin.cases (inferInstance : (CommRing A))
+    (fun i => (inferInstance : (CommRing (B i))))
+  let alg : ∀ i, Algebra A (rings i) := Fin.cases (inferInstance : (Algebra A A))
+    (fun i => (inferInstance : (Algebra A (B i))))
+  let degrees : Fin (M + 1) → ℕ := Fin.cases 1 deg
+  let sections : ∀ i, Spec (.of (rings i)) ⟶ pullback c t :=
+    Fin.cases d.val (fun i => z i ≫ w)
+  have bound : 1 ≤ b := by
+    let i : Fin M := ⟨0, (Nat.zero_le _).trans_lt hM⟩
+    exact (hdeg i).trans (hdegb i)
+  have image {Y : Scheme.{0}} (g : Y ⟶ pullback c t) :
+      Set.range (g ≫ w).base = w.base '' Set.range g.base := Set.range_comp w.base g.base
+  have injective : Function.Injective w.base := (Scheme.homeoOfIso (asIso w)).injective
+  refine ⟨b, M, M + 1, hM, Nat.lt_succ_of_lt hM, R', inferInstance, inferInstance,
+    inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
+    B, inferInstance, inferInstance, inferInstance, inferInstance, deg, hdeg, hdegb,
+    φ, z, inferInstance, rings, cr, alg, ?_, ?_, degrees, Fin.cases le_rfl hdeg,
+    Fin.cases bound hdegb, ?_, sections, ?_, hz₁, hz₂, hz₃, hz₄, ⟨0, le_rfl⟩,
+    ?_, ?_, ?_, ?_, ?_⟩
+  · exact Fin.cases (inferInstance : (Module.Finite A A))
+      (fun i => (inferInstance : (Module.Finite A (B i))))
+  · exact Fin.cases (inferInstance : (Algebra.Etale A A))
+      (fun i => (inferInstance : (Algebra.Etale A (B i))))
+  · exact Fin.cases ((Algebra.TensorProduct.rid A R' R').trans
+      (AlgEquiv.funUnique R' (Fin 1) R').symm) φ
+  · exact Fin.cases (inferInstance : (IsClosedImmersion d.val))
+      (fun i => (inferInstance : (IsClosedImmersion (z i ≫ w))))
+  · refine Fin.cases ?_ (fun i => ?_)
+    · change d.val ≫ p = Spec.map (CommRingCat.ofHom (RingHom.id A))
+      rw [d.property, CommRingCat.ofHom_id, Spec.map_id]
+    · exact (Category.assoc (z i) w p).trans ((congrArg (z i ≫ ·) over).trans (hz₁ i))
+  · refine Fin.cases ?_ (fun i => ?_)
+    · refine Set.range_subset_iff.mpr fun x => ?_
+      change (d.val ≫ pullback.fst c t).base x ∈ U
+      rw [sectionBaseChange_coe_fst]
+      exact hε'U ⟨t.base x, rfl⟩
+    · refine Set.range_subset_iff.mpr fun x => ?_
+      change ((z i ≫ w) ≫ pullback.fst c t).base x ∈ U
+      rw [Category.assoc, curveChange_to_curve, ← Category.assoc]
+      change (z i ≫ pullback.fst c t).base x ∈ σ.hom ⁻¹ᵁ U
+      rw [hσU]
+      exact hz₂ i ⟨x, rfl⟩
+  · apply addDisjoint (fun i => Set.range (sections i).base)
+    · intro i
+      change Disjoint (Set.range (z i ≫ w).base) (Set.range d.val.base)
+      rw [← moved, image, image]
+      exact (Set.disjoint_image_iff injective).mpr (hzinf i)
+    · intro i j ne
+      change Disjoint (Set.range (z i ≫ w).base) (Set.range (z j ≫ w).base)
+      rw [image, image]
+      exact (Set.disjoint_image_iff injective).mpr (hz₃ ne)
+  · exact fun i => Fin.cases (hzzero i) (hzw i)
+  · intro k _ _ s i singular
+    obtain ⟨transport, marked⟩ := hfar k s singular
     induction i using Fin.cases with
     | zero =>
       intro y hy
-      rw [eq_sectionFibrePoint_of_mem f s (sectionBaseChange (Localization.Away f) ε') y hy]
-      exact (hfar k s hns).2
+      rw [fibreOfSection d s y hy]
+      exact marked
     | succ j =>
+      let u := curveChange w over s
+      have : IsIso u := by unfold u curveChange; infer_instance
       intro y hy
-      change (pullback.fst (baseChange R (c) (Localization.Away f)) s).base y ∈
-        Set.range (z j ≫ wL hσ f).base at hy
-      rw [range_comp_wL] at hy
-      obtain ⟨x, hx, hxy⟩ := hy
-      have hy₀ : (pullback.fst (baseChange R (c) (Localization.Away f)) s).base ((wLsInv hσ f
-        s).base y) ∈
-          Set.range (z j).base := by
-        rw [wLsInv_fst_base, ← hxy, wLinv_base_wL_base]
-        exact hx
-      have key := (hfar k s hns).1 ((wLsInv hσ f s).base y) (hz₄ k s j hy₀)
-      rwa [wLs_base_wLsInv_base] at key
+      obtain ⟨x, rfl⟩ := (Scheme.homeoOfIso (asIso u)).surjective y
+      apply transport x
+      change (u ≫ pullback.fst p s).base x ∈ Set.range (z j ≫ w).base at hy
+      rw [curveChange_to_curve, image] at hy
+      exact hz₄ k s j ((injective.mem_set_image (a := (pullback.fst p s).base x)).mp hy)
 
-end
-
-attribute [local instance] E9PMerge.isIso_wL
-attribute [local instance] E9PMerge.farCommRing
-attribute [local instance] E9PMerge.farAlgebra
-attribute [local simp] E9PMerge.farB_zero
-attribute [local simp] E9PMerge.farB_succ
-attribute [local simp] E9PMerge.farDeg_zero
-attribute [local simp] E9PMerge.farDeg_succ
-attribute [local simp] E9PMerge.farZ_zero
-attribute [local simp] E9PMerge.farZ_succ
-
-end JacobianVarieties.Picard.Proofs.TwoSidedPool
-end ProofImplementation
+end AlgebraicGeometry.RelPicard

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -47,7 +47,7 @@ theorem exists_padicTameSection_with_cyclotomic_action {ζ : Ωp}
   let f := cyclotomicSectionProjection Q hζ β
   let e := markedTameEquiv p Q
   let eInv : PadicTameQuotient p Q →ₜ* TamePresentation.Carrier p :=
-    ContinuousMonoidHom.toContinuousMonoidHom e.symm
+    ContinuousMonoidHom.ofClass e.symm
   let π := eInv.comp f
   have hf : Function.Surjective f := cyclotomicSectionProjection_surjective Q hζ β hβ
   have hπ : Function.Surjective π := e.symm.surjective.comp hf
@@ -63,13 +63,13 @@ theorem exists_padicTameSection_with_cyclotomic_action {ζ : Ωp}
   let sE := s.comp eInv
   let sG := (ProCGroups.ContinuousMonoidHom.subtype E).comp sE
   have hπ_apply (t : PadicTameQuotient p Q) : padicTameProjection p Q (sG t) = t := by
-    change padicTameProjection p Q (sE t).1 = t
+    change padicTameProjection p Q (sE t).val = t
     rw [← cyclotomicSectionProjection_apply Q hζ β]
     exact e.symm.injective (DFunLike.congr_fun hs (e.symm t))
   refine ⟨sG, ContinuousMonoidHom.ext hπ_apply, ?_⟩
   apply ContinuousMonoidHom.ext
   intro t
-  have ht := (mem_cyclotomicSectionSubgroup Q hζ β (sE t).1).mp (sE t).2
+  have ht := (mem_cyclotomicSectionSubgroup Q hζ β (sE t).val).mp (sE t).property
   change padicPrimeSquareCyclotomicCharacter hζ (sG t) = β (padicTameProjection p Q (sG t)) at ht
   rw [hπ_apply] at ht
   exact ht

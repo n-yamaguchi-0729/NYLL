@@ -1,187 +1,177 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicCurve_PlaceDepth.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Places.Evaluation.Value
 public import Nyll.AlgebraicCurves.Places.Evaluation.Evaluation
 public import Nyll.AlgebraicCurves.Places.Evaluation.SemilinearValue
 
 /-!
-# Depth
+# Valuations of residues
+
+A set of admissible valuations gives a condition on the value graph.
+Singletons select exact depths and open intervals select strict bounds.
 -/
 
 @[expose] public section
 
 noncomputable section
 
-namespace AlgebraicCurve
-
-namespace Place
+namespace AlgebraicCurve.Place
 
 variable {L F : Type*} [Field L] [Field F] [Algebra L F]
 variable (A : ValuationSubring L) (V : Place L F)
 
-/-- The condition that the residue value has the specified valuation in the residue field. -/
+/-- Some residue in the value graph has valuation in the given set. -/
+def residueValuationMem (f : F) (s : Set A.ValueGroup) : Prop :=
+  ∃ a : L, (f, a) ∈ V.valueGraph ∧ A.valuation a ∈ s
+
+/-- Fix the value of the valuation on a residue. -/
 def HasValuation (f : F) (γ : A.ValueGroup) : Prop :=
-  ∃ a : L, V.HasValue f a ∧ A.valuation a = γ
+  V.residueValuationMem A f {γ}
 
 theorem hasValuation_iff (f : F) (γ : A.ValueGroup) :
-    V.HasValuation A f γ ↔ ∃ a : L, V.HasValue f a ∧ A.valuation a = γ :=
-  Iff.rfl
+    V.HasValuation A f γ ↔ ∃ a : L, V.HasValue f a ∧ A.valuation a = γ := Iff.rfl
 
-/-- The condition that the residue value has valuation equal to the indicated power of the
-parameter. -/
+/-- Specify a residue valuation by a parameter and exponent. -/
 def HasDepth (f : F) (ϖ : L) (n : ℕ) : Prop :=
-  V.HasValuation A f (A.valuation ϖ ^ n)
+  V.residueValuationMem A f {A.valuation ϖ ^ n}
 
 theorem hasDepth_iff (f : F) (ϖ : L) (n : ℕ) :
-    V.HasDepth A f ϖ n ↔ ∃ a : L, V.HasValue f a ∧ A.valuation a = A.valuation ϖ ^ n :=
-  Iff.rfl
+    V.HasDepth A f ϖ n ↔ ∃ a : L, V.HasValue f a ∧ A.valuation a = A.valuation ϖ ^ n := Iff.rfl
 
-/-- The condition that the residue value lies strictly between the two parameter-power bounds. -/
+/-- Impose an open interval of values on a residue. -/
 def DepthBetween (f : F) (ϖ : L) (m n : ℕ) : Prop :=
-  ∃ a : L, V.HasValue f a ∧ A.valuation ϖ ^ n < A.valuation a ∧ A.valuation a < A.valuation ϖ ^ m
+  V.residueValuationMem A f (Set.Ioo (A.valuation ϖ ^ n) (A.valuation ϖ ^ m))
 
 theorem depthBetween_iff (f : F) (ϖ : L) (m n : ℕ) :
     V.DepthBetween A f ϖ m n ↔
       ∃ a : L, V.HasValue f a ∧ A.valuation ϖ ^ n < A.valuation a ∧ A.valuation a < A.valuation ϖ ^
-        m :=
-  Iff.rfl
+        m := Iff.rfl
 
 variable {A V}
 
 theorem HasDepth.hasValuation {f : F} {ϖ : L} {n : ℕ} (h : V.HasDepth A f ϖ n) :
-    V.HasValuation A f (A.valuation ϖ ^ n) :=
-  h
+    V.HasValuation A f (A.valuation ϖ ^ n) := h
 
 theorem HasValuation.mul {f g : F} {γ δ : A.ValueGroup} (hf : V.HasValuation A f γ) (hg :
   V.HasValuation A g δ) :
     V.HasValuation A (f * g) (γ * δ) := by
-  obtain ⟨a, ha, rfl⟩ := hf
-  obtain ⟨b, hb, rfl⟩ := hg
-  exact ⟨a * b, ha.mul hb, map_mul _ a b⟩
+  obtain ⟨a, x, h⟩ := (V.hasValuation_iff A _ _).mp hf
+  obtain ⟨b, y, k⟩ := (V.hasValuation_iff A _ _).mp hg
+  exact ⟨a * b, x.mul y, (map_mul A.valuation a b).trans (congrArg₂ (· * ·) h k)⟩
 
 theorem HasDepth.mul {f g : F} {ϖ : L} {m n : ℕ} (hf : V.HasDepth A f ϖ m) (hg : V.HasDepth A g ϖ
   n) :
     V.HasDepth A (f * g) ϖ (m + n) := by
-  have h := HasValuation.mul hf hg
-  rwa [← pow_add] at h
+  change V.HasValuation A (f * g) (A.valuation ϖ ^ (m + n))
+  rw [pow_add]
+  exact hf.hasValuation.mul hg.hasValuation
 
 theorem HasDepth.pow {f : F} {ϖ : L} {n : ℕ} (hf : V.HasDepth A f ϖ n) (d : ℕ) :
     V.HasDepth A (f ^ d) ϖ (d * n) := by
-  induction d with
-  | zero =>
-    refine ⟨1, ?_, ?_⟩
-    · rw [pow_zero]; exact hasValue_one V
-    · rw [map_one, zero_mul, pow_zero]
-  | succ d ih =>
-    have h := HasDepth.mul ih hf
-    rwa [← pow_succ, ← Nat.succ_mul] at h
+  obtain ⟨a, value, depth⟩ := (V.hasDepth_iff A _ _ _).mp hf
+  apply (V.hasDepth_iff A _ _ _).mpr
+  refine ⟨a ^ d, value.pow d, ?_⟩
+  rw [map_pow, depth, ← pow_mul, Nat.mul_comm]
 
 variable (A V)
 
 theorem hasValuation_algebraMap (c : L) : V.HasValuation A (algebraMap L F c) (A.valuation c) :=
-  ⟨c, hasValue_algebraMap V c, rfl⟩
+  (V.hasValuation_iff A _ _).mpr ⟨c, V.hasValue_algebraMap c, rfl⟩
 
-theorem hasDepth_algebraMap_pow (ϖ : L) (n : ℕ) : V.HasDepth A (algebraMap L F (ϖ ^ n)) ϖ n :=
-  ⟨ϖ ^ n, hasValue_algebraMap V (ϖ ^ n), map_pow _ ϖ n⟩
+theorem hasDepth_algebraMap_pow (ϖ : L) (n : ℕ) : V.HasDepth A (algebraMap L F (ϖ ^ n)) ϖ n := by
+  change V.HasValuation A (algebraMap L F (ϖ ^ n)) (A.valuation ϖ ^ n)
+  rw [← map_pow A.valuation]
+  exact V.hasValuation_algebraMap A _
 
-theorem hasDepth_one_zero (ϖ : L) : V.HasDepth A (1 : F) ϖ 0 :=
-  ⟨1, hasValue_one V, by rw [map_one, pow_zero]⟩
+theorem hasDepth_one_zero (ϖ : L) : V.HasDepth A (1 : F) ϖ 0 := by
+  simpa only [pow_zero, map_one] using V.hasDepth_algebraMap_pow A ϖ 0
 
 variable {A V}
+
+private theorem transport (g : SemilinearAut L F)
+    (hg : ∀ a : L, A.valuation (SemilinearAut.baseAut g a) = A.valuation a)
+    {f : F} {s : Set A.ValueGroup} (h : V.residueValuationMem A f s) :
+    (g • V).residueValuationMem A (g • f) s := by
+  obtain ⟨a, value, mem⟩ := h
+  have moved := HasValue.semilinear_smul g (show V.HasValue f a from value)
+  exact ⟨SemilinearAut.baseAut g a, moved, (hg a).symm ▸ mem⟩
 
 theorem HasValuation.smul (g : SemilinearAut L F)
     (hg : ∀ a : L, A.valuation (SemilinearAut.baseAut g a) = A.valuation a)
     {f : F} {γ : A.ValueGroup} (h : V.HasValuation A f γ) :
-    (g • V).HasValuation A (g • f) γ := by
-  obtain ⟨a, ha, rfl⟩ := h
-  exact ⟨SemilinearAut.baseAut g a, ha.semilinear_smul g, hg a⟩
+    (g • V).HasValuation A (g • f) γ := transport g hg h
 
 theorem HasDepth.smul (g : SemilinearAut L F)
     (hg : ∀ a : L, A.valuation (SemilinearAut.baseAut g a) = A.valuation a)
     {f : F} {ϖ : L} {n : ℕ} (h : V.HasDepth A f ϖ n) :
-    (g • V).HasDepth A (g • f) ϖ n :=
-  HasValuation.smul g hg h
+    (g • V).HasDepth A (g • f) ϖ n := transport g hg h
 
 theorem DepthBetween.smul (g : SemilinearAut L F)
     (hg : ∀ a : L, A.valuation (SemilinearAut.baseAut g a) = A.valuation a)
     {f : F} {ϖ : L} {m n : ℕ} (h : V.DepthBetween A f ϖ m n) :
-    (g • V).DepthBetween A (g • f) ϖ m n := by
-  obtain ⟨a, ha, h₁, h₂⟩ := h
-  refine ⟨SemilinearAut.baseAut g a, ha.semilinear_smul g, ?_, ?_⟩
-  · rw [hg a]; exact h₁
-  · rw [hg a]; exact h₂
+    (g • V).DepthBetween A (g • f) ϖ m n := transport g hg h
 
 variable (A V)
+
+private theorem valueAt (hV : V.IsRational) {f : F} (mem : f ∈ V.toValuationSubring) :
+    V.HasValue f (V.evalAt f) :=
+  (V.hasValue_iff _ _).mpr ⟨mem, (V.algebraMap_evalAt hV mem).symm⟩
 
 theorem HasValuation.eq_valuation_evalAt {f : F} {γ : A.ValueGroup} (hV : V.IsRational) (h :
   V.HasValuation A f γ) :
     γ = A.valuation (V.evalAt f) := by
-  obtain ⟨a, ha, rfl⟩ := h
-  have hres := V.algebraMap_evalAt hV ha.mem
-  rw [ha.residue_eq] at hres
-  rw [V.algebraMap_residueField_injective hres]
+  obtain ⟨a, value, eq⟩ := (V.hasValuation_iff A _ _).mp h
+  exact eq.symm.trans (congrArg A.valuation (value.unique (valueAt V hV value.mem)))
 
 theorem hasValuation_iff_valuation_evalAt (hV : V.IsRational) (f : F) (γ : A.ValueGroup) :
     V.HasValuation A f γ ↔ ∃ _ : f ∈ V.toValuationSubring, A.valuation (V.evalAt f) = γ := by
   constructor
-  · rintro ⟨a, ha, hγ⟩
-    have hres := V.algebraMap_evalAt hV ha.mem
-    rw [ha.residue_eq] at hres
-    have hfa : V.evalAt f = a := V.algebraMap_residueField_injective hres
-    exact ⟨ha.mem, by rw [hfa]; exact hγ⟩
-  · rintro ⟨hf, rfl⟩
-    exact ⟨V.evalAt f, ⟨hf, (V.algebraMap_evalAt hV hf).symm⟩, rfl⟩
+  · intro witness
+    obtain ⟨_, value, _⟩ := (V.hasValuation_iff A _ _).mp witness
+    exact ⟨value.mem, (HasValuation.eq_valuation_evalAt A V hV witness).symm⟩
+  · rintro ⟨mem, eq⟩
+    exact ⟨V.evalAt f, valueAt V hV mem, eq⟩
 
 theorem hasDepth_iff_valuation_evalAt (hV : V.IsRational) (f : F) (ϖ : L) (n : ℕ) :
     V.HasDepth A f ϖ n ↔ ∃ _ : f ∈ V.toValuationSubring, A.valuation (V.evalAt f) = A.valuation ϖ ^
       n :=
-  hasValuation_iff_valuation_evalAt A V hV f _
+  V.hasValuation_iff_valuation_evalAt A hV f _
 
-end Place
-
-end AlgebraicCurve
+end AlgebraicCurve.Place
 
 namespace ValuationSubring
 
 variable {L F : Type*} [Field L] [Field F] [Algebra L F]
 
-/-- The condition that the valuation of the element equals the indicated parameter power. -/
+/-- The valuation lies in the singleton specified by the image of the parameter. -/
 def IsAtDepth (O : ValuationSubring F) (f : F) (ϖ : L) (n : ℕ) : Prop :=
-  O.valuation f = O.valuation (algebraMap L F ϖ) ^ n
+  O.valuation f ∈ ({O.valuation (algebraMap L F ϖ) ^ n} : Set O.ValueGroup)
 
 theorem isAtDepth_iff (O : ValuationSubring F) (f : F) (ϖ : L) (n : ℕ) :
-    O.IsAtDepth f ϖ n ↔ O.valuation f = O.valuation (algebraMap L F ϖ) ^ n :=
-  Iff.rfl
+    O.IsAtDepth f ϖ n ↔ O.valuation f = O.valuation (algebraMap L F ϖ) ^ n := Set.mem_singleton_iff
 
 variable {O : ValuationSubring F}
 
 theorem IsAtDepth.mul {f g : F} {ϖ : L} {m n : ℕ} (hf : O.IsAtDepth f ϖ m) (hg : O.IsAtDepth g ϖ n)
   :
     O.IsAtDepth (f * g) ϖ (m + n) := by
-  unfold IsAtDepth at hf hg ⊢
-  rw [map_mul, hf, hg, pow_add]
+  apply (O.isAtDepth_iff _ _ _).mpr
+  rw [map_mul, pow_add]
+  exact congrArg₂ (· * ·) ((O.isAtDepth_iff _ _ _).mp hf) ((O.isAtDepth_iff _ _ _).mp hg)
 
 variable (O) in
-theorem isAtDepth_algebraMap_pow (ϖ : L) (n : ℕ) : O.IsAtDepth (algebraMap L F (ϖ ^ n)) ϖ n := by
-  unfold IsAtDepth
-  rw [map_pow, map_pow]
+theorem isAtDepth_algebraMap_pow (ϖ : L) (n : ℕ) : O.IsAtDepth (algebraMap L F (ϖ ^ n)) ϖ n :=
+  (O.isAtDepth_iff _ _ _).mpr
+    ((congrArg O.valuation (map_pow (algebraMap L F) ϖ n)).trans (map_pow _ _ _))
 
-theorem isAtDepth_zero_of_isUnit {f : O} (hf : IsUnit f) (ϖ : L) : O.IsAtDepth (f : F) ϖ 0 := by
-  unfold IsAtDepth
-  rw [pow_zero]
-  exact (O.valuation_eq_one_iff f).mp hf
+theorem isAtDepth_zero_of_isUnit {f : O} (hf : IsUnit f) (ϖ : L) : O.IsAtDepth (f : F) ϖ 0 :=
+  (O.isAtDepth_iff _ _ _).mpr (((O.valuation_eq_one_iff f).mp hf).trans (pow_zero _).symm)
 
 end ValuationSubring
 

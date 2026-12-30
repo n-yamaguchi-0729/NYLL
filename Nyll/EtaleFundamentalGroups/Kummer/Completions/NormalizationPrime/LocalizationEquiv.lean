@@ -75,16 +75,17 @@ noncomputable def
     let hres := standardDVRToCompletion_residueFieldMap_bijective V K
     let m := completedGenericTensorChosenIdeal
       (R := V) (R' := Vhat) (C := C) (K := K) (L := L) (K' := Khat)
-      hmax hres Q.1
+      hmax hres Q.val
     letI : m.IsMaximal := completedGenericTensorChosenIdeal_isMaximal
       (R := V) (R' := Vhat) (C := C) (K := K) (L := L) (K' := Khat)
-      hmax hres Q.1
+      hmax hres Q.val
     let M := GenericTensorFieldComponent m
     let IC := integralClosure Vhat M
     let A := completedPrimeValuationSubring (L := L) Q
     letI : Algebra Vhat A :=
       completedPrimeValuationSubringCompletionAlgebra
         (V := V) (C := C) (K := K) (L := L) Q
+    letI : DistribMulAction IC IC := (Semiring.toModule (R := IC)).toDistribMulAction
     ∀ (q : Ideal IC), [q.IsMaximal] →
       let D := Localization.AtPrime q
       letI : SMul IC D := OreLocalization.instSMulOfIsScalarTower
@@ -92,6 +93,7 @@ noncomputable def
       D ≃ₐ[Vhat] A := by
   intro H Vhat Khat hmax hres m M IC A
   letI : CommRing IC := inferInstance
+  letI : DistribMulAction IC IC := (Semiring.toModule (R := IC)).toDistribMulAction
   letI : Algebra Vhat A :=
     completedPrimeValuationSubringCompletionAlgebra
       (V := V) (C := C) (K := K) (L := L) Q
@@ -109,12 +111,7 @@ noncomputable def
     OreLocalization.instIsScalarTower
   let eLocal : IC ≃ₐ[IC] D :=
     localizationAtMaximalIdealAlgEquiv IC
-  let eLocalVhat : IC ≃ₐ[Vhat] D :=
-    { toRingEquiv := eLocal.toRingEquiv
-      commutes' := by
-        intro z
-        rw [IsScalarTower.algebraMap_apply Vhat IC D]
-        exact eLocal.commutes (algebraMap Vhat IC z) }
+  let eLocalVhat := eLocal.restrictScalars Vhat
   exact eLocalVhat.symm.trans eIC
 
 end EtaleFundamentalGroups.Kummer

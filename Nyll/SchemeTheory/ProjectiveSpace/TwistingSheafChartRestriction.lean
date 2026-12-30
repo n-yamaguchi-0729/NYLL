@@ -29,6 +29,8 @@ Consequently restriction from a chart to any coordinate overlap is
 injective over an arbitrary coefficient ring.
 -/
 
+open Stacks.AlgebraicGeometry.ProjPolyChart (X_mem_one)
+
 @[expose] public section
 
 noncomputable section

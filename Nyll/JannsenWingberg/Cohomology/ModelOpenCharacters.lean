@@ -36,17 +36,18 @@ private theorem card_splitPreimage_characters {E : Type*} {T : Type*} {A : Type*
           ψ (ρ t x) δ = ψ x (δ * QuotientGroup.mk' J t)} := by
   let P := π.toMonoidHom.ker
   let q := QuotientGroup.mk' J
-  let I := {χ : P →ₜ* A // ∀ t : J, ∀ x : P, χ (MulAut.conjNormal (s t.1) x) = χ x}
-  let I' := {χ : P →ₜ* A // ∀ t : q.ker, ∀ x : P, χ (ρ t.1 x) = χ x}
+  let I := {χ : P →ₜ* A // ∀ t : J, ∀ x : P, χ (MulAut.conjNormal (s t.val) x) = χ x}
+  let I' := {χ : P →ₜ* A // ∀ t : q.ker, ∀ x : P, χ (ρ t.val x) = χ x}
   let eI : I ≃ I' :=
-    { toFun := fun c => ⟨c.1, fun t x => by
-        have ht : t.1 ∈ J := (QuotientGroup.eq_one_iff t.1).mp (MonoidHom.mem_ker.mp t.2)
+    { toFun := fun c => ⟨c.val, fun t x => by
+        have ht : t.val ∈ J := (QuotientGroup.eq_one_iff t.val).mp (MonoidHom.mem_ker.mp t.property)
         rw [hρ]
-        exact c.2 ⟨t.1, ht⟩ x⟩
-      invFun := fun c => ⟨c.1, fun t x => by
-        have ht : t.1 ∈ q.ker := MonoidHom.mem_ker.mpr ((QuotientGroup.eq_one_iff t.1).mpr t.2)
-        have he := c.2 ⟨t.1, ht⟩ x
-        change c.1 (ρ t.1 x) = c.1 x at he
+        exact c.property ⟨t.val, ht⟩ x⟩
+      invFun := fun c => ⟨c.val, fun t x => by
+        have ht : t.val ∈ q.ker :=
+          MonoidHom.mem_ker.mpr ((QuotientGroup.eq_one_iff t.val).mpr t.property)
+        have he := c.property ⟨t.val, ht⟩ x
+        change c.val (ρ t.val x) = c.val x at he
         rwa [hρ] at he⟩
       left_inv := fun _ => Subtype.ext rfl
       right_inv := fun _ => Subtype.ext rfl }

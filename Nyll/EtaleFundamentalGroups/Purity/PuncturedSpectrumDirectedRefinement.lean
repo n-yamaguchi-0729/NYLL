@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumCechTriple
+public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumCover
 public import Mathlib.AlgebraicGeometry.RelativeGluing
 
 /-!
@@ -50,7 +50,7 @@ def puncturedSpectrumRefinementUnion
     (s t : puncturedSpectrumRefinementIndex R) :
     puncturedSpectrumRefinementIndex R := by
   classical
-  exact ⟨s.1 ∪ t.1, s.2.inl⟩
+  exact ⟨s.val ∪ t.val, s.property.inl⟩
 
 omit [IsNoetherianRing R] in
 theorem puncturedSpectrumRefinementUnion_le_left
@@ -69,7 +69,7 @@ theorem puncturedSpectrumRefinementUnion_le_right
 /-- The product of the generators selected by an index. -/
 def puncturedSpectrumGeneratorProduct
     (s : puncturedSpectrumRefinementIndex R) : R :=
-  ∏ i ∈ s.1, puncturedSpectrumGenerator R i
+  ∏ i ∈ s.val, puncturedSpectrumGenerator R i
 
 /-- The ambient principal open belonging to a finite generator product. -/
 def puncturedSpectrumAmbientRefinementOpen
@@ -81,9 +81,9 @@ omit [IsNoetherianRing R] in
 theorem mem_puncturedSpectrumAmbientRefinementOpen_iff
     (s : puncturedSpectrumRefinementIndex R) (x : Spec (.of R)) :
     x ∈ puncturedSpectrumAmbientRefinementOpen R s ↔
-      ∀ i ∈ s.1, puncturedSpectrumGenerator R i ∉ x.asIdeal := by
+      ∀ i ∈ s.val, puncturedSpectrumGenerator R i ∉ x.asIdeal := by
   let : x.asIdeal.IsPrime := x.isPrime
-  change (∏ i ∈ s.1, puncturedSpectrumGenerator R i) ∉ x.asIdeal ↔ _
+  change (∏ i ∈ s.val, puncturedSpectrumGenerator R i) ∉ x.asIdeal ↔ _
   rw [Ideal.IsPrime.prod_mem_iff]
   simp only [not_exists, not_and]
 
@@ -93,10 +93,7 @@ theorem puncturedSpectrumAmbientRefinementOpen_singleton
     puncturedSpectrumAmbientRefinementOpen R
         (puncturedSpectrumRefinementSingleton R i) =
       puncturedSpectrumAmbientBasicOpen R i := by
-  simp [puncturedSpectrumAmbientRefinementOpen,
-    puncturedSpectrumGeneratorProduct, puncturedSpectrumRefinementSingleton,
-    puncturedSpectrumAmbientBasicOpen]
-  rfl
+  exact congrArg PrimeSpectrum.basicOpen (Finset.prod_singleton (puncturedSpectrumGenerator R) i)
 
 omit [IsNoetherianRing R] in
 theorem puncturedSpectrumAmbientRefinementOpen_union
@@ -116,10 +113,10 @@ theorem puncturedSpectrumAmbientRefinementOpen_union
     mem_puncturedSpectrumAmbientRefinementOpen_iff,
     mem_puncturedSpectrumAmbientRefinementOpen_iff]
   change
-    (∀ i ∈ s.1 ∪ t.1,
+    (∀ i ∈ s.val ∪ t.val,
       puncturedSpectrumGenerator R i ∉ x.asIdeal) ↔
-      (∀ i ∈ s.1, puncturedSpectrumGenerator R i ∉ x.asIdeal) ∧
-        ∀ i ∈ t.1, puncturedSpectrumGenerator R i ∉ x.asIdeal
+      (∀ i ∈ s.val, puncturedSpectrumGenerator R i ∉ x.asIdeal) ∧
+        ∀ i ∈ t.val, puncturedSpectrumGenerator R i ∉ x.asIdeal
   constructor
   · intro h
     exact ⟨fun i hi ↦ h i (Finset.mem_union_left _ hi),
@@ -128,21 +125,6 @@ theorem puncturedSpectrumAmbientRefinementOpen_union
     rcases Finset.mem_union.mp hi with hi | hi
     · exact hs i hi
     · exact ht i hi
-
-/- Every finite-product chart avoids the closed point. -/
-omit [IsNoetherianRing R] in
-theorem puncturedSpectrumAmbientRefinementOpen_le
-    (s : puncturedSpectrumRefinementIndex R) :
-    puncturedSpectrumAmbientRefinementOpen R s ≤
-      puncturedSpectrumOpen R := by
-  intro x hx
-  change x ≠ closedPoint R
-  intro hclosed
-  subst x
-  apply (PrimeSpectrum.mem_basicOpen _ _).mp hx
-  obtain ⟨i, hi⟩ := s.2
-  exact Ideal.prod_mem (maximalIdeal R) hi
-    (puncturedSpectrumGenerator_mem_maximalIdeal R i)
 
 /-- A product principal open, regarded inside the punctured spectrum. -/
 def puncturedSpectrumRefinementOpen
@@ -181,7 +163,7 @@ theorem puncturedSpectrumAmbientRefinementOpen_mono
   intro x hx
   rw [mem_puncturedSpectrumAmbientRefinementOpen_iff] at hx ⊢
   intro i hi
-  exact hx i (show i ∈ s.1 from hst hi)
+  exact hx i (show i ∈ s.val from hst hi)
 
 omit [IsNoetherianRing R] in
 theorem puncturedSpectrumRefinementOpen_mono
@@ -190,29 +172,6 @@ theorem puncturedSpectrumRefinementOpen_mono
       puncturedSpectrumRefinementOpen R t :=
   (puncturedSpectrumInclusion R).preimage_mono
     (puncturedSpectrumAmbientRefinementOpen_mono R hst)
-
-/-- Every product chart is canonically the spectrum of the localization away
-from the corresponding generator product. -/
-def puncturedSpectrumRefinementOpenIsoSpecAway
-    (s : puncturedSpectrumRefinementIndex R) :
-    (puncturedSpectrumRefinementOpen R s).toScheme ≅
-      Spec (.of (Localization.Away
-        (puncturedSpectrumGeneratorProduct R s))) := by
-  change
-    (((puncturedSpectrumOpen R).ι ⁻¹ᵁ
-      PrimeSpectrum.basicOpen
-        (puncturedSpectrumGeneratorProduct R s)).toScheme) ≅ _
-  exact Opens.isoOfLE
-      (puncturedSpectrumAmbientRefinementOpen_le R s) ≪≫
-    basicOpenIsoSpecAway
-      (R := .of R) (puncturedSpectrumGeneratorProduct R s)
-
-omit [IsNoetherianRing R] in
-theorem puncturedSpectrumRefinementOpen_isAffine
-    (s : puncturedSpectrumRefinementIndex R) :
-    IsAffineOpen (puncturedSpectrumRefinementOpen R s) := by
-  exact IsAffine.of_isIso
-    (puncturedSpectrumRefinementOpenIsoSpecAway R s).hom
 
 /- The product charts cover because their singleton members are the original
 finite principal cover. -/
@@ -246,24 +205,6 @@ def puncturedSpectrumRefinementTransition
   (puncturedSpectrum R).homOfLE
     (puncturedSpectrumRefinementOpen_mono R hst)
 
-/-- The union chart maps to the left member of the intersection. -/
-def puncturedSpectrumRefinementUnionToLeft
-    (s t : puncturedSpectrumRefinementIndex R) :
-    (puncturedSpectrumRefinementOpen R
-      (puncturedSpectrumRefinementUnion R s t)).toScheme ⟶
-        (puncturedSpectrumRefinementOpen R s).toScheme :=
-  puncturedSpectrumRefinementTransition R
-    (puncturedSpectrumRefinementUnion_le_left R s t)
-
-/-- The union chart maps to the right member of the intersection. -/
-def puncturedSpectrumRefinementUnionToRight
-    (s t : puncturedSpectrumRefinementIndex R) :
-    (puncturedSpectrumRefinementOpen R
-      (puncturedSpectrumRefinementUnion R s t)).toScheme ⟶
-        (puncturedSpectrumRefinementOpen R t).toScheme :=
-  puncturedSpectrumRefinementTransition R
-    (puncturedSpectrumRefinementUnion_le_right R s t)
-
 omit [IsNoetherianRing R] in
 @[reassoc]
 theorem puncturedSpectrumRefinementTransition_comp_ι
@@ -272,48 +213,6 @@ theorem puncturedSpectrumRefinementTransition_comp_ι
         (puncturedSpectrumRefinementOpen R t).ι =
       (puncturedSpectrumRefinementOpen R s).ι := by
   exact Scheme.homOfLE_ι _ _
-
-omit [IsNoetherianRing R] in
-theorem puncturedSpectrumRefinementTransition_id
-    (s : puncturedSpectrumRefinementIndex R) :
-    puncturedSpectrumRefinementTransition R (le_refl s) = 𝟙 _ := by
-  exact Scheme.homOfLE_rfl _ _
-
-omit [IsNoetherianRing R] in
-theorem puncturedSpectrumRefinementTransition_comp
-    {s t v : puncturedSpectrumRefinementIndex R}
-    (hst : s ≤ t) (htv : t ≤ v) :
-    puncturedSpectrumRefinementTransition R (hst.trans htv) =
-      puncturedSpectrumRefinementTransition R hst ≫
-        puncturedSpectrumRefinementTransition R htv := by
-  exact (Scheme.homOfLE_homOfLE _ _ _).symm
-
-omit [IsNoetherianRing R] in
-theorem puncturedSpectrumRefinementUnion_maps_comm
-    (s t : puncturedSpectrumRefinementIndex R) :
-    puncturedSpectrumRefinementUnionToLeft R s t ≫
-        (puncturedSpectrumRefinementOpen R s).ι =
-      puncturedSpectrumRefinementUnionToRight R s t ≫
-        (puncturedSpectrumRefinementOpen R t).ι := by
-  rw [puncturedSpectrumRefinementUnionToLeft,
-    puncturedSpectrumRefinementUnionToRight,
-    puncturedSpectrumRefinementTransition_comp_ι,
-    puncturedSpectrumRefinementTransition_comp_ι]
-
-/- The union of two singleton indices recovers the previously constructed
-pairwise overlap. -/
-omit [IsNoetherianRing R] in
-theorem puncturedSpectrumRefinementOpen_union_singleton
-    (i j : puncturedSpectrumGeneratorIndex R) :
-    puncturedSpectrumRefinementOpen R
-        (puncturedSpectrumRefinementUnion R
-          (puncturedSpectrumRefinementSingleton R i)
-          (puncturedSpectrumRefinementSingleton R j)) =
-      puncturedSpectrumOverlap R i j := by
-  rw [puncturedSpectrumRefinementOpen_union,
-    puncturedSpectrumRefinementOpen_singleton,
-    puncturedSpectrumRefinementOpen_singleton]
-  rfl
 
 omit [IsNoetherianRing R] in
 theorem puncturedSpectrumRefinementUnion_exists_pullback_lift
@@ -335,7 +234,7 @@ theorem puncturedSpectrumRefinementUnion_exists_pullback_lift
   let xt := pullback.snd
     (puncturedSpectrumRefinementOpen R s).ι
     (puncturedSpectrumRefinementOpen R t).ι x
-  have hbase : xs.1 = xt.1 := by
+  have hbase : xs.val = xt.val := by
     change
       (puncturedSpectrumRefinementOpen R s).ι xs =
         (puncturedSpectrumRefinementOpen R t).ι xt
@@ -356,14 +255,14 @@ theorem puncturedSpectrumRefinementUnion_exists_pullback_lift
             (puncturedSpectrumRefinementOpen R s).ι
             (puncturedSpectrumRefinementOpen R t).ι ⟶
           puncturedSpectrum R ↦ f x) hcondition
-  have hxt : xs.1 ∈ puncturedSpectrumRefinementOpen R t := by
+  have hxt : xs.val ∈ puncturedSpectrumRefinementOpen R t := by
     rw [hbase]
-    exact xt.2
+    exact xt.property
   let y : (puncturedSpectrumRefinementOpen R
       (puncturedSpectrumRefinementUnion R s t)).toScheme :=
-    ⟨xs.1, by
+    ⟨xs.val, by
       rw [puncturedSpectrumRefinementOpen_union]
-      exact ⟨xs.2, hxt⟩⟩
+      exact ⟨xs.property, hxt⟩⟩
   refine ⟨y, ?_⟩
   apply ((pullback.fst
     (puncturedSpectrumRefinementOpen R s).ι
@@ -401,43 +300,6 @@ noncomputable instance puncturedSpectrumDirectedOpenCover_locallyDirected :
   property_trans {s t} hst := by
     dsimp only [puncturedSpectrumRefinementTransition]
     infer_instance
-
-theorem puncturedSpectrumDirectedOpenCover_index_finite :
-    Finite (puncturedSpectrumDirectedOpenCover R).I₀ := by
-  infer_instance
-
-omit [IsNoetherianRing R] in
-theorem puncturedSpectrumDirectedOpenCover_chart_isAffine
-    (s : (puncturedSpectrumDirectedOpenCover R).I₀) :
-    IsAffine ((puncturedSpectrumDirectedOpenCover R).X s) := by
-  exact puncturedSpectrumRefinementOpen_isAffine R s
-
-omit [IsNoetherianRing R] in
-@[simp]
-theorem puncturedSpectrumDirectedOpenCover_trans
-    {s t : (puncturedSpectrumDirectedOpenCover R).I₀} (hst : s ≤ t) :
-    (puncturedSpectrumDirectedOpenCover R).trans (homOfLE hst) =
-      puncturedSpectrumRefinementTransition R hst := rfl
-
-omit [IsNoetherianRing R] in
-@[reassoc]
-theorem puncturedSpectrumDirectedOpenCover_trans_comp_ι
-    {s t : (puncturedSpectrumDirectedOpenCover R).I₀}
-    (hst : s ⟶ t) :
-    (puncturedSpectrumDirectedOpenCover R).trans hst ≫
-        (puncturedSpectrumRefinementOpen R t).ι =
-      (puncturedSpectrumRefinementOpen R s).ι := by
-  exact (puncturedSpectrumDirectedOpenCover R).trans_map hst
-
-/-- The canonical cartesian diagram of the base charts, expressed in the
-exact format consumed by relative gluing.  This contains no descent or
-effectivity hypothesis: its natural transformation is the identity. -/
-def puncturedSpectrumDirectedOpenCoverBaseRelativeGluingData :
-    Cover.RelativeGluingData (puncturedSpectrumDirectedOpenCover R) where
-  functor :=
-    (puncturedSpectrumDirectedOpenCover R).functorOfLocallyDirected
-  natTrans := 𝟙 _
-  equifibered := NatTrans.Equifibered.of_isIso _
 
 end AlgebraicGeometry.Scheme
 

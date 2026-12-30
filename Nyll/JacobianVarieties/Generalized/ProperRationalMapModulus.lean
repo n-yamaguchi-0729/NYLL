@@ -34,7 +34,7 @@ namespace AlgebraicGeometry.GeneralizedJacobian
 variable {K : Type u} [Field K] {C : Scheme.{u}}
   (c : C ⟶ Spec (CommRingCat.of K))
   [IsProper c] [SmoothOfRelativeDimension 1 c] [GeometricallyIntegral c]
-  (H : CommGrp (Over (Spec (CommRingCat.of K)))) [IsAbelianScheme H]
+  (H : CommGrp (Over (Spec (CommRingCat.of K)))) [GroupSchemes.IsAbelianScheme H]
 
 omit [IsProper c] in
 /-- A rational map from the smooth curve to an actual abelian variety
@@ -73,7 +73,7 @@ theorem geometricRegularMapHasModulus_of_isAbelianScheme
     geometricRegularMapHasModulus c D H q := by
   let U := modulusComplement (modulusCurveMap D)
   obtain ⟨x⟩ := modulusComplement_nonempty c D
-  obtain ⟨r, hr, _⟩ := existsUnique_extension_to_abelianScheme c H U ⟨x.1, x.2⟩ q
+  obtain ⟨r, hr, _⟩ := existsUnique_extension_to_abelianScheme c H U ⟨x.val, x.property⟩ q
   have hm := geometricRegularMapHasModulus_restriction_of_isAbelianScheme c D H r
   rw [hr] at hm
   exact hm

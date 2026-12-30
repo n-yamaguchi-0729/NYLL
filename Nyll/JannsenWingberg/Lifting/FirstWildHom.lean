@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -37,7 +37,7 @@ noncomputable def firstWildHomEquiv (p : ℕ) [Fact p.Prime]
     (hF : (F : Subgroup E) =
       (closedPowerCommutator p (J.comap π.toMonoidHom)).map
         (J.comap π.toMonoidHom).subtype)
-    (ρ : T → B → B) (hJ : ∀ j : J, ∀ b, ρ j.1 b = b) (hB : ∀ b : B, b ^ p = 1) :
+    (ρ : T → B → B) (hJ : ∀ j : J, ∀ b, ρ j.val b = b) (hB : ∀ b : B, b ^ p = 1) :
     let q := (quotientProj F).toMonoidHom.domRestrict π.toMonoidHom.ker
     let r := q.rangeRestrict
     {f : π.toMonoidHom.ker →ₜ* B // ∀ t x, f (MulAut.conjNormal (s t) x) = ρ t (f x)} ≃
@@ -55,13 +55,13 @@ noncomputable def firstWildHomEquiv (p : ℕ) [Fact p.Prime]
     exact J.one_mem
   let i : P →* Γ := Subgroup.inclusion hP
   have hr : Function.Surjective r := q.rangeRestrict_surjective
-  have hkill (f : X) : r.ker ≤ f.1.toMonoidHom.ker := by
-    let fJ : {c : P →ₜ* B // ∀ j : J, ∀ x : P, c (MulAut.conjNormal (s j.1) x) = c x} :=
-      ⟨f.1, fun j x => (f.2 j.1 x).trans (hJ j (f.1 x))⟩
+  have hkill (f : X) : r.ker ≤ f.val.toMonoidHom.ker := by
+    let fJ : {c : P →ₜ* B // ∀ j : J, ∀ x : P, c (MulAut.conjNormal (s j.val) x) = c x} :=
+      ⟨f.val, fun j x => (f.property j.val x).trans (hJ j (f.val x))⟩
     let z := (fJ, (1 : J →ₜ* B))
     let d := e.symm z
-    have hd (x : P) : d (i x) = f.1 x :=
-      congrArg (fun y => y.1.1 x) (e.apply_symm_apply z)
+    have hd (x : P) : d (i x) = f.val x :=
+      congrArg (fun y => y.1.val x) (e.apply_symm_apply z)
     intro x hx
     have he : (quotientProj F) (x : E) = 1 :=
       congrArg Subtype.val (MonoidHom.mem_ker.mp hx)
@@ -69,7 +69,7 @@ noncomputable def firstWildHomEquiv (p : ℕ) [Fact p.Prime]
     rw [hF] at hxF
     obtain ⟨y, hy, hyx⟩ := hxF
     have hyEq : y = i x := Subtype.ext hyx
-    have hdy : d y = f.1 x := (congrArg d hyEq).trans (hd x)
+    have hdy : d y = f.val x := (congrArg d hyEq).trans (hd x)
     apply MonoidHom.mem_ker.mpr
     by_contra hn
     obtain ⟨l, hl⟩ := ProCGroups.Abelian.exists_prime_character_finite hB hn
@@ -80,18 +80,18 @@ noncomputable def firstWildHomEquiv (p : ℕ) [Fact p.Prime]
     change l (d y) = 1 at h
     exact (congrArg l hdy).symm.trans h
   let descend (f : X) : q.range →* B :=
-    r.liftOfSurjective hr ⟨f.1.toMonoidHom, hkill f⟩
-  have hdescend (f : X) (x : P) : descend f (r x) = f.1 x := by
+    r.liftOfSurjective hr ⟨f.val.toMonoidHom, hkill f⟩
+  have hdescend (f : X) (x : P) : descend f (r x) = f.val x := by
     have h := r.liftOfRightInverse_comp (Function.surjInv hr)
-      (Function.rightInverse_surjInv hr) ⟨f.1.toMonoidHom, hkill f⟩
+      (Function.rightInverse_surjInv hr) ⟨f.val.toMonoidHom, hkill f⟩
     exact DFunLike.congr_fun h x
   let : DiscreteTopology (E ⧸ (F : Subgroup E)) := QuotientGroup.discreteTopology F.isOpen
   let c : P →ₜ* q.range :=
-    ⟨r, ((quotientProj F).continuous_toFun.comp continuous_subtype_val).subtype_mk _⟩
+    ⟨r, ((quotientProj F).continuous_toFun.comp continuous_subtypeVal).subtype_mk _⟩
   refine
-    { toFun := fun f => ⟨descend f, fun t x => by rw [hdescend, hdescend]; exact f.2 t x⟩
-      invFun := fun g => ⟨(⟨g.1, continuous_of_discreteTopology⟩ : q.range →ₜ* B).comp c,
-        g.2⟩
+    { toFun := fun f => ⟨descend f, fun t x => by rw [hdescend, hdescend]; exact f.property t x⟩
+      invFun := fun g => ⟨(⟨g.val, continuous_of_discreteTopology⟩ : q.range →ₜ* B).comp c,
+        g.property⟩
       left_inv := ?_
       right_inv := ?_ }
   · intro f

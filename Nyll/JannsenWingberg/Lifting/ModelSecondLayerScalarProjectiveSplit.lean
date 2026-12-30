@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -70,7 +70,7 @@ theorem exists_modelSecondLayerScalarProjectiveSplit
       Function.Surjective r → r.toMonoidHom.ker = closedPowerCommutator p X →
       ∀ (q₂ : X ⧸ N →ₜ* Multiplicative (Fin d → ZMod p)), q₂.comp j = r →
       (∀ x : X, r x = scalarFirstCoordinatesPi p ν (scalarTargetReduction p q β eC
-        ⟨Φ x.1, (hMark x.1).trans (quotientProj_eq_one_iff.mpr x.2)⟩)) →
+        ⟨Φ x.val, (hMark x.val).trans (quotientProj_eq_one_iff.mpr x.property)⟩)) →
       let B := q₂.toMonoidHom.ker
       ∀ (ΦC : X ⧸ N →ₜ* ScalarRegularTarget p q β),
         ΦC.comp j = Φ.comp (ProCGroups.ContinuousMonoidHom.subtype X) →
@@ -79,11 +79,11 @@ theorem exists_modelSecondLayerScalarProjectiveSplit
         (hLe : red.ker ≤ (scalarRegularTargetProjection p q β).ker)
         (eScalar : Multiplicative (ZMod p × ZMod p) ≃* red.ker),
         (∀ a, scalarTargetKernelCoordinates p q β eC
-          ⟨(eScalar a).1, hLe (eScalar a).2⟩ =
+          ⟨(eScalar a).val, hLe (eScalar a).property⟩ =
             (Multiplicative.ofAdd (modPSquareInclusion p a.toAdd.1),
               Multiplicative.ofAdd (modPSquareInclusion p a.toAdd.2, 0))) →
       ∀ (aMul : B →* Multiplicative (ZMod p × ZMod p)),
-        (∀ b : B, (eScalar (aMul b)).1 = ΦC b.1) →
+        (∀ b : B, (eScalar (aMul b)).val = ΦC b.val) →
       ∀ (y : Fin d → X ⧸ N), (∀ i, q₂ (y i) = finiteClassTwoBasis i) →
       ∀ (hOrder : ν.symm none < ν.symm (some none))
         (v : (Fin d ⊕ {t : Fin d × Fin d // t.1 < t.2}) → ZMod p)
@@ -92,7 +92,7 @@ theorem exists_modelSecondLayerScalarProjectiveSplit
         (∀ i, (eRel (Submodule.Quotient.mk (Pi.single (Sum.inl i) 1))).toMul.val = y i ^ p) →
         (∀ t : {t : Fin d × Fin d // t.1 < t.2},
           (eRel (Submodule.Quotient.mk (Pi.single (Sum.inr t) 1))).toMul.val =
-            ⁅y t.1.1, y t.1.2⁆) →
+            ⁅y t.val.1, y t.val.2⁆) →
         v (Sum.inr ⟨(ν.symm none, ν.symm (some none)), hOrder⟩) ≠ 0 →
       ∃ hc : IsMulCommutative B,
         let : IsMulCommutative B := hc
@@ -269,7 +269,7 @@ theorem exists_integral_modelSecondLayerScalarProjectiveSplit
     let v : (Fin (m + 2) ⊕ P) → R :=
       Sum.elim (fun i => tr (integralBockstein Q (chars i)))
         (fun t => tr (continuousH1CupClassLifted
-          (p := p ^ depth) (G := X) (chars t.1.1) (chars t.1.2)))
+          (p := p ^ depth) (G := X) (chars t.val.1) (chars t.val.2)))
     let N := (LowerQCentral.term (G := X) (p ^ depth) 2).topologicalClosure
     let : N.Normal := Subgroup.is_normal_topologicalClosure _
     let j := ProCGroups.ContinuousMonoidHom.quotientMk N
@@ -280,7 +280,7 @@ theorem exists_integral_modelSecondLayerScalarProjectiveSplit
       (∀ i, (eRel (Submodule.Quotient.mk (Pi.single (Sum.inl i) 1))).toMul.val =
         y i ^ (p ^ depth)) →
       (∀ t : P, (eRel (Submodule.Quotient.mk (Pi.single (Sum.inr t) 1))).toMul.val =
-        ⁅y t.1.1, y t.1.2⁆) →
+        ⁅y t.val.1, y t.val.2⁆) →
       ∀ hc : IsMulCommutative B,
       let : IsMulCommutative B := hc
       ∀ hBQ : ∀ z : B, z ^ (p ^ depth) = 1,

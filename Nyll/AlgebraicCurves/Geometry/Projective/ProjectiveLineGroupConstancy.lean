@@ -22,6 +22,10 @@ constant on each projective-line fibre. The fixed point `[0:1]` makes it the
 identity. The orbit of `[1:1]` is dense, proving constancy of the original map.
 -/
 
+open Stacks.AlgebraicGeometry.ProjPolyChart (coeffGradedHom coeffGradedHom_apply)
+
+open Stacks.AlgebraicGeometry.ProjPolyChart (X_mem_one irrelevant_le_span_X)
+
 @[expose] public section
 
 noncomputable section
@@ -30,7 +34,7 @@ universe u
 
 open CategoryTheory CategoryTheory.Limits AlgebraicGeometry HomogeneousLocalization
 open scoped CategoryTheory.MonObj
-open AlgebraicCurves.Geometry.Projective.Proofs.ProjSpace_isPullback_map.AlgebraicGeometry.ProjSpace
+open Stacks.AlgebraicGeometry.ProjPolyChart (coeffToAway coeffToAway_eq_mk)
 
 namespace AlgebraicGeometry.ProjectiveLineGroupConstancy
 
@@ -53,15 +57,15 @@ private instance chartIndexUnique : Unique {i : Fin 2 // i ≠ 1} where
 private def chartEquiv (R : Type u) [CommRing R] :
     Polynomial R ≃ₐ[R] Away (grading R) (MvPolynomial.X (1 : Fin 2)) :=
   (MvPolynomial.uniqueAlgEquiv R {i : Fin 2 // i ≠ 1}).symm.trans
-    (awayChartEquiv (S := R) 1 1)
+    (Stacks.SymmetricAway.chartAlgEquiv (R := R) (1 : Fin 2))
 
 private theorem chartEquiv_X (R : Type u) [CommRing R] :
     chartEquiv R Polynomial.X = ProjSpace.ratio R 1 1 0 := by
-  change awayChartEquiv (S := R) 1 1
+  change Stacks.SymmetricAway.chartAlgEquiv (R := R) (1 : Fin 2)
     (Polynomial.eval₂ MvPolynomial.C
       (MvPolynomial.X (default : {i : Fin 2 // i ≠ 1})) Polynomial.X) = _
   rw [Polynomial.eval₂_X]
-  exact awayChartEquiv_X (S := R) 1 1 ⟨0, by decide⟩
+  exact Stacks.SymmetricAway.toChart_X (R := R) (1 : Fin 2) ⟨0, by decide⟩
 
 private theorem chartEquiv_C (R : Type u) [CommRing R] (r : R) :
     chartEquiv R (Polynomial.C r) = algebraMap R _ r := by
@@ -71,7 +75,7 @@ private theorem chartEquiv_C (R : Type u) [CommRing R] (r : R) :
 private def chart (R : Type u) [CommRing R] : Spec (.of (Polynomial R)) ⟶ line R :=
   Spec.map (CommRingCat.ofHom (chartEquiv R).symm.toRingHom) ≫
     Proj.awayι (grading R) (MvPolynomial.X (1 : Fin 2))
-      (ProjSpace.X_mem_one R 1 1) one_pos
+      (X_mem_one R 1 1) one_pos
 
 private instance chart_isOpenImmersion (R : Type u) [CommRing R] :
     IsOpenImmersion (chart R) := by
@@ -143,7 +147,7 @@ private theorem scaledGraded_irrelevant {R S : Type u} [CommRing R] [CommRing S]
     HomogeneousIdeal.irrelevant (grading S) ≤
       HomogeneousIdeal.map (scaledGraded f a) (HomogeneousIdeal.irrelevant (grading R)) := by
   change (HomogeneousIdeal.irrelevant (grading S)).toIdeal ≤ _
-  apply (ProjSpace.irrelevant_le_span_X S 1).trans
+  apply (irrelevant_le_span_X S 1).trans
   apply Ideal.span_le.mpr
   rintro _ ⟨i, rfl⟩
   have hi : scaledGraded f a (MvPolynomial.X i) ∈
@@ -151,7 +155,7 @@ private theorem scaledGraded_irrelevant {R S : Type u} [CommRing R] [CommRing S]
         (HomogeneousIdeal.irrelevant (grading R))).toIdeal :=
     Ideal.mem_map_of_mem (scaledGraded f a).toRingHom
     (HomogeneousIdeal.mem_irrelevant_of_mem (grading R) one_pos
-      (ProjSpace.X_mem_one R 1 i))
+      (X_mem_one R 1 i))
   fin_cases i
   · change scaledGraded f a (MvPolynomial.X (0 : Fin 2)) ∈ _ at hi
     rw [scaledGraded_X_zero] at hi
@@ -185,25 +189,26 @@ private def scaledAway {R S : Type u} [CommRing R] [CommRing S]
 private theorem scaledAway_mk {R S : Type u} [CommRing R] [CommRing S]
     (f : R →+* S) (a : Sˣ) (d : ℕ) (p : MvPolynomial (Fin 2) R)
     (hp : p ∈ grading R (d • 1)) :
-    scaledAway f a (Away.mk (grading R) (ProjSpace.X_mem_one R 1 1) d p hp) =
-      Away.mk (grading S) (ProjSpace.X_mem_one S 1 1) d
+    scaledAway f a (Away.mk (grading R) (X_mem_one R 1 1) d p hp) =
+      Away.mk (grading S) (X_mem_one S 1 1) d
         (scaledGraded f a p) ((scaledGraded f a).map_mem hp) := by
   have haux : ∀ {y : MvPolynomial (Fin 2) S}
       (h : scaledGraded f a (MvPolynomial.X (1 : Fin 2)) = y)
       (hy : y ∈ grading S 1),
       (h ▸ Away.map (scaledGraded f a) (MvPolynomial.X (1 : Fin 2)))
-        (Away.mk (grading R) (ProjSpace.X_mem_one R 1 1) d p hp) =
+        (Away.mk (grading R) (X_mem_one R 1 1) d p hp) =
       Away.mk (grading S) hy d (scaledGraded f a p) ((scaledGraded f a).map_mem hp) := by
     intro y h hy
     subst h
     exact Away.map_mk (scaledGraded f a) (MvPolynomial.X (1 : Fin 2))
-      (ProjSpace.X_mem_one R 1 1) d p hp
-  exact haux (scaledGraded_X_one f a) (ProjSpace.X_mem_one S 1 1)
+      (X_mem_one R 1 1) d p hp
+  exact haux (scaledGraded_X_one f a) (X_mem_one S 1 1)
 
 private theorem scaledAway_algebraMap {R S : Type u} [CommRing R] [CommRing S]
     (f : R →+* S) (a : Sˣ) (r : R) :
     scaledAway f a (algebraMap R _ r) = algebraMap S _ (f r) := by
-  rw [algebraMap_eq_mk_zero 1 1, scaledAway_mk, algebraMap_eq_mk_zero 1 1]
+  change scaledAway f a (coeffToAway R 1 1 r) = coeffToAway S 1 1 (f r)
+  rw [coeffToAway_eq_mk, scaledAway_mk, coeffToAway_eq_mk]
   apply HomogeneousLocalization.val_injective
   rw [Away.val_mk, Away.val_mk, scaledGraded_C]
 
@@ -214,7 +219,7 @@ private theorem scaledAway_ratio {R S : Type u} [CommRing R] [CommRing S]
   rw [ProjSpace.ratio, scaledAway_mk]
   apply HomogeneousLocalization.val_injective
   rw [Away.val_mk, scaledGraded_X_zero,
-    HomogeneousLocalization.val_mul, ProjSpace.val_algebraMap,
+    HomogeneousLocalization.val_mul, Stacks.SymmetricAway.val_algebraMap_eq,
     ProjSpace.ratio, Away.val_mk, ← Localization.mk_one_eq_algebraMap,
     Localization.mk_mul]
   simp only [one_mul]
@@ -239,10 +244,10 @@ private theorem scaledMap_chart {R S : Type u} [CommRing R] [CommRing S]
     chart S ≫ scaledMap f a = Spec.map (CommRingCat.ofHom (chartMap f a)) ≫ chart R := by
   have haway :
       Proj.awayι (grading S) (MvPolynomial.X (1 : Fin 2))
-        (ProjSpace.X_mem_one S 1 1) one_pos ≫ scaledMap f a =
+        (X_mem_one S 1 1) one_pos ≫ scaledMap f a =
       Spec.map (CommRingCat.ofHom (scaledAway f a)) ≫
         Proj.awayι (grading R) (MvPolynomial.X (1 : Fin 2))
-          (ProjSpace.X_mem_one R 1 1) one_pos := by
+          (X_mem_one R 1 1) one_pos := by
     have haux : ∀ {y : MvPolynomial (Fin 2) S}
         (h : scaledGraded f a (MvPolynomial.X (1 : Fin 2)) = y)
         (hy : y ∈ grading S 1),
@@ -250,12 +255,12 @@ private theorem scaledMap_chart {R S : Type u} [CommRing R] [CommRing S]
         Spec.map (CommRingCat.ofHom
           (h ▸ Away.map (scaledGraded f a) (MvPolynomial.X (1 : Fin 2)))) ≫
           Proj.awayι (grading R) (MvPolynomial.X (1 : Fin 2))
-            (ProjSpace.X_mem_one R 1 1) one_pos := by
+            (X_mem_one R 1 1) one_pos := by
       intro y h hy
       subst h
       exact Proj.awayι_comp_map (scaledGraded f a) (scaledGraded_irrelevant f a)
-        one_pos (MvPolynomial.X (1 : Fin 2)) (ProjSpace.X_mem_one R 1 1)
-    exact haux (scaledGraded_X_one f a) (ProjSpace.X_mem_one S 1 1)
+        one_pos (MvPolynomial.X (1 : Fin 2)) (X_mem_one R 1 1)
+    exact haux (scaledGraded_X_one f a) (X_mem_one S 1 1)
   have heq : (chartEquiv S).symm.toRingHom.comp (scaledAway f a) =
       (chartMap f a).comp (chartEquiv R).symm.toRingHom := by
     apply RingHom.ext
@@ -283,7 +288,7 @@ private theorem projMap_congr {R S : Type u} [CommRing R] [CommRing S]
 
 private theorem scaledMap_coefficient {R S : Type u} [CommRing R] [CommRing S]
     [Algebra R S] : scaledMap (algebraMap R S) 1 = ProjSpace.map R S 1 := by
-  have h : scaledGraded (algebraMap R S) 1 = ProjSpace.mvMapGraded R S 1 := by
+  have h : scaledGraded (algebraMap R S) 1 = coeffGradedHom R 1 (algebraMap R S) := by
     apply GradedRingHom.ext
     intro p
     induction p using MvPolynomial.induction_on with
@@ -297,14 +302,14 @@ private theorem scaledMap_coefficient {R S : Type u} [CommRing R] [CommRing S]
       congr 1
       fin_cases i
       · change scaledGraded (algebraMap R S) 1 (MvPolynomial.X (0 : Fin 2)) =
-          ProjSpace.mvMapGraded R S 1 (MvPolynomial.X (0 : Fin 2))
+          coeffGradedHom R 1 (algebraMap R S) (MvPolynomial.X (0 : Fin 2))
         rw [scaledGraded_X_zero, Units.val_one, map_one, one_mul,
-          ProjSpace.mvMapGraded_X]
+          coeffGradedHom_apply, MvPolynomial.map_X]
       · change scaledGraded (algebraMap R S) 1 (MvPolynomial.X (1 : Fin 2)) =
-          ProjSpace.mvMapGraded R S 1 (MvPolynomial.X (1 : Fin 2))
-        rw [scaledGraded_X_one, ProjSpace.mvMapGraded_X]
+          coeffGradedHom R 1 (algebraMap R S) (MvPolynomial.X (1 : Fin 2))
+        rw [scaledGraded_X_one, coeffGradedHom_apply, MvPolynomial.map_X]
   unfold scaledMap
-  rw [ProjSpace.map_eq]
+  unfold ProjSpace.map
   exact projMap_congr _ _ _ _ h
 
 private theorem scaledMap_id (R : Type u) [CommRing R] :
@@ -369,7 +374,7 @@ private theorem scaledMap_comp_π {R S : Type u} [CommRing R] [CommRing S] [IsDo
     (f : R →+* S) (a : Sˣ) :
     scaledMap f a ≫ ProjSpace.π R 1 =
       ProjSpace.π S 1 ≫ Spec.map (CommRingCat.ofHom f) := by
-  have : IsIntegral (line S) := ProjSpace.projectiveSpace_isIntegral S 1
+  have : IsIntegral (line S) := Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj S 1
   have : IsDominant (chart S) :=
     ⟨(chart S).isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace (chart S)⟩
   apply ext_of_isDominant (chart S)
@@ -513,7 +518,7 @@ theorem AlgebraicGeometry.exists_eq_const_of_projectiveLine_group
       a ≫ G.hom = 𝟙 _ ∧ q = ProjSpace.π K 1 ≫ a := by
   let B := Localization.Away (Polynomial.X : Polynomial K)
   have : IsDomain B := Localization.Away.isDomain Polynomial.X_ne_zero
-  have : IsIntegral (line K) := ProjSpace.projectiveSpace_isIntegral K 1
+  have : IsIntegral (line K) := Stacks.AlgebraicGeometry.ProjPolyChart.isIntegral_proj K 1
   let κ : K →+* B := algebraMap K B
   let θ : Polynomial K →+* B := algebraMap (Polynomial K) B
   have hκ : θ.comp (algebraMap K (Polynomial K)) = κ := by

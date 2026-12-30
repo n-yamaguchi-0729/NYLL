@@ -7,8 +7,6 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.EtaleFundamentalGroups.Kummer.Completions.HigherRadical.ActualFactor
-public import Nyll.EtaleFundamentalGroups.Kummer.Completions.HigherRadical.ActualFactorDegreeBound
-public import Nyll.EtaleFundamentalGroups.Kummer.Completions.HigherRadical.ActualFactorPrescribedExponent
 public import Nyll.EtaleFundamentalGroups.Kummer.Completions.HigherRadical.ActualTensor.All
 public import Nyll.EtaleFundamentalGroups.Kummer.Completions.HigherRadical.ActualTensorComponent
 public import Nyll.EtaleFundamentalGroups.Kummer.Completions.HigherRadical.ActualTensorProduct

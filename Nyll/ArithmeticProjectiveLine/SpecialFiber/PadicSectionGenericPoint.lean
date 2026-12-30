@@ -184,7 +184,7 @@ private theorem isStrictNormalCrossingsAt_of_comap_iso
     {X Y : Scheme} (e : X ≅ Y) (I : Y.IdealSheafData) (x : X)
     (h : (I.comap e.hom).IsStrictNormalCrossingsAt x) :
     I.IsStrictNormalCrossingsAt (e.hom x) := by
-  have : IsFiniteEtale e.inv := by constructor
+  have : IsFiniteEtale e.inv := IsFiniteEtale.of_stacks (finiteEtale.of_isIso e.inv)
   have hpoint : e.inv (e.hom x) = x := (Scheme.homeoOfIso e).symm_apply_apply x
   have hx : (I.comap e.hom).IsStrictNormalCrossingsAt (e.inv (e.hom x)) :=
     (congrArg (fun z : X => (I.comap e.hom).IsStrictNormalCrossingsAt z) hpoint).mpr h

@@ -70,25 +70,25 @@ theorem regularBlockDifference_generic_two_sums
     (hD₀ : D₀.SupportedIn U) (j : PowerSeries K →ₐ[K] L) :
     let t := Spec.map (CommRingCat.ofHom (algebraMap K (PowerSeries K)))
     let tL := Spec.map (CommRingCat.ofHom (algebraMap K (PowerSeries L)))
-    let γ := formalBlockCoefficientMap j
+    let coeffMap := formalBlockCoefficientMap j
     let α := formalBlockBaseMap (PowerSeries.reciprocalParameterDeformation (K := K))
     let β := formalBlockBaseMap (formalBlockConstantInclusion (K := K))
     let x := commGroupPointEquiv G t
       (supportedDivisorSum c U s.universal s.sum D₀ hD₀)
-    γ ≫ RegularBlockFormalDeformation.difference x =
+    coeffMap ≫ RegularBlockFormalDeformation.difference x =
       commGroupPointEquiv G tL
           (supportedDivisorSum c U s.universal s.sum
-            (D₀.pullbackAlong (γ ≫ α).left (Over.w (γ ≫ α)))
-            (hD₀.pullbackAlong (γ ≫ α).left (Over.w (γ ≫ α)))) *
+            (D₀.pullbackAlong (coeffMap ≫ α).left (Over.w (coeffMap ≫ α)))
+            (hD₀.pullbackAlong (coeffMap ≫ α).left (Over.w (coeffMap ≫ α)))) *
         (commGroupPointEquiv G tL
           (supportedDivisorSum c U s.universal s.sum
-            (D₀.pullbackAlong (γ ≫ β).left (Over.w (γ ≫ β)))
-            (hD₀.pullbackAlong (γ ≫ β).left (Over.w (γ ≫ β)))))⁻¹ := by
-  intro t tL γ α β x
+            (D₀.pullbackAlong (coeffMap ≫ β).left (Over.w (coeffMap ≫ β)))
+            (hD₀.pullbackAlong (coeffMap ≫ β).left (Over.w (coeffMap ≫ β)))))⁻¹ := by
+  intro t tL coeffMap α β x
   rw [supportedDivisorSum_point_naturality c U G q s,
     supportedDivisorSum_point_naturality c U G q s]
-  change γ ≫ ((α ≫ x) * (β ≫ x)⁻¹) =
-    ((γ ≫ α) ≫ x) * ((γ ≫ β) ≫ x)⁻¹
+  change coeffMap ≫ ((α ≫ x) * (β ≫ x)⁻¹) =
+    ((coeffMap ≫ α) ≫ x) * ((coeffMap ≫ β) ≫ x)⁻¹
   rw [MonObj.comp_mul, GrpObj.comp_inv]
   simp only [Category.assoc]
 
@@ -125,18 +125,18 @@ theorem exists_transported_regularBlock_integral_difference
           (RegularBlockFormalDeformation.difference x).left = (1 : Over.mk t ⟶ G.X).left ∧
         ∀ (L : Type u) [Field L] [Algebra K L] (j : PowerSeries K →ₐ[K] L),
           let tL := Spec.map (CommRingCat.ofHom (algebraMap K (PowerSeries L)))
-          let γ := formalBlockCoefficientMap j
+          let coeffMap := formalBlockCoefficientMap j
           let α := formalBlockBaseMap (PowerSeries.reciprocalParameterDeformation (K := K))
           let β := formalBlockBaseMap (formalBlockConstantInclusion (K := K))
-          γ ≫ RegularBlockFormalDeformation.difference x =
+          coeffMap ≫ RegularBlockFormalDeformation.difference x =
             commGroupPointEquiv G tL
                 (supportedDivisorSum c U s.universal s.sum
-                  (D₀.pullbackAlong (γ ≫ α).left (Over.w (γ ≫ α)))
-                  (hD₀.pullbackAlong (γ ≫ α).left (Over.w (γ ≫ α)))) *
+                  (D₀.pullbackAlong (coeffMap ≫ α).left (Over.w (coeffMap ≫ α)))
+                  (hD₀.pullbackAlong (coeffMap ≫ α).left (Over.w (coeffMap ≫ α)))) *
               (commGroupPointEquiv G tL
                 (supportedDivisorSum c U s.universal s.sum
-                  (D₀.pullbackAlong (γ ≫ β).left (Over.w (γ ≫ β)))
-                  (hD₀.pullbackAlong (γ ≫ β).left (Over.w (γ ≫ β)))))⁻¹ := by
+                  (D₀.pullbackAlong (coeffMap ≫ β).left (Over.w (coeffMap ≫ β)))
+                  (hD₀.pullbackAlong (coeffMap ≫ β).left (Over.w (coeffMap ≫ β)))))⁻¹ := by
   intro t fO DP p r
   obtain ⟨V, hV, hsel, m, k, D₀, D₁, hD₀, s, hI₀, hI₁, hmul, hdegree, hred⟩ :=
     exists_henselian_regularBlock_integral_trace c U ε G q DP

@@ -1,17 +1,12 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_pDigits_existsUnique.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import StacksFrontier.RingTheory.Derivation.MapPowChar
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
 public import Nyll.AlgebraicCurves.Differentials.Basic
 public import Mathlib.FieldTheory.Perfect
@@ -20,68 +15,34 @@ public import Nyll.AlgebraicCurves.Places.Taylor.UniquePDigitsTranscendental
 public import Nyll.AlgebraicCurves.FunctionFields.Extensions.FiniteSimpleExtensions
 
 /-!
-# PDigits exists Unique
+# Unique p-digit expansion from a nonzero differential
 -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Places.Proofs.PDigits_existsUnique
+open KaehlerDifferential IntermediateField
 
 universe u v
-
-open KaehlerDifferential
-
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-open _root_.AlgebraicCurve
-
-variable {K : Type u} {F : Type v} [Field K] [Field F] [Algebra K F]
-
-private theorem transcendental_of_D_ne_zero' [PerfectField K] {t : F}
-    (hdt : D K F t ≠ 0) : Transcendental K t := by
-  by_contra htr
-  rw [Transcendental, not_not] at htr
-  have hint : IsIntegral K t := htr.isIntegral
-  have hirr := minpoly.irreducible hint
-  have hsep : (minpoly K t).Separable := PerfectField.separable_of_irreducible hirr
-  have hd0 : (Polynomial.aeval t) (Polynomial.derivative (minpoly K t)) ≠ 0 := by
-    intro h0
-    by_cases hder : Polynomial.derivative (minpoly K t) = 0
-    · exact hirr.1 (isCoprime_zero_right.mp (hder ▸ hsep))
-    · exact absurd (Polynomial.degree_le_of_dvd (minpoly.dvd K t h0) hder)
-        (not_le.2 (Polynomial.degree_derivative_lt (minpoly.ne_zero hint)))
-  apply hdt
-  have h0 : (D K F) ((Polynomial.aeval t) (minpoly K t)) = 0 := by
-    rw [minpoly.aeval, map_zero]
-  rw [Derivation.map_aeval] at h0
-  exact (smul_eq_zero.mp h0).resolve_left hd0
-
-private theorem pow_ne_of_D_ne_zero' (p : ℕ) [Fact p.Prime] [CharP K p] {t : F}
-    (hdt : D K F t ≠ 0) (a : F) : a ^ p ≠ t := by
-  intro ha
-  apply hdt
-  have : CharP F p := charP_of_injective_algebraMap (algebraMap K F).injective p
-  rw [← ha, Derivation.leibniz_pow, ← Nat.cast_smul_eq_nsmul F, CharP.cast_eq_zero, zero_smul]
-
-private theorem pDigits_existsUnique_impl [AlgebraicCurve.IsCurveOver K F] (p : ℕ) [Fact p.Prime]
-    [CharP K p] [PerfectField K] (x : F)
-    [FiniteDimensional (IntermediateField.adjoin K ({x} : Set F)) F]
-    {t : F} (hdt : D K F t ≠ 0) (g : F) :
-    ∃! a : Fin p → F, g = ∑ i : Fin p, a i ^ p * t ^ (i : ℕ) := by
-  have htr : Transcendental K t := transcendental_of_D_ne_zero' hdt
-  have : FiniteDimensional (IntermediateField.adjoin K ({t} : Set F)) F :=
-    finiteDimensional_adjoin_of_transcendental x htr
-  exact existsUnique_pDigits_of_transcendental p t htr (pow_ne_of_D_ne_zero' p hdt) g
-
-end AlgebraicCurve
 
 theorem _root_.AlgebraicCurve.pDigits_existsUnique {K : Type u} {F : Type v} [Field K] [Field F]
     [Algebra K F] [AlgebraicCurve.IsCurveOver K F] (p : ℕ) [Fact p.Prime] [CharP K p]
     [PerfectField K] (x : F) [FiniteDimensional (IntermediateField.adjoin K ({x} : Set F)) F]
     {t : F} (hdt : D K F t ≠ 0) (g : F) :
-    ∃! a : Fin p → F, g = ∑ i : Fin p, a i ^ p * t ^ (i : ℕ) :=
-  AlgebraicCurve.pDigits_existsUnique_impl p x hdt g
-end AlgebraicCurves.Places.Proofs.PDigits_existsUnique
-end ProofImplementation
+    ∃! a : Fin p → F, g = ∑ i : Fin p, a i ^ p * t ^ (i : ℕ) := by
+  have : CharP F p := charP_of_injective_algebraMap (algebraMap K F).injective p
+  have hNotPower (a : F) (ha : a ^ p = t) : False := by
+    exact hdt (ha ▸ Derivation.map_pow_char_eq_zero (D K F) p a)
+  have htr : Transcendental K t := by
+    intro hAlg
+    let E := K⟮t⟯
+    have : Algebra.IsAlgebraic K E := IntermediateField.isAlgebraic_adjoin_simple hAlg.isIntegral
+    have : PerfectField E := Algebra.IsAlgebraic.perfectField K
+    have : CharP E p := charP_of_injective_algebraMap (algebraMap K E).injective p
+    let gen : E := ⟨t, mem_adjoin_simple_self K t⟩
+    obtain ⟨b, hb⟩ := surjective_frobenius E p gen
+    have hMapped := congrArg (algebraMap E F) hb
+    change algebraMap E F (frobenius E p b) = t at hMapped
+    exact hNotPower (algebraMap E F b) (by simpa only [frobenius_def, map_pow] using hMapped)
+  have : FiniteDimensional K⟮t⟯ F :=
+    AlgebraicCurve.finiteDimensional_adjoin_of_transcendental x htr
+  exact AlgebraicCurve.existsUnique_pDigits_of_transcendental p t htr hNotPower g

@@ -199,7 +199,7 @@ theorem mem_comap_nonunits_iff
     (A : ValuationSubring F) (ι : M →+* F) (x : M) :
     x ∈ (A.comap ι).nonunits ↔ ι x ∈ A.nonunits := by
   rw [(A.comap ι).mem_nonunits_iff_or, A.mem_nonunits_iff_or]
-  simp [ValuationSubring.mem_comap]
+  simp only [ValuationSubring.mem_comap, map_inv₀, map_eq_zero]
 
 section PurelyInseparableFractionField
 

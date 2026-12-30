@@ -1,12 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
-
-Uses the pushout adjunction and symmetry API from Mathlib.
-Mathlib/CategoryTheory/Comma/Over/Pullback.lean is Copyright (c) 2021
-Bhavik Mehta; authors Bhavik Mehta and Andrew Yang; Apache 2.0.
 -/
 
 module
@@ -43,12 +38,6 @@ abbrev model (S B : Under R) : Under S.right where
   right := pushout B.hom S.hom
   hom := pushout.inr B.hom S.hom
 
-/-- The canonical carrier projection of the chosen model. -/
-lemma model_right (S B : Under R) : (model S B).right = pushout B.hom S.hom := rfl
-
-/-- The canonical coefficient arrow of the chosen model. -/
-lemma model_hom (S B : Under R) : (model S B).hom = pushout.inr B.hom S.hom := rfl
-
 /-- The chosen model is exactly the object selected by the existing pushout
 functor. This explicit comparison is used at the adjunction boundary. -/
 def modelIsoPushout (S B : Under R) : model S B ≅ (Under.pushout S.hom).obj B :=
@@ -59,29 +48,9 @@ lemma modelIsoPushout_inv_right (S B : Under R) :
     (modelIsoPushout S B).inv.right = 𝟙 (pushout B.hom S.hom) := by
   rfl
 
-/-- The existing coefficient-variable pushout functor, with its chosen object
-fields exposed at this owner boundary. Its maps and laws are those of the
-existing pushout/restriction composite; no universal property is reproved. -/
-abbrev coefficientFunctor (D : Under R) : Under R ⥤ Under R where
-  obj S :=
-    { left := ⟨⟨⟩⟩
-      right := pushout S.hom D.hom
-      hom := D.hom ≫ pushout.inr S.hom D.hom }
-  map h := (Under.map D.hom).map ((Under.pushout D.hom).map h)
-  map_id S := (Under.pushout D.hom ⋙ Under.map D.hom).map_id S
-  map_comp f g := (Under.pushout D.hom ⋙ Under.map D.hom).map_comp f g
-
-/-- The factory retains the original coefficient functor itself. -/
-lemma coefficientFunctor_eq (D : Under R) :
-    coefficientFunctor D = Under.pushout D.hom ⋙ Under.map D.hom := rfl
-
-/-- The coefficient functor uses the literal chosen pushout object. -/
-lemma coefficientFunctor_obj_right (S D : Under R) :
-    ((coefficientFunctor D).obj S).right = pushout S.hom D.hom := rfl
-
-/-- Its original-base arrow is the fixed model's pushout coprojection. -/
-lemma coefficientFunctor_obj_hom (S D : Under R) :
-    ((coefficientFunctor D).obj S).hom = D.hom ≫ pushout.inr S.hom D.hom := rfl
+/-- Change coefficients by pushout followed by restriction. -/
+abbrev coefficientFunctor (D : Under R) : Under R ⥤ Under R :=
+  Under.pushout D.hom ⋙ Under.map D.hom
 
 /-- Exchange the two pushout legs after restriction of scalars. -/
 def flip (S D : Under R) :
@@ -235,9 +204,9 @@ lemma leg_flip {S T : Under R} (h : S ⟶ T) (D : Under R) :
     leg h D ≫ (pushoutSymmetry D.hom T.hom).hom =
       (pushoutSymmetry D.hom S.hom).hom ≫ ((coefficientFunctor D).map h).right := by
   apply pushout.hom_ext
-  · rw [← Category.assoc, leg_inl, inl_comp_pushoutSymmetry_hom,
+  · erw [← Category.assoc, leg_inl, inl_comp_pushoutSymmetry_hom,
       ← Category.assoc, inl_comp_pushoutSymmetry_hom, coefficientFunctor_map_inr]
-  · rw [← Category.assoc, leg_inr, Category.assoc, inr_comp_pushoutSymmetry_hom,
+  · erw [← Category.assoc, leg_inr, Category.assoc, inr_comp_pushoutSymmetry_hom,
       ← Category.assoc, inr_comp_pushoutSymmetry_hom, coefficientFunctor_map_inl]
 
 lemma transpose_naturality {S T : Under R} (h : S ⟶ T) {B D : Under R}
@@ -247,6 +216,11 @@ lemma transpose_naturality {S T : Under R} (h : S ⟶ T) {B D : Under R}
   rw [Under.comp_right, transpose_right, transpose_right, ← Category.assoc, extend_inl]
   simp only [Category.assoc]
   rw [leg_flip]
+  let a := pushout.inl B.hom S.hom
+  let s := (pushoutSymmetry D.hom S.hom).hom
+  let g : pushout S.hom D.hom ⟶ pushout T.hom D.hom := ((coefficientFunctor D).map h).right
+  exact ((Category.assoc a (f.right ≫ s) g).trans
+    (congrArg (a ≫ ·) (Category.assoc f.right s g))).symm
 
 end
 

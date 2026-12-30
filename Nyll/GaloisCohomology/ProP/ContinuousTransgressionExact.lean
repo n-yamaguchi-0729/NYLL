@@ -53,16 +53,16 @@ def continuousCharacterRestrictionAddHom
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) G) :
     ContinuousH1ZMod (p := p) (G := G) →+ InvariantContinuousH1 U where
   toFun psi := by
-    let restricted : ContinuousH1ZMod (p := p) (G := (U.1 : Subgroup G)) :=
-      { toFun := fun n ↦ psi (Additive.ofMul n.1)
+    let restricted : ContinuousH1ZMod (p := p) (G := (U.val : Subgroup G)) :=
+      { toFun := fun n ↦ psi (Additive.ofMul n.val)
         map_zero' := psi.map_zero
-        map_add' := fun n m ↦ psi.map_add (Additive.ofMul n.1) (Additive.ofMul m.1)
-        continuous_toFun := psi.continuous_toFun.comp continuous_subtype_val }
+        map_add' := fun n m ↦ psi.map_add (Additive.ofMul n.val) (Additive.ofMul m.val)
+        continuous_toFun := psi.continuous_toFun.comp continuous_subtypeVal }
     exact ⟨restricted, by
       intro g n
-      change psi (Additive.ofMul (g * n.1 * g⁻¹)) = psi (Additive.ofMul n.1)
-      rw [show Additive.ofMul (g * n.1 * g⁻¹) =
-          Additive.ofMul g + Additive.ofMul n.1 + Additive.ofMul g⁻¹ by rfl,
+      change psi (Additive.ofMul (g * n.val * g⁻¹)) = psi (Additive.ofMul n.val)
+      rw [show Additive.ofMul (g * n.val * g⁻¹) =
+          Additive.ofMul g + Additive.ofMul n.val + Additive.ofMul g⁻¹ by rfl,
         map_add, map_add,
         show Additive.ofMul g⁻¹ = -(Additive.ofMul g) by rfl, map_neg]
       abel⟩
@@ -85,75 +85,75 @@ noncomputable def continuousCharacterRestrictionLinearMap
 /-- The normalized inhomogeneous value of a continuous homogeneous one-cochain. -/
 def continuousHomogeneousOneCochainNormalizedValue
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) G)
-    (c : (trivialZModPCochainsLifted p (G ⧸ (U.1 : Subgroup G))).X 1)
-    (q : G ⧸ (U.1 : Subgroup G)) : ZMod p :=
-  (c.1 1 q).down
+    (c : (trivialZModPCochainsLifted p (G ⧸ (U.val : Subgroup G))).X 1)
+    (q : G ⧸ (U.val : Subgroup G)) : ZMod p :=
+  (c.val 1 q).down
 
 /-- Continuous homogeneous one-cochains are invariant under simultaneous left translation. -/
 theorem continuousHomogeneousOneCochain_invariant
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) G)
-    (c : (trivialZModPCochainsLifted p (G ⧸ (U.1 : Subgroup G))).X 1)
-    (a q r : G ⧸ (U.1 : Subgroup G)) :
-    c.1 (a⁻¹ * q) (a⁻¹ * r) = c.1 q r := by
-  have hc := c.2 a
+    (c : (trivialZModPCochainsLifted p (G ⧸ (U.val : Subgroup G))).X 1)
+    (a q r : G ⧸ (U.val : Subgroup G)) :
+    c.val (a⁻¹ * q) (a⁻¹ * r) = c.val q r := by
+  have hc := c.property a
   have hcr := congrArg (fun tau ↦ tau q r) hc
   have hcr' :
-      (trivialZModPLifted p (G ⧸ (U.1 : Subgroup G))).ρ a
-          (c.1 (a⁻¹ * q) (a⁻¹ * r)) = c.1 q r := by
+      (trivialZModPLifted p (G ⧸ (U.val : Subgroup G))).ρ a
+          (c.val (a⁻¹ * q) (a⁻¹ * r)) = c.val q r := by
     simpa only [ContRepresentation.coind₁_apply_apply] using hcr
-  exact (trivialZModPLifted_action p (G ⧸ (U.1 : Subgroup G)) a _).symm.trans hcr'
+  exact (trivialZModPLifted_action p (G ⧸ (U.val : Subgroup G)) a _).symm.trans hcr'
 
 /-- A continuous homogeneous primitive gives the inhomogeneous factor-set coboundary. -/
 theorem continuousHomogeneousOneCochainNormalizedValue_primitive
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) G)
     (chi : InvariantContinuousH1 U)
-    (c : (trivialZModPCochainsLifted p (G ⧸ (U.1 : Subgroup G))).X 1)
+    (c : (trivialZModPCochainsLifted p (G ⧸ (U.val : Subgroup G))).X 1)
     (hc : ((trivialZModPCochainsLifted p
-      (G ⧸ (U.1 : Subgroup G))).d 1 2).hom c =
+      (G ⧸ (U.val : Subgroup G))).d 1 2).hom c =
         continuousTransgressionHomogeneousCochain U chi)
-    (q r : G ⧸ (U.1 : Subgroup G)) :
+    (q r : G ⧸ (U.val : Subgroup G)) :
     continuousHomogeneousOneCochainNormalizedValue U c r -
         continuousHomogeneousOneCochainNormalizedValue U c (q * r) +
           continuousHomogeneousOneCochainNormalizedValue U c q =
-      transgressionFactor (U.1 : Subgroup G)
-        (characterOfH1 chi.1).toMonoidHom q r := by
-  let A := trivialZModPLifted p (G ⧸ (U.1 : Subgroup G))
+      transgressionFactor (U.val : Subgroup G)
+        (characterOfH1 chi.val).toMonoidHom q r := by
+  let A := trivialZModPLifted p (G ⧸ (U.val : Subgroup G))
   have hd := TopRep.homogeneousCochains.d_apply A 1 c
   have hdpoint := congrArg (fun tau ↦ tau 1 q (q * r)) hd
-  have hcpoint := congrArg (fun tau ↦ tau.1 1 q (q * r)) hc
+  have hcpoint := congrArg (fun tau ↦ tau.val 1 q (q * r)) hc
   rw [hdpoint] at hcpoint
   simp only [Nat.reduceAdd, TopRep.hom_d_succ, TopRep.d_zero,
-    TopRep.hom_ofHom, ContIntertwiningMap.sub_apply,
+    TopRep.hom_ofHom, sub_apply,
     ContRepresentation.coind₁ι_toFun, ContRepresentation.coind₁Map_toFun,
-    ContinuousMap.sub_apply, ContinuousMap.const_apply,
-    ContinuousMap.comp_apply, ContinuousMap.coe_mk] at hcpoint
+    sub_apply, ContinuousMap.const_apply,
+    ContinuousMap.comp_apply] at hcpoint
   have hinv := continuousHomogeneousOneCochain_invariant U c q q (q * r)
-  have hinv' : c.1 q (q * r) = c.1 1 r := by
+  have hinv' : c.val q (q * r) = c.val 1 r := by
     convert hinv.symm using 1
     group
   rw [hinv'] at hcpoint
-  have htrans : (continuousTransgressionHomogeneousCochain U chi).1 1 q (q * r) =
-      ULift.up (transgressionFactor (U.1 : Subgroup G)
-        (characterOfH1 chi.1).toMonoidHom q r) := by
-    change ULift.up (transgressionFactor (U.1 : Subgroup G)
-      (characterOfH1 chi.1).toMonoidHom (1⁻¹ * q) (q⁻¹ * (q * r))) = _
+  have htrans : (continuousTransgressionHomogeneousCochain U chi).val 1 q (q * r) =
+      ULift.up (transgressionFactor (U.val : Subgroup G)
+        (characterOfH1 chi.val).toMonoidHom q r) := by
+    change ULift.up (transgressionFactor (U.val : Subgroup G)
+      (characterOfH1 chi.val).toMonoidHom (1⁻¹ * q) (q⁻¹ * (q * r))) = _
     congr 1
     group
   rw [htrans] at hcpoint
   let e : ULift.{u} (ZMod p) ≃ₗ[ZMod p] ZMod p := ULift.moduleEquiv
-  change e (c.1 1 r) - e (c.1 1 (q * r)) + e (c.1 1 q) = _
+  change e (c.val 1 r) - e (c.val 1 (q * r)) + e (c.val 1 q) = _
   calc
-    e (c.1 1 r) - e (c.1 1 (q * r)) + e (c.1 1 q) =
-        e (c.1 1 r) - (e (c.1 1 (q * r)) - e (c.1 1 q)) := by abel
-    _ = e (c.1 1 r) - e (c.1 1 (q * r) - c.1 1 q) :=
-      congrArg (fun t ↦ e (c.1 1 r) - t)
-        (e.map_sub (c.1 1 (q * r)) (c.1 1 q)).symm
-    _ = e (c.1 1 r - (c.1 1 (q * r) - c.1 1 q)) :=
-      (e.map_sub (c.1 1 r) (c.1 1 (q * r) - c.1 1 q)).symm
-    _ = e (ULift.up (transgressionFactor (U.1 : Subgroup G)
-        (characterOfH1 chi.1).toMonoidHom q r)) := congrArg e hcpoint
-    _ = transgressionFactor (U.1 : Subgroup G)
-        (characterOfH1 chi.1).toMonoidHom q r := rfl
+    e (c.val 1 r) - e (c.val 1 (q * r)) + e (c.val 1 q) =
+        e (c.val 1 r) - (e (c.val 1 (q * r)) - e (c.val 1 q)) := by abel
+    _ = e (c.val 1 r) - e (c.val 1 (q * r) - c.val 1 q) :=
+      congrArg (fun t ↦ e (c.val 1 r) - t)
+        (e.map_sub (c.val 1 (q * r)) (c.val 1 q)).symm
+    _ = e (c.val 1 r - (c.val 1 (q * r) - c.val 1 q)) :=
+      (e.map_sub (c.val 1 r) (c.val 1 (q * r) - c.val 1 q)).symm
+    _ = e (ULift.up (transgressionFactor (U.val : Subgroup G)
+        (characterOfH1 chi.val).toMonoidHom q r)) := congrArg e hcpoint
+    _ = transgressionFactor (U.val : Subgroup G)
+        (characterOfH1 chi.val).toMonoidHom q r := rfl
 
 /-- An invariant continuous character extending abstractly to the ambient group has zero
 continuous transgression. -/
@@ -161,29 +161,29 @@ theorem continuousTransgressionLinearMap_eq_zero_of_extendsToAmbient
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) G)
     (chi : InvariantContinuousH1 U)
     (psi : MonoidHom G (Multiplicative (ZMod p)))
-    (hpsi : psi.comp (U.1 : Subgroup G).subtype =
-      (characterOfH1 chi.1).toMonoidHom) :
+    (hpsi : psi.comp (U.val : Subgroup G).subtype =
+      (characterOfH1 chi.val).toMonoidHom) :
     continuousTransgressionLinearMap U chi = 0 := by
-  let N : Subgroup G := (U.1 : Subgroup G)
-  let : Finite (G ⧸ N) := U.2.1
+  let N : Subgroup G := (U.val : Subgroup G)
+  let : Finite (G ⧸ N) := U.property.1
   let z := continuousTransgressionHomogeneousCocycle U chi
   let s : G ⧸ N → ZMod p := fun q ↦ (psi (Quotient.out q)).toAdd
   let b : C(G ⧸ N, ULift.{u} (ZMod p)) :=
     ⟨fun q ↦ ULift.up (-s q + s 1), continuous_of_discreteTopology⟩
   have hnormalized (q r : G ⧸ N) :
       normalizedCocycle z q r = ULift.up
-        (transgressionFactor N (characterOfH1 chi.1).toMonoidHom q r -
-          transgressionFactor N (characterOfH1 chi.1).toMonoidHom 1 1) := by
+        (transgressionFactor N (characterOfH1 chi.val).toMonoidHom q r -
+          transgressionFactor N (characterOfH1 chi.val).toMonoidHom 1 1) := by
     unfold normalizedCocycle
-    change (((trivialZModPCochainsLifted p (G ⧸ N)).iCycles 2).hom z).1
+    change (((trivialZModPCochainsLifted p (G ⧸ N)).iCycles 2).hom z).val
           1 q (q * r) -
-        (((trivialZModPCochainsLifted p (G ⧸ N)).iCycles 2).hom z).1 1 1 1 = _
+        (((trivialZModPCochainsLifted p (G ⧸ N)).iCycles 2).hom z).val 1 1 1 = _
     rw [show ((trivialZModPCochainsLifted p (G ⧸ N)).iCycles 2).hom z =
         continuousTransgressionHomogeneousCochain U chi by
       exact iCycles_continuousTransgressionHomogeneousCocycle U chi]
-    change ULift.up (transgressionFactor N (characterOfH1 chi.1).toMonoidHom
+    change ULift.up (transgressionFactor N (characterOfH1 chi.val).toMonoidHom
         (1⁻¹ * q) (q⁻¹ * (q * r))) -
-      ULift.up (transgressionFactor N (characterOfH1 chi.1).toMonoidHom
+      ULift.up (transgressionFactor N (characterOfH1 chi.val).toMonoidHom
         (1⁻¹ * 1) (1⁻¹ * 1)) = _
     simp only [inv_one, one_mul, inv_mul_cancel_left]
     rfl
@@ -194,12 +194,12 @@ theorem continuousTransgressionLinearMap_eq_zero_of_extendsToAmbient
     apply ULift.ext
     change -s (q * r) + s 1 =
       (-s q + s 1) + (-s r + s 1) +
-        (transgressionFactor N (characterOfH1 chi.1).toMonoidHom q r -
-          transgressionFactor N (characterOfH1 chi.1).toMonoidHom 1 1)
+        (transgressionFactor N (characterOfH1 chi.val).toMonoidHom q r -
+          transgressionFactor N (characterOfH1 chi.val).toMonoidHom 1 1)
     rw [transgressionFactor_eq_extension_coboundary N
-        (characterOfH1 chi.1).toMonoidHom psi hpsi,
+        (characterOfH1 chi.val).toMonoidHom psi hpsi,
       transgressionFactor_one_one_eq_extension_value N
-        (characterOfH1 chi.1).toMonoidHom psi hpsi]
+        (characterOfH1 chi.val).toMonoidHom psi hpsi]
     dsimp only [s]
     abel
   let K := trivialZModPCochainsLifted p (G ⧸ N)
@@ -223,8 +223,8 @@ theorem exists_continuous_extension_of_continuousTransgression_eq_zero
     (hzero : continuousTransgressionLinearMap U chi = 0) :
     ∃ psi : ContinuousH1ZMod (p := p) (G := G),
       continuousCharacterRestrictionLinearMap U psi = chi := by
-  let N : Subgroup G := (U.1 : Subgroup G)
-  let : Finite (G ⧸ N) := U.2.1
+  let N : Subgroup G := (U.val : Subgroup G)
+  let : Finite (G ⧸ N) := U.property.1
   let z := continuousTransgressionHomogeneousCocycle U chi
   have hzero' : ContinuousCohomology.π
       (trivialZModPLifted p (G ⧸ N)) 2 z = 0 := by
@@ -236,24 +236,24 @@ theorem exists_continuous_extension_of_continuousTransgression_eq_zero
     rw [hc, iCycles_continuousTransgressionHomogeneousCocycle]
   let b : G ⧸ N → ZMod p := continuousHomogeneousOneCochainNormalizedValue U c
   have hb : ∀ q r, b r - b (q * r) + b q =
-      transgressionFactor N (characterOfH1 chi.1).toMonoidHom q r := by
+      transgressionFactor N (characterOfH1 chi.val).toMonoidHom q r := by
     exact continuousHomogeneousOneCochainNormalizedValue_primitive U chi c hc'
   let psi : MonoidHom G (Multiplicative (ZMod p)) :=
-    transgressionKernelExtension N (characterOfH1 chi.1).toMonoidHom
-      (fun g n ↦ congrArg Multiplicative.ofAdd (chi.2 g n)) b hb
-  have hrestrict : psi.comp N.subtype = (characterOfH1 chi.1).toMonoidHom :=
-    transgressionKernelExtension_restrict N (characterOfH1 chi.1).toMonoidHom
-      (fun g n ↦ congrArg Multiplicative.ofAdd (chi.2 g n)) b hb
-  let K : Subgroup N := (characterOfH1 chi.1).toMonoidHom.ker
+    transgressionKernelExtension N (characterOfH1 chi.val).toMonoidHom
+      (fun g n ↦ congrArg Multiplicative.ofAdd (chi.property g n)) b hb
+  have hrestrict : psi.comp N.subtype = (characterOfH1 chi.val).toMonoidHom :=
+    transgressionKernelExtension_restrict N (characterOfH1 chi.val).toMonoidHom
+      (fun g n ↦ congrArg Multiplicative.ofAdd (chi.property g n)) b hb
+  let K : Subgroup N := (characterOfH1 chi.val).toMonoidHom.ker
   have hKopenN : IsOpen ((K : Subgroup N) : Set N) := by
-    change IsOpen ((characterOfH1 chi.1) ⁻¹' ({1} : Set (Multiplicative (ZMod p))))
-    exact (isOpen_discrete _).preimage (characterOfH1 chi.1).continuous_toFun
+    change IsOpen ((characterOfH1 chi.val) ⁻¹' ({1} : Set (Multiplicative (ZMod p))))
+    exact (isOpen_discrete _).preimage (characterOfH1 chi.val).continuous_toFun
   have hmapKopen : IsOpen (((K.map N.subtype : Subgroup G) : Set G)) := by
     change IsOpen (N.subtype '' ((K : Subgroup N) : Set N))
-    exact (openNormalSubgroup_isOpen (G := G) U.1).isOpenMap_subtype_val _ hKopenN
+    exact (openNormalSubgroup_isOpen (G := G) U.val).isOpenMap_subtypeVal _ hKopenN
   have hmapKle : K.map N.subtype ≤ psi.ker := by
     rintro _ ⟨n, hn, rfl⟩
-    change psi n.1 = 1
+    change psi n.val = 1
     have hnres := DFunLike.congr_fun hrestrict n
     exact hnres.trans hn
   have hpsiKerOpen : IsOpen ((psi.ker : Subgroup G) : Set G) :=
@@ -266,7 +266,7 @@ theorem exists_continuous_extension_of_continuousTransgression_eq_zero
   refine ⟨h1OfCharacter psiContinuous, ?_⟩
   apply Subtype.ext
   ext n
-  change (psi (Additive.toMul n).1).toAdd = chi.1 n
+  change (psi (Additive.toMul n).val).toAdd = chi.val n
   have hnres := DFunLike.congr_fun hrestrict (Additive.toMul n)
   exact congrArg Multiplicative.toAdd hnres
 

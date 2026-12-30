@@ -10,7 +10,6 @@ public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkGenericT
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkHenselian
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkResidue
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkFlat
-public import Nyll.EtaleFundamentalGroups.StrictHenselian.StrictGenericSplittingNormal
 public import Nyll.SchemeTheory.RingTheory.Henselian.StrictHenselianFiberDegree
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.RingTheory.Flat.Basic
@@ -72,18 +71,20 @@ theorem integralClosure_etale_of_normal_local_fiber_degree
       Subtype.val_injective
   let f : BA →ₐ[A] G := egeneric.toAlgHom.comp includeHom
   have hf : Function.Injective f := egeneric.injective.comp hinclude
-  let efiber : (kA ⊗[A] BA) ≃ₐ[kA] (kA ⊗[k] (k ⊗[R] B)) :=
+  let efiber :=
     (Algebra.TensorProduct.cancelBaseChange R A kA kA B).trans
       (Algebra.TensorProduct.cancelBaseChange R k kA kA B).symm
   have hsource : Algebra.Etale kA (kA ⊗[k] (k ⊗[R] B)) := inferInstance
   have : Algebra.Etale kA (kA ⊗[A] BA) := Algebra.Etale.of_equiv
     (R := kA) (A := kA ⊗[k] (k ⊗[R] B)) (B := kA ⊗[A] BA) efiber.symm
+  have hfiber := (AlgEquiv.toLinearEquiv (R := kA) (A₁ := kA ⊗[A] BA)
+    (A₂ := kA ⊗[k] (k ⊗[R] B)) efiber).finrank_eq
   have hdegreeA : Module.finrank F G ≤ Module.finrank kA (kA ⊗[A] BA) := by
     calc
       Module.finrank F G = Module.finrank K L := Module.finrank_baseChange
       _ ≤ Module.finrank k (k ⊗[R] B) := hdegree
       _ = Module.finrank kA (kA ⊗[k] (k ⊗[R] B)) := Module.finrank_baseChange.symm
-      _ = Module.finrank kA (kA ⊗[A] BA) := efiber.symm.toLinearEquiv.finrank_eq
+      _ = Module.finrank kA (kA ⊗[A] BA) := hfiber.symm
   obtain ⟨ι, hfinite, e⟩ :=
     SchemeTheory.exists_generic_split_of_strictHenselian_fiber_degree A F BA G f hf hdegreeA
   have : Finite ι := hfinite

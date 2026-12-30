@@ -6,8 +6,10 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.ProperFinitePresentationAmbient
-public import Nyll.SchemeTheory.Descent.ClosedImmersionFinitePresentationLimit
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+
+public import StacksFrontier.AlgebraicGeometry.Limits.ProperFinitePresentationLimit
+import StacksFrontier.AlgebraicGeometry.Limits.DescendingMorphisms.BaseChange
 public import Nyll.SchemeTheory.FiniteEtale.InverseLimitModel
 public import Mathlib.CategoryTheory.Comma.Over.Pullback
 public import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
@@ -16,15 +18,9 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 /-!
 # A proper finite-presentation thickening carrying a given closed-fiber cover
 
-The actual proper ambient construction embeds the original proper scheme
-into a proper finitely presented scheme. Its finite-subideal closed
-thickenings form the maintained inverse-limit diagram. Lifting that diagram
-over the original base and pulling back its cone to the residue field
-retains the literal original closed fiber at the limit vertex.
-
-Finite-etale inverse-limit descent gives a cover of one actual thickening's
-closed fiber whose native pullback is the given cover. This reduction does
-not require henselianity and does not assert a lift off the closed fiber.
+Use the Stacks closed immersion system of proper finitely presented
+schemes. Changing base to the residue field preserves its limit, so
+Stacks 0BTV gives a model of the cover at a stage of this same system.
 -/
 
 @[expose] public section
@@ -36,8 +32,6 @@ universe u
 open CategoryTheory Limits Opposite
 
 namespace AlgebraicGeometry.FiniteEtale
-
-open Scheme.IdealSheafData
 
 /-- A given finite-etale cover of the closed fiber of an arbitrary proper
 family descends to the closed fiber of an actual proper finitely presented
@@ -60,76 +54,37 @@ theorem exists_proper_finitePresentation_closedFiber_model
         ∃ W : FiniteEtale (Limits.pullback g
             (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))),
           Nonempty ((FiniteEtale.pullback p).obj W ≅ V) := by
-  obtain ⟨Y, i, g, hi, hg, hgfp, hig⟩ := exists_proper_finitePresentation_ambient f
-  have : IsClosedImmersion i := hi
-  have : IsProper g := hg
-  have : LocallyOfFinitePresentation g := hgfp
-  have : CompactSpace Y := QuasiCompact.compactSpace_of_compactSpace g
-  have : QuasiSeparatedSpace Y := quasiSeparatedSpace_of_quasiSeparated g
-  let I := i.ker
-  let D := ClosedImmersionApproximation.diagram i
-  let c := ClosedImmersionApproximation.cone i
-  let t : D ⟶ (Functor.const _).obj (Spec (CommRingCat.of R)) :=
-    { app := fun J => J.unop.1.subschemeι ≫ g
-      naturality := fun J K h => by
-        change inclusion (show K.unop.1 ≤ J.unop.1 from h.unop.le) ≫
-          (K.unop.1.subschemeι ≫ g) = (J.unop.1.subschemeι ≫ g) ≫ 𝟙 _
-        rw [← Category.assoc, inclusion_subschemeι, Category.comp_id] }
-  have hct (J : (FiniteSubideal I)ᵒᵖ) : c.π.app J ≫ t.app J = f := by
-    exact (Category.assoc
-      (show X ⟶ J.unop.1.subscheme from c.π.app J) J.unop.1.subschemeι g).symm.trans
-        ((congrArg (fun q : X ⟶ Y => q ≫ g)
-          (ClosedImmersionApproximation.cone_projection_subschemeι i J)).trans hig)
+  obtain ⟨I, order, inhabited, directed, D, t, p, limit, compatible, models, maps, legs⟩ :=
+    exists_isLimit_isProper_finitePresentation_isClosedImmersion f
+  let c : Cone D := Cone.mk X p
+  have over (j : Iᵒᵖ) : c.π.app j ≫ t.app j = f := NatTrans.congr_app compatible j
   let ρ := Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))
   let B := Spec (CommRingCat.of (IsLocalRing.ResidueField R))
-  let E : (FiniteSubideal I)ᵒᵖ ⥤ Scheme.{u} :=
-    Over.lift D t ⋙ Over.pullback ρ ⋙ Over.forget B
-  let d : Cone E := (Over.pullback ρ ⋙ Over.forget B).mapCone
-    (Over.liftCone D t c f hct)
-  have : CategoryTheory.IsConnected (FiniteSubideal I)ᵒᵖ := IsCofiltered.isConnected _
+  let F := Over.pullback ρ ⋙ Over.forget B
+  let E := Over.lift D t ⋙ F
+  let d := F.mapCone (Over.liftCone D t c f over)
+  have : CategoryTheory.IsConnected Iᵒᵖ := IsCofiltered.isConnected _
   have hd : IsLimit d :=
-    isLimitOfPreserves (Over.pullback ρ ⋙ Over.forget B)
-      (Over.isLimitLiftCone D t c f hct (ClosedImmersionApproximation.coneIsLimit i))
-  have : ∀ {J K : (FiniteSubideal I)ᵒᵖ} (h : J ⟶ K),
-      IsClosedImmersion (E.map h) := by
-    intro J K h
-    change IsClosedImmersion (((Over.pullback ρ).map ((Over.lift D t).map h)).left)
-    exact MorphismProperty.overPullbackMap
-      (P := (@IsClosedImmersion : MorphismProperty Scheme.{u})) ρ
-      ((Over.lift D t).map h) (inferInstanceAs (IsClosedImmersion (D.map h)))
-  have : ∀ {J K : (FiniteSubideal I)ᵒᵖ} (h : J ⟶ K), IsAffineHom (E.map h) :=
-    fun _ => inferInstance
-  have : ∀ J : (FiniteSubideal I)ᵒᵖ, CompactSpace (E.obj J) := by
-    intro J
-    change CompactSpace (Limits.pullback (J.unop.1.subschemeι ≫ g) ρ : Scheme.{u})
-    exact QuasiCompact.compactSpace_of_compactSpace
-      (pullback.snd (J.unop.1.subschemeι ≫ g) ρ)
-  have : ∀ J : (FiniteSubideal I)ᵒᵖ, QuasiSeparatedSpace (E.obj J) := by
-    intro J
-    change QuasiSeparatedSpace (Limits.pullback (J.unop.1.subschemeι ≫ g) ρ : Scheme.{u})
-    exact quasiSeparatedSpace_of_quasiSeparated
-      (pullback.snd (J.unop.1.subschemeι ≫ g) ρ)
-  obtain ⟨J, W, hW⟩ := exists_inverse_limit_model E d hd V
-  let iJ : X ⟶ J.unop.1.subscheme := c.π.app J
-  let gJ : J.unop.1.subscheme ⟶ Spec (CommRingCat.of R) := J.unop.1.subschemeι ≫ g
-  let p : Limits.pullback f ρ ⟶ Limits.pullback gJ ρ := d.π.app J
-  have : IsClosedImmersion iJ := by
-    change IsClosedImmersion (i.toImage ≫ inclusion J.unop.2.1)
+    isLimitOfPreserves F (Over.isLimitLiftCone D t c f over limit)
+  have : ∀ {i j : Iᵒᵖ} (h : i ⟶ j), IsAffineHom (E.map h) := by
+    intro i j h
+    have : IsClosedImmersion (E.map h) :=
+      MorphismProperty.overPullbackMap (P := @IsClosedImmersion) ρ
+        ((Over.lift D t).map h) (maps i j h)
     infer_instance
-  have : LocallyOfFinitePresentation J.unop.1.subschemeι :=
-    locallyOfFinitePresentation_subschemeι_of_fg J.unop.1 J.unop.2.2
-  have hiJ : iJ ≫ gJ = f := hct J
-  have hpfst : p ≫ pullback.fst gJ ρ = pullback.fst f ρ ≫ iJ :=
-    pullback.lift_fst _ _ _
-  have hpsnd : p ≫ pullback.snd gJ ρ = pullback.snd f ρ :=
-    pullback.lift_snd _ _ _
-  have sq : IsPullback (pullback.fst f ρ) p iJ (pullback.fst gJ ρ) := by
-    have houter : IsPullback (pullback.fst f ρ) (p ≫ pullback.snd gJ ρ)
-        (iJ ≫ gJ) ρ := by
-      rw [hpsnd, hiJ]
-      exact IsPullback.of_hasPullback f ρ
-    exact houter.of_bot hpfst.symm (IsPullback.of_hasPullback gJ ρ)
-  exact ⟨J.unop.1.subscheme, iJ, gJ, inferInstance, inferInstance, inferInstance,
-    hiJ, p, sq, hpsnd, W, hW⟩
+  have : ∀ j, CompactSpace (E.obj j) := by
+    intro j
+    have : IsProper (t.app j) := (models j).1
+    change CompactSpace (Limits.pullback (t.app j) ρ : Scheme.{u})
+    exact QuasiCompact.compactSpace_of_compactSpace (pullback.snd (t.app j) ρ)
+  have : ∀ j, QuasiSeparatedSpace (E.obj j) := by
+    intro j
+    have : IsProper (t.app j) := (models j).1
+    change QuasiSeparatedSpace (Limits.pullback (t.app j) ρ : Scheme.{u})
+    exact quasiSeparatedSpace_of_quasiSeparated (pullback.snd (t.app j) ρ)
+  obtain ⟨j, W, recovery⟩ := exists_inverse_limit_model E d hd V
+  let a := (Over.liftCone D t c f over).π.app j
+  exact ⟨D.obj j, p.app j, t.app j, legs j, (models j).1, (models j).2.1, over j,
+    d.π.app j, overPullback_isPullback ρ _ _ a, overPullback_map_left_snd ρ a, W, recovery⟩
 
 end AlgebraicGeometry.FiniteEtale

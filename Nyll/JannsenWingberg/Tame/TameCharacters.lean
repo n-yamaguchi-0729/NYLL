@@ -28,7 +28,7 @@ open ClassFormation ProCGroups ProCGroups.ProC
 private theorem character_eq_one_of_mem_inertia (p q s : ℕ) [Fact p.Prime] (hpq : p ∣ q)
     (J : OpenSubgroup (Carrier q))
     (χ : J →ₜ* Multiplicative (ZMod (p ^ s))) (x : J)
-    (hx : x.1 ∈ inertiaSubgroup q) : χ x = 1 := by
+    (hx : x.val ∈ inertiaSubgroup q) : χ x = 1 := by
   let : NeZero (p ^ s) := ⟨pow_ne_zero s (Fact.out : p.Prime).ne_zero⟩
   let K : Set (Carrier q) := Subtype.val '' (χ ⁻¹' {1})
   have hK : IsOpen K :=
@@ -44,7 +44,7 @@ private theorem character_eq_one_of_mem_inertia (p q s : ℕ) [Fact p.Prime] (hp
     · exact Subgroup.zpowers_le.mpr (Subgroup.mem_zpowers (π (tau q)))
     · exact (isClosed_discrete (C : Set _)).preimage π.continuous_toFun
   let n := orderOf (π (tau q))
-  have hpow : π (x.1 ^ n) = 1 := by
+  have hpow : π (x.val ^ n) = 1 := by
     rw [map_pow]
     exact orderOf_dvd_iff_pow_eq_one.mp (orderOf_dvd_of_mem_zpowers (hC hx))
   have hxχ : χ (x ^ n) = 1 := by
@@ -77,7 +77,7 @@ private def profiniteIntegerEquivSubgroup (D : Subgroup ZHatMul) (hD : D.FiniteI
     · intro x y h
       exact zHatMulNat_injective (Nat.pos_of_ne_zero hIndex) (congrArg Subtype.val h)
     · intro y
-      have hy : y.1.toAdd ∈ (zHatMulNat A.index).toAddMonoidHom.range := hRange ▸ y.2
+      have hy : y.val.toAdd ∈ (zHatMulNat A.index).toAddMonoidHom.range := hRange ▸ y.property
       obtain ⟨x, hx⟩ := hy
       exact ⟨Multiplicative.ofAdd x, Subtype.ext hx⟩
 
@@ -104,7 +104,7 @@ theorem card_openSubgroup_integral_characters (p q s : ℕ) [Fact p.Prime] (hpq 
     rw [MonoidHom.range_comp, Subgroup.range_subtype]
     exact Subgroup.FiniteIndex.map_of_surjective J.toSubgroup (degree_surjective q)
   let e := profiniteIntegerEquivSubgroup D hD
-  let d₀ := (e.symm : D →ₜ* ZHatMul).comp r
+  let d₀ := e.symm.toContinuousMonoidHom.comp r
   have hd₀ : Function.Surjective d₀ :=
     e.symm.surjective.comp d.toMonoidHom.rangeRestrict_surjective
   let pullback (χ : ZHatMul →ₜ* Multiplicative (ZMod (p ^ s))) := χ.comp d₀
@@ -124,7 +124,7 @@ theorem card_openSubgroup_integral_characters (p q s : ℕ) [Fact p.Prime] (hpq 
         exact hx
       let χ₀ := QuotientGroup.liftₜ d.toMonoidHom.ker χ hK
       let a := ProCGroups.ContinuousMonoidHom.quotientKerContinuousMulEquivRange d
-      refine ⟨χ₀.comp ((a.symm : D →ₜ* _).comp (e : ZHatMul →ₜ* D)), ?_⟩
+      refine ⟨χ₀.comp (a.symm.toContinuousMonoidHom.comp e.toContinuousMonoidHom), ?_⟩
       apply _root_.ContinuousMonoidHom.ext
       intro x
       change χ₀ (a.symm (e (e.symm (r x)))) = χ x

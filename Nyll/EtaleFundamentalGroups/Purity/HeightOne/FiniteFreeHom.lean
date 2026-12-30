@@ -50,10 +50,8 @@ theorem existsUnique_matrix_over_base_of_mem_localization_primeElement
   classical
   have hentry (i : m) (j : n) : M i j ∈ (⊥ : Subalgebra A K) :=
     mem_bot_of_mem_localization_primeElement (M i j) (hM i j)
-  let M₀ : Matrix m n A := fun i j ↦
-    Classical.choose (Algebra.mem_bot.mp (hentry i j))
-  have hM₀ (i : m) (j : n) : algebraMap A K (M₀ i j) = M i j :=
-    Classical.choose_spec (Algebra.mem_bot.mp (hentry i j))
+  obtain ⟨M₀, hM₀⟩ := Classical.axiomOfChoice (fun i : m =>
+    Classical.axiomOfChoice (fun j : n => Algebra.mem_bot.mp (hentry i j)))
   refine ⟨M₀, hM₀, ?_⟩
   intro N hN
   ext i j
@@ -84,11 +82,13 @@ theorem existsUnique_linearMap_pi_over_base_of_mem_localization_primeElement
       (LinearMap.toMatrix' f) hf
   let g : (n → A) →ₗ[A] (m → A) := Matrix.toLin' M
   refine ⟨g, ?_, ?_⟩
-  · simpa only [g, LinearMap.toMatrix'_toLin'] using hM
+  · intro i j
+    rw [show LinearMap.toMatrix' g = M by exact Matrix.toMatrix'_mulVecLin M]
+    exact hM i j
   · intro g' hg'
     apply LinearMap.toMatrix'.injective
     rw [show LinearMap.toMatrix' g = M by
-      exact LinearMap.toMatrix'_toLin' M]
+      exact Matrix.toMatrix'_mulVecLin M]
     exact hM_unique (LinearMap.toMatrix' g') hg'
 
 end EtaleFundamentalGroups

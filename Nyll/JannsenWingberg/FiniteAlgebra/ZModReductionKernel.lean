@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -22,21 +22,12 @@ least nonnegative representative by m. -/
 theorem zmod_nsmul_zero_iff_dvd_val (m k : ℕ) (hm : 0 < m) (hk : 0 < k)
     (x : ZMod (m * k)) : k • x = 0 ↔ m ∣ x.val := by
   let : NeZero (m * k) := ⟨(Nat.mul_pos hm hk).ne'⟩
-  constructor
-  · intro hx
-    have hCast : ((k * x.val : ℕ) : ZMod (m * k)) = 0 := by
-      rw [Nat.cast_mul, ZMod.natCast_zmod_val]
-      exact (nsmul_eq_mul k x).symm.trans hx
-    have hDiv := (ZMod.natCast_eq_zero_iff (k * x.val) (m * k)).mp hCast
-    have hDiv' : k * m ∣ k * x.val :=
-      (dvd_of_eq (Nat.mul_comm k m)).trans hDiv
-    exact (Nat.mul_dvd_mul_iff_left hk).mp hDiv'
-  · intro hx
-    have hDiv : m * k ∣ k * x.val :=
-      (dvd_of_eq (Nat.mul_comm m k)).trans (Nat.mul_dvd_mul_left k hx)
-    have hCast := (ZMod.natCast_eq_zero_iff (k * x.val) (m * k)).mpr hDiv
-    rw [Nat.cast_mul, ZMod.natCast_zmod_val] at hCast
-    exact (nsmul_eq_mul k x).trans hCast
+  have hCast : ((k * x.val : ℕ) : ZMod (m * k)) = k • x := by
+    rw [Nat.cast_mul, ZMod.natCast_zmod_val, nsmul_eq_mul]
+  have hdvd (a : ℕ) : m * k ∣ k * a ↔ m ∣ a := by
+    rw [Nat.mul_comm m k, Nat.mul_dvd_mul_iff_left hk]
+  rw [← hCast, ZMod.natCast_eq_zero_iff]
+  exact hdvd x.val
 
 /-- The actual coefficient reduction modulo m has the same kernel as
 multiplication by k on Z/(m*k). -/

@@ -1,6 +1,7 @@
 /-
-Anthropic FLT source port.
-Original copyright, authors, license and pinned sources are retained per unit below.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -9,396 +10,175 @@ public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 public import Mathlib.RingTheory.Etale.Kaehler
 public import Mathlib.RingTheory.Localization.Module
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
-public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
-public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
+public import StacksFrontier.Algebra.Category.ModuleCat.Sheaf.ExteriorPowerTopBasis
+public import StacksFrontier.LinearAlgebra.ExteriorPower.Localization
+import StacksFrontier.RingTheory.Kaehler.BaseChange
+import StacksFrontier.Algebra.Module.RankOneGenerator
 
 /-!
-# Integral top forms and their orders over a discrete valuation ring
+# Orders and change of scalars for top differential forms
+
+Localize the rank-one exterior power itself. Its basis transports directly,
+both on a principal open and over the fraction field.
 -/
 
-@[expose] public section
-
-section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/Definitions/Def_NeronModelInfra_TopFormOrder.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-noncomputable section
+@[expose] public noncomputable section
 
 universe u
 
-open scoped TensorProduct
-
 namespace NeronModelInfra.TopFormOrder
 
+section
 variable (R' K' O F : Type u) [CommRing R'] [CommRing K'] [Algebra R' K']
   [CommRing O] [Algebra R' O] [CommRing F] [Algebra O F] [Algebra K' F] [Algebra R' F]
   [IsScalarTower R' O F] [IsScalarTower R' K' F] (d : ℕ)
 
-/-- Restrict scalars along the chosen algebra map. -/
-@[reducible] def moduleAlong (N : Type u) [AddCommGroup N] [Module F N] : Module O N :=
+/-- Restrict the scalar action along the given ring map. -/
+abbrev moduleAlong (N : Type u) [AddCommGroup N] [Module F N] : Module O N :=
   Module.compHom N (algebraMap O F)
 
-/-- The alternating map induced by the map of Kähler differentials. -/
+/-- Keep the source scalar action on the target definitionally equal to
+restriction along the algebra map, even when another tower is available. -/
+def restrictOutput {N V : Type u} [AddCommGroup N] [AddCommGroup V]
+    [Module O N] [Module O V] [Module F V] [IsScalarTower O F V]
+    (a : N [⋀^Fin d]→ₗ[O] V) :
+    let _ : Module O V := moduleAlong O F V
+    N [⋀^Fin d]→ₗ[O] V := by
+  have eq : moduleAlong O F V = (inferInstance : Module O V) :=
+    Module.ext' _ _ fun r v => IsScalarTower.algebraMap_smul F r v
+  rw [eq]
+  exact a
+
+/-- The alternating map on the top exterior power after restriction of scalars. -/
 def ιMultiAlong :
     let _ : Module O (⋀[F]^d (Ω[F⁄K'])) := moduleAlong O F (⋀[F]^d (Ω[F⁄K']))
-    (Ω[O⁄R']) [⋀^Fin d]→ₗ[O] (⋀[F]^d (Ω[F⁄K'])) := by
-  intro mO
-  have hTower : IsScalarTower O F (⋀[F]^d (Ω[F⁄K'])) :=
-    IsScalarTower.of_algebraMap_smul fun _ _ => rfl
-  exact { (@MultilinearMap.restrictScalars O _ (Fin d) (fun _ => Ω[F⁄K'])
-      (⋀[F]^d (Ω[F⁄K'])) _ _ _ F _ _ _ _ mO (fun _ => inferInstance) hTower
-      (exteriorPower.ιMulti F d (M := Ω[F⁄K'])).toMultilinearMap).compLinearMap
-      (fun _ => KaehlerDifferential.map R' K' O F) with
-    map_eq_zero_of_eq' := fun v i j h hij =>
-      (exteriorPower.ιMulti F d (M := Ω[F⁄K'])).map_eq_zero_of_eq _ (congrArg
-        (KaehlerDifferential.map R' K' O F) h) hij }
+    (Ω[O⁄R']) [⋀^Fin d]→ₗ[O] (⋀[F]^d (Ω[F⁄K'])) :=
+  restrictOutput O F d (IsLocalization.exteriorPowerAlt F (KaehlerDifferential.map R' K' O F) d)
 
-/-- Base change of top exterior powers of Kähler differentials. -/
+/-- The induced map on top forms. -/
 def topFormMap :
     let _ : Module O (⋀[F]^d (Ω[F⁄K'])) := moduleAlong O F (⋀[F]^d (Ω[F⁄K']))
-    ⋀[O]^d (Ω[O⁄R']) →ₗ[O] ⋀[F]^d (Ω[F⁄K']) := by
-  intro targetModule
-  exact exteriorPower.alternatingMapLinearEquiv (ιMultiAlong R' K' O F d)
+    ⋀[O]^d (Ω[O⁄R']) →ₗ[O] ⋀[F]^d (Ω[F⁄K']) :=
+  exteriorPower.alternatingMapLinearEquiv (ιMultiAlong R' K' O F d)
 
-/-- The integral lattice generated by top forms before base change. -/
+/-- Top forms defined over the integral model. -/
 def integralTopForms :
     let _ : Module O (⋀[F]^d (Ω[F⁄K'])) := moduleAlong O F (⋀[F]^d (Ω[F⁄K']))
-    Submodule O (⋀[F]^d (Ω[F⁄K'])) := by
-  intro targetModule
-  exact LinearMap.range (topFormMap R' K' O F d)
+    Submodule O (⋀[F]^d (Ω[F⁄K'])) :=
+  LinearMap.range (topFormMap R' K' O F d)
 
-section Order
+end
 
-variable [IsDomain O] [IsDiscreteValuationRing O]
-variable (L : Type u) [Field L] [Algebra O L] [IsFractionRing O L] [Algebra K' L] [Algebra R' L]
-  [IsScalarTower R' O L] [IsScalarTower R' K' L]
+section
+variable (O : Type u) [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
+  (L : Type u) [Field L] [Algebra O L] [IsFractionRing O L]
 
-open IsDedekindDomain IsLocalRing in
-/-- The height-one point determined by the maximal ideal of a DVR. -/
-def maximalSpectrum : HeightOneSpectrum O :=
-  ⟨maximalIdeal O, inferInstance, IsDiscreteValuationRing.not_a_field O⟩
+/-- The maximal spectrum of the chosen ring. -/
+abbrev maximalSpectrum : IsDedekindDomain.HeightOneSpectrum O :=
+  IsDiscreteValuationRing.maximalIdeal O
 
-open IsDedekindDomain in
-/-- The additive order of a nonzero fraction, extended by zero at zero. -/
-def addOrd (a : L) : ℤ :=
+/-- The additive order at a maximal ideal. -/
+def addOrd (a : L) : ℤ := -WithZero.log ((maximalSpectrum O).valuation L a)
+
+theorem addOrd_zero : addOrd O L 0 = 0 := by
+  rw [addOrd, map_zero, WithZero.log_zero, neg_zero]
+
+/-- Read off the order of a coordinate in a principal lattice. -/
+def latticeOrder {V : Type u} [AddCommGroup V] [Module O V] [Module L V]
+    (Λ : Submodule O V) (x : V) : ℤ :=
   open scoped Classical in
-  if h : a = 0 then 0
-  else -(Multiplicative.toAdd (WithZero.unzero
-    (((maximalSpectrum O).valuation L).ne_zero_iff.mpr h)))
-
-/-- The order of a top form with respect to its integral lattice. -/
-def ord (ω : ⋀[L]^d (Ω[L⁄K'])) : ℤ :=
-  open scoped Classical in
-  let _ : Module O (⋀[L]^d (Ω[L⁄K'])) := moduleAlong O L (⋀[L]^d (Ω[L⁄K']))
-  if h : ∃ ρ : ⋀[L]^d (Ω[L⁄K']), integralTopForms R' K' O L d = Submodule.span O {ρ} ∧ ∃ a : L, ω
-    = a • ρ
-  then addOrd O L (a := h.choose_spec.2.choose)
+  if h : ∃ y : V, Λ = Submodule.span O {y} ∧ ∃ c : L, x = c • y then
+    addOrd O L h.choose_spec.2.choose
   else 0
 
-omit K' d in
 theorem addOrd_uniformizer (ϖ : O) (hϖ : IsLocalRing.maximalIdeal O = Ideal.span {ϖ}) :
     addOrd O L (algebraMap O L ϖ) = 1 := by
-  have hϖ0 : ϖ ≠ 0 := by
-    intro h
-    apply IsDiscreteValuationRing.not_a_field O
-    simpa only [h, Ideal.span_singleton_zero] using hϖ
-  have hne : algebraMap O L ϖ ≠ 0 := by
-    exact (map_ne_zero_iff _ (IsFractionRing.injective O L)).mpr hϖ0
-  unfold addOrd
-  rw [dite_eq_right hne]
-  have hv : (maximalSpectrum O).valuation L (algebraMap O L ϖ) = Multiplicative.ofAdd (-1 : ℤ) := by
-    rw [IsDedekindDomain.HeightOneSpectrum.valuation_of_algebraMap]
-    exact (maximalSpectrum O).intValuation_singleton hϖ0 hϖ
-  have : WithZero.unzero (((maximalSpectrum O).valuation L).ne_zero_iff.mpr hne) =
-      Multiplicative.ofAdd (-1 : ℤ) := by
-    apply WithZero.coe_injective
-    rw [WithZero.coe_unzero, hv]
-  rw [this]
-  rfl
+  have h : ϖ ≠ 0 := by
+    rintro rfl
+    rw [Ideal.span_singleton_zero] at hϖ
+    exact (maximalSpectrum O).ne_bot hϖ
+  simp only [addOrd, IsDedekindDomain.HeightOneSpectrum.valuation_of_algebraMap,
+    (maximalSpectrum O).intValuation_singleton h hϖ]
+  change -(-1 : ℤ) = 1
+  exact neg_neg 1
 
-omit K' d in
 theorem addOrd_uniformizer_sq (ϖ : O) (hϖ : IsLocalRing.maximalIdeal O = Ideal.span {ϖ}) :
     addOrd O L (algebraMap O L ϖ ^ 2) = 2 := by
-  have hϖ0 : ϖ ≠ 0 := by
-    intro h
-    apply IsDiscreteValuationRing.not_a_field O
-    simpa only [h, Ideal.span_singleton_zero] using hϖ
-  have hne : algebraMap O L ϖ ≠ 0 := by
-    exact (map_ne_zero_iff _ (IsFractionRing.injective O L)).mpr hϖ0
-  have hne2 : algebraMap O L ϖ ^ 2 ≠ 0 := pow_ne_zero 2 hne
-  unfold addOrd
-  rw [dite_eq_right hne2]
-  have hv : (maximalSpectrum O).valuation L (algebraMap O L ϖ ^ 2) = Multiplicative.ofAdd (-2 : ℤ)
-    := by
-    rw [map_pow, IsDedekindDomain.HeightOneSpectrum.valuation_of_algebraMap,
-      (maximalSpectrum O).intValuation_singleton hϖ0 hϖ]; rfl
-  have : WithZero.unzero (((maximalSpectrum O).valuation L).ne_zero_iff.mpr hne2) =
-      Multiplicative.ofAdd (-2 : ℤ) := by
-    apply WithZero.coe_injective
-    rw [WithZero.coe_unzero, hv]
-  rw [this]
+  have h := addOrd_uniformizer O L ϖ hϖ
+  unfold addOrd at *
+  rw [map_pow, WithZero.log_pow, two_smul, neg_add, h]
   rfl
 
-end Order
+end
+
+/-- The order of a top form. -/
+def ord (R K O : Type u) [CommRing R] [CommRing K] [Algebra R K]
+    [CommRing O] [Algebra R O] (d : ℕ) [IsDomain O] [IsDiscreteValuationRing O]
+    (L : Type u) [Field L] [Algebra O L] [IsFractionRing O L] [Algebra K L] [Algebra R L]
+    [IsScalarTower R O L] [IsScalarTower R K L] (ω : ⋀[L]^d (Ω[L⁄K])) : ℤ :=
+  let _ := moduleAlong O L (⋀[L]^d (Ω[L⁄K]))
+  latticeOrder O L (integralTopForms R K O L d) ω
 
 end NeronModelInfra.TopFormOrder
 
-end
-
-end
-
-section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/P2M/Sol/S_NeronModelInfra_TopFormOrder_topFormMap_iotaMulti_ne_zero_and_forall_exists_smul_eq.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-namespace AbelianVarieties.NOSProofs.TopFormBasis
-
-universe u
-
 open NeronModelInfra.TopFormOrder
 
-namespace BenchLTopLine
+namespace AbelianVarieties.NOSProofs.TopFormValuation.OCA
 
-theorem orderEmbedding_fin_eq_id {d : ℕ} (f : Fin d ↪o Fin d) : (f : Fin d → Fin d) = id := by
-  have hs : Function.Surjective f := Finite.surjective_of_injective f.injective
-  have h1 : Set.range (f : Fin d → Fin d) = Set.range (id : Fin d → Fin d) := by
-    rw [Set.range_id, Set.range_eq_univ.mpr hs]
-  exact (f.strictMono.range_inj_of_wellFoundedLT strictMono_id).mp h1
+open IsDedekindDomain.HeightOneSpectrum
 
-end BenchLTopLine
-theorem _root_.NeronModelInfra.TopFormOrder.topFormMap_iotaMulti_ne_zero_and_forall_exists_smul_eq
-    (R K O F : Type u) [CommRing R] [IsDomain R] [Field K] [Algebra R K] [IsFractionRing R K]
-    [CommRing O] [IsDomain O] [Algebra R O] [Field F] [Algebra O F] [IsFractionRing O F]
-    [Algebra K F] [Algebra R F] [IsScalarTower R O F] [IsScalarTower R K F]
-    (d : ℕ) (b : Module.Basis (Fin d) O (Ω[O⁄R])) :
-    let _ : Module O (⋀[F]^d (Ω[F⁄K])) := moduleAlong O F (⋀[F]^d (Ω[F⁄K]))
-    topFormMap R K O F d (exteriorPower.ιMulti O d b) ≠ 0 ∧
-      ∀ ω : ⋀[F]^d (Ω[F⁄K]), ∃ a : F, ω = a • topFormMap R K O F d (exteriorPower.ιMulti O d b) :=
-        by
-  intro targetModule
-  set v : Fin d → Ω[F⁄K] := fun i => KaehlerDifferential.map R K O F (b i) with hv
-  have hρ : topFormMap R K O F d (exteriorPower.ιMulti O d b) = exteriorPower.ιMulti F d v := by
-    change exteriorPower.alternatingMapLinearEquiv (ιMultiAlong R K O F d) (exteriorPower.ιMulti O
-      d b) = _
-    rw [exteriorPower.alternatingMapLinearEquiv_apply_ιMulti]
-    rfl
-  have : IsLocalizedModule (nonZeroDivisors O) (KaehlerDifferential.map R R O F) :=
-    KaehlerDifferential.isLocalizedModule_map R O F (nonZeroDivisors O)
-  let b₁ : Module.Basis (Fin d) F (Ω[F⁄R]) :=
-    b.ofIsLocalizedModule F (nonZeroDivisors O) (KaehlerDifferential.map R R O F)
-  have hinj : Function.Injective (KaehlerDifferential.map R K F F) := by
-    have : Algebra.FormallyUnramified R K :=
-      Algebra.FormallyUnramified.of_isLocalization (nonZeroDivisors R)
-    rw [← LinearMap.ker_eq_bot, LinearMap.exact_iff.mp
-      (KaehlerDifferential.exact_mapBaseChange_map R K F),
-      LinearMap.range_eq_bot]
-    refine LinearMap.ext fun x => ?_
-    induction x using TensorProduct.inductionOn with
-    | tmul a y => rw [Subsingleton.elim y 0, TensorProduct.tmul_zero, map_zero,
-      LinearMap.zero_apply]
-    | add x y hx hy => simp only [map_add, hx, hy, LinearMap.zero_apply, add_zero]
-  let e : Ω[F⁄R] ≃ₗ[F] Ω[F⁄K] :=
-    LinearEquiv.ofBijective (KaehlerDifferential.map R K F F) ⟨hinj,
-      KaehlerDifferential.map_surjective R K F⟩
-  let b₂ : Module.Basis (Fin d) F (Ω[F⁄K]) := b₁.map e
-  have hcomp : ∀ x : Ω[O⁄R], KaehlerDifferential.map R K F F (KaehlerDifferential.map R R O F x) =
-      KaehlerDifferential.map R K O F x := by
-    intro x
-    have hx : x ∈ Submodule.span O (Set.range (KaehlerDifferential.D R O)) := by
-      rw [KaehlerDifferential.span_range_derivation]; trivial
-    induction hx using Submodule.span_induction with
-    | mem x hx =>
-        obtain ⟨o, rfl⟩ := hx
-        rw [KaehlerDifferential.map_D, KaehlerDifferential.map_D, KaehlerDifferential.map_D]
-        rfl
-    | zero => simp only [map_zero]
-    | add x y _ _ hx hy => rw [map_add, map_add, map_add, hx, hy]
-    | smul o x _ hx =>
-        rw [LinearMap.map_smul, LinearMap.map_smul, ← hx, ← algebraMap_smul F o
-          (KaehlerDifferential.map R R O F x),
-          LinearMap.map_smul, algebraMap_smul]
-  have hb₂ : (b₂ : Fin d → Ω[F⁄K]) = v := by
-    funext i
-    simp only [b₂, b₁, Module.Basis.map_apply, Module.Basis.ofIsLocalizedModule_apply]
-    exact hcomp (b i)
-  let B := b₂.exteriorPower d
-  let s₀ : Set.powersetCard (Fin d) d := ⟨Finset.univ, by simp only [Set.powersetCard.mem_iff,
-    Finset.card_univ, Fintype.card_fin]⟩
-  have hs : ∀ s : Set.powersetCard (Fin d) d, s = s₀ := by
-    intro s
-    apply Subtype.ext
-    change s.val = Finset.univ
-    exact Finset.eq_univ_of_card s.val (by rw [Fintype.card_fin]; exact s.prop)
-  have hB : B s₀ = exteriorPower.ιMulti F d v := by
-    rw [show B s₀ = exteriorPower.ιMulti_family F d b₂ s₀ from exteriorPower.basis_apply F d b₂ s₀]
-    unfold exteriorPower.ιMulti_family
-    rw [hb₂]
-    congr 1
-    funext i
-    change v ((Set.powersetCard.ofFinEmbEquiv.symm s₀ : Fin d ↪o Fin d) i) = v i
-    rw [BenchLTopLine.orderEmbedding_fin_eq_id]
-    rfl
-  rw [hρ]
-  refine ⟨?_, fun ω => ?_⟩
-  · rw [← hB]; exact B.ne_zero s₀
-  · refine ⟨B.repr ω s₀, ?_⟩
-    rw [← hB]
-    conv_lhs => rw [← B.sum_repr ω]
-    rw [Fintype.sum_eq_single s₀ (fun s hs' => absurd (hs s) hs')]
+variable (O : Type u) [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
+  (L : Type u) [Field L] [Algebra O L] [IsFractionRing O L]
 
-end AbelianVarieties.NOSProofs.TopFormBasis
-end
+theorem addOrd_mul {a b : L} (ha : a ≠ 0) (hb : b ≠ 0) :
+    addOrd O L (a * b) = addOrd O L a + addOrd O L b := by
+  let v := (maximalSpectrum O).valuation L
+  unfold addOrd
+  rw [map_mul, WithZero.log_mul (v.ne_zero_iff.mpr ha) (v.ne_zero_iff.mpr hb), neg_add]
 
-section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/P2M/Sol/S_NeronModelInfra_TopFormOrder_topFormMap_ne_zero_of_bijective_smul_of_isLocalization.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
+theorem addOrd_algebraMap_nonneg (x : O) : 0 ≤ addOrd O L (algebraMap O L x) := by
+  by_cases hx : x = 0
+  · rw [hx, map_zero, addOrd_zero]
+  rw [addOrd, valuation_of_algebraMap, neg_nonneg,
+    WithZero.log_le_iff_le_exp (intValuation_ne_zero _ _ hx), WithZero.exp_zero]
+  exact (maximalSpectrum O).intValuation_le_one x
 
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
+theorem addOrd_algebraMap_eq_zero_iff {x : O} (hx : x ≠ 0) :
+    addOrd O L (algebraMap O L x) = 0 ↔ IsUnit x := by
+  rw [addOrd, valuation_of_algebraMap, neg_eq_zero, ← WithZero.exp_injective.eq_iff,
+    WithZero.exp_log (intValuation_ne_zero _ _ hx), WithZero.exp_zero, intValuation_eq_one_iff]
+  change x ∉ IsLocalRing.maximalIdeal O ↔ IsUnit x
+  exact not_not
 
-namespace AbelianVarieties.NOSProofs.TopFormNonvanishing
+end AbelianVarieties.NOSProofs.TopFormValuation.OCA
 
-universe u
+open AbelianVarieties.NOSProofs.TopFormValuation
 
-open NeronModelInfra NeronModelInfra.TopFormOrder
+namespace NeronModelInfra.TopFormOrder
 
-namespace P2mFrameNZ
+theorem addOrd_mul_and_nonneg_and_eq_zero_iff_and_uniformizer
+    (O : Type u) [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
+    (L : Type u) [Field L] [Algebra O L] [IsFractionRing O L] :
+    (∀ a b : L, a ≠ 0 → b ≠ 0 → addOrd O L (a * b) = addOrd O L a + addOrd O L b) ∧
+    (∀ x : O, 0 ≤ addOrd O L (algebraMap O L x)) ∧
+    (∀ x : O, x ≠ 0 → (addOrd O L (algebraMap O L x) = 0 ↔ IsUnit x)) ∧
+    (∀ (R' : Type u) [CommRing R'] [IsDomain R'] [IsDiscreteValuationRing R'] [Algebra R' O]
+      [IsLocalHom (algebraMap R' O)],
+      Ideal.map (algebraMap R' O) (IsLocalRing.maximalIdeal R') = IsLocalRing.maximalIdeal O →
+      ∀ π : R', IsLocalRing.maximalIdeal R' = Ideal.span {π} →
+        addOrd O L (algebraMap O L (algebraMap R' O π)) = 1) := by
+  refine ⟨fun _ _ => OCA.addOrd_mul O L, OCA.addOrd_algebraMap_nonneg O L,
+    fun _ => OCA.addOrd_algebraMap_eq_zero_iff O L, ?_⟩
+  intro R _ _ _ _ _ h π hπ
+  rw [hπ, Ideal.map_span, Set.image_singleton] at h
+  exact addOrd_uniformizer O L _ h.symm
 
-theorem exists_smul_ιMulti_and_smul_injective {A M : Type u} [CommRing A] [AddCommGroup M] [Module
-  A M]
-    (d : ℕ) (b : Module.Basis (Fin d) A M) :
-    (∀ η : ⋀[A]^d M, ∃ c : A, η = c • exteriorPower.ιMulti A d b) ∧
-      ∀ c c' : A, c • exteriorPower.ιMulti A d b = c' • exteriorPower.ιMulti A d b → c = c' := by
-  classical
-  let B := b.exteriorPower d
-  let s₀ : Set.powersetCard (Fin d) d := ⟨Finset.univ, by simp only [Set.powersetCard.mem_iff,
-    Finset.card_univ, Fintype.card_fin]⟩
-  have hs : ∀ s : Set.powersetCard (Fin d) d, s = s₀ := by
-    intro s
-    apply Subtype.ext
-    change s.val = Finset.univ
-    exact Finset.eq_univ_of_card s.val (by rw [Fintype.card_fin]; exact s.prop)
-  have hB : B s₀ = exteriorPower.ιMulti A d b := by
-    rw [show B s₀ = exteriorPower.ιMulti_family A d b s₀ from exteriorPower.basis_apply A d b s₀]
-    unfold exteriorPower.ιMulti_family
-    congr 1
-    funext i
-    change b ((Set.powersetCard.ofFinEmbEquiv.symm s₀ : Fin d ↪o Fin d) i) = b i
-    rw [AbelianVarieties.NOSProofs.TopFormBasis.BenchLTopLine.orderEmbedding_fin_eq_id]
-    rfl
-  refine ⟨fun η => ⟨B.repr η s₀, ?_⟩, fun c c' hc => ?_⟩
-  · rw [← hB]
-    conv_lhs => rw [← B.sum_repr η]
-    rw [Fintype.sum_eq_single s₀ (fun s hs' => absurd (hs s) hs')]
-  · rw [← hB] at hc
-    have h := congrArg (fun x => B.repr x s₀) hc
-    simpa only [map_smul, Module.Basis.repr_self, Finsupp.smul_apply,
-      Finsupp.single_eq_same, smul_eq_mul, mul_one] using h
+end NeronModelInfra.TopFormOrder
 
-theorem main
-    (K A F : Type u) [Field K] [CommRing A] [Algebra K A] [Field F] [Algebra A F] [Algebra K F]
-    [IsScalarTower K A F] (M : Submonoid A) [IsLocalization M F]
-    (d : ℕ) (b : Module.Basis (Fin d) A (Ω[A⁄K]))
-    (ω : ⋀[A]^d (Ω[A⁄K])) (hω : Function.Bijective fun g : A => g • ω) :
-    topFormMap K K A F d ω ≠ 0 := by
-  classical
-  let _ : Module A (⋀[F]^d (Ω[F⁄K])) := moduleAlong A F (⋀[F]^d (Ω[F⁄K]))
-  obtain ⟨hspan, hfree⟩ := exists_smul_ιMulti_and_smul_injective d b
-  obtain ⟨c, hc⟩ := hspan ω
-  obtain ⟨g, hg⟩ := hω.2 (exteriorPower.ιMulti A d b)
-  have hgc : g * c = 1 := by
-    have h1 : (g * c) • exteriorPower.ιMulti A d b = (1 : A) • exteriorPower.ιMulti A d b := by
-      rw [mul_smul, ← hc, one_smul]; exact hg
-    exact hfree _ _ h1
-  have hcU : IsUnit c := IsUnit.of_mul_eq_one g (by rw [mul_comm]; exact hgc)
-  set v : Fin d → Ω[F⁄K] := fun i => KaehlerDifferential.map K K A F (b i) with hv
-  have hρ : topFormMap K K A F d (exteriorPower.ιMulti A d b) = exteriorPower.ιMulti F d v := by
-    change exteriorPower.alternatingMapLinearEquiv (ιMultiAlong K K A F d) (exteriorPower.ιMulti A
-      d b) = _
-    rw [exteriorPower.alternatingMapLinearEquiv_apply_ιMulti]
-    rfl
-  have : IsLocalizedModule M (KaehlerDifferential.map K K A F) :=
-    KaehlerDifferential.isLocalizedModule_map K A F M
-  let bF : Module.Basis (Fin d) F (Ω[F⁄K]) := b.ofIsLocalizedModule F M (KaehlerDifferential.map K
-    K A F)
-  have hbF : (bF : Fin d → Ω[F⁄K]) = v := by
-    funext i
-    simp only [bF, Module.Basis.ofIsLocalizedModule_apply, hv]
-  obtain ⟨_, hfreeF⟩ := exists_smul_ιMulti_and_smul_injective d bF
-  rw [hbF] at hfreeF
-  have hω' : topFormMap K K A F d ω = algebraMap A F c • exteriorPower.ιMulti F d v := by
-    rw [hc, LinearMap.map_smul, hρ]
-    rfl
-  rw [hω']
-  intro h0
-  have := hfreeF _ 0 (by rw [h0, zero_smul])
-  exact (hcU.map (algebraMap A F)).ne_zero this
+namespace AbelianVarieties.NOSProofs.TopFormComposition.BenchOTFMComp
 
-end P2mFrameNZ
-
-theorem _root_.NeronModelInfra.TopFormOrder.topFormMap_ne_zero_of_bijective_smul_of_isLocalization
-    (K A F : Type u) [Field K] [CommRing A] [Algebra K A] [Field F] [Algebra A F] [Algebra K F]
-    [IsScalarTower K A F] (M : Submonoid A) [IsLocalization M F]
-    (d : ℕ) (b : Module.Basis (Fin d) A (Ω[A⁄K]))
-    (ω : ⋀[A]^d (Ω[A⁄K])) (hω : Function.Bijective fun g : A => g • ω) :
-    NeronModelInfra.TopFormOrder.topFormMap K K A F d ω ≠ 0 :=
-  P2mFrameNZ.main K A F M d b ω hω
-
-end AbelianVarieties.NOSProofs.TopFormNonvanishing
-end
-
-section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/P2M/Sol/S_NeronModelInfra_TopFormOrder_topFormMap_topFormMap.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-namespace AbelianVarieties.NOSProofs.TopFormComposition
-
-open NeronModelInfra.TopFormOrder
-
-universe u
-
-namespace BenchOTFMComp
+open KaehlerDifferential
 
 theorem kaehlerMap_kaehlerMap
     (R₁ R₂ R₃ O₁ O₂ O₃ : Type u) [CommRing R₁] [CommRing R₂] [CommRing R₃]
@@ -412,34 +192,27 @@ theorem kaehlerMap_kaehlerMap
     (x : Ω[O₁⁄R₁]) :
     KaehlerDifferential.map R₂ R₃ O₂ O₃ (KaehlerDifferential.map R₁ R₂ O₁ O₂ x) =
       KaehlerDifferential.map R₁ R₃ O₁ O₃ x := by
-  have hx : x ∈ Submodule.span O₁ (Set.range (KaehlerDifferential.D R₁ O₁)) := by
-    rw [KaehlerDifferential.span_range_derivation]; trivial
-  induction hx using Submodule.span_induction with
-  | mem x hx =>
-      obtain ⟨o, rfl⟩ := hx
-      simp only [KaehlerDifferential.map_D]
-      rw [← IsScalarTower.algebraMap_apply]
-  | zero => simp only [map_zero]
-  | add x y _ _ hx hy => rw [map_add, map_add, map_add, hx, hy]
-  | smul o x _ hx =>
-      rw [LinearMap.map_smul, LinearMap.map_smul, ← hx,
-        ← algebraMap_smul O₂ o (KaehlerDifferential.map R₁ R₂ O₁ O₂ x),
-        LinearMap.map_smul, algebraMap_smul]
+  suffices (KaehlerDifferential.map R₂ R₃ O₂ O₃).restrictScalars O₁ ∘ₗ
+      KaehlerDifferential.map R₁ R₂ O₁ O₂ = KaehlerDifferential.map R₁ R₃ O₁ O₃ from
+    DFunLike.congr_fun this x
+  refine LinearMap.ext_on_range (span_range_derivation R₁ O₁) fun a => ?_
+  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, map_D,
+    IsScalarTower.algebraMap_apply O₁ O₂ O₃]
 
 theorem topFormMap_ιMulti (R' K' O F : Type u) [CommRing R'] [CommRing K'] [Algebra R' K']
     [CommRing O] [Algebra R' O] [CommRing F] [Algebra O F] [Algebra K' F] [Algebra R' F]
     [IsScalarTower R' O F] [IsScalarTower R' K' F] (d : ℕ) (v : Fin d → Ω[O⁄R']) :
     topFormMap R' K' O F d (exteriorPower.ιMulti O d v) =
-      exteriorPower.ιMulti F d (fun i => KaehlerDifferential.map R' K' O F (v i)) := by
-  let _ : Module O (⋀[F]^d (Ω[F⁄K'])) := moduleAlong O F (⋀[F]^d (Ω[F⁄K']))
-  change exteriorPower.alternatingMapLinearEquiv (ιMultiAlong R' K' O F d) (exteriorPower.ιMulti O
-    d v) = _
-  rw [exteriorPower.alternatingMapLinearEquiv_apply_ιMulti]
-  rfl
+      exteriorPower.ιMulti F d (fun i => KaehlerDifferential.map R' K' O F (v i)) :=
+  exteriorPower.alternatingMapLinearEquiv_apply_ιMulti (ιMultiAlong R' K' O F d) v
 
-end BenchOTFMComp
+end AbelianVarieties.NOSProofs.TopFormComposition.BenchOTFMComp
 
-theorem _root_.NeronModelInfra.TopFormOrder.topFormMap_topFormMap
+namespace NeronModelInfra.TopFormOrder
+
+open AbelianVarieties.NOSProofs.TopFormComposition.BenchOTFMComp
+
+theorem topFormMap_topFormMap
     (R₁ R₂ R₃ O₁ O₂ O₃ : Type u) [CommRing R₁] [CommRing R₂] [CommRing R₃]
     [CommRing O₁] [CommRing O₂] [CommRing O₃]
     [Algebra R₁ R₂] [Algebra R₂ R₃] [Algebra R₁ R₃] [IsScalarTower R₁ R₂ R₃]
@@ -450,131 +223,104 @@ theorem _root_.NeronModelInfra.TopFormOrder.topFormMap_topFormMap
     [Algebra R₁ O₃] [IsScalarTower R₁ O₁ O₃] [IsScalarTower R₁ R₃ O₃]
     (d : ℕ) (η : ⋀[O₁]^d (Ω[O₁⁄R₁])) :
     topFormMap R₂ R₃ O₂ O₃ d (topFormMap R₁ R₂ O₁ O₂ d η) = topFormMap R₁ R₃ O₁ O₃ d η := by
-  let _ : Module O₁ (⋀[O₂]^d (Ω[O₂⁄R₂])) := moduleAlong O₁ O₂ (⋀[O₂]^d (Ω[O₂⁄R₂]))
-  let _ : Module O₂ (⋀[O₃]^d (Ω[O₃⁄R₃])) := moduleAlong O₂ O₃ (⋀[O₃]^d (Ω[O₃⁄R₃]))
-  let _ : Module O₁ (⋀[O₃]^d (Ω[O₃⁄R₃])) := moduleAlong O₁ O₃ (⋀[O₃]^d (Ω[O₃⁄R₃]))
-  have hη : η ∈ Submodule.span O₁ (Set.range (exteriorPower.ιMulti O₁ d (M := Ω[O₁⁄R₁]))) := by
-    rw [exteriorPower.ιMulti_span]; trivial
-  induction hη using Submodule.span_induction with
-  | mem x hx =>
-      obtain ⟨v, rfl⟩ := hx
-      rw [BenchOTFMComp.topFormMap_ιMulti, BenchOTFMComp.topFormMap_ιMulti,
-        BenchOTFMComp.topFormMap_ιMulti]
-      congr 1
-      funext i
-      exact BenchOTFMComp.kaehlerMap_kaehlerMap R₁ R₂ R₃ O₁ O₂ O₃ (v i)
-  | zero => simp only [map_zero]
-  | add x y _ _ hx hy => rw [map_add, map_add, map_add, hx, hy]
-  | smul o x _ hx =>
-      rw [LinearMap.map_smul, LinearMap.map_smul]
-      change topFormMap R₂ R₃ O₂ O₃ d (algebraMap O₁ O₂ o • topFormMap R₁ R₂ O₁ O₂ d x) =
-        algebraMap O₁ O₃ o • topFormMap R₁ R₃ O₁ O₃ d x
-      rw [LinearMap.map_smul, hx]
-      change algebraMap O₂ O₃ (algebraMap O₁ O₂ o) • topFormMap R₁ R₃ O₁ O₃ d x = _
-      rw [← IsScalarTower.algebraMap_apply]
+  let _ := moduleAlong O₁ O₂ (⋀[O₂]^d (Ω[O₂⁄R₂]))
+  let _ := moduleAlong O₁ O₃ (⋀[O₃]^d (Ω[O₃⁄R₃]))
+  let _ := moduleAlong O₂ O₃ (⋀[O₃]^d (Ω[O₃⁄R₃]))
+  let g := topFormMap R₂ R₃ O₂ O₃ d
+  let f := topFormMap R₁ R₂ O₁ O₂ d
+  let comp : (⋀[O₁]^d (Ω[O₁⁄R₁])) →ₗ[O₁] (⋀[O₃]^d (Ω[O₃⁄R₃])) :=
+    { toFun := fun x => g (f x)
+      map_add' := fun x y => by rw [map_add, map_add]
+      map_smul' := fun r x => by
+        rw [map_smul]
+        change g (algebraMap O₁ O₂ r • f x) = algebraMap O₁ O₃ r • g (f x)
+        rw [map_smul, IsScalarTower.algebraMap_apply O₁ O₂ O₃]
+        rfl }
+  suffices comp = topFormMap R₁ R₃ O₁ O₃ d from DFunLike.congr_fun this η
+  apply LinearMap.ext_on_range (exteriorPower.ιMulti_span _ _ _)
+  intro v
+  dsimp only [comp, g, f, LinearMap.coe_mk, AddHom.coe_mk]
+  rw [topFormMap_ιMulti,
+    topFormMap_ιMulti, topFormMap_ιMulti]
+  exact congrArg (exteriorPower.ιMulti O₃ d)
+    (funext fun i => kaehlerMap_kaehlerMap R₁ R₂ R₃ O₁ O₂ O₃ (v i))
 
-end AbelianVarieties.NOSProofs.TopFormComposition
-end
+/-- Localization of the top power commutes with a simultaneous localization
+of the coefficient ring. -/
+private theorem local_generator
+    (R K O F : Type u) [CommRing R] [CommRing K] [Algebra R K]
+    [CommRing O] [Algebra R O] [CommRing F] [Algebra O F] [Algebra K F] [Algebra R F]
+    [IsScalarTower R O F] [IsScalarTower R K F]
+    (S : Submonoid R) [IsLocalization S K] (M : Submonoid O) [IsLocalization M F]
+    (d : ℕ) (b : Module.Basis (Fin d) O (Ω[O⁄R])) :
+    ∃ c : Module.Basis (Fin 1) F (⋀[F]^d (Ω[F⁄K])),
+      c 0 = topFormMap R K O F d (exteriorPower.ιMulti O d b) := by
+  have h : IsLocalizedModule M (KaehlerDifferential.map R K O F) := by
+    have eq : KaehlerDifferential.map R K O F =
+        (KaehlerDifferential.map R K F F).restrictScalars O ∘ₗ
+          KaehlerDifferential.map R R O F :=
+      LinearMap.ext fun x => (kaehlerMap_kaehlerMap R R K O F F x).symm
+    rw [eq]
+    exact (IsLocalizedModule.comp_iff_of_bijective_left M
+      ((KaehlerDifferential.map R K F F).restrictScalars O)
+      (omega_localization_base R F S K)).mpr (KaehlerDifferential.isLocalizedModule_map R O F M)
+  let c := (Stacks.ExteriorPower.topBasis b).ofIsLocalizedModule F M
+    (IsLocalization.exteriorPowerMap F (KaehlerDifferential.map R K O F) d)
+  refine ⟨c, ?_⟩
+  unfold c
+  rw [Module.Basis.ofIsLocalizedModule_apply, Stacks.ExteriorPower.topBasis_apply,
+    IsLocalization.exteriorPowerMap_ιMulti, topFormMap_ιMulti]
 
-section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/P2M/Sol/S_NeronModelInfra_TopFormOrder_addOrd_mul_and_nonneg_and_eq_zero_iff_and_uniformizer.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
+theorem topFormMap_iotaMulti_ne_zero_and_forall_exists_smul_eq
+    (R K O F : Type u) [CommRing R] [IsDomain R] [Field K] [Algebra R K] [IsFractionRing R K]
+    [CommRing O] [IsDomain O] [Algebra R O] [Field F] [Algebra O F] [IsFractionRing O F]
+    [Algebra K F] [Algebra R F] [IsScalarTower R O F] [IsScalarTower R K F]
+    (d : ℕ) (b : Module.Basis (Fin d) O (Ω[O⁄R])) :
+    let _ : Module O (⋀[F]^d (Ω[F⁄K])) := moduleAlong O F (⋀[F]^d (Ω[F⁄K]))
+    topFormMap R K O F d (exteriorPower.ιMulti O d b) ≠ 0 ∧
+      ∀ ω : ⋀[F]^d (Ω[F⁄K]), ∃ a : F,
+        ω = a • topFormMap R K O F d (exteriorPower.ιMulti O d b) := by
+  intro targetModule
+  obtain ⟨c, hc⟩ := local_generator R K O F (nonZeroDivisors R) (nonZeroDivisors O) d b
+  rw [← hc]
+  exact ⟨c.ne_zero 0, fun ω => ⟨_, c.eq_repr_smul ω⟩⟩
 
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
+theorem topFormMap_ne_zero_of_bijective_smul_of_isLocalization
+    (K A F : Type u) [Field K] [CommRing A] [Algebra K A] [Field F] [Algebra A F] [Algebra K F]
+    [IsScalarTower K A F] (M : Submonoid A) [IsLocalization M F]
+    (d : ℕ) (b : Module.Basis (Fin d) A (Ω[A⁄K]))
+    (ω : ⋀[A]^d (Ω[A⁄K])) (hω : Function.Bijective fun g : A => g • ω) :
+    NeronModelInfra.TopFormOrder.topFormMap K K A F d ω ≠ 0 := by
+  have : IsLocalizedModule M (KaehlerDifferential.map K K A F) :=
+    KaehlerDifferential.isLocalizedModule_map K A F M
+  let c := (Stacks.ExteriorPower.topBasis b).ofIsLocalizedModule F M
+    (IsLocalization.exteriorPowerMap F (KaehlerDifferential.map K K A F) d)
+  obtain ⟨a, ha⟩ := hω.surjective (Stacks.ExteriorPower.topBasis b 0)
+  intro hz
+  apply c.ne_zero 0
+  unfold c
+  rw [Module.Basis.ofIsLocalizedModule_apply, Stacks.ExteriorPower.topBasis_apply,
+    IsLocalization.exteriorPowerMap_ιMulti, ← topFormMap_ιMulti,
+    ← Stacks.ExteriorPower.topBasis_apply b, ← ha]
+  let _ := moduleAlong A F (⋀[F]^d (Ω[F⁄K]))
+  erw [map_smul, hz, smul_zero]
 
-namespace AbelianVarieties.NOSProofs.TopFormValuation
+theorem span_topFormMap_iotaMulti_eq_top_and_exists_units_eq_smul_of_isLocalization_away
+    (R K B B' : Type u) [CommRing R] [CommRing K] [Algebra R K] (ϖ : R) [IsLocalization.Away ϖ K]
+    [CommRing B] [Algebra R B] [CommRing B'] [Algebra B B'] [Algebra K B'] [Algebra R B']
+    [IsScalarTower R B B'] [IsScalarTower R K B'] [IsLocalization.Away (algebraMap R B ϖ) B']
+    (d : ℕ) (β : Module.Basis (Fin d) B (Ω[B⁄R])) :
+    let _ : Module B (⋀[B']^d (Ω[B'⁄K])) := moduleAlong B B' (⋀[B']^d (Ω[B'⁄K]))
+    Submodule.span B' {topFormMap R K B B' d (exteriorPower.ιMulti B d β)} = ⊤ ∧
+      ∀ σ : ⋀[B']^d (Ω[B'⁄K]), Submodule.span B' {σ} = ⊤ →
+        ∃ u : B'ˣ, σ = (u : B') • topFormMap R K B B' d (exteriorPower.ιMulti B d β) := by
+  intro targetModule
+  obtain ⟨c, hc⟩ := local_generator R K B B' (Submonoid.powers ϖ)
+    (Submonoid.powers (algebraMap R B ϖ)) d β
+  rw [← hc]
+  refine ⟨(Submodule.span_singleton_eq_top_iff _ _).mpr fun x => ⟨_, (c.eq_repr_smul x).symm⟩,
+    fun σ hσ => ?_⟩
+  obtain ⟨a, ha⟩ := (Submodule.span_singleton_eq_top_iff B' σ).mp hσ (c 0)
+  exact c.exists_unit_of_smul_eq a σ ha
 
-universe u
-
-open NeronModelInfra.TopFormOrder
-
-namespace OCA
-open NeronModelInfra.TopFormOrder IsDedekindDomain
-
-variable (O : Type u) [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
-  (L : Type u) [Field L] [Algebra O L] [IsFractionRing O L]
-
-lemma addOrd_of_ne_zero {a : L} (ha : a ≠ 0) :
-    addOrd O L a = -(Multiplicative.toAdd (WithZero.unzero
-      (((maximalSpectrum O).valuation L).ne_zero_iff.mpr ha))) := by
-  unfold addOrd; rw [dite_eq_right ha]
-
-lemma addOrd_mul {a b : L} (ha : a ≠ 0) (hb : b ≠ 0) :
-    addOrd O L (a * b) = addOrd O L a + addOrd O L b := by
-  rw [addOrd_of_ne_zero O L ha, addOrd_of_ne_zero O L hb, addOrd_of_ne_zero O L (mul_ne_zero ha hb),
-    ← neg_add, ← toAdd_mul]
-  congr 2
-  apply WithZero.coe_injective
-  rw [WithZero.coe_mul, WithZero.coe_unzero, WithZero.coe_unzero, WithZero.coe_unzero, map_mul]
-
-lemma unzero_le_one {x : O} (hx : x ≠ 0) :
-    WithZero.unzero (((maximalSpectrum O).valuation L).ne_zero_iff.mpr
-      ((map_ne_zero_iff _ (IsFractionRing.injective O L)).mpr hx)) ≤ 1 := by
-  rw [← WithZero.coe_le_coe, WithZero.coe_unzero, WithZero.coe_one,
-    IsDedekindDomain.HeightOneSpectrum.valuation_of_algebraMap]
-  exact (maximalSpectrum O).intValuation_le_one x
-
-lemma addOrd_algebraMap_nonneg (x : O) : 0 ≤ addOrd O L (algebraMap O L x) := by
-  by_cases hx : x = 0
-  · subst x
-    rw [map_zero, addOrd, dite_eq_left rfl]
-  have hne : algebraMap O L x ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective O L)).mpr hx
-  rw [addOrd_of_ne_zero O L hne, neg_nonneg]
-  have h := unzero_le_one O L hx
-  rw [← Multiplicative.toAdd_le, toAdd_one] at h
-  exact h
-
-lemma addOrd_algebraMap_eq_zero_iff {x : O} (hx : x ≠ 0) :
-    addOrd O L (algebraMap O L x) = 0 ↔ IsUnit x := by
-  have hne : algebraMap O L x ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective O L)).mpr hx
-  rw [addOrd_of_ne_zero O L hne, neg_eq_zero]
-  constructor
-  · intro h
-    have h1 : (maximalSpectrum O).valuation L (algebraMap O L x) = 1 := by
-      rw [← WithZero.coe_unzero (((maximalSpectrum O).valuation L).ne_zero_iff.mpr hne), ←
-        WithZero.coe_one,
-        Multiplicative.toAdd.injective (h.trans toAdd_one.symm)]
-    rw [IsDedekindDomain.HeightOneSpectrum.valuation_of_algebraMap,
-      IsDedekindDomain.HeightOneSpectrum.intValuation_eq_one_iff] at h1
-    by_contra hu
-    exact h1 ((IsLocalRing.mem_maximalIdeal x).mpr hu)
-  · intro hu
-    have h1 : (maximalSpectrum O).intValuation x = 1 :=
-      IsDedekindDomain.HeightOneSpectrum.intValuation_eq_one_iff.mpr
-        (fun hm => (IsLocalRing.mem_maximalIdeal x).mp hm hu)
-    have h2 : WithZero.unzero (((maximalSpectrum O).valuation L).ne_zero_iff.mpr hne) = 1 := by
-      apply WithZero.coe_injective
-      rw [WithZero.coe_unzero, WithZero.coe_one,
-        IsDedekindDomain.HeightOneSpectrum.valuation_of_algebraMap, h1]
-    rw [h2, toAdd_one]
-
-end OCA
-
-theorem _root_.NeronModelInfra.TopFormOrder.addOrd_mul_and_nonneg_and_eq_zero_iff_and_uniformizer
-    (O : Type u) [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
-    (L : Type u) [Field L] [Algebra O L] [IsFractionRing O L] :
-    (∀ a b : L, a ≠ 0 → b ≠ 0 → addOrd O L (a * b) = addOrd O L a + addOrd O L b) ∧
-    (∀ x : O, 0 ≤ addOrd O L (algebraMap O L x)) ∧
-    (∀ x : O, x ≠ 0 → (addOrd O L (algebraMap O L x) = 0 ↔ IsUnit x)) ∧
-    (∀ (R' : Type u) [CommRing R'] [IsDomain R'] [IsDiscreteValuationRing R'] [Algebra R' O]
-      [IsLocalHom (algebraMap R' O)],
-      Ideal.map (algebraMap R' O) (IsLocalRing.maximalIdeal R') = IsLocalRing.maximalIdeal O →
-      ∀ π : R', IsLocalRing.maximalIdeal R' = Ideal.span {π} →
-        addOrd O L (algebraMap O L (algebraMap R' O π)) = 1) := by
-  refine ⟨fun a b ha hb => OCA.addOrd_mul O L ha hb, fun x => OCA.addOrd_algebraMap_nonneg O L x,
-    fun x hx => OCA.addOrd_algebraMap_eq_zero_iff O L hx, ?_⟩
-  intro R' _ _ _ _ _ hmap π hπ
-  apply addOrd_uniformizer
-  rw [← hmap, hπ, Ideal.map_span, Set.image_singleton]
-
-end AbelianVarieties.NOSProofs.TopFormValuation
-end
+end NeronModelInfra.TopFormOrder

@@ -174,7 +174,7 @@ theorem wildRightTranslationCoordinates_injective (hp : 2 < p)
     Function.Injective (fun ψ : {ψ : P →ₜ* (Δ → Multiplicative (ZMod (p ^ 1))) //
         ∀ (t : TamePresentation.Carrier p) (x : P) (δ : Δ),
           ψ (tameAction p h t x) δ = ψ x (δ * κ t)} =>
-      ((ψ.1 x₀ 1).toAdd, fun δ => (ψ.1 x₁ δ).toAdd)) := by
+      ((ψ.val x₀ 1).toAdd, fun δ => (ψ.val x₁ δ).toAdd)) := by
   intro P x₀ x₁
   let R := ZMod (p ^ 1)
   let B := Δ → R
@@ -191,7 +191,7 @@ theorem wildRightTranslationCoordinates_injective (hp : 2 < p)
   let i : A →* E := SemidirectProduct.inl
   let s : Δ →* E := SemidirectProduct.inr
   let d : E →ₜ* Δ := ⟨SemidirectProduct.rightHom, continuous_of_discreteTopology⟩
-  let c (ψ : W) : P →ₜ* A := ψ.1
+  let c (ψ : W) : P →ₜ* A := ψ.val
   let q := tameProjection p h
   let j := tameSection p h
   let m := splitTameMulEquiv p h
@@ -202,9 +202,9 @@ theorem wildRightTranslationCoordinates_injective (hp : 2 < p)
     rw [map_mul, map_inv, hj, mul_inv_cancel])⟩
   have hn : Continuous n :=
     (continuous_id.mul (j.continuous_toFun.comp q.continuous_toFun).inv).subtype_mk _
-  have hn_ker (z : P) : n z.1 = z := Subtype.ext (by
-    change z.1 * (j (q z.1))⁻¹ = z.1
-    rw [show q z.1 = 1 from MonoidHom.mem_ker.mp z.2, map_one, inv_one, mul_one])
+  have hn_ker (z : P) : n z.val = z := Subtype.ext (by
+    change z.val * (j (q z.val))⁻¹ = z.val
+    rw [show q z.val = 1 from MonoidHom.mem_ker.mp z.property, map_one, inv_one, mul_one])
   have hn_section (t : TamePresentation.Carrier p) : n (j t) = 1 := Subtype.ext (by
     change j t * (j (q (j t)))⁻¹ = 1
     rw [hj, mul_inv_cancel])
@@ -223,7 +223,7 @@ theorem wildRightTranslationCoordinates_injective (hp : 2 < p)
     apply congrArg i
     apply Multiplicative.toAdd.injective
     funext δ
-    exact congrArg Multiplicative.toAdd (ψ.2 t z δ)
+    exact congrArg Multiplicative.toAdd (ψ.property t z δ)
   let L (ψ : W) := SemidirectProduct.lift (i.comp (c ψ).toMonoidHom)
     (s.comp κ.toMonoidHom) (hAction ψ)
   have hL (ψ : W) (g : Carrier p h) :
@@ -237,9 +237,10 @@ theorem wildRightTranslationCoordinates_injective (hp : 2 < p)
         simp only [hL]
         exact (continuous_of_discreteTopology.comp ((c ψ).continuous_toFun.comp hn)).mul
           (continuous_of_discreteTopology.comp (κ.continuous_toFun.comp q.continuous_toFun)) }
-  have hF_ker (ψ : W) (z : P) : F ψ z.1 = i (c ψ z) := by
-    change L ψ (m.symm z.1) = _
-    rw [hL, hn_ker, show q z.1 = 1 from MonoidHom.mem_ker.mp z.2, map_one, map_one, mul_one]
+  have hF_ker (ψ : W) (z : P) : F ψ z.val = i (c ψ z) := by
+    change L ψ (m.symm z.val) = _
+    rw [hL, hn_ker, show q z.val = 1 from MonoidHom.mem_ker.mp z.property, map_one, map_one,
+      mul_one]
   have hF_section (ψ : W) (t : TamePresentation.Carrier p) : F ψ (j t) = s (κ t) := by
     change L ψ (m.symm (j t)) = _
     rw [hL, hn_section, map_one, map_one, one_mul, hj]
@@ -256,7 +257,7 @@ theorem wildRightTranslationCoordinates_injective (hp : 2 < p)
     rw [← tameSection_inertia p h]
     exact hF_section ψ _
   have hLine (ψ : W) (δ : Δ) :
-      (ψ.1 x₀ δ).toAdd = PadicInt.toZModPow 1 (↑(χ δ) : ℤ_[p]) * (ψ.1 x₀ 1).toAdd := by
+      (ψ.val x₀ δ).toAdd = PadicInt.toZModPow 1 (↑(χ δ) : ℤ_[p]) * (ψ.val x₀ 1).toAdd := by
     let v := c ψ x₀
     let w := c ψ x₁
     let y := wildAuxiliary p h (s σ) (s τ) (i w)
@@ -279,7 +280,7 @@ theorem wildRightTranslationCoordinates_injective (hp : 2 < p)
     have hr : wildRelator p h (s σ) (s τ) (i v) (i w) = 1 := by
       have hr := congrArg (F ψ) (wild_relation p h)
       rw [map_wildRelator, hFσ, hFτ, map_one] at hr
-      change wildRelator p h (s σ) (s τ) (F ψ x₀.1) (F ψ x₁.1) = 1 at hr
+      change wildRelator p h (s σ) (s τ) (F ψ x₀.val) (F ψ x₁.val) = 1 at hr
       rw [hF_ker ψ x₀, hF_ker ψ x₁] at hr
       exact hr
     have hAve : angleWord p h (i v) (s τ) = s σ * i v * (s σ)⁻¹ :=
@@ -313,12 +314,12 @@ theorem wildRightTranslationCoordinates_injective (hp : 2 < p)
     exact eigenvalues_of_average_eq_translation p h κ χ hχσ hχτ hh
       v.toAdd k hk hLinear hκ δ
   intro ψ φ hψφ
-  have hFirst : (ψ.1 x₀ 1).toAdd = (φ.1 x₀ 1).toAdd := congrArg Prod.fst hψφ
-  have hZero : ψ.1 x₀ = φ.1 x₀ := by
+  have hFirst : (ψ.val x₀ 1).toAdd = (φ.val x₀ 1).toAdd := congrArg Prod.fst hψφ
+  have hZero : ψ.val x₀ = φ.val x₀ := by
     funext δ
     apply Multiplicative.toAdd.injective
     rw [hLine ψ δ, hLine φ δ, hFirst]
-  have hOne : ψ.1 x₁ = φ.1 x₁ := by
+  have hOne : ψ.val x₁ = φ.val x₁ := by
     funext δ
     apply Multiplicative.toAdd.injective
     exact congrFun (congrArg Prod.snd hψφ) δ
@@ -330,14 +331,14 @@ theorem wildRightTranslationCoordinates_injective (hp : 2 < p)
     cases g
     · rw [hFσ, hFσ]
     · rw [hFτ, hFτ]
-    · change F ψ x₀.1 = F φ x₀.1
+    · change F ψ x₀.val = F φ x₀.val
       rw [hF_ker, hF_ker, hZero']
-    · change F ψ x₁.1 = F φ x₁.1
+    · change F ψ x₁.val = F φ x₁.val
       rw [hF_ker, hF_ker, hOne']
   apply Subtype.ext
   apply ContinuousMonoidHom.ext
   intro z
-  have hz := DFunLike.congr_fun hF z.1
+  have hz := DFunLike.congr_fun hF z.val
   rw [hF_ker, hF_ker] at hz
   exact congrArg (fun g : E => g.left) hz
 
@@ -357,7 +358,7 @@ theorem card_wildRightTranslationCharacters (hp : 2 < p)
         ψ (tameAction p h t x) δ = ψ x (δ * κ t)}
   let x₀ : P := ⟨generator p h .wildZero, MonoidHom.mem_ker.mpr (tameProjection_wildZero p h)⟩
   let x₁ : P := ⟨generator p h .wildOne, MonoidHom.mem_ker.mpr (tameProjection_wildOne p h)⟩
-  let ev (ψ : W) : R × (Δ → R) := ((ψ.1 x₀ 1).toAdd, fun δ => (ψ.1 x₁ δ).toAdd)
+  let ev (ψ : W) : R × (Δ → R) := ((ψ.val x₀ 1).toAdd, fun δ => (ψ.val x₁ δ).toAdd)
   have hi : Function.Injective ev :=
     wildRightTranslationCoordinates_injective p h hp κ hκ χ hχσ hχτ hh
   have hs : Function.Surjective ev := by
@@ -404,7 +405,7 @@ theorem integral_wildRightTranslationCoordinates_injective
     Function.Injective (fun ψ : {ψ : P →ₜ* (Δ → Multiplicative (ZMod (p ^ s))) //
         ∀ (t : TamePresentation.Carrier (p ^ f)) (y : P) (δ : Δ),
           ψ (MulAut.conjNormal (tameSection p f n s g β a b t) y) δ = ψ y (δ * κ t)} =>
-      ((ψ.1 (x 0) 1).toAdd, fun (i : Fin n) δ => (ψ.1 (x i.succ) δ).toAdd)) := by
+      ((ψ.val (x 0) 1).toAdd, fun (i : Fin n) δ => (ψ.val (x i.succ) δ).toAdd)) := by
   intro P x
   let R := ZMod (p ^ s)
   let B := Δ → R
@@ -424,7 +425,7 @@ theorem integral_wildRightTranslationCoordinates_injective
   let : Finite E := Finite.of_equiv (A × Δ) SemidirectProduct.equivProd.symm
   let inl : A →* E := SemidirectProduct.inl
   let inr : Δ →* E := SemidirectProduct.inr
-  let c (ψ : W) : P →ₜ* A := ψ.1
+  let c (ψ : W) : P →ₜ* A := ψ.val
   have hSplit : π.toMonoidHom.comp j.toMonoidHom =
       MonoidHom.id (TamePresentation.Carrier (p ^ f)) :=
     congrArg ContinuousMonoidHom.toMonoidHom (tameProjection_comp_tameSection p f n s g β a b hf)
@@ -437,9 +438,9 @@ theorem integral_wildRightTranslationCoordinates_injective
       rw [map_mul, map_inv, hj, mul_inv_cancel])⟩
   have hn : Continuous kernelPart :=
     (continuous_id.mul (j.continuous_toFun.comp π.continuous_toFun).inv).subtype_mk _
-  have hn_ker (z : P) : kernelPart z.1 = z := Subtype.ext (by
-    change z.1 * (j (π z.1))⁻¹ = z.1
-    rw [show π z.1 = 1 from MonoidHom.mem_ker.mp z.2, map_one, inv_one, mul_one])
+  have hn_ker (z : P) : kernelPart z.val = z := Subtype.ext (by
+    change z.val * (j (π z.val))⁻¹ = z.val
+    rw [show π z.val = 1 from MonoidHom.mem_ker.mp z.property, map_one, inv_one, mul_one])
   have hn_section (t : TamePresentation.Carrier (p ^ f)) : kernelPart (j t) = 1 :=
     Subtype.ext (by
       change j t * (j (π (j t)))⁻¹ = 1
@@ -459,7 +460,7 @@ theorem integral_wildRightTranslationCoordinates_injective
     apply congrArg inl
     apply Multiplicative.toAdd.injective
     funext δ
-    exact congrArg Multiplicative.toAdd (ψ.2 t z δ)
+    exact congrArg Multiplicative.toAdd (ψ.property t z δ)
   let L (ψ : W) := SemidirectProduct.lift (inl.comp (c ψ).toMonoidHom)
     (inr.comp κ.toMonoidHom) (hAction ψ)
   have hL (ψ : W) (y : Carrier p f n s g β a b) :
@@ -473,9 +474,9 @@ theorem integral_wildRightTranslationCoordinates_injective
         simp only [hL]
         exact (continuous_of_discreteTopology.comp ((c ψ).continuous_toFun.comp hn)).mul
           (continuous_of_discreteTopology.comp (κ.continuous_toFun.comp π.continuous_toFun)) }
-  have hF_ker (ψ : W) (z : P) : F ψ z.1 = inl (c ψ z) := by
-    change L ψ (m.symm z.1) = _
-    rw [hL, hn_ker, show π z.1 = 1 from MonoidHom.mem_ker.mp z.2,
+  have hF_ker (ψ : W) (z : P) : F ψ z.val = inl (c ψ z) := by
+    change L ψ (m.symm z.val) = _
+    rw [hL, hn_ker, show π z.val = 1 from MonoidHom.mem_ker.mp z.property,
       map_one, map_one, mul_one]
   have hF_section (ψ : W) (t : TamePresentation.Carrier (p ^ f)) : F ψ (j t) = inr (κ t) := by
     change L ψ (m.symm (j t)) = _
@@ -512,7 +513,7 @@ theorem integral_wildRightTranslationCoordinates_injective
     change PadicInt.toZModPow s (↑eu.unit⁻¹ : ℤ_[p]) *
       (orderOf τ : ZMod (p ^ s)) = 1
     rw [← map_natCast (PadicInt.toZModPow s), ← map_mul, hu, map_one]
-  have hLine (ψ : W) (δ : Δ) : (ψ.1 (x 0) δ).toAdd = (χ δ : R) * (ψ.1 (x 0) 1).toAdd := by
+  have hLine (ψ : W) (δ : Δ) : (ψ.val (x 0) δ).toAdd = (χ δ : R) * (ψ.val (x 0) 1).toAdd := by
     let z (i : ℕ) : B := if hi : i < n + 1 then (c ψ (x ⟨i, hi⟩)).toAdd else 0
     have hZero : z 0 = (c ψ (x 0)).toAdd := by
       dsimp only [z]
@@ -542,12 +543,12 @@ theorem integral_wildRightTranslationCoordinates_injective
     exact Model.eigenvalues_of_scaled_average_eq_translation (p ^ f) κ χ
       (c ψ (x 0)).toAdd invE hE hLinear hκ δ
   intro ψ φ hψφ
-  have hFirst : (ψ.1 (x 0) 1).toAdd = (φ.1 (x 0) 1).toAdd := congrArg Prod.fst hψφ
-  have hZero : ψ.1 (x 0) = φ.1 (x 0) := by
+  have hFirst : (ψ.val (x 0) 1).toAdd = (φ.val (x 0) 1).toAdd := congrArg Prod.fst hψφ
+  have hZero : ψ.val (x 0) = φ.val (x 0) := by
     funext δ
     apply Multiplicative.toAdd.injective
     rw [hLine ψ δ, hLine φ δ, hFirst]
-  have hSucc (i : Fin n) : ψ.1 (x i.succ) = φ.1 (x i.succ) := by
+  have hSucc (i : Fin n) : ψ.val (x i.succ) = φ.val (x i.succ) := by
     funext δ
     apply Multiplicative.toAdd.injective
     exact congrFun (congrFun (congrArg Prod.snd hψφ) i) δ
@@ -562,12 +563,12 @@ theorem integral_wildRightTranslationCoordinates_injective
         | frobenius => rw [hFσ, hFσ]
         | inertia => rw [hFτ, hFτ]
     | inr i =>
-        change F ψ (x i).1 = F φ (x i).1
+        change F ψ (x i).val = F φ (x i).val
         rw [hF_ker, hF_ker, hWild]
   apply Subtype.ext
   apply ContinuousMonoidHom.ext
   intro z
-  have hz := DFunLike.congr_fun hF z.1
+  have hz := DFunLike.congr_fun hF z.val
   rw [hF_ker, hF_ker] at hz
   exact congrArg (fun y : E => y.left) hz
 
@@ -599,7 +600,7 @@ theorem card_integral_wildRightTranslationCharacters
   let x (i : Fin (n + 1)) : P := ⟨generator p f n s g β a b (.inr i),
     MonoidHom.mem_ker.mpr (tameProjection_wild p f n s g β a b hf i)⟩
   let ev (ψ : W) : R × (Fin n → Δ → R) :=
-    ((ψ.1 (x 0) 1).toAdd, fun i δ => (ψ.1 (x i.succ) δ).toAdd)
+    ((ψ.val (x 0) 1).toAdd, fun i δ => (ψ.val (x i.succ) δ).toAdd)
   have hi : Function.Injective ev :=
     integral_wildRightTranslationCoordinates_injective p hp f n s hf g β a b κ hκ χ hχσ hχτ hβ
   have hs : Function.Surjective ev := by

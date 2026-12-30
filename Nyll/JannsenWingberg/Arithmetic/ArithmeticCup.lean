@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -112,7 +112,7 @@ private theorem exists_nonzero_separableCharacter [Fact p.Prime]
   let : Nontrivial X := Module.nontrivial_of_finrank_pos hRankPos
   obtain ⟨χ, hχ⟩ := exists_ne (0 : X)
   let e := KummerTheory.absoluteGaloisClosureEquiv E (SeparableClosure E)
-  let f := ContinuousMonoidHom.toContinuousMonoidHom e
+  let f := ContinuousMonoidHom.ofClass e
   let character : Field.absoluteGaloisGroup E →ₜ* Multiplicative (ZMod p) := Additive.toMul χ
   let a := h1OfCharacter (character.comp f)
   refine ⟨a, fun ha => hχ ?_⟩

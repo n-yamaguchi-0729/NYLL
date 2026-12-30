@@ -7,7 +7,6 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.AlgebraicCurves.FunctionFields.NormTrace.CompletionTraceSumSeparable
-public import Nyll.AlgebraicCurves.Places.ValuationRings.UniqueCentrePlaceProper
 public import Nyll.AlgebraicCurves.RelativeDivisors.Support.ClopenDivisorDecomposition
 public import Mathlib.AlgebraicGeometry.ValuativeCriterion
 public import Mathlib.AlgebraicGeometry.Stalk

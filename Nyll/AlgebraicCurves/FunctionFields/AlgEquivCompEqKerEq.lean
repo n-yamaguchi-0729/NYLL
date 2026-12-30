@@ -1,77 +1,61 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_exists_algEquiv_comp_eq_of_ker_eq_of_closure_range_eq_top_of_finrankAlong_eq.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
 
-/-!
-# Exists alg Equiv comp eq of ker eq of closure range eq top of finrank Along eq
--/
+import Mathlib.RingTheory.Ideal.Quotient.Operations
+import Mathlib.RingTheory.Localization.FractionRing
+
+/-! # Recovering a field embedding from the kernel of a presentation -/
 
 public section
 
-section ProofImplementation
+namespace AlgebraicCurve
 
-namespace AlgebraicCurves.FunctionFields.Proofs
-namespace Exists_algEquiv_comp_eq_of_ker_eq_of_closure_range_eq_top_of_finrankAlong_eq
-
-open AlgebraicCurve
-
-namespace IsoKerGC5
-
-theorem exists_ringHom_apply_eq
+/-- First descend the second map to the actual range of the first. The common
+kernel gives injectivity there, so the map extends to the generated field. -/
+theorem exists_algHom_comp_eq_of_ker_eq_of_closure_range_eq_top
     {K R F F' : Type*} [Field K] [CommRing R] [Field F] [Field F']
     [Algebra K R] [Algebra K F] [Algebra K F']
     (α : R →ₐ[K] F) (β : R →ₐ[K] F')
     (hker : RingHom.ker α.toRingHom = RingHom.ker β.toRingHom)
     (hgen : Subfield.closure (Set.range α) = ⊤) :
-    ∃ ι₀ : F →+* F', ∀ r, ι₀ (α r) = β r := by
-  classical
-  let I : Ideal R := RingHom.ker α.toRingHom
-  let D := R ⧸ I
-  let αbar : D →+* F := RingHom.kerLift α.toRingHom
-  have hαbar : Function.Injective αbar := RingHom.kerLift_injective α.toRingHom
-  have hαbar_mk : ∀ r, αbar (Ideal.Quotient.mk I r) = α r := fun r =>
-    RingHom.kerLift_mk α.toRingHom r
-  let βbar : D →+* F' := Ideal.Quotient.lift I β.toRingHom
-    (fun a ha => by rw [← RingHom.mem_ker, ← hker]; exact ha)
-  have hβbar : Function.Injective βbar :=
-    RingHom.lift_injective_of_ker_le_ideal I _ (le_of_eq hker.symm)
-  have hβbar_mk : ∀ r, βbar (Ideal.Quotient.mk I r) = β r := fun r =>
-    Ideal.Quotient.lift_mk I _ _
-  let : Algebra D F := αbar.toAlgebra
-  have : FaithfulSMul D F := (faithfulSMul_iff_algebraMap_injective D F).mpr hαbar
-  have hcl : Subring.closure (Set.range α) = α.toRingHom.range :=
-    Subring.closure_eq_of_le (fun x ⟨r, hr⟩ => ⟨r, hr⟩)
-      (fun x ⟨r, hr⟩ => Subring.subset_closure ⟨r, hr⟩)
-  have : IsFractionRing D F := by
-    refine IsFractionRing.of_field D F (fun z => ?_)
-    have hz : z ∈ Subfield.closure (Set.range α) := by rw [hgen]; exact Subfield.mem_top z
-    rw [Subfield.mem_closure_iff] at hz
-    obtain ⟨y, hy, w, hw, rfl⟩ := hz
-    rw [hcl] at hy hw
-    obtain ⟨r, rfl⟩ := RingHom.mem_range.mp hy
-    obtain ⟨s, rfl⟩ := RingHom.mem_range.mp hw
-    exact ⟨Ideal.Quotient.mk I r, Ideal.Quotient.mk I s, by congr 1⟩
-  refine ⟨IsFractionRing.lift hβbar, fun r => ?_⟩
-  have hr : (α r : F) = algebraMap D F (Ideal.Quotient.mk I r) := (hαbar_mk r).symm
-  rw [hr, IsFractionRing.lift_algebraMap]
-  exact hβbar_mk r
+    ∃ φ : F →ₐ[K] F', φ.comp α = β := by
+  have same : RingHom.ker α.rangeRestrict.toRingHom = RingHom.ker β.toRingHom := by
+    rw [← hker]
+    apply Ideal.ext
+    intro r
+    exact ⟨fun h => congrArg Subtype.val (show α.rangeRestrict r = 0 from h),
+      fun h => Subtype.ext (show α r = 0 from h)⟩
+  let g := α.rangeRestrict.liftOfSurjective α.rangeRestrict_surjective β same.le
+  have hg (r : R) : g (α.rangeRestrict r) = β r :=
+    AlgHom.liftOfSurjective_apply α.rangeRestrict α.rangeRestrict_surjective β same.le r
+  have inj : Function.Injective g := by
+    apply (injective_iff_map_eq_zero g).mpr
+    intro x hx
+    obtain ⟨r, rfl⟩ := α.rangeRestrict_surjective x
+    rw [hg] at hx
+    exact RingHom.mem_ker.mp (same.ge (RingHom.mem_ker.mpr hx))
+  have : FaithfulSMul α.range F :=
+    (faithfulSMul_iff_algebraMap_injective _ _).mpr Subtype.val_injective
+  have : IsFractionRing α.range F := by
+    refine IsFractionRing.of_field α.range F fun z => ?_
+    have hz : z ∈ Subfield.closure (Set.range α) := hgen.symm ▸ Subfield.mem_top z
+    have le : Subring.closure (Set.range α) ≤ α.range.toSubring :=
+      Subring.closure_le.mpr (fun _ h => h)
+    obtain ⟨r, hr, s, hs, eq⟩ := Subfield.mem_closure_iff.mp hz
+    exact ⟨⟨r, le hr⟩, ⟨s, le hs⟩, eq.symm⟩
+  refine ⟨IsFractionRing.liftAlgHom inj, AlgHom.ext fun r => ?_⟩
+  change IsFractionRing.liftAlgHom inj (algebraMap α.range F (α.rangeRestrict r)) = β r
+  rw [IsFractionRing.liftAlgHom_apply, IsFractionRing.lift_algebraMap]
+  exact hg r
 
-end IsoKerGC5
-
-theorem
-  _root_.AlgebraicCurve.exists_algEquiv_comp_eq_of_ker_eq_of_closure_range_eq_top_of_finrankAlong_eq
+theorem exists_algEquiv_comp_eq_of_ker_eq_of_closure_range_eq_top_of_finrankAlong_eq
     {K E R F F' : Type*} [Field K] [Field E] [CommRing R] [Field F] [Field F']
     [Algebra K E] [Algebra K R] [Algebra K F] [Algebra K F']
     (j : E →ₐ[K] R) (α : R →ₐ[K] F) (β : R →ₐ[K] F')
@@ -80,30 +64,16 @@ theorem
     (hfin : FiniteAlong K (α.comp j)) (hfin' : FiniteAlong K (β.comp j))
     (hdeg : finrankAlong K (α.comp j) = finrankAlong K (β.comp j)) :
     ∃ ι : F ≃ₐ[K] F', (ι : F →ₐ[K] F').comp α = β := by
-  obtain ⟨ι₀, hι₀⟩ := IsoKerGC5.exists_ringHom_apply_eq α β hker hgen
-  have hK : ∀ k : K, ι₀ (algebraMap K F k) = algebraMap K F' k := fun k => by
-    rw [← α.commutes k, hι₀, β.commutes k]
-  let ιK : F →ₐ[K] F' := ⟨ι₀, hK⟩
-  have hιK : ∀ x, ιK x = ι₀ x := fun _ => rfl
-  let instEF : Algebra E F := algebraAlong (α.comp j)
-  let instEF' : Algebra E F' := algebraAlong (β.comp j)
+  obtain ⟨φ, eq⟩ := exists_algHom_comp_eq_of_ker_eq_of_closure_range_eq_top α β hker hgen
+  let : Algebra E F := algebraAlong (α.comp j)
+  let : Algebra E F' := algebraAlong (β.comp j)
   have : Module.Finite E F := hfin
   have : Module.Finite E F' := hfin'
-  have hdeg' : Module.finrank E F = Module.finrank E F' := hdeg
-  let f : F →ₗ[E] F' :=
-    { toFun := ι₀
-      map_add' := fun x y => ι₀.map_add x y
-      map_smul' := fun e x => by
-        simp only [RingHom.id_apply]
-        rw [Algebra.smul_def, Algebra.smul_def, map_mul]
-        congr 1
-        exact hι₀ (j e) }
-  have hinj : Function.Injective f := ι₀.injective
-  have hsurj : Function.Surjective f :=
-    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdeg').mp hinj
-  refine ⟨AlgEquiv.ofBijective ιK ⟨fun x y h => hinj h, fun y => hsurj y⟩, ?_⟩
-  ext r
-  exact hι₀ r
-end Exists_algEquiv_comp_eq_of_ker_eq_of_closure_range_eq_top_of_finrankAlong_eq
-end AlgebraicCurves.FunctionFields.Proofs
-end ProofImplementation
+  let ψ : F →ₐ[E] F' :=
+    { toRingHom := φ.toRingHom, commutes' := fun e => DFunLike.congr_fun eq (j e) }
+  have rank : Module.finrank E F = Module.finrank E F' := hdeg
+  have surj : Function.Surjective ψ.toLinearMap :=
+    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank rank).mp ψ.injective
+  exact ⟨AlgEquiv.ofBijective φ ⟨φ.injective, surj⟩, eq⟩
+
+end AlgebraicCurve

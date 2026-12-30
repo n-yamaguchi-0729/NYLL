@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_nonempty_normModule_curveChange_dualNumber_iso_unit_of_finrank_eq_char_of_forall_isClosed_eq.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -39,367 +33,223 @@ public import Nyll.SchemeTheory.Cohomology.Cech.TwoAffineOpenCover
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Cohomology.TwoAffineOpenCoverH1BaseChange
 public import Nyll.JacobianVarieties.Picard.Deformation.PicDualNumberDeformationClassSpec
 public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
-public import Nyll.AlgebraicCurves.Geometry.Schemes.BaseChange.HomFinrankPullbackMapCompEq
+public import Nyll.SchemeTheory.CategoryTheory.Pullback
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Cohomology.TwoAffineCoverBasicOpenRefinementBasisPushforward
 public import Nyll.JacobianVarieties.Picard.Deformation.IsFrameOnMapEqOneAddEpsMulSmul
 public import Nyll.JacobianVarieties.Picard.Deformation.BasisPushforwardDualNumberThickening
 public import Nyll.JacobianVarieties.Picard.Deformation.IsFrameOnNormMapEqOneAddEpsMulTraceSmul
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.TraceEqZeroFinrankEqChar
 public import Nyll.SchemeTheory.Modules.Frames.FrameTransitions
-
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicPullback
 public import Nyll.JacobianVarieties.Picard.Representability.RepresentsRelSubPicKerPoints
+public import Nyll.JacobianVarieties.Picard.AlgebraicEquivalence.FibrewiseAlgebraicEquivalenceOfInvertibleNormCurveChange
+public import Nyll.JacobianVarieties.Picard.BaseChange.IsPullbackBaseChangeSndCurveChange
 
-/-!
-Norms of infinitesimally trivial line bundles are trivial when rank equals the characteristic.
--/
+/-! # Norms of line bundles after extension to the dual numbers -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace JacobianVarieties.Picard.Proofs.DualNormRankCharacteristic
-attribute [-instance]
-  AlgebraicGeometry.SmoothOfRelativeDimension.fiberToSpecResidueField
-  AlgebraicGeometry.SmoothOfRelativeDimension.pullback_snd
-  AlgebraicGeometry.SmoothOfRelativeDimension.pullback_fst
-  AlgebraicGeometry.SmoothOfRelativeDimension.smooth_one
-  AlgebraicGeometry.SmoothProperCurve.isIntegral_pullback_Spec_field
-  AlgebraicGeometry.IsProper.fiberToSpecResidueField
-  SheafOfModules.isIso_ihomModelToIhom
-attribute [-simp]
-  AlgebraicGeometry.RelPicard.BaseChange.relSubPicPresheafRestrictIso_hom_app_coe
-  AlgebraicGeometry.RelPicard.BaseChange.relSubPicPresheafRestrictIso_inv_app_coe
-  AlgebraicGeometry.RelPicard.BaseChange.restrict_P
-  AlgebraicGeometry.SmoothProperCurve.sectionBaseChange_coe_snd
-  AlgebraicGeometry.SmoothProperCurve.sectionBaseChange_coe_fst
-  PresheafOfModules.InternalHom.IsSheafAux.appAt_toPresheafHom
-  SheafOfModules.ihomSectionsEquivFamily_unit
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_apply
-  SheafOfModules.ihomEval_unit_app
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_right
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_left
-  AlgebraicGeometry.Scheme.Modules.homOfFamily_app_apply
-  SheafOfModules.unit_ihomSectionsEquivFamily
-  AlgebraicGeometry.Scheme.Modules.familyOfHom_app
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_hom_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_inv_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomOfFamily_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_symm_apply
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_neg
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_zero
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_sub
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_add
-  AlgebraicGeometry.tilde.functorCompPullbackSpecIso_app
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.AlgebraicGeometry.Scheme.TwoAffineOpenCover
-open _root_.NeronModelInfra
-open _root_.GoodReductionJacobian
+open CategoryTheory CategoryTheory.Limits NeronModelInfra
+open scoped TensorProduct
 
 universe u
-
-namespace NormDefTriv
-
-variable {κ : Type u} [Field κ] {C C' : Scheme.{u}}
-  (c : C ⟶ Spec (CommRingCat.of κ)) (c' : C' ⟶ Spec (CommRingCat.of κ)) (f : C' ⟶ C) (hf : f ≫ c =
-    c')
-
-scoped instance isIso_specMap_self : IsIso (specMap κ κ) := by
-  rw [show specMap κ κ = 𝟙 _ by
-    simp only [Scheme.TwoAffineOpenCover.specMap, Algebra.algebraMap_self, CommRingCat.ofHom_id,
-      Spec.map_id]]
-  infer_instance
-
-scoped instance isIso_fst_specMap_self : IsIso (pullback.fst c (specMap κ κ)) :=
-  (IsPullback.of_hasPullback c (specMap κ κ)).isIso_fst_of_isIso
-
-theorem isIntegral_pullback_specMap_self [IsIntegral C] : IsIntegral (pullback c (specMap κ κ)) :=
-  IsIntegral.of_isIso (inv (pullback.fst c (specMap κ κ)))
-
-theorem curveHyp_pullback_specMap_self (hC : ∀ Z : Set C, IsClosed Z → Z ≠ Set.univ → Z.Finite) :
-    ∀ Z : Set ↥(pullback c (specMap κ κ)), IsClosed Z → Z ≠ Set.univ → Z.Finite := by
-  intro Z hZ hZne
-  let φ := Scheme.homeoOfIso (asIso (pullback.fst c (specMap κ κ)))
-  have himg : (φ '' Z).Finite := by
-    refine hC _ (φ.isClosedMap _ hZ) ?_
-    intro h
-    apply hZne
-    rw [← Set.image_univ_of_surjective φ.surjective] at h
-    exact φ.injective.image_injective h
-  exact himg.of_finite_image φ.injective.injOn
-
-variable {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of κ))
-
-theorem isPullback_curveChange :
-    IsPullback (curveChange f hf t) (pullback.fst c' t) (pullback.fst c t) f := by
-  refine IsPullback.of_right ?_ ?_ (IsPullback.of_hasPullback c t).flip
-  · rw [curveChange_snd]
-    subst hf
-    exact (IsPullback.of_hasPullback (f ≫ c) t).flip
-  · simp only [curveChange, pullback.lift_fst]
-
-scoped instance isFinite_curveChange [IsFinite f] : IsFinite (curveChange f hf t) :=
-  MorphismProperty.of_isPullback (P := @IsFinite) (isPullback_curveChange c c' f hf t).flip ‹_›
-scoped instance flat_curveChange [Flat f] : Flat (curveChange f hf t) :=
-  MorphismProperty.of_isPullback (P := @Flat) (isPullback_curveChange c c' f hf t).flip ‹_›
-scoped instance locallyOfFinitePresentation_curveChange [LocallyOfFinitePresentation f] :
-    LocallyOfFinitePresentation (curveChange f hf t) :=
-  MorphismProperty.of_isPullback (P := @LocallyOfFinitePresentation) (isPullback_curveChange c c' f
-    hf t).flip ‹_›
-scoped instance isAffineHom_curveChange [IsAffineHom f] : IsAffineHom (curveChange f hf t) :=
-  MorphismProperty.of_isPullback (P := @IsAffineHom) (isPullback_curveChange c c' f hf t).flip ‹_›
-
-theorem finrank_curveChange [IsFinite f] [Flat f] {p : ℕ} (hrk : ∀ y, f.finrank y = p) (y) :
-    (curveChange f hf t).finrank y = p := by
-  have h := AlgebraicGeometry.Scheme.Hom.finrank_pullbackMap_of_comp_eq c c' t f hf y
-  simp only [curveChange]
-  exact h.trans (hrk _)
-
-theorem hinj_curveChange_specMap_self
-    (hinj : ∀ x₁ x₂ : C', IsClosed ({x₁} : Set C') → IsClosed ({x₂} : Set C') → f.base x₁ = f.base
-      x₂ → x₁ = x₂)
-    (x₁ x₂ : ↥(pullback c' (specMap κ κ))) (h₁ : IsClosed ({x₁} : Set _)) (h₂ : IsClosed ({x₂} :
-      Set _))
-    (h : (curveChange f hf (specMap κ κ)).base x₁ = (curveChange f hf (specMap κ κ)).base x₂) : x₁
-      = x₂ := by
-  let φ' := Scheme.homeoOfIso (asIso (pullback.fst c' (specMap κ κ)))
-  have hcomm : ∀ x, f.base ((pullback.fst c' (specMap κ κ)).base x) =
-      (pullback.fst c (specMap κ κ)).base ((curveChange f hf (specMap κ κ)).base x) := fun x => by
-    rw [← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply]
-    congr 2
-    simp only [curveChange, pullback.lift_fst]
-  apply φ'.injective
-  refine hinj _ _ ?_ ?_ ?_
-  · simpa only [Set.image_singleton] using φ'.isClosedMap _ h₁
-  · simpa only [Set.image_singleton] using φ'.isClosedMap _ h₂
-  · change f.base ((pullback.fst c' (specMap κ κ)).base x₁) = f.base ((pullback.fst c' (specMap κ
-      κ)).base x₂)
-    rw [hcomm, hcomm, h]
-
-theorem basisOn_congr {X : Scheme.{u}} (M : X.Modules) {p : ℕ} {U U' : X.Opens} (h : U' = U)
-    (H : ∃ e : Fin p → Γ(M, U), ∀ (W : X.Opens) (hW : W ≤ U),
-      ∃ b : Module.Basis (Fin p) Γ(X, W) Γ(M, W), ∀ i, b i = M.presheaf.map (homOfLE hW).op (e i)) :
-    ∃ e : Fin p → Γ(M, U'), ∀ (W : X.Opens) (hW : W ≤ U'),
-      ∃ b : Module.Basis (Fin p) Γ(X, W) Γ(M, W), ∀ i, b i = M.presheaf.map (homOfLE hW).op (e i)
-        := by
-  subst h; exact H
-
-theorem exists_twoAffineOpenCover_forall_basis [IsIntegral C]
-    (hC : ∀ Z : Set C, IsClosed Z → Z ≠ Set.univ → Z.Finite) (𝒱 : C.TwoAffineOpenCover)
-    [IsFinite f] [Flat f] [LocallyOfFinitePresentation f] {p : ℕ} (hrk : ∀ y, f.finrank y = p) :
-    ∃ 𝒱' : C.TwoAffineOpenCover,
-      (∃ e : Fin p → Γ((Scheme.Modules.pushforward (curveChange f hf (specMap κ κ))).obj (𝟙_ _),
-        (𝒱'.pullback c κ).U0),
-        ∀ (W : (pullback c (specMap κ κ)).Opens) (hW : W ≤ (𝒱'.pullback c κ).U0),
-          ∃ b : Module.Basis (Fin p) Γ(pullback c (specMap κ κ), W)
-              Γ((Scheme.Modules.pushforward (curveChange f hf (specMap κ κ))).obj (𝟙_ _), W),
-            ∀ i, b i = ((Scheme.Modules.pushforward (curveChange f hf (specMap κ κ))).obj (𝟙_
-              _)).presheaf.map
-              (homOfLE hW).op (e i)) ∧
-      (∃ e : Fin p → Γ((Scheme.Modules.pushforward (curveChange f hf (specMap κ κ))).obj (𝟙_ _),
-        (𝒱'.pullback c κ).U1),
-        ∀ (W : (pullback c (specMap κ κ)).Opens) (hW : W ≤ (𝒱'.pullback c κ).U1),
-          ∃ b : Module.Basis (Fin p) Γ(pullback c (specMap κ κ), W)
-              Γ((Scheme.Modules.pushforward (curveChange f hf (specMap κ κ))).obj (𝟙_ _), W),
-            ∀ i, b i = ((Scheme.Modules.pushforward (curveChange f hf (specMap κ κ))).obj (𝟙_
-              _)).presheaf.map
-              (homOfLE hW).op (e i)) := by
-  classical
-  have : IsIntegral (pullback c (specMap κ κ)) := isIntegral_pullback_specMap_self c
-  have hX := curveHyp_pullback_specMap_self c hC
-  have hd : ∀ x, (curveChange f hf (specMap κ κ)).finrank x = p := finrank_curveChange c c' f hf _
-    hrk
-  let φh := Scheme.homeoOfIso (asIso (pullback.fst c (specMap κ κ)))
-  obtain ⟨𝒱n, hn0, hn1⟩ : ∃ 𝒱n : C.TwoAffineOpenCover, (𝒱n.U0 : Set C).Nonempty ∧ (𝒱n.U1 : Set
-    C).Nonempty := by
-    by_cases h0 : (𝒱.U0 : Set C).Nonempty <;> by_cases h1 : (𝒱.U1 : Set C).Nonempty
-    · exact ⟨𝒱, h0, h1⟩
-    · have hU1 : 𝒱.U1 = ⊥ :=
-        TopologicalSpace.Opens.ext
-          (by rw [TopologicalSpace.Opens.coe_bot]; exact Set.not_nonempty_iff_eq_empty.mp h1)
-      have hU0 : 𝒱.U0 = ⊤ := by simpa only [hU1, sup_bot_eq] using 𝒱.sup_eq_top
-      refine ⟨⟨𝒱.U0, 𝒱.U0, 𝒱.isAffineOpen_U0, 𝒱.isAffineOpen_U0, by rw [hU0, sup_idem], by
-        rw [inf_idem]; exact 𝒱.isAffineOpen_U0⟩, h0, h0⟩
-    · have hU0 : 𝒱.U0 = ⊥ :=
-        TopologicalSpace.Opens.ext
-          (by rw [TopologicalSpace.Opens.coe_bot]; exact Set.not_nonempty_iff_eq_empty.mp h0)
-      have hU1 : 𝒱.U1 = ⊤ := by simpa only [hU0, bot_sup_eq] using 𝒱.sup_eq_top
-      refine ⟨⟨𝒱.U1, 𝒱.U1, 𝒱.isAffineOpen_U1, 𝒱.isAffineOpen_U1, by rw [hU1, sup_idem], by
-        rw [inf_idem]; exact 𝒱.isAffineOpen_U1⟩, h1, h1⟩
-    · exfalso
-      have hU0 : 𝒱.U0 = ⊥ :=
-        TopologicalSpace.Opens.ext
-          (by rw [TopologicalSpace.Opens.coe_bot]; exact Set.not_nonempty_iff_eq_empty.mp h0)
-      have hU1 : 𝒱.U1 = ⊥ :=
-        TopologicalSpace.Opens.ext
-          (by rw [TopologicalSpace.Opens.coe_bot]; exact Set.not_nonempty_iff_eq_empty.mp h1)
-      have htop : (⊤ : C.Opens) = ⊥ := by rw [← 𝒱.sup_eq_top, hU0, hU1, sup_idem]
-      have hne : ((⊤ : C.Opens) : Set C).Nonempty := by
-        rw [TopologicalSpace.Opens.coe_top]; exact Set.univ_nonempty
-      rw [htop, TopologicalSpace.Opens.coe_bot] at hne
-      exact Set.not_nonempty_empty hne
-  have h₀ : ((𝒱n.pullback c κ).U0 : Set ↥(pullback c (specMap κ κ))).Nonempty := hn0.preimage
-    φh.surjective
-  have h₁ : ((𝒱n.pullback c κ).U1 : Set ↥(pullback c (specMap κ κ))).Nonempty := hn1.preimage
-    φh.surjective
-  obtain ⟨-, -, 𝒱'', -, -, hb0, hb1⟩ :=
-    AlgebraicGeometry.Scheme.TwoAffineOpenCover.exists_basicOpen_refinement_basis_pushforward
-      (curveChange f hf (specMap κ κ)) p hd hX (𝒱n.pullback c κ) h₀ h₁
-  let ψ := inv (pullback.fst c (specMap κ κ))
-  let 𝒱' : C.TwoAffineOpenCover :=
-    { U0 := ψ ⁻¹ᵁ 𝒱''.U0
-      U1 := ψ ⁻¹ᵁ 𝒱''.U1
-      isAffineOpen_U0 := 𝒱''.isAffineOpen_U0.preimage ψ
-      isAffineOpen_U1 := 𝒱''.isAffineOpen_U1.preimage ψ
-      sup_eq_top := by rw [← Scheme.Hom.preimage_sup, 𝒱''.sup_eq_top]; rfl
-      isAffineOpen_inf := by rw [← Scheme.Hom.preimage_inf]; exact 𝒱''.isAffineOpen_inf.preimage ψ }
-  have hU0 : (𝒱'.pullback c κ).U0 = 𝒱''.U0 := by
-    change (pullback.fst c (specMap κ κ) ≫ ψ) ⁻¹ᵁ 𝒱''.U0 = 𝒱''.U0
-    rw [IsIso.hom_inv_id]; rfl
-  have hU1 : (𝒱'.pullback c κ).U1 = 𝒱''.U1 := by
-    change (pullback.fst c (specMap κ κ) ≫ ψ) ⁻¹ᵁ 𝒱''.U1 = 𝒱''.U1
-    rw [IsIso.hom_inv_id]; rfl
-  exact ⟨𝒱', basisOn_congr _ hU0 hb0, basisOn_congr _ hU1 hb1⟩
-
-section U3
-variable {κ : Type u} [Field κ] {C C' : Scheme.{u}}
-  (c : C ⟶ Spec (CommRingCat.of κ)) (c' : C' ⟶ Spec (CommRingCat.of κ)) (f : C' ⟶ C) (hf : f ≫ c =
-    c')
-
-theorem curveChange_fst {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of κ)) :
-    curveChange f hf t ≫ pullback.fst c t = pullback.fst c' t ≫ f := by
-  simp only [curveChange, pullback.lift_fst]
-
-/-- The two affine charts pulled back along an affine morphism. -/
-def preimageCover [IsAffineHom f] (𝒱 : C.TwoAffineOpenCover) : C'.TwoAffineOpenCover where
-  U0 := f ⁻¹ᵁ 𝒱.U0
-  U1 := f ⁻¹ᵁ 𝒱.U1
-  isAffineOpen_U0 := 𝒱.isAffineOpen_U0.preimage f
-  isAffineOpen_U1 := 𝒱.isAffineOpen_U1.preimage f
-  sup_eq_top := by rw [← Scheme.Hom.preimage_sup, 𝒱.sup_eq_top]; rfl
-  isAffineOpen_inf := by rw [← Scheme.Hom.preimage_inf]; exact 𝒱.isAffineOpen_inf.preimage f
-
-variable (A : Type u) [CommRing A] [Algebra κ A]
-
-theorem preimageCover_pullback_U0 [IsAffineHom f] (𝒱 : C.TwoAffineOpenCover) :
-    ((preimageCover f 𝒱).pullback c' A).U0 = curveChange f hf (specMap κ A) ⁻¹ᵁ (𝒱.pullback c A).U0
-      := by
-  simp only [pullback_U0, preimageCover, ← Scheme.Hom.comp_preimage, curveChange_fst]
-
-theorem preimageCover_pullback_U1 [IsAffineHom f] (𝒱 : C.TwoAffineOpenCover) :
-    ((preimageCover f 𝒱).pullback c' A).U1 = curveChange f hf (specMap κ A) ⁻¹ᵁ (𝒱.pullback c A).U1
-      := by
-  simp only [pullback_U1, preimageCover, ← Scheme.Hom.comp_preimage, curveChange_fst]
-
-/-- The morphism between the base-changed two-chart covers. -/
-noncomputable def homOver [IsAffineHom f] (𝒱 : C.TwoAffineOpenCover) :
-    HomOver (RingHom.id A) (𝒱.pullback c A) (pullback.snd c (specMap κ A))
-      ((preimageCover f 𝒱).pullback c' A) (pullback.snd c' (specMap κ A)) where
-  hom := curveChange f hf (specMap κ A)
-  comm := by
-    rw [curveChange_snd]
-    change _ = _ ≫ Spec.map (𝟙 _)
-    rw [Spec.map_id, Category.comp_id]
-  U0_le := (preimageCover_pullback_U0 c c' f hf A 𝒱).le
-  U1_le := (preimageCover_pullback_U1 c c' f hf A 𝒱).le
-
-@[scoped simp] theorem homOver_hom [IsAffineHom f] (𝒱 : C.TwoAffineOpenCover) :
-    (homOver c c' f hf A 𝒱).hom = curveChange f hf (specMap κ A) := rfl
-
-theorem isPullback_thickening [IsAffineHom f] (𝒱 : C.TwoAffineOpenCover) :
-    IsPullback (homOver c c' f hf (DualNumber A) 𝒱).hom (dualNumberThickening A (preimageCover f 𝒱)
-      c').hom
-      (dualNumberThickening A 𝒱 c).hom (homOver c c' f hf A 𝒱).hom := by
-  have outer := isPullback_curveChange c c' f hf (specMap κ (DualNumber A))
-  have bot := isPullback_curveChange c c' f hf (specMap κ A)
-  refine IsPullback.of_bot ?_ ?_ bot
-  · have h1 : (dualNumberThickening A (preimageCover f 𝒱) c').hom ≫ pullback.fst c' (specMap κ A) =
-        pullback.fst c' (specMap κ (DualNumber A)) := by
-      dsimp only [dualNumberThickening, HomOver.stage]
-      exact (pullback.lift_fst _ _ _).trans (Category.comp_id _)
-    have h2 : (dualNumberThickening A 𝒱 c).hom ≫ pullback.fst c (specMap κ A) =
-        pullback.fst c (specMap κ (DualNumber A)) := by
-      dsimp only [dualNumberThickening, HomOver.stage]
-      exact (pullback.lift_fst _ _ _).trans (Category.comp_id _)
-    rw [h1, h2]
-    exact outer
-  · dsimp only [dualNumberThickening, HomOver.stage, homOver]
-    exact curveChange_baseChangeSnd f hf _
-
-theorem free_finite_trace_of_basis {X Y : Scheme.{u}} (g : X ⟶ Y) (U : Y.Opens) (V : X.Opens)
-    (hV : V = g ⁻¹ᵁ U)
-    {d : ℕ} (b : Module.Basis (Fin d) Γ(Y, U) Γ((Scheme.Modules.pushforward g).obj (𝟙_ X.Modules),
-      U))
-    (htz : let : Algebra Γ(Y, U) Γ(X, g ⁻¹ᵁ U) := (g.app U).hom.toAlgebra
-      ∀ [Module.Free Γ(Y, U) Γ(X, g ⁻¹ᵁ U)] [Module.Finite Γ(Y, U) Γ(X, g ⁻¹ᵁ U)],
-        Algebra.trace Γ(Y, U) Γ(X, g ⁻¹ᵁ U) = 0) :
-    let : Algebra Γ(Y, U) Γ(X, V) := (g.appLE U V hV.le).hom.toAlgebra
-    ∃ (_ : Module.Free Γ(Y, U) Γ(X, V)) (_ : Module.Finite Γ(Y, U) Γ(X, V)), Algebra.trace Γ(Y, U)
-      Γ(X, V) = 0 := by
-  generalize hφ : g.appLE U V hV.le = φ
-  subst hV
-  obtain rfl : φ = g.app U := by rw [← hφ]; exact (Scheme.Hom.app_eq_appLE g).symm
-  intro algSections
-  have hF : Module.Free Γ(Y, U) Γ(X, g ⁻¹ᵁ U) := Module.Free.of_basis b
-  have hFin : Module.Finite Γ(Y, U) Γ(X, g ⁻¹ᵁ U) := Module.Finite.of_basis b
-  exact ⟨hF, hFin, htz⟩
-
-end U3
-end NormDefTriv
-
-attribute [local instance]
-  _root_.JacobianVarieties.Picard.Proofs.DualNormRankCharacteristic.NormDefTriv.isIso_specMap_self
-open _root_.JacobianVarieties.Picard.Proofs.DualNormRankCharacteristic.NormDefTriv in
-attribute [local instance] isIso_fst_specMap_self
-attribute [local instance]
-  _root_.JacobianVarieties.Picard.Proofs.DualNormRankCharacteristic.NormDefTriv.isFinite_curveChange
-attribute [local instance]
-  _root_.JacobianVarieties.Picard.Proofs.DualNormRankCharacteristic.NormDefTriv.flat_curveChange
-open _root_.JacobianVarieties.Picard.Proofs.DualNormRankCharacteristic.NormDefTriv in
-attribute [local instance] locallyOfFinitePresentation_curveChange
-open _root_.JacobianVarieties.Picard.Proofs.DualNormRankCharacteristic.NormDefTriv in
-attribute [local instance] isAffineHom_curveChange
-attribute [local simp]
-  _root_.JacobianVarieties.Picard.Proofs.DualNormRankCharacteristic.NormDefTriv.homOver_hom
-
-open NormDefTriv
-end JacobianVarieties.Picard.Proofs.DualNormRankCharacteristic
 
 namespace AlgebraicGeometry.RelPicard
 
-open _root_.JacobianVarieties.Picard.Proofs.DualNormRankCharacteristic
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.AlgebraicGeometry.Scheme.TwoAffineOpenCover
-open _root_.NeronModelInfra
-open _root_.GoodReductionJacobian
-universe u
-attribute [local instance]
-  _root_.JacobianVarieties.Picard.Proofs.DualNormRankCharacteristic.NormDefTriv.isIso_specMap_self
-open _root_.JacobianVarieties.Picard.Proofs.DualNormRankCharacteristic.NormDefTriv in
-attribute [local instance] isIso_fst_specMap_self
-attribute [local instance]
-  _root_.JacobianVarieties.Picard.Proofs.DualNormRankCharacteristic.NormDefTriv.isFinite_curveChange
-attribute [local instance]
-  _root_.JacobianVarieties.Picard.Proofs.DualNormRankCharacteristic.NormDefTriv.flat_curveChange
-open _root_.JacobianVarieties.Picard.Proofs.DualNormRankCharacteristic.NormDefTriv in
-attribute [local instance] locallyOfFinitePresentation_curveChange
-open _root_.JacobianVarieties.Picard.Proofs.DualNormRankCharacteristic.NormDefTriv in
-attribute [local instance] isAffineHom_curveChange
-attribute [local simp]
-  _root_.JacobianVarieties.Picard.Proofs.DualNormRankCharacteristic.NormDefTriv.homOver_hom
-open _root_.JacobianVarieties.Picard.Proofs.DualNormRankCharacteristic.NormDefTriv
+open Scheme.TwoAffineOpenCover MonoidalCategory
 
-/-- Norms of infinitesimally trivial line bundles are trivial
-when rank equals the characteristic. -/
+namespace DualNorm
+
+noncomputable section
+
+/-- Prune empty members of a two-chart cover while retaining a local property. -/
+private theorem prune {X : Scheme.{u}} [Nonempty X] (V : X.TwoAffineOpenCover)
+    (P : X.Opens → Prop) (h : P V.U0) (k : P V.U1) :
+    ∃ W : X.TwoAffineOpenCover, (W.U0 : Set X).Nonempty ∧ (W.U1 : Set X).Nonempty ∧
+      P W.U0 ∧ P W.U1 := by
+  have full (H : IsAffineOpen (⊤ : X.Opens)) (p : P ⊤) :
+      ∃ W : X.TwoAffineOpenCover, (W.U0 : Set X).Nonempty ∧ (W.U1 : Set X).Nonempty ∧
+        P W.U0 ∧ P W.U1 :=
+    ⟨⟨⊤, ⊤, H, H, by rw [sup_idem], by rw [inf_idem]; exact H⟩,
+      Set.univ_nonempty, Set.univ_nonempty, p, p⟩
+  have empty (U : X.Opens) (e : ¬ (U : Set X).Nonempty) : U = ⊥ :=
+    TopologicalSpace.Opens.ext (Set.not_nonempty_iff_eq_empty.mp e)
+  by_cases m : (V.U0 : Set X).Nonempty
+  · by_cases n : (V.U1 : Set X).Nonempty
+    · exact ⟨V, m, n, h, k⟩
+    · have eq : V.U0 = ⊤ := by simpa only [empty _ n, sup_bot_eq] using V.sup_eq_top
+      exact full (eq ▸ V.isAffineOpen_U0) (eq ▸ h)
+  · have eq : V.U1 = ⊤ := by simpa only [empty _ m, bot_sup_eq] using V.sup_eq_top
+    exact full (eq ▸ V.isAffineOpen_U1) (eq ▸ k)
+
+/-- Local freeness of rank d on the indicated chart. -/
+abbrev chartBasis {X Y : Scheme.{u}} (p : X ⟶ Y) (d : ℕ) (U : Y.Opens) : Prop :=
+  let M := (Scheme.Modules.pushforward p).obj (𝟙_ X.Modules)
+  ∃ e : Fin d → Γ(M, U), ∀ (W : Y.Opens) (hW : W ≤ U),
+    ∃ b : Module.Basis (Fin d) Γ(Y, W) Γ(M, W),
+      ∀ i, b i = M.presheaf.map (homOfLE hW).op (e i)
+
+variable {K : Type u} [Field K] {X Y : Scheme.{u}}
+  (c : X ⟶ Spec (.of K)) (y : Y ⟶ Spec (.of K)) (f : Y ⟶ X) (hf : f ≫ c = y)
+
+scoped instance isIso_specMap_self : IsIso (specMap K K) := by
+  simp only [specMap, Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
+  infer_instance
+
+scoped instance isIso_fst_specMap_self : IsIso (pullback.fst c (specMap K K)) :=
+  (IsPullback.of_hasPullback c (specMap K K)).isIso_fst_of_isIso
+
+theorem isIntegral_pullback_specMap_self [IsIntegral X] : IsIntegral (pullback c (specMap K K)) :=
+  IsIntegral.of_isIso (asIso (pullback.fst c (specMap K K))).inv
+
+section
+variable {T : Scheme.{u}} (t : T ⟶ Spec (.of K))
+
+scoped instance isFinite_curveChange [IsFinite f] : IsFinite (curveChange f hf t) :=
+  NormChange.isFinite_mapT c y t f hf
+
+scoped instance flat_curveChange [Flat f] : Flat (curveChange f hf t) :=
+  NormChange.flat_mapT c y t f hf
+
+scoped instance locallyOfFinitePresentation_curveChange [LocallyOfFinitePresentation f] :
+    LocallyOfFinitePresentation (curveChange f hf t) :=
+  NormChange.locallyOfFinitePresentation_mapT c y t f hf
+
+scoped instance isAffineHom_curveChange [IsAffineHom f] : IsAffineHom (curveChange f hf t) :=
+  NormChange.stable c y t f hf @IsAffineHom inferInstance
+
+end
+
+theorem adapted [IsIntegral X] (small : ∀ Z : Set X, IsClosed Z → Z ≠ Set.univ → Z.Finite)
+    (V : X.TwoAffineOpenCover) [IsFinite f] [Flat f] [LocallyOfFinitePresentation f]
+    {d : ℕ} (rank : ∀ x, f.finrank x = d) :
+    ∃ W : X.TwoAffineOpenCover,
+      ((W.pullback c K).U0 : Set (pullback c (specMap K K) : Scheme.{u})).Nonempty ∧
+      ((W.pullback c K).U1 : Set (pullback c (specMap K K) : Scheme.{u})).Nonempty ∧
+      chartBasis (curveChange f hf (specMap K K)) d (W.pullback c K).U0 ∧
+      chartBasis (curveChange f hf (specMap K K)) d (W.pullback c K).U1 := by
+  have : IsIntegral (pullback c (specMap K K)) := isIntegral_pullback_specMap_self c
+  let i := asIso (pullback.fst c (specMap K K))
+  let e := Scheme.homeoOfIso i
+  have small' (Z : Set ↥(pullback c (specMap K K))) (cl : IsClosed Z) (pr : Z ≠ Set.univ) :
+      Z.Finite := by
+    apply Set.Finite.of_finite_image _ e.injective.injOn
+    exact small _ (e.isClosedMap _ cl) fun he =>
+      pr (e.injective.image_injective (he.trans (Set.image_univ_of_surjective e.surjective).symm))
+  obtain ⟨B, l, r, -, -⟩ := prune (V.pullback c K) (fun _ => True) trivial trivial
+  obtain ⟨_, _, A, -, -, a, b⟩ := exists_basicOpen_refinement_basis_pushforward
+    (curveChange f hf (specMap K K)) d (NormChange.finrank_mapT c y _ f hf rank) small' B l r
+  obtain ⟨W, p, q, m, n⟩ := prune A (chartBasis (curveChange f hf (specMap K K)) d) a b
+  refine ⟨W.inverseImage i.inv, ?_⟩
+  have rev (U : (pullback c (specMap K K)).Opens) : i.hom ⁻¹ᵁ i.inv ⁻¹ᵁ U = U := by
+    rw [← Scheme.Hom.comp_preimage, i.hom_inv_id]; rfl
+  have h₀ : ((W.inverseImage i.inv).pullback c K).U0 = W.U0 := rev _
+  have h₁ : ((W.inverseImage i.inv).pullback c K).U1 = W.U1 := rev _
+  rw [h₀, h₁]
+  exact ⟨p, q, m, n⟩
+
+/-- The two affine charts pulled back along the finite morphism. -/
+abbrev preimageCover [IsAffineHom f] (V : X.TwoAffineOpenCover) := V.inverseImage f
+
+section
+variable (A : Type u) [CommRing A] [Algebra K A] [IsAffineHom f] (V : X.TwoAffineOpenCover)
+
+theorem preimageCover_pullback_U0 :
+    ((preimageCover f V).pullback y A).U0 =
+      curveChange f hf (specMap K A) ⁻¹ᵁ (V.pullback c A).U0 :=
+  congrArg (fun p => p ⁻¹ᵁ V.U0) (curveChange_to_curve f hf (specMap K A)).symm
+
+theorem preimageCover_pullback_U1 :
+    ((preimageCover f V).pullback y A).U1 =
+      curveChange f hf (specMap K A) ⁻¹ᵁ (V.pullback c A).U1 :=
+  congrArg (fun p => p ⁻¹ᵁ V.U1) (curveChange_to_curve f hf (specMap K A)).symm
+
+/-- The map of covers induced by scalar extension. -/
+def homOver :
+    HomOver (RingHom.id A) (V.pullback c A) (pullback.snd c (specMap K A))
+      ((preimageCover f V).pullback y A) (pullback.snd y (specMap K A)) :=
+  ⟨curveChange f hf (specMap K A), by
+    rw [curveChange_snd]
+    change _ = _ ≫ Spec.map (𝟙 _)
+    rw [Spec.map_id, Category.comp_id],
+    (preimageCover_pullback_U0 c y f hf A V).le, (preimageCover_pullback_U1 c y f hf A V).le⟩
+
+theorem homOver_hom : (homOver c y f hf A V).hom = curveChange f hf (specMap K A) := rfl
+
+theorem isPullback_thickening :
+    IsPullback (homOver c y f hf (DualNumber A) V).hom
+      (dualNumberThickening A (preimageCover f V) y).hom (dualNumberThickening A V c).hom
+      (homOver c y f hf A V).hom :=
+  (isPullback_baseChangeSnd_curveChange f hf
+    (LFP.stageHom K (IsScalarTower.toAlgHom K A (DualNumber A)))).flip
+
+
+/-- Identify the overlap algebra with the sections of a finite free module. -/
+theorem overlap {B E : Scheme.{u}} (p : E ⟶ B) (U : B.Opens) (W : E.Opens)
+    (e : W = p ⁻¹ᵁ U) {d : ℕ}
+    (b : Module.Basis (Fin d) Γ(B, U) Γ((Scheme.Modules.pushforward p).obj (𝟙_ _), U)) :
+    let _ := (p.appLE U W e.le).hom.toAlgebra
+    ∃ (_ : Module.Free Γ(B, U) Γ(E, W)) (_ : Module.Finite Γ(B, U) Γ(E, W)),
+      (let _ := (p.app U).hom.toAlgebra
+       ∀ [Module.Free Γ(B, U) Γ(E, p ⁻¹ᵁ U)] [Module.Finite Γ(B, U) Γ(E, p ⁻¹ᵁ U)],
+         Algebra.trace Γ(B, U) Γ(E, p ⁻¹ᵁ U) = 0) → Algebra.trace Γ(B, U) Γ(E, W) = 0 := by
+  subst W
+  rw [← Scheme.Hom.app_eq_appLE]
+  intro alg
+  refine ⟨Module.Free.of_basis b, Module.Finite.of_basis b, fun h => ?_⟩
+  exact @h (Module.Free.of_basis b) (Module.Finite.of_basis b)
+
+end
+
+section
+variable [IsFinite f] [Flat f] [LocallyOfFinitePresentation f] (V : X.TwoAffineOpenCover)
+
+theorem trace_frames {d : ℕ}
+    (left : chartBasis (curveChange f hf (specMap K K)) d (V.pullback c K).U0)
+    (right : chartBasis (curveChange f hf (specMap K K)) d (V.pullback c K).U1)
+    (L : (pullback y (specMap K (DualNumber K))).Modules)
+    (a : Γ(L, ((preimageCover f V).pullback y (DualNumber K)).U0))
+    (b : Γ(L, ((preimageCover f V).pullback y (DualNumber K)).U1))
+    (ha : Scheme.Modules.IsFrameOn a ((preimageCover f V).pullback y (DualNumber K)).U0)
+    (hb : Scheme.Modules.IsFrameOn b ((preimageCover f V).pullback y (DualNumber K)).U1)
+    (g : (deformationCharts K (preimageCover f V) y).A01)
+    (eq : transitionEquation y K (preimageCover f V) L a b g) :
+    let p := homOver c y f hf K V
+    let _ : Algebra (deformationCharts K V c).A01
+        (deformationCharts K (preimageCover f V) y).A01 :=
+      (p.hom.appLE _ _ p.inf_le).hom.toAlgebra
+    let N := Scheme.Modules.normModule (curveChange f hf (specMap K (DualNumber K))) d L
+    ∀ [Module.Free (deformationCharts K V c).A01 (deformationCharts K (preimageCover f V) y).A01]
+      [Module.Finite (deformationCharts K V c).A01 (deformationCharts K (preimageCover f V) y).A01],
+      ∃ (r : Γ(N, (V.pullback c (DualNumber K)).U0)) (s : Γ(N, (V.pullback c (DualNumber K)).U1)),
+        Scheme.Modules.IsFrameOn r (V.pullback c (DualNumber K)).U0 ∧
+        Scheme.Modules.IsFrameOn s (V.pullback c (DualNumber K)).U1 ∧
+        transitionEquation c K V N r s (Algebra.trace (deformationCharts K V c).A01
+          (deformationCharts K (preimageCover f V) y).A01 g) := by
+  intro p alg N free finite
+  let q := homOver c y f hf (DualNumber K) V
+  have sq := isPullback_thickening c y f hf K V
+  have : IsAffineHom p.hom := by rw [homOver_hom]; infer_instance
+  have : IsFinite q.hom := by rw [homOver_hom]; infer_instance
+  have : Flat q.hom := by rw [homOver_hom]; infer_instance
+  have : LocallyOfFinitePresentation q.hom := by rw [homOver_hom]; infer_instance
+  let stage := LFP.stageHom K (IsScalarTower.toAlgHom K K (DualNumber K))
+  have liftBasis := exists_forall_basis_pushforward_dualNumberThickening_of_forall_basis
+    c y K V (preimageCover f V) p q sq d
+  obtain ⟨r, hr⟩ := liftBasis _ _
+    (baseChangeSnd_preimage_U0 V c stage).symm left.choose left.choose_spec
+  obtain ⟨s, hs⟩ := liftBasis _ _
+    (baseChangeSnd_preimage_U1 V c stage).symm right.choose right.choose_spec
+  exact exists_isFrameOn_normModule_and_map_eq_oneAddEpsMul_trace_smul
+    c y K V (preimageCover f V) p q sq (preimageCover_pullback_U0 c y f hf _ V)
+    (preimageCover_pullback_U1 c y f hf _ V) d r hr s hs L a b ha hb g eq
+
+end
+end
+end DualNorm
+
+open DualNorm
+
 theorem nonempty_normModule_curveChange_dualNumber_iso_unit_of_finrank_eq_char_of_forall_isClosed_eq
     {κ : Type u} [Field κ] [IsAlgClosed κ] {p : ℕ} [Fact p.Prime] [CharP κ p]
     {C C' : Scheme.{u}} [IsIntegral C] [IsIntegral C']
@@ -419,120 +269,54 @@ theorem nonempty_normModule_curveChange_dualNumber_iso_unit_of_finrank_eq_char_o
       (DualNumber κ))) p L ≅
       SheafOfModules.unit.{u} (pullback c (Scheme.TwoAffineOpenCover.specMap κ (DualNumber
         κ))).ringCatSheaf) := by
-  classical
-  have : IsAffineHom f := inferInstance
-  obtain ⟨𝒱', ⟨e₀, he₀⟩, ⟨e₁, he₁⟩⟩ := NormDefTriv.exists_twoAffineOpenCover_forall_basis c c' f hf
-    hC 𝒱 hrk
-  let 𝒲' := preimageCover f 𝒱'
-  let f₀ := homOver c c' f hf κ 𝒱'
-  let fε := homOver c c' f hf (DualNumber κ) 𝒱'
-  have hsq := isPullback_thickening c c' f hf κ 𝒱'
-  have : IsAffineHom f₀.hom := by rw [homOver_hom]; infer_instance
-  have : IsFinite fε.hom := by rw [homOver_hom]; infer_instance
-  have : Flat fε.hom := by rw [homOver_hom]; infer_instance
-  have : LocallyOfFinitePresentation fε.hom := by rw [homOver_hom]; infer_instance
-  have hW0 := preimageCover_pullback_U0 c c' f hf κ 𝒱'
-  have hW1 := preimageCover_pullback_U1 c c' f hf κ 𝒱'
-  have hW0ε := preimageCover_pullback_U0 c c' f hf (DualNumber κ) 𝒱'
-  have hW1ε := preimageCover_pullback_U1 c c' f hf (DualNumber κ) 𝒱'
-  obtain ⟨s₀, s₁, g, hs₀, hs₁, hs⟩ :=
-    exists_isFrameOn_and_map_eq_oneAddEpsMul_smul_of_nonempty_pullback_iso_unit c' κ 𝒲' L hL h0
-  obtain ⟨eε₀, heε₀⟩ :=
-    exists_forall_basis_pushforward_dualNumberThickening_of_forall_basis
-      c c' κ 𝒱' 𝒲' f₀ fε
-      hsq p (𝒱'.pullback c κ).U0 ((𝒱'.pullback c (DualNumber κ)).U0)
-      (baseChangeSnd_preimage_U0 𝒱' c _).symm e₀ he₀
-  obtain ⟨eε₁, heε₁⟩ :=
-    exists_forall_basis_pushforward_dualNumberThickening_of_forall_basis
-      c c' κ 𝒱' 𝒲' f₀ fε
-      hsq p (𝒱'.pullback c κ).U1 ((𝒱'.pullback c (DualNumber κ)).U1)
-      (baseChangeSnd_preimage_U1 𝒱' c _).symm e₁ he₁
-  let instA01 : Algebra ((𝒱'.pullback c κ).cover (pullback.snd c (specMap κ κ))).A01
-      ((𝒲'.pullback c' κ).cover (pullback.snd c' (specMap κ κ))).A01 :=
-    (f₀.hom.appLE ((𝒱'.pullback c κ).U0 ⊓ (𝒱'.pullback c κ).U1) ((𝒲'.pullback c' κ).U0 ⊓
-      (𝒲'.pullback c' κ).U1)
-      f₀.inf_le).hom.toAlgebra
-  have hV : (𝒲'.pullback c' κ).U0 ⊓ (𝒲'.pullback c' κ).U1 =
-      f₀.hom ⁻¹ᵁ ((𝒱'.pullback c κ).U0 ⊓ (𝒱'.pullback c κ).U1) := by
-    rw [Scheme.Hom.preimage_inf, hW0, hW1]; rfl
-  obtain ⟨b, -⟩ := he₀ ((𝒱'.pullback c κ).U0 ⊓ (𝒱'.pullback c κ).U1) inf_le_left
-  have : IsIntegral (pullback c (specMap κ κ)) := NormDefTriv.isIntegral_pullback_specMap_self c
-  have : IsIntegral (pullback c' (specMap κ κ)) := NormDefTriv.isIntegral_pullback_specMap_self c'
-  have : IsFinite f₀.hom := by rw [homOver_hom]; infer_instance
-  have : Flat f₀.hom := by rw [homOver_hom]; infer_instance
-  have : LocallyOfFinitePresentation f₀.hom := by rw [homOver_hom]; infer_instance
-  have hbr := free_finite_trace_of_basis f₀.hom ((𝒱'.pullback c κ).U0 ⊓ (𝒱'.pullback c κ).U1)
-    ((𝒲'.pullback c' κ).U0 ⊓ (𝒲'.pullback c' κ).U1) hV b
-    (AlgebraicGeometry.trace_eq_zero_of_finrank_eq_char_of_forall_isClosed_eq (p := p)
-      (pullback.snd c (specMap κ κ)) f₀.hom (fun y => NormDefTriv.finrank_curveChange c c' f hf _
-        hrk y)
-      (NormDefTriv.hinj_curveChange_specMap_self c c' f hf hinj)
-      ((𝒱'.pullback c κ).U0 ⊓ (𝒱'.pullback c κ).U1) (𝒱'.pullback c κ).isAffineOpen_inf)
-  obtain ⟨hfree, hfin, htr⟩ := hbr
-  have : Module.Free ((𝒱'.pullback c κ).cover (pullback.snd c (specMap κ κ))).A01
-      ((𝒲'.pullback c' κ).cover (pullback.snd c' (specMap κ κ))).A01 := hfree
-  have : Module.Finite ((𝒱'.pullback c κ).cover (pullback.snd c (specMap κ κ))).A01
-      ((𝒲'.pullback c' κ).cover (pullback.snd c' (specMap κ κ))).A01 := hfin
-  have key :=
-    AlgebraicGeometry.RelPicard.exists_isFrameOn_normModule_and_map_eq_oneAddEpsMul_trace_smul c c'
-    κ 𝒱' 𝒲'
-    f₀ fε hsq hW0ε hW1ε p eε₀ heε₀ eε₁ heε₁ L s₀ s₁ hs₀ hs₁ g hs
-  obtain ⟨Ω₀, Ω₁, hΩ₀, hΩ₁, hΩ⟩ := key
-  have htrg : Algebra.trace ((𝒱'.pullback c κ).cover (pullback.snd c (specMap κ κ))).A01
-      ((𝒲'.pullback c' κ).cover (pullback.snd c' (specMap κ κ))).A01 g = 0 := by
-    have htrA01 : Algebra.trace
-        ((𝒱'.pullback c κ).cover (pullback.snd c (specMap κ κ))).A01
-        ((𝒲'.pullback c' κ).cover (pullback.snd c' (specMap κ κ))).A01 = 0 := htr
-    exact LinearMap.congr_fun htrA01 g
-  have hone : oneAddEpsMul κ 𝒱' c
-      (Algebra.trace ((𝒱'.pullback c κ).cover (pullback.snd c (specMap κ κ))).A01
-        ((𝒲'.pullback c' κ).cover (pullback.snd c' (specMap κ κ))).A01 g) = 1 := by
-    rw [htrg]; simp only [oneAddEpsMul, map_zero, mul_zero, add_zero]
-  dsimp only at hΩ
-  rw [hone] at hΩ
-  change _ = (1 : Γ(pullback c (specMap κ (DualNumber κ)),
-      (𝒱'.pullback c (DualNumber κ)).U0 ⊓ (𝒱'.pullback c (DualNumber κ)).U1)) • _ at hΩ
-  rw [one_smul] at hΩ
-  exact AlgebraicGeometry.Scheme.Modules.IsFrameOn.nonempty_iso_tensorUnit_of_map_eq_mul
-    (L := Scheme.Modules.normModule fε.hom p L)
-    (𝒱'.pullback c (DualNumber κ)).sup_eq_top hΩ₀ hΩ₁ 1 (by
-      rw [one_smul]
-      exact hΩ.symm) 1 1 isUnit_one isUnit_one
-    (by simp only [map_one, one_mul])
-end AlgebraicGeometry.RelPicard
-end ProofImplementation
+  obtain ⟨V, -, -, left, right⟩ := adapted c c' f hf hC 𝒱 hrk
+  let W := preimageCover f V
+  let q := homOver c c' f hf κ V
+  let U := (V.pullback c κ).U0 ⊓ (V.pullback c κ).U1
+  let T := (W.pullback c' κ).U0 ⊓ (W.pullback c' κ).U1
+  have eq : T = q.hom ⁻¹ᵁ U := by
+    dsimp only [U, T, W]
+    rw [Scheme.Hom.preimage_inf, preimageCover_pullback_U0 c c' f hf,
+      preimageCover_pullback_U1 c c' f hf]
+    rfl
+  have : IsIntegral (pullback c (specMap κ κ)) := isIntegral_pullback_specMap_self c
+  have : IsIntegral (pullback c' (specMap κ κ)) := isIntegral_pullback_specMap_self c'
+  let i := Scheme.homeoOfIso (asIso (pullback.fst c' (specMap κ κ)))
+  have inj (u v : ↥(pullback c' (specMap κ κ) : Scheme.{u})) (hu : IsClosed ({u} : Set _))
+      (hv : IsClosed ({v} : Set _)) (h : q.hom.base u = q.hom.base v) : u = v := by
+    apply i.injective
+    apply hinj
+    · simpa only [Set.image_singleton] using i.isClosedMap _ hu
+    · simpa only [Set.image_singleton] using i.isClosedMap _ hv
+    · have r := congrArg (pullback.fst c (specMap κ κ)).base h
+      change (q.hom ≫ pullback.fst c (specMap κ κ)).base u =
+        (q.hom ≫ pullback.fst c (specMap κ κ)).base v at r
+      rw [homOver_hom, curveChange_to_curve] at r
+      exact r
+  let : Algebra (deformationCharts κ V c).A01 (deformationCharts κ W c').A01 :=
+    (q.hom.appLE U T q.inf_le).hom.toAlgebra
+  obtain ⟨b, -⟩ := left.choose_spec U inf_le_left
+  obtain ⟨free, finite, transfer⟩ := overlap q.hom U T eq b
+  have : Module.Free (deformationCharts κ V c).A01 (deformationCharts κ W c').A01 := free
+  have : Module.Finite (deformationCharts κ V c).A01 (deformationCharts κ W c').A01 := finite
+  have hz : Algebra.trace (deformationCharts κ V c).A01 (deformationCharts κ W c').A01 = 0 := by
+    apply transfer
+    intro alg freeU finiteU
+    exact @trace_eq_zero_of_finrank_eq_char_of_forall_isClosed_eq κ _ _ p _ _ _ _ _ _
+        (pullback.snd c (specMap κ κ)) _ (curveChange f hf (specMap κ κ)) _ _ _
+        (NormChange.finrank_mapT c c' _ f hf hrk) inj U (V.pullback c κ).isAffineOpen_inf
+        freeU finiteU
+  obtain ⟨a, z, g, ha, hz', eqg⟩ :=
+    exists_isFrameOn_and_map_eq_oneAddEpsMul_smul_of_nonempty_pullback_iso_unit c' κ W L hL h0
+  obtain ⟨r, s, hr, hs, eqs⟩ := trace_frames c c' f hf V left right L a z ha hz' g eqg
+  refine Scheme.Modules.IsFrameOn.nonempty_iso_tensorUnit_of_map_eq_mul
+    (V.pullback c (DualNumber κ)).sup_eq_top hr hs 1 ?_ 1 1 isUnit_one isUnit_one
+      (by simp only [map_one, one_mul])
+  · unfold transitionEquation at eqs
+    rw [hz, LinearMap.zero_apply] at eqs
+    simp only [oneAddEpsMul, map_zero, mul_zero, add_zero] at eqs
+    erw [one_smul] at eqs
+    rw [one_smul]
+    exact eqs.symm
 
-attribute [-simp]
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.HomOver.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.HomOver.mk.injEq
-  AlgebraicGeometry.RelPicard.LFP.stageHom_val
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_right
-  AlgebraicGeometry.Scheme.Modules.map_unitSection
-  AlgebraicGeometry.Scheme.Modules.tensorSectionsBilin_apply
-  AlgebraicGeometry.Scheme.Modules.tensorPowSection_zero
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_left
-  AlgebraicGeometry.Scheme.Modules.tensorPow_zero
-  AlgebraicGeometry.Scheme.Modules.tensorPow_succ
-  AlgebraicGeometry.RelPicard.BaseChange.relSubPicPresheafRestrictIso_hom_app_coe
-  AlgebraicGeometry.RelPicard.BaseChange.relSubPicPresheafRestrictIso_inv_app_coe
-  AlgebraicGeometry.RelPicard.BaseChange.restrict_P
-  AlgebraicGeometry.SmoothProperCurve.sectionBaseChange_coe_snd
-  AlgebraicGeometry.SmoothProperCurve.sectionBaseChange_coe_fst
-  PresheafOfModules.InternalHom.IsSheafAux.appAt_toPresheafHom
-  SheafOfModules.ihomSectionsEquivFamily_unit
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_apply
-  SheafOfModules.ihomEval_unit_app
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_right
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_left
-  AlgebraicGeometry.Scheme.Modules.homOfFamily_app_apply
-  SheafOfModules.unit_ihomSectionsEquivFamily
-  AlgebraicGeometry.Scheme.Modules.familyOfHom_app
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_hom_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_inv_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomOfFamily_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_symm_apply
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_neg
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_zero
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_sub
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_add
-  AlgebraicGeometry.tilde.functorCompPullbackSpecIso_app
+end AlgebraicGeometry.RelPicard

@@ -99,8 +99,8 @@ does. The module being dualized need not be finite. -/
 theorem two_le_depth_dual
     (R : Type*) [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
     (M : Type*) [AddCommGroup M] [Module R M]
-    (hdepth : (2 : ℕ∞) ≤ Module.depth R R) :
-    (2 : ℕ∞) ≤ Module.depth R (Module.Dual R M) := by
+    (hdepth : (2 : ℕ∞) ≤ Module.localDepth R R) :
+    (2 : ℕ∞) ≤ Module.localDepth R (Module.Dual R M) := by
   obtain ⟨x, hx, y, hy, hxy, -⟩ := exists_regular_pair_of_two_le_depth R hdepth
   have hpair : Sequence.IsWeaklyRegular (Module.Dual R M) [x, y] :=
     isWeaklyRegular_pair_linearMap hxy
@@ -109,6 +109,7 @@ theorem two_le_depth_dual
     rcases List.mem_cons.mp hr with rfl | hr
     · exact hx
     · exact (List.mem_singleton.mp hr) ▸ hy
+  rw [Module.localDepth_eq_sSup]
   exact le_sSup ⟨[x, y], hpair, hmem, rfl⟩
 
 /-- The evaluation map of a dual has its actual canonical left inverse:
@@ -126,9 +127,9 @@ depth hypothesis. Reflexivity additionally requires surjectivity. -/
 theorem finite_bidual_depth_and_eval_injective
     (R : Type*) [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
     (M : Type*) [AddCommGroup M] [Module R M] [Module.Finite R M]
-    (hdepth : (2 : ℕ∞) ≤ Module.depth R R) :
+    (hdepth : (2 : ℕ∞) ≤ Module.localDepth R R) :
     Module.Finite R (Module.Dual R (Module.Dual R M)) ∧
-      (2 : ℕ∞) ≤ Module.depth R (Module.Dual R (Module.Dual R M)) ∧
+      (2 : ℕ∞) ≤ Module.localDepth R (Module.Dual R (Module.Dual R M)) ∧
       Function.Injective
         (Module.Dual.eval R (Module.Dual R (Module.Dual R M))) := by
   refine ⟨inferInstance, two_le_depth_dual R (Module.Dual R M) hdepth, ?_⟩

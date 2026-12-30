@@ -108,10 +108,10 @@ theorem exists_finiteType_submodule_extension_of_qcqs
     rw [hHU]
     exact hGft
   have hHft : (H.toSheafOfModules.over U).IsFiniteType :=
-    SheafOfModules.IsFiniteType.of_iso
+    SheafOfModules.IsFiniteType.of_sheaf_iso
       (C := Over U) (R := X.ringCatSheaf.over U)
       (M := (H.over U).toSheafOfModules) (N := H.toSheafOfModules.over U)
-      (overSheafIso H U) hHftNative
+      (overIso H U) hHftNative
   obtain ⟨N, hNqc, hNft, hNU⟩ :=
     exists_finiteType_submodule_eq_over_of_qcqs F H U hU hHft
   exact ⟨N, hNqc, hNft, hNU.trans hHU⟩

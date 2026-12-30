@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -34,7 +34,7 @@ theorem padicFiniteExtension_degree_formula
     [FiniteDimensional ℚ_[p] K] [ValuativeRel K] [TopologicalSpace K]
     [IsNonarchimedeanLocalField K]
     [Valuation.HasExtension (ValuativeRel.valuation ℚ_[p]) (ValuativeRel.valuation K)] :
-    let e := Ideal.ramificationIdx' (𝓂[ℚ_[p]] : Ideal 𝒪[ℚ_[p]]) (𝓂[K] : Ideal 𝒪[K])
+    let e := (𝓂[K] : Ideal 𝒪[K]).ramificationIdx 𝒪[ℚ_[p]]
     let f := Module.finrank 𝓀[ℚ_[p]] 𝓀[K]
     0 < e ∧ 0 < f ∧ Module.finrank ℚ_[p] K = e * f ∧ Nat.card 𝓀[K] = p ^ f := by
   intro e f

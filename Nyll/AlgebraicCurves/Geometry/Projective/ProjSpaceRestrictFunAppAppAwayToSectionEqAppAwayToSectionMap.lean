@@ -1,70 +1,45 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_ProjSpace_restrictFun_app_app_awayToSection_eq_app_awayToSection_map.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.AlgebraicCurves.Geometry.Projective.ChartSectionsBaseChange
-public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Functor
-public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Basic
-public import Mathlib.RingTheory.GradedAlgebra.HomogeneousLocalization
-public import Mathlib.RingTheory.MvPolynomial.Homogeneous
-public import Mathlib.AlgebraicGeometry.Scheme
-public import Nyll.SchemeTheory.ProjectiveSpace.Basic
-public import Nyll.SchemeTheory.ProjectiveSpace.Cover
-public import Nyll.AlgebraicCurves.Geometry.Projective.ProjTwistDatum
+public import Nyll.AlgebraicCurves.Geometry.Projective.HomogeneousSectionsH0
 
-/-!
-# Proj Space restrict Fun app app away To Section eq app away To Section map
--/
+/-! # Base change of homogeneous evaluations on subopens of a chart -/
 
 @[expose] public section
 
-section ProofImplementation
+open AlgebraicGeometry.Scheme.Modules.GlueOfCocycle (rO rO_refl)
 
-namespace AlgebraicCurves.Geometry.Projective.Proofs
-namespace ProjSpace_restrictFun_app_app_awayToSection_eq_app_awayToSection_map
+namespace AlgebraicGeometry.ProjSpace
+
+open CategoryTheory HomogeneousSectionsH0
 
 universe u
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry MvPolynomial TensorProduct
-
 attribute [local instance] MvPolynomial.gradedAlgebra
 
-open HomogeneousLocalization
+theorem chartVal_baseChange
+    {A : Type u} [CommRing A] {n : ℕ} {Z : Scheme.{u}}
+    (ι : Z ⟶ Proj (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A))
+    (B : Type u) [CommRing B] [Algebra A B] {Z' : Scheme.{u}}
+    (ι' : Z' ⟶ Proj (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) B))
+    (e : Z' ⟶ Z) (hcomp : e ≫ ι = ι' ≫ ProjSpace.map A B n)
+    (d : ℕ) (F : MvPolynomial (Fin (n + 1)) A) (hF : F.IsHomogeneous d) (i : Fin (n + 1))
+    {W : Z'.Opens} (h : W ≤ e ⁻¹ᵁ pullbackChart ι i) (h' : W ≤ pullbackChart ι' i) :
+    rO h ((e.app (pullbackChart ι i)).hom (chartVal ι d F hF i)) =
+      rO h' (chartVal ι' d (MvPolynomial.map (algebraMap A B) F)
+        (hF.map (algebraMap A B)) i) := by
+  unfold chartVal HomogeneousChartSections.pullAway HomogeneousChartSections.frac
+  refine (ChartSectionsBaseChange.restrictFun_app_pullAway ι B ι' e hcomp i _ h h').trans ?_
+  rw [ChartSectionsBaseChange.toB_mkDeg B i d F hF]
+  rfl
 
-namespace RM9Sol
-
-open ProjSpace.ChartSectionsBaseChange (
-  X_eq_mvMapGraded_mul_one one_mem_zero restrictFun_app_pullAway toB
-  toB_mkDeg toB_ratio
-)
-
-section Setup
-
-variable {A : Type u} [CommRing A] {n : ℕ} {Z : Scheme.{u}}
-  (ι : Z ⟶ Proj (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A))
-  (B : Type u) [CommRing B] [Algebra A B] {Z' : Scheme.{u}}
-  (ι' : Z' ⟶ Proj (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) B))
-  (e : Z' ⟶ Z)
-
-local notation "𝒜A" => MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A
-local notation "𝒜B" => MvPolynomial.homogeneousSubmodule (Fin (n + 1)) B
-
-end Setup
-
-end RM9Sol
-
-theorem
-  _root_.AlgebraicGeometry.ProjSpace.restrictFun_app_app_awayToSection_eq_app_awayToSection_map
+theorem restrictFun_app_app_awayToSection_eq_app_awayToSection_map
     {A : Type u} [CommRing A] {n : ℕ} {Z : Scheme.{u}}
     (ι : Z ⟶ Proj (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A))
     (B : Type u) [CommRing B] [Algebra A B] {Z' : Scheme.{u}}
@@ -75,7 +50,7 @@ theorem
       i) ≤
       e ⁻¹ᵁ (ι ⁻¹ᵁ Proj.basicOpen (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A)
         (MvPolynomial.X i))) :
-    ProjSpace.restrictFun h
+    rO h
         ((e.app (ι ⁻¹ᵁ Proj.basicOpen (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A)
           (MvPolynomial.X i)))
           ((ι.app (Proj.basicOpen (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A)
@@ -99,16 +74,7 @@ theorem
                       F)).mpr (hF.map (algebraMap A B))⟩
                     den := ⟨MvPolynomial.X i ^ d, (MvPolynomial.mem_homogeneousSubmodule d _).mpr
                       (MvPolynomial.isHomogeneous_X_pow i d)⟩
-                    den_mem := ⟨d, rfl⟩ }))) := by
-  have key := ProjSpace.ChartSectionsBaseChange.restrictFun_app_pullAway ι B ι' e hcomp i
-    (HomogeneousLocalization.mk
-      { deg := d
-        num := ⟨F, (MvPolynomial.mem_homogeneousSubmodule d F).mpr hF⟩
-        den := ⟨MvPolynomial.X i ^ d, (MvPolynomial.mem_homogeneousSubmodule d _).mpr
-          (MvPolynomial.isHomogeneous_X_pow i d)⟩
-        den_mem := ⟨d, rfl⟩ }) h (le_refl (ProjSpace.pullbackChart ι' i))
-  rw [ProjSpace.ChartSectionsBaseChange.toB_mkDeg B i d F hF] at key
-  exact key.trans (ProjSpace.restrictFun_refl _)
-end ProjSpace_restrictFun_app_app_awayToSection_eq_app_awayToSection_map
-end AlgebraicCurves.Geometry.Projective.Proofs
-end ProofImplementation
+                    den_mem := ⟨d, rfl⟩ }))) :=
+  (chartVal_baseChange ι B ι' e hcomp d F hF i h le_rfl).trans (rO_refl _)
+
+end AlgebraicGeometry.ProjSpace

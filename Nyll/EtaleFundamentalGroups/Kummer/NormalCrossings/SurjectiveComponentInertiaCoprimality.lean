@@ -7,6 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.FiniteQuotientComponentInertiaCoprimality
+public import Nyll.SchemeTheory.FunctionFields.IntegerBase
 public import Nyll.SchemeTheory.Divisors.SurjectiveArithmeticBoundary
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FunctionField
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Integral
@@ -36,8 +37,7 @@ universe u
 
 variable {X : Scheme.{u}}
 
-local instance : IsDomain (ULift.{u} ℤ) :=
-  (ULift.ringEquiv : ULift.{u} ℤ ≃+* ℤ).toMulEquiv.isDomain ℤ
+attribute [local instance] AlgebraicGeometry.uliftIntegerBaseIsDomain
 
 /-- For one fixed connected finite-etale Galois cover of the boundary
 complement, every rational prime occurs at a normal-crossings point of the
@@ -49,21 +49,21 @@ theorem
     (D : EffectiveCartierDivisor X)
     (hSurjective : D.HasSurjectiveComponentsOverIntegers)
     (hNC : D.IsNormalCrossings)
-    (Z : Set D.1.subscheme)
-    (hZ : Z ∈ irreducibleComponents D.1.subscheme)
-    [Nonempty D.1.supportComplement]
-    (W : FiniteEtale D.1.supportComplement) (hW : IsGalois W) :
+    (Z : Set D.val.subscheme)
+    (hZ : Z ∈ irreducibleComponents D.val.subscheme)
+    [Nonempty D.val.supportComplement]
+    (W : FiniteEtale D.val.supportComplement) (hW : IsGalois W) :
     ∀ p : ℕ, p.Prime →
-      ∃ (z : D.1.subscheme) (hz : z ∈ Z)
+      ∃ (z : D.val.subscheme) (hz : z ∈ Z)
         (hchar : ringChar
-          (X.residueField (D.1.subschemeι z)) = p),
-        let : CharP (X.residueField (D.1.subschemeι z)) p :=
+          (X.residueField (D.val.subschemeι z)) = p),
+        let : CharP (X.residueField (D.val.subschemeι z)) p :=
           ringChar.of_eq hchar
         ∃ (U : Scheme.{u}) (f : U ⟶ X) (u : U)
-          (hfu : f u = D.1.subschemeι z), Etale f ∧
-          let K := (D.1.supportComplement : Scheme).functionField
-          let : IsIntegral D.1.supportComplement :=
-            isIntegral_of_isOpenImmersion D.1.supportComplement.ι
+          (hfu : f u = D.val.subschemeι z), Etale f ∧
+          let K := (D.val.supportComplement : Scheme).functionField
+          let : IsIntegral D.val.supportComplement :=
+            isIntegral_of_isOpenImmersion D.val.supportComplement.ι
           let : IsIntegral W.left :=
             EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale W
           let L := W.left.functionField
@@ -75,9 +75,9 @@ theorem
             EtaleFundamentalGroups.isGalois_functionField_of_isGalois_finiteEtale W hW
           let A := X.presheaf.stalk (f u)
           let : Algebra A K :=
-            D.1.supportComplementFunctionFieldAlgebra (f u)
+            D.val.supportComplementFunctionFieldAlgebra (f u)
           let : IsFractionRing A K :=
-            D.1.supportComplementFunctionField_isFractionRing (f u)
+            D.val.supportComplementFunctionField_isFractionRing (f u)
           let : Algebra A L :=
             ((algebraMap K L).comp (algebraMap A K)).toAlgebra
           let : IsScalarTower A K L := IsScalarTower.of_algebraMap_eq' rfl
@@ -85,7 +85,7 @@ theorem
           let : IsFractionRing B L :=
             IsIntegralClosure.isFractionRing_of_finite_extension A K L B
           let branchPrime : Ideal (X.presheaf.stalk (f u)) :=
-            hfu.symm ▸ (D.1.componentBranchPrimeAt Z hZ z hz).asIdeal
+            hfu.symm ▸ (D.val.componentBranchPrimeAt Z hZ z hz).asIdeal
           ∃ q : Ideal B, q.IsPrime ∧ q.LiesOver branchPrime ∧
             Nat.Coprime
               (Nat.card (q.toAddSubgroup.inertia Gal(L/K))) p := by

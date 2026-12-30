@@ -44,6 +44,7 @@ theorem IsSplitStrictNormalCrossingsAt.map_ringEquiv
     have hspan : Ideal.span {e (t i)} =
         (Ideal.span {t i}).map e := by
       rw [Ideal.map_span, Set.image_singleton]
+      rfl
     exact IsRegularRing.of_ringEquiv
       (Ideal.quotientEquiv (Ideal.span {t i})
         (Ideal.span {e (t i)}) e hspan)

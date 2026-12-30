@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -36,11 +36,11 @@ private theorem exists_relativeFree_lift_of_finite_pGroup_kernel_of_surjective
   let : E.Normal := hDNormal.comap f.toMonoidHom
   let q : W →ₜ* D :=
     { toMonoidHom := (u.toMonoidHom.comp W.subtype).codRestrict D
-        (fun x => ⟨x.1, x.2, rfl⟩)
-      continuous_toFun := (u.continuous_toFun.comp continuous_subtype_val).subtype_mk _ }
+        (fun x => ⟨x.val, x.property, rfl⟩)
+      continuous_toFun := (u.continuous_toFun.comp continuous_subtypeVal).subtype_mk _ }
   have hq : Function.Surjective q := by
     intro y
-    obtain ⟨x, hx, hxy⟩ := y.2
+    obtain ⟨x, hx, hxy⟩ := y.property
     exact ⟨⟨x, hx⟩, Subtype.ext hxy⟩
   have hD : IsPGroup p D := by
     let V := ProC.OpenNormalSubgroup.ker q
@@ -104,30 +104,30 @@ theorem exists_relativeFree_lift_of_finite_pGroup_kernel (p : ℕ) [Fact p.Prime
     (u : RelativeFree p →ₜ* C) : ∃ v : RelativeFree p →ₜ* B, f.comp v = u := by
   let C₀ := u.toMonoidHom.range
   let B₀ := C₀.comap f.toMonoidHom
-  let j : B₀ →ₜ* B := ⟨B₀.subtype, continuous_subtype_val⟩
+  let j : B₀ →ₜ* B := ⟨B₀.subtype, continuous_subtypeVal⟩
   let f₀ : B₀ →ₜ* C₀ :=
-    { toMonoidHom := (f.toMonoidHom.comp B₀.subtype).codRestrict C₀ (fun x => x.2)
-      continuous_toFun := (f.continuous_toFun.comp continuous_subtype_val).subtype_mk _ }
+    { toMonoidHom := (f.toMonoidHom.comp B₀.subtype).codRestrict C₀ (fun x => x.property)
+      continuous_toFun := (f.continuous_toFun.comp continuous_subtypeVal).subtype_mk _ }
   let u₀ : RelativeFree p →ₜ* C₀ :=
     { toMonoidHom := u.toMonoidHom.codRestrict C₀ (fun x => ⟨x, rfl⟩)
       continuous_toFun := u.continuous_toFun.subtype_mk _ }
   have hf₀ : Function.Surjective f₀ := by
     intro y
-    obtain ⟨x, hx⟩ := hf y.1
-    exact ⟨⟨x, show f x ∈ C₀ from hx ▸ y.2⟩, Subtype.ext hx⟩
+    obtain ⟨x, hx⟩ := hf y.val
+    exact ⟨⟨x, show f x ∈ C₀ from hx ▸ y.property⟩, Subtype.ext hx⟩
   have hu₀ : Function.Surjective u₀ := by
     intro y
-    obtain ⟨x, hx⟩ := y.2
+    obtain ⟨x, hx⟩ := y.property
     exact ⟨x, Subtype.ext hx⟩
   let k : f₀.toMonoidHom.ker →* f.toMonoidHom.ker :=
-    { toFun := fun x => ⟨x.1.1, MonoidHom.mem_ker.mpr
-          (congrArg Subtype.val (MonoidHom.mem_ker.mp x.2))⟩
+    { toFun := fun x => ⟨x.val.val, MonoidHom.mem_ker.mpr
+          (congrArg Subtype.val (MonoidHom.mem_ker.mp x.property))⟩
       map_one' := rfl
       map_mul' := fun _ _ => rfl }
   have hk : Function.Injective k := by
     intro x y h
-    have hval : x.1.1 = y.1.1 :=
-      congrArg (fun z : f.toMonoidHom.ker => (z.1 : B)) h
+    have hval : x.val.val = y.val.val :=
+      congrArg (fun z : f.toMonoidHom.ker => (z.val : B)) h
     exact Subtype.ext (Subtype.ext hval)
   obtain ⟨v, hv⟩ := exists_relativeFree_lift_of_finite_pGroup_kernel_of_surjective p
     f₀ hf₀ (hP.of_injective k hk) u₀ hu₀
@@ -159,11 +159,11 @@ private theorem exists_relativeFree_lift_of_finite_pGroup_kernel_of_surjective
   let : E.Normal := hDNormal.comap q.toMonoidHom
   let r : W →ₜ* D :=
     { toMonoidHom := (u.toMonoidHom.comp W.subtype).codRestrict D
-        (fun x => ⟨x.1, x.2, rfl⟩)
-      continuous_toFun := (u.continuous_toFun.comp continuous_subtype_val).subtype_mk _ }
+        (fun x => ⟨x.val, x.property, rfl⟩)
+      continuous_toFun := (u.continuous_toFun.comp continuous_subtypeVal).subtype_mk _ }
   have hr : Function.Surjective r := by
     intro y
-    obtain ⟨x, hx, hxy⟩ := y.2
+    obtain ⟨x, hx, hxy⟩ := y.property
     exact ⟨⟨x, hx⟩, Subtype.ext hxy⟩
   have hD : IsPGroup p D := by
     let V := ProC.OpenNormalSubgroup.ker r
@@ -230,30 +230,30 @@ theorem exists_relativeFree_lift_of_finite_pGroup_kernel
     ∃ v : RelativeFree p residueDegree n →ₜ* B, q.comp v = u := by
   let C₀ := u.toMonoidHom.range
   let B₀ := C₀.comap q.toMonoidHom
-  let j : B₀ →ₜ* B := ⟨B₀.subtype, continuous_subtype_val⟩
+  let j : B₀ →ₜ* B := ⟨B₀.subtype, continuous_subtypeVal⟩
   let q₀ : B₀ →ₜ* C₀ :=
-    { toMonoidHom := (q.toMonoidHom.comp B₀.subtype).codRestrict C₀ (fun x => x.2)
-      continuous_toFun := (q.continuous_toFun.comp continuous_subtype_val).subtype_mk _ }
+    { toMonoidHom := (q.toMonoidHom.comp B₀.subtype).codRestrict C₀ (fun x => x.property)
+      continuous_toFun := (q.continuous_toFun.comp continuous_subtypeVal).subtype_mk _ }
   let u₀ : RelativeFree p residueDegree n →ₜ* C₀ :=
     { toMonoidHom := u.toMonoidHom.codRestrict C₀ (fun x => ⟨x, rfl⟩)
       continuous_toFun := u.continuous_toFun.subtype_mk _ }
   have hq₀ : Function.Surjective q₀ := by
     intro y
-    obtain ⟨x, hx⟩ := hq y.1
-    exact ⟨⟨x, show q x ∈ C₀ from hx ▸ y.2⟩, Subtype.ext hx⟩
+    obtain ⟨x, hx⟩ := hq y.val
+    exact ⟨⟨x, show q x ∈ C₀ from hx ▸ y.property⟩, Subtype.ext hx⟩
   have hu₀ : Function.Surjective u₀ := by
     intro y
-    obtain ⟨x, hx⟩ := y.2
+    obtain ⟨x, hx⟩ := y.property
     exact ⟨x, Subtype.ext hx⟩
   let k : q₀.toMonoidHom.ker →* q.toMonoidHom.ker :=
-    { toFun := fun x => ⟨x.1.1, MonoidHom.mem_ker.mpr
-          (congrArg Subtype.val (MonoidHom.mem_ker.mp x.2))⟩
+    { toFun := fun x => ⟨x.val.val, MonoidHom.mem_ker.mpr
+          (congrArg Subtype.val (MonoidHom.mem_ker.mp x.property))⟩
       map_one' := rfl
       map_mul' := fun _ _ => rfl }
   have hk : Function.Injective k := by
     intro x y h
-    have hval : x.1.1 = y.1.1 :=
-      congrArg (fun z : q.toMonoidHom.ker => (z.1 : B)) h
+    have hval : x.val.val = y.val.val :=
+      congrArg (fun z : q.toMonoidHom.ker => (z.val : B)) h
     exact Subtype.ext (Subtype.ext hval)
   obtain ⟨v, hv⟩ := exists_relativeFree_lift_of_finite_pGroup_kernel_of_surjective
     p residueDegree n hf q₀ hq₀ (hP.of_injective k hk) u₀ hu₀

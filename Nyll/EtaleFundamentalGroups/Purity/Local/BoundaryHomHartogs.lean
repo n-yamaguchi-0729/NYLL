@@ -14,6 +14,10 @@ public import Mathlib.RingTheory.Ideal.AssociatedPrime.Localization
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Flat.Localization
 public import Nyll.SchemeTheory.RingTheory.Localization.LocalAlgebra
+import Nyll.SchemeTheory.RingTheory.RegularLocal.ModuleDepthLeKrullDimensionQuotient
+import Mathlib.RingTheory.Ideal.AssociatedPrime.Basic
+import StacksFrontier.RingTheory.Ideal.AssociatedPrime.Basic
+import StacksFrontier.RingTheory.Sequence.Regular.Basic
 
 /-!
 # Hartogs extension across an arbitrary depth-two affine boundary
@@ -33,7 +37,6 @@ noncomputable section
 
 open CategoryTheory TopologicalSpace RingTheory IsLocalRing Module.associatedPrimes
 open scoped Pointwise
-open AlgebraicCurves.Foundations.Algebra.Proofs.Module_depth_quotSMulTop_succ_eq
 
 namespace AlgebraicGeometry
 
@@ -47,39 +50,24 @@ private theorem exists_common_regular_mem_ideal
     (hM : ∀ p ∈ associatedPrimes R M, ¬ I ≤ p)
     (hN : ∀ p ∈ associatedPrimes R N, ¬ I ≤ p) :
     ∃ x ∈ I, IsSMulRegular M x ∧ IsSMulRegular N x := by
-  classical
-  by_contra h
-  have hcover : (I : Set R) ⊆
-      ⋃ p ∈ associatedPrimes R M ∪ associatedPrimes R N, (p : Set R) := by
-    intro x hx
-    rw [Set.biUnion_union, biUnion_associatedPrimes_eq_compl_regular R M,
-      biUnion_associatedPrimes_eq_compl_regular R N]
-    by_cases hxM : IsSMulRegular M x
-    · exact Or.inr (fun hxN => h ⟨x, hx, hxM, hxN⟩)
-    · exact Or.inl hxM
-  have hfinite := (associatedPrimes.finite R M).union (associatedPrimes.finite R N)
-  have hprime : ∀ p ∈ associatedPrimes R M ∪ associatedPrimes R N,
-      p ≠ (⊥ : Ideal R) → p ≠ (⊥ : Ideal R) → (id p).IsPrime := by
-    rintro p (hp | hp) _ _
-    · exact hp.isPrime
-    · exact hp.isPrime
-  obtain ⟨p, hp, hIp⟩ :=
-    (Ideal.subset_union_prime_finite hfinite (f := id) (I := I) ⊥ ⊥ hprime).mp
-      (by simpa only [id_eq] using hcover)
-  rcases hp with hp | hp
-  · exact hM p hp hIp
-  · exact hN p hp hIp
-
-private theorem smul_top_eq_span_singleton
-    {R : Type u} [CommRing R] (x : R) :
-    x • (⊤ : Submodule R R) = Submodule.span R {x} := by
-  ext a
-  rw [Submodule.mem_smul_pointwise_iff_exists, Submodule.mem_span_singleton]
-  constructor
-  · rintro ⟨b, _, hb⟩
-    exact ⟨b, by simpa only [smul_eq_mul, mul_comm] using hb⟩
-  · rintro ⟨b, hb⟩
-    exact ⟨b, Submodule.mem_top, by simpa only [smul_eq_mul, mul_comm] using hb⟩
+  have hfinite : (associatedPrimes R (M × N)).Finite := by
+    rw [associatedPrimes.prod]
+    exact (associatedPrimes.finite R M).union (associatedPrimes.finite R N)
+  have havoid : ∀ p ∈ associatedPrimes R (M × N), ¬ I ≤ p := by
+    rw [associatedPrimes.prod]
+    rintro p (hp | hp)
+    · exact hM p hp
+    · exact hN p hp
+  obtain ⟨x, hxI, hx⟩ :=
+    (Ideal.exists_mem_isSMulRegular_iff_forall_associatedPrimes_not_le I (M × N) hfinite).mpr
+      havoid
+  refine ⟨x, hxI, ?_, ?_⟩
+  · intro a b hab
+    have h : x • (a, (0 : N)) = x • (b, (0 : N)) := Prod.ext hab rfl
+    exact congrArg Prod.fst (hx h)
+  · intro a b hab
+    have h : x • ((0 : M), a) = x • ((0 : M), b) := Prod.ext rfl hab
+    exact congrArg Prod.snd (hx h)
 
 /-- The ideal of an arbitrary depth-two boundary contains a regular pair;
 both elements are regular on the ring itself. -/
@@ -87,7 +75,7 @@ theorem exists_regular_pair_in_boundary_ideal_of_two_le_depth
     (R : CommRingCat.{u}) [IsNoetherianRing R]
     (U : (Spec R).Opens)
     (hdepth : ∀ p : Spec R, p ∉ U →
-      (2 : ℕ∞) ≤ Module.depth ((Spec R).presheaf.stalk p)
+      (2 : ℕ∞) ≤ Module.localDepth ((Spec R).presheaf.stalk p)
         ((Spec R).presheaf.stalk p)) :
     ∃ x ∈ PrimeSpectrum.vanishingIdeal (U : Set (Spec R))ᶜ,
       ∃ y ∈ PrimeSpectrum.vanishingIdeal (U : Set (Spec R))ᶜ,
@@ -121,10 +109,10 @@ theorem exists_regular_pair_in_boundary_ideal_of_two_le_depth
       change (maximalIdeal S).under R ∈ associatedPrimes R R
       rw [IsLocalization.AtPrime.under_maximalIdeal S p]
       exact hp
-    have hpositive : 0 < Module.depth S S :=
+    have hpositive : 0 < Module.localDepth S S :=
       lt_of_lt_of_le (by norm_num) (hdepth q (hboundary q hIp))
-    exact Ws14Port.Module.maximalIdeal_notMem_associatedPrimes_of_depth_pos S S
-      hpositive hass
+    exact hpositive.ne'
+      ((Module.localDepth_eq_zero_iff_maximalIdeal_mem_associatedPrimes S).2 hass)
   obtain ⟨x, hxI, hx, _⟩ := exists_common_regular_mem_ideal I R R havoid havoid
   have havoidQ : ∀ p ∈ associatedPrimes R (QuotSMulTop x R), ¬ I ≤ p := by
     intro p hp hIp
@@ -153,14 +141,12 @@ theorem exists_regular_pair_in_boundary_ideal_of_two_le_depth
       exact hp
     have hK : K = algebraMap R S x • (⊤ : Submodule S S) := by
       dsimp only [K]
-      rw [smul_top_eq_span_singleton, Submodule.localized'_span,
-        Set.image_singleton, smul_top_eq_span_singleton]
-      rfl
-    have hzero : Module.depth S (S ⧸ K) = 0 :=
-      (Ws14Port.Module.depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes
-        S (S ⧸ K)).mpr hass
-    have hzero' : Module.depth S (QuotSMulTop (algebraMap R S x) S) = 0 := by
-      change Module.depth S (S ⧸ (algebraMap R S x • (⊤ : Submodule S S))) = 0
+      rw [Ideal.smul_top_eq_span_singleton, Submodule.localized'_span,
+        Set.image_singleton, Ideal.smul_top_eq_span_singleton]; rfl
+    have hzero : Module.localDepth S (S ⧸ K) = 0 :=
+      (Module.localDepth_eq_zero_iff_maximalIdeal_mem_associatedPrimes (S ⧸ K)).mpr hass
+    have hzero' : Module.localDepth S (QuotSMulTop (algebraMap R S x) S) = 0 := by
+      change Module.localDepth S (S ⧸ (algebraMap R S x • (⊤ : Submodule S S))) = 0
       rw [← hK]
       exact hzero
     have hxmax : algebraMap R S x ∈ maximalIdeal S :=
@@ -170,7 +156,7 @@ theorem exists_regular_pair_in_boundary_ideal_of_two_le_depth
     have hdrop := Module.depth_quotSMulTop_succ_eq S hxmax hxS
     rw [hzero', zero_add] at hdrop
     have htwo := hdepth q (hboundary q hIp)
-    change (2 : ℕ∞) ≤ Module.depth S S at htwo
+    change (2 : ℕ∞) ≤ Module.localDepth S S at htwo
     rw [← hdrop] at htwo
     norm_num at htwo
   obtain ⟨y, hyI, hy, hxy⟩ :=
@@ -183,7 +169,7 @@ theorem restrict_bijective_of_boundary_two_le_depth
     (R : CommRingCat.{u}) [IsNoetherianRing R]
     (U : (Spec R).Opens)
     (hdepth : ∀ p : Spec R, p ∉ U →
-      (2 : ℕ∞) ≤ Module.depth ((Spec R).presheaf.stalk p)
+      (2 : ℕ∞) ≤ Module.localDepth ((Spec R).presheaf.stalk p)
         ((Spec R).presheaf.stalk p)) :
     Function.Bijective
       ((Spec R).presheaf.map (homOfLE (show U ≤ ⊤ from le_top)).op) := by
@@ -226,7 +212,7 @@ theorem hom_restrict_to_structure_bijective_of_boundary_two_le_depth
     (R : CommRingCat.{u}) [IsNoetherianRing R]
     (U : (Spec R).Opens)
     (hdepth : ∀ p : Spec R, p ∉ U →
-      (2 : ℕ∞) ≤ Module.depth ((Spec R).presheaf.stalk p)
+      (2 : ℕ∞) ≤ Module.localDepth ((Spec R).presheaf.stalk p)
         ((Spec R).presheaf.stalk p))
     (M : (Spec R).Modules) :
     Function.Bijective (fun f : M ⟶ SheafOfModules.unit (Spec R).ringCatSheaf =>

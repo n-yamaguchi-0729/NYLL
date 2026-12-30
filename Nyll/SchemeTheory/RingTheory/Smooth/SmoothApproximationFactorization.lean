@@ -60,9 +60,7 @@ theorem exists_smooth_lift_of_quotient_factorization
   have : FinitePresentation R D := hfp
   have : Smooth R (Localization.Away (algebraMap R D q)) := haway
   have hsm : Smooth R D := smooth_of_away_and_principal_quotient
-    (algebraMap R D q) (fun p => hclosed p (by
-      rw [smoothLocus_eq_univ]
-      exact Set.mem_univ _))
+    (algebraMap R D q) (fun p => hclosed p (by simp only [smoothLocus_eq_univ, Set.mem_univ]))
   exact ⟨D, inferInstance, inferInstance, hsm, β, ρ, δ, hδ, hρ⟩
 
 open MvPolynomial
@@ -113,16 +111,11 @@ theorem exists_uniform_power_smooth_factorization_of_smooth_quotient_factorizati
   have : FinitePresentation R E := hfp
   have : Smooth R (Localization.Away (algebraMap R E q)) := by
     apply (basicOpen_subset_smoothLocus_iff_smooth (R := R) (A := E)).mp
-    intro p hp
-    apply (basicOpen_subset_smoothLocus_iff_smooth (R := R) (A := E)).mpr haway
-    intro hmem
-    apply hp
-    rw [show q = π ^ (4 * N) from rfl, map_pow]
-    exact p.asIdeal.pow_mem_of_mem hmem (4 * N) (Nat.mul_pos (by decide) hN)
+    rw [show q = π ^ (4 * N) from rfl, map_pow,
+      PrimeSpectrum.basicOpen_pow _ (4 * N) (Nat.mul_pos (by decide) hN)]
+    exact (basicOpen_subset_smoothLocus_iff_smooth (R := R) (A := E)).mpr haway
   have hsm : Smooth R E := smooth_of_away_and_principal_quotient
-    (algebraMap R E q) (fun p => hclosed p (by
-      rw [smoothLocus_eq_univ]
-      exact Set.mem_univ _))
+    (algebraMap R E q) (fun p => hclosed p (by simp only [smoothLocus_eq_univ, Set.mem_univ]))
   exact ⟨E, inferInstance, inferInstance, hsm, a, c, hca⟩
 
 end Algebra

@@ -165,9 +165,7 @@ noncomputable def normalPointLocalRingEquiv
   let e :=
     IsDiscreteValuationRing.equivValuationSubring
       (A := PointLocalRing p) (K := CoordinateFunctionField f)
-  refine
-    { e with
-      commutes' := ?_ }
+  refine AlgEquiv.ofCommutes e ?_
   intro x
   apply Subtype.ext
   change

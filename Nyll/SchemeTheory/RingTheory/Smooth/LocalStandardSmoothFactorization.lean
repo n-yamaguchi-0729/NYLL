@@ -35,7 +35,7 @@ theorem Smooth.exists_standardSmooth_localization_factorization
       ∃ ψ : Localization.Away f →ₐ[R] L,
         ψ.comp (IsScalarTower.toAlgHom R B (Localization.Away f)) = φ := by
   let p : Ideal B := (IsLocalRing.maximalIdeal L).comap φ.toRingHom
-  have : p.IsPrime := Ideal.comap_isPrime φ.toRingHom (IsLocalRing.maximalIdeal L)
+  have : p.IsPrime := Ideal.comap_isPrime (IsLocalRing.maximalIdeal L) φ.toRingHom
   obtain ⟨f, hf, hstd⟩ := IsSmoothAt.exists_notMem_isStandardSmooth R p
   have hu : IsUnit (φ f) := IsLocalRing.notMem_maximalIdeal.mp hf
   let ψ : Localization.Away f →ₐ[R] L :=

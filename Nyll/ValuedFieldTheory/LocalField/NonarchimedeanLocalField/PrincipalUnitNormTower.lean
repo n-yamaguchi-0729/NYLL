@@ -58,8 +58,8 @@ theorem fieldPrincipalUnits_map_norm_eq_of_unramified
     obtain ⟨b, hb⟩ :=
       LocalClassFieldTheory.principalUnitsNormOfUnramifiedValuationOfIsIntegralClosure_surjective
         K L r hr ⟨a, ha⟩
-    refine ⟨integerUnitsToFieldUnits L b.1, ⟨b.1, b.2, rfl⟩, ?_⟩
-    change integerUnitsToFieldUnits K (normIntegerUnits K L b.1) = integerUnitsToFieldUnits K a
+    refine ⟨integerUnitsToFieldUnits L b.val, ⟨b.val, b.property, rfl⟩, ?_⟩
+    change integerUnitsToFieldUnits K (normIntegerUnits K L b.val) = integerUnitsToFieldUnits K a
     exact congrArg (integerUnitsToFieldUnits K) (congrArg Subtype.val hb)
 
 /-- Norm images compose across an unramified lower extension and an upper

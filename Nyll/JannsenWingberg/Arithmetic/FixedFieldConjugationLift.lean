@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -78,9 +78,9 @@ theorem exists_fixedFieldConjugationLift (U : OpenNormalSubgroup Γ)
       ∀ σ, f (separableKummerConjugationPullback E τ l hl σ) =
         MulAut.conjNormal g⁻¹ (f σ) := by
   intro f τ
-  let : Algebra E (SeparableClosure E) := (separableClosure E (AlgebraicClosure E)).algebra
-  have hRaw := exists_fixedFieldAbsoluteEquiv_commutes K U.toOpenSubgroup E hFix
-  obtain ⟨j, hj⟩ := hRaw
+  let alg : Algebra E (SeparableClosure E) := (separableClosure E (AlgebraicClosure E)).algebra
+  let : SMul E (SeparableClosure E) := alg.toSMul
+  obtain ⟨j, hj⟩ := exists_fixedFieldAbsoluteEquiv_commutes K U.toOpenSubgroup E hFix
   let l := j.symm.toRingEquiv.trans (g.toRingEquiv.trans j.toRingEquiv)
   have hl (y : E) : l (algebraMap E (SeparableClosure E) y) =
       algebraMap E (SeparableClosure E) (τ y) := by

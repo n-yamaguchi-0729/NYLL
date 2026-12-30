@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -19,21 +19,23 @@ open scoped BigOperators MonoidAlgebra
 
 namespace JannsenWingberg
 
+private theorem oddCup_period_exponent {p : ℕ} (hp : 2 < p) :
+    (p + 1) * (p - 1) + 1 = p * p := by
+  have h : p - 1 + 1 = p := Nat.sub_add_cancel (by omega)
+  have he : (p + 1) * (p - 1 + 1) = p * p + p := by rw [h, add_mul, one_mul]
+  rw [mul_add, mul_one] at he
+  omega
+
 variable {p : ℕ} [Fact p.Prime] {G : Type*} [Group G]
 
-/-- The weighted sparse cup coefficient admits a projection on every fixed central factor where
-the `(p + 1)`-st inertia power equals its cyclotomic scalar, with arbitrary
-Frobenius character and inertia exponents. -/
-theorem exists_oddCup_primePower_fixedFrobeniusProjection [Finite (ZMod p)[G]]
-    [IsSemisimpleRing (ZMod p)[G]] (η : G →* (ZMod p)ˣ) (s t : G) (hp : 2 < p)
+/-- Frobenius acts by the prime power on this corner. Its weighted square
+is central and the half-inertia element is skew. -/
+private theorem oddCup_fixedFrobeniusRelations (η : G →* (ZMod p)ˣ) (s t : G) (hp : 2 < p)
     (hGen : Subgroup.closure ({s, t} : Set G) = ⊤)
-    (f : ℕ) (hf : Odd f) (hConj : s * t * s⁻¹ = t ^ (p ^ f)) (a b : ℕ)
+    (f : ℕ) (hf : Odd f) (hConj : s * t * s⁻¹ = t ^ (p ^ f)) (a : ℕ)
     (hSign : η t ^ ((p - 1) / 2) = -1)
-    (rV : (ZMod p)ˣ) (hrV : (rV : ZMod p) ^ 2 = -(η (s * t ^ a) : ZMod p))
-    (n : ℕ) (hn : 0 < n) (hpn : ¬ p ∣ n) (hsn : s ^ n = 1)
-    (hun : (t ^ (p + 1)) ^ n = 1) (_hvn : (s * t ^ a) ^ n = 1)
+    (n : ℕ) (hpn : ¬ p ∣ n) (hun : (t ^ (p + 1)) ^ n = 1)
     (j : (ZMod p)[G]) (hj : IsIdempotentElem j) (hC : ∀ x : (ZMod p)[G], Commute j x)
-    (hSj : twistedGroupAlgebraStar η j = j)
     (hU : (MonoidAlgebra.of (ZMod p) G t) ^ (p + 1) * j = (η t : ZMod p) • j) :
     let R := ZMod p
     let A := R[G]
@@ -41,33 +43,23 @@ theorem exists_oddCup_primePower_fixedFrobeniusProjection [Finite (ZMod p)[G]]
     let u := t ^ (p + 1)
     let v := s * t ^ a
     let y := t ^ ((p + 1) / 2)
-    let w := s * t ^ b
     let θ (g : G) : A := MonoidAlgebra.single (g ^ 2) (↑(η g)⁻¹ : R)
     let E (g : G) := (n : R)⁻¹ • ∑ m ∈ Finset.range n, θ g ^ m
-    let δ (g : G) := i g - twistedGroupAlgebraStar η (i g)
-    let d := (↑(η u)⁻¹ : R) • δ u + (↑(η v)⁻¹ : R) • (δ v * E u) +
-      ((↑(η w)⁻¹ : R) • δ w + (↑(η y)⁻¹ : R) • δ y) * (E v * E u)
-    IsUnit d →
-      ∃ e : A, e * j = e ∧ e * e = e ∧ e * d + d * twistedGroupAlgebraStar η e = j * d := by
-  intro R A i u v y w θ E δ d hdU
+    let z : A := MonoidAlgebra.single (s ^ 2) (↑(η s)⁻¹ : R)
+    E u * j = j ∧ (∀ x : A, Commute (z * j) x) ∧
+      (i s * i y + i y * i s) * j = 0 ∧ (i v * i y + i y * i v) * j = 0 ∧
+      (∀ m : ℕ, i (s * t ^ m) ^ 2 * j = (η (s * t ^ m) : R) • (z * j)) ∧
+      i y ^ 2 * j = (η t : R) • j ∧ twistedGroupAlgebraStar η (i y) * j = -(i y * j) := by
+  intro R A i u v y θ E z
   let a₀ := (p - 1) / 2
   let b₀ := (p + 1) / 2
   let z₀ := i (s ^ 2)
-  let z : A := MonoidAlgebra.single (s ^ 2) (↑(η s)⁻¹ : R)
   let h : R := η t
   let S := twistedGroupAlgebraStar η
   let r := (n : R)⁻¹
-  let half := (2 : R)⁻¹
   have hSignA : η t ^ a₀ = -1 := hSign
   have hN : r * (n : R) = 1 :=
     inv_mul_cancel₀ (mt (ZMod.natCast_eq_zero_iff n p).mp hpn)
-  have htwo : (2 : R) ≠ 0 := by
-    intro hz
-    exact (not_le_of_gt hp) (Nat.le_of_dvd (by decide)
-      ((CharP.cast_eq_zero_iff R p 2).mp hz))
-  have hh : half + half = 1 := by
-    change (2 : R)⁻¹ + (2 : R)⁻¹ = 1
-    rw [← two_mul, mul_inv_cancel₀ htwo]
   have hodd := (Fact.out : p.Prime).odd_of_ne_two (Nat.ne_of_gt hp)
   have ha : 2 * a₀ = p - 1 := by
     have h := Nat.two_mul_odd_div_two (Nat.odd_iff.mp hodd)
@@ -112,15 +104,8 @@ theorem exists_oddCup_primePower_fixedFrobeniusProjection [Finite (ZMod p)[G]]
         rw [mul_assoc (i (s * t ^ m * s⁻¹)) (E u) j, hEu]
       _ = (i (t ^ (p * m)) * E u) * j := congrArg (· * j) supplied
       _ = i (t ^ (p * m)) * j := by rw [mul_assoc (i (t ^ (p * m))) (E u) j, hEu]
-  have hExp : (p + 1) * (p - 1) + 1 = p * p := by
-    have hp₁ : p - 1 + 1 = p := Nat.sub_add_cancel (by omega)
-    have he : 1 + (p + 1) * (p - 1) + p = p * p + p := by
-      calc
-        1 + (p + 1) * (p - 1) + p = (p + 1) * ((p - 1) + 1) := by ring
-        _ = p * p + p := by rw [hp₁, add_mul, one_mul]
-    omega
   have hTperiod : i (t ^ (p * p)) * j = i t * j := by
-    rw [← hExp, pow_succ', pow_mul, map_mul, map_pow i u, mul_assoc,
+    rw [← oddCup_period_exponent hp, pow_succ', pow_mul, map_mul, map_pow i u, mul_assoc,
       hPow _ h hU₀, hUrank, one_smul]
   have hConjCorner (g : G) :
       i s * (i g * j) * i s⁻¹ = i (s * g * s⁻¹) * j := by
@@ -207,8 +192,6 @@ theorem exists_oddCup_primePower_fixedFrobeniusProjection [Finite (ZMod p)[G]]
     change h ^ m • (z₀ * j) =
       (((η s : R) * h ^ m) * (↑(η s)⁻¹ : R)) • (z₀ * j)
     rw [mul_comm (η s : R) (h ^ m), mul_assoc, Units.mul_inv, mul_one]
-  have hV₂ : i v ^ 2 * j = (η v : R) • (z * j) := hSquareη a
-  have hW₂ : i w ^ 2 * j = (η w : R) • (z * j) := hSquareη b
   have hY₂ : i y ^ 2 * j = h • j := by
     change i (t ^ b₀) ^ 2 * j = _
     rw [← map_pow, ← pow_mul, Nat.mul_comm b₀, hbb]
@@ -221,6 +204,63 @@ theorem exists_oddCup_primePower_fixedFrobeniusProjection [Finite (ZMod p)[G]]
   have hYS : S (i y) * j = -(i y * j) := by
     have hcoef : (-1 : R) * h = (η y : R) := by rw [hηy, neg_one_mul]
     simpa only [neg_one_smul] using twistedBasisStar_mul_of_cornerSquare η y j h (-1) hY₂ hcoef
+  exact ⟨hEu, hZC, hSY, hVY, hSquareη, hY₂, hYS⟩
+
+/-- The weighted sparse cup coefficient admits a projection on every fixed central factor where
+the `(p + 1)`-st inertia power equals its cyclotomic scalar, with arbitrary
+Frobenius character and inertia exponents. -/
+theorem exists_oddCup_primePower_fixedFrobeniusProjection [Finite (ZMod p)[G]]
+    [IsSemisimpleRing (ZMod p)[G]] (η : G →* (ZMod p)ˣ) (s t : G) (hp : 2 < p)
+    (hGen : Subgroup.closure ({s, t} : Set G) = ⊤)
+    (f : ℕ) (hf : Odd f) (hConj : s * t * s⁻¹ = t ^ (p ^ f)) (a b : ℕ)
+    (hSign : η t ^ ((p - 1) / 2) = -1)
+    (rV : (ZMod p)ˣ) (hrV : (rV : ZMod p) ^ 2 = -(η (s * t ^ a) : ZMod p))
+    (n : ℕ) (hn : 0 < n) (hpn : ¬ p ∣ n) (hsn : s ^ n = 1)
+    (hun : (t ^ (p + 1)) ^ n = 1) (_hvn : (s * t ^ a) ^ n = 1)
+    (j : (ZMod p)[G]) (hj : IsIdempotentElem j) (hC : ∀ x : (ZMod p)[G], Commute j x)
+    (hSj : twistedGroupAlgebraStar η j = j)
+    (hU : (MonoidAlgebra.of (ZMod p) G t) ^ (p + 1) * j = (η t : ZMod p) • j) :
+    let R := ZMod p
+    let A := R[G]
+    let i : G →* A := MonoidAlgebra.of R G
+    let u := t ^ (p + 1)
+    let v := s * t ^ a
+    let y := t ^ ((p + 1) / 2)
+    let w := s * t ^ b
+    let θ (g : G) : A := MonoidAlgebra.single (g ^ 2) (↑(η g)⁻¹ : R)
+    let E (g : G) := (n : R)⁻¹ • ∑ m ∈ Finset.range n, θ g ^ m
+    let δ (g : G) := i g - twistedGroupAlgebraStar η (i g)
+    let d := (↑(η u)⁻¹ : R) • δ u + (↑(η v)⁻¹ : R) • (δ v * E u) +
+      ((↑(η w)⁻¹ : R) • δ w + (↑(η y)⁻¹ : R) • δ y) * (E v * E u)
+    IsUnit d →
+      ∃ e : A, e * j = e ∧ e * e = e ∧ e * d + d * twistedGroupAlgebraStar η e = j * d := by
+  intro R A i u v y w θ E δ d hdU
+  let z : A := MonoidAlgebra.single (s ^ 2) (↑(η s)⁻¹ : R)
+  let h : R := η t
+  let S := twistedGroupAlgebraStar η
+  let r := (n : R)⁻¹
+  let half := (2 : R)⁻¹
+  have hN : r * (n : R) = 1 :=
+    inv_mul_cancel₀ (mt (ZMod.natCast_eq_zero_iff n p).mp hpn)
+  have htwo : (2 : R) ≠ 0 := by
+    intro hz
+    exact (not_le_of_gt hp) (Nat.le_of_dvd (by decide)
+      ((CharP.cast_eq_zero_iff R p 2).mp hz))
+  have hh : half + half = 1 := by
+    change (2 : R)⁻¹ + (2 : R)⁻¹ = 1
+    rw [← two_mul, mul_inv_cancel₀ htwo]
+  obtain ⟨hEu, hZC, hSY, hVY, hSquareη, hY₂, hYS⟩ :=
+    oddCup_fixedFrobeniusRelations η s t hp hGen f hf hConj a hSign n hpn hun j hj hC hU
+  change E u * j = j at hEu
+  change S (i y) * j = -(i y * j) at hYS
+  have hCorner (x x' : A) : (x * j) * (x' * j) = (x * x') * j := by
+    rw [mul_assoc x, ← mul_assoc j, (hC x').eq, mul_assoc x', hj.eq, ← mul_assoc]
+  have hθdef (g : G) : θ g = (↑(η g)⁻¹ : R) • i g ^ 2 := by
+    rw [← map_pow]
+    change MonoidAlgebra.single _ _ = _ • MonoidAlgebra.single _ 1
+    rw [MonoidAlgebra.smul_single', mul_one]
+  have hV₂ : i v ^ 2 * j = (η v : R) • (z * j) := hSquareη a
+  have hW₂ : i w ^ 2 * j = (η w : R) • (z * j) := hSquareη b
   have hθv : θ v * j = z * j := by
     rw [hθdef, Algebra.smul_mul_assoc, hV₂, smul_smul, Units.inv_mul, one_smul]
   let E₀ : A := r • ∑ l ∈ Finset.range n, z ^ l

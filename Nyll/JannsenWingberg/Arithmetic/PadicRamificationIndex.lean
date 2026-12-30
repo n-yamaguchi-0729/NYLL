@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -73,17 +73,19 @@ theorem ramificationIdx_padic_eq_ramificationIndex :
     change (𝓂[ℚ_[p]] : Ideal R).map f = _
     rw [maximalIdeal_nativePadic_eq_span_prime p, Ideal.map_span, Set.image_singleton, map_natCast]
   have hPow : m.map f = M ^ e := hMap.trans (span_padicPrime_eq_maximalIdeal_pow_normalized p F)
-  have hNext : ¬ m.map f ≤ M ^ (e + 1) := by
-    rw [hPow]
-    exact not_le_of_gt (Ideal.pow_succ_lt_pow (IsDiscreteValuationRing.not_a_field S) e)
   have hNonzero : m.map f ≠ ⊥ := by
     intro h
     have hp0 := Ideal.span_singleton_eq_bot.mp (hMap.symm.trans h)
     exact Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero hp0
   let : M.LiesOver m :=
     ⟨(ValuationTheory.DiscreteValuationField.ResidueField.comap_maximalIdeal_eq f).symm⟩
-  have hIndex : m.ramificationIdx' M = e := Ideal.ramificationIdx'_spec hPow.le hNext
-  exact (Ideal.ramificationIdx'_eq_ramificationIdx' m M hNonzero).symm.trans hIndex
+  have hM : M ≠ ⊥ := Ring.ne_bot_of_isMaximal_of_not_isField
+    (IsLocalRing.maximalIdeal.isMaximal S) (IsDiscreteValuationRing.not_isField S)
+  have hprime := Ideal.prime_of_isPrime hM (by infer_instance)
+  rw [Ideal.IsDedekindDomain.ramificationIdx_eq_normalizedFactors_count m M hNonzero, hPow,
+    UniqueFactorizationMonoid.normalizedFactors_pow,
+    UniqueFactorizationMonoid.normalizedFactors_irreducible hprime.irreducible,
+    normalize_eq, Multiset.nsmul_singleton, Multiset.count_replicate_self]
 
 /-- The residue prime belongs to the maximal ideal raised to the native ramification index. -/
 theorem natCast_mem_maximalIdeal_pow_padicRamificationIdx :

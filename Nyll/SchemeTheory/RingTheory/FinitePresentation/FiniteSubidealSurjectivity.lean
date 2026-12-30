@@ -34,14 +34,14 @@ theorem exists_fg_subideal_surjective_quotient [FiniteType R S]
       Function.Surjective (algebraMap R (S ⧸ J)) := by
   classical
   obtain ⟨s, hs⟩ := FiniteType.out (R := R) (A := S)
-  choose a ha using fun x : s => h (Ideal.Quotient.mk I x.1)
-  let d : s → S := fun x => x.1 - algebraMap R S (a x)
+  choose a ha using fun x : s => h (Ideal.Quotient.mk I x.val)
+  let d : s → S := fun x => x.val - algebraMap R S (a x)
   let J : Ideal S := Ideal.span (Set.range d)
   have hJI : J ≤ I := by
     apply Ideal.span_le.mpr
     rintro _ ⟨x, rfl⟩
     apply Ideal.Quotient.eq_zero_iff_mem.mp
-    change Ideal.Quotient.mk I (x.1 - algebraMap R S (a x)) = 0
+    change Ideal.Quotient.mk I (x.val - algebraMap R S (a x)) = 0
     rw [map_sub, Ideal.Quotient.mk_algebraMap, ha, sub_self]
   refine ⟨J, hJI, Submodule.fg_span (Set.finite_range d), ?_⟩
   intro y

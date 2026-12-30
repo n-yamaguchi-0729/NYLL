@@ -59,7 +59,7 @@ structure OpenCurveSum where
   /-- The tuple map is surjective. -/
   tuple_surjective : Surjective tupleMap
   /-- The sum evaluates to the regular ordered tuple sum. -/
-  tuple_sum : tupleMap ≫ sum.1 = (G.finiteSumMap (U.ι ≫ c) q n).1
+  tuple_sum : tupleMap ≫ sum.val = (G.finiteSumMap (U.ι ≫ c) q n).val
 
 variable [IsProper c] [SmoothOfRelativeDimension 1 c] [GeometricallyIntegral c]
   [IsSeparated b] (hc : G.IsCommutative)
@@ -69,7 +69,7 @@ include hc ε in
 /-- The data are supplied by actual construction, with no representability or descent input. -/
 theorem nonempty_openCurveSum : Nonempty (OpenCurveSum c U G q n) := by
   obtain ⟨Y, y, E, hE, σ, hσ, sum, hI, hfin, hflat, hsurj, hsum, _⟩ :=
-    exists_openCurveDivisorSum c U ε.1 ε.2 G hc q n
+    exists_openCurveDivisorSum c U ε.val ε.property G hc q n
   exact ⟨⟨Y, y, E, hE, σ, hσ, sum, hI, hfin, hflat, hsurj, hsum⟩⟩
 
 /-- A specified actual regular divisor-sum map in every degree. -/

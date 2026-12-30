@@ -111,12 +111,8 @@ theorem
     IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain
       C hqNe Cq
   let commC : (C ⊗[V] E) ≃ₐ[C] T :=
-    { toRingEquiv :=
-        (Algebra.TensorProduct.comm V C E).toRingEquiv
-      commutes' := by
-        intro c
-        exact
-          (Algebra.TensorProduct.right_algebraMap_apply c).symm }
+    AlgEquiv.ofCommutes (Algebra.TensorProduct.comm V C E).toRingEquiv
+      fun c ↦ (Algebra.TensorProduct.right_algebraMap_apply c).symm
   let : Algebra.Etale C T := Algebra.Etale.of_equiv commC
   let : IsNoetherianRing T :=
     Algebra.FiniteType.isNoetherianRing C T

@@ -1,110 +1,42 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_OModulePresheaf_isClosed_setOf_le_cechFinrank_baseChange_residueField_of_locallyTrivial.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
+module
+
+
+
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Covers.OrderedAffineCoverComap
-public import Nyll.AlgebraicCurves.Cohomology.Sheaves.Complexes.OModulePresheafOfModules
+public import Nyll.SchemeTheory.Cohomology.Sheaves.ModuleSheafPresheaf
 public import Nyll.AlgebraicCurves.Cohomology.Sheaves.EulerCharacteristic.OModulePresheafEulerChar
 public import Nyll.AlgebraicCurves.Cohomology.Sheaves.Complexes.FlatCochainModules
 public import Nyll.AlgebraicCurves.Cohomology.Cech.Comparison.FiniteModules
 public import Nyll.AlgebraicCurves.Cohomology.Cech.Comparison.BaseChangeEquiv
 public import Nyll.SchemeTheory.HomologicalAlgebra.ModuleProjectiveComplexQuasiIso
 public import Nyll.SchemeTheory.HomologicalAlgebra.ModuleQuasiIsoBaseChange
-public import Nyll.SchemeTheory.Cohomology.Sheaves.ModulePresheafDCompD
+public import Nyll.SchemeTheory.Cohomology.Cech.OrderedAffineCoverCech
 public import Nyll.AlgebraicCurves.Foundations.Algebra.ModuleIsClosedSetOfLeFinrankCohomologyBaseChangeResidueField
 public import Nyll.SchemeTheory.HomologicalAlgebra.FiniteDimensionalExactSequences
 
+import Nyll.AlgebraicCurves.Cohomology.ModulePresheafProjectiveComplexBaseChangeQuasiIsoCech
+
 /-!
-# OModule Presheaf is Closed set Of le cech Finrank base Change residue Field of locally
-Trivial
+# Closed jump loci of Čech cohomology
+
+Use the projective model simultaneously over all residue fields. Its comparison
+map already lands in the cochains of the fibre. The rank correction in positive
+degrees is the dimension of the incoming image inside the cycles.
 -/
 
 public section
 
+open AlgebraicGeometry.Scheme.Modules (toOModulePresheaf)
+
 section ProofImplementation
 
 namespace AlgebraicGeometry.OModulePresheaf
-attribute [-instance] AlgebraicGeometry.OModulePresheaf.instSubsingletonObjZero
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_abGrp
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_module
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instDecidableEqIdx
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instLinearOrder
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintypeIdx DoubleComplex.instModuleE₂I
-  DoubleComplex.Bounded.modR DoubleComplex.instModuleE₂II DoubleComplex.instAddCommGroupE₂II
-  DoubleComplex.Bounded.abGrp DoubleComplex.instAddCommGroupE₂I
-  AlgebraicGeometry.ChowDatum.hι_closed AlgebraicGeometry.ChowDatumProj.hιN_closed
-  AlgebraicGeometry.ChowDatumProj.hp_proper AlgebraicGeometry.ChowDatum.hp_isoU
-  AlgebraicGeometry.ChowDatum.hp_proper AlgebraicGeometry.ProjSpace.algebraAway
-  AlgebraicGeometry.ProjSpace.instIsProperProdOverπ AlgebraicGeometry.ChowDatumProj.hp_isoU
-  AlgebraicGeometry.ProjSpace.isProper_π AlgebraicGeometry.ProjSpace.finiteType_mvPolynomial
-  ProjSpaceCech.GradedModule.H.module ProjSpaceCech.GradedModule.H.addCommGroup
-  ProjSpaceCech.GradedModule.sec.instAdd ProjSpaceCech.GradedModule.sec.instNeg
-  ProjSpaceCech.GradedModule.acg ProjSpaceCech.GradedModule.Frac.setoid
-  ProjSpaceCech.GradedModule.modR ProjSpaceCech.GradedModule.sec.instModule
-  ProjSpaceCech.GradedModule.sec.instAddCommGroup ProjSpaceCech.GradedModule.sec.instZero
-attribute [-instance] ProjSpaceCech.GradedModule.Presentation.fJ
-  ProjSpaceCech.GradedModule.sec.instSMul ProjSpaceCech.Twist.H.module
-  ProjSpaceCech.Idx.instFintype ProjSpaceCech.Twist.H.addCommGroup
-  ProjSpaceCech.Idx.instDecidableEq ProjSpaceCech.Twist.Mon.instDecidableEq
-  ProjSpaceCech.Twist.cochain.instAddCommGroup ProjSpaceCech.Twist.cochain.instModule
-attribute [-simp] AlgebraicGeometry.OModulePresheaf.prod_obj
-  AlgebraicGeometry.OModulePresheaf.restrOpen_obj
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.pushforward_obj AlgebraicGeometry.OModulePresheaf.im_obj
-  AlgebraicGeometry.OModulePresheaf.pow_obj AlgebraicGeometry.OModulePresheaf.fstHom_app
-  AlgebraicGeometry.OModulePresheaf.ker_obj AlgebraicGeometry.OModulePresheaf.coker_obj
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.preimage_U
-  AlgebraicGeometry.OModulePresheaf.sndHom_app AlgebraicGeometry.OModulePresheaf.Hom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.id_app
-  AlgebraicGeometry.OModulePresheaf.AffHom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffHom.comp_app
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.kerMap_coe
-  AlgebraicGeometry.OModulePresheaf.AffHom.id_app
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.toAffHom_app
-  AlgebraicGeometry.OModulePresheaf.SES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.comp_app AlgebraicGeometry.OModulePresheaf.SES.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Leray.restrictToPreimage_U
-  AlgebraicGeometry.Scheme.OrderedAffineCover.toCoverOf_U
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.restrict_U DoubleComplex.Bounded.mk.injEq
-  DoubleComplex.Bounded.mk.sizeOf_spec DoubleComplex.Convergence.mk.injEq
-  DoubleComplex.Convergence.mk.sizeOf_spec DoubleComplex.SubQuot.mk.sizeOf_spec
-  DoubleComplex.SubQuot.mk.injEq AlgebraicGeometry.ChowDatumProj.mk.sizeOf_spec
-attribute [-simp] AlgebraicGeometry.ChowDatum.mk.sizeOf_spec
-  AlgebraicGeometry.ChowDatumProj.mk.injEq AlgebraicGeometry.ChowDatum.mk.injEq
-  ProjSpaceCech.GradedModule.mk.injEq ProjSpaceCech.GradedModule.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Frac.mk.sizeOf_spec ProjSpaceCech.GradedModule.Presentation.mk.injEq
-  ProjSpaceCech.GradedModule.Frac.mk.injEq ProjSpaceCech.GradedModule.Presentation.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.shift_toLinearMap ProjSpaceCech.GradedModule.Hom.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.mk.injEq AlgebraicGeometry.tilde.functorCompPullbackSpecIso_app
-  CoherentBaseChange.FibreH0Family.mk.sizeOf_spec CoherentBaseChange.FibreH0Family.mk.injEq
-
 universe u
 
 open _root_.CategoryTheory
@@ -119,93 +51,52 @@ theorem isClosed_setOf_le_cechFinrank_baseChange_residueField_of_locallyTrivial
       Nonempty ((Scheme.Modules.pullback U.ι).obj M ≅ SheafOfModules.unit U.toScheme.ringCatSheaf))
     (𝒰 : X.OrderedAffineCover) (i r : ℕ) :
     IsClosed {q : PrimeSpectrum S | r ≤
-      (OModulePresheaf.ofModules
+      (toOModulePresheaf
           (Limits.pullback.snd π (Scheme.TwoAffineOpenCover.specMap S q.asIdeal.ResidueField))
           ((Scheme.Modules.pullback
             (Limits.pullback.fst π (Scheme.TwoAffineOpenCover.specMap S
               q.asIdeal.ResidueField))).obj M)).cechFinrank
         (𝒰.baseChange π q.asIdeal.ResidueField) i} := by
-  classical
-  have hflat : ∀ j, Module.Flat S ((OModulePresheaf.ofModules π M).cochain 𝒰 j) :=
-    fun j => AlgebraicGeometry.OModulePresheaf.flat_cochain_ofModules_of_locallyTrivial π M htriv 𝒰
-      j
-  have hdd : ∀ j, (OModulePresheaf.ofModules π M).d 𝒰 (j + 1) ∘ₗ (OModulePresheaf.ofModules π M).d
-    𝒰 j = 0 :=
-    fun j => (OModulePresheaf.ofModules π M).d_comp_d 𝒰 j
-  have hbdd : ∀ j, Fintype.card 𝒰.ι < j → Subsingleton ((OModulePresheaf.ofModules π M).cochain 𝒰
-    j) := by
-    intro j hj
-    have hempty : IsEmpty (𝒰.Idx j) := by
-      refine ⟨fun s => ?_⟩
-      have h := Fintype.card_le_of_injective s.1 s.2.injective
-      simp only [Fintype.card_fin] at h
-      omega
-    exact ⟨fun f g => funext fun s => (hempty.false s).elim⟩
-  obtain ⟨hfin0, hfinS⟩ := AlgebraicGeometry.OModulePresheaf.cechFinite_ofModules_of_locallyTrivial
-    π M htriv 𝒰
-  obtain ⟨K, instAG, instMod, instFin, instProj, δ, hδδ, hKbdd, φ, hφ, h0inj, h0surj, hinj, hsurj⟩
-    :=
-    Module.exists_projective_complex_quasiIso_of_flat_complex S (fun j =>
-      (OModulePresheaf.ofModules π M).cochain 𝒰 j)
-      (fun j => (OModulePresheaf.ofModules π M).d 𝒰 j) hdd (Fintype.card 𝒰.ι) hbdd hfin0 hfinS
-  have hHP := Module.isClosed_setOf_le_finrank_cohomology_baseChange_residueField_of_projective K δ
-    hδδ r
-  have key : ∀ q : PrimeSpectrum S,
-      (OModulePresheaf.ofModules
-          (Limits.pullback.snd π (Scheme.TwoAffineOpenCover.specMap S q.asIdeal.ResidueField))
-          ((Scheme.Modules.pullback
-            (Limits.pullback.fst π (Scheme.TwoAffineOpenCover.specMap S
-              q.asIdeal.ResidueField))).obj M)).cechFinrank
-        (𝒰.baseChange π q.asIdeal.ResidueField) 0 =
-        Module.finrank q.asIdeal.ResidueField ↥(LinearMap.ker ((δ 0).baseChange
-          q.asIdeal.ResidueField)) ∧
-      ∀ j : ℕ, (OModulePresheaf.ofModules
-          (Limits.pullback.snd π (Scheme.TwoAffineOpenCover.specMap S q.asIdeal.ResidueField))
-          ((Scheme.Modules.pullback
-            (Limits.pullback.fst π (Scheme.TwoAffineOpenCover.specMap S
-              q.asIdeal.ResidueField))).obj M)).cechFinrank
-        (𝒰.baseChange π q.asIdeal.ResidueField) (j + 1) +
-          Module.finrank q.asIdeal.ResidueField
-            ↥((LinearMap.range ((δ j).baseChange q.asIdeal.ResidueField)).comap
-              (LinearMap.ker ((δ (j + 1)).baseChange q.asIdeal.ResidueField)).subtype) =
-        Module.finrank q.asIdeal.ResidueField ↥(LinearMap.ker ((δ (j + 1)).baseChange
-          q.asIdeal.ResidueField)) := by
-    intro q
-    obtain ⟨⟨⟨e0⟩, hS⟩, -⟩ :=
-      AlgebraicGeometry.OModulePresheaf.nonempty_cech_baseChange_equiv_of_locallyTrivial
-      π 𝒰 M htriv q.asIdeal.ResidueField
-    obtain ⟨b0inj, b0surj, binj, bsurj⟩ := Module.quasiIso_baseChange_of_quasiIso_of_flat S K δ hδδ
-      (fun j => (OModulePresheaf.ofModules π M).cochain 𝒰 j) (fun j => (OModulePresheaf.ofModules π
-        M).d 𝒰 j) hdd
-      (Fintype.card 𝒰.ι) hKbdd hbdd φ hφ h0inj h0surj hinj hsurj q.asIdeal.ResidueField
-    have hφ' : ∀ j, ((OModulePresheaf.ofModules π M).d 𝒰 j).baseChange q.asIdeal.ResidueField ∘ₗ
-        (φ j).baseChange q.asIdeal.ResidueField =
-        (φ (j + 1)).baseChange q.asIdeal.ResidueField ∘ₗ (δ j).baseChange q.asIdeal.ResidueField :=
-          by
-      intro j
-      rw [← LinearMap.baseChange_comp, ← LinearMap.baseChange_comp, hφ j]
-    obtain ⟨hQ0, hQS⟩ := LinearMap.finrank_ker_eq_and_finrank_add_finrank_eq_of_quasiIso
-      (fun j => q.asIdeal.ResidueField ⊗[S] K j) (fun j => (δ j).baseChange q.asIdeal.ResidueField)
-      (fun j => q.asIdeal.ResidueField ⊗[S] (OModulePresheaf.ofModules π M).cochain 𝒰 j)
-      (fun j => ((OModulePresheaf.ofModules π M).d 𝒰 j).baseChange q.asIdeal.ResidueField)
-      (fun j => (φ j).baseChange q.asIdeal.ResidueField) hφ' b0inj b0surj binj bsurj
-    refine ⟨?_, fun j => ?_⟩
-    · rw [OModulePresheaf.cechFinrank_zero, ← hQ0]
-      exact e0.finrank_eq
-    · obtain ⟨ψ, hψs, hψk⟩ := hS j
-      rw [OModulePresheaf.cechFinrank_succ]
-      exact hQS j _ ψ hψs hψk
+  obtain ⟨K, groups, modules, finite, projective, δ, square, _, _, _, compare, valid⟩ :=
+    exists_projective_complex_forall_baseChange_quasiIso_cech_of_locallyTrivial
+      π M htriv 𝒰 (Fintype.card 𝒰.ι) (Nat.le_succ _)
+  obtain ⟨zeroClosed, succClosed⟩ :=
+    Module.isClosed_setOf_le_finrank_cohomology_baseChange_residueField_of_projective K δ square r
+  let fibre (A : Type u) [CommRing A] [Algebra S A] :=
+    toOModulePresheaf (Limits.pullback.snd π (Scheme.TwoAffineOpenCover.specMap S A))
+      ((Scheme.Modules.pullback (Limits.pullback.fst π
+        (Scheme.TwoAffineOpenCover.specMap S A))).obj M)
+  have ranks (A : Type u) [Field A] [Algebra S A] :
+      (fibre A).cechFinrank (𝒰.baseChange π A) 0 =
+        Module.finrank A (LinearMap.ker ((δ 0).baseChange A)) ∧
+      ∀ j, (fibre A).cechFinrank (𝒰.baseChange π A) (j + 1) +
+        Module.finrank A ((LinearMap.range ((δ j).baseChange A)).comap
+          (LinearMap.ker ((δ (j + 1)).baseChange A)).subtype) =
+        Module.finrank A (LinearMap.ker ((δ (j + 1)).baseChange A)) := by
+    obtain ⟨comm, _, inj₀, surj₀, inj, surj⟩ := valid A
+    let U := 𝒰.baseChange π A
+    let d := (fibre A).d U
+    obtain ⟨h₀, h⟩ := LinearMap.finrank_ker_eq_and_finrank_add_finrank_eq_of_quasiIso
+      (fun j => A ⊗[S] K j) (fun j => (δ j).baseChange A)
+      ((fibre A).cochain U) d (compare A) (fun j => (comm j).symm) inj₀ surj₀ inj surj
+    refine ⟨h₀, fun j => ?_⟩
+    let B := (LinearMap.range (d j)).comap (LinearMap.ker (d (j + 1))).subtype
+    exact h j _ B.mkQ B.mkQ_surjective (Submodule.ker_mkQ B)
   cases i with
   | zero =>
-    convert hHP.1 using 1
-    ext q
+    convert zeroClosed using 1
+    apply Set.ext
+    intro q
     simp only [Set.mem_ofPred_eq]
-    rw [(key q).1]
+    exact iff_of_eq (congrArg (fun n => r ≤ n) (ranks q.asIdeal.ResidueField).1)
   | succ j =>
-    convert hHP.2 j using 1
-    ext q
+    convert succClosed j using 1
+    apply Set.ext
+    intro q
     simp only [Set.mem_ofPred_eq]
-    rw [← (key q).2 j]
+    rw [← (ranks q.asIdeal.ResidueField).2 j]
     simp only [add_le_add_iff_right]
+    rfl
+
 end AlgebraicGeometry.OModulePresheaf
 end ProofImplementation

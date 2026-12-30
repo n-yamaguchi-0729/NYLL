@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -190,7 +190,7 @@ private def inertiaImageEquiv : Z ≃ₜ* TamePresentation.ClosedCyclic (markedI
   · intro z w heq
     exact padicTameInertia_injective p Qp (congrArg Subtype.val heq)
   · intro z
-    have hz : z.1 ∈ f.toMonoidHom.range := (markedInertia_range p Qp) ▸ z.2
+    have hz : z.val ∈ f.toMonoidHom.range := (markedInertia_range p Qp) ▸ z.property
     obtain ⟨w, hw⟩ := hz
     exact ⟨w, Subtype.ext hw⟩
 
@@ -215,7 +215,7 @@ private theorem cyclicCoordinates (n : ℕ) [NeZero n] (hn : n.Coprime p) :
     { toMonoidHom := projectionHom S m
       continuous_toFun := S.continuous_projection m }
   have hq : Function.Surjective q := primeToRoots_projection_surjective κ F m
-  let r := q.comp (ContinuousMonoidHom.toContinuousMonoidHom root)
+  let r := q.comp (ContinuousMonoidHom.ofClass root)
   have hr : Function.Surjective r := hq.comp root.surjective
   let z := (actualTameQuotientProjection A K Ω Qp).hom' (inertiaRepresentative p Qp)
   let P := actualNormalizationWildSubgroup A K Ω Qp
@@ -241,7 +241,7 @@ private theorem cyclicCoordinates (n : ℕ) [NeZero n] (hn : n.Coprime p) :
     apply Subtype.ext
     change padicTameInertia p Qp z = markedInertia p Qp
     exact padicTameInertia_projection p Qp _
-  refine ⟨asCharacter.comp (r.comp (ContinuousMonoidHom.toContinuousMonoidHom image.symm)), ?_⟩
+  refine ⟨asCharacter.comp (r.comp (ContinuousMonoidHom.ofClass image.symm)), ?_⟩
   change coord.symm
     (r (image.symm (TamePresentation.closedCyclicGenerator (markedInertia p Qp)))) = _
   rw [← hMark, ContinuousMulEquiv.symm_apply_apply]
@@ -268,7 +268,7 @@ theorem exists_markedTameEquiv_of_frobenius :
     ∃ e : TamePresentation.Carrier p ≃ₜ* T,
       e (TamePresentation.sigma p) = frobenius ∧
       e (TamePresentation.tau p) = markedInertia p Qp ∧
-      (padicTameDegree p Qp).comp (ContinuousMonoidHom.toContinuousMonoidHom e) =
+      (padicTameDegree p Qp).comp (ContinuousMonoidHom.ofClass e) =
         TamePresentation.degree p := by
   refine ⟨comparisonEquiv p Qp frobenius hrel hdegree, ?_, ?_, ?_⟩
   · exact TamePresentation.lift_sigma p frobenius (markedInertia p Qp) hrel

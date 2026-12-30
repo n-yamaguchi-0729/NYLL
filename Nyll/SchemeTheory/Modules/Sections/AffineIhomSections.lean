@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.AlgebraicGeometry.CoherentFinite.Basic
+
 public import Nyll.SchemeTheory.Modules.Sections.IhomSections
 public import Nyll.SchemeTheory.Modules.FiniteType.FiniteTypeAffineSections
 public import Mathlib.AlgebraicGeometry.Modules.Tilde
@@ -146,7 +148,7 @@ theorem moduleFinite_moduleSpecΓ_of_isFiniteType {R : CommRingCat.{u}}
     (M : (Spec R).Modules) [M.IsQuasicoherent] [M.IsFiniteType] :
     Module.Finite R ((moduleSpecΓFunctor (R := R)).obj M) := by
   have : Module.Finite Γ(Spec R, ⊤) Γ(M, ⊤) :=
-    moduleFinite_sections_of_isFiniteType M ⊤ (isAffineOpen_top (Spec R))
+    Stacks.AlgebraicGeometry.CoherentFinite.finite_sections M (isAffineOpen_top (Spec R))
   let σ : Γ(Spec R, ⊤) →+* R := (Scheme.ΓSpecIso R).hom.hom
   let l : Γ(M, ⊤) →ₛₗ[σ] (moduleSpecΓFunctor (R := R)).obj M :=
     { toFun := id
@@ -162,7 +164,7 @@ module over a Noetherian affine scheme form a finite module. -/
 theorem moduleFinite_moduleSpecΓ_dual_of_isFiniteType
     {R : CommRingCat.{u}} [IsNoetherianRing R]
     (M : (Spec R).Modules) [M.IsQuasicoherent] [M.IsFiniteType] :
-    Module.Finite R ((moduleSpecΓFunctor (R := R)).obj (dual M)) := by
+    Module.Finite R ((moduleSpecΓFunctor (R := R)).obj (tensorDual M)) := by
   have : Module.Finite R ((moduleSpecΓFunctor (R := R)).obj M) :=
     moduleFinite_moduleSpecΓ_of_isFiniteType M
   have : Module.Finite R

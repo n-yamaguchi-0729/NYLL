@@ -2,10 +2,6 @@
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-
-The local smooth-fiber comparison adapts the localization setup in
-`Algebra.IsSmoothAt.of_formallySmooth_fiber`, Mathlib/RingTheory/Smooth/Fiber.lean:
-Copyright (c) 2026 Andrew Yang; Authors: Andrew Yang; Apache 2.0.
 -/
 
 module
@@ -13,10 +9,10 @@ module
 public import Nyll.EtaleFundamentalGroups.Purity.FiniteNormalBranchCriterion
 public import Nyll.SchemeTheory.RingTheory.Descent.EtaleFiniteFactor
 public import Nyll.SchemeTheory.RingTheory.Descent.EtaleLocalNormality
-public import Nyll.SchemeTheory.RingTheory.Descent.EtaleSource
+import StacksFrontier.RingTheory.Flat.FibrewiseCriterion
 public import Nyll.SchemeTheory.RingTheory.Dimension.IdealHeightAddKrullDimensionQuotientEqKrullDimension
 public import Nyll.SchemeTheory.RingTheory.Ramification.Trace.PointwiseFlatPurity
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalLocalizationAtPrimeEtale
+public import StacksFrontier.RingTheory.Etale.PermanenceOfProperties
 public import Mathlib.RingTheory.Etale.Field
 public import Mathlib.RingTheory.Etale.Kaehler
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
@@ -24,9 +20,11 @@ public import Mathlib.RingTheory.Flat.Localization
 public import Mathlib.RingTheory.KrullDimension.NonZeroDivisors
 public import Mathlib.RingTheory.Localization.BaseChange
 public import Mathlib.RingTheory.Localization.LocalizationLocalization
-public import Mathlib.RingTheory.Smooth.Fiber
+public import StacksFrontier.RingTheory.Etale.Basic
+public import Mathlib.RingTheory.Unramified.LocalRing
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDomain
+import StacksFrontier.RingTheory.KrullDimension.IntegralExtension
 
 /-!
 # Pointwise normal branch purity
@@ -72,8 +70,9 @@ private theorem injective_of_isIntegral_of_eq_ringKrullDim
     ext a
     exact (RingHom.kerLift_mk (algebraMap A C) a).symm)
   let : Algebra.IsIntegral Ak C := Algebra.IsIntegral.tower_top A
-  have hkd : ringKrullDim Ak = ringKrullDim C :=
-    ringKrullDim_eq_of_isIntegral_of_injective (RingHom.kerLift_injective (algebraMap A C))
+  let : FaithfulSMul Ak C := (faithfulSMul_iff_algebraMap_injective Ak C).mpr
+    (RingHom.kerLift_injective (algebraMap A C))
+  have hkd : ringKrullDim Ak = ringKrullDim C := Algebra.IsIntegral.ringKrullDim_eq Ak C
   have hle : ringKrullDim Ak + 1 ≤ ringKrullDim A :=
     ringKrullDim_succ_le_of_surjective (Ideal.Quotient.mk K) Ideal.Quotient.mk_surjective
       (mem_nonZeroDivisors_of_ne_zero hrne) (Ideal.Quotient.eq_zero_iff_mem.mpr hrker)
@@ -84,50 +83,6 @@ private theorem injective_of_isIntegral_of_eq_ringKrullDim
     ((maximalIdeal A).height_le_spanFinrank Ideal.IsPrime.ne_top').trans_lt
       (ENat.natCast_lt_top _) |>.ne
   exact (lt_irrefl (maximalIdeal A).height) ((ENat.add_one_le_iff hfinite).mp hle')
-
-private theorem isEtaleAt_of_isUnramifiedAt_of_flat_localization
-    {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
-    [Algebra.FinitePresentation R S] (q : Ideal S) [q.IsPrime]
-    [Module.Flat R (Localization.AtPrime q)] [Algebra.IsUnramifiedAt R q] :
-    Algebra.IsEtaleAt R q := by
-  let p := q.under R
-  let Rp := Localization.AtPrime p
-  let Sp := Localization (Algebra.algebraMapSubmonoid S p.primeCompl)
-  let Sq := Localization.AtPrime q
-  let : Algebra Rp Sq := Localization.AtPrime.algebraOfLiesOver p q
-  let : IsLocalHom (algebraMap Rp Sq) := by
-    rw [Localization.AtPrime.algebraMap_eq p q]
-    infer_instance
-  let : Module.Flat Rp Sq :=
-    (Module.flat_iff_of_isLocalization Rp p.primeCompl Sq).mpr inferInstance
-  let : Algebra.FormallyUnramified Rp Sq :=
-    Algebra.FormallyUnramified.of_restrictScalars R Rp Sq
-  let : Algebra.EssFiniteType Rp Sq := Algebra.EssFiniteType.of_comp R Rp Sq
-  have hle : Algebra.algebraMapSubmonoid S p.primeCompl ≤ q.primeCompl := by
-    rintro s ⟨r, hr, rfl⟩
-    exact hr
-  let : Algebra Sp Sq := IsLocalization.localizationAlgebraOfSubmonoidLe
-    Sp Sq (Algebra.algebraMapSubmonoid S p.primeCompl) q.primeCompl hle
-  let : IsScalarTower S Sp Sq := IsLocalization.localization_isScalarTower_of_submonoid_le
-    Sp Sq (Algebra.algebraMapSubmonoid S p.primeCompl) q.primeCompl hle
-  let : IsScalarTower R Sp Sq := IsScalarTower.to₁₃₄ R S Sp Sq
-  let : IsScalarTower Rp Sp Sq := IsScalarTower.of_algebraMap_eq' (by
-    apply IsLocalization.ringHom_ext p.primeCompl
-    simp only [RingHom.comp_assoc, ← IsScalarTower.algebraMap_eq])
-  let : IsLocalization (Algebra.algebraMapSubmonoid Sp q.primeCompl) Sq :=
-    IsLocalization.isLocalization_of_submonoid_le Sp Sq
-      (Algebra.algebraMapSubmonoid S p.primeCompl) q.primeCompl hle
-  let : Algebra.IsPushout R Rp S Sp :=
-    (Algebra.isPushout_of_isLocalization p.primeCompl Rp S Sp).symm
-  let : Algebra.FinitePresentation Rp Sp :=
-    Algebra.FinitePresentation.equiv (Algebra.IsPushout.equiv R Rp S Sp)
-  let : Algebra.FormallyEtale (ResidueField Rp) (ResidueField Rp ⊗[Rp] Sq) :=
-    Algebra.FormallyEtale.of_formallyUnramified_of_field _ _
-  let : Algebra.FormallySmooth Rp Sq :=
-    Algebra.FormallySmooth.of_formallySmooth_residueField_tensor
-      (R := Rp) (S := Sq) (P := Sp) (Algebra.algebraMapSubmonoid Sp q.primeCompl)
-  let : Algebra.FormallySmooth R Sq := Algebra.FormallySmooth.comp R Rp Sq
-  exact Algebra.FormallyEtale.of_formallyUnramified_and_formallySmooth
 
 /-- Stacks Project, Tag 0BMB, in affine algebra form. The equality of
 source and target local dimensions is retained and used to prove the
@@ -190,7 +145,7 @@ theorem isEtaleAt_of_normal_of_regular_of_quasiFiniteAt_of_isUnramifiedAt_height
     (congrArg (fun r : PrimeSpectrum R => IsRegularLocalRing (Localization.AtPrime r.asIdeal))
       hPspec).mpr inferInstance
   let : IsRegularLocalRing A :=
-    isRegularLocalRing_localization_atPrime_of_etale_of_comap R R' P hregular
+    (isRegularLocalRing_localization_iff_of_etale (P.under R) P).mp hregular
   let : IsDomain A := IsRegularLocalRing.isDomain A
   have hCdim : ringKrullDim C = (q.height : WithBot ℕ∞) := by
     rw [IsLocalization.AtPrime.ringKrullDim_eq_height Q C,
@@ -210,7 +165,7 @@ theorem isEtaleAt_of_normal_of_regular_of_quasiFiniteAt_of_isUnramifiedAt_height
       let Jd := J.under D
       let Js := Jd.under S
       have hJdQ : Jd ≤ Q :=
-        ((IsLocalization.AtPrime.orderIsoOfPrime C Q) ⟨J, inferInstance⟩).2.2
+        ((IsLocalization.AtPrime.orderIsoOfPrime C Q) ⟨J, inferInstance⟩).property.2
       have hJsq : Js ≤ q := hQq ▸ Ideal.comap_mono hJdQ
       have hJsheight : Js.height = 1 := by
         rw [← SchemeTheory.height_eq_height_under_of_flat_of_formallyUnramified (R := S) Jd,
@@ -223,12 +178,18 @@ theorem isEtaleAt_of_normal_of_regular_of_quasiFiniteAt_of_isUnramifiedAt_height
   let : Algebra.FormallyEtale R A := Algebra.FormallyEtale.comp R R' A
   let : Algebra.FormallyEtale R C := Algebra.FormallyEtale.comp R A C
   let : Module.Flat R C := Module.Flat.trans R A C
-  let : Module.Flat R Sq := SchemeTheory.flat_of_faithfullyFlat_of_flat R Sq C
+  let : Module.Flat R Sq :=
+    Stacks.Flatness.NilpotentFibreCriterion.flat_of_flat_of_faithfullyFlat (R := R) (S := Sq) C
   have : Subsingleton (C ⊗[Sq] Ω[Sq⁄R]) :=
     (KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale R Sq C).subsingleton
   have : Subsingleton Ω[Sq⁄R] :=
     Module.FaithfullyFlat.lTensor_reflects_triviality Sq C Ω[Sq⁄R]
   let : Algebra.IsUnramifiedAt R q := ⟨inferInstance⟩
-  exact isEtaleAt_of_isUnramifiedAt_of_flat_localization q
+  let : Algebra (Localization.AtPrime p) Sq := Localization.AtPrime.algebraOfLiesOver p q
+  have : IsScalarTower R (Localization.AtPrime p) Sq := inferInstance
+  have : Module.Flat (Localization.AtPrime p) Sq :=
+    (Module.flat_iff_of_isLocalization (Localization.AtPrime p) p.primeCompl Sq).mpr inferInstance
+  exact Algebra.IsEtaleAt.of_flat_of_map_eq_maximalIdeal p q
+    ((Algebra.isUnramifiedAt_iff_map_eq R p q).mp inferInstance).2
 
 end EtaleFundamentalGroups

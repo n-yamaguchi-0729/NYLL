@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -81,7 +81,7 @@ private theorem basis_repr_scalarGalois {ι : Type*} (b : Module.Basis ι k A)
     rw [scalarGalois_tmul, Module.Basis.baseChange_repr_tmul, Module.Basis.baseChange_repr_tmul]
     simp only [Algebra.smul_def, AlgEquiv.commutes, map_mul]
   | add x y hx hy =>
-    simp only [map_add, Finsupp.add_apply, hx, hy]
+    simp only [map_add, add_apply, hx, hy]
 
 private def scalarInclusion : A →ₐ[k] V := Algebra.TensorProduct.includeRight
 

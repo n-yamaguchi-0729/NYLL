@@ -99,45 +99,45 @@ theorem hasGeometricallyIntegralGenericComponentsAfterCovers_of_smooth :
     ∀ (X : Scheme.{u}) [ConnectedSpace X] [IsLocallyNoetherian X]
       (D : X.EffectiveCartierDivisor),
       IsHorizontal D →
-      (∀ (Z : Set D.1.subscheme) (hZ : Z ∈ irreducibleComponents D.1.subscheme),
-        Smooth (D.1.componentToBase (specULiftZIsTerminal.from X) Z hZ) ∧
-        LocallyOfFiniteType (D.1.componentToBase (specULiftZIsTerminal.from X) Z hZ) ∧
-        QuasiCompact (D.1.componentToBase (specULiftZIsTerminal.from X) Z hZ) ∧
-        Surjective (D.1.componentToBase (specULiftZIsTerminal.from X) Z hZ) ∧
+      (∀ (Z : Set D.val.subscheme) (hZ : Z ∈ irreducibleComponents D.val.subscheme),
+        Smooth (D.val.componentToBase (specULiftZIsTerminal.from X) Z hZ) ∧
+        LocallyOfFiniteType (D.val.componentToBase (specULiftZIsTerminal.from X) Z hZ) ∧
+        QuasiCompact (D.val.componentToBase (specULiftZIsTerminal.from X) Z hZ) ∧
+        Surjective (D.val.componentToBase (specULiftZIsTerminal.from X) Z hZ) ∧
         GeometricallyConnected
-          ((D.1.componentToBase (specULiftZIsTerminal.from X) Z hZ).fiberToSpecResidueField
+          ((D.val.componentToBase (specULiftZIsTerminal.from X) Z hZ).fiberToSpecResidueField
             (genericPoint (Spec (CommRingCat.of (ULift.{u} ℤ)))))) →
       HasGeometricallyIntegralGenericComponentsAfterCovers D := by
   intro X _ _ D _ hD Y _ Z hZ
   obtain ⟨W, hW, himage⟩ :=
-    D.1.exists_irreducibleComponent_image_comapSubschemeTo_eq Y.hom Z hZ
+    D.val.exists_irreducibleComponent_image_comapSubschemeTo_eq Y.hom Z hZ
   obtain ⟨hsm, _, hqc, hsurj, hgc⟩ := hD W hW
-  let E : Scheme.{u} := D.1.subscheme.reducedIrreducibleComponent W hW
+  let E : Scheme.{u} := D.val.subscheme.reducedIrreducibleComponent W hW
   let p : E ⟶ Spec (CommRingCat.of (ULift.{u} ℤ)) :=
-    D.1.componentToBase (specULiftZIsTerminal.from X) W hW
+    D.val.componentToBase (specULiftZIsTerminal.from X) W hW
   let : Smooth p := hsm
   let : QuasiCompact p := hqc
   let : Surjective p := hsurj
   let : GeometricallyConnected
       (p.fiberToSpecResidueField (genericPoint (Spec (CommRingCat.of (ULift.{u} ℤ))))) := hgc
-  let f : (D.1.comap Y.hom).subscheme ⟶ D.1.subscheme := D.1.comapSubschemeTo Y.hom
-  let c : (D.1.comap Y.hom).subscheme.reducedIrreducibleComponent Z hZ ⟶ E :=
-    (D.1.comap Y.hom).subscheme.reducedIrreducibleComponentMap f Z hZ W hW himage
-  let : Smooth (D.1.subscheme.reducedIrreducibleComponentι W hW ≫
-      D.1.subschemeι ≫ specULiftZIsTerminal.from X) := hsm
+  let f : (D.val.comap Y.hom).subscheme ⟶ D.val.subscheme := D.val.comapSubschemeTo Y.hom
+  let c : (D.val.comap Y.hom).subscheme.reducedIrreducibleComponent Z hZ ⟶ E :=
+    (D.val.comap Y.hom).subscheme.reducedIrreducibleComponentMap f Z hZ W hW himage
+  let : Smooth (D.val.subscheme.reducedIrreducibleComponentι W hW ≫
+      D.val.subschemeι ≫ specULiftZIsTerminal.from X) := hsm
   let : IsFiniteEtale c :=
     Scheme.reducedIrreducibleComponentMap_isFiniteEtale_of_smooth
-      f (D.1.subschemeι ≫ specULiftZIsTerminal.from X) Z hZ W hW himage
+      f (D.val.subschemeι ≫ specULiftZIsTerminal.from X) Z hZ W hW himage
   let C : FiniteEtale E := FiniteEtale.mk c
   let : ConnectedSpace C.left := inferInstanceAs
-    (ConnectedSpace ((D.1.comap Y.hom).subscheme.reducedIrreducibleComponent Z hZ))
+    (ConnectedSpace ((D.val.comap Y.hom).subscheme.reducedIrreducibleComponent Z hZ))
   have hbase :
-      (D.1.comap Y.hom).componentToBase (specULiftZIsTerminal.from Y.left) Z hZ = c ≫ p := by
+      (D.val.comap Y.hom).componentToBase (specULiftZIsTerminal.from Y.left) Z hZ = c ≫ p := by
     rw [show specULiftZIsTerminal.from Y.left =
       Y.hom ≫ specULiftZIsTerminal.from X from specULiftZIsTerminal.hom_ext _ _]
-    exact D.1.componentToBase_comap_eq Y.hom (specULiftZIsTerminal.from X) Z hZ W hW himage
+    exact D.val.componentToBase_comap_eq Y.hom (specULiftZIsTerminal.from X) Z hZ W hW himage
   change GeometricallyIntegral
-    (((D.1.comap Y.hom).componentToBase
+    (((D.val.comap Y.hom).componentToBase
       (specULiftZIsTerminal.from Y.left) Z hZ).fiberToSpecResidueField
       (genericPoint (Spec (CommRingCat.of (ULift.{u} ℤ)))))
   rw [hbase]

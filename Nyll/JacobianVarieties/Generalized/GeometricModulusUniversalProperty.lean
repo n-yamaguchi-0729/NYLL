@@ -58,7 +58,7 @@ theorem existsUnique_picardOneMapFromGeometricModulus_zero
   have : Algebra.IsSeparable K E := hseparable
   let F := Over.pullback (specMap K E)
   let HE := (GroupSchemes.baseChange (specMap K E)).obj H
-  let _ : ModObj HE.X (F.obj Q) := F.modObjObj H.X Q
+  let _ : ModObj HE.X (F.obj Q) := F.mapModObj H.X Q
   obtain ⟨fgE, hfgE, _⟩ := hE
   obtain ⟨fg, hfg, _⟩ := existsUnique_equivariantPair_descends_finiteSeparable
     c D H Q q E hmod fgE.1 fgE.2 hfgE.1 hfgE.2
@@ -93,7 +93,7 @@ theorem existsUnique_picardOneMapFromGeometricModulus_unpointed
     let DE := D.changeBaseOfIdentity (specMap K E)
     let F := Over.pullback (specMap K E)
     let HE := (GroupSchemes.baseChange (specMap K E)).obj H
-    let _ : ModObj HE.X (F.obj Q) := F.modObjObj H.X Q
+    let _ : ModObj HE.X (F.obj Q) := F.mapModObj H.X Q
     have : IsIso (ModObj.leftSMul HE.X (F.obj Q)) := F.isIso_leftSMul_modObjObj H.X Q
     have : IsSeparated HE.X.hom := by
       change IsSeparated (Limits.pullback.snd H.X.hom (specMap K E))

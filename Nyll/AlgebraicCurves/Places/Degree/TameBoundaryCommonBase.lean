@@ -53,11 +53,21 @@ theorem normalized_boundary_completed_base_eq
       (algebraMap B F (p RatFunc.X))) = HahnSeries.single (e : ℤ) (1 : K)) :
     E₁.toRingHom.comp (algebraMap v.adicCompletion w₁.val.adicCompletion) =
       E₂.toRingHom.comp (algebraMap v.adicCompletion w₂.val.adicCompletion) := by
+  let g (w : Place K F) (E : w.adicCompletion ≃ₐ[K] LaurentSeries K) :
+       w.adicCompletion →ₐ[K] LaurentSeries K :=
+    { toRingHom := E.toRingEquiv.toRingHom
+      commutes' := fun a => by
+        change E (algebraMap K w.adicCompletion a) = algebraMap K (LaurentSeries K) a
+        rw [Algebra.algebraMap_eq_smul_one]
+        have h : algebraMap K (LaurentSeries K) a = a • (1 : LaurentSeries K) := by
+          change HahnSeries.ofPowerSeries ℤ K (PowerSeries.C a) = _
+          rw [HahnSeries.ofPowerSeries_C, ← HahnSeries.C_mul_eq_smul, mul_one]
+        exact (E.map_smul' a 1).trans ((congrArg (a • ·) (map_one E)).trans h.symm) }
   let j₁ : B →ₐ[K] LaurentSeries K :=
-    E₁.toAlgHom.comp ((IsScalarTower.toAlgHom K F w₁.val.adicCompletion).comp
+    (g w₁.val E₁).comp ((IsScalarTower.toAlgHom K F w₁.val.adicCompletion).comp
       (IsScalarTower.toAlgHom K B F))
   let j₂ : B →ₐ[K] LaurentSeries K :=
-    E₂.toAlgHom.comp ((IsScalarTower.toAlgHom K F w₂.val.adicCompletion).comp
+    (g w₂.val E₂).comp ((IsScalarTower.toAlgHom K F w₂.val.adicCompletion).comp
       (IsScalarTower.toAlgHom K B F))
   have hjq : j₁.comp p.toAlgHom = j₂.comp p.toAlgHom := by
     apply IsLocalization.algHom_ext (nonZeroDivisors (Polynomial K))

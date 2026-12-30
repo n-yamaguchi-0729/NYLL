@@ -56,7 +56,7 @@ theorem span_scalarExtendedSection_atPrime [IsDomain L]
     (σ : A →ₐ[R] R) (t : A) (ht : RingHom.ker σ.toRingHom = Ideal.span {t})
     (S : Type u) [CommRing S] [IsLocalRing S] [Algebra (L ⊗[R] A) S] :
     let P := RingHom.ker (scalarExtendedSection (L := L) σ).toRingHom
-    let : P.IsPrime := RingHom.ker_isPrime (scalarExtendedSection (L := L) σ)
+    let : P.IsPrime := RingHom.ker_isPrime (scalarExtendedSection (L := L) σ).toRingHom
     ∀ [IsLocalization.AtPrime S P],
       Ideal.span {algebraMap (L ⊗[R] A) S ((1 : L) ⊗ₜ[R] t)} =
         IsLocalRing.maximalIdeal S := by
@@ -80,7 +80,7 @@ theorem ord_scalarExtendedSection_unit_mul_zpow
     (σ : A →ₐ[R] R) (t : A) (ht : RingHom.ker σ.toRingHom = Ideal.span {t})
     (b : Aˣ) (d : ℤ) :
     let P := RingHom.ker (scalarExtendedSection (L := L) σ).toRingHom
-    let : P.IsPrime := RingHom.ker_isPrime (scalarExtendedSection (L := L) σ)
+    let : P.IsPrime := RingHom.ker_isPrime (scalarExtendedSection (L := L) σ).toRingHom
     ∀ [IsLocalization.AtPrime v.toValuationSubring P],
       let α := algebraMap (L ⊗[R] A) v.toValuationSubring
       let i : A →ₐ[R] L ⊗[R] A := Algebra.TensorProduct.includeRight
@@ -109,10 +109,10 @@ the scheme maximal ideal has normalized divisor order one. -/
 theorem ord_germ_eq_one_of_span_maximalIdeal
     {K : Type u} {F : Type v} [Field K] [Field F] [Algebra K F]
     (M : CurveModel K F) (x : closedPoints M.C)
-    (a : M.C.presheaf.stalk x.1)
-    (ha : Ideal.span {a} = IsLocalRing.maximalIdeal (M.C.presheaf.stalk x.1)) :
+    (a : M.C.presheaf.stalk x.val)
+    (ha : Ideal.span {a} = IsLocalRing.maximalIdeal (M.C.presheaf.stalk x.val)) :
     (M.placeOfPoint x).ord
-      (M.ffEquiv.symm (algebraMap (M.C.presheaf.stalk x.1) M.C.functionField a)) = 1 := by
+      (M.ffEquiv.symm (algebraMap (M.C.presheaf.stalk x.val) M.C.functionField a)) = 1 := by
   let e := M.stalkValuationEquiv x
   have h := congrArg (Ideal.map e.toRingHom) ha
   rw [Ideal.map_span, Set.image_singleton] at h

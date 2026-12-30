@@ -37,7 +37,7 @@ theorem exists_poleOrderDivisor (f : F) :
   by_cases hf : f = 0
   · refine ⟨0, ?_⟩
     intro v
-    rw [hf, Place.ord_zero, neg_zero, Int.toNat_zero, Finsupp.zero_apply]
+    rw [hf, Place.ord_zero, neg_zero, Int.toNat_zero, zero_apply]
   · obtain ⟨E, hE, _⟩ := HasPrincipalDivisors.exists_divisor (K := K) f hf
     refine ⟨E.mapRange (fun n : ℤ => (-n).toNat) rfl, ?_⟩
     intro v
@@ -53,7 +53,7 @@ theorem exists_finset_pole_bound {ι : Type*} (S : Finset ι) (f : ι → F) :
   choose E hE using fun a => exists_poleOrderDivisor (K := K) (f a)
   let D : Modulus K F := ∑ a ∈ S, E a
   have hD (v : Place K F) : D v = ∑ a ∈ S, (-v.ord (f a)).toNat := by
-    simp only [D, Finsupp.finsetSum_apply, hE]
+    simp only [D, sum_apply, hE]
   have hle (v : Place K F) (a : ι) (ha : a ∈ S) :
       (-v.ord (f a)).toNat ≤ D v := by
     rw [hD]

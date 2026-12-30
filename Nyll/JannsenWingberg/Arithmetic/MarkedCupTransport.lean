@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -37,8 +37,8 @@ theorem exists_nonzero_characterCup_of_equiv (e : H ≃ₜ* G)
       continuousH1CupProductLifted (p := p) (G := G) a b ≠ 0) :
     ∃ a b : ContinuousH1ZMod (p := p) (G := H),
       continuousH1CupProductLifted (p := p) (G := H) a b ≠ 0 := by
-  let f := ContinuousMonoidHom.toContinuousMonoidHom e
-  let g := ContinuousMonoidHom.toContinuousMonoidHom e.symm
+  let f := ContinuousMonoidHom.ofClass e
+  let g := ContinuousMonoidHom.ofClass e.symm
   let r := continuousH1ZModRestriction (p := p) f
   obtain ⟨a, b, hab⟩ := h
   have hRoundTrip (c : ContinuousH1ZMod (p := p) (G := G)) :
@@ -72,15 +72,17 @@ local notation "Ωp" => SeparableClosure ℚ_[p]
 local notation "Gp" => Gal(Ωp/Kp)
 local notation "B" => CommAlgCat.carrier (normalizationCommAlgCat ℤ_[p] Ωp)
 local notation "T" => TamePresentation.Carrier p
-local instance (K : Type) [Field K] : IsTopologicalGroup Gal(SeparableClosure K/K) :=
+
+local instance separableGaloisIsTopologicalGroup (K : Type*) [Field K] :
+    IsTopologicalGroup Gal(SeparableClosure K/K) :=
   inferInstanceAs (IsTopologicalGroup (InfiniteGalois.profiniteGalGrp K (SeparableClosure K)))
 
-local instance {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-    (U : OpenSubgroup G) : IsTopologicalGroup U :=
+local instance openSubgroupIsTopologicalGroup {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] (U : OpenSubgroup G) : IsTopologicalGroup U :=
   inferInstanceAs (IsTopologicalGroup U.toSubgroup)
 
-local instance {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-    (U : OpenNormalSubgroup G) : IsTopologicalGroup U :=
+local instance openNormalSubgroupIsTopologicalGroup {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] (U : OpenNormalSubgroup G) : IsTopologicalGroup U :=
   inferInstanceAs (IsTopologicalGroup U.toOpenSubgroup)
 
 /-- Every finite extension of `ℚ_p` containing a primitive `p`-th root has a nonzero
@@ -131,8 +133,8 @@ theorem exists_markedPreimageCup_of_local (Q : Ideal B) [Q.IsMaximal]
     (e : T ≃ₜ* PadicTameQuotient p Q) {ζ : Ωp} (hζ : IsPrimitiveRoot ζ p)
     (J : OpenNormalSubgroup T)
     (hJ : J.toSubgroup ≤ ((padicTameModCyclotomicCharacter Q hζ).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom e)).toMonoidHom.ker) :
-    let π := (ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp (padicTameProjection p Q)
+      (ContinuousMonoidHom.ofClass e)).toMonoidHom.ker) :
+    let π := (ContinuousMonoidHom.ofClass e.symm).comp (padicTameProjection p Q)
     ∃ a b : ContinuousH1ZMod (p := p) (G := markedPreimage π J),
       continuousH1CupProductLifted (p := p) (G := markedPreimage π J) a b ≠ 0 := by
   intro π
@@ -141,9 +143,9 @@ theorem exists_markedPreimageCup_of_local (Q : Ideal B) [Q.IsMaximal]
     continuousH1CupProductLifted (p := p) (G := U) a b ≠ 0
   apply exists_openCup_of_fixed_primitiveRoot p hLocalCup U hζ
   intro g
-  have hg : π (g : Gp) ∈ J.toSubgroup := g.2
+  have hg : π (g : Gp) ∈ J.toSubgroup := g.property
   have hχ := MonoidHom.mem_ker.mp (hJ hg)
-  change padicTameModCyclotomicCharacter Q hζ (e (e.symm (padicTameProjection p Q g.1))) = 1 at hχ
+  change padicTameModCyclotomicCharacter Q hζ (e (e.symm (padicTameProjection p Q g.val))) = 1 at hχ
   rw [e.apply_symm_apply, padicTameModCyclotomicCharacter_projection Q hζ] at hχ
   rw [padicModCyclotomicCharacter_spec hζ, hχ, Units.val_one,
     ZMod.val_one'' (Fact.out : p.Prime).ne_one, pow_one]

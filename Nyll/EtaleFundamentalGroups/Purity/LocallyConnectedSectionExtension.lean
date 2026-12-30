@@ -62,16 +62,16 @@ theorem exists_section_of_connected_punctured_strict_stalks
     let Z : irreducibleComponents {z : X // z ∉ V} :=
       ⟨irreducibleComponent zC, irreducibleComponent_mem_irreducibleComponents zC⟩
     let ξ : genericPoints {z : X // z ∉ V} := genericPoints.ofComponent Z
-    have hξU : ξ.1.1 ∉ U := fun h => ξ.1.2 (hUV h)
+    have hξU : ξ.val.val ∉ U := fun h => ξ.val.property (hUV h)
     have : ConnectedSpace (Scheme.puncturedSpectrum
-        (geometricStalk (Spec.map (CommRingCat.ofHom (φ ξ.1.1))))) := hconn ξ.1.1 hξU
+        (geometricStalk (Spec.map (CommRingCat.ofHom (φ ξ.val.val))))) := hconn ξ.val.val hξU
     obtain ⟨a, haf, hab⟩ :=
-      exists_stalk_section_of_generic_complement V ξ (φ ξ.1.1) f b hbf
+      exists_stalk_section_of_generic_complement V ξ (φ ξ.val.val) f b hbf
     obtain ⟨A, hA, hξA, _⟩ :=
-      exists_isAffineOpen_mem_and_subset (X := X) (U := ⊤) (x := ξ.1.1) trivial
+      exists_isAffineOpen_mem_and_subset (X := X) (U := ⊤) (x := ξ.val.val) trivial
     obtain ⟨W, hξW, c, hcf, hcb⟩ :=
       Scheme.exists_compatible_open_extension_fromSpecStalk_of_affineNeighborhood
-        f V b hbf ξ.1.1 A hA hξA (hfin A hA.isCompact) a haf hab
+        f V b hbf ξ.val.val A hA hξA (hfin A hA.isCompact) a haf hab
     have hcu : X.homOfLE (show U ⊓ W ≤ U from inf_le_left) ≫ s =
         X.homOfLE (show U ⊓ W ≤ W from inf_le_right) ≫ c := by
       have hUWVW : U ⊓ W ≤ V ⊓ W := inf_le_inf hUV le_rfl
@@ -82,7 +82,7 @@ theorem exists_section_of_connected_punctured_strict_stalks
         simpa only [← Category.assoc, Scheme.homOfLE_homOfLE] using h
       rw [← hbu, ← Category.assoc, Scheme.homOfLE_homOfLE]
       exact h'
-    exact ξ.1.2 ((hmax W c hcf hcu) hξW)
+    exact ξ.val.property ((hmax W c hcf hcu) hξW)
   let e : V.toScheme ≅ X := X.isoOfEq hV ≪≫ X.topIso
   have he : e.hom = V.ι := X.isoOfEq_hom_ι hV
   let t : X ⟶ Y := e.inv ≫ b

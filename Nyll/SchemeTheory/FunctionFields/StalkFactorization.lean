@@ -6,8 +6,12 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.AlgebraicGeometry.MoreMorphisms.GenericFibre.GenericResidueFieldOfSpec
+import StacksFrontier.AlgebraicGeometry.Morphisms.FiniteType.DimensionFormula
 public import Nyll.SchemeTheory.FunctionFields.Functoriality
+public import Mathlib.AlgebraicGeometry.ResidueField
 public import Mathlib.AlgebraicGeometry.Stalk
+import Nyll.SchemeTheory.LocalGeometry.SpecializationStalkMap
 
 /-!
 # Function fields of morphisms factoring through a stalk spectrum
@@ -23,9 +27,9 @@ noncomputable section
 
 open CategoryTheory TopologicalSpace
 
-namespace AlgebraicGeometry.Scheme.Hom
-
 universe u
+
+namespace AlgebraicGeometry.Scheme.Hom
 
 private theorem eqToHom_stalk_eq_stalkCongr
     (Z : Scheme.{u}) {z z' : Z} (h : z = z') :
@@ -34,39 +38,41 @@ private theorem eqToHom_stalk_eq_stalkCongr
   subst z'
   exact (Z.presheaf.stalkSpecializes_refl z).symm
 
-private theorem SpecMap_genericPoint_of_injective
-    {R S : CommRingCat.{u}} [IsDomain R] [IsDomain S]
-    (phi : R ⟶ S) (hphi : Function.Injective phi) :
-    Spec.map phi (genericPoint (Spec S)) = genericPoint (Spec R) := by
-  rw [genericPoint_eq_bot_of_affine, genericPoint_eq_bot_of_affine]
-  apply PrimeSpectrum.ext
-  change Ideal.comap phi.hom (⊥ : Ideal S) = (⊥ : Ideal R)
-  exact Ideal.comap_bot_of_injective phi.hom hphi
+end AlgebraicGeometry.Scheme.Hom
 
-private theorem fromSpecStalk_genericPoint_eq
-    {X : Scheme.{u}} [IsIntegral X] (x : X) :
-    X.fromSpecStalk x (genericPoint (Spec (X.presheaf.stalk x))) =
-      genericPoint X := by
-  let h := genericPoint_specializes x
-  let K := X.functionField
-  have hK : genericPoint (Spec K) = IsLocalRing.closedPoint K := by
-    apply PrimeSpectrum.ext
-    rw [genericPoint_eq_bot_of_affine]
-    exact IsLocalRing.maximalIdeal_eq_bot.symm
-  have hmap : Spec.map (X.presheaf.stalkSpecializes h)
-      (genericPoint (Spec K)) =
-      genericPoint (Spec (X.presheaf.stalk x)) := by
-    apply SpecMap_genericPoint_of_injective
-    change Function.Injective
-      (algebraMap (X.presheaf.stalk x) X.functionField)
-    exact IsFractionRing.injective (X.presheaf.stalk x) X.functionField
-  have hcomp := X.SpecMap_stalkSpecializes_fromSpecStalk h
-  have happ := congrArg (fun g ↦ g (genericPoint (Spec K))) hcomp
-  change X.fromSpecStalk x
-      (Spec.map (X.presheaf.stalkSpecializes h) (genericPoint (Spec K))) =
-    X.fromSpecStalk (genericPoint X) (genericPoint (Spec K)) at happ
-  rw [hmap, hK, X.fromSpecStalk_closedPoint] at happ
-  exact happ
+namespace AlgebraicGeometry.Scheme
+
+/-- A prime of a stalk is the kernel of evaluation in the residue field of its image.
+Its image is the generic point exactly when the prime is zero. -/
+theorem exists_fromSpecStalk_specializes_and_mem_iff_residue_eq_zero_and_eq_genericPoint_iff
+    {X : Scheme.{u}} [IsIntegral X] (x : X) (P : Ideal (X.presheaf.stalk x)) [hP : P.IsPrime] :
+    ∃ hη : (X.fromSpecStalk x).base ⟨P, hP⟩ ⤳ x,
+      (∀ b : X.presheaf.stalk x,
+        b ∈ P ↔ X.residue ((X.fromSpecStalk x).base ⟨P, hP⟩) ((X.presheaf.stalkSpecializes hη).hom
+          b) = 0) ∧
+      ((X.fromSpecStalk x).base ⟨P, hP⟩ = genericPoint X ↔ P = ⊥) := by
+  let q : Spec (X.presheaf.stalk x) := ⟨P, hP⟩
+  have hq : X.fromSpecStalk x q ⤳ x :=
+    ((IsLocalRing.specializes_closedPoint q).map (X.fromSpecStalk x).continuous).trans
+      (specializes_of_eq (X.fromSpecStalk_closedPoint (x := x)))
+  refine ⟨hq, fun b => ?_, ?_⟩
+  · change b ∈ q.asIdeal ↔ IsLocalRing.residue (X.presheaf.stalk (X.fromSpecStalk x q))
+      ((X.presheaf.stalkSpecializes hq).hom b) = 0
+    rw [IsLocalRing.residue_eq_zero_iff]
+    change b ∈ q.asIdeal ↔
+      b ∈ (IsLocalRing.maximalIdeal (X.presheaf.stalk (X.fromSpecStalk x q))).comap
+      (X.presheaf.stalkSpecializes hq).hom
+    rw [Scheme.comap_maximalIdeal_stalkSpecializes_fromSpecStalk x q hq]
+  · have hη : X.fromSpecStalk x (⊥ : PrimeSpectrum (X.presheaf.stalk x)) = genericPoint X := by
+      rw [← genericPoint_eq_bot_of_affine (X.presheaf.stalk x)]
+      exact AlgebraicGeometry.fromSpecStalk_genericPoint x
+    change X.fromSpecStalk x q = genericPoint X ↔ q.asIdeal = ⊥
+    erw [← hη, (X.fromSpecStalk x).isEmbedding.injective.eq_iff, PrimeSpectrum.ext_iff,
+      PrimeSpectrum.asIdeal_bot]
+
+end AlgebraicGeometry.Scheme
+
+namespace AlgebraicGeometry.Scheme.Hom
 
 /-- An injective map from a stalk of an integral scheme defines a dominant
 morphism from the target spectrum back to the scheme. -/
@@ -82,8 +88,8 @@ theorem denseRange_specMap_comp_fromSpecStalk_of_injective
     change X.fromSpecStalk x
       (Spec.map (CommRingCat.ofHom phi)
         (genericPoint (Spec (.of S)))) = genericPoint X
-    rw [SpecMap_genericPoint_of_injective _ hphi]
-    exact fromSpecStalk_genericPoint_eq x
+    rw [AlgebraicGeometry.map_genericPoint_Spec_map (CommRingCat.ofHom phi) hphi]
+    exact AlgebraicGeometry.fromSpecStalk_genericPoint x
   rw [DenseRange, dense_iff_closure_eq]
   apply Set.Subset.antisymm
   · exact Set.subset_univ _
@@ -104,14 +110,13 @@ theorem functionFieldMap_comp_stalkFunctionField_of_injective
       denseRange_specMap_comp_fromSpecStalk_of_injective x phi hphi
     let : Algebra S (Spec (.of S)).functionField :=
       AlgebraicGeometry.instAlgebraCarrierFunctionFieldSpec (.of S)
-    (g.functionFieldMap hg).comp
+    (g.denseFieldMap hg).comp
         (algebraMap (X.presheaf.stalk x) X.functionField) =
       (algebraMap S (Spec (.of S)).functionField).comp phi := by
   intro g hg functionFieldAlgebra
-  have hgeneric : g (genericPoint (Spec (.of S))) = genericPoint X :=
-    g.map_genericPoint_of_denseRange hg
+  have : IsDominant g := ⟨hg⟩
   let lhs : X.presheaf.stalk x →+* (Spec (.of S)).functionField :=
-    (g.functionFieldMap hg).comp
+    (g.denseFieldMap hg).comp
       (algebraMap (X.presheaf.stalk x) X.functionField)
   let rhs : X.presheaf.stalk x →+* (Spec (.of S)).functionField :=
     (algebraMap S (Spec (.of S)).functionField).comp phi
@@ -122,11 +127,11 @@ theorem functionFieldMap_comp_stalkFunctionField_of_injective
     dsimp only [lhs, rhs]
     rw [show
       CommRingCat.ofHom
-          ((g.functionFieldMap hg).comp
+          ((g.denseFieldMap hg).comp
               (algebraMap (X.presheaf.stalk x) X.functionField)) =
         CommRingCat.ofHom
             (algebraMap (X.presheaf.stalk x) X.functionField) ≫
-          CommRingCat.ofHom (g.functionFieldMap hg) by rfl]
+          CommRingCat.ofHom (g.denseFieldMap hg) by rfl]
     rw [show
       CommRingCat.ofHom
           ((algebraMap S (Spec (.of S)).functionField).comp phi) =
@@ -145,24 +150,7 @@ theorem functionFieldMap_comp_stalkFunctionField_of_injective
           (algebraMap S (Spec (.of S)).functionField)) =
         (Spec (.of S)).fromSpecStalk (genericPoint (Spec (.of S))) from
       (Spec.fromSpecStalk_eq' (.of S) (genericPoint (Spec (.of S)))).symm]
-    unfold functionFieldMap
-    rw [show
-      CommRingCat.ofHom
-          (CommRingCat.Hom.hom
-            (eqToHom _ ≫
-              g.stalkMap (genericPoint (Spec (.of S))))) =
-        eqToHom _ ≫
-          g.stalkMap (genericPoint (Spec (.of S))) by rfl]
-    rw [Spec.map_comp]
-    simp only [Category.assoc]
-    rw [eqToHom_stalk_eq_stalkCongr]
-    all_goals try exact hgeneric.symm
-    dsimp only [TopCat.Presheaf.stalkCongr]
-    change Spec.map (g.stalkMap (genericPoint (Spec (.of S)))) ≫
-      Spec.map (X.presheaf.stalkSpecializes (specializes_of_eq hgeneric)) ≫
-        X.fromSpecStalk (genericPoint X) = _
-    rw [Scheme.SpecMap_stalkSpecializes_fromSpecStalk]
-    rw [Scheme.SpecMap_stalkMap_fromSpecStalk]
+    exact AlgebraicGeometry.functionFieldMap_fromSpecStalk g
   have hhom :
       CommRingCat.Hom.hom (CommRingCat.ofHom lhs) =
         CommRingCat.Hom.hom (CommRingCat.ofHom rhs) :=

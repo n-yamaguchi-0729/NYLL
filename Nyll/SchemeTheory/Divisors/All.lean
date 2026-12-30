@@ -33,7 +33,6 @@ public import Nyll.SchemeTheory.Divisors.AffineComplement
 public import Nyll.SchemeTheory.Divisors.IsIntegralSubschemeVanishingIdeal
 public import Nyll.SchemeTheory.Divisors.SubschemeStalk
 public import Nyll.SchemeTheory.Divisors.RegularCartier
-public import Nyll.SchemeTheory.Divisors.StalkIdealSupport
 public import Nyll.SchemeTheory.Divisors.StalkIdealExt
 public import Nyll.SchemeTheory.Divisors.PointIdealStalk
 public import Nyll.SchemeTheory.Divisors.DVRUnitQuotient

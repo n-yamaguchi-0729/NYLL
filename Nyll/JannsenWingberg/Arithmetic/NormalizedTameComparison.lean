@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -25,7 +25,7 @@ is cyclotomically trivial and whose inertia marking has cyclotomic order `p - 1`
 theorem exists_normalized_padicTameEquiv {ζ : SeparableClosure ℚ_[p]}
     (hζ : IsPrimitiveRoot ζ p) :
     ∃ e : TamePresentation.Carrier p ≃ₜ* PadicTameQuotient p Q,
-      (padicTameDegree p Q).comp (ContinuousMonoidHom.toContinuousMonoidHom e) =
+      (padicTameDegree p Q).comp (ContinuousMonoidHom.ofClass e) =
         TamePresentation.degree p ∧
       e (TamePresentation.tau p) = markedInertia p Q ∧
       padicTameModCyclotomicCharacter Q hζ (e (TamePresentation.sigma p)) = 1 ∧

@@ -6,7 +6,6 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.Morphisms.ChowDatum
 public import Nyll.SchemeTheory.ProjectiveSpace.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
@@ -14,13 +13,15 @@ public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 
+import StacksFrontier.AlgebraicGeometry.NagataCompactification.Basic
+
 /-!
 # Compactifications and their common refinements
 
 A compactification is an actual factorization into an open immersion and a
 proper morphism. Quasi-compact immersions into proper schemes give such
-factorizations by taking their scheme-theoretic image. This constructs
-compactifications of affine schemes of finite type over an affine base.
+factorizations by taking their scheme-theoretic image. Existence for affine
+schemes of finite type over an affine base follows from Nagata compactification.
 
 Two compactifications of a quasi-compact morphism admit a common proper
 refinement, constructed as the image in their fiber product. These are
@@ -41,7 +42,7 @@ namespace AlgebraicGeometry
 attribute [local instance] MvPolynomial.gradedAlgebra
 
 /-- An open immersion into a proper scheme over the original base. -/
-structure Compactification {X S : Scheme.{u}} (f : X ⟶ S) where
+structure Scheme.Hom.Compactification {X S : Scheme.{u}} (f : X ⟶ S) where
   /-- The proper ambient scheme. -/
   space : Scheme.{u}
   /-- The open inclusion of the original scheme. -/
@@ -57,10 +58,10 @@ structure Compactification {X S : Scheme.{u}} (f : X ⟶ S) where
   /-- The factorization is over the specified base. -/
   fac : ι ≫ π = f
 
-attribute [instance] Compactification.isOpenImmersion Compactification.quasiCompact
-  Compactification.isProper
+attribute [instance] Scheme.Hom.Compactification.isOpenImmersion
+  Scheme.Hom.Compactification.quasiCompact Scheme.Hom.Compactification.isProper
 
-namespace Compactification
+namespace Scheme.Hom.Compactification
 
 variable {X S : Scheme.{u}} {f : X ⟶ S}
 
@@ -145,35 +146,15 @@ theorem exists_common_refinement (C D : Compactification f) :
       i.imageι ≫ (pullback.fst C.π D.π ≫ C.π)
     rw [Category.assoc, pullback.condition]
 
-end Compactification
+end Scheme.Hom.Compactification
 
-open AlgebraicCurves.Geometry.Schemes.Proofs.ChowDatum_nonempty.AlgebraicGeometry.ChowLemma
-
-/-- An affine scheme of finite type over an affine base has an actual
-compactification, via its closed embedding in an affine projective chart. -/
+/-- Nagata compactification for an affine scheme of finite type over an affine base. -/
 theorem exists_compactification_of_isAffine
     {R : Type u} [CommRing R] {X : Scheme.{u}} [IsAffine X]
     (f : X ⟶ Spec (.of R)) [LocallyOfFiniteType f] :
-    Nonempty (Compactification f) := by
-  let W : X.Opens := ⊤
-  have hW : IsAffineOpen W := isAffineOpen_top X
-  have : IsAffine W.toScheme := hW
-  let n := chartN f W hW
-  let P : Scheme.{u} := Proj (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R)
-  let p : P ⟶ Spec (.of R) := ProjSpace.π R n
-  let i : W.toScheme ⟶ P := chartJ f W hW
-  have hip : i ≫ p = W.ι ≫ f := chartJ_over f W hW
-  have : IsImmersion i := IsImmersion.isImmersion_iff_exists.mpr
-    ⟨_, chartJD f W hW, _, chartJD_closed f W hW, inferInstance, chartJD_ι f W hW⟩
-  have : IsProper p := inferInstanceAs (IsProper (ProjSpace.π R n))
-  have : QuasiCompact (i ≫ p) := by
-    rw [hip]
-    infer_instance
-  have : QuasiCompact i := QuasiCompact.of_comp i p
-  let j : X ⟶ P := X.topIso.inv ≫ i
-  have hjp : j ≫ p = f := by
-    change (X.topIso.inv ≫ i) ≫ p = f
-    rw [Category.assoc, hip, ← Category.assoc, Scheme.toIso_inv_ι, Category.id_comp]
-  exact ⟨Compactification.ofImmersion j p hjp⟩
+    Nonempty (Scheme.Hom.Compactification f) := by
+  obtain ⟨c, hc⟩ := hasCompactification_of_compactSpace_quasiSeparatedSpace f
+  exact ⟨{ space := c.space, ι := c.immersion, π := c.toBase,
+           quasiCompact := hc, fac := c.immersion_toBase }⟩
 
 end AlgebraicGeometry

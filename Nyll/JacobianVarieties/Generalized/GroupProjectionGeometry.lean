@@ -9,8 +9,8 @@ module
 public import Nyll.JacobianVarieties.Generalized.PointedProjectionGeometry
 public import Nyll.JacobianVarieties.Generalized.ProjectionScalarExtension
 public import Nyll.SchemeTheory.Morphisms.OverPullbackDescent
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.SmoothDescendsAlongSurjectiveInfFlatInfQuasiCompact
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Points.FiniteExtensionPoint
+public import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
+public import Nyll.SchemeTheory.Morphisms.ResidueFieldPoint
 
 /-! # Smoothness of the actual forgetting projection over an arbitrary field -/
 
@@ -86,9 +86,6 @@ theorem groupProjection_smooth : Smooth (groupProjection c D).hom.hom.hom.left :
         intro f g e
         exact smooth_isStableUnderBaseChange.of_isPullback
           (IsPullback.of_horiz_isIso (CommSq.mk e.inv.w))
-      have : MorphismProperty.DescendsAlong (@Smooth : MorphismProperty Scheme.{u})
-          (@Surjective ⊓ @Flat ⊓ @QuasiCompact) :=
-        Smooth.descendsAlong_surjective_inf_flat_inf_quasiCompact
       exact property_of_overPullback_map (specMap K L) (groupProjection c D).hom.hom.hom
         (@Smooth) (groupProjection_scalarExtension_property c D L (@Smooth) hsm)
 

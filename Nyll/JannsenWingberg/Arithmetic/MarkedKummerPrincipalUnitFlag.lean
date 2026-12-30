@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -95,7 +95,7 @@ theorem exists_principalUnitFlag_of_kummer (n : ℕ+) [Fact (n : ℕ).Prime]
         ContinuousH1ZMod (p := (n : ℕ)) (G := G)),
       (∀ x : Eˣ, primitiveKummerClassOfCharacter E (n : ℕ) hζE
         (continuousH1ZModRestriction (p := (n : ℕ))
-          (ContinuousMonoidHom.toContinuousMonoidHom A)
+          (ContinuousMonoidHom.ofClass A)
           (eK (Additive.ofMul (powerClass E n x)))) =
         separableKummerH1Class E n
           (Nat.cast_ne_zero.mpr (Fact.out : (n : ℕ).Prime).ne_zero) x) →
@@ -136,7 +136,7 @@ theorem exists_principalUnitFlag_of_kummer (n : ℕ+) [Fact (n : ℕ).Prime]
     have heval := congrArg (fun c : H => c (Additive.ofMul a)) hz
     exact one_ne_zero (hνa.symm.trans heval)
   let ΓE := Gal(SeparableClosure E/E)
-  let f : ΓE →ₜ* G := A
+  let f := ContinuousMonoidHom.ofClass A
   let r := continuousH1ZModRestriction (p := (n : ℕ)) f
   let e₂ := continuousCohomologyZModPLiftedLinearEquiv (p := (n : ℕ)) A 2
   have hCup (x y : H)
@@ -168,42 +168,50 @@ theorem exists_principalUnitFlag_of_kummer (n : ℕ+) [Fact (n : ℕ).Prime]
 
 end PrincipalUnitFlagPowerClasses
 
+/-- The first-unit hyperplane, cutoff line, midpoint isotropy and interval ranks. -/
+abbrev HasPadicMarkedPrincipalUnitFlag (E : Type) [Field E] [Algebra Kp E]
+    [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
+    [Valuation.HasExtension (ValuativeRel.valuation Kp) (ValuativeRel.valuation E)]
+    {H : Type} [AddCommGroup H] [Module R H] (ν : H) (b : H ≃ₗ[R] Module.Dual R H)
+    {n : ℕ+} [Module R (Additive (PowerClassGroup E n))]
+    (eK : Additive (PowerClassGroup E n) ≃ₗ[R] H) : Prop :=
+    let V := fun i => AddSubgroup.toZModSubmodule p
+      ((fieldPrincipalUnits E i).map (powerClass E n)).toAddSubgroup
+    (V 1).map eK.toLinearMap = (b.toLinearMap.flip ν).ker ∧
+      ∃ k : ℕ, 0 < k ∧
+        (𝓂[E] : Ideal 𝒪[E]).ramificationIdx 𝒪[Kp] = (p - 1) * k ∧
+        (V (p * k)).map eK.toLinearMap = R ∙ ν ∧
+        (∀ x y : V (p * k / 2 + 1), b (eK x.val) (eK y.val) = 0) ∧
+        Module.finrank R (V 1 ⧸ (V (p * k)).comap (V 1).subtype) = Module.finrank Kp E ∧
+        2 * Module.finrank R
+          (V (p * k / 2 + 1) ⧸ (V (p * k)).comap (V (p * k / 2 + 1)).subtype) =
+          Module.finrank Kp E
+
+local notation "U[" q "," e "," j "]" =>
+  OpenNormalSubgroup.toOpenSubgroup (markedPreimage
+    (ContinuousMonoidHom.comp (ContinuousMonoidHom.ofClass (ContinuousMulEquiv.symm e))
+      (padicTameProjection p q)) j)
+local notation "H[" q "," e "," j "]" => ContinuousH1ZMod (p := p) (G := U[q, e, j])
+
 /-- On the same arithmetic Kummer comparison and cup trace, the cutoff is the unramified
 line and the midpoint is isotropic with exactly half the principal-unit interval rank.
 The ramification depth and the full character dimension are proved from the fixed field. -/
 theorem exists_padic_markedKummerPrincipalUnitFlag (hp2 : p ≠ 2)
     (Q : Ideal N) [Q.IsMaximal] (eT : T ≃ₜ* PadicTameQuotient p Q)
-    (hDegree : (padicTameDegree p Q).comp (ContinuousMonoidHom.toContinuousMonoidHom eT) =
+    (hDegree : (padicTameDegree p Q).comp (ContinuousMonoidHom.ofClass eT) =
       TamePresentation.degree p)
     (s : T →ₜ* Gp)
-    (hs : ((ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp
+    (hs : ((ContinuousMonoidHom.ofClass eT.symm).comp
       (padicTameProjection p Q)).comp s = ContinuousMonoidHom.id T)
     (J : OpenNormalSubgroup T) :
-    ∀ (ν : (ContinuousH1ZMod (p := p) (G := ((markedPreimage
-      ((ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp (padicTameProjection p Q))
-      J).toOpenSubgroup)))) (a : ((markedPreimage ((ContinuousMonoidHom.toContinuousMonoidHom
-      eT.symm).comp (padicTameProjection p Q)) J).toOpenSubgroup)), ν (Additive.ofMul a) = 1 →
-      (∀ g : ((markedPreimage ((ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp
-        (padicTameProjection p Q)) J).toOpenSubgroup), (g : Gp) ∈ padicWildSubgroup p Q → ν
-        (Additive.ofMul g) = 0) →
-      ∀ (tr : continuousCohomologyZModPLifted p ((markedPreimage
-        ((ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp (padicTameProjection p Q))
-        J).toOpenSubgroup) 2 ≃+ R)
-        (b : (ContinuousH1ZMod (p := p) (G := ((markedPreimage
-          ((ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp (padicTameProjection p Q))
-          J).toOpenSubgroup))) ≃ₗ[R] Module.Dual R (ContinuousH1ZMod (p := p) (G := ((markedPreimage
-          ((ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp (padicTameProjection p Q))
-          J).toOpenSubgroup)))),
-        (∀ x y, b x y = tr (continuousH1CupProductLifted (p := p) (G := ((markedPreimage
-          ((ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp (padicTameProjection p Q))
-          J).toOpenSubgroup)) x y)) →
+    ∀ (ν : H[Q, eT, J]) (a : U[Q, eT, J]), ν (Additive.ofMul a) = 1 →
+      (∀ g : U[Q, eT, J], (g : Gp) ∈ padicWildSubgroup p Q → ν (Additive.ofMul g) = 0) →
+      ∀ (tr : continuousCohomologyZModPLifted p U[Q, eT, J] 2 ≃+ R)
+        (b : H[Q, eT, J] ≃ₗ[R] Module.Dual R H[Q, eT, J]),
+        (∀ x y, b x y = tr (continuousH1CupProductLifted (p := p) (G := U[Q, eT, J]) x y)) →
         b.toLinearMap.IsAlt →
-        let E := IntermediateField.fixedField ((markedPreimage
-          ((ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp (padicTameProjection p Q))
-          J).toOpenSubgroup).toSubgroup
-        ∀ (hFinite : FiniteDimensional Kp E) (hFix : E.fixingSubgroup = ((markedPreimage
-          ((ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp (padicTameProjection p Q))
-          J).toOpenSubgroup).toSubgroup),
+        let E := IntermediateField.fixedField U[Q, eT, J].toSubgroup
+        ∀ (hFinite : FiniteDimensional Kp E) (hFix : E.fixingSubgroup = U[Q, eT, J].toSubgroup),
           letI : FiniteDimensional Kp E := hFinite
           letI : NontriviallyNormedField E := finiteExtensionSpectralNormedField Kp E
           letI : ValuativeRel E := finiteExtensionSpectralValuativeRel Kp E
@@ -213,35 +221,22 @@ theorem exists_padic_markedKummerPrincipalUnitFlag (hp2 : p ≠ 2)
             finiteExtensionSpectralValuation_hasExtension Kp E
           letI : Algebra E (SeparableClosure E) :=
             (separableClosure E (AlgebraicClosure E)).algebra
-          let A := fixedFieldAbsoluteEquiv Kp ((markedPreimage
-            ((ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp (padicTameProjection p Q))
-            J).toOpenSubgroup) E hFix
+          let A := fixedFieldAbsoluteEquiv Kp U[Q, eT, J] E hFix
           let n : ℕ+ := ⟨p, (Fact.out : p.Prime).pos⟩
           letI : Module (ZMod p) (Additive (PowerClassGroup E n)) :=
             powerClassZModModule E n
           ∀ {ζE : E} (hζE : IsPrimitiveRoot ζE p)
-            (eK : Additive (PowerClassGroup E n) ≃ₗ[R] (ContinuousH1ZMod (p := p) (G :=
-              ((markedPreimage ((ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp
-              (padicTameProjection p Q)) J).toOpenSubgroup)))),
+            (eK : Additive (PowerClassGroup E n) ≃ₗ[R] H[Q, eT, J]),
             (∀ x : Eˣ, primitiveKummerClassOfCharacter E p hζE
               (continuousH1ZModRestriction (p := p)
-                (ContinuousMonoidHom.toContinuousMonoidHom A)
+                (ContinuousMonoidHom.ofClass A)
                 (eK (Additive.ofMul (powerClass E n x)))) =
               separableKummerH1Class E n
                 (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero) x) →
-            let V := fun i => AddSubgroup.toZModSubmodule p
-              ((fieldPrincipalUnits E i).map (powerClass E n)).toAddSubgroup
-            (V 1).map eK.toLinearMap = (b.toLinearMap.flip ν).ker ∧
-              ∃ k : ℕ, 0 < k ∧
-                (𝓂[E] : Ideal 𝒪[E]).ramificationIdx 𝒪[Kp] = (p - 1) * k ∧
-                (V (p * k)).map eK.toLinearMap = R ∙ ν ∧
-                (∀ x y : V (p * k / 2 + 1), b (eK x.val) (eK y.val) = 0) ∧
-                Module.finrank R (V 1 ⧸ (V (p * k)).comap (V 1).subtype) =
-                  Module.finrank Kp E ∧
-                2 * Module.finrank R
-                  (V (p * k / 2 + 1) ⧸ (V (p * k)).comap (V (p * k / 2 + 1)).subtype) =
-                  Module.finrank Kp E := by
-  intro ν a hνa hνWild tr b hb halt E hFinite hFix A n ζE hζE eK hKummer V
+            HasPadicMarkedPrincipalUnitFlag p E ν b eK := by
+  intro ν a hνa hνWild tr b hb halt E hFinite hFix A n ζE hζE eK hKummer
+  unfold HasPadicMarkedPrincipalUnitFlag
+  intro V
   let : FiniteDimensional Kp E := hFinite
   let : NontriviallyNormedField E := finiteExtensionSpectralNormedField Kp E
   let : ValuativeRel E := finiteExtensionSpectralValuativeRel Kp E
@@ -253,8 +248,21 @@ theorem exists_padic_markedKummerPrincipalUnitFlag (hp2 : p ≠ 2)
     localCompleteDVF_integerRing_isIntegralClosure Kp E
   let : Algebra E (SeparableClosure E) := (separableClosure E (AlgebraicClosure E)).algebra
   let : Module (ZMod p) (Additive (PowerClassGroup E n)) := powerClassZModModule E n
-  have hFirst := map_padic_markedKummerPrincipalUnits_eq_cupHyperplane p Q eT hDegree s hs J
-    ν a hνa hνWild tr b hb halt hFinite hFix hζE eK hKummer
+  with_reducible
+    have firstTame :=
+      map_padic_markedKummerPrincipalUnits_eq_cupHyperplane p Q eT hDegree s hs J
+  with_reducible
+    have firstCup := @firstTame ν a hνa hνWild tr b hb halt
+  with_reducible
+    have firstField := @firstCup hFinite hFix
+  with_reducible
+    have firstRoot := @firstField ζE hζE
+  with_reducible
+    have firstMap := @firstRoot eK
+  have hFirst : (V 1).map eK.toLinearMap = (b.toLinearMap.flip ν).ker := by
+    with_reducible
+      apply @firstMap
+      apply hKummer
   let : Fact (n : ℕ).Prime := (inferInstance : Fact p.Prime)
   let actualAlgebra : Algebra ℚ_[p] E := inferInstance
   let sharedAlgebra : Algebra ℚ_[(n : ℕ)] E := actualAlgebra
@@ -262,9 +270,8 @@ theorem exists_padic_markedKummerPrincipalUnitFlag (hp2 : p ≠ 2)
   have actualFlag := @exists_principalUnitFlag_of_kummer n (inferInstance) hp2 E
     (inferInstance) (inferInstance) sharedAlgebra hFinite
     (inferInstance) (inferInstance) (inferInstance) actualExtension actualClosure
-    _ (inferInstance) (inferInstance) (inferInstance) A ν a hνa tr b hb halt
+    U[Q, eT, J] (inferInstance) (inferInstance) (inferInstance) A ν a hνa tr b hb halt
     ζE hζE eK hKummer hFirst
-  obtain ⟨k, hk, he, _, hCut, hMid, hRank, hMidDim⟩ := actualFlag
-  exact ⟨k, hk, he, hCut, hMid, hRank, hMidDim⟩
+  exact Exists.imp (fun _ h => ⟨h.1, h.2.1, h.2.2.2⟩) actualFlag
 
 end JannsenWingberg.Arithmetic

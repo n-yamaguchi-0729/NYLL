@@ -52,13 +52,14 @@ theorem exists_finiteType_restriction_submodule_lifting_sections
     (sheafOfModulesEquivalence U.toScheme).functor.obj (F.restrict U.ι)
   have : A.IsQuasicoherent := inferInstanceAs (F.restrict U.ι).IsQuasicoherent
   let e := openTopSectionsIso F U
-  let a : I → A.sections := fun i => A.topSection (e.inv (s i))
+  let a : I → A.sections := fun i => sectionsTopEquiv (X := U.toScheme) A (e.inv (s i))
   let N : A.Submodule := A.sectionFamilySubmodule a
   refine ⟨N, A.isQuasicoherent_sectionFamilySubmodule a,
     A.isFiniteType_sectionFamilySubmodule a, ?_⟩
   intro i
   have hi : e.inv (s i) ∈ N.toSubmodule.obj (op ⊤) :=
-    (A.topSection_top (e.inv (s i))) ▸ A.mem_sectionFamilySubmodule a i ⊤
+    ((sectionsTopEquiv (X := U.toScheme) A).symm_apply_apply (e.inv
+      (s i))) ▸ A.mem_sectionFamilySubmodule a i ⊤
   refine ⟨⟨e.inv (s i), hi⟩, ?_⟩
   exact congrArg (fun f : Γ(F, U) ⟶ Γ(F, U) => f (s i)) e.inv_hom_id
 

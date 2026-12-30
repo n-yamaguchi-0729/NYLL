@@ -61,7 +61,7 @@ def crossedHomEquivCocycles (A : TopRep.{u} ℤ G) : CrossedHom A ≃ cocycles A
 private def zeroCochainsEquiv (A : TopRep.{u} ℤ G)
     (hA : Continuous (fun ga : G × A => A.ρ ga.1 ga.2)) :
     (homogeneousCochains A).X 0 ≃ A where
-  toFun σ := σ.1 1
+  toFun σ := σ.val 1
   invFun a := ⟨⟨fun g => A.ρ g a, hA.comp (continuous_id.prodMk continuous_const)⟩, by
     intro g
     ext x
@@ -70,9 +70,9 @@ private def zeroCochainsEquiv (A : TopRep.{u} ℤ G)
   left_inv σ := by
     apply Subtype.ext
     ext g
-    have h := congrArg (fun f : C(G, A) => f g) (σ.2 g)
-    change A.ρ g (σ.1 (g⁻¹ * g)) = σ.1 g at h
-    change A.ρ g (σ.1 1) = σ.1 g
+    have h := congrArg (fun f : C(G, A) => f g) (σ.property g)
+    change A.ρ g (σ.val (g⁻¹ * g)) = σ.val g at h
+    change A.ρ g (σ.val 1) = σ.val g
     rwa [inv_mul_cancel] at h
   right_inv a := by
     change A.ρ 1 a = a
@@ -95,8 +95,8 @@ theorem card_crossedHom_mul_card_continuousH0 (A : TopRep.{u} ℤ G)
     exact (iCycles_one_injective A).eq_iff.symm
   have hker₀card : Nat.card d₀.ker = Nat.card (continuousCohomology 0 A) := by
     let e₀ : d₀.ker ≃ (C.d 0 1).hom.ker :=
-      { toFun := fun x => ⟨x.1, (hker₀ x.1).mp x.2⟩
-        invFun := fun x => ⟨x.1, (hker₀ x.1).mpr x.2⟩
+      { toFun := fun x => ⟨x.val, (hker₀ x.val).mp x.property⟩
+        invFun := fun x => ⟨x.val, (hker₀ x.val).mpr x.property⟩
         left_inv := fun _ => rfl
         right_inv := fun _ => rfl }
     let e₁ := Equiv.ofBijective (cocycles₀Iso A).hom
@@ -203,10 +203,10 @@ private theorem continuous_kernelConjugation (ρ : H →ₜ* D) (f₀ : G →ₜ
     Continuous (fun ga : G × Additive ρ.toMonoidHom.ker =>
       Additive.ofMul (MulAut.conjNormal (f₀ ga.1) ga.2.toMul)) := by
   let f : G × Additive ρ.toMonoidHom.ker → H := fun ga => f₀ ga.1
-  let x : G × Additive ρ.toMonoidHom.ker → H := fun ga => ga.2.toMul.1
+  let x : G × Additive ρ.toMonoidHom.ker → H := fun ga => ga.2.toMul.val
   have hf : Continuous f := f₀.continuous_toFun.comp continuous_fst
-  have hval : Continuous (fun t : Additive ρ.toMonoidHom.ker => t.toMul.1) :=
-    continuous_subtype_val
+  have hval : Continuous (fun t : Additive ρ.toMonoidHom.ker => t.toMul.val) :=
+    continuous_subtypeVal
   have hx : Continuous x := hval.comp continuous_snd
   exact ((hf.mul hx).mul hf.inv).subtype_mk _
 
@@ -221,61 +221,61 @@ theorem liftingCoefficient_continuous (ρ : H →ₜ* D) [IsMulCommutative ρ.to
 variable (ρ : H →ₜ* D) (marking : G →ₜ* D) [IsMulCommutative ρ.toMonoidHom.ker]
 
 omit [IsTopologicalGroup G] [DiscreteTopology H] [IsMulCommutative ρ.toMonoidHom.ker] in
-private theorem markedLift_apply (f : MarkedLift ρ marking) (a : G) : ρ (f.1 a) = marking a :=
-  DFunLike.congr_fun f.2 a
+private theorem markedLift_apply (f : MarkedLift ρ marking) (a : G) : ρ (f.val a) = marking a :=
+  DFunLike.congr_fun f.property a
 
 private def liftDifference (f₀ f : MarkedLift ρ marking) :
-    CrossedHom (liftingCoefficient ρ f₀.1) := by
-  let d (a : G) : ρ.toMonoidHom.ker := ⟨f.1 a * (f₀.1 a)⁻¹, by
-    change ρ (f.1 a * (f₀.1 a)⁻¹) = 1
+    CrossedHom (liftingCoefficient ρ f₀.val) := by
+  let d (a : G) : ρ.toMonoidHom.ker := ⟨f.val a * (f₀.val a)⁻¹, by
+    change ρ (f.val a * (f₀.val a)⁻¹) = 1
     rw [map_mul, map_inv, markedLift_apply ρ marking f, markedLift_apply ρ marking f₀,
       mul_inv_cancel]⟩
   refine ⟨fun a => Additive.ofMul (d a), ?_, ?_⟩
-  · exact (f.1.continuous_toFun.mul f₀.1.continuous_toFun.inv).subtype_mk _
+  · exact (f.val.continuous_toFun.mul f₀.val.continuous_toFun.inv).subtype_mk _
   · intro a b
     apply Additive.toMul.injective
     apply Subtype.ext
-    change f.1 (a * b) * (f₀.1 (a * b))⁻¹ =
-      (f.1 a * (f₀.1 a)⁻¹) * ↑(MulAut.conjNormal (f₀.1 a) (d b))
+    change f.val (a * b) * (f₀.val (a * b))⁻¹ =
+      (f.val a * (f₀.val a)⁻¹) * ↑(MulAut.conjNormal (f₀.val a) (d b))
     rw [MulAut.conjNormal_apply, map_mul, map_mul]
-    change f.1 a * f.1 b * (f₀.1 a * f₀.1 b)⁻¹ =
-      f.1 a * (f₀.1 a)⁻¹ * (f₀.1 a * (f.1 b * (f₀.1 b)⁻¹) * (f₀.1 a)⁻¹)
+    change f.val a * f.val b * (f₀.val a * f₀.val b)⁻¹ =
+      f.val a * (f₀.val a)⁻¹ * (f₀.val a * (f.val b * (f₀.val b)⁻¹) * (f₀.val a)⁻¹)
     group
 
 private def translateLift (f₀ : MarkedLift ρ marking)
-    (c : CrossedHom (liftingCoefficient ρ f₀.1)) : MarkedLift ρ marking := by
+    (c : CrossedHom (liftingCoefficient ρ f₀.val)) : MarkedLift ρ marking := by
   let c₀ : G → Additive ρ.toMonoidHom.ker := c.toFun
-  let d : G → H := fun a => (c₀ a).toMul.1
-  have hd (a : G) : ρ (d a) = 1 := (c₀ a).toMul.2
-  have hc (a b : G) : d (a * b) = d a * (f₀.1 a * d b * (f₀.1 a)⁻¹) := by
-    have h := congrArg (fun x : Additive ρ.toMonoidHom.ker => x.toMul.1) (c.map_mul a b)
-    change d (a * b) = d a * ↑(MulAut.conjNormal (f₀.1 a) (c₀ b).toMul) at h
+  let d : G → H := fun a => (c₀ a).toMul.val
+  have hd (a : G) : ρ (d a) = 1 := (c₀ a).toMul.property
+  have hc (a b : G) : d (a * b) = d a * (f₀.val a * d b * (f₀.val a)⁻¹) := by
+    have h := congrArg (fun x : Additive ρ.toMonoidHom.ker => x.toMul.val) (c.map_mul a b)
+    change d (a * b) = d a * ↑(MulAut.conjNormal (f₀.val a) (c₀ b).toMul) at h
     rwa [MulAut.conjNormal_apply] at h
-  refine ⟨⟨{ toFun := fun a => d a * f₀.1 a
+  refine ⟨⟨{ toFun := fun a => d a * f₀.val a
              map_one' := ?_
              map_mul' := ?_ }, ?_⟩, ?_⟩
-  · change (c₀ 1).toMul.1 * f₀.1 1 = 1
+  · change (c₀ 1).toMul.val * f₀.val 1 = 1
     rw [show c₀ 1 = 0 from c.map_one, map_one]
     exact one_mul 1
   · intro a b
     rw [hc, map_mul]
     group
-  · have hdcont : Continuous d := continuous_subtype_val.comp c.continuous_toFun
-    exact hdcont.mul f₀.1.continuous_toFun
+  · have hdcont : Continuous d := continuous_subtypeVal.comp c.continuous_toFun
+    exact hdcont.mul f₀.val.continuous_toFun
   · ext a
-    change ρ (d a * f₀.1 a) = marking a
+    change ρ (d a * f₀.val a) = marking a
     rw [map_mul, hd, one_mul, markedLift_apply ρ marking f₀]
 
 /-- A nonempty fiber of continuous lifts of a fixed map through an abelian kernel is identified
 with the actual continuous crossed homomorphisms by choosing one lift as origin. -/
 def markedLiftEquivCrossedHom (f₀ : MarkedLift ρ marking) :
-    MarkedLift ρ marking ≃ CrossedHom (liftingCoefficient ρ f₀.1) where
+    MarkedLift ρ marking ≃ CrossedHom (liftingCoefficient ρ f₀.val) where
   toFun := liftDifference ρ marking f₀
   invFun := translateLift ρ marking f₀
   left_inv f := by
     apply Subtype.ext
     ext a
-    change f.1 a * (f₀.1 a)⁻¹ * f₀.1 a = f.1 a
+    change f.val a * (f₀.val a)⁻¹ * f₀.val a = f.val a
     rw [inv_mul_cancel_right]
   right_inv c := by
     apply ContinuousCohomology.crossedHom_ext
@@ -283,7 +283,7 @@ def markedLiftEquivCrossedHom (f₀ : MarkedLift ρ marking) :
     apply Additive.toMul.injective
     apply Subtype.ext
     let x : Additive ρ.toMonoidHom.ker := c.toFun a
-    change x.toMul.1 * f₀.1 a * (f₀.1 a)⁻¹ = x.toMul.1
+    change x.toMul.val * f₀.val a * (f₀.val a)⁻¹ = x.toMul.val
     rw [mul_inv_cancel_right]
 
 end JannsenWingberg

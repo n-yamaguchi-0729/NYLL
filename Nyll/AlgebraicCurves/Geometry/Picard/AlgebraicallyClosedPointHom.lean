@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.ExtCompEq
+public import Nyll.SchemeTheory.Morphisms.SectionRigidity
 public import Nyll.SchemeTheory.GroupSchemes.GeometricPointHom
 
 /-! # Actual group homomorphisms detected on algebraically closed ground-field points -/

@@ -63,22 +63,22 @@ theorem exists_finite_polynomial_corrections
     exact hi
   choose c hc using hc
   let σ := Σ i : ι, ↑(c i).support
-  let y : σ → A := fun j => c j.1 j.2.1
+  let y : σ → A := fun j => c j.1 j.2.val
   let p : ι → MvPolynomial σ R := fun i =>
     ∑ j : ↑(c i).support,
-      MvPolynomial.C (j.1 : R) * MvPolynomial.X (⟨i, j⟩ : σ)
+      MvPolynomial.C (j.val : R) * MvPolynomial.X (⟨i, j⟩ : σ)
   refine ⟨σ, inferInstance, y, p, fun i => ⟨?_, ?_⟩⟩
   · apply Submodule.sum_mem
     intro j _hj
     apply Ideal.mul_mem_right
-    exact Ideal.mem_map_of_mem (algebraMap R (MvPolynomial σ R)) j.1.property
+    exact Ideal.mem_map_of_mem (algebraMap R (MvPolynomial σ R)) j.val.property
   · change MvPolynomial.aeval y
         (∑ j : ↑(c i).support,
-          MvPolynomial.C (j.1 : R) * MvPolynomial.X (⟨i, j⟩ : σ)) = x i
+          MvPolynomial.C (j.val : R) * MvPolynomial.X (⟨i, j⟩ : σ)) = x i
     rw [map_sum]
     simp only [map_mul, MvPolynomial.aeval_C, MvPolynomial.aeval_X]
     change (∑ j : ↑(c i).support,
-      algebraMap R A (j.1 : R) * c i j.1) = x i
+      algebraMap R A (j.val : R) * c i j.val) = x i
     rw [Finset.sum_coe_sort ((c i).support)
       (fun r : I => algebraMap R A r * c i r)]
     simpa only [Finsupp.sum, smul_eq_mul, mul_comm] using hc i

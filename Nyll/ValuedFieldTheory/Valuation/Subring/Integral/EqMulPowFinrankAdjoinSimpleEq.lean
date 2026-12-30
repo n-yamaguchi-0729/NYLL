@@ -1,258 +1,84 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_ValuationSubring_exists_eq_mul_pow_finrank_and_adjoin_simple_eq_of_forall_valuationSubring_eq.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.DVRValuationSubringEqSubMemNonunits
 public import Nyll.ValuedFieldTheory.Valuation.Subring.UniqueValuationSubring
+import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import Mathlib.RingTheory.Localization.AsSubring
+import Mathlib.RingTheory.Nakayama
+import Mathlib.RingTheory.Valuation.LocalSubring
+import Nyll.ValuedFieldTheory.Valuation.Subring.Discrete.CenterOverDVR
+import StacksFrontier.RingTheory.DiscreteValuationRing.EppCohenReduction
+import StacksFrontier.RingTheory.DiscreteValuationRing.RamificationIndex
+import StacksFrontier.RingTheory.DiscreteValuationRing.WeakSolution.TotallyRamified
 
-/-!
-# Valuation Subring exists eq mul pow finrank and adjoin simple eq of forall valuation
-Subring eq
--/
+/-! # Valuation rings of totally ramified finite extensions -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Valuations.Proofs.ValuationPowerGenerator
-
-noncomputable section
-
-open IsLocalRing IsDedekindDomain
-open scoped IntermediateField Polynomial
-
-namespace TubeMaxConst
-
-section ValSub
-
-theorem mem_nonunits_iff_inv_not_mem {K : Type*} [Field K] (O : ValuationSubring K) {s : K} (hs0 :
-  s ≠ 0) :
-    s ∈ O.nonunits ↔ s⁻¹ ∉ O := by
-  have h := O.inv_mem_nonunits_iff (x := s⁻¹)
-  rw [inv_inv] at h
-  rw [h]
-  constructor
-  · rintro (h0 | h0)
-    · exact absurd (inv_eq_zero.mp h0) hs0
-    · exact h0
-  · exact fun h0 => Or.inr h0
-
-theorem zero_mem_nonunits {K : Type*} [Field K] (O : ValuationSubring K) : (0 : K) ∈ O.nonunits :=
-  by
-  rw [ValuationSubring.mem_nonunits_iff, map_zero]; exact zero_lt_one
-
-theorem mem_nonunits_comap_iff {K : Type*} [Field K] {E : Type*} [Field E] (X : ValuationSubring K)
-  (φ : E →+* K) (e : E) :
-    e ∈ (X.comap φ).nonunits ↔ φ e ∈ X.nonunits := by
-  by_cases he0 : e = 0
-  · subst he0
-    rw [map_zero]
-    exact ⟨fun _ => zero_mem_nonunits X, fun _ => zero_mem_nonunits _⟩
-  · rw [mem_nonunits_iff_inv_not_mem _ he0, ValuationSubring.mem_comap, map_inv₀,
-      mem_nonunits_iff_inv_not_mem X ((map_ne_zero φ).mpr he0)]
-
-theorem mem_of_isIntegral {K : Type*} [Field K] (V : ValuationSubring K) {x : K} (h : IsIntegral V
-  x) : x ∈ V := by
-  obtain ⟨y, hy⟩ := (IsIntegrallyClosedIn.isIntegral_iff (R := V) (A := K)).mp h
-  rw [← hy]; exact y.2
-
-end ValSub
-
-section Constants
-
-theorem irreducible_of_residue {L : Type*} [Field L] (A : ValuationSubring L) (C : Subring L) (hC :
-  ∀ c : L, c ∈ C → c ∈ A)
-    [IsDiscreteValuationRing ↥C] (ϖ : ↥C)
-    (hϖ : ∀ d : ↥C, IsLocalRing.residue A ⟨(d : L), hC d d.2⟩ = 0 ↔ ∃ d' : ↥C, d = ϖ * d')
-    (hϖ0 : ϖ ≠ 0) : Irreducible ϖ := by
-  have hres1 : IsLocalRing.residue A ⟨((1 : ↥C) : L), hC _ (1 : ↥C).2⟩ ≠ 0 := by
-    have : (⟨((1 : ↥C) : L), hC _ (1 : ↥C).2⟩ : A) = 1 := rfl
-    rw [this, map_one]; exact one_ne_zero
-  have hϖu : ¬ IsUnit ϖ := by
-    intro hu
-    apply hres1
-    rw [hϖ]
-    obtain ⟨w, hw⟩ := hu.exists_right_inv
-    exact ⟨w, hw.symm⟩
-  obtain ⟨p, hp⟩ := IsDiscreteValuationRing.exists_irreducible ↥C
-  obtain ⟨k, w, hkw⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hϖ0 hp
-  have hresϖ : IsLocalRing.residue A ⟨((ϖ : ↥C) : L), hC _ ϖ.2⟩ = 0 := (hϖ ϖ).mpr ⟨1, (mul_one
-    _).symm⟩
-  have hresp : IsLocalRing.residue A ⟨((p : ↥C) : L), hC _ p.2⟩ = 0 := by
-    by_contra hne
-    have hpu : IsUnit (⟨((p : ↥C) : L), hC _ p.2⟩ : A) := (IsLocalRing.residue_ne_zero_iff_isUnit
-      _).mp hne
-    have hwu : IsUnit (⟨(((w : ↥C) : ↥C) : L), hC _ (w : ↥C).2⟩ : A) := by
-      obtain ⟨wi, hwi⟩ := (Units.isUnit w).exists_right_inv
-      refine IsUnit.of_mul_eq_one (⟨((wi : ↥C) : L), hC _ wi.2⟩ : A) ?_
-      apply Subtype.ext
-      change ((w : ↥C) : L) * (wi : L) = 1
-      rw [← Subring.coe_mul, hwi]; rfl
-    have hϖA : (⟨((ϖ : ↥C) : L), hC _ ϖ.2⟩ : A) =
-        ⟨(((w : ↥C) : ↥C) : L), hC _ (w : ↥C).2⟩ * ⟨((p : ↥C) : L), hC _ p.2⟩ ^ k := by
-      apply Subtype.ext
-      change ((ϖ : ↥C) : L) = ((w : ↥C) : L) * ((p : ↥C) : L) ^ k
-      rw [hkw, Subring.coe_mul, Subring.coe_pow]
-    have : IsUnit (⟨((ϖ : ↥C) : L), hC _ ϖ.2⟩ : A) := by rw [hϖA]; exact hwu.mul (hpu.pow k)
-    exact ((IsLocalRing.residue_ne_zero_iff_isUnit _).mpr this) hresϖ
-  obtain ⟨d', hd'⟩ := (hϖ p).mp hresp
-  rcases hp.isUnit_or_isUnit hd' with hu | hu
-  · exact absurd hu hϖu
-  · have hassoc : Associated p ϖ := ⟨(hu.unit)⁻¹, by
-      rw [hd', mul_assoc, IsUnit.mul_val_inv, mul_one]⟩
-    exact hassoc.irreducible hp
-
-theorem mem_of_isIntegral_constants {L : Type*} [Field L] (A : ValuationSubring L) (C : Subring L)
-  (hC : ∀ c : L, c ∈ C → c ∈ A)
-    {z : L} (hz : IsIntegral ↥C z) : z ∈ A := by
-  apply mem_of_isIntegral A
-  obtain ⟨p, hp, hpz⟩ := hz
-  set jCA : ↥C →+* ↥A := (C.subtype).codRestrict A (fun c => hC c c.2) with hjCA
-  refine ⟨p.map jCA, hp.map _, ?_⟩
-  rw [Polynomial.eval₂_map]
-  have : (algebraMap (↥A) L).comp jCA = algebraMap (↥C) L := RingHom.ext (fun _ => rfl)
-  rw [this]
-  exact hpz
-
-end Constants
-
-end TubeMaxConst
-end
-end AlgebraicCurves.Valuations.Proofs.ValuationPowerGenerator
-
 namespace ValuationSubring
-noncomputable section
 
-open _root_.AlgebraicCurves.Valuations.Proofs.ValuationPowerGenerator
-open _root_.IsLocalRing _root_.IsDedekindDomain
-open scoped _root_.IntermediateField _root_.Polynomial
+open scoped IntermediateField Polynomial
+open IsLocalRing
 
+private theorem exists_valuationSubring_center
+    {S : Type*} [CommRing S] [IsDomain S] (E L : Type*) [Field E] [Field L]
+    [Algebra S E] [IsFractionRing S E] [Algebra E L]
+    (m : Ideal S) [m.IsPrime] :
+    ∃ V : ValuationSubring L,
+      (∀ s : S, algebraMap E L (algebraMap S E s) ∈ V) ∧
+      ∀ s : S, algebraMap E L (algebraMap S E s) ∈ V.nonunits ↔ s ∈ m := by
+  let T := Localization.subalgebra.ofField E m.primeCompl m.primeCompl_le_nonZeroDivisors
+  have : IsLocalization.AtPrime T m :=
+    Localization.subalgebra.isLocalization_ofField E m.primeCompl m.primeCompl_le_nonZeroDivisors
+  have : IsLocalRing T := IsLocalization.AtPrime.isLocalRing T m
+  let θ : T →+* L := (algebraMap E L).comp T.val.toRingHom
+  obtain ⟨V, hV, hlocal⟩ := IsLocalRing.exists_factor_valuationRing θ
+  let β : T →+* V := θ.codRestrict V hV
+  have : IsLocalHom β := hlocal
+  refine ⟨V, fun s ↦ (β (algebraMap S T s)).property, fun s ↦ ?_⟩
+  change (β (algebraMap S T s) : L) ∈ V.nonunits ↔ s ∈ m
+  rw [ValuationSubring.coe_mem_nonunits_iff, ← Ideal.mem_comap,
+    IsLocalRing.maximalIdeal_comap, IsLocalization.AtPrime.to_map_mem_maximal_iff T m]
 
-private theorem adjoin_simple_eq_of_uniformizer_power
-    {L : Type*} [Field L]
-    (C : Subring L) [IsDiscreteValuationRing ↥C]
-    (K₀ : Type*) [Field K₀] [CharZero K₀] [Algebra ↥C K₀] [IsFractionRing ↥C K₀]
-    [Algebra K₀ L] [IsScalarTower ↥C K₀ L]
-    (K₁ : IntermediateField K₀ L) [FiniteDimensional K₀ ↥K₁]
-    (ϖ : ↥C) (hirr : Irreducible ϖ) (hϖ0 : (ϖ : L) ≠ 0)
-    (ϖ₁ vL wL : L) (hϖ₁K : ϖ₁ ∈ K₁) (hϖ₁i : IsIntegral ↥C ϖ₁)
-    (hvi : IsIntegral ↥C vL) (hwi : IsIntegral ↥C wL) (hvw : vL * wL = 1)
-    (hϖL : (ϖ : L) = vL * ϖ₁ ^ Module.finrank K₀ ↥K₁) :
-    K₀⟮ϖ₁⟯ = K₁ := by
-  let n := Module.finrank K₀ ↥K₁
-  have hn0 : 0 < n := Module.finrank_pos
-  have hle : K₀⟮ϖ₁⟯ ≤ K₁ := IntermediateField.adjoin_simple_le_iff.mpr hϖ₁K
-  have hϖ₁K₀ : IsIntegral K₀ ϖ₁ := hϖ₁i.tower_top
-  have : FiniteDimensional K₀ ↥K₀⟮ϖ₁⟯ := IntermediateField.adjoin.finiteDimensional hϖ₁K₀
-  have hfin : Module.finrank K₀ ↥K₀⟮ϖ₁⟯ ≤ n := IntermediateField.finrank_le_of_le_right hle
-  have hϖK : ((ϖ : ↥C) : L) ∈ K₀⟮ϖ₁⟯ := by
-    have : ((ϖ : ↥C) : L) = algebraMap K₀ L (algebraMap (↥C) K₀ ϖ) :=
-      IsScalarTower.algebraMap_apply _ _ _ ϖ
-    rw [this]
-    exact IntermediateField.algebraMap_mem _ _
-  have hwϖ : wL * ((ϖ : ↥C) : L) = ϖ₁ ^ n := by
-    calc wL * ((ϖ : ↥C) : L) = wL * (vL * ϖ₁ ^ n) := by rw [← hϖL]
-      _ = vL * wL * ϖ₁ ^ n := by ring
-      _ = ϖ₁ ^ n := by rw [hvw, one_mul]
-  have hwL : wL = ϖ₁ ^ n * (((ϖ : ↥C) : L))⁻¹ := (eq_mul_inv_iff_mul_eq₀ hϖ0).mpr hwϖ
-  have hwK : wL ∈ K₀⟮ϖ₁⟯ := by
-    rw [hwL]
-    exact (K₀⟮ϖ₁⟯).mul_mem
-      (pow_mem (IntermediateField.mem_adjoin_simple_self K₀ ϖ₁) n) (inv_mem hϖK)
-  have hvL : vL = wL⁻¹ := eq_inv_of_mul_eq_one_left hvw
-  have hvK : vL ∈ K₀⟮ϖ₁⟯ := by rw [hvL]; exact inv_mem hwK
-  have : IsScalarTower (↥C) (↥K₀⟮ϖ₁⟯) L := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
-  set! ϖE : ↥K₀⟮ϖ₁⟯ := ⟨ϖ₁, IntermediateField.mem_adjoin_simple_self K₀ ϖ₁⟩ with hϖE
-  set! uE : ↥K₀⟮ϖ₁⟯ := ⟨wL, hwK⟩ with huE
-  set! vE : ↥K₀⟮ϖ₁⟯ := ⟨vL, hvK⟩ with hvE
-  have hinjE : Function.Injective (IsScalarTower.toAlgHom (↥C) (↥K₀⟮ϖ₁⟯) L) := fun a b h =>
-    Subtype.ext h
-  have huint : IsIntegral (↥C) uE :=
-    (isIntegral_algHom_iff (IsScalarTower.toAlgHom (↥C) (↥K₀⟮ϖ₁⟯) L) hinjE (x := uE)).mp hwi
-  have hvint : IsIntegral (↥C) vE :=
-    (isIntegral_algHom_iff (IsScalarTower.toAlgHom (↥C) (↥K₀⟮ϖ₁⟯) L) hinjE (x := vE)).mp hvi
-  have huvE : uE * vE = 1 := Subtype.ext (by change wL * vL = 1; rw [mul_comm]; exact hvw)
-  have hϖEeq : ϖE ^ n = algebraMap (↥C) (↥K₀⟮ϖ₁⟯) ϖ * uE := by
-    apply Subtype.ext
-    change ϖ₁ ^ n = ((ϖ : ↥C) : L) * wL
-    rw [mul_comm, hwϖ]
-  obtain ⟨hdeg, -⟩ := existsUnique_valuationSubring_of_pow_eq_mul (↥C) K₀ (↥K₀⟮ϖ₁⟯) n hn0 hfin ϖ
-    hirr uE vE huvE
-    huint hvint ϖE hϖEeq
-  exact IntermediateField.eq_of_le_of_finrank_eq hle hdeg
+private theorem adjoin_eq_top_of_surjective_residue
+    {R S : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
+    [CommRing S] [IsDomain S] [IsDiscreteValuationRing S] [Algebra R S] [FaithfulSMul R S]
+    [IsLocalHom (algebraMap R S)] [Module.Finite R S]
+    (hres : Function.Surjective (IsLocalRing.ResidueField.map (algebraMap R S)))
+    {π : S} (hπ : Irreducible π) : Algebra.adjoin R ({π} : Set S) = ⊤ := by
+  let e := Stacks.DiscreteValuationRing.Ramification.ramificationIdx R S
+  let B := Algebra.adjoin R ({π} : Set S)
+  have hmap :=
+    Stacks.DiscreteValuationRing.Ramification.map_maximalIdeal_eq_maximalIdeal_pow_ramificationIdx
+      R S
+  have hspan : Submodule.span R ((fun k : ℕ ↦ π ^ k) '' Set.Iio e) ≤ B.toSubmodule :=
+    Submodule.span_le.mpr fun x hx ↦ by
+      obtain ⟨k, _, hk⟩ := hx
+      rw [← hk]
+      exact B.pow_mem (Algebra.subset_adjoin (Set.mem_singleton π)) k
+  have htop : (⊤ : Submodule R S) ≤ B.toSubmodule := by
+    apply Submodule.le_of_le_smul_of_le_jacobson Module.Finite.fg_top
+    · rw [IsLocalRing.ringJacobson_eq_maximalIdeal]
+    · rw [Ideal.smul_top_eq_map, hmap]
+      exact (IsDiscreteValuationRing.top_le_span_pow_sup_pow_maximalIdeal hres hπ e).trans
+        (sup_le_sup_right hspan _)
+  exact top_le_iff.mp fun s hs ↦ htop hs
 
-private theorem prime_eq_of_unique_valuationSubring
-    {L : Type*} [Field L] (A : ValuationSubring L)
-    (C : Subring L) (ϖ : ↥C)
-    (huniq : ∀ V : ValuationSubring L,
-      (∀ c : L, c ∈ C → c ∈ V) → (ϖ : L) ∈ V.nonunits → V = A)
-    (K₀ : Type*) [Field K₀] [Algebra ↥C K₀] [Algebra K₀ L] [IsScalarTower ↥C K₀ L]
-    (K₁ : IntermediateField K₀ L) (S : Subalgebra ↥C ↥K₁)
-    (φSA : ↥S →+* ↥A)
-    (hφSA_apply : ∀ s, ((φSA s : ↥A) : L) = ((s : ↥K₁) : L))
-    (hCK₁L : ∀ c : ↥C, ((algebraMap ↥C ↥K₁ c : ↥K₁) : L) = (c : L))
-    (h1E : ∀ s : ↥S, algebraMap ↥S ↥K₁ s = (s : ↥K₁))
-    (h01 : ∀ c : ↥C, ((algebraMap ↥C ↥S c : ↥S) : ↥K₁) = algebraMap ↥C ↥K₁ c)
-    {Q : Ideal ↥S} (hQ : Q.IsPrime) (hϖQ : algebraMap ↥C ↥S ϖ ∈ Q) :
-    Q = (maximalIdeal ↥A).comap φSA := by
-  have := hQ
-  have hunits : ∀ s : Q.primeCompl, IsUnit (algebraMap (↥S) (↥K₁) s) := by
-    intro s
-    apply IsUnit.mk0
-    intro h0
-    apply s.2
-    have : (s : ↥S) = 0 := by
-      apply Subtype.ext
-      rw [h1E] at h0
-      exact h0
-    rw [this]; exact Q.zero_mem
-  set! ψ : Localization.AtPrime Q →+* ↥K₁ := IsLocalization.lift (M := Q.primeCompl) hunits with
-    hψ
-  have hψ_alg : ∀ z : ↥S, ψ (algebraMap (↥S) (Localization.AtPrime Q) z) = (z : ↥K₁) :=
-    fun z => IsLocalization.lift_eq hunits z
-  set! φ : Localization.AtPrime Q →+* L := (algebraMap (↥K₁) L).comp ψ with hφ
-  have hφ_alg : ∀ z : ↥S, φ (algebraMap (↥S) (Localization.AtPrime Q) z) = ((z : ↥K₁) : L) := by
-    intro z; change algebraMap (↥K₁) L (ψ _) = _; rw [hψ_alg]; rfl
-  obtain ⟨V, hVmem, hVloc⟩ := IsLocalRing.exists_factor_valuationRing (R := Localization.AtPrime
-    Q) (K := L) φ
-  have hdom : ∀ z : ↥S, z ∈ Q ↔ ((z : ↥K₁) : L) ∈ V.nonunits := by
-    intro z
-    have hm := IsLocalization.AtPrime.to_map_mem_maximal_iff (Localization.AtPrime Q) Q z
-    rw [← IsLocalRing.maximalIdeal_comap (S := ↥V) (φ.codRestrict V.toSubring hVmem),
-      Ideal.mem_comap, ← ValuationSubring.coe_mem_nonunits_iff] at hm
-    change φ (algebraMap (↥S) (Localization.AtPrime Q) z) ∈ V.nonunits ↔ z ∈ Q at hm
-    rw [hφ_alg] at hm
-    exact hm.symm
-  have hCV : ∀ c : L, c ∈ C → c ∈ V := by
-    intro c hc
-    have := hVmem (algebraMap (↥S) (Localization.AtPrime Q) (algebraMap (↥C) _ ⟨c, hc⟩))
-    rw [hφ_alg, h01, hCK₁L] at this
-    exact this
-  have hϖV : ((ϖ : ↥C) : L) ∈ V.nonunits := by
-    have := (hdom _).mp hϖQ
-    rwa [h01, hCK₁L] at this
-  have hVA : V = A := huniq V hCV hϖV
-  ext s
-  rw [hdom, hVA, Ideal.mem_comap, ← ValuationSubring.coe_mem_nonunits_iff, hφSA_apply]
-
-open TubeMaxConst in
+/-- A unique dominating valuation with unchanged residue field gives a totally
+ramified extension generated by a uniformizer. -/
 theorem exists_eq_mul_pow_finrank_and_adjoin_simple_eq_of_forall_valuationSubring_eq
     {L : Type*} [Field L] [CharZero L] (A : ValuationSubring L)
     (C : Subring L) (hC : ∀ c : L, c ∈ C → c ∈ A) [IsDiscreteValuationRing ↥C]
     (ϖ : ↥C)
-    (hϖ : ∀ d : ↥C, IsLocalRing.residue A ⟨(d : L), hC d d.2⟩ = 0 ↔ ∃ d' : ↥C, d = ϖ * d')
+    (hϖ : ∀ d : ↥C, IsLocalRing.residue A ⟨(d : L), hC d d.property⟩ = 0 ↔ ∃ d' : ↥C, d = ϖ * d')
     (hϖ0 : ((ϖ : ↥C) : L) ≠ 0)
-    (hκ : ∀ a : ↥A, ∃ c : ↥C, a - ⟨(c : L), hC c c.2⟩ ∈ maximalIdeal ↥A)
+    (hκ : ∀ a : ↥A, ∃ c : ↥C, a - ⟨(c : L), hC c c.property⟩ ∈ maximalIdeal ↥A)
     (huniq : ∀ V : ValuationSubring L, (∀ c : L, c ∈ C → c ∈ V) → ((ϖ : ↥C) : L) ∈ V.nonunits → V =
       A)
     (K₀ : Type*) [Field K₀] [Algebra ↥C K₀] [IsFractionRing ↥C K₀] [Algebra K₀ L] [IsScalarTower ↥C
@@ -262,185 +88,128 @@ theorem exists_eq_mul_pow_finrank_and_adjoin_simple_eq_of_forall_valuationSubrin
       IsIntegral ↥C ϖ₁ ∧ IsIntegral ↥C v ∧ IsIntegral ↥C w ∧ v * w = 1 ∧
       ((ϖ : ↥C) : L) = v * ϖ₁ ^ Module.finrank K₀ ↥K₁ ∧
       K₀⟮ϖ₁⟯ = K₁ := by
+  let R := ↥C
+  let E := ↥K₁
+  let S := integralClosure R E
+  let p : Ideal R := IsLocalRing.maximalIdeal R
   have : CharZero K₀ := (algebraMap K₀ L).charZero
-  have : IsScalarTower (↥C) (↥K₁) L := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
-  have hCK₁L : ∀ c : ↥C, ((algebraMap (↥C) (↥K₁) c : ↥K₁) : L) = (c : L) := fun _ => rfl
-  have hinjCK₁ : Function.Injective (algebraMap (↥C) (↥K₁)) := by
-    intro a b h
-    have := congrArg (fun z : ↥K₁ => (z : L)) h
-    simp only [hCK₁L] at this
-    exact Subtype.ext this
-  have : Module.IsTorsionFree (↥C) (↥K₁) := (Module.isTorsionFree_iff_algebraMap_injective).mpr
-    hinjCK₁
-  have : Module.IsTorsionFree (↥C) (↥(integralClosure (↥C) (↥K₁))) := inferInstance
-  have : IsDedekindDomain (↥(integralClosure (↥C) (↥K₁))) := integralClosure.isDedekindDomain (↥C)
-    K₀ (↥K₁)
-  have : Module.Finite (↥C) (↥(integralClosure (↥C) (↥K₁))) :=
-    IsIntegralClosure.finite (↥C) K₀ (↥K₁) (↥(integralClosure (↥C) (↥K₁)))
-  have : IsFractionRing (↥(integralClosure (↥C) (↥K₁))) (↥K₁) :=
-    integralClosure.isFractionRing_of_finite_extension K₀ (↥K₁)
-  have h1E : ∀ s : ↥(integralClosure (↥C) (↥K₁)), algebraMap _ (↥K₁) s = (s : ↥K₁) := fun _ => rfl
-  have h01 : ∀ c : ↥C, ((algebraMap (↥C) (↥(integralClosure (↥C) (↥K₁))) c : ↥(integralClosure (↥C)
-    (↥K₁))) : ↥K₁)
-      = algebraMap (↥C) (↥K₁) c := fun _ => rfl
-  have hinj0S : Function.Injective (algebraMap (↥C) (↥(integralClosure (↥C) (↥K₁)))) := by
-    intro a b h
-    have := congrArg (fun z : ↥(integralClosure (↥C) (↥K₁)) => (z : ↥K₁)) h
-    simp only [h01] at this
-    exact hinjCK₁ this
-  have : FaithfulSMul (↥C) (↥(integralClosure (↥C) (↥K₁))) :=
-    (faithfulSMul_iff_algebraMap_injective _ _).mpr hinj0S
-  have hϖC0 : ϖ ≠ 0 := fun h => hϖ0 (by rw [h]; rfl)
-  have hirr : Irreducible ϖ := irreducible_of_residue A C hC ϖ hϖ hϖC0
-  have hmC : maximalIdeal (↥C) = Ideal.span {ϖ} :=
-    (IsDiscreteValuationRing.irreducible_iff_uniformizer ϖ).mp hirr
-  have hmC0 : maximalIdeal (↥C) ≠ ⊥ := IsDiscreteValuationRing.not_a_field ↥C
-  have hmCA : ∀ c : ↥C, c ∈ maximalIdeal (↥C) ↔ (⟨(c : L), hC c c.2⟩ : ↥A) ∈ maximalIdeal ↥A := by
-    intro c
-    rw [hmC, Ideal.mem_span_singleton', ← IsLocalRing.residue_eq_zero_iff, hϖ]
-    constructor
-    · rintro ⟨d, hd⟩; exact ⟨d, by rw [← hd, mul_comm]⟩
-    · rintro ⟨d, hd⟩; exact ⟨d, by rw [hd, mul_comm]⟩
-  have hSint : ∀ s : ↥(integralClosure (↥C) (↥K₁)), IsIntegral (↥C) (((s : ↥K₁) : L)) := by
-    intro s
-    obtain ⟨p, hp, hps⟩ := (mem_integralClosure_iff (↥C) (↥K₁)).mp s.2
-    refine ⟨p, hp, ?_⟩
-    have := congrArg (algebraMap (↥K₁) L) hps
-    rw [Polynomial.hom_eval₂, map_zero] at this
-    exact this
-  -- Keep the concrete integral-closure predicate opaque during the local ideal argument.
-  generalize hS : integralClosure (↥C) (↥K₁) = S at *
-  have hSA : ∀ s : ↥S, ((s : ↥K₁) : L) ∈ A := fun s =>
-    mem_of_isIntegral_constants A C hC (hSint s)
-  set! φSA : ↥S →+* ↥A :=
-    ((algebraMap (↥K₁) L).comp (algebraMap (↥S) (↥K₁))).codRestrict A hSA with hφSA
-  have hφSA_apply : ∀ s, ((φSA s : ↥A) : L) = ((s : ↥K₁) : L) := fun _ => rfl
-  set! QA : Ideal ↥S := (maximalIdeal ↥A).comap φSA with hQAdef
-  have hQA : ∀ s, s ∈ QA ↔ ((s : ↥K₁) : L) ∈ A.nonunits := by
-    intro s
-    rw [hQAdef, Ideal.mem_comap, ← ValuationSubring.coe_mem_nonunits_iff]
-    rfl
-  have hQAp : QA.IsPrime := Ideal.comap_isPrime _ _
-  have hclaim : ∀ Q : Ideal ↥S, Q.IsPrime →
-      algebraMap (↥C) _ ϖ ∈ Q → Q = QA := by
-    intro Q hQ hϖQ
-    rw [hQAdef]
-    exact prime_eq_of_unique_valuationSubring A C ϖ huniq K₀ K₁ S φSA
-      hφSA_apply hCK₁L h1E h01 hQ hϖQ
-  have hϖQA : algebraMap (↥C) _ ϖ ∈ QA := by
-    rw [hQA, h01, hCK₁L]
-    exact ValuationSubring.coe_mem_nonunits_iff.mpr ((hmCA ϖ).mp (hmC ▸
-      Ideal.mem_span_singleton_self ϖ))
-  have hQA0 : QA ≠ ⊥ := by
-    intro h
-    rw [h, Ideal.mem_bot] at hϖQA
-    exact hϖC0 (hinj0S (by rw [hϖQA, map_zero]))
-  have hQAover : QA.LiesOver (maximalIdeal ↥C) := by
-    refine ⟨?_⟩
+  have : IsScalarTower R E L := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have : Module.Finite R S := IsIntegralClosure.finite R K₀ E S
+  have : IsFractionRing S E := IsIntegralClosure.isFractionRing_of_finite_extension R K₀ E S
+  have hRS : Function.Injective (algebraMap R S) :=
+    ValuationSubring.DVR.algebraMap_integralClosure_injective K₀
+  have : FaithfulSMul R S := (faithfulSMul_iff_algebraMap_injective R S).2 hRS
+  let g : S →ₐ[R] L := (IsScalarTower.toAlgHom R E L).comp (IsScalarTower.toAlgHom R S E)
+  let j : R →+* A := C.subtype.codRestrict A fun c ↦ hC c c.property
+  let : Algebra R A := j.toAlgebra
+  have : IsScalarTower R A L := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have hker : (IsLocalRing.maximalIdeal A).comap j = Ideal.span {ϖ} := by
     ext c
-    rw [Ideal.under_def, Ideal.mem_comap, hQA, h01, hCK₁L, hmCA c]
-    exact ValuationSubring.coe_mem_nonunits_iff.symm
-  have hQAmax : QA.IsMaximal := hQAp.isMaximal hQA0
-  have hSloc : IsLocalRing ↥S := by
-    refine IsLocalRing.of_unique_max_ideal ⟨QA, hQAmax, fun M hM => ?_⟩
-    refine hclaim M hM.isPrime ?_
-    have := hM
-    have hMu : (M.under ↥C) = maximalIdeal ↥C :=
-      IsLocalRing.eq_maximalIdeal (Ideal.IsMaximal.under (↥C) M)
-    have : ϖ ∈ M.under ↥C := by rw [hMu, hmC]; exact Ideal.mem_span_singleton_self ϖ
-    rwa [Ideal.under_def, Ideal.mem_comap] at this
-  have hQAm : QA = maximalIdeal _ := IsLocalRing.eq_maximalIdeal hQAmax
-  have hunitS : ∀ s : ↥S, s ∉ QA → IsUnit s := by
-    intro s hs
-    by_contra hu
-    exact hs (hQAm ▸ (mem_maximalIdeal _).mpr hu)
-  have hf : QA.inertiaDeg ↥C = 1 := by
-    let : QA.IsMaximal := hQAmax
-    rw [Ideal.inertiaDeg_eq_of_isMaximal (maximalIdeal ↥C) QA]
-    have hsurj : Function.Surjective (algebraMap (↥C ⧸ maximalIdeal ↥C) (↥S ⧸ QA)) := by
-      intro q
-      obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective q
-      obtain ⟨c, hc⟩ := hκ (φSA s)
-      refine ⟨Ideal.Quotient.mk _ c, ?_⟩
-      change Ideal.Quotient.mk QA (algebraMap (↥C) _ c) = Ideal.Quotient.mk QA s
-      rw [Ideal.Quotient.eq, hQAdef, Ideal.mem_comap, map_sub]
-      have : φSA (algebraMap (↥C) _ c) = ⟨(c : L), hC c c.2⟩ := Subtype.ext
-        (by rw [hφSA_apply, h01, hCK₁L])
-      rw [this, ← neg_sub]
-      exact neg_mem_iff.mpr hc
-    have hinj : Function.Injective (algebraMap (↥C ⧸ maximalIdeal ↥C) (↥S ⧸ QA)) := by
-      let : Field (↥C ⧸ maximalIdeal ↥C) := Ideal.Quotient.field (maximalIdeal ↥C)
-      exact RingHom.injective _
-    have e := LinearEquiv.ofBijective (Algebra.linearMap (↥C ⧸ maximalIdeal ↥C) (↥S ⧸ QA))
-      ⟨hinj, hsurj⟩
-    rw [← e.finrank_eq, Module.finrank_self]
-  set n := Module.finrank K₀ ↥K₁ with hn
-  have hover : (maximalIdeal ↥C).primesOver ↥S = {QA} := by
-    rw [hQAm]; exact IsLocalRing.primesOver_eq _ hmC0
-  have he : (maximalIdeal ↥C).ramificationIdx' QA = n := by
-    let : Unique ((maximalIdeal ↥C).primesOver ↥S) :=
-      { default := ⟨QA, hQAp, hQAover⟩
-        uniq := fun P => Subtype.ext (Set.mem_singleton_iff.mp (hover ▸ P.2)) }
-    have hsum := Ideal.sum_ramification_inertia_eq_finrank (maximalIdeal ↥C)
-      ↥S
-    rw [Fintype.sum_unique] at hsum
-    change QA.ramificationIdx ↥C * QA.inertiaDeg ↥C = _ at hsum
-    rw [hf, mul_one] at hsum
-    calc
-      (maximalIdeal ↥C).ramificationIdx' QA = QA.ramificationIdx ↥C :=
-        Ideal.ramificationIdx'_eq_ramificationIdx (maximalIdeal ↥C) QA hmC0
-      _ = Module.finrank (↥C) ↥S := hsum
-      _ = Module.finrank K₀ ↥K₁ :=
-        (IsFractionRing.finrank_eq (↥C) K₀
-          ↥S (↥K₁)).symm
-  subst S
-  obtain ⟨W, hW⟩ : ∃ W : ValuationSubring ↥K₁, W = HeightOneSpectrum.valuationSubringAtPrime (↥K₁)
-      (⟨QA, hQAp, hQA0⟩ : HeightOneSpectrum ↥(integralClosure (↥C) (↥K₁))) := ⟨_, rfl⟩
-  obtain ⟨huniqW, hOW, hOWiff, -, π₁, v, -, hϖeq⟩ :=
-    IsDiscreteValuationRing.valuationSubring_eq_and_exists_sub_nonunit_of_unique_prime
-      (O := ↥C) (↥K₁) ϖ hirr n QA hQA0 hover he hf W hW
-  have hWS : ∀ w : ↥K₁, w ∈ W → ∃ s : ↥(integralClosure (↥C) (↥K₁)), (s : ↥K₁) = w := by
-    intro w hw
-    rw [hW] at hw
-    have hw' : w ∈ (HeightOneSpectrum.valuationSubringAtPrime (↥K₁)
-      (⟨QA, hQAp, hQA0⟩ : HeightOneSpectrum ↥(integralClosure (↥C) (↥K₁)))).toSubring := hw
-    rw [HeightOneSpectrum.valuationSubringAtPrime_toSubring] at hw'
-    obtain ⟨a, s, hs, rfl⟩ := hw'
-    have hsQ : s ∉ QA := hs
-    obtain ⟨su, hsu⟩ := hunitS s hsQ
-    refine ⟨a * ((su⁻¹ : (↥(integralClosure (↥C) (↥K₁)))ˣ) : ↥(integralClosure (↥C) (↥K₁))), ?_⟩
-    rw [Subalgebra.coe_mul, h1E, h1E]
-    congr 1
-    symm
-    refine inv_eq_of_mul_eq_one_right ?_
-    rw [← hsu, ← Subalgebra.coe_mul, Units.mul_inv]
+    rw [Ideal.mem_comap, ← IsLocalRing.residue_eq_zero_iff]
+    change IsLocalRing.residue A ⟨(c : L), hC c c.property⟩ = 0 ↔ _
+    rw [hϖ, Ideal.mem_span_singleton]
     rfl
-  obtain ⟨sπ, hsπ⟩ := hWS _ π₁.2
-  obtain ⟨sv, hsv⟩ := hWS _ (v : ↥W).2
-  obtain ⟨sw, hsw⟩ := hWS _ ((v⁻¹ : (↥W)ˣ) : ↥W).2
-  set! ϖ₁ : L := (((π₁ : ↥W) : ↥K₁) : L) with hϖ₁def
-  set! vL : L := (((v : ↥W) : ↥K₁) : L) with hvLdef
-  set! wL : L := ((((v⁻¹ : (↥W)ˣ) : ↥W) : ↥K₁) : L) with hwLdef
-  have hϖ₁K : ϖ₁ ∈ K₁ := ((π₁ : ↥W) : ↥K₁).2
-  have hvK₁ : vL ∈ K₁ := ((v : ↥W) : ↥K₁).2
-  have hwK₁ : wL ∈ K₁ := (((v⁻¹ : (↥W)ˣ) : ↥W) : ↥K₁).2
-  have hϖ₁i : IsIntegral (↥C) ϖ₁ := by rw [hϖ₁def, ← hsπ]; exact hSint sπ
-  have hvi : IsIntegral (↥C) vL := by rw [hvLdef, ← hsv]; exact hSint sv
-  have hwi : IsIntegral (↥C) wL := by rw [hwLdef, ← hsw]; exact hSint sw
-  have hvw : vL * wL = 1 := by
-    have h1 : ((v : ↥W) : ↥K₁) * (((v⁻¹ : (↥W)ˣ) : ↥W) : ↥K₁) = 1 := by
-      rw [← MulMemClass.coe_mul, Units.mul_inv]; rfl
-    have hmap := congrArg (fun x : ↥K₁ => (x : L)) h1
-    change vL * wL = 1 at hmap
-    exact hmap
-  have hϖL : ((ϖ : ↥C) : L) = vL * ϖ₁ ^ n := by
-    have := congrArg (algebraMap (↥K₁) L) hϖeq
-    rw [map_mul, map_pow] at this
-    exact this
-  refine ⟨ϖ₁, vL, wL, hϖ₁K, hvK₁, hwK₁, hϖ₁i, hvi, hwi, hvw, hϖL, ?_⟩
-  exact adjoin_simple_eq_of_uniformizer_power C K₀ K₁ ϖ hirr hϖ0 ϖ₁ vL wL
-    hϖ₁K hϖ₁i hvi hwi hvw hϖL
+  have hϖR : ϖ ≠ 0 := fun h ↦ hϖ0 (congrArg Subtype.val h)
+  have hprime : (Ideal.span {ϖ}).IsPrime :=
+    hker ▸ Ideal.comap_isPrime (IsLocalRing.maximalIdeal A) j
+  have hspan : p = Ideal.span {ϖ} := (IsLocalRing.eq_maximalIdeal
+    (Ring.DimensionLEOne.maximalOfPrime
+      (fun h ↦ hϖR (Ideal.mem_bot.mp (h ▸ Ideal.mem_span_singleton_self ϖ))) hprime)).symm
+  have hπ := (IsDiscreteValuationRing.irreducible_iff_uniformizer ϖ).2 hspan
+  let f : S →+* A := g.toRingHom.codRestrict A fun s ↦ by
+    obtain ⟨a, ha⟩ := IsIntegrallyClosed.isIntegral_iff.mp ((s.property.map
+      (IsScalarTower.toAlgHom R E L)).tower_top (A := A))
+    exact ha ▸ a.property
+  have hfg (s : S) : (f s : L) = g s := rfl
+  let q : Ideal S := (IsLocalRing.maximalIdeal A).comap f
+  have hqover : q.LiesOver p := ⟨by
+    ext c
+    change c ∈ p ↔ j c ∈ IsLocalRing.maximalIdeal A
+    rw [← Ideal.mem_comap, hker, ← hspan]⟩
+  have hqprime : q.IsPrime := Ideal.comap_isPrime (IsLocalRing.maximalIdeal A) f
+  have hqmax : q.IsMaximal :=
+    hqprime.isMaximal (Ideal.ne_bot_of_liesOver_of_ne_bot
+      (IsDiscreteValuationRing.not_a_field R) q)
+  have onlyMax (m : Ideal S) (hm : m.IsMaximal) (hmover : m.LiesOver p) : m = q := by
+    have : m.IsPrime := hm.isPrime
+    obtain ⟨V, hmem, hcenter⟩ := exists_valuationSubring_center E L m
+    have center (s : S) : g s ∈ V.nonunits ↔ s ∈ m := hcenter s
+    have hb (c : R) : g (algebraMap R S c) = (c : L) := rfl
+    have hbase (c : L) (hc : c ∈ C) : c ∈ V := by
+      have hc' : g (algebraMap R S ⟨c, hc⟩) ∈ V := hmem _
+      rw [hb] at hc'
+      exact hc'
+    have hϖV : (ϖ : L) ∈ V.nonunits := by
+      rw [← hb, center, ← Ideal.mem_comap, ← Ideal.under_def, ← hmover.over, hspan]
+      exact Ideal.mem_span_singleton_self ϖ
+    have hVeq := huniq V hbase hϖV
+    ext s
+    rw [← center, hVeq, ← hfg, ValuationSubring.coe_mem_nonunits_iff, Ideal.mem_comap]
+  have : IsLocalRing S := IsLocalRing.of_unique_max_ideal ⟨q, hqmax, fun m hm ↦ by
+    have : m.IsMaximal := hm
+    exact onlyMax m hm ⟨(IsLocalRing.eq_maximalIdeal (Ideal.IsMaximal.under R m)).symm⟩⟩
+  have hqeq : q = IsLocalRing.maximalIdeal S := IsLocalRing.eq_maximalIdeal hqmax
+  have : IsLocalHom f := ((IsLocalRing.local_hom_tfae f).out 5 1).mp hqeq
+  have : IsLocalHom (algebraMap R S) := Algebra.IsIntegral.isLocalHom R S
+  have hres : Function.Surjective (IsLocalRing.ResidueField.map (algebraMap R S)) := by
+    intro x
+    obtain ⟨s, rfl⟩ := IsLocalRing.residue_surjective x
+    obtain ⟨c, hc⟩ := hκ (f s)
+    refine ⟨IsLocalRing.residue R c, (IsLocalRing.ResidueField.map f).injective ?_⟩
+    simp only [IsLocalRing.ResidueField.map_residue]
+    apply sub_eq_zero.mp
+    rw [← map_sub, IsLocalRing.residue_eq_zero_iff]
+    change j c - f s ∈ IsLocalRing.maximalIdeal A
+    rw [← neg_sub]
+    exact (IsLocalRing.maximalIdeal A).neg_mem hc
+  have hf : q.inertiaDeg R = 1 := by
+    rw [hqeq, Ideal.inertiaDeg_eq_of_isMaximal p (IsLocalRing.maximalIdeal S)]
+    change Module.finrank (IsLocalRing.ResidueField R) (IsLocalRing.ResidueField S) = 1
+    exact Algebra.finrank_eq_one_iff_bijective_algebraMap.mpr
+      ⟨(IsLocalRing.ResidueField.map (algebraMap R S)).injective, hres⟩
+  have htot : IsDiscreteValuationRing.IsTotallyRamifiedWithRespectTo R K₀ E :=
+    ⟨q, hqmax, hqover, onlyMax, hf⟩
+  have : IsDiscreteValuationRing S :=
+    IsDiscreteValuationRing.isDiscreteValuationRing_integralClosure_of_totallyRamified R K₀ E htot
+  let n := Module.finrank K₀ E
+  have hram : Stacks.DiscreteValuationRing.Ramification.ramificationIdx R S = n := by
+    rw [Stacks.DiscreteValuationRing.Ramification.ramificationIdx_def, ← hqeq]
+    exact IsDiscreteValuationRing.ramificationIdx_eq_finrank_of_totallyRamified R K₀ E
+      htot q hqmax hqover
+  obtain ⟨π, hπS⟩ := IsDiscreteValuationRing.exists_irreducible S
+  have hval : IsDiscreteValuationRing.addVal S (algebraMap R S ϖ) =
+      IsDiscreteValuationRing.addVal S (π ^ n) := by
+    rw [Stacks.DiscreteValuationRing.Ramification.addVal_algebraMap_eq_ramificationIdx R S ϖ hπ,
+      hram, hπS.addVal_pow]
+  obtain ⟨v, hv⟩ := (IsDiscreteValuationRing.addVal_eq_iff_associated _ _).1 hval.symm
+  let F := K₀⟮g π⟯
+  have hπK : g π ∈ K₁ := (algebraMap S E π).property
+  let B : Subalgebra R S := (F.toSubalgebra.restrictScalars R).comap g
+  have hπB : π ∈ B := IntermediateField.mem_adjoin_simple_self K₀ (g π)
+  have hgen : (⊤ : Submodule R S) ≤ B.toSubmodule := by
+    intro s _
+    have hB : Algebra.adjoin R ({π} : Set S) ≤ B :=
+      Algebra.adjoin_le (Set.singleton_subset_iff.mpr hπB)
+    have hs : s ∈ (⊤ : Subalgebra R S) := trivial
+    rw [← adjoin_eq_top_of_surjective_residue hres hπS] at hs
+    exact hB hs
+  have hF : F = K₁ := by
+    refine le_antisymm (IntermediateField.adjoin_simple_le_iff.mpr hπK) ?_
+    intro z hz
+    obtain ⟨x, y, -, h⟩ := IsFractionRing.div_surjective S (⟨z, hz⟩ : E)
+    have hdiv : algebraMap E L (algebraMap S E x / algebraMap S E y) = z :=
+      congrArg (algebraMap E L) h
+    have hzEq : g x / g y = z :=
+      (map_div₀ (algebraMap E L) (algebraMap S E x) (algebraMap S E y)).symm.trans hdiv
+    exact hzEq ▸ F.div_mem (hgen (Submodule.mem_top : x ∈ ⊤))
+      (hgen (Submodule.mem_top : y ∈ ⊤))
+  refine ⟨g π, g v, g ↑v⁻¹, hπK, (algebraMap S E v).property,
+    (algebraMap S E ↑v⁻¹).property, ?_, ?_, ?_, ?_, ?_, hF⟩
+  · exact π.property.map (IsScalarTower.toAlgHom R E L)
+  · exact (v : S).property.map (IsScalarTower.toAlgHom R E L)
+  · exact (↑v⁻¹ : S).property.map (IsScalarTower.toAlgHom R E L)
+  · rw [← map_mul, Units.mul_inv, map_one]
+  · rw [mul_comm, ← map_pow, ← map_mul, hv]
+    rfl
 
-end
 end ValuationSubring
-end ProofImplementation

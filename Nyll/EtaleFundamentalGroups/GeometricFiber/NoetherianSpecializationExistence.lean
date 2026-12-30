@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.DVRCompletionSpecialization
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.ConnectedComponents
+public import Nyll.SchemeTheory.FiniteEtale.ClopenFull
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.FamilySpecializationDVR
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.BasePoint
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.FieldSourceBasePointComparison
@@ -85,9 +85,9 @@ theorem exists_noetherianFamilySpecialization_of_connectedFibers
   have : (FiniteEtale.pullback qη).IsEquivalence := hηeq
   have : (FiniteEtale.pullback qs).IsEquivalence := hseq
   have hgenericD : ConnectedSpace ↥(pullback γ g) :=
-    (FiniteEtale.connectedSpace_iff_of_pullback_isEquivalence qη).mpr hgeneric
+    (FiniteEtale.connectedSpace_iff_of_pullback_full qη).mpr hgeneric
   have hspecialD : ConnectedSpace ↥(pullback δ g) :=
-    (FiniteEtale.connectedSpace_iff_of_pullback_isEquivalence qs).mpr hspecial
+    (FiniteEtale.connectedSpace_iff_of_pullback_full qs).mpr hspecial
   obtain ⟨Ωη, hΩη, hΩηc, Ωs, hΩs, hΩsc, xη, xs, τ, sp, hsp⟩ :=
     exists_dvrCompletionSpecialization_of_connectedFibers D f p η o hgenericD hspecialD
   let jη := pullback.snd γ g ≫ pullback.snd p f
@@ -203,8 +203,8 @@ theorem exists_specialization_at_geometric_basepoints
   let τ' : FiniteEtale.fiber (yη ≫ pη) ≅ FiniteEtale.fiber (ys ≫ ps) :=
     tη ≪≫ τ ≪≫ ts
   let sp' : π₁ᵉᵗ(yη) →ₜ* π₁ᵉᵗ(ys) :=
-    (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut as)).comp
-      (sp.comp (ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut aη)))
+    (ContinuousMonoidHom.ofClass (continuousConjAut as)).comp
+      (sp.comp (ContinuousMonoidHom.ofClass (continuousConjAut aη)))
   have hη (a : π₁ᵉᵗ(yη)) :
       tη.conjAut (fundamentalGroupHom pη yη a) =
         fundamentalGroupHom pη xη (aη.conjAut a) :=

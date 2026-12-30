@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -13,11 +13,8 @@ public import Nyll.JacobianVarieties.Picard.Divisors.RelativeDivisorCurveChangeM
 public import Nyll.JacobianVarieties.Picard.Divisors.RelativeDivisorEqPullbackRigidifyIso
 public import Nyll.JacobianVarieties.Picard.Divisors.RelativeDivisorEqPullbackTwistModuleIsoSupportedIn
 public import Nyll.JacobianVarieties.Picard.Divisors.RelativeDivisorIEqFlat
-public import Nyll.JacobianVarieties.Picard.Divisors.RelativeDivisorIEqKerPullbackEqSaturated
 public import Nyll.JacobianVarieties.Picard.Divisors.RelativeDivisorIEqLineBundleIsoTensorPullbackSupportedIn
 public import Nyll.JacobianVarieties.Picard.Divisors.RelativeDivisorIEqZeroSchemeIdealChartModuleFibre
-public import Nyll.JacobianVarieties.Picard.Divisors.RelativeDivisorInvertibleI
-public import Nyll.JacobianVarieties.Picard.Divisors.RelativeDivisorInvertibleIOfPoint
 public import Nyll.JacobianVarieties.Picard.Divisors.RelativeDivisorLineBundleIsoFibreSupportedIn
 public import Nyll.JacobianVarieties.Picard.Divisors.RelativeDivisorSupportedInRigidifyIso
 public import Nyll.JacobianVarieties.Picard.Divisors.RelativeDivisorSupportedInTwistModuleIso

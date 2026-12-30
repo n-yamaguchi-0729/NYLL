@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.DiscreteValuationRing.TFAE
 public import Mathlib.RingTheory.DedekindDomain.Dvr
 public import Mathlib.RingTheory.Ideal.Height
 public import Mathlib.RingTheory.Localization.Submodule
+import StacksFrontier.RingTheory.DiscreteValuationRing.TFAE
 
 /-!
 # Height-one localizations of Noetherian normal domains
@@ -43,38 +44,12 @@ theorem
   let : IsIntegrallyClosed V :=
     isIntegrallyClosed_of_isLocalization
       V q.primeCompl q.primeCompl_le_nonZeroDivisors
-  have hqNe : q ≠ ⊥ := by
-    intro hq
-    have hzero : q.height = 0 := Ideal.height_eq_zero_iff_eq_bot.mpr hq
-    rw [hqHeight] at hzero
-    norm_num at hzero
-  have hnotField : ¬ IsField V :=
-    IsLocalization.AtPrime.not_isField S hqNe V
-  have hdimV : ringKrullDim V = ((1 : ℕ∞) : WithBot ℕ∞) := by
-    calc
-      ringKrullDim V = (q.height : WithBot ℕ∞) :=
-        IsLocalization.AtPrime.ringKrullDim_eq_height q V
-      _ = ((1 : ℕ∞) : WithBot ℕ∞) :=
-        congrArg (fun n : ℕ∞ ↦ (n : WithBot ℕ∞)) hqHeight
-  have hkrullDimLE : Ring.KrullDimLE 1 V := by
-    rw [Ring.krullDimLE_iff, hdimV]
-    exact le_rfl
-  have hmaximalOfNonzeroPrime :
-      ∀ (P : Ideal V), P ≠ ⊥ → P.IsPrime → P.IsMaximal :=
-    Ring.krullDimLE_one_iff_of_isPrime_bot.mp hkrullDimLE
-  have huniqueNonzeroPrime :
-      ∃! P : Ideal V, P ≠ ⊥ ∧ P.IsPrime := by
-    refine ⟨maximalIdeal V, ?_, ?_⟩
-    · exact ⟨isField_iff_maximalIdeal_eq.not.mp hnotField, inferInstance⟩
-    · intro P hP
-      exact IsLocalRing.eq_maximalIdeal
-        (hmaximalOfNonzeroPrime P hP.1 hP.2)
-  have hnormalUnique :
-      IsIntegrallyClosed V ∧
-        ∃! P : Ideal V, P ≠ ⊥ ∧ P.IsPrime :=
-    ⟨inferInstance, huniqueNonzeroPrime⟩
-  exact ((IsDiscreteValuationRing.TFAE V hnotField).out 1 4).mpr
-    hnormalUnique
+  have hdim : ringKrullDim V = 1 := by
+    rw [IsLocalization.AtPrime.ringKrullDim_eq_height q V, hqHeight, WithBot.coe_one]
+  have h : IsNoetherianRing V ∧ IsLocalRing V ∧ IsDomain V ∧ IsIntegrallyClosed V ∧
+      ringKrullDim V = 1 := ⟨inferInstance, inferInstance, inferInstance, inferInstance, hdim⟩
+  obtain ⟨_, hdvr⟩ := ((isDiscreteValuationRing_tfae V).out 5 1).mp h
+  exact hdvr
 
 end EtaleFundamentalGroups
 

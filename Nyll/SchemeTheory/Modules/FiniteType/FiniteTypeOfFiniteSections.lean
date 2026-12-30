@@ -12,6 +12,7 @@ public import Nyll.SchemeTheory.Modules.Quasicoherent.QuasicoherentLocal
 public import Mathlib.AlgebraicGeometry.Modules.Tilde
 public import Mathlib.RingTheory.Finiteness.Basic
 public import Nyll.SchemeTheory.Modules.FiniteType.FiniteTypeLocality
+import StacksFrontier.AlgebraicGeometry.Modules.CoherentLocal
 
 /-!
 # Finite type from the actual finite affine section modules
@@ -47,7 +48,7 @@ theorem isFiniteType_of_finite_moduleSpecΓ {R : CommRingCat.{u}}
   let e : (show SheafOfModules.{u} (Spec R).ringCatSheaf from tilde G) ≅
       (show SheafOfModules.{u} (Spec R).ringCatSheaf from M) :=
     (sheafOfModulesEquivalence (Spec R)).functor.mapIso eScheme
-  exact SheafOfModules.IsFiniteType.of_iso
+  exact SheafOfModules.IsFiniteType.of_sheaf_iso
     (C := (Spec R).Opens) (R := (Spec R).ringCatSheaf)
     (M := tilde G) (N := M) e (isFiniteType_tilde_of_finite G)
 
@@ -90,32 +91,32 @@ theorem isFiniteType_of_finite_affine_sections {X : Scheme.{u}}
     (hfinite : ∀ (U : X.Opens), IsAffineOpen U → Module.Finite Γ(X, U) Γ(M, U)) :
     M.IsFiniteType := by
   apply SheafOfModules.IsFiniteType.of_coversTop M
-    (fun U : X.affineOpens => U.1)
+    (fun U : X.affineOpens => U.val)
     ((Opens.coversTop_iff X _).mpr (iSup_affineOpens_eq_top X))
   intro U
-  have hU : IsAffineOpen U.1 := U.2
-  let j : Spec Γ(X, U.1) ⟶ X := hU.fromSpec
+  have hU : IsAffineOpen U.val := U.property
+  let j : Spec Γ(X, U.val) ⟶ X := hU.fromSpec
   have hj : IsOpenImmersion j := hU.isOpenImmersion_fromSpec
-  have hImage : j ''ᵁ ⊤ = U.1 :=
+  have hImage : j ''ᵁ ⊤ = U.val :=
     hU.fromSpec.image_top_eq_opensRange.trans hU.opensRange_fromSpec
   have hfiniteImage : Module.Finite Γ(X, j ''ᵁ ⊤) Γ(M, j ''ᵁ ⊤) :=
     Eq.mp (congrArg (fun W : X.Opens => Module.Finite Γ(X, W) Γ(M, W)) hImage.symm)
-      (hfinite U.1 hU)
-  have hfiniteSpec : Module.Finite Γ(X, U.1)
-      ((moduleSpecΓFunctor (R := Γ(X, U.1))).obj (M.restrict j)) :=
+      (hfinite U.val hU)
+  have hfiniteSpec : Module.Finite Γ(X, U.val)
+      ((moduleSpecΓFunctor (R := Γ(X, U.val))).obj (M.restrict j)) :=
     moduleFinite_moduleSpecΓ_restrict_of_finite_sections M j
   have hSpec : (M.restrict j).IsFiniteType :=
     isFiniteType_of_finite_moduleSpecΓ (M.restrict j)
   have hOpen : ((M.restrict j).restrict hU.isoSpec.hom).IsFiniteType :=
-    isFiniteType_restrictFunctor hU.isoSpec.hom (M.restrict j) hSpec
-  let e : ((M.restrict j).restrict hU.isoSpec.hom) ≅ M.restrict U.1.ι :=
+    AlgebraicGeometry.Modules.isFiniteType_restrict hU.isoSpec.hom (M.restrict j) hSpec
+  let e : ((M.restrict j).restrict hU.isoSpec.hom) ≅ M.restrict U.val.ι :=
     ((restrictFunctorComp hU.isoSpec.hom j).app M).symm ≪≫
       (restrictFunctorCongr hU.isoSpec_hom_fromSpec).app M
-  have hRestrict : (M.restrict U.1.ι).IsFiniteType :=
-    SheafOfModules.IsFiniteType.of_iso
-      (C := U.1.toScheme.Opens) (R := U.1.toScheme.ringCatSheaf)
-      (M := (M.restrict j).restrict hU.isoSpec.hom) (N := M.restrict U.1.ι)
-      ((sheafOfModulesEquivalence U.1.toScheme).functor.mapIso e) hOpen
-  exact isFiniteType_over_of_restrict M U.1 hRestrict
+  have hRestrict : (M.restrict U.val.ι).IsFiniteType :=
+    SheafOfModules.IsFiniteType.of_sheaf_iso
+      (C := U.val.toScheme.Opens) (R := U.val.toScheme.ringCatSheaf)
+      (M := (M.restrict j).restrict hU.isoSpec.hom) (N := M.restrict U.val.ι)
+      ((sheafOfModulesEquivalence U.val.toScheme).functor.mapIso e) hOpen
+  exact isFiniteType_over_of_restrict M U.val hRestrict
 
 end AlgebraicGeometry.Scheme.Modules

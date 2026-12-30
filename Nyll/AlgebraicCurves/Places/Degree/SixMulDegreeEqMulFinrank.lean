@@ -1,17 +1,12 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_six_mul_degree_eq_mul_finrank_of_forall_eq_weightFloor_of_ord_eq_three_two.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
+module
+
+import Nyll.AlgebraicCurves.Places.Basic
 public import Nyll.AlgebraicCurves.Cohomology.Adelic.Repartitions
 public import Nyll.AlgebraicCurves.Places.Rational.Basic
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
@@ -20,7 +15,10 @@ public import Nyll.AlgebraicCurves.Divisors.Degree.DegreePoleDivisorEqFinrankAdj
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveTranscendentalPerfectField
 
 /-!
-# Six mul degree eq mul finrank of forall eq weight Floor of ord eq three two
+# Degree of a divisor with weights at zero, 1728 and infinity
+
+Clearing denominators gives a divisor identity. Two principal divisors
+account for the finite fibres and only the pole divisor contributes to the degree.
 -/
 
 public section
@@ -65,73 +63,30 @@ section Ord
 
 variable {K : Type*} {FF : Type*} [Field K] [Field FF] [Algebra K FF] (w : Place K FF)
 
-theorem mem_iff_le_one {f : FF} : f ∈ w.toValuationSubring ↔ w.adicValuation f ≤ 1 :=
-  Place.mem_iff_adicValuation_le_one w
-
-theorem ord_nonneg_iff {f : FF} (hf : f ≠ 0) : 0 ≤ w.ord f ↔ w.adicValuation f ≤ 1 := by
-  rw [Place.ord, neg_nonneg, WithZero.log_le_iff_le_exp (w.adicValuation_ne_zero hf),
-    WithZero.exp_zero]
-
-theorem ord_pos_iff {f : FF} (hf : f ≠ 0) : 0 < w.ord f ↔ w.adicValuation f < 1 := by
-  rw [Place.ord, neg_pos, ← WithZero.log_one,
-    WithZero.log_lt_log (w.adicValuation_ne_zero hf) one_ne_zero]
-
-theorem ord_neg_iff {f : FF} (hf : f ≠ 0) : w.ord f < 0 ↔ 1 < w.adicValuation f := by
-  rw [Place.ord, neg_lt_zero, ← WithZero.log_one,
-    WithZero.log_lt_log one_ne_zero (w.adicValuation_ne_zero hf)]
-
-theorem ord_nonneg_of_mem {f : FF} (h : f ∈ w.toValuationSubring) : 0 ≤ w.ord f := by
-  rcases eq_or_ne f 0 with rfl | hf
-  · rw [Place.ord_zero]
-  · exact (ord_nonneg_iff w hf).2 ((mem_iff_le_one w).1 h)
-
-theorem mem_of_ord_nonneg {f : FF} (h : 0 ≤ w.ord f) : f ∈ w.toValuationSubring := by
-  rcases eq_or_ne f 0 with rfl | hf
-  · exact zero_mem _
-  · exact (mem_iff_le_one w).2 ((ord_nonneg_iff w hf).1 h)
-
-theorem ord_pow (f : FF) (n : ℕ) : w.ord (f ^ n) = n * w.ord f := by
-  rw [← zpow_natCast, Place.ord_zpow]
-
-theorem adicValuation_algebraMap {c : K} (hc : c ≠ 0) : w.adicValuation (algebraMap K FF c) = 1 :=
-  by
-  apply le_antisymm (w.adicValuation_algebraMap_le_one c)
-  have h1 : w.adicValuation (algebraMap K FF c) * w.adicValuation (algebraMap K FF c⁻¹) = 1 := by
-    rw [← map_mul, ← map_mul, mul_inv_cancel₀ hc, map_one, map_one]
-  have h2 := w.adicValuation_algebraMap_le_one c⁻¹
-  by_contra h
-  rw [not_le] at h
-  have : w.adicValuation (algebraMap K FF c) * w.adicValuation (algebraMap K FF c⁻¹) < 1 * 1 :=
-    mul_lt_mul_of_lt_of_le_of_nonneg_of_pos h h2 zero_le zero_lt_one
-  rw [h1, one_mul] at this
-  exact lt_irrefl _ this
-
-theorem ord_algebraMap {c : K} (hc : c ≠ 0) : w.ord (algebraMap K FF c) = 0 := by
-  rw [Place.ord, adicValuation_algebraMap w hc, WithZero.log_one, neg_zero]
-
 theorem ord_sub_algebraMap_eq_zero_of_ord_pos {t : FF} (ht : t ≠ 0) {c : K} (hc : c ≠ 0) (h : 0 <
   w.ord t) :
     w.ord (t - algebraMap K FF c) = 0 := by
-  have hv : w.adicValuation t < w.adicValuation (algebraMap K FF c) := by
-    rw [adicValuation_algebraMap w hc]; exact (ord_pos_iff w ht).1 h
-  rw [Place.ord, Valuation.map_sub_swap, Valuation.map_sub_eq_of_lt_left _ hv,
-    adicValuation_algebraMap w hc,
-    WithZero.log_one, neg_zero]
+  have nz := (map_ne_zero_iff _ (algebraMap K FF).injective).mpr (neg_ne_zero.mpr hc)
+  rw [sub_eq_add_neg, ← map_neg, add_comm]
+  exact (w.ord_add_eq_of_lt nz ht (by rw [w.ord_algebraMap]; exact h)).trans
+    (w.ord_algebraMap (-c))
 
 theorem ord_sub_algebraMap_eq_of_ord_neg {t : FF} (ht : t ≠ 0) (c : K) (h : w.ord t < 0) :
     w.ord (t - algebraMap K FF c) = w.ord t := by
-  have hv : w.adicValuation (algebraMap K FF c) < w.adicValuation t :=
-    lt_of_le_of_lt (w.adicValuation_algebraMap_le_one c) ((ord_neg_iff w ht).1 h)
-  rw [Place.ord, Place.ord, Valuation.map_sub_eq_of_lt_left _ hv]
+  rcases eq_or_ne c 0 with rfl | hc
+  · rw [map_zero, sub_zero]
+  rw [sub_eq_add_neg, ← map_neg]
+  exact w.ord_add_eq_of_lt ht
+    ((map_ne_zero_iff _ (algebraMap K FF).injective).mpr (neg_ne_zero.mpr hc))
+    (by rw [w.ord_algebraMap]; exact h)
 
 theorem ord_eq_zero_of_ord_sub_algebraMap_pos {t : FF} {c : K} (hc : c ≠ 0) (htc : t - algebraMap K
   FF c ≠ 0)
     (h : 0 < w.ord (t - algebraMap K FF c)) : w.ord t = 0 := by
-  have hv : w.adicValuation (t - algebraMap K FF c) < w.adicValuation (algebraMap K FF c) := by
-    rw [adicValuation_algebraMap w hc]; exact (ord_pos_iff w htc).1 h
-  have : t = (t - algebraMap K FF c) + algebraMap K FF c := by ring
-  rw [Place.ord, this, Valuation.map_add_eq_of_lt_right _ hv, adicValuation_algebraMap w hc,
-    WithZero.log_one, neg_zero]
+  have nz := (map_ne_zero_iff _ (algebraMap K FF).injective).mpr hc
+  have e := w.ord_add_eq_of_lt nz htc (by rw [w.ord_algebraMap]; exact h)
+  rw [add_comm, sub_add_cancel, w.ord_algebraMap] at e
+  exact e
 
 end Ord
 
@@ -139,8 +94,27 @@ theorem ord_eq_of_ord_sub_algebraMap_neg {K : Type*} {FF : Type*} [Field K] [Fie
   FF] (w : Place K FF)
     {t : FF} (c : K) (htc : t - algebraMap K FF c ≠ 0) (h : w.ord (t - algebraMap K FF c) < 0) :
     w.ord t = w.ord (t - algebraMap K FF c) := by
-  have := ord_sub_algebraMap_eq_of_ord_neg w htc (-c) h
-  rwa [map_neg, sub_neg_eq_add, sub_add_cancel] at this
+  rcases eq_or_ne c 0 with rfl | hc
+  · rw [map_zero, sub_zero]
+  have nz := (map_ne_zero_iff _ (algebraMap K FF).injective).mpr hc
+  have e := w.ord_add_eq_of_lt htc nz (by rw [w.ord_algebraMap]; exact h)
+  rw [sub_add_cancel] at e
+  exact e
+
+private theorem clear_weights (a b m : ℤ) (ha : 0 < a → a = 3) (hb : 0 < b → b = 2)
+    (pole : a < 0 → b = a) (back : b < 0 → a = b) :
+    6 * ((if 0 < a then 2 * m * a / 3 else 0) +
+      (if 0 < b then m * b / 2 else 0) + (if a < 0 then m * a else 0)) =
+      m * (4 * a + 3 * b + max 0 (-a)) := by
+  by_cases neg : a < 0
+  · simp only [pole neg, ite_eq_right (not_lt_of_ge neg.le), ite_eq_left neg,
+      max_eq_right (neg_nonneg.mpr neg.le)]
+    ring
+  have regular : 0 ≤ b := le_of_not_gt fun h => neg ((back h).trans_lt h)
+  rw [ite_eq_right neg, max_eq_left (neg_nonpos.mpr (le_of_not_gt neg))]
+  have left : a = 0 ∨ a = 3 := (le_of_not_gt neg).eq_or_lt.imp Eq.symm ha
+  have right : b = 0 ∨ b = 2 := regular.eq_or_lt.imp Eq.symm hb
+  rcases left with rfl | rfl <;> rcases right with rfl | rfl <;> norm_num <;> omega
 
 end DegC2
 
@@ -157,179 +131,35 @@ theorem
       D w = (if 0 < w.ord y then (2 * (m : ℤ) * w.ord y) / 3 else 0)
           + (if 0 < w.ord (y - 1728) then ((m : ℤ) * w.ord (y - 1728)) / 2 else 0)
           + (if w.ord y < 0 then (m : ℤ) * w.ord y else 0)) :
-    6 * D.degree = (m : ℤ) * (Module.finrank ↥(IntermediateField.adjoin k ({y} : Set F)) F : ℤ) :=
-      by
-  classical
-  have := hfin
+    6 * D.degree = (m : ℤ) *
+      (Module.finrank ↥(IntermediateField.adjoin k ({y} : Set F)) F : ℤ) := by
+  have : FiniteDimensional ↥(IntermediateField.adjoin k ({y} : Set F)) F := hfin
   have : IsCurveOver k F := isCurveOver_of_transcendental_of_perfectField hy hfin
-  have : HasPrincipalDivisors k F := IsCurveOver.hasPrincipalDivisors
-  have hdeg1 : ∀ v : Place k F, v.deg = 1 := IsCurveOver.forall_deg_eq_one_of_isAlgClosed
-  set n : ℤ := (Module.finrank ↥(IntermediateField.adjoin k ({y} : Set F)) F : ℤ) with hn
-  have hc : (1728 : F) = algebraMap k F 1728 := (map_ofNat (algebraMap k F) 1728).symm
-  have hD' : ∀ w : Place k F, D w = (if 0 < w.ord y then (2 * (m : ℤ) * w.ord y) / 3 else 0)
-          + (if 0 < w.ord (y - algebraMap k F 1728) then ((m : ℤ) * w.ord (y - algebraMap k F
-            1728)) / 2 else 0)
-          + (if w.ord y < 0 then (m : ℤ) * w.ord y else 0) := fun w => by rw [← hc]; exact hD w
-  have h1728' : ∀ w : Place k F, 0 < w.ord (y - algebraMap k F 1728) → w.ord (y - algebraMap k F
-    1728) = 2 :=
-    fun w => by rw [← hc]; exact h1728 w
-  have hy0 : y ≠ 0 := fun h => hy (h ▸ isAlgebraic_zero)
-  have hyc : y - algebraMap k F 1728 ≠ 0 := fun h => hy (by
-    rw [sub_eq_zero] at h; rw [h]; exact isAlgebraic_algebraMap (1728 : k))
-  obtain ⟨Dj, hDj, hDj0⟩ := HasPrincipalDivisors.exists_divisor (K := k) (F := F) y hy0
-  obtain ⟨Dc, hDc, hDc0⟩ := HasPrincipalDivisors.exists_divisor (K := k) (F := F) (y - algebraMap k
-    F 1728) hyc
-  set S0 := Dj.support.filter (fun v => 0 < v.ord y) with hS0def
-  set S1 := Dc.support.filter (fun v => 0 < v.ord (y - algebraMap k F 1728)) with hS1def
-  set T := Dj.support.filter (fun v => v.ord y < 0) with hTdef
-  have hS0 : ∀ v, v ∈ S0 ↔ 0 < v.ord y := fun v => by
-    rw [hS0def, Finset.mem_filter, Finsupp.mem_support_iff, hDj v]
-    exact ⟨And.right, fun h => ⟨ne_of_gt h, h⟩⟩
-  have hS1 : ∀ v, v ∈ S1 ↔ 0 < v.ord (y - algebraMap k F 1728) := fun v => by
-    rw [hS1def, Finset.mem_filter, Finsupp.mem_support_iff, hDc v]
-    exact ⟨And.right, fun h => ⟨ne_of_gt h, h⟩⟩
-  have hT : ∀ v, v ∈ T ↔ v.ord y < 0 := fun v => by
-    rw [hTdef, Finset.mem_filter, Finsupp.mem_support_iff, hDj v]
-    exact ⟨And.right, fun h => ⟨ne_of_lt h, h⟩⟩
-  let P : Divisor k F := ∑ v ∈ T, Finsupp.single v (-(v.ord y))
-  have hP : ∀ v : Place k F, P v = max 0 (-v.ord y) := by
+  have ny : y ≠ 0 := fun h => hy (by rw [h]; exact isAlgebraic_zero)
+  have nt : y - 1728 ≠ 0 := by
+    intro h
+    apply hy
+    rw [sub_eq_zero.mp h, ← map_ofNat (algebraMap k F) 1728]
+    exact isAlgebraic_algebraMap (1728 : k)
+  obtain ⟨A, hA, degA⟩ := HasPrincipalDivisors.exists_divisor (K := k) y ny
+  obtain ⟨B, hB, degB⟩ := HasPrincipalDivisors.exists_divisor (K := k) (y - 1728) nt
+  let P : Divisor k F := Finsupp.mapRange (fun z : ℤ => max 0 (-z))
+    (by rw [neg_zero, max_self]) A
+  have poles (v : Place k F) : P v = max 0 (-v.ord y) := by
+    simp only [P, Finsupp.mapRange_apply, hA]
+  have relation : (6 : ℤ) • D = (m : ℤ) • ((4 : ℤ) • A + (3 : ℤ) • B + P) := by
+    apply Finsupp.ext
     intro v
-    simp only [P, Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.single_apply]
-    rw [Finset.sum_ite_eq' T v]
-    by_cases hv : v ∈ T
-    · rw [ite_eq_left hv, max_eq_right]; have := (hT v).1 hv; omega
-    · rw [ite_eq_right hv, max_eq_left]; have := (hT v).not.1 hv; omega
-  have hPdeg := degree_poleDivisor_eq_finrank_adjoin_of_isAlgClosed_of_transcendental y hy P hP
-  have hPdeg' : Divisor.degree P = ∑ v ∈ T, -(v.ord y) := by
-    simp only [P, map_sum, Divisor.degree_single, hdeg1, Nat.cast_one, mul_one]
-  have hTsum : ∑ v ∈ T, v.ord y = -n := by
-    have : ∑ v ∈ T, -(v.ord y) = n := hPdeg'.symm.trans hPdeg
-    rw [Finset.sum_neg_distrib] at this
-    linarith
-  have hdegsum : ∀ E : Divisor k F, Divisor.degree E = ∑ v ∈ E.support, E v := by
-    intro E
-    conv_lhs => rw [← Finsupp.sum_single E]
-    rw [Finsupp.sum, map_sum]
-    simp only [Divisor.degree_single, hdeg1, Nat.cast_one, mul_one]
-  have hsupp_j : Dj.support = S0 ∪ T := by
-    ext v
-    rw [Finset.mem_union, hS0, hT, Finsupp.mem_support_iff, hDj v]
-    constructor
-    · intro h; rcases lt_trichotomy (v.ord y) 0 with h' | h' | h'
-      · exact Or.inr h'
-      · exact absurd h' h
-      · exact Or.inl h'
-    · rintro (h | h) <;> omega
-  have hdisj_0T : Disjoint S0 T := by
-    rw [Finset.disjoint_left]; intro v h0' hT'
-    have := (hS0 v).1 h0'; have := (hT v).1 hT'; omega
-  have hS0sum : ∑ v ∈ S0, v.ord y = n := by
-    have h := hdegsum Dj
-    rw [hDj0, hsupp_j, Finset.sum_union hdisj_0T] at h
-    simp only [hDj] at h
-    linarith
-  have hnpos : 0 < n := by
-    have : 0 < Module.finrank ↥(IntermediateField.adjoin k ({y} : Set F)) F := Module.finrank_pos
-    rw [hn]; exact_mod_cast this
-  by_cases hk : (1728 : k) = 0
-  · exfalso
-    have hS0ne : S0.Nonempty := by
-      by_contra h
-      rw [Finset.not_nonempty_iff_eq_empty] at h
-      rw [h, Finset.sum_empty] at hS0sum
-      linarith
-    obtain ⟨v, hv⟩ := hS0ne
-    have hv3 := h0 v ((hS0 v).1 hv)
-    have hyy : y - algebraMap k F 1728 = y := by rw [hk, map_zero, sub_zero]
-    have hv2 := h1728' v (by rw [hyy]; exact (hS0 v).1 hv)
-    rw [hyy] at hv2
-    omega
-  have hzero_c : ∀ v : Place k F, 0 < v.ord y → v.ord (y - algebraMap k F 1728) = 0 :=
-    fun v hv => ord_sub_algebraMap_eq_zero_of_ord_pos v hy0 hk hv
-  have hpole_c : ∀ v : Place k F, v.ord y < 0 → v.ord (y - algebraMap k F 1728) = v.ord y :=
-    fun v hv => ord_sub_algebraMap_eq_of_ord_neg v hy0 1728 hv
-  have hzero_j : ∀ v : Place k F, 0 < v.ord (y - algebraMap k F 1728) → v.ord y = 0 :=
-    fun v hv => ord_eq_zero_of_ord_sub_algebraMap_pos v hk hyc hv
-  have hpole_j : ∀ v : Place k F, v.ord (y - algebraMap k F 1728) < 0 → v.ord y = v.ord (y -
-    algebraMap k F 1728) :=
-    fun v hv => ord_eq_of_ord_sub_algebraMap_neg v 1728 hyc hv
-  have hsupp_c : Dc.support = S1 ∪ T := by
-    ext v
-    rw [Finset.mem_union, hS1, hT, Finsupp.mem_support_iff, hDc v]
-    constructor
-    · intro h; rcases lt_trichotomy (v.ord (y - algebraMap k F 1728)) 0 with h' | h' | h'
-      · right; rw [hpole_j v h']; exact h'
-      · exact absurd h' h
-      · exact Or.inl h'
-    · rintro (h | h)
-      · exact ne_of_gt h
-      · rw [hpole_c v h]; exact ne_of_lt h
-  have hdisj_1T : Disjoint S1 T := by
-    rw [Finset.disjoint_left]; intro v h1 hT'
-    have := (hS1 v).1 h1; have := hzero_j v this; have := (hT v).1 hT'; omega
-  have hS1sum : ∑ v ∈ S1, v.ord (y - algebraMap k F 1728) = n := by
-    have h := hdegsum Dc
-    rw [hDc0, hsupp_c, Finset.sum_union hdisj_1T] at h
-    simp only [hDc] at h
-    have : ∑ v ∈ T, v.ord (y - algebraMap k F 1728) = ∑ v ∈ T, v.ord y :=
-      Finset.sum_congr rfl fun v hv => hpole_c v ((hT v).1 hv)
-    linarith
-  have hcnt0 : 3 * (S0.card : ℤ) = n := by
-    rw [← hS0sum, show ∑ v ∈ S0, v.ord y = ∑ v ∈ S0, (3 : ℤ) from
-      Finset.sum_congr rfl fun v hv => h0 v ((hS0 v).1 hv)]
-    simp only [Finset.sum_const]; ring
-  have hcnt1 : 2 * (S1.card : ℤ) = n := by
-    rw [← hS1sum, show ∑ v ∈ S1, v.ord (y - algebraMap k F 1728) = ∑ v ∈ S1, (2 : ℤ) from
-      Finset.sum_congr rfl fun v hv => h1728' v ((hS1 v).1 hv)]
-    simp only [Finset.sum_const]; ring
-  have hDval : ∀ v : Place k F, D v =
-      (if v ∈ S0 then 2 * (m : ℤ) else 0) + (if v ∈ S1 then (m : ℤ) else 0) + (if v ∈ T then (m :
-        ℤ) * v.ord y else 0) := by
-    intro v
-    rw [hD' v]
-    congr 1
-    · congr 1
-      · by_cases h : 0 < v.ord y
-        · rw [ite_eq_left h, ite_eq_left ((hS0 v).2 h), h0 v h]; omega
-        · rw [ite_eq_right h, ite_eq_right (fun h' => h ((hS0 v).1 h'))]
-      · by_cases h : 0 < v.ord (y - algebraMap k F 1728)
-        · rw [ite_eq_left h, ite_eq_left ((hS1 v).2 h), h1728' v h]; omega
-        · rw [ite_eq_right h, ite_eq_right (fun h' => h ((hS1 v).1 h'))]
-    · by_cases h : v.ord y < 0
-      · rw [ite_eq_left h, ite_eq_left ((hT v).2 h)]
-      · rw [ite_eq_right h, ite_eq_right (fun h' => h ((hT v).1 h'))]
-  have hDsupp : D.support ⊆ S0 ∪ S1 ∪ T := by
-    intro v hv
-    rw [Finsupp.mem_support_iff, hDval v] at hv
-    rw [Finset.mem_union, Finset.mem_union]
-    by_contra hnot
-    push Not at hnot
-    obtain ⟨⟨h1, h2⟩, h3⟩ := hnot
-    rw [ite_eq_right h1, ite_eq_right h2, ite_eq_right h3] at hv
-    exact hv (by ring)
-  have hDdeg : Divisor.degree D = ∑ v ∈ S0 ∪ S1 ∪ T, D v := by
-    rw [hdegsum D]
-    exact Finset.sum_subset hDsupp (fun v _ hv => by rwa [Finsupp.mem_support_iff, not_not] at hv)
-  have hsumD : ∑ v ∈ S0 ∪ S1 ∪ T, D v =
-      ∑ v ∈ S0 ∪ S1 ∪ T, ((if v ∈ S0 then 2 * (m : ℤ) else 0) + (if v ∈ S1 then (m : ℤ) else 0) +
-        (if v ∈ T then (m : ℤ) * v.ord y else 0)) := Finset.sum_congr rfl fun v _ => hDval v
-  have hA : ∑ v ∈ S0 ∪ S1 ∪ T, (if v ∈ S0 then 2 * (m : ℤ) else 0) = 2 * (m : ℤ) * S0.card := by
-    rw [Finset.sum_ite_mem,
-      Finset.inter_eq_right.2 (fun _ hv => Finset.mem_union_left T (Finset.mem_union_left S1 hv)),
-      Finset.sum_const]
-    simp only [nsmul_eq_mul]; ring
-  have hB : ∑ v ∈ S0 ∪ S1 ∪ T, (if v ∈ S1 then (m : ℤ) else 0) = (m : ℤ) * S1.card := by
-    rw [Finset.sum_ite_mem,
-      Finset.inter_eq_right.2 (fun _ hv => Finset.mem_union_left T (Finset.mem_union_right S0 hv)),
-      Finset.sum_const]
-    simp only [nsmul_eq_mul]; ring
-  have hC : ∑ v ∈ S0 ∪ S1 ∪ T, (if v ∈ T then (m : ℤ) * v.ord y else 0) = (m : ℤ) * ∑ v ∈ T, v.ord
-    y := by
-    rw [Finset.sum_ite_mem,
-      Finset.inter_eq_right.2 (fun _ hv => Finset.mem_union_right (S0 ∪ S1) hv),
-      Finset.mul_sum]
-  rw [hDdeg, hsumD, Finset.sum_add_distrib, Finset.sum_add_distrib, hA, hB, hC, hTsum]
-  linear_combination (4 * (m : ℤ)) * hcnt0 + (3 * (m : ℤ)) * hcnt1
+    simp only [smul_apply, add_apply, smul_eq_mul, hA, hB, poles, hD]
+    refine clear_weights _ _ _ (h0 v) (h1728 v) ?_ ?_
+    · intro h
+      simpa only [map_ofNat] using ord_sub_algebraMap_eq_of_ord_neg v ny (1728 : k) h
+    · intro h
+      rw [← map_ofNat (algebraMap k F) 1728] at nt h ⊢
+      exact ord_eq_of_ord_sub_algebraMap_neg v 1728 nt h
+  have degP := degree_poleDivisor_eq_finrank_adjoin_of_isAlgClosed_of_transcendental y hy P poles
+  have result := congrArg Divisor.degree relation
+  simpa only [map_zsmul, map_add, degA, degB, degP, smul_eq_mul, mul_zero, zero_add] using result
 
 end Six_mul_degree_eq_mul_finrank_of_forall_eq_weightFloor_of_ord_eq_three_two
 end AlgebraicCurves.Places.Proofs

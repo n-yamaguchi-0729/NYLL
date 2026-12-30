@@ -10,9 +10,8 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.AlgebraicGeometry.Normalization
 public import Mathlib.AlgebraicGeometry.OpenImmersion
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.SchemeTheory.Normalization.IntegralOpen
-
 
 /-!
 # Normalization and finite-etale covers of open subschemes
@@ -36,107 +35,26 @@ universe u
 
 variable {X U : Scheme.{u}}
 
-private theorem compOpenImmersionQuasiCompact
-    [IsLocallyNoetherian X]
-    (j : U ⟶ X) [IsOpenImmersion j] (W : FiniteEtale U) :
-    QuasiCompact (W.hom ≫ j) := by
-  have hW : QuasiCompact W.hom := inferInstance
-  have hj : QuasiCompact j := inferInstance
-  exact @quasiCompact_comp W.left U X W.hom j hW hj
-
-private theorem compOpenImmersionQuasiSeparated
-    (j : U ⟶ X) [IsOpenImmersion j] (W : FiniteEtale U) :
-    QuasiSeparated (W.hom ≫ j) := by
-  have hW : QuasiSeparated W.hom := inferInstance
-  have hj : QuasiSeparated j := inferInstance
-  exact @quasiSeparated_comp W.left U X W.hom j hW hj
-
-attribute [local instance] compOpenImmersionQuasiCompact
-  compOpenImmersionQuasiSeparated
-
-/-- A cover of an open subscheme is the pullback of its composite along the open immersion. -/
-theorem coverCompOpenImmersionIsPullback
-    (j : U ⟶ X) [IsOpenImmersion j] (W : FiniteEtale U) :
-    IsPullback (𝟙 W.left) W.hom (W.hom ≫ j) j := by
-  have hj : Mono j := inferInstance
-  exact @IsPullback.of_horiz_isIso_mono _ _ W.left W.left U X
-    (𝟙 W.left) W.hom (W.hom ≫ j) j inferInstance hj ⟨rfl⟩
-
-/-- A finite-etale cover of an open subscheme is canonically unchanged by
-pulling its composite to the ambient scheme back to that open subscheme. -/
-noncomputable def coverCompOpenImmersionPullbackIso
-    (j : U ⟶ X) [IsOpenImmersion j] (W : FiniteEtale U) :
-    W.left ≅ Limits.pullback (W.hom ≫ j) j :=
-  (coverCompOpenImmersionIsPullback j W).isoPullback
-
-@[reassoc (attr := simp)]
-lemma coverCompOpenImmersionPullbackIso_hom_snd
-    (j : U ⟶ X) [IsOpenImmersion j] (W : FiniteEtale U) :
-    (coverCompOpenImmersionPullbackIso j W).hom ≫
-        pullback.snd (W.hom ≫ j) j = W.hom :=
-  (coverCompOpenImmersionIsPullback j W).isoPullback_hom_snd
-
-local instance finiteEtaleRespectsIso :
-    MorphismProperty.RespectsIso
-      (@IsFiniteEtale : MorphismProperty Scheme.{u}) := by
-  apply MorphismProperty.RespectsIso.mk
-  · intro _ _ _ _ f hf
-    let : IsFinite f := hf.toIsFinite
-    let : Etale f := hf.toEtale
-    exact @IsFiniteEtale.mk _ _ _ inferInstance inferInstance
-  · intro _ _ _ _ f hf
-    let : IsFinite f := hf.toIsFinite
-    let : Etale f := hf.toEtale
-    exact @IsFiniteEtale.mk _ _ _ inferInstance inferInstance
-
-/-- The cover over `U` is canonically isomorphic to the pullback to `U` of
-the relative normalization of `X` in the composite cover `W ⟶ X`.
-
-Local Noetherianity supplies quasi-compactness of the open immersion, which
-is the only finiteness input needed to form the relative normalization. -/
-noncomputable def openImmersionNormalizationIso
-    [IsLocallyNoetherian X]
-    (j : U ⟶ X) [IsOpenImmersion j] (W : FiniteEtale U) :
-    W.left ≅ Limits.pullback (W.hom ≫ j).fromNormalization j :=
-  Scheme.Hom.integralOpenNormalizationIso W.hom j
-
-@[reassoc (attr := simp)]
-lemma openImmersionNormalizationIso_hom_snd
-    [IsLocallyNoetherian X]
-    (j : U ⟶ X) [IsOpenImmersion j] (W : FiniteEtale U) :
-    (openImmersionNormalizationIso j W).hom ≫
-        pullback.snd (W.hom ≫ j).fromNormalization j =
-      W.hom :=
-  Scheme.Hom.integralOpenNormalizationIso_hom_snd W.hom j
-
-/-- The restriction of the relative normalization to the original open is
-finite etale. -/
-lemma openImmersion_pullback_fromNormalization_isFiniteEtale
-    [IsLocallyNoetherian X]
-    (j : U ⟶ X) [IsOpenImmersion j] (W : FiniteEtale U) :
-    IsFiniteEtale (pullback.snd (W.hom ≫ j).fromNormalization j) := by
-  let e := openImmersionNormalizationIso j W
-  apply (MorphismProperty.cancel_left_of_respectsIso
-    (P := (@IsFiniteEtale : MorphismProperty Scheme.{u})) e.hom _).mp
-  rw [openImmersionNormalizationIso_hom_snd]
-  exact W.prop
-
-/-- The pullback to `U` of the relative normalization, packaged as a finite
-etale object over `U`. -/
+/-- The restriction of the relative normalization as a finite étale object over the
+original open. The integral comparison identifies its projection with the cover. -/
 noncomputable def normalizationRestriction
     [IsLocallyNoetherian X]
-    (j : U ⟶ X) [IsOpenImmersion j] (W : FiniteEtale U) : FiniteEtale U :=
-  @FiniteEtale.mk U _
-    (pullback.snd (W.hom ≫ j).fromNormalization j)
-    (openImmersion_pullback_fromNormalization_isFiniteEtale j W)
+    (j : U ⟶ X) [IsOpenImmersion j] (W : FiniteEtale U) : FiniteEtale U := by
+  have : QuasiCompact j := inferInstance
+  refine @FiniteEtale.mk U _ (pullback.snd (W.hom ≫ j).fromNormalization j)
+    (IsFiniteEtale.of_stacks ?_)
+  apply (MorphismProperty.cancel_left_of_respectsIso (P := finiteEtale)
+    (Scheme.Hom.integralOpenNormalizationIso W.hom j).hom _).mp
+  rw [Scheme.Hom.integralOpenNormalizationIso_hom_snd]
+  exact (isFiniteEtale_iff _).mp W.prop
 
-/-- The original finite-etale cover is isomorphic, over `U`, to the
-restriction of the relative normalization. -/
+/-- The integral comparison lifts to an isomorphism in the finite étale category. -/
 noncomputable def normalizationRestrictionIso
     [IsLocallyNoetherian X]
     (j : U ⟶ X) [IsOpenImmersion j] (W : FiniteEtale U) :
-    W ≅ normalizationRestriction j W :=
-  MorphismProperty.Over.isoMk (openImmersionNormalizationIso j W)
-    (openImmersionNormalizationIso_hom_snd j W)
+    W ≅ normalizationRestriction j W := by
+  have : QuasiCompact j := inferInstance
+  exact MorphismProperty.Over.isoMk (Scheme.Hom.integralOpenNormalizationIso W.hom j)
+    (Scheme.Hom.integralOpenNormalizationIso_hom_snd W.hom j)
 
 end AlgebraicGeometry.FiniteEtale

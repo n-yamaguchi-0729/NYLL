@@ -58,7 +58,7 @@ theorem exists_modulus_unique_pointedGroupFactor
         ∃! φ : groupScheme c D ⟶ G,
           modulusAbelMap c D εD ≫ φ.hom.hom.hom = qD := by
   have hU : (U : Set C).Nonempty :=
-    ⟨(ε.left (IsLocalRing.closedPoint K)).1, (ε.left (IsLocalRing.closedPoint K)).2⟩
+    ⟨(ε.left (IsLocalRing.closedPoint K)).val, (ε.left (IsLocalRing.closedPoint K)).property⟩
   obtain ⟨d, D, hDU, hmod⟩ := exists_group_geometricRegularMapHasModulus c U hU G q
   refine ⟨d, D, hDU, ?_⟩
   intro j jback εD qD

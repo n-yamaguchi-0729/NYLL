@@ -1,95 +1,53 @@
+/-
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
+-/
+
 module
 
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_kaehlerDifferential_map_injective_of_constantFieldExtension.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
+public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
+import Mathlib.FieldTheory.IntermediateField.Basic
 
-/-!
-# Kaehler Differential map injective of constant Field Extension
--/
+/-! # Injectivity of differentials under extension of constants -/
 
-@[expose] public section
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Differentials.Proofs
-namespace KaehlerDifferential_map_injective_of_constantFieldExtension
+public section
 
 open AlgebraicCurve KaehlerDifferential
 
-namespace KInjSol
-
-/-- The intermediate field of elements annihilated by the specified derivation. -/
-noncomputable def kerField {E FE : Type*} [Field E] [Field FE] [Algebra E FE]
-    (d : Derivation E FE Ω[FE⁄E]) : IntermediateField E FE where
-  carrier := {z | d z = 0}
-  mul_mem' {a b} ha hb := by
-    simp only [Set.mem_ofPred_eq] at ha hb ⊢
-    rw [Derivation.leibniz, ha, hb, smul_zero, smul_zero, add_zero]
-  one_mem' := by simp only [Set.mem_ofPred_eq]; exact Derivation.map_one_eq_zero _
-  add_mem' {a b} ha hb := by
-    simp only [Set.mem_ofPred_eq] at ha hb ⊢
-    rw [map_add, ha, hb, add_zero]
-  zero_mem' := by simp only [Set.mem_ofPred_eq]; exact map_zero _
-  algebraMap_mem' r := by simp only [Set.mem_ofPred_eq]; exact Derivation.map_algebraMap _ _
-  inv_mem' a ha := by
-    simp only [Set.mem_ofPred_eq] at ha ⊢
-    rw [Derivation.leibniz_inv, ha, smul_zero]
-
-theorem mem_kerField {E FE : Type*} [Field E] [Field FE] [Algebra E FE]
-    (d : Derivation E FE Ω[FE⁄E]) (z : FE) : z ∈ kerField d ↔ d z = 0 := Iff.rfl
-
-end KInjSol
-
-open KInjSol in
-theorem _root_.AlgebraicCurve.kaehlerDifferential_map_injective_of_constantFieldExtension
+/-- A nonzero kernel vector would span the source. The universal derivation
+would then vanish on the generators over the new constants, hence everywhere. -/
+theorem AlgebraicCurve.kaehlerDifferential_map_injective_of_constantFieldExtension
     {K F E FE : Type*} [Field K] [Field F] [Field E] [Field FE]
     [Algebra K F] [Algebra K E] [Algebra E FE] [Algebra F FE] [Algebra K FE]
     [IsScalarTower K E FE] [IsScalarTower K F FE]
     [PerfectField K] [AlgebraicCurve.IsCurveOver K F] [AlgebraicCurve.IsCurveOver E FE]
     (hgen : IntermediateField.adjoin E (Set.range (algebraMap F FE)) = ⊤) :
     Function.Injective (KaehlerDifferential.map K E F FE) := by
-  classical
-  have hex : ∃ g : F, D E FE (algebraMap F FE g) ≠ 0 := by
-    by_contra hall
-    push Not at hall
-    have hle : (⊤ : IntermediateField E FE) ≤ kerField (D E FE) := by
-      rw [← hgen, IntermediateField.adjoin_le_iff]
-      rintro _ ⟨g, rfl⟩
-      exact hall g
-    have hD : ∀ z : FE, D E FE z = 0 := fun z => (mem_kerField _ z).1 (hle
-      IntermediateField.mem_top)
-    have htop : (⊤ : Submodule FE Ω[FE⁄E]) = ⊥ := by
-      rw [← KaehlerDifferential.span_range_derivation, Submodule.span_eq_bot]
-      rintro _ ⟨z, rfl⟩
-      exact hD z
-    obtain ⟨a, b, hab⟩ := (IsCurveOver.instNontrivialKaehler (K := E) (F := FE)).exists_pair_ne
-    have ha : a ∈ (⊤ : Submodule FE Ω[FE⁄E]) := trivial
-    have hb : b ∈ (⊤ : Submodule FE Ω[FE⁄E]) := trivial
-    rw [htop, Submodule.mem_bot] at ha hb
-    exact hab (ha.trans hb.symm)
-  obtain ⟨g, hg⟩ := hex
-  set m := KaehlerDifferential.map K E F FE with hm
-  have hmg : m (D K F g) ≠ 0 := by
-    rw [hm, KaehlerDifferential.map_D]; exact hg
-  have hg0 : D K F g ≠ 0 := fun h => hmg (by rw [h, map_zero])
   rw [injective_iff_map_eq_zero]
   intro ω hω
-  obtain ⟨c, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' (D K F g) hg0).1 IsCurveOver.finrank_kaehler ω
-  rw [map_smul, algebra_compatible_smul FE c, smul_eq_zero] at hω
-  rcases hω with hc | h0
-  · rw [(algebraMap F FE).injective.eq_iff' (map_zero _)] at hc
-    rw [hc, zero_smul]
-  · exact (hmg h0).elim
-end AlgebraicCurves.Differentials.Proofs.KaehlerDifferential_map_injective_of_constantFieldExtension
-end ProofImplementation
+  by_contra nonzero
+  have killed (η : Ω[F⁄K]) : KaehlerDifferential.map K E F FE η = 0 := by
+    obtain ⟨a, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' ω nonzero).mp
+      IsCurveOver.finrank_kaehler η
+    rw [map_smul, hω, smul_zero]
+  have vanishes (z : FE) : D E FE z = 0 := by
+    have hz : z ∈ IntermediateField.adjoin E (Set.range (algebraMap F FE)) := by
+      rw [hgen]
+      exact IntermediateField.mem_top
+    refine IntermediateField.adjoin_induction E
+      (motive := fun y _ => D E FE y = 0) ?_ ?_ ?_ ?_ ?_ hz
+    · rintro _ ⟨x, rfl⟩
+      exact (KaehlerDifferential.map_D K E F FE x).symm.trans (killed (D K F x))
+    · exact fun a => Derivation.map_algebraMap _ a
+    · intro x y _ _ hx hy
+      rw [map_add, hx, hy, add_zero]
+    · intro x _ hx
+      rw [Derivation.leibniz_inv, hx, smul_zero]
+    · intro x y _ _ hx hy
+      rw [Derivation.leibniz, hx, hy, smul_zero, smul_zero, add_zero]
+  apply (top_ne_bot : (⊤ : Submodule FE Ω[FE⁄E]) ≠ ⊥)
+  rw [← KaehlerDifferential.span_range_derivation, Submodule.span_eq_bot]
+  rintro _ ⟨z, rfl⟩
+  exact vanishes z

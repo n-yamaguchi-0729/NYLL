@@ -6,10 +6,11 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.RingTheory.Derivation.Localization
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.Derivation
 public import Mathlib.Algebra.MvPolynomial.PDeriv
+public import Mathlib.RingTheory.Etale.Kaehler
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
+public import StacksFrontier.RingTheory.Derivation.Localization
 
 /-!
 # Partial derivatives on completed polynomial localizations
@@ -41,7 +42,7 @@ def pderivLocalization (i : σ) :
 theorem pderivLocalization_algebraMap (i : σ) (f : MvPolynomial σ ℤ) :
     pderivLocalization p A i (algebraMap (MvPolynomial σ ℤ) A f) =
       algebraMap (MvPolynomial σ ℤ) A (pderiv i f) :=
-  Derivation.localization_algebraMap p.primeCompl A (pderiv i) f
+  Derivation.localization_algebraMap (pderiv i) p.primeCompl A f
 
 variable (I : Ideal A)
 

@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.AlgebraicGeometry.CoherentFinite.Basic
+
 public import Nyll.SchemeTheory.Modules.FiniteType.FiniteTypeAffineSections
 public import Nyll.SchemeTheory.Modules.FiniteType.FiniteTypeOfFiniteSections
 public import Nyll.SchemeTheory.Modules.LocalMorphisms
@@ -56,7 +58,7 @@ theorem isFiniteType_of_mono_on_locallyNoetherian
   intro U hU
   have : IsNoetherianRing Γ(X, U) := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
   have : Module.Finite Γ(X, U) Γ(N', U) :=
-    Scheme.Modules.moduleFinite_sections_of_isFiniteType N' U hU
+    Stacks.AlgebraicGeometry.CoherentFinite.finite_sections N' hU
   let l : Γ(M', U) →ₗ[Γ(X, U)] Γ(N', U) := (f'.val.app (op U)).hom
   exact Module.Finite.of_injective l
     ((Scheme.Modules.Hom.mono_iff_injective f').mp inferInstance U)

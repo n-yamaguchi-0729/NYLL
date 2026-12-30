@@ -148,8 +148,7 @@ theorem integerProjectiveInfinityIntersection_length_eq
   rw [projectiveInfinityIntersection_length_eq,
     Module.length_quotient, Module.length_quotient,
     ← map_integerProjectiveInfinityIntersectionIdeal]
-  simpa only [RingEquiv.idealComapOrderIso_symm_apply, RingEquiv.toRingHom_eq_coe,
-    Ideal.map_coe] using
+  simpa only [RingEquiv.idealComapOrderIso_symm_apply, RingEquiv.toRingHom_eq_coe] using
     (Order.coheight_orderIso (integerProjectiveInfinityStalkEquiv p).idealComapOrderIso.symm
       (integerProjectiveInfinityIntersectionIdeal p u v)).symm
 

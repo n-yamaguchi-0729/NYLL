@@ -25,8 +25,6 @@ open AlgebraicGeometry.GeneralizedJacobian JacobianVarieties.Albanese
 
 namespace AlgebraicCurve.CurveModel
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 variable {K : Type u} [Field K] [IsAlgClosed K]
   {F : Type v} [Field F] [Algebra K F] (M : CurveModel K F)
   [GeometricallyIntegral M.toBase]
@@ -45,7 +43,7 @@ theorem modulusFamilySum_eq_of_zeroSheafClass
     (hv₂ : ∀ x y, v (G.mul (𝟙 _) x y) = v x + v y)
     (a : Place K F → A)
     (ha : ∀ x : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) ((U).ι ≫ M.toBase),
-      a (M.pointEquivPlace ⟨x.1 ≫ (U).ι, (Category.assoc _ _ _).trans x.2⟩) =
+      a (M.pointEquivPlace ⟨x.val ≫ (U).ι, (Category.assoc _ _ _).trans x.property⟩) =
         v (NeronModelInfra.schemeHomOverComp x q))
     (hmod : (M.cartierModulus (modulusCurveIdeal D)
       (modulusCurveIdeal_isInvertible D)).HasModulus a)
@@ -71,19 +69,21 @@ theorem modulusFamilySum_eq_of_zeroSheafClass
   intro e z₀ z₁ hz₀ hz₁ hη
   let S₀ := chooseOpenCurveSum M.toBase U G q n₀ hc ε
   let S₁ := chooseOpenCurveSum M.toBase U G q n₁ hc ε
-  let P := RelEffCartierDiv.ofPoint M.toBase (ε.1 ≫ (U).ι) ((Category.assoc _ _ _).trans ε.2)
+  let P := RelEffCartierDiv.ofPoint M.toBase (ε.val ≫ (U).ι)
+    ((Category.assoc _ _ _).trans ε.property)
   have hP : P.SupportedIn U := RelEffCartierDiv.supportedIn_ofPoint
-    (f := M.toBase) (ε.1 ≫ (U).ι) ((Category.assoc _ _ _).trans ε.2) U
-    (fun z => (ε.1 z).property)
+    (f := M.toBase) (ε.val ≫ (U).ι) ((Category.assoc _ _ _).trans ε.property) U
+    (fun z => (ε.val z).property)
   have hPvalue : Divisor.evaluation a
       (M.cartierModulus (modulusCurveIdeal P) (modulusCurveIdeal_isInvertible P)).toDivisor =
-      v (GoodReductionJacobian.schemeHomOverComp ε.1 ε.2 q) :=
-    (M.divisorEvaluation_ofPoint a ⟨ε.1 ≫ (U).ι, (Category.assoc _ _ _).trans ε.2⟩).trans (ha ε)
+      v (GoodReductionJacobian.schemeHomOverComp ε.val ε.property q) :=
+    (M.divisorEvaluation_ofPoint a ⟨ε.val ≫ (U).ι,
+      (Category.assoc _ _ _).trans ε.property⟩).trans (ha ε)
   have H := M.correctedSupportedDivisorSum_eq_of_zeroSheafClass D
     S₀.universal S₀.tupleMap S₀.tupleMap_toBase S₀.tuple_ideal
     S₁.universal S₁.tupleMap S₁.tupleMap_toBase S₁.tuple_ideal
     G q S₀.sum S₁.sum S₀.tuple_sum S₁.tuple_sum
-    (GoodReductionJacobian.schemeHomOverComp ε.1 ε.2 q)
+    (GoodReductionJacobian.schemeHomOverComp ε.val ε.property q)
     v hv hv₁ hv₂ a ha hmod P hP hPvalue t E₀ hE₀ E₁ hE₁
   dsimp only at H
   have he : modulusDivisorFamilyClass M.toBase (modulusCurveMap D)

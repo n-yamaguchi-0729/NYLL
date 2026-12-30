@@ -1,159 +1,84 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_ProjSpace_forall_H0_twist_exists_isHomogeneous_of_baseChange_field.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import Nyll.AlgebraicCurves.Geometry.Projective.ProjectiveTwistVanishingFieldDescent
+public import Nyll.AlgebraicCurves.Geometry.Projective.ProjSpaceRestrictFunAppAppAwayToSectionEqAppAwayToSectionMap
 public import Nyll.AlgebraicCurves.Geometry.Projective.HomogeneousSectionsH0
-public import Nyll.AlgebraicCurves.Geometry.Projective.ChartSectionsBaseChange
-public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Scheme
-public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Functor
-public import Mathlib.RingTheory.GradedAlgebra.HomogeneousLocalization
-public import Mathlib.RingTheory.MvPolynomial.Homogeneous
-public import Mathlib.RingTheory.Localization.Basic
-public import Mathlib.LinearAlgebra.TensorProduct.Tower
-public import Mathlib.LinearAlgebra.Pi
-public import Mathlib.Tactic.Ext
-public import Lean.Elab.Tactic.Omega
-public import Mathlib.LinearAlgebra.Basis.VectorSpace
-public import Mathlib.LinearAlgebra.Quotient.Basic
-public import Nyll.SchemeTheory.ProjectiveSpace.Basic
-public import Nyll.SchemeTheory.ProjectiveSpace.Cover
-public import Nyll.AlgebraicCurves.Geometry.Projective.ProjTwistDatum
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Covers.OrderedAffineCoverComap
-public import Nyll.SchemeTheory.ProjectiveSpace.StandardChartsBaseChange
-public import Nyll.AlgebraicCurves.Cohomology.Sheaves.BaseChange.ProjSpaceLinearEquivBaseChangeCochainTwist
 public import Nyll.AlgebraicCurves.Geometry.Projective.ProjSpaceLinearMapHomogeneousSubmoduleTwistObjTopValEq
 
-/-!
-# Proj Space forall H0 twist exists is Homogeneous of base Change field
--/
+/-! # Descent of polynomial generation in a fixed degree -/
+
+open AlgebraicGeometry.Scheme.Modules.GlueOfCocycle (rO rO_rO)
 
 @[expose] public section
 
-section ProofImplementation
+namespace AlgebraicGeometry.ProjSpace
 
-namespace AlgebraicCurves.Geometry.Projective.Proofs
-namespace ProjSpace_forall_H0_twist_exists_isHomogeneous_of_baseChange_field
+open CategoryTheory CategoryTheory.Limits TensorProduct
 
 universe u
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry MvPolynomial TensorProduct
-
 attribute [local instance] MvPolynomial.gradedAlgebra
 
-open HomogeneousLocalization
+open MvPolynomial HomogeneousSectionsH0
 
-namespace RM6Sol
+theorem liftForms
+    {k K : Type u} [CommRing k] [CommRing K] [Algebra k K] {n d : ℕ}
+    {V W : Type u} [AddCommGroup V] [Module k V] [AddCommGroup W] [Module K W]
+    (f : ↥(homogeneousSubmodule (Fin (n + 1)) k d) →ₗ[k] V)
+    (g : ↥(homogeneousSubmodule (Fin (n + 1)) K d) →ₗ[K] W)
+    (e : K ⊗[k] V ≃ₗ[K] W)
+    (nat : ∀ F : ↥(homogeneousSubmodule (Fin (n + 1)) k d),
+      e (1 ⊗ₜ[k] f F) = g ⟨MvPolynomial.map (algebraMap k K) F.val,
+        (mem_homogeneousSubmodule d _).mpr ((isHomogeneous_of_mem d F).map _)⟩)
+    (G : MvPolynomial (Fin (n + 1)) K) (h : G.IsHomogeneous d) :
+    ∃ x, e (f.baseChange K x) = g ⟨G, (mem_homogeneousSubmodule d G).mpr h⟩ := by
+  induction h using IsWeightedHomogeneous.induction_on with
+  | zero =>
+    refine ⟨0, ?_⟩
+    change e (f.baseChange K 0) = g 0
+    rw [map_zero, map_zero, map_zero]
+  | add P Q hp hq ih ik =>
+    obtain ⟨x, hx⟩ := ih
+    obtain ⟨y, hy⟩ := ik
+    refine ⟨x + y, ?_⟩
+    rw [map_add, map_add, hx, hy, ← map_add] ; rfl
+  | monomial a r ha =>
+    have deg : a.degree = d := by rw [Finsupp.degree_eq_weight_one]; exact ha
+    let m : ↥(homogeneousSubmodule (Fin (n + 1)) k d) :=
+      ⟨monomial a 1, (mem_homogeneousSubmodule d _).mpr (isHomogeneous_monomial _ deg)⟩
+    refine ⟨r • ((1 : K) ⊗ₜ[k] m), ?_⟩
+    rw [map_smul, map_smul, LinearMap.baseChange_tmul, nat, ← map_smul]
+    apply congrArg g
+    apply Subtype.ext
+    simp only [m, Submodule.coe_smul, map_monomial, map_one, smul_monomial,
+      smul_eq_mul, mul_one]
 
-open ProjSpace.ChartSectionsBaseChange (
-  X_eq_mvMapGraded_mul_one one_mem_zero preimage_inter preimage_pullbackChart
-  restrictFun_app_eq restrictFun_app_frameUnit restrictFun_app_pullAway toB
-  toB_mkDeg toB_ratio
-)
+private noncomputable def formCochain {k : Type u} [Field k] {n : ℕ} {Z : Scheme.{u}}
+    (ι : Z ⟶ Proj (homogeneousSubmodule (Fin (n + 1)) k)) [IsAffineHom ι] (d : ℕ) :
+    ↥(homogeneousSubmodule (Fin (n + 1)) k d) →ₗ[k]
+      (twist (ι ≫ ProjSpace.π k n) ι d).cochain (stdCoverPullback ι) 0 :=
+  let p := ι ≫ ProjSpace.π k n
+  let T := twist p ι d
+  let S := stdCoverPullback ι
+  (T.H0 S).subtype ∘ₗ Scheme.Modules.presheafAugmentation p T S ∘ₗ
+    homogeneousEvaluation ι d ⊤
 
-section Setup
+private theorem formCochain_val {k : Type u} [Field k] {n : ℕ} {Z : Scheme.{u}}
+    (ι : Z ⟶ Proj (homogeneousSubmodule (Fin (n + 1)) k)) [IsAffineHom ι] (d : ℕ)
+    (F : ↥(homogeneousSubmodule (Fin (n + 1)) k d))
+    (s : (stdCoverPullback ι).Idx 0) (i : Fin (n + 1)) :
+    (formCochain ι d F s).val i = rO inf_le_right
+      (chartVal ι d F (isHomogeneous_of_mem d F) i) :=
+  rO_rO inf_le_right (inf_le_inf_right (pullbackChart ι i)
+    (le_top : (stdCoverPullback ι).inter s ≤ ⊤)) _
 
-variable {A : Type u} [CommRing A] {n : ℕ} {Z : Scheme.{u}}
-  (ι : Z ⟶ Proj (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A)) [IsAffineHom ι]
-  (B : Type u) [CommRing B] [Algebra A B] {Z' : Scheme.{u}}
-  (ι' : Z' ⟶ Proj (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) B)) [IsAffineHom ι']
-  (e : Z' ⟶ Z)
-
-local notation "𝒜A" => MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A
-local notation "𝒜B" => MvPolynomial.homogeneousSubmodule (Fin (n + 1)) B
-
-end Setup
-
-section Theta
-
-variable {n : ℕ} {k : Type u} [Field k] {Zk : Scheme.{u}}
-  (ιk : Zk ⟶ Proj (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) k)) [IsAffineHom ιk] (d : ℕ)
-
-/-- The section on a pulled-back projective chart obtained from the homogeneous polynomial. -/
-noncomputable def chartVal (F : MvPolynomial (Fin (n + 1)) k) (hF : F.IsHomogeneous d) (i : Fin (n
-  + 1)) :
-    Γ(Zk, ProjSpace.pullbackChart ιk i) :=
-  ProjSpace.HomogeneousSectionsH0.chartVal ιk d F hF i
-
-theorem isHomogeneous_of_mem (F : ↥(MvPolynomial.homogeneousSubmodule (Fin (n + 1)) k d)) :
-    (F : MvPolynomial (Fin (n + 1)) k).IsHomogeneous d :=
-  ProjSpace.HomogeneousSectionsH0.isHomogeneous_of_mem d F
-
-/-- The degree-zero Cech index corresponding to the selected standard projective chart. -/
-def vertex (i : Fin (n + 1)) : (ProjSpace.stdCoverPullback ιk).Idx 0 :=
-  ProjSpace.HomogeneousSectionsH0.vertex ιk i
-
-theorem chart_le_inter_vertex (i : Fin (n + 1)) :
-    ProjSpace.pullbackChart ιk i ≤ (ProjSpace.stdCoverPullback ιk).inter (vertex ιk i) ⊓
-      ProjSpace.pullbackChart ιk i :=
-  ProjSpace.HomogeneousSectionsH0.chart_le_inter_vertex ιk i
-
-theorem exists_theta :
-    ∃ Θ : ↥(MvPolynomial.homogeneousSubmodule (Fin (n + 1)) k d) →ₗ[k]
-        ↥((ProjSpace.twist (ιk ≫ ProjSpace.π k n) ιk d).H0 (ProjSpace.stdCoverPullback ιk)),
-      ∀ (F : ↥(MvPolynomial.homogeneousSubmodule (Fin (n + 1)) k d))
-        (s : (ProjSpace.stdCoverPullback ιk).Idx 0) (i : Fin (n + 1)),
-        ((Θ F : (ProjSpace.twist (ιk ≫ ProjSpace.π k n) ιk d).cochain (ProjSpace.stdCoverPullback
-          ιk) 0) s).val i =
-          ProjSpace.restrictFun
-            (inf_le_right : (ProjSpace.stdCoverPullback ιk).inter s ⊓ ProjSpace.pullbackChart ιk i
-              ≤ ProjSpace.pullbackChart ιk i)
-            (chartVal ιk d F (isHomogeneous_of_mem d F) i) := by
-  obtain ⟨θ, hθ, -⟩ := ProjSpace.exists_linearMap_homogeneousSubmodule_twistObj_top_val_eq ιk d
-  exact ProjSpace.HomogeneousSectionsH0.exists_theta_of_section_map ιk d θ hθ
-
-end Theta
-
-section LinAlg
-
-variable {k : Type u} [Field k] (K : Type u) [Field K] [Algebra k K] {V : Type u} [AddCommGroup V]
-  [Module k V]
-
-theorem eq_zero_of_one_tmul_eq_zero (v : V) (h : (1 : K) ⊗ₜ[k] v = 0) : v = 0 := by
-  obtain ⟨ψ, hψ⟩ := LinearMap.exists_leftInverse_of_injective (Algebra.linearMap k K)
-    (by rw [LinearMap.ker_eq_bot]; exact (algebraMap k K).injective)
-  have h1 : TensorProduct.lid k V (TensorProduct.map ψ LinearMap.id ((1 : K) ⊗ₜ[k] v)) = v := by
-    rw [TensorProduct.map_tmul, LinearMap.id_apply, TensorProduct.lid_tmul]
-    have : ψ 1 = 1 := by
-      have := LinearMap.congr_fun hψ (1 : k)
-      simpa using this
-    rw [this, one_smul]
-  rw [← h1, h, map_zero, map_zero]
-
-theorem mem_of_one_tmul_mem_baseChange (W : Submodule k V) (v : V)
-    (h : (1 : K) ⊗ₜ[k] v ∈ W.baseChange K) : v ∈ W := by
-  refine (Submodule.Quotient.mk_eq_zero W).mp (eq_zero_of_one_tmul_eq_zero (k := k) K
-    (Submodule.Quotient.mk v) ?_)
-  have key : ∀ x ∈ W.baseChange K, (W.mkQ.baseChange K) x = 0 := by
-    intro x hx
-    rw [Submodule.baseChange_eq_span] at hx
-    induction hx using Submodule.span_induction with
-    | mem x hx =>
-        obtain ⟨w, hw, rfl⟩ := Submodule.mem_map.mp hx
-        change (W.mkQ.baseChange K) ((1 : K) ⊗ₜ[k] w) = 0
-        rw [LinearMap.baseChange_tmul, Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero W).mpr
-          hw, tmul_zero]
-    | zero => exact map_zero _
-    | add x y _ _ hx hy => rw [map_add, hx, hy, add_zero]
-    | smul a x _ hx => rw [map_smul, hx, smul_zero]
-  have := key _ h
-  rw [LinearMap.baseChange_tmul] at this
-  exact this
-
-end LinAlg
-
-end RM6Sol
-
-theorem _root_.AlgebraicGeometry.ProjSpace.forall_H0_twist_exists_isHomogeneous_of_baseChange_field
+theorem forall_H0_twist_exists_isHomogeneous_of_baseChange_field
     {k : Type u} [Field k] {n : ℕ} {Z : Scheme.{u}}
     (ι : Z ⟶ Proj (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) k)) [IsAffineHom ι]
     (K : Type u) [Field K] [Algebra k K] {Z' : Scheme.{u}}
@@ -166,7 +91,7 @@ theorem _root_.AlgebraicGeometry.ProjSpace.forall_H0_twist_exists_isHomogeneous_
         ∃ (F : MvPolynomial (Fin (n + 1)) K) (hF : F.IsHomogeneous d),
           ∀ (s : (ProjSpace.stdCoverPullback ι').Idx 0) (i : Fin (n + 1)),
             (c s).val i =
-              ProjSpace.restrictFun
+              rO
                   (inf_le_right : (ProjSpace.stdCoverPullback ι').inter s ⊓ ProjSpace.pullbackChart
                     ι' i ≤
                     ProjSpace.pullbackChart ι' i)
@@ -184,7 +109,7 @@ theorem _root_.AlgebraicGeometry.ProjSpace.forall_H0_twist_exists_isHomogeneous_
         ∃ (F : MvPolynomial (Fin (n + 1)) k) (hF : F.IsHomogeneous d),
           ∀ (s : (ProjSpace.stdCoverPullback ι).Idx 0) (i : Fin (n + 1)),
             (c s).val i =
-              ProjSpace.restrictFun
+              rO
                   (inf_le_right : (ProjSpace.stdCoverPullback ι).inter s ⊓ ProjSpace.pullbackChart
                     ι i ≤
                     ProjSpace.pullbackChart ι i)
@@ -198,118 +123,41 @@ theorem _root_.AlgebraicGeometry.ProjSpace.forall_H0_twist_exists_isHomogeneous_
                     den := ⟨MvPolynomial.X i ^ d, (MvPolynomial.mem_homogeneousSubmodule d _).mpr
                       (MvPolynomial.isHomogeneous_X_pow i d)⟩
                     den_mem := ⟨d, rfl⟩ }))) := by
-  classical
-  intro c hc
-  obtain ⟨ε, hεd, hεval⟩ :=
-    ProjSpace.exists_linearEquiv_baseChange_cochain_twist_of_isPullback ι K ι' e hpb hcomp d
-  obtain ⟨Θ, hΘ⟩ := RM6Sol.exists_theta ι d
-  obtain ⟨Θ', hΘ'⟩ := RM6Sol.exists_theta ι' d
-  have hle : ∀ (s : (ProjSpace.stdCoverPullback ι).Idx 0) (j : Fin (n + 1)),
-      (ProjSpace.stdCoverPullback ι').inter s ⊓ ProjSpace.pullbackChart ι' j ≤
-        e ⁻¹ᵁ ((ProjSpace.stdCoverPullback ι).inter s ⊓ ProjSpace.pullbackChart ι j) := by
-    intro s j
-    rw [← ProjSpace.ChartSectionsBaseChange.preimage_inter ι K ι' e hcomp s,
-      ← ProjSpace.ChartSectionsBaseChange.preimage_pullbackChart ι K ι' e hcomp j]
-    exact le_rfl
-  have hle' : ∀ (s : (ProjSpace.stdCoverPullback ι).Idx 0) (j : Fin (n + 1)),
-      (ProjSpace.stdCoverPullback ι').inter s ⊓ ProjSpace.pullbackChart ι' j ≤ e ⁻¹ᵁ
-        ProjSpace.pullbackChart ι j := by
-    intro s j
-    rw [ProjSpace.ChartSectionsBaseChange.preimage_pullbackChart ι K ι' e hcomp j]
-    exact inf_le_right
-  have hmapmem : ∀ F : ↥(MvPolynomial.homogeneousSubmodule (Fin (n + 1)) k d),
-      MvPolynomial.map (algebraMap k K) (F : MvPolynomial (Fin (n + 1)) k) ∈
-        MvPolynomial.homogeneousSubmodule (Fin (n + 1)) K d :=
-    fun F => (MvPolynomial.mem_homogeneousSubmodule d _).mpr ((RM6Sol.isHomogeneous_of_mem d F).map
-      _)
-  have hnat : ∀ F : ↥(MvPolynomial.homogeneousSubmodule (Fin (n + 1)) k d),
-      ε 0 ((1 : K) ⊗ₜ[k] ((Θ F : ↥((ProjSpace.twist (ι ≫ ProjSpace.π k n) ι d).H0
-        (ProjSpace.stdCoverPullback ι))) :
-          (ProjSpace.twist (ι ≫ ProjSpace.π k n) ι d).cochain (ProjSpace.stdCoverPullback ι) 0)) =
-        ((Θ' ⟨_, hmapmem F⟩ : ↥((ProjSpace.twist (ι' ≫ ProjSpace.π K n) ι' d).H0
-          (ProjSpace.stdCoverPullback ι'))) :
-          (ProjSpace.twist (ι' ≫ ProjSpace.π K n) ι' d).cochain (ProjSpace.stdCoverPullback ι') 0)
-            := by
+  obtain ⟨ε, comm, val⟩ :=
+    exists_linearEquiv_baseChange_cochain_twist_of_isPullback ι K ι' e hpb hcomp d
+  let T := twist (ι ≫ ProjSpace.π k n) ι d
+  let S := stdCoverPullback ι
+  let T' := twist (ι' ≫ ProjSpace.π K n) ι' d
+  let S' := stdCoverPullback ι'
+  have zero : T.d S 0 ∘ₗ formCochain ι d = 0 :=
+    LinearMap.ext fun F => LinearMap.mem_ker.mp
+      ((Scheme.Modules.presheafAugmentation _ T S (homogeneousEvaluation ι d ⊤ F)).property)
+  have ex : Function.Exact (formCochain ι d) (T.d S 0) := by
+    apply reflectCochainExactness _ _ (T'.d S' 0) (ε 0) (ε 1) zero (comm 0)
+    intro y hy
+    obtain ⟨G, hG, chart⟩ := hK y (LinearMap.mem_ker.mpr hy)
+    have rep : y = formCochain ι' d ⟨G, (mem_homogeneousSubmodule d _).mpr hG⟩ := by
+      funext s
+      apply twistObj.ext
+      funext i
+      rw [chart, formCochain_val]
+      rfl
+    rw [rep]
+    refine liftForms (formCochain ι d) (formCochain ι' d) (ε 0) ?_ G hG
     intro F
     funext s
-    refine ProjSpace.twistObj.ext (funext fun j => ?_)
-    rw [hεval 0 _ s j (hle s j), hΘ F s j, hΘ' _ s j]
-    unfold RM6Sol.chartVal ProjSpace.HomogeneousSectionsH0.chartVal
-    refine (ProjSpace.ChartSectionsBaseChange.restrictFun_app_eq e _ (hle s j) (hle' s j) _).trans
-      ?_
-    refine (ProjSpace.ChartSectionsBaseChange.restrictFun_app_pullAway ι K ι' e hcomp j _ (hle' s j)
-      inf_le_right).trans ?_
-    rw [ProjSpace.ChartSectionsBaseChange.toB_mkDeg K j d F.1 (RM6Sol.isHomogeneous_of_mem d F)]
-  have hc' : ε 0 ((1 : K) ⊗ₜ[k] c) ∈
-      (ProjSpace.twist (ι' ≫ ProjSpace.π K n) ι' d).H0 (ProjSpace.stdCoverPullback ι') := by
-    rw [LinearMap.mem_ker]
-    have h1 := LinearMap.congr_fun (hεd 0) ((1 : K) ⊗ₜ[k] c)
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.baseChange_tmul] at h1
-    rw [← h1, LinearMap.mem_ker.mp hc, tmul_zero, map_zero]
-  obtain ⟨G, hG, hGform⟩ := hK _ hc'
-  have hGmem : G ∈ MvPolynomial.homogeneousSubmodule (Fin (n + 1)) K d :=
-    (MvPolynomial.mem_homogeneousSubmodule d G).mpr hG
-  have hcG : ε 0 ((1 : K) ⊗ₜ[k] c) =
-      ((Θ' ⟨G, hGmem⟩ : ↥((ProjSpace.twist (ι' ≫ ProjSpace.π K n) ι' d).H0
-        (ProjSpace.stdCoverPullback ι'))) :
-        (ProjSpace.twist (ι' ≫ ProjSpace.π K n) ι' d).cochain (ProjSpace.stdCoverPullback ι') 0) :=
-          by
-    funext s
-    refine ProjSpace.twistObj.ext (funext fun j => ?_)
-    rw [hGform s j, hΘ' _ s j]
-    rfl
-  let W : Submodule k ((ProjSpace.twist (ι ≫ ProjSpace.π k n) ι d).cochain
-    (ProjSpace.stdCoverPullback ι) 0) :=
-    LinearMap.range (((ProjSpace.twist (ι ≫ ProjSpace.π k n) ι d).H0 (ProjSpace.stdCoverPullback
-      ι)).subtype ∘ₗ Θ)
-  have hmon : ∀ μ ∈ G.support, (MvPolynomial.monomial μ (1 : k)) ∈
-    MvPolynomial.homogeneousSubmodule (Fin (n + 1)) k d := by
-    intro μ hμ
-    rw [MvPolynomial.mem_homogeneousSubmodule]
-    have hdeg : μ.degree = d := by
-      rw [Finsupp.degree_eq_weight_one]; exact hG (MvPolynomial.mem_support_iff.mp hμ)
-    exact MvPolynomial.isHomogeneous_monomial _ hdeg
-  have hGsum : (⟨G, hGmem⟩ : ↥(MvPolynomial.homogeneousSubmodule (Fin (n + 1)) K d)) =
-      ∑ μ ∈ G.support.attach, G.coeff μ.1 • ⟨MvPolynomial.map (algebraMap k K)
-        (MvPolynomial.monomial μ.1 (1 : k)),
-        hmapmem ⟨_, hmon μ.1 μ.2⟩⟩ := by
-    apply Subtype.ext
-    rw [Submodule.coe_sum]
-    simp only [Submodule.coe_smul, MvPolynomial.map_monomial, map_one]
-    conv_lhs => rw [G.as_sum]
-    rw [← Finset.sum_attach]
-    refine Finset.sum_congr rfl fun μ _ => ?_
-    rw [MvPolynomial.smul_monomial, smul_eq_mul, mul_one]
-  let M : Submodule K ((ProjSpace.twist (ι' ≫ ProjSpace.π K n) ι' d).cochain
-    (ProjSpace.stdCoverPullback ι') 0) :=
-    (W.baseChange K).map (ε 0).toLinearMap
-  have hspan' : Θ' ⟨G, hGmem⟩ ∈
-      M.comap ((ProjSpace.twist (ι' ≫ ProjSpace.π K n) ι' d).H0 (ProjSpace.stdCoverPullback
-        ι')).subtype := by
-    rw [hGsum, map_sum]
-    refine Submodule.sum_mem _ fun μ _ => ?_
-    rw [map_smul]
-    refine Submodule.smul_mem _ _ ?_
-    rw [Submodule.mem_comap, Submodule.subtype_apply, ← hnat ⟨_, hmon μ.1 μ.2⟩]
-    exact Submodule.mem_map_of_mem (Submodule.tmul_mem_baseChange_of_mem 1
-      (LinearMap.mem_range.mpr ⟨⟨_, hmon μ.1 μ.2⟩, rfl⟩))
-  have hspan : ((Θ' ⟨G, hGmem⟩ : ↥((ProjSpace.twist (ι' ≫ ProjSpace.π K n) ι' d).H0
-    (ProjSpace.stdCoverPullback ι'))) :
-        (ProjSpace.twist (ι' ≫ ProjSpace.π K n) ι' d).cochain (ProjSpace.stdCoverPullback ι') 0) ∈
-      (W.baseChange K).map (ε 0).toLinearMap := hspan'
-  have h1c : (1 : K) ⊗ₜ[k] c ∈ W.baseChange K := by
-    obtain ⟨y, hy, hyeq⟩ := Submodule.mem_map.mp hspan
-    have : y = (1 : K) ⊗ₜ[k] c := (ε 0).injective (hyeq.trans hcG.symm)
-    rw [← this]; exact hy
-  have hcW : c ∈ W := RM6Sol.mem_of_one_tmul_mem_baseChange K W c h1c
-  obtain ⟨F, hF⟩ := LinearMap.mem_range.mp hcW
-  refine ⟨F.1, RM6Sol.isHomogeneous_of_mem d F, fun s i => ?_⟩
-  have := hΘ F s i
-  rw [show ((Θ F : ↥((ProjSpace.twist (ι ≫ ProjSpace.π k n) ι d).H0 (ProjSpace.stdCoverPullback
-    ι))) :
-      (ProjSpace.twist (ι ≫ ProjSpace.π k n) ι d).cochain (ProjSpace.stdCoverPullback ι) 0) = c
-        from hF] at this
-  exact this
-end ProjSpace_forall_H0_twist_exists_isHomogeneous_of_baseChange_field
-end AlgebraicCurves.Geometry.Projective.Proofs
-end ProofImplementation
+    apply twistObj.ext
+    funext j
+    have b : S'.inter s ⊓ pullbackChart ι' j ≤ e ⁻¹ᵁ pullbackChart ι j := by
+      rw [ChartSectionsBaseChange.preimage_pullbackChart ι K ι' e hcomp j]
+      exact inf_le_right
+    have a : S'.inter s ⊓ pullbackChart ι' j ≤ e ⁻¹ᵁ (S.inter s ⊓ pullbackChart ι j) :=
+      le_inf (inf_le_left.trans (ChartSectionsBaseChange.preimage_inter ι K ι' e hcomp s).ge) b
+    erw [val 0 _ s j a, formCochain_val, formCochain_val]
+    exact (ChartSectionsBaseChange.restrictFun_app_eq e _ a b _).trans
+      (chartVal_baseChange ι K ι' e hcomp d F.val (isHomogeneous_of_mem d F) j b inf_le_right)
+  intro c hc
+  obtain ⟨F, rfl⟩ := (ex c).mp (LinearMap.mem_ker.mp hc)
+  exact ⟨F.val, isHomogeneous_of_mem d F, formCochain_val ι d F⟩
+
+end AlgebraicGeometry.ProjSpace

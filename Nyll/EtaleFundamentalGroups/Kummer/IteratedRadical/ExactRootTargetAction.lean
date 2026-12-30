@@ -9,6 +9,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 public import Nyll.EtaleFundamentalGroups.Kummer.Henselian.UniformizerDecomposition
 public import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.TargetAction
 public import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.Exact.FixedTensorComponentBijective
+import StacksFrontier.RingTheory.Nagata.PthRoot
 
 /-!
 # A full iterated-radical action from one exact final root
@@ -103,8 +104,8 @@ theorem exists_iteratedRadicalTargetAction_of_prefix_and_lastRoot
       iteratedRadicalTargetAlgHom_injective
         nFull aFull hnFull xFull hxFull
   · intro i
-    simp [xFull, prefixRoot]
-  · simp [xFull]
+    simp only [Fin.snoc_castSucc, xFull, prefixRoot]
+  · simp only [Fin.snoc_last, xFull]
 
 /-- An algebra over the one-step exact root ring supplies the last coordinate
 needed by `exists_iteratedRadicalTargetAction_of_prefix_and_lastRoot`.
@@ -145,7 +146,7 @@ theorem exists_iteratedRadicalTargetAction_of_prefix_and_lastRootAlgebra
         (map_pow (algebraMap Rn S)
           (AdjoinRoot.root (X ^ N - C y)) N).symm
       _ = algebraMap Rn S (algebraMap A Rn y) := by
-        rw [adjoinRoot_root_pow, AdjoinRoot.algebraMap_eq]
+        rw [Stacks.Nagata.PthRootDescent.root_pow_eq]
       _ = algebraMap A S y :=
         (IsScalarTower.algebraMap_apply A Rn S y).symm
   obtain ⟨x, hx, hinjective, hprefix, -⟩ :=
@@ -187,7 +188,7 @@ theorem exists_targetRoot_of_exactRamificationIndex
   let : IsDiscreteValuationRing V :=
     base.valuationSubring_isDiscreteValuationRing
   let : IsFractionRing V K := base.valuationSubring_isFractionRing
-  have he : 0 < e := ramificationIndex_pos_of_moduleFinite base target
+  have he : 0 < e := dvfRamificationIndex_pos base target
   have hvarpiPrime : Prime varpi :=
     dvfUniformizer_prime base varpi hvarpi
   let m := genericTensorMaximalIdeal (K := K) (K' := Froot) (L := L)
@@ -295,7 +296,7 @@ theorem exists_iteratedRadicalTargetAction_of_prefix_and_exactLastRoot
   let aFull : Fin (r + 1) → A := Fin.snoc a y
   have hN : 0 < N := by
     rw [← hExact]
-    exact ramificationIndex_pos_of_moduleFinite base target
+    exact dvfRamificationIndex_pos base target
   obtain ⟨z, hz⟩ :=
     exists_targetRoot_of_exactRamificationIndex
       (K := K) (Froot := Froot) (L := L)
@@ -324,7 +325,7 @@ theorem exists_iteratedRadicalTargetAction_of_prefix_and_exactLastRoot
       iteratedRadicalTargetAlgHom_injective
         nFull aFull hnFull xFull hxFull
   · intro i
-    simp [xFull, prefixRoot]
+    simp only [Fin.snoc_castSucc, xFull, prefixRoot]
 
 end EtaleFundamentalGroups.Kummer
 

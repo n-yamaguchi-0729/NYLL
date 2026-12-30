@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -71,20 +71,22 @@ private theorem transportedEvaluationTrace
     (w : ContinuousH1ZMod (p := p) (G := B))
     (h : ∀ c : ContinuousH1ZMod (p := p) (G := A),
       tr (continuousH1CupProductLifted (p := p) (G := A)
-        (continuousH1ZModRestriction (p := p) (ContinuousMonoidHom.toContinuousMonoidHom e) w) c) =
+        (continuousH1ZModRestriction (p := p) (ContinuousMonoidHom.ofClass e) w) c) =
       c (Additive.ofMul (e.symm a))) :
     ∀ c : ContinuousH1ZMod (p := p) (G := B),
       ((continuousCohomologyZModPLiftedLinearEquiv (p := p) e 2).toAddEquiv.trans tr)
         (continuousH1CupProductLifted (p := p) (G := B) w c) = c (Additive.ofMul a) := by
   intro c
-  let f : A →ₜ* B := e
+  let f := ContinuousMonoidHom.ofClass e
   change tr ((continuousCohomologyZModPMapLifted p f 2).hom
     (continuousH1CupProductLifted (p := p) (G := B) w c)) = _
-  rw [continuousCohomologyZModPMapLifted_continuousH1Cup, h]
-  change c (Additive.ofMul (e (e.symm a))) = c (Additive.ofMul a)
-  rw [e.apply_symm_apply]
+  rw [continuousCohomologyZModPMapLifted_continuousH1Cup]
+  exact (h (continuousH1ZModRestriction (p := p) f c)).trans
+    (congrArg (fun x : B => c (Additive.ofMul x)) (e.apply_symm_apply a))
 
 end Transport
+
+attribute [local instance] separableGaloisIsTopologicalGroup openSubgroupIsTopologicalGroup
 
 section Integral
 
@@ -95,12 +97,7 @@ variable {K : Type u} [Field K] [CharZero K] [ValuativeRel K] [TopologicalSpace 
 
 local instance : NeZero (n : ℕ) := ⟨n.pos.ne'⟩
 
-local instance : IsTopologicalGroup Gal(SeparableClosure K/K) :=
-  inferInstanceAs (IsTopologicalGroup (InfiniteGalois.profiniteGalGrp K (SeparableClosure K)))
-
-local instance (U : OpenSubgroup Gal(SeparableClosure K/K)) : IsTopologicalGroup U :=
-  inferInstanceAs (IsTopologicalGroup U.toSubgroup)
-
+attribute [local instance] markedEvaluationStageSMul in
 /-- The reduction of the same marked square-coefficient character is evaluation-dual
 for the trace at the original root over the literal finite fixed field. Its cyclic
 Bockstein vanishes with the displayed square-coefficient character as a lift. -/
@@ -135,7 +132,12 @@ theorem exists_openMarkedIntegralEvaluationTrace
   obtain ⟨hFinite, hFix, data⟩ := hz
   refine ⟨hFinite, hFix, ?_⟩
   intro instFinite instTopology instVal instLocal instCommSemiring instClosureAlgebra A
-  obtain ⟨d, _, _, hζ₁, _, ha, _, hZ⟩ := data
+  let d := data.choose
+  have hRoots := data.choose_spec.2.choose_spec
+  have hζ₁ := hRoots.choose
+  have hActions := hRoots.choose_spec.choose_spec
+  have ha := hActions.choose
+  have hZ := hActions.choose_spec.2
   have hζ₀ : IsPrimitiveRoot (ζ ^ (n : ℕ)) (n : ℕ) :=
     IsPrimitiveRoot.pow (pow_pos n.pos 2) hζ (pow_two (n : ℕ))
   obtain ⟨_, _, ζE, hζE, hVal⟩ := openFixedField_finite_contains_primitiveRoot K U hζ₀ hFixed
@@ -144,8 +146,7 @@ theorem exists_openMarkedIntegralEvaluationTrace
   have hRoot : (d ζ) ^ (n : ℕ) = algebraMap E (SeparableClosure E) ζE := by
     rw [← map_pow, ← hVal]
     exact d.commutes ζE
-  let f : Gal(SeparableClosure E/E) →ₜ* U := A
-  let wE := continuousH1ZModRestriction (p := (n : ℕ)) f w
+  let wE := continuousH1ZModRestriction (p := (n : ℕ)) (ContinuousMonoidHom.ofClass A) w
   have heval := localEvaluationTrace_of_transferredRoot E n
     (Nat.cast_ne_zero.mpr n.pos.ne') hζE hζ₁ hRoot (A.symm a) wE ha hZ
   refine ⟨transportedEvaluationTrace (n : ℕ) A trE a w heval, ?_⟩
@@ -167,12 +168,6 @@ private theorem reducePrimeSquareCharacter_bockstein_zero {G : Type*}
 local notation "Kp" => ℚ_[p]
 local notation "Ωp" => SeparableClosure ℚ_[p]
 local notation "Gp" => Gal(Ωp/Kp)
-
-local instance : IsTopologicalGroup Gp :=
-  inferInstanceAs (IsTopologicalGroup (InfiniteGalois.profiniteGalGrp Kp Ωp))
-
-local instance (U : OpenSubgroup Gp) : IsTopologicalGroup U :=
-  inferInstanceAs (IsTopologicalGroup U.toSubgroup)
 
 /-- The marked prime-square character reduces to the evaluation-dual line for the
 canonical fixed-field cup trace. The reduced character has zero ordinary Bockstein. -/

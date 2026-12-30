@@ -51,8 +51,8 @@ noncomputable def supportComplementFunctionFieldAlgEquiv
     X.functionField ≃ₐ[X.presheaf.stalk x]
       (I.supportComplement : Scheme).functionField := by
   intro sharedDefinitionOwner1
-  exact AlgEquiv.ofRingEquiv
-    (f := I.supportComplement.ι.functionFieldRingEquivOfIsOpenImmersion) (by
+  exact AlgEquiv.ofCommutes
+    (e := I.supportComplement.ι.functionFieldRingEquivOfIsOpenImmersion) (by
       intro a
       change
         I.supportComplement.ι.functionFieldRingEquivOfIsOpenImmersion

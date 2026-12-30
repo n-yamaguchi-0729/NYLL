@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -96,12 +96,13 @@ theorem stepLocalization_isDiscreteValuationRing :
     let : IsDomain A := (Ideal.Quotient.isDomain_iff_prime P).mpr (C.isPrime i.castSucc)
     IsDiscreteValuationRing (Localization.AtPrime (C.stepIdeal i)) := by
   let : IsRegularLocalRing A := C.regular i.castSucc
-  let : IsRegularLocalRing (Localization.AtPrime (C.stepIdeal i)) :=
-    RegularLocalResolution.isRegularLocalRing_localizationAtPrime A (C.stepIdeal i)
-  apply isDiscreteValuationRing_of_isRegularLocalRing_dimension_one
-  rw [IsLocalization.AtPrime.ringKrullDim_eq_height (C.stepIdeal i)
-    (Localization.AtPrime (C.stepIdeal i)), C.stepIdeal_height i]
-  rfl
+  let : IsDomain A := IsRegularLocalRing.isDomain A
+  let : IsRegularRing A :=
+    by
+      have crit := (IsLocalRing.isRegularRing_tfae (R := A)).out 1 3
+      exact crit.mp inferInstance
+  exact EtaleFundamentalGroups.isDiscreteValuationRing_localizationAtPrime_of_height_eq_one
+    A (C.stepIdeal i) (C.stepIdeal_height i)
 
 /-- The fraction field of the step localization is the residue field at
 the preceding point, canonically over the preceding prime quotient. -/

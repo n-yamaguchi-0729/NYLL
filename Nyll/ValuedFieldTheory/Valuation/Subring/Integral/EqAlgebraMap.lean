@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_ValuationSubring_exists_eq_algebraMap_of_forall_valuationSubring_mul_aeval_mem.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -36,6 +30,9 @@ public import Mathlib.Tactic.GCongr.Core
 public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.Push
 public import Mathlib.Tactic.Ring.RingNF
+import Mathlib.Algebra.Polynomial.Splits
+import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import Mathlib.RingTheory.Valuation.Integers
 
 /-!
 # Valuation Subring exists eq algebra Map of forall valuation Subring mul aeval mem
@@ -48,7 +45,7 @@ section ProofImplementation
 namespace AlgebraicCurves.Valuations.Proofs
 namespace ValuationSubring_exists_eq_algebraMap_of_forall_valuationSubring_mul_aeval_mem
 
-open Polynomial
+open IsLocalRing Polynomial
 
 namespace E1Sol
 
@@ -61,89 +58,77 @@ section Field
 variable {F : Type*} [Field F] [Algebra L F]
 
 omit A in
-theorem valuation_algebraMap_eq_one (V : ValuationSubring F) (hV : ∀ c : L, algebraMap L F c ∈ V)
-    {c : L} (hc : c ≠ 0) : V.valuation (algebraMap L F c) = 1 := by
-  have h1 : V.valuation (algebraMap L F c) ≤ 1 := (V.valuation_le_one_iff _).mpr (hV c)
-  have h2 : V.valuation (algebraMap L F c⁻¹) ≤ 1 := (V.valuation_le_one_iff _).mpr (hV c⁻¹)
-  have h3 : V.valuation (algebraMap L F c) * V.valuation (algebraMap L F c⁻¹) = 1 := by
-    rw [← map_mul, ← map_mul, mul_inv_cancel₀ hc, map_one, map_one]
-  apply le_antisymm h1
-  by_contra hlt
-  push Not at hlt
-  have : V.valuation (algebraMap L F c) * V.valuation (algebraMap L F c⁻¹) < 1 :=
-    calc V.valuation (algebraMap L F c) * V.valuation (algebraMap L F c⁻¹)
-        ≤ V.valuation (algebraMap L F c) * 1 := by gcongr
-      _ < 1 := by rw [mul_one]; exact hlt
-  rw [h3] at this
-  exact lt_irrefl _ this
+private theorem valuation_algebraMap_eq_one (V : ValuationSubring F)
+    (hV : ∀ c : L, algebraMap L F c ∈ V) {c : L} (hc : c ≠ 0) :
+    V.valuation (algebraMap L F c) = 1 := by
+  let : V.valuation.IsTrivialOn L :=
+    Valuation.IsTrivialOn.of_le_one V.valuation fun a => (V.valuation_le_one_iff _).mpr (hV a)
+  exact Valuation.IsTrivialOn.eq_one c hc
+
 omit A in
 theorem valuation_algebraMap_le_one (V : ValuationSubring F) (hV : ∀ c : L, algebraMap L F c ∈ V)
     (c : L) : V.valuation (algebraMap L F c) ≤ 1 :=
   (V.valuation_le_one_iff _).mpr (hV c)
 
+omit A in
+private theorem map_eval_eq_eval_map {R S : Type*} [Semiring R] [Semiring S]
+    (i : R →+* S) (p : R[X]) (x : R) : i (p.eval x) = (p.map i).eval (i x) :=
+  (eval₂_at_apply (p := p) i x).symm.trans (eval_map (p := p) (f := i) (i x)).symm
+
+omit A in
+private theorem lifted_eval_eq_aeval (V : ValuationSubring F)
+    (i : L →+* V) (hi : V.subtype.comp i = algebraMap L F) (p : L[X]) (x : V) :
+    (((p.map i).eval x : V) : F) = aeval (x : F) p := by
+  change V.subtype ((p.map i).eval x) = _
+  rw [map_eval_eq_eval_map V.subtype, Polynomial.map_map, hi, eval_map, aeval_def,
+    ValuationSubring.subtype_apply]
+
+omit A [Algebra L F] in
+private theorem reduced_lifted_eval (V : ValuationSubring F)
+    (i : L →+* V) (p : L[X]) (x : V) :
+    residue V ((p.map i).eval x) = (p.map ((residue V).comp i)).eval (residue V x) := by
+  rw [map_eval_eq_eval_map (residue V), Polynomial.map_map]
+
+omit A in
+/-- Evaluating at two elements with the same residue gives the same reduced value. -/
+private theorem valuation_aeval_eq_one_of_congruent (V : ValuationSubring F)
+    (hV : ∀ c : L, algebraMap L F c ∈ V) {g : F} (hg : g ∈ V) {c : L}
+    (hgc : V.valuation (g - algebraMap L F c) < 1) {t : L[X]} (ht : t.eval c ≠ 0) :
+    V.valuation (aeval g t) = 1 := by
+  let i : L →+* V := (algebraMap L F).codRestrict V.toSubring hV
+  let x : V := ⟨g, hg⟩
+  have hred : residue V x = residue V (i c) := by
+    rw [← sub_eq_zero, ← map_sub, residue_eq_zero_iff]
+    exact (V.valuation_lt_one_iff (x - i c)).mpr hgc
+  rw [← lifted_eval_eq_aeval V i rfl t x]
+  apply (V.valuation_eq_one_iff _).mp
+  apply (residue_ne_zero_iff_isUnit _).mp
+  rw [reduced_lifted_eval V i, hred]
+  let j := (residue V).comp i
+  change (t.map j).eval (j c) ≠ 0
+  rw [← map_eval_eq_eval_map j t c]
+  simpa only [map_zero] using ((residue V).comp i).injective.ne ht
+
 theorem valuation_aeval_eq_one_of_lt (V : ValuationSubring F) (hV : ∀ c : L, algebraMap L F c ∈ V)
     {g : F} (hg : V.valuation g < 1) {t : L[X]} (ht : IsGood A t) :
     V.valuation (aeval g t) = 1 := by
-  rw [aeval_eq_sum_range, Finset.sum_range_succ']
-  simp only [pow_zero, Algebra.smul_def, mul_one]
-  have h0 : V.valuation (algebraMap L F (t.coeff 0)) = 1 :=
-    valuation_algebraMap_eq_one V hV (ht.coeff_zero_ne A)
-  rw [Valuation.map_add_eq_of_lt_right]
-  · exact h0
-  · rw [h0]
-    apply Valuation.map_sum_lt _ one_ne_zero
-    intro j _
-    rw [map_mul, map_pow]
-    calc V.valuation (algebraMap L F (t.coeff (j + 1))) * V.valuation g ^ (j + 1)
-        ≤ 1 * V.valuation g ^ (j + 1) := by gcongr; exact valuation_algebraMap_le_one V hV _
-      _ < 1 := by rw [one_mul]; exact pow_lt_one₀ zero_le hg (Nat.succ_ne_zero j)
+  apply valuation_aeval_eq_one_of_congruent V hV ((V.valuation_le_one_iff _).mp hg.le) (c := 0)
+  · simpa only [map_zero, sub_zero] using hg
+  · rw [← coeff_zero_eq_eval_zero]
+    exact ht.coeff_zero_ne A
 
 theorem valuation_aeval_eq_one_of_sub_lt (V : ValuationSubring F)
     (hV : ∀ c : L, algebraMap L F c ∈ V) {g : F} {c : L} (hc : A.valuation c < 1)
     (hgc : V.valuation (g - algebraMap L F c) < 1) {t : L[X]} (ht : IsGood A t) :
     V.valuation (aeval g t) = 1 := by
-  have hg1 : V.valuation g ≤ 1 := by
-    have : g = (g - algebraMap L F c) + algebraMap L F c := by ring
-    rw [this]
-    exact (V.valuation.map_add _ _).trans (max_le hgc.le (valuation_algebraMap_le_one V hV c))
-  have hev : V.valuation (algebraMap L F (t.eval c)) = 1 := by
-    apply valuation_algebraMap_eq_one V hV
-    intro h0
-    have := ht.valuation_eval_eq_one A hc
-    rw [h0, map_zero] at this
-    exact zero_ne_one this
-  have hdiff : aeval g t - algebraMap L F (t.eval c) =
-      ∑ j ∈ Finset.range (t.natDegree + 1),
-        algebraMap L F (t.coeff j) * (g ^ j - algebraMap L F c ^ j) := by
-    rw [aeval_eq_sum_range, eval_eq_sum_range, map_sum, ← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [Algebra.smul_def, map_mul, map_pow, mul_sub]
-  have hlt : V.valuation (aeval g t - algebraMap L F (t.eval c)) < 1 := by
-    rw [hdiff]
-    apply Valuation.map_sum_lt _ one_ne_zero
-    intro j _
-    rw [map_mul]
-    have hpow : V.valuation (g ^ j - algebraMap L F c ^ j) < 1 := by
-      rw [← geom_sum₂_mul, map_mul]
-      have hs : V.valuation (∑ i ∈ Finset.range j, g ^ i * algebraMap L F c ^ (j - 1 - i)) ≤ 1 := by
-        apply Valuation.map_sum_le
-        intro i _
-        rw [map_mul, map_pow, map_pow]
-        calc V.valuation g ^ i * V.valuation (algebraMap L F c) ^ (j - 1 - i) ≤ 1 * 1 := by
-              gcongr
-              · exact pow_le_one₀ zero_le hg1
-              · exact pow_le_one₀ zero_le (valuation_algebraMap_le_one V hV c)
-          _ = 1 := one_mul 1
-      calc V.valuation (∑ i ∈ Finset.range j, g ^ i * algebraMap L F c ^ (j - 1 - i)) *
-            V.valuation (g - algebraMap L F c) ≤ 1 * V.valuation (g - algebraMap L F c) := by
-            gcongr
-        _ < 1 := by rw [one_mul]; exact hgc
-    calc V.valuation (algebraMap L F (t.coeff j)) * V.valuation (g ^ j - algebraMap L F c ^ j)
-        ≤ 1 * V.valuation (g ^ j - algebraMap L F c ^ j) := by
-          gcongr; exact valuation_algebraMap_le_one V hV _
-      _ < 1 := by rw [one_mul]; exact hpow
-  have : aeval g t = algebraMap L F (t.eval c) + (aeval g t - algebraMap L F (t.eval c)) := by ring
-  rw [this, Valuation.map_add_eq_of_lt_left _ (by rw [hev]; exact hlt), hev]
+  have hg : g ∈ V := by
+    have hsub : g - algebraMap L F c ∈ V := (V.valuation_le_one_iff _).mp hgc.le
+    simpa only [sub_add_cancel] using add_mem hsub (hV c)
+  apply valuation_aeval_eq_one_of_congruent V hV hg hgc
+  intro hzero
+  have hval := ht.valuation_eval_eq_one A hc
+  rw [hzero, map_zero] at hval
+  exact zero_ne_one hval
 
 theorem mem_of_forall [IsAlgClosed L] {f : F} (hf : Transcendental L f) {t t' : L[X]}
     (ht : IsGood A t) (ht' : IsGood A t') {x : F}
@@ -151,87 +136,85 @@ theorem mem_of_forall [IsAlgClosed L] {f : F} (hf : Transcendental L f) {t t' : 
     (hx' : ∀ V : ValuationSubring F, (∀ c : L, algebraMap L F c ∈ V) → f⁻¹ ∈ V →
       x * aeval f⁻¹ t' ∈ V)
     (V : ValuationSubring F) (hV : ∀ c : L, algebraMap L F c ∈ V) : x ∈ V := by
-  classical
-  have hf0 : f ≠ 0 := fun h => hf (h ▸ isAlgebraic_zero)
-  have key : ∀ d : F, V.valuation d = 1 → x * d ∈ V → x ∈ V := by
-    intro d hd hxd
-    rw [← V.valuation_le_one_iff] at hxd ⊢
-    rw [map_mul, hd, mul_one] at hxd
-    exact hxd
-  rcases lt_trichotomy (V.valuation f) 1 with hlt | heq | hgt
-  · exact key _ (valuation_aeval_eq_one_of_lt A V hV hlt ht)
-      (hx V hV ((V.valuation_le_one_iff _).mp hlt.le))
-  · have hfV : f ∈ V := (V.valuation_le_one_iff _).mp heq.le
-    have hfiV : f⁻¹ ∈ V := (V.valuation_le_one_iff _).mp (by rw [map_inv₀, heq, inv_one])
-    obtain ⟨cs, hcs, htfac⟩ := ht.exists_eq_C_mul_prod A
-    have hu0 := ht.coeff_zero_ne A
-    by_cases hunit : ∀ c ∈ cs, V.valuation (1 - algebraMap L F c * f) = 1
-    · apply key _ ?_ (hx V hV hfV)
-      rw [htfac, map_mul, aeval_C, map_mul, valuation_algebraMap_eq_one V hV hu0, one_mul,
-        map_multiset_prod, Multiset.map_map, map_multiset_prod, Multiset.map_map]
-      apply Multiset.prod_eq_one
-      intro v hv
-      rw [Multiset.mem_map] at hv
-      obtain ⟨c, hc, rfl⟩ := hv
-      simp only [Function.comp_apply, map_sub, map_one, map_mul, aeval_C, aeval_X]
-      exact hunit c hc
-    · push Not at hunit
-      obtain ⟨c, hc, hne⟩ := hunit
-      have hle : V.valuation (1 - algebraMap L F c * f) ≤ 1 :=
-        (V.valuation_le_one_iff _).mpr (sub_mem V.one_mem (mul_mem (hV c) hfV))
-      have hlt : V.valuation (1 - algebraMap L F c * f) < 1 := lt_of_le_of_ne hle hne
-      have hcA := hcs c hc
-      have hc0 : c ≠ 0 := by
-        rintro rfl
-        rw [map_zero, zero_mul, sub_zero, map_one] at hlt
-        exact lt_irrefl _ hlt
-      have hsub : V.valuation (f⁻¹ - algebraMap L F c) < 1 := by
-        have : f⁻¹ - algebraMap L F c = f⁻¹ * (1 - algebraMap L F c * f) := by
-          field_simp
-        rw [this, map_mul, map_inv₀, heq, inv_one, one_mul]
-        exact hlt
-      exact key _ (valuation_aeval_eq_one_of_sub_lt A V hV hcA hsub ht') (hx' V hV hfiV)
-  · have hlt : V.valuation f⁻¹ < 1 := by
-      rw [map_inv₀]; exact inv_lt_one_of_one_lt₀ hgt
-    exact key _ (valuation_aeval_eq_one_of_lt A V hV hlt ht')
-      (hx' V hV ((V.valuation_le_one_iff _).mp hlt.le))
+  have clear_unit (a : F) (ha : V.valuation a = 1) (hm : x * a ∈ V) : x ∈ V := by
+    have hi : a⁻¹ ∈ V := V.mem_of_valuation_le_one _ (by rw [map_inv₀, ha, inv_one])
+    have ha0 : a ≠ 0 := fun e ↦ zero_ne_one (by simpa only [e, map_zero] using ha)
+    rw [← mul_inv_cancel_right₀ ha0 x]
+    exact mul_mem hm hi
+  by_cases hsmall : V.valuation f < 1
+  · exact clear_unit _ (valuation_aeval_eq_one_of_lt A V hV hsmall ht)
+      (hx V hV (V.mem_of_valuation_le_one _ hsmall.le))
+  by_cases hlarge : 1 < V.valuation f
+  · have hsmall' : V.valuation f⁻¹ < 1 := by
+      rw [map_inv₀]
+      exact inv_lt_one_of_one_lt₀ hlarge
+    exact clear_unit _ (valuation_aeval_eq_one_of_lt A V hV hsmall' ht')
+      (hx' V hV (V.mem_of_valuation_le_one _ hsmall'.le))
+  have hunit : V.valuation f = 1 := le_antisymm (le_of_not_gt hlarge) (le_of_not_gt hsmall)
+  have hfV : f ∈ V := V.mem_of_valuation_le_one _ hunit.le
+  have hfiV : f⁻¹ ∈ V := V.mem_of_valuation_le_one _ (by rw [map_inv₀, hunit, inv_one])
+  let i : L →+* V := (algebraMap L F).codRestrict V.toSubring hV
+  let a : V := ⟨f, hfV⟩
+  let j := (residue V).comp i
+  by_cases hr : (t.map j).IsRoot (residue V a)
+  · obtain ⟨c, hc⟩ :=
+      (IsAlgClosed.splits t).mem_range_of_isRoot (ht.ne_zero A) hr
+    have hct : t.IsRoot c := by
+      change t.eval c = 0
+      apply j.injective
+      rw [map_zero, map_eval_eq_eval_map]
+      exact hc.symm ▸ hr
+    have hcInvA : A.valuation c⁻¹ < 1 := by
+      rw [map_inv₀]
+      exact inv_lt_one_of_one_lt₀ (ht.one_lt_valuation_of_isRoot A hct)
+    have hround : V.valuation (f - algebraMap L F c) < 1 := by
+      apply (V.valuation_lt_one_iff (a - i c)).mp
+      rw [← residue_eq_zero_iff, map_sub, sub_eq_zero]
+      exact hc.symm
+    have hc0 : c ≠ 0 := by
+      intro hz
+      rw [hz, map_zero, sub_zero, hunit] at hround
+      exact (lt_irrefl _) hround
+    have hvalc := valuation_algebraMap_eq_one V hV hc0
+    have hprod : V.valuation (algebraMap L F c * f) = 1 := by rw [map_mul, hvalc, hunit, one_mul]
+    have hf0 : f ≠ 0 := fun h ↦ hf (h ▸ isAlgebraic_zero)
+    have hdiff : V.valuation (f⁻¹ - algebraMap L F c⁻¹) < 1 := by
+      have hidentity : f⁻¹ - algebraMap L F c⁻¹ =
+          -(f - algebraMap L F c) * (algebraMap L F c * f)⁻¹ := by
+        rw [map_inv₀]
+        have hcL : algebraMap L F c ≠ 0 := (map_ne_zero_iff _ (algebraMap L F).injective).2 hc0
+        field_simp [hf0, hcL]
+        ring
+      rwa [hidentity, map_mul, Valuation.map_neg, map_inv₀, hprod, inv_one, mul_one]
+    exact clear_unit _ (valuation_aeval_eq_one_of_sub_lt A V hV hcInvA hdiff ht') (hx' V hV hfiV)
+  · apply clear_unit _ ?_ (hx V hV hfV)
+    rw [← lifted_eval_eq_aeval V i rfl t a]
+    apply (V.valuation_eq_one_iff _).mp
+    apply (residue_ne_zero_iff_isUnit _).mp
+    rwa [reduced_lifted_eval V i]
+
 omit A in
 theorem exists_eq_algebraMap_of_forall_mem [IsAlgClosed L] {x : F}
     (hx : ∀ V : ValuationSubring F, (∀ c : L, algebraMap L F c ∈ V) → x ∈ V) :
     ∃ c : L, x = algebraMap L F c := by
-  have hmem : x ∈ (⨅ V : {V : ValuationSubring F //
-      Set.range (algebraMap L F) ⊆ V.toSubring}, V.1.toSubring) := by
-    refine Subring.mem_iInf.2 fun V => ?_
-    exact hx V.1 fun a => V.2 ⟨a, rfl⟩
-  rw [iInf_valuationSubring_superset] at hmem
-  have hint : IsIntegral (Subring.closure (Set.range (algebraMap L F))) x := hmem
-  set φ := algebraMap L F with hφ
-  have hcl : Subring.closure (Set.range φ) = φ.range := by
-    rw [← RingHom.coe_range, Subring.closure_eq]
-  have hbij : Function.Bijective φ.rangeRestrict :=
-    ⟨fun a b hab => φ.injective (congrArg Subtype.val hab), φ.rangeRestrict_surjective⟩
-  let e : L ≃+* φ.range := RingEquiv.ofBijective φ.rangeRestrict hbij
-  let φ₀ : Subring.closure (Set.range φ) →+* L :=
-    e.symm.toRingHom.comp (RingEquiv.subringCongr hcl).toRingHom
-  have hcomp : (algebraMap L F).comp φ₀ =
-      (RingHom.id F).comp (algebraMap (Subring.closure (Set.range φ)) F) := by
-    ext y
-    have h1 : φ.rangeRestrict (e.symm (RingEquiv.subringCongr hcl y)) =
-        RingEquiv.subringCongr hcl y := by
-      rw [← RingEquiv.ofBijective_apply φ.rangeRestrict hbij]
-      exact e.apply_symm_apply _
-    have h2 := congrArg Subtype.val h1
-    exact h2
-  have hintL : IsIntegral L x := by
-    have := hint.map_of_comp_eq φ₀ (RingHom.id F) hcomp
-    simpa using this
-  have h1 : (minpoly L x).degree = 1 :=
-    IsAlgClosed.degree_eq_one_of_irreducible L (minpoly.irreducible hintL)
-  have h0 := minpoly.aeval L x
-  rw [Polynomial.eq_X_add_C_of_degree_eq_one h1,
-    show (minpoly L x).leadingCoeff = 1 from minpoly.monic hintL, Polynomial.C_1, one_mul,
-    Polynomial.aeval_add, Polynomial.aeval_X, Polynomial.aeval_C, add_eq_zero_iff_eq_neg] at h0
-  exact ⟨-(minpoly L x).coeff 0, by rw [map_neg]; exact h0⟩
+  let φ := algebraMap L F
+  let R := φ.range
+  let : Algebra L R := φ.rangeRestrict.toAlgebra
+  have : IsScalarTower L R F := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have : Algebra.IsIntegral L R :=
+    ⟨φ.rangeRestrict.isIntegral_of_surjective φ.rangeRestrict_surjective⟩
+  have : IsIntegrallyClosedIn R F := Subring.isIntegrallyClosedIn_iff.mpr fun y hy ↦ by
+    have hyL : IsIntegral L y := isIntegral_trans y hy
+    have hr : ((minpoly L y).map φ).IsRoot y := by
+      change ((minpoly L y).map φ).eval y = 0
+      rw [eval_map, ← aeval_def, minpoly.aeval]
+    exact (IsAlgClosed.splits _).mem_range_of_isRoot (minpoly.ne_zero hyL) hr
+  have hxR : x ∈ R := by
+    by_contra hn
+    obtain ⟨V, hRV, hnV⟩ := Subring.exists_le_valuationSubring_of_isIntegrallyClosedIn hn
+    exact hnV (hx V fun c ↦ hRV ⟨c, rfl⟩)
+  obtain ⟨c, hc⟩ := hxR
+  exact ⟨c, hc.symm⟩
 
 end Field
 

@@ -6,7 +6,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-public import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.RegularLocalDimensionTwoDVR
+public import Nyll.SchemeTheory.LocalGeometry.HeightOne.NormalLocalizationDVR
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
 public import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.StandardDVFResidue
 public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.HeightTwo.FullRootCoverResidue
 public import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.StandardDVF
@@ -40,7 +41,7 @@ two-dimensional regular local domain supplies the standard `DVF` residue
 characteristic required by the higher-radical actual-factor construction. -/
 theorem exists_isDiscreteValuationRing_and_charZero_standardDVF_residueField_at_heightOne
     {D : Type u} [CommRing D] [IsDomain D] [IsRegularLocalRing D]
-    (hdim : ringKrullDim D = ((2 : ℕ∞) : WithBot ℕ∞))
+    (_hdim : ringKrullDim D = ((2 : ℕ∞) : WithBot ℕ∞))
     (q : Ideal D) [q.IsPrime] (hqHeight : q.height = 1)
     (hCharZero : CharZero
       (Localization.AtPrime q ⧸
@@ -51,10 +52,11 @@ theorem exists_isDiscreteValuationRing_and_charZero_standardDVF_residueField_at_
         (EtaleFundamentalGroups.standardDVFOfDVR
           (Localization.AtPrime q)
           (FractionRing (Localization.AtPrime q))).residueField := by
-  let hV : IsDiscreteValuationRing (Localization.AtPrime q) :=
-    (open _root_.EtaleFundamentalGroups in
-      isDiscreteValuationRing_localizationAtPrime_of_isRegularLocalRing_dimension_two
-        hdim q hqHeight)
+  let hV : IsDiscreteValuationRing (Localization.AtPrime q) := by
+    let : IsIntegrallyClosed D := _root_.isIntegrallyClosed_of_isRegularLocalRing D
+    exact
+      isDiscreteValuationRing_localizationAtPrime_of_normal_noetherian_height_one
+        q hqHeight
   refine ⟨hV, ?_⟩
   let : IsDiscreteValuationRing (Localization.AtPrime q) := hV
   exact EtaleFundamentalGroups.charZero_standardDVFOfDVR_residueField hCharZero
@@ -68,9 +70,9 @@ splitStrictNormalCrossings_heightTwo_fullRootCover_heightOnePrime_trichotomy_sta
     [IsRegularRing A]
     {d r : ℕ} {f : A} {t : Fin (d + 1) → A}
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (hCharZero : ∀ j : Fin (d + 1), j.1 < r →
+    (hCharZero : ∀ j : Fin (d + 1), j.val < r →
       CharZero (A ⧸ Ideal.span ({t j} : Set A)))
-    (i : Fin (d + 1)) (hi : i.1 < r)
+    (i : Fin (d + 1)) (hi : i.val < r)
     (P : Ideal A) [P.IsPrime] (hP : P.height = 2)
     (htiP : t i ∈ P)
     (e : Fin d → ℕ) (he : ∀ k, 0 < e k)
@@ -114,7 +116,7 @@ splitStrictNormalCrossings_heightTwo_fullRootCover_heightOnePrime_trichotomy_sta
                       (Localization.AtPrime q)
                       (FractionRing (Localization.AtPrime q))).residueField)) ∨
             (∃ k : Fin d,
-              (i.succAbove (σ k)).1 < r ∧
+              (i.succAbove (σ k)).val < r ∧
               t (i.succAbove (σ k)) ∈ P ∧
               n k = e (σ k) ∧
               Prime (iteratedRadicalRoot R n a k) ∧
@@ -143,8 +145,7 @@ splitStrictNormalCrossings_heightTwo_fullRootCover_heightOnePrime_trichotomy_sta
   have hsource :=
     splitStrictNormalCrossings_heightTwo_fullRootCover_heightOnePrime_trichotomy_charZero
       hNC hCharZero i hi P hP htiP e he N hN
-  let σ : Equiv.Perm (Fin d) := Classical.choose hsource
-  have hdata := Classical.choose_spec hsource
+  obtain ⟨σ, hdata⟩ := hsource
   refine ⟨σ, ?_⟩
   intro R n a B y F D
   obtain ⟨hgeometryB, hn, hdimB, hCharSelectedB, hgeometryD, htrichotomy⟩ := hdata

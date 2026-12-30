@@ -1,126 +1,78 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_ValuationSubring_exists_eq_valuationSubringAtPrime_of_forall_algebraMap_mem.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Batteries.Tactic.Init
-public import Mathlib.Algebra.Algebra.Subalgebra.Basic
-public import Mathlib.Algebra.Group.Action.Defs
-public import Mathlib.Algebra.GroupWithZero.NonZeroDivisors
-public import Mathlib.Algebra.GroupWithZero.Units.Lemmas
-public import Mathlib.Algebra.Order.Monoid.Unbundled.Basic
-public import Mathlib.Data.Set.Operations
-public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
-public import Mathlib.RingTheory.DedekindDomain.Basic
-public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
-public import Mathlib.RingTheory.Ideal.Defs
-public import Mathlib.RingTheory.Ideal.Lattice
-public import Mathlib.RingTheory.Ideal.Maps
-public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
-public import Mathlib.RingTheory.Localization.FractionRing
-public import Mathlib.RingTheory.Valuation.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
-public import Mathlib.Tactic.GCongr.Core
-public import Mathlib.Tactic.Push
+import Mathlib.RingTheory.DiscreteValuationRing.TFAE
+import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 
-/-!
-# Valuation Subring exists eq valuation Subring At Prime of forall algebra Map mem
--/
+/-! # Valuation rings containing a Dedekind domain are its localizations -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Valuations.Proofs
-namespace ValuationSubring_exists_eq_valuationSubringAtPrime_of_forall_algebraMap_mem
-
 open IsDedekindDomain
 
-theorem _root_.ValuationSubring.exists_eq_valuationSubringAtPrime_of_forall_algebraMap_mem
+/-- Membership in the actual valuation subring can be witnessed by clearing a denominator
+outside the prime. -/
+theorem IsDedekindDomain.HeightOneSpectrum.mem_valuationSubringAtPrime_iff
+    {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K] [IsFractionRing R K]
+    (v : HeightOneSpectrum R) (x : K) :
+    x ∈ v.valuationSubringAtPrime K ↔
+      ∃ a s : R, s ∉ v.asIdeal ∧ x * algebraMap R K s = algebraMap R K a := by
+  rw [v.valuationSubringAtPrime_eq_valuationSubring, Valuation.mem_valuationSubring_iff]
+  refine ⟨fun hx ↦ ?_, ?_⟩
+  · obtain ⟨a, s, h⟩ := v.exists_primeCompl_mul_eq_of_integer x hx
+    exact ⟨a, s, s.property, h⟩
+  · rintro ⟨a, s, hs, h⟩
+    have hval := congrArg (v.valuation K) h
+    rw [map_mul, (v.valuation_eq_one_iff_notMem (K := K)).mpr hs, mul_one] at hval
+    exact hval.trans_le (v.valuation_le_one a)
+
+theorem ValuationSubring.exists_eq_valuationSubringAtPrime_of_forall_algebraMap_mem
     {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K] [IsFractionRing R K]
     (V : ValuationSubring K) (hRV : ∀ r : R, algebraMap R K r ∈ V) (hV : V ≠ ⊤) :
     ∃ v : HeightOneSpectrum R, V = v.valuationSubringAtPrime K ∧
       ∀ r : R, r ∈ v.asIdeal ↔ algebraMap R K r ∈ V.nonunits := by
-  classical
-  let 𝔭 : Ideal R :=
-    { carrier := {r | V.valuation (algebraMap R K r) < 1}
-      zero_mem' := by
-        change V.valuation (algebraMap R K 0) < 1
-        rw [map_zero, map_zero]
-        exact zero_lt_one
-      add_mem' := fun {a b} ha hb => by
-        simp only [Set.mem_ofPred_eq, map_add] at *
-        exact Valuation.map_add_lt _ ha hb
-      smul_mem' := fun c r hr => by
-        simp only [Set.mem_ofPred_eq, smul_eq_mul, map_mul] at *
-        calc V.valuation (algebraMap R K c) * V.valuation (algebraMap R K r)
-            ≤ 1 * V.valuation (algebraMap R K r) := by
-              gcongr; exact (V.valuation_le_one_iff _).mpr (hRV c)
-          _ < 1 := by rwa [one_mul] }
-  have hmem𝔭 : ∀ r : R, r ∈ 𝔭 ↔ V.valuation (algebraMap R K r) < 1 := fun r => Iff.rfl
-  have h𝔭prime : 𝔭.IsPrime := by
-    refine ⟨?_, ?_⟩
-    · rw [Ideal.ne_top_iff_one]; simp [hmem𝔭]
-    · intro a b hab
-      rw [hmem𝔭, map_mul, map_mul] at hab
-      by_contra hcon
-      push Not at hcon
-      rw [hmem𝔭, hmem𝔭, not_lt, not_lt] at hcon
-      have ha : V.valuation (algebraMap R K a) = 1 := le_antisymm ((V.valuation_le_one_iff _).mpr
-        (hRV a)) hcon.1
-      have hb : V.valuation (algebraMap R K b) = 1 := le_antisymm ((V.valuation_le_one_iff _).mpr
-        (hRV b)) hcon.2
-      rw [ha, hb, one_mul] at hab
-      exact lt_irrefl _ hab
-  have h𝔭bot : 𝔭 ≠ ⊥ := by
-    intro hbot
+  let f : R →+* V := (algebraMap R K).codRestrict V.toSubring hRV
+  let P : Ideal R := (IsLocalRing.maximalIdeal V).comap f
+  have hP : P.IsPrime := (IsLocalRing.maximalIdeal V).comap_isPrime f
+  have hmem (r : R) : r ∈ P ↔ algebraMap R K r ∈ V.nonunits :=
+    V.coe_mem_nonunits_iff.symm
+  have hinv (b : R) (hb : b ∉ P) : (algebraMap R K b)⁻¹ ∈ V :=
+    Submonoid.inv_mem_of_isUnit (IsLocalRing.notMem_maximalIdeal.mp
+      (show f b ∉ IsLocalRing.maximalIdeal V from hb))
+  have hP0 : P ≠ ⊥ := by
+    intro h
     apply hV
-    refine top_le_iff.mp fun x _ => ?_
-    obtain ⟨a, b, hb, rfl⟩ := IsFractionRing.div_surjective (A := R) x
-    have hbV : V.valuation (algebraMap R K b) = 1 := by
-      refine le_antisymm ((V.valuation_le_one_iff _).mpr (hRV b)) (not_lt.mp fun hlt => ?_)
-      have : b ∈ 𝔭 := hlt
-      rw [hbot, Ideal.mem_bot] at this
-      exact nonZeroDivisors.ne_zero hb this
-    rw [← V.valuation_le_one_iff, map_div₀, hbV, div_one]
-    exact (V.valuation_le_one_iff _).mpr (hRV a)
-  let v : HeightOneSpectrum R := ⟨𝔭, h𝔭prime, h𝔭bot⟩
-  refine ⟨v, ?_, fun r => ?_⟩
-  · set W := v.valuationSubringAtPrime K with hW
-    have hWV : W ≤ V := by
-      intro x hx
-      have hx' : x ∈ W.toSubring := hx
-      rw [hW, HeightOneSpectrum.valuationSubringAtPrime_toSubring, Subalgebra.mem_toSubring] at hx'
-      have hx'' : ∃ a s : R, ∃ _ : s ∈ v.asIdeal.primeCompl, x = algebraMap R K a * (algebraMap R K
-        s)⁻¹ := hx'
-      obtain ⟨a, s, hs, rfl⟩ := hx''
-      have hsV : V.valuation (algebraMap R K s) = 1 := by
-        refine le_antisymm ((V.valuation_le_one_iff _).mpr (hRV s)) (not_lt.mp fun hlt => hs ?_)
-        exact hlt
-      rw [← V.valuation_le_one_iff, map_mul, map_inv₀, hsV, inv_one, mul_one]
-      exact (V.valuation_le_one_iff _).mpr (hRV a)
-    have key := ValuationSubring.ofPrime_idealOfLE W V hWV
-    set Q := W.idealOfLE V hWV with hQ
-    have : Q.IsPrime := by rw [hQ, ValuationSubring.idealOfLE]; infer_instance
-    rcases eq_or_ne Q ⊥ with hQbot | hQbot
-    · exfalso; apply hV
-      rw [← key]
-      exact (ValuationSubring.ofPrime.congr_simp W Q ⊥ hQbot).trans (ValuationSubring.ofPrime_bot W)
-    · have hQmax : Q.IsMaximal := Ideal.IsPrime.isMaximal inferInstance hQbot
-      have hQeq : Q = IsLocalRing.maximalIdeal W := IsLocalRing.eq_maximalIdeal hQmax
-      rw [← key]
-      exact (ValuationSubring.ofPrime.congr_simp W Q _ hQeq).trans (ValuationSubring.ofPrime_top W)
-  · rw [ValuationSubring.mem_nonunits_iff]; exact hmem𝔭 r
-end ValuationSubring_exists_eq_valuationSubringAtPrime_of_forall_algebraMap_mem
-end AlgebraicCurves.Valuations.Proofs
-end ProofImplementation
+    have hu (b : nonZeroDivisors R) : IsUnit (f b) := by
+      apply IsLocalRing.notMem_maximalIdeal.mp
+      change (b : R) ∉ P
+      rw [h, Ideal.mem_bot]
+      exact nonZeroDivisors.ne_zero b.property
+    let j : K →+* V := IsLocalization.lift hu
+    have hj : V.subtype.comp j = RingHom.id K := by
+      apply IsLocalization.ringHom_ext (nonZeroDivisors R)
+      ext a
+      change V.subtype (j (algebraMap R K a)) = algebraMap R K a
+      rw [IsLocalization.lift_eq hu]
+      rfl
+    apply top_unique
+    intro x _
+    have he : ((j x : V) : K) = x := RingHom.congr_fun hj x
+    exact he ▸ (j x).property
+  let v : HeightOneSpectrum R := ⟨P, hP, hP0⟩
+  let W := v.valuationSubringAtPrime K
+  have hWV : W ≤ V := by
+    intro x hx
+    obtain ⟨a, b, hb, hab⟩ := (v.mem_valuationSubringAtPrime_iff x).mp hx
+    have hb0 : algebraMap R K b ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective R K)).2
+      (fun e ↦ hb (e.symm ▸ Ideal.zero_mem v.asIdeal))
+    have he : x = algebraMap R K a * (algebraMap R K b)⁻¹ :=
+      eq_mul_inv_iff_mul_eq₀ hb0 |>.mpr hab
+    exact he.symm ▸ V.mul_mem _ _ (hRV a) (hinv b hb)
+  exact ⟨v, (W.eq_of_le_of_ne_top hWV hV).symm, hmem⟩

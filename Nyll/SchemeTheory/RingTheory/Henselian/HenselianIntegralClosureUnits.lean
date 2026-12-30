@@ -6,7 +6,11 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.RingTheory.Henselian.HenselianIntegralDomainLocal
+import StacksFrontier.RingTheory.DiscreteValuationRing.HenselianIntegralClosure
+
+public import Nyll.SchemeTheory.RingTheory.Henselian.HenselianIdempotents
+public import Mathlib.RingTheory.Spectrum.Prime.Noetherian
+public import Mathlib.RingTheory.LocalRing.Basic
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 public import Mathlib.RingTheory.Ideal.GoingUp
@@ -74,10 +78,11 @@ variable (R : Type u) (T : Type v) (L : Type w)
 private theorem integralClosureToNormalRing_isLocalHom :
     IsLocalHom (integralClosureToNormalRing R T L) := by
   let C := integralClosure R L
-  have : IsLocalRing C := isLocalRing_of_integral_domain_henselian R C
+  have : IsLocalRing C :=
+    Stacks.DiscreteValuationRing.Ramification.isLocalRing_of_isIntegral_of_henselianLocalRing R C
   let k : C →+* T := integralClosureToNormalRing R T L
   let P : Ideal C := (IsLocalRing.maximalIdeal T).comap k
-  have : P.IsPrime := Ideal.comap_isPrime k (IsLocalRing.maximalIdeal T)
+  have : P.IsPrime := Ideal.comap_isPrime (IsLocalRing.maximalIdeal T) k
   have hPbase : P.comap (algebraMap R C) = IsLocalRing.maximalIdeal R :=
     (Ideal.comap_comap (I := IsLocalRing.maximalIdeal T) (algebraMap R C) k).trans
       ((congrArg (fun f : R →+* T => (IsLocalRing.maximalIdeal T).comap f)

@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_exists_sum_appLE_mul_appLE_ne_zero_and_forall_eq_zero_of_ne_of_isSeparated.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,187 +10,123 @@ public import Mathlib.Basic.Complex.Basic
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
 public import Nyll.SchemeTheory.Affine.SeparatedIntersections
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Sections.IsAffineOpenEqAppLEEqAppLEEq
+import Mathlib.RingTheory.Ideal.Quotient.Operations
 
-/-!
-# exists sum app LE mul app LE ne zero and forall eq zero of ne of is Separated
+/-! # Equations separating a pair of points from the diagonal
+
+An evaluation on a product of two charts either descends to the
+intersection or detects a relation among restricted products. In the
+first case the affine coordinate formula identifies the two points.
 -/
 
-@[expose] public section
+public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Schemes.Proofs
-namespace exists_sum_appLE_mul_appLE_ne_zero_and_forall_eq_zero_of_ne_of_isSeparated
-
-open CategoryTheory AlgebraicGeometry NeronModelInfra GoodReductionJacobian Topology
-
+open CategoryTheory NeronModelInfra
 open scoped TensorProduct
-
-namespace SepAlg29
-
-variable {G : Scheme.{0}} {f : G ⟶ Spec (CommRingCat.of ℂ)}
-
-/-- Evaluate a section on an open at a complex-valued point whose image lies in that open. -/
-noncomputable def ev (p : Spec (CommRingCat.of ℂ) ⟶ G) (W : G.Opens) (h : ⊤ ≤ p ⁻¹ᵁ W) : Γ(G, W)
-  →+* ℂ :=
-  (p.appLE W ⊤ h ≫ (Scheme.ΓSpecIso (CommRingCat.of ℂ)).hom).hom
-
-theorem ev_apply (p : Spec (CommRingCat.of ℂ) ⟶ G) (W : G.Opens) (h : ⊤ ≤ p ⁻¹ᵁ W) (c : Γ(G, W)) :
-    ev p W h c = (Scheme.ΓSpecIso (CommRingCat.of ℂ)).hom ((p.appLE W ⊤ h) c) := rfl
-
-theorem ev_map (p : Spec (CommRingCat.of ℂ) ⟶ G) {W W' : G.Opens} (e : W ≤ W') (h : ⊤ ≤ p ⁻¹ᵁ W)
-    (h' : ⊤ ≤ p ⁻¹ᵁ W') (c : Γ(G, W')) :
-    ev p W h (G.presheaf.map (homOfLE e).op c) = ev p W' h' c := by
-  simp only [ev_apply]
-  congr 1
-  change (G.presheaf.map (homOfLE e).op ≫ p.appLE W ⊤ h) c = (p.appLE W' ⊤ h') c
-  rw [Scheme.Hom.map_appLE]
-
-theorem ev_comp_const (p : Spec (CommRingCat.of ℂ) ⟶ G) (hp : p ≫ f = 𝟙 _) (W : G.Opens) (h : ⊤ ≤ p
-  ⁻¹ᵁ W) :
-    (ev p W h).comp ((Scheme.ΓSpecIso (CommRingCat.of ℂ)).inv ≫ f.appLE ⊤ W le_top).hom =
-      RingHom.id ℂ := by
-  ext a
-  change ((Scheme.ΓSpecIso (CommRingCat.of ℂ)).inv ≫ f.appLE ⊤ W ((le_top : W ≤ ⊤).trans
-    (Scheme.Hom.preimage_top f).ge) ≫ p.appLE W ⊤ h ≫
-    (Scheme.ΓSpecIso (CommRingCat.of ℂ)).hom) a = a
-  rw [Scheme.Hom.appLE_comp_appLE_assoc]
-  have key : ∀ (g : Spec (CommRingCat.of ℂ) ⟶ Spec (CommRingCat.of ℂ)) (hg : g = 𝟙 _)
-      (e : (⊤ : (Spec (CommRingCat.of ℂ)).Opens) ≤ g ⁻¹ᵁ ⊤), g.appLE ⊤ ⊤ e = 𝟙 _ := by
-    rintro g rfl e
-    simp only [Scheme.Hom.appLE, Scheme.Hom.id_app]
-    exact (Spec (CommRingCat.of ℂ)).presheaf.map_id (Opposite.op ⊤)
-  rw [key (p ≫ f) hp, Category.id_comp, Iso.inv_hom_id]
-  rfl
-
-end SepAlg29
-
-open SepAlg29
-
-end exists_sum_appLE_mul_appLE_ne_zero_and_forall_eq_zero_of_ne_of_isSeparated
-end AlgebraicCurves.Geometry.Schemes.Proofs
 
 namespace AlgebraicGeometry
 
+private theorem product_relation {A B D K : Type} [CommRing A] [CommRing B]
+    [CommRing D] [CommRing K] (l : A →+* D) (r : B →+* D) (u : A →+* K) (v : B →+* K)
+    (generate : ∀ d : D, ∃ (n : ℕ) (a : Fin n → A) (b : Fin n → B),
+      d = ∑ j, l (a j) * r (b j))
+    (apart : ∀ e : D →+* K, e.comp l = u → e.comp r = v → False) :
+    ∃ (n : ℕ) (a : Fin n → A) (b : Fin n → B),
+      (∑ j, u (a j) * v (b j)) ≠ 0 ∧ (∑ j, l (a j) * r (b j)) = 0 := by
+  classical
+  let d := Algebra.TensorProduct.lift l.toIntAlgHom r.toIntAlgHom (fun _ _ => Commute.all _ _)
+  let p := Algebra.TensorProduct.lift u.toIntAlgHom v.toIntAlgHom (fun _ _ => Commute.all _ _)
+  have hd (a : A) (b : B) : d (a ⊗ₜ[ℤ] b) = l a * r b :=
+    Algebra.TensorProduct.lift_tmul _ _ _ _ _
+  have hp (a : A) (b : B) : p (a ⊗ₜ[ℤ] b) = u a * v b :=
+    Algebra.TensorProduct.lift_tmul _ _ _ _ _
+  have onto : Function.Surjective d := by
+    intro z
+    obtain ⟨n, a, b, e⟩ := generate z
+    exact ⟨∑ j, a j ⊗ₜ[ℤ] b j, (map_sum d _ _).trans
+      ((Finset.sum_congr rfl fun j _ => hd (a j) (b j)).trans e.symm)⟩
+  have fails : ¬ RingHom.ker d.toRingHom ≤ RingHom.ker p.toRingHom := by
+    intro h
+    let e := AlgHom.liftOfSurjective d onto p h
+    have eval (a : A) (b : B) : e (l a * r b) = u a * v b := by
+      rw [← hd, ← hp]
+      exact AlgHom.liftOfSurjective_apply d onto p h _
+    apply apart e.toRingHom
+    · exact RingHom.ext fun a => by simpa only [map_one, mul_one] using! eval a 1
+    · exact RingHom.ext fun b => by simpa only [map_one, one_mul] using! eval 1 b
+  have hs : ¬ (RingHom.ker d.toRingHom : Set (A ⊗[ℤ] B)) ⊆
+      (RingHom.ker p.toRingHom : Set (A ⊗[ℤ] B)) := fails
+  obtain ⟨w, hw, sep⟩ := Set.not_subset.mp hs
+  change d w = 0 at hw
+  change p w ≠ 0 at sep
+  obtain ⟨S, rfl⟩ := TensorProduct.exists_finset w
+  rw [map_sum, ← Finset.sum_coe_sort] at hw sep
+  refine ⟨S.card, fun j => (S.equivFin.symm j).val.1, fun j => (S.equivFin.symm j).val.2,
+    ?_, ?_⟩
+  · intro zero
+    refine sep (Eq.trans ?_ zero)
+    apply Fintype.sum_equiv S.equivFin
+    intro j
+    simp only [Equiv.symm_apply_apply, hp]
+  · refine Eq.trans ?_ hw
+    apply Fintype.sum_equiv S.equivFin.symm
+    intro j
+    exact (hd _ _).symm
 
+private theorem chart_point {G : Scheme.{0}} (p : Spec (CommRingCat.of ℂ) ⟶ G) :
+    ∃ U : G.Opens, IsAffineOpen U ∧ ⊤ ≤ p ⁻¹ᵁ U := by
+  obtain ⟨x⟩ := (inferInstance : Nonempty (Spec (CommRingCat.of ℂ)))
+  obtain ⟨U, aff, hx, _⟩ := exists_isAffineOpen_mem_and_subset
+    (X := G) (x := p x) (U := ⊤) trivial
+  exact ⟨U, aff, fun y _ => (Subsingleton.elim x y) ▸
+    (show x ∈ p ⁻¹ᵁ U from hx)⟩
 
-open _root_.AlgebraicCurves.Geometry.Schemes.Proofs in
-open exists_sum_appLE_mul_appLE_ne_zero_and_forall_eq_zero_of_ne_of_isSeparated in
-open CategoryTheory AlgebraicGeometry NeronModelInfra GoodReductionJacobian Topology in
-open scoped TensorProduct in
-open SepAlg29 in
+private theorem coordinate_factor {G : Scheme.{0}} {U W : G.Opens}
+    (hU : IsAffineOpen U) (hW : IsAffineOpen W) (sub : W ≤ U)
+    (p : Spec (CommRingCat.of ℂ) ⟶ G) (hp : ⊤ ≤ p ⁻¹ᵁ U)
+    (e : Γ(G, W) →+* ℂ)
+    (eq : e.comp (G.presheaf.map (homOfLE sub).op).hom =
+      (p.appLE U ⊤ hp ≫ (Scheme.ΓSpecIso (.of ℂ)).hom).hom) :
+    Spec.map (CommRingCat.ofHom e) ≫ hW.fromSpec = p := by
+  have factor : G.presheaf.map (homOfLE sub).op ≫ CommRingCat.ofHom e =
+      p.appLE U ⊤ hp ≫ (Scheme.ΓSpecIso (.of ℂ)).hom := CommRingCat.hom_ext eq
+  rw [← hU.map_fromSpec hW (homOfLE sub).op, ← Category.assoc, ← Spec.map_comp, factor]
+  exact hU.fromSpec_coordinates p hp
+
 theorem exists_sum_appLE_mul_appLE_ne_zero_and_forall_eq_zero_of_ne_of_isSeparated
     {G : Scheme.{0}} {f : G ⟶ Spec (CommRingCat.of ℂ)} [IsSeparated f]
     (x y : SchemeHomOver (𝟙 (Spec (CommRingCat.of ℂ))) f) (hxy : x ≠ y) :
-    ∃ (U V : G.Opens) (hx : ⊤ ≤ x.1 ⁻¹ᵁ U) (hy : ⊤ ≤ y.1 ⁻¹ᵁ V) (n : ℕ) (a : Fin n → Γ(G, U)) (b :
+    ∃ (U V : G.Opens) (hx : ⊤ ≤ x.val ⁻¹ᵁ U) (hy : ⊤ ≤ y.val ⁻¹ᵁ V) (n : ℕ) (a : Fin n → Γ(G,
+      U)) (b :
       Fin n → Γ(G, V)),
-      (∑ i : Fin n, (Scheme.ΓSpecIso (CommRingCat.of ℂ)).hom ((x.1.appLE U ⊤ hx) (a i)) *
-        (Scheme.ΓSpecIso (CommRingCat.of ℂ)).hom ((y.1.appLE V ⊤ hy) (b i)) ≠ 0) ∧
-      ∀ (P : SchemeHomOver (𝟙 (Spec (CommRingCat.of ℂ))) f) (hPU : ⊤ ≤ P.1 ⁻¹ᵁ U) (hPV : ⊤ ≤ P.1
+      (∑ i : Fin n, (Scheme.ΓSpecIso (CommRingCat.of ℂ)).hom ((x.val.appLE U ⊤ hx) (a i)) *
+        (Scheme.ΓSpecIso (CommRingCat.of ℂ)).hom ((y.val.appLE V ⊤ hy) (b i)) ≠ 0) ∧
+      ∀ (P : SchemeHomOver (𝟙 (Spec (CommRingCat.of ℂ))) f) (hPU : ⊤ ≤ P.val ⁻¹ᵁ U) (hPV : ⊤ ≤ P.val
         ⁻¹ᵁ V),
-        ∑ i : Fin n, (Scheme.ΓSpecIso (CommRingCat.of ℂ)).hom ((P.1.appLE U ⊤ hPU) (a i)) *
-          (Scheme.ΓSpecIso (CommRingCat.of ℂ)).hom ((P.1.appLE V ⊤ hPV) (b i)) = 0 := by
-  classical
-  let pt : ↥(Spec (CommRingCat.of ℂ)) := Classical.arbitrary _
-  have hpt : ∀ q : ↥(Spec (CommRingCat.of ℂ)), q = pt := fun q => Subsingleton.elim q pt
-  obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ :=
-    G.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (x.1.base pt)) isOpen_univ
-  obtain ⟨_, ⟨V, hV, rfl⟩, hyV, -⟩ :=
-    G.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (y.1.base pt)) isOpen_univ
-  have hx : ⊤ ≤ x.1 ⁻¹ᵁ U := by rintro q -; change x.1.base q ∈ U; rw [hpt q]; exact hxU
-  have hy : ⊤ ≤ y.1 ⁻¹ᵁ V := by rintro q -; change y.1.base q ∈ V; rw [hpt q]; exact hyV
-  obtain ⟨hUV, hgen⟩ :=
-    AlgebraicGeometry.IsSeparated.isAffineOpen_inf_and_exists_eq_sum_mul_of_isAffineOpen f U V hU hV
-  obtain ⟨huniq, hexist⟩ :=
-    AlgebraicGeometry.IsAffineOpen.eq_of_appLE_eq_and_exists_appLE_eq_of_ringHom f (U ⊓ V) hUV
-  let ρU : Γ(G, U) →+* Γ(G, U ⊓ V) := (G.presheaf.map (homOfLE inf_le_left).op).hom
-  let ρV : Γ(G, V) →+* Γ(G, U ⊓ V) := (G.presheaf.map (homOfLE inf_le_right).op).hom
-  let δ : Γ(G, U) ⊗[ℤ] Γ(G, V) →ₐ[ℤ] Γ(G, U ⊓ V) :=
-    Algebra.TensorProduct.lift ρU.toIntAlgHom ρV.toIntAlgHom (fun _ _ => Commute.all _ _)
-  let μ : Γ(G, U) ⊗[ℤ] Γ(G, V) →ₐ[ℤ] ℂ :=
-    Algebra.TensorProduct.lift (ev x.1 U hx).toIntAlgHom (ev y.1 V hy).toIntAlgHom (fun _ _ =>
-      Commute.all _ _)
-  have hδ : ∀ (a : Γ(G, U)) (b : Γ(G, V)), δ (a ⊗ₜ b) = ρU a * ρV b := fun a b =>
-    Algebra.TensorProduct.lift_tmul _ _ _ a b
-  have hμ : ∀ (a : Γ(G, U)) (b : Γ(G, V)), μ (a ⊗ₜ b) = ev x.1 U hx a * ev y.1 V hy b := fun a b =>
-    Algebra.TensorProduct.lift_tmul _ _ _ a b
-  have hδsurj : Function.Surjective δ := by
-    intro c
-    obtain ⟨n, a, b, rfl⟩ := hgen c
-    exact ⟨∑ i, a i ⊗ₜ b i, by rw [map_sum]; exact Finset.sum_congr rfl fun i _ => hδ (a i) (b i)⟩
-  have key : ∃ t : Γ(G, U) ⊗[ℤ] Γ(G, V), δ t = 0 ∧ μ t ≠ 0 := by
-    by_contra hcon
-    push Not at hcon
-    have hker : RingHom.ker δ.toRingHom ≤ RingHom.ker μ.toRingHom := fun t ht => hcon t ht
-    let ν : Γ(G, U ⊓ V) →+* ℂ :=
-      (Ideal.Quotient.lift (RingHom.ker δ.toRingHom) μ.toRingHom hker).comp
-        (RingHom.quotientKerEquivOfSurjective hδsurj).symm.toRingHom
-    have hνδ : ∀ t, ν (δ t) = μ t := by
-      intro t
-      change (Ideal.Quotient.lift (RingHom.ker δ.toRingHom) μ.toRingHom hker)
-        ((RingHom.quotientKerEquivOfSurjective hδsurj).symm (δ.toRingHom t)) = μ t
-      rw [show (RingHom.quotientKerEquivOfSurjective hδsurj).symm (δ.toRingHom t) =
-        Ideal.Quotient.mk _ t from
-        (RingHom.quotientKerEquivOfSurjective hδsurj).symm_apply_eq.mpr rfl]
-      rfl
-    have hνU : ∀ a, ν (ρU a) = ev x.1 U hx a := by
-      intro a
-      have : ρU a = δ (a ⊗ₜ 1) := by rw [hδ, map_one, mul_one]
-      rw [this, hνδ, hμ, map_one, mul_one]
-    have hνV : ∀ b, ν (ρV b) = ev y.1 V hy b := by
-      intro b
-      have : ρV b = δ (1 ⊗ₜ b) := by rw [hδ, map_one, one_mul]
-      rw [this, hνδ, hμ, map_one, one_mul]
-    have hνconst : ν.comp ((Scheme.ΓSpecIso (CommRingCat.of ℂ)).inv ≫ f.appLE ⊤ (U ⊓ V) ((le_top :
-      U ⊓ V ≤ ⊤).trans (Scheme.Hom.preimage_top f).ge)).hom = RingHom.id ℂ := by
-      have h1 : ((Scheme.ΓSpecIso (CommRingCat.of ℂ)).inv ≫ f.appLE ⊤ (U ⊓ V) ((le_top : U ⊓ V ≤
-        ⊤).trans (Scheme.Hom.preimage_top f).ge)).hom =
-          ρU.comp ((Scheme.ΓSpecIso (CommRingCat.of ℂ)).inv ≫ f.appLE ⊤ U ((le_top : U ≤ ⊤).trans
-            (Scheme.Hom.preimage_top f).ge)).hom := by
-        change _ = ((Scheme.ΓSpecIso (CommRingCat.of ℂ)).inv ≫ f.appLE ⊤ U ((le_top : U ≤ ⊤).trans
-          (Scheme.Hom.preimage_top f).ge) ≫ G.presheaf.map (homOfLE inf_le_left).op).hom
-        rw [Scheme.Hom.appLE_map]
-      rw [h1, ← RingHom.comp_assoc, show ν.comp ρU = ev x.1 U hx from RingHom.ext hνU]
-      exact ev_comp_const x.1 x.2 U hx
-    obtain ⟨q, hqf, hq, hqev⟩ := hexist ν hνconst
-    have hqU : ⊤ ≤ q ⁻¹ᵁ U := fun z hz => (hq hz).1
-    have hqV : ⊤ ≤ q ⁻¹ᵁ V := fun z hz => (hq hz).2
-    have hqev' : ev q (U ⊓ V) hq = ν := hqev
-    have hqx : q = x.1 := by
-      obtain ⟨huU, -⟩ :=
-        AlgebraicGeometry.IsAffineOpen.eq_of_appLE_eq_and_exists_appLE_eq_of_ringHom f U hU
-      refine huU q x.1 hqf x.2 hqU hx (CommRingCat.hom_ext (RingHom.ext fun a => ?_))
-      change ev q U hqU a = ev x.1 U hx a
-      rw [← ev_map q inf_le_left hq hqU a, hqev', hνU]
-    have hqy : q = y.1 := by
-      obtain ⟨huV, -⟩ :=
-        AlgebraicGeometry.IsAffineOpen.eq_of_appLE_eq_and_exists_appLE_eq_of_ringHom f V hV
-      refine huV q y.1 hqf y.2 hqV hy (CommRingCat.hom_ext (RingHom.ext fun b => ?_))
-      change ev q V hqV b = ev y.1 V hy b
-      rw [← ev_map q inf_le_right hq hqV b, hqev', hνV]
-    exact hxy (Subtype.ext (hqx.symm.trans hqy))
-  obtain ⟨t, hδt, hμt⟩ := key
-  obtain ⟨S, hS⟩ := TensorProduct.exists_finset t
-  have hsumt : ∑ i : Fin S.card, (S.equivFin.symm i).1.1 ⊗ₜ[ℤ] (S.equivFin.symm i).1.2 = t := by
-    rw [hS, ← Finset.sum_coe_sort S]
-    exact Equiv.sum_comp S.equivFin.symm (fun p : ↥S => p.1.1 ⊗ₜ[ℤ] p.1.2)
-  refine ⟨U, V, hx, hy, S.card, fun i => (S.equivFin.symm i).1.1, fun i => (S.equivFin.symm i).1.2,
-    ?_, ?_⟩
-  · change ∑ i : Fin S.card, ev x.1 U hx (S.equivFin.symm i).1.1 * ev y.1 V hy (S.equivFin.symm
-      i).1.2 ≠ 0
-    have : ∑ i : Fin S.card, ev x.1 U hx (S.equivFin.symm i).1.1 * ev y.1 V hy (S.equivFin.symm
-      i).1.2 = μ t := by
-      rw [← hsumt, map_sum]
-      exact Finset.sum_congr rfl fun i _ => (hμ _ _).symm
-    rw [this]; exact hμt
-  · intro P hPU hPV
-    have hPUV : ⊤ ≤ P.1 ⁻¹ᵁ (U ⊓ V) := fun z hz => ⟨hPU hz, hPV hz⟩
-    change ∑ i : Fin S.card, ev P.1 U hPU (S.equivFin.symm i).1.1 * ev P.1 V hPV (S.equivFin.symm
-      i).1.2 = 0
-    have : ∀ (a : Γ(G, U)) (b : Γ(G, V)), ev P.1 U hPU a * ev P.1 V hPV b = ev P.1 (U ⊓ V) hPUV (δ
-      (a ⊗ₜ b)) := by
-      intro a b
-      rw [hδ, map_mul, ev_map P.1 inf_le_left hPUV hPU, ev_map P.1 inf_le_right hPUV hPV]
-    rw [Finset.sum_congr rfl fun i _ => this _ _, ← map_sum, ← map_sum, hsumt, hδt, map_zero]
+        ∑ i : Fin n, (Scheme.ΓSpecIso (CommRingCat.of ℂ)).hom ((P.val.appLE U ⊤ hPU) (a i)) *
+          (Scheme.ΓSpecIso (CommRingCat.of ℂ)).hom ((P.val.appLE V ⊤ hPV) (b i)) = 0 := by
+  obtain ⟨U, u, hx⟩ := chart_point x.val
+  obtain ⟨V, v, hy⟩ := chart_point y.val
+  obtain ⟨aff, gen⟩ := IsSeparated.isAffineOpen_inf_and_exists_eq_sum_mul_of_isAffineOpen f U V u v
+  let l := G.presheaf.map (homOfLE (inf_le_left : U ⊓ V ≤ U)).op
+  let r := G.presheaf.map (homOfLE (inf_le_right : U ⊓ V ≤ V)).op
+  let γ := (Scheme.ΓSpecIso (.of ℂ)).hom
+  obtain ⟨n, a, b, sep, relation⟩ := product_relation l.hom r.hom (x.val.appLE U ⊤ hx ≫ γ).hom
+    (y.val.appLE V ⊤ hy ≫ γ).hom gen (fun e he he' => hxy (Subtype.ext
+      ((coordinate_factor u aff inf_le_left x.val hx e he).symm.trans
+        (coordinate_factor v aff inf_le_right y.val hy e he'))))
+  refine ⟨U, V, hx, hy, n, a, b, sep, ?_⟩
+  intro P hU hV
+  have h : ⊤ ≤ P.val ⁻¹ᵁ (U ⊓ V) := fun z hz => ⟨hU hz, hV hz⟩
+  let ev := P.val.appLE (U ⊓ V) ⊤ h ≫ γ
+  have eval := congrArg ev.hom relation
+  rw [map_sum, map_zero] at eval
+  refine Eq.trans (Finset.sum_congr rfl fun j _ => ?_) eval
+  rw [map_mul]
+  change _ = (l ≫ (P.val.appLE (U ⊓ V) ⊤ h ≫ γ)) (a j) *
+    (r ≫ (P.val.appLE (U ⊓ V) ⊤ h ≫ γ)) (b j)
+  unfold l r
+  rw [← Category.assoc, ← Category.assoc, Scheme.Hom.map_appLE, Scheme.Hom.map_appLE]
+  rfl
+
 end AlgebraicGeometry
-end ProofImplementation

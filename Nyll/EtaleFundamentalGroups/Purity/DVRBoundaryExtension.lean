@@ -8,13 +8,12 @@ module
 
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.CompatibleStalkCoverSpreading
 public import Nyll.SchemeTheory.FiniteEtale.AffineEquivalence
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.SchemeTheory.FiniteEtale.BaseChange.PullbackComposition
 public import Nyll.SchemeTheory.FiniteEtale.DVRUnramifiedExtension
 public import Nyll.SchemeTheory.FiniteEtale.TwoOpenGluing
 public import Nyll.SchemeTheory.LocalGeometry.GenericComplementPuncture
 public import Nyll.SchemeTheory.LocalGeometry.PuncturedDVR
-public import Nyll.SchemeTheory.RingTheory.Ramification.Unramified.DVRNormalization
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDimensionOne
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDomain
 public import Mathlib.Algebra.Algebra.Tower
@@ -77,35 +76,34 @@ regularity, dimension, and locally Noetherian hypotheses. -/
 theorem exists_open_extension_at_regular_dimension_one_generic_boundary
     {X : Scheme.{u}} [IsLocallyNoetherian X] (U : X.Opens)
     (x : genericPoints {z : X // z ∉ U})
-    [IsRegularLocalRing (X.presheaf.stalk x.1.1)]
-    (hdim : ringKrullDim (X.presheaf.stalk x.1.1) = (1 : WithBot ℕ∞))
+    [IsRegularLocalRing (X.presheaf.stalk x.val.val)]
+    (hdim : ringKrullDim (X.presheaf.stalk x.val.val) = (1 : WithBot ℕ∞))
     (Y : FiniteEtale U.toScheme) :
-    let R : CommRingCat.{u} := X.presheaf.stalk x.1.1
+    let R : CommRingCat.{u} := X.presheaf.stalk x.val.val
     let : IsDomain R := IsRegularLocalRing.isDomain R
     let : IsDiscreteValuationRing R :=
       SchemeTheory.isDiscreteValuationRing_of_isRegularLocalRing_dimension_one R hdim
     let K : Type u := FractionRing R
-    let e : Limits.pullback (X.fromSpecStalk x.1.1) U.ι ≅ Spec (.of K) :=
+    let e : Limits.pullback (X.fromSpecStalk x.val.val) U.ι ≅ Spec (.of K) :=
       Scheme.genericComplementPuncturedSpectrumPullbackIso U x ≪≫
         Scheme.puncturedSpectrumIsoSpecFractionField R K
     let r : Spec (.of K) ⟶ U.toScheme :=
-      e.inv ≫ Limits.pullback.snd (X.fromSpecStalk x.1.1) U.ι
+      e.inv ≫ Limits.pullback.snd (X.fromSpecStalk x.val.val) U.ι
     let A : CommAlgCat.FiniteEtale.{u} K :=
       (affineEquivalence (.of K)).functor.obj (Opposite.op ((pullback r).obj Y))
-    let : Algebra R A := Algebra.compHom A (algebraMap R K)
-    (∀ m : MaximalSpectrum A, SchemeTheory.IsUnramifiedOverDVR R (A ⧸ m.asIdeal)) →
-      ∃ (N : X.Opens) (hUN : U ≤ N), x.1.1 ∈ N ∧
+    UnramifiedFieldFactors R K A →
+      ∃ (N : X.Opens) (hUN : U ≤ N), x.val.val ∈ N ∧
         ∃ Z : FiniteEtale N.toScheme,
           Nonempty ((pullback (X.homOfLE hUN)).obj Z ≅ Y) := by
-  intro R hdomain hdvr K e r A hRA hunramified
-  let q := X.fromSpecStalk x.1.1
+  intro R hdomain hdvr K e r A hunramified
+  let q := X.fromSpecStalk x.val.val
   let g : Spec (.of K) ⟶ Spec R :=
     Spec.map (CommRingCat.ofHom (algebraMap R K))
   have hg : (Scheme.puncturedSpectrumIsoSpecFractionField R K).hom ≫ g =
       Scheme.puncturedSpectrumInclusion R :=
     Scheme.puncturedSpectrumIsoSpecFractionField_hom_SpecMap R K
   have he : Limits.pullback.fst q U.ι = e.hom ≫ g := by
-    change Limits.pullback.fst (X.fromSpecStalk x.1.1) U.ι =
+    change Limits.pullback.fst (X.fromSpecStalk x.val.val) U.ι =
       ((Scheme.genericComplementPuncturedSpectrumPullbackIso U x).hom ≫
         (Scheme.puncturedSpectrumIsoSpecFractionField R K).hom) ≫ g
     rw [Category.assoc, hg,
@@ -125,7 +123,7 @@ theorem exists_open_extension_at_regular_dimension_one_generic_boundary
       (pullback (Limits.pullback.snd q U.ι)).obj Y :=
     cW.app W ≪≫ (pullback e.hom).mapIso a ≪≫ (cY.app Y).symm
   obtain ⟨M, hxM, B, ⟨b⟩⟩ :=
-    exists_compatible_open_cover_fromSpecStalk X U x.1.1 Y W aOverlap
+    exists_compatible_open_cover_fromSpecStalk X U x.val.val Y W aOverlap
   obtain ⟨Z, hZU, _⟩ := exists_glued_over_sup X U M Y B b.symm
   exact ⟨U ⊔ M, le_sup_left, (show M ≤ U ⊔ M from le_sup_right) hxM, Z, hZU⟩
 

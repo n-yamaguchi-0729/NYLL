@@ -1,121 +1,91 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_Ideal_isReduced_quotient_span_singleton_of_forall_mem_associatedPrimes.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Mathlib.RingTheory.Ideal.AssociatedPrime.Basic
+public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
-public import Mathlib.Tactic.Ring.RingNF
-public import Nyll.SchemeTheory.RingTheory.Dimension.HeightOneNormality
 
-/-!
-# Ideal is Reduced quotient span singleton of forall mem associated Primes
--/
+import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
+import Mathlib.RingTheory.Localization.Ideal
+import StacksFrontier.RingTheory.Ideal.AssociatedPrime.WeaklyAssociated
+import StacksFrontier.RingTheory.Ideal.WeaklyAssociatedPrime.Separation
+import StacksFrontier.RingTheory.Serre.Defs
+
+/-! # Reduced principal ideal quotients -/
 
 @[expose] public section
 
-section Ideal_isReduced_quotient_span_singleton_of_forall_mem_associatedPrimes
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Foundations.CommutativeAlgebra.Proofs
-namespace Ideal_isReduced_quotient_span_singleton_of_forall_mem_associatedPrimes
-
 open IsLocalRing
 
+private theorem quotient_reduced_of_associated_localizations {A : Type*} [CommRing
+  A] [IsNoetherianRing A]
+    (I : Ideal A)
+    (h : ∀ (P : Ideal A) [P.IsPrime], P ∈ associatedPrimes A (A ⧸ I) →
+      I.map (algebraMap A (Localization.AtPrime P)) = maximalIdeal (Localization.AtPrime P)) :
+    IsReduced (A ⧸ I) := by
+  let Ass := {p : PrimeSpectrum A // ∃ m : A ⧸ I, p.asIdeal ∈ (A ∙ m).annihilator.minimalPrimes}
+  let S (p : Ass) := Localization.AtPrime p.val.asIdeal
+  let J (p : Ass) := I.map (algebraMap A (S p))
+  let f (p : Ass) : A ⧸ I →ₐ[A] S p ⧸ J p :=
+    Ideal.quotientMapₐ (J p) (Algebra.ofId A (S p)) Ideal.le_comap_map
+  have localizes (p : Ass) : IsLocalizedModule.AtPrime p.val.asIdeal (f p).toLinearMap := by
+    let T := p.val.asIdeal.primeCompl
+    let g := Algebra.linearMap A (S p)
+    let e : (S p ⧸ (I : Submodule A A).localized' (S p) T g) ≃ₗ[S p] (S p ⧸ J p) :=
+      Submodule.quotEquivOfEq _ _ (Ideal.localized'_eq_map (S p) T I)
+    have hl : IsLocalizedModule T ((e.restrictScalars A).toLinearMap.comp
+        ((I : Submodule A A).toLocalizedQuotient' (S p) T g)) :=
+      IsLocalizedModule.of_linearEquiv T _ _
+    convert hl using 1
+    apply LinearMap.ext
+    intro z
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective z
+    rfl
+  have hinj := Module.injective_pi_localization_weaklyAssociatedPrimes
+    (fun p : Ass ↦ (f p).toLinearMap)
+  rw [isReduced_iff]
+  intro z hz
+  apply hinj
+  ext p
+  have hp : p.val.asIdeal ∈ associatedPrimes A (A ⧸ I) := by
+    rw [associatedPrimes_eq_setOf_exists_mem_minimalPrimes_annihilator]
+    exact p.property
+  have : (J p).IsMaximal := by
+    change (I.map (algebraMap A (S p))).IsMaximal
+    rw [h _ hp]
+    infer_instance
+  have : IsDomain (S p ⧸ J p) := Ideal.Quotient.isDomain _
+  simpa only [LinearMap.pi_apply, AlgHom.toLinearMap_apply, map_zero] using
+    (isNilpotent_iff_eq_zero.mp (hz.map (f p)))
+
+/-- A principal quotient is reduced when its localizations at the associated primes are fields. -/
 theorem _root_.Ideal.isReduced_quotient_span_singleton_of_forall_mem_associatedPrimes
     {A : Type*} [CommRing A] [IsNoetherianRing A] (x : A)
     (h : ∀ (P : Ideal A) [P.IsPrime], P ∈ associatedPrimes A (A ⧸ Ideal.span {x}) →
       Ideal.map (algebraMap A (Localization.AtPrime P)) (Ideal.span {x}) =
         maximalIdeal (Localization.AtPrime P)) :
-    IsReduced (A ⧸ Ideal.span {x}) := by
-  rw [isReduced_iff]
-  intro a ha
-  by_contra ha0
-  obtain ⟨P, hP, hcol⟩ := exists_le_isAssociatedPrime_of_isNoetherianRing A a ha0
-  have := hP.isPrime
-  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
-  obtain ⟨n, hn⟩ := ha
-  have han : a ^ n ∈ Ideal.span {x} := by
-    rw [← Ideal.Quotient.eq_zero_iff_mem, map_pow]; exact hn
-  set S := Localization.AtPrime P with hS
-  have hprime : (Ideal.map (algebraMap A S) (Ideal.span {x})).IsPrime := by
-    rw [h P hP]; infer_instance
-  have h1 : algebraMap A S a ∈ Ideal.map (algebraMap A S) (Ideal.span {x}) := by
-    apply hprime.mem_of_pow_mem n
-    rw [← map_pow]; exact Ideal.mem_map_of_mem _ han
-  rw [Ideal.map_span, Set.image_singleton, Ideal.mem_span_singleton'] at h1
-  obtain ⟨y, hy⟩ := h1
-  obtain ⟨⟨b, s⟩, rfl⟩ := IsLocalization.mk'_surjective P.primeCompl y
-  have h2 : algebraMap A S (b * x) = algebraMap A S (↑s * a) := by
-    rw [map_mul, map_mul, ← hy]
-    calc algebraMap A S b * algebraMap A S x
-        = (algebraMap A S ↑s * IsLocalization.mk' S b s) * algebraMap A S x := by
-          rw [IsLocalization.mk'_spec']
-      _ = algebraMap A S ↑s * (IsLocalization.mk' S b s * algebraMap A S x) := by ring
-  obtain ⟨t, ht⟩ := (IsLocalization.eq_iff_exists P.primeCompl S).mp h2
-  have hmem : (↑t * ↑s : A) ∈ P := by
-    apply hcol
-    rw [Submodule.mem_colon_singleton, Submodule.mem_bot, Algebra.smul_def,
-      Ideal.Quotient.algebraMap_eq,
-      ← map_mul, Ideal.Quotient.eq_zero_iff_mem]
-    have : ↑t * ↑s * a = (↑t * b) * x := by
-      calc (↑t * ↑s * a : A) = ↑t * (↑s * a) := by ring
-        _ = ↑t * (b * x) := ht.symm
-        _ = ↑t * b * x := by ring
-    rw [this]
-    exact Ideal.mul_mem_left _ _ (Ideal.subset_span rfl)
-  exact (P.primeCompl.mul_mem t.2 s.2) hmem
-end Ideal_isReduced_quotient_span_singleton_of_forall_mem_associatedPrimes
-end AlgebraicCurves.Foundations.CommutativeAlgebra.Proofs
-end ProofImplementation
+    IsReduced (A ⧸ Ideal.span {x}) :=
+  quotient_reduced_of_associated_localizations _ h
 
-end Ideal_isReduced_quotient_span_singleton_of_forall_mem_associatedPrimes
-
-section IsIntegrallyClosed_isReduced_quotient_span_singleton_of_forall_mem_minimalPrimes
-
-/-!
-# Is Integrally Closed is Reduced quotient span singleton of forall mem minimal Primes
--/
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Foundations.CommutativeAlgebra.Proofs
-namespace IsIntegrallyClosed_isReduced_quotient_span_singleton_of_forall_mem_minimalPrimes
-
+/-- For a nonzero principal ideal of a normal domain, the minimal primes suffice. -/
 theorem _root_.IsIntegrallyClosed.isReduced_quotient_span_singleton_of_forall_mem_minimalPrimes
     {A : Type*} [CommRing A] [IsDomain A] [IsNoetherianRing A] [IsIntegrallyClosed A]
     {x : A} (hx : x ≠ 0)
     (h : ∀ (P : Ideal A) [P.IsPrime], P ∈ (Ideal.span {x}).minimalPrimes →
       Ideal.map (algebraMap A (Localization.AtPrime P)) (Ideal.span {x}) =
         IsLocalRing.maximalIdeal (Localization.AtPrime P)) :
-    IsReduced (A ⧸ Ideal.span {x}) :=
-  Ideal.isReduced_quotient_span_singleton_of_forall_mem_associatedPrimes x fun P _ hP =>
-    h P (IsIntegrallyClosed.mem_minimalPrimes_of_mem_associatedPrimes hx P hP)
-end IsIntegrallyClosed_isReduced_quotient_span_singleton_of_forall_mem_minimalPrimes
-end AlgebraicCurves.Foundations.CommutativeAlgebra.Proofs
-end ProofImplementation
-
-end IsIntegrallyClosed_isReduced_quotient_span_singleton_of_forall_mem_minimalPrimes
+    IsReduced (A ⧸ Ideal.span {x}) := by
+  apply quotient_reduced_of_associated_localizations
+  intro P _ hP
+  apply h P
+  have hle : Ideal.span {x} ≤ P := by
+    simpa only [Submodule.annihilator_top, Ideal.annihilator_quotient] using hP.annihilator_le
+  have hheight := (associatedPrimes_minimal_and_height_eq_one_and_iInf_localization_eq_bot
+    (FractionRing A)).1 x hx P hP |>.2
+  exact Ideal.mem_minimalPrimes_of_height_le hle (hheight ▸
+    Ideal.one_le_height_span_singleton_of_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero hx))

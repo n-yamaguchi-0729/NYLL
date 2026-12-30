@@ -65,7 +65,7 @@ theorem IsAbsolutelyIrreducible.irreducible
       rw [← hcoeff, hzero, map_zero]
     · apply MvPolynomial.map_injective φ hφ
       rw [hga]
-      simp [hcoeff]
+      simp only [map_C, hcoeff]
   refine
     ⟨fun hunit =>
       hf.not_isUnit

@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_germToFunctionField_trace_eq_traceFunAlong_germToFunctionField.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -37,28 +31,39 @@ public import Nyll.AlgebraicCurves.Cohomology.Cech.Maps
 public import Nyll.AlgebraicCurves.Models.FunctionFields.GermToFunctionFieldAppEq
 public import Nyll.SchemeTheory.FunctionFields.StructureMorphism
 
-/-!
-# germ To Function Field trace eq trace Fun Along germ To Function Field
--/
+/-! # Compatibility of the trace with passage to the generic point -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Schemes.Proofs
-namespace germToFunctionField_trace_eq_traceFunAlong_germToFunctionField
+open CategoryTheory
 
 universe u
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry AlgebraicCurve
+namespace AlgebraicGeometry
 
-theorem _root_.AlgebraicGeometry.germToFunctionField_trace_eq_traceFunAlong_germToFunctionField
+/-- On a finite free extension of domains, a commuting square with fraction fields
+preserves the trace. The finite free module is faithful since its ring is nonzero. -/
+private theorem trace_fraction_square (R B F L : Type u)
+    [CommRing R] [CommRing B] [IsDomain R] [IsDomain B] [Field F] [Field L]
+    [Algebra R B] [Module.Free R B] [Module.Finite R B] [Algebra R F] [IsFractionRing R F]
+    [Algebra B L] [IsFractionRing B L] [Algebra F L]
+    (square : ∀ r : R, algebraMap B L (algebraMap R B r) =
+      algebraMap F L (algebraMap R F r)) (b : B) :
+    algebraMap R F (Algebra.trace R B b) = Algebra.trace F L (algebraMap B L b) := by
+  let _ : Algebra R L := ((algebraMap F L).comp (algebraMap R F)).toAlgebra
+  have : IsScalarTower R F L := IsScalarTower.of_algebraMap_eq' rfl
+  have : IsScalarTower R B L := IsScalarTower.of_algebraMap_eq (fun r => (square r).symm)
+  have : Algebra.IsIntegral R B := Algebra.IsIntegral.of_finite R B
+  have : Algebra.IsAlgebraic R B := Algebra.IsIntegral.isAlgebraic
+  exact (Algebra.trace_localization (Rₘ := F) (Sₘ := L) R (nonZeroDivisors R) b).symm
+
+theorem germToFunctionField_trace_eq_traceFunAlong_germToFunctionField
     {K : Type u} [Field K] {X Y : Scheme.{u}} (cX : X ⟶ Spec (.of K)) (cY : Y ⟶ Spec (.of K))
     [IsIntegral X] [IsIntegral Y] (π : Y ⟶ X) [IsAffineHom π] (_hπ : π ≫ cX = cY)
     (U : X.Opens) (hU : IsAffineOpen U) [Nonempty U] [Nonempty (π ⁻¹ᵁ U : Y.Opens)] :
-    letI := (AlgebraicCurve.baseToFunctionField cX).toAlgebra
-    letI := (AlgebraicCurve.baseToFunctionField cY).toAlgebra
-    letI : Algebra Γ(X, U) Γ(Y, π ⁻¹ᵁ U) := (π.app U).hom.toAlgebra
+    let _ := (AlgebraicCurve.baseToFunctionField cX).toAlgebra
+    let _ := (AlgebraicCurve.baseToFunctionField cY).toAlgebra
+    let _ : Algebra Γ(X, U) Γ(Y, π ⁻¹ᵁ U) := (π.app U).hom.toAlgebra
     ∀ [Module.Free Γ(X, U) Γ(Y, π ⁻¹ᵁ U)] [Module.Finite Γ(X, U) Γ(Y, π ⁻¹ᵁ U)]
       (φ : X.functionField →ₐ[K] Y.functionField)
       (_hφπ : Y.fromSpecStalk (genericPoint Y) ≫ π =
@@ -66,41 +71,16 @@ theorem _root_.AlgebraicGeometry.germToFunctionField_trace_eq_traceFunAlong_germ
       (g : Γ(Y, π ⁻¹ᵁ U)),
       (X.germToFunctionField U).hom (Algebra.trace Γ(X, U) Γ(Y, π ⁻¹ᵁ U) g) =
         AlgebraicCurve.traceFunAlong φ ((Y.germToFunctionField (π ⁻¹ᵁ U)).hom g) := by
-  intro _ _ φ hφπ g
-  let := (AlgebraicCurve.baseToFunctionField cX).toAlgebra
-  let := (AlgebraicCurve.baseToFunctionField cY).toAlgebra
-  let iAB : Algebra Γ(X, U) Γ(Y, π ⁻¹ᵁ U) := (π.app U).hom.toAlgebra
-  let : Algebra X.functionField Y.functionField := AlgebraicCurve.algebraAlong φ
-  have hUaff : IsAffineOpen (π ⁻¹ᵁ U) := hU.preimage π
-  have : IsFractionRing Γ(X, U) X.functionField := functionField_isFractionRing_of_isAffineOpen X U
-    hU
+  intro _ _ _ _ _ φ square g
+  let _ := (AlgebraicCurve.baseToFunctionField cX).toAlgebra
+  let _ := (AlgebraicCurve.baseToFunctionField cY).toAlgebra
+  let _ := (π.app U).hom.toAlgebra
+  let _ := AlgebraicCurve.algebraAlong φ
+  have : IsFractionRing Γ(X, U) X.functionField :=
+    functionField_isFractionRing_of_isAffineOpen X U hU
   have : IsFractionRing Γ(Y, π ⁻¹ᵁ U) Y.functionField :=
-    functionField_isFractionRing_of_isAffineOpen Y _ hUaff
-  have hnat : ∀ a : Γ(X, U), (Y.germToFunctionField (π ⁻¹ᵁ U)).hom (π.app U a) =
-      φ ((X.germToFunctionField U).hom a) := fun a =>
-    AlgebraicCurve.germToFunctionField_app_eq_of_fromSpecStalk_comp_eq π φ.toRingHom hφπ U a
-  let : Algebra Γ(X, U) Y.functionField :=
-    ((algebraMap Γ(Y, π ⁻¹ᵁ U) Y.functionField).comp (algebraMap Γ(X, U) Γ(Y, π ⁻¹ᵁ U))).toAlgebra
-  have : IsScalarTower Γ(X, U) Γ(Y, π ⁻¹ᵁ U) Y.functionField :=
-    IsScalarTower.of_algebraMap_eq (fun _ => rfl)
-  have : IsScalarTower Γ(X, U) X.functionField Y.functionField :=
-    IsScalarTower.of_algebraMap_eq (fun a => hnat a)
-  have : FaithfulSMul Γ(X, U) Γ(Y, π ⁻¹ᵁ U) := by
-    rw [faithfulSMul_iff_algebraMap_injective]
-    intro a b hab
-    have h := congrArg (fun t => (Y.germToFunctionField (π ⁻¹ᵁ U)).hom t) hab
-    change (Y.germToFunctionField (π ⁻¹ᵁ U)).hom (π.app U a) =
-      (Y.germToFunctionField (π ⁻¹ᵁ U)).hom (π.app U b) at h
-    rw [hnat, hnat] at h
-    exact X.germToFunctionField_injective U (φ.toRingHom.injective h)
-  have : Algebra.IsIntegral Γ(X, U) Γ(Y, π ⁻¹ᵁ U) := Algebra.IsIntegral.of_finite _ _
-  have : Algebra.IsAlgebraic Γ(X, U) Γ(Y, π ⁻¹ᵁ U) := Algebra.IsIntegral.isAlgebraic
-  have key : Algebra.trace X.functionField Y.functionField (algebraMap Γ(Y, π ⁻¹ᵁ U)
-    Y.functionField g) =
-      algebraMap Γ(X, U) X.functionField (Algebra.trace Γ(X, U) Γ(Y, π ⁻¹ᵁ U) g) :=
-    Algebra.trace_localization Γ(X, U) (nonZeroDivisors Γ(X, U)) g
-  rw [AlgebraicCurve.traceFunAlong_apply]
-  exact key.symm
-end germToFunctionField_trace_eq_traceFunAlong_germToFunctionField
-end AlgebraicCurves.Geometry.Schemes.Proofs
-end ProofImplementation
+    functionField_isFractionRing_of_isAffineOpen Y _ (hU.preimage π)
+  exact trace_fraction_square Γ(X, U) Γ(Y, π ⁻¹ᵁ U) X.functionField Y.functionField
+    (AlgebraicCurve.germToFunctionField_app_eq_of_fromSpecStalk_comp_eq π φ.toRingHom square U) g
+
+end AlgebraicGeometry

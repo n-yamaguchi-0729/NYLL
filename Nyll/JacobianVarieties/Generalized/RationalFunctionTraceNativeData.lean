@@ -25,7 +25,6 @@ noncomputable section
 universe u
 
 open AlgebraicGeometry AlgebraicCurve
-open AlgebraicCurves.Models.Proofs.CurveModel_exists_iso_of_twoAffineLineCover
 
 namespace AlgebraicGeometry.GeneralizedJacobian
 
@@ -72,7 +71,7 @@ theorem reciprocalTrace_native_field_data
     Module.Finite.of_equiv_equiv P.ffEquiv M.ffEquiv hsquare
   have hsepNative : Algebra.IsSeparable P.C.functionField M.C.functionField :=
     Algebra.IsSeparable.of_equiv_equiv P.ffEquiv M.ffEquiv hsquare
-  obtain ⟨σ, hσ, _⟩ := E86P1.exists_algEquiv_ratFunc_inv K
+  obtain ⟨σ, hσ, _⟩ := CurveModel.reciprocalCoordinate K
   refine ⟨htower, hfiniteNative, hsepNative, σ.trans P.ffAlgEquiv, ?_, ?_⟩
   · change P.ffAlgEquiv (σ RatFunc.X) = _
     rw [hσ]

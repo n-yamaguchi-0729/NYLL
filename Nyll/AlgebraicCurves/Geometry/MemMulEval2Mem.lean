@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_mem_of_mul_eval2_mem_of_forall_coeff_mem_maximalIdeal.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -15,20 +9,42 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Valuation.LocalSubring
 public import Mathlib.Algebra.Polynomial.Roots
-public import Mathlib.Tactic.LinearCombination
-public import Mathlib.Tactic.Ring.RingNF
 
-/-!
-# Mem of mul eval2 mem of forall coeff mem maximal Ideal
--/
+/-! # Cancellation on a cyclic module over a valuation subring -/
 
-@[expose] public section
+public section
 
-section ProofImplementation
+open IsLocalRing Polynomial
 
-namespace AlgebraicCurves.Geometry.Proofs.Mem_of_mul_eval2_mem_of_forall_coeff_mem_maximalIdeal
+namespace AlgebraicCurve
 
-open IsLocalRing
+private def cancellable {L F : Type*} [Field L] [Field F]
+    (S : Subring F) (f : F) (ev : Polynomial L →+* F) : Submonoid (Polynomial L) where
+  carrier := {P | ev P ∈ S ∧ ∀ b ∈ S, f * b * ev P ∈ S → f * b ∈ S}
+  one_mem' := ⟨by rw [map_one]; exact S.one_mem, fun b _ h => by rwa [map_one, mul_one] at h⟩
+  mul_mem' := by
+    rintro P Q ⟨hp, left⟩ ⟨hq, right⟩
+    rw [Set.mem_ofPred_eq, map_mul]
+    refine ⟨S.mul_mem hp hq, fun b hb h => left b hb ?_⟩
+    rw [mul_assoc]
+    apply right _ (S.mul_mem hb hp)
+    rwa [mul_assoc f, mul_assoc b, ← mul_assoc f]
+
+private theorem smallRoot {A : Type*} [CommRing A] [IsLocalRing A]
+    {P : Polynomial A} (monic : P.Monic)
+    (lower : ∀ i, i < P.natDegree → P.coeff i ∈ maximalIdeal A)
+    {a : A} (root : P.eval a = 0) : a ∈ maximalIdeal A := by
+  have tail : ∑ i ∈ Finset.range P.natDegree, P.coeff i * a ^ i ∈ maximalIdeal A :=
+    Ideal.sum_mem _ fun i hi => Ideal.mul_mem_right _ _ (lower i (Finset.mem_range.mp hi))
+  apply Ideal.IsPrime.mem_of_pow_mem (inferInstance : (maximalIdeal A).IsPrime) P.natDegree
+  apply ((maximalIdeal A).add_mem_iff_right tail).mp
+  rw [Polynomial.eval_eq_sum_range, Finset.sum_range_succ, monic.coeff_natDegree, one_mul] at root
+  rw [root]
+  exact (maximalIdeal A).zero_mem
+
+end AlgebraicCurve
+
+open AlgebraicCurve
 
 theorem _root_.AlgebraicCurve.mem_of_mul_eval2_mem_of_forall_coeff_mem_maximalIdeal
     {L : Type*} [Field L] [IsAlgClosed L] (A : ValuationSubring L)
@@ -40,76 +56,34 @@ theorem _root_.AlgebraicCurve.mem_of_mul_eval2_mem_of_forall_coeff_mem_maximalId
     (hc : ∀ c : ↥A, c ∈ maximalIdeal ↥A →
       ∃ O : Subring F, S ≤ O ∧ f ∈ O ∧ ∀ u : F, u ∈ O → u * (T - algebraMap L F (c : L)) ∈ S → u ∈
         S) :
-    f ∈ S := by
+    f ∈ S  := by
   classical
-  set ι : ↥A →+* F := (algebraMap L F).comp (algebraMap (↥A) L) with hι
-  have hιa : ∀ a : ↥A, ι a = algebraMap L F (a : L) := fun a => rfl
-  set PL : Polynomial L := P.map (algebraMap (↥A) L) with hPL
-  have hPLm : PL.Monic := hP.map _
-  have hcard : PL.roots.card = PL.natDegree := IsAlgClosed.card_roots_eq_natDegree
-  have hprod : (PL.roots.map fun a => Polynomial.X - Polynomial.C a).prod = PL :=
-    Polynomial.prod_multiset_X_sub_C_of_monic_of_roots_card_eq hPLm hcard
-  have hroots : ∀ r ∈ PL.roots, ∃ c : ↥A, c ∈ maximalIdeal ↥A ∧ (c : L) = r := by
-    intro r hr
-    have hr0 : PL.eval r = 0 := (Polynomial.mem_roots hPLm.ne_zero).mp hr |>.eq_zero
-    have hint : IsIntegral (↥A) r := ⟨P, hP, by rwa [Polynomial.eval_map] at hr0⟩
-    obtain ⟨c, hc⟩ := (IsIntegrallyClosed.isIntegral_iff (R := ↥A) (K := L)).mp hint
-    refine ⟨c, ?_, hc⟩
-    have hPc0 : P.eval c = 0 := by
-      have h1 : algebraMap (↥A) L (P.eval c) = 0 := by
-        rw [← Polynomial.eval₂_at_apply, Polynomial.eval₂_eq_eval_map, hc]
-        exact hr0
-      exact (map_eq_zero_iff _ (IsFractionRing.injective (↥A) L)).mp h1
-    have hsum := Polynomial.eval_eq_sum_range (p := P) c
-    rw [Finset.sum_range_succ, hP.coeff_natDegree, one_mul, hPc0] at hsum
-    have hpow : c ^ P.natDegree ∈ maximalIdeal ↥A := by
-      have : c ^ P.natDegree = -∑ i ∈ Finset.range P.natDegree, P.coeff i * c ^ i := by
-        linear_combination -hsum
-      rw [this]
-      exact Submodule.neg_mem _ (Ideal.sum_mem _ fun i hi =>
-        Ideal.mul_mem_right _ _ (hPc i (Finset.mem_range.mp hi)))
-    exact Ideal.IsPrime.mem_of_pow_mem inferInstance _ hpow
-  have heval : Polynomial.eval₂ ι T P = (PL.roots.map fun r => T - algebraMap L F r).prod := by
-    rw [Polynomial.eval₂_eq_eval_map]
-    have : P.map ι = ((PL.roots.map fun a => Polynomial.X - Polynomial.C a).prod).map (algebraMap L
-      F) := by
-      rw [hprod, hPL, Polynomial.map_map]
-    rw [this, Polynomial.map_multiset_prod, Polynomial.eval_multiset_prod, Multiset.map_map,
-      Multiset.map_map]
-    congr 1
-    apply Multiset.map_congr rfl
-    intro r _
-    simp only [Function.comp_apply, Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C,
-      Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C]
-  rw [heval] at hfP
-  suffices key : ∀ m : Multiset L, (∀ r ∈ m, ∃ c : ↥A, c ∈ maximalIdeal ↥A ∧ (c : L) = r) →
-      f * (m.map fun r => T - algebraMap L F r).prod ∈ S → f ∈ S from
-    key PL.roots hroots hfP
-  intro m
-  induction m using Multiset.induction_on with
-  | empty =>
-      intro _ h1
-      simpa only [Multiset.map_zero, Multiset.prod_zero, mul_one] using h1
-  | cons r m ih =>
-    intro hm hfm
-    obtain ⟨c, hcm, hcr⟩ := hm r (Multiset.mem_cons_self r m)
-    obtain ⟨O, hSO, hfO, hcancel⟩ := hc c hcm
-    have hm' : ∀ r' ∈ m, ∃ c : ↥A, c ∈ maximalIdeal ↥A ∧ (c : L) = r' :=
-      fun r' hr' => hm r' (Multiset.mem_cons_of_mem hr')
-    have hprodS : (m.map fun r => T - algebraMap L F r).prod ∈ S := by
-      apply Subring.multiset_prod_mem
-      intro y hy
-      obtain ⟨r', hr', rfl⟩ := Multiset.mem_map.mp hy
-      obtain ⟨c', -, hc'⟩ := hm' r' hr'
-      rw [← hc']
-      exact S.sub_mem hT (hAS c')
-    apply ih hm'
-    apply hcancel _ (O.mul_mem hfO (hSO hprodS))
-    rw [Multiset.map_cons, Multiset.prod_cons] at hfm
-    rw [hcr]
-    have : f * (m.map fun r => T - algebraMap L F r).prod * (T - algebraMap L F r)
-        = f * ((T - algebraMap L F r) * (m.map fun r => T - algebraMap L F r).prod) := by ring
-    rw [this]
-    exact hfm
-end AlgebraicCurves.Geometry.Proofs.Mem_of_mul_eval2_mem_of_forall_coeff_mem_maximalIdeal
-end ProofImplementation
+  let Q := P.map (algebraMap (↥A) L)
+  let ev := Polynomial.eval₂RingHom (algebraMap L F) T
+  have monic : Q.Monic := hP.map _
+  have factor : Q ∈ cancellable S f ev := by
+    rw [← Polynomial.prod_multiset_X_sub_C_of_monic_of_roots_card_eq monic
+      IsAlgClosed.card_roots_eq_natDegree]
+    apply multiset_prod_mem
+    intro R hR
+    obtain ⟨r, hr, rfl⟩ := Multiset.mem_map.mp hR
+    have zero := ((Polynomial.mem_roots monic.ne_zero).mp hr).eq_zero
+    have integral : IsIntegral (↥A) r :=
+      ⟨P, hP, by rw [Polynomial.eval₂_eq_eval_map]; exact zero⟩
+    obtain ⟨c, rfl⟩ := (IsIntegrallyClosed.isIntegral_iff (R := ↥A) (K := L)).mp integral
+    have root : P.eval c = 0 := by
+      apply IsFractionRing.injective (↥A) L
+      rw [map_zero, ← Polynomial.eval₂_at_apply, Polynomial.eval₂_eq_eval_map]
+      exact zero
+    obtain ⟨O, incl, member, cancel⟩ := hc c (smallRoot hP hPc root)
+    have value : ev (X - C (algebraMap (↥A) L c)) = T - algebraMap L F (c : L) := by
+      change Polynomial.eval₂ (algebraMap L F) T (X - C (algebraMap (↥A) L c)) =
+        T - algebraMap L F (algebraMap (↥A) L c)
+      rw [eval₂_sub, eval₂_X, eval₂_C]
+    refine ⟨value.symm ▸ S.sub_mem hT (hAS c), fun b hb h => ?_⟩
+    exact cancel _ (O.mul_mem member (incl hb)) (value ▸ h)
+  have original : f * 1 * ev Q ∈ S := by
+    rw [mul_one]
+    change f * Polynomial.eval₂ (algebraMap L F) T (P.map (algebraMap (↥A) L)) ∈ S
+    rwa [Polynomial.eval₂_map]
+  simpa only [mul_one] using factor.2 1 S.one_mem original

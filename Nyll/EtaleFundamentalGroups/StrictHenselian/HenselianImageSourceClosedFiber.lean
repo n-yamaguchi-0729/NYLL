@@ -7,7 +7,6 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.HenselianImageSourceResidue
-public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkNoetherian
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Noetherian
 
@@ -30,7 +29,6 @@ noncomputable section
 universe u
 
 open CategoryTheory Limits
-open EtaleFundamentalGroups.StrictHenselian
 
 namespace AlgebraicGeometry.HenselianNoetherianImageStages
 
@@ -42,7 +40,7 @@ original henselization spectrum. -/
 instance imageProjection_spec_isClosedImmersion (i : FGSubalgebra R A) :
     IsClosedImmersion (Spec.map (CommRingCat.ofHom (imageProjection R A i))) :=
   IsClosedImmersion.spec_of_surjective _
-    (imageProjection_surjective R A i)
+    (henselianStageMap R A i).rangeRestrict_surjective
 
 /-- The same total scheme, now considered over the original henselization. -/
 abbrev sourceBaseMap (i : FGSubalgebra R A) {X : Scheme.{u}}
@@ -57,19 +55,6 @@ instance sourceBaseMap_isProper (i : FGSubalgebra R A) {X : Scheme.{u}}
       (Spec.map (CommRingCat.ofHom (imageProjection R A i))) :=
     imageProjection_spec_isClosedImmersion R A i
   change IsProper (f ≫ Spec.map (CommRingCat.ofHom (imageProjection R A i)))
-  infer_instance
-
-/-- No finite-presentation hypothesis on the image-stage model is needed:
-properness and the Noetherian original henselization supply it. -/
-theorem sourceBaseMap_locallyOfFinitePresentation [IsNoetherianRing R]
-    (i : FGSubalgebra R A) {X : Scheme.{u}}
-    (f : X ⟶ Spec (CommRingCat.of (image R A i))) [IsProper f] :
-    LocallyOfFinitePresentation (sourceBaseMap R A i f) := by
-  have : Algebra.FiniteType R i.1 := (Subalgebra.fg_iff_finiteType i.1).mp i.2
-  have : IsNoetherianRing i.1 := Algebra.FiniteType.isNoetherianRing R i.1
-  have : IsNoetherianRing (localStage R A i) := inferInstance
-  have : IsNoetherianRing (henselianStage R A i) :=
-    geometricStalk_isNoetherianRing (IsLocalRing.residue (localStage R A i))
   infer_instance
 
 /-- The actual residue-field isomorphism on spectra. -/
@@ -109,26 +94,5 @@ def sourceImageClosedFiberIso (i : FGSubalgebra R A) {X : Scheme.{u}}
   ((IsPullback.of_hasPullback f
     (Spec.map (CommRingCat.ofHom (IsLocalRing.residue (image R A i))))).paste_vert
       (sourceImageResidue_isPullback R A i)).isoPullback
-
-@[reassoc]
-theorem sourceImageClosedFiberIso_hom_fst (i : FGSubalgebra R A) {X : Scheme.{u}}
-    (f : X ⟶ Spec (CommRingCat.of (image R A i))) :
-    (sourceImageClosedFiberIso R A i f).hom ≫
-        pullback.fst (sourceBaseMap R A i f)
-          (Spec.map (CommRingCat.ofHom (IsLocalRing.residue (henselianStage R A i)))) =
-      pullback.fst f
-        (Spec.map (CommRingCat.ofHom (IsLocalRing.residue (image R A i)))) :=
-  IsPullback.isoPullback_hom_fst _
-
-@[reassoc]
-theorem sourceImageClosedFiberIso_hom_snd (i : FGSubalgebra R A) {X : Scheme.{u}}
-    (f : X ⟶ Spec (CommRingCat.of (image R A i))) :
-    (sourceImageClosedFiberIso R A i f).hom ≫
-        pullback.snd (sourceBaseMap R A i f)
-          (Spec.map (CommRingCat.ofHom (IsLocalRing.residue (henselianStage R A i)))) =
-      pullback.snd f
-        (Spec.map (CommRingCat.ofHom (IsLocalRing.residue (image R A i)))) ≫
-          (sourceImageResidueSpecIso R A i).hom :=
-  IsPullback.isoPullback_hom_snd _
 
 end AlgebraicGeometry.HenselianNoetherianImageStages

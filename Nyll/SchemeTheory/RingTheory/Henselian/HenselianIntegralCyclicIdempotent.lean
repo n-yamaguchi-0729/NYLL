@@ -10,14 +10,13 @@ public import Nyll.SchemeTheory.RingTheory.Henselian.HenselianCyclicIdempotent
 public import Nyll.SchemeTheory.RingTheory.Idempotents.IdempotentLocalizationCyclicity
 public import Nyll.SchemeTheory.RingTheory.Idempotents.IntegralLocalizationIdempotentModel
 public import Nyll.SchemeTheory.RingTheory.QuotientBaseChange
+import StacksFrontier.RingTheory.Henselian.Pair.Operations
 
 /-!
 # Cyclic quotient idempotents in integral algebras over a Henselian pair
 
-A finite subalgebra can retain a quotient idempotent and its principal
-localization. Cyclicity descends through that localization comparison, so the
-finite-algebra lifting theorem applies. Mapping the resulting idempotent back
-gives a lift in the original integral algebra.
+The integral-algebra lifting theorem from Stacks Tags 09XK and 09XI applies
+directly to the quotient idempotent.
 -/
 
 @[expose] public section
@@ -33,22 +32,19 @@ theorem exists_idempotent_lift_of_integral_of_cyclic_quotient
     [Algebra.IsIntegral R C] (I : Ideal R) [HenselianRing R I] (b : C)
     [Algebra.FiniteType R (Localization.Away b)]
     (hb : IsIdempotentElem (Ideal.Quotient.mk (I.map (algebraMap R C)) b))
-    (hcyc : ∀ x : C ⧸ I.map (algebraMap R C), ∃ r : R,
+    : (hcyc : ∀ x : C ⧸ I.map (algebraMap R C), ∃ r : R,
       Ideal.Quotient.mk (I.map (algebraMap R C)) b * x =
-        r • Ideal.Quotient.mk (I.map (algebraMap R C)) b) :
+        r • Ideal.Quotient.mk (I.map (algebraMap R C)) b) →
     ∃ e : C, IsIdempotentElem e ∧
       Ideal.Quotient.mk (I.map (algebraMap R C)) e =
-        Ideal.Quotient.mk (I.map (algebraMap R C)) b := by
-  obtain ⟨S, hfinite, hbS, hbid, hbij⟩ :=
-    exists_finite_subalgebra_idempotent_awayMap_bijective I b hb
-  let : Module.Finite R S := hfinite
-  let bS : S := ⟨b, hbS⟩
-  have hcycS : ∀ x : S ⧸ I.map (algebraMap R S), ∃ r : R,
-      Ideal.Quotient.mk (I.map (algebraMap R S)) bS * x =
-        r • Ideal.Quotient.mk (I.map (algebraMap R S)) bS :=
-    cyclic_quotient_idempotent_of_awayMap_bijective S.val I bS hbid hbij hcyc
-  obtain ⟨e, he, heq⟩ := exists_idempotent_lift_of_cyclic_quotient I bS hbid hcycS
-  refine ⟨S.val e, he.map S.val, ?_⟩
-  exact congrArg (S.val.quotientBaseChange I) heq
+        Ideal.Quotient.mk (I.map (algebraMap R C)) b := fun _ => by
+  let J : Ideal C := I.map (algebraMap R C)
+  have hJ : HenselianPair C J :=
+    henselianPair_map_of_isIntegral I (henselianPair_of_henselianRing R I)
+  have hbij : InducesBijectionOnIdempotents J := by
+    have crit := (henselianPair_tfae_exists.{v, v} C J).out 1 4
+    simpa only [Algebra.algebraMap_self, Ideal.map_id] using crit.mp hJ C
+  obtain ⟨e, he⟩ := hbij.2 ⟨Ideal.Quotient.mk J b, hb⟩
+  exact ⟨e.val, e.property, congrArg Subtype.val he⟩
 
 end Algebra

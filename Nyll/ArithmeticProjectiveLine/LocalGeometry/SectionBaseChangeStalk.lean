@@ -29,6 +29,7 @@ public import Mathlib.LinearAlgebra.Projectivization.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Ideal.Span
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
+import StacksFrontier.AlgebraicGeometry.Groupoids.IdealSheafComap
 
 /-!
 # Actual section ideals after coefficient extension
@@ -77,7 +78,7 @@ theorem integralSection_baseChange_infinityChart_ideal_top
       Polynomial.map_X, algebraMap_int_eq, Int.coe_castRingHom]
   rw [← Scheme.IdealSheafData.comap_comp, infinityChartEmbedding_comp_baseChange,
     Scheme.IdealSheafData.comap_comp]
-  refine (Scheme.IdealSheafData.ideal_comap_preimage_of_isAffineHom
+  refine (Stacks.IdealSheaf.ideal_comap_of_isAffineHom
     ((integralSection u v a b hab).ker.comap (infinityChartEmbedding ℤ)) f
     ⟨⊤, isAffineOpen_top (Spec (CommRingCat.of ℤ[X]))⟩).trans ?_
   rw [integralSection_infinityChart_ideal_top, Ideal.map_map]

@@ -35,8 +35,8 @@ private theorem completion_equiv_of_tensor_equiv
     [Algebra base.valuation.Completion E]
     (target : DVF L) [hExtension : base.valuation.HasExtension target.valuation]
     (e : base.valuation.Completion ⊗[K] L ≃ₐ[base.valuation.Completion] E) :
-    ∃ c : @AlgEquiv base.valuation.Completion target.valuation.Completion E _ _ _
-        (completionAlgebra base target) _,
+    ∃ c : @AlgEquiv base.valuation.Completion target.valuation.Completion E _ _ _ _
+        (completionAlgebra base target).toSMul _,
       ∀ x : L, c (x : target.valuation.Completion) = e (1 ⊗ₜ[K] x) := by
   let : Algebra base.valuation.Completion target.valuation.Completion :=
     completionAlgebra base target
@@ -65,8 +65,8 @@ theorem exists_completed_extension_realization
     ∃ F : IntermediateField K E, FiniteDimensional K F ∧ Algebra.IsSeparable K F ∧
       ∃ target : DVF.{w, 0} F,
       ∃ hExtension : base.valuation.HasExtension target.valuation,
-      ∃ e : @AlgEquiv base.valuation.Completion target.valuation.Completion E _ _ _
-          (completionAlgebra (hExtension := hExtension) base target) _,
+      ∃ e : @AlgEquiv base.valuation.Completion target.valuation.Completion E _ _ _ _
+          (completionAlgebra (hExtension := hExtension) base target).toSMul _,
         ∀ x : F, e (x : target.valuation.Completion) = (x : E) := by
   obtain ⟨F, hfinite, hseparable, hbijective⟩ :=
     base.exists_finiteSeparable_completion_descent E

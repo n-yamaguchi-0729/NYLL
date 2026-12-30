@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -51,14 +51,12 @@ theorem nativeRationalCohomology_trace_components (e : X ≅ X)
         (rationalEllAdicCohomologyPullback ℓ e.hom i) =
       ∑ᶠ Z : {Z : irreducibleComponents X // Scheme.irreducibleComponentsIsoEquiv e Z = Z},
         LinearMap.trace ℚ_[ℓ]
-          (rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent Z.val.1 Z.val.2) i)
+          (rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent Z.val.val Z.val.property) i)
           (rationalEllAdicComponentDiagonal e ℓ i Z.val) := by
   have : IsNoetherian X := smoothProperScheme_isNoetherian c
-  have (Z : irreducibleComponents X) : FiniteDimensional ℚ_[ℓ]
-      (rationalEllAdicCohomology ℓ (X.reducedIrreducibleComponent Z.1 Z.2) i) :=
-    nativeRationalComponent_finiteDimensional_of_le_two K c ℓ hℓ i hi Z
   exact rationalEllAdicCohomology_trace_eq_sum_fixed_components e ℓ
     (smoothSchemeDomainStalks c) i
+    (hV := nativeRationalComponent_finiteDimensional_of_le_two K c ℓ hℓ i hi)
 
 end Curve
 
@@ -84,15 +82,12 @@ theorem nativeFrobeniusRationalCohomology_trace_components (i m : ℕ) (hi : i �
       ∑ᶠ Z : {Z : irreducibleComponents Y //
           Scheme.irreducibleComponentsIsoEquiv (inverseArithmeticFrobeniusPowerIso k K X m) Z = Z},
         LinearMap.trace ℚ_[ℓ]
-          (rationalEllAdicCohomology ℓ ((Y).reducedIrreducibleComponent Z.val.1 Z.val.2) i)
+          (rationalEllAdicCohomology ℓ ((Y).reducedIrreducibleComponent Z.val.val Z.val.property) i)
           (rationalEllAdicComponentDiagonal (inverseArithmeticFrobeniusPowerIso k K X m)
             ℓ i Z.val) := by
-  have : IsNoetherian Y := smoothProperScheme_isNoetherian g
-  have (Z : irreducibleComponents Y) : FiniteDimensional ℚ_[ℓ]
-      (rationalEllAdicCohomology ℓ ((Y).reducedIrreducibleComponent Z.1 Z.2) i) :=
-    nativeRationalComponent_finiteDimensional_of_le_two K g ℓ hℓ i hi Z
-  exact finiteFieldFrobeniusRationalEllAdicCohomology_trace_components k K X ℓ
-    (smoothSchemeDomainStalks g) i m
+  rw [finiteFieldFrobeniusRationalEllAdicCohomology_pow_eq_iso]
+  exact nativeRationalCohomology_trace_components K g ℓ hℓ
+    (inverseArithmeticFrobeniusPowerIso k K X m) i hi
 
 end Frobenius
 

@@ -5,6 +5,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 module
 
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.FiniteEtaleProperFiniteCase
+
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.PureInseparableDescent
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.AlgebraicClosureTower
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.ArithmeticExact
@@ -13,6 +15,8 @@ public import Nyll.EtaleFundamentalGroups.GeometricFiber.SeparableInjectivity
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.FundamentalGroupComposition
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.PullbackEquivalence
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ConstantFieldTower
+import StacksFrontier.AlgebraicGeometry.Variety.Geometrically.ConnectedBaseChange
+import StacksFrontier.AlgebraicGeometry.Variety.Geometrically.ConnectedSeparablyClosed
 
 /-!
 # Arithmetic Algebraic Closure
@@ -23,6 +27,8 @@ The geometric map is injective after extension to an algebraic closure.
 @[expose] public section
 
 noncomputable section
+
+attribute [local instance] AlgebraicGeometry.isEquivalence_finiteEtaleBaseChange_of_isIso
 open CategoryTheory Limits
 universe u
 namespace AlgebraicGeometry.FiniteEtale
@@ -33,21 +39,6 @@ private theorem pi1_transport_injective
     Function.Injective (fun a : π₁ᵉᵗ(xi) ↦ h ▸ a) := by
   cases h
   exact Function.injective_id
-
-private theorem pi1_transport_symm_cancel
-    {X : Scheme.{u}} {Ω : Type u} [Field Ω]
-    {xi eta : Spec (.of Ω) ⟶ X} (h : xi = eta) (a : π₁ᵉᵗ(eta)) :
-    h ▸ (h.symm ▸ a) = a := by
-  cases h
-  rfl
-
-private theorem fundamentalGroupHom_eq_one_transport
-    {X Y : Scheme.{u}} (f : X ⟶ Y) {Ω : Type u} [Field Ω]
-    {xi eta : Spec (.of Ω) ⟶ X} (h : xi = eta) (a : π₁ᵉᵗ(xi)) :
-    fundamentalGroupHom f eta (h ▸ a) = 1 ↔
-      fundamentalGroupHom f xi a = 1 := by
-  cases h
-  rfl
 
 private theorem separableClosureProjection_pullback_isEquivalence
     (k L : Type u) [Field k] [Field L] [Algebra k L] [IsAlgClosure k L]
@@ -63,10 +54,9 @@ private theorem separableClosureProjection_pullback_isEquivalence
   let e := EtaleFundamentalGroups.constantFieldTowerIso k L (separableClosure k L) X f
   let : (pullback q).IsEquivalence :=
     pullback_isEquivalence_of_purelyInseparable_constant_extension K L XK fK
-  let E : FiniteEtale (Limits.pullback ψ fK) ≌
-      FiniteEtale (Limits.pullback (Spec.map (CommRingCat.ofHom (algebraMap k L))) f) :=
-    MorphismProperty.Over.pullbackIso (@IsFiniteEtale : MorphismProperty Scheme.{u}) ⊤ e
-  let : (pullback e.inv).IsEquivalence := E.isEquivalence_functor
+  let : (pullback e.inv).IsEquivalence := by
+    unfold AlgebraicGeometry.FiniteEtale.pullback
+    infer_instance
   let : MorphismProperty.IsStableUnderBaseChangeAlong
       (@IsFiniteEtale : MorphismProperty Scheme.{u}) e.inv :=
     ⟨fun h hf ↦ MorphismProperty.of_isPullback
@@ -154,6 +144,26 @@ theorem fundamentalGroupHom_injective_of_isAlgClosure
     hpoint ▸ fundamentalGroupHom pK (xi ≫ r) (fundamentalGroupHom r xi b)
   exact (hcompare a).trans ((congrArg (MulAut.conj c) hab).trans (hcompare b).symm)
 
+private theorem ker_le_range_of_conjugate_projection
+    {X Y : Scheme.{u}} (f : X ⟶ Y) {Ω : Type u} [Field Ω]
+    {x y : Spec (.of Ω) ⟶ X} (h : x = y)
+    {G H : Type*} [Group G] [Group H] (r : G → H)
+    (p : H →* π₁ᵉᵗ(x)) (q : G →* π₁ᵉᵗ(y)) (c : π₁ᵉᵗ(y))
+    (hr : Function.Surjective r)
+    (hp : (fundamentalGroupHom f x).toMonoidHom.ker = p.range)
+    (hc : ∀ a, h ▸ p (r a) = MulAut.conj c (q a)) :
+    (fundamentalGroupHom f y).toMonoidHom.ker ≤ q.range := by
+  cases h
+  intro b hb
+  have hz : MulAut.conj c b ∈ (fundamentalGroupHom f x).toMonoidHom.ker := by
+    change fundamentalGroupHom f x b = 1 at hb
+    change fundamentalGroupHom f x (MulAut.conj c b) = 1
+    rw [MulAut.conj_apply, map_mul, map_mul, hb, mul_one, map_inv, mul_inv_cancel]
+  rw [hp] at hz
+  obtain ⟨d, hd⟩ := hz
+  obtain ⟨a, rfl⟩ := hr d
+  exact ⟨a, (MulAut.conj c).injective ((hc a).symm.trans hd)⟩
+
 /-- Over an algebraic closure, the native field fundamental-group map has
 kernel equal to the image of the geometric fundamental group. -/
 theorem fundamentalGroupHom_constantField_ker_eq_range_of_isAlgClosure
@@ -179,25 +189,9 @@ theorem fundamentalGroupHom_constantField_ker_eq_range_of_isAlgClosure
   obtain ⟨hpoint, c, hcompare⟩ :=
     separableClosureProjection_fundamentalGroupHom_comparison k L X f xi
   apply le_antisymm
-  · intro b hb
-    have hb' : fundamentalGroupHom f (xi ≫ pL) (MulAut.conj c b) = 1 := by
-      change fundamentalGroupHom f (xi ≫ pL) b = 1 at hb
-      rw [MulAut.conj_apply, map_mul, map_mul, hb, mul_one, map_inv, mul_inv_cancel]
-    let z : π₁ᵉᵗ((xi ≫ r) ≫ pK) := hpoint.symm ▸ MulAut.conj c b
-    have hz : z ∈ (fundamentalGroupHom f ((xi ≫ r) ≫ pK)).toMonoidHom.ker :=
-      (fundamentalGroupHom_eq_one_transport f hpoint.symm (MulAut.conj c b)).2 hb'
-    rw [hsepKer] at hz
-    obtain ⟨d, hd⟩ := hz
-    obtain ⟨a, ha⟩ := hbij.2 d
-    refine ⟨a, ?_⟩
-    apply (MulAut.conj c).injective
-    change MulAut.conj c (fundamentalGroupHom pL xi a) = MulAut.conj c b
-    have hd' : fundamentalGroupHom pK (xi ≫ r) d = z := hd
-    have hstep : hpoint ▸ fundamentalGroupHom pK (xi ≫ r) (fundamentalGroupHom r xi a) =
-        MulAut.conj c b := by
-      rw [ha, hd']
-      exact pi1_transport_symm_cancel hpoint (MulAut.conj c b)
-    exact (hcompare a).symm.trans hstep
+  · exact ker_le_range_of_conjugate_projection f hpoint (fundamentalGroupHom r xi)
+      (fundamentalGroupHom pK (xi ≫ r)).toMonoidHom (fundamentalGroupHom pL xi).toMonoidHom
+      c hbij.2 hsepKer hcompare
   · intro b hb
     obtain ⟨a, rfl⟩ := hb
     have hcomp := fundamentalGroupHom_constantField_comp_eq_one k L f xi
@@ -220,9 +214,14 @@ theorem arithmetic_exactSequence_of_isAlgClosure
     Function.Injective geometric ∧ Function.Surjective arithmetic ∧
       arithmetic.toMonoidHom.ker = geometric.toMonoidHom.range := by
   let : IsAlgClosed L := IsAlgClosure.isAlgClosed k
+  have : GeometricallyConnected f := by
+    let b := Spec.map (CommRingCat.ofHom (algebraMap k L))
+    rw [geometricallyConnected_iff_baseChange_fieldExtension k L f,
+      geometricallyConnected_iff_connectedSpace L]
+    exact ((pullbackSymmetry f b).hom.homeomorph.connectedSpace_iff.mpr inferInstance)
   refine ⟨fundamentalGroupHom_injective_of_isAlgClosure k L X f xi,
-    arithmeticFundamentalGroupHom_surjective_of_connected_constantField
-      k (SeparableClosure k) L f (xi ≫ Limits.pullback.snd _ f), ?_⟩
+    arithmeticFundamentalGroupHom_surjective
+      k (SeparableClosure k) f (xi ≫ Limits.pullback.snd _ f), ?_⟩
   exact (arithmeticFundamentalGroupHom_ker k (SeparableClosure k) f
     (xi ≫ Limits.pullback.snd _ f)).trans
       (fundamentalGroupHom_constantField_ker_eq_range_of_isAlgClosure k L X f xi)

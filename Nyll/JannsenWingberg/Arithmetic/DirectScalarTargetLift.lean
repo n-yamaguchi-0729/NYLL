@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -34,9 +34,7 @@ local notation "R₁" => ZMod p
 local notation "Γ[" π "," J "]" => (markedPreimage π J : Subgroup Gp)
 local notation "P[" π "]" => MonoidHom.ker (ContinuousMonoidHom.toMonoidHom π)
 
-local instance : IsTopologicalGroup Gp :=
-  inferInstanceAs (IsTopologicalGroup
-    (InfiniteGalois.profiniteGalGrp ℚ_[p] (SeparableClosure ℚ_[p])))
+attribute [local instance] separableGaloisIsTopologicalGroup
 
 /-- Original wild inertia lies in every marked tame preimage. -/
 @[expose] def wildInMarked (q : ℕ) {G : Type*} [Group G] [TopologicalSpace G]
@@ -47,7 +45,7 @@ local instance : IsTopologicalGroup Gp :=
     intro g hg
     change π g ∈ J.toSubgroup
     rw [show π g = 1 from hg]
-    exact J.one_mem), continuous_subtype_val.subtype_mk _⟩
+    exact J.one_mem), continuous_subtypeVal.subtype_mk _⟩
 
 /-- The first-layer comparison respects the normalized Frobenius, the reduced
 prime-square scalar coordinate on wild inertia, and regular tame translation. -/
@@ -73,8 +71,8 @@ private def stageKernelMarkedEquiv (q : ℕ) {G : Type*} [Group G] [TopologicalS
     ext g
     change quotientProj J (π g) = 1 ↔ π g ∈ J.toSubgroup
     exact quotientProj_eq_one_iff)
-  continuous_toFun := continuous_subtype_val.subtype_mk _
-  continuous_invFun := continuous_subtype_val.subtype_mk _
+  continuous_toFun := continuous_subtypeVal.subtype_mk _
+  continuous_invFun := continuous_subtypeVal.subtype_mk _
 
 private theorem scalarFirstCoordinates_pow_prime (q : ℕ) (Δ : Type*)
     (x : ScalarFirstCoordinates q Δ) :
@@ -97,12 +95,12 @@ the given first-layer comparison. -/
 theorem exists_padic_directScalarTargetLift_of_character
     (π : Gp →ₜ* T) (s : T →ₜ* Gp) (hs : π.comp s = ContinuousMonoidHom.id T)
     (J : OpenNormalSubgroup T) (f : ℕ) (d : J.toSubgroup →ₜ* ZHatMul)
-    (hd : ∀ t : J.toSubgroup, zHatMulNat f (d t).toAdd = (TamePresentation.degree p t.1).toAdd)
+    (hd : ∀ t : J.toSubgroup, zHatMulNat f (d t).toAdd = (TamePresentation.degree p t.val).toAdd)
     (a : J.toSubgroup) (ha : d a = Multiplicative.ofAdd (1 : ZHat))
     (η : T →ₜ* S) (q : S →* T ⧸ J.toSubgroup)
     (hη : ∀ t, q (η t) = quotientProj J t) (β : (T ⧸ J.toSubgroup) →* R₂ˣ)
     (eC : Multiplicative R₂ ≃* q.ker)
-    (heC : (eC (Multiplicative.ofAdd 1)).1 = η a.1)
+    (heC : (eC (Multiplicative.ofAdd 1)).val = η a.val)
     (z : ContinuousH1ZMod (p := p ^ 2) (G := Γ[π, J]))
     (hz : ∀ (t : T) (x : Γ[π, J]), z (Additive.ofMul (MulAut.conjNormal (s t) x)) =
       (β (quotientProj J t) : R₂) * z (Additive.ofMul x))
@@ -114,7 +112,7 @@ theorem exists_padic_directScalarTargetLift_of_character
       (hΦ : ∀ x, scalarRegularTargetProjection p q β (Φ x) = quotientProj J (π x)),
       Function.Surjective Φ ∧ (∀ t, Φ (s t) = SemidirectProduct.inr (η t)) ∧
       ∀ x : Γ[π, J], scalarTargetReduction p q β eC
-        ⟨Φ x.1, (hΦ x.1).trans (quotientProj_eq_one_iff.mpr x.2)⟩ = h x := by
+        ⟨Φ x.val, (hΦ x.val).trans (quotientProj_eq_one_iff.mpr x.property)⟩ = h x := by
   let Δ := T ⧸ J.toSubgroup
   let κ := quotientProj J
   let : Finite Δ := quotientFinite J
@@ -185,7 +183,7 @@ theorem exists_padic_directScalarTargetLift_of_character
       exact hh.2.2.2 t x i
   let C := (κ.comp π).toMonoidHom.ker
   let A : C ≃ₜ* Γ[π, J] := stageKernelMarkedEquiv p π J
-  let H := h.comp (ContinuousMonoidHom.toContinuousMonoidHom A)
+  let H := h.comp (ContinuousMonoidHom.ofClass A)
   have hH : Function.Surjective H := hh.1.comp A.surjective
   have hWild (x : P[π]) : r (u x) = h (w x) := by
     have hCoord : (scalarTargetKernelCoordinates p q β eC) (u x) = (1, W x) := by
@@ -203,15 +201,15 @@ theorem exists_padic_directScalarTargetLift_of_character
       exact Prod.ext (hh.2.2.1 x).2.symm rfl
   let ιJ : J.toSubgroup →ₜ* N :=
     ⟨(ι.toMonoidHom.comp J.toSubgroup.subtype).codRestrict N (fun t =>
-      (hι' t.1).trans (quotientProj_eq_one_iff.mpr t.2)),
-      (ι.continuous_toFun.comp continuous_subtype_val).subtype_mk _⟩
+      (hι' t.val).trans (quotientProj_eq_one_iff.mpr t.property)),
+      (ι.continuous_toFun.comp continuous_subtypeVal).subtype_mk _⟩
   let χ := r.comp ιJ
   let ψ := h.comp (markedTameSectionRestriction p π s hs J)
   have ePoint : (scalarTargetKernelCoordinates p q β eC) (ιJ a) = (Multiplicative.ofAdd 1, 1) := by
     apply Prod.ext
-    · let c : q.ker := ⟨η a.1, (hη a.1).trans (quotientProj_eq_one_iff.mpr a.2)⟩
+    · let c : q.ker := ⟨η a.val, (hη a.val).trans (quotientProj_eq_one_iff.mpr a.property)⟩
       change eC.symm c = Multiplicative.ofAdd 1
-      exact (congrArg eC.symm (Subtype.ext heC.symm)).trans (eC.symm_apply_apply _)
+      exact eC.toEquiv.symm_apply_eq.mpr (Subtype.ext heC.symm)
     · rfl
   have hTamePoint : χ a = ψ a := by
     change scalarCoordinateReduction p Δ ((scalarTargetKernelCoordinates p q β eC) (ιJ a)) =
@@ -227,7 +225,8 @@ theorem exists_padic_directScalarTargetLift_of_character
   obtain ⟨_, hComm, hExponent, hPowers⟩ := scalarTargetReduction_properties p q β eC
   obtain ⟨Φ, hOver, hSurj, hSec, hRed⟩ := exists_surjective_directMarkedScalarLift p π s hs
     κ (OpenNormalSubgroup.quotientProj_surjective J) ρ ι hι u hEquiv r hComm hExponent hPowers H hH
-    (fun x => hWild x) (fun t => DFunLike.congr_fun hTame (⟨t.1, quotientProj_eq_one_iff.mp t.2⟩ :
+    (fun x => hWild x) (fun t => DFunLike.congr_fun hTame (⟨t.val,
+      quotientProj_eq_one_iff.mp t.property⟩ :
       J.toSubgroup))
   have hΦ (x : Gp) : scalarRegularTargetProjection p q β (Φ x) = κ (π x) :=
     DFunLike.congr_fun hOver x
@@ -259,7 +258,7 @@ theorem exists_full_directScalarTargetLift_of_character (hf : 0 < f)
     (π : G →ₜ* Tq) (s : Tq →ₜ* G) (hs : π.comp s = ContinuousMonoidHom.id Tq)
     (J : OpenNormalSubgroup Tq) (M : ℕ) (d : J.toSubgroup →ₜ* ZHatMul)
     (hd : ∀ t : J.toSubgroup, zHatMulNat M (d t).toAdd =
-      (TamePresentation.degree (p ^ f) t.1).toAdd)
+      (TamePresentation.degree (p ^ f) t.val).toAdd)
     (a : J.toSubgroup) (ha : d a = Multiplicative.ofAdd (1 : ZHat))
     (η : Tq →ₜ* S) (q : S →* Tq ⧸ J.toSubgroup)
     (hη : ∀ t, q (η t) = quotientProj J t)
@@ -271,7 +270,7 @@ theorem exists_full_directScalarTargetLift_of_character (hf : 0 < f)
         fun j : Fin n × (Tq ⧸ J.toSubgroup) => z.toAdd.2 (j.1, j.2 * q t)))
     (hαker : ∀ t, q t = 1 → α t = 1)
     (eC : Multiplicative R₂q ≃* q.ker)
-    (heC : (eC (Multiplicative.ofAdd 1)).1 = η a.1)
+    (heC : (eC (Multiplicative.ofAdd 1)).val = η a.val)
     (z : ContinuousH1ZMod (p := Qn ^ 2) (G := Γq[π, J]))
     (hz : ∀ (t : Tq) (x : Γq[π, J]),
       z (Additive.ofMul (MulAut.conjNormal (s t) x)) =
@@ -298,7 +297,7 @@ theorem exists_full_directScalarTargetLift_of_character (hf : 0 < f)
     ∃ (Φ : G →ₜ* E) (hΦ : ∀ x, q (Φ x).right = quotientProj J (π x)),
       Function.Surjective Φ ∧ (∀ t, Φ (s t) = SemidirectProduct.inr (η t)) ∧
       ∀ x : Γq[π, J], r
-        ⟨Φ x.1, (hΦ x.1).trans (quotientProj_eq_one_iff.mpr x.2)⟩ = h x := by
+        ⟨Φ x.val, (hΦ x.val).trans (quotientProj_eq_one_iff.mpr x.property)⟩ = h x := by
   intro E instTopology A r
   let Δ := Tq ⧸ J.toSubgroup
   let κ := quotientProj J
@@ -374,7 +373,7 @@ theorem exists_full_directScalarTargetLift_of_character (hf : 0 < f)
       exact hRegular t x j
   let C := (κ.comp π).toMonoidHom.ker
   let L : C ≃ₜ* Γq[π, J] := stageKernelMarkedEquiv (p ^ f) π J
-  let H := h.comp (ContinuousMonoidHom.toContinuousMonoidHom L)
+  let H := h.comp (ContinuousMonoidHom.ofClass L)
   have hH : Function.Surjective H := hh.comp L.surjective
   have hWild (x : π.toMonoidHom.ker) : r₀ (u x) = h (w x) := by
     have hCoord : A (u x) = (1, W x) := by
@@ -393,15 +392,15 @@ theorem exists_full_directScalarTargetLift_of_character (hf : 0 < f)
       exact Prod.ext (hWildCoords x).2.symm rfl
   let ιJ : J.toSubgroup →ₜ* N :=
     ⟨(ι.toMonoidHom.comp J.toSubgroup.subtype).codRestrict N (fun t =>
-      (hι' t.1).trans (quotientProj_eq_one_iff.mpr t.2)),
-      (ι.continuous_toFun.comp continuous_subtype_val).subtype_mk _⟩
+      (hι' t.val).trans (quotientProj_eq_one_iff.mpr t.property)),
+      (ι.continuous_toFun.comp continuous_subtypeVal).subtype_mk _⟩
   let c := r₀.comp ιJ
   let d₁ := h.comp (markedTameSectionRestriction (p ^ f) π s hs J)
   have ePoint : A (ιJ a) = (Multiplicative.ofAdd 1, 1) := by
     apply Prod.ext
-    · let a₀ : q.ker := ⟨η a.1, (hη a.1).trans (quotientProj_eq_one_iff.mpr a.2)⟩
+    · let a₀ : q.ker := ⟨η a.val, (hη a.val).trans (quotientProj_eq_one_iff.mpr a.property)⟩
       change eC.symm a₀ = Multiplicative.ofAdd 1
-      exact (congrArg eC.symm (Subtype.ext heC.symm)).trans (eC.symm_apply_apply _)
+      exact eC.toEquiv.symm_apply_eq.mpr (Subtype.ext heC.symm)
     · rfl
   have hTamePoint : c a = d₁ a := by
     change scalarCoordinateReduction Qn I (A (ιJ a)) =
@@ -434,7 +433,7 @@ theorem exists_full_directScalarTargetLift_of_character (hf : 0 < f)
     κ (OpenNormalSubgroup.quotientProj_surjective J) ρ ι hι u hEquiv
       r₀ hComm hExponent hPowers H hH
       (fun x => hWild x) (fun t =>
-        DFunLike.congr_fun hTame (⟨t.1, quotientProj_eq_one_iff.mp t.2⟩ : J.toSubgroup))
+        DFunLike.congr_fun hTame (⟨t.val, quotientProj_eq_one_iff.mp t.property⟩ : J.toSubgroup))
   have hΦ (x : G) : q (Φ x).right = κ (π x) := DFunLike.congr_fun hOver x
   refine ⟨Φ, hΦ, hSurj, hSec, ?_⟩
   intro x

@@ -56,11 +56,8 @@ theorem fieldTowerTensorComponent_rightAlgebraMap_bijective
     fieldTowerTensorComponentAlgEquiv
       (K := K) (K' := K') (L := L)
   have he (z : L) : e (algebraMap L M z) = z := by
-    change e (Ideal.Quotient.mk m ((1 : K') ⊗ₜ[K] z)) = z
-    change fieldTowerTensorProductMap
-      (K := K) (K' := K') (L := L) ((1 : K') ⊗ₜ[K] z) = z
-    simp [fieldTowerTensorProductMap,
-      Algebra.TensorProduct.productMap_apply_tmul]
+    change algebraMap K' L 1 * z = z
+    rw [map_one, one_mul]
   constructor
   · exact (algebraMap L M).injective
   · intro z
@@ -93,10 +90,10 @@ theorem
     [Module.Finite A (integralClosure A L)]
     {d r : ℕ} {f : A} {t : Fin (d + 1) → A}
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (i : Fin (d + 1)) (hi : i.1 < r)
+    (i : Fin (d + 1)) (hi : i.val < r)
     (P : Ideal A) [P.IsPrime] (hP : P.height = 2)
     (htiP : t i ∈ P)
-    (hCharZero : ∀ j, j.1 < r →
+    (hCharZero : ∀ j : Fin (d + 1), j.val < r →
       CharZero (A ⧸ Ideal.span ({t j} : Set A)))
     (hAwayBase : (Localization.awayMap
       (algebraMap A (integralClosure A L)) f).Etale) :

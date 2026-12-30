@@ -64,7 +64,7 @@ noncomputable def schemePointNormalizationPrime
     let : IsScalarTower A K L := IsScalarTower.of_algebraMap_eq' rfl
     Ideal (integralClosure A L) := by
   intro A K sharedDefinitionOwner3 sharedDefinitionOwner4
-  exact (schemePointNormalizationPrimeOver (L := L) x).1
+  exact (schemePointNormalizationPrimeOver (L := L) x).val
 
 instance schemePointNormalizationPrime_isPrime
     {X : Scheme.{u}} [IsIntegral X] (x : X)
@@ -76,7 +76,7 @@ instance schemePointNormalizationPrime_isPrime
     let : IsScalarTower A K L := IsScalarTower.of_algebraMap_eq' rfl
     (schemePointNormalizationPrime (L := L) x).IsPrime := by
   intro A K sharedOwner1 sharedOwner2
-  exact (schemePointNormalizationPrimeOver (L := L) x).2.1
+  exact (schemePointNormalizationPrimeOver (L := L) x).property.1
 
 instance schemePointNormalizationPrime_liesOver
     {X : Scheme.{u}} [IsIntegral X] (x : X)
@@ -89,7 +89,7 @@ instance schemePointNormalizationPrime_liesOver
     (schemePointNormalizationPrime (L := L) x).LiesOver
       (IsLocalRing.maximalIdeal A) := by
   intro A K sharedOwner1 sharedOwner2
-  exact (schemePointNormalizationPrimeOver (L := L) x).2.2
+  exact (schemePointNormalizationPrimeOver (L := L) x).property.2
 
 end EtaleFundamentalGroups
 

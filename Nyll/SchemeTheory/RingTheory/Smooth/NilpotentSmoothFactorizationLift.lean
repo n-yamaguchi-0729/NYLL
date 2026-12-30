@@ -90,9 +90,8 @@ private theorem presentation_quotient_factorization
     rw [P.aeval_val_relation, map_zero] at h
     exact h
   let qd : P.Ring →ₐ[R] D ⧸ J := (Ideal.Quotient.mkₐ R J).comp d
-  have hker : RingHom.ker (MvPolynomial.aeval P.val).toRingHom ≤
+  have hker : RingHom.ker (RingHomClass.toRingHom (MvPolynomial.aeval P.val)) ≤
       RingHom.ker qd.toRingHom := by
-    change RingHom.ker (MvPolynomial.aeval P.val) ≤ RingHom.ker qd
     rw [← P.ker_eq_ker_aeval_val, ← P.span_range_relation_eq_ker]
     apply Ideal.span_le.mpr
     rintro _ ⟨j, rfl⟩
@@ -106,7 +105,8 @@ private theorem presentation_quotient_factorization
   obtain ⟨p, rfl⟩ := P.aeval_val_surjective a
   change β' (α (MvPolynomial.aeval P.val p)) =
     φ (MvPolynomial.aeval P.val p)
-  rw [AlgHom.liftOfSurjective_apply]
+  rw [show α (MvPolynomial.aeval P.val p) = qd p from
+    AlgHom.liftOfSurjective_apply _ P.aeval_val_surjective qd hker p]
   exact AlgHom.congr_fun hβd p
 
 /-- An actual standard smooth factorization after a nilpotent base

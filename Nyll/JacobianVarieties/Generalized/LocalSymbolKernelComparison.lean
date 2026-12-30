@@ -78,9 +78,9 @@ variable
   (G : CommGrp (Over (Spec (CommRingCat.of K))))
   (q : SchemeHomOver ((modulusComplement (modulusCurveMap D)).ι ≫ M.toBase) G.X.hom)
   (hmod : M.regularMapHasModulus D G q)
-  (hε : ε ≫ Over.homMk q.1 q.2 = 1)
+  (hε : ε ≫ Over.homMk q.val q.property = 1)
   (φ : groupScheme M.toBase D ⟶ G)
-  (hφ : modulusAbelMap M.toBase D ε ≫ φ.hom.hom.hom = Over.homMk q.1 q.2)
+  (hφ : modulusAbelMap M.toBase D ε ≫ φ.hom.hom.hom = Over.homMk q.val q.property)
 
 include hε hφ
 
@@ -99,7 +99,7 @@ theorem groupFactor_emptyTransition_kernel_value :
             ((M.functionFieldModulus D).unitBoundary (Additive.ofMul f))).toMul = p ∧
           Additive.ofMul (p ≫ φ.hom.hom.hom) =
             -∑ w ∈ (M.functionFieldModulus D).support,
-              hmod.localSymbol w (Additive.ofMul f.1) := by
+              hmod.localSymbol w (Additive.ofMul f.val) := by
   intro hc principals hD₀ p hp
   obtain ⟨f, hf⟩ := (M.emptyTransition_kernel_iff_exists_unitBoundary D D₀ p).mp hp
   refine ⟨f, hf, ?_⟩
@@ -138,11 +138,11 @@ theorem groupFactor_kills_emptyTransition_kernel_iff :
     obtain ⟨f, _, hvalue⟩ :=
       M.groupFactor_emptyTransition_kernel_value D D₀ ε G q hmod hε φ hφ p hp
     have hsum : (∑ w ∈ (M.functionFieldModulus D).support,
-        hmod.localSymbol w (Additive.ofMul f.1)) = 0 := by
+        hmod.localSymbol w (Additive.ofMul f.val)) = 0 := by
       apply Finset.sum_eq_zero
       intro w hw
       have hw' : M.functionFieldModulus D w ≠ 0 := Finsupp.mem_support_iff.mp hw
-      exact hlocal w hw' f.1 (f.2 w hw')
+      exact hlocal w hw' f.val (f.property w hw')
     apply Additive.ofMul.injective
     change Additive.ofMul (p ≫ φ.hom.hom.hom) = 0
     exact hvalue.trans ((congrArg Neg.neg hsum).trans neg_zero)

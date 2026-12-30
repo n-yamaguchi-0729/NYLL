@@ -66,7 +66,6 @@ theorem projectiveLinePolynomialChart_generic
       (algebraMap (Polynomial K) (RatFunc K) f)) =
         e.symm (algebraMap (Polynomial K) A.functionField f)
     rw [AlgEquiv.commutes]
-    rfl
   have hA : Spec.map (CommRingCat.ofHom (algebraMap (Polynomial K) A.functionField)) =
       A.fromSpecStalk (genericPoint A) := by
     rw [Spec.fromSpecStalk_eq']

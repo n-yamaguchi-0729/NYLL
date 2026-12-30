@@ -10,7 +10,7 @@ public import Nyll.EtaleFundamentalGroups.GaloisCovers.PointedQuotientTransport
 public import Nyll.EtaleFundamentalGroups.Inertia.DivisorialStrictHenselian
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.FiberQuotient
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.Functoriality
-public import Nyll.EtaleFundamentalGroups.Pi1.FiniteEtale.GaloisCategory
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.GaloisCategory
 
 /-!
 # Transport of pointed local finite-cover quotients

@@ -9,7 +9,7 @@ module
 public import Nyll.EtaleFundamentalGroups.Purity.Local.DepthTwoSections
 public import Nyll.SchemeTheory.FiniteEtale.AffinizationExtension
 public import Mathlib.AlgebraicGeometry.QuasiAffine
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 
 /-!
 # Finite étale extension detected by global sections
@@ -35,7 +35,7 @@ universe u
 global-sections algebra is finite étale. -/
 theorem exists_punctured_finiteEtale_extension_iff_sections_finiteEtale
     (R : Type u) [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
-    (hdepth : (2 : ℕ∞) ≤ Module.depth R R)
+    (hdepth : (2 : ℕ∞) ≤ Module.localDepth R R)
     {Y : Scheme.{u}} (f : Y ⟶ Scheme.puncturedSpectrum R) [IsFiniteEtale f] :
     (∃ V : FiniteEtale (Spec (.of R)),
       Nonempty ((FiniteEtale.pullback (Scheme.puncturedSpectrumInclusion R)).obj V ≅
@@ -43,9 +43,6 @@ theorem exists_punctured_finiteEtale_extension_iff_sections_finiteEtale
     ((Scheme.ΓSpecIso (.of R)).inv ≫
       (f ≫ Scheme.puncturedSpectrumInclusion R).appTop).hom.FiniteEtale := by
   let U := Scheme.puncturedSpectrumOpen R
-  let : IsOpenImmersion (Scheme.puncturedSpectrumInclusion R) := by
-    dsimp only [Scheme.puncturedSpectrumInclusion]
-    infer_instance
   constructor
   · rintro ⟨V, ⟨e⟩⟩
     let p : V.left ⟶ Spec (.of R) := V.hom

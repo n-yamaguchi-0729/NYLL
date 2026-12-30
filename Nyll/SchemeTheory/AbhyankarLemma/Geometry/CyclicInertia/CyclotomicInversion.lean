@@ -60,16 +60,17 @@ theorem exists_rationalCyclotomicAutomorphism_inverting_torsionUnits :
     let e := ZMod.equivPi (n := n) hnne
     apply e.injective
     funext q
-    have hqPrime : q.1.Prime := Nat.prime_of_mem_primeFactors q.2
-    let p : Nat.Primes := ⟨q.1, hqPrime⟩
-    let : Fact p.1.Prime := ⟨p.2⟩
-    let k := n.factorization q.1
-    have hpow : p.1 ^ k ∣ n :=
+    have hqPrime : q.val.Prime := Nat.prime_of_mem_primeFactors q.property
+    let p : Nat.Primes := ⟨q.val, hqPrime⟩
+    let : Fact p.val.Prime := ⟨p.property⟩
+    let k := n.factorization q.val
+    have hpow : p.val ^ k ∣ n :=
       (hqPrime.pow_dvd_iff_le_factorization hnne).2 le_rfl
     have hminusCoord :
         zHatUnitsContinuousMulEquivPrimeProduct (-1 : ZHatˣ) p = -1 := by
       apply Units.ext
-      simp [zHatUnitsContinuousMulEquivPrimeProduct_coe_apply]
+      simp only [zHatUnitsContinuousMulEquivPrimeProduct_coe_apply, Units.val_neg, Units.val_one,
+        map_neg, map_one]
     have hpCoordinate :=
       congrArg
         (fun u : ZHatˣ => zHatUnitsContinuousMulEquivPrimeProduct u p)
@@ -92,26 +93,26 @@ theorem exists_rationalCyclotomicAutomorphism_inverting_torsionUnits :
       dsimp [a]
       have hpadicNeg :
           Units.map (PadicInt.toZModPow k).toMonoidHom
-              (-1 : ℤ_[p.1]ˣ) = -1 := by
+              (-1 : ℤ_[p.val]ˣ) = -1 := by
         apply Units.ext
         change (PadicInt.toZModPow k) (-1) = -1
         rw [map_neg, map_one]
       have hunitsMapNeg :
-          ZMod.unitsMap hpow (-1) = (-1 : (ZMod (p.1 ^ k))ˣ) := by
+          ZMod.unitsMap hpow (-1) = (-1 : (ZMod (p.val ^ k))ˣ) := by
         apply Units.ext
-        change ZMod.castHom hpow (ZMod (p.1 ^ k)) (-1) = -1
+        change ZMod.castHom hpow (ZMod (p.val ^ k)) (-1) = -1
         rw [map_neg, map_one]
       calc
         _ = -1 := hpReduction.trans hpadicNeg
         _ = ZMod.unitsMap hpow (-1) := hunitsMapNeg.symm
     have heval (c : ZMod n) :
-        e c q = ZMod.castHom hpow (ZMod (p.1 ^ k)) c := by
+        e c q = ZMod.castHom hpow (ZMod (p.val ^ k)) c := by
       change
         ((Pi.evalRingHom
             (fun r : n.primeFactors =>
-              ZMod (r.1 ^ n.factorization r.1)) q).comp
+              ZMod (r.val ^ n.factorization r.val)) q).comp
           e.toRingHom) c =
-            ZMod.castHom hpow (ZMod (p.1 ^ k)) c
+            ZMod.castHom hpow (ZMod (p.val ^ k)) c
       exact RingHom.congr_fun (Subsingleton.elim _ _) c
     exact (heval a.val).trans
       ((congrArg Units.val hred).trans
@@ -240,7 +241,7 @@ theorem exists_separableClosureAutomorphism_inverting_torsion_of_ratEquiv
   intro closureAlgebra
   obtain ⟨sigmaQ, hsigmaQ⟩ :=
     exists_separableClosureRatAutomorphism_inverting_torsion
-  refine ⟨AlgEquiv.ofRingEquiv (f := sigmaQ.toRingEquiv) ?_, hsigmaQ⟩
+  refine ⟨AlgEquiv.ofCommutes (e := sigmaQ.toRingEquiv) ?_, hsigmaQ⟩
   intro x
   exact sigmaQ.commutes (e x)
 
@@ -261,6 +262,7 @@ theorem exists_algEquiv_inverting_torsionUnits_of_separableClosure_linearDisjoin
         Units.mapEquiv tau.toMulEquiv z = z⁻¹ := by
   let : Algebra ℚ (separableClosure ℚ Omega) :=
     (separableClosure ℚ Omega).algebra'
+  let : SMul ℚ (separableClosure ℚ Omega) := (separableClosure ℚ Omega).algebra'.toSMul
   obtain ⟨sigmaSep, hsigmaSep⟩ :
       ∃ sigmaSep : separableClosure ℚ Omega ≃ₐ[ℚ] separableClosure ℚ Omega,
         ∀ x : separableClosure ℚ Omega, IsOfFinOrder x → sigmaSep x = x⁻¹ := by
@@ -283,7 +285,7 @@ theorem exists_algEquiv_inverting_torsionUnits_of_separableClosure_linearDisjoin
         e.symm.toRingEquiv.toMonoidHom.isOfFinOrder hx
       change e (sigmaRat (e.symm x)) = x⁻¹
       rw [hsigmaRat y hy]
-      simp [y]
+      simp only [map_inv₀, AlgEquiv.apply_symm_apply, y]
     exact ⟨sigmaSep, hsigmaSep⟩
   obtain ⟨tau, htau⟩ :=
     (separableClosureRestriction_surjective_of_linearDisjoint
@@ -296,7 +298,8 @@ theorem exists_algEquiv_inverting_torsionUnits_of_separableClosure_linearDisjoin
   have hzIntegral : IsIntegral ℚ (z : Omega) := by
     refine ⟨Polynomial.X ^ n - Polynomial.C 1,
       Polynomial.monic_X_pow_sub_C 1 hnne, ?_⟩
-    simp [hzn']
+    simp only [map_one, Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, hzn', Polynomial.eval₂_one,
+      sub_self]
   have hzSeparable : IsSeparable ℚ (z : Omega) :=
     PerfectField.separable_of_irreducible (minpoly.irreducible hzIntegral)
   let x : separableClosure ℚ Omega :=
@@ -363,7 +366,7 @@ theorem exists_algEquiv_inverting_torsionUnits_of_separableClosure_linearDisjoin
         ek.symm.toRingEquiv.toMonoidHom.isOfFinOrder hx
       change ek (sigmaRat (ek.symm x)) = x⁻¹
       rw [hsigmaRat y hy]
-      simp [y]
+      simp only [map_inv₀, AlgEquiv.apply_symm_apply, y]
     exact ⟨sigmaSep, hsigmaSep⟩
   obtain ⟨tau, htau⟩ :=
     (separableClosureRestriction_surjective_of_linearDisjoint
@@ -376,7 +379,8 @@ theorem exists_algEquiv_inverting_torsionUnits_of_separableClosure_linearDisjoin
   have hzIntegral : IsIntegral k (z : Omega) := by
     refine ⟨Polynomial.X ^ n - Polynomial.C 1,
       Polynomial.monic_X_pow_sub_C 1 hnne, ?_⟩
-    simp [hzn']
+    simp only [map_one, Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, hzn', Polynomial.eval₂_one,
+      sub_self]
   have hzSeparable : IsSeparable k (z : Omega) :=
     PerfectField.separable_of_irreducible (minpoly.irreducible hzIntegral)
   let x : separableClosure k Omega :=
@@ -425,7 +429,7 @@ theorem exists_inertiaConjugate_eq_inv_of_residue_linearDisjoint
       DivisionRing.toRatAlgebra
     letI : IsScalarTower ℚ (decompositionResidueField K V)
         (selectedResidueField V) :=
-      IsScalarTower.of_algebraMap_eq fun q => by simp
+      IsScalarTower.of_algebraMap_eq fun q => by simp only [eq_ratCast, map_ratCast]
     (
       (separableClosure ℚ (selectedResidueField V)).LinearDisjoint
         (decompositionResidueField K V)) →
@@ -480,7 +484,7 @@ theorem inertia_isConj_inv_of_residue_linearDisjoint
       DivisionRing.toRatAlgebra
     letI : IsScalarTower ℚ (decompositionResidueField K V)
         (selectedResidueField V) :=
-      IsScalarTower.of_algebraMap_eq fun q => by simp
+      IsScalarTower.of_algebraMap_eq fun q => by simp only [eq_ratCast, map_ratCast]
     (
       (separableClosure ℚ (selectedResidueField V)).LinearDisjoint
         (decompositionResidueField K V)) →

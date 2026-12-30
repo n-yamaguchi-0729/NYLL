@@ -70,7 +70,7 @@ theorem openGeneratorHomEquiv_comp {U : Opens X}
 def compactOpenGenerators (X : TopCat.{u}) :
     ObjectProperty (CategoryTheory.Sheaf (Opens.grothendieckTopology X) (Type u)) :=
   ObjectProperty.ofObj
-    (fun U : {U : Opens X // IsCompact (U : Set X)} => openGenerator U.1)
+    (fun U : {U : Opens X // IsCompact (U : Set X)} => openGenerator U.val)
 
 /-- Compact-open sections detect morphisms of sheaves. -/
 theorem compactOpenGenerators_isSeparating [PrespectralSpace X] :
@@ -90,7 +90,7 @@ theorem compactOpenGenerators_isSeparating [PrespectralSpace X] :
   let α : openGenerator V ⟶ F := openGeneratorHomEquiv.symm t
   have heq : α ≫ f = α ≫ g :=
     hfg (openGenerator V) (ObjectProperty.ofObj_apply
-      (fun W : {W : Opens X // IsCompact (W : Set X)} => openGenerator W.1) ⟨V, hV⟩) α
+      (fun W : {W : Opens X // IsCompact (W : Set X)} => openGenerator W.val) ⟨V, hV⟩) α
   have ht : f.hom.app (op V) t = g.hom.app (op V) t := by
     have h := congrArg openGeneratorHomEquiv heq
     simpa only [openGeneratorHomEquiv_comp, α, Equiv.apply_symm_apply] using h
@@ -118,7 +118,7 @@ theorem compactOpenGenerators_isStrongGenerator [PrespectralSpace X] :
     let α : openGenerator V ⟶ G := openGeneratorHomEquiv.symm t
     obtain ⟨β, hβ⟩ := hsurj (openGenerator V)
       (ObjectProperty.ofObj_apply
-      (fun W : {W : Opens X // IsCompact (W : Set X)} => openGenerator W.1) ⟨V, hV⟩) α
+      (fun W : {W : Opens X // IsCompact (W : Set X)} => openGenerator W.val) ⟨V, hV⟩) α
     refine ⟨V, homOfLE hVU, ⟨openGeneratorHomEquiv β, ?_⟩, hxV⟩
     have h := congrArg openGeneratorHomEquiv hβ
     simpa only [openGeneratorHomEquiv_comp, α, Equiv.apply_symm_apply] using h

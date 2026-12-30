@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -55,7 +55,7 @@ private theorem successor_killed_of_generators {Q j : ℕ} {H : Subgroup G}
   exact hy
 
 private theorem relative_mk_eq {Q j : ℕ} {x y : term (G := G) Q j}
-    (h : QuotientGroup.mk' (term Q (j + 2)) x.1 = QuotientGroup.mk' (term Q (j + 2)) y.1) :
+    (h : QuotientGroup.mk' (term Q (j + 2)) x.val = QuotientGroup.mk' (term Q (j + 2)) y.val) :
     QuotientGroup.mk' _ x = (QuotientGroup.mk' _ y : TwoLayers Q j) :=
   (QuotientGroup.eq_iff_div_mem (N := (term (G := G) Q (j + 2)).subgroupOf (term Q j))).mpr
     ((QuotientGroup.eq_iff_div_mem (N := term (G := G) Q (j + 2))).mp h)
@@ -102,7 +102,7 @@ private theorem term_one_nsmul_character_eq_zero {Q : ℕ} (hQ : Odd Q)
   let valueComm (a b : G) := F (Additive.ofMul (comm a b))
   let π := QuotientGroup.mk' (term (G := G) Q 3)
   have hcommPowRight (a b : G) : valueComm a (b ^ Q) = Q • valueComm a b := by
-    have h : π (comm a (b ^ Q)).1 = π ((comm a b) ^ Q).1 :=
+    have h : π (comm a (b ^ Q)).val = π ((comm a b) ^ Q).val :=
       (commutator_pow_right_mod_four hQ a b).trans (map_pow π ⁅a, b⁆ Q).symm
     have h₁ := congrArg (fun y : TwoLayers (G := G) Q 1 => f (Additive.ofMul y))
       (relative_mk_eq h)
@@ -110,7 +110,7 @@ private theorem term_one_nsmul_character_eq_zero {Q : ℕ} (hQ : Odd Q)
     rw [ofMul_pow, map_nsmul] at h₁
     exact h₁
   have hcommPowLeft (a b : G) : valueComm (a ^ Q) b = Q • valueComm a b := by
-    have h : π (comm (a ^ Q) b).1 = π ((comm a b) ^ Q).1 :=
+    have h : π (comm (a ^ Q) b).val = π ((comm a b) ^ Q).val :=
       (commutator_pow_left_mod_four hQ a b).trans (map_pow π ⁅a, b⁆ Q).symm
     have h₁ := congrArg (fun y : TwoLayers (G := G) Q 1 => f (Additive.ofMul y))
       (relative_mk_eq h)
@@ -208,7 +208,7 @@ theorem twistedCharacter_kills_next_layer {Q j : ℕ} (hQ : Odd Q) (hj : 1 ≤ j
       change f (Additive.ofMul (P (QuotientGroup.mk' _ (MulAut.conjNormal c y)))) =
         (θ g : ZMod (Q ^ 2)) • f (Additive.ofMul (P (QuotientGroup.mk' _ y)))
       rw [twoLayerPower_conj_mk, twoLayerPower_mk]
-      exact hf g c hg ⟨y.1 ^ Q, pow_mem_term_succ Q j y.property⟩
+      exact hf g c hg ⟨y.val ^ Q, pow_mem_term_succ Q j y.property⟩
     have hzero (y : term (G := G) Q (j + 1)) : Q • characterOnTerm f (Additive.ofMul y) = 0 := by
       have hz := ih prev hprev y
       change f (Additive.ofMul (P (QuotientGroup.mk' _
@@ -242,8 +242,8 @@ theorem twistedCharacter_factors {Q j : ℕ} (hQ : Odd Q) (hj : 1 ≤ j)
   let F := (characterOnTerm f).toMultiplicativeRight
   have hker : N ≤ F.ker := by
     intro x hx
-    have hx' : x.1 ∈ term Q (j + 1) := hx
-    exact twistedCharacter_kills_next_layer hQ hj ψ hψ θ hθ hneg f hf ⟨x.1, hx'⟩
+    have hx' : x.val ∈ term Q (j + 1) := hx
+    exact twistedCharacter_kills_next_layer hQ hj ψ hψ θ hθ hneg f hf ⟨x.val, hx'⟩
   let φ := (QuotientGroup.lift N F hker).toAdditiveLeft
   have hφ (x : term (G := G) Q j) :
       φ (Additive.ofMul (QuotientGroup.mk' N x)) = characterOnTerm f (Additive.ofMul x) :=

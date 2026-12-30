@@ -1,0 +1,12 @@
+{
+  "slug": "nyll",
+  "repository": "NYLL",
+  "title": "Further Results in NYLL",
+  "summary": "Moduli of pointed curves, Hilbertian fields, Haran’s diamond theorem and nonabelian Chebotarev density.",
+  "overview": [
+    "The full NYLL repository brings together eighteen subject areas. These results use several parts of that collection and can be studied directly in the main repository.",
+    "The moduli stack of pointed curves is algebraic beyond the stable range. Stability enters the Deligne–Mumford assertion. In field theory, Hilbert’s irreducibility theorem gives a fundamental example of a Hilbertian field, while Haran’s theorem uses two Galois extensions to find more such fields. Over finite fields the Chebotarev result describes density using Frobenius elements."
+  ],
+  "references": [],
+  "entries": []
+}

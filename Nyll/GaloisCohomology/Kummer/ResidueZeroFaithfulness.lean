@@ -74,14 +74,14 @@ private theorem residueZero_openLayer_prime_index_faithful
     exact hroots E p hp
   let e₀ : (H : Subgroup Gal(Ω/K)) ≃ₜ* F.fixingSubgroup :=
     { toMulEquiv := MulEquiv.subgroupCongr hfix.symm
-      continuous_toFun := Continuous.subtype_mk continuous_subtype_val
+      continuous_toFun := Continuous.subtype_mk continuous_subtypeVal
         (fun x => hfix.symm ▸ x.property)
-      continuous_invFun := Continuous.subtype_mk continuous_subtype_val
+      continuous_invFun := Continuous.subtype_mk continuous_subtypeVal
         (fun x => hfix ▸ x.property) }
   let e : (H : Subgroup Gal(Ω/K)) ≃ₜ* Gal(Ω/F) :=
     e₀.trans (fixingSubgroupContinuousEquiv F)
   let M : OpenNormalSubgroup Gal(Ω/F) := ProCGroups.ProC.OpenNormalSubgroup.map
-    (ContinuousMonoidHom.toContinuousMonoidHom e) e.toHomeomorph.isOpenMap e.surjective N
+    (ContinuousMonoidHom.ofClass e) e.toHomeomorph.isOpenMap e.surjective N
   have hindex : (M : Subgroup Gal(Ω/F)).index =
       (N : Subgroup (H : Subgroup Gal(Ω/K))).index :=
     (N : Subgroup (H : Subgroup Gal(Ω/K))).index_map_equiv e.toMulEquiv

@@ -55,7 +55,7 @@ theorem bilinearMapToMaximalAdicCompletionMixedCompatible_completion
     (N : Type w) [AddCommGroup N] [Module R N]
     (P : Type x) [AddCommGroup P] [Module R P]
     (f : M →ₗ[R] N →ₗ[R] P) :
-    (bilinearMapToMaximalAdicCompletionMixedCompatible R M N P f).1.1 =
+    (bilinearMapToMaximalAdicCompletionMixedCompatible R M N P f).val.1 =
       (TensorProduct.lift f).baseChange (MaximalAdicCompletionRing R) :=
   rfl
 
@@ -67,7 +67,7 @@ theorem bilinearMapToMaximalAdicCompletionMixedCompatible_localization
     (P : Type x) [AddCommGroup P] [Module R P]
     (f : M →ₗ[R] N →ₗ[R] P)
     (i : MaximalAdicCompletionMixedGeneratorIndex R) :
-    (bilinearMapToMaximalAdicCompletionMixedCompatible R M N P f).1.2 i =
+    (bilinearMapToMaximalAdicCompletionMixedCompatible R M N P f).val.2 i =
       LocalizedModule.map
         (Submonoid.powers (maximalAdicCompletionMixedGenerator R i))
         (TensorProduct.lift f) :=
@@ -106,14 +106,14 @@ theorem maximalAdicCompletionMixedBilinearMapDescentEquiv_symm_completion
     (TensorProduct.lift
         ((maximalAdicCompletionMixedBilinearMapDescentEquiv R M N P).symm F)).baseChange
           (MaximalAdicCompletionRing R) =
-      F.1.1 := by
+      F.val.1 := by
   let eTensor := TensorProduct.lift.equiv (RingHom.id R) M N P
   let eMixed := maximalAdicCompletionMixedLinearMapDescentEquiv R (M ⊗[R] N) P
   have huncurry :
       TensorProduct.lift (eTensor.symm (eMixed.symm F)) = eMixed.symm F :=
     eTensor.apply_symm_apply (eMixed.symm F)
   change (TensorProduct.lift (eTensor.symm (eMixed.symm F))).baseChange
-      (MaximalAdicCompletionRing R) = F.1.1
+      (MaximalAdicCompletionRing R) = F.val.1
   rw [huncurry]
   exact maximalAdicCompletionMixedLinearMapDescentEquiv_symm_completion
     R (M ⊗[R] N) P F
@@ -130,7 +130,7 @@ theorem maximalAdicCompletionMixedBilinearMapDescentEquiv_symm_localization
         (Submonoid.powers (maximalAdicCompletionMixedGenerator R i))
         (TensorProduct.lift
           ((maximalAdicCompletionMixedBilinearMapDescentEquiv R M N P).symm F)) =
-      F.1.2 i := by
+      F.val.2 i := by
   let eTensor := TensorProduct.lift.equiv (RingHom.id R) M N P
   let eMixed := maximalAdicCompletionMixedLinearMapDescentEquiv R (M ⊗[R] N) P
   have huncurry :
@@ -138,7 +138,7 @@ theorem maximalAdicCompletionMixedBilinearMapDescentEquiv_symm_localization
     eTensor.apply_symm_apply (eMixed.symm F)
   change LocalizedModule.map
       (Submonoid.powers (maximalAdicCompletionMixedGenerator R i))
-      (TensorProduct.lift (eTensor.symm (eMixed.symm F))) = F.1.2 i
+      (TensorProduct.lift (eTensor.symm (eMixed.symm F))) = F.val.2 i
   rw [huncurry]
   exact maximalAdicCompletionMixedLinearMapDescentEquiv_symm_localization
     R (M ⊗[R] N) P F i

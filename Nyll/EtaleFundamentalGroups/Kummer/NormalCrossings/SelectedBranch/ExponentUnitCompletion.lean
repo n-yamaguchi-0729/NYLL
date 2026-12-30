@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
+public import StacksFrontier.RingTheory.AdicCompletion.NoetherianRing.PowerSeriesSurjection
 public import Mathlib.RingTheory.Ideal.GoingUp
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
 public import Nyll.EtaleFundamentalGroups.Completions.Retained.ComponentToChosenLocalFraction
@@ -259,7 +261,7 @@ private theorem selectedExponent_completed_prime_chain_source
     maximalAdicCompletion_regularPair_geometry hregB hgenB
   let : IsDomain Bhat := hgeometryHat.1
   let : IsNoetherianRing Bhat :=
-    maximalAdicCompletion_isNoetherianRing_of_regularPair hregB hgenB
+    AdicCompletion.isNoetherianRing (IsLocalRing.maximalIdeal B)
   let Tfinal := Bhat ⊗[B] E
   let : Algebra Bhat Tfinal := Algebra.TensorProduct.leftAlgebra
   let : Algebra E Tfinal := Algebra.TensorProduct.rightAlgebra
@@ -387,7 +389,7 @@ private inductive SelectedPrefixNormalizationPackage
          maximalAdicCompletion_regularPair_geometry hregB hgenB
        letI : IsDomain Bhat := hgeometryHat.1
        letI : IsNoetherianRing Bhat :=
-         maximalAdicCompletion_isNoetherianRing_of_regularPair hregB hgenB
+         AdicCompletion.isNoetherianRing (IsLocalRing.maximalIdeal B)
        let Khat := FractionRing Bhat
        letI : Module.FaithfullyFlat B Bhat :=
          Module.FaithfullyFlat.of_flat_of_isLocalHom
@@ -659,7 +661,7 @@ private theorem selectedExponent_prefix_normalization_source
     maximalAdicCompletion_regularPair_geometry hregB hgenB
   let : IsDomain Bhat := hgeometryHat.1
   let : IsNoetherianRing Bhat :=
-    maximalAdicCompletion_isNoetherianRing_of_regularPair hregB hgenB
+    AdicCompletion.isNoetherianRing (IsLocalRing.maximalIdeal B)
   let Khat := FractionRing Bhat
   let : Module.FaithfullyFlat B Bhat :=
     Module.FaithfullyFlat.of_flat_of_isLocalHom
@@ -953,7 +955,7 @@ private theorem selectedExponent_completion_prefix
     maximalAdicCompletion_regularPair_geometry hregB hgenB
   let : IsDomain Bhat := hgeometryHat.1
   have hBhatNoetherian : IsNoetherianRing Bhat :=
-    maximalAdicCompletion_isNoetherianRing_of_regularPair hregB hgenB
+    AdicCompletion.isNoetherianRing (IsLocalRing.maximalIdeal B)
   let Tfinal := Bhat ⊗[B] E
   let : Algebra Bhat Tfinal := Algebra.TensorProduct.leftAlgebra
   let : Algebra E Tfinal := Algebra.TensorProduct.rightAlgebra
@@ -1001,8 +1003,7 @@ private theorem selectedExponent_completion_prefix
   let : Algebra.IsIntegral B C₀ := Algebra.IsIntegral.of_finite B C₀
   let : IsNoetherianRing C₀ := IsNoetherianRing.of_finite B C₀
   let : IsIntegrallyClosed B :=
-    SpecialLocalPurity.isIntegrallyClosed_of_isRegularLocalRing_dimension_two
-      hdimB
+    _root_.isIntegrallyClosed_of_isRegularLocalRing B
   have hqPrefixHeight : qPrefix.height = 1 := by
     calc
       qPrefix.height = (qPrefix.under B).height :=
@@ -1095,15 +1096,7 @@ private theorem prime_eq_maximalIdeal_of_liesOver_of_finite
     (hQOver : Q.LiesOver (maximalIdeal R)) :
     Q = maximalIdeal S := by
   let : Algebra.IsIntegral R S := Algebra.IsIntegral.of_finite R S
-  have hQMaximal : Q.IsMaximal :=
-    Ideal.isMaximal_of_isIntegral_of_isMaximal_comap
-      (algebraMap R S)
-      (algebraMap_isIntegral_iff.mpr
-        (inferInstance : Algebra.IsIntegral R S)) Q <| by
-        rw [← Ideal.under_def, ← Q.over_def (maximalIdeal R)]
-        exact maximalIdeal.isMaximal R
-  exact IsLocalRing.eq_maximalIdeal hQMaximal
-
+  exact IsLocalRing.eq_maximalIdeal (Ideal.IsMaximal.of_liesOver_isMaximal Q (maximalIdeal R))
 
 /-- The integral closure inside a field extension is faithful over the base
 domain through the chosen fraction field. -/
@@ -1113,20 +1106,10 @@ private theorem integralClosure_faithfulSMul_of_fractionField
     [Field K] [Algebra R K] [IsFractionRing R K]
     [Field L] [Algebra R L] [Algebra K L] [IsScalarTower R K L] :
     FaithfulSMul R (integralClosure R L) := by
-  apply (faithfulSMul_iff_algebraMap_injective
-    R (integralClosure R L)).mpr
-  intro x z hxz
-  apply IsFractionRing.injective R K
-  apply (algebraMap K L).injective
-  have hxL := congrArg (fun c : integralClosure R L ↦ (c : L)) hxz
-  change algebraMap R L x = algebraMap R L z at hxL
-  calc
-    algebraMap K L (algebraMap R K x) = algebraMap R L x :=
-      (IsScalarTower.algebraMap_apply R K L x).symm
-    _ = algebraMap R L z := hxL
-    _ = algebraMap K L (algebraMap R K z) :=
-      IsScalarTower.algebraMap_apply R K L z
-
+  let : FaithfulSMul R K :=
+    (faithfulSMul_iff_algebraMap_injective R K).mpr (IsFractionRing.injective R K)
+  let : FaithfulSMul R L := FaithfulSMul.trans R K L
+  exact FaithfulSMul.tower_bot R (integralClosure R L) L
 
 /-- Compatibility around a square of algebra towers. -/
 private theorem isScalarTower_of_algebra_tower_square
@@ -1136,17 +1119,8 @@ private theorem isScalarTower_of_algebra_tower_square
     [Algebra R U] [Algebra S U] [Algebra T U]
     [IsScalarTower R S T] [IsScalarTower R T U]
     [IsScalarTower S T U] :
-    IsScalarTower R S U := by
-  apply IsScalarTower.of_algebraMap_eq
-  intro x
-  calc
-    algebraMap R U x = algebraMap T U (algebraMap R T x) :=
-      IsScalarTower.algebraMap_apply R T U x
-    _ = algebraMap T U (algebraMap S T (algebraMap R S x)) := by
-      rw [← IsScalarTower.algebraMap_apply R S T]
-    _ = algebraMap S U (algebraMap R S x) :=
-      (IsScalarTower.algebraMap_apply S T U _).symm
-
+    IsScalarTower R S U :=
+  IsScalarTower.to₁₂₄ R S T U
 
 /-- The algebra structures transported through the completed root pushout
 form the expected base tower. -/
@@ -1276,20 +1250,10 @@ private theorem selectedExponent_finish_local_factor
   have ha : ∀ i, a i ∈ maximalIdeal A := fun _ ↦ hymax
   let : IsLocalRing Broot :=
     isLocalRing_iteratedRadical n a (fun _ ↦ hN) ha
-  have hdimAux :=
-    ringKrullDim_add_length_eq_ringKrullDim_of_isRegular [y, z] hreg
-  rw [hgen] at hdimAux
-  let : Field (A ⧸ maximalIdeal A) :=
-    Ideal.Quotient.field (maximalIdeal A)
-  have hfieldDim : ringKrullDim (A ⧸ maximalIdeal A) = 0 :=
-    ringKrullDim_eq_zero_of_field _
-  rw [hfieldDim, zero_add] at hdimAux
   have hdim : ringKrullDim A = ((2 : ℕ∞) : WithBot ℕ∞) := by
-    norm_num [List.length_cons, List.length_nil] at hdimAux
-    exact hdimAux.symm
+    exact (regularSystem_length_eq_ringKrullDim [y, z] hreg hgen).symm
   let : Module.Finite A (integralClosure A Omega) :=
-    SpecialLocalPurity.integralClosure_finite_of_isRegularLocalRing_dimension_two
-      (K := FractionRing A) hdim
+    SpecialLocalPurity.integralClosure_finite_of_isRegularLocalRing (K := FractionRing A)
   obtain ⟨eResidueTensor, hTerminal⟩ :=
     exists_completeRegularPairChosenFactor_oneRoot_exponent_isUnit_of_exactNormalizationPrime
       (A := A) y z hreg hgen N hN hChar
@@ -1313,17 +1277,13 @@ private theorem selectedExponent_finish_local_factor
       (residueFieldMap_bijective_iteratedRadical
         n a (fun _ ↦ hN) ha)
   let : Module.Finite k kRoot :=
-    Module.Finite.of_surjective eResidue.toLinearMap eResidue.surjective
+    Module.Finite.equiv eResidue.toLinearEquiv
   let : Module.Finite k l := Module.Finite.trans kRoot l
   let : Algebra.IsSeparable k kRoot :=
     AlgEquiv.Algebra.isSeparable eResidue
   let : Algebra.IsSeparable k l :=
     Algebra.IsSeparable.trans k kRoot l
-  let C₁ := FiniteEtaleResidueLift A l
-  let : IsLocalRing C₁ := isLocalRing_finiteEtaleResidueLift A l
-  let : Module.Finite A C₁ := moduleFinite_finiteEtaleResidueLift A l
-  let : FaithfulSMul A C₁ := faithfulSMul_finiteEtaleResidueLift A l
-  let : Algebra.Etale A C₁ := etale_finiteEtaleResidueLift A l
+  let C₁ := Stacks.ArtinianGaloisLift.Lift A l
   let : Algebra.IsIntegral A C₁ := Algebra.IsIntegral.of_finite A C₁
   let : IsLocalHom (algebraMap A C₁) :=
     Algebra.IsIntegral.isLocalHom A C₁
@@ -1333,25 +1293,9 @@ private theorem selectedExponent_finish_local_factor
     finiteEtaleResidueLiftIsDomain_of_regularSystem hreg hgen
   let : Algebra C₁ Dlocal :=
     tensorChosenFactorRightAlgebra eResidueTensor
-  let : IsScalarTower A C₁ Dlocal := by
-    apply IsScalarTower.of_algebraMap_eq
-    intro x
-    calc
-      algebraMap A Dlocal x =
-          algebraMap Broot Dlocal (algebraMap A Broot x) :=
-        IsScalarTower.algebraMap_apply A Broot Dlocal x
-      _ = eResidueTensor
-          (algebraMap Broot (Broot ⊗[A] C₁)
-            (algebraMap A Broot x)) :=
-        (eResidueTensor.commutes (algebraMap A Broot x)).symm
-      _ = eResidueTensor
-          (Algebra.TensorProduct.includeRight (algebraMap A C₁ x)) := by
-        congr 1
-        exact DFunLike.congr_fun
-          Algebra.TensorProduct.includeLeftRingHom_comp_algebraMap x
-      _ = algebraMap C₁ Dlocal (algebraMap A C₁ x) := rfl
+  let : IsScalarTower A C₁ Dlocal := tensorChosenFactorRight_tower eResidueTensor
   let yC := algebraMap A C₁ y
-  let Rn := AdjoinRoot (X ^ N - Polynomial.C yC)
+  let Rn := AdjoinRoot (Polynomial.X ^ N - Polynomial.C yC)
   let eRoot : Rn ≃ₐ[C₁] Dlocal :=
     oneRootChosenFactorAlgEquiv N y eResidueTensor
   let : IsDomain Rn := by
@@ -1360,7 +1304,7 @@ private theorem selectedExponent_finish_local_factor
         (l := l) y z hreg hgen N hN)
   let : IsDomain Dlocal := eRoot.symm.toMulEquiv.isDomain Rn
   let : Module.Free C₁ Rn :=
-    (monic_X_pow_sub_C yC hN.ne').free_adjoinRoot
+    @AlgebraicGeometry.standardTamelyRamifiedAlgebra_free _ _ yC _ ⟨hN.ne'⟩
   let : FaithfulSMul C₁ Rn := Module.FaithfullyFlat.faithfulSMul
   let Pfield := FractionRing Dlocal
   let : IsScalarTower A Dlocal Pfield :=
@@ -1486,8 +1430,9 @@ private theorem selectedExponent_finish_after_final_root
   let : IsLocalRing Broot :=
     isLocalRing_iteratedRadical n a (fun _ ↦ hN) ha
   let : HenselianLocalRing Broot :=
-    henselianLocalRing_iteratedRadical_of_isAdicComplete
-      n a (fun _ ↦ hN) ha
+    henselianLocalRing_iteratedRadical_of_isAdicComplete_of_fg_of_mem_or_eq_one
+      (IsLocalRing.maximalIdeal A).fg_of_isNoetherianRing
+      n a (fun _ ↦ hN) (fun i ↦ Or.inl (ha i))
   let : P.IsPrime := hPMax.isPrime
   let Dp := Localization.AtPrime P
   let : Algebra T Dp := inferInstance
@@ -1558,7 +1503,7 @@ private theorem selectedExponent_finish_completed_root_pushout
     (hyMax : y ∈ maximalIdeal A)
     (hChar : CharZero (A ⧸ Ideal.span ({y} : Set A)))
     (eBaseRoot :
-      (A ⊗[B] D) ≃ₐ[A] AdjoinRoot (X ^ N - Polynomial.C y))
+      (A ⊗[B] D) ≃ₐ[A] AdjoinRoot (Polynomial.X ^ N - Polynomial.C y))
     (Pfinal : Ideal (A ⊗[B] E))
     (hPfinalMax : Pfinal.IsMaximal)
     (fFinal :
@@ -1583,7 +1528,7 @@ private theorem selectedExponent_finish_completed_root_pushout
   let tensorRoot := A ⊗[B] D
   let : Algebra A tensorRoot := Algebra.TensorProduct.leftAlgebra
   let : Algebra D tensorRoot := Algebra.TensorProduct.rightAlgebra
-  let rootA := AdjoinRoot (X ^ N - Polynomial.C y)
+  let rootA := AdjoinRoot (Polynomial.X ^ N - Polynomial.C y)
   let eBaseRootTensor : tensorRoot ≃ₐ[A] rootA := by
     simpa only [tensorRoot, rootA] using eBaseRoot
   let eOne : Broot ≃ₐ[A] rootA := by
@@ -1599,7 +1544,7 @@ private theorem selectedExponent_finish_completed_root_pushout
   let : IsScalarTower B D Broot :=
     tensorPushoutEquiv_base_isScalarTower ePush
   let ePushD : tensorRoot ≃ₐ[D] Broot :=
-    AlgEquiv.ofRingEquiv (f := ePush.toRingEquiv) (fun _ ↦ rfl)
+    AlgEquiv.ofCommutes (e := ePush.toRingEquiv) (fun _ ↦ rfl)
   let : Algebra.IsPushout B D A Broot := by
     apply Algebra.IsPushout.of_equiv ePushD
     ext x
@@ -1617,7 +1562,7 @@ private theorem selectedExponent_finish_completed_root_pushout
   let bRootTfinalAlgebra : Algebra Broot Tfinal :=
     (eTensorA.toRingHom.comp (algebraMap Broot Ehat)).toAlgebra
   let eTensor : Ehat ≃ₐ[Broot] Tfinal :=
-    AlgEquiv.ofRingEquiv (f := eTensorA.toRingEquiv) (fun _ ↦ rfl)
+    AlgEquiv.ofCommutes (e := eTensorA.toRingEquiv) (fun _ ↦ rfl)
   let : IsScalarTower A Broot Tfinal := by
     apply IsScalarTower.of_algebraMap_eq
     intro x
@@ -1626,7 +1571,7 @@ private theorem selectedExponent_finish_completed_root_pushout
   let : Module.Finite Broot Ehat := inferInstance
   let : Algebra.Etale Broot Ehat := inferInstance
   let : Module.Finite Broot Tfinal :=
-    Module.Finite.of_surjective eTensor.toLinearMap eTensor.surjective
+    Module.Finite.equiv eTensor.toLinearEquiv
   let : Algebra.Etale Broot Tfinal := Algebra.Etale.of_equiv eTensor
   let : Algebra.IsIntegral Broot Tfinal :=
     Algebra.IsIntegral.of_finite Broot Tfinal
@@ -1638,8 +1583,9 @@ private theorem selectedExponent_finish_completed_root_pushout
         Pfinal
     exact ⟨(IsLocalRing.eq_maximalIdeal hUnderMax).symm⟩
   let : HenselianLocalRing Broot :=
-    henselianLocalRing_iteratedRadical_of_isAdicComplete
-      nOne aHat (fun _ ↦ hN) haHat
+    henselianLocalRing_iteratedRadical_of_isAdicComplete_of_fg_of_mem_or_eq_one
+      (IsLocalRing.maximalIdeal A).fg_of_isNoetherianRing
+      nOne aHat (fun _ ↦ hN) (fun i ↦ Or.inl (haHat i))
   exact selectedExponent_finish_after_final_root
     (A := A) (Omega := Omega) (OmegaFinal := OmegaFinal)
     y z hreg hgen N hN hChar fTower q hqPrime hqOver hqExact hAway
@@ -1671,7 +1617,7 @@ private inductive SelectedExponentRootReadyPackage
       (hyMax : y ∈ maximalIdeal A)
       (hChar : CharZero (A ⧸ Ideal.span ({y} : Set A)))
       (eBaseRoot : (A ⊗[B] D) ≃ₐ[A]
-        AdjoinRoot (X ^ N - Polynomial.C y))
+        AdjoinRoot (Polynomial.X ^ N - Polynomial.C y))
       (Pfinal : Ideal (A ⊗[B] E))
       (hPfinalMax : Pfinal.IsMaximal)
       (fFinal : ∀ [IsDomain (Localization.AtPrime Pfinal)],
@@ -1719,7 +1665,7 @@ private theorem selectedExponent_root_ready_from_prefix_package
     (eBaseRoot :
       (AdicCompletion (maximalIdeal B) B ⊗[B] D) ≃ₐ[AdicCompletion (maximalIdeal B) B]
         AdjoinRoot
-          (X ^ N - C (algebraMap B (AdicCompletion (maximalIdeal B) B) yB))) :
+          (Polynomial.X ^ N - C (algebraMap B (AdicCompletion (maximalIdeal B) B) yB))) :
     SelectedExponentRootReadyPackage (B := B) (D := D) N := by
   classical
   obtain ⟨hPrefixData⟩ := hPrefixPackage
@@ -1738,7 +1684,7 @@ private theorem selectedExponent_root_ready_from_prefix_package
   obtain ⟨qhatPrefix, hqhatPrefixPrime, hqhatPrefixOverBranch, hqhatPrefixData⟩ := hPrefixData
   extract_lets -descend -merge primeQhatPrefix overQhatPrefix at hqhatPrefixData
   let : IsNoetherianRing Bhat :=
-    maximalAdicCompletion_isNoetherianRing_of_regularPair hregB hgenB
+    AdicCompletion.isNoetherianRing (IsLocalRing.maximalIdeal B)
   let zhat : Bhat := algebraMap B Bhat zB
   have hregHat : IsRegular Bhat [yhat, zhat] := by
     simpa only [Bhat, yhat, zhat] using hgeometryHat.2.1
@@ -1772,7 +1718,7 @@ private theorem selectedExponent_root_ready_from_prefix_package
     rw [← hBranchMap]
     exact hCharHatMap
   have eBaseRootHat :
-      (Bhat ⊗[B] D) ≃ₐ[Bhat] AdjoinRoot (X ^ N - Polynomial.C yhat) := by
+      (Bhat ⊗[B] D) ≃ₐ[Bhat] AdjoinRoot (Polynomial.X ^ N - Polynomial.C yhat) := by
     simpa only [Bhat, yhat] using eBaseRoot
   let : IsScalarTower B Bhat Tfinal :=
     TensorProduct.isScalarTower_left
@@ -1823,7 +1769,7 @@ private theorem selectedExponent_root_ready_from_prefix_package
     hqhatPrefixExact hAwayPrefixHat
     (fun hUnitHat => by
       apply (isUnit_map_iff (algebraMap B Bhat) (N : B)).mp
-      simpa using hUnitHat)
+      simpa only [map_natCast] using hUnitHat)
 
 /-- Consume the typed terminal boundary in a fresh instance context. -/
 private theorem selectedExponent_finish_root_ready_package
@@ -1877,7 +1823,7 @@ private theorem selectedExponent_completion_from_prefix_package
     (eBaseRoot :
       (AdicCompletion (maximalIdeal B) B ⊗[B] D) ≃ₐ[AdicCompletion (maximalIdeal B) B]
         AdjoinRoot
-          (X ^ N - C (algebraMap B (AdicCompletion (maximalIdeal B) B) yB))) :
+          (Polynomial.X ^ N - C (algebraMap B (AdicCompletion (maximalIdeal B) B) yB))) :
     IsUnit (N : B) := by
   let data := selectedExponent_root_ready_from_prefix_package
     yB zB N hN hregB hgenB hCharB g p hPrefixPackage
@@ -1926,15 +1872,14 @@ private theorem selectedExponent_completion_core
     (eBaseRoot :
       (AdicCompletion (maximalIdeal B) B ⊗[B] D) ≃ₐ[AdicCompletion (maximalIdeal B) B]
         AdjoinRoot
-          (X ^ N - C (algebraMap B (AdicCompletion (maximalIdeal B) B) yB))) :
+          (Polynomial.X ^ N - C (algebraMap B (AdicCompletion (maximalIdeal B) B) yB))) :
     IsUnit (N : B) := by
   let E := integralClosure D M
   let C₀ := integralClosure B M₀
   let : IsScalarTower B C₀ M₀ :=
     IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   let : Module.Finite B C₀ :=
-    SpecialLocalPurity.integralClosure_finite_of_isRegularLocalRing_dimension_two
-      (K := KB) hdimB
+    SpecialLocalPurity.integralClosure_finite_of_isRegularLocalRing (K := KB)
   let : IsFractionRing C₀ M₀ :=
     IsIntegralClosure.isFractionRing_of_finite_extension B KB M₀ C₀
   let : IsScalarTower B E M := by
@@ -1995,14 +1940,10 @@ private theorem retained_primes_lieOver_base_of_finite_local_extension
     (hqGlobalOverD : qGlobal.LiesOver qD)
     (hpOverD : p.LiesOver (maximalIdeal D)) :
     qGlobal.LiesOver qB ∧ p.LiesOver (maximalIdeal B) := by
-  have hqGlobalOverB : qGlobal.LiesOver qB := by
-    exact Ideal.LiesOver.trans qGlobal qD qB
-  have hmaxDOverB : (maximalIdeal D).LiesOver (maximalIdeal B) :=
-    maximalIdeal_liesOver_of_finite_local_extension
-      (R := B) (S := D) hfinite
-  have hpOverB : p.LiesOver (maximalIdeal B) := by
-    exact Ideal.LiesOver.trans p (maximalIdeal D) (maximalIdeal B)
-  exact ⟨hqGlobalOverB, hpOverB⟩
+  let : (maximalIdeal D).LiesOver (maximalIdeal B) :=
+    maximalIdeal_liesOver_of_finite_local_extension (R := B) (S := D) hfinite
+  exact ⟨Ideal.LiesOver.trans qGlobal qD qB,
+    Ideal.LiesOver.trans p (maximalIdeal D) (maximalIdeal B)⟩
 
 /-- Finish from fixed component fields after contracting the retained final
 primes and identifying the final normalization's fraction field. -/
@@ -2050,7 +1991,7 @@ private theorem selectedExponent_completion_of_component_fields
     (eBaseRoot :
       (AdicCompletion (maximalIdeal B) B ⊗[B] D) ≃ₐ[AdicCompletion (maximalIdeal B) B]
         AdjoinRoot
-          (X ^ N - C (algebraMap B (AdicCompletion (maximalIdeal B) B) yB))) :
+          (Polynomial.X ^ N - C (algebraMap B (AdicCompletion (maximalIdeal B) B) yB))) :
     IsUnit (N : B) := by
   obtain ⟨hqGlobalOverB, hpOverB⟩ :=
     retained_primes_lieOver_base_of_finite_local_extension
@@ -2126,7 +2067,7 @@ private theorem selectedExponent_completion_of_component_fields_goal
     (eBaseRoot :
       (AdicCompletion (maximalIdeal B) B ⊗[B] D) ≃ₐ[AdicCompletion (maximalIdeal B) B]
         AdjoinRoot
-          (X ^ N - C (algebraMap B (AdicCompletion (maximalIdeal B) B) yB))) :
+          (Polynomial.X ^ N - C (algebraMap B (AdicCompletion (maximalIdeal B) B) yB))) :
     SelectedExponentComponentFieldsGoal
       (B := B) (D := D) (M₀ := M₀) (M := M)
       (_bM₀Algebra := bM₀Algebra) (_dMAlgebra := dMAlgebra)
@@ -2231,7 +2172,7 @@ private theorem selectedExponent_completion_of_fixed_final_component
     (eBaseRoot :
       (AdicCompletion (maximalIdeal B) B ⊗[B] D) ≃ₐ[AdicCompletion (maximalIdeal B) B]
         AdjoinRoot
-          (X ^ N - C (algebraMap B (AdicCompletion (maximalIdeal B) B) yB))) :
+          (Polynomial.X ^ N - C (algebraMap B (AdicCompletion (maximalIdeal B) B) yB))) :
     SelectedExponentFixedFinalGoal
       (K := K) (L := L) (B := B) (D := D) (KB := KB) (KD := KD)
       (m := m) (M := M) (dMAlgebra := dMAlgebra)
@@ -2346,10 +2287,10 @@ theorem
     [Module.Finite A (integralClosure A L)]
     {d r : ℕ} {f : A} {t : Fin (d + 1) → A}
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (i : Fin (d + 1)) (hi : i.1 < r)
+    (i : Fin (d + 1)) (hi : i.val < r)
     (P : Ideal A) [P.IsPrime] (hP : P.height = 2)
     (htiP : t i ∈ P)
-    (hCharZero : ∀ j, j.1 < r →
+    (hCharZero : ∀ j : Fin (d + 1), j.val < r →
       CharZero (A ⧸ Ideal.span ({t j} : Set A)))
     (hAwayBase : (Localization.awayMap
       (algebraMap A (integralClosure A L)) f).Etale) :
@@ -2399,7 +2340,7 @@ theorem
       (S := B) (Ideal.span ({y} : Set R)) hCharR
     have hmapIdeal :
         (Ideal.span ({y} : Set R)).map (algebraMap R B) = qB := by
-      simp [qB, yB, Ideal.map_span]
+      simp only [Ideal.map_span, Set.image_singleton, qB, yB]
     rw [← hmapIdeal]
     exact hmap
   obtain ⟨zB, hregB, hgenB⟩ :=
@@ -2408,7 +2349,7 @@ theorem
   let Bhat := AdicCompletion (maximalIdeal B) B
   let yhat : Bhat := algebraMap B Bhat yB
   let eBaseRoot :
-      (Bhat ⊗[B] D) ≃ₐ[Bhat] AdjoinRoot (X ^ N - C yhat) := by
+      (Bhat ⊗[B] D) ≃ₐ[Bhat] AdjoinRoot (Polynomial.X ^ N - C yhat) := by
     simpa only [Bhat, D, Froot, yhat] using
       (oneRootBaseChangeAlgEquiv (A := B) (S := Bhat) N yB)
   let algKBM : Algebra KB M :=
@@ -2425,8 +2366,7 @@ theorem
   let g : integralClosure B M₀ →ₐ[B] Cglobal := by
     let gRing := genericTensorTowerIntermediateNormalizationRingHom
       (A := B) (B := D) (K := K) (F := KB) (F' := KD) (L := L) m
-    refine @AlgHom.mk B (integralClosure B M₀) Cglobal _ _ _ _
-      algBCglobal gRing ?_
+    refine { toRingHom := gRing, commutes' := ?_ }
     intro b
     apply Subtype.ext
     exact

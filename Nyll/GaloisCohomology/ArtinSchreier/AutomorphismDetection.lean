@@ -8,6 +8,7 @@ module
 
 public import Nyll.GaloisCohomology.ArtinSchreier.FieldMapApproximation
 public import Mathlib.FieldTheory.Galois.Infinite
+import StacksFrontier.RingTheory.WittVector.FrobeniusSubOneSurjective
 
 /-!
 # Detecting a field automorphism by an Artin--Schreier character
@@ -34,15 +35,16 @@ theorem exists_character_moved_by_map_of_pow_sub_ne
         χ (map τ.toRingHom σ) ≠ χ σ := by
   classical
   by_contra! hfixed
-  obtain ⟨β, hβ⟩ := exists_root p (SeparableClosure K)
-    (algebraMap K (SeparableClosure K) a)
+  obtain ⟨β, hβ⟩ := Stacks.ArtinSchreier.exists_pow_sub_self_eq_of_isSepClosed
+    (Fact.out : p.Prime).one_lt (CharP.cast_eq_zero (SeparableClosure K) p) (algebraMap K
+      (SeparableClosure K) a)
   let γ := separableClosureLift τ.toRingHom β
   have hγ : γ ^ p - γ = algebraMap K (SeparableClosure K) (τ a) := by
     rw [← map_pow, ← map_sub, hβ, separableClosureLift_algebraMap]
     rfl
   let χ : Gal(AlgebraicClosure K/K) →ₜ* Multiplicative (ZMod p) :=
     (rootCharacter p (SeparableClosure K) a β hβ).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom (separableClosureAutContinuousEquiv K))
+      (ContinuousMonoidHom.ofClass (separableClosureAutContinuousEquiv K))
   have hchars (σ : Gal(SeparableClosure K/K)) :
       rootCharacter p (SeparableClosure K) (τ a) γ hγ σ =
         rootCharacter p (SeparableClosure K) a β hβ σ := by

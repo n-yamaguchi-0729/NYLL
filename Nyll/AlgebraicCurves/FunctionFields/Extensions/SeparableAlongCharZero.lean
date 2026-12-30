@@ -1,36 +1,30 @@
-module
-
 /-
-Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-
-This library builds on Anthropic's Fermat's Last Theorem in Lean 4;
-no direct Anthropic source-file match is established for this module.
-Upstream NOTICE (Copyright 2026 Anthropic, PBC): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
+public import Mathlib.FieldTheory.Perfect
 
-/-!
-# Separable Along of char Zero
--/
+/-! # Separability along embeddings of perfect fields -/
 
 public section
 
-section ProofImplementation
+namespace AlgebraicCurve
 
-namespace AlgebraicCurves.FunctionFields.Proofs.SeparableAlong_of_charZero
+variable {K F F₁ : Type*} [Field K] [Field F] [Field F₁] [Algebra K F] [Algebra K F₁]
 
-open AlgebraicCurve
+theorem separableAlong_of_perfectField [PerfectField F] (φ : F →ₐ[K] F₁)
+    (hφ : φ.toRingHom.IsIntegral) : SeparableAlong K φ := by
+  let : Algebra F F₁ := algebraAlong φ
+  have : Algebra.IsIntegral F F₁ := isIntegral_along φ hφ
+  exact Algebra.IsAlgebraic.isSeparable_of_perfectField
 
-theorem _root_.AlgebraicCurve.separableAlong_of_charZero {K F F₁ : Type*} [Field K] [Field F]
-  [Field F₁] [Algebra K F] [Algebra K F₁] [CharZero F] (φ : F →ₐ[K] F₁) (hφ :
-  φ.toRingHom.IsIntegral) : SeparableAlong K φ := by
-  let := algebraAlong φ
-  have := isIntegral_along φ hφ
-  exact Algebra.IsSeparable.of_integral F F₁
-end AlgebraicCurves.FunctionFields.Proofs.SeparableAlong_of_charZero
-end ProofImplementation
+theorem separableAlong_of_charZero [CharZero F] (φ : F →ₐ[K] F₁)
+    (hφ : φ.toRingHom.IsIntegral) : SeparableAlong K φ :=
+  separableAlong_of_perfectField φ hφ
+
+end AlgebraicCurve

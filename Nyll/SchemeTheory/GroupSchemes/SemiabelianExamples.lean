@@ -24,7 +24,7 @@ open scoped CategoryTheory.MonObj
 namespace AlgebraicGeometry
 
 variable {K : Type u} [Field K]
-  (G : CommGrp (Over (Spec (CommRingCat.of K)))) [IsAbelianScheme G]
+  (G : CommGrp (Over (Spec (CommRingCat.of K)))) [GroupSchemes.IsAbelianScheme G]
 
 /-- An abelian variety is its own abelian quotient, with the actual rank-zero torus kernel. -/
 def abelianSemiabelianExtension : SemiabelianExtension G where
@@ -53,7 +53,7 @@ def abelianSemiabelianExtension : SemiabelianExtension G where
     infer_instance
 
 /-- Every abelian variety is semiabelian, via its genuine rank-zero kernel. -/
-instance IsAbelianScheme.isSemiabelian : IsSemiabelian G :=
+instance GroupSchemes.IsAbelianScheme.isSemiabelian : IsSemiabelian G :=
   (abelianSemiabelianExtension G).isSemiabelian
 
 end AlgebraicGeometry

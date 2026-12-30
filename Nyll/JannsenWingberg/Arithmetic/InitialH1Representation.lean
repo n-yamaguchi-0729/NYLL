@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -42,25 +42,24 @@ local notation "N" => CommAlgCat.carrier (normalizationCommAlgCat ℤ_[p] Ωp)
 local notation "T" => TamePresentation.Carrier p
 local notation "k" => ZMod p
 
-local instance : IsTopologicalGroup Gp :=
-  inferInstanceAs (IsTopologicalGroup (InfiniteGalois.profiniteGalGrp ℚ_[p] Ωp))
+attribute [local instance] initialGaloisIsTopologicalGroup
 
 /-- Degree-one classes of an actual arithmetic tame preimage form the sum of the
 unramified line, the inverse cyclotomic line, and the regular representation.
 The first factor consists exactly of characters vanishing on arithmetic inertia. -/
 theorem exists_padicInitialH1Representation
     (Q : Ideal N) [Q.IsMaximal] (e : T ≃ₜ* PadicTameQuotient p Q)
-    (hDegree : (padicTameDegree p Q).comp (ContinuousMonoidHom.toContinuousMonoidHom e) =
+    (hDegree : (padicTameDegree p Q).comp (ContinuousMonoidHom.ofClass e) =
       TamePresentation.degree p)
     (s : T →ₜ* Gp)
-    (hs : ((ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp
+    (hs : ((ContinuousMonoidHom.ofClass e.symm).comp
       (padicTameProjection p Q)).comp s = ContinuousMonoidHom.id T)
     {ζ : Ωp} (hζ : IsPrimitiveRoot ζ p) (J : OpenNormalSubgroup T)
     (hJ : J.toSubgroup ≤ ((padicTameModCyclotomicCharacter Q hζ).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom e)).toMonoidHom.ker) :
-    let π := (ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp (padicTameProjection p Q)
+      (ContinuousMonoidHom.ofClass e)).toMonoidHom.ker) :
+    let π := (ContinuousMonoidHom.ofClass e.symm).comp (padicTameProjection p Q)
     let χ := (padicTameModCyclotomicCharacter Q hζ).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom e)
+      (ContinuousMonoidHom.ofClass e)
     let J₀ : Subgroup T := J
     let χJ := QuotientGroup.lift J₀ χ.toMonoidHom hJ
     let Δ := T ⧸ J₀
@@ -88,13 +87,13 @@ theorem exists_padicInitialH1Representation
   have hF₀ : (F : Subgroup Gp) = (closedPowerCommutator p Γ).map Γ.subtype := hF
   let : DiscreteTopology (Gp ⧸ (F : Subgroup Gp)) := QuotientGroup.discreteTopology F.isOpen
   let r₀ : P →ₜ* W :=
-    ⟨r, ((quotientProj F).continuous_toFun.comp continuous_subtype_val).subtype_mk _⟩
+    ⟨r, ((quotientProj F).continuous_toFun.comp continuous_subtypeVal).subtype_mk _⟩
   have hKer (x : P) (hx : r₀ x = 1) : (x : Gp) ∈ (F : Subgroup Gp) :=
     quotientProj_eq_one_iff.mp (congrArg Subtype.val hx)
   have hUnram := TamePresentation.exists_unramifiedH1Equiv p p dvd_rfl J
   obtain ⟨_, eJ, _, hJinv, hJdeg⟩ := hUnram
   let I := (TamePresentation.degree p).toMonoidHom.ker
-  have hJinertia (j : J₀) (hj : j.1 ∈ I) (c : ContinuousH1ZMod (p := p) (G := J₀)) :
+  have hJinertia (j : J₀) (hj : j.val ∈ I) (c : ContinuousH1ZMod (p := p) (G := J₀)) :
       c (Additive.ofMul j) = 0 := hJdeg j (MonoidHom.mem_ker.mp hj) c
   have hSplit := exists_sectionH1Equiv_trivial_prod_dual p π s hs J₀ (F : Subgroup Gp) I
     hF₀ r₀ hr hKer ρ hρ eJ hJinv hJinertia
@@ -123,9 +122,9 @@ theorem exists_padicInitialH1Representation
   refine hZero.trans ((hInertia c).trans ?_)
   constructor
   · intro hc g hg
-    exact hc g (MonoidHom.mem_ker.mpr ((hdeg g.1).symm.trans hg))
+    exact hc g (MonoidHom.mem_ker.mpr ((hdeg g.val).symm.trans hg))
   · intro hc g hg
-    exact hc g ((hdeg g.1).trans (MonoidHom.mem_ker.mp hg))
+    exact hc g ((hdeg g.val).trans (MonoidHom.mem_ker.mp hg))
 
 open LocalFieldTheory
 
@@ -142,7 +141,7 @@ theorem exists_padicFiniteExtensionInitialH1Representation
     (q : ℕ) (hpq : p ∣ q) {T₀ : Type u} [Group T₀] [TopologicalSpace T₀]
     (eT : TamePresentation.Carrier q ≃ₜ* T₀)
     (dT : T₀ →ₜ* ClassFormation.ZHatMul)
-    (hDegree : dT.comp (ContinuousMonoidHom.toContinuousMonoidHom eT) =
+    (hDegree : dT.comp (ContinuousMonoidHom.ofClass eT) =
       TamePresentation.degree q)
     (π : Gal(SeparableClosure K/K) →ₜ* T₀) (s : T₀ →ₜ* Gal(SeparableClosure K/K))
     (hs : π.comp s = ContinuousMonoidHom.id T₀)
@@ -184,7 +183,7 @@ theorem exists_padicFiniteExtensionInitialH1Representation
   let : DiscreteTopology (Gal(SeparableClosure K/K) ⧸ (F : Subgroup Gal(SeparableClosure K/K))) :=
     QuotientGroup.discreteTopology F.isOpen
   let r₀ : P →ₜ* W :=
-    ⟨r, ((quotientProj F).continuous_toFun.comp continuous_subtype_val).subtype_mk _⟩
+    ⟨r, ((quotientProj F).continuous_toFun.comp continuous_subtypeVal).subtype_mk _⟩
   have hKer (x : P) (hx : r₀ x = 1) : (x : Gal(SeparableClosure K/K)) ∈
       (F : Subgroup Gal(SeparableClosure K/K)) :=
     quotientProj_eq_one_iff.mp (congrArg Subtype.val hx)
@@ -200,8 +199,8 @@ theorem exists_padicFiniteExtensionInitialH1Representation
       left_inv := fun j => Subtype.ext (eT.symm_apply_apply j.val)
       right_inv := fun j => Subtype.ext (eT.apply_symm_apply j.val)
       map_mul' := fun j l => Subtype.ext (map_mul eT j.val l.val)
-      continuous_toFun := (eT.continuous_toFun.comp continuous_subtype_val).subtype_mk _
-      continuous_invFun := (eT.continuous_invFun.comp continuous_subtype_val).subtype_mk hBack }
+      continuous_toFun := (eT.continuous_toFun.comp continuous_subtypeVal).subtype_mk _
+      continuous_invFun := (eT.continuous_invFun.comp continuous_subtypeVal).subtype_mk hBack }
   let rJ : ContinuousH1ZMod (p := p) (G := J₀) →ₗ[ZMod p]
       ContinuousH1ZMod (p := p) (G := (J' : Subgroup (TamePresentation.Carrier q))) :=
     ({ toFun := fun c => c.comp
@@ -295,7 +294,7 @@ theorem exists_actualPadicFiniteExtensionInitialH1Representation
     let π := LocalTame.projection 𝒪[K] K (SeparableClosure K) Q
     ∀ (eT : TamePresentation.Carrier (p ^ f) ≃ₜ* T₀)
       (_hDegree : (LocalTame.degree 𝒪[K] K (SeparableClosure K) Q).comp
-        (ContinuousMonoidHom.toContinuousMonoidHom eT) = TamePresentation.degree (p ^ f))
+        (ContinuousMonoidHom.ofClass eT) = TamePresentation.degree (p ^ f))
       (s : T₀ →ₜ* Gal(SeparableClosure K/K))
       (hs : π.comp s = ContinuousMonoidHom.id T₀),
       ∃ χ : T₀ →ₜ* (ZMod p)ˣ,

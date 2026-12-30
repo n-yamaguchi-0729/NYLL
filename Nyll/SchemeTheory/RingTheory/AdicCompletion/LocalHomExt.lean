@@ -51,11 +51,11 @@ theorem localHom_ext
   have hf : f (x - algebraMap R (AdicCompletion (maximalIdeal R) R) r) ∈
       (maximalIdeal S) ^ n :=
     Ideal.le_comap_pow f n
-      (pow_le_pow_left' (maximalIdeal_comap f).symm.le n hd)
+      (pow_le_pow_left (maximalIdeal_comap f).symm.le n hd)
   have hg : g (x - algebraMap R (AdicCompletion (maximalIdeal R) R) r) ∈
       (maximalIdeal S) ^ n :=
     Ideal.le_comap_pow g n
-      (pow_le_pow_left' (maximalIdeal_comap g).symm.le n hd)
+      (pow_le_pow_left (maximalIdeal_comap g).symm.le n hd)
   calc
     Ideal.Quotient.mk ((maximalIdeal S) ^ n) (f x) =
         Ideal.Quotient.mk ((maximalIdeal S) ^ n)

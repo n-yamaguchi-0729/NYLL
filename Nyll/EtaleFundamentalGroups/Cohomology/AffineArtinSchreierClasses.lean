@@ -1,14 +1,14 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.EtaleFundamentalGroups.Cohomology.AffineArtinSchreierMonodromy
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.FixedPointSections
-public import Nyll.GaloisCohomology.ArtinSchreier.RootCharacter
+import StacksFrontier.RingTheory.WittVector.FrobeniusSubOneSurjective
 
 /-!
 # Triviality of the native affine Artin–Schreier character
@@ -34,6 +34,7 @@ universe u
 variable (R : Type u) [CommRing R] [Nontrivial R]
   (p : ℕ) [Fact p.Prime] [CharP R p] (a : R)
 
+omit [Nontrivial R] in
 /-- Sections of the original Artin–Schreier cover are precisely roots
 over its original affine base. -/
 theorem artinSchreierCover_section_iff :
@@ -47,8 +48,9 @@ theorem artinSchreierCover_section_iff :
     let f : ArtinSchreierAlgebra R p a →ₐ[R] R :=
       Spec.homEquivAlgHom ⟨s, hs.trans hid.symm⟩
     refine ⟨f (AdjoinRoot.root _), ?_⟩
-    simpa only [map_sub, map_pow, f.commutes, Algebra.algebraMap_self_apply] using
-      congrArg f (artinSchreierAlgebra_root R p a)
+    rw [← map_pow, ← map_sub]
+    exact
+      (congrArg f (Stacks.ArtinSchreier.root_pow_sub_root (p := p) a)).trans (f.commutes a)
   · rintro ⟨b, hb⟩
     let f : ArtinSchreierAlgebra R p a →ₐ[R] R :=
       AdjoinRoot.liftAlgHom _ (AlgHom.id R R) b (by
@@ -57,7 +59,7 @@ theorem artinSchreierCover_section_iff :
         change b ^ p - b - a = 0
         exact sub_eq_zero.mpr hb)
     let s := (Spec.homEquivAlgHom (R := R)).symm f
-    exact ⟨s.1, s.2.trans hid⟩
+    exact ⟨s.val, s.property.trans hid⟩
 
 variable [ConnectedSpace (Spec (CommRingCat.of R))]
   {Ω : Type u} [Field Ω] [Algebra R Ω] [CharP Ω p] [IsSepClosed Ω]
@@ -75,7 +77,9 @@ theorem affineArtinSchreierCharacter_eq_one_iff :
   · intro hχ
     have : Nonempty ((FiniteEtale.fiber (Spec.algebraMap R Ω)).obj
         (artinSchreierCover R p a)) := by
-      obtain ⟨β, hβ⟩ := ArtinSchreierTheory.exists_root p Ω (algebraMap R Ω a)
+      obtain ⟨β, hβ⟩ :=
+        Stacks.ArtinSchreier.exists_pow_sub_self_eq_of_isSepClosed
+          (Fact.out : p.Prime).one_lt (CharP.cast_eq_zero Ω p) (algebraMap R Ω a)
       exact ⟨(artinSchreierFiberEquivRoots R p a).symm ⟨β, hβ⟩⟩
     refine ⟨Classical.choice inferInstance, fun γ => ?_⟩
     apply (artinSchreierFiberEquivRoots R p a).injective

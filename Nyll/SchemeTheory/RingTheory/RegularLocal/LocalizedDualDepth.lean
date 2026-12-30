@@ -70,13 +70,13 @@ finite module's dual inherits boundary depth from the base ring. -/
 theorem two_le_depth_baseChange_dual
     [IsNoetherianRing R] [Module.Finite R M]
     [IsLocalRing S] [IsNoetherianRing S]
-    (hdepth : (2 : ℕ∞) ≤ Module.depth S S) :
-    (2 : ℕ∞) ≤ Module.depth S (S ⊗[R] Module.Dual R M) := by
+    (hdepth : (2 : ℕ∞) ≤ Module.localDepth S S) :
+    (2 : ℕ∞) ≤ Module.localDepth S (S ⊗[R] Module.Dual R M) := by
   have : Module.FinitePresentation R M := Module.finitePresentation_of_finite R M
   let e := dualLocalizationEquiv R T S M
-  have he : Module.depth S (S ⊗[R] Module.Dual R M) =
-      Module.depth S (Module.Dual S (S ⊗[R] M)) := by
-    simp only [Module.depth, e.isWeaklyRegular_congr]
+  have he : Module.localDepth S (S ⊗[R] Module.Dual R M) =
+      Module.localDepth S (Module.Dual S (S ⊗[R] M)) := by
+    simp only [Module.localDepth, e.isWeaklyRegular_congr]
   rw [he]
   exact two_le_depth_dual S (S ⊗[R] M) hdepth
 
@@ -86,8 +86,8 @@ theorem two_le_depth_localized_dual
     [IsNoetherianRing R] [Module.Finite R M]
     (p : Ideal R) [p.IsPrime]
     (hdepth : (2 : ℕ∞) ≤
-      Module.depth (Localization.AtPrime p) (Localization.AtPrime p)) :
-    (2 : ℕ∞) ≤ Module.depth (Localization.AtPrime p)
+      Module.localDepth (Localization.AtPrime p) (Localization.AtPrime p)) :
+    (2 : ℕ∞) ≤ Module.localDepth (Localization.AtPrime p)
       (LocalizedModule.AtPrime p (Module.Dual R M)) := by
   let e : LocalizedModule.AtPrime p (Module.Dual R M) ≃ₗ[Localization.AtPrime p]
       ((Localization.AtPrime p) ⊗[R] Module.Dual R M) :=
@@ -99,11 +99,11 @@ theorem two_le_depth_localized_dual
     LinearEquiv.isWeaklyRegular_congr (R := Localization.AtPrime p)
       (M := LocalizedModule.AtPrime p (Module.Dual R M))
       (M₂ := (Localization.AtPrime p) ⊗[R] Module.Dual R M) e rs
-  have he : Module.depth (Localization.AtPrime p)
+  have he : Module.localDepth (Localization.AtPrime p)
         (LocalizedModule.AtPrime p (Module.Dual R M)) =
-      Module.depth (Localization.AtPrime p)
+      Module.localDepth (Localization.AtPrime p)
         ((Localization.AtPrime p) ⊗[R] Module.Dual R M) := by
-    simp only [Module.depth, hregular]
+    simp only [Module.localDepth, hregular]
   rw [he]
   exact two_le_depth_baseChange_dual R p.primeCompl (Localization.AtPrime p) M hdepth
 

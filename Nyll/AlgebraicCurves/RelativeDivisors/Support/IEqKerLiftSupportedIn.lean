@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelEffCartierDiv_exists_I_eq_ker_lift_and_supportedIn_of_finite_etale.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -31,33 +25,38 @@ public import Nyll.AlgebraicCurves.Geometry.Picard.Cohomology.ChartSections
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.IdealSheafModule
 public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
 public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
+public import StacksFrontier.AlgebraicGeometry.FiniteLocallyFreeRank.Comp
 
-/-!
-# Rel Eff Cartier Div exists I eq ker lift and supported In of finite etale
--/
+/-! # Divisors from split finite étale multisections -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.RelativeDivisors.Proofs
-namespace RelEffCartierDiv_exists_I_eq_ker_lift_and_supportedIn_of_finite_etale
+open CategoryTheory CategoryTheory.Limits Stacks.Morphisms
 
 universe u
 
+namespace AlgebraicGeometry.RelEffCartierDiv
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.NeronModelInfra
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry.SmoothProperCurve
-open _root_.TensorProduct
+private theorem splitDegree {R A B : Type u} [CommRing R] [CommRing A] [CommRing B]
+    [Algebra R A] [Module.FaithfullyFlat R A] [Algebra R B] [Module.Finite R B]
+    [Algebra.Etale R B] {d : ℕ} (e : TensorProduct R A B ≃ₐ[A] (Fin d → A)) :
+    IsFiniteLocallyFreeOfRank (Spec.map (CommRingCat.ofHom (algebraMap R B))) d := by
+  have : IsFinite (Spec.map (CommRingCat.ofHom (algebraMap R B))) :=
+    (IsFinite.SpecMap_iff _).mpr (RingHom.finite_algebraMap.mpr inferInstance)
+  have : Flat (Spec.map (CommRingCat.ofHom (algebraMap R B))) :=
+    Flat.SpecMap_iff.mpr (RingHom.flat_algebraMap_iff.mpr inferInstance)
+  apply (isFiniteLocallyFreeOfRank_iff_forall_finrank_eq _ d).mpr
+  intro t
+  erw [Scheme.Hom.finrank_SpecMap_algebraMap R B]
+  obtain ⟨p, rfl⟩ := PrimeSpectrum.comap_surjective_of_faithfullyFlat (A := R) (B := A) t
+  refine (Module.rankAtStalk_baseChange (R := R) (M := B) p).symm.trans ?_
+  refine (congrFun (Module.rankAtStalk_eq_of_equiv e.toLinearEquiv) p).trans ?_
+  have : Nontrivial A := (Ideal.Quotient.mk_surjective (I := p.asIdeal)).nontrivial
+  rw [Module.rankAtStalk_pi]
+  simp only [Module.rankAtStalk_self, Pi.one_apply, finsum_eq_sum_of_fintype,
+    Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_id, mul_one]
 
-
-theorem
-  _root_.AlgebraicGeometry.RelEffCartierDiv.exists_I_eq_ker_lift_and_supportedIn_of_finite_etale
+theorem exists_I_eq_ker_lift_and_supportedIn_of_finite_etale
     (R : Type u) [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R)) [IsSeparated c]
     (U : C.Opens) [SmoothOfRelativeDimension 1 (U.ι ≫ c)]
     (A : Type u) [CommRing A] [Algebra R A] [Module.Finite R A] [Module.FaithfullyFlat R A]
@@ -69,45 +68,27 @@ theorem
     ∃ Z : RelEffCartierDiv c d (𝟙 (Spec (CommRingCat.of R))),
       Z.I = (pullback.lift z (Spec.map (CommRingCat.ofHom (algebraMap R B)))
         (by rw [Category.comp_id]; exact hz)).ker ∧ Z.SupportedIn U := by
-  classical
-  set zl : Spec (CommRingCat.of B) ⟶ pullback c (𝟙 (Spec (CommRingCat.of R))) :=
-    pullback.lift z (Spec.map (CommRingCat.ofHom (algebraMap R B)))
-      (by rw [Category.comp_id]; exact hz) with hzl
-  have hzl_fst : zl ≫ pullback.fst c (𝟙 _) = z := pullback.lift_fst _ _ _
-  have hzl_snd : zl ≫ pullback.snd c (𝟙 _) = Spec.map (CommRingCat.ofHom (algebraMap R B)) :=
-    pullback.lift_snd _ _ _
-  have : IsClosedImmersion (zl ≫ pullback.fst c (𝟙 _)) := by rw [hzl_fst]; infer_instance
-  have hzlc : IsClosedImmersion zl := IsClosedImmersion.of_comp zl (pullback.fst c (𝟙 _))
-  have hstr : zl.ker.subschemeι ≫ pullback.snd c (𝟙 _) =
-      inv zl.toImage ≫ Spec.map (CommRingCat.ofHom (algebraMap R B)) := by
-    rw [← hzl_snd, ← Category.assoc]
-    congr 1
-    rw [IsIso.eq_inv_comp, Scheme.Hom.toImage_imageι]
-  have : IsFinite (Spec.map (CommRingCat.ofHom (algebraMap R B))) :=
-    (IsFinite.SpecMap_iff _).mpr (RingHom.finite_algebraMap.mpr inferInstance)
-  have : Flat (Spec.map (CommRingCat.ofHom (algebraMap R B))) :=
-    Flat.SpecMap_iff.mpr (RingHom.flat_algebraMap_iff.mpr inferInstance)
-  have : LocallyOfFinitePresentation (Spec.map (CommRingCat.ofHom (algebraMap R B))) :=
-    (LocallyOfFinitePresentation.SpecMap_iff _).mpr (RingHom.finitePresentation_algebraMap.mpr
-      inferInstance)
-  refine ⟨⟨zl.ker, ?_, ?_, ?_, ?_⟩, rfl, ?_⟩
-  · rw [hstr]; infer_instance
-  · rw [hstr]; infer_instance
-  · rw [hstr]; infer_instance
-  · intro t
-    rw [hstr, Scheme.Hom.finrank_comp_left_of_isIso]
-    erw [Scheme.Hom.finrank_SpecMap_algebraMap R B]
-    obtain ⟨q, hq⟩ := PrimeSpectrum.comap_surjective_of_faithfullyFlat (A := R) (B := A) t
-    have : Nontrivial A := q.nontrivial
-    rw [← hq, ← Module.rankAtStalk_baseChange, Module.rankAtStalk_eq_of_equiv φ.toLinearEquiv,
-      Module.rankAtStalk_eq_finrank_of_free, Module.finrank_fin_fun]
-    exact Pi.natCast_apply d q
-  · change (zl.ker.support : Set ↥(pullback c (𝟙 (Spec (CommRingCat.of R))))) ⊆ _
-    rw [Scheme.Hom.support_ker, zl.isClosedEmbedding.isClosed_range.closure_eq]
-    rintro _ ⟨b, rfl⟩
-    change (pullback.fst c (𝟙 _)).base (zl.base b) ∈ (U : Set C)
-    rw [← Scheme.Hom.comp_apply, hzl_fst]
-    exact hzU ⟨b, rfl⟩
-end RelEffCartierDiv_exists_I_eq_ker_lift_and_supportedIn_of_finite_etale
-end AlgebraicCurves.RelativeDivisors.Proofs
-end ProofImplementation
+  let p := Spec.map (CommRingCat.ofHom (algebraMap R B))
+  let j := pullback.lift z p (show z ≫ c = p ≫ 𝟙 _ from hz.trans (Category.comp_id p).symm)
+  have fst : j ≫ pullback.fst c (𝟙 _) = z := pullback.lift_fst _ _ _
+  have : IsClosedImmersion (j ≫ pullback.fst c (𝟙 _)) := by
+    rw [fst]
+    infer_instance
+  have : IsClosedImmersion j := IsClosedImmersion.of_comp j (pullback.fst c (𝟙 _))
+  have rank : IsFiniteLocallyFreeOfRank (j.ker.subschemeι ≫ pullback.snd c (𝟙 _)) d := by
+    have : IsFiniteLocallyFreeOfRank p d := splitDegree φ
+    have : IsFiniteLocallyFreeOfRank (inv j.toImage) 1 := isFiniteLocallyFreeOfRank_one_of_isIso _
+    have proj : j.ker.subschemeι ≫ pullback.snd c (𝟙 _) = inv j.toImage ≫ p := by
+      change j.imageι ≫ _ = _
+      rw [IsIso.eq_inv_comp, ← Category.assoc, j.toImage_imageι]
+      exact pullback.lift_snd _ _ _
+    rw [proj]
+    simpa only [one_mul] using isFiniteLocallyFreeOfRank_comp (inv j.toImage) p 1 d
+  refine ⟨ofFiniteLocallyFreeOfRank c _ j.ker d rank, rfl, ?_⟩
+  intro y hy
+  change y ∈ (j.ker.support : Set _) at hy
+  rw [Scheme.Hom.support_ker, j.isClosedEmbedding.isClosed_range.closure_eq] at hy
+  obtain ⟨b, rfl⟩ := hy
+  exact hzU ⟨b, congrArg (fun a : Spec (CommRingCat.of B) ⟶ C => a b) fst.symm⟩
+
+end AlgebraicGeometry.RelEffCartierDiv

@@ -1,0 +1,102 @@
+[
+  {
+    "library": "EtaleCohomology",
+    "title": "Hard Lefschetz for rational ℓ-adic cohomology",
+    "statement": "Cup product with the ith power of the first Chern class of L gives an isomorphism from Hⁿ⁻ⁱ(X, ℚℓ) to Hⁿ⁺ⁱ(X, ℚℓ)(i). The Lean map uses compatible roots of unity over the base field to identify the Tate twist.",
+    "hypotheses": "Let X be smooth and proper of pure dimension n over an algebraically closed field k, and let L be an ample line bundle on X. The prime ℓ must be invertible in k and 0 ≤ i ≤ n. X may be disconnected. The coefficients are rational.",
+    "reference": "Pierre Deligne, La conjecture de Weil II, Publications Mathématiques de l’IHÉS 52 (1980), Theorem 4.1.1. https://www.numdam.org/item/PMIHES_1980__52__137_0/",
+    "source": "Nyll/EtaleCohomology/Lefschetz/HardLefschetz.lean",
+    "declaration": "hardLefschetz",
+    "slug": "hard-lefschetz"
+  },
+  {
+    "library": "EtaleCohomology",
+    "title": "Weak Lefschetz for an ample section",
+    "statement": "Let Y be the zero scheme of a global section of L. Restriction from X to Y on étale cohomology is an isomorphism in degrees q < m and injective in degree m, both with ℤℓ and with ℚℓ coefficients. The affine complement gives the vanishing needed for the restriction map.",
+    "hypotheses": "X is a connected smooth proper scheme of pure dimension m + 1 over an algebraically closed field k. The line bundle L is ample and ℓ is a prime invertible in k. The section may have a singular zero scheme.",
+    "reference": "M. Artin, A. Grothendieck and J.-L. Verdier, Théorie des topos et cohomologie étale des schémas, SGA 4, Tome 3, Lecture Notes in Mathematics 305 (1973), Exposé XIV, §3, Corollary 3.2 (affine vanishing) and Exposé XVIII, §3 (duality). https://grothendiecksga.com/read/sga4/en/XIV-3.html",
+    "source": "Nyll/EtaleCohomology/Lefschetz/Weak.lean",
+    "declaration": "weakLefschetz",
+    "slug": "weak-lefschetz"
+  },
+  {
+    "library": "EtaleCohomology",
+    "title": "Poincaré duality in complementary degrees",
+    "statement": "There is a single injective ℚℓ-linear trace on H²ᵈ(X, ℚℓ) with values in ℚℓ such that cup product followed by this trace gives a perfect pairing of Hᵃ(X, ℚℓ) with Hᵇ(X, ℚℓ) for every a + b = 2d. The statement gives existence without prescribing a normalization of the trace.",
+    "hypotheses": "X is a connected smooth proper scheme of pure dimension d over an algebraically closed field. The prime ℓ is invertible in that field. The degrees a and b are nonnegative.",
+    "reference": "M. Artin, A. Grothendieck and J.-L. Verdier, Théorie des topos et cohomologie étale des schémas, SGA 4, Tome 3, Lecture Notes in Mathematics 305 (1973), Exposé XVIII, Theorem 3.2.5 and the resulting duality pairing. https://grothendiecksga.com/read/sga4/en/XVIII-3.html",
+    "source": "Nyll/EtaleCohomology/Duality/RationalPoincare.lean",
+    "declaration": "exists_perfect_rational_trace",
+    "slug": "poincare-duality"
+  },
+  {
+    "library": "EtaleCohomology",
+    "title": "Weights and purity for geometric Frobenius",
+    "statement": "On degree i rational ℓ-adic cohomology after base change to an algebraic closure, the characteristic polynomial of geometric Frobenius has weights at most i. If X is smooth, it is pure of weight i, so every complex root has absolute value |k|⁽ⁱ⁄²⁾. The upper bound also applies to singular proper schemes.",
+    "hypotheses": "X is a connected Noetherian scheme proper over a finite field k of cardinality p^q, where p is prime. Fix ℓ prime with ℓ ≠ p, an algebraic closure of k, a geometric point of X, a nonnegative degree i and an embedding ℚℓ → ℂ. The formal statement takes X in a big étale site.",
+    "reference": "Pierre Deligne, La conjecture de Weil II, Publications Mathématiques de l’IHÉS 52 (1980), §3.3, especially Theorem 3.3.1. https://www.numdam.org/item/PMIHES_1980__52__137_0/",
+    "source": "Nyll/EtaleCohomology/Frobenius/ProperWeights.lean",
+    "declaration": "proper_geometricFrobenius_weights",
+    "slug": "frobenius-weights"
+  },
+  {
+    "library": "EtaleCohomology",
+    "title": "Achinger’s K(π,1) theorem for affine schemes",
+    "statement": "The natural map from continuous group cohomology Hᑫ(π₁ᵉᵗ(X, x), Fₓ) to Hᑫₑₜ(X, F) is an isomorphism. Thus the étale fundamental group and the stalk recover every cohomology group with these coefficients.",
+    "hypotheses": "X is any connected affine scheme over 𝔽ₚ for a prime p. Take any geometric point x, any finite locally constant sheaf F of abelian groups on the small étale site, and any q ≥ 0. There is no finite type restriction or prime-to-p assumption on F.",
+    "reference": "Piotr Achinger, Wild ramification and K(π,1) spaces, Inventiones Mathematicae 210 (2017), Theorem 1.1 and equation (4.2). https://doi.org/10.1007/s00222-017-0733-5",
+    "source": "Nyll/EtaleCohomology/KPiOne/AffineComparison.lean",
+    "declaration": "isIso_comparisonMap_of_affine_over_zmod",
+    "slug": "achinger-k-pi-one"
+  },
+  {
+    "library": "EtaleHomotopy",
+    "title": "The étale topological type and its connected components",
+    "statement": "Taking connected components along rigid hypercovers gives a functor from simplicial schemes to pro-simplicial sets. Its set of components, viewed as a pro-set, is naturally isomorphic to the constant pro-set on the components of the simplicial set formed by taking connected components of X in each degree. This comparison already holds at each rigid hypercover.",
+    "hypotheses": "Fix a family P of geometric points. Each level of the simplicial scheme X must be locally Noetherian and covered by P in the sense of the rigid hypercover construction. The construction uses the full subcategory of these X.",
+    "reference": "Eric M. Friedlander, Étale Homotopy of Simplicial Schemes, Annals of Mathematics Studies 104 (1982), Definition 4.4 and Proposition 5.2. https://doi.org/10.1515/9781400881499",
+    "source": "Nyll/EtaleHomotopy/TopologicalType/ConnectedComponents.lean",
+    "declaration": "etaleTypeπ₀NatIso",
+    "slug": "etale-topological-type"
+  },
+  {
+    "library": "EtaleHomotopy",
+    "title": "Comparison with the Artin–Mazur type",
+    "statement": "For a scheme viewed as a constant simplicial scheme, sending each stage of its rigid étale topological type to the homotopy category gives a pro-object isomorphic to its Artin–Mazur type. The comparison uses the initial functor from rigid to ordinary hypercovers. The isomorphism lives in the pro-category of homotopy types.",
+    "hypotheses": "X is locally Noetherian. The chosen family of geometric points must cover X. The comparison takes homotopy types level by level before identifying the two pro-objects.",
+    "reference": "Eric M. Friedlander, Étale Homotopy of Simplicial Schemes, Annals of Mathematics Studies 104 (1982), Proposition 4.5. https://doi.org/10.1515/9781400881499",
+    "source": "Nyll/EtaleHomotopy/ArtinMazur/Comparison.lean",
+    "declaration": "etaleTypeArtinMazurIso",
+    "slug": "artin-mazur-comparison"
+  },
+  {
+    "library": "EtaleHomotopy",
+    "title": "Cohomological descent along a hypercover",
+    "statement": "Let a be the augmentation from the diagonal of a simplicial hypercover U to X. Pullback along a induces an isomorphism between the étale cohomology of X with coefficients F and that of the diagonal with coefficients a*F. The construction respects coefficient maps and connecting homomorphisms.",
+    "hypotheses": "X is a simplicial scheme, U a simplicial étale hypercover of X, and F an abelian sheaf on the simplicial étale site of X. This holds in every nonnegative degree.",
+    "reference": "Eric M. Friedlander, Étale Homotopy of Simplicial Schemes, Annals of Mathematics Studies 104 (1982), Proposition 3.7. https://doi.org/10.1515/9781400881499",
+    "source": "Nyll/EtaleHomotopy/Descent/Augmentation.lean",
+    "declaration": "isIso_cohomologyPullback",
+    "slug": "cohomological-descent"
+  },
+  {
+    "library": "EtaleHomotopy",
+    "title": "Computing étale cohomology by refinement",
+    "statement": "Compute the cohomology of the diagonal section complex for each simplicial hypercover, then take the filtered colimit over refinements. The resulting groups agree naturally with étale sheaf cohomology in every degree. The identification is an isomorphism of cohomological δ-functors.",
+    "hypotheses": "Take a simplicial scheme X and abelian étale sheaves on X. The colimit runs over simplicial hypercovers with refinement maps taken up to homotopy.",
+    "reference": "Eric M. Friedlander, Étale Homotopy of Simplicial Schemes, Annals of Mathematics Studies 104 (1982), Theorem 3.8. https://doi.org/10.1515/9781400881499",
+    "source": "Nyll/EtaleHomotopy/Descent/RefinementSimplicialComparison.lean",
+    "declaration": "simplicialHypercoverDeltaIso",
+    "slug": "hypercover-refinement"
+  },
+  {
+    "library": "EtaleHomotopy",
+    "title": "Friedlander’s Whitehead criterion for pro-homotopy types",
+    "statement": "A morphism f from P to Q is a weak equivalence precisely when it induces isomorphisms on all positive homotopy pro-groups. Equivalently, it induces an isomorphism on the fundamental pro-group and pullback along f is an isomorphism on cohomology in every degree for every abelian local system on Q. Weak equivalence here means that the derived coskeleton towers become isomorphic.",
+    "hypotheses": "P and Q are pro-objects in the homotopy category of connected pointed simplicial sets. The coefficient test ranges over all small abelian local systems on Q, using their pullbacks on P. Cohomology takes a colimit over refinements of a stage representing the local system.",
+    "reference": "Eric M. Friedlander, Étale Homotopy of Simplicial Schemes, Annals of Mathematics Studies 104 (1982), Theorem 6.2, p. 53. https://doi.org/10.1515/9781400881499",
+    "source": "Nyll/EtaleHomotopy/Whitehead/Criterion.lean",
+    "declaration": "weakEquivalence_tfae",
+    "slug": "friedlander-whitehead"
+  }
+]

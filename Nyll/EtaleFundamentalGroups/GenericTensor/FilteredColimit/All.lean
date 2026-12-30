@@ -22,7 +22,6 @@ public import Nyll.EtaleFundamentalGroups.GenericTensor.FilteredColimit.Categori
 public import Nyll.EtaleFundamentalGroups.GenericTensor.FilteredColimit.CategoricalDescent
 public import Nyll.EtaleFundamentalGroups.GenericTensor.FilteredColimit.CategoricalTensor
 public import Nyll.EtaleFundamentalGroups.GenericTensor.FilteredColimit.NativeTensorCorrespondence
-public import Nyll.EtaleFundamentalGroups.GenericTensor.FilteredColimit.NativeTensorPushout
 public import Nyll.EtaleFundamentalGroups.GenericTensor.FilteredColimit.NativeTensorDescent
 
 /-! Canonical aggregate for EtaleFundamentalGroups.GenericTensor.FilteredColimit. -/

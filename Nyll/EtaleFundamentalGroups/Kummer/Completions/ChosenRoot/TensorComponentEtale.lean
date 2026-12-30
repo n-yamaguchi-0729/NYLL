@@ -54,7 +54,7 @@ theorem integralClosure_completedChosenRootTensorComponent_etale
     (pi : V)
     (hpi : IsLocalRing.maximalIdeal V = Ideal.span ({pi} : Set V))
     (N : ℕ) (hN : 0 < N)
-    (hdiv : Q.1.ramificationIdx V ∣ N)
+    (hdiv : Q.val.ramificationIdx V ∣ N)
     (hCharZero : CharZero
       (V ⧸ IsLocalRing.maximalIdeal V)) :
     let H := standardDVFCompletionCompleteDVF V K
@@ -100,14 +100,11 @@ theorem integralClosure_completedChosenRootTensorComponent_etale
       IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
     let : FiniteDimensional Khat F :=
       pureRadicalFractionField_finiteDimensional hN varpiHat
-        (completeDVFUniformizer_prime H varpiHat
-          (standardDVRCompletionValuationSubringElement_isUniformizer
-            V K pi hpi))
     let hmax := standardDVRToCompletion_maximalIdeal_map_eq V K
     let hres := standardDVRToCompletion_residueFieldMap_bijective V K
     let n := completedGenericTensorChosenIdeal
       (R := V) (R' := Vhat) (C := C) (K := K) (L := L) (K' := Khat)
-      hmax hres Q.1
+      hmax hres Q.val
     ∃ m : Ideal (F ⊗[K] L), ∃ hm : m.IsMaximal,
       letI : m.IsMaximal := hm
       let P := GenericTensorFieldComponent m
@@ -128,7 +125,7 @@ theorem integralClosure_completedChosenRootTensorComponent_etale
       V K hCharZero
   let : n.IsMaximal := completedGenericTensorChosenIdeal_isMaximal
     (R := V) (R' := Vhat) (C := C) (K := K) (L := L) (K' := Khat)
-    hmax hres Q.1
+    hmax hres Q.val
   let m := genericTensorTowerIdealOver
     (K := K) (F := Khat) (F' := F) (L := L) n
   let : m.IsMaximal := genericTensorTowerIdealOver_isMaximal
@@ -144,7 +141,7 @@ theorem integralClosure_completedChosenRootTensorComponent_etale
           letI : H.valuation.HasExtension target.valuation := hExt
           Module.Finite Vhat target.valuationSubring ∧
             ramificationIndex H.toDVF target.toDVF =
-              Q.1.ramificationIdx V := by
+              Q.val.ramificationIdx V := by
     exact exists_completedChosenGenericComponent_completeDVF
       (V := V) (C := C) (K := K) (L := L) Q
   obtain ⟨target, hExt, hfinite, hram⟩ := hTarget

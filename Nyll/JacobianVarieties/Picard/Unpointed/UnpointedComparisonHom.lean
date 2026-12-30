@@ -40,22 +40,11 @@ theorem pointedUnrigidifiedRepresentation_mul {T : Scheme.{u}}
       Unrigidified.zeroMul (op (Over.mk t))
         ((pointedUnrigidifiedRepresentation ε h).homEquiv (schemeHomOverToOverHom x))
         ((pointedUnrigidifiedRepresentation ε h).homEquiv (schemeHomOverToOverHom y)) := by
-  let _ : GrpObj (Over.mk D.toBase) := h.grpObj (P := algEquivZeroGroupCut c ε)
+  let := (h.relativeGroupLaw (P := algEquivZeroGroupCut c ε)).pointGroup t
   let _ : CommGroup ((relSubPicPresheaf c ε (algEquivZeroCut c ε)).obj (op (Over.mk t))) :=
     (algEquivZeroGroupCut c ε).commGroupObj (op (Over.mk t))
-  have hm := h.homEquiv_mul (P := algEquivZeroGroupCut c ε) (Over.mk t)
-    (schemeHomOverToOverHom x) (schemeHomOverToOverHom y)
-  have hm' :
-      h.representableBy.homEquiv
-          (schemeHomOverToOverHom
-            ((h.relativeGroupLaw (P := algEquivZeroGroupCut c ε)).mul t x y)) =
-        h.representableBy.homEquiv (schemeHomOverToOverHom x) *
-          h.representableBy.homEquiv (schemeHomOverToOverHom y) := by
-    change h.representableBy.homEquiv
-      (schemeHomOverToOverHom (overHomToSchemeHomOver
-        (schemeHomOverToOverHom x * schemeHomOverToOverHom y))) = _
-    rw [schemeHomOverToOverHom_overHomToSchemeHomOver]
-    exact hm
+  let := (algEquivZeroGroupCut c ε).commGroupObj (op (Over.mk t))
+  have hm' := (h.pointMulEquiv (P := algEquivZeroGroupCut c ε) t).map_mul x y
   exact (congrArg (Unrigidified.forgetZeroMulEquiv ε (op (Over.mk t))) hm').trans
     ((Unrigidified.forgetZeroMulEquiv ε (op (Over.mk t))).map_mul _ _)
 
@@ -64,9 +53,9 @@ variable [IsProper c] [SmoothOfRelativeDimension 1 c] [GeometricallyIrreducible 
 /-- Postcomposition with the actual pointed comparison on relative points. -/
 def pointedComparisonPoint {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of K))
     (x : SchemeHomOver t (toBase K c)) : SchemeHomOver t D.toBase :=
-  ⟨x.1 ≫ (pointedComparison c ε h).hom, by
+  ⟨x.val ≫ (pointedComparison c ε h).hom, by
     rw [Category.assoc, pointedComparison_over]
-    exact x.2⟩
+    exact x.property⟩
 
 theorem pointedComparisonPoint_classes {T : Scheme.{u}}
     (t : T ⟶ Spec (CommRingCat.of K)) (x : SchemeHomOver t (toBase K c)) :

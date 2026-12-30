@@ -8,7 +8,6 @@ module
 
 public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechTwist
 public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechTwistFiniteCohomology
-public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechTwistPositiveVanishing
 public import Mathlib.Data.Finsupp.Basic
 public import Mathlib.Data.Fintype.Defs
 public import Mathlib.LinearAlgebra.Finsupp.Defs
@@ -17,17 +16,9 @@ public import Mathlib.Tactic.SplitIfs
 /-!
 # Global sections of nonnegative projective twists
 
-The canonical map sends each homogeneous monomial with nonnegative
-exponents to the same Laurent monomial on every coordinate chart. The
-actual Čech cocycle equations force all chart coefficients to agree.
-If a Laurent monomial has a negative exponent, nonnegative total degree
-provides a coordinate outside its negative support, where its coefficient
-must vanish. Thus the canonical map is bijective, including in projective
-dimension zero.
-
-The resulting equivalence retains the explicit map to chart sections.
-It supplies the polynomial-numerator calculation needed to lift global
-sections through finite graded presentations.
+The Laurent comparison identifies the homogeneous monomial map with
+the diagonal cocycle of Stacks. On the projective point, its unique
+chart already computes the sections for nonnegative twists.
 -/
 
 @[expose] public section
@@ -38,10 +29,31 @@ namespace ProjSpaceCech.Twist
 
 universe u
 
-open AlgebraicCurves.Cohomology.Cech.Proofs
-open ProjSpaceCech_Twist_finite_cohomology.ProjSpaceCech.Twist
+open Stacks.ProjectiveSpace.Cohomology
 
 variable (R : Type u) [CommRing R] {n : ℕ} (d : ℤ)
+
+/-- The vertex corresponding to a single chart. -/
+def vtx (j : Fin (n + 1)) : Idx n 0 :=
+  ⟨fun _ => j, fun a b h => False.elim (h.ne (Fin.ext (by omega)))⟩
+
+/-- The degree-zero cochain obtained by restricting a common polynomial. -/
+def constSec : (Mon n d ∅ →₀ R) →ₗ[R] cochain R n d 0 :=
+  LinearMap.pi fun s => Finsupp.lmapDomain R R (Mon.incl n d (Finset.empty_subset (Idx.img n s)))
+
+theorem constSec_mem_ker (g : Mon n d ∅ →₀ R) :
+    constSec R d g ∈ LinearMap.ker (Twist.d R n d 0) := by
+  apply LinearMap.mem_ker.mpr
+  funext s
+  rw [d_apply, Fin.sum_univ_two]
+  have same (j : Fin 2) :
+      faceRes R n d s j (constSec R d g (Idx.face n s j)) =
+        Finsupp.mapDomain (Mon.incl n d (Finset.empty_subset (Idx.img n s))) g := by
+    rw [constSec, LinearMap.pi_apply, faceRes, ← LinearMap.comp_apply,
+      ← Finsupp.lmapDomain_comp]
+    rfl
+  simp only [same, Fin.val_zero, Fin.val_one, pow_zero, pow_one, one_smul, neg_one_smul,
+    add_neg_cancel, Pi.zero_apply]
 
 /-- The canonical homogeneous-monomial map to actual degree-zero Čech
 cohomology. -/
@@ -59,47 +71,52 @@ theorem constSectionMap_injective : Function.Injective (constSectionMap R (n := 
     Finsupp.mapDomain (Mon.incl n d (Finset.empty_subset _)) y at hchart
   exact Finsupp.mapDomain_injective (Mon.incl_injective n d _) hchart
 
-private theorem coeff_eq_zero_of_negSupp_ne_empty
-    (hd : 0 ≤ d) (f : cochain R n d 0)
-    (hf : f ∈ LinearMap.ker (Twist.d R n d 0)) (s : Idx n 0)
-    (a : MonExp n) (ha : ∑ j, a j = d) (hne : negSupp n a ≠ ∅) :
-    coeff R d f s a = 0 := by
-  have hproper : negSupp n a ≠ Finset.univ :=
-    negSupp_ne_univ_of_sum_nonneg a (by rw [ha]; exact hd)
-  have hnotall : ¬ ∀ j : Fin (n + 1), j ∈ negSupp n a :=
-    fun hall => hproper (Finset.eq_univ_iff_forall.mpr hall)
-  obtain ⟨k, hk⟩ := Classical.not_forall.mp hnotall
-  obtain ⟨j, hj⟩ := Finset.nonempty_iff_ne_empty.mpr hne
-  rw [eq_vtx s, ker_edge R d hf (s.val 0) k]
-  apply coeff_of_not R d f (vtx k) a
-  rw [img_vtx]
-  intro hsubset
-  exact hk ((Finset.mem_singleton.mp (hsubset hj)) ▸ hj)
+private theorem constSection_laurent (g : Mon n d ∅ →₀ R) :
+    laurentCycles R d n 0 (constSectionMap R d g) =
+      laurentDiagonalCocycle R n d (chartCoordinates R d ∅ ∅ Finset.coe_empty g) := by
+  apply Subtype.ext
+  apply (ordChartEquiv R n d 0).injective
+  funext s
+  apply Subtype.ext
+  change ((ordChartEquiv R n d 0 (laurentCoordinates R d n 0 (constSec R d g)) s :
+    twistChart R n d (Set.range s.val)) : MonExp n →₀ R) =
+      laurentDiagonalCochain R n d (chartCoordinates R d ∅ ∅ Finset.coe_empty g)
+        (Finset.univ.image s.val)
+  erw [read_chart, laurentDiagonalCochain_apply,
+    ite_eq_left (card_image_univ_of_strictMono s.property),
+    constSec, LinearMap.pi_apply, Finsupp.lmapDomain_apply, ← Finsupp.mapDomain_comp]
+  rfl
 
-/-- In a nonnegative twist, every actual global section has a homogeneous
-polynomial numerator. This also covers projective dimension zero. -/
 theorem constSectionMap_surjective (hd : 0 ≤ d) :
     Function.Surjective (constSectionMap R (n := n) d) := by
   intro f
-  refine ⟨Finsupp.comapDomain (Mon.incl n d (Finset.empty_subset _))
-    (f.val (vtx (0 : Fin (n + 1))))
-    (Set.injOn_of_injective (Mon.incl_injective n d _)), ?_⟩
-  apply Subtype.ext
-  apply ext_coeff R d
-  intro s a
-  change coeff R d (constSec R d _) s a = coeff R d f.val s a
-  rw [coeff_constSec]
-  split_ifs with ha
-  · erw [Finsupp.comapDomain_apply,
-      show Mon.incl n d (Finset.empty_subset _) ⟨a, ha.1, ha.2.le⟩ =
-        (⟨a, ha.1, ha.2.le.trans (Finset.empty_subset _)⟩ :
-          Mon n d (Idx.img n (vtx (0 : Fin (n + 1))))) from rfl,
-      ← coeff_eq R d f.val (vtx (0 : Fin (n + 1))),
-      eq_vtx s, ker_edge R d f.property]
-  · by_cases hdeg : ∑ j, a j = d
-    · exact (coeff_eq_zero_of_negSupp_ne_empty R d hd f.val f.property s a hdeg
-        (fun hzero => ha ⟨hdeg, hzero⟩)).symm
-    · rw [coeff, dite_eq_right (fun h => hdeg h.1)]
+  by_cases h : 0 < n
+  · obtain ⟨z, hz⟩ := (laurentCechCohomologyZeroEquiv (R := R) (d := d) h).surjective
+      (laurentCycles R d n 0 f)
+    obtain ⟨g, rfl⟩ :=
+      (chartCoordinates R d ∅ (∅ : Set (Fin (n + 1))) Finset.coe_empty).surjective z
+    refine ⟨g, (laurentCycles R d n 0).injective ?_⟩
+    rw [constSection_laurent]
+    exact hz
+  · have := Nat.eq_zero_of_not_pos h
+    subst n
+    let s := vtx (0 : Fin (0 + 1))
+    have surj : Function.Surjective (Mon.incl 0 d (Finset.empty_subset (Idx.img 0 s))) := by
+      intro a
+      refine ⟨⟨a.val, a.property.1, ?_⟩, Subtype.ext rfl⟩
+      intro j _
+      have deg : a.val 0 = d := by
+        have h := a.property.1
+        change ∑ i : Fin 1, a.val i = d at h
+        simpa only [Fin.sum_univ_one] using h
+      rw [Fin.fin_one_eq_zero j, deg]
+      exact hd
+    obtain ⟨g, hg⟩ := Finsupp.mapDomain_surjective surj (f.val s)
+    refine ⟨g, Subtype.ext ?_⟩
+    funext t
+    have same : t = s := Subtype.ext (funext fun _ => Fin.ext (by omega))
+    subst t
+    exact hg
 
 /-- Explicit homogeneous monomial coordinates on the global sections
 of a nonnegative projective twist. -/

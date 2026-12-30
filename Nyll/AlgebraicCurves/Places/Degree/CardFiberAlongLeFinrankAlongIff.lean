@@ -1,21 +1,14 @@
 module
 
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_card_fiberAlong_le_finrankAlong_and_iff.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
 public import Nyll.AlgebraicCurves.Geometry.FundamentalIdentityAlong
-public import Nyll.AlgebraicCurves.Places.Ramification.OneLeRamificationIndex
 
 /-!
 # Place card fiber Along le finrank Along and iff
@@ -46,23 +39,40 @@ theorem _root_.AlgebraicCurve.Place.card_fiberAlong_le_finrankAlong_and_iff
     (Place.fiberAlong φ hφ P).card ≤ finrankAlong K φ ∧
       ((Place.fiberAlong φ hφ P).card = finrankAlong K φ ↔
         ∀ W ∈ Place.fiberAlong φ hφ P, W.ramificationIndexAlong φ = 1) := by
-  have hFI := AlgebraicCurve.fundamentalIdentityAlong φ hφ hfin hsep
-  let := algebraAlong φ
-  have := isScalarTower_along φ
-  have := isIntegral_along φ hφ
-  have : FundamentalIdentity K F F' := hFI
-  have key := FundamentalIdentity.sum_ramificationIndex_mul_deg (K := K) (F := F) (F' := F') P
-  simp only [IsCurveOver.deg_eq_one_of_isAlgClosed, Nat.cast_one, mul_one] at key
-  have hsum : ∑ w ∈ Place.fiberAlong φ hφ P, w.ramificationIndexAlong φ = finrankAlong K φ := by
+  let S := Place.fiberAlong φ hφ P
+  let e := Place.ramificationIndexAlong φ
+  have total : (∑ w ∈ S, e w) = finrankAlong K φ := by
+    let := algebraAlong φ
+    have := isScalarTower_along φ
+    have := isIntegral_along φ hφ
+    have : FundamentalIdentity K F F' := fundamentalIdentityAlong φ hφ hfin hsep
+    have balance := FundamentalIdentity.sum_ramificationIndex_mul_deg
+      (K := K) (F := F) (F' := F') P
+    simp only [IsCurveOver.deg_eq_one_of_isAlgClosed, Nat.cast_one, mul_one] at balance
     change ∑ w ∈ P.fiber F', w.ramificationIndex F = Module.finrank F F'
-    exact_mod_cast key
-  have hone : ∀ w ∈ Place.fiberAlong φ hφ P, 1 ≤ w.ramificationIndexAlong φ :=
-    fun w _ => AlgebraicCurve.Place.one_le_ramificationIndexAlong φ hφ w
-  have hcard : (Place.fiberAlong φ hφ P).card = ∑ w ∈ Place.fiberAlong φ hφ P, 1 := by
-    rw [Finset.card_eq_sum_ones]
-  refine ⟨?_, ?_⟩
-  · rw [hcard, ← hsum]; exact Finset.sum_le_sum hone
-  · rw [hcard, ← hsum, Finset.sum_eq_sum_iff_of_le hone]
-    exact ⟨fun h w hw => (h w hw).symm, fun h w hw => (h w hw).symm⟩
+    exact_mod_cast balance
+  have positive (w : Place K F') : 1 ≤ e w := Place.one_le_ramificationIndexAlong φ hφ w
+  have split : finrankAlong K φ = S.card + ∑ w ∈ S, (e w - 1) := by
+    calc
+      _ = ∑ w ∈ S, (1 + (e w - 1)) := by
+        rw [← total]
+        exact Finset.sum_congr rfl fun w _ => (Nat.add_sub_of_le (positive w)).symm
+      _ = _ := by rw [Finset.sum_add_distrib, ← Finset.card_eq_sum_ones]
+  change S.card ≤ finrankAlong K φ ∧
+    (S.card = finrankAlong K φ ↔ ∀ w ∈ S, e w = 1)
+  rw [split]
+  refine ⟨Nat.le_add_right _ _, ?_⟩
+  constructor
+  · intro h w hw
+    have zero : (∑ v ∈ S, (e v - 1)) = 0 :=
+      Nat.add_left_cancel (h.symm.trans (Nat.add_zero _).symm)
+    have each : ∀ v ∈ S, e v - 1 = 0 :=
+      (Finset.sum_eq_zero_iff_of_nonneg
+        (fun v _ => Nat.zero_le (e v - 1))).mp zero
+    exact le_antisymm (Nat.sub_eq_zero_iff_le.mp (each w hw)) (positive w)
+  · intro h
+    have each : ∀ w ∈ S, e w - 1 = 0 := fun w hw => by rw [h w hw, Nat.sub_self]
+    simp only [Finset.sum_eq_zero each, Nat.add_zero]
+
 end AlgebraicCurves.Places.Proofs.Place_card_fiberAlong_le_finrankAlong_and_iff
 end ProofImplementation

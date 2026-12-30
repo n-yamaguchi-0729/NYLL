@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.AlgebraicGeometry.CoherentFinite.Basic
+
 public import Nyll.EtaleFundamentalGroups.Purity.Local.BoundaryFiniteDirectImage
 public import Nyll.SchemeTheory.Modules.FiniteType.FiniteFreePushforward
 public import Nyll.SchemeTheory.Modules.Functoriality.DirectImageAlgebra
@@ -13,6 +15,7 @@ public import Nyll.SchemeTheory.Modules.Functoriality.FiniteRelativeSpec
 public import Nyll.SchemeTheory.Modules.FiniteType.FiniteTypeAffineSections
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Nyll.SchemeTheory.Modules.FiniteType.FiniteTypeLocality
+import StacksFrontier.AlgebraicGeometry.Scheme.FunctorialityQuasiCoherent.Basic.Pushforward
 
 /-!
 # The actual reflexive finite extension algebra on an affine base
@@ -61,12 +64,12 @@ theorem isQuasicoherent_underlyingModule :
     isCompact_iff_compactSpace.mp (NoetherianSpace.isCompact _)
   have : QuasiCompact U.ι := inferInstance
   have hP : ((pushforward U.ι).obj N).IsQuasicoherent :=
-    isQuasicoherent_pushforward_of_quasiCompact_openImmersion U.ι N
+    AlgebraicGeometry.pushforward_isQuasicoherent U.ι N
   exact (SheafOfModules.isQuasicoherent (Spec R).ringCatSheaf).prop_of_iso
     (underlyingModuleIso R U π).symm hP
 
 variable (hdepth : ∀ p : Spec R, p ∉ U →
-  (2 : ℕ∞) ≤ Module.depth ((Spec R).presheaf.stalk p) ((Spec R).presheaf.stalk p))
+  (2 : ℕ∞) ≤ Module.localDepth ((Spec R).presheaf.stalk p) ((Spec R).presheaf.stalk p))
 
 include hdepth
 
@@ -76,7 +79,7 @@ theorem isFiniteType_underlyingModule :
       (Scheme.DirectImageAlgebra.structureMap (π ≫ U.ι))).IsFiniteType := by
   have hP := isFiniteType_pushforward_of_boundary_two_le_depth R U hdepth
     ((pushforward π).obj (𝟙_ V.Modules)) (finiteFreeLocus_pushforward_unit_eq_top π)
-  exact SheafOfModules.IsFiniteType.of_iso
+  exact SheafOfModules.IsFiniteType.of_sheaf_iso
     (C := (Spec R).Opens) (R := (Spec R).ringCatSheaf)
     (underlyingModuleIso R U π).symm hP
 
@@ -107,8 +110,8 @@ theorem isFinite_relativeSpec_toBase :
     isFiniteType_underlyingModule R U π hdepth
   apply Scheme.RelativeSpec.isFinite_toBase
   intro W
-  exact moduleFinite_sections_of_isFiniteType
+  exact Stacks.AlgebraicGeometry.CoherentFinite.finite_sections
     (Scheme.RelativeSpec.underlyingModule
-      (Scheme.DirectImageAlgebra.structureMap (π ≫ U.ι))) W.1 W.2
+      (Scheme.DirectImageAlgebra.structureMap (π ≫ U.ι))) W.property
 
 end EtaleFundamentalGroups.AffineReflexiveExtension

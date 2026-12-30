@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -41,7 +41,7 @@ theorem cupForm_eq_zero_of_equivRestriction
       Module.Dual (ZMod p) (ContinuousH1ZMod (p := p) (G := G₁)))
     (hb : ∀ x y, b x y =
       tr (continuousH1CupProductLifted (p := p) (G := G₁) x y)) :
-    let f : G₂ →ₜ* G₁ := A
+    let f : G₂ →ₜ* G₁ := A.toContinuousMonoidHom
     ∀ (x y : ContinuousH1ZMod (p := p) (G := G₁)),
       continuousH1CupProductLifted (p := p) (G := G₂)
         (continuousH1ZModRestriction (p := p) f x)

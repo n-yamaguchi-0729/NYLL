@@ -57,9 +57,9 @@ the actual endomorphism monoids. -/
 def completionAutEquiv :
     (L ≃ₐ[K] L) ≃*
       @AlgEquiv base.valuation.Completion target.valuation.Completion
-        target.valuation.Completion _ _ _
-        (DVF.completionAlgebra base.toDVF target)
-        (DVF.completionAlgebra base.toDVF target) :=
+        target.valuation.Completion _ _ _ _
+        (DVF.completionAlgebra base.toDVF target).toSMul
+        (DVF.completionAlgebra base.toDVF target).toSMul :=
   (AlgEquiv.algHomUnitsEquiv K L).symm.trans
     ((Units.mapEquiv (completionEndEquiv base target)).trans
       (AlgEquiv.algHomUnitsEquiv base.valuation.Completion target.valuation.Completion))

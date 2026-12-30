@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -47,22 +47,11 @@ theorem reduceZModCharacter_eq_zero_iff_nsmul_zero
     (m k : ℕ) (hm : 0 < m) (hk : 0 < k)
     (z : ContinuousH1ZMod (p := m * k) (G := G)) :
     reduceZModCharacter (dvd_mul_right m k) z = 0 ↔ k • z = 0 := by
-  constructor
-  · intro h
-    apply ContinuousAddMonoidHom.ext
-    intro g
-    have hg : ZMod.castHom (dvd_mul_right m k) (ZMod m) (z g) = 0 :=
-      congrArg (fun c : ContinuousH1ZMod (p := m) (G := G) => c g) h
-    change (k • z) g = 0
-    rw [ContinuousAddMonoidHom.nsmul_apply]
-    exact (zmod_reduction_eq_zero_iff_nsmul_zero m k hm hk (z g)).mp hg
-  · intro h
-    apply ContinuousAddMonoidHom.ext
-    intro g
-    have hg := congrArg (fun c : ContinuousH1ZMod (p := m * k) (G := G) => c g) h
-    change (k • z) g = 0 at hg
-    rw [ContinuousAddMonoidHom.nsmul_apply] at hg
-    exact (zmod_reduction_eq_zero_iff_nsmul_zero m k hm hk (z g)).mpr hg
+  rw [DFunLike.ext_iff, DFunLike.ext_iff]
+  change (∀ g, ZMod.castHom (dvd_mul_right m k) (ZMod m) (z g) = 0) ↔
+    ∀ g, (k • z) g = 0
+  simp only [smul_apply]
+  exact forall_congr' fun g => zmod_reduction_eq_zero_iff_nsmul_zero m k hm hk (z g)
 
 /-- Given free coordinates on these actual characters, the reduction kernel
 is exactly the m-fold multiples in that same H1 module. -/

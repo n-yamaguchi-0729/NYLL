@@ -117,12 +117,12 @@ abbrev completedChosenFactorResidueLift_of_mem_or_eq_one
       (residueFieldMap_bijective_iteratedRadical_of_mem_or_eq_one
         n aHat hn hstageHat)
   letI : Module.Finite k kB :=
-    Module.Finite.of_surjective eResidue.toLinearMap eResidue.surjective
+    Module.Finite.equiv eResidue.toLinearEquiv
   letI : Module.Finite k l := Module.Finite.trans kB l
   letI : Algebra.IsSeparable k kB :=
     AlgEquiv.Algebra.isSeparable eResidue
   letI : Algebra.IsSeparable k l := Algebra.IsSeparable.trans k kB l
-  exact FiniteEtaleResidueLift Ahat l
+  exact Stacks.ArtinianGaloisLift.Lift Ahat l
 
 /-- A uniquely chosen finite-etale local factor over a completed conditional
 iterated radical supplies, in one call,
@@ -221,7 +221,7 @@ theorem
       (residueFieldMap_bijective_iteratedRadical_of_mem_or_eq_one
         n aHat hn hstageHat)
   let : Module.Finite k kB :=
-    Module.Finite.of_surjective eResidue.toLinearMap eResidue.surjective
+    Module.Finite.equiv eResidue.toLinearEquiv
   let : Module.Finite k l := Module.Finite.trans kB l
   let : Algebra.IsSeparable k kB :=
     AlgEquiv.Algebra.isSeparable eResidue
@@ -238,7 +238,7 @@ theorem
   have hTensor : Nonempty
       ((Bhat ⊗[Ahat] C) ≃ₐ[Bhat] D) := by
     change Nonempty
-      ((Bhat ⊗[Ahat] FiniteEtaleResidueLift Ahat l) ≃ₐ[Bhat] D)
+      ((Bhat ⊗[Ahat] Stacks.ArtinianGaloisLift.Lift Ahat l) ≃ₐ[Bhat] D)
     simpa only [Ahat, aHat, Bhat, l] using
       exists_baseChange_chosenFactorAlgEquiv_iteratedRadicalCompletion_of_mem_or_eq_one
         n a hn hstage (D := D) q hunique

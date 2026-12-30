@@ -1,199 +1,90 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_CartierB_linearIndependent_of_cartier_fixed.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
+public import Mathlib.FieldTheory.Finite.GaloisField
 public import Mathlib.FieldTheory.Perfect
-public import Mathlib.LinearAlgebra.LinearIndependent.Basic
-public import Mathlib.Algebra.Polynomial.Roots
+public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
+public import Nyll.SchemeTheory.FunctionFields.IsSeparableAlgHomApplyEqPow
 
-/-!
-# Cartier B linear Independent of cartier fixed
+/-! # Linear independence of Cartier-fixed forms
+
+Choose a basis from a spanning family of fixed forms. Applying Cartier to a
+coordinate expansion and using uniqueness fixes every coordinate under
+Frobenius. The same expansion therefore works over the prime field.
 -/
 
 @[expose] public section
 
-section ProofImplementation
+namespace AlgebraicCurve.CartierB
 
-namespace AlgebraicCurves.Differentials.Cartier.Proofs.CartierB_linearIndependent_of_cartier_fixed
-
-noncomputable section
-
-private theorem exists_natCast_eq_of_pow_char_eq {K : Type*} [Field K] (p : ℕ)
-    [Fact p.Prime] [CharP K p] {x : K} (hx : x ^ p = x) : ∃ m : ℕ, (m : K) = x := by
-  have : ExpChar K p := .prime Fact.out
+theorem linearIndependent_of_cartier_fixed_zmod {K F : Type*} [Field K] [Field F]
+    [Algebra K F] (p : ℕ) [Fact p.Prime] [CharP K p] [PerfectField K]
+    [Module (ZMod p) Ω[F⁄K]] (C : Ω[F⁄K] →+ Ω[F⁄K])
+    (semi : ∀ (f : F) (η : Ω[F⁄K]), C (f ^ p • η) = f • C η)
+    {ι : Type*} [Finite ι] {w : ι → Ω[F⁄K]} (fixed : ∀ i, C (w i) = w i)
+    (ind : LinearIndependent (ZMod p) w) : LinearIndependent K w := by
   classical
-  by_contra hcon
-  push Not at hcon
-  have hcast : ∀ m : ℕ, (m : K) ^ p = (m : K) := by
-    intro m
-    induction m with
-    | zero => rw [Nat.cast_zero, zero_pow ((Fact.out : p.Prime).pos.ne')]
-    | succ k ih => rw [Nat.cast_succ, add_pow_char, ih, one_pow]
-  have hlt : (Polynomial.X : Polynomial K).natDegree
-      < (Polynomial.X ^ p : Polynomial K).natDegree := by
-    rw [Polynomial.natDegree_X, Polynomial.natDegree_X_pow]
-    exact (Fact.out : p.Prime).one_lt
-  have hdeg : (Polynomial.X ^ p - Polynomial.X : Polynomial K).natDegree = p := by
-    rw [Polynomial.natDegree_sub_eq_left_of_natDegree_lt hlt, Polynomial.natDegree_X_pow]
-  have hq0 : (Polynomial.X ^ p - Polynomial.X : Polynomial K) ≠ 0 := by
-    intro h0
-    rw [h0, Polynomial.natDegree_zero] at hdeg
-    exact (Fact.out : p.Prime).pos.ne' hdeg.symm
-  have hroot : ∀ y : K, y ^ p = y →
-      y ∈ (Polynomial.X ^ p - Polynomial.X : Polynomial K).roots := by
-    intro y hy
-    rw [Polynomial.mem_roots']
-    exact ⟨hq0, by simp [Polynomial.IsRoot, hy]⟩
-  have hxS : x ∉ (Finset.range p).image (Nat.cast : ℕ → K) := by
-    simp only [Finset.mem_image, Finset.mem_range]
-    rintro ⟨m, -, hm⟩
-    exact hcon m hm
-  have himg : ((Finset.range p).image (Nat.cast : ℕ → K)).card = p := by
-    rw [Finset.card_image_of_injOn
-      (by rw [Finset.coe_range]; exact CharP.natCast_injOn_Iio K p), Finset.card_range]
-  have hcard : (insert x ((Finset.range p).image (Nat.cast : ℕ → K))).card = p + 1 := by
-    rw [Finset.card_insert_of_notMem hxS, himg]
-  have hsub : insert x ((Finset.range p).image (Nat.cast : ℕ → K))
-      ⊆ (Polynomial.X ^ p - Polynomial.X : Polynomial K).roots.toFinset := by
-    intro y hy
-    rw [Multiset.mem_toFinset]
-    rcases Finset.mem_insert.mp hy with rfl | hy
-    · exact hroot y hx
-    · obtain ⟨m, -, rfl⟩ := Finset.mem_image.mp hy
-      exact hroot _ (hcast m)
-  have hle : (insert x ((Finset.range p).image (Nat.cast : ℕ → K))).card ≤ p :=
-    ((Finset.card_le_card hsub).trans (Multiset.toFinset_card_le _)).trans
-      ((Polynomial.card_roots' _).trans_eq hdeg)
-  rw [hcard] at hle
-  exact absurd hle (by omega)
+  let : Algebra (ZMod p) K := ZMod.algebra K p
+  have : ExpChar K p := .prime Fact.out
+  have : PerfectRing K p := inferInstance
+  rw [linearIndependent_iff_notMem_span] at ind ⊢
+  intro i mem
+  let S := w '' (Set.univ \ {i})
+  obtain ⟨B, sub, spans, independent⟩ := exists_linearIndependent K S
+  have finite : B.Finite :=
+    ((Set.toFinite (Set.univ \ {i} : Set ι)).image w).subset sub
+  let : Fintype B := finite.fintype
+  have span : w i ∈ Submodule.span K (Set.range ((↑) : B → Ω[F⁄K])) := by
+    rw [Subtype.range_coe, spans]
+    exact mem
+  obtain ⟨a, expand⟩ := (Submodule.mem_span_range_iff_exists_fun K).mp span
+  let b (j : B) := (frobeniusEquiv K p).symm (a j)
+  have pow (j : B) : b j ^ p = a j := (frobeniusEquiv K p).apply_symm_apply (a j)
+  have act (j : B) : C (a j • j.val) = b j • j.val := by
+    have hj : C j.val = j.val := by
+      obtain ⟨m, _, eq⟩ := sub j.property
+      rw [← eq, fixed]
+    rw [← pow j, ← algebraMap_smul F (b j ^ p), map_pow, semi, hj, algebraMap_smul]
+  have other : ∑ j : B, b j • j.val = w i := by
+    rw [← fixed i, ← expand, map_sum]
+    exact Finset.sum_congr rfl (fun j _ => (act j).symm)
+  have eq (j : B) : a j = b j := by
+    apply sub_eq_zero.mp
+    refine Fintype.linearIndependent_iff.mp independent (fun k => a k - b k) ?_ j
+    simp only [sub_smul, Finset.sum_sub_distrib, expand, other, sub_self]
+  apply ind i
+  rw [← expand]
+  refine Submodule.sum_mem _ fun j _ => ?_
+  have root : a j ^ Fintype.card (ZMod p) = a j := by
+    rw [ZMod.card, eq j, pow, eq j]
+  obtain ⟨z, hz⟩ := Polynomial.exists_scalar_of_fixed_power (K := ZMod p)
+    Fintype.one_lt_card (FiniteField.isSplittingField_sub (ZMod p) (ZMod p)).splits (a j) root
+  have nat : (z.val : K) = a j := by
+    rw [← map_natCast (algebraMap (ZMod p) K), ZMod.natCast_zmod_val, hz]
+  rw [← nat, Nat.cast_smul_eq_nsmul, ← Nat.cast_smul_eq_nsmul (ZMod p)]
+  exact Submodule.smul_mem _ _ (Submodule.subset_span (sub j.property))
 
-theorem _root_.AlgebraicCurve.CartierB.linearIndependent_of_cartier_fixed {K F : Type*} [Field K]
+theorem linearIndependent_of_cartier_fixed {K F : Type*} [Field K]
     [Field F] [Algebra K F] [AlgebraicCurve.IsCurveOver K F] (p : ℕ) [Fact p.Prime]
     [CharP K p] [PerfectField K] (C : Ω[F⁄K] →+ Ω[F⁄K])
     (hsemi : ∀ (f : F) (η : Ω[F⁄K]), C (f ^ p • η) = f • C η)
     {n : ℕ} {w : Fin n → Ω[F⁄K]} (hfix : ∀ i, C (w i) = w i)
     (hFp : ∀ c : Fin n → ℕ, ∑ i, c i • w i = 0 → ∀ i, p ∣ c i) :
     LinearIndependent K w := by
-  classical
-  have : ExpChar K p := .prime Fact.out
-  have : PerfectRing K p := inferInstance
-  have hsurj : ∀ y : K, ∃ x : K, x ^ p = y := by
-    intro y
-    obtain ⟨x, hx⟩ := (PerfectRing.bijective_frobenius (R := K) (p := p)).2 y
-    exact ⟨x, hx⟩
-  have hinj : ∀ x y : K, x ^ p = y ^ p → x = y := by
-    intro x y hxy
-    exact (PerfectRing.bijective_frobenius (R := K) (p := p)).1 hxy
-  rw [linearIndependent_iff']
-  intro s
-  induction s using Finset.strongInductionOn with
-  | _ s IH =>
-    intro g hsum
-    by_cases hall : ∀ i ∈ s, g i ≠ 0
-    · rcases Finset.eq_empty_or_nonempty s with rfl | ⟨i₀, hi₀⟩
-      · intro i hi
-        exact absurd hi (Finset.notMem_empty i)
-      · exfalso
-        set h : Fin n → K := fun i => (g i₀)⁻¹ * g i with hh
-        have hsum' : ∑ i ∈ s, h i • w i = 0 := by
-          have e : ∀ i ∈ s, h i • w i = (g i₀)⁻¹ • (g i • w i) := by
-            intro i _
-            simp only [hh]
-            exact mul_smul _ _ _
-          rw [Finset.sum_congr rfl e, ← Finset.smul_sum, hsum, smul_zero]
-        have hone : h i₀ = 1 := by
-          simp only [hh]
-          exact inv_mul_cancel₀ (hall i₀ hi₀)
-        choose b hb using fun i => hsurj (h i)
-        have hb₀ : b i₀ = 1 := by
-          apply hinj
-          rw [hb i₀, one_pow, hone]
-        have hCterm : ∀ i ∈ s, C (h i • w i) = b i • w i := by
-          intro i _
-          have e1 : h i • w i = algebraMap K F (b i ^ p) • w i := by
-            rw [algebraMap_smul, hb i]
-          rw [e1, map_pow, hsemi, hfix, algebraMap_smul]
-        have hrel2 : ∑ i ∈ s, b i • w i = 0 := by
-          have e : ∑ i ∈ s, b i • w i = C (∑ i ∈ s, h i • w i) := by
-            rw [map_sum]
-            exact (Finset.sum_congr rfl hCterm).symm
-          rw [e, hsum', map_zero]
-        have hdiff : ∑ i ∈ s, (h i - b i) • w i = 0 := by
-          have e : ∀ i ∈ s, (h i - b i) • w i = h i • w i - b i • w i := by
-            intro i _
-            exact sub_smul _ _ _
-          rw [Finset.sum_congr rfl e, Finset.sum_sub_distrib, hsum', hrel2, sub_zero]
-        have hi₀' : i₀ ∉ s.filter (fun i => h i - b i ≠ 0) := by
-          intro hmem
-          exact (Finset.mem_filter.mp hmem).2 (by rw [hone, hb₀, sub_self])
-        have hss : s.filter (fun i => h i - b i ≠ 0) ⊂ s :=
-          (Finset.ssubset_iff_of_subset (Finset.filter_subset _ _)).mpr ⟨i₀, hi₀, hi₀'⟩
-        have hsum'' : ∑ i ∈ s.filter (fun i => h i - b i ≠ 0), (h i - b i) • w i = 0 := by
-          calc ∑ i ∈ s.filter (fun i => h i - b i ≠ 0), (h i - b i) • w i
-              = ∑ i ∈ s, (h i - b i) • w i := by
-                apply Finset.sum_subset (Finset.filter_subset _ _)
-                intro i hi hni
-                have h0 : ¬h i - b i ≠ 0 := fun hne => hni (Finset.mem_filter.mpr ⟨hi, hne⟩)
-                rw [not_not.mp h0, zero_smul]
-            _ = 0 := hdiff
-        have hzero := IH _ hss (fun i => h i - b i) hsum''
-        have hhb : ∀ i ∈ s, h i = b i := by
-          intro i hi
-          by_contra hne
-          have hmem : i ∈ s.filter (fun i => h i - b i ≠ 0) :=
-            Finset.mem_filter.mpr ⟨hi, fun h0 => hne (sub_eq_zero.mp h0)⟩
-          exact (Finset.mem_filter.mp hmem).2 (hzero i hmem)
-        have hfpx : ∀ i ∈ s, h i ^ p = h i := by
-          intro i hi
-          calc h i ^ p = b i ^ p := by rw [hhb i hi]
-            _ = h i := hb i
-        have hm : ∀ i ∈ s, ∃ mm : ℕ, (mm : K) = h i := by
-          intro i hi
-          exact exists_natCast_eq_of_pow_char_eq p (hfpx i hi)
-        choose! m hmk using hm
-        have hrel3 : ∑ i, (if i ∈ s then m i else 0) • w i = 0 := by
-          have e1 : ∑ i ∈ s, (if i ∈ s then m i else 0) • w i
-              = ∑ i, (if i ∈ s then m i else 0) • w i := by
-            apply Finset.sum_subset (Finset.subset_univ s)
-            intro i _ hni
-            rw [ite_eq_right hni, zero_smul]
-          have e2 : ∑ i ∈ s, (if i ∈ s then m i else 0) • w i = ∑ i ∈ s, h i • w i := by
-            refine Finset.sum_congr rfl fun i hi => ?_
-            rw [ite_eq_left hi, ← hmk i hi, Nat.cast_smul_eq_nsmul K]
-          rw [← e1, e2, hsum']
-        have hdvd := hFp _ hrel3 i₀
-        rw [ite_eq_left hi₀] at hdvd
-        have hcontra : ((m i₀ : ℕ) : K) = 0 := (CharP.cast_eq_zero_iff K p _).mpr hdvd
-        rw [hmk i₀ hi₀, hone] at hcontra
-        exact one_ne_zero hcontra
-    · push Not at hall
-      obtain ⟨j, hj, hgj⟩ := hall
-      have hss : s.filter (fun i => g i ≠ 0) ⊂ s :=
-        (Finset.ssubset_iff_of_subset (Finset.filter_subset _ _)).mpr
-          ⟨j, hj, fun hmem => (Finset.mem_filter.mp hmem).2 hgj⟩
-      have hsum' : ∑ i ∈ s.filter (fun i => g i ≠ 0), g i • w i = 0 := by
-        calc ∑ i ∈ s.filter (fun i => g i ≠ 0), g i • w i = ∑ i ∈ s, g i • w i := by
-              apply Finset.sum_subset (Finset.filter_subset _ _)
-              intro i hi hni
-              have h0 : ¬g i ≠ 0 := fun hne => hni (Finset.mem_filter.mpr ⟨hi, hne⟩)
-              rw [not_not.mp h0, zero_smul]
-          _ = 0 := hsum
-      intro i hi
-      by_cases hgi : g i = 0
-      · exact hgi
-      · exact IH _ hss g hsum' i (Finset.mem_filter.mpr ⟨hi, hgi⟩)
+  let : Module (ZMod p) Ω[F⁄K] := Module.compHom _ (ZMod.castHom (dvd_refl p) K)
+  refine linearIndependent_of_cartier_fixed_zmod p C hsemi hfix ?_
+  rw [Fintype.linearIndependent_iff]
+  intro c relation i
+  have hc : ∑ j, (c j).val • w j = 0 := by
+    simpa only [← Nat.cast_smul_eq_nsmul (ZMod p), ZMod.natCast_zmod_val] using relation
+  exact (ZMod.natCast_zmod_val (c i)).symm.trans
+    ((ZMod.natCast_eq_zero_iff _ _).mpr (hFp _ hc i))
 
-end
-end AlgebraicCurves.Differentials.Cartier.Proofs.CartierB_linearIndependent_of_cartier_fixed
-end ProofImplementation
+end AlgebraicCurve.CartierB

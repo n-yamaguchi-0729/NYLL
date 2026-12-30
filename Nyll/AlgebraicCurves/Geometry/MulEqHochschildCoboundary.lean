@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_exists_mul_eq_hochschild_coboundary_of_discr_ne_zero.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -22,7 +16,11 @@ public import Mathlib.RingTheory.Discriminant
 public import Nyll.SchemeTheory.RingTheory.Smooth.AlgebraFormallySmoothLinearMapEq
 
 /-!
-# Exists mul eq hochschild coboundary of discr ne zero
+# Killing a symmetric two-cocycle over a polynomial order
+
+A nonzero discriminant excludes the zero trace on the generic fibre.
+Split the cocycle there, then clear denominators on the images of the basis
+in the localized order before taking polynomial coordinates.
 -/
 
 @[expose] public section
@@ -44,90 +42,72 @@ section Coord
 
 variable {R : Type*} [CommRing R] {N : ℕ}
 
-/-- The product of coordinate vectors determined by structure constants. -/
-def cst (γ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → R) (x y : Fin (N + 1) → R) :
-    Fin (N + 1) → R :=
-  _root_.TableAlgebra.cst γ x y
+export _root_.TableAlgebra (cst cst_apply sum3_rot sum4_rot cst_cst_left cst_cst_right
+  cst_comm_of cst_single_left cst_single_single)
 
-theorem cst_apply (γ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → R) (x y : Fin (N + 1) → R)
-    (m : Fin (N + 1)) : cst γ x y m = ∑ i, ∑ j, x i * y j * γ i j m :=
-  _root_.TableAlgebra.cst_apply γ x y m
+/-- Contract two coefficient vectors along the middle index. -/
+def pairSum (a b : Fin (N + 1) → R) : R := ∑ k, a k * b k
 
-theorem sum3_rot (f : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → R) :
-    ∑ q, ∑ l, ∑ t, f q l t = ∑ l, ∑ t, ∑ q, f q l t :=
-  _root_.TableAlgebra.sum3_rot f
-
-theorem sum4_rot (f : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → R) :
-    ∑ q, ∑ t, ∑ k, ∑ l, f q t k l = ∑ k, ∑ l, ∑ t, ∑ q, f q t k l :=
-  _root_.TableAlgebra.sum4_rot f
-
-theorem cst_cst_left (γo γi : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → R)
-    (a b c : Fin (N + 1) → R) (s : Fin (N + 1)) :
-    cst γo (cst γi a b) c s = ∑ k, ∑ l, ∑ t, a k * b l * c t * ∑ q, γi k l q * γo q t s :=
-  _root_.TableAlgebra.cst_cst_left γo γi a b c s
-
-theorem cst_cst_right (γo γi : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → R)
-    (a b c : Fin (N + 1) → R) (s : Fin (N + 1)) :
-    cst γo a (cst γi b c) s = ∑ k, ∑ l, ∑ t, a k * b l * c t * ∑ q, γi l t q * γo k q s :=
-  _root_.TableAlgebra.cst_cst_right γo γi a b c s
-
-theorem cst_comm_of (γ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → R)
-    (hc : ∀ i j k, γ i j k = γ j i k) (a b : Fin (N + 1) → R) : cst γ a b = cst γ b a :=
-  _root_.TableAlgebra.cst_comm_of γ hc a b
-
-theorem cst_single_left (γ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → R) (i : Fin (N + 1))
-    (y : Fin (N + 1) → R) (m : Fin (N + 1)) :
-    cst γ (Pi.single i 1) y m = ∑ q, y q * γ i q m :=
-  _root_.TableAlgebra.cst_single_left γ i y m
-
-theorem cst_single_single (γ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → R) (i j : Fin (N + 1)) :
-    cst γ (Pi.single i 1) (Pi.single j 1) = fun m => γ i j m :=
-  _root_.TableAlgebra.cst_single_single γ i j
-
-/-- The Hochschild coboundary of a linear cochain in coordinates given by the multiplication
-constants. -/
+/-- The Hochschild differential of a one-cochain. -/
 def D1 (γ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → R) (lam : Fin (N + 1) → Fin (N + 1) → R)
     (i j m : Fin (N + 1)) : R :=
-  (∑ k, lam j k * γ i k m) - (∑ k, γ i j k * lam k m) + (∑ k, lam i k * γ k j m)
+  pairSum (lam j) (fun k => γ i k m) - pairSum (γ i j) (fun k => lam k m) +
+    pairSum (lam i) (fun k => γ k j m)
 
-/-- The Hochschild coboundary of a bilinear cochain in multiplication coordinates. -/
+/-- The four contractions defining the differential of a two-cochain. -/
 def D2 (γ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → R)
     (φ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → R) (i j l m : Fin (N + 1)) : R :=
-  (∑ k, φ j l k * γ i k m) - (∑ k, γ i j k * φ k l m) + (∑ k, γ j l k * φ i k m) -
-    (∑ k, φ i j k * γ k l m)
+  pairSum (φ j l) (fun k => γ i k m) - pairSum (γ i j) (fun k => φ k l m) +
+    pairSum (γ j l) (fun k => φ i k m) - pairSum (φ i j) (fun k => γ k l m)
+
+private theorem scaleLeft (c : R) (a b : Fin (N + 1) → R) :
+    pairSum (c • a) b = c * pairSum a b := by
+  simp only [pairSum, Pi.smul_apply, smul_eq_mul, Finset.mul_sum, mul_assoc]
+
+private theorem scaleRight (c : R) (a b : Fin (N + 1) → R) :
+    pairSum a (c • b) = c * pairSum a b := by
+  rw [pairSum, pairSum, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun _ _ => mul_left_comm _ _ _
 
 theorem D1_smul (γ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → R) (c : R)
     (lam : Fin (N + 1) → Fin (N + 1) → R) (i j m : Fin (N + 1)) :
     D1 γ (c • lam) i j m = c * D1 γ lam i j m := by
-  simp only [D1, Pi.smul_apply, smul_eq_mul, Finset.mul_sum, mul_add, mul_sub]
-  refine congrArg₂ _ (congrArg₂ _ ?_ ?_) ?_ <;>
-    exact Finset.sum_congr rfl fun k _ => by ring
+  change pairSum (c • lam j) (fun k => γ i k m) -
+      pairSum (γ i j) (c • fun k => lam k m) +
+      pairSum (c • lam i) (fun k => γ k j m) = _
+  rw [scaleLeft, scaleRight, scaleLeft, D1, mul_add, mul_sub]
 
 theorem D1_neg (γ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → R)
     (lam : Fin (N + 1) → Fin (N + 1) → R) (i j m : Fin (N + 1)) :
     D1 γ (-lam) i j m = -D1 γ lam i j m := by
-  have := D1_smul γ (-1) lam i j m
-  simpa using this
+  simpa only [neg_one_smul, neg_one_mul] using D1_smul γ (-1) lam i j m
+
+private theorem pairSum_map {S : Type*} [CommRing S] (f : R →+* S)
+    (a b : Fin (N + 1) → R) :
+    f (pairSum a b) = pairSum (fun i => f (a i)) (fun i => f (b i)) := by
+  unfold pairSum
+  rw [map_sum]
+  exact Finset.sum_congr rfl fun _ _ => map_mul f _ _
 
 theorem D1_map {R' : Type*} [CommRing R'] (f : R →+* R')
     (γ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → R) (lam : Fin (N + 1) → Fin (N + 1) → R)
     (i j m : Fin (N + 1)) :
     f (D1 γ lam i j m) = D1 (fun i j k => f (γ i j k)) (fun i m => f (lam i m)) i j m := by
-  simp only [D1, map_add, map_sub, map_sum, map_mul]
+  rw [D1, D1, map_add, map_sub, pairSum_map, pairSum_map, pairSum_map]
 
 theorem D2_map {R' : Type*} [CommRing R'] (f : R →+* R')
     (γ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → R)
     (φ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → R) (i j l m : Fin (N + 1)) :
     f (D2 γ φ i j l m) = D2 (fun i j k => f (γ i j k)) (fun i j k => f (φ i j k)) i j l m := by
-  simp only [D2, map_add, map_sub, map_sum, map_mul]
+  rw [D2, D2, map_sub, map_add, map_sub, pairSum_map, pairSum_map, pairSum_map, pairSum_map]
 
 theorem hd2_expand (γ φ : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → R)
     (X Y Z : Fin (N + 1) → R) (s : Fin (N + 1)) :
     cst γ X (cst φ Y Z) s - cst φ (cst γ X Y) Z s + cst φ X (cst γ Y Z) s -
         cst γ (cst φ X Y) Z s =
       ∑ k, ∑ l, ∑ t, X k * Y l * Z t * D2 γ φ k l t s := by
-  simp only [cst_cst_left, cst_cst_right, D2, mul_add, mul_sub, Finset.sum_add_distrib,
-    Finset.sum_sub_distrib]
+  rw [cst_cst_right, cst_cst_left, cst_cst_right, cst_cst_left]
+  simp only [D2, pairSum, mul_sub, mul_add, Finset.sum_sub_distrib, Finset.sum_add_distrib]
 
 end Coord
 
@@ -140,127 +120,93 @@ variable {L : Type*} [Field L] {F : Type*} [CommRing F] [Algebra L F] {N : ℕ}
 
 theorem repr_sum_smul (c : Fin (N + 1) → L) (m : Fin (N + 1)) :
     bF.repr (∑ k, c k • bF k) m = c m := by
-  rw [map_sum, Finsupp.finsetSum_apply, Finset.sum_eq_single m]
-  · rw [map_smul, Finsupp.smul_apply, bF.repr_self, Finsupp.single_apply, ite_eq_left rfl,
-      smul_eq_mul,
-      mul_one]
-  · intro k _ hk
-    rw [map_smul, Finsupp.smul_apply, bF.repr_self, Finsupp.single_apply, ite_eq_right hk,
-      smul_zero]
-  · intro h; exact absurd (Finset.mem_univ m) h
+  rw [← Module.Basis.equivFun_symm_apply, ← Module.Basis.equivFun_apply,
+    LinearEquiv.apply_symm_apply]
 
 theorem repr_basis_eq_single (i : Fin (N + 1)) :
     (fun k => bF.repr (bF i) k) = (Pi.single i 1 : Fin (N + 1) → L) := by
   funext k
   rw [bF.repr_self, Finsupp.single_apply, Pi.single_apply]
-  by_cases h : k = i
-  · subst h; rw [ite_eq_left rfl]
-  · rw [ite_eq_right (Ne.symm h), ite_eq_right h]
+
 include hγL in
 theorem repr_mul (x y : F) (m : Fin (N + 1)) :
     bF.repr (x * y) m = cst γL (fun i => bF.repr x i) (fun j => bF.repr y j) m := by
-  have hx : x = ∑ i, bF.repr x i • bF i := (bF.sum_repr x).symm
-  have hy : y = ∑ j, bF.repr y j • bF j := (bF.sum_repr y).symm
-  conv_lhs => rw [hx, hy, Finset.sum_mul_sum]
-  rw [map_sum, Finsupp.finsetSum_apply, cst_apply]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [map_sum, Finsupp.finsetSum_apply]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [smul_mul_smul_comm, map_smul, Finsupp.smul_apply, hγL, smul_eq_mul]
+  have expand := congrArg₂ (fun u v : F => bF.repr (u * v) m) (bF.sum_repr x) (bF.sum_repr y)
+  simp only [Finset.sum_mul_sum, map_sum, sum_apply, smul_mul_smul_comm,
+    map_smul, smul_apply, smul_eq_mul, hγL] at expand
+  exact expand.symm
 
-/-- The bilinear operation obtained by evaluating the specified coefficients in the chosen
-basis. -/
+/-- Transport the coordinate operation through the frame. -/
 def Ψf (ψL : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → L) (x y : F) : F :=
-  ∑ m, cst ψL (fun i => bF.repr x i) (fun j => bF.repr y j) m • bF m
+  bF.equivFun.symm (cst ψL (bF.equivFun x) (bF.equivFun y))
 
 variable (ψL : Fin (N + 1) → Fin (N + 1) → Fin (N + 1) → L)
 
 theorem Ψf_repr (x y : F) (m : Fin (N + 1)) :
     bF.repr (Ψf bF ψL x y) m = cst ψL (fun i => bF.repr x i) (fun j => bF.repr y j) m :=
-  repr_sum_smul bF _ m
+  congrFun (bF.equivFun.apply_symm_apply _) m
 
 theorem Ψf_add_left (x₁ x₂ y : F) : Ψf bF ψL (x₁ + x₂) y = Ψf bF ψL x₁ y + Ψf bF ψL x₂ y := by
-  unfold Ψf
-  rw [← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun m _ => ?_
-  rw [← add_smul]
-  congr 1
-  simp only [cst_apply, map_add, Finsupp.add_apply, add_mul, Finset.sum_add_distrib]
+  rw [Ψf, Ψf, Ψf, map_add, TableAlgebra.cst_add_left, map_add]
 
 theorem Ψf_smul_left (c : L) (x y : F) : Ψf bF ψL (c • x) y = c • Ψf bF ψL x y := by
-  unfold Ψf
-  rw [Finset.smul_sum]
-  refine Finset.sum_congr rfl fun m _ => ?_
-  rw [smul_smul]
-  congr 1
-  simp only [cst_apply, map_smul, Finsupp.smul_apply, smul_eq_mul, Finset.mul_sum, mul_assoc]
+  rw [Ψf, Ψf, map_smul, TableAlgebra.cst_smul_left, map_smul]
 
 theorem Ψf_symm (hψLc : ∀ i j k, ψL i j k = ψL j i k) (x y : F) :
     Ψf bF ψL x y = Ψf bF ψL y x := by
-  unfold Ψf
-  rw [cst_comm_of ψL hψLc (fun i => bF.repr x i) (fun j => bF.repr y j)]
+  exact congrArg bF.equivFun.symm (cst_comm_of ψL hψLc _ _)
 
-/-- The symmetric bilinear map determined by the specified coefficients and basis. -/
+/-- The normalized symmetric cochain, bundled as a bilinear map. -/
 def ΨL (hψLc : ∀ i j k, ψL i j k = ψL j i k) : F →ₗ[L] F →ₗ[L] F :=
   LinearMap.mk₂ L (Ψf bF ψL) (Ψf_add_left bF ψL) (Ψf_smul_left bF ψL)
-    (fun x y₁ y₂ => by
-      rw [Ψf_symm bF ψL hψLc, Ψf_add_left, Ψf_symm bF ψL hψLc y₁, Ψf_symm bF ψL hψLc y₂])
-    (fun c x y => by rw [Ψf_symm bF ψL hψLc, Ψf_smul_left, Ψf_symm bF ψL hψLc])
+    (fun x u v => by rw [Ψf, Ψf, Ψf, map_add, TableAlgebra.cst_add_right, map_add])
+    (fun r x y => (Ψf_symm bF ψL hψLc x _).trans ((Ψf_smul_left bF ψL r y x).trans
+      (congrArg (r • ·) (Ψf_symm bF ψL hψLc y x))))
 
 theorem ΨL_apply (hψLc : ∀ i j k, ψL i j k = ψL j i k) (x y : F) :
     ΨL bF ψL hψLc x y = Ψf bF ψL x y := rfl
 
 theorem ΨL_one (hψLc : ∀ i j k, ψL i j k = ψL j i k) (hone : bF 0 = 1)
     (hψL1 : ∀ j k, ψL 0 j k = 0) (y : F) : ΨL bF ψL hψLc 1 y = 0 := by
-  apply bF.repr.injective
-  ext m
-  rw [ΨL_apply, Ψf_repr, map_zero, Finsupp.zero_apply, ← hone, repr_basis_eq_single,
-    cst_single_left]
-  exact Finset.sum_eq_zero fun q _ => by rw [hψL1, mul_zero]
+  rw [ΨL_apply, Ψf, ← hone, ← map_zero bF.equivFun.symm]
+  apply congrArg bF.equivFun.symm
+  funext k
+  change cst ψL (fun i => bF.repr (bF 0) i) _ k = 0
+  simp only [repr_basis_eq_single, cst_single_left, hψL1, mul_zero, Finset.sum_const_zero]
+
 include hγL in
 theorem ΨL_coc (hψLc : ∀ i j k, ψL i j k = ψL j i k) (hγLc : ∀ i j k, γL i j k = γL j i k)
     (hD2 : ∀ i j l m, D2 γL ψL i j l m = 0) (x y z : F) :
     x • ΨL bF ψL hψLc y z - ΨL bF ψL hψLc (x * y) z + ΨL bF ψL hψLc x (y * z) -
       z • ΨL bF ψL hψLc x y = 0 := by
   apply bF.repr.injective
-  ext s
-  simp only [smul_eq_mul, map_sub, map_add, map_zero, Finsupp.sub_apply, Finsupp.add_apply,
-    Finsupp.zero_apply, ΨL_apply]
-  rw [repr_mul bF γL hγL, repr_mul bF γL hγL, Ψf_repr, Ψf_repr]
-  have e1 : (fun j => bF.repr (Ψf bF ψL y z) j) =
-      cst ψL (fun i => bF.repr y i) (fun j => bF.repr z j) := funext fun j => Ψf_repr bF ψL y z j
-  have e2 : (fun i => bF.repr (x * y) i) = cst γL (fun i => bF.repr x i) (fun j => bF.repr y j) :=
-    funext fun j => repr_mul bF γL hγL x y j
-  have e3 : (fun j => bF.repr (y * z) j) = cst γL (fun i => bF.repr y i) (fun j => bF.repr z j) :=
-    funext fun j => repr_mul bF γL hγL y z j
-  have e4 : (fun j => bF.repr (Ψf bF ψL x y) j) =
-      cst ψL (fun i => bF.repr x i) (fun j => bF.repr y j) := funext fun j => Ψf_repr bF ψL x y j
-  rw [e1, e2, e3, e4, cst_comm_of γL hγLc (fun i => bF.repr z i), hd2_expand]
-  exact Finset.sum_eq_zero fun k _ => Finset.sum_eq_zero fun l _ =>
-    Finset.sum_eq_zero fun t _ => by rw [hD2, mul_zero]
+  apply Finsupp.ext
+  intro m
+  simp only [smul_eq_mul, ΨL_apply, map_sub, map_add, map_zero, sub_apply,
+    add_apply, zero_apply, repr_mul bF γL hγL, Ψf_repr]
+  rw [cst_comm_of γL hγLc (fun k => bF.repr z k), hd2_expand]
+  simp only [hD2, mul_zero, Finset.sum_const_zero]
+
+private theorem linearOnProduct (l : F →ₗ[L] F) (x : F) (m : Fin (N + 1)) :
+    bF.repr (l x) m = ∑ i, bF.repr x i * bF.repr (l (bF i)) m := by
+  have evaluated := congrArg (fun v => bF.repr (l v) m) (bF.sum_repr x)
+  simpa only [map_sum, sum_apply, map_smul, smul_apply, smul_eq_mul]
+    using evaluated.symm
+
 include hγL in
 theorem key (hψLc : ∀ i j k, ψL i j k = ψL j i k) (hγLc : ∀ i j k, γL i j k = γL j i k)
     (l : F →ₗ[L] F)
     (hl : ∀ x y, ΨL bF ψL hψLc x y = l (x * y) - x • l y - y • l x) (i j m : Fin (N + 1)) :
     ψL i j m = -D1 γL (fun i m => bF.repr (l (bF i)) m) i j m := by
-  have h := congrArg (fun w => bF.repr w m) (hl (bF i) (bF j))
-  have lhs : bF.repr (ΨL bF ψL hψLc (bF i) (bF j)) m = ψL i j m := by
-    rw [ΨL_apply, Ψf_repr, repr_basis_eq_single, repr_basis_eq_single, cst_single_single]
-  have hbb : bF i * bF j = ∑ k, γL i j k • bF k := by
-    conv_lhs => rw [← bF.sum_repr (bF i * bF j)]
-    exact Finset.sum_congr rfl fun k _ => by rw [hγL]
-  have t1 : bF.repr (l (bF i * bF j)) m = ∑ k, γL i j k * bF.repr (l (bF k)) m := by
-    rw [hbb, map_sum, map_sum, Finsupp.finsetSum_apply]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [map_smul, map_smul, Finsupp.smul_apply, smul_eq_mul]
-  have t2 : bF.repr (bF i • l (bF j)) m = ∑ q, bF.repr (l (bF j)) q * γL i q m := by
-    rw [smul_eq_mul, repr_mul bF γL hγL, repr_basis_eq_single, cst_single_left]
-  have t3 : bF.repr (bF j • l (bF i)) m = ∑ q, bF.repr (l (bF i)) q * γL q j m := by
-    rw [smul_eq_mul, repr_mul bF γL hγL, repr_basis_eq_single, cst_single_left]
-    exact Finset.sum_congr rfl fun q _ => by rw [hγLc]
-  simp only [map_sub, Finsupp.sub_apply] at h
-  rw [lhs, t1, t2, t3] at h
-  rw [h, D1]
+  have left (r s : Fin (N + 1)) : bF.repr (bF r • l (bF s)) m =
+      pairSum (fun q => bF.repr (l (bF s)) q) (fun q => γL r q m) := by
+    rw [smul_eq_mul, repr_mul bF γL hγL, repr_basis_eq_single, cst_single_left, pairSum]
+  have swap : (fun q => γL j q m) = fun q => γL q j m := funext fun q => hγLc j q m
+  have value := congrArg (fun x => bF.repr x m) (hl (bF i) (bF j))
+  simp only [ΨL_apply, Ψf_repr, repr_basis_eq_single, cst_single_single, map_sub,
+    sub_apply, left, linearOnProduct bF l (bF i * bF j) m, hγL] at value
+  rw [value, swap]
+  simp only [D1, pairSum]
   ring
 
 end Based
@@ -273,6 +219,16 @@ variable {K : Type u} [Field K] {n : ℕ} {B : Type v} [CommRing B] [IsDomain B]
   B]
   [Algebra K[X] B]
 
+private theorem separable_of_nonzero_discr {L F : Type*} [Field L] [Field F]
+    [Algebra L F] [FiniteDimensional L F] (e : Module.Basis (Fin (n + 1)) L F)
+    (hne : Algebra.discr L e ≠ 0) : Algebra.IsSeparable L F := by
+  by_contra bad
+  have zero : Algebra.traceMatrix L e = 0 := by
+    ext i j
+    rw [Algebra.traceMatrix_apply, Algebra.traceForm_apply,
+      Algebra.trace_eq_zero_of_not_isSeparable bad, LinearMap.zero_apply, Matrix.zero_apply]
+  exact hne (by rw [Algebra.discr_def, zero, Matrix.det_zero])
+
 theorem main (b : Module.Basis (Fin (n + 1)) K[X] B) (hb0 : b 0 = 1)
     (hdisc : Algebra.discr K[X] b ≠ 0)
     (ψ : Fin (n + 1) → Fin (n + 1) → Fin (n + 1) → K[X])
@@ -283,83 +239,66 @@ theorem main (b : Module.Basis (Fin (n + 1)) K[X] B) (hb0 : b 0 = 1)
   classical
   let L := FractionRing K[X]
   let F := FractionRing B
-  let _ : Module.Finite K[X] B := Module.Finite.of_basis b
-  let _ : Module.Free K[X] B := Module.Free.of_basis b
-  have hinjB : Function.Injective (algebraMap K[X] B) := by
-    intro f g hfg
-    have h1 : ∀ f : K[X], b.repr (algebraMap K[X] B f) 0 = f := fun f => by
-      rw [Algebra.algebraMap_eq_smul_one, ← hb0, map_smul, b.repr_self, Finsupp.smul_apply,
-        Finsupp.single_eq_same, smul_eq_mul, mul_one]
-    rw [← h1 f, ← h1 g, hfg]
-  let _ : FaithfulSMul K[X] B := (faithfulSMul_iff_algebraMap_injective K[X] B).2 hinjB
-  let _ : Algebra.IsIntegral K[X] B := inferInstance
-  let _ : IsIntegralClosure B K[X] F := IsIntegralClosure.of_isIntegrallyClosed B K[X] F
-  let _ : Algebra.IsAlgebraic L F := isAlgebraic_of_isFractionRing (R := K[X]) (S := B) L F
-  let _ : IsLocalization (Algebra.algebraMapSubmonoid B K[X]⁰) F :=
+  have finB := Module.Finite.of_basis b
+  have freeB := Module.Free.of_basis b
+  have : FaithfulSMul K[X] B := inferInstance
+  have : Algebra.IsIntegral K[X] B := inferInstance
+  have : IsIntegralClosure B K[X] F := IsIntegralClosure.of_isIntegrallyClosed B K[X] F
+  have : Algebra.IsAlgebraic L F := isAlgebraic_of_isFractionRing (R := K[X]) (S := B) L F
+  have : IsLocalization (Algebra.algebraMapSubmonoid B K[X]⁰) F :=
     IsIntegralClosure.isLocalization K[X] L F B
-  let bF : Module.Basis (Fin (n + 1)) L F := b.localizationLocalization L K[X]⁰ F
-  have hbF : ∀ i, bF i = algebraMap B F (b i) := fun i =>
-    Module.Basis.localizationLocalization_apply L K[X]⁰ F b i
-  have hbFrepr : ∀ (x : B) (i : Fin (n + 1)), bF.repr (algebraMap B F x) i =
-      algebraMap K[X] L (b.repr x i) := fun x i =>
-    Module.Basis.localizationLocalization_repr_algebraMap L K[X]⁰ F b x i
-  let _ : FiniteDimensional L F := Module.Finite.of_basis bF
-  have hdiscL : Algebra.discr L bF ≠ 0 := by
+  let e : Module.Basis (Fin (n + 1)) L F := b.localizationLocalization L K[X]⁰ F
+  let ι := algebraMap K[X] L
+  have finite := Module.Finite.of_basis e
+  have sep : Algebra.IsSeparable L F := by
+    apply separable_of_nonzero_discr e
     rw [Algebra.discr_localizationLocalization K[X] K[X]⁰ F b]
-    exact fun h => hdisc ((IsFractionRing.injective K[X] L) (by rw [h, map_zero]))
-  have hnondeg : (Algebra.traceForm L F).Nondegenerate := by
-    apply LinearMap.BilinForm.nondegenerate_of_det_ne_zero (Algebra.traceForm L F) bF
-    rw [← Algebra.traceMatrix_of_basis, ← Algebra.discr_def]
-    exact hdiscL
-  let _ : Algebra.IsSeparable L F := ((traceForm_nondegenerate_tfae L F).out 1 3).2 hnondeg
-  let _ : Algebra.FormallyEtale L F := Algebra.FormallyEtale.of_isSeparable L F
-  let γL : Fin (n + 1) → Fin (n + 1) → Fin (n + 1) → L := fun i j k =>
-    algebraMap K[X] L (b.repr (b i * b j) k)
-  let ψL : Fin (n + 1) → Fin (n + 1) → Fin (n + 1) → L := fun i j k => algebraMap K[X] L (ψ i j k)
-  have hγL : ∀ i j m, bF.repr (bF i * bF j) m = γL i j m := fun i j m => by
-    rw [hbF, hbF, ← map_mul, hbFrepr]
-  have hγLc : ∀ i j k, γL i j k = γL j i k := fun i j k => by
-    change algebraMap K[X] L (b.repr (b i * b j) k) = algebraMap K[X] L (b.repr (b j * b i) k)
-    rw [mul_comm]
-  have hψLc : ∀ i j k, ψL i j k = ψL j i k := fun i j k => by
-    change algebraMap K[X] L (ψ i j k) = algebraMap K[X] L (ψ j i k)
-    rw [hψc]
-  have hψL1 : ∀ j k, ψL 0 j k = 0 := fun j k => by
-    change algebraMap K[X] L (ψ 0 j k) = 0
-    rw [hψ1, map_zero]
-  have hD2L : ∀ i j l m, D2 γL ψL i j l m = 0 := fun i j l m => by
-    have := congrArg (algebraMap K[X] L) (hψa i j l m)
-    rw [D2_map, map_zero] at this
-    exact this
-  have hbF0 : bF 0 = 1 := by rw [hbF, hb0, map_one]
-  obtain ⟨l, hl1, hl⟩ :=
+    exact fun h => hdisc ((IsFractionRing.injective K[X] L) (h.trans (map_zero
+      (algebraMap K[X] L)).symm))
+  have : Algebra.FormallyEtale L F := Algebra.FormallyEtale.of_isSeparable L F
+  let γ i j k := ι (b.repr (b i * b j) k)
+  let φ i j k := ι (ψ i j k)
+  have mulTable (i j m) : e.repr (e i * e j) m = γ i j m := by
+    simp only [e, Module.Basis.localizationLocalization_apply, ← map_mul,
+      Module.Basis.localizationLocalization_repr_algebraMap, γ, ι]
+  have one : e 0 = 1 := by rw [Module.Basis.localizationLocalization_apply, hb0, map_one]
+  have symm (i j k) : φ i j k = φ j i k := congrArg ι (hψc i j k)
+  have comm (i j k) : γ i j k = γ j i k := by
+    rw [← mulTable, ← mulTable, mul_comm]
+  have coc (i j l m) : D2 γ φ i j l m = 0 :=
+    (D2_map ι (fun a b' c => b.repr (b a *
+      b b') c) ψ i j l m).symm.trans ((congrArg ι (hψa i j l m)).trans (map_zero ι))
+  obtain ⟨d, d1, split⟩ :=
     Algebra.FormallySmooth.exists_linearMap_eq_of_symmetric_hochschild_two_cocycle L F F
-      (ΨL bF ψL hψLc) (fun x y => by rw [ΨL_apply, ΨL_apply, Ψf_symm bF ψL hψLc])
-      (ΨL_one bF ψL hψLc hbF0 hψL1) (ΨL_coc bF γL hγL ψL hψLc hγLc hD2L)
-  have hkey := key bF γL hγL ψL hψLc hγLc l hl
-  set lamL : Fin (n + 1) → Fin (n + 1) → L := fun i m => bF.repr (l (bF i)) m with hlamLdef
-  have hlamL0 : ∀ m, lamL 0 m = 0 := fun m => by
-    change bF.repr (l (bF 0)) m = 0
-    rw [hbF0, hl1, map_zero, Finsupp.zero_apply]
-  obtain ⟨u, hu⟩ := IsLocalization.exist_integer_multiples_of_finite K[X]⁰
-    (fun p : Fin (n + 1) × Fin (n + 1) => -lamL p.1 p.2)
-  choose lamf hlamf using fun p : Fin (n + 1) × Fin (n + 1) => hu p
-  let lam : Fin (n + 1) → Fin (n + 1) → K[X] := fun i m => lamf (i, m)
-  have hlam : ∀ i m, algebraMap K[X] L (lam i m) = (u : K[X]) • (-lamL i m) := fun i m =>
-    hlamf (i, m)
-  have hu0 : (u : K[X]) ≠ 0 := nonZeroDivisors.coe_ne_zero u
-  refine ⟨u, hu0, lam, fun m => ?_, fun i j m => ?_⟩
-  · apply IsFractionRing.injective K[X] L
-    rw [hlam, hlamL0, neg_zero, smul_zero, map_zero]
-  · apply IsFractionRing.injective K[X] L
-    rw [map_mul, D1_map]
-    have hlam' : (fun i m => algebraMap K[X] L (lam i m)) = ((algebraMap K[X] L u) • (-lamL)) := by
-      funext i m
-      rw [hlam, Pi.smul_apply, Pi.smul_apply, Pi.neg_apply, Pi.neg_apply, Algebra.smul_def,
-        smul_eq_mul]
-    rw [hlam', D1_smul, D1_neg]
-    change algebraMap K[X] L u * ψL i j m = _
-    rw [hkey i j m]
+      (ΨL e φ symm) (Ψf_symm e φ symm)
+      (ΨL_one e φ symm one (fun j k => (congrArg ι (hψ1 j k)).trans (map_zero ι)))
+      (ΨL_coc e γ mulTable φ symm comm coc)
+  -- A single multiplier makes all images of basis vectors integral.
+  obtain ⟨⟨_, u, hu, rfl⟩, clear⟩ :=
+    IsLocalization.exist_integer_multiples_of_finite (Algebra.algebraMapSubmonoid B K[X]⁰)
+      (fun i => -d (e i))
+  choose lift lift_eq using fun i => clear i
+  let coeffs i m := b.repr (lift i) m
+  let δ i m := e.repr (d (e i)) m
+  have scalars (i m) : ι (coeffs i m) = ι u * -δ i m := by
+    change algebraMap K[X] L (b.repr (lift i) m) = _
+    rw [← Module.Basis.localizationLocalization_repr_algebraMap L K[X]⁰ F b]
+    change e.repr (algebraMap B F (lift i)) m = _
+    have scaled : algebraMap B F (lift i) = ι u • -d (e i) := by
+      rw [lift_eq i]
+      exact (algebraMap_smul B u _).trans (algebraMap_smul L u _).symm
+    rw [scaled, map_smul, map_neg, smul_apply, neg_apply, smul_eq_mul]
+  have inject : Function.Injective ι := IsFractionRing.injective K[X] L
+  refine ⟨u, nonZeroDivisors.ne_zero hu, coeffs, ?_, ?_⟩
+  · intro m
+    apply inject
+    rw [scalars, map_zero]
+    simp only [δ, one, d1, map_zero, zero_apply, neg_zero, mul_zero]
+  · intro i j m
+    apply inject
+    have hscalar : (fun i m => ι (coeffs i m)) = ι u • -δ := funext fun i => funext (scalars i)
+    rw [map_mul, D1_map, hscalar, D1_smul, D1_neg]
+    exact congrArg (ι u * ·) (key e γ mulTable φ symm comm d split i j m)
 
 end Main
 

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -39,7 +39,7 @@ local notation "Mu" => separableMuTopRep K q
 
 private theorem integralCup_representative (a b : H) :
     ∃ z : cocycles Z 2,
-      (∀ g h k : Γ, ((homogeneousCochains Z).iCycles 2 z).1 g h k =
+      (∀ g h k : Γ, ((homogeneousCochains Z).iCycles 2 z).val g h k =
         ULift.up (a (Additive.ofMul (g⁻¹ * h)) * b (Additive.ofMul (h⁻¹ * k)))) ∧
       modPIntegralH2AddEquiv q Γ (continuousH1CupProductLifted (p := q) (G := Γ) a b) =
         π Z 2 z := by
@@ -50,7 +50,7 @@ private theorem integralCup_representative (a b : H) :
   exact continuousH1CupHomogeneousTwoCochainLifted_apply a b g h k
 
 private theorem integralCharacter_increment (a : H) (g h : Γ) :
-    ((homogeneousCochains Z).iCycles 1 (characterCrossedHom a).toCocycle).1 g h =
+    ((homogeneousCochains Z).iCycles 1 (characterCrossedHom a).toCocycle).val g h =
       ULift.up (a (Additive.ofMul (g⁻¹ * h))) := by
   rw [CrossedHom.iCycles_toCocycle, CrossedHom.homogeneous_apply]
   apply ULift.ext
@@ -74,7 +74,7 @@ private theorem integralCoefficient_mul
 private theorem integralCup_map_cocycle
     (φ : TopRep.res (ContinuousMonoidHom.id Γ) Z ⟶ Mu)
     (a b : H) (z : cocycles Z 2)
-    (hz : ∀ g h k : Γ, ((homogeneousCochains Z).iCycles 2 z).1 g h k =
+    (hz : ∀ g h k : Γ, ((homogeneousCochains Z).iCycles 2 z).val g h k =
       ULift.up (a (Additive.ofMul (g⁻¹ * h)) * b (Additive.ofMul (h⁻¹ * k)))) :
     let idG := ContinuousMonoidHom.id Γ
     cocyclesMap idG φ 2 z =
@@ -86,18 +86,18 @@ private theorem integralCup_map_cocycle
   apply Subtype.ext
   ext g h j
   rw [mappedRelativeCocycle_apply, iCycles_cupOneOneCocycle, cupOneOneCochain_apply]
-  change φ (((homogeneousCochains Z).iCycles 2 z).1 g h j) =
+  change φ (((homogeneousCochains Z).iCycles 2 z).val g h j) =
     kummerScalarPairing K q
-      (((homogeneousCochains Z).iCycles 1 (characterCrossedHom a).toCocycle).1 g h)
+      (((homogeneousCochains Z).iCycles 1 (characterCrossedHom a).toCocycle).val g h)
       (((homogeneousCochains Mu).iCycles 1
-        (cocyclesMap idG φ 1 (characterCrossedHom b).toCocycle)).1 h j)
+        (cocyclesMap idG φ 1 (characterCrossedHom b).toCocycle)).val h j)
   rw [hz, integralCharacter_increment, mapped_integralCharacterCocycle_value]
   exact integralCoefficient_mul K n φ _ _
 
 private theorem integralCup_map_class
     (φ : TopRep.res (ContinuousMonoidHom.id Γ) Z ⟶ Mu)
     (a b : H) (z : cocycles Z 2)
-    (hz : ∀ g h k : Γ, ((homogeneousCochains Z).iCycles 2 z).1 g h k =
+    (hz : ∀ g h k : Γ, ((homogeneousCochains Z).iCycles 2 z).val g h k =
       ULift.up (a (Additive.ofMul (g⁻¹ * h)) * b (Additive.ofMul (h⁻¹ * k)))) :
     let idG := ContinuousMonoidHom.id Γ
     ContinuousCohomology.map idG φ 2 (π Z 2 z) =

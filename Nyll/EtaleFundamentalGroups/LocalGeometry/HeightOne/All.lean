@@ -10,7 +10,6 @@ public import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.CartierCompone
 public import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.ComponentFunctionField
 public import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.GenericFiberResidue
 public import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.LocalizationGeometricIntegrality
-public import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.RegularLocalDimensionTwoDVR
 public import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.SchemeStalkDVR
 public import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.StandardDVF
 public import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.StandardDVFResidue

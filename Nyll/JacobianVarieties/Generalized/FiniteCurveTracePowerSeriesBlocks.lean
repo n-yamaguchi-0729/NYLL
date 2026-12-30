@@ -94,17 +94,17 @@ theorem exists_finiteCurveTrace_powerSeries_completed_blocks
           D₁.I = (W.ι ≫ D.I.subschemeι).ker ∧
           D₀.SupportedIn U ∧ D.I = D₀.I * D₁.I ∧ n = m + k ∧
           let I := {w : v.fiber C.functionField //
-            ((AlgebraicCurve.CurveModel.ofSmoothProperCurve c).placeEquiv.symm w.1).1 ∉ U}
+            ((AlgebraicCurve.CurveModel.ofSmoothProperCurve c).placeEquiv.symm w.val).val ∉ U}
           let Dg := D₁.pullbackAlong g (Category.assoc g a b).symm
-          ∃ d : (∐ fun w : I => Spec (.of w.1.1.adicCompletion)) ≅ Dg.I.subscheme,
-            (∀ w : I, Sigma.ι (fun w : I => Spec (.of w.1.1.adicCompletion)) w ≫
+          ∃ d : (∐ fun w : I => Spec (.of w.val.val.adicCompletion)) ≅ Dg.I.subscheme,
+            (∀ w : I, Sigma.ι (fun w : I => Spec (.of w.val.val.adicCompletion)) w ≫
                 d.hom ≫ Dg.I.subschemeι ≫ pullback.fst c ((g ≫ a) ≫ b) =
-              Spec.map (CommRingCat.ofHom (algebraMap C.functionField w.1.1.adicCompletion)) ≫
+              Spec.map (CommRingCat.ofHom (algebraMap C.functionField w.val.val.adicCompletion)) ≫
                 C.fromSpecStalk (genericPoint C)) ∧
-            ∀ w : I, Sigma.ι (fun w : I => Spec (.of w.1.1.adicCompletion)) w ≫
+            ∀ w : I, Sigma.ι (fun w : I => Spec (.of w.val.val.adicCompletion)) w ≫
                 d.hom ≫ Dg.I.subschemeι ≫ pullback.snd c ((g ≫ a) ≫ b) =
               Spec.map (CommRingCat.ofHom
-                (algebraMap v.adicCompletion w.1.1.adicCompletion)) := by
+                (algebraMap v.adicCompletion w.val.val.adicCompletion)) := by
   intro algB algC algBC tower fin sep divB divC hgeneric v E hE O g
   obtain ⟨a₀, ha₀base, ha₀generic, _rest⟩ :=
     exists_finiteCurveTrace_integral_completed_selection c b π hπ n hn U hgeneric v
@@ -128,7 +128,7 @@ theorem exists_finiteCurveTrace_powerSeries_completed_blocks
     rw [show a = f ≫ a₀ from rfl, ← Category.assoc, hgf]
     exact ha₀generic
   let aInt (w : v.fiber C.functionField) :
-      PowerSeries K →+* w.1.adicCompletionIntegers :=
+      PowerSeries K →+* w.val.adicCompletionIntegers :=
     (completedFiberIntegerMap v w).comp O.toRingHom
   have localInt (w : v.fiber C.functionField) : IsLocalHom (aInt w) := by
     have : IsLocalHom (completedFiberIntegerMap v w) :=
@@ -145,19 +145,19 @@ theorem exists_finiteCurveTrace_powerSeries_completed_blocks
     exact Spec.map_comp _ _
   have hInt (w : v.fiber C.functionField) :
       Spec.map (CommRingCat.ofHom
-          (algebraMap v.adicCompletion w.1.adicCompletion)) ≫ g =
+          (algebraMap v.adicCompletion w.val.adicCompletion)) ≫ g =
         Spec.map (CommRingCat.ofHom
-          (algebraMap w.1.adicCompletionIntegers w.1.adicCompletion)) ≫
+          (algebraMap w.val.adicCompletionIntegers w.val.adicCompletion)) ≫
             Spec.map (CommRingCat.ofHom (aInt w)) := by
     calc
       _ = (Spec.map (CommRingCat.ofHom
-          (algebraMap v.adicCompletion w.1.adicCompletion)) ≫
+          (algebraMap v.adicCompletion w.val.adicCompletion)) ≫
           Spec.map (CommRingCat.ofHom
             (algebraMap v.adicCompletionIntegers v.adicCompletion))) ≫
             Spec.map (CommRingCat.ofHom O.toRingHom) := by
               rw [hgdef, Category.assoc]
       _ = (Spec.map (CommRingCat.ofHom
-          (algebraMap w.1.adicCompletionIntegers w.1.adicCompletion)) ≫
+          (algebraMap w.val.adicCompletionIntegers w.val.adicCompletion)) ≫
           Spec.map (CommRingCat.ofHom (completedFiberIntegerMap v w))) ≫
             Spec.map (CommRingCat.ofHom O.toRingHom) :=
         congrArg (fun h => h ≫ Spec.map (CommRingCat.ofHom O.toRingHom))

@@ -7,8 +7,9 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.SchemeTheory.GroupSchemes.Torus
-public import Nyll.SchemeTheory.Morphisms.SeparatedQuasiCompactDescent
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+public import StacksFrontier.AlgebraicGeometry.Descent.ProperFpqcLocalAtTarget
+public import StacksFrontier.AlgebraicGeometry.Morphisms.Surjective.QuasiCompact
 
 /-! # Separatedness and quasi-compactness of actual tori -/
 
@@ -38,7 +39,10 @@ instance quasiCompact [IsTorus G] : QuasiCompact G.X.hom := by
     infer_instance
   have : QuasiCompact (pullback.snd G.X.hom f) :=
     GroupSchemes.property_of_overIso (@QuasiCompact) ((CommGrp.forget _).mapIso e.symm) hs
-  exact QuasiCompact.of_pullback_snd G.X.hom f
+  have : QuasiCompact (pullback.fst G.X.hom f ≫ G.X.hom) := by
+    rw [pullback.condition]
+    infer_instance
+  exact quasiCompact_of_comp_surjective (pullback.fst G.X.hom f) G.X.hom
 
 /-- A torus is separated over its ground field. -/
 instance isSeparated [IsTorus G] : IsSeparated G.X.hom := by
@@ -55,7 +59,8 @@ instance isSeparated [IsTorus G] : IsSeparated G.X.hom := by
   have h : IsSeparated (pullback.snd G.X.hom f) :=
     GroupSchemes.property_of_overIso (@IsSeparated) ((CommGrp.forget _).mapIso e.symm) hs
   have : MorphismProperty.DescendsAlong (@IsSeparated : MorphismProperty Scheme.{u})
-      (@Surjective ⊓ @Flat ⊓ @QuasiCompact) := IsSeparated.descendsAlong_fpqc
+      (@Surjective ⊓ @Flat ⊓ @QuasiCompact) :=
+    isSeparated_descendsAlong_surjective_inf_flat_inf_quasiCompact
   exact MorphismProperty.of_isPullback_of_descendsAlong
     (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact)
     (IsPullback.of_hasPullback G.X.hom f).flip

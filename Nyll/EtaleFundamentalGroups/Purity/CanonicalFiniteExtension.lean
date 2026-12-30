@@ -67,7 +67,7 @@ theorem openIso_hom_toBase : (openIso X U π).hom ≫ π = toBase X U π ∣_ U 
   Scheme.DirectImageAlgebra.relativeSpecRestrictIso_hom_toBase U π
 
 variable (hdepth : ∀ x : X, x ∉ U →
-  (2 : ℕ∞) ≤ Module.depth (X.presheaf.stalk x) (X.presheaf.stalk x))
+  (2 : ℕ∞) ≤ Module.localDepth (X.presheaf.stalk x) (X.presheaf.stalk x))
 
 include hdepth
 
@@ -78,7 +78,7 @@ theorem isFinite_toBase : IsFinite (toBase X U π) :=
 /-- The actual local rings of the canonical extension have depth two
 outside the recovered cover. -/
 theorem two_le_depth_boundary (y : scheme X U π) (hy : toBase X U π y ∉ U) :
-    (2 : ℕ∞) ≤ Module.depth ((scheme X U π).presheaf.stalk y)
+    (2 : ℕ∞) ≤ Module.localDepth ((scheme X U π).presheaf.stalk y)
       ((scheme X U π).presheaf.stalk y) :=
   two_le_depth_relativeSpec_boundary X U π hdepth y hy
 

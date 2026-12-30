@@ -1,21 +1,20 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_mapDomain_filter_apply_le_ord_of_sections.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
 
 /-!
-# Place map Domain filter apply le ord of sections
+# Specialization of a nonnegative divisor on a fibre
+
+Multiply the supplied sections with their full multiplicities, once for
+each place in the support. The product is a unit at the generic point.
+Dividing by it makes every order on the fibre zero, so regularity of the
+specialization gives the desired bound.
 -/
 
 public section
@@ -35,12 +34,14 @@ open Classical in
 theorem penA_mapDomain_filter_apply (r : Place K F → Place k E)
     (S : Place K F → Prop) (D : Divisor K F) (v : Place k E) :
     Finsupp.mapDomain r (D.filter S) v = ∑ W ∈ D.support with (S W ∧ r W = v), D W := by
-  rw [Finsupp.mapDomain, Finsupp.sum_apply, Finsupp.sum, Finsupp.support_filter, Finset.sum_filter,
-    Finset.sum_filter]
-  refine Finset.sum_congr rfl fun W _ => ?_
-  simp only [Finsupp.single_apply, Finsupp.filter_apply]
-  by_cases hS : S W <;> by_cases hr : r W = v <;>
-    simp only [hS, hr, ↓reduceIte, and_self, and_false, and_true]
+  by_cases hit : v ∈ Set.range r
+  · obtain ⟨x, rfl⟩ := hit
+    rw [Finsupp.mapDomain_apply_eq_sum, Finsupp.support_filter, Finset.filter_filter]
+    refine Finset.sum_congr rfl fun W hW => ?_
+    rw [Finsupp.filter_apply, ite_eq_left (Finset.mem_filter.mp hW).2.1]
+  · rw [Finsupp.mapDomain_of_notMem_range _ _ hit]
+    exact (Finset.sum_eq_zero fun W hW =>
+      (hit ⟨W, (Finset.mem_filter.mp hW).2.2⟩).elim).symm
 
 open Classical in
 theorem penA_lsc_sum_le_of_slots (𝒪 : ValuationSubring F) (ρ : 𝒪 →+* E)
@@ -53,82 +54,65 @@ theorem penA_lsc_sum_le_of_slots (𝒪 : ValuationSubring F) (ρ : 𝒪 →+* E)
     (D : Divisor K F) (hD : ∀ W, D W = W.ord f)
     (hreg : ∀ W, S W → r W = v → 0 ≤ D W) :
     Finsupp.mapDomain r (D.filter S) v ≤ v.ord (ρ ⟨f, h⟩) := by
-  suffices H : ∀ n : ℕ, ∀ (f : F) (h : f ∈ 𝒪), ρ ⟨f, h⟩ ≠ 0 →
-      ∀ D : Divisor K F,
-        (∀ W, S W → r W = v → D W = W.ord f) → (∀ W, S W → r W = v → 0 ≤ D W) →
-        Finsupp.mapDomain r (D.filter S) v = n → (n : ℤ) ≤ v.ord (ρ ⟨f, h⟩) by
-    have hnn : 0 ≤ Finsupp.mapDomain r (D.filter S) v := by
-      rw [penA_mapDomain_filter_apply]
-      exact Finset.sum_nonneg fun W hW =>
-        hreg W (Finset.mem_filter.mp hW).2.1 (Finset.mem_filter.mp hW).2.2
-    obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le hnn
-    rw [hn]
-    exact H n f h hr D (fun W _ _ => hD W) hreg hn
-  intro n
-  induction n with
-  | zero =>
-    intro f h _ D hD hreg _
-    exact_mod_cast hE f h fun W hW hWv => (hD W hW hWv) ▸ hreg W hW hWv
-  | succ n ih =>
-    intro f h hr D hD hreg hn
-    obtain ⟨Q, hQmem, hQpos⟩ : ∃ Q ∈ D.support.filter (fun W => S W ∧ r W = v), 0 < D Q := by
-      by_contra hcon
-      simp only [not_exists, not_and, not_lt] at hcon
-      have hle : ∑ W ∈ D.support with (S W ∧ r W = v), D W ≤ 0 := Finset.sum_nonpos hcon
-      rw [← penA_mapDomain_filter_apply, hn] at hle
-      omega
-    obtain ⟨-, hSQ, hrQ⟩ := Finset.mem_filter.mp hQmem
-    obtain ⟨s, hs, hsQ, hsW, hsv⟩ := hP Q hSQ hrQ
-    have hρs : ρ ⟨s, hs⟩ ≠ 0 := fun h0 => by rw [h0, Place.ord_zero] at hsv; exact zero_ne_one hsv
-    obtain ⟨τ, hut⟩ := (hker ⟨s, hs⟩ hρs).exists_right_inv
-    have hst : s * (τ : F) = 1 := congrArg Subtype.val hut
-    have hs0 : s ≠ 0 := left_ne_zero_of_mul_eq_one hst
-    have hτ0 : (τ : F) ≠ 0 := right_ne_zero_of_mul_eq_one hst
-    have hf0 : f ≠ 0 := by
-      rintro rfl
-      exact hr (by rw [show (⟨(0 : F), h⟩ : 𝒪) = 0 from Subtype.ext rfl, map_zero])
-    have hg : f * (τ : F) ∈ 𝒪 := mul_mem h τ.2
-    have hρg : ρ ⟨f * τ, hg⟩ = ρ ⟨f, h⟩ * ρ τ := by rw [← map_mul]; rfl
-    have hρτ : ρ ⟨s, hs⟩ * ρ τ = 1 := by rw [← map_mul, hut, map_one]
-    have hρτ0 : ρ τ ≠ 0 := right_ne_zero_of_mul_eq_one hρτ
-    have hordτ : v.ord (ρ τ) = -1 := by
-      have h1 := v.ord_mul hρs hρτ0
-      rw [hρτ, Place.ord_one, hsv] at h1
-      omega
-    have hρg0 : ρ ⟨f * τ, hg⟩ ≠ 0 := by rw [hρg]; exact mul_ne_zero hr hρτ0
-    have hordg : v.ord (ρ ⟨f * τ, hg⟩) = v.ord (ρ ⟨f, h⟩) - 1 := by
-      rw [hρg, v.ord_mul hr hρτ0, hordτ]; ring
-    have hordτW : ∀ W : Place K F, W.ord (τ : F) = -W.ord s := by
-      intro W
-      have h1 := W.ord_mul hs0 hτ0
-      rw [hst, Place.ord_one] at h1
-      omega
-    set D' : Divisor K F := D - Finsupp.single Q (1 : ℤ) with hD'def
-    have hD' : ∀ W, S W → r W = v → D' W = W.ord (f * τ) := by
-      intro W hW hWv
-      rw [hD'def, Finsupp.sub_apply, W.ord_mul hf0 hτ0, hordτW W, ← hD W hW hWv,
-        Finsupp.single_apply]
-      by_cases hQW : Q = W
-      · subst hQW; rw [ite_eq_left rfl, hsQ]; omega
-      · rw [ite_eq_right hQW, hsW W hW hWv (Ne.symm hQW), sub_zero, neg_zero, add_zero]
-    have hreg' : ∀ W, S W → r W = v → 0 ≤ D' W := by
-      intro W hW hWv
-      rw [hD'def, Finsupp.sub_apply, Finsupp.single_apply]
-      by_cases hQW : Q = W
-      · subst hQW; rw [ite_eq_left rfl]; omega
-      · rw [ite_eq_right hQW, sub_zero]
-        exact hreg W hW hWv
-    have hn' : Finsupp.mapDomain r (D'.filter S) v = n := by
-      have h1 : Finsupp.mapDomain r
-          ((Finsupp.single Q (1 : ℤ) : Divisor K F).filter S) v = 1 := by
-        rw [Finsupp.filter_single_of_pos S hSQ, Finsupp.mapDomain_single, hrQ,
-          Finsupp.single_eq_same]
-      rw [hD'def, Finsupp.filter_sub, Finsupp.mapDomain_sub, Finsupp.sub_apply, hn, h1]
-      push_cast; ring
-    have hih := ih (f * τ) hg hρg0 D' hD' hreg' hn'
-    rw [hordg] at hih
-    push_cast
+  let fibre (Q : Place K F) := S Q ∧ r Q = v
+  have nz (x : 𝒪) (hx : ρ x ≠ 0) : (x : F) ≠ 0 :=
+    fun zero => hx ((congrArg ρ (show x = 0 from Subtype.ext zero)).trans (map_zero _))
+  have product (A : Finset (Place K F)) (inside : ∀ Q ∈ A, fibre Q) :
+      ∃ u : 𝒪, ρ u ≠ 0 ∧ v.ord (ρ u) = ∑ Q ∈ A, D Q ∧
+        ∀ W, fibre W → W.ord (u : F) = if W ∈ A then D W else 0 := by
+    induction A using Finset.induction_on with
+    | empty =>
+      refine ⟨1, by rw [map_one]; exact one_ne_zero, ?_, fun W _ => ?_⟩
+      · rw [map_one, v.ord_one, Finset.sum_empty]
+      · rw [OneMemClass.coe_one, W.ord_one, ite_eq_right (Finset.notMem_empty _)]
+    | @insert Q A fresh ih =>
+      obtain ⟨sq, rq⟩ := inside Q (Finset.mem_insert_self Q A)
+      obtain ⟨s, hs, one, away, image⟩ := hP Q sq rq
+      obtain ⟨u, hu, count, orders⟩ := ih fun W hw => inside W (Finset.mem_insert_of_mem hw)
+      let z : 𝒪 := ⟨s, hs⟩
+      change v.ord (ρ z) = 1 at image
+      have hρ : ρ z ≠ 0 := by
+        intro zero
+        rw [zero, v.ord_zero] at image
+        exact zero_ne_one image
+      let m := (D Q).toNat
+      have cast : (m : ℤ) = D Q := Int.toNat_of_nonneg (hreg Q sq rq)
+      refine ⟨z ^ m * u, ?_, ?_, fun W hW => ?_⟩
+      · rw [map_mul, map_pow]
+        exact mul_ne_zero (pow_ne_zero _ hρ) hu
+      · rw [map_mul, map_pow, v.ord_mul (pow_ne_zero _ hρ) hu, ← zpow_natCast, v.ord_zpow,
+          cast, image, mul_one, count, Finset.sum_insert fresh]
+      · rw [MulMemClass.coe_mul, SubmonoidClass.coe_pow]
+        rw [W.ord_mul (pow_ne_zero _ (nz z hρ)) (nz u hu), ← zpow_natCast, W.ord_zpow,
+          cast, orders W hW]
+        change D Q * W.ord s + _ = _
+        by_cases eq : W = Q
+        · subst W
+          rw [one, mul_one, ite_eq_right fresh, add_zero, ite_eq_left (Finset.mem_insert_self Q A)]
+        · rw [away W hW.1 hW.2 eq, mul_zero, zero_add]
+          simp only [Finset.mem_insert, eq, false_or]
+  let A := D.support.filter fibre
+  obtain ⟨u, hu, count, orders⟩ := product A fun Q hQ => (Finset.mem_filter.mp hQ).2
+  obtain ⟨t, inverse⟩ := (hker u hu).exists_right_inv
+  let g : 𝒪 := ⟨f, h⟩ * t
+  have split : g * u = ⟨f, h⟩ := by
+    unfold g
+    rw [mul_assoc, mul_comm t u, inverse, mul_one]
+  have image : ρ g * ρ u = ρ ⟨f, h⟩ := by rw [← map_mul, split]
+  have hg : ρ g ≠ 0 := left_ne_zero_of_mul (image.trans_ne hr)
+  have regular : 0 ≤ v.ord (ρ g) := by
+    apply hE (g : F) g.property
+    intro W sw rwv
+    have equal : W.ord (u : F) = D W := by
+      rw [orders W ⟨sw, rwv⟩]
+      by_cases mem : W ∈ D.support
+      · rw [ite_eq_left (show W ∈ A from Finset.mem_filter.mpr ⟨mem, sw, rwv⟩)]
+      · rw [Finsupp.notMem_support_iff.mp mem, ite_self]
+    have balance := W.ord_mul (nz g hg) (nz u hu)
+    rw [show (g : F) * (u : F) = f from congrArg Subtype.val split, equal, hD W] at balance
     omega
+  rw [penA_mapDomain_filter_apply, ← image, v.ord_mul hg hu, count]
+  exact le_add_of_nonneg_left regular
 
 end GenericInduction
 

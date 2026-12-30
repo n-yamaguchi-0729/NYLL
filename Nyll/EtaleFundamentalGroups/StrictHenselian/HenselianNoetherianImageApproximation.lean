@@ -62,18 +62,6 @@ instance [IsProper f₀] (i : (FGSubalgebra R A)ᵒᵖ) :
   inferInstanceAs (IsProper
     (SubalgebraImageApproximation.baseMap (images R A) f₀ j i))
 
-/-- The actual image schemes are Noetherian, with no Noetherian assumption on `A`. -/
-theorem schemeStage_isNoetherian [IsNoetherianRing R] [IsProper f₀]
-    (i : (FGSubalgebra R A)ᵒᵖ) :
-    IsNoetherian ((schemeDiagram R A f₀ j).obj i) := by
-  have : IsNoetherianRing (image R A i.unop) := image_isNoetherianRing R A i.unop
-  exact SubalgebraImageApproximation.stage_isNoetherian (images R A) f₀ j i
-
-/-- The actual original closed subscheme is the limit of its constructed stages. -/
-def schemeConeIsLimit [IsProper f₀] [IsClosedImmersion j] :
-    IsLimit (schemeCone R A f₀ j) :=
-  SubalgebraImageApproximation.coneIsLimit (images R A) f₀ j (exhaustive R A)
-
 /-- The original structure map, before taking any image stage. -/
 abbrev originalSchemeBaseMap : Z ⟶ Spec (CommRingCat.of A) :=
   j ≫ pullback.snd f₀ (SubalgebraStages.specHomTop (A₀ := R) (A := A))

@@ -1,14 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -17,35 +10,49 @@ public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
-public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-public import Mathlib.RingTheory.PrincipalIdealDomain
 public import Nyll.SchemeTheory.RingTheory.Localization.RationalLocalization
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Designation
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Representation
 public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroCut
-public import Nyll.JacobianVarieties.Picard.Points.SchemeHomOverExtAlgebraicClosurePointReduced
-public import Nyll.SchemeTheory.Morphisms.SmoothReducedReduced
+import Nyll.AlgebraicCurves.Geometry.Schemes.Points.SchemeHomOverExtAlgebraicClosurePoint
+import StacksFrontier.RingTheory.Smooth.GeometricallyReducedFibres
 
 /-!
 # Geometric-point extensionality over a localized integer ring
 
-Smoothness makes the representing scheme reduced, so the reduced geometric-point
-extensionality theorem identifies morphisms agreeing on algebraic-closure-valued points.
+Smoothness over the reduced affine base gives reducedness of the representing scheme.
+Geometric-point extensionality then identifies morphisms agreeing on algebraic-closure-valued
+  points.
 -/
 
 @[expose] public section
 
 section ProofImplementation
 
-namespace JacobianVarieties.Picard.Proofs.SmoothPointRigidity
+namespace AlgebraicGeometry.RelPicard
 
 open CategoryTheory CategoryTheory.Limits AlgebraicGeometry
 open AlgebraicGeometry.RelPicard NeronModelInfra GoodReductionJacobian
 
-theorem _root_.AlgebraicGeometry.RelPicard.schemeHomOver_ext_of_forall_algebraicClosure_point
+theorem schemeHomOver_ext_of_forall_algebraicClosure_point_of_isReduced
+    (ℓ : ℕ) [Fact ℓ.Prime]
+    {X : Scheme.{0}} (c : X ⟶ Spec (CommRingCat.of ↥(Rat.LocalizationAt ℓ)))
+    (D : RelativePic0Designation ↥(Rat.LocalizationAt ℓ) c)
+    (hsm : Smooth D.toBase) (hpr : IsProper D.toBase)
+    [IsReduced D.P]
+    (φ ψ : SchemeHomOver D.toBase D.toBase)
+    (h : ∀ x : SchemeHomOver (Spec.map (CommRingCat.ofHom
+        (algebraMap ↥(Rat.LocalizationAt ℓ) (AlgebraicClosure ℚ)))) D.toBase,
+      x.val ≫ φ.val = x.val ≫ ψ.val) :
+    φ = ψ := by
+  have : IsFractionRing (Rat.LocalizationAt ℓ) ℚ := Rat.LocalizationAt.isFractionRing ℓ
+  exact AlgebraicGeometry.SchemeHomOver.ext_of_forall_algebraicClosure_point_of_isReduced_of_flat
+    ℚ (AlgebraicClosure ℚ) φ ψ h
+
+theorem schemeHomOver_ext_of_forall_algebraicClosure_point
     (ℓ : ℕ) [Fact ℓ.Prime]
     {X : Scheme.{0}} (c : X ⟶ Spec (CommRingCat.of ↥(Rat.LocalizationAt ℓ)))
     (D : RelativePic0Designation ↥(Rat.LocalizationAt ℓ) c)
@@ -53,14 +60,12 @@ theorem _root_.AlgebraicGeometry.RelPicard.schemeHomOver_ext_of_forall_algebraic
     (φ ψ : SchemeHomOver D.toBase D.toBase)
     (h : ∀ x : SchemeHomOver (Spec.map (CommRingCat.ofHom
         (algebraMap ↥(Rat.LocalizationAt ℓ) (AlgebraicClosure ℚ)))) D.toBase,
-      x.1 ≫ φ.1 = x.1 ≫ ψ.1) :
+      x.val ≫ φ.val = x.val ≫ ψ.val) :
     φ = ψ := by
-  have : IsPrincipalIdealRing ↥(Rat.LocalizationAt ℓ) := Rat.LocalizationAt.isPrincipalIdealRing ℓ
-  have : IsNoetherianRing ↥(Rat.LocalizationAt ℓ) := inferInstance
-  have : Smooth D.toBase := hsm
-  have : IsReduced D.P :=
-    AlgebraicGeometry.Smooth.isReduced_of_isReduced_of_isLocallyNoetherian D.toBase
-  exact AlgebraicGeometry.RelPicard.schemeHomOver_ext_of_forall_algebraicClosure_point_of_isReduced
+  let _ : Smooth D.toBase := hsm
+  let _ : IsProper D.toBase := hpr
+  let _ : IsReduced D.P := AlgebraicGeometry.isReduced_of_smooth_of_isAffine D.toBase
+  exact RelPicard.schemeHomOver_ext_of_forall_algebraicClosure_point_of_isReduced
     ℓ c D hsm hpr φ ψ h
-end JacobianVarieties.Picard.Proofs.SmoothPointRigidity
+end AlgebraicGeometry.RelPicard
 end ProofImplementation

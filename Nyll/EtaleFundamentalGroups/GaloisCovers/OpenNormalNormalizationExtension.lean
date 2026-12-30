@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.DominantPreimmersionPullbackAbelian
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.DominantPreimmersionPullback
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.ExtensionAcrossSourceIso
 public import Nyll.EtaleFundamentalGroups.Purity.ConnectedNormalizationExtension
 public import Mathlib.AlgebraicGeometry.Noetherian

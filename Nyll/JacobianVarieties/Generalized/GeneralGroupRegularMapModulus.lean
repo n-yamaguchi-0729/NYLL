@@ -18,6 +18,7 @@ public import Nyll.AlgebraicCurves.Places.Orders.TameReciprocalInfinity
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.EssFiniteTypeFunctionField
 public import Nyll.SchemeTheory.LocalGeometry.SmoothStalks
 public import Nyll.AlgebraicCurves.Places.Orders.TameLaurentDeformation
+import Nyll.AlgebraicCurves.Models.Ramification.OpenBoundaryNonempty
 
 /-! # A full modulus for an actual map to a commutative group
 
@@ -46,8 +47,6 @@ open scoped BigOperators CategoryTheory.MonObj AlgebraicCurve.Place
 
 namespace AlgebraicGeometry.GeneralizedJacobian
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 private theorem zero_hasModulus_top_values
     {K F : Type u} [Field K] [IsAlgClosed K] [Field F] [Algebra K F]
     (M : CurveModel K F)
@@ -55,12 +54,12 @@ private theorem zero_hasModulus_top_values
     (q : SchemeHomOver ((⊤ : M.C.Opens).ι ≫ M.toBase) G.X.hom) :
     (0 : Modulus K F).HasModulus (M.regularMapValues ⊤ G q) := by
   let qC : Over.mk M.toBase ⟶ G.X :=
-    Over.homMk (M.C.topIso.inv ≫ q.1) (by
-      change (M.C.topIso.inv ≫ q.1) ≫ G.X.hom = M.toBase
+    Over.homMk (M.C.topIso.inv ≫ q.val) (by
+      change (M.C.topIso.inv ≫ q.val) ≫ G.X.hom = M.toBase
       calc
-        _ = M.C.topIso.inv ≫ (q.1 ≫ G.X.hom) := Category.assoc _ _ _
+        _ = M.C.topIso.inv ≫ (q.val ≫ G.X.hom) := Category.assoc _ _ _
         _ = M.C.topIso.inv ≫ ((⊤ : M.C.Opens).ι ≫ M.toBase) :=
-          congrArg (fun f => M.C.topIso.inv ≫ f) q.2
+          congrArg (fun f => M.C.topIso.inv ≫ f) q.property
         _ = (M.C.topIso.inv ≫ (⊤ : M.C.Opens).ι) ≫ M.toBase :=
           (Category.assoc _ _ _).symm
         _ = (𝟙 M.C) ≫ M.toBase :=
@@ -70,25 +69,25 @@ private theorem zero_hasModulus_top_values
   intro w _
   let p := M.pointEquivPlace.symm w
   let x : SchemeHomOver (𝟙 (Spec (.of K))) ((⊤ : M.C.Opens).ι ≫ M.toBase) :=
-    ⟨p.1 ≫ M.C.topIso.inv, by
+    ⟨p.val ≫ M.C.topIso.inv, by
       calc
-        _ = p.1 ≫ (M.C.topIso.inv ≫ (⊤ : M.C.Opens).ι) ≫ M.toBase := by
+        _ = p.val ≫ (M.C.topIso.inv ≫ (⊤ : M.C.Opens).ι) ≫ M.toBase := by
           simp only [Category.assoc]
-        _ = p.1 ≫ (𝟙 M.C) ≫ M.toBase :=
-          congrArg (fun f : M.C ⟶ M.C => p.1 ≫ f ≫ M.toBase)
+        _ = p.val ≫ (𝟙 M.C) ≫ M.toBase :=
+          congrArg (fun f : M.C ⟶ M.C => p.val ≫ f ≫ M.toBase)
             M.C.topIso.inv_hom_id
-        _ = 𝟙 _ := by rw [Category.id_comp]; exact p.2⟩
+        _ = 𝟙 _ := by rw [Category.id_comp]; exact p.property⟩
   have hx : M.openPointPlace ⊤ x = w := by
     change M.pointEquivPlace
-      ⟨x.1 ≫ (⊤ : M.C.Opens).ι, (Category.assoc _ _ _).trans x.2⟩ = w
-    have hp : (⟨x.1 ≫ (⊤ : M.C.Opens).ι,
-        (Category.assoc _ _ _).trans x.2⟩ :
+      ⟨x.val ≫ (⊤ : M.C.Opens).ι, (Category.assoc _ _ _).trans x.property⟩ = w
+    have hp : (⟨x.val ≫ (⊤ : M.C.Opens).ι,
+        (Category.assoc _ _ _).trans x.property⟩ :
         SchemeHomOver (𝟙 (Spec (.of K))) M.toBase) = p := by
       apply Subtype.ext
-      change (p.1 ≫ M.C.topIso.inv) ≫ (⊤ : M.C.Opens).ι = p.1
+      change (p.val ≫ M.C.topIso.inv) ≫ (⊤ : M.C.Opens).ι = p.val
       exact (Category.assoc _ _ _).trans
-        ((congrArg (fun f : M.C ⟶ M.C => p.1 ≫ f) M.C.topIso.inv_hom_id).trans
-          (Category.comp_id p.1))
+        ((congrArg (fun f : M.C ⟶ M.C => p.val ≫ f) M.C.topIso.inv_hom_id).trans
+          (Category.comp_id p.val))
     rw [hp, M.pointEquivPlace.apply_symm_apply]
   have hv := M.regularMapValues_apply ⊤ G q x
   rw [hx] at hv
@@ -96,7 +95,67 @@ private theorem zero_hasModulus_top_values
   change Additive.ofMul _ = Additive.ofMul _
   apply congrArg Additive.ofMul
   apply Over.OverMorphism.ext
-  exact Category.assoc p.1 M.C.topIso.inv q.1
+  exact Category.assoc p.val M.C.topIso.inv q.val
+
+private theorem exists_affine_unit_neighborhood {K : Type u} [Field K]
+    (G : CommGrp (Over (Spec (.of K)))) :
+    ∃ V : G.X.left.Opens, IsAffineOpen V ∧
+      Set.range (1 : Over.mk (𝟙 (Spec (.of K))) ⟶ G.X).left ⊆ V := by
+  let onePoint := (1 : Over.mk (𝟙 (Spec (.of K))) ⟶ G.X).left
+    (IsLocalRing.closedPoint K)
+  obtain ⟨_, ⟨V, hV, rfl⟩, hmem, _⟩ :=
+    G.X.left.isBasis_affineOpens.exists_subset_of_mem_open
+      (Set.mem_univ onePoint) isOpen_univ
+  refine ⟨V, hV, ?_⟩
+  rintro _ ⟨y, rfl⟩
+  have hy : y = IsLocalRing.closedPoint K :=
+    Subsingleton.elim (α := ↥(Spec (.of K))) _ _
+  rw [hy]
+  exact hmem
+
+private theorem exists_tame_boundary_modulus
+    {K F : Type u} [Field K] [Field F] [Algebra K F]
+    (M : CurveModel K F) (U : M.C.Opens) [Nonempty U] (htop : U ≠ ⊤)
+    (cost : Place K F → ℤ) :
+    ∃ (D : Modulus K F) (e : ℕ), D.support.Nonempty ∧ 0 < e ∧ (e : K) ≠ 0 ∧
+      (∀ w, w ∈ D.support ↔ (M.placeEquiv.symm w).val ∉ U) ∧
+      (∀ w ∈ D.support, e < D w) ∧
+      (∀ w, (M.placeEquiv.symm w).val ∉ U → cost w < (e : ℤ)) := by
+  classical
+  let hfinite := M.openBoundaryPlaces_finite U.ι
+  let S := hfinite.toFinset
+  have hS (w : Place K F) : w ∈ S ↔ (M.placeEquiv.symm w).val ∉ U := by
+    refine hfinite.mem_toFinset.trans ?_
+    change (M.placeEquiv.symm w).val ∉ Set.range U.ι ↔ _
+    rw [Scheme.Opens.range_ι]
+    rfl
+  have hb : (M.openBoundaryPlaces U.ι).Nonempty := by
+    rw [M.openBoundaryPlaces_nonempty_iff_complement_nonempty, Scheme.Opens.range_ι]
+    by_contra hempty
+    apply htop
+    exact top_unique (fun x _ => Classical.byContradiction fun hx => hempty ⟨x, hx⟩)
+  obtain ⟨w₀, hw₀⟩ := hb
+  obtain ⟨e, hepos, heK, hecost⟩ :=
+    Place.exists_common_tame_order S (fun w => (cost w).toNat)
+  let D : Modulus K F :=
+    Finsupp.onFinset S (fun w => if w ∈ S then e + 1 else 0)
+      (by intro w hw; by_contra hn; exact hw (ite_eq_right hn))
+  have hD (w : Place K F) : D w = if w ∈ S then e + 1 else 0 := rfl
+  have hDsupport (w : Place K F) : w ∈ D.support ↔ w ∈ S := by
+    rw [Finsupp.mem_support_iff, hD]
+    by_cases hw : w ∈ S
+    · rw [ite_eq_left hw]
+      exact iff_of_true (Nat.succ_ne_zero e) hw
+    · rw [ite_eq_right hw]
+      exact iff_of_false (not_ne_iff.mpr rfl) hw
+  refine ⟨D, e, ⟨w₀, (hDsupport _).mpr (hfinite.mem_toFinset.mpr hw₀)⟩, hepos, heK,
+    fun w => (hDsupport w).trans (hS w), ?_, ?_⟩
+  · intro w hw
+    rw [hD, ite_eq_left ((hDsupport w).mp hw)]
+    exact Nat.lt_succ_self e
+  · intro w hw
+    have hew := hecost w ((hS w).mpr hw)
+    exact lt_of_le_of_lt (Int.self_le_toNat (cost w)) (by exact_mod_cast hew)
 
 /-- An actual regular map from a nonempty open smooth proper curve to any
 separated commutative group locally of finite type has a full modulus
@@ -113,7 +172,7 @@ theorem exists_group_regularMap_modulus
     let _ : Algebra K C.functionField := (baseToFunctionField c).toAlgebra
     let M := CurveModel.ofSmoothProperCurve c
     ∃ D : Modulus K C.functionField,
-      (∀ w, D w = 0 ↔ (M.placeEquiv.symm w).1 ∈ U) ∧
+      (∀ w, D w = 0 ↔ (M.placeEquiv.symm w).val ∈ U) ∧
       D.HasModulus (M.regularMapValues U G q) := by
   intro algC M
   classical
@@ -121,10 +180,8 @@ theorem exists_group_regularMap_modulus
   · subst U
     exact ⟨0, fun _ => iff_of_true rfl trivial, zero_hasModulus_top_values M G q⟩
   have : GeometricallyIntegral c := geometricallyIntegral_of_isAlgClosed c
-  have : IsIntegrallyClosed Γ(Spec (.of K), ⊤) := IsIntegrallyClosed.of_equiv
-    (Scheme.ΓSpecIso (.of K)).symm.commRingCatIsoToRingEquiv
   have : IsNormalIntegral C := IsNormalIntegral.of_stalks C
-    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk c x).2)
+    (fun x => (Smooth.isDomain_and_isIntegrallyClosed_stalk_of_field c x).2)
   have : IsCurveOver K C.functionField :=
     isCurveOver_of_ringEquiv_functionField_of_isIntegral_of_smoothOfRelativeDimension_one
       c (RingEquiv.refl _) (fun _ => rfl)
@@ -136,90 +193,27 @@ theorem exists_group_regularMap_modulus
   let ε : SchemeHomOver (𝟙 (Spec (.of K))) (U.ι ≫ c) :=
     ⟨pointOfClosedPoint (U.ι ≫ c) xε hxε,
       pointOfClosedPoint_comp (U.ι ≫ c) xε hxε⟩
-  let onePoint := (1 : Over.mk (𝟙 (Spec (.of K))) ⟶ G.X).left
-    (IsLocalRing.closedPoint K)
-  obtain ⟨_, ⟨V, hV, rfl⟩, hmem, _⟩ :=
-    G.X.left.isBasis_affineOpens.exists_subset_of_mem_open
-      (Set.mem_univ onePoint) isOpen_univ
-  have hunit : Set.range (1 : Over.mk (𝟙 (Spec (.of K))) ⟶ G.X).left ⊆ V := by
-    rintro _ ⟨y, rfl⟩
-    let yK : Spec (.of K) := y
-    have hy : yK = (IsLocalRing.closedPoint K : Spec (.of K)) := Subsingleton.elim _ _
-    change (1 : Over.mk (𝟙 (Spec (.of K))) ⟶ G.X).left yK ∈ V
-    rw [hy]
-    exact hmem
+  obtain ⟨V, hV, hunit⟩ := exists_affine_unit_neighborhood G
   obtain ⟨t, _ht, Dpole, htrace⟩ :=
     exists_finiteCurveTrace_uniform_tame_integral_difference c U hU ε G q V hV hunit
-  let centre : Place K C.functionField → C := fun w => (M.placeEquiv.symm w).1
-  have hcentre : Function.Injective centre :=
-    fun v w h => M.placeEquiv.symm.injective (Subtype.ext h)
-  have hfinite : (centre ⁻¹' (U : Set C)ᶜ).Finite :=
-    Set.Finite.preimage hcentre.injOn (finite_compl_of_isOpen c U hU)
-  let S := hfinite.toFinset
-  have hS (w : Place K C.functionField) : w ∈ S ↔ (M.placeEquiv.symm w).1 ∉ U :=
-    hfinite.mem_toFinset
-  have hSnonempty : S.Nonempty := by
-    by_contra hSempty
-    have hall : ∀ y : C, y ∈ U := by
-      intro y
-      by_contra hy
-      have hη : genericPoint C ∈ U :=
-        ((genericPoint_spec C).mem_open_set_iff U.isOpen).mpr
-          ⟨hU.choose, trivial, hU.choose_spec⟩
-      let y₀ : closedPoints C :=
-        ⟨y, isClosed_singleton_of_ne_genericPoint c y (fun h => hy (h.symm ▸ hη))⟩
-      have hcentreY : (show C from (M.placeEquiv.symm (M.placeEquiv y₀)).1) = y :=
-        congrArg (fun z : closedPoints M.C => (show C from z.1))
-          (M.placeEquiv.symm_apply_apply (show closedPoints M.C from y₀))
-      have hw : M.placeEquiv y₀ ∈ S :=
-        (hS _).mpr (fun hmem => hy (hcentreY ▸ hmem))
-      exact hSempty ⟨_, hw⟩
-    exact htop (top_unique (fun y _ => hall y))
   let cost : Place K C.functionField → ℤ := fun w =>
     max 1 (2 * (Dpole w : ℤ)) - min (w.ord t) (max 1 (2 * (Dpole w : ℤ)))
-  obtain ⟨e, hepos, heK, hecost⟩ :=
-    Place.exists_common_tame_order S (fun w => (cost w).toNat)
-  have hlarge (w : Place K C.functionField) (hw : (M.placeEquiv.symm w).1 ∉ U) :
-      cost w < (e : ℤ) := by
-    have hew := hecost w ((hS w).mpr hw)
-    have hcw := Int.self_le_toNat (cost w)
-    exact lt_of_le_of_lt hcw (by exact_mod_cast hew)
-  let D : Modulus K C.functionField :=
-    Finsupp.onFinset S (fun w => if w ∈ S then e + 1 else 0)
-      (by intro w hw; by_contra hn; exact hw (ite_eq_right hn))
-  have hD (w : Place K C.functionField) : D w = if w ∈ S then e + 1 else 0 := rfl
-  have hDsupport (w : Place K C.functionField) : w ∈ D.support ↔ w ∈ S := by
-    rw [Finsupp.mem_support_iff, hD]
-    by_cases hw : w ∈ S
-    · rw [ite_eq_left hw]
-      exact iff_of_true (Nat.succ_ne_zero e) hw
-    · rw [ite_eq_right hw]
-      exact iff_of_false (not_ne_iff.mpr rfl) hw
-  refine ⟨D, ?_, ?_⟩
-  · intro w
-    constructor
-    · intro hw
-      by_contra hnot
-      have hws := (hS w).mpr hnot
-      rw [hD, ite_eq_left hws] at hw
-      exact Nat.succ_ne_zero e hw
-    · intro hw
-      rw [hD, ite_eq_right (fun hs => ((hS w).mp hs) hw)]
-  obtain ⟨w₀, hw₀⟩ := hSnonempty
-  apply Modulus.hasModulus_of_finiteSeparable_reciprocal_tests D
-    ⟨w₀, (hDsupport w₀).mpr hw₀⟩ (M.regularMapValues U G q) (fun _ => e)
-    (fun _ _ => hepos)
-    (fun w hw => by rw [hD, ite_eq_left ((hDsupport w).mp hw)]; omega)
-    (fun _ _ => heK)
+  obtain ⟨D, e, hne, hepos, heK, hDsupport, hlt, hlarge⟩ :=
+    @exists_tame_boundary_modulus K C.functionField _ _ _ M U hU.to_subtype htop cost
+  refine ⟨D, fun w => ?_, ?_⟩
+  · simpa only [Finsupp.mem_support_iff, ne_eq, not_not] using! not_congr (hDsupport w)
+  obtain ⟨w₀, hw₀⟩ := hne
+  apply Modulus.hasModulus_of_finiteSeparable_reciprocal_tests D ⟨w₀, hw₀⟩
+    (M.regularMapValues U G q) (fun _ => e) (fun _ _ => hepos) hlt (fun _ _ => heK)
   intro g hg htr hfiniteg hsepg
   have : FiniteDimensional (IntermediateField.adjoin K {((g : C.functionField) - 1)⁻¹})
       C.functionField := hfiniteg
   have : Algebra.IsSeparable
       (IntermediateField.adjoin K {((g : C.functionField) - 1)⁻¹}) C.functionField := hsepg
   have hcontact (w : Place K C.functionField)
-      (hw : (M.placeEquiv.symm w).1 ∉ U) : w.ord ((g : C.functionField) - 1) = (e : ℤ) :=
-    hg w ((hDsupport w).mpr ((hS w).mpr hw))
-  have hw₀boundary := (hS w₀).mp hw₀
+      (hw : (M.placeEquiv.symm w).val ∉ U) : w.ord ((g : C.functionField) - 1) = (e : ℤ) :=
+    hg w ((hDsupport w).mpr hw)
+  have hw₀boundary := (hDsupport w₀).mp hw₀
   have hg₀ : (g : C.functionField) ≠ 1 := by
     intro hg₀
     have hh := hcontact w₀ hw₀boundary
@@ -230,11 +224,11 @@ theorem exists_group_regularMap_modulus
     apply htr
     rw [← ha]
     exact isAlgebraic_algebraMap a
-  have hpolar (y : closedPoints C) (hy : y.1 ∉ U) :
+  have hpolar (y : closedPoints C) (hy : y.val ∉ U) :
       (M.placeOfPoint y).ord (((g : C.functionField) - 1)⁻¹) < 0 := by
     let yM : closedPoints M.C := y
-    have hcentreY : (show C from (M.placeEquiv.symm (M.placeEquiv yM)).1) = y.1 :=
-      congrArg (fun z : closedPoints M.C => (show C from z.1))
+    have hcentreY : (show C from (M.placeEquiv.symm (M.placeEquiv yM)).val) = y.val :=
+      congrArg (fun z : closedPoints M.C => (show C from z.val))
         (M.placeEquiv.symm_apply_apply yM)
     have hh := hcontact (M.placeEquiv yM) (fun hmem => hy (hcentreY ▸ hmem))
     have hnegative : -(M.placeEquiv yM).ord ((g : C.functionField) - 1) < 0 := by
@@ -303,8 +297,8 @@ theorem exists_group_regularMap_modulus
   change l ≫ W.ι = ProjSpace.projectiveLinePolynomialChart K at hl
   let τAffine : SchemeHomOver
       (Spec.map (CommRingCat.ofHom (algebraMap K (Polynomial K)))) G.X.hom :=
-    ⟨l ≫ trace.1, by
-      rw [Category.assoc, trace.2, ← Category.assoc, hl]
+    ⟨l ≫ trace.val, by
+      rw [Category.assoc, trace.property, ← Category.assoc, hl]
       exact ProjSpace.projectiveLinePolynomialChart_comp_π K⟩
   have hcoordinate : (p RatFunc.X)⁻¹ = P.ffAlgEquiv RatFunc.X := by
     rw [hpX, ← map_inv₀, inv_inv]
@@ -342,13 +336,13 @@ theorem exists_group_regularMap_modulus
       (Spec.map (CommRingCat.ofHom (algebraMap K (Polynomial K)))) τAffine)
     V hV hunit (LaurentSeries.orderPlace (K := K)) i e hi pint hred
     (hpint.trans hcomparison)
-  change (l ≫ trace.1) =
+  change (l ≫ trace.val) =
     Spec.map (CommRingCat.ofHom (Polynomial.C (R := K))) ≫
       Spec.map (CommRingCat.ofHom (Polynomial.evalRingHom (0 : K))) ≫
-        (l ≫ trace.1) at hAffine
+        (l ≫ trace.val) at hAffine
   obtain ⟨a, ha⟩ := exists_eq_const_of_polynomialChart G W l hl trace
     (by simpa only [Category.assoc] using hAffine)
-  have hpolarPlace (w : Place K C.functionField) (hw : (M.placeEquiv.symm w).1 ∉ U) :
+  have hpolarPlace (w : Place K C.functionField) (hw : (M.placeEquiv.symm w).val ∉ U) :
       w.ord (φ RatFunc.X) < 0 := by
     rw [hφX, Place.ord_inv, hcontact w hw]
     omega
@@ -377,13 +371,13 @@ theorem exists_group_regularMapHasModulus
     ∃ (d : ℕ) (D : RelEffCartierDiv c d (𝟙 (Spec (.of K))))
       (hDU : modulusComplement (modulusCurveMap D) ≤ U),
       M.regularMapHasModulus D G
-        ⟨C.homOfLE hDU ≫ q.1, by
-          change (C.homOfLE hDU ≫ q.1) ≫ G.X.hom =
+        ⟨C.homOfLE hDU ≫ q.val, by
+          change (C.homOfLE hDU ≫ q.val) ≫ G.X.hom =
             (modulusComplement (modulusCurveMap D)).ι ≫ c
           calc
-            _ = C.homOfLE hDU ≫ (q.1 ≫ G.X.hom) := Category.assoc _ _ _
+            _ = C.homOfLE hDU ≫ (q.val ≫ G.X.hom) := Category.assoc _ _ _
             _ = C.homOfLE hDU ≫ (U.ι ≫ c) :=
-              congrArg (fun f => C.homOfLE hDU ≫ f) q.2
+              congrArg (fun f => C.homOfLE hDU ≫ f) q.property
             _ = (C.homOfLE hDU ≫ U.ι) ≫ c := (Category.assoc _ _ _).symm
             _ = _ := congrArg (fun f => f ≫ c) (Scheme.homOfLE_ι C hDU)⟩ := by
   intro algC M

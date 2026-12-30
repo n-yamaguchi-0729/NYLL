@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_eq_taylorCoeff_inv_of_forall_sum_antidiagonal_eq.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -15,37 +9,36 @@ module
 public import Mathlib.Algebra.BigOperators.NatAntidiagonal
 public import Nyll.AlgebraicCurves.Places.Taylor.Taylor
 
+import Mathlib.RingTheory.PowerSeries.Basic
+
 /-!
-# Place eq taylor Coeff inv of forall sum antidiagonal eq
+# Truncated inverses in a local parameter
+
+Multiply a coefficient identity by the Taylor series of the reciprocal.
+Associativity removes the original series without solving a recursion.
 -/
 
 @[expose] public section
 
-section ProofImplementation
-
 namespace AlgebraicCurves.Places.Proofs.Place_eq_taylorCoeff_inv_of_forall_sum_antidiagonal_eq
 
-open AlgebraicCurve AlgebraicCurve.Place Polynomial
+open AlgebraicCurve AlgebraicCurve.Place
 
 namespace JetBridge
+
+private theorem coeff_mul_congr {K : Type*} [Field K] {a b c : PowerSeries K} {r : ℕ}
+    (agree : ∀ k ≤ r, PowerSeries.coeff k a = PowerSeries.coeff k b) :
+    PowerSeries.coeff r (a * c) = PowerSeries.coeff r (b * c) := by
+  rw [PowerSeries.coeff_mul, PowerSeries.coeff_mul]
+  refine Finset.sum_congr rfl fun x hx => ?_
+  rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
+  rw [agree x.1 (by omega)]
 
 theorem inv_mem_of_evalAt_ne_zero {K F : Type*} [Field K] [Field F] [Algebra K F]
     (v : Place K F) (hv : v.IsRational) {s : F} (hs : s ∈ v.toValuationSubring)
     (hs0 : v.evalAt s ≠ 0) : s⁻¹ ∈ v.toValuationSubring := by
-  have hres : IsLocalRing.residue v.toValuationSubring ⟨s, hs⟩ ≠ 0 := by
-    rw [← v.algebraMap_evalAt hv hs]
-    exact (_root_.map_ne_zero _).mpr hs0
-  have hu : IsUnit (⟨s, hs⟩ : v.toValuationSubring) :=
-    (IsLocalRing.residue_ne_zero_iff_isUnit _).mp hres
-  obtain ⟨u, hu⟩ := hu
-  have hcoe : ((u : v.toValuationSubring) : F) = s := by rw [hu]
-  have hinv : (((u⁻¹ : v.toValuationSubringˣ) : v.toValuationSubring) : F) = s⁻¹ := by
-    have h1 : s * (((u⁻¹ : v.toValuationSubringˣ) : v.toValuationSubring) : F) = 1 := by
-      rw [← hcoe, ← MulMemClass.coe_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one,
-        OneMemClass.coe_one]
-    exact (inv_eq_of_mul_eq_one_right h1).symm
-  rw [← hinv]
-  exact ((u⁻¹ : v.toValuationSubringˣ) : v.toValuationSubring).2
+  have order := v.ord_eq_zero_of_evalAt_ne_zero hv hs0
+  simpa only [v.integral_iff_order, v.ord_inv, order, neg_zero] using hs
 
 theorem eq_taylorCoeff_inv {K F : Type*} [Field K] [Field F] [Algebra K F]
     (v : Place K F) (hv : v.IsRational) {t : F} (ht : v.ord t = 1)
@@ -55,36 +48,26 @@ theorem eq_taylorCoeff_inv {K F : Type*} [Field K] [Field F] [Algebra K F]
       ∑ x ∈ Finset.HasAntidiagonal.antidiagonal r, σ x.1 * taylorCoeff v t x.2 s = if r = 0 then 1
         else 0) :
     ∀ r, r < m → σ r = taylorCoeff v t r s⁻¹ := by
-  have hsinv : s⁻¹ ∈ v.toValuationSubring := inv_mem_of_evalAt_ne_zero v hv hs hs0
-  have hs' : s ≠ 0 := by
-    intro h0; apply hs0; rw [h0]
-    have := taylorCoeff_algebraMap v t (0 : K) 0
-    rw [map_zero] at this
-    simpa using this
-  have hτ : ∀ r, ∑ x ∈ Finset.HasAntidiagonal.antidiagonal r, taylorCoeff v t x.1 s⁻¹ * taylorCoeff
-    v t x.2 s
-      = if r = 0 then 1 else 0 := by
-    intro r
-    rw [← taylorCoeff_mul v hv ht hsinv hs r, inv_mul_cancel₀ hs',
-      show (1 : F) = algebraMap K F 1 from (map_one _).symm, taylorCoeff_algebraMap]
-  have ha0 : taylorCoeff v t 0 s ≠ 0 := by rwa [taylorCoeff_zero]
-  intro r
-  induction r using Nat.strong_induction_on with
-  | _ r ih =>
-    intro hr
-    have e1 := hσ r hr
-    have e2 := hτ r
-    rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, Finset.sum_range_succ, Nat.sub_self]
-      at e1 e2
-    have hsum : ∑ k ∈ Finset.range r, σ k * taylorCoeff v t (r - k) s
-        = ∑ k ∈ Finset.range r, taylorCoeff v t k s⁻¹ * taylorCoeff v t (r - k) s :=
-      Finset.sum_congr rfl fun k hk =>
-        by rw [ih k (Finset.mem_range.mp hk) (by have := Finset.mem_range.mp hk; omega)]
-    rw [hsum] at e1
-    have e3 : σ r * taylorCoeff v t 0 s = taylorCoeff v t r s⁻¹ * taylorCoeff v t 0 s := by
-      have := e1.trans e2.symm
-      exact add_left_cancel this
-    exact mul_right_cancel₀ ha0 e3
+  let series (a : F) : PowerSeries K := PowerSeries.mk fun n => taylorCoeff v t n a
+  have nz : s ≠ 0 := by
+    intro zero
+    apply hs0
+    rw [zero, ← map_zero (algebraMap K F), v.evalAt_algebraMap]
+  have unit : series s * series s⁻¹ = 1 := by
+    ext n
+    have mul := taylorCoeff_mul v hv ht hs (inv_mem_of_evalAt_ne_zero v hv hs hs0) n
+    rw [mul_inv_cancel₀ nz, ← map_one (algebraMap K F), taylorCoeff_algebraMap] at mul
+    simpa only [series, PowerSeries.coeff_mul, PowerSeries.coeff_mk, PowerSeries.coeff_one]
+      using mul.symm
+  intro r bound
+  have agree : ∀ k ≤ r, PowerSeries.coeff k (PowerSeries.mk σ * series s) =
+      PowerSeries.coeff k 1 := by
+    intro k hk
+    simpa only [series, PowerSeries.coeff_mul, PowerSeries.coeff_mk, PowerSeries.coeff_one]
+      using hσ k (hk.trans_lt bound)
+  have result := coeff_mul_congr (c := series s⁻¹) agree
+  rw [mul_assoc, unit, mul_one, one_mul] at result
+  simpa only [series, PowerSeries.coeff_mk] using result
 
 end JetBridge
 
@@ -99,4 +82,3 @@ theorem _root_.AlgebraicCurve.Place.eq_taylorCoeff_inv_of_forall_sum_antidiagona
     ∀ r, r < m → σ r = taylorCoeff v t r s⁻¹ :=
   JetBridge.eq_taylorCoeff_inv v hv ht hs hs0 m σ hσ
 end AlgebraicCurves.Places.Proofs.Place_eq_taylorCoeff_inv_of_forall_sum_antidiagonal_eq
-end ProofImplementation

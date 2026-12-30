@@ -12,6 +12,7 @@ public import Nyll.SchemeTheory.FiniteEtale.Away.TensorBaseChange
 public import Nyll.EtaleFundamentalGroups.Completions.FiniteEtale.ClosedPrime
 public import Nyll.SchemeTheory.FiniteEtale.Henselian.ChosenLocalizationEtale
 public import Nyll.EtaleFundamentalGroups.Normalization.IntegralClosure.IntegralBase.ChosenLocalization.Core
+import StacksFrontier.RingTheory.Henselian.Criteria
 
 /-!
 # Boundary Away at the same prime after maximal-adic completion
@@ -69,36 +70,9 @@ private theorem localizationAwayMapEtale_of_etale
     intro r
     change algebraMap R V r = mapUV (algebraMap R U r)
     rw [IsScalarTower.algebraMap_apply R S V]
-    simp [mapUV, U, V, fS, IsLocalization.Away.map]
+    simp only [IsLocalization.Away.map, IsLocalization.map_eq, V, fS, U, mapUV]
   let : Algebra.Etale R U := Algebra.Etale.of_isLocalizationAway f
   exact (show Algebra.Etale U V from Algebra.Etale.of_restrictScalars R U V)
-
-/-- The exact mapped prime in a completion tensor product contracts to the
-original prime.  This is faithful-flat contraction, not a choice of a prime
-above `p`. -/
-theorem adicCompletion_finiteEtale_mappedPrime_comap
-    {R : Type uR} {E : Type uE}
-    [CommRing R] [CommRing E]
-    [IsNoetherianRing R] [IsLocalRing R]
-    [Algebra R E]
-    (p : Ideal E) :
-    let Rhat := AdicCompletion (IsLocalRing.maximalIdeal R) R
-    let T := Rhat ⊗[R] E
-    letI : Algebra E T := Algebra.TensorProduct.rightAlgebra
-    let pHat := p.map (algebraMap E T)
-    pHat.comap (algebraMap E T) = p := by
-  dsimp only
-  let Rhat := AdicCompletion (IsLocalRing.maximalIdeal R) R
-  let T := Rhat ⊗[R] E
-  let : Module.FaithfullyFlat R Rhat :=
-    Module.FaithfullyFlat.of_flat_of_isLocalHom
-  let : Algebra E T := Algebra.TensorProduct.rightAlgebra
-  let : Module.FaithfullyFlat E T :=
-    Module.FaithfullyFlat.of_linearEquiv
-      (R := E) (M := E ⊗[R] Rhat)
-      (Algebra.TensorProduct.commRight R E Rhat).symm.toLinearEquiv
-  exact Ideal.comap_map_eq_self_of_faithfullyFlat
-    (A := E) (B := T) p
 
 universe uA uB uA' uB'
 
@@ -113,9 +87,9 @@ not over `A`.
 The hypotheses `hmax` and `hres` say that `B → B'` preserves the selected
 closed fibre.  They produce the exact maximal ideal
 `p' = p.map (algebraMap E (B' ⊗[B] E))`.  The input Away map is nevertheless
-over `A`; pushout pasting first base-changes it to
-`B' ⊗[B] E_p`.  The latter maps to the localization at `p'` as a further
-localization.  Finiteness is obtained first over `B'` by Henselian
+over `A`. A global map base-changes to `B' ⊗[B] E`, while a map to the
+local factor base-changes to `B' ⊗[B] E_p`. Both algebras map to the
+localization at `p'` by localization.  Finiteness is obtained first over `B'` by Henselian
 finite-etale localization and then over `A'` by the finite tower.
 
 Thus neither ramification of `B/A` nor splitting of a non-Henselian local
@@ -143,8 +117,8 @@ theorem finiteEtale_samePrime_boundaryAway_of_finite_henselianPushout
       (IsLocalRing.ResidueField.map (algebraMap B B')))
     (f : A)
     (hAway :
-      (Localization.awayMap
-        (algebraMap A (Localization.AtPrime p)) f).Etale) :
+      (Localization.awayMap (algebraMap A E) f).Etale ∨
+      (Localization.awayMap (algebraMap A (Localization.AtPrime p)) f).Etale) :
     let T := B' ⊗[B] E
     letI : Algebra B' T := Algebra.TensorProduct.leftAlgebra
     letI : Algebra E T := Algebra.TensorProduct.rightAlgebra
@@ -194,6 +168,32 @@ theorem finiteEtale_samePrime_boundaryAway_of_finite_henselianPushout
     IsScalarTower.of_algebraMap_eq' rfl
   have hTowerABaseD : IsScalarTower A' B' D :=
     IsScalarTower.of_algebraMap_eq' rfl
+  let : Module.Finite B' D :=
+    moduleFinite_localizationAtPrime_of_henselian_of_etale p'
+  have hFiniteABaseD : Module.Finite A' D :=
+    @Module.Finite.trans A' B' D _ _ _ _ _ _ hTowerABaseD
+      inferInstance inferInstance
+  let : Module.Finite A' D := hFiniteABaseD
+  rcases hAway with hGlobal | hAway
+  · let : Algebra A' T := Algebra.TensorProduct.leftAlgebra
+    let : IsScalarTower A' B' T := TensorProduct.isScalarTower_left
+    let : Algebra A T := Algebra.TensorProduct.leftAlgebra
+    let : IsScalarTower A A' T := TensorProduct.isScalarTower_left
+    let : IsScalarTower A B' T := IsScalarTower.to₁₃₄ A A' B' T
+    let : IsScalarTower A B T := IsScalarTower.to₁₂₄ A B B' T
+    let : IsScalarTower A E T := IsScalarTower.to₁₃₄ A B E T
+    have hSecondPushout : Algebra.IsPushout B E B' T :=
+      (inferInstance : Algebra.IsPushout B B' E T).symm
+    let : Algebra.IsPushout A E A' T :=
+      (Algebra.IsPushout.comp_iff A B A' B').2 hSecondPushout
+    let : IsScalarTower A' T D := IsScalarTower.to₁₃₄ A' B' T D
+    let : IsLocalization p'.primeCompl D := inferInstance
+    let : Algebra.FormallyEtale T D :=
+      Algebra.FormallyEtale.of_isLocalization p'.primeCompl
+    exact localization_awayMap_etale_of_finite_formallyEtale_extension
+      (A := A') (C := T) (D := D) (algebraMap A A' f)
+      (localization_awayMap_etale_of_isPushout
+        (A := A) (B := E) (C := A') (D := T) f hGlobal)
   let Ep := Localization.AtPrime p
   let C := B' ⊗[B] Ep
   let : Algebra B' C := Algebra.TensorProduct.leftAlgebra
@@ -280,12 +280,6 @@ theorem finiteEtale_samePrime_boundaryAway_of_finite_henselianPushout
   let : Algebra.FormallyEtale C D :=
     Algebra.FormallyEtale.of_isLocalization
       (N.map (algebraMap T C))
-  let : Module.Finite B' D :=
-    moduleFinite_localizationAtPrime_of_henselian_of_etale p'
-  have hFiniteABaseD : Module.Finite A' D :=
-    @Module.Finite.trans A' B' D _ _ _ _ _ _ hTowerABaseD
-      inferInstance inferInstance
-  let : Module.Finite A' D := hFiniteABaseD
   exact
     localization_awayMap_etale_of_finite_formallyEtale_extension
       (A := A') (C := C) (D := D)
@@ -329,11 +323,8 @@ theorem adicCompletion_finiteEtale_samePrime_boundaryAway
   let : pHat.LiesOver (IsLocalRing.maximalIdeal Rhat) :=
     sharedOwner6
   let canonicalRhatD : Algebra Rhat D := inferInstance
-  let : HenselianLocalRing Rhat :=
-    { is_henselian := fun g hg x hx hderivative ↦ by
-        apply HenselianRing.is_henselian g hg x hx
-        exact hderivative.map
-          (Ideal.Quotient.mk (IsLocalRing.maximalIdeal Rhat)) }
+  have : HenselianLocalRing Rhat :=
+    henselianLocalRing_of_isAdicComplete_maximalIdeal Rhat
   let : Algebra.Etale Rhat T := hgeometry.2.2.2
   have hCanonicalEtale :
       @Algebra.Etale Rhat D _ _ canonicalRhatD :=

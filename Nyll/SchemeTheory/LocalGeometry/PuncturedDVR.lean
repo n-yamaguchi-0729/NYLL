@@ -7,7 +7,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.SchemeTheory.LocalGeometry.PuncturedSpectrum
-public import Nyll.SchemeTheory.RingTheory.FieldExtensions.DVRFractionFieldAway
+public import Mathlib.RingTheory.Localization.Away.Basic
+public import StacksFrontier.RingTheory.DiscreteValuationRing.BaseChangeClosure
 public import Mathlib.Algebra.GroupWithZero.Associated
 public import Mathlib.AlgebraicGeometry.OpenImmersion
 public import Mathlib.AlgebraicGeometry.Restrict
@@ -68,8 +69,8 @@ theorem isOpenImmersion_SpecMap_fractionField_of_dvr
     IsOpenImmersion (Spec.map (CommRingCat.ofHom (algebraMap R K))) := by
   obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible R
   have : IsLocalization.Away π K :=
-    SchemeTheory.isLocalizationAway_fractionField_of_isDiscreteValuationRing
-      R K π hπ.ne_zero hπ.not_isUnit
+    IsDiscreteValuationRing.isLocalization_away_of_ne_zero_of_not_isUnit R K hπ.ne_zero
+      hπ.not_isUnit
   exact IsOpenImmersion.of_isLocalization π
 
 /-- The canonical fraction-field spectrum has exactly the puncture as its
@@ -81,8 +82,8 @@ theorem range_SpecMap_fractionField_of_dvr
       (puncturedSpectrumOpen R : Set (Spec (.of R))) := by
   obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible R
   have : IsLocalization.Away π K :=
-    SchemeTheory.isLocalizationAway_fractionField_of_isDiscreteValuationRing
-      R K π hπ.ne_zero hπ.not_isUnit
+    IsDiscreteValuationRing.isLocalization_away_of_ne_zero_of_not_isUnit R K hπ.ne_zero
+      hπ.not_isUnit
   change Set.range (PrimeSpectrum.comap (algebraMap R K)) = _
   exact (PrimeSpectrum.localization_away_comap_range K π).trans
     (congrArg (fun U : (Spec (.of R)).Opens => (U : Set (Spec (.of R))))

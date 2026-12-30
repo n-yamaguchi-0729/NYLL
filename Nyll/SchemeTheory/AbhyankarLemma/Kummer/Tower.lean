@@ -308,9 +308,7 @@ theorem exponentialRamificationIndex_eq_finrank_of_radical_family
     exponentialRamificationIndex v w = Module.finrank K L := by
   classical
   let S : Finset L := Finset.univ.image α
-  have hS : (↑S : Set L) = Set.range α := by
-    ext x
-    simp [S]
+  have hS : (↑S : Set L) = Set.range α := Fintype.coe_image_univ
   let P : IntermediateField K L → Prop := fun E ↦
     exponentialRamificationIndex v (exponentialValuationRestrict w E) =
       Module.finrank K E

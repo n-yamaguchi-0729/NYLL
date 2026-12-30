@@ -34,8 +34,6 @@ open scoped CategoryTheory.MonObj CategoryTheory.Obj
 
 namespace AlgebraicCurve.CurveModel
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 variable {K : Type u} [Field K] [IsAlgClosed K]
   {F : Type v} [Field F] [Algebra K F] (M : CurveModel K F)
   [GeometricallyIntegral M.toBase]
@@ -62,7 +60,7 @@ theorem existsUnique_picardOneMapFromModulus :
             (a : T ⟶ (groupScheme M.toBase D).X) (x : T ⟶ picardOne M.toBase D),
             (a • x) ≫ fg.2 = (a ≫ fg.1.hom.hom.hom) • (x ≫ fg.2) := by
   intro q₀ hmod
-  have hε : ε ≫ Over.homMk q₀.1 q₀.2 = 1 := by
+  have hε : ε ≫ Over.homMk q₀.val q₀.property = 1 := by
     change ε ≫ (q ≫ SchemeTheory.PointedTorsor.coordinate (G := H.X) (ε ≫ q)) = 1
     rw [← Category.assoc]
     simpa only [toUnit_unit, Category.id_comp] using
@@ -88,7 +86,7 @@ theorem existsUnique_picardOneMapFromGeometricModulus
     (commGroupPointEquiv H
       ((modulusComplement (modulusCurveMap D)).ι ≫ M.toBase)).symm
         (q ≫ SchemeTheory.PointedTorsor.coordinate (G := H.X) (ε₀ ≫ q))
-  have hcoord : geometricRegularMapHasModulus M.toBase D H (Over.homMk q₀.1 q₀.2) :=
+  have hcoord : geometricRegularMapHasModulus M.toBase D H (Over.homMk q₀.val q₀.property) :=
     (geometricTorsorMapHasModulus_iff_coordinate M.toBase D H Q q (ε₀ ≫ q)).mp hmod
   exact M.existsUnique_picardOneMapFromModulus D ε₀ H Q q
     ((M.geometricRegularMapHasModulus_iff D H q₀).mp hcoord)

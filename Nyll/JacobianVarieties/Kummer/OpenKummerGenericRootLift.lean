@@ -1,43 +1,45 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.JacobianVarieties.Kummer.OpenKummerGenericRootFiber
+public import Nyll.JacobianVarieties.Kummer.OpenCurveCoverTorsor
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.FieldMonodromyLift
+public import Mathlib.RingTheory.AdjoinRoot
 public import Nyll.EtaleFundamentalGroups.Inertia.NormalizationSourceIso
 
-/-! # The same generic root coordinate with its literal normalization lift
+/-! # Root coordinates and their normalization lifts
 
-Retain the inverse-coordinate equation from the existing root-fibre construction.
-It identifies each root with its actual AdjoinRoot point followed by the original
-toNormalization map. This is the exact bridge to a model chart carrying that
-same quotient root to its rational coordinate.
+The local root coordinate multiplied by the generic value of the denominator
+identifies the geometric fiber with the roots of the generic value of the unit.
+The inverse is the AdjoinRoot point followed by the normalization map.
 -/
 
 @[expose] public section
 
+universe u
+
 noncomputable section
 open AlgebraicGeometry CategoryTheory CategoryTheory.PreGaloisCategory
 open JacobianVarieties.Kummer Opposite TopologicalSpace
-open AlgebraicCurves.Geometry.Schemes.Proofs
-open exists_root_fromNormalization_kummer_existsUnique_lift.KummerLift
 open scoped FintypeCatDiscrete
 
 namespace AlgebraicCurve.CurveModel.OpenKummer
 
 private theorem specAutomorphism_eval_appTop
-    {Ω : Type} [Field Ω] (σ : Ω ≃+* Ω) (v : Γ(Spec (.of Ω), ⊤)) :
+    {Ω : Type u} [Field Ω] (σ : Ω ≃+* Ω) (v : Γ(Spec (.of Ω), ⊤)) :
     (Scheme.ΓSpecIso (.of Ω)).hom
         ((Spec.map (CommRingCat.ofHom σ.toRingHom)).appTop v) =
       σ ((Scheme.ΓSpecIso (.of Ω)).hom v) := by
   exact ConcreteCategory.congr_hom
     (Scheme.ΓSpecIso_naturality (CommRingCat.ofHom σ.toRingHom)) v
 
-private theorem rootCoordinate_precomp_field
-    {Ω : Type} [Field Ω] {Y : Scheme} (V : Y.Opens) (T : Γ(Y, V))
+/-- Precomposing a geometric point acts on its root coordinate by the field automorphism. -/
+theorem rootCoordinate_precomp_field
+    {Ω : Type u} [Field Ω] {Y : Scheme.{u}} (V : Y.Opens) (T : Γ(Y, V))
     (σ : Ω ≃+* Ω) (s s' : Spec (.of Ω) ⟶ Y)
     (hs : s ⁻¹ᵁ V = ⊤) (hs' : s' ⁻¹ᵁ V = ⊤)
     (he : s' = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ s) :
@@ -57,8 +59,8 @@ private theorem rootCoordinate_precomp_field
 /-- Evaluate a retained generic section equation on a literal affine point.
 Only the composite point must land entirely in the selected open. -/
 private theorem genericSection_point_evaluation
-    {A Ω : Type} [CommRing A] [Field Ω]
-    {Y : Scheme} (r : Spec (.of A) ⟶ Y)
+    {A Ω : Type u} [CommRing A] [Field Ω]
+    {Y : Scheme.{u}} (r : Spec (.of A) ⟶ Y)
     (W : Y.Opens) (T : Γ(Y, W)) (a : A)
     (hT : r.app W T =
       (Spec (.of A)).presheaf.map (homOfLE le_top).op
@@ -73,7 +75,7 @@ private theorem genericSection_point_evaluation
       (Spec (.of Ω)).presheaf.map (homOfLE le_top).op (d.appTop v) := by
     change d.app (r ⁻¹ᵁ W) (r.app W T) = _
     rw [hT]
-    exact app_map d (homOfLE le_top) (homOfLE le_top) v
+    exact ConcreteCategory.congr_hom (d.naturality (homOfLE le_top).op) v
   have hcoord : (d ≫ r).appLE W ⊤ hrβ.ge T = d.appTop v :=
     appLE_of_app (d ≫ r) W hrβ T (d.appTop v) hpull
   have hnat := ConcreteCategory.congr_hom
@@ -84,23 +86,22 @@ private theorem genericSection_point_evaluation
   exact (congrArg (Scheme.ΓSpecIso (.of Ω)).hom hcoord).trans hnat
 
 
-/-- The original arithmetic Kummer fiber is the full set of roots of the
-actual generic value of `w`. Both the existing root-scaling and the original
-generic Galois action are retained under the same coordinate equivalence. -/
+/-- The equivariant root coordinate on the arithmetic Kummer fiber,
+with its inverse given by the corresponding AdjoinRoot point. -/
 theorem exists_arithmeticKummerFiber_genericRootEquiv_with_lift
-    {K F : Type} [Field K] [Field F] [Algebra K F]
+    {K F : Type u} [Field K] [Field F] [Algebra K F]
     (M : CurveModel K F) (S : Set (Place K F)) (n : ℕ+)
     (w : Pic0.openKummerUnits K F S n)
-    {X : Scheme} [IsIntegral X] [CompactSpace X]
+    {X : Scheme.{u}} [IsIntegral X] [CompactSpace X]
     (j : X ⟶ M.C) [IsOpenImmersion j] (hj : DenseRange j)
     (hi : ∀ (y : X) (x : closedPoints M.C), x.val = j y → M.placeOfPoint x ∉ S)
     (hn : IsUnit ((n : ℕ) : K))
-    {Ω : Type} [Field Ω] [IsSepClosed Ω] [Algebra X.functionField Ω]
+    {Ω : Type u} [Field Ω] [IsSepClosed Ω] [Algebra X.functionField Ω]
     [IsSepClosure X.functionField Ω] :
     let η := Spec.map (CommRingCat.ofHom (algebraMap X.functionField Ω))
     let ξ := η ≫ X.fromSpecStalk (genericPoint X)
     let W := M.openKummerCover S n hn w j hj hi
-    let g := j.functionFieldMap hj (M.ffEquiv (w.val : F))
+    let g := j.denseFieldMap hj (M.ffEquiv (w.val : F))
     let := kummerGeometricRootAction M S n w j hj hi hn ξ
     ∃ e : (FiniteEtale.fiber ξ).obj W ≃
         {β : Ω // β ^ (n : ℕ) = algebraMap X.functionField Ω g},
@@ -223,8 +224,8 @@ theorem exists_arithmeticKummerFiber_genericRootEquiv_with_lift
         ((j ≫ M.toBase).appLE ⊤ V le_top ((Scheme.ΓSpecIso (.of K)).inv (ζ.val : K)))
         hscale (l x)
       have hl : l (ζ • x) =
-          ⟨(l x).1 ≫ d.hom,
-            (Category.assoc _ _ _).trans ((congrArg ((l x).1 ≫ ·) hd).trans (l x).2)⟩ := by
+          ⟨(l x).val ≫ d.hom,
+            (Category.assoc _ _ _).trans ((congrArg ((l x).val ≫ ·) hd).trans (l x).property)⟩ := by
         apply Subtype.ext
         exact fiberLiftEquiv_naturality ξ (kummerCoverRootScale M S n w j hj hi hn ζ).asIso.hom x
       change (Scheme.ΓSpecIso (.of Ω)).hom (c (l (ζ • x))) = _

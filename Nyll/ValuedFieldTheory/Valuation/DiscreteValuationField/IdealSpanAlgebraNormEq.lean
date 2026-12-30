@@ -1,182 +1,102 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_Ideal_span_algebraNorm_eq_of_ker_eq_span_of_isDiscreteValuationRing.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.RingTheory.Localization.BaseChange
-public import Mathlib.RingTheory.LocalProperties.Basic
-public import Mathlib.LinearAlgebra.ExteriorPower.Basis
+public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
+public import Mathlib.RingTheory.Norm.Defs
 public import Mathlib.RingTheory.TensorProduct.Free
-public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.ExteriorPowerDeterminants
-public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.ExteriorPowerRangeMapSubtypeEqMaximalIdealSmulTop
+import Mathlib.RingTheory.Localization.Algebra
+import Mathlib.RingTheory.Localization.Ideal
+import StacksFrontier.RingTheory.Norm.BaseChangeProduct
+import StacksFrontier.RingTheory.OrderOfVanishing.ResidualCokernel
 
-/-!
-# Ideal span algebra Norm eq of ker eq span of is Discrete Valuation Ring
--/
+/-! # The norm of a principal kernel over a discrete valuation ring -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Valuations.Proofs
-namespace Ideal_span_algebraNorm_eq_of_ker_eq_span_of_isDiscreteValuationRing
-
 open scoped TensorProduct
 
-namespace N3Alg
+namespace AlgebraicCurves.Valuations.Proofs
+namespace Ideal_span_algebraNorm_eq_of_ker_eq_span_of_isDiscreteValuationRing.N3Alg
 
-theorem range_smul_id_eq {R : Type*} [CommRing R] {V : Type*} [AddCommGroup V] [Module R V] (r : R)
-  :
-    LinearMap.range (r • (LinearMap.id : V →ₗ[R] V)) = Ideal.span {r} • (⊤ : Submodule R V) := by
-  apply le_antisymm
-  · rintro _ ⟨w, rfl⟩
-    exact Submodule.smul_mem_smul (Ideal.mem_span_singleton_self r) (Submodule.mem_top : w ∈ ⊤)
-  · refine Submodule.smul_le.mpr fun a ha v _ => ?_
-    obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.mp ha
-    refine ⟨c • v, ?_⟩
-    change r • (c • v) = (c * r) • v
-    rw [mul_comm, mul_smul]
-
-theorem ideal_eq_of_smul_top_eq {R : Type*} [CommRing R] {V : Type*} [AddCommGroup V] [Module R V]
-    {ι : Type*} [Unique ι] (b : Module.Basis ι R V) {I J : Ideal R} (h : I • (⊤ : Submodule R V) =
-      J • ⊤) : I = J := by
-  let e : V ≃ₗ[R] R := b.repr ≪≫ₗ Finsupp.uniqueLinearEquiv R R (default : ι)
-  have key : ∀ K : Ideal R, (K • (⊤ : Submodule R V)).map e.toLinearMap = K := fun K => by
-    rw [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range, Ideal.smul_top_eq_map,
-      Algebra.algebraMap_self,
-      Ideal.map_id, Submodule.restrictScalars_self]
-  rw [← key I, ← key J, h]
-
-theorem norm_one_tmul_eq {A B : Type*} [CommRing A] [CommRing B] [Algebra A B]
-    {ι : Type*} [Finite ι]
-     (b : Module.Basis ι A B) (L : Type*) [CommRing L] [Algebra A L] (x : B) :
-    Algebra.norm L ((1 : L) ⊗ₜ[A] x) = algebraMap A L (Algebra.norm A x) := by
-  classical
-  let : Fintype ι := Fintype.ofFinite ι
-  let bL := Algebra.TensorProduct.basis L b
-  rw [Algebra.norm_eq_matrix_det bL, Algebra.norm_eq_matrix_det b, RingHom.map_det]
-  congr 1
-  ext i j
-  simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Algebra.leftMulMatrix_eq_repr_mul, bL,
-    Algebra.TensorProduct.basis_apply, Algebra.TensorProduct.tmul_mul_tmul, one_mul,
-    Algebra.TensorProduct.basis_repr_tmul, one_smul, Finsupp.mapRange_apply]
-
-section AtM
-
-variable {A B : Type*} [CommRing A] [CommRing B] [Algebra A B] [Module.Free A B] [Module.Finite A B]
-  {K : Type*} [Field K] (χ : B →+* K) (hχ : Function.Surjective (χ.comp (algebraMap A B)))
-  (g : B) (hg : RingHom.ker χ = Ideal.span {g})
-  (𝔪 : Ideal A) (h𝔪 : RingHom.ker (χ.comp (algebraMap A B)) = 𝔪) [𝔪.IsMaximal]
-  (L : Type*) [CommRing L] [Algebra A L] [IsLocalization.AtPrime L 𝔪] [IsDomain L]
-    [IsDiscreteValuationRing L]
-
-include hχ hg h𝔪 in
-theorem span_norm_tmul_eq_maximalIdeal :
+theorem span_norm_tmul_eq_maximalIdeal
+    {A B : Type*} [CommRing A] [CommRing B] [Algebra A B] [Module.Free A B] [Module.Finite A B]
+    {K : Type*} [Field K] (χ : B →+* K) (hχ : Function.Surjective (χ.comp (algebraMap A B)))
+    (g : B) (hg : RingHom.ker χ = Ideal.span {g})
+    (𝔪 : Ideal A) (h𝔪 : RingHom.ker (χ.comp (algebraMap A B)) = 𝔪) [𝔪.IsMaximal]
+    (L : Type*) [CommRing L] [Algebra A L] [IsLocalization.AtPrime L 𝔪] [IsDomain L]
+    [IsDiscreteValuationRing L] :
     Ideal.span {Algebra.norm L ((1 : L) ⊗ₜ[A] g)} = IsLocalRing.maximalIdeal L := by
   classical
-  have hunit : ∀ s : 𝔪.primeCompl, IsUnit ((χ.comp (algebraMap A B)) s) := fun s => by
-    rw [isUnit_iff_ne_zero, ne_eq, ← RingHom.mem_ker, h𝔪]
-    exact s.2
-  obtain ⟨θ, hθ⟩ : ∃ θ : L →+* K, ∀ a : A, θ (algebraMap A L a) = χ (algebraMap A B a) :=
-    ⟨IsLocalization.lift (M := 𝔪.primeCompl) hunit, IsLocalization.lift_eq hunit⟩
-  let : Algebra L K := θ.toAlgebra
-  let : Algebra A K := (θ.comp (algebraMap A L)).toAlgebra
-  have : IsScalarTower A L K := IsScalarTower.of_algebraMap_eq fun _ => rfl
-  have hθsurj : Function.Surjective θ := fun k => by
+  let χA := χ.comp (algebraMap A B)
+  let eA := (Ideal.quotientEquivAlgOfEq A h𝔪.symm).toRingEquiv.trans
+    (χA.quotientKerEquivOfSurjective hχ)
+  let e := eA.symm.trans (IsLocalization.AtPrime.equivQuotMaximalIdeal 𝔪 L).toRingEquiv
+  have hA (a : A) : eA (Ideal.Quotient.mk 𝔪 a) = χ (algebraMap A B a) := by
+    change χA.quotientKerEquivOfSurjective hχ
+      (Ideal.quotientEquivAlgOfEq A h𝔪.symm (Ideal.Quotient.mk 𝔪 a)) = _
+    simp only [Ideal.quotientEquivAlgOfEq_mk, RingHom.quotientKerEquivOfSurjective_apply_mk,
+      χA, RingHom.comp_apply]
+  let χₐ : B →ₐ[A] IsLocalRing.ResidueField L :=
+    { e.toRingHom.comp χ with
+      commutes' := fun a ↦ by
+        change e (χ (algebraMap A B a)) = algebraMap A (IsLocalRing.ResidueField L) a
+        rw [← hA a]
+        change IsLocalization.AtPrime.equivQuotMaximalIdeal 𝔪 L
+          (eA.symm (eA (Ideal.Quotient.mk 𝔪 a))) = _
+        rw [RingEquiv.symm_apply_apply, IsLocalization.AtPrime.equivQuotMaximalIdeal_apply_mk]
+        rfl }
+  have hSurj : Function.Surjective χₐ := e.surjective.comp fun k ↦ by
     obtain ⟨a, ha⟩ := hχ k
-    exact ⟨algebraMap A L a, (hθ a).trans ha⟩
-  have hkerθ : RingHom.ker θ = IsLocalRing.maximalIdeal L :=
-    IsLocalRing.eq_maximalIdeal (RingHom.ker_isMaximal_of_surjective θ hθsurj)
-  let χₐ : B →ₐ[A] K := { toRingHom := χ, commutes' := fun a => (hθ a).symm }
-  let Φ : L ⊗[A] B →ₐ[L] K := Algebra.TensorProduct.lift (Algebra.ofId L K) χₐ fun _ _ => mul_comm
-    _ _
-  have hΦ : ∀ (l : L) (b : B), Φ (l ⊗ₜ b) = θ l * χ b := fun l b => by
-    simp only [Φ]
-    rfl
-  have hΦsurj : Function.Surjective Φ.toLinearMap := fun k => by
-    obtain ⟨l, hl⟩ := hθsurj k
-    exact ⟨l ⊗ₜ 1, by rw [AlgHom.toLinearMap_apply, hΦ, map_one, mul_one, hl]⟩
-  let θₗ : L →ₗ[L] K := Algebra.linearMap L K
-  have hθₗ : ∀ l, θₗ l = θ l := fun _ => rfl
-  have hθₗsurj : Function.Surjective θₗ := hθsurj
-  have hkerθₗ : LinearMap.ker θₗ = IsLocalRing.maximalIdeal L := by
-    rw [← hkerθ]; ext x; rfl
-  let eK : K ≃ₗ[L] (L ⧸ IsLocalRing.maximalIdeal L) :=
-    (LinearMap.quotKerEquivOfSurjective θₗ hθₗsurj).symm ≪≫ₗ Submodule.quotEquivOfEq _ _ hkerθₗ
-  let ψ : L ⊗[A] B →ₗ[L] L ⧸ IsLocalRing.maximalIdeal L := eK.toLinearMap ∘ₗ Φ.toLinearMap
-  have hψsurj : Function.Surjective ψ := eK.surjective.comp hΦsurj
-  have hkerψ : LinearMap.ker ψ = LinearMap.ker Φ.toLinearMap := by
-    rw [LinearMap.ker_comp, LinearEquiv.ker, Submodule.comap_bot]
-  let ι := Module.Free.ChooseBasisIndex A B
-  let : LinearOrder ι := LinearOrder.lift' (Fintype.equivFin ι) (Equiv.injective _)
-  let bB : Module.Basis ι A B := Module.Free.chooseBasis A B
-  let bL : Module.Basis ι L (L ⊗[A] B) := Algebra.TensorProduct.basis L bB
-  have : Module.Free L (L ⊗[A] B) := Module.Free.of_basis bL
-  have : Module.Finite L (L ⊗[A] B) := Module.Finite.of_basis bL
-  have hd : Module.finrank L (L ⊗[A] B) = Fintype.card ι := Module.finrank_eq_card_basis bL
-  let N : Submodule L (L ⊗[A] B) := LinearMap.ker Φ.toLinearMap
-  have hED : LinearMap.range (exteriorPower.map (Fintype.card ι) N.subtype) =
-    IsLocalRing.maximalIdeal L • ⊤ :=
-    exteriorPower.range_map_subtype_eq_maximalIdeal_smul_top hd N
-      ((Submodule.quotEquivOfEq _ _ hkerψ).symm ≪≫ₗ LinearMap.quotKerEquivOfSurjective ψ hψsurj)
-  let μ : L ⊗[A] B →ₗ[L] L ⊗[A] B := LinearMap.mulLeft L ((1 : L) ⊗ₜ[A] g)
-  have hχg : χ g = 0 := by rw [← RingHom.mem_ker, hg]; exact Ideal.mem_span_singleton_self g
-  have hμN : ∀ z, μ z ∈ N := fun z => by
-    change Φ ((1 ⊗ₜ g) * z) = 0
-    rw [map_mul, hΦ, map_one, one_mul, hχg, zero_mul]
-  have : IsLocalizedModule 𝔪.primeCompl (TensorProduct.mk A L B 1) :=
-    (isLocalizedModule_iff_isBaseChange 𝔪.primeCompl L _).mpr (TensorProduct.isBaseChange A B L)
-  have hμsurj : ∀ z ∈ N, ∃ w, μ w = z := by
-    intro z hz
-    obtain ⟨⟨b, s⟩, hbs⟩ := IsLocalizedModule.surj 𝔪.primeCompl (TensorProduct.mk A L B 1) z
-    have hb : χ b = 0 := by
-      have h1 : Φ ((1 : L) ⊗ₜ b) = 0 := by
-        change Φ (TensorProduct.mk A L B 1 b) = 0
-        rw [← hbs, Submonoid.smul_def, ← algebraMap_smul L (s : A) z, map_smul, show Φ z = 0 from
-          hz, smul_zero]
-      rwa [hΦ, map_one, one_mul] at h1
-    obtain ⟨c, rfl⟩ : ∃ c, c * g = b := Ideal.mem_span_singleton'.mp (hg ▸ (RingHom.mem_ker).mpr hb)
-    obtain ⟨u, hu⟩ := IsLocalization.map_units L s
-    refine ⟨((u⁻¹ : Lˣ) : L) • ((1 : L) ⊗ₜ[A] c), ?_⟩
-    rw [LinearMap.map_smul]
-    change ((u⁻¹ : Lˣ) : L) • ((1 ⊗ₜ g) * (1 ⊗ₜ c)) = z
-    rw [Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_comm g c]
-    have hz' : (u : L) • z = (1 : L) ⊗ₜ[A] (c * g) := by
-      rw [hu, algebraMap_smul]; simpa [Submonoid.smul_def] using hbs
-    rw [← hz', smul_smul, Units.inv_mul, one_smul]
-  have hrange : LinearMap.range (exteriorPower.map (Fintype.card ι) μ) = IsLocalRing.maximalIdeal L
-    • ⊤ := by
-    have hfac : μ = N.subtype ∘ₗ LinearMap.codRestrict N μ hμN := LinearMap.ext fun _ => rfl
-    have hsurj : Function.Surjective (LinearMap.codRestrict N μ hμN) := fun z => by
-      obtain ⟨w, hw⟩ := hμsurj z z.2
-      exact ⟨w, Subtype.ext hw⟩
-    rw [hfac, exteriorPower.map_comp, LinearMap.range_comp_of_range_eq_top _
-      (LinearMap.range_eq_top.mpr (exteriorPower.map_surjective hsurj)), hED]
-  have hμnorm : exteriorPower.map (Fintype.card ι) μ =
-      Algebra.norm L ((1 : L) ⊗ₜ[A] g) • (LinearMap.id : ⋀[L]^(Fintype.card ι) (L ⊗[A] B) →ₗ[L] _)
-        := by
-    refine LinearMap.ext fun w => ?_
-    exact exteriorPower.map_mulLeft_apply_eq_norm_smul bL rfl _ w
-  rw [hμnorm, range_smul_id_eq] at hrange
-  have : Unique (Set.powersetCard ι (Fintype.card ι)) :=
-    { default := ⟨Finset.univ, Finset.card_univ⟩
-      uniq := fun s => Subtype.ext (Finset.eq_univ_of_card _ s.2) }
-  exact ideal_eq_of_smul_top_eq (bL.exteriorPower (Fintype.card ι)) hrange
-
-end AtM
+    exact ⟨algebraMap A B a, ha⟩
+  let S := 𝔪.primeCompl
+  let C := L ⊗[A] B
+  let : Algebra B C := Algebra.TensorProduct.rightAlgebra
+  let : IsLocalization (Algebra.algebraMapSubmonoid B S) C := IsLocalization.tensorRight L S
+  let : IsLocalization (Algebra.algebraMapSubmonoid (IsLocalRing.ResidueField L) S)
+      (IsLocalRing.ResidueField L) := IsLocalization.of_le_isUnit (by
+    rintro _ ⟨s, hs, rfl⟩
+    exact (IsLocalization.map_units L (⟨s, hs⟩ : S)).map (IsLocalRing.residue L))
+  let Φ := IsLocalization.mapₐ S L C (IsLocalRing.ResidueField L) χₐ
+  have hΦ : Function.Surjective Φ := IsLocalization.mapₐ_surjective_of_surjective S L C
+    (IsLocalRing.ResidueField L) χₐ hSurj
+  let z : C := (1 : L) ⊗ₜ[A] g
+  have hker : RingHom.ker Φ.toRingHom = Ideal.span {z} := by
+    have hmap := Algebra.algebraMapSubmonoid_map_eq S χₐ
+    have hkerχ : RingHom.ker χₐ.toRingHom = RingHom.ker χ :=
+      RingHom.ker_comp_of_injective χ e.injective
+    calc
+      _ = (RingHom.ker χₐ.toRingHom).map (algebraMap B C) :=
+        IsLocalization.ker_map (IsLocalRing.ResidueField L) χₐ.toRingHom hmap
+      _ = _ := by
+        rw [hkerχ, hg, Ideal.map_span, Set.image_singleton]
+        rfl
+  let μ : C →ₗ[L] C := Algebra.lmul L C z
+  have hRange : LinearMap.ker Φ.toLinearMap = LinearMap.range μ := by
+    ext x
+    rw [LinearMap.mem_range]
+    change x ∈ RingHom.ker Φ.toRingHom ↔ ∃ y : C, z * y = x
+    rw [hker, Ideal.mem_span_singleton']
+    exact exists_congr fun y ↦ by rw [mul_comm y z]
+  let eCoker : (C ⧸ LinearMap.range μ) ≃ₗ[L] (Fin 1 → IsLocalRing.ResidueField L) :=
+    Submodule.quotEquivOfEq _ _ hRange.symm ≪≫ₗ
+      LinearMap.quotKerEquivOfSurjective Φ.toLinearMap hΦ ≪≫ₗ
+      (LinearEquiv.funUnique (Fin 1) L (IsLocalRing.ResidueField L)).symm
+  let b := Module.finBasis L C
+  let eMatrix := (Stacks.OrderOfVanishing.quotientRangeEquivMulVecLin b b μ).symm ≪≫ₗ eCoker
+  have hLen : Module.length L (L ⧸ Ideal.span {Algebra.norm L z}) = 1 := by
+    rw [Algebra.norm_apply, ← LinearMap.det_toMatrix b]
+    simpa only [Nat.cast_one] using Stacks.OrderOfVanishing.length_span_det_eq_of_quotientRangeEquiv
+      eMatrix
+  exact IsLocalRing.eq_maximalIdeal
+    (Ideal.isMaximal_def.mpr (isSimpleModule_iff_isCoatom.mp (Module.length_eq_one_iff.mp hLen)))
 
 universe u
-
 
 theorem _root_.Ideal.span_algebraNorm_eq_of_ker_eq_span_of_isDiscreteValuationRing
     {A B : Type u} [CommRing A] [CommRing B] [Algebra A B] [Module.Free A B] [Module.Finite A B]
@@ -186,54 +106,39 @@ theorem _root_.Ideal.span_algebraNorm_eq_of_ker_eq_span_of_isDiscreteValuationRi
     (Aₘ : Type u) [CommRing Aₘ] [Algebra A Aₘ] [IsLocalization.AtPrime Aₘ 𝔪]
     [IsDomain Aₘ] [IsDiscreteValuationRing Aₘ] :
     Ideal.span {Algebra.norm A g} = 𝔪 := by
-  classical
-  have hmap : ∀ {S : Type u} [CommRing S] [Algebra A S] (x : A),
-      (Ideal.span {x}).map (algebraMap A S) = Ideal.span {algebraMap A S x} := fun x => by
-    rw [Ideal.map_span, Set.image_singleton]
-  apply Ideal.eq_of_localization_maximal
-  intro P hP
-  by_cases hP𝔪 : P = 𝔪
-  · subst hP𝔪
-    have key := span_norm_tmul_eq_maximalIdeal χ hχ g hg P h𝔪 Aₘ
-    rw [norm_one_tmul_eq (Module.Free.chooseBasis A B) Aₘ g, ← hmap,
-      ← IsLocalization.AtPrime.map_eq_maximalIdeal P Aₘ] at key
-    let e : Localization.AtPrime P ≃ₐ[A] Aₘ := IsLocalization.algEquiv P.primeCompl _ _
-    have he : (algebraMap A Aₘ) = (e : Localization.AtPrime P →+* Aₘ).comp (algebraMap A
-      (Localization.AtPrime P)) := by
-      ext a; exact (e.commutes a).symm
-    have tr : ∀ I : Ideal A, I.map (algebraMap A (Localization.AtPrime P)) =
-        (I.map (algebraMap A Aₘ)).map (e.symm : Aₘ →+* Localization.AtPrime P) := fun I => by
-      rw [he, ← Ideal.map_map, Ideal.map_map (e : Localization.AtPrime P →+* Aₘ)]
-      have : (e.symm : Aₘ →+* Localization.AtPrime P).comp (e : Localization.AtPrime P →+* Aₘ) =
-        RingHom.id _ := by
-        ext x; exact e.symm_apply_apply x
-      rw [this, Ideal.map_id]
-    rw [tr, tr, key]
-  · have hle : ¬ 𝔪 ≤ P := fun h => hP𝔪 ((Ideal.IsMaximal.eq_of_le inferInstance hP.ne_top h).symm)
-    have htop : ∀ I : Ideal A, ¬ I ≤ P → I.map (algebraMap A (Localization.AtPrime P)) = ⊤ := fun I
-      hI => by
-      by_contra h
-      refine hI fun x hx => ?_
-      by_contra hxP
-      exact Set.disjoint_left.mp ((IsLocalization.map_algebraMap_ne_top_iff_disjoint P.primeCompl _
-        I).mp h) hxP hx
-    rw [htop 𝔪 hle, htop]
-    intro hNP
-    obtain ⟨s, hs𝔪, hsP⟩ := Set.not_subset.mp hle
-    have hs : algebraMap A B s ∈ RingHom.ker χ := by
-      rw [RingHom.mem_ker]
-      have : s ∈ RingHom.ker (χ.comp (algebraMap A B)) := h𝔪 ▸ hs𝔪
-      exact this
-    rw [hg] at hs
-    obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.mp hs
-    have hnorm := congrArg (Algebra.norm A) hc
-    rw [map_mul, Algebra.norm_algebraMap] at hnorm
-    have hmem : s ^ Module.finrank A B ∈ P := by
-      rw [← hnorm]
-      exact hNP (Ideal.mul_mem_left _ _ (Ideal.mem_span_singleton_self _))
-    exact hsP (hP.isPrime.mem_of_pow_mem _ hmem)
+  let I := Ideal.span {Algebra.norm A g}
+  let f := algebraMap A Aₘ
+  have hLocal : I.map f = 𝔪.map f := by
+    change (Ideal.span {Algebra.norm A g}).map (algebraMap A Aₘ) =
+      𝔪.map (algebraMap A Aₘ)
+    rw [Ideal.map_span, Set.image_singleton, ← Stacks.Norm.norm_tmul_one (A := Aₘ) g,
+      IsLocalization.AtPrime.map_eq_maximalIdeal 𝔪 Aₘ]
+    exact span_norm_tmul_eq_maximalIdeal χ hχ g hg 𝔪 h𝔪 Aₘ
+  have hUnder : (𝔪.map f).under A = 𝔪 := by
+    change (𝔪.map (algebraMap A Aₘ)).under A = 𝔪
+    rw [IsLocalization.AtPrime.map_eq_maximalIdeal 𝔪 Aₘ,
+      IsLocalization.AtPrime.under_maximalIdeal Aₘ 𝔪]
+  have hLe : I ≤ 𝔪 := by
+    calc
+      I ≤ (I.map f).under A := Ideal.le_comap_map
+      _ = 𝔪 := hLocal ▸ hUnder
+  have hRad : I.radical = 𝔪 := by
+    refine le_antisymm ((Ideal.IsMaximal.isPrime inferInstance).radical_le_iff.mpr hLe) ?_
+    intro a ha
+    have haKer : a ∈ RingHom.ker (χ.comp (algebraMap A B)) := h𝔪.symm ▸ ha
+    have hχa : χ (algebraMap A B a) = 0 := RingHom.mem_ker.mp haKer
+    obtain ⟨b, hb⟩ := Ideal.mem_span_singleton.mp (hg ▸ RingHom.mem_ker.mpr hχa)
+    refine Ideal.mem_radical_iff.mpr ⟨Module.finrank A B, ?_⟩
+    rw [← Algebra.norm_algebraMap, hb, map_mul]
+    exact I.mul_mem_right _ (Ideal.mem_span_singleton_self _)
+  have hPrim : I.IsPrimary :=
+    Ideal.isPrimary_of_isMaximal_radical (hRad.symm ▸ (inferInstance : 𝔪.IsMaximal))
+  have hDisj : Disjoint (𝔪.primeCompl : Set A) (I : Set A) :=
+    Set.disjoint_left.mpr fun _ ha hx ↦ ha (hLe hx)
+  calc
+    I = (I.map f).under A :=
+      (IsLocalization.under_map_of_isPrimary_disjoint 𝔪.primeCompl Aₘ hPrim hDisj).symm
+    _ = 𝔪 := hLocal ▸ hUnder
 
-end N3Alg
-end Ideal_span_algebraNorm_eq_of_ker_eq_span_of_isDiscreteValuationRing
+end Ideal_span_algebraNorm_eq_of_ker_eq_span_of_isDiscreteValuationRing.N3Alg
 end AlgebraicCurves.Valuations.Proofs
-end ProofImplementation

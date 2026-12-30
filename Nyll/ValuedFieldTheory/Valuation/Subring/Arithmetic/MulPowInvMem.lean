@@ -1,140 +1,94 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_ValuationSubring_exists_mul_pow_inv_mem_of_finiteDimensional_adjoin.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.Algebra.Polynomial.AlgebraMap
-public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
-public import Mathlib.RingTheory.Adjoin.Polynomial.Basic
-public import Mathlib.RingTheory.Polynomial.ScaleRoots
-public import Mathlib.RingTheory.Polynomial.Subring
-public import Mathlib.RingTheory.Valuation.LocalSubring
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.Valuation.ValuationSubring
-public import Mathlib.Tactic.Choose
-public import Mathlib.Tactic.Ext
-public import Mathlib.Tactic.Ring
+import Mathlib.Algebra.Ring.Subring.Basic
+import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
+import Mathlib.RingTheory.Localization.Away.Basic
+import Mathlib.RingTheory.Localization.Integral
+import Mathlib.RingTheory.Valuation.LocalSubring
 
-/-!
-# Valuation Subring exists mul pow inv mem of finite Dimensional adjoin
--/
+/-! # Clearing powers in valuation rings containing the inverse coordinate -/
 
 @[expose] public section
 
-section ProofImplementation
+namespace ValuationSubring
 
-namespace AlgebraicCurves.Valuations.Proofs
-namespace ValuationSubring_exists_mul_pow_inv_mem_of_finiteDimensional_adjoin
-
-open Polynomial
-
-theorem _root_.ValuationSubring.exists_mul_pow_inv_mem_of_finiteDimensional_adjoin
+theorem exists_mul_pow_inv_mem_of_finiteDimensional_adjoin
     {L : Type*} [Field L] {F : Type*} [Field F] [Algebra L F]
     (f : F) [FiniteDimensional (IntermediateField.adjoin L ({f} : Set F)) F]
     (u : F)
     (h₁ : ∀ V : ValuationSubring F, (∀ a : L, algebraMap L F a ∈ V) → f ∈ V → u ∈ V) :
     ∃ m : ℕ, ∀ V : ValuationSubring F, (∀ a : L, algebraMap L F a ∈ V) → f ∉ V →
       u * (f ^ m)⁻¹ ∈ V := by
-  classical
-  set s : Set F := Set.range (algebraMap L F) ∪ {f} with hs
-  have hint : IsIntegral (Algebra.adjoin L ({f} : Set F)) u := by
-    have h := iInf_valuationSubring_superset (s := s)
-    have hmem : u ∈ (integralClosure (Subring.closure s) F).toSubring := by
-      rw [← h]
-      simp only [Subring.mem_iInf]
-      rintro ⟨V, hV⟩
-      exact h₁ V (fun c => hV (Or.inl ⟨c, rfl⟩)) (hV (Or.inr rfl))
-    have hint0 : IsIntegral (Subring.closure s) u := hmem
-    have hcl : Subring.closure s = (Algebra.adjoin L ({f} : Set F)).toSubring :=
-      (Algebra.adjoin_eq_ring_closure _).symm
-    refine hint0.map_of_comp_eq (Subring.inclusion hcl.le) (RingHom.id F) ?_
-    ext a; exact (Subring.coe_inclusion hcl.le a).symm
-  obtain ⟨p, hpmon, hpev⟩ := hint
-  set pF : Polynomial F := p.map (algebraMap (Algebra.adjoin L ({f} : Set F)) F) with hpF
-  have hpFmon : pF.Monic := hpmon.map _
-  have hpFev : pF.eval u = 0 := by rw [hpF, Polynomial.eval_map]; exact hpev
-  have hrange : ∀ j, ∃ qj : Polynomial L, Polynomial.aeval f qj = (p.coeff j : F) := by
-    intro j
-    have hmem : (↑(p.coeff j) : F) ∈ (Polynomial.aeval (R := L) f).range := by
-      rw [← Algebra.adjoin_singleton_eq_range_aeval]; exact (p.coeff j).2
-    exact hmem
-  choose qfn hqfn using hrange
-  set n := pF.natDegree with hn
-  have hnpn : p.natDegree = n := (hpmon.natDegree_map _).symm
-  set m : ℕ := (Finset.range (n + 1)).sup (fun j => (qfn j).natDegree) with hm
+  by_cases hf : f = 0
+  · refine ⟨0, fun V _ h => ?_⟩
+    have hz : f ∈ V := hf.symm ▸ V.zero_mem
+    exact (h hz).elim
+  let generators : Set F := Set.range (algebraMap L F) ∪ {f}
+  let C := Subring.closure generators
+  have hu : IsIntegral C u := by
+    change u ∈ (integralClosure (Subring.closure generators) F).toSubring
+    rw [← iInf_valuationSubring_superset (s := generators), Subring.mem_iInf]
+    rintro ⟨V, hV⟩
+    exact h₁ V (fun a => hV (Or.inl ⟨a, rfl⟩)) (hV (Or.inr rfl))
+  let inverseGenerators : Set F := Set.range (algebraMap L F) ∪ {f⁻¹}
+  let R := Subring.closure inverseGenerators
+  let r : R := ⟨f⁻¹, Subring.subset_closure (Or.inr rfl)⟩
+  let S := Localization.Away r
+  have hr : IsUnit (R.subtype r) := isUnit_iff_ne_zero.mpr (inv_ne_zero hf)
+  let j : S →+* F := IsLocalization.Away.lift r hr
+  have hj (a : R) : j (algebraMap R S a) = (a : F) := IsLocalization.Away.lift_eq r hr a
+  have hjinj : Function.Injective j := by
+    apply (IsLocalization.injective_iff_map_algebraMap_eq (Submonoid.powers r) j).mpr
+    intro a b
+    refine ⟨congrArg j, fun h => ?_⟩
+    rw [hj a, hj b] at h
+    exact congrArg (algebraMap R S) (Subtype.ext h)
+  have hbase (a : L) : algebraMap L F a ∈ j.range := by
+    let b : R := ⟨algebraMap L F a, Subring.subset_closure (Or.inl ⟨a, rfl⟩)⟩
+    exact ⟨algebraMap R S b, hj b⟩
+  have hfS : f ∈ j.range := by
+    refine ⟨IsLocalization.Away.invSelf (S := S) r, ?_⟩
+    have h := congrArg j (IsLocalization.Away.mul_invSelf (S := S) r)
+    rw [map_mul, hj r, map_one] at h
+    exact ((inv_mul_eq_one₀ hf).mp h).symm
+  have hC : C ≤ j.range := by
+    apply Subring.closure_le.mpr
+    refine Set.union_subset ?_ (Set.singleton_subset_iff.mpr hfS)
+    rintro _ ⟨a, rfl⟩
+    exact hbase a
+  let e : S ≃+* j.range := RingEquiv.ofBijective j.rangeRestrict
+    ⟨fun a b h => hjinj (congrArg Subtype.val h), RingHom.rangeRestrict_surjective j⟩
+  let : Algebra S F := j.toAlgebra
+  let : IsScalarTower R S F := IsScalarTower.of_algebraMap_eq fun a => (hj a).symm
+  let toLocalization : C →+* S := e.symm.toRingHom.comp (Subring.inclusion hC)
+  have hcomp : (algebraMap S F).comp toLocalization = (RingHom.id F).comp (algebraMap C F) :=
+    RingHom.ext fun a =>
+      show j (e.symm (Subring.inclusion hC a)) = (a : F) from
+        congrArg Subtype.val (e.apply_symm_apply (Subring.inclusion hC a))
+  have huS : IsIntegral S u := IsIntegral.map_of_comp_eq toLocalization (RingHom.id F) hcomp hu
+  obtain ⟨d, hd⟩ := IsIntegral.exists_multiple_integral_of_isLocalization
+    (Rₘ := S) (Submonoid.powers r) u huS
+  obtain ⟨m, hm⟩ := (Submonoid.mem_powers_iff d.val r).mp d.property
+  have hscaled : u *
+    (f ^ m)⁻¹ ∈ (integralClosure (Subring.closure inverseGenerators) F).toSubring := by
+    have h : IsIntegral R (algebraMap R F d.val * u) := by
+      simpa only [Submonoid.smul_def, Algebra.smul_def] using hd
+    rw [← hm, map_pow, show algebraMap R F r = f⁻¹ from rfl, inv_pow, mul_comm] at h
+    exact h
   refine ⟨m, fun V hL hfV => ?_⟩
-  have hf0 : f ≠ 0 := fun h0 => hfV (h0 ▸ V.zero_mem)
-  have hfinv : f⁻¹ ∈ V := (V.mem_or_inv_mem f).resolve_left hfV
-  set r : F := (f ^ m)⁻¹ with hr
-  set qF : Polynomial F := scaleRoots pF r with hqF
-  have hndqF : qF.natDegree = n := by rw [hqF, Polynomial.natDegree_scaleRoots, ← hn]
-  have hqFmon : qF.Monic := by
-    rw [Polynomial.Monic, Polynomial.leadingCoeff, hndqF, hqF, coeff_scaleRoots,
-      ← hn, tsub_self, pow_zero, mul_one, hn, ← Polynomial.leadingCoeff]
-    exact hpFmon
-  have hqFev : qF.eval (r * u) = 0 := by
-    have h := Polynomial.scaleRoots_eval₂_mul (RingHom.id F) u r (p := pF)
-    simp only [eval₂_id, RingHom.id_apply] at h
-    rw [hqF, h, hpFev, mul_zero]
-  set s' : Set F := Set.range (algebraMap L F) ∪ {f⁻¹} with hs'
-  set S' : Subring F := Subring.closure s' with hS'
-  have hLS' : ∀ c : L, algebraMap L F c ∈ S' := fun c =>
-    Subring.subset_closure (Or.inl ⟨c, rfl⟩)
-  have hfinvS' : f⁻¹ ∈ S' := Subring.subset_closure (Or.inr rfl)
-  have hqFcoeff : ∀ j, qF.coeff j ∈ S' := by
-    intro j
-    rw [hqF, coeff_scaleRoots, ← hn]
-    rcases lt_trichotomy j n with hjn | rfl | hjn
-    · have halg : (algebraMap (Algebra.adjoin L ({f} : Set F)) F) (p.coeff j) =
-          aeval f (qfn j) := (hqfn j).symm
-      rw [hpF, coeff_map, halg, hr, inv_pow, ← pow_mul]
-      set M := m * (n - j)
-      have hjr : j ∈ Finset.range (n + 1) := Finset.mem_range.mpr (by omega)
-      have hdeg : (qfn j).natDegree ≤ M := by
-        have h1 : (qfn j).natDegree ≤ m :=
-          Finset.le_sup (f := fun j => (qfn j).natDegree) hjr
-        have h2 : 1 ≤ n - j := by omega
-        calc (qfn j).natDegree ≤ m := h1
-          _ = m * 1 := (mul_one m).symm
-          _ ≤ m * (n - j) := Nat.mul_le_mul_left m h2
-      rw [aeval_eq_sum_range, Finset.sum_mul]
-      refine Subring.sum_mem _ ?_
-      intro ℓ hℓ
-      have hℓM : ℓ ≤ M := (Nat.lt_succ_iff.mp (Finset.mem_range.mp hℓ)).trans hdeg
-      rw [Algebra.smul_def, mul_assoc]
-      refine mul_mem (hLS' _) ?_
-      rw [show f ^ ℓ * (f ^ M)⁻¹ = (f⁻¹) ^ (M - ℓ) from ?_]
-      · exact pow_mem hfinvS' _
-      · conv_lhs => rw [show (M : ℕ) = ℓ + (M - ℓ) from (Nat.add_sub_cancel' hℓM).symm,
-          pow_add, mul_inv, ← mul_assoc, mul_inv_cancel₀ (pow_ne_zero ℓ hf0), one_mul, ← inv_pow]
-    · rw [tsub_self, pow_zero, mul_one,
-        show pF.coeff n = 1 from hn ▸ hpFmon]
-      exact S'.one_mem
-    · rw [pF.coeff_eq_zero_of_natDegree_lt (hn ▸ hjn), zero_mul]
-      exact S'.zero_mem
-  have hint2 : u * (f^m)⁻¹ ∈ (integralClosure S' F).toSubring := by
-    rw [show u * (f^m)⁻¹ = r * u from by rw [hr]; ring]
-    have hsub : ↑qF.coeffs ⊆ (S' : Set F) := by
-      intro c hc
-      obtain ⟨j, _, rfl⟩ := Polynomial.mem_coeffs_iff.mp hc
-      exact hqFcoeff j
-    refine ⟨qF.toSubring S' hsub, ?_, ?_⟩
-    · exact (Polynomial.monic_toSubring _ _ _).mpr hqFmon
-    · have hmap : (algebraMap (↥S') F : ↥S' →+* F) = S'.subtype := rfl
-      rw [Polynomial.eval₂_eq_eval_map, hmap, Polynomial.map_toSubring _ _ hsub]
-      exact hqFev
-  rw [← iInf_valuationSubring_superset (s := s')] at hint2
-  simp only [Subring.mem_iInf] at hint2
-  exact hint2 ⟨V, fun x hx => hx.elim (fun ⟨c, hc⟩ => hc ▸ hL c) (fun hx => hx ▸ hfinv)⟩
-end ValuationSubring_exists_mul_pow_inv_mem_of_finiteDimensional_adjoin
-end AlgebraicCurves.Valuations.Proofs
-end ProofImplementation
+  rw [← iInf_valuationSubring_superset (s := inverseGenerators), Subring.mem_iInf] at hscaled
+  refine hscaled ⟨V, Set.union_subset ?_
+    (Set.singleton_subset_iff.mpr ((V.mem_or_inv_mem f).resolve_left hfV))⟩
+  rintro _ ⟨a, rfl⟩
+  exact hL a
+
+end ValuationSubring

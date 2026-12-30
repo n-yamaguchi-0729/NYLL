@@ -55,12 +55,12 @@ theorem exists_abelJacobi_weil_kummer_monodromy
     (hclass : ∀ (L : Type) [Field L] (t : Spec (.of L) ⟶ Spec (.of K))
       (x : SchemeHomOver t M₀.toBase),
       Nonempty ((hD.poincare.pullbackAlong
-        ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans
-          ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-        (RelEffCartierDiv.ofPoint M₀.toBase x.1 x.2).lineBundle ⊗
-          (RelEffCartierDiv.ofPoint M₀.toBase (t ≫ ε.1)
+        ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans
+          ((congrArg (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+        (RelEffCartierDiv.ofPoint M₀.toBase x.val x.property).lineBundle ⊗
+          (RelEffCartierDiv.ofPoint M₀.toBase (t ≫ ε.val)
             ((Category.assoc _ _ _).trans
-              ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule))
+              ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule))
     (n : ℕ+) (hn : IsUnit ((n : ℕ) : K))
     (w : DivisorialWeilPairingData K F₀ (n : ℕ)) :
     let _ : Algebra K M₀.C.functionField := M₀.functionFieldAlgebra
@@ -76,17 +76,17 @@ theorem exists_abelJacobi_weil_kummer_monodromy
         ∃ Dv : Divisor.degZero (K := K) (F := F₀),
           (Dv : Divisor K F₀) = Finsupp.single (M₀.pointEquivPlace v) 1 -
             Finsupp.single (M₀.pointEquivPlace ε) 1 ∧
-          (RelativeGroupLaw.AlgPoints.toPoint (e₀ (Pic0.mk Dv))).1 = v.1 ≫ aj.1) ∧
+          (RelativeGroupLaw.AlgPoints.toPoint (e₀ (Pic0.mk Dv))).val = v.val ≫ aj.val) ∧
       ∃ τn : Pic0.torsion K F₀ (n : ℕ) ≃+
           ProCGroups.torsionLevel (G.AlgPoints hc K) n,
-        (∀ a, (τn a).1 = e₀ a.1) ∧
-        (∀ a, (G.torsionLevelEquivSchemeKerPoints hc n (τn a)).1 ≫
-          pullback.fst (G.schemeNsmul (n : ℕ)) (G.one (𝟙 (Spec (.of K)))).1 =
-            (RelativeGroupLaw.AlgPoints.toPoint (e₀ a.1)).1) ∧
+        (∀ a, (τn a).val = e₀ a.val) ∧
+        (∀ a, (G.torsionLevelEquivSchemeKerPoints hc n (τn a)).val ≫
+          pullback.fst (G.schemeNsmul (n : ℕ)) (G.one (𝟙 (Spec (.of K)))).val =
+            (RelativeGroupLaw.AlgPoints.toPoint (e₀ a.val)).val) ∧
         ∀ (a : Pic0.torsion K F₀ (n : ℕ))
-          (τ : FiniteEtale.fiber (η ≫ q ≫ aj.1) ≅
-            FiniteEtale.fiber (G.one (𝟙 (Spec (.of K)))).1)
-          (_ : (FiniteEtale.fiber (η ≫ q ≫ aj.1)).obj
+          (τ : FiniteEtale.fiber (η ≫ q ≫ aj.val) ≅
+            FiniteEtale.fiber (G.one (𝟙 (Spec (.of K)))).val)
+          (_ : (FiniteEtale.fiber (η ≫ q ≫ aj.val)).obj
             (RelativeGroupLaw.UnitMultiplication.cover G hc ⟨n, hn⟩)),
           ∃ u : Pic0.kummerUnits K F₀ n,
             Multiplicative.toAdd (Pic0.kummerClass n u) = a ∧
@@ -94,7 +94,7 @@ theorem exists_abelJacobi_weil_kummer_monodromy
               w.pair a (τn.symm
                 (RelativeGroupLaw.UnitMultiplication.monodromy G hc ⟨n, hn⟩
                   (continuousConjAut τ
-                    (FiniteEtale.fundamentalGroupHom (q ≫ aj.1) η
+                    (FiniteEtale.fundamentalGroupHom (q ≫ aj.val) η
                       (toAut (FiniteEtale.fiber η)
                         (Ω ≃ₐ[M₀.C.functionField] Ω) σ))))) =
                 ((M₀.kummerMonodromyCharacter n u hn (η ≫ q)

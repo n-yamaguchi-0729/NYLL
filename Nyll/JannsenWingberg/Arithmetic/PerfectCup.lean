@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -87,8 +87,8 @@ private theorem forgetMapHomologyIso_π {C : Type*} [Category C] [HasZeroMorphis
 /-- The canonical additive comparison leaves every homogeneous cocycle value unchanged. -/
 theorem modPIntegralH2AddEquiv_exists_representative (z : cocycles (trivialZModPLifted p G) 2) :
     ∃ w : cocycles (trivialIntegralZModPLifted p G) 2,
-      (∀ g₀ g₁ g₂ : G, ((homogeneousCochains I).iCycles 2 w).1 g₀ g₁ g₂ =
-        ((homogeneousCochains F).iCycles 2 z).1 g₀ g₁ g₂) ∧
+      (∀ g₀ g₁ g₂ : G, ((homogeneousCochains I).iCycles 2 w).val g₀ g₁ g₂ =
+        ((homogeneousCochains F).iCycles 2 z).val g₀ g₁ g₂) ∧
       modPIntegralH2AddEquiv p G (π (trivialZModPLifted p G) 2 z) =
         π (trivialIntegralZModPLifted p G) 2 w := by
   let CF := homogeneousCochains F
@@ -125,7 +125,7 @@ theorem modPIntegralH2AddEquiv_exists_representative (z : cocycles (trivialZModP
   have hco := hI.trans (hMid.trans (congrArg e.hom.τ₂ hF.symm))
   rw [hτ] at hco
   refine ⟨w₁, fun g₀ g₁ g₂ => ?_, ?_⟩
-  · exact congrArg (fun c : FI.obj SI.X₂ => c.1 g₀ g₁ g₂) hco
+  · exact congrArg (fun c : FI.obj SI.X₂ => c.val g₀ g₁ g₂) hco
   · change (SI.mapHomologyIso FI).hom ((ShortComplex.homologyMapIso e).hom
       ((SF.mapHomologyIso FF).inv (π F 2 z))) = π I 2 w₁
     rw [hz, he, hw]
@@ -154,7 +154,7 @@ local notation "Z" => trivialIntegralZModPLifted p G
 local notation "H" => ContinuousH1ZMod (p := p) (G := G)
 
 private theorem integralCharacterCocycle_value (a : H) (g h : G) :
-    ((homogeneousCochains Z).iCycles 1 (characterCrossedHom a).toCocycle).1 g h =
+    ((homogeneousCochains Z).iCycles 1 (characterCrossedHom a).toCocycle).val g h =
       ULift.up (a (Additive.ofMul (g⁻¹ * h))) := by
   rw [CrossedHom.iCycles_toCocycle, CrossedHom.homogeneous_apply]
   apply ULift.ext
@@ -169,10 +169,10 @@ theorem mapped_integralCharacterCocycle_value {M : TopRep.{u} ℤ G}
     (φ : TopRep.res (ContinuousMonoidHom.id G) Z ⟶ M)
     (a : H) (g h : G) :
     ((homogeneousCochains M).iCycles 1
-      (cocyclesMap (ContinuousMonoidHom.id G) φ 1 (characterCrossedHom a).toCocycle)).1 g h =
+      (cocyclesMap (ContinuousMonoidHom.id G) φ 1 (characterCrossedHom a).toCocycle)).val g h =
         φ (ULift.up (a (Additive.ofMul (g⁻¹ * h)))) := by
   change resolutionTupleHomeomorph G M 2 ((homogeneousCochains M).iCycles 1
-    (cocyclesMap (ContinuousMonoidHom.id G) φ 1 (characterCrossedHom a).toCocycle)).1 ![g, h] = _
+    (cocyclesMap (ContinuousMonoidHom.id G) φ 1 (characterCrossedHom a).toCocycle)).val ![g, h] = _
   rw [cochainOfMappedCocycle, resolutionTupleHomeomorph_cochainsMap]
   exact congrArg φ (integralCharacterCocycle_value p a g h)
 
@@ -248,7 +248,7 @@ omit [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
 private theorem modPCup_integral_representative (a b : H) :
     ∃ z : cocycles (trivialIntegralZModPLifted p Γabs) 2,
       (∀ g h k : Γabs,
-        ((homogeneousCochains (trivialIntegralZModPLifted p Γabs)).iCycles 2 z).1 g h k =
+        ((homogeneousCochains (trivialIntegralZModPLifted p Γabs)).iCycles 2 z).val g h k =
           ULift.up (a (Additive.ofMul (g⁻¹ * h)) * b (Additive.ofMul (h⁻¹ * k)))) ∧
       modPIntegralH2AddEquiv p Γabs (continuousH1CupProductLifted (p := p) (G := Γabs) a b) =
         π (trivialIntegralZModPLifted p Γabs) 2 z := by
@@ -279,7 +279,7 @@ private theorem mapped_integralCupCocycle_eq_kummerCup
       separableMuTopRep K p)
     (a b : H) (z : cocycles (trivialIntegralZModPLifted p Γabs) 2)
     (hz : ∀ g h k : Γabs,
-      ((homogeneousCochains (trivialIntegralZModPLifted p Γabs)).iCycles 2 z).1 g h k =
+      ((homogeneousCochains (trivialIntegralZModPLifted p Γabs)).iCycles 2 z).val g h k =
         ULift.up (a (Additive.ofMul (g⁻¹ * h)) * b (Additive.ofMul (h⁻¹ * k)))) :
     let idG := ContinuousMonoidHom.id Γabs
     cocyclesMap idG φ 2 z =
@@ -292,12 +292,12 @@ private theorem mapped_integralCupCocycle_eq_kummerCup
   apply Subtype.ext
   ext g h j
   rw [mappedRelativeCocycle_apply, iCycles_cupOneOneCocycle, cupOneOneCochain_apply]
-  change φ (((homogeneousCochains (trivialIntegralZModPLifted p Γabs)).iCycles 2 z).1 g h j) =
+  change φ (((homogeneousCochains (trivialIntegralZModPLifted p Γabs)).iCycles 2 z).val g h j) =
     kummerScalarPairing K p
       (((homogeneousCochains (trivialIntegralZModPLifted p Γabs)).iCycles 1
-        (characterCrossedHom a).toCocycle).1 g h)
+        (characterCrossedHom a).toCocycle).val g h)
       (((homogeneousCochains M).iCycles 1
-        (cocyclesMap idG φ 1 (characterCrossedHom b).toCocycle)).1 h j)
+        (cocyclesMap idG φ 1 (characterCrossedHom b).toCocycle)).val h j)
   rw [hz, integralCharacterCocycle_value, mapped_integralCharacterCocycle_value]
   exact map_cyclicCoefficient_mul K p φ _ _
 
@@ -307,7 +307,7 @@ private theorem integralRepresentative_map_eq_kummerCup
       separableMuTopRep K p)
     (a b : H) (z : cocycles (trivialIntegralZModPLifted p Γabs) 2)
     (hz : ∀ g h k : Γabs,
-      ((homogeneousCochains (trivialIntegralZModPLifted p Γabs)).iCycles 2 z).1 g h k =
+      ((homogeneousCochains (trivialIntegralZModPLifted p Γabs)).iCycles 2 z).val g h k =
         ULift.up (a (Additive.ofMul (g⁻¹ * h)) * b (Additive.ofMul (h⁻¹ * k)))) :
     let idG := ContinuousMonoidHom.id Γabs
     ContinuousCohomology.map idG φ 2 (π (trivialIntegralZModPLifted p Γabs) 2 z) =

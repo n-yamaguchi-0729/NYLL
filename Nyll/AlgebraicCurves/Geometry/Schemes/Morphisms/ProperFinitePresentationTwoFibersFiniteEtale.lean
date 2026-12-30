@@ -110,28 +110,28 @@ theorem exists_proper_finitePresentation_model_with_two_fiberIsos_and_covers
   have : QuasiSeparatedSpace Y := quasiSeparatedSpace_of_quasiSeparated g
   have (J : (FiniteSubideal i.ker)ᵒᵖ) :
       CompactSpace ((ClosedImmersionApproximation.diagram i).obj J) := by
-    change CompactSpace J.unop.1.subscheme
-    exact QuasiCompact.compactSpace_of_compactSpace J.unop.1.subschemeι
+    change CompactSpace J.unop.val.subscheme
+    exact QuasiCompact.compactSpace_of_compactSpace J.unop.val.subschemeι
   have (J : (FiniteSubideal i.ker)ᵒᵖ) :
       QuasiSeparatedSpace ((ClosedImmersionApproximation.diagram i).obj J) := by
-    change QuasiSeparatedSpace J.unop.1.subscheme
-    exact quasiSeparatedSpace_of_quasiSeparated J.unop.1.subschemeι
+    change QuasiSeparatedSpace J.unop.val.subscheme
+    exact quasiSeparatedSpace_of_quasiSeparated J.unop.val.subschemeι
   obtain ⟨J, W, hW⟩ := FiniteEtale.exists_inverse_limit_models_finite_family
     (ClosedImmersionApproximation.diagram i) (ClosedImmersionApproximation.cone i)
     (ClosedImmersionApproximation.coneIsLimit i) V
-  let a : X ⟶ J.unop.1.subscheme := (ClosedImmersionApproximation.cone i).π.app J
-  have hai : a ≫ J.unop.1.subschemeι = i :=
+  let a : X ⟶ J.unop.val.subscheme := (ClosedImmersionApproximation.cone i).π.app J
+  have hai : a ≫ J.unop.val.subschemeι = i :=
     ClosedImmersionApproximation.cone_projection_subschemeι i J
   have : IsClosedImmersion a := by
-    change IsClosedImmersion (i.toImage ≫ inclusion J.unop.2.1)
+    change IsClosedImmersion (i.toImage ≫ inclusion J.unop.property.1)
     infer_instance
-  have : LocallyOfFinitePresentation J.unop.1.subschemeι :=
-    locallyOfFinitePresentation_subschemeι_of_fg J.unop.1 J.unop.2.2
+  have : LocallyOfFinitePresentation J.unop.val.subschemeι :=
+    locallyOfFinitePresentation_subschemeι_of_fg J.unop.val J.unop.property.2
   obtain ⟨dₛ, hdₛfst, hdₛsnd⟩ := intermediate_fiber_iso
-    a J.unop.1.subschemeι i hai f g hig s eₛ heₛfst heₛsnd
+    a J.unop.val.subschemeι i hai f g hig s eₛ heₛfst heₛsnd
   obtain ⟨dₜ, hdₜfst, hdₜsnd⟩ := intermediate_fiber_iso
-    a J.unop.1.subschemeι i hai f g hig t eₜ heₜfst heₜsnd
-  refine ⟨J.unop.1.subscheme, a, J.unop.1.subschemeι ≫ g,
+    a J.unop.val.subschemeι i hai f g hig t eₜ heₜfst heₜsnd
+  refine ⟨J.unop.val.subscheme, a, J.unop.val.subschemeι ≫ g,
     inferInstance, inferInstance, inferInstance, ?_,
     dₛ, dₜ, W, hdₛfst, hdₛsnd, hdₜfst, hdₜsnd, hW⟩
   rw [← Category.assoc, hai, hig]

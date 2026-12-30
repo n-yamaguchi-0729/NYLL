@@ -61,11 +61,11 @@ theorem exists_quasicoherent_submodule_finiteType_over_containing_sections
     have hKerNative : ((sheafOfModulesEquivalence X).functor.obj
         (kernel ψ)).IsQuasicoherent := hKer
     exact (SheafOfModules.isQuasicoherent X.ringCatSheaf).prop_of_iso
-      (kernelSubmoduleIso ψ).symm hKerNative
+      ((sheafOfModulesEquivalence X).functor.mapIso (kernelSubmoduleIso ψ)).symm hKerNative
   have hRestrFT : ((submoduleAsModule H).restrict U.ι).IsFiniteType := by
     let eNative : E.functor.obj G ≅ E.functor.obj ((submoduleAsModule H).restrict U.ι) :=
       E.functor.mapIso e.symm
-    exact SheafOfModules.IsFiniteType.of_iso
+    exact SheafOfModules.IsFiniteType.of_sheaf_iso
       (C := U.toScheme.Opens) (R := U.toScheme.ringCatSheaf)
       (M := E.functor.obj G)
       (N := E.functor.obj ((submoduleAsModule H).restrict U.ι)) eNative hNFT

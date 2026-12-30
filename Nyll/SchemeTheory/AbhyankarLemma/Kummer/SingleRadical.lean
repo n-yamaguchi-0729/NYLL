@@ -232,20 +232,18 @@ theorem exists_base_rootOfUnity_eq_of_residue_preimage
           (LubinTate.Valuations.exponentialValuationSubring w)) ≠ 0
         exact hdResidue)
   let P : Polynomial W := Polynomial.X ^ d - Polynomial.C 1
-  have hzRoot : P.IsRoot zW := by
-    rw [Polynomial.IsRoot.def]
-    simp [P, hzWPow]
-  have hzetaRoot : P.IsRoot zeta := by
-    rw [Polynomial.IsRoot.def]
-    simp [P, hzetaPow]
+  have hroot (u : W) (hu : u ^ d = 1) : P.IsRoot u := by
+    dsimp only [P]
+    rw [Polynomial.IsRoot.def, Polynomial.eval_sub, Polynomial.eval_X_pow,
+      Polynomial.eval_C, hu, sub_self]
   have hderivative : IsUnit (P.derivative.eval zW) := by
-    have hform : P.derivative.eval zW = (d : W) * zW ^ (d - 1) := by
-      simp [P, Polynomial.derivative_X_pow]
-    rw [hform]
+    dsimp only [P]
+    rw [Polynomial.derivative_sub, Polynomial.derivative_C, sub_zero,
+      Polynomial.derivative_X_pow, Polynomial.eval_mul_X_pow, Polynomial.eval_C]
     exact hdWUnit.mul (hzWUnit.pow (d - 1))
   have hzetaEq : zeta = zW :=
     eq_of_isRoot_of_isRoot_of_residue_eq_of_derivative_isUnit
-      hzRoot hzetaRoot hzWResidue.symm hderivative
+      (hroot zW hzWPow) (hroot zeta hzetaPow) hzWResidue.symm hderivative
   exact ⟨z, hzetaEq.symm⟩
 
 /-- A prime-to-`p` root of unity in an extension with no residue-field
@@ -429,7 +427,7 @@ theorem exponentialValueCoset_addOrderOf_dvd_exponent_of_pow_eq_base
   have hvalPow : w (alpha ^ m) = m • w alpha := by
     clear hpow
     induction m with
-    | zero => simp [LubinTate.Valuations.exponentialValuation_one]
+    | zero => simp only [pow_zero, LubinTate.Valuations.exponentialValuation_one, zero_nsmul]
     | succ m ih =>
         rw [pow_succ, w.map_mul, ih, succ_nsmul]
   rw [← hExt, ← hpow, hvalPow]
@@ -438,10 +436,7 @@ theorem exponentialValueCoset_addOrderOf_dvd_exponent_of_pow_eq_base
   rw [WithTop.coe_nsmul]
   simp only [WithTop.untop₀_coe]
 
-/-- If all separable target residue elements descend, a one-generator
-prime-to-`p` radical extension has degree equal to the order of the
-generator's value coset. -/
-theorem finrank_eq_addOrderOf_valueCoset_of_single_radical_of_separableResidue
+private theorem exists_radical_base_root_of_value_coset_order
     [FiniteDimensional K L]
     (v : LubinTate.Valuations.ExponentialValuation K)
     (w : LubinTate.Valuations.ExponentialValuation L)
@@ -451,11 +446,13 @@ theorem finrank_eq_addOrderOf_valueCoset_of_single_radical_of_separableResidue
     (hp : PositiveResidueCharacteristic v)
     (hresidue : SeparableResidueRootLifts v w hExt)
     (alpha : L) (halpha0 : alpha ≠ 0)
-    (hgen : IntermediateField.adjoin K ({alpha} : Set L) = ⊤)
     (m : ℕ) (hmpos : 0 < m)
     (hmcop : Nat.Coprime m (residueCharacteristic v))
     (a : K) (hpow : alpha ^ m = algebraMap K L a) :
-    Module.finrank K L = addOrderOf (exponentialValueCoset v w alpha halpha0) := by
+    let n := addOrderOf (exponentialValueCoset v w alpha halpha0)
+    let d := m / n
+    ∃ b : K, b ≠ 0 ∧ b ^ d = a ∧ v b = w (alpha ^ n) := by
+  dsimp only
   classical
   let V := LubinTate.Valuations.exponentialValuationSubring v
   let W := LubinTate.Valuations.exponentialValuationSubring w
@@ -521,7 +518,7 @@ theorem finrank_eq_addOrderOf_valueCoset_of_single_radical_of_separableResidue
       rw [← hdeltaPow]
       have hpowValue : w (delta ^ d) = d • w delta := by
         induction d with
-        | zero => simp [LubinTate.Valuations.exponentialValuation_one]
+        | zero => simp only [pow_zero, LubinTate.Valuations.exponentialValuation_one, zero_nsmul]
         | succ d ih =>
             rw [pow_succ, w.map_mul, ih, succ_nsmul]
       rw [hpowValue, hdeltaValue, nsmul_zero]
@@ -589,6 +586,88 @@ theorem finrank_eq_addOrderOf_valueCoset_of_single_radical_of_separableResidue
     rw [mul_pow, hcPowK]
     dsimp [uK]
     field_simp
+  refine ⟨b', hb'0, hb'Pow, ?_⟩
+  have hcValue : v c = 0 := by
+    have hc0 : c ≠ 0 := by
+      intro hc0
+      exact huK0 (by rw [← hcPowK, hc0, zero_pow hdpos.ne'])
+    have hcTop : v c ≠ ⊤ :=
+      LubinTate.Valuations.exponentialValuation_ne_top_of_ne_zero v hc0
+    have hpowValue : v (c ^ d) = d • v c := by
+      induction d with
+      | zero => simp only [pow_zero, LubinTate.Valuations.exponentialValuation_one,
+                  zero_nsmul]
+      | succ d ih =>
+          rw [pow_succ, v.map_mul, ih, succ_nsmul]
+    have hpowValueEq := congrArg v hcPowK
+    rw [hpowValue, huKValue] at hpowValueEq
+    rw [show v c = (((v c).untop₀ : ℝ) : WithTop ℝ) from
+      (WithTop.coe_untop₀_of_ne_top hcTop).symm] at hpowValueEq
+    have hrealNsmul : d • (v c).untop₀ = 0 := by
+      apply WithTop.coe_eq_coe.mp
+      simpa only [WithTop.coe_nsmul, WithTop.coe_zero] using hpowValueEq
+    have hreal : (d : ℝ) * (v c).untop₀ = 0 := by
+      simpa [nsmul_eq_mul] using hrealNsmul
+    have hdReal : (d : ℝ) ≠ 0 := by positivity
+    rw [show v c = (((v c).untop₀ : ℝ) : WithTop ℝ) from
+      (WithTop.coe_untop₀_of_ne_top hcTop).symm]
+    exact WithTop.coe_eq_zero.mpr
+      ((mul_eq_zero.mp hreal).resolve_left hdReal)
+  dsimp [b']
+  rw [v.map_mul, hcValue, add_zero, hbValue]
+
+/-- If all separable target residue elements descend, a one-generator
+prime-to-`p` radical extension has degree equal to the order of the
+generator's value coset. -/
+theorem finrank_eq_addOrderOf_valueCoset_of_single_radical_of_separableResidue
+    [FiniteDimensional K L]
+    (v : LubinTate.Valuations.ExponentialValuation K)
+    (w : LubinTate.Valuations.ExponentialValuation L)
+    (hExt : ∀ a : K, w (algebraMap K L a) = v a)
+    (hhens : ValuationTheory.DiscreteValuationField.HenselianValuationByFactorization
+      (LubinTate.Valuations.exponentialValuationSubringAsValuationSubring v).valuation)
+    (hp : PositiveResidueCharacteristic v)
+    (hresidue : SeparableResidueRootLifts v w hExt)
+    (alpha : L) (halpha0 : alpha ≠ 0)
+    (hgen : IntermediateField.adjoin K ({alpha} : Set L) = ⊤)
+    (m : ℕ) (hmpos : 0 < m)
+    (hmcop : Nat.Coprime m (residueCharacteristic v))
+    (a : K) (hpow : alpha ^ m = algebraMap K L a) :
+    Module.finrank K L = addOrderOf (exponentialValueCoset v w alpha halpha0) := by
+  classical
+  let V := LubinTate.Valuations.exponentialValuationSubring v
+  let W := LubinTate.Valuations.exponentialValuationSubring w
+  let i := unramifiedValuationRingValuationRingMap v w hExt
+  let : IsLocalHom i :=
+    unramifiedValuationRingValuationRingMap_isLocalHom v w hExt
+  let k := IsLocalRing.ResidueField V
+  let ell := IsLocalRing.ResidueField W
+  let f : k →+* ell := tameResidueFieldMap v w hExt
+  change ∀ (y : ell) (P : Polynomial k), P.Separable →
+    (P.map f).eval y = 0 → ∃ c : k, f c = y at hresidue
+  let q := exponentialValueCoset v w alpha halpha0
+  let n := addOrderOf q
+  have hnpos : 0 < n :=
+    exponentialValueGroupQuotient_addOrderOf_pos v w hExt q
+  have hndvd : n ∣ m :=
+    exponentialValueCoset_addOrderOf_dvd_exponent_of_pow_eq_base
+      v w hExt alpha halpha0 m a hpow
+  let d := m / n
+  have hnm : n * d = m := by
+    exact Nat.mul_div_cancel' hndvd
+  have hdDvd : d ∣ m := by
+    refine ⟨n, ?_⟩
+    rw [mul_comm, hnm]
+  have hdcop : Nat.Coprime d (residueCharacteristic v) :=
+    Nat.Coprime.of_dvd_left hdDvd hmcop
+  have hdCast : (d : k) ≠ 0 := by
+    rw [Ne, CharP.cast_eq_zero_iff k
+      (residueCharacteristic v) d]
+    exact (residueCharacteristic_prime v hp).coprime_iff_not_dvd.mp
+      hdcop.symm
+  obtain ⟨b', hb'0, hb'Pow, hb'Value⟩ :=
+    exists_radical_base_root_of_value_coset_order
+      v w hExt hhens hp hresidue alpha halpha0 m hmpos hmcop a hpow
   let zeta : L := alpha ^ n / algebraMap K L b'
   have hb'Map0 : algebraMap K L b' ≠ 0 :=
     (map_ne_zero (algebraMap K L)).2 hb'0
@@ -602,34 +681,6 @@ theorem finrank_eq_addOrderOf_valueCoset_of_single_radical_of_separableResidue
       exact pow_ne_zero m halpha0 (by rw [hpow, ha, map_zero])
     exact div_self ((map_ne_zero (algebraMap K L)).2 ha0)
   have hzetaValue : w zeta = 0 := by
-    have hb'Value : v b' = w (alpha ^ n) := by
-      have hcValue : v c = 0 := by
-        have hc0 : c ≠ 0 := by
-          intro hc0
-          exact huK0 (by rw [← hcPowK, hc0, zero_pow hdpos.ne'])
-        have hcTop : v c ≠ ⊤ :=
-          LubinTate.Valuations.exponentialValuation_ne_top_of_ne_zero v hc0
-        have hpowValue : v (c ^ d) = d • v c := by
-          induction d with
-          | zero => simp [LubinTate.Valuations.exponentialValuation_one]
-          | succ d ih =>
-              rw [pow_succ, v.map_mul, ih, succ_nsmul]
-        have hpowValueEq := congrArg v hcPowK
-        rw [hpowValue, huKValue] at hpowValueEq
-        rw [show v c = (((v c).untop₀ : ℝ) : WithTop ℝ) from
-          (WithTop.coe_untop₀_of_ne_top hcTop).symm] at hpowValueEq
-        have hrealNsmul : d • (v c).untop₀ = 0 := by
-          apply WithTop.coe_eq_coe.mp
-          simpa only [WithTop.coe_nsmul, WithTop.coe_zero] using hpowValueEq
-        have hreal : (d : ℝ) * (v c).untop₀ = 0 := by
-          simpa [nsmul_eq_mul] using hrealNsmul
-        have hdReal : (d : ℝ) ≠ 0 := by positivity
-        rw [show v c = (((v c).untop₀ : ℝ) : WithTop ℝ) from
-          (WithTop.coe_untop₀_of_ne_top hcTop).symm]
-        exact WithTop.coe_eq_zero.mpr
-          ((mul_eq_zero.mp hreal).resolve_left hdReal)
-      dsimp [b']
-      rw [v.map_mul, hcValue, add_zero, hbValue]
     obtain ⟨r, hr⟩ :=
       LubinTate.Valuations.exponentialValuation_exists_real_of_ne_zero w
         (pow_ne_zero n halpha0)
@@ -707,9 +758,8 @@ theorem finrank_eq_addOrderOf_valueCoset_of_single_radical_of_separableResidue
     have hPmonic : P.Monic :=
       Polynomial.monic_X_pow_sub_C (b' * z) hnpos.ne'
     have hProot : Polynomial.aeval alpha P = 0 := by
-      rw [Polynomial.aeval_def]
-      dsimp [P]
-      simp [halphaNPowBase]
+      dsimp only [P]
+      rw [map_sub, map_pow, Polynomial.aeval_X, Polynomial.aeval_C, halphaNPowBase, sub_self]
     have hdvd := minpoly.dvd K alpha hProot
     have := Polynomial.natDegree_le_of_dvd hdvd hPmonic.ne_zero
     calc

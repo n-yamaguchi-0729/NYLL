@@ -1,13 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-
-This library builds on Anthropic's Fermat's Last Theorem in Lean 4;
-no direct Anthropic source-file match is established for this module.
-Upstream NOTICE (Copyright 2026 Anthropic, PBC): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
 
 module
@@ -21,33 +15,40 @@ public import Nyll.SchemeTheory.Modules.Tensor.TensorSections
 public import Nyll.SchemeTheory.Modules.Frames.IsFrameOnPullbackIsoUnit
 public import Nyll.SchemeTheory.Modules.Invertible.Invertible
 
-/-!
-# Scheme Modules is Invertible of forall exists is Frame On
--/
+public import Nyll.SchemeTheory.Modules.Frames.FrameFromTrivialization
+
+/-! A local frame criterion for invertibility. -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Sheaves.Proofs.LocalFramesInvertible
+open CategoryTheory MonoidalCategory TopologicalSpace
 
 universe u
 
+namespace AlgebraicGeometry.Scheme.Modules
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
+/-- A frame cover gives a unit model on each member of the cover. -/
+theorem isInvertible_of_frameCover {X : Scheme.{u}} {M : X.Modules} {ι : Type*}
+    (U : ι → X.Opens) (cover : ⨆ i, U i = ⊤)
+    (s : ∀ i, Γ(M, U i)) (basis : ∀ i, IsFrameOn (s i) (U i)) : IsInvertible M := by
+  have localModel (i : ι) : HasUnitModel M (U i) :=
+    (basis i).nonempty_pullback_iso_unit _ le_rfl le_rfl
+  constructor
+  intro x
+  obtain ⟨i, hx⟩ := Opens.mem_iSup.mp
+    (show x ∈ ⨆ i, U i from cover.symm ▸ (show x ∈ (⊤ : X.Opens) from trivial))
+  exact ⟨U i, hx, localModel i⟩
 
+theorem isInvertible_iff_frames {X : Scheme.{u}} (M : X.Modules) :
+    IsInvertible M ↔ ∀ x : X, ∃ (U : X.Opens) (s : Γ(M, U)), x ∈ U ∧ IsFrameOn s U := by
+  refine ⟨fun inv => inv.exists_isFrameOn, fun pointwise => ?_⟩
+  choose V t mem frame using pointwise
+  exact isInvertible_of_frameCover V
+    (top_le_iff.mp fun x _ => Opens.mem_iSup.mpr ⟨x, mem x⟩) t frame
 
-open AlgebraicGeometry AlgebraicGeometry.Scheme.Modules in
-theorem _root_.AlgebraicGeometry.Scheme.Modules.isInvertible_of_forall_exists_isFrameOn {X :
-  AlgebraicGeometry.Scheme.{u}} {M : X.Modules}
-    (h : ∀ x : X, ∃ (U : X.Opens) (s : Γ(M, U)), x ∈ U ∧
-      AlgebraicGeometry.Scheme.Modules.IsFrameOn s U) :
-    AlgebraicGeometry.Scheme.Modules.IsInvertible M := by
-  refine ⟨fun x => ?_⟩
-  obtain ⟨U, s, hx, hs⟩ := h x
-  exact ⟨U, hx, AlgebraicGeometry.Scheme.Modules.IsFrameOn.nonempty_pullback_iso_unit hs U le_rfl
-    le_rfl⟩
-end AlgebraicCurves.Geometry.Sheaves.Proofs.LocalFramesInvertible
-end ProofImplementation
+theorem isInvertible_of_forall_exists_isFrameOn {X : Scheme.{u}} {M : X.Modules}
+    (h : ∀ x : X, ∃ (U : X.Opens) (s : Γ(M, U)), x ∈ U ∧ IsFrameOn s U) :
+    IsInvertible M :=
+  (isInvertible_iff_frames M).mpr h
+
+end AlgebraicGeometry.Scheme.Modules

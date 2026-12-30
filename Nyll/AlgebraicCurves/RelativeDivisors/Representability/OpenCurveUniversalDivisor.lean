@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.AlgebraicCurves.Models.Charts.IsAffineOpenMemFinsetField
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Affine.IsAffineOpenOpensLePreimageMem
+import StacksFrontier.AlgebraicGeometry.Properties.FiniteSetInBasicOpen
 public import Nyll.AlgebraicCurves.RelativeDivisors.Representability.IsUniversal
 public import Nyll.AlgebraicCurves.RelativeDivisors.Representability.SupportedInUniversal
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
@@ -30,13 +30,26 @@ variable {K : Type u} [Field K] {C : Scheme.{u}}
 
 private theorem open_affine_cover (U : C.Opens)
     (V : (Spec (CommRingCat.of K)).affineOpens) (F : Finset U)
-    (hF : ∀ x ∈ F, (U.ι ≫ c) x ∈ V.1) :
+    (hF : ∀ x ∈ F, (U.ι ≫ c) x ∈ V.val) :
     ∃ W : (U : Scheme.{u}).Opens, IsAffineOpen W ∧
-      W ≤ (U.ι ≫ c) ⁻¹ᵁ V.1 ∧ ∀ x ∈ F, x ∈ W := by
+      W ≤ (U.ι ≫ c) ⁻¹ᵁ V.val ∧ ∀ x ∈ F, x ∈ W := by
+  classical
   have : IsIntegral C := GeometricallyIntegral.isIntegral_of_subsingleton c
-  exact exists_isAffineOpen_opens_le_preimage_forall_mem_of_forall_finset
-    (AlgebraicCurve.exists_isAffineOpen_forall_mem_of_finset_of_field c)
-    U (c ⁻¹ᵁ V.1) F hF
+  let E : Finset C := F.image U.ι.base
+  obtain ⟨W, hW, hEW⟩ := AlgebraicCurve.exists_isAffineOpen_forall_mem_of_finset_of_field c E
+  have hEV : (E : Set C) ⊆ (U ⊓ c ⁻¹ᵁ V.val : C.Opens) := by
+    intro y hy
+    obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hy
+    exact ⟨x.property, hF x hx⟩
+  obtain ⟨r, hEr, hrV⟩ := hW.exists_basicOpen_subset_of_finite E.finite_toSet
+    (fun _ hx => hEW _ hx)
+    (U ⊓ c ⁻¹ᵁ V.val) hEV
+  have hrU : C.basicOpen r ≤ U.ι.opensRange := by
+    rw [Scheme.Opens.opensRange_ι]
+    exact hrV.trans inf_le_left
+  exact ⟨U.ι ⁻¹ᵁ C.basicOpen r, (hW.basicOpen r).preimage_of_isOpenImmersion U.ι hrU,
+    Scheme.Hom.preimage_mono U.ι (hrV.trans inf_le_right),
+    fun x hx => hEr (Finset.mem_image_of_mem _ hx)⟩
 
 /-- The actual divisor functor of every open subscheme is represented.
 The affine-cover prerequisite is supplied by the proper curve. -/
@@ -54,7 +67,7 @@ theorem exists_supportedIn_universal_on_open (U : C.Opens) (n : ℕ) :
       (E : RelEffCartierDiv c n y), E.SupportedIn U ∧
       ∀ ⦃T : Scheme.{u}⦄ (t : T ⟶ Spec (CommRingCat.of K))
         (A : RelEffCartierDiv c n t), A.SupportedIn U →
-        ∃! φ : {φ : T ⟶ Y // φ ≫ y = t}, PullsBackOver E φ.1 φ.2 A := by
+        ∃! φ : {φ : T ⟶ Y // φ ≫ y = t}, PullsBackOver E φ.val φ.property A := by
   have : SmoothOfRelativeDimension 1 (U.ι ≫ c) :=
     inferInstanceAs (SmoothOfRelativeDimension (0 + 1) (U.ι ≫ c))
   exact exists_supportedIn_universal_of_smooth_opens c U (open_affine_cover c U) n

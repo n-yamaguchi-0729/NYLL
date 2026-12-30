@@ -10,6 +10,7 @@ public import Nyll.EtaleFundamentalGroups.LocalGeometry.DVR.FiniteToStandardDVF
 public import Nyll.EtaleFundamentalGroups.Kummer.UnitAbsorption.HigherRadicalActualFactor
 public import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.ExactRootTargetAction
 public import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.StandardDVF
+import StacksFrontier.RingTheory.Nagata.PthRoot
 
 /-!
 # A selected exact root action through the finite unit factor
@@ -76,8 +77,8 @@ The target is
 root under `factor.radicalToUnitFactor`; all prefix coordinates are mapped
 from the same supplied prefix action on `L`.
 
-The finite valuation-subring instance and `hExact` are exactly the outputs of
-`standardDVFOfDVR_finite_ramificationData_eq_of_moduleFinite` for a genuine
+The finite valuation-subring instance and `hExact` follow from
+`standardDVFOfDVR_finite_ramificationData_of_moduleFinite` for a genuine
 finite local DVR factor. -/
 theorem
     exists_iteratedRadicalTargetAction_of_prefix_and_exactUnitFactor
@@ -163,7 +164,7 @@ theorem
   let : IsScalarTower V Prefix Eunit := sharedOwner12
   have hN : 0 < N := by
     rw [← hExact]
-    exact ramificationIndex_pos_of_moduleFinite base target
+    exact dvfRamificationIndex_pos base target
   have hzExact :
       z ^ ramificationIndex base target = algebraMap V Eunit varpi := by
     calc
@@ -186,7 +187,7 @@ theorem
             (algebraMap V
               (AdjoinRoot
                 (X ^ ramificationIndex base target - C varpi)) varpi)) := by
-        rw [adjoinRoot_root_pow, ← AdjoinRoot.algebraMap_eq]
+        rw [Stacks.Nagata.PthRootDescent.root_pow_eq]
       _ = algebraMap Cq Eunit (algebraMap V Cq varpi) := by
         congr 1
         exact factor.radicalToUnitFactor.commutes varpi
@@ -293,8 +294,8 @@ constructs the exact finite-etale unit factor, and returns the one-stage
 prefix-preserving action in that factor's fraction field.
 
 The finite-dimensionality, valuation-subring finiteness, and equality
-`ramificationIndex base target = N` are obtained together from
-`standardDVFOfDVR_finite_ramificationData_eq_of_moduleFinite`.  In
+`ramificationIndex base target = N` follow from the given local index and
+`standardDVFOfDVR_finite_ramificationData_of_moduleFinite`.  In
 particular this theorem cannot be applied to the raw selected localization
 unless a genuinely finite local factor has first been produced. -/
 theorem
@@ -358,9 +359,10 @@ theorem
                       base target n a varpi N pi beta factor := by
   intro base target hcomm baseExtension _ r n a hn _ _ varpi hvarpi pi unit hpi hdecomp
     beta hbetaPow _
-  obtain ⟨hFiniteDimensional, hValuationFinite, hExact⟩ :=
-    EtaleFundamentalGroups.standardDVFOfDVR_finite_ramificationData_eq_of_moduleFinite
-      (V := V₀) (W := W₀) (K := K) (L := L) N hRam
+  obtain ⟨hFiniteDimensional, hValuationFinite, hindex⟩ :=
+    EtaleFundamentalGroups.standardDVFOfDVR_finite_ramificationData_of_moduleFinite
+      (V := V₀) (W := W₀) (K := K) (L := L)
+  have hExact : ramificationIndex base target = N := hindex.trans hRam
   let : FiniteDimensional K L := hFiniteDimensional
   let : Module.Finite base.valuationSubring target.valuationSubring :=
     hValuationFinite

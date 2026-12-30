@@ -64,7 +64,7 @@ theorem correctedSupportedDivisorSum_naturality
       (GoodReductionJacobian.schemeHomOverComp t (Category.comp_id t) qε) =
       GoodReductionJacobian.schemeHomOverComp t' (Category.comp_id t') qε := by
     apply Subtype.ext
-    change f ≫ (t ≫ qε.1) = t' ≫ qε.1
+    change f ≫ (t ≫ qε.val) = t' ≫ qε.val
     rw [← Category.assoc, hf]
   rw [correctedSupportedDivisorSum, G.mul_natural,
     supportedDivisorSum_naturality, pullback_inv, G.sumList_natural,

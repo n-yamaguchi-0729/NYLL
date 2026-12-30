@@ -8,7 +8,6 @@ module
 
 public import Nyll.SchemeTheory.Sheaves.IdealSheafModule
 public import Nyll.SchemeTheory.Sheaves.IdealSheafFiniteSubideals
-public import Nyll.SchemeTheory.Sheaves.IdealSheafDataRangeModuleIotaAppInjective
 public import Nyll.SchemeTheory.Sheaves.DerivedHomology
 public import Nyll.SchemeTheory.Sheaves.FreeAbelianLocalSurjection
 public import Nyll.SchemeTheory.Sheaves.Gluing
@@ -16,9 +15,7 @@ public import Nyll.SchemeTheory.Sheaves.IdealHom
 public import Nyll.SchemeTheory.Sheaves.IdealSheafComap
 public import Nyll.SchemeTheory.Sheaves.IdealSheafDataComapEqOpenCover
 public import Nyll.SchemeTheory.Sheaves.IdealSheafDataReducedSubschemeVanishingIdealLeKer
-public import Nyll.SchemeTheory.Sheaves.IsIsoOnBasis
 public import Nyll.SchemeTheory.Sheaves.OverExtension
-public import Nyll.SchemeTheory.Sheaves.RestrictOpen
 public import Nyll.SchemeTheory.Sheaves.StalkRefinement
 public import Nyll.SchemeTheory.Sheaves.UnitStalks
 

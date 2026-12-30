@@ -9,7 +9,6 @@ module
 public import Nyll.SchemeTheory.RingTheory.Reduced.IntegralPurelyInseparableLocalTensor
 public import Nyll.SchemeTheory.RingTheory.Reduced.FlatTensorNilpotentKernel
 public import Nyll.SchemeTheory.RingTheory.Descent.EtaleLocalDomainOfIntegralNormalExtension
-public import Nyll.SchemeTheory.RingTheory.Descent.EtaleAtPrimeNormality
 public import Mathlib.RingTheory.Flat.Localization
 public import Mathlib.RingTheory.Localization.BaseChange
 

@@ -44,7 +44,7 @@ variable {X : TopCat.{u}}
 
 /-- The compact opens in `S` that contain a point. -/
 def pattern (S : Finset (CompactOpens X)) (x : X) : Set S :=
-  {U | x ∈ (U.1 : Set X)}
+  {U | x ∈ (U.val : Set X)}
 
 /-- The finite space of realized membership patterns, ordered by inclusion. -/
 abbrev Space (S : Finset (CompactOpens X)) : TopCat.{u} :=
@@ -59,13 +59,13 @@ def quotientFn (S : Finset (CompactOpens X)) (x : X) : Space S :=
 
 /-- The open intersection specified by a realized pattern. -/
 def principalPreimage (S : Finset (CompactOpens X)) (p : Space S) : Opens X :=
-  ⟨⋂ U ∈ (WithUpperSet.ofUpperSet p).1, (U.1 : Set X),
-    (Set.toFinite (WithUpperSet.ofUpperSet p).1).isOpen_biInter
-      (fun U _ => U.1.isOpen)⟩
+  ⟨⋂ U ∈ (WithUpperSet.ofUpperSet p).val, (U.val : Set X),
+    (Set.toFinite (WithUpperSet.ofUpperSet p).val).isOpen_biInter
+      (fun U _ => U.val.isOpen)⟩
 
 theorem mem_principalPreimage (S : Finset (CompactOpens X)) (p : Space S) (x : X) :
     x ∈ principalPreimage S p ↔
-      ∀ U : S, U ∈ (WithUpperSet.ofUpperSet p).1 → x ∈ (U.1 : Set X) :=
+      ∀ U : S, U ∈ (WithUpperSet.ofUpperSet p).val → x ∈ (U.val : Set X) :=
   Set.mem_iInter₂
 
 private theorem quotientFn_preimage (S : Finset (CompactOpens X))
@@ -96,7 +96,7 @@ theorem quotient_apply (S : Finset (CompactOpens X)) (x : X) :
 theorem quotient_surjective (S : Finset (CompactOpens X)) :
     Function.Surjective (quotient S) := by
   intro p
-  obtain ⟨x, hx⟩ := (WithUpperSet.ofUpperSet p).2
+  obtain ⟨x, hx⟩ := (WithUpperSet.ofUpperSet p).property
   refine ⟨x, ?_⟩
   apply WithUpperSet.ofUpperSet.injective
   exact Subtype.ext hx
@@ -112,9 +112,9 @@ theorem principalPreimage_isCompact [CompactSpace X] [QuasiSeparatedSpace X]
     (S : Finset (CompactOpens X)) (p : Space S) :
     IsCompact (principalPreimage S p : Set X) := by
   let C : Set (Set X) :=
-    (fun U : S => (U.1 : Set X)) '' (WithUpperSet.ofUpperSet p).1
+    (fun U : S => (U.val : Set X)) '' (WithUpperSet.ofUpperSet p).val
   have hC : C.Finite :=
-    (Set.toFinite (WithUpperSet.ofUpperSet p).1).image (fun U : S => (U.1 : Set X))
+    (Set.toFinite (WithUpperSet.ofUpperSet p).val).image (fun U : S => (U.val : Set X))
   have heq : (principalPreimage S p : Set X) = ⋂₀ C := by
     ext x
     constructor
@@ -123,13 +123,13 @@ theorem principalPreimage_isCompact [CompactSpace X] [QuasiSeparatedSpace X]
       exact (mem_principalPreimage S p x).mp hx U hU
     · intro hx
       exact (mem_principalPreimage S p x).mpr
-        (fun U hU => hx (U.1 : Set X) ⟨U, hU, rfl⟩)
+        (fun U hU => hx (U.val : Set X) ⟨U, hU, rfl⟩)
   rw [heq]
   refine QuasiSeparatedSpace.isCompact_sInter hC ?_ ?_
   · rintro V ⟨U, _, rfl⟩
-    exact Or.inl U.1.isOpen
+    exact Or.inl U.val.isOpen
   · rintro V ⟨U, _, rfl⟩
-    exact U.1.isCompact
+    exact U.val.isCompact
 
 theorem quotient_isSpectralMap [CompactSpace X] [QuasiSeparatedSpace X]
     (S : Finset (CompactOpens X)) : IsSpectralMap (quotient S) := by
@@ -143,8 +143,8 @@ theorem quotient_isSpectralMap [CompactSpace X] [QuasiSeparatedSpace X]
 /-- Restrict a realized membership pattern to a smaller family of compact opens. -/
 def restrictPattern {S T : Finset (CompactOpens X)} (h : S ⊆ T) :
     Set.range (pattern T) →o Set.range (pattern S) where
-  toFun p := ⟨(fun U : S => (⟨U.1, h U.2⟩ : T)) ⁻¹' p.1, by
-    obtain ⟨x, hx⟩ := p.2
+  toFun p := ⟨(fun U : S => (⟨U.val, h U.property⟩ : T)) ⁻¹' p.val, by
+    obtain ⟨x, hx⟩ := p.property
     refine ⟨x, ?_⟩
     rw [← hx]
     rfl⟩
@@ -193,7 +193,7 @@ theorem mem_neighborhood (S : Finset (CompactOpens X)) (x y : X) :
   · intro h U hU hx
     exact h ⟨U, hU⟩ hx
   · intro h U hx
-    exact h U.1 U.2 hx
+    exact h U.val U.property hx
 
 theorem self_mem_neighborhood (S : Finset (CompactOpens X)) (x : X) :
     x ∈ neighborhood S x :=

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -67,10 +67,10 @@ theorem finiteFrobeniusFixedCycleClass_degree (n : ℕ) :
   let M := AlgebraicCurve.CurveModel.ofSmoothProperCurve g
   have hdegree :=
     Scheme.constantBaseChangeFrobenius_fixedCartierModulus_degree_pointCount k K X m
-  change (M.cartierModulus D.1
+  change (M.cartierModulus (D).val
     (Scheme.constantBaseChangeFrobenius_fixedIdeal_isInvertible k K X m)).degree =
       (N : ℤ) at hdegree
-  have h := M.nativeFiniteLevelH2DegreeEquiv_cartier ℓ hℓ n D.1
+  have h := M.nativeFiniteLevelH2DegreeEquiv_cartier ℓ hℓ n (D).val
     (Scheme.constantBaseChangeFrobenius_fixedIdeal_isInvertible k K X m)
   rw [hdegree, Int.cast_natCast] at h
   exact h
@@ -88,10 +88,10 @@ theorem integralFrobeniusFixedCycleClass_degree :
   let M := AlgebraicCurve.CurveModel.ofSmoothProperCurve g
   have hdegree :=
     Scheme.constantBaseChangeFrobenius_fixedCartierModulus_degree_pointCount k K X m
-  change (M.cartierModulus D.1
+  change (M.cartierModulus (D).val
     (Scheme.constantBaseChangeFrobenius_fixedIdeal_isInvertible k K X m)).degree =
       (N : ℤ) at hdegree
-  have h := M.nativeEllAdicH2DegreeEquiv_cartier ℓ hℓ D.1
+  have h := M.nativeEllAdicH2DegreeEquiv_cartier ℓ hℓ (D).val
     (Scheme.constantBaseChangeFrobenius_fixedIdeal_isInvertible k K X m)
   rw [hdegree, Int.cast_natCast] at h
   exact h
@@ -109,10 +109,10 @@ theorem rationalFrobeniusFixedCycleClass_degree :
   let M := AlgebraicCurve.CurveModel.ofSmoothProperCurve g
   have hdegree :=
     Scheme.constantBaseChangeFrobenius_fixedCartierModulus_degree_pointCount k K X m
-  change (M.cartierModulus D.1
+  change (M.cartierModulus (D).val
     (Scheme.constantBaseChangeFrobenius_fixedIdeal_isInvertible k K X m)).degree =
       (N : ℤ) at hdegree
-  have h := M.nativeRationalEllAdicH2DegreeEquiv_cartier ℓ hℓ D.1
+  have h := M.nativeRationalEllAdicH2DegreeEquiv_cartier ℓ hℓ (D).val
     (Scheme.constantBaseChangeFrobenius_fixedIdeal_isInvertible k K X m)
   rw [hdegree, Int.cast_natCast] at h
   exact h

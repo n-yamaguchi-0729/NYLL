@@ -47,10 +47,10 @@ theorem
     [Module.Finite A (integralClosure A L)]
     {d r : ℕ} {f : A} {t : Fin (d + 1) → A}
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (i : Fin (d + 1)) (hi : i.1 < r)
+    (i : Fin (d + 1)) (hi : i.val < r)
     (P : Ideal A) [P.IsPrime] (hP : P.height = 2)
     (htiP : t i ∈ P)
-    (hCharZero : ∀ j, j.1 < r →
+    (hCharZero : ∀ j : Fin (d + 1), j.val < r →
       CharZero (A ⧸ Ideal.span ({t j} : Set A)))
     (hAwayBase : (Localization.awayMap
       (algebraMap A (integralClosure A L)) f).Etale) :
@@ -121,45 +121,44 @@ theorem
   have hEtale : Algebra.Etale D (integralClosure D M) :=
     hlocal m hm
   let boundary : Fin (d + 1) → R := fun j ↦
-    if hj : j.1 < r then algebraMap A R (t j) else 1
+    if hj : j.val < r then algebraMap A R (t j) else 1
   have hBoundaryPrimeOrUnit :
       ∀ j, Prime (boundary j) ∨ IsUnit (boundary j) := by
     intro j
-    by_cases hj : j.1 < r
-    · simpa [boundary, hj] using
+    by_cases hj : j.val < r
+    · simpa only [boundary, dite_eq_left hj] using
         prime_or_isUnit_algebraMap_localizationAtPrime P
           (hNC.2.2.2.1 j hj)
     · right
-      simp [boundary, hj]
+      simp only [boundary, dite_eq_right hj, isUnit_one]
   have hBoundaryCharZero :
       ∀ j, Prime (boundary j) →
         CharZero (R ⧸ Ideal.span {boundary j}) := by
     intro j hjPrime
-    by_cases hj : j.1 < r
+    by_cases hj : j.val < r
     · have htPrime : Prime (t j) := hNC.2.2.2.1 j hj
       have htP : t j ∈ P := by
         by_contra htNot
         apply hjPrime.not_isUnit
         have hunit : IsUnit (algebraMap A R (t j)) :=
           (IsLocalization.AtPrime.isUnit_to_map_iff R P (t j)).2 htNot
-        simpa [boundary, hj] using hunit
-      have hjBoundary : boundary j = algebraMap A R (t j) := by
-        simp [boundary, hj]
+        simpa only [boundary, dite_eq_left hj] using hunit
+      have hjBoundary : boundary j = algebraMap A R (t j) := dite_eq_left hj
       rw [hjBoundary]
       exact
         charZero_quotient_algebraMap_localizationAtPrime
           P htPrime htP (hCharZero j hj)
-    · have hjOne : boundary j = 1 := by simp [boundary, hj]
+    · have hjOne : boundary j = 1 := dite_eq_right hj
       rw [hjOne] at hjPrime
       exact (not_prime_one hjPrime).elim
   have hBoundaryAssociated :
       Associated (algebraMap A R f) (∏ j, boundary j) := by
     have hmap := hNC.2.2.2.2.1.map (algebraMap A R)
     have hmap' : Associated (algebraMap A R f)
-        (∏ j with j.1 < r, algebraMap A R (t j)) := by
-      simpa [boundaryProduct, boundaryIndices] using hmap
+        (∏ j with j.val < r, algebraMap A R (t j)) := by
+      simpa only [boundaryProduct, boundaryIndices, map_prod] using hmap
     rw [Finset.prod_filter] at hmap'
-    simpa [boundary] using hmap'
+    exact hmap'
   exact
     lastExponent_isUnit_of_iteratedRadical_integralClosure_etale_boundaryAway_primeOrUnit_universe
       (A := R) n a hn N hN y boundary hBoundaryPrimeOrUnit

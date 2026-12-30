@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -100,17 +100,17 @@ theorem exists_marked_tame_regular_cup_eq_zero_on_factorial_stage
   have hCarryZero : unramifiedCarry f (p ^ 1) 0 (i 1) = 0 := by
     simp only [unramifiedCarry, ZMod.val_zero, cyclicCarry, Nat.add_zero,
       Nat.div_eq_of_lt (i 1).isLt, Nat.cast_zero]
-  have hFirstZero (x : X) (hx : tameProjection p h x.1 = 1) :
+  have hFirstZero (x : X) (hx : tameProjection p h x.val = 1) :
       a (Additive.ofMul x) = 0 := by
     rw [ha, hx, map_one, map_one, toAdd_one, hCarryZero, map_zero]
   refine ⟨a, c, hCup, ?_, ?_, ?_⟩
   · intro u hu
-    have hdf : (d (q (tameProjection p h u.1))).toAdd = (f : ZMod (f * p ^ 1)) := by
+    have hdf : (d (q (tameProjection p h u.val))).toAdd = (f : ZMod (f * p ^ 1)) := by
       rw [hu, hπs, map_pow, map_pow, hds', toAdd_pow, toAdd_ofAdd, nsmul_eq_mul, mul_one]
     refine ⟨?_, hTame _ u hu⟩
     rw [ha, hdf, unramifiedCarry_frobenius_period p f hf (i 1), map_one]
   · intro x₀ hx₀
-    have hX₀ : x₀.1 = tameSection p h 1 * generator p h .wildZero *
+    have hX₀ : x₀.val = tameSection p h 1 * generator p h .wildZero *
         (tameSection p h 1)⁻¹ := by
       simpa only [map_one, one_mul, inv_one, mul_one] using hx₀
     refine ⟨hFirstZero x₀ ?_, hZero 1 x₀ hX₀⟩

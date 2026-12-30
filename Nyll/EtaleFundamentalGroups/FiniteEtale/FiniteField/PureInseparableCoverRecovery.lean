@@ -5,10 +5,11 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 module
 
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.PureInseparableAffineDescent
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.PureInseparableDescent
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.FiniteFamilyModel
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ConstantFieldCover
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
 
 /-!
 # Pure Inseparable Cover Recovery
@@ -45,39 +46,23 @@ def constantFieldChartRecoveryIso
   let ψ : pullback φ f ⟶ X := pullback.snd φ f
   let u : 𝒰.X i ⟶ X := 𝒰.f i
   let uL : pullback φ (u ≫ f) ⟶ pullback φ f := (constantFieldOpenCover k L X f 𝒰).f i
-  let c : pullback u ψ ≅ pullback φ (u ≫ f) :=
-    pullbackSymmetry u ψ ≪≫ pullbackLeftPullbackSndIso φ f u
-  have hfst : c.hom ≫ pullback.snd φ (u ≫ f) = pullback.fst u ψ := by
-    dsimp only [c]
-    rw [Iso.trans_hom, Category.assoc, pullbackLeftPullbackSndIso_hom_snd,
-      pullbackSymmetry_hom_comp_snd]
-  have hcoeff : c.hom ≫ pullback.fst φ (u ≫ f) = pullback.snd u ψ ≫ pullback.fst φ f := by
-    dsimp only [c]
-    rw [Iso.trans_hom, Category.assoc, pullbackLeftPullbackSndIso_hom_fst,
-      ← Category.assoc, pullbackSymmetry_hom_comp_fst]
-  have huLf : uL ≫ pullback.fst φ f = pullback.fst φ (u ≫ f) :=
-    constantFieldOpenCover_f_fst k L X f 𝒰 i
-  have huLs : uL ≫ pullback.snd φ f = pullback.snd φ (u ≫ f) ≫ u :=
-    constantFieldOpenCover_f_snd k L X f 𝒰 i
-  have hsnd : c.hom ≫ uL = pullback.snd u ψ := by
-    apply pullback.hom_ext
-    · rw [Category.assoc, huLf]
-      exact hcoeff
-    · rw [Category.assoc, huLs,
-        ← Category.assoc, hfst]
-      exact pullback.condition
+  have hcart : IsPullback (pullback.snd φ (u ≫ f)) uL u ψ :=
+    (coefficientBaseChange_isPullback φ f u).flip
+  let c := hcart.isoPullback.symm
+  have hfst : c.hom ≫ pullback.snd φ (u ≫ f) = pullback.fst u ψ :=
+    hcart.isoPullback_inv_fst
+  have hsnd : c.hom ≫ uL = pullback.snd u ψ := hcart.isoPullback_inv_snd
   exact (AlgebraicGeometry.FiniteEtale.finiteEtalePullbackCompObjIso c.hom
     (pullback.snd φ (u ≫ f)) (pullback.fst u ψ) hfst M).symm ≪≫
       (AlgebraicGeometry.FiniteEtale.pullback c.hom).mapIso e ≪≫
         AlgebraicGeometry.FiniteEtale.finiteEtalePullbackCompObjIso c.hom uL
           (pullback.snd u ψ) hsnd Z
 
-/-- An affine open cover supplies actual local models and their standard
-pullback-chart recoveries over a purely inseparable extension. -/
+/-- Restriction of the global model from topological invariance gives compatible
+models on every open cover, including the affine cover. -/
 theorem exists_purelyInseparable_affineCover_models
     (k L : Type u) [Field k] [Field L] [Algebra k L] [IsPurelyInseparable k L]
     (X : Scheme.{u}) (f : X ⟶ Spec (.of k)) (𝒰 : X.OpenCover)
-    [∀ i : 𝒰.I₀, IsAffine (𝒰.X i)]
     (Z : AlgebraicGeometry.FiniteEtale
       (pullback (Spec.map (CommRingCat.ofHom (algebraMap k L))) f)) :
     ∃ M : ∀ i : 𝒰.I₀, AlgebraicGeometry.FiniteEtale (𝒰.X i),
@@ -88,14 +73,18 @@ theorem exists_purelyInseparable_affineCover_models
           (Over.pullback (pullback.snd (𝒰.f i) (pullback.snd
             (Spec.map (CommRingCat.ofHom (algebraMap k L))) f))).obj
               ((AlgebraicGeometry.FiniteEtale.forget _).obj Z)) := by
-  classical
-  let ZL (i : 𝒰.I₀) :=
-    (AlgebraicGeometry.FiniteEtale.pullback ((constantFieldOpenCover k L X f 𝒰).f i)).obj Z
-  have hmodels (i : 𝒰.I₀) :=
-    exists_affine_model_of_purelyInseparable_extension k L (𝒰.X i) (𝒰.f i ≫ f) (ZL i)
-  choose M hM using hmodels
-  refine ⟨M, fun i ↦ ⟨?_⟩⟩
-  exact (AlgebraicGeometry.FiniteEtale.forget _).mapIso
-    (constantFieldChartRecoveryIso k L X f 𝒰 i (M i) Z (hM i).some)
+  let ψ := pullback.snd (Spec.map (CommRingCat.ofHom (algebraMap k L))) f
+  let F := FiniteEtale.pullback ψ
+  have : F.IsEquivalence :=
+    FiniteEtale.pullback_isEquivalence_of_purelyInseparable_constant_extension k L X f
+  let N := F.objPreimage Z
+  let e := F.objObjPreimageIso Z
+  refine ⟨fun i ↦ (FiniteEtale.pullback (𝒰.f i)).obj N, fun i ↦ ⟨?_⟩⟩
+  let a := pullback.fst (𝒰.f i) ψ
+  let b := pullback.snd (𝒰.f i) ψ
+  exact (FiniteEtale.forget _).mapIso
+    (FiniteEtale.finiteEtalePullbackCompObjIso a (𝒰.f i) (b ≫ ψ) pullback.condition N ≪≫
+      (FiniteEtale.finiteEtalePullbackCompObjIso b ψ (b ≫ ψ) rfl N).symm ≪≫
+      (FiniteEtale.pullback b).mapIso e)
 
 end EtaleFundamentalGroups

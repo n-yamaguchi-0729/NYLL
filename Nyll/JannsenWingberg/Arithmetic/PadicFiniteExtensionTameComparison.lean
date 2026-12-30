@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -46,7 +46,7 @@ theorem exists_padicFiniteExtensionMarkedTameEquiv
     ∃ e : TamePresentation.Carrier (p ^ f) ≃ₜ* LocalTame.TameQuotient 𝒪[K] K Ω Q,
       e (TamePresentation.sigma (p ^ f)) = LocalTame.markedFrobenius 𝒪[K] K Ω Q ∧
       e (TamePresentation.tau (p ^ f)) = LocalTame.markedInertia 𝒪[K] K Ω Q ∧
-      (LocalTame.degree 𝒪[K] K Ω Q).comp (ContinuousMonoidHom.toContinuousMonoidHom e) =
+      (LocalTame.degree 𝒪[K] K Ω Q).comp (ContinuousMonoidHom.ofClass e) =
         TamePresentation.degree (p ^ f) := by
   intro instLocal instFinite f
   have hCard : Fintype.card 𝓀[K] = p ^ f := by

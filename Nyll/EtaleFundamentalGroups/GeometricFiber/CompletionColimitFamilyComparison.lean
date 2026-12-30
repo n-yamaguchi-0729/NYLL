@@ -6,9 +6,9 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.HenselianNoetherianCompletionGeometricLift
-public import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperCompletionColimitSpecialization
+public import Nyll.EtaleFundamentalGroups.GeometricFiber.ProperCompleteGeometricSpecialization
 public import Nyll.SchemeTheory.FiniteEtale.BaseChange.PullbackComposition
 
 /-!
@@ -77,16 +77,7 @@ theorem exists_completionColimitFamilyComparison
           (FiniteEtale.pullback (pullback.fst ĝ δ')).IsEquivalence := by
   obtain ⟨L, hL, hLc, β, α, hring⟩ := exists_completionGeometricLift R A ψ
   refine ⟨L, hL, hLc, β, α, hring, ?_⟩
-  dsimp only
-  let q := Spec.map (completionBaseMap R A)
-  let g := pullback.fst p f
-  let ĝ := pullback.fst q g
-  let γ := Spec.map (CommRingCat.ofHom ψ)
-  let γ' := Spec.map (CommRingCat.ofHom α)
-  let δ := Spec.map (CommRingCat.ofHom (o.comp (residue A)))
-  let o' : ResidueField (completionColimit R A) →+* k :=
-    o.comp (completionResidueEquiv R A).toRingHom
-  let δ' := Spec.map (CommRingCat.ofHom (o'.comp (residue (completionColimit R A))))
+  intro q g ĝ γ γ' δ o' δ'
   have hp : ĝ ≫ q = pullback.snd q g ≫ g := pullback.condition
   have hcart : IsPullback (pullback.snd q g) ĝ g q :=
     (IsPullback.of_hasPullback q g).flip
@@ -125,21 +116,15 @@ theorem exists_completionColimitFamilyComparison
     change Spec.map (CommRingCat.ofHom (residue (completionColimit R A)) ≫
       CommRingCat.ofHom o') = _
     exact Spec.map_comp _ _
+  have localRing : IsLocalRing (completionColimit R A) := completionColimit_isLocalRing R A
   have hclosedFiber : (FiniteEtale.pullback (pullback.fst ĝ δ')).IsEquivalence :=
-    FiniteEtale.pullback_geometricClosedFiber_isEquivalence_completionColimit
-      R A ĝ δ' o' hδ'
-  have hclosedFiber' : (FiniteEtale.pullback (pullback.snd δ' ĝ)).IsEquivalence := by
-    let e := pullbackSymmetry δ' ĝ
-    let E : FiniteEtale (pullback ĝ δ') ≌ FiniteEtale (pullback δ' ĝ) :=
-      MorphismProperty.Over.pullbackIso
-        (@IsFiniteEtale : MorphismProperty Scheme.{u}) ⊤ e.symm
-    have hE : (FiniteEtale.pullback e.hom).IsEquivalence := E.isEquivalence_functor
-    let comparison : FiniteEtale.pullback (pullback.snd δ' ĝ) ≅
-        FiniteEtale.pullback (pullback.fst ĝ δ') ⋙ FiniteEtale.pullback e.hom :=
-      MorphismProperty.Over.pullbackComp (P := @IsFiniteEtale) (Q := ⊤)
-        e.hom (pullback.fst ĝ δ') (pullback.snd δ' ĝ)
-        (pullbackSymmetry_hom_comp_fst δ' ĝ).symm
-    exact Functor.isEquivalence_of_iso comparison.symm
+    @FiniteEtale.pullback_geometricClosedFiber_isEquivalence_of_henselianRing
+      (completionColimit R A) _ localRing _ _ _ ĝ _ _ _ _ δ' o' hδ' _ _ _
+        (IsPullback.of_hasPullback ĝ δ')
+  have hclosedFiber' : (FiniteEtale.pullback (pullback.snd δ' ĝ)).IsEquivalence :=
+    @FiniteEtale.pullback_geometricClosedFiber_isEquivalence_of_henselianRing
+      (completionColimit R A) _ localRing _ _ _ ĝ _ _ _ _ δ' o' hδ' _ _ _
+        (IsPullback.of_hasPullback δ' ĝ).flip
   refine ⟨qη, qs, ?_, ?_, ?_, ?_, ?_, ?_, hclosedFiber', hclosedFiber⟩
   · exact familyGeometricFiberMap_isPullback g ĝ (pullback.snd q g) q hp
       γ' γ β hgeneric hcart

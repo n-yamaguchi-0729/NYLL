@@ -16,7 +16,7 @@ public import Nyll.JacobianVarieties.Generalized.ModulusAbelChangeBasepoint
 public import Nyll.JacobianVarieties.Generalized.Construction
 public import Nyll.AlgebraicCurves.Models.Construction.OfSmoothProperCurve
 public import Nyll.AlgebraicCurves.Models.Charts.OpenPointValues
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.ReducedSmoothOverField
+public import StacksFrontier.RingTheory.Smooth.GeometricallyReducedFibres
 public import Nyll.JacobianVarieties.Generalized.GeometricModulusRegularMapPoint
 public import Nyll.JacobianVarieties.Generalized.ModulusAbelUniquenessGeometric
 public import Nyll.SchemeTheory.GroupSchemes.GeometricPointHom
@@ -53,16 +53,16 @@ variable {K : Type u} [Field K] {C : Scheme.{u}}
     ((modulusComplement (modulusCurveMap D)).ι ≫ c))
   (G : CommGrp (Over (Spec (CommRingCat.of K)))) [IsSeparated G.X.hom]
   (q : SchemeHomOver ((modulusComplement (modulusCurveMap D)).ι ≫ c) G.X.hom)
-  (hmod : geometricRegularMapHasModulus c D G (Over.homMk q.1 q.2))
+  (hmod : geometricRegularMapHasModulus c D G (Over.homMk q.val q.property))
 
 /-- The chosen original modulus-complement point in over-category coordinates. -/
 abbrev geometricModulusBasepoint :
     Over.mk (𝟙 (Spec (CommRingCat.of K))) ⟶
-      Over.mk ((modulusComplement (modulusCurveMap D)).ι ≫ c) := Over.homMk ε.1 ε.2
+      Over.mk ((modulusComplement (modulusCurveMap D)).ι ≫ c) := Over.homMk ε.val ε.property
 
 /-- The specified original target map in over-category coordinates. -/
 abbrev geometricModulusTargetMap :
-    Over.mk ((modulusComplement (modulusCurveMap D)).ι ≫ c) ⟶ G.X := Over.homMk q.1 q.2
+    Over.mk ((modulusComplement (modulusCurveMap D)).ι ≫ c) ⟶ G.X := Over.homMk q.val q.property
 
 omit [IsSeparated G.X.hom] in
 private theorem commGroupPointValue_comp_apply {T U : Scheme.{u}}
@@ -81,20 +81,20 @@ theorem geometricModulusRegularMap_mul (hd : 0 < d)
     (x y : (Over.map (specMap K L)).obj (Over.mk (𝟙 (Spec (CommRingCat.of L)))) ⟶
       (groupScheme c D).X) :
     let f := geometricModulusRegularMap c D ε G q hmod hd
-    (x * y) ≫ Over.homMk f.1 f.2 =
-      (x ≫ Over.homMk f.1 f.2) * (y ≫ Over.homMk f.1 f.2) := by
+    (x * y) ≫ Over.homMk f.val f.property =
+      (x ≫ Over.homMk f.val f.property) * (y ≫ Over.homMk f.val f.property) := by
   intro f
   let T := Over.mk (𝟙 (Spec (CommRingCat.of L)))
-  let φ := (Over.mapPullbackAdj (specMap K L)).homMulEquiv T G.X
+  let φ := (Over.mapPullbackAdj (specMap K L)).homMulEquiv G.X T
   apply φ.injective
   rw [map_mul]
   apply Additive.ofMul.injective
   change Additive.ofMul ((Over.mapPullbackAdj (specMap K L)).homEquiv T G.X
-      ((x * y) ≫ Over.homMk f.1 f.2)) =
+      ((x * y) ≫ Over.homMk f.val f.property)) =
     Additive.ofMul ((Over.mapPullbackAdj (specMap K L)).homEquiv T G.X
-      (x ≫ Over.homMk f.1 f.2)) +
+      (x ≫ Over.homMk f.val f.property)) +
     Additive.ofMul ((Over.mapPullbackAdj (specMap K L)).homEquiv T G.X
-      (y ≫ Over.homMk f.1 f.2))
+      (y ≫ Over.homMk f.val f.property))
   rw [geometricModulusRegularMap_point c D ε G q hmod hd L (x * y),
     geometricModulusRegularMap_point c D ε G q hmod hd L x,
     geometricModulusRegularMap_point c D ε G q hmod hd L y,
@@ -112,9 +112,9 @@ def geometricGroupHomFromModulus (hd : 0 < d) : groupScheme c D ⟶ G := by
     change Smooth (pullback.fst J.X.hom J.X.hom ≫ J.X.hom)
     infer_instance
   have : IsReduced (J.X ⊗ J.X).left :=
-    isReduced_of_smooth_over_field (g := (J.X ⊗ J.X).hom) inferInstance
+    isReduced_of_smooth_of_isAffine (J.X ⊗ J.X).hom
   let f := geometricModulusRegularMap c D ε G q hmod hd
-  let fOver : J.X ⟶ G.X := Over.homMk f.1 f.2
+  let fOver : J.X ⟶ G.X := Over.homMk f.val f.property
   have : IsMonHom fOver := by
     apply GroupSchemes.isMonHom_of_algebraicGeometricPoints J G fOver
     intro L fieldL algebraL closedL x y
@@ -159,7 +159,7 @@ theorem geometricGroupHomFromModulus_abel_extensionPoint (hd : 0 < d)
     infer_instance
   have hmodL : ML.regularMapHasModulus DL G_L ⟨qL.left, Over.w qL⟩ := hmod L
   let φ : ((Over.map (specMap K L)).obj T ⟶ G.X) ≃* (T ⟶ G_L.X) :=
-    (Over.mapPullbackAdj (specMap K L)).homMulEquiv T G.X
+    (Over.mapPullbackAdj (specMap K L)).homMulEquiv G.X T
   let e := groupScalarExtensionPointEquiv c D L T
   have hAbel : e.symm (x ≫ modulusAbelMap c D ε₀) =
       xL ≫ modulusAbelMap cL DL εL := by
@@ -223,7 +223,7 @@ theorem geometricGroupHomFromModulus_abel_translation (hd : 0 < d) :
   let U := modulusComplement (modulusCurveMap D)
   have : Smooth (U.ι ≫ c) := inferInstance
   have : IsReduced (Over.mk (U.ι ≫ c)).left :=
-    isReduced_of_smooth_over_field (g := U.ι ≫ c) inferInstance
+    isReduced_of_smooth_of_isAffine (U.ι ≫ c)
   apply GroupSchemes.hom_ext_geometricPoints
   intro L fieldL closedL a x
   let : Algebra K L := (Spec.preimage a).hom.toAlgebra
@@ -295,9 +295,9 @@ theorem geometricGroupHomFromModulus_changeBasepoint (hd : 0 < d)
       ((modulusComplement (modulusCurveMap D)).ι ≫ c)) :
     geometricGroupHomFromModulus c D ε G q hmod hd =
       geometricGroupHomFromModulus c D ε' G q hmod hd := by
-  apply modulusAbel_groupHom_ext c D (Over.homMk ε'.1 ε'.2) G
+  apply modulusAbel_groupHom_ext c D (Over.homMk ε'.val ε'.property) G
   have hfac := modulusAbelMap_factor_changeBasepoint c D
-    ε₀ (Over.homMk ε'.1 ε'.2) G
+    ε₀ (Over.homMk ε'.val ε'.property) G
     (geometricGroupHomFromModulus c D ε G q hmod hd) q₀
     (geometricGroupHomFromModulus_abel_translation c D ε G q hmod hd)
   exact hfac.trans (geometricGroupHomFromModulus_abel_translation c D ε' G q hmod hd).symm
@@ -309,7 +309,7 @@ theorem geometricGroupHomFromModulus_comp (hd : 0 < d)
     (φ : G ⟶ H) :
     let qH : SchemeHomOver
         ((modulusComplement (modulusCurveMap D)).ι ≫ c) H.X.hom :=
-      ⟨q.1 ≫ φ.hom.hom.hom.left, by rw [Category.assoc, Over.w, q.2]⟩
+      ⟨q.val ≫ φ.hom.hom.hom.left, by rw [Category.assoc, Over.w, q.property]⟩
     geometricGroupHomFromModulus c D ε H qH
         (geometricRegularMapHasModulus_comp c D G H q₀ hmod φ) hd =
       geometricGroupHomFromModulus c D ε G q hmod hd ≫ φ := by

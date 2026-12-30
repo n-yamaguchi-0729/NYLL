@@ -1,217 +1,71 @@
+/-
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
+-/
+
 module
 
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Divisor_degZero_existsUnique_conorm_of_constantFieldExtension_of_isAlgClosed.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
+public import Nyll.AlgebraicCurves.Divisors.Degree.DegreeArithmetic
+public import Nyll.AlgebraicCurves.Places.ConstantExtension.ComapAlgebraMapEqConstantExtensionAlgClosed
 
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
-public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
-public import Nyll.AlgebraicCurves.Places.ConstantExtension.ComapAlgebraMapEqConstantExtension
-public import Nyll.AlgebraicCurves.Places.ValuationRings.ToValuationSubringEqComapRingHom
-
-/-!
-# Divisor deg Zero exists Unique conorm of constant Field Extension of is Alg Closed
--/
+/-! # Transport of degree-zero divisors through a relation -/
 
 @[expose] public section
 
-section ProofImplementation
+namespace AlgebraicCurve.Divisor.degZero
 
-namespace AlgebraicCurves.Divisors.Proofs
-namespace Divisor_degZero_existsUnique_conorm_of_constantFieldExtension_of_isAlgClosed
+open AlgebraicCurves.Divisors.Proofs
+open Divisor_degree_mapDomain_filter_add_degree_mapDomain_filter_eq_degree_of_deg_eq_one.FibreDegree
 
-open _root_.AlgebraicCurve
+section
 
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-namespace HEXkit
-open _root_.AlgebraicCurve
+variable {k L E M : Type*} [Field k] [Field L] [Field E] [Field M]
+    [Algebra k L] [Algebra E M]
 
-section Transfer
+/-- Total mass agrees with degree when all places are rational. -/
+noncomputable def mapPoints (source : ∀ p : Place k L, p.deg = 1)
+    (target : ∀ q : Place E M, q.deg = 1) (r : Place k L → Place E M) :
+    degZero (K := k) (F := L) →+ degZero (K := E) (F := M) where
+  toFun D := ⟨Finsupp.mapDomain r D.val, mem_degZero.mpr (by
+    rw [degree_eq_tmass target, tmass_mapDomain, ← degree_eq_tmass source]
+    exact mem_degZero.mp D.property)⟩
+  map_zero' := Subtype.ext (map_zero (Finsupp.mapDomain.addMonoidHom r : Divisor k L →+
+    Divisor E M))
+  map_add' D B := Subtype.ext (map_add (Finsupp.mapDomain.addMonoidHom r) D.val B.val)
 
-variable {K F K' F' : Type*} [Field K] [Field F] [Field K'] [Field F']
-    [Algebra K F] [Algebra K' F']
-    [Algebra K K'] [Algebra F F'] [Algebra K F'] [IsScalarTower K K' F'] [IsScalarTower K F F']
+theorem unique_extension (source : ∀ p : Place k L, p.deg = 1)
+    (target : ∀ q : Place E M, q.deg = 1) (R : Place E M → Place k L → Prop)
+    (lift : ∀ p, ∃! q, R q p)
+    (separate : ∀ q p s, R q p → R q s → p = s)
+    (D : degZero (K := k) (F := L)) :
+    ∃! B : degZero (K := E) (F := M),
+      (∀ q p, R q p → B.val q = D.val p) ∧
+      (∀ q, (∀ p, ¬R q p) → B.val q = 0) := by
+  classical
+  choose r hr using fun p => (lift p).exists
+  have inj : Function.Injective r := fun p s eq =>
+    separate (r s) p s (eq ▸ hr p) (hr s)
+  let B := mapPoints source target r D
+  have over (q p) (h : R q p) : B.val q = D.val p := by
+    rw [(lift p).unique h (hr p)]
+    exact Finsupp.mapDomain_apply_of_injective inj D.val p
+  have away (q) (h : ∀ p, ¬R q p) : B.val q = 0 := by
+    change Finsupp.mapDomain r D.val q = 0
+    apply Finsupp.mapDomain_of_notMem_range
+    rintro ⟨p, rfl⟩
+    exact h p (hr p)
+  refine ⟨B, ⟨over, away⟩, ?_⟩
+  rintro C ⟨onImage, offImage⟩
+  refine Subtype.ext (Finsupp.ext fun q => ?_)
+  by_cases existsOver : ∃ p, R q p
+  · obtain ⟨p, hp⟩ := existsOver
+    exact (onImage q p hp).trans (over q p hp).symm
+  · exact (offImage q (not_exists.mp existsOver)).trans (away q (not_exists.mp existsOver)).symm
 
-theorem ord_eq_zero_of_mem_of_inv_mem {k L : Type*} [Field k] [Field L] [Algebra k L]
-    (w : Place k L) {z : L} (hz : z ∈ w.toValuationSubring)
-    (hzi : z⁻¹ ∈ w.toValuationSubring) : w.ord z = 0 := by
-  rcases eq_or_ne z 0 with rfl | hz0
-  · exact w.ord_zero
-  · let u : w.toValuationSubringˣ :=
-      ⟨⟨z, hz⟩, ⟨z⁻¹, hzi⟩, Subtype.ext (mul_inv_cancel₀ hz0), Subtype.ext (inv_mul_cancel₀ hz0)⟩
-    exact w.ord_coe_unit u
+end
 
-theorem ord_algebraMap_base {k L : Type*} [Field k] [Field L] [Algebra k L]
-    (w : Place k L) (a : k) : w.ord (algebraMap k L a) = 0 := by
-  rcases eq_or_ne a 0 with rfl | ha
-  · rw [map_zero]; exact w.ord_zero
-  · refine ord_eq_zero_of_mem_of_inv_mem w (w.algebraMap_mem' a) ?_
-    rw [← map_inv₀]
-    exact w.algebraMap_mem' _
-
-theorem degree_eq_zero_of_forall_eq_ord {k L : Type*} [Field k] [Field L] [Algebra k L]
-    [HasPrincipalDivisors k L] {f : L} (hf : f ≠ 0) {D : Divisor k L}
-    (hD : ∀ v, D v = v.ord f) : Divisor.degree D = 0 := by
-  obtain ⟨E, hE, hdeg⟩ := HasPrincipalDivisors.exists_divisor (K := k) f hf
-  have : D = E := Finsupp.ext fun v => by rw [hD, hE]
-  rw [this]
-  exact hdeg
-
-theorem mk_zsmul' {k L : Type*} [Field k] [Field L] [Algebra k L] (n : ℤ)
-    (D : Divisor.degZero (K := k) (F := L)) : Pic0.mk (n • D) = n • Pic0.mk D :=
-  QuotientAddGroup.mk_zsmul _ D n
-
-theorem mk_eq_zero_iff' {k L : Type*} [Field k] [Field L] [Algebra k L]
-    (D : Divisor.degZero (K := k) (F := L)) :
-    Pic0.mk D = 0 ↔ (D : Divisor k L) ∈ (Divisor.principal : AddSubgroup (Divisor k L)) := by
-  unfold Pic0.mk
-  rw [QuotientAddGroup.eq_zero_iff, AddSubgroup.mem_addSubgroupOf]
-
-theorem mk_eq_mk_iff' {k L : Type*} [Field k] [Field L] [Algebra k L]
-    (D E : Divisor.degZero (K := k) (F := L)) :
-    Pic0.mk D = Pic0.mk E ↔
-      -(D : Divisor k L) + E ∈ (Divisor.principal : AddSubgroup (Divisor k L)) := by
-  unfold Pic0.mk
-  rw [QuotientAddGroup.eq, AddSubgroup.mem_addSubgroupOf]
-  exact Iff.rfl
-
-theorem natCast_mul_apply_eq_of_zsmul_mem_principal {k L : Type*} [Field k] [Field L]
-    [Algebra k L] {n : ℕ} {D : Divisor.degZero (K := k) (F := L)}
-    (h : ((n : ℤ) • D : Divisor.degZero (K := k) (F := L)) ∈
-      (Divisor.principal : AddSubgroup (Divisor k L)).addSubgroupOf Divisor.degZero) :
-    ∃ g : L, g ≠ 0 ∧ ∀ v : Place k L, (n : ℤ) * (D : Divisor k L) v = v.ord g := by
-  rw [AddSubgroup.mem_addSubgroupOf] at h
-  obtain ⟨g, hg, hDg⟩ := h
-  refine ⟨g, hg, fun v => ?_⟩
-  rw [← hDg v, AddSubgroupClass.coe_zsmul, Finsupp.smul_apply, smul_eq_mul]
-
-section Lift
-
-variable [IsAlgClosed K] [CharZero K] [IsCurveOver K F]
-  (hfg : ∃ x : F, Transcendental K x ∧
-    FiniteDimensional (IntermediateField.adjoin K ({x} : Set F)) F)
-  (hfg' : ∃ x : F', Transcendental K' x ∧
-    FiniteDimensional (IntermediateField.adjoin K' ({x} : Set F')) F')
-  (hgen : IntermediateField.adjoin K' (Set.range (algebraMap F F')) = ⊤)
-
-/-- A chosen lift of the place along the constant-field extension. -/
-noncomputable def liftPlace (P : Place K F) : Place K' F' :=
-  Classical.choose
-    (AlgebraicCurve.Place.exists_comap_algebraMap_eq_of_constantFieldExtension
-      K F K' F' hfg hfg' hgen P)
-
-theorem liftPlace_spec (P : Place K F) :
-    (liftPlace hfg hfg' hgen P).toValuationSubring.comap (algebraMap F F') =
-        P.toValuationSubring ∧
-      (∀ f : F, (liftPlace hfg hfg' hgen P).ord (algebraMap F F' f) = P.ord f) ∧
-      ∀ Q' : Place K' F', Q'.toValuationSubring.comap (algebraMap F F') = P.toValuationSubring →
-        Q' = liftPlace hfg hfg' hgen P :=
-  Classical.choose_spec
-    (AlgebraicCurve.Place.exists_comap_algebraMap_eq_of_constantFieldExtension
-      K F K' F' hfg hfg' hgen P)
-
-theorem liftPlace_comap (P : Place K F) :
-    (liftPlace hfg hfg' hgen P).toValuationSubring.comap (algebraMap F F') =
-      P.toValuationSubring :=
-  (liftPlace_spec hfg hfg' hgen P).1
-
-theorem ord_liftPlace (P : Place K F) (f : F) :
-    (liftPlace hfg hfg' hgen P).ord (algebraMap F F' f) = P.ord f :=
-  (liftPlace_spec hfg hfg' hgen P).2.1 f
-
-theorem eq_liftPlace {P : Place K F} {Q' : Place K' F'}
-    (h : Q'.toValuationSubring.comap (algebraMap F F') = P.toValuationSubring) :
-    Q' = liftPlace hfg hfg' hgen P :=
-  (liftPlace_spec hfg hfg' hgen P).2.2 Q' h
-
-theorem liftPlace_injective :
-    Function.Injective (liftPlace (K := K) (F := F) (K' := K') (F' := F') hfg hfg' hgen) := by
-  intro P Q h
-  apply Place.ext
-  rw [← liftPlace_comap hfg hfg' hgen P, h, liftPlace_comap]
-
-theorem ord_algebraMap_eq_zero_of_forall_ne (w : Place K' F')
-    (hw : ∀ P : Place K F, w ≠ liftPlace hfg hfg' hgen P) (f : F) :
-    w.ord (algebraMap F F' f) = 0 := by
-  by_contra hne
-  obtain ⟨x, hx, hfin⟩ := id hfg
-  have := hfin
-  have hwK : ∀ a : K, algebraMap F F' (algebraMap K F a) ∈ w.toValuationSubring := fun a => by
-    rw [← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply K K' F']
-    exact w.algebraMap_mem' _
-  have hwx : ∃ y : F, algebraMap F F' y ∉ w.toValuationSubring := by
-    by_contra hall
-    push Not at hall
-    exact hne (ord_eq_zero_of_mem_of_inv_mem w (hall f) (by rw [← map_inv₀]; exact hall _))
-  obtain ⟨v, hv⟩ := AlgebraicCurve.Place.exists_toValuationSubring_eq_comap_ringHom
-    (K := K) x (algebraMap F F') w.toValuationSubring hwK hwx
-  exact hw v (eq_liftPlace hfg hfg' hgen hv.symm)
-
-/-- The additive map of divisors induced by the chosen lifts of places. -/
-noncomputable def conormDiv : Divisor K F →+ Divisor K' F' :=
-  Finsupp.mapDomain.addMonoidHom (liftPlace hfg hfg' hgen)
-
-theorem conormDiv_apply_liftPlace (D : Divisor K F) (P : Place K F) :
-    conormDiv hfg hfg' hgen D (liftPlace hfg hfg' hgen P) = D P :=
-  Finsupp.mapDomain_apply_of_injective (liftPlace_injective hfg hfg' hgen) D P
-
-theorem conormDiv_apply_of_forall_ne (D : Divisor K F) (w : Place K' F')
-    (hw : ∀ P : Place K F, w ≠ liftPlace hfg hfg' hgen P) : conormDiv hfg hfg' hgen D w = 0 :=
-  Finsupp.mapDomain_of_notMem_range D w (by rintro ⟨P, rfl⟩; exact hw P rfl)
-
-theorem conormDiv_single (P : Place K F) (m : ℤ) :
-    conormDiv hfg hfg' hgen (Finsupp.single P m) = Finsupp.single (liftPlace hfg hfg' hgen P) m :=
-  Finsupp.mapDomain_single
-
-theorem conormDiv_mem_principal {D : Divisor K F}
-    (hD : D ∈ (Divisor.principal : AddSubgroup (Divisor K F))) :
-    conormDiv hfg hfg' hgen D ∈ (Divisor.principal : AddSubgroup (Divisor K' F')) := by
-  obtain ⟨f, hf, hDf⟩ := hD
-  refine ⟨algebraMap F F' f, (map_ne_zero _).mpr hf, fun w => ?_⟩
-  by_cases hw : ∃ P, w = liftPlace hfg hfg' hgen P
-  · obtain ⟨P, rfl⟩ := hw
-    rw [conormDiv_apply_liftPlace, ord_liftPlace, hDf]
-  · push Not at hw
-    rw [conormDiv_apply_of_forall_ne hfg hfg' hgen D w hw,
-      ord_algebraMap_eq_zero_of_forall_ne hfg hfg' hgen w hw]
-
-variable [IsAlgClosed K'] [IsCurveOver K' F']
-
-theorem degree_conormDiv (D : Divisor K F) :
-    Divisor.degree (conormDiv hfg hfg' hgen D) = Divisor.degree D := by
-  refine Finsupp.induction D (by rw [map_zero, map_zero, map_zero]) fun P m D _ _ ih => ?_
-  rw [map_add, map_add, map_add, ih, conormDiv_single, Divisor.degree_single,
-    Divisor.degree_single, IsCurveOver.deg_eq_one_of_isAlgClosed,
-    IsCurveOver.deg_eq_one_of_isAlgClosed]
-
-/-- The conorm map restricted to the subgroups of degree-zero divisors. -/
-noncomputable def conormDegZero :
-    Divisor.degZero (K := K) (F := F) →+ Divisor.degZero (K := K') (F := F') :=
-  ((conormDiv hfg hfg' hgen).domRestrict (Divisor.degZero (K := K) (F := F))).codRestrict _
-    (fun D => show Divisor.degree (conormDiv hfg hfg' hgen (D : Divisor K F)) = 0 by
-      rw [degree_conormDiv]; exact D.2)
-
-theorem coe_conormDegZero (D : Divisor.degZero (K := K) (F := F)) :
-    (conormDegZero hfg hfg' hgen D : Divisor K' F') = conormDiv hfg hfg' hgen D := rfl
-
-end Lift
-
-end Transfer
-
-end AlgebraicCurve.HEXkit
-
-open AlgebraicCurve.HEXkit in
-theorem
-  _root_.AlgebraicCurve.Divisor.degZero.existsUnique_conorm_of_constantFieldExtension_of_isAlgClosed
+theorem existsUnique_conorm_of_constantFieldExtension_of_isAlgClosed
     (K F K' F' : Type*)
     [Field K] [Field F] [Field K'] [Field F'] [Algebra K F] [Algebra K' F']
     [Algebra K K'] [Algebra F F'] [Algebra K F'] [IsScalarTower K K' F'] [IsScalarTower K F F']
@@ -230,21 +84,14 @@ theorem
       (∀ v' : Place K' F',
         (∀ v : Place K F, v'.toValuationSubring.comap (algebraMap F F') ≠ v.toValuationSubring) →
           (D' : Divisor K' F') v' = 0) := by
-  refine ⟨conormDegZero hfg hfg' hgen D, ⟨fun v' v h => ?_, fun v' h => ?_⟩, ?_⟩
-  · rw [coe_conormDegZero, eq_liftPlace hfg hfg' hgen h, conormDiv_apply_liftPlace]
-  · rw [coe_conormDegZero]
-    refine conormDiv_apply_of_forall_ne hfg hfg' hgen _ v' fun P hP => h P ?_
-    rw [hP, liftPlace_comap]
-  · rintro D' ⟨hover, hoff⟩
-    apply Subtype.ext
-    ext v'
-    by_cases hv : ∃ P, v' = liftPlace hfg hfg' hgen P
-    · obtain ⟨P, rfl⟩ := hv
-      rw [coe_conormDegZero, conormDiv_apply_liftPlace]
-      exact hover _ P (liftPlace_comap hfg hfg' hgen P)
-    · push Not at hv
-      rw [coe_conormDegZero, conormDiv_apply_of_forall_ne hfg hfg' hgen _ v' hv]
-      exact hoff v' fun P hP => hv P (eq_liftPlace hfg hfg' hgen hP)
-end Divisor_degZero_existsUnique_conorm_of_constantFieldExtension_of_isAlgClosed
-end AlgebraicCurves.Divisors.Proofs
-end ProofImplementation
+  refine unique_extension IsCurveOver.deg_eq_one_of_isAlgClosed
+    IsCurveOver.deg_eq_one_of_isAlgClosed
+    (fun (q : Place K' F') (p : Place K F) => q.toValuationSubring.comap (algebraMap F F') =
+      p.toValuationSubring) ?_ ?_ D
+  · intro p
+    obtain ⟨q, restrict, -, unique⟩ :=
+      Place.exists_comap_algebraMap_eq_of_constantFieldExtension K F K' F' hfg hfg' hgen p
+    exact ⟨q, restrict, unique⟩
+  · exact fun _ _ _ hp hs => Place.ext (hp.symm.trans hs)
+
+end AlgebraicCurve.Divisor.degZero

@@ -1,195 +1,141 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_ValuationSubring_ringKrullDim_eq_ringKrullDim_residueValuationSubring_add.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.ValuedFieldTheory.Valuation.Subring.Residue.ResidueValuationSubring
+import StacksFrontier.Order.HeightCoheight
+import StacksFrontier.RingTheory.Spectrum.Prime.LocalDimension
 
 /-!
-# Valuation Subring ring Krull Dim eq ring Krull Dim residue Valuation Subring add
+# Dimension at a coarsening of a valuation
+
+Measure dimension in the linearly ordered set of overrings. The selected
+overring has height equal to the dimension of the residue valuation and
+coheight equal to its own dimension.
 -/
 
 @[expose] public section
 
-section ProofImplementation
+namespace ValuationSubring
 
-namespace AlgebraicCurves.Valuations.Proofs
-namespace ValuationSubring_ringKrullDim_eq_ringKrullDim_residueValuationSubring_add
+open Order
 
-open IsLocalRing
+private theorem dimension_split {α : Type*} [LinearOrder α] (a : α) :
+    krullDim α = (height a : WithBot ℕ∞) + (coheight a : WithBot ℕ∞) := by
+  refine le_antisymm ?_ (height_add_coheight_le_krullDim a)
+  have bound (n : ℕ) (x : α) (hx : a ≤ x) (hn : n ≤ height x) :
+      (n : ℕ∞) + coheight x ≤ height a + coheight a := by
+    induction n generalizing x with
+    | zero =>
+      rw [Nat.cast_zero, zero_add]
+      exact (coheight_anti hx).trans le_add_self
+    | succ n ih =>
+      rcases hx.eq_or_lt with rfl | hax
+      · exact add_le_add hn le_rfl
+      have hlt : (n : ℕ∞) < height x := lt_of_lt_of_le
+        (by exact_mod_cast Nat.lt_succ_self n) hn
+      have witness : ∃ y < x, (n : ℕ∞) ≤ height y := by
+        by_contra h
+        exact hlt.not_ge (height_le_coe_iff.mpr fun y hy ↦
+          lt_of_not_ge fun hn ↦ h ⟨y, hy, hn⟩)
+      obtain ⟨y, hy, hyn⟩ := witness
+      rw [Nat.cast_succ, add_assoc, add_comm 1]
+      rcases le_total a y with hay | hya
+      · exact (add_le_add le_rfl (coheight_add_one_le hy)).trans (ih y hay hyn)
+      · exact add_le_add (hyn.trans (height_mono hya)) (coheight_add_one_le hax)
+  rw [krullDim_eq_iSup_height, ← WithBot.coe_add]
+  refine iSup_le fun x ↦ WithBot.coe_mono ?_
+  rcases le_total x a with hx | hx
+  · exact (height_mono hx).trans le_self_add
+  rw [← ENat.forall_natCast_le_iff_le]
+  exact fun n hn ↦ le_self_add.trans (bound n x hx hn)
 
-namespace CompVRankSol
+section
 
 variable {L : Type*} [Field L] (A S : ValuationSubring L) (h : A ≤ S)
 
-section order
+/-- Dimension is the supremum of lengths of chains of valuation overrings. -/
+theorem overring_dimension :
+    ringKrullDim A = krullDim {T : ValuationSubring L // A ≤ T} := by
+  change krullDim (PrimeSpectrum A) = _
+  conv_lhs => rw [← krullDim_orderDual]
+  exact krullDim_eq_of_orderIso A.primeSpectrumOrderEquiv
 
-variable {α : Type*} [LinearOrder α]
-
-theorem length_le_height_add_coheight (a : α) (p : LTSeries α) :
-    (p.length : ℕ∞) ≤ Order.height a + Order.coheight a := by
-  classical
-  set T : Finset (Fin (p.length + 1)) := Finset.univ.filter (fun i => p i ≤ a) with hT
-  by_cases hTe : T.Nonempty
-  · set i := T.max' hTe with hi
-    have hiT : i ∈ T := T.max'_mem hTe
-    have hia : p i ≤ a := (Finset.mem_filter.mp hiT).2
-    have h1 : ((i : ℕ) : ℕ∞) ≤ Order.height a :=
-      (Order.index_le_height p i).trans (Order.height_mono hia)
-    by_cases hlast : (i : ℕ) = p.length
-    · calc (p.length : ℕ∞) = ((i : ℕ) : ℕ∞) := by rw [hlast]
-        _ ≤ Order.height a := h1
-        _ ≤ Order.height a + Order.coheight a := le_self_add
-    · have hilt : (i : ℕ) + 1 < p.length + 1 := by
-        have := i.2
-        omega
-      set j : Fin (p.length + 1) := ⟨(i : ℕ) + 1, hilt⟩ with hj
-      have hjT : j ∉ T := by
-        intro hjT
-        have := T.le_max' j hjT
-        rw [← hi, Fin.le_def] at this
-        simp [hj] at this
-      have hja : a < p j := by
-        by_contra hle
-        push Not at hle
-        exact hjT (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hle⟩)
-      have h2 : ((p.length - ((i : ℕ) + 1) : ℕ) : ℕ∞) + 1 ≤ Order.coheight a := by
-        have hrev : (((j.rev : Fin (p.length + 1)) : ℕ) : ℕ∞) ≤ Order.coheight (p j) :=
-          Order.rev_index_le_coheight p j
-        have hrev' : ((j.rev : Fin (p.length + 1)) : ℕ) = p.length - ((i : ℕ) + 1) := by
-          rw [Fin.val_rev]
-          change p.length + 1 - ((i : ℕ) + 1 + 1) = p.length - ((i : ℕ) + 1)
-          omega
-        rw [hrev'] at hrev
-        calc ((p.length - ((i : ℕ) + 1) : ℕ) : ℕ∞) + 1 ≤ Order.coheight (p j) + 1 := by
-              gcongr
-          _ ≤ Order.coheight a := Order.coheight_add_one_le hja
-      calc (p.length : ℕ∞) = ((i : ℕ) : ℕ∞) + (((p.length - ((i : ℕ) + 1) : ℕ) : ℕ∞) + 1) := by
-            norm_cast
-            omega
-        _ ≤ Order.height a + Order.coheight a := add_le_add h1 h2
-  · have hall : ∀ i, a < p i := by
-      intro i
-      by_contra hle
-      push Not at hle
-      exact hTe ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hle⟩⟩
-    have h0 : ((((0 : Fin (p.length + 1)).rev : Fin (p.length + 1)) : ℕ) : ℕ∞) ≤
-        Order.coheight (p 0) := Order.rev_index_le_coheight p 0
-    rw [Fin.rev_zero, Fin.val_last] at h0
-    calc (p.length : ℕ∞) ≤ Order.coheight (p 0) := h0
-      _ ≤ Order.coheight (p 0) + 1 := le_self_add
-      _ ≤ Order.coheight a := Order.coheight_add_one_le (hall 0)
-      _ ≤ Order.height a + Order.coheight a := le_add_self
-
-theorem krullDim_eq_height_add_coheight (a : α) :
-    Order.krullDim α = ((Order.height a + Order.coheight a : ℕ∞) : WithBot ℕ∞) := by
-  have : Nonempty α := ⟨a⟩
-  refine le_antisymm ?_ ?_
-  · rw [Order.krullDim_eq_iSup_length]
-    exact WithBot.coe_mono (iSup_le fun p => length_le_height_add_coheight a p)
-  · rw [Order.krullDim_eq_iSup_height_add_coheight_of_nonempty]
-    exact WithBot.coe_mono (le_iSup (fun b => Order.height b + Order.coheight b) a)
-
-theorem krullDim_eq_krullDim_Iic_add_krullDim_Ici (a : α) :
-    Order.krullDim α = Order.krullDim (Set.Iic a) + Order.krullDim (Set.Ici a) := by
-  rw [krullDim_eq_height_add_coheight a, WithBot.coe_add, Order.height_eq_krullDim_Iic,
-    Order.coheight_eq_krullDim_Ici]
-
-end order
-
-section rank
-
-/-- The order isomorphism on subtypes induced by an order isomorphism preserving their
-predicates. -/
-def subtypeIso {α β : Type*} [LE α] [LE β] (f : α ≃o β) {p : α → Prop} {q : β → Prop}
-    (hpq : ∀ a, p a ↔ q (f a)) : {a // p a} ≃o {b // q b} where
-  toEquiv := f.toEquiv.subtypeEquiv hpq
-  map_rel_iff' {a b} := by
-    change f a ≤ f b ↔ (a : α) ≤ b
-    exact f.map_rel_iff
-
-/-- The ordered type of valuation rings containing the fixed valuation ring. -/
-abbrev Ω (A : ValuationSubring L) := {T : ValuationSubring L // A ≤ T}
-
-/-- The chosen valuation overring, regarded as an element of the ordered type of overrings. -/
-def σ : Ω A := ⟨S, h⟩
-
-/-- The order isomorphism from primes containing the center to valuation overrings below the
-chosen one. -/
-noncomputable def isoIic :
-    {P : (PrimeSpectrum A)ᵒᵈ // OrderDual.ofDual P ∈
-        PrimeSpectrum.zeroLocus ((A.idealOfLE S h : Ideal A) : Set A)} ≃o Set.Iic (σ A S h) :=
-  subtypeIso (ValuationSubring.primeSpectrumOrderEquiv A) fun P => by
-    change (A.idealOfLE S h : Set A) ⊆ (OrderDual.ofDual P).asIdeal ↔
-      (⟨A.ofPrime (OrderDual.ofDual P).asIdeal, _⟩ : Ω A) ≤ ⟨S, h⟩
-    rw [SetLike.coe_subset_coe]
-    constructor
-    · intro hle
-      change A.ofPrime (OrderDual.ofDual P).asIdeal ≤ S
-      conv_rhs => rw [← ValuationSubring.ofPrime_idealOfLE A S h]
-      exact ValuationSubring.ofPrime_le_of_le A _ _ hle
-    · intro hle
-      change A.ofPrime (OrderDual.ofDual P).asIdeal ≤ S at hle
-      have := ValuationSubring.idealOfLE_le_of_le A _ _ (A.le_ofPrime _) h hle
-      rwa [ValuationSubring.idealOfLE_ofPrime] at this
-
-/--
-Order equivalence between the opposite prime spectrum of the overring and the upper interval of
-valuation overrings above its image.
--/
-noncomputable def isoIci : (PrimeSpectrum S)ᵒᵈ ≃o Set.Ici (σ A S h) :=
-  (ValuationSubring.primeSpectrumOrderEquiv S).trans
-    { toFun := fun T => ⟨⟨T.1, h.trans T.2⟩, T.2⟩
-      invFun := fun T => ⟨T.1.1, T.2⟩
-      left_inv := fun _ => rfl
-      right_inv := fun _ => rfl
-      map_rel_iff' := Iff.rfl }
-
-theorem krullDim_zeroLocus_eq :
-    Order.krullDim (PrimeSpectrum.zeroLocus ((A.idealOfLE S h : Ideal A) : Set A)) =
-      Order.krullDim (Set.Iic (σ A S h)) := by
-  rw [← Order.krullDim_eq_of_orderIso (isoIic A S h), ← Order.krullDim_orderDual]
-  exact Order.krullDim_eq_of_orderIso
-    { toEquiv := Equiv.refl _
-      map_rel_iff' := Iff.rfl }
-
-theorem ringKrullDim_residueValuationSubring :
+private theorem residue_height :
     ringKrullDim (A.residueValuationSubring S h) =
-      Order.krullDim (PrimeSpectrum.zeroLocus ((A.idealOfLE S h : Ideal A) : Set A)) :=
-  Order.krullDim_eq_of_orderIso
+      (height (⟨S, h⟩ : {T : ValuationSubring L // A ≤ T}) : WithBot ℕ∞) := by
+  let x : {T : ValuationSubring L // A ≤ T} := ⟨S, h⟩
+  let q : PrimeSpectrum A := ⟨A.idealOfLE S h, inferInstance⟩
+  have he : coheight q = height x :=
+    (height_orderIso A.primeSpectrumOrderEquiv.symm x)
+  change _ = (height x : WithBot ℕ∞)
+  rw [← he, coheight_eq_krullDim_Ici, ← Stacks.Spectrum.LocalDimension.zeroLocus_asIdeal]
+  exact krullDim_eq_of_orderIso
     (Ideal.primeSpectrumOrderIsoZeroLocusOfSurj (A.toResidueValuationSubring S h)
       (A.toResidueValuationSubring_surjective S h) (A.ker_toResidueValuationSubring S h))
 
-theorem ringKrullDim_eq_krullDim_Ici : ringKrullDim S = Order.krullDim (Set.Ici (σ A S h)) := by
-  rw [ringKrullDim, ← Order.krullDim_orderDual]
-  exact Order.krullDim_eq_of_orderIso (isoIci A S h)
+end
 
-theorem ringKrullDim_eq_krullDim_Ω : ringKrullDim A = Order.krullDim (Ω A) := by
-  rw [ringKrullDim, ← Order.krullDim_orderDual]
-  exact Order.krullDim_eq_of_orderIso (ValuationSubring.primeSpectrumOrderEquiv A)
-
-theorem rank_formula :
-    ringKrullDim A = ringKrullDim (A.residueValuationSubring S h) + ringKrullDim S := by
-  rw [ringKrullDim_eq_krullDim_Ω, krullDim_eq_krullDim_Iic_add_krullDim_Ici (σ A S h),
-    ringKrullDim_residueValuationSubring, krullDim_zeroLocus_eq, ringKrullDim_eq_krullDim_Ici A S h]
-
-end rank
-
-end CompVRankSol
-
-theorem _root_.ValuationSubring.ringKrullDim_eq_ringKrullDim_residueValuationSubring_add
+theorem ringKrullDim_eq_ringKrullDim_residueValuationSubring_add
     {L : Type*} [Field L] (A S : ValuationSubring L) (h : A ≤ S) :
-    ringKrullDim A = ringKrullDim (A.residueValuationSubring S h) + ringKrullDim S :=
-  CompVRankSol.rank_formula A S h
-end ValuationSubring_ringKrullDim_eq_ringKrullDim_residueValuationSubring_add
-end AlgebraicCurves.Valuations.Proofs
-end ProofImplementation
+    ringKrullDim A = ringKrullDim (A.residueValuationSubring S h) + ringKrullDim S := by
+  let : LinearOrder {T : ValuationSubring L // A ≤ T} := ValuationSubring.linearOrderOverring A
+  let x : {T : ValuationSubring L // A ≤ T} := ⟨S, h⟩
+  have e : Set.Ici x ≃o {T : ValuationSubring L // S ≤ T} :=
+    { toFun := fun y ↦ ⟨y.val.val, y.property⟩
+      invFun := fun y ↦ ⟨⟨y.val, h.trans y.property⟩, y.property⟩
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl
+      map_rel_iff' := Iff.rfl }
+  rw [overring_dimension A, dimension_split x, residue_height, overring_dimension S,
+    coheight_eq_krullDim_Ici, krullDim_eq_of_orderIso e]
+
+private theorem overring_interval_height {α β : Type*} [PartialOrder α] [PartialOrder β]
+    (A : β) (e : αᵒᵈ ≃o {T : β // A ≤ T}) (q p : α) (h : q ≤ p) :
+    (height (⟨(e (OrderDual.toDual q)).val, e.monotone (show OrderDual.toDual p ≤
+        OrderDual.toDual q from h)⟩ : {T : β // (e (OrderDual.toDual p)).val ≤ T}) :
+      WithBot ℕ∞) = Order.krullDim (Set.Icc q p) := by
+  let x : {T : β // (e (OrderDual.toDual p)).val ≤ T} :=
+    ⟨(e (OrderDual.toDual q)).val, e.monotone (show OrderDual.toDual p ≤
+      OrderDual.toDual q from h)⟩
+  let lift (z : Set.Iic x) : {T : β // A ≤ T} :=
+    ⟨z.val.val, (e (OrderDual.toDual p)).property.trans z.val.property⟩
+  have iso : Set.Iic x ≃o (Set.Icc q p)ᵒᵈ :=
+    { toFun := fun z ↦ OrderDual.toDual
+        ⟨OrderDual.ofDual (e.symm (lift z)),
+          (e.le_iff_le.mp (by rw [e.apply_symm_apply]; exact z.property) :
+            e.symm (lift z) ≤ OrderDual.toDual q),
+          (e.le_iff_le.mp (by rw [e.apply_symm_apply]; exact z.val.property) :
+            OrderDual.toDual p ≤ e.symm (lift z))⟩
+      invFun := fun z ↦
+        ⟨⟨(e (OrderDual.toDual (OrderDual.ofDual z).val)).val,
+          e.monotone (show OrderDual.toDual p ≤ OrderDual.toDual (OrderDual.ofDual z).val
+            from (OrderDual.ofDual z).property.2)⟩,
+          e.monotone (show OrderDual.toDual (OrderDual.ofDual z).val ≤ OrderDual.toDual q
+            from (OrderDual.ofDual z).property.1)⟩
+      left_inv := fun z ↦ Subtype.ext (Subtype.ext
+        (congrArg (fun t : {T : β // A ≤ T} ↦ t.val) (e.apply_symm_apply (lift z))))
+      right_inv := fun z ↦ congrArg OrderDual.toDual (Subtype.ext
+        (congrArg OrderDual.ofDual
+          (e.symm_apply_apply (OrderDual.toDual (OrderDual.ofDual z).val))))
+      map_rel_iff' := by
+        intro z z'
+        change e.symm (lift z) ≤ e.symm (lift z') ↔ lift z ≤ lift z'
+        exact e.symm.le_iff_le }
+  rw [height_eq_krullDim_Iic, krullDim_eq_of_orderIso iso, krullDim_orderDual]
+
+theorem ringKrullDim_residueValuationSubring_ofPrime_eq_krullDim_Icc
+    {L : Type*} [Field L] (A : ValuationSubring L) (Q P : Ideal A) [Q.IsPrime] [P.IsPrime]
+    (hQP : Q ≤ P) :
+    ringKrullDim ((A.ofPrime P).residueValuationSubring (A.ofPrime Q)
+        (ValuationSubring.ofPrime_le_of_le A Q P hQP)) =
+      Order.krullDim (Set.Icc (⟨Q, inferInstance⟩ : PrimeSpectrum A) ⟨P, inferInstance⟩) := by
+  rw [residue_height]
+  exact overring_interval_height A A.primeSpectrumOrderEquiv
+    (⟨Q, inferInstance⟩ : PrimeSpectrum A) ⟨P, inferInstance⟩ hQP
+
+end ValuationSubring

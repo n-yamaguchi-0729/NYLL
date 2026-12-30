@@ -67,7 +67,7 @@ theorem exists_mem_normPoweredBaseUnitsImageSubgroup_val_normDownRamificationSte
     ⟨y, hyS, hyval⟩
   refine ⟨normUnits K L y, ⟨y, hyS, rfl⟩, ?_⟩
   rw [fieldNormUnits_valuation_formula (K := K) (L := L) y, hyval]
-  simp [normDownRamificationStepNat, Nat.cast_mul]
+  simp only [normDownRamificationStepNat, Nat.cast_mul]
 
 /-- The norm-down ramification step generates values inside the normed powered
 embedded-base-unit subgroup. -/

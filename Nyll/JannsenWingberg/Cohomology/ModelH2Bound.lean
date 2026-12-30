@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -82,10 +82,10 @@ theorem ker_trace_le_range_relatorKernelEvaluation_restriction
       exists_cofinal_relator_restriction_modP p h kappa χ hχσ hχτ hh k hk' b
     let U' := (kappa.comp πF).toMonoidHom.ker
     let v : U →ₜ* U' :=
-      { toFun := fun x => ⟨x.1, MonoidHom.mem_ker.mpr (quotientProj_eq_one_iff.mpr x.2)⟩
+      { toFun := fun x => ⟨x.val, MonoidHom.mem_ker.mpr (quotientProj_eq_one_iff.mpr x.property)⟩
         map_one' := rfl
         map_mul' := fun _ _ => rfl
-        continuous_toFun := continuous_subtype_val.subtype_mk _ }
+        continuous_toFun := continuous_subtypeVal.subtype_mk _ }
     let c' : ContinuousH1ZMod (p := p) (G := U) :=
       { toFun := fun x => (c (v x.toMul)).toAdd
         map_zero' := by
@@ -104,8 +104,8 @@ theorem ker_trace_le_range_relatorKernelEvaluation_restriction
     let n := relatorKernelEquiv p h J (MulAut.conjNormal (relativeTameSection p (s d))
       ⟨ProPResidual.mk p wild {freeTameRelator p} (freeWildRelator p h),
         subset_closedNormalClosure _ (Set.mem_singleton _)⟩)
-    change (c (v n.1)).toAdd = _
-    have hn : v n.1 = MulAut.conjNormal (relativeTameSection p (s d)) y := by
+    change (c (v n.val)).toAdd = _
+    have hn : v n.val = MulAut.conjNormal (relativeTameSection p (s d)) y := by
       apply Subtype.ext
       change relativeTameSection p (s d) *
         ProPResidual.mk p wild {freeTameRelator p} (freeWildRelator p h) *
@@ -235,10 +235,10 @@ theorem ker_trace_le_range_relatorKernelEvaluation_primePower_restriction
     p hp f n depth k hf g β a b κ χ hχσ hχτ hβ invOrder hk' u
   let U' := (κ.comp πF).toMonoidHom.ker
   let eU : U →ₜ* U' :=
-    { toFun := fun x => ⟨x.1, MonoidHom.mem_ker.mpr (quotientProj_eq_one_iff.mpr x.2)⟩
+    { toFun := fun x => ⟨x.val, MonoidHom.mem_ker.mpr (quotientProj_eq_one_iff.mpr x.property)⟩
       map_one' := rfl
       map_mul' := fun _ _ => rfl
-      continuous_toFun := continuous_subtype_val.subtype_mk _ }
+      continuous_toFun := continuous_subtypeVal.subtype_mk _ }
   let c' : ContinuousH1ZMod (p := p ^ k) (G := U) :=
     { toFun := fun x => (c (eU x.toMul)).toAdd
       map_zero' := by
@@ -257,8 +257,8 @@ theorem ker_trace_le_range_relatorKernelEvaluation_primePower_restriction
   let z := relatorKernelEquiv p f n depth hf g β a b J
     (MulAut.conjNormal (relativeTameSection p f n (reps δ))
       ⟨relativeWildRelator p f n depth g β a b, subset_closedNormalClosure _ rfl⟩)
-  change (c (eU z.1)).toAdd = _
-  have hz : eU z.1 = MulAut.conjNormal (relativeTameSection p f n (reps δ)) y := by
+  change (c (eU z.val)).toAdd = _
+  have hz : eU z.val = MulAut.conjNormal (relativeTameSection p f n (reps δ)) y := by
     apply Subtype.ext
     change relativeTameSection p f n (reps δ) *
       relativeWildRelator p f n depth g β a b * (relativeTameSection p f n (reps δ))⁻¹ = _
@@ -327,10 +327,10 @@ theorem ker_trace_le_range_relatorKernelEvaluation_restriction
     p hp f n depth hf g β a b κ χ hχσ hχτ hβ k hk' u
   let U' := (κ.comp πF).toMonoidHom.ker
   let eU : U →ₜ* U' :=
-    { toFun := fun x => ⟨x.1, MonoidHom.mem_ker.mpr (quotientProj_eq_one_iff.mpr x.2)⟩
+    { toFun := fun x => ⟨x.val, MonoidHom.mem_ker.mpr (quotientProj_eq_one_iff.mpr x.property)⟩
       map_one' := rfl
       map_mul' := fun _ _ => rfl
-      continuous_toFun := continuous_subtype_val.subtype_mk _ }
+      continuous_toFun := continuous_subtypeVal.subtype_mk _ }
   let c' : ContinuousH1ZMod (p := p) (G := U) :=
     { toFun := fun x => (c (eU x.toMul)).toAdd
       map_zero' := by
@@ -349,8 +349,8 @@ theorem ker_trace_le_range_relatorKernelEvaluation_restriction
   let z := relatorKernelEquiv p f n depth hf g β a b J
     (MulAut.conjNormal (relativeTameSection p f n (reps δ))
       ⟨relativeWildRelator p f n depth g β a b, subset_closedNormalClosure _ rfl⟩)
-  change (c (eU z.1)).toAdd = _
-  have hz : eU z.1 = MulAut.conjNormal (relativeTameSection p f n (reps δ)) y := by
+  change (c (eU z.val)).toAdd = _
+  have hz : eU z.val = MulAut.conjNormal (relativeTameSection p f n (reps δ)) y := by
     apply Subtype.ext
     change relativeTameSection p f n (reps δ) *
       relativeWildRelator p f n depth g β a b * (relativeTameSection p f n (reps δ))⁻¹ = _

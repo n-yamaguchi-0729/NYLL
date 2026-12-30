@@ -77,7 +77,7 @@ theorem adjoin_range_eq_adjoin_linearTailCoordinatesFirst_union
       rw [show x j.succ =
           linearTailCoordinatesFirst c x j +
             algebraMap K A (c j) * x 0 by
-        simp [linearTailCoordinatesFirst]]
+        simp only [linearTailCoordinatesFirst, sub_add_cancel]]
       exact Subalgebra.add_mem _ ht
         (Subalgebra.mul_mem _ (Subalgebra.algebraMap_mem _ (c j)) hx₀)
   · rw [Algebra.adjoin_le_iff]
@@ -122,7 +122,7 @@ theorem isIntegral_of_mem_adjoin_range_of_first
         change IsIntegral S ((algebraMap S A) ⟨algebraMap K A (c j), hc_mem⟩)
         exact isIntegral_algebraMap
       rw [show x j.succ = t j + algebraMap K A (c j) * x 0 by
-        simp [t, linearTailCoordinatesFirst]]
+        simp only [linearTailCoordinatesFirst, sub_add_cancel, t]]
       exact ht.add (hc.mul hfirst')
   | algebraMap a =>
       have ha_mem : algebraMap K A a ∈ S := Subalgebra.algebraMap_mem S a

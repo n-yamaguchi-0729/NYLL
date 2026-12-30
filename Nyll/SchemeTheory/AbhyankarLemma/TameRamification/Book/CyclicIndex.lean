@@ -50,7 +50,7 @@ theorem int_addSubgroup_index_coprime_of_sup_eq_top
   rcases AddSubgroup.mem_zmultiples_iff.mp hx with ⟨m, rfl⟩
   rcases AddSubgroup.mem_zmultiples_iff.mp hy with ⟨n, rfl⟩
   refine ⟨m, n, ?_⟩
-  simpa [zsmul_eq_mul, mul_comm] using hxy
+  simpa only [Int.zsmul_eq_mul] using hxy
 
 /-- Coprimality of subgroup indices is invariant under identifying the
 ambient additive group with `ℤ`. -/
@@ -58,14 +58,9 @@ theorem addSubgroup_index_coprime_of_addEquiv_int
     {G : Type u} [AddCommGroup G] (e : G ≃+ ℤ)
     (A B : AddSubgroup G) (hsup : A ⊔ B = ⊤) :
     Nat.Coprime A.index B.index := by
-  let A' : AddSubgroup ℤ := A.map e.toAddMonoidHom
-  let B' : AddSubgroup ℤ := B.map e.toAddMonoidHom
-  have hsup' : A' ⊔ B' = ⊤ := by
-    have hmap := congrArg
-      (fun H : AddSubgroup G => H.map e.toAddMonoidHom) hsup
-    simpa [A', B', AddSubgroup.map_sup] using hmap
-  have hcop := int_addSubgroup_index_coprime_of_sup_eq_top A' B' hsup'
-  simpa [A', B'] using hcop
+  rw [← A.index_map_equiv e, ← B.index_map_equiv e]
+  apply int_addSubgroup_index_coprime_of_sup_eq_top
+  rw [← AddSubgroup.map_sup, hsup, AddSubgroup.map_equiv_top]
 
 /-- The subgroups of a discrete book value group which generate the whole
 value group have coprime indices. -/
@@ -81,10 +76,7 @@ theorem bookValueSubgroup_index_coprime_of_sup_eq_top
   have hpi0 : pi ≠ 0 :=
     LubinTate.Valuations.discretePrimeElement_ne_zero_of_value w hpival
   let g : Gamma := ⟨s, pi, hpi0, hpival⟩
-  have hg0 : g ≠ 0 := by
-    intro hg
-    have hval := congrArg Subtype.val hg
-    exact hs.ne' (by simpa [g] using hval)
+  have hg0 : g ≠ 0 := fun h ↦ hs.ne' (congrArg Subtype.val h)
   let : Nontrivial Gamma := ⟨⟨g, 0, hg0⟩⟩
   let : IsAddCyclic Gamma := by
     refine ⟨g, ?_⟩
@@ -93,9 +85,8 @@ theorem bookValueSubgroup_index_coprime_of_sup_eq_top
     rcases hvalues z hz0 with ⟨m, hm⟩
     refine ⟨m, ?_⟩
     apply Subtype.ext
-    have hx : (x : ℝ) = (m : ℝ) * s :=
-      WithTop.coe_eq_coe.mp (hzvalue.symm.trans hm)
-    simpa [g, zsmul_eq_mul] using hx.symm
+    rw [AddSubgroupClass.coe_zsmul, zsmul_eq_mul]
+    exact (WithTop.coe_eq_coe.mp (hzvalue.symm.trans hm)).symm
   obtain ⟨e⟩ :=
     (LinearOrderedAddCommGroup.isAddCyclic_iff_nonempty_equiv_int
       (A := Gamma)).mp (inferInstance : IsAddCyclic Gamma)

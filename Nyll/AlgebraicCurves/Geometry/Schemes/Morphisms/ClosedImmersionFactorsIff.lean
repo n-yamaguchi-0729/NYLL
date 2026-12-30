@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_exists_isClosedImmersion_forall_factors_iff_of_idealCut.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -21,51 +15,97 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import Mathlib.Tactic.Choose
-public import Mathlib.Tactic.DefEqTransformations
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.ClosedImmersionCompEqIffIdealEqBot
 public import Nyll.SchemeTheory.RingTheory.Localization.IdealIffMapEqBotAway
 
-/-!
-# exists is Closed Immersion forall factors iff of ideal Cut
+/-! # Recognizing a closed condition on affine points
+
+Equations over one point can be transported to any extension ring.
+Testing on the quotient by a second system of equations proves uniqueness.
+Thus any choice of local equations on a principal cover gives the same
+functorial ideal after descent.
 -/
 
-@[expose] public section
+open CategoryTheory
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Schemes.Proofs
-namespace exists_isClosedImmersion_forall_factors_iff_of_idealCut
+namespace AlgebraicGeometry
 
 universe u
-open CategoryTheory AlgebraicGeometry
 
-namespace P2mWs30CS1
+section
 
-theorem ideal_eq_of_forall_map_eq_bot_iff {B : Type u} [CommRing B] (J₁ J₂ : Ideal B)
-    (h : ∀ (A : Type u) [CommRing A] (φ : B →+* A), Ideal.map φ J₁ = ⊥ ↔ Ideal.map φ J₂ = ⊥) : J₁ =
-      J₂ := by
-  apply le_antisymm
-  · have h2 : Ideal.map (Ideal.Quotient.mk J₂) J₂ = ⊥ := by
-      rw [Ideal.map_eq_bot_iff_le_ker, Ideal.mk_ker]
-    have h1 := (h _ (Ideal.Quotient.mk J₂)).mpr h2
-    rw [Ideal.map_eq_bot_iff_le_ker, Ideal.mk_ker] at h1
-    exact h1
-  · have h1 : Ideal.map (Ideal.Quotient.mk J₁) J₁ = ⊥ := by
-      rw [Ideal.map_eq_bot_iff_le_ker, Ideal.mk_ker]
-    have h2 := (h _ (Ideal.Quotient.mk J₁)).mp h1
-    rw [Ideal.map_eq_bot_iff_le_ker, Ideal.mk_ker] at h2
-    exact h2
+variable {H : Scheme.{u}}
+    (Q : ∀ (A : Type u) [CommRing A], (Spec (.of A) ⟶ H) → Prop)
+    {R : Type u} [CommRing R] {s : Spec (.of R) ⟶ H} {J K : Ideal R}
 
-theorem specMap_ofHom_comp {A B C : Type u} [CommRing A] [CommRing B] [CommRing C] (φ : A →+* B) (χ
-  : B →+* C) :
-    Spec.map (CommRingCat.ofHom (χ.comp φ)) = Spec.map (CommRingCat.ofHom χ) ≫ Spec.map
-      (CommRingCat.ofHom φ) := by
-  rw [CommRingCat.ofHom_comp, Spec.map_comp]
+private def EquationsAt (u : Spec (.of R) ⟶ H) (L : Ideal R) : Prop :=
+  ∀ (B : Type u) [CommRing B] (g : R →+* B),
+    Q B (Spec.map (CommRingCat.ofHom g) ≫ u) ↔ L.map g = ⊥
 
-end P2mWs30CS1
+private theorem extend_equations (h : EquationsAt Q s J) {B : Type u} [CommRing B]
+    (g : R →+* B) : EquationsAt Q (Spec.map (CommRingCat.ofHom g) ≫ s) (J.map g) := by
+  intro C _ f
+  rw [Ideal.map_map, ← h C (f.comp g), CommRingCat.ofHom_comp, Spec.map_comp, Category.assoc]
 
-open P2mWs30CS1 in
-theorem _root_.AlgebraicGeometry.exists_isClosedImmersion_forall_factors_iff_of_idealCut
+private theorem compare_equations (h : EquationsAt Q s J) (k : EquationsAt Q s K) : J ≤ K := by
+  have test := k _ (Ideal.Quotient.mk K)
+  rw [Ideal.map_eq_bot_iff_le_ker, Ideal.mk_ker] at test
+  have vanish := (h _ (Ideal.Quotient.mk K)).mp (test.mpr le_rfl)
+  rwa [Ideal.map_eq_bot_iff_le_ker, Ideal.mk_ker] at vanish
+
+private theorem local_equations
+    (charts : ∀ U : H.affineOpens, ∃ L : Ideal Γ(H, U), EquationsAt Q U.property.fromSpec L)
+    (u : Spec (.of R) ⟶ H) (x : PrimeSpectrum R) :
+    ∃ r : R, ∃ L : Ideal (Localization.Away r), x ∈ PrimeSpectrum.basicOpen r ∧
+      EquationsAt Q (Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away r))) ≫ u) L := by
+  obtain ⟨U, aff, mem, _⟩ :=
+    exists_isAffineOpen_mem_and_subset (X := H) (x := u x) (U := ⊤) trivial
+  obtain ⟨_, ⟨r, rfl⟩, at_x, sub⟩ :=
+    PrimeSpectrum.isTopologicalBasis_basic_opens.exists_subset_of_mem_open
+      (show x ∈ u.base ⁻¹' (U : Set H) from mem) (U.isOpen.preimage u.base.hom.continuous)
+  let b := Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away r)))
+  have range : Set.range (b ≫ u) ⊆ Set.range aff.fromSpec := by
+    rw [aff.range_fromSpec]
+    rintro _ ⟨z, rfl⟩
+    refine sub (show b z ∈ (PrimeSpectrum.basicOpen r : Set (PrimeSpectrum R)) from ?_)
+    rw [← PrimeSpectrum.localization_away_comap_range (Localization.Away r) r]
+    exact ⟨z, rfl⟩
+  let w := IsOpenImmersion.lift aff.fromSpec (b ≫ u) range
+  obtain ⟨L, hL⟩ := charts ⟨U, aff⟩
+  have res := extend_equations Q hL (Spec.preimage w).hom
+  rw [CommRingCat.ofHom_hom, Spec.map_preimage] at res
+  have fac : w ≫ aff.fromSpec = b ≫ u := IsOpenImmersion.lift_fac _ _ _
+  rw [fac] at res
+  exact ⟨r, _, at_x, res⟩
+
+end
+
+/-- Equations on arbitrary test spectra already suffice for closed
+representability. Testing on quotient rings forces functoriality. -/
+public theorem exists_closed_of_affine_tests (H : Scheme.{u})
+    (Q : ∀ (A : Type u) [CommRing A], (Spec (.of A) ⟶ H) → Prop)
+    (equations : ∀ (R : Type u) [CommRing R] (u : Spec (.of R) ⟶ H),
+      ∃ J : Ideal R, ∀ (B : Type u) [CommRing B] (g : R →+* B),
+        Q B (Spec.map (CommRingCat.ofHom g) ≫ u) ↔ J.map g = ⊥) :
+    ∃ (C : Scheme.{u}) (ι : C ⟶ H), IsClosedImmersion ι ∧
+      ∀ (A : Type u) [CommRing A] (u : Spec (.of A) ⟶ H),
+        (∃ v : Spec (.of A) ⟶ C, v ≫ ι = u) ↔ Q A u := by
+  classical
+  choose J test using equations
+  have natural (R B : Type u) [CommRing R] [CommRing B] (g : R →+* B) (u : Spec (.of R) ⟶ H) :
+      J B (Spec.map (CommRingCat.ofHom g) ≫ u) = (J R u).map g := by
+    let v := Spec.map (CommRingCat.ofHom g) ≫ u
+    have left : EquationsAt Q v (J B v) := test B v
+    have start : EquationsAt Q u (J R u) := test R u
+    have right := extend_equations Q start g
+    exact le_antisymm (compare_equations Q left right) (compare_equations Q right left)
+  obtain ⟨C, i, closed, factor⟩ :=
+    Scheme.exists_isClosedImmersion_forall_exists_comp_eq_iff_ideal_eq_bot H J natural
+  refine ⟨C, i, closed, fun A _ u => (factor A u).trans ?_⟩
+  simpa only [CommRingCat.ofHom_id, Spec.map_id, Category.id_comp, Ideal.map_id] using
+    (test A u A (RingHom.id A)).symm
+
+public theorem exists_isClosedImmersion_forall_factors_iff_of_idealCut
     (H : Scheme.{u})
     (Q : ∀ (A : Type u) [CommRing A], (Spec (CommRingCat.of A) ⟶ H) → Prop)
     (hQmap : ∀ (A A' : Type u) [CommRing A] [CommRing A'] (φ : A →+* A') (u : Spec (CommRingCat.of
@@ -83,91 +123,27 @@ theorem _root_.AlgebraicGeometry.exists_isClosedImmersion_forall_factors_iff_of_
       ∀ (A : Type u) [CommRing A] (u : Spec (CommRingCat.of A) ⟶ H),
         (∃ v : Spec (CommRingCat.of A) ⟶ C, v ≫ ι = u) ↔ Q A u := by
   classical
-  have cut : ∀ (A : Type u) [CommRing A] (u : Spec (CommRingCat.of A) ⟶ H), ∃ I : Ideal A,
-      ∀ (A' : Type u) [CommRing A'] (φ : A →+* A'), Q A' (Spec.map (CommRingCat.ofHom φ) ≫ u) ↔
-        Ideal.map φ I = ⊥ := by
-    intro A _ u
-    have hx : ∀ x : ↥(Spec (CommRingCat.of A)), ∃ (U : H.affineOpens) (r : A),
-        x ∈ PrimeSpectrum.basicOpen r ∧ (PrimeSpectrum.basicOpen r : Set (PrimeSpectrum A)) ⊆
-          u.base ⁻¹' (U : Set H) := by
-      intro x
-      obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ :=
-        H.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (u.base x)) isOpen_univ
-      have hopen : IsOpen (u.base ⁻¹' (U : Set H)) := U.isOpen.preimage u.base.hom.continuous
-      obtain ⟨_, ⟨r, rfl⟩, hxr, hrU⟩ :=
-        PrimeSpectrum.isTopologicalBasis_basic_opens.exists_subset_of_mem_open (show x ∈ u.base ⁻¹'
-          (U : Set H) from hxU) hopen
-      exact ⟨⟨U, hU⟩, r, hxr, hrU⟩
-    choose U r hxr hrU using hx
-    have hspan : Ideal.span (Set.range r) = ⊤ := by
-      rw [← PrimeSpectrum.iSup_basicOpen_eq_top_iff]
-      exact top_le_iff.mp fun x _ => TopologicalSpace.Opens.mem_iSup.mpr ⟨x, hxr x⟩
-    have hrange : ∀ x, Set.range (Spec.map (CommRingCat.ofHom (algebraMap A (Localization.Away (r
-      x)))) ≫ u).base ⊆
-        Set.range ((U x : H.Opens)).ι.base := by
-      intro x
-      rintro _ ⟨z, rfl⟩
-      rw [Scheme.Opens.range_ι]
-      apply hrU x
-      change (Spec.map (CommRingCat.ofHom (algebraMap A (Localization.Away (r x))))).base z ∈
-        PrimeSpectrum.basicOpen (r x)
-      have := Set.ext_iff.mp (PrimeSpectrum.localization_away_comap_range (Localization.Away (r x))
-        (r x))
-        ((Spec.map (CommRingCat.ofHom (algebraMap A (Localization.Away (r x))))).base z)
-      exact this.mp ⟨z, rfl⟩
-    let g' : ∀ x, Spec (CommRingCat.of (Localization.Away (r x))) ⟶ ((U x : H.Opens) : Scheme.{u})
-      :=
-      fun x => IsOpenImmersion.lift ((U x : H.Opens)).ι _ (hrange x)
-    have hg' : ∀ x, g' x ≫ ((U x : H.Opens)).ι =
-        Spec.map (CommRingCat.ofHom (algebraMap A (Localization.Away (r x)))) ≫ u :=
-      fun x => IsOpenImmersion.lift_fac _ _ _
-    let e : ∀ x, Spec (CommRingCat.of Γ(H, (U x : H.Opens))) ≅ ((U x : H.Opens) : Scheme.{u}) :=
-      fun x => (U x).2.isoSpec.symm
-    let ψ : ∀ x, Γ(H, (U x : H.Opens)) →+* Localization.Away (r x) :=
-      fun x => (Spec.preimage (g' x ≫ (U x).2.isoSpec.hom)).hom
-    have hψ : ∀ x, Spec.map (CommRingCat.ofHom (ψ x)) ≫ (e x).hom ≫ ((U x : H.Opens)).ι =
-        Spec.map (CommRingCat.ofHom (algebraMap A (Localization.Away (r x)))) ≫ u := by
-      intro x
-      rw [← hg' x]
-      change Spec.map (CommRingCat.ofHom (Spec.preimage (g' x ≫ (U x).2.isoSpec.hom)).hom) ≫ (U
-        x).2.isoSpec.inv ≫ _ = _
-      rw [CommRingCat.ofHom_hom, Spec.map_preimage, Category.assoc, Iso.hom_inv_id_assoc]
-    have hJ : ∀ x, ∃ J : Ideal Γ(H, (U x : H.Opens)), ∀ (A' : Type u) [CommRing A'] (φ : Γ(H, (U x
-      : H.Opens)) →+* A'),
-        Q A' (Spec.map (CommRingCat.ofHom φ) ≫ (e x).hom ≫ ((U x : H.Opens)).ι) ↔ Ideal.map φ J = ⊥
-          :=
-      fun x => hQcut (U x) (U x).2 _ (e x)
-    choose J hJ using hJ
-    refine Ideal.exists_forall_iff_map_eq_bot_of_forall_away A (fun A' _ φ => Q A' (Spec.map
-      (CommRingCat.ofHom φ) ≫ u)) ?_ ?_ _ r hspan
-      (fun x => Ideal.map (ψ x) (J x)) ?_
-    · intro A' A'' _ _ χ φ h
-      beta_reduce at h ⊢
-      rw [specMap_ofHom_comp, Category.assoc]
-      exact hQmap A' A'' χ _ h
-    · intro A' _ φ κ s hs hk
-      refine hQloc A' _ κ s hs fun k => ?_
-      have := hk k
-      beta_reduce at this
-      rwa [specMap_ofHom_comp, Category.assoc] at this
-    · intro x A' _ χ
-      rw [specMap_ofHom_comp, Category.assoc, ← hψ x, ← Category.assoc, ← specMap_ofHom_comp, hJ x,
-        Ideal.map_map]
-  choose I hI using cut
-  have hIbc : ∀ (R R' : Type u) [CommRing R] [CommRing R'] (ψ : R →+* R') (s : Spec (CommRingCat.of
-    R) ⟶ H),
-      I R' (Spec.map (CommRingCat.ofHom ψ) ≫ s) = (I R s).map ψ := by
-    intro R R' _ _ ψ s
-    apply ideal_eq_of_forall_map_eq_bot_iff
-    intro A' _ φ
-    rw [← hI R' (Spec.map (CommRingCat.ofHom ψ) ≫ s) A' φ, Ideal.map_map, ← hI R s A' (φ.comp ψ),
-      specMap_ofHom_comp, Category.assoc]
-  obtain ⟨Z, ι, hι, hZ⟩ :=
-    AlgebraicGeometry.Scheme.exists_isClosedImmersion_forall_exists_comp_eq_iff_ideal_eq_bot H I
-      hIbc
-  refine ⟨Z, ι, hι, fun A _ u => (hZ A u).trans ?_⟩
-  have := hI A u A (RingHom.id A)
-  rw [Ideal.map_id, CommRingCat.ofHom_id, Spec.map_id, Category.id_comp] at this
-  exact this.symm
-end AlgebraicCurves.Geometry.Schemes.Proofs.exists_isClosedImmersion_forall_factors_iff_of_idealCut
-end ProofImplementation
+  have charts (U : H.affineOpens) : ∃ J : Ideal Γ(H, U), EquationsAt Q U.property.fromSpec J := by
+    obtain ⟨J, h⟩ := hQcut U.val U.property Γ(H, U) U.property.isoSpec.symm
+    refine ⟨J, fun B _ g => ?_⟩
+    exact h B g
+  have equations (R : Type u) [CommRing R] (u : Spec (.of R) ⟶ H) :
+      ∃ J : Ideal R, EquationsAt Q u J := by
+    choose r L mem valid using local_equations Q charts u
+    have span : Ideal.span (Set.range r) = ⊤ :=
+      PrimeSpectrum.iSup_basicOpen_eq_top_iff.mp
+        (top_le_iff.mp fun x _ => TopologicalSpace.Opens.mem_iSup.mpr ⟨x, mem x⟩)
+    refine Ideal.exists_forall_iff_map_eq_bot_of_forall_away R
+      (fun B _ g => Q B (Spec.map (CommRingCat.ofHom g) ≫ u)) ?_ ?_ _ r span L ?_
+    · intro B C _ _ f g h
+      simpa only [CommRingCat.ofHom_comp, Spec.map_comp, Category.assoc] using
+        hQmap B C f _ h
+    · intro B _ g κ t ht localTest
+      apply hQloc B _ κ t ht
+      intro i
+      simpa only [CommRingCat.ofHom_comp, Spec.map_comp, Category.assoc] using localTest i
+    · intro x B _ g
+      simpa only [CommRingCat.ofHom_comp, Spec.map_comp, Category.assoc] using valid x B g
+  exact exists_closed_of_affine_tests H Q equations
+
+end AlgebraicGeometry

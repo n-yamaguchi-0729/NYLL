@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -73,12 +73,12 @@ all ambient characters have zero trace on that family. -/
 theorem continuousH1CupClassLifted_ne_zero_of_heisenbergTrace
     (hhalf : half + half = 1) (q : U →ₜ* Z)
     (r : ι → q.toMonoidHom.ker) (trace : (ι → ZMod p) → ZMod p)
-    (htrace : ∀ c : U →ₜ* Multiplicative (ZMod p), trace (fun t => (c (r t).1).toAdd) = 0)
+    (htrace : ∀ c : U →ₜ* Multiplicative (ZMod p), trace (fun t => (c (r t).val).toAdd) = 0)
     (a b : ContinuousH1ZMod (p := p) (G := Z))
     (θ : U →ₜ* Heisenberg half)
     (hfirst : ∀ u, (θ u).first = a (Additive.ofMul (q u)))
     (hsecond : ∀ u, (θ u).second = b (Additive.ofMul (q u)))
-    (hnonzero : trace (fun t => (θ (r t).1).central) ≠ 0) :
+    (hnonzero : trace (fun t => (θ (r t).val).central) ≠ 0) :
     continuousH1CupClassLifted a b ≠ 0 := by
   intro hz
   obtain ⟨s, hs₁, hs₂⟩ := (exists_heisenbergLift_iff_cup_eq_zero hhalf a b).mpr hz
@@ -87,10 +87,10 @@ theorem continuousH1CupClassLifted_ne_zero_of_heisenbergTrace
   have hfaces₂ (u : U) : (θ u).second = ((s.comp q) u).second :=
     (hsecond u).trans (hs₂ (q u)).symm
   obtain ⟨c, hc, _⟩ := Heisenberg.exists_centralCharacter_of_same_faces θ (s.comp q) hfaces₁ hfaces₂
-  have hvals (t : ι) : (c (r t).1).toAdd = (θ (r t).1).central := by
+  have hvals (t : ι) : (c (r t).val).toAdd = (θ (r t).val).central := by
     rw [hc]
-    have hqr : q (r t).1 = 1 := MonoidHom.mem_ker.mp (r t).2
-    change (θ (r t).1).central - (s (q (r t).1)).central = _
+    have hqr : q (r t).val = 1 := MonoidHom.mem_ker.mp (r t).property
+    change (θ (r t).val).central - (s (q (r t).val)).central = _
     rw [hqr, map_one]
     exact sub_zero _
   exact hnonzero ((congrArg trace (funext hvals)).symm.trans (htrace c))

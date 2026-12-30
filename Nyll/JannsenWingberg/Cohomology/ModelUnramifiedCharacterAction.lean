@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -68,7 +68,7 @@ theorem markedUnramifiedCharacter_tame_conj
     rw [map_mul, map_mul, map_inv, mul_right_comm, mul_inv_cancel, one_mul]
   let q : X →ₜ* (J : Subgroup T) :=
     ⟨((tameProjection p h).toMonoidHom.comp (X).subtype).codRestrict J (fun y => y.property),
-      ((tameProjection p h).continuous_toFun.comp continuous_subtype_val).subtype_mk _⟩
+      ((tameProjection p h).continuous_toFun.comp continuous_subtypeVal).subtype_mk _⟩
   let d₀ : Additive X →ₜ+ ZHat := ⟨(d.comp q).toMonoidHom.toAdditive, (d.comp q).continuous_toFun⟩
   let red := zHatReduction p (Fact.out : p.Prime).pos
   let ν : H := red.comp d₀
@@ -97,7 +97,7 @@ theorem markedUnramifiedCharacter_tame_conj
   have hA : E ν = (1, 0, 0) := by
     rw [hEval]
     exact Prod.ext hνu (Prod.ext hν₀ (funext hνRegular))
-  have hIdent : ν = E.symm (1, 0, 0) := E.injective (hA.trans (E.apply_symm_apply _).symm)
+  have hIdent : ν = E.symm (1, 0, 0) := E.toEquiv.eq_symm_apply.mpr hA
   have hqConj : q (MulAut.conjNormal (tameSection p h t) x) = MulAut.conjNormal t (q x) := by
     apply Subtype.ext
     change tameProjection p h (tameSection p h t * x.val * (tameSection p h t)⁻¹) =
@@ -180,7 +180,7 @@ theorem integral_markedUnramifiedCharacter_tame_conj
     rw [hEval]
     exact Prod.ext hνu (Prod.ext hν₀ (funext fun i => funext (hνRegular i)))
   have hIdent : ν = E.symm (1, 0, 0) :=
-    E.injective (hChart.trans (E.apply_symm_apply _).symm)
+    E.toEquiv.eq_symm_apply.mpr hChart
   rw [← hIdent]
   change red (dMul (MulAut.conjNormal (sectionT t) z)).toAdd = red (dMul z).toAdd
   rw [hdInv]

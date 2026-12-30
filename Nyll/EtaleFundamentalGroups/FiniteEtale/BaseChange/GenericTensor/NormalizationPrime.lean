@@ -38,6 +38,36 @@ namespace EtaleFundamentalGroups
 
 universe u
 
+private theorem span_eq_prime_of_liesOver
+    {A C : Type u} [CommRing A] [CommRing C] [Algebra A C]
+    [Algebra.IsIntegral A C] [Module.FaithfullyFlat A C]
+    (y : A) (P : Ideal C) [P.IsPrime] [P.LiesOver (Ideal.span ({y} : Set A))]
+    (hpC : (Ideal.span ({algebraMap A C y} : Set C)).IsPrime) :
+    Ideal.span ({algebraMap A C y} : Set C) = P := by
+  let pA := Ideal.span ({y} : Set A)
+  let pC := Ideal.span ({algebraMap A C y} : Set C)
+  have : pC.IsPrime := hpC
+  have hpCOverpA : pC.LiesOver pA := by
+    refine ⟨?_⟩
+    rw [show pC = pA.map (algebraMap A C) by
+      simp only [pA, pC, Ideal.map_span, Set.image_singleton]]
+    exact
+      (Ideal.comap_map_eq_self_of_faithfullyFlat
+        (B := C) pA).symm
+  let : pC.LiesOver pA := hpCOverpA
+  have hpCLe : pC ≤ P := by
+    apply P.span_singleton_le_iff_mem.mpr
+    exact (Ideal.mem_of_liesOver P pA y).mp
+      (Ideal.mem_span_singleton_self y)
+  change pC = P
+  rcases lt_or_eq_of_le hpCLe with hlt | heq
+  · have hUnderLt :=
+      Ideal.IsIntegral.under_lt_under (R := A) (A := C) hlt
+    change pC.under A < P.under A at hUnderLt
+    rw [← pC.over_def pA, ← P.over_def pA] at hUnderLt
+    exact (lt_irrefl pA hUnderLt).elim
+  · exact heq
+
 /-- A prime in a fixed generic tensor component after finite-etale base
 change, retaining both the literal boundary prime and the original
 ramification index.
@@ -241,36 +271,13 @@ theorem
         (RingHom.injective_iff_ker_eq_bot _).mp hC0SInjective]
       exact bot_le)
   let : Q.IsPrime := hQPrime
-  have hQOverq : Q.LiesOver q :=
-    (Ideal.liesOver_iff Q q).mpr hQComap.symm
-  let : Q.LiesOver q := hQOverq
+  have : Q.LiesOver q := (Ideal.liesOver_iff Q q).mpr hQComap.symm
   let P := Q.under C
   let : P.IsPrime := inferInstance
   let : Q.LiesOver P := inferInstance
-  have hQOverpA : Q.LiesOver pA := Ideal.LiesOver.trans Q q pA
-  let : Q.LiesOver pA := hQOverpA
-  have hPOverpA : P.LiesOver pA := Ideal.LiesOver.tower_bot Q P pA
-  let : P.LiesOver pA := hPOverpA
-  have hpCOverpA : pC.LiesOver pA := by
-    refine ⟨?_⟩
-    rw [show pC = pA.map (algebraMap A C) by
-      simp only [pA, pC, Ideal.map_span, Set.image_singleton]]
-    exact
-      (Ideal.comap_map_eq_self_of_faithfullyFlat
-        (B := C) pA).symm
-  let : pC.LiesOver pA := hpCOverpA
-  have hpCLe : pC ≤ P := by
-    apply P.span_singleton_le_iff_mem.mpr
-    exact (Ideal.mem_of_liesOver P pA y).mp
-      (Ideal.mem_span_singleton_self y)
-  have hpCEq : pC = P := by
-    rcases lt_or_eq_of_le hpCLe with hlt | heq
-    · have hUnderLt :=
-        Ideal.IsIntegral.under_lt_under (R := A) (A := C) hlt
-      change pC.under A < P.under A at hUnderLt
-      rw [← pC.over_def pA, ← P.over_def pA] at hUnderLt
-      exact (lt_irrefl pA hUnderLt).elim
-    · exact heq
+  have : Q.LiesOver pA := Ideal.LiesOver.trans Q q pA
+  have : P.LiesOver pA := Ideal.LiesOver.tower_bot Q P pA
+  have hpCEq : pC = P := span_eq_prime_of_liesOver y P hpC
   have hQOverpC : Q.LiesOver pC := by
     rw [hpCEq]
     infer_instance

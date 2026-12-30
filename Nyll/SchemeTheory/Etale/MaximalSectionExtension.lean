@@ -45,7 +45,7 @@ private theorem section_eq_of_dense_open
       rw [Scheme.homOfLE_apply']
       exact hz.1
     · intro hy
-      exact ⟨⟨y.1, hy, y.2⟩, X.homOfLE_apply' inf_le_right y.1 ⟨hy, y.2⟩⟩
+      exact ⟨⟨y.val, hy, y.property⟩, X.homOfLE_apply' inf_le_right y.val ⟨hy, y.property⟩⟩
   have hj : IsDominant j := by
     constructor
     change Dense (Set.range j)
@@ -79,11 +79,11 @@ theorem exists_maximal_open_section_extension
     X.homOfLE (show U ⊓ W ≤ U from inf_le_left) ≫ s =
       X.homOfLE (show U ⊓ W ≤ W from inf_le_right) ≫ c }
   let v : I → X.Opens := fun i => i.1
-  let a : (i : I) → (v i).toScheme ⟶ Y := fun i => i.2.1
-  have haf : ∀ i : I, a i ≫ f = (v i).ι := fun i => i.2.2.1
+  let a : (i : I) → (v i).toScheme ⟶ Y := fun i => i.2.val
+  have haf : ∀ i : I, a i ≫ f = (v i).ι := fun i => i.2.property.1
   have hau : ∀ i : I,
       X.homOfLE (show U ⊓ v i ≤ U from inf_le_left) ≫ s =
-        X.homOfLE (show U ⊓ v i ≤ v i from inf_le_right) ≫ a i := fun i => i.2.2.2
+        X.homOfLE (show U ⊓ v i ≤ v i from inf_le_right) ≫ a i := fun i => i.2.property.2
   let i₀ : I := ⟨U, s, hs, rfl⟩
   let V : X.Opens := ⨆ i : I, v i
   have hUV : U ≤ V := le_iSup v i₀

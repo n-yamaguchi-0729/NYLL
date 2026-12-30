@@ -147,36 +147,20 @@ theorem localizedNormalizationInertiaFieldFundamentalGroupHom_eq_comp
   intro F Omega hFCommRing hFCommSemiring hOmegaCommRing hOmegaCommSemiring hKOmega hFOmega hKFOmega
   apply MonoidHom.ext
   intro a
-  let eF : Gal(Omega/F) ≃* Aut (fib F Omega) := by
-    let : IsSepClosure F Omega :=
-      composite_isSepClosure F L Omega rfl
-    exact absoluteGaloisToFiberAutMulEquiv F Omega inferInstance
-  let eK : Gal(Omega/K) ≃* Aut (fib K Omega) := by
-    let : IsSepClosure K Omega :=
-      composite_isSepClosure K L Omega rfl
-    exact absoluteGaloisToFiberAutMulEquiv K Omega inferInstance
-  let sigma : Gal(Omega/F) := eF.symm a
-  have hfield :
-      fieldFundamentalGroupHom K F Omega inferInstance (eF sigma) =
-        eK (sigma.restrictScalars K) := by
-    let : IsSepClosure K Omega :=
-      composite_isSepClosure K L Omega rfl
-    let : IsSepClosure F Omega :=
-      composite_isSepClosure F L Omega rfl
-    simpa only [eF, eK] using
-      (fieldFundamentalGroupHom_toAutMulEquiv K F Omega sigma)
-  have hfield_a :
-      fieldFundamentalGroupHom K F Omega inferInstance a =
-        eK (sigma.restrictScalars K) := by
-    simpa only [sigma, eF, MulEquiv.apply_symm_apply] using hfield
-  let : IsScalarTower K L Omega :=
-    IsScalarTower.of_algebraMap_eq' rfl
+  let : IsSepClosure F Omega := composite_isSepClosure F L Omega rfl
+  let : IsSepClosure K Omega := composite_isSepClosure K L Omega rfl
+  let eF := absoluteGaloisToFiberAutMulEquiv F Omega inferInstance
+  let eK := absoluteGaloisToFiberAutMulEquiv K Omega inferInstance
+  obtain ⟨σ, rfl⟩ := eF.surjective a
+  have hfield : fieldFundamentalGroupHom K F Omega inferInstance (eF σ) =
+      eK (σ.restrictScalars K) := fieldFundamentalGroupHom_toAutMulEquiv K F Omega σ
+  let : IsScalarTower K L Omega := IsScalarTower.of_algebraMap_eq' rfl
   change
     localizedNormalizationInertiaFieldSeparableClosureRestrictionHom
-        (K := K) (L := L) P Q (eF.symm a) =
+        (K := K) (L := L) P Q (eF.symm (eF σ)) =
       AlgEquiv.restrictNormalHom (F := K) (K₁ := Omega) L
-        (eK.symm (fieldFundamentalGroupHom K F Omega inferInstance a))
-  rw [hfield_a, MulEquiv.symm_apply_apply]
+        (eK.symm (fieldFundamentalGroupHom K F Omega inferInstance (eF σ)))
+  rw [eF.symm_apply_apply, hfield, eK.symm_apply_apply]
   ext x
   rfl
 

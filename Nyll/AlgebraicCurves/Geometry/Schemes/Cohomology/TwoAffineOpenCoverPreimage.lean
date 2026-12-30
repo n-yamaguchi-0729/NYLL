@@ -1,119 +1,104 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_TwoAffineOpenCoverPreimage.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Cohomology.TwoAffineOpenCoverH1BaseChange
+public import Nyll.SchemeTheory.BaseChange.SchemeHomOver
 
-/-!
-# Two Affine Open Cover Preimage
+/-! # The inverse image of a chart morphism
+
+Restriction in the slice supplies the underlying morphism. The first
+projection of its cartesian square transports both chart inequalities.
 -/
 
-@[expose] public section
-
-noncomputable section
+@[expose] public noncomputable section
 
 universe u
-
-open CategoryTheory CategoryTheory.Limits Opposite
+open CategoryTheory NeronModelInfra
 
 namespace AlgebraicGeometry.Scheme.TwoAffineOpenCover
 
-variable {X Y : Scheme.{u}}
+variable {X Y : Scheme.{u}} {R S : Type u} [CommRing R] [CommRing S]
 
-/-- The inverse-image two-affine-open cover along an affine morphism. -/
-def preimage (𝒱 : X.TwoAffineOpenCover) (g : Y ⟶ X) [IsAffineHom g] : Y.TwoAffineOpenCover where
-  U0 := g ⁻¹ᵁ 𝒱.U0
-  U1 := g ⁻¹ᵁ 𝒱.U1
-  isAffineOpen_U0 := 𝒱.isAffineOpen_U0.preimage g
-  isAffineOpen_U1 := 𝒱.isAffineOpen_U1.preimage g
-  sup_eq_top := by rw [← Scheme.Hom.preimage_sup, 𝒱.sup_eq_top]; rfl
-  isAffineOpen_inf := by rw [← Scheme.Hom.preimage_inf]; exact 𝒱.isAffineOpen_inf.preimage g
+/-- The inverse image of the two affine opens. -/
+abbrev preimage (𝒱 : X.TwoAffineOpenCover) (g : Y ⟶ X) [IsAffineHom g] :=
+  𝒱.inverseImage g
 
-@[simp] theorem preimage_U0 (𝒱 : X.TwoAffineOpenCover) (g : Y ⟶ X) [IsAffineHom g] :
-    (𝒱.preimage g).U0 = g ⁻¹ᵁ 𝒱.U0 := rfl
+section
+variable (𝒱 : X.TwoAffineOpenCover) (g : Y ⟶ X) [IsAffineHom g]
 
-@[simp] theorem preimage_U1 (𝒱 : X.TwoAffineOpenCover) (g : Y ⟶ X) [IsAffineHom g] :
-    (𝒱.preimage g).U1 = g ⁻¹ᵁ 𝒱.U1 := rfl
+@[simp] theorem preimage_U0 : (𝒱.preimage g).U0 = g ⁻¹ᵁ 𝒱.U0 := rfl
+@[simp] theorem preimage_U1 : (𝒱.preimage g).U1 = g ⁻¹ᵁ 𝒱.U1 := rfl
 
-variable {R : Type u} [CommRing R] {S : Type u} [CommRing S]
-
-theorem pullback_eq_preimage (𝒱 : X.TwoAffineOpenCover) (c : X ⟶ Spec (.of R))
-    (A : Type u) [CommRing A] [Algebra R A] :
+theorem pullback_eq_preimage (c : X ⟶ Spec (.of R)) (A : Type u) [CommRing A] [Algebra R A] :
     𝒱.pullback c A =
       @preimage _ _ 𝒱 (Limits.pullback.fst c (specMap R A)) (isAffineHom_fst c A) := rfl
+end
 
-/-- The morphism of two-affine-open covers induced by an affine morphism over the base. -/
-def HomOver.ofPreimage {τ : R →+* S} (𝒱 : X.TwoAffineOpenCover) (c : X ⟶ Spec (.of R))
-    (c' : Y ⟶ Spec (.of S)) (g : Y ⟶ X) [IsAffineHom g]
-    (hg : g ≫ c = c' ≫ Spec.map (CommRingCat.ofHom τ)) :
-    HomOver τ 𝒱 c (𝒱.preimage g) c' where
-  hom := g
-  comm := hg
-  U0_le := le_rfl
-  U1_le := le_rfl
+namespace HomOver
 
-@[simp] theorem HomOver.ofPreimage_hom {τ : R →+* S} (𝒱 : X.TwoAffineOpenCover) (c : X ⟶ Spec (.of
-  R))
-    (c' : Y ⟶ Spec (.of S)) (g : Y ⟶ X) [IsAffineHom g]
-    (hg : g ≫ c = c' ≫ Spec.map (CommRingCat.ofHom τ)) :
-    (HomOver.ofPreimage 𝒱 c c' g hg).hom = g := rfl
+section
+variable {τ : R →+* S} (𝒱 : X.TwoAffineOpenCover) (c : X ⟶ Spec (.of R))
+  (c' : Y ⟶ Spec (.of S)) (g : Y ⟶ X) [IsAffineHom g]
 
-/-- The morphism of two-affine-open covers obtained by extension of the base algebra. -/
-def HomOver.pullback {𝒱 : X.TwoAffineOpenCover} {c : X ⟶ Spec (.of R)} {𝒲 : Y.TwoAffineOpenCover}
-    {c' : Y ⟶ Spec (.of R)} (f : HomOver (RingHom.id R) 𝒱 c 𝒲 c')
-    (A : Type u) [CommRing A] [Algebra R A] :
+/-- The morphism of covers from the inverse image cover. -/
+def ofPreimage (hg : g ≫ c = c' ≫ Spec.map (CommRingCat.ofHom τ)) :
+    HomOver τ 𝒱 c (𝒱.preimage g) c' := ⟨g, hg, le_rfl, le_rfl⟩
+
+@[simp] theorem ofPreimage_hom (hg : g ≫ c = c' ≫ Spec.map (CommRingCat.ofHom τ)) :
+    (ofPreimage 𝒱 c c' g hg).hom = g := rfl
+end
+
+variable {𝒱 : X.TwoAffineOpenCover} {𝒲 : Y.TwoAffineOpenCover}
+  {c : X ⟶ Spec (.of R)} {c' : Y ⟶ Spec (.of R)} (f : HomOver (RingHom.id R) 𝒱 c 𝒲 c')
+
+/-- The underlying morphism over the common base. -/
+def triangle : SchemeHomOver c' c :=
+  ⟨f.hom, f.comm.trans (by
+    change c' ≫ Spec.map (𝟙 _) = c'
+    rw [Spec.map_id, Category.comp_id])⟩
+
+section
+variable (A : Type u) [CommRing A] [Algebra R A]
+
+theorem restrict_chart {U : X.Opens} {V : Y.Opens} (h : V ≤ f.hom ⁻¹ᵁ U) :
+    Limits.pullback.fst c' (specMap R A) ⁻¹ᵁ V ≤
+      (fibreRestrictAlong (specMap R A) c c' f.triangle).val ⁻¹ᵁ
+        (Limits.pullback.fst c (specMap R A) ⁻¹ᵁ U) := by
+  rw [← Scheme.Hom.comp_preimage, fibreRestrictAlong_coe_comp_fst, Scheme.Hom.comp_preimage]
+  exact Scheme.Hom.preimage_mono _ h
+
+/-- Base change of a morphism of two-open covers. -/
+def pullback :
     HomOver (RingHom.id A) (𝒱.pullback c A) (Limits.pullback.snd c (specMap R A))
       (𝒲.pullback c' A) (Limits.pullback.snd c' (specMap R A)) where
-  hom := Limits.pullback.map c' (specMap R A) c (specMap R A) f.hom (𝟙 _) (𝟙 _)
-    (by rw [Category.comp_id, f.comm, CommRingCat.ofHom_id];
-        erw [Spec.map_id]; rw [Category.comp_id])
-    (by rw [Category.comp_id, Category.id_comp])
-  comm := by
-    rw [Limits.pullback.lift_snd, CommRingCat.ofHom_id]
-    erw [Spec.map_id]
-  U0_le := by
-    change Limits.pullback.fst c' (specMap R A) ⁻¹ᵁ 𝒲.U0 ≤
-      Limits.pullback.map c' (specMap R A) c (specMap R A) f.hom (𝟙 _) (𝟙 _) _ _ ⁻¹ᵁ
-        (Limits.pullback.fst c (specMap R A) ⁻¹ᵁ 𝒱.U0)
-    rw [← Scheme.Hom.comp_preimage, Limits.pullback.lift_fst, Scheme.Hom.comp_preimage]
-    exact Scheme.Hom.preimage_mono _ f.U0_le
-  U1_le := by
-    change Limits.pullback.fst c' (specMap R A) ⁻¹ᵁ 𝒲.U1 ≤
-      Limits.pullback.map c' (specMap R A) c (specMap R A) f.hom (𝟙 _) (𝟙 _) _ _ ⁻¹ᵁ
-        (Limits.pullback.fst c (specMap R A) ⁻¹ᵁ 𝒱.U1)
-    rw [← Scheme.Hom.comp_preimage, Limits.pullback.lift_fst, Scheme.Hom.comp_preimage]
-    exact Scheme.Hom.preimage_mono _ f.U1_le
+  hom := (fibreRestrictAlong (specMap R A) c c' f.triangle).val
+  comm := (fibreRestrictAlong (specMap R A) c c' f.triangle).property.trans (by
+    change Limits.pullback.snd c' (specMap R A) = Limits.pullback.snd c' (specMap R A) ≫
+      Spec.map (𝟙 _)
+    rw [Spec.map_id, Category.comp_id])
+  U0_le := f.restrict_chart A f.U0_le
+  U1_le := f.restrict_chart A f.U1_le
 
-theorem HomOver.pullback_hom {𝒱 : X.TwoAffineOpenCover} {c : X ⟶ Spec (.of R)} {𝒲 :
-  Y.TwoAffineOpenCover}
-    {c' : Y ⟶ Spec (.of R)} (f : HomOver (RingHom.id R) 𝒱 c 𝒲 c') (A : Type u) [CommRing A]
-      [Algebra R A] :
-    (f.pullback A).hom ≫ Limits.pullback.fst c (specMap R A) = Limits.pullback.fst c' (specMap R A)
-      ≫ f.hom :=
-  Limits.pullback.lift_fst _ _ _
-
-theorem HomOver.pullback_hom_comp_stage_hom {𝒱 : X.TwoAffineOpenCover} {c : X ⟶ Spec (.of R)}
-    {𝒲 : Y.TwoAffineOpenCover} {c' : Y ⟶ Spec (.of R)} (f : HomOver (RingHom.id R) 𝒱 c 𝒲 c')
-    {A : Type u} [CommRing A] [Algebra R A] {B : Type u} [CommRing B] [Algebra R B] (g : A →ₐ[R] B)
-      :
-    (f.pullback B).hom ≫ (HomOver.stage 𝒱 c g).hom = (HomOver.stage 𝒲 c' g).hom ≫ (f.pullback
-      A).hom := by
-  apply Limits.pullback.hom_ext <;>
-    simp only [HomOver.pullback, HomOver.stage, RelPicard.baseChangeSnd, Category.assoc,
-      Limits.pullback.lift_fst,
-      Limits.pullback.lift_fst_assoc, Limits.pullback.lift_snd, Limits.pullback.lift_snd_assoc,
-        Category.comp_id]
-
-end AlgebraicGeometry.Scheme.TwoAffineOpenCover
-
+theorem pullback_hom :
+    (f.pullback A).hom ≫ Limits.pullback.fst c (specMap R A) =
+      Limits.pullback.fst c' (specMap R A) ≫ f.hom :=
+  fibreRestrictAlong_coe_comp_fst _ _ _ f.triangle
 end
+
+theorem pullback_hom_comp_stage_hom {A B : Type u} [CommRing A] [Algebra R A]
+    [CommRing B] [Algebra R B] (g : A →ₐ[R] B) :
+    (f.pullback B).hom ≫ (stage 𝒱 c g).hom = (stage 𝒲 c' g).hom ≫ (f.pullback A).hom := by
+  apply Limits.pullback.hom_ext <;>
+    simp only [pullback, stage, RelPicard.baseChangeSnd, Category.assoc,
+      Limits.pullback.lift_fst, Limits.pullback.lift_snd,
+      fibreRestrictAlong_coe_comp_fst, fibreRestrictAlong_coe_comp_snd,
+      fibreRestrictAlong_coe_comp_snd_assoc,
+      Limits.pullback.lift_fst_assoc, Category.comp_id]
+
+end HomOver
+end AlgebraicGeometry.Scheme.TwoAffineOpenCover

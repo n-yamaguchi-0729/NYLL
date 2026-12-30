@@ -53,19 +53,6 @@ noncomputable def standardDVRAbsoluteValue
   (IsDiscreteValuationRing.maximalIdeal V).adicAbv
     standardDVRAbsoluteValueScale_one_lt
 
-/-- The fixed absolute value is the strictly monotone real presentation of
-the standard multiplicative DVR valuation. -/
-theorem standardDVRAbsoluteValue_apply
-    (V : Type uV) (K : Type uK)
-    [CommRing V] [IsDomain V] [IsDiscreteValuationRing V]
-    [Field K] [Algebra V K] [IsFractionRing V K]
-    (x : K) :
-    standardDVRAbsoluteValue V K x =
-      WithZeroMulInt.toNNReal
-        (ne_zero_of_lt standardDVRAbsoluteValueScale_one_lt)
-        ((IsDiscreteValuationRing.maximalIdeal V).valuation K x) :=
-  rfl
-
 /-- The standard DVR absolute value is nontrivial. -/
 theorem standardDVRAbsoluteValue_isNontrivial
     (V : Type uV) (K : Type uK)
@@ -210,7 +197,7 @@ theorem standardDVRAbsoluteCompletionBaseMap_norm
             v.Completion) = _
     rw [Valued.valuedCompletion_apply]
     rfl]
-  rw [standardDVRAbsoluteValue_apply]
+  rfl
 
 theorem standardDVRAbsoluteCompletionBaseMap_isometry
     (V : Type uV) (K : Type uK)
@@ -313,53 +300,31 @@ theorem standardDVRAbsoluteCompletionRingHom_surjective
     trivial
   exact closure_minimal hrange hrangeClosed hy
 
-/-- Canonical ring equivalence between the absolute-value completion and the
-valued-field completion of the standard DVR valuation. -/
-noncomputable def standardDVRAbsoluteCompletionRingEquiv
-    (V : Type uV) (K : Type uK)
-    [CommRing V] [IsDomain V] [IsDiscreteValuationRing V]
-    [Field K] [Algebra V K] [IsFractionRing V K] :
-    (standardDVRAbsoluteValue V K).Completion ≃+*
-      standardDVFCompletionField V K :=
-  RingEquiv.ofBijective
-    (standardDVRAbsoluteCompletionRingHom V K)
-    ⟨by
-      let : (Valued.v : Valuation (standardDVFCompletionField V K)
-          (WithZero (Multiplicative ℤ))).RankOne :=
-        standardDVRAbsoluteCompletionRankOne V K
-      exact (standardDVRAbsoluteCompletionRingHom_isometry V K).injective,
-      standardDVRAbsoluteCompletionRingHom_surjective V K⟩
-
-/-- The comparison is the identity on the dense copy of `K`. -/
-@[simp]
-theorem standardDVRAbsoluteCompletionRingEquiv_algebraMap
-    (V : Type uV) (K : Type uK)
-    [CommRing V] [IsDomain V] [IsDiscreteValuationRing V]
-    [Field K] [Algebra V K] [IsFractionRing V K]
-    (x : K) :
-    standardDVRAbsoluteCompletionRingEquiv V K
-        (algebraMap K (standardDVRAbsoluteValue V K).Completion x) =
-      standardDVFCompletionMap V K x := by
-  change standardDVRAbsoluteCompletionRingHom V K
-    (algebraMap K (standardDVRAbsoluteValue V K).Completion x) = _
-  rw [AbsoluteValue.Completion.algebraMap_def, WithAbs.algebraMap_right_apply,
-    Algebra.algebraMap_self_apply, standardDVRAbsoluteCompletionRingHom_coe]
-  rfl
-
 /-- The absolute-value completion and the standard valued-field completion
 are canonically equivalent as `K`-algebras. -/
 noncomputable def standardDVRAbsoluteCompletionAlgEquiv
     (V : Type uV) (K : Type uK)
     [CommRing V] [IsDomain V] [IsDiscreteValuationRing V]
     [Field K] [Algebra V K] [IsFractionRing V K] :
-    let : Algebra K (standardDVFCompletionField V K) :=
-      standardDVFCompletionAlgebra V K
+    let alg := standardDVFCompletionAlgebra V K
+    let : SMul K (standardDVFCompletionField V K) := alg.toSMul
     (standardDVRAbsoluteValue V K).Completion ≃ₐ[K]
       standardDVFCompletionField V K := by
-  intro sharedDefinitionOwner1
-  exact
-    { __ := standardDVRAbsoluteCompletionRingEquiv V K
-      commutes' := standardDVRAbsoluteCompletionRingEquiv_algebraMap V K }
+  intro algebraK smulK
+  let e := RingEquiv.ofBijective (standardDVRAbsoluteCompletionRingHom V K)
+    ⟨by
+      let : (Valued.v : Valuation (standardDVFCompletionField V K)
+          (WithZero (Multiplicative ℤ))).RankOne :=
+        standardDVRAbsoluteCompletionRankOne V K
+      exact (standardDVRAbsoluteCompletionRingHom_isometry V K).injective,
+      standardDVRAbsoluteCompletionRingHom_surjective V K⟩
+  refine AlgEquiv.ofCommutes (R := K) e fun x ↦ ?_
+  change standardDVRAbsoluteCompletionRingHom V K
+    (algebraMap K (standardDVRAbsoluteValue V K).Completion x) =
+      standardDVFCompletionMap V K x
+  rw [AbsoluteValue.Completion.algebraMap_def, WithAbs.algebraMap_right_apply,
+    Algebra.algebraMap_self_apply, standardDVRAbsoluteCompletionRingHom_coe]
+  rfl
 
 end EtaleFundamentalGroups
 

@@ -39,7 +39,7 @@ theorem isPushout_appTop_of_flat_of_isPullback
     [QuasiCompact g] [QuasiSeparated g] [Flat f] (H : IsPullback a b g f) :
     IsPushout g.appTop f.appTop a.appTop b.appTop := by
   let e : Γ(pullback g f, ⊤) ≅ Γ(V', ⊤) := Scheme.Γ.mapIso H.isoPullback.op
-  refine (isPushout_appTop_of_flat g f).of_iso (Iso.refl _) (Iso.refl _)
+  refine (isPushout_pullback_appTop_of_flat g f).of_iso (Iso.refl _) (Iso.refl _)
     (Iso.refl _) e ?_ ?_ ?_ ?_
   · exact (Category.comp_id _).trans (Category.id_comp _).symm
   · exact (Category.comp_id _).trans (Category.id_comp _).symm

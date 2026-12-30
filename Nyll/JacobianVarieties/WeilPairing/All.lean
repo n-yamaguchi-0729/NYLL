@@ -1,15 +1,13 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
+-/
 
-This library builds on Anthropic's Fermat's Last Theorem in Lean 4;
-no direct Anthropic source-file match is established for this module.
-Upstream NOTICE (Copyright 2026 Anthropic, PBC): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+/-
+NYLL credit covers local additions and compilation.
 -/
 
 public import Nyll.JacobianVarieties.WeilPairing.CharZeroNondegeneracy
@@ -17,19 +15,11 @@ public import Nyll.JacobianVarieties.WeilPairing.Datum
 public import Nyll.JacobianVarieties.WeilPairing.Divisorial
 public import Nyll.JacobianVarieties.WeilPairing.DivisorialPairingPairCorrespondenceEqPairCorrespondence
 public import Nyll.JacobianVarieties.WeilPairing.DivisorialPairingPairEqPair
-public import Nyll.JacobianVarieties.WeilPairing.DivisorialPairingPairPullbackEqPairPushforwardAlongHom
-public import Nyll.JacobianVarieties.WeilPairing.DivisorialPairingInseparableProjection
-public import Nyll.JacobianVarieties.WeilPairing.DivisorialPairingPairSemilinearSmul
-public import Nyll.JacobianVarieties.WeilPairing.DivisorialPairingPerfect
-public import Nyll.JacobianVarieties.WeilPairing.DivisorialPairingToHomInjectiveDivisible
+public import Nyll.JacobianVarieties.WeilPairing.PicardTransfer
 public import Nyll.JacobianVarieties.WeilPairing.DivisorialPairingToHomInjectiveDivisibleCoprime
-public import Nyll.JacobianVarieties.WeilPairing.HasPrincipalDivisorsFiniteDimensional
-public import Nyll.JacobianVarieties.WeilPairing.WeilDatumAddLeftPairing
+public import Nyll.JacobianVarieties.WeilPairing.ProperFrobeniusReciprocal
 public import Nyll.JacobianVarieties.WeilPairing.WeilDatumPairingEqPrincipalSub
-public import Nyll.JacobianVarieties.WeilPairing.WeilPairingInseparableProjection
-public import Nyll.JacobianVarieties.WeilPairing.WeilDatumPairingEqPairingPullbackPushforwardAlongSeparableAlong
-public import Nyll.JacobianVarieties.WeilPairing.WeilDatumPairingNeZero
-public import Nyll.JacobianVarieties.WeilPairing.WeilDatumSymmPairing
+public import Nyll.JacobianVarieties.WeilPairing.Transfer
 public import Nyll.JacobianVarieties.WeilPairing.DivisionDifference
 public import Nyll.JacobianVarieties.WeilPairing.ConstantExtension
 

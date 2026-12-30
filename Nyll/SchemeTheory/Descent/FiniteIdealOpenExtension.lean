@@ -38,7 +38,7 @@ private theorem comap_inf_of_isOpenImmersion (I₁ I₂ : X.IdealSheafData)
   ext U : 2
   simp only [ideal_inf, Pi.inf_apply, ideal_comap_of_isOpenImmersion, Ideal.comap_inf]
 
-private theorem comap_map_of_isOpenImmersion (K : Y.IdealSheafData)
+theorem comap_map_of_isOpenImmersion (K : Y.IdealSheafData)
     (j : Y ⟶ X) [IsOpenImmersion j] [QuasiCompact j] :
     (K.map j).comap j = K := by
   have hrange : Set.range (K.subschemeι ≫ j) ⊆ Set.range j := by
@@ -52,7 +52,7 @@ private theorem comap_map_of_isOpenImmersion (K : Y.IdealSheafData)
   ext U : 2
   rw [ideal_comap_of_isOpenImmersion]
   change ((K.subschemeι ≫ j).ker.ideal
-    ⟨j ''ᵁ U, U.2.image_of_isOpenImmersion j⟩).comap (j.appIso U).inv.hom = K.ideal U
+    ⟨j ''ᵁ U, U.property.image_of_isOpenImmersion j⟩).comap (j.appIso U).inv.hom = K.ideal U
   simpa only [K.ker_subschemeι] using
     (ker_ideal_of_isPullback_of_isOpenImmersion
       (K.subschemeι ≫ j) K.subschemeι (𝟙 K.subscheme) j sq U).symm
@@ -71,7 +71,7 @@ theorem exists_finiteSubideal_comap_eq
     (I : X.IdealSheafData) (j : Y ⟶ X) [IsOpenImmersion j] [QuasiCompact j]
     (K : Y.IdealSheafData) [LocallyOfFinitePresentation K.subschemeι]
     (hK : K ≤ I.comap j) :
-    ∃ J : FiniteSubideal I, J.1.comap j = K := by
+    ∃ J : FiniteSubideal I, J.val.comap j = K := by
   let H : X.IdealSheafData := I ⊓ K.map j
   have hHK : H.comap j = K := by
     rw [comap_inf_of_isOpenImmersion, comap_map_of_isOpenImmersion, inf_eq_right.mpr hK]
@@ -84,12 +84,12 @@ theorem exists_finiteSubideal_comap_eq
     infer_instance
   obtain ⟨J, hJ⟩ := exists_isIso_baseChangeProjection H j
   have : IsIso ((finiteSubschemeBaseChangeCone H j).π.app J) := hJ
-  refine ⟨⟨J.unop.1, J.unop.2.1.trans inf_le_left, J.unop.2.2⟩, ?_⟩
-  change J.unop.1.comap j = K
-  rw [← hHK, ← ker_pullback_subscheme_snd J.unop.1 j, ← ker_pullback_subscheme_snd H j]
+  refine ⟨⟨J.unop.val, J.unop.property.1.trans inf_le_left, J.unop.property.2⟩, ?_⟩
+  change J.unop.val.comap j = K
+  rw [← hHK, ← ker_pullback_subscheme_snd J.unop.val j, ← ker_pullback_subscheme_snd H j]
   exact (Scheme.Hom.ker_comp_of_isIso
     ((finiteSubschemeBaseChangeCone H j).π.app J)
-    (pullback.snd J.unop.1.subschemeι j)).symm.trans
+    (pullback.snd J.unop.val.subschemeι j)).symm.trans
       (congrArg Scheme.Hom.ker (finiteSubschemeBaseChangeCone_projection_snd H j J))
 
 end AlgebraicGeometry.Scheme.IdealSheafData

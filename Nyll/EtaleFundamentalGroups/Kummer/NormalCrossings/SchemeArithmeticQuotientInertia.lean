@@ -6,10 +6,10 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
 public import Mathlib.RingTheory.Spectrum.Prime.Defs
 public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.SchemeArithmeticChart
 public import Nyll.EtaleFundamentalGroups.Kummer.Normalization.FiniteEtaleGaloisCoverIdealCoprimality
-public import Nyll.EtaleFundamentalGroups.LocalGeometry.RegularLocal.DimensionTwoIntegrallyClosed
 public import Nyll.EtaleFundamentalGroups.Kummer.Normalization.FiniteEtaleGaloisCoverInertia
 public import Nyll.EtaleFundamentalGroups.Kummer.Normalization.FiniteEtaleGaloisCoverNormalizationAction
 
@@ -123,9 +123,9 @@ theorem
             Ideal.span {boundaryProduct t r})
           (hNC : IsSplitStrictNormalCrossingsAt
             (boundaryProduct t r) t r)
-          (_hi : i.1 < r)
+          (_hi : i.val < r)
           (_hqi : qV = Ideal.span {t i})
-          (_hlocalizedCharZero : ∀ j : Fin 2, j.1 < r →
+          (_hlocalizedCharZero : ∀ j : Fin 2, j.val < r →
             CharZero (V ⧸ Ideal.span {t j}))
           (_hpV : CharP (V ⧸ maximalIdeal V) p),
             letI : IsDomain V := hVdomain
@@ -151,8 +151,7 @@ theorem
       _ = ((2 : ℕ∞) : WithBot ℕ∞) :=
         congrArg (fun n : ℕ∞ ↦ (n : WithBot ℕ∞)) hPheight
   have hVnormal : IsIntegrallyClosed V :=
-    SpecialLocalPurity.isIntegrallyClosed_of_isRegularLocalRing_dimension_two
-      hdimV
+    _root_.isIntegrallyClosed_of_isRegularLocalRing V
   refine ⟨r, t, i, hVdomain, hVregular,
     hVnormal, hboundary, hNC, hi, hqi, hlocalizedCharZero, hpV, ?_⟩
   delta PointedGaloisQuotientInertiaCoprime

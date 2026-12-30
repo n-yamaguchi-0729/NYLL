@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Mathlib.RingTheory.Spectrum.Prime.Defs
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.DominantPreimmersionPullbackAbelian
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.DominantPreimmersionPullback
 public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.SchemeArithmeticComplementCover
 public import Nyll.EtaleFundamentalGroups.Kummer.Normalization.FiniteEtaleGaloisCoverInertia
 
@@ -54,10 +54,10 @@ theorem pullbackSupportComplementCoverToBoundaryAway_aut_isMulCommutative
     let hf :=
       EtaleFundamentalGroups.Kummer.splitStrictNormalCrossings_boundaryEquation_ne_zero
         hNC
-    letI : IsDomain (Localization.Away (boundaryProduct t r)) :=
+    let : IsDomain (Localization.Away (boundaryProduct t r)) :=
       IsLocalization.Away.isDomain
         (Localization.Away (boundaryProduct t r)) hf
-    letI : Nonempty I.supportComplement :=
+    let : Nonempty I.supportComplement :=
       supportComplement_nonempty_of_localizationAway
         I x P.asIdeal (boundaryProduct t r) hf hboundary
     ∀ hW : IsGalois W,
@@ -68,26 +68,9 @@ theorem pullbackSupportComplementCoverToBoundaryAway_aut_isMulCommutative
           I x P t hboundary hNC W hW
       letI : IsGalois Y := hY
       IsMulCommutative (Aut Y) := by
-  intro hPPrime r t hboundary hNC W _
-  dsimp only
-  let hf :=
-    EtaleFundamentalGroups.Kummer.splitStrictNormalCrossings_boundaryEquation_ne_zero
-      hNC
-  let : IsDomain (Localization.Away (boundaryProduct t r)) :=
-    IsLocalization.Away.isDomain
-      (Localization.Away (boundaryProduct t r)) hf
-  let : Nonempty I.supportComplement :=
-    supportComplement_nonempty_of_localizationAway
-      I x P.asIdeal (boundaryProduct t r) hf hboundary
-  intro hW
+  intro hPPrime r t hboundary hNC W _ hf dom nonempty hW Y hY
   let j := localizationAwayToSupportComplement
     I x P.asIdeal (boundaryProduct t r) hboundary
-  let Y := pullbackSupportComplementCoverToBoundaryAway
-    I x P t hboundary W
-  have hY : IsGalois Y :=
-    pullbackSupportComplementCoverToBoundaryAway_isGalois
-      I x P t hboundary hNC W hW
-  let : IsGalois Y := hY
   let : IsIntegral I.supportComplement :=
     isIntegral_of_isOpenImmersion I.supportComplement.ι
   let : IsNormalIntegral I.supportComplement := inferInstance

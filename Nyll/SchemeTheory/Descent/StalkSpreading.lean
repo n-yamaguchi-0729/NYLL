@@ -51,7 +51,7 @@ theorem Scheme.exists_open_extension_fromSpecStalk_of_isAffine
     isLimitOfPreserves Scheme.Spec (colimit.isColimit F).op
   let t : D ⟶ (Functor.const (OpenNhds x)ᵒᵖᵒᵖ).obj X :=
     { app := fun i =>
-        Spec.map (X.presheaf.map (homOfLE (show i.unop.unop.1 ≤ ⊤ from le_top)).op) ≫
+        Spec.map (X.presheaf.map (homOfLE (show i.unop.unop.val ≤ ⊤ from le_top)).op) ≫
           X.isoSpec.inv
       naturality := by
         intro i j h
@@ -63,7 +63,7 @@ theorem Scheme.exists_open_extension_fromSpecStalk_of_isAffine
   have hcompat : c.π ≫ t = (Functor.const (OpenNhds x)ᵒᵖᵒᵖ).map (a ≫ f) := by
     apply NatTrans.ext
     funext i
-    change Spec.map (X.presheaf.germ i.unop.unop.1 x i.unop.unop.2) ≫
+    change Spec.map (X.presheaf.germ i.unop.unop.val x i.unop.unop.property) ≫
         (Spec.map (X.presheaf.map (homOfLE le_top).op) ≫ X.isoSpec.inv) = a ≫ f
     rw [← Category.assoc, ← Spec.map_comp, TopCat.Presheaf.germ_res,
       ← Scheme.fromSpecStalk_toSpecΓ, Category.assoc,
@@ -77,8 +77,8 @@ theorem Scheme.exists_open_extension_fromSpecStalk_of_isAffine
     fun i => inferInstanceAs (QuasiSeparatedSpace (Spec (F.obj i.unop)))
   obtain ⟨i, b, hb, hbf⟩ :=
     Scheme.exists_π_app_comp_eq_of_locallyOfFinitePresentation D t f c hc a hcompat
-  let U : X.Opens := i.unop.unop.1
-  have hxU : x ∈ U := i.unop.unop.2
+  let U : X.Opens := i.unop.unop.val
+  have hxU : x ∈ U := i.unop.unop.property
   let b' : Spec Γ(X, U) ⟶ Y := b
   have hb' : Spec.map (X.presheaf.germ U x hxU) ≫ b' = a := hb
   have hbf' : b' ≫ f =

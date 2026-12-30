@@ -233,7 +233,7 @@ theorem
   apply finiteEtaleGaloisCover_subgroup_eq_bot_of_forall_isConj_inv
     Y hY (Q.toAddSubgroup.inertia Gal(L/K))
   · intro gamma hgamma
-    simpa using
+    exact
       schemePointNormalizationInertia_isConj_inv_of_geometricallyIntegral_residue_of_ratEquiv
         k ek x _hregular _hx Q hgeo ⟨gamma, hgamma⟩
   · exact hCoprime
@@ -354,7 +354,7 @@ theorem
     Y hY (Q.toAddSubgroup.inertia
       Gal(Y.left.functionField/X.functionField))
   · intro gamma hgamma
-    simpa using
+    exact
       heightOneNormalizationInertia_isConj_inv_of_geometricallyIntegral_residue_of_ratEquiv
         k ek (A := A) (K := X.functionField)
           (L := Y.left.functionField) P _hP Q hgeo ⟨gamma, hgamma⟩

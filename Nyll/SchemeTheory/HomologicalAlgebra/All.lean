@@ -6,7 +6,6 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.HomologicalAlgebra.HomologySequenceExactFunctor
 public import Nyll.SchemeTheory.HomologicalAlgebra.HomologySequenceThreeByThree
 public import Nyll.SchemeTheory.HomologicalAlgebra.HomFromSingleSectionsMap
 public import Nyll.SchemeTheory.HomologicalAlgebra.RightDerivedFunctorPlusMapResolution
@@ -15,31 +14,31 @@ public import Nyll.SchemeTheory.HomologicalAlgebra.ExtInjectiveResolution
 public import Nyll.SchemeTheory.HomologicalAlgebra.ExactDerivedFunctorPlus
 public import Nyll.SchemeTheory.HomologicalAlgebra.RightDerivedFunctorPlusResolutionNaturality
 public import Nyll.SchemeTheory.HomologicalAlgebra.HomologicalComplexLinear
+public import Nyll.SchemeTheory.HomologicalAlgebra.LinearCochainEquiv
 public import Nyll.SchemeTheory.HomologicalAlgebra.InjectiveResolutionExtended
 public import Nyll.SchemeTheory.HomologicalAlgebra.HomComplexPostcomp
 public import Nyll.SchemeTheory.HomologicalAlgebra.HomFromSingle
 public import Nyll.SchemeTheory.HomologicalAlgebra.CocycleCorrection
-public import Nyll.SchemeTheory.HomologicalAlgebra.DoubleComplexConvergenceFiniteE2Q0
 public import Nyll.SchemeTheory.HomologicalAlgebra.DoubleComplexBoundedSpectralSequence
 public import Nyll.SchemeTheory.HomologicalAlgebra.DoubleComplexHTotEquivMkEqMkSingle
 public import Nyll.SchemeTheory.HomologicalAlgebra.DoubleComplexHTotEquiv
 public import Nyll.SchemeTheory.HomologicalAlgebra.DoubleComplexHTotTransposeEquivMkEqMkSwap
 public import Nyll.SchemeTheory.HomologicalAlgebra.FiniteDimensionalExactSequences
 public import Nyll.SchemeTheory.HomologicalAlgebra.InjectiveResolutionMap
+public import Nyll.SchemeTheory.HomologicalAlgebra.CochainModuleComparison
 public import Nyll.SchemeTheory.HomologicalAlgebra.ModuleProjectiveComplexQuasiIso
 public import Nyll.SchemeTheory.HomologicalAlgebra.ModuleTwoTermComplexKerMapBaseChangeBijective
 public import Nyll.SchemeTheory.HomologicalAlgebra.ModuleFinrankAddAlternatingSumFinrankEq
 public import Nyll.SchemeTheory.HomologicalAlgebra.ModuleQuasiIsoBaseChange
-public import Nyll.SchemeTheory.HomologicalAlgebra.RightDerivedOneCokernel
-public import Nyll.SchemeTheory.HomologicalAlgebra.TorExactSequence
 public import Nyll.SchemeTheory.HomologicalAlgebra.RightDerivedFunctorPlusResolution
-public import Nyll.SchemeTheory.HomologicalAlgebra.ExtAdjunctionAcyclic
 public import Nyll.SchemeTheory.HomologicalAlgebra.MapExtendUpNat
 public import Nyll.SchemeTheory.HomologicalAlgebra.HomComplexMap
 public import Nyll.SchemeTheory.HomologicalAlgebra.DerivedHomComplexMap
 public import Nyll.SchemeTheory.HomologicalAlgebra.HomFromSingleMap
 public import Nyll.SchemeTheory.HomologicalAlgebra.InjectiveResolutionMapExtended
 public import Nyll.SchemeTheory.HomologicalAlgebra.ExtInjectiveResolutionMap
+public import StacksFrontier.Homology.Tor.Presentation
+public import StacksFrontier.RingTheory.Flat.TorCriterion.Tor1Vanishing
 
 /-!
 General scheme-theoretic foundations and their direct child modules.

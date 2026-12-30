@@ -85,7 +85,7 @@ theorem Presentation.exists_strictStandard_exact_data_at_smoothPrime
   let _ : DecidableEq κ := hκdec
   let J : Ideal P.Ring := Ideal.span (Set.range fun i => P.relation (a i))
   let p' : Ideal P.Ring := p.comap (algebraMap P.Ring B)
-  have : p'.IsPrime := Ideal.comap_isPrime (algebraMap P.Ring B) p
+  have : p'.IsPrime := Ideal.comap_isPrime p (algebraMap P.Ring B)
   have hIp : P.ker ≤ p' := by
     intro x hx
     change algebraMap P.Ring B x ∈ p

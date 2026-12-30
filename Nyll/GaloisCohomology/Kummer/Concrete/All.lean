@@ -52,6 +52,7 @@ public import Nyll.GaloisCohomology.Kummer.Concrete.PrimeCyclicEigenunit
 public import Nyll.GaloisCohomology.Kummer.Concrete.PrimePowerRootObstruction
 public import Nyll.GaloisCohomology.Kummer.Concrete.RadicalExtension
 public import Nyll.GaloisCohomology.Kummer.Concrete.RadicalQuotient
+public import Nyll.GaloisCohomology.Kummer.Concrete.RationalCyclotomicWeight
 public import Nyll.GaloisCohomology.Kummer.Concrete.RestrictedFinite
 public import Nyll.GaloisCohomology.Kummer.Concrete.RootCharacters
 public import Nyll.GaloisCohomology.Kummer.Concrete.SUnitPreparation.All
@@ -88,7 +89,6 @@ public import Nyll.GaloisCohomology.Kummer.Concrete.FieldMapNaturality
 public import Nyll.GaloisCohomology.Kummer.Concrete.PowerClassCharacterApproximation
 public import Nyll.GaloisCohomology.Kummer.Concrete.PrimeToCyclotomicTower
 public import Nyll.GaloisCohomology.Kummer.Concrete.PrimaryRootsDivisibility
-public import Nyll.GaloisCohomology.Kummer.Concrete.ContinuousHilbert90
 public import Nyll.GaloisCohomology.Kummer.Concrete.ContinuousRootCocycleLifting
 
 public import Nyll.GaloisCohomology.Kummer.Concrete.AbsoluteRestrictionConjugation

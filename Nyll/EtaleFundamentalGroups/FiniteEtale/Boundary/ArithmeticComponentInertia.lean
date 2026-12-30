@@ -52,8 +52,8 @@ theorem
     (ek : S.residueField (genericPoint S) ≃+* ℚ)
     (Y : FiniteEtale X)
     (hY : CategoryTheory.PreGaloisCategory.IsGalois Y)
-    (Z : Set (D.1.comap Y.hom).subscheme)
-    (hZ : Z ∈ irreducibleComponents (D.1.comap Y.hom).subscheme) :
+    (Z : Set (D.val.comap Y.hom).subscheme)
+    (hZ : Z ∈ irreducibleComponents (D.val.comap Y.hom).subscheme) :
     let : CategoryTheory.PreGaloisCategory.IsGalois Y := hY
     let : IsIntegral Y.left :=
       EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale Y
@@ -75,7 +75,7 @@ theorem
         EtaleFundamentalGroups.finiteDimensional_functionField_of_finiteEtale_isConnected W
       let : _root_.IsGalois K L :=
         EtaleFundamentalGroups.isGalois_functionField_of_isGalois_finiteEtale W hW
-      let I : Y.left.IdealSheafData := D.1.comap Y.hom
+      let I : Y.left.IdealSheafData := D.val.comap Y.hom
       let x := I.componentGenericPoint Z hZ
       let A := Y.left.presheaf.stalk x
       let : Algebra A L :=
@@ -124,8 +124,7 @@ theorem
 
 section IntegerBase
 
-local instance : IsDomain (ULift.{u} ℤ) :=
-  (ULift.ringEquiv : ULift.{u} ℤ ≃+* ℤ).toMulEquiv.isDomain ℤ
+attribute [local instance] uliftIntegerBaseIsDomain
 
 /-- Integer-base specialization of the selected normalization-inertia
 theorem.  The structure morphism and the identification of the generic
@@ -137,8 +136,8 @@ theorem
     (hD : D.SatisfiesResidueCharacteristicTwoBoundaryConditionOverIntegers)
     (Y : FiniteEtale X)
     (hY : CategoryTheory.PreGaloisCategory.IsGalois Y)
-    (Z : Set (D.1.comap Y.hom).subscheme)
-    (hZ : Z ∈ irreducibleComponents (D.1.comap Y.hom).subscheme) :
+    (Z : Set (D.val.comap Y.hom).subscheme)
+    (hZ : Z ∈ irreducibleComponents (D.val.comap Y.hom).subscheme) :
     letI : CategoryTheory.PreGaloisCategory.IsGalois Y := hY
     letI : IsIntegral Y.left :=
       EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale Y
@@ -160,7 +159,7 @@ theorem
         EtaleFundamentalGroups.finiteDimensional_functionField_of_finiteEtale_isConnected W
       letI : _root_.IsGalois K L :=
         EtaleFundamentalGroups.isGalois_functionField_of_isGalois_finiteEtale W hW
-      let I : Y.left.IdealSheafData := D.1.comap Y.hom
+      let I : Y.left.IdealSheafData := D.val.comap Y.hom
       let x := I.componentGenericPoint Z hZ
       let A := Y.left.presheaf.stalk x
       letI : Algebra A L :=

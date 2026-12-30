@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -159,10 +159,10 @@ theorem inertiaSubfield_top_residue_ker :
   let τ : I := (IntermediateField.subgroupEquivAlgEquiv I).symm σ
   have hx :=
     (galoisGroupResidueAlgEquivHomOfIsIntegralClosure_mem_ker_iff_sub_mem_maximalIdeal
-      K L τ.1).1 τ.2 x
+      K L τ.val).1 τ.property x
   have hvalue :
       galoisGroupIntegerRingEquivOfIsIntegralClosure (inertiaSubfield K L) L σ x =
-        galoisGroupIntegerRingEquivOfIsIntegralClosure K L τ.1 x := by
+        galoisGroupIntegerRingEquivOfIsIntegralClosure K L τ.val x := by
     apply Subtype.ext
     rfl
   rw [hvalue]

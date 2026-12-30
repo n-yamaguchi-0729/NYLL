@@ -6,7 +6,12 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.RingTheory.Henselian.HenselianIntegralDomainLocal
+import StacksFrontier.RingTheory.DiscreteValuationRing.HenselianIntegralClosure
+
+public import Nyll.SchemeTheory.RingTheory.Henselian.HenselianIdempotents
+public import Mathlib.RingTheory.Spectrum.Prime.Noetherian
+public import Mathlib.RingTheory.LocalRing.RingHom.Basic
+public import Mathlib.RingTheory.LocalRing.Basic
 public import Nyll.SchemeTheory.RingTheory.Henselian.IsIntegral
 public import Mathlib.AlgebraicGeometry.GammaSpecAdjunction
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
@@ -71,7 +76,8 @@ theorem henselianLocalRing_globalSections_of_universallyClosed
   have : Algebra.IsIntegral R Γ(X, ⊤) :=
     (algebraMap_isIntegral_iff).mp (sectionRingMap_isIntegral f)
   have : IsLocalRing Γ(X, ⊤) :=
-    SchemeTheory.isLocalRing_of_integral_domain_henselian R Γ(X, ⊤)
+    Stacks.DiscreteValuationRing.Ramification.isLocalRing_of_isIntegral_of_henselianLocalRing R Γ(X,
+      ⊤)
   exact HenselianLocalRing.of_isIntegral_of_isLocalRing (R := R)
 
 /-- For an integral universally closed scheme over a henselian local ring,

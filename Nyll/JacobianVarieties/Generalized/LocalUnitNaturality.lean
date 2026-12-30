@@ -28,12 +28,12 @@ variable {D E : Modulus K F}
 
 /-- Shrinking the modulus maps the corresponding forgetful kernels. -/
 def kernelTransition (h : E ≤ D) : D.toPic0.ker →+ E.toPic0.ker where
-  toFun x := ⟨transition h x.1, by
-    change E.toPic0 (transition h x.1) = 0
+  toFun x := ⟨transition h x.val, by
+    change E.toPic0 (transition h x.val) = 0
     rw [toPic0_transition]
-    exact x.2⟩
+    exact x.property⟩
   map_zero' := by apply Subtype.ext; exact map_zero _
-  map_add' x y := by apply Subtype.ext; exact map_add _ x.1 y.1
+  map_add' x y := by apply Subtype.ext; exact map_add _ x.val y.val
 
 /-- The quotient-kernel equivalence has the actual finite-jet boundary as its formula. -/
 @[simp]

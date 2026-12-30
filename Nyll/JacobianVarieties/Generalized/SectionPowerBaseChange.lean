@@ -6,10 +6,12 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import StacksFrontier.AlgebraicGeometry.Picard.HilbertFunctorFpqcGluing
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.HomInvertibleKerCompEqId
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealPullbackInvModuleIso
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealPow
-public import Nyll.SchemeTheory.Sheaves.IdealSheafComap
+public import StacksFrontier.AlgebraicGeometry.Scheme.IdealSheafComapMul
+public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 
 /-! # The actual point-power twist under arbitrary base change -/
@@ -40,42 +42,23 @@ theorem sectionBaseChange_isPullback :
   refine IsPullback.of_right (h₁₂ := pullback.snd c t) (v₁₃ := t) (h₂₂ := c)
     ?_ (pullback.lift_fst _ _ _) (IsPullback.of_hasPullback c t).flip
   rw [sectionBaseChange_snd, hε]
-  exact IsPullback.of_horiz_isIso ⟨by rw [Category.id_comp, Category.comp_id]⟩
-
-/-- Pullback retains the full graph ideal of the section. -/
-theorem sectionBaseChange_ker [IsSeparated c] :
-    ε.ker.comap (pullback.fst c t) = (sectionBaseChange c ε hε t).ker := by
-  have : IsClosedImmersion (ε ≫ c) := hε ▸ inferInstance
-  have : IsClosedImmersion ε := IsClosedImmersion.of_comp ε c
-  have h := sectionBaseChange_isPullback c ε hε t
-  rw [← Scheme.IdealSheafData.ker_fst_of_isClosedImmersion,
-    ← h.isoPullback_hom_fst, Scheme.Hom.ker_comp_of_isIso]
-
-/-- Pullback of an ideal sheaf preserves its natural-number powers. -/
-theorem comap_ideal_pow (I : X.IdealSheafData) {Y : Scheme.{u}} (f : Y ⟶ X) (n : ℕ) :
-    (I ^ n).comap f = (I.comap f) ^ n := by
-  induction n with
-  | zero => rw [pow_zero, pow_zero, Scheme.IdealSheafData.one_eq_top,
-      Scheme.IdealSheafData.comap_top, Scheme.IdealSheafData.one_eq_top]
-  | succ n ih => rw [pow_succ, pow_succ, Scheme.IdealSheafData.comap_mul, ih]
+  exact IsPullback.id_horiz t
 
 /-- The inverse ideal of every power is transported by the actual fibre pullback. -/
 def sectionPowerBaseChangeIso [IsSeparated c] [SmoothOfRelativeDimension 1 c] (n : ℕ) :
     (Scheme.Modules.pullback (pullback.fst c t)).obj (ε.ker ^ n).invModule ≅
       ((sectionBaseChange c ε hε t).ker ^ n).invModule := by
-  have : MorphismProperty.IsStableUnderBaseChange
-      (fun {Y Z : Scheme.{u}} (g : Y ⟶ Z) => SmoothOfRelativeDimension 1 g) :=
-    smoothOfRelativeDimension_isStableUnderBaseChange 1
   have : SmoothOfRelativeDimension 1 (pullback.snd c t) :=
-    MorphismProperty.IsStableUnderBaseChange.of_isPullback
-      (P := fun {Y Z : Scheme.{u}} (g : Y ⟶ Z) => SmoothOfRelativeDimension 1 g)
-      (IsPullback.of_hasPullback c t) inferInstance
+    SmoothOfRelativeDimension.pullback_snd 1 c t
   have hp := (Scheme.Hom.isInvertible_ker_of_comp_eq_id ε hε).pow n
   have hp' := (Scheme.Hom.isInvertible_ker_of_comp_eq_id
     (sectionBaseChange c ε hε t) (sectionBaseChange_snd c ε hε t)).pow n
   have he : (ε.ker ^ n).comap (pullback.fst c t) =
       (sectionBaseChange c ε hε t).ker ^ n := by
-    rw [comap_ideal_pow, sectionBaseChange_ker]
+    have : IsClosedImmersion (ε ≫ c) := hε ▸ inferInstance
+    have : IsClosedImmersion ε := IsClosedImmersion.of_comp ε c
+    rw [Stacks.IdealSheaf.comap_pow,
+      Stacks.Hilbert.ker_of_isPullback (sectionBaseChange_isPullback c ε hε t)]
   have hi : ((ε.ker ^ n).comap (pullback.fst c t)).IsInvertible := by
     rw [he]
     exact hp'

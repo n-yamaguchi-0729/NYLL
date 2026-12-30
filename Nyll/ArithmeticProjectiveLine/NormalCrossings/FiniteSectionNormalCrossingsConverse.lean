@@ -256,7 +256,7 @@ theorem rationalSectionFamily_card_le_two_of_isStrictNormalCrossingsAt
   have hprincipal (a : Projectivization ℚ (ℚ × ℚ)) :
       ∃ f : R, (rationalSection a).ker.stalkIdeal x = Ideal.span {f} := by
     obtain ⟨U, hx, f, _hf, hgen⟩ := rationalSection_ker_isEffectiveCartier a x
-    refine ⟨(ProjectiveLine ℤ).presheaf.germ U.1 x hx f, ?_⟩
+    refine ⟨(ProjectiveLine ℤ).presheaf.germ U.val x hx f, ?_⟩
     rw [Scheme.IdealSheafData.stalkIdeal_eq_map_ideal _ x U hx,
       hgen, Ideal.map_span, Set.image_singleton]
   choose f hf using hprincipal

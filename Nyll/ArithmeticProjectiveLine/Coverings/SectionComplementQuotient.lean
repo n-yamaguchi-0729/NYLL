@@ -17,7 +17,7 @@ public import Nyll.ArithmeticProjectiveLine.Sections.TwoSectionComplement
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.DoubleCoverQuotient
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.OpenImmersionSurjective
 public import Nyll.SchemeTheory.Normalization.Normal
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.Algebra.Group.Int.Units
 public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.LinearAlgebra.Projectivization.Basic
@@ -75,7 +75,7 @@ theorem exists_surjective_cyclicTwo_twoSectionCoordinateRing
   obtain ⟨_, hconnected, hfinite, hetale, _, hfree, hdegree⟩ := hcover
   have : IsDomain R := Localization.Away.isDomain (boundaryPolynomial_ne_zero u v hv0)
   have : ConnectedSpace (Spec (.of R)) := inferInstance
-  have : IsFiniteEtale π := { toIsFinite := hfinite, toEtale := hetale }
+  have : IsFiniteEtale π := IsFiniteEtale.of_stacks ⟨hfinite, hetale⟩
   have : Module.Free R B := hfree
   have : Module.Finite R B := RingHom.finite_algebraMap.mp
     ((IsFinite.SpecMap_iff (CommRingCat.ofHom (algebraMap R B))).mp hfinite)

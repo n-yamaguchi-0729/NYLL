@@ -93,8 +93,9 @@ theorem exists_smithDiagonal_monoidAlgebra
       ← AddMonoidAlgebra.mapDomainAlgHom_comp,
       ← AddMonoidAlgebra.mapDomainAlgHom_comp]
     congr 1
-    ext h
-    simp [d]
+    apply AddMonoidHom.ext
+    intro h
+    exact congrArg (fun x => eL (H.subtype x)) (eH.symm_apply_apply h).symm
   exact ⟨ι, inferInstance, a, ha, eH, eL, d, eQ, hd, hsquare⟩
 
 end EtaleFundamentalGroups.Kummer

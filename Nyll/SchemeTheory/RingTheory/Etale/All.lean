@@ -1,13 +1,11 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.SchemeTheory.RingTheory.Etale.AdjoinRootEtaleFiniteXPowSubC
-public import Nyll.SchemeTheory.RingTheory.Etale.AlgebraEtaleReducedReduced
 public import Nyll.SchemeTheory.RingTheory.Etale.EtaleFieldPointBound
 public import Nyll.SchemeTheory.RingTheory.Etale.EtaleFieldPointGlobalBound
 public import Nyll.SchemeTheory.RingTheory.Etale.EtaleLocalResidueSeparation

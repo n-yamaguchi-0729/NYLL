@@ -69,12 +69,12 @@ theorem supportedDivisorSum_pullback_difference_blocks
       (D₀.pullbackAlong a ha).I * (D₁.pullbackAlong a ha).I := by
     change D.I.comap (mapOnProdOver c a ha) =
       D₀.I.comap (mapOnProdOver c a ha) * D₁.I.comap (mapOnProdOver c a ha)
-    rw [hI, Scheme.IdealSheafData.comap_mul]
+    rw [hI, Stacks.IdealSheaf.comap_mul]
   have hIb : (D.pullbackAlong b hb).I =
       (D₀.pullbackAlong b hb).I * (D₁.pullbackAlong b hb).I := by
     change D.I.comap (mapOnProdOver c b hb) =
       D₀.I.comap (mapOnProdOver c b hb) * D₁.I.comap (mapOnProdOver c b hb)
-    rw [hI, Scheme.IdealSheafData.comap_mul]
+    rw [hI, Stacks.IdealSheaf.comap_mul]
   have h₀a : (D₀.pullbackAlong a ha).SupportedIn U := by
     intro x hx
     apply hDa

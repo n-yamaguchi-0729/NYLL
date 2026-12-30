@@ -84,8 +84,12 @@ theorem exists_markedAbelianCover_smoothProper_lift
   let P' := (FiniteEtale.pullback O.ι).obj P
   let V := Q ⨯ P'
   let A := FiniteEtale.pullback b
-  let : PreservesFiniteLimits A :=
-    AffineAnd.preservesFiniteLimits_pullback (@IsFiniteEtale : MorphismProperty Scheme) b
+  let : PreservesFiniteLimits A := by
+    have : PreservesFiniteLimits (finiteEtaleBaseChange b) :=
+      Stacks.FundamentalGroup.preservesFiniteLimits_finiteEtaleBaseChange b
+    have : PreservesFiniteLimits (finiteEtaleBaseChange b ⋙ (FiniteEtale.equivStacks U₀).inverse) :=
+      comp_preservesFiniteLimits _ _
+    exact comp_preservesFiniteLimits (FiniteEtale.equivStacks (O : Scheme)).functor _
   let eV : A.obj V ≅ W := PreservesLimitPair.iso A Q P' ≪≫
     prod.mapIso eLQ.symm eP ≪≫ eW.symm
   let : IsGalois (A.obj V) := FiniteEtale.isGalois_of_iso eV.symm

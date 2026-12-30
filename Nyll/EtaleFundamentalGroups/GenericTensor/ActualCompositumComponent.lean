@@ -61,8 +61,7 @@ theorem actualCompositumGenericComponentMap_tmul_right_coe
         (1 ⊗ₜ[A] c) :
           (E ⊔ K' : IntermediateField F Omega)) : Omega) =
       ((eGeneric (1 ⊗ₜ[A] c) : E) : Omega) := by
-  simp [actualCompositumGenericComponentMap,
-    iteratedGenericFiberEquiv, supFlipProductMapRightAlgHom]
+  exact one_mul ((eGeneric (1 ⊗ₜ[A] c) : E) : Omega)
 
 /-- The actual-compositum generic map is onto. -/
 theorem actualCompositumGenericComponentMap_surjective
@@ -106,7 +105,7 @@ theorem actualCompositumGenericComponentIdeal_isMaximal
     (eGeneric : (F ⊗[A] T) ≃ₐ[F] E) :
     (actualCompositumGenericComponentIdeal E K' eGeneric).IsMaximal :=
   RingHom.ker_isMaximal_of_surjective
-    (actualCompositumGenericComponentMap E K' eGeneric)
+    (actualCompositumGenericComponentMap E K' eGeneric).toRingHom
     (actualCompositumGenericComponentMap_surjective E K' eGeneric)
 
 /-- The selected quotient field is canonically the actual compositum; the
@@ -123,7 +122,7 @@ noncomputable def actualCompositumGenericComponentAlgEquiv
     ((K' ⊗[A] T) ⧸
         actualCompositumGenericComponentIdeal E K' eGeneric) ≃ₐ[K']
       (E ⊔ K' : IntermediateField F Omega) :=
-  Ideal.quotientKerAlgEquivOfSurjective
+  Ideal.quotientKerAlgEquivOfSurjective (f := actualCompositumGenericComponentMap E K' eGeneric)
     (actualCompositumGenericComponentMap_surjective E K' eGeneric)
 
 /-- The quotient comparison is induced by the literal compositum map. -/

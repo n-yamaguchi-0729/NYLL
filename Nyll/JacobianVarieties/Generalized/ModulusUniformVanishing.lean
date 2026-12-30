@@ -27,8 +27,6 @@ universe u
 
 open CategoryTheory MonoidalCategory
 open AlgebraicGeometry.Scheme.Modules AlgebraicGeometry.RelPicard
-open AlgebraicCurves.Cohomology.Sheaves.Proofs
-open Scheme_IdealSheafData_IsInvertible_eulerChar_sectionsOf_tensor_invModule_eq.Ws31ChiA
 
 namespace AlgebraicGeometry.GeneralizedJacobian
 
@@ -52,7 +50,7 @@ theorem eulerChar_modulusIdeal (I : X.IdealSheafData) (hI : I.IsInvertible)
 
 variable [SmoothOfRelativeDimension 1 c]
   (ε : Spec (CommRingCat.of k) ⟶ X) (hε : ε ≫ c = 𝟙 _)
-  (L : X.Modules) (hL : IsInvertible L) (h0 : IsAlgEquivZero c L)
+  (L : X.Modules) (hL : Scheme.Modules.IsInvertible L) (h0 : IsAlgEquivZero c L)
 
 include hε hL h0 in
 /-- A point-power twist of any Picard-zero family has the prescribed degree. -/
@@ -65,7 +63,7 @@ theorem eulerChar_zero_pointTwist (n : ℕ) :
   obtain ⟨hf, hd, _⟩ := Scheme.Hom.isFinite_and_finrank_subschemeIota_ker_pow_of_comp_eq_id
     ε hε n
   have hχ := hp.eulerChar_sectionsOf_tensor_invModule_eq c hf hd
-    (𝟙_ X.Modules) (isInvertible_unit _) 𝒱
+    (𝟙_ X.Modules) (IsInvertible.unit _) 𝒱
   obtain ⟨⟨e0⟩, ⟨e1⟩⟩ :=
     Scheme.TwoAffineOpenCover.sectionsOf_linearEquiv_of_moduleIso c 𝒱 (λ_ (ε.ker ^ n).invModule)
   rw [e0.finrank_eq, e1.finrank_eq] at hχ
@@ -82,7 +80,7 @@ theorem subsingleton_H1_zero_pointTwist_modulus [IsAlgClosed k] [IsIntegral X]
     (hn : 2 * Module.finrank k (𝒱.sectionsOf c (𝟙_ X.Modules)).H1 + d ≤ n + 1) :
     Subsingleton (𝒱.sectionsOf c ((L ⊗ (ε.ker ^ n).invModule) ⊗ I.module)).H1 := by
   have hp := (Scheme.Hom.isInvertible_ker_of_comp_eq_id ε hε).pow n
-  have hLI : IsInvertible (L ⊗ I.module) := hL.tensor hI.isInvertible_module
+  have hLI : Scheme.Modules.IsInvertible (L ⊗ I.module) := hL.tensor hI.isInvertible_module
   obtain ⟨hf, hd, _⟩ := Scheme.Hom.isFinite_and_finrank_subschemeIota_ker_pow_of_comp_eq_id
     ε hε n
   have hχp := hp.eulerChar_sectionsOf_tensor_invModule_eq c hf hd (L ⊗ I.module) hLI 𝒱

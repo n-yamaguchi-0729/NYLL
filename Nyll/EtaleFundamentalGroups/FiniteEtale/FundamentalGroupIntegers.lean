@@ -8,7 +8,7 @@ module
 
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Integers
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Connected
-public import Nyll.EtaleFundamentalGroups.Pi1.FiniteEtale.GaloisCategory
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.GaloisCategory
 public import Mathlib.CategoryTheory.Galois.Decomposition
 
 /-!

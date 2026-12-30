@@ -6,16 +6,9 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Mathlib.Algebra.Homology.Linear
-public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
-public import Mathlib.Algebra.Homology.ShortComplex.Linear
+public import StacksFrontier.Algebra.Homology.HomologyFunctorLinear
 
-/-!
-# Linearity of homology of complexes
-
-The short complex associated to a degree is linear componentwise, so its
-existing linear homology functor supplies linearity of complex homology.
--/
+/-! # Linearity of the short complex associated to a degree -/
 
 @[expose] public section
 
@@ -31,9 +24,5 @@ variable (R : Type*) [Semiring R] (C : Type*) [Category* C] [Preadditive C]
 instance shortComplexFunctor_linear (j : ι) :
     Functor.Linear R (shortComplexFunctor C c j) where
   map_smul _ _ := rfl
-
-instance homologyFunctor_linear [CategoryWithHomology C] (j : ι) :
-    Functor.Linear R (homologyFunctor C c j) :=
-  Functor.linear_of_iso R (homologyFunctorIso C c j).symm
 
 end HomologicalComplex

@@ -132,7 +132,8 @@ theorem geometricRegularMapHasModulus_product_iff :
     · intro x y h₁ h₂
       change Over.mk (𝟙 (Spec (CommRingCat.of L))) ⟶ B.obj (G.X ⊗ H.X) at x y
       let e := Functor.Monoidal.μIso B G.X H.X
-      apply (cancel_mono e.inv).mp
+      apply (Iso.cancel_iso_hom_right x y e.symm).mp
+      change x ≫ e.inv = y ≫ e.inv
       apply CartesianMonoidalCategory.hom_ext
       · have he : e.inv ≫ fst (B.obj G.X) (B.obj H.X) = B.map (fst G.X H.X) := by
           rw [← Functor.Monoidal.μ_fst B G.X H.X]
@@ -157,7 +158,7 @@ theorem geometricRegularMapHasModulus_product_iff :
 modulus of its original domain. The torus may be nonsplit and the ground
 field imperfect; no stronger modulus is requested from the caller. -/
 theorem geometricRegularMapHasModulus_torus_abelian_product
-    [IsTorus G] [IsAbelianScheme H] :
+    [IsTorus G] [GroupSchemes.IsAbelianScheme H] :
     geometricRegularMapHasModulus c D (GroupSchemes.product G H) q :=
   (geometricRegularMapHasModulus_product_iff c D G H q).mpr
     ⟨geometricRegularMapHasModulus_of_isTorus c G D _,

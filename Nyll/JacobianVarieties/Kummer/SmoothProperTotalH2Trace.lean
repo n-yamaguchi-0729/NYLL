@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -80,7 +80,7 @@ theorem nativeFrobeniusRationalH2_trace_eq_geometricComponentCard (m : ℕ) :
     LinearMap.trace ℚ_[ℓ] (rationalEllAdicCohomology ℓ Y 2)
         ((finiteFieldFrobeniusRationalEllAdicCohomology k K X ℓ 2) ^ m) =
       (Nat.card {Z : irreducibleComponents Y //
-        ((End.of (Scheme.constantBaseChangeFrobenius k K X)) ^ m).asHom '' Z.1 = Z.1} :
+        ((End.of (Scheme.constantBaseChangeFrobenius k K X)) ^ m).asHom '' Z.val = Z.val} :
           ℚ_[ℓ]) * (Fintype.card k : ℚ_[ℓ]) ^ m := by
   have : IsNoetherian Y := smoothProperScheme_isNoetherian g
   rw [nativeFrobeniusRationalH2_trace_eq_fixedComponentCard k K X ℓ hℓ m]
@@ -100,7 +100,7 @@ theorem nativeFrobeniusRationalCohomology_alternatingTrace_outerTerms (m : ℕ) 
       LinearMap.trace ℚ_[ℓ] (rationalEllAdicCohomology ℓ Y 2)
         ((finiteFieldFrobeniusRationalEllAdicCohomology k K X ℓ 2) ^ m) =
       (Nat.card {Z : irreducibleComponents Y //
-        ((End.of (Scheme.constantBaseChangeFrobenius k K X)) ^ m).asHom '' Z.1 = Z.1} :
+        ((End.of (Scheme.constantBaseChangeFrobenius k K X)) ^ m).asHom '' Z.val = Z.val} :
           ℚ_[ℓ]) * (1 + (Fintype.card k : ℚ_[ℓ]) ^ m) -
         LinearMap.trace ℚ_[ℓ] (rationalEllAdicCohomology ℓ Y 1)
           ((finiteFieldFrobeniusRationalEllAdicCohomology k K X ℓ 1) ^ m) := by

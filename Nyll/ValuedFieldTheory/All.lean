@@ -9,6 +9,9 @@ module
 public import Nyll.ValuedFieldTheory.LocalField.All
 public import Nyll.ValuedFieldTheory.Ramification.All
 public import Nyll.ValuedFieldTheory.Valuation.All
+public import Nyll.ValuedFieldTheory.Ramification.LocalField.PositiveUpper
+public import Nyll.ValuedFieldTheory.Valuation.Henselian.RelativeAdic
+public import Nyll.ValuedFieldTheory.Valuation.Henselian.TraceNormProduct
 
 /-!
 # Valued field theory

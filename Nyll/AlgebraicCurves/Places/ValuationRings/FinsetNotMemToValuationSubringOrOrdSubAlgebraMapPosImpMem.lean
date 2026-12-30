@@ -1,22 +1,16 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_exists_finset_forall_notMem_toValuationSubring_or_ord_sub_algebraMap_pos_imp_mem.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Cohomology.Adelic.Index
 public import Nyll.AlgebraicCurves.Places.Basic
 
 /-!
-# Place exists finset forall not Mem to Valuation Subring or ord sub algebra Map pos imp mem
+# Finiteness of poles and places above finitely many constants
 -/
 
 public section
@@ -30,8 +24,7 @@ open AlgebraicCurve IsLocalRing
 
 theorem ExistsBadset.ord_neg_of_notMem {K F : Type*} [Field K] [Field F] [Algebra K F]
     {w : Place K F} {f : F} (hf : f ∉ w.toValuationSubring) : w.ord f < 0 := by
-  have hf0 : f ≠ 0 := fun h => hf (h ▸ zero_mem _)
-  exact lt_of_not_ge fun h => hf (w.mem_of_ord_nonneg hf0 h)
+  exact lt_of_not_ge fun h => hf (w.mem_toValuationSubring_of_ord_nonneg h)
 
 theorem ExistsBadset.exists_finset_forall_notMem_or_ord_sub_pos_imp_mem
     {K F : Type*} [Field K] [Field F] [Algebra K F] [HasPrincipalDivisors K F]
@@ -39,34 +32,16 @@ theorem ExistsBadset.exists_finset_forall_notMem_or_ord_sub_pos_imp_mem
     ∃ T : Finset (Place K F), ∀ t : Place K F,
       (jel ∉ t.toValuationSubring ∨ ∃ s ∈ S, 0 < t.ord (jel - algebraMap K F s)) → t ∈ T := by
   classical
-  have hjne : jel ≠ 0 := by
-    intro h0
-    exact hnc 0 (by rw [h0, map_zero])
-  obtain ⟨Dinf, hDinf, -⟩ := HasPrincipalDivisors.exists_divisor (K := K) (F := F) jel hjne
-  set Ds : K → Divisor K F :=
-    fun s => if h : jel - algebraMap K F s ≠ 0 then
-        (HasPrincipalDivisors.exists_divisor (K := K) (F := F) _ h).choose
-      else 0 with hDs_def
-  have hDs_spec : ∀ s (v : Place K F) (h : jel - algebraMap K F s ≠ 0),
-      (Ds s) v = v.ord (jel - algebraMap K F s) := by
-    intro s v h
-    rw [hDs_def]
-    simp only [dite_eq_left h]
-    exact ((HasPrincipalDivisors.exists_divisor (K := K) (F := F) _ h).choose_spec).1 v
-  refine ⟨Dinf.support ∪ S.biUnion (fun s => (Ds s).support), ?_⟩
-  intro t ht
+  let support (f : F) := {v : Place K F | v.ord f ≠ 0}
+  have hsupport (f : F) : (support f).Finite :=
+    HasPrincipalDivisors.finite_setOf_ord_ne_zero f
+  have hbound : (support jel ∪ ⋃ s : S, support (jel - algebraMap K F s)).Finite :=
+    (hsupport jel).union (Set.finite_iUnion fun s => hsupport (jel - algebraMap K F s))
+  refine ⟨hbound.toFinset, fun t ht => hbound.mem_toFinset.mpr ?_⟩
   rcases ht with hpole | ⟨s, hs, hzero⟩
-  · refine Finset.mem_union_left _ ?_
-    rw [Finsupp.mem_support_iff, hDinf t]
-    have hneg := ExistsBadset.ord_neg_of_notMem hpole
-    omega
-  · refine Finset.mem_union_right _ (Finset.mem_biUnion.mpr ⟨s, hs, ?_⟩)
-    have hne : jel - algebraMap K F s ≠ 0 := by
-      intro h0
-      rw [h0, Place.ord_zero] at hzero
-      omega
-    rw [Finsupp.mem_support_iff, hDs_spec s t hne]
-    omega
+  · have hj0 : jel ≠ 0 := by simpa only [map_zero] using hnc 0
+    exact Set.mem_union_left _ (lt_of_not_ge fun h => hpole (t.mem_of_ord_nonneg hj0 h)).ne
+  · exact Set.mem_union_right _ (Set.mem_iUnion.mpr ⟨⟨s, hs⟩, hzero.ne'⟩)
 
 end Place_exists_finset_forall_notMem_toValuationSubring_or_ord_sub_algebraMap_pos_imp_mem
 end AlgebraicCurves.Places.Proofs

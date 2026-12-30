@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_OModulePresheaf_Leray_exists_dTot_eq_single_biAug_unitPullback_sub_single_id.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -18,9 +12,8 @@ public import Nyll.AlgebraicCurves.Cohomology.Sheaves.Complexes.OrderedAffineCov
 public import Nyll.SchemeTheory.Cohomology.Sheaves.DoubleComplex
 public import Nyll.SchemeTheory.Cohomology.Sheaves.OModulePresheafLerayDoubleComplex
 public import Nyll.AlgebraicCurves.Cohomology.Cech.OrderedAffineCoverCechOrdered
-public import Nyll.AlgebraicCurves.Cohomology.Sheaves.Complexes.OdOext
-public import Nyll.AlgebraicCurves.Cohomology.Sheaves.Complexes.OresOext
-public import Nyll.AlgebraicCurves.Cohomology.Sheaves.Complexes.OresOunitPullbackOext
+
+import StacksFrontier.Topology.Sheaves.Cohomology.CechTotalComplex.LinearCupProduct
 
 /-!
 # A cochain homotopy between the identity and the refinement augmentation
@@ -28,462 +21,252 @@ public import Nyll.AlgebraicCurves.Cohomology.Sheaves.Complexes.OresOunitPullbac
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Cohomology.Sheaves.Proofs
-namespace OModulePresheaf_Leray_exists_dTot_eq_single_biAug_unitPullback_sub_single_id
-
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry
-
-universe u
-
-namespace KDCat
-
-open _root_.AlgebraicGeometry.Scheme.OrderedAffineCover
-
-
-variable {X : Scheme.{u}} (𝔓 𝒲 : X.OrderedAffineCover) (lam : 𝒲.ι → 𝔓.ι)
-
-/-- Concatenate a horizontal index and the image of a vertical index under refinement. -/
-def cat {a b : ℕ} (σ : 𝔓.Idx a) (τ : 𝒲.Idx b) (m : ℕ) (hm : a + b + 2 = m) : Fin m → 𝔓.ι :=
-  fun k => if h : (k : ℕ) < a + 1 then σ.1 ⟨k, h⟩ else lam (τ.1 ⟨k - (a + 1), by omega⟩)
-
-theorem cat_apply_lt {a b : ℕ} (σ : 𝔓.Idx a) (τ : 𝒲.Idx b) (m : ℕ) (hm : a + b + 2 = m) (k : Fin m)
-    (h : (k : ℕ) < a + 1) : cat 𝔓 𝒲 lam σ τ m hm k = σ.1 ⟨k, h⟩ := by
-  simp only [cat, dite_eq_left h]
-
-theorem cat_apply_ge {a b : ℕ} (σ : 𝔓.Idx a) (τ : 𝒲.Idx b) (m : ℕ) (hm : a + b + 2 = m) (k : Fin m)
-    (h : ¬ (k : ℕ) < a + 1) : cat 𝔓 𝒲 lam σ τ m hm k = lam (τ.1 ⟨k - (a + 1), by omega⟩) := by
-  simp only [cat, dite_eq_right h]
-omit 𝔓 𝒲 lam in
-theorem val_succAbove {m : ℕ} (p : Fin (m + 1)) (i : Fin m) :
-    (p.succAbove i).1 = if i.1 < p.1 then i.1 else i.1 + 1 := by
-  by_cases hi : Fin.castSucc i < p
-  · rw [Fin.succAbove_of_castSucc_lt _ _ hi, ite_eq_left (by simpa [Fin.lt_def] using hi)]; rfl
-  · rw [Fin.succAbove_of_le_castSucc _ _ (not_lt.1 hi), ite_eq_right
-      (by simpa [Fin.lt_def] using hi)]; rfl
-
-theorem oface_cat_left {a b n : ℕ} (σ : 𝔓.Idx (a + 1)) (τ : 𝒲.Idx b) (hm : a + 1 + b + 2 = n + 3)
-    (j : Fin (a + 2)) (hj : (j : ℕ) < n + 3) :
-    𝔓.oface (cat 𝔓 𝒲 lam σ τ (n + 3) hm) ⟨j, hj⟩ = cat 𝔓 𝒲 lam (𝔓.face σ j) τ (n + 2)
-      (by omega) := by
-  funext k
-  rw [oface_apply]
-  have hv : (((⟨j, hj⟩ : Fin (n + 3)).succAbove k) : ℕ) = if (k : ℕ) < j then (k : ℕ) else (k : ℕ)
-    + 1 :=
-    val_succAbove _ _
-  by_cases hk : (k : ℕ) < a + 1
-  · rw [cat_apply_lt _ _ _ _ _ _ _ _ hk, face_val, Function.comp_apply]
-    have h1 : ((⟨j, hj⟩ : Fin (n + 3)).succAbove k : ℕ) < a + 1 + 1 :=
-      by rw [hv]; split_ifs <;> omega
-    rw [cat_apply_lt _ _ _ _ _ _ _ _ h1]
-    refine congrArg σ.1 (Fin.ext ?_)
-    have hv2 := val_succAbove j ⟨(k : ℕ), hk⟩
-    simp only at hv2 ⊢
-    split_ifs at hv hv2 <;> omega
-  · have h1 : ¬ ((⟨j, hj⟩ : Fin (n + 3)).succAbove k : ℕ) < a + 1 + 1 :=
-      by rw [hv]; split_ifs <;> omega
-    rw [cat_apply_ge _ _ _ _ _ _ _ _ hk, cat_apply_ge _ _ _ _ _ _ _ _ h1]
-    refine congrArg lam (congrArg τ.1 (Fin.ext ?_))
-    simp only
-    split_ifs at hv <;> omega
-
-theorem oface_cat_right {a b n : ℕ} (σ : 𝔓.Idx a) (τ : 𝒲.Idx (b + 1)) (hm : a + (b + 1) + 2 = n + 3)
-    (j : Fin (b + 2)) (hj : a + 1 + (j : ℕ) < n + 3) :
-    𝔓.oface (cat 𝔓 𝒲 lam σ τ (n + 3) hm) ⟨a + 1 + j, hj⟩ = cat 𝔓 𝒲 lam σ (𝒲.face τ j) (n + 2)
-      (by omega) := by
-  funext k
-  rw [oface_apply]
-  have hv : (((⟨a + 1 + j, hj⟩ : Fin (n + 3)).succAbove k) : ℕ) = if (k : ℕ) < a + 1 + j then (k :
-    ℕ) else (k : ℕ) + 1 :=
-    val_succAbove _ _
-  by_cases hk : (k : ℕ) < a + 1
-  · have h1 : ((⟨a + 1 + j, hj⟩ : Fin (n + 3)).succAbove k : ℕ) < a + 1 :=
-      by rw [hv]; split_ifs <;> omega
-    rw [cat_apply_lt _ _ _ _ _ _ _ _ hk, cat_apply_lt _ _ _ _ _ _ _ _ h1]
-    refine congrArg σ.1 (Fin.ext ?_)
-    simp only
-    split_ifs at hv <;> omega
-  · have h1 : ¬ ((⟨a + 1 + j, hj⟩ : Fin (n + 3)).succAbove k : ℕ) < a + 1 :=
-      by rw [hv]; split_ifs <;> omega
-    rw [cat_apply_ge _ _ _ _ _ _ _ _ hk, cat_apply_ge _ _ _ _ _ _ _ _ h1, face_val,
-      Function.comp_apply]
-    refine congrArg lam (congrArg τ.1 (Fin.ext ?_))
-    have hv2 := val_succAbove j ⟨(k : ℕ) - (a + 1), by omega⟩
-    simp only at hv2 ⊢
-    split_ifs at hv hv2 <;> omega
-
-theorem oface_cat_zero {b : ℕ} (σ : 𝔓.Idx 0) (τ : 𝒲.Idx b) (hm : 0 + b + 2 = b + 2) :
-    𝔓.oface (cat 𝔓 𝒲 lam σ τ (b + 2) hm) 0 = lam ∘ τ.1 := by
-  funext k
-  rw [oface_apply, Fin.succAbove_zero,
-    cat_apply_ge _ _ _ _ _ _ _ _ (by simp only [Fin.val_succ]; omega), Function.comp_apply]
-  refine congrArg lam (congrArg τ.1 (Fin.ext ?_))
-  change (k.val + 1) - (0 + 1) = k.val
-  omega
-
-theorem oface_cat_last {a : ℕ} (σ : 𝔓.Idx a) (τ : 𝒲.Idx 0) (hm : a + 0 + 2 = a + 2) :
-    𝔓.oface (cat 𝔓 𝒲 lam σ τ (a + 2) hm) (Fin.last (a + 1)) = σ.1 := by
-  funext k
-  rw [oface_apply, Fin.succAbove_last, cat_apply_lt _ _ _ _ _ _ _ _
-    (by simp only [Fin.val_castSucc]; omega)]
-  rfl
-
-theorem cat_castSucc {a : ℕ} (σ : 𝔓.Idx a) (τ : 𝒲.Idx 0) (hm : a + 0 + 2 = a + 2) (k : Fin (a + 1))
-  :
-    cat 𝔓 𝒲 lam σ τ (a + 2) hm (Fin.castSucc k) = σ.1 k := by
-  rw [cat_apply_lt _ _ _ _ _ _ _ _ (by simp only [Fin.val_castSucc]; omega)]
-  rfl
-
-end KDCat
-
-end OModulePresheaf_Leray_exists_dTot_eq_single_biAug_unitPullback_sub_single_id
-end AlgebraicCurves.Cohomology.Sheaves.Proofs
-
 namespace AlgebraicGeometry.OModulePresheaf.Leray
 
+open CategoryTheory Scheme.OrderedAffineCover
+open Stacks.Cech.LinearCupProduct (val_succAbove)
+
 universe u
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry
-open AlgebraicGeometry.OModulePresheaf AlgebraicGeometry.Scheme.OrderedAffineCover
-open _root_.AlgebraicCurves.Cohomology.Sheaves.Proofs in
-open OModulePresheaf_Leray_exists_dTot_eq_single_biAug_unitPullback_sub_single_id.KDCat in
+
+/-- Splitting the boundary of a joined simplex into its two blocks.
+The offset in the second block supplies the sign of the total complex. -/
+private theorem splitBoundary {G : Type*} [AddCommGroup G] {p q m : ℕ} (h : p + q = m)
+    (v : Fin (m + 2) → G) (closed : ∑ j, ((-1 : ℤ) ^ j.val) • v j = 0) :
+    ∑ j : Fin (p + 1), ((-1 : ℤ) ^ j.val) • v ⟨j, by omega⟩ =
+      ((-1 : ℤ) ^ p) • ∑ j : Fin (q + 1), ((-1 : ℤ) ^ j.val) • v ⟨p + 1 + j, by omega⟩ := by
+  let e : Fin (p + 1) ⊕ Fin (q + 1) ≃ Fin (m + 2) := finSumFinEquiv.trans (finCongr (by omega))
+  rw [← e.sum_comp, Fintype.sum_sum_type] at closed
+  apply sub_eq_zero.mp
+  rw [sub_eq_add_neg, Finset.smul_sum, ← Finset.sum_neg_distrib, ← closed]
+  refine congrArg₂ (· + ·) (Finset.sum_congr rfl fun j _ => ?_)
+    (Finset.sum_congr rfl fun j _ => ?_)
+  · have eq : e (.inl j) = ⟨j, by omega⟩ := Fin.ext rfl
+    rw [eq]
+  · have eq : e (.inr j) = ⟨p + 1 + j, by omega⟩ := Fin.ext rfl
+    rw [eq]
+    simp only [pow_add, pow_one, mul_neg_one, neg_mul, neg_smul, smul_smul]
+
+section
+
+variable {X : Scheme.{u}} (P W : X.OrderedAffineCover) (f : W.ι → P.ι)
+
+/-- Ordered vertices of the first simplex followed by the refined vertices.
+The tuple need not be increasing. -/
+private def splice {p q m : ℕ} (s : P.Idx p) (t : W.Idx q) (h : p + q = m) :
+    P.OIdx (m + 1) :=
+  fun i => if hi : i.val ≤ p then s.val ⟨i, by omega⟩ else f (t.val ⟨i.val - p - 1, by omega⟩)
+
+private theorem spliceLeft {p q n : ℕ} (s : P.Idx (p + 1)) (t : W.Idx q)
+    (h : p + 1 + q = n + 1) (j : Fin (p + 2)) :
+    P.oface (splice P W f s t h) ⟨j, by omega⟩ =
+      splice P W f (P.face s j) t (m := n) (by omega) := by
+  funext i
+  rw [oface_apply]
+  have skippedIndex := val_succAbove (⟨j, by omega⟩ : Fin (n + 3)) i
+  simp only at skippedIndex
+  dsimp only [splice, Scheme.OrderedOpenFamily.face, Function.comp_apply]
+  split_ifs with a b c
+  · apply congrArg s.val
+    apply Fin.ext
+    conv_rhs => rw [val_succAbove]
+    simp only at skippedIndex ⊢
+    split_ifs at * <;> omega
+  · split_ifs at skippedIndex <;> omega
+  · split_ifs at skippedIndex <;> omega
+  · refine congrArg f (congrArg t.val (Fin.ext ?_))
+    simp only at skippedIndex ⊢
+    split_ifs at skippedIndex <;> omega
+
+private theorem spliceRight {p q n : ℕ} (s : P.Idx p) (t : W.Idx (q + 1))
+    (h : p + (q + 1) = n + 1) (j : Fin (q + 2)) :
+    P.oface (splice P W f s t h) ⟨p + 1 + j, by omega⟩ =
+      splice P W f s (W.face t j) (m := n) (by omega) := by
+  funext i
+  rw [oface_apply]
+  have skippedIndex := val_succAbove (⟨p + 1 + j, by omega⟩ : Fin (n + 3)) i
+  simp only at skippedIndex
+  dsimp only [splice, Scheme.OrderedOpenFamily.face, Function.comp_apply]
+  split_ifs with a b c
+  · apply congrArg s.val
+    apply Fin.ext
+    simp only at skippedIndex ⊢
+    split_ifs at skippedIndex <;> omega
+  · split_ifs at skippedIndex <;> omega
+  · split_ifs at skippedIndex <;> omega
+  · refine congrArg f (congrArg t.val (Fin.ext ?_))
+    conv_rhs => rw [val_succAbove]
+    simp only at skippedIndex ⊢
+    split_ifs at * <;> omega
+
+end
+
 theorem exists_dTot_eq_single_biAug_unitPullback_sub_single_id
     {R : Type u} [CommRing R] {X : Scheme.{u}} (π : X ⟶ Spec (CommRingCat.of R))
-    (𝔓 𝒲 : X.OrderedAffineCover) (lam : 𝒲.ι → 𝔓.ι) (hlam : ∀ w, 𝒲.U w ≤ (𝟙 X) ⁻¹ᵁ 𝔓.U (lam w)) :
-    (∀ z : ↥(LinearMap.ker ((OModulePresheaf.unit (𝟙 X ≫ π)).d 𝔓 0)),
-        OModulePresheaf.Leray.biAug (𝟙 X) π 𝔓 𝒲 0 (OModulePresheaf.unitPullback (πX := 𝟙 X ≫ π) (𝟙
-          X) 𝒲 𝔓 lam hlam 0 z.1) =
-          (fun στ : OModulePresheaf.Leray.BiIdx 𝔓 𝒲 0 0 => (X.presheaf.map (homOfLE ((inf_le_right :
-            OModulePresheaf.Leray.biOpen (𝟙 X) 𝔓 𝒲 0 0 στ.1 στ.2 ≤ (𝟙 X) ⁻¹ᵁ 𝔓.inter στ.1).trans
-              (Scheme.Hom.id_preimage (𝔓.inter στ.1)).le)).op).hom (z.1 στ.1) :
-            OModulePresheaf.Leray.biC (𝟙 X) π 𝔓 𝒲 0 0)) ∧
-    ∀ (n : ℕ) (z : ↥(LinearMap.ker ((OModulePresheaf.unit (𝟙 X ≫ π)).d 𝔓 (n + 1)))),
-      ∃ h : DoubleComplex.Tot (OModulePresheaf.Leray.LerayDblCpx (𝟙 X) π 𝔓 𝒲) n,
-        DoubleComplex.dTot (OModulePresheaf.Leray.LerayDblCpx (𝟙 X) π 𝔓 𝒲) n h =
+    (P W : X.OrderedAffineCover) (lam : W.ι → P.ι) (hlam : ∀ w, W.U w ≤ (𝟙 X) ⁻¹ᵁ P.U (lam w)) :
+    (∀ z : ↥(LinearMap.ker ((OModulePresheaf.unit (𝟙 X ≫ π)).d P 0)),
+        OModulePresheaf.Leray.biAug (𝟙 X) π P W 0 (OModulePresheaf.unitPullback (πX := 𝟙 X ≫ π) (𝟙
+          X) W P lam hlam 0 z.val) =
+          (fun στ : OModulePresheaf.Leray.BiIdx P W 0 0 => (X.presheaf.map (homOfLE ((inf_le_right :
+            OModulePresheaf.Leray.biOpen (𝟙 X) P W 0 0 στ.1 στ.2 ≤ (𝟙 X) ⁻¹ᵁ P.inter στ.1).trans
+              (Scheme.Hom.id_preimage (P.inter στ.1)).le)).op).hom (z.val στ.1) :
+            OModulePresheaf.Leray.biC (𝟙 X) π P W 0 0)) ∧
+    ∀ (n : ℕ) (z : ↥(LinearMap.ker ((OModulePresheaf.unit (𝟙 X ≫ π)).d P (n + 1)))),
+      ∃ h : DoubleComplex.Tot (OModulePresheaf.Leray.LerayDblCpx (𝟙 X) π P W) n,
+        DoubleComplex.dTot (OModulePresheaf.Leray.LerayDblCpx (𝟙 X) π P W) n h =
           Pi.single (M := fun i : DoubleComplex.Diag (n + 1) => (OModulePresheaf.Leray.LerayDblCpx
-            (𝟙 X) π 𝔓 𝒲).C i.1.1 i.1.2)
+            (𝟙 X) π P W).C i.val.1 i.val.2)
               ⟨(0, n + 1), by omega⟩
-              (OModulePresheaf.Leray.biAug (𝟙 X) π 𝔓 𝒲 (n + 1)
-                (OModulePresheaf.unitPullback (πX := 𝟙 X ≫ π) (𝟙 X) 𝒲 𝔓 lam hlam (n + 1) z.1)) -
+              (OModulePresheaf.Leray.biAug (𝟙 X) π P W (n + 1)
+                (OModulePresheaf.unitPullback (πX := 𝟙 X ≫ π) (𝟙 X) W P lam hlam (n + 1) z.val)) -
             Pi.single (M := fun i : DoubleComplex.Diag (n + 1) =>
-              (OModulePresheaf.Leray.LerayDblCpx (𝟙 X) π 𝔓 𝒲).C i.1.1 i.1.2)
+              (OModulePresheaf.Leray.LerayDblCpx (𝟙 X) π P W).C i.val.1 i.val.2)
               ⟨(n + 1, 0), by omega⟩
-              (fun στ : OModulePresheaf.Leray.BiIdx 𝔓 𝒲 (n + 1) 0 => (X.presheaf.map (homOfLE
+              (fun στ : OModulePresheaf.Leray.BiIdx P W (n + 1) 0 => (X.presheaf.map (homOfLE
                 ((inf_le_right :
-                OModulePresheaf.Leray.biOpen (𝟙 X) 𝔓 𝒲 (n + 1) 0 στ.1 στ.2 ≤ (𝟙 X) ⁻¹ᵁ 𝔓.inter
+                OModulePresheaf.Leray.biOpen (𝟙 X) P W (n + 1) 0 στ.1 στ.2 ≤ (𝟙 X) ⁻¹ᵁ P.inter
                   στ.1).trans
-                  (Scheme.Hom.id_preimage (𝔓.inter στ.1)).le)).op).hom (z.1 στ.1)) := by
+                  (Scheme.Hom.id_preimage (P.inter στ.1)).le)).op).hom (z.val στ.1)) := by
   classical
-  have hle_cat : ∀ {a b : ℕ} (σ : 𝔓.Idx a) (τ : 𝒲.Idx b) (m : ℕ) (hm : a + b + 2 = m + 1),
-      biOpen (𝟙 X) 𝔓 𝒲 a b σ τ ≤ 𝔓.ointer (cat 𝔓 𝒲 lam σ τ (m + 1) hm) := by
-    intro a b σ τ m hm
-    refine le_iInf fun k => ?_
-    by_cases hk : (k : ℕ) < a + 1
-    · rw [cat_apply_lt _ _ _ _ _ _ _ _ hk]
-      exact inf_le_right.trans ((Scheme.Hom.id_preimage _).le.trans (𝔓.inter_le σ ⟨k, hk⟩))
-    · rw [cat_apply_ge _ _ _ _ _ _ _ _ hk]
-      exact inf_le_left.trans ((𝒲.inter_le τ _).trans ((hlam _).trans (Scheme.Hom.id_preimage
-        _).le))
-  have hpb : ∀ (m : ℕ) (z : (OModulePresheaf.unit (𝟙 X ≫ π)).cochain 𝔓 m) (τ : 𝒲.Idx m),
-      OModulePresheaf.unitPullback (πX := 𝟙 X ≫ π) (𝟙 X) 𝒲 𝔓 lam hlam m z τ =
-        (OModulePresheaf.unit (𝟙 X ≫ π)).res ((𝒲.ointer_le_preimage_ointer_comp (𝟙 X) 𝔓 lam hlam
-          τ.1).trans (Scheme.Hom.id_preimage _).le)
-          ((OModulePresheaf.unit (𝟙 X ≫ π)).oext 𝔓 m z (lam ∘ τ.1)) := by
-    intro m z τ
-    rw [← ores_ounitPullback_oext (𝟙 X ≫ π) (𝟙 X ≫ π) (𝟙 X) 𝒲 𝔓 lam hlam m z, ores_apply,
-      ounitPullback_apply,
-      Scheme.Hom.id_app]
-    rfl
-  have resc : ∀ {m : ℕ} (ζ : (OModulePresheaf.unit (𝟙 X ≫ π)).ocochain 𝔓 m) (t t' : 𝔓.OIdx m) (e :
-    t = t') {U : X.Opens}
-      (h : U ≤ 𝔓.ointer t) (h' : U ≤ 𝔓.ointer t'), (OModulePresheaf.unit (𝟙 X ≫ π)).res h (ζ t) =
-        (OModulePresheaf.unit (𝟙 X ≫ π)).res h' (ζ t') := by
-    intro m ζ t t' e U h h'; subst e; rfl
-  have hcoc : ∀ {m : ℕ} (ζ : (OModulePresheaf.unit (𝟙 X ≫ π)).ocochain 𝔓 m) (hζ :
-    (OModulePresheaf.unit (𝟙 X ≫ π)).od 𝔓 m ζ = 0) (t : 𝔓.OIdx (m + 1)) {U : X.Opens}
-      (hU : U ≤ 𝔓.ointer t),
-      ∑ k : Fin (m + 2), ((-1 : ℤ) ^ (k : ℕ)) • (OModulePresheaf.unit (𝟙 X ≫ π)).res (hU.trans
-        (𝔓.ointer_le_ointer_oface t k)) (ζ (𝔓.oface t k)) = 0 := by
-    intro m ζ hζ t U hU
-    have h0 := congrArg ((OModulePresheaf.unit (𝟙 X ≫ π)).res hU) (congrFun hζ t)
-    rw [od_apply, map_sum, Pi.zero_apply, map_zero] at h0
-    rw [← h0]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [map_zsmul, OModulePresheaf.res_res]
-  have hzσ : ∀ {m : ℕ} (z : (OModulePresheaf.unit (𝟙 X ≫ π)).cochain 𝔓 m) (σ : 𝔓.Idx m), z σ =
-    (OModulePresheaf.unit (𝟙 X ≫ π)).oext 𝔓 m z σ.1 := by
-    intro m z σ
-    conv_lhs => rw [← ores_oext (OModulePresheaf.unit (𝟙 X ≫ π)) 𝔓 m z]
-    rfl
-  refine ⟨?_, ?_⟩
-  · intro z
-    funext στ
-    obtain ⟨σ, τ⟩ := στ
-    have hζ : (OModulePresheaf.unit (𝟙 X ≫ π)).od 𝔓 0 ((OModulePresheaf.unit (𝟙 X ≫ π)).oext 𝔓 0
-      z.1) = 0 := by
-      rw [od_oext, LinearMap.mem_ker.1 z.2, map_zero]
-    have hc := hcoc _ hζ (cat 𝔓 𝒲 lam σ τ 2 (by omega)) (hle_cat σ τ 1 (by omega))
-    rw [Fin.sum_univ_two] at hc
-    simp only [Fin.val_zero, Fin.val_one, pow_zero, pow_one, one_smul, neg_smul, one_smul, ←
-      sub_eq_add_neg,
-      sub_eq_zero] at hc
-    have e0 : 𝔓.oface (cat 𝔓 𝒲 lam σ τ 2
-      (by omega)) 0 = lam ∘ τ.1 := oface_cat_zero 𝔓 𝒲 lam σ τ (by omega)
-    have e1 : 𝔓.oface (cat 𝔓 𝒲 lam σ τ 2
-      (by omega)) 1 = σ.1 := oface_cat_last 𝔓 𝒲 lam σ τ (by omega)
-    have h0' : biOpen (𝟙 X) 𝔓 𝒲 0 0 σ τ ≤ 𝔓.ointer (lam ∘ τ.1) :=
-      (inf_le_left.trans (𝒲.ointer_le_preimage_ointer_comp (𝟙 X) 𝔓 lam hlam τ.1)).trans
-        (Scheme.Hom.id_preimage _).le
-    have h1' : biOpen (𝟙 X) 𝔓 𝒲 0 0 σ τ ≤ 𝔓.ointer σ.1 := inf_le_right.trans
+  let F := OModulePresheaf.unit (𝟙 X ≫ π)
+  have covers {p q m : ℕ} (s : P.Idx p) (t : W.Idx q) (h : p + q = m) :
+      biOpen (𝟙 X) P W p q s t ≤ Stacks.CechKunneth.inter P.U (splice P W lam s t h) := by
+    refine le_iInf fun i => ?_
+    unfold splice
+    split
+    · exact inf_le_right.trans ((Scheme.Hom.id_preimage _).le.trans (P.inter_le s _))
+    · exact inf_le_left.trans ((W.inter_le t _).trans
+        ((hlam _).trans (Scheme.Hom.id_preimage _).le))
+  let cut {m p q : ℕ} (z : F.cochain P m) (s : P.Idx p) (t : W.Idx q) (h : p + q = m)
+      (j : Fin (m + 2)) :=
+    F.res ((covers s t h).trans (Stacks.CechKunneth.inter_le_comp P.U j.succAbove _))
+      (F.oext P m z (P.oface (splice P W lam s t h) j))
+  let left {m p q : ℕ} (z : F.cochain P m) (s : P.Idx p) (t : W.Idx q) (h : p + q = m) :=
+    ∑ j : Fin (p + 1), ((-1 : ℤ) ^ j.val) • cut z s t h ⟨j, by omega⟩
+  let right {m p q : ℕ} (z : F.cochain P m) (s : P.Idx p) (t : W.Idx q) (h : p + q = m) :=
+    ∑ j : Fin (q + 1), ((-1 : ℤ) ^ j.val) • cut z s t h ⟨p + 1 + j, by omega⟩
+  have balance {m p q : ℕ} (z : LinearMap.ker (F.d P m)) (s : P.Idx p) (t : W.Idx q)
+      (h : p + q = m) : left z.val s t h = ((-1 : ℤ) ^ p) • right z.val s t h := by
+    apply splitBoundary h (cut z.val s t h)
+    have coc : Stacks.CechKunneth.d F.cechBasePresheaf P.U m (F.oext P m z.val) = 0 :=
+      (CechCochains.c_chainMap P.U F.cechAb m z.val).symm.trans
+        ((congrArg (F.oext P (m + 1)) (LinearMap.mem_ker.mp z.property)).trans (map_zero _))
+    have eq := congrArg (F.res (covers s t h)) (congrFun coc (splice P W lam s t h))
+    erw [od_apply, map_sum, Pi.zero_apply, map_zero] at eq
+    refine Eq.trans ?_ eq
+    refine Finset.sum_congr rfl fun j _ => ?_
+    erw [map_zsmul, res_res]
+  have evaluate {m p q : ℕ} (z : F.cochain P m) (s : P.Idx p) (t : W.Idx q)
+      (h : p + q = m) (j : Fin (m + 2)) {v : P.OIdx m}
+      (eq : P.oface (splice P W lam s t h) j = v)
+      (le : biOpen (𝟙 X) P W p q s t ≤ Stacks.CechKunneth.inter P.U v) :
+      cut z s t h j = F.res le (F.oext P m z v) := by subst v; rfl
+  have first {m : ℕ} (z : F.cochain P m) (s : P.Idx 0) (t : W.Idx m) (h : 0 + m = m) :
+      left z s t h = biAug (𝟙 X) π P W m
+        (unitPullback (πX := 𝟙 X ≫ π) (𝟙 X) W P lam hlam m z) (s,t) := by
+    have omitted : P.oface (splice P W lam s t h) 0 = lam ∘ t.val := by
+      funext i
+      rw [oface_apply, Fin.succAbove_zero]
+      unfold splice
+      rw [dite_eq_right (show ¬i.succ.val ≤ 0 from Nat.not_succ_le_zero _), Function.comp_apply]
+      exact congrArg lam (congrArg t.val (Fin.ext rfl))
+    have le := (W.ointer_le_preimage_ointer_comp (𝟙 X) P lam hlam t.val).trans
       (Scheme.Hom.id_preimage _).le
-    rw [resc _ _ _ e0 _ h0', resc _ _ _ e1 _ h1'] at hc
-    rw [biAug_apply, hpb, hzσ z.1 σ]
-    change (OModulePresheaf.unit (𝟙 X ≫ π)).res _ ((OModulePresheaf.unit (𝟙 X ≫ π)).res _ _) =
-      (OModulePresheaf.unit (𝟙 X ≫ π)).res _ _
-    exact (OModulePresheaf.res_res (OModulePresheaf.unit (𝟙 X ≫ π)) _ _ _).trans hc
-  · intro n z
-    have hζ : (OModulePresheaf.unit (𝟙 X ≫ π)).od 𝔓 (n + 1) ((OModulePresheaf.unit (𝟙 X ≫ π)).oext
-      𝔓 (n + 1) z.1) = 0 := by
-      rw [od_oext, LinearMap.mem_ker.1 z.2, map_zero]
-    obtain ⟨hh, hhdef⟩ : ∃ hh : (i : DoubleComplex.Diag n) →
-        biC (𝟙 X) π 𝔓 𝒲 i.1.1 i.1.2,
-        ∀ (a b : ℕ) (hab : a + b = n) (σ : 𝔓.Idx a) (τ : 𝒲.Idx b),
-        hh ⟨(a, b), hab⟩ (σ, τ) = ((-1 : ℤ) ^ a) • (OModulePresheaf.unit (𝟙 X ≫ π)).res (hle_cat σ
-          τ (n + 1) (by omega))
-          ((OModulePresheaf.unit (𝟙 X ≫ π)).oext 𝔓 (n + 1) z.1 (cat 𝔓 𝒲 lam σ τ (n + 2)
-            (by omega))) :=
-      ⟨fun i στ => ((-1 : ℤ) ^ i.1.1) • (OModulePresheaf.unit (𝟙 X ≫ π)).res (hle_cat στ.1 στ.2 (n
-        + 1) (by have := i.2; omega))
-          ((OModulePresheaf.unit (𝟙 X ≫ π)).oext 𝔓 (n + 1) z.1 (cat 𝔓 𝒲 lam στ.1 στ.2 (n + 2)
-            (by have := i.2; omega))),
-        fun _ _ _ _ _ => rfl⟩
-    refine ⟨hh, ?_⟩
-    have map_hh : ∀ (a b : ℕ) (hab : a + b = n) (σ : 𝔓.Idx a) (τ : 𝒲.Idx b) {U : X.Opens}
-        (hU : U ≤ biOpen (𝟙 X) 𝔓 𝒲 a b σ τ),
-        (X.presheaf.map (homOfLE hU).op).hom (hh ⟨(a, b), hab⟩ (σ, τ)) =
-          ((-1 : ℤ) ^ a) • (OModulePresheaf.unit (𝟙 X ≫ π)).res (hU.trans (hle_cat σ τ (n + 1)
-            (by omega)))
-            ((OModulePresheaf.unit (𝟙 X ≫ π)).oext 𝔓 (n + 1) z.1 (cat 𝔓 𝒲 lam σ τ (n + 2)
-              (by omega))) := by
-      intro a b hab σ τ U hU
-      rw [hhdef]
-      change (OModulePresheaf.unit (𝟙 X ≫ π)).res hU (((-1 : ℤ) ^ a) • (OModulePresheaf.unit (𝟙 X ≫
-        π)).res (hle_cat σ τ (n + 1) (by omega))
-        ((OModulePresheaf.unit (𝟙 X ≫ π)).oext 𝔓 (n + 1) z.1 (cat 𝔓 𝒲 lam σ τ (n + 2)
-          (by omega)))) = _
-      rw [map_zsmul, OModulePresheaf.res_res]
-    have hsq : ∀ m : ℕ, ((-1 : ℤ) ^ m) * ((-1 : ℤ) ^ m) = 1 := fun m => by
-      rw [← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow]
-    funext i
-    obtain ⟨⟨p, q⟩, hpq⟩ := i
-    have hpq' : p + q = n + 1 := by simpa using hpq
-    funext στ
-    change BiIdx 𝔓 𝒲 p q at στ
-    obtain ⟨σ', τ'⟩ := στ
-    rw [Pi.sub_apply]
-    erw [Pi.sub_apply]
-    change DoubleComplex.dTot (LerayDblCpx (𝟙 X) π 𝔓 𝒲) n hh
-        ⟨(p, q), hpq⟩ (σ', τ') =
-      Pi.single (M := fun i : DoubleComplex.Diag (n + 1) => biC (𝟙 X) π 𝔓 𝒲 i.1.1 i.1.2)
-        ⟨(0, n + 1), by omega⟩
-        (biAug (𝟙 X) π 𝔓 𝒲 (n + 1) (unitPullback (𝟙 X) 𝒲 𝔓 lam hlam (n + 1) z.1))
-        ⟨(p, q), hpq⟩ (σ', τ') -
-      Pi.single (M := fun i : DoubleComplex.Diag (n + 1) => biC (𝟙 X) π 𝔓 𝒲 i.1.1 i.1.2)
-        ⟨(n + 1, 0), by omega⟩
-        (fun στ => (OModulePresheaf.unit (𝟙 X ≫ π)).res
-          ((inf_le_right : biOpen (𝟙 X) 𝔓 𝒲 (n + 1) 0 στ.1 στ.2 ≤
-            (𝟙 X) ⁻¹ᵁ 𝔓.inter στ.1).trans (Scheme.Hom.id_preimage _).le)
-          (z.1 στ.1)) ⟨(p, q), hpq⟩ (σ', τ')
-    have hc := hcoc _ hζ (cat 𝔓 𝒲 lam σ' τ' (n + 3) (by omega)) (hle_cat σ' τ' (n + 2) (by omega))
-    rcases p with _ | p' <;> rcases q with _ | q'
-    · exact absurd hpq (by omega)
-    · obtain rfl : n = q' := by omega
-      have hne : (⟨(0, n + 1), hpq⟩ : DoubleComplex.Diag (n + 1)) ≠ ⟨(n + 1, 0),
-        by omega⟩ := fun h => by
-        have hcoord := congrArg (fun i : DoubleComplex.Diag (n + 1) => i.1.1) h
-        simp only at hcoord
-        omega
-      refine (congrFun (DoubleComplex.dTot_apply_zero_succ
-        (D := LerayDblCpx (𝟙 X) π 𝔓 𝒲) hpq hh) (σ', τ')).trans ?_
-      change dV (𝟙 X) π 𝔓 𝒲 0 n (hh ⟨(0, n), by omega⟩) (σ', τ') = _
-      rw [Pi.single_eq_same, Pi.single_eq_of_ne hne]
-      erw [Pi.zero_apply, sub_zero]
-      rw [biAug_apply, hpb]
-      have e0 : 𝔓.oface (cat 𝔓 𝒲 lam σ' τ' (n + 3)
-        (by omega)) 0 = lam ∘ τ'.1 := oface_cat_zero 𝔓 𝒲 lam σ' τ' (by omega)
-      have es : ∀ j : Fin (n + 2), 𝔓.oface (cat 𝔓 𝒲 lam σ' τ' (n + 3) (by omega)) j.succ =
-          cat 𝔓 𝒲 lam σ' (𝒲.face τ' j) (n + 2) (by omega) := by
-        intro j
-        rw [← oface_cat_right 𝔓 𝒲 lam σ' τ' (by omega) j (by omega)]
-        congr 1
-        exact Fin.ext (by simp [Fin.val_succ]; omega)
-      have h0' : biOpen (𝟙 X) 𝔓 𝒲 0 (n + 1) σ' τ' ≤ 𝔓.ointer (lam ∘ τ'.1) :=
-        (inf_le_left.trans (𝒲.ointer_le_preimage_ointer_comp (𝟙 X) 𝔓 lam hlam τ'.1)).trans
-          (Scheme.Hom.id_preimage _).le
-      have hs' : ∀ j : Fin (n + 2), biOpen (𝟙 X) 𝔓 𝒲 0 (n + 1) σ' τ' ≤
-          𝔓.ointer (cat 𝔓 𝒲 lam σ' (𝒲.face τ' j) (n + 2) (by omega)) := fun j =>
-        (inf_le_inf_right _ (𝒲.inter_le_inter_face τ' j)).trans (hle_cat σ' (𝒲.face τ' j) (n + 1)
-          (by omega))
-      have hc' : (OModulePresheaf.unit (𝟙 X ≫ π)).res h0' ((OModulePresheaf.unit (𝟙 X ≫ π)).oext 𝔓
-        (n + 1) z.1 (lam ∘ τ'.1)) +
-          ∑ j : Fin (n + 2), -(((-1 : ℤ) ^ (j : ℕ)) • (OModulePresheaf.unit (𝟙 X ≫ π)).res (hs' j)
-            ((OModulePresheaf.unit (𝟙 X ≫ π)).oext 𝔓 (n + 1) z.1 (cat 𝔓 𝒲 lam σ' (𝒲.face τ' j) (n +
-              2) (by omega)))) = 0 := by
-        rw [Fin.sum_univ_succ] at hc
-        rw [← hc]
-        congr 1
-        · rw [Fin.val_zero, pow_zero, one_smul]; exact resc _ _ _ e0.symm _ _
-        · exact Finset.sum_congr rfl fun j _ => by
-            rw [Fin.val_succ, pow_succ, mul_neg_one, neg_smul]; congr 2; exact resc _ _ _ (es
-              j).symm _ _
-      rw [Finset.sum_neg_distrib, ← sub_eq_add_neg, sub_eq_zero] at hc'
-      change dV (𝟙 X) π 𝔓 𝒲 0 n (hh ⟨(0, n), by omega⟩) (σ', τ') = _
-      rw [dV_apply']
-      simp only [map_hh, pow_zero, one_smul]
-      exact hc'.symm.trans
-        (OModulePresheaf.res_res (OModulePresheaf.unit (𝟙 X ≫ π)) _ _ _).symm
-    · obtain rfl : n = p' := by omega
-      have hne : (⟨(n + 1, 0), hpq⟩ : DoubleComplex.Diag (n + 1)) ≠ ⟨(0, n + 1),
-        by omega⟩ := fun h => by
-        have hcoord := congrArg (fun i : DoubleComplex.Diag (n + 1) => i.1.2) h
-        simp only at hcoord
-        omega
-      refine (congrFun (DoubleComplex.dTot_apply_succ_zero
-        (D := LerayDblCpx (𝟙 X) π 𝔓 𝒲) hpq hh) (σ', τ')).trans ?_
-      change dH (𝟙 X) π 𝔓 𝒲 n 0 (hh ⟨(n, 0), by omega⟩) (σ', τ') = _
-      rw [Pi.single_eq_of_ne hne, Pi.single_eq_same]
-      erw [Pi.zero_apply, zero_sub]
-      rw [hzσ z.1 σ']
-      have eL : 𝔓.oface (cat 𝔓 𝒲 lam σ' τ' (n + 3) (by omega)) (Fin.last (n + 2)) = σ'.1 :=
-        oface_cat_last 𝔓 𝒲 lam σ' τ' (by omega)
-      have ec : ∀ j : Fin (n + 2), 𝔓.oface (cat 𝔓 𝒲 lam σ' τ' (n + 3) (by omega)) (Fin.castSucc j) =
-          cat 𝔓 𝒲 lam (𝔓.face σ' j) τ' (n + 2) (by omega) := fun j =>
-        oface_cat_left 𝔓 𝒲 lam σ' τ' (by omega) j (by omega)
-      have hL' : biOpen (𝟙 X) 𝔓 𝒲 (n + 1) 0 σ' τ' ≤ 𝔓.ointer σ'.1 := inf_le_right.trans
-        (Scheme.Hom.id_preimage _).le
-      have hs' : ∀ j : Fin (n + 2), biOpen (𝟙 X) 𝔓 𝒲 (n + 1) 0 σ' τ' ≤
-          𝔓.ointer (cat 𝔓 𝒲 lam (𝔓.face σ' j) τ' (n + 2) (by omega)) := fun j =>
-        (inf_le_inf_left _ (Scheme.Hom.preimage_mono (𝟙 X) (𝔓.inter_le_inter_face σ' j))).trans
-          (hle_cat (𝔓.face σ' j) τ' (n + 1) (by omega))
-      have hc' : ∑ j : Fin (n + 2), ((-1 : ℤ) ^ (j : ℕ)) • (OModulePresheaf.unit (𝟙 X ≫ π)).res
-        (hs' j)
-            ((OModulePresheaf.unit (𝟙 X ≫ π)).oext 𝔓 (n + 1) z.1 (cat 𝔓 𝒲 lam (𝔓.face σ' j) τ' (n +
-              2) (by omega))) +
-          ((-1 : ℤ) ^ n) • (OModulePresheaf.unit (𝟙 X ≫ π)).res hL' ((OModulePresheaf.unit (𝟙 X ≫
-            π)).oext 𝔓 (n + 1) z.1 σ'.1) = 0 := by
-        rw [Fin.sum_univ_castSucc] at hc
-        rw [← hc]
-        congr 1
-        · exact Finset.sum_congr rfl fun j _ => by
-            rw [Fin.val_castSucc]; congr 1; exact resc _ _ _ (ec j).symm _ _
-        · rw [Fin.val_last, pow_succ, pow_succ, mul_neg_one, mul_neg_one, neg_neg]; congr 1
-          exact resc _ _ _ eL.symm _ _
-      rw [← eq_neg_iff_add_eq_zero] at hc'
-      change dH (𝟙 X) π 𝔓 𝒲 n 0 (hh ⟨(n, 0), by omega⟩) (σ', τ') = _
-      rw [dH_apply']
-      simp only [map_hh]
-      have key : ∑ j : Fin (n + 2), ((-1 : ℤ) ^ (j : ℕ)) • (((-1 : ℤ) ^ n) • (OModulePresheaf.unit
-        (𝟙 X ≫ π)).res (hs' j) ((OModulePresheaf.unit (𝟙 X ≫ π)).oext 𝔓 (n + 1) z.1 (cat 𝔓 𝒲 lam
-        (𝔓.face σ' j) τ' (n + 2) (by omega)))) =
-          -((OModulePresheaf.unit (𝟙 X ≫ π)).res hL' ((OModulePresheaf.unit (𝟙 X ≫ π)).oext 𝔓 (n +
-            1) z.1 σ'.1)) := by
-        rw [show (∑ j : Fin (n + 2), ((-1 : ℤ) ^ (j : ℕ)) • (((-1 : ℤ) ^ n) • (OModulePresheaf.unit
-          (𝟙 X ≫ π)).res (hs' j) ((OModulePresheaf.unit (𝟙 X ≫ π)).oext 𝔓 (n + 1) z.1 (cat 𝔓 𝒲 lam
-          (𝔓.face σ' j) τ' (n + 2) (by omega))))) =
-            ((-1 : ℤ) ^ n) • ∑ j : Fin (n + 2), ((-1 : ℤ) ^ (j : ℕ)) • (OModulePresheaf.unit (𝟙 X ≫
-              π)).res (hs' j) ((OModulePresheaf.unit (𝟙 X ≫ π)).oext 𝔓 (n + 1) z.1 (cat 𝔓 𝒲 lam
-              (𝔓.face σ' j) τ' (n + 2) (by omega))) from by
-              rw [Finset.smul_sum]; exact Finset.sum_congr rfl fun j _ => smul_comm _ _ _,
-          hc', smul_neg, smul_smul, hsq, one_smul]
-      exact key
-    · have hne0 : (⟨(p' + 1, q' + 1), hpq⟩ : DoubleComplex.Diag (n + 1)) ≠ ⟨(0, n + 1),
-        by omega⟩ := fun h => by
-        have hcoord := congrArg (fun i : DoubleComplex.Diag (n + 1) => i.1.1) h
-        simp only at hcoord
-        omega
-      have hne1 : (⟨(p' + 1, q' + 1), hpq⟩ : DoubleComplex.Diag (n + 1)) ≠ ⟨(n + 1, 0),
-        by omega⟩ := fun h => by
-        have hcoord := congrArg (fun i : DoubleComplex.Diag (n + 1) => i.1.2) h
-        simp only at hcoord
-        omega
-      refine (congrFun (DoubleComplex.dTot_apply_succ_succ
-        (D := LerayDblCpx (𝟙 X) π 𝔓 𝒲) hpq hh) (σ', τ')).trans ?_
-      change dH (𝟙 X) π 𝔓 𝒲 p' (q' + 1) (hh ⟨(p', q' + 1), by omega⟩) (σ', τ') +
-        ((-1 : ℤ) ^ (p' + 1)) •
-          dV (𝟙 X) π 𝔓 𝒲 (p' + 1) q' (hh ⟨(p' + 1, q'), by omega⟩) (σ', τ') = _
-      rw [Pi.single_eq_of_ne hne0, Pi.single_eq_of_ne hne1]
-      erw [Pi.zero_apply, sub_zero]
-      let e : Fin (p' + 2) ⊕ Fin (q' + 2) ≃ Fin (n + 3) := finSumFinEquiv.trans (finCongr
-        (by omega))
-      have he_inl : ∀ x : Fin (p' + 2), ((e (Sum.inl x) : Fin (n + 3)) : ℕ) = x := fun x =>
-        by simp [e]
-      have he_inr : ∀ y : Fin (q' + 2), ((e (Sum.inr y) : Fin (n + 3)) : ℕ) = p' + 2 + y := fun y
-        => by simp [e]
-      have ecL : ∀ x : Fin (p' + 2), 𝔓.oface (cat 𝔓 𝒲 lam σ' τ' (n + 3)
-        (by omega)) (e (Sum.inl x)) =
-          cat 𝔓 𝒲 lam (𝔓.face σ' x) τ' (n + 2) (by omega) := fun x =>
-        (congrArg (𝔓.oface _) (Fin.ext (he_inl x))).trans (oface_cat_left 𝔓 𝒲 lam σ' τ'
-          (by omega) x (by omega))
-      have ecR : ∀ y : Fin (q' + 2), 𝔓.oface (cat 𝔓 𝒲 lam σ' τ' (n + 3)
-        (by omega)) (e (Sum.inr y)) =
-          cat 𝔓 𝒲 lam σ' (𝒲.face τ' y) (n + 2) (by omega) := fun y =>
-        (congrArg (𝔓.oface _) (Fin.ext (show ((e (Sum.inr y) : Fin (n + 3)) : ℕ) = p' + 1 + 1 + y by
-          have := he_inr y; omega))).trans (oface_cat_right 𝔓 𝒲 lam σ' τ' (by omega) y (by omega))
-      have hsL : ∀ x : Fin (p' + 2), biOpen (𝟙 X) 𝔓 𝒲 (p' + 1) (q' + 1) σ' τ' ≤
-          𝔓.ointer (cat 𝔓 𝒲 lam (𝔓.face σ' x) τ' (n + 2) (by omega)) := fun x =>
-        (inf_le_inf_left _ (Scheme.Hom.preimage_mono (𝟙 X) (𝔓.inter_le_inter_face σ' x))).trans
-          (hle_cat (𝔓.face σ' x) τ' (n + 1) (by omega))
-      have hsR : ∀ y : Fin (q' + 2), biOpen (𝟙 X) 𝔓 𝒲 (p' + 1) (q' + 1) σ' τ' ≤
-          𝔓.ointer (cat 𝔓 𝒲 lam σ' (𝒲.face τ' y) (n + 2) (by omega)) := fun y =>
-        (inf_le_inf_right _ (𝒲.inter_le_inter_face τ' y)).trans (hle_cat σ' (𝒲.face τ' y) (n + 1)
-          (by omega))
-      have hc' : ∑ x : Fin (p' + 2), ((-1 : ℤ) ^ (x : ℕ)) • (OModulePresheaf.unit (𝟙 X ≫ π)).res
-        (hsL x)
-            ((OModulePresheaf.unit (𝟙 X ≫ π)).oext 𝔓 (n + 1) z.1 (cat 𝔓 𝒲 lam (𝔓.face σ' x) τ' (n +
-              2) (by omega))) +
-          ((-1 : ℤ) ^ p') • ∑ y : Fin (q' + 2), ((-1 : ℤ) ^ (y : ℕ)) • (OModulePresheaf.unit (𝟙 X ≫
-            π)).res (hsR y)
-            ((OModulePresheaf.unit (𝟙 X ≫ π)).oext 𝔓 (n + 1) z.1 (cat 𝔓 𝒲 lam σ' (𝒲.face τ' y) (n +
-              2) (by omega))) = 0 := by
-        rw [← e.sum_comp, Fintype.sum_sum_type] at hc
-        rw [← hc]
-        congr 1
-        · exact Finset.sum_congr rfl fun x _ =>
-            by rw [he_inl]; congr 1; exact resc _ _ _ (ecL x).symm _ _
-        · rw [Finset.smul_sum]
-          exact Finset.sum_congr rfl fun y _ => by
-            rw [smul_smul, he_inr]
-            congr 1
-            · rw [show p' + 2 + (y : ℕ) = (p' + (y : ℕ)) + 2
-                by omega, pow_add, pow_add, neg_one_sq, mul_one]
-            · exact resc _ _ _ (ecR y).symm _ _
-      rw [← eq_neg_iff_add_eq_zero] at hc'
-      change dH (𝟙 X) π 𝔓 𝒲 p' (q' + 1) (hh ⟨(p', q' + 1), by omega⟩) (σ', τ') +
-          ((-1 : ℤ) ^ (p' + 1)) • dV (𝟙 X) π 𝔓 𝒲 (p' + 1) q' (hh ⟨(p' + 1, q'),
-            by omega⟩) (σ', τ') = 0
-      rw [dH_apply', dV_apply']
-      simp only [map_hh]
-      have key : ∑ x : Fin (p' + 2), ((-1 : ℤ) ^ (x : ℕ)) • (((-1 : ℤ) ^ p') •
-        (OModulePresheaf.unit (𝟙 X ≫ π)).res (hsL x) ((OModulePresheaf.unit (𝟙 X ≫ π)).oext 𝔓 (n +
-        1) z.1 (cat 𝔓 𝒲 lam (𝔓.face σ' x) τ' (n + 2) (by omega)))) +
-          ((-1 : ℤ) ^ (p' + 1)) • ∑ y : Fin (q' + 2), ((-1 : ℤ) ^ (y : ℕ)) • (((-1 : ℤ) ^ (p' + 1))
-            • (OModulePresheaf.unit (𝟙 X ≫ π)).res (hsR y) ((OModulePresheaf.unit (𝟙 X ≫ π)).oext 𝔓
-            (n + 1) z.1 (cat 𝔓 𝒲 lam σ' (𝒲.face τ' y) (n + 2) (by omega)))) = 0 := by
-        rw [show (∑ x : Fin (p' + 2), ((-1 : ℤ) ^ (x : ℕ)) • (((-1 : ℤ) ^ p') •
-          (OModulePresheaf.unit (𝟙 X ≫ π)).res (hsL x) ((OModulePresheaf.unit (𝟙 X ≫ π)).oext 𝔓 (n
-          + 1) z.1 (cat 𝔓 𝒲 lam (𝔓.face σ' x) τ' (n + 2) (by omega))))) =
-            ((-1 : ℤ) ^ p') • ∑ x : Fin (p' + 2), ((-1 : ℤ) ^ (x : ℕ)) • (OModulePresheaf.unit (𝟙 X
-              ≫ π)).res (hsL x) ((OModulePresheaf.unit (𝟙 X ≫ π)).oext 𝔓 (n + 1) z.1 (cat 𝔓 𝒲 lam
-              (𝔓.face σ' x) τ' (n + 2) (by omega))) from by
-              rw [Finset.smul_sum]; exact Finset.sum_congr rfl fun x _ => smul_comm _ _ _,
-          show (∑ y : Fin (q' + 2), ((-1 : ℤ) ^ (y : ℕ)) • (((-1 : ℤ) ^ (p' + 1)) •
-            (OModulePresheaf.unit (𝟙 X ≫ π)).res (hsR y) ((OModulePresheaf.unit (𝟙 X ≫ π)).oext 𝔓
-            (n + 1) z.1 (cat 𝔓 𝒲 lam σ' (𝒲.face τ' y) (n + 2) (by omega))))) =
-            ((-1 : ℤ) ^ (p' + 1)) • ∑ y : Fin (q' + 2), ((-1 : ℤ) ^ (y : ℕ)) •
-              (OModulePresheaf.unit (𝟙 X ≫ π)).res (hsR y) ((OModulePresheaf.unit (𝟙 X ≫ π)).oext 𝔓
-              (n + 1) z.1 (cat 𝔓 𝒲 lam σ' (𝒲.face τ' y) (n + 2) (by omega))) from by
-              rw [Finset.smul_sum]; exact Finset.sum_congr rfl fun y _ => smul_comm _ _ _,
-          hc', smul_neg, smul_smul, smul_smul, hsq, hsq, one_smul, neg_add_cancel]
-      exact key
+    unfold left
+    erw [Fin.sum_univ_one]
+    rw [show (-1 : ℤ) ^ (0 : Fin 1).val = 1 from pow_zero _, one_zsmul]
+    erw [evaluate z s t h 0 omitted (inf_le_left.trans le), biAug_apply,
+      ← ores_ounitPullback_oext (𝟙 X ≫ π) (𝟙 X ≫ π) (𝟙 X) W P lam hlam m z,
+      ores_apply, ounitPullback_apply, Scheme.Hom.id_app]
+    exact (F.res_res inf_le_left le (F.oext P m z (lam ∘ t.val))).symm
+  have last {m : ℕ} (z : F.cochain P m) (s : P.Idx m) (t : W.Idx 0) (h : m + 0 = m) :
+      right z s t h = F.res (inf_le_right.trans (Scheme.Hom.id_preimage _).le) (z s) := by
+    have omitted : P.oface (splice P W lam s t h) (Fin.last (m + 1)) = s.val := by
+      funext i
+      rw [oface_apply, Fin.succAbove_last]
+      unfold splice
+      rw [dite_eq_left (show i.castSucc.val ≤ m by simpa using i.isLt)]
+      exact congrArg s.val (Fin.ext rfl)
+    unfold right
+    erw [Fin.sum_univ_one]
+    rw [show (-1 : ℤ) ^ (0 : Fin 1).val = 1 from pow_zero _, one_zsmul]
+    exact (evaluate z s t h _ omitted (inf_le_right.trans (Scheme.Hom.id_preimage _).le)).trans
+      (congrArg (F.res _) (CechCochains.c_on_ord P.U F.cechAb z s))
+  constructor
+  · intro z
+    funext st
+    obtain ⟨s,t⟩ := st
+    have eq := balance z s t rfl
+    rw [pow_zero, one_smul, first, last] at eq
+    exact eq
+  intro n z
+  let H : ∀ i : DoubleComplex.Diag n, biC (𝟙 X) π P W i.val.1 i.val.2 := fun i st =>
+    ((-1 : ℤ) ^ i.val.1) • F.res (covers st.1 st.2 i.property)
+      (F.oext P (n + 1) z.val (splice P W lam st.1 st.2 i.property))
+  have horizontal {p q : ℕ} (s : P.Idx (p + 1)) (t : W.Idx q) (h : p + 1 + q = n + 1) :
+      dH (𝟙 X) π P W p q (H ⟨(p,q), by omega⟩) (s,t) =
+        ((-1 : ℤ) ^ p) • left z.val s t h := by
+    rw [dH_apply']
+    unfold left
+    rw [Finset.smul_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    let le := inf_le_inf_left (W.inter t)
+      (Scheme.Hom.preimage_mono (𝟙 X) (CechCochains.inter_le_omit P.U s.val j))
+    rw [smul_comm ((-1 : ℤ) ^ p), evaluate z.val s t h _ (spliceLeft P W lam s t h j)
+      (le.trans (covers (P.face s j) t (m := n) (by omega)))]
+    change ((-1 : ℤ) ^ j.val) • F.res le (((-1 : ℤ) ^ p) • F.res _ _) = _
+    erw [map_zsmul, res_res]
+    rfl
+  have vertical {p q : ℕ} (s : P.Idx p) (t : W.Idx (q + 1)) (h : p + (q + 1) = n + 1) :
+      dV (𝟙 X) π P W p q (H ⟨(p,q), by omega⟩) (s,t) =
+        ((-1 : ℤ) ^ p) • right z.val s t h := by
+    rw [dV_apply']
+    unfold right
+    rw [Finset.smul_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    let le := inf_le_inf_right ((𝟙 X) ⁻¹ᵁ P.inter s) (CechCochains.inter_le_omit W.U t.val j)
+    rw [smul_comm ((-1 : ℤ) ^ p), evaluate z.val s t h _ (spliceRight P W lam s t h j)
+      (le.trans (covers s (W.face t j) (m := n) (by omega)))]
+    change ((-1 : ℤ) ^ j.val) • F.res le (((-1 : ℤ) ^ p) • F.res _ _) = _
+    erw [map_zsmul, res_res]
+    rfl
+  have square (p : ℕ) : (-1 : ℤ) ^ p * (-1 : ℤ) ^ p = 1 := by
+    rw [← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow]
+  refine ⟨H, ?_⟩
+  funext i
+  obtain ⟨⟨p,q⟩, h⟩ := i
+  change p + q = n + 1 at h
+  rw [Pi.sub_apply]
+  rcases p with _ | p <;> rcases q with _ | q
+  · omega
+  · obtain rfl : n = q := by omega
+    have ne : (⟨(0,n+1), h⟩ : DoubleComplex.Diag (n+1)) ≠ ⟨(n+1,0), by omega⟩ :=
+      fun eq => Nat.succ_ne_zero n (congrArg (fun i => i.val.1) eq.symm)
+    erw [DoubleComplex.dTot_apply_zero_succ h, Pi.single_eq_same, Pi.single_eq_of_ne ne, sub_zero]
+    funext st
+    obtain ⟨s,t⟩ := st
+    exact (vertical s t h).trans ((balance z s t h).symm.trans (first z.val s t h))
+  · obtain rfl : n = p := by omega
+    have ne : (⟨(n+1,0), h⟩ : DoubleComplex.Diag (n+1)) ≠ ⟨(0,n+1), by omega⟩ :=
+      fun eq => Nat.succ_ne_zero n (congrArg (fun i => i.val.1) eq)
+    erw [DoubleComplex.dTot_apply_succ_zero h, Pi.single_eq_of_ne ne, Pi.single_eq_same, zero_sub]
+    funext st
+    obtain ⟨s,t⟩ := st
+    refine (horizontal s t h).trans ?_
+    rw [balance z s t h, last, smul_smul, pow_succ, mul_neg_one, mul_neg, square,
+      neg_smul, one_smul]
+    rfl
+  · have ne₁ : (⟨(p+1,q+1), h⟩ : DoubleComplex.Diag (n+1)) ≠ ⟨(0,n+1), by omega⟩ :=
+      fun eq => Nat.succ_ne_zero p (congrArg (fun i => i.val.1) eq)
+    have ne₂ : (⟨(p+1,q+1), h⟩ : DoubleComplex.Diag (n+1)) ≠ ⟨(n+1,0), by omega⟩ :=
+      fun eq => Nat.succ_ne_zero q (congrArg (fun i => i.val.2) eq)
+    erw [DoubleComplex.dTot_apply_succ_succ h, Pi.single_eq_of_ne ne₁,
+      Pi.single_eq_of_ne ne₂, sub_zero]
+    funext st
+    obtain ⟨s,t⟩ := st
+    change dH (𝟙 X) π P W p (q+1) _ (s,t) +
+      ((-1 : ℤ) ^ (p+1)) • dV (𝟙 X) π P W (p+1) q _ (s,t) = 0
+    rw [horizontal s t h, vertical s t h, balance z s t h, smul_smul, smul_smul,
+      square (p + 1), one_smul, pow_succ, mul_neg_one, mul_neg, square, neg_smul,
+      one_smul, neg_add_cancel]
+
 end AlgebraicGeometry.OModulePresheaf.Leray
-end ProofImplementation

@@ -31,9 +31,9 @@ variable [HasPrincipalDivisors K F]
 
 /-- A function congruent to one has zero principal boundary. -/
 theorem unitBoundary_eq_zero_of_congruentOne (D : Modulus K F) (f : D.awayUnits)
-    (hf : D.CongruentOne (f.1 : F)) : D.unitBoundary (Additive.ofMul f) = 0 := by
+    (hf : D.CongruentOne (f.val : F)) : D.unitBoundary (Additive.ofMul f) = 0 := by
   apply (QuotientAddGroup.eq_zero_iff (D.unitDivisor f)).mpr
-  exact ⟨(f.1 : F), hf, D.unitDivisor_apply f⟩
+  exact ⟨(f.val : F), hf, D.unitDivisor_apply f⟩
 
 /-- Finite jets contain all the data needed for the principal boundary. -/
 theorem jetMap_ker_le_unitBoundary_ker (D : Modulus K F) :
@@ -64,7 +64,7 @@ omit [HasPrincipalDivisors K F] in
 /-- Scalar functions have the expected underlying value in the function field. -/
 @[simp]
 theorem scalarAway_coe (D : Modulus K F) (c : Kˣ) :
-    ((D.scalarAway c).1 : F) = algebraMap K F (c : K) := rfl
+    ((D.scalarAway c).val : F) = algebraMap K F (c : K) := rfl
 
 omit [HasPrincipalDivisors K F] in
 /-- Diagonal scalars form a normal subgroup of the commutative local-unit product. -/
@@ -85,7 +85,7 @@ theorem ker_jetBoundary (D : Modulus K F) (hC : ConstantsAreBase K F) :
       rw [jetBoundary_jetMap] at hf
       exact hf
     obtain ⟨c, hc⟩ := (D.unitBoundary_eq_zero_iff hC f).mp hzero
-    have hcong : D.CongruentOne (((f / D.scalarAway c).1 : F)) := by
+    have hcong : D.CongruentOne (((f / D.scalarAway c).val : F)) := by
       simpa only [Subgroup.coe_div, Units.val_div_eq_div_val, scalarAway_coe] using hc
     have hjet := (D.jetMap_eq_one_iff (f / D.scalarAway c)).mpr hcong
     rw [map_div, div_eq_one] at hjet
@@ -123,13 +123,13 @@ def jetBoundaryToKernel (D : Modulus K F) :
 theorem jetBoundaryToKernel_surjective (D : Modulus K F) :
     Function.Surjective D.jetBoundaryToKernel := by
   intro x
-  have hx : x.toAdd.1 ∈ D.unitBoundary.range := by
+  have hx : x.toAdd.val ∈ D.unitBoundary.range := by
     rw [range_unitBoundary]
-    exact x.toAdd.2
+    exact x.toAdd.property
   obtain ⟨f, hf⟩ := hx
   refine ⟨D.jetMap f.toMul, ?_⟩
   apply Subtype.ext
-  change (D.jetBoundary (D.jetMap f.toMul)).toAdd = x.toAdd.1
+  change (D.jetBoundary (D.jetMap f.toMul)).toAdd = x.toAdd.val
   rw [jetBoundary_jetMap]
   exact hf
 
@@ -140,7 +140,7 @@ theorem ker_jetBoundaryToKernel (D : Modulus K F) (hC : ConstantsAreBase K F) :
   ext q
   constructor
   · intro h
-    exact congrArg (fun x : Multiplicative D.toPic0.ker => x.toAdd.1) h
+    exact congrArg (fun x : Multiplicative D.toPic0.ker => x.toAdd.val) h
   · intro h
     apply Subtype.ext
     exact congrArg Multiplicative.toAdd h

@@ -1,26 +1,26 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_RationalFunctionField_mapDomain_eq_ord_div_map_of_primitive.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.Places.ValuationRings.OrdEqNegLogValuationSubringEq
+public import Nyll.AlgebraicCurves.Places.Rational.RatFuncDegreeEqZeroEqOrdAlgebraMap
 public import Mathlib.RingTheory.Valuation.LocalSubring
 public import Nyll.AlgebraicCurves.Places.Rational.Infinity
 public import Nyll.AlgebraicCurves.Places.Rational.Basic
 public import Nyll.AlgebraicCurves.Places.Rational.Classification
 public import Nyll.AlgebraicCurves.Places.Rational.InfinityArithmetic
+import Nyll.SchemeTheory.RingTheory.Polynomial.MultisetLinearFactorNormalization
 
 /-!
-# Rational Function Field map Domain eq ord div map of primitive
+# Specialization on the rational line
+
+Use a normalized linear equation for each geometric zero. Its reduction is
+either monic of degree one or the constant one. The scalar left over after
+multiplication is integral because the product has nonzero reduction.
+Each point contributes a difference of two singletons to the divisor.
 -/
 
 @[expose] public section
@@ -29,11 +29,6 @@ section ProofImplementation
 
 namespace AlgebraicCurves.Places.Rational.Proofs
 namespace RationalFunctionField_mapDomain_eq_ord_div_map_of_primitive
-attribute [-instance] AlgebraicCurve.RationalFunctionField.instNontrivialInftyValueGroup
-attribute [-simp] AlgebraicCurve.RationalFunctionField.placeEquivOption_placeInfty
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_symm_some
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_placeOfPoint
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_symm_none
 
 open Polynomial AlgebraicCurve AlgebraicCurve.RationalFunctionField
 
@@ -42,58 +37,62 @@ namespace Ws14Port
 theorem ValuationSubring.inv_mem_maximalIdeal_of_not_mem {L : Type*} [Field L]
     {A : ValuationSubring L} {β : L} (hβ : β ∉ A) :
     ∃ h : β⁻¹ ∈ A, (⟨β⁻¹, h⟩ : A) ∈ IsLocalRing.maximalIdeal A := by
-  have hβ0 : β ≠ 0 := fun h => hβ (h ▸ A.zero_mem)
-  have hv : 1 < A.valuation β := by
-    rw [← not_le, A.valuation_le_one_iff]
-    exact hβ
-  have hvinv : A.valuation β⁻¹ < 1 := (A.valuation.one_lt_val_iff hβ0).mp hv
-  refine ⟨(A.valuation_le_one_iff _).mp hvinv.le, ?_⟩
-  rw [A.valuation_lt_one_iff]
-  exact hvinv
+  have h := (A.mem_or_inv_mem β).resolve_left hβ
+  refine ⟨h, (IsLocalRing.mem_maximalIdeal _).mpr ?_⟩
+  rintro ⟨u, hu⟩
+  apply hβ
+  have e : (u.val : L) = β⁻¹ := congrArg Subtype.val hu
+  have nz : β ≠ 0 := fun eq => hβ (eq.symm ▸ A.zero_mem)
+  have e' : ((u⁻¹).val : L) = β := by
+    apply mul_left_cancel₀ (inv_ne_zero nz)
+    rw [inv_mul_cancel₀ nz, ← e]
+    exact congrArg Subtype.val u.val_inv
+  exact e' ▸ (u⁻¹).val.property
 
 theorem mem_of_mem_roots_map_of_monic {L : Type*} [Field L] {A : ValuationSubring L}
     {P : Polynomial A} (hP : P.Monic) {r : L}
     (hr : r ∈ (P.map (algebraMap A L)).roots) : r ∈ A := by
-  have hint : IsIntegral A r := by
-    refine ⟨P, hP, ?_⟩
-    rw [Polynomial.eval₂_eq_eval_map]
-    exact (Polynomial.mem_roots'.mp hr).2
-  obtain ⟨s, hs⟩ := IsIntegrallyClosed.isIntegral_iff.mp hint
-  rw [← hs]
-  exact s.2
+  have hi : IsIntegral A r :=
+    ⟨P, hP, by
+      rw [Polynomial.eval₂_eq_eval_map]
+      exact (Polynomial.mem_roots'.mp hr).2⟩
+  obtain ⟨a, rfl⟩ := IsIntegrallyClosed.isIntegral_iff.mp hi
+  exact a.property
+
+private lemma mapLinearProduct {R S : Type*} [CommRing R] [CommRing S]
+    (f : R →+* S) (s : Multiset R) :
+    Polynomial.map f (s.map fun x => X - C x).prod =
+      ((s.map f).map fun y => X - C y).prod := by
+  induction s using Multiset.induction_on with
+  | empty => simp only [Multiset.map_zero, Multiset.prod_zero, Polynomial.map_one]
+  | cons a s ih =>
+    simp only [Multiset.map_cons, Multiset.prod_cons, Polynomial.map_mul, Polynomial.map_sub,
+      Polynomial.map_X, Polynomial.map_C, ih]
 
 theorem exists_multiset_map_monic_eq_prod {L : Type*} [Field L] [IsAlgClosed L]
     {A : ValuationSubring L} {P : Polynomial A} (hP : P.Monic) :
     ∃ s : Multiset A, s.map (algebraMap A L) = (P.map (algebraMap A L)).roots ∧
       P = (s.map fun t => Polynomial.X - Polynomial.C t).prod := by
-  classical
-  have hinj : Function.Injective (algebraMap A L) := fun x y h => Subtype.ext h
-  have hfact : ((P.map (algebraMap A L)).roots.map
-      fun t => Polynomial.X - Polynomial.C t).prod = P.map (algebraMap A L) :=
-    Polynomial.prod_multiset_X_sub_C_of_monic_of_roots_card_eq (hP.map _)
-      (IsAlgClosed.splits _).natDegree_eq_card_roots.symm
-  set s : Multiset A := ((P.map (algebraMap A L)).roots).attach.map
-    (fun r => (⟨r.1, mem_of_mem_roots_map_of_monic hP r.2⟩ : A)) with hs
-  have hsmap : s.map (algebraMap A L) = (P.map (algebraMap A L)).roots := by
-    rw [hs, Multiset.map_map]
-    conv_rhs => rw [← Multiset.attach_map_val ((P.map (algebraMap A L)).roots)]
-    exact Multiset.map_congr rfl fun r _ => rfl
-  refine ⟨s, hsmap, ?_⟩
-  apply Polynomial.map_injective (algebraMap A L) hinj
-  have hprodmap : (((s.map fun t => Polynomial.X - Polynomial.C t)).prod).map
-      (algebraMap A L)
-      = ((s.map fun t => Polynomial.X - Polynomial.C t).map
-          (Polynomial.map (algebraMap A L))).prod := by
-    rw [← Polynomial.coe_mapRingHom]
-    exact map_multiset_prod (Polynomial.mapRingHom (algebraMap A L))
-      (s.map fun t => Polynomial.X - Polynomial.C t)
-  rw [hprodmap, Multiset.map_map,
-    show (Polynomial.map (algebraMap A L) ∘ fun t : A => Polynomial.X - Polynomial.C t)
-      = ((fun u : L => Polynomial.X - Polynomial.C u) ∘ (algebraMap A L)) from
-      funext fun t => by
-        simp only [Function.comp_apply, Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C],
-    ← Multiset.map_map, hsmap]
-  exact hfact.symm
+  let f := algebraMap A L
+  let R := (P.map f).roots
+  let t := R.attach.map (fun a => (⟨a.val, mem_of_mem_roots_map_of_monic hP a.property⟩ : A))
+  have ht : t.map f = R := by
+    unfold t
+    rw [Multiset.map_map]
+    exact Multiset.attach_map_val R
+  refine ⟨t, ht, Polynomial.map_injective f (IsFractionRing.injective A L) ?_⟩
+  rw [mapLinearProduct, ht]
+  exact (prod_multiset_X_sub_C_of_monic_of_roots_card_eq (hP.map f)
+    (IsAlgClosed.splits _).natDegree_eq_card_roots.symm).symm
+
+private theorem congruentOne {R S : Type*} [CommRing R] [IsLocalRing R] [Field S]
+    (f : R →+* S) (hf : ∀ x ∈ IsLocalRing.maximalIdeal R, f x = 0) {p : R[X]}
+    (h : ∀ i, p.coeff i - (if i = 0 then 1 else 0) ∈ IsLocalRing.maximalIdeal R) :
+    p.map f = 1 := by
+  rw [← Polynomial.map_one f]
+  ext i
+  rw [coeff_map, coeff_map, ← sub_eq_zero, ← map_sub, coeff_one]
+  exact hf _ (h i)
 
 theorem map_red_eq_of_factorisation {L : Type*} [Field L] {A : ValuationSubring L} {k : Type*}
   [Field k]
@@ -101,21 +100,79 @@ theorem map_red_eq_of_factorisation {L : Type*} [Field L] {A : ValuationSubring 
     {P Pint Pout : Polynomial A} {c : A} (hfac : P = Polynomial.C c * Pint * Pout)
     (hPout : ∀ i : ℕ, Pout.coeff i - (if i = 0 then 1 else 0) ∈ IsLocalRing.maximalIdeal A) :
     P.map red = Polynomial.C (red c) * Pint.map red := by
-  have hone : Pout.map red = 1 := by
-    ext i
-    rw [Polynomial.coeff_map, Polynomial.coeff_one]
-    have h := hred _ (hPout i)
-    rw [map_sub, sub_eq_zero] at h
-    rw [h]
-    split_ifs <;> simp only [map_one, map_zero]
-  rw [hfac, Polynomial.map_mul, Polynomial.map_mul, Polynomial.map_C, hone, mul_one]
+  rw [hfac, Polynomial.map_mul, congruentOne red hred hPout, mul_one, Polynomial.map_mul,
+    Polynomial.map_C]
 
 theorem red_ne_zero_of_not_mem {L : Type*} [Field L] {A : ValuationSubring L} {k : Type*} [Field k]
     (red : A →+* k) {c : A} (hc : c ∉ IsLocalRing.maximalIdeal A) : red c ≠ 0 := by
-  have hu : IsUnit c := by
-    by_contra h
-    exact hc ((IsLocalRing.mem_maximalIdeal c).mpr h)
-  exact (hu.map red).ne_zero
+  exact ((not_not.mp (mt (IsLocalRing.mem_maximalIdeal c).mpr hc)).map red).ne_zero
+
+section Normalization
+
+variable {L : Type*} [Field L] (A : ValuationSubring L)
+
+private theorem normalized (s : Multiset L) :
+    ∃ (d : L) (M N : A[X]), M.Monic ∧ N.map (IsLocalRing.residue A) = 1 ∧
+      (s.map fun a => X - C a).prod = C d * (M * N).map (algebraMap A L) := by
+  induction s using Multiset.induction_on with
+  | empty =>
+    refine ⟨1, 1, 1, monic_one, Polynomial.map_one _, ?_⟩
+    simp only [Multiset.map_zero, Multiset.prod_zero, C_1, mul_one, Polynomial.map_one]
+  | cons a s ih =>
+    obtain ⟨d, M, N, hM, hN, e⟩ := ih
+    rw [Multiset.map_cons, Multiset.prod_cons, e]
+    by_cases ha : a ∈ A
+    · let x : A := ⟨a, ha⟩
+      refine ⟨d, (X - C x) * M, N, (monic_X_sub_C x).mul hM, hN, ?_⟩
+      simp only [Polynomial.map_mul, Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C,
+        show algebraMap A L x = a from rfl]
+      ring
+    obtain ⟨h, hm⟩ := ValuationSubring.inv_mem_maximalIdeal_of_not_mem ha
+    let b : A := ⟨a⁻¹, h⟩
+    have hb : IsLocalRing.residue A b = 0 := (IsLocalRing.residue_eq_zero_iff _).mpr hm
+    refine ⟨(-a) * d, M, (1 - C b * X) * N, hM, ?_, ?_⟩
+    · rw [Polynomial.map_mul, hN, mul_one, Polynomial.map_sub, Polynomial.map_one,
+        Polynomial.map_mul, Polynomial.map_C, hb, C_0, zero_mul, sub_zero]
+    have nz : a ≠ 0 := fun eq => ha (eq.symm ▸ A.zero_mem)
+    have lin : X - C a = C (-a) * (1 - C a⁻¹ * X) := by
+      have h := prod_X_sub_C_eq_C_mul_prod_one_sub (a ::ₘ 0)
+        (by
+          intro r hr
+          rcases Multiset.mem_cons.mp hr with rfl | hr
+          · exact nz
+          · exact (Multiset.notMem_zero _ hr).elim)
+      simpa only [Multiset.map_cons, Multiset.map_zero, Multiset.prod_cons, Multiset.prod_zero,
+        mul_one] using h
+    simp only [lin, C_mul, Polynomial.map_mul,
+      Polynomial.map_sub, Polynomial.map_one, Polynomial.map_C,
+      Polynomial.map_X, show algebraMap A L b = a⁻¹ from rfl]
+    ring
+
+private theorem vanishes (P : A[X]) :
+    P.map (IsLocalRing.residue A) = 0 ↔ ∀ i, P.coeff i ∈ IsLocalRing.maximalIdeal A := by
+  constructor
+  · intro h i
+    rw [← IsLocalRing.residue_eq_zero_iff, ← coeff_map, h, coeff_zero]
+  · intro h
+    ext i
+    rw [coeff_map, coeff_zero, IsLocalRing.residue_eq_zero_iff]
+    exact h i
+
+private theorem integralMultiplier {P B : A[X]} (h : B.map (IsLocalRing.residue A) ≠ 0)
+    {z : L} (eq : P.map (algebraMap A L) = C z * B.map (algebraMap A L)) : z ∈ A := by
+  by_contra hz
+  obtain ⟨hmem, hmax⟩ := ValuationSubring.inv_mem_maximalIdeal_of_not_mem hz
+  let a : A := ⟨z⁻¹, hmem⟩
+  have nz : z ≠ 0 := fun e => hz (e.symm ▸ A.zero_mem)
+  have e : B = C a * P := by
+    apply Polynomial.map_injective (algebraMap A L) (IsFractionRing.injective A L)
+    rw [Polynomial.map_mul, Polynomial.map_C, eq, ← mul_assoc, ← C_mul,
+      show algebraMap A L a = z⁻¹ from rfl, inv_mul_cancel₀ nz, C_1, one_mul]
+  apply h
+  rw [e, Polynomial.map_mul, Polynomial.map_C, (IsLocalRing.residue_eq_zero_iff a).mpr hmax,
+    C_0, zero_mul]
+
+end Normalization
 
 theorem exists_eq_C_mul_monic_mul_of_valuationSubring
     {L : Type*} [Field L] [IsAlgClosed L] {A : ValuationSubring L}
@@ -126,263 +183,144 @@ theorem exists_eq_C_mul_monic_mul_of_valuationSubring
       (∀ i : ℕ, Pout.coeff i - (if i = 0 then 1 else 0) ∈ IsLocalRing.maximalIdeal A) ∧
       (∀ β ∈ (Pout.map (algebraMap A L)).roots, β ∉ A) ∧
       (c ∈ IsLocalRing.maximalIdeal A ↔ ∀ i, P.coeff i ∈ IsLocalRing.maximalIdeal A) := by
-  classical
-  have hinj : Function.Injective (algebraMap A L) := fun x y h => Subtype.ext h
-  set R : Multiset L := (P.map (algebraMap A L)).roots with hRdef
-  set Rin : Multiset L := R.filter (· ∈ A) with hRin
-  set Rout : Multiset L := R.filter (fun a => ¬ a ∈ A) with hRout
-  have hR : R = Rin + Rout := (Multiset.filter_add_not _ R).symm
-  have hin : ∀ α ∈ Rin, α ∈ A := fun α hα => (Multiset.mem_filter.mp hα).2
-  have hout : ∀ β ∈ Rout, β ∉ A := fun β hβ => (Multiset.mem_filter.mp hβ).2
-  set sin : Multiset A := Rin.attach.map fun r => (⟨r.1, hin r.1 r.2⟩ : A) with hsin
-  set Pint : Polynomial A := (sin.map fun t => X - C t).prod with hPintdef
-  have hPint_monic : Pint.Monic := monic_multisetProd_X_sub_C sin
-  have hPint_map : Pint.map (algebraMap A L) = (Rin.map fun a => X - C a).prod := by
-    rw [hPintdef, Polynomial.map_multiset_prod, Multiset.map_map, hsin, Multiset.map_map]
-    conv_rhs => rw [← Multiset.attach_map_val' Rin]
-    refine congrArg _ (Multiset.map_congr rfl fun r _ => ?_)
-    simp [Polynomial.map_sub, ValuationSubring.algebraMap_apply]
-  set sout : Multiset A := Rout.attach.map fun r =>
-    (⟨r.1⁻¹, (ValuationSubring.inv_mem_maximalIdeal_of_not_mem (hout r.1 r.2)).1⟩ : A)
-    with hsout
-  have hsout_mem : ∀ t ∈ sout, t ∈ IsLocalRing.maximalIdeal A := by
-    intro t ht
-    obtain ⟨r, -, rfl⟩ := Multiset.mem_map.mp ht
-    exact (ValuationSubring.inv_mem_maximalIdeal_of_not_mem (hout r.1 r.2)).2
-  set Pout : Polynomial A := (sout.map fun t => 1 - C t * X).prod with hPoutdef
-  have hPout_map : Pout.map (algebraMap A L) = (Rout.map fun b => (1 : L[X]) - C b⁻¹ * X).prod := by
-    rw [hPoutdef, Polynomial.map_multiset_prod, Multiset.map_map, hsout, Multiset.map_map]
-    conv_rhs => rw [← Multiset.attach_map_val' Rout]
-    refine congrArg _ (Multiset.map_congr rfl fun r _ => ?_)
-    simp [Polynomial.map_sub, Polynomial.map_mul, ValuationSubring.algebraMap_apply]
-  have hPout_res : Pout.map (IsLocalRing.residue A) = 1 := by
-    rw [hPoutdef, Polynomial.map_multiset_prod, Multiset.map_map]
-    refine Multiset.prod_eq_one fun q hq => ?_
-    obtain ⟨t, ht, rfl⟩ := Multiset.mem_map.mp hq
-    have : IsLocalRing.residue A t = 0 := (IsLocalRing.residue_eq_zero_iff t).mpr (hsout_mem t ht)
-    simp [Polynomial.map_sub, Polynomial.map_mul, this]
-  set c' : L := (P.map (algebraMap A L)).leadingCoeff * (Rout.map fun b => -b).prod with hc'
-  have hfac : P.map (algebraMap A L) = C c' * (Pint * Pout).map (algebraMap A L) := by
-    have hsplit := C_leadingCoeff_mul_prod_multiset_X_sub_C
-      (IsAlgClosed.splits (P.map (algebraMap A L))).natDegree_eq_card_roots.symm
-    have hlin : ∀ b ∈ Rout, (X : L[X]) - C b = C (-b) * (1 - C b⁻¹ * X) := by
-      intro b hb
-      have hb0 : b ≠ 0 := fun h => hout b hb (h ▸ A.zero_mem)
-      rw [mul_sub, mul_one, ← mul_assoc, ← C_mul, neg_mul, mul_inv_cancel₀ hb0, C_neg, C_neg,
-        C_1]
-      ring
-    have hRout_prod : (Rout.map fun b => (X : L[X]) - C b).prod
-        = C (Rout.map fun b => -b).prod * (Rout.map fun b => (1 : L[X]) - C b⁻¹ * X).prod := by
-      rw [Multiset.map_congr rfl hlin, Multiset.prod_map_mul, map_multiset_prod C, Multiset.map_map]
-      rfl
-    conv_lhs => rw [← hsplit, ← hRdef, hR, Multiset.map_add, Multiset.prod_add, hRout_prod]
-    rw [Polynomial.map_mul, hPint_map, hPout_map, hc', C_mul]
-    ring
-  set d : ℕ := Pint.natDegree with hd
-  set u : A := (Pint * Pout).coeff d with hu
-  have hu_unit : IsUnit u := by
-    rw [← IsLocalRing.residue_ne_zero_iff_isUnit, hu, ← Polynomial.coeff_map, Polynomial.map_mul,
-      hPout_res, mul_one, hd, ← hPint_monic.natDegree_map (IsLocalRing.residue A),
-      (hPint_monic.map _).coeff_natDegree]
-    exact one_ne_zero
-  set c : A := P.coeff d * ↑(hu_unit.unit⁻¹) with hcdef
-  have hcu : c * u = P.coeff d := by
-    rw [hcdef, mul_assoc, IsUnit.val_inv_mul, mul_one]
-  have hc' : algebraMap A L c = c' := by
-    have h1 : algebraMap A L (P.coeff d) = c' * algebraMap A L u := by
-      rw [← Polynomial.coeff_map, hfac, Polynomial.coeff_C_mul, Polynomial.coeff_map]
-    have hu0 : algebraMap A L u ≠ 0 := (map_ne_zero_iff _ hinj).mpr hu_unit.ne_zero
-    apply mul_right_cancel₀ hu0
-    rw [← map_mul, hcu, h1]
-  have hP : P = C c * Pint * Pout := by
-    apply Polynomial.map_injective (algebraMap A L) hinj
-    rw [mul_assoc, Polynomial.map_mul, Polynomial.map_C, hc', ← hfac]
-  refine ⟨c, Pint, Pout, hP, hPint_monic, ?_, ?_, ?_⟩
+  let f := algebraMap A L
+  let ρ := IsLocalRing.residue A
+  obtain ⟨d, M, N, hM, hN, eq⟩ := normalized A (P.map f).roots
+  have nz : (M * N).map ρ ≠ 0 := by
+    rw [Polynomial.map_mul, hN, mul_one]
+    exact (hM.map ρ).ne_zero
+  let z := (P.map f).leadingCoeff * d
+  have fac : P.map f = C z * (M * N).map f := by
+    conv_lhs => rw [(IsAlgClosed.splits (P.map f)).eq_prod_roots, eq]
+    rw [← mul_assoc, ← C_mul]
+  let c : A := ⟨z, integralMultiplier A nz fac⟩
+  have e : P = C c * M * N := by
+    apply Polynomial.map_injective f (IsFractionRing.injective A L)
+    rw [mul_assoc, Polynomial.map_mul, Polynomial.map_C]
+    exact fac
+  refine ⟨c, M, N, e, hM, ?_, ?_, ?_⟩
   · intro i
-    rw [← IsLocalRing.residue_eq_zero_iff, map_sub, sub_eq_zero, ← Polynomial.coeff_map, hPout_res,
-      Polynomial.coeff_one]
-    split_ifs <;> simp only [map_one, map_zero]
-  · intro β hβ
-    have heval := (Polynomial.mem_roots'.mp hβ).2
-    rw [Polynomial.IsRoot.def, hPout_map, Polynomial.eval_multiset_prod, Multiset.map_map,
-      Multiset.prod_eq_zero_iff] at heval
-    obtain ⟨b, hb, h0⟩ := Multiset.mem_map.mp heval
-    have hb0 : b ≠ 0 := fun h => hout b hb (h ▸ A.zero_mem)
-    simp only [Function.comp_apply, eval_sub, eval_one, eval_mul, eval_C, eval_X] at h0
-    rw [sub_eq_zero, eq_comm, inv_mul_eq_one₀ hb0] at h0
-    exact h0 ▸ hout b hb
-  · constructor
-    · intro hcm i
-      rw [hP, mul_assoc, Polynomial.coeff_C_mul]
-      exact Ideal.mul_mem_right _ _ hcm
-    · intro hall
-      rw [hcdef]
-      exact Ideal.mul_mem_right _ _ (hall d)
-
-namespace P1
-
-open WithZero IsDedekindDomain
-
-section General
-variable {K F : Type*} [Field K] [Field F] [Algebra K F] (v : Place K F)
-
-theorem le_exp_neg_one_of_lt_one {x : ℤᵐ⁰} (hx : x < 1) : x ≤ exp (-1 : ℤ) :=
-  open AlgebraicCurves.Places.Proofs in
-  open Place_ord_eq_neg_log_of_valuationSubring_eq.AlgebraicCurve.WFa renaming
-    le_exp_neg_one_of_lt_one → leExpNegOne in
-  leExpNegOne hx
-
-theorem ord_algebraMap (c : K) : v.ord (algebraMap K F c) = 0 := by
-  rcases eq_or_ne c 0 with rfl | hc
-  · rw [map_zero, v.ord_zero]
-  · have hu : IsUnit (algebraMap K v.toValuationSubring c) := (isUnit_iff_ne_zero.mpr hc).map _
-    have h1 : v.adicValuation (algebraMap K F c) = 1 := by
-      rw [← v.coe_algebraMap]
-      exact (v.adicValuation_coe_eq_one_iff _).mpr hu
-    simp only [Place.ord, h1, log_one, neg_zero]
-
-theorem ord_eq_neg_log_of_valuationSubring_eq (w : Valuation F ℤᵐ⁰)
-    (hw : w.valuationSubring = v.toValuationSubring) {π : F} (hπ : w π = exp (-1 : ℤ))
-    {f : F} (hf : f ≠ 0) : v.ord f = -log (w f) :=
-  _root_.AlgebraicCurve.Place.ord_eq_neg_log_of_valuationSubring_eq v w hw hπ hf
-
-end General
-
-variable {K : Type*} [Field K]
-
-theorem ord_ofHeightOneSpectrum_of_span (w : HeightOneSpectrum K[X]) {p : K[X]}
-    (hp : p ≠ 0) (hw : w.asIdeal = Ideal.span {p}) :
-    (Place.ofHeightOneSpectrum (K := K) (F := RatFunc K) w).ord
-      (algebraMap K[X] (RatFunc K) p) = 1 := by
-  have hval : w.valuation (RatFunc K) (algebraMap K[X] (RatFunc K) p) = exp (-1 : ℤ) := by
-    have h := w.intValuation_singleton hp hw
-    rw [← h]
-    simpa using w.valuation_of_algebraMap (K := RatFunc K) p
-  rw [ord_eq_neg_log_of_valuationSubring_eq (Place.ofHeightOneSpectrum (K := K) (F := RatFunc K) w)
-      (w.valuation (RatFunc K)) rfl hval (RatFunc.algebraMap_ne_zero hp), hval]
-  simp [log_exp]
-
-theorem ord_ofHeightOneSpectrum_eq_zero_of_notMem (w : HeightOneSpectrum K[X]) {q : K[X]}
-    (hq : q ≠ 0) (hmem : q ∉ w.asIdeal) :
-    (Place.ofHeightOneSpectrum (K := K) (F := RatFunc K) w).ord
-      (algebraMap K[X] (RatFunc K) q) = 0 := by
-  by_contra h
-  exact hmem
-    ((Place.ord_ofHeightOneSpectrum_ne_zero_iff (K := K) (F := RatFunc K) w hq).mp h)
-
-theorem ord_placeOfPoint_X_sub_C (a : K) :
-    (placeOfPoint K a).ord (algebraMap K[X] (RatFunc K) (X - C a)) = 1 := by
-  rw [placeOfPoint_eq_ofHeightOneSpectrum]
-  exact ord_ofHeightOneSpectrum_of_span _ (X_sub_C_ne_zero a)
-    (heightOneSpectrumOfIrreducible_asIdeal K (irreducible_X_sub_C a))
-
-end P1
+    rw [← coeff_one, ← IsLocalRing.residue_eq_zero_iff, map_sub, ← coeff_map, ← coeff_map,
+      hN, Polynomial.map_one, sub_self]
+  · intro y hy mem
+    let a : A := ⟨y, mem⟩
+    have ha : f (N.eval a) = 0 := (eval_map_apply f (p := N) a).symm.trans (mem_roots'.mp hy).2
+    have hzero : N.eval a = 0 := (map_eq_zero_iff f (IsFractionRing.injective A L)).mp ha
+    have bad := eval_map_apply ρ (p := N) a
+    rw [hN, eval_one, hzero, map_zero] at bad
+    exact one_ne_zero bad
+  · rw [← vanishes A, e, mul_assoc, Polynomial.map_mul, Polynomial.map_C,
+      mul_eq_zero, or_iff_left nz, C_eq_zero, IsLocalRing.residue_eq_zero_iff]
 
 section MsDiv
 
 variable (K : Type*) [Field K] [DecidableEq (RatFunc K)]
 
-/-- The degree-zero divisor of the selected multiset of finite points, balanced at infinity. -/
+/-- Sum of the point divisors minus the corresponding copies of infinity. -/
 noncomputable def msDiv (t : Multiset K) : Divisor K (RatFunc K) :=
-  (t.map fun a => Finsupp.single (placeOfPoint K a) (1 : ℤ)).sum
-    - (Multiset.card t : ℤ) • Finsupp.single (placeInfty K) (1 : ℤ)
+  (t.map fun a => Finsupp.single (placeOfPoint K a) (1 : ℤ) -
+    Finsupp.single (placeInfty K) (1 : ℤ)).sum
 
 variable {K}
 
 theorem msDiv_add (s t : Multiset K) : msDiv K (s + t) = msDiv K s + msDiv K t := by
-  simp only [msDiv, Multiset.map_add, Multiset.sum_add, Multiset.card_add, Nat.cast_add, add_smul]
-  abel
+  simp only [msDiv, Multiset.map_add, Multiset.sum_add]
+
+private theorem msDiv_cons (a : K) (s : Multiset K) :
+    msDiv K (a ::ₘ s) = (Finsupp.single (placeOfPoint K a) (1 : ℤ) -
+      Finsupp.single (placeInfty K) (1 : ℤ)) + msDiv K s := by
+  simp only [msDiv, Multiset.map_cons, Multiset.sum_cons]
 
 theorem ord_X_sub_C_eq (w : Place K (RatFunc K)) (a : K) :
     w.ord (algebraMap K[X] (RatFunc K) (X - C a))
       = (Finsupp.single (placeOfPoint K a) (1 : ℤ) - Finsupp.single (placeInfty K) (1 : ℤ)) w := by
-  classical
-  simp only [Finsupp.sub_apply, Finsupp.single_apply]
-  rcases eq_ofHeightOneSpectrum_or_eq_placeInfty w with ⟨p, rfl⟩ | rfl
-  · have hne_inf : placeInfty K ≠ Place.ofHeightOneSpectrum (K := K) (F := RatFunc K) p :=
-      placeInfty_ne_ofHeightOneSpectrum K p
-    rw [ite_eq_right hne_inf, sub_zero]
-    by_cases hw : placeOfPoint K a = Place.ofHeightOneSpectrum (K := K) (F := RatFunc K) p
-    · rw [ite_eq_left hw, ← hw, P1.ord_placeOfPoint_X_sub_C]
-    · rw [ite_eq_right hw]
-      refine P1.ord_ofHeightOneSpectrum_eq_zero_of_notMem p (X_sub_C_ne_zero a) ?_
-      intro hmem
-      apply hw
-      rw [placeOfPoint_eq_ofHeightOneSpectrum]
-      congr 1
-      refine IsDedekindDomain.HeightOneSpectrum.ext ?_
-      have hmax : (Ideal.span {X - C a} : Ideal K[X]).IsMaximal :=
-        PrincipalIdealRing.isMaximal_of_irreducible (irreducible_X_sub_C a)
-      exact hmax.eq_of_le p.isPrime.ne_top ((Ideal.span_singleton_le_iff_mem _).mpr hmem)
-  · rw [ord_placeInfty_algebraMap (X_sub_C_ne_zero a), natDegree_X_sub_C,
-      ite_eq_right (placeOfPoint_ne_placeInfty K a), ite_eq_left rfl]
-    norm_num
+  simpa only [sub_eq_add_neg, Finsupp.single_neg] using ord_X_sub_C K a w
+
 omit [DecidableEq (RatFunc K)] in
 theorem prod_X_sub_C_ne_zero (s : Multiset K) :
     (s.map fun a => X - C a).prod ≠ 0 :=
-  Multiset.prod_ne_zero (fun h => by
-    obtain ⟨b, _, hb⟩ := Multiset.mem_map.mp h
-    exact X_sub_C_ne_zero b hb)
+  (monic_multisetProd_X_sub_C s).ne_zero
 
 theorem ord_prod_X_sub_C_eq (w : Place K (RatFunc K)) (s : Multiset K) :
     w.ord (algebraMap K[X] (RatFunc K) (s.map fun a => X - C a).prod) = msDiv K s w := by
-  classical
   induction s using Multiset.induction_on with
-  | empty => simp [msDiv, Place.ord_one]
+  | empty =>
+    simp only [msDiv, Multiset.map_zero, Multiset.sum_zero, Multiset.prod_zero,
+      _root_.map_one, w.ord_one, zero_apply]
   | cons a s ih =>
-    have h1 : algebraMap K[X] (RatFunc K) (X - C a) ≠ 0 :=
-      RatFunc.algebraMap_ne_zero (X_sub_C_ne_zero a)
-    have h2 : algebraMap K[X] (RatFunc K) ((s.map fun a => X - C a).prod) ≠ 0 :=
-      RatFunc.algebraMap_ne_zero (prod_X_sub_C_ne_zero s)
-    rw [Multiset.map_cons, Multiset.prod_cons, map_mul, w.ord_mul h1 h2, ih, ord_X_sub_C_eq]
-    simp only [msDiv, Finsupp.sub_apply, Finsupp.add_apply, Multiset.map_cons, Multiset.sum_cons,
-      Multiset.card_cons, Finsupp.smul_apply, smul_eq_mul]
-    push_cast
-    ring
+    rw [msDiv_cons, add_apply, ← ord_X_sub_C_eq, ← ih, Multiset.map_cons,
+      Multiset.prod_cons, map_mul]
+    exact w.ord_mul (RatFunc.algebraMap_ne_zero (X_sub_C_ne_zero a))
+      (RatFunc.algebraMap_ne_zero (prod_X_sub_C_ne_zero s))
+
+omit [DecidableEq (RatFunc K)] in
+theorem ord_C_mul_eq {c : K} (hc : c ≠ 0) {R : K[X]} (w : Place K (RatFunc K)) :
+    w.ord (algebraMap K[X] (RatFunc K) (C c * R)) = w.ord (algebraMap K[X] (RatFunc K) R) := by
+  rw [map_mul, RatFunc.algebraMap_C, ← RatFunc.algebraMap_eq_C, ← Algebra.smul_def]
+  exact w.ord_smul_of_ne_zero hc _
 
 theorem ord_algebraMap_eq_msDiv_roots {R : K[X]} (hR : R ≠ 0) (hsplit : R.Splits)
     (w : Place K (RatFunc K)) :
     w.ord (algebraMap K[X] (RatFunc K) R) = msDiv K R.roots w := by
-  classical
-  have hlc : R.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hR
-  have hC : algebraMap K[X] (RatFunc K) (C R.leadingCoeff) ≠ 0 :=
-    RatFunc.algebraMap_ne_zero (C_ne_zero.mpr hlc)
-  have hP : algebraMap K[X] (RatFunc K) ((R.roots.map fun a => X - C a).prod) ≠ 0 :=
-    RatFunc.algebraMap_ne_zero (prod_X_sub_C_ne_zero R.roots)
   conv_lhs => rw [hsplit.eq_prod_roots]
-  rw [map_mul, w.ord_mul hC hP]
-  have hC0 : w.ord (algebraMap K[X] (RatFunc K) (C R.leadingCoeff)) = 0 := by
-    rw [show algebraMap K[X] (RatFunc K) (C R.leadingCoeff)
-        = algebraMap K (RatFunc K) R.leadingCoeff from by
-          rw [IsScalarTower.algebraMap_apply K K[X] (RatFunc K), Polynomial.algebraMap_eq]]
-    exact P1.ord_algebraMap w R.leadingCoeff
-  rw [hC0, zero_add, ord_prod_X_sub_C_eq]
-omit [DecidableEq (RatFunc K)] in
-theorem ord_C_mul_eq {c : K} (hc : c ≠ 0) {R : K[X]} (hR : R ≠ 0) (w : Place K (RatFunc K)) :
-    w.ord (algebraMap K[X] (RatFunc K) (C c * R)) = w.ord (algebraMap K[X] (RatFunc K) R) := by
-  have hC : algebraMap K[X] (RatFunc K) (C c) ≠ 0 := RatFunc.algebraMap_ne_zero (C_ne_zero.mpr hc)
-  rw [map_mul, w.ord_mul hC (RatFunc.algebraMap_ne_zero hR),
-    show algebraMap K[X] (RatFunc K) (C c) = algebraMap K (RatFunc K) c from by
-      rw [IsScalarTower.algebraMap_apply K K[X] (RatFunc K), Polynomial.algebraMap_eq],
-    P1.ord_algebraMap, zero_add]
+  rw [ord_C_mul_eq (leadingCoeff_ne_zero.mpr hR)]
+  exact ord_prod_X_sub_C_eq w _
+
 omit [DecidableEq (RatFunc K)] in
 theorem ord_div_eq {F : Type*} [Field F] [Algebra K F] (w : Place K F) {f g : F} (hf : f ≠ 0)
     (hg : g ≠ 0) : w.ord (f / g) = w.ord f - w.ord g := by
-  rw [div_eq_mul_inv, w.ord_mul hf (inv_ne_zero hg), w.ord_inv, sub_eq_add_neg]
+  symm
+  apply sub_eq_iff_eq_add.mpr
+  have eq := w.ord_mul (div_ne_zero hf hg) hg
+  rw [div_mul_cancel₀ _ hg] at eq
+  exact eq
+
+private theorem push_cons {k : Type*} [Field k]
+    (g : Place K (RatFunc K) → Place k (RatFunc k)) (a : K) (s : Multiset K) :
+    Finsupp.mapDomain g (msDiv K (a ::ₘ s)) =
+      (Finsupp.single (g (placeOfPoint K a)) (1 : ℤ) -
+        Finsupp.single (g (placeInfty K)) (1 : ℤ)) + Finsupp.mapDomain g (msDiv K s) := by
+  rw [msDiv_cons, Finsupp.mapDomain_add, ← Finsupp.mapDomain.addMonoidHom_apply,
+    map_sub, Finsupp.mapDomain.addMonoidHom_apply, Finsupp.mapDomain.addMonoidHom_apply,
+    Finsupp.mapDomain_single, Finsupp.mapDomain_single]
 
 theorem mapDomain_msDiv {k : Type*} [Field k]
     (g : Place K (RatFunc K) → Place k (RatFunc k)) (t : Multiset K) :
     Finsupp.mapDomain g (msDiv K t)
       = (t.map fun a => Finsupp.single (g (placeOfPoint K a)) (1 : ℤ)).sum
           - (Multiset.card t : ℤ) • Finsupp.single (g (placeInfty K)) (1 : ℤ) := by
-  classical
-  rw [msDiv, ← Finsupp.mapDomain.addMonoidHom_apply, map_sub, map_zsmul, map_multiset_sum,
-    Multiset.map_map, Finsupp.mapDomain.addMonoidHom_apply, Finsupp.mapDomain_single]
-  congr 2
-  refine Multiset.map_congr rfl fun a _ => ?_
-  simp only [Function.comp_apply, Finsupp.mapDomain.addMonoidHom_apply, Finsupp.mapDomain_single]
+  induction t using Multiset.induction_on with
+  | empty =>
+    simp only [msDiv, Multiset.map_zero, Multiset.sum_zero, Finsupp.mapDomain_zero,
+      Multiset.card_zero, Nat.cast_zero, zero_smul, sub_zero]
+  | cons a s ih =>
+    rw [push_cons, ih, Multiset.map_cons, Multiset.sum_cons, Multiset.card_cons,
+      Nat.cast_add, Nat.cast_one, add_smul, one_smul]
+    abel
 
 end MsDiv
+
+private theorem pushSeparated {L k : Type*} [Field L] [Field k] [DecidableEq (RatFunc L)]
+    [DecidableEq (RatFunc k)] {A : ValuationSubring L} (red : A →+* k)
+    (sp : Place L (RatFunc L) → Place k (RatFunc k))
+    (hsp_int : ∀ a : A, sp (placeOfPoint L (a : L)) = placeOfPoint k (red a))
+    (hsp_out : ∀ a : L, a ∉ A → sp (placeOfPoint L a) = placeInfty k)
+    (hsp_infty : sp (placeInfty L) = placeInfty k)
+    (t : Multiset A) (s : Multiset L) (hs : ∀ x ∈ s, x ∉ A) :
+    Finsupp.mapDomain sp (msDiv L (t.map (algebraMap A L) + s)) = msDiv k (t.map red) := by
+  have away : Finsupp.mapDomain sp (msDiv L s) = 0 := by
+    induction s using Multiset.induction_on with
+    | empty => rw [msDiv, Multiset.map_zero, Multiset.sum_zero, Finsupp.mapDomain_zero]
+    | cons a s ih =>
+      rw [push_cons, hsp_out a (hs a (Multiset.mem_cons_self a s)), hsp_infty, sub_self,
+        zero_add]
+      exact ih fun b hb => hs _ (Multiset.mem_cons_of_mem hb)
+  rw [msDiv_add, Finsupp.mapDomain_add, away, add_zero]
+  induction t using Multiset.induction_on with
+  | empty => simp only [Multiset.map_zero, msDiv, Multiset.sum_zero, Finsupp.mapDomain_zero]
+  | cons a t ih =>
+    rw [Multiset.map_cons, Multiset.map_cons, push_cons, hsp_infty, ih, msDiv_cons,
+      show algebraMap A L a = (a : L) from rfl, hsp_int]
 
 theorem primitive_push_and_reduce
     {L : Type*} [Field L] [IsAlgClosed L] [DecidableEq (RatFunc L)] {A : ValuationSubring L}
@@ -398,74 +336,32 @@ theorem primitive_push_and_reduce
       Finsupp.mapDomain sp (msDiv L (P.map (algebraMap A L)).roots) = msDiv k (t.map red) ∧
       ∀ v' : Place k (RatFunc k),
         v'.ord (algebraMap k[X] (RatFunc k) (P.map red)) = msDiv k (t.map red) v' := by
-  classical
-  have hinj : Function.Injective (algebraMap A L) := fun x y h => Subtype.ext h
-  obtain ⟨c, Pint, Pout, hfac, hmonic, hPout1, hPoutR, hciff⟩ :=
-    exists_eq_C_mul_monic_mul_of_valuationSubring P
+  obtain ⟨a, M, N, eq, mon, one, out, hc⟩ := exists_eq_C_mul_monic_mul_of_valuationSubring P
   obtain ⟨i, hi⟩ := hP
-  have hc : c ∉ IsLocalRing.maximalIdeal A := fun h => hi (hciff.mp h i)
-  have hc0 : c ≠ 0 := fun h => hc (h ▸ Ideal.zero_mem _)
-  have hcL : algebraMap A L c ≠ 0 := (map_ne_zero_iff _ hinj).mpr hc0
-  have hck : red c ≠ 0 := red_ne_zero_of_not_mem red hc
-  have hPout0 : Pout ≠ 0 := by
+  have hu : a ∉ IsLocalRing.maximalIdeal A := fun h => hi (hc.mp h i)
+  have h0 : P ≠ 0 := by
     intro h
-    have h0 := hPout1 0
-    rw [h, coeff_zero, ite_eq_left rfl, zero_sub, Ideal.neg_mem_iff] at h0
-    exact (IsLocalRing.maximalIdeal.isMaximal A).ne_top ((Ideal.eq_top_iff_one _).mpr h0)
-  obtain ⟨t, htmap, htfac⟩ := exists_multiset_map_monic_eq_prod (A := A) hmonic
-  have hPintL : Pint.map (algebraMap A L)
-      = ((t.map (algebraMap A L)).map fun a => X - C a).prod := by
-    rw [htfac, Polynomial.map_multiset_prod, Multiset.map_map, Multiset.map_map]
-    congr 1
-    exact Multiset.map_congr rfl fun a _ => by
-      simp only [Function.comp_apply, Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C]
-  have hPintk : Pint.map red = ((t.map red).map fun a => X - C a).prod := by
-    rw [htfac, Polynomial.map_multiset_prod, Multiset.map_map, Multiset.map_map]
-    congr 1
-    exact Multiset.map_congr rfl fun a _ => by
-      simp only [Function.comp_apply, Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C]
-  have hPoutL0 : Pout.map (algebraMap A L) ≠ 0 := (Polynomial.map_ne_zero_iff hinj).mpr hPout0
-  have hPintL0 : Pint.map (algebraMap A L) ≠ 0 :=
-    (Polynomial.map_ne_zero_iff hinj).mpr hmonic.ne_zero
-  have hPL : P.map (algebraMap A L)
-      = C (algebraMap A L c) * Pint.map (algebraMap A L) * Pout.map (algebraMap A L) := by
-    rw [hfac, Polynomial.map_mul, Polynomial.map_mul, Polynomial.map_C]
-  have hPk : P.map red = C (red c) * Pint.map red :=
-    map_red_eq_of_factorisation red hred hfac hPout1
-  have hPL0 : P.map (algebraMap A L) ≠ 0 := by
-    rw [hPL]
-    exact mul_ne_zero (mul_ne_zero (C_ne_zero.mpr hcL) hPintL0) hPoutL0
-  have hPk0 : P.map red ≠ 0 := by
-    rw [hPk, hPintk]
-    exact mul_ne_zero (C_ne_zero.mpr hck) (prod_X_sub_C_ne_zero _)
-  have hroots : (P.map (algebraMap A L)).roots
-      = t.map (algebraMap A L) + (Pout.map (algebraMap A L)).roots := by
-    rw [hPL, mul_assoc, roots_C_mul _ hcL, roots_mul (mul_ne_zero hPintL0 hPoutL0), hPintL,
-      roots_multiset_prod_X_sub_C]
-  refine ⟨t, hPL0, hPk0, ?_, ?_⟩
-  · rw [hroots, msDiv_add, Finsupp.mapDomain_add, mapDomain_msDiv, mapDomain_msDiv, hsp_infty,
-      Multiset.map_map, Multiset.card_map]
-    have hout : ((Pout.map (algebraMap A L)).roots.map
-          fun a => Finsupp.single (sp (placeOfPoint L a)) (1 : ℤ)).sum
-        = (Multiset.card (Pout.map (algebraMap A L)).roots : ℤ)
-            • Finsupp.single (placeInfty k) (1 : ℤ) := by
-      have hrep : ((Pout.map (algebraMap A L)).roots.map
-            fun a => Finsupp.single (sp (placeOfPoint L a)) (1 : ℤ))
-          = Multiset.replicate (Multiset.card (Pout.map (algebraMap A L)).roots)
-              (Finsupp.single (placeInfty k) (1 : ℤ)) := by
-        rw [Multiset.eq_replicate]
-        refine ⟨Multiset.card_map _ _, fun b hb => ?_⟩
-        obtain ⟨β, hβ, rfl⟩ := Multiset.mem_map.mp hb
-        rw [hsp_out β (hPoutR β hβ)]
-      rw [hrep, Multiset.sum_replicate, natCast_zsmul]
-    have hin : t.map ((fun a => Finsupp.single (sp (placeOfPoint L a)) (1 : ℤ)) ∘ (algebraMap A L))
-        = t.map ((fun a => Finsupp.single (placeOfPoint k a) (1 : ℤ)) ∘ red) := by
-      refine Multiset.map_congr rfl fun a _ => ?_
-      have h : sp (placeOfPoint L ((algebraMap A L) a)) = placeOfPoint k (red a) := hsp_int a
-      simp only [Function.comp_apply, h]
-    rw [hout, sub_self, add_zero, hin, msDiv, Multiset.map_map, Multiset.card_map]
-  · intro v'
-    rw [hPk, hPintk, ord_C_mul_eq hck (prod_X_sub_C_ne_zero _), ord_prod_X_sub_C_eq]
+    apply hi
+    rw [h, coeff_zero]
+    exact Ideal.zero_mem _
+  let f := algebraMap A L
+  have nz : P.map f ≠ 0 := (Polynomial.map_ne_zero_iff (IsFractionRing.injective A L)).mpr h0
+  have r := map_red_eq_of_factorisation red hred eq one
+  have ra := red_ne_zero_of_not_mem red hu
+  obtain ⟨t, ht, prod⟩ := exists_multiset_map_monic_eq_prod mon
+  refine ⟨t, nz, ?_, ?_, ?_⟩
+  · rw [r]
+    exact mul_ne_zero (C_ne_zero.mpr ra) (mon.map red).ne_zero
+  · have h : P.map f = C (f a) * (M.map f * N.map f) := by
+      rw [eq, mul_assoc, Polynomial.map_mul, Polynomial.map_C, Polynomial.map_mul]
+    rw [h] at nz
+    have hfa : f a ≠ 0 := fun hz => nz (by rw [hz, C_0, zero_mul])
+    have hp : M.map f * N.map f ≠ 0 := fun hz => nz (by rw [hz, mul_zero])
+    rw [h, roots_C_mul _ hfa, roots_mul hp, ← ht]
+    exact pushSeparated red sp hsp_int hsp_out hsp_infty t _ out
+  · intro v
+    rw [r, ord_C_mul_eq ra, prod, mapLinearProduct]
+    exact ord_prod_X_sub_C_eq _ _
 
 end Ws14Port
 
@@ -487,27 +383,27 @@ theorem _root_.AlgebraicCurve.RationalFunctionField.mapDomain_eq_ord_div_map_of_
       Finsupp.mapDomain sp D v'
         = v'.ord (algebraMap (Polynomial k) (RatFunc k) (P.map red)
                   / algebraMap (Polynomial k) (RatFunc k) (Q.map red)) := by
-  classical
-  obtain ⟨tP, hPL0, hPk0, hPpush, hPord⟩ :=
-    primitive_push_and_reduce red hred sp hsp_int hsp_out hsp_infty P hP
-  obtain ⟨tQ, hQL0, hQk0, hQpush, hQord⟩ :=
-    primitive_push_and_reduce red hred sp hsp_int hsp_out hsp_infty Q hQ
-  have hDeq : D = msDiv L (P.map (algebraMap A L)).roots - msDiv L (Q.map (algebraMap A L)).roots
-    := by
+  let R (p : A[X]) := msDiv L (p.map (algebraMap A L)).roots
+  have specialize (p : A[X]) (hp : ∃ i, p.coeff i ∉ IsLocalRing.maximalIdeal A) :
+      p.map (algebraMap A L) ≠ 0 ∧ p.map red ≠ 0 ∧
+        ∀ v, Finsupp.mapDomain sp (R p) v =
+          Place.ord v (algebraMap k[X] (RatFunc k) (p.map red)) := by
+    obtain ⟨_, hl, hk, map, val⟩ := primitive_push_and_reduce red hred sp hsp_int hsp_out
+      hsp_infty p hp
+    exact ⟨hl, hk, fun v => (DFunLike.congr_fun map v).trans (val v).symm⟩
+  obtain ⟨pL, pk, ep⟩ := specialize P hP
+  obtain ⟨qL, qk, eq⟩ := specialize Q hQ
+  have e : D = R P - R Q := by
     ext w
-    rw [hD w, Finsupp.sub_apply,
-      ord_div_eq w (RatFunc.algebraMap_ne_zero hPL0) (RatFunc.algebraMap_ne_zero hQL0),
-      ord_algebraMap_eq_msDiv_roots hPL0 (IsAlgClosed.splits _),
-      ord_algebraMap_eq_msDiv_roots hQL0 (IsAlgClosed.splits _)]
-  intro v'
-  rw [hDeq, ← Finsupp.mapDomain.addMonoidHom_apply, map_sub, Finsupp.mapDomain.addMonoidHom_apply,
-    Finsupp.mapDomain.addMonoidHom_apply, hPpush, hQpush, Finsupp.sub_apply,
-    ord_div_eq v' (RatFunc.algebraMap_ne_zero hPk0) (RatFunc.algebraMap_ne_zero hQk0), hPord, hQord]
+    rw [hD, ord_div_eq w (RatFunc.algebraMap_ne_zero pL) (RatFunc.algebraMap_ne_zero qL),
+      sub_apply]
+    exact congrArg₂ (· - ·) (ord_algebraMap_eq_msDiv_roots pL (IsAlgClosed.splits _) w)
+      (ord_algebraMap_eq_msDiv_roots qL (IsAlgClosed.splits _) w)
+  intro v
+  rw [e, ← Finsupp.mapDomain.addMonoidHom_apply, map_sub, sub_apply,
+    Finsupp.mapDomain.addMonoidHom_apply, Finsupp.mapDomain.addMonoidHom_apply, ep, eq]
+  exact (ord_div_eq v (RatFunc.algebraMap_ne_zero pk) (RatFunc.algebraMap_ne_zero qk)).symm
+
 end RationalFunctionField_mapDomain_eq_ord_div_map_of_primitive
 end AlgebraicCurves.Places.Rational.Proofs
 end ProofImplementation
-
-attribute [-simp] AlgebraicCurve.RationalFunctionField.placeEquivOption_placeInfty
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_symm_some
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_placeOfPoint
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_symm_none

@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
 public import Nyll.SchemeTheory.FiniteEtale.Away.AtUnit
 public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.Galois.FullRootCover.FixedComponentEtale
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Away.GenericTensor.HeightOneBaseChange
@@ -126,12 +127,8 @@ theorem localization_away_integralClosure_etale_of_basePrime_localizations
     exact Algebra.FormallyEtale.comp D V (Localization.AtPrime Q.asIdeal)
   let : Algebra S T := mapST.toAlgebra
   let : IsScalarTower D C T := inferInstance
-  let : IsScalarTower D S T := by
-    apply IsScalarTower.of_algebraMap_eq
-    intro z
-    change algebraMap D T z = mapST (algebraMap D S z)
-    rw [IsScalarTower.algebraMap_apply D C T]
-    simp [mapST, S, T, yC, IsLocalization.Away.map]
+  let : IsScalarTower D S T :=
+    isScalarTower_localizationAlgebra (Rₘ := S) (Sₘ := T) (Submonoid.powers y) C
   let : Algebra.Etale D S := Algebra.Etale.of_isLocalizationAway y
   exact Algebra.Etale.of_restrictScalars D S T
 
@@ -161,10 +158,10 @@ theorem
     [Module.Finite A (integralClosure A L)]
     {d r : ℕ} {f : A} {t : Fin (d + 1) → A}
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (i : Fin (d + 1)) (hi : i.1 < r)
+    (i : Fin (d + 1)) (hi : i.val < r)
     (P : Ideal A) [P.IsPrime] (hP : P.height = 2)
     (htiP : t i ∈ P)
-    (hCharZero : ∀ j, j.1 < r →
+    (hCharZero : ∀ j : Fin (d + 1), j.val < r →
       CharZero (A ⧸ Ideal.span ({t j} : Set A)))
     (hAway : (Localization.awayMap
       (algebraMap A (integralClosure A L)) f).Etale) :
@@ -184,8 +181,7 @@ theorem
         let : IsRegularLocalRing B := hgeometryB.1
         let : IsDomain B := hgeometryB.2.1
         let : IsIntegrallyClosed B :=
-          SpecialLocalPurity.isIntegrallyClosed_of_isRegularLocalRing_dimension_two
-            hgeometryB.2.2.1
+          _root_.isIntegrallyClosed_of_isRegularLocalRing B
         let hn : ∀ k, 0 < n k :=
           heightTwoConditionalOtherExponent_pos_of_pos t i r P e
             (heightTwoOtherBranchGaloisRamificationIndex_pos
@@ -240,29 +236,14 @@ theorem
     ((algebraMap K K').comp (algebraMap A K)).toAlgebra
   let : SMul A K' := canonicalAK'.toSMul
   let : IsScalarTower A K K' := IsScalarTower.of_algebraMap_eq' rfl
-  let : IsScalarTower A B K' := by
-    apply IsScalarTower.of_algebraMap_eq
-    intro x
-    calc
-      algebraMap A K' x = algebraMap K K' (algebraMap A K x) := rfl
-      _ = algebraMap K K' (algebraMap R K (algebraMap A R x)) := by
-        rw [← IsScalarTower.algebraMap_apply A R K]
-      _ = algebraMap R K' (algebraMap A R x) :=
-        (IsScalarTower.algebraMap_apply R K K' _).symm
-      _ = algebraMap B K' (algebraMap R B (algebraMap A R x)) :=
-        IsScalarTower.algebraMap_apply R B K' _
-      _ = algebraMap B K' (algebraMap A B x) := by
-        rw [IsScalarTower.algebraMap_apply A R B]
+  let : IsScalarTower A B K' := IsScalarTower.of_algebraMap_eq fun x ↦ by
+    rw [IsScalarTower.algebraMap_apply A K K', IsScalarTower.algebraMap_apply A R K,
+      ← IsScalarTower.algebraMap_apply R K K', IsScalarTower.algebraMap_apply R B K',
+      ← IsScalarTower.algebraMap_apply A R B]
   let Cnorm := integralClosure A L
   let : IsFractionRing Cnorm L :=
     IsIntegralClosure.isFractionRing_of_finite_extension A K L Cnorm
-  let : FaithfulSMul A Cnorm :=
-    (faithfulSMul_iff_algebraMap_injective A Cnorm).mpr fun x z hxz ↦ by
-      have hL := congrArg (fun c : Cnorm ↦ (c : L)) hxz
-      change algebraMap A L x = algebraMap A L z at hL
-      apply IsFractionRing.injective A K
-      apply (algebraMap K L).injective
-      simpa only [IsScalarTower.algebraMap_apply A K L] using hL
+  let : FaithfulSMul A Cnorm := FaithfulSMul.of_field_isFractionRing A Cnorm K L
   have hf : f ≠ 0 :=
     (hNC.2.2.2.2.1.ne_zero_iff).mpr <| by
       rw [boundaryProduct]
@@ -274,54 +255,14 @@ theorem
       (F := K) (E := L) (K := K') f hf hAway
   intro m hm hmInstance M bMAlgebra smulBM towerBKM
   let : Module.Finite B (integralClosure B M) :=
-    SpecialLocalPurity.integralClosure_finite_of_isRegularLocalRing_dimension_two
-      (K := K') hdimB
-  have hfB : algebraMap A B f ≠ 0 := by
-    intro hfBzero
-    apply hf
-    apply IsFractionRing.injective A K
-    apply (algebraMap K K').injective
-    calc
-      algebraMap K K' (algebraMap A K f) = algebraMap A K' f :=
-        (IsScalarTower.algebraMap_apply A K K' f).symm
-      _ = algebraMap B K' (algebraMap A B f) :=
-        IsScalarTower.algebraMap_apply A B K' f
-      _ = 0 := by rw [hfBzero, map_zero]
-      _ = algebraMap K K' (algebraMap A K 0) := by rw [map_zero, map_zero]
+    SpecialLocalPurity.integralClosure_finite_of_isRegularLocalRing (K := K')
   apply localization_away_integralClosure_etale_of_basePrime_localizations
     (D := B) (F := K') (M := M) yB
   intro q hqPrime hyq
-  let Q := Localization.AtPrime q
-  let : Algebra Q K' :=
-    localizationAtPrimeToFractionFieldAlgebra (K := K') q
-  let : IsFractionRing Q K' :=
-    localizationAtPrimeToFractionField_isFractionRing (K := K') q
-  let qMAlgebra : Algebra Q M :=
-    localizationAtPrimeToExtensionAlgebra (K := K') (L := M) q
-  let : SMul Q M := qMAlgebra.toSMul
-  let : IsScalarTower Q K' M :=
-    localizationAtPrimeToFractionFieldToExtension_isScalarTower
-      (K := K') (L := M) q
-  let : IsScalarTower B Q M :=
-    localizationAtPrimeToExtension_isScalarTower
-      (K := K') (L := M) q
-  let : Algebra (integralClosure B M) (integralClosure Q M) :=
-    integralClosureLocalizationAlgebra (L := M) q
-  have hcomplement
-      (hdisj : Disjoint
-        (((Submonoid.powers (algebraMap A B f) : Submonoid B) : Set B))
-        (q : Set B)) :
-      Algebra.Etale Q
-        (Localization (Algebra.algebraMapSubmonoid
-          (integralClosure B M) q.primeCompl)) := by
-    have htest := hAwayTheorem q hdisj m
-    dsimp only at htest
-    exact htest
   by_cases hqzero : q = ⊥
-  · apply hcomplement
-    rw [Ideal.disjoint_powers_iff_notMem_of_isPrime]
-    rw [hqzero, Ideal.mem_bot]
-    exact hfB
+  · refine hAwayTheorem q ?_ m
+    rw [Ideal.disjoint_powers_iff_notMem_of_isPrime, hqzero, Ideal.mem_bot]
+    exact (map_ne_zero_iff _ (algebraMap_injective_of_field_isFractionRing A B K K')).mpr hf
   have hqMaxNe : q ≠ maximalIdeal B := by
     intro hqMax
     apply hyq
@@ -331,24 +272,14 @@ theorem
   have hqLt : q < maximalIdeal B :=
     lt_of_le_of_ne (IsLocalRing.le_maximalIdeal_of_isPrime q) hqMaxNe
   have hMaxHeight : (maximalIdeal B).height = (2 : ℕ∞) := by
-    have hcast :
-        (((maximalIdeal B).height : ℕ∞) : WithBot ℕ∞) =
-          ((2 : ℕ∞) : WithBot ℕ∞) := by
-      rw [IsLocalRing.maximalIdeal_height_eq_ringKrullDim, hdimB]
-    exact WithBot.coe_eq_coe.mp hcast
-  have hqHeightLt : q.height < (2 : ℕ∞) := by
-    rw [← hMaxHeight]
+    apply WithBot.coe_eq_coe.mp
+    rw [IsLocalRing.maximalIdeal_height_eq_ringKrullDim, hdimB]
+  have hqHeight : q.height = 1 := by
+    refine le_antisymm ?_ (Order.one_le_iff_ne_zero.mpr
+      (Ideal.height_eq_zero_iff_eq_bot.not.mpr hqzero))
+    rw [← ENat.lt_add_one_iff ENat.one_ne_top, one_add_one_eq_two, ← hMaxHeight]
     exact Ideal.height_strict_mono_of_isPrime_of_isPrime hqLt
-  have hqHeightLe : q.height ≤ (1 : ℕ∞) := by
-    rw [← ENat.lt_add_one_iff ENat.one_ne_top, one_add_one_eq_two]
-    exact hqHeightLt
-  have hqHeightPos : (1 : ℕ∞) ≤ q.height :=
-    Order.one_le_iff_ne_zero.mpr
-      (Ideal.height_eq_zero_iff_eq_bot.not.mpr hqzero)
-  have hqHeight : q.height = 1 := le_antisymm hqHeightLe hqHeightPos
-  have htriAtQ := htrichotomy q hqHeight
-  rcases htriAtQ with
-    hselected | hactive | hboundary
+  rcases htrichotomy q hqHeight with hselected | hactive | hboundary
   · exfalso
     apply hyq
     rw [hselected]
@@ -367,39 +298,26 @@ theorem
       let singleEquiv : B ≃ₐ[R] Xroot :=
         iteratedRadicalSingleRootAlgEquiv n a k hother
       let : Algebra Xroot B := singleEquiv.symm.toRingHom.toAlgebra
-      let : IsScalarTower R Xroot B := by
-        apply IsScalarTower.of_algebraMap_eq
-        intro z
-        change algebraMap R B z = singleEquiv.symm (algebraMap R Xroot z)
-        rw [← singleEquiv.commutes z, singleEquiv.symm_apply_apply]
+      let : IsScalarTower R Xroot B :=
+        IsScalarTower.of_algebraMap_eq fun z ↦ (singleEquiv.symm.commutes z).symm
       let : Module.Finite Xroot B :=
         Module.Finite.of_surjective (Algebra.ofId Xroot B).toLinearMap
           singleEquiv.symm.surjective
       let : FaithfulSMul Xroot B :=
         (faithfulSMul_iff_algebraMap_injective Xroot B).mpr
           singleEquiv.symm.injective
-      have hroot : singleEquiv.symm (AdjoinRoot.root g) =
-          iteratedRadicalRoot R n a k := by
-        apply singleEquiv.injective
-        rw [singleEquiv.apply_symm_apply]
-        exact (iteratedRadicalSingleRootAlgEquiv_apply_root
-          n a k hother).symm
-      have hmap : qroot.map singleEquiv.symm.toRingHom =
-          Ideal.span ({iteratedRadicalRoot R n a k} : Set B) := by
-        rw [Ideal.map_span, Set.image_singleton]
-        change Ideal.span ({singleEquiv.symm (AdjoinRoot.root g)} : Set B) = _
-        rw [hroot]
       have hunder : q.under Xroot = qroot := by
-        rw [Ideal.under_def, hq, ← hmap]
-        change Ideal.comap singleEquiv.symm.toRingHom
-            (Ideal.map singleEquiv.symm.toRingHom qroot) = qroot
-        exact Ideal.comap_map_of_bijective _ singleEquiv.symm.bijective
+        change q.comap singleEquiv.toRingEquiv.symm = qroot
+        rw [Ideal.comap_symm, hq, Ideal.map_span, Set.image_singleton]
+        change Ideal.span ({singleEquiv (iteratedRadicalRoot R n a k)} : Set Xroot) = _
+        rw [show singleEquiv (iteratedRadicalRoot R n a k) = AdjoinRoot.root g from
+          iteratedRadicalSingleRootAlgEquiv_apply_root n a k hother]
       exact (
   localization_integralClosure_strictNormalCrossingsGaloisConditionalActiveRoot_fixedComponent_etale
         (K := K) (L := L) hNC i P hP σ k hkActive htkP
           (hCharZero (i.succAbove (σ k)) hkActive)
           (D := B) q hunder m hm)
-  · apply hcomplement
+  · refine hAwayTheorem q ?_ m
     simpa only [IsScalarTower.algebraMap_apply A R B] using hboundary
 
 /-- The stable public form of the conditional-prefix selected-away theorem.
@@ -417,10 +335,10 @@ theorem
     [Module.Finite A (integralClosure A L)]
     {d r : ℕ} {f : A} {t : Fin (d + 1) → A}
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (i : Fin (d + 1)) (hi : i.1 < r)
+    (i : Fin (d + 1)) (hi : i.val < r)
     (P : Ideal A) [P.IsPrime] (hP : P.height = 2)
     (htiP : t i ∈ P)
-    (hCharZero : ∀ j, j.1 < r →
+    (hCharZero : ∀ j : Fin (d + 1), j.val < r →
       CharZero (A ⧸ Ideal.span ({t j} : Set A)))
     (hAway : (Localization.awayMap
       (algebraMap A (integralClosure A L)) f).Etale) :
@@ -438,8 +356,7 @@ theorem
         letI : IsRegularLocalRing B := hgeometryB.1
         letI : IsDomain B := hgeometryB.2.1
         letI : IsIntegrallyClosed B :=
-          SpecialLocalPurity.isIntegrallyClosed_of_isRegularLocalRing_dimension_two
-            hgeometryB.2.2.1
+          _root_.isIntegrallyClosed_of_isRegularLocalRing B
         let hn : ∀ k, 0 < n k :=
           heightTwoConditionalOtherExponent_pos_of_pos t i r P e
             (heightTwoOtherBranchGaloisRamificationIndex_pos

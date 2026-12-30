@@ -1,100 +1,62 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_finiteDimensional_and_finrank_riemannRochSpace_of_ringEquiv_ratFunc.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Spaces.MemRiemannRochSpaceHasValueZpowMul
+public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Spaces.EllEqDegreeAddOneSubGenusFF
 public import Nyll.AlgebraicCurves.Cohomology.Adelic.Repartitions
+public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Genus.GenusFFEqAlgEquiv
+public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Genus.GenusFFRatFuncEqZeroAlgClosed
+public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.Genus.AdelicGenus
 
-/-!
-# Finite dimension and dimension formula for a rational Riemann–Roch space
+/-! # Sections on a genus-zero curve identified with a rational function field -/
 
-Transport the existing polynomial description along the given field equivalence.
--/
+public section
 
-@[expose] public section
+namespace AlgebraicCurve
 
-namespace AlgebraicCurves.Cohomology.RiemannRoch.Proofs.FiniteDimFinrankRRSpaceRingEquiv
+theorem rational_model {k F : Type*} [Field k] [IsAlgClosed k] [Field F] [Algebra k F]
+    (e : RatFunc k ≃+* F) (he : ∀ c : k, e (algebraMap k (RatFunc k) c) = algebraMap k F c) :
+    IsCurveOver k F ∧ Algebra.EssFiniteType k F ∧ genusFF k F = 0 := by
+  let f := AlgEquiv.ofCommutes (e := e) he
+  let : Algebra (RatFunc k) F := e.toRingHom.toAlgebra
+  have : IsScalarTower k (RatFunc k) F := IsScalarTower.of_algHom f.toAlgHom
+  have : Module.Finite (RatFunc k) F :=
+    Module.Finite.of_surjective (Algebra.linearMap (RatFunc k) F) e.surjective
+  let back : F →ₐ[RatFunc k] RatFunc k :=
+    { e.symm.toRingHom with commutes' := e.symm_apply_apply }
+  have : Algebra.IsSeparable (RatFunc k) F :=
+    Algebra.IsSeparable.of_algHom (RatFunc k) (RatFunc k) back
+  have : Algebra.EssFiniteType (Polynomial k) (RatFunc k) :=
+    Algebra.EssFiniteType.of_isLocalization _ (nonZeroDivisors (Polynomial k))
+  have : Algebra.EssFiniteType k (RatFunc k) :=
+    Algebra.EssFiniteType.comp k (Polynomial k) (RatFunc k)
+  exact ⟨isCurveOver_of_finite_separable_ratFunc k F, Algebra.EssFiniteType.comp k (RatFunc k) F,
+    (genusFF_eq_of_algEquiv f).symm.trans (genusFF_ratFunc_eq_zero_of_isAlgClosed k)⟩
 
-noncomputable section
-
-open _root_.AlgebraicCurve
-open AlgebraicCurves.Cohomology.RiemannRoch.Proofs
-open ExistsMemRRSpaceAllHasValueZpow.AlgebraicCurve.Place
-  ExistsMemRRSpaceAllHasValueZpow.AlgebraicCurve.RationalFunctionField
-
-namespace AlgebraicCurve.RationalFunctionField
-
-section ModelRR
-
-variable {k F : Type*} [Field k] [IsAlgClosed k] [DecidableEq (RatFunc k)] [Field F] [Algebra k F]
-
-omit [IsAlgClosed k] [DecidableEq (RatFunc k)] in
-theorem riemannRochSpace_eq_map_of_ringEquiv
-    (e : RatFunc k ≃+* F) (he : ∀ c : k, e (algebraMap k (RatFunc k) c) = algebraMap k F c)
-    (E : Divisor k F) :
-    riemannRochSpace E
-      = Submodule.map ((AlgEquiv.ofRingEquiv (f := e) he).toLinearEquiv : RatFunc k →ₗ[k] F)
-          (riemannRochSpace (Finsupp.mapDomain (Place.congrEquiv e he).symm E)) := by
-  set E₀ : Divisor k (RatFunc k) := Finsupp.mapDomain (Place.congrEquiv e he).symm E with hE₀
-  have hEE : E = Finsupp.mapDomain (Place.congrEquiv e he) E₀ :=
-    (mapDomain_congrEquiv_mapDomain_symm e he E).symm
-  ext f'
-  obtain ⟨f, rfl⟩ := e.surjective f'
-  constructor
-  · intro h
-    rw [hEE, mem_riemannRochSpace_mapDomain_congrEquiv_iff] at h
-    exact ⟨f, h, rfl⟩
-  · rintro ⟨g, hg, hge⟩
-    simp only [LinearEquiv.coe_coe, AlgEquiv.toLinearEquiv_apply, AlgEquiv.ofRingEquiv_apply,
-      EmbeddingLike.apply_eq_iff_eq] at hge
-    subst hge
-    rw [hEE, mem_riemannRochSpace_mapDomain_congrEquiv_iff]
-    exact hg
-
-omit [DecidableEq (RatFunc k)] in
-theorem finiteDimensional_and_finrank_riemannRochSpace_of_ringEquiv
-    (e : RatFunc k ≃+* F) (he : ∀ c : k, e (algebraMap k (RatFunc k) c) = algebraMap k F c)
-    (E : Divisor k F) :
-    FiniteDimensional k (riemannRochSpace E) ∧
-      Module.finrank k (riemannRochSpace E) = (E.degree + 1).toNat := by
-  classical
-  set E₀ : Divisor k (RatFunc k) := Finsupp.mapDomain (Place.congrEquiv e he).symm E with hE₀
-  have hEE : E = Finsupp.mapDomain (Place.congrEquiv e he) E₀ :=
-    (mapDomain_congrEquiv_mapDomain_symm e he E).symm
-  have hd : E₀.degree = E.degree := by rw [hEE, degree_mapDomain_congrEquiv]
-  have hmap := riemannRochSpace_eq_map_of_ringEquiv e he E
-  have : FiniteDimensional k (riemannRochSpace E₀) := LinearEquiv.finiteDimensional
-    (riemannRochSpaceEquiv E₀)
-  constructor
-  · rw [hmap]
-    infer_instance
-  · rw [hmap, LinearEquiv.finrank_map_eq, finrank_riemannRochSpace E₀, hd]
-
-end ModelRR
-
-end AlgebraicCurve.RationalFunctionField
-
-open AlgebraicCurves.Cohomology.RiemannRoch.Proofs in
-open FiniteDimFinrankRRSpaceRingEquiv.AlgebraicCurve.RationalFunctionField in
-theorem _root_.AlgebraicCurve.finiteDimensional_and_finrank_riemannRochSpace_of_ringEquiv_ratFunc
+theorem finiteDimensional_and_finrank_riemannRochSpace_of_ringEquiv_ratFunc
     {k F : Type*} [Field k] [IsAlgClosed k] [Field F] [Algebra k F]
     (e : RatFunc k ≃+* F) (he : ∀ c : k, e (algebraMap k (RatFunc k) c) = algebraMap k F c)
     (E : Divisor k F) :
     FiniteDimensional k ↥(riemannRochSpace E) ∧
       Module.finrank k ↥(riemannRochSpace E) = (E.degree + 1).toNat := by
-  classical
-  exact finiteDimensional_and_finrank_riemannRochSpace_of_ringEquiv e he E
+  obtain ⟨curve, finite, zero⟩ := rational_model e he
+  obtain ⟨C, formula⟩ := exists_canonicalDivisor_genusFF_riemannRoch k F
+  rw [zero] at formula
+  have dim (D : Divisor k F) : ell D = (D.degree + 1).toNat := by
+    by_cases h : D.degree < 0
+    · rw [ell_eq_zero_of_degree_neg h]
+      omega
+    have bound := ell_of_canonical_formula formula D (by omega)
+    omega
+  have : Module.Finite k ↥(LSpace (0 : Divisor k F)) := by
+    apply Module.finite_of_finrank_pos
+    change 0 < ell (0 : Divisor k F)
+    rw [dim, map_zero]
+    decide
+  exact ⟨finiteDimensional_lSpace E, dim E⟩
 
-end
-
-end AlgebraicCurves.Cohomology.RiemannRoch.Proofs.FiniteDimFinrankRRSpaceRingEquiv
+end AlgebraicCurve

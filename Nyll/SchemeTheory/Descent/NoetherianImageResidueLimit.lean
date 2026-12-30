@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -127,6 +126,8 @@ instance (i : ιᵒᵖ) :
       (SubalgebraStages.residueSpecBase S p i)) := by
   have : MorphismProperty.IsStableUnderBaseChange (@IsAffineHom) :=
     isAffineHom_isStableUnderBaseChange
+  have : IsAffine ((SubalgebraStages.specDiagram S).obj i) :=
+    inferInstanceAs (IsAffine (Spec (CommRingCat.of (S i.unop))))
   exact MorphismProperty.of_isPullback (P := @IsAffineHom)
     (IsPullback.of_hasPullback (baseMap S f₀ j i)
       (SubalgebraStages.residueSpecBase S p i)).flip
@@ -250,7 +251,7 @@ instance {i k : ιᵒᵖ} (h : i ⟶ k) :
   have : IsAffineHom ((ambientDiagram S f₀).map h) :=
     SubalgebraStages.isAffineHom_diagram_map S f₀ h
   have : IsAffineHom ((diagram S f₀ j).map h) :=
-    inferInstanceAs (IsAffineHom ((AffineTransitionImage.diagram
+    inferInstanceAs (IsAffineHom ((closedSubschemeImageSystem
       (ambientDiagram S f₀) (ambientCone S f₀) j).map h))
   have : IsAffineHom (residueFiberTrans S f₀ j p h ≫
       pullback.fst (baseMap S f₀ j k)
@@ -272,7 +273,6 @@ instance [IsProper f₀] (i : ιᵒᵖ) :
     (pullback.snd (baseMap S f₀ j i)
       (SubalgebraStages.residueSpecBase S p i))
 
-open AlgebraicCurves.Geometry.Schemes.Proofs.SubalgebraStages_nonempty_isLimit_cone in
 open SubalgebraStages in
 /-- The original residue fiber is the limit of the actual contracted residue fibers. -/
 def residueFiberConeIsLimit [IsDirected ι (· ≤ ·)] [Nonempty ι]
@@ -282,7 +282,7 @@ def residueFiberConeIsLimit [IsDirected ι (· ≤ ·)] [Nonempty ι]
   let hK : IsLimit (residueSpecCone S p) :=
     residueSpecConeIsLimit S p hS
   let hB : IsLimit (specCone S) :=
-    (LimBC.nonempty_isLimit_specCone S hS).some
+    SubalgebraStages.spectrumLimit S hS
   let leftCone : Cone (residueFiberDiagram S f₀ j p) → Cone (diagram S f₀ j) :=
     fun t => { pt := t.pt, π := t.π ≫ residueFiberFst S f₀ j p }
   let rightCone : Cone (residueFiberDiagram S f₀ j p) →
@@ -306,7 +306,7 @@ def residueFiberConeIsLimit [IsDirected ι (· ≤ ·)] [Nonempty ι]
   have hbase (i : ιᵒᵖ) :
       (cone S f₀ j).π.app i ≫ baseMap S f₀ j i =
         originalBaseMap S f₀ j ≫ (specCone S).π.app i := by
-    simpa only [originalBaseMap, Category.assoc] using cone_projection_baseMap S f₀ j i
+    simpa only [originalBaseMap, Category.assoc] using! cone_projection_baseMap S f₀ j i
   have hcompat (t : Cone (residueFiberDiagram S f₀ j p)) :
       leftLift t ≫ originalBaseMap S f₀ j = rightLift t ≫ residueSpecBaseTop p := by
     apply hB.hom_ext

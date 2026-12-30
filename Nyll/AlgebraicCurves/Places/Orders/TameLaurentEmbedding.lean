@@ -36,7 +36,16 @@ theorem exists_algHom_laurentSeries_tame_normalized
   obtain ⟨φ, _hφt, hφ⟩ := v.exists_algHom_laurentSeries_of_deg_eq_one hv t ht
   obtain ⟨E, hEs, hE⟩ := LaurentSeries.exists_tameNormalization
     (φ s) e he ((hφ s).trans hs)
-  refine ⟨E.toAlgHom.comp φ, hEs, ?_⟩
+  let f : LaurentSeries K →ₐ[K] LaurentSeries K :=
+    { toRingHom := E.toRingEquiv.toRingHom
+      commutes' := fun a => by
+        have h : algebraMap K (LaurentSeries K) a = a • (1 : LaurentSeries K) := by
+          change HahnSeries.ofPowerSeries ℤ K (PowerSeries.C a) = _
+          rw [HahnSeries.ofPowerSeries_C, ← HahnSeries.C_mul_eq_smul, mul_one]
+        change E (algebraMap K (LaurentSeries K) a) = algebraMap K (LaurentSeries K) a
+        rw [h]
+        exact (E.map_smul' a 1).trans (congrArg (a • ·) (map_one E)) }
+  refine ⟨f.comp φ, hEs, ?_⟩
   intro x
   exact (hE (φ x)).trans (hφ x)
 

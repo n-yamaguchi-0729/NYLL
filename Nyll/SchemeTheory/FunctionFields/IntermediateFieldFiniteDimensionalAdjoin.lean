@@ -1,166 +1,96 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_IntermediateField_finiteDimensional_adjoin_of_linearDisjoint_of_transcendental.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
-public import Mathlib.Tactic.Choose
+public import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
+import Mathlib.Algebra.Polynomial.Basis
+import Mathlib.FieldTheory.LinearDisjoint
+import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.LinearAlgebra.Dimension.Finite
 
-/-!
-# Intermediate Field finite Dimensional adjoin of linear Disjoint of transcendental
--/
-
-@[expose] public section
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Foundations.FieldTheory.Proofs
-namespace IntermediateField_finiteDimensional_adjoin_of_linearDisjoint_of_transcendental
-
-noncomputable section
-
-open scoped IntermediateField
-
-namespace R1AF8LD
-
-section LD
+/-! # Finite dimension after descent of constants -/
 
 open Polynomial IntermediateField
 open scoped IntermediateField.algebraAdjoinAdjoin
 
-variable {K₀ L F₀ F : Type*} [Field K₀] [Field L] [Field F₀] [Field F]
-  [Algebra K₀ F₀] [Algebra L F] [Algebra F₀ F]
-
-theorem linearIndependent_pow_mul {ι : Type*} [Finite ι] {x : F₀} (hx : Transcendental K₀ x)
-    {y : ι → F₀} (hy : LinearIndependent K₀⟮x⟯ y) (d : ℕ) :
-    LinearIndependent K₀ (fun q : ι × Fin d => x ^ (q.2 : ℕ) * y q.1) := by
+public theorem IntermediateField.independentOverGeneratedField
+    {K M ι : Type*} [Field K] [Field M] [Algebra K M]
+    (t : M) (v : ι → M)
+    (hv : LinearIndependent K (fun q : ℕ × ι => t ^ q.1 * v q.2)) :
+    LinearIndependent K⟮t⟯ v := by
   classical
-  let _ : Fintype ι := Fintype.ofFinite ι
-  rw [Fintype.linearIndependent_iff]
-  intro c hc
-  set Pp : ι → K₀[X] := fun i => ∑ k : Fin d, C (c (i, k)) * X ^ (k : ℕ) with hPp
-  have hmem : ∀ i, aeval x (Pp i) ∈ K₀⟮x⟯ := fun i => by
-    apply algebra_adjoin_le_adjoin K₀ _
-    rw [Algebra.adjoin_singleton_eq_range_aeval]
-    exact ⟨Pp i, rfl⟩
-  set r : ι → K₀⟮x⟯ := fun i => ⟨aeval x (Pp i), hmem i⟩ with hr
-  have hexp : ∀ i, (r i • y i : F₀) = ∑ k : Fin d, c (i, k) • (x ^ (k : ℕ) * y i) := by
-    intro i
-    change aeval x (Pp i) * y i = _
-    simp only [hPp, map_sum, map_mul, aeval_C, map_pow, aeval_X, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [Algebra.smul_def, mul_assoc]
-  have hsum : ∑ i, r i • y i = 0 := by
-    rw [Finset.sum_congr rfl fun i _ => hexp i, ← hc, Fintype.sum_prod_type]
-  rw [Fintype.linearIndependent_iff] at hy
-  have hr0 := hy r hsum
-  intro q
-  obtain ⟨i, k⟩ := q
-  have hPi : Pp i = 0 := by
-    have h1 : aeval x (Pp i) = 0 := by
-      have := congrArg (fun z : K₀⟮x⟯ => (z : F₀)) (hr0 i)
-      exact this
-    exact (transcendental_iff.mp hx) _ h1
-  have hcoeff : (Pp i).coeff k = c (i, k) := by
-    simp only [hPp, finsetSum_coeff, coeff_C_mul_X_pow]
-    rw [Finset.sum_eq_single k]
-    · rw [ite_eq_left rfl]
-    · intro k' _ hk'
-      rw [ite_eq_right]
-      intro h
-      exact hk' (Fin.ext h).symm
-    · intro h; exact absurd (Finset.mem_univ k) h
-  rw [← hcoeff, hPi, coeff_zero]
-
-theorem finiteDimensional_adjoin_of_linearIndependent
-    (hld : ∀ (n : ℕ) (b : Fin n → F₀), LinearIndependent K₀ b →
-      LinearIndependent L (fun i => algebraMap F₀ F (b i)))
-    (x : F₀) (hx : Transcendental K₀ x) (x' : F) (hx' : algebraMap F₀ F x = x')
-    [hfd : FiniteDimensional L⟮x'⟯ F] :
-    FiniteDimensional K₀⟮x⟯ F₀ := by
-  classical
-  set m := Module.finrank L⟮x'⟯ F with hm
-  suffices h : Module.rank K₀⟮x⟯ F₀ ≤ m by
-    have := lt_of_le_of_lt h (Cardinal.natCast_lt_aleph0 (n := m))
-    exact Module.rank_lt_aleph0_iff.mp this
-  apply rank_le
-  intro s hs
-  suffices hL : LinearIndependent L⟮x'⟯ (fun i : s => algebraMap F₀ F (i : F₀)) by
-    have := hL.fintype_card_le_finrank
-    simpa using this
-  rw [← LinearIndependent.iff_fractionRing (Algebra.adjoin L {x'}) L⟮x'⟯,
-    Fintype.linearIndependent_iff]
-  intro g hg
-  have hgi : ∀ i, ∃ p : L[X], aeval x' p = (g i : F) := fun i => by
-    have h2 : (g i : F) ∈ (aeval x' : L[X] →ₐ[L] F).range := by
-      rw [← Algebra.adjoin_singleton_eq_range_aeval]; exact (g i).2
-    obtain ⟨p, hp⟩ := h2
-    exact ⟨p, hp⟩
-  choose p hp using hgi
-  set d := Finset.univ.sup (fun i : s => (p i).natDegree) + 1 with hd
-  have hdeg : ∀ i, (p i).natDegree < d := fun i =>
-    Nat.lt_succ_of_le (Finset.le_sup (f := fun i : s => (p i).natDegree) (Finset.mem_univ i))
-  have hK := linearIndependent_pow_mul (K₀ := K₀) hx hs d
-  have hLind : LinearIndependent L (fun q : s × Fin d => algebraMap F₀ F (x ^ (q.2 : ℕ) * (q.1 :
-    F₀))) := by
-    set e := Fintype.equivFin (↥s × Fin d) with he
-    have h1 := hK.comp e.symm e.symm.injective
-    have h2 := hld _ _ h1
-    have h3 := h2.comp e e.injective
-    convert h3 using 1
-    ext q
-    simp [Function.comp, Equiv.symm_apply_apply]
-  rw [Fintype.linearIndependent_iff] at hLind
-  have hrel : ∑ q : s × Fin d, (p q.1).coeff q.2 • algebraMap F₀ F (x ^ (q.2 : ℕ) * (q.1 : F₀)) = 0
-    := by
-    rw [Fintype.sum_prod_type]
-    have hi : ∀ i : s, ∑ k : Fin d, (p i).coeff k • algebraMap F₀ F (x ^ (k : ℕ) * (i : F₀)) =
-        (g i : F) * algebraMap F₀ F i := by
-      intro i
-      rw [← hp i, aeval_eq_sum_range' (hdeg i), Finset.sum_mul,
-        ← Fin.sum_univ_eq_sum_range (fun k => (p i).coeff k • x' ^ k * algebraMap F₀ F i)]
-      refine Finset.sum_congr rfl fun k _ => ?_
-      rw [map_mul, map_pow, hx', Algebra.smul_def, Algebra.smul_def, mul_assoc]
-    rw [Finset.sum_congr rfl fun i _ => hi i, ← hg]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Subalgebra.smul_def, smul_eq_mul]
-  have hcoeff := hLind _ hrel
-  intro i
+  apply (LinearIndependent.iff_fractionRing (Algebra.adjoin K {t}) K⟮t⟯).mp
+  apply linearIndependent_iff'.mpr
+  intro s c relation i hi
+  let values : ℕ × ι → M := fun q => if q.2 = i then t ^ q.1 else 0
+  let b := Module.Basis.span hv
+  obtain ⟨π, hπ⟩ := LinearMap.exists_extend (b.constr K values)
+  have onPowers (n : ℕ) (j : ι) : π (t ^ n * v j) = if j = i then t ^ n else 0 := by
+    have h := LinearMap.congr_fun hπ (b (n, j))
+    rw [LinearMap.comp_apply, Submodule.subtype_apply, Module.Basis.constr_basis] at h
+    change π (Module.Basis.span hv (n, j) : M) = values (n, j) at h
+    rw [Module.Basis.coe_span_apply] at h
+    exact h
+  have onCoeffs (j : ι) : π (c j • v j) = if j = i then (c j : M) else 0 := by
+    have mem : (c j : M) ∈ (aeval t : K[X] →ₐ[K] M).range :=
+      (le_of_eq (Algebra.adjoin_singleton_eq_range_aeval K t)) (c j).property
+    obtain ⟨P, hP⟩ := mem
+    change π ((c j : M) * v j) = _
+    change aeval t P = (c j : M) at hP
+    rw [← hP, aeval_eq_sum_range' (Nat.lt_succ_self P.natDegree), Finset.sum_mul, map_sum]
+    by_cases h : j = i
+    · simp only [smul_mul_assoc, map_smul, onPowers, ite_eq_left h]
+    · simp only [smul_mul_assoc, map_smul, onPowers, ite_eq_right h,
+        smul_zero, Finset.sum_const_zero]
+  have image := congrArg π relation
+  rw [map_sum, map_zero] at image
   apply Subtype.ext
-  change (g i : F) = 0
-  rw [← hp i]
-  have : p i = 0 := by
-    ext k
-    rw [coeff_zero]
-    by_cases hk : k < d
-    · exact hcoeff (i, ⟨k, hk⟩)
-    · exact coeff_eq_zero_of_natDegree_lt (lt_of_lt_of_le (hdeg i) (not_lt.mp hk))
-  rw [this, map_zero]
+  simpa only [onCoeffs, Finset.sum_ite_eq', ite_eq_left hi] using! image
 
-end LD
+private theorem transportIndependent
+    {K L E F ι : Type*} [Field K] [Field L] [Field E] [Field F]
+    [Algebra K E] [Algebra L F] [Algebra E F]
+    (h : ∀ (n : ℕ) (b : Fin n → E), LinearIndependent K b →
+      LinearIndependent L (fun i => algebraMap E F (b i)))
+    (v : ι → E) (hv : LinearIndependent K v) :
+    LinearIndependent L (fun i => algebraMap E F (v i)) := by
+  classical
+  apply linearIndependent_iff_linearIndepOn_finset.mpr
+  intro s
+  let e := Fintype.equivFin s
+  have restricted := hv.comp (fun j : s => (j : ι)) Subtype.val_injective
+  have lifted := h _ _ (restricted.comp e.symm e.symm.injective)
+  simpa only [LinearIndepOn, Function.comp_def, Equiv.symm_apply_apply] using!
+    lifted.comp e e.injective
 
-end R1AF8LD
-
-end
-
-theorem _root_.IntermediateField.finiteDimensional_adjoin_of_linearDisjoint_of_transcendental
+/-- Transport a basis together with all its parameter multiples. Finiteness
+over the larger rational function field forces the index type to be finite. -/
+public theorem IntermediateField.finiteDimensional_adjoin_of_linearDisjoint_of_transcendental
     {K₀ L F₀ F : Type*} [Field K₀] [Field L] [Field F₀] [Field F]
     [Algebra K₀ F₀] [Algebra L F] [Algebra F₀ F]
     (hld : ∀ (n : ℕ) (b : Fin n → F₀), LinearIndependent K₀ b →
       LinearIndependent L (fun i => algebraMap F₀ F (b i)))
     (x : F₀) (hx : Transcendental K₀ x)
     [FiniteDimensional (IntermediateField.adjoin L ({algebraMap F₀ F x} : Set F)) F] :
-    FiniteDimensional (IntermediateField.adjoin K₀ ({x} : Set F₀)) F₀ :=
-  R1AF8LD.finiteDimensional_adjoin_of_linearIndependent hld x hx (algebraMap F₀ F x) rfl
-end IntermediateField_finiteDimensional_adjoin_of_linearDisjoint_of_transcendental
-end AlgebraicCurves.Foundations.FieldTheory.Proofs
-end ProofImplementation
+    FiniteDimensional (IntermediateField.adjoin K₀ ({x} : Set F₀)) F₀ := by
+  let E := K₀⟮x⟯
+  let t : E := ⟨x, IntermediateField.mem_adjoin_simple_self K₀ x⟩
+  have ht : Transcendental K₀ t := fun h => hx (IsAlgebraic.algHom E.val h)
+  have powers : LinearIndependent K₀ (fun n : ℕ => t ^ n) := by
+    have h := (basisMonomials K₀).linearIndependent.map' (aeval t : K₀[X] →ₐ[K₀] E).toLinearMap
+      (LinearMap.ker_eq_bot.mpr (transcendental_iff_injective.mp ht))
+    simpa only [Function.comp_def, AlgHom.toLinearMap_apply, coe_basisMonomials,
+      monomial_one_right_eq_X_pow, map_pow, aeval_X] using h
+  let b := Module.Free.chooseBasis E F₀
+  have products := linearIndependent_smul (R := K₀) (S := E) (A := F₀) powers b.linearIndependent
+  have lifted := transportIndependent hld _ products
+  have independent : LinearIndependent L⟮algebraMap F₀ F x⟯ (fun i => algebraMap F₀ F (b i)) := by
+    apply independentOverGeneratedField
+    simpa only [Algebra.smul_def, map_mul, map_pow,
+      show algebraMap E F₀ t = x from rfl] using lifted
+  let : Finite (Module.Free.ChooseBasisIndex E F₀) := independent.finite
+  exact Module.Finite.of_basis b

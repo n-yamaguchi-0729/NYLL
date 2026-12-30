@@ -330,7 +330,9 @@
     if (!summary) throw new Error(`The module “${name}” is not in this source snapshot.`);
     if (!moduleCache.has(name)) {
       const url = new URL(summary.dataUrl || `data/modules/${name}.json`, base);
-      const request = fetch(url).then((response) => { if (!response.ok) throw new Error(response.status === 404 ? "This source snapshot is no longer available. Reload the page to open the latest revision." : "The module data could not be loaded. Please try again."); return response.json(); }).catch((error) => { moduleCache.delete(name); throw new Error(error instanceof TypeError ? "The module data could not be loaded. Check your connection and reload the page." : error.message); });
+      const request = fetch(url).then((response) => { if (!response.ok) throw new Error(response.status === 404 ? "This source snapshot is no longer available. Reload the page to open the latest revision." : "The module data could not be loaded. Please try again."); return url.pathname.endsWith(".gzip")
+      ? new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).json()
+      : response.json(); }).catch((error) => { moduleCache.delete(name); throw new Error(error instanceof TypeError ? "The module data could not be loaded. Check your connection and reload the page." : error.message); });
       moduleCache.set(name, request);
     }
     return moduleCache.get(name);
@@ -449,7 +451,7 @@
 
   function workerSearch(pattern, limit = 12, kind = "all") {
     if (!worker) {
-      worker = new Worker(new URL("assets/search-worker.js", base));
+      worker = new Worker(new URL("assets/search-worker.js?v=" + manifest.source.commit, base));
       worker.onmessage = ({ data }) => {
         const pending = workerRequests.get(data.id);
         if (!pending) return;
@@ -464,7 +466,7 @@
   }
 
   function searchHref(item) {
-    if (item.type === "guide") return new URL("libraries/" + encodeURIComponent(item.id) + "/", base).href;
+    if (item.type === "guide") return new URL("libraries/" + item.id.split("/").map(encodeURIComponent).join("/") + "/", base).href;
     if (item.type === "library") return libraryHref(item.library || item.id);
     return moduleHref(item.module || item.name, item.type === "module" ? null : item.id || item.name);
   }
@@ -472,7 +474,7 @@
   async function renderSearch(pattern, version) {
     setMetadata("Search: " + pattern + " · NYLL", "Search NYLL libraries, modules, and Lean declarations.");
     const type = currentParams.get("type") || "all";
-    app.innerHTML = `<header class="page-head"><span class="eyebrow">Search the library</span><h1 class="page-title">${escape(pattern || "Search")}</h1><p id="search-count" class="search-count" role="status">Loading the search index…</p></header><div class="catalog-toolbar"><h2>Results</h2><label><span class="sr-only">Result type</span><select id="search-type"><option value="all">All entries</option><option value="guide">Library guides</option><option value="library">Libraries</option><option value="module">Modules</option><option value="declaration">Declarations</option></select></label></div><div id="search-results"></div><button id="load-more" class="small-button load-more" type="button" hidden>Show more results</button>`;
+    app.innerHTML = `<header class="page-head"><span class="eyebrow">Search the library</span><h1 class="page-title">${escape(pattern || "Search")}</h1><p id="search-count" class="search-count" role="status">Loading the search index…</p></header><div class="catalog-toolbar"><h2>Results</h2><label><span class="sr-only">Result type</span><select id="search-type"><option value="all">All entries</option><option value="guide">Guides and results</option><option value="library">Libraries</option><option value="module">Modules</option><option value="declaration">Declarations</option></select></label></div><div id="search-results"></div><button id="load-more" class="small-button load-more" type="button" hidden>Show more results</button>`;
     const select = document.getElementById("search-type");
     select.value = ["all", "guide", "library", "module", "declaration"].includes(type) ? type : "all";
     select.addEventListener("change", () => navigate(href({ q: pattern, type: select.value === "all" ? null : select.value })));

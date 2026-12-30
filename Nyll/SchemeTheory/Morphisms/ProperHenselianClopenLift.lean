@@ -29,33 +29,30 @@ namespace AlgebraicGeometry
 
 universe u
 
-/-- Every clopen subset of the scheme-theoretic closed fibre of a proper
-scheme over a Henselian local ring extends to a clopen subset of that scheme. -/
-theorem exists_isClopen_closedFiber_preimage_eq_of_isProper_of_henselianLocalRing
+/-- A closed point presented by any field has image the unique closed point. -/
+lemma range_closed_immersion_field_local
+    {R : Type u} [CommRing R] [IsLocalRing R] {K : Type u} [Field K]
+    (q : Spec (.of K) ⟶ Spec (.of R)) [IsClosedImmersion q] :
+    Set.range q = {IsLocalRing.closedPoint R} := by
+  have h : IsLocalRing.closedPoint R ∈ Set.range q :=
+    (IsLocalRing.specializes_closedPoint (q (IsLocalRing.closedPoint K))).mem_closed
+      q.isClosedEmbedding.isClosed_range ⟨_, rfl⟩
+  obtain ⟨x, hx⟩ := h
+  exact Set.Subset.antisymm (by
+    rintro _ ⟨y, rfl⟩
+    exact (congrArg q (Subsingleton.elim y x)).trans hx)
+    (Set.singleton_subset_iff.mpr ⟨x, hx⟩)
+
+/-- Lift a clopen subset through any field presentation of the closed point. -/
+theorem exists_isClopen_preimage_of_isProper_of_henselianLocalRing
     {R : Type u} [CommRing R] [HenselianLocalRing R]
-    {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of R)) [IsProper f]
-    (V : Set ↥(pullback f (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))))
-    (hV : IsClopen V) :
-    ∃ U : Set X, IsClopen U ∧
-      pullback.fst f (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))) ⁻¹' U = V := by
-  let q : Spec (CommRingCat.of (IsLocalRing.ResidueField R)) ⟶
-      Spec (CommRingCat.of R) := Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))
-  have hq : IsClosedImmersion q :=
-    IsClosedImmersion.spec_of_surjective _ IsLocalRing.residue_surjective
-  let p : pullback f q ⟶ X := pullback.fst f q
-  have hqrange : Set.range q = {IsLocalRing.closedPoint R} := by
-    ext y
-    constructor
-    · rintro ⟨z, rfl⟩
-      have hz : z = IsLocalRing.closedPoint (IsLocalRing.ResidueField R) :=
-        Subsingleton.elim _ _
-      rw [hz]
-      exact IsLocalRing.comap_closedPoint (IsLocalRing.residue R)
-    · rintro rfl
-      exact ⟨IsLocalRing.closedPoint (IsLocalRing.ResidueField R),
-        IsLocalRing.comap_closedPoint (IsLocalRing.residue R)⟩
+    {X : Scheme.{u}} (f : X ⟶ Spec (.of R)) [IsProper f]
+    {K : Type u} [Field K] (q : Spec (.of K) ⟶ Spec (.of R)) [IsClosedImmersion q]
+    (V : Set ↥(pullback f q)) (hV : IsClopen V) :
+    ∃ U : Set X, IsClopen U ∧ pullback.fst f q ⁻¹' U = V := by
+  let p := pullback.fst f q
   have hrange : Set.range p = f ⁻¹' {IsLocalRing.closedPoint R} := by
-    rw [Scheme.Pullback.range_fst, hqrange]
+    rw [Scheme.Pullback.range_fst, range_closed_immersion_field_local q]
   let e : ↥(pullback f q) ≃ₜ (f ⁻¹' {IsLocalRing.closedPoint R}) :=
     p.isEmbedding.toHomeomorph.trans (Homeomorph.setCongr hrange)
   let W : Clopens (f ⁻¹' {IsLocalRing.closedPoint R}) :=
@@ -73,5 +70,29 @@ theorem exists_isClopen_closedFiber_preimage_eq_of_isProper_of_henselianLocalRin
   change p x ∈ U ↔ e.symm (e x) ∈ V at hx
   rw [e.symm_apply_apply] at hx
   exact hx
+
+/-- Every clopen subset of the scheme-theoretic closed fibre of a proper
+scheme over a Henselian local ring extends to a clopen subset of that scheme. -/
+theorem exists_isClopen_closedFiber_preimage_eq_of_isProper_of_henselianLocalRing
+    {R : Type u} [CommRing R] [HenselianLocalRing R]
+    {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of R)) [IsProper f]
+    (V : Set ↥(pullback f (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))))
+    (hV : IsClopen V) :
+    ∃ U : Set X, IsClopen U ∧
+      pullback.fst f (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))) ⁻¹' U = V := by
+  let q := Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))
+  have : IsClosedImmersion q :=
+    IsClosedImmersion.spec_of_surjective _ IsLocalRing.residue_surjective
+  exact exists_isClopen_preimage_of_isProper_of_henselianLocalRing f q V hV
+
+/-- The Noetherian case follows from the unrestricted Henselian lifting theorem. -/
+theorem exists_isClopen_preimage_eq_of_isProper_of_henselianLocalRing
+    {A : Type u} [CommRing A] [IsNoetherianRing A] [HenselianLocalRing A]
+    {P : Scheme.{u}} (q : P ⟶ Spec (CommRingCat.of A)) [IsProper q]
+    {K : Type u} [Field K] (ι : Spec (CommRingCat.of K) ⟶ Spec (CommRingCat.of A))
+    [IsClosedImmersion ι]
+    (V₀ : Set ↥(pullback q ι)) (hV₀ : IsClopen V₀) :
+    ∃ V : Set P, IsClopen V ∧ pullback.fst q ι ⁻¹' V = V₀ :=
+  exists_isClopen_preimage_of_isProper_of_henselianLocalRing q ι V₀ hV₀
 
 end AlgebraicGeometry

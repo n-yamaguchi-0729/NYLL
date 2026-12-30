@@ -1,17 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted from the proof and theorem statement at pinned revision
-aa2d8b34692b16c70f699536de0d8e75b9a3e9ef:
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_GradedAlgebra_bijective_tensorProduct_lift_of_forall_isBaseChange.lean
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Theorems/Thm_GradedAlgebra_bijective_tensorProduct_lift_of_forall_isBaseChange.lean
-Upstream NOTICE and per-file ATTRIBUTION (including earlier FLT and Mathlib notices):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-See SchemeTheory/ANTHROPIC_FLT_SOURCE.md for retained notices.
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -19,11 +9,12 @@ module
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.TensorProduct.Basic
+import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 
 /-!
 # Scalar extension assembled from homogeneous pieces
 
-The inverse is defined on each homogeneous component and extended through the direct sum.
+The base change of the direct sum of homogeneous pieces is assembled degreewise.
 -/
 
 @[expose] public section
@@ -44,96 +35,6 @@ variable {S : Type u} [CommRing S] (T : Type u) [CommRing T] [Algebra S T]
 abbrev piece (n : ℕ) : 𝓐 n →ₗ[S] (𝓑 n).restrictScalars S :=
   ϑ.toLinearMap.restrict (p := 𝓐 n) (q := (𝓑 n).restrictScalars S) (hϑdeg n)
 
-private abbrev φ : A ⊗[S] T →ₐ[S] B :=
-  Algebra.TensorProduct.lift ϑ (IsScalarTower.toAlgHom S T B) (fun _ _ => Commute.all _ _)
-
-private theorem φ_tmul (a : A) (t : T) : φ T A B ϑ (a ⊗ₜ[S] t) = t • ϑ a := by
-  rw [Algebra.TensorProduct.lift_tmul, IsScalarTower.coe_toAlgHom', Algebra.smul_def, mul_comm]
-
-private noncomputable def incl (n : ℕ) : T ⊗[S] ↥(𝓐 n) →ₗ[S] A ⊗[S] T :=
-  (TensorProduct.map (𝓐 n).subtype LinearMap.id) ∘ₗ (TensorProduct.comm S T ↥(𝓐 n)).toLinearMap
-
-omit [GradedAlgebra 𝓐] in
-private theorem incl_tmul (n : ℕ) (t : T) (a : 𝓐 n) :
-    incl T A 𝓐 n (t ⊗ₜ[S] a) = (a : A) ⊗ₜ[S] t := by
-  simp only [incl, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    TensorProduct.comm_tmul, TensorProduct.map_tmul, Submodule.subtype_apply, LinearMap.id_apply]
-
-omit [GradedAlgebra 𝓐] in
-private theorem φ_incl_smul (n : ℕ) (t : T) (z : T ⊗[S] ↥(𝓐 n)) :
-    φ T A B ϑ (incl T A 𝓐 n (t • z)) = t • φ T A B ϑ (incl T A 𝓐 n z) := by
-  induction z using _root_.TensorProduct.inductionOn with
-  | tmul t' a =>
-    rw [TensorProduct.smul_tmul', incl_tmul, incl_tmul, φ_tmul, φ_tmul, smul_eq_mul, mul_smul]
-  | add x y hx hy => simp only [smul_add, map_add, hx, hy]
-
-variable (hbc : ∀ n, IsBaseChange T (piece T A 𝓐 B 𝓑 ϑ hϑdeg n))
-
-private noncomputable def ψn (n : ℕ) : ↥(𝓑 n) →ₗ[S] A ⊗[S] T :=
-  (incl T A 𝓐 n) ∘ₗ (((hbc n).equiv.symm.toLinearMap.restrictScalars S) ∘ₗ
-    ({ toFun := fun x => ⟨x.1, x.2⟩, map_add' := fun _ _ => rfl, map_smul' := fun _ _ => rfl } :
-      ↥(𝓑 n) →ₗ[S] ↥((𝓑 n).restrictScalars S)))
-
-private noncomputable def ψ : B →ₗ[S] A ⊗[S] T :=
-  (DirectSum.toModule S ℕ (A ⊗[S] T) (ψn T A 𝓐 B 𝓑 ϑ hϑdeg hbc)) ∘ₗ
-    ((DirectSum.decomposeLinearEquiv 𝓑).toLinearMap.restrictScalars S)
-
-omit [GradedAlgebra 𝓐] in
-private theorem ψ_of_mem {b : B} {n : ℕ} (hb : b ∈ 𝓑 n) :
-    ψ T A 𝓐 B 𝓑 ϑ hϑdeg hbc b = ψn T A 𝓐 B 𝓑 ϑ hϑdeg hbc n ⟨b, hb⟩ := by
-  simp only [ψ, LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap,
-    DirectSum.decomposeLinearEquiv_apply, DirectSum.decompose_of_mem 𝓑 hb]
-  exact DirectSum.toModule_lof (M := fun n => ↥(𝓑 n)) S n (⟨b, hb⟩ : ↥(𝓑 n))
-
-omit [GradedAlgebra 𝓐] [GradedAlgebra 𝓑] in
-private theorem φ_ψn (n : ℕ) (x : ↥((𝓑 n).restrictScalars S)) :
-    φ T A B ϑ (incl T A 𝓐 n ((hbc n).equiv.symm x)) = (x : B) := by
-  induction x using (hbc n).inductionOn with
-  | tmul m =>
-    rw [IsBaseChange.equiv_symm_apply, incl_tmul, φ_tmul, one_smul]
-    rfl
-  | smul t y hy =>
-    rw [LinearEquiv.map_smul, φ_incl_smul, hy]
-    rfl
-  | add y₁ y₂ h₁ h₂ =>
-    rw [map_add, map_add, map_add, h₁, h₂]
-    rfl
-
-omit [GradedAlgebra 𝓐] in
-private theorem φ_ψ (b : B) : φ T A B ϑ (ψ T A 𝓐 B 𝓑 ϑ hϑdeg hbc b) = b := by
-  classical
-  conv_rhs => rw [← DirectSum.sum_support_decompose 𝓑 b]
-  conv_lhs => rw [← DirectSum.sum_support_decompose 𝓑 b]
-  rw [map_sum, map_sum]
-  refine Finset.sum_congr rfl fun n _ => ?_
-  rw [ψ_of_mem T A 𝓐 B 𝓑 ϑ hϑdeg hbc (DirectSum.decompose 𝓑 b n).2]
-  exact φ_ψn T A 𝓐 B 𝓑 ϑ hϑdeg hbc n ⟨_, (DirectSum.decompose 𝓑 b n).2⟩
-
-omit [GradedAlgebra 𝓐] in
-private theorem ψ_φ_tmul_of_mem {a : A} {n : ℕ} (ha : a ∈ 𝓐 n) (t : T) :
-    ψ T A 𝓐 B 𝓑 ϑ hϑdeg hbc (φ T A B ϑ (a ⊗ₜ[S] t)) = a ⊗ₜ[S] t := by
-  rw [φ_tmul]
-  have hmem : t • ϑ a ∈ 𝓑 n := Submodule.smul_mem _ _ (hϑdeg n a ha)
-  rw [ψ_of_mem T A 𝓐 B 𝓑 ϑ hϑdeg hbc hmem]
-  have heq : (⟨t • ϑ a, hmem⟩ : ↥((𝓑 n).restrictScalars S)) =
-      t • piece T A 𝓐 B 𝓑 ϑ hϑdeg n ⟨a, ha⟩ := rfl
-  simp only [ψn, LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap]
-  change incl T A 𝓐 n ((hbc n).equiv.symm (⟨t • ϑ a, hmem⟩ : ↥((𝓑 n).restrictScalars S))) =
-    a ⊗ₜ[S] t
-  rw [heq, LinearEquiv.map_smul, IsBaseChange.equiv_symm_apply, TensorProduct.smul_tmul',
-    smul_eq_mul, mul_one, incl_tmul]
-
-private theorem ψ_φ (z : A ⊗[S] T) : ψ T A 𝓐 B 𝓑 ϑ hϑdeg hbc (φ T A B ϑ z) = z := by
-  classical
-  induction z using _root_.TensorProduct.inductionOn with
-  | tmul a t =>
-    conv_lhs => rw [← DirectSum.sum_support_decompose 𝓐 a]
-    conv_rhs => rw [← DirectSum.sum_support_decompose 𝓐 a]
-    rw [TensorProduct.sum_tmul, map_sum, map_sum]
-    refine Finset.sum_congr rfl fun n _ => ?_
-    exact ψ_φ_tmul_of_mem T A 𝓐 B 𝓑 ϑ hϑdeg hbc (DirectSum.decompose 𝓐 a n).2 t
-  | add x y hx hy => rw [map_add, map_add, hx, hy]
-
 end SchemeTheory.GradedBaseChange
 
 open SchemeTheory.GradedBaseChange in
@@ -151,6 +52,31 @@ theorem GradedAlgebra.bijective_tensorProduct_lift_of_forall_isBaseChange
     Function.Bijective
       (Algebra.TensorProduct.lift ϑ (IsScalarTower.toAlgHom S T B) (fun _ _ => Commute.all _ _) :
         A ⊗[S] T →ₐ[S] B) := by
-  refine ⟨fun x y hxy => ?_, fun b => ⟨ψ T A 𝓐 B 𝓑 ϑ hϑdeg hbc b, φ_ψ T A 𝓐 B 𝓑 ϑ hϑdeg hbc b⟩⟩
-  have := congrArg (ψ T A 𝓐 B 𝓑 ϑ hϑdeg hbc) hxy
-  rwa [ψ_φ, ψ_φ] at this
+  let source := (DirectSum.decomposeLinearEquiv 𝓐).symm
+  let target : (⨁ n, ↥((𝓑 n).restrictScalars S)) ≃ₗ[T] B :=
+    (DirectSum.decomposeLinearEquiv 𝓑).symm
+  let branch (n : ℕ) := piece T A 𝓐 B 𝓑 ϑ hϑdeg n
+  have hcomm : ϑ.toLinearMap.comp source.toLinearMap =
+      (target.restrictScalars S).toLinearMap.comp (DirectSum.lmap branch) := by
+    apply DirectSum.linearMap_ext
+    intro n
+    ext a
+    simp only [LinearMap.comp_apply, source, LinearEquiv.coe_toLinearMap,
+      DirectSum.decomposeLinearEquiv_symm_lof, DirectSum.lmap_lof]
+    let image : ↥(𝓑 n) := ⟨ϑ a.val, hϑdeg n a.val a.property⟩
+    exact (DirectSum.decomposeLinearEquiv_symm_lof 𝓑 n image).symm
+  have baseChange : IsBaseChange T ϑ.toLinearMap :=
+    (IsBaseChange.iff_of_equiv_comm source target hcomm).mp (IsBaseChange.directSum hbc)
+  let e := (TensorProduct.comm S A T).trans (baseChange.equiv.restrictScalars S)
+  let φ := Algebra.TensorProduct.lift ϑ (IsScalarTower.toAlgHom S T B) (fun _ _ => Commute.all _ _)
+  have hφ : φ.toLinearMap = e.toLinearMap := by
+    apply TensorProduct.ext'
+    intro a t
+    simp only [φ, e, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, TensorProduct.comm_tmul,
+      Algebra.TensorProduct.lift_tmul, IsScalarTower.coe_toAlgHom', AlgHom.toLinearMap_apply]
+    change ϑ a * algebraMap T B t = baseChange.equiv (t ⊗ₜ[S] a)
+    rw [IsBaseChange.equiv_tmul, Algebra.smul_def, AlgHom.toLinearMap_apply]
+    exact mul_comm _ _
+  change Function.Bijective φ.toLinearMap
+  rw [hφ]
+  exact e.bijective

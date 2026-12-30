@@ -38,7 +38,7 @@ def HasGoodReduction (R : Type u) [CommRing R] (K : Type u) [Field K]
     {A : Scheme.{u}} {f : A ⟶ Spec (CommRingCat.of K)} (L : RelativeGroupLaw K f) : Prop :=
   ∃ (B : Scheme.{u}) (g : B ⟶ Spec (CommRingCat.of R)) (LB : RelativeGroupLaw R g)
     (e : SchemeHomOver (pullback.snd g (specGenericFibreInclusion R K)) f),
-    AbelianSchemePropertyBundle R g ∧ LB.IsCommutative ∧ IsIso e.1 ∧
+    AbelianSchemePropertyBundle R g ∧ LB.IsCommutative ∧ IsIso e.val ∧
       ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of K))
         (x y : SchemeHomOver t (pullback.snd g (specGenericFibreInclusion R K))),
         NeronModelInfra.schemeHomOverComp ((LB.genericFibre K).mul t x y) e =
@@ -59,26 +59,22 @@ theorem HasGoodReduction.inertiaSubgroupIn_le_primePowerTateKer
     W.inertiaSubgroupIn K ≤ (TateModule.rep p (L.AlgPoints hc Ω) (Ω ≃ₐ[K] Ω)).ker := by
   obtain ⟨B, g, LB, e, hB, hcB, he, hemul⟩ := hgood
   have : IsProper g := hB.proper
-  have : IsIso e.1 := he
+  have : IsIso e.val := he
   have hid : Spec.map (CommRingCat.ofHom (algebraMap K K)) = 𝟙 (Spec (CommRingCat.of K)) := by
     rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
-  have hsquare : IsPullback e.1 (pullback.snd g (specGenericFibreInclusion R K)) f
+  have hsquare : IsPullback e.val (pullback.snd g (specGenericFibreInclusion R K)) f
       (Spec.map (CommRingCat.ofHom (algebraMap K K))) := by
-    have : IsIso (Spec.map (CommRingCat.ofHom (algebraMap K K))) := by
-      rw [hid]
-      infer_instance
-    apply IsPullback.of_horiz_isIso
-    constructor
-    rw [hid, Category.comp_id]
-    exact e.2
+    rw [hid]
+    exact IsPullback.of_horiz_isIso ⟨by simpa only [Category.comp_id] using e.property⟩
   have hmul (T : Scheme.{u}) (t : T ⟶ Spec (CommRingCat.of K))
       (x y : SchemeHomOver t (pullback.snd g (specGenericFibreInclusion R K))) :
-      ((LB.baseChange (specGenericFibreInclusion R K)).mul t x y).1 ≫ e.1 =
+      ((LB.baseChange (specGenericFibreInclusion R K)).mul t x y).val ≫ e.val =
         (L.mul (t ≫ Spec.map (CommRingCat.ofHom (algebraMap K K)))
-          ⟨x.1 ≫ e.1, by rw [Category.assoc, hsquare.w, ← Category.assoc, x.2]⟩
-          ⟨y.1 ≫ e.1, by rw [Category.assoc, hsquare.w, ← Category.assoc, y.2]⟩).1 := by
+          ⟨x.val ≫ e.val, by rw [Category.assoc, hsquare.w, ← Category.assoc, x.property]⟩
+          ⟨y.val ≫ e.val, by rw [Category.assoc, hsquare.w, ← Category.assoc,
+            y.property]⟩).val := by
     refine (congrArg Subtype.val (hemul t x y)).trans ?_
-    exact mul_val_congr L (by rw [hid, Category.comp_id]) _ _ _ _ rfl rfl
+    exact mul_val_congr L rfl rfl
   intro σ hσ
   change TateModule.rep p (L.AlgPoints hc Ω) (Ω ≃ₐ[K] Ω) σ = 1
   have hmodel : TateModule.rep p (LB.AlgPoints hcB Ω) (Ω ≃ₐ[R] Ω)
@@ -93,6 +89,6 @@ theorem HasGoodReduction.inertiaSubgroupIn_le_primePowerTateKer
     · simpa only [Nat.cast_pow] using hp.pow n
     · exact (AlgPoints.mem_torsionBy_iff (p ^ n) x).mp hx
   exact (LB.goodModelPrimePowerTateRep_eq_one_iff (R := R) (H := K) (S := K)
-    hcB L hc e.1 hsquare hmul Ω p σ).mp hmodel
+    hcB L hc e.val hsquare hmul Ω p σ).mp hmodel
 
 end GoodReductionJacobian.RelativeGroupLaw

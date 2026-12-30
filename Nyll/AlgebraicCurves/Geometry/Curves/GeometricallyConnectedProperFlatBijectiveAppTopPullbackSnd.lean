@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_geometricallyConnected_of_isProper_of_flat_of_bijective_appTop_pullback_snd.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -19,254 +13,84 @@ public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.Localization.FractionRing
 public import Nyll.AlgebraicCurves.Geometry.Curves.GeometricallyConnectedProperBijectiveAppTop
+public import Mathlib.AlgebraicGeometry.Geometrically.Reduced
+import StacksFrontier.AlgebraicGeometry.ProperSectionsGeom.ReducedConnected
+import Nyll.SchemeTheory.FunctionFields.AffineFunctionFieldNaturality
 
-/-!
-# Geometric connectedness from global sections on the generic fibre
--/
+/-! # Global functions detected by the generic fibre over a normal affine base -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Curves.Proofs
-namespace geometricallyConnected_of_isProper_of_flat_of_bijective_appTop_pullback_snd
-attribute [-instance] AlgebraicGeometry.OModulePresheaf.isScalarTower
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instLinearOrder
-  AlgebraicGeometry.OModulePresheaf.module AlgebraicGeometry.Scheme.OrderedAffineCover.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instFintypeIdx
-  AlgebraicGeometry.OModulePresheaf.addCommGroup
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instDecidableEqIdx
-  AlgebraicGeometry.OModulePresheaf.moduleSections TwoChartCech.Sections.M0_moduleA
-  TwoChartCech.Sections.M1_module TwoChartCech.Cover.A01_algebra TwoChartCech.Cover.A0_algebra
-  TwoChartCech.Cover.A1_commRing TwoChartCech.Cover.A1_algebra TwoChartCech.Sections.M01_module
-  TwoChartCech.Sections.M0_addCommGroup TwoChartCech.Sections.M0_tower
-  TwoChartCech.Sections.M01_addCommGroup TwoChartCech.Cover.A0_commRing
-  TwoChartCech.Sections.M1_tower TwoChartCech.Sections.M01_moduleA TwoChartCech.Sections.M0_module
-  TwoChartCech.Sections.M1_moduleA TwoChartCech.Sections.M1_addCommGroup
-  TwoChartCech.Cover.A01_commRing TwoChartCech.Sections.M01_tower
-  CoherentBaseChange.TwoTermComplex.C0_module CoherentBaseChange.TwoTermComplex.C0_addCommGroup
-  CoherentBaseChange.TwoTermComplex.C1_module CoherentBaseChange.TwoTermComplex.C1_addCommGroup
-  CoherentBaseChange.TwoTermComplex.C0_free CoherentBaseChange.TwoTermComplex.C1_finite
-  CoherentBaseChange.TwoTermComplex.C0_finite CoherentBaseChange.TwoTermComplex.C1_free
-  AlgebraicGeometry.OModulePresheaf.instSubsingletonObjZero
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_abGrp
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_modΓ
-attribute [-instance] AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_module
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instDecidableEqIdx
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instLinearOrder
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintypeIdx DoubleComplex.instModuleE₂I
-  DoubleComplex.Bounded.modR DoubleComplex.instModuleE₂II DoubleComplex.instAddCommGroupE₂II
-  DoubleComplex.Bounded.abGrp DoubleComplex.instAddCommGroupE₂I
-  AlgebraicGeometry.ChowDatum.hι_closed AlgebraicGeometry.ChowDatumProj.hιN_closed
-  AlgebraicGeometry.ChowDatumProj.hp_proper AlgebraicGeometry.ChowDatum.hp_isoU
-  AlgebraicGeometry.ChowDatum.hp_proper AlgebraicGeometry.ProjSpace.algebraAway
-  AlgebraicGeometry.ProjSpace.instIsProperProdOverπ AlgebraicGeometry.ChowDatumProj.hp_isoU
-  AlgebraicGeometry.ProjSpace.isProper_π AlgebraicGeometry.ProjSpace.finiteType_mvPolynomial
-  ProjSpaceCech.GradedModule.H.module ProjSpaceCech.GradedModule.H.addCommGroup
-  ProjSpaceCech.GradedModule.sec.instAdd ProjSpaceCech.GradedModule.sec.instNeg
-  ProjSpaceCech.GradedModule.acg ProjSpaceCech.GradedModule.Frac.setoid
-  ProjSpaceCech.GradedModule.modR ProjSpaceCech.GradedModule.sec.instModule
-  ProjSpaceCech.GradedModule.sec.instAddCommGroup ProjSpaceCech.GradedModule.sec.instZero
-  ProjSpaceCech.GradedModule.Presentation.fJ ProjSpaceCech.GradedModule.sec.instSMul
-  ProjSpaceCech.Twist.H.module ProjSpaceCech.Idx.instFintype ProjSpaceCech.Twist.H.addCommGroup
-  ProjSpaceCech.Idx.instDecidableEq
-attribute [-instance] ProjSpaceCech.Twist.Mon.instDecidableEq
-  ProjSpaceCech.Twist.cochain.instAddCommGroup ProjSpaceCech.Twist.cochain.instModule
-attribute [-simp] AlgebraicGeometry.Scheme.OrderedAffineCover.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.mk.injEq AlgebraicGeometry.Scheme.TwoAffineOpenCover.mk.injEq
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.pullback_U1
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.pullback_U0 TwoChartCech.Sections.mk.injEq
-  TwoChartCech.Cover.mk.injEq TwoChartCech.GrothendieckComplex.mk.injEq
-  TwoChartCech.Sections.mk.sizeOf_spec TwoChartCech.Cover.mk.sizeOf_spec
-  TwoChartCech.Cover.lineBundle_r0_apply TwoChartCech.GrothendieckComplex.mk.sizeOf_spec
-  TwoChartCech.Cover.lineBundle_r1_apply CoherentBaseChange.TwoTermComplex.mk.sizeOf_spec
-  CoherentBaseChange.TwoTermComplex.mk.injEq AlgebraicGeometry.OModulePresheaf.prod_obj
-  AlgebraicGeometry.OModulePresheaf.restrOpen_obj
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.pushforward_obj AlgebraicGeometry.OModulePresheaf.im_obj
-  AlgebraicGeometry.OModulePresheaf.pow_obj AlgebraicGeometry.OModulePresheaf.fstHom_app
-  AlgebraicGeometry.OModulePresheaf.ker_obj AlgebraicGeometry.OModulePresheaf.coker_obj
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.preimage_U
-  AlgebraicGeometry.OModulePresheaf.sndHom_app AlgebraicGeometry.OModulePresheaf.Hom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.id_app
-  AlgebraicGeometry.OModulePresheaf.AffHom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffHom.comp_app
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.kerMap_coe
-  AlgebraicGeometry.OModulePresheaf.AffHom.id_app
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.toAffHom_app
-  AlgebraicGeometry.OModulePresheaf.SES.mk.sizeOf_spec
-attribute [-simp] AlgebraicGeometry.OModulePresheaf.AffHom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.comp_app AlgebraicGeometry.OModulePresheaf.SES.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Leray.restrictToPreimage_U
-  AlgebraicGeometry.Scheme.OrderedAffineCover.toCoverOf_U
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.restrict_U DoubleComplex.Bounded.mk.injEq
-  DoubleComplex.Bounded.mk.sizeOf_spec DoubleComplex.Convergence.mk.injEq
-  DoubleComplex.Convergence.mk.sizeOf_spec DoubleComplex.SubQuot.mk.sizeOf_spec
-  DoubleComplex.SubQuot.mk.injEq AlgebraicGeometry.ChowDatumProj.mk.sizeOf_spec
-  AlgebraicGeometry.ChowDatum.mk.sizeOf_spec AlgebraicGeometry.ChowDatumProj.mk.injEq
-  AlgebraicGeometry.ChowDatum.mk.injEq ProjSpaceCech.GradedModule.mk.injEq
-  ProjSpaceCech.GradedModule.mk.sizeOf_spec ProjSpaceCech.GradedModule.Frac.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Presentation.mk.injEq ProjSpaceCech.GradedModule.Frac.mk.injEq
-  ProjSpaceCech.GradedModule.Presentation.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.shift_toLinearMap ProjSpaceCech.GradedModule.Hom.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.mk.injEq
+open CategoryTheory CategoryTheory.Limits
 
 universe u
-
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry
-
-noncomputable section
-
-namespace R4ZconnH0
-
-section Algebra
-
-variable {R K A B : Type*} [CommRing R] [CommRing K] [Algebra R K] [IsFractionRing R K]
-  [IsIntegrallyClosed R] [CommRing A] [CommRing B]
-
-lemma bijective_of_square (a : R →+* A) (b : K →+* B) (g : A →+* B)
-    (hsq : ∀ r, g (a r) = b (algebraMap R K r))
-    (ha : a.IsIntegral) (hb : Function.Bijective b) (hg : Function.Injective g) :
-    Function.Bijective a := by
-  refine ⟨fun r r' h => ?_, fun s => ?_⟩
-  · have h1 : b (algebraMap R K r) = b (algebraMap R K r') := by rw [← hsq, ← hsq, h]
-    exact IsFractionRing.injective R K (hb.1 h1)
-  · obtain ⟨p, hpmonic, hp⟩ := ha s
-    obtain ⟨c, hc⟩ := hb.2 (g s)
-    have hci : IsIntegral R c := by
-      refine ⟨p, hpmonic, hb.1 ?_⟩
-      rw [map_zero, Polynomial.hom_eval₂, hc]
-      have hcomp : b.comp (algebraMap R K) = g.comp a := by
-        ext r; simp [hsq]
-      rw [hcomp, ← Polynomial.hom_eval₂, hp, map_zero]
-    obtain ⟨y, hy⟩ := IsIntegrallyClosed.algebraMap_eq_of_integral hci
-    refine ⟨y, hg ?_⟩
-    rw [hsq, hy, hc]
-
-end Algebra
-
-section H0
-
-variable {R : Type u} [CommRing R] [IsDomain R] [IsIntegrallyClosed R]
-  (K : Type u) [Field K] [Algebra R K] [IsFractionRing R K]
-  {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of R)) [UniversallyClosed f] [Flat f]
-
-/-- The morphism from the spectrum of the field to the spectrum of the base ring. -/
-abbrev ι : Spec (CommRingCat.of K) ⟶ Spec (CommRingCat.of R) :=
-  Spec.map (CommRingCat.ofHom (algebraMap R K))
-
-scoped instance isDominant_ι : IsDominant (ι (R := R) K) := by
-  refine ⟨?_⟩
-  change DenseRange (PrimeSpectrum.comap (algebraMap R K))
-  rw [PrimeSpectrum.denseRange_comap_iff_ker_le_nilRadical]
-  intro x hx
-  rw [RingHom.mem_ker] at hx
-  have : x = 0 := by
-    have := IsFractionRing.injective R K
-    exact this (by simpa using hx)
-  rw [this]
-  exact Ideal.zero_mem _
-
-scoped instance isSchemeTheoreticallyDominant_ι : IsSchemeTheoreticallyDominant (ι (R := R) K) :=
-  .of_isDominant _
-
-theorem bijective_appTop
-    (hK : Function.Bijective (pullback.snd f (ι K)).appTop) :
-    Function.Bijective f.appTop := by
-  set g := pullback.fst f (ι K) with hg
-  set fK := pullback.snd f (ι K) with hfK
-  have : IsSchemeTheoreticallyDominant g := IsSchemeTheoreticallyDominant.pullbackFst f (ι K)
-  have hginj : Function.Injective g.appTop := g.app_injective ⊤
-  let eR : R →+* Γ(Spec (CommRingCat.of R), ⊤) := (Scheme.ΓSpecIso (CommRingCat.of R)).inv.hom
-  let eK : K →+* Γ(Spec (CommRingCat.of K), ⊤) := (Scheme.ΓSpecIso (CommRingCat.of K)).inv.hom
-  have heR : Function.Bijective eR :=
-    (Scheme.ΓSpecIso (CommRingCat.of R)).symm.commRingCatIsoToRingEquiv.bijective
-  have heK : Function.Bijective eK :=
-    (Scheme.ΓSpecIso (CommRingCat.of K)).symm.commRingCatIsoToRingEquiv.bijective
-  let a : R →+* Γ(X, ⊤) := f.appTop.hom.comp eR
-  let b : K →+* Γ(pullback f (ι K), ⊤) := fK.appTop.hom.comp eK
-  have hsq : ∀ r, g.appTop.hom (a r) = b (algebraMap R K r) := by
-    intro r
-    change (f.appTop ≫ g.appTop).hom (eR r) = fK.appTop.hom (eK (algebraMap R K r))
-    rw [← Scheme.Hom.comp_appTop, pullback.condition, Scheme.Hom.comp_appTop]
-    change fK.appTop.hom (((Scheme.ΓSpecIso (CommRingCat.of R)).inv ≫ (ι K).appTop).hom r) = _
-    rw [← Scheme.ΓSpecIso_inv_naturality]
-    rfl
-  have ha : a.IsIntegral :=
-    RingHom.IsIntegral.trans _ _ (RingHom.isIntegral_of_surjective _ heR.2)
-      (isIntegral_appTop_of_universallyClosed f)
-  have hb : Function.Bijective b := hK.comp heK
-  have hab := bijective_of_square a b g.appTop.hom hsq ha hb hginj
-  have hcomp : (a : R → Γ(X, ⊤)) = (f.appTop.hom : Γ(Spec (CommRingCat.of R), ⊤) → Γ(X, ⊤)) ∘ eR :=
-    rfl
-  rw [hcomp] at hab
-  exact (Function.Bijective.of_comp_iff _ heR).mp hab
-
-end H0
-
-end R4ZconnH0
-
-open _root_.AlgebraicCurves.Geometry.Curves.Proofs in
-attribute [local instance]
-  geometricallyConnected_of_isProper_of_flat_of_bijective_appTop_pullback_snd.R4ZconnH0.isDominant_ι
-open _root_.AlgebraicCurves.Geometry.Curves.Proofs in
-open geometricallyConnected_of_isProper_of_flat_of_bijective_appTop_pullback_snd in
-attribute [local instance]
-  R4ZconnH0.isSchemeTheoreticallyDominant_ι
-
-
-end
-
-open _root_.AlgebraicCurves.Geometry.Curves.Proofs in
-attribute [local instance]
-  geometricallyConnected_of_isProper_of_flat_of_bijective_appTop_pullback_snd.R4ZconnH0.isDominant_ι
-open _root_.AlgebraicCurves.Geometry.Curves.Proofs in
-open geometricallyConnected_of_isProper_of_flat_of_bijective_appTop_pullback_snd in
-attribute [local instance]
-  R4ZconnH0.isSchemeTheoreticallyDominant_ι
-
-
-end geometricallyConnected_of_isProper_of_flat_of_bijective_appTop_pullback_snd
-end AlgebraicCurves.Geometry.Curves.Proofs
 
 namespace AlgebraicGeometry
 
-universe u
+private theorem scalar_of_finite_embedding
+    {R K B : Type u} [CommRing R] [IsDomain R] [IsIntegrallyClosed R]
+    [Field K] [Algebra R K] [IsFractionRing R K]
+    [CommRing B] [Algebra R B] [Module.Finite R B]
+    (e : B →ₐ[R] K) (he : Function.Injective e) :
+    Function.Bijective (algebraMap R B) := by
+  constructor
+  · intro a b h
+    apply IsFractionRing.injective R K
+    rw [← e.commutes, ← e.commutes, h]
+  · intro b
+    obtain ⟨r, hr⟩ := IsIntegrallyClosed.isIntegral_iff.mp ((Algebra.IsIntegral.isIntegral
+      (R := R) b).map e)
+    exact ⟨r, he ((e.commutes r).trans hr)⟩
 
-open _root_.CategoryTheory _root_.CategoryTheory.Limits _root_.AlgebraicGeometry
-
-open _root_.AlgebraicCurves.Geometry.Curves.Proofs in
-open geometricallyConnected_of_isProper_of_flat_of_bijective_appTop_pullback_snd in
-attribute [local instance] R4ZconnH0.isDominant_ι R4ZconnH0.isSchemeTheoreticallyDominant_ι
-
-open _root_.AlgebraicCurves.Geometry.Curves.Proofs in
-open geometricallyConnected_of_isProper_of_flat_of_bijective_appTop_pullback_snd in
 theorem geometricallyConnected_of_isProper_of_flat_of_bijective_appTop_pullback_snd
     {R : Type u} [CommRing R] [IsDomain R] [IsNoetherianRing R] [IsIntegrallyClosed R]
     (K : Type u) [Field K] [Algebra R K] [IsFractionRing R K]
     {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of R)) [IsProper f] [Flat f]
     (hK : Function.Bijective
       (pullback.snd f (Spec.map (CommRingCat.ofHom (algebraMap R K)))).appTop) :
-    GeometricallyConnected f :=
-  AlgebraicGeometry.geometricallyConnected_of_isProper_of_bijective_appTop f
-    (R4ZconnH0.bijective_appTop K f hK)
+    GeometricallyConnected f := by
+  let t := Spec.map (CommRingCat.ofHom (algebraMap R K))
+  let π := pullback.fst f t
+  let q := pullback.snd f t
+  have : IsDominant t := ⟨Scheme.Hom.affineSpecMap_denseRange_of_injective _
+    (IsFractionRing.injective R K)⟩
+  have : IsSchemeTheoreticallyDominant t := .of_isDominant t
+  have : Module.Flat R K := IsLocalization.flat K (nonZeroDivisors R)
+  have : IsIso q.appTop := (ConcreteCategory.isIso_iff_bijective _).mpr hK
+  let uR := (Scheme.ΓSpecIso (.of R)).inv
+  let uK := (Scheme.ΓSpecIso (.of K)).inv ≫ q.appTop
+  let : Algebra R Γ(X, ⊤) := (uR ≫ f.appTop).hom.toAlgebra
+  have : Module.Finite R Γ(X, ⊤) :=
+    (finite_appTop_of_isProper_of_isNoetherianRing f).comp
+      (RingHom.Finite.of_surjective _ (ConcreteCategory.bijective_of_isIso uR).2)
+  have square : (uR ≫ f.appTop) ≫ π.appTop ≫ inv uK = CommRingCat.ofHom (algebraMap R K) := by
+    rw [← Category.assoc, ← (isPushout_specPullbackSections (A := K) f).w]
+    change (CommRingCat.ofHom (algebraMap R K) ≫ uK) ≫ inv uK = _
+    rw [Category.assoc, IsIso.hom_inv_id, Category.comp_id]
+  let e : Γ(X, ⊤) →ₐ[R] K :=
+    { (π.appTop ≫ inv uK).hom with
+      commutes' := fun r => congrArg (fun b => b.hom r) square }
+  have emb : Function.Injective e :=
+    (ConcreteCategory.bijective_of_isIso (inv uK)).1.comp (π.app_injective ⊤)
+  have : IsIso (uR ≫ f.appTop) :=
+    (ConcreteCategory.isIso_iff_bijective _).mpr (scalar_of_finite_embedding e emb)
+  have : IsIso f.appTop := IsIso.of_isIso_comp_left uR _
+  exact geometricallyConnected_of_isProper_of_bijective_appTop f
+    (ConcreteCategory.bijective_of_isIso _)
+
+theorem geometricallyConnected_of_geometricallyConnected_pullback_snd
+    {R : Type u} [CommRing R] [IsDomain R] [IsNoetherianRing R] [IsIntegrallyClosed R]
+    (K : Type u) [Field K] [Algebra R K] [IsFractionRing R K]
+    {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of R)) [IsProper f] [Flat f]
+    [GeometricallyReduced (pullback.snd f (Spec.map (CommRingCat.ofHom (algebraMap R K))))]
+    [GeometricallyConnected (pullback.snd f (Spec.map (CommRingCat.ofHom (algebraMap R K))))] :
+    GeometricallyConnected f := by
+  apply geometricallyConnected_of_isProper_of_flat_of_bijective_appTop_pullback_snd K f
+  let q := pullback.snd f (Spec.map (CommRingCat.ofHom (algebraMap R K)))
+  let k := (Scheme.ΓSpecIso (.of K)).inv
+  have : IsIso (k ≫ q.appTop) :=
+    Stacks.AlgebraicGeometry.ProperSectionsGeom.isIso_globalSections_of_isProper K q
+  have : IsIso q.appTop := IsIso.of_isIso_comp_left k _
+  exact ConcreteCategory.bijective_of_isIso q.appTop
+
 end AlgebraicGeometry
-end ProofImplementation

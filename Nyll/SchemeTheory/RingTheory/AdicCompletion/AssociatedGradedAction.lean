@@ -37,7 +37,7 @@ variable {R : Type u} [CommRing R] {M : Type v} [AddCommGroup M] [Module R M]
 
 private theorem grade_smul_eq_zero {r : R} (hr : r ∈ I) (n : ℕ)
     (x : (F.N n) ⧸ gradeSubmodule F n) : r • x = 0 := by
-  refine Quotient.inductionOn' x ?_
+  refine Quotient.inductionOn x ?_
   intro p
   change Submodule.Quotient.mk (p := gradeSubmodule F n) (r • p) = 0
   apply (Submodule.Quotient.mk_eq_zero (gradeSubmodule F n)).mpr

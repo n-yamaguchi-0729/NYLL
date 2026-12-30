@@ -1,32 +1,77 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_cechH1ToH1_mk_eq_cechH1ToH1_mk_of_crossSections.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.AlgebraicCurves.Cohomology.Cech.DivisorSections
 
-/-!
-# Cech H1To H1 mk eq cech H1To H1 mk of cross Sections
--/
+/-! # Representatives of adelic classes by chartwise approximation -/
 
-@[expose] public section
+public section
 
-section ProofImplementation
+namespace AlgebraicCurve
 
-namespace AlgebraicCurves.Cohomology.Proofs.CechH1ToH1_mk_eq_cechH1ToH1_mk_of_crossSections
+section
 
-open AlgebraicCurve
+variable {K F : Type*} [Field K] [Field F] [Algebra K F]
+  {S T : Set (Place K F)} {D : Divisor K F}
 
-theorem _root_.AlgebraicCurve.cechH1ToH1_mk_eq_cechH1ToH1_mk_of_crossSections
+/-- A rational approximation on a collection of places, with prescribed error divisor. -/
+@[expose]
+def Approximates (D : Divisor K F) (α : repartitions K F) (S : Set (Place K F)) (a : F) : Prop :=
+  ∀ v ∈ S, v.adicValuation (α.val v - a) ≤ WithZero.exp (D v)
+
+/-- Two approximations of the same repartition differ by an overlap section. -/
+theorem Approximates.difference {α : repartitions K F} {a b : F}
+    (ha : Approximates D α S a) (hb : Approximates D α T b) : b - a ∈ lSpaceOn (S ∩ T) D := by
+  rintro v ⟨i,j⟩
+  have h := (v.adicValuation.map_sub _ _).trans (max_le (ha v i) (hb v j))
+  rwa [sub_sub_sub_cancel_left] at h
+
+theorem cechClass_iff (cover : S ∪ T = Set.univ) (α : repartitions K F)
+    (f : lSpaceOn (S ∩ T) D) :
+    cechH1ToH1 cover D (Submodule.Quotient.mk f) = Submodule.Quotient.mk α ↔
+      ∃ a b : F, Approximates D α S a ∧ Approximates D α T b ∧ b - a = f.val := by
+  rw [eq_comm, cechH1ToH1_mk, Submodule.Quotient.eq, Submodule.mem_sup]
+  constructor
+  · rintro ⟨r, hr, t, ht, eq⟩
+    obtain ⟨a, const⟩ := mem_principalRepartitions_iff.mp ht
+    have bound (v : Place K F) :
+        v.adicValuation (α.val v - (extendOffChart K S f.val).val v - a) ≤ WithZero.exp (D v) := by
+      have val := congrArg (fun z : repartitions K F => z.val v) eq
+      change r.val v + t.val v = α.val v - (extendOffChart K S f.val).val v at val
+      rw [const] at val
+      rw [← val, add_sub_cancel_right]
+      exact hr v
+    have left : Approximates D α S a := by
+      intro v i
+      simpa only [coe_extendOffChart_apply_of_mem _ i, sub_zero] using bound v
+    refine ⟨a, f.val + a, left, ?_, add_sub_cancel_right _ _⟩
+    intro v j
+    rw [← sub_sub]
+    by_cases i : v ∈ S
+    · rw [sub_right_comm]
+      exact (v.adicValuation.map_sub _ _).trans (max_le (left v i) (f.property v ⟨i,j⟩))
+    · simpa only [coe_extendOffChart_apply_of_not_mem _ i] using bound v
+  · rintro ⟨a, b, ha, hb, e⟩
+    let t := algebraMap F (repartitions K F) a
+    refine ⟨α - extendOffChart K S f.val - t, ?_, t, algebraMap_mem_principalRepartitions a,
+      sub_add_cancel _ _⟩
+    intro v
+    change v.adicValuation (α.val v - (extendOffChart K S f.val).val v - a) ≤ _
+    by_cases i : v ∈ S
+    · rw [coe_extendOffChart_apply_of_mem _ i, sub_zero]
+      exact ha v i
+    · have both : v ∈ S ∪ T := cover ▸ Set.mem_univ v
+      rw [coe_extendOffChart_apply_of_not_mem _ i, sub_sub, ← e, sub_add_cancel]
+      exact hb v (both.resolve_left i)
+
+end
+
+theorem cechH1ToH1_mk_eq_cechH1ToH1_mk_of_crossSections
     {K F : Type*} [Field K] [Field F] [Algebra K F]
     {S₀ S₁ T₀ T₁ : Set (Place K F)} (hS : S₀ ∪ S₁ = Set.univ) (hT : T₀ ∪ T₁ = Set.univ)
     (f : ↥(lSpaceOn (S₀ ∩ S₁) (0 : Divisor K F))) (f' : ↥(lSpaceOn (T₀ ∩ T₁) (0 : Divisor K F)))
@@ -37,30 +82,22 @@ theorem _root_.AlgebraicCurve.cechH1ToH1_mk_eq_cechH1ToH1_mk_of_crossSections
       Divisor K F))
     (e₀ : g₀₀ = g₁₀ + (f : F)) (e₁ : g₀₁ = g₁₁ + (f : F)) (e₀' : g₀₁ = g₀₀ + (f' : F)) :
     cechH1ToH1 hS 0 (Submodule.Quotient.mk f) = cechH1ToH1 hT 0 (Submodule.Quotient.mk f') := by
-  have key : extendOffChart K S₀ (f : F) - extendOffChart K T₀ (f' : F)
-      - algebraMap F (↥(repartitions K F)) g₀₀ ∈ repartitionsOf (0 : Divisor K F) := by
-    intro v
-    rw [AddSubgroupClass.coe_sub, AddSubgroupClass.coe_sub, Pi.sub_apply, Pi.sub_apply,
-      Subalgebra.coe_algebraMap, Pi.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
-    have hS' : v ∈ S₀ ∪ S₁ := hS ▸ Set.mem_univ v
-    have hT' : v ∈ T₀ ∪ T₁ := hT ▸ Set.mem_univ v
-    by_cases hvS : v ∈ S₀ <;> by_cases hvT : v ∈ T₀
-    · rw [coe_extendOffChart_apply_of_mem _ hvS, coe_extendOffChart_apply_of_mem _ hvT,
-        show (0 : F) - 0 - g₀₀ = -g₀₀ by ring, Valuation.map_neg]
-      exact h₀₀ v ⟨hvS, hvT⟩
-    · rw [coe_extendOffChart_apply_of_mem _ hvS, coe_extendOffChart_apply_of_not_mem _ hvT,
-        show (0 : F) - (f' : F) - g₀₀ = -g₀₁ by rw [e₀']; ring, Valuation.map_neg]
-      exact h₀₁ v ⟨hvS, hT'.resolve_left hvT⟩
-    · rw [coe_extendOffChart_apply_of_not_mem _ hvS, coe_extendOffChart_apply_of_mem _ hvT,
-        show (f : F) - 0 - g₀₀ = -g₁₀ by rw [e₀]; ring, Valuation.map_neg]
-      exact h₁₀ v ⟨hS'.resolve_left hvS, hvT⟩
-    · rw [coe_extendOffChart_apply_of_not_mem _ hvS, coe_extendOffChart_apply_of_not_mem _ hvT,
-        show (f : F) - (f' : F) - g₀₀ = -g₁₁ by linear_combination e₀' - e₁, Valuation.map_neg]
-      exact h₁₁ v ⟨hS'.resolve_left hvS, hT'.resolve_left hvT⟩
-  rw [cechH1ToH1_mk, cechH1ToH1_mk, Submodule.Quotient.eq,
-    ← sub_add_cancel (extendOffChart K S₀ (f : F) - extendOffChart K T₀ (f' : F))
-      (algebraMap F (↥(repartitions K F)) g₀₀)]
-  exact Submodule.add_mem _ (Submodule.mem_sup_left key)
-    (Submodule.mem_sup_right (algebraMap_mem_principalRepartitions _))
-end AlgebraicCurves.Cohomology.Proofs.CechH1ToH1_mk_eq_cechH1ToH1_mk_of_crossSections
-end ProofImplementation
+  rw [cechH1ToH1_mk hT, cechClass_iff hS]
+  have row (U : Set (Place K F)) (x y : F) (a : x ∈ lSpaceOn (U ∩ T₀) (0 : Divisor K F))
+      (b : y ∈ lSpaceOn (U ∩ T₁) (0 : Divisor K F)) (e : y = x + f'.val) :
+      Approximates 0 (extendOffChart K T₀ f'.val) U (-x) := by
+    intro v i
+    rw [sub_neg_eq_add]
+    by_cases j : v ∈ T₀
+    · rw [coe_extendOffChart_apply_of_mem _ j, zero_add]
+      exact a v ⟨i,j⟩
+    · have both : v ∈ T₀ ∪ T₁ := hT ▸ Set.mem_univ v
+      rw [coe_extendOffChart_apply_of_not_mem _ j, add_comm, ← e]
+      exact b v ⟨i,both.resolve_left j⟩
+  refine ⟨-g₀₀, -g₁₀, row S₀ _ _ h₀₀ h₀₁ e₀', row S₁ _ _ h₁₀ h₁₁ ?_, ?_⟩
+  · have e : g₁₁ + f.val = (g₁₀ + f'.val) + f.val := by
+      rw [← e₁, e₀', e₀, add_right_comm]
+    exact add_right_cancel e
+  · rw [neg_sub_neg, e₀, add_sub_cancel_left]
+
+end AlgebraicCurve

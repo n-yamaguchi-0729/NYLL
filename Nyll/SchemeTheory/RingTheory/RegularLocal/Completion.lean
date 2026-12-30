@@ -6,8 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.FlatLocalAscent
-public import Nyll.SchemeTheory.RingTheory.AdicCompletion.AdicCompletionNoetherian
+public import StacksFrontier.RingTheory.RegularLocalRing.FlatLocalHom
+public import StacksFrontier.RingTheory.AdicCompletion.NoetherianRing.PowerSeriesSurjection
 public import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
 public import Mathlib.RingTheory.AdicCompletion.LocalRing
 
@@ -32,9 +32,11 @@ variable (R : Type*) [CommRing R] [IsRegularLocalRing R]
 theorem isRegularLocalRing :
     IsRegularLocalRing (AdicCompletion (maximalIdeal R) R) := by
   have : IsNoetherianRing (AdicCompletion (maximalIdeal R) R) :=
-    AdicCompletion.isNoetherianRing_of_isNoetherianRing _
-  apply RegularFlatLocalAscent.isRegularLocalRing_of_flat_of_isRegularLocalRing_quotient
-    R (AdicCompletion (maximalIdeal R) R)
+    AdicCompletion.isNoetherianRing _
+  refine isRegularLocalRing_of_flat_of_closedFibre R (AdicCompletion (maximalIdeal R) R)
+    inferInstance ?_ inferInstance
+  change IsRegularLocalRing (AdicCompletion (maximalIdeal R) R ⧸
+    (maximalIdeal R).map (algebraMap R (AdicCompletion (maximalIdeal R) R)))
   rw [← AdicCompletion.maximalIdeal_eq_map]
   let : Field (AdicCompletion (maximalIdeal R) R ⧸
       maximalIdeal (AdicCompletion (maximalIdeal R) R)) := Ideal.Quotient.field _

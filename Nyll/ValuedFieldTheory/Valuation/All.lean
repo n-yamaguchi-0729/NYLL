@@ -25,7 +25,6 @@ public import Nyll.ValuedFieldTheory.Valuation.ValuedAdicComplete
 public import Nyll.ValuedFieldTheory.Valuation.BoundedCyclotomicExponent
 public import Nyll.ValuedFieldTheory.Valuation.NormalSplittingPolynomial
 public import Nyll.ValuedFieldTheory.Valuation.PrincipalUnitTorsion
-public import Nyll.ValuedFieldTheory.Valuation.ResidueAlgebraicClosedness
 public import Nyll.ValuedFieldTheory.Valuation.ComapResidueCharacteristic
 public import Nyll.ValuedFieldTheory.Valuation.ComapResidueCharP
 public import Nyll.ValuedFieldTheory.Valuation.FiniteOrderAutomorphism

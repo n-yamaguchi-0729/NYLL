@@ -44,8 +44,6 @@ open scoped CategoryTheory.MonObj
 
 namespace AlgebraicCurve.CurveModel
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 variable {K : Type u} [Field K] [IsAlgClosed K]
   {F : Type v} [Field F] [Algebra K F] (M : CurveModel K F)
   {d e : ℕ}
@@ -118,23 +116,23 @@ theorem groupHomFromModulus_restrict [GeometricallyIntegral M.toBase]
       ((modulusComplement (modulusCurveMap E)).ι ≫ M.toBase)).symm
         (r ≫ (commGroupPointEquiv G
           ((modulusComplement (modulusCurveMap D)).ι ≫ M.toBase) q))
+    let p : Over.mk (𝟙 (Spec (CommRingCat.of K))) ⟶
+        Over.mk ((modulusComplement (modulusCurveMap E)).ι ≫ M.toBase) :=
+      Over.homMk ε.val ε.property
     let εD : SchemeHomOver (𝟙 (Spec (CommRingCat.of K)))
         ((modulusComplement (modulusCurveMap D)).ι ≫ M.toBase) :=
-      let p : Over.mk (𝟙 (Spec (CommRingCat.of K))) ⟶
-          Over.mk ((modulusComplement (modulusCurveMap E)).ι ≫ M.toBase) :=
-        Over.homMk ε.1 ε.2
       ⟨(p ≫ r).left, Over.w (p ≫ r)⟩
     M.groupHomFromModulus E ε G qE
         (M.regularMapHasModulus_restrict D E hED G q hmod) he =
       transition M.toBase E D hED ≫ M.groupHomFromModulus D εD G q hmod hd := by
-  intro r qE εD
-  apply M.modulusAbel_groupHom_ext E (Over.homMk ε.1 ε.2) G
+  intro r qE p εD
+  apply M.modulusAbel_groupHom_ext E p G
   have hE := M.groupHomFromModulus_abel_translation E ε G qE
     (M.regularMapHasModulus_restrict D E hED G q hmod) he
   have hD := M.groupHomFromModulus_abel_translation D εD G q hmod hd
   have hAbel := modulusAbelMap_transitionAlong M.toBase E D
     (Scheme.IdealSheafData.inclusion hED)
-    (modulusIdealInclusion_curve M.toBase E D hED) (Over.homMk ε.1 ε.2)
+    (modulusIdealInclusion_curve M.toBase E D hED) p
   let bE : Over.mk ((modulusComplement (modulusCurveMap E)).ι ≫ M.toBase) ⟶
       Over.mk (𝟙 (Spec (CommRingCat.of K))) :=
     Over.homMk _ (Category.comp_id _)
@@ -144,23 +142,20 @@ theorem groupHomFromModulus_restrict [GeometricallyIntegral M.toBase]
   have hb : r ≫ bD = bE := by
     apply Over.OverMorphism.ext
     exact Over.w r
-  change modulusAbelMap M.toBase E (Over.homMk ε.1 ε.2) ≫
+  change modulusAbelMap M.toBase E p ≫
       (M.groupHomFromModulus E ε G qE
         (M.regularMapHasModulus_restrict D E hED G q hmod) he).hom.hom.hom =
-    modulusAbelMap M.toBase E (Over.homMk ε.1 ε.2) ≫
+    modulusAbelMap M.toBase E p ≫
       ((transition M.toBase E D hED).hom.hom.hom ≫
         (M.groupHomFromModulus D εD G q hmod hd).hom.hom.hom)
-  change modulusAbelMap M.toBase E (Over.homMk ε.1 ε.2) ≫
+  change modulusAbelMap M.toBase E p ≫
       (transition M.toBase E D hED).hom.hom.hom =
-    r ≫ modulusAbelMap M.toBase D (Over.homMk εD.1 εD.2) at hAbel
+    r ≫ modulusAbelMap M.toBase D (Over.homMk εD.val εD.property) at hAbel
   rw [← Category.assoc, hAbel, Category.assoc, hD, hE, GrpObj.comp_div]
-  let p : Over.mk (𝟙 (Spec (CommRingCat.of K))) ⟶
-      Over.mk ((modulusComplement (modulusCurveMap E)).ι ≫ M.toBase) :=
-    Over.homMk ε.1 ε.2
-  change (r ≫ Over.homMk q.1 q.2) /
-      (bE ≫ p ≫ r ≫ Over.homMk q.1 q.2) =
-    (r ≫ Over.homMk q.1 q.2) /
-      (r ≫ bD ≫ (p ≫ r) ≫ Over.homMk q.1 q.2)
+  change (r ≫ Over.homMk q.val q.property) /
+      (bE ≫ p ≫ r ≫ Over.homMk q.val q.property) =
+    (r ≫ Over.homMk q.val q.property) /
+      (r ≫ bD ≫ (p ≫ r) ≫ Over.homMk q.val q.property)
   rw [← Category.assoc r bD, hb, Category.assoc]
 
 omit [IsAlgClosed K] in
@@ -178,7 +173,7 @@ theorem modulusComplementRestriction_hom_ext [GeometricallyIntegral M.toBase]
     (modulusIdealInclusion_curve M.toBase E D hED)
   have hU : (U : Set M.C).Nonempty := by
     obtain ⟨x⟩ := modulusComplement_nonempty M.toBase E
-    exact ⟨x.1, x.2⟩
+    exact ⟨x.val, x.property⟩
   have hdense : Dense (U : Set M.C) := U.isOpen.dense hU
   have : IsDominant r.left :=
     Opens.isDominant_homOfLE hdense

@@ -227,7 +227,7 @@ theorem
     intro x
     change algebraMap A T x = mapST (algebraMap A S x)
     rw [IsScalarTower.algebraMap_apply A C T]
-    simp [mapST, S, T, fC, IsLocalization.Away.map]
+    simp only [IsLocalization.Away.map, IsLocalization.map_eq, T, fC, S, mapST]
   let : Module.Finite S T :=
     Module.Finite.of_isLocalization A C (Submonoid.powers f)
   let : Algebra.Etale S T := hAway.toAlgebra

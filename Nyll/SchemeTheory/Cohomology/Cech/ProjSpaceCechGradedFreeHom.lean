@@ -64,7 +64,7 @@ theorem polynomialAction_monomial (D : GradedModule R n)
 theorem polynomialAction_X (D : GradedModule R n) (j : Fin (n + 1)) :
     polynomialAction D (X j) = D.xMul j := by
   change polynomialAction D (monomial (Finsupp.single j 1) 1) = D.xMul j
-  rw [polynomialAction_monomial, one_smul, Finsupp.single_eq_pi_single,
+  rw [polynomialAction_monomial, one_smul, Finsupp.coe_single,
     monMul_single, pow_one]
 
 /-- The linear map obtained by applying polynomials to one specified element. -/
@@ -179,26 +179,8 @@ variable {J : Type} [Fintype J] (δ : J → ℤ)
 
 /-- The actual inclusion of one shifted free summand into the finite source. -/
 def freeSummandInclusion [DecidableEq J] (j : J) :
-    Hom (FD R n (δ j)) (pi (fun k => FD R n (δ k))) where
-  toLinearMap := LinearMap.single R (fun k : J => (FD R n (δ k)).M) j
-  mem_grade d p hp := by
-    intro k _
-    change (Pi.single j p : ∀ k : J, (FD R n (δ k)).M) k ∈ (FD R n (δ k)).grade d
-    by_cases h : j = k
-    · subst k
-      simpa only [Pi.single_eq_same] using hp
-    · rw [Pi.single_eq_of_ne (Ne.symm h)]
-      exact Submodule.zero_mem _
-  xMul_comm i := by
-    apply LinearMap.ext
-    intro p
-    funext k
-    change (Pi.single j ((FD R n (δ j)).xMul i p) : ∀ k : J, (FD R n (δ k)).M) k =
-      (FD R n (δ k)).xMul i ((Pi.single j p : ∀ k : J, (FD R n (δ k)).M) k)
-    by_cases h : j = k
-    · subst k
-      rw [Pi.single_eq_same, Pi.single_eq_same]
-    · rw [Pi.single_eq_of_ne (Ne.symm h), Pi.single_eq_of_ne (Ne.symm h), map_zero]
+    Hom (FD R n (δ j)) (pi (fun k => FD R n (δ k))) :=
+  summandInclusion (fun k => FD R n (δ k)) j
 
 /-- Polynomial coefficient families act on the given finite family of elements. -/
 def freeFamilyLinear (D : GradedModule R n) (v : J → D.M) :

@@ -83,7 +83,7 @@ theorem modulusMapScalarExtension_smul
     (q : Over.mk ((modulusComplement (modulusCurveMap D)).ι ≫ c) ⟶ Q) :
     let _ : ModObj ((Over.pullback (specMap K L)).obj G.X)
         ((Over.pullback (specMap K L)).obj Q) :=
-      (Over.pullback (specMap K L)).modObjObj G.X Q
+      (Over.pullback (specMap K L)).mapModObj G.X Q
     modulusMapScalarExtension c D L Q (g • q) =
       modulusGroupMapScalarExtension c D L G g • modulusMapScalarExtension c D L Q q := by
   intro transportedAction
@@ -99,7 +99,7 @@ theorem modulusMapScalarExtension_difference
     (q r : Over.mk ((modulusComplement (modulusCurveMap D)).ι ≫ c) ⟶ Q) :
     let _ : ModObj ((Over.pullback (specMap K L)).obj G.X)
         ((Over.pullback (specMap K L)).obj Q) :=
-      (Over.pullback (specMap K L)).modObjObj G.X Q
+      (Over.pullback (specMap K L)).mapModObj G.X Q
     let _ : IsIso (ModObj.leftSMul ((Over.pullback (specMap K L)).obj G.X)
         ((Over.pullback (specMap K L)).obj Q)) :=
       (Over.pullback (specMap K L)).isIso_leftSMul_modObjObj G.X Q
@@ -123,7 +123,7 @@ theorem modulusMapScalarExtension_coordinate
     (q : Over.mk ((modulusComplement (modulusCurveMap D)).ι ≫ c) ⟶ Q) :
     let _ : ModObj ((Over.pullback (specMap K L)).obj G.X)
         ((Over.pullback (specMap K L)).obj Q) :=
-      (Over.pullback (specMap K L)).modObjObj G.X Q
+      (Over.pullback (specMap K L)).mapModObj G.X Q
     let _ : IsIso (ModObj.leftSMul ((Over.pullback (specMap K L)).obj G.X)
         ((Over.pullback (specMap K L)).obj Q)) :=
       (Over.pullback (specMap K L)).isIso_leftSMul_modObjObj G.X Q
@@ -175,7 +175,7 @@ theorem modulusGroupMapScalarExtension_translation
   change adj.homEquiv T G.X (δ ≫ (q / (b ≫ z))) =
     adj.homEquiv T G.X (δ ≫ q) / (bL ≫ adj.homEquiv _ G.X z₀)
   rw [GrpObj.comp_div]
-  change (adj.homMulEquiv T G.X) ((δ ≫ q) / (δ ≫ b ≫ z)) = _
+  change (adj.homMulEquiv G.X T) ((δ ≫ q) / (δ ≫ b ≫ z)) = _
   rw [map_div, hconstant]
   change adj.homEquiv T G.X (δ ≫ q) /
       adj.homEquiv T G.X ((Over.map (specMap K L)).map bL ≫ z₀) = _
@@ -221,7 +221,7 @@ theorem modulusGroupMapScalarExtension_normalization
     adj.homEquiv T G.X (δ ≫ q) /
       (bL ≫ modulusBasepointScalarExtension c D L ε ≫ adj.homEquiv T G.X (δ ≫ q))
   rw [GrpObj.comp_div]
-  change (adj.homMulEquiv T G.X) ((δ ≫ q) / (δ ≫ b ≫ ε ≫ q)) = _
+  change (adj.homMulEquiv G.X T) ((δ ≫ q) / (δ ≫ b ≫ ε ≫ q)) = _
   rw [map_div]
   congr 1
   change adj.homEquiv T G.X (δ ≫ b ≫ ε ≫ q) =
@@ -255,8 +255,6 @@ open AlgebraicGeometry GeneralizedJacobian
 
 namespace AlgebraicCurve.CurveModel
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 variable {K : Type u} [Field K] [IsAlgClosed K]
   {F : Type v} [Field F] [Algebra K F] (M : CurveModel K F)
   [GeometricallyIntegral M.toBase]
@@ -271,14 +269,14 @@ survives every algebraically closed extension. The group factor used in the
 proof is supplied by the constructed full-modulus universality theorem. -/
 theorem regularMapHasModulus_scalarExtension_of_normalized
     (hmod : M.regularMapHasModulus D G q)
-    (hε : ε ≫ Over.homMk q.1 q.2 = 1)
+    (hε : ε ≫ Over.homMk q.val q.property = 1)
     (L : Type u) [Field L] [Algebra K L] [IsAlgClosed L] :
     let cL := baseChange K M.toBase L
     let DL := D.changeBaseOfIdentity (specMap K L)
     let _ : Algebra L (CategoryTheory.Limits.pullback M.toBase (specMap K L)).functionField :=
       (baseToFunctionField cL).toAlgebra
     let ML := ofSmoothProperCurve cL
-    let qL := modulusGroupMapScalarExtension M.toBase D L G (Over.homMk q.1 q.2)
+    let qL := modulusGroupMapScalarExtension M.toBase D L G (Over.homMk q.val q.property)
     ML.regularMapHasModulus DL ((GroupSchemes.baseChange (specMap K L)).obj G)
       ⟨qL.left, Over.w qL⟩ := by
   intro cL DL algL ML qL
@@ -293,7 +291,7 @@ theorem regularMapHasModulus_scalarExtension_of_normalized
       (GroupSchemes.baseChange (specMap K L)).map φ
   have hfac : modulusAbelMap cL DL εL ≫ φL.hom.hom.hom = qL := by
     change modulusAbelMap cL DL εL ≫ φL.hom.hom.hom =
-      modulusGroupMapScalarExtension M.toBase D L G (Over.homMk q.1 q.2)
+      modulusGroupMapScalarExtension M.toBase D L G (Over.homMk q.val q.property)
     rw [← hφ]
     exact modulusGroupMapScalarExtension_abel_comp M.toBase D L G φ ε
   let a : SchemeHomOver ((modulusComplement (modulusCurveMap DL)).ι ≫ cL)
@@ -326,7 +324,7 @@ theorem regularMapHasModulus_scalarExtension
     let _ : Algebra L (CategoryTheory.Limits.pullback M.toBase (specMap K L)).functionField :=
       (baseToFunctionField cL).toAlgebra
     let ML := ofSmoothProperCurve cL
-    let qL := modulusGroupMapScalarExtension M.toBase D L G (Over.homMk q.1 q.2)
+    let qL := modulusGroupMapScalarExtension M.toBase D L G (Over.homMk q.val q.property)
     ML.regularMapHasModulus DL ((GroupSchemes.baseChange (specMap K L)).obj G)
       ⟨qL.left, Over.w qL⟩ := by
   intro cL DL algL ML qL
@@ -335,14 +333,14 @@ theorem regularMapHasModulus_scalarExtension
     Over.homMk _ (Category.comp_id _)
   let q₀ := (commGroupPointEquiv G
     ((modulusComplement (modulusCurveMap D)).ι ≫ M.toBase)).symm
-      (Over.homMk q.1 q.2 / (b ≫ ε ≫ Over.homMk q.1 q.2))
+      (Over.homMk q.val q.property / (b ≫ ε ≫ Over.homMk q.val q.property))
   have h₀ : M.regularMapHasModulus D G q₀ :=
-    M.regularMapHasModulus_translate D G q hmod (ε ≫ Over.homMk q.1 q.2)
+    M.regularMapHasModulus_translate D G q hmod (ε ≫ Over.homMk q.val q.property)
   have hb : ε ≫ b = 𝟙 _ := by
     apply Over.OverMorphism.ext
     exact Over.w ε
-  have hε₀ : ε ≫ Over.homMk q₀.1 q₀.2 = 1 := by
-    change ε ≫ (Over.homMk q.1 q.2 / (b ≫ ε ≫ Over.homMk q.1 q.2)) = 1
+  have hε₀ : ε ≫ Over.homMk q₀.val q₀.property = 1 := by
+    change ε ≫ (Over.homMk q.val q.property / (b ≫ ε ≫ Over.homMk q.val q.property)) = 1
     rw [GrpObj.comp_div, ← Category.assoc ε b, hb, Category.id_comp]
     exact div_self' _
   have h := M.regularMapHasModulus_scalarExtension_of_normalized D ε G q₀ h₀ hε₀ L
@@ -355,12 +353,12 @@ theorem regularMapHasModulus_scalarExtension
       Over.mk (𝟙 (Spec (CommRingCat.of L))) :=
     Over.homMk _ (Category.comp_id _)
   have hn :
-      modulusGroupMapScalarExtension M.toBase D L G (Over.homMk q₀.1 q₀.2) =
+      modulusGroupMapScalarExtension M.toBase D L G (Over.homMk q₀.val q₀.property) =
         qL / (bL ≫ εL ≫ qL) :=
-    modulusGroupMapScalarExtension_normalization M.toBase D L G (Over.homMk q.1 q.2) ε
+    modulusGroupMapScalarExtension_normalization M.toBase D L G (Over.homMk q.val q.property) ε
   change ML.regularMapHasModulus DL extendedGroup
     ((commGroupPointEquiv extendedGroup ((modulusComplement (modulusCurveMap DL)).ι ≫ cL)).symm
-      (modulusGroupMapScalarExtension M.toBase D L G (Over.homMk q₀.1 q₀.2))) at h
+      (modulusGroupMapScalarExtension M.toBase D L G (Over.homMk q₀.val q₀.property))) at h
   rw [hn] at h
   exact (ML.regularMapHasModulus_translate_iff DL extendedGroup ⟨qL.left, Over.w qL⟩
     (εL ≫ qL)).mpr h
@@ -383,7 +381,7 @@ theorem groupHomOfFullModulus_scalarExtension
     let _ : IsSeparated extendedGroup.X.hom := by
       change IsSeparated (CategoryTheory.Limits.pullback.snd G.X.hom (specMap K L))
       infer_instance
-    let qL := modulusGroupMapScalarExtension M.toBase D L G (Over.homMk q.1 q.2)
+    let qL := modulusGroupMapScalarExtension M.toBase D L G (Over.homMk q.val q.property)
     let hmodL : ML.regularMapHasModulus DL extendedGroup ⟨qL.left, Over.w qL⟩ :=
       M.regularMapHasModulus_scalarExtension D ε G q hmod L
     ML.groupHomOfFullModulus DL εL extendedGroup ⟨qL.left, Over.w qL⟩ hmodL =

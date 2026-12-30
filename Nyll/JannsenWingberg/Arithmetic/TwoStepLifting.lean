@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -34,7 +34,7 @@ local notation "primeSquare_ne_zero" =>
   (Nat.cast_ne_zero.mpr (pow_ne_zero 2 (Nat.Prime.ne_zero (Fact.out : p.Prime))) :
     ((p ^ 2 : ℕ) : Kp) ≠ 0)
 
-local instance : IsTopologicalGroup Gp :=
+local instance twoStepGaloisIsTopologicalGroup : IsTopologicalGroup Gp :=
   inferInstanceAs (IsTopologicalGroup (InfiniteGalois.profiniteGalGrp Kp Ωp))
 
 variable {H : Type} [Group H] [TopologicalSpace H] [DiscreteTopology H] [Finite H]

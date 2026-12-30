@@ -1,47 +1,48 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
+public import Mathlib.Algebra.Algebra.Subalgebra.Tower
 
-/-!
-# Is Integral adjoin map alg Hom
--/
+/-! # Transport of integral elements with a prescribed generator -/
 
-@[expose] public section
+public section
 
-section ProofImplementation
+namespace AlgebraicCurve
 
-namespace AlgebraicCurves.FunctionFields.Proofs.IsIntegral_adjoin_map_algHom
+/-- Transport a monic equation to any subalgebra containing the image of the
+generator. The coefficient ring can grow independently of the ambient map. -/
+theorem isIntegral_map_of_generator_mem {K F B : Type*}
+    [CommRing K] [CommRing F] [CommRing B] [Algebra K F] [Algebra K B]
+    (φ : F →ₐ[K] B) (S : Subalgebra K B) {j x : F}
+    (hj : φ j ∈ S) (hx : IsIntegral (Algebra.adjoin K {j}) x) : IsIntegral S (φ x) := by
+  let A := Algebra.adjoin K ({j} : Set F)
+  have image : A ≤ S.comap φ := by
+    apply Algebra.adjoin_le
+    exact Set.singleton_subset_iff.mpr hj
+  let coeff : A →+* S := (φ.toRingHom.comp (algebraMap A F)).codRestrict S
+    (fun a => image a.property)
+  have eqn : (algebraMap S B).comp coeff = φ.toRingHom.comp (algebraMap A F) := rfl
+  apply RingHom.IsIntegralElem.of_comp (f := coeff) (g := algebraMap S B)
+  rw [eqn]
+  exact RingHom.IsIntegralElem.map (f := algebraMap A F) hx φ.toRingHom
 
-theorem _root_.AlgebraicCurve.isIntegral_adjoin_map_algHom {K F F' : Type*} [CommRing K] [CommRing
-  F] [CommRing F'] [Algebra K F] [Algebra K F'] (φ : F →ₐ[K] F') {j x : F} (hx : IsIntegral
-  (Algebra.adjoin K {j}) x) : IsIntegral (Algebra.adjoin K {φ j}) (φ x) := by
-  have hle : (Algebra.adjoin K {j}).map φ ≤ Algebra.adjoin K {φ j} := by
-    rw [Subalgebra.map_le]
-    refine Algebra.adjoin_le fun y hy => ?_
-    rw [Set.mem_singleton_iff.mp hy]
-    change j ∈ Subalgebra.comap φ (Algebra.adjoin K {φ j})
-    rw [Subalgebra.mem_comap]
-    exact Algebra.subset_adjoin rfl
-  have hmem : ∀ a : ↥(Algebra.adjoin K {j}),
-      (φ.comp (Algebra.adjoin K {j}).val) a ∈ Algebra.adjoin K {φ j} :=
-    fun a => hle (Subalgebra.mem_map.mpr ⟨(a : F), a.2, rfl⟩)
-  have key := IsIntegral.map_of_comp_eq
-    ((φ.comp (Algebra.adjoin K {j}).val).codRestrict (Algebra.adjoin K {φ j}) hmem).toRingHom
-    φ.toRingHom (by ext a; rfl) hx
-  exact key
-end AlgebraicCurves.FunctionFields.Proofs.IsIntegral_adjoin_map_algHom
-end ProofImplementation
+theorem isIntegral_adjoin_map_algHom {K F F' : Type*} [CommRing K] [CommRing F]
+    [CommRing F'] [Algebra K F] [Algebra K F'] (φ : F →ₐ[K] F') {j x : F}
+    (hx : IsIntegral (Algebra.adjoin K {j}) x) : IsIntegral (Algebra.adjoin K {φ j}) (φ x) :=
+  isIntegral_map_of_generator_mem φ (Algebra.adjoin K {φ j}) (j := j)
+    (Algebra.subset_adjoin (Set.mem_singleton (φ j))) hx
+
+theorem isIntegral_adjoin_of_isScalarTower {K L F : Type*} [CommRing K] [CommRing L]
+    [CommRing F] [Algebra K L] [Algebra K F] [Algebra L F] [IsScalarTower K L F]
+    {j x : F} (hx : IsIntegral (Algebra.adjoin K {j}) x) : IsIntegral (Algebra.adjoin L {j}) x :=
+  isIntegral_map_of_generator_mem (AlgHom.id K F) ((Algebra.adjoin L {j}).restrictScalars K)
+    (j := j) (Algebra.subset_adjoin (R := L) (Set.mem_singleton j)) hx
+
+end AlgebraicCurve

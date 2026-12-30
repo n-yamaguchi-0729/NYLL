@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -34,94 +34,7 @@ local notation "Mu[" n "]" => separableMuTopRep K n
 local notation "idAbsolute" => ContinuousMonoidHom.id Absolute
 local notation "κ" => ContinuousCohomology.map idAbsolute
 
-private theorem mapCoefficient_π {X Y : TopRep.{u} ℤ Absolute} (f : X ⟶ Y)
-    (n : ℕ) (v : cocycles X n) :
-    κ f n (π X n v) = π Y n (cocyclesMap idAbsolute f n v) :=
-  ConcreteCategory.congr_hom (π_map idAbsolute f n) v
-
-private theorem mappedOneCocycle_value {G J : Type u}
-    [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
-    [Group J] [TopologicalSpace J] [IsTopologicalGroup J] [LocallyCompactSpace J]
-    (r : J →ₜ* G) {X : TopRep.{u} ℤ G} {Y : TopRep.{u} ℤ J}
-    (f : TopRep.res r.toMonoidHom X ⟶ Y) (z : cocycles X 1) (a b : J) :
-    ((homogeneousCochains Y).iCycles 1 (cocyclesMap r f 1 z)).val a b =
-      f (((homogeneousCochains X).iCycles 1 z).val (r a) (r b)) := by
-  change resolutionTupleHomeomorph J Y 2
-    ((homogeneousCochains Y).iCycles 1 (cocyclesMap r f 1 z)).val ![a, b] = _
-  rw [cochainOfMappedCocycle, resolutionTupleHomeomorph_cochainsMap]
-  rfl
-
-private theorem mappedCoefficientOneCocycle_value {X Y : TopRep.{u} ℤ Absolute}
-    (f : X ⟶ Y) (z : cocycles X 1) (a b : Absolute) :
-    ((homogeneousCochains Y).iCycles 1 (cocyclesMap idAbsolute f 1 z)).val a b =
-      f (((homogeneousCochains X).iCycles 1 z).val a b) :=
-  mappedOneCocycle_value idAbsolute f z a b
-
-private theorem mappedCoefficientTwoCocycle_value {X Y : TopRep.{u} ℤ Absolute}
-    (f : X ⟶ Y) (z : cocycles X 2) (a b c : Absolute) :
-    ((homogeneousCochains Y).iCycles 2 (cocyclesMap idAbsolute f 2 z)).val a b c =
-      f (((homogeneousCochains X).iCycles 2 z).val a b c) :=
-  mappedRelativeCocycle_apply idAbsolute f z a b c
-
-private theorem cohomologyOneEvaluation_mapCoefficient {X Y : TopRep.{u} ℤ Absolute}
-    (f : X ⟶ Y) (g : Absolute) (hgX : ∀ x : X, X.ρ g x = x)
-    (hgY : ∀ y : Y, Y.ρ g y = y) (v : continuousCohomology 1 X) :
-    cohomologyOneEvaluation Y g hgY (κ f 1 v) = f (cohomologyOneEvaluation X g hgX v) := by
-  obtain ⟨z, rfl⟩ := π_surjective X 1 v
-  rw [mapCoefficient_π, cohomologyOneEvaluation_π, cohomologyOneEvaluation_π]
-  exact mappedCoefficientOneCocycle_value K f z 1 g
-
-local notation "cup[" m "]" =>
-  cupOneOne (kummerScalarPairing K m) (kummerScalarPairing_continuous K m)
-    (kummerScalarPairing_equivariant K m)
-
-private theorem cup_reduceZModCharacter_inclusion (m n : ℕ+) (h : (m : ℕ) ∣ (n : ℕ))
-    (a : ContinuousH1ZMod (p := n) (G := Absolute))
-    (y : continuousCohomology 1 (Mu[m])) :
-    κ (separableMuDvdInclusion K m n h) 2
-      (cup[m] (integralCharacterClass (reduceZModCharacter h a)) y) =
-    cup[n] (integralCharacterClass a) (κ (separableMuDvdInclusion K m n h) 1 y) := by
-  let j := separableMuDvdInclusion K m n h
-  obtain ⟨w, rfl⟩ := π_surjective (Mu[m]) 1 y
-  change κ j 2
-    (cup[m] (π (Z[m]) 1 (characterCrossedHom (reduceZModCharacter h a)).toCocycle)
-      (π (Mu[m]) 1 w)) =
-    cup[n] (π (Z[n]) 1 (characterCrossedHom a).toCocycle) (κ j 1 (π (Mu[m]) 1 w))
-  rw [mapCoefficient_π, cupOneOne_π, mapCoefficient_π, cupOneOne_π]
-  apply congrArg (π (Mu[n]) 2)
-  apply cochain_cocycle_injective (Mu[n]) 2
-  apply Subtype.ext
-  ext s t r
-  rw [mappedCoefficientTwoCocycle_value K j, iCycles_cupOneOneCocycle, iCycles_cupOneOneCocycle,
-    cupOneOneCochain_apply, cupOneOneCochain_apply, mappedCoefficientOneCocycle_value K j]
-  rw [CrossedHom.iCycles_toCocycle, CrossedHom.iCycles_toCocycle,
-    CrossedHom.homogeneous_apply, CrossedHom.homogeneous_apply]
-  let v := ((homogeneousCochains (Mu[m])).iCycles 1 w).val t r
-  let l := ZMod.castHom h (ZMod (m : ℕ))
-  let x := a (Additive.ofMul t) - a (Additive.ofMul s)
-  change j (kummerScalarPairing K m
-    (ULift.up (l (a (Additive.ofMul t)) - l (a (Additive.ofMul s)))) v) =
-    kummerScalarPairing K n (ULift.up x) (j v)
-  rw [← map_sub]
-  obtain ⟨k, hk⟩ := ZMod.intCast_surjective x
-  change j (kummerScalarPairing K m (ULift.up (l x)) v) = _
-  rw [← hk, map_intCast, kummerScalarPairing_intCast, kummerScalarPairing_intCast, map_zsmul]
-
 variable [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
-
-private theorem kummerPairing_reduceZModCharacter_inclusion (m n : ℕ+)
-    (h : (m : ℕ) ∣ (n : ℕ)) (hm : ((m : ℕ) : K) ≠ 0) (hn : ((n : ℕ) : K) ≠ 0)
-    (a : ContinuousH1ZMod (p := n) (G := Absolute))
-    (y : continuousCohomology 1 (Mu[m])) :
-    primeCharacterKummerPairing K n hn (integralCharacterClass a)
-      (κ (separableMuDvdInclusion K m n h) 1 y) =
-    localKummerTraceDvdInclusion K m n h
-      (primeCharacterKummerPairing K m hm (integralCharacterClass (reduceZModCharacter h a))
-        y) := by
-  change localKummerTrace K n hn
-    (cup[n] (integralCharacterClass a) (κ (separableMuDvdInclusion K m n h) 1 y)) = _
-  rw [← cup_reduceZModCharacter_inclusion K m n h a y, localKummerTrace_dvd K m n h hm hn]
-  rfl
 
 section Divisibility
 
@@ -272,7 +185,7 @@ theorem integralH2TraceAtPrimitiveRoot_cup_reduceZModCharacter [CharZero K]
       (G := Absolute) (M := Mu[(m : ℕ)]) φ₁ (reduceZModCharacter h b) g t
     have hRight := mapped_integralCharacterCocycle_value (n : ℕ)
       (G := Absolute) (M := Mu[(n : ℕ)]) φ₂ (d • b) g t
-    have hSmul := ContinuousAddMonoidHom.nsmul_apply b d (Additive.ofMul (g⁻¹ * t))
+    have hSmul := smul_apply b d (Additive.ofMul (g⁻¹ * t))
     exact hOuter.trans ((congrArg j hInner).trans
       ((hCoeff (b (Additive.ofMul (g⁻¹ * t)))).trans
         (hRight.trans

@@ -105,34 +105,6 @@ noncomputable def retainedCompletedComponentToChosenLocalFractionAlgEquiv
     IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   exact (FractionRing.algEquiv W Omega).symm.restrictScalars R'
 
-/-- The application-shaped injective map underlying
-`retainedCompletedComponentToChosenLocalFractionAlgEquiv`.  This is the
-form used to compose a retained lower-to-upper component embedding with the
-chosen local fraction field. -/
-theorem retainedCompletedComponentToChosenLocalFractionAlgHom_injective
-    (N P : Ideal (R' ⊗[R] S)) [N.IsPrime]
-    [N.LiesOver (⊥ : Ideal R')] [P.IsPrime] (hNP : N ≤ P)
-    [IsDomain (Localization.AtPrime P)] :
-    let m := retainedCompletedGenericTensorIdeal
-      (R := R) (R' := R') (S := S) (K := K) (L := L)
-      (K' := K') N
-    let : m.IsMaximal := retainedCompletedGenericTensorIdeal_isMaximal
-      (R := R) (R' := R') (S := S) (K := K) (L := L)
-      (K' := K') N
-    let Omega := GenericTensorFieldComponent m
-    let : Algebra R' Omega :=
-      genericTensorFieldComponentLeftScalarAlgebra (R := R') m
-    Function.Injective
-      (retainedCompletedComponentToChosenLocalFractionAlgEquiv
-        (R := R) (R' := R') (S := S) (K := K) (L := L)
-        (K' := K') N P hNP).toAlgHom := by
-  intro m sharedOwner1 Omega r'OmegaAlgebra
-  let : Algebra R' Omega := r'OmegaAlgebra
-  exact
-    (retainedCompletedComponentToChosenLocalFractionAlgEquiv
-      (R := R) (R' := R') (S := S) (K := K) (L := L)
-      (K' := K') N P hNP).injective
-
 end EtaleFundamentalGroups
 
 end

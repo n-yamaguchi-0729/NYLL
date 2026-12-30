@@ -70,7 +70,7 @@ theorem Presentation.sheafRepresentation_localPoint (M : Presentation K c)
           M.localPicard.toBase
           (representableByRestrict c M.extension M.localSection M.localRepresentation)
           M.toBase M.comparison M.comparison_over m) := by
-  exact DescentAction.globalRepresentation_localPoint (specMap K M.extension)
+  refine (DescentAction.globalRepresentation_localPoint (specMap K M.extension)
     (ordinaryRelativePicardZeroSheaf c).obj M.localPicard.toBase
     (DescentAction.sheafifiedLocalRepresentation (specMap K M.extension)
       (Unrigidified.zeroPresheaf c) M.localPicard.toBase
@@ -84,7 +84,16 @@ theorem Presentation.sheafRepresentation_localPoint (M : Presentation K c)
       (DescentAction.repAct_sheafifiedLocalRepresentation (specMap K M.extension)
         (Unrigidified.zeroPresheaf c) M.localPicard.toBase
         (representableByRestrict c M.extension M.localSection M.localRepresentation))).trans
-      M.comparison_action) m
+      M.comparison_action) m).trans ?_
+  exact (NatTrans.naturality_apply
+    (toSheafify (Scheme.fppfTopology.over (Spec (CommRingCat.of K)))
+      (Unrigidified.zeroPresheaf c))
+    ((Over.map (specMap K M.extension)).map
+      ((Over.pullback (specMap K M.extension)).map m)).op
+    (DescentAction.univBC (specMap K M.extension) (Unrigidified.zeroPresheaf c)
+      M.localPicard.toBase
+      (representableByRestrict c M.extension M.localSection M.localRepresentation)
+      M.toBase M.comparison M.comparison_over)).symm
 
 /-- The same compatibility in the actual tensor group sheaf. -/
 theorem Presentation.groupSheafRepresentation_localPoint (M : Presentation K c)

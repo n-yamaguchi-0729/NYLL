@@ -107,8 +107,7 @@ theorem projectiveInfinityIntersection_length_eq (u v : R) :
       Module.length (InfinityChartLocalRing R) (LocalizedInfinityIntersectionAlgebra u v) := by
   rw [Module.length_quotient, Module.length_quotient,
     ← map_projectiveInfinityIntersectionIdeal]
-  simpa only [RingEquiv.idealComapOrderIso_symm_apply, RingEquiv.toRingHom_eq_coe,
-    Ideal.map_coe] using
+  simpa only [RingEquiv.idealComapOrderIso_symm_apply, RingEquiv.toRingHom_eq_coe] using
     (Order.coheight_orderIso (projectiveInfinityStalkEquiv R).idealComapOrderIso.symm
       (projectiveInfinityIntersectionIdeal u v)).symm
 

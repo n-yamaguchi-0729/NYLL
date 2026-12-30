@@ -6,18 +6,16 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.InverseLimitFractions
 public import Nyll.SchemeTheory.FiniteEtale.BaseChange.PullbackComposition
 
 /-!
 # The stage categories inside the localization of models
 
-The stage inclusions and cartesian transition maps are actual functors and
-natural transformations.  Every model arrow factors through its canonical
-cartesian refinement.  These identify the stagewise meaning of the
-localization universal property; the localization is not merely assigned a
-colimit name.
+Each stage maps into the category of models. Cartesian transition maps
+induce natural isomorphisms between the corresponding functors to the
+localization.
 -/
 
 @[expose] public section
@@ -28,7 +26,7 @@ open CategoryTheory CategoryTheory.Limits
 
 namespace AlgebraicGeometry.FiniteEtale.InverseLimitModel
 
-universe u v w u' v'
+universe u v w
 
 attribute [local instance] finiteEtaleOverCategory
   finiteEtaleHasPullbacksAlong finiteEtaleIsStableUnderBaseChangeAlong
@@ -59,37 +57,6 @@ def stageInclusion (j : J) : FiniteEtale (F.obj j) ⥤ InverseLimitModel F where
 /-- Regard a model as a cover of its actual stage. -/
 def stageObj (A : InverseLimitModel F) : FiniteEtale (F.obj A.right) :=
   ⟨Over.mk A.hom, A.prop⟩
-
-/-- Every model is the image of its actual stage object. -/
-theorem stageInclusion_stageObj (A : InverseLimitModel F) :
-    (stageInclusion F A.right).obj (stageObj F A) = A :=
-  rfl
-
-/-- Evaluation of a stage inclusion is precisely the original pullback
-functor along that cone projection. -/
-theorem stageInclusion_comp_baseChange (s : Cone F) (j : J) :
-    stageInclusion F j ⋙ baseChange F s = pullback (s.π.app j) :=
-  rfl
-
-/-- The component of a model arrow within the source-stage category. -/
-def verticalFactor {A B : InverseLimitModel F} (f : A ⟶ B) :
-    A ⟶ refinementObj F B f.right where
-  left := Limits.pullback.lift f.left A.hom f.w
-  right := 𝟙 A.right
-  w := by
-    change Limits.pullback.lift f.left A.hom f.w ≫
-      Limits.pullback.snd B.hom (F.map f.right) = A.hom ≫ F.map (𝟙 A.right)
-    rw [Limits.pullback.lift_snd, F.map_id, Category.comp_id]
-  prop_hom_left := trivial
-  prop_hom_right := trivial
-
-/-- Any model arrow is its within-stage map followed by the actual cartesian
-refinement. -/
-theorem verticalFactor_comp_refinementHom {A B : InverseLimitModel F} (f : A ⟶ B) :
-    verticalFactor F f ≫ refinementHom F B f.right = f := by
-  apply MorphismProperty.Comma.Hom.ext
-  · exact Limits.pullback.lift_fst _ _ _
-  · exact Category.id_comp _
 
 /-- Pullback of covers provides a natural cartesian arrow between the two
 actual stage inclusions. -/
@@ -143,14 +110,6 @@ def localizedTransitionIso {i j : J} (a : i ⟶ j) :
           (cartesian F).Q.map ((stageInclusion F j).map f)
       rw [← Functor.map_comp, ← Functor.map_comp]
       exact congrArg (cartesian F).Q.map ((transition F a).naturality f))
-
-/-- The categorical universal property of the concrete localization: functors
-out of it, including their natural transformations, are equivalent to
-functors on the actual model category which invert cartesian arrows.  The
-stage inclusions and their invertible transitions are given above. -/
-def cartesianFunctorEquivalence (D : Type u') [Category.{v'} D] :
-    ((cartesian F).Localization ⥤ D) ≌ (cartesian F).FunctorsInverting D :=
-  Localization.functorEquivalence (cartesian F).Q (cartesian F) D
 
 section Preorder
 

@@ -100,15 +100,74 @@ class GuideTests(unittest.TestCase):
         self.assertNotIn(retired, guides.REPOSITORIES)
         self.assertNotIn("EtaleFundamentalGroupsAndCohomology", guides.REPOSITORIES.values())
         lock = json.loads((ROOT / "site/guides/review-lock.json").read_text(encoding="utf-8"))
-        with_excerpts = {
-            slug for slug in guides.REPOSITORIES
-            if any("lean" in entry for entry in json.loads(
-                (ROOT / "site/guides" / (slug + ".json")).read_text(encoding="utf-8"))["entries"])
-        }
+        with_excerpts = {g["slug"] for g in guides.load_guides(ROOT / "site/guides")
+                         if any("lean" in entry for entry in g["entries"])}
+        self.assertEqual(lock["schemaVersion"], 3)
         self.assertEqual(set(lock["dependencyHashes"]), with_excerpts)
         self.assertFalse(any(key.startswith(retired + "/") for key in lock["fingerprints"]))
         self.assertTrue(all(key.split("/", 1)[0] in guides.REPOSITORIES
                             for key in lock["fingerprints"]))
+
+    def test_integrated_results_are_addressable_and_have_public_references(self):
+        index = guides.load_guides(ROOT / "site/guides")
+        self.assertEqual(len(index), 9)
+        routes = set()
+        for guide in index:
+            guides.validate_guide(guide)
+            for entry in guide["entries"]:
+                route = (guide["slug"], entry["slug"])
+                self.assertNotIn(route, routes)
+                routes.add(route)
+                self.assertTrue(entry["references"])
+                for source in entry["lean"]:
+                    self.assertTrue((ROOT / source["path"]).is_file(), source["path"])
+        self.assertIn(("etale-cohomology", "hard-lefschetz"), routes)
+        self.assertIn(("etale-homotopy", "friedlander-whitehead"), routes)
+        self.assertIn(("nyll", "deligne-mumford"), routes)
+        self.assertIn(("jacobian-varieties", "albanese-factorization"), routes)
+
+    def test_local_snapshot_checks_imports_and_anchor_without_fetching(self):
+        import gzip
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            revision = "a" * 40
+            output = root / "_site"
+            editorial = root / "site/guides"
+            editorial.mkdir(parents=True)
+            (editorial / "pro-c-groups.json").write_text(json.dumps(fixture()))
+            files = published_files()
+            files["lakefile.toml"] = b'name = "Nyll"'
+            rows = []
+            def index(name, data):
+                module = name.replace("/", ".").removesuffix(".lean")
+                parsed = guides.parse_module(data.decode(), module, name, f"{guides.NYLL}/blob/{revision}")
+                path = f"data/{revision}/modules/{module}.json.gzip"
+                (output / path).parent.mkdir(parents=True, exist_ok=True)
+                (output / path).write_bytes(gzip.compress(json.dumps(parsed).encode()))
+                return {"name": module, "dataUrl": path}
+            for name, data in files.items():
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_bytes(data)
+                if name.endswith(".lean"):
+                    rows.append(index(name, data))
+            (output / "data/manifest.json").write_text(json.dumps({
+                "source": {"repo": guides.NYLL, "commit": revision}, "modules": rows}))
+            with patch.dict(guides.REPOSITORIES, {"pro-c-groups": "ProCGroups"}, clear=True), \
+                 patch.object(guides, "git", return_value=revision):
+                guides.build(root, output, write_lock=True)
+                guides.build(root, output)
+                result = (output / "libraries/pro-c-groups/example/index.html").read_text(encoding="utf-8")
+                self.assertIn("/modules/Nyll.Example/#declaration-", result)
+                self.assertIn(guides.NYLL + "/blob/" + revision, result)
+                before = output_bytes(output)
+                new_leaf = b"def leaf : Nat := 3"
+                (root / "Nyll/Leaf.lean").write_bytes(new_leaf)
+                with self.assertRaisesRegex(guides.SourceError, "Source changed"):
+                    guides.build(root, output)
+                self.assertEqual(output_bytes(output), before)
+                index("Nyll/Leaf.lean", new_leaf)
+                with self.assertRaisesRegex(guides.SourceError, "review required"):
+                    guides.build(root, output)
 
     def test_declaration_diagnostic_distinguishes_context_from_proof_changes(self):
         # The separate dependency lock deliberately guards the whole file too.
@@ -200,8 +259,8 @@ class GuideTests(unittest.TestCase):
                      "show": d["name"] == "Example.Faithful"} for d in module["declarations"]]
         entry = {**data["entries"][0], "selected": selected}
         rendered = guides.entry_page(data, entry, {"revision": "a" * 40}, "https://example.org/")
-        self.assertNotIn('<h2>References</h2>', rendered)
-        self.assertNotIn('id="references"', rendered)
+        self.assertIn('<h2>References</h2>', rendered)
+        self.assertIn('id="references"', rendered)
         overview = guides.overview_page(data, [entry], "https://example.org/")
         self.assertIn("References used in these guides", overview)
         self.assertIn("https://example.org/groups", overview)
@@ -470,7 +529,7 @@ def body := "unterminated string ignored by the header reader
                 self.assertIn('href="../"', html)
                 self.assertIn("variable (n : Nat)", html)
                 self.assertIn("<summary>Proof</summary>", html)
-                self.assertNotIn('href="https://example.org/groups"', html)
+                self.assertIn('href="https://example.org/groups"', html)
                 overview = (root / 'output/libraries/pro-c-groups/index.html').read_text()
                 self.assertIn('href="https://example.org/groups"', overview)
                 self.assertNotIn(".bib", html)

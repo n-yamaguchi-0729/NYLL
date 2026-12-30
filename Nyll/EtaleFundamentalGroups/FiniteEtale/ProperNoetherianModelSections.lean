@@ -218,15 +218,14 @@ theorem isPushout_sections_of_proper_flat_noetherian_model
       P g fA (pA ≫ p) hModelA
     let eRing := (CommRingCat.isPushout_tensorProduct S A Γ(Y, ⊤)).isoPushout ≪≫
       hSections.isoPushout.symm
-    let eModel : A ⊗[S] Γ(Y, ⊤) ≃ₐ[A] Γ(pullback f a, ⊤) := {
-      toRingEquiv := eRing.commRingCatIsoToRingEquiv
-      commutes' := fun r => by
+    let eModel : A ⊗[S] Γ(Y, ⊤) ≃ₐ[A] Γ(pullback f a, ⊤) :=
+      AlgEquiv.ofCommutes eRing.commRingCatIsoToRingEquiv fun r => by
         change (CommRingCat.ofHom Algebra.TensorProduct.includeLeftRingHom ≫ eRing.hom) r =
           ((Scheme.ΓSpecIso (CommRingCat.of A)).inv ≫ fA.appTop) r
         congr 2
         simp only [eRing, Iso.trans_hom, Iso.symm_hom,
           IsPushout.inl_isoPushout_hom_assoc, IsPushout.inl_isoPushout_inv]
-        rfl }
+        rfl
     have heModel (s : Γ(Y, ⊤)) : eModel (1 ⊗ₜ[S] s) = (pA ≫ p).appTop s := by
       change (CommRingCat.ofHom Algebra.TensorProduct.includeRight.toRingHom ≫ eRing.hom) s = _
       congr 2

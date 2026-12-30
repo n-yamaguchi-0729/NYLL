@@ -1,16 +1,16 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.JacobianVarieties.Picard.Representability.AlgEquivZeroCutChartData
-public import Nyll.JacobianVarieties.Picard.Representability.AlgEquivZeroCutFiniteMapDataDVR
 public import Nyll.JacobianVarieties.Picard.Representability.AlgEquivZeroCutOpenCharts
 public import Nyll.JacobianVarieties.Picard.Representability.AlgEquivZeroCutPrimeLocalizationAway
 public import Nyll.JacobianVarieties.Picard.Representability.CurveModelPicardRepresentabilityAbelJacobi
+public import Nyll.JacobianVarieties.Picard.Representability.FibreTestAtlas
 public import Nyll.JacobianVarieties.Picard.Representability.FiniteEtaleDescentBijectiveSections
 public import Nyll.JacobianVarieties.Picard.Representability.FiniteEtaleHasChartSectionsField
 public import Nyll.JacobianVarieties.Picard.Representability.InversePairIso
@@ -21,6 +21,5 @@ public import Nyll.JacobianVarieties.Picard.Representability.OpenChartOpenImmers
 public import Nyll.JacobianVarieties.Picard.Representability.PullbackOneIso
 public import Nyll.JacobianVarieties.Picard.Representability.RepresentsRelSubPicKerPoints
 public import Nyll.JacobianVarieties.Picard.Representability.SeparatedPicardRepresentabilityAlgEquivZeroCut
-public import Nyll.JacobianVarieties.Picard.Representability.SmoothPicardRepresentabilityAlgEquivZeroCutTwoAffineCover
 public import Nyll.JacobianVarieties.Picard.Representability.SurjectiveToBasePicardRepresentabilityAlgEquivZeroCut
 public import Nyll.JacobianVarieties.Picard.Representability.UniqueHom

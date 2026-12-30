@@ -8,6 +8,7 @@ module
 
 public import Nyll.AlgebraicCurves.Places.Degree.TameRationalCompletedTensorSplitting
 public import Nyll.AlgebraicCurves.Places.Degree.TameBoundaryCommonBase
+import Nyll.AlgebraicCurves.Places.Degree.CompletedRegularCoefficientMap
 
 /-! # All boundary embeddings over one actual completed base
 
@@ -47,7 +48,7 @@ def boundaryCompletedBaseMap (v : Place K B) (w₀ : v.fiber F)
       IsScalarTower.algebraMap_apply B F w₀.val.adicCompletion,
       ← IsScalarTower.algebraMap_apply K B F,
       ← IsScalarTower.algebraMap_apply K F w₀.val.adicCompletion]
-    exact E₀.commutes a
+    exact w₀.val.laurentEquiv_commutes E₀ a
 
 private theorem exists_tame_completed_ring_embeddings [IsAlgClosed K]
     (w : Place K F) (hw : w.deg = 1) (p : RatFunc K ≃ₐ[K] B)

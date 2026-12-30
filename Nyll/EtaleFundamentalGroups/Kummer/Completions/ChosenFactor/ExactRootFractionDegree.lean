@@ -7,7 +7,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.Completions.FiniteEtale.ChosenFactorCoordinates
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.Local.OverDiscreteValuationRing
+import StacksFrontier.RingTheory.DiscreteValuationRing.Unramified
+import Mathlib.RingTheory.Smooth.Flat
 public import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.Exact.DegreeSandwich
 public import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.Intermediate.ExponentUnit
 
@@ -42,110 +43,39 @@ namespace EtaleFundamentalGroups.Kummer
 
 universe u
 
-/-- The explicit finite-etale lift of a finite separable residue extension
-of a complete DVR is again a DVR.  Its domain structure is returned
-dependently because `IsDiscreteValuationRing` itself uses it. -/
-theorem exists_finiteEtaleResidueLift_isDomain_isDiscreteValuationRing
-    {A l : Type u}
-    [CommRing A] [IsDomain A]
-    [IsDiscreteValuationRing A]
-    [IsAdicComplete (IsLocalRing.maximalIdeal A) A]
-    [Field l] [Algebra (IsLocalRing.ResidueField A) l]
-    [Module.Finite (IsLocalRing.ResidueField A) l]
-    [Algebra.IsSeparable (IsLocalRing.ResidueField A) l] :
-    let C := FiniteEtaleResidueLift A l
-    ∃ hdomainC : IsDomain C,
-      letI : IsDomain C := hdomainC
-      IsDiscreteValuationRing C := by
-  dsimp only
-  let C := FiniteEtaleResidueLift A l
-  let : IsLocalRing C := isLocalRing_finiteEtaleResidueLift A l
-  let : Module.Finite A C := moduleFinite_finiteEtaleResidueLift A l
-  let : Algebra.IsIntegral A C := Algebra.IsIntegral.of_finite A C
-  let : FaithfulSMul A C := faithfulSMul_finiteEtaleResidueLift A l
-  let : IsLocalHom (algebraMap A C) :=
-    Algebra.IsIntegral.isLocalHom A C
-  let : Algebra.Etale A C := etale_finiteEtaleResidueLift A l
-  exact isDiscreteValuationRing_of_etale_of_isLocalHom (V := A) (C := C)
+/-- The scalar action of the composite algebra map satisfies the scalar-tower law. -/
+theorem compositeAlgebra_toSMul_isScalarTower
+    {C K E : Type u}
+    [CommRing C] [CommRing K] [CommRing E]
+    [Algebra C K] [Algebra K E] :
+    @IsScalarTower C K E
+      (inferInstance : Algebra C K).toSMul
+      (inferInstance : Algebra K E).toSMul
+      (((algebraMap K E).comp (algebraMap C K)).toAlgebra).toSMul := by
+  refine @IsScalarTower.of_algebraMap_eq C K E
+    _ _ _ (inferInstance : Algebra C K)
+      (inferInstance : Algebra K E)
+      ((algebraMap K E).comp (algebraMap C K)).toAlgebra ?_
+  intro x
+  rfl
 
-/-- The source-produced domain structure on the explicit finite-etale
-residue lift. -/
-theorem finiteEtaleResidueLiftIsDomain
-    {A l : Type u}
-    [CommRing A] [IsDomain A]
-    [IsDiscreteValuationRing A]
+/-- A local étale residue lift of a complete DVR is a DVR with the
+image of any chosen uniformizer as uniformizer. -/
+theorem finiteEtaleResidueLift_dvr_prime
+    {A : Type u} [CommRing A] [IsDomain A] [IsDiscreteValuationRing A]
     [IsAdicComplete (IsLocalRing.maximalIdeal A) A]
-    [Field l] [Algebra (IsLocalRing.ResidueField A) l]
-    [Module.Finite (IsLocalRing.ResidueField A) l]
-    [Algebra.IsSeparable (IsLocalRing.ResidueField A) l] :
-    IsDomain (FiniteEtaleResidueLift A l) :=
-  Classical.choose
-    (exists_finiteEtaleResidueLift_isDomain_isDiscreteValuationRing
-      (A := A) (l := l))
-
-/-- The source-produced DVR structure on the explicit finite-etale residue
-lift. -/
-theorem finiteEtaleResidueLiftIsDiscreteValuationRing
-    {A l : Type u}
-    [CommRing A] [IsDomain A]
-    [IsDiscreteValuationRing A]
-    [IsAdicComplete (IsLocalRing.maximalIdeal A) A]
-    [Field l] [Algebra (IsLocalRing.ResidueField A) l]
-    [Module.Finite (IsLocalRing.ResidueField A) l]
-    [Algebra.IsSeparable (IsLocalRing.ResidueField A) l] :
-    letI : IsDomain (FiniteEtaleResidueLift A l) :=
-      finiteEtaleResidueLiftIsDomain (A := A) (l := l)
-    IsDiscreteValuationRing (FiniteEtaleResidueLift A l) := by
-  exact Classical.choose_spec
-    (exists_finiteEtaleResidueLift_isDomain_isDiscreteValuationRing
-      (A := A) (l := l))
-
-/-- An unramified finite residue lift preserves a chosen DVR prime element.
-This is the integral input needed for the Eisenstein one-root model over the
-lift. -/
-theorem finiteEtaleResidueLift_algebraMap_prime
-    {A l : Type u}
-    [CommRing A] [IsDomain A]
-    [IsDiscreteValuationRing A]
-    [IsAdicComplete (IsLocalRing.maximalIdeal A) A]
-    [Field l] [Algebra (IsLocalRing.ResidueField A) l]
+    (l : Type u) [Field l] [Algebra (IsLocalRing.ResidueField A) l]
     [Module.Finite (IsLocalRing.ResidueField A) l]
     [Algebra.IsSeparable (IsLocalRing.ResidueField A) l]
-    (varpi : A) (hvarpi : Prime varpi) :
-    let C := FiniteEtaleResidueLift A l
-    letI : IsDomain C := finiteEtaleResidueLiftIsDomain (A := A) (l := l)
-    letI : IsDiscreteValuationRing C :=
-      finiteEtaleResidueLiftIsDiscreteValuationRing (A := A) (l := l)
-    Prime (algebraMap A C varpi) := by
-  dsimp only
-  let C := FiniteEtaleResidueLift A l
-  let : IsDomain C := finiteEtaleResidueLiftIsDomain (A := A) (l := l)
-  let : IsDiscreteValuationRing C :=
-    finiteEtaleResidueLiftIsDiscreteValuationRing (A := A) (l := l)
-  let : IsLocalRing C := isLocalRing_finiteEtaleResidueLift A l
-  let : Module.Finite A C := moduleFinite_finiteEtaleResidueLift A l
-  let : FaithfulSMul A C := faithfulSMul_finiteEtaleResidueLift A l
+    {varpi : A} (hvarpi : Prime varpi) :
+    let C := Stacks.ArtinianGaloisLift.Lift A l
+    ∃ _ : IsDomain C, IsDiscreteValuationRing C ∧ Prime (algebraMap A C varpi) := by
+  intro C
   let : Algebra.IsIntegral A C := Algebra.IsIntegral.of_finite A C
-  let : IsLocalHom (algebraMap A C) :=
-    Algebra.IsIntegral.isLocalHom A C
-  let : Algebra.Etale A C := etale_finiteEtaleResidueLift A l
-  have hmaxC : IsLocalRing.maximalIdeal C =
-      Ideal.span ({algebraMap A C varpi} : Set C) := by
-    calc
-      IsLocalRing.maximalIdeal C =
-          (IsLocalRing.maximalIdeal A).map (algebraMap A C) :=
-        Algebra.FormallyUnramified.map_maximalIdeal.symm
-      _ = (Ideal.span ({varpi} : Set A)).map (algebraMap A C) := by
-        rw [hvarpi.irreducible.maximalIdeal_eq]
-      _ = Ideal.span ({algebraMap A C varpi} : Set C) := by
-        rw [Ideal.map_span, Set.image_singleton]
-  have hvarpiCne : algebraMap A C varpi ≠ 0 :=
-    by
-      simpa only [map_zero] using
-        (FaithfulSMul.algebraMap_injective A C).ne hvarpi.ne_zero
-  exact
-    (IsDiscreteValuationRing.irreducible_of_span_eq_maximalIdeal
-      (algebraMap A C varpi) hvarpiCne hmaxC).prime
+  let : IsLocalHom (algebraMap A C) := Algebra.IsIntegral.isLocalHom A C
+  obtain ⟨hdom, hdvr, hirr, _⟩ :=
+    IsDiscreteValuationRing.of_formallyUnramified (S := C) hvarpi.irreducible
+  exact ⟨hdom, hdvr, hirr.prime⟩
 
 /-- The composite `C → D → Frac(D)` attached to a `C`-algebra
 equivalence `R ≃ D`.  Naming it keeps the scalar maps used by the induced
@@ -246,7 +176,7 @@ noncomputable def oneRootChosenFactorAlgEquiv
         ⊗[A] C) ≃ₐ[
           iteratedRadical A 1 (fun _ : Fin 1 ↦ N) (fun _ : Fin 1 ↦ varpi)] D) :
     let : Algebra C D := tensorChosenFactorRightAlgebra eTensor
-    AdjoinRoot (X ^ N - Polynomial.C (algebraMap A C varpi)) ≃ₐ[C] D := by
+    AdjoinRoot (Polynomial.X ^ N - Polynomial.C (algebraMap A C varpi)) ≃ₐ[C] D := by
   intro sharedDefinitionOwner1
   exact
     (oneIteratedRadicalAlgEquiv C N (algebraMap A C varpi)).symm.trans
@@ -288,10 +218,7 @@ theorem exists_completeChosenFactor_oneRoot_fractionRing_finrank_eq_exponent
           letI : IsLocalHom (algebraMap A B) :=
             Algebra.IsIntegral.isLocalHom A B
           letI : IsAdicComplete (IsLocalRing.maximalIdeal B) B :=
-            isAdicComplete_maximalIdeal_iteratedRadical_of_fg
-              hmax n a (fun _ ↦ hN)
-                (fun _ ↦
-                  (IsLocalRing.mem_maximalIdeal varpi).mpr hvarpi.not_isUnit)
+            isAdicComplete_maximalIdeal_of_finite_local_of_fg (A := A) (B := B) hmax
           letI : IsLocalRing D :=
             isLocalRing_of_unique_prime_over_maximal q hunique
           letI : IsLocalHom (algebraMap B D) :=
@@ -311,31 +238,29 @@ theorem exists_completeChosenFactor_oneRoot_fractionRing_finrank_eq_exponent
                 (fun _ ↦
                   (IsLocalRing.mem_maximalIdeal varpi).mpr hvarpi.not_isUnit))
           letI : Module.Finite k kB :=
-            Module.Finite.of_surjective
-              eResidue.toLinearMap eResidue.surjective
+            Module.Finite.equiv eResidue.toLinearEquiv
           letI : Module.Finite k l := Module.Finite.trans kB l
           letI : Algebra.IsSeparable k kB :=
             AlgEquiv.Algebra.isSeparable eResidue
           letI : Algebra.IsSeparable k l :=
             Algebra.IsSeparable.trans k kB l
-          let C := FiniteEtaleResidueLift A l
+          let C := Stacks.ArtinianGaloisLift.Lift A l
           letI : IsDomain C :=
-            finiteEtaleResidueLiftIsDomain (A := A) (l := l)
+            (finiteEtaleResidueLift_dvr_prime l hvarpi).choose
           letI : IsDiscreteValuationRing C :=
-            finiteEtaleResidueLiftIsDiscreteValuationRing (A := A) (l := l)
+            (finiteEtaleResidueLift_dvr_prime l hvarpi).choose_spec.1
           ∃ eTensor : (B ⊗[A] C) ≃ₐ[B] D,
             letI : Algebra C D := tensorChosenFactorRightAlgebra eTensor
             let varpiC := algebraMap A C varpi
-            let Rn := AdjoinRoot (X ^ N - Polynomial.C varpiC)
+            let Rn := AdjoinRoot (Polynomial.X ^ N - Polynomial.C varpiC)
             let eRoot : Rn ≃ₐ[C] D :=
               oneRootChosenFactorAlgEquiv N varpi eTensor
             letI : IsDomain Rn :=
               isDomain_adjoinRoot_X_pow_sub_C_of_prime hN varpiC
-                (finiteEtaleResidueLift_algebraMap_prime
-                  (A := A) (l := l) varpi hvarpi)
+                (finiteEtaleResidueLift_dvr_prime l hvarpi).choose_spec.2
             letI : IsDomain D := eRoot.symm.toMulEquiv.isDomain Rn
             letI : Module.Free C Rn :=
-              (monic_X_pow_sub_C varpiC hN.ne').free_adjoinRoot
+              @AlgebraicGeometry.standardTamelyRamifiedAlgebra_free _ _ varpiC _ ⟨hN.ne'⟩
             letI : FaithfulSMul C Rn := inferInstance
             letI : Algebra C (FractionRing D) :=
               fractionRingTargetBaseAlgebraOfAlgEquiv eRoot
@@ -357,7 +282,7 @@ theorem exists_completeChosenFactor_oneRoot_fractionRing_finrank_eq_exponent
   let : IsLocalHom (algebraMap A B) :=
     Algebra.IsIntegral.isLocalHom A B
   let : IsAdicComplete (IsLocalRing.maximalIdeal B) B :=
-    isAdicComplete_maximalIdeal_iteratedRadical_of_fg hmax n a hn ha
+    isAdicComplete_maximalIdeal_of_finite_local_of_fg (A := A) (B := B) hmax
   let : IsLocalRing D :=
     isLocalRing_of_unique_prime_over_maximal q hunique
   let : IsLocalHom (algebraMap B D) :=
@@ -374,16 +299,16 @@ theorem exists_completeChosenFactor_oneRoot_fractionRing_finrank_eq_exponent
     AlgEquiv.ofBijective (Algebra.ofId k kB)
       (residueFieldMap_bijective_iteratedRadical n a hn ha)
   let : Module.Finite k kB :=
-    Module.Finite.of_surjective eResidue.toLinearMap eResidue.surjective
+    Module.Finite.equiv eResidue.toLinearEquiv
   let : Module.Finite k l := Module.Finite.trans kB l
   let : Algebra.IsSeparable k kB :=
     AlgEquiv.Algebra.isSeparable eResidue
   let : Algebra.IsSeparable k l := Algebra.IsSeparable.trans k kB l
-  let C := FiniteEtaleResidueLift A l
+  let C := Stacks.ArtinianGaloisLift.Lift A l
   let : IsDomain C :=
-    finiteEtaleResidueLiftIsDomain (A := A) (l := l)
+    (finiteEtaleResidueLift_dvr_prime l hvarpi).choose
   let : IsDiscreteValuationRing C :=
-    finiteEtaleResidueLiftIsDiscreteValuationRing (A := A) (l := l)
+    (finiteEtaleResidueLift_dvr_prime l hvarpi).choose_spec.1
   let eTensor := Classical.choose
     (exists_iteratedRadicalChosenFactorAlgEquiv_of_fg
       hmax n a hn ha (D := D) q hunique)
@@ -391,16 +316,15 @@ theorem exists_completeChosenFactor_oneRoot_fractionRing_finrank_eq_exponent
   let : Algebra C D := tensorChosenFactorRightAlgebra eTensor
   let varpiC := algebraMap A C varpi
   have hvarpiC : Prime varpiC :=
-    finiteEtaleResidueLift_algebraMap_prime
-      (A := A) (l := l) varpi hvarpi
-  let Rn := AdjoinRoot (X ^ N - Polynomial.C varpiC)
+    (finiteEtaleResidueLift_dvr_prime l hvarpi).choose_spec.2
+  let Rn := AdjoinRoot (Polynomial.X ^ N - Polynomial.C varpiC)
   let eRoot : Rn ≃ₐ[C] D :=
     oneRootChosenFactorAlgEquiv N varpi eTensor
   let : IsDomain Rn :=
     isDomain_adjoinRoot_X_pow_sub_C_of_prime hN varpiC hvarpiC
   let : IsDomain D := eRoot.symm.toMulEquiv.isDomain Rn
   let : Module.Free C Rn :=
-    (monic_X_pow_sub_C varpiC hN.ne').free_adjoinRoot
+    @AlgebraicGeometry.standardTamelyRamifiedAlgebra_free _ _ varpiC _ ⟨hN.ne'⟩
   let : FaithfulSMul C Rn := inferInstance
   let KD := FractionRing D
   let KC := FractionRing C
@@ -440,7 +364,7 @@ theorem exists_completeChosenFactor_oneRoot_fractionRing_finrank_eq_exponent
     IsFractionRing.fieldEquivOfAlgEquiv KC Froot KD eRoot
   have hRootDegree : Module.finrank KC Froot = N :=
     pureRadicalFractionField_finrank_eq_exponent
-      (V := C) (K := KC) (F := Froot) hN varpiC hvarpiC
+      (V := C) (K := KC) (F := Froot) hN varpiC
   calc
     Module.finrank KC KD = Module.finrank KC Froot :=
       eFrac.toLinearEquiv.finrank_eq.symm

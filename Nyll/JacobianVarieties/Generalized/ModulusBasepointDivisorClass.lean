@@ -35,40 +35,37 @@ private theorem familyClass_congr {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.
 
 private theorem familyClass_ofPoint {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of K)}
     (x : SchemeHomOver t ((modulusComplement i).ι ≫ c))
-    (hx : (RelEffCartierDiv.ofPoint c (x.1 ≫ (modulusComplement i).ι)
-      ((Category.assoc _ _ _).trans x.2)).SupportedIn (modulusComplement i)) :
+    (hx : (RelEffCartierDiv.ofPoint c (x.val ≫ (modulusComplement i).ι)
+      ((Category.assoc _ _ _).trans x.property)).SupportedIn (modulusComplement i)) :
     modulusDivisorFamilyClass c i
-        (RelEffCartierDiv.ofPoint c (x.1 ≫ (modulusComplement i).ι)
-          ((Category.assoc _ _ _).trans x.2)) hx =
+        (RelEffCartierDiv.ofPoint c (x.val ≫ (modulusComplement i).ι)
+          ((Category.assoc _ _ _).trans x.property)) hx =
       RigidifiedLineBundle.classOf (modulusCanonicalPointBundle c i x) := rfl
 
 /-- Pulling the actual basepoint divisor to a test scheme gives its canonical point frame. -/
 theorem modulusDivisorFamilyClass_basepoint_pullback
     (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) ((modulusComplement i).ι ≫ c))
     {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of K)) :
-    let P := RelEffCartierDiv.ofPoint c (ε.1 ≫ (modulusComplement i).ι)
-      ((Category.assoc _ _ _).trans ε.2)
+    let P := RelEffCartierDiv.ofPoint c (ε.val ≫ (modulusComplement i).ι)
+      ((Category.assoc _ _ _).trans ε.property)
     let hP := RelEffCartierDiv.supportedIn_ofPoint (f := c)
-      (ε.1 ≫ (modulusComplement i).ι) ((Category.assoc _ _ _).trans ε.2)
-      (modulusComplement i) (fun z => (ε.1 z).property)
+      (ε.val ≫ (modulusComplement i).ι) ((Category.assoc _ _ _).trans ε.property)
+      (modulusComplement i) (fun z => (ε.val z).property)
     let x : SchemeHomOver t ((modulusComplement i).ι ≫ c) :=
-      ⟨t ≫ ε.1, by rw [Category.assoc, ε.2, Category.comp_id]⟩
+      ⟨t ≫ ε.val, by rw [Category.assoc, ε.property, Category.comp_id]⟩
     modulusDivisorFamilyClass c i (P.pullbackAlong t (Category.comp_id t))
         (hP.pullbackAlong t (Category.comp_id t)) =
       RigidifiedLineBundle.classOf (modulusCanonicalPointBundle c i x) := by
   intro P hP x
   have he : P.pullbackAlong t (Category.comp_id t) =
-      RelEffCartierDiv.ofPoint c (x.1 ≫ (modulusComplement i).ι)
-        ((Category.assoc _ _ _).trans x.2) := by
+      RelEffCartierDiv.ofPoint c (x.val ≫ (modulusComplement i).ι)
+        ((Category.assoc _ _ _).trans x.property) := by
     rw [RelEffCartierDiv.pullbackAlong_ofPoint]
-    apply RelEffCartierDiv.ext
-    change (graphOver c (t ≫ (ε.1 ≫ (modulusComplement i).ι)) _).ker =
-      (graphOver c ((t ≫ ε.1) ≫ (modulusComplement i).ι) _).ker
     congr 1
-  have hx : (RelEffCartierDiv.ofPoint c (x.1 ≫ (modulusComplement i).ι)
-      ((Category.assoc _ _ _).trans x.2)).SupportedIn (modulusComplement i) :=
-    RelEffCartierDiv.supportedIn_ofPoint (f := c) (x.1 ≫ (modulusComplement i).ι)
-      ((Category.assoc _ _ _).trans x.2) (modulusComplement i) (fun z => (x.1 z).property)
+  have hx : (RelEffCartierDiv.ofPoint c (x.val ≫ (modulusComplement i).ι)
+      ((Category.assoc _ _ _).trans x.property)).SupportedIn (modulusComplement i) :=
+    RelEffCartierDiv.supportedIn_ofPoint (f := c) (x.val ≫ (modulusComplement i).ι)
+      ((Category.assoc _ _ _).trans x.property) (modulusComplement i) (fun z => (x.val z).property)
   exact (familyClass_congr c i _ _ he (hP.pullbackAlong t (Category.comp_id t)) hx).trans
     (familyClass_ofPoint c i x hx)
 

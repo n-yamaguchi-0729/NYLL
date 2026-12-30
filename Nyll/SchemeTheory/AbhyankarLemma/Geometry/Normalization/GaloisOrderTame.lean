@@ -76,7 +76,6 @@ theorem normalization_ramification_dvd_degree_and_residue_separable_of_coprime
   have hIndexInertia : P.ramificationIdx V ∣ Nat.card I := by
     have hformula := inertia_card_eq_ramificationIdx_mul_finInsepDegree
       (A := V) (B := C) (G := Gal(L/K)) p hp P
-    rw [Ideal.ramificationIdx'_eq_ramificationIdx p P hp] at hformula
     exact ⟨Field.finInsepDegree (V ⧸ p) (C ⧸ P), hformula⟩
   have hIndexDegree : P.ramificationIdx V ∣ Module.finrank K L :=
     hIndexInertia.trans hInertiaDegree

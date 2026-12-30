@@ -1,283 +1,200 @@
 /-
-Anthropic FLT source port.
-Original copyright, authors, license and pinned sources are retained per unit below.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import Mathlib.RingTheory.TensorProduct.Finite
+
 public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Algebra.NoZeroSMulDivisors.Pi
-public import Mathlib.LinearAlgebra.Dimension.RankNullity
 public import Mathlib.LinearAlgebra.Dimension.Localization
 public import Mathlib.LinearAlgebra.Dimension.Torsion.Finite
 public import Mathlib.LinearAlgebra.FreeModule.PID
-public import Mathlib.LinearAlgebra.Quotient.Pi
+public import Mathlib.LinearAlgebra.TensorProduct.Quotient
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
-public import Mathlib.RingTheory.FiniteType
-public import Mathlib.RingTheory.SimpleModule.Basic
+public import Mathlib.RingTheory.Length
+import StacksFrontier.RingTheory.Length.ColengthAdditivity
 
 /-!
-# Length estimates for lattices over discrete valuation rings
+# Change of torsion length under a lattice modification
+
+Use colength additivity on the chain from a lattice multiplied by a uniformizer
+to its saturation. Multiplication by the uniformizer transports that chain into
+the modified ambient lattice.
 -/
 
 @[expose] public section
 
-section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/P2M/Sol/S_IsDiscreteValuationRing_length_torsion_quotient_add_finrank_le_of_sq_smul_le_prod.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
+open scoped Pointwise TensorProduct
 
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-namespace AbelianVarieties
-namespace NOSProofs
-namespace DVRLatticeLength
-open Module
+namespace AbelianVarieties.NOSProofs.DVRLatticeLength
 
 universe u
 
 namespace LatticeDrop
 
-section Generic
-
 variable {R : Type u} [CommRing R] {M : Type*} [AddCommGroup M] [Module R M]
 
-/-- The quotient of a submodule by the inverse image of another submodule. -/
+/-- The part of the quotient by A represented by elements of B. -/
 abbrev SQ (A B : Submodule R M) : Type _ := ↥B ⧸ (A.comap B.subtype)
 
 theorem length_SQ_add (A B C : Submodule R M) (hAB : A ≤ B) (hBC : B ≤ C) :
     Module.length R (SQ A C) = Module.length R (SQ A B) + Module.length R (SQ B C) := by
-  let f : SQ A B →ₗ[R] SQ A C :=
-    (A.comap B.subtype).mapQ (A.comap C.subtype) (Submodule.inclusion hBC) (fun _ hx => hx)
-  let g : SQ A C →ₗ[R] SQ B C :=
-    (A.comap C.subtype).mapQ (B.comap C.subtype) LinearMap.id (fun _ hx => hAB hx)
-  have hf : Function.Injective f := by
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-    intro x hx
-    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-    change (Submodule.Quotient.mk (Submodule.inclusion hBC x) : SQ A C) = 0 at hx
-    rw [Submodule.Quotient.mk_eq_zero] at hx
-    change (x : M) ∈ A at hx
-    exact (Submodule.Quotient.mk_eq_zero _).mpr hx
-  have hg : Function.Surjective g := by
-    intro y
-    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-    exact ⟨Submodule.Quotient.mk y, rfl⟩
-  have hfg : Function.Exact f g := by
-    intro y
-    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-    constructor
-    · intro hy
-      change (Submodule.Quotient.mk y : SQ B C) = 0 at hy
-      rw [Submodule.Quotient.mk_eq_zero] at hy
-      have hyB : (y : M) ∈ B := hy
-      exact ⟨Submodule.Quotient.mk ⟨(y : M), hyB⟩, rfl⟩
-    · rintro ⟨x, hx⟩
-      obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-      change (Submodule.Quotient.mk (Submodule.inclusion hBC x) : SQ A C) =
-        Submodule.Quotient.mk y at hx
-      rw [← hx]
-      change (Submodule.Quotient.mk (Submodule.inclusion hBC x) : SQ B C) = 0
-      exact (Submodule.Quotient.mk_eq_zero _).mpr x.2
-  exact Module.length_eq_add_of_exact f g hf hg hfg
+  have chains := Module.length_quotient_range_comp (Submodule.inclusion hAB)
+    (Submodule.inclusion hBC) (Submodule.inclusion_injective hBC)
+  have composite : (Submodule.inclusion hBC).comp (Submodule.inclusion hAB) =
+      Submodule.inclusion (hAB.trans hBC) := rfl
+  rw [composite, Submodule.range_inclusion, Submodule.range_inclusion,
+    Submodule.range_inclusion] at chains
+  exact chains
+
+private theorem lengthTransport {N : Type*} [AddCommGroup N] [Module R N]
+    (f : M →ₗ[R] N) (inj : Function.Injective f) (P : Submodule R N) (B : Submodule R M) :
+    Module.length R (SQ (P.comap f) B) = Module.length R (SQ P (B.map f)) := by
+  let e := Submodule.equivMapOfInjective f inj B
+  have rel : (P.comap f).comap B.subtype =
+      (P.comap (B.map f).subtype).comap e.toLinearMap := rfl
+  refine (Submodule.Quotient.equiv _ _ e ?_).length_eq
+  rw [rel, Submodule.map_comap_eq_of_surjective e.surjective]
+
+private theorem lengthImage (A B : Submodule R M) :
+    Module.length R (SQ A B) = Module.length R (B.map A.mkQ) := by
+  have eq := (LinearMap.quotKerEquivRange (A.mkQ.comp B.subtype)).length_eq
+  rw [LinearMap.ker_comp, Submodule.ker_mkQ, LinearMap.range_comp, Submodule.range_subtype] at eq
+  exact eq
 
 variable [IsDomain R]
 
-/-- The inverse image of the torsion submodule of the quotient. -/
-def sat (P : Submodule R M) : Submodule R M := (Submodule.torsion R (M ⧸ P)).comap P.mkQ
+/-- Saturation in the ambient module. -/
+def sat (P : Submodule R M) : Submodule R M :=
+  Submodule.comap P.mkQ (Submodule.torsion R (M ⧸ P))
 
 theorem mem_sat {P : Submodule R M} {x : M} : x ∈ sat P ↔ ∃ a : R, a ≠ 0 ∧ a • x ∈ P := by
-  simp only [sat, Submodule.mem_comap, Submodule.mkQ_apply, Submodule.mem_torsion_iff]
+  rw [sat, Submodule.mem_comap, Submodule.mem_torsion_iff]
   constructor
-  · rintro ⟨a, ha⟩
-    refine ⟨a, nonZeroDivisors.ne_zero a.2, ?_⟩
-    rw [← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_smul]
-    exact ha
-  · rintro ⟨a, ha0, ha⟩
-    refine ⟨⟨a, mem_nonZeroDivisors_of_ne_zero ha0⟩, ?_⟩
-    change a • (Submodule.Quotient.mk x : M ⧸ P) = 0
-    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
-    exact ha
+  · rintro ⟨⟨a,ha⟩, hz⟩
+    refine ⟨a, nonZeroDivisors.ne_zero ha, (Submodule.Quotient.mk_eq_zero P).mp ?_⟩
+    exact (map_smul P.mkQ a x).trans hz
+  · rintro ⟨a,ha,hx⟩
+    refine ⟨⟨a, mem_nonZeroDivisors_of_ne_zero ha⟩, ?_⟩
+    exact (map_smul P.mkQ a x).symm.trans ((Submodule.Quotient.mk_eq_zero P).mpr hx)
 
-theorem le_sat (P : Submodule R M) : P ≤ sat P := fun x hx =>
-  mem_sat.mpr ⟨1, one_ne_zero, by rw [one_smul]; exact hx⟩
-
-theorem length_torsion_quot (F P : Submodule R M) :
-    Module.length R (Submodule.torsion R (↥F ⧸ P.comap F.subtype)) = Module.length R (SQ P (F ⊓ sat
-        P)) := by
-  let φ : ↥(F ⊓ sat P) →ₗ[R] (↥F ⧸ P.comap F.subtype) :=
-    (P.comap F.subtype).mkQ.comp (Submodule.inclusion inf_le_left)
-  have hker : LinearMap.ker φ = P.comap (F ⊓ sat P).subtype := by
-    ext x
-    simp only [φ, LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
-        Submodule.Quotient.mk_eq_zero,
-      Submodule.mem_comap, Submodule.subtype_apply]
-    rfl
-  have hrange : LinearMap.range φ = Submodule.torsion R (↥F ⧸ P.comap F.subtype) := by
-    ext y
-    constructor
-    · rintro ⟨x, rfl⟩
-      obtain ⟨a, ha0, ha⟩ := mem_sat.mp x.2.2
-      rw [Submodule.mem_torsion_iff]
-      refine ⟨⟨a, mem_nonZeroDivisors_of_ne_zero ha0⟩, ?_⟩
-      change a • (P.comap F.subtype).mkQ (Submodule.inclusion inf_le_left x) = 0
-      rw [← map_smul, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-      exact ha
-    · intro hy
-      obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-      rw [Submodule.mem_torsion_iff] at hy
-      obtain ⟨a, ha⟩ := hy
-      have hy' : (y : M) ∈ sat P := by
-        rw [mem_sat]
-        refine ⟨a, nonZeroDivisors.ne_zero a.2, ?_⟩
-        have : (a : R) • Submodule.Quotient.mk (p := P.comap F.subtype) y = 0 := ha
-        rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero] at this
-        exact this
-      exact ⟨⟨y, y.2, hy'⟩, rfl⟩
-  rw [← hrange]
-  exact ((LinearMap.quotKerEquivRange φ).symm ≪≫ₗ Submodule.quotEquivOfEq _ _ hker).length_eq
-
-end Generic
-
-section Main
-
-open Pointwise
-
-variable {R : Type u} [CommRing R] [IsDomain R] {M : Type*} [AddCommGroup M] [Module R M]
+omit [IsDomain R] in
+theorem le_sat (P : Submodule R M) : P ≤ sat P := by
+  intro x hx
+  change P.mkQ x ∈ Submodule.torsion R (M ⧸ P)
+  rw [show P.mkQ x = 0 from (Submodule.Quotient.mk_eq_zero P).mpr hx]
+  exact Submodule.zero_mem _
 
 omit [IsDomain R] in
 theorem length_torsion_quot_top (P : Submodule R M) :
     Module.length R (Submodule.torsion R (M ⧸ P)) = Module.length R (SQ P (sat P)) := by
-  let φ : ↥(sat P) →ₗ[R] (M ⧸ P) := P.mkQ.comp (sat P).subtype
-  have hker : LinearMap.ker φ = P.comap (sat P).subtype := by
-    ext x
-    simp only [φ, LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
-        Submodule.Quotient.mk_eq_zero,
-      Submodule.mem_comap]
-  have hrange : LinearMap.range φ = Submodule.torsion R (M ⧸ P) := by
+  rw [lengthImage, sat, Submodule.map_comap_eq_of_surjective P.mkQ_surjective]
+
+theorem length_torsion_quot (F P : Submodule R M) :
+    Module.length R (Submodule.torsion R (↥F ⧸ P.comap F.subtype)) = Module.length R (SQ P (F ⊓ sat
+        P)) := by
+  rw [length_torsion_quot_top, lengthTransport F.subtype F.injective_subtype]
+  have image : (sat (P.comap F.subtype)).map F.subtype = F ⊓ sat P := by
     ext y
     constructor
-    · rintro ⟨x, rfl⟩
-      exact x.2
+    · rintro ⟨z,hz,rfl⟩
+      refine ⟨z.property, mem_sat.mpr ?_⟩
+      exact (mem_sat (P := P.comap F.subtype) (x := z)).mp hz
     · intro hy
-      obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-      exact ⟨⟨y, hy⟩, rfl⟩
-  rw [← hrange]
-  exact ((LinearMap.quotKerEquivRange φ).symm ≪≫ₗ Submodule.quotEquivOfEq _ _ hker).length_eq
+      exact ⟨⟨y,hy.1⟩, mem_sat.mpr ((mem_sat (P := P) (x := y)).mp hy.2), rfl⟩
+  rw [image]
+
+theorem sat_smul_eq (a : R) (ha : a ≠ 0) (P : Submodule R M) : sat (a • P) = sat P := by
+  have le : a • P ≤ P := by
+    rintro _ ⟨x,hx,rfl⟩
+    exact P.smul_mem a hx
+  apply le_antisymm
+  · intro x hx
+    obtain ⟨c,hc,mem⟩ := mem_sat.mp hx
+    exact mem_sat.mpr ⟨c, hc, le mem⟩
+  · intro x hx
+    obtain ⟨c,hc,mem⟩ := mem_sat.mp hx
+    exact mem_sat.mpr ⟨a * c, mul_ne_zero ha hc,
+      (Submodule.mem_smul_pointwise_iff_exists _ _ _).mpr ⟨_, mem, (mul_smul a c x).symm⟩⟩
 
 variable [NoZeroSMulDivisors R M]
 
-omit [NoZeroSMulDivisors R M] in
-theorem sat_smul_eq (a : R) (ha : a ≠ 0) (P : Submodule R M) : sat (a • P) = sat P := by
-  ext x
-  simp only [mem_sat]
-  constructor
-  · rintro ⟨b, hb0, hb⟩
-    obtain ⟨y, hy, hyx⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hb
-    exact ⟨b, hb0, hyx ▸ P.smul_mem a hy⟩
-  · rintro ⟨b, hb0, hb⟩
-    refine ⟨a * b, mul_ne_zero ha hb0, ?_⟩
-    rw [mul_smul]
-    exact (Submodule.mem_smul_pointwise_iff_exists _ _ _).mpr ⟨_, hb, rfl⟩
-
 theorem length_SQ_smul (a : R) (ha : a ≠ 0) (A B : Submodule R M) :
     Module.length R (SQ (a • A) (a • B)) = Module.length R (SQ A B) := by
-  let f₀ : ↥B →ₗ[R] ↥(a • B) :=
-    { toFun := fun y => ⟨a • (y : M), (Submodule.mem_smul_pointwise_iff_exists _ _ _).mpr ⟨y, y.2,
-        rfl⟩⟩
-      map_add' := fun y z => by
-        apply Subtype.ext
-        change a • ((y : M) + (z : M)) = a • (y : M) + a • (z : M)
-        exact smul_add a _ _
-      map_smul' := fun c y => by
-        apply Subtype.ext
-        change a • (c • (y : M)) = c • (a • (y : M))
-        exact smul_comm a c _ }
-  have hf₀ : ∀ y : ↥B, ((f₀ y : ↥(a • B)) : M) = a • (y : M) := fun y => rfl
-  let f : SQ A B →ₗ[R] SQ (a • A) (a • B) :=
-    (A.comap B.subtype).mapQ ((a • A).comap (a • B).subtype) f₀ (fun y hy => by
-      simp only [Submodule.mem_comap, Submodule.subtype_apply, hf₀]
-      exact (Submodule.mem_smul_pointwise_iff_exists _ _ _).mpr ⟨y, hy, rfl⟩)
-  symm
-  refine (LinearEquiv.ofBijective f ⟨?_, ?_⟩).length_eq
-  · rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-    intro x hx
-    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-    rw [Submodule.mapQ_apply, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap,
-        Submodule.subtype_apply, hf₀] at hx
-    obtain ⟨z, hz, hzx⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hx
-    have : (z : M) = x := smul_right_injective M ha hzx
-    apply (Submodule.Quotient.mk_eq_zero _).mpr
-    change (x : M) ∈ A
-    rw [← this]
-    exact hz
-  · intro y
-    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-    obtain ⟨z, hz, hzy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp y.2
-    refine ⟨Submodule.Quotient.mk ⟨z, hz⟩, ?_⟩
-    change (Submodule.Quotient.mk (f₀ ⟨z, hz⟩) : SQ (a • A) (a • B)) =
-      Submodule.Quotient.mk y
-    congr 1
-    exact Subtype.ext hzy
+  let f := DistribSMul.toLinearMap R M a
+  have inj : Function.Injective f := smul_right_injective M ha
+  have eq := lengthTransport f inj (A.map f) B
+  rw [Submodule.comap_map_eq_of_injective inj] at eq
+  exact eq.symm
 
 omit [NoZeroSMulDivisors R M] in
 theorem finrank_SQ_eq_zero [Module.Finite R M] [IsNoetherianRing R] (A B : Submodule R M) (hB : B ≤
     sat A) :
     Module.finrank R (SQ A B) = 0 := by
-  rw [Module.finrank_eq_zero_iff_isTorsion]
-  intro x
-  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-  obtain ⟨a, ha0, ha⟩ := mem_sat.mp (hB x.2)
-  refine ⟨⟨a, mem_nonZeroDivisors_of_ne_zero ha0⟩, ?_⟩
-  change a • (Submodule.Quotient.mk x : SQ A B) = 0
-  rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
-  exact ha
+  apply Module.finrank_eq_zero_iff_isTorsion.mpr
+  intro z
+  obtain ⟨y,rfl⟩ := (A.comap B.subtype).mkQ_surjective z
+  have hy : y ∈ sat (A.comap B.subtype) := by
+    exact mem_sat.mpr ((mem_sat (P := A) (x := y.val)).mp (hB y.property))
+  exact hy
 
 omit [NoZeroSMulDivisors R M] in
 theorem length_quot_smul_top_of_free {L : Type*} [AddCommGroup L] [Module R L] [Module.Free R L]
     [Module.Finite R L]
     (π : R) (hπ : (Ideal.span {π} : Ideal R).IsMaximal) :
     Module.length R (L ⧸ (π • (⊤ : Submodule R L))) = Module.finrank R L := by
-  set ρ := Module.finrank R L
-  let b := Module.finBasis R L
-  let e : L ≃ₗ[R] (Fin ρ → R) := b.equivFun
-  have hmap : (π • (⊤ : Submodule R L)).map (e : L →ₗ[R] (Fin ρ → R)) =
-      Submodule.pi Set.univ (fun _ : Fin ρ => (Ideal.span {π} : Ideal R)) := by
-    ext v
-    simp only [Submodule.mem_map, Submodule.mem_pi, Set.mem_univ, true_implies,
-        Ideal.mem_span_singleton']
-    constructor
-    · rintro ⟨y, hy, rfl⟩ i
-      obtain ⟨z, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hy
-      refine ⟨e z i, ?_⟩
-      rw [LinearEquiv.coe_coe, map_smul, Pi.smul_apply, smul_eq_mul, mul_comm]
-    · intro hv
-      choose c hc using hv
-      refine ⟨e.symm (π • c), (Submodule.mem_smul_pointwise_iff_exists _ _ _).mpr ⟨e.symm c,
-          trivial, by rw [map_smul]⟩, ?_⟩
-      rw [LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
-      funext i
-      rw [Pi.smul_apply, smul_eq_mul, mul_comm]
-      exact hc i
-  have e₁ : (L ⧸ (π • (⊤ : Submodule R L))) ≃ₗ[R] ((Fin ρ → R) ⧸ Submodule.pi Set.univ (fun _ : Fin
-      ρ => (Ideal.span {π} : Ideal R))) :=
-    Submodule.Quotient.equiv _ _ e hmap
-  have e₂ := Submodule.quotientPi (fun _ : Fin ρ => (Ideal.span {π} : Ideal R))
-  rw [e₁.length_eq, e₂.length_eq, Module.length_pi_of_fintype]
-  have h1 : Module.length R (R ⧸ (Ideal.span {π} : Ideal R)) = 1 := by
-    rw [Module.length_eq_one_iff, isSimpleModule_iff_quot_maximal]
-    exact ⟨Ideal.span {π}, hπ, ⟨LinearEquiv.refl _ _⟩⟩
-  simp only [h1, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
+  let I := (Ideal.span {π} : Ideal R)
+  let k := R ⧸ I
+  let : Field k := Ideal.Quotient.field I
+  have onto : Function.Surjective (algebraMap R k) := Ideal.Quotient.mk_surjective
+  rw [← Submodule.ideal_span_singleton_smul,
+    ← (TensorProduct.quotTensorEquivQuotSMul L I).length_eq,
+    Module.length_eq_of_surjective onto, Module.length_eq_finrank, Module.finrank_baseChange]
 
+omit [NoZeroSMulDivisors R M] in
+private theorem lengthFirstLayer (P : Submodule R M) [Module.Free R P] [Module.Finite R P]
+    (π : R) (max : (Ideal.span {π} : Ideal R).IsMaximal) :
+    Module.length R (SQ (π • P) P) = Module.finrank R P := by
+  have rel : (π • P).comap P.subtype = π • (⊤ : Submodule R P) := by
+    rw [← Submodule.ideal_span_singleton_smul, ← Submodule.ideal_span_singleton_smul]
+    have eq := Submodule.comap_map_eq_of_injective P.injective_subtype
+      ((Ideal.span {π} : Ideal R) • (⊤ : Submodule R P))
+    rw [Submodule.map_smul'', Submodule.map_top, Submodule.range_subtype] at eq
+    exact eq
+  unfold SQ
+  rw [rel]
+  exact length_quot_smul_top_of_free π max
+
+private theorem compare [Module.Finite R M] [IsDiscreteValuationRing R]
+    (P F : Submodule R M) (π : R) (hπ : Irreducible π)
+    (inside : ∀ y : M, π • y ∈ F) :
+    Module.length R (Submodule.torsion R (M ⧸ P)) + Module.finrank R P ≤
+      Module.length R (Submodule.torsion R (SQ ((π ^ 2) • P) F)) := by
+  have : Module.Finite R P := Module.Finite.of_injective P.subtype P.injective_subtype
+  have : Module.Free R P := Module.free_of_finite_type_torsion_free'
+  have max : (Ideal.span {π} : Ideal R).IsMaximal :=
+    (IsDiscreteValuationRing.irreducible_iff_uniformizer π).mp hπ ▸
+      IsLocalRing.maximalIdeal.isMaximal R
+  have small : π • P ≤ P := by
+    rintro _ ⟨x,hx,rfl⟩
+    exact P.smul_mem π hx
+  have into : π • sat P ≤ F ⊓ sat P := by
+    rintro _ ⟨x,hx,rfl⟩
+    exact ⟨inside x, (sat P).smul_mem π hx⟩
+  rw [length_torsion_quot_top, ← lengthFirstLayer P π max, add_comm,
+    ← length_SQ_add _ _ _ small (le_sat P), length_torsion_quot,
+    sat_smul_eq _ (pow_ne_zero 2 hπ.ne_zero), pow_two, mul_smul,
+    ← length_SQ_smul π hπ.ne_zero (π • P) (sat P),
+    lengthImage, lengthImage]
+  have inc := Submodule.map_mono (f := (π • π • P).mkQ) into
+  exact Module.length_le_of_injective (Submodule.inclusion inc) (Submodule.inclusion_injective inc)
+
+omit [NoZeroSMulDivisors R M] in
 theorem main [IsDiscreteValuationRing R]
     (π : R) (hπ : Irreducible π) (r n : ℕ)
     (N'' : Submodule R ((Fin r → R) × (Fin n → R)))
@@ -290,119 +207,19 @@ theorem main [IsDiscreteValuationRing R]
             → R)))) ⧸
           ((Ideal.span {π ^ 2} : Ideal R) • N'').comap ((⊤ : Submodule R (Fin r → R)).prod
             ((Ideal.span {π} : Ideal R) • (⊤ : Submodule R (Fin n → R)))).subtype)) := by
-  set F : Submodule R ((Fin r → R) × (Fin n → R)) :=
-    (⊤ : Submodule R (Fin r → R)).prod ((Ideal.span {π} : Ideal R) • (⊤ : Submodule R (Fin n → R)))
-        with hF
-  have hπ0 : π ≠ 0 := hπ.ne_zero
-  have hπ2 : π ^ 2 ≠ 0 := pow_ne_zero 2 hπ0
-  have : NoZeroSMulDivisors R ((Fin r → R) × (Fin n → R)) := ⟨fun {c x} h => by
-    by_cases hc : c = 0
-    · exact Or.inl hc
-    · right
-      have h1 : c • x.1 = 0 := congrArg Prod.fst h
-      have h2 : c • x.2 = 0 := congrArg Prod.snd h
-      refine Prod.ext (funext fun i => ?_) (funext fun i => ?_)
-      · have := congrFun h1 i
-        simp only [Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at this
-        exact (mul_eq_zero.mp this).resolve_left hc
-      · have := congrFun h2 i
-        simp only [Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at this
-        exact (mul_eq_zero.mp this).resolve_left hc⟩
-  have hNeq : (Ideal.span {π ^ 2} : Ideal R) • N'' = (π ^ 2) • N'' :=
-      Submodule.ideal_span_singleton_smul _ _
-  rw [hNeq] at _hN ⊢
-  have hmemF : ∀ x : (Fin r → R) × (Fin n → R), π • x ∈ F := by
-    intro x
-    rw [hF, Submodule.mem_prod]
-    refine ⟨trivial, ?_⟩
-    change π • x.2 ∈ (Ideal.span {π} : Ideal R) • (⊤ : Submodule R (Fin n → R))
-    exact Submodule.smul_mem_smul (Ideal.mem_span_singleton_self π) trivial
-  set L' := sat N'' with hL'
-  set L := F ⊓ L' with hL
-  have hsat : sat ((π ^ 2) • N'') = L' := sat_smul_eq _ hπ2 _
-  have hN''L' : N'' ≤ L' := le_sat N''
-  have h1 : (π ^ 2) • N'' ≤ (π ^ 2) • L' := by
-    intro x hx
-    obtain ⟨y, hy, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hx
-    exact (Submodule.mem_smul_pointwise_iff_exists _ _ _).mpr ⟨y, hN''L' hy, rfl⟩
-  have h2 : (π ^ 2) • L' ≤ L := by
-    intro x hx
-    obtain ⟨y, hy, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hx
-    refine ⟨?_, L'.smul_mem _ hy⟩
-    rw [pow_two, mul_smul]
-    exact hmemF _
-  have h3 : L ≤ L' := inf_le_right
-  have hπL' : π • L' ≤ L := by
-    intro x hx
-    obtain ⟨y, hy, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hx
-    exact ⟨hmemF _, L'.smul_mem _ hy⟩
-  rw [length_torsion_quot F ((π ^ 2) • N''), hsat]
-  rw [length_torsion_quot_top N'']
-  rw [length_SQ_add ((π ^ 2) • N'') ((π ^ 2) • L') L h1 h2, length_SQ_smul _ hπ2 _ _]
-  have hdrop : Module.length R (SQ (π • L') L') ≤ Module.length R (SQ ((π ^ 2) • L') L) := by
-    let g₀ : ↥L' →ₗ[R] ↥L :=
-      { toFun := fun y => ⟨π • (y : (Fin r → R) × (Fin n → R)), hπL'
-          ((Submodule.mem_smul_pointwise_iff_exists _ _ _).mpr ⟨y, y.2, rfl⟩)⟩
-        map_add' := fun y z => by
-          apply Subtype.ext
-          change π • ((y : (Fin r → R) × (Fin n → R)) + z) = π • (y : (Fin r → R) × (Fin n → R)) +
-              π • (z : (Fin r → R) × (Fin n → R))
-          exact smul_add π _ _
-        map_smul' := fun c y => by
-          apply Subtype.ext
-          change π • (c • (y : (Fin r → R) × (Fin n → R))) = c • (π • (y : (Fin r → R) × (Fin n →
-              R)))
-          exact smul_comm π c _ }
-    have hg₀ : ∀ y : ↥L', ((g₀ y : ↥L) : (Fin r → R) × (Fin n → R)) = π • (y : (Fin r → R) × (Fin n
-        → R)) := fun y => rfl
-    let g : SQ (π • L') L' →ₗ[R] SQ ((π ^ 2) • L') L :=
-      ((π • L').comap L'.subtype).mapQ (((π ^ 2) • L').comap L.subtype) g₀ (fun y hy => by
-        simp only [Submodule.mem_comap, Submodule.subtype_apply, hg₀] at hy ⊢
-        obtain ⟨z, hz, hzy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hy
-        refine (Submodule.mem_smul_pointwise_iff_exists _ _ _).mpr ⟨z, hz, ?_⟩
-        rw [← hzy, pow_two, mul_smul])
-    apply Module.length_le_of_injective g
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-    intro x hx
-    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-    rw [Submodule.mapQ_apply, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap,
-        Submodule.subtype_apply, hg₀] at hx
-    obtain ⟨z, hz, hzx⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hx
-    rw [pow_two, mul_smul] at hzx
-    have hzx' : π • z = (x : (Fin r → R) × (Fin n → R)) := smul_right_injective _ hπ0 hzx
-    exact (Submodule.Quotient.mk_eq_zero _).mpr
-      ((Submodule.mem_smul_pointwise_iff_exists _ _ _).mpr ⟨z, hz, hzx'⟩)
-  have : Module.Finite R ↥L' := Module.Finite.of_injective L'.subtype L'.injective_subtype
-  have : Module.Free R ↥L' := Module.free_of_finite_type_torsion_free'
-  have hmax : (Ideal.span {π} : Ideal R).IsMaximal := by
-    rw [← (IsDiscreteValuationRing.irreducible_iff_uniformizer π).mp hπ]
-    exact IsLocalRing.maximalIdeal.isMaximal R
-  have hcomap : (π • L').comap L'.subtype = π • (⊤ : Submodule R ↥L') := by
-    ext y
-    simp only [Submodule.mem_comap, Submodule.subtype_apply]
-    constructor
-    · intro hy
-      obtain ⟨z, hz, hzy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hy
-      exact (Submodule.mem_smul_pointwise_iff_exists _ _ _).mpr ⟨⟨z, hz⟩, trivial, Subtype.ext hzy⟩
-    · intro hy
-      obtain ⟨z, -, hzy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hy
-      exact (Submodule.mem_smul_pointwise_iff_exists _ _ _).mpr ⟨z, z.2, congrArg Subtype.val hzy⟩
-  have hlen : Module.length R (SQ (π • L') L') = Module.finrank R ↥L' := by
-    change Module.length R (↥L' ⧸ (π • L').comap L'.subtype) = _
-    rw [hcomap]
-    exact length_quot_smul_top_of_free π hmax
-  have hrank : Module.finrank R ↥L' = Module.finrank R ↥N'' := by
-    have h := Submodule.finrank_quotient_add_finrank (N''.comap L'.subtype)
-    rw [show Module.finrank R (↥L' ⧸ N''.comap L'.subtype) = 0 from finrank_SQ_eq_zero N'' L'
-        le_rfl, zero_add,
-      (Submodule.comapSubtypeEquivOfLe hN''L').finrank_eq] at h
-    exact h.symm
-  calc Module.length R (SQ N'' L') + (Module.finrank R ↥N'' : ℕ∞)
-      = Module.length R (SQ N'' L') + Module.length R (SQ (π • L') L') := by rw [hlen, hrank]
-    _ ≤ Module.length R (SQ N'' L') + Module.length R (SQ ((π ^ 2) • L') L) :=
-      add_le_add le_rfl hdrop
-
-end Main
+  let V := (Fin r → R) × (Fin n → R)
+  have : NoZeroSMulDivisors R V := by
+    apply noZeroSMulDivisors_iff_right_eq_zero_of_smul.mpr
+    intro c hc x hx
+    exact Prod.ext (smul_right_injective (Fin r → R) hc
+      ((congrArg Prod.fst hx).trans (smul_zero c).symm))
+      (smul_right_injective (Fin n → R) hc
+        ((congrArg Prod.snd hx).trans (smul_zero c).symm))
+  rw [Submodule.ideal_span_singleton_smul (π ^ 2)]
+  apply compare N'' _ π hπ
+  intro x
+  exact ⟨Submodule.mem_top, Submodule.smul_mem_smul (Ideal.mem_span_singleton_self π)
+    Submodule.mem_top⟩
 
 end LatticeDrop
 
@@ -421,7 +238,4 @@ theorem _root_.IsDiscreteValuationRing.length_torsion_quotient_add_finrank_le_of
             ((Ideal.span {π} : Ideal R') • (⊤ : Submodule R' (Fin n → R')))).subtype)) :=
   LatticeDrop.main π hπ r n N'' hN
 
-end DVRLatticeLength
-end NOSProofs
-end AbelianVarieties
-end
+end AbelianVarieties.NOSProofs.DVRLatticeLength

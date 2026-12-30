@@ -53,7 +53,7 @@ theorem originalFiniteNormalizationTameOrder_mul_wildOrder_eq_ramificationIdx_mu
     [aKF : Algebra K F] [aAF : Algebra A F] [tAKF : IsScalarTower A K F]
     [fKF : FiniteDimensional K F] [gKF : IsGalois K F] :
     let : IsDedekindDomain (normalizationCommAlgCat A F).carrier :=
-      nativeFieldNormalization_isDedekindDomain A K F
+      integralClosure.isDedekindDomain A K F
     let : Algebra.IsIntegral A (normalizationCommAlgCat A F).carrier :=
       inferInstanceAs (Algebra.IsIntegral A (integralClosure A F))
     ∀ (Q : Ideal (normalizationCommAlgCat A F).carrier) [Q.IsMaximal],

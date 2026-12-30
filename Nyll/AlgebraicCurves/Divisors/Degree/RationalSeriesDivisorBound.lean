@@ -86,7 +86,7 @@ theorem exists_polynomial_quotient_family_divisor_bound
   let c : ℕ := ∑ i, ((P i).support.card + 2 * (Q i).support.card)
   let D : Modulus K F := c • D₀
   have hDv (v : Place K F) : D v = c * D₀ v := by
-    simp only [D, Finsupp.smul_apply, nsmul_eq_mul, Nat.cast_id]
+    simp only [D, smul_apply, nsmul_eq_mul, Nat.cast_id]
   have hc (i : ι) : (P i).support.card + 2 * (Q i).support.card ≤ c := by
     dsimp only [c]
     exact Finset.single_le_sum (fun j _ => Nat.zero_le

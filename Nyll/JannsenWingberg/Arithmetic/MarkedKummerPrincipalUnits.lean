@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -116,13 +116,13 @@ unramified cup hyperplane of the original marked pairing. The fixed field, primi
 Kummer comparison and cup trace are the supplied values throughout this identification. -/
 theorem map_padic_markedKummerPrincipalUnits_eq_cupHyperplane
     (Q : Ideal N) [Q.IsMaximal] (eT : T ≃ₜ* PadicTameQuotient p Q)
-    (hDegree : (padicTameDegree p Q).comp (ContinuousMonoidHom.toContinuousMonoidHom eT) =
+    (hDegree : (padicTameDegree p Q).comp (ContinuousMonoidHom.ofClass eT) =
       TamePresentation.degree p)
     (s : T →ₜ* Gp)
-    (hs : ((ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp
+    (hs : ((ContinuousMonoidHom.ofClass eT.symm).comp
       (padicTameProjection p Q)).comp s = ContinuousMonoidHom.id T)
     (J : OpenNormalSubgroup T) :
-    let π := (ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp (padicTameProjection p Q)
+    let π := (ContinuousMonoidHom.ofClass eT.symm).comp (padicTameProjection p Q)
     let U := (markedPreimage π J).toOpenSubgroup
     let H := ContinuousH1ZMod (p := p) (G := U)
     ∀ (ν : H) (a : U), ν (Additive.ofMul a) = 1 →
@@ -147,7 +147,7 @@ theorem map_padic_markedKummerPrincipalUnits_eq_cupHyperplane
             (eK : Additive (PowerClassGroup E n) ≃ₗ[R] H),
             (∀ x : Eˣ, primitiveKummerClassOfCharacter E p hζE
               (continuousH1ZModRestriction (p := p)
-                (ContinuousMonoidHom.toContinuousMonoidHom A)
+                (ContinuousMonoidHom.ofClass A)
                 (eK (Additive.ofMul (powerClass E n x)))) =
               separableKummerH1Class E n
                 (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero) x) →
@@ -183,9 +183,9 @@ theorem map_padicFiniteExtension_markedKummerPrincipalUnits_eq_cupHyperplane
     let TK := LocalTame.TameQuotient 𝒪[K] K (SeparableClosure K) QK
     ∀ (eT : TamePresentation.Carrier (p ^ f) ≃ₜ* TK),
       (LocalTame.degree 𝒪[K] K (SeparableClosure K) QK).comp
-          (ContinuousMonoidHom.toContinuousMonoidHom eT) = TamePresentation.degree (p ^ f) →
+          (ContinuousMonoidHom.ofClass eT) = TamePresentation.degree (p ^ f) →
       ∀ (s : TamePresentation.Carrier (p ^ f) →ₜ* Gal(SeparableClosure K/K)),
-        let π := (ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp
+        let π := (ContinuousMonoidHom.ofClass eT.symm).comp
           (LocalTame.projection 𝒪[K] K (SeparableClosure K) QK)
         ∀ (_hs : π.comp s = ContinuousMonoidHom.id (TamePresentation.Carrier (p ^ f)))
           (J : OpenNormalSubgroup (TamePresentation.Carrier (p ^ f))),
@@ -216,7 +216,7 @@ theorem map_padicFiniteExtension_markedKummerPrincipalUnits_eq_cupHyperplane
                   (eK : Additive (PowerClassGroup E n) ≃ₗ[R] H),
                   (∀ x : Eˣ, primitiveKummerClassOfCharacter E p hζE
                     (continuousH1ZModRestriction (p := p)
-                      (ContinuousMonoidHom.toContinuousMonoidHom A)
+                      (ContinuousMonoidHom.ofClass A)
                       (eK (Additive.ofMul (powerClass E n x)))) =
                     separableKummerH1Class E n
                       (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero) x) →
@@ -229,18 +229,17 @@ theorem map_padicFiniteExtension_markedKummerPrincipalUnits_eq_cupHyperplane
   have hf : 0 < f := (padicFiniteExtension_degree_formula p K).2.1
   have hνDegree (g : U)
       (hg : LocalTame.degree 𝒪[K] K (SeparableClosure K) QK
-        (LocalTame.projection 𝒪[K] K (SeparableClosure K) QK g.1) = 1) :
+        (LocalTame.projection 𝒪[K] K (SeparableClosure K) QK g.val) = 1) :
       ν (Additive.ofMul g) = 0 := by
     apply markedCharacter_eq_zero_of_tameDegree_eq_one p (p ^ f)
       (dvd_pow_self p hf.ne') π s hs J ν ?_ g ?_
     · intro x hx
       apply hνWild x
       apply (QuotientGroup.eq_one_iff (x : Gal(SeparableClosure K/K))).mp
-      apply eT.symm.injective
-      exact hx.trans (map_one eT.symm).symm
+      exact (_root_.map_eq_one_iff eT.symm eT.symm.injective).mp hx
     · have h := DFunLike.congr_fun hDegree (π (g : Gal(SeparableClosure K/K)))
       change LocalTame.degree 𝒪[K] K (SeparableClosure K) QK
-        (eT (eT.symm (LocalTame.projection 𝒪[K] K (SeparableClosure K) QK g.1))) =
+        (eT (eT.symm (LocalTame.projection 𝒪[K] K (SeparableClosure K) QK g.val))) =
           TamePresentation.degree (p ^ f) (π (g : Gal(SeparableClosure K/K))) at h
       exact h.symm.trans ((congrArg (LocalTame.degree 𝒪[K] K (SeparableClosure K) QK)
         (eT.apply_symm_apply _)).trans hg)

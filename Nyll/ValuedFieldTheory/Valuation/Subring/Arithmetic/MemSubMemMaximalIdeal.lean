@@ -1,79 +1,26 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_ValuationSubring_mem_and_sub_mem_maximalIdeal_of_gaussPresentation_of_coe_eq_of_coeffMap_residue_comp_eq.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.ValuedFieldTheory.Valuation.Completion.LaurentBaseChange
 public import Mathlib.RingTheory.Valuation.ValuationSubring
-public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
-public import Mathlib.Tactic.LinearCombination
-public import Mathlib.Tactic.Ring
 
-/-!
-# Valuation Subring mem and sub mem maximal Ideal of gauss Presentation of coe eq of coeff
-Map residue comp eq
--/
+import Mathlib.RingTheory.Localization.Basic
+
+/-! # Laurent series presentations and the maximal ideal of a valuation ring -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Valuations.Proofs.GaussPresentationResidues
+namespace ValuationSubring
 
 open ModularCurve IsLocalRing
 
-namespace IgResid
-
-section algebra
-
-variable {M : Type*} [CommRing M]
-
-private theorem presentation_sub {F TF a b a' b' : M} (h1 : F * b = a) (h2 : TF * b' = a') :
-    (TF - F) * (b * b') = a' * b - a * b' := by
-  linear_combination b * h2 - b' * h1
-
-private theorem key_identity {g v a b a' b' : M} (hgp : g * b = a) (hvy : v * b' = a') (hv : g * v
-  = 1) :
-    b * b' = a * a' := by
-  calc b * b' = (g * v) * (b * b') := by rw [hv, one_mul]
-    _ = (g * b) * (v * b') := by ring
-    _ = a * a' := by rw [hgp, hvy]
-
-end algebra
-
-section coeff
-
-variable {R S : Type*} [CommRing R] [CommRing S]
-
-private theorem coeffMap_injective {f : R →+* S} (hf : Function.Injective f) : Function.Injective
-  (coeffMap f) := by
-  intro a b h
-  ext k
-  apply hf
-  have := congrArg (fun z : LaurentSeries S => z.coeff k) h
-  simpa using this
-
-end coeff
-
-end IgResid
-end AlgebraicCurves.Valuations.Proofs.GaussPresentationResidues
-
-namespace ValuationSubring
-
-open _root_.AlgebraicCurves.Valuations.Proofs.GaussPresentationResidues
-open _root_.ModularCurve _root_.IsLocalRing
-
-
-open _root_.AlgebraicCurves.Valuations.Proofs.GaussPresentationResidues.IgResid in
+/-- A change of a Laurent series presentation that fixes residual coefficients fixes the
+residue class in the valuation ring. -/
 theorem mem_and_sub_mem_maximalIdeal_of_gaussPresentation_of_coe_eq_of_coeffMap_residue_comp_eq
     {L : Type} [Field L] (A : ValuationSubring L)
     (F : IntermediateField L (LaurentSeries L))
@@ -88,38 +35,65 @@ theorem mem_and_sub_mem_maximalIdeal_of_gaussPresentation_of_coe_eq_of_coeffMap_
     (T : F →+* F) (hT : ∀ f : F, ((T f : F) : LaurentSeries L) = Φ (f : LaurentSeries L))
     (f : F) (hf : f ∈ O) :
     ∃ hTf : T f ∈ O, (⟨T f, hTf⟩ : O) - ⟨f, hf⟩ ∈ IsLocalRing.maximalIdeal O := by
-  obtain ⟨x, y, hy, hfy⟩ := (hO f).mp hf
-  have hTfy : ((T f : F) : LaurentSeries L) * coeffMap A.subtype (Ψ y) = coeffMap A.subtype (Ψ x)
-    := by
-    rw [hT, ← hΦΨ, ← hΦΨ, ← map_mul, hfy]
-  have hΨy : coeffMap (IsLocalRing.residue A) (Ψ y) ≠ 0 := by rwa [hΨ]
-  have hTf : T f ∈ O := (hO (T f)).mpr ⟨Ψ x, Ψ y, hΨy, hTfy⟩
+  let s : LaurentSeries A →+* LaurentSeries L := coeffMap A.subtype
+  let r : LaurentSeries A →+* LaurentSeries (ResidueField A) := coeffMap (residue A)
+  let M : Submonoid (LaurentSeries A) := (nonZeroDivisors (LaurentSeries (ResidueField A))).comap
+    r.toMonoidHom
+  let B := Localization M
+  have hs : Function.Injective s := by
+    intro a b h
+    apply HahnSeries.ext
+    funext n
+    exact Subtype.val_injective (congrArg (fun w : LaurentSeries L => w.coeff n) h)
+  have hr (d : M) : r (d : LaurentSeries A) ≠ 0 :=
+    mem_nonZeroDivisors_iff_ne_zero.mp d.property
+  have hsUnit (d : M) : IsUnit (s (d : LaurentSeries A)) := by
+    apply Ne.isUnit
+    intro hz
+    have hd : (d : LaurentSeries A) = 0 := hs (hz.trans (map_zero s).symm)
+    exact hr d (by rw [hd, map_zero])
+  have hrUnit (d : M) : IsUnit (r (d : LaurentSeries A)) := (hr d).isUnit
+  let toL := IsLocalization.lift (S := B) hsUnit
+  let reduce := IsLocalization.lift (S := B) hrUnit
+  have htoL : Function.Injective toL :=
+    (IsLocalization.lift_injective_iff (S := B) hsUnit).mpr fun x y =>
+      ⟨IsLocalization.eq_of_eq (S := B) hsUnit,
+        fun h => congrArg (algebraMap (LaurentSeries A) B) (hs h)⟩
+  have hLift (w : F) (x : LaurentSeries A) (d : M)
+      (hw : (w : LaurentSeries L) * s (d : LaurentSeries A) = s x) :
+      toL (IsLocalization.mk' B x d) = (w : LaurentSeries L) :=
+    (IsLocalization.lift_mk'_spec (S := B) hsUnit x (w : LaurentSeries L) d).mpr (by
+      rw [mul_comm]
+      exact hw.symm)
+  obtain ⟨x, y, hy, hfy⟩ := (hO _).1 hf
+  let d : M := ⟨y, mem_nonZeroDivisors_iff_ne_zero.mpr hy⟩
+  let d' : M := ⟨Ψ y, mem_nonZeroDivisors_iff_ne_zero.mpr ((hΨ y).trans_ne hy)⟩
+  have hTfy : ((T f : F) : LaurentSeries L) * s d'.val = s (Ψ x) := by
+    have h := congrArg Φ hfy
+    rw [map_mul, hΦΨ, hΦΨ, ← hT f] at h
+    exact h
+  have hTf : T f ∈ O := (hO _).2 ⟨Ψ x, d'.val, hr d', hTfy⟩
+  let w := IsLocalization.mk' B x d
+  let w' := IsLocalization.mk' B (Ψ x) d'
+  have hw : toL w = (f : LaurentSeries L) := hLift f x d hfy
+  have hw' : toL w' = (T f : LaurentSeries L) := hLift (T f) (Ψ x) d' hTfy
+  have hred : reduce w' = reduce w :=
+    (IsLocalization.lift_eq_iff (S := B) hrUnit (x := (Ψ x, d')) (y := (x, d))).mpr (by
+      change r (Ψ x * y) = r (x * Ψ y)
+      simp only [r, map_mul, hΨ])
   refine ⟨hTf, ?_⟩
-  have hnum0 : coeffMap (IsLocalRing.residue A) (Ψ x * y - x * Ψ y) = 0 := by
-    rw [map_sub, map_mul, map_mul, hΨ, hΨ, sub_self]
-  have hden0 : coeffMap (IsLocalRing.residue A) (y * Ψ y) ≠ 0 := by
-    rw [map_mul, hΨ]
-    exact mul_ne_zero hy hy
-  have hgp : ((T f - f : F) : LaurentSeries L) * coeffMap A.subtype (y * Ψ y) =
-      coeffMap A.subtype (Ψ x * y - x * Ψ y) := by
-    rw [AddSubgroupClass.coe_sub, map_mul, map_sub, map_mul, map_mul]
-    exact presentation_sub hfy hTfy
-  have hgO : T f - f ∈ O := (hO (T f - f)).mpr ⟨Ψ x * y - x * Ψ y, y * Ψ y, hden0, hgp⟩
-  have hgnu : ¬ IsUnit (⟨T f - f, hgO⟩ : O) := by
-    intro hunit
-    obtain ⟨v, hv⟩ := hunit.exists_right_inv
-    obtain ⟨x', y', hy', hvy⟩ := (hO (v : F)).mp v.2
-    have hvF : (T f - f) * (v : F) = 1 := congrArg Subtype.val hv
-    have hv' : ((T f - f : F) : LaurentSeries L) * ((v : F) : LaurentSeries L) = 1 := by
-      rw [← MulMemClass.coe_mul, hvF, OneMemClass.coe_one]
-    have key := key_identity hgp hvy hv'
-    rw [← map_mul, ← map_mul] at key
-    have key' := coeffMap_injective Subtype.val_injective key
-    have h2 := congrArg (coeffMap (IsLocalRing.residue A)) key'
-    rw [map_mul _ (y * Ψ y) y', map_mul _ (Ψ x * y - x * Ψ y) x', hnum0, zero_mul] at h2
-    exact mul_ne_zero hden0 hy' h2
-  have hsub : (⟨T f, hTf⟩ : O) - ⟨f, hf⟩ = ⟨T f - f, hgO⟩ := Subtype.ext rfl
-  rw [hsub, IsLocalRing.mem_maximalIdeal, _root_.mem_nonunits_iff]
-  exact hgnu
+  rw [IsLocalRing.mem_maximalIdeal, _root_.mem_nonunits_iff]
+  intro hunit
+  obtain ⟨v, hv⟩ := hunit.exists_right_inv
+  obtain ⟨a, b, hb, hvb⟩ := (hO (v : F)).mp v.property
+  let e : M := ⟨b, mem_nonZeroDivisors_iff_ne_zero.mpr hb⟩
+  have he : toL (IsLocalization.mk' B a e) = ((v : F) : LaurentSeries L) := hLift (v : F) a e hvb
+  have hv' : (w' - w) * IsLocalization.mk' B a e = 1 := by
+    apply htoL
+    rw [map_mul, map_sub, map_one, hw', hw, he]
+    exact congrArg (fun z : O => ((z : F) : LaurentSeries L)) hv
+  have h := congrArg reduce hv'
+  rw [map_mul, map_sub, hred, sub_self, zero_mul, map_one] at h
+  exact zero_ne_one h
+
 end ValuationSubring
-end ProofImplementation

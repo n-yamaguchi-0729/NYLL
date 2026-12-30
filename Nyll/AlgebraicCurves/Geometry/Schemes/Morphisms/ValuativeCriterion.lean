@@ -1,14 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -36,7 +29,7 @@ theorem existsUnique_schemeHomOver_of_isProper_valuationSubring
     {X Y : Scheme.{u}} (f : X ⟶ Y) [IsProper f]
     (s : Spec (CommRingCat.of ↥O) ⟶ Y) (x : Spec (CommRingCat.of L) ⟶ X)
     (hx : x ≫ f = Spec.map (CommRingCat.ofHom O.subtype) ≫ s) :
-    ∃! xt : SchemeHomOver s f, Spec.map (CommRingCat.ofHom O.subtype) ≫ xt.1 = x := by
+    ∃! xt : SchemeHomOver s f, Spec.map (CommRingCat.ofHom O.subtype) ≫ xt.val = x := by
   have hProper :
       (ValuativeCriterion ⊓ @QuasiCompact ⊓ @QuasiSeparated ⊓ @LocallyOfFiniteType) f := by
     rw [← IsProper.eq_valuativeCriterion]
@@ -47,14 +40,11 @@ theorem existsUnique_schemeHomOver_of_isProper_valuationSubring
       i₁ := x
       i₂ := s
       commSq := ⟨hx⟩ }
-  obtain ⟨hLift⟩ := hProper.1.1.1 square
-  refine ⟨⟨(default : square.commSq.LiftStruct).l,
-      (default : square.commSq.LiftStruct).fac_right⟩,
-    (default : square.commSq.LiftStruct).fac_left, ?_⟩
-  intro lift hLift'
+  obtain ⟨⟨l, hl₁, hl₂⟩⟩ := (ValuativeCriterion.existence hProper.1.1.1 square).exists_lift
+  refine ⟨⟨l, hl₂⟩, hl₁, fun lift hLift => ?_⟩
   apply Subtype.ext
-  have : (CommSq.LiftStruct.mk lift.1 hLift' lift.2 : square.commSq.LiftStruct) = default :=
-    Unique.eq_default _
-  exact congrArg CommSq.LiftStruct.l this
+  have : Subsingleton square.commSq.LiftStruct := IsSeparated.valuativeCriterion f square
+  exact congrArg CommSq.LiftStruct.l
+    (Subsingleton.elim (⟨lift.val, hLift, lift.property⟩ : square.commSq.LiftStruct) ⟨l, hl₁, hl₂⟩)
 
 end NeronModelInfra

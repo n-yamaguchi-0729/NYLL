@@ -2,15 +2,17 @@
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-
-The affine comparison for formal unramifiedness adapts the argument of
-`formallySmooth_stalkMap_iff` in Mathlib/AlgebraicGeometry/Morphisms/Smooth.lean:
-Copyright (c) 2024 Christian Merten; Authors: Christian Merten; Apache 2.0.
 -/
 
 module
 
-public import Nyll.SchemeTheory.RingTheory.Ramification.Trace.PointwiseFlatPurity
+public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
+public import Mathlib.RingTheory.RegularLocalRing.Defs
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.PurityBranchLocus.AnyDimension
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.PurityBranchLocus.UnramifiedCodimensionOne
+import StacksFrontier.AlgebraicGeometry.Spaces.Morphisms.UnramifiedLocusBaseChange
+import StacksFrontier.AlgebraicGeometry.Properties.Dimension
+import StacksFrontier.AlgebraicGeometry.Morphisms.Etale.Basic
 public import Nyll.SchemeTheory.Affine.StalkLocalization
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
@@ -26,14 +28,11 @@ public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import Mathlib.Topology.Sober
 
 /-!
-# Pointwise purity for flat quasi-finite morphisms
+# Pointwise purity for quasi-finite morphisms
 
-The original height-one unramified stalk maps are compared with those of an
-affine chart. The affine purity criterion supplies an etale principal open,
-which is mapped back to an actual open neighborhood in the original scheme.
-Only finite type on a neighborhood of the chosen point is required.
-
-Stacks Project, Tag 0BJH: https://stacks.math.columbia.edu/tag/0BJH.
+The flat criterion (0BJH) and normal-source criterion (0BMB) use the
+same reduction to a finite-type neighborhood. The affine comparisons
+below also apply to individual charts without global purity hypotheses.
 -/
 
 @[expose] public section
@@ -45,37 +44,6 @@ open CategoryTheory TopologicalSpace
 namespace AlgebraicGeometry
 
 universe u
-
-/-- The original stalk map is unramified exactly when its affine prime is unramified. -/
-theorem formallyUnramified_stalkMap_iff_isUnramifiedAt
-    {X Y : Scheme.{u}} {f : X ⟶ Y} {x : X}
-    (U : Y.Opens) (hU : IsAffineOpen U) (V : X.Opens) (hV : IsAffineOpen V)
-    (hVU : V ≤ f ⁻¹ᵁ U) (hx : x ∈ V) :
-    let : Algebra Γ(Y, U) Γ(X, V) := (f.appLE U V hVU).hom.toAlgebra
-    (f.stalkMap x).hom.FormallyUnramified ↔
-      Algebra.IsUnramifiedAt Γ(Y, U) (hV.primeIdealOf ⟨x, hx⟩).asIdeal := by
-  intro sharedOwner1
-  let p := (hU.primeIdealOf ⟨f x, hVU hx⟩).asIdeal
-  let q := (hV.primeIdealOf ⟨x, hx⟩).asIdeal
-  let : q.LiesOver p :=
-    ⟨congrArg PrimeSpectrum.asIdeal
-      (IsAffineOpen.comap_primeIdealOf_appLE U hU V hV hVU hx) |>.symm⟩
-  let : Algebra (Localization.AtPrime p) (Localization.AtPrime q) :=
-    Localization.AtPrime.algebraOfLiesOver p q
-  change (f.stalkMap x).hom.FormallyUnramified ↔ Algebra.IsUnramifiedAt Γ(Y, U) q
-  trans Algebra.FormallyUnramified (Localization.AtPrime p) (Localization.AtPrime q)
-  · rw [← RingHom.formallyUnramified_algebraMap]
-    exact RingHom.FormallyUnramified.respectsIso.arrow_mk_iso_iff
-      (IsAffineOpen.arrowStalkMapIso f U hU V hV hVU hx)
-  · constructor
-    · intro h
-      let : Algebra.FormallyUnramified (Localization.AtPrime p) (Localization.AtPrime q) := h
-      exact Algebra.FormallyUnramified.comp Γ(Y, U) (Localization.AtPrime p)
-        (Localization.AtPrime q)
-    · intro h
-      let : Algebra.IsUnramifiedAt Γ(Y, U) q := h
-      exact Algebra.FormallyUnramified.of_restrictScalars Γ(Y, U)
-        (Localization.AtPrime p) (Localization.AtPrime q)
 
 /-- Etaleness at an affine prime gives an actual etale open in the original scheme. -/
 theorem exists_etale_open_of_isEtaleAt_appLE
@@ -160,49 +128,31 @@ theorem isUnramifiedAt_height_one_appLE_of_specializations
     rw [IsLocalization.AtPrime.ringKrullDim_eq_height (hV.primeIdealOf y).asIdeal
       (X.presheaf.stalk (y : X)), hy, hq'height]
     rfl
-  have hlocal := (formallyUnramified_stalkMap_iff_isUnramifiedAt U hU V hV hVU y.2).mp
+  have hlocal := (formallyUnramified_stalkMap_iff U hU V hV hVU y.property).mp
     (hunramified y hyx hydim)
   change Algebra.IsUnramifiedAt R (hV.primeIdealOf y).asIdeal at hlocal
   rw [hy] at hlocal
   exact hlocal
 
-/-- Positive local dimension suffices for the pointwise flat purity criterion. -/
-theorem exists_etale_open_of_flat_of_quasiFiniteAt_of_positive_dimension
-    {X Y : Scheme.{u}} [IsLocallyNoetherian X] [IsLocallyNoetherian Y]
-    (f : X ⟶ Y) [Flat f] [LocallyOfFiniteType f] (x : X)
-    (hquasi : f.QuasiFiniteAt x)
-    (hdim : (1 : WithBot ℕ∞) ≤ ringKrullDim (X.presheaf.stalk x))
-    (hunramified : ∀ x' : X, x' ⤳ x → ringKrullDim (X.presheaf.stalk x') = 1 →
-      (f.stalkMap x').hom.FormallyUnramified) :
-    ∃ W : X.Opens, x ∈ W ∧ Etale (W.ι ≫ f) := by
-  obtain ⟨_, ⟨U, hU, rfl⟩, hxU, _⟩ :=
-    Y.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (f x)) isOpen_univ
-  obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hVU⟩ :=
-    X.isBasis_affineOpens.exists_subset_of_mem_open hxU (U.2.preimage f.continuous)
-  change IsAffineOpen U at hU
-  change IsAffineOpen V at hV
-  change V ≤ f ⁻¹ᵁ U at hVU
-  let R := Γ(Y, U)
-  let S := Γ(X, V)
-  let : Algebra R S := (f.appLE U V hVU).hom.toAlgebra
-  let : IsNoetherianRing R := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
-  let : Algebra.FiniteType R S := f.finiteType_appLE hU hV hVU
-  let : Module.Flat R S := f.flat_appLE hU hV hVU
-  let q := hV.primeIdealOf ⟨x, hxV⟩
-  let : Algebra.QuasiFiniteAt R q.asIdeal := hquasi.quasiFiniteAt hV hU hVU hxV
-  have hqheight : 1 ≤ q.asIdeal.height := by
-    let : Algebra S (X.presheaf.stalk x) := X.presheaf.algebra_section_stalk ⟨x, hxV⟩
-    let : IsLocalization.AtPrime (X.presheaf.stalk x) q.asIdeal :=
-      hV.isLocalization_stalk ⟨x, hxV⟩
-    rw [IsLocalization.AtPrime.ringKrullDim_eq_height q.asIdeal
-      (X.presheaf.stalk x)] at hdim
-    exact_mod_cast hdim
-  apply exists_etale_open_of_isEtaleAt_appLE f U hU V hV hVU hxV
-    (f.finitePresentation_appLE hU hV hVU)
-  apply SchemeTheory.isEtaleAt_of_flat_of_quasiFiniteAt_of_isUnramifiedAt_height_one
-    q.asIdeal hqheight
-  exact isUnramifiedAt_height_one_appLE_of_specializations f x U hU V hV hVU hxV
-    hunramified
+/-- Restrict the codimension-one hypothesis to the finite-type neighborhood. -/
+private theorem unramifiedAt_in_open
+    {X Y : Scheme.{u}} (f : X ⟶ Y) (T : X.Opens) [LocallyOfFiniteType (T.ι ≫ f)]
+    (t : T.toScheme)
+    (h : ∀ y : X, y ⤳ T.ι t → ringKrullDim (X.presheaf.stalk y) = 1 →
+      (f.stalkMap y).hom.FormallyUnramified)
+    (z : T.toScheme) (hz : z ⤳ t) (hd : ringKrullDim (T.toScheme.presheaf.stalk z) = 1) :
+    UnramifiedAt (T.ι ≫ f) z := by
+  rw [IsOpenImmersion.ringKrullDim_stalk_eq T.ι z] at hd
+  rw [unramifiedAt_iff_formallyUnramified_stalkMap, Scheme.Hom.stalkMap_comp T.ι f z]
+  exact (h (T.ι z) (hz.map T.ι.continuous) hd).comp (FormallyUnramified.stalkMap T.ι z)
+
+private theorem etale_open_of_restriction
+    {X Y : Scheme.{u}} (f : X ⟶ Y) (T : X.Opens) (t : T.toScheme)
+    (h : EtaleAt (T.ι ≫ f) t) :
+    ∃ W : X.Opens, T.ι t ∈ W ∧ Etale (W.ι ≫ f) := by
+  obtain ⟨W, _, mem, et⟩ := exists_isAffineOpen_etale_comp_ι_of_etaleAt f (T.ι t)
+    (etaleAt_of_open_precomp T.ι f t h)
+  exact ⟨W, mem, et⟩
 
 /-- Stacks Project, Tag 0BJH. A flat map between locally Noetherian schemes
 is etale on a neighborhood of a quasi-finite point which is not generic,
@@ -217,53 +167,63 @@ theorem exists_etale_open_of_flat_of_quasiFiniteAt_of_unramified_codimensionOne
     (hunramified : ∀ x' : X, x' ⤳ x → ringKrullDim (X.presheaf.stalk x') = 1 →
       (f.stalkMap x').hom.FormallyUnramified) :
     ∃ W : X.Opens, x ∈ W ∧ Etale (W.ι ≫ f) := by
-  have hdim : (1 : WithBot ℕ∞) ≤ ringKrullDim (X.presheaf.stalk x) := by
-    let C : irreducibleComponents X :=
-      ⟨irreducibleComponent x, irreducibleComponent_mem_irreducibleComponents x⟩
-    let η : genericPoints X := genericPoints.ofComponent C
-    have hηx : η.1 ⤳ x :=
-      (genericPoints.isGenericPoint_ofComponent C).specializes mem_irreducibleComponent
-    have hxη : x < η.1 := by
-      refine ⟨hηx, ?_⟩
-      intro hxη
-      apply hnotgeneric
-      have heq : x = η.1 := (hxη.antisymm hηx).eq
-      rw [heq]
-      exact η.2
-    rw [ringKrullDim_stalk_eq_coheight]
-    apply WithBot.coe_le_coe.mpr
-    exact (show (1 : ℕ∞) ≤ Order.coheight η.1 + 1 from
-      le_add_self).trans (Order.coheight_add_one_le hxη)
-  obtain ⟨T, hxT, hTfinite⟩ := hfiniteType
-  let : LocallyOfFiniteType (T.ι ≫ f) := hTfinite
-  let t : T := ⟨x, hxT⟩
-  have htquasi : (T.ι ≫ f).QuasiFiniteAt t :=
-    Scheme.Hom.quasiFiniteAt_comp_iff_of_isOpenImmersion.mpr hquasi
-  have htdim : (1 : WithBot ℕ∞) ≤ ringKrullDim (T.toScheme.presheaf.stalk t) := by
-    rw [IsOpenImmersion.ringKrullDim_stalk_eq T.ι t]
-    exact hdim
-  obtain ⟨V, htV, hVetale⟩ :=
-    exists_etale_open_of_flat_of_quasiFiniteAt_of_positive_dimension
-      (T.ι ≫ f) t htquasi htdim (by
-        intro t' htt' hdim'
-        have hspecial : T.ι t' ⤳ x := htt'.map T.ι.continuous
-        have hdimX : ringKrullDim (X.presheaf.stalk (T.ι t')) = 1 := by
-          rw [← IsOpenImmersion.ringKrullDim_stalk_eq T.ι t']
-          exact hdim'
-        have heq : ((T.ι ≫ f).stalkMap t').hom =
-            (T.ι.stalkMap t').hom.comp (f.stalkMap (T.ι t')).hom :=
-          congrArg (fun a : Y.presheaf.stalk (f (T.ι t')) ⟶
-            T.toScheme.presheaf.stalk t' => a.hom) (Scheme.Hom.stalkMap_comp T.ι f t')
-        exact heq.symm ▸ (hunramified (T.ι t') hspecial hdimX).comp
-          (FormallyUnramified.stalkMap T.ι t'))
-  let j : V.toScheme ⟶ X := V.ι ≫ T.ι
-  let : Etale (j ≫ f) := by
-    dsimp only [j]
-    rw [Category.assoc]
-    exact hVetale
-  refine ⟨j.opensRange, ⟨⟨t, htV⟩, rfl⟩, ?_⟩
-  have h : Etale (j.isoOpensRange.inv ≫ (j ≫ f)) := inferInstance
-  rw [← Category.assoc, Scheme.Hom.isoOpensRange_inv_comp] at h
-  exact h
+  obtain ⟨T, hx, ht⟩ := hfiniteType
+  let t : T.toScheme := ⟨x, hx⟩
+  apply etale_open_of_restriction f T t
+  apply etaleAt_of_flat_of_unramifiedAt_codimensionOne (T.ι ≫ f) t
+  · exact ⟨finiteTypeAt_of_locallyOfFiniteType _ _,
+      Scheme.Hom.quasiFiniteAt_comp_iff_of_isOpenImmersion.mpr hquasi⟩
+  · intro gen
+    have zero := (ringKrullDim_stalk_eq_zero_iff_mem_genericPoints T.toScheme t).mpr gen
+    rw [IsOpenImmersion.ringKrullDim_stalk_eq T.ι t] at zero
+    exact hnotgeneric ((ringKrullDim_stalk_eq_zero_iff_mem_genericPoints X x).mp zero)
+  · exact unramifiedAt_in_open f T t hunramified
+
+/-- Positive local dimension suffices for the pointwise flat purity criterion. -/
+theorem exists_etale_open_of_flat_of_quasiFiniteAt_of_positive_dimension
+    {X Y : Scheme.{u}} [IsLocallyNoetherian X] [IsLocallyNoetherian Y]
+    (f : X ⟶ Y) [Flat f] [LocallyOfFiniteType f] (x : X)
+    (hquasi : f.QuasiFiniteAt x)
+    (hdim : (1 : WithBot ℕ∞) ≤ ringKrullDim (X.presheaf.stalk x))
+    (hunramified : ∀ x' : X, x' ⤳ x → ringKrullDim (X.presheaf.stalk x') = 1 →
+      (f.stalkMap x').hom.FormallyUnramified) :
+    ∃ W : X.Opens, x ∈ W ∧ Etale (W.ι ≫ f) := by
+  refine exists_etale_open_of_flat_of_quasiFiniteAt_of_unramified_codimensionOne f x
+    ⟨⊤, trivial, inferInstance⟩ hquasi ?_ hunramified
+  intro hx
+  rw [(ringKrullDim_stalk_eq_zero_iff_mem_genericPoints X x).mpr hx] at hdim
+  norm_num at hdim
+
+/-- Stacks Project, Tag 0BMB: purity of the branch locus at the original
+point. Normality and regularity are only required at the two specified
+stalks; their equal positive dimensions and the original codimension-one
+unramifiedness construct an actual etale open neighborhood. -/
+theorem exists_etale_open_of_normal_of_regular_of_quasiFiniteAt_of_unramified_codimensionOne
+    {X Y : Scheme.{u}} [IsLocallyNoetherian X] [IsLocallyNoetherian Y]
+    (f : X ⟶ Y) (x : X)
+    [IsDomain (X.presheaf.stalk x)] [IsIntegrallyClosed (X.presheaf.stalk x)]
+    [IsRegularLocalRing (Y.presheaf.stalk (f x))]
+    (hfiniteType : ∃ T : X.Opens, x ∈ T ∧ LocallyOfFiniteType (T.ι ≫ f))
+    (hquasi : f.QuasiFiniteAt x)
+    (hdim : ringKrullDim (X.presheaf.stalk x) = ringKrullDim (Y.presheaf.stalk (f x)))
+    (hpositive : (1 : WithBot ℕ∞) ≤ ringKrullDim (X.presheaf.stalk x))
+    (hunramified : ∀ x' : X, x' ⤳ x → ringKrullDim (X.presheaf.stalk x') = 1 →
+      (f.stalkMap x').hom.FormallyUnramified) :
+    ∃ W : X.Opens, x ∈ W ∧ Etale (W.ι ≫ f) := by
+  obtain ⟨T, hx, ht⟩ := hfiniteType
+  let t : T.toScheme := ⟨x, hx⟩
+  let e : X.presheaf.stalk x ≃+* T.toScheme.presheaf.stalk t :=
+    (asIso (T.ι.stalkMap t)).commRingCatIsoToRingEquiv
+  have : IsDomain (T.toScheme.presheaf.stalk t) :=
+    MulEquiv.isDomain (X.presheaf.stalk x) e.symm.toMulEquiv
+  have : IsIntegrallyClosed (T.toScheme.presheaf.stalk t) := IsIntegrallyClosed.of_equiv e
+  apply etale_open_of_restriction f T t
+  refine etaleAt_of_quasiFiniteAt_of_unramifiedAt_codimensionOne (T.ι ≫ f) t
+    (IsNormalRing.of_isIntegrallyClosed _) (inferInstance : IsRegularLocalRing
+      (Y.presheaf.stalk (f x))) ⟨finiteTypeAt_of_locallyOfFiniteType _ _,
+        Scheme.Hom.quasiFiniteAt_comp_iff_of_isOpenImmersion.mpr hquasi⟩ ?_ ?_
+    (unramifiedAt_in_open f T t hunramified)
+  · exact (IsOpenImmersion.ringKrullDim_stalk_eq T.ι t).trans hdim
+  · exact hpositive.trans (IsOpenImmersion.ringKrullDim_stalk_eq T.ι t).symm.le
 
 end AlgebraicGeometry

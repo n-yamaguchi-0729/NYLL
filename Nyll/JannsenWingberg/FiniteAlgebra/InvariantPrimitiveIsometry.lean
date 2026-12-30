@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -62,8 +62,8 @@ theorem regularFunctionCoordinates
   have ha (x : ι →₀ R[G]) (t : G) (i : ι) : a x t i = (x i).coeff t := rfl
   have hPoint (g : G) (x : ι →₀ R[G]) (i : ι) :
       (Representation.free R G ι g x) i = Representation.leftRegular R G g (x i) := by
-    have h : (Finsupp.lapply i).comp (Representation.free R G ι g) =
-        (Representation.leftRegular R G g).comp (Finsupp.lapply i) := by
+    have h : (FunLike.evalLinearMap R (ι →₀ R[G]) i).comp (Representation.free R G ι g) =
+        (Representation.leftRegular R G g).comp (FunLike.evalLinearMap R (ι →₀ R[G]) i) := by
       apply Finsupp.lhom_ext
       intro j y
       change (Representation.free R G ι g (Finsupp.single j y)) i =
@@ -289,14 +289,14 @@ private theorem exists_normal_inertia_projection {R₀ : Type*} [CommRing R₀]
     {M₀ : Type*} [AddCommGroup M₀] [Module R₀ M₀] (ρ : G →* M₀ ≃ₗ[R₀] M₀) (N : Subgroup G)
     [N.Normal] [Fintype N] (hN : IsUnit (Fintype.card N : R₀)) :
     ∃ P : M₀ →ₗ[R₀] M₀,
-      (∀ n : N, ∀ x, ρ n.1 (P x) = P x) ∧
+      (∀ n : N, ∀ x, ρ n.val (P x) = P x) ∧
       (∀ g x, P (ρ g x) = ρ g (P x)) ∧
-      (∀ x, (∀ n : N, ρ n.1 x = x) → P x = x) ∧
-      ∀ x, P x = (↑hN.unit⁻¹ : R₀) • ∑ n : N, ρ n.1 x := by
+      (∀ x, (∀ n : N, ρ n.val x = x) → P x = x) ∧
+      ∀ x, P x = (↑hN.unit⁻¹ : R₀) • ∑ n : N, ρ n.val x := by
   let c := (↑hN.unit⁻¹ : R₀)
-  let P : M₀ →ₗ[R₀] M₀ := c • ∑ n : N, (ρ n.1).toLinearMap
-  have hP (x : M₀) : P x = c • ∑ n : N, ρ n.1 x := by
-    simp only [P, LinearMap.smul_apply, LinearMap.sum_apply, LinearEquiv.coe_coe]
+  let P : M₀ →ₗ[R₀] M₀ := c • ∑ n : N, (ρ n.val).toLinearMap
+  have hP (x : M₀) : P x = c • ∑ n : N, ρ n.val x := by
+    simp only [P, LinearMap.smul_apply, LinearMap.sum_apply, LinearEquiv.coe_toLinearMap]
   have hρ (g h : G) (x : M₀) : ρ (g * h) x = ρ g (ρ h x) := by
     rw [map_mul]
     rfl
@@ -306,7 +306,7 @@ private theorem exists_normal_inertia_projection {R₀ : Type*} [CommRing R₀]
     apply congrArg (c • ·)
     apply Fintype.sum_equiv (Equiv.mulLeft n)
     intro k
-    exact (hρ n.1 k.1 x).symm
+    exact (hρ n.val k.val x).symm
   · intro g x
     rw [hP, hP, map_smul, map_sum]
     apply congrArg (c • ·)
@@ -314,7 +314,7 @@ private theorem exists_normal_inertia_projection {R₀ : Type*} [CommRing R₀]
     intro n
     rw [← hρ, ← hρ]
     apply congrArg (fun t : G => ρ t x)
-    change n.1 * g = g * ↑((MulAut.conjNormal g : MulAut N).symm n)
+    change n.val * g = g * ↑((MulAut.conjNormal g : MulAut N).symm n)
     rw [MulAut.conjNormal_symm_apply]
     rw [← mul_assoc, mul_inv_cancel_left]
   · intro x hx
@@ -373,7 +373,7 @@ theorem exists_equivariant_isometry_joining_primitive_of_nontrivial_inertia
     {V₀ : Type z} [AddCommGroup V₀] [Module R₀ V₀] (ρ : G →* M₀ ≃ₗ[R₀] M₀)
     (e : (G → V₀) ≃ₗ[R₀] M₀) (he : ∀ g (f : G → V₀), e (fun t => f (g⁻¹ * t)) = ρ g (e f))
     (N : Subgroup G) [N.Normal] [Fintype N] (hN : IsUnit (Fintype.card N : R₀))
-    (η : G →* R₀ˣ) (hn : ∃ n : N, IsUnit ((η n.1 : R₀) - 1))
+    (η : G →* R₀ˣ) (hn : ∃ n : N, IsUnit ((η n.val : R₀) - 1))
     (B : M₀ ≃ₗ[R₀] Module.Dual R₀ M₀) (hAlt : B.toLinearMap.IsAlt)
     (hB : ∀ g x y, B (ρ g x) (ρ g y) = (η g : R₀) * B x y)
     (x y : M₀) (hx : ∃ f : Module.Dual R₀ M₀, f x = 1)
@@ -388,8 +388,8 @@ theorem exists_equivariant_isometry_joining_primitive_of_nontrivial_inertia
     rw [hFormula v, hFormula (T v), map_smul, map_sum]
     simp only [hT]
   exact exists_isometry_modifying_projection ρ η B hAlt hB P
-    (fun v => hPOn _ (fun k => hPFix k v)) hPρ n.1 hη (hPFix n) T hT hTP x y
-    (hPOn x fun k => hX k.1) hxy
+    (fun v => hPOn _ (fun k => hPFix k v)) hPρ n.val hη (hPFix n) T hT hTP x y
+    (hPOn x fun k => hX k.val) hxy
 
 /-- In a regular module over a field, any two nonzero invariant vectors are related by
 an equivariant isometry when the pairing twist is nontrivial on finite normal inertia.
@@ -398,7 +398,7 @@ theorem exists_equivariant_isometry_joining_invariant_of_nontrivial_inertia
     {V : Type z} [AddCommGroup V] [Module R V] (ρ : G →* M ≃ₗ[R] M)
     (e : (G → V) ≃ₗ[R] M) (he : ∀ g (f : G → V), e (fun t => f (g⁻¹ * t)) = ρ g (e f))
     (N : Subgroup G) [N.Normal] [Fintype N] (hN : (Fintype.card N : R) ≠ 0)
-    (η : G →* Rˣ) (hn : ∃ n : N, (η n.1 : R) ≠ 1)
+    (η : G →* Rˣ) (hn : ∃ n : N, (η n.val : R) ≠ 1)
     (B : M ≃ₗ[R] Module.Dual R M) (hAlt : B.toLinearMap.IsAlt)
     (hB : ∀ g x y, B (ρ g x) (ρ g y) = (η g : R) * B x y)
     (x y : M) (hx : x ≠ 0) (hy : y ≠ 0) (hX : ∀ g, ρ g x = x) (hY : ∀ g, ρ g y = y) :
@@ -683,7 +683,7 @@ theorem exists_equivariant_skewEndomorphism_joining_invariant_of_trivial_twist
     exact h
   have hCoordinates (z : M) (hz : ∀ g, ρ g z = z) :
       e (fun _ => e.symm z 1) = z :=
-    (congrArg e (funext fun t => (hConst z hz t).symm)).trans (e.apply_symm_apply z)
+    e.toEquiv.eq_symm_apply.mp (funext fun t => (hConst z hz t).symm)
   let v : ι → R := e.symm x 1
   let w : ι → R := e.symm y 1
   have hv : v ≠ 0 := by
@@ -698,7 +698,7 @@ theorem exists_equivariant_skewEndomorphism_joining_invariant_of_trivial_twist
     apply hv
     apply b.injective
     rw [h, map_zero]
-  obtain ⟨a, ha⟩ := LinearMap.surjective hbv 1
+  obtain ⟨a, ha⟩ := surjective_of_ne_zero_of_finrank_eq_one (Module.finrank_self R) hbv 1
   let T : Module.End R (ι → R) :=
     (b.toLinearMap.flip a).smulRight w + (b.toLinearMap.flip w).smulRight a -
       b v w • (b.toLinearMap.flip a).smulRight a
@@ -883,7 +883,7 @@ private theorem exists_equivariant_isometry_of_cyclic_regular_agreement
       (dA.map_smul normElement x).symm.trans (hKillsNorm x)
     have hCoeff : normElement * basis.repr (dA x) i = 0 := by
       have h := congrArg (fun z => basis.repr z i) hKill
-      simpa only [map_smul, map_zero, Finsupp.smul_apply, Finsupp.zero_apply, smul_eq_mul] using h
+      simpa only [map_smul, map_zero, smul_apply, zero_apply, smul_eq_mul] using h
     have hZero := (Representation.leftRegular_norm_eq_zero_iff
       (basis.repr (dA x) i)).mp ((hLeftNorm _).trans hCoeff)
     apply CompletedGroupAlgebra.mem_groupAlgebraAugmentationIdeal_iff.mpr
@@ -1030,7 +1030,7 @@ private theorem exists_equivariant_isometry_joining_invariant_of_cyclic_primePow
     exact h
   have hCoordinates (z : M₀) (hz : ∀ g, ρ g z = z) :
       e (fun _ => e.symm z 1) = z :=
-    (congrArg e (funext fun t => (hConst z hz t).symm)).trans (e.apply_symm_apply z)
+    e.toEquiv.eq_symm_apply.mp (funext fun t => (hConst z hz t).symm)
   have hNonzero (z : M₀) (hz : ∀ g, ρ g z = z) (hz0 : z ≠ 0) :
       e.symm z 1 ≠ 0 := by
     intro h

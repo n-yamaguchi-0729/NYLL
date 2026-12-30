@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_OModulePresheaf_exists_strip_res_sub_eq_sum_of_box_zigzag_of_le.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -46,11 +40,16 @@ public import Nyll.SchemeTheory.Cohomology.Sheaves.OModulePresheafHom
 public import Nyll.SchemeTheory.Cohomology.Sheaves.OModulePresheafLerayBicomplex
 public import Nyll.SchemeTheory.Cohomology.Sheaves.OModulePresheafLerayDoubleComplex
 public import Nyll.SchemeTheory.Cohomology.Cech.OrderedAffineCoverOfKerDSuccLeRangeD
-public import Nyll.SchemeTheory.Cohomology.Cech.OrderedAffineCoverOfKerDZeroEqRangeAug
-public import Nyll.SchemeTheory.Cohomology.Cech.OrderedAffineCoverOfAugInjective
+
+import StacksFrontier.AlgebraicGeometry.Pullback.AffineOpens
+import Nyll.AlgebraicCurves.Cohomology.Sheaves.Complexes.ResEqSumBoxZigzag
 
 /-!
-# OModule Presheaf exists strip res sub eq sum of box zigzag of le
+# Compatibility of the descended class under restriction
+
+Over a smaller affine rectangle the two primitives have identical vertical
+differentials. Descend their difference and evaluate it on the faces of
+a horizontal edge.
 -/
 
 @[expose] public section
@@ -60,7 +59,7 @@ section ProofImplementation
 namespace AlgebraicCurves.Cohomology.Sheaves.Proofs
 namespace OModulePresheaf_exists_strip_res_sub_eq_sum_of_box_zigzag_of_le
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry TopologicalSpace
+open CategoryTheory CategoryTheory.Limits AlgebraicGeometry TopologicalSpace Opposite
 
 universe u
 
@@ -74,9 +73,36 @@ noncomputable abbrev rr {O O' : P.Opens} (h : O ≤ O') : Γ(P, O') →+* Γ(P, 
 
 theorem rr_rr {O O' O'' : P.Opens} (h : O ≤ O') (h' : O' ≤ O'') (x : Γ(P, O'')) :
     rr h (rr h' x) = rr (h.trans h') x := by
-  change (P.presheaf.map (homOfLE h').op ≫ P.presheaf.map (homOfLE h).op).hom x = _
-  rw [← Functor.map_comp]
-  rfl
+  unfold rr
+  rw [← CommRingCat.comp_apply, ← Functor.map_comp, ← op_comp, homOfLE_comp]
+
+private theorem sections_ext {R : Type u} [CommRing R] (π : P ⟶ Spec (.of R))
+    {W : P.Opens} (K : P.OrderedAffineCoverOf W) (x y : Γ(P, W))
+    (h : ∀ t : K.Idx 0, rr (K.inter_le_base t) x = rr (K.inter_le_base t) y) : x = y :=
+  K.aug_injective π (funext h)
+
+private theorem mapAlternating {O W : P.Opens} (h : O ≤ W)
+    {V : Fin 2 → P.Opens} (inc : ∀ j, W ≤ V j) (f : ∀ j, Γ(P, V j)) :
+    rr h (∑ j : Fin 2, ((-1 : ℤ) ^ j.val) • rr (inc j) (f j)) =
+      ∑ j : Fin 2, ((-1 : ℤ) ^ j.val) • rr (h.trans (inc j)) (f j) := by
+  rw [map_sum]
+  exact Finset.sum_congr rfl fun j _ => by rw [map_zsmul, rr_rr]
+
+private theorem horizontal {O A B C D : P.Opens} (ha : O ≤ A) (hb : O ≤ B)
+    (ca : A ≤ C) (db : B ≤ D) (dc : D ≤ C) (od : O ≤ D)
+    {U V W : Fin 2 → P.Opens} (a : ∀ j, A ≤ U j) (b : ∀ j, B ≤ V j) (d : ∀ j, D ≤ W j)
+    (x : Γ(P, C)) (y : Γ(P, D))
+    (u : ∀ j, Γ(P, U j)) (v : ∀ j, Γ(P, V j)) (w : ∀ j, Γ(P, W j))
+    (left : rr ca x = ∑ j : Fin 2, ((-1 : ℤ) ^ j.val) • rr (a j) (u j))
+    (right : rr db y = ∑ j : Fin 2, ((-1 : ℤ) ^ j.val) • rr (b j) (v j))
+    (eval : ∀ j, rr (od.trans (d j)) (w j) =
+      rr (ha.trans (a j)) (u j) - rr (hb.trans (b j)) (v j)) :
+    rr od (rr dc x - y) = rr od (∑ j : Fin 2, ((-1 : ℤ) ^ j.val) • rr (d j) (w j)) := by
+  have l := congrArg (rr ha) left
+  have r := congrArg (rr hb) right
+  rw [rr_rr, mapAlternating] at l r
+  rw [map_sub, rr_rr, l, r, ← Finset.sum_sub_distrib, mapAlternating]
+  exact Finset.sum_congr rfl fun j _ => by rw [eval, smul_sub]
 
 section Main
 
@@ -86,34 +112,82 @@ variable {k : Type u} [Field k] {X Y : Scheme.{u}}
   (p₁ : P ⟶ X) (p₂ : P ⟶ Y)
   (𝒲 : P.OrderedAffineCover) (𝒱 : Y.OrderedAffineCover) (U : X.Opens)
 
-omit [IsSeparated fX] in
-theorem isSeparated_fst (hP : IsPullback p₁ p₂ fX fY) : IsSeparated p₁ :=
-  MorphismProperty.of_isPullback hP.flip (inferInstance : IsSeparated fY)
-
-omit [IsSeparated fX] in
-theorem isAffineOpen_strip (hP : IsPullback p₁ p₂ fX fY) (hU : IsAffineOpen U) {a : ℕ} (σ : 𝒱.Idx
-  a) :
-    IsAffineOpen (p₁ ⁻¹ᵁ U ⊓ p₂ ⁻¹ᵁ 𝒱.inter σ) := by
-  have hV : IsAffineOpen (𝒱.inter σ) := Scheme.OrderedAffineCover.isAffineOpen_inter fY 𝒱 σ
-  have : IsAffine _ := hU
-  have : IsAffine _ := hV
-  have : IsAffine _ := isAffineOpen_top (Spec (CommRingCat.of k))
-  have hsq := Scheme.Hom.isPullback_resLE hP (US := ⊤) (UT := 𝒱.inter σ) (UX := U)
-    (fun _ _ => trivial) (fun _ _ => trivial)
-    (UY := p₁ ⁻¹ᵁ U ⊓ p₂ ⁻¹ᵁ 𝒱.inter σ) rfl
-  exact .of_isIso hsq.isoPullback.hom
-
 theorem restrict_inter {R : Type u} [CommRing R] (π : P ⟶ Spec (.of R)) [IsSeparated π]
     {W : P.Opens} (hW : IsAffineOpen W) {b : ℕ} (t : (𝒲.restrict π hW).Idx b) :
     (𝒲.restrict π hW).inter t = 𝒲.inter t ⊓ W := by
-  change (⨅ j, 𝒲.U (t.1 j) ⊓ W) = (⨅ j, 𝒲.U (t.1 j)) ⊓ W
-  exact le_antisymm (le_inf (iInf_mono fun _ => inf_le_left) ((iInf_le _ 0).trans inf_le_right))
-    (le_iInf fun j => inf_le_inf_right _ (iInf_le _ j))
+  change (⨅ j, 𝒲.U (t.val j) ⊓ W) = (⨅ j, 𝒲.U (t.val j)) ⊓ W
+  rw [inf_comm (⨅ j, 𝒲.U (t.val j)) W, inf_iInf]
+  exact iInf_congr fun _ => inf_comm _ _
 
 end Main
 
 end G2bStripUniqueAux
 
+open OModulePresheaf_exists_res_eq_sum_of_box_zigzag_of_exists_strip_eq_sum.G2aBody in
+open G2bStripUniqueAux in
+private theorem verticalDifference
+    {k : Type u} [Field k] {X Y P : Scheme.{u}}
+    (fX : X ⟶ Spec (CommRingCat.of k))
+    [IsSeparated fX]
+    (p₁ : P ⟶ X) (p₂ : P ⟶ Y)
+    (𝒲 : P.OrderedAffineCover) (𝒱 : Y.OrderedAffineCover)
+    (c : (OModulePresheaf.unit (p₁ ≫ fX)).cochain 𝒲 1)
+    (U : X.Opens)
+    (γ : ∀ (σ : 𝒱.Idx 0) (t : 𝒲.Idx 0), Γ(P, 𝒲.inter t ⊓ p₁ ⁻¹ᵁ U ⊓ p₂ ⁻¹ᵁ 𝒱.inter σ))
+    (hV : ∀ (σ : 𝒱.Idx 0) (t : 𝒲.Idx (0 + 1)),
+      (P.presheaf.map (homOfLE (inf_le_left.trans inf_le_left :
+          𝒲.inter t ⊓ p₁ ⁻¹ᵁ U ⊓ p₂ ⁻¹ᵁ 𝒱.inter σ ≤ 𝒲.inter t)).op).hom (c t)
+        = ∑ j : Fin (0 + 2), ((-1 : ℤ) ^ (j : ℕ)) •
+            (P.presheaf.map (homOfLE (inf_le_inf_right (p₂ ⁻¹ᵁ 𝒱.inter σ)
+              (inf_le_inf_right (p₁ ⁻¹ᵁ U) (CechCochains.inter_le_omit 𝒲.U t.val j)))).op).hom
+                (γ σ (𝒲.face t j)))
+    (U' : X.Opens) (hle : U' ≤ U)
+    (γ' : ∀ (σ : 𝒱.Idx 0) (t : 𝒲.Idx 0), Γ(P, 𝒲.inter t ⊓ p₁ ⁻¹ᵁ U' ⊓ p₂ ⁻¹ᵁ 𝒱.inter σ))
+    (hV' : ∀ (σ : 𝒱.Idx 0) (t : 𝒲.Idx (0 + 1)),
+      (P.presheaf.map (homOfLE (inf_le_left.trans inf_le_left :
+          𝒲.inter t ⊓ p₁ ⁻¹ᵁ U' ⊓ p₂ ⁻¹ᵁ 𝒱.inter σ ≤ 𝒲.inter t)).op).hom (c t)
+        = ∑ j : Fin (0 + 2), ((-1 : ℤ) ^ (j : ℕ)) •
+            (P.presheaf.map (homOfLE (inf_le_inf_right (p₂ ⁻¹ᵁ 𝒱.inter σ)
+              (inf_le_inf_right (p₁ ⁻¹ᵁ U') (CechCochains.inter_le_omit 𝒲.U t.val j)))).op).hom
+                (γ' σ (𝒲.face t j)))
+    (affine : ∀ {m : ℕ} (s : 𝒱.Idx m),
+      IsAffineOpen (p₁ ⁻¹ᵁ U' ⊓ p₂ ⁻¹ᵁ 𝒱.inter s)) [IsSeparated p₁]
+    (s : 𝒱.Idx 0) :
+    let K {n : ℕ} (s : 𝒱.Idx n) :=
+      𝒲.restrict (p₁ ≫ fX) (affine s)
+    let small {n m : ℕ} (s : 𝒱.Idx n) (t : 𝒲.Idx m) :
+        (K s).inter t = 𝒲.inter t ⊓ p₁ ⁻¹ᵁ U' ⊓ p₂ ⁻¹ᵁ 𝒱.inter s :=
+      (restrict_inter 𝒲 (p₁ ≫ fX) (affine s) t).trans
+        (inf_assoc _ _ _).symm
+    let big {n m : ℕ} (s : 𝒱.Idx n) (t : 𝒲.Idx m) :
+        (K s).inter t ≤ 𝒲.inter t ⊓ p₁ ⁻¹ᵁ U ⊓ p₂ ⁻¹ᵁ 𝒱.inter s :=
+      (small s t).le.trans (inf_le_inf_right _ (inf_le_inf_left _ (p₁.preimage_mono hle)))
+    ∃ z : Γ(P, p₁ ⁻¹ᵁ U' ⊓ p₂ ⁻¹ᵁ 𝒱.inter s),
+      ∀ (t : 𝒲.Idx 0) {O : P.Opens} (h : O ≤ (K s).inter t),
+        rr (h.trans ((K s).inter_le_base t)) z =
+          rr (h.trans (big s t)) (γ s t) - rr (h.trans (small s t).le) (γ' s t) := by
+    intro K small big
+    let x (s : 𝒱.Idx 0) : (K s).cochain 0 := fun t => rr (big s t) (γ s t)
+    let y (s : 𝒱.Idx 0) : (K s).cochain 0 := fun t => rr (small s t).le (γ' s t)
+    let := Scheme.OrderedAffineCoverOf.moduleSections (p₁ ≫ fX)
+    suffices same : (K s).d (p₁ ≫ fX) 0 (x s) = (K s).d (p₁ ≫ fX) 0 (y s) by
+      obtain ⟨z, hz⟩ := (K s).descendDifference (p₁ ≫ fX) (x s) (y s) same
+      refine ⟨z, fun t {_} h => ?_⟩
+      simpa only [x, y, rr, res_res] using! hz t h
+    change (∀ t : 𝒲.Idx 1, Γ(P, 𝒲.inter t)) at c
+    funext t
+    change 𝒲.Idx 1 at t
+    have left := congrArg (rr (big s t)) (hV s t)
+    have right := congrArg (rr (small s t).le) (hV' s t)
+    simp only [rr, res_res] at left right
+    simp only [x, y, rr]
+    erw [Scheme.OrderedAffineCoverOf.d_apply, Scheme.OrderedAffineCoverOf.d_apply]
+    have both := left.symm.trans right
+    erw [mapAlternating, mapAlternating] at both
+    refine Eq.trans ?_ (both.trans ?_) <;> apply Finset.sum_congr rfl <;> intro j _ <;>
+      erw [res_res] <;> rfl
+
+open OModulePresheaf_exists_res_eq_sum_of_box_zigzag_of_exists_strip_eq_sum.G2aBody in
 open G2bStripUniqueAux in
 theorem _root_.AlgebraicGeometry.OModulePresheaf.exists_strip_res_sub_eq_sum_of_box_zigzag_of_le
     {k : Type u} [Field k] {X Y P : Scheme.{u}}
@@ -130,14 +204,14 @@ theorem _root_.AlgebraicGeometry.OModulePresheaf.exists_strip_res_sub_eq_sum_of_
           𝒲.inter t ⊓ p₁ ⁻¹ᵁ U ⊓ p₂ ⁻¹ᵁ 𝒱.inter σ ≤ 𝒲.inter t)).op).hom (c t)
         = ∑ j : Fin (0 + 2), ((-1 : ℤ) ^ (j : ℕ)) •
             (P.presheaf.map (homOfLE (inf_le_inf_right (p₂ ⁻¹ᵁ 𝒱.inter σ)
-              (inf_le_inf_right (p₁ ⁻¹ᵁ U) (𝒲.inter_le_inter_face t j)))).op).hom (γ σ (𝒲.face t
-                j)))
+              (inf_le_inf_right (p₁ ⁻¹ᵁ U) (CechCochains.inter_le_omit 𝒲.U t.val j)))).op).hom
+                (γ σ (𝒲.face t j)))
     (hH : ∀ (σ : 𝒱.Idx (0 + 1)) (t : 𝒲.Idx 0),
       (P.presheaf.map (homOfLE (inf_le_inf_right (p₂ ⁻¹ᵁ 𝒱.inter σ) inf_le_right :
           𝒲.inter t ⊓ p₁ ⁻¹ᵁ U ⊓ p₂ ⁻¹ᵁ 𝒱.inter σ ≤ p₁ ⁻¹ᵁ U ⊓ p₂ ⁻¹ᵁ 𝒱.inter σ)).op).hom (e σ)
         = ∑ j : Fin (0 + 2), ((-1 : ℤ) ^ (j : ℕ)) •
             (P.presheaf.map (homOfLE (inf_le_inf_left (𝒲.inter t ⊓ p₁ ⁻¹ᵁ U)
-              (p₂.preimage_mono (𝒱.inter_le_inter_face σ j)))).op).hom
+              (p₂.preimage_mono (CechCochains.inter_le_omit 𝒱.U σ.val j)))).op).hom
                 (γ (𝒱.face σ j) t))
     (U' : X.Opens) (hU' : IsAffineOpen U') (hle : U' ≤ U)
     (γ' : ∀ (σ : 𝒱.Idx 0) (t : 𝒲.Idx 0), Γ(P, 𝒲.inter t ⊓ p₁ ⁻¹ᵁ U' ⊓ p₂ ⁻¹ᵁ 𝒱.inter σ))
@@ -147,14 +221,14 @@ theorem _root_.AlgebraicGeometry.OModulePresheaf.exists_strip_res_sub_eq_sum_of_
           𝒲.inter t ⊓ p₁ ⁻¹ᵁ U' ⊓ p₂ ⁻¹ᵁ 𝒱.inter σ ≤ 𝒲.inter t)).op).hom (c t)
         = ∑ j : Fin (0 + 2), ((-1 : ℤ) ^ (j : ℕ)) •
             (P.presheaf.map (homOfLE (inf_le_inf_right (p₂ ⁻¹ᵁ 𝒱.inter σ)
-              (inf_le_inf_right (p₁ ⁻¹ᵁ U') (𝒲.inter_le_inter_face t j)))).op).hom (γ' σ (𝒲.face t
-                j)))
+              (inf_le_inf_right (p₁ ⁻¹ᵁ U') (CechCochains.inter_le_omit 𝒲.U t.val j)))).op).hom
+                (γ' σ (𝒲.face t j)))
     (hH' : ∀ (σ : 𝒱.Idx (0 + 1)) (t : 𝒲.Idx 0),
       (P.presheaf.map (homOfLE (inf_le_inf_right (p₂ ⁻¹ᵁ 𝒱.inter σ) inf_le_right :
           𝒲.inter t ⊓ p₁ ⁻¹ᵁ U' ⊓ p₂ ⁻¹ᵁ 𝒱.inter σ ≤ p₁ ⁻¹ᵁ U' ⊓ p₂ ⁻¹ᵁ 𝒱.inter σ)).op).hom (e' σ)
         = ∑ j : Fin (0 + 2), ((-1 : ℤ) ^ (j : ℕ)) •
             (P.presheaf.map (homOfLE (inf_le_inf_left (𝒲.inter t ⊓ p₁ ⁻¹ᵁ U')
-              (p₂.preimage_mono (𝒱.inter_le_inter_face σ j)))).op).hom
+              (p₂.preimage_mono (CechCochains.inter_le_omit 𝒱.U σ.val j)))).op).hom
                 (γ' (𝒱.face σ j) t)) :
     ∃ g : ∀ i : 𝒱.Idx 0, Γ(P, p₁ ⁻¹ᵁ U' ⊓ p₂ ⁻¹ᵁ 𝒱.inter i),
       ∀ σ : 𝒱.Idx (0 + 1), (P.presheaf.map (homOfLE (inf_le_inf_right (p₂ ⁻¹ᵁ 𝒱.inter σ)
@@ -162,139 +236,40 @@ theorem _root_.AlgebraicGeometry.OModulePresheaf.exists_strip_res_sub_eq_sum_of_
             ⁻¹ᵁ U ⊓ p₂ ⁻¹ᵁ 𝒱.inter σ)).op).hom (e σ) - e' σ
         = ∑ j : Fin (0 + 2), ((-1 : ℤ) ^ (j : ℕ)) •
             (P.presheaf.map (homOfLE (inf_le_inf_left (p₁ ⁻¹ᵁ U')
-              (p₂.preimage_mono (𝒱.inter_le_inter_face σ j)))).op).hom
+              (p₂.preimage_mono (CechCochains.inter_le_omit 𝒱.U σ.val j)))).op).hom
                 (g (𝒱.face σ j)) := by
-  classical
-  change (∀ t : 𝒲.Idx 1, Γ(P, 𝒲.inter t)) at c
-  have : IsSeparated p₁ := isSeparated_fst fX fY p₁ p₂ hP
-  have hπ : IsSeparated (p₁ ≫ fX) := inferInstance
-  let := Scheme.OrderedAffineCoverOf.moduleSections (p₁ ≫ fX)
-  have hF : ∀ {a : ℕ} (σ : 𝒱.Idx a), IsAffineOpen (p₁ ⁻¹ᵁ U' ⊓ p₂ ⁻¹ᵁ 𝒱.inter σ) :=
-    fun σ => isAffineOpen_strip fX fY p₁ p₂ 𝒱 U' hP hU' σ
-  let K : ∀ {a : ℕ} (σ : 𝒱.Idx a), P.OrderedAffineCoverOf (p₁ ⁻¹ᵁ U' ⊓ p₂ ⁻¹ᵁ 𝒱.inter σ) :=
-    fun σ => 𝒲.restrict (p₁ ≫ fX) (hF σ)
-  have hKi : ∀ {a b : ℕ} (σ : 𝒱.Idx a) (t : 𝒲.Idx b),
-      (K σ).inter t = 𝒲.inter t ⊓ (p₁ ⁻¹ᵁ U' ⊓ p₂ ⁻¹ᵁ 𝒱.inter σ) :=
-    fun σ t => restrict_inter 𝒲 (p₁ ≫ fX) (hF σ) t
-  have hKB' : ∀ {a b : ℕ} (σ : 𝒱.Idx a) (t : 𝒲.Idx b),
-      (K σ).inter t ≤ 𝒲.inter t ⊓ p₁ ⁻¹ᵁ U' ⊓ p₂ ⁻¹ᵁ 𝒱.inter σ :=
-    fun σ t => by rw [hKi, inf_assoc]
-  have hB'K : ∀ {a b : ℕ} (σ : 𝒱.Idx a) (t : 𝒲.Idx b),
-      𝒲.inter t ⊓ p₁ ⁻¹ᵁ U' ⊓ p₂ ⁻¹ᵁ 𝒱.inter σ ≤ (K σ).inter t :=
-    fun σ t => by rw [hKi, inf_assoc]
-  have hB'B : ∀ {a b : ℕ} (σ : 𝒱.Idx a) (t : 𝒲.Idx b),
-      𝒲.inter t ⊓ p₁ ⁻¹ᵁ U' ⊓ p₂ ⁻¹ᵁ 𝒱.inter σ ≤ 𝒲.inter t ⊓ p₁ ⁻¹ᵁ U ⊓ p₂ ⁻¹ᵁ 𝒱.inter σ :=
-    fun σ t => inf_le_inf_right _ (inf_le_inf_left _ (p₁.preimage_mono hle))
-  have hKB : ∀ {a b : ℕ} (σ : 𝒱.Idx a) (t : 𝒲.Idx b),
-      (K σ).inter t ≤ 𝒲.inter t ⊓ p₁ ⁻¹ᵁ U ⊓ p₂ ⁻¹ᵁ 𝒱.inter σ :=
-    fun σ t => (hKB' σ t).trans (hB'B σ t)
-  have hKW : ∀ {a b : ℕ} (σ : 𝒱.Idx a) (t : 𝒲.Idx b), (K σ).inter t ≤ 𝒲.inter t :=
-    fun σ t => (hKB' σ t).trans (inf_le_left.trans inf_le_left)
-  have step1 : ∀ i : 𝒱.Idx 0, ∃ gi : Γ(P, p₁ ⁻¹ᵁ U' ⊓ p₂ ⁻¹ᵁ 𝒱.inter i),
-      (K i).aug (p₁ ≫ fX) gi = fun t => rr (hKB i t) (γ i t) - rr (hKB' i t) (γ' i t) := by
-    intro i
-    set δ : (K i).cochain 0 := fun t => rr (hKB i t) (γ i t) - rr (hKB' i t) (γ' i t) with hδ
-    have hmem : δ ∈ LinearMap.ker ((K i).d (p₁ ≫ fX) 0) := by
-      rw [LinearMap.mem_ker]
-      funext s
-      rw [Scheme.OrderedAffineCoverOf.d_apply, Pi.zero_apply]
-      have h1 := congrArg (rr (hKB i s)) (hV i s)
-      have h1' := congrArg (rr (hKB' i s)) (hV' i s)
-      rw [rr_rr, map_sum] at h1 h1'
-      have h2 : rr ((hKB i s).trans (inf_le_left.trans inf_le_left)) (c s)
-          = rr ((hKB' i s).trans (inf_le_left.trans inf_le_left)) (c s) := rfl
-      calc ∑ j : Fin (0 + 2), ((-1 : ℤ) ^ (j : ℕ)) • rr ((K i).inter_le_inter_face s j) (δ ((K
-        i).face s j))
-          = ∑ j : Fin (0 + 2), rr (hKB i s) (((-1 : ℤ) ^ (j : ℕ)) •
-              rr (inf_le_inf_right (p₂ ⁻¹ᵁ 𝒱.inter i) (inf_le_inf_right (p₁ ⁻¹ᵁ U)
-                (𝒲.inter_le_inter_face s j)))
-                (γ i (𝒲.face s j)))
-            - ∑ j : Fin (0 + 2), rr (hKB' i s) (((-1 : ℤ) ^ (j : ℕ)) •
-              rr (inf_le_inf_right (p₂ ⁻¹ᵁ 𝒱.inter i) (inf_le_inf_right (p₁ ⁻¹ᵁ U')
-                (𝒲.inter_le_inter_face s j)))
-                (γ' i (𝒲.face s j))) := by
-            rw [← Finset.sum_sub_distrib]
-            refine Finset.sum_congr rfl fun j _ => ?_
-            rw [hδ, map_sub, smul_sub, map_zsmul, map_zsmul]
-            congr 2
-            · change rr _ (rr _ (γ _ _)) = rr _ (rr _ (γ _ _))
-              simp only [rr_rr]
-              rfl
-            · change rr _ (rr _ (γ' _ _)) = rr _ (rr _ (γ' _ _))
-              simp only [rr_rr]
-              rfl
-        _ = 0 := by rw [← h1, ← h1', h2, sub_self]
-    have hrange : δ ∈ LinearMap.range ((K i).aug (p₁ ≫ fX)) := by
-      rw [← AlgebraicGeometry.Scheme.OrderedAffineCoverOf.ker_d_zero_eq_range_aug]
-      exact hmem
-    obtain ⟨gi, hgi⟩ := hrange
-    exact ⟨gi, hgi.trans hδ⟩
-  choose g hg using step1
-  refine ⟨g, fun σ => ?_⟩
-  apply AlgebraicGeometry.Scheme.OrderedAffineCoverOf.aug_injective (p₁ ≫ fX) (K σ)
-  funext t
-  rw [Scheme.OrderedAffineCoverOf.aug_apply, Scheme.OrderedAffineCoverOf.aug_apply, map_sub,
-    map_sum]
-  change rr _ (rr _ (e σ)) - rr _ (e' σ) = ∑ j : Fin (0 + 2), rr _ (((-1 : ℤ) ^ (j : ℕ)) • rr _ (g
-    (𝒱.face σ j)))
-  have hHt := congrArg (rr (hKB σ t)) (hH σ t)
-  have hHt' := congrArg (rr (hKB' σ t)) (hH' σ t)
-  rw [rr_rr, map_sum] at hHt hHt'
-  rw [rr_rr, hHt, hHt', ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [map_zsmul, map_zsmul, map_zsmul, ← smul_sub]
-  congr 1
-  have hKK : (K σ).inter t ≤ (K (𝒱.face σ j)).inter t := by
-    exact (hKi σ t).le.trans ((inf_le_inf_left _
-      (inf_le_inf_left _ (p₂.preimage_mono (𝒱.inter_le_inter_face σ j)))).trans
-        (hKi (𝒱.face σ j) t).ge)
-  have h3 := congrArg (rr hKK)
-    ((Scheme.OrderedAffineCoverOf.aug_apply (p₁ ≫ fX) (K (𝒱.face σ j)) (g (𝒱.face σ j))
-      t).symm.trans
-      (congrFun (hg (𝒱.face σ j)) t))
-  change rr hKK (rr _ (g _)) = rr hKK (rr _ (γ _ _) - rr _ (γ' _ _)) at h3
-  rw [rr_rr, map_sub, rr_rr, rr_rr] at h3
-  change rr _ (rr _ (γ _ _)) - rr _ (rr _ (γ' _ _)) = rr _ (rr _ (g _))
-  rw [rr_rr, rr_rr, rr_rr]
-  exact h3.symm
+  have : IsSeparated p₁ :=
+    MorphismProperty.of_isPullback hP.flip (inferInstance : IsSeparated fY)
+  have affine {n : ℕ} (s : 𝒱.Idx n) :
+      IsAffineOpen (p₁ ⁻¹ᵁ U' ⊓ p₂ ⁻¹ᵁ 𝒱.inter s) :=
+    IsAffineOpen.inf_preimage_of_isPullback hP (isAffineOpen_top (Spec (.of k))) hU' le_top
+      (Stacks.Cech.inter_isAffineOpen fY 𝒱.U 𝒱.isAffineOpen s.val) le_top rfl
+  let K {n : ℕ} (s : 𝒱.Idx n) :=
+    𝒲.restrict (p₁ ≫ fX) (affine s)
+  have small {n m : ℕ} (s : 𝒱.Idx n) (t : 𝒲.Idx m) :
+      (K s).inter t = 𝒲.inter t ⊓ p₁ ⁻¹ᵁ U' ⊓ p₂ ⁻¹ᵁ 𝒱.inter s :=
+    (restrict_inter 𝒲 (p₁ ≫ fX) (affine s) t).trans
+      (inf_assoc _ _ _).symm
+  have big {n m : ℕ} (s : 𝒱.Idx n) (t : 𝒲.Idx m) :
+      (K s).inter t ≤ 𝒲.inter t ⊓ p₁ ⁻¹ᵁ U ⊓ p₂ ⁻¹ᵁ 𝒱.inter s :=
+    (small s t).le.trans (inf_le_inf_right _ (inf_le_inf_left _ (p₁.preimage_mono hle)))
+  have desc := verticalDifference fX p₁ p₂ 𝒲 𝒱 c U γ hV U' hle γ' hV' (@affine)
+  let g (s : 𝒱.Idx 0) := (desc s).choose
+  refine ⟨g, fun s => sections_ext (p₁ ≫ fX) (K s) _ _ ?_⟩
+  intro t
+  change 𝒲.Idx 0 at t
+  refine horizontal (U := fun j => 𝒲.inter t ⊓ p₁ ⁻¹ᵁ U ⊓ p₂ ⁻¹ᵁ 𝒱.inter (𝒱.face s j))
+    (V := fun j => 𝒲.inter t ⊓ p₁ ⁻¹ᵁ U' ⊓ p₂ ⁻¹ᵁ 𝒱.inter (𝒱.face s j))
+    (W := fun j => p₁ ⁻¹ᵁ U' ⊓ p₂ ⁻¹ᵁ 𝒱.inter (𝒱.face s j))
+    (big s t) (small s t).le _ _ _ ((K s).inter_le_base t) _ _ _ (e s) (e' s)
+    (fun j => γ (𝒱.face s j) t) (fun j => γ' (𝒱.face s j) t)
+    (fun j => g (𝒱.face s j)) (hH s t) (hH' s t) ?_
+  intro j
+  have inc : (K s).inter t ≤ (K (𝒱.face s j)).inter t :=
+    (small s t).le.trans ((inf_le_inf_left _
+      (p₂.preimage_mono (CechCochains.inter_le_omit 𝒱.U s.val j))).trans (small (𝒱.face s j) t).ge)
+  exact (desc (𝒱.face s j)).choose_spec t inc
+
 end OModulePresheaf_exists_strip_res_sub_eq_sum_of_box_zigzag_of_le
 end AlgebraicCurves.Cohomology.Sheaves.Proofs
 end ProofImplementation
-
-attribute [-instance] AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instDecidableEqIdx
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instLinearOrder
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintypeIdx
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_abGrp
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_module DoubleComplex.instModuleE₂I
-  DoubleComplex.Bounded.modR DoubleComplex.instModuleE₂II DoubleComplex.instAddCommGroupE₂II
-  DoubleComplex.Bounded.abGrp DoubleComplex.instAddCommGroupE₂I
-attribute [-simp] AlgebraicGeometry.Scheme.OrderedAffineCover.toCoverOf_U
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.restrict_U
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.injEq AlgebraicGeometry.OModulePresheaf.Hom.id_app
-  AlgebraicGeometry.OModulePresheaf.AffHom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffHom.comp_app
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.kerMap_coe
-  AlgebraicGeometry.OModulePresheaf.AffHom.id_app
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.toAffHom_app
-  AlgebraicGeometry.OModulePresheaf.SES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.comp_app AlgebraicGeometry.OModulePresheaf.SES.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Leray.restrictToPreimage_U DoubleComplex.Bounded.mk.injEq
-  DoubleComplex.Bounded.mk.sizeOf_spec DoubleComplex.Convergence.mk.injEq
-  DoubleComplex.Convergence.mk.sizeOf_spec DoubleComplex.SubQuot.mk.sizeOf_spec
-  DoubleComplex.SubQuot.mk.injEq

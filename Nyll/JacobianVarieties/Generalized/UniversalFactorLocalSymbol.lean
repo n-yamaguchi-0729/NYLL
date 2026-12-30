@@ -42,9 +42,9 @@ variable {K : Type u} [Field K] [IsAlgClosed K]
   (G : CommGrp (Over (Spec (CommRingCat.of K))))
   (q : SchemeHomOver ((modulusComplement (modulusCurveMap D)).ι ≫ M.toBase) G.X.hom)
   (hmod : M.regularMapHasModulus D G q)
-  (hε : ε ≫ Over.homMk q.1 q.2 = 1)
+  (hε : ε ≫ Over.homMk q.val q.property = 1)
   (φ : groupScheme M.toBase D ⟶ G)
-  (hφ : modulusAbelMap M.toBase D ε ≫ φ.hom.hom.hom = Over.homMk q.1 q.2)
+  (hφ : modulusAbelMap M.toBase D ε ≫ φ.hom.hom.hom = Over.homMk q.val q.property)
 
 include hε hφ
 
@@ -66,7 +66,8 @@ theorem groupFactor_pointEvaluation :
       (M.openPointPlace (modulusComplement (modulusCurveMap D)) ⟨ε.left, Over.w ε⟩)
   rw [M.regularMapValues_apply, M.regularMapValues_apply]
   change Additive.ofMul ((x ≫ modulusAbelMap M.toBase D ε) ≫ φ.hom.hom.hom) =
-    Additive.ofMul (x ≫ Over.homMk q.1 q.2) - Additive.ofMul (ε ≫ Over.homMk q.1 q.2)
+    Additive.ofMul (x ≫ Over.homMk q.val q.property) - Additive.ofMul
+      (ε ≫ Over.homMk q.val q.property)
   rw [Category.assoc, hφ, hε]
   exact (sub_zero _).symm
 
@@ -82,7 +83,7 @@ theorem groupFactor_unitBoundary :
         ((M.functionFieldModulus D).unitBoundary (Additive.ofMul f))).toMul ≫
           φ.hom.hom.hom) =
         -∑ w ∈ (M.functionFieldModulus D).support,
-          hmod.localSymbol w (Additive.ofMul f.1) := by
+          hmod.localSymbol w (Additive.ofMul f.val) := by
   intro hc principals f
   have he := DFunLike.congr_fun (M.groupFactor_pointEvaluation D ε G q hmod hε φ hφ)
     (M.divisorClassPointEquiv D
@@ -104,9 +105,9 @@ theorem groupFactor_exists_isolated_boundary :
     ∀ (w : Place K F), M.functionFieldModulus D w ≠ 0 →
       ∀ (g : Fˣ), w.ord (g : F) = 0 →
         ∃ f : (M.functionFieldModulus D).awayUnits,
-          w.CongruentOne (M.functionFieldModulus D w) ((f.1 / g : Fˣ) : F) ∧
+          w.CongruentOne (M.functionFieldModulus D w) ((f.val / g : Fˣ) : F) ∧
           (∀ z : Place K F, M.functionFieldModulus D z ≠ 0 → z ≠ w →
-            z.CongruentOne (M.functionFieldModulus D z) (f.1 : F)) ∧
+            z.CongruentOne (M.functionFieldModulus D z) (f.val : F)) ∧
           Additive.ofMul ((M.divisorClassPointEquiv D
             ((M.functionFieldModulus D).unitBoundary (Additive.ofMul f))).toMul ≫
               φ.hom.hom.hom) = -hmod.localSymbol w (Additive.ofMul g) := by

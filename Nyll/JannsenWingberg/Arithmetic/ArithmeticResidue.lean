@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -80,7 +80,7 @@ private theorem residueAction_continuous : Continuous (residueAction p Qp) := by
   let : FiniteDimensional κ J := finiteJ
   let : Finite κ := Finite.of_equiv (ZMod p) PadicInt.residueField.toEquiv.symm
   let : Finite J := Module.finite_of_finite κ
-  choose b hb using fun x : J => Ideal.Quotient.mk_surjective (I := Qp) x.1
+  choose b hb using fun x : J => Ideal.Quotient.mk_surjective (I := Qp) x.val
   let j := normalizationAmbientRingHom A (CommAlgCat.of A Ω)
   let s : Set Ω := Set.range (fun x : J => j (b x))
   have : Finite s := (Set.finite_range _).to_subtype
@@ -139,7 +139,7 @@ private theorem padicResidueAction_ker :
     rw [actualNormalizationResidueMorphism_ker]
     constructor
     · rintro ⟨i, hi⟩
-      exact ⟨i, (congrArg d hi).trans (d.apply_symm_apply g)⟩
+      exact ⟨i, d.eq_symm_apply.mp hi⟩
     · rintro ⟨i, rfl⟩
       exact ⟨i, (d.symm_apply_apply (j i)).symm⟩
   have hi : Function.Injective e.hom.hom' := by

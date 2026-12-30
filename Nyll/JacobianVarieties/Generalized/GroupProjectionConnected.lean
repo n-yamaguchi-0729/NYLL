@@ -25,7 +25,7 @@ private theorem connected_of_overPullback {S S' : Scheme.{u}} (s : S' ⟶ S)
     (h : GeometricallyConnected ((Over.pullback s).map m).left) :
     GeometricallyConnected m.left :=
   MorphismProperty.of_isPullback_of_descendsAlong (Q := @Surjective)
-    (overPullback_map_isPullback s m) inferInstance h
+    (overPullback_map_isPullback s m).flip inferInstance h
 
 variable {K : Type u} [Field K] {C : Scheme.{u}}
   (c : C ⟶ Spec (CommRingCat.of K))

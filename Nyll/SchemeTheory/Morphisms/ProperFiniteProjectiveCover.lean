@@ -7,9 +7,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.SchemeTheory.Divisors.ReducedIrreducibleComponentGeometry
-public import Nyll.SchemeTheory.FiniteEtale.Forget.FiniteCoproducts
 public import Nyll.SchemeTheory.Morphisms.ChowDatumProj
-public import Nyll.SchemeTheory.Morphisms.SigmaPullback
+import StacksFrontier.AlgebraicGeometry.Morphisms.ProperCoproduct
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
 public import Mathlib.AlgebraicGeometry.Noetherian
@@ -24,62 +23,21 @@ form a finite family. Applying the existing integral Chow construction to
 each component gives an actual proper surjective coproduct whose components
 are closed in projective spaces over the original ring.
 
-The finite coproduct is proper because its fold map is finite. The latter is
-obtained from the existing finite coproduct of identity finite étale covers,
-using its preserved underlying coproduct. Thus no coproduct of schemes or
-finite étale covers is reconstructed here. The conclusion retains the actual
-pairwise pullbacks and the overlap of the single surjective morphism.
+Stacks supplies properness of the finite coproduct. The conclusion retains
+the actual pairwise pullbacks and the overlap of the single surjective morphism.
 -/
 
 @[expose] public section
 
 noncomputable section
 
-universe u v
+universe u
 
 open CategoryTheory Limits TopologicalSpace
 
 namespace AlgebraicGeometry
 
 attribute [local instance] MvPolynomial.gradedAlgebra
-
-/-- A finite coproduct of proper morphisms to a common scheme is proper. -/
-theorem IsProper.sigmaDesc_of_finite {ι : Type v} [Finite ι] [Small.{u} ι]
-    {X : Scheme.{u}} {Y : ι → Scheme.{u}} (q : ∀ i, Y i ⟶ X)
-    [∀ i, IsProper (q i)] : IsProper (Sigma.desc q) := by
-  have : IsFiniteEtale (𝟙 X) := .mk
-  let E : ι → FiniteEtale X := fun _ => FiniteEtale.mk (𝟙 X)
-  let F : FiniteEtale X ⥤ Scheme.{u} :=
-    FiniteEtale.forget X ⋙ CategoryTheory.Over.forget X
-  let Z : FiniteEtale X := ∐ E
-  let p : F.obj Z ⟶ X := Z.hom
-  let e : (∐ fun _ : ι => X) ⟶ F.obj Z := sigmaComparison F E
-  have : IsIso e := inferInstanceAs (IsIso (sigmaComparison F E))
-  have : IsFinite p := (inferInstance : IsFiniteEtale Z.hom).toIsFinite
-  have hι (i : ι) : Sigma.ι (fun _ : ι => X) i ≫ e = F.map (Sigma.ι E i) :=
-    ι_comp_sigmaComparison F E i
-  have hw (i : ι) : F.map (Sigma.ι E i) ≫ p = 𝟙 X :=
-    MorphismProperty.Over.w (Sigma.ι E i)
-  have hfold : Sigma.desc (fun _ : ι => 𝟙 X) = e ≫ p := by
-    apply Sigma.hom_ext
-    intro i
-    rw [Sigma.ι_comp_desc]
-    exact ((Category.assoc _ _ _).symm.trans
-      ((congrArg (fun a : X ⟶ F.obj Z => a ≫ p) (hι i)).trans (hw i))).symm
-  have hfinite : IsFinite (Sigma.desc (fun _ : ι => 𝟙 X)) := by
-    rw [hfold]
-    infer_instance
-  have hmap : IsProper (Limits.Sigma.map q) :=
-    (IsZariskiLocalAtTarget.sigmaMap_iff q
-      (show MorphismProperty Scheme.{u} from @IsProper)).mpr fun _ => inferInstance
-  have hdesc : Sigma.desc q =
-      Limits.Sigma.map q ≫ Sigma.desc (fun _ : ι => 𝟙 X) := by
-    apply Sigma.hom_ext
-    intro i
-    rw [Sigma.ι_comp_desc, ← Category.assoc, Sigma.ι_map,
-      Category.assoc, Sigma.ι_comp_desc, Category.comp_id]
-  rw [hdesc]
-  infer_instance
 
 /-- A proper family over a Noetherian affine base admits a finite, jointly
 surjective family of integral projective sources. Its actual coproduct cover
@@ -113,7 +71,7 @@ theorem exists_finite_integral_projective_cover
   have hfin : (irreducibleComponents X).Finite := NoetherianSpace.finite_irreducibleComponents
   have : Finite κ := hfin.to_subtype
   let : Fintype κ := Fintype.ofFinite κ
-  let c (z : κ) := X.reducedIrreducibleComponentι z.1 z.2
+  let c (z : κ) := X.reducedIrreducibleComponentι z.val z.property
   have hChow (z : κ) :
       ∃ D : ChowDatumProj (c z ≫ f), IsIntegral D.V' ∧ Surjective D.p :=
     ChowDatumProj.exists_integral (c z ≫ f)
@@ -128,11 +86,11 @@ theorem exists_finite_integral_projective_cover
   have hq (i : Fin (Fintype.card κ)) : IsProper (q i) := by
     dsimp only [q, c]
     infer_instance
-  have hrange (i : Fin (Fintype.card κ)) : Set.range (q i) = (e i).1 := by
+  have hrange (i : Fin (Fintype.card κ)) : Set.range (q i) = (e i).val := by
     calc
       Set.range (q i) = Set.range (c (e i)) :=
         range_eq_range_of_surjective (q i) (c (e i)) (D (e i)).p rfl
-      _ = (e i).1 := X.range_reducedIrreducibleComponentι (e i).1 (e i).2
+      _ = (e i).val := X.range_reducedIrreducibleComponentι (e i).val (e i).property
   have hunion : ⋃ i, Set.range (q i) = Set.univ := by
     apply Set.eq_univ_of_forall
     intro x
@@ -141,7 +99,7 @@ theorem exists_finite_integral_projective_cover
     refine ⟨e.symm z, ?_⟩
     rw [hrange, e.apply_symm_apply]
     exact mem_irreducibleComponent
-  have hproper : IsProper (Sigma.desc q) := IsProper.sigmaDesc_of_finite q
+  have hproper : IsProper (Sigma.desc q) := isProper_sigmaDesc q
   have hsurj : Surjective (Sigma.desc q) :=
     Surjective.sigmaDesc_of_union_range_eq_univ hunion
   refine ⟨Fintype.card κ, Y, d, q, j, ?_, hproper, hsurj, ?_,

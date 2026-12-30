@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.HenselianNoetherianCompletionLocal
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.FamilyGeometricFiberCartesian
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
@@ -57,6 +57,15 @@ namespace HenselianNoetherianImageStages
 
 variable (R A : Type u) [CommRing R] [IsNoetherianRing R]
   [CommRing A] [Algebra R A] [HenselianLocalRing A]
+
+/-- The constructed ring retains the separably closed original residue field. -/
+instance completionColimit_residue_isSepClosed [IsSepClosed (IsLocalRing.ResidueField A)] :
+    IsSepClosed (IsLocalRing.ResidueField (completionColimit R A)) := by
+  let e := completionResidueEquiv R A
+  refine ⟨fun p hp => ?_⟩
+  have h := (IsSepClosed.splits_of_separable (p.map e.toRingHom) hp.map).map e.symm.toRingHom
+  simpa only [Polynomial.map_map, RingEquiv.symm_toRingHom_comp_toRingHom,
+    Polynomial.map_id] using h
 
 /-- The actual faithfully flat completion base map supplies compatible
 geometric ring maps. Neither a prime above the original point nor a lift

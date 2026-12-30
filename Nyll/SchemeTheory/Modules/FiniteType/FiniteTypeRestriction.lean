@@ -50,9 +50,7 @@ def LocalGeneratorsData.over {M : SheafOfModules.{u} R}
       (overMapUnitIso (R := R) i.2.2).symm
     let t' : (M.over i.1.left).GeneratingSections :=
       t.ofEpi ((overFunctorMap R i.2.2).app M).hom
-    let e := pushforwardPushforwardEquivalence (Over.iteratedSliceEquiv i.1)
-      (S := (R.over U).over i.1) (R := R.over i.1.left) (𝟙 _) (𝟙 _)
-      (by ext : 2; exact R.1.map_id _) (by ext : 2; exact R.1.map_id _)
+    let e := sliceModuleEquivalence R i.1
     exact t'.map e.functor (Iso.refl _)
 
 /-- Restriction preserves the finite index type of each local generating family. -/

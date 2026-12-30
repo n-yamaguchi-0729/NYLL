@@ -138,9 +138,9 @@ theorem splitStrictNormalCrossings_heightTwo_fullRootCover_heightOnePrime_tricho
     [IsRegularRing A]
     {d r : ℕ} {f : A} {t : Fin (d + 1) → A}
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (hCharZero : ∀ j : Fin (d + 1), j.1 < r →
+    (hCharZero : ∀ j : Fin (d + 1), j.val < r →
       CharZero (A ⧸ Ideal.span ({t j} : Set A)))
-    (i : Fin (d + 1)) (hi : i.1 < r)
+    (i : Fin (d + 1)) (hi : i.val < r)
     (P : Ideal A) [P.IsPrime] (hP : P.height = 2)
     (htiP : t i ∈ P)
     (e : Fin d → ℕ) (he : ∀ k, 0 < e k)
@@ -176,7 +176,7 @@ theorem splitStrictNormalCrossings_heightTwo_fullRootCover_heightOnePrime_tricho
                 (Localization.AtPrime q ⧸
                   maximalIdeal (Localization.AtPrime q))) ∨
             (∃ k : Fin d,
-              (i.succAbove (σ k)).1 < r ∧
+              (i.succAbove (σ k)).val < r ∧
               t (i.succAbove (σ k)) ∈ P ∧
               n k = e (σ k) ∧
               Prime (iteratedRadicalRoot R n a k) ∧
@@ -217,11 +217,7 @@ theorem splitStrictNormalCrossings_heightTwo_fullRootCover_heightOnePrime_tricho
       CharZero (B ⧸ Ideal.span ({algebraMap R B y} : Set B)) := by
     have hmap := charZero_quotient_map_of_faithfullyFlat
       (S := B) (Ideal.span ({y} : Set R)) hCharSelectedR
-    have hmapIdeal :
-        (Ideal.span ({y} : Set R)).map (algebraMap R B) =
-          Ideal.span ({algebraMap R B y} : Set B) := by
-      simp [Ideal.map_span]
-    rw [← hmapIdeal]
+    rw [Ideal.map_span, Set.image_singleton] at hmap
     exact hmap
   refine ⟨σ, hgeometryB, hn, hdimB, hCharSelectedB, hgeometryD, ?_⟩
   intro q _ hqHeight

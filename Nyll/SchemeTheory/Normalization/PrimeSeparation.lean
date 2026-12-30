@@ -64,7 +64,7 @@ variable {n : ℕ}
 /-- The ideal of `S` underlying a chosen prime above `p`. -/
 def extensionPrime (P : Fin (n + 1) ↪ p.primesOver S)
     (j : Fin (n + 1)) : Ideal S :=
-  (P j).1
+  (P j).val
 
 theorem extensionPrime_isMaximal
     (P : Fin (n + 1) ↪ p.primesOver S) (j : Fin (n + 1)) :

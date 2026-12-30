@@ -66,7 +66,7 @@ theorem isUnit_diagonalTensorMapAlong
   intro hs
   apply s.property
   apply RingHom.mem_ker.mpr
-  exact i.injective (hs.trans (map_zero i).symm)
+  exact (map_eq_zero_iff i i.injective).mp hs
 
 /-- Actual evaluation on the original generic diagonal after changing the
 residue field. The localization lift is constructed from unit denominators. -/

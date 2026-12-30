@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -158,7 +157,7 @@ theorem effective [IsAffineHom q] [Flat q] [Surjective q] (d : DescentData i q) 
       (restrictDescentData i q).mapIso e ≪≫ d.trivialization
   obtain ⟨t, ht⟩ := Scheme.Modules.IsInvertible.exists_iso_toDescentData_mapIso_eq
     (pullback.snd q i) ((Scheme.Modules.pullback i).obj L) (𝟙_ D.Modules)
-    (hL.pullback i) (Scheme.Modules.isInvertible_unit D) τ
+    (hL.pullback i) (Scheme.Modules.IsInvertible.unit D) τ
   let M : RigidifiedLineBundle i := ⟨L, hL, t⟩
   refine ⟨M, e, ?_⟩
   change (restrictDescentData i q).mapIso e ≪≫ d.trivialization =
@@ -225,7 +224,7 @@ theorem existsUnique_iso_of_compatible_descentIso [IsAffineHom q] [Flat q] [Surj
         (P.obj M.L ⟶ 𝟙_ D.Modules) → (G.obj (P.obj M.L) ⟶ G.obj (𝟙_ D.Modules))) :=
       (Scheme.Modules.IsInvertible.toDescentData_map_bijective_of_isAffineHom_of_flat_of_surjective
         (pullback.snd q i) (P.obj M.L) (𝟙_ D.Modules) (M.isInvertible.pullback i)
-        (Scheme.Modules.isInvertible_unit D)).1
+        (Scheme.Modules.IsInvertible.unit D)).1
     apply hinj
     rw [G.map_comp]
     apply (cancel_epi (κ.hom.app M.L)).mp

@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Polarisation_locIsoOnBase_faces_pullback_cube_iff_of_isPullback.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -23,351 +17,175 @@ public import Nyll.SchemeTheory.Modules.Tensor.PresheafPullbackMonoidal
 public import Nyll.SchemeTheory.Modules.Tensor.PullbackMonoidal
 public import Nyll.AlgebraicCurves.Geometry.Picard.Theta.PolarisationLocIsoOnBasePullback
 public import Nyll.AlgebraicCurves.Geometry.Picard.Theta.PolarisationLocIsoOnBaseEquivalence
+public import Nyll.SchemeTheory.CategoryTheory.Pullback
+public import Nyll.SchemeTheory.Modules.Functoriality.IsoPullbackPullback
 
-/-!
-# Polarisation loc Iso On Base faces pullback cube iff of is Pullback
--/
+/-! # Pullback of the three unit faces of a cube -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Picard.Proofs
-namespace Polarisation_locIsoOnBase_faces_pullback_cube_iff_of_isPullback
-
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.NeronModelInfra
-open _root_.GoodReductionJacobian
-open _root_.AlgebraicGeometry.Polarisation
-open _root_.AlgebraicGeometry.RelPicard
-
-
 noncomputable section
 
-namespace FBC
+open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
+open NeronModelInfra GoodReductionJacobian
 
-open AlgebraicGeometry.Scheme.Modules
+namespace AlgebraicGeometry.Polarisation
 
-section lociso
-variable {S' : Type} [CommRing S'] {X Y Z : Scheme.{0}}
+namespace LocIsoOnBase
 
-theorem locIsoOnBase_of_iso (q : X ⟶ Spec (CommRingCat.of S')) {M M' : X.Modules} (e : M ≅ M') :
-  LocIsoOnBase q M M' :=
-  fun _ => ⟨⊤, trivial, ⟨(Scheme.Modules.pullback _).mapIso e⟩⟩
+variable {R : Type} [CommRing R] {X Y : Scheme.{0}}
+  {x : X ⟶ Spec (.of R)} {y : Y ⟶ Spec (.of R)}
+  {M : X.Modules} {N : Y.Modules}
 
-theorem locIsoOnBase_unit_congr (q : X ⟶ Spec (CommRingCat.of S')) {M M' : X.Modules} (e : M ≅ M') :
-    LocIsoOnBase q M (𝟙_ _) ↔ LocIsoOnBase q M' (𝟙_ _) :=
-  ⟨fun h => (LocIsoOnBase.equivalence q).trans (locIsoOnBase_of_iso q e.symm) h,
-   fun h => (LocIsoOnBase.equivalence q).trans (locIsoOnBase_of_iso q e) h⟩
+/-- Transport local triviality using an identification of the inverse image. -/
+theorem unitAlong (p : X ⟶ Y) (w : p ≫ y = x)
+    (i : M ≅ (Scheme.Modules.pullback p).obj N) (h : LocIsoOnBase y N (𝟙_ _)) :
+    LocIsoOnBase x M (𝟙_ _) := by
+  intro s
+  obtain ⟨U, mem, ⟨j⟩⟩ := h.pullback_of_comp_eq x p (𝟙 _) (w.trans (Category.comp_id _).symm) s
+  let F := Scheme.Modules.pullback (x ⁻¹ᵁ U).ι
+  exact ⟨U, mem, ⟨F.mapIso i ≪≫ j ≪≫ F.mapIso (Scheme.Modules.pullbackUnitIso p)⟩⟩
 
-/-- The comparison isomorphism between iterated pullback and pullback along an equal composite. -/
-def pullbackCompCongr {φ : X ⟶ Y} {ψ : Y ⟶ Z} {χ : X ⟶ Z} (h : φ ≫ ψ = χ) (M : Z.Modules) :
-    (Scheme.Modules.pullback φ).obj ((Scheme.Modules.pullback ψ).obj M) ≅ (Scheme.Modules.pullback
-      χ).obj M :=
-  (pullbackComp φ ψ).app M ≪≫ (pullbackCongr h).app M
+theorem unitAcrossIso (e : X ≅ Y) (w : e.hom ≫ y = x)
+    (i : M ≅ (Scheme.Modules.pullback e.hom).obj N) :
+    LocIsoOnBase x M (𝟙_ _) ↔ LocIsoOnBase y N (𝟙_ _) := by
+  refine ⟨unitAlong e.inv (by rw [← w, e.inv_hom_id_assoc]) ?_, unitAlong e.hom w i⟩
+  exact ((Scheme.Modules.pullbackId Y).app N).symm ≪≫
+    Scheme.Modules.pullbackAlongFactorizationIso _ _ _ e.inv_hom_id N ≪≫
+    (Scheme.Modules.pullback e.inv).mapIso i.symm
 
-theorem locIsoOnBase_unit_iff_of_iso (e : X ≅ Y) (qX : X ⟶ Spec (CommRingCat.of S')) (qY : Y ⟶ Spec
-  (CommRingCat.of S'))
-    (he : e.hom ≫ qY = qX) (K : Y.Modules) :
-    LocIsoOnBase qX ((Scheme.Modules.pullback e.hom).obj K) (𝟙_ _) ↔ LocIsoOnBase qY K (𝟙_ _) := by
-  constructor
-  · intro h
-    have h' := LocIsoOnBase.pullback_of_comp_eq qY e.inv (𝟙 _)
-      (by rw [Category.comp_id, ← he, e.inv_hom_id_assoc]) h
-    have eK : (Scheme.Modules.pullback e.inv).obj ((Scheme.Modules.pullback e.hom).obj K) ≅ K :=
-      pullbackCompCongr e.inv_hom_id K ≪≫ (pullbackId _).app K
-    exact (LocIsoOnBase.equivalence qY).trans ((LocIsoOnBase.equivalence qY).trans
-      (locIsoOnBase_of_iso qY eK.symm) h')
-      (locIsoOnBase_of_iso qY (pullbackTensorUnitObjIso e.inv))
-  · intro h
-    have h' := LocIsoOnBase.pullback_of_comp_eq qX e.hom (𝟙 _) (by rw [Category.comp_id, he]) h
-    exact (LocIsoOnBase.equivalence qX).trans h' (locIsoOnBase_of_iso qX (pullbackTensorUnitObjIso
-      e.hom))
+end LocIsoOnBase
 
-end lociso
+namespace Cube
 
-section square
+section
 
-variable {S₁ : Type} [CommRing S₁] {A₁ : Scheme.{0}} {f₁ : A₁ ⟶ Spec (CommRingCat.of S₁)} (L₁ :
-  RelativeGroupLaw S₁ f₁)
-  {S : Type} [CommRing S] (φ : S₁ →+* S) {A : Scheme.{0}} {f : A ⟶ Spec (CommRingCat.of S)} (L :
-    RelativeGroupLaw S f)
+variable {R : Type} [CommRing R] {B : Scheme.{0}} {g : B ⟶ Spec (.of R)}
+  (G : RelativeGroupLaw R g)
+
+/-- Insert the identity in the first coordinate of the cube. -/
+def F1 : pullback g g ⟶ pullback (prodStr g g) g :=
+  (prodPairPt (prodPairPt (G.one (prodStr g g)) (prodFst (g := g) (h := g))) prodSnd).val
+
+/-- Insert the identity in the second coordinate of the cube. -/
+def F2 : pullback g g ⟶ pullback (prodStr g g) g :=
+  (prodPairPt (prodPairPt (prodFst (g := g) (h := g)) (G.one (prodStr g g))) prodSnd).val
+
+/-- Insert the identity in the third coordinate of the cube. -/
+def F3 : pullback g g ⟶ pullback (prodStr g g) g :=
+  (prodPairPt (schemeHomOverId (prodStr g g)) (G.one (prodStr g g))).val
+
+end
+
+variable {S₁ : Type} [CommRing S₁] {A₁ : Scheme.{0}} {f₁ : A₁ ⟶ Spec (.of S₁)}
+  (L₁ : RelativeGroupLaw S₁ f₁) {S : Type} [CommRing S] (φ : S₁ →+* S)
+  {A : Scheme.{0}} {f : A ⟶ Spec (.of S)} (L : RelativeGroupLaw S f)
   (a : A ⟶ A₁) (ha : IsPullback a f f₁ (Spec.map (CommRingCat.ofHom φ)))
-  (hLa : ∀ (T : Scheme.{0}) (t : T ⟶ Spec (CommRingCat.of S)) (P Q : SchemeHomOver t f),
-    (L.mul t P Q).1 ≫ a = (L₁.mul (t ≫ Spec.map (CommRingCat.ofHom φ))
-      ⟨P.1 ≫ a, by rw [Category.assoc, ha.w, ← Category.assoc, P.2]⟩
-      ⟨Q.1 ≫ a, by rw [Category.assoc, ha.w, ← Category.assoc, Q.2]⟩).1)
 
-theorem one_coe_eq {R : Type} [CommRing R] {B : Scheme.{0}} {g : B ⟶ Spec (CommRingCat.of R)} (G :
-  RelativeGroupLaw R g)
-    {T : Scheme.{0}} (t : T ⟶ Spec (CommRingCat.of R)) : (G.one t).1 = t ≫ (G.one (𝟙 _)).1 :=
-  (congrArg Subtype.val (G.one_natural (𝟙 _) t t (Category.comp_id t))).symm
-include hLa in
-theorem one_comp_a {T : Scheme.{0}} (t : T ⟶ Spec (CommRingCat.of S)) :
-    (L.one t).1 ≫ a = (L₁.one (t ≫ Spec.map (CommRingCat.ofHom φ))).1 := by
-  let E : SchemeHomOver (t ≫ Spec.map (CommRingCat.ofHom φ)) f₁ :=
-    ⟨(L.one t).1 ≫ a, by rw [Category.assoc, ha.w, ← Category.assoc, (L.one t).2]⟩
-  have hE : L₁.mul _ E E = E := by
+local notation "σ" => Spec.map (CommRingCat.ofHom φ)
+
+/-- Map on relative squares induced by base change. -/
+abbrev aa := pullback.map f f f₁ f₁ a a σ ha.w.symm ha.w.symm
+
+theorem square : IsPullback (aa φ a ha) (prodStr f f) (prodStr f₁ f₁) σ :=
+  ha.pullbackMap_of_baseChange ha
+
+/-- Map on relative cubes induced by base change. -/
+abbrev aaa := pullback.map (prodStr f f) f (prodStr f₁ f₁) f₁
+  (aa φ a ha) a σ (square φ a ha).w.symm ha.w.symm
+
+/-- Compare maps to the cube by their three coordinates. -/
+theorem coordinates {T T₁ : Scheme.{0}} (u : T ⟶ T₁)
+    {p : T ⟶ pullback (prodStr f f) f} {q : T₁ ⟶ pullback (prodStr f₁ f₁) f₁}
+    (first : p ≫ pullback.fst _ _ ≫ pullback.fst _ _ ≫ a =
+      u ≫ q ≫ pullback.fst _ _ ≫ pullback.fst _ _)
+    (second : p ≫ pullback.fst _ _ ≫ pullback.snd _ _ ≫ a =
+      u ≫ q ≫ pullback.fst _ _ ≫ pullback.snd _ _)
+    (third : p ≫ pullback.snd _ _ ≫ a = u ≫ q ≫ pullback.snd _ _) :
+    p ≫ aaa φ a ha = u ≫ q := by
+  apply pullback.hom_ext
+  · apply pullback.hom_ext
+    · simpa only [aaa, aa, pullback.map, Category.assoc, pullback.lift_fst_assoc,
+        pullback.lift_fst] using first
+    · simpa only [aaa, aa, pullback.map, Category.assoc, pullback.lift_fst_assoc,
+        pullback.lift_snd] using second
+  · simpa only [aaa, pullback.map, Category.assoc, pullback.lift_snd] using third
+
+theorem unit
+    (hLa : ∀ (T : Scheme.{0}) (t : T ⟶ Spec (.of S)) (P Q : SchemeHomOver t f),
+    (L.mul t P Q).val ≫ a = (L₁.mul (t ≫ Spec.map (CommRingCat.ofHom φ))
+      ⟨P.val ≫ a, by rw [Category.assoc, ha.w, ← Category.assoc, P.property]⟩
+      ⟨Q.val ≫ a, by rw [Category.assoc, ha.w, ← Category.assoc, Q.property]⟩).val)
+    {T T₁ : Scheme.{0}} {t : T ⟶ Spec (.of S)} {v : T₁ ⟶ Spec (.of S₁)}
+    (u : T ⟶ T₁) (w : u ≫ v = t ≫ σ) :
+    (L.one t).val ≫ a = u ≫ (L₁.one v).val := by
+  let : Group (SchemeHomOver (t ≫ σ) f₁) := L₁.pointGroup _
+  let x : SchemeHomOver (t ≫ σ) f₁ :=
+    ⟨(L.one t).val ≫ a, by rw [Category.assoc, ha.w, ← Category.assoc, (L.one t).property]⟩
+  have idempotent : x * x = x := by
+    apply Subtype.ext
     have h := hLa T t (L.one t) (L.one t)
     rw [L.one_mul] at h
-    exact (Subtype.ext h).symm
-  have : E = L₁.one _ := by
-    calc E = L₁.mul _ (L₁.one _) E := (L₁.one_mul _ E).symm
-    _ = L₁.mul _ (L₁.mul _ (L₁.inv _ E) E) E := by rw [L₁.inv_mul_cancel]
-    _ = L₁.mul _ (L₁.inv _ E) (L₁.mul _ E E) := L₁.mul_assoc _ _ _ _
-    _ = L₁.mul _ (L₁.inv _ E) E := by rw [hE]
-    _ = L₁.one _ := L₁.inv_mul_cancel _ E
-  exact congrArg Subtype.val this
+    exact h.symm
+  have neutral : x = 1 := mul_left_cancel (idempotent.trans (mul_one x).symm)
+  exact congrArg Subtype.val (neutral.trans (L₁.one_natural v _ u w).symm)
 
-/-- The morphism between the double fibre products induced by the given base change. -/
-def aa : pullback f f ⟶ pullback f₁ f₁ :=
-  pullback.map f f f₁ f₁ a a (Spec.map (CommRingCat.ofHom φ)) ha.w.symm ha.w.symm
+theorem face {p : pullback f f ⟶ pullback (prodStr f f) f}
+    {q : pullback f₁ f₁ ⟶ pullback (prodStr f₁ f₁) f₁}
+    (N : (pullback (prodStr f₁ f₁) f₁).Modules) (w : p ≫ aaa φ a ha = aa φ a ha ≫ q) :
+    LocIsoOnBase (prodStr f f)
+      ((Scheme.Modules.pullback p).obj ((Scheme.Modules.pullback (aaa φ a ha)).obj N)) (𝟙_ _) ↔
+    LocIsoOnBase (pullback.snd (prodStr f₁ f₁) σ)
+      ((Scheme.Modules.pullback (pullback.fst (prodStr f₁ f₁) σ)).obj
+        ((Scheme.Modules.pullback q).obj N)) (𝟙_ _) :=
+  LocIsoOnBase.unitAcrossIso (square φ a ha).isoPullback (square φ a ha).isoPullback_hom_snd
+    (Stacks.Cech.pullbackSquareIso _ _ _ _ w N ≪≫
+      Scheme.Modules.pullbackAlongFactorizationIso _ _ _ (square φ a ha).isoPullback_hom_fst _)
 
-@[scoped simp] theorem aa_fst : aa φ a ha ≫ pullback.fst f₁ f₁ = pullback.fst f f ≫ a :=
-  pullback.lift_fst _ _ _
-@[scoped simp] theorem aa_snd : aa φ a ha ≫ pullback.snd f₁ f₁ = pullback.snd f f ≫ a :=
-  pullback.lift_snd _ _ _
+end Cube
 
-theorem aa_prodStr : aa φ a ha ≫ prodStr f₁ f₁ = prodStr f f ≫ Spec.map (CommRingCat.ofHom φ) := by
-  change aa φ a ha ≫ pullback.fst f₁ f₁ ≫ f₁ = (pullback.fst f f ≫ f) ≫ _
-  rw [← Category.assoc, aa_fst, Category.assoc, Category.assoc, ha.w]
-
-/-- The morphism between the triple fibre products induced by the given base change. -/
-def aaa : pullback (prodStr f f) f ⟶ pullback (prodStr f₁ f₁) f₁ :=
-  pullback.map (prodStr f f) f (prodStr f₁ f₁) f₁
-          (pullback.map f f f₁ f₁ a a (Spec.map (CommRingCat.ofHom φ)) ha.w.symm ha.w.symm)
-          a (Spec.map (CommRingCat.ofHom φ))
-          (by
-            have h1 : pullback.map f f f₁ f₁ a a (Spec.map (CommRingCat.ofHom φ)) ha.w.symm
-              ha.w.symm ≫
-                pullback.fst f₁ f₁ = pullback.fst f f ≫ a := pullback.lift_fst _ _ _
-            change (pullback.fst f f ≫ f) ≫ Spec.map (CommRingCat.ofHom φ) =
-              pullback.map f f f₁ f₁ a a (Spec.map (CommRingCat.ofHom φ)) ha.w.symm ha.w.symm ≫
-                pullback.fst f₁ f₁ ≫ f₁
-            rw [Category.assoc, ← Category.assoc (pullback.map _ _ _ _ _ _ _ _ _), h1,
-              Category.assoc, ha.w])
-          ha.w.symm
-
-@[scoped simp] theorem aaa_fst : aaa φ a ha ≫ pullback.fst (prodStr f₁ f₁) f₁ = pullback.fst
-  (prodStr f f) f ≫ aa φ a ha :=
-  pullback.lift_fst _ _ _
-@[scoped simp] theorem aaa_snd : aaa φ a ha ≫ pullback.snd (prodStr f₁ f₁) f₁ = pullback.snd
-  (prodStr f f) f ≫ a :=
-  pullback.lift_snd _ _ _
-
-/--
-The isomorphism identifying the double fibre product with the base change of the original double
-fibre product.
--/
-def θ : pullback f f ≅ pullback (prodStr f₁ f₁) (Spec.map (CommRingCat.ofHom φ)) where
-  hom := pullback.lift (aa φ a ha) (prodStr f f) (aa_prodStr φ a ha)
-  inv := pullback.lift
-    (ha.lift (pullback.fst _ _ ≫ pullback.fst f₁ f₁) (pullback.snd _ _)
-      (by rw [Category.assoc]; exact pullback.condition))
-    (ha.lift (pullback.fst _ _ ≫ pullback.snd f₁ f₁) (pullback.snd _ _)
-      (by rw [Category.assoc, pullback_snd_comp_eq_prodStr]; exact pullback.condition))
-    (by rw [IsPullback.lift_snd, IsPullback.lift_snd])
-  hom_inv_id := by
-    apply pullback.hom_ext
-    · rw [Category.assoc, pullback.lift_fst, Category.id_comp]
-      apply ha.hom_ext
-      · rw [Category.assoc, IsPullback.lift_fst, pullback.lift_fst_assoc, aa_fst]
-      · rw [Category.assoc, IsPullback.lift_snd, pullback.lift_snd]
-    · rw [Category.assoc, pullback.lift_snd, Category.id_comp]
-      apply ha.hom_ext
-      · rw [Category.assoc, IsPullback.lift_fst, pullback.lift_fst_assoc, aa_snd]
-      · rw [Category.assoc, IsPullback.lift_snd, pullback.lift_snd]; exact pullback.condition (f :=
-          f) (g := f)
-  inv_hom_id := by
-    apply pullback.hom_ext
-    · rw [Category.assoc, pullback.lift_fst, Category.id_comp]
-      apply pullback.hom_ext
-      · rw [Category.assoc, aa_fst, pullback.lift_fst_assoc, IsPullback.lift_fst]
-      · rw [Category.assoc, aa_snd, pullback.lift_snd_assoc, IsPullback.lift_fst]
-    · rw [Category.assoc, pullback.lift_snd, Category.id_comp]
-      change _ ≫ pullback.fst f f ≫ f = _
-      rw [pullback.lift_fst_assoc, IsPullback.lift_snd]
-
-theorem θ_hom_fst : (θ φ a ha).hom ≫ pullback.fst _ _ = aa φ a ha := pullback.lift_fst _ _ _
-theorem θ_hom_snd : (θ φ a ha).hom ≫ pullback.snd _ _ = prodStr f f := pullback.lift_snd _ _ _
-include hLa in
-theorem one_prodStr_comp_a : (L.one (prodStr f f)).1 ≫ a = aa φ a ha ≫ (L₁.one (prodStr f₁ f₁)).1
-  := by
-  rw [one_comp_a L₁ φ L a ha hLa, one_coe_eq L₁ (prodStr f f ≫ _), one_coe_eq L₁ (prodStr f₁ f₁), ←
-    Category.assoc,
-    aa_prodStr]
-
-end square
-
-section faces
-
-variable {S₁ : Type} [CommRing S₁] {A₁ : Scheme.{0}} {f₁ : A₁ ⟶ Spec (CommRingCat.of S₁)} (L₁ :
-  RelativeGroupLaw S₁ f₁)
-  {S : Type} [CommRing S] (φ : S₁ →+* S) {A : Scheme.{0}} {f : A ⟶ Spec (CommRingCat.of S)} (L :
-    RelativeGroupLaw S f)
-  (a : A ⟶ A₁) (ha : IsPullback a f f₁ (Spec.map (CommRingCat.ofHom φ)))
-  (hLa : ∀ (T : Scheme.{0}) (t : T ⟶ Spec (CommRingCat.of S)) (P Q : SchemeHomOver t f),
-    (L.mul t P Q).1 ≫ a = (L₁.mul (t ≫ Spec.map (CommRingCat.ofHom φ))
-      ⟨P.1 ≫ a, by rw [Category.assoc, ha.w, ← Category.assoc, P.2]⟩
-      ⟨Q.1 ≫ a, by rw [Category.assoc, ha.w, ← Category.assoc, Q.2]⟩).1)
-
-/-- The first face map inserting the identity section as the first coordinate. -/
-def F1 {R : Type} [CommRing R] {B : Scheme.{0}} {g : B ⟶ Spec (CommRingCat.of R)} (G :
-  RelativeGroupLaw R g) :
-    pullback g g ⟶ pullback (prodStr g g) g :=
-  pullback.lift
-    (pullback.lift (G.one (prodStr g g)).1 (pullback.fst g g) (by rw [(G.one _).2]))
-    (pullback.snd g g)
-    (by rw [pullback.lift_fst_assoc, (G.one _).2]; exact pullback.condition)
-
-/-- The second face map inserting the identity section as the second coordinate. -/
-def F2 {R : Type} [CommRing R] {B : Scheme.{0}} {g : B ⟶ Spec (CommRingCat.of R)} (G :
-  RelativeGroupLaw R g) :
-    pullback g g ⟶ pullback (prodStr g g) g :=
-  pullback.lift
-    (pullback.lift (pullback.fst g g) (G.one (prodStr g g)).1 (by rw [(G.one _).2]))
-    (pullback.snd g g)
-    (by rw [pullback.lift_fst_assoc]; exact pullback.condition)
-
-/-- The third face map inserting the identity section as the third coordinate. -/
-def F3 {R : Type} [CommRing R] {B : Scheme.{0}} {g : B ⟶ Spec (CommRingCat.of R)} (G :
-  RelativeGroupLaw R g) :
-    pullback g g ⟶ pullback (prodStr g g) g :=
-  pullback.lift (𝟙 _) (G.one (prodStr g g)).1 (by rw [Category.id_comp, (G.one _).2])
-include hLa in
-theorem F1_comp : F1 L ≫ aaa φ a ha = aa φ a ha ≫ F1 L₁ := by
-  apply pullback.hom_ext
-  · rw [Category.assoc, aaa_fst, Category.assoc]
-    unfold F1
-    rw [pullback.lift_fst_assoc, pullback.lift_fst]
-    apply pullback.hom_ext
-    · rw [Category.assoc, aa_fst, pullback.lift_fst_assoc, Category.assoc, pullback.lift_fst,
-        one_prodStr_comp_a L₁ φ L a ha hLa]
-    · rw [Category.assoc, aa_snd, pullback.lift_snd_assoc, Category.assoc, pullback.lift_snd,
-        aa_fst]
-  · rw [Category.assoc, aaa_snd, Category.assoc]
-    unfold F1
-    rw [pullback.lift_snd_assoc, pullback.lift_snd, aa_snd]
-include hLa in
-theorem F2_comp : F2 L ≫ aaa φ a ha = aa φ a ha ≫ F2 L₁ := by
-  apply pullback.hom_ext
-  · rw [Category.assoc, aaa_fst, Category.assoc]
-    unfold F2
-    rw [pullback.lift_fst_assoc, pullback.lift_fst]
-    apply pullback.hom_ext
-    · rw [Category.assoc, aa_fst, pullback.lift_fst_assoc, Category.assoc, pullback.lift_fst,
-        aa_fst]
-    · rw [Category.assoc, aa_snd, pullback.lift_snd_assoc, Category.assoc, pullback.lift_snd,
-        one_prodStr_comp_a L₁ φ L a ha hLa]
-  · rw [Category.assoc, aaa_snd, Category.assoc]
-    unfold F2
-    rw [pullback.lift_snd_assoc, pullback.lift_snd, aa_snd]
-include hLa in
-theorem F3_comp : F3 L ≫ aaa φ a ha = aa φ a ha ≫ F3 L₁ := by
-  apply pullback.hom_ext
-  · rw [Category.assoc, aaa_fst, Category.assoc]
-    unfold F3
-    rw [pullback.lift_fst_assoc, pullback.lift_fst, Category.id_comp, Category.comp_id]
-  · rw [Category.assoc, aaa_snd, Category.assoc]
-    unfold F3
-    rw [pullback.lift_snd_assoc, pullback.lift_snd, one_prodStr_comp_a L₁ φ L a ha hLa]
-
-/-- The pullback comparison for a face map compatible with the base-change morphisms. -/
-def faceIso {F : pullback f f ⟶ pullback (prodStr f f) f} {F₁ : pullback f₁ f₁ ⟶ pullback (prodStr
-  f₁ f₁) f₁}
-    (hF : F ≫ aaa φ a ha = aa φ a ha ≫ F₁) (N : (pullback (prodStr f₁ f₁) f₁).Modules) :
-    (Scheme.Modules.pullback F).obj ((Scheme.Modules.pullback (aaa φ a ha)).obj N) ≅
-      (Scheme.Modules.pullback (θ φ a ha).hom).obj
-        ((Scheme.Modules.pullback (pullback.fst (prodStr f₁ f₁) (Spec.map (CommRingCat.ofHom
-          φ)))).obj
-          ((Scheme.Modules.pullback F₁).obj N)) :=
-  pullbackCompCongr hF N ≪≫ (pullbackCompCongr rfl N).symm ≪≫ (pullbackCompCongr (θ_hom_fst φ a ha)
-    _).symm
-omit hLa in
-theorem face_iff {F : pullback f f ⟶ pullback (prodStr f f) f} {F₁ : pullback f₁ f₁ ⟶ pullback
-  (prodStr f₁ f₁) f₁}
-    (hF : F ≫ aaa φ a ha = aa φ a ha ≫ F₁) (N : (pullback (prodStr f₁ f₁) f₁).Modules) :
-    LocIsoOnBase (prodStr f f) ((Scheme.Modules.pullback F).obj ((Scheme.Modules.pullback (aaa φ a
-      ha)).obj N)) (𝟙_ _) ↔
-      LocIsoOnBase (pullback.snd (prodStr f₁ f₁) (Spec.map (CommRingCat.ofHom φ)))
-        ((Scheme.Modules.pullback (pullback.fst (prodStr f₁ f₁) (Spec.map (CommRingCat.ofHom
-          φ)))).obj
-          ((Scheme.Modules.pullback F₁).obj N)) (𝟙_ _) :=
-  (locIsoOnBase_unit_congr _ (faceIso φ a ha hF N)).trans
-    (locIsoOnBase_unit_iff_of_iso (θ φ a ha) _ _ (θ_hom_snd φ a ha) _)
-
-end faces
-
-end FBC
-
-attribute [local simp] FBC.aa_fst
-attribute [local simp] FBC.aa_snd
-attribute [local simp] FBC.aaa_fst
-attribute [local simp] FBC.aaa_snd
-
-
-open FBC in
-theorem _root_.AlgebraicGeometry.Polarisation.locIsoOnBase_faces_pullback_cube_iff_of_isPullback
+theorem locIsoOnBase_faces_pullback_cube_iff_of_isPullback
     {S₁ : Type} [CommRing S₁] {A₁ : Scheme.{0}} {f₁ : A₁ ⟶ Spec (CommRingCat.of S₁)} (L₁ :
       RelativeGroupLaw S₁ f₁)
     {S : Type} [CommRing S] (φ : S₁ →+* S) {A : Scheme.{0}} {f : A ⟶ Spec (CommRingCat.of S)} (L :
       RelativeGroupLaw S f)
     (a : A ⟶ A₁) (ha : IsPullback a f f₁ (Spec.map (CommRingCat.ofHom φ)))
     (hLa : ∀ (T : Scheme.{0}) (t : T ⟶ Spec (CommRingCat.of S)) (P Q : SchemeHomOver t f),
-      (L.mul t P Q).1 ≫ a = (L₁.mul (t ≫ Spec.map (CommRingCat.ofHom φ))
-        ⟨P.1 ≫ a, by rw [Category.assoc, ha.w, ← Category.assoc, P.2]⟩
-        ⟨Q.1 ≫ a, by rw [Category.assoc, ha.w, ← Category.assoc, Q.2]⟩).1)
+      (L.mul t P Q).val ≫ a = (L₁.mul (t ≫ Spec.map (CommRingCat.ofHom φ))
+        ⟨P.val ≫ a, by rw [Category.assoc, ha.w, ← Category.assoc, P.property]⟩
+        ⟨Q.val ≫ a, by rw [Category.assoc, ha.w, ← Category.assoc, Q.property]⟩).val)
     (N : (pullback (prodStr f₁ f₁) f₁).Modules) :
     (LocIsoOnBase (prodStr f f)
-        ((Scheme.Modules.pullback (FBC.F1 L)).obj
-          ((Scheme.Modules.pullback (FBC.aaa φ a ha)).obj N)) (𝟙_ _) ↔
+        ((Scheme.Modules.pullback (Cube.F1 L)).obj
+          ((Scheme.Modules.pullback (Cube.aaa φ a ha)).obj N)) (𝟙_ _) ↔
       LocIsoOnBase (pullback.snd (prodStr f₁ f₁) (Spec.map (CommRingCat.ofHom φ)))
         ((Scheme.Modules.pullback
           (pullback.fst (prodStr f₁ f₁) (Spec.map (CommRingCat.ofHom φ)))).obj
-          ((Scheme.Modules.pullback (FBC.F1 L₁)).obj N)) (𝟙_ _)) ∧
+          ((Scheme.Modules.pullback (Cube.F1 L₁)).obj N)) (𝟙_ _)) ∧
     (LocIsoOnBase (prodStr f f)
-        ((Scheme.Modules.pullback (FBC.F2 L)).obj
-          ((Scheme.Modules.pullback (FBC.aaa φ a ha)).obj N)) (𝟙_ _) ↔
+        ((Scheme.Modules.pullback (Cube.F2 L)).obj
+          ((Scheme.Modules.pullback (Cube.aaa φ a ha)).obj N)) (𝟙_ _) ↔
       LocIsoOnBase (pullback.snd (prodStr f₁ f₁) (Spec.map (CommRingCat.ofHom φ)))
         ((Scheme.Modules.pullback
           (pullback.fst (prodStr f₁ f₁) (Spec.map (CommRingCat.ofHom φ)))).obj
-          ((Scheme.Modules.pullback (FBC.F2 L₁)).obj N)) (𝟙_ _)) ∧
+          ((Scheme.Modules.pullback (Cube.F2 L₁)).obj N)) (𝟙_ _)) ∧
     (LocIsoOnBase (prodStr f f)
-        ((Scheme.Modules.pullback (FBC.F3 L)).obj
-          ((Scheme.Modules.pullback (FBC.aaa φ a ha)).obj N)) (𝟙_ _) ↔
+        ((Scheme.Modules.pullback (Cube.F3 L)).obj
+          ((Scheme.Modules.pullback (Cube.aaa φ a ha)).obj N)) (𝟙_ _) ↔
       LocIsoOnBase (pullback.snd (prodStr f₁ f₁) (Spec.map (CommRingCat.ofHom φ)))
         ((Scheme.Modules.pullback
           (pullback.fst (prodStr f₁ f₁) (Spec.map (CommRingCat.ofHom φ)))).obj
-          ((Scheme.Modules.pullback (FBC.F3 L₁)).obj N)) (𝟙_ _)) := by
-  exact ⟨FBC.face_iff φ a ha (FBC.F1_comp L₁ φ L a ha hLa) N,
-    FBC.face_iff φ a ha (FBC.F2_comp L₁ φ L a ha hLa) N,
-    FBC.face_iff φ a ha (FBC.F3_comp L₁ φ L a ha hLa) N⟩
-end
-end Polarisation_locIsoOnBase_faces_pullback_cube_iff_of_isPullback
-end AlgebraicCurves.Geometry.Picard.Proofs
-end ProofImplementation
+          ((Scheme.Modules.pullback (Cube.F3 L₁)).obj N)) (𝟙_ _)) := by
+  have e := Cube.unit L₁ φ L a ha hLa (Cube.aa φ a ha) (Cube.square φ a ha).w
+  have first : Cube.aa φ a ha ≫ pullback.fst _ _ = pullback.fst _ _ ≫ a :=
+    pullback.lift_fst _ _ _
+  have second : Cube.aa φ a ha ≫ pullback.snd _ _ = pullback.snd _ _ ≫ a :=
+    pullback.lift_snd _ _ _
+  refine ⟨Cube.face φ a ha N ?_, Cube.face φ a ha N ?_, Cube.face φ a ha N ?_⟩ <;>
+    apply Cube.coordinates φ a ha <;>
+    simp only [Cube.F1, Cube.F2, Cube.F3, prodPairPt_coe, prodFst_coe, prodSnd_coe,
+      pullback.lift_fst_assoc,
+      pullback.lift_fst, pullback.lift_snd_assoc, pullback.lift_snd, schemeHomOverId_coe,
+      Category.id_comp, e, first, second]
 
-open _root_.PresheafOfModules.PullbackMonoidal in
-attribute [-instance]
-  pullback_monoidal
-  isIso_δ
-  PresheafOfModules.pushforward_laxMonoidal
-  isIso_η
-  PresheafOfModules.free_monoidal
-  PresheafOfModules.restrictScalars_laxMonoidal
-  isIso_δ_gS
-  PresheafOfModules.pullback_oplaxMonoidal
-  instPreservesColimitsOfSizeCompOppositeCommRingCatRingCatForget₂RingHomCarrierCarrierPb
-  PresheafOfModules.pullback_monoidal'
-  AlgebraicGeometry.Scheme.Modules.preservesBinaryProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback_monoidal
-  AlgebraicGeometry.Scheme.Modules.sheafify_isLocalization'
-  AlgebraicGeometry.Scheme.Modules.preservesTerminal_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback₀_monoidal
-  AlgebraicGeometry.Scheme.Modules.preservesFiniteProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.sheafifyPullback_lifting
-attribute [-simp] PresheafOfModules.freeεIso_hom_app PresheafOfModules.freeμIso_hom_app
+end AlgebraicGeometry.Polarisation

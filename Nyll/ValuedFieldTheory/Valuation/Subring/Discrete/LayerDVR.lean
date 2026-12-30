@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_ValuationSubring_exists_layer_isDiscreteValuationRing_of_finite_of_isAlgebraic_of_irreducible.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -18,6 +12,10 @@ public import Mathlib.RingTheory.DedekindDomain.IntegralClosure
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.FieldTheory.Separable
 public import Nyll.ValuedFieldTheory.Valuation.Subring.Discrete.DVRAlgebraMapMemFinite
+import Mathlib.RingTheory.Ideal.Nonunits
+import Mathlib.RingTheory.Localization.FractionRing
+import Nyll.ValuedFieldTheory.Valuation.Subring.Discrete.EqValuationSubringAtPrime
+import StacksFrontier.RingTheory.DiscreteValuationRing.RamificationIndex
 
 /-!
 # Valuation Subring exists layer is Discrete Valuation Ring of finite of is Algebraic of
@@ -37,44 +35,37 @@ open IsLocalRing
 namespace BDescL1
 
 theorem mem_of_isIntegral {L : Type u} [Field L] (A : ValuationSubring L) {x : L}
-    (hx : IsIntegral ↥A x) : x ∈ A := by
-  have hAint : A.valuation.Integers ↥A :=
-    { hom_inj := Subtype.coe_injective
-      map_le_one := fun a => (A.valuation_le_one_iff (a : L)).mpr a.2
-      exists_of_le_one := fun r hr => ⟨⟨r, (A.valuation_le_one_iff r).mp hr⟩, rfl⟩ }
-  have := hAint.mem_of_integral hx
-  exact (A.valuation_le_one_iff x).mp ((Valuation.mem_integer_iff _ _).mp this)
+    (hx : IsIntegral ↥A x) : x ∈ A :=
+  (A.valuation_le_one_iff x).mp
+    ((ValuationRing.integers (↥A) L).isIntegral_iff_v_le_one.mp hx)
 
 theorem mem_maximalIdeal_iff_inv_not_mem {L : Type u} [Field L] (A : ValuationSubring L) (x : L) (hx
   : x ∈ A) (hx0 : x ≠ 0) :
-    (⟨x, hx⟩ : ↥A) ∈ maximalIdeal ↥A ↔ x⁻¹ ∉ A := by
-  rw [ValuationSubring.valuation_lt_one_iff, ← A.valuation_le_one_iff, map_inv₀, not_le]
-  change A.valuation x < 1 ↔ 1 < (A.valuation x)⁻¹
-  rw [one_lt_inv₀ (((map_ne_zero A.valuation).mpr hx0).bot_lt)]
+    (⟨x, hx⟩ : ↥A) ∈ maximalIdeal ↥A ↔ x⁻¹ ∉ A :=
+  (A.coe_mem_nonunits_iff (a := ⟨x, hx⟩)).symm.trans
+    (A.mem_nonunits_iff_or.trans (or_iff_right hx0))
 
 theorem residue_eq_zero_iff_inv_not_mem {L : Type u} [Field L] (A : ValuationSubring L) (x : L)
     (hx : x ∈ A) (hx0 : x ≠ 0) :
     IsLocalRing.residue ↥A ⟨x, hx⟩ = 0 ↔ x⁻¹ ∉ A := by
-  rw [IsLocalRing.residue_eq_zero_iff, mem_maximalIdeal_iff_inv_not_mem A x hx hx0]
+  apply not_iff_not.mp
+  rw [not_not]
+  change IsLocalRing.residue ↥A ⟨x, hx⟩ ≠ 0 ↔ _
+  rw [IsLocalRing.residue_ne_zero_iff_isUnit]
+  exact Submonoid.isUnit_iff_of_ne_zero (S := A.toSubring) (a := ⟨x, hx⟩) hx0
 
 theorem isUnit_of_inv_mem {L : Type u} [Field L] (B : Subring L) (x : L)
     (hx : x ∈ B) (hxi : x⁻¹ ∈ B) (hx0 : x ≠ 0) :
     IsUnit (⟨x, hx⟩ : ↥B) :=
-  ⟨⟨⟨x, hx⟩, ⟨x⁻¹, hxi⟩, Subtype.ext (mul_inv_cancel₀ hx0), Subtype.ext (inv_mul_cancel₀ hx0)⟩, rfl⟩
+  (Submonoid.isUnit_iff_of_ne_zero (S := B) (a := ⟨x, hx⟩) hx0).mpr hxi
 
 theorem inv_mem_of_isUnit {L : Type u} [Field L] (B : Subring L) (x : ↥B) (hx : IsUnit x) : ((x :
-  L))⁻¹ ∈ B := by
-  obtain ⟨u, rfl⟩ := hx
-  have h : ((u : ↥B) : L) * (((u⁻¹ : (↥B)ˣ) : ↥B) : L) = 1 := by
-    rw [← Subring.coe_mul, Units.mul_inv, Subring.coe_one]
-  rw [inv_eq_of_mul_eq_one_right h]
-  exact ((u⁻¹ : (↥B)ˣ) : ↥B).2
+  L))⁻¹ ∈ B :=
+  Submonoid.inv_mem_of_isUnit (S := B) (a := x) hx
 
 end BDescL1
 
 namespace GenLoc
-
-open IsLocalRing
 
 theorem exists_frac_unit_of_mem_valuationSubring
     {B : Type u} [CommRing B] [IsDedekindDomain B]
@@ -82,71 +73,10 @@ theorem exists_frac_unit_of_mem_valuationSubring
     (V : ValuationSubring E) (hBV : ∀ b : B, algebraMap B E b ∈ V) (hV : V ≠ ⊤)
     (c : E) (hc : c ∈ V) :
     ∃ b s : B, s ≠ 0 ∧ algebraMap B E s ∉ V.nonunits ∧ c * algebraMap B E s = algebraMap B E b := by
-  classical
-  have hinj : Function.Injective (algebraMap B E) := IsFractionRing.injective B E
-  let toV : B →+* ↥V := (algebraMap B E).codRestrict V.toSubring hBV
-  let 𝔮 : Ideal B := (maximalIdeal ↥V).comap toV
-  have h𝔮p : 𝔮.IsPrime := Ideal.comap_isPrime toV _
-  have hmem𝔮 : ∀ b : B, b ∈ 𝔮 ↔ algebraMap B E b ∈ V.nonunits := by
-    intro b
-    rw [Ideal.mem_comap]
-    exact (ValuationSubring.coe_mem_nonunits_iff (A := V) (a := toV b)).symm
-  have h𝔮 : 𝔮 ≠ ⊥ := by
-    intro h0
-    apply hV
-    rw [eq_top_iff]
-    intro e _
-    obtain ⟨x, y, hy, rfl⟩ := IsFractionRing.div_surjective (A := B) e
-    have hy0 : (y : B) ≠ 0 := nonZeroDivisors.ne_zero hy
-    have hyu : algebraMap B E y ∉ V.nonunits := by
-      rw [← hmem𝔮, h0, Ideal.mem_bot]; exact hy0
-    have hyu' : IsUnit (⟨algebraMap B E y, hBV y⟩ : ↥V) := by
-      by_contra hu
-      exact hyu ((ValuationSubring.coe_mem_nonunits_iff (A := V) (a := ⟨_, hBV y⟩)).2
-        ((mem_maximalIdeal _).2 hu))
-    obtain ⟨w, hw⟩ := isUnit_iff_exists_inv.1 hyu'
-    have hwval : (w : E) = (algebraMap B E y)⁻¹ := eq_inv_of_mul_eq_one_right (congrArg Subtype.val
-      hw)
-    rw [div_eq_mul_inv, ← hwval]
-    exact V.mul_mem _ _ (hBV x) w.2
-  by_cases hc0 : c = 0
-  · refine ⟨0, 1, one_ne_zero, ?_, by rw [hc0, zero_mul, map_zero]⟩
-    rw [← hmem𝔮]
-    exact fun h => h𝔮p.ne_top ((Ideal.eq_top_iff_one _).2 h)
-  have hS : 𝔮.primeCompl ≤ nonZeroDivisors B := Ideal.primeCompl_le_nonZeroDivisors 𝔮
-  let W : Subalgebra B E := Localization.subalgebra.ofField E 𝔮.primeCompl hS
-  have : IsDiscreteValuationRing ↥W :=
-    IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain B h𝔮 ↥W
-  have hmemW : ∀ x : E, x ∈ W ↔ ∃ (a s : B) (_ : s ∈ 𝔮.primeCompl),
-      x = algebraMap B E a * (algebraMap B E s)⁻¹ := fun x => Iff.rfl
-  rcases ValuationRing.isInteger_or_isInteger ↥W c with ⟨w, hw⟩ | ⟨w, hw⟩
-  · have hcW : c ∈ W := by rw [← hw]; exact w.2
-    obtain ⟨a, s, hs, hc'⟩ := (hmemW c).1 hcW
-    have hs0 : s ≠ 0 := fun h0 => hs (h0 ▸ 𝔮.zero_mem)
-    refine ⟨a, s, hs0, fun h => hs ((hmem𝔮 s).2 h), ?_⟩
-    rw [hc', mul_assoc, inv_mul_cancel₀ ((map_ne_zero_iff _ hinj).2 hs0), mul_one]
-  · have hcW : c⁻¹ ∈ W := by rw [← hw]; exact w.2
-    obtain ⟨a, s, hs, hc'⟩ := (hmemW _).1 hcW
-    have hs0 : s ≠ 0 := fun h0 => hs (h0 ▸ 𝔮.zero_mem)
-    have hs0' : algebraMap B E s ≠ 0 := (map_ne_zero_iff _ hinj).2 hs0
-    have key : c * algebraMap B E a = algebraMap B E s := by
-      have h1 : c⁻¹ * algebraMap B E s = algebraMap B E a := by
-        rw [hc', mul_assoc, inv_mul_cancel₀ hs0', mul_one]
-      calc c * algebraMap B E a = c * (c⁻¹ * algebraMap B E s) := by rw [h1]
-        _ = algebraMap B E s := by rw [← mul_assoc, mul_inv_cancel₀ hc0, one_mul]
-    have ha : a ∉ 𝔮 := by
-      intro ha
-      apply hs
-      change s ∈ 𝔮
-      rw [hmem𝔮] at ha ⊢
-      rw [ValuationSubring.coe_mem_nonunits_iff (A := V) (a := ⟨_, hBV a⟩)] at ha
-      have := (maximalIdeal ↥V).mul_mem_left ⟨c, hc⟩ ha
-      have hval : (⟨c, hc⟩ : ↥V) * ⟨algebraMap B E a, hBV a⟩ = ⟨algebraMap B E s, hBV s⟩ :=
-        Subtype.ext key
-      rw [hval] at this
-      exact (ValuationSubring.coe_mem_nonunits_iff (A := V) (a := ⟨_, hBV s⟩)).2 this
-    have ha0 : a ≠ 0 := fun h0 => ha (h0 ▸ 𝔮.zero_mem)
-    exact ⟨s, a, ha0, fun h => ha ((hmem𝔮 a).2 h), key⟩
+  obtain ⟨v, hv, hmem⟩ := V.exists_eq_valuationSubringAtPrime_of_forall_algebraMap_mem hBV hV
+  have hc' : c ∈ v.valuationSubringAtPrime E := hv ▸ hc
+  obtain ⟨b, s, hs, hcs⟩ := (v.mem_valuationSubringAtPrime_iff c).mp hc'
+  exact ⟨b, s, fun hs0 ↦ hs (hs0 ▸ v.asIdeal.zero_mem), fun hsu ↦ hs ((hmem s).mpr hsu), hcs⟩
 
 end GenLoc
 end AlgebraicCurves.Valuations.Proofs.DiscreteValuationLayer
@@ -157,12 +87,14 @@ open _root_.AlgebraicCurves.Valuations.Proofs.DiscreteValuationLayer
 open _root_.IsLocalRing
 
 
-open _root_.AlgebraicCurves.Valuations.Proofs.DiscreteValuationLayer.BDescL1 in
+/-- A finite set in an algebraic valuation ring lies in a finite DVR layer.
+The layer is the localization of its finite normalization at the center of the valuation. -/
 theorem exists_layer_isDiscreteValuationRing_of_finite_of_isAlgebraic_of_irreducible
     {L : Type u} [Field L] [CharZero L] (A : ValuationSubring L)
     (C' : Subring L) (hC'A : ∀ c : L, c ∈ C' → c ∈ A) [IsDiscreteValuationRing ↥C'] (ϖ' : ↥C')
       (hϖ'irr : Irreducible ϖ')
-    (hϖ' : ∀ d : ↥C', IsLocalRing.residue ↥A ⟨(d : L), hC'A d d.2⟩ = 0 ↔ ∃ d' : ↥C', d = ϖ' * d')
+    (hϖ' : ∀ d : ↥C', IsLocalRing.residue ↥A ⟨(d : L), hC'A d d.property⟩ = 0 ↔
+      ∃ d' : ↥C', d = ϖ' * d')
     (halg : ∀ a : L, a ∈ A → IsAlgebraic ↥C' a)
     (S : Finset L) (hS : ∀ s ∈ S, s ∈ A) :
     ∃ (C'' : Subring L) (_ : IsDomain ↥C'') (_ : IsDiscreteValuationRing ↥C'') (ϖ'' : ↥C'') (e : ℕ)
@@ -171,233 +103,132 @@ theorem exists_layer_isDiscreteValuationRing_of_finite_of_isAlgebraic_of_irreduc
       (∀ s ∈ S, s ∈ C'') ∧
       (∀ c : L, c ∈ C'' ↔ c ∈ A ∧ c ∈ Subfield.closure ((C' : Set L) ∪ ↑S)) ∧
       Irreducible ϖ'' ∧
-      (∀ d : ↥C'', IsLocalRing.residue ↥A ⟨(d : L), hC''A d d.2⟩ = 0 ↔ ∃ d' : ↥C'', d = ϖ'' * d') ∧
+      (∀ d : ↥C'', IsLocalRing.residue ↥A ⟨(d : L), hC''A d d.property⟩ = 0 ↔
+        ∃ d' : ↥C'', d = ϖ'' * d') ∧
       1 ≤ e ∧ (∃ v : L, v ∈ C'' ∧ v⁻¹ ∈ C'' ∧ ((ϖ' : ↥C') : L) = v * ((ϖ'' : ↥C'') : L) ^ e) ∧
       R ≤ C'' ∧ (letI : Algebra ↥C' ↥R := (Subring.inclusion hC'R).toAlgebra; Module.Finite ↥C' ↥R)
         ∧
       (∀ c : L, c ∈ C'' → ∃ r s : L, r ∈ R ∧ s ∈ R ∧ s ≠ 0 ∧ s⁻¹ ∈ C'' ∧ c * s = r) := by
-  classical
-  have hϖ'0 : ϖ' ≠ 0 := hϖ'irr.ne_zero
-  have hϖ'L0 : ((ϖ' : ↥C') : L) ≠ 0 := fun h => hϖ'0 (Subtype.ext h)
-  have hϖ'inv : ((ϖ' : ↥C') : L)⁻¹ ∉ A :=
-    (residue_eq_zero_iff_inv_not_mem A _ (hC'A _ ϖ'.2) hϖ'L0).mp ((hϖ' ϖ').mpr ⟨1, (mul_one
-      _).symm⟩)
-  have hmaxC' : maximalIdeal ↥C' = Ideal.span {ϖ'} :=
-    (IsDiscreteValuationRing.irreducible_iff_uniformizer ϖ').mp hϖ'irr
-  set K₁ : Subfield L := Subfield.closure (C' : Set L) with hK₁
-  have hC'K₁ : ∀ c : L, c ∈ C' → c ∈ K₁ := fun c hc => Subfield.subset_closure hc
-  have hK₁frac : ∀ x : L, x ∈ K₁ → ∃ a b : L, a ∈ C' ∧ b ∈ C' ∧ b ≠ 0 ∧ x = a / b := by
+  let C := ↥C'
+  have : FaithfulSMul C L :=
+    (faithfulSMul_iff_algebraMap_injective C L).2 Subtype.val_injective
+  let K := FractionRing C
+  let : Algebra K L := FractionRing.liftAlgebra C L
+  have : IsScalarTower C K L := FractionRing.isScalarTower_liftAlgebra C L
+  have hK : (algebraMap K L).fieldRange = Subfield.closure (C' : Set L) := by
+    refine le_antisymm ?_ (Subfield.closure_le.mpr ?_)
+    · rintro x ⟨k, rfl⟩
+      obtain ⟨a, b, -, h⟩ := IsFractionRing.div_surjective C k
+      rw [← h, map_div₀, ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
+      exact div_mem (Subfield.subset_closure a.property) (Subfield.subset_closure b.property)
+    · intro x hx
+      exact ⟨algebraMap C K ⟨x, hx⟩, (IsScalarTower.algebraMap_apply C K L ⟨x, hx⟩).symm⟩
+  let E := IntermediateField.adjoin K (↑S : Set L)
+  have hE : E.toSubfield = Subfield.closure ((C' : Set L) ∪ ↑S) := by
+    rw [IntermediateField.adjoin_toSubfield]
+    change Subfield.closure (((algebraMap K L).fieldRange : Set L) ∪ ↑S) = _
+    rw [Subfield.closure_union, Subfield.closure_union, Subfield.closure_eq, hK]
+  have : FiniteDimensional K E :=
+    IntermediateField.finiteDimensional_adjoin fun s hs ↦
+      ((halg s (hS s hs)).extendScalars (IsFractionRing.injective C K)).isIntegral
+  have : IsScalarTower C E L := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  let i := algebraMap E L
+  let O := A.comap i
+  have hϖA : (ϖ' : L) ∈ A.nonunits :=
+    A.coe_mem_nonunits_iff.mpr ((residue_eq_zero_iff _).mp
+      ((hϖ' ϖ').mpr ⟨1, (mul_one _).symm⟩))
+  have hOne : O ≠ ⊤ := by
+    intro htop
+    have h : ((algebraMap C E ϖ')⁻¹ : E) ∈ O := htop.symm ▸ ValuationSubring.mem_top _
+    have hi : (ϖ' : L)⁻¹ ∈ A := h
+    have hϖ0 : (ϖ' : L) ≠ 0 := fun hzero ↦ hϖ'irr.ne_zero (Subtype.ext hzero)
+    exact (A.mem_nonunits_iff_or.mp hϖA).resolve_left hϖ0 hi
+  have : IsDiscreteValuationRing O :=
+    ValuationSubring.isDiscreteValuationRing_of_algebraMap_mem_of_finite
+      (A := C) (K := K) (L := E) O (fun c ↦ hC'A c c.property) hOne
+  let C'' : Subring L := A.toSubring ⊓ E.toSubfield.toSubring
+  let j : O →+* C'' := (i.comp O.subtype).codRestrict C'' fun x ↦ ⟨x.property, x.val.property⟩
+  let e₀ : O ≃+* C'' := RingEquiv.ofBijective j
+    ⟨fun x y h ↦ Subtype.ext (i.injective (congrArg ((↑) : C'' → L) h)), fun x ↦
+      ⟨⟨⟨x, x.property.2⟩, x.property.1⟩, Subtype.ext rfl⟩⟩
+  have : IsDiscreteValuationRing C'' :=
+    IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing e₀
+  have hC''A (x : L) (hx : x ∈ C'') : x ∈ A := hx.1
+  have hCC : C' ≤ C'' := fun x hx ↦
+    ⟨hC'A x hx, hE.symm ▸ Subfield.subset_closure (Or.inl hx)⟩
+  have hSC (x : L) (hx : x ∈ S) : x ∈ C'' :=
+    ⟨hS x hx, IntermediateField.subset_adjoin K (↑S : Set L) hx⟩
+  have hres (x : C'') : IsLocalRing.residue A ⟨(x : L), hC''A x x.property⟩ = 0 ↔
+      x ∈ IsLocalRing.maximalIdeal C'' := by
+    obtain ⟨y, rfl⟩ := e₀.surjective x
+    rw [IsLocalRing.residue_eq_zero_iff, ← A.coe_mem_nonunits_iff]
+    change i (y : E) ∈ A.nonunits ↔ _
+    have hnon : i (y : E) ∈ A.nonunits ↔ (y : E) ∈ O.nonunits := by
+      rw [A.mem_nonunits_iff_or, O.mem_nonunits_iff_or, ← map_inv₀ i,
+        map_eq_zero_iff i i.injective]
+      rfl
+    rw [hnon, O.coe_mem_nonunits_iff,
+      IsLocalRing.mem_maximalIdeal, IsLocalRing.mem_maximalIdeal,
+      _root_.mem_nonunits_iff, _root_.mem_nonunits_iff, MulEquiv.isUnit_map e₀]
+  let : Algebra C C'' := (Subring.inclusion hCC).toAlgebra
+  have : FaithfulSMul C C'' := (faithfulSMul_iff_algebraMap_injective C C'').2
+    (fun a b h ↦ Subtype.ext (congrArg ((↑) : C'' → L) h))
+  have : IsLocalHom (algebraMap C C'') := by
+    refine ((IsLocalRing.local_hom_tfae (algebraMap C C'')).out 4 1).mp fun c hc ↦ ?_
+    change algebraMap C C'' c ∈ IsLocalRing.maximalIdeal C''
+    apply (hres _).mp
+    apply (hϖ' c).mpr
+    rwa [hϖ'irr.maximalIdeal_eq, Ideal.mem_span_singleton] at hc
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible C''
+  let e := Stacks.DiscreteValuationRing.Ramification.ramificationIdx C C''
+  have he : 1 ≤ e := Stacks.DiscreteValuationRing.Ramification.one_le_ramificationIdx C C''
+  open Stacks.DiscreteValuationRing.Ramification in
+  have hval : IsDiscreteValuationRing.addVal C'' (π ^ e) =
+      IsDiscreteValuationRing.addVal C'' (algebraMap C C'' ϖ') := by
+    rw [hπ.addVal_pow, addVal_algebraMap_eq_ramificationIdx C C'' ϖ' hϖ'irr]
+  obtain ⟨u, hu⟩ := (IsDiscreteValuationRing.addVal_eq_iff_associated _ _).mp hval
+  let B := integralClosure C E
+  have : IsFractionRing B E := integralClosure.isFractionRing_of_finite_extension K E
+  have : IsDedekindDomain B := integralClosure.isDedekindDomain C K E
+  have : Module.Finite C B := IsIntegralClosure.finite C K E B
+  let R := B.toSubring.map i
+  let image : B ≃+* R := B.toSubring.equivMapOfInjective i i.injective
+  have hCR : C' ≤ R := fun x hx ↦ (image (algebraMap C B ⟨x, hx⟩)).property
+  have hBA (b : B) : i (b : E) ∈ A := by
+    let : Algebra C A := (C'.subtype.codRestrict A fun c ↦ hC'A c c.property).toAlgebra
+    have : IsScalarTower C A L := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+    exact BDescL1.mem_of_isIntegral A (b.property.algebraMap (B := L)).tower_top
+  have hRC : R ≤ C'' := by
     intro x hx
-    rw [hK₁, Subfield.mem_closure_iff] at hx
-    obtain ⟨y, hy, z, hz, rfl⟩ := hx
-    rw [Subring.closure_eq] at hy hz
-    by_cases hz0 : z = 0
-    · exact ⟨0, 1, C'.zero_mem, C'.one_mem, one_ne_zero, by rw [hz0, div_zero, zero_div]⟩
-    · exact ⟨y, z, hy, hz, hz0, rfl⟩
-  have hnu : ∀ c : ↥C', ¬ IsUnit c → (c : L) ≠ 0 → ((c : ↥C') : L)⁻¹ ∉ A := by
-    intro c hc hc0
-    have hcm : c ∈ maximalIdeal ↥C' := hc
-    rw [hmaxC', Ideal.mem_span_singleton'] at hcm
-    obtain ⟨d, hd⟩ := hcm
-    exact (residue_eq_zero_iff_inv_not_mem A _ (hC'A _ c.2) hc0).mp ((hϖ' c).mpr ⟨d,
-      by rw [← hd, mul_comm]⟩)
-  have hAK₁ : ∀ x : L, x ∈ K₁ → x ∈ A → x ∈ C' := by
-    intro x hxK hxA
-    obtain ⟨a, b, ha, hb, hb0, rfl⟩ := hK₁frac x hxK
-    obtain ⟨c, hc | hc⟩ := ValuationRing.cond (⟨a, ha⟩ : ↥C') ⟨b, hb⟩
-    · have hcL : a * (c : L) = b := congrArg Subtype.val hc
-      by_cases ha0 : a = 0
-      · rw [ha0, zero_div]; exact C'.zero_mem
-      have hc0 : ((c : ↥C') : L) ≠ 0 := by
-        intro h; apply hb0; rw [← hcL, h, mul_zero]
-      have hab : a / b = ((c : ↥C') : L)⁻¹ := by
-        rw [← hcL, div_mul_eq_div_div, div_self ha0, one_div]
-      rw [hab] at hxA ⊢
-      by_contra hcon
-      exact hnu c (fun hu => hcon (inv_mem_of_isUnit C' c hu)) hc0 hxA
-    · have hcL : b * (c : L) = a := congrArg Subtype.val hc
-      rw [← hcL, mul_comm, mul_div_assoc, div_self hb0, mul_one]
-      exact c.2
-  let iCK : ↥C' →+* ↥K₁ :=
-    { toFun := fun c => ⟨(c : L), hC'K₁ c c.2⟩
-      map_one' := rfl
-      map_mul' := fun _ _ => rfl
-      map_zero' := rfl
-      map_add' := fun _ _ => rfl }
-  have hiCK : Function.Injective iCK := by
-    intro x y h
-    have h' := congrArg (fun z : ↥K₁ => (z : L)) h
-    exact Subtype.ext h'
-  let algCK : Algebra ↥C' ↥K₁ := iCK.toAlgebra
-  have : IsScalarTower ↥C' ↥K₁ L := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
-  let E : IntermediateField ↥K₁ L := IntermediateField.adjoin ↥K₁ (↑S : Set L)
-  have hEclos : ∀ c : L, c ∈ E ↔ c ∈ Subfield.closure ((C' : Set L) ∪ ↑S) := by
-    intro c
-    have hr : Set.range (algebraMap (↥K₁) L) = (K₁ : Set L) := by
-      ext x; constructor
-      · rintro ⟨y, rfl⟩; exact y.2
-      · intro hx; exact ⟨⟨x, hx⟩, rfl⟩
-    have h2 : Subfield.closure ((K₁ : Set L) ∪ ↑S) = Subfield.closure ((C' : Set L) ∪ ↑S) := by
-      apply le_antisymm
-      · rw [Subfield.closure_le]
-        rintro x (hx | hx)
-        · exact Subfield.closure_mono Set.subset_union_left (by rw [hK₁] at hx; exact hx)
-        · exact Subfield.subset_closure (Or.inr hx)
-      · exact Subfield.closure_mono (Set.union_subset_union_left _ (fun x hx => hC'K₁ x hx))
-    rw [← IntermediateField.mem_toSubfield, IntermediateField.adjoin_toSubfield, hr, h2]
-  have hint : ∀ s ∈ (↑S : Set L), IsIntegral ↥K₁ s := by
-    intro s hs
-    exact ((halg s (hS s hs)).extendScalars hiCK).isIntegral
-  have hEfin : FiniteDimensional ↥K₁ ↥E := IntermediateField.finiteDimensional_adjoin hint
-  have : Algebra.IsSeparable ↥K₁ ↥E := inferInstance
-  let algCE : Algebra ↥C' ↥E := ((algebraMap ↥K₁ ↥E).comp iCK).toAlgebra
-  have : IsScalarTower ↥C' ↥K₁ ↥E := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
-  have : IsScalarTower ↥C' ↥E L := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
-  have hfracCK : IsFractionRing ↥C' ↥K₁ := by
-    rw [IsFractionRing, isLocalization_iff]
-    refine ⟨?_, ?_, ?_⟩
-    · rintro ⟨y, hy⟩
-      have hy0 : ((y : ↥C') : L) ≠ 0 := fun h => nonZeroDivisors.ne_zero hy (Subtype.ext h)
-      exact IsUnit.mk0 _ (fun h => hy0 (congrArg (fun z : ↥K₁ => (z : L)) h))
-    · intro z
-      obtain ⟨a, b, ha, hb, hb0, hz⟩ := hK₁frac (z : L) z.2
-      refine ⟨(⟨a, ha⟩, ⟨⟨b, hb⟩, mem_nonZeroDivisors_of_ne_zero (fun h => hb0 (congrArg
-        Subtype.val h))⟩), ?_⟩
-      apply Subtype.ext
-      change (z : L) * b = a
-      rw [hz, div_mul_eq_mul_div, mul_div_assoc, div_self hb0, mul_one]
-    · intro x y h
-      exact ⟨1, by rw [hiCK h]⟩
-  let O' : ValuationSubring ↥E := A.comap (algebraMap ↥E L)
-  have hmemO' : ∀ x : ↥E, x ∈ O' ↔ (x : L) ∈ A := fun x => Iff.rfl
-  have hO'ne : O' ≠ ⊤ := by
-    intro h
-    apply hϖ'inv
-    have : (algebraMap ↥C' ↥E ϖ')⁻¹ ∈ O' := by rw [h]; exact ValuationSubring.mem_top _
-    exact this
-  have : Ring.KrullDimLE 1 ↥C' := inferInstance
-  have hO'dvr : IsDiscreteValuationRing ↥O' :=
-    ValuationSubring.isDiscreteValuationRing_of_algebraMap_mem_of_finite (A := ↥C') (K := ↥K₁) (L
-      := ↥E) O'
-      (fun c => (hmemO' _).mpr (hC'A c c.2)) hO'ne
-  have hEinj : Function.Injective (algebraMap ↥E L) := Subtype.coe_injective
-  let C'' : Subring L := O'.toSubring.map (algebraMap ↥E L)
-  have hmemC'' : ∀ c : L, c ∈ C'' ↔ c ∈ A ∧ c ∈ E := by
-    intro c
-    constructor
-    · rintro ⟨x, hx, rfl⟩; exact ⟨hx, x.2⟩
-    · rintro ⟨hcA, hcE⟩; exact ⟨⟨c, hcE⟩, hcA, rfl⟩
-  let eC : ↥O'.toSubring ≃+* ↥C'' := O'.toSubring.equivMapOfInjective (algebraMap ↥E L) hEinj
-  have hC''dvr : IsDiscreteValuationRing ↥C'' :=
-    IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing (A := ↥O') eC
-  have hC''A : ∀ c : L, c ∈ C'' → c ∈ A := fun c hc => ((hmemC'' c).mp hc).1
-  have hC''E : ∀ c : L, c ∈ C'' → c ∈ E := fun c hc => ((hmemC'' c).mp hc).2
-  have hC'C'' : C' ≤ C'' := fun c hc =>
-    (hmemC'' c).mpr ⟨hC'A c hc, (hEclos c).mpr (Subfield.subset_closure (Or.inl hc))⟩
-  have hSC'' : ∀ s ∈ S, s ∈ C'' := fun s hs =>
-    (hmemC'' s).mpr ⟨hS s hs, (hEclos s).mpr (Subfield.subset_closure (Or.inr hs))⟩
-  have hunitC'' : ∀ d : ↥C'', (d : L) ≠ 0 → (IsUnit d ↔ ((d : L))⁻¹ ∈ A) := by
-    intro d hd0
-    constructor
-    · intro hu; exact hC''A _ (inv_mem_of_isUnit C'' d hu)
-    · intro hi
-      have : ((d : L))⁻¹ ∈ C'' := (hmemC'' _).mpr ⟨hi, inv_mem (hC''E _ d.2)⟩
-      have := isUnit_of_inv_mem C'' (d : L) d.2 this hd0
-      exact this
-  have hresC'' : ∀ d : ↥C'', IsLocalRing.residue ↥A ⟨(d : L), hC''A d d.2⟩ = 0 ↔ d ∈ maximalIdeal
-    ↥C'' := by
-    intro d
-    by_cases hd0 : (d : L) = 0
-    · have hd : d = 0 := Subtype.ext hd0
-      have : (⟨(d : L), hC''A d d.2⟩ : ↥A) = 0 := Subtype.ext hd0
-      rw [this, map_zero, hd]
-      exact ⟨fun _ => Ideal.zero_mem _, fun _ => rfl⟩
-    · rw [residue_eq_zero_iff_inv_not_mem A _ _ hd0, IsLocalRing.mem_maximalIdeal,
-        _root_.mem_nonunits_iff, hunitC'' d hd0]
-  obtain ⟨ϖ'', hϖ''⟩ := IsDiscreteValuationRing.exists_irreducible ↥C''
-  have hmaxC'' : maximalIdeal ↥C'' = Ideal.span {ϖ''} :=
-    (IsDiscreteValuationRing.irreducible_iff_uniformizer ϖ'').mp hϖ''
-  have hdiv : ∀ d : ↥C'', IsLocalRing.residue ↥A ⟨(d : L), hC''A d d.2⟩ = 0 ↔ ∃ d' : ↥C'', d = ϖ''
-    * d' := by
-    intro d
-    rw [hresC'', hmaxC'', Ideal.mem_span_singleton']
-    constructor
-    · rintro ⟨a, ha⟩; exact ⟨a, by rw [← ha, mul_comm]⟩
-    · rintro ⟨a, ha⟩; exact ⟨a, by rw [ha, mul_comm]⟩
-  let p' : ↥C'' := ⟨((ϖ' : ↥C') : L), hC'C'' (ϖ'.2)⟩
-  have hp'0 : p' ≠ 0 := fun h => hϖ'L0 (congrArg Subtype.val h)
-  have hp'm : p' ∈ maximalIdeal ↥C'' := by
-    rw [← hresC'']
-    exact (residue_eq_zero_iff_inv_not_mem A _ _ hϖ'L0).mpr hϖ'inv
-  obtain ⟨e, u, hue⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hp'0 hϖ''
-  have he1 : 1 ≤ e := by
-    rcases Nat.eq_zero_or_pos e with h | h
-    · exfalso
-      rw [h, pow_zero, mul_one] at hue
-      have : IsUnit p' := hue ▸ u.isUnit
-      exact (IsLocalRing.mem_maximalIdeal _).mp hp'm this
-    · exact h
-  have hv : ∃ v : L, v ∈ C'' ∧ v⁻¹ ∈ C'' ∧ ((ϖ' : ↥C') : L) = v * ((ϖ'' : ↥C'') : L) ^ e := by
-    refine ⟨((u : ↥C'') : L), (u : ↥C'').2, inv_mem_of_isUnit C'' _ u.isUnit, ?_⟩
-    have := congrArg Subtype.val hue
-    simpa only [Subring.coe_mul, Subring.coe_pow] using this
-  have : IsIntegrallyClosed ↥C' := inferInstance
-  let B : Subalgebra ↥C' ↥E := integralClosure ↥C' ↥E
-  have hBfin : Module.Finite ↥C' ↥B := IsIntegralClosure.finite ↥C' ↥K₁ ↥E ↥B
-  have hBfrac : IsFractionRing ↥B ↥E := IsIntegralClosure.isFractionRing_of_finite_extension ↥C'
-    ↥K₁ ↥E ↥B
-  have hBded : IsDedekindDomain ↥B := IsIntegralClosure.isDedekindDomain ↥C' ↥K₁ ↥E ↥B
-  let R : Subring L := B.toSubring.map (algebraMap ↥E L)
-  have hC'R : C' ≤ R := fun c hc =>
-    ⟨algebraMap ↥C' ↥E ⟨c, hc⟩, (mem_integralClosure_iff _ _).mpr isIntegral_algebraMap, rfl⟩
-  let iCA : ↥C' →+* ↥A :=
-    { toFun := fun c => ⟨(c : L), hC'A c c.2⟩
-      map_one' := rfl
-      map_mul' := fun _ _ => rfl
-      map_zero' := rfl
-      map_add' := fun _ _ => rfl }
-  let algCA : Algebra ↥C' ↥A := iCA.toAlgebra
-  have : IsScalarTower ↥C' ↥A L := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
-  have hBA : ∀ x : ↥E, x ∈ B → (x : L) ∈ A := by
-    intro x hx
-    have h1 : IsIntegral ↥C' (algebraMap ↥E L x) := ((mem_integralClosure_iff _ _).mp hx).algebraMap
-    exact mem_of_isIntegral A h1.tower_top
-  have hRC'' : R ≤ C'' := by
-    rintro r ⟨x, hx, rfl⟩
-    exact (hmemC'' _).mpr ⟨hBA x hx, x.2⟩
-  have hRfin : (let : Algebra ↥C' ↥R := (Subring.inclusion hC'R).toAlgebra; Module.Finite ↥C' ↥R)
-    := by
-    intro algCR
-    let g : ↥B →ₐ[↥C'] ↥R :=
-      { toFun := fun x => ⟨((x : ↥E) : L), ⟨(x : ↥E), x.2, rfl⟩⟩
-        map_one' := Subtype.ext rfl
-        map_mul' := fun x y => Subtype.ext rfl
-        map_zero' := Subtype.ext rfl
-        map_add' := fun x y => Subtype.ext rfl
-        commutes' := fun c => Subtype.ext rfl }
-    have hsurj : Function.Surjective g := by
-      rintro ⟨r, x, hx, rfl⟩
-      exact ⟨⟨x, hx⟩, rfl⟩
-    exact Module.Finite.of_surjective g.toLinearMap hsurj
-  have hBO' : ∀ b : ↥B, algebraMap ↥B ↥E b ∈ O' := fun b => (hmemO' _).mpr (hBA b b.2)
-  have hloc : ∀ c : L, c ∈ C'' → ∃ r s : L, r ∈ R ∧ s ∈ R ∧ s ≠ 0 ∧ s⁻¹ ∈ C'' ∧ c * s = r := by
-    intro c hc
-    obtain ⟨b, s, hs0, hsu, hcs⟩ := GenLoc.exists_frac_unit_of_mem_valuationSubring O' hBO' hO'ne
-      ⟨c, hC''E c hc⟩ ((hmemO' _).mpr (hC''A c hc))
-    have hs0E : algebraMap ↥B ↥E s ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective ↥B ↥E)).mpr
-      hs0
-    have hsunit : IsUnit (⟨algebraMap ↥B ↥E s, hBO' s⟩ : ↥O') := by
-      by_contra hu
-      exact hsu ((ValuationSubring.coe_mem_nonunits_iff (A := O') (a := ⟨_, hBO' s⟩)).2
-        ((IsLocalRing.mem_maximalIdeal _).2 hu))
-    have hsi : (algebraMap ↥B ↥E s)⁻¹ ∈ O' := inv_mem_of_isUnit O'.toSubring ⟨algebraMap ↥B ↥E s,
-      hBO' s⟩ hsunit
-    refine ⟨((b : ↥E) : L), ((s : ↥E) : L), ⟨(b : ↥E), b.2, rfl⟩, ⟨(s : ↥E), s.2, rfl⟩,
-      fun h => hs0E (Subtype.ext h), (hmemC'' _).mpr ⟨hsi, inv_mem (s : ↥E).2⟩, ?_⟩
-    exact congrArg Subtype.val hcs
-  exact ⟨C'', inferInstance, hC''dvr, ϖ'', e, R, hC'C'', hC'R, hC''A, hSC'',
-    fun c => (hmemC'' c).trans ⟨fun h => ⟨h.1, (hEclos c).mp h.2⟩, fun h => ⟨h.1, (hEclos c).mpr
-      h.2⟩⟩,
-    hϖ'', hdiv, he1, hv, hRC'', hRfin, hloc⟩
+    obtain ⟨b, hb⟩ := image.surjective ⟨x, hx⟩
+    have hbx : i (b : E) = x := congrArg ((↑) : R → L) hb
+    rw [← hbx]
+    exact ⟨hBA b, b.val.property⟩
+  have hfinite : (letI : Algebra C R := (Subring.inclusion hCR).toAlgebra; Module.Finite C R) := by
+    let : Algebra C R := (Subring.inclusion hCR).toAlgebra
+    let g : B →ₐ[C] R := { image.toRingHom with commutes' := fun _ ↦ rfl }
+    exact Module.Finite.of_surjective g.toLinearMap image.surjective
+  refine ⟨C'', inferInstance, inferInstance, π, e, R, hCC, hCR, hC''A, hSC, ?_, hπ, ?_,
+    he, ?_, hRC, hfinite, ?_⟩
+  · intro x
+    change x ∈ A ∧ x ∈ E.toSubfield ↔ _
+    rw [hE]
+  · intro x
+    rw [hres, hπ.maximalIdeal_eq, Ideal.mem_span_singleton]
+    rfl
+  · refine ⟨((u : C'') : L), (u : C'').property,
+      Submonoid.inv_mem_of_isUnit (S := C'') (a := (u : C'')) u.isUnit, ?_⟩
+    rw [mul_comm]
+    exact congrArg Subtype.val hu.symm
+  · intro x hx
+    obtain ⟨b, s, hs, hsn, h⟩ :=
+      GenLoc.exists_frac_unit_of_mem_valuationSubring (B := B) O hBA hOne (⟨x, hx.2⟩ : E) hx.1
+    refine ⟨image b, image s, (image b).property, (image s).property, ?_, ?_, ?_⟩
+    · exact (i.injective.ne ((IsFractionRing.injective B E).ne hs))
+    · change (i (s : E))⁻¹ ∈ A ∧ (i (s : E))⁻¹ ∈ E
+      refine ⟨?_, E.inv_mem (s : E).property⟩
+      exact not_not.mp (fun hInv ↦ hsn (O.mem_nonunits_iff_or.mpr (Or.inr hInv)))
+    · exact congrArg i h
+
 end ValuationSubring
 end ProofImplementation

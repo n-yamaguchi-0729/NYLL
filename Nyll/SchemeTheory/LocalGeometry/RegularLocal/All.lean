@@ -6,7 +6,6 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.LocalGeometry.RegularLocal.DimensionOneRegularRing
 public import Nyll.SchemeTheory.LocalGeometry.RegularLocal.SystemDomain
 
 /-! Canonical aggregate for SchemeTheory.LocalGeometry.RegularLocal. -/

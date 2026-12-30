@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -36,9 +36,9 @@ theorem exists_lift_of_proP_kernel_of_dvd (p q : ℕ) [Fact p.Prime] (hpq : p �
       (f.continuous_toFun.comp continuous_snd)
   let : CompactSpace S := isCompact_iff_compactSpace.mp hS.isCompact
   let r : S →ₜ* Carrier q :=
-    ⟨(MonoidHom.fst (Carrier q) E).comp S.subtype, continuous_fst.comp continuous_subtype_val⟩
+    ⟨(MonoidHom.fst (Carrier q) E).comp S.subtype, continuous_fst.comp continuous_subtypeVal⟩
   let v : S →ₜ* E :=
-    ⟨(MonoidHom.snd (Carrier q) E).comp S.subtype, continuous_snd.comp continuous_subtype_val⟩
+    ⟨(MonoidHom.snd (Carrier q) E).comp S.subtype, continuous_snd.comp continuous_subtypeVal⟩
   have hr : Function.Surjective r := by
     intro t
     obtain ⟨x, hx⟩ := hf (g t)
@@ -50,16 +50,16 @@ theorem exists_lift_of_proP_kernel_of_dvd (p q : ℕ) [Fact p.Prime] (hpq : p �
       map_one' := rfl
       map_mul' := fun _ _ => Subtype.ext (Subtype.ext (Prod.ext (one_mul _).symm rfl)) }
   have hj : Continuous j :=
-    ((continuous_const.prodMk continuous_subtype_val).subtype_mk _).subtype_mk _
+    ((continuous_const.prodMk continuous_subtypeVal).subtype_mk _).subtype_mk _
   have hbij : Function.Bijective j := by
     constructor
     · intro x y h
-      exact Subtype.ext (congrArg (fun z : r.toMonoidHom.ker => z.1.1.2) h)
+      exact Subtype.ext (congrArg (fun z : r.toMonoidHom.ker => z.val.val.2) h)
     · intro z
-      have hz : g z.1.1.1 = f z.1.1.2 := z.1.property
-      have ht : z.1.1.1 = 1 := z.property
-      have hx : f z.1.1.2 = 1 := by rw [← hz, ht, map_one]
-      exact ⟨⟨z.1.1.2, MonoidHom.mem_ker.mpr hx⟩,
+      have hz : g z.val.val.1 = f z.val.val.2 := z.val.property
+      have ht : z.val.val.1 = 1 := z.property
+      have hx : f z.val.val.2 = 1 := by rw [← hz, ht, map_one]
+      exact ⟨⟨z.val.val.2, MonoidHom.mem_ker.mpr hx⟩,
         Subtype.ext (Subtype.ext (Prod.ext ht.symm rfl))⟩
   let : CompactSpace f.toMonoidHom.ker :=
     isCompact_iff_compactSpace.mp (ContinuousMonoidHom.isClosed_ker f).isCompact

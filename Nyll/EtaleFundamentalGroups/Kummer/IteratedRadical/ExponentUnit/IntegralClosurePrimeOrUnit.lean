@@ -6,8 +6,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-public import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.ExponentUnit.IntegralClosureBoundaryAway
-public import Nyll.EtaleFundamentalGroups.Kummer.Descent.MultiAwayPrimeOrUnitDescent
+public import Mathlib.RingTheory.Localization.BaseChange
+public import Mathlib.RingTheory.RingHom.Etale
+public import Nyll.EtaleFundamentalGroups.Kummer.Descent.FormallyUnramifiedDescent
+public import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.BaseChange
+public import Nyll.EtaleFundamentalGroups.Kummer.Descent.MultiAwayUnitDescent
 
 /-!
 # Exponent units with prime-or-unit away factors
@@ -63,7 +66,7 @@ theorem
   let : IsLocalization.Away (∏ i, s i) S :=
     IsLocalization.Away.of_associated hAssoc
   have hMD : MD = MDA := by
-    simp [MD, MDA, MB]
+    simp only [Algebra.algebraMapSubmonoid_map_map, MD, MDA, MB]
   let : IsLocalization MDA U := by
     rw [← hMD]
     infer_instance
@@ -108,7 +111,7 @@ theorem
         IsScalarTower.algebraMap_apply A D U]
       exact eD.commutes (algebraMap A D x)
     let eS : AwayD ≃ₐ[S] U :=
-      AlgEquiv.ofRingEquiv (f := eD.toRingEquiv) fun x ↦
+      AlgEquiv.ofCommutes (e := eD.toRingEquiv) fun x ↦
         congrArg (fun k : S →+* U ↦ k x) hcomm
     let : Algebra.Etale S U := Algebra.Etale.of_equiv eS
     exact RingHom.etale_algebraMap.mpr inferInstance

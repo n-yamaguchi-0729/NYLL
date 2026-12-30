@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import StacksFrontier.RingTheory.RegularRing.GlobalDimension
 public import Nyll.EtaleFundamentalGroups.Kummer.Completions.ChosenFactor.ExactRootFractionDegree
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.FreeModule.Basic
@@ -16,7 +17,6 @@ public import Nyll.EtaleFundamentalGroups.Inertia.Galois.RamificationIndexDivisi
 public import Nyll.EtaleFundamentalGroups.GenericTensor.FieldComponent.Basic
 public import Nyll.EtaleFundamentalGroups.Kummer.Completions.ChosenFactor.ExactRootRightComparison
 public import Nyll.EtaleFundamentalGroups.Kummer.RootCovers.Local.RegularSystem
-public import Nyll.EtaleFundamentalGroups.LocalGeometry.RegularLocal.DimensionTwoRegularRing
 
 /-!
 # Exact chosen-factor comparison over a complete regular local base
@@ -62,13 +62,9 @@ theorem finiteEtaleResidueLiftIsDomain_of_regularSystem
     {ps : List A}
     (hreg : IsRegular A ps)
     (hgen : Ideal.ofList ps = IsLocalRing.maximalIdeal A) :
-    IsDomain (FiniteEtaleResidueLift A l) := by
-  let C := FiniteEtaleResidueLift A l
-  let : IsLocalRing C := isLocalRing_finiteEtaleResidueLift A l
-  let : Module.Finite A C := moduleFinite_finiteEtaleResidueLift A l
-  let : Algebra.Etale A C := etale_finiteEtaleResidueLift A l
+    IsDomain (Stacks.ArtinianGaloisLift.Lift A l) := by
+  let C := Stacks.ArtinianGaloisLift.Lift A l
   let : Algebra.IsIntegral A C := Algebra.IsIntegral.of_finite A C
-  let : FaithfulSMul A C := faithfulSMul_finiteEtaleResidueLift A l
   let : IsLocalHom (algebraMap A C) :=
     Algebra.IsIntegral.isLocalHom A C
   exact
@@ -88,17 +84,13 @@ theorem finiteEtaleResidueLift_algebraMap_prime_of_mem_regularSystem
     (hreg : IsRegular A ps)
     (hgen : Ideal.ofList ps = IsLocalRing.maximalIdeal A)
     (y : A) (hy : y ∈ ps) :
-    let C := FiniteEtaleResidueLift A l
+    let C := Stacks.ArtinianGaloisLift.Lift A l
     letI : IsDomain C :=
       finiteEtaleResidueLiftIsDomain_of_regularSystem hreg hgen
     Prime (algebraMap A C y) := by
   dsimp only
-  let C := FiniteEtaleResidueLift A l
-  let : IsLocalRing C := isLocalRing_finiteEtaleResidueLift A l
-  let : Module.Finite A C := moduleFinite_finiteEtaleResidueLift A l
-  let : Algebra.Etale A C := etale_finiteEtaleResidueLift A l
+  let C := Stacks.ArtinianGaloisLift.Lift A l
   let : Algebra.IsIntegral A C := Algebra.IsIntegral.of_finite A C
-  let : FaithfulSMul A C := faithfulSMul_finiteEtaleResidueLift A l
   let : IsLocalHom (algebraMap A C) :=
     Algebra.IsIntegral.isLocalHom A C
   let : IsDomain C :=
@@ -122,21 +114,17 @@ theorem finiteEtaleResidueLift_adjoinRoot_isDomain_of_mem_regularSystem
     (hreg : IsRegular A ps)
     (hgen : Ideal.ofList ps = IsLocalRing.maximalIdeal A)
     {N : ℕ} (hN : 0 < N) (y : A) (hy : y ∈ ps) :
-    let C := FiniteEtaleResidueLift A l
+    let C := Stacks.ArtinianGaloisLift.Lift A l
     letI : IsDomain C :=
       finiteEtaleResidueLiftIsDomain_of_regularSystem hreg hgen
     IsDomain
-      (AdjoinRoot (X ^ N - Polynomial.C (algebraMap A C y))) := by
+      (AdjoinRoot (Polynomial.X ^ N - Polynomial.C (algebraMap A C y))) := by
   dsimp only
-  let C := FiniteEtaleResidueLift A l
+  let C := Stacks.ArtinianGaloisLift.Lift A l
   let yC := algebraMap A C y
   let psC := ps.map (algebraMap A C)
   let qs := psC.erase yC
-  let : IsLocalRing C := isLocalRing_finiteEtaleResidueLift A l
-  let : Module.Finite A C := moduleFinite_finiteEtaleResidueLift A l
-  let : Algebra.Etale A C := etale_finiteEtaleResidueLift A l
   let : Algebra.IsIntegral A C := Algebra.IsIntegral.of_finite A C
-  let : FaithfulSMul A C := faithfulSMul_finiteEtaleResidueLift A l
   let : IsLocalHom (algebraMap A C) :=
     Algebra.IsIntegral.isLocalHom A C
   let : IsNoetherianRing C := IsNoetherianRing.of_finite A C
@@ -157,132 +145,24 @@ theorem finiteEtaleResidueLift_adjoinRoot_isDomain_of_mem_regularSystem
   have hymax : yC ∈ IsLocalRing.maximalIdeal C := by
     rw [← hgenC]
     exact Ideal.subset_span List.mem_cons_self
-  let : IsLocalRing (AdjoinRoot (X ^ N - Polynomial.C yC)) :=
+  let : IsLocalRing (AdjoinRoot (Polynomial.X ^ N - Polynomial.C yC)) :=
     isLocalRing_adjoinRoot_X_pow_sub_C hN hymax
   exact (localRootCover_regularSystem_geometry hN hregC hgenC).2.1
-
-/-- The fraction field of a one-root algebra over an arbitrary domain has
-degree equal to the exponent when the radicand is prime.
-
-The DVR restriction in the older selected-branch lemma is not used by the
-generic-fibre calculation.  Recording the domain-level form is what permits
-the same calculation over a two-dimensional finite-etale residue lift. -/
-theorem oneRoot_fractionRing_finrank_eq_exponent_of_prime
-    {A K F : Type u}
-    [CommRing A] [IsDomain A]
-    [Field K] [Field F]
-    [Algebra A K] [IsFractionRing A K]
-    [Algebra K F]
-    {N : ℕ} (hN : 0 < N) (y : A) (hy : Prime y)
-    [Algebra (AdjoinRoot (X ^ N - Polynomial.C y)) F]
-    [IsFractionRing (AdjoinRoot (X ^ N - Polynomial.C y)) F]
-    [Algebra A F]
-    [IsScalarTower A (AdjoinRoot (X ^ N - Polynomial.C y)) F]
-    [IsScalarTower A K F] :
-    Module.finrank K F = N := by
-  have _hy : y ≠ 0 := hy.ne_zero
-  let Rn := AdjoinRoot (X ^ N - Polynomial.C y)
-  let : IsDomain Rn :=
-    (IsFractionRing.injective Rn F).isDomain (algebraMap Rn F)
-  let : Module.Free A Rn :=
-    (monic_X_pow_sub_C y hN.ne').free_adjoinRoot
-  let : Module.Finite A Rn :=
-    (monic_X_pow_sub_C y hN.ne').finite_adjoinRoot
-  let : Module.Finite K (K ⊗[A] Rn) :=
-    Module.Finite.base_change A K Rn
-  let eFinite : (K ⊗[A] Rn) ≃ₐ[K] F :=
-    finiteGenericFiberAlgEquiv
-      (R := A) (C := Rn) (K := K) (E := F)
-  calc
-    Module.finrank K F = Module.finrank K (K ⊗[A] Rn) :=
-      eFinite.toLinearEquiv.finrank_eq.symm
-    _ = Module.finrank A Rn := Module.finrank_baseChange
-    _ = (AdjoinRoot.powerBasis'
-          (monic_X_pow_sub_C y hN.ne')).dim := by
-      simpa only [Rn] using
-        (AdjoinRoot.powerBasis'
-          (monic_X_pow_sub_C y hN.ne')).finrank
-    _ = (X ^ N - Polynomial.C y).natDegree := rfl
-    _ = N := Polynomial.natDegree_X_pow_sub_C _
-
-/-- Domain-level finite-dimensionality companion to
-`oneRoot_fractionRing_finrank_eq_exponent_of_prime`. -/
-theorem oneRoot_fractionRing_finiteDimensional_of_prime
-    {A K F : Type u}
-    [CommRing A] [IsDomain A]
-    [Field K] [Field F]
-    [Algebra A K] [IsFractionRing A K]
-    [Algebra K F]
-    {N : ℕ} (hN : 0 < N) (y : A) (hy : Prime y)
-    [Algebra (AdjoinRoot (X ^ N - Polynomial.C y)) F]
-    [IsFractionRing (AdjoinRoot (X ^ N - Polynomial.C y)) F]
-    [Algebra A F]
-    [IsScalarTower A (AdjoinRoot (X ^ N - Polynomial.C y)) F]
-    [IsScalarTower A K F] :
-    FiniteDimensional K F := by
-  have _hy : y ≠ 0 := hy.ne_zero
-  let Rn := AdjoinRoot (X ^ N - Polynomial.C y)
-  let : IsDomain Rn :=
-    (IsFractionRing.injective Rn F).isDomain (algebraMap Rn F)
-  let : Module.Finite A Rn :=
-    (monic_X_pow_sub_C y hN.ne').finite_adjoinRoot
-  let : Module.Finite K (K ⊗[A] Rn) :=
-    Module.Finite.base_change A K Rn
-  let eFinite : (K ⊗[A] Rn) ≃ₐ[K] F :=
-    finiteGenericFiberAlgEquiv
-      (R := A) (C := Rn) (K := K) (E := F)
-  exact Module.Finite.equiv eFinite.toLinearEquiv
-
-private theorem finiteDimensional_of_finite_valuationSubrings_regularChosen
-    {K L : Type u} [Field K] [Field L] [Algebra K L]
-    (base : DVF.{u, v} K) (target : DVF.{u, w} L)
-    [base.valuation.HasExtension target.valuation]
-    [Module.Finite base.valuationSubring target.valuationSubring] :
-    FiniteDimensional K L := by
-  let V := base.valuationSubring
-  let W := target.valuationSubring
-  let : IsFractionRing V K := base.valuationSubring_isFractionRing
-  let : IsFractionRing W L := target.valuationSubring_isFractionRing
-  let eGeneric : (K ⊗[V] W) ≃ₐ[K] L := finiteGenericFiberAlgEquiv
-  let : Module.Finite K (K ⊗[V] W) :=
-    Module.Finite.base_change V K W
-  exact Module.Finite.equiv eGeneric.toLinearEquiv
-
-/-- The scalar action of the composite algebra map satisfies the scalar-tower law. -/
-theorem compositeAlgebra_toSMul_isScalarTower_regular
-    {C K E : Type u}
-    [CommRing C] [CommRing K] [CommRing E]
-    [Algebra C K] [Algebra K E] :
-    @IsScalarTower C K E
-      (inferInstance : Algebra C K).toSMul
-      (inferInstance : Algebra K E).toSMul
-      (((algebraMap K E).comp (algebraMap C K)).toAlgebra).toSMul := by
-  refine @IsScalarTower.of_algebraMap_eq C K E
-    _ _ _ (inferInstance : Algebra C K)
-      (inferInstance : Algebra K E)
-      ((algebraMap K E).comp (algebraMap C K)).toAlgebra ?_
-  intro x
-  rfl
 
 private theorem rootCoordinate_fractionRing_finiteDimensional_finrank
     {C D : Type u} [CommRing C] [IsDomain C]
     [CommRing D] [IsDomain D] [Algebra C D]
     {N : ℕ} (hN : 0 < N) (yC : C)
-    [IsDomain (AdjoinRoot (X ^ N - Polynomial.C yC))]
-    [Module.Free C (AdjoinRoot (X ^ N - Polynomial.C yC))]
-    [FaithfulSMul C (AdjoinRoot (X ^ N - Polynomial.C yC))]
-    (eRoot : AdjoinRoot (X ^ N - Polynomial.C yC) ≃ₐ[C] D) :
+    [IsDomain (AdjoinRoot (Polynomial.X ^ N - Polynomial.C yC))]
+    [Module.Free C (AdjoinRoot (Polynomial.X ^ N - Polynomial.C yC))]
+    [FaithfulSMul C (AdjoinRoot (Polynomial.X ^ N - Polynomial.C yC))]
+    (eRoot : AdjoinRoot (Polynomial.X ^ N - Polynomial.C yC) ≃ₐ[C] D) :
     letI : Algebra C (FractionRing D) :=
       fractionRingTargetBaseAlgebraOfAlgEquiv eRoot
     letI : Algebra (FractionRing C) (FractionRing D) :=
       fractionRingAlgebraOfAlgEquiv eRoot
     FiniteDimensional (FractionRing C) (FractionRing D) ∧
       Module.finrank (FractionRing C) (FractionRing D) = N := by
-  let Rn := AdjoinRoot (X ^ N - Polynomial.C yC)
-  let : Module.Finite C Rn :=
-    (monic_X_pow_sub_C yC hN.ne').finite_adjoinRoot
-  let : Module.Free C D := Module.Free.of_equiv eRoot.toLinearEquiv
-  let : Module.Finite C D := Module.Finite.equiv eRoot.toLinearEquiv
   let KC := FractionRing C
   let P := FractionRing D
   let : Algebra C P := fractionRingTargetBaseAlgebraOfAlgEquiv eRoot
@@ -300,19 +180,10 @@ private theorem rootCoordinate_fractionRing_finiteDimensional_finrank
       (fractionRingAlgebraOfAlgEquiv eRoot).toSMul
       (fractionRingTargetBaseAlgebraOfAlgEquiv eRoot).toSMul :=
     fractionRingAlgebraOfAlgEquiv_isScalarTower eRoot
-  let : Module.Finite KC (KC ⊗[C] D) := Module.Finite.base_change C KC D
-  let eGeneric : (KC ⊗[C] D) ≃ₐ[KC] P :=
-    finiteGenericFiberAlgEquiv (R := C) (C := D) (K := KC) (E := P)
-  refine ⟨Module.Finite.equiv eGeneric.toLinearEquiv, ?_⟩
-  calc
-    Module.finrank KC P = Module.finrank KC (KC ⊗[C] D) :=
-      eGeneric.toLinearEquiv.finrank_eq.symm
-    _ = Module.finrank C D := Module.finrank_baseChange
-    _ = Module.finrank C Rn := eRoot.toLinearEquiv.finrank_eq.symm
-    _ = (AdjoinRoot.powerBasis' (monic_X_pow_sub_C yC hN.ne')).dim := by
-      exact (AdjoinRoot.powerBasis' (monic_X_pow_sub_C yC hN.ne')).finrank
-    _ = (X ^ N - Polynomial.C yC).natDegree := rfl
-    _ = N := Polynomial.natDegree_X_pow_sub_C _
+  have hdegree : Module.finrank KC P = N := by
+    rw [IsFractionRing.finrank_eq C KC D P, ← eRoot.toLinearEquiv.finrank_eq]
+    exact @AlgebraicGeometry.standardTamelyRamifiedAlgebra_finrank C _ inferInstance yC N ⟨hN.ne'⟩
+  exact ⟨Module.finite_of_finrank_pos (hdegree.symm ▸ hN), hdegree⟩
 
 /-- A chosen finite-etale local factor of a one-root cover over a complete
 regular local ring has exact fraction degree after the explicit finite
@@ -352,9 +223,8 @@ theorem
           letI : IsLocalHom (algebraMap A B) :=
             Algebra.IsIntegral.isLocalHom A B
           letI : IsAdicComplete (IsLocalRing.maximalIdeal B) B :=
-            isAdicComplete_maximalIdeal_iteratedRadical_of_fg
+            isAdicComplete_maximalIdeal_of_finite_local_of_fg (A := A) (B := B)
               (IsLocalRing.maximalIdeal A).fg_of_isNoetherianRing
-              n a (fun _ ↦ hN) (fun _ ↦ hymax)
           letI : IsLocalRing D :=
             isLocalRing_of_unique_prime_over_maximal q hunique
           letI : IsLocalHom (algebraMap B D) :=
@@ -378,13 +248,13 @@ theorem
             AlgEquiv.Algebra.isSeparable eResidue
           letI : Algebra.IsSeparable k l :=
             Algebra.IsSeparable.trans k kB l
-          let C := FiniteEtaleResidueLift A l
+          let C := Stacks.ArtinianGaloisLift.Lift A l
           letI : IsDomain C :=
             finiteEtaleResidueLiftIsDomain_of_regularSystem hreg hgen
           ∃ eTensor : (B ⊗[A] C) ≃ₐ[B] D,
             letI : Algebra C D := tensorChosenFactorRightAlgebra eTensor
             let yC := algebraMap A C y
-            let Rn := AdjoinRoot (X ^ N - Polynomial.C yC)
+            let Rn := AdjoinRoot (Polynomial.X ^ N - Polynomial.C yC)
             let eRoot : Rn ≃ₐ[C] D :=
               oneRootChosenFactorAlgEquiv N y eTensor
             letI : IsDomain Rn :=
@@ -392,7 +262,7 @@ theorem
                 hreg hgen hN y hy
             letI : IsDomain D := eRoot.symm.toMulEquiv.isDomain Rn
             letI : Module.Free C Rn :=
-              (monic_X_pow_sub_C yC hN.ne').free_adjoinRoot
+              @AlgebraicGeometry.standardTamelyRamifiedAlgebra_free _ _ yC _ ⟨hN.ne'⟩
             letI : FaithfulSMul C Rn := inferInstance
             letI : Algebra C (FractionRing D) :=
               fractionRingTargetBaseAlgebraOfAlgEquiv eRoot
@@ -432,7 +302,7 @@ theorem
       hreg hgen hN y hy
   let : IsDomain D := eRoot.symm.toMulEquiv.isDomain Rn
   let : Module.Free C Rn :=
-    (monic_X_pow_sub_C yC hN.ne').free_adjoinRoot
+    @AlgebraicGeometry.standardTamelyRamifiedAlgebra_free _ _ yC _ ⟨hN.ne'⟩
   let : FaithfulSMul C Rn := inferInstance
   exact (rootCoordinate_fractionRing_finiteDimensional_finrank hN yC eRoot).2
 
@@ -474,9 +344,8 @@ theorem
           letI : IsLocalHom (algebraMap A B) :=
             Algebra.IsIntegral.isLocalHom A B
           letI : IsAdicComplete (IsLocalRing.maximalIdeal B) B :=
-            isAdicComplete_maximalIdeal_iteratedRadical_of_fg
+            isAdicComplete_maximalIdeal_of_finite_local_of_fg (A := A) (B := B)
               (IsLocalRing.maximalIdeal A).fg_of_isNoetherianRing
-              n a (fun _ ↦ hN) (fun _ ↦ hymax)
           letI : IsLocalRing D :=
             isLocalRing_of_unique_prime_over_maximal q hunique
           letI : IsLocalHom (algebraMap B D) :=
@@ -500,13 +369,13 @@ theorem
             AlgEquiv.Algebra.isSeparable eResidue
           letI : Algebra.IsSeparable k l :=
             Algebra.IsSeparable.trans k kB l
-          let C := FiniteEtaleResidueLift A l
+          let C := Stacks.ArtinianGaloisLift.Lift A l
           letI : IsDomain C :=
             finiteEtaleResidueLiftIsDomain_of_regularSystem hreg hgen
           ∃ eTensor : (B ⊗[A] C) ≃ₐ[B] D,
             letI : Algebra C D := tensorChosenFactorRightAlgebra eTensor
             let yC := algebraMap A C y
-            let Rn := AdjoinRoot (X ^ N - Polynomial.C yC)
+            let Rn := AdjoinRoot (Polynomial.X ^ N - Polynomial.C yC)
             let eRoot : Rn ≃ₐ[C] D :=
               oneRootChosenFactorAlgEquiv N y eTensor
             letI : IsDomain Rn :=
@@ -514,7 +383,7 @@ theorem
                 hreg hgen hN y hy
             letI : IsDomain D := eRoot.symm.toMulEquiv.isDomain Rn
             letI : Module.Free C Rn :=
-              (monic_X_pow_sub_C yC hN.ne').free_adjoinRoot
+              @AlgebraicGeometry.standardTamelyRamifiedAlgebra_free _ _ yC _ ⟨hN.ne'⟩
             letI : FaithfulSMul C Rn := inferInstance
             let P := FractionRing D
             let KC := FractionRing C
@@ -575,47 +444,21 @@ theorem
       hreg hgen hN y hy
   let : IsDomain D := eRoot.symm.toMulEquiv.isDomain Rn
   let : Module.Free C Rn :=
-    (monic_X_pow_sub_C yC hN.ne').free_adjoinRoot
+    @AlgebraicGeometry.standardTamelyRamifiedAlgebra_free _ _ yC _ ⟨hN.ne'⟩
   let : FaithfulSMul C Rn := inferInstance
-  let : Algebra C P := fractionRingTargetBaseAlgebraOfAlgEquiv eRoot
-  let : @FaithfulSMul C P
-      (fractionRingTargetBaseAlgebraOfAlgEquiv eRoot).toSMul :=
-    fractionRingTargetBaseAlgebraOfAlgEquiv_faithfulSMul eRoot
-  let : @IsScalarTower C D P
-      (inferInstance : Algebra C D).toSMul
-      (inferInstance : Algebra D P).toSMul
-      (fractionRingTargetBaseAlgebraOfAlgEquiv eRoot).toSMul :=
-    fractionRingTargetBaseAlgebraOfAlgEquiv_isScalarTower eRoot
   let : Algebra KC P := fractionRingAlgebraOfAlgEquiv eRoot
-  let : @IsScalarTower C KC P
-      (inferInstance : Algebra C KC).toSMul
-      (fractionRingAlgebraOfAlgEquiv eRoot).toSMul
-      (fractionRingTargetBaseAlgebraOfAlgEquiv eRoot).toSMul :=
-    fractionRingAlgebraOfAlgEquiv_isScalarTower eRoot
-  let : FiniteDimensional KC P :=
-    (rootCoordinate_fractionRing_finiteDimensional_finrank hN yC eRoot).1
+  have hP : Module.finrank KC P = N := hDegree
+  let : FiniteDimensional KC P := Module.finite_of_finrank_pos (hP.symm ▸ hN)
   intro Omega _ _ _ _ base target _ _ hExact
   let : FiniteDimensional KC Omega :=
-    finiteDimensional_of_finite_valuationSubrings_regularChosen base target
-  let i : Omega →ₗ[KC] P :=
-    (Algebra.linearMap Omega P).restrictScalars KC
+    finiteDimensional_targetField base target
+  have hRamLe : N ≤ Module.finrank KC Omega :=
+    hExact.symm.le.trans (ramificationIndex_le_finrank_of_moduleFinite base target)
+  let i : Omega →ₗ[KC] P := (Algebra.linearMap Omega P).restrictScalars KC
   have hi : Function.Injective i := (algebraMap Omega P).injective
-  have hOmegaLeP : Module.finrank KC Omega ≤ Module.finrank KC P :=
-    i.finrank_le_finrank_of_injective hi
-  have hRamLeOmega : N ≤ Module.finrank KC Omega :=
-    hExact.symm.le.trans
-      (ramificationIndex_le_finrank_of_moduleFinite base target)
-  have hFinrankEq : Module.finrank KC Omega = Module.finrank KC P := by
-    have hP : Module.finrank KC P = N := by
-      simpa only [P, KC] using hDegree
-    omega
-  have hiSurjective : Function.Surjective i :=
-    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-      hFinrankEq).mp hi
-  refine ⟨(algebraMap Omega P).injective, ?_⟩
-  intro z
-  obtain ⟨x, hx⟩ := hiSurjective z
-  exact ⟨x, hx⟩
+  have heq : Module.finrank KC Omega = Module.finrank KC P :=
+    le_antisymm (i.finrank_le_finrank_of_injective hi) (hP.le.trans hRamLe)
+  exact ⟨hi, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank heq).mp hi⟩
 
 /-- Two-dimensional complete-local degree sandwich with an integral
 normalization prime as its exact-ramification input.
@@ -659,9 +502,8 @@ exists_completeRegularLocalChosenFactor_oneRoot_rightAlgebraMap_bijective_of_exa
           letI : IsLocalHom (algebraMap A B) :=
             Algebra.IsIntegral.isLocalHom A B
           letI : IsAdicComplete (IsLocalRing.maximalIdeal B) B :=
-            isAdicComplete_maximalIdeal_iteratedRadical_of_fg
+            isAdicComplete_maximalIdeal_of_finite_local_of_fg (A := A) (B := B)
               (IsLocalRing.maximalIdeal A).fg_of_isNoetherianRing
-              n a (fun _ ↦ hN) (fun _ ↦ hymax)
           letI : IsLocalRing D :=
             isLocalRing_of_unique_prime_over_maximal q hunique
           letI : IsLocalHom (algebraMap B D) :=
@@ -685,13 +527,13 @@ exists_completeRegularLocalChosenFactor_oneRoot_rightAlgebraMap_bijective_of_exa
             AlgEquiv.Algebra.isSeparable eResidue
           letI : Algebra.IsSeparable k l :=
             Algebra.IsSeparable.trans k kB l
-          let C := FiniteEtaleResidueLift A l
+          let C := Stacks.ArtinianGaloisLift.Lift A l
           letI : IsDomain C :=
             finiteEtaleResidueLiftIsDomain_of_regularSystem hreg hgen
           ∃ eTensor : (B ⊗[A] C) ≃ₐ[B] D,
             letI : Algebra C D := tensorChosenFactorRightAlgebra eTensor
             let yC := algebraMap A C y
-            let Rn := AdjoinRoot (X ^ N - Polynomial.C yC)
+            let Rn := AdjoinRoot (Polynomial.X ^ N - Polynomial.C yC)
             let eRoot : Rn ≃ₐ[C] D :=
               oneRootChosenFactorAlgEquiv N y eTensor
             letI : IsDomain Rn :=
@@ -699,7 +541,7 @@ exists_completeRegularLocalChosenFactor_oneRoot_rightAlgebraMap_bijective_of_exa
                 hreg hgen hN y List.mem_cons_self
             letI : IsDomain D := eRoot.symm.toMulEquiv.isDomain Rn
             letI : Module.Free C Rn :=
-              (monic_X_pow_sub_C yC hN.ne').free_adjoinRoot
+              @AlgebraicGeometry.standardTamelyRamifiedAlgebra_free _ _ yC _ ⟨hN.ne'⟩
             letI : FaithfulSMul C Rn := inferInstance
             let P := FractionRing D
             let KC := FractionRing C
@@ -731,7 +573,7 @@ exists_completeRegularLocalChosenFactor_oneRoot_rightAlgebraMap_bijective_of_exa
                     (inferInstance : Algebra C KC).toSMul
                     (inferInstance : Algebra KC Omega).toSMul
                     cOmegaAlgebra.toSMul :=
-                  compositeAlgebra_toSMul_isScalarTower_regular
+                  compositeAlgebra_toSMul_isScalarTower
                 ∀ [Algebra Omega P] [IsScalarTower KC Omega P],
                   let pC := Ideal.span ({yC} : Set C)
                   ∀ (Q : Ideal (integralClosure C Omega)) [Q.IsPrime]
@@ -761,12 +603,8 @@ exists_completeRegularLocalChosenFactor_oneRoot_rightAlgebraMap_bijective_of_exa
     finiteEtaleResidueLiftIsDomain_of_regularSystem hreg hgen
   obtain ⟨eTensor, hDegree⟩ :=
     exists_completeRegularLocalChosenFactor_oneRoot_fractionRing_finrank_eq_exponent
-      hreg hgen N hN y (by exact List.mem_cons_self) (D := D) q hunique
+      hreg hgen N hN y List.mem_cons_self (D := D) q hunique
   refine ⟨eTensor, ?_⟩
-  let : IsLocalRing C := isLocalRing_finiteEtaleResidueLift A l
-  let : Module.Finite A C := moduleFinite_finiteEtaleResidueLift A l
-  let : FaithfulSMul A C := faithfulSMul_finiteEtaleResidueLift A l
-  let : Algebra.Etale A C := etale_finiteEtaleResidueLift A l
   let : Algebra.IsIntegral A C := Algebra.IsIntegral.of_finite A C
   let : IsLocalHom (algebraMap A C) :=
     Algebra.IsIntegral.isLocalHom A C
@@ -776,50 +614,22 @@ exists_completeRegularLocalChosenFactor_oneRoot_rightAlgebraMap_bijective_of_exa
   intro yC Rn eRoot P KC
   let : IsDomain Rn :=
     finiteEtaleResidueLift_adjoinRoot_isDomain_of_mem_regularSystem
-      hreg hgen hN y (by exact List.mem_cons_self)
+      hreg hgen hN y List.mem_cons_self
   let : IsDomain D := eRoot.symm.toMulEquiv.isDomain Rn
   let : Module.Free C Rn :=
-    (monic_X_pow_sub_C yC hN.ne').free_adjoinRoot
+    @AlgebraicGeometry.standardTamelyRamifiedAlgebra_free _ _ yC _ ⟨hN.ne'⟩
   let : FaithfulSMul C Rn := inferInstance
-  let : Algebra C P := fractionRingTargetBaseAlgebraOfAlgEquiv eRoot
-  let : @FaithfulSMul C P
-      (fractionRingTargetBaseAlgebraOfAlgEquiv eRoot).toSMul :=
-    fractionRingTargetBaseAlgebraOfAlgEquiv_faithfulSMul eRoot
-  let : @IsScalarTower C D P
-      (inferInstance : Algebra C D).toSMul
-      (inferInstance : Algebra D P).toSMul
-      (fractionRingTargetBaseAlgebraOfAlgEquiv eRoot).toSMul :=
-    fractionRingTargetBaseAlgebraOfAlgEquiv_isScalarTower eRoot
   let : Algebra KC P := fractionRingAlgebraOfAlgEquiv eRoot
-  let : @IsScalarTower C KC P
-      (inferInstance : Algebra C KC).toSMul
-      (fractionRingAlgebraOfAlgEquiv eRoot).toSMul
-      (fractionRingTargetBaseAlgebraOfAlgEquiv eRoot).toSMul :=
-    fractionRingAlgebraOfAlgEquiv_isScalarTower eRoot
   have hyC : Prime yC :=
     finiteEtaleResidueLift_algebraMap_prime_of_mem_regularSystem
-      hreg hgen y (by exact List.mem_cons_self)
-  let : FiniteDimensional KC P :=
-    (rootCoordinate_fractionRing_finiteDimensional_finrank hN yC eRoot).1
+      hreg hgen y List.mem_cons_self
+  have hP : Module.finrank KC P = N := hDegree
+  let : FiniteDimensional KC P := Module.finite_of_finrank_pos (hP.symm ▸ hN)
   have hgeometryC :=
     finiteEtale_regularSystem_geometry
       (A := A) (C := C) (ps := [y, z]) hreg hgen
   let : IsNoetherianRing C := hgeometryC.1
   let : IsRegularLocalRing C := hgeometryC.2.2.2.2.1
-  have hdimAux :=
-    ringKrullDim_add_length_eq_ringKrullDim_of_isRegular
-      ([y, z].map (algebraMap A C)) hgeometryC.2.2.1
-  rw [hgeometryC.2.2.2.1] at hdimAux
-  let : Field (C ⧸ IsLocalRing.maximalIdeal C) :=
-    Ideal.Quotient.field (IsLocalRing.maximalIdeal C)
-  have hfieldDim :
-      ringKrullDim (C ⧸ IsLocalRing.maximalIdeal C) = 0 :=
-    ringKrullDim_eq_zero_of_field _
-  rw [hfieldDim, zero_add] at hdimAux
-  have hdimC :
-      ringKrullDim C = ((2 : ℕ∞) : WithBot ℕ∞) := by
-    norm_num [List.length_cons, List.length_nil] at hdimAux
-    exact hdimAux.symm
   intro K₀ L₀ _ _ _ _ _ _ m hm
   let : m.IsMaximal := hm
   intro Omega cOmegaAlgebra hCOmegaTower _ _ pC
@@ -829,50 +639,31 @@ exists_completeRegularLocalChosenFactor_oneRoot_rightAlgebraMap_bijective_of_exa
     Ideal.height_span_singleton_eq_one_of_mem_nonZeroDivisors
       (mem_nonZeroDivisors_iff_ne_zero.mpr hyC.ne_zero) hyC.not_isUnit
   let : IsRegularRing C :=
-    EtaleFundamentalGroups.isRegularRing_of_isRegularLocalRing_dimension_two hdimC
+    ((IsLocalRing.isRegularRing_tfae (R := C)).out 1 3).mp ‹IsRegularLocalRing C›
   let pA := Ideal.span ({y} : Set A)
   have hpMap : pA.map (algebraMap A C) = pC := by
     simp only [pA, pC, yC, Ideal.map_span, Set.image_singleton]
-  have hCharCMap :
-      CharZero (C ⧸ pA.map (algebraMap A C)) := by
-    let J := pA.map (algebraMap A C)
-    have hUnder : J.under A = pA :=
-      Ideal.comap_map_eq_self_of_faithfullyFlat (B := C) pA
-    let : CharZero (A ⧸ J.under A) := by
-      rw [hUnder]
-      exact hCharZero
-    exact charZero_of_injective_algebraMap
-      (Ideal.algebraMap_quotient_injective (R := A) (A := C) (I := J))
-  let : CharZero (C ⧸ pC) :=
-    (congrArg (fun J : Ideal C => CharZero (C ⧸ J)) hpMap).mp hCharCMap
+  let : CharZero (A ⧸ pC.under A) := by
+    have hUnder : pC.under A = pA := by
+      rw [← hpMap]
+      exact Ideal.comap_map_eq_self_of_faithfullyFlat (B := C) pA
+    rw [hUnder]
+    exact hCharZero
+  let : CharZero (C ⧸ pC) := charZero_of_injective_algebraMap
+    (Ideal.algebraMap_quotient_injective (R := A) (A := C) (I := pC))
   let : FiniteDimensional KC Omega :=
     genericTensorFieldComponentFiniteDimensional (K := K₀) (K' := KC) (L := L₀) m
   let : IsGalois KC Omega :=
     genericTensorFieldComponentIsGalois (K := K₀) (K' := KC) (L := L₀) m
-  have hRamDiv : N ∣ Module.finrank KC Omega := by
-    have hRam : Q.ramificationIdx C ∣ Module.finrank KC Omega :=
-      normalization_ramificationIdx_dvd_finrank_of_charZero
-        (A := C) (K := KC) (L := Omega) pC hpCHeight Q
-    exact
-      (congrArg (fun e => e ∣ Module.finrank KC Omega) hExact).mp hRam
-  let i : Omega →ₗ[KC] P :=
-    (Algebra.linearMap Omega P).restrictScalars KC
+  have hRamLe : N ≤ Module.finrank KC Omega :=
+    hExact.ge.trans <| Nat.le_of_dvd Module.finrank_pos
+      (normalization_ramificationIdx_dvd_finrank_of_charZero
+        (A := C) (K := KC) (L := Omega) pC hpCHeight Q)
+  let i : Omega →ₗ[KC] P := (Algebra.linearMap Omega P).restrictScalars KC
   have hi : Function.Injective i := (algebraMap Omega P).injective
-  have hOmegaLeP : Module.finrank KC Omega ≤ Module.finrank KC P :=
-    i.finrank_le_finrank_of_injective hi
-  have hRamLeOmega : N ≤ Module.finrank KC Omega :=
-    Nat.le_of_dvd Module.finrank_pos hRamDiv
-  have hFinrankEq : Module.finrank KC Omega = Module.finrank KC P := by
-    have hP : Module.finrank KC P = N := by
-      simpa only [P, KC] using hDegree
-    omega
-  have hiSurjective : Function.Surjective i :=
-    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-      hFinrankEq).mp hi
-  refine ⟨(algebraMap Omega P).injective, ?_⟩
-  intro z
-  obtain ⟨x, hx⟩ := hiSurjective z
-  exact ⟨x, hx⟩
+  have heq : Module.finrank KC Omega = Module.finrank KC P :=
+    le_antisymm (i.finrank_le_finrank_of_injective hi) (hP.le.trans hRamLe)
+  exact ⟨hi, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank heq).mp hi⟩
 
 end EtaleFundamentalGroups.Kummer
 

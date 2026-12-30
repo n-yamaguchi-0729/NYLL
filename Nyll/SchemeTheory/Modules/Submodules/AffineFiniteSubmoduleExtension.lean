@@ -9,7 +9,8 @@ module
 public import Nyll.SchemeTheory.Modules.Submodules.AffineSubmoduleLocalization
 public import Nyll.SchemeTheory.Modules.AffineOpenModuleEpi
 public import Nyll.SchemeTheory.Modules.Submodules.ImageSubmoduleRestriction
-public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.LocalizedSubmoduleComparison
+public import Mathlib.Algebra.Module.LocalizedModule.Submodule
+import StacksCore.Algebra.Module.LocalizedModule.Submodule
 public import Nyll.SchemeTheory.RingTheory.FinitePresentation.ModuleFiniteLocalizationModel
 public import Nyll.SchemeTheory.Modules.Quasicoherent.QuasicoherentImage
 public import Nyll.SchemeTheory.Modules.Submodules.ImageSubmodule
@@ -79,8 +80,9 @@ theorem exists_finiteType_submodule_eq_on_basicOpens {R : CommRingCat.{u}}
     simpa only [Submodule.localized, Submodule.localized'_top] using hKlocal i
   have hRange : ((modulesSpecToSheaf.map φ).hom.app (op U)).hom.range = ⊤ :=
     (affineSubmoduleMap_basicOpen_range G K (r i)).trans
-      (Submodule.localized₀_eq_top_of_localized_eq_top
-        (Submonoid.powers (r i)) K b hKtop)
+      ((Submodule.localized₀_eq_top_iff (Submonoid.powers (r i)) b K).mpr
+        ((Submodule.localized'_eq_top_iff (Localization.Away (r i))
+          (Submonoid.powers (r i)) (LocalizedModule.mkLinearMap _ M) K).mp hKtop))
   have hSurjR : Function.Surjective
       ((modulesSpecToSheaf.map φ).hom.app (op U)).hom :=
     LinearMap.range_eq_top.mp hRange

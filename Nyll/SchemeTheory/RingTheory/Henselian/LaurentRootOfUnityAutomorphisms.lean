@@ -136,9 +136,19 @@ theorem rescaleUnitEquiv_expanded_div (ζ : Kˣ) (e : ℕ) (he : e ≠ 0)
   rw [map_div₀, rescaleUnitEquiv_expand ζ e he hζ A,
     rescaleUnitEquiv_expand ζ e he hζ B]
 
+/-- The Laurent rescaling as a homomorphism over the power-series coefficient map. -/
+def rescaleUnitHom (ζ : Kˣ) : LaurentSeries K →ₐ[K] LaurentSeries K where
+  __ := (rescaleUnitEquiv ζ).toRingEquiv.toRingHom
+  commutes' r := by
+    change rescaleUnitEquiv ζ (↑(PowerSeries.C r) : LaurentSeries K) =
+      (↑(PowerSeries.C r) : LaurentSeries K)
+    rw [rescaleUnitEquiv_coe]
+    exact congrArg (HahnSeries.ofPowerSeries ℤ K)
+      ((PowerSeries.unitRescaleAlgHom (ζ : K)).commutes r)
+
 /-- Distinct unit multipliers give distinct Laurent embeddings. -/
 theorem rescaleUnitEquiv_toAlgHom_injective :
-    Function.Injective (fun ζ : Kˣ => (rescaleUnitEquiv ζ).toAlgHom) := by
+    Function.Injective (rescaleUnitHom (K := K)) := by
   intro ζ η h
   have hx := congrArg
     (fun f : LaurentSeries K →ₐ[K] LaurentSeries K =>
@@ -169,7 +179,7 @@ theorem exists_tame_parameter_embeddings [IsAlgClosed K]
     rw [← Nat.card_eq_fintype_card]
     exact HasEnoughRootsOfUnity.natCard_rootsOfUnity K e
   let labels : Fin e ≃ rootsOfUnity e K := (Fintype.equivFinOfCardEq hcard).symm
-  refine ⟨fun j => (rescaleUnitEquiv (labels j).val).toAlgHom, ?_, ?_, ?_⟩
+  refine ⟨fun j => rescaleUnitHom (labels j).val, ?_, ?_, ?_⟩
   · intro i j hij
     apply labels.injective
     apply Subtype.ext

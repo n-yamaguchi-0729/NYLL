@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -44,12 +44,12 @@ theorem exists_intertwiningSection_of_isUnit_index (H : Subgroup G) [H.FiniteInd
       have hy : y = x * (h : G) := (mul_inv_cancel_left x y).symm
       rw [hy, map_mul, mul_apply_eq_comp, hfix]
   have htranslate (g : G) (q : G ⧸ H) : c g (conjugate q) = conjugate (g • q) := by
-    induction q using Quotient.inductionOn' with
+    induction q using Quotient.inductionOn with
     | _ x =>
       change c g (c x s.toLinearMap) = c (g * x) s.toLinearMap
       rw [map_mul, mul_apply_eq_comp]
   have hsection (q : G ⧸ H) (v : V) : r (conjugate q v) = v := by
-    induction q using Quotient.inductionOn' with
+    induction q using Quotient.inductionOn with
     | _ x =>
       change r (σ x (s (ρ x⁻¹ v))) = v
       rw [IntertwiningMap.isIntertwining _ _ r, hs, ← mul_apply_eq_comp, ← map_mul,

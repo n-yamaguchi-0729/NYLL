@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -34,7 +34,6 @@ variable (K L : Type u) [Field K] [Field L] [Algebra K L] (p : ℕ+)
 theorem principalUnitPowerClassSubmodule_antitone :
     letI := powerClassZModModule L p
     Antitone (fun i => (principalUnitPowerClassSubrepresentation K L p i).toSubmodule) := by
-  let := powerClassZModModule L p
   intro i j hij x hx
   change x.toMul ∈ (fieldPrincipalUnits L j).map (powerClass L p) at hx
   change x.toMul ∈ (fieldPrincipalUnits L i).map (powerClass L p)
@@ -56,16 +55,11 @@ theorem finrank_principalUnitPowerClass_grade {k i : ℕ} (hp : (p : ℕ).Prime)
   let := ZMod.algebra 𝓀[L] (p : ℕ)
   let := principalUnitsSuccQuotZModModule L p i hi
   have : Fact (p : ℕ).Prime := ⟨hp⟩
-  let U := fun j => (principalUnitPowerClassSubrepresentation K L p j).toSubmodule
-  change Module.finrank (ZMod (p : ℕ)) (U i ⧸ (U (i + 1)).comap (U i).subtype) = _
+  intro U
   by_cases hd : (p : ℕ) ∣ i
   · rw [ite_eq_left hd]
     obtain ⟨j, rfl⟩ := hd
-    have hj : 1 ≤ j := by
-      by_contra! h
-      have hj0 : j = 0 := by omega
-      rw [hj0, Nat.mul_zero] at hi
-      exact Nat.not_succ_le_zero 0 hi
+    have hj : 1 ≤ j := Nat.pos_of_mul_pos_left hi
     have hjk : j < k := Nat.lt_of_mul_lt_mul_left hic
     have hb : (p : ℕ) * j < j + ((p : ℕ) - 1) * k := by
       have hl := Nat.mul_lt_mul_of_pos_left hjk (Nat.sub_pos_of_lt hp.one_lt)
@@ -106,6 +100,7 @@ theorem finrank_principalUnitPowerClass_midpoint {k : ℕ} (hp : (p : ℕ).Prime
     Module.finrank (ZMod (p : ℕ)) S =
         (((p : ℕ) - 1) * k) * Module.finrank (ZMod (p : ℕ)) 𝓀[L] ∧
       2 * Module.finrank (ZMod (p : ℕ)) P = Module.finrank (ZMod (p : ℕ)) S := by
+  intro U c h S P
   let := powerClassZModModule L p
   let := ZMod.algebra 𝓀[L] (p : ℕ)
   have : Fact (p : ℕ).Prime := ⟨hp⟩
@@ -113,7 +108,7 @@ theorem finrank_principalUnitPowerClass_midpoint {k : ℕ} (hp : (p : ℕ).Prime
   let : FiniteDimensional (ZMod (p : ℕ)) (Additive (PowerClassGroup L p)) :=
     Module.Finite.of_finite
   exact JannsenWingberg.Arithmetic.finrank_principalUnit_midpoint_of_grades
-    (fun i => (principalUnitPowerClassSubrepresentation K L p i).toSubmodule)
+    U
     (principalUnitPowerClassSubmodule_antitone K L p)
     (p : ℕ) k (Module.finrank (ZMod (p : ℕ)) 𝓀[L]) hp hp2 hk
     (fun _ hi hic => finrank_principalUnitPowerClass_grade K L p hp hprime hi hic)
@@ -164,13 +159,9 @@ theorem finrank_padicPrincipalUnitPowerClass_midpoint (F : Type) [Field F] [Valu
   have : CharZero F := charZero_of_injective_algebraMap (algebraMap ℚ_[(q : ℕ)] F).injective
   have hq : (q : ℕ).Prime := Fact.out
   have hP : ((q : ℕ) : F) ≠ 0 := Nat.cast_ne_zero.mpr hq.ne_zero
-  have h₀ : (𝓂[ℚ_[(q : ℕ)]] : Ideal 𝒪[ℚ_[(q : ℕ)]]) ≠ ⊥ :=
-    Ring.ne_bot_of_isMaximal_of_not_isField (IsLocalRing.maximalIdeal.isMaximal _)
-      (IsDiscreteValuationRing.not_isField _)
   have hdegree :=
     maximalIdeal_ramificationIdx_mul_residue_finrank_eq_finrank_of_isIntegralClosure ℚ_[(q : ℕ)] F
-  rw [Ideal.ramificationIdx'_eq_ramificationIdx _ _ h₀, he,
-    finrank_padicResidue_eq_primeField F q] at hdegree
+  rw [he, finrank_padicResidue_eq_primeField F q] at hdegree
   obtain ⟨hS, hMid⟩ :=
     finrank_principalUnitPowerClass_midpoint ℚ_[(q : ℕ)] F q hq hq2 hk hP hprime
   have hTotal := hS.trans hdegree

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -227,7 +227,7 @@ theorem integralFirstLayer_ker_eq_closedPowerCommutator (Q : ℕ+)
       change χ (powerCommutatorQuotientMk (Q : ℕ) G x) = χ 1
       rw [map_one]
       let f : A →ₜ* Multiplicative UnitAddCircle :=
-        (ContinuousMonoidHom.toContinuousMonoidHom eCircle.symm).comp χ
+        (ContinuousMonoidHom.ofClass eCircle.symm).comp χ
       have hf (a : A) : (Q : ℕ) • (f a).toAdd = 0 := by
         change f a ^ (Q : ℕ) = 1
         rw [← map_pow, powerCommutatorQuotient_pow_eq_one (Q : ℕ) G, map_one]

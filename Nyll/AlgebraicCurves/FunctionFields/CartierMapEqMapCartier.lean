@@ -1,98 +1,31 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_cartier_map_eq_map_cartier_of_constantFieldExtension.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
 public import Nyll.AlgebraicCurves.Geometry.NonzeroDifferential
-public import Nyll.AlgebraicCurves.Places.Taylor.UniquePDigitsDNeZero
+public import Nyll.AlgebraicCurves.Places.Taylor.PDigitsUnique
 
-/-!
-# Cartier map eq map cartier of constant Field Extension
+import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+
+/-! # Naturality of Cartier operators
+
+Compare the two composites by subtraction. Their difference kills exact and
+logarithmic terms. In a single separating coordinate these account for all
+powers in a digit expansion.
 -/
 
 public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.FunctionFields.Proofs.Cartier_map_eq_map_cartier_of_constantFieldExtension
-
-namespace CartierBC
+namespace AlgebraicCurve
 
 open KaehlerDifferential
 
-theorem C_pow_smul_D_eq_zero {K F : Type*} [Field K] [Field F] [Algebra K F] (p : ℕ) [CharP F p]
-    (C : Ω[F⁄K] →+ Ω[F⁄K]) (hker : ∀ f : F, C (D K F f) = 0) (t : F) {i : ℕ} (hi : i + 1 < p) :
-    C (t ^ i • D K F t) = 0 := by
-  have h1 : D K F (t ^ (i + 1)) = (i + 1) • (t ^ i • D K F t) := by
-    rw [Derivation.leibniz_pow, Nat.add_sub_cancel]
-  have h2 : (((i + 1 : ℕ) : F)) • C (t ^ i • D K F t) = 0 := by
-    rw [Nat.cast_smul_eq_nsmul, ← map_nsmul, ← h1, hker]
-  have hne : ((i + 1 : ℕ) : F) ≠ 0 := by
-    intro h
-    rw [CharP.cast_eq_zero_iff F p] at h
-    exact Nat.not_dvd_of_pos_of_lt (Nat.succ_pos i) hi h
-  calc C (t ^ i • D K F t)
-      = ((i + 1 : ℕ) : F)⁻¹ • ((((i + 1 : ℕ) : F)) • C (t ^ i • D K F t)) := (inv_smul_smul₀ hne
-        _).symm
-    _ = 0 := by rw [h2, smul_zero]
-
-theorem C_digits_smul_D {K F : Type*} [Field K] [Field F] [Algebra K F] (p : ℕ) [hp : Fact p.Prime]
-    [CharP F p] (C : Ω[F⁄K] →+ Ω[F⁄K])
-    (hsemi : ∀ (f : F) (ω : Ω[F⁄K]), C (f ^ p • ω) = f • C ω)
-    (hker : ∀ f : F, C (D K F f) = 0)
-    (hlog : ∀ f : F, C (f ^ (p - 1) • D K F f) = D K F f)
-    (t : F) (a : Fin p → F) :
-    C ((∑ i : Fin p, a i ^ p * t ^ (i : ℕ)) • D K F t)
-      = a ⟨p - 1, Nat.sub_lt hp.out.pos Nat.one_pos⟩ • D K F t := by
-  rw [Finset.sum_smul, map_sum]
-  have key : ∀ i : Fin p, C ((a i ^ p * t ^ (i : ℕ)) • D K F t)
-      = if (i : ℕ) = p - 1 then a i • D K F t else 0 := by
-    intro i
-    rw [mul_smul, hsemi]
-    split_ifs with h
-    · rw [h, hlog]
-    · rw [C_pow_smul_D_eq_zero p C hker t (i := (i : ℕ)) (by have := i.isLt; omega), smul_zero]
-  simp_rw [key]
-  rw [Finset.sum_eq_single (⟨p - 1, Nat.sub_lt hp.out.pos Nat.one_pos⟩ : Fin p)]
-  · rw [ite_eq_left rfl]
-  · intro i _ hne
-    rw [ite_eq_right]
-    intro h
-    exact hne (Fin.ext h)
-  · intro h
-    exact absurd (Finset.mem_univ _) h
-
-theorem exists_eq_smul_D {K F : Type*} [Field K] [Field F] [Algebra K F] (p : ℕ) [CharP F p] (t : F)
-    (hdig : ∀ g : F, ∃ a : Fin p → F, g = ∑ i : Fin p, a i ^ p * t ^ (i : ℕ)) (ω : Ω[F⁄K]) :
-    ∃ g : F, ω = g • D K F t := by
-  have htop : (⊤ : Submodule F (Ω[F⁄K])) ≤ Submodule.span F {D K F t} := by
-    rw [← KaehlerDifferential.span_range_derivation, Submodule.span_le]
-    rintro _ ⟨g, rfl⟩
-    obtain ⟨a, rfl⟩ := hdig g
-    rw [map_sum]
-    refine Submodule.sum_mem _ fun i _ => ?_
-    rw [Derivation.leibniz, Derivation.leibniz_pow, Derivation.leibniz_pow]
-    refine Submodule.add_mem _ (Submodule.smul_mem _ _ (nsmul_mem (Submodule.smul_mem _ _
-      (Submodule.mem_span_singleton_self _)) _)) ?_
-    rw [← Nat.cast_smul_eq_nsmul F p, CharP.cast_eq_zero, zero_smul, smul_zero]
-    exact Submodule.zero_mem _
-  obtain ⟨g, hg⟩ := Submodule.mem_span_singleton.mp (htop (Submodule.mem_top (x := ω)))
-  exact ⟨g, hg.symm⟩
-
-end CartierBC
-
-open CartierBC in
-theorem _root_.AlgebraicCurve.cartier_map_eq_map_cartier_of_constantFieldExtension
+theorem cartier_map_eq_map_cartier_of_constantFieldExtension
     (K F K' F' : Type*)
     [Field K] [Field F] [Field K'] [Field F'] [Algebra K F] [Algebra K' F']
     [Algebra K K'] [Algebra F F'] [Algebra K F'] [IsScalarTower K K' F'] [IsScalarTower K F F']
@@ -112,21 +45,41 @@ theorem _root_.AlgebraicCurve.cartier_map_eq_map_cartier_of_constantFieldExtensi
       F' f) :
     ∀ ω : Ω[F⁄K], C' (KaehlerDifferential.map K K' F F' ω) = KaehlerDifferential.map K K' F F' (C
       ω) := by
-  intro ω
-  obtain ⟨x, -, hxfin⟩ := hfg
-  have := hxfin
-  have : CharP F p := charP_of_injective_algebraMap (algebraMap K F).injective p
   have : CharP F' p := charP_of_injective_algebraMap (algebraMap K F').injective p
-  obtain ⟨t, hdt⟩ := AlgebraicCurve.exists_D_ne_zero (K := K) (F := F)
-  have hdig : ∀ g : F, ∃ a : Fin p → F, g = ∑ i : Fin p, a i ^ p * t ^ (i : ℕ) :=
-    fun g => (AlgebraicCurve.existsUnique_pDigits_of_D_ne_zero (K := K) p x hdt g).exists
-  obtain ⟨g, rfl⟩ := exists_eq_smul_D (K := K) p t hdig ω
-  obtain ⟨a, rfl⟩ := hdig g
-  rw [C_digits_smul_D p C hsemi hker hlog t a]
-  have hsm : ∀ (s : F) (m : Ω[F'⁄K']), s • m = algebraMap F F' s • m :=
-    fun s m => (algebraMap_smul F' s m).symm
-  rw [LinearMap.map_smul, LinearMap.map_smul, KaehlerDifferential.map_D, hsm, hsm]
-  simp only [map_sum, map_mul, map_pow]
-  exact C_digits_smul_D p C' hsemi' hker' hlog' (algebraMap F F' t) (fun i => algebraMap F F' (a i))
-end AlgebraicCurves.FunctionFields.Proofs.Cartier_map_eq_map_cartier_of_constantFieldExtension
-end ProofImplementation
+  let m := KaehlerDifferential.map K K' F F'
+  let δ := C'.comp m.toAddMonoidHom - m.toAddMonoidHom.comp C
+  have vanishes (z : F) : δ (D K F z) = 0 := by
+    change C' (m (D K F z)) - m (C (D K F z)) = 0
+    unfold m
+    rw [KaehlerDifferential.map_D, hker', hker, map_zero, sub_self]
+  have transport (z : F) (ω : Ω[F⁄K]) :
+      m (z • ω) = algebraMap F F' z • m ω :=
+    (m.map_smul z ω).trans (algebraMap_smul F' z (m ω)).symm
+  have semi (z : F) (ω : Ω[F⁄K]) : δ (z ^ p • ω) = algebraMap F F' z • δ ω := by
+    change C' (m (z ^ p • ω)) - m (C (z ^ p • ω)) = algebraMap F F' z • (C' (m ω) - m (C ω))
+    rw [transport, map_pow, hsemi', hsemi, transport, smul_sub]
+  obtain ⟨t, ht⟩ := exists_D_ne_zero (K := K) (F := F)
+  have kills (i : Fin p) : δ (t ^ (i : ℕ) • D K F t) = 0 := by
+    by_cases last : (i : ℕ) = p - 1
+    · change C' (m (t ^ (i : ℕ) • D K F t)) - m (C (t ^ (i : ℕ) • D K F t)) = 0
+      rw [last, transport, map_pow, hlog]
+      unfold m
+      rw [KaehlerDifferential.map_D, hlog', sub_self]
+    · have nonzero : (((i : ℕ) + 1 : ℕ) : F') ≠ 0 := by
+        rw [Ne, CharP.cast_eq_zero_iff F' p]
+        exact Nat.not_dvd_of_pos_of_lt (Nat.succ_pos _) (by have := i.isLt; omega)
+      have h := vanishes (t ^ ((i : ℕ) + 1))
+      rw [Derivation.leibniz_pow, Nat.add_sub_cancel, map_nsmul,
+        ← Nat.cast_smul_eq_nsmul F'] at h
+      exact (smul_eq_zero.mp h).resolve_left nonzero
+  intro ω
+  obtain ⟨g, rfl⟩ := exists_smul_eq_of_finrank_eq_one IsCurveOver.finrank_kaehler ht ω
+  obtain ⟨x, -, finite⟩ := hfg
+  obtain ⟨a, eq, -⟩ := pDigits_existsUnique (K := K) p x ht g
+  apply sub_eq_zero.mp
+  change δ (g • D K F t) = 0
+  rw [eq, Finset.sum_smul, map_sum]
+  refine Finset.sum_eq_zero fun i _ => ?_
+  rw [mul_smul, semi, kills, smul_zero]
+
+end AlgebraicCurve

@@ -141,7 +141,7 @@ theorem exists_section_of_denseOpen_regular_boundary
     let l : VU.toScheme ⟶ U.toScheme := V.ι ∣_ U
     have hl : l ≫ U.ι = VU.ι ≫ V.ι := morphismRestrict_ι V.ι U
     let a : VU.toScheme ⟶ C.left :=
-      Limits.pullback.lift (l ≫ s) VU.ι (by rw [Category.assoc, hs, hl])
+      Limits.pullback.lift (l ≫ s) VU.ι (by erw [Category.assoc, hs, hl])
     have haf : a ≫ C.hom = VU.ι := Limits.pullback.lift_snd _ _ _
     have haB : a ≫ Limits.pullback.fst B.hom V.ι = l ≫ s :=
       Limits.pullback.lift_fst _ _ _

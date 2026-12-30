@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -101,7 +101,7 @@ theorem exists_modelSecondLayerPresentation
       Function.Surjective r ∧ r.toMonoidHom.ker = closedPowerCommutator p X ∧
       Function.Injective tr ∧
       (∀ x : X, r x = scalarFirstCoordinatesPi p ν (scalarTargetReduction p q β eC
-        ⟨Φ x.1, (hMark x.1).trans (quotientProj_eq_one_iff.mpr x.2)⟩)) ∧
+        ⟨Φ x.val, (hMark x.val).trans (quotientProj_eq_one_iff.mpr x.property)⟩)) ∧
       (∀ (z : trivialZModPCocyclesLifted p X 2) (l : U →ₜ* H2CocycleExtension z)
         (hl : (H2CocycleExtension.projection z).comp l = jF),
         tr (ContinuousCohomology.π (trivialZModPLifted p X) 2 z) =
@@ -109,14 +109,14 @@ theorem exists_modelSecondLayerPresentation
             (invariantKernelCharacterOfLift jF z l hl))) ∧
       let a (i : Fin d) := continuousH1ZModRestriction (p := p) r (finiteCoordinateCharacter i)
       let ρ : W := Sum.elim (fun i => tr (modPBockstein p (a i)))
-        (fun t => tr (continuousH1CupClassLifted (a t.1.1) (a t.1.2)))
+        (fun t => tr (continuousH1CupClassLifted (a t.val.1) (a t.val.2)))
       ∃ (q₂ : X ⧸ N →ₜ* V) (y : Fin d → X ⧸ N)
         (e : (W ⧸ Submodule.span R {ρ}) ≃+ Additive q₂.toMonoidHom.ker),
         q₂.comp j = r ∧ (∀ i, q₂ (y i) = finiteClassTwoBasis i) ∧
         (∀ i : Fin d, ((e (Submodule.Quotient.mk (Pi.single (Sum.inl i) 1))).toMul).val =
           y i ^ p) ∧
         ∀ t : P, ((e (Submodule.Quotient.mk (Pi.single (Sum.inr t) 1))).toMul).val =
-          ⁅y t.1.1, y t.1.2⁆ := by
+          ⁅y t.val.1, y t.val.2⁆ := by
   intro π X πF U jF N inst j χR
   let : CompactSpace X :=
     isCompact_iff_compactSpace.mp (markedPreimage π J).toOpenSubgroup.isClosed.isCompact
@@ -198,9 +198,9 @@ theorem exists_integralSecondLayerPresentation [Fintype Δ]
     ∃ (u : X) (x : Fin (n + 1) → X)
       (E : H ≃ₗ[R] (R × R × (Fin n → Δ → R))) (r : X →ₜ* V)
       (tr : continuousCohomologyZModPLifted (p ^ depth) X 2 →ₗ[R] R),
-      u.1 = tameSection p f n depth g β a b
+      u.val = tameSection p f n depth g β a b
         (TamePresentation.sigma (p ^ f) ^ TamePresentation.frobeniusPeriod M k) ∧
-      (∀ i, (x i).1 = generator p f n depth g β a b (.inr i)) ∧
+      (∀ i, (x i).val = generator p f n depth g β a b (.inr i)) ∧
       (∀ c : H, E c = (c (Additive.ofMul u), c (Additive.ofMul (x 0)),
         fun i δ => c (Additive.ofMul
           (MulAut.conjNormal (tameSection p f n depth g β a b (reps δ)) (x i.succ))))) ∧
@@ -224,7 +224,8 @@ theorem exists_integralSecondLayerPresentation [Fintype Δ]
         (finiteCoordinateCharacter i)
       let rel : (Fin d ⊕ P) → R :=
         Sum.elim (fun i => tr (integralBockstein Q (c i)))
-          (fun t => tr (continuousH1CupClassLifted (p := p ^ depth) (G := X) (c t.1.1) (c t.1.2)))
+          (fun t => tr (continuousH1CupClassLifted (p := p ^ depth) (G := X) (c t.val.1)
+            (c t.val.2)))
       let N := (LowerQCentral.term (G := X) (p ^ depth) 2).topologicalClosure
       let : N.Normal := Subgroup.is_normal_topologicalClosure _
       let j := ProCGroups.ContinuousMonoidHom.quotientMk N
@@ -235,7 +236,7 @@ theorem exists_integralSecondLayerPresentation [Fintype Δ]
         (∀ i, (e (Submodule.Quotient.mk (Pi.single (Sum.inl i) 1))).toMul.val =
           y i ^ (p ^ depth)) ∧
         (∀ t : P, (e (Submodule.Quotient.mk (Pi.single (Sum.inr t) 1))).toMul.val =
-          ⁅y t.1.1, y t.1.2⁆) ∧
+          ⁅y t.val.1, y t.val.2⁆) ∧
         let B := q.toMonoidHom.ker
         ∃ hc : IsMulCommutative B,
           let : IsMulCommutative B := hc
@@ -261,8 +262,8 @@ theorem exists_integralSecondLayerPresentation [Fintype Δ]
                 (Additive.ofMul (finiteClassTwoBasis (p := p ^ depth) i), 0)) ∧
               ∀ t : P, L (Pi.single (Sum.inr t) 1) =
                 (0, exteriorPower.ιMulti R 2
-                  ![Additive.ofMul (finiteClassTwoBasis (p := p ^ depth) t.1.1),
-                    Additive.ofMul (finiteClassTwoBasis (p := p ^ depth) t.1.2)]) := by
+                  ![Additive.ofMul (finiteClassTwoBasis (p := p ^ depth) t.val.1),
+                    Additive.ofMul (finiteClassTwoBasis (p := p ^ depth) t.val.2)]) := by
   classical
   intro Q instCompact V moduleFirst instFirst qF πF U jF
   have suppliedFirst := exists_integralFirstLayerPresentation p f n depth hf g β a b J

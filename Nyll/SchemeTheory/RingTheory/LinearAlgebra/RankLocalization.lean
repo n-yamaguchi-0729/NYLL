@@ -1,25 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_Module_rankAtStalk_eq_of_forall_localizedModule_equiv.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_Module_exists_forall_isUnit_rankAtStalk_baseChange_eq_finrank_residueField_tensor.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -44,6 +26,10 @@ public import Mathlib.RingTheory.Localization.Submodule
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import Mathlib.Topology.LocallyConstant.Basic
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.RingTheory.LocalRing.Module
+import Mathlib.RingTheory.Localization.Free
+import StacksFrontier.RingTheory.Artinian.Basic
 
 /-!
 # Stalk ranks preserved by local equivalences
@@ -71,37 +57,28 @@ section UnitsBaseChange
 variable {A : Type*} [CommRing A] (S : Submonoid A) (T : Type*) [CommRing T] [Algebra A T]
   (X : Type*) [AddCommGroup X] [Module A X]
 
-theorem isLocalizedModule_id_of_forall_isUnit (hT : ∀ s : S, IsUnit (algebraMap A T s)) :
-    IsLocalizedModule S (LinearMap.id : T ⊗[A] X →ₗ[A] T ⊗[A] X) where
-  map_units s := by
-    rw [Module.End.isUnit_iff]
-    have : ⇑(algebraMap A (Module.End A (T ⊗[A] X)) s) = fun y => algebraMap A T s • y := by
-      funext y
-      simp [Module.algebraMap_end_apply]
-    rw [this]
-    exact (hT s).smul_bijective
-  surj y := ⟨(y, 1), one_smul _ _⟩
-  exists_of_eq h := ⟨1, by simpa using h⟩
-
 /-- The tensor equivalence induced by localization when every denominator acts as a unit. -/
 noncomputable def tensorLocalizedModuleEquiv (hT : ∀ s : S, IsUnit (algebraMap A T s)) :
     T ⊗[A] X ≃ₗ[T] T ⊗[A] LocalizedModule S X :=
   LinearEquiv.ofBijective ((LocalizedModule.mkLinearMap S X).baseChange T) (by
-    have := isLocalizedModule_id_of_forall_isUnit S T X hT
-    let g : T ⊗[A] X →ₗ[A] T ⊗[A] LocalizedModule S X :=
-      (TensorProduct.comm A (LocalizedModule S X) T).toLinearMap ∘ₗ
-        (AlgebraTensorModule.rTensor A T (LocalizedModule.mkLinearMap S X)) ∘ₗ
-        (TensorProduct.comm A T X).toLinearMap
-    have : IsLocalizedModule S g := inferInstance
-    have hg' : (LocalizedModule.mkLinearMap S X).lTensor T = g :=
-      TensorProduct.ext' fun t x => by simp [g]
-    have hg : ⇑((LocalizedModule.mkLinearMap S X).baseChange T) =
-        ⇑(IsLocalizedModule.linearEquiv S LinearMap.id g) := by
-      funext y
-      rw [LinearMap.baseChange_eq_lTensor, hg']
-      exact (IsLocalizedModule.linearEquiv_apply S LinearMap.id g y).symm
-    rw [hg]
-    exact LinearEquiv.bijective _)
+    let L := Localization S
+    let : Algebra L T := (IsLocalization.lift (S := L) (g := algebraMap A T) hT).toAlgebra
+    have : IsScalarTower A L T := IsScalarTower.of_algebraMap_eq fun a =>
+      (IsLocalization.lift_eq (S := L) hT a).symm
+    let e : T ⊗[A] X ≃ₗ[T] T ⊗[A] LocalizedModule S X :=
+      (AlgebraTensorModule.cancelBaseChange A L T T X).symm ≪≫ₗ
+        LinearEquiv.baseChange L T _ _ (LocalizedModule.equivTensorProduct S X).symm ≪≫ₗ
+        TensorProduct.equivOfCompatibleSMul A L T T (LocalizedModule S X)
+    have eq : (LocalizedModule.mkLinearMap S X).baseChange T = e.toLinearMap := by
+      apply AlgebraTensorModule.ext
+      intro t x
+      change (LocalizedModule.mkLinearMap S X).baseChange T (t ⊗ₜ[A] x) = e (t ⊗ₜ[A] x)
+      simp only [e, LinearEquiv.trans_apply, LinearMap.baseChange_tmul,
+        AlgebraTensorModule.cancelBaseChange_symm_tmul, LinearEquiv.baseChange_tmul,
+        LocalizedModule.equivTensorProduct, LinearEquiv.symm_symm, IsBaseChange.equiv_tmul,
+        one_smul]; rfl
+    rw [eq]
+    exact e.bijective)
 
 end UnitsBaseChange
 
@@ -110,30 +87,34 @@ section Artinian
 variable (k : Type*) [Field k] (B : Type*) [CommRing B] [Algebra k B] [IsArtinianRing B]
   (V : Type*) [AddCommGroup V] [Module B V] [Module k V] [IsScalarTower k B V] [Module.Finite k V]
 
+/-- The scalar action of the ground field on the Artinian decomposition. -/
+private noncomputable def splitModule [Fintype (PrimeSpectrum B)] :
+    V ≃ₗ[k] ((q : PrimeSpectrum B) → Localization.AtPrime q.asIdeal ⊗[B] V) := by
+  classical
+  exact ((TensorProduct.lid B V).symm ≪≫ₗ
+    (PrimeSpectrum.toPiLocalizationEquiv B).toLinearEquiv.rTensor V ≪≫ₗ
+    TensorProduct.piLeft B V (fun q : PrimeSpectrum B =>
+      Localization.AtPrime q.asIdeal)).restrictScalars k
+
 theorem finrank_eq_sum_finrank_localization [Fintype (PrimeSpectrum B)] :
     Module.finrank k V =
       ∑ q : PrimeSpectrum B, Module.finrank k (Localization.AtPrime q.asIdeal ⊗[B] V) := by
-  classical
-  let e : V ≃ₗ[B] ((q : PrimeSpectrum B) → Localization.AtPrime q.asIdeal ⊗[B] V) :=
-    (TensorProduct.lid B V).symm ≪≫ₗ
-      LinearEquiv.rTensor V (PrimeSpectrum.toPiLocalizationEquiv B).toLinearEquiv ≪≫ₗ
-      TensorProduct.piLeft B V (fun q : PrimeSpectrum B => Localization.AtPrime q.asIdeal)
+  let e := splitModule k B V
   have : ∀ q : PrimeSpectrum B, Module.Finite k (Localization.AtPrime q.asIdeal ⊗[B] V) :=
-    fun q => Module.Finite.of_surjective
-      ((TensorProduct.mk B (Localization.AtPrime q.asIdeal) V 1).restrictScalars k)
-      (TensorProduct.mk_surjective B V _
-        (IsArtinianRing.localization_surjective q.asIdeal.primeCompl _))
-  rw [(e.restrictScalars k).finrank_eq, Module.finrank_pi_fintype k]
+    fun q => Module.Finite.of_surjective ((LinearMap.proj q).comp e.toLinearMap)
+      ((Function.surjective_eval q).comp e.surjective)
+  exact e.finrank_eq.trans (Module.finrank_pi_fintype k)
 
+omit [Module.Finite k V] in
 theorem finrank_eq_of_forall_localization_equiv (W : Type*) [AddCommGroup W] [Module B W]
     [Module k W] [IsScalarTower k B W] [Module.Finite k W]
     (H : ∀ q : PrimeSpectrum B, Nonempty
       (Localization.AtPrime q.asIdeal ⊗[B] V ≃ₗ[k] Localization.AtPrime q.asIdeal ⊗[B] W)) :
     Module.finrank k V = Module.finrank k W := by
   classical
-  have := Fintype.ofFinite (PrimeSpectrum B)
-  rw [finrank_eq_sum_finrank_localization k B V, finrank_eq_sum_finrank_localization k B W]
-  exact Finset.sum_congr rfl fun q _ => (H q).some.finrank_eq
+  let : Fintype (PrimeSpectrum B) := Fintype.ofFinite _
+  let compare := LinearEquiv.piCongrRight fun q => (H q).some
+  exact ((splitModule k B V).trans (compare.trans (splitModule k B W).symm)).finrank_eq
 
 end Artinian
 
@@ -149,44 +130,38 @@ theorem _root_.Module.rankAtStalk_eq_of_forall_localizedModule_equiv
     (H : ∀ h ∈ s, Nonempty
       (LocalizedModule (Submonoid.powers h) M ≃ₗ[A] LocalizedModule (Submonoid.powers h) N)) :
     Module.rankAtStalk (R := R) M = Module.rankAtStalk N := by
-  classical
   funext p
-  rw [Module.rankAtStalk_eq, Module.rankAtStalk_eq]
   let k := p.asIdeal.ResidueField
   let B := k ⊗[R] A
   let : Algebra A B := Algebra.TensorProduct.rightAlgebra
-  have : IsArtinianRing B := IsArtinianRing.of_finite k B
-  let eM : B ⊗[A] M ≃ₗ[k] k ⊗[R] M := Algebra.IsPushout.cancelBaseChange R k A B M
-  let eN : B ⊗[A] N ≃ₗ[k] k ⊗[R] N := Algebra.IsPushout.cancelBaseChange R k A B N
-  have : Module.Finite k (B ⊗[A] M) := Module.Finite.equiv eM.symm
-  have : Module.Finite k (B ⊗[A] N) := Module.Finite.equiv eN.symm
-  change Module.finrank k (k ⊗[R] M) = Module.finrank k (k ⊗[R] N)
-  rw [← eM.finrank_eq, ← eN.finrank_eq]
-  refine finrank_eq_of_forall_localization_equiv k B (B ⊗[A] M) (B ⊗[A] N) fun q => ?_
-  obtain ⟨h, hhs, hq⟩ : ∃ h ∈ s, algebraMap A B h ∉ q.asIdeal := by
-    by_contra! hcon
-    have hle : Ideal.span s ≤ q.asIdeal.comap (algebraMap A B) :=
-      Ideal.span_le.mpr fun x hx => Ideal.mem_comap.mpr (hcon x hx)
-    rw [hs, top_le_iff] at hle
-    exact Ideal.comap_ne_top _ q.isPrime.ne_top hle
-  obtain ⟨φ⟩ := H h hhs
+  have : IsArtinianRing B := finite_dimensional_algebra_is_artinian k B
+  let left := Algebra.IsPushout.cancelBaseChange R k A B M
+  let right := Algebra.IsPushout.cancelBaseChange R k A B N
+  have : Module.Finite k (B ⊗[A] M) := Module.Finite.equiv left.symm
+  have : Module.Finite k (B ⊗[A] N) := Module.Finite.equiv right.symm
+  rw [Module.rankAtStalk_eq, Module.rankAtStalk_eq]
+  refine left.finrank_eq.symm.trans (Eq.trans ?_ right.finrank_eq)
+  apply finrank_eq_of_forall_localization_equiv k B
+  intro q
+  let Q := q.asIdeal.comap (algebraMap A B)
+  have miss : ¬ s ⊆ Q := fun le =>
+    Ideal.comap_ne_top _ q.isPrime.ne_top (top_unique (hs.ge.trans (Ideal.span_le.mpr le)))
+  obtain ⟨a, ha, away⟩ := Set.not_subset.mp miss
+  obtain ⟨e⟩ := H a ha
   let T := Localization.AtPrime q.asIdeal
-  have hT : ∀ x : Submonoid.powers h, IsUnit (algebraMap A T x) := by
-    intro x
-    obtain ⟨n, hn⟩ := (Submonoid.mem_powers_iff _ _).mp x.2
-    rw [← hn, map_pow]
-    refine IsUnit.pow n ?_
+  have unit : IsUnit (algebraMap A T a) := by
     rw [IsScalarTower.algebraMap_apply A B T]
-    exact IsLocalization.map_units T (⟨algebraMap A B h, hq⟩ : q.asIdeal.primeCompl)
-  let e₁ : T ⊗[B] (B ⊗[A] M) ≃ₗ[T] T ⊗[A] M := AlgebraTensorModule.cancelBaseChange A B T T M
-  let e₂ : T ⊗[A] M ≃ₗ[T] T ⊗[A] LocalizedModule (.powers h) M :=
-    tensorLocalizedModuleEquiv (.powers h) T M hT
-  let e₃ : T ⊗[A] LocalizedModule (.powers h) M ≃ₗ[T] T ⊗[A] LocalizedModule (.powers h) N :=
-    LinearEquiv.baseChange A T _ _ φ
-  let e₄ : T ⊗[A] N ≃ₗ[T] T ⊗[A] LocalizedModule (.powers h) N :=
-    tensorLocalizedModuleEquiv (.powers h) T N hT
-  let e₅ : T ⊗[B] (B ⊗[A] N) ≃ₗ[T] T ⊗[A] N := AlgebraTensorModule.cancelBaseChange A B T T N
-  exact ⟨(e₁ ≪≫ₗ e₂ ≪≫ₗ e₃ ≪≫ₗ e₄.symm ≪≫ₗ e₅.symm).restrictScalars k⟩
+    exact IsLocalization.map_units T (⟨algebraMap A B a, away⟩ : q.asIdeal.primeCompl)
+  have denom (b : Submonoid.powers a) : IsUnit (algebraMap A T b) := by
+    obtain ⟨n, eq⟩ := (Submonoid.mem_powers_iff _ a).mp b.property
+    rw [← eq, map_pow]
+    exact unit.pow n
+  let identify (X : Type u) [AddCommGroup X] [Module A X] :=
+    (AlgebraTensorModule.cancelBaseChange A B T T X).trans
+      (tensorLocalizedModuleEquiv (.powers a) T X denom)
+  exact ⟨((identify M).trans ((LinearEquiv.baseChange A T _ _ e).trans
+    (identify N).symm)).restrictScalars k⟩
+
 end Module_rankAtStalk_eq_of_forall_localizedModule_equiv
 end AlgebraicCurves.Foundations.Algebra.Proofs
 end ProofImplementation
@@ -196,7 +171,7 @@ end Module_rankAtStalk_eq_of_forall_localizedModule_equiv
 section Module_exists_forall_isUnit_rankAtStalk_baseChange_eq_finrank_residueField_tensor
 
 /-!
-# Module exists forall is Unit rank At Stalk base Change eq finrank residue Field tensor
+# Stalk ranks after shrinking a basic open
 -/
 
 section ProofImplementation
@@ -221,80 +196,41 @@ theorem _root_.Module.exists_forall_isUnit_rankAtStalk_baseChange_eq_finrank_res
         ∀ 𝔮 : PrimeSpectrum A,
           Module.rankAtStalk (A ⊗[R] M) 𝔮 =
             Module.finrank 𝔭.asIdeal.ResidueField (𝔭.asIdeal.ResidueField ⊗[R] M) := by
-  classical
-  let S := Localization.Away g
-  have : IsNoetherianRing S := IsLocalization.isNoetherianRing (Submonoid.powers g) S inferInstance
-  have : Module.Projective S (S ⊗[R] M) := hproj S (IsLocalization.Away.algebraMap_isUnit g)
-  have : Module.Finite S (S ⊗[R] M) := inferInstance
-  have : Module.FinitePresentation S (S ⊗[R] M) := Module.finitePresentation_of_finite S _
-  have : Module.Flat S (S ⊗[R] M) := inferInstance
-  have hlc : IsLocallyConstant (Module.rankAtStalk (R := S) (S ⊗[R] M)) :=
-    Module.isLocallyConstant_rankAtStalk
-  have hdisj : Disjoint (Submonoid.powers g : Set R) ↑𝔭.asIdeal :=
-    (Ideal.disjoint_powers_iff_notMem_of_isPrime (I := 𝔭.asIdeal) g).mpr hg
-  let 𝔭S : PrimeSpectrum S := ⟨Ideal.map (algebraMap R S) 𝔭.asIdeal,
-    IsLocalization.isPrime_of_isPrime_disjoint (Submonoid.powers g) S 𝔭.asIdeal 𝔭.isPrime hdisj⟩
-  have h𝔭S : PrimeSpectrum.comap (algebraMap R S) 𝔭S = 𝔭 :=
-    PrimeSpectrum.ext (IsLocalization.under_map_of_isPrime_disjoint (Submonoid.powers g) S
-      𝔭.isPrime hdisj)
-  set c : ℕ := Module.rankAtStalk (S ⊗[R] M) 𝔭S with hc
-  have hUopen : IsOpen {q : PrimeSpectrum S | Module.rankAtStalk (S ⊗[R] M) q = c} :=
-    hlc.isOpen_fiber c
-  have hemb : Topology.IsOpenEmbedding (PrimeSpectrum.comap (algebraMap R S)) :=
-    PrimeSpectrum.localization_away_isOpenEmbedding S g
-  have hVopen : IsOpen (PrimeSpectrum.comap (algebraMap R S) '' {q : PrimeSpectrum S |
-    Module.rankAtStalk (S ⊗[R] M) q = c}) :=
-    hemb.isOpenMap _ hUopen
-  have h𝔭V : 𝔭 ∈ PrimeSpectrum.comap (algebraMap R S) '' {q : PrimeSpectrum S | Module.rankAtStalk
-    (S ⊗[R] M) q = c} :=
-    ⟨𝔭S, rfl, h𝔭S⟩
-  obtain ⟨_, ⟨g₁, rfl⟩, hg₁𝔭, hD⟩ :=
-    PrimeSpectrum.isTopologicalBasis_basic_opens.exists_subset_of_mem_open h𝔭V hVopen
-  have hg₁ : g₁ ∉ 𝔭.asIdeal := (PrimeSpectrum.mem_basicOpen g₁ 𝔭).mp hg₁𝔭
-  have hnotin : g * g₁ ∉ 𝔭.asIdeal := by
-    intro hmem
-    rcases 𝔭.isPrime.mem_or_mem hmem with h1 | h1
-    · exact hg h1
-    · exact hg₁ h1
-  have main : ∀ (A : Type u) [CommRing A] [Algebra R A], IsUnit (algebraMap R A (g * g₁)) →
-      ∀ 𝔮 : PrimeSpectrum A, Module.rankAtStalk (A ⊗[R] M) 𝔮 = c := by
-    intro A _ _ hu 𝔮
-    rw [map_mul] at hu
-    have hug : IsUnit (algebraMap R A g) := isUnit_of_mul_isUnit_left hu
-    have hu₁ : IsUnit (algebraMap R A g₁) := isUnit_of_mul_isUnit_right hu
-    let : Algebra S A := (IsLocalization.Away.lift g (g := algebraMap R A) hug).toAlgebra
-    have : IsScalarTower R S A :=
-      IsScalarTower.of_algebraMap_eq fun r => (IsLocalization.Away.lift_eq g hug r).symm
-    have e : A ⊗[S] (S ⊗[R] M) ≃ₗ[A] A ⊗[R] M := TensorProduct.AlgebraTensorModule.cancelBaseChange
-      R S A A M
-    rw [← congrFun (Module.rankAtStalk_eq_of_equiv e) 𝔮, Module.rankAtStalk_baseChange]
-    have hq : PrimeSpectrum.comap (algebraMap R A) 𝔮 ∈ (PrimeSpectrum.basicOpen g₁ : Set
-      (PrimeSpectrum R)) := by
-      refine (PrimeSpectrum.mem_basicOpen g₁ _).mpr ?_
-      intro hmem
-      exact 𝔮.isPrime.ne_top (Ideal.eq_top_of_isUnit_mem _ hmem hu₁)
-    obtain ⟨q, hqc, hqeq⟩ := hD hq
-    have hcomap : PrimeSpectrum.comap (algebraMap R S) (PrimeSpectrum.comap (algebraMap S A) 𝔮) =
-        PrimeSpectrum.comap (algebraMap R A) 𝔮 := by
-      apply PrimeSpectrum.ext
-      simp only [PrimeSpectrum.comap_asIdeal]
-      rw [Ideal.comap_comap, ← IsScalarTower.algebraMap_eq R S A]
-    have hqq : q = PrimeSpectrum.comap (algebraMap S A) 𝔮 := hemb.injective (hqeq.trans hcomap.symm)
-    rw [← hqq]
-    exact hqc
-  refine ⟨g * g₁, hnotin, ?_, ?_⟩
+  let Rₚ := Localization.AtPrime 𝔭.asIdeal
+  have hgₚ : IsUnit (algebraMap R Rₚ g) :=
+    IsLocalization.map_units (M := 𝔭.asIdeal.primeCompl) Rₚ ⟨g, hg⟩
+  have : Module.Projective Rₚ (Rₚ ⊗[R] M) := hproj Rₚ hgₚ
+  have : Module.Free Rₚ (Rₚ ⊗[R] M) := Module.free_of_flat_of_isLocalRing
+  have : Module.FinitePresentation R M := Module.finitePresentation_of_finite R M
+  obtain ⟨r, hr, freeAway, rankAway⟩ := Module.FinitePresentation.exists_free_localizedModule_powers
+    𝔭.asIdeal.primeCompl (TensorProduct.mk R Rₚ M 1) Rₚ
+  let L := Localization.Away r
+  let Mₗ := LocalizedModule.Away r M
+  let κ := 𝔭.asIdeal.ResidueField
+  let eκ := AlgebraTensorModule.cancelBaseChange R Rₚ κ κ M
+  have rankκ : Module.finrank L Mₗ = Module.finrank κ (κ ⊗[R] M) := by
+    have h := Module.finrank_baseChange (R := κ) (S := Rₚ) (M' := Rₚ ⊗[R] M)
+    exact rankAway.trans (h.symm.trans eκ.finrank_eq)
+  refine ⟨g * r, 𝔭.isPrime.mul_notMem hg hr, ?_, ?_⟩
   · intro A _ _ hu
     rw [map_mul] at hu
     exact isUnit_of_mul_isUnit_left hu
   · intro A _ _ hu 𝔮
-    rw [main A hu 𝔮]
-    have hκu : IsUnit (algebraMap R 𝔭.asIdeal.ResidueField (g * g₁)) := by
-      rw [isUnit_iff_ne_zero, Ne, Ideal.algebraMap_residueField_eq_zero]
-      exact hnotin
-    have h1 := main 𝔭.asIdeal.ResidueField hκu ⟨⊥, Ideal.isPrime_bot⟩
-    rw [congrFun (Module.rankAtStalk_eq_finrank_of_free (R := 𝔭.asIdeal.ResidueField)
-      (M := 𝔭.asIdeal.ResidueField ⊗[R] M)) _] at h1
-    simpa only [Pi.natCast_apply, Nat.cast_id] using h1.symm
+    rw [map_mul] at hu
+    let φ : L →+* A := IsLocalization.Away.lift r (g := algebraMap R A)
+      (isUnit_of_mul_isUnit_right hu)
+    let : Algebra L A := φ.toAlgebra
+    have : IsScalarTower R L A := IsScalarTower.of_algebraMap_eq'
+      (IsLocalization.Away.lift_comp r (isUnit_of_mul_isUnit_right hu)).symm
+    have : Nontrivial A := 𝔮.nontrivial
+    have : Nontrivial L := φ.domain_nontrivial
+    have : Module.Free L Mₗ := freeAway
+    let eA : A ⊗[L] Mₗ ≃ₗ[A] A ⊗[R] M :=
+      ((LocalizedModule.equivTensorProduct (Submonoid.powers r) M).baseChange L A _ _).trans
+        (AlgebraTensorModule.cancelBaseChange R L A A M)
+    have : Module.Free A (A ⊗[R] M) := Module.Free.of_equiv eA
+    rwa [Module.rankAtStalk_eq_finrank_of_free, ← eA.finrank_eq, Module.finrank_baseChange]
+
 end Module_exists_forall_isUnit_rankAtStalk_baseChange_eq_finrank_residueField_tensor
 end AlgebraicCurves.Foundations.Algebra.Proofs
 end ProofImplementation

@@ -1,41 +1,34 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-
-This library builds on Anthropic's Fermat's Last Theorem in Lean 4;
-no direct Anthropic source-file match is established for this module.
-Upstream NOTICE (Copyright 2026 Anthropic, PBC): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
 
 module
 
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.RingTheory.Ideal.Height
+import Mathlib.RingTheory.Spectrum.Prime.Topology
 
-/-!
-# Is Affine Open ring Krull Dim stalk le
--/
+/-! # Chains of primes at a point of an affine open -/
 
-@[expose] public section
+public section
 
-section ProofImplementation
+namespace AlgebraicGeometry
 
-namespace AlgebraicCurves.Geometry.Schemes.Proofs.IsAffineOpen_ringKrullDim_stalk_le
+open CategoryTheory
 
 universe u
 
-open CategoryTheory AlgebraicGeometry
-
-theorem _root_.AlgebraicGeometry.IsAffineOpen.ringKrullDim_stalk_le
+/-- Contraction to the affine chart preserves strict inclusions of primes. -/
+theorem IsAffineOpen.ringKrullDim_stalk_le
     {X : Scheme.{u}} {U : X.Opens} (hU : IsAffineOpen U) (x : X) (hx : x ∈ U) :
     ringKrullDim (X.presheaf.stalk x) ≤ ringKrullDim Γ(X, U) := by
-  let _ : Algebra Γ(X, U) (X.presheaf.stalk x) := (X.presheaf.germ U x hx).hom.toAlgebra
-  let _ := hU.isLocalization_stalk ⟨x, hx⟩
-  rw [IsLocalization.AtPrime.ringKrullDim_eq_height (hU.primeIdealOf ⟨x, hx⟩).asIdeal
-    (X.presheaf.stalk x)]
-  exact Ideal.height_le_ringKrullDim_of_isPrime
-end AlgebraicCurves.Geometry.Schemes.Proofs.IsAffineOpen_ringKrullDim_stalk_le
-end ProofImplementation
+  let : Algebra Γ(X, U) (X.presheaf.stalk x) := (X.presheaf.germ U x hx).hom.toAlgebra
+  let p := (hU.primeIdealOf ⟨x, hx⟩).asIdeal
+  have : IsLocalization.AtPrime (X.presheaf.stalk x) p := hU.isLocalization_stalk ⟨x, hx⟩
+  refine Order.krullDim_le_of_strictMono (PrimeSpectrum.comap (X.presheaf.germ U x hx).hom) ?_
+  exact Monotone.strictMono_of_injective (fun _ _ h => Ideal.comap_mono h)
+    (PrimeSpectrum.localization_comap_injective (X.presheaf.stalk x) p.primeCompl)
+
+end AlgebraicGeometry

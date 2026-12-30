@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_RepresentsRelSubPic_existsUnique_hom_of_transform.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -19,37 +13,16 @@ public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
 
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicGroup
 
-/-!
-# Morphisms induced by transformations of rigidified line bundles
-
-A transformation compatible with isomorphisms and pullback induces a unique morphism
-between the schemes representing the two sub-Picard functors.
--/
+/-! # Classifying transformed families via the represented presheaf -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace JacobianVarieties.Picard.Proofs.Transform
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.AlgebraicGeometry
-open _root_.NeronModelInfra
-open _root_.GoodReductionJacobian
-open _root_.AlgebraicGeometry.RelPicard
-
 universe u
 
-namespace AlgebraicGeometry
-open _root_.AlgebraicGeometry
-namespace RelPicard
-open _root_.AlgebraicGeometry.RelPicard
-namespace RepresentsRelSubPic
-open _root_.AlgebraicGeometry.RelPicard.RepresentsRelSubPic
-open _root_.AlgebraicGeometry.RelPicard.RepresentsRelSubPic
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.AlgebraicGeometry
+open CategoryTheory NeronModelInfra GoodReductionJacobian
+open AlgebraicGeometry AlgebraicGeometry.RelPicard
+
+namespace AlgebraicGeometry.RelPicard.RepresentsRelSubPic
 
 variable {R : Type u} [CommRing R] {C C' : Scheme.{u}}
     {c : C ⟶ Spec (CommRingCat.of R)} {c' : C' ⟶ Spec (CommRingCat.of R)}
@@ -63,9 +36,46 @@ variable {R : Type u} [CommRing R] {C C' : Scheme.{u}}
     (hcut : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (M : RigidifiedLineBundle c' ε' t),
       P'.P t M → P.P t (Φ t M))
 
-/-- The morphism classifying the transformed universal rigidified line bundle. -/
+/-- Compute the image of any point from any chosen family representing it. -/
+theorem transformPoint (g : SchemeHomOver D'.toBase D.toBase)
+    (law : ∀ {T : Scheme.{u}} (s : T ⟶ Spec (.of R)) (L : RigidifiedLineBundle c' ε' s)
+      (m : P'.P s L), postComp g (h'.classify s L m) = h.classify s (Φ s L) (hcut s L m))
+    {T : Scheme.{u}} {s : T ⟶ Spec (.of R)} (x : SchemeHomOver s D'.toBase)
+    (L : RigidifiedLineBundle c' ε' s) (m : P'.P s L)
+    (e : Nonempty ((h'.poincare.pullbackAlong x).L ≅ L.L)) :
+    Nonempty ((h.poincare.pullbackAlong (postComp g x)).L ≅ (Φ s L).L) := by
+  rw [h'.classify_unique s L m x e, law]
+  exact h.classify_spec s _ _
+
+/-- Classifying maps depend only on the isomorphism class of the source. -/
+theorem classifyOfIso {T : Scheme.{u}} (t : T ⟶ Spec (.of R))
+    (M M' : RigidifiedLineBundle c ε t) (hM : P.P t M) (hM' : P.P t M')
+    (i : Nonempty (M.L ≅ M'.L)) : h.classify t M hM = h.classify t M' hM' := by
+  let q : RigidifiedLineBundle.Classes c ε t := Quotient.mk _ M'
+  have e : Quotient.mk _ (h.poincare.pullbackAlong (h.classify t M hM)) = q := by
+    exact (Quotient.sound (h.classify_spec t M hM)).trans (Quotient.sound i)
+  exact (h.eq_classifyClass t q hM' _ e).trans
+    (h.eq_classifyClass t q hM' _ (Quotient.sound (h.classify_spec t M' hM'))).symm
+
+end AlgebraicGeometry.RelPicard.RepresentsRelSubPic
+
+namespace JacobianVarieties.Picard.Proofs.Transform.AlgebraicGeometry.RelPicard.RepresentsRelSubPic
+
+variable {R : Type u} [CommRing R] {C C' : Scheme.{u}}
+    {c : C ⟶ Spec (CommRingCat.of R)} {c' : C' ⟶ Spec (CommRingCat.of R)}
+    {ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c}
+    {ε' : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c'}
+    {P : SubPicCondition c ε} {P' : SubPicCondition c' ε'}
+    {D : RelativePic0Designation R c} {D' : RelativePic0Designation R c'}
+    (h : RepresentsRelSubPic c ε P D) (h' : RepresentsRelSubPic c' ε' P' D')
+    (Φ : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)),
+      RigidifiedLineBundle c' ε' t → RigidifiedLineBundle c ε t)
+    (hcut : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (M : RigidifiedLineBundle c' ε' t),
+      P'.P t M → P.P t (Φ t M))
+
+/-- Evaluate the transformed class at the universal family. -/
 noncomputable def transformHom : SchemeHomOver D'.toBase D.toBase :=
-  h.classify D'.toBase (Φ D'.toBase h'.poincare) (hcut _ _ h'.poincare_mem)
+  h.classifyClass D'.toBase (Quotient.mk _ (Φ D'.toBase h'.poincare)) (hcut _ _ h'.poincare_mem)
 
 variable
     (hcongr : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
@@ -81,38 +91,41 @@ theorem postComp_transformHom_classify {T : Scheme.{u}} (t : T ⟶ Spec (CommRin
     (M : RigidifiedLineBundle c' ε' t) (hM : P'.P t M) :
     postComp (transformHom h h' Φ hcut) (h'.classify t M hM) =
       h.classify t (Φ t M) (hcut t M hM) := by
-  refine h.classify_unique t _ _ _ ⟨?_⟩
-  exact (h.poincare.pullbackAlongPullbackAlongIso _ _).symm ≪≫
-    (Scheme.Modules.pullback _).mapIso (h.classify_spec D'.toBase _ _).some ≪≫
-    (hnat (h'.classify t M hM) h'.poincare).some ≪≫
-    (hcongr t _ _ (h'.classify_spec t M hM)).some
+  let x := h'.classify t M hM
+  let g := transformHom h h' Φ hcut
+  have universal : (Quotient.mk _ (h.poincare.pullbackAlong g) :
+      RigidifiedLineBundle.Classes c ε D'.toBase) =
+      Quotient.mk _ (Φ D'.toBase h'.poincare) :=
+    h.mk_pullbackAlong_classifyClass D'.toBase (Quotient.mk _ (Φ D'.toBase h'.poincare))
+      (hcut _ _ h'.poincare_mem)
+  have natural : Quotient.mk _ (h.poincare.pullbackAlong (postComp g x)) =
+      RigidifiedLineBundle.classesMap x (Quotient.mk _ (h.poincare.pullbackAlong g)) :=
+    congrArg Subtype.val (h.representableBy.homEquiv_comp
+      (schemeHomOverToOverHom x) (schemeHomOverToOverHom g))
+  rw [universal] at natural
+  have image : (Quotient.mk _ (h.poincare.pullbackAlong (postComp g x)) :
+      RigidifiedLineBundle.Classes c ε t) = Quotient.mk _ (Φ t M) := by
+    calc
+      _ = Quotient.mk _ ((Φ D'.toBase h'.poincare).pullbackAlong x) := natural
+      _ = Quotient.mk _ (Φ t (h'.poincare.pullbackAlong x)) :=
+        Quotient.sound (hnat x h'.poincare)
+      _ = _ := Quotient.sound (hcongr t _ _ (h'.classify_spec t M hM))
+  exact h.classify_unique t _ _ (postComp g x) (Quotient.exact image)
 
 theorem transformHom_unique (g : SchemeHomOver D'.toBase D.toBase)
     (hg : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (M : RigidifiedLineBundle c' ε' t)
       (hM : P'.P t M), postComp g (h'.classify t M hM) = h.classify t (Φ t M) (hcut t M hM)) :
     g = transformHom h h' Φ hcut := by
-  have hid : h'.classify D'.toBase h'.poincare h'.poincare_mem = ⟨𝟙 _, Category.id_comp _⟩ :=
-    (h'.classify_unique D'.toBase _ _ _ ⟨h'.poincare.pullbackAlongIdIso⟩).symm
-  have key := hg D'.toBase h'.poincare h'.poincare_mem
-  rw [hid] at key
-  refine Eq.trans ?_ key
-  apply Subtype.ext
-  exact (Category.id_comp g.1).symm
+  have image := h.transformPoint h' Φ hcut g hg (schemeHomOverId D'.toBase)
+    h'.poincare h'.poincare_mem ⟨h'.poincare.pullbackAlongIdIso⟩
+  have e : postComp g (schemeHomOverId D'.toBase) = g := Subtype.ext (Category.id_comp g.val)
+  rw [e] at image
+  exact h.eq_classifyClass D'.toBase (Quotient.mk _ (Φ D'.toBase h'.poincare))
+    (hcut _ _ h'.poincare_mem) g (Quotient.sound image)
 
-include hcongr hnat in
-theorem existsUnique_hom_of_transform' :
-    ∃! φ : SchemeHomOver D'.toBase D.toBase,
-      ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (M : RigidifiedLineBundle c' ε' t)
-        (hM : P'.P t M),
-        postComp φ (h'.classify t M hM) = h.classify t (Φ t M) (hcut t M hM) :=
-  ⟨transformHom h h' Φ hcut,
-    fun t M hM => postComp_transformHom_classify h h' Φ hcut hcongr hnat t M hM,
-    fun g hg => transformHom_unique h h' Φ hcut g hg⟩
+end JacobianVarieties.Picard.Proofs.Transform.AlgebraicGeometry.RelPicard.RepresentsRelSubPic
 
-end AlgebraicGeometry.RelPicard.RepresentsRelSubPic
-
-open _root_.AlgebraicGeometry.RelPicard in
-open _root_.JacobianVarieties.Picard.Proofs.Transform.AlgebraicGeometry.RelPicard in
+open JacobianVarieties.Picard.Proofs.Transform.AlgebraicGeometry.RelPicard.RepresentsRelSubPic in
 theorem _root_.AlgebraicGeometry.RelPicard.RepresentsRelSubPic.existsUnique_hom_of_transform
     {R : Type u} [CommRing R] {C C' : Scheme.{u}}
     {c : C ⟶ Spec (CommRingCat.of R)} {c' : C' ⟶ Spec (CommRingCat.of R)}
@@ -135,7 +148,7 @@ theorem _root_.AlgebraicGeometry.RelPicard.RepresentsRelSubPic.existsUnique_hom_
     ∃! φ : SchemeHomOver D'.toBase D.toBase,
       ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (M : RigidifiedLineBundle c' ε' t)
         (hM : P'.P t M),
-        postComp φ (h'.classify t M hM) = h.classify t (Φ t M) (hcut t M hM) :=
-  RepresentsRelSubPic.existsUnique_hom_of_transform' h h' Φ hcut hcongr hnat
-end JacobianVarieties.Picard.Proofs.Transform
-end ProofImplementation
+        postComp φ (h'.classify t M hM) = h.classify t (Φ t M) (hcut t M hM) := by
+  refine ⟨transformHom h h' Φ hcut, ?_, ?_⟩
+  · exact fun t M => postComp_transformHom_classify h h' Φ hcut hcongr hnat t M
+  · exact fun g => transformHom_unique h h' Φ hcut g

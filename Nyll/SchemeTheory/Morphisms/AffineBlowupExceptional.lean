@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import StacksFrontier.AlgebraicGeometry.Perfect.SupportClosedSubset.EquationsBaseChange
+
 public import Nyll.SchemeTheory.Morphisms.AffineBlowupCharts
 public import Nyll.SchemeTheory.RingTheory.ReesChartRegular
 public import Nyll.SchemeTheory.Divisors.CartierOpenDescent
@@ -44,7 +46,7 @@ private theorem specIdealSheaf_comap {S : Type u} [CommRing S]
     (specIdealSheaf I).comap (Spec.map (CommRingCat.ofHom φ)) =
       specIdealSheaf (I.map φ) := by
   unfold specIdealSheaf
-  rw [Scheme.IdealSheafData.comap_ofIdealTop, Ideal.map_map, Ideal.map_map]
+  rw [Stacks.IdealSheaf.comap_ofIdealTop, Ideal.map_map, Ideal.map_map]
   congr 1
   exact congrArg
     (fun g : CommRingCat.of R ⟶ Γ(Spec (CommRingCat.of S), ⊤) => I.map g.hom)

@@ -61,14 +61,9 @@ noncomputable def completedChosenFactorComponentResidueLift_of_mem_or_eq_one
         [q.LiesOver (IsLocalRing.maximalIdeal Bhat)],
         Algebra.Etale Bhat (integralClosure Bhat M) → CommAlgCat Ahat := by
   intro Ahat aHat Bhat hstageHat localBhat M _ _ q _ _ hEtale
-  have hmaxFG : (IsLocalRing.maximalIdeal Ahat).FG := by
-    rw [AdicCompletion.maximalIdeal_eq_map]
-    exact Ideal.FG.map
-      (IsLocalRing.maximalIdeal A).fg_of_isNoetherianRing
-      (algebraMap A Ahat)
   letI : HenselianLocalRing Bhat :=
     henselianLocalRing_iteratedRadical_of_isAdicComplete_of_fg_of_mem_or_eq_one
-      hmaxFG n aHat hn hstageHat
+      (IsLocalRing.maximalIdeal Ahat).fg_of_isNoetherianRing n aHat hn hstageHat
   letI : Module.FaithfullyFlat Ahat Bhat :=
     faithfullyFlat_iteratedRadical n aHat hn
   letI : IsLocalHom (algebraMap Ahat Bhat) := by
@@ -103,12 +98,12 @@ noncomputable def completedChosenFactorComponentResidueLift_of_mem_or_eq_one
       (residueFieldMap_bijective_iteratedRadical_of_mem_or_eq_one
         n aHat hn hstageHat)
   letI : Module.Finite k kB :=
-    Module.Finite.of_surjective eResidue.toLinearMap eResidue.surjective
+    Module.Finite.equiv eResidue.toLinearEquiv
   letI : Module.Finite k l := Module.Finite.trans kB l
   letI : Algebra.IsSeparable k kB :=
     AlgEquiv.Algebra.isSeparable eResidue
   letI : Algebra.IsSeparable k l := Algebra.IsSeparable.trans k kB l
-  exact CommAlgCat.of Ahat (FiniteEtaleResidueLift Ahat l)
+  exact CommAlgCat.of Ahat (Stacks.ArtinianGaloisLift.Lift Ahat l)
 
 /-- Evaluation of an algebra equivalence on a base-ring coordinate, isolated
 from the larger completed-factor instance environment. -/
@@ -284,14 +279,9 @@ theorem
   intro Ahat aHat Bhat hstageHat localBhat domainBhat M fieldM algebraBhatM
     algebraFractionM towerBhatFractionM finiteFractionM q primeQ liesOverQ hEtale
     D CResidue dComponentAlgebra algebraDM aComponentAlgebra algebraAhatM towerAhatBhatM
-  have hmaxFG : (IsLocalRing.maximalIdeal Ahat).FG := by
-    rw [AdicCompletion.maximalIdeal_eq_map]
-    exact Ideal.FG.map
-      (IsLocalRing.maximalIdeal A).fg_of_isNoetherianRing
-      (algebraMap A Ahat)
   let : HenselianLocalRing Bhat :=
     henselianLocalRing_iteratedRadical_of_isAdicComplete_of_fg_of_mem_or_eq_one
-      hmaxFG n aHat hn hstageHat
+      (IsLocalRing.maximalIdeal Ahat).fg_of_isNoetherianRing n aHat hn hstageHat
   let C := integralClosure Bhat M
   let : Algebra.Etale Bhat C := hEtale
   let : Module.Finite Bhat D :=
@@ -344,32 +334,14 @@ theorem
       Bhat (FractionRing Bhat) M C
   let : IsScalarTower C D M :=
     localizationAtPrimeToFractionField_isScalarTower (K := M) q
-  let : IsScalarTower Bhat D M := by
-    apply IsScalarTower.of_algebraMap_eq
-    intro z
-    calc
-      algebraMap Bhat M z =
-          algebraMap C M (algebraMap Bhat C z) :=
-        IsScalarTower.algebraMap_apply Bhat C M z
-      _ = algebraMap D M (algebraMap C D (algebraMap Bhat C z)) :=
-        IsScalarTower.algebraMap_apply C D M _
-      _ = algebraMap D M (algebraMap Bhat D z) := by
-        rw [IsScalarTower.algebraMap_apply Bhat C D z]
+  let : IsScalarTower Bhat D M := IsScalarTower.to₁₃₄ Bhat C D M
   let eDM : F ≃ₐ[D] M :=
     integralClosureLocalizationFractionRingAlgEquiv
       (B := Bhat) (K := FractionRing Bhat) (M := M) q
-  let eAhat : F ≃ₐ[Ahat] M :=
-    { toRingEquiv := eDM.toRingEquiv
-      commutes' := by
-        intro z
-        change eDM
-            (algebraMap D F
-              (algebraMap Bhat D (algebraMap Ahat Bhat z))) =
-          algebraMap Bhat M (algebraMap Ahat Bhat z)
-        rw [eDM.commutes]
-        exact
-          (IsScalarTower.algebraMap_apply Bhat D M
-            (algebraMap Ahat Bhat z)).symm }
+  let : IsScalarTower Ahat D M := IsScalarTower.to₁₃₄ Ahat Bhat D M
+  let eAhat := AlgEquiv.ofCommutes (R := Ahat) eDM.toRingEquiv fun x ↦
+    (eDM.commutes (algebraMap Ahat D x)).trans
+      (IsScalarTower.algebraMap_apply Ahat D M x).symm
   obtain ⟨xM, hxM, hinjectiveM, hCanonicalAction, hcoordinatesM⟩ :=
     transport_iteratedRadicalTargetAction
       n aHat eDM eAhat (fun _ ↦ rfl)

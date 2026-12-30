@@ -94,7 +94,7 @@ theorem exists_standardBasis_complement
   have he_subset :
       Set.range e ⊆ v '' (Set.univ : Set (Fin r ⊕ Fin n)) := by
     rintro y ⟨i, rfl⟩
-    exact ⟨Sum.inr i, Set.mem_univ _, by simp [v]⟩
+    exact ⟨Sum.inr i, Set.mem_univ _, by simp only [Sum.elim_inr, v]⟩
   have hv_univ :
       Submodule.span K (v '' (Set.univ : Set (Fin r ⊕ Fin n))) = ⊤ := by
     apply top_unique

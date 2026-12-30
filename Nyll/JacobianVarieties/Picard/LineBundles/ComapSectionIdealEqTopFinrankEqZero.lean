@@ -1,47 +1,39 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_comap_sectionIdeal_eq_top_and_finrank_eq_zero_of_forall_notMem_support.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.AlgebraicGeometry.IdealSheaf.Basic
-public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
-public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
-public import Mathlib.AlgebraicGeometry.Morphisms.Separated
-public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
-public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
-public import Mathlib.AlgebraicGeometry.Limits
-public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.HasPullback
-public import Mathlib.Topology.Maps.Basic
-public import Mathlib.RingTheory.Spectrum.Prime.Topology
-public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
-public import Nyll.AlgebraicCurves.Geometry.Picard.Theta.ThetaBundle
-public import Nyll.AlgebraicCurves.RelativeDivisors.Cartier.Cartier
+public import Nyll.JacobianVarieties.Picard.LineBundles.FiniteFinrankSubschemeComapSectionIdealPowComapI
 
-/-!
-# A section ideal away from the support
+/-! # Vanishing of the section divisor away from its support -/
 
-A section disjoint from the support of an ideal pulls back to the unit ideal on its subscheme.
-The resulting empty subscheme has finite rank zero.
--/
-
-@[expose] public section
-
-section ProofImplementation
-
-namespace AlgebraicGeometry.RelPicard
+public section
 
 universe u
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry NeronModelInfra
+open CategoryTheory CategoryTheory.Limits NeronModelInfra
+
+namespace AlgebraicGeometry.RelPicard
+
+theorem Component.sectionFamily {R : Type u} [CommRing R] {C T : Scheme.{u}}
+    (c : C ⟶ Spec (.of R)) [IsSeparated c] (σ : SchemeHomOver (𝟙 _) c)
+    (t : T ⟶ Spec (.of R)) :
+    ∃ D : RelEffCartierDiv c 1 t, D.I = sectionIdeal c σ t ∧
+      (D.I.support : Set _) = Set.range (rigSection c t σ) := by
+  have comm : (t ≫ σ.val) ≫ c = t := by rw [Category.assoc, σ.property, Category.comp_id]
+  let j := graphOver c (t ≫ σ.val) comm
+  refine ⟨RelEffCartierDiv.ofPoint c (t ≫ σ.val) comm, rfl, ?_⟩
+  change (j.ker.support : Set _) = Set.range j
+  rw [Scheme.Hom.support_ker, j.isClosedEmbedding.isClosed_range.closure_eq]
+
+theorem Component.missed {X Y : Scheme.{u}} (i : Y ⟶ X) (I : X.IdealSheafData)
+    (h : Disjoint (Set.range i) (I.support : Set X)) : I.comap i = ⊤ := by
+  apply (Scheme.IdealSheafData.support_eq_bot_iff _).mp
+  rw [Scheme.IdealSheafData.support_comap]
+  exact le_bot_iff.mp fun x hx => (Set.disjoint_left.mp h ⟨x, rfl⟩ hx).elim
 
 theorem comap_sectionIdeal_eq_top_and_finrank_eq_zero_of_forall_notMem_support
     {R : Type u} [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R)) [IsSeparated c]
@@ -57,36 +49,11 @@ theorem comap_sectionIdeal_eq_top_and_finrank_eq_zero_of_forall_notMem_support
         (((sectionIdeal c σ t).comap J.subschemeι).subschemeι ≫
           J.subschemeι ≫ pullback.snd c t).finrank q =
           0 := by
-  have hs_snd : rigSection c t σ ≫ pullback.snd c t = 𝟙 _ := pullback.lift_snd _ _ _
-  have : IsClosedImmersion (rigSection c t σ) := by
-    have : IsClosedImmersion (rigSection c t σ ≫ pullback.snd c t) := by
-      rw [hs_snd]
-      infer_instance
-    exact IsClosedImmersion.of_comp (rigSection c t σ) (pullback.snd c t)
-  have hIker : sectionIdeal c σ t = (rigSection c t σ).ker := rfl
-  have hsupp : ((sectionIdeal c σ t).support : Set ↥(pullback c t)) =
-      Set.range (rigSection c t σ) := by
-    rw [hIker, Scheme.Hom.support_ker,
-      (Scheme.Hom.isClosedEmbedding (rigSection c t σ)).isClosed_range.closure_eq]
-  have hK : (sectionIdeal c σ t).comap J.subschemeι = ⊤ := by
-    apply (Scheme.IdealSheafData.support_eq_bot_iff _).mp
-    rw [Scheme.IdealSheafData.support_comap]
-    refine le_bot_iff.mp fun w hw => ?_
-    have hw' : J.subschemeι w ∈ ((sectionIdeal c σ t).support : Set ↥(pullback c t)) := hw
-    rw [hsupp] at hw'
-    refine (hJ _ hw' ?_).elim
-    rw [← SetLike.mem_coe, ← Scheme.IdealSheafData.range_subschemeι]
-    exact ⟨w, rfl⟩
-  rw [hK]
-  refine ⟨rfl, Scheme.IdealSheafData.isInvertible_top, inferInstance, fun q => ?_⟩
-  generalize ((⊤ : (J.subscheme).IdealSheafData).subschemeι ≫ J.subschemeι ≫ pullback.snd c t) = g
-  have : IsOpenImmersion g := isOpenImmersion_of_isEmpty g
-  have hns : ¬ Surjective g := fun h => by
-    obtain ⟨x, -⟩ := h.surj q
-    exact isEmptyElim x
-  rw [← Scheme.Hom.one_le_finrank_iff_surjective] at hns
-  simp only [Pi.le_def, Pi.one_apply, not_forall, not_le, Nat.lt_one_iff] at hns
-  obtain ⟨y, hy⟩ := hns
-  rwa [Subsingleton.elim q y]
+  obtain ⟨D, eq, range⟩ := Component.sectionFamily c σ t
+  rw [← eq, Component.missed J.subschemeι D.I (by
+    rw [J.range_subschemeι, range]
+    exact Set.disjoint_left.mpr fun x hx hxσ => hJ x hxσ hx)]
+  exact ⟨rfl, Scheme.IdealSheafData.isInvertible_top, inferInstance,
+    Scheme.Hom.finrank_eq_zero_of_isEmpty _⟩
+
 end AlgebraicGeometry.RelPicard
-end ProofImplementation

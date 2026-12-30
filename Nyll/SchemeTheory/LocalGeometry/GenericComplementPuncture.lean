@@ -35,29 +35,29 @@ points among its generizations, so the stalk inverse image is the puncture. -/
 theorem fromSpecStalk_preimage_open_eq_puncturedSpectrumOpen
     {X : Scheme.{u}} (U : X.Opens)
     (x : genericPoints {z : X // z ∉ U}) :
-    X.fromSpecStalk x.1.1 ⁻¹ᵁ U = puncturedSpectrumOpen (X.presheaf.stalk x.1.1) := by
+    X.fromSpecStalk x.val.val ⁻¹ᵁ U = puncturedSpectrumOpen (X.presheaf.stalk x.val.val) := by
   ext p
-  change X.fromSpecStalk x.1.1 p ∈ U ↔
-    p ≠ IsLocalRing.closedPoint (X.presheaf.stalk x.1.1)
+  change X.fromSpecStalk x.val.val p ∈ U ↔
+    p ≠ IsLocalRing.closedPoint (X.presheaf.stalk x.val.val)
   constructor
   · intro hp hpc
     rw [hpc, Scheme.fromSpecStalk_closedPoint] at hp
-    exact x.1.2 hp
+    exact x.val.property hp
   · intro hp
     by_contra hU
-    let y : {z : X // z ∉ U} := ⟨X.fromSpecStalk x.1.1 p, hU⟩
-    have hyx : y ⤳ x.1 := by
-      apply (subtype_specializes_iff y x.1).mpr
-      have hy : X.fromSpecStalk x.1.1 p ∈ Set.range (X.fromSpecStalk x.1.1) :=
+    let y : {z : X // z ∉ U} := ⟨X.fromSpecStalk x.val.val p, hU⟩
+    have hyx : y ⤳ x.val := by
+      apply (subtype_specializes_iff y x.val).mpr
+      have hy : X.fromSpecStalk x.val.val p ∈ Set.range (X.fromSpecStalk x.val.val) :=
         ⟨p, rfl⟩
       rw [Scheme.range_fromSpecStalk] at hy
       exact hy
-    have hxy : x.1 ⤳ y := by
+    have hxy : x.val ⤳ y := by
       apply specializes_iff_closure_subset.mpr
-      exact x.2.2 isIrreducible_singleton.closure hyx.closure_subset
-    have hy : y = x.1 := (hyx.antisymm hxy).eq
+      exact x.property.2 isIrreducible_singleton.closure hyx.closure_subset
+    have hy : y = x.val := (hyx.antisymm hxy).eq
     apply hp
-    apply (X.fromSpecStalk x.1.1).isEmbedding.injective
+    apply (X.fromSpecStalk x.val.val).isEmbedding.injective
     exact (congrArg Subtype.val hy).trans Scheme.fromSpecStalk_closedPoint.symm
 
 /-- The native pullback over a generic complement point is the punctured
@@ -65,10 +65,10 @@ actual local spectrum. -/
 def genericComplementPuncturedSpectrumPullbackIso
     {X : Scheme.{u}} (U : X.Opens)
     (x : genericPoints {z : X // z ∉ U}) :
-    pullback (X.fromSpecStalk x.1.1) U.ι ≅
-      puncturedSpectrum (X.presheaf.stalk x.1.1) :=
-  pullbackRestrictIsoRestrict (X.fromSpecStalk x.1.1) U ≪≫
-    (Spec (X.presheaf.stalk x.1.1)).isoOfEq
+    pullback (X.fromSpecStalk x.val.val) U.ι ≅
+      puncturedSpectrum (X.presheaf.stalk x.val.val) :=
+  pullbackRestrictIsoRestrict (X.fromSpecStalk x.val.val) U ≪≫
+    (Spec (X.presheaf.stalk x.val.val)).isoOfEq
       (fromSpecStalk_preimage_open_eq_puncturedSpectrumOpen U x)
 
 /-- The comparison retains the original map to the full stalk spectrum. -/
@@ -77,22 +77,22 @@ theorem genericComplementPuncturedSpectrumPullbackIso_hom_inclusion
     {X : Scheme.{u}} (U : X.Opens)
     (x : genericPoints {z : X // z ∉ U}) :
     (genericComplementPuncturedSpectrumPullbackIso U x).hom ≫
-        puncturedSpectrumInclusion (X.presheaf.stalk x.1.1) =
-      pullback.fst (X.fromSpecStalk x.1.1) U.ι := by
-  change ((pullbackRestrictIsoRestrict (X.fromSpecStalk x.1.1) U).hom ≫
-    ((Spec (X.presheaf.stalk x.1.1)).isoOfEq
+        puncturedSpectrumInclusion (X.presheaf.stalk x.val.val) =
+      pullback.fst (X.fromSpecStalk x.val.val) U.ι := by
+  change ((pullbackRestrictIsoRestrict (X.fromSpecStalk x.val.val) U).hom ≫
+    ((Spec (X.presheaf.stalk x.val.val)).isoOfEq
       (fromSpecStalk_preimage_open_eq_puncturedSpectrumOpen U x)).hom) ≫
-      (puncturedSpectrumOpen (X.presheaf.stalk x.1.1)).ι = _
-  have he : ((Spec (X.presheaf.stalk x.1.1)).isoOfEq
+      (puncturedSpectrumOpen (X.presheaf.stalk x.val.val)).ι = _
+  have he : ((Spec (X.presheaf.stalk x.val.val)).isoOfEq
         (fromSpecStalk_preimage_open_eq_puncturedSpectrumOpen U x)).hom ≫
-      (puncturedSpectrumOpen (X.presheaf.stalk x.1.1)).ι =
-      (X.fromSpecStalk x.1.1 ⁻¹ᵁ U).ι :=
-    (Spec (X.presheaf.stalk x.1.1)).isoOfEq_hom_ι
+      (puncturedSpectrumOpen (X.presheaf.stalk x.val.val)).ι =
+      (X.fromSpecStalk x.val.val ⁻¹ᵁ U).ι :=
+    (Spec (X.presheaf.stalk x.val.val)).isoOfEq_hom_ι
       (fromSpecStalk_preimage_open_eq_puncturedSpectrumOpen U x)
   rw [Category.assoc]
   exact (congrArg
-    (fun z : (X.fromSpecStalk x.1.1 ⁻¹ᵁ U).toScheme ⟶ Spec (X.presheaf.stalk x.1.1) =>
-      (pullbackRestrictIsoRestrict (X.fromSpecStalk x.1.1) U).hom ≫ z) he).trans
-    (pullbackRestrictIsoRestrict_hom_ι (X.fromSpecStalk x.1.1) U)
+    (fun z : (X.fromSpecStalk x.val.val ⁻¹ᵁ U).toScheme ⟶ Spec (X.presheaf.stalk x.val.val) =>
+      (pullbackRestrictIsoRestrict (X.fromSpecStalk x.val.val) U).hom ≫ z) he).trans
+    (pullbackRestrictIsoRestrict_hom_ι (X.fromSpecStalk x.val.val) U)
 
 end AlgebraicGeometry.Scheme

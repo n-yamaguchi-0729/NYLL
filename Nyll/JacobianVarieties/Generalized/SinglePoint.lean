@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-Repository: https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -36,7 +35,7 @@ theorem congruentOne_one_iff_hasValue (v : Place K F) (f : F) :
     v.CongruentOne 1 f ↔ v.HasValue f 1 := by
   constructor
   · rintro ⟨u, rfl, hu⟩
-    refine ⟨(u : v.toValuationSubring).2, ?_⟩
+    refine ⟨(u : v.toValuationSubring).property, ?_⟩
     have hres := (IsLocalRing.residue_eq_zero_iff
       ((u : v.toValuationSubring) - 1)).mpr (by simpa only [pow_one] using hu)
     simpa only [map_sub, map_one, sub_eq_zero] using hres
@@ -83,7 +82,7 @@ theorem toPic0_single_one_injective (v : Place K F) (hv : v.IsRational) :
   obtain ⟨E, rfl⟩ := QuotientAddGroup.mk_surjective x
   apply (QuotientAddGroup.eq_zero_iff E).mpr
   change (E : Divisor K F) ∈ principal (Finsupp.single v 1 : Modulus K F)
-  exact principal_single_one_of_isPrincipal v hv E.2.1
+  exact principal_single_one_of_isPrincipal v hv E.property.1
     ((toPic0_mkZero_eq_zero_iff _ E).mp hx)
 
 /-- A single reduced rational place imposes no extra relation on abstract

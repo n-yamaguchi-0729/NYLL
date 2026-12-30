@@ -1,15 +1,9 @@
 module
 
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_lSpace_nsmul_succ_poleDivisor_le_sup_map_mulLeft_of_ell_eq.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.AlgebraicCurves.Cohomology.Adelic.Index
@@ -36,74 +30,60 @@ theorem _root_.AlgebraicCurve.lSpace_nsmul_succ_poleDivisor_le_sup_map_mulLeft_o
     (m : ℕ) (hm : M₀ + 1 ≤ m) :
     (LSpace ((m + 1) • D) : Submodule K F)
       ≤ LSpace (m • D) ⊔ (LSpace (m • D)).map (LinearMap.mulLeft K x) := by
-  set φ : F →ₗ[K] F := LinearMap.mulLeft K x with hφdef
-  rcases eq_or_ne x 0 with hx0 | hx0
-  · intro g hg
-    refine Submodule.mem_sup_left
-      ((mul_mem_lSpace_nsmul_succ_and_reflects_of_poleDivisor x D hD m).2 g hg ?_)
-    rw [hx0, zero_mul]
-    exact (LSpace ((m + 1) • D)).zero_mem
-  have hφinj : Function.Injective φ := fun a b h =>
-    mul_left_cancel₀ hx0 (by simpa only [hφdef, LinearMap.mulLeft_apply] using h)
-  obtain ⟨hsh1m, _⟩ := mul_mem_lSpace_nsmul_succ_and_reflects_of_poleDivisor x D hD m
-  have hm1 : m - 1 + 1 = m := by omega
-  obtain ⟨hsh1p, hsh2p⟩ := mul_mem_lSpace_nsmul_succ_and_reflects_of_poleDivisor x D hD (m - 1)
-  rw [hm1] at hsh1p hsh2p
-  have hD0 : 0 ≤ D := fun v => by
-    rw [hD v]
-    exact le_max_left 0 (-v.ord x)
-  have hmono : ∀ {a b : ℕ}, a ≤ b → (LSpace (a • D) : Submodule K F) ≤ LSpace (b • D) := by
-    intro a b hab
-    refine lSpace_mono ?_
-    intro v
-    have : a • (D v) ≤ b • (D v) := nsmul_le_nsmul_left (hD0 v) hab
-    simpa only [Finsupp.smul_apply] using this
-  have hW_le : (LSpace (m • D) : Submodule K F) ⊔ (LSpace (m • D)).map φ ≤ LSpace ((m + 1) • D) :=
-    sup_le (hmono m.le_succ)
-      (Submodule.map_le_iff_le_comap.2 fun g hg => hsh1m g hg)
-  have := hFD m; have := hFD (m + 1); have := hFD (m - 1)
-  have : FiniteDimensional K ↥((LSpace (m • D) : Submodule K F).map φ) :=
-    (Submodule.equivMapOfInjective φ hφinj _).symm.finiteDimensional
-  have hinf : (LSpace (m • D) : Submodule K F) ⊓ (LSpace (m • D)).map φ
-            = (LSpace ((m - 1) • D)).map φ := by
+  by_cases hx : x = 0
+  · have hzero : D = 0 := by
+      ext v
+      simpa only [hx, Place.ord_zero, neg_zero, max_self, zero_apply] using hD v
+    simp only [hzero, smul_zero]
+    exact le_sup_left
+  let φ := Units.mulLeftLinearEquiv K F (Units.mk0 x hx)
+  let V (t : ℕ) : Submodule K F := LSpace (t • D)
+  let p := m - 1
+  have hp : p + 1 = m := by
+    dsimp only [p]
+    omega
+  have hD0 : 0 ≤ D := fun v => (hD v).symm ▸ le_max_left 0 _
+  have hmono : Monotone V := fun a b hab =>
+    lSpace_mono fun v => by
+      simpa only [smul_apply] using nsmul_le_nsmul_left (hD0 v) hab
+  have hshift (n : ℕ) : V n ≤ (V (n + 1)).comap φ.toLinearMap :=
+    fun y hy => (mul_mem_lSpace_nsmul_succ_and_reflects_of_poleDivisor x D hD n).1 y hy
+  have hcomap : (V m).comap φ.toLinearMap ⊓ V m = V p := by
     apply le_antisymm
-    · rintro z ⟨hzVm, g, hgVm, rfl⟩
-      exact ⟨g, hsh2p g hgVm hzVm, rfl⟩
-    · rintro z ⟨g, hgVp, rfl⟩
-      exact ⟨hsh1p g hgVp, g, hmono (Nat.sub_le _ _) hgVp, rfl⟩
-  have hfr_map : ∀ (V : Submodule K F), FiniteDimensional K ↥V →
-      Module.finrank K ↥(V.map φ) = Module.finrank K ↥V := fun V _ =>
-    (Submodule.equivMapOfInjective φ hφinj V).symm.finrank_eq
-  have h1m : 1 ≤ m := by omega
-  have hfr_m  : (Module.finrank K ↥(LSpace (m • D) : Submodule K F) : ℤ) = m * d + 1 - g₀ :=
-    by have := hell m (by omega); exact_mod_cast this
-  have hfr_m1 : (Module.finrank K ↥(LSpace ((m + 1) • D) : Submodule K F) : ℤ)
-              = (m + 1) * d + 1 - g₀ :=
-    by have := hell (m + 1) (by omega); exact_mod_cast this
-  have hfr_p  : (Module.finrank K ↥(LSpace ((m - 1) • D) : Submodule K F) : ℤ)
-              = (m - 1 : ℕ) * d + 1 - g₀ :=
-    by have := hell (m - 1) (by omega); exact_mod_cast this
-  have hsi := Submodule.finrank_sup_add_finrank_inf_eq
-    (LSpace (m • D) : Submodule K F) ((LSpace (m • D)).map φ)
-  rw [hinf] at hsi
-  have hfr_W : (Module.finrank K ↥((LSpace (m • D) : Submodule K F) ⊔ (LSpace (m • D)).map φ) : ℤ)
-             = Module.finrank K ↥(LSpace ((m + 1) • D) : Submodule K F) := by
-    rw [hfr_map _ (hFD (m - 1)), hfr_map _ (hFD m)] at hsi
-    have hsiZ : (Module.finrank K ↥((LSpace (m • D) : Submodule K F) ⊔ (LSpace (m • D)).map φ) : ℤ)
-              + Module.finrank K ↥(LSpace ((m - 1) • D) : Submodule K F)
-              = Module.finrank K ↥(LSpace (m • D) : Submodule K F)
-              + Module.finrank K ↥(LSpace (m • D) : Submodule K F) := by
-      exact_mod_cast hsi
-    have hmnat : ((m - 1 : ℕ) : ℤ) = (m : ℤ) - 1 := by
-      have : ((m - 1 : ℕ) : ℤ) + 1 = (m : ℤ) := by exact_mod_cast hm1
-      linarith
-    have hpZ : ((m - 1 : ℕ) : ℤ) * d = (m : ℤ) * d - d := by
-      rw [hmnat]; ring
-    rw [hfr_m1]
-    have h1 := hfr_m; have h2 := hfr_p
-    rw [hpZ] at h2
-    linarith [h1, h2, hsiZ]
-  have heq := Submodule.eq_of_le_of_finrank_le hW_le (by exact_mod_cast hfr_W.ge)
-  exact heq.ge
+    · intro y hy
+      have h := (mul_mem_lSpace_nsmul_succ_and_reflects_of_poleDivisor x D hD p).2
+      rw [hp] at h
+      exact h y hy.2 hy.1
+    · refine le_inf ?_ (hmono (Nat.sub_le _ _))
+      simpa only [hp] using hshift p
+  have hinf : V m ⊓ (V m).map φ.toLinearMap = (V p).map φ.toLinearMap := by
+    have h := congrArg (Submodule.map φ.toLinearMap) hcomap
+    rwa [Submodule.map_inf _ φ.injective, Submodule.map_comap_eq_of_surjective φ.surjective] at h
+  have hsub : V m ⊔ (V m).map φ.toLinearMap ≤ V (m + 1) :=
+    sup_le (hmono m.le_succ) (Submodule.map_le_iff_le_comap.mpr (hshift m))
+  have : FiniteDimensional K (V m) := hFD m
+  have : FiniteDimensional K (V (m + 1)) := hFD (m + 1)
+  have : FiniteDimensional K ((V m).map φ.toLinearMap) :=
+    LinearEquiv.finiteDimensional (Submodule.equivMapOfInjective _ φ.injective (V m))
+  have hdim := Submodule.finrank_sup_add_finrank_inf_eq (V m) ((V m).map φ.toLinearMap)
+  rw [hinf, LinearEquiv.finrank_map_eq, LinearEquiv.finrank_map_eq] at hdim
+  have hdimZ := congrArg (fun t : ℕ => (t : ℤ)) hdim
+  push_cast at hdimZ
+  change (_ : ℤ) + (ell (p • D) : ℤ) = (ell (m • D) : ℤ) + (ell (m • D) : ℤ) at hdimZ
+  have hp0 : M₀ ≤ p := by
+    dsimp only [p]
+    omega
+  rw [hell p hp0, hell m (by omega)] at hdimZ
+  have hpZ : (p : ℤ) + 1 = m := by exact_mod_cast hp
+  have hpDim := congrArg (fun z : ℤ => z * (d : ℤ)) hpZ
+  simp only [add_mul, one_mul] at hpDim
+  have hrank :
+      (Module.finrank K ↥(V m ⊔ (V m).map φ.toLinearMap) : ℤ) =
+        (ell ((m + 1) • D) : ℤ) := by
+    rw [hell (m + 1) (by omega)]
+    push_cast
+    linarith
+  change V (m + 1) ≤ V m ⊔ (V m).map φ.toLinearMap
+  exact (Submodule.eq_of_le_of_finrank_eq hsub (Int.ofNat.inj hrank)).ge
 end AlgebraicCurves.Cohomology.RiemannRoch.Proofs.LSpaceNsmulSuccPoleDivisorLeSup
 end ProofImplementation

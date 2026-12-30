@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Nyll.EtaleFundamentalGroups.Purity.Local.AdicCompletionAnnihilatedBaseChange
 public import Nyll.EtaleFundamentalGroups.Purity.Local.FinitePresentationExtOneBaseChange
 public import Nyll.EtaleFundamentalGroups.Purity.Local.MaximalAdicCompletionExtTorsion
 public import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
@@ -60,8 +61,9 @@ noncomputable def maximalAdicCompletionExtOneEquivOfLeftTorsionPow
         ((ModuleCat.extendScalars
           (algebraMap R (AdicCompletion (maximalIdeal R) R))).obj N)
         1 :=
-  (adicCompletionExtTensorEquivOfLeftTorsionPow
-      (maximalIdeal R) (maximalIdeal R).fg_of_isNoetherianRing n hQ 1).trans
+  (adicCompletionTensorEquivOfIsTorsionBySetPow
+      (maximalIdeal R) (maximalIdeal R).fg_of_isNoetherianRing n
+      (ext_isTorsionBySet_of_left (N := N) hQ 1)).trans
     ((mapExtOne_isBaseChange_of_finitePresentation_of_flat
       (R := R) (S := AdicCompletion (maximalIdeal R) R) Q N).equiv.restrictScalars R)
 
@@ -74,7 +76,7 @@ theorem maximalAdicCompletionExtOneEquivOfLeftTorsionPow_apply
       (ModuleCat.extendScalars
         (algebraMap R (AdicCompletion (maximalIdeal R) R))).mapExtLinearMap
           R Q N 1 x := by
-  simp [maximalAdicCompletionExtOneEquivOfLeftTorsionPow]
+  exact one_smul (AdicCompletion (maximalIdeal R) R) _
 
 /-- The underlying linear map of the completion equivalence is exactly the
 canonical functorial map on `Ext¹`. -/

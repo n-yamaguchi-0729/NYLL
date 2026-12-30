@@ -65,7 +65,7 @@ theorem card_localH2_le_card_prime_coefficients (p : ℕ) [Fact p.Prime]
   have hD : Finite D := discreteLinearDual_finite A M
   let e₀ : V ≃ D.ρ.invariants := Equiv.ofBijective (zeroIso D).hom
     (ConcreteCategory.bijective_of_isIso (zeroIso D).hom)
-  let j : V → D := fun a => (e₀ a).1
+  let j : V → D := fun a => (e₀ a).val
   have hj : Function.Injective j := Subtype.val_injective.comp e₀.injective
   have hV : Finite V := Finite.of_injective j hj
   have hpV (v : V) : p • v = 0 :=

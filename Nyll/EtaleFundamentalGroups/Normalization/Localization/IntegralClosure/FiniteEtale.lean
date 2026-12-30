@@ -8,6 +8,7 @@ module
 
 public import Nyll.EtaleFundamentalGroups.Normalization.Localization.IntegralClosure.StalkMap
 public import Nyll.EtaleFundamentalGroups.Purity.FiniteEtaleFromBoundaryStalks
+import StacksFrontier.AlgebraicGeometry.Morphisms.Differentials.EtaleDescent
 
 /-!
 # Finite etaleness of a relative normalization from affine charts
@@ -47,15 +48,15 @@ theorem isFiniteEtale_fromNormalization_of_chartPrimeLocalizations
         (Localization.localRingHom
           (Q.comap φ).asIdeal Q.asIdeal φ rfl).FormallyEtale) :
     IsFiniteEtale f.fromNormalization := by
-  apply isFiniteEtale_of_isFinite_of_stalkMap_formallyEtale
-    f.fromNormalization
+  refine (isFiniteEtale_iff f.fromNormalization).mpr
+    ⟨inferInstance, etale_of_stalkMap_formallyEtale f.fromNormalization ?_⟩
   intro y
   obtain ⟨U, Q, hQ⟩ := f.normalizationOpenCover.exists_eq y
   subst y
   exact
-    (RingHom.FormallyEtale.respectsIso.arrow_mk_iso_iff
-      (normalizationChartStalkPrimeLocalizationArrowIso f U.2 Q)).mpr
-        (hlocal U.1 U.2 Q)
+    (AlgebraicGeometry.formallyEtale_respectsIso.arrow_mk_iso_iff
+      (normalizationChartStalkPrimeLocalizationArrowIso f U.property Q)).mpr
+        (hlocal U.val U.property Q)
 
 /-- Boundary form of the affine-chart criterion.  If the finite relative
 normalization is already etale over an open `V`, it suffices to check the
@@ -86,9 +87,9 @@ theorem
   obtain ⟨U, Q, hQ⟩ := f.normalizationOpenCover.exists_eq y
   subst y
   exact
-    (RingHom.FormallyEtale.respectsIso.arrow_mk_iso_iff
-      (normalizationChartStalkPrimeLocalizationArrowIso f U.2 Q)).mpr
-        (hlocal U.1 U.2 Q hy)
+    (AlgebraicGeometry.formallyEtale_respectsIso.arrow_mk_iso_iff
+      (normalizationChartStalkPrimeLocalizationArrowIso f U.property Q)).mpr
+        (hlocal U.val U.property Q hy)
 
 end EtaleFundamentalGroups
 

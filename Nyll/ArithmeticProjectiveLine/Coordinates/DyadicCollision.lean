@@ -33,13 +33,8 @@ theorem four_dvd_coordinateDeterminant_of_even_odd
     (u v u' v' : ℤ) (hu' : Even u') (hv : Odd v) (hv' : Odd v')
     (hnum : (4 : ℤ) ∣ u - u') :
     (4 : ℤ) ∣ coordinateDeterminant u v u' v' := by
-  obtain ⟨a, ha⟩ := hu'
-  obtain ⟨b, hb⟩ := hv
-  obtain ⟨c, hc⟩ := hv'
-  have hsecond : (4 : ℤ) ∣ u' * (v' - v) := by
-    refine ⟨a * (c - b), ?_⟩
-    rw [ha, hb, hc]
-    ring
+  have hsecond : (4 : ℤ) ∣ u' * (v' - v) :=
+    mul_dvd_mul hu'.two_dvd (hv'.sub_odd hv).two_dvd
   have hsum := dvd_add (dvd_mul_of_dvd_left hnum v') hsecond
   have hdet : coordinateDeterminant u v u' v' =
       (u - u') * v' + u' * (v' - v) := by

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -63,8 +63,8 @@ theorem exists_modelRegularCup_hyperbolicIsometry (hp : 2 < p) [Finite Δ]
     (hχσ : χ (quotientProj J (TamePresentation.sigma p)) = 1)
     (hχτ : χ (quotientProj J (TamePresentation.tau p)) = h) (hh : h ^ (p - 1) = 1)
     (hOrder : orderOf (Units.map (PadicInt.toZModPow (p := p) 1).toMonoidHom h) = p - 1)
-    (u x₀ x₁ : X) (t₀ : T) (hu : u.1 = tameSection p h t₀)
-    (hx₀ : x₀.1 = generator p h .wildZero) (hx₁ : x₁.1 = generator p h .wildOne)
+    (u x₀ x₁ : X) (t₀ : T) (hu : u.val = tameSection p h t₀)
+    (hx₀ : x₀.val = generator p h .wildZero) (hx₁ : x₁.val = generator p h .wildOne)
     (E : H ≃ₗ[ZMod p] (ZMod p × ZMod p × (Δ → ZMod p)))
     (hEval : ∀ c, E c = (c (Additive.ofMul u), c (Additive.ofMul x₀),
       fun δ => c (Additive.ofMul (MulAut.conjNormal (tameSection p h (s δ)) x₁))))
@@ -171,8 +171,8 @@ theorem free_coordinate_apply
     (γ : G) (x : ι →₀ R[G]) (i : ι) :
     (Representation.free R G ι γ x) i = Representation.leftRegular R G γ (x i) := by
   classical
-  have h : (Finsupp.lapply i).comp (Representation.free R G ι γ) =
-      (Representation.leftRegular R G γ).comp (Finsupp.lapply i) := by
+  have h : (FunLike.evalLinearMap R (ι →₀ R[G]) i).comp (Representation.free R G ι γ) =
+      (Representation.leftRegular R G γ).comp (FunLike.evalLinearMap R (ι →₀ R[G]) i) := by
     apply Finsupp.lhom_ext
     intro j y
     change (Representation.free R G ι γ (Finsupp.single j y)) i =
@@ -183,6 +183,34 @@ theorem free_coordinate_apply
       rw [Finsupp.single_eq_same, Finsupp.single_eq_same]
     · rw [Finsupp.single_eq_of_ne' hji, Finsupp.single_eq_of_ne' hji, map_zero]
   exact DFunLike.congr_fun h x
+
+private def twistedBlockPair {R Δ : Type*} [CommRing R] [Group Δ]
+    (η : Δ →* Rˣ) (d : R[Δ]) : R[Δ] →ₗ[R] R[Δ] →ₗ[R] R :=
+  LinearMap.mk₂ R (fun x y => (x * d * twistedGroupAlgebraStar η y).coeff 1)
+    (fun x y z => by simp only [add_mul, MonoidAlgebra.coeff_add, add_apply])
+    (fun r x y => by simp only [smul_mul_assoc, MonoidAlgebra.coeff_smul_apply])
+    (fun x y z => by simp only [map_add, mul_add, MonoidAlgebra.coeff_add, add_apply])
+    (fun r x y => by simp only [map_smul, mul_smul_comm, MonoidAlgebra.coeff_smul_apply])
+
+private theorem twistedBlockPair_cov {R Δ : Type*} [CommRing R] [Group Δ]
+    (η : Δ →* Rˣ) (γ : Δ) (d x y : R[Δ]) :
+    ((MonoidAlgebra.single γ 1 * x) * d *
+      twistedGroupAlgebraStar η (MonoidAlgebra.single γ 1 * y)).coeff 1 =
+    (η γ : R) * (x * d * twistedGroupAlgebraStar η y).coeff 1 := by
+  rw [twistedGroupAlgebraStar_mul, twistedGroupAlgebraStar_single, one_mul]
+  have hProd : (MonoidAlgebra.single γ (1 : R) * x) * d *
+      (twistedGroupAlgebraStar η y * MonoidAlgebra.single γ⁻¹ (η γ : R)) =
+      (MonoidAlgebra.single γ 1 * (x * d * twistedGroupAlgebraStar η y)) *
+        MonoidAlgebra.single γ⁻¹ (η γ : R) := by simp only [mul_assoc]
+  rw [hProd, MonoidAlgebra.coeff_mul_single_apply, inv_inv, one_mul,
+    MonoidAlgebra.coeff_single_mul_apply, inv_mul_cancel, one_mul, mul_comm]
+
+private theorem twistedBlockPair_one_cov {R Δ : Type*} [CommRing R] [Group Δ]
+    (η : Δ →* Rˣ) (γ : Δ) (x y : R[Δ]) :
+    ((MonoidAlgebra.single γ 1 * x) *
+      twistedGroupAlgebraStar η (MonoidAlgebra.single γ 1 * y)).coeff 1 =
+    (η γ : R) * (x * twistedGroupAlgebraStar η y).coeff 1 := by
+  simpa only [mul_one] using twistedBlockPair_cov η γ 1 x y
 
 /-- The full residual regular block form, scaled by the unit arising from the
 selected model trace, is a perfect alternating form on the native free
@@ -236,16 +264,7 @@ theorem exists_residual_regularBlocks_hyperbolicIsometry
   let : Fintype Δ := Fintype.ofFinite Δ
   let A := Fin n → R[Δ]
   let S := twistedGroupAlgebraStar η
-  let pairD (d : R[Δ]) : R[Δ] →ₗ[R] R[Δ] →ₗ[R] R :=
-    LinearMap.mk₂ R (fun x y => (x * d * S y).coeff 1)
-      (fun x y z => by
-        simp only [add_mul, MonoidAlgebra.coeff_add, Finsupp.add_apply])
-      (fun r x y => by
-        simp only [smul_mul_assoc, MonoidAlgebra.coeff_smul_apply])
-      (fun x y z => by
-        simp only [map_add, mul_add, MonoidAlgebra.coeff_add, Finsupp.add_apply])
-      (fun r x y => by
-        simp only [map_smul, mul_smul_comm, MonoidAlgebra.coeff_smul_apply])
+  let pairD := twistedBlockPair η
   have hPairD (d x y : R[Δ]) : pairD d x y = (x * d * S y).coeff 1 := rfl
   let ev (j : ℕ) : A →ₗ[R] R[Δ] :=
     if hj : j < n then LinearMap.proj (⟨j, hj⟩ : Fin n) else 0
@@ -268,7 +287,7 @@ theorem exists_residual_regularBlocks_hyperbolicIsometry
       apply Finset.sum_congr rfl
       intro j _
       simp only [LinearMap.sub_apply, LinearMap.compl₁₂_apply, hPairD, hEv,
-        mul_one, MonoidAlgebra.coeff_sub, Finsupp.sub_apply, S]
+        mul_one, MonoidAlgebra.coeff_sub, sub_apply, S]
   let formA : A →ₗ[R] Module.Dual R A := (scale : R) • form₀
   have hFormA (x y : A) : formA x y = (scale : R) * pair x y := by
     change (scale : R) * form₀ x y = _
@@ -307,26 +326,8 @@ theorem exists_residual_regularBlocks_hyperbolicIsometry
     simp only [ite_self, zero_add]
     apply Finset.sum_eq_zero
     intro j _
-    rw [MonoidAlgebra.coeff_sub, Finsupp.sub_apply, hSym, sub_self]
+    rw [MonoidAlgebra.coeff_sub, sub_apply, hSym, sub_self]
   have hAltA (x : A) : bA x x = 0 := by rw [hBA, hPairSelf, mul_zero]
-  have hPairCov (γ : Δ) (d x y : R[Δ]) :
-      ((MonoidAlgebra.single γ 1 * x) * d *
-        S (MonoidAlgebra.single γ 1 * y)).coeff 1 =
-      (η γ : R) * (x * d * S y).coeff 1 := by
-    change ((MonoidAlgebra.single γ 1 * x) * d *
-      twistedGroupAlgebraStar η (MonoidAlgebra.single γ 1 * y)).coeff 1 = _
-    rw [twistedGroupAlgebraStar_mul, twistedGroupAlgebraStar_single, one_mul]
-    have hProd : (MonoidAlgebra.single γ (1 : R) * x) * d *
-        (S y * MonoidAlgebra.single γ⁻¹ (η γ : R)) =
-        (MonoidAlgebra.single γ 1 * (x * d * S y)) *
-          MonoidAlgebra.single γ⁻¹ (η γ : R) := by simp only [mul_assoc]
-    rw [hProd, MonoidAlgebra.coeff_mul_single_apply, inv_inv, one_mul,
-      MonoidAlgebra.coeff_single_mul_apply, inv_mul_cancel, one_mul, mul_comm]
-  have hPairCov₁ (γ : Δ) (x y : R[Δ]) :
-      ((MonoidAlgebra.single γ 1 * x) * S (MonoidAlgebra.single γ 1 * y)).coeff 1 =
-        (η γ : R) * (x * S y).coeff 1 := by
-    simpa only [mul_one] using hPairCov γ 1 x y
-  dsimp only [S] at hPairCov₁
   have hPad (γ : Δ) (x : A) (j : ℕ) :
       pad (fun k => MonoidAlgebra.single γ 1 * x k) j =
         MonoidAlgebra.single γ 1 * pad x j := by
@@ -343,10 +344,10 @@ theorem exists_residual_regularBlocks_hyperbolicIsometry
     · by_cases hn : n % 2 = 0
       · simp only [ite_eq_left hn, mul_zero]
       · simp only [ite_eq_right hn, hPad]
-        exact hPairCov γ D (pad x 0) (pad y 0)
+        exact twistedBlockPair_cov η γ D (pad x 0) (pad y 0)
     · apply Finset.sum_congr rfl
       intro j _
-      simp only [hPad, MonoidAlgebra.coeff_sub, Finsupp.sub_apply, hPairCov₁, mul_sub]
+      simp only [hPad, MonoidAlgebra.coeff_sub, sub_apply, twistedBlockPair_one_cov, mul_sub]
   let chart : M ≃ₗ[R] A := Finsupp.linearEquivFunOnFinite R R[Δ] (Fin n)
   have hLeft (γ : Δ) (x : R[Δ]) :
       Representation.leftRegular R Δ γ x = MonoidAlgebra.single γ 1 * x := by

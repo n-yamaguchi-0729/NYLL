@@ -35,12 +35,12 @@ theorem divisorEvaluation_ofPoint {A : Type w} [AddCommGroup A]
     (a : Place K F → A)
     (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) M.toBase) :
     Divisor.evaluation a
-        (M.cartierModulus (modulusCurveIdeal (RelEffCartierDiv.ofPoint M.toBase ε.1 ε.2))
+        (M.cartierModulus (modulusCurveIdeal (RelEffCartierDiv.ofPoint M.toBase ε.val ε.property))
           (modulusCurveIdeal_isInvertible _)).toDivisor = a (M.pointEquivPlace ε) := by
-  have hI : (RelEffCartierDiv.ofPoint M.toBase ε.1 ε.2).I =
-      prodKerGraph M.toBase (fun _ : Fin 1 => ε.1) (fun _ => ε.2) := by
+  have hI : (RelEffCartierDiv.ofPoint M.toBase ε.val ε.property).I =
+      prodKerGraph M.toBase (fun _ : Fin 1 => ε.val) (fun _ => ε.property) := by
     rw [RelEffCartierDiv.ofPoint_I, prodKerGraph_one]
-  rw [M.divisorEvaluation_pointTuple a (RelEffCartierDiv.ofPoint M.toBase ε.1 ε.2)
+  rw [M.divisorEvaluation_pointTuple a (RelEffCartierDiv.ofPoint M.toBase ε.val ε.property)
     (fun _ : Fin 1 => ε) hI, Fin.sum_univ_one]
 
 /-- The correction in the actual regular map equals subtraction in full Cartier evaluation. -/
@@ -53,7 +53,7 @@ theorem value_correctedSupportedDivisorSum_field
       fibrePowOver.tautIdeal (U.ι ≫ M.toBase) n)
     {b : B ⟶ Spec (CommRingCat.of K)} (G : RelativeGroupLaw K b)
     (q : SchemeHomOver (U.ι ≫ M.toBase) b) (sum : SchemeHomOver y b)
-    (hsum : σ ≫ sum.1 = (G.finiteSumMap (U.ι ≫ M.toBase) q n).1)
+    (hsum : σ ≫ sum.val = (G.finiteSumMap (U.ι ≫ M.toBase) q n).val)
     (qε : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) b)
     {A : Type w} [AddCommGroup A]
     (v : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) b → A)
@@ -61,7 +61,7 @@ theorem value_correctedSupportedDivisorSum_field
     (hm : ∀ x y, v (G.mul (𝟙 _) x y) = v x + v y)
     (a : Place K F → A)
     (ha : ∀ x : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) (U.ι ≫ M.toBase),
-      a (M.pointEquivPlace ⟨x.1 ≫ U.ι, (Category.assoc _ _ _).trans x.2⟩) =
+      a (M.pointEquivPlace ⟨x.val ≫ U.ι, (Category.assoc _ _ _).trans x.property⟩) =
         v (NeronModelInfra.schemeHomOverComp x q))
     (E : RelEffCartierDiv M.toBase n (𝟙 (Spec (CommRingCat.of K)))) (hE : E.SupportedIn U) :
     v (correctedSupportedDivisorSum M.toBase U hD G sum qε E hE) =
@@ -71,7 +71,7 @@ theorem value_correctedSupportedDivisorSum_field
   rw [value_correctedSupportedDivisorSum M.toBase U hD G sum qε E hE v hv hm,
     M.value_supportedDivisorSum U hD σ hσ hI G q sum hsum v hv hm a ha E hE]
   have he : GoodReductionJacobian.schemeHomOverComp (𝟙 (Spec (CommRingCat.of K)))
-      (Category.comp_id _) qε = qε := Subtype.ext (Category.id_comp qε.1)
+      (Category.comp_id _) qε = qε := Subtype.ext (Category.id_comp qε.val)
   rw [he]
 
 end AlgebraicCurve.CurveModel

@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -14,7 +14,7 @@ public import Nyll.AlgebraicCurves.Geometry.Sheaves.Invertible.InvertibleCompWhi
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Invertible.InvertibleEqZero
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Invertible.InvertibleFunctionFieldPresentation
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Invertible.InvertibleHomNeZeroFiniteSetOfStabilizer
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Invertible.InvertibleIsoEvAppIsoCurryBraidingEv
+public import Nyll.AlgebraicCurves.Geometry.Sheaves.Tensor.InvertibleIsoEvAppTensorUnit
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Invertible.InvertibleIsoLocallySurjective
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Invertible.InvertibleIsoUnitInvertibleFree
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Invertible.InvertibleRigidify

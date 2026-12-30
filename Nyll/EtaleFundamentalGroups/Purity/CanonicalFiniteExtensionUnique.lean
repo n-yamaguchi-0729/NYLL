@@ -37,10 +37,10 @@ theorem existsUnique_iso_to_canonical
     (X : Scheme.{u}) [IsLocallyNoetherian X] (U : X.Opens)
     {V : Scheme.{u}} (π : V ⟶ U.toScheme) [IsFinite π] [Etale π]
     (hdepth : ∀ x : X, x ∉ U →
-      (2 : ℕ∞) ≤ Module.depth (X.presheaf.stalk x) (X.presheaf.stalk x))
+      (2 : ℕ∞) ≤ Module.localDepth (X.presheaf.stalk x) (X.presheaf.stalk x))
     {Y : Scheme.{u}} (f : Y ⟶ X) [IsFinite f]
     (hY : ∀ y : Y, f y ∉ U →
-      (2 : ℕ∞) ≤ Module.depth (Y.presheaf.stalk y) (Y.presheaf.stalk y))
+      (2 : ℕ∞) ≤ Module.localDepth (Y.presheaf.stalk y) (Y.presheaf.stalk y))
     (e : (f ⁻¹ᵁ U).toScheme ≅ V) (he : e.hom ≫ π = f ∣_ U) :
     ∃! a : Y ≅ scheme X U π,
       a.hom ≫ toBase X U π = f ∧

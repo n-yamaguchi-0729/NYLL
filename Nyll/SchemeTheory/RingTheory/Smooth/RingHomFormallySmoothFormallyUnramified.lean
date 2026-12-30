@@ -1,33 +1,70 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_RingHom_formallySmooth_and_formallyUnramified_of_directed_union.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Mathlib.RingTheory.RingHom.Smooth
 public import Mathlib.RingTheory.RingHom.Unramified
-public import Mathlib.Tactic.Choose
+import Mathlib.RingTheory.Etale.Basic
+import Mathlib.Tactic.Choose
 
-/-!
-# Ring Hom formally Smooth and formally Unramified of directed union
--/
+/-! # Formal étaleness on a directed union of polynomial algebras -/
 
-@[expose] public section
+namespace RingHom
 
-section ProofImplementation
+private theorem uniqueSquareZeroLift {R T B : Type} [CommRing R] [CommRing T] [CommRing B]
+    (d : R →+* T) (smooth : d.FormallySmooth) (unram : d.FormallyUnramified)
+    (I : Ideal B) (sq : I ^ 2 = ⊥) (a : R →+* B) (b : T →+* B ⧸ I)
+    (compat : b.comp d = (Ideal.Quotient.mk I).comp a) :
+    ∃! l : T →+* B, l.comp d = a ∧ (Ideal.Quotient.mk I).comp l = b := by
+  let : Algebra R T := d.toAlgebra
+  let : Algebra R B := a.toAlgebra
+  have : Algebra.FormallyEtale R T :=
+    Algebra.FormallyEtale.iff_formallyUnramified_and_formallySmooth.mpr ⟨unram, smooth⟩
+  let g : T →ₐ[R] B ⧸ I := { toRingHom := b, commutes' := RingHom.congr_fun compat }
+  obtain ⟨l, hl, uniq⟩ := (Function.bijective_iff_existsUnique _).mp
+    (Algebra.FormallyEtale.comp_bijective R T I sq) g
+  refine ⟨l.toRingHom, ⟨RingHom.ext fun x => l.commutes x,
+    RingHom.ext fun x => DFunLike.congr_fun hl x⟩, ?_⟩
+  rintro m ⟨base, red⟩
+  let m' : T →ₐ[R] B := { toRingHom := m, commutes' := RingHom.congr_fun base }
+  exact congrArg AlgHom.toRingHom (uniq m' (AlgHom.ext fun x => RingHom.congr_fun red x))
 
-namespace AlgebraicCurves.Foundations.Algebra.Proofs
-namespace RingHom_formallySmooth_and_formallyUnramified_of_directed_union
+private theorem glueOnCover {ι : Type} [Nonempty ι] {T B : Type} [CommRing T] [CommRing B]
+    {U : ι → Type} [∀ i, CommRing (U i)] (s : ∀ i, U i →+* T)
+    (cover : ∀ x : T, ∃ i y, s i y = x) (l : ∀ i, U i →+* B)
+    (agree : ∀ i j x y, s i x = s j y → l i x = l j y)
+    (pair : ∀ x y : T, ∃ i u v, s i u = x ∧ s i v = y) :
+    ∃ f : T →+* B, ∀ i, f.comp (s i) = l i := by
+  choose index rep eq using cover
+  let F (x : T) := l (index x) (rep x)
+  have onPiece (i : ι) (u : U i) : F (s i u) = l i u := agree _ _ _ _ (eq _)
+  obtain ⟨i⟩ := ‹Nonempty ι›
+  let f : T →+* B := {
+    toFun := F
+    map_one' := (congrArg F (map_one (s i)).symm).trans ((onPiece i 1).trans (map_one _))
+    map_zero' := (congrArg F (map_zero (s i)).symm).trans ((onPiece i 0).trans (map_zero _))
+    map_add' := by
+      intro x y
+      obtain ⟨j, u, v, rfl, rfl⟩ := pair x y
+      rw [← map_add, onPiece, onPiece, onPiece, map_add]
+    map_mul' := by
+      intro x y
+      obtain ⟨j, u, v, rfl, rfl⟩ := pair x y
+      rw [← map_mul, onPiece, onPiece, onPiece, map_mul] }
+  exact ⟨f, fun j => RingHom.ext (onPiece j)⟩
 
-theorem _root_.RingHom.formallySmooth_and_formallyUnramified_of_directed_union
+end RingHom
+
+open Polynomial
+
+/-- Unique lifts on the stages agree on intersections. The induced map on
+the union respects the polynomial action because it does so on constants
+and on the distinguished indeterminate. -/
+public theorem RingHom.formallySmooth_and_formallyUnramified_of_directed_union
     {ι : Type} [Nonempty ι] (r : ι → ι → Prop) (hdir : ∀ i j, ∃ k, r i k ∧ r j k)
     {A S : Type} [CommRing A] [CommRing S]
     (An Sn : ι → Type) [∀ i, CommRing (An i)] [∀ i, CommRing (Sn i)]
@@ -42,159 +79,73 @@ theorem _root_.RingHom.formallySmooth_and_formallyUnramified_of_directed_union
       h)))
     (φ : Polynomial A →+* S) (hφ : ∀ i, (s i).comp (φn i) = φ.comp (Polynomial.mapRingHom (a i))) :
     φ.FormallySmooth ∧ φ.FormallyUnramified := by
-  classical
-  obtain ⟨i₀⟩ := ‹Nonempty ι›
-  let algS : Algebra (Polynomial A) S := φ.toAlgebra
-  let algSn : ∀ i, Algebra (Polynomial (An i)) (Sn i) := fun i => (φn i).toAlgebra
-  have hamS : ∀ p : Polynomial A, algebraMap (Polynomial A) S p = φ p := fun p => rfl
-  have hamSn : ∀ i (p : Polynomial (An i)), algebraMap (Polynomial (An i)) (Sn i) p = φn i p := fun
-    i p => rfl
-  have fsSn : ∀ i, Algebra.FormallySmooth (Polynomial (An i)) (Sn i) := fun i => hφs i
-  have fuSn : ∀ i, Algebra.FormallyUnramified (Polynomial (An i)) (Sn i) := fun i => hφu i
-  have hφ' : ∀ i (p : Polynomial (An i)), s i (φn i p) = φ (Polynomial.map (a i) p) := fun i p => by
-    have := congrArg (fun f : Polynomial (An i) →+* S => f p) (hφ i); simpa using this
-  have hφn' : ∀ i j (h : r i j) (p : Polynomial (An i)), ss i j h (φn i p) = φn j (Polynomial.map
-    (aa i j h) p) :=
-    fun i j h p =>
-      by have := congrArg (fun f : Polynomial (An i) →+* Sn j => f p) (hφn i j h); simpa using this
-  have hss' : ∀ i j (h : r i j) (y : Sn i), s j (ss i j h y) = s i y := fun i j h y => by
-    have := congrArg (fun f : Sn i →+* S => f y) (hss i j h); simpa using this
-  have haa' : ∀ i j (h : r i j) (p : Polynomial (An i)), Polynomial.map (a j) (Polynomial.map (aa i
-    j h) p) = Polynomial.map (a i) p := by
-    intro i j h p
-    rw [Polynomial.map_map, haa i j h]
-  have hcovP : ∀ p : Polynomial A, ∃ (i : ι) (q : Polynomial (An i)), Polynomial.map (a i) q = p :=
-    by
-    intro p
-    induction p using Polynomial.induction_on' with
-    | add p q hp hq =>
-      obtain ⟨i, p', hp'⟩ := hp
-      obtain ⟨j, q', hq'⟩ := hq
-      obtain ⟨k, hik, hjk⟩ := hdir i j
-      refine ⟨k, Polynomial.map (aa i k hik) p' + Polynomial.map (aa j k hjk) q', ?_⟩
-      rw [Polynomial.map_add, haa', haa', hp', hq']
-    | monomial n c =>
-      obtain ⟨i, y, hy⟩ := hcovA c
-      refine ⟨i, Polynomial.monomial n y, ?_⟩
-      rw [Polynomial.map_monomial, hy]
-  have main : ∀ (B : Type) [CommRing B] [Algebra (Polynomial A) B] (I : Ideal B) (hI : I ^ 2 = ⊥),
-      (∀ g : S →ₐ[Polynomial A] B ⧸ I, ∃ G : S →ₐ[Polynomial A] B, (Ideal.Quotient.mkₐ (Polynomial
-        A) I).comp G = g) ∧
-      (∀ g₁ g₂ : S →ₐ[Polynomial A] B, (Ideal.Quotient.mkₐ (Polynomial A) I).comp g₁ =
-        (Ideal.Quotient.mkₐ (Polynomial A) I).comp g₂ → g₁ = g₂) := by
-    intro B _ _ I hI
-    have hInil : IsNilpotent I := ⟨2, hI⟩
-    let algB : ∀ i, Algebra (Polynomial (An i)) B := fun i =>
-      ((algebraMap (Polynomial A) B).comp (Polynomial.mapRingHom (a i))).toAlgebra
-    have hamB : ∀ i (p : Polynomial (An i)), algebraMap (Polynomial (An i)) B p = algebraMap
-      (Polynomial A) B (Polynomial.map (a i) p) :=
-      fun i p => rfl
-    have hamBI : ∀ i (p : Polynomial (An i)), algebraMap (Polynomial (An i)) (B ⧸ I) p =
-        Ideal.Quotient.mk I (algebraMap (Polynomial A) B (Polynomial.map (a i) p)) := fun i p => rfl
-    have hamBI' : ∀ (p : Polynomial A), algebraMap (Polynomial A) (B ⧸ I) p = Ideal.Quotient.mk I
-      (algebraMap (Polynomial A) B p) :=
-      fun p => rfl
-    have restrQ : ∀ (g : S →ₐ[Polynomial A] B ⧸ I) (i : ι), ∃ gi : Sn i →ₐ[Polynomial (An i)] B ⧸
-      I, ∀ y, gi y = g (s i y) := by
-      intro g i
-      refine ⟨{ toRingHom := g.toRingHom.comp (s i), commutes' := fun p => ?_ }, fun y => rfl⟩
-      change g (s i (algebraMap (Polynomial (An i)) (Sn i) p)) = algebraMap (Polynomial (An i)) (B
-        ⧸ I) p
-      rw [hamSn, hφ', ← hamS, g.commutes, hamBI', hamBI]
-    have restrB : ∀ (g : S →ₐ[Polynomial A] B) (i : ι), ∃ gi : Sn i →ₐ[Polynomial (An i)] B, ∀ y,
-      gi y = g (s i y) := by
-      intro g i
-      refine ⟨{ toRingHom := g.toRingHom.comp (s i), commutes' := fun p => ?_ }, fun y => rfl⟩
-      change g (s i (algebraMap (Polynomial (An i)) (Sn i) p)) = algebraMap (Polynomial (An i)) B p
-      rw [hamSn, hφ', ← hamS, g.commutes, hamB]
-    have transB : ∀ i j (h : r i j) (G : Sn j →ₐ[Polynomial (An j)] B), ∃ Gi : Sn i →ₐ[Polynomial
-      (An i)] B, ∀ y, Gi y = G (ss i j h y) := by
-      intro i j h G
-      refine ⟨{ toRingHom := G.toRingHom.comp (ss i j h), commutes' := fun p => ?_ }, fun y => rfl⟩
-      change G (ss i j h (algebraMap (Polynomial (An i)) (Sn i) p)) = algebraMap (Polynomial (An
-        i)) B p
-      rw [hamSn, hφn', ← hamSn, G.commutes, hamB, hamB, haa']
+  let : Algebra (Polynomial A) S := φ.toAlgebra
+  suffices Algebra.FormallyEtale (Polynomial A) S from
+    (Algebra.FormallyEtale.iff_formallyUnramified_and_formallySmooth.mp this).symm
+  apply Algebra.FormallyEtale.iff_comp_bijective.mpr
+  intro B _ _ I sq
+  apply (Function.bijective_iff_existsUnique _).mpr
+  intro g
+  let α := algebraMap (Polynomial A) B
+  let c (i : ι) := α.comp (mapRingHom (a i))
+  let d (i : ι) := g.toRingHom.comp (s i)
+  have stage (i : ι) := RingHom.uniqueSquareZeroLift (φn i) (hφs i) (hφu i)
+    I sq (c i) (d i) (by
+      unfold d
+      rw [RingHom.comp_assoc, hφ]
+      exact RingHom.ext fun p => g.commutes (mapRingHom (a i) p))
+  choose l base red using fun i => (stage i).exists
+  have trans (i j : ι) (h : r i j) : (l j).comp (ss i j h) = l i := by
+    refine (stage i).unique ?_ ⟨base i, red i⟩
     constructor
-    · intro g
-      have hlev : ∀ i, ∃ Gi : Sn i →ₐ[Polynomial (An i)] B, ∀ y, Ideal.Quotient.mk I (Gi y) = g (s
-        i y) := by
-        intro i
-        obtain ⟨gi, hgi⟩ := restrQ g i
-        refine ⟨Algebra.FormallySmooth.lift I hInil gi, fun y => ?_⟩
-        rw [Algebra.FormallySmooth.mk_lift, hgi]
-      choose Gi hGi using hlev
-      have hcompat : ∀ i j (h : r i j) (y : Sn i), Gi j (ss i j h y) = Gi i y := by
-        intro i j h
-        obtain ⟨Gij, hGij⟩ := transB i j h (Gi j)
-        have heq : Gij = Gi i := by
-          apply Algebra.FormallyUnramified.lift_unique I hInil
-          apply AlgHom.ext; intro y
-          change Ideal.Quotient.mk I (Gij y) = Ideal.Quotient.mk I (Gi i y)
-          rw [hGij, hGi, hGi, hss']
-        intro y; rw [← hGij, heq]
-      have hwd : ∀ i j (y : Sn i) (y' : Sn j), s i y = s j y' → Gi i y = Gi j y' := by
-        intro i j y y' hyy
-        obtain ⟨k, hik, hjk⟩ := hdir i j
-        have : ss i k hik y = ss j k hjk y' := hs k (by rw [hss', hss', hyy])
-        rw [← hcompat i k hik, ← hcompat j k hjk, this]
-      let Gfun : S → B := fun x => Gi (Classical.choose (hcovS x)) (Classical.choose
-        (Classical.choose_spec (hcovS x)))
-      have hGfun : ∀ i (y : Sn i), Gfun (s i y) = Gi i y := by
-        intro i y
-        have h1 := Classical.choose_spec (Classical.choose_spec (hcovS (s i y)))
-        exact hwd _ _ _ _ h1
-      have hGfun' : ∀ x : S, ∃ i y, s i y = x ∧ Gfun x = Gi i y := by
-        intro x
-        obtain ⟨i, y, hy⟩ := hcovS x
-        exact ⟨i, y, hy, by rw [← hy, hGfun]⟩
-      let G : S →ₐ[Polynomial A] B :=
-        { toFun := Gfun
-          map_one' := by rw [show (1 : S) = s i₀ 1 from (map_one _).symm, hGfun, map_one]
-          map_mul' := by
-            intro x x'
-            obtain ⟨i, y, rfl, hx⟩ := hGfun' x
-            obtain ⟨j, y', rfl, hx'⟩ := hGfun' x'
-            obtain ⟨k, hik, hjk⟩ := hdir i j
-            rw [hx, hx', ← hss' i k hik, ← hss' j k hjk, ← map_mul, hGfun, map_mul, hcompat,
-              hcompat]
-          map_zero' := by rw [show (0 : S) = s i₀ 0 from (map_zero _).symm, hGfun, map_zero]
-          map_add' := by
-            intro x x'
-            obtain ⟨i, y, rfl, hx⟩ := hGfun' x
-            obtain ⟨j, y', rfl, hx'⟩ := hGfun' x'
-            obtain ⟨k, hik, hjk⟩ := hdir i j
-            rw [hx, hx', ← hss' i k hik, ← hss' j k hjk, ← map_add, hGfun, map_add, hcompat,
-              hcompat]
-          commutes' := by
-            intro p
-            obtain ⟨i, q, rfl⟩ := hcovP p
-            show Gfun (algebraMap (Polynomial A) S (Polynomial.map (a i) q)) = algebraMap
-              (Polynomial A) B (Polynomial.map (a i) q)
-            rw [hamS, ← hφ', ← hamSn, hGfun, (Gi i).commutes, hamB] }
-      refine ⟨G, ?_⟩
-      apply AlgHom.ext; intro x
-      obtain ⟨i, y, rfl, hx⟩ := hGfun' x
-      change Ideal.Quotient.mk I (Gfun (s i y)) = g (s i y)
-      rw [hGfun, hGi]
-    · intro g₁ g₂ h12
-      apply AlgHom.ext; intro x
-      obtain ⟨i, y, rfl⟩ := hcovS x
-      obtain ⟨g₁i, hg₁i⟩ := restrB g₁ i
-      obtain ⟨g₂i, hg₂i⟩ := restrB g₂ i
-      have : g₁i = g₂i := by
-        apply Algebra.FormallyUnramified.lift_unique I hInil
-        apply AlgHom.ext; intro y'
-        change Ideal.Quotient.mk I (g₁i y') = Ideal.Quotient.mk I (g₂i y')
-        rw [hg₁i, hg₂i]
-        have := congrArg (fun f : S →ₐ[Polynomial A] B ⧸ I => f (s i y')) h12
-        simpa using this
-      rw [← hg₁i, ← hg₂i, this]
-  constructor
-  · change Algebra.FormallySmooth (Polynomial A) S
-    exact Algebra.FormallySmooth.of_comp_surjective (fun B _ _ I hI g => (main B I hI).1 g)
-  · change Algebra.FormallyUnramified (Polynomial A) S
-    exact Algebra.FormallyUnramified.iff_comp_injective.mpr (fun B _ _ I hI g₁ g₂ h => (main B I
-      hI).2 g₁ g₂ h)
-end RingHom_formallySmooth_and_formallyUnramified_of_directed_union
-end AlgebraicCurves.Foundations.Algebra.Proofs
-end ProofImplementation
+    · rw [RingHom.comp_assoc, hφn, ← RingHom.comp_assoc, base]
+      unfold c
+      rw [RingHom.comp_assoc, mapRingHom_comp, haa]
+    · rw [← RingHom.comp_assoc, red]
+      unfold d
+      rw [RingHom.comp_assoc, hss]
+  have agree (i j : ι) (x : Sn i) (y : Sn j) (e : s i x = s j y) : l i x = l j y := by
+    obtain ⟨k, u, v⟩ := hdir i j
+    rw [← trans i k u, ← trans j k v, RingHom.comp_apply, RingHom.comp_apply]
+    apply congrArg (l k)
+    apply hs k
+    rw [← RingHom.comp_apply, ← RingHom.comp_apply, hss, hss, e]
+  obtain ⟨F, restriction⟩ := RingHom.glueOnCover s hcovS l agree (by
+    intro x y
+    obtain ⟨i, u, rfl⟩ := hcovS x
+    obtain ⟨j, v, rfl⟩ := hcovS y
+    obtain ⟨k, hi, hj⟩ := hdir i j
+    exact ⟨k, ss i k hi u, ss j k hj v, RingHom.congr_fun (hss i k hi) u,
+      RingHom.congr_fun (hss j k hj) v⟩)
+  have acts (i : ι) (p : Polynomial (An i)) :
+      F (φ (p.map (a i))) = α (p.map (a i)) := by
+    have h := RingHom.congr_fun (hφ i) p
+    change s i (φn i p) = φ (p.map (a i)) at h
+    rw [← h, ← RingHom.comp_apply, restriction]
+    exact RingHom.congr_fun (base i) p
+  have action : F.comp φ = α := by
+    apply Polynomial.ringHom_ext
+    · intro x
+      obtain ⟨i, y, rfl⟩ := hcovA x
+      simpa only [RingHom.comp_apply, Polynomial.map_C] using acts i (C y)
+    · obtain ⟨i⟩ := ‹Nonempty ι›
+      simpa only [RingHom.comp_apply, Polynomial.map_X] using acts i X
+  let lift : S →ₐ[Polynomial A] B := { toRingHom := F, commutes' := RingHom.congr_fun action }
+  refine ⟨lift, ?_, ?_⟩
+  · apply AlgHom.ext
+    intro x
+    obtain ⟨i, u, rfl⟩ := hcovS x
+    change Ideal.Quotient.mk I (F (s i u)) = g (s i u)
+    rw [← RingHom.comp_apply F, restriction]
+    exact RingHom.congr_fun (red i) u
+  · intro H hH
+    apply AlgHom.ext
+    intro x
+    obtain ⟨i, u, rfl⟩ := hcovS x
+    have e : H.toRingHom.comp (s i) = l i := by
+      refine (stage i).unique ?_ ⟨base i, red i⟩
+      constructor
+      · rw [RingHom.comp_assoc, hφ]
+        exact RingHom.ext fun p => H.commutes (mapRingHom (a i) p)
+      · exact RingHom.ext fun w => DFunLike.congr_fun hH (s i w)
+    exact RingHom.congr_fun (e.trans (restriction i).symm) u

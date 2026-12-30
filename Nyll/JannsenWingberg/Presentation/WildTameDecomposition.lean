@@ -25,7 +25,7 @@ theorem exists_wildTame_semidirectProduct_equiv (hf : 0 < f) :
     let W := wildSubgroup p f n s g β a b
     let T := TamePresentation.Carrier (p ^ f)
     ∃ (φ : T →* MulAut W) (e : W ⋊[φ] T ≃* Carrier p f n s g β a b),
-      ∀ (w : W) (t : T), e ⟨w, t⟩ = w.1 * tameSection p f n s g β a b t := by
+      ∀ (w : W) (t : T), e ⟨w, t⟩ = w.val * tameSection p f n s g β a b t := by
   dsimp only
   rw [wildSubgroup_eq_ker p f n s g β a b hf]
   let π := (tameProjection p f n s g β a b hf).toMonoidHom

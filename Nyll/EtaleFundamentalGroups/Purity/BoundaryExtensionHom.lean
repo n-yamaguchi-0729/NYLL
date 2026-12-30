@@ -40,7 +40,7 @@ depth-two open in the original source. -/
 theorem hom_ext_of_boundary_two_le_depth [IsLocallyNoetherian Y]
     (f : Y ⟶ X) (g : Z ⟶ X) [IsAffineHom g] (T : Y.Opens)
     (hdepth : ∀ y : Y, y ∉ T →
-      (2 : ℕ∞) ≤ Module.depth (Y.presheaf.stalk y) (Y.presheaf.stalk y))
+      (2 : ℕ∞) ≤ Module.localDepth (Y.presheaf.stalk y) (Y.presheaf.stalk y))
     (r s : Y ⟶ Z) (hr : r ≫ g = f) (hs : s ≫ g = f)
     (h : T.ι ≫ r = T.ι ≫ s) : r = s := by
   have : IsIso (map (T.ι ≫ f) f T.ι rfl) := isIso_boundaryMap f T hdepth
@@ -56,7 +56,7 @@ theorem existsUnique_hom_of_boundary_two_le_depth [IsLocallyNoetherian Y]
     (f : Y ⟶ X) (g : Z ⟶ X) [IsAffineHom f] [IsAffineHom g]
     (T : Y.Opens)
     (hdepth : ∀ y : Y, y ∉ T →
-      (2 : ℕ∞) ≤ Module.depth (Y.presheaf.stalk y) (Y.presheaf.stalk y))
+      (2 : ℕ∞) ≤ Module.localDepth (Y.presheaf.stalk y) (Y.presheaf.stalk y))
     (r : T.toScheme ⟶ Z) (hr : r ≫ g = T.ι ≫ f) :
     ∃! s : Y ⟶ Z, s ≫ g = f ∧ T.ι ≫ s = r := by
   let η := map (T.ι ≫ f) f T.ι rfl
@@ -94,9 +94,9 @@ theorem existsUnique_iso_of_boundary_two_le_depth
     (f : Y ⟶ X) (g : Z ⟶ X) [IsAffineHom f] [IsAffineHom g]
     (T : Y.Opens) (T' : Z.Opens)
     (hdepth : ∀ y : Y, y ∉ T →
-      (2 : ℕ∞) ≤ Module.depth (Y.presheaf.stalk y) (Y.presheaf.stalk y))
+      (2 : ℕ∞) ≤ Module.localDepth (Y.presheaf.stalk y) (Y.presheaf.stalk y))
     (hdepth' : ∀ z : Z, z ∉ T' →
-      (2 : ℕ∞) ≤ Module.depth (Z.presheaf.stalk z) (Z.presheaf.stalk z))
+      (2 : ℕ∞) ≤ Module.localDepth (Z.presheaf.stalk z) (Z.presheaf.stalk z))
     (e : T.toScheme ≅ T'.toScheme)
     (he : (e.hom ≫ T'.ι) ≫ g = T.ι ≫ f) :
     ∃! a : Y ≅ Z, a.hom ≫ g = f ∧ T.ι ≫ a.hom = e.hom ≫ T'.ι := by

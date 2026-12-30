@@ -43,14 +43,14 @@ theorem exists_smooth_localization_ker_factorization
     [Field K] [PerfectField K] [CommRing B] [Field L]
     [Algebra K B] [Algebra K L] [Algebra.FiniteType K B]
     (f : B →ₐ[K] L) :
-    ∃ d : B ⧸ RingHom.ker f,
+    ∃ d : B ⧸ RingHom.ker f.toRingHom,
       d ≠ 0 ∧ Algebra.Smooth K (Localization.Away d) ∧
         ∃ g : Localization.Away d →ₐ[K] L,
           ∀ b : B,
-            g (algebraMap (B ⧸ RingHom.ker f) (Localization.Away d)
-              (Ideal.Quotient.mk (RingHom.ker f) b)) = f b := by
-  have : (RingHom.ker f).IsPrime := RingHom.ker_isPrime f.toRingHom
-  let Q := B ⧸ RingHom.ker f
+            g (algebraMap (B ⧸ RingHom.ker f.toRingHom) (Localization.Away d)
+              (Ideal.Quotient.mk (RingHom.ker f.toRingHom) b)) = f b := by
+  have : (RingHom.ker f.toRingHom).IsPrime := RingHom.ker_isPrime f.toRingHom
+  let Q := B ⧸ RingHom.ker f.toRingHom
   have : Algebra.FinitePresentation K Q :=
     Algebra.FinitePresentation.of_finiteType.mp inferInstance
   let F := Localization.AtPrime (⊥ : Ideal Q)
@@ -78,7 +78,7 @@ theorem exists_smooth_localization_ker_factorization
   refine ⟨d, hd0, hsmooth, g, fun b => ?_⟩
   change IsLocalization.Away.lift d hqd
       (algebraMap Q (Localization.Away d)
-        (Ideal.Quotient.mk (RingHom.ker f) b)) = f b
+        (Ideal.Quotient.mk (RingHom.ker f.toRingHom) b)) = f b
   rw [IsLocalization.Away.lift_eq]
   exact Ideal.kerLiftAlg_mk f b
 

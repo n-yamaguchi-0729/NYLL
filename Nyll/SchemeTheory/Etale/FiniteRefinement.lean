@@ -64,22 +64,22 @@ theorem Etale.exists_finite_refinement
   let α : X.sheaf ⟶ A := Scheme.DirectImageAlgebra.structureMap g
   let F : X.Modules := Scheme.RelativeSpec.underlyingModule α
   have : F.IsQuasicoherent := Scheme.DirectImageAlgebra.isQuasicoherent_underlyingModule g
-  have hCover : IsOpenCover (fun W : X.AffineZariskiSite => W.1) :=
+  have hCover : IsOpenCover (fun W : X.AffineZariskiSite => W.val) :=
     iSup_affineOpens_eq_top X
   obtain ⟨s, hs⟩ := hCover.exists_finite_of_compactSpace
   let V : s → X.AffineZariskiSite := fun i => i.val
-  let R (i : s) : CommRingCat.{u} := Γ(X, (V i).1)
-  let B (i : s) : CommRingCat.{u} := A.obj.obj (op (V i).1)
-  let (i : s) : Algebra (R i) (B i) := (α.hom.app (op (V i).1)).hom.toAlgebra
+  let R (i : s) : CommRingCat.{u} := Γ(X, (V i).val)
+  let B (i : s) : CommRingCat.{u} := A.obj.obj (op (V i).val)
+  let (i : s) : Algebra (R i) (B i) := (α.hom.app (op (V i).val)).hom.toAlgebra
   have hChart (i : s) :
       ∃ C : Subalgebra (R i) (B i), Module.Finite (R i) C ∧
         (Spec.map (CommRingCat.ofHom (algebraMap (R i) C))).ZariskiLocallyFactorsThrough
-          (pullback.snd f (V i).2.fromSpec) :=
+          (pullback.snd f (V i).property.fromSpec) :=
     Scheme.Hom.ZariskiLocallyFactorsThrough.exists_finite_subalgebra_on_affine
       g f hgLocal (V i)
   choose C hCFinite hCLocal using hChart
-  let K (i : s) : Submodule (X.ringCatSheaf.obj.obj (op (V i).1))
-      (F.val.obj (op (V i).1)) := by
+  let K (i : s) : Submodule (X.ringCatSheaf.obj.obj (op (V i).val))
+      (F.val.obj (op (V i).val)) := by
     change Submodule (R i) (B i)
     exact (C i).toSubmodule
   have hK (i : s) : (K i).FG := by
@@ -91,12 +91,12 @@ theorem Etale.exists_finite_refinement
   have : (show X.Modules from N.toSheafOfModules).IsQuasicoherent := hNQC
   let Y : Scheme.{u} := Scheme.GeneratedAlgebra.scheme α N
   let q : Y ⟶ X := Scheme.GeneratedAlgebra.toBase α N
-  have hIntegral (W : X.AffineZariskiSite) : (α.hom.app (op W.1)).hom.IsIntegral :=
-    g.isIntegral_app W.1 W.2
+  have hIntegral (W : X.AffineZariskiSite) : (α.hom.app (op W.val)).hom.IsIntegral :=
+    g.isIntegral_app W.val W.property
   have hFinite : IsFinite q := Scheme.GeneratedAlgebra.isFinite_toBase α N hIntegral hNFinite
   have hSurjective : Surjective q := Scheme.DirectImageAlgebra.surjective_toBase g N
   have hContained (i : s) : (C i).toSubring ≤
-      Scheme.GeneratedAlgebra.sectionSubring α N.toSubmodule (op (V i).1) := by
+      Scheme.GeneratedAlgebra.sectionSubring α N.toSubmodule (op (V i).val) := by
     apply Scheme.GeneratedAlgebra.subalgebra_le_sectionSubring_of_le_submodule α N (V i) (C i)
     exact hN i
   have hLocal : q.ZariskiLocallyFactorsThrough f :=

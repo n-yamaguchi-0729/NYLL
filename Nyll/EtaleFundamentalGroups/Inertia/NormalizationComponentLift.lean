@@ -8,7 +8,7 @@ module
 
 public import Nyll.EtaleFundamentalGroups.Inertia.NormalizationComponent
 public import Nyll.SchemeTheory.FiniteEtale.Forget.FiniteCoproducts
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.AlgebraicGeometry.Limits
 public import Mathlib.AlgebraicGeometry.Normalization
 public import Mathlib.AlgebraicGeometry.OpenImmersion

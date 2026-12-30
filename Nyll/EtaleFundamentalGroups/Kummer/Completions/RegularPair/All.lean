@@ -6,7 +6,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-public import Nyll.EtaleFundamentalGroups.Kummer.Completions.RegularPair.ParameterQuotient
 public import Nyll.EtaleFundamentalGroups.Kummer.Completions.RegularPair.RootPrimeDVR
 
 /-! Canonical aggregate for EtaleFundamentalGroups.Kummer.Completions.RegularPair. -/

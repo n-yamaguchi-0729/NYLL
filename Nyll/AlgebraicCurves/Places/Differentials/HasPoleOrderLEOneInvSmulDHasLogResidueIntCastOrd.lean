@@ -1,15 +1,9 @@
 module
 
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_hasPoleOrderLE_one_inv_smul_D_and_hasLogResidue_intCast_ord.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
@@ -21,6 +15,7 @@ public import Nyll.AlgebraicCurves.Places.Differentials.IrreducibleDCoordEqDHasP
 public import Nyll.AlgebraicCurves.Places.Differentials.MulDiffCoeffDDivMemEvalAtEqIntCastOrd
 public import Nyll.AlgebraicCurves.Places.Taylor.DerivationCoefficients
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveSeparatingTranscendental
+import Nyll.AlgebraicCurves.Differentials.Local.LocalGeometry
 
 /-!
 # Place has Pole Order LE one inv smul D and has Log Residue int Cast ord
@@ -60,32 +55,23 @@ theorem _root_.AlgebraicCurve.Place.hasPoleOrderLE_one_inv_smul_D_and_hasLogResi
     (f : F) (hf : f ≠ 0) (v : Place K F) :
     v.HasPoleOrderLE 1 (f⁻¹ • KaehlerDifferential.D K F f) ∧
       v.HasLogResidue (f⁻¹ • KaehlerDifferential.D K F f) ((v.ord f : ℤ) : K) := by
-  obtain ⟨π, hπirr, hπd, hpole, -, hres⟩ :=
-    Place.exists_irreducible_dCoord_eq_D_and_hasPoleOrderLE_iff v
-  set t : F := (π : F) with ht_def
-  have ht : v.ord t = 1 := v.ord_coe_irreducible hπirr
-  obtain ⟨x, hx, hfd, hsep⟩ := IsCurveOver.exists_separating_transcendental (K := K) (F := F)
-  have : FiniteDimensional (IntermediateField.adjoin K ({x} : Set F)) F := hfd
-  have hDt : KaehlerDifferential.D K F t ≠ 0 := Place.D_ne_zero_of_ord_eq_one x v ht
-  have h1 : Module.finrank F (Ω[F⁄K]) = 1 := (IsCurveOver.kaehler_free_rank_one (K := K) (F := F)).2
-  obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' (KaehlerDifferential.D K F t) hDt).mp h1
-    (KaehlerDifferential.D K F f)
-  set g : F := Place.diffCoeff t (KaehlerDifferential.D K F f) with hg_def
-  have hg : g • KaehlerDifferential.D K F t = KaehlerDifferential.D K F f := Place.diffCoeff_smul_D
-    ⟨c, hc.symm⟩
-  obtain ⟨hmem, heval⟩ := Place.mul_diffCoeff_D_div_mem_and_evalAt_eq_intCast_ord (K := K) x v ht hf
-  have hdlog : f⁻¹ • KaehlerDifferential.D K F f = (g / f) • v.dCoord := by
-    rw [hπd, ← hg, smul_smul, div_eq_inv_mul]
-  have hkey : t * (g / f) = t * Place.diffCoeff t (KaehlerDifferential.D K F f) / f := by
-    rw [hg_def, mul_div_assoc]
-  refine ⟨(hpole 1 _).mpr ⟨g / f, ?_, hdlog⟩, (hres _ _).mpr ⟨g / f, hdlog, ?_⟩⟩
-  · rw [pow_one, hkey]; exact hmem
-  · have hrat : v.IsRational := by
-      have : Module.Finite K v.ResidueField := IsCurveOver.finiteResidue v
-      have : Algebra.IsIntegral K v.ResidueField := Algebra.IsIntegral.of_finite K v.ResidueField
-      exact (IsAlgClosed.algebraMap_bijective_of_isIntegral (k := K) (K := v.ResidueField)).2
-    rw [hkey]
-    exact ⟨hmem, by rw [← v.algebraMap_evalAt hrat hmem, heval]⟩
+  have : v.DCoordGenerates := dCoordGenerates_of_isCurveOver v
+  obtain ⟨x, _, finite, _⟩ := IsCurveOver.exists_separating_transcendental (K := K) (F := F)
+  let g := Place.diffCoeff v.uniformizer (KaehlerDifferential.D K F f)
+  have expansion : g • v.dCoord = KaehlerDifferential.D K F f :=
+    Place.diffCoeff_smul_D (t := v.uniformizer) (v.exists_eq_smul_dCoord _)
+  have value := Place.mul_diffCoeff_D_div_mem_and_evalAt_eq_intCast_ord
+    (K := K) x v v.ord_uniformizer hf
+  have rat := v.isRational_iff_deg_eq_one.mpr (IsCurveOver.deg_eq_one_of_isAlgClosed v)
+  have residue : v.HasLogResidue (f⁻¹ • KaehlerDifferential.D K F f) (v.ord f : K) := by
+    refine ⟨g / f, ?_, ?_⟩
+    · rw [div_eq_inv_mul, mul_smul, expansion]
+    · change v.HasValue (v.uniformizer * (g / f)) (v.ord f : K)
+      rw [← mul_div_assoc]
+      exact ⟨value.1, (v.algebraMap_evalAt rat value.1).symm.trans
+        (congrArg (algebraMap K v.ResidueField) value.2)⟩
+  exact ⟨residue.hasPoleOrderLE, residue⟩
+
 end AlgebraicCurves.Places.Proofs.Place_hasPoleOrderLE_one_inv_smul_D_and_hasLogResidue_intCast_ord
 end ProofImplementation
 

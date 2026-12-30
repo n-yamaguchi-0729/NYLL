@@ -60,9 +60,7 @@ def tensorProductLinearMapToDescentCompatible :
     (M →ₗ[R] N) →ₗ[R]
       tensorProductDescentCompatibleLinearMaps
         (R := R) (S := S) (M := M) (N := N) where
-  toFun f := ⟨f.baseChange S, by
-    intro m
-    simp [tensorProductDescentLeft, tensorProductDescentRight]⟩
+  toFun f := ⟨f.baseChange S, fun _ => rfl⟩
   map_add' f g := by
     apply Subtype.ext
     exact LinearMap.baseChange_add f g

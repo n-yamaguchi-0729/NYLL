@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -37,7 +37,7 @@ def sectionConjugationH1 :
   let pull (t : T) : ContinuousAddMonoidHom (Additive Γ) (Additive Γ) :=
     { toAddMonoidHom := (a t⁻¹).toMonoidHom.toAdditive
       continuous_toFun :=
-        ((continuous_const.mul continuous_subtype_val).mul continuous_const).subtype_mk _ }
+        ((continuous_const.mul continuous_subtypeVal).mul continuous_const).subtype_mk _ }
   let transform (t : T) : Module.End (ZMod p) H :=
     ({ toFun := fun c => c.comp (pull t)
        map_zero' := rfl

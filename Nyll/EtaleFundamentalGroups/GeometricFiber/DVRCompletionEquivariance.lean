@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -39,9 +39,9 @@ theorem exists_dvrCompletionEquiv_of_ringEquiv (e : D ≃+* E) :
   intro hLocal
   obtain ⟨H, hH⟩ := AdicCompletion.exists_ringEquivOfIdealMap (maximalIdeal D) (maximalIdeal E)
     e (map_ringEquiv_maximalIdeal e)
-  have h₂ : IsLocalHom H.toRingHom :=
-    isLocalHom_of_leftInverse H.symm.toRingHom H.symm_apply_apply
-  refine ⟨H, hH, ?_⟩
+  refine ⟨H, ?_⟩
+  intro h₂
+  refine ⟨hH, ?_⟩
   intro z
   obtain ⟨d, rfl⟩ := residue_surjective (R := D) z
   let Dhat := AdicCompletion (maximalIdeal D) D

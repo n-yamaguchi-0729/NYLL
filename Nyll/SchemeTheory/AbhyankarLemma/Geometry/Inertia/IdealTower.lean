@@ -105,7 +105,7 @@ theorem idealInertiaRestriction_ker_eq_range_relative
   · rintro ⟨sigmaKer, rfl⟩
     apply MonoidHom.mem_ker.mpr
     apply Subtype.ext
-    exact sigmaKer.1.property
+    exact sigmaKer.val.property
 
 end Restriction
 

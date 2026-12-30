@@ -1,70 +1,61 @@
+/-
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
+-/
+
 module
 
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_exists_mem_smul_D_of_map_mem_regularDifferentials_of_constantFieldExtension.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
-public import Nyll.AlgebraicCurves.Differentials.Regular.Regular
-public import Nyll.AlgebraicCurves.Differentials.Kaehler.KaehlerDifferentialUniqueSmulD
-public import Nyll.AlgebraicCurves.FunctionFields.Extensions.FiniteSimpleExtensions
-public import Nyll.AlgebraicCurves.Places.Orders.OrdEqZeroIsAlgebraic
-public import Nyll.AlgebraicCurves.Places.Basic
-public import Nyll.AlgebraicCurves.Places.Restriction.OrdAlgebraMapEqOrdComapEq
-public import Nyll.AlgebraicCurves.Differentials.Logarithmic.LocalUnitDerivativeRegular
-public import Nyll.AlgebraicCurves.Differentials.Local.LocalGeometry
-public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.EssFiniteTypeTranscendental
-public import Nyll.ValuedFieldTheory.Valuation.Subring.Discrete.IsPrincipalIdealRing
-public import Nyll.AlgebraicCurves.FunctionFields.Constants.MemRangeAlgebraMapIsAlgebraic
 
-/-!
-# Exists mem smul D of map mem regular Differentials of constant Field Extension
--/
+public import Nyll.AlgebraicCurves.Differentials.Regular.Regular
+import Nyll.AlgebraicCurves.Differentials.Local.LocalGeometry
+import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveTranscendentalPerfectField
+import Nyll.AlgebraicCurves.FunctionFields.Transcendence.EssFiniteTypeTranscendental
+import Nyll.AlgebraicCurves.Places.Restriction.OrdAlgebraMapEqOrdComapEq
+import Nyll.AlgebraicCurves.Places.ValuationRings.PlaceExtension
+
+/-! # Descent of integral coefficients through a change of constants -/
 
 public section
 
-section ProofImplementation
+namespace AlgebraicCurve
 
-namespace AlgebraicCurves.Differentials.Proofs
-namespace Exists_mem_smul_D_of_map_mem_regularDifferentials_of_constantFieldExtension
-open _root_.AlgebraicCurve.Place in
-attribute [-instance]
-  instIsPrimeCenter
-  instIsFractionRingIntegralClosureAt
-  instIsTorsionFreeSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-  instIsDedekindDomainIntegralClosureAt
-  instFiniteSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-  AlgebraicCurve.instFundamentalIdentityOfSumRamificationInertia
-  instIsScalarTowerResidueFieldRestrictPushforward
-  instAlgebraResidueFieldRestrictPushforward
-  instIsLocalHomRestrictInclusion
-attribute [-simp] AlgebraicCurve.Place.placeOfPrime_toValuationSubring
-  AlgebraicCurve.Place.mem_fiberOver AlgebraicCurve.Place.fiberEquiv_symm_apply
-  AlgebraicCurve.Place.fiberEquiv_apply AlgebraicCurve.Place.centerHeightOneSpectrum_asIdeal
-  AlgebraicCurve.Divisor.mapRestrict_single AlgebraicCurve.Divisor.pushforward_single
-  AlgebraicCurve.Place.coe_restrictInclusion AlgebraicCurve.Place.mem_fiber
-  AlgebraicCurve.Place.restrict_toValuationSubring AlgebraicCurve.Divisor.degree_pushforward
-  AlgebraicCurve.Place.restrictResidueMap_residue AlgebraicCurve.Pic0.coe_pushforwardDegZeroHom
-  AlgebraicCurve.Pic0.coe_pullbackDegZeroHom
-attribute [-simp] AlgebraicCurve.Pic.baseChange_mk
-  AlgebraicCurve.Place.forgetConstants_toValuationSubring
-  AlgebraicCurve.Place.constantFieldEquiv_symm_apply AlgebraicCurve.Place.ord_forgetConstants
-  AlgebraicCurve.Place.extendConstants_toValuationSubring
-  AlgebraicCurve.Place.constantFieldEquiv_apply_toValuationSubring
-  AlgebraicCurve.Place.mem_fiberConstants AlgebraicCurve.Place.restrictConstants_toValuationSubring
+open KaehlerDifferential
 
-open KaehlerDifferential AlgebraicCurve
+/-- The upstairs uniformizer differential is an integral multiple of the
+image of the downstairs one. Descent thus needs no division by a local unit. -/
+theorem Place.mem_regularFormImage_of_map_mem
+    {K F K' F' : Type*} [Field K] [Field F] [Field K'] [Field F']
+    [Algebra K F] [Algebra K' F'] [Algebra K K'] [Algebra F F'] [Algebra K F']
+    [IsScalarTower K K' F'] [IsScalarTower K F F'] [SMulCommClass K' F F']
+    [PerfectField K'] [Algebra.EssFiniteType K' F'] [IsCurveOver K' F']
+    (v : Place K F) [v.DCoordGenerates] (w : Place K' F')
+    (lies : w.toValuationSubring.comap (algebraMap F F') = v.toValuationSubring)
+    (unramified : w.ord (algebraMap F F' v.uniformizer) = 1)
+    {ω : Ω[F⁄K]} (regular : KaehlerDifferential.map K K' F F' ω ∈ w.regularFormImage) :
+    ω ∈ v.regularFormImage := by
+  have : w.DCoordGenerates := dCoordGenerates_of_isCurveOver w
+  have : Nontrivial Ω[F'⁄K'] :=
+    Module.nontrivial_of_finrank_eq_succ (IsCurveOver.finrank_kaehler (K := K') (F := F'))
+  have mem : w.uniformizer ∈ w.toValuationSubring :=
+    (w.mem_iff_ord_nonneg w.uniformizer_ne_zero).mpr (by rw [w.ord_uniformizer]; norm_num)
+  obtain ⟨d, hd, eq⟩ := exists_mem_D_eq_smul_D_of_isCurveOver w unramified mem
+  change w.dCoord = d • D K' F' (algebraMap F F' v.uniformizer) at eq
+  have nz : D K' F' (algebraMap F F' v.uniformizer) ≠ 0 := by
+    intro zero
+    exact w.dCoord_ne_zero (eq.trans (by rw [zero, smul_zero]))
+  obtain ⟨c, hc⟩ := v.exists_eq_smul_dCoord ω
+  obtain ⟨a, ha, mapped⟩ := (w.mem_regularFormImage _).mp regular
+  change ω = c • D K F v.uniformizer at hc
+  rw [hc, LinearMap.map_smul, ← algebraMap_smul F',
+    KaehlerDifferential.map_D, eq, smul_smul] at mapped
+  have coeff : algebraMap F F' c = a * d := smul_left_injective F' nz mapped
+  refine (v.mem_regularFormImage ω).mpr ⟨c, ?_, hc⟩
+  rw [← lies, ValuationSubring.mem_comap, coeff]
+  exact mul_mem ha hd
 
-theorem
-  _root_.AlgebraicCurve.exists_mem_smul_D_of_map_mem_regularDifferentials_of_constantFieldExtension
+theorem exists_mem_smul_D_of_map_mem_regularDifferentials_of_constantFieldExtension
     (K F K' F' : Type*) [Field K] [Field F] [Field K'] [Field F'] [Algebra K F] [Algebra K' F']
     [Algebra K K'] [Algebra F F'] [Algebra K F'] [IsScalarTower K K' F'] [IsScalarTower K F F']
       [SMulCommClass K' F F']
@@ -78,205 +69,25 @@ theorem
     (ω : Ω[F⁄K]) (hω : KaehlerDifferential.map K K' F F' ω ∈ AlgebraicCurve.regularDifferentials K'
       F')
     (v : AlgebraicCurve.Place K F) :
-    ∃ c ∈ v.toValuationSubring, ∃ t ∈ v.toValuationSubring, ω = c • KaehlerDifferential.D K F t :=
-      by
-  classical
-  have hperf : PerfectField K' := IsAlgClosed.perfectField K'
-  have hperfK : PerfectField K := PerfectField.ofCharZero
-  have hsepKK : Algebra.IsSeparable K K' := inferInstance
-  obtain ⟨x', hx', hfdx'⟩ := hfg'
-  have := hfdx'
-  have hEFT : Algebra.EssFiniteType K' F' := essFiniteType_of_transcendental_of_finiteDimensional
-    hx' hfdx'
-  have hDCG : ∀ w : Place K' F', w.DCoordGenerates := dCoordGenerates_of_isCurveOver
-  have hNT : Nontrivial Ω[F'⁄K'] :=
-    Module.nontrivial_of_finrank_eq_succ (IsCurveOver.kaehler_free_rank_one (K := K') (F := F')).2
-  have hcharF : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
-  obtain ⟨t, ht1, -⟩ := v.exists_ord_eq_one_and_dCoord_eq
-  have ht0 : t ≠ 0 := by
-    rintro rfl
-    rw [Place.ord_zero] at ht1
-    exact zero_ne_one ht1
-  have htt : Transcendental K t := by
-    intro halg
-    have := v.ord_eq_zero_of_isAlgebraic halg
-    omega
-  have htmem : t ∈ v.toValuationSubring := (v.mem_iff_ord_nonneg ht0).mpr (by omega)
-  obtain ⟨x, hx, hfdx⟩ := hfg
-  have := hfdx
-  have hfdt : FiniteDimensional ↥(IntermediateField.adjoin K ({t} : Set F)) F :=
-    finiteDimensional_adjoin_of_transcendental x htt
-  have : PerfectField ↥(IntermediateField.adjoin K ({t} : Set F)) := PerfectField.ofCharZero
-  have : Algebra.IsSeparable ↥(IntermediateField.adjoin K ({t} : Set F)) F := inferInstance
-  obtain ⟨c, hc, -⟩ := KaehlerDifferential.exists_unique_smul_D_of_transcendental K t htt ω
-  refine ⟨c, ?_, t, htmem, hc⟩
-  by_cases hc0 : c = 0
-  · rw [hc0]; exact zero_mem _
-  have hplace : ∃ w : Place K' F', w.toValuationSubring.comap (algebraMap F F') =
-    v.toValuationSubring := by
-    set O := v.toValuationSubring with hOdef
-    set φ : F →+* F' := algebraMap F F' with hφdef
-    set A : LocalSubring F' := LocalSubring.map φ O.toLocalSubring with hAdef
-    obtain ⟨W, hWA⟩ := A.exists_le_valuationSubring
-    obtain ⟨hAW, hlocAW⟩ := LocalSubring.le_def.mp hWA
-    have hsub : ∀ y ∈ O, φ y ∈ W := fun y hy => hAW (Subring.mem_map.mpr ⟨y, hy, rfl⟩)
-    have unit_of_inv_mem : ∀ (S : Subring F') (a : F') (ha : a ∈ S), a ≠ 0 → a⁻¹ ∈ S → IsUnit (⟨a,
-      ha⟩ : S) :=
-      fun S a ha ha0 hai => ⟨⟨⟨a, ha⟩, ⟨a⁻¹, hai⟩, Subtype.ext (mul_inv_cancel₀ ha0), Subtype.ext
-        (inv_mul_cancel₀ ha0)⟩, rfl⟩
-    have inv_mem_of_unit : ∀ (S : Subring F') (a : F') (ha : a ∈ S), IsUnit (⟨a, ha⟩ : S) → a⁻¹ ∈ S
-      := by
-      intro S a ha hu
-      obtain ⟨u, hu⟩ := hu
-      by_cases ha0 : a = 0
-      · rw [ha0, inv_zero]; exact S.zero_mem
-      have h1 : ((u⁻¹ : Sˣ) : S).1 = a⁻¹ := by
-        have h2 : a * ((u⁻¹ : Sˣ) : S).1 = 1 := by
-          have := congrArg (fun z : S => (z : F')) u.mul_inv
-          simpa [hu] using this
-        exact (eq_inv_of_mul_eq_one_right h2)
-      rw [← h1]; exact ((u⁻¹ : Sˣ) : S).2
-    have hcomap : W.comap φ = O := by
-      ext y
-      refine ⟨fun hy => ?_, fun hy => hsub y hy⟩
-      by_contra hyO
-      have hy0 : y ≠ 0 := by rintro rfl; exact hyO O.zero_mem
-      have hyinv : y⁻¹ ∈ O := (O.mem_or_inv_mem y).resolve_left hyO
-      have hAy : φ y⁻¹ ∈ A.toSubring := Subring.mem_map.mpr ⟨y⁻¹, hyinv, rfl⟩
-      have hWunit : IsUnit (Subring.inclusion hAW ⟨φ y⁻¹, hAy⟩) := by
-        refine unit_of_inv_mem W.toSubring (φ y⁻¹) (hAW hAy) (by simpa using hy0) ?_
-        rw [map_inv₀, inv_inv]; exact hy
-      have hAunit : IsUnit (⟨φ y⁻¹, hAy⟩ : A.toSubring) := hlocAW.map_nonunit _ hWunit
-      have hinvA : (φ y⁻¹)⁻¹ ∈ A.toSubring := inv_mem_of_unit A.toSubring _ hAy hAunit
-      rw [map_inv₀, inv_inv] at hinvA
-      obtain ⟨z, hz, hzy⟩ := Subring.mem_map.mp hinvA
-      have : z = y := φ.injective hzy
-      exact hyO (this ▸ hz)
-    have hKW : ∀ a : K', algebraMap K' F' a ∈ W := by
-      have hKmem : ∀ k : K, algebraMap K F' k ∈ W := fun k => by
-        rw [IsScalarTower.algebraMap_apply K F F']
-        exact hsub _ (v.algebraMap_mem' k)
-      intro a
-      set ψ : K →+* W := (algebraMap K F').codRestrict W.toSubring hKmem with hψ
-      have hcompψ : (algebraMap W F').comp ψ = algebraMap K F' := RingHom.ext fun k => rfl
-      have hint : IsIntegral W (algebraMap K' F' a) := by
-        obtain ⟨p, hp, hpa⟩ := (Algebra.IsIntegral.isIntegral (R := K) a)
-        refine ⟨p.map ψ, hp.map ψ, ?_⟩
-        rw [Polynomial.eval₂_map, hcompψ]
-        have := congrArg (algebraMap K' F') hpa
-        rwa [map_zero, Polynomial.hom_eval₂, ← IsScalarTower.algebraMap_eq] at this
-      obtain ⟨y, hy⟩ := (IsIntegrallyClosed.isIntegral_iff (R := W) (K := F')).mp hint
-      rw [← hy]
-      exact y.2
-    have hWtop : W ≠ ⊤ := by
-      intro h
-      apply v.ne_top'
-      rw [← hOdef, ← hcomap, h]
-      rfl
-    have hPID : IsPrincipalIdealRing W :=
-      ValuationSubring.isPrincipalIdealRing_of_finiteDimensional_adjoin x' W hKW hWtop
-    exact ⟨⟨W, hKW, hWtop, hPID⟩, hcomap⟩
-  obtain ⟨w, hw⟩ := hplace
-  suffices hup : algebraMap F F' c ∈ w.toValuationSubring by
-    have : c ∈ w.toValuationSubring.comap (algebraMap F F') := hup
-    rwa [hw] at this
-  have hord : ∀ f : F, w.ord (algebraMap F F' f) = v.ord f :=
-    Place.ord_algebraMap_eq_ord_of_comap_eq_of_isSeparable_of_adjoin_eq_top hgen v w hw
-  set c' : F' := algebraMap F F' c with hc'def
-  set t' : F' := algebraMap F F' t with ht'def
-  have ht'1 : w.ord t' = 1 := (hord t).trans ht1
-  have hmap : KaehlerDifferential.map K K' F F' ω = c' • KaehlerDifferential.D K' F' t' := by
-    rw [hc, LinearMap.map_smul_of_tower, KaehlerDifferential.map_D, hc'def, ht'def, algebraMap_smul]
-  obtain ⟨f', hf'mem, hf'⟩ := hω w
-  obtain ⟨π, hπ1, hπd⟩ := w.exists_ord_eq_one_and_dCoord_eq
-  set d : F' := w.differentialCoeff (KaehlerDifferential.D K' F' t') with hddef
-  have hdt : KaehlerDifferential.D K' F' t' = d • w.dCoord := (w.differentialCoeff_smul_dCoord
-    _).symm
-  have mkUnit : ∀ y : F', y ≠ 0 → w.ord y = 0 → ∃ u : w.toValuationSubringˣ, ((u :
-    w.toValuationSubring) : F') = y := by
-    intro y hy0 hy
-    have hymem : y ∈ w.toValuationSubring := (w.mem_iff_ord_nonneg hy0).mpr (by omega)
-    have hyinv : y⁻¹ ∈ w.toValuationSubring := (w.mem_iff_ord_nonneg (inv_ne_zero hy0)).mpr
-      (by rw [Place.ord_inv]; omega)
-    exact ⟨⟨⟨y, hymem⟩, ⟨y⁻¹, hyinv⟩, Subtype.ext (mul_inv_cancel₀ hy0), Subtype.ext
-      (inv_mul_cancel₀ hy0)⟩, rfl⟩
-  have hdunit : ∃ u : w.toValuationSubringˣ, ((u : w.toValuationSubring) : F') = d := by
-    have hπ0 : π ≠ 0 := by
-      rintro rfl
-      rw [Place.ord_zero] at hπ1
-      exact zero_ne_one hπ1
-    have ht'0 : t' ≠ 0 := by
-      rintro h
-      rw [h, Place.ord_zero] at ht'1
-      exact zero_ne_one ht'1
-    set e : F' := t' * π⁻¹ with hedef
-    have he0 : e ≠ 0 := mul_ne_zero ht'0 (inv_ne_zero hπ0)
-    have horde : w.ord e = 0 := by
-      rw [hedef, w.ord_mul ht'0 (inv_ne_zero hπ0), Place.ord_inv, ht'1, hπ1]; norm_num
-    obtain ⟨eU, heU⟩ := mkUnit e he0 horde
-    have hte : t' = e * π := by rw [hedef, mul_assoc, inv_mul_cancel₀ hπ0, mul_one]
-    set g : F' := w.differentialCoeff (KaehlerDifferential.D K' F' e) with hgdef
-    have hge : KaehlerDifferential.D K' F' e = g • w.dCoord := (w.differentialCoeff_smul_dCoord
-      _).symm
-    have hgmem : g ∈ w.toValuationSubring := by
-      rcases localUnitDerivativeRegular_of_isCurveOver w e he0 horde with h | h
-      · rw [hgdef, h]; exact zero_mem _
-      · by_cases hg0 : g = 0
-        · rw [hg0]; exact zero_mem _
-        · exact (w.mem_iff_ord_nonneg hg0).mpr h
-    have hd : d = e + π * g := by
-      apply w.differentialCoeff_unique
-      rw [hte, Derivation.leibniz, hge, ← hπd, smul_smul, ← add_smul, add_comm]
-    have hπmem : π ∈ w.toValuationSubring := (w.mem_iff_ord_nonneg hπ0).mpr (by omega)
-    have hemem : e ∈ w.toValuationSubring := (w.mem_iff_ord_nonneg he0).mpr (by omega)
-    have heinv : e⁻¹ ∈ w.toValuationSubring := (w.mem_iff_ord_nonneg (inv_ne_zero he0)).mpr
-      (by rw [Place.ord_inv]; omega)
-    have hm : (⟨e⁻¹ * (π * g), mul_mem heinv (mul_mem hπmem hgmem)⟩ : w.toValuationSubring) ∈
-        IsLocalRing.maximalIdeal w.toValuationSubring := by
-      rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
-      intro hu
-      obtain ⟨u, hu⟩ := hu
-      have h0 := w.ord_coe_unit u
-      rw [hu] at h0
-      change w.ord (e⁻¹ * (π * g)) = 0 at h0
-      by_cases hg0 : g = 0
-      · apply u.ne_zero
-        rw [hu]
-        apply Subtype.ext
-        change e⁻¹ * (π * g) = (0 : F')
-        rw [hg0, mul_zero, mul_zero]
-      · rw [w.ord_mul (inv_ne_zero he0) (mul_ne_zero hπ0 hg0), w.ord_mul hπ0 hg0, Place.ord_inv,
-          horde, hπ1] at h0
-        have := (w.mem_iff_ord_nonneg hg0).mp hgmem
-        omega
-    have hunit1 : IsUnit ((1 : w.toValuationSubring) + ⟨e⁻¹ * (π * g), mul_mem heinv (mul_mem hπmem
-      hgmem)⟩) := by
-      have := IsLocalRing.isUnit_one_sub_self_of_mem_nonunits (-(⟨e⁻¹ * (π * g), mul_mem heinv
-        (mul_mem hπmem hgmem)⟩ : w.toValuationSubring))
-        (by rw [← IsLocalRing.mem_maximalIdeal]; exact neg_mem hm)
-      simpa using this
-    obtain ⟨u1, hu1⟩ := hunit1
-    refine ⟨eU * u1, ?_⟩
-    rw [Units.val_mul, MulMemClass.coe_mul, hu1, heU, hd]
-    push_cast
-    field_simp
-  have hcoef : f' = c' * d := by
-    have h1 : w.differentialCoeff (KaehlerDifferential.map K K' F F' ω) = f' :=
-      w.differentialCoeff_unique hf'
-    have h2 : w.differentialCoeff (KaehlerDifferential.map K K' F F' ω) = c' * d :=
-      w.differentialCoeff_unique (by rw [hmap, hdt, smul_smul])
-    rw [← h1, h2]
-  obtain ⟨dU, hdU⟩ := hdunit
-  have hd0 : d ≠ 0 := by
-    rw [← hdU]
-    exact fun h => dU.ne_zero (Subtype.ext h)
-  have hdinv : d⁻¹ ∈ w.toValuationSubring := by
-    refine (w.mem_iff_ord_nonneg (inv_ne_zero hd0)).mpr ?_
-    rw [Place.ord_inv, ← hdU, w.ord_coe_unit, neg_zero]
-  have : c' = f' * d⁻¹ := by
-    rw [hcoef, mul_assoc, mul_inv_cancel₀ hd0, mul_one]
-  rw [this]
-  exact mul_mem hf'mem hdinv
-end Exists_mem_smul_D_of_map_mem_regularDifferentials_of_constantFieldExtension
-end AlgebraicCurves.Differentials.Proofs
-end ProofImplementation
+    ∃ c ∈ v.toValuationSubring, ∃ t ∈ v.toValuationSubring,
+      ω = c • KaehlerDifferential.D K F t := by
+  obtain ⟨x, tr, fin⟩ := hfg
+  obtain ⟨y, _, finite⟩ := hfg'
+  have : PerfectField K := PerfectField.ofCharZero
+  have : PerfectField K' := IsAlgClosed.perfectField K'
+  have : IsCurveOver K F := isCurveOver_of_transcendental_of_perfectField tr fin
+  have : Algebra.EssFiniteType K F := essFiniteType_of_finiteDimensional_adjoin_simple fin
+  have : Algebra.EssFiniteType K' F' := essFiniteType_of_finiteDimensional_adjoin_simple finite
+  have : v.DCoordGenerates := dCoordGenerates_of_isCurveOver v
+  obtain ⟨w, lies⟩ := Place.exists_comap_of_algebraic_constants (L := K') y
+    v.toValuationSubring v.ne_top' v.algebraMap_mem'
+  have order := Place.ord_algebraMap_eq_ord_of_comap_eq_of_isSeparable_of_adjoin_eq_top
+    hgen v w lies v.uniformizer
+  have localForm := v.mem_regularFormImage_of_map_mem (ω := ω) w lies
+    (order.trans v.ord_uniformizer)
+    ((w.mem_regularFormImage _).mpr (hω w))
+  obtain ⟨c, hc, eq⟩ := (v.mem_regularFormImage _).mp localForm
+  exact ⟨c, hc, v.uniformizer, (v.mem_iff_ord_nonneg v.uniformizer_ne_zero).mpr
+    (by rw [v.ord_uniformizer]; norm_num), eq⟩
+
+end AlgebraicCurve

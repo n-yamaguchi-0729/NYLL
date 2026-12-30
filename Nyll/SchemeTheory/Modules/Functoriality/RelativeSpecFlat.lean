@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.AlgebraicGeometry.CoherentFinite.Basic
+
 public import Nyll.SchemeTheory.Modules.Functoriality.FiniteRelativeSpec
 public import Nyll.SchemeTheory.Modules.FiniteType.FiniteFreeAffineSections
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
@@ -43,7 +45,8 @@ theorem finiteFreeLocus_eq_top_of_flat_affineSections
     (X := X) (x := x) (U := ⊤) (Set.mem_univ x)
   have hx : x ∈ Set.range hU.fromSpec := hU.range_fromSpec.symm ▸ hxU
   obtain ⟨p, rfl⟩ := hx
-  have : Module.Finite Γ(X, U) Γ(M, U) := moduleFinite_sections_of_isFiniteType M U hU
+  have : Module.Finite Γ(X, U) Γ(M, U) :=
+    Stacks.AlgebraicGeometry.CoherentFinite.finite_sections M hU
   have : Module.Flat Γ(X, U) Γ(M, U) := hflat U hU
   have : p.asIdeal.IsPrime := p.isPrime
   have : Module.Free (Localization.AtPrime p.asIdeal)
@@ -61,27 +64,27 @@ variable {X : Scheme.{u}} {A : TopCat.Sheaf CommRingCat.{u} X}
 /-- Flatness is detected on the original affine section algebras of the
 constructed relative spectrum. -/
 theorem flat_toBase_iff : Flat (toBase α) ↔
-    ∀ U : X.AffineZariskiSite, (α.hom.app (op U.1)).hom.Flat := by
+    ∀ U : X.AffineZariskiSite, (α.hom.app (op U.val)).hom.Flat := by
   have hlocal : IsZariskiLocalAtSource (@Flat.{u}) :=
     HasRingHomProperty.instIsZariskiLocalAtSource (P := @Flat.{u}) (Q := RingHom.Flat)
   have : MorphismProperty.RespectsIso (@Flat.{u}) := hlocal.toRespects
   constructor
   · intro hf U
-    have : Flat (Spec.map (α.hom.app (op U.1)) ≫ U.2.isoSpec.inv) :=
+    have : Flat (Spec.map (α.hom.app (op U.val)) ≫ U.property.isoSpec.inv) :=
       MorphismProperty.of_isPullback (isPullback_affineModel α U).flip hf
     exact Flat.SpecMap_iff.mp
-      ((MorphismProperty.cancel_right_of_respectsIso @Flat _ U.2.isoSpec.inv).mp
-        (inferInstanceAs (Flat (Spec.map (α.hom.app (op U.1)) ≫ U.2.isoSpec.inv))))
+      ((MorphismProperty.cancel_right_of_respectsIso @Flat _ U.property.isoSpec.inv).mp
+        (inferInstanceAs (Flat (Spec.map (α.hom.app (op U.val)) ≫ U.property.isoSpec.inv))))
   · intro hf
     apply (IsZariskiLocalAtSource.iff_of_openCover (openCover α)).mpr
     intro i
     let U : X.AffineZariskiSite := i
-    have hspec : Flat (Spec.map (α.hom.app (op U.1))) := Flat.SpecMap_iff.mpr (hf U)
-    have : IsOpenImmersion U.2.fromSpec := U.2.isOpenImmersion_fromSpec
-    have hj : Flat U.2.fromSpec :=
+    have hspec : Flat (Spec.map (α.hom.app (op U.val))) := Flat.SpecMap_iff.mpr (hf U)
+    have : IsOpenImmersion U.property.fromSpec := U.property.isOpenImmersion_fromSpec
+    have hj : Flat U.property.fromSpec :=
       HasRingHomProperty.of_isOpenImmersion (P := @Flat) RingHom.Flat.containsIdentities
-    have hmodel : Flat (Spec.map (α.hom.app (op U.1)) ≫ U.2.fromSpec) :=
-      Flat.comp (Spec.map (α.hom.app (op U.1))) U.2.fromSpec (hf := hspec) (hg := hj)
+    have hmodel : Flat (Spec.map (α.hom.app (op U.val)) ≫ U.property.fromSpec) :=
+      Flat.comp (Spec.map (α.hom.app (op U.val))) U.property.fromSpec (hf := hspec) (hg := hj)
     exact Eq.mp (congrArg Flat (openCover_toBase α U).symm) hmodel
 
 /-- For a finite-type algebra on a locally Noetherian scheme, the actual
@@ -98,6 +101,6 @@ theorem flat_toBase_iff_finiteFreeLocus_eq_top [IsLocallyNoetherian X]
     exact hf ⟨U, hU⟩
   · intro hfree U
     exact Modules.moduleFlat_sections_of_finiteFreeLocus_eq_top (underlyingModule α)
-      hfree U.1 U.2
+      hfree U.val U.property
 
 end AlgebraicGeometry.Scheme.RelativeSpec

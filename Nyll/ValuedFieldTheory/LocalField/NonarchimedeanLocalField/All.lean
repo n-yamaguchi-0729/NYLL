@@ -6,7 +6,6 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.ValuedFieldTheory.LocalField.NonarchimedeanLocalField.AdditiveEquiv
 public import Nyll.ValuedFieldTheory.LocalField.NonarchimedeanLocalField.Basic
 public import Nyll.ValuedFieldTheory.LocalField.NonarchimedeanLocalField.CompactModule
 public import Nyll.ValuedFieldTheory.LocalField.NonarchimedeanLocalField.FiniteExtensionCompleteDVF

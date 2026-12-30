@@ -47,7 +47,7 @@ theorem representationExtension_iff_residue_and_unique
     (D : X.EffectiveCartierDivisor) (hhor : IsHorizontal D)
     (hD : ConnectedCoverBoundaryCondition D)
     {Ω : Type u} [Field Ω] [IsSepClosed Ω]
-    (point : Spec (CommRingCat.of Ω) ⟶ D.1.supportComplement)
+    (point : Spec (CommRingCat.of Ω) ⟶ D.val.supportComplement)
     (A : Type v) [CommRing A] [IsLocalRing A] [IsNoetherianRing A]
     [IsAdicComplete (IsLocalRing.maximalIdeal A) A]
     [TopologicalSpace A] (hAdic : IsAdic (IsLocalRing.maximalIdeal A))
@@ -57,27 +57,27 @@ theorem representationExtension_iff_residue_and_unique
     (n : ℕ) (_hn : 1 ≤ n)
     (ρ : π₁ᵉᵗ(point) →ₜ* Matrix.GeneralLinearGroup (Fin n) A) :
     let : TopologicalSpace (IsLocalRing.ResidueField A) := ⊥
-    let f := fundamentalGroupHom D.1.supportComplement.ι point
+    let f := fundamentalGroupHom D.val.supportComplement.ι point
     let ρbar : π₁ᵉᵗ(point) →* Matrix.GeneralLinearGroup (Fin n)
         (IsLocalRing.ResidueField A) :=
       (Matrix.GeneralLinearGroup.map (IsLocalRing.residue A)).comp ρ.toMonoidHom
-    ((∃ τ : π₁ᵉᵗ(point ≫ D.1.supportComplement.ι) →ₜ*
+    ((∃ τ : π₁ᵉᵗ(point ≫ D.val.supportComplement.ι) →ₜ*
           Matrix.GeneralLinearGroup (Fin n) A,
         τ.comp f = ρ) ↔
-      (∃ τbar : π₁ᵉᵗ(point ≫ D.1.supportComplement.ι) →ₜ*
+      (∃ τbar : π₁ᵉᵗ(point ≫ D.val.supportComplement.ι) →ₜ*
           Matrix.GeneralLinearGroup (Fin n) (IsLocalRing.ResidueField A),
         τbar.toMonoidHom.comp f.toMonoidHom = ρbar)) ∧
-      ((∃ τ : π₁ᵉᵗ(point ≫ D.1.supportComplement.ι) →ₜ*
+      ((∃ τ : π₁ᵉᵗ(point ≫ D.val.supportComplement.ι) →ₜ*
           Matrix.GeneralLinearGroup (Fin n) A,
         τ.comp f = ρ) →
-        ∃! τ : π₁ᵉᵗ(point ≫ D.1.supportComplement.ι) →ₜ*
+        ∃! τ : π₁ᵉᵗ(point ≫ D.val.supportComplement.ι) →ₜ*
           Matrix.GeneralLinearGroup (Fin n) A,
           τ.comp f = ρ) := by
   classical
   intro sharedOwner1 f ρbar
   have hsurj : Function.Surjective f := by
     rcases fundamentalGroupHom_surjective_ker_eq_strictInertiaClosure D hD.1 with ⟨hU, hf⟩
-    let : ConnectedSpace D.1.supportComplement := hU
+    let : ConnectedSpace D.val.supportComplement := hU
     exact (hf Ω point).1
   have hresidue : Continuous (IsLocalRing.residue A) := by
     have hm : IsOpen ((IsLocalRing.maximalIdeal A : Ideal A) : Set A) := by
@@ -108,20 +108,20 @@ theorem representationExtension_iff_residue_and_unique
       exact congrArg reduction (DFunLike.congr_fun hτ g)
     · rintro ⟨τbar, hτbar⟩
       have hboundary := boundaryKernel_topologicallyPerfect_and_prosolvableEquiv D hhor hD
-      let : ConnectedSpace D.1.supportComplement := hboundary.1
+      let : ConnectedSpace D.val.supportComplement := hboundary.1
       have hperfect : (commutator f.ker).topologicalClosure = ⊤ :=
         (hboundary.2 Ω point).1
       let ρK : f.ker →ₜ* Matrix.GeneralLinearGroup (Fin n) A :=
         { toMonoidHom := ρ.toMonoidHom.comp f.ker.subtype
-          continuous_toFun := ρ.continuous_toFun.comp continuous_subtype_val }
+          continuous_toFun := ρ.continuous_toFun.comp continuous_subtypeVal }
       have hmod : ∀ g : f.ker,
           Matrix.GeneralLinearGroup.map
             (Ideal.Quotient.mk (IsLocalRing.maximalIdeal A)) (ρK g) = 1 := by
         intro g
-        change ρbar g.1 = 1
+        change ρbar g.val = 1
         rw [← hτbar]
-        change τbar (f g.1) = 1
-        have hfg : f g.1 = 1 := MonoidHom.mem_ker.mp g.2
+        change τbar (f g.val) = 1
+        have hfg : f g.val = 1 := MonoidHom.mem_ker.mp g.property
         exact (congrArg τbar hfg).trans (map_one τbar)
       have htrivial : ∀ g : f.ker, ρK g = 1 :=
         adic_representation_eq_one_of_dense_commutator
@@ -129,7 +129,7 @@ theorem representationExtension_iff_residue_and_unique
       have hker : f.ker ≤ ρ.ker := by
         intro g hg
         exact MonoidHom.mem_ker.mpr (htrivial ⟨g, hg⟩)
-      let τ₀ : π₁ᵉᵗ(point ≫ D.1.supportComplement.ι) →*
+      let τ₀ : π₁ᵉᵗ(point ≫ D.val.supportComplement.ι) →*
           Matrix.GeneralLinearGroup (Fin n) A :=
         f.toMonoidHom.liftOfSurjective hsurj ⟨ρ.toMonoidHom, hker⟩
       have hcomp : τ₀.comp f.toMonoidHom = ρ.toMonoidHom := by

@@ -8,7 +8,7 @@ module
 
 public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.RingTheory.Ideal.GoingUp
-public import Nyll.SchemeTheory.FiniteEtale.Henselian.PointedEtale
+public import Nyll.EtaleFundamentalGroups.StrictHenselian.FiniteEtaleChosenLocalization
 public import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.UnitFactorFiniteEtale
 
 /-!
@@ -36,19 +36,6 @@ open Polynomial
 
 universe u v w x
 
-private theorem isSepClosed_of_ringEquiv
-    {k : Type u} {l : Type v} [Field k] [Field l] [IsSepClosed k]
-    (e : k ≃+* l) : IsSepClosed l := by
-  constructor
-  intro p hp
-  have hp' : (p.map e.symm.toRingHom).Separable :=
-    hp.map (f := e.symm.toRingHom)
-  have hsplit : (p.map e.symm.toRingHom).Splits :=
-    IsSepClosed.splits_of_separable _ hp'
-  simpa only [Polynomial.map_map, RingEquiv.toRingHom_eq_coe,
-    RingEquiv.comp_symm, Polynomial.map_id] using
-      hsplit.map e.toRingHom
-
 /-- A finite etale algebra over a strictly Henselian local ring has a closed
 local factor canonically isomorphic to the base.
 
@@ -62,7 +49,7 @@ theorem exists_strictHenselian_finiteEtale_localizationAlgEquiv
     [IsSepClosed (IsLocalRing.ResidueField R)]
     [Module.Finite R S] [Algebra.Etale R S] [Nontrivial S] :
     ∃ q : (IsLocalRing.maximalIdeal R).primesOver S,
-      Nonempty (R ≃ₐ[R] Localization.AtPrime q.1) := by
+      Nonempty (R ≃ₐ[R] Localization.AtPrime q.val) := by
   let m := IsLocalRing.maximalIdeal R
   have hker : RingHom.ker (algebraMap R S) ≤ m :=
     IsLocalRing.le_maximalIdeal (RingHom.ker_ne_top (algebraMap R S))
@@ -71,23 +58,9 @@ theorem exists_strictHenselian_finiteEtale_localizationAlgEquiv
   let : q.IsPrime := hqmax.isPrime
   let : q.LiesOver m :=
     (Ideal.liesOver_iff q m).mpr hqcomap.symm
-  let : Algebra (Localization.AtPrime m) (Localization.AtPrime q) :=
-    Localization.AtPrime.algebraOfLiesOver m q
-  let : IsScalarTower R (Localization.AtPrime m) (Localization.AtPrime q) :=
-    inferInstance
   let qOver : m.primesOver S := ⟨q, inferInstance, inferInstance⟩
-  let eResidue : IsLocalRing.ResidueField R ≃+* m.ResidueField :=
-    IsLocalRing.ResidueField.mapEquiv
-      (localizationAtMaximalIdealAlgEquiv R).toRingEquiv
-  let : IsSepClosed m.ResidueField :=
-    isSepClosed_of_ringEquiv eResidue
-  have hres : Function.Bijective
-      (Ideal.ResidueField.mapₐ m q (Algebra.ofId R S)
-        (q.over_def m)) := by
-    change Function.Bijective
-      (algebraMap m.ResidueField q.ResidueField)
-    exact IsSepClosed.algebraMap_bijective _ _
-  exact ⟨qOver, ⟨henselianPointedEtaleLocalizationAlgEquiv q hres⟩⟩
+  exact ⟨qOver, strictHenselian_finiteEtale_localizationAlgEquiv_of_primesOver (R := R)
+    (S := S) qOver⟩
 
 namespace Kummer
 
@@ -148,7 +121,7 @@ theorem higherRadicalUnitFactorData_exists_strictHenselian_localizationAlgEquiv
     let : Algebra Rₑ Cq :=
       factor.radicalToUnitFactor.toRingHom.toAlgebra
     ∃ q : (IsLocalRing.maximalIdeal Rₑ).primesOver Cq,
-      Nonempty (Rₑ ≃ₐ[Rₑ] Localization.AtPrime q.1) := by
+      Nonempty (Rₑ ≃ₐ[Rₑ] Localization.AtPrime q.val) := by
   intro e Rₑ Cq sharedOwner1
   let : IsDomain Cq :=
     higherRadicalUnitFactorData_isDomain

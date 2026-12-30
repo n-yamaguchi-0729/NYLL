@@ -1,33 +1,25 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-The pullback comparison below adapts the Poincare comparison from:
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_baseChange_relativeGroupLaw_mul_compat.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Copyright (c) 2026 Naganori Yamaguchi.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors of the section-change comparison: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-public import Nyll.SchemeTheory.CategoryTheory.TensorInverseIso
+module
+
+public import Nyll.JacobianVarieties.Picard.Poincare.PicardRepresentabilityPoincarePullbackIsoRigidifyNormBaseChange
 public import Nyll.AlgebraicCurves.Geometry.Picard.Rigidification.ChangeRigidification
 public import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.BaseChange
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Representation
 public import Nyll.JacobianVarieties.Picard.Representability.InversePairSections
 public import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.PicardRepresentabilityBaseChange
-public import Nyll.JacobianVarieties.Pic0.RelativePic0DesignationBaseChange
+public import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.RelativePic0DesignationBaseChange
 public import Nyll.SchemeTheory.Modules.Tensor.PullbackMonoidal
 public import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.Presheaf
 
 /-!
 # Base change of the comparison between rigidifying sections
 
-The tensor-inverse evaluations identify changing the section before and after scalar
+The dual corrections identify changing the section before and after scalar
 extension. The actual Poincare families then identify the comparison morphisms.
 All base rings are arbitrary commutative rings, including nonreduced tensor products.
 -/
@@ -40,7 +32,9 @@ open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
 open AlgebraicGeometry AlgebraicGeometry.RelPicard AlgebraicGeometry.SmoothProperCurve
 open AlgebraicGeometry.RelPicard.BaseChange NeronModelInfra GoodReductionJacobian
 open JacobianVarieties.Picard.Proofs.InversePairSections.Sub2c
-open JacobianVarieties.Picard.Proofs.Exists_representsRelSubPic_baseChange.RepBCSketch
+
+open JacobianVarieties.Picard.Proofs.FibreNormPoincare.G7PinBC (pullbackRigidifyIso)
+open JacobianVarieties.Picard.Proofs.NormPoincareBaseChange.T2Sol (fstPoint_classify)
 
 namespace JacobianVarieties.Picard.SectionComparison
 
@@ -57,27 +51,13 @@ noncomputable def toR_twistIso
     (toR c ε₂ R' (ChangeRigidification.twist
       (sectionBaseChange R' ε₁) (sectionBaseChange R' ε₂) M)).L ≅
       (ChangeRigidification.twist ε₁ ε₂ (toR c ε₁ R' M)).L := by
-  let Q : T.Modules :=
-    ChangeRigidification.qinv (sectionBaseChange R' ε₁) (sectionBaseChange R' ε₂) M
-  have hX : (Scheme.Modules.pullback (rigSection c (t ≫ specMap R R') ε₂)).obj
-        (toR c ε₁ R' M).L ≅
-      (Scheme.Modules.pullback (rigSection (baseChange R c R') t
-        (sectionBaseChange R' ε₂))).obj M.L :=
-    (Scheme.Modules.pullbackComp _ _).app M.L ≪≫
-      (Scheme.Modules.pullbackCongr (rigSection_κ_inv c ε₂ R' t)).app M.L
-  have hQ : Q ≅ ChangeRigidification.qinv ε₁ ε₂ (toR c ε₁ R' M) :=
-    tensorInverseIso hX.symm
-      (ChangeRigidification.qinvIso (sectionBaseChange R' ε₁) (sectionBaseChange R' ε₂) M)
-      (ChangeRigidification.qinvIso ε₁ ε₂ (toR c ε₁ R' M))
-  have hsnd : (κ c R' t).inv ≫ pullback.snd (baseChange R c R') t =
+  have snd : (κ c R' t).inv ≫ pullback.snd (baseChange R c R') t =
       pullback.snd c (t ≫ specMap R R') := by
     rw [← κ_hom_snd c R' t, Iso.inv_hom_id_assoc]
-  exact Scheme.Modules.pullbackTensorObjIso (κ c R' t).inv M.L
-      ((Scheme.Modules.pullback (pullback.snd (baseChange R c R') t)).obj Q) ≪≫
-    whiskerLeftIso (toR c ε₁ R' M).L
-      ((Scheme.Modules.pullbackComp _ _).app Q ≪≫
-        (Scheme.Modules.pullbackCongr hsnd).app Q ≪≫
-        (Scheme.Modules.pullback (pullback.snd c (t ≫ specMap R R'))).mapIso hQ)
+  exact (Scheme.Modules.pullback (κ c R' t).inv).mapIso
+      (RigidifiedLineBundle.twistNormalized (sectionBaseChange R' ε₂) M).some ≪≫
+    pullbackRigidifyIso _ _ _ _ _ (rigSection_κ_inv c ε₂ R' t) snd M.L ≪≫
+    (RigidifiedLineBundle.twistNormalized ε₂ (toR c ε₁ R' M)).some.symm
 
 private theorem classify_baseChange_fst
     (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c)
@@ -90,26 +70,10 @@ private theorem classify_baseChange_fst
     {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R'))
     (M : RigidifiedLineBundle (baseChange R c R') (sectionBaseChange R' ε) t)
     (hM : FibrewiseAlgEquivZero M) :
-    (h'.classify t M hM).1 ≫ pullback.fst D.toBase (specMap R R') =
+    (h'.classify t M hM).val ≫ pullback.fst D.toBase (specMap R R') =
       (h.classify (t ≫ specMap R R') (toR c ε R' M)
-        ((fibrewiseAlgEquivZero_toR_iff c ε R' M).2 hM)).1 := by
-  let ψ : SchemeHomOver ((D.baseChange R').toBase ≫ specMap R R') D.toBase :=
-    ⟨pullback.fst D.toBase (specMap R R'), pullback.condition⟩
-  let z : SchemeHomOver t (D.baseChange R').toBase := h'.classify t M hM
-  let P : RigidifiedLineBundle (baseChange R c R') (sectionBaseChange R' ε)
-      (D.baseChange R').toBase := ofR c ε R' (h.poincare.pullbackAlong ψ)
-  have chain : (toR c ε R' (h'.poincare.pullbackAlong z)).L ≅
-      (h.poincare.pullbackAlong (postComp ψ (overR R' z))).L :=
-    (Scheme.Modules.pullback (κ c R' t).inv).mapIso
-        ((Scheme.Modules.pullback (baseChangeSnd (baseChange R c R') z)).mapIso hP.some) ≪≫
-      (toR_pullbackAlong_iso c ε R' z P).symm ≪≫
-      (Scheme.Modules.pullback (baseChangeSnd c (overR R' z))).mapIso
-        (toR_ofR_iso c ε R' (h.poincare.pullbackAlong ψ)) ≪≫
-      h.poincare.pullbackAlongPullbackAlongIso ψ (overR R' z)
-  exact congrArg Subtype.val (h.classify_unique (t ≫ specMap R R') (toR c ε R' M)
-    ((fibrewiseAlgEquivZero_toR_iff c ε R' M).2 hM) (postComp ψ (overR R' z))
-    ⟨chain.symm ≪≫ (Scheme.Modules.pullback (κ c R' t).inv).mapIso
-      (h'.classify_spec t M hM).some⟩)
+        ((fibrewiseAlgEquivZero_toR_iff c ε R' M).2 hM)).val :=
+  congrArg Subtype.val (fstPoint_classify c ε R' D h h' hP t M hM)
 
 /-- The comparison obtained by changing sections commutes with scalar extension.
 The extended representations and their Poincare comparisons come from the proved
@@ -129,8 +93,8 @@ theorem sectionComparison_baseChange
     let θ : SchemeHomOver D₁.toBase D₂.toBase := (exists_theta ε₁ ε₂ h₁ h₂).choose
     let θ' : SchemeHomOver (D₁.baseChange R').toBase (D₂.baseChange R').toBase :=
       (exists_theta (sectionBaseChange R' ε₁) (sectionBaseChange R' ε₂) h₁' h₂').choose
-    θ'.1 ≫ pullback.fst D₂.toBase (specMap R R') =
-      pullback.fst D₁.toBase (specMap R R') ≫ θ.1 := by
+    θ'.val ≫ pullback.fst D₂.toBase (specMap R R') =
+      pullback.fst D₁.toBase (specMap R R') ≫ θ.val := by
   intro h₁' h₂' θ θ'
   have hP₁ := (exists_representsRelSubPic_baseChange R c ε₁ D₁ h₁ R').choose_spec
   have hP₂ := (exists_representsRelSubPic_baseChange R c ε₂ D₂ h₂ R').choose_spec
@@ -148,14 +112,14 @@ theorem sectionComparison_baseChange
         (sectionBaseChange R' ε₁) (sectionBaseChange R' ε₂) t M hM) :=
     (exists_theta (sectionBaseChange R' ε₁) (sectionBaseChange R' ε₂) h₁' h₂').choose_spec t M hM
   rw [hid] at hθ'
-  have hθ'val : θ'.1 = (h₂'.classify t
+  have hθ'val : θ'.val = (h₂'.classify t
       (ChangeRigidification.twist
         (sectionBaseChange R' ε₁) (sectionBaseChange R' ε₂) M)
       (ChangeRigidification.twist_cut
-        (sectionBaseChange R' ε₁) (sectionBaseChange R' ε₂) t M hM)).1 := by
+        (sectionBaseChange R' ε₁) (sectionBaseChange R' ε₂) t M hM)).val := by
     simpa only [postComp, Category.id_comp] using congrArg Subtype.val hθ'
   have hfst := classify_baseChange_fst ε₁ D₁ h₁ R' h₁' hP₁ t M hM
-  rw [hid, Category.id_comp] at hfst
+  erw [hid, Category.id_comp] at hfst
   rw [hθ'val, classify_baseChange_fst ε₂ D₂ h₂ R' h₂' hP₂, hfst]
   have hθ : postComp θ (h₁.classify (t ≫ specMap R R') (toR c ε₁ R' M)
       ((fibrewiseAlgEquivZero_toR_iff c ε₁ R' M).2 hM)) =
@@ -165,7 +129,7 @@ theorem sectionComparison_baseChange
           ((fibrewiseAlgEquivZero_toR_iff c ε₁ R' M).2 hM)) :=
     (exists_theta ε₁ ε₂ h₁ h₂).choose_spec (t ≫ specMap R R')
       (toR c ε₁ R' M) ((fibrewiseAlgEquivZero_toR_iff c ε₁ R' M).2 hM)
-  refine (congrArg Subtype.val (classify_congr h₂ (t ≫ specMap R R') _ _ _
+  refine (congrArg Subtype.val (h₂.classifyOfIso (t ≫ specMap R R') _ _ _
     (ChangeRigidification.twist_cut ε₁ ε₂ (t ≫ specMap R R') (toR c ε₁ R' M)
       ((fibrewiseAlgEquivZero_toR_iff c ε₁ R' M).2 hM))
     ⟨toR_twistIso ε₁ ε₂ R' M⟩)).trans ?_

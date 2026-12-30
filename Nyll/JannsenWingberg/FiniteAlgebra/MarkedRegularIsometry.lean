@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -108,7 +108,7 @@ theorem exists_equivariant_isometry_joining_congruent_invariant_of_residual_triv
       rw [hz, inv_mul_cancel] at h
       exact h
     change c (fun _ => c.symm z 1) = z
-    exact (congrArg c (funext fun t => (hConst t).symm)).trans (c.apply_symm_apply z)
+    exact c.toEquiv.eq_symm_apply.mp (funext fun t => (hConst t).symm)
   have hRedP (j : ℕ) (z : M) : r ((p : R) ^ (j + 1) • z) = 0 := by
     rw [r.map_smulₛₗ, map_pow, map_natCast, ZMod.natCast_self,
       zero_pow (Nat.succ_ne_zero j), zero_smul]
@@ -581,7 +581,7 @@ theorem exists_marked_isometry_of_regular {ι : Type*} [Finite ι]
     (ρ : Representation R G M) (σ : Representation R G P)
     (reg : (Representation.free R G ι).Equiv ρ)
     (N : Subgroup G) [N.Normal] [Fintype N] (hN : (Fintype.card N : R) ≠ 0)
-    (η : G →* Rˣ) (hn : ∃ n : N, (η n.1 : R) ≠ 1)
+    (η : G →* Rˣ) (hn : ∃ n : N, (η n.val : R) ≠ 1)
     (B : M ≃ₗ[R] Module.Dual R M) (C : P ≃ₗ[R] Module.Dual R P)
     (hAlt : B.toLinearMap.IsAlt)
     (hB : ∀ g x y, B (ρ g x) (ρ g y) = (η g : R) * B x y)

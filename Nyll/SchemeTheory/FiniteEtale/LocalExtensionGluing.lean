@@ -9,7 +9,7 @@ module
 public import Nyll.SchemeTheory.FiniteEtale.BaseChange.PullbackIdentity
 public import Mathlib.AlgebraicGeometry.RelativeGluing
 public import Mathlib.CategoryTheory.Functor.FullyFaithful
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 
 /-!
 # Gluing local extensions of one finite étale cover
@@ -179,15 +179,15 @@ theorem exists_extension_of_locally_exists_of_restriction_fullyFaithful
         (X.homOfLE_homOfLE hUM hMN).symm
     exact ⟨hUM, (pullback (X.homOfLE hMN)).obj Z, ⟨(c.app Z).symm ≪≫ e⟩⟩
   let J : Type u := {N : X.Opens // P N}
-  have hmodels : ∀ i : J, ∃ (hUN : U ≤ i.1) (Z : FiniteEtale i.1.toScheme),
-      Nonempty ((pullback (X.homOfLE hUN)).obj Z ≅ Y) := fun i => i.2
+  have hmodels : ∀ i : J, ∃ (hUN : U ≤ i.val) (Z : FiniteEtale i.val.toScheme),
+      Nonempty ((pullback (X.homOfLE hUN)).obj Z ≅ Y) := fun i => i.property
   choose hUN W he using hmodels
   let e (i : J) : (pullback (X.homOfLE (hUN i))).obj (W i) ≅ Y :=
     Classical.choice (he i)
   let 𝒰 : X.OpenCover :=
     { I₀ := J
-      X := fun i => i.1.toScheme
-      f := fun i => i.1.ι
+      X := fun i => i.val.toScheme
+      f := fun i => i.val.ι
       mem₀ := by
         rw [Scheme.presieve₀_mem_precoverage_iff]
         refine ⟨fun z => ?_, fun i => inferInstance⟩
@@ -195,32 +195,32 @@ theorem exists_extension_of_locally_exists_of_restriction_fullyFaithful
         exact ⟨⟨N, ⟨hUN, Z, hZ⟩⟩, ⟨z, hz⟩, rfl⟩ }
   let hDirected : 𝒰.LocallyDirected :=
     { trans := fun {i j} hij => X.homOfLE (leOfHom hij)
-      trans_id := fun i => X.homOfLE_rfl i.1
+      trans_id := fun i => X.homOfLE_rfl i.val
       trans_comp := fun hij hjk =>
         (X.homOfLE_homOfLE (leOfHom hij) (leOfHom hjk)).symm
       w := fun hij => X.homOfLE_ι (leOfHom hij)
       directed := by
         intro i j x
-        let k : J := ⟨i.1 ⊓ j.1,
-          hrestrict i.1 (i.1 ⊓ j.1) i.2 (le_inf (hUN i) (hUN j)) inf_le_left⟩
-        let hp := isPullback_opens_inf i.1 j.1
-        have hki : k ≤ i := (inf_le_left : i.1 ⊓ j.1 ≤ i.1)
-        have hkj : k ≤ j := (inf_le_right : i.1 ⊓ j.1 ≤ j.1)
+        let k : J := ⟨i.val ⊓ j.val,
+          hrestrict i.val (i.val ⊓ j.val) i.property (le_inf (hUN i) (hUN j)) inf_le_left⟩
+        let hp := isPullback_opens_inf i.val j.val
+        have hki : k ≤ i := (inf_le_left : i.val ⊓ j.val ≤ i.val)
+        have hkj : k ≤ j := (inf_le_right : i.val ⊓ j.val ≤ j.val)
         refine ⟨k, homOfLE hki, homOfLE hkj, hp.isoPullback.inv x, ?_⟩
         have hlift : Limits.pullback.lift
-            (X.homOfLE (inf_le_left : i.1 ⊓ j.1 ≤ i.1))
-            (X.homOfLE (inf_le_right : i.1 ⊓ j.1 ≤ j.1)) hp.w =
+            (X.homOfLE (inf_le_left : i.val ⊓ j.val ≤ i.val))
+            (X.homOfLE (inf_le_right : i.val ⊓ j.val ≤ j.val)) hp.w =
               hp.isoPullback.hom := by
           apply Limits.pullback.hom_ext
           · rw [Limits.pullback.lift_fst, hp.isoPullback_hom_fst]
           · rw [Limits.pullback.lift_snd, hp.isoPullback_hom_snd]
         change (Limits.pullback.lift
-          (X.homOfLE (inf_le_left : i.1 ⊓ j.1 ≤ i.1))
-          (X.homOfLE (inf_le_right : i.1 ⊓ j.1 ≤ j.1)) _) (hp.isoPullback.inv x) = x
+          (X.homOfLE (inf_le_left : i.val ⊓ j.val ≤ i.val))
+          (X.homOfLE (inf_le_right : i.val ⊓ j.val ≤ j.val)) _) (hp.isoPullback.inv x) = x
         rw [hlift, ← Scheme.Hom.comp_apply, Iso.inv_hom_id]
         rfl }
   let qY : Y.left ⟶ U.toScheme := Y.hom
-  let p (i : J) : (W i).left ⟶ i.1.toScheme := (W i).hom
+  let p (i : J) : (W i).left ⟶ i.val.toScheme := (W i).hom
   let e₀ (i : J) : Y.left ≅ Limits.pullback (p i) (X.homOfLE (hUN i)) :=
     (FiniteEtale.forget U.toScheme ⋙ Over.forget U.toScheme).mapIso (e i).symm
   have he₀ (i : J) : (e₀ i).hom ≫ Limits.pullback.snd (p i) (X.homOfLE (hUN i)) = qY :=
@@ -242,7 +242,7 @@ theorem exists_extension_of_locally_exists_of_restriction_fullyFaithful
           y i ≫ k = y j → k = t :=
     exists_unique_cartesian_extension_map (X.homOfLE (hUN i))
       (X.homOfLE (leOfHom hij)) (X.homOfLE (hUN j))
-      (X.homOfLE_homOfLE (hUN i) (leOfHom hij)) (FF i.1 (hUN i))
+      (X.homOfLE_homOfLE (hUN i) (leOfHom hij)) (FF i.val (hUN i))
       (W i) (W j) qY (y i) (y j) (hy i) (hy j)
   let t {i j : J} (hij : i ⟶ j) : (W i).left ⟶ (W j).left :=
     Classical.choose (hmaps i j hij)

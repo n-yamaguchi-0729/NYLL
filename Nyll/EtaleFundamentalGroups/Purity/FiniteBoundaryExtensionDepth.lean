@@ -28,8 +28,6 @@ noncomputable section
 universe u
 
 open CategoryTheory Limits Opposite TopologicalSpace
-open AlgebraicCurves.Foundations.Algebra.Proofs.Module_depth_quotSMulTop_succ_eq
-open Ws14Port.IsLocalRing.IsCohenMacaulayOfDim
 
 namespace EtaleFundamentalGroups.FiniteBoundaryExtension
 
@@ -38,13 +36,13 @@ open AlgebraicGeometry Scheme.Modules
 variable (X : Scheme.{u}) [IsLocallyNoetherian X]
   (U : X.Opens) {V : Scheme.{u}} (π : V ⟶ U.toScheme) [IsFinite π] [Etale π]
   (hdepth : ∀ x : X, x ∉ U →
-    (2 : ℕ∞) ≤ Module.depth (X.presheaf.stalk x) (X.presheaf.stalk x))
+    (2 : ℕ∞) ≤ Module.localDepth (X.presheaf.stalk x) (X.presheaf.stalk x))
 
 include hdepth in
 private theorem two_le_depth_affineAlgebra_stalk (W : X.Opens) (hW : IsAffineOpen W)
     (z : Spec Γ(V, (π ≫ U.ι) ⁻¹ᵁ W))
     (hz : hW.fromSpec ((Spec.map ((π ≫ U.ι).app W)) z) ∉ U) :
-    (2 : ℕ∞) ≤ Module.depth
+    (2 : ℕ∞) ≤ Module.localDepth
       ((Spec Γ(V, (π ≫ U.ι) ⁻¹ᵁ W)).presheaf.stalk z)
       ((Spec Γ(V, (π ≫ U.ι) ⁻¹ᵁ W)).presheaf.stalk z) := by
   let R : CommRingCat.{u} := Γ(X, W)
@@ -97,7 +95,7 @@ private theorem two_le_depth_affineAlgebra_stalk (W : X.Opens) (hW : IsAffineOpe
           ⟨b ≫ j, h₂⟩ := Subtype.ext H.w
     have he' := congrArg
       (fun f : { f : pullback π (j ∣_ U) ⟶ X // ⊤ ≤ f ⁻¹ᵁ W } =>
-        f.1.appLE W ⊤ f.2) he
+        f.val.appLE W ⊤ f.property) he
     calc
       d ≫ e.hom = g.appLE W (g ⁻¹ᵁ W) le_rfl ≫
           a.appLE (g ⁻¹ᵁ W) ⊤ hla :=
@@ -112,12 +110,12 @@ private theorem two_le_depth_affineAlgebra_stalk (W : X.Opens) (hW : IsAffineOpe
         exact congrArg (fun k : Γ(Spec R, ⊤) ⟶ B => (Scheme.ΓSpecIso R).inv ≫ k)
           (b.app_eq_appLE (U := ⊤)).symm
   have hT : ∀ p : Spec R, p ∉ T →
-      (2 : ℕ∞) ≤ Module.depth ((Spec R).presheaf.stalk p)
+      (2 : ℕ∞) ≤ Module.localDepth ((Spec R).presheaf.stalk p)
         ((Spec R).presheaf.stalk p) := by
     intro p hp
     exact (hdepth (j p) hp).trans
-      (Module.depth_le_depth_of_ringEquiv
-        (asIso (j.stalkMap p)).commRingCatIsoToRingEquiv)
+      (Module.localDepth_self_eq_of_ringEquiv
+        (asIso (j.stalkMap p)).commRingCatIsoToRingEquiv).le
   let zB : Spec B := Spec.map e.inv z
   have hez : Spec.map e.hom zB = z := by
     change (Spec.map e.inv ≫ Spec.map e.hom) z = z
@@ -131,12 +129,12 @@ private theorem two_le_depth_affineAlgebra_stalk (W : X.Opens) (hW : IsAffineOpe
     exact hz
   have hB := AffineReflexiveExtension.two_le_depth_sectionAlgebra_atPrime
     R T q hT zB hzB
-  have hBstalk : (2 : ℕ∞) ≤ Module.depth
+  have hBstalk : (2 : ℕ∞) ≤ Module.localDepth
       ((Spec B).presheaf.stalk zB) ((Spec B).presheaf.stalk zB) :=
-    hB.trans (Module.depth_le_depth_of_ringEquiv
-      (Spec.stalkIso B zB).symm.commRingCatIsoToRingEquiv)
-  exact hBstalk.trans (Module.depth_le_depth_of_ringEquiv
-    (asIso ((Spec.map e.inv).stalkMap z)).commRingCatIsoToRingEquiv)
+    hB.trans (Module.localDepth_self_eq_of_ringEquiv
+      (Spec.stalkIso B zB).symm.commRingCatIsoToRingEquiv).le
+  exact hBstalk.trans (Module.localDepth_self_eq_of_ringEquiv
+    (asIso ((Spec.map e.inv).stalkMap z)).commRingCatIsoToRingEquiv).le
 
 include hdepth in
 /-- Every actual local ring of the canonical finite extension over the
@@ -147,7 +145,7 @@ theorem two_le_depth_relativeSpec_boundary :
         isQuasicoherent_underlyingModule X U π
     ∀ z : Scheme.RelativeSpec.scheme (Scheme.DirectImageAlgebra.structureMap (π ≫ U.ι)),
       Scheme.RelativeSpec.toBase (Scheme.DirectImageAlgebra.structureMap (π ≫ U.ι)) z ∉ U →
-      (2 : ℕ∞) ≤ Module.depth
+      (2 : ℕ∞) ≤ Module.localDepth
         ((Scheme.RelativeSpec.scheme
           (Scheme.DirectImageAlgebra.structureMap (π ≫ U.ι))).presheaf.stalk z)
         ((Scheme.RelativeSpec.scheme
@@ -157,15 +155,15 @@ theorem two_le_depth_relativeSpec_boundary :
   let C := Scheme.RelativeSpec.openCover α
   obtain ⟨W, t, rfl⟩ := C.exists_eq z
   have : IsOpenImmersion (C.f W) := C.map_prop W
-  have ht : W.2.fromSpec (Spec.map ((π ≫ U.ι).app W.1) t) ∉ U := by
+  have ht : W.property.fromSpec (Spec.map ((π ≫ U.ι).app W.val) t) ∉ U := by
     intro h
     apply hz
     have he := congrArg (fun k => k t) (Scheme.RelativeSpec.openCover_toBase α W)
     exact he.symm ▸ h
-  have hlocal : (2 : ℕ∞) ≤ Module.depth ((C.X W).presheaf.stalk t)
+  have hlocal : (2 : ℕ∞) ≤ Module.localDepth ((C.X W).presheaf.stalk t)
       ((C.X W).presheaf.stalk t) :=
-    two_le_depth_affineAlgebra_stalk X U π hdepth W.1 W.2 t ht
-  exact hlocal.trans (Module.depth_le_depth_of_ringEquiv
-    (asIso ((C.f W).stalkMap t)).symm.commRingCatIsoToRingEquiv)
+    two_le_depth_affineAlgebra_stalk X U π hdepth W.val W.property t ht
+  exact hlocal.trans (Module.localDepth_self_eq_of_ringEquiv
+    (asIso ((C.f W).stalkMap t)).symm.commRingCatIsoToRingEquiv).le
 
 end EtaleFundamentalGroups.FiniteBoundaryExtension

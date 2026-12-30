@@ -67,29 +67,29 @@ theorem exists_equivariant_wild_character (hp : 2 < p)
     change κ (tameProjection p h x) = 1
     rw [show tameProjection p h x = 1 from MonoidHom.mem_ker.mp hx, map_one]
   let i : P →ₜ* K :=
-    ⟨Subgroup.inclusion hPK, continuous_subtype_val.subtype_mk _⟩
+    ⟨Subgroup.inclusion hPK, continuous_subtypeVal.subtype_mk _⟩
   have hρ (t : TamePresentation.Carrier p) : Continuous (tameAction p h t : P → P) :=
     (ProCGroups.Subgroup.conjNormalContinuousMulEquiv P (tameSection p h t)).continuous_toFun
   have hinvariant (t : κ.toMonoidHom.ker) (x : P) :
-      (c.comp i) (tameAction p h t.1 x) = (c.comp i) x := by
-    let s : K := ⟨tameSection p h t.1, MonoidHom.mem_ker.mpr (by
-      change κ (tameProjection p h (tameSection p h t.1)) = 1
-      have hs := DFunLike.congr_fun (tameProjection_comp_tameSection p h) t.1
-      change tameProjection p h (tameSection p h t.1) = t.1 at hs
+      (c.comp i) (tameAction p h t.val x) = (c.comp i) x := by
+    let s : K := ⟨tameSection p h t.val, MonoidHom.mem_ker.mpr (by
+      change κ (tameProjection p h (tameSection p h t.val)) = 1
+      have hs := DFunLike.congr_fun (tameProjection_comp_tameSection p h) t.val
+      change tameProjection p h (tameSection p h t.val) = t.val at hs
       rw [hs]
-      exact MonoidHom.mem_ker.mp t.2)⟩
-    have hc : i (tameAction p h t.1 x) = s * i x * s⁻¹ := Subtype.ext rfl
-    change c (i (tameAction p h t.1 x)) = c (i x)
+      exact MonoidHom.mem_ker.mp t.property)⟩
+    have hc : i (tameAction p h t.val x) = s * i x * s⁻¹ := Subtype.ext rfl
+    change c (i (tameAction p h t.val x)) = c (i x)
     rw [hc, map_mul, map_mul, map_inv, mul_comm (c s), mul_assoc, mul_inv_cancel, mul_one]
   let ψ := invariantCharacterEquivRightTranslation (tameAction p h) hρ κ.toMonoidHom hκ
     ⟨c.comp i, hinvariant⟩
   let x₀ : P := ⟨generator p h .wildZero, MonoidHom.mem_ker.mpr (tameProjection_wildZero p h)⟩
   let x₁ : P := ⟨generator p h .wildOne, MonoidHom.mem_ker.mpr (tameProjection_wildOne p h)⟩
   have hψ (t : TamePresentation.Carrier p) (x : P) :
-      ψ.1 x (κ t) = c (i (tameAction p h t x)) :=
+      ψ.val x (κ t) = c (i (tameAction p h t x)) :=
     invariantCharacterEquivRightTranslation_apply
       (tameAction p h) hρ κ.toMonoidHom hκ ⟨c.comp i, hinvariant⟩ t x
-  refine ⟨ψ.1, x₀, x₁, rfl, rfl, ψ.2, ?_, ?_⟩
+  refine ⟨ψ.val, x₀, x₁, rfl, rfl, ψ.property, ?_, ?_⟩
   · intro δ
     obtain ⟨t, rfl⟩ := hκ δ
     rw [hψ]
@@ -275,23 +275,23 @@ theorem exists_cofinal_integral_character
       rw [tameSection_inertia, hF]
   have hSection_apply (t : TamePresentation.Carrier (p ^ f)) :
       F (tameSection p f n s g β a b t) = inr (κ t) := DFunLike.congr_fun hSection t
-  have hRight (y : K) : (F y.1).right = 1 := by
-    change (π.comp F) y.1 = 1
+  have hRight (y : K) : (F y.val).right = 1 := by
+    change (π.comp F) y.val = 1
     rw [hMark]
-    exact MonoidHom.mem_ker.mp y.2
+    exact MonoidHom.mem_ker.mp y.property
   let c : K →ₜ* Multiplicative R :=
-    { toFun := fun y => Multiplicative.ofAdd ((F y.1).left.toAdd 1)
+    { toFun := fun y => Multiplicative.ofAdd ((F y.val).left.toAdd 1)
       continuous_toFun := by
         have hc : Continuous (fun e : E => Multiplicative.ofAdd (e.left.toAdd 1)) :=
           continuous_of_discreteTopology
-        exact hc.comp (F.continuous_toFun.comp continuous_subtype_val)
+        exact hc.comp (F.continuous_toFun.comp continuous_subtypeVal)
       map_one' := by
         change Multiplicative.ofAdd ((F 1).left.toAdd 1) = 1
         rw [map_one]
         rfl
       map_mul' y u := by
-        change Multiplicative.ofAdd ((F (y.1 * u.1)).left.toAdd 1) =
-          Multiplicative.ofAdd ((F y.1).left.toAdd 1 + (F u.1).left.toAdd 1)
+        change Multiplicative.ofAdd ((F (y.val * u.val)).left.toAdd 1) =
+          Multiplicative.ofAdd ((F y.val).left.toAdd 1 + (F u.val).left.toAdd 1)
         rw [map_mul, SemidirectProduct.mul_left, hRight, map_one, MulAut.one_apply]
         rfl }
   let x (i : Fin (n + 1)) : K := ⟨generator p f n s g β a b (.inr i),
@@ -352,24 +352,24 @@ theorem exists_equivariant_integral_wild_character
     change κ (π y) = 1
     rw [show π y = 1 from MonoidHom.mem_ker.mp hy, map_one]
   let inclusion : P →ₜ* K :=
-    ⟨Subgroup.inclusion hPK, continuous_subtype_val.subtype_mk _⟩
+    ⟨Subgroup.inclusion hPK, continuous_subtypeVal.subtype_mk _⟩
   have hSection (t : TamePresentation.Carrier (p ^ f)) : π (sectionT t) = t :=
     DFunLike.congr_fun (tameProjection_comp_tameSection p f n s g β a b hf) t
   have hInvariant (t : κ.toMonoidHom.ker) (y : P) :
-      (c.comp inclusion) (ρ t.1 y) = (c.comp inclusion) y := by
-    let z : K := ⟨sectionT t.1, MonoidHom.mem_ker.mpr (by
-      change κ (π (sectionT t.1)) = 1
+      (c.comp inclusion) (ρ t.val y) = (c.comp inclusion) y := by
+    let z : K := ⟨sectionT t.val, MonoidHom.mem_ker.mpr (by
+      change κ (π (sectionT t.val)) = 1
       rw [hSection]
-      exact MonoidHom.mem_ker.mp t.2)⟩
-    have hz : inclusion (ρ t.1 y) = z * inclusion y * z⁻¹ := Subtype.ext rfl
-    change c (inclusion (ρ t.1 y)) = c (inclusion y)
+      exact MonoidHom.mem_ker.mp t.property)⟩
+    have hz : inclusion (ρ t.val y) = z * inclusion y * z⁻¹ := Subtype.ext rfl
+    change c (inclusion (ρ t.val y)) = c (inclusion y)
     rw [hz, map_mul, map_mul, map_inv, mul_comm (c z), mul_assoc, mul_inv_cancel, mul_one]
   let ψ := invariantCharacterEquivRightTranslation ρ hρ κ.toMonoidHom hκ
     ⟨c.comp inclusion, hInvariant⟩
   let x (i : Fin (n + 1)) : P := ⟨generator p f n s g β a b (.inr i),
     MonoidHom.mem_ker.mpr (tameProjection_wild p f n s g β a b hf i)⟩
   have hEval (t : TamePresentation.Carrier (p ^ f)) (i : Fin (n + 1)) :
-      ψ.1 (x i) (κ t) = c (MulAut.conjNormal (sectionT t) (u i)) := by
+      ψ.val (x i) (κ t) = c (MulAut.conjNormal (sectionT t) (u i)) := by
     have supplied := invariantCharacterEquivRightTranslation_apply ρ hρ κ.toMonoidHom hκ
       ⟨c.comp inclusion, hInvariant⟩ t (x i)
     have hSame : inclusion (ρ t (x i)) = MulAut.conjNormal (sectionT t) (u i) := by
@@ -378,7 +378,7 @@ theorem exists_equivariant_integral_wild_character
         sectionT t * (u i).val * (sectionT t)⁻¹
       rw [hu]
     exact supplied.trans (congrArg c hSame)
-  refine ⟨ψ.1, x, fun _ => rfl, ψ.2, ?_, ?_⟩
+  refine ⟨ψ.val, x, fun _ => rfl, ψ.property, ?_, ?_⟩
   · intro δ
     obtain ⟨t, rfl⟩ := hκ δ
     rw [hEval]

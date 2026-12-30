@@ -80,10 +80,7 @@ theorem
       (ξ K Omega ≫ U.genericExtensionMorphism K) W x)
   let j := finiteEtaleGenericHomFunctionFieldAlgHom W g
   let : Algebra L Omega := j.toRingHom.toAlgebra
-  let : IsScalarTower K L Omega := by
-    apply IsScalarTower.of_algebraMap_eq'
-    ext z
-    exact (j.commutes z).symm
+  let : IsScalarTower K L Omega := IsScalarTower.of_algHom j
   let : IsScalarTower A L Omega := by
     apply IsScalarTower.of_algebraMap_eq'
     ext a

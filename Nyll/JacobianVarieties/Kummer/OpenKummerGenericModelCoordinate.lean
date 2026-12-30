@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -47,7 +47,7 @@ theorem exists_arithmeticKummerFiber_genericModelCoordinate
     let η := Spec.map (CommRingCat.ofHom (algebraMap X.functionField Ω))
     let ξ := η ≫ X.fromSpecStalk (genericPoint X)
     let W := M.openKummerCover S n hn w j hj hi
-    let g := j.functionFieldMap hj (M.ffEquiv (w.val : F))
+    let g := j.denseFieldMap hj (M.ffEquiv (w.val : F))
     let A := AdjoinRoot (Polynomial.X ^ (n : ℕ) - Polynomial.C g)
     let := kummerGeometricRootAction M S n w j hj hi hn ξ
     ∀ (h : W.left ⟶ C) (eRoot : A ≃+* RatFunc K),

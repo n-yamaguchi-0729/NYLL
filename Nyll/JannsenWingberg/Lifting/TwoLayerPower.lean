@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -100,7 +100,7 @@ private theorem pow_mul_mod_term {Q : ℕ} (hQ : Odd Q) {j : ℕ} (hj : 1 ≤ j)
 private def quotientInclusion (H N : Subgroup G) [N.Normal] :
     H ⧸ N.subgroupOf H →* G ⧸ N :=
   QuotientGroup.lift (N.subgroupOf H) ((QuotientGroup.mk' N).comp H.subtype)
-    (fun x hx => (QuotientGroup.eq_one_iff (N := N) x.1).mpr hx)
+    (fun x hx => (QuotientGroup.eq_one_iff (N := N) x.val).mpr hx)
 
 private theorem quotientInclusion_injective (H N : Subgroup G) [N.Normal] :
     Function.Injective (quotientInclusion H N) := by
@@ -108,13 +108,13 @@ private theorem quotientInclusion_injective (H N : Subgroup G) [N.Normal] :
   apply le_antisymm _ bot_le
   intro z hz
   obtain ⟨x, rfl⟩ := QuotientGroup.mk'_surjective (N.subgroupOf H) z
-  have hx : QuotientGroup.mk' N x.1 = 1 := hz
+  have hx : QuotientGroup.mk' N x.val = 1 := hz
   exact (QuotientGroup.eq_one_iff (N := N.subgroupOf H) x).mpr
-    ((QuotientGroup.eq_one_iff (N := N) x.1).mp hx)
+    ((QuotientGroup.eq_one_iff (N := N) x.val).mp hx)
 
 private def powerOnTerm {Q : ℕ} (hQ : Odd Q) {j : ℕ} (hj : 1 ≤ j) :
     term (G := G) Q j →* TwoLayers (G := G) Q (j + 1) where
-  toFun x := QuotientGroup.mk' _ ⟨x.1 ^ Q, pow_mem_term_succ Q j x.property⟩
+  toFun x := QuotientGroup.mk' _ ⟨x.val ^ Q, pow_mem_term_succ Q j x.property⟩
   map_one' := by
     change QuotientGroup.mk' _ (⟨(1 : G) ^ Q, _⟩ : term (G := G) Q (j + 1)) = 1
     apply (QuotientGroup.eq_one_iff _).mpr
@@ -133,7 +133,7 @@ private theorem powerOnTerm_ker {Q : ℕ} (hQ : Odd Q) {j : ℕ} (hj : 1 ≤ j) 
     (term (G := G) Q (j + 2)).subgroupOf (term (G := G) Q j) ≤ (powerOnTerm hQ hj).ker := by
   intro x hx
   apply MonoidHom.mem_ker.mpr
-  change QuotientGroup.mk' _ (⟨x.1 ^ Q, _⟩ : term (G := G) Q (j + 1)) = 1
+  change QuotientGroup.mk' _ (⟨x.val ^ Q, _⟩ : term (G := G) Q (j + 1)) = 1
   exact (QuotientGroup.eq_one_iff _).mpr (pow_mem_term_succ Q (j + 2) hx)
 
 /-- Taking the `Q`th power from `C_{j+1}/C_{j+3}` to `C_{j+2}/C_{j+4}` in the
@@ -146,7 +146,7 @@ def twoLayerPower {Q : ℕ} (hQ : Odd Q) {j : ℕ} (hj : 1 ≤ j) :
 theorem twoLayerPower_mk {Q : ℕ} (hQ : Odd Q) {j : ℕ} (hj : 1 ≤ j)
     (x : term (G := G) Q j) :
     twoLayerPower hQ hj (QuotientGroup.mk' _ x) =
-      QuotientGroup.mk' _ (⟨x.1 ^ Q, pow_mem_term_succ Q j x.property⟩ :
+      QuotientGroup.mk' _ (⟨x.val ^ Q, pow_mem_term_succ Q j x.property⟩ :
         term (G := G) Q (j + 1)) := by
   exact QuotientGroup.lift_mk' _ (φ := powerOnTerm hQ hj) (powerOnTerm_ker hQ hj) x
 
@@ -155,11 +155,11 @@ theorem twoLayerPower_conj_mk {Q : ℕ} (hQ : Odd Q) {j : ℕ} (hj : 1 ≤ j) (a
     (x : term (G := G) Q j) :
     twoLayerPower hQ hj (QuotientGroup.mk' _ (MulAut.conjNormal a x)) =
       QuotientGroup.mk' _ (MulAut.conjNormal a
-        (⟨x.1 ^ Q, pow_mem_term_succ Q j x.property⟩ : term (G := G) Q (j + 1))) := by
+        (⟨x.val ^ Q, pow_mem_term_succ Q j x.property⟩ : term (G := G) Q (j + 1))) := by
   rw [twoLayerPower_mk]
   apply congrArg (QuotientGroup.mk' _)
   apply Subtype.ext
-  exact (map_pow (MulAut.conj a) x.1 Q).symm
+  exact (map_pow (MulAut.conj a) x.val Q).symm
 
 /-- Modulo the fourth term, commuting with a `Q`th power in the second argument gives the
 `Q`th power of the commutator. -/

@@ -6,8 +6,11 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.AlgebraicGeometry.AffinePushforward.Basic
+
 public import Nyll.SchemeTheory.Modules.Functoriality.PullbackLocalSection
-public import Nyll.SchemeTheory.Modules.Quasicoherent.QuasicoherentPushforward
+public import Nyll.SchemeTheory.Modules.Localization.SectionLocalization
+public import Nyll.SchemeTheory.Modules.Sections.NativeSectionObjects
 public import Nyll.SchemeTheory.Modules.Sections.InverseLimit
 public import Nyll.SchemeTheory.Modules.Tensor.AffineTensorSections
 public import Nyll.SchemeTheory.Modules.Tensor.PullbackMonoidal
@@ -146,7 +149,7 @@ theorem tensorProjectionMorphism_app_bijective [IsAffineHom f]
     [M.IsQuasicoherent] [L.IsQuasicoherent] (U : Y.Opens) (hU : IsAffineOpen U) :
     Function.Bijective ((tensorProjectionMorphism f M L).app U) := by
   have hQC : ((pushforward f).obj M).IsQuasicoherent :=
-    isQuasicoherent_pushforward_of_isAffineHom f M
+    Stacks.AlgebraicGeometry.AffinePushforward.pushforward_isQuasicoherent_of_isAffineHom f M
   let α := tensorSectionsMap ((pushforward f).obj M) L U
   let e := originalDirectImageSectionsEquiv f (M ⊗ (pullback f).obj L) U
   let β := pullbackTensorSectionsMap f U (f ⁻¹ᵁ U) le_rfl M L
@@ -168,16 +171,16 @@ theorem tensorProjectionMorphism_app_bijective [IsAffineHom f]
     obtain ⟨z, hz⟩ := hcomp.surjective (e y)
     exact ⟨α z, e.injective ((projection_tensor_comparison f M L U z).trans hz)⟩
 
-private theorem isIso_of_bijective_affine_sections {A B : Y.Modules} (φ : A ⟶ B)
+theorem isIso_of_bijective_affine_sections {A B : Y.Modules} (φ : A ⟶ B)
     (h : ∀ U : Y.Opens, IsAffineOpen U → Function.Bijective (φ.app U)) : IsIso φ := by
   let F : TopCat.Sheaf AddCommGrpCat.{u} Y := ⟨A.presheaf, A.isSheaf⟩
   let G : TopCat.Sheaf AddCommGrpCat.{u} Y := ⟨B.presheaf, B.isSheaf⟩
   let ψ : F ⟶ G := ⟨φ.mapPresheaf⟩
-  have hb : Opens.IsBasis (Set.range (fun U : Y.affineOpens => U.1)) := by
+  have hb : Opens.IsBasis (Set.range (fun U : Y.affineOpens => U.val)) := by
     rw [Subtype.range_coe_subtype]
     exact Y.isBasis_affineOpens
   have hψ : IsIso ψ := TopCat.Sheaf.isIso_iff_isIso_basis hb
-    (fun U => (ConcreteCategory.isIso_iff_bijective (φ.app U.1)).mpr (h U.1 U.2))
+    (fun U => (ConcreteCategory.isIso_iff_bijective (φ.app U.val)).mpr (h U.val U.property))
   have hForget : IsIso ((TopCat.Sheaf.forget AddCommGrpCat.{u} Y).map ψ) := inferInstance
   have hPresheaf : IsIso ((toPresheaf Y).map φ) := hForget
   exact isIso_of_reflects_iso φ (toPresheaf Y)

@@ -43,13 +43,13 @@ theorem
     (D : EffectiveCartierDivisor X) (p : X ⟶ S)
     (hD : D.SatisfiesResidueCharacteristicTwoBoundaryCondition p)
     (Y : FiniteEtale X) (hY : CategoryTheory.PreGaloisCategory.IsGalois Y)
-    (Z : Set (D.1.comap Y.hom).subscheme)
-    (hZ : Z ∈ irreducibleComponents (D.1.comap Y.hom).subscheme)
-    (z : (D.1.comap Y.hom).subscheme) (hz : z ∈ Z) :
+    (Z : Set (D.val.comap Y.hom).subscheme)
+    (hZ : Z ∈ irreducibleComponents (D.val.comap Y.hom).subscheme)
+    (z : (D.val.comap Y.hom).subscheme) (hz : z ∈ Z) :
     let : CategoryTheory.PreGaloisCategory.IsGalois Y := hY
     let : IsIntegral Y.left :=
       EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale Y
-    let I : Y.left.IdealSheafData := D.1.comap Y.hom
+    let I : Y.left.IdealSheafData := D.val.comap Y.hom
     let q := (I.componentBranchPrimeAt Z hZ z hz).asIdeal
     let : q.IsPrime := (I.componentBranchPrimeAt Z hZ z hz).isPrime
     let k := S.residueField (genericPoint S)
@@ -86,13 +86,13 @@ theorem
     (D : EffectiveCartierDivisor X) (p : X ⟶ S)
     (hD : D.SatisfiesResidueCharacteristicTwoBoundaryCondition p)
     (Y : FiniteEtale X) (hY : CategoryTheory.PreGaloisCategory.IsGalois Y)
-    (Z : Set (D.1.comap Y.hom).subscheme)
-    (hZ : Z ∈ irreducibleComponents (D.1.comap Y.hom).subscheme)
-    (z : (D.1.comap Y.hom).subscheme) (hz : z ∈ Z) :
+    (Z : Set (D.val.comap Y.hom).subscheme)
+    (hZ : Z ∈ irreducibleComponents (D.val.comap Y.hom).subscheme)
+    (z : (D.val.comap Y.hom).subscheme) (hz : z ∈ Z) :
     let : CategoryTheory.PreGaloisCategory.IsGalois Y := hY
     let : IsIntegral Y.left :=
       EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale Y
-    let I : Y.left.IdealSheafData := D.1.comap Y.hom
+    let I : Y.left.IdealSheafData := D.val.comap Y.hom
     let A : Type u := Y.left.presheaf.stalk (I.subschemeι z)
     let q : Ideal A := (I.componentBranchPrimeAt Z hZ z hz).asIdeal
     let : q.IsPrime := (I.componentBranchPrimeAt Z hZ z hz).isPrime

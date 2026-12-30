@@ -63,34 +63,34 @@ theorem galoisPullbackComponent_mappedQuotientIdealInertia_coprime
       EtaleFundamentalGroups.Kummer.splitStrictNormalCrossings_boundaryEquation_ne_zero
         hNC
     let S := Localization.Away f
-    letI : IsDomain S := IsLocalization.Away.isDomain S hf
-    letI : IsIntegrallyClosed S :=
+    let : IsDomain S := IsLocalization.Away.isDomain S hf
+    let : IsIntegrallyClosed S :=
       isIntegrallyClosed_of_isLocalization S (Submonoid.powers f)
         (Submonoid.powers_le.mpr
           (mem_nonZeroDivisors_iff_ne_zero.mpr hf))
     ∀ (hZ : CategoryTheory.PreGaloisCategory.IsGalois Z),
-    letI : CategoryTheory.PreGaloisCategory.IsGalois Z := hZ
-    letI : IsIntegral Z.left :=
+    let : CategoryTheory.PreGaloisCategory.IsGalois Z := hZ
+    let : IsIntegral Z.left :=
       isIntegral_left_of_isConnected_finiteEtale Z
     let K := (Spec (.of S)).functionField
     let L := Z.left.functionField
-    letI : Algebra K L := finiteEtaleFunctionFieldAlgebra Z
-    letI : Algebra V K := localizationAwaySpecFunctionFieldAlgebra f hf
-    letI : Algebra V L := finiteEtaleAwayFunctionFieldAlgebra f hf Z
-    letI : IsScalarTower V K L :=
+    let : Algebra K L := finiteEtaleFunctionFieldAlgebra Z
+    let : Algebra V K := localizationAwaySpecFunctionFieldAlgebra f hf
+    let : Algebra V L := finiteEtaleAwayFunctionFieldAlgebra f hf Z
+    let : IsScalarTower V K L :=
       finiteEtaleAway_functionField_isScalarTower f hf Z
-    letI : IsFractionRing V K :=
+    let : IsFractionRing V K :=
       localizationAwaySpecFunctionField_isFractionRing f hf
-    letI : FiniteDimensional K L :=
+    let : FiniteDimensional K L :=
       finiteDimensional_functionField_of_finiteEtale_isConnected Z
-    letI : _root_.IsGalois K L :=
+    let : _root_.IsGalois K L :=
       isGalois_functionField_of_isGalois_finiteEtale Z hZ
     let B := integralClosure V L
-    letI : IsFractionRing B L :=
+    let : IsFractionRing B L :=
       IsIntegralClosure.isFractionRing_of_finite_extension V K L B
-    letI : MulSemiringAction Gal(L/K) B :=
+    let : MulSemiringAction Gal(L/K) B :=
       IsIntegralClosure.MulSemiringAction V K L B
-    letI : MulSemiringAction (Aut Z)ᵐᵒᵖ B :=
+    let : MulSemiringAction (Aut Z)ᵐᵒᵖ B :=
       EtaleFundamentalGroups.Kummer.finiteEtaleGaloisCoverNormalizationAction
         Z hZ V B
     GaloisCoverQuotientIdealInertiaCoprime hNC qV Z p →
@@ -102,49 +102,9 @@ theorem galoisPullbackComponent_mappedQuotientIdealInertia_coprime
         (Nat.card (H.map
           (FiniteEtale.galoisPullbackComponentQuotientMonoidHom
             c xi W hW w Z i z hiz hZ hi))) p := by
-  dsimp only
-  let f := boundaryProduct t r
-  have hf : f ≠ 0 :=
-    EtaleFundamentalGroups.Kummer.splitStrictNormalCrossings_boundaryEquation_ne_zero
-      hNC
-  let S := Localization.Away f
-  let : IsDomain S := IsLocalization.Away.isDomain S hf
-  let : IsIntegrallyClosed S :=
-    isIntegrallyClosed_of_isLocalization S (Submonoid.powers f)
-      (Submonoid.powers_le.mpr
-        (mem_nonZeroDivisors_iff_ne_zero.mpr hf))
-  intro hZ
-  let : CategoryTheory.PreGaloisCategory.IsGalois Z := hZ
-  let : IsIntegral Z.left :=
-    isIntegral_left_of_isConnected_finiteEtale Z
-  let K := (Spec (.of S)).functionField
-  let L := Z.left.functionField
-  let : Algebra K L := finiteEtaleFunctionFieldAlgebra Z
-  let : Algebra V K := localizationAwaySpecFunctionFieldAlgebra f hf
-  let : Algebra V L := finiteEtaleAwayFunctionFieldAlgebra f hf Z
-  let : IsScalarTower V K L :=
-    finiteEtaleAway_functionField_isScalarTower f hf Z
-  let : IsFractionRing V K :=
-    localizationAwaySpecFunctionField_isFractionRing f hf
-  let : FiniteDimensional K L :=
-    finiteDimensional_functionField_of_finiteEtale_isConnected Z
-  let : _root_.IsGalois K L :=
-    isGalois_functionField_of_isGalois_finiteEtale Z hZ
-  let B := integralClosure V L
-  let : IsFractionRing B L :=
-    IsIntegralClosure.isFractionRing_of_finite_extension V K L B
-  let : MulSemiringAction Gal(L/K) B :=
-    IsIntegralClosure.MulSemiringAction V K L B
-  let : MulSemiringAction (Aut Z)ᵐᵒᵖ B :=
-    EtaleFundamentalGroups.Kummer.finiteEtaleGaloisCoverNormalizationAction
-      Z hZ V B
-  intro hLocal Q hQprime hQ
-  let : Q.IsPrime := hQprime
-  let qZ := finiteEtaleGaloisCoverQuotientMonoidHom xi Z hZ z
-  let H := Subgroup.map qZ
-    (Subgroup.comap qZ (Q.toAddSubgroup.inertia (Aut Z)ᵐᵒᵖ))
-  have hH : Nat.Coprime (Nat.card H) p := by
-    exact hLocal hZ xi z Q inferInstance hQ
+  intro f hf S domS closedS hZ galois integral K L algKL algVK algVL tower fracK finiteKL
+    galKL B fracL galAction autAction hLocal Q hQprime hQ qZ H
+  have hH : Nat.Coprime (Nat.card H) p := hLocal hZ xi z Q hQprime hQ
   exact
     (FiniteEtale.galoisPullbackComponentQuotientMonoidHom_map_coprime_iff
       c xi W hW w Z i z hiz hZ hi H p).2 hH

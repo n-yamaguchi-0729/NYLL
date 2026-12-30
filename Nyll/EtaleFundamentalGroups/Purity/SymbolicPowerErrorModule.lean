@@ -7,6 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.Purity.CompleteLocalSymbolicPowers
+public import StacksFrontier.RingTheory.Ideal.SymbolicPower
 public import Nyll.EtaleFundamentalGroups.Purity.SymbolicPowerErrorArtinian
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Artinian.Module
@@ -37,10 +38,10 @@ theorem isArtinian_primeSymbolicPower_quotient_pow
     (hdim : ringKrullDim (R ⧸ P) ≤ (1 : WithBot ℕ∞)) (n : ℕ) :
     IsArtinian R
       (Submodule.map (Submodule.mkQ (P ^ n))
-        (primeSymbolicPower P n : Submodule R R)) := by
+        (P.symbolicPower n : Submodule R R)) := by
   let K : Submodule R (R ⧸ P ^ n) :=
     Submodule.map (Submodule.mkQ (P ^ n))
-      (primeSymbolicPower P n : Submodule R R)
+      (P.symbolicPower n : Submodule R R)
   obtain ⟨s, hs, hsmul⟩ := exists_mul_primeSymbolicPower_mem_pow P n
   let I : Ideal R := P ^ n ⊔ Ideal.span {s}
   have hpow : P ^ n ≤ Module.annihilator R K := by
@@ -68,7 +69,7 @@ theorem isArtinian_primeSymbolicPower_quotient_pow
     (Module.isTorsionBySet_iff_subset_annihilator R K).mpr hI
   let : Module.Finite R K :=
     Module.Finite.of_fg
-      ((IsNoetherian.noetherian (primeSymbolicPower P n)).map
+      ((IsNoetherian.noetherian (P.symbolicPower n)).map
         (Submodule.mkQ (P ^ n)))
   let : Module (R ⧸ I) K := hTorsion.module
   let : Module.Finite (R ⧸ I) K :=

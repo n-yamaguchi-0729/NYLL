@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_GoodReductionJacobian_AbelianSchemePropertyBundle_mem_range_d_zero_of_unitPullback_section_mem_range.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -24,145 +18,82 @@ public import Nyll.AlgebraicCurves.Cohomology.Sheaves.Complexes.UnitPullbackUnit
 public import Nyll.AlgebraicCurves.Cohomology.Sheaves.Complexes.UnitPullbackComapIdApply
 public import Nyll.AlgebraicCurves.Cohomology.Sheaves.Complexes.DUnitPullback
 public import Nyll.AlgebraicCurves.Cohomology.Sheaves.Vanishing.HSuccEquivUnitPullbackId
-public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.AbelianSchemeBijectiveSpecIsoInvCompAppTop
+public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.AbelianSchemeBijectiveAlgebraMapSectionsPullback
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Basic
 public import Nyll.SchemeTheory.Cohomology.Cech.OrderedAffineCoverCech
 public import Nyll.AlgebraicCurves.Cohomology.Sheaves.Complexes.OrderedAffineCoverCochainPullback
+public import Nyll.AlgebraicCurves.Cohomology.Sheaves.Complexes.LinearMapApplyEqUnitPullback
 
-/-!
-# Descent of Čech coboundaries for an abelian scheme
+import StacksFrontier.AlgebraicGeometry.Perfect.ProperFlatFamily.UnitSpreading
 
-Descend a degree-zero coboundary from the unit pullback using the comparison
-of sections over the base.
--/
+/-! # Detecting a Čech boundary on the two axes -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.AbelianSchemes.Theorems.Proofs
-namespace AbelianSchemePropertyBundle_mem_range_d_zero_of_unitPullback_section_mem_range
-attribute [-instance] AlgebraicGeometry.OModulePresheaf.Leray.relAltC_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_abGrp
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_module
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instDecidableEqIdx
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instLinearOrder
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintypeIdx
-  AlgebraicGeometry.SubalgebraStages.compactSpace_pullback
-  AlgebraicGeometry.SubalgebraStages.quasiSeparatedSpace_pullback
-  AlgebraicGeometry.SubalgebraStages.compactSpace_obj
-  AlgebraicGeometry.SubalgebraStages.quasiSeparatedSpace_obj
-  AlgebraicGeometry.SubalgebraStages.quasiCompact_snd
-  AlgebraicGeometry.SubalgebraStages.isAffineHom_leg
-  AlgebraicGeometry.SubalgebraStages.isAffineHom_trans
-  AlgebraicGeometry.SubalgebraStages.isAffineHom_diagram_map
-  AlgebraicGeometry.SubalgebraStages.quasiSeparated_snd
-  AlgebraicGeometry.SubalgebraStages.isCofiltered_op
-  IsDirectLimit.Module.instDirectLimitCoeLinearMapIdOfOfNonempty
-  AlgebraicGeometry.ChowDatum.hι_closed AlgebraicGeometry.ChowDatumProj.hιN_closed
-  AlgebraicGeometry.ChowDatumProj.hp_proper AlgebraicGeometry.ChowDatum.hp_isoU
-  AlgebraicGeometry.ChowDatum.hp_proper AlgebraicGeometry.ProjSpace.algebraAway
-  AlgebraicGeometry.ProjSpace.instIsProperProdOverπ AlgebraicGeometry.ChowDatumProj.hp_isoU
-  AlgebraicGeometry.ProjSpace.isProper_π AlgebraicGeometry.ProjSpace.finiteType_mvPolynomial
-  AdicCompletion.instIsLocalRingMaximalIdeal
-attribute [-simp] AlgebraicGeometry.OModulePresheaf.Leray.restrictToPreimage_U
-  AlgebraicGeometry.Scheme.OrderedAffineCover.toCoverOf_U
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.restrict_U
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.injEq AlgebraicGeometry.OModulePresheaf.Hom.id_app
-  AlgebraicGeometry.OModulePresheaf.AffHom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffHom.comp_app
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.kerMap_coe
-  AlgebraicGeometry.OModulePresheaf.AffHom.id_app
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.toAffHom_app
-  AlgebraicGeometry.OModulePresheaf.SES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.comp_app AlgebraicGeometry.OModulePresheaf.SES.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.injEq
-  AlgebraicGeometry.SubalgebraStages.specCone_π_app
-  AlgebraicGeometry.SubalgebraStages.specLeg_specHom
-  AlgebraicGeometry.SubalgebraStages.specLeg_specTrans AlgebraicGeometry.SubalgebraStages.cone_pt
-  AlgebraicGeometry.SubalgebraStages.trans_fst AlgebraicGeometry.SubalgebraStages.diagram_obj
-  AlgebraicGeometry.SubalgebraStages.leg_snd AlgebraicGeometry.SubalgebraStages.diagram_map
-  AlgebraicGeometry.SubalgebraStages.specTrans_refl AlgebraicGeometry.SubalgebraStages.trans_snd
-  AlgebraicGeometry.SubalgebraStages.specTrans_specHom
-  AlgebraicGeometry.SubalgebraStages.specCone_pt AlgebraicGeometry.SubalgebraStages.cone_π_app
-  AlgebraicGeometry.SubalgebraStages.specDiagram_map
-  AlgebraicGeometry.SubalgebraStages.specDiagram_obj AlgebraicGeometry.SubalgebraStages.leg_fst
-  AlgebraicGeometry.SubalgebraStages.leg_trans IsDirectLimit.Module.linearEquiv_symm_apply
-  IsDirectLimit.linearEquiv_symm_apply
-attribute [-simp] IsDirectLimit.lift_of IsDirectLimit.Module.linearEquiv_apply
-  IsDirectLimit.Module.lift_of IsDirectLimit.Equiv_apply
-  AlgebraicGeometry.ChowDatumProj.mk.sizeOf_spec AlgebraicGeometry.ChowDatum.mk.sizeOf_spec
-  AlgebraicGeometry.ChowDatumProj.mk.injEq AlgebraicGeometry.ChowDatum.mk.injEq
-  GoodReductionJacobian.RelativeGroupLaw.baseChangePointToBase_ofBase
-  GoodReductionJacobian.RelativeGroupLaw.baseChangePointToBase_coe
-  GoodReductionJacobian.RelativeGroupLaw.baseChangePointOfBase_coe
-  GoodReductionJacobian.RelativeGroupLaw.baseChange_inv
-  GoodReductionJacobian.RelativeGroupLaw.baseChangePointOfBase_toBase
-  GoodReductionJacobian.RelativeGroupLaw.baseChange_mul
-  GoodReductionJacobian.RelativeGroupLaw.baseChange_one
-  GoodReductionJacobian.RelativeGroupLaw.nsmul_zero
-  GoodReductionJacobian.RelativeGroupLaw.mem_torsionSubset
-  GoodReductionJacobian.RelativeGroupLaw.nsmul_succ NeronModelInfra.schemeHomOverComp_id_left
-  NeronModelInfra.schemeHomOverComp_id_right NeronModelInfra.schemeHomOverId_coe
-  NeronModelInfra.schemeHomOverComp_coe NeronModelInfra.fibreRestrictAlong_coe_comp_snd
-  NeronModelInfra.fibreRestrictAlong_coe_comp_fst
-attribute [-simp] GoodReductionJacobian.RelativeGroupLaw.fibre_inv
-  GoodReductionJacobian.RelativeGroupLaw.fibrePointToBase_coe
-  GoodReductionJacobian.RelativeGroupLaw.fibrePointOfBase_toBase
-  GoodReductionJacobian.RelativeGroupLaw.fibre_mul
-  GoodReductionJacobian.RelativeGroupLaw.fibrePointToBase_ofBase
-  GoodReductionJacobian.RelativeGroupLaw.fibre_one
-  GoodReductionJacobian.RelativeGroupLaw.fibrePointOfBase_coe AlgebraicGeometry.schemeFibreEndo_snd
-  AlgebraicGeometry.schemeFibreEndo_fst
-
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry NeronModelInfra GoodReductionJacobian
-
 universe u
 
-namespace Ws23K1
+open CategoryTheory CategoryTheory.Limits AlgebraicGeometry
 
-theorem unitPullback_zero {R R' : Type u} [CommRing R] [CommRing R'] {X Y : Scheme.{u}}
-    (πX : X ⟶ Spec (CommRingCat.of R')) (πY : Y ⟶ Spec (CommRingCat.of R))
-    (h : X ⟶ Y) (𝒲 : X.OrderedAffineCover) (𝒦 : Y.OrderedAffineCover) (lam : 𝒲.ι → 𝒦.ι)
-    (hlam : ∀ w, 𝒲.U w ≤ h ⁻¹ᵁ 𝒦.U (lam w)) (n : ℕ) :
-    OModulePresheaf.unitPullback (πX := πX) (πY := πY) h 𝒲 𝒦 lam hlam n 0 = 0 := by
-  classical
-  funext s
-  by_cases hinj : Function.Injective (lam ∘ s.1)
-  · rw [OModulePresheaf.unitPullback_apply_of_injective (πX := πX) h 𝒲 𝒦 lam hlam n 0 s hinj,
-      Pi.zero_apply]
-    change _ • (X.presheaf.map _).hom ((h.app _).hom (0 : Γ(Y, _))) = (0 : Γ(X, _))
-    rw [map_zero, map_zero, smul_zero]
-  · rw [OModulePresheaf.unitPullback_apply_of_not_injective (πX := πX) h 𝒲 𝒦 lam hlam n 0 s hinj]
-    rfl
+namespace AlgebraicGeometry.OModulePresheaf
 
-end Ws23K1
+variable {k : Type u} [Field k] {X Y Z : Scheme.{u}}
 
-end AbelianSchemePropertyBundle_mem_range_d_zero_of_unitPullback_section_mem_range
-end AlgebraicCurves.Geometry.AbelianSchemes.Theorems.Proofs
+/-- Composition with a specified composite, allowing the cover witnesses
+to be written using either description of the same scheme map. -/
+theorem unitPullbackAlong (p : X ⟶ Spec (.of k)) (q : Y ⟶ Spec (.of k))
+    (r : Z ⟶ Spec (.of k)) (a : X ⟶ Y) (b : Y ⟶ Z) {c : X ⟶ Z} (hc : a ≫ b = c)
+    (U : X.OrderedAffineCover) (V : Y.OrderedAffineCover) (W : Z.OrderedAffineCover)
+    (i : U.ι → V.ι) (j : V.ι → W.ι)
+    (hi : ∀ x, U.U x ≤ a ⁻¹ᵁ V.U (i x)) (hj : ∀ y, V.U y ≤ b ⁻¹ᵁ W.U (j y))
+    (h : ∀ x, U.U x ≤ c ⁻¹ᵁ W.U (j (i x)))
+    (n : ℕ) (z : (unit r).cochain W n) :
+    unitPullback (πX := p) a U V i hi n (unitPullback (πX := q) b V W j hj n z) =
+      unitPullback (πX := p) c U W (j ∘ i) h n z := by
+  subst c
+  exact unitPullback_comp p q r a b U V W i j hi hj h n z
+
+theorem closedUnitPullback (p : X ⟶ Spec (.of k)) (q : Y ⟶ Spec (.of k))
+    (a : X ⟶ Y) (ha : a ≫ q = p) (U : X.OrderedAffineCover) (V : Y.OrderedAffineCover)
+    (i : U.ι → V.ι) (hi : ∀ x, U.U x ≤ a ⁻¹ᵁ V.U (i x))
+    (z : (unit q).cochain V 1) (hz : (unit q).d V 1 z = 0) :
+    (unit p).d U 1 (unitPullback (πX := p) a U V i hi 1 z) = 0 := by
+  obtain ⟨L, hL⟩ := exists_linearMap_apply_eq_unitPullback p q a ha U V i hi (1 + 1)
+  rw [d_unitPullback p q, hz, ← hL, map_zero]
+
+/-- Test exactness of the canonical restriction on any given affine refinement. -/
+private theorem descendRestriction (p : X ⟶ Spec (.of k)) [IsSeparated p]
+    (q : Y ⟶ Spec (.of k)) (a : X ⟶ Y) [IsClosedImmersion a] (ha : a ≫ q = p)
+    (U : X.OrderedAffineCover) (V : Y.OrderedAffineCover)
+    (i : U.ι → V.ι) (hi : ∀ x, U.U x ≤ a ⁻¹ᵁ V.U (i x))
+    (z : (unit q).cochain V 1) (hz : (unit q).d V 1 z = 0)
+    (boundary : unitPullback (πX := p) a U V i hi 1 z ∈ LinearMap.range ((unit p).d U 0)) :
+    ∃ b : (unit p).cochain (V.preimage a) 0, (unit p).d (V.preimage a) 0 b = fun s =>
+      (X.presheaf.map (homOfLE ((V.preimage_inter a s).le)).op).hom ((a.app (V.inter s)).hom
+        (z s)) := by
+  let W := V.preimage a
+  have j : ∀ x : W.ι, W.U x ≤ a ⁻¹ᵁ V.U x := fun _ => le_rfl
+  have k₁ : ∀ x, U.U x ≤ (𝟙 X) ⁻¹ᵁ W.U (i x) := hi
+  let u := unitPullback (πX := p) a W V id j 1 z
+  have hu : u ∈ LinearMap.ker ((unit p).d W (0 + 1)) :=
+    closedUnitPullback p q a ha W V id j z hz
+  obtain ⟨_, E, _, action⟩ := exists_HSucc_equiv_unitPullback_id_of_isSeparated p W U i k₁
+  obtain ⟨_, eq⟩ := action 0 ⟨u, hu⟩
+  have exactClass : (Submodule.Quotient.mk ⟨u, hu⟩ : (unit p).HSucc W 0) = 0 := by
+    apply (E 0).map_eq_zero_iff.mp
+    rw [eq, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap]
+    have comp := unitPullbackAlong p p q (𝟙 X) a (Category.id_comp a) U W V i id k₁ j hi 1 z
+    exact (congrArg (fun c => c ∈ LinearMap.range ((unit p).d U 0)) comp).mpr boundary
+  rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_comap] at exactClass
+  obtain ⟨b, hb⟩ := exactClass
+  exact ⟨b, hb.trans (funext (unitPullback_comap_id_apply p q a V j 1 z))⟩
+
+end AlgebraicGeometry.OModulePresheaf
 
 namespace GoodReductionJacobian.AbelianSchemePropertyBundle
 
-universe u
+open AlgebraicGeometry.OModulePresheaf
 
-open _root_.AlgebraicCurves.Geometry.AbelianSchemes.Theorems.Proofs in
-open AbelianSchemePropertyBundle_mem_range_d_zero_of_unitPullback_section_mem_range in
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry NeronModelInfra GoodReductionJacobian in
-open Ws23K1 in
+open Stacks.AlgebraicGeometry.ProperFlatGlobalSections in
 theorem mem_range_d_zero_of_unitPullback_section_mem_range
     (k : Type u) [Field k] {A : Scheme.{u}} (f : A ⟶ Spec (CommRingCat.of k))
     (hA : AbelianSchemePropertyBundle k f)
@@ -180,167 +111,23 @@ theorem mem_range_d_zero_of_unitPullback_section_mem_range
     (h₂ : OModulePresheaf.unitPullback (πX := f) s₂ 𝒱₂ 𝒲 lam₂ hl₂ 1 Z ∈ LinearMap.range
       ((OModulePresheaf.unit f).d 𝒱₂ 0)) :
     Z ∈ LinearMap.range ((OModulePresheaf.unit (pullback.fst f f ≫ f)).d 𝒲 0) := by
-  classical
   have : IsProper f := hA.proper
-  have hcl₁ : IsClosedImmersion s₁ := by
-    have : IsClosedImmersion (s₁ ≫ pullback.fst f f) := by rw [hs₁]; infer_instance
-    exact IsClosedImmersion.of_comp s₁ (pullback.fst f f)
-  have hcl₂ : IsClosedImmersion s₂ := by
-    have : IsClosedImmersion (s₂ ≫ pullback.snd f f) := by rw [hs₂']; infer_instance
-    exact IsClosedImmersion.of_comp s₂ (pullback.snd f f)
-  have hX : Function.Bijective ((Scheme.ΓSpecIso (CommRingCat.of k)).inv ≫ f.appTop).hom := by
-    have hsq : IsPullback (𝟙 A) f f (Spec.map (CommRingCat.ofHom (RingHom.id k))) := by
-      have e1 : Spec.map (CommRingCat.ofHom (RingHom.id k)) = 𝟙 _ := by
-        rw [CommRingCat.ofHom_id]; exact Spec.map_id _
-      rw [e1]
-      exact IsPullback.id_horiz f
-    exact hA.bijective_specIso_inv_comp_appTop_of_isPullback (RingHom.id k) f (𝟙 A) hsq
-  have bridge : ∀ (s : A ⟶ pullback f f) [IsClosedImmersion s] (𝒱 : A.OrderedAffineCover) (lam :
-    𝒱.ι → 𝒲.ι)
-      (hl : ∀ v, 𝒱.U v ≤ s ⁻¹ᵁ 𝒲.U (lam v)),
-      OModulePresheaf.unitPullback (πX := f) s 𝒱 𝒲 lam hl 1 Z ∈ LinearMap.range
-        ((OModulePresheaf.unit f).d 𝒱 0) →
-      ∃ b : (OModulePresheaf.unit f).cochain (𝒲.comap s) 0,
-        (OModulePresheaf.unit f).d (𝒲.comap s) 0 b = fun t =>
-          (A.presheaf.map (homOfLE (𝒲.comap_inter_le s t)).op).hom ((s.app (𝒲.inter t)).hom (Z t))
-            := by
-    intro s _ 𝒱 lam hl hmem
-    have hlamC : ∀ w : (𝒲.comap s).ι, (𝒲.comap s).U w ≤ s ⁻¹ᵁ 𝒲.U w := fun w => le_rfl
-    have hr : OModulePresheaf.unitPullback (πX := f) s (𝒲.comap s) 𝒲 (fun w => w) hlamC 1 Z = fun t
-      =>
-        (A.presheaf.map (homOfLE (𝒲.comap_inter_le s t)).op).hom ((s.app (𝒲.inter t)).hom (Z t)) :=
-      funext fun t => OModulePresheaf.unitPullback_comap_id_apply f (pullback.fst f f ≫ f) s 𝒲
-        hlamC 1 Z t
-    have hdr : (OModulePresheaf.unit f).d (𝒲.comap s) 1
-        (OModulePresheaf.unitPullback (πX := f) s (𝒲.comap s) 𝒲 (fun w => w) hlamC 1 Z) = 0 := by
-      erw [OModulePresheaf.d_unitPullback f (pullback.fst f f ≫ f) s
-        (𝒲.comap s) 𝒲 (fun w => w) hlamC 1 Z, hZ, unitPullback_zero]
-    have hl' : ∀ v, 𝒱.U v ≤ (𝟙 A) ⁻¹ᵁ (𝒲.comap s).U (lam v) := fun v => hl v
-    have hcomp := OModulePresheaf.unitPullback_unitPullback_sub_mem_of_d_eq_zero
-      f f (pullback.fst f f ≫ f) (𝟙 A) s s (Category.id_comp s).symm 𝒱 (𝒲.comap s) 𝒲 lam (fun w =>
-        w) lam rfl
-      hl' hlamC hl 1 Z hZ
-    change _ ∈ LinearMap.range ((OModulePresheaf.unit f).d 𝒱 0) at hcomp
-    have hmem' : OModulePresheaf.unitPullback (πX := f) (𝟙 A) 𝒱 (𝒲.comap s) lam hl' 1
-        (OModulePresheaf.unitPullback (πX := f) s (𝒲.comap s) 𝒲 (fun w => w) hlamC 1 Z) ∈
-        LinearMap.range ((OModulePresheaf.unit f).d 𝒱 0) := by
-      have := Submodule.add_mem _ hcomp hmem
-      rwa [sub_add_cancel] at this
-    obtain ⟨-, eH, -, heH⟩ :=
-      OModulePresheaf.exists_HSucc_equiv_unitPullback_id_of_isSeparated f (𝒲.comap s) 𝒱 lam hl'
-    obtain ⟨hz, hclass⟩ := heH 0 ⟨_, hdr⟩
-    have hzero : (eH 0) (Submodule.Quotient.mk ⟨_, hdr⟩) = 0 := by
-      rw [hclass, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap]
-      exact hmem'
-    have hzero' : (Submodule.Quotient.mk ⟨_, hdr⟩ : (OModulePresheaf.unit f).HSucc (𝒲.comap s) 0) =
-      0 :=
-      (eH 0).map_eq_zero_iff.mp hzero
-    rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_comap] at hzero'
-    obtain ⟨b, hb⟩ := hzero'
-    exact ⟨b, hb.trans hr⟩
-  obtain hcX := bridge s₁ 𝒱₁ lam₁ hl₁ h₁
-  obtain hcY := bridge s₂ 𝒱₂ lam₂ hl₂ h₂
-  obtain ⟨b, hb⟩ := OModulePresheaf.exists_d_eq_of_d_comap_slice_eq_of_bijective_algebraMap f f hX
-    hX e he e he
-    (pullback.fst f f) (pullback.snd f f) (IsPullback.of_hasPullback f f) s₁ hs₁ hs₁' s₂ hs₂ hs₂' 𝒲
-      Z hZ hcX hcY
-  exact ⟨b, hb⟩
-end GoodReductionJacobian.AbelianSchemePropertyBundle
-end ProofImplementation
+  have : Smooth f := hA.smooth
+  have : GeometricallyIntegral f := hA.geometricallyIntegral_of_commRing
+  have hΓ :=
+    bijective_globalRingHom_of_geometricallyIntegral f
+  have axis (a : A ⟶ pullback f f) (p : pullback f f ⟶ A) [IsSeparated p]
+      (h : a ≫ p = 𝟙 A) : IsClosedImmersion a := by
+    have : IsClosedImmersion (a ≫ p) := h.symm ▸ (inferInstance : IsClosedImmersion (𝟙 A))
+    exact IsClosedImmersion.of_comp a p
+  have := axis s₁ _ hs₁
+  have := axis s₂ _ hs₂'
+  have left : s₁ ≫ pullback.fst f f ≫ f = f := by rw [← Category.assoc, hs₁, Category.id_comp]
+  have right : s₂ ≫ pullback.fst f f ≫ f = f := by
+    rw [pullback.condition, ← Category.assoc, hs₂', Category.id_comp]
+  exact exists_d_eq_of_d_comap_slice_eq_of_bijective_algebraMap f f hΓ hΓ e he e he _ _
+    (IsPullback.of_hasPullback f f) s₁ hs₁ hs₁' s₂ hs₂ hs₂' 𝒲 Z hZ
+    (descendRestriction f _ s₁ left 𝒱₁ 𝒲 lam₁ hl₁ Z hZ h₁)
+    (descendRestriction f _ s₂ right 𝒱₂ 𝒲 lam₂ hl₂ Z hZ h₂)
 
-attribute [-instance] AlgebraicGeometry.OModulePresheaf.Leray.relAltC_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_abGrp
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_module
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instDecidableEqIdx
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instLinearOrder
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintypeIdx DoubleComplex.instModuleE₂I
-  DoubleComplex.Bounded.modR DoubleComplex.instModuleE₂II DoubleComplex.instAddCommGroupE₂II
-  DoubleComplex.Bounded.abGrp DoubleComplex.instAddCommGroupE₂I
-  AlgebraicGeometry.Scheme.OrderedOpenFamily.instFintype
-  AlgebraicGeometry.Scheme.OrderedOpenFamily.instDecidableEqIdx
-  AlgebraicGeometry.Scheme.OrderedOpenFamily.instLinearOrder
-  AlgebraicGeometry.Scheme.OrderedOpenFamily.instFintypeIdx CochainCx.Bounded.abGrp
-  CochainCx.Bounded.modR AlgebraicGeometry.SubalgebraStages.compactSpace_pullback
-  AlgebraicGeometry.SubalgebraStages.quasiSeparatedSpace_pullback
-  AlgebraicGeometry.SubalgebraStages.compactSpace_obj
-  AlgebraicGeometry.SubalgebraStages.quasiSeparatedSpace_obj
-  AlgebraicGeometry.SubalgebraStages.quasiCompact_snd
-  AlgebraicGeometry.SubalgebraStages.isAffineHom_leg
-  AlgebraicGeometry.SubalgebraStages.isAffineHom_trans
-  AlgebraicGeometry.SubalgebraStages.isAffineHom_diagram_map
-  AlgebraicGeometry.SubalgebraStages.quasiSeparated_snd
-  AlgebraicGeometry.SubalgebraStages.isCofiltered_op
-  IsDirectLimit.Module.instDirectLimitCoeLinearMapIdOfOfNonempty
-  AlgebraicGeometry.ChowDatum.hι_closed AlgebraicGeometry.ChowDatumProj.hιN_closed
-  AlgebraicGeometry.ChowDatumProj.hp_proper AlgebraicGeometry.ChowDatum.hp_isoU
-attribute [-instance] AlgebraicGeometry.ChowDatum.hp_proper AlgebraicGeometry.ProjSpace.algebraAway
-  AlgebraicGeometry.ProjSpace.instIsProperProdOverπ AlgebraicGeometry.ChowDatumProj.hp_isoU
-  AlgebraicGeometry.ProjSpace.isProper_π AlgebraicGeometry.ProjSpace.finiteType_mvPolynomial
-  AdicCompletion.instIsLocalRingMaximalIdeal
-attribute [-simp] AlgebraicGeometry.OModulePresheaf.Leray.restrictToPreimage_U
-  AlgebraicGeometry.Scheme.OrderedAffineCover.toCoverOf_U
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.restrict_U
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.injEq AlgebraicGeometry.OModulePresheaf.Hom.id_app
-  AlgebraicGeometry.OModulePresheaf.AffHom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffHom.comp_app
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.kerMap_coe
-  AlgebraicGeometry.OModulePresheaf.AffHom.id_app
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.toAffHom_app
-  AlgebraicGeometry.OModulePresheaf.SES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.comp_app AlgebraicGeometry.OModulePresheaf.SES.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.injEq DoubleComplex.Bounded.mk.injEq
-  DoubleComplex.Bounded.mk.sizeOf_spec DoubleComplex.Convergence.mk.injEq
-  DoubleComplex.Convergence.mk.sizeOf_spec DoubleComplex.SubQuot.mk.sizeOf_spec
-  DoubleComplex.SubQuot.mk.injEq AlgebraicGeometry.Scheme.OrderedOpenFamily.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedOpenFamily.mk.sizeOf_spec CochainCx.Bounded.mk.sizeOf_spec
-  CochainCx.Bounded.mk.injEq AlgebraicGeometry.SubalgebraStages.specCone_π_app
-  AlgebraicGeometry.SubalgebraStages.specLeg_specHom
-  AlgebraicGeometry.SubalgebraStages.specLeg_specTrans AlgebraicGeometry.SubalgebraStages.cone_pt
-  AlgebraicGeometry.SubalgebraStages.trans_fst AlgebraicGeometry.SubalgebraStages.diagram_obj
-  AlgebraicGeometry.SubalgebraStages.leg_snd AlgebraicGeometry.SubalgebraStages.diagram_map
-  AlgebraicGeometry.SubalgebraStages.specTrans_refl
-attribute [-simp] AlgebraicGeometry.SubalgebraStages.trans_snd
-  AlgebraicGeometry.SubalgebraStages.specTrans_specHom
-  AlgebraicGeometry.SubalgebraStages.specCone_pt AlgebraicGeometry.SubalgebraStages.cone_π_app
-  AlgebraicGeometry.SubalgebraStages.specDiagram_map
-  AlgebraicGeometry.SubalgebraStages.specDiagram_obj AlgebraicGeometry.SubalgebraStages.leg_fst
-  AlgebraicGeometry.SubalgebraStages.leg_trans IsDirectLimit.Module.linearEquiv_symm_apply
-  IsDirectLimit.linearEquiv_symm_apply IsDirectLimit.lift_of IsDirectLimit.Module.linearEquiv_apply
-  IsDirectLimit.Module.lift_of IsDirectLimit.Equiv_apply
-  AlgebraicGeometry.ChowDatumProj.mk.sizeOf_spec AlgebraicGeometry.ChowDatum.mk.sizeOf_spec
-  AlgebraicGeometry.ChowDatumProj.mk.injEq AlgebraicGeometry.ChowDatum.mk.injEq
-  GoodReductionJacobian.RelativeGroupLaw.baseChangePointToBase_ofBase
-  GoodReductionJacobian.RelativeGroupLaw.baseChangePointToBase_coe
-  GoodReductionJacobian.RelativeGroupLaw.baseChangePointOfBase_coe
-  GoodReductionJacobian.RelativeGroupLaw.baseChange_inv
-  GoodReductionJacobian.RelativeGroupLaw.baseChangePointOfBase_toBase
-  GoodReductionJacobian.RelativeGroupLaw.baseChange_mul
-  GoodReductionJacobian.RelativeGroupLaw.baseChange_one
-  GoodReductionJacobian.RelativeGroupLaw.nsmul_zero
-  GoodReductionJacobian.RelativeGroupLaw.mem_torsionSubset
-  GoodReductionJacobian.RelativeGroupLaw.nsmul_succ NeronModelInfra.schemeHomOverComp_id_left
-  NeronModelInfra.schemeHomOverComp_id_right NeronModelInfra.schemeHomOverId_coe
-  NeronModelInfra.schemeHomOverComp_coe NeronModelInfra.fibreRestrictAlong_coe_comp_snd
-  NeronModelInfra.fibreRestrictAlong_coe_comp_fst
-attribute [-simp] GoodReductionJacobian.RelativeGroupLaw.fibre_inv
-  GoodReductionJacobian.RelativeGroupLaw.fibrePointToBase_coe
-  GoodReductionJacobian.RelativeGroupLaw.fibrePointOfBase_toBase
-  GoodReductionJacobian.RelativeGroupLaw.fibre_mul
-  GoodReductionJacobian.RelativeGroupLaw.fibrePointToBase_ofBase
-  GoodReductionJacobian.RelativeGroupLaw.fibre_one
-  GoodReductionJacobian.RelativeGroupLaw.fibrePointOfBase_coe AlgebraicGeometry.schemeFibreEndo_snd
-  AlgebraicGeometry.schemeFibreEndo_fst
+end GoodReductionJacobian.AbelianSchemePropertyBundle

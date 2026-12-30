@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -33,12 +33,12 @@ theorem exists_marked_equiv_of_arithmetic_epimorphism (hp : 2 < p)
     {ζ : Ω} (hζ : IsPrimitiveRoot ζ p)
     (hσ : padicTameModCyclotomicCharacter Q hζ (e (TamePresentation.sigma p)) = 1) :
     let χ := (padicTameModCyclotomicCharacter Q hζ).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom e)
+      (ContinuousMonoidHom.ofClass e)
     let h := teichmullerUnits p (χ (TamePresentation.tau p))
-    let π := (ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp (padicTameProjection p Q)
+    let π := (ContinuousMonoidHom.ofClass e.symm).comp (padicTameProjection p Q)
     ∀ (f : Gp →ₜ* Model.Carrier p h), Function.Surjective f →
       (Model.tameProjection p h).comp f = π →
-      ∃ g : Gp ≃ₜ* Model.Carrier p h, ContinuousMonoidHom.toContinuousMonoidHom g = f := by
+      ∃ g : Gp ≃ₜ* Model.Carrier p h, ContinuousMonoidHom.ofClass g = f := by
   intro χ h π f hf hm
   have hInjective :=
     injective_marked_arithmetic_epimorphism_of_cofinal_cups p hp Q e hζ hσ f hf hm
@@ -86,8 +86,8 @@ theorem exists_padicFiniteExtension_markedEquiv_of_epimorphism
       (β (TamePresentation.tau (p ^ f) ^ j) : ℤ_[p]) =
         (↑((χ (TamePresentation.tau (p ^ f)))⁻¹) : Rfull) ^ j)
     (F : Gfull →ₜ* Xfull) (hF : Function.Surjective F) (hm : (πfull).comp F = πK) :
-    ∃ e : Gfull ≃ₜ* Xfull, ContinuousMonoidHom.toContinuousMonoidHom e = F ∧
-      (πfull).comp (ContinuousMonoidHom.toContinuousMonoidHom e) = πK := by
+    ∃ e : Gfull ≃ₜ* Xfull, ContinuousMonoidHom.ofClass e = F ∧
+      (πfull).comp (ContinuousMonoidHom.ofClass e) = πK := by
   have hpPrime : p.Prime := Fact.out
   have hFixed (u : Gfull) (hu : χ (πK u) = 1) : u ζ = ζ := by
     have hχu : hζ.autToPow K u = 1 := (hAction u).symm.trans hu
@@ -103,7 +103,7 @@ theorem exists_padicFiniteExtension_markedEquiv_of_epimorphism
       apply exists_padicFiniteExtension_openCup_of_fixed_primitiveRoot p
         (finiteExtensionHasNonzeroCup p) K (markedPreimage πK J).toOpenSubgroup hRootp
       intro u
-      rw [map_pow, hFixed u.1 (MonoidHom.mem_ker.mp (hJ u.2))])
+      rw [map_pow, hFixed u.val (MonoidHom.mem_ker.mp (hJ u.property))])
   exact ⟨ContinuousMulEquiv.ofBijectiveCompactToT2 F.toMonoidHom F.continuous_toFun
     ⟨hInjective, hF⟩, rfl, hm⟩
 

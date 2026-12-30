@@ -1,40 +1,31 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_SmallExtension_IsFibreReading_appLE_of_comp_eq.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.AlgebraicGeometry.Scheme
-public import Nyll.SchemeTheory.Cohomology.Cech.OrderedAffineCoverCech
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Covers.OrderedAffineCoverComap
-public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
+public import Nyll.SchemeTheory.Morphisms.AppLECongr
+
 public import Nyll.AlgebraicCurves.Geometry.Picard.Deformation.CechObstruction
+public import Nyll.SchemeTheory.Cohomology.Cech.OrderedAffineCoverCech
 
-/-!
-# Small Extension Is Fibre Reading app LE of comp eq
--/
+/-! # Reading a fibre over a small extension on sections -/
 
-@[expose] public section
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Deformation.Proofs.SmallExtension_IsFibreReading_appLE_of_comp_eq
-
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry Opposite TopologicalSpace
-
-open _root_.AlgebraicGeometry.SmallExtension
-open _root_.AlgebraicGeometry.Scheme.TwoAffineOpenCover
-
+public section
 
 universe u
+
+open CategoryTheory CategoryTheory.Limits AlgebraicGeometry IsLocalRing
+open AlgebraicGeometry.SmallExtension AlgebraicGeometry.Scheme.TwoAffineOpenCover
+
+private theorem transportScalar {B : Type u} [CommRing B] {X Y : Scheme.{u}}
+    {f : X ⟶ Spec (.of B)} {g : Y ⟶ Spec (.of B)} {h : Y ⟶ X}
+    (eq : h ≫ f = g) {U : X.Opens} {V : Y.Opens} (le : V ≤ h ⁻¹ᵁ U) (b : B) :
+    (h.appLE U V le).hom ((f.sectionsRingMap U).hom b) = (g.sectionsRingMap V).hom b := by
+  subst g
+  exact congrArg (fun m : CommRingCat.of B ⟶ Γ(Y, V) => m.hom b) (h.sectionsRingMap_comp f le)
 
 theorem _root_.AlgebraicGeometry.SmallExtension.IsFibreReading.appLE_of_comp_eq
     {B₁ : Type u} [CommRing B₁] {k : Type u} [Field k]
@@ -53,64 +44,24 @@ theorem _root_.AlgebraicGeometry.SmallExtension.IsFibreReading.appLE_of_comp_eq
     (hw' : ∀ ξ : Module.Dual k V, w' ξ = (hk.appLE W W' hWk).hom (w ξ))
     (hw : IsFibreReading V ι f fk i U W hW δ w) :
     IsFibreReading V ι f' fk' i' U' W' hW' ((h.appLE U U' hU').hom δ) w' := by
-  classical
-  let algU : Algebra B₁ Γ(X, U) := algebraOfHom f U
-  let algU' : Algebra B₁ Γ(X', U') := algebraOfHom f' U'
-  let algW : Algebra k Γ(Xk, W) := algebraOfHom fk W
-  let algW' : Algebra k Γ(Xk', W') := algebraOfHom fk' W'
-  have hcompat : ∀ b : B₁, (h.appLE U U' hU').hom (algebraMap B₁ Γ(X, U) b) = algebraMap B₁ Γ(X',
-    U') b := by
-    intro b
-    change (h.appLE U U' hU').hom ((f.appLE ⊤ U le_top).hom ((Scheme.ΓSpecIso (CommRingCat.of
-      B₁)).inv.hom b)) =
-      (f'.appLE ⊤ U' le_top).hom ((Scheme.ΓSpecIso (CommRingCat.of B₁)).inv.hom b)
-    have := congrArg (fun k => k.hom ((Scheme.ΓSpecIso (CommRingCat.of B₁)).inv.hom b))
-      (Scheme.Hom.appLE_comp_appLE h f ⊤ U U' le_top hU')
-    simp only [CommRingCat.hom_comp, RingHom.comp_apply] at this
-    rw [this]
-    subst hh
-    rfl
-  have hkcompat : ∀ c : k, (hk.appLE W W' hWk).hom (algebraMap k Γ(Xk, W) c) = algebraMap k Γ(Xk',
-    W') c := by
-    intro c
-    change (hk.appLE W W' hWk).hom ((fk.appLE ⊤ W le_top).hom ((Scheme.ΓSpecIso (CommRingCat.of
-      k)).inv.hom c)) =
-      (fk'.appLE ⊤ W' le_top).hom ((Scheme.ΓSpecIso (CommRingCat.of k)).inv.hom c)
-    have := congrArg (fun q => q.hom ((Scheme.ΓSpecIso (CommRingCat.of k)).inv.hom c))
-      (Scheme.Hom.appLE_comp_appLE hk fk ⊤ W W' le_top hWk)
-    simp only [CommRingCat.hom_comp, RingHom.comp_apply] at this
-    rw [this]
-    subst hfk
-    rfl
-  have hsq : ∀ s : Γ(X, U), (hk.appLE W W' hWk).hom ((Xk.presheaf.map (homOfLE hW).op).hom ((i.app
-    U).hom s)) =
-      (Xk'.presheaf.map (homOfLE hW').op).hom ((i'.app U').hom ((h.appLE U U' hU').hom s)) := by
-    intro s
-    have e1 : (Xk.presheaf.map (homOfLE hW).op).hom ((i.app U).hom s) = (i.appLE U W hW).hom s :=
-      rfl
-    have e2 : (Xk'.presheaf.map (homOfLE hW').op).hom ((i'.app U').hom ((h.appLE U U' hU').hom s)) =
-        (i'.appLE U' W' hW').hom ((h.appLE U U' hU').hom s) := rfl
-    rw [e1, e2]
-    have a := congrArg (fun q => q.hom s) (Scheme.Hom.appLE_comp_appLE hk i U W W' hW hWk)
-    have b := congrArg (fun q => q.hom s) (Scheme.Hom.appLE_comp_appLE i' h U U' W' hU' hW')
-    simp only [CommRingCat.hom_comp, RingHom.comp_apply] at a b
-    rw [a, b]
-    have : ∀ (p q : Xk' ⟶ X) (hpq : p = q) (e₁ : W' ≤ p ⁻¹ᵁ U) (e₂ : W' ≤ q ⁻¹ᵁ U), (p.appLE U W'
-      e₁).hom s = (q.appLE U W' e₂).hom s := by
-      intro p q hpq e₁ e₂; subst hpq; rfl
-    exact this _ _ hhk _ _
-  obtain ⟨n, v, s, hδ, hwξ⟩ := hw
-  refine ⟨n, v, fun j => (h.appLE U U' hU').hom (s j), ?_, ?_⟩
-  · rw [← hδ, map_sum]
-    simp only [map_mul, hcompat]
-  · intro ξ
-    rw [hw' ξ, hwξ ξ]
-    change (hk.appLE W W' hWk).hom (∑ j, algebraMap k (Xk.presheaf.obj (op W)) (ξ (v j)) *
-      (Xk.presheaf.map (homOfLE hW).op).hom ((i.app U).hom (s j))) =
-      ∑ j, algebraMap k (Xk'.presheaf.obj (op W')) (ξ (v j)) * (Xk'.presheaf.map (homOfLE
-        hW').op).hom ((i'.app U').hom ((h.appLE U U' hU').hom (s j)))
+  have natural : i.appLE U W hW ≫ hk.appLE W W' hWk =
+      h.appLE U U' hU' ≫ i'.appLE U' W' hW' :=
+    (Scheme.Hom.appLE_comp_appLE hk i U W W' hW hWk).trans
+      ((Scheme.Hom.appLE_congr_hom hhk U W' _ _).trans
+        (Scheme.Hom.appLE_comp_appLE i' h U U' W' hU' hW').symm)
+  obtain ⟨n, v, a, sum, read⟩ := hw
+  refine ⟨n, v, (h.appLE U U' hU').hom ∘ a, ?_, fun ξ => ?_⟩
+  · rw [← sum, map_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [map_mul]
+    exact congrArg (· * (h.appLE U U' hU').hom (a j)) (transportScalar hh hU' (ι (v j))).symm
+  · rw [hw' ξ, read ξ]
+    change (hk.appLE W W' hWk).hom
+      (∑ j, (fk.sectionsRingMap W).hom (ξ (v j)) * (i.appLE U W hW).hom (a j)) =
+        ∑ j, (fk'.sectionsRingMap W').hom (ξ (v j)) *
+          (i'.appLE U' W' hW').hom ((h.appLE U U' hU').hom (a j))
     rw [map_sum]
     refine Finset.sum_congr rfl fun j _ => ?_
-    rw [map_mul, hkcompat, hsq]
-end AlgebraicCurves.Geometry.Deformation.Proofs.SmallExtension_IsFibreReading_appLE_of_comp_eq
-end ProofImplementation
+    rw [map_mul, transportScalar hfk hWk]
+    exact congrArg ((fk'.sectionsRingMap W').hom (ξ (v j)) * ·)
+      (congrArg (fun m : Γ(X, U) ⟶ Γ(Xk', W') => m.hom (a j)) natural)

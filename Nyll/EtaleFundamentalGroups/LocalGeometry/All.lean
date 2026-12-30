@@ -9,8 +9,6 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 public import Nyll.EtaleFundamentalGroups.LocalGeometry.DVR.All
 public import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightOne.All
 public import Nyll.EtaleFundamentalGroups.LocalGeometry.HeightTwo.All
-public import Nyll.EtaleFundamentalGroups.LocalGeometry.RegularLocal.All
-public import Nyll.EtaleFundamentalGroups.LocalGeometry.RegularPair.All
 
 /-!
 # Local geometry

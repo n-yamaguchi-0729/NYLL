@@ -1,166 +1,81 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_isRegularLocalRing_stalk_of_lSpaceOn_setOf_centre_zero_subset_range.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
-public import Mathlib.Tactic.Ring.RingNF
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import Nyll.AlgebraicCurves.Models.Construction.Basic
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
 public import Nyll.AlgebraicCurves.Cohomology.Cech.DivisorSections
 public import Nyll.SchemeTheory.Cohomology.Cech.TwoAffineOpenCover
 public import Nyll.SchemeTheory.FunctionFields.StructureMorphism
+public import Nyll.AlgebraicCurves.Places.Orders.OrdEqFinset
+public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.LocalSections.GermMemLSpaceOnSetOfCentreZero
 
-/-!
-# Is Regular Local Ring stalk of l Space On set Of centre zero subset range
+/-! # Recognition of a regular stalk by approximation
+
+Two different centres above the same point would admit a common regular function
+which is a unit at just one of them. Descent to the stalk rules this out.
 -/
 
-@[expose] public section
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Cohomology.RiemannRoch.Proofs.IsRegularLocalRingStalkLSpaceOn
+public section
 
 universe u
 
-open CategoryTheory AlgebraicGeometry AlgebraicCurve
+open CategoryTheory AlgebraicGeometry WithZero
 
-namespace LocRegL6
+namespace AlgebraicCurve
 
-open WithZero
-
-variable {K F : Type*} [Field K] [Field F] [Algebra K F]
-
-theorem adicValuation_algebraMap_eq_one (v : Place K F) {c : K} (hc : c ≠ 0) :
-    v.adicValuation (algebraMap K F c) = 1 := by
-  have hu : IsUnit (algebraMap K v.toValuationSubring c) :=
-    (isUnit_iff_ne_zero.mpr hc).map (algebraMap K v.toValuationSubring)
-  simpa only [Place.coe_algebraMap] using
-    (v.adicValuation_coe_eq_one_iff (algebraMap K v.toValuationSubring c)).mpr hu
-
-end LocRegL6
-
-open LocRegL6 in
-theorem _root_.AlgebraicCurve.isRegularLocalRing_stalk_of_lSpaceOn_setOf_centre_zero_subset_range
+theorem isRegularLocalRing_stalk_of_lSpaceOn_setOf_centre_zero_subset_range
     (k : Type u) [Field k] [IsAlgClosed k] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of k))
     [IsIntegral C] [IsProper c] (z : C)
-    (hSfin : letI := (AlgebraicCurve.baseToFunctionField c).toAlgebra;
-      {v : Place k C.functionField | (∀ s : C.presheaf.stalk z,
-          v.adicValuation (algebraMap (C.presheaf.stalk z) C.functionField s) ≤ 1 ∧
-          (s ∈ IsLocalRing.maximalIdeal (C.presheaf.stalk z) →
-            v.adicValuation (algebraMap (C.presheaf.stalk z) C.functionField s) < 1))}.Finite)
-    (hδ : letI := (AlgebraicCurve.baseToFunctionField c).toAlgebra;
-      ((lSpaceOn {v : Place k C.functionField |
-        (∀ s : C.presheaf.stalk z,
-          v.adicValuation (algebraMap (C.presheaf.stalk z) C.functionField s) ≤ 1 ∧
-          (s ∈ IsLocalRing.maximalIdeal (C.presheaf.stalk z) →
-            v.adicValuation (algebraMap (C.presheaf.stalk z) C.functionField s) < 1))} (0 :
-              Divisor k C.functionField) : Set C.functionField) ⊆
-        Set.range (algebraMap (C.presheaf.stalk z) C.functionField))) :
+    (hSfin : let := (baseToFunctionField c).toAlgebra; (stalkCentres k z).Finite)
+    (hδ : let := (baseToFunctionField c).toAlgebra;
+      (lSpaceOn (stalkCentres k z) 0 : Set C.functionField) ⊆
+        Set.range (algebraMap (C.presheaf.stalk z) C.functionField)) :
     IsRegularLocalRing (C.presheaf.stalk z) := by
-  let := (AlgebraicCurve.baseToFunctionField c).toAlgebra
-  set S : Set (Place k C.functionField) := {v : Place k C.functionField |
-        (∀ s : C.presheaf.stalk z,
-          v.adicValuation (algebraMap (C.presheaf.stalk z) C.functionField s) ≤ 1 ∧
-          (s ∈ IsLocalRing.maximalIdeal (C.presheaf.stalk z) →
-            v.adicValuation (algebraMap (C.presheaf.stalk z) C.functionField s) < 1))} with hSdef
-  set φ := algebraMap (C.presheaf.stalk z) C.functionField with hφdef
-  have hφ : Function.Injective φ := IsFractionRing.injective _ _
-  have hsub : ∀ v ∈ S, ∀ s : C.presheaf.stalk z, φ s ∈ v.toValuationSubring := fun v hv s =>
-    v.mem_iff_adicValuation_le_one.mpr (hv s).1
-  have hdom : ∀ v ∈ S, ∀ s ∈ IsLocalRing.maximalIdeal (C.presheaf.stalk z),
-      v.adicValuation (φ s) < 1 := fun v hv s hs => (hv s).2 hs
-  have hrange : ∀ b : C.functionField, (∀ v ∈ S, v.adicValuation b ≤ 1) → b ∈ Set.range φ := by
-    intro b hb
+  classical
+  let := (baseToFunctionField c).toAlgebra
+  let S := stalkCentres k z
+  let ι := algebraMap (C.presheaf.stalk z) C.functionField
+  have inj : Function.Injective ι := IsFractionRing.injective _ _
+  have descend (x : C.functionField) (hx : ∀ w ∈ S, w.adicValuation x ≤ 1) :
+      ∃ t, ι t = x := by
     apply hδ
-    change b ∈ lSpaceOn S 0
-    rw [mem_lSpaceOn_iff]
-    simpa only [Finsupp.coe_zero, Pi.zero_apply, WithZero.exp_zero] using hb
-  have key : ∀ v₁ ∈ S, ∀ v₂ ∈ S, ∀ a : C.functionField,
-      a ∈ v₁.toValuationSubring → a ∉ v₂.toValuationSubring → False := by
-    intro v₁ hv₁ v₂ hv₂ a ha₁ ha₂
-    let ι := algebraMap k C.functionField
-    let bad : Place k C.functionField → Set k := fun v =>
-      {t : k | v.adicValuation (a + ι t) < 1}
-    have hbad1 : ∀ v, (bad v).Subsingleton := by
-      intro v t ht t' ht'
-      by_contra hne
-      have h1 : v.adicValuation (ι (t - t')) = 1 :=
-        adicValuation_algebraMap_eq_one v (sub_ne_zero.mpr hne)
-      have h2 : v.adicValuation ((a + ι t) - (a + ι t')) < 1 :=
-        lt_of_le_of_lt (Valuation.map_sub _ _ _) (max_lt ht ht')
-      rw [show (a + ι t) - (a + ι t') = ι (t - t') by rw [map_sub]; ring] at h2
-      exact (lt_irrefl _) (h1 ▸ h2)
-    have hfin : (⋃ v ∈ S, bad v).Finite :=
-      hSfin.biUnion fun v _ => (hbad1 v).finite
-    obtain ⟨t, ht⟩ := hfin.infinite_compl.nonempty
-    simp only [Set.mem_compl_iff, Set.mem_iUnion, not_exists, exists_prop, not_and] at ht
-    set a' := a + ι t with ha'
-    have hge : ∀ v ∈ S, 1 ≤ v.adicValuation a' := by
-      intro v hv
-      by_cases hav : a ∈ v.toValuationSubring
-      · exact not_lt.mp (ht v hv)
-      · have hgt : 1 < v.adicValuation a :=
-          not_le.mp fun h => hav (v.mem_iff_adicValuation_le_one.mpr h)
-        have hιt : v.adicValuation (ι t) < v.adicValuation a :=
-          lt_of_le_of_lt (v.adicValuation_algebraMap_le_one t) hgt
-        rw [ha', Valuation.map_add_eq_of_lt_left _ hιt]
-        exact hgt.le
-    have ha'0 : a' ≠ 0 := by
-      intro e
-      have := hge v₁ hv₁
-      rw [e, map_zero] at this
-      exact not_lt.mpr this zero_lt_one
-    have hb : ∀ v ∈ S, v.adicValuation a'⁻¹ ≤ 1 := fun v hv => by
-      rw [map_inv₀]
-      exact inv_le_one_of_one_le₀ (hge v hv)
-    obtain ⟨s, hs⟩ := hrange _ hb
-    have ha'1 : a' ∈ v₁.toValuationSubring := add_mem ha₁ (v₁.algebraMap_mem' t)
-    have hv1 : v₁.adicValuation a'⁻¹ = 1 := by
-      rw [map_inv₀, le_antisymm (v₁.adicValuation_le_one_of_mem ha'1) (hge v₁ hv₁), inv_one]
-    have hsunit : IsUnit s := by
-      by_contra hns
-      have := hdom v₁ hv₁ s ((IsLocalRing.mem_maximalIdeal s).mpr hns)
-      rw [hs, hv1] at this
-      exact lt_irrefl _ this
-    obtain ⟨u, rfl⟩ := hsunit
-    have ha'φ : a' = φ ((u⁻¹ : (C.presheaf.stalk z)ˣ) : C.presheaf.stalk z) := by
-      rw [← inv_inv a', ← hs, ← map_units_inv]
-    apply ha₂
-    have : a = a' - ι t := by rw [ha']; ring
-    rw [this]
-    exact sub_mem (ha'φ ▸ hsub v₂ hv₂ _) (v₂.algebraMap_mem' t)
-  have hSS : S.Subsingleton := by
-    intro v₁ hv₁ v₂ hv₂
-    by_contra hne
-    have hne' : v₁.toValuationSubring ≠ v₂.toValuationSubring := fun e => hne (Place.ext e)
-    rcases not_and_or.mp (fun h => hne' (le_antisymm h.1 h.2)) with h | h
-    · obtain ⟨a, ha₁, ha₂⟩ := IsConcreteLE.not_le_iff_exists.mp h
-      exact key v₁ hv₁ v₂ hv₂ a ha₁ ha₂
-    · obtain ⟨a, ha₂, ha₁⟩ := IsConcreteLE.not_le_iff_exists.mp h
-      exact key v₂ hv₂ v₁ hv₁ a ha₂ ha₁
-  rcases S.eq_empty_or_nonempty with hempty | ⟨v, hv⟩
-  · have hsurj : Function.Surjective φ := fun b =>
-      hrange b fun v hv => False.elim (Set.notMem_empty v (hempty ▸ hv))
-    exact IsRegularLocalRing.of_ringEquiv (RingEquiv.ofBijective φ ⟨hφ, hsurj⟩).symm
-  · have hsurj : Function.Surjective (φ.codRestrict v.toValuationSubring (hsub v hv)) := by
-      rintro ⟨x, hx⟩
-      obtain ⟨s, hs⟩ := hrange x (fun w hw => by
-        rw [hSS hw hv]; exact v.adicValuation_le_one_of_mem hx)
-      exact ⟨s, Subtype.ext hs⟩
-    have hinj : Function.Injective (φ.codRestrict v.toValuationSubring (hsub v hv)) :=
-      fun s s' e => hφ (congrArg Subtype.val e)
-    exact IsRegularLocalRing.of_ringEquiv (RingEquiv.ofBijective _ ⟨hinj, hsurj⟩).symm
+    simpa only [SetLike.mem_coe, mem_lSpaceOn_iff, zero_apply, exp_zero] using hx
+  obtain ⟨v, hv⟩ | empty := S.eq_empty_or_nonempty.symm
+  · let ρ := ι.codRestrict v.toValuationSubring
+      (fun t => v.mem_iff_adicValuation_le_one.mpr (hv t).1)
+    obtain ⟨x, values⟩ := Place.exists_forall_adicValuation_sub_eq hSfin.toFinset
+      (fun _ => 0) (fun w => if w = v then -1 else 0)
+    simp only [sub_zero, Set.Finite.mem_toFinset] at values
+    obtain ⟨t, ht⟩ := descend x fun w hw => by
+      rw [values w hw, ← exp_zero, exp_le_exp]
+      split <;> omega
+    have nonunit : ¬IsUnit t := by
+      intro ht'
+      have e := (v.adicValuation_coe_eq_one_iff (ρ t)).mpr (ht'.map ρ)
+      change v.adicValuation (ι t) = 1 at e
+      rw [ht, values v hv, ite_eq_left rfl, ← exp_zero] at e
+      exact (show (-1 : ℤ) ≠ 0 by decide) (exp_injective e)
+    have unique (w : Place k C.functionField) (hw : w ∈ S) : w = v := by
+      by_contra ne
+      have lt : w.adicValuation (ι t) < 1 :=
+        (hw t).2 ((IsLocalRing.mem_maximalIdeal t).mpr nonunit)
+      rw [ht, values w hw, ite_eq_right ne, exp_zero] at lt
+      exact lt_irrefl _ lt
+    refine IsRegularLocalRing.of_ringEquiv (RingEquiv.ofBijective ρ ?_).symm
+    refine ⟨fun _ _ h => inj (congrArg Subtype.val h), fun y => ?_⟩
+    obtain ⟨s, hs⟩ := descend y fun w hw => by
+      rw [unique w hw]
+      exact v.adicValuation_le_one_of_mem y.property
+    exact ⟨s, Subtype.ext hs⟩
+  · have surj : Function.Surjective ι :=
+      fun y => descend y fun w hw => (Set.notMem_empty w (empty ▸ hw)).elim
+    exact IsRegularLocalRing.of_ringEquiv (RingEquiv.ofBijective ι ⟨inj, surj⟩).symm
 
-end AlgebraicCurves.Cohomology.RiemannRoch.Proofs.IsRegularLocalRingStalkLSpaceOn
-end ProofImplementation
+end AlgebraicCurve

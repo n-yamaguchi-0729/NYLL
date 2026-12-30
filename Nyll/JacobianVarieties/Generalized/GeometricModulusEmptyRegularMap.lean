@@ -126,7 +126,7 @@ theorem exists_finiteSeparableExtension_picardOneMap_zero
       let DL := D.changeBaseOfIdentity (specMap K L)
       let F := Over.pullback (specMap K L)
       let HL := (GroupSchemes.baseChange (specMap K L)).obj H
-      let _ : ModObj HL.X (F.obj Q) := F.modObjObj H.X Q
+      let _ : ModObj HL.X (F.obj Q) := F.mapModObj H.X Q
       let _ : IsIso (ModObj.leftSMul HL.X (F.obj Q)) := F.isIso_leftSMul_modObjObj H.X Q
       ∃! fg : (groupScheme cL DL ⟶ HL) × (picardOne cL DL ⟶ F.obj Q),
         abelOneMap cL DL ≫ fg.2 = modulusMapScalarExtension c D L Q q ∧

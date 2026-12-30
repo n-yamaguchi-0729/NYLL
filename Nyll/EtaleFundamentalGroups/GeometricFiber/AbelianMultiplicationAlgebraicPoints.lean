@@ -25,7 +25,6 @@ noncomputable section
 
 open CategoryTheory CategoryTheory.PreGaloisCategory AlgebraicGeometry NeronModelInfra
 open AlgebraicCurves.Geometry.AbelianSchemes.Theorems.Proofs
-open RelativeGroupLaw_schemeNsmul_comp_eq_comp_schemeNsmul_of_hom.S17Glue
 
 namespace GoodReductionJacobian.RelativeGroupLaw
 
@@ -38,17 +37,17 @@ omit [IsAlgClosed K] in
 /-- An actual multiplication-cover fibre point, expressed as an algebraic point. -/
 def multiplicationFiberAlgPoint
     (ξ : SchemeHomOver (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) f)
-    (n : ℕ+) (z : (FiniteEtale.fiber ξ.1).obj (G.multiplicationCover hc n)) :
+    (n : ℕ+) (z : (FiniteEtale.fiber ξ.val).obj (G.multiplicationCover hc n)) :
     G.AlgPoints hc Ω :=
   AlgPoints.ofPoint
-    ⟨(G.multiplicationFiberPoint hc ξ.1 n z).1,
-      (G.multiplicationFiberPoint hc ξ.1 n z).2.trans ξ.2⟩
+    ⟨(G.multiplicationFiberPoint hc ξ.val n z).val,
+      (G.multiplicationFiberPoint hc ξ.val n z).property.trans ξ.property⟩
 
 omit [IsAlgClosed K] in
 /-- The algebraic point constructed from the fibre satisfies its actual division equation. -/
 theorem nsmul_multiplicationFiberAlgPoint
     (ξ : SchemeHomOver (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) f)
-    (n : ℕ+) (z : (FiniteEtale.fiber ξ.1).obj (G.multiplicationCover hc n)) :
+    (n : ℕ+) (z : (FiniteEtale.fiber ξ.val).obj (G.multiplicationCover hc n)) :
     (n : ℕ) • G.multiplicationFiberAlgPoint hc ξ n z = AlgPoints.ofPoint ξ := by
   have hn : IsUnit ((n : ℕ) : K) :=
     isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr n.ne_zero)
@@ -59,13 +58,13 @@ also after passage to the algebraic-point group over the geometric field. -/
 theorem multiplicationFiberAlgPoint_smul
     (ξ : SchemeHomOver (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) f)
     (n : ℕ+)
-    (τ : FiniteEtale.fiber ξ.1 ≅ FiniteEtale.fiber (G.one (𝟙 (Spec (.of K)))).1)
-    (g : π₁ᵉᵗ(ξ.1))
-    (z : (FiniteEtale.fiber ξ.1).obj (G.multiplicationCover hc n)) :
+    (τ : FiniteEtale.fiber ξ.val ≅ FiniteEtale.fiber (G.one (𝟙 (Spec (.of K)))).val)
+    (g : π₁ᵉᵗ(ξ.val))
+    (z : (FiniteEtale.fiber ξ.val).obj (G.multiplicationCover hc n)) :
     G.multiplicationFiberAlgPoint hc ξ n (g • z) =
       G.multiplicationFiberAlgPoint hc ξ n z +
         AlgPoints.map (L := G) (hc := hc) (T := K) (T' := Ω) (Algebra.ofId K Ω)
-          (G.multiplicationMonodromy hc n (continuousConjAut τ g)).1 := by
+          (G.multiplicationMonodromy hc n (continuousConjAut τ g)).val := by
   have hn : IsUnit ((n : ℕ) : K) :=
     isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr n.ne_zero)
   exact UnitMultiplication.fiberAlgPoint_smul G hc ξ ⟨n, hn⟩ τ g z

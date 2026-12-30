@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -38,28 +38,28 @@ theorem primeToResidualCore_map_subtype_eq_inf
   have : CompactSpace H := hH.isClosedEmbedding_subtypeVal.compactSpace
   have hmap := map_proCResidualCore_le_of_hom
     (FiniteGroupClass.sigmaGroup_fullFormation ({p}ᶜ)).hereditary
-    H.subtype continuous_subtype_val
+    H.subtype continuous_subtypeVal
   let P : Subgroup G := proCResidualCore (FiniteGroupClass.sigmaGroup ({p}ᶜ)) G
   let R : Subgroup H := P.comap H.subtype
   let S : Subgroup P := H.comap P.subtype
-  have hSclosed : IsClosed (S : Set P) := hH.preimage continuous_subtype_val
+  have hSclosed : IsClosed (S : Set P) := hH.preimage continuous_subtypeVal
   have hS : HasOpenNormalBasisInClass (FiniteGroupClass.pGroup p) S :=
     HasOpenNormalBasisInClass.of_isClosed_subgroup
       (FiniteGroupClass.pGroup_formation p).isomClosed
       (FiniteGroupClass.pGroup_subgroupClosed p) hP S hSclosed
   let e : S ≃ₜ* R :=
     { toMulEquiv :=
-        { toFun := fun x => ⟨⟨x.1.1, x.2⟩, x.1.2⟩
-          invFun := fun x => ⟨⟨x.1.1, x.2⟩, x.1.2⟩
+        { toFun := fun x => ⟨⟨x.val.val, x.property⟩, x.val.property⟩
+          invFun := fun x => ⟨⟨x.val.val, x.property⟩, x.val.property⟩
           left_inv := fun _ => rfl
           right_inv := fun _ => rfl
           map_mul' := fun _ _ => rfl }
       continuous_toFun :=
-        ((continuous_subtype_val.comp continuous_subtype_val).subtype_mk
-          (fun x : S => x.2)).subtype_mk (fun x : S => x.1.2)
+        ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk
+          (fun x : S => x.property)).subtype_mk (fun x : S => x.val.property)
       continuous_invFun :=
-        ((continuous_subtype_val.comp continuous_subtype_val).subtype_mk
-          (fun x : R => x.2)).subtype_mk (fun x : R => x.1.2) }
+        ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk
+          (fun x : R => x.property)).subtype_mk (fun x : R => x.val.property) }
   have hR : HasOpenNormalBasisInClass (FiniteGroupClass.pGroup p) R :=
     HasOpenNormalBasisInClass.ofContinuousMulEquiv hS e
   have hRcore : R ≤ proCResidualCore (FiniteGroupClass.sigmaGroup ({p}ᶜ)) H :=
@@ -69,7 +69,7 @@ theorem primeToResidualCore_map_subtype_eq_inf
   · intro x hx
     refine ⟨hmap hx, ?_⟩
     rcases hx with ⟨y, _, rfl⟩
-    exact y.2
+    exact y.property
   · intro x hx
     refine ⟨⟨x, hx.2⟩, ?_, rfl⟩
     exact hRcore (show (⟨x, hx.2⟩ : H) ∈ R from hx.1)

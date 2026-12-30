@@ -123,8 +123,17 @@ theorem fixes_completed_base_of_parameter
   have hpower : HahnSeries.single (1 : ℤ) (1 : K) ^ e =
       HahnSeries.single (e : ℤ) (1 : K) := by
     rw [HahnSeries.single_pow, one_pow, nsmul_eq_mul, mul_one]
-  have hratq : (f.comp (E.toAlgHom.comp j)).comp q.toAlgHom =
-      (E.toAlgHom.comp j).comp q.toAlgHom := by
+  let g : w.adicCompletion →ₐ[K] LaurentSeries K :=
+    { toRingHom := E.toRingEquiv.toRingHom
+      commutes' := fun a => by
+        change E (algebraMap K w.adicCompletion a) = algebraMap K (LaurentSeries K) a
+        rw [Algebra.algebraMap_eq_smul_one]
+        have h : algebraMap K (LaurentSeries K) a = a • (1 : LaurentSeries K) := by
+          change HahnSeries.ofPowerSeries ℤ K (PowerSeries.C a) = _
+          rw [HahnSeries.ofPowerSeries_C, ← HahnSeries.C_mul_eq_smul, mul_one]
+        exact (E.map_smul' a 1).trans ((congrArg (a • ·) (map_one E)).trans h.symm) }
+  have hratq : (f.comp (g.comp j)).comp q.toAlgHom =
+      (g.comp j).comp q.toAlgHom := by
     apply IsLocalization.algHom_ext (nonZeroDivisors (Polynomial K))
     apply Polynomial.algHom_ext
     change f (E (algebraMap F w.adicCompletion
@@ -132,7 +141,7 @@ theorem fixes_completed_base_of_parameter
         E (algebraMap F w.adicCompletion (algebraMap (RatFunc K) F (q RatFunc.X)))
     rw [hEs, ← hpower]
     exact hfs
-  have hrat : f.comp (E.toAlgHom.comp j) = E.toAlgHom.comp j := by
+  have hrat : f.comp (g.comp j) = g.comp j := by
     apply AlgHom.ext
     intro x
     obtain ⟨y, rfl⟩ := q.surjective x

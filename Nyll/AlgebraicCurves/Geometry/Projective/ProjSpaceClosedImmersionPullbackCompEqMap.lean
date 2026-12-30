@@ -1,14 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -20,24 +13,29 @@ public import Nyll.SchemeTheory.ProjectiveSpace.Cover
 public import Nyll.AlgebraicCurves.Geometry.Projective.ProjTwistDatum
 public import Nyll.SchemeTheory.ProjectiveSpace.BaseChange
 
-/-!
-# Proj Space exists is Closed Immersion is Pullback comp eq map
--/
+/-! # Pullback along a closed immersion into projective space -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Projective.Proofs
-namespace ProjSpace_exists_isClosedImmersion_isPullback_comp_eq_map
+open CategoryTheory MonoidalCategory TopologicalSpace
 
 universe u
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry MvPolynomial TensorProduct
+namespace AlgebraicGeometry.ProjSpace
+
+open CategoryTheory.Limits
+
+private theorem closed_lift {X Y S T Z : Scheme.{u}} {p : X ⟶ S} {q : Y ⟶ T}
+    {g : Y ⟶ X} {f : T ⟶ S} (sq : IsPullback g q p f) (i : Z ⟶ X) [IsClosedImmersion i] :
+    ∃ (W : Scheme.{u}) (j : W ⟶ Y) (_ : IsClosedImmersion j) (h : W ⟶ Z),
+      IsPullback h (j ≫ q) (i ≫ p) f ∧ h ≫ i = j ≫ g := by
+  have left := IsPullback.of_hasPullback i g
+  exact ⟨Limits.pullback i g, Limits.pullback.snd i g, inferInstance, Limits.pullback.fst i g,
+    left.paste_vert sq, left.w⟩
 
 attribute [local instance] MvPolynomial.gradedAlgebra
 
-theorem _root_.AlgebraicGeometry.ProjSpace.exists_isClosedImmersion_isPullback_comp_eq_map
+theorem exists_isClosedImmersion_isPullback_comp_eq_map
     {A : Type u} [CommRing A] {n : ℕ} {Z : Scheme.{u}}
     (ι : Z ⟶ Proj (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A)) [IsClosedImmersion ι]
     (B : Type u) [CommRing B] [Algebra A B] :
@@ -46,10 +44,6 @@ theorem _root_.AlgebraicGeometry.ProjSpace.exists_isClosedImmersion_isPullback_c
       IsPullback e (ι' ≫ ProjSpace.π B n) (ι ≫ ProjSpace.π A n) (Spec.map (CommRingCat.ofHom
         (algebraMap A B))) ∧
       e ≫ ι = ι' ≫ ProjSpace.map A B n := by
-  refine ⟨pullback ι (ProjSpace.map A B n), pullback.snd ι (ProjSpace.map A B n), inferInstance,
-    pullback.fst ι (ProjSpace.map A B n), ?_, pullback.condition⟩
-  exact (IsPullback.of_hasPullback ι (ProjSpace.map A B n)).paste_vert (ProjSpace.isPullback_map A
-    B n)
-end ProjSpace_exists_isClosedImmersion_isPullback_comp_eq_map
-end AlgebraicCurves.Geometry.Projective.Proofs
-end ProofImplementation
+  exact closed_lift (ProjSpace.isPullback_map A B n) ι
+
+end AlgebraicGeometry.ProjSpace

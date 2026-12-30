@@ -8,6 +8,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 public import Nyll.EtaleFundamentalGroups.Inertia.FiniteLevelNormalizationAlgebra
 public import Nyll.EtaleFundamentalGroups.Inertia.CyclicInertiaRefinement
+public import Nyll.EtaleFundamentalGroups.Inertia.FirstCoverProjectionOrbits
 public import Nyll.EtaleFundamentalGroups.Inertia.NormalizationComponent
 public import Nyll.EtaleFundamentalGroups.Inertia.AlgebraicRamificationCharZero
 public import Nyll.EtaleFundamentalGroups.Inertia.InvariantBaseChange
@@ -19,8 +20,13 @@ public import Nyll.EtaleFundamentalGroups.Inertia.FiniteLevelEtaleNeighborhoods
 public import Nyll.EtaleFundamentalGroups.Inertia.FiniteLevelEtaleDiagram
 public import Nyll.EtaleFundamentalGroups.Inertia.FiniteLevelEtaleColimit
 public import Nyll.EtaleFundamentalGroups.Inertia.InvariantPrimeLocalizationMap
-public import Nyll.EtaleFundamentalGroups.Inertia.FiniteLevelInertiaImage
-public import Nyll.EtaleFundamentalGroups.Inertia.FiniteLevelInertiaRepresentatives
+public import Nyll.EtaleFundamentalGroups.Inertia.OpenProperNormalizationAction
+public import Nyll.EtaleFundamentalGroups.Inertia.PointedFirstDecomposition
+public import Nyll.EtaleFundamentalGroups.Inertia.PointedSchemeFieldSource
+public import Nyll.EtaleFundamentalGroups.Inertia.PointedSchemeGenericClosure
+public import Nyll.EtaleFundamentalGroups.Inertia.SourceStalkRestriction
+public import Nyll.SchemeTheory.RingTheory.Ramification.FiniteLevelInertiaImage
+public import Nyll.SchemeTheory.RingTheory.Ramification.FiniteLevelInertiaRepresentatives
 public import Nyll.EtaleFundamentalGroups.Inertia.HenselianIntegralFiber
 public import Nyll.EtaleFundamentalGroups.Inertia.HenselianIntegralFiberDecomposition
 public import Nyll.EtaleFundamentalGroups.Inertia.HenselianIntegralFiberAction
@@ -59,8 +65,6 @@ public import Nyll.EtaleFundamentalGroups.Inertia.DivisorialPointedCoverHom
 public import Nyll.EtaleFundamentalGroups.Inertia.DivisorialPointedQuotientComparison
 public import Nyll.EtaleFundamentalGroups.Inertia.FieldPointedQuotient
 public import Nyll.EtaleFundamentalGroups.Inertia.DivisorialPointedQuotientEndpoint
-public import Nyll.EtaleFundamentalGroups.Inertia.DivisorialPointedQuotientEveryPrime
-public import Nyll.EtaleFundamentalGroups.Inertia.DivisorialPointedQuotientTriviality
 public import Nyll.EtaleFundamentalGroups.Inertia.DivisorialQuotientCanonicalFundamentalGroup
 public import Nyll.EtaleFundamentalGroups.Inertia.DivisorialQuotientFieldSource
 public import Nyll.EtaleFundamentalGroups.Inertia.DivisorialQuotientFundamentalGroup
@@ -525,6 +529,7 @@ public import Nyll.EtaleFundamentalGroups.Inertia.RationalCuspMetabelianNormaliz
 public import Nyll.EtaleFundamentalGroups.Inertia.MarkedRationalCuspMetabelianNormalizer
 public import Nyll.EtaleFundamentalGroups.Inertia.AlignedRationalCuspMetabelianNormalizer
 public import Nyll.EtaleFundamentalGroups.Inertia.ClosedPointStalkInertiaProcyclic
+public import Nyll.EtaleFundamentalGroups.Inertia.ProperCurveFrobenius
 
 /-!
 # Localized and normalization inertia

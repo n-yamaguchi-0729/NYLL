@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.SchemeTheory.FiniteEtale.AffineTransitionLocalModel
 public import Mathlib.AlgebraicGeometry.Restrict
 public import Mathlib.CategoryTheory.MorphismProperty.OverAdjunction

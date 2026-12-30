@@ -62,15 +62,16 @@ noncomputable def iteratedRadicalBaseChangeAlgEquiv
       let q : (C ⊗[A] Tₐ)[X] :=
         pₐ.map Algebra.TensorProduct.includeRight.toRingHom
       change C ⊗[A] AdjoinRoot pₐ ≃ₐ[C] AdjoinRoot pBase
-      have hcomm :
-          ePrefix
-              (algebraMap A C (a (Fin.last r)) ⊗ₜ[A] (1 : Tₐ)) =
-            algebraMap C Tbase (algebraMap A C (a (Fin.last r))) := by
-        simpa using ePrefix.commutes (algebraMap A C (a (Fin.last r)))
+      have hcomm : ePrefix (1 ⊗ₜ[A] algebraMap A Tₐ (a (Fin.last r))) =
+          algebraMap C Tbase (aBase (Fin.last r)) := by
+        rw [← Algebra.TensorProduct.tmul_one_eq_one_tmul]
+        exact ePrefix.commutes _
       exact
         (AdjoinRoot.tensorAlgEquiv pₐ q rfl).trans
           (AdjoinRoot.mapAlgEquiv ePrefix q pBase <| by
             apply Associated.of_eq
-            simp [q, pₐ, pBase, aBase, hcomm])
+            unfold q pₐ pBase
+            rw [Polynomial.map_map, Polynomial.map_sub, Polynomial.map_pow, map_X, map_C]
+            exact congrArg (fun z : Tbase => X ^ n (Fin.last r) - Polynomial.C z) hcomm)
 
 end EtaleFundamentalGroups.Kummer

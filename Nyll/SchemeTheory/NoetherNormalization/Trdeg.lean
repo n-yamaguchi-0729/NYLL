@@ -98,7 +98,7 @@ theorem exists_normalizing_family_with_trdeg [Algebra.FiniteType K A] :
   have hgt : MvPolynomial.aeval t = g := by
     apply MvPolynomial.algHom_ext
     intro i
-    simp [t]
+    simp only [MvPolynomial.aeval_X, t]
   have ht : AlgebraicIndependent K t := by
     rw [algebraicIndependent_iff_injective_aeval, hgt]
     exact hg

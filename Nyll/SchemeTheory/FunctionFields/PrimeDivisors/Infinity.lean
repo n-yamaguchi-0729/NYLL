@@ -144,7 +144,9 @@ theorem infinityPrime_isMaximal
           (Ideal.span ({Polynomial.X} : Set (Polynomial K))) =
         infinityPrime (K := K) t := by
     rw [Ideal.map_span]
-    simp [e, infinityPrime, inverseGenerator]
+    simp only [RingEquiv.toRingHom_eq_coe, AlgEquiv.toRingEquiv_toRingHom,
+      Polynomial.algEquivOfTranscendental_coe, RingHom.coe_coe, Set.image_singleton,
+      Polynomial.aeval_X, infinityPrime, inverseGenerator, e]
   exact hmap_eq ▸ hmap
 
 /--
@@ -345,8 +347,8 @@ theorem projectionBaseEquivPolynomial_X :
     projectionBaseEquivPolynomial (K := K)
         (MvPolynomial.X (0 : Fin 1)) =
       Polynomial.X := by
-  simp [projectionBaseEquivPolynomial,
-    MvPolynomial.finSuccEquiv_X_zero]
+  simp only [projectionBaseEquivPolynomial, Nat.reduceAdd, Fin.isValue, AlgEquiv.trans_apply,
+    MvPolynomial.finSuccEquiv_X_zero, Polynomial.coe_mapAlgEquiv, Polynomial.map_X]
 
 /-- A transcendental element and its inverse generate the same intermediate
 field. -/
@@ -571,7 +573,8 @@ theorem infinityProjectionFieldEquiv_compatible
             (algebraMap (ProjectionBase K) Q
               (MvPolynomial.X (0 : Fin 1)))
     rw [hX]
-    simp [eBase]
+    simp only [Fin.isValue, AlgEquiv.trans_apply, projectionBaseEquivPolynomial_X,
+      Polynomial.algEquivOfTranscendental_apply, Polynomial.aeval_X, eBase]
   have hProjection :
       J.val.toRingHom.comp eProjection.toRingHom =
         (algebraMap Q F) := by

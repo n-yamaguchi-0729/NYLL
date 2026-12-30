@@ -6,17 +6,14 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.Purity.Local.AdicCompletionAnnihilatedBaseChange
+public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Ext.Basic
 
 /-!
 # Torsion input for maximal-adic Ext base change
 
-The completion comparison for `Ext¹` starts with a finite module killed by a
-power of the adic ideal.  This file records the two elementary facts needed
-before the flat base-change argument: the same ideal power annihilates every
-`Ext` group with that module in the first variable, and hence the canonical
-tensor unit into the adic completion is an equivalence on that `Ext` group.
+An ideal that kills the first argument also kills every Ext group.
+This gives the torsion hypothesis for scalar extension to the completion.
 -/
 
 @[expose] public section
@@ -28,7 +25,6 @@ namespace EtaleFundamentalGroups
 universe u v
 
 open CategoryTheory CategoryTheory.Abelian
-open scoped TensorProduct
 
 variable {R : Type u} [CommRing R] [Small.{v} R]
 
@@ -45,27 +41,6 @@ theorem ext_isTorsionBySet_of_left
       (M := N) (N := Q) (hQ hr) i
     have hx := ConcreteCategory.congr_hom hzero x
     simpa [Ext.mk₀_smul] using hx
-
-/-- If the first variable is killed by `I ^ n`, then completion does not
-change its `Ext` group at the tensor-unit stage. -/
-noncomputable def adicCompletionExtTensorEquivOfLeftTorsionPow
-    (I : Ideal R) (hI : I.FG) (n : ℕ)
-    {Q N : ModuleCat.{v} R}
-    (hQ : Module.IsTorsionBySet R Q (I ^ n : Ideal R)) (i : ℕ) :
-    Ext Q N i ≃ₗ[R]
-      (AdicCompletion I R ⊗[R] Ext Q N i) :=
-  adicCompletionTensorEquivOfIsTorsionBySetPow I hI n
-    (ext_isTorsionBySet_of_left hQ i)
-
-@[simp]
-theorem adicCompletionExtTensorEquivOfLeftTorsionPow_apply
-    (I : Ideal R) (hI : I.FG) (n : ℕ)
-    {Q N : ModuleCat.{v} R}
-    (hQ : Module.IsTorsionBySet R Q (I ^ n : Ideal R)) (i : ℕ)
-    (x : Ext Q N i) :
-    adicCompletionExtTensorEquivOfLeftTorsionPow I hI n hQ i x =
-      1 ⊗ₜ[R] x :=
-  rfl
 
 end EtaleFundamentalGroups
 

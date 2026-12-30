@@ -55,7 +55,6 @@ public import Nyll.EtaleFundamentalGroups.Cohomology.AbelianH1Duality
 public import Nyll.EtaleFundamentalGroups.Cohomology.MonodromyPullback
 public import Nyll.EtaleFundamentalGroups.Cohomology.SchemePullback
 public import Nyll.EtaleFundamentalGroups.Cohomology.RepresenterPullback
-public import Nyll.EtaleFundamentalGroups.Cohomology.AbelianPullbackUnderlying
 public import Nyll.EtaleFundamentalGroups.Cohomology.ExtensionFiberSquare
 public import Nyll.EtaleFundamentalGroups.Cohomology.ExtensionFiberPullback
 public import Nyll.EtaleFundamentalGroups.Cohomology.AbelianPullbackMate
@@ -69,7 +68,6 @@ public import Nyll.EtaleFundamentalGroups.Cohomology.PointedH1Pullback
 public import Nyll.EtaleFundamentalGroups.Cohomology.DeckH1Centralizer
 public import Nyll.EtaleFundamentalGroups.Cohomology.DeckAbelianH1Duality
 public import Nyll.EtaleFundamentalGroups.Cohomology.GaloisH1Descent
-public import Nyll.EtaleFundamentalGroups.Cohomology.GenericH1Characters
 public import Nyll.EtaleFundamentalGroups.Cohomology.GenericPointCharacterDetection
 public import Nyll.EtaleFundamentalGroups.Cohomology.H1CharacterComposition
 public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteH1PullbackComposition
@@ -80,7 +78,6 @@ public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteH1DeckKernel
 public import Nyll.EtaleFundamentalGroups.Cohomology.ProperH1CoprimeCoefficient
 public import Nyll.EtaleFundamentalGroups.Cohomology.AffineClosedPointDivisorComparison
 public import Nyll.EtaleFundamentalGroups.Cohomology.AffineEtaleCoordinateComparisonSections
-public import Nyll.EtaleFundamentalGroups.Cohomology.AffineKummerDivisorComparison
 public import Nyll.EtaleFundamentalGroups.Cohomology.TorsorCharacterEquiv
 public import Nyll.EtaleFundamentalGroups.Cohomology.KernelTorsorIsom
 public import Nyll.EtaleFundamentalGroups.Cohomology.SemilinearTorsorDescent
@@ -89,8 +86,6 @@ public import Nyll.EtaleFundamentalGroups.Cohomology.ArithmeticKernelTorsorScala
 public import Nyll.EtaleFundamentalGroups.Cohomology.ArithmeticCoverTransportIsom
 public import Nyll.EtaleFundamentalGroups.Cohomology.KernelTorsorIsoDisplacementFixed
 public import Nyll.EtaleFundamentalGroups.Cohomology.IsomCuspCoordinateRatios
-public import Nyll.EtaleFundamentalGroups.Cohomology.GenericKummerHigherDirectImage
-public import Nyll.EtaleFundamentalGroups.Cohomology.GenericKummerResidue
 
 public import Nyll.EtaleFundamentalGroups.Cohomology.AffineEtaleGenericUnitDivisorData
 public import Nyll.EtaleFundamentalGroups.Cohomology.AffineEtaleGenericUnitDivisorCompatibility
@@ -102,15 +97,9 @@ public import Nyll.EtaleFundamentalGroups.Cohomology.AdicH1IsomorphismPullback
 
 public import Nyll.EtaleFundamentalGroups.Cohomology.ExtensionPullbackClass
 public import Nyll.EtaleFundamentalGroups.Cohomology.IntegerH0Sections
-public import Nyll.EtaleFundamentalGroups.Cohomology.KummerBoundaryExtension
-public import Nyll.EtaleFundamentalGroups.Cohomology.KummerBoundaryRoots
-public import Nyll.EtaleFundamentalGroups.Cohomology.KummerBoundaryRootAction
 public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteLocalSystemUniversalSection
 public import Nyll.EtaleFundamentalGroups.Cohomology.GeometricUnitEvaluation
-public import Nyll.EtaleFundamentalGroups.Cohomology.KummerBoundaryRepresenter
-public import Nyll.EtaleFundamentalGroups.Cohomology.KummerBoundaryMonodromyRoots
 public import Nyll.EtaleFundamentalGroups.Cohomology.ExtensionMonodromyDisplacement
-public import Nyll.EtaleFundamentalGroups.Cohomology.KummerBoundaryCharacter
 
 public import Nyll.EtaleFundamentalGroups.Cohomology.ExtensionKernelRestriction
 public import Nyll.EtaleFundamentalGroups.Cohomology.PowerDivisorExtension
@@ -121,7 +110,6 @@ public import Nyll.EtaleFundamentalGroups.Cohomology.GenericKummerDivisorReprese
 public import Nyll.EtaleFundamentalGroups.Cohomology.GenericKummerDivisorMonodromyRoots
 public import Nyll.EtaleFundamentalGroups.Cohomology.GenericKummerDivisorCharacter
 public import Nyll.EtaleFundamentalGroups.Cohomology.ExtensionFiberSectionDifference
-public import Nyll.EtaleFundamentalGroups.Cohomology.GenericKummerDivisorRootDifference
 public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteGenericKummerDivisorExtension
 public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteGenericKummerDivisorRoots
 public import Nyll.EtaleFundamentalGroups.Cohomology.ExtensionFiberCoefficientPullback
@@ -130,7 +118,6 @@ public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteModuleGenericKummerDi
 public import Nyll.EtaleFundamentalGroups.Cohomology.ExtensionFiberCechLift
 public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteModuleGenericKummerDivisorRoots
 public import Nyll.EtaleFundamentalGroups.Cohomology.ExtensionFiberCechDifference
-public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteGenericKummerDivisorCech
 public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteKummerCupCover
 public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteKummerCupGaloisCover
 public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteKummerCupGaloisRoots
@@ -219,12 +206,10 @@ public import Nyll.EtaleFundamentalGroups.Cohomology.WittCechRelationLift
 public import Nyll.EtaleFundamentalGroups.Cohomology.KummerNativeTorsor
 public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteH1ProperSpecialization
 public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteH1ClosedFibreSurjectivity
-public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteH1ClosedFibrePullbackSquare
 public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteH1PullbackKernel
 public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteH1ProperGenericFibre
 public import Nyll.EtaleFundamentalGroups.Cohomology.MarkedFibreH1Injectivity
 public import Nyll.EtaleFundamentalGroups.Cohomology.SigmaAbelianFibreSpecialization
-public import Nyll.EtaleFundamentalGroups.Cohomology.ProperGenericH1PullbackSquare
 
 /-!
 # Étale cohomology and finite étale covers

@@ -58,7 +58,7 @@ theorem scalarHom_injective_of_basis {κ : Type} [Nonempty κ] (bB : Basis κ R 
   have hm : (r : S) • e j = (s : S) • e j := by
     rw [Algebra.smul_def, Algebra.smul_def, hv]
   have hc := congrArg (fun z : S ⊗[R] B => e.repr z j) hm
-  simpa only [map_smul, Finsupp.smul_apply, Basis.repr_self, Finsupp.single_eq_same,
+  simpa only [map_smul, smul_apply, Basis.repr_self, Finsupp.single_eq_same,
     smul_eq_mul, mul_one] using hc
 
 /-- The actual fibre product of scalar classes and target units. -/

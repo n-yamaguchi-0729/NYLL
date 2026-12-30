@@ -39,19 +39,6 @@ local notation "c" => Spec.map (CommRingCat.ofHom (algebraMap R S))
 local notation "Gc" => G.baseChange c
 local notation "hGc" => RelativeGroupLaw.IsCommutative.baseChange c hc
 
-variable (a : pullback f c ⟶ Y)
-  (ha : IsPullback a (pullback.snd f c) g
-    (Spec.map (CommRingCat.ofHom (algebraMap H S))))
-  (hmul : ∀ (T : Scheme.{u}) (t : T ⟶ Spec (.of S))
-    (P Q : SchemeHomOver t (pullback.snd f c)),
-    ((Gc).mul t P Q).val ≫ a =
-      (G₀.mul (t ≫ Spec.map (CommRingCat.ofHom (algebraMap H S)))
-        ⟨P.val ≫ a, pullbackPointProjection_over a ha t P⟩
-        ⟨Q.val ≫ a, pullbackPointProjection_over a ha t Q⟩).val)
-  (L : Type u) [CommRing L] [Algebra S L]
-  [Algebra R L] [IsScalarTower R S L]
-  [Algebra H L] [IsScalarTower H S L]
-
 /-- Compare original and model points by the two actual generic-fibre projections. -/
 def goodModelPointsEquiv
   (a : pullback f c ⟶ Y)

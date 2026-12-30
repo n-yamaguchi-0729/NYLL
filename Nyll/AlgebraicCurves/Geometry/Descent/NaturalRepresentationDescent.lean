@@ -50,14 +50,14 @@ theorem repAct_localRepresentationOfNaturalIso :
     apply eH.homEquiv.injective
     calc
       eH.homEquiv (repActOver s H x' eH) =
-          H.map (fstOver s x').op (eH.homEquiv (𝟙 (Over.mk x'))) := by
+          H.map (coverT s ((Over.map s).obj (Over.mk x'))).op (eH.homEquiv (𝟙 (Over.mk x'))) := by
         rw [repActOver, Equiv.apply_symm_apply]
         rfl
-      _ = H.map (fstOver s x').op
+      _ = H.map (coverT s ((Over.map s).obj (Over.mk x'))).op
           (η.app (op ((Over.map s).obj (Over.mk x'))) (eG.homEquiv (𝟙 (Over.mk x')))) := rfl
       _ = η.app (op ((Over.map s).obj (Over.mk (pullback.snd (x' ≫ s) s))))
-          (G.map (fstOver s x').op (eG.homEquiv (𝟙 (Over.mk x')))) :=
-        (ConcreteCategory.congr_hom (η.naturality (fstOver s x').op)
+          (G.map (coverT s ((Over.map s).obj (Over.mk x'))).op (eG.homEquiv (𝟙 (Over.mk x')))) :=
+        (ConcreteCategory.congr_hom (η.naturality (coverT s ((Over.map s).obj (Over.mk x'))).op)
           (eG.homEquiv (𝟙 (Over.mk x')))).symm
       _ = eH.homEquiv (repActOver s G x' eG) := by
         change _ = η.app _ (eG.homEquiv (eG.homEquiv.symm _))

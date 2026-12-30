@@ -85,7 +85,7 @@ theorem exists_formalDiagonalTensorMap_divisor_bound
         | false => exact hA
         | true => exact hB)
     simpa only [Finset.sum_pair (by decide : false ≠ true),
-      Finsupp.add_apply, map_add] using hs
+      add_apply, map_add] using hs
 
 /-- Every actual local function at the generic diagonal has a linear
 coefficient-pole bound. Localization denominators are inverted only after

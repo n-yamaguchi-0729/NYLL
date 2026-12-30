@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Mathlib.RingTheory.Localization.Submodule
+
 public import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.FiniteTypeValuationModel
 public import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.LocalRingValuationSubringDVRDominates
 public import Mathlib.RingTheory.Localization.AsSubring
@@ -39,7 +41,7 @@ theorem exists_discreteValuationSubring_preserving_nonunit
   have : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing R A
   let toV : A →+* V := Subring.inclusion hAV
   let P : Ideal A := (IsLocalRing.maximalIdeal V).comap toV
-  have : P.IsPrime := Ideal.comap_isPrime toV _
+  have : P.IsPrime := Ideal.comap_isPrime _ toV
   have hrP : algebraMap R A r ∈ P := V.coe_mem_nonunits_iff.mp hr
   let B := Localization.subalgebra.ofField E P.primeCompl P.primeCompl_le_nonZeroDivisors
   have : IsLocalRing B := IsLocalization.AtPrime.isLocalRing B P

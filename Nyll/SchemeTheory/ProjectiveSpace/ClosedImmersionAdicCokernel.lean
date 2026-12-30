@@ -33,7 +33,7 @@ noncomputable section
 
 universe u
 
-open CategoryTheory Limits
+open CategoryTheory Limits MonoidalCategory
 
 namespace AlgebraicGeometry.ProjSpace
 
@@ -82,50 +82,58 @@ def closedImmersionModuleFromAmbientIso [IsClosedImmersion j]
       asIso ((pullbackPushforwardAdjunction
         (closedImmersionBaseChangeMap R A n j)).counit.app C)
 
+variable (J K : Type u) [Finite K] (d : ℕ)
+
+/-- Recovery of a presentation after restriction to the closed family. -/
+structure ClosedTwistComparison (φ : FreeTwistHom R n J K d)
+    (ψ : FreeTwistHom A n J K d) : Prop where
+  /-- The base change on the family is the cokernel of the restricted map. -/
+  iso : Nonempty ((Scheme.Modules.pullback
+    (Limits.pullback.fst (j ≫ π R n) (Spec.map (CommRingCat.ofHom (algebraMap R A))))).obj
+      ((Scheme.Modules.pullback j).obj (cokernel φ)) ≅
+    cokernel ((Scheme.Modules.pullback (closedImmersionBaseChangeMap R A n j)).map ψ))
+
+private theorem restrictTwistComparison (φ : FreeTwistHom R n J K d)
+    (ψ : FreeTwistHom A n J K d) (h : TwistComparison R A n J K d φ ψ) :
+    ClosedTwistComparison R A n j J K d φ ψ := by
+  obtain ⟨e, _⟩ := h.out
+  exact ⟨⟨closedImmersionModulePullbackBaseChangeIso R A n j (cokernel φ) ≪≫
+    (Scheme.Modules.pullback (closedImmersionBaseChangeMap R A n j)).mapIso e ≪≫
+    PreservesCokernel.iso (Scheme.Modules.pullback (closedImmersionBaseChangeMap R A n j)) ψ⟩⟩
+
 omit A [CommRing A] [Algebra R A]
 
-variable (I : Ideal R) [IsAdicComplete I R]
-  (J K : Type u) [Finite K] (d : ℕ)
-  (φ : adicFreeTwistHomSections R I n J K d)
+/-- Restriction of any free twist presentation is quasicoherent and of finite type. -/
+theorem closedImmersionFreeTwistCokernel_properties (φ : FreeTwistHom R n J K d) :
+    ((Scheme.Modules.pullback j).obj (cokernel φ)).IsQuasicoherent ∧
+    ((Scheme.Modules.pullback j).obj (cokernel φ)).IsFiniteType := by
+  have : (cokernel φ).IsQuasicoherent := freeTwistCokernel_quasicoherent R n J K d φ
+  have : (cokernel φ).IsFiniteType := freeTwistCokernel_finiteType R n J K d φ
+  exact ⟨isQuasicoherent_pullback j _, isFiniteType_pullback j _⟩
 
-/-- The actual reconstructed ambient cokernel, pulled back to the
-specified closed family. -/
-def closedImmersionAdicFreeTwistCokernel : Y.Modules :=
-  (Scheme.Modules.pullback j).obj (adicFreeTwistCokernel R n J K d I φ)
+private theorem restrictStages (a : Ideal R)
+    (H : ∀ (B : Type u) [CommRing B], Type u)
+    (T : ∀ (B C : Type u) [CommRing B] [CommRing C], (B →+* C) → H B → H C)
+    (P Q : ∀ (B : Type u) [CommRing B] [Algebra R B], H R → H B → Prop)
+    (h : ∀ (B : Type u) [CommRing B] [Algebra R B] x y, P B x y → Q B x y)
+    (e : presentationComparison R a H T) (hp : Stagewise R a H T P e) :
+    Stagewise R a H T Q e :=
+  fun φ k => h _ _ _ (hp φ k)
 
-/-- The constructed module on the closed family is quasicoherent. -/
-theorem closedImmersionAdicFreeTwistCokernel_isQuasicoherent :
-    (closedImmersionAdicFreeTwistCokernel R n j I J K d φ).IsQuasicoherent := by
-  have : (adicFreeTwistCokernel R n J K d I φ).IsQuasicoherent :=
-    adicFreeTwistCokernel_isQuasicoherent R n J K d I φ
-  exact isQuasicoherent_pullback j _
-
-/-- Finite type of the actual reconstructed module survives pullback
-to the closed family. -/
-theorem closedImmersionAdicFreeTwistCokernel_isFiniteType :
-    (closedImmersionAdicFreeTwistCokernel R n j I J K d φ).IsFiniteType := by
-  have : (adicFreeTwistCokernel R n J K d I φ).IsQuasicoherent :=
-    adicFreeTwistCokernel_isQuasicoherent R n J K d I φ
-  have : (adicFreeTwistCokernel R n J K d I φ).IsFiniteType :=
-    adicFreeTwistCokernel_isFiniteType R n J K d I φ
-  exact isFiniteType_pullback j _
-
-/-- Every actual adic reduction is the original native cokernel on
-the closed level, with no separate support or algebraization assumption. -/
-def closedImmersionAdicFreeTwistCokernelReductionIso (k : ℕ) :
-    (Scheme.Modules.pullback
-      (Limits.pullback.fst (j ≫ π R n)
-        (Spec.map (CommRingCat.ofHom (algebraMap R (R ⧸ I ^ (k + 1))))))).obj
-      (closedImmersionAdicFreeTwistCokernel R n j I J K d φ) ≅
-    cokernel ((Scheme.Modules.pullback
-      (closedImmersionBaseChangeMap R (R ⧸ I ^ (k + 1)) n j)).map (φ.val k)) :=
-  closedImmersionModulePullbackBaseChangeIso R (R ⧸ I ^ (k + 1)) n j
-      (adicFreeTwistCokernel R n J K d I φ) ≪≫
-    (Scheme.Modules.pullback
-      (closedImmersionBaseChangeMap R (R ⧸ I ^ (k + 1)) n j)).mapIso
-      (adicFreeTwistCokernelReductionIso R n J K d I φ k) ≪≫
-    PreservesCokernel.iso
-      (Scheme.Modules.pullback (closedImmersionBaseChangeMap R (R ⧸ I ^ (k + 1)) n j))
-      (φ.val k)
+/-- Each adic stage is recovered from the ambient lifting equivalence. -/
+theorem closedImmersionAdicFreeTwistCokernelReductionIso (I : Ideal R) [IsAdicComplete I R] :
+    Stagewise R I (fun B _ => FreeTwistHom B n J K d)
+      (transportPresentation n J K d (fun B _ => FreeTwistHom B n J K d)
+        (fun B _ => freeTwistPolynomialMatrixEquiv B n J K d))
+      (fun B _ _ => ClosedTwistComparison R B n j J K d)
+      (adicFreeTwistHomComparison R I n J K d) :=
+  restrictStages R I (fun B _ => FreeTwistHom B n J K d)
+    (transportPresentation n J K d (fun B _ => FreeTwistHom B n J K d)
+      (fun B _ => freeTwistPolynomialMatrixEquiv B n J K d))
+    (fun B _ _ => TwistComparison R B n J K d)
+    (fun B _ _ => ClosedTwistComparison R B n j J K d)
+    (fun B _ _ => restrictTwistComparison R B n j J K d)
+    (adicFreeTwistHomComparison R I n J K d)
+    (exists_adicFreeTwistCokernelReductionIso R n J K d I)
 
 end AlgebraicGeometry.ProjSpace

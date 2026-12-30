@@ -35,8 +35,8 @@ local instance : (algSpec (CommRingCat.of R)).Monoidal :=
 def splitTorusPointEquiv (r : ℕ) (T : Over (Spec (CommRingCat.of R))) :
     (T ⟶ (splitTorus R r).X) ≃*
       (Fin r → ((algΓ (CommRingCat.of R)).obj T).unopˣ) :=
-  ((algΓAlgSpecAdjunction (CommRingCat.of R)).homMulEquiv T
-    (op (CommAlgCat.of R (splitTorusAlgebra R r)))).symm.trans
+  ((algΓAlgSpecAdjunction (CommRingCat.of R)).homMulEquiv
+    (op (CommAlgCat.of R (splitTorusAlgebra R r))) T).symm.trans
       ((characterAlgebraPointsEquiv R ((algΓ (CommRingCat.of R)).obj T).unop
         (Fin r → ℤ)).trans
         (latticeCharactersEquiv (((algΓ (CommRingCat.of R)).obj T).unopˣ) r))

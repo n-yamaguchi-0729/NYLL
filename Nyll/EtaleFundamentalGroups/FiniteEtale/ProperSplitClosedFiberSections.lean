@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.ProperIdempotentSectionLift
+public import Nyll.SchemeTheory.Morphisms.NoetherianProperFiberSections
 public import Nyll.SchemeTheory.FiniteEtale.Algebra.FiniteSplitIdempotentSurjectivity
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 
@@ -62,8 +62,7 @@ theorem surjective_closedFiber_appTop_of_isProper_of_isFiniteSplit
   apply Algebra.surjective_of_isFiniteSplit_of_idempotents_mem_range
     ψ IsLocalRing.residue_surjective
   intro e he
-  obtain ⟨a, ha⟩ := exists_appTop_eq_of_isProper_of_isIdempotentElem
-    f (IsLocalRing.maximalIdeal A) e he
-  exact ⟨a, ha⟩
+  exact exists_appTop_eq_of_isProper_of_surjective_of_isIdempotentElem
+    f (IsLocalRing.residue A) IsLocalRing.residue_surjective e he
 
 end AlgebraicGeometry

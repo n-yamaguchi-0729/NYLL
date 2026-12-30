@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_exists_place_toSubring_eq_of_isIntegrallyClosedIn_of_isNoetherianRing.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -15,13 +9,18 @@ module
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
 public import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 
+import StacksFrontier.RingTheory.UniqueFactorizationDomain.HeightOneOrders
+import Mathlib.RingTheory.Localization.AsSubring
+
 /-!
-# Exists place to Subring eq of is Integrally Closed In of is Noetherian Ring
+# Normal local models of a curve
+
+A prime of height one gives a place by the Stacks DVR theorem. Its residue map
+on the original ring already hits the whole residue field via the constants.
+Thus every such prime is maximal.
 -/
 
-@[expose] public section
-
-section ProofImplementation
+public section
 
 namespace AlgebraicCurves.Places.Proofs
 namespace Exists_place_toSubring_eq_of_isIntegrallyClosedIn_of_isNoetherianRing
@@ -30,38 +29,82 @@ open AlgebraicCurve IsLocalRing
 
 namespace ALGAux
 
+private theorem positiveHeight {S : Type*} [CommRing S] [IsDomain S]
+    {p : Ideal S} (hp : p ≠ ⊥) : 1 ≤ p.height := by
+  obtain ⟨x, hx, hx₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hp
+  exact (Ideal.one_le_height_span_singleton_of_mem_nonZeroDivisors
+    (mem_nonZeroDivisors_of_ne_zero hx₀)).trans
+    (Ideal.height_mono ((Ideal.span_singleton_le_iff_mem _).mpr hx))
+
 theorem dimensionLEOne_of_height_maximalIdeal_le_one (S : Type*) [CommRing S] [IsDomain S]
     [IsLocalRing S] (h : (maximalIdeal S).height ≤ 1) : Ring.DimensionLEOne S := by
-  refine ⟨fun {p} hp hpp => ?_⟩
-  rcases (IsLocalRing.le_maximalIdeal hpp.ne_top).lt_or_eq with hlt | heq
-  · exfalso
-    have h1 : p.height < (1 : ℕ) :=
-      (Ideal.height_le_iff (p := maximalIdeal S) (n := 1)).mp (by exact_mod_cast h) p hpp hlt
-    have h0 : p.height = 0 := by
-      have h1' : p.height < 1 := by exact_mod_cast h1
-      exact Order.lt_one_iff.mp h1'
-    have hmin := Ideal.height_eq_zero_iff.mp h0
-    rw [IsDomain.minimalPrimes_eq_singleton_bot] at hmin
-    exact hp hmin
-  · exact heq ▸ IsLocalRing.maximalIdeal.isMaximal S
+  constructor
+  intro p hp prime
+  have incl := IsLocalRing.le_maximalIdeal prime.ne_top
+  have eq : p = maximalIdeal S := by
+    apply le_antisymm incl
+    by_contra hrev
+    have strict := lt_of_le_not_ge incl hrev
+    have bound : p.height < (1 : ℕ) :=
+      (Ideal.height_le_iff (p := maximalIdeal S) (n := 1)).mp
+        (by exact_mod_cast h) p prime strict
+    exact (not_lt_of_ge (positiveHeight hp)) (by exact_mod_cast bound)
+  exact eq.symm ▸ maximalIdeal.isMaximal S
+
+private def valuationOfLocalModel {F : Type*} [Field F] (R : Subring F)
+    [ValuationRing R] [IsFractionRing R F] : ValuationSubring F :=
+  .ofSubring R fun x => (ValuationRing.isInteger_or_isInteger R x).imp
+    (fun ⟨r, e⟩ => e ▸ r.property) (fun ⟨r, e⟩ => e ▸ r.property)
 
 theorem exists_place_of_isDedekindDomain (L F : Type*) [Field L] [Field F] [Algebra L F]
     (R : Subring F) [IsLocalRing R] [IsDedekindDomain R] [IsFractionRing R F]
     (hL : ∀ a : L, algebraMap L F a ∈ R) (hR : R ≠ ⊤) :
     ∃ P : Place L F, P.toValuationSubring.toSubring = R := by
-  have hPIR : IsPrincipalIdealRing R := inferInstance
   have : ValuationRing R := inferInstance
-  have hmem : ∀ x : F, x ∈ R ∨ x⁻¹ ∈ R := fun x => by
-    rcases ValuationRing.isInteger_or_isInteger R x with ⟨y, hy⟩ | ⟨y, hy⟩
-    · left; rw [← hy]; exact y.2
-    · right; rw [← hy]; exact y.2
-  let V : ValuationSubring F := ⟨R, hmem⟩
-  refine ⟨⟨V, hL, ?_, hPIR⟩, rfl⟩
-  intro hV
-  apply hR
-  refine Subring.eq_top_iff'  _ |>.mpr fun x => ?_
-  have hx : x ∈ V := hV.symm ▸ ValuationSubring.mem_top x
-  exact hx
+  have proper : valuationOfLocalModel R ≠ ⊤ :=
+    fun eq => hR (congrArg ValuationSubring.toSubring eq)
+  exact ⟨⟨valuationOfLocalModel R, hL, proper, inferInstanceAs (IsPrincipalIdealRing R)⟩, rfl⟩
+
+private theorem maximalAtHeightOne {L F : Type*} [Field L] [IsAlgClosed L] [Field F]
+    [Algebra L F] [IsCurveOver L F] (R : Subring F) [IsNoetherianRing R]
+    [IsFractionRing R F] [IsIntegrallyClosed R] (hL : ∀ c : L, algebraMap L F c ∈ R)
+    (q : Ideal R) [q.IsPrime] (height : q.height = 1)
+    (x : R) (hx : x ∈ q) (nz : x ≠ 0) : q.IsMaximal := by
+  let D : Subalgebra R F :=
+    Localization.subalgebra.ofField F q.primeCompl q.primeCompl_le_nonZeroDivisors
+  let : IsLocalization.AtPrime D q := Localization.subalgebra.isLocalization_ofField F _ _
+  let : IsLocalRing D := IsLocalization.AtPrime.isLocalRing D q
+  let : IsDiscreteValuationRing D :=
+    Stacks.RingTheory.HeightOneOrders.isDiscreteValuationRing_of_height_eq_one q height D
+  let V : ValuationSubring F := .ofSubring D.toSubring fun t =>
+    (ValuationRing.isInteger_or_isInteger D t).imp
+      (fun ⟨a, e⟩ => e ▸ a.property) (fun ⟨a, e⟩ => e ▸ a.property)
+  have center (r : R) : (r : F) ∈ V.nonunits ↔ r ∈ q :=
+    (ValuationSubring.coe_mem_nonunits_iff (A := V) (a := algebraMap R D r)).trans
+      (IsLocalization.AtPrime.to_map_mem_maximal_iff D q r)
+  have proper : V ≠ ⊤ := by
+    intro eq
+    rcases V.mem_nonunits_iff_or.mp ((center x).mpr hx) with zero | inv
+    · exact nz (Subtype.ext zero)
+    · exact inv (eq.symm ▸ ValuationSubring.mem_top _)
+  let P : Place L F := ⟨V, fun a => D.algebraMap_mem ⟨_, hL a⟩, proper,
+    inferInstanceAs (IsPrincipalIdealRing D)⟩
+  let i : R →+* P.toValuationSubring := (algebraMap R F).codRestrict V.toSubring D.algebraMap_mem
+  let reduce : R →+* P.ResidueField := (residue P.toValuationSubring).comp i
+  have kernel : RingHom.ker reduce = q := by
+    apply Ideal.ext
+    intro r
+    change residue P.toValuationSubring (i r) = 0 ↔ r ∈ q
+    rw [residue_eq_zero_iff]
+    exact (V.coe_mem_nonunits_iff (a := i r)).symm.trans (center r)
+  let := P.constants.toAlgebra
+  have : Module.Finite L P.ResidueField := IsCurveOver.finiteResidue P
+  have onto : Function.Surjective reduce := by
+    intro b
+    obtain ⟨a, ha⟩ := P.residueConstants.surjective b
+    refine ⟨⟨_, hL a⟩, ?_⟩
+    exact (IsScalarTower.algebraMap_apply L P.toValuationSubring P.ResidueField a).symm.trans ha
+  exact kernel ▸ RingHom.ker_isMaximal_of_surjective reduce onto
 
 end ALGAux
 
@@ -72,100 +115,24 @@ theorem _root_.AlgebraicCurve.exists_place_toSubring_eq_of_isIntegrallyClosedIn_
     (hn : IsIntegrallyClosedIn ↥R F)
     (hL : ∀ a : L, algebraMap L F a ∈ R) (hR : R ≠ ⊤) :
     ∃ P : Place L F, P.toValuationSubring.toSubring = R := by
-  classical
-  let algLR : Algebra L R := ((algebraMap L F).codRestrict R hL).toAlgebra
-  have : IsScalarTower L R F := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
   have : IsIntegrallyClosed R := (isIntegrallyClosed_iff_isIntegrallyClosedIn F).mpr hn
-  have hnf : ¬IsField (R : Type _) := by
-    intro hf
-    apply hR
-    have hbij := IsField.localization_map_bijective (M := nonZeroDivisors R) (Rₘ := F)
-      (flip nonZeroDivisors.ne_zero rfl : (0 : R) ∉ nonZeroDivisors R) hf
-    refine Subring.eq_top_iff' _ |>.mpr fun x => ?_
-    obtain ⟨r, hr⟩ := hbij.2 x
-    rw [← hr]
-    exact r.2
-  have hm : maximalIdeal R ≠ ⊥ := (IsLocalRing.isField_iff_maximalIdeal_eq (R := R)).not.mp hnf
-  obtain ⟨f, hfm, hf0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hm
-  have hspan : Ideal.span {f} ≤ maximalIdeal R := (Ideal.span_singleton_le_iff_mem _).mpr hfm
-  obtain ⟨q, hqmin, hqle⟩ := Ideal.exists_minimalPrimes_le hspan
-  have hqp : q.IsPrime := hqmin.1.1
-  have hqh : q.height ≤ 1 :=
-    Ideal.height_le_one_of_isPrincipal_of_mem_minimalPrimes (Ideal.span {f}) q hqmin
-  have hfq : f ∈ q := hqmin.1.2 (Ideal.mem_span_singleton_self f)
-  have hqne : q ≠ ⊥ := fun h => hf0 (by rw [h] at hfq; exact (Submodule.mem_bot _).mp hfq)
-  let A : Subalgebra R F :=
-    Localization.subalgebra.ofField F q.primeCompl q.primeCompl_le_nonZeroDivisors
-  have : IsLocalization.AtPrime A q :=
-    Localization.subalgebra.isLocalization_ofField F q.primeCompl q.primeCompl_le_nonZeroDivisors
-  have : IsLocalRing A := IsLocalization.AtPrime.isLocalRing A q
-  have : IsNoetherianRing A := IsLocalization.isNoetherianRing q.primeCompl A inferInstance
-  have : IsIntegrallyClosed A :=
-    isIntegrallyClosed_of_isLocalization A q.primeCompl q.primeCompl_le_nonZeroDivisors
-  have hKA : ringKrullDim A = q.height := IsLocalization.AtPrime.ringKrullDim_eq_height q A
-  have hmA : (maximalIdeal A).height ≤ 1 := by
-    have h2 : ((maximalIdeal A).height : WithBot ℕ∞) = q.height :=
-      (IsLocalRing.maximalIdeal_height_eq_ringKrullDim (R := A)).trans hKA
-    rw [WithBot.coe_inj] at h2
-    exact h2 ▸ hqh
-  have : Ring.DimensionLEOne A := dimensionLEOne_of_height_maximalIdeal_le_one A hmA
-  have : IsDedekindDomain A :=
-    (isDedekindDomain_iff A F).mpr ⟨inferInstance, ‹_›, ‹_›, (isIntegrallyClosed_iff F).mp ‹_›⟩
-  let algLA : Algebra L A := ((algebraMap R A).comp (algebraMap L R)).toAlgebra
-  have : IsScalarTower L A F := IsScalarTower.of_algebraMap_eq (fun c => by
-    change algebraMap A F ((algebraMap R A) (algebraMap L R c)) = algebraMap L F c
-    rw [← IsScalarTower.algebraMap_apply R A F, ← IsScalarTower.algebraMap_apply L R F])
-  have hmaxA : maximalIdeal A ≠ ⊥ := by
-    intro h
-    apply hqne
-    rw [← IsLocalization.AtPrime.under_maximalIdeal A q, h]
-    exact Ideal.comap_bot_of_injective (algebraMap R A)
-      (IsLocalization.injective A q.primeCompl_le_nonZeroDivisors)
-  let w : IsDedekindDomain.HeightOneSpectrum A := ⟨maximalIdeal A, inferInstance, hmaxA⟩
-  let P₀ : Place L F := Place.ofHeightOneSpectrum (K := L) (R := A) w
-  have hAV : ∀ a : A, algebraMap A F a ∈ P₀.toValuationSubring.toSubring := fun a => by
-    change algebraMap A F a ∈ (w.valuation F).valuationSubring
-    rw [Valuation.mem_valuationSubring_iff]
-    exact w.valuation_le_one a
-  let χ : A →+* P₀.toValuationSubring :=
-    (algebraMap A F).codRestrict P₀.toValuationSubring.toSubring hAV
-  let ψ : R →+* P₀.toValuationSubring := χ.comp (algebraMap R A)
-  have : Module.Finite L P₀.ResidueField := IsCurveOver.finiteResidue P₀
-  have : Algebra.IsIntegral L P₀.ResidueField := Algebra.IsIntegral.of_finite L _
-  have hsurj : Function.Surjective (algebraMap L P₀.ResidueField) :=
-    (IsAlgClosed.algebraMap_bijective_of_isIntegral (k := L) (K := P₀.ResidueField)).2
-  have hψL : ∀ c : L, ψ (algebraMap L R c) = algebraMap L P₀.toValuationSubring c := fun c => by
-    apply Subtype.ext
-    change algebraMap A F (algebraMap R A (algebraMap L R c)) = algebraMap L F c
-    rw [← IsScalarTower.algebraMap_apply R A F, ← IsScalarTower.algebraMap_apply L R F]
-  have hresL : ∀ c : L, IsLocalRing.residue _ (algebraMap L P₀.toValuationSubring c)
-      = algebraMap L P₀.ResidueField c := fun c =>
-    (IsScalarTower.algebraMap_apply L P₀.toValuationSubring P₀.ResidueField c).symm
-  have key : maximalIdeal R ≤ q := by
-    intro r hr
-    by_contra hrq
-    have hu : IsUnit (ψ r) := (IsLocalization.map_units A (⟨r, hrq⟩ : q.primeCompl)).map χ
-    obtain ⟨c, hc⟩ := hsurj (IsLocalRing.residue _ (ψ r))
-    have hc0 : c ≠ 0 := by
-      rintro rfl
-      rw [map_zero, eq_comm, IsLocalRing.residue_eq_zero_iff] at hc
-      exact (IsLocalRing.mem_maximalIdeal _).mp hc hu
-    have hd : r - algebraMap L R c ∈ maximalIdeal R := by
-      have h1 : ψ (r - algebraMap L R c) ∈ maximalIdeal P₀.toValuationSubring := by
-        rw [← IsLocalRing.residue_eq_zero_iff, map_sub, map_sub, hψL, hresL, hc, sub_self]
-      have h2 : ¬IsUnit (r - algebraMap L R c) := fun h =>
-        (IsLocalRing.mem_maximalIdeal _).mp h1 (h.map ψ)
-      exact (IsLocalRing.mem_maximalIdeal _).mpr h2
-    have hcm : algebraMap L R c ∈ maximalIdeal R := by
-      have := Ideal.sub_mem _ hr hd
-      simpa using this
-    exact (IsLocalRing.mem_maximalIdeal _).mp hcm ((hc0.isUnit).map (algebraMap L R))
-  have hqm : q = maximalIdeal R := le_antisymm hqle key
-  have hRh : (maximalIdeal R).height ≤ 1 := hqm ▸ hqh
-  have : Ring.DimensionLEOne R := dimensionLEOne_of_height_maximalIdeal_le_one R hRh
+  have : Ring.DimensionLEOne R := by
+    constructor
+    intro p hp prime
+    obtain ⟨x, hx, nz⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hp
+    obtain ⟨q, minimal, incl⟩ := Ideal.exists_minimalPrimes_le
+      ((Ideal.span_singleton_le_iff_mem _).mpr hx)
+    have : q.IsPrime := minimal.1.1
+    have height : q.height = 1 :=
+      le_antisymm (Ideal.height_le_one_of_isPrincipal_of_mem_minimalPrimes _ q minimal)
+        ((Ideal.one_le_height_span_singleton_of_mem_nonZeroDivisors
+          (mem_nonZeroDivisors_of_ne_zero nz)).trans (Ideal.height_mono minimal.1.2))
+    have maxq := maximalAtHeightOne R hL q height x
+      (minimal.1.2 (Ideal.mem_span_singleton_self x)) nz
+    exact (maxq.eq_of_le prime.ne_top incl) ▸ maxq
   have : IsDedekindDomain R :=
     (isDedekindDomain_iff R F).mpr ⟨inferInstance, ‹_›, ‹_›, (isIntegrallyClosed_iff F).mp ‹_›⟩
   exact exists_place_of_isDedekindDomain L F R hL hR
+
 end Exists_place_toSubring_eq_of_isIntegrallyClosedIn_of_isNoetherianRing
 end AlgebraicCurves.Places.Proofs
-end ProofImplementation

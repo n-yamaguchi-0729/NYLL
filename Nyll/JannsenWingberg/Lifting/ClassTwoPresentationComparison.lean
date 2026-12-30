@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -46,10 +46,11 @@ theorem exists_classTwoCanonicalRelation
     (rel : W) (e : (W ⧸ Submodule.span R {rel}) ≃+ A)
     (hEPow : ∀ i, ι (e (Submodule.Quotient.mk (Pi.single (Sum.inl i) 1))).toMul = y i ^ p)
     (hEComm : ∀ t : P, ι (e (Submodule.Quotient.mk (Pi.single (Sum.inr t) 1))).toMul =
-      ⁅y t.1.1, y t.1.2⁆) :
+      ⁅y t.val.1, y t.val.2⁆) :
     ∃ L : W ≃ₗ[R] (D × ⋀[R]^2 D), LinearMap.ker θ = Submodule.span R {L rel} ∧
       (∀ i, L (Pi.single (Sum.inl i) 1) = (b i, 0)) ∧
-      ∀ t : P, L (Pi.single (Sum.inr t) 1) = (0, exteriorPower.ιMulti R 2 ![b t.1.1, b t.1.2]) := by
+      ∀ t : P, L (Pi.single (Sum.inr t) 1) = (0, exteriorPower.ιMulti R 2 ![b t.val.1,
+        b t.val.2]) := by
   classical
   obtain ⟨L, hL, hR⟩ := exists_powerExteriorCoordinateEquiv b
   let S := Submodule.span R {rel}
@@ -65,7 +66,7 @@ theorem exists_classTwoCanonicalRelation
     | inl i =>
       rw [hL i, ← hy i, hPow (y i), hEPow i]
     | inr t =>
-      rw [hR t, ← hy t.1.1, ← hy t.1.2, hComm (y t.1.1) (y t.1.2), hEComm t]
+      rw [hR t, ← hy t.val.1, ← hy t.val.2, hComm (y t.val.1) (y t.val.2), hEComm t]
   have hMem (x : W) : L x ∈ LinearMap.ker θ ↔ x ∈ S := by
     have hx : θ (L x) = e (Submodule.Quotient.mk x) := DFunLike.congr_fun hMap x
     rw [LinearMap.mem_ker, hx, ← map_zero e, e.injective.eq_iff, Submodule.Quotient.mk_eq_zero]
@@ -120,7 +121,7 @@ theorem exists_integralSecondLayerCanonicalPresentation
       continuousH1ZModRestriction (p := (Q : ℕ)) r (finiteCoordinateCharacter i)
     let rel : (Fin d ⊕ P) → R_Q :=
       Sum.elim (fun i => tr (integralBockstein Q (a i)))
-        (fun t => tr (continuousH1CupClassLifted (a t.1.1) (a t.1.2)))
+        (fun t => tr (continuousH1CupClassLifted (a t.val.1) (a t.val.2)))
     let N := (LowerQCentral.term (G := X) (Q : ℕ) 2).topologicalClosure
     let : N.Normal := Subgroup.is_normal_topologicalClosure _
     let j := ProCGroups.ContinuousMonoidHom.quotientMk N
@@ -131,7 +132,7 @@ theorem exists_integralSecondLayerCanonicalPresentation
       (∀ i, (e (Submodule.Quotient.mk (Pi.single (Sum.inl i) 1))).toMul.val =
         y i ^ (Q : ℕ)) ∧
       (∀ t : P, (e (Submodule.Quotient.mk (Pi.single (Sum.inr t) 1))).toMul.val =
-        ⁅y t.1.1, y t.1.2⁆) ∧
+        ⁅y t.val.1, y t.val.2⁆) ∧
       let BQ := q.toMonoidHom.ker
       ∃ hc : IsMulCommutative BQ,
         let : IsMulCommutative BQ := hc
@@ -161,8 +162,8 @@ theorem exists_integralSecondLayerCanonicalPresentation
               (Additive.ofMul (finiteClassTwoBasis (p := (Q : ℕ)) i), 0)) ∧
             ∀ t : P, L (Pi.single (Sum.inr t) 1) =
               (0, exteriorPower.ιMulti R_Q 2
-                ![Additive.ofMul (finiteClassTwoBasis (p := (Q : ℕ)) t.1.1),
-                  Additive.ofMul (finiteClassTwoBasis (p := (Q : ℕ)) t.1.2)]) := by
+                ![Additive.ofMul (finiteClassTwoBasis (p := (Q : ℕ)) t.val.1),
+                  Additive.ofMul (finiteClassTwoBasis (p := (Q : ℕ)) t.val.2)]) := by
   intro X instLocal VQ moduleFirst instFirst r hr hKer tr htr a rel N instNormal j
   obtain ⟨q, y, e, hqr, hy, hEPow, hEComm⟩ :=
     exists_integralClassTwoCoordinatePresentation Q r hr hKer tr htr
@@ -193,7 +194,7 @@ theorem exists_integralSecondLayerCanonicalPresentation
   · intro t
     have hWedge := congrArg₂
       (fun x z : Additive VQ => exteriorPower.ιMulti R_Q 2 ![x, z])
-      (hb t.1.1) (hb t.1.2)
+      (hb t.val.1) (hb t.val.2)
     exact (hLComm t).trans (congrArg (fun w => ((0 : Additive VQ), w)) hWedge)
 
 end IntegralAmbient

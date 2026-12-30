@@ -8,7 +8,8 @@ module
 
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 public import Nyll.SchemeTheory.RingTheory.Ramification.Etale.BaseChange
-public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.FormallyEtale
+public import Nyll.EtaleFundamentalGroups.Kummer.Radicals.Explicit
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.KummerTheory.RootExtraction
 public import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.BaseChange
 public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.Galois.BranchAtLargerPrime
 public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.HeightTwo.GaloisFullRootCover
@@ -71,12 +72,8 @@ theorem iteratedRadical_etale_of_exponents_radicands_isUnit
       have haLast :
           IsUnit (algebraMap A T (a (Fin.last r))) :=
         (haUnit (Fin.last r)).map (algebraMap A T)
-      have hFormal : Algebra.FormallyEtale T (AdjoinRoot f) := by
-        exact formallyEtale_adjoinRoot_X_pow_sub_C
-          (hn (Fin.last r)) hnLast haLast
       let : Algebra.Etale T (AdjoinRoot f) :=
-        { formallyEtale := hFormal
-          finitePresentation := inferInstance }
+        Stacks.Kummer.etale_adjoinRoot_unit hnLast (hn (Fin.last r)).ne' haLast.unit
       change Algebra.Etale A (AdjoinRoot f)
       exact Algebra.Etale.comp A T (AdjoinRoot f)
 
@@ -90,7 +87,7 @@ theorem heightTwoConditionalOtherRadicand_isUnit_at_selectedBranch
     [IsRegularRing A]
     {d r : ℕ} {f : A} {t : Fin (d + 1) → A}
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (i : Fin (d + 1)) (hi : i.1 < r)
+    (i : Fin (d + 1)) (hi : i.val < r)
     (P : Ideal A) [P.IsPrime] (hP : P.height = 2)
     (htiP : t i ∈ P) (sigma : Equiv.Perm (Fin d)) :
     let R := Localization.AtPrime P
@@ -152,7 +149,7 @@ theorem heightTwoConditionalOtherExponent_isUnit_at_selectedBranch
     [FiniteDimensional K L] [IsGalois K L]
     {d r : ℕ} {f : A} {t : Fin (d + 1) → A}
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (i : Fin (d + 1)) (hi : i.1 < r)
+    (i : Fin (d + 1)) (hi : i.val < r)
     (P : Ideal A) [P.IsPrime] (htiP : t i ∈ P)
     (hCharZero : CharZero (A ⧸ Ideal.span ({t i} : Set A)))
     (sigma : Equiv.Perm (Fin d)) :
@@ -186,12 +183,10 @@ theorem heightTwoConditionalOtherExponent_isUnit_at_selectedBranch
         hNC i hi P htiP hCharZero)
   have hn : ∀ k, 0 < n k := by
     intro k
-    by_cases hk : (i.succAbove (sigma k)).1 < r ∧
-        t (i.succAbove (sigma k)) ∈ P
-    · simpa [n, e, heightTwoConditionalOtherExponent, hk] using
-        (heightTwoOtherBranchGaloisRamificationIndex_pos
-          (K := K) (L := L) t hNC i (sigma k))
-    · simp [n, heightTwoConditionalOtherExponent, hk]
+    dsimp only [n, heightTwoConditionalOtherExponent]
+    split
+    · exact heightTwoOtherBranchGaloisRamificationIndex_pos (K := K) (L := L) t hNC i (sigma k)
+    · exact Nat.zero_lt_one
   intro k
   apply (IsLocalRing.residue_ne_zero_iff_isUnit (n k : V)).mp
   change ((n k : ℕ) :
@@ -211,7 +206,7 @@ theorem heightTwoGaloisOtherRootPrefix_finiteEtale_at_selectedBranch
     [FiniteDimensional K L] [IsGalois K L]
     {d r : ℕ} {f : A} {t : Fin (d + 1) → A}
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (i : Fin (d + 1)) (hi : i.1 < r)
+    (i : Fin (d + 1)) (hi : i.val < r)
     (P : Ideal A) [P.IsPrime] (hP : P.height = 2)
     (htiP : t i ∈ P)
     (hCharZero : CharZero (A ⧸ Ideal.span ({t i} : Set A)))
@@ -243,18 +238,12 @@ theorem heightTwoGaloisOtherRootPrefix_finiteEtale_at_selectedBranch
     Module.Finite V E ∧
       Module.FaithfullyFlat V E ∧ Algebra.Etale V E := by
   intro e n R sharedOwner1 sharedOwner2 sharedOwner3 sharedOwner4 aR y hy pR sharedOwner5 V aV E
-  have hn : ∀ k, 0 < n k := by
-    intro k
-    by_cases hk : (i.succAbove (sigma k)).1 < r ∧
-        t (i.succAbove (sigma k)) ∈ P
-    · simpa [n, e, heightTwoConditionalOtherExponent, hk] using
-        (heightTwoOtherBranchGaloisRamificationIndex_pos
-          (K := K) (L := L) t hNC i (sigma k))
-    · simp [n, heightTwoConditionalOtherExponent, hk]
   have hnUnit : ∀ k, IsUnit (n k : V) := by
     simpa only [e, n, R, y, pR, V] using
       (heightTwoConditionalOtherExponent_isUnit_at_selectedBranch
         (K := K) (L := L) hNC i hi P htiP hCharZero sigma)
+  have hn : ∀ k, 0 < n k := fun k =>
+    Nat.pos_of_ne_zero fun hz => (hnUnit k).ne_zero (by rw [hz, Nat.cast_zero])
   have haUnit : ∀ k, IsUnit (aV k) := by
     simpa only [R, aR, y, pR, V, aV] using
       (heightTwoConditionalOtherRadicand_isUnit_at_selectedBranch
@@ -286,10 +275,10 @@ theorem exists_tensorProduct_prime_over_right_ramificationIdx_eq_of_etale
   let : Algebra B T' := Algebra.TensorProduct.leftAlgebra
   let : Module.FaithfullyFlat B T' := inferInstance
   let e : T' ≃ₐ[B] T :=
-    { toRingEquiv := (Algebra.TensorProduct.comm R B E).toRingEquiv
-      commutes' := by
+    AlgEquiv.ofCommutes (Algebra.TensorProduct.comm R B E).toRingEquiv
+      (by
         intro b
-        rfl }
+        rfl)
   let : Module.FaithfullyFlat B T :=
     Module.FaithfullyFlat.of_linearEquiv B T' e.symm.toLinearEquiv
   obtain ⟨Q, hQPrime, hQOver⟩ :=

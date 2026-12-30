@@ -9,11 +9,10 @@ module
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.CompatibleStalkCoverSpreading
 public import Nyll.EtaleFundamentalGroups.Purity.CodimensionOneGenericFiber
 public import Nyll.SchemeTheory.FiniteEtale.AffineEquivalence
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.SchemeTheory.FiniteEtale.BaseChange.PullbackComposition
 public import Nyll.SchemeTheory.FiniteEtale.DVRUnramifiedExtension
 public import Nyll.SchemeTheory.FiniteEtale.TwoOpenGluing
-public import Nyll.SchemeTheory.RingTheory.Ramification.Unramified.DVRNormalization
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDimensionOne
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDomain
 public import Mathlib.Algebra.Algebra.Tower
@@ -82,12 +81,11 @@ theorem exists_open_enlargement_at_regular_dimension_one_boundary
       Scheme.denseOpenDVRFractionFieldMap U hU x (fun hx ↦ hxN (hUN hx)) hdim
     let A : CommAlgCat.FiniteEtale.{u} K :=
       (affineEquivalence (.of K)).functor.obj (Opposite.op ((pullback rU).obj Y))
-    let : Algebra R A := Algebra.compHom A (algebraMap R K)
-    (∀ m : MaximalSpectrum A, SchemeTheory.IsUnramifiedOverDVR R (A ⧸ m.asIdeal)) →
+    UnramifiedFieldFactors R K A →
       ∃ (M : X.Opens) (hNM : N ≤ M), x ∈ M ∧
         ∃ Z : FiniteEtale M.toScheme,
           Nonempty ((pullback (X.homOfLE hNM)).obj Z ≅ W) := by
-  intro R hdomain hdvr K rU A hRA hunramified
+  intro R hdomain hdvr K rU A hunramified
   let q := X.fromSpecStalk x
   let g : Spec (.of K) ⟶ Spec R :=
     Spec.map (CommRingCat.ofHom (algebraMap R K))

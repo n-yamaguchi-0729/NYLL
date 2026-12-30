@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -46,26 +46,26 @@ theorem exists_modelScalarAmbientReduction (hp : 2 < p) (h : ℤ_[p]ˣ)
       Function.Surjective red ∧ red.comp Φ = quotientProj D ∧
       red.toMonoidHom.ker ≤ (scalarRegularTargetProjection p q β).ker ∧
       ∀ y : (scalarRegularTargetProjection p q β).ker,
-        red y.1 = 1 ↔ scalarTargetReduction p q β eC y = 1 := by
+        red y.val = 1 ↔ scalarTargetReduction p q β eC y = 1 := by
   let X := (markedPreimage (tameProjection p h) J).toSubgroup
   let : (closedPowerCommutator p X).Normal := closedPowerCommutator_normal p X
   obtain ⟨A, hA⟩ := exists_scalarTargetFirstLayerEquiv p hp h J χ hχσ hχτ hh q β eC Φ hΦ hMark
   let ρ := scalarRegularTargetProjection p q β
   let ΦX (x : X) : ρ.ker :=
-    ⟨Φ x.1, (hMark x.1).trans (quotientProj_eq_one_iff.mpr x.2)⟩
+    ⟨Φ x.val, (hMark x.val).trans (quotientProj_eq_one_iff.mpr x.property)⟩
   have hD' : D.toSubgroup = (closedPowerCommutator p X).map X.subtype := hD
   have hDle : D.toSubgroup ≤ X := by
     rw [hD']
     rintro _ ⟨x, _, rfl⟩
-    exact x.2
-  have hProj (x : X) : quotientProj D x.1 = 1 ↔ scalarTargetReduction p q β eC (ΦX x) = 1 := by
-    change quotientProj D x.1 = 1 ↔ scalarTargetReduction p q β eC
-      ⟨Φ x.1, (hMark x.1).trans (quotientProj_eq_one_iff.mpr x.2)⟩ = 1
+    exact x.property
+  have hProj (x : X) : quotientProj D x.val = 1 ↔ scalarTargetReduction p q β eC (ΦX x) = 1 := by
+    change quotientProj D x.val = 1 ↔ scalarTargetReduction p q β eC
+      ⟨Φ x.val, (hMark x.val).trans (quotientProj_eq_one_iff.mpr x.property)⟩ = 1
     rw [← hA x]
     rw [quotientProj_eq_one_iff]
-    change x.1 ∈ D.toSubgroup ↔ A (powerCommutatorQuotientMk p X x) = 1
+    change x.val ∈ D.toSubgroup ↔ A (powerCommutatorQuotientMk p X x) = 1
     rw [← map_one A, A.apply_eq_iff_eq]
-    change x.1 ∈ D.toSubgroup ↔ x ∈ (powerCommutatorQuotientMk p X).ker
+    change x.val ∈ D.toSubgroup ↔ x ∈ (powerCommutatorQuotientMk p X).ker
     rw [ker_powerCommutatorQuotientMk, hD']
     constructor
     · rintro ⟨y, hy, hxy⟩
@@ -96,9 +96,9 @@ theorem exists_modelScalarAmbientReduction (hp : 2 < p) (h : ℤ_[p]ˣ)
     rw [hComp] at hy
     exact (hMark x).trans (quotientProj_eq_one_iff.mpr (hDle (quotientProj_eq_one_iff.mp hy)))
   · intro y
-    obtain ⟨x, hx⟩ := hΦ y.1
+    obtain ⟨x, hx⟩ := hΦ y.val
     have hxX : x ∈ X := (quotientProj_eq_one_iff (U := J)).mp
-      ((hMark x).symm.trans ((congrArg ρ hx).trans y.2))
+      ((hMark x).symm.trans ((congrArg ρ hx).trans y.property))
     have hxY : ΦX ⟨x, hxX⟩ = y := Subtype.ext hx
     rw [← hxY]
     change red (Φ x) = 1 ↔ scalarTargetReduction p q β eC (ΦX ⟨x, hxX⟩) = 1
@@ -127,7 +127,7 @@ theorem exists_modelScalarAmbientFactorization (hp : 2 < p) (h : ℤ_[p]ˣ)
       toScalar.comp (quotientProj D₂) = Φ ∧ fromScalar.comp Φ = quotientProj D₁ ∧
       fromScalar.toMonoidHom.ker ≤ (scalarRegularTargetProjection p q β).ker ∧
       ∀ y : (scalarRegularTargetProjection p q β).ker,
-        fromScalar y.1 = 1 ↔ scalarTargetReduction p q β eC y = 1 := by
+        fromScalar y.val = 1 ↔ scalarTargetReduction p q β eC y = 1 := by
   let X := markedPreimage (tameProjection p h) J
   let ρ := scalarRegularTargetProjection p q β
   have hX : X.toSubgroup.map Φ.toMonoidHom = ρ.ker := by

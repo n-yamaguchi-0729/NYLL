@@ -9,6 +9,7 @@ module
 public import Nyll.SchemeTheory.Divisors.ArithmeticBoundaryEtale
 public import Mathlib.AlgebraicGeometry.OpenImmersion
 public import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
+import StacksFrontier.AlgebraicGeometry.ResolutionsAndBounds.IdealSheafResolution
 
 /-!
 # Descent of effective Cartier ideals through open immersions
@@ -36,9 +37,9 @@ theorem isEffectiveCartierAt_of_comap_openImmersion
     (I : X.IdealSheafData) (j : Y ⟶ X) [IsOpenImmersion j] (y : Y)
     (h : (I.comap j).IsEffectiveCartierAt y) : I.IsEffectiveCartierAt (j y) := by
   obtain ⟨V, hy, a, ha, hI⟩ := h
-  let U : X.affineOpens := ⟨j ''ᵁ V.1, V.2.image_of_isOpenImmersion j⟩
-  let e : Γ(X, U.1) ≅ Γ(Y, V.1) := j.appIso V.1
-  let b : Γ(X, U.1) := e.inv.hom a
+  let U : X.affineOpens := ⟨j ''ᵁ V.val, V.property.image_of_isOpenImmersion j⟩
+  let e : Γ(X, U.val) ≅ Γ(Y, V.val) := j.appIso V.val
+  let b : Γ(X, U.val) := e.inv.hom a
   have he : Function.Injective e.hom.hom :=
     (ConcreteCategory.bijective_of_isIso e.hom).injective
   have hb : e.hom.hom b = a := by
@@ -54,13 +55,13 @@ theorem isEffectiveCartierAt_of_comap_openImmersion
     simpa only [map_mul, hb] using heq
   · have hm : (I.ideal U).map e.hom.hom = Ideal.span {a} := by
       rw [Scheme.Hom.appIso_hom']
-      rw [← ideal_comap_of_affineOpens I j U V (j.preimage_image_eq V.1).ge]
+      rw [← ideal_comap_of_isAffineOpen I j U V (j.preimage_image_eq V.val).ge]
       exact hI
-    have hi : e.inv.hom.comp e.hom.hom = RingHom.id Γ(X, U.1) := by
+    have hi : e.inv.hom.comp e.hom.hom = RingHom.id Γ(X, U.val) := by
       change (e.hom ≫ e.inv).hom = _
       rw [e.hom_inv_id]
       rfl
-    have hm' := congrArg (fun J : Ideal Γ(Y, V.1) => J.map e.inv.hom) hm
+    have hm' := congrArg (fun J : Ideal Γ(Y, V.val) => J.map e.inv.hom) hm
     rw [Ideal.map_map, hi, Ideal.map_id, Ideal.map_span, Set.image_singleton] at hm'
     exact hm'
 

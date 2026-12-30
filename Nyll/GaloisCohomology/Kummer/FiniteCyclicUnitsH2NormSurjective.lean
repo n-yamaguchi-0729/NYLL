@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -36,7 +36,7 @@ theorem finiteCyclicUnitsH2_eq_zero_of_norm_surjective
     (Rep.trivial ℤ Gal(M/K) (Additive Kˣ)) (Rep.ofAlgebraAutOnUnits K M)
     g hg (finiteGaloisBaseUnitsRepHom K M) (by
       intro a
-      let u : Kˣ := (show Additive Kˣ from a.1).toMul
+      let u : Kˣ := (show Additive Kˣ from a.val).toMul
       obtain ⟨v, hv⟩ := hN (u : K)
       have hv0 : v ≠ 0 := by
         intro hz

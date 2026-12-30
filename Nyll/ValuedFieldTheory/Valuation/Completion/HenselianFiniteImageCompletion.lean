@@ -105,7 +105,7 @@ The source algebra is supplied by the actual map of valuation completions. -/
 def completionAdjoinImageEquiv :
     @AlgEquiv base.valuation.Completion target.valuation.Completion
       (IntermediateField.adjoin base.valuation.Completion (i '' (F : Set S)))
-      _ _ _ (DVF.completionAlgebra base.toDVF target) _ :=
+      _ _ _ _ (DVF.completionAlgebra base.toDVF target).toSMul _ :=
   (DVF.completionTensorEquiv base.toDVF target).symm.trans
     (base.completionTensorImageEquiv i F)
 

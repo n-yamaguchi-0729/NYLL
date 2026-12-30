@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -66,7 +66,7 @@ theorem finiteDiagonalSignedCycleClass_exists_finiteEtale_vanishing (n : ℕ) :
     ∃ (U : Scheme.{u}) (q : U ⟶ pullback f f),
       IsFinite q ∧ Etale q ∧ Surjective q ∧
         ∃ (L : U.Modules), Scheme.Modules.IsInvertible L ∧
-          Nonempty ((Scheme.Modules.pullback q).obj (D.1.invModule ⊗ E.1.module) ≅
+          Nonempty ((Scheme.Modules.pullback q).obj (D.val.invModule ⊗ E.val.module) ≅
             L.tensorPow (ℓ ^ (n + 1))) ∧
           finiteLevelCohomologyPullback ℓ q n 2
             (finiteEffectiveCartierCycleClass (pullback.snd f f ≫ f) ℓ hℓ n D -

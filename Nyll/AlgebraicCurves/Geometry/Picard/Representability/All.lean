@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -15,11 +15,9 @@ public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.ReducedLocal
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.FiniteEtaleHasChartSections
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.FiniteProjPicardRepresentabilityAlgEquivZeroCut
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.HasChartSectionsGeometricFibreRiemannRochImpEq
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.IsAffineOpenPicardRepresentabilityAlgEquivZeroCut
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.IsLFPInjPicardZeroPresheaf
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.IsLFPInjRelPicardPresheaf
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.IsLFPSurjPicardZeroPresheaf
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.IsLFPSurjRelPicardPresheaf
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.IsSeparatedPicardRepresentabilityAlgEquivZeroCut
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.LocallyOfFiniteTypePicardRepresentabilityAlgEquivZeroCut
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.OpenChartPicardZeroPresheaf

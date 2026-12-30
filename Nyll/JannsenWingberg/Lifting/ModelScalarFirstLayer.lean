@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -90,7 +90,8 @@ theorem exists_scalarTargetFirstLayerEquiv (hp : 2 < p) (h : ℤ_[p]ˣ)
     letI : (closedPowerCommutator p X).Normal := closedPowerCommutator_normal p X
     ∃ A : powerCommutatorQuotient p X ≃* ScalarFirstCoordinates p (T ⧸ J.toSubgroup),
       ∀ x : X, A (powerCommutatorQuotientMk p X x) = scalarTargetReduction p q β eC
-        ⟨Φ x.1, (hMark x.1).trans (OpenNormalSubgroup.quotientProj_eq_one_iff.mpr x.2)⟩ := by
+        ⟨Φ x.val, (hMark x.val).trans
+          (OpenNormalSubgroup.quotientProj_eq_one_iff.mpr x.property)⟩ := by
   intro X
   let : (closedPowerCommutator p X).Normal := closedPowerCommutator_normal p X
   let Δ := T ⧸ J.toSubgroup
@@ -98,15 +99,16 @@ theorem exists_scalarTargetFirstLayerEquiv (hp : 2 < p) (h : ℤ_[p]ˣ)
   let W := (scalarRegularTargetProjection p q β).ker
   let φ : X →ₜ* W :=
     ⟨(Φ.toMonoidHom.comp X.subtype).codRestrict W
-      (fun x => (hMark x.1).trans (OpenNormalSubgroup.quotientProj_eq_one_iff.mpr x.2)),
-        (Φ.continuous_toFun.comp continuous_subtype_val).subtype_mk _⟩
+      (fun x => (hMark x.val).trans (OpenNormalSubgroup.quotientProj_eq_one_iff.mpr x.property)),
+        (Φ.continuous_toFun.comp continuous_subtypeVal).subtype_mk _⟩
   have hφ : Function.Surjective φ := by
     intro w
-    obtain ⟨x, hx⟩ := hΦ w.1
+    obtain ⟨x, hx⟩ := hΦ w.val
     have hxJ : x ∈ X := by
       change tameProjection p h x ∈ J.toSubgroup
       apply OpenNormalSubgroup.quotientProj_eq_one_iff.mp
-      exact (hMark x).symm.trans ((congrArg (scalarRegularTargetProjection p q β) hx).trans w.2)
+      exact (hMark x).symm.trans ((congrArg
+        (scalarRegularTargetProjection p q β) hx).trans w.property)
     exact ⟨⟨x, hxJ⟩, Subtype.ext hx⟩
   let Y := ScalarFirstCoordinates p Δ
   let r : W →ₜ* Y := ⟨scalarTargetReduction p q β eC, continuous_of_discreteTopology⟩
@@ -321,7 +323,7 @@ theorem exists_integralScalarTargetFirstLayerEquiv
     ⟨(Φ.toMonoidHom.comp (Subgroup.subtype X)).codRestrict N (fun x =>
       (hMark x.val).trans
         (ProCGroups.ProC.OpenNormalSubgroup.quotientProj_eq_one_iff.mpr x.property)),
-      (Φ.continuous_toFun.comp continuous_subtype_val).subtype_mk _⟩
+      (Φ.continuous_toFun.comp continuous_subtypeVal).subtype_mk _⟩
   have hφ : Function.Surjective φ := by
     intro z
     obtain ⟨x, hx⟩ := hΦ z.val

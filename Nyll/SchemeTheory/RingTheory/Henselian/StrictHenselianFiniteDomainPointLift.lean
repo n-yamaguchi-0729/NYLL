@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.RingTheory.DiscreteValuationRing.HenselianIntegralClosure
+
 public import Nyll.SchemeTheory.RingTheory.Henselian.StrictHenselianFiniteDomainPoint
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
@@ -38,7 +40,8 @@ theorem exists_local_hom_finiteDomain_fixed_of_strictHenselian
     {Ω : Type w} [Field Ω] [IsAlgClosed Ω] (ψ : R →+* Ω) [IsLocalHom ψ] :
     ∃ φ : B →+* Ω, IsLocalHom φ ∧ φ.comp (algebraMap R B) = ψ ∧
       ∀ σ : B ≃ₐ[R] B, φ.comp σ.toRingEquiv.toRingHom = φ := by
-  let : IsLocalRing B := isLocalRing_of_finite_domain_henselian R B
+  let : IsLocalRing B :=
+    Stacks.DiscreteValuationRing.Ramification.isLocalRing_of_finite_of_henselianLocalRing R B
   have hcontract : (IsLocalRing.maximalIdeal B).under R = IsLocalRing.maximalIdeal R :=
     IsLocalRing.eq_maximalIdeal
       (Ideal.isMaximal_under_of_isIntegral_of_isMaximal (R := R)

@@ -58,12 +58,12 @@ theorem infinityChart_stalkIdeal_eq
   let g : R[X] →+* X.presheaf.stalk q :=
     ((Scheme.ΓSpecIso (CommRingCat.of R[X])).inv ≫ X.presheaf.germ ⊤ q trivial).hom
   have hK : K.stalkIdeal q = J.map g := by
-    rw [K.stalkIdeal_eq_map_ideal q T (show q ∈ T.1 from trivial), htop]
+    rw [K.stalkIdeal_eq_map_ideal q T (show q ∈ T.val from trivial), htop]
     exact Ideal.map_map (Scheme.ΓSpecIso (CommRingCat.of R[X])).inv.hom
       (X.presheaf.germ ⊤ q trivial).hom
   have hstalk : (I.stalkIdeal (j q)).map e.hom.hom = J.map g := by
     change (I.stalkIdeal (j q)).map (j.stalkMap q).hom = _
-    rw [← Scheme.IdealSheafData.stalkIdeal_comap_of_isAffineHom I j q]
+    rw [← Scheme.IdealSheafData.stalkIdeal_comap I j q]
     exact hK
   change I.stalkIdeal (j q) = _
   calc

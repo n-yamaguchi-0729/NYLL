@@ -9,7 +9,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 public import Nyll.EtaleFundamentalGroups.Purity.SpecialLocal.RegularBoundaryPurity
 public import Nyll.SchemeTheory.Affine.StalkLocalization
 public import Nyll.SchemeTheory.Divisors.Basic
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalTrace
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDomain
 
 /-!
@@ -57,7 +57,7 @@ theorem integralClosure_stalk_etale_of_regular_boundary
   let : IsRegularLocalRing (X.presheaf.stalk x) := hregular x hx
   let : IsDomain (X.presheaf.stalk x) := IsRegularLocalRing.isDomain (X.presheaf.stalk x)
   let : IsIntegrallyClosed (X.presheaf.stalk x) :=
-    SchemeTheory.isIntegrallyClosed_of_isRegularLocalRing (X.presheaf.stalk x)
+    _root_.isIntegrallyClosed_of_isRegularLocalRing (X.presheaf.stalk x)
   let Z : Set (PrimeSpectrum (X.presheaf.stalk x)) :=
     (X.fromSpecStalk x) ⁻¹' (I.support : Set X)
   have hZ : ∀ p ∈ Z, IsRegularLocalRing (Localization.AtPrime p.asIdeal) := by

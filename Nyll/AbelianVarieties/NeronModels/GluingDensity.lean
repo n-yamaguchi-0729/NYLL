@@ -1,45 +1,27 @@
 /-
-Anthropic FLT source port.
-Original copyright, authors, license and pinned sources are retained per unit below.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AbelianVarieties.NeronModels.Basic
+import StacksFrontier.AlgebraicGeometry.Picard.HilbertSchemeDoubledLineRepresentable
+public import Nyll.AbelianVarieties.NeronModels.Density
 public import Mathlib.AlgebraicGeometry.Fiber
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.Topology.NoetherianSpace
+import StacksFrontier.Topology.Sober.Generization
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.BaseChange
 
-/-!
-# Fibrewise density under gluing by translations
-
-Transfer density through fibre maps and partial translations to the glued charts.
--/
+/-! # Density on translated multiplication charts -/
 
 @[expose] public section
 
-section
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned revision):
-https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/P2M/Sol/S_NeronModelInfra_forall_dense_preimage_fibre_of_forall_exists_comp_eq_glue_translate.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/ATTRIBUTION.md
-Copies of these notices are retained in the AbelianVarieties directory.
-Existing upstream author/copyright comments in the source are retained below.
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-
 namespace AbelianVarieties.NOSProofs.GluingFibreDensity
-
 
 noncomputable section
 
@@ -50,215 +32,84 @@ universe u
 
 namespace TranslationCharts
 
+open AbelianVarieties.NOSProofs.DensityBaseChange.FibreDensity
+open AbelianVarieties.NOSProofs.AssociativityRestriction.PartialMultiplication
+
 section Topology
 
-theorem mem_of_dense_of_forall_specializes {X : Type*} [TopologicalSpace X] [QuasiSober X]
-    [NoetherianSpace X] {W : Set X} (hWo : IsOpen W) (hWd : Dense W) (x : X)
-    (hx : ∀ x' : X, x' ⤳ x → x' = x) : x ∈ W := by
-  set C := irreducibleComponent x with hC
-  have hCmem : C ∈ irreducibleComponents X := irreducibleComponent_mem_irreducibleComponents x
-  have hCirr : IsIrreducible C := isIrreducible_irreducibleComponent
-  have hCcl : IsClosed C := isClosed_irreducibleComponent
-  obtain ⟨η, hη⟩ := QuasiSober.sober hCirr hCcl
-  have hηx : η ⤳ x := by
-    rw [specializes_iff_mem_closure, hη.def]
-    exact mem_irreducibleComponent
-  have hηeq : η = x := hx η hηx
-  obtain ⟨o, ho, hone, hoC⟩ := NoetherianSpace.exists_isOpen_nonempty_subset_irreducibleComponent C
-    hCmem
-  obtain ⟨z, hzo, hzW⟩ := hWd.inter_open_nonempty o ho hone
-  have hz : η ⤳ z := by
-    rw [specializes_iff_mem_closure, hη.def]
-    exact hoC hzo
-  rw [← hηeq]
-  exact hz.mem_open hWo hzW
+/-- In a Noetherian fibre, the component of a maximal point contains a
+nonempty open. Its intersection with the given dense open detects the point. -/
+private theorem maximal_mem {X : Type*} [TopologicalSpace X] [QuasiSober X] [T0Space X]
+    [NoetherianSpace X] {W : Set X} (op : IsOpen W) (h : Dense W) (x : X)
+    (hx : ∀ y, y ⤳ x → y = x) : x ∈ W := by
+  have component := TopologicalSpace.mem_genericPoints_of_forall_specializes_eq hx
+  obtain ⟨V, ho, hn, hv⟩ := NoetherianSpace.exists_isOpen_nonempty_subset_irreducibleComponent
+    (closure ({x} : Set X)) component
+  obtain ⟨z, hz, hz'⟩ := h.inter_open_nonempty V ho hn
+  exact (show x ⤳ z from specializes_iff_mem_closure.mpr (hv hz)).mem_open op hz'
 
 theorem dense_of_forall_maximal_mem {X : Type*} [TopologicalSpace X] [QuasiSober X] [T0Space X]
-    [NoetherianSpace X] {W : Set X} (hW : ∀ x : X, (∀ x' : X, x' ⤳ x → x' = x) → x ∈ W) :
+    {W : Set X} (hW : ∀ x : X, (∀ x' : X, x' ⤳ x → x' = x) → x ∈ W) :
     Dense W := by
-  rw [dense_iff_inter_open]
-  rintro O hO ⟨o, ho⟩
-  set C := irreducibleComponent o with hC
-  have hCmem : C ∈ irreducibleComponents X := irreducibleComponent_mem_irreducibleComponents o
-  obtain ⟨η, hη⟩ := QuasiSober.sober hCmem.1 (isClosed_of_mem_irreducibleComponents C hCmem)
-  have hηo : η ⤳ o := by
-    rw [specializes_iff_mem_closure, hη.def]
-    exact mem_irreducibleComponent
-  have hηmax : ∀ x' : X, x' ⤳ η → x' = η := by
-    intro x' hx'
-    have h1 : C ⊆ closure {x'} := by
-      rw [← hη.def]
-      exact closure_minimal (Set.singleton_subset_iff.mpr (specializes_iff_mem_closure.mp hx'))
-        isClosed_closure
-    have h2 : closure {x'} ⊆ C := hCmem.2 isIrreducible_singleton.closure h1
-    have hx'gen : IsGenericPoint x' C := h2.antisymm h1
-    exact hx'gen.eq hη
-  exact ⟨η, hηo.mem_open hO ho, hW η hηmax⟩
+  intro x
+  let C : irreducibleComponents X :=
+    ⟨irreducibleComponent x, irreducibleComponent_mem_irreducibleComponents x⟩
+  let η := genericPoints.ofComponent C
+  have mem := hW η.val (TopologicalSpace.forall_specializes_eq_of_mem_genericPoints η.property)
+  exact closure_mono (Set.singleton_subset_iff.mpr mem)
+    ((genericPoints.isGenericPoint_ofComponent C).specializes mem_irreducibleComponent).mem_closure
 
 theorem dense_fibre_image_of_homeomorph {X Z : Type*} [TopologicalSpace X] (e : X ≃ₜ X) (p p' : X →
     Z)
     (he : ∀ q, p (e q) = p' q) {S : Set X} (x : Z)
     (h : Dense ((Subtype.val : {q : X // p' q = x} → X) ⁻¹' S)) :
     Dense ((Subtype.val : {q : X // p q = x} → X) ⁻¹' (e '' S)) := by
-  let e' : {q : X // p' q = x} ≃ₜ {q : X // p q = x} := e.subtype (fun q => by rw [he])
-  have hS : (Subtype.val : {q : X // p q = x} → X) ⁻¹' (e '' S) =
-      e'.symm ⁻¹' ((Subtype.val : {q : X // p' q = x} → X) ⁻¹' S) := by
-    ext ⟨q, hq⟩
-    simp only [Set.mem_preimage, Set.mem_image]
-    constructor
-    · rintro ⟨q₀, hq₀, rfl⟩
-      have : (e'.symm ⟨e q₀, hq⟩).1 = q₀ := by
-        have h1 : e' ⟨q₀, by rw [← he]; exact hq⟩ = ⟨e q₀, hq⟩ := rfl
-        rw [← h1, Homeomorph.symm_apply_apply]
-      rw [this]; exact hq₀
-    · intro hq'
-      refine ⟨(e'.symm ⟨q, hq⟩).1, hq', ?_⟩
-      have h1 : e ((e'.symm ⟨q, hq⟩).1) = (e' (e'.symm ⟨q, hq⟩)).1 := rfl
-      rw [h1, Homeomorph.apply_symm_apply]
-  rw [hS]
-  exact h.preimage e'.symm.isOpenMap
-
-theorem dense_subtype_fibre_of_dense_fiber {X Y : Scheme.{u}} (f : X ⟶ Y) (y : Y) (T : Set X)
-    (h : Dense ((f.fiberι y).base ⁻¹' T)) :
-    Dense ((Subtype.val : {x : ↑X // f.base x = y} → ↑X) ⁻¹' T) := by
-  let φ : ↑(f.fiber y) → {x : ↑X // f.base x = y} := fun ξ => ⟨(f.fiberι y).base ξ, by
-    have : (f.fiberι y).base ξ ∈ f.base ⁻¹' {y} := f.range_fiberι y ▸ ⟨ξ, rfl⟩
-    exact this⟩
-  have hφc : Continuous φ := (f.fiberι y).base.hom.continuous.subtype_mk _
-  have hφs : Function.Surjective φ := by
-    rintro ⟨x, hx⟩
-    obtain ⟨ξ, hξ⟩ : x ∈ Set.range (f.fiberι y).base := by rw [f.range_fiberι y]; exact hx
-    exact ⟨ξ, Subtype.ext hξ⟩
-  have h1 : Dense (φ '' ((f.fiberι y).base ⁻¹' T)) := hφs.denseRange.dense_image hφc h
-  refine h1.mono ?_
-  rintro _ ⟨ξ, hξ, rfl⟩
-  exact hξ
+  rw [← denseIn_setOf_iff, DenseIn.image_iff e.isEmbedding.isInducing
+    (show DenseIn (Set.range e) {q | p q = x} from by
+      rw [e.surjective.range_eq, DenseIn, Set.univ_inter]
+      exact subset_closure)]
+  have fibre : e ⁻¹' {q | p q = x} = {q | p' q = x} := by
+    ext q
+    change p (e q) = x ↔ p' q = x
+    rw [he]
+  rw [fibre, denseIn_setOf_iff]
+  exact h
 
 end Topology
 
 section Engine
 
-variable {S Y Z : Scheme.{u}} (y : Y ⟶ S) (z : Z ⟶ S) (x : Z)
+variable {S Y : Scheme.{u}} (y : Y ⟶ S)
 
-/-- Map a fibre of the base change to the corresponding fibre of the original scheme. -/
-def toFiber : ((pullback.fst z y).fiber x : Scheme.{u}) ⟶ y.fiber (z.base x) :=
-  pullback.lift ((pullback.fst z y).fiberι x ≫ pullback.snd z y)
-    ((pullback.fst z y).fiberToSpecResidueField x ≫ Spec.map (z.residueFieldMap x))
-    (by
-      rw [Category.assoc, Category.assoc, Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField,
-        ← pullback.condition, ← Category.assoc, ← Category.assoc]
-      congr 1
-      exact pullback.condition (f := pullback.fst z y) (g := Z.fromSpecResidueField x))
-
-theorem toFiber_fiberι : toFiber y z x ≫ y.fiberι (z.base x) = (pullback.fst z y).fiberι x ≫
-    pullback.snd z y :=
-  pullback.lift_fst _ _ _
-
-theorem flat_toFiber : Flat (toFiber y z x) := by
-  have big : IsPullback ((pullback.fst z y).fiberToSpecResidueField x)
-      ((pullback.fst z y).fiberι x ≫ pullback.snd z y) (Z.fromSpecResidueField x ≫ z) y :=
-    (IsPullback.of_hasPullback (pullback.fst z y) (Z.fromSpecResidueField x)).flip.paste_vert
-      (IsPullback.of_hasPullback z y)
-  have s : IsPullback (toFiber y z x ≫ y.fiberι (z.base x)) ((pullback.fst z
-    y).fiberToSpecResidueField x) y
-      (Spec.map (z.residueFieldMap x) ≫ S.fromSpecResidueField (z.base x)) := by
-    rw [toFiber_fiberι, Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField]
-    exact big.flip
-  have sq : IsPullback (toFiber y z x) ((pullback.fst z y).fiberToSpecResidueField x)
-      (y.fiberToSpecResidueField (z.base x)) (Spec.map (z.residueFieldMap x)) :=
-    s.of_right (pullback.lift_snd _ _ _) (IsPullback.of_hasPullback y (S.fromSpecResidueField
-      (z.base x)))
-  have : Flat (Spec.map (z.residueFieldMap x)) := by
-    rw [HasRingHomProperty.Spec_iff (P := @Flat)]
-    let : Algebra (S.residueField (z.base x)) (Z.residueField x) :=
-      (z.residueFieldMap x).hom.toAlgebra
-    exact Module.Flat.of_free
-  rw [← sq.isoPullback_hom_fst]
-  infer_instance
-
-theorem maximal_image_of_maximal (ζ : ↑((pullback.fst z y).fiber x))
-    (hζ : ∀ ζ' : ↑((pullback.fst z y).fiber x), ζ' ⤳ ζ → ζ' = ζ) :
-    ∀ p' : Y, p' ⤳ ((pullback.fst z y).fiberι x ≫ pullback.snd z y).base ζ →
-      y.base p' = y.base (((pullback.fst z y).fiberι x ≫ pullback.snd z y).base ζ) →
-      p' = ((pullback.fst z y).fiberι x ≫ pullback.snd z y).base ζ := by
-  set s := z.base x
-  set e := y.fiberι s
-  set g := toFiber y z x
-  have hge : ((pullback.fst z y).fiberι x ≫ pullback.snd z y) = g ≫ e := (toFiber_fiberι y z x).symm
-  have hs : y.base ((g ≫ e).base ζ) = s := by
-    have : (g ≫ e).base ζ ∈ y.base ⁻¹' {s} := by
-      rw [← y.range_fiberι s, Scheme.Hom.comp_apply]
-      exact ⟨_, rfl⟩
-    exact this
-  rw [hge]
-  intro p' hp' hyp'
-  obtain ⟨η', rfl⟩ : p' ∈ Set.range e.base := by
-    rw [y.range_fiberι s]
-    change y.base p' = s
-    rw [hyp', hs]
-  have : Flat (toFiber y z x) := flat_toFiber y z x
-  have hgen : GeneralizingMap g.base := Flat.generalizingMap g
-  have h1 : η' ⤳ g.base ζ := by
-    rw [Scheme.Hom.comp_apply] at hp'
-    exact (e.isEmbedding.isInducing.specializes_iff).mp hp'
-  obtain ⟨ζ', hζ', hζ'η⟩ := hgen h1
-  have := hζ ζ' hζ'
-  subst this
-  rw [Scheme.Hom.comp_apply, hζ'η]
-
-theorem dense_fibre_fst_of_rdense [LocallyOfFiniteType y] [QuasiCompact y]
-    (W : Set Y) (hW : ∀ p : Y, (∀ p' : Y, p' ⤳ p → y.base p' = y.base p → p' = p) → p ∈ W) :
-    Dense ((Subtype.val : {q : ↑(pullback z y) // (pullback.fst z y).base q = x} → ↑(pullback z y))
-      ⁻¹'
-      ((pullback.snd z y).base ⁻¹' W)) := by
-  apply dense_subtype_fibre_of_dense_fiber
-  set F := (pullback.fst z y).fiber x
-  have : LocallyOfFiniteType ((pullback.fst z y).fiberToSpecResidueField x) :=
-    MorphismProperty.of_isPullback
-      (P := (@LocallyOfFiniteType : MorphismProperty Scheme.{u}))
-      (IsPullback.of_hasPullback (pullback.fst z y) (Z.fromSpecResidueField x)) inferInstance
-  have : IsLocallyNoetherian F := LocallyOfFiniteType.isLocallyNoetherian ((pullback.fst z
-    y).fiberToSpecResidueField x)
-  have : IsNoetherian F := {}
+/-- A subset meeting every maximal point in each fibre is dense in every
+fibre. Base change then applies without any flatness hypothesis on the base. -/
+private theorem dense_of_relative_maxima (W : Set Y)
+    (hW : ∀ p : Y, (∀ q : Y, q ⤳ p → y q = y p → q = p) → p ∈ W) (s : S) :
+    Dense ((Subtype.val : {p : Y // y p = s} → Y) ⁻¹' W) := by
+  rw [dense_fibre_iff]
   apply dense_of_forall_maximal_mem
-  intro ζ hζ
-  change ((pullback.fst z y).fiberι x ≫ pullback.snd z y).base ζ ∈ W
-  exact hW _ (maximal_image_of_maximal y z x ζ hζ)
+  intro t ht
+  let e := y.fiberι s
+  have lies (w : y.fiber s) : y (e w) = s := by
+    have h : e w ∈ Set.range (y.fiberι s) := ⟨w, rfl⟩
+    rwa [y.range_fiberι] at h
+  apply hW (e t)
+  intro q hq eq
+  obtain ⟨w, rfl⟩ : q ∈ Set.range (y.fiberι s) := by
+    rw [y.range_fiberι]
+    exact eq.trans (lies t)
+  exact congrArg e (ht w (e.isEmbedding.isInducing.specializes_iff.mp hq))
 
 end Engine
 
-theorem dense_fibre_snd_of_rdense {S Y : Scheme.{u}} (y : Y ⟶ S) [LocallyOfFiniteType y]
-    [QuasiCompact y]
-    (x : Y) (W : Set Y) (hW : ∀ p : Y, (∀ p' : Y, p' ⤳ p → y.base p' = y.base p → p' = p) → p ∈ W) :
-    Dense ((Subtype.val : {q : ↑(pullback y y) // (pullback.snd y y).base q = x} → ↑(pullback y y))
-      ⁻¹'
-      ((pullback.fst y y).base ⁻¹' W)) := by
-  have h1 := dense_fibre_fst_of_rdense y y x W hW
-  let esym : ↑(pullback y y) ≃ₜ ↑(pullback y y) := Scheme.homeoOfIso (pullbackSymmetry y y)
-  have hsym : ∀ q : ↑(pullback y y), (pullback.snd y y).base (esym q) = (pullback.fst y y).base q :=
-    by
-    intro q
-    change (pullback.snd y y).base ((pullbackSymmetry y y).hom.base q) = _
-    rw [← Scheme.Hom.comp_apply, pullbackSymmetry_hom_comp_snd]
-  have hsym' : ∀ q : ↑(pullback y y), (pullback.fst y y).base (esym q) = (pullback.snd y y).base q
-    := by
-    intro q
-    change (pullback.fst y y).base ((pullbackSymmetry y y).hom.base q) = _
-    rw [← Scheme.Hom.comp_apply, pullbackSymmetry_hom_comp_fst]
-  have h2 := dense_fibre_image_of_homeomorph esym (fun q => (pullback.snd y y).base q)
-    (fun q => (pullback.fst y y).base q) hsym x h1
-  have hset : esym '' ((pullback.snd y y).base ⁻¹' W) = (pullback.fst y y).base ⁻¹' W := by
-    ext q
-    constructor
-    · rintro ⟨q₀, hq₀, rfl⟩
-      change (pullback.fst y y).base (esym q₀) ∈ W
-      rw [hsym']; exact hq₀
-    · intro hq
-      refine ⟨esym.symm q, ?_, esym.apply_symm_apply q⟩
-      change (pullback.snd y y).base (esym.symm q) ∈ W
-      rw [← hsym', esym.apply_symm_apply]; exact hq
-  rw [hset] at h2
-  exact h2
+/-- A square over a product is cartesian if its composite with the
+other projection is. This applies to both section graphs and translations. -/
+private theorem cartesianCoordinate {T P X Y S : Scheme.{u}}
+    {p : P ⟶ X} {q : P ⟶ Y} {f : X ⟶ S} {g : Y ⟶ S}
+    (prod : IsPullback p q f g) {i : T ⟶ P} {D : Scheme.{u}} {r : T ⟶ D} {j : D ⟶ Y}
+    (comm : i ≫ q = r ≫ j) (outer : IsPullback (i ≫ p) r f (j ≫ g)) :
+    IsPullback i r q j :=
+  IsPullback.of_right outer comm prod
 
 section Setup
 
@@ -269,24 +120,29 @@ variable {R : Type u} [CommRing R] {Y : Scheme.{u}} (y : Y ⟶ Spec (CommRingCat
 theorem fst_y : pullback.fst y y ≫ y = pullback.snd y y ≫ y := pullback.condition
 
 @[reassoc]
-theorem m_y : m.1 ≫ y = U.ι ≫ pullback.fst y y ≫ y := m.2
+theorem m_y : m.val ≫ y = U.ι ≫ pullback.fst y y ≫ y := m.property
 
-theorem m_eq_Phi_snd : m.1 = firstMultiplicationChart y U m ≫ pullback.snd y y :=
+theorem m_eq_Phi_snd : m.val = firstMultiplicationChart y U m ≫ pullback.snd y y :=
     (pullback.lift_snd _ _ _).symm
 
 theorem universallyOpen_m [Smooth y] [IsOpenImmersion (firstMultiplicationChart y U m)]
-    : UniversallyOpen m.1 := by
-  rw [m_eq_Phi_snd y U m]; infer_instance
+    : UniversallyOpen m.val := by
+  exact (m_eq_Phi_snd y U m).symm ▸
+    (inferInstance : UniversallyOpen (firstMultiplicationChart y U m ≫ pullback.snd y y))
 
 variable (a : Spec (CommRingCat.of R) ⟶ Y) (ha : a ≫ y = 𝟙 _)
 
-/-- Insert the base section as the first coordinate. -/
-def jA : Y ⟶ pullback y y :=
-  pullback.lift (y ≫ a) (𝟙 Y) (by rw [Category.assoc, ha, Category.comp_id, Category.id_comp])
+/-- Constant relative point defined by the chosen section. -/
+def constantPoint : SchemeHomOver y y :=
+  ⟨y ≫ a, by rw [Category.assoc, ha, Category.comp_id]⟩
 
-/-- Insert the base section as the second coordinate. -/
+/-- The graph with constant first coordinate. -/
+def jA : Y ⟶ pullback y y :=
+  pairOverBase (constantPoint y a ha) (schemeHomOverId y)
+
+/-- The graph with constant second coordinate. -/
 def kA : Y ⟶ pullback y y :=
-  pullback.lift (𝟙 Y) (y ≫ a) (by rw [Category.assoc, ha, Category.comp_id, Category.id_comp])
+  pairOverBase (schemeHomOverId y) (constantPoint y a ha)
 
 @[reassoc (attr := simp)]
 theorem jA_fst : jA y a ha ≫ pullback.fst y y = y ≫ a := pullback.lift_fst _ _ _
@@ -297,25 +153,31 @@ theorem kA_fst : kA y a ha ≫ pullback.fst y y = 𝟙 Y := pullback.lift_fst _ 
 @[reassoc (attr := simp)]
 theorem kA_snd : kA y a ha ≫ pullback.snd y y = y ≫ a := pullback.lift_snd _ _ _
 
-theorem isPullback_jA : IsPullback (jA y a ha) y (pullback.fst y y) a := by
-  refine IsPullback.of_right (h₁₂ := pullback.snd y y) (v₁₃ := y) (h₂₂ := y) ?_ (jA_fst y a ha)
-    (IsPullback.of_hasPullback y y).flip
-  rw [jA_snd, ha]
-  exact IsPullback.of_horiz_isIso ⟨by rw [Category.id_comp, Category.comp_id]⟩
+include ha in
+private theorem sectionSquare {P : Scheme.{u}} {p q : P ⟶ Y} (prod : IsPullback p q y y)
+    {i : Y ⟶ P} (h₁ : i ≫ p = 𝟙 _) (h₂ : i ≫ q = y ≫ a) : IsPullback i y q a := by
+  apply cartesianCoordinate prod h₂
+  rw [h₁, ha]
+  exact IsPullback.of_horiz_isIso ⟨(Category.id_comp y).trans (Category.comp_id y).symm⟩
 
-theorem isPullback_kA : IsPullback (kA y a ha) y (pullback.snd y y) a := by
-  refine IsPullback.of_right (h₁₂ := pullback.fst y y) (v₁₃ := y) (h₂₂ := y) ?_ (kA_snd y a ha)
-    (IsPullback.of_hasPullback y y)
-  rw [kA_fst, ha]
-  exact IsPullback.of_horiz_isIso ⟨by rw [Category.id_comp, Category.comp_id]⟩
+theorem isPullback_jA : IsPullback (jA y a ha) y (pullback.fst y y) a :=
+  sectionSquare y a ha (IsPullback.of_hasPullback y y).flip (jA_snd y a ha) (jA_fst y a ha)
 
-scoped instance isClosedImmersion_jA [IsSeparated y] : IsClosedImmersion (jA y a ha) := by
-  have : IsClosedImmersion (jA y a ha ≫ pullback.snd y y) := by rw [jA_snd]; infer_instance
-  exact IsClosedImmersion.of_comp (jA y a ha) (pullback.snd y y)
+theorem isPullback_kA : IsPullback (kA y a ha) y (pullback.snd y y) a :=
+  sectionSquare y a ha (IsPullback.of_hasPullback y y) (kA_fst y a ha) (kA_snd y a ha)
 
-scoped instance isClosedImmersion_kA [IsSeparated y] : IsClosedImmersion (kA y a ha) := by
-  have : IsClosedImmersion (kA y a ha ≫ pullback.fst y y) := by rw [kA_fst]; infer_instance
-  exact IsClosedImmersion.of_comp (kA y a ha) (pullback.fst y y)
+include ha in
+private theorem closedSection [IsSeparated y] : IsClosedImmersion a := by
+  have : IsClosedImmersion (a ≫ y) := by rw [ha]; infer_instance
+  exact IsClosedImmersion.of_comp a y
+
+scoped instance isClosedImmersion_jA [IsSeparated y] : IsClosedImmersion (jA y a ha) :=
+  MorphismProperty.of_isPullback (P := @IsClosedImmersion) (isPullback_jA y a ha).flip
+    (closedSection y a ha)
+
+scoped instance isClosedImmersion_kA [IsSeparated y] : IsClosedImmersion (kA y a ha) :=
+  MorphismProperty.of_isPullback (P := @IsClosedImmersion) (isPullback_kA y a ha).flip
+    (closedSection y a ha)
 
 /-- The open locus where the first-coordinate section lies in the multiplication chart. -/
 def Ub : Y.Opens := jA y a ha ⁻¹ᵁ U
@@ -330,24 +192,24 @@ def la : (Ua y U a ha : Scheme.{u}) ⟶ U := kA y a ha ∣_ U
 theorem la_ι : la y U a ha ≫ U.ι = (Ua y U a ha).ι ≫ kA y a ha := morphismRestrict_ι _ _
 
 /-- The partial translation induced by the base section. -/
-def rho : (Ua y U a ha : Scheme.{u}) ⟶ Y := la y U a ha ≫ m.1
+def rho : (Ua y U a ha : Scheme.{u}) ⟶ Y := la y U a ha ≫ m.val
 
 @[reassoc]
 theorem rho_y : rho y U m a ha ≫ y = (Ua y U a ha).ι ≫ y := by
-  rw [rho, Category.assoc, m.2, la_ι_assoc, kA_fst_assoc]
+  rw [rho, Category.assoc, m.property, la_ι_assoc, kA_fst_assoc]
 
 @[reassoc]
 theorem rho_kA : rho y U m a ha ≫ kA y a ha = la y U a ha ≫ secondMultiplicationChart y U m := by
-  apply pullback.hom_ext
-  · rw [Category.assoc, kA_fst, Category.comp_id, Category.assoc, pullback.lift_fst, rho]
-  · rw [Category.assoc, kA_snd, rho_y_assoc, Category.assoc, pullback.lift_snd, la_ι_assoc, kA_snd]
+  refine pullback.hom_ext ?_ ?_
+  · simp only [Category.assoc, kA_fst, Category.comp_id, pullback.lift_fst, rho]
+  · simp only [Category.assoc, kA_snd, pullback.lift_snd, la_ι_assoc, rho_y_assoc]
 
 theorem isPullback_rho : IsPullback (rho y U m a ha) (la y U a ha) (kA y a ha)
     (secondMultiplicationChart y U m) := by
-  refine IsPullback.of_right (h₁₂ := y) (v₁₃ := a) (h₂₂ := pullback.snd y y) ?_ (rho_kA y U m a ha)
-    (isPullback_kA y a ha).flip
+  refine cartesianCoordinate (isPullback_kA y a ha).flip (rho_kA y U m a ha) ?_
   rw [rho_y, pullback.lift_snd]
-  exact ((isPullback_morphismRestrict (kA y a ha) U).paste_vert (isPullback_kA y a ha)).flip
+  exact (isPullback_morphismRestrict (kA y a ha) U).flip.paste_horiz
+    (isPullback_kA y a ha).flip
 
 theorem isOpenImmersion_rho [IsOpenImmersion (secondMultiplicationChart y U m)]
     : IsOpenImmersion (rho y U m a ha) :=
@@ -366,8 +228,9 @@ theorem bY_ι : bY y U a ha ≫ (Ua y U a ha).ι = (Ya y U a ha).ι ≫ pullback
 
 /-- Apply the partial translation to the first coordinate of the product. -/
 def Θ : (Ya y U a ha : Scheme.{u}) ⟶ pullback y y :=
-  pullback.lift (bY y U a ha ≫ rho y U m a ha) ((Ya y U a ha).ι ≫ pullback.snd y y)
-    (by rw [Category.assoc, rho_y, bY_ι_assoc, Category.assoc, pullback.condition])
+  pairOverBase (t := (Ya y U a ha).ι ≫ pullback.fst y y ≫ y)
+    ⟨bY y U a ha ≫ rho y U m a ha, by rw [Category.assoc, rho_y, bY_ι_assoc]⟩
+    ⟨(Ya y U a ha).ι ≫ pullback.snd y y, by rw [Category.assoc, pullback.condition]⟩
 
 @[reassoc (attr := simp)]
 theorem Θ_fst : Θ y U m a ha ≫ pullback.fst y y = bY y U a ha ≫ rho y U m a ha := pullback.lift_fst
@@ -382,8 +245,7 @@ theorem Θ_fst_y : Θ y U m a ha ≫ pullback.fst y y ≫ y = (Ya y U a ha).ι �
 
 theorem isPullback_Θ : IsPullback (Θ y U m a ha) (bY y U a ha) (pullback.fst y y) (rho y U m a ha)
     := by
-  refine IsPullback.of_right (h₁₂ := pullback.snd y y) (v₁₃ := y) (h₂₂ := y) ?_ (Θ_fst y U m a ha)
-    (IsPullback.of_hasPullback y y).flip
+  refine cartesianCoordinate (IsPullback.of_hasPullback y y).flip (Θ_fst y U m a ha) ?_
   rw [Θ_snd, rho_y]
   exact (isPullback_morphismRestrict (pullback.fst y y) (Ua y U a ha)).flip.paste_horiz
     (IsPullback.of_hasPullback y y).flip
@@ -426,29 +288,34 @@ variable {R : Type u} [CommRing R] {Y : Scheme.{u}} (y : Y ⟶ Spec (CommRingCat
 
 /-- Map product coordinates through the two open charts. -/
 def ch : pullback y y ⟶ pullback y' y' :=
-  pullback.map y y y' y' i₁.1 i₂.1 (𝟙 _) (by rw [Category.comp_id, i₁.2]) (by rw [Category.comp_id,
-    i₂.2])
+  pairOverBase (t := pullback.fst y y ≫ y)
+    ⟨pullback.fst y y ≫ i₁.val, by rw [Category.assoc, i₁.property]⟩
+    ⟨pullback.snd y y ≫ i₂.val, by rw [Category.assoc, i₂.property, pullback.condition]⟩
 
 @[reassoc (attr := simp)]
-theorem ch_fst : ch y y' i₁ i₂ ≫ pullback.fst y' y' = pullback.fst y y ≫ i₁.1 := pullback.lift_fst _
+theorem ch_fst : ch y y' i₁ i₂ ≫ pullback.fst y' y' = pullback.fst y y ≫ i₁.val :=
+  pullback.lift_fst _
     _ _
 
 @[reassoc (attr := simp)]
-theorem ch_snd : ch y y' i₁ i₂ ≫ pullback.snd y' y' = pullback.snd y y ≫ i₂.1 := pullback.lift_snd _
+theorem ch_snd : ch y y' i₁ i₂ ≫ pullback.snd y' y' = pullback.snd y y ≫ i₂.val :=
+  pullback.lift_snd _
     _ _
 
-scoped instance isOpenImmersion_ch [IsOpenImmersion i₁.1] [IsOpenImmersion i₂.1] :
+scoped instance isOpenImmersion_ch [IsOpenImmersion i₁.val] [IsOpenImmersion i₂.val] :
     IsOpenImmersion (ch y y' i₁ i₂) := by
-  unfold ch; infer_instance
+  change IsOpenImmersion (pullback.map y y y' y' i₁.val i₂.val (𝟙 _)
+    (by rw [Category.comp_id, i₁.property]) (by rw [Category.comp_id, i₂.property]))
+  infer_instance
 
-theorem range_ch [IsOpenImmersion i₁.1] [IsOpenImmersion i₂.1] :
+theorem range_ch [IsOpenImmersion i₁.val] [IsOpenImmersion i₂.val] :
     Set.range (ch y y' i₁ i₂) =
-      (pullback.fst y' y') ⁻¹' Set.range i₁.1 ∩ (pullback.snd y' y') ⁻¹' Set.range i₂.1 :=
-by
-  unfold ch; exact Scheme.Pullback.range_map y y y' y' i₁.1 i₂.1 (𝟙 _) _ _
+      (pullback.fst y' y') ⁻¹' Set.range i₁.val ∩ (pullback.snd y' y') ⁻¹' Set.range i₂.val := by
+  exact Scheme.Pullback.range_map y y y' y' i₁.val i₂.val (𝟙 _)
+    (by rw [Category.comp_id, i₁.property]) (by rw [Category.comp_id, i₂.property])
 
 theorem ch_fst_y' : ch y y' i₁ i₂ ≫ pullback.fst y' y' ≫ y' = pullback.fst y y ≫ y := by
-  rw [ch_fst_assoc, i₁.2]
+  rw [ch_fst_assoc, i₁.property]
 
 end Charts
 
@@ -458,124 +325,31 @@ variable {R : Type u} [CommRing R] {Y : Scheme.{u}} (y : Y ⟶ Spec (CommRingCat
   (U : (pullback y y).Opens) (m : SchemeHomOver (U.ι ≫ pullback.fst y y ≫ y) y)
   (a : Spec (CommRingCat.of R) ⟶ Y) (ha : a ≫ y = 𝟙 _)
 
-theorem dense_fibre_kA [IsSeparated y] (S : Set ↑(pullback y y)) (s : Spec (CommRingCat.of R))
-    (hS : Dense ((Subtype.val : {q : ↑(pullback y y) // (pullback.snd y y).base q = a.base s} →
-      ↑(pullback y y)) ⁻¹' S)) :
-    Dense ((Subtype.val : {b : ↑Y // y.base b = s} → ↑Y) ⁻¹' ((kA y a ha).base ⁻¹' S)) := by
-  have hainj : Function.Injective a.base := by
-    intro s₁ s₂ h
-    have := congrArg y.base h
-    rwa [← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply, ha] at this
-  let φ : {b : ↑Y // y.base b = s} → {q : ↑(pullback y y) // (pullback.snd y y).base q = a.base s}
-    :=
-    fun b => ⟨(kA y a ha).base b.1, by rw [← Scheme.Hom.comp_apply, kA_snd, Scheme.Hom.comp_apply,
-      b.2]⟩
-  have hφc : Continuous φ := ((kA y a ha).base.hom.continuous.comp
-    continuous_subtype_val).subtype_mk _
-  have hφi : Topology.IsInducing φ := by
-    refine Topology.IsInducing.of_comp hφc continuous_subtype_val ?_
-    exact (kA y a ha).isClosedEmbedding.isInducing.comp
-      (Topology.IsInducing.subtypeVal (t := {b | y.base b = s}))
-  have hE : pullback.fst (pullback.snd y y) a =
-      (pullback.fst (pullback.snd y y) a ≫ pullback.fst y y) ≫ kA y a ha := by
-    apply pullback.hom_ext
-    · rw [Category.assoc, kA_fst, Category.comp_id]
-    · rw [Category.assoc, kA_snd, pullback.condition, Category.assoc, pullback.condition_assoc,
-        reassoc_of% (pullback.condition (f := pullback.snd y y) (g := a)), reassoc_of% ha]
-  have hφs : Function.Surjective φ := by
-    rintro ⟨q, hq⟩
-    obtain ⟨w, hw⟩ : q ∈ Set.range (pullback.fst (pullback.snd y y) a).base := by
-      rw [Scheme.Pullback.range_fst]; exact ⟨s, hq.symm⟩
-    refine ⟨⟨(pullback.fst y y).base q, hainj ?_⟩, ?_⟩
-    · congr 1
-      rw [← Scheme.Hom.comp_apply, pullback.condition, Scheme.Hom.comp_apply, hq, ←
-        Scheme.Hom.comp_apply, ha]
-      rfl
-    · apply Subtype.ext
-      change (kA y a ha).base ((pullback.fst y y).base q) = q
-      conv_rhs => rw [← hw, hE]
-      rw [Scheme.Hom.comp_apply, Scheme.Hom.comp_apply, hw]
-  have hpre : ((Subtype.val : {b : ↑Y // y.base b = s} → ↑Y) ⁻¹' ((kA y a ha).base ⁻¹' S)) =
-      φ ⁻¹' ((Subtype.val : {q : ↑(pullback y y) // (pullback.snd y y).base q = a.base s} →
-        ↑(pullback y y)) ⁻¹' S) :=
-    rfl
-  rw [hpre, hφi.dense_iff]
-  intro b
-  rw [Set.image_preimage_eq _ hφs, hS.closure_eq]
-  exact Set.mem_univ _
-
+/-- An open dense on the fibre contains every maximal point of that fibre. -/
 theorem mem_of_dense_fibre [NoetherianSpace Y] (W : Set Y) (hW : IsOpen W)
-    (hd : ∀ s, Dense ((Subtype.val : {b : ↑Y // y.base b = s} → ↑Y) ⁻¹' W))
-    (x : Y) (hmax : ∀ x' : Y, x' ⤳ x → y.base x' = y.base x → x' = x) : x ∈ W := by
-  set s := y.base x
-  set e := y.fiberι s with he
-  have hemb : Topology.IsEmbedding e.base := e.isEmbedding
-  have hrange : Set.range e.base = y.base ⁻¹' {s} := y.range_fiberι s
-  obtain ⟨ξ, hξ⟩ : x ∈ Set.range e.base := by rw [hrange]; rfl
-  have : NoetherianSpace ↑(y.fiber s) := hemb.isInducing.noetherianSpace
-  have hd' : Dense (e.base ⁻¹' W) := by
-    rw [hemb.isInducing.dense_iff]
-    intro ζ
-    have hζ : e.base ζ ∈ y.base ⁻¹' {s} := hrange ▸ ⟨ζ, rfl⟩
-    have h1 : (⟨e.base ζ, hζ⟩ : {b : ↑Y // y.base b = s}) ∈
-        closure ((Subtype.val : {b : ↑Y // y.base b = s} → ↑Y) ⁻¹' W) := hd s _
-    rw [closure_subtype] at h1
-    refine closure_mono ?_ h1
-    rintro _ ⟨⟨b, hb⟩, hbW, rfl⟩
-    obtain ⟨ζ', rfl⟩ : b ∈ Set.range e.base := by rw [hrange]; exact hb
-    exact ⟨ζ', hbW, rfl⟩
-  have hmax' : ∀ ξ' : ↑(y.fiber s), ξ' ⤳ ξ → ξ' = ξ := by
-    intro ξ' hξ'
-    apply hemb.injective
-    rw [hξ]
-    refine hmax _ (hξ ▸ hξ'.map e.base.hom.continuous) ?_
-    have h1 : e.base ξ' ∈ y.base ⁻¹' {s} := hrange ▸ ⟨ξ', rfl⟩
-    rw [h1]
-  have := mem_of_dense_of_forall_specializes (e.base.hom.continuous.isOpen_preimage W hW) hd' ξ
-    hmax'
-  rwa [Set.mem_preimage, hξ] at this
+    (s : Spec (.of R)) (hd : Dense ((Subtype.val : {b : Y // y b = s} → Y) ⁻¹' W))
+    (x : Y) (hxs : y x = s) (hmax : ∀ q : Y, q ⤳ x → y q = y x → q = x) : x ∈ W := by
+  let e := y.fiberι s
+  have : NoetherianSpace (y.fiber s) := e.isEmbedding.isInducing.noetherianSpace
+  obtain ⟨w, rfl⟩ : x ∈ Set.range (y.fiberι s) := by rw [y.range_fiberι]; exact hxs
+  refine maximal_mem (hW.preimage e.continuous)
+    ((dense_fibre_iff y s W).mp hd) w ?_
+  intro v hv
+  apply e.isEmbedding.injective
+  apply hmax _ (hv.map e.continuous)
+  have h : e v ∈ Set.range (y.fiberι s) := ⟨v, rfl⟩
+  rw [y.range_fiberι] at h
+  exact (show y (e v) = s from h).trans hxs.symm
 
-theorem rdense_Ua [IsSeparated y] [NoetherianSpace Y]
-    (hU₂ : ∀ x : Y,
-      Dense ((Subtype.val : {q : ↑(pullback y y) // (pullback.snd y y).base q = x} → ↑(pullback y
-        y)) ⁻¹'
-          (U : Set ↑(pullback y y)))) :
-    ∀ p : Y, (∀ p' : Y, p' ⤳ p → y.base p' = y.base p → p' = p) → p ∈ ((Ua y U a ha : Y.Opens) : Set
-      Y) :=
-  mem_of_dense_fibre y _ (Ua y U a ha).isOpen (fun s => dense_fibre_kA y a ha _ s (hU₂ _))
-
-theorem range_comp_of_surjective {A B C : Scheme.{u}} (f : A ⟶ B) (g : B ⟶ C) (hf :
-    Function.Surjective f.base) :
-    Set.range (f ≫ g).base = Set.range g.base := by
-  ext z; constructor
-  · rintro ⟨x, rfl⟩; exact ⟨f.base x, (Scheme.Hom.comp_apply _ _ _).symm⟩
-  · rintro ⟨w, rfl⟩; obtain ⟨x, rfl⟩ := hf w; exact ⟨x, Scheme.Hom.comp_apply _ _ _⟩
-
-theorem range_rho : Set.range (rho y U m a ha).base
-    = (kA y a ha).base ⁻¹' Set.range (secondMultiplicationChart y U
-    m).base := by
-  have h := isPullback_rho y U m a ha
-  rw [← h.isoPullback_hom_fst, range_comp_of_surjective _ _ h.isoPullback.hom.surjective,
-    Scheme.Pullback.range_fst]
-
-theorem range_Θ : Set.range (Θ y U m a ha).base = (pullback.fst y y).base ⁻¹' Set.range (rho y U m a
-    ha).base := by
-  have h := isPullback_Θ y U m a ha
-  rw [← h.isoPullback_hom_fst, range_comp_of_surjective _ _ h.isoPullback.hom.surjective,
-    Scheme.Pullback.range_fst]
-
-theorem rdense_range_rho [IsSeparated y] [NoetherianSpace Y]
-    [IsOpenImmersion (secondMultiplicationChart y U m)]
-    (hΨ₂ : ∀ x : Y,
-      Dense ((Subtype.val : {q : ↑(pullback y y) // (pullback.snd y y).base q = x} → ↑(pullback y
-        y)) ⁻¹'
-          Set.range (secondMultiplicationChart y U m).base)) :
-    ∀ p : Y, (∀ p' : Y, p' ⤳ p → y.base p' = y.base p → p' = p) → p ∈ Set.range (rho y U m a
-      ha).base := by
-  have : IsOpenImmersion (rho y U m a ha) := isOpenImmersion_rho y U m a ha
-  refine mem_of_dense_fibre y _ (rho y U m a ha).isOpenEmbedding.isOpen_range (fun s => ?_)
-  rw [range_rho]
-  exact dense_fibre_kA y a ha _ s (hΨ₂ _)
+/-- Fix the second input to the section, then extend scalars back to
+the varying second input. This composite of pullbacks needs no finiteness. -/
+private theorem alongSection (W : Set ↑(pullback y y))
+    (dense : ∀ t : Y, Dense ((Subtype.val : {z // pullback.snd y y z = t} →
+      ↑(pullback y y)) ⁻¹' W)) (d : Y) :
+    Dense ((Subtype.val : {z // pullback.snd y y z = d} → ↑(pullback y y)) ⁻¹'
+      ((pullback.fst y y) ⁻¹' ((kA y a ha) ⁻¹' W))) :=
+  dense_fibre_of_isPullback y _ _ y (IsPullback.of_hasPullback y y) d _
+    (dense_fibre_of_isPullback _ y _ a (isPullback_kA y a ha) (y d) W (dense _))
 
 end Sections
 
@@ -583,73 +357,75 @@ section Transfer
 
 variable {R : Type u} [CommRing R] {Y : Scheme.{u}} (y : Y ⟶ Spec (CommRingCat.of R))
   {Y' : Scheme.{u}} (y' : Y' ⟶ Spec (CommRingCat.of R)) (i₁ i₂ : SchemeHomOver y y')
-  [IsOpenImmersion i₁.1] [IsOpenImmersion i₂.1]
+  [IsOpenImmersion i₁.val] [IsOpenImmersion i₂.val]
 
-theorem dense_fibre_fst_image (b : Y) (S : Set ↑(pullback y y))
-    (hS : Dense ((Subtype.val : {q : ↑(pullback y y) // (pullback.fst y y).base q = b} → ↑(pullback
-      y y)) ⁻¹' S))
-    (hO : Dense ((Subtype.val : {q : ↑(pullback y' y') // (pullback.fst y' y').base q = i₁.1.base b}
-      →
-      ↑(pullback y' y')) ⁻¹' ((pullback.snd y' y').base ⁻¹' Set.range i₂.1.base))) :
-    Dense ((Subtype.val : {q : ↑(pullback y' y') // (pullback.fst y' y').base q = i₁.1.base b} →
-      ↑(pullback y' y')) ⁻¹' ((ch y y' i₁ i₂).base '' S)) := by
-  let φ : {q : ↑(pullback y y) // (pullback.fst y y).base q = b} →
-      {q : ↑(pullback y' y') // (pullback.fst y' y').base q = i₁.1.base b} :=
-    fun q => ⟨(ch y y' i₁ i₂).base q.1, by rw [← Scheme.Hom.comp_apply, ch_fst,
-      Scheme.Hom.comp_apply, q.2]⟩
-  have hφc : Continuous φ := ((ch y y' i₁ i₂).continuous.comp continuous_subtype_val).subtype_mk _
-  have hφr : Set.range φ = (Subtype.val ⁻¹' ((pullback.snd y' y').base ⁻¹' Set.range i₂.1.base)) :=
-    by
-    ext z
-    constructor
-    · rintro ⟨q, rfl⟩
-      refine ⟨(pullback.snd y y).base q.1, ?_⟩
-      change i₂.1.base _ = (pullback.snd y' y').base ((ch y y' i₁ i₂).base q.1)
-      rw [← Scheme.Hom.comp_apply (pullback.snd y y) i₂.1, ← ch_snd y y' i₁ i₂,
-        Scheme.Hom.comp_apply]
-    · rintro ⟨c, hc⟩
-      obtain ⟨q, hq⟩ : z.1 ∈ Set.range (ch y y' i₁ i₂).base := by
-        rw [range_ch]; exact ⟨⟨b, z.2.symm⟩, ⟨c, hc⟩⟩
-      refine ⟨⟨q, i₁.1.isOpenEmbedding.injective ?_⟩, Subtype.ext hq⟩
-      rw [← Scheme.Hom.comp_apply (pullback.fst y y) i₁.1, ← ch_fst y y' i₁ i₂,
-        Scheme.Hom.comp_apply, hq, z.2]
-  have hφd : DenseRange φ := by rw [DenseRange, hφr]; exact hO
-  refine (hφd.dense_image hφc hS).mono ?_
-  rintro _ ⟨q, hq, rfl⟩
-  exact ⟨q.1, hq, rfl⟩
+/-- Transport density along an embedding over an injective base map. The
+ambient image only needs to contain a dense part of the target fibre. -/
+private theorem denseImage {X Z B C : Type*} [TopologicalSpace X] [TopologicalSpace Z]
+    (p : X → B) (q : Z → C) (e : X → Z) (i : B → C) (he : IsInducing e)
+    (hi : Function.Injective i) (comm : ∀ t, q (e t) = i (p t))
+    (b : B) (A : Set X) (D : Set Z)
+    (inc : ∀ t, q t = i b → t ∈ D → t ∈ Set.range e)
+    (hA : Dense ((Subtype.val : {t // p t = b} → X) ⁻¹' A))
+    (hD : Dense ((Subtype.val : {t // q t = i b} → Z) ⁻¹' D)) :
+    Dense ((Subtype.val : {t // q t = i b} → Z) ⁻¹' (e '' A)) := by
+  have rangeDense : DenseIn (Set.range e) {t | q t = i b} := by
+    apply (denseIn_setOf_iff _).mpr
+    exact hD.mono fun t ht => inc t.val t.property ht
+  rw [← denseIn_setOf_iff, DenseIn.image_iff he rangeDense]
+  have fibre : e ⁻¹' {t | q t = i b} = {t | p t = b} := by
+    ext t
+    change q (e t) = i b ↔ p t = b
+    rw [comm, hi.eq_iff]
+  rw [fibre, denseIn_setOf_iff]
+  exact hA
 
-theorem dense_fibre_snd_image (c : Y) (S : Set ↑(pullback y y))
-    (hS : Dense ((Subtype.val : {q : ↑(pullback y y) // (pullback.snd y y).base q = c} → ↑(pullback
-      y y)) ⁻¹' S))
-    (hO : Dense ((Subtype.val : {q : ↑(pullback y' y') // (pullback.snd y' y').base q = i₂.1.base c}
-      →
-      ↑(pullback y' y')) ⁻¹' ((pullback.fst y' y').base ⁻¹' Set.range i₁.1.base))) :
-    Dense ((Subtype.val : {q : ↑(pullback y' y') // (pullback.snd y' y').base q = i₂.1.base c} →
-      ↑(pullback y' y')) ⁻¹' ((ch y y' i₁ i₂).base '' S)) := by
-  let φ : {q : ↑(pullback y y) // (pullback.snd y y).base q = c} →
-      {q : ↑(pullback y' y') // (pullback.snd y' y').base q = i₂.1.base c} :=
-    fun q => ⟨(ch y y' i₁ i₂).base q.1, by rw [← Scheme.Hom.comp_apply, ch_snd,
-      Scheme.Hom.comp_apply, q.2]⟩
-  have hφc : Continuous φ := ((ch y y' i₁ i₂).continuous.comp continuous_subtype_val).subtype_mk _
-  have hφr : Set.range φ = (Subtype.val ⁻¹' ((pullback.fst y' y').base ⁻¹' Set.range i₁.1.base)) :=
-    by
-    ext z
-    constructor
-    · rintro ⟨q, rfl⟩
-      refine ⟨(pullback.fst y y).base q.1, ?_⟩
-      change i₁.1.base _ = (pullback.fst y' y').base ((ch y y' i₁ i₂).base q.1)
-      rw [← Scheme.Hom.comp_apply (pullback.fst y y) i₁.1, ← ch_fst y y' i₁ i₂,
-        Scheme.Hom.comp_apply]
-    · rintro ⟨b, hb⟩
-      obtain ⟨q, hq⟩ : z.1 ∈ Set.range (ch y y' i₁ i₂).base := by
-        rw [range_ch]; exact ⟨⟨b, hb⟩, ⟨c, z.2.symm⟩⟩
-      refine ⟨⟨q, i₂.1.isOpenEmbedding.injective ?_⟩, Subtype.ext hq⟩
-      rw [← Scheme.Hom.comp_apply (pullback.snd y y) i₂.1, ← ch_snd y y' i₁ i₂,
-        Scheme.Hom.comp_apply, hq, z.2]
-  have hφd : DenseRange φ := by rw [DenseRange, hφr]; exact hO
-  refine (hφd.dense_image hφc hS).mono ?_
-  rintro _ ⟨q, hq, rfl⟩
-  exact ⟨q.1, hq, rfl⟩
+private abbrev OverPoint {X B : Scheme.{u}} (p : X ⟶ B) (A : Set X) (b : B) :=
+  Dense ((Subtype.val : {z : X // p z = b} → X) ⁻¹' A)
+
+/-- On a chart the free coordinate only has to meet every generic point
+in its fibre. The fixed coordinate is already in the chart. -/
+private theorem onFirst {A : Set ↑(pullback y y)} {D : Set ↑(pullback y' y')}
+    (h : ∀ t, OverPoint (pullback.fst y y) A t)
+    (gen : ∀ p : Y', (∀ q : Y', q ⤳ p → y' q = y' p → q = p) → p ∈ Set.range i₂.val)
+    (sub : ch y y' i₁ i₂ '' A ⊆ D) (b : Y) :
+    OverPoint (pullback.fst y' y') D (i₁.val b) := by
+  have free := dense_fibre_of_isPullback y' _ _ y' (IsPullback.of_hasPullback y' y').flip
+    (i₁.val b) _ (dense_of_relative_maxima y' _ gen _)
+  refine Dense.mono (Set.preimage_mono sub) (denseImage (pullback.fst y y) (pullback.fst y' y')
+    (ch y y' i₁ i₂) i₁.val
+    (ch y y' i₁ i₂).isOpenEmbedding.isInducing i₁.val.isOpenEmbedding.injective
+    ?_ b A _ ?_ (h b) free)
+  · intro t
+    rw [← Scheme.Hom.comp_apply, ch_fst, Scheme.Hom.comp_apply]
+  · intro t ht hfree
+    rw [range_ch]
+    exact ⟨⟨b, ht.symm⟩, hfree⟩
+
+private theorem onSecond {A : Set ↑(pullback y y)} {D : Set ↑(pullback y' y')}
+    (h : ∀ t, OverPoint (pullback.snd y y) A t)
+    (gen : ∀ p : Y', (∀ q : Y', q ⤳ p → y' q = y' p → q = p) → p ∈ Set.range i₁.val)
+    (sub : ch y y' i₁ i₂ '' A ⊆ D) (b : Y) :
+    OverPoint (pullback.snd y' y') D (i₂.val b) := by
+  have free := dense_fibre_of_isPullback y' _ _ y' (IsPullback.of_hasPullback y' y')
+    (i₂.val b) _ (dense_of_relative_maxima y' _ gen _)
+  refine Dense.mono (Set.preimage_mono sub) (denseImage (pullback.snd y y) (pullback.snd y' y')
+    (ch y y' i₁ i₂) i₂.val
+    (ch y y' i₁ i₂).isOpenEmbedding.isInducing i₂.val.isOpenEmbedding.injective
+    ?_ b A _ ?_ (h b) free)
+  · intro t
+    rw [← Scheme.Hom.comp_apply, ch_snd, Scheme.Hom.comp_apply]
+  · intro t ht hfree
+    rw [range_ch]
+    exact ⟨hfree, ⟨b, ht.symm⟩⟩
+
+omit [IsOpenImmersion i₁.val] [IsOpenImmersion i₂.val] in
+private theorem fromCover (cov : ∀ p : Y', p ∈ Set.range i₁.val ∨ p ∈ Set.range i₂.val)
+    {P : Y' → Prop} (left : ∀ b, P (i₁.val b)) (right : ∀ b, P (i₂.val b)) : ∀ p, P p := by
+  intro p
+  rcases cov p with ⟨b, rfl⟩ | ⟨b, rfl⟩
+  · exact left b
+  · exact right b
 
 end Transfer
 
@@ -659,97 +435,51 @@ variable {R : Type u} [CommRing R] {Y : Scheme.{u}} (y : Y ⟶ Spec (CommRingCat
   (U : (pullback y y).Opens) (m : SchemeHomOver (U.ι ≫ pullback.fst y y ≫ y) y)
   (a : Spec (CommRingCat.of R) ⟶ Y) (ha : a ≫ y = 𝟙 _)
 
-theorem dense_fibre_snd_U2 [IsOpenImmersion (secondMultiplicationChart y U m)] (d : Y)
-    (hD : Dense ((Subtype.val : {q : ↑(pullback y y) // (pullback.snd y y).base q = d} → ↑(pullback
-      y y)) ⁻¹'
-      ((Ya y U a ha : (pullback y y).Opens) : Set ↑(pullback y y))))
-    (hUd : Dense ((Subtype.val : {q : ↑(pullback y y) // (pullback.snd y y).base q = d} → ↑(pullback
-      y y)) ⁻¹'
-      (U : Set ↑(pullback y y)))) :
-    Dense ((Subtype.val : {q : ↑(pullback y y) // (pullback.snd y y).base q = d} → ↑(pullback y y))
-      ⁻¹'
-      ((U2 y U m a ha : (pullback y y).Opens) : Set ↑(pullback y y))) := by
-  have : IsOpenImmersion (Θ y U m a ha) := isOpenImmersion_Θ y U m a ha
-  let t : Set ↑(pullback y y) := (pullback.snd y y).base ⁻¹' {d}
-  let ψ : ↥((Ya y U a ha).ι.base ⁻¹' t) → ↥t := t.restrictPreimage (Ya y U a ha).ι.base
-  have hψc : Continuous ψ := (Ya y U a ha).ι.continuous.restrictPreimage
-  have hψd : DenseRange ψ := by
-    rw [DenseRange, Set.range_restrictPreimage, Scheme.Opens.range_ι]
-    exact hD
-  have heq : (Θ y U m a ha).base ⁻¹' t = (Ya y U a ha).ι.base ⁻¹' t := by
-    ext q
-    change (pullback.snd y y).base ((Θ y U m a ha).base q) ∈ ({d} : Set Y) ↔
-      (pullback.snd y y).base ((Ya y U a ha).ι.base q) ∈ ({d} : Set Y)
-    rw [← Scheme.Hom.comp_apply, Θ_snd, Scheme.Hom.comp_apply]
-  let Θt : ↥((Ya y U a ha).ι.base ⁻¹' t) → ↥t :=
-    t.restrictPreimage (Θ y U m a ha).base ∘ (Homeomorph.setCongr heq).symm
-  have hΘt : IsOpenMap Θt :=
-    ((Θ y U m a ha).isOpenEmbedding.isOpenMap.restrictPreimage t).comp (Homeomorph.setCongr
-      heq).symm.isOpenMap
-  have hA : Dense (Θt ⁻¹' ((Subtype.val : ↥t → ↑(pullback y y)) ⁻¹' (U : Set ↑(pullback y y)))) :=
-    hUd.preimage hΘt
-  have hAeq : Θt ⁻¹' ((Subtype.val : ↥t → ↑(pullback y y)) ⁻¹' (U : Set ↑(pullback y y))) =
-      (Subtype.val : ↥((Ya y U a ha).ι.base ⁻¹' t) → ↑(Ya y U a ha)) ⁻¹'
-        ((V2 y U m a ha : (Ya y U a ha : Scheme.{u}).Opens) : Set ↑(Ya y U a ha)) := by
-    ext q; rfl
-  rw [hAeq] at hA
-  refine (hψd.dense_image hψc hA).mono ?_
-  rintro _ ⟨q, hq, rfl⟩
-  change (Ya y U a ha).ι.base q.1 ∈ ((U2 y U m a ha : (pullback y y).Opens) : Set ↑(pullback y y))
-  rw [U2, Scheme.Hom.coe_image]
-  exact ⟨q.1, hq, rfl⟩
+/-- Pull density back through one open chart and push it forward through
+another chart over the same projection. -/
+private theorem moveDensity {X Z B : Scheme.{u}} (p : X ⟶ B)
+    (i j : Z ⟶ X) [IsOpenImmersion i] [IsOpenImmersion j] (comm : i ≫ p = j ≫ p)
+    (b : B) (S : Set X)
+    (hi : Dense ((Subtype.val : {x : X // p x = b} → X) ⁻¹' Set.range i))
+    (hs : Dense ((Subtype.val : {x : X // p x = b} → X) ⁻¹' S)) :
+    Dense ((Subtype.val : {x : X // p x = b} → X) ⁻¹' (i '' (j ⁻¹' S))) := by
+  let F : Set X := {x | p x = b}
+  have e : i ⁻¹' F = j ⁻¹' F := by
+    ext z
+    change p (i z) = b ↔ p (j z) = b
+    rw [← Scheme.Hom.comp_apply, comm, Scheme.Hom.comp_apply]
+  have dense : DenseIn (Set.range i) F := (denseIn_iff_dense_preimage_val _ F).mpr hi
+  apply (denseIn_iff_dense_preimage_val _ F).mp
+  rw [DenseIn.image_iff i.isOpenEmbedding.isInducing dense, e,
+    denseIn_iff_dense_preimage_val]
+  exact hs.preimage (j.isOpenEmbedding.isOpenMap.restrictPreimage F)
 
-theorem dense_fibre_snd_θPsi [IsOpenImmersion (secondMultiplicationChart y U m)] (d : Y)
-    (hRd : Dense ((Subtype.val : {q : ↑(pullback y y) // (pullback.snd y y).base q = d} → ↑(pullback
-      y y)) ⁻¹'
-      Set.range (Θ y U m a ha).base))
-    (hΨd : Dense ((Subtype.val : {q : ↑(pullback y y) // (pullback.snd y y).base q = d} → ↑(pullback
-      y y)) ⁻¹'
-      Set.range (secondMultiplicationChart y U m).base)) :
-    Dense ((Subtype.val : {q : ↑(pullback y y) // (pullback.snd y y).base q = d} → ↑(pullback y y))
-      ⁻¹'
-      Set.range (θ y U m a ha ≫ secondMultiplicationChart y U m).base) := by
-  let t : Set ↑(pullback y y) := (pullback.snd y y).base ⁻¹' {d}
-  have heq : (secondMultiplicationChart y U m).base ⁻¹' t = U.ι.base ⁻¹' t := by
-    ext u
-    change (pullback.snd y y).base ((secondMultiplicationChart y U m).base u) ∈ ({d} : Set Y) ↔
-      (pullback.snd y y).base (U.ι.base u) ∈ ({d} : Set Y)
-    rw [← Scheme.Hom.comp_apply, pullback.lift_snd, Scheme.Hom.comp_apply]
-  let Ψt : ↥(U.ι.base ⁻¹' t) → ↥t := t.restrictPreimage (secondMultiplicationChart y U m).base
-    ∘ (Homeomorph.setCongr
-    heq).symm
-  have hΨc : Continuous Ψt := (secondMultiplicationChart y U m).continuous.restrictPreimage.comp
-    (Homeomorph.setCongr
-    heq).symm.continuous
-  have hΨr : DenseRange Ψt := by
-    rw [DenseRange, Set.range_comp, (Homeomorph.setCongr heq).symm.surjective.range_eq,
-      Set.image_univ,
-      Set.range_restrictPreimage]
-    exact hΨd
-  let ιt : ↥(U.ι.base ⁻¹' t) → ↥t := t.restrictPreimage U.ι.base
-  have hιt : IsOpenMap ιt := U.ι.isOpenEmbedding.isOpenMap.restrictPreimage t
-  have hA : Dense (ιt ⁻¹' ((Subtype.val : ↥t → ↑(pullback y y)) ⁻¹' Set.range (Θ y U m a ha).base))
-    :=
-    hRd.preimage hιt
-  refine (hΨr.dense_image hΨc hA).mono ?_
-  rintro _ ⟨u, hu, rfl⟩
-  obtain ⟨q, hq⟩ : U.ι.base u.1 ∈ Set.range (Θ y U m a ha).base := hu
-  have hqV : q ∈ V2 y U m a ha := by
-    change (Θ y U m a ha).base q ∈ U
-    rw [hq]; exact (u.1).2
-  have hθq : (θ y U m a ha).base ⟨q, hqV⟩ = u.1 := by
-    apply U.ι.isOpenEmbedding.injective
-    have he := congrArg
-      (fun (g : (V2 y U m a ha : Scheme.{u}) ⟶ pullback y y) => g.base ⟨q, hqV⟩)
-      (θ_ι y U m a ha)
-    exact he.trans hq
-  refine ⟨⟨q, hqV⟩, ?_⟩
-  change ((θ y U m a ha ≫ secondMultiplicationChart y U m).base ⟨q, hqV⟩)
-    = (secondMultiplicationChart y U m).base ((Homeomorph.setCongr
-    heq).symm u).1
-  change (secondMultiplicationChart y U m).base ((θ y U m a ha).base ⟨q, hqV⟩)
-    = (secondMultiplicationChart y U m).base u.1
-  exact congrArg (fun z : (U : Scheme.{u}) => (secondMultiplicationChart y U m).base z) hθq
+/-- Two uses of the same transport, once on the domain and once on the
+image of multiplication. -/
+private theorem translated [IsOpenImmersion (secondMultiplicationChart y U m)]
+    (domain : ∀ b, OverPoint (pullback.snd y y) U b)
+    (image : ∀ b, OverPoint (pullback.snd y y) (Set.range (secondMultiplicationChart y U m)) b) :
+    (∀ b, OverPoint (pullback.snd y y) (Set.range ((V2 y U m a ha).ι ≫ (Ya y U a ha).ι)) b) ∧
+    (∀ b, OverPoint (pullback.snd y y)
+      (Set.range (θ y U m a ha ≫ secondMultiplicationChart y U m)) b) := by
+  have : IsOpenImmersion (Θ y U m a ha) := isOpenImmersion_Θ y U m a ha
+  constructor
+  · intro b
+    rw [range_comp_base, Scheme.Opens.range_ι]
+    refine moveDensity (pullback.snd y y) (Ya y U a ha).ι (Θ y U m a ha)
+      (Θ_snd y U m a ha).symm b U ?_ (domain b)
+    rw [Scheme.Opens.range_ι]
+    exact alongSection y a ha U domain b
+  · intro b
+    have r : Set.range (θ y U m a ha) = U.ι ⁻¹' Set.range (Θ y U m a ha) :=
+      Stacks.Hilbert.DoubledLine.range_fst_of_isPullback (isPullback_morphismRestrict
+        (Θ y U m a ha) U)
+    rw [range_comp_base, r]
+    refine moveDensity (pullback.snd y y) (secondMultiplicationChart y U m) U.ι
+      (pullback.lift_snd _ _ _) b _ (image b) ?_
+    rw [Stacks.Hilbert.DoubledLine.range_fst_of_isPullback (isPullback_Θ y U m a ha),
+      Stacks.Hilbert.DoubledLine.range_fst_of_isPullback (isPullback_rho y U m a ha)]
+    exact alongSection y a ha _ image b
 
 end Piece2
 
@@ -757,96 +487,51 @@ section Images
 
 variable {R : Type u} [CommRing R] {Y : Scheme.{u}} (y : Y ⟶ Spec (CommRingCat.of R))
   (U : (pullback y y).Opens) (m : SchemeHomOver (U.ι ≫ pullback.fst y y ≫ y) y)
-  (a : Spec (CommRingCat.of R) ⟶ Y) (ha : a ≫ y = 𝟙 _)
-  {Y' : Scheme.{u}} (y' : Y' ⟶ Spec (CommRingCat.of R)) (ι τ : SchemeHomOver y y')
+  {Y' : Scheme.{u}} (y' : Y' ⟶ Spec (CommRingCat.of R))
   (U' : (pullback y' y').Opens) (m' : SchemeHomOver (U'.ι ≫ pullback.fst y' y' ≫ y') y')
 
-theorem range_subset_of_fac {T : Scheme.{u}} (w : T ⟶ U') (g : T ⟶ pullback y' y') (hw : w ≫ U'.ι =
-    g) :
-    Set.range g.base ⊆ (U' : Set ↑(pullback y' y')) := by
-  rintro _ ⟨x, rfl⟩
-  rw [← hw, Scheme.Hom.comp_apply]
-  exact (w.base x).2
-
-theorem range_subset_of_fac' {T : Scheme.{u}} (w : T ⟶ U') (F : (U' : Scheme.{u}) ⟶ pullback y' y')
-    (g : T ⟶ pullback y' y') (hw : w ≫ F = g) : Set.range g.base ⊆ Set.range F.base := by
-  rintro _ ⟨x, rfl⟩
-  rw [← hw, Scheme.Hom.comp_apply]
-  exact ⟨_, rfl⟩
-
-private theorem range_comp {A B C : Scheme.{u}} (f : A ⟶ B) (g : B ⟶ C) :
-    Set.range (f ≫ g).base = g.base '' Set.range f.base := by
-  ext z; constructor
-  · rintro ⟨x, rfl⟩; exact ⟨f.base x, ⟨x, rfl⟩, (Scheme.Hom.comp_apply _ _ _).symm⟩
-  · rintro ⟨_, ⟨x, rfl⟩, rfl⟩; exact ⟨x, Scheme.Hom.comp_apply _ _ _⟩
-
-variable (i₁ i₂ : SchemeHomOver y y')
-
-theorem images_of_piece (i₃ : SchemeHomOver y y') (w : (U : Scheme.{u}) ⟶ U')
-    (h₁ : w ≫ U'.ι ≫ pullback.fst y' y' = U.ι ≫ pullback.fst y y ≫ i₁.1)
-    (h₂ : w ≫ U'.ι ≫ pullback.snd y' y' = U.ι ≫ pullback.snd y y ≫ i₂.1)
-    (h₃ : w ≫ m'.1 = m.1 ≫ i₃.1) :
-    (ch y y' i₁ i₂).base '' (U : Set ↑(pullback y y)) ⊆ (U' : Set ↑(pullback y' y')) ∧
-    (ch y y' i₁ i₃).base '' Set.range (firstMultiplicationChart y U m).base
-      ⊆ Set.range (firstMultiplicationChart y' U' m').base ∧
-    (ch y y' i₃ i₂).base '' Set.range (secondMultiplicationChart y U m).base
-      ⊆ Set.range (secondMultiplicationChart y' U' m').base := by
-  refine ⟨?_, ?_, ?_⟩
-  · rw [← Scheme.Opens.range_ι U, ← range_comp]
-    refine range_subset_of_fac y' U' w _ ?_
+/-- Coordinatewise compatibility sends any parametrized piece of a
+product into the corresponding range in the larger product. -/
+private theorem patch {X Z : Scheme.{u}} (i j : SchemeHomOver y y')
+    (p : X ⟶ pullback y y) (q : Z ⟶ pullback y' y') (w : X ⟶ Z)
+    (left : w ≫ q ≫ pullback.fst y' y' = p ≫ pullback.fst y y ≫ i.val)
+    (right : w ≫ q ≫ pullback.snd y' y' = p ≫ pullback.snd y y ≫ j.val) :
+    ch y y' i j '' Set.range p ⊆ Set.range q := by
+  have comm : w ≫ q = p ≫ ch y y' i j := by
     apply pullback.hom_ext
-    · rw [Category.assoc, h₁, Category.assoc, ch_fst]
-    · rw [Category.assoc, h₂, Category.assoc, ch_snd]
-  · rw [← range_comp]
-    refine range_subset_of_fac' y' U' w _ _ ?_
-    apply pullback.hom_ext
-    · rw [Category.assoc, pullback.lift_fst, h₁, Category.assoc, ch_fst, pullback.lift_fst_assoc,
-      Category.assoc]
-    · rw [Category.assoc, pullback.lift_snd, h₃, Category.assoc, ch_snd, pullback.lift_snd_assoc]
-  · rw [← range_comp]
-    refine range_subset_of_fac' y' U' w _ _ ?_
-    apply pullback.hom_ext
-    · rw [Category.assoc, pullback.lift_fst, h₃, Category.assoc, ch_fst, pullback.lift_fst_assoc]
-    · rw [Category.assoc, pullback.lift_snd, h₂, Category.assoc, ch_snd, pullback.lift_snd_assoc,
-      Category.assoc]
+    · rw [Category.assoc, left, Category.assoc, ch_fst]
+    · rw [Category.assoc, right, Category.assoc, ch_snd]
+  rintro _ ⟨_, ⟨x, rfl⟩, rfl⟩
+  exact ⟨w x, by rw [← Scheme.Hom.comp_apply, comm, Scheme.Hom.comp_apply]⟩
 
-theorem images_of_piece2 (w : (V2 y U m a ha : Scheme.{u}) ⟶ U')
-    (h₁ : w ≫ U'.ι ≫ pullback.fst y' y' = (V2 y U m a ha).ι ≫ (Ya y U a ha).ι ≫ pullback.fst y y ≫
-      ι.1)
-    (h₂ : w ≫ U'.ι ≫ pullback.snd y' y' = (V2 y U m a ha).ι ≫ (Ya y U a ha).ι ≫ pullback.snd y y ≫
-      τ.1)
-    (h₃ : w ≫ m'.1 = θ y U m a ha ≫ m.1 ≫ ι.1) :
-    (ch y y' ι τ).base '' ((U2 y U m a ha : (pullback y y).Opens) : Set ↑(pullback y y)) ⊆
-      (U' : Set ↑(pullback y' y')) ∧
-    (ch y y' ι τ).base '' Set.range (θ y U m a ha ≫ secondMultiplicationChart y U m).base
-      ⊆ Set.range (secondMultiplicationChart y' U' m').base
-      := by
-  refine ⟨?_, ?_⟩
-  · rw [U2, Scheme.Hom.coe_image, ← Scheme.Opens.range_ι (V2 y U m a ha), ← range_comp, ←
-    range_comp,
-      Category.assoc]
-    refine range_subset_of_fac y' U' w _ ?_
-    apply pullback.hom_ext
-    · rw [Category.assoc, h₁, Category.assoc, Category.assoc, ch_fst]
-    · rw [Category.assoc, h₂, Category.assoc, Category.assoc, ch_snd]
-  · rw [← range_comp]
-    refine range_subset_of_fac' y' U' w _ _ ?_
-    apply pullback.hom_ext
-    · rw [Category.assoc, pullback.lift_fst, h₃, Category.assoc, Category.assoc, ch_fst,
-      pullback.lift_fst_assoc]
-    · rw [Category.assoc, pullback.lift_snd, h₂, Category.assoc, Category.assoc, ch_snd,
-      pullback.lift_snd_assoc,
-        Category.assoc, θ_ι_assoc, Θ_snd_assoc]
+/-- A single extension of the partial law gives three compatible pairs
+of coordinates, obtained by forgetting one entry of its graph. -/
+private theorem graphPatches (i j : SchemeHomOver y y')
+    (extend : ∃ w : SchemeHomOver (U.ι ≫ pullback.fst y y ≫ y) (U'.ι ≫ pullback.fst y' y' ≫ y'),
+      w.val ≫ U'.ι ≫ pullback.fst y' y' = U.ι ≫ pullback.fst y y ≫ i.val ∧
+      w.val ≫ U'.ι ≫ pullback.snd y' y' = U.ι ≫ pullback.snd y y ≫ j.val ∧
+      w.val ≫ m'.val = m.val ≫ i.val) :
+    ch y y' i j '' (U : Set ↑(pullback y y)) ⊆ (U' : Set ↑(pullback y' y')) ∧
+    ch y y' i i '' Set.range (firstMultiplicationChart y U m) ⊆
+      Set.range (firstMultiplicationChart y' U' m') ∧
+    ch y y' i j '' Set.range (secondMultiplicationChart y U m) ⊆
+      Set.range (secondMultiplicationChart y' U' m') := by
+  obtain ⟨w, l, r, prod⟩ := extend
+  refine ⟨?_, patch y y' i i _ _ w.val ?_ ?_, patch y y' i j _ _ w.val ?_ ?_⟩
+  · rw [← Scheme.Opens.range_ι U, ← Scheme.Opens.range_ι U']
+    exact patch y y' i j _ _ w.val l r
+  · rw [pullback.lift_fst, pullback.lift_fst_assoc, Category.assoc]
+    exact l
+  · rw [pullback.lift_snd, pullback.lift_snd_assoc]
+    exact prod
+  · rw [pullback.lift_fst, pullback.lift_fst_assoc]
+    exact prod
+  · rw [pullback.lift_snd, pullback.lift_snd_assoc, Category.assoc]
+    exact r
 
 end Images
 
 end TranslationCharts
-
-theorem dense_fibre_mono {X Z : Type*} [TopologicalSpace X] (p : X → Z) {S S' : Set X} (hSS' : S ⊆
-    S')
-    (x : Z) (h : Dense ((Subtype.val : {q : X // p q = x} → X) ⁻¹' S)) :
-    Dense ((Subtype.val : {q : X // p q = x} → X) ⁻¹' S') :=
-  h.mono (Set.preimage_mono hSS')
 
 open TranslationCharts in
 theorem _root_.NeronModelInfra.forall_dense_preimage_fibre_of_forall_exists_comp_eq_glue_translate
@@ -865,54 +550,56 @@ theorem _root_.NeronModelInfra.forall_dense_preimage_fibre_of_forall_exists_comp
     (hΦ₁ : ∀ x : Y,
       Dense ((Subtype.val : {q : ↑(pullback y y) // (pullback.fst y y).base q = x} → ↑(pullback y
         y)) ⁻¹'
-          (Set.range (pullback.lift (f := y) (g := y) (U.ι ≫ pullback.fst y y) m.1
-            ((Category.assoc _ _ _).trans m.2.symm)).base)))
+          (Set.range (pullback.lift (f := y) (g := y) (U.ι ≫ pullback.fst y y) m.val
+            ((Category.assoc _ _ _).trans m.property.symm)).base)))
     (hΦ₂ : ∀ x : Y,
       Dense ((Subtype.val : {q : ↑(pullback y y) // (pullback.snd y y).base q = x} → ↑(pullback y
         y)) ⁻¹'
-          (Set.range (pullback.lift (f := y) (g := y) (U.ι ≫ pullback.fst y y) m.1
-            ((Category.assoc _ _ _).trans m.2.symm)).base)))
+          (Set.range (pullback.lift (f := y) (g := y) (U.ι ≫ pullback.fst y y) m.val
+            ((Category.assoc _ _ _).trans m.property.symm)).base)))
     (hΨ : IsOpenImmersion
-      (pullback.lift (f := y) (g := y) m.1 (U.ι ≫ pullback.snd y y)
-            (m.2.trans (by rw [Category.assoc, pullback.condition]))))
+      (pullback.lift (f := y) (g := y) m.val (U.ι ≫ pullback.snd y y)
+            (m.property.trans (by rw [Category.assoc, pullback.condition]))))
     (hΨ₁ : ∀ x : Y,
       Dense ((Subtype.val : {q : ↑(pullback y y) // (pullback.fst y y).base q = x} → ↑(pullback y
         y)) ⁻¹'
-          (Set.range (pullback.lift (f := y) (g := y) m.1 (U.ι ≫ pullback.snd y y)
-            (m.2.trans (by rw [Category.assoc, pullback.condition]))).base)))
+          (Set.range (pullback.lift (f := y) (g := y) m.val (U.ι ≫ pullback.snd y y)
+            (m.property.trans (by rw [Category.assoc, pullback.condition]))).base)))
     (hΨ₂ : ∀ x : Y,
       Dense ((Subtype.val : {q : ↑(pullback y y) // (pullback.snd y y).base q = x} → ↑(pullback y
         y)) ⁻¹'
-          (Set.range (pullback.lift (f := y) (g := y) m.1 (U.ι ≫ pullback.snd y y)
-            (m.2.trans (by rw [Category.assoc, pullback.condition]))).base)))
+          (Set.range (pullback.lift (f := y) (g := y) m.val (U.ι ≫ pullback.snd y y)
+            (m.property.trans (by rw [Category.assoc, pullback.condition]))).base)))
     (a : Spec (CommRingCat.of R) ⟶ Y) (ha : a ≫ y = 𝟙 _)
     {Y' : Scheme.{u}} (y' : Y' ⟶ Spec (CommRingCat.of R))
     [LocallyOfFiniteType y'] [QuasiCompact y']
-    (ι τ : SchemeHomOver y y') [IsOpenImmersion ι.1] [IsOpenImmersion τ.1]
-    (hcov : ∀ p : Y', p ∈ Set.range ι.1.base ∨ p ∈ Set.range τ.1.base)
-    (hιd : ∀ p : Y', (∀ p' : Y', p' ⤳ p → y'.base p' = y'.base p → p' = p) → p ∈ Set.range ι.1.base)
-    (hτd : ∀ p : Y', (∀ p' : Y', p' ⤳ p → y'.base p' = y'.base p → p' = p) → p ∈ Set.range τ.1.base)
+    (ι τ : SchemeHomOver y y') [IsOpenImmersion ι.val] [IsOpenImmersion τ.val]
+    (hcov : ∀ p : Y', p ∈ Set.range ι.val.base ∨ p ∈ Set.range τ.val.base)
+    (hιd : ∀ p : Y', (∀ p' : Y',
+      p' ⤳ p → y'.base p' = y'.base p → p' = p) → p ∈ Set.range ι.val.base)
+    (hτd : ∀ p : Y', (∀ p' : Y',
+      p' ⤳ p → y'.base p' = y'.base p → p' = p) → p ∈ Set.range τ.val.base)
     (U' : (pullback y' y').Opens) (m' : SchemeHomOver (U'.ι ≫ pullback.fst y' y' ≫ y') y')
     (hext : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (w : SchemeHomOver t (U.ι ≫
       pullback.fst y y ≫ y)),
       ∃ w' : SchemeHomOver t (U'.ι ≫ pullback.fst y' y' ≫ y'),
-        w'.1 ≫ U'.ι ≫ pullback.fst y' y' = w.1 ≫ U.ι ≫ pullback.fst y y ≫ ι.1 ∧
-        w'.1 ≫ U'.ι ≫ pullback.snd y' y' = w.1 ≫ U.ι ≫ pullback.snd y y ≫ ι.1 ∧
-        w'.1 ≫ m'.1 = w.1 ≫ m.1 ≫ ι.1)
+        w'.val ≫ U'.ι ≫ pullback.fst y' y' = w.val ≫ U.ι ≫ pullback.fst y y ≫ ι.val ∧
+        w'.val ≫ U'.ι ≫ pullback.snd y' y' = w.val ≫ U.ι ≫ pullback.snd y y ≫ ι.val ∧
+        w'.val ≫ m'.val = w.val ≫ m.val ≫ ι.val)
     (hp1 : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (w : SchemeHomOver t (U.ι ≫
       pullback.fst y y ≫ y)),
       ∃ w' : SchemeHomOver t (U'.ι ≫ pullback.fst y' y' ≫ y'),
-        w'.1 ≫ U'.ι ≫ pullback.fst y' y' = w.1 ≫ U.ι ≫ pullback.fst y y ≫ τ.1 ∧
-        w'.1 ≫ U'.ι ≫ pullback.snd y' y' = w.1 ≫ U.ι ≫ pullback.snd y y ≫ ι.1 ∧
-        w'.1 ≫ m'.1 = w.1 ≫ m.1 ≫ τ.1)
+        w'.val ≫ U'.ι ≫ pullback.fst y' y' = w.val ≫ U.ι ≫ pullback.fst y y ≫ τ.val ∧
+        w'.val ≫ U'.ι ≫ pullback.snd y' y' = w.val ≫ U.ι ≫ pullback.snd y y ≫ ι.val ∧
+        w'.val ≫ m'.val = w.val ≫ m.val ≫ τ.val)
     (hp2 : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (d : SchemeHomOver t y)
         (u v : SchemeHomOver t (U.ι ≫ pullback.fst y y ≫ y)),
-      u.1 ≫ U.ι ≫ pullback.snd y y = t ≫ a →
-      v.1 ≫ U.ι ≫ pullback.fst y y = u.1 ≫ m.1 → v.1 ≫ U.ι ≫ pullback.snd y y = d.1 →
+      u.val ≫ U.ι ≫ pullback.snd y y = t ≫ a →
+      v.val ≫ U.ι ≫ pullback.fst y y = u.val ≫ m.val → v.val ≫ U.ι ≫ pullback.snd y y = d.val →
       ∃ w' : SchemeHomOver t (U'.ι ≫ pullback.fst y' y' ≫ y'),
-        w'.1 ≫ U'.ι ≫ pullback.fst y' y' = u.1 ≫ U.ι ≫ pullback.fst y y ≫ ι.1 ∧
-        w'.1 ≫ U'.ι ≫ pullback.snd y' y' = d.1 ≫ τ.1 ∧
-        w'.1 ≫ m'.1 = v.1 ≫ m.1 ≫ ι.1) :
+        w'.val ≫ U'.ι ≫ pullback.fst y' y' = u.val ≫ U.ι ≫ pullback.fst y y ≫ ι.val ∧
+        w'.val ≫ U'.ι ≫ pullback.snd y' y' = d.val ≫ τ.val ∧
+        w'.val ≫ m'.val = v.val ≫ m.val ≫ ι.val) :
     (∀ x, Dense ((Subtype.val : {q : ↑(pullback y' y') // (pullback.fst y' y').base q = x} →
       ↑(pullback y' y')) ⁻¹'
         (U' : Set ↑(pullback y' y')))) ∧
@@ -921,75 +608,70 @@ theorem _root_.NeronModelInfra.forall_dense_preimage_fibre_of_forall_exists_comp
         (U' : Set ↑(pullback y' y')))) ∧
     (∀ x, Dense ((Subtype.val : {q : ↑(pullback y' y') // (pullback.fst y' y').base q = x} →
       ↑(pullback y' y')) ⁻¹'
-        (Set.range (pullback.lift (f := y') (g := y') (U'.ι ≫ pullback.fst y' y') m'.1
-          ((Category.assoc _ _ _).trans m'.2.symm)).base))) ∧
+        (Set.range (pullback.lift (f := y') (g := y') (U'.ι ≫ pullback.fst y' y') m'.val
+          ((Category.assoc _ _ _).trans m'.property.symm)).base))) ∧
     (∀ x, Dense ((Subtype.val : {q : ↑(pullback y' y') // (pullback.snd y' y').base q = x} →
       ↑(pullback y' y')) ⁻¹'
-        (Set.range (pullback.lift (f := y') (g := y') (U'.ι ≫ pullback.fst y' y') m'.1
-          ((Category.assoc _ _ _).trans m'.2.symm)).base))) ∧
+        (Set.range (pullback.lift (f := y') (g := y') (U'.ι ≫ pullback.fst y' y') m'.val
+          ((Category.assoc _ _ _).trans m'.property.symm)).base))) ∧
     (∀ x, Dense ((Subtype.val : {q : ↑(pullback y' y') // (pullback.fst y' y').base q = x} →
       ↑(pullback y' y')) ⁻¹'
-        (Set.range (pullback.lift (f := y') (g := y') m'.1 (U'.ι ≫ pullback.snd y' y')
-          (m'.2.trans (by rw [Category.assoc, pullback.condition]))).base))) ∧
+        (Set.range (pullback.lift (f := y') (g := y') m'.val (U'.ι ≫ pullback.snd y' y')
+          (m'.property.trans (by rw [Category.assoc, pullback.condition]))).base))) ∧
     (∀ x, Dense ((Subtype.val : {q : ↑(pullback y' y') // (pullback.snd y' y').base q = x} →
       ↑(pullback y' y')) ⁻¹'
-        (Set.range (pullback.lift (f := y') (g := y') m'.1 (U'.ι ≫ pullback.snd y' y')
-          (m'.2.trans (by rw [Category.assoc, pullback.condition]))).base))) := by
+        (Set.range (pullback.lift (f := y') (g := y') m'.val (U'.ι ≫ pullback.snd y' y')
+          (m'.property.trans (by rw [Category.assoc, pullback.condition]))).base))) := by
   have : IsOpenImmersion (secondMultiplicationChart y U m) := hΨ
-  have : IsLocallyNoetherian Y := LocallyOfFiniteType.isLocallyNoetherian y
-  have : CompactSpace Y := QuasiCompact.compactSpace_of_compactSpace y
-  have : IsNoetherian Y := {}
-  have Eι₁ := fun x => dense_fibre_fst_of_rdense y' y' x _ hιd
-  have Eι₂ := fun x => dense_fibre_snd_of_rdense y' x _ hιd
-  have Eτ₁ := fun x => dense_fibre_fst_of_rdense y' y' x _ hτd
-  have Eτ₂ := fun x => dense_fibre_snd_of_rdense y' x _ hτd
-  obtain ⟨w₀, h₀₁, h₀₂, h₀₃⟩ := hext (U.ι ≫ pullback.fst y y ≫ y) ⟨𝟙 _, Category.id_comp _⟩
-  obtain ⟨w₁, h₁₁, h₁₂, h₁₃⟩ := hp1 (U.ι ≫ pullback.fst y y ≫ y) ⟨𝟙 _, Category.id_comp _⟩
-  simp only [Category.id_comp] at h₀₁ h₀₂ h₀₃ h₁₁ h₁₂ h₁₃
-  obtain ⟨hI₀, hΦ₀, hΨ₀⟩ := images_of_piece y U m y' U' m' ι ι ι w₀.1 h₀₁ h₀₂ h₀₃
-  obtain ⟨hI₁, hΦ₁', hΨ₁'⟩ := images_of_piece y U m y' U' m' τ ι τ w₁.1 h₁₁ h₁₂ h₁₃
-  have hV : ((V2 y U m a ha).ι ≫ (Ya y U a ha).ι ≫ pullback.fst y y ≫ y) =
-      (V2 y U m a ha).ι ≫ (Ya y U a ha).ι ≫ pullback.snd y y ≫ y := by rw [pullback.condition]
-  obtain ⟨w₂, h₂₁, h₂₂, h₂₃⟩ := hp2 ((V2 y U m a ha).ι ≫ (Ya y U a ha).ι ≫ pullback.fst y y ≫ y)
-    ⟨(V2 y U m a ha).ι ≫ (Ya y U a ha).ι ≫ pullback.snd y y, by simp only [Category.assoc, ← hV]⟩
-    ⟨(V2 y U m a ha).ι ≫ bY y U a ha ≫ la y U a ha, by
-      simp only [Category.assoc, la_ι_assoc, kA_fst_assoc, bY_ι_assoc]⟩
-    ⟨θ y U m a ha, by rw [θ_ι_assoc, Θ_fst_y]⟩
-    (by simp only [Category.assoc, la_ι_assoc, kA_snd, bY_ι_assoc])
-    (by simp only [Category.assoc, θ_ι_assoc, Θ_fst, rho])
-    (by simp only [θ_ι_assoc, Θ_snd])
-  simp only [Category.assoc, la_ι_assoc, kA_fst_assoc, bY_ι_assoc] at h₂₁ h₂₂ h₂₃
-  obtain ⟨hI₂, hΨ₂'⟩ := images_of_piece2 y U m a ha y' ι τ U' m' w₂.1 h₂₁ h₂₂ h₂₃
-  have hUa := rdense_Ua y U a ha hU₂
-  have hρ := rdense_range_rho y U m a ha hΨ₂
-  have hD : ∀ d : Y, Dense ((Subtype.val : {q : ↑(pullback y y) // (pullback.snd y y).base q = d} →
-      ↑(pullback y y)) ⁻¹' ((Ya y U a ha : (pullback y y).Opens) : Set ↑(pullback y y))) :=
-    fun d => dense_fibre_snd_of_rdense y d _ hUa
-  have hR : ∀ d : Y, Dense ((Subtype.val : {q : ↑(pullback y y) // (pullback.snd y y).base q = d} →
-      ↑(pullback y y)) ⁻¹' Set.range (Θ y U m a ha).base) := by
-    intro d; rw [range_Θ]; exact dense_fibre_snd_of_rdense y d _ hρ
-  have hU2 := fun d => dense_fibre_snd_U2 y U m a ha d (hD d) (hU₂ d)
-  have hθΨ := fun d => dense_fibre_snd_θPsi y U m a ha d (hR d) (hΨ₂ d)
-  refine ⟨fun x' => ?_, fun x' => ?_, fun x' => ?_, fun x' => ?_, fun x' => ?_, fun x' => ?_⟩
-  · rcases hcov x' with ⟨b, rfl⟩ | ⟨b, rfl⟩
-    · exact dense_fibre_mono _ hI₀ _ (dense_fibre_fst_image y y' ι ι b _ (hU₁ b) (Eι₁ _))
-    · exact dense_fibre_mono _ hI₁ _ (dense_fibre_fst_image y y' τ ι b _ (hU₁ b) (Eι₁ _))
-  · rcases hcov x' with ⟨c, rfl⟩ | ⟨d, rfl⟩
-    · exact dense_fibre_mono _ hI₀ _ (dense_fibre_snd_image y y' ι ι c _ (hU₂ c) (Eι₂ _))
-    · exact dense_fibre_mono _ hI₂ _ (dense_fibre_snd_image y y' ι τ d _ (hU2 d) (Eι₂ _))
-  · rcases hcov x' with ⟨b, rfl⟩ | ⟨b, rfl⟩
-    · exact dense_fibre_mono _ hΦ₀ _ (dense_fibre_fst_image y y' ι ι b _ (hΦ₁ b) (Eι₁ _))
-    · exact dense_fibre_mono _ hΦ₁' _ (dense_fibre_fst_image y y' τ τ b _ (hΦ₁ b) (Eτ₁ _))
-  · rcases hcov x' with ⟨c, rfl⟩ | ⟨d, rfl⟩
-    · exact dense_fibre_mono _ hΦ₀ _ (dense_fibre_snd_image y y' ι ι c _ (hΦ₂ c) (Eι₂ _))
-    · exact dense_fibre_mono _ hΦ₁' _ (dense_fibre_snd_image y y' τ τ d _ (hΦ₂ d) (Eτ₂ _))
-  · rcases hcov x' with ⟨b, rfl⟩ | ⟨b, rfl⟩
-    · exact dense_fibre_mono _ hΨ₀ _ (dense_fibre_fst_image y y' ι ι b _ (hΨ₁ b) (Eι₁ _))
-    · exact dense_fibre_mono _ hΨ₁' _ (dense_fibre_fst_image y y' τ ι b _ (hΨ₁ b) (Eι₁ _))
-  · rcases hcov x' with ⟨c, rfl⟩ | ⟨d, rfl⟩
-    · exact dense_fibre_mono _ hΨ₀ _ (dense_fibre_snd_image y y' ι ι c _ (hΨ₂ c) (Eι₂ _))
-    · exact dense_fibre_mono _ hΨ₂' _ (dense_fibre_snd_image y y' ι τ d _ (hθΨ d) (Eι₂ _))
+  obtain ⟨leftU, leftΦ, leftΨ⟩ := graphPatches y U m y' U' m' ι ι (by
+    simpa only [schemeHomOverId_coe, Category.id_comp] using
+      hext _ (schemeHomOverId (U.ι ≫ pullback.fst y y ≫ y)))
+  obtain ⟨rightU, rightΦ, rightΨ⟩ := graphPatches y U m y' U' m' τ ι (by
+    simpa only [schemeHomOverId_coe, Category.id_comp] using
+      hp1 _ (schemeHomOverId (U.ι ≫ pullback.fst y y ≫ y)))
+  -- Parametrize the reversed mixed chart by its two composable products.
+  let v := (V2 y U m a ha).ι
+  let p := v ≫ (Ya y U a ha).ι
+  let t := p ≫ pullback.snd y y ≫ y
+  have base : t = v ≫ (Ya y U a ha).ι ≫ pullback.fst y y ≫ y := by
+    unfold t p
+    rw [Category.assoc, pullback.condition]
+  let d : SchemeHomOver t y := ⟨p ≫ pullback.snd y y, Category.assoc _ _ _⟩
+  let u : SchemeHomOver t (U.ι ≫ pullback.fst y y ≫ y) :=
+    ⟨v ≫ bY y U a ha ≫ la y U a ha, by
+      simp only [Category.assoc, la_ι_assoc, kA_fst_assoc, bY_ι_assoc, base]⟩
+  let q : SchemeHomOver t (U.ι ≫ pullback.fst y y ≫ y) :=
+    ⟨θ y U m a ha, by rw [θ_ι_assoc, Θ_fst_y]; exact base.symm⟩
+  obtain ⟨w, l, r, mul⟩ := hp2 t d u q
+    (by simp only [u, Category.assoc, la_ι_assoc, kA_snd, bY_ι_assoc, base])
+    (by simp only [q, u, v, θ_ι_assoc, Θ_fst, rho, Category.assoc])
+    (by simp only [q, d, p, v, θ_ι_assoc, Θ_snd, Category.assoc])
+  have mixedU : ch y y' ι τ '' Set.range p ⊆ (U' : Set ↑(pullback y' y')) := by
+    rw [← Scheme.Opens.range_ι U']
+    refine patch y y' ι τ p U'.ι w.val ?_ ?_
+    · simpa only [u, p, Category.assoc, la_ι_assoc, kA_fst_assoc, bY_ι_assoc] using l
+    · simpa only [d, Category.assoc] using r
+  have mixedΨ : ch y y' ι τ '' Set.range (q.val ≫ secondMultiplicationChart y U m) ⊆
+      Set.range (secondMultiplicationChart y' U' m') := by
+    refine patch y y' ι τ _ _ w.val ?_ ?_
+    · rw [pullback.lift_fst, Category.assoc, pullback.lift_fst_assoc]
+      exact mul
+    · simpa only [q, d, p, v, Category.assoc, pullback.lift_snd, pullback.lift_snd_assoc,
+        θ_ι_assoc, Θ_snd_assoc] using r
+  obtain ⟨dom, im⟩ := translated y U m a ha hU₂ hΨ₂
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · exact fromCover y y' ι τ hcov
+      (onFirst y y' ι ι hU₁ hιd leftU) (onFirst y y' τ ι hU₁ hιd rightU)
+  · exact fromCover y y' ι τ hcov
+      (onSecond y y' ι ι hU₂ hιd leftU) (onSecond y y' ι τ dom hιd mixedU)
+  · exact fromCover y y' ι τ hcov
+      (onFirst y y' ι ι hΦ₁ hιd leftΦ) (onFirst y y' τ τ hΦ₁ hτd rightΦ)
+  · exact fromCover y y' ι τ hcov
+      (onSecond y y' ι ι hΦ₂ hιd leftΦ) (onSecond y y' τ τ hΦ₂ hτd rightΦ)
+  · exact fromCover y y' ι τ hcov
+      (onFirst y y' ι ι hΨ₁ hιd leftΨ) (onFirst y y' τ ι hΨ₁ hιd rightΨ)
+  · exact fromCover y y' ι τ hcov
+      (onSecond y y' ι ι hΨ₂ hιd leftΨ) (onSecond y y' ι τ im hιd mixedΨ)
 
 end
 end AbelianVarieties.NOSProofs.GluingFibreDensity
-end

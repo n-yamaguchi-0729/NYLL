@@ -1,16 +1,10 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_germ_mem_lSpaceOn_setOf_exists_centre_zero.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Models.Construction.Basic
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
@@ -18,41 +12,41 @@ public import Nyll.AlgebraicCurves.Cohomology.Cech.DivisorSections
 public import Nyll.SchemeTheory.Cohomology.Cech.TwoAffineOpenCover
 public import Nyll.SchemeTheory.FunctionFields.StructureMorphism
 
-/-!
-# Germ mem l Space On set Of exists centre zero
--/
+/-! # Function-field germs are regular at the centres of their open set -/
 
 public section
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Cohomology.RiemannRoch.Proofs.Germ_mem_lSpaceOn_setOf_exists_centre_zero
 
 universe u
 
 open CategoryTheory AlgebraicGeometry AlgebraicCurve
 
-theorem _root_.AlgebraicCurve.germ_mem_lSpaceOn_setOf_exists_centre_zero
+namespace AlgebraicCurve
+
+/-- The valuations dominating the local ring at a point. -/
+abbrev stalkCentres (k : Type u) [Field k] {C : Scheme.{u}} [IsIntegral C]
+    [Algebra k C.functionField] (z : C) : Set (Place k C.functionField) :=
+  {v | ∀ s : C.presheaf.stalk z,
+    v.adicValuation (algebraMap (C.presheaf.stalk z) C.functionField s) ≤ 1 ∧
+    (s ∈ IsLocalRing.maximalIdeal (C.presheaf.stalk z) →
+      v.adicValuation (algebraMap (C.presheaf.stalk z) C.functionField s) < 1)}
+
+/-- The valuations with a centre in an open set. -/
+abbrev centresOn (k : Type u) [Field k] {C : Scheme.{u}} [IsIntegral C]
+    [Algebra k C.functionField] (U : C.Opens) : Set (Place k C.functionField) :=
+  {v | ∃ z : C, z ∈ U ∧ v ∈ stalkCentres k z}
+
+theorem germ_mem_lSpaceOn_setOf_exists_centre_zero
     (k : Type u) [Field k] [IsAlgClosed k] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of k))
     [IsIntegral C] [IsProper c] (U : C.Opens) (hU : genericPoint C ∈ U) (t : Γ(C, U)) :
     let := (AlgebraicCurve.baseToFunctionField c).toAlgebra
     C.presheaf.germ U (genericPoint C) hU t ∈
-      lSpaceOn {v : Place k C.functionField | ∃ z : C, z ∈ U ∧
-        (∀ s : C.presheaf.stalk z,
-          v.adicValuation (algebraMap (C.presheaf.stalk z) C.functionField s) ≤ 1 ∧
-          (s ∈ IsLocalRing.maximalIdeal (C.presheaf.stalk z) →
-            v.adicValuation (algebraMap (C.presheaf.stalk z) C.functionField s) < 1))} (0 :
-              Divisor k C.functionField) := by
-  intro sharedOwner1
-  rw [AlgebraicCurve.mem_lSpaceOn_iff]
+      lSpaceOn (centresOn k U) 0 := by
+  intro
+  have : Nonempty U := ⟨⟨genericPoint C, hU⟩⟩
+  change C.germToFunctionField U t ∈ _
+  refine (mem_lSpaceOn_iff).2 ?_
   rintro v ⟨z, hzU, hz⟩
-  have key : algebraMap (C.presheaf.stalk z) C.functionField (C.presheaf.germ U z hzU t) =
-      C.presheaf.germ U (genericPoint C) hU t := by
-    change (C.presheaf.germ U z hzU ≫ C.presheaf.stalkSpecializes ((genericPoint_spec
-      C).specializes trivial)).hom t = _
-    rw [TopCat.Presheaf.germ_stalkSpecializes]
-  have h1 := (hz (C.presheaf.germ U z hzU t)).1
-  rw [key] at h1
-  simpa only [Finsupp.zero_apply, WithZero.exp_zero] using h1
-end AlgebraicCurves.Cohomology.RiemannRoch.Proofs.Germ_mem_lSpaceOn_setOf_exists_centre_zero
-end ProofImplementation
+  simpa only [C.algebraMap_germ_eq_germToFunctionField hzU, zero_apply, WithZero.exp_zero]
+    using (hz (C.presheaf.germ U z hzU t)).1
+
+end AlgebraicCurve

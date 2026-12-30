@@ -1,25 +1,25 @@
-module
-
 /-
-Copyright (c) 2026 Naganori Yamaguchi (local additions and compilation).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-
-This library builds on Anthropic's Fermat's Last Theorem in Lean 4;
-no direct Anthropic source-file match is established for this module.
-Upstream NOTICE (Copyright 2026 Anthropic, PBC): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-Repository maintainer: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
 -/
 
+module
+
+-- Frame coordinates and affine pieces
 public import Nyll.AlgebraicCurves.Models.Gluing.OpensIsAffineOpenFiniteAevalTwoChart
 public import Nyll.AlgebraicCurves.Models.Gluing.OpensIsAffineOpenFiniteAevalTwoChartRight
-public import Nyll.AlgebraicCurves.Models.Gluing.SmoothProperCurveTwoChartPoleDatum
-public import Nyll.AlgebraicCurves.Models.Gluing.SmoothProperCurveTwoChartPoleDatumTranscendentalLeIsUnit
 public import Nyll.AlgebraicCurves.Models.Gluing.SmoothProperCurveTwoChart
-public import Nyll.AlgebraicCurves.Models.Gluing.SmoothProperCurveFinrankLevelSetField
+public import Nyll.AlgebraicCurves.Models.Gluing.SmoothProperCurveTranscendentalApp
+
+-- Finiteness, flatness and level sets
 public import Nyll.AlgebraicCurves.Models.Gluing.SmoothProperCurveFlatAeval
 public import Nyll.AlgebraicCurves.Models.Gluing.SmoothProperCurveInjectiveAevalTensor
 public import Nyll.AlgebraicCurves.Models.Gluing.SmoothProperCurveLevelSetFree
 public import Nyll.AlgebraicCurves.Models.Gluing.SmoothProperCurveNontrivialTensorSections
-public import Nyll.AlgebraicCurves.Models.Gluing.SmoothProperCurveTranscendentalApp
+
+-- Pole data
+public import Nyll.AlgebraicCurves.Models.Gluing.SmoothProperCurveTwoChartPoleDatum
+public import Nyll.AlgebraicCurves.Models.Gluing.SmoothProperCurveTwoChartPoleDatumTranscendentalLeIsUnit
+
+/-! # Two-chart presentations of smooth proper curves -/

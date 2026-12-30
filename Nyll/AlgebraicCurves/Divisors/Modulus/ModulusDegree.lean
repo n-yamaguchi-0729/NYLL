@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-Repository: https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -10,6 +9,7 @@ module
 public import Nyll.AlgebraicCurves.Divisors.Modulus.ModulusIdeal
 public import Nyll.AlgebraicCurves.Divisors.Modulus.ModulusResidue
 public import Nyll.AlgebraicCurves.RelativeDivisors.Cartier.IdealProductDivisor
+public import Nyll.AlgebraicCurves.RelativeDivisors.LineBundles.InvertibleI
 public import Nyll.AlgebraicCurves.RelativeDivisors.PointSums.RelEffCartierDivSum
 public import Nyll.SchemeTheory.Sheaves.IdealSheafComap
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
@@ -170,7 +170,7 @@ theorem exists_relativeDivisor_single_degree :
     obtain ⟨Q, hQ⟩ := RelEffCartierDiv.exists_I_eq_mul E P
     rw [Nat.succ_mul]
     refine ⟨Q, ?_⟩
-    rw [hQ, hE, hP, ← Scheme.IdealSheafData.comap_mul, ← curveIdeal_add,
+    rw [hQ, hE, hP, ← Stacks.IdealSheaf.comap_mul, ← curveIdeal_add,
       ← Finsupp.single_add]
 
 /-- Every modulus is realized by an actual effective Cartier divisor whose
@@ -193,7 +193,7 @@ theorem exists_relativeDivisor_degree :
     obtain ⟨P, hP⟩ := exists_relativeDivisor_single_degree c v n
     obtain ⟨Q, hQ⟩ := RelEffCartierDiv.exists_I_eq_mul P E
     refine ⟨n * v.deg + r, Q, ?_, ?_, Q.isInvertible_I⟩
-    · rw [hQ, hP, hE, ← Scheme.IdealSheafData.comap_mul, ← curveIdeal_add]
+    · rw [hQ, hP, hE, ← Stacks.IdealSheaf.comap_mul, ← curveIdeal_add]
     · rw [Nat.cast_add, Nat.cast_mul, hr, degree_add, degree_single]
 
 end AlgebraicCurve.Modulus

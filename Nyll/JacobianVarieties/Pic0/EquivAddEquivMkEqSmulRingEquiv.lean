@@ -1,190 +1,78 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Pic0_exists_equiv_addEquiv_mk_eq_and_smul_of_ringEquiv.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
 public import Nyll.AlgebraicCurves.Places.Restriction.EquivComapEqOrdEqDegEq
 
-/-!
-# Picard groups under equivalences of function fields
+/-! # Equivariance of divisor classes under field automorphisms -/
 
-Transport places, divisor classes, and scalar actions along the given field equivalence.
--/
+public section
 
-@[expose] public section
-
-section ProofImplementation
-
-namespace JacobianVarieties.Pic0.Proofs.Pic0_exists_equiv_addEquiv_mk_eq_and_smul_of_ringEquiv
-
-open AlgebraicCurve
+namespace AlgebraicCurve.Pic0
 open scoped Pointwise
 
-noncomputable section
+private theorem image_eq {A B : Type*} [AddCommGroup A] [AddCommGroup B]
+    (e : A ≃+ B) (S : AddSubgroup A) (T : AddSubgroup B)
+    (test : ∀ a, e a ∈ T ↔ a ∈ S) : S.map e.toAddMonoidHom = T := by
+  ext y
+  constructor
+  · rintro ⟨x, hx, rfl⟩
+    exact (test x).mpr hx
+  · intro hy
+    obtain ⟨x, rfl⟩ := e.surjective y
+    exact ⟨x, (test x).mp hy, rfl⟩
 
-namespace Pic0Transport
+/-- Transport divisor classes through any place equivalence preserving degrees
+and the orders of the corresponding rational functions. -/
+theorem ofPlaceEquiv {K K' F F' : Type*} [Field K] [Field K'] [Field F] [Field F']
+    [Algebra K F] [Algebra K' F'] (φ : F ≃+* F') (Φ : Place K F ≃ Place K' F')
+    (orders : ∀ v f, (Φ v).ord (φ f) = v.ord f)
+    (degrees : ∀ v, (Φ v).deg = v.deg) :
+    ∃ e : Pic0 K F ≃+ Pic0 K' F', ∀ D : Divisor.degZero (K := K) (F := F),
+      ∃ h : Finsupp.mapDomain Φ D.val ∈ Divisor.degZero (K := K') (F := F'),
+        e (mk D) = mk ⟨_, h⟩ := by
+  let perm : Divisor K F ≃+ Divisor K' F' := Finsupp.domCongr Φ
+  have coeff (D : Divisor K F) : perm D = Finsupp.mapDomain Φ D := by
+    ext w
+    obtain ⟨v, rfl⟩ := Φ.surjective w
+    change D (Φ.symm (Φ v)) = _
+    rw [Equiv.symm_apply_apply, Finsupp.mapDomain_apply_of_injective Φ.injective]
+  have degree (D : Divisor K F) : Divisor.degree (perm D) = Divisor.degree D := by
+    rw [coeff, Divisor.degree_sum, Divisor.degree_sum]
+    change (Finsupp.mapDomain Φ D).sum (fun w n => n * (w.deg : ℤ)) = _
+    rw [Finsupp.sum_mapDomain_index_inj Φ.injective]
+    simp only [degrees, Finsupp.sum]
+  have zero := image_eq perm Divisor.degZero Divisor.degZero (fun D => by
+    rw [Divisor.mem_degZero, Divisor.mem_degZero, degree])
+  let restricted := (perm.addSubgroupMap Divisor.degZero).trans (AddEquiv.addSubgroupCongr zero)
+  have atPlace (D : Divisor.degZero (K := K) (F := F)) (v : Place K F) :
+      (restricted D).val (Φ v) = D.val v := by
+    change D.val (Φ.symm (Φ v)) = _
+    rw [Equiv.symm_apply_apply]
+  have relations := image_eq restricted (degreeRelations K F) (degreeRelations K' F') (by
+    intro D
+    change Divisor.IsPrincipal (restricted D).val ↔ Divisor.IsPrincipal D.val
+    constructor
+    · rintro ⟨g, hg, eq⟩
+      obtain ⟨f, rfl⟩ := φ.surjective g
+      exact ⟨f, (map_ne_zero φ).mp hg, fun v =>
+        (atPlace D v).symm.trans ((eq (Φ v)).trans (orders v f))⟩
+    · rintro ⟨f, hf, eq⟩
+      refine ⟨φ f, (map_ne_zero φ).mpr hf, fun w => ?_⟩
+      obtain ⟨v, rfl⟩ := Φ.surjective w
+      rw [atPlace, eq, orders])
+  refine ⟨QuotientAddGroup.congr _ _ restricted relations, fun D => ?_⟩
+  have mem : Finsupp.mapDomain Φ D.val ∈ Divisor.degZero := by
+    rw [← coeff, Divisor.mem_degZero, degree]
+    exact D.property
+  exact ⟨mem, congrArg mk (show restricted D = ⟨_, mem⟩ from Subtype.ext (coeff D.val))⟩
 
-variable {K K' F F' : Type} [Field K] [Field K'] [Field F] [Field F'] [Algebra K F] [Algebra K' F']
-
-section Divisors
-
-variable (Φ : Place K F ≃ Place K' F')
-
-theorem mapDomain_apply (D : Divisor K F) (w : Place K' F') :
-    Finsupp.mapDomain Φ D w = D (Φ.symm w) :=
-  Finsupp.mapDomain_equiv_apply D w
-
-theorem mapDomain_symm_mapDomain (D : Divisor K F) :
-    Finsupp.mapDomain Φ.symm (Finsupp.mapDomain Φ D) = D := by
-  rw [← Finsupp.mapDomain_comp, Equiv.symm_comp_self, Finsupp.mapDomain_id]
-
-theorem mapDomain_mapDomain_symm (D' : Divisor K' F') :
-    Finsupp.mapDomain Φ (Finsupp.mapDomain Φ.symm D') = D' := by
-  rw [← Finsupp.mapDomain_comp, Equiv.self_comp_symm, Finsupp.mapDomain_id]
-
-theorem degree_mapDomain (hdeg : ∀ v : Place K F, (Φ v).deg = v.deg) (D : Divisor K F) :
-    Divisor.degree (Finsupp.mapDomain Φ D) = Divisor.degree D := by
-  have e : ∀ {K₁ F₁ : Type} [Field K₁] [Field F₁] [Algebra K₁ F₁] (E : Divisor K₁ F₁),
-      Divisor.degree E = E.sum (fun v c => c * (v.deg : ℤ)) := by
-    intro K₁ F₁ _ _ _ E
-    rw [Divisor.degree, Finsupp.liftAddHom_apply]; rfl
-  rw [e, e, Finsupp.sum_mapDomain_index_inj Φ.injective]
-  simp only [hdeg]
-
-theorem isPrincipal_mapDomain (φ : F ≃+* F')
-    (hord : ∀ (v : Place K F) (f : F), (Φ v).ord (φ f) = v.ord f)
-    {D : Divisor K F} (hD : Divisor.IsPrincipal D) :
-      Divisor.IsPrincipal (Finsupp.mapDomain Φ D) := by
-  obtain ⟨f, hf, hDf⟩ := hD
-  refine ⟨φ f, (map_ne_zero φ).mpr hf, fun w => ?_⟩
-  rw [mapDomain_apply, hDf (Φ.symm w), ← hord (Φ.symm w) f, Equiv.apply_symm_apply]
-
-theorem isPrincipal_mapDomain_symm (φ : F ≃+* F')
-    (hord : ∀ (v : Place K F) (f : F), (Φ v).ord (φ f) = v.ord f)
-    {D' : Divisor K' F'} (hD : Divisor.IsPrincipal D') :
-      Divisor.IsPrincipal (Finsupp.mapDomain Φ.symm D') := by
-  obtain ⟨f', hf, hDf⟩ := hD
-  refine ⟨φ.symm f', (map_ne_zero φ.symm).mpr hf, fun v => ?_⟩
-  rw [Finsupp.mapDomain_equiv_apply, Equiv.symm_symm, hDf (Φ v), ← hord v (φ.symm f'),
-    RingEquiv.apply_symm_apply]
-
-/-- Transport degree-zero divisors along a degree-preserving equivalence of places. -/
-def degZeroMap (hdeg : ∀ v : Place K F, (Φ v).deg = v.deg) :
-    Divisor.degZero (K := K) (F := F) →+ Divisor.degZero (K := K') (F := F') :=
-  ((Finsupp.mapDomain.addMonoidHom Φ).domRestrict (Divisor.degZero (K := K) (F := F))).codRestrict _
-    (fun D => by
-      change Finsupp.mapDomain Φ (D : Divisor K F) ∈ Divisor.degZero
-      rw [Divisor.mem_degZero, degree_mapDomain Φ hdeg]
-      exact D.2)
-
-@[scoped simp] theorem coe_degZeroMap (hdeg : ∀ v : Place K F, (Φ v).deg = v.deg)
-    (D : Divisor.degZero (K := K) (F := F)) :
-    (degZeroMap Φ hdeg D : Divisor K' F') = Finsupp.mapDomain Φ (D : Divisor K F) := rfl
-
-/-- Transport degree-zero divisors back along the inverse equivalence of places. -/
-def degZeroMapSymm (hdeg : ∀ v : Place K F, (Φ v).deg = v.deg) :
-    Divisor.degZero (K := K') (F := F') →+ Divisor.degZero (K := K) (F := F) :=
-  ((Finsupp.mapDomain.addMonoidHom Φ.symm).domRestrict
-    (Divisor.degZero (K := K') (F := F'))).codRestrict _
-    (fun D' => by
-      change Finsupp.mapDomain Φ.symm (D' : Divisor K' F') ∈ Divisor.degZero
-      rw [Divisor.mem_degZero, ← degree_mapDomain Φ hdeg, mapDomain_mapDomain_symm]
-      exact D'.2)
-
-@[scoped simp] theorem coe_degZeroMapSymm (hdeg : ∀ v : Place K F, (Φ v).deg = v.deg)
-    (D' : Divisor.degZero (K := K') (F := F')) :
-    (degZeroMapSymm Φ hdeg D' : Divisor K F) = Finsupp.mapDomain Φ.symm (D' : Divisor K' F') := rfl
-
-end Divisors
-
-section Pic
-
-variable (Φ : Place K F ≃ Place K' F') (φ : F ≃+* F')
-  (hord : ∀ (v : Place K F) (f : F), (Φ v).ord (φ f) = v.ord f)
-  (hdeg : ∀ v : Place K F, (Φ v).deg = v.deg)
-
-/-- The homomorphism on Picard groups induced by transporting places and principal divisors. -/
-def picMap : Pic0 K F →+ Pic0 K' F' :=
-  QuotientAddGroup.map _ _ (degZeroMap Φ hdeg) (by
-    rintro ⟨D, hD0⟩ hD
-    simp only [AddSubgroup.mem_addSubgroupOf] at hD ⊢
-    exact isPrincipal_mapDomain Φ φ hord hD)
-
-/-- The inverse homomorphism on Picard groups induced by the inverse equivalence of places. -/
-def picMapSymm : Pic0 K' F' →+ Pic0 K F :=
-  QuotientAddGroup.map _ _ (degZeroMapSymm Φ hdeg) (by
-    rintro ⟨D, hD0⟩ hD
-    simp only [AddSubgroup.mem_addSubgroupOf] at hD ⊢
-    exact isPrincipal_mapDomain_symm Φ φ hord hD)
-
-theorem picMap_mk (D : Divisor.degZero (K := K) (F := F)) :
-    picMap Φ φ hord hdeg (Pic0.mk D) = Pic0.mk (degZeroMap Φ hdeg D) := rfl
-
-theorem picMapSymm_mk (D' : Divisor.degZero (K := K') (F := F')) :
-    picMapSymm Φ φ hord hdeg (Pic0.mk D') = Pic0.mk (degZeroMapSymm Φ hdeg D') := rfl
-
-/-- The additive equivalence of Picard groups induced by the given equivalence of places. -/
-def picEquiv : Pic0 K F ≃+ Pic0 K' F' :=
-  AddMonoidHom.toAddEquiv (picMap Φ φ hord hdeg) (picMapSymm Φ φ hord hdeg)
-    (by
-      refine AddMonoidHom.ext fun x => ?_
-      obtain ⟨D, rfl⟩ := Pic0.mk_surjective x
-      rw [AddMonoidHom.comp_apply, picMap_mk, picMapSymm_mk, AddMonoidHom.id_apply]
-      exact congrArg Pic0.mk (Subtype.ext (mapDomain_symm_mapDomain Φ (D : Divisor K F))))
-    (by
-      refine AddMonoidHom.ext fun x => ?_
-      obtain ⟨D', rfl⟩ := Pic0.mk_surjective x
-      rw [AddMonoidHom.comp_apply, picMapSymm_mk, picMap_mk, AddMonoidHom.id_apply]
-      exact congrArg Pic0.mk (Subtype.ext (mapDomain_mapDomain_symm Φ (D' : Divisor K' F'))))
-
-theorem picEquiv_mk (D : Divisor.degZero (K := K) (F := F)) :
-    picEquiv Φ φ hord hdeg (Pic0.mk D) = Pic0.mk (degZeroMap Φ hdeg D) := rfl
-
-end Pic
-
-section Equivariance
-
-variable (φ : F ≃+* F') (Φ : Place K F ≃ Place K' F')
-  (hcomap : ∀ v : Place K F, (Φ v).toValuationSubring = v.toValuationSubring.comap φ.symm.toRingHom)
-
-include hcomap in
-theorem map_smul (σ : F ≃ₐ[K] F) (σ' : F' ≃ₐ[K'] F') (hσ : ∀ f : F, φ (σ f) = σ' (φ f))
-    (v : Place K F) :
-    Φ (σ • v) = σ' • Φ v := by
-  have hσ' : ∀ f' : F', σ.symm (φ.symm f') = φ.symm (σ'.symm f') := by
-    intro f'
-    apply φ.injective
-    apply σ'.injective
-    rw [← hσ, AlgEquiv.apply_symm_apply, RingEquiv.apply_symm_apply, RingEquiv.apply_symm_apply,
-      AlgEquiv.apply_symm_apply]
-  apply Place.ext
-  ext f'
-  rw [hcomap, Place.smul_toValuationSubring, Place.smul_toValuationSubring,
-    ValuationSubring.mem_comap,
-    ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem,
-    ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem,
-    hcomap, ValuationSubring.mem_comap]
-  change σ⁻¹ • (φ.symm f') ∈ v.toValuationSubring ↔ φ.symm (σ'⁻¹ • f') ∈ v.toValuationSubring
-  rw [AlgEquiv.smul_def, AlgEquiv.smul_def, AlgEquiv.aut_inv, AlgEquiv.aut_inv, hσ']
-
-end Equivariance
-
-end Pic0Transport
-
-end
-
-open Pic0Transport in
-theorem _root_.AlgebraicCurve.Pic0.exists_equiv_addEquiv_mk_eq_and_smul_of_ringEquiv
+theorem exists_equiv_addEquiv_mk_eq_and_smul_of_ringEquiv
     {K K' F F' : Type} [Field K] [Field K'] [Field F] [Field F'] [Algebra K F] [Algebra K' F']
     (e : K ≃+* K') (φ : F ≃+* F') (hφ : ∀ a : K, φ (algebraMap K F a) = algebraMap K' F' (e a)) :
     ∃ (Φ : Place K F ≃ Place K' F') (Ψ : Pic0 K F ≃+ Pic0 K' F'),
@@ -194,23 +82,28 @@ theorem _root_.AlgebraicCurve.Pic0.exists_equiv_addEquiv_mk_eq_and_smul_of_ringE
           Ψ (Pic0.mk D) = Pic0.mk ⟨_, hD⟩) ∧
       (∀ (σ : F ≃ₐ[K] F) (σ' : F' ≃ₐ[K'] F'), (∀ f : F, φ (σ f) = σ' (φ f)) →
         ∀ x : Pic0 K F, Ψ (σ • x) = σ' • Ψ x) := by
-  obtain ⟨Φ, hcomap, hord, hdeg⟩ :=
-    AlgebraicCurve.Place.exists_equiv_comap_eq_and_ord_eq_and_deg_eq_of_ringEquiv e φ hφ
-  refine ⟨Φ, picEquiv Φ φ hord hdeg, hcomap, fun D => ⟨(degZeroMap Φ hdeg D).2, ?_⟩,
-    fun σ σ' hσ x => ?_⟩
-  · rfl
-  · obtain ⟨D, rfl⟩ := Pic0.mk_surjective x
-    rw [Pic0.smul_mk, picEquiv_mk, picEquiv_mk, Pic0.smul_mk]
-    refine congrArg Pic0.mk (Subtype.ext ?_)
-    rw [coe_degZeroMap, Pic0.coe_degZeroSMulHom, Pic0.coe_degZeroSMulHom, coe_degZeroMap]
-    ext w
-    rw [mapDomain_apply, Divisor.smul_apply, Divisor.smul_apply, mapDomain_apply]
-    congr 1
-    apply Φ.injective
-    apply MulAction.injective σ'
-    change σ' • Φ (σ⁻¹ • Φ.symm w) = σ' • Φ (Φ.symm (σ'⁻¹ • w))
-    rw [← map_smul φ Φ hcomap σ σ' hσ, smul_inv_smul,
-      Equiv.apply_symm_apply, Equiv.apply_symm_apply,
-      smul_inv_smul]
-end JacobianVarieties.Pic0.Proofs.Pic0_exists_equiv_addEquiv_mk_eq_and_smul_of_ringEquiv
-end ProofImplementation
+  obtain ⟨Φ, ring, orders, degrees⟩ :=
+    Place.exists_equiv_comap_eq_and_ord_eq_and_deg_eq_of_ringEquiv e φ hφ
+  obtain ⟨ψ, classes⟩ := ofPlaceEquiv φ Φ orders degrees
+  refine ⟨Φ, ψ, ring, classes, ?_⟩
+  intro σ τ intertwine x
+  have commute : Φ ∘ (fun v : Place K F => σ • v) = (fun w : Place K' F' => τ • w) ∘ Φ := by
+    funext v
+    change Φ (σ • v) = τ • Φ v
+    apply Place.ext
+    ext y
+    obtain ⟨z, rfl⟩ := φ.surjective y
+    obtain ⟨f, rfl⟩ := σ.surjective z
+    rw [Place.integral_iff_order, Place.integral_iff_order, orders, Place.ord_smul,
+      intertwine, Place.ord_smul, orders]
+  obtain ⟨D, rfl⟩ := mk_surjective x
+  obtain ⟨hD, value⟩ := classes D
+  obtain ⟨hs, shifted⟩ := classes (degZeroSMulHom σ D)
+  rw [smul_mk, shifted, value, smul_mk]
+  apply congrArg mk
+  apply Subtype.ext
+  change Finsupp.mapDomain Φ (σ • D.val) = τ • Finsupp.mapDomain Φ D.val
+  rw [Divisor.smul_def, Divisor.smul_def, ← Finsupp.mapDomain_comp,
+    ← Finsupp.mapDomain_comp, commute]
+
+end AlgebraicCurve.Pic0

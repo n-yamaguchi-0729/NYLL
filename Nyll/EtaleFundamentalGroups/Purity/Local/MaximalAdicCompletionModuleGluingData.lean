@@ -150,7 +150,7 @@ def sectionsToPuncturedCech :
     ((LinearMap.snd R D.completion ((i : ι) → D.principal i)).comp
       D.Sections.subtype) <| by
         intro x
-        have hx := congrArg Prod.snd x.2
+        have hx := congrArg Prod.snd x.property
         exact hx
 
 /-- The canonical map from global sections to the completion component. -/
@@ -166,12 +166,12 @@ def localProjection (i : ι) : D.Sections →ₗ[R] D.principal i :=
 
 @[simp]
 theorem completionProjection_apply (x : D.Sections) :
-    D.completionProjection x = x.1.1 :=
+    D.completionProjection x = x.val.1 :=
   rfl
 
 @[simp]
 theorem localProjection_apply (x : D.Sections) (i : ι) :
-    D.localProjection i x = x.1.2 i :=
+    D.localProjection i x = x.val.2 i :=
   rfl
 
 end ModuleFormalGluingDatum
@@ -230,7 +230,7 @@ def maximalAdicCompletionStandardModuleGluingMap :
         LocalizedModule.mkLinearMap (maximalAdicCompletionGluingPowers R i) M) <| by
           intro m
           apply Prod.ext
-          · exact (maximalAdicCompletionMixedEqualizerMap R M m).2
+          · exact (maximalAdicCompletionMixedEqualizerMap R M m).property
           · funext i j
             change LocalizedModule.mk (LocalizedModule.mk m 1) 1 =
               IsLocalizedModule.map (maximalAdicCompletionGluingPowers R j)
@@ -247,7 +247,7 @@ def maximalAdicCompletionStandardModuleGluingMap :
 omit [IsNoetherianRing R] in
 @[simp]
 theorem maximalAdicCompletionStandardModuleGluingMap_completion (m : M) :
-    (maximalAdicCompletionStandardModuleGluingMap R M m).1.1 =
+    (maximalAdicCompletionStandardModuleGluingMap R M m).val.1 =
       1 ⊗ₜ[R] m :=
   rfl
 
@@ -255,7 +255,7 @@ omit [IsNoetherianRing R] in
 @[simp]
 theorem maximalAdicCompletionStandardModuleGluingMap_localization
     (m : M) (i : MaximalAdicCompletionMixed.GeneratorIndex R) :
-    (maximalAdicCompletionStandardModuleGluingMap R M m).1.2 i =
+    (maximalAdicCompletionStandardModuleGluingMap R M m).val.2 i =
       LocalizedModule.mk m 1 :=
   rfl
 
@@ -271,7 +271,7 @@ omit [IsNoetherianRing R] in
 @[simp]
 theorem maximalAdicCompletionStandardPuncturedCechMap_apply
     (m : M) :
-    (maximalAdicCompletionStandardPuncturedCechMap R M m).1 =
+    (maximalAdicCompletionStandardPuncturedCechMap R M m).val =
       fun i ↦ LocalizedModule.mkLinearMap (maximalAdicCompletionGluingPowers R i) M m :=
   rfl
 
@@ -280,11 +280,11 @@ maximal-ideal-power torsion. -/
 theorem exists_pow_annihilates_of_standardPuncturedCechMap_eq_zero
     (m : M)
     (hm : maximalAdicCompletionStandardPuncturedCechMap R M m = 0) :
-    ∃ n : ℕ, ∀ r : ((maximalIdeal R) ^ n : Ideal R), r.1 • m = 0 := by
+    ∃ n : ℕ, ∀ r : ((maximalIdeal R) ^ n : Ideal R), r.val • m = 0 := by
   have hloc : ∀ i : MaximalAdicCompletionMixed.GeneratorIndex R,
       LocalizedModule.mkLinearMap (maximalAdicCompletionGluingPowers R i) M m = 0 := by
     intro i
-    have hm' := congrArg (fun z ↦ z.1 i) hm
+    have hm' := congrArg (fun z ↦ z.val i) hm
     change LocalizedModule.mkLinearMap (maximalAdicCompletionGluingPowers R i) M m = 0 at hm'
     exact hm'
   have hspan :
@@ -294,7 +294,7 @@ theorem exists_pow_annihilates_of_standardPuncturedCechMap_eq_zero
       ext x
       constructor
       · rintro ⟨i, rfl⟩
-        exact i.2
+        exact i.property
       · intro hx
         exact ⟨⟨x, hx⟩, rfl⟩
     rw [hrange]
@@ -314,17 +314,17 @@ noncomputable def maximalAdicCompletionStandardModuleGluingSectionsEquiv :
       · intro m n hmn
         apply (maximalAdicCompletionMixedEqualizerEquiv R M).injective
         apply Subtype.ext
-        exact congrArg (fun z ↦ z.1) hmn
+        exact congrArg (fun z ↦ z.val) hmn
       · intro x
         let q : LinearMap.eqLocus
             (maximalAdicCompletionMixedLeft R M)
             (maximalAdicCompletionMixedRight R M) :=
-          ⟨x.1, congrArg Prod.fst x.2⟩
+          ⟨x.val, congrArg Prod.fst x.property⟩
         let m : M := (maximalAdicCompletionMixedEqualizerEquiv R M).symm q
         refine ⟨m, Subtype.ext ?_⟩
         have hq :
-            ((maximalAdicCompletionMixedEqualizerEquiv R M m).1 :
-                MaximalAdicCompletionMixedSource R M) = q.1 := by
+            ((maximalAdicCompletionMixedEqualizerEquiv R M m).val :
+                MaximalAdicCompletionMixedSource R M) = q.val := by
           simpa only [m] using congrArg Subtype.val
             ((maximalAdicCompletionMixedEqualizerEquiv R M).apply_symm_apply q)
         exact hq

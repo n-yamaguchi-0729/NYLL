@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -23,11 +23,7 @@ public import Nyll.AlgebraicCurves.Cohomology.Sheaves.EulerCharacteristic.Relati
 public import Nyll.AlgebraicCurves.Cohomology.Sheaves.EulerCharacteristic.RelativeDivisorIEqZeroSchemeIdealEulerCharEqSmoothFibre
 public import Nyll.AlgebraicCurves.Cohomology.Sheaves.EulerCharacteristic.SheafEulerCharEqAdd
 public import Nyll.AlgebraicCurves.Cohomology.Sheaves.EulerCharacteristic.SheafEulerCharTwistPushforwardUnitSuccSubEq
-public import Nyll.AlgebraicCurves.Cohomology.Sheaves.EulerCharacteristic.SheafEulerCharTwistPushforwardUnitSuccSubEqMonoidalV2
 public import Nyll.AlgebraicCurves.Cohomology.Sheaves.EulerCharacteristic.SheafEulerPolynomialTensorTensorPowEq
-public import Nyll.AlgebraicCurves.Cohomology.Sheaves.EulerCharacteristic.SheafEulerPolynomialTensorTensorPowEqMonoidalV2
 public import Nyll.AlgebraicCurves.Cohomology.Sheaves.EulerCharacteristic.SheafEulerPolynomialTwistTensorPowEq
-public import Nyll.AlgebraicCurves.Cohomology.Sheaves.EulerCharacteristic.SheafEulerPolynomialTwistTensorPowEqMonoidalV2
-public import Nyll.AlgebraicCurves.Cohomology.Sheaves.EulerCharacteristic.SubsingletonHSuccEulerCharEqSumRange
 public import Nyll.AlgebraicCurves.Cohomology.Sheaves.EulerCharacteristic.TwistEulerDifferenceSupport
 public import Nyll.AlgebraicCurves.Cohomology.Sheaves.EulerCharacteristic.TwoAffineKernelEulerCharacteristic

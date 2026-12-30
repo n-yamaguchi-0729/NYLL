@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -36,14 +36,14 @@ theorem exists_marked_equiv_of_finite_realizations (hp : 2 < p)
     {ζ : Ω} (hζ : IsPrimitiveRoot ζ p)
     (hσ : padicTameModCyclotomicCharacter Q hζ (e (TamePresentation.sigma p)) = 1) :
     let χ := (padicTameModCyclotomicCharacter Q hζ).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom e)
+      (ContinuousMonoidHom.ofClass e)
     let h := teichmullerUnits p (χ (TamePresentation.tau p))
-    let π := (ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp (padicTameProjection p Q)
+    let π := (ContinuousMonoidHom.ofClass e.symm).comp (padicTameProjection p Q)
     let πX := Model.tameProjection p h
     let hπX := Model.tameProjection_surjective p h
     (∀ U : OpenNormalSubgroup (Model.Carrier p h), Nonempty (MarkedEpimorphism π πX hπX U)) →
       ∃ g : Gp ≃ₜ* Model.Carrier p h,
-        πX.comp (ContinuousMonoidHom.toContinuousMonoidHom g) = π := by
+        πX.comp (ContinuousMonoidHom.ofClass g) = π := by
   intro χ h π πX hπX hExists
   have hP : HasPGroupOpenNormalBasis p πX.toMonoidHom.ker :=
     Model.tameProjection_ker_isProP p h
@@ -100,7 +100,7 @@ theorem exists_padicFiniteExtension_markedEquiv_of_finite_realizations
     let hπX := FiniteExtensionModel.tameProjection_surjective p f nfull depth g β a b hf
     (∀ U : OpenNormalSubgroup Xfull, Nonempty (MarkedEpimorphism πK πfull hπX U)) →
       ∃ e : Gfull ≃ₜ* Xfull,
-        (πfull).comp (ContinuousMonoidHom.toContinuousMonoidHom e) = πK := by
+        (πfull).comp (ContinuousMonoidHom.ofClass e) = πK := by
   intro hπX hExists
   have hPfull : HasPGroupOpenNormalBasis p (πfull).toMonoidHom.ker :=
     FiniteExtensionModel.tameProjection_ker_isProP p f nfull depth g β a b hf

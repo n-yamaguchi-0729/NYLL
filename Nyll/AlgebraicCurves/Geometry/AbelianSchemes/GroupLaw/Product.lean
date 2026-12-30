@@ -1,14 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,275 +9,245 @@ module
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Basic
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
+public import Mathlib.Algebra.Group.Prod
+public import Mathlib.Algebra.Group.TransferInstance
+public import Nyll.AlgebraicCurves.Geometry.AbelianSchemes.GroupLaw.Action
 
-/-!
-# Product
--/
+/-! # Products by transport of the groups of test points -/
 
 @[expose] public section
 
 noncomputable section
 
-universe u
-
 open CategoryTheory CategoryTheory.Limits AlgebraicGeometry NeronModelInfra
+
+universe u
 
 namespace GoodReductionJacobian
 
-section Product
+section
 
 variable {R : Type u} [CommRing R] {B C : Scheme.{u}}
-  (g : B ⟶ Spec (CommRingCat.of R)) (h : C ⟶ Spec (CommRingCat.of R))
+  (g : B ⟶ Spec (.of R)) (h : C ⟶ Spec (.of R))
 
-/-- The structure morphism of the fibre product over the base ring. -/
-abbrev prodStr : pullback g h ⟶ Spec (CommRingCat.of R) := pullback.fst g h ≫ g
+/-- Structure morphism of the fibre product. -/
+abbrev prodStr := pullback.fst g h ≫ g
 
 theorem pullback_snd_comp_eq_prodStr : pullback.snd g h ≫ h = prodStr g h :=
-  pullback.condition.symm
+  (pullback.condition (f := g) (g := h)).symm
 
 variable {g h}
 
-section Points
+/-- First projection over the base. -/
+def prodFst : SchemeHomOver (prodStr g h) g :=
+  SchemeHomOver.castBase (pullback_snd_comp_eq_prodStr g h) (RelativeGroupLaw.projections g h).1
 
-variable {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R)}
+/-- Second projection over the base. -/
+def prodSnd : SchemeHomOver (prodStr g h) h :=
+  SchemeHomOver.castBase (pullback_snd_comp_eq_prodStr g h) (RelativeGroupLaw.projections g h).2
 
-/-- The first component of a point of the fibre product. -/
-def prodFstPt (z : SchemeHomOver t (prodStr g h)) : SchemeHomOver t g :=
-  ⟨z.1 ≫ pullback.fst g h, by rw [Category.assoc]; exact z.2⟩
+@[simp] theorem prodFst_coe : (prodFst (g := g) (h := h)).val = pullback.fst g h := rfl
+@[simp] theorem prodSnd_coe : (prodSnd (g := g) (h := h)).val = pullback.snd g h := rfl
 
-/-- The second component of a point of the fibre product. -/
-def prodSndPt (z : SchemeHomOver t (prodStr g h)) : SchemeHomOver t h :=
-  ⟨z.1 ≫ pullback.snd g h, by rw [Category.assoc, pullback_snd_comp_eq_prodStr]; exact z.2⟩
+section
 
-/-- The point of the fibre product determined by a pair of points over the same base. -/
-def prodPairPt (x : SchemeHomOver t g) (y : SchemeHomOver t h) : SchemeHomOver t (prodStr g h) :=
-  ⟨pullback.lift x.1 y.1 (x.2.trans y.2.symm), by
-    rw [← Category.assoc, pullback.lift_fst]; exact x.2⟩
+variable {T : Scheme.{u}} {t : T ⟶ Spec (.of R)}
+
+/-- Express the universal property in relative points. -/
+def prodPointEquiv (t : T ⟶ Spec (.of R)) :
+    SchemeHomOver t (prodStr g h) ≃ SchemeHomOver t g × SchemeHomOver t h where
+  toFun z := (NeronModelInfra.schemeHomOverComp z prodFst,
+    NeronModelInfra.schemeHomOverComp z prodSnd)
+  invFun p := ⟨pullback.lift p.1.val p.2.val (p.1.property.trans p.2.property.symm), by
+    rw [prodStr, pullback.lift_fst_assoc, p.1.property]⟩
+  left_inv z := Subtype.ext (pullback.hom_ext (pullback.lift_fst _ _ _) (pullback.lift_snd _ _ _))
+  right_inv p := Prod.ext (Subtype.ext (pullback.lift_fst _ _ _))
+    (Subtype.ext (pullback.lift_snd _ _ _))
+
+/-- First component of a point of the product. -/
+def prodFstPt (z : SchemeHomOver t (prodStr g h)) := (prodPointEquiv t z).1
+/-- Second component of a point of the product. -/
+def prodSndPt (z : SchemeHomOver t (prodStr g h)) := (prodPointEquiv t z).2
+/-- Pair two points over a common test scheme. -/
+def prodPairPt (x : SchemeHomOver t g) (y : SchemeHomOver t h) := (prodPointEquiv t).symm (x, y)
 
 @[simp] theorem prodFstPt_coe (z : SchemeHomOver t (prodStr g h)) :
-    (prodFstPt z).1 = z.1 ≫ pullback.fst g h :=
-  rfl
+    (prodFstPt z).val = z.val ≫ pullback.fst g h := rfl
 
 @[simp] theorem prodSndPt_coe (z : SchemeHomOver t (prodStr g h)) :
-    (prodSndPt z).1 = z.1 ≫ pullback.snd g h :=
-  rfl
+    (prodSndPt z).val = z.val ≫ pullback.snd g h := rfl
 
 @[simp] theorem prodPairPt_coe (x : SchemeHomOver t g) (y : SchemeHomOver t h) :
-    (prodPairPt x y).1 = pullback.lift x.1 y.1 (x.2.trans y.2.symm) :=
-  rfl
+    (prodPairPt x y).val = pullback.lift x.val y.val (x.property.trans y.property.symm) := rfl
 
 @[simp] theorem prodFstPt_prodPairPt (x : SchemeHomOver t g) (y : SchemeHomOver t h) :
     prodFstPt (prodPairPt x y) = x :=
-  Subtype.ext (pullback.lift_fst _ _ _)
+  congrArg Prod.fst ((prodPointEquiv t).apply_symm_apply (x, y))
 
 @[simp] theorem prodSndPt_prodPairPt (x : SchemeHomOver t g) (y : SchemeHomOver t h) :
     prodSndPt (prodPairPt x y) = y :=
-  Subtype.ext (pullback.lift_snd _ _ _)
+  congrArg Prod.snd ((prodPointEquiv t).apply_symm_apply (x, y))
 
 theorem prodPt_ext {z w : SchemeHomOver t (prodStr g h)} (h1 : prodFstPt z = prodFstPt w)
-    (h2 : prodSndPt z = prodSndPt w) : z = w := by
-  apply Subtype.ext
-  apply pullback.hom_ext
-  · exact congrArg Subtype.val h1
-  · exact congrArg Subtype.val h2
+    (h2 : prodSndPt z = prodSndPt w) : z = w :=
+  (prodPointEquiv t).injective (Prod.ext h1 h2)
 
 @[simp] theorem prodPairPt_prodFstPt_prodSndPt (z : SchemeHomOver t (prodStr g h)) :
     prodPairPt (prodFstPt z) (prodSndPt z) = z :=
-  prodPt_ext (prodFstPt_prodPairPt _ _) (prodSndPt_prodPairPt _ _)
-
-/-- The equivalence between points of the fibre product and pairs of points over the base. -/
-def prodPointEquiv (t : T ⟶ Spec (CommRingCat.of R)) :
-    SchemeHomOver t (prodStr g h) ≃ SchemeHomOver t g × SchemeHomOver t h where
-  toFun z := (prodFstPt z, prodSndPt z)
-  invFun p := prodPairPt p.1 p.2
-  left_inv z := prodPairPt_prodFstPt_prodSndPt z
-  right_inv := fun ⟨x, y⟩ => Prod.ext (prodFstPt_prodPairPt x y) (prodSndPt_prodPairPt x y)
-
-theorem prodFstPt_natural {T' : Scheme.{u}} {t' : T' ⟶ Spec (CommRingCat.of R)} (ψ : T' ⟶ T)
-    (hψ : ψ ≫ t = t') (z : SchemeHomOver t (prodStr g h)) :
-    prodFstPt (schemeHomOverComp ψ hψ z) = schemeHomOverComp ψ hψ (prodFstPt z) :=
-  Subtype.ext (Category.assoc _ _ _)
-
-theorem prodSndPt_natural {T' : Scheme.{u}} {t' : T' ⟶ Spec (CommRingCat.of R)} (ψ : T' ⟶ T)
-    (hψ : ψ ≫ t = t') (z : SchemeHomOver t (prodStr g h)) :
-    prodSndPt (schemeHomOverComp ψ hψ z) = schemeHomOverComp ψ hψ (prodSndPt z) :=
-  Subtype.ext (Category.assoc _ _ _)
-
-theorem prodPairPt_natural {T' : Scheme.{u}} {t' : T' ⟶ Spec (CommRingCat.of R)} (ψ : T' ⟶ T)
-    (hψ : ψ ≫ t = t') (x : SchemeHomOver t g) (y : SchemeHomOver t h) :
-    schemeHomOverComp ψ hψ (prodPairPt x y) =
-      prodPairPt (schemeHomOverComp ψ hψ x) (schemeHomOverComp ψ hψ y) := by
-  apply prodPt_ext
-  · rw [prodFstPt_natural, prodFstPt_prodPairPt, prodFstPt_prodPairPt]
-  · rw [prodSndPt_natural, prodSndPt_prodPairPt, prodSndPt_prodPairPt]
+  (prodPointEquiv t).symm_apply_apply z
 
 theorem prodFstPt_schemeHomOverComp {S : Scheme.{u}} {s : S ⟶ Spec (CommRingCat.of R)}
     (x : SchemeHomOver s t) (z : SchemeHomOver t (prodStr g h)) :
     prodFstPt (NeronModelInfra.schemeHomOverComp x z) = NeronModelInfra.schemeHomOverComp x
       (prodFstPt z) :=
-  Subtype.ext (Category.assoc _ _ _)
+  schemeHomOverComp_assoc x z prodFst
+
+theorem prodFstPt_natural {T' : Scheme.{u}} {t' : T' ⟶ Spec (CommRingCat.of R)} (ψ : T' ⟶ T)
+    (hψ : ψ ≫ t = t') (z : SchemeHomOver t (prodStr g h)) :
+    prodFstPt (schemeHomOverComp ψ hψ z) = schemeHomOverComp ψ hψ (prodFstPt z) :=
+  prodFstPt_schemeHomOverComp ⟨ψ, hψ⟩ z
 
 theorem prodSndPt_schemeHomOverComp {S : Scheme.{u}} {s : S ⟶ Spec (CommRingCat.of R)}
     (x : SchemeHomOver s t) (z : SchemeHomOver t (prodStr g h)) :
     prodSndPt (NeronModelInfra.schemeHomOverComp x z) = NeronModelInfra.schemeHomOverComp x
       (prodSndPt z) :=
-  Subtype.ext (Category.assoc _ _ _)
+  schemeHomOverComp_assoc x z prodSnd
+
+theorem prodSndPt_natural {T' : Scheme.{u}} {t' : T' ⟶ Spec (CommRingCat.of R)} (ψ : T' ⟶ T)
+    (hψ : ψ ≫ t = t') (z : SchemeHomOver t (prodStr g h)) :
+    prodSndPt (schemeHomOverComp ψ hψ z) = schemeHomOverComp ψ hψ (prodSndPt z) :=
+  prodSndPt_schemeHomOverComp ⟨ψ, hψ⟩ z
 
 theorem schemeHomOverComp_prodPairPt {S : Scheme.{u}} {s : S ⟶ Spec (CommRingCat.of R)}
     (x : SchemeHomOver s t) (y : SchemeHomOver t g) (z : SchemeHomOver t h) :
     NeronModelInfra.schemeHomOverComp x (prodPairPt y z) =
-      prodPairPt (NeronModelInfra.schemeHomOverComp x y) (NeronModelInfra.schemeHomOverComp x z) :=
-        by
-  apply prodPt_ext
-  · rw [prodFstPt_schemeHomOverComp, prodFstPt_prodPairPt, prodFstPt_prodPairPt]
-  · rw [prodSndPt_schemeHomOverComp, prodSndPt_prodPairPt, prodSndPt_prodPairPt]
+      prodPairPt (NeronModelInfra.schemeHomOverComp x y)
+        (NeronModelInfra.schemeHomOverComp x z) := by
+  apply Subtype.ext
+  apply pullback.hom_ext <;>
+    simp only [NeronModelInfra.schemeHomOverComp_coe, prodPairPt_coe, Category.assoc,
+      pullback.lift_fst, pullback.lift_snd]
 
-end Points
+theorem prodPairPt_natural {T' : Scheme.{u}} {t' : T' ⟶ Spec (CommRingCat.of R)} (ψ : T' ⟶ T)
+    (hψ : ψ ≫ t = t') (x : SchemeHomOver t g) (y : SchemeHomOver t h) :
+    schemeHomOverComp ψ hψ (prodPairPt x y) =
+      prodPairPt (schemeHomOverComp ψ hψ x) (schemeHomOverComp ψ hψ y) :=
+  schemeHomOverComp_prodPairPt ⟨ψ, hψ⟩ x y
+
+end
 
 namespace RelativeGroupLaw
 
-/-- The componentwise relative group law on the fibre product. -/
-def prod (GB : RelativeGroupLaw R g) (GC : RelativeGroupLaw R h) : RelativeGroupLaw R (prodStr g h)
-  where
-  mul t z w := prodPairPt (GB.mul t (prodFstPt z) (prodFstPt w)) (GC.mul t (prodSndPt z) (prodSndPt
-    w))
-  one t := prodPairPt (GB.one t) (GC.one t)
-  inv t z := prodPairPt (GB.inv t (prodFstPt z)) (GC.inv t (prodSndPt z))
-  mul_assoc t x y z := by
-    apply prodPt_ext
-    · simp only [prodFstPt_prodPairPt, GB.mul_assoc]
-    · simp only [prodSndPt_prodPairPt, GC.mul_assoc]
-  one_mul t x := by
-    apply prodPt_ext
-    · simp only [prodFstPt_prodPairPt, GB.one_mul]
-    · simp only [prodSndPt_prodPairPt, GC.one_mul]
-  mul_one t x := by
-    apply prodPt_ext
-    · simp only [prodFstPt_prodPairPt, GB.mul_one]
-    · simp only [prodSndPt_prodPairPt, GC.mul_one]
-  inv_mul_cancel t x := by
-    apply prodPt_ext
-    · simp only [prodFstPt_prodPairPt, GB.inv_mul_cancel]
-    · simp only [prodSndPt_prodPairPt, GC.inv_mul_cancel]
-  mul_natural t t' ψ hψ x y := by
-    rw [prodPairPt_natural, GB.mul_natural, GC.mul_natural, prodFstPt_natural, prodFstPt_natural,
-      prodSndPt_natural, prodSndPt_natural]
-
 variable (GB : RelativeGroupLaw R g) (GC : RelativeGroupLaw R h)
 
-section Unfolding
+/-- Take products in groups first, then transport to the represented functor. -/
+def prod : RelativeGroupLaw R (prodStr g h) :=
+  ofPointGroups (fun _ t =>
+    let _ := GB.pointGroup t
+    let _ := GC.pointGroup t
+    (prodPointEquiv (g := g) (h := h) t).group) (by
+      intro T T' t t' ψ hψ x y
+      change schemeHomOverComp ψ hψ (prodPairPt
+        (GB.mul t (prodFstPt x) (prodFstPt y)) (GC.mul t (prodSndPt x) (prodSndPt y))) =
+        prodPairPt (GB.mul t' (prodFstPt (schemeHomOverComp ψ hψ x))
+          (prodFstPt (schemeHomOverComp ψ hψ y)))
+          (GC.mul t' (prodSndPt (schemeHomOverComp ψ hψ x))
+            (prodSndPt (schemeHomOverComp ψ hψ y)))
+      simp only [prodPairPt_natural, prodFstPt_natural, prodSndPt_natural,
+        GB.mul_natural, GC.mul_natural])
 
-variable {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
+variable {T : Scheme.{u}} (t : T ⟶ Spec (.of R))
 
 @[simp] theorem prod_mul (z w : SchemeHomOver t (prodStr g h)) :
     (GB.prod GC).mul t z w =
       prodPairPt (GB.mul t (prodFstPt z) (prodFstPt w)) (GC.mul t (prodSndPt z) (prodSndPt w)) :=
-  rfl
+        rfl
 
-@[simp] theorem prod_one : (GB.prod GC).one t = prodPairPt (GB.one t) (GC.one t) :=
-  rfl
+@[simp] theorem prod_one : (GB.prod GC).one t = prodPairPt (GB.one t) (GC.one t) := rfl
 
 @[simp] theorem prod_inv (z : SchemeHomOver t (prodStr g h)) :
-    (GB.prod GC).inv t z = prodPairPt (GB.inv t (prodFstPt z)) (GC.inv t (prodSndPt z)) :=
-  rfl
+    (GB.prod GC).inv t z = prodPairPt (GB.inv t (prodFstPt z)) (GC.inv t (prodSndPt z)) := rfl
 
 theorem prodFstPt_mul (z w : SchemeHomOver t (prodStr g h)) :
-    prodFstPt ((GB.prod GC).mul t z w) = GB.mul t (prodFstPt z) (prodFstPt w) :=
-  prodFstPt_prodPairPt _ _
+    prodFstPt ((GB.prod GC).mul t z w) = GB.mul t (prodFstPt z) (prodFstPt w) := by rw [prod_mul,
+      prodFstPt_prodPairPt]
 
 theorem prodSndPt_mul (z w : SchemeHomOver t (prodStr g h)) :
-    prodSndPt ((GB.prod GC).mul t z w) = GC.mul t (prodSndPt z) (prodSndPt w) :=
-  prodSndPt_prodPairPt _ _
+    prodSndPt ((GB.prod GC).mul t z w) = GC.mul t (prodSndPt z) (prodSndPt w) := by rw [prod_mul,
+      prodSndPt_prodPairPt]
 
 theorem prodPairPt_mul_prodPairPt (x x' : SchemeHomOver t g) (y y' : SchemeHomOver t h) :
     (GB.prod GC).mul t (prodPairPt x y) (prodPairPt x' y') = prodPairPt (GB.mul t x x') (GC.mul t y
       y') := by
-  simp only [prod_mul, prodFstPt_prodPairPt, prodSndPt_prodPairPt]
-
-end Unfolding
+  apply prodPt_ext
+  · simp only [prodFstPt_mul, prodFstPt_prodPairPt]
+  · simp only [prodSndPt_mul, prodSndPt_prodPairPt]
 
 theorem IsCommutative.prod {GB : RelativeGroupLaw R g} {GC : RelativeGroupLaw R h} (hB :
   GB.IsCommutative)
     (hC : GC.IsCommutative) : (GB.prod GC).IsCommutative := by
-  intro T t z w
-  simp only [prod_mul, hB t (prodFstPt z), hC t (prodSndPt z)]
+  intro T t u v
+  apply prodPt_ext
+  · rw [prodFstPt_mul, prodFstPt_mul]
+    exact hB t _ _
+  · rw [prodSndPt_mul, prodSndPt_mul]
+    exact hC t _ _
 
 end RelativeGroupLaw
 
-/-- The first projection of the product as a morphism over the base. -/
-def prodFst : SchemeHomOver (prodStr g h) g :=
-  ⟨pullback.fst g h, rfl⟩
-
-/-- The second projection of the product as a morphism over the base. -/
-def prodSnd : SchemeHomOver (prodStr g h) h :=
-  ⟨pullback.snd g h, pullback_snd_comp_eq_prodStr g h⟩
-
-/-- The inclusion of the first factor with the identity point in the second factor. -/
-def prodInl (GC : RelativeGroupLaw R h) : SchemeHomOver g (prodStr g h) :=
-  prodPairPt (schemeHomOverId g) (GC.one g)
-
-/-- The inclusion of the second factor with the identity point in the first factor. -/
-def prodInr (GB : RelativeGroupLaw R g) : SchemeHomOver h (prodStr g h) :=
-  prodPairPt (GB.one h) (schemeHomOverId h)
-
-@[simp] theorem prodFst_coe : (prodFst (g := g) (h := h)).1 = pullback.fst g h := rfl
-
-@[simp] theorem prodSnd_coe : (prodSnd (g := g) (h := h)).1 = pullback.snd g h := rfl
-
-section MapsOnPoints
-
 variable (GB : RelativeGroupLaw R g) (GC : RelativeGroupLaw R h)
-variable {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
+
+/-- Include the first factor using the identity of the second. -/
+def prodInl : SchemeHomOver g (prodStr g h) :=
+  (prodPointEquiv g).symm (schemeHomOverId g, GC.one g)
+
+/-- Include the second factor using the identity of the first. -/
+def prodInr : SchemeHomOver h (prodStr g h) :=
+  (prodPointEquiv h).symm (GB.one h, schemeHomOverId h)
+
+variable {T : Scheme.{u}} (t : T ⟶ Spec (.of R))
 
 theorem schemeHomOverComp_prodFst (z : SchemeHomOver t (prodStr g h)) :
-    NeronModelInfra.schemeHomOverComp z (prodFst (g := g) (h := h)) = prodFstPt z :=
-  rfl
+    NeronModelInfra.schemeHomOverComp z (prodFst (g := g) (h := h)) = prodFstPt z := rfl
 
 theorem schemeHomOverComp_prodSnd (z : SchemeHomOver t (prodStr g h)) :
-    NeronModelInfra.schemeHomOverComp z (prodSnd (g := g) (h := h)) = prodSndPt z :=
-  rfl
+    NeronModelInfra.schemeHomOverComp z (prodSnd (g := g) (h := h)) = prodSndPt z := rfl
 
 theorem schemeHomOverComp_prodInl (x : SchemeHomOver t g) :
-    NeronModelInfra.schemeHomOverComp x (prodInl GC) = prodPairPt x (GC.one t) := by
-  unfold prodInl
-  rw [schemeHomOverComp_prodPairPt, schemeHomOverComp_id_right]
-  congr 1
-  exact GC.one_natural g t x.1 x.2
+    NeronModelInfra.schemeHomOverComp x (prodInl GC) = prodPairPt x (GC.one t) :=
+  (schemeHomOverComp_prodPairPt x (schemeHomOverId g) (GC.one g)).trans
+    (congrArg₂ prodPairPt (schemeHomOverComp_id_right x) (GC.one_natural g t x.val x.property))
 
 theorem schemeHomOverComp_prodInr (y : SchemeHomOver t h) :
-    NeronModelInfra.schemeHomOverComp y (prodInr GB) = prodPairPt (GB.one t) y := by
-  unfold prodInr
-  rw [schemeHomOverComp_prodPairPt, schemeHomOverComp_id_right]
-  congr 1
-  exact GB.one_natural h t y.1 y.2
+    NeronModelInfra.schemeHomOverComp y (prodInr GB) = prodPairPt (GB.one t) y :=
+  (schemeHomOverComp_prodPairPt y (GB.one h) (schemeHomOverId h)).trans
+    (congrArg₂ prodPairPt (GB.one_natural h t y.val y.property) (schemeHomOverComp_id_right y))
 
 theorem prodFst_hom (x y : SchemeHomOver t (prodStr g h)) :
     NeronModelInfra.schemeHomOverComp ((GB.prod GC).mul t x y) (prodFst (g := g) (h := h)) =
       GB.mul t (NeronModelInfra.schemeHomOverComp x prodFst) (NeronModelInfra.schemeHomOverComp y
-        prodFst) := by
-  rw [schemeHomOverComp_prodFst, schemeHomOverComp_prodFst, schemeHomOverComp_prodFst,
-    RelativeGroupLaw.prodFstPt_mul]
+        prodFst) :=
+  RelativeGroupLaw.prodFstPt_mul GB GC t x y
 
 theorem prodSnd_hom (x y : SchemeHomOver t (prodStr g h)) :
     NeronModelInfra.schemeHomOverComp ((GB.prod GC).mul t x y) (prodSnd (g := g) (h := h)) =
       GC.mul t (NeronModelInfra.schemeHomOverComp x prodSnd) (NeronModelInfra.schemeHomOverComp y
-        prodSnd) := by
-  rw [schemeHomOverComp_prodSnd, schemeHomOverComp_prodSnd, schemeHomOverComp_prodSnd,
-    RelativeGroupLaw.prodSndPt_mul]
+        prodSnd) :=
+  RelativeGroupLaw.prodSndPt_mul GB GC t x y
 
 theorem prodInl_hom (x y : SchemeHomOver t g) :
     NeronModelInfra.schemeHomOverComp (GB.mul t x y) (prodInl GC) =
       (GB.prod GC).mul t (NeronModelInfra.schemeHomOverComp x (prodInl GC))
         (NeronModelInfra.schemeHomOverComp y (prodInl GC)) := by
-  rw [schemeHomOverComp_prodInl, schemeHomOverComp_prodInl, schemeHomOverComp_prodInl,
-    RelativeGroupLaw.prodPairPt_mul_prodPairPt, GC.one_mul]
+  simp only [schemeHomOverComp_prodInl, RelativeGroupLaw.prodPairPt_mul_prodPairPt,
+    GC.mul_one]
 
 theorem prodInr_hom (x y : SchemeHomOver t h) :
     NeronModelInfra.schemeHomOverComp (GC.mul t x y) (prodInr GB) =
       (GB.prod GC).mul t (NeronModelInfra.schemeHomOverComp x (prodInr GB))
         (NeronModelInfra.schemeHomOverComp y (prodInr GB)) := by
-  rw [schemeHomOverComp_prodInr, schemeHomOverComp_prodInr, schemeHomOverComp_prodInr,
-    RelativeGroupLaw.prodPairPt_mul_prodPairPt, GB.one_mul]
+  simp only [schemeHomOverComp_prodInr, RelativeGroupLaw.prodPairPt_mul_prodPairPt,
+    GB.mul_one]
 
 theorem prodPairPt_hom {X : Scheme.{u}} {e : X ⟶ Spec (CommRingCat.of R)} (GX : RelativeGroupLaw R
   e)
@@ -299,47 +262,40 @@ theorem prodPairPt_hom {X : Scheme.{u}} {e : X ⟶ Spec (CommRingCat.of R)} (GX 
     NeronModelInfra.schemeHomOverComp (GX.mul t x y) (prodPairPt u v) =
       (GB.prod GC).mul t (NeronModelInfra.schemeHomOverComp x (prodPairPt u v))
         (NeronModelInfra.schemeHomOverComp y (prodPairPt u v)) := by
-  rw [schemeHomOverComp_prodPairPt, schemeHomOverComp_prodPairPt, schemeHomOverComp_prodPairPt,
-    RelativeGroupLaw.prodPairPt_mul_prodPairPt, hu, hv]
+  simp only [schemeHomOverComp_prodPairPt, hu, hv, RelativeGroupLaw.prodPairPt_mul_prodPairPt]
 
 theorem prodPt_eq_mul_prodInl_prodInr (z : SchemeHomOver t (prodStr g h)) :
     z = (GB.prod GC).mul t (NeronModelInfra.schemeHomOverComp (prodFstPt z) (prodInl GC))
       (NeronModelInfra.schemeHomOverComp (prodSndPt z) (prodInr GB)) := by
-  rw [schemeHomOverComp_prodInl, schemeHomOverComp_prodInr,
-    RelativeGroupLaw.prodPairPt_mul_prodPairPt,
-    GB.mul_one, GC.one_mul, prodPairPt_prodFstPt_prodSndPt]
-
-end MapsOnPoints
-
-section Identities
-
-variable (GB : RelativeGroupLaw R g) (GC : RelativeGroupLaw R h)
+  apply prodPt_ext
+  · simp only [RelativeGroupLaw.prodFstPt_mul, schemeHomOverComp_prodInl, schemeHomOverComp_prodInr,
+      prodFstPt_prodPairPt, GB.mul_one]
+  · simp only [RelativeGroupLaw.prodSndPt_mul, schemeHomOverComp_prodInl, schemeHomOverComp_prodInr,
+      prodSndPt_prodPairPt, GC.one_mul]
 
 @[simp] theorem prodInl_comp_prodFst :
-    NeronModelInfra.schemeHomOverComp (prodInl GC) prodFst = schemeHomOverId g := by
-  rw [schemeHomOverComp_prodFst]; exact prodFstPt_prodPairPt _ _
+    NeronModelInfra.schemeHomOverComp (prodInl GC) prodFst = schemeHomOverId g :=
+  prodFstPt_prodPairPt (schemeHomOverId g) (GC.one g)
 
 @[simp] theorem prodInl_comp_prodSnd :
-    NeronModelInfra.schemeHomOverComp (prodInl GC) prodSnd = GC.one g := by
-  rw [schemeHomOverComp_prodSnd]; exact prodSndPt_prodPairPt _ _
+    NeronModelInfra.schemeHomOverComp (prodInl GC) prodSnd = GC.one g :=
+  prodSndPt_prodPairPt (schemeHomOverId g) (GC.one g)
 
 @[simp] theorem prodInr_comp_prodFst :
-    NeronModelInfra.schemeHomOverComp (prodInr GB) prodFst = GB.one h := by
-  rw [schemeHomOverComp_prodFst]; exact prodFstPt_prodPairPt _ _
+    NeronModelInfra.schemeHomOverComp (prodInr GB) prodFst = GB.one h :=
+  prodFstPt_prodPairPt (GB.one h) (schemeHomOverId h)
 
 @[simp] theorem prodInr_comp_prodSnd :
-    NeronModelInfra.schemeHomOverComp (prodInr (g := g) GB) prodSnd = schemeHomOverId h := by
-  rw [schemeHomOverComp_prodSnd]; exact prodSndPt_prodPairPt _ _
+    NeronModelInfra.schemeHomOverComp (prodInr (g := g) GB) prodSnd = schemeHomOverId h :=
+  prodSndPt_prodPairPt (GB.one h) (schemeHomOverId h)
 
 theorem prod_mul_prodFst_prodInl_prodSnd_prodInr :
     (GB.prod GC).mul (prodStr g h) (NeronModelInfra.schemeHomOverComp prodFst (prodInl GC))
       (NeronModelInfra.schemeHomOverComp prodSnd (prodInr GB)) = schemeHomOverId (prodStr g h) := by
-  rw [schemeHomOverComp_prodInl, schemeHomOverComp_prodInr,
-    RelativeGroupLaw.prodPairPt_mul_prodPairPt,
-    GB.mul_one, GC.one_mul]
-  apply prodPt_ext
-  · rw [prodFstPt_prodPairPt]; rfl
-  · rw [prodSndPt_prodPairPt]; rfl
+  have split := (prodPt_eq_mul_prodInl_prodInr GB GC _ (schemeHomOverId (prodStr g h))).symm
+  rw [← schemeHomOverComp_prodFst, ← schemeHomOverComp_prodSnd,
+    schemeHomOverComp_id_left, schemeHomOverComp_id_left] at split
+  exact split
 
 theorem eq_one_of_prodInl_comp_of_prodInr_comp (β : SchemeHomOver (prodStr g h) (prodStr g h))
     (hβ : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (x y : SchemeHomOver t (prodStr g
@@ -350,21 +306,15 @@ theorem eq_one_of_prodInl_comp_of_prodInr_comp (β : SchemeHomOver (prodStr g h)
     (h1 : NeronModelInfra.schemeHomOverComp (prodInl GC) β = (GB.prod GC).one g)
     (h2 : NeronModelInfra.schemeHomOverComp (prodInr GB) β = (GB.prod GC).one h) :
     β = (GB.prod GC).one (prodStr g h) := by
-  have key : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (z : SchemeHomOver t (prodStr g
-    h)),
-      NeronModelInfra.schemeHomOverComp z β = (GB.prod GC).one t := by
-    intro T t z
-    rw [prodPt_eq_mul_prodInl_prodInr GB GC t z, hβ, schemeHomOverComp_assoc,
-      schemeHomOverComp_assoc, h1, h2]
-    have e1 : NeronModelInfra.schemeHomOverComp (prodFstPt z) ((GB.prod GC).one g) = (GB.prod
-      GC).one t :=
-      (GB.prod GC).one_natural g t (prodFstPt z).1 (prodFstPt z).2
-    have e2 : NeronModelInfra.schemeHomOverComp (prodSndPt z) ((GB.prod GC).one h) = (GB.prod
-      GC).one t :=
-      (GB.prod GC).one_natural h t (prodSndPt z).1 (prodSndPt z).2
-    rw [e1, e2, (GB.prod GC).one_mul]
-  have := key (prodStr g h) (schemeHomOverId (prodStr g h))
-  rwa [schemeHomOverComp_id_left] at this
+  have null {T : Scheme.{u}} {t : T ⟶ Spec (.of R)} {B : Scheme.{u}}
+      {b : B ⟶ Spec (.of R)} (x : SchemeHomOver t b) :
+      NeronModelInfra.schemeHomOverComp x ((GB.prod GC).one b) = (GB.prod GC).one t :=
+    (GB.prod GC).one_natural b t x.val x.property
+  have eq := hβ (prodStr g h)
+    (NeronModelInfra.schemeHomOverComp prodFst (prodInl GC))
+    (NeronModelInfra.schemeHomOverComp prodSnd (prodInr GB))
+  rw [prod_mul_prodFst_prodInl_prodSnd_prodInr, schemeHomOverComp_id_left] at eq
+  exact eq.trans (by simp only [schemeHomOverComp_assoc, h1, h2, null, (GB.prod GC).one_mul])
 
 theorem eq_one_of_prod_entries_eq_one (β : SchemeHomOver (prodStr g h) (prodStr g h))
     (hβ : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (x y : SchemeHomOver t (prodStr g
@@ -381,28 +331,20 @@ theorem eq_one_of_prod_entries_eq_one (β : SchemeHomOver (prodStr g h) (prodStr
     (h22 : NeronModelInfra.schemeHomOverComp (NeronModelInfra.schemeHomOverComp (prodInr GB) β)
       prodSnd = GC.one h) :
     β = (GB.prod GC).one (prodStr g h) := by
-  refine eq_one_of_prodInl_comp_of_prodInr_comp GB GC β hβ ?_ ?_
-  · apply prodPt_ext
-    · rw [← schemeHomOverComp_prodFst, h11, RelativeGroupLaw.prod_one, prodFstPt_prodPairPt]
-    · rw [← schemeHomOverComp_prodSnd, h12, RelativeGroupLaw.prod_one, prodSndPt_prodPairPt]
-  · apply prodPt_ext
-    · rw [← schemeHomOverComp_prodFst, h21, RelativeGroupLaw.prod_one, prodFstPt_prodPairPt]
-    · rw [← schemeHomOverComp_prodSnd, h22, RelativeGroupLaw.prod_one, prodSndPt_prodPairPt]
+  have zero {T : Scheme.{u}} {t : T ⟶ Spec (.of R)} {z : SchemeHomOver t (prodStr g h)}
+      (a : prodFstPt z = GB.one t) (b : prodSndPt z = GC.one t) :
+      z = (GB.prod GC).one t :=
+    (prodPairPt_prodFstPt_prodSndPt z).symm.trans (congrArg₂ prodPairPt a b)
+  exact eq_one_of_prodInl_comp_of_prodInr_comp GB GC β hβ (zero h11 h12) (zero h21 h22)
 
-end Identities
-
-end Product
+end
 
 theorem schemeHomOver_eq_of_epi_comp {R : Type u} [CommRing R] {X A A' : Scheme.{u}}
     {e : X ⟶ Spec (CommRingCat.of R)} {f : A ⟶ Spec (CommRingCat.of R)} {f' : A' ⟶ Spec
       (CommRingCat.of R)}
-    (σ : SchemeHomOver e f) [Epi σ.1] (β γ : SchemeHomOver f f')
+    (σ : SchemeHomOver e f) [Epi σ.val] (β γ : SchemeHomOver f f')
     (hσ : NeronModelInfra.schemeHomOverComp σ β = NeronModelInfra.schemeHomOverComp σ γ) : β = γ :=
-      by
-  apply Subtype.ext
-  have h1 := congrArg Subtype.val hσ
-  simp only [NeronModelInfra.schemeHomOverComp_coe] at h1
-  exact (cancel_epi σ.1).mp h1
+  Subtype.ext ((cancel_epi σ.val).mp (congrArg Subtype.val hσ))
 
 end GoodReductionJacobian
 

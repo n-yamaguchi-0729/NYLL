@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -43,31 +43,32 @@ theorem range_relatorKernelEvaluation_restriction_le_ker_trace (hp : 2 < p) (h :
   let κ := quotientProj J
   let U := markedPreimage πF J
   let U' := (κ.comp πF).toMonoidHom.ker
-  have hMem (x : U') : x.1 ∈ U := by
-    change πF x.1 ∈ (J : Subgroup T)
+  have hMem (x : U') : x.val ∈ U := by
+    change πF x.val ∈ (J : Subgroup T)
     exact (quotientProj_eq_one_iff (U := J)).mp
-      (show κ (πF x.1) = 1 from MonoidHom.mem_ker.mp x.2)
+      (show κ (πF x.val) = 1 from MonoidHom.mem_ker.mp x.property)
   let v : U' →ₜ* U :=
-    { toFun := fun x => ⟨x.1, hMem x⟩
+    { toFun := fun x => ⟨x.val, hMem x⟩
       map_one' := rfl
       map_mul' := fun _ _ => rfl
-      continuous_toFun := continuous_subtype_val.subtype_mk hMem }
+      continuous_toFun := continuous_subtypeVal.subtype_mk hMem }
   let c' : U' →ₜ* Multiplicative (ZMod p) := (characterOfH1 c).comp v
   let a₀ := ProPResidual.mk p wild {freeTameRelator p} (freeWildRelator p h)
   let a : closedNormalClosure ({a₀} : Set (RelativeFree p)) :=
     ⟨a₀, subset_closedNormalClosure _ (Set.mem_singleton _)⟩
   let b := relatorKernelEquiv p h J a
-  let y : U' := ⟨b.1.1, MonoidHom.mem_ker.mpr ((quotientProj_eq_one_iff (U := J)).mpr b.1.2)⟩
-  have hy : y.1 = a₀ := relatorKernelEquiv_coe p h J a
+  let y : U' := ⟨b.val.val,
+    MonoidHom.mem_ker.mpr ((quotientProj_eq_one_iff (U := J)).mpr b.val.property)⟩
+  have hy : y.val = a₀ := relatorKernelEquiv_coe p h J a
   have hProfile : ((relatorKernelEvaluation p h J s).comp
         (invariantKernelCharacterRestriction p fJ.toMonoidHom.ker)) c =
       fun δ => (c' (MulAut.conjNormal (relativeTameSection p (s δ)) y)).toAdd := by
     funext δ
     rw [LinearMap.comp_apply, relatorKernelEvaluation_apply]
     let d := relatorKernelEquiv p h J (MulAut.conjNormal (relativeTameSection p (s δ)) a)
-    change c (Additive.ofMul d.1) =
+    change c (Additive.ofMul d.val) =
       c (Additive.ofMul (v (MulAut.conjNormal (relativeTameSection p (s δ)) y)))
-    have hd : d.1 = v (MulAut.conjNormal (relativeTameSection p (s δ)) y) := by
+    have hd : d.val = v (MulAut.conjNormal (relativeTameSection p (s δ)) y) := by
       apply Subtype.ext
       exact relatorKernelEquiv_coe p h J (MulAut.conjNormal (relativeTameSection p (s δ)) a)
     rw [hd]
@@ -124,7 +125,7 @@ theorem range_relatorKernelEvaluation_primePower_restriction_le_ker_trace
     { toFun := fun x => ⟨x.val, hMem x⟩
       map_one' := rfl
       map_mul' := fun _ _ => rfl
-      continuous_toFun := continuous_subtype_val.subtype_mk hMem }
+      continuous_toFun := continuous_subtypeVal.subtype_mk hMem }
   let c' : U' →ₜ* Multiplicative (ZMod (p ^ k)) := (characterOfH1 c).comp v
   let r₀ := relativeWildRelator p f n depth g β a b
   let rN : closedNormalClosure ({r₀} : Set (RelativeFree p f n)) :=

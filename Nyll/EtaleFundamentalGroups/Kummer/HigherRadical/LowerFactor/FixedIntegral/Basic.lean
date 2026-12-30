@@ -57,51 +57,19 @@ noncomputable def cancelBaseChangeCongrAlgEquiv
     G ≃ₐ[S] H := by
   intro T algST G H algSH
   let M := F ⊗[R] C
-  let : Algebra S M :=
-    ((Algebra.TensorProduct.includeLeftRingHom
-      (R := R) (A := F) (B := C)).comp (algebraMap S F)).toAlgebra
   let eCancel : G ≃ₐ[F] M :=
     Algebra.TensorProduct.cancelBaseChange R S F F C
-  let eCancelS : G ≃ₐ[S] M :=
-    { toRingEquiv := eCancel.toRingEquiv
-      commutes' := by
-        intro x
-        change eCancel (algebraMap F G (algebraMap S F x)) =
-          algebraMap F M (algebraMap S F x)
-        exact eCancel.commutes (algebraMap S F x) }
   let eTensor : M ≃ₐ[R] H :=
-    Algebra.TensorProduct.congr
-      (e.restrictScalars R) (AlgEquiv.refl : C ≃ₐ[R] C)
-  let eTensorS : M ≃ₐ[S] H :=
-    { toRingEquiv := eTensor.toRingEquiv
-      commutes' := by
-        intro x
-        change eTensor
-            ((Algebra.TensorProduct.includeLeft : F →ₐ[R] M)
-              (algebraMap S F x)) =
-          (Algebra.TensorProduct.includeLeft : E →ₐ[R] H)
-            (algebraMap S E x)
-        change eTensor ((algebraMap S F x) ⊗ₜ[R] (1 : C)) =
-          (algebraMap S E x) ⊗ₜ[R] (1 : C)
-        change (Algebra.TensorProduct.congr
-            (e.restrictScalars R) (AlgEquiv.refl : C ≃ₐ[R] C))
-              ((algebraMap S F x) ⊗ₜ[R] (1 : C)) =
-          (algebraMap S E x) ⊗ₜ[R] (1 : C)
-        calc
-          _ = (e.restrictScalars R) (algebraMap S F x) ⊗ₜ[R]
-                (AlgEquiv.refl : C ≃ₐ[R] C) 1 :=
-            Algebra.TensorProduct.map_tmul
-              (e.restrictScalars R : F →ₐ[R] E)
-              (AlgHom.id R C) (algebraMap S F x) 1
-          _ = (algebraMap S E x) ⊗ₜ[R] (1 : C) := by
-            change e (algebraMap S F x) ⊗ₜ[R] (1 : C) =
-              (algebraMap S E x) ⊗ₜ[R] (1 : C)
-            rw [e.commutes] }
-  exact
-    { toRingEquiv := eCancel.toRingEquiv.trans eTensor.toRingEquiv
-      commutes' := fun x ↦
-        (congrArg eTensor (eCancelS.commutes x)).trans (eTensorS.commutes x) }
-
+    Algebra.TensorProduct.congr (e.restrictScalars R) (AlgEquiv.refl : C ≃ₐ[R] C)
+  refine { eCancel.toRingEquiv.trans eTensor.toRingEquiv with map_smul' := ?_ }
+  intro s z
+  change eTensor (eCancel (s • z)) = s • eTensor (eCancel z)
+  rw [← IsScalarTower.algebraMap_smul F s z, map_smul, IsScalarTower.algebraMap_smul]
+  generalize eCancel z = x
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => rw [smul_add, map_add, hx, hy, map_add, smul_add]
+  | tmul x y =>
+    exact congrArg (fun a : E ↦ a ⊗ₜ[R] y) (map_smul e s x)
 
 /-- The generic fibre of the literal higher base change of the retained
 lower factor, as an equivalence over the prescribed higher root ring.
@@ -187,7 +155,7 @@ noncomputable def lowerUnitFactorHigherBaseChangeGenericFiberAlgEquiv
     let : Algebra Rₑ Fₑ :=
       (genericFiberRightAlgHom
         (pureRadicalGenericFiberAlgEquiv
-          (ramificationIndex_pos_of_moduleFinite base target)
+          (dvfRamificationIndex_pos base target)
           varpi hvarpiPrime alpha
           (fixedTensorComponentEmbeddedRoot_lowerPow
             base target hN varpi hvarpiPrime hdiv m))).toRingHom.toAlgebra
@@ -195,7 +163,7 @@ noncomputable def lowerUnitFactorHigherBaseChangeGenericFiberAlgEquiv
       ((algebraMap Fₑ K').comp (algebraMap Rₑ Fₑ)).toAlgebra
     let : IsScalarTower Rₑ Rₙ K' :=
       higherRadicalFieldOverLower_root_isScalarTower
-        base (ramificationIndex_pos_of_moduleFinite base target) hN hdiv
+        base (dvfRamificationIndex_pos base target) hN hdiv
           varpi hvarpiPrime beta hbetaPow
     let G := Froot ⊗[Rₙ] Tₙ
     let H := K' ⊗[Rₑ] Cq
@@ -293,7 +261,7 @@ noncomputable def lowerUnitFactorHigherBaseChangeGenericFiberRingEquiv
     let : Algebra Rₑ Fₑ :=
       (genericFiberRightAlgHom
         (pureRadicalGenericFiberAlgEquiv
-          (ramificationIndex_pos_of_moduleFinite base target)
+          (dvfRamificationIndex_pos base target)
           varpi hvarpiPrime alpha
           (fixedTensorComponentEmbeddedRoot_lowerPow
             base target hN varpi hvarpiPrime hdiv m))).toRingHom.toAlgebra

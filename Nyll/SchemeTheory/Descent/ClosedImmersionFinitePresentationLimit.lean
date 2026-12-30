@@ -70,7 +70,7 @@ def finiteSubidealCone (I : X.IdealSheafData) :
     Cone (finiteSubidealOrder I).toFunctor.op where
   pt := op I
   π :=
-    { app := fun J => (homOfLE J.unop.2.1).op
+    { app := fun J => (homOfLE J.unop.property.1).op
       naturality := fun _ _ _ => Subsingleton.elim _ _ }
 
 /-- Exhaustion by finite subideals gives the original ideal sheaf as the limit. -/
@@ -94,20 +94,20 @@ def finiteSubschemeCone (I : X.IdealSheafData) :
 
 theorem finiteSubschemeCone_projection (I : X.IdealSheafData)
     (J : (FiniteSubideal I)ᵒᵖ) :
-    (finiteSubschemeCone I).π.app J = inclusion J.unop.2.1 := rfl
+    (finiteSubschemeCone I).π.app J = inclusion J.unop.property.1 := rfl
 
 theorem finiteSubschemeCone_projection_subschemeι (I : X.IdealSheafData)
     (J : (FiniteSubideal I)ᵒᵖ) :
-    (finiteSubschemeCone I).π.app J ≫ J.unop.1.subschemeι = I.subschemeι :=
-  inclusion_subschemeι J.unop.2.1
+    (finiteSubschemeCone I).π.app J ≫ J.unop.val.subschemeι = I.subschemeι :=
+  inclusion_subschemeι J.unop.property.1
 
 instance (I : X.IdealSheafData) {J K : (FiniteSubideal I)ᵒᵖ} (h : J ⟶ K) :
     IsClosedImmersion ((finiteSubschemeDiagram I).map h) :=
-  inferInstanceAs (IsClosedImmersion (inclusion (show K.unop.1 ≤ J.unop.1 from h.unop.le)))
+  inferInstanceAs (IsClosedImmersion (inclusion (show K.unop.val ≤ J.unop.val from h.unop.le)))
 
 instance (I : X.IdealSheafData) (J : (FiniteSubideal I)ᵒᵖ) :
-    LocallyOfFinitePresentation J.unop.1.subschemeι :=
-  locallyOfFinitePresentation_subschemeι_of_fg J.unop.1 J.unop.2.2
+    LocallyOfFinitePresentation J.unop.val.subschemeι :=
+  locallyOfFinitePresentation_subschemeι_of_fg J.unop.val J.unop.property.2
 
 /-- The ideal/subscheme adjunction turns the actual exhaustive finite-subideal
 family into the original closed subscheme's inverse limit. -/
@@ -134,9 +134,9 @@ def cone : Cone (diagram f) :=
   f.ker.finiteSubschemeCone.extend f.toImage
 
 theorem cone_projection_subschemeι (J : (Scheme.IdealSheafData.FiniteSubideal f.ker)ᵒᵖ) :
-    (cone f).π.app J ≫ J.unop.1.subschemeι = f := by
-  change (f.toImage ≫ Scheme.IdealSheafData.inclusion J.unop.2.1) ≫
-    J.unop.1.subschemeι = f
+    (cone f).π.app J ≫ J.unop.val.subschemeι = f := by
+  change (f.toImage ≫ Scheme.IdealSheafData.inclusion J.unop.property.1) ≫
+    J.unop.val.subschemeι = f
   rw [Category.assoc, Scheme.IdealSheafData.inclusion_subschemeι,
     Scheme.Hom.toImage_imageι]
 

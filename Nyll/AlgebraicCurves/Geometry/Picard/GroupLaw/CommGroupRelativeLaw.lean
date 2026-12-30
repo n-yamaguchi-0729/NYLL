@@ -35,7 +35,7 @@ variable {R : Type u} [CommRing R]
 /-- Relative scheme maps and actual points of the given group object. -/
 def commGroupPointEquiv {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) :
     SchemeHomOver t G.X.hom ≃ (Over.mk t ⟶ G.X) where
-  toFun x := Over.homMk x.1 x.2
+  toFun x := Over.homMk x.val x.property
   invFun x := ⟨x.left, Over.w x⟩
   left_inv _ := rfl
   right_inv _ := rfl
@@ -45,7 +45,7 @@ theorem commGroupPointEquiv_comp {T T' : Scheme.{u}}
     (t : T ⟶ Spec (CommRingCat.of R)) (t' : T' ⟶ Spec (CommRingCat.of R))
     (x : SchemeHomOver t' t) (q : SchemeHomOver t G.X.hom) :
     commGroupPointEquiv G t' (NeronModelInfra.schemeHomOverComp x q) =
-      (Over.homMk x.1 x.2 : Over.mk t' ⟶ Over.mk t) ≫ commGroupPointEquiv G t q := rfl
+      (Over.homMk x.val x.property : Over.mk t' ⟶ Over.mk t) ≫ commGroupPointEquiv G t q := rfl
 
 private theorem commGroupPointEquiv_natural {T T' : Scheme.{u}}
     (t : T ⟶ Spec (CommRingCat.of R)) (t' : T' ⟶ Spec (CommRingCat.of R))

@@ -57,6 +57,16 @@ theorem exists_adicCompletion_tame_normalized_valuation [IsAlgClosed K]
   exact (LaurentSeries.valuation_eq_of_order_preserving A.toRingHom hAord (E₀ x)).trans
     (hE₀v x)
 
+/-- The normalized Laurent coordinates agree with the native scalar inclusion. -/
+theorem laurentEquiv_commutes (w : Place K F)
+    (E : w.adicCompletion ≃ₐ[K] LaurentSeries K) (a : K) :
+    E (algebraMap K w.adicCompletion a) = algebraMap K (LaurentSeries K) a := by
+  have h : algebraMap K (LaurentSeries K) a = a • (1 : LaurentSeries K) := by
+    change HahnSeries.ofPowerSeries ℤ K (PowerSeries.C a) = _
+    rw [HahnSeries.ofPowerSeries_C, ← HahnSeries.C_mul_eq_smul, mul_one]
+  rw [h, Algebra.algebraMap_eq_smul_one]
+  exact (E.map_smul' a 1).trans (congrArg (a • ·) (map_one E))
+
 /-- Restrict the actual normalized completion equivalence to the valuation
 ring of the common Laurent parameter. All scalar structures are native. -/
 def completionIntegersEquivLaurentOrder
@@ -71,7 +81,7 @@ def completionIntegersEquivLaurentOrder
           change (Valued.v : Valuation (LaurentSeries K) ℤᵐ⁰) (E (x : w.adicCompletion)) ≤ 1
           rw [hE]
           exact x.property)
-      commutes' a := Subtype.ext (E.commutes a) }
+      commutes' a := Subtype.ext (w.laurentEquiv_commutes E a) }
   refine AlgEquiv.ofBijective j ⟨?_, ?_⟩
   · intro x y h
     exact Subtype.ext (E.injective (congrArg Subtype.val h))
@@ -113,7 +123,12 @@ def regularCompletedEmbedding (w : Place K F)
     (E₀ : (w.restrict B).adicCompletion ≃ₐ[K] LaurentSeries K)
     (E : w.adicCompletion ≃ₐ[K] LaurentSeries K) :
     LaurentSeries K →ₐ[K] LaurentSeries K :=
-  E.toAlgHom.comp ((completedBaseAlgHom (B := B) w).comp E₀.symm.toAlgHom)
+  { toRingHom := E.toRingHom.comp
+      ((completedBaseAlgHom (B := B) w).toRingHom.comp E₀.symm.toRingHom)
+    commutes' := fun a => by
+      change E (completedBaseAlgHom (B := B) w (E₀.symm (algebraMap K (LaurentSeries K) a))) = _
+      rw [← (w.restrict B).laurentEquiv_commutes E₀, AlgEquiv.symm_apply_apply,
+        AlgHom.commutes, w.laurentEquiv_commutes E, (w.restrict B).laurentEquiv_commutes E₀] }
 
 /-- Coefficient extension of the regular block into the SAME valuation ring
 used by the tame boundary points. It is constructed through the local map

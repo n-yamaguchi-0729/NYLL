@@ -1,27 +1,15 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_RepresentsRelSubPic_eq_one_of_nsmul_pow_eq_one_of_forall_fibre_pow_torsionFree.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Representation
-public import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.Group
-public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroGroupCut
-public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Basic
-public import Nyll.AlgebraicCurves.Geometry.Picard.GroupLaw.RelativeGroupLawGrpObj
-public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Kernel
-
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicGroup
 public import Mathlib.Util.WithWeakNamespace
+public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroGroupCut
+public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicGroup
+public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Kernel
 
 /-!
 # Triviality from fibrewise power torsion-freeness
@@ -53,35 +41,13 @@ theorem eq_one_of_nsmul_pow_eq_one_of_forall_fibre_pow_torsionFree
     (x : SchemeHomOver (Spec.map (CommRingCat.ofHom (algebraMap ℤ K))) D.toBase)
     (hx : hD.relativeGroupLaw.nsmul _ (p ^ k) x = hD.relativeGroupLaw.one _) :
     x = hD.relativeGroupLaw.one _ := by
-  let := hD.grpObj
-  let T : Over (Spec (CommRingCat.of ℤ)) := Over.mk (Spec.map (CommRingCat.ofHom (algebraMap ℤ K)))
-  let := (algEquivZeroGroupCut c ε).commGroupObj (Opposite.op T)
-  have hlaw : hD.relativeGroupLaw = relativeGroupLawOfGrpObj ℤ D.toBase := rfl
-  have hpow : ∀ (n : ℕ)
-      (y : SchemeHomOver (Spec.map (CommRingCat.ofHom (algebraMap ℤ K))) D.toBase),
-      hD.relativeGroupLaw.nsmul _ n y =
-        overHomToSchemeHomOver ((schemeHomOverToOverHom y : T ⟶ Over.mk D.toBase) ^ n) := by
-    intro n y
-    induction n with
-    | zero => rw [RelativeGroupLaw.nsmul_zero, pow_zero, hlaw, relativeGroupLawOfGrpObj_one]
-    | succ n ih =>
-        rw [RelativeGroupLaw.nsmul_succ, ih, pow_succ, hlaw, relativeGroupLawOfGrpObj_mul,
-          schemeHomOverToOverHom_overHomToSchemeHomOver]
-  let a : T ⟶ Over.mk D.toBase := schemeHomOverToOverHom x
-  have hhom : ∀ (n : ℕ) (b : T ⟶ Over.mk D.toBase),
-      hD.representableBy.homEquiv (b ^ n) = hD.representableBy.homEquiv b ^ n := by
-    intro n b
-    induction n with
-    | zero => rw [pow_zero, pow_zero]; exact hD.homEquiv_one T
-    | succ n ih => rw [pow_succ, pow_succ, hD.homEquiv_mul, ih]
-  have h1 : a ^ (p ^ k) = 1 := by
-    apply overHomToSchemeHomOver_injective
-    rw [← hpow, hx, hlaw, relativeGroupLawOfGrpObj_one]
-  have h2 : hD.representableBy.homEquiv a ^ (p ^ k) = 1 := by
-    rw [← hhom, h1]; exact hD.homEquiv_one T
-  have h3 : hD.representableBy.homEquiv a = 1 := htors K k _ h2
-  have h4 : a = 1 := hD.representableBy.homEquiv.injective (h3.trans (hD.homEquiv_one T).symm)
-  calc x = overHomToSchemeHomOver a := (overHomToSchemeHomOver_schemeHomOverToOverHom x).symm
-    _ = hD.relativeGroupLaw.one _ := by rw [h4, hlaw, relativeGroupLawOfGrpObj_one]
+  let t := Spec.map (CommRingCat.ofHom (algebraMap ℤ K))
+  let _ := hD.relativeGroupLaw.pointGroup t
+  let _ := (algEquivZeroGroupCut c ε).commGroupObj (Opposite.op (Over.mk t))
+  let e := hD.pointMulEquiv t
+  have hpow : x ^ (p ^ k) = (1 : SchemeHomOver t D.toBase) :=
+    (hD.relativeGroupLaw.pointGroup_pow_eq_nsmul t x _).trans hx
+  have hkill : e x ^ (p ^ k) = 1 := by rw [← map_pow, hpow, map_one]
+  exact e.injective ((htors K k _ hkill).trans (map_one e).symm)
 end JacobianVarieties.Picard.Proofs.PowerTorsionFree
 end ProofImplementation

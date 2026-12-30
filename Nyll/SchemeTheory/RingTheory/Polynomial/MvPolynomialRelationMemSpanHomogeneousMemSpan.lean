@@ -1,34 +1,24 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_MvPolynomial_relation_mem_span_of_forall_isHomogeneous_mem_span.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Lean.Elab.Tactic.Omega
-public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
-public import Mathlib.Algebra.MonoidAlgebra.Module
-public import Mathlib.Algebra.MvPolynomial.Basic
-public import Mathlib.Data.Finsupp.Order
-public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
-public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
-public import Mathlib.Tactic.Choose
-public import Mathlib.Tactic.Push
-public import Mathlib.Tactic.Ring.RingNF
 public import Nyll.SchemeTheory.RingTheory.Polynomial.MvPolynomialSkewEqSumMulX
+import Mathlib.RingTheory.MvPolynomial.Ideal
+import Mathlib.Tactic.Choose
+import Nyll.SchemeTheory.RingTheory.Polynomial.MvPolynomialHomogeneous
 
 /-!
-# Mv Polynomial relation mem span of forall is Homogeneous mem span
+# Linear relations among generators of a homogeneous component
+
+Remove one variable from every coefficient and lift the resulting Koszul
+relation. An upper triangular array and its transpose give alternating
+corrections without dividing by two.
 -/
 
 @[expose] public section
@@ -48,100 +38,107 @@ attribute [local instance] MvPolynomial.gradedAlgebra
 
 variable {L : Type u} [Field L] {n : ℕ}
 
-theorem decompose_eq (q : MvPolynomial (Fin (n + 1)) L) (d : ℕ) :
-    (DirectSum.decompose (homogeneousSubmodule (Fin (n + 1)) L) q d : MvPolynomial (Fin (n + 1)) L)
-      =
-      homogeneousComponent d q :=
-  MvPolynomial.decomposition.decompose'_apply q d
-
-theorem homogeneousComponent_mul_add {G : MvPolynomial (Fin (n + 1)) L} {m : ℕ} (hG :
-  G.IsHomogeneous m)
-    (a : MvPolynomial (Fin (n + 1)) L) (d : ℕ) :
-    homogeneousComponent (m + d) (a * G) = homogeneousComponent d a * G := by
-  have := DirectSum.coe_decompose_mul_of_right_mem_of_le (𝒜 := homogeneousSubmodule (Fin (n + 1)) L)
-    (a := a) (show G ∈ homogeneousSubmodule (Fin (n + 1)) L m from hG) (Nat.le_add_right m d)
-  rw [decompose_eq, decompose_eq, Nat.add_sub_cancel_left] at this
-  exact this
+local notation "P" => MvPolynomial (Fin (n + 1)) L
 
 theorem exists_eq_sum_X_mul (k : ℕ) (g : MvPolynomial (Fin (n + 1)) L) (hg : g.IsHomogeneous (k +
   1)) :
     ∃ q : Fin (n + 1) → MvPolynomial (Fin (n + 1)) L, (∀ i, (q i).IsHomogeneous k) ∧ g = ∑ i, X i *
       q i := by
-  classical
-  have hg' : g ∈ (Submodule.span L ((fun μ : Fin (n + 1) →₀ ℕ => monomial μ (1 : L)) ''
-      {μ : Fin (n + 1) →₀ ℕ | μ.degree = k + 1}) : Submodule L (MvPolynomial (Fin (n + 1)) L)) := by
-    have : g ∈ homogeneousSubmodule (Fin (n + 1)) L (k + 1) := hg
-    rw [homogeneousSubmodule_eq_finsupp_supported, AddMonoidAlgebra.supported_eq_span_single]
-      at this
-    exact this
-  clear hg
-  induction hg' using Submodule.span_induction with
-  | mem x hx =>
-      obtain ⟨μ, hμ, rfl⟩ := hx
-      have hμ' : μ.degree = k + 1 := hμ
-      have hne : μ ≠ 0 := by rintro rfl; rw [map_zero] at hμ'; omega
-      obtain ⟨i, hi⟩ : ∃ i, μ i ≠ 0 := by
-        by_contra h; push Not at h; exact hne (Finsupp.ext h)
-      have hle : Finsupp.single i 1 ≤ μ := Finsupp.single_le_iff.mpr (Nat.one_le_iff_ne_zero.mpr hi)
-      have hdeg : (μ - Finsupp.single i 1).degree = k := by
-        have h1 : μ - Finsupp.single i 1 + Finsupp.single i 1 = μ := tsub_add_cancel_of_le hle
-        have h2 := congrArg Finsupp.degree h1
-        rw [map_add, Finsupp.degree_single, hμ'] at h2
-        omega
-      refine ⟨Pi.single i (monomial (μ - Finsupp.single i 1) 1), fun j => ?_, ?_⟩
-      · by_cases hj : j = i
-        · subst hj; rw [Pi.single_eq_same]; exact isHomogeneous_monomial _ hdeg
-        · rw [Pi.single_eq_of_ne hj]; exact isHomogeneous_zero _ _ _
-      · rw [Finset.sum_eq_single i (fun j _ hj => by rw [Pi.single_eq_of_ne hj, mul_zero])
-          (fun h => (h (Finset.mem_univ i)).elim), Pi.single_eq_same]
-        change (monomial μ (1 : L)) = monomial (Finsupp.single i 1) 1 * monomial (μ -
-          Finsupp.single i 1) 1
-        rw [monomial_mul_monomial, one_mul, add_tsub_cancel_of_le hle]
-  | zero => exact ⟨0, fun _ => isHomogeneous_zero _ _ _, by
-      simp only [Pi.zero_apply, mul_zero, Finset.sum_const_zero]⟩
-  | add x y _ _ hx hy =>
-      obtain ⟨q₁, hq₁, rfl⟩ := hx
-      obtain ⟨q₂, hq₂, rfl⟩ := hy
-      exact ⟨q₁ + q₂, fun i => (hq₁ i).add (hq₂ i), by
-        rw [← Finset.sum_add_distrib]; exact Finset.sum_congr rfl fun i _ =>
-          by rw [Pi.add_apply, mul_add]⟩
-  | smul c x _ hx =>
-      obtain ⟨q, hq, rfl⟩ := hx
-      refine ⟨fun i => C c * q i, fun i => (hq i).C_mul c, ?_⟩
-      rw [smul_eq_C_mul, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun i _ => by rw [mul_left_comm]
+  have member : g ∈ idealOfVars (Fin (n + 1)) L := by
+    rw [← pow_one (idealOfVars _ _), mem_pow_idealOfVars_iff']
+    intro x hx
+    exact hg.coeff_eq_zero (by omega)
+  change g ∈ Ideal.span (Set.range (X : Fin (n + 1) → P)) at member
+  obtain ⟨v, hv⟩ := Ideal.mem_span_range_iff_exists_fun.mp member
+  refine ⟨fun i => homogeneousComponent k (v i),
+    fun _ => homogeneousComponent_isHomogeneous _ _, ?_⟩
+  have proj : homogeneousComponent (1 + k) g = g := by
+    rw [Nat.add_comm 1 k,
+      homogeneousComponent_of_mem (show g ∈ homogeneousSubmodule _ L (k + 1) from hg),
+      ite_eq_left rfl]
+  refine proj.symm.trans ?_
+  rw [← hv, map_sum]
+  exact Finset.sum_congr rfl fun i _ =>
+    (homogeneousComponent_mul_of_isHomogeneous_right (isHomogeneous_X L i) (v i) k).trans
+      (mul_comm _ _)
 
 theorem exists_eq_sum_mul_of_span {N q : ℕ} (u : Fin N → MvPolynomial (Fin (n + 1)) L)
     (hspan : ∀ w : MvPolynomial (Fin (n + 1)) L, w.IsHomogeneous q → w ∈ Submodule.span L
       (Set.range u)) :
     ∀ (p : ℕ) (w : MvPolynomial (Fin (n + 1)) L), w.IsHomogeneous (q + p) →
       ∃ d : Fin N → MvPolynomial (Fin (n + 1)) L, (∀ j, (d j).IsHomogeneous p) ∧ w = ∑ j, d j * u j
-  | 0, w, hw => by
-      obtain ⟨κ, hκ⟩ := (Submodule.mem_span_range_iff_exists_fun L).mp (hspan w hw)
-      refine ⟨fun j => C (κ j), fun j => isHomogeneous_C _ _, ?_⟩
-      rw [← hκ]; exact Finset.sum_congr rfl fun j _ => by rw [smul_eq_C_mul]
-  | p + 1, w, hw => by
-      obtain ⟨r, hr, rfl⟩ := exists_eq_sum_X_mul (q + p) w hw
-      have ih := fun i => exists_eq_sum_mul_of_span u hspan p (r i) (hr i)
-      choose d hd hrd using ih
-      refine ⟨fun j => ∑ i, X i * d i j, fun j => IsHomogeneous.sum _ _ _ fun i _ => ?_, ?_⟩
-      · have := (isHomogeneous_X L i).mul (hd i j); rwa [Nat.add_comm 1 p] at this
-      · calc ∑ i, X i * r i = ∑ i, ∑ j, X i * d i j * u j := Finset.sum_congr rfl fun i _ => by
-              rw [hrd i, Finset.mul_sum]; exact Finset.sum_congr rfl fun j _ => by rw [mul_assoc]
-          _ = ∑ j, (∑ i, X i * d i j) * u j := by
-              rw [Finset.sum_comm]; exact Finset.sum_congr rfl fun j _ => by rw [Finset.sum_mul]
+    := by
+  let E := Fintype.linearCombination P u
+  intro p
+  induction p with
+  | zero =>
+    intro w hw
+    obtain ⟨b, hb⟩ := (Submodule.mem_span_range_iff_exists_fun L).mp (hspan w hw)
+    refine ⟨fun j => C (b j), fun _ => isHomogeneous_C _ _, ?_⟩
+    simpa only [smul_eq_C_mul] using hb.symm
+  | succ p ih =>
+    intro w hw
+    obtain ⟨v, hv, eq⟩ := exists_eq_sum_X_mul (q + p) w hw
+    choose b degree rep using fun i => ih (v i) (hv i)
+    refine ⟨∑ i, (X i : P) • b i, fun j => ?_, ?_⟩
+    · rw [Finset.sum_apply]
+      refine IsHomogeneous.sum _ _ _ fun i _ => ?_
+      rw [add_comm p]
+      exact (isHomogeneous_X L i).mul (degree i j)
+    · change w = E (∑ i, (X i : P) • b i)
+      rw [eq, map_sum]
+      exact Finset.sum_congr rfl fun i _ => by
+        rw [map_smul, smul_eq_mul]
+        exact congrArg (X i * ·) (rep i)
 
 theorem sum_sum_eq_zero_of_alternating {M : Type v} [AddCommGroup M] {N : ℕ} (f : Fin N → Fin N → M)
     (hskew : ∀ ν μ, f ν μ = -f μ ν) (hdiag : ∀ ν, f ν ν = 0) : ∑ ν, ∑ μ, f ν μ = 0 := by
-  rw [← Finset.sum_product']
-  refine Finset.sum_ninvolution Prod.swap (fun a => ?_) (fun a ha => ?_) (fun a => Finset.mem_univ
-    _)
-    (fun a => Prod.swap_swap a)
-  · rw [Prod.fst_swap, Prod.snd_swap, hskew a.1 a.2, neg_add_cancel]
-  · intro h
-    apply ha
-    have : a.1 = a.2 := by have := congrArg Prod.fst h; simpa using this.symm
-    rw [this]; exact hdiag _
+  have cancel (s : Finset (Fin N)) : ∑ i ∈ s, ∑ j ∈ s, f i j = 0 := by
+    induction s using Finset.induction_on with
+    | empty => exact Finset.sum_empty
+    | @insert i s hi ih =>
+      simp only [Finset.sum_insert hi, hdiag, zero_add, Finset.sum_add_distrib, ih, add_zero]
+      have flip : (∑ j ∈ s, f i j) = -(∑ j ∈ s, f j i) := by
+        rw [← Finset.sum_neg_distrib]
+        exact Finset.sum_congr rfl fun j _ => hskew i j
+      rw [flip, neg_add_cancel]
+  exact cancel _
+
+private theorem skew_correction {g m e : ℕ} (F : Fin g → P)
+    (hspan : ∀ w : P, w.IsHomogeneous m → w ∈ Submodule.span L (Set.range F))
+    (v : Fin (n + 1) → P) (degree : ∀ i, (v i).IsHomogeneous (1 + (m + e)))
+    (rel : ∑ i, v i * X i = 0) :
+    ∃ A : Fin (n + 1) → Fin (n + 1) → Fin g → P,
+      (∀ i j k, (A i j k).IsHomogeneous e) ∧
+      (∀ i j, A i j = -A j i) ∧ (∀ i, A i i = 0) ∧
+      ∀ i, v i = ∑ j, X j * Fintype.linearCombination P F (A i j) := by
+  obtain ⟨D, skew, diag, rep⟩ := MvPolynomial.exists_skew_eq_sum_mul_X_of_sum_mul_X_eq_zero L v rel
+  let B := fun i j => if i < j then homogeneousComponent (m + e) (D i j) else 0
+  have hom (i j) : (B i j).IsHomogeneous (m + e) := by
+    by_cases h : i < j
+    · simp only [B, ite_eq_left h]
+      exact homogeneousComponent_isHomogeneous _ _
+    · simp only [B, ite_eq_right h]
+      exact isHomogeneous_zero _ _ _
+  choose b hb eval using fun i j => exists_eq_sum_mul_of_span F hspan e (B i j) (hom i j)
+  refine ⟨fun i j => b i j - b j i, fun i j k => (hb i j k).sub (hb j i k),
+    fun i j => (neg_sub _ _).symm, fun i => sub_self _, ?_⟩
+  intro i
+  have fixed : homogeneousComponent (1 + (m + e)) (v i) = v i := by
+    rw [homogeneousComponent_of_mem (show v i ∈ homogeneousSubmodule _ L _ from degree i),
+      ite_eq_left rfl]
+  refine fixed.symm.trans ?_
+  rw [rep, map_sum]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  have split : B i j - B j i = homogeneousComponent (m + e) (D i j) := by
+    rcases lt_trichotomy i j with lt | rfl | gt
+    · simp only [B, ite_eq_left lt, ite_eq_right lt.asymm, sub_zero]
+    · rw [sub_self, diag, map_zero]
+    · rw [skew i j, map_neg]
+      simp only [B, ite_eq_left gt, ite_eq_right gt.asymm, zero_sub]
+  have evaluates (x y) : Fintype.linearCombination P F (b x y) = B x y := (eval x y).symm
+  rw [homogeneousComponent_mul_of_isHomogeneous_right (isHomogeneous_X L j),
+    map_sub, evaluates, evaluates, split, mul_comm]
 
 theorem main (m g : ℕ) (F : Fin g → MvPolynomial (Fin (n + 1)) L) (hF : ∀ i, (F i).IsHomogeneous m)
     (hspan : ∀ w : MvPolynomial (Fin (n + 1)) L, w.IsHomogeneous m → w ∈ Submodule.span L
@@ -152,114 +149,60 @@ theorem main (m g : ℕ) (F : Fin g → MvPolynomial (Fin (n + 1)) L) (hF : ∀ 
         {l : Fin g → MvPolynomial (Fin (n + 1)) L | (∃ d' ≤ 1, ∀ i, (l i).IsHomogeneous d') ∧ ∑ i,
           l i * F i = 0} := by
   classical
+  let E := Fintype.linearCombination P F
   intro d
   induction d with
-  | zero => exact fun c hc hcF => Submodule.subset_span ⟨⟨0, Nat.zero_le _, hc⟩, hcF⟩
+  | zero => exact fun c hc rel => Submodule.subset_span ⟨⟨0, Nat.zero_le _, hc⟩, rel⟩
   | succ d ih =>
-  intro c hc hcF
-  rcases Nat.eq_zero_or_pos d with hd0 | hdpos
-  · subst hd0; exact Submodule.subset_span ⟨⟨1, le_rfl, hc⟩, hcF⟩
-  obtain ⟨e, rfl⟩ : ∃ e, d = e + 1 := ⟨d - 1, by omega⟩
-  set Lrel := Submodule.span (MvPolynomial (Fin (n + 1)) L)
-    {l : Fin g → MvPolynomial (Fin (n + 1)) L | (∃ d' ≤ 1, ∀ i, (l i).IsHomogeneous d') ∧ ∑ i, l i
-      * F i = 0}
-    with hLdef
-  have hb := fun i => exists_eq_sum_X_mul (e + 1) (c i) (hc i)
-  choose b hb hcb using hb
-  set P : Fin (n + 1) → MvPolynomial (Fin (n + 1)) L := fun ν => ∑ i, b i ν * F i with hPdef
-  have hPh : ∀ ν, (P ν).IsHomogeneous (e + 1 + m) := fun ν =>
-    IsHomogeneous.sum _ _ _ fun i _ => (hb i ν).mul (hF i)
-  have hPX : ∑ ν, P ν * X ν = 0 := by
-    calc ∑ ν, P ν * X ν = ∑ ν, ∑ i, X ν * b i ν * F i := Finset.sum_congr rfl fun ν _ => by
-            rw [hPdef]; simp only []
-            rw [Finset.sum_mul]
-            exact Finset.sum_congr rfl fun i _ => by ring
-      _ = ∑ i, c i * F i := by
-            rw [Finset.sum_comm]
-            exact Finset.sum_congr rfl fun i _ => by rw [hcb i, Finset.sum_mul]
-      _ = 0 := hcF
-  obtain ⟨E, hEskew, hEdiag, hEP⟩ := MvPolynomial.exists_skew_eq_sum_mul_X_of_sum_mul_X_eq_zero L P
-    hPX
-  set A : Fin (n + 1) → Fin (n + 1) → MvPolynomial (Fin (n + 1)) L :=
-    fun ν μ => homogeneousComponent (e + m) (E ν μ) with hAdef
-  have hAskew : ∀ ν μ, A ν μ = -A μ ν := fun ν μ => by simp only [hAdef]; rw [hEskew ν μ, map_neg]
-  have hAdiag : ∀ ν, A ν ν = 0 := fun ν => by simp only [hAdef]; rw [hEdiag, map_zero]
-  have hAh : ∀ ν μ, (A ν μ).IsHomogeneous (m + e) := fun ν μ => by
-    rw [show m + e = e + m by omega]; exact homogeneousComponent_isHomogeneous _ _
-  have hAP : ∀ ν, P ν = ∑ μ, A ν μ * X μ := by
-    intro ν
-    have h1 : P ν = homogeneousComponent (1 + (e + m)) (P ν) := by
-      rw [homogeneousComponent_of_mem (show P ν ∈ homogeneousSubmodule (Fin (n + 1)) L (e + 1 + m)
-        from hPh ν),
-        ite_eq_left (by omega)]
-    rw [h1, hEP ν, map_sum]
-    exact Finset.sum_congr rfl fun μ _ => homogeneousComponent_mul_add (isHomogeneous_X L μ) (E ν
-      μ) (e + m)
-  have ha := fun ν μ => exists_eq_sum_mul_of_span F hspan e (A ν μ) (hAh ν μ)
-  choose a₀ ha₀ hAa₀ using ha
-  let a : Fin (n + 1) → Fin (n + 1) → Fin g → MvPolynomial (Fin (n + 1)) L :=
-    fun ν μ => if ν < μ then a₀ ν μ else if μ < ν then -a₀ μ ν else 0
-  have haskew : ∀ ν μ, a ν μ = -a μ ν := by
-    intro ν μ
-    rcases lt_trichotomy ν μ with h | rfl | h
-    · simp only [a, ite_eq_left h, ite_eq_right (lt_asymm h), neg_neg]
-    · simp only [a, lt_irrefl, ite_false, neg_zero]
-    · simp only [a, ite_eq_left h, ite_eq_right (lt_asymm h)]
-  have hadiag : ∀ ν, a ν ν = 0 := fun ν => by simp only [a, lt_irrefl, ite_false]
-  have hah : ∀ ν μ i, (a ν μ i).IsHomogeneous e := by
-    intro ν μ i
-    rcases lt_trichotomy ν μ with h | rfl | h
-    · simp only [a, ite_eq_left h]; exact ha₀ ν μ i
-    · simp only [a, lt_irrefl, ite_false]; exact isHomogeneous_zero _ _ _
-    · simp only [a, ite_eq_left h, ite_eq_right (lt_asymm h)]; rw [Pi.neg_apply]; exact (ha₀ μ ν
-        i).neg
-  have hAa : ∀ ν μ, A ν μ = ∑ i, a ν μ i * F i := by
-    intro ν μ
-    rcases lt_trichotomy ν μ with h | rfl | h
-    · simp only [a, ite_eq_left h]; exact hAa₀ ν μ
-    · simp only [a, lt_irrefl, ite_false]
-      rw [hAdiag]
-      simp only [Pi.zero_apply, zero_mul, Finset.sum_const_zero]
-    · simp only [a, ite_eq_left h, ite_eq_right (lt_asymm h)]
-      rw [hAskew, hAa₀ μ ν, ← Finset.sum_neg_distrib]
-      exact Finset.sum_congr rfl fun i _ => by rw [Pi.neg_apply, neg_mul]
-  set b' : Fin g → Fin (n + 1) → MvPolynomial (Fin (n + 1)) L :=
-    fun i ν => b i ν - ∑ μ, a ν μ i * X μ with hb'def
-  have hb'h : ∀ i ν, (b' i ν).IsHomogeneous (e + 1) := fun i ν =>
-    (hb i ν).sub (IsHomogeneous.sum _ _ _ fun μ _ => (hah ν μ i).mul (isHomogeneous_X L μ))
-  have hb'rel : ∀ ν, ∑ i, b' i ν * F i = 0 := by
-    intro ν
-    calc ∑ i, b' i ν * F i = P ν - ∑ μ, (∑ i, a ν μ i * F i) * X μ := by
-          rw [hPdef]; simp only [hb'def]
-          have hswap : ∑ μ, (∑ i, a ν μ i * F i) * X μ = ∑ i, (∑ μ, a ν μ i * X μ) * F i := by
-            calc ∑ μ, (∑ i, a ν μ i * F i) * X μ = ∑ μ, ∑ i, a ν μ i * X μ * F i :=
-                  Finset.sum_congr rfl fun μ _ =>
-                    by rw [Finset.sum_mul]; exact Finset.sum_congr rfl fun i _ => by ring
-              _ = ∑ i, (∑ μ, a ν μ i * X μ) * F i := by
-                  rw [Finset.sum_comm]; exact Finset.sum_congr rfl fun i _ => by rw [Finset.sum_mul]
-          rw [hswap, ← Finset.sum_sub_distrib]
-          exact Finset.sum_congr rfl fun i _ => by rw [sub_mul]
-      _ = 0 := by
-          rw [hAP ν, ← Finset.sum_sub_distrib]
-          exact Finset.sum_eq_zero fun μ _ => by rw [hAa ν μ, sub_self]
-  have hb'L : ∀ ν, (fun i => b' i ν) ∈ Lrel := fun ν => ih _ (fun i => hb'h i ν) (hb'rel ν)
-  have hc_eq : c = ∑ ν, (X ν : MvPolynomial (Fin (n + 1)) L) • fun i => b' i ν := by
-    funext i
-    rw [Finset.sum_apply, hcb i]
-    simp only [Pi.smul_apply, smul_eq_mul, hb'def, mul_sub, Finset.sum_sub_distrib]
-    rw [eq_comm, sub_eq_self]
-    have : ∑ ν, X ν * ∑ μ, a ν μ i * X μ = ∑ ν, ∑ μ, a ν μ i * (X ν * X μ) := Finset.sum_congr rfl
-      fun ν _ => by
-      rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun μ _ => by ring
-    rw [this]
-    refine sum_sum_eq_zero_of_alternating (fun ν μ => a ν μ i * (X ν * X μ)) (fun ν μ => ?_) (fun ν
-      => ?_)
-    · show a ν μ i * (X ν * X μ) = -(a μ ν i * (X μ * X ν))
-      rw [haskew ν μ, Pi.neg_apply, neg_mul, mul_comm (X ν) (X μ)]
-    · show a ν ν i * (X ν * X ν) = 0
-      rw [hadiag, Pi.zero_apply, zero_mul]
-  rw [hc_eq]
-  exact Submodule.sum_mem _ fun ν _ => Submodule.smul_mem _ _ (hb'L ν)
+    intro c hc rel
+    cases d with
+    | zero => exact Submodule.subset_span ⟨⟨1, le_rfl, hc⟩, rel⟩
+    | succ e =>
+      choose a ha split using fun j => exists_eq_sum_X_mul (e + 1) (c j) (hc j)
+      let b := fun i j => a j i
+      have decomp : c = ∑ i, (X i : P) • b i := by
+        funext j
+        rw [Finset.sum_apply]
+        exact split j
+      have deg (i) : (E (b i)).IsHomogeneous (1 + (m + e)) := by
+        change (∑ j, b i j * F j).IsHomogeneous _
+        rw [show 1 + (m + e) = (e + 1) + m by omega]
+        exact IsHomogeneous.sum _ _ _ fun j _ => (ha j i).mul (hF j)
+      have relation : ∑ i, E (b i) * X i = 0 := by
+        have zero : E c = 0 := rel
+        rw [decomp, map_sum] at zero
+        refine Eq.trans ?_ zero
+        exact Finset.sum_congr rfl fun i _ => by rw [map_smul, smul_eq_mul, mul_comm]
+      obtain ⟨A, hA, skew, diag, rows⟩ :=
+        skew_correction F hspan (fun i => E (b i)) deg relation
+      let correction := fun i => ∑ j, (X j : P) • A i j
+      have vanishes : ∑ i, (X i : P) • correction i = 0 := by
+        simp only [correction, Finset.smul_sum]
+        apply sum_sum_eq_zero_of_alternating
+          (fun i j => (X i : P) • (X j : P) • A i j)
+        · intro i j
+          rw [skew i j, smul_neg, smul_neg, smul_comm (X i)]
+        · intro i
+          rw [diag, smul_zero, smul_zero]
+      have adjusted : c = ∑ i, (X i : P) • (b i - correction i) := by
+        simp only [smul_sub, Finset.sum_sub_distrib, vanishes, sub_zero, decomp]
+      rw [adjusted]
+      apply Submodule.sum_mem
+      intro i _
+      apply Submodule.smul_mem
+      apply ih
+      · intro k
+        rw [Pi.sub_apply]
+        apply (ha k i).sub
+        dsimp only [correction]
+        rw [Finset.sum_apply, add_comm e]
+        exact IsHomogeneous.sum _ _ _ fun j _ => (isHomogeneous_X L j).mul (hA i j k)
+      · change E (b i - correction i) = 0
+        rw [map_sub, sub_eq_zero]
+        refine (rows i).trans ?_
+        dsimp only [correction]
+        rw [map_sum]
+        exact Finset.sum_congr rfl fun j _ => by rw [map_smul, smul_eq_mul]
 
 end GotzRegD
 

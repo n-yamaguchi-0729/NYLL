@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
 public import Nyll.JacobianVarieties.Generalized.NormalizedSectionNonzero
 public import Nyll.JacobianVarieties.Generalized.RigidifiedNormalizedPullback
 public import Nyll.JacobianVarieties.Generalized.PicardFunctor
@@ -43,7 +44,7 @@ theorem exists_relativeDivisor_of_normalizedSection
     {T : Scheme.{u}} [IsLocallyNoetherian T] (t : T ⟶ Spec (CommRingCat.of R))
     (M : RigidifiedLineBundle (modulusBaseChange c i t))
     (s : 𝟙_ (Limits.pullback c t).Modules ⟶ M.L)
-    (hs : pullbackSection (modulusBaseChange c i t) s ≫ M.trivialization.hom =
+    (hs : pullbackUnitHom (modulusBaseChange c i t) s ≫ M.trivialization.hom =
       𝟙 (𝟙_ (Limits.pullback (i ≫ c) t).Modules))
     (n : ℕ)
     (hχ : ∀ (k : Type u) [Field k] [IsAlgClosed k]
@@ -76,18 +77,13 @@ theorem exists_relativeDivisor_of_normalizedSection
         (IsLocalRing.closedPoint k)
       exact ⟨z⟩
     have hsx := pullback_normalized_section f g (modulusBaseChange_naturality c i ψ) M s hs
-    have hs0 : pullbackSection f s ≠ 0 := normalizedSection_ne_zero Mx _ hsx
-    have : MorphismProperty.IsStableUnderBaseChange
-        (fun {X Y : Scheme.{u}} (a : X ⟶ Y) => SmoothOfRelativeDimension 1 a) :=
-      smoothOfRelativeDimension_isStableUnderBaseChange 1
+    have hs0 : pullbackUnitHom f s ≠ 0 := normalizedSection_ne_zero Mx _ hsx
     have : SmoothOfRelativeDimension 1 (pullback.snd c (x ≫ t)) :=
-      MorphismProperty.IsStableUnderBaseChange.of_isPullback
-        (P := fun {X Y : Scheme.{u}} (a : X ⟶ Y) => SmoothOfRelativeDimension 1 a)
-        (IsPullback.of_hasPullback c (x ≫ t)) inferInstance
+      SmoothOfRelativeDimension.pullback_snd 1 c (x ≫ t)
     obtain ⟨𝒱, h𝒱⟩ := hχ k x
     obtain ⟨E, hE, _⟩ :=
       RelEffCartierDiv.exists_I_eq_zeroSchemeIdeal_of_eulerChar_eq_of_smooth_fibre
-        (x ≫ t) Mx.isInvertible (pullbackSection f s) hs0 𝒱 n h𝒱
+        (x ≫ t) Mx.isInvertible (pullbackUnitHom f s) hs0 𝒱 n h𝒱
     exact ⟨E, hE.trans (M.isInvertible.comap_zeroSchemeIdeal f s).symm⟩
   obtain ⟨E, hE, _⟩ := RelEffCartierDiv.exists_I_eq_zeroSchemeIdeal M.isInvertible s n hfib
   have ha : ∀ y : (Limits.pullback (i ≫ c) t : Scheme.{u}),

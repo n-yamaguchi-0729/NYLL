@@ -7,8 +7,9 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.GaloisCohomology.ArtinSchreier.FiniteRestrictionKernel
-public import Nyll.GaloisCohomology.FieldTheory.ContinuousAdditiveHilbert90
+public import Mathlib.FieldTheory.Galois.Profinite
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic.Basic
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.GroupCohomology.RegularModuleAcyclic
 
 /-! # Nontrivial action on Artin–Schreier classes in residue-prime degree -/
 
@@ -65,9 +66,9 @@ theorem exists_moved_class_of_degree_eq_char
       change (ZMod.castHom (dvd_refl p) L) ((e σ).toAdd + (e υ).toAdd) *
         algebraMap K L a = _
       rw [map_add, add_mul, add_comm]
-    obtain ⟨β, hβ⟩ := GaloisCohomology.additiveHilbert90_finite c hc
+    obtain ⟨β, hβ⟩ := Stacks.GroupCohomology.exists_dZero_eq_finiteGalois K L c hc
     obtain ⟨y, hy⟩ := hwp β
-    refine ⟨y, hy.trans ((hβ τ).trans ?_)⟩
+    refine ⟨y, hy.trans ((congrFun hβ τ).trans ?_)⟩
     change (ZMod.castHom (dvd_refl p) L) (e (e.symm _)).toAdd * algebraMap K L a =
       algebraMap K L a
     rw [e.apply_symm_apply]

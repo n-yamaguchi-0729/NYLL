@@ -35,7 +35,9 @@ universe uA uE
 /-- Complete a conditional iterated radical at its closed point and apply
 the literal same-prime chosen-factor obstruction.
 
-The only completion geometry left as data is that the completed base is a
+The étale map away from the boundary may target either the whole algebra or
+its localization at the chosen prime. Stacks 0316 supplies Noetherianity of
+the completion. The only completion geometry left as data is that the completed base is a
 domain and that every prime boundary factor remains prime.  In the
 height-two strict-normal-crossings application both statements are produced
 by `maximalAdicCompletion_regularPair_geometry`; unit boundary factors are
@@ -54,8 +56,6 @@ theorem
     (f : A) (hAssoc : Associated f (∏ i, s i))
     (hAhatDomain :
       IsDomain (AdicCompletion (maximalIdeal A) A))
-    (hAhatNoetherian :
-      IsNoetherianRing (AdicCompletion (maximalIdeal A) A))
     (hPrimeMap : ∀ i, Prime (s i) →
       Prime (algebraMap A (AdicCompletion (maximalIdeal A) A) (s i)))
     {E : Type uE} [CommRing E]
@@ -70,8 +70,8 @@ theorem
         isLocalRing_iteratedRadical_of_mem_or_eq_one n a hn hstage
       p.LiesOver (maximalIdeal (iteratedRadical A r n a))]
     (hAway :
-      (Localization.awayMap
-        (algebraMap A (Localization.AtPrime p)) f).Etale) :
+      (Localization.awayMap (algebraMap A E) f).Etale ∨
+      (Localization.awayMap (algebraMap A (Localization.AtPrime p)) f).Etale) :
     ∀ i, IsUnit (n i : A) := by
   let Ahat := AdicCompletion (maximalIdeal A) A
   let aHat : Fin r → Ahat := fun i ↦ algebraMap A Ahat (a i)
@@ -87,7 +87,6 @@ theorem
       exact Ideal.mem_map_of_mem (algebraMap A Ahat) ha
     · exact Or.inr hOne
   let : IsDomain Ahat := hAhatDomain
-  let : IsNoetherianRing Ahat := hAhatNoetherian
   let : IsLocalRing B₀ :=
     isLocalRing_iteratedRadical_of_mem_or_eq_one n a hn hstage
   let : IsLocalRing Bhat :=
@@ -128,13 +127,9 @@ theorem
     change (iteratedRadicalCompletionBaseChangeAlgEquiv n a)
         (algebraMap Ahat tensor x) = algebraMap Ahat Bhat x
     exact (iteratedRadicalCompletionBaseChangeAlgEquiv n a).commutes x
-  have hmaxFG : (maximalIdeal Ahat).FG := by
-    rw [AdicCompletion.maximalIdeal_eq_map]
-    exact Ideal.FG.map
-      (maximalIdeal A).fg_of_isNoetherianRing (algebraMap A Ahat)
   let : HenselianLocalRing Bhat :=
     henselianLocalRing_iteratedRadical_of_isAdicComplete_of_fg_of_mem_or_eq_one
-      hmaxFG n aHat hn hstageHat
+      (IsLocalRing.maximalIdeal Ahat).fg_of_isNoetherianRing n aHat hn hstageHat
   have hsHat : ∀ i, Prime (sHat i) ∨ IsUnit (sHat i) := by
     intro i
     rcases hsPrimeOrUnit i with hsPrime | hsUnit
@@ -159,16 +154,14 @@ theorem
       (∏ i, sHat i) := by
     simpa only [sHat] using
       associated_fintypeProduct_maximalAdicCompletion f s hAssoc
-  have hunitHat : ∀ i, IsUnit (n i : Ahat) := by
-    exact
-      (
-all_exponents_isUnit_of_finiteEtale_samePrime_boundaryAway_primeOrUnit_of_finite_henselianPushout
+  have hunitHat : ∀ i, IsUnit (n i : Ahat) :=
+   all_exponents_isUnit_of_finiteEtale_samePrime_boundaryAway_primeOrUnit_of_finite_henselianPushout
         (A₀ := A) (B₀ := B₀) (A := Ahat) (E := E)
         p n aHat hn hstageHat sHat hsHat hCharZeroHat
-          f hAssocHat hAway hmax hres)
+          f hAssocHat hAway hmax hres
   intro i
   apply (isUnit_map_iff (algebraMap A Ahat) (n i : A)).mp
-  simpa using hunitHat i
+  simpa only [map_natCast] using hunitHat i
 
 end EtaleFundamentalGroups.Kummer
 

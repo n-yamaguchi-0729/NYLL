@@ -58,11 +58,11 @@ theorem charZero_functionField_of_dominant_integers
     apply mem_nonZeroDivisors_iff_ne_zero.mpr
     intro ha0
     exact (Ideal.mem_primeCompl_iff.mp ha) (ha0.symm ▸ x.asIdeal.zero_mem)
-  let z : ℤ →+* X.functionField := ((p.functionFieldMap p.denseRange).comp
+  let z : ℤ →+* X.functionField := ((p.denseFieldMap p.denseRange).comp
     (algebraMap R (Spec R).functionField)).comp
       (ULift.ringEquiv : ULift.{u} ℤ ≃+* ℤ).symm.toRingHom
   exact CharZero.of_addMonoidHom z.toAddMonoidHom z.map_one
-    (((p.functionFieldMap_injective p.denseRange).comp hbase).comp
+    ((((p.denseFieldMap p.denseRange).injective).comp hbase).comp
       (ULift.ringEquiv : ULift.{u} ℤ ≃+* ℤ).symm.injective)
 
 attribute [local instance] ULift.algebra'
@@ -103,30 +103,30 @@ theorem numberField_finrank_eq_one_of_smooth_finite_scheme_cover
   obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subcover
     (fun y : Y ↦ (U y : Set Y)) (fun y ↦ (U y).isOpen)
     (fun y _ ↦ Set.mem_iUnion.mpr ⟨y, hxU y⟩)
-  let B (i : s) : Type u := Γ(Y, U i.1)
-  let A (i : s) : Type u := Γ(X, f ⁻¹ᵁ U i.1)
-  have (i : s) : Nonempty (U i.1) := ⟨i.1, hxU i.1⟩
-  have (i : s) : Nonempty (f ⁻¹ᵁ U i.1) := by
-    obtain ⟨x, hx⟩ := f.surjective i.1
-    exact ⟨x, show f x ∈ U i.1 by rw [hx]; exact hxU i.1⟩
+  let B (i : s) : Type u := Γ(Y, U i.val)
+  let A (i : s) : Type u := Γ(X, f ⁻¹ᵁ U i.val)
+  have (i : s) : Nonempty (U i.val) := ⟨i.val, hxU i.val⟩
+  have (i : s) : Nonempty (f ⁻¹ᵁ U i.val) := by
+    obtain ⟨x, hx⟩ := f.surjective i.val
+    exact ⟨x, show f x ∈ U i.val by rw [hx]; exact hxU i.val⟩
   have (i : s) : IsDomain (B i) := inferInstance
   have (i : s) : IsDomain (A i) := inferInstance
   have (i : s) : IsIntegrallyClosed (A i) :=
-    IsNormalIntegral.affine_isIntegrallyClosed (f ⁻¹ᵁ U i.1) ((hU i.1).preimage f)
-  let (i : s) : Algebra (B i) (A i) := (f.app (U i.1)).hom.toAlgebra
-  have (i : s) : Module.Finite (B i) (A i) := f.finite_app (U i.1) (hU i.1)
+    IsNormalIntegral.affine_isIntegrallyClosed (f ⁻¹ᵁ U i.val) ((hU i.val).preimage f)
+  let (i : s) : Algebra (B i) (A i) := (f.app (U i.val)).hom.toAlgebra
+  have (i : s) : Module.Finite (B i) (A i) := f.finite_app (U i.val) (hU i.val)
   have (i : s) : Module.Flat (B i) (A i) := by
-    have hf := f.flat_appLE (hU i.1) ((hU i.1).preimage f) le_rfl
+    have hf := f.flat_appLE (hU i.val) ((hU i.val).preimage f) le_rfl
     rw [Scheme.Hom.appLE_eq_app] at hf
     exact hf
   have (i : s) : FaithfulSMul (B i) (A i) := inferInstance
   have (i : s) : Algebra.Smooth ℤ (A i) :=
-    smooth_int_sections (f ≫ p) _ ((hU i.1).preimage f)
+    smooth_int_sections (f ≫ p) _ ((hU i.val).preimage f)
   have (i : s) : IsFractionRing (B i) Y.functionField :=
-    functionField_isFractionRing_of_isAffineOpen Y (U i.1) (hU i.1)
+    functionField_isFractionRing_of_isAffineOpen Y (U i.val) (hU i.val)
   have (i : s) : IsFractionRing (A i) X.functionField :=
-    functionField_isFractionRing_of_isAffineOpen X (f ⁻¹ᵁ U i.1)
-      ((hU i.1).preimage f)
+    functionField_isFractionRing_of_isAffineOpen X (f ⁻¹ᵁ U i.val)
+      ((hU i.val).preimage f)
   apply numberField_finrank_eq_one_of_smooth_finite_arithmetic_cover
     B A Y.functionField K X.functionField g
   intro q

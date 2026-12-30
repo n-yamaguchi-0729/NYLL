@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -19,19 +19,13 @@ open scoped BigOperators MonoidAlgebra
 
 namespace JannsenWingberg
 
-/-- On a fixed factor with inertia square equal to its character, the projected
-inertia element is self-adjoint and anticommutes with the actual skew coefficient.
-Their squares are central and give the required local hyperbolic projection. -/
-theorem exists_twistedCupProjector_of_primePower_inertia_square
+/-- The inertia powers are self-adjoint on this factor, and averaging
+over the inertia relation acts as the identity there. -/
+private theorem inertiaSquareProjection
     {p : ℕ} [Fact p.Prime] {G : Type*} [Group G]
-    [Finite ((ZMod p)[G])] [IsSemisimpleRing ((ZMod p)[G])]
-    (hp : 2 < p) (η : G →* (ZMod p)ˣ) (s t : G)
-    (hGen : Subgroup.closure ({s, t} : Set G) = ⊤)
-    (f : ℕ) (hf : Odd f) (hConj : s * t * s⁻¹ = t ^ (p ^ f)) (a b : ℕ)
+    (hp : 2 < p) (η : G →* (ZMod p)ˣ) (t : G)
     (hSign : η t ^ ((p - 1) / 2) = -1)
-    {n : ℕ} (hn : 0 < n) (hpn : ¬ p ∣ n)
-    (hu : (t ^ (p + 1)) ^ n = 1) (hv : (s * t ^ a) ^ n = 1)
-    (c₁ c₂ c₃ c₄ : (ZMod p)ˣ) (j : (ZMod p)[G])
+    {n : ℕ} (hpn : ¬ p ∣ n) (j : (ZMod p)[G])
     (hj : IsIdempotentElem j) (hC : ∀ x : (ZMod p)[G], Commute j x)
     (hSj : twistedGroupAlgebraStar η j = j)
     (hT : (MonoidAlgebra.of (ZMod p) G t) ^ 2 * j = (η t : ZMod p) • j) :
@@ -39,34 +33,21 @@ theorem exists_twistedCupProjector_of_primePower_inertia_square
     let A := R[G]
     let i := MonoidAlgebra.of R G
     let u := t ^ (p + 1)
-    let v := s * t ^ a
-    let z := t ^ ((p + 1) / 2)
-    let w := s * t ^ b
     let θ (g : G) : A := MonoidAlgebra.single (g ^ 2) (↑(η g)⁻¹ : R)
     let E (g : G) := (n : R)⁻¹ • ∑ m ∈ Finset.range n, θ g ^ m
     let δ (g : G) := i g - twistedGroupAlgebraStar η (i g)
-    let d := (c₁ : R) • δ u + (c₂ : R) • (δ v * E u) +
-      ((c₃ : R) • δ w + (c₄ : R) • δ z) * (E v * E u)
-    IsUnit d → twistedGroupAlgebraStar η d = -d →
-      ∃ e : A, e * j = e ∧ e * e = e ∧ e * d + d * twistedGroupAlgebraStar η e = j * d := by
-  intro R A i u v z w θ E δ d hDUnit hDSkew
-  let T := i t
-  let S := i s
+    let T := i t
+    twistedGroupAlgebraStar η (T * j) = T * j ∧
+      (∀ m : ℕ, δ (t ^ m) * j = 0) ∧
+      (∀ m : ℕ, T ^ (2 * m) * j = (η t : R) ^ m • j) ∧
+      T ^ p * j = -(T * j) ∧ E u * j = j := by
+  intro R A i u θ E δ T
   let star := twistedGroupAlgebraStar η
   let h : R := η t
   let a₀ := (p - 1) / 2
   let Tj := T * j
-  let dj := d * j
-  let F := E v * j
-  have hpOdd : Odd p := (Fact.out : p.Prime).odd_of_ne_two (Nat.ne_of_gt hp)
   have hN : (n : R)⁻¹ * (n : R) = 1 :=
     inv_mul_cancel₀ (mt (ZMod.natCast_eq_zero_iff n p).mp hpn)
-  have hHalf : (2 : R)⁻¹ + (2 : R)⁻¹ = 1 := by
-    have ht₂ : (2 : R) ≠ 0 := by
-      intro hz
-      exact (not_le_of_gt hp) (Nat.le_of_dvd (by decide)
-        ((CharP.cast_eq_zero_iff R p 2).mp hz))
-    rw [← two_mul, mul_inv_cancel₀ ht₂]
   have ha : 2 * a₀ = p - 1 := by
     have hod := Nat.two_mul_odd_div_two
       (Nat.odd_iff.mp ((Fact.out : p.Prime).odd_of_ne_two (Nat.ne_of_gt hp)))
@@ -76,14 +57,6 @@ theorem exists_twistedCupProjector_of_primePower_inertia_square
   have hC' (x : A) : j * x = x * j := (hC x).eq
   have hProd (x y : A) : (x * j) * (y * j) = (x * y) * j := by
     rw [mul_assoc x, ← mul_assoc j y, hC' y, mul_assoc y, hj.eq, ← mul_assoc]
-  have hProjPow (x : A) (m : ℕ) : x ^ m.succ * j = (x * j) ^ m.succ := by
-    induction m with
-    | zero => rw [pow_one, pow_one]
-    | succ m ih =>
-      calc
-        x ^ (m.succ + 1) * j = (x * j) * (x * j) ^ m.succ := by
-          rw [pow_succ' x m.succ, ← hProd, ih]
-        _ = _ := (pow_succ' (x * j) m.succ).symm
   have hProjStar (x : A) : star (x * j) = star x * j := by
     change twistedGroupAlgebraStar η (x * j) = _
     rw [twistedGroupAlgebraStar_mul, hSj, hC']
@@ -147,6 +120,49 @@ theorem exists_twistedCupProjector_of_primePower_inertia_square
     rw [Algebra.smul_mul_assoc, Finset.sum_mul]
     simp only [hPow, Finset.sum_const, Finset.card_range, ← Nat.cast_smul_eq_nsmul R,
       smul_smul, hN, one_smul]
+  exact ⟨hSelfT, hδT, hTpow, htP, hEu⟩
+
+/-- On the inertia-square summand every Frobenius translate has central square
+and anticommutes with projected inertia. -/
+private theorem inertiaSquareFrobenius
+    {p : ℕ} [Fact p.Prime] {G : Type*} [Group G]
+    (hp : 2 < p) (η : G →* (ZMod p)ˣ) (s t : G)
+    (hGen : Subgroup.closure ({s, t} : Set G) = ⊤)
+    (f : ℕ) (hf : Odd f) (hConj : s * t * s⁻¹ = t ^ (p ^ f))
+    (hSign : η t ^ ((p - 1) / 2) = -1)
+    {n : ℕ} (hpn : ¬ p ∣ n) (hu : (t ^ (p + 1)) ^ n = 1) (j : (ZMod p)[G])
+    (hj : IsIdempotentElem j) (hC : ∀ x : (ZMod p)[G], Commute j x)
+    (hSj : twistedGroupAlgebraStar η j = j)
+    (hT : (MonoidAlgebra.of (ZMod p) G t) ^ 2 * j = (η t : ZMod p) • j) :
+    let R := ZMod p
+    let A := R[G]
+    let i := MonoidAlgebra.of R G
+    let Tj := i t * j
+    (∀ (m : ℕ) (x : A), Commute (i (s * t ^ m) ^ 2 * j) x) ∧
+      ∀ m : ℕ, Tj * (i (s * t ^ m) * j) + (i (s * t ^ m) * j) * Tj = 0 := by
+  intro R A i Tj
+  let u := t ^ (p + 1)
+  let θ (g : G) : A := MonoidAlgebra.single (g ^ 2) (↑(η g)⁻¹ : R)
+  let E (g : G) := (n : R)⁻¹ • ∑ m ∈ Finset.range n, θ g ^ m
+  let T := i t
+  let S := i s
+  let h : R := η t
+  have hpOdd : Odd p := (Fact.out : p.Prime).odd_of_ne_two (Nat.ne_of_gt hp)
+  have hN : (n : R)⁻¹ * (n : R) = 1 :=
+    inv_mul_cancel₀ (mt (ZMod.natCast_eq_zero_iff n p).mp hpn)
+  have hC' (x : A) : j * x = x * j := (hC x).eq
+  have hProd (x y : A) : (x * j) * (y * j) = (x * y) * j := by
+    rw [mul_assoc x, ← mul_assoc j y, hC' y, mul_assoc y, hj.eq, ← mul_assoc]
+  have hProjPow (x : A) (m : ℕ) : x ^ m.succ * j = (x * j) ^ m.succ := by
+    induction m with
+    | zero => rw [pow_one, pow_one]
+    | succ m ih =>
+      calc
+        x ^ (m.succ + 1) * j = (x * j) * (x * j) ^ m.succ := by
+          rw [pow_succ' x m.succ, ← hProd, ih]
+        _ = _ := (pow_succ' (x * j) m.succ).symm
+  obtain ⟨_, _, hTpow, htP, hEu⟩ :=
+    inertiaSquareProjection hp η t hSign hpn j hj hC hSj hT
   have hProjected : i (s * t * s⁻¹) * j = i (t ^ p) * j := by
     have supplied := oddCup_frobeniusPower_eq_prime_on_inertiaProjector η s t
       hpOdd f hf hConj n (n : R)⁻¹ hu hN 1
@@ -215,6 +231,66 @@ theorem exists_twistedCupProjector_of_primePower_inertia_square
     have hl : Tj * (V * j) = Tj * V := by rw [← hC' V, ← mul_assoc, hTj]
     have hr : (V * j) * Tj = V * Tj := by rw [mul_assoc, hC', hTj]
     rw [hl, hr, hU.eq, neg_mul, add_neg_cancel]
+  exact ⟨hSqC, hAnti⟩
+
+/-- On a fixed factor with inertia square equal to its character, the projected
+inertia element is self-adjoint and anticommutes with the actual skew coefficient.
+Their squares are central and give the required local hyperbolic projection. -/
+theorem exists_twistedCupProjector_of_primePower_inertia_square
+    {p : ℕ} [Fact p.Prime] {G : Type*} [Group G]
+    [Finite ((ZMod p)[G])] [IsSemisimpleRing ((ZMod p)[G])]
+    (hp : 2 < p) (η : G →* (ZMod p)ˣ) (s t : G)
+    (hGen : Subgroup.closure ({s, t} : Set G) = ⊤)
+    (f : ℕ) (hf : Odd f) (hConj : s * t * s⁻¹ = t ^ (p ^ f)) (a b : ℕ)
+    (hSign : η t ^ ((p - 1) / 2) = -1)
+    {n : ℕ} (hn : 0 < n) (hpn : ¬ p ∣ n)
+    (hu : (t ^ (p + 1)) ^ n = 1) (hv : (s * t ^ a) ^ n = 1)
+    (c₁ c₂ c₃ c₄ : (ZMod p)ˣ) (j : (ZMod p)[G])
+    (hj : IsIdempotentElem j) (hC : ∀ x : (ZMod p)[G], Commute j x)
+    (hSj : twistedGroupAlgebraStar η j = j)
+    (hT : (MonoidAlgebra.of (ZMod p) G t) ^ 2 * j = (η t : ZMod p) • j) :
+    let R := ZMod p
+    let A := R[G]
+    let i := MonoidAlgebra.of R G
+    let u := t ^ (p + 1)
+    let v := s * t ^ a
+    let z := t ^ ((p + 1) / 2)
+    let w := s * t ^ b
+    let θ (g : G) : A := MonoidAlgebra.single (g ^ 2) (↑(η g)⁻¹ : R)
+    let E (g : G) := (n : R)⁻¹ • ∑ m ∈ Finset.range n, θ g ^ m
+    let δ (g : G) := i g - twistedGroupAlgebraStar η (i g)
+    let d := (c₁ : R) • δ u + (c₂ : R) • (δ v * E u) +
+      ((c₃ : R) • δ w + (c₄ : R) • δ z) * (E v * E u)
+    IsUnit d → twistedGroupAlgebraStar η d = -d →
+      ∃ e : A, e * j = e ∧ e * e = e ∧ e * d + d * twistedGroupAlgebraStar η e = j * d := by
+  intro R A i u v z w θ E δ d hDUnit hDSkew
+  let T := i t
+  let star := twistedGroupAlgebraStar η
+  let h : R := η t
+  let Tj := T * j
+  let dj := d * j
+  let F := E v * j
+  have hpOdd : Odd p := (Fact.out : p.Prime).odd_of_ne_two (Nat.ne_of_gt hp)
+  have hN : (n : R)⁻¹ * (n : R) = 1 :=
+    inv_mul_cancel₀ (mt (ZMod.natCast_eq_zero_iff n p).mp hpn)
+  have hHalf : (2 : R)⁻¹ + (2 : R)⁻¹ = 1 := by
+    have ht₂ : (2 : R) ≠ 0 := by
+      intro hz
+      exact (not_le_of_gt hp) (Nat.le_of_dvd (by decide)
+        ((CharP.cast_eq_zero_iff R p 2).mp hz))
+    rw [← two_mul, mul_inv_cancel₀ ht₂]
+  have hC' (x : A) : j * x = x * j := (hC x).eq
+  have hProd (x y : A) : (x * j) * (y * j) = (x * y) * j := by
+    rw [mul_assoc x, ← mul_assoc j y, hC' y, mul_assoc y, hj.eq, ← mul_assoc]
+  have hProjStar (x : A) : star (x * j) = star x * j := by
+    change twistedGroupAlgebraStar η (x * j) = _
+    rw [twistedGroupAlgebraStar_mul, hSj, hC']
+  obtain ⟨hSelfT, hδT, _, _, hEu⟩ :=
+    inertiaSquareProjection hp η t hSign hpn j hj hC hSj hT
+  change E u * j = j at hEu
+  obtain ⟨hSqC, hAnti⟩ :=
+    inertiaSquareFrobenius hp η s t hGen f hf hConj hSign hpn hu j hj hC hSj hT
+  have hTj : Tj * j = Tj := by change (T * j) * j = _; rw [mul_assoc, hj.eq]
   have hδv := (twistedBasisDifference_inverse_off_projector η v n _ hv hN).2.1
   change δ v * E v = 0 at hδv
   obtain ⟨_, hC₁₂, _⟩ :=

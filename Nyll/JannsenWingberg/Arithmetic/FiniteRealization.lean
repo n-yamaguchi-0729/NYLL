@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -63,8 +63,8 @@ theorem exists_actualPadicFiniteExtension_markedEquiv
       (eT : TamePresentation.Carrier (p ^ f) ≃ₜ*
         LocalTame.TameQuotient 𝒪[K] K (SeparableClosure K) QK),
       (LocalTame.degree 𝒪[K] K (SeparableClosure K) QK).comp
-        (ContinuousMonoidHom.toContinuousMonoidHom eT) = TamePresentation.degree (p ^ f) →
-      let πAr := (ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp
+        (ContinuousMonoidHom.ofClass eT) = TamePresentation.degree (p ^ f) →
+      let πAr := (ContinuousMonoidHom.ofClass eT.symm).comp
         (LocalTame.projection 𝒪[K] K (SeparableClosure K) QK)
       (∀ i ≤ depth, ∀ ζ : SeparableClosure K, IsPrimitiveRoot ζ (p ^ i) →
         ∀ u ∈ P, u ζ = ζ) →
@@ -90,7 +90,7 @@ theorem exists_actualPadicFiniteExtension_markedEquiv
         ∃ e : Gal(SeparableClosure K/K) ≃ₜ*
             FiniteExtensionModel.Carrier p f n depth g β a b,
           (FiniteExtensionModel.tameProjection p f n depth g β a b hf).comp
-            (ContinuousMonoidHom.toContinuousMonoidHom e) = πAr := by
+            (ContinuousMonoidHom.ofClass e) = πAr := by
   classical
   intro instCharZero instLocal instResidue f n P hf g β a b eT hDegree πAr
     hFixed hMoved ζQ hζQ χT hAction hχTσ hβT hβσ res ηT h hβτ hExponents
@@ -142,7 +142,7 @@ theorem exists_actualPadicFiniteExtension_markedEquiv
   let ψ₂ : T →ₜ* (ZMod ((p ^ depth) ^ 2))ˣ :=
     (⟨Units.map E₂.toMonoidHom, continuous_of_discreteTopology⟩ :
       (ZMod (p ^ (depth * 2)))ˣ →ₜ* (ZMod ((p ^ depth) ^ 2))ˣ).comp ψ
-  let χRaw := χT.comp (ContinuousMonoidHom.toContinuousMonoidHom eT.symm)
+  let χRaw := χT.comp (ContinuousMonoidHom.ofClass eT.symm)
   have hχRaw (u : Gal(SeparableClosure K/K)) :
       χRaw (LocalTame.projection 𝒪[K] K (SeparableClosure K) QK u) =
         hRoot.autToPow K u := hχRoot u

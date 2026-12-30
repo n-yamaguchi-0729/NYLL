@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -9,25 +9,20 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 public import Nyll.JacobianVarieties.Picard.Cohomology.CurveModelIsoUnitEulerCharSectionsOfEq
 public import Nyll.JacobianVarieties.Picard.Cohomology.EulerCharFibreLineBundleTensorIdealModuleEqOne
 public import Nyll.JacobianVarieties.Picard.Cohomology.EulerCharPullbackFirstLineSectionTwistTensorIdealModuleEq
-public import Nyll.JacobianVarieties.Picard.Cohomology.EulerCharSectionsOfPullbackFoldrSectionTwistTensorEqAddSum
 public import Nyll.JacobianVarieties.Picard.Cohomology.FibreEulerCharEqIsClopenSetOfFibreEulerCharEq
 public import Nyll.JacobianVarieties.Picard.Cohomology.FibreTwistIdealEulerCharacteristic
 public import Nyll.JacobianVarieties.Picard.Cohomology.FinrankH0FibreEqOneSubsingletonH1SupportedIn
-public import Nyll.JacobianVarieties.Picard.Cohomology.FinrankH0FibreEqOneSubsingletonH1SupportedInLineBundle
 public import Nyll.JacobianVarieties.Picard.Cohomology.FinrankH0UnitFibreAtEqOne
 public import Nyll.JacobianVarieties.Picard.Cohomology.FinrankH1UnitFibreAtEq
 public import Nyll.JacobianVarieties.Picard.Cohomology.InjectiveSubsingletonH1SectionsOfTensor
 public import Nyll.JacobianVarieties.Picard.Cohomology.InvertiblePullbackIsoFoldrSectionTwistTensor
-public import Nyll.JacobianVarieties.Picard.Cohomology.IsClosedSetOfFibreLeFinrankH0
-public import Nyll.JacobianVarieties.Picard.Cohomology.IsClosedSetOfFibreLeFinrankH1
-public import Nyll.JacobianVarieties.Picard.Cohomology.IsOpenSetOfFibreSubsingletonH1TwoAffineCover
-public import Nyll.JacobianVarieties.Picard.Cohomology.LocallyFreePushforwardFibreFiniteTypeTwoAffineCover
-public import Nyll.JacobianVarieties.Picard.Cohomology.LocallyFreePushforwardFibreTwoAffineCover
-public import Nyll.JacobianVarieties.Picard.Cohomology.OpensRangeSubsetIffSubsingletonH1FibreTwoAffineCover
+public import Nyll.AlgebraicCurves.Geometry.Picard.FibreRank
+public import Nyll.AlgebraicCurves.Geometry.Picard.Cohomology.LocallyFreePushforwardFibreFiniteType
+public import Nyll.AlgebraicCurves.Geometry.Picard.Cohomology.LocallyFreePushforwardFibre
+public import Nyll.AlgebraicCurves.Geometry.Picard.Cohomology.OpensRangeSubsetIffSubsingletonH1Fibre
 public import Nyll.JacobianVarieties.Picard.Cohomology.PullbackFibreModuleTensorSectionTwistTensorIdealModuleIso
-public import Nyll.JacobianVarieties.Picard.Cohomology.PullbackMapCounitAppNeZeroFibreTwoAffineCover
+public import Nyll.AlgebraicCurves.Geometry.Picard.Cohomology.PullbackMapCounitAppNeZero
 public import Nyll.JacobianVarieties.Picard.Cohomology.PullbackSectionTwistIso
 public import Nyll.JacobianVarieties.Picard.Cohomology.SeparableChartSections
-public import Nyll.JacobianVarieties.Picard.Cohomology.SubsingletonH1FibreSubsingletonH1FibreExtension
-public import Nyll.JacobianVarieties.Picard.Cohomology.SupportedFibreTwistEulerChar
+public import Nyll.AlgebraicCurves.Geometry.Picard.Cohomology.TwoAffineCoverFibreFinrankH0EqSubsingletonH1Iff
 public import Nyll.JacobianVarieties.Picard.Cohomology.TwoAffineCoverLinearEquivSectionsOfFibreModule

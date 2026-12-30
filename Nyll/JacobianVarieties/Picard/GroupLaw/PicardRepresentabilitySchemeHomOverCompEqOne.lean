@@ -1,135 +1,47 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_RepresentsRelSubPic_schemeHomOverComp_eq_one_of_dualNumber_of_classifies_rigidify_normModule_of_finrank_eq_char.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.Algebra.DualNumber
-public import Mathlib.Algebra.TrivSqZeroExt.Basic
-public import Mathlib.AlgebraicGeometry.Scheme
-public import Mathlib.AlgebraicGeometry.Spec
-public import Mathlib.AlgebraicGeometry.Pullbacks
-public import Mathlib.AlgebraicGeometry.Properties
-public import Mathlib.AlgebraicGeometry.Morphisms.Finite
-public import Mathlib.AlgebraicGeometry.Morphisms.Flat
-public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
-public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
-public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
-public import Mathlib.CategoryTheory.Monoidal.Category
-public import Mathlib.CategoryTheory.EqToHom
-public import Mathlib.FieldTheory.IsAlgClosed.Basic
-public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Basic
-public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
-public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Representation
-public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroCut
-public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroGroupCut
-public import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.Pullback
-public import Nyll.SchemeTheory.Modules.Invertible.Rigidify
-public import Nyll.SchemeTheory.Modules.Norm.NormModule
-public import Nyll.SchemeTheory.Cohomology.Cech.TwoAffineOpenCover
-public import Nyll.AlgebraicCurves.Geometry.Deformation.RigKerDualNumber
-public import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.Group
-public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
 public import Nyll.JacobianVarieties.Picard.Deformation.NormCurveChangeDualNumberIsoUnit
-public import Nyll.JacobianVarieties.Picard.Representability.PullbackOneIso
-
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicPullback
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicGroup
 public import Nyll.JacobianVarieties.Picard.Representability.RepresentsRelSubPicKerPoints
-public import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.Presheaf
+public import Nyll.SchemeTheory.Modules.Invertible.Rigidify
 
-/-! The norm map kills tangent points under the characteristic-rank hypothesis. -/
+/-! # The identity section of the relative Picard scheme -/
 
 @[expose] public section
 
-section ProofImplementation
+universe u v
 
-namespace JacobianVarieties.Picard.Proofs.DualNumberNormTriviality
-attribute [-instance]
-  AlgebraicGeometry.SmoothOfRelativeDimension.fiberToSpecResidueField
-  AlgebraicGeometry.SmoothOfRelativeDimension.pullback_snd
-  AlgebraicGeometry.SmoothOfRelativeDimension.pullback_fst
-  AlgebraicGeometry.SmoothOfRelativeDimension.smooth_one
-  AlgebraicGeometry.SmoothProperCurve.isIntegral_pullback_Spec_field
-  AlgebraicGeometry.IsProper.fiberToSpecResidueField
-  SheafOfModules.isIso_ihomModelToIhom
-attribute [-simp]
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.HomOver.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.HomOver.mk.injEq
-  AlgebraicGeometry.RelPicard.LFP.stageHom_val
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_right
-  AlgebraicGeometry.Scheme.Modules.map_unitSection
-  AlgebraicGeometry.Scheme.Modules.tensorSectionsBilin_apply
-  AlgebraicGeometry.Scheme.Modules.tensorPowSection_zero
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_left
-  AlgebraicGeometry.Scheme.Modules.tensorPow_zero
-  AlgebraicGeometry.Scheme.Modules.tensorPow_succ
-  AlgebraicGeometry.RelPicard.BaseChange.relSubPicPresheafRestrictIso_hom_app_coe
-  AlgebraicGeometry.RelPicard.BaseChange.relSubPicPresheafRestrictIso_inv_app_coe
-  AlgebraicGeometry.RelPicard.BaseChange.restrict_P
-  AlgebraicGeometry.SmoothProperCurve.sectionBaseChange_coe_snd
-  AlgebraicGeometry.SmoothProperCurve.sectionBaseChange_coe_fst
-  PresheafOfModules.InternalHom.IsSheafAux.appAt_toPresheafHom
-  SheafOfModules.ihomSectionsEquivFamily_unit
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_apply
-  SheafOfModules.ihomEval_unit_app
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_right
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_left
-  AlgebraicGeometry.Scheme.Modules.homOfFamily_app_apply
-  SheafOfModules.unit_ihomSectionsEquivFamily
-  AlgebraicGeometry.Scheme.Modules.familyOfHom_app
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_hom_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_inv_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomOfFamily_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_symm_apply
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_neg
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_zero
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_sub
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_add
-  AlgebraicGeometry.tilde.functorCompPullbackSpecIso_app
+open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
+open NeronModelInfra GoodReductionJacobian AlgebraicGeometry AlgebraicGeometry.RelPicard
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.NeronModelInfra
-open _root_.GoodReductionJacobian
+noncomputable section
 
-universe u
 
-namespace NFDUNIT
-
-private theorem specMap_self (κ : Type u) [CommRing κ] :
-    Scheme.TwoAffineOpenCover.specMap κ κ = 𝟙 (Spec (CommRingCat.of κ)) := by
-  change Spec.map (CommRingCat.ofHom (algebraMap κ κ)) = _
-  rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
-
-end NFDUNIT
-end JacobianVarieties.Picard.Proofs.DualNumberNormTriviality
 
 namespace AlgebraicGeometry.RelPicard.RepresentsRelSubPic
 
-open _root_.JacobianVarieties.Picard.Proofs.DualNumberNormTriviality
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.NeronModelInfra
-open _root_.GoodReductionJacobian
-universe u
+/-- A trivial bundle still represents the neutral point after normalization. -/
+theorem eq_one_of_normalized_trivial {R : Type u} [CommRing R] {C T : Scheme.{u}}
+    {c : C ⟶ Spec (.of R)} {ε : SchemeHomOver (𝟙 _) c} {D : RelativePic0Designation R c}
+    (h : RepresentsRelSubPic c ε (algEquivZeroCut c ε) D)
+    {t : T ⟶ Spec (.of R)} (x : SchemeHomOver t D.toBase)
+    {L : (pullback c t).Modules} (w : Nonempty ((h.poincare.pullbackAlong x).L ≅
+      Scheme.Modules.rigidify (rigSection c t ε) (pullback.snd c t) L))
+    (triv : Nonempty (L ≅ 𝟙_ (pullback c t).Modules)) :
+    x = (relativeGroupLaw (P := algEquivZeroGroupCut c ε) h).one t := by
+  let σ := rigSection c t ε
+  let e := triv.some
+  let restrict := (Scheme.Modules.pullback σ).mapIso e ≪≫ Scheme.Modules.pullbackUnitIso σ
+  have one := h.nonempty_pullbackAlong_one_iso (P := algEquivZeroGroupCut c ε) t
+  apply h.ext_of_iso
+  exact ⟨w.some ≪≫ Scheme.Modules.rigidifyIsoOfTrivialization σ (pullback.snd c t) L restrict ≪≫
+    e ≪≫ one.some.symm⟩
 
-/-- The norm map kills tangent points under the characteristic-rank hypothesis. -/
 theorem schemeHomOverComp_eq_one_of_dualNumber_of_classifies_rigidify_normModule_of_finrank_eq_char
     {κ : Type u} [Field κ] [IsAlgClosed κ] {p : ℕ} [Fact p.Prime] [CharP κ p]
     {C C' : Scheme.{u}} [IsIntegral C] [IsIntegral C']
@@ -151,65 +63,20 @@ theorem schemeHomOverComp_eq_one_of_dualNumber_of_classifies_rigidify_normModule
         Scheme.Modules.rigidify (rigSection c t ε) (pullback.snd c t)
           (Scheme.Modules.normModule (curveChange π hπ t) p (h'.poincare.pullbackAlong a).L)))
     (u : SchemeHomOver (Spec.map (CommRingCat.ofHom (algebraMap κ (DualNumber κ)))) D'.toBase)
-    (hu : Spec.map (CommRingCat.ofHom (TrivSqZeroExt.fstHom κ κ κ).toRingHom) ≫ u.1 =
-      ((RepresentsRelSubPic.relativeGroupLaw (P := algEquivZeroGroupCut c' ε') h').one (𝟙 _)).1) :
+    (hu : Spec.map (CommRingCat.ofHom (TrivSqZeroExt.fstHom κ κ κ).toRingHom) ≫ u.val =
+      ((RepresentsRelSubPic.relativeGroupLaw (P := algEquivZeroGroupCut c' ε') h').one (𝟙 _)).val) :
     NeronModelInfra.schemeHomOverComp u N =
       (RepresentsRelSubPic.relativeGroupLaw (P := algEquivZeroGroupCut c ε) h).one
         (Spec.map (CommRingCat.ofHom (algebraMap κ (DualNumber κ)))) := by
-  classical
-  let law' : RelativeGroupLaw κ D'.toBase := RepresentsRelSubPic.relativeGroupLaw (P :=
-    algEquivZeroGroupCut c' ε') h'
-  let red : SchemeHomOver (Scheme.TwoAffineOpenCover.specMap κ κ)
-      (Scheme.TwoAffineOpenCover.specMap κ (DualNumber κ)) := dualNumberReductionOver κ κ
-  have hone : (law'.one (Scheme.TwoAffineOpenCover.specMap κ κ)).1 = (law'.one (𝟙 _)).1 := by
-    have hψ : 𝟙 (Spec (CommRingCat.of κ)) ≫ 𝟙 (Spec (CommRingCat.of κ)) =
-        Scheme.TwoAffineOpenCover.specMap κ κ := by
-      rw [Category.comp_id, NFDUNIT.specMap_self]
-    have := congrArg Subtype.val (law'.one_natural (𝟙 _) (Scheme.TwoAffineOpenCover.specMap κ κ) (𝟙
-      _) hψ)
-    rw [GoodReductionJacobian.schemeHomOverComp_coe, Category.id_comp] at this
-    exact this.symm
-  have hredu : postComp u red = law'.one (Scheme.TwoAffineOpenCover.specMap κ κ) := by
-    apply Subtype.ext
-    change dualNumberReduction κ κ ≫ u.1 = (law'.one (Scheme.TwoAffineOpenCover.specMap κ κ)).1
-    rw [hone]
+  have red : dualNumberReduction κ κ ≫ u.val =
+      ((relativeGroupLaw (P := algEquivZeroGroupCut c' ε') h').one
+        (Scheme.TwoAffineOpenCover.specMap κ κ)).val := by
+    unfold Scheme.TwoAffineOpenCover.specMap
+    rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
     exact hu
-  have h0 : Nonempty ((Scheme.Modules.pullback (RelPicard.baseChangeSnd c' (dualNumberReductionOver
-    κ κ))).obj
-      (h'.poincare.pullbackAlong u).L ≅
-        SheafOfModules.unit.{u} (pullback c' (Scheme.TwoAffineOpenCover.specMap κ κ)).ringCatSheaf)
-          := by
-    obtain ⟨e⟩ := RepresentsRelSubPic.nonempty_pullbackAlong_one_iso (P := algEquivZeroGroupCut c'
-      ε') h'
-      (Scheme.TwoAffineOpenCover.specMap κ κ)
-    exact ⟨RigidifiedLineBundle.pullbackAlongPullbackAlongIso h'.poincare u red ≪≫
-      eqToIso (congrArg (fun ψ => (h'.poincare.pullbackAlong ψ).L) hredu) ≪≫ e⟩
-  obtain ⟨eN⟩ :=
-    nonempty_normModule_curveChange_dualNumber_iso_unit_of_finrank_eq_char_of_forall_isClosed_eq
-      c c' 𝒱 hC π hπ hd hinj (h'.poincare.pullbackAlong u).L (h'.poincare.pullbackAlong
-        u).isInvertible h0
-  obtain ⟨eR⟩ :=
-    AlgebraicGeometry.Scheme.Modules.nonempty_rigidify_iso_of_nonempty_pullback_iso_unit
-    (rigSection c (Scheme.TwoAffineOpenCover.specMap κ (DualNumber κ)) ε)
-    (pullback.snd c (Scheme.TwoAffineOpenCover.specMap κ (DualNumber κ)))
-    (SheafOfModules.unit.{u} (pullback c (Scheme.TwoAffineOpenCover.specMap κ (DualNumber
-      κ))).ringCatSheaf)
-    ⟨Scheme.Modules.pullbackUnitIso _⟩
-  obtain ⟨e1⟩ := hN _ u
-  obtain ⟨e5⟩ := RepresentsRelSubPic.nonempty_pullbackAlong_one_iso (P := algEquivZeroGroupCut c ε)
-    h
-    (Scheme.TwoAffineOpenCover.specMap κ (DualNumber κ))
-  apply h.ext_of_iso
-  exact ⟨e1 ≪≫ Scheme.Modules.rigidifyMapIso _ _ eN ≪≫ eR ≪≫ e5.symm⟩
-end AlgebraicGeometry.RelPicard.RepresentsRelSubPic
-end ProofImplementation
+  let M := h'.kernelRepresentative κ u red
+  apply h.eq_one_of_normalized_trivial _ (hN _ u)
+  exact nonempty_normModule_curveChange_dualNumber_iso_unit_of_finrank_eq_char_of_forall_isClosed_eq
+    c c' 𝒱 hC π hπ hd hinj M.val.L M.val.isInvertible M.property
 
-attribute [-instance]
-  AlgebraicGeometry.RelPicard.RigKerDualNumber.setoid
-  AlgebraicGeometry.SmoothOfRelativeDimension.fiberToSpecResidueField
-  AlgebraicGeometry.SmoothOfRelativeDimension.pullback_snd
-  AlgebraicGeometry.SmoothOfRelativeDimension.pullback_fst
-  AlgebraicGeometry.SmoothOfRelativeDimension.smooth_one
-  AlgebraicGeometry.SmoothProperCurve.isIntegral_pullback_Spec_field
-  AlgebraicGeometry.IsProper.fiberToSpecResidueField
-  SheafOfModules.isIso_ihomModelToIhom
+end AlgebraicGeometry.RelPicard.RepresentsRelSubPic

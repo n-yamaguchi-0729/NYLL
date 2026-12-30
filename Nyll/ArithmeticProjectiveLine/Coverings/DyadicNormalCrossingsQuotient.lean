@@ -13,7 +13,7 @@ public import Nyll.ArithmeticProjectiveLine.Sections.RationalSectionFamily
 public import Nyll.ArithmeticProjectiveLine.Coverings.SectionComplementQuotient
 public import Nyll.SchemeTheory.Divisors.Basic
 public import Nyll.SchemeTheory.Divisors.LocalComplement
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.SchemeTheory.ProjectiveSpace.Basic
 public import Nyll.ArithmeticProjectiveLine.SpecialFiber.IntegralSectionPrimePoint
 public import Nyll.ArithmeticProjectiveLine.Sections.StandardAffineChart

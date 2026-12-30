@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_exists_represents_of_zariskiSheaf_of_openAffineCover.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -29,155 +23,38 @@ public import Nyll.SchemeTheory.CategoryTheory.OverTotalPresheaf
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Covers.PresheafOverEquivIsSheafOverTotal
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Covers.OpenImmersionPresheafOverTotal
 
-/-!
-# Scheme exists represents of zariski Sheaf of open Affine Cover
+import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
 
-The sheaf extension, affine charts, chart index and representing scheme share one arbitrary
-universe. The construction uses the same slice sections, gluing datum and evaluation equivalence.
+/-! # Open affine charts of a relative functor of points
+
+Glue the total sheaf once, then restrict its representing equivalence
+to the slice. The maps of the affine atlas are the classifying maps
+of the identity algebra homomorphisms.
 -/
 
 @[expose] public section
 
+namespace AlgebraicGeometry.Scheme
+
+open CategoryTheory CategoryTheory.Limits Opposite NeronModelInfra
+
 universe u
 
-section ProofImplementation
+private theorem glue_atlas {ι : Type u} (V : ι → Scheme.{u})
+    (H : Sheaf Scheme.zariskiTopology (Type u))
+    (a : ∀ i, yoneda.obj (V i) ⟶ H.obj)
+    (ha : ∀ i, IsOpenImmersion.presheaf (a i))
+    [Presheaf.IsLocallySurjective Scheme.zariskiTopology (Sigma.desc a)] :
+    ∃ (X : Scheme.{u}) (e : H.obj.RepresentableBy X) (j : ∀ i, V i ⟶ X),
+      (∀ i, e.homEquiv (j i) = (a i).app (op (V i)) (𝟙 _)) ∧
+      (∀ i, IsOpenImmersion (j i)) ∧ (∀ x : X, ∃ i, x ∈ Set.range (j i).base) := by
+  refine ⟨_, LocalRepresentability.representableBy (F := H) ha,
+    LocalRepresentability.toGlued (F := H) ha, fun i => ?_, fun i => inferInstance, ?_⟩
+  · exact (LocalRepresentability.yonedaGluedToSheaf_app_toGlued (F := H) ha (i := i)).trans
+      (yonedaEquiv_apply _)
+  · exact (LocalRepresentability.glueData (F := H) ha).ι_jointly_surjective
 
-namespace AlgebraicCurves.Geometry.Schemes.Proofs
-namespace Scheme_exists_represents_of_zariskiSheaf_of_openAffineCover
-
-
-open _root_.CategoryTheory
-open _root_.AlgebraicGeometry
-open _root_.Opposite
-open _root_.CategoryTheory.Limits
-
-
-namespace GrassBridgeS1
-
-variable {R : Type u} [CommRing R]
-
-/-- The spectrum morphism associated with the given algebra structure. -/
-noncomputable abbrev strMap (A : Type u) [CommRing A] [Algebra R A] :
-    Spec (CommRingCat.of A) ⟶ Spec (CommRingCat.of R) :=
-  Spec.map (CommRingCat.ofHom (algebraMap R A))
-
-lemma spec_comp_strMap {A B : Type u} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
-    (φ : A →ₐ[R] B) : Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ strMap (R := R) A = strMap B := by
-  rw [strMap, strMap, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
-  congr 2
-  exact φ.comp_algebraMap
-
-section pts
-
-variable (G : (Over (Spec (CommRingCat.of R)))ᵒᵖ ⥤ Type u) {X : Scheme.{u}}
-  (e : G.overTotal.RepresentableBy X)
-  (F : ∀ (A : Type u) [CommRing A] [Algebra R A], Type u)
-  (ev : ∀ (A : Type u) [CommRing A] [Algebra R A],
-    F A ≃ G.obj (op (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))))))
-
-/-- The points of the representing scheme over the specified algebra structure. -/
-abbrev Pts (A : Type u) [CommRing A] [Algebra R A] : Type u :=
-  {g : Spec (CommRingCat.of A) ⟶ X // g ≫ e.overTotalBase = strMap A}
-
-variable (A : Type u) [CommRing A] [Algebra R A]
-
-/-- The point of the representing scheme associated with an element of the functor. -/
-noncomputable def toPts (s : F A) : Pts G e A :=
-  ⟨e.homEquiv.symm (Functor.OverTotal.ofFibre (Over.mk (strMap A)) (ev A s)), by
-    exact (e.overTotal_homEquiv_fst
-      (e.homEquiv.symm (Functor.OverTotal.ofFibre (Over.mk (strMap A)) (ev A s)))).symm.trans
-        (congrArg (fun b : G.overTotal.obj (op (Spec (CommRingCat.of A))) => b.1)
-          (e.homEquiv.apply_symm_apply
-            (Functor.OverTotal.ofFibre (Over.mk (strMap A)) (ev A s))))⟩
-
-/-- The element of the functor associated with a point over the base. -/
-noncomputable def ofPts (g : Pts G e A) : F A :=
-  (ev A).symm (Functor.OverTotal.toFibre (Over.mk (strMap A)) (e.homEquiv g.1)
-    (by rw [e.overTotal_homEquiv_fst]; exact g.2))
-
-lemma ofPts_toPts (s : F A) : ofPts G e F ev A (toPts G e F ev A s) = s := by
-  simp only [ofPts, toPts, Equiv.symm_apply_eq]
-  exact (Functor.OverTotal.toFibre_congr _ (e.homEquiv.apply_symm_apply _) _ rfl).trans
-    (Functor.OverTotal.toFibre_ofFibre _ _)
-
-lemma toPts_ofPts (g : Pts G e A) : toPts G e F ev A (ofPts G e F ev A g) = g := by
-  apply Subtype.ext
-  simp only [toPts, ofPts, Equiv.apply_symm_apply]
-  exact (congrArg (e.homEquiv (X := Spec (CommRingCat.of A))).symm
-    (Functor.OverTotal.ofFibre_toFibre (Over.mk (strMap A)) (e.homEquiv g.1)
-      ((e.overTotal_homEquiv_fst g.1).trans g.2))).trans
-      (e.homEquiv.symm_apply_apply g.1)
-
-/--
-The equivalence between elements of the functor and points of its representing scheme over the
-base.
--/
-noncomputable def ptEquiv : F A ≃ Pts G e A :=
-  ⟨toPts G e F ev A, ofPts G e F ev A, ofPts_toPts G e F ev A, toPts_ofPts G e F ev A⟩
-
-variable {A}
-
-lemma ptEquiv_natural
-    (Fmap : ∀ (A B : Type u) [CommRing A] [CommRing B] [Algebra R A] [Algebra R B],
-      (A →ₐ[R] B) → F A → F B)
-    (hev : ∀ (A B : Type u) [CommRing A] [CommRing B] [Algebra R A] [Algebra R B] (φ : A →ₐ[R] B) (s
-      : F A)
-      (h : Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ Spec.map (CommRingCat.ofHom (algebraMap R A))
-        =
-        Spec.map (CommRingCat.ofHom (algebraMap R B))),
-      ev B (Fmap A B φ s) =
-        G.map (Over.homMk (Spec.map (CommRingCat.ofHom φ.toRingHom)) h :
-          Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R B))) ⟶
-            Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A)))).op (ev A s))
-    (B : Type u) [CommRing B] [Algebra R B] (φ : A →ₐ[R] B) (s : F A) :
-    (ptEquiv G e F ev B (Fmap A B φ s)).1 =
-      Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ (ptEquiv G e F ev A s).1 := by
-  have h := spec_comp_strMap (R := R) φ
-  change e.homEquiv.symm (Functor.OverTotal.ofFibre (Over.mk (strMap B)) (ev B (Fmap A B φ s))) =
-    Spec.map (CommRingCat.ofHom φ.toRingHom) ≫
-      e.homEquiv.symm (Functor.OverTotal.ofFibre (Over.mk (strMap A)) (ev A s))
-  rw [hev A B φ s h]
-  refine (congrArg (e.homEquiv (X := Spec (CommRingCat.of B))).symm ?_).trans
-    (e.comp_homEquiv_symm
-      (Functor.OverTotal.ofFibre (Over.mk (strMap A)) (ev A s))
-      (Spec.map (CommRingCat.ofHom φ.toRingHom))).symm
-  refine Functor.OverTotal.ext' ?_ ?_
-  · change strMap B = Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ strMap A
-    exact h.symm
-  · change G.map _ (G.map _ (G.map _ (ev A s))) = G.map _ (G.map _ (ev A s))
-    exact ((Functor.map_op_map_op_apply _ _ _).trans (Functor.map_op_map_op_apply _ _ _)).trans
-      ((Functor.map_op_apply_eq_of_left_eq _ _ (by
-        change Spec.map (CommRingCat.ofHom φ.toRingHom) =
-          Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ 𝟙 _
-        exact (Category.comp_id _).symm) _).trans
-        (Functor.map_op_map_op_apply _ _ _).symm)
-
-end pts
-
-lemma P_map
-    (F : ∀ (A : Type u) [CommRing A] [Algebra R A], Type u)
-    (Fmap : ∀ (A B : Type u) [CommRing A] [CommRing B] [Algebra R A] [Algebra R B],
-      (A →ₐ[R] B) → F A → F B)
-    (Fmap_id : ∀ (A : Type u) [CommRing A] [Algebra R A] (s : F A), Fmap A A (AlgHom.id R A) s = s)
-    {ι : Type u} (P : ι → ∀ (A : Type u) [CommRing A] [Algebra R A], F A → Prop)
-    (isOpen : ∀ (i : ι) (A : Type u) [CommRing A] [Algebra R A] (s : F A),
-      ∃ U : Set (PrimeSpectrum A), IsOpen U ∧
-        ∀ (B : Type u) [CommRing B] [Algebra R B] (φ : A →ₐ[R] B),
-          P i B (Fmap A B φ s) ↔ Set.range (PrimeSpectrum.comap φ.toRingHom) ⊆ U)
-    (i : ι) {A B : Type u} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B] (φ : A →ₐ[R] B)
-    (u : {s : F A // P i A s}) : P i B (Fmap A B φ u.1) := by
-  obtain ⟨U, -, hU⟩ := isOpen i A u.1
-  have huniv : Set.univ ⊆ U := by
-    have h := (hU A (AlgHom.id R A)).mp (by rw [Fmap_id]; exact u.2)
-    intro x _
-    apply h
-    exact ⟨x, PrimeSpectrum.ext (Ideal.comap_id x.asIdeal)⟩
-  exact (hU B φ).mpr fun _ _ => huniv trivial
-
-end GrassBridgeS1
-
-open GrassBridgeS1 in
-theorem _root_.AlgebraicGeometry.Scheme.exists_represents_of_zariskiSheaf_of_openAffineCover
+theorem exists_represents_of_zariskiSheaf_of_openAffineCover
     (R : Type u) [CommRing R]
     (F : ∀ (A : Type u) [CommRing A] [Algebra R A], Type u)
     (Fmap : ∀ (A B : Type u) [CommRing A] [CommRing B] [Algebra R A] [Algebra R B],
@@ -204,8 +81,8 @@ theorem _root_.AlgebraicGeometry.Scheme.exists_represents_of_zariskiSheaf_of_ope
     (chart : ∀ (i : ι) (A : Type u) [CommRing A] [Algebra R A],
       {s : F A // P i A s} ≃ (S i →ₐ[R] A))
     (chart_natural : ∀ (i : ι) (A B : Type u) [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
-      (φ : A →ₐ[R] B) (s : {s : F A // P i A s}) (h : P i B (Fmap A B φ s.1)),
-      chart i B ⟨Fmap A B φ s.1, h⟩ = φ.comp (chart i A s))
+      (φ : A →ₐ[R] B) (s : {s : F A // P i A s}) (h : P i B (Fmap A B φ s.val)),
+      chart i B ⟨Fmap A B φ s.val, h⟩ = φ.comp (chart i A s))
     (cover : ∀ (K : Type u) [Field K] [Algebra R K] (s : F K), ∃ i, P i K s) :
     ∃ (X : Scheme.{u}) (p : X ⟶ Spec (CommRingCat.of R))
       (pt : ∀ (A : Type u) [CommRing A] [Algebra R A],
@@ -214,61 +91,68 @@ theorem _root_.AlgebraicGeometry.Scheme.exists_represents_of_zariskiSheaf_of_ope
       (j : ∀ i, Spec (CommRingCat.of (S i)) ⟶ X),
       (∀ (A B : Type u) [CommRing A] [CommRing B] [Algebra R A] [Algebra R B] (φ : A →ₐ[R] B) (s : F
         A),
-          (pt B (Fmap A B φ s)).1 = Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ (pt A s).1) ∧
+          (pt B (Fmap A B φ s)).val = Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ (pt A s).val) ∧
       (∀ i, IsOpenImmersion (j i)) ∧
       (∀ i, j i ≫ p = Spec.map (CommRingCat.ofHom (algebraMap R (S i)))) ∧
       (∀ y : X, ∃ i, y ∈ Set.range (j i).base) ∧
       (∀ (i : ι) (A : Type u) [CommRing A] [Algebra R A] (s : {s : F A // P i A s}),
-          (pt A s.1).1 = Spec.map (CommRingCat.ofHom (chart i A s).toRingHom) ≫ j i) := by
-  obtain ⟨G, ev, hG, hev⟩ :=
-    AlgebraicGeometry.Scheme.exists_presheaf_over_equiv_isSheaf_overTotal_of_isLocalization_away R
-      F Fmap
+          (pt A s.val).val = Spec.map (CommRingCat.ofHom (chart i A s).toRingHom) ≫ j i) := by
+  obtain ⟨G, ev, sh, nat⟩ :=
+    exists_presheaf_over_equiv_isSheaf_overTotal_of_isLocalization_away R F Fmap
       Fmap_id Fmap_comp sheaf
-  obtain ⟨f, hf, hs, hf1⟩ :=
-    AlgebraicGeometry.Scheme.exists_isOpenImmersion_presheaf_overTotal_of_isOpen_of_chart R F Fmap
-      Fmap_id
-      Fmap_comp G ev hG hev ι P isOpen S chart chart_natural cover
-  let Gs : Sheaf Scheme.zariskiTopology (Type u) := ⟨G.overTotal, hG⟩
-  have hf' : ∀ i, IsOpenImmersion.presheaf
-      (show yoneda.obj (Spec (CommRingCat.of (S i))) ⟶ Gs.1 from f i) := hf
-  have : Presheaf.IsLocallySurjective Scheme.zariskiTopology
-      (Sigma.desc (fun i => (show yoneda.obj (Spec (CommRingCat.of (S i))) ⟶ Gs.1 from f i))) := hs
-  let e : G.overTotal.RepresentableBy _ := Scheme.LocalRepresentability.representableBy (F := Gs)
-    hf'
-  let X := (Scheme.LocalRepresentability.glueData (F := Gs) hf').glued
-  let j : ∀ i, Spec (CommRingCat.of (S i)) ⟶ X := fun i =>
-    Scheme.LocalRepresentability.toGlued (F := Gs) hf' i
-  let u : ∀ i, {s : F (S i) // P i (S i) s} := fun i => (chart i (S i)).symm (AlgHom.id R (S i))
-  have hej : ∀ i, e.homEquiv (j i) = ⟨strMap (S i), ev (S i) (u i).1⟩ := fun i => by
-    have h1 : e.homEquiv (j i) = yonedaEquiv (f i) :=
-      Scheme.LocalRepresentability.yonedaGluedToSheaf_app_toGlued (F := Gs) hf'
-    rw [h1, yonedaEquiv_apply]
-    exact hf1 i
-  have hjp : ∀ i, j i ≫ e.overTotalBase = strMap (S i) := fun i => by
-    rw [← e.overTotal_homEquiv_fst, hej]
-  have hju : ∀ i, (ptEquiv G e F ev (S i) (u i).1).1 = j i := fun i => by
-    change e.homEquiv.symm (Functor.OverTotal.ofFibre (Over.mk (strMap (S i))) (ev (S i) (u i).1))
-      = j i
-    refine (Equiv.symm_apply_eq _).mpr (Eq.trans ?_ (hej i).symm)
-    exact Functor.OverTotal.ofFibre_mk (strMap (S i)) (ev (S i) (u i).1)
-  refine ⟨X, e.overTotalBase, fun A _ _ => ptEquiv G e F ev A, j,
-    fun A B _ _ _ _ φ s => ptEquiv_natural G e F ev Fmap hev B φ s,
-    fun i => inferInstance, hjp, fun y => ?_, fun i A _ _ s => ?_⟩
-  · obtain ⟨i, z, hz⟩ := (Scheme.LocalRepresentability.glueData (F := Gs) hf').ι_jointly_surjective
-      y
-    exact ⟨i, z, hz⟩
-  · have hPu : P i A (Fmap (S i) A (chart i A s) (u i).1) := P_map F Fmap Fmap_id P isOpen i _ (u i)
-    have hs' : s = ⟨Fmap (S i) A (chart i A s) (u i).1, hPu⟩ := by
+  obtain ⟨a, opn, onto, univ⟩ :=
+    exists_isOpenImmersion_presheaf_overTotal_of_isOpen_of_chart R F Fmap Fmap_id Fmap_comp
+      G ev sh nat ι P isOpen S chart chart_natural cover
+  obtain ⟨X, e, j, ident, immersion, jointly⟩ :=
+    glue_atlas (fun i => Spec (.of (S i))) ⟨G.overTotal, sh⟩ a opn
+  let repr : G.overTotal.RepresentableBy X := e
+  let base := fun (A : Type u) [CommRing A] [Algebra R A] =>
+    Spec.map (CommRingCat.ofHom (algebraMap R A))
+  let pt (A : Type u) [CommRing A] [Algebra R A] :
+      F A ≃ SchemeHomOver (base A) repr.overTotalBase :=
+    ((ev A).trans repr.ofOverTotal.homEquiv.symm).trans
+      (triangleEquiv (base A) repr.overTotalBase).symm
+  have pull (A B : Type u) [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
+      (φ : A →ₐ[R] B) (s : F A) : (pt B (Fmap A B φ s)).val =
+      Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ (pt A s).val := by
+    have comm : Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ base A = base B := by
+      dsimp only [base]
+      erw [← Spec.map_comp, ← CommRingCat.ofHom_comp, φ.comp_algebraMap]
+    let u : Over.mk (base B) ⟶ Over.mk (base A) :=
+      Over.homMk (Spec.map (CommRingCat.ofHom φ.toRingHom)) comm
+    have eq := repr.ofOverTotal.comp_homEquiv_symm (ev A s) u
+    rw [← nat A B φ s comm] at eq
+    exact congrArg (fun g : Over.mk (base B) ⟶ Over.mk repr.overTotalBase => g.left) eq.symm
+  let idPt (i : ι) := (chart i (S i)).symm (AlgHom.id R (S i))
+  have gives (i : ι) : (pt (S i) (idPt i).val).val = j i := by
+    apply repr.homEquiv.injective
+    change repr.homEquiv (repr.homEquiv.symm
+      (Functor.OverTotal.ofFibre (Over.mk (base (S i))) (ev (S i) (idPt i).val))) = _
+    erw [Equiv.apply_symm_apply, Functor.OverTotal.ofFibre_mk]
+    exact ((ident i).trans (univ i)).symm
+  refine ⟨X, repr.overTotalBase, pt, j, pull, immersion, ?_, jointly, ?_⟩
+  · intro i
+    rw [← gives i]
+    exact (pt (S i) (idPt i).val).property
+  · intro i A _ _ s
+    let ψ := chart i A s
+    have inside : P i A (Fmap (S i) A ψ (idPt i).val) := by
+      obtain ⟨U, _, test⟩ := isOpen i (S i) (idPt i).val
+      have all := (test (S i) (AlgHom.id R (S i))).mp (by
+        rw [Fmap_id]
+        exact (idPt i).property)
+      exact (test A ψ).mpr fun x _ => all ⟨x, PrimeSpectrum.ext (Ideal.comap_id x.asIdeal)⟩
+    have classify : (⟨_, inside⟩ : {s : F A // P i A s}) = s := by
       apply (chart i A).injective
-      rw [chart_natural i (S i) A (chart i A s) (u i) hPu]
-      change chart i A s = (chart i A s).comp (chart i (S i) ((chart i (S i)).symm (AlgHom.id R (S
-        i))))
+      rw [chart_natural i (S i) A ψ (idPt i) inside]
+      dsimp only [idPt]
       rw [Equiv.apply_symm_apply, AlgHom.comp_id]
-    conv_lhs => rw [hs']
-    rw [ptEquiv_natural G e F ev Fmap hev A (chart i A s) (u i).1, hju]
-end Scheme_exists_represents_of_zariskiSheaf_of_openAffineCover
-end AlgebraicCurves.Geometry.Schemes.Proofs
-end ProofImplementation
+    have natural := pull (S i) A ψ (idPt i).val
+    rw [show Fmap (S i) A ψ (idPt i).val = s.val from congrArg Subtype.val classify,
+      gives i] at natural
+    exact natural
+
+end AlgebraicGeometry.Scheme
 
 attribute [-simp] CategoryTheory.Functor.OverTotal.ofFibre_fst
   CategoryTheory.Functor.overTotal_map_fst

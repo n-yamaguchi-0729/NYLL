@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_Module_exists_forall_alternatingSum_finrank_cohomology_baseChange_eq_of_flat_complex_of_isLocalRing.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -28,52 +22,64 @@ public import Mathlib.RingTheory.TensorProduct.Finite
 public import Nyll.SchemeTheory.HomologicalAlgebra.ModuleProjectiveComplexQuasiIso
 public import Nyll.SchemeTheory.HomologicalAlgebra.ModuleQuasiIsoBaseChange
 public import Nyll.SchemeTheory.HomologicalAlgebra.ModuleFinrankAddAlternatingSumFinrankEq
+import Nyll.SchemeTheory.RingTheory.LinearAlgebra.LinearMapKerLinearEquivQuotientLinearEquiv
+import Mathlib.LinearAlgebra.Isomorphisms
+import Mathlib.LinearAlgebra.Quotient.Basic
 
 /-!
-# Module exists forall alternating Sum finrank cohomology base Change eq of flat complex of
-is Local Ring
+# Euler characteristics of field fibres of a bounded flat complex
 -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Foundations.CommutativeAlgebra.Proofs.LocalEulerCharacteristic
-
 universe u
 
-open TensorProduct
-
-namespace AlgChiModel
-
-theorem subsingleton_tensor (R A M : Type u) [CommRing R] [CommRing A] [Algebra R A]
-    [AddCommGroup M] [Module R M] [Subsingleton M] : Subsingleton (A ⊗[R] M) := by
-  refine ⟨fun x y => ?_⟩
-  have h : ∀ z : A ⊗[R] M, z = 0 := fun z => by
-    induction z using TensorProduct.inductionOn with
-    | tmul a m => rw [Subsingleton.elim m 0, TensorProduct.tmul_zero]
-    | add x y hx hy => rw [hx, hy, add_zero]
-  rw [h x, h y]
-
-theorem apply_eq_of_sub_mem {A M N : Type u} [Ring A] [AddCommGroup M] [Module A M] [AddCommGroup
-  N] [Module A N]
-    {p q : Submodule A M} (π : p →ₗ[A] N) (hπker : LinearMap.ker π = q.comap p.subtype)
-    (a b : p) (h : (a : M) - (b : M) ∈ q) : π a = π b := by
-  rw [← LinearMap.sub_mem_ker_iff, hπker, Submodule.mem_comap, Submodule.coe_subtype,
-    Submodule.coe_sub]
-  exact h
-
-end AlgChiModel
-
-end AlgebraicCurves.Foundations.CommutativeAlgebra.Proofs.LocalEulerCharacteristic
-
-section PublicStatement
-
-universe u
-open _root_.TensorProduct
-open _root_.AlgebraicCurves.Foundations.CommutativeAlgebra.Proofs.LocalEulerCharacteristic
+open scoped TensorProduct
 
 namespace Module
+
+private theorem transportQuotient {A M N H : Type u} [CommRing A]
+    [AddCommGroup M] [Module A M] [AddCommGroup N] [Module A N] [AddCommGroup H] [Module A H]
+    (P : Submodule A M) (Q : Submodule A N) (e : (M ⧸ P) ≃ₗ[A] N ⧸ Q)
+    (π : N →ₗ[A] H) (onto : Function.Surjective π) (ker : LinearMap.ker π = Q) :
+    ∃ p : M →ₗ[A] H, Function.Surjective p ∧ LinearMap.ker p = P := by
+  subst Q
+  let iso := e.trans (π.quotKerEquivOfSurjective onto)
+  refine ⟨iso.toLinearMap.comp P.mkQ, iso.surjective.comp P.mkQ_surjective, ?_⟩
+  ext x
+  change iso (P.mkQ x) = 0 ↔ x ∈ P
+  rw [map_eq_zero_iff _ iso.injective, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+
+private theorem compareEuler
+    {R : Type u} [Field R] {C D : ℕ → Type u}
+    [∀ n, AddCommGroup (C n)] [∀ n, Module R (C n)] [∀ n, AddCommGroup (D n)] [∀ n, Module R (D n)]
+    (dC : ∀ n, C n →ₗ[R] C (n + 1)) (dD : ∀ n, D n →ₗ[R] D (n + 1)) (f : ∀ n, C n →ₗ[R] D n)
+    (hf : ∀ (n : ℕ) (x : C n), f (n + 1) (dC n x) = dD n (f n x))
+    (hdD : ∀ (n : ℕ) (x : D n), dD (n + 1) (dD n x) = 0)
+    (h0inj : ∀ x : C 0, dC 0 x = 0 → f 0 x = 0 → x = 0)
+    (h0surj : ∀ y : D 0, dD 0 y = 0 → ∃ x : C 0, dC 0 x = 0 ∧ f 0 x = y)
+    (hinj : ∀ (i : ℕ) (x : C (i + 1)), dC (i + 1) x = 0 →
+      f (i + 1) x ∈ LinearMap.range (dD i) → x ∈ LinearMap.range (dC i))
+    (hsurj : ∀ (i : ℕ) (y : D (i + 1)), dD (i + 1) y = 0 →
+      ∃ x : C (i + 1), dC (i + 1) x = 0 ∧ f (i + 1) x - y ∈ LinearMap.range (dD i))
+    (sq : ∀ i, dC (i + 1) ∘ₗ dC i = 0) [∀ i, Module.Finite R (C i)]
+    (n : ℕ) (bounded : ∀ i, n < i → Subsingleton (C i))
+    (H0 : Type u) [AddCommGroup H0] [Module R H0] (e₀ : H0 ≃ₗ[R] LinearMap.ker (dD 0))
+    (H : ℕ → Type u) [∀ i, AddCommGroup (H i)] [∀ i, Module R (H i)]
+    (π : ∀ i, LinearMap.ker (dD (i + 1)) →ₗ[R] H i) (onto : ∀ i, Function.Surjective (π i))
+    (ker : ∀ i, LinearMap.ker (π i) =
+      (LinearMap.range (dD i)).comap (LinearMap.ker (dD (i + 1))).subtype) :
+    (Module.finrank R H0 : ℤ) + ∑ i ∈ Finset.range n, (-1 : ℤ) ^ (i + 1) *
+      (Module.finrank R (H i) : ℤ) =
+      ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ i * (Module.finrank R (C i) : ℤ) := by
+  obtain ⟨⟨u, _⟩, positive⟩ :=
+    LinearMap.exists_ker_linearEquiv_and_quotient_linearEquiv_of_elementwise_quasiIso
+      dC dD f hf (fun i x => LinearMap.congr_fun (sq i) x) hdD
+      h0inj h0surj hinj hsurj
+  choose project image kernel using fun i =>
+    transportQuotient _ _ (positive i).choose (π i) (onto i) (ker i)
+  exact Module.finrank_add_alternatingSum_finrank_eq_of_finite_complex R
+    C dC sq n bounded H0 (e₀.trans u.symm) H project image kernel
 
 theorem exists_forall_alternatingSum_finrank_cohomology_baseChange_eq_of_flat_complex_of_isLocalRing
     (R : Type u) [CommRing R] [IsNoetherianRing R] [IsLocalRing R]
@@ -95,78 +101,34 @@ theorem exists_forall_alternatingSum_finrank_cohomology_baseChange_eq_of_flat_co
           A)).subtype),
       (Module.finrank A H0 : ℤ) + ∑ i ∈ Finset.range n, (-1 : ℤ) ^ (i + 1) * (Module.finrank A (H
         i) : ℤ) = χ₀ := by
-  obtain ⟨K, iK1, iK2, iK3, iK4, δ, hδδ, hKbdd, ψ, hψ, h0inj, h0surj, hinj, hsurj⟩ :=
+  obtain ⟨K, addK, moduleK, finiteK, projectiveK, δ, square, bound, ψ, comm,
+     inj₀, surj₀, inj, surj⟩ :=
     Module.exists_projective_complex_quasiIso_of_flat_complex R C d hdd n hbdd hfin0 hfin
-  refine ⟨∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ i * (Module.finrank R (K i) : ℤ), ?_⟩
-  intro A _ _ H0 _ _ e₀ H _ _ π hπ hπker
+  let χ := ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ i * (Module.finrank R (K i) : ℤ)
+  refine ⟨χ, ?_⟩
+  intro A _ _ H0 _ _ e₀ H _ _ π onto ker
   have : ∀ i, Module.Flat R (K i) := fun i => inferInstance
-  obtain ⟨b0inj, b0surj, binj, bsurj⟩ := Module.quasiIso_baseChange_of_quasiIso_of_flat R K δ hδδ
-    C d hdd n
-    hKbdd hbdd ψ hψ h0inj h0surj hinj hsurj A
-  have hmapsto : ∀ (i : ℕ) (x : LinearMap.ker ((δ i).baseChange A)),
-      (ψ i).baseChange A (x : A ⊗[R] K i) ∈ LinearMap.ker ((d i).baseChange A) := by
-    intro i x
-    rw [LinearMap.mem_ker, ← LinearMap.comp_apply, ← LinearMap.baseChange_comp, hψ,
-      LinearMap.baseChange_comp,
-      LinearMap.comp_apply, LinearMap.mem_ker.mp x.2, map_zero]
-  obtain ⟨ρ, hρ⟩ : ∃ ρ : ∀ i, LinearMap.ker ((δ i).baseChange A) →ₗ[A] LinearMap.ker ((d
-    i).baseChange A),
-      ∀ (i : ℕ) (x : LinearMap.ker ((δ i).baseChange A)),
-        ((ρ i x : LinearMap.ker ((d i).baseChange A)) : A ⊗[R] C i) = (ψ i).baseChange A (x : A
-          ⊗[R] K i) :=
-    ⟨fun i => LinearMap.codRestrict _ ((ψ i).baseChange A ∘ₗ (LinearMap.ker ((δ i).baseChange
-      A)).subtype)
-      (hmapsto i), fun _ _ => rfl⟩
-  have hρ0 : Function.Bijective (ρ 0) := by
-    constructor
-    · intro x y hxy
-      have hval := congrArg Subtype.val hxy
-      rw [hρ, hρ] at hval
-      have h := b0inj ((x : A ⊗[R] K 0) - (y : A ⊗[R] K 0))
-        (by rw [map_sub, LinearMap.mem_ker.mp x.2, LinearMap.mem_ker.mp y.2, sub_zero])
-        (by rw [map_sub, hval, sub_self])
-      exact Subtype.ext (sub_eq_zero.mp h)
-    · intro y
-      obtain ⟨x, hx, hxy⟩ := b0surj (y : A ⊗[R] C 0) (LinearMap.mem_ker.mp y.2)
-      exact ⟨⟨x, LinearMap.mem_ker.mpr hx⟩, Subtype.ext (by rw [hρ]; exact hxy)⟩
-  let e₀' : H0 ≃ₗ[A] LinearMap.ker ((δ 0).baseChange A) :=
-    e₀.trans (LinearEquiv.ofBijective (ρ 0) hρ0).symm
-  obtain ⟨π', hπ'def⟩ : ∃ π' : ∀ i, LinearMap.ker ((δ (i + 1)).baseChange A) →ₗ[A] H i,
-      ∀ (i : ℕ) (x : LinearMap.ker ((δ (i + 1)).baseChange A)), π' i x = π i (ρ (i + 1) x) :=
-    ⟨fun i => π i ∘ₗ ρ (i + 1), fun _ _ => rfl⟩
-  have hπ' : ∀ i, Function.Surjective (π' i) := by
-    intro i h
-    obtain ⟨y, rfl⟩ := hπ i h
-    obtain ⟨x, hx, hxy⟩ := bsurj i (y : A ⊗[R] C (i + 1)) (LinearMap.mem_ker.mp y.2)
-    refine ⟨⟨x, LinearMap.mem_ker.mpr hx⟩, ?_⟩
-    rw [hπ'def]
-    exact AlgChiModel.apply_eq_of_sub_mem (π i) (hπker i) _ y (by rw [hρ]; exact hxy)
-  have hπ'ker : ∀ i, LinearMap.ker (π' i) =
-      (LinearMap.range ((δ i).baseChange A)).comap (LinearMap.ker ((δ (i + 1)).baseChange
-        A)).subtype := by
-    intro i
-    ext x
-    rw [LinearMap.mem_ker, hπ'def, ← LinearMap.mem_ker, hπker,
-      Submodule.mem_comap, Submodule.mem_comap, Submodule.coe_subtype, Submodule.coe_subtype, hρ]
-    constructor
-    · exact binj i (x : A ⊗[R] K (i + 1)) (LinearMap.mem_ker.mp x.2)
-    · rintro ⟨z, hz⟩
-      refine ⟨(ψ i).baseChange A z, ?_⟩
-      rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, hψ i, LinearMap.baseChange_comp,
-        LinearMap.comp_apply, hz]
+  obtain ⟨a, b, c, e⟩ := Module.quasiIso_baseChange_of_quasiIso_of_flat
+    R K δ square C d hdd n bound hbdd ψ comm inj₀ surj₀ inj surj A
+  let Δ (i : ℕ) := (δ i).baseChange A
+  let D (i : ℕ) := (d i).baseChange A
+  have sq (i : ℕ) : Δ (i + 1) ∘ₗ Δ i = 0 := by
+    simp only [Δ, ← LinearMap.baseChange_comp, square, LinearMap.baseChange_zero]
+  have sq' (i : ℕ) : D (i + 1) ∘ₗ D i = 0 := by
+    simp only [D, ← LinearMap.baseChange_comp, hdd, LinearMap.baseChange_zero]
   have : ∀ i, Module.Finite A (A ⊗[R] K i) := fun i => inferInstance
-  have hKbddA : ∀ i, n < i → Subsingleton (A ⊗[R] K i) := fun i hi => by
-    have := hKbdd i hi
-    exact AlgChiModel.subsingleton_tensor R A (K i)
-  have hδδA : ∀ i, (δ (i + 1)).baseChange A ∘ₗ (δ i).baseChange A = 0 := fun i => by
-    rw [← LinearMap.baseChange_comp, hδδ, LinearMap.baseChange_zero]
-  rw [Module.finrank_add_alternatingSum_finrank_eq_of_finite_complex A (fun i => A ⊗[R] K i)
-    (fun i => (δ i).baseChange A) hδδA n hKbddA H0 e₀' H π' hπ' hπ'ker]
+  have bounded (i : ℕ) (hi : n < i) : Subsingleton (A ⊗[R] K i) := by
+    have := bound i hi
+    infer_instance
+  refine (compareEuler
+      (C := fun i => A ⊗[R] K i) (D := fun i => A ⊗[R] C i)
+      Δ D (fun i => (ψ i).baseChange A) (fun i x => by
+        have eq := congrArg (LinearMap.baseChange A) (comm i).symm
+        rw [LinearMap.baseChange_comp, LinearMap.baseChange_comp] at eq
+        exact LinearMap.congr_fun eq x)
+      (fun i x => LinearMap.congr_fun (sq' i) x) a b c e sq n bounded H0 e₀ H π onto ker).trans ?_
   refine Finset.sum_congr rfl fun i _ => ?_
   have : Module.Free R (K i) := Module.free_of_flat_of_isLocalRing
   rw [Module.finrank_baseChange]
 
 end Module
-
-end PublicStatement
-end ProofImplementation

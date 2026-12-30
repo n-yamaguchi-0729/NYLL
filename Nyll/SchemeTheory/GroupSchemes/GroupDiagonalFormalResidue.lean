@@ -34,7 +34,7 @@ variable {K F L : Type u} [Field K] [Field F] [Field L]
 private theorem one_left {S T : Scheme.{u}} (H : Over S) [GrpObj H]
     (t : T ⟶ S) :
     (1 : Over.mk t ⟶ H).left = t ≫ (1 : Over.mk (𝟙 S) ⟶ H).left := by
-  have h : (Over.homMk t (by simp) : Over.mk t ⟶ Over.mk (𝟙 S)) ≫
+  have h : (Over.homMk t (Category.comp_id t) : Over.mk t ⟶ Over.mk (𝟙 S)) ≫
       (1 : Over.mk (𝟙 S) ⟶ H) = 1 := MonObj.comp_one _
   exact (congrArg (fun a : Over.mk t ⟶ H => a.left) h).symm
 

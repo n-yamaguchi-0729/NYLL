@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_Algebra_exists_algHom_forall_apply_ne_zero_of_finiteType_of_isAlgClosed.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -17,7 +11,7 @@ public import Mathlib.RingTheory.Jacobson.Ring
 public import Mathlib.RingTheory.Localization.Away.AdjoinRoot
 
 /-!
-# Algebra exists alg Hom forall apply ne zero of finite Type of is Alg Closed
+# Evaluation avoiding finitely many zero loci
 -/
 
 @[expose] public section
@@ -27,6 +21,8 @@ section ProofImplementation
 namespace AlgebraicCurves.Foundations.FieldTheory.Proofs
 namespace Algebra_exists_algHom_forall_apply_ne_zero_of_finiteType_of_isAlgClosed
 
+/-- A finite family of nonzero elements of a finite-type domain over an algebraically closed
+field admits a common evaluation at which each element is nonzero. -/
 theorem _root_.Algebra.exists_algHom_forall_apply_ne_zero_of_finiteType_of_isAlgClosed
     {k : Type*} [Field k] [IsAlgClosed k]
     {B : Type*} [CommRing B] [IsDomain B] [Algebra k B] [Algebra.FiniteType k B]
@@ -34,38 +30,26 @@ theorem _root_.Algebra.exists_algHom_forall_apply_ne_zero_of_finiteType_of_isAlg
     ∃ χ : B →ₐ[k] k, ∀ i, χ (g i) ≠ 0 := by
   classical
   have : Fintype ι := Fintype.ofFinite ι
-  set G : B := ∏ i, g i with hGdef
-  have hG : G ≠ 0 := Finset.prod_ne_zero_iff.mpr (fun i _ => hg i)
-  let S := Localization.Away G
-  have : Nontrivial S := by
-    refine ⟨⟨0, 1, fun h => ?_⟩⟩
-    have hinj : Function.Injective (algebraMap B S) :=
-      IsLocalization.injective S (powers_le_nonZeroDivisors_of_noZeroDivisors hG)
-    exact zero_ne_one (hinj (by rw [map_zero, map_one]; exact h))
-  have : Algebra.FiniteType k S := inferInstance
-  obtain ⟨m, hm⟩ := Ideal.exists_maximal S
-  have := hm
-  let : Field (S ⧸ m) := Ideal.Quotient.field m
-  have : Algebra.FiniteType k (S ⧸ m) := Algebra.FiniteType.trans (S := S) inferInstance
-    inferInstance
-  have : Module.Finite k (S ⧸ m) := finite_of_finite_type_of_isJacobsonRing k (S ⧸ m)
-  have : Algebra.IsAlgebraic k (S ⧸ m) := Algebra.IsAlgebraic.of_finite k (S ⧸ m)
-  let φ : (S ⧸ m) →ₐ[k] k := IsAlgClosed.lift
-  let ψ : B →ₐ[k] S ⧸ m := (Ideal.Quotient.mkₐ k m).comp (IsScalarTower.toAlgHom k B S)
-  refine ⟨φ.comp ψ, fun i => ?_⟩
-  have hGunit : IsUnit (algebraMap B S G) := IsLocalization.Away.algebraMap_isUnit G
-  have hGS : (φ.comp ψ) G ≠ 0 := by
-    intro h0
-    have hu : IsUnit ((φ.comp ψ) G) := by
-      have : (φ.comp ψ) G = φ (Ideal.Quotient.mk m (algebraMap B S G)) := rfl
-      rw [this]
-      exact (hGunit.map (Ideal.Quotient.mk m)).map φ
-    exact hu.ne_zero h0
-  intro hgi
-  apply hGS
-  change (φ.comp ψ) (∏ i, g i) = 0
-  rw [map_prod]
-  exact Finset.prod_eq_zero (Finset.mem_univ i) hgi
+  let b : B := ∏ i, g i
+  have hb : b ∉ (⊥ : Ideal B) :=
+    fun h => (Finset.prod_ne_zero_iff.mpr (fun i _ => hg i)) (Ideal.mem_bot.mp h)
+  have : IsJacobsonRing B := isJacobsonRing_of_finiteType (A := k)
+  have hzero : (⊥ : Ideal B).jacobson = ⊥ :=
+    (Ideal.radical_eq_jacobson (⊥ : Ideal B)).symm.trans Ideal.radical_bot_of_isReduced
+  obtain ⟨m, ⟨_, hm⟩, hbm⟩ := Ideal.eq_jacobson_iff_notMem.mp hzero b hb
+  have : m.IsMaximal := hm
+  let : Field (B ⧸ m) := Ideal.Quotient.field m
+  have : Algebra.FiniteType k (B ⧸ m) :=
+    Algebra.FiniteType.of_surjective (Ideal.Quotient.mkₐ k m) (Ideal.Quotient.mkₐ_surjective k m)
+  have : Module.Finite k (B ⧸ m) := finite_of_finite_type_of_isJacobsonRing k (B ⧸ m)
+  let e : (B ⧸ m) ≃ₐ[k] k :=
+    (AlgEquiv.ofBijective (Algebra.ofId k (B ⧸ m))
+      IsAlgClosed.algebraMap_bijective_of_isIntegral).symm
+  refine ⟨e.toAlgHom.comp (Ideal.Quotient.mkₐ k m), fun i hi => hbm ?_⟩
+  have hi' : e (Ideal.Quotient.mk m (g i)) = 0 := hi
+  have him : g i ∈ m := Ideal.Quotient.eq_zero_iff_mem.mp
+    (e.injective (hi'.trans (map_zero e).symm))
+  exact m.prod_mem (Finset.mem_univ i) him
 
 end Algebra_exists_algHom_forall_apply_ne_zero_of_finiteType_of_isAlgClosed
 end AlgebraicCurves.Foundations.FieldTheory.Proofs

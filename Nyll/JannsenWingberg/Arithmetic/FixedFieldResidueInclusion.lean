@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -53,6 +53,7 @@ theorem fixedFieldAbsoluteEquiv_localResidueDegree_eq_one (U : OpenSubgroup Γ) 
       letI : NontriviallyNormedField E := finiteExtensionSpectralNormedField K E
       letI : ValuativeRel E := finiteExtensionSpectralValuativeRel K E
       letI : IsNonarchimedeanLocalField E := finiteExtensionSpectralIsNonarchimedeanLocalField K E
+      letI : SMul E (SeparableClosure E) := (separableClosure E (AlgebraicClosure E)).algebra.toSMul
       ∀ σ : Gal(SeparableClosure E/E), localResidueDegree E σ = 1 →
         localResidueDegree K (fixedFieldAbsoluteEquiv K U E hFix σ : Γ) = 1 := by
   intro E hFinite hFix σ hσ
@@ -68,7 +69,8 @@ theorem fixedFieldAbsoluteEquiv_localResidueDegree_eq_one (U : OpenSubgroup Γ) 
         rw [Subgroup.relIndex_top_right, ← hFix,
           ← IntermediateField.finrank_eq_fixingSubgroup_index Ω E]
         exact (Module.finrank_pos (R := K) (M := E)).ne' }
-  let : Algebra E (SeparableClosure E) := (separableClosure E (AlgebraicClosure E)).algebra
+  let alg : Algebra E (SeparableClosure E) := (separableClosure E (AlgebraicClosure E)).algebra
+  let : SMul E (SeparableClosure E) := alg.toSMul
   obtain ⟨d, hd⟩ := exists_fixedFieldAbsoluteEquiv_commutes K U E hFix
   let A := fixedFieldAbsoluteEquiv K U E hFix
   have hAct : localFixedFieldAbsoluteInclusion K H d.symm σ = (A σ : Γ) := by

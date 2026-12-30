@@ -46,11 +46,11 @@ private theorem finite_submodule [Finite B] : Finite (Submodule R B) :=
 private noncomputable def linearMapRangeEquiv :
     (Σ D : Submodule R B, SurjectiveLinearMap R M D) ≃ (M →ₗ[R] B) := by
   let includeRange (f : Σ D : Submodule R B, SurjectiveLinearMap R M D) : M →ₗ[R] B :=
-    f.1.subtype.comp f.2.1
+    f.1.subtype.comp f.2.val
   have range_includeRange (f : Σ D : Submodule R B, SurjectiveLinearMap R M D) :
       LinearMap.range (includeRange f) = f.1 := by
-    change LinearMap.range (f.1.subtype.comp f.2.1) = f.1
-    rw [LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr f.2.2),
+    change LinearMap.range (f.1.subtype.comp f.2.val) = f.1
+    rw [LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr f.2.property),
       Submodule.range_subtype]
   refine Equiv.ofBijective includeRange ⟨?_, ?_⟩
   · rintro ⟨D, f⟩ ⟨E, g⟩ h
@@ -75,20 +75,20 @@ private theorem card_surjectiveLinearMap_top :
   let e : (⊤ : Submodule R B) ≃ₗ[R] B := Submodule.topEquiv
   apply Nat.card_congr
   refine
-    { toFun := fun f => ⟨e.toLinearMap.comp f.1, e.surjective.comp f.2⟩
-      invFun := fun f => ⟨e.symm.toLinearMap.comp f.1, e.symm.surjective.comp f.2⟩
+    { toFun := fun f => ⟨e.toLinearMap.comp f.val, e.surjective.comp f.property⟩
+      invFun := fun f => ⟨e.symm.toLinearMap.comp f.val, e.symm.surjective.comp f.property⟩
       left_inv := ?_
       right_inv := ?_ }
   · intro f
     apply Subtype.ext
     apply LinearMap.ext
     intro x
-    exact e.symm_apply_apply (f.1 x)
+    exact e.symm_apply_apply (f.val x)
   · intro f
     apply Subtype.ext
     apply LinearMap.ext
     intro x
-    exact e.apply_symm_apply (f.1 x)
+    exact e.apply_symm_apply (f.val x)
 
 private theorem card_linearMap_eq_sum [Finite M] [Finite B] [Fintype (Submodule R B)]
     [DecidableEq (Submodule R B)] :

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -67,13 +67,13 @@ theorem scalarPowerProjection_comp_indexedCoordinates
     (f : ScalarRegularTarget p q β →* Q)
     (hLe : f.ker ≤ (scalarRegularTargetProjection p q β).ker)
     (e : Multiplicative (R × R) ≃* f.ker)
-    (he : ∀ a, scalarTargetKernelCoordinates p q β eC ⟨(e a).1, hLe (e a).2⟩ =
+    (he : ∀ a, scalarTargetKernelCoordinates p q β eC ⟨(e a).val, hLe (e a).property⟩ =
       (Multiplicative.ofAdd (modPSquareInclusion p a.toAdd.1),
         Multiplicative.ofAdd (modPSquareInclusion p a.toAdd.2, 0)))
     (Φ : C →* ScalarRegularTarget p q β)
     (hΦ : ∀ x, Φ x ∈ (scalarRegularTargetProjection p q β).ker)
     (aMul : B →* Multiplicative (R × R))
-    (hEval : ∀ b, (e (aMul b)).1 = Φ (ι b))
+    (hEval : ∀ b, (e (aMul b)).val = Φ (ι b))
     (hCoordinates : ∀ x, q₀ x = scalarFirstCoordinatesPi p ν
       (scalarTargetReduction p q β eC ⟨Φ x, hΦ x⟩))
     (θ : ((Fin d → R) × ⋀[R]^2 (Fin d → R)) →ₗ[R] Additive B)
@@ -89,7 +89,7 @@ theorem scalarPowerProjection_comp_indexedCoordinates
   let : Module R (Additive (Multiplicative (Fin d → R))) :=
     inferInstanceAs (Module R (Fin d → R))
   have ha (b : Additive B) :
-      (e (Multiplicative.ofAdd (a b))).1 = Φ (ι b.toMul) := hEval b.toMul
+      (e (Multiplicative.ofAdd (a b))).val = Φ (ι b.toMul) := hEval b.toMul
   have hl (x : C) :
       let z := scalarTargetReduction p q β eC ⟨Φ x, hΦ x⟩
       l (Additive.ofMul (q₀ x)) = (z.1.toAdd, z.2.toAdd.1) := by

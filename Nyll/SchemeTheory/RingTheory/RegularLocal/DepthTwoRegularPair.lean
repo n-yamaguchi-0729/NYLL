@@ -23,10 +23,11 @@ namespace SchemeTheory
 regular in either order. -/
 theorem exists_regular_pair_of_two_le_depth
     (R : Type*) [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
-    (hdepth : (2 : ℕ∞) ≤ Module.depth R R) :
+    (hdepth : (2 : ℕ∞) ≤ Module.localDepth R R) :
     ∃ x ∈ maximalIdeal R, ∃ y ∈ maximalIdeal R,
       Sequence.IsWeaklyRegular R [x, y] ∧ Sequence.IsWeaklyRegular R [y, x] := by
-  have hpos : (1 : ℕ∞) < Module.depth R R := lt_of_lt_of_le (by norm_num) hdepth
+  have hpos : (1 : ℕ∞) < Module.localDepth R R := lt_of_lt_of_le (by norm_num) hdepth
+  rw [Module.localDepth_eq_sSup] at hpos
   obtain ⟨_, ⟨s, hs, hmem, rfl⟩, hlen⟩ := lt_sSup_iff.mp hpos
   cases s with
   | nil => simp only [List.length_nil, Nat.cast_zero, not_lt_zero] at hlen

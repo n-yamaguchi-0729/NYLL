@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -49,7 +49,7 @@ theorem sectionH1_scalarizedBockstein_covariant
   let f : Γ →ₜ* Γ :=
     { toMonoidHom := (MulAut.conjNormal (s t⁻¹)).toMonoidHom
       continuous_toFun :=
-        ((continuous_const.mul continuous_subtype_val).mul continuous_const).subtype_mk _ }
+        ((continuous_const.mul continuous_subtypeVal).mul continuous_const).subtype_mk _ }
   have hf (c : H) : continuousH1ZModRestriction (p := p) f c = ρ (QuotientGroup.mk' J t) c := by
     apply ContinuousAddMonoidHom.ext
     intro g

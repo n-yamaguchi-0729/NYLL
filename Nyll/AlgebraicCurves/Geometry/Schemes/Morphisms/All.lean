@@ -1,13 +1,12 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.ProperFinitePresentationTwoFibers
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.ProperFinitePresentationAmbient
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.ProperClosedFinitePresentationThickening
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.FinitePresentationChowOpenCompactification
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.ClosedImmersionCompEqIffIdealEqBot
@@ -16,34 +15,25 @@ public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.ClosedImmersionFin
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.ClosedImmersionFiniteSubalgebra
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.ClosedImmersionRepresents
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.CompEqOpenImmersion
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.EqCompEq
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.EqSndCompCompEqConst
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.ExtCompEq
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.FiniteSetOfMemIffMulMem
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.FiniteToProjCompleteOrthogonalIdempotents
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.FlatFinitePresentation
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.FlatFinrankEqFinite
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.HomFiniteFinrankSubschemeIotaKerPow
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.HomFinrankCompFinrankEqConst
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.HomFinrankMorphismRestrictEqFinrank
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.HomInvertibleKerCompEqId
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.HomInvertibleKerCompEqIdMemOpens
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.HomNatCardLeFinrankFinite
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.IsClopenPreimageEqProper
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.IsClosedImmersionUniqueCompEq
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.IsSeparatedComp
+public import Nyll.SchemeTheory.Morphisms.ProperHenselianClopenLift
+public import Nyll.SchemeTheory.Morphisms.ClosedImmersionLift
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.IsoCompEqOpenImmersion
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.IsoOpenImmersion
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.JacobsonSpaceLocallyOfFiniteType
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.LocallyOfFiniteTypeComp
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.LocallyQuasiFiniteDescendsAlongSurjectiveInfFlatInfQuasiCompact
+public import Nyll.SchemeTheory.Morphisms.SectionRigidity
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.LocallyQuasiFiniteFlat
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.LocallyQuasiFiniteLocallyQuasiFiniteSchemeFibreEndo
+public import Nyll.SchemeTheory.Fibers.SchemeFibreEndo
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.OpensFinitePreimageSingletonToSpecPolynomial
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.OpensFlatMorphismRestrictFinrankEqMem
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.OpensProperToSpecPolynomial
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.RepresentableByRepresentableByRestrictFiniteEtale
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.RepresentableByRepresentableByRestrictFiniteEtaleOrbit
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.SchemeHomOverClosedImmersion
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.ValuativeCriterion
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.ProperFinitePresentationTwoFibersFiniteEtale

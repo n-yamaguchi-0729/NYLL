@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -49,9 +49,9 @@ theorem markedBockstein_eq_regularSlice (hp : 2 < p) [Finite Δ]
     (hχσ : χ (quotientProj J (TamePresentation.sigma p)) = 1)
     (hχτ : χ (quotientProj J (TamePresentation.tau p)) = h) (hh : h ^ (p - 1) = 1)
     (u x₀ x₁ : X)
-    (hu : u.1 = tameSection p h
+    (hu : u.val = tameSection p h
       (TamePresentation.sigma p ^ TamePresentation.frobeniusPeriod M m))
-    (hx₀ : x₀.1 = generator p h .wildZero) (hx₁ : x₁.1 = generator p h .wildOne)
+    (hx₀ : x₀.val = generator p h .wildZero) (hx₁ : x₁.val = generator p h .wildOne)
     (E : H ≃ₗ[R] (R × R × (Δ → R)))
     (hEval : ∀ c, E c = (c (Additive.ofMul u), c (Additive.ofMul x₀),
       fun δ => c (Additive.ofMul (MulAut.conjNormal (tameSection p h (s δ)) x₁))))
@@ -87,9 +87,9 @@ theorem exists_modelMarkedBocksteinFunctional (hp : 2 < p) [Finite Δ]
     (hχσ : χ (quotientProj J (TamePresentation.sigma p)) = 1)
     (hχτ : χ (quotientProj J (TamePresentation.tau p)) = h) (hh : h ^ (p - 1) = 1)
     (u x₀ x₁ : X)
-    (hu : u.1 = tameSection p h
+    (hu : u.val = tameSection p h
       (TamePresentation.sigma p ^ TamePresentation.frobeniusPeriod M m))
-    (hx₀ : x₀.1 = generator p h .wildZero) (hx₁ : x₁.1 = generator p h .wildOne)
+    (hx₀ : x₀.val = generator p h .wildZero) (hx₁ : x₁.val = generator p h .wildOne)
     (E : H ≃ₗ[R] (R × R × (Δ → R)))
     (hEval : ∀ c, E c = (c (Additive.ofMul u), c (Additive.ofMul x₀),
       fun δ => c (Additive.ofMul (MulAut.conjNormal (tameSection p h (s δ)) x₁))))
@@ -184,7 +184,7 @@ theorem integral_markedBockstein_eq_regularSlice
   let ν₀ : H := (zHatReduction (Q : ℕ) Q.pos).comp d
   have hνChart : E ν₀ = (1, 0, 0) := (hCharts ν₀).symm.trans hν₀
   have hνIdent : ν₀ = E.symm (1, 0, 0) :=
-    E.injective (hνChart.trans (E.apply_symm_apply _).symm)
+    E.toEquiv.eq_symm_apply.mpr hνChart
   have hBν : integralBockstein (G := X) Q (E.symm (1, 0, 0)) = 0 := by
     rw [← hνIdent]
     exact hBν₀
@@ -197,7 +197,7 @@ theorem integral_markedBockstein_eq_regularSlice
     { toFun := fun z => ⟨z.val, MonoidHom.mem_ker.mpr (quotientProj_eq_one_iff.mpr z.property)⟩
       map_one' := rfl
       map_mul' := fun _ _ => rfl
-      continuous_toFun := continuous_subtype_val.subtype_mk _ }
+      continuous_toFun := continuous_subtypeVal.subtype_mk _ }
   let inclusionAdd : Additive X →ₜ+ Additive K :=
     ⟨inclusion.toMonoidHom.toAdditive, inclusion.continuous_toFun⟩
   let w : H := wK.comp inclusionAdd
@@ -220,7 +220,7 @@ theorem integral_markedBockstein_eq_regularSlice
     exact Prod.ext (hwTame _ (inclusion u) hu)
       (Prod.ext hw₀ (funext fun i => funext (hwRegular i)))
   have hwIdent : w = E.symm (0, 1, 0) :=
-    E.injective (hwChart.trans (E.apply_symm_apply _).symm)
+    E.toEquiv.eq_symm_apply.mpr hwChart
   have hBw : integralBockstein (G := X) Q (E.symm (0, 1, 0)) = 0 := by
     apply (exists_integralSquare_characterLift_iff_bockstein_eq_zero Q _).mp
     refine ⟨z, fun t => ?_⟩

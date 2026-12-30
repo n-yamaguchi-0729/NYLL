@@ -6,11 +6,12 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Mathlib.RingTheory.Ideal.UFD
+public import StacksFrontier.RingTheory.UniversalHomeomorphism.Examples.BaseChange
 public import Nyll.SchemeTheory.RingTheory.Differentials.All
 public import Nyll.SchemeTheory.RingTheory.Dilatation.All
 public import Nyll.SchemeTheory.RingTheory.Coalgebras
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.All
-public import Nyll.SchemeTheory.RingTheory.AlgHomInjectiveFinite
 public import Nyll.SchemeTheory.RingTheory.AlgebraNeZeroAlgebraicIndependentIsIntegralPowSmul
 public import Nyll.SchemeTheory.RingTheory.Derivation.All
 public import Nyll.SchemeTheory.RingTheory.Descent.All
@@ -24,9 +25,7 @@ public import Nyll.SchemeTheory.RingTheory.Flat.All
 public import Nyll.SchemeTheory.RingTheory.FilteredColimitFiniteFamily
 public import Nyll.SchemeTheory.RingTheory.GenericFiber.All
 public import Nyll.SchemeTheory.RingTheory.Henselian.All
-public import Nyll.SchemeTheory.RingTheory.IdealEqLe
 public import Nyll.SchemeTheory.RingTheory.IdealMapComapEqSelfMapIncludeLeftEqMapIncludeRight
-public import Nyll.SchemeTheory.RingTheory.PushoutKernel
 public import Nyll.SchemeTheory.RingTheory.IdealMemMemRadicalSpanSingletonIsPrime
 public import Nyll.SchemeTheory.RingTheory.Idempotents.All
 public import Nyll.SchemeTheory.RingTheory.IntegralClosure.All
@@ -45,7 +44,6 @@ public import Nyll.SchemeTheory.RingTheory.Smooth.All
 public import Nyll.SchemeTheory.RingTheory.Spectrum.All
 public import Nyll.SchemeTheory.RingTheory.MumfordTruncation
 public import Nyll.SchemeTheory.RingTheory.TwoChartCechGrothendieckComplex
-public import Nyll.SchemeTheory.RingTheory.UniqueFactorizationMonoid
 public import Nyll.SchemeTheory.RingTheory.GradedReesAlgebra
 public import Nyll.SchemeTheory.RingTheory.ReesChart
 public import Nyll.SchemeTheory.RingTheory.ReesChartRegular
@@ -53,3 +51,6 @@ public import Nyll.SchemeTheory.RingTheory.ReesDegreeOne
 public import Nyll.SchemeTheory.RingTheory.ReesChartFractions
 public import Nyll.SchemeTheory.RingTheory.ReesPrincipalChart
 public import Nyll.SchemeTheory.RingTheory.PowerSeries.All
+public import Nyll.SchemeTheory.RingTheory.CountableRootTower
+public import Nyll.SchemeTheory.RingTheory.DirectedEtalePresentation
+public import Nyll.SchemeTheory.RingTheory.NoetherianApproximation

@@ -61,25 +61,25 @@ def mapPrecomp : HomComplex K L ⟶
         (Cochain.ofHom a).comp b (zero_add j)) hδ)
 
 /-- The actual additive-functor image of a cocycle. -/
-def cocycleMap {n : ℤ} (z : Cocycle K L n) :
+def mapCocycleByFunctor {n : ℤ} (z : Cocycle K L n) :
     Cocycle ((F.mapHomologicalComplex (ComplexShape.up ℤ)).obj K)
       ((F.mapHomologicalComplex (ComplexShape.up ℤ)).obj L) n :=
-  Cocycle.mk (z.1.map F) (n + 1) rfl (by
+  Cocycle.mk (z.val.map F) (n + 1) rfl (by
     rw [HomComplex.δ_map, Cocycle.δ_eq_zero, Cochain.map_zero])
 
 /-- Applying the functor and then precomposing on actual cocycles. -/
 def cocycleMapPrecomp (n : ℤ) : Cocycle K L n →+
     Cocycle K' ((F.mapHomologicalComplex (ComplexShape.up ℤ)).obj L) n where
-  toFun z := (cocycleMap F z).precomp a
+  toFun z := (mapCocycleByFunctor F z).precomp a
   map_zero' := by
     apply Subtype.ext
     change (Cochain.ofHom a).comp ((0 : Cochain K L n).map F) (zero_add n) = 0
     rw [Cochain.map_zero, Cochain.comp_zero]
   map_add' z w := by
     apply Subtype.ext
-    change (Cochain.ofHom a).comp ((z.1 + w.1).map F) (zero_add n) =
-      (Cochain.ofHom a).comp (z.1.map F) (zero_add n) +
-        (Cochain.ofHom a).comp (w.1.map F) (zero_add n)
+    change (Cochain.ofHom a).comp ((z.val + w.val).map F) (zero_add n) =
+      (Cochain.ofHom a).comp (z.val.map F) (zero_add n) +
+        (Cochain.ofHom a).comp (w.val.map F) (zero_add n)
     rw [Cochain.map_add, Cochain.comp_add]
 
 /-- The induced map on the existing quotient of cocycles by coboundaries. -/
@@ -88,7 +88,7 @@ def cohomologyClassMapPrecomp (n : ℤ) : CohomologyClass K L n →+
   CohomologyClass.descAddMonoidHom
     ((CohomologyClass.mkAddMonoidHom _ _ n).comp (cocycleMapPrecomp F a n)) (by
       intro z hz
-      change CohomologyClass.mk ((cocycleMap F z).precomp a) = 0
+      change CohomologyClass.mk ((mapCocycleByFunctor F z).precomp a) = 0
       apply (CohomologyClass.mk_eq_zero_iff _).mpr
       obtain ⟨m, hm, b, hb⟩ := hz
       refine ⟨m, hm, (Cochain.ofHom a).comp (b.map F) (zero_add m), ?_⟩
@@ -97,26 +97,26 @@ def cohomologyClassMapPrecomp (n : ℤ) : CohomologyClass K L n →+
 
 theorem cohomologyClassMapPrecomp_mk (n : ℤ) (z : Cocycle K L n) :
     cohomologyClassMapPrecomp F a n (CohomologyClass.mk z) =
-      CohomologyClass.mk ((cocycleMap F z).precomp a) := rfl
+      CohomologyClass.mk ((mapCocycleByFunctor F z).precomp a) := rfl
 
 /-- The cocycle-to-shifted-chain-map equivalence preserves the actual
 additive-functor image and its canonical shift comparison. -/
 theorem equivHomShift_symm_cocycleMap {n : ℤ} (z : Cocycle K L n) :
-    Cocycle.equivHomShift.symm (cocycleMap F z) =
+    Cocycle.equivHomShift.symm (mapCocycleByFunctor F z) =
       (F.mapHomologicalComplex (ComplexShape.up ℤ)).map
         (Cocycle.equivHomShift.symm z) ≫
       ((F.mapHomologicalComplex (ComplexShape.up ℤ)).commShiftIso n).hom.app L := by
   apply HomologicalComplex.hom_ext
   intro i
-  change (z.1.map F).v i (i + n) rfl ≫
+  change (z.val.map F).v i (i + n) rfl ≫
       (CochainComplex.shiftFunctorObjXIso
         ((F.mapHomologicalComplex (ComplexShape.up ℤ)).obj L) n i (i + n) rfl).inv =
-    F.map (z.1.v i (i + n) rfl ≫ (L.shiftFunctorObjXIso n i (i + n) rfl).inv) ≫
+    F.map (z.val.v i (i + n) rfl ≫ (L.shiftFunctorObjXIso n i (i + n) rfl).inv) ≫
       (((F.mapHomologicalComplex (ComplexShape.up ℤ)).commShiftIso n).hom.app L).f i
   simp only [Cochain.map_v, CochainComplex.shiftFunctorObjXIso,
     HomologicalComplex.XIsoOfEq_rfl, Iso.refl_inv, Category.comp_id,
     Functor.mapHomologicalComplex_commShiftIso_hom_app_f]
-  exact (Category.comp_id (F.map (z.1.v i (i + n) rfl))).symm
+  exact (Category.comp_id (F.map (z.val.v i (i + n) rfl))).symm
 
 /-- The Hom-complex class comparison preserves the actual map and
 precomposition on a cocycle representative. -/

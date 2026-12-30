@@ -11,7 +11,7 @@ public import Nyll.JacobianVarieties.Generalized.GeometricModulusMapCondition
 public import Nyll.JacobianVarieties.Generalized.PicardOneAbelEquivariantUniqueness
 public import Nyll.SchemeTheory.CategoryTheory.PointedTorsorCoordinates
 public import Nyll.SchemeTheory.CategoryTheory.EquivariantScalarTowerComparison
-public import Nyll.SchemeTheory.Morphisms.SeparatedQuasiCompactDescent
+public import StacksFrontier.AlgebraicGeometry.Descent.ProperFpqcLocalAtTarget
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
 public import Nyll.JacobianVarieties.Generalized.ModulusTorsorRegularMap
 public import Nyll.JacobianVarieties.Generalized.GeometricModulusScalarExtension
@@ -104,7 +104,7 @@ theorem isSeparated_target_of_modulusMap : IsSeparated Q.hom := by
   let s := specMap K L
   let F := Over.pullback s
   let HL := (GroupSchemes.baseChange s).obj H
-  let _ : ModObj HL.X (F.obj Q) := F.modObjObj H.X Q
+  let _ : ModObj HL.X (F.obj Q) := F.mapModObj H.X Q
   have : IsIso (ModObj.leftSMul HL.X (F.obj Q)) := F.isIso_leftSMul_modObjObj H.X Q
   have : IsSeparated HL.X.hom := by
     change IsSeparated (Limits.pullback.snd H.X.hom s)
@@ -124,7 +124,8 @@ theorem isSeparated_target_of_modulusMap : IsSeparated Q.hom := by
     ((flat_and_surjective_SpecMap_iff _).mpr
       (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance)).2
   have : MorphismProperty.DescendsAlong (@IsSeparated : MorphismProperty Scheme.{u})
-      (@Surjective ⊓ @Flat ⊓ @QuasiCompact) := IsSeparated.descendsAlong_fpqc
+      (@Surjective ⊓ @Flat ⊓ @QuasiCompact) :=
+    isSeparated_descendsAlong_surjective_inf_flat_inf_quasiCompact
   exact MorphismProperty.of_isPullback_of_descendsAlong
     (P := @IsSeparated) (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact)
     (IsPullback.of_hasPullback Q.hom s).flip
@@ -174,7 +175,7 @@ theorem existsUnique_picardOneMap_geometricExtension
     let cL := baseChange K c L
     let DL := D.changeBaseOfIdentity (specMap K L)
     let HL := (GroupSchemes.baseChange (specMap K L)).obj H
-    let _ : ModObj HL.X (F.obj Q) := F.modObjObj H.X Q
+    let _ : ModObj HL.X (F.obj Q) := F.mapModObj H.X Q
     let _ : IsIso (ModObj.leftSMul HL.X (F.obj Q)) := F.isIso_leftSMul_modObjObj H.X Q
     ∃! fg : (groupScheme cL DL ⟶ HL) × (picardOne cL DL ⟶ F.obj Q),
       abelOneMap cL DL ≫ fg.2 = modulusMapScalarExtension c D L Q q ∧
@@ -213,10 +214,10 @@ private theorem picardOne_tower_factor_equivariant
     let HL := (GroupSchemes.baseChange (specMap K L)).obj H
     let HM := (GroupSchemes.baseChange (specMap K M)).obj H
     let HLM := (GroupSchemes.baseChange (specMap L M)).obj HL
-    let _ : ModObj HL.X (FKL.obj Q) := FKL.modObjObj H.X Q
-    let _ : ModObj HM.X (FKM.obj Q) := FKM.modObjObj H.X Q
+    let _ : ModObj HL.X (FKL.obj Q) := FKL.mapModObj H.X Q
+    let _ : ModObj HM.X (FKM.obj Q) := FKM.mapModObj H.X Q
     let _ : ModObj HLM.X (FLM.obj (FKL.obj Q)) :=
-      FLM.modObjObj HL.X (FKL.obj Q)
+      FLM.mapModObj HL.X (FKL.obj Q)
     ∀ (e : FKM ≅ FKL ⋙ FLM)
       (φM : groupScheme cM DM ⟶ HM) (fM : picardOne cM DM ⟶ FKM.obj Q),
       (∀ (T : Over (Spec (CommRingCat.of M)))
@@ -298,12 +299,12 @@ private theorem geometricTorsorMapHasModulus_tower_factor
     let HL := (GroupSchemes.baseChange (specMap K L)).obj H
     let HM := (GroupSchemes.baseChange (specMap K M)).obj H
     let HLM := (GroupSchemes.baseChange (specMap L M)).obj HL
-    let _ : ModObj HL.X (FKL.obj Q) := FKL.modObjObj H.X Q
+    let _ : ModObj HL.X (FKL.obj Q) := FKL.mapModObj H.X Q
     let _ : IsIso (ModObj.leftSMul HL.X (FKL.obj Q)) :=
       FKL.isIso_leftSMul_modObjObj H.X Q
-    let _ : ModObj HM.X (FKM.obj Q) := FKM.modObjObj H.X Q
+    let _ : ModObj HM.X (FKM.obj Q) := FKM.mapModObj H.X Q
     let _ : ModObj HLM.X (FLM.obj (FKL.obj Q)) :=
-      FLM.modObjObj HL.X (FKL.obj Q)
+      FLM.mapModObj HL.X (FKL.obj Q)
     let _ : IsIso (ModObj.leftSMul HLM.X (FLM.obj (FKL.obj Q))) :=
       FLM.isIso_leftSMul_modObjObj HL.X (FKL.obj Q)
     let qLM := modulusMapScalarExtension cL DL M (FKL.obj Q)
@@ -336,7 +337,7 @@ theorem geometricTorsorMapHasModulus_scalarExtension
     let cL := baseChange K c L
     let DL := D.changeBaseOfIdentity (specMap K L)
     let HL := (GroupSchemes.baseChange (specMap K L)).obj H
-    let _ : ModObj HL.X (FKL.obj Q) := FKL.modObjObj H.X Q
+    let _ : ModObj HL.X (FKL.obj Q) := FKL.mapModObj H.X Q
     let _ : IsIso (ModObj.leftSMul HL.X (FKL.obj Q)) :=
       FKL.isIso_leftSMul_modObjObj H.X Q
     let qL := modulusMapScalarExtension c D L Q q
@@ -375,7 +376,7 @@ theorem geometricTorsorMapHasModulus_scalarExtension
       ((modulusComplement (modulusCurveMap (c := ML.toBase) DLM)).ι ≫ ML.toBase)).symm
       (qLM ≫ SchemeTheory.PointedTorsor.coordinate (G := HLM.X) p)
   have hcoord :
-      geometricRegularMapHasModulus ML.toBase DLM HLM (Over.homMk q₀.1 q₀.2) :=
+      geometricRegularMapHasModulus ML.toBase DLM HLM (Over.homMk q₀.val q₀.property) :=
     (geometricTorsorMapHasModulus_iff_coordinate ML.toBase DLM HLM
       (FLM.obj (FKL.obj Q)) qLM p).mp htransport
   exact (ML.geometricRegularMapHasModulus_iff DLM HLM q₀).mp hcoord
@@ -403,7 +404,7 @@ theorem geometricRegularMapHasModulus_scalarExtension_unpointed
     apply (geometricTorsorMapHasModulus_iff_coordinate c D H H.X r η[H.X]).mpr
     simpa only [hunit, Category.comp_id] using hmod
   let F := Over.pullback (specMap K L)
-  let _ : ModObj HL.X (F.obj H.X) := F.modObjObj H.X H.X
+  let _ : ModObj HL.X (F.obj H.X) := F.mapModObj H.X H.X
   have : IsIso (ModObj.leftSMul HL.X (F.obj H.X)) := F.isIso_leftSMul_modObjObj H.X H.X
   let rL := modulusMapScalarExtension c D L H.X r
   have htL : geometricTorsorMapHasModulus cL DL HL (F.obj H.X) rL :=
@@ -433,7 +434,7 @@ theorem exists_finiteSeparableExtension_picardOneMap
       let DE := D.changeBaseOfIdentity (specMap K E)
       let F := Over.pullback (specMap K E)
       let HE := (GroupSchemes.baseChange (specMap K E)).obj H
-      let _ : ModObj HE.X (F.obj Q) := F.modObjObj H.X Q
+      let _ : ModObj HE.X (F.obj Q) := F.mapModObj H.X Q
       let _ : IsIso (ModObj.leftSMul HE.X (F.obj Q)) := F.isIso_leftSMul_modObjObj H.X Q
       ∃! fg : (groupScheme cE DE ⟶ HE) × (picardOne cE DE ⟶ F.obj Q),
         abelOneMap cE DE ≫ fg.2 = modulusMapScalarExtension c D E Q q ∧
@@ -462,7 +463,7 @@ theorem existsUnique_picardOneMap_descends_finiteSeparable
     let cL := baseChange K c L
     let DL := D.changeBaseOfIdentity (specMap K L)
     let HL := (GroupSchemes.baseChange (specMap K L)).obj H
-    let _ : ModObj HL.X (F.obj Q) := F.modObjObj H.X Q
+    let _ : ModObj HL.X (F.obj Q) := F.mapModObj H.X Q
     ∀ (φL : groupScheme cL DL ⟶ HL) (fL : picardOne cL DL ⟶ F.obj Q),
       abelOneMap cL DL ≫ fL = modulusMapScalarExtension c D L Q q →
       (∀ (T : Over (Spec (CommRingCat.of L)))
@@ -479,7 +480,7 @@ theorem existsUnique_picardOneMap_descends_finiteSeparable
   intro Ω fieldΩ algebraΩ closedΩ x₁ x₂ hx hxy
   let FΩ := Over.pullback (specMap K Ω)
   let HΩ := (GroupSchemes.baseChange (specMap K Ω)).obj H
-  let _ : ModObj HΩ.X (FΩ.obj Q) := FΩ.modObjObj H.X Q
+  let _ : ModObj HΩ.X (FΩ.obj Q) := FΩ.mapModObj H.X Q
   have : IsIso (ModObj.leftSMul HΩ.X (FΩ.obj Q)) :=
     FΩ.isIso_leftSMul_modObjObj H.X Q
   have : IsSeparated HΩ.X.hom := by
@@ -518,7 +519,7 @@ theorem existsUnique_groupHom_descends_finiteSeparable
     let cL := baseChange K c L
     let DL := D.changeBaseOfIdentity (specMap K L)
     let HL := (GroupSchemes.baseChange (specMap K L)).obj H
-    let _ : ModObj HL.X (F.obj Q) := F.modObjObj H.X Q
+    let _ : ModObj HL.X (F.obj Q) := F.mapModObj H.X Q
     ∀ (φL : groupScheme cL DL ⟶ HL) (fL : picardOne cL DL ⟶ F.obj Q),
       abelOneMap cL DL ≫ fL = modulusMapScalarExtension c D L Q q →
       (∀ (T : Over (Spec (CommRingCat.of L)))
@@ -545,7 +546,7 @@ theorem existsUnique_groupHom_descends_finiteSeparable
     intro Ω fieldΩ algebraΩ closedΩ x₁ x₂ hx hxy
     let FΩ := Over.pullback (specMap K Ω)
     let HΩ := (GroupSchemes.baseChange (specMap K Ω)).obj H
-    let _ : ModObj HΩ.X (FΩ.obj Q) := FΩ.modObjObj H.X Q
+    let _ : ModObj HΩ.X (FΩ.obj Q) := FΩ.mapModObj H.X Q
     have : IsIso (ModObj.leftSMul HΩ.X (FΩ.obj Q)) :=
       FΩ.isIso_leftSMul_modObjObj H.X Q
     have : IsSeparated HΩ.X.hom := by

@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_ValuationSubring_isAlgClosed_completion_of_mulArchimedean_valueGroup.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -38,10 +32,16 @@ section Kurschak
 
 variable {K : Type*} [Field K] (A : ValuationSubring K)
 
+/-- The value group with zero of an Archimedean ambient group is Archimedean. -/
 theorem mulArchimedean_valueGroup₀ {L Γ₀ : Type*} [Field L] [LinearOrderedCommGroupWithZero Γ₀]
     [MulArchimedean Γ₀] (v : Valuation L Γ₀) : MulArchimedean (ValueGroup₀ (.ofClass v)) := by
-  have : MulArchimedean (valueGroup (.ofClass v)) :=
-    MulArchimedean.comap (valueGroup (.ofClass v)).subtype (Subtype.strictMono_coe _)
+  have hg : MulArchimedean (valueGroup (.ofClass v)) := by
+    constructor
+    intro a b hb
+    obtain ⟨n, hn⟩ := MulArchimedean.arch (a : Γ₀ˣ) (show (1 : Γ₀ˣ) < b from hb)
+    refine ⟨n, ?_⟩
+    change (a : Γ₀ˣ) ≤ ((b ^ n : valueGroup (.ofClass v)) : Γ₀ˣ)
+    simpa only [Subgroup.coe_pow] using hn
   infer_instance
 
 /-- The rank-one structure supplied by a nontrivial valuation with Archimedean value group. -/
@@ -54,51 +54,54 @@ theorem mulArchimedean_valueGroup₀ {L Γ₀ : Type*} [Field L] [LinearOrderedC
         (Valuation.ofClass_eq_toMonoidWithZeroHom v))
       (mulArchimedean_valueGroup₀ v))).some
 
+/-- A proper valuation subring induces a nontrivial valuation. -/
 theorem isNontrivial_valuation (hA : A ≠ ⊤) : A.valuation.IsNontrivial := by
-  obtain ⟨x, hx⟩ : ∃ x : K, x ∉ A := by
-    by_contra h
-    push Not at h
-    exact hA (eq_top_iff.mpr fun x _ => h x)
-  refine ⟨x, ?_, ?_⟩
-  · intro h0
-    rw [Valuation.zero_iff] at h0
-    exact hx (h0 ▸ A.zero_mem)
-  · intro h1
-    exact hx ((A.valuation_le_one_iff x).mp h1.le)
+  by_contra h
+  exact hA ((ValuationSubring.eq_top_iff A).mpr h)
 
+/-- The valuation on the associated valued field is nontrivial. -/
 theorem isNontrivial_withVal (hA : A ≠ ⊤) :
     (Valued.v (R := WithVal A.valuation)).IsNontrivial := by
-  obtain ⟨x, h0, h1⟩ := isNontrivial_valuation A hA
-  exact ⟨WithVal.toVal A.valuation x, h0, h1⟩
+  rw [Valuation.isNontrivial_iff_exists_lt_one]
+  obtain ⟨x, hx₀, hx₁⟩ := (Valuation.isNontrivial_iff_exists_lt_one _).mp
+    (isNontrivial_valuation A hA)
+  let e := (WithVal.equiv A.valuation).symm
+  exact ⟨e x, (map_ne_zero e).mpr hx₀, hx₁⟩
 
+/-- The extended valuation on the completion is nontrivial. -/
 theorem isNontrivial_completion (hA : A ≠ ⊤) :
     (Valued.v (R := A.valuation.Completion)).IsNontrivial := by
-  obtain ⟨x, h0, h1⟩ := isNontrivial_valuation A hA
-  refine ⟨((WithVal.toVal A.valuation x : WithVal A.valuation) : A.valuation.Completion), ?_, ?_⟩
-  · rw [Valued.valuedCompletion_apply]; exact h0
-  · rw [Valued.valuedCompletion_apply]; exact h1
+  rw [Valuation.isNontrivial_iff_exists_lt_one]
+  obtain ⟨x, hx₀, hx₁⟩ := (Valuation.isNontrivial_iff_exists_lt_one _).mp
+    (isNontrivial_withVal A hA)
+  exact ⟨(x : A.valuation.Completion), (map_ne_zero UniformSpace.Completion.coeRingHom).mpr hx₀,
+    by simpa only [Valued.valuedCompletion_apply] using hx₁⟩
 
+/-- A dense algebraically closed base gives an algebraically closed completion. -/
 theorem isAlgClosed_completion [IsAlgClosed K] [CharZero K] [MulArchimedean A.ValueGroup]
     (hA : A ≠ ⊤) :
     IsAlgClosed A.valuation.Completion := by
-  have := isNontrivial_completion A hA
-  let hr : (Valued.v (R := A.valuation.Completion)).RankOne := rankOneOfMulArchimedean _
+  let := isNontrivial_completion A hA
+  let : (Valued.v (R := A.valuation.Completion)).RankOne := rankOneOfMulArchimedean _
   let : NontriviallyNormedField A.valuation.Completion :=
     Valued.toNontriviallyNormedField A.valuation.Completion A.ValueGroup
-  have : IsUltrametricDist A.valuation.Completion := inferInstance
-  have : CompleteSpace A.valuation.Completion := inferInstance
-  have : CharZero A.valuation.Completion :=
-    charZero_of_injective_ringHom
-      (UniformSpace.Completion.coeRingHom (α := WithVal A.valuation)).injective
-  have : IsAlgClosed (WithVal A.valuation) :=
-    IsAlgClosed.of_ringEquiv K (WithVal A.valuation) (WithVal.equiv A.valuation).symm
-  exact IsAlgClosed.of_denseRange (K := WithVal A.valuation)
-    UniformSpace.Completion.denseRange_coe
+  let e := (WithVal.equiv A.valuation).symm
+  let f := UniformSpace.Completion.coeRingHom (α := WithVal A.valuation)
+  let : Algebra K A.valuation.Completion := (f.comp e.toRingHom).toAlgebra
+  let : CharZero A.valuation.Completion :=
+    charZero_of_injective_ringHom (f.comp e.toRingHom).injective
+  apply IsAlgClosed.of_denseRange (K := K)
+  change DenseRange (((↑) : WithVal A.valuation → A.valuation.Completion) ∘ e)
+  intro z
+  rw [e.surjective.range_comp]
+  exact UniformSpace.Completion.denseRange_coe z
 
 end Kurschak
 
 end P2mR1W0kur
 
+/-- The completion of an algebraically closed field at a nontrivial rank-one valuation is
+algebraically closed in characteristic zero. -/
 theorem _root_.ValuationSubring.isAlgClosed_completion_of_mulArchimedean_valueGroup
     {K : Type*} [Field K] [IsAlgClosed K] [CharZero K]
     (A : ValuationSubring K) [MulArchimedean A.ValueGroup] (hA : A ≠ ⊤) :

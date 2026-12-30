@@ -39,7 +39,7 @@ variable {K : Type u} [Field K] {C : Scheme.{u}}
 /-- The zero-modulus Jacobian is an abelian variety over the original field. -/
 instance zeroDegree_isAbelianScheme
     (D : RelEffCartierDiv c 0 (𝟙 (Spec (CommRingCat.of K)))) :
-    IsAbelianScheme (groupScheme c D) where
+    GroupSchemes.IsAbelianScheme (groupScheme c D) where
   toSmooth := by
     have : SmoothOfRelativeDimension (geometricGenus K c) (groupScheme c D).X.hom :=
       (zeroDegreeGeometry c D).1
@@ -48,24 +48,25 @@ instance zeroDegree_isAbelianScheme
   toGeometricallyConnected := (zeroDegreeGeometry c D).2.2
 
 /-- The ordinary Picard-zero group scheme is an abelian variety. -/
-instance ordinary_isAbelianScheme : IsAbelianScheme (ordinaryGroupScheme c) :=
-  IsAbelianScheme.of_iso (emptyModulusGroupIso c (RelEffCartierDiv.empty c (𝟙 _)))
+instance ordinary_isAbelianScheme : GroupSchemes.IsAbelianScheme (ordinaryGroupScheme c) :=
+  GroupSchemes.IsAbelianScheme.of_iso (emptyModulusGroupIso c (RelEffCartierDiv.empty c (𝟙 _)))
 
 /-- The original ordinary Jacobian group law has the same abelian-variety interface. -/
 instance existingOrdinary_isAbelianScheme :
-    IsAbelianScheme (JacobianVarieties.Picard.Unpointed.groupScheme K c) :=
-  IsAbelianScheme.of_iso (zeroDegreeOrdinaryComparison c (RelEffCartierDiv.empty c (𝟙 _)))
+    GroupSchemes.IsAbelianScheme (JacobianVarieties.Picard.Unpointed.groupScheme K c) :=
+  GroupSchemes.IsAbelianScheme.of_iso
+    (zeroDegreeOrdinaryComparison c (RelEffCartierDiv.empty c (𝟙 _)))
 
 /-- A degree-one modulus leaves an abelian variety with the actual tensor-product group law. -/
 instance degreeOne_isAbelianScheme
     (D : RelEffCartierDiv c 1 (𝟙 (Spec (CommRingCat.of K)))) :
-    IsAbelianScheme (groupScheme c D) :=
-  IsAbelianScheme.of_iso (degreeOneGroupIso D).symm
+    GroupSchemes.IsAbelianScheme (groupScheme c D) :=
+  GroupSchemes.IsAbelianScheme.of_iso (degreeOneGroupIso D).symm
 
 /-- Both the empty modulus and a single rational reduced point give abelian varieties. -/
 theorem isAbelianScheme_of_degree_le_one {d : ℕ}
     (D : RelEffCartierDiv c d (𝟙 (Spec (CommRingCat.of K)))) (hd : d ≤ 1) :
-    IsAbelianScheme (groupScheme c D) := by
+    GroupSchemes.IsAbelianScheme (groupScheme c D) := by
   cases d with
   | zero => infer_instance
   | succ n =>

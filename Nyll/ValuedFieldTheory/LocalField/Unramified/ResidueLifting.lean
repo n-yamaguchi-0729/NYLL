@@ -126,7 +126,7 @@ theorem exists_integral_root_lifting_separable_residue_element
       _ = gbar.natDegree := congrArg Polynomial.natDegree hGmap
       _ = 1 := Polynomial.natDegree_X_sub_C alpha
   let betaV : Wv := -G.coeff 0
-  let beta : W := ⟨betaV.1, betaV.2⟩
+  let beta : W := ⟨betaV.val, betaV.property⟩
   have hGform : G = Polynomial.X - Polynomial.C betaV := by
     simpa [betaV, sub_eq_add_neg] using hGmonic.eq_X_add_C hGdegree
   have hbetaResidue : IsLocalRing.residue W beta = alpha := by
@@ -169,7 +169,7 @@ theorem exists_integral_root_lifting_separable_residue_element
         (algebraMap K L) ↑(F.coeff n) =
             Wv.subtype (show Wv from FW.coeff n) := by
           rw [show FW.coeff n = i (F.coeff n) by
-            simp [FW]]
+            simp only [Polynomial.coeff_map, FW]]
           exact (unramifiedValuationRingValuationRingMap_apply
             v w hExt (F.coeff n)).symm
         _ = Wv.subtype ((G * H).coeff n) := by

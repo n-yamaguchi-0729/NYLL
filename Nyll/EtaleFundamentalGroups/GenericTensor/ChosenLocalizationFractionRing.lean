@@ -405,11 +405,9 @@ noncomputable def genericTensorChosenLocalizationFractionRingAlgHom
     (F ⊗[K] L) →ₐ[K] FractionRing (Localization.AtPrime q) := by
   let f := genericTensorChosenLocalizationFractionRingHom
     (B := B) m q
-  refine @AlgHom.mk K (F ⊗[K] L)
-    (FractionRing (Localization.AtPrime q)) _ _ _
-    (inferInstance : Algebra K (F ⊗[K] L))
-    (genericTensorChosenLocalizationFractionRingBaseAlgebra
-      (B := B) m q) f ?_
+  letI : Algebra K (FractionRing (Localization.AtPrime q)) :=
+    genericTensorChosenLocalizationFractionRingBaseAlgebra (B := B) m q
+  refine { f with commutes' := ?_ }
   intro x
   change
     f ((Algebra.TensorProduct.includeLeft : F →ₐ[K] F ⊗[K] L)

@@ -56,7 +56,7 @@ theorem exists_finiteType_union_extension {X : Scheme.{u}} [QuasiSeparatedSpace 
     isFiniteType_glueOn_over_sup N P U V h hNft hPft
   have hKqc : (K.over (U ⊔ V)).toSheafOfModules.IsQuasicoherent :=
     (SheafOfModules.isQuasicoherent (X.ringCatSheaf.over (U ⊔ V))).prop_of_iso
-      (overSheafIso K (U ⊔ V)).symm hKqcOver
+      (overIso K (U ⊔ V)).symm hKqcOver
   have hUnion : IsCompact ((U ⊔ V : X.Opens) : Set X) := hU.union hV
   have : CompactSpace (U ⊔ V : X.Opens) := isCompact_iff_compactSpace.mp hUnion
   have : QuasiCompact (U ⊔ V : X.Opens).ι := inferInstance
@@ -67,17 +67,17 @@ theorem exists_finiteType_union_extension {X : Scheme.{u}} [QuasiSeparatedSpace 
     extendQuasicoherentSubmoduleOver_over F (U ⊔ V) (K.over (U ⊔ V))
   have hLft : (L.over (U ⊔ V)).toSheafOfModules.IsFiniteType := by
     rw [hLover]
-    exact SheafOfModules.IsFiniteType.of_iso
+    exact SheafOfModules.IsFiniteType.of_sheaf_iso
       (C := Over (U ⊔ V)) (R := X.ringCatSheaf.over (U ⊔ V))
       (M := K.toSheafOfModules.over (U ⊔ V))
       (N := (K.over (U ⊔ V)).toSheafOfModules)
-      (overSheafIso K (U ⊔ V)).symm hKftOver
+      (overIso K (U ⊔ V)).symm hKftOver
   have hLftOver : (L.toSheafOfModules.over (U ⊔ V)).IsFiniteType :=
-    SheafOfModules.IsFiniteType.of_iso
+    SheafOfModules.IsFiniteType.of_sheaf_iso
       (C := Over (U ⊔ V)) (R := X.ringCatSheaf.over (U ⊔ V))
       (M := (L.over (U ⊔ V)).toSheafOfModules)
       (N := L.toSheafOfModules.over (U ⊔ V))
-      (overSheafIso L (U ⊔ V)) hLft
+      (overIso L (U ⊔ V)) hLft
   refine ⟨L, hLqc, hLftOver, ?_, ?_⟩
   · exact (over_eq_of_over_eq hLover (homOfLE le_sup_left)).trans
       (glueOn_over_eq_left N P U V h)

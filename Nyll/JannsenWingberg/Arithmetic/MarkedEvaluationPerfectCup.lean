@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -27,6 +27,8 @@ noncomputable section
 
 attribute [local instance] continuousH1ZModModule
 
+attribute [local instance] separableGaloisIsTopologicalGroup openSubgroupIsTopologicalGroup
+
 section Integral
 
 universe u
@@ -35,12 +37,6 @@ variable {K : Type u} [Field K] [CharZero K] [ValuativeRel K] [TopologicalSpace 
   [IsNonarchimedeanLocalField K] (n : ℕ+)
 
 local instance : NeZero (n : ℕ) := ⟨n.pos.ne'⟩
-
-local instance : IsTopologicalGroup Gal(SeparableClosure K/K) :=
-  inferInstanceAs (IsTopologicalGroup (InfiniteGalois.profiniteGalGrp K (SeparableClosure K)))
-
-local instance (U : OpenSubgroup Gal(SeparableClosure K/K)) : IsTopologicalGroup U :=
-  inferInstanceAs (IsTopologicalGroup U.toSubgroup)
 
 /-- For every odd coefficient, the original square-coefficient character reduces
 to the evaluation-dual vector of the perfect alternating cup with the same
@@ -61,7 +57,8 @@ theorem exists_openMarkedIntegralEvaluationPerfectCup (hOdd : Odd (n : ℕ))
       let _ : ValuativeRel E := finiteExtensionSpectralValuativeRel K E
       let _ : IsNonarchimedeanLocalField E := finiteExtensionSpectralIsNonarchimedeanLocalField K E
       let _ : CommSemiring E := (inferInstance : Field E).toSemifield.toCommSemiring
-      let _ : Algebra E (SeparableClosure E) := (separableClosure E (AlgebraicClosure E)).algebra
+      let alg : Algebra E (SeparableClosure E) := (separableClosure E (AlgebraicClosure E)).algebra
+      let _ : SMul E (SeparableClosure E) := alg.toSMul
       let A : Gal(SeparableClosure E/E) ≃ₜ* U := fixedFieldAbsoluteEquiv K U E hFix
       ∃ (ζE : E) (hζE : IsPrimitiveRoot ζE (n : ℕ)),
         (ζE : SeparableClosure K) = ζ ^ (n : ℕ) ∧
@@ -78,7 +75,7 @@ theorem exists_openMarkedIntegralEvaluationPerfectCup (hOdd : Odd (n : ℕ))
   obtain ⟨hFinite, hFix, data⟩ :=
     exists_openMarkedIntegralEvaluationTrace n U a hζ hFixed z hz
   refine ⟨hFinite, hFix, ?_⟩
-  intro instFinite instTopology instVal instLocal instCommSemiring instClosureAlgebra A
+  intro instFinite instTopology instVal instLocal instCommSemiring instAlg instSMul A
   obtain ⟨ζE, hζE, hValue, data⟩ := data
   refine ⟨ζE, hζE, hValue, ?_⟩
   intro trE tr
@@ -111,7 +108,8 @@ theorem exists_openMarkedIntegralEvaluationPerfectCup_reduction
       let _ : ValuativeRel E := finiteExtensionSpectralValuativeRel K E
       let _ : IsNonarchimedeanLocalField E := finiteExtensionSpectralIsNonarchimedeanLocalField K E
       let _ : CommSemiring E := (inferInstance : Field E).toSemifield.toCommSemiring
-      let _ : Algebra E (SeparableClosure E) := (separableClosure E (AlgebraicClosure E)).algebra
+      let alg : Algebra E (SeparableClosure E) := (separableClosure E (AlgebraicClosure E)).algebra
+      let _ : SMul E (SeparableClosure E) := alg.toSMul
       let A : Gal(SeparableClosure E/E) ≃ₜ* U := fixedFieldAbsoluteEquiv K U E hFix
       ∃ (ζE : E) (hζE : IsPrimitiveRoot ζE (n : ℕ)),
         (ζE : SeparableClosure K) = ζ ^ (n : ℕ) ∧
@@ -140,7 +138,7 @@ theorem exists_openMarkedIntegralEvaluationPerfectCup_reduction
     (K := K) n hOdd U a hζ hFixed z hz
   obtain ⟨hFinite, hFix, data⟩ := actualCupSupplier
   refine ⟨hFinite, hFix, ?_⟩
-  intro instFinite instTopology instVal instLocal instCommSemiring instClosureAlgebra A
+  intro instFinite instTopology instVal instLocal instCommSemiring instAlg instSMul A
   obtain ⟨ζE, hζE, hValue, data⟩ := data
   refine ⟨ζE, hζE, hValue, ?_⟩
   intro trEn trn hζm trEm trm
@@ -149,7 +147,7 @@ theorem exists_openMarkedIntegralEvaluationPerfectCup_reduction
     (Nat.cast_ne_zero.mpr m.pos.ne') hOddm hζm A
   refine ⟨bn, bm, hCupn, hAltn, hEval, hBock, hCupm, hAltm, ?_⟩
   intro x y
-  let f : Gal(SeparableClosure E/E) →ₜ* U := A
+  let f : Gal(SeparableClosure E/E) →ₜ* U := ContinuousMonoidHom.ofClass A
   let rn := continuousH1ZModRestriction (p := (n : ℕ)) f
   let rm := continuousH1ZModRestriction (p := (m : ℕ)) f
   let en := continuousCohomologyZModPLiftedLinearEquiv (p := (n : ℕ)) A 2
@@ -223,7 +221,9 @@ theorem exists_openMarkedIntegralEvaluationPerfectCup_reduction_of_selected
         let _ : IsNonarchimedeanLocalField E :=
           finiteExtensionSpectralIsNonarchimedeanLocalField K E
         let _ : CommSemiring E := (inferInstance : Field E).toSemifield.toCommSemiring
-        let _ : Algebra E (SeparableClosure E) := (separableClosure E (AlgebraicClosure E)).algebra
+        let alg : Algebra E (SeparableClosure E) :=
+          (separableClosure E (AlgebraicClosure E)).algebra
+        let _ : SMul E (SeparableClosure E) := alg.toSMul
         let A : Gal(SeparableClosure E/E) ≃ₜ* U := fixedFieldAbsoluteEquiv K U E hFix
         ∃ (ζE : E) (hζE : IsPrimitiveRoot ζE (n : ℕ)),
           (ζE : SeparableClosure K) = ζ ^ (n : ℕ) ∧
@@ -250,7 +250,7 @@ theorem exists_openMarkedIntegralEvaluationPerfectCup_reduction_of_selected
     (K := K) n m h d hd hOdd hOddm U a hζ hFixed z hz
   obtain ⟨hFinite, hFix, data⟩ := actualCupSupplier
   refine ⟨hFinite, hFix, ?_⟩
-  intro instFinite instTopology instVal instLocal instCommSemiring instClosureAlgebra A
+  intro instFinite instTopology instVal instLocal instCommSemiring instAlg instSMul A
   obtain ⟨ζE, hζE, hValue, data⟩ := data
   refine ⟨ζE, hζE, hValue, ?_⟩
   intro trEn trnActual hζm trEm trm
@@ -276,12 +276,6 @@ variable (p : ℕ) [Fact p.Prime]
 local notation "Kp" => ℚ_[p]
 local notation "Ωp" => SeparableClosure ℚ_[p]
 local notation "Gp" => Gal(Ωp/Kp)
-
-local instance : IsTopologicalGroup Gp :=
-  inferInstanceAs (IsTopologicalGroup (InfiniteGalois.profiniteGalGrp Kp Ωp))
-
-local instance (U : OpenSubgroup Gp) : IsTopologicalGroup U :=
-  inferInstanceAs (IsTopologicalGroup U.toSubgroup)
 
 /-- At an odd prime the reduced marked character is the evaluation-dual generator of
 the normalized perfect alternating cup, and lifts to the original prime-square character. -/

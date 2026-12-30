@@ -113,10 +113,10 @@ theorem rationalSectionPadicIntersection_length
       ProjectiveInfinityLocalRing ℤ_[p] :=
     (asIso (e.inv.stalkMap y)).commRingCatIsoToRingEquiv
   have hmapa : (Ia.stalkIdeal (e.inv y)).map F.toRingHom = Ja.stalkIdeal y :=
-    (Scheme.IdealSheafData.stalkIdeal_comap_of_isAffineHom Ia e.inv y).symm.trans
+    (Scheme.IdealSheafData.stalkIdeal_comap Ia e.inv y).symm.trans
       (congrArg (fun K : (ProjectiveLine ℤ_[p]).IdealSheafData => K.stalkIdeal y) hpulla)
   have hmapb : (Ib.stalkIdeal (e.inv y)).map F.toRingHom = Jb.stalkIdeal y :=
-    (Scheme.IdealSheafData.stalkIdeal_comap_of_isAffineHom Ib e.inv y).symm.trans
+    (Scheme.IdealSheafData.stalkIdeal_comap Ib e.inv y).symm.trans
       (congrArg (fun K : (ProjectiveLine ℤ_[p]).IdealSheafData => K.stalkIdeal y) hpullb)
   let g : ℤ_[p][X] →+* ProjectiveInfinityLocalRing ℤ_[p] := infinityChartGerm ℤ_[p]
   have hJa : Ja.stalkIdeal y =
@@ -146,7 +146,7 @@ theorem rationalSectionPadicIntersection_length
         (ProjectiveInfinityLocalRing ℤ_[p] ⧸ J) := by
     rw [Module.length_quotient, Module.length_quotient, ← hmap]
     simpa only [RingEquiv.idealComapOrderIso_symm_apply,
-      RingEquiv.toRingHom_eq_coe, Ideal.map_coe] using
+      RingEquiv.toRingHom_eq_coe] using
       (Order.coheight_orderIso F.idealComapOrderIso.symm I).symm
   have hV : V ≠ 0 := rationalPoint_coordinateDeterminant_ne_zero b a hab.symm
   have hvaluation : padicValInt p V = padicValInt p (rationalPointDelta a b) := by

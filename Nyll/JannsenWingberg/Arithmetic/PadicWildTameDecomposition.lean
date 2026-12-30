@@ -41,12 +41,12 @@ theorem exists_padicFiniteExtension_wildTame_semidirectProduct_equiv
       LocalTame.projection 𝒪[K] K Ω Q (s (TamePresentation.tau (p ^ f))) =
         LocalTame.markedInertia 𝒪[K] K Ω Q ∧
       ∃ (φ : T →* MulAut W) (e : W ⋊[φ] T ≃* Gal(Ω/K)),
-        ∀ (w : W) (t : T), e ⟨w, t⟩ = w.1 * s t := by
+        ∀ (w : W) (t : T), e ⟨w, t⟩ = w.val * s t := by
   intro instLocal instFinite f T W
   let : CharP (IsLocalRing.ResidueField 𝒪[K]) p := padicIntegerRing_residueCharP p K
   have hf : 0 < f := (padicFiniteExtension_degree_formula p K).2.1
   obtain ⟨eT, hFrob, hInertia, _⟩ := exists_padicFiniteExtensionMarkedTameEquiv p K Ω Q
-  let π := (ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp
+  let π := (ContinuousMonoidHom.ofClass eT.symm).comp
     (LocalTame.projection 𝒪[K] K Ω Q)
   obtain ⟨s, hs, hProj⟩ := LocalTame.exists_section_of_markedTameEquiv
     𝒪[K] K Ω Q p (p ^ f) (dvd_pow_self p hf.ne') eT

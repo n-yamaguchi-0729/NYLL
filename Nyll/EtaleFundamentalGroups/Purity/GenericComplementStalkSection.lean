@@ -36,32 +36,32 @@ theorem exists_stalk_section_of_generic_complement
     {X Y : Scheme.{u}} (U : X.Opens)
     (x : genericPoints {z : X // z ∉ U})
     {Ω : Type u} [Field Ω] [IsSepClosed Ω]
-    (φ : X.presheaf.stalk x.1.1 →+* Ω) [IsLocalHom φ]
+    (φ : X.presheaf.stalk x.val.val →+* Ω) [IsLocalHom φ]
     [ConnectedSpace (Scheme.puncturedSpectrum
       (geometricStalk (Spec.map (CommRingCat.ofHom φ))))]
     (f : Y ⟶ X) [IsFinite f] [Etale f]
     (s : U.toScheme ⟶ Y) (hs : s ≫ f = U.ι) :
-    ∃ a : Spec (X.presheaf.stalk x.1.1) ⟶ Y,
-      a ≫ f = X.fromSpecStalk x.1.1 ∧
-      pullback.snd (X.fromSpecStalk x.1.1) U.ι ≫ s =
-        pullback.fst (X.fromSpecStalk x.1.1) U.ι ≫ a := by
-  let S : Scheme.{u} := Spec (X.presheaf.stalk x.1.1)
-  let q : S ⟶ X := X.fromSpecStalk x.1.1
-  let j : Scheme.puncturedSpectrum (X.presheaf.stalk x.1.1) ⟶ S :=
-    Scheme.puncturedSpectrumInclusion (X.presheaf.stalk x.1.1)
-  let e : pullback q U.ι ≅ Scheme.puncturedSpectrum (X.presheaf.stalk x.1.1) :=
+    ∃ a : Spec (X.presheaf.stalk x.val.val) ⟶ Y,
+      a ≫ f = X.fromSpecStalk x.val.val ∧
+      pullback.snd (X.fromSpecStalk x.val.val) U.ι ≫ s =
+        pullback.fst (X.fromSpecStalk x.val.val) U.ι ≫ a := by
+  let S : Scheme.{u} := Spec (X.presheaf.stalk x.val.val)
+  let q : S ⟶ X := X.fromSpecStalk x.val.val
+  let j : Scheme.puncturedSpectrum (X.presheaf.stalk x.val.val) ⟶ S :=
+    Scheme.puncturedSpectrumInclusion (X.presheaf.stalk x.val.val)
+  let e : pullback q U.ι ≅ Scheme.puncturedSpectrum (X.presheaf.stalk x.val.val) :=
     Scheme.genericComplementPuncturedSpectrumPullbackIso U x
   have hej : e.hom ≫ j = pullback.fst q U.ι :=
     Scheme.genericComplementPuncturedSpectrumPullbackIso_hom_inclusion U x
   have heij : e.inv ≫ pullback.fst q U.ι = j := by
     rw [← hej, ← Category.assoc, e.inv_hom_id, Category.id_comp]
-  let s₀ : Scheme.puncturedSpectrum (X.presheaf.stalk x.1.1) ⟶ Y :=
+  let s₀ : Scheme.puncturedSpectrum (X.presheaf.stalk x.val.val) ⟶ Y :=
     e.inv ≫ pullback.snd q U.ι ≫ s
   have hs₀ : s₀ ≫ f = j ≫ q := by
     change (e.inv ≫ pullback.snd q U.ι ≫ s) ≫ f = j ≫ q
     rw [Category.assoc, Category.assoc, hs, ← pullback.condition,
       ← Category.assoc, heij]
-  let sP : Scheme.puncturedSpectrum (X.presheaf.stalk x.1.1) ⟶ pullback f q :=
+  let sP : Scheme.puncturedSpectrum (X.presheaf.stalk x.val.val) ⟶ pullback f q :=
     pullback.lift s₀ j hs₀
   have hsP : sP ≫ pullback.snd f q = j := pullback.lift_snd _ _ _
   obtain ⟨t, ht, _⟩ := existsUnique_section_of_connected_geometricStalk_puncture
@@ -81,7 +81,7 @@ theorem exists_stalk_section_of_generic_complement
     e.inv ≫ (pullback.snd q U.ι ≫ s) = s₀ := rfl
     _ = j ≫ a := hja.symm
     _ = e.inv ≫ (pullback.fst q U.ι ≫ a) :=
-      (congrArg (fun z : Scheme.puncturedSpectrum (X.presheaf.stalk x.1.1) ⟶ S =>
+      (congrArg (fun z : Scheme.puncturedSpectrum (X.presheaf.stalk x.val.val) ⟶ S =>
         z ≫ a) heij).symm.trans (Category.assoc e.inv (pullback.fst q U.ι) a)
 
 end AlgebraicGeometry.FiniteEtale

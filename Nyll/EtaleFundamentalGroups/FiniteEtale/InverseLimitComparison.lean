@@ -66,22 +66,12 @@ def fundamentalGroupInverseLimitEquiv :
     (fundamentalGroupComparison D s point).continuous_toFun
     (fundamentalGroupComparison_bijective D s hs point)
 
-/-- The equivalence uses the previously constructed canonical forward map. -/
-theorem fundamentalGroupInverseLimitEquiv_apply (a : π₁ᵉᵗ(point)) :
-    fundamentalGroupInverseLimitEquiv D s hs point a =
-      fundamentalGroupComparison D s point a :=
-  ProCGroups.ContinuousMulEquiv.ofBijectiveCompactToT2_apply
-    (fundamentalGroupComparison D s point).toMonoidHom
-    (fundamentalGroupComparison D s point).continuous_toFun
-    (fundamentalGroupComparison_bijective D s hs point) a
-
 /-- The canonical equivalence retains the original cone projection maps on
 fundamental groups, without a choice of an alternative system or comparison. -/
 theorem fundamentalGroupInverseLimitEquiv_projection (i : I) (a : π₁ᵉᵗ(point)) :
     (fundamentalGroupSystem D s point).projection i
         (fundamentalGroupInverseLimitEquiv D s hs point a) =
-      fundamentalGroupHom (s.π.app (Opposite.op i)) point a := by
-  rw [fundamentalGroupInverseLimitEquiv_apply]
-  exact fundamentalGroupComparison_projection D s point i a
+      fundamentalGroupHom (s.π.app (Opposite.op i)) point a :=
+  fundamentalGroupComparison_projection D s point i a
 
 end AlgebraicGeometry.FiniteEtale.InverseLimitDiagram

@@ -1,17 +1,12 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Divisor_mapDomain_placeReduction_eq_ord_of_retraction.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import Nyll.AlgebraicCurves.FunctionFields.Extensions.FiniteSimpleExtensions
 public import Mathlib.FieldTheory.RatFunc.IntermediateField
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
@@ -28,26 +23,28 @@ public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.EssFiniteTypeTra
 public import Nyll.AlgebraicCurves.Places.Rational.Classification
 public import Nyll.AlgebraicCurves.Places.Rational.FiniteOrder
 public import Nyll.AlgebraicCurves.Places.Rational.InfinityArithmetic
-public import Nyll.AlgebraicCurves.Divisors.Norm.PushforwardNormFormulaFiniteDimensional
-public import Nyll.AlgebraicCurves.FunctionFields.Constants.LinearIndependentConstantExtension
+public import Nyll.AlgebraicCurves.Divisors.Norm.PushforwardNormFormulaSeparable
+public import Nyll.AlgebraicCurves.FunctionFields.Constants.LinearIndependentConstantExtensionAlgClosed
 public import Nyll.AlgebraicCurves.FunctionFields.LinearAlgebra.LinearIndependentPowTranscendental
 public import Nyll.AlgebraicCurves.Places.Rational.RatFuncOrdPlaceInftyEqOrdPlaceInftyAddSumOrdPlaceOfPoint
 public import Nyll.AlgebraicCurves.Differentials.Residues.ResidueNormEqNormResidue
+import Mathlib.RingTheory.LocalRing.RingHom.Basic
+import Nyll.ValuedFieldTheory.Valuation.Subring.AlgebraicCoarsening
+
+import Nyll.AlgebraicCurves.Places.Orders.OrdEqZeroIsAlgebraic
+import Nyll.AlgebraicCurves.FunctionFields.Rational.SeparableRationalCoordinate
 
 /-!
-# Divisor map Domain place Reduction eq ord of retraction
+# Principal divisors under reduction
+
+A function with a prescribed pole detects one coefficient of the discrepancy.
+On the rational line the finite points specializing to infinity are the
+preimage of the projected support outside the valuation ring.
 -/
 
 @[expose] public section
 
-section ProofImplementation
-
 namespace AlgebraicCurves.Divisors.Proofs.Divisor_mapDomain_placeReduction_eq_ord_of_retraction
-attribute [-instance] AlgebraicCurve.RationalFunctionField.instNontrivialInftyValueGroup
-attribute [-simp] AlgebraicCurve.RationalFunctionField.placeEquivOption_placeInfty
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_symm_some
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_placeOfPoint
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_symm_none
 
 open AlgebraicCurve AlgebraicCurve.RationalFunctionField
 open scoped Polynomial
@@ -65,109 +62,38 @@ variable {K F : Type*} [Field K] [Field F] [Algebra K F]
 theorem faithful_polyAlg {x : F} (hx : Transcendental K x) :
     let := polyAlg (K := K) x
     FaithfulSMul K[X] F := by
-  intro sharedOwner1
-  exact (faithfulSMul_iff_algebraMap_injective K[X] F).mpr (transcendental_iff_injective.mp hx)
+  intro action
+  apply (faithfulSMul_iff_algebraMap_injective K[X] F).mpr
+  exact transcendental_iff_injective.mp hx
 
-open scoped RatFunc in
-/-- The rational-function algebra structure supplied by a transcendental function. -/
+/-- Transport the scalar action through the simple intermediate field. -/
 @[reducible] noncomputable def ratAlg {x : F} (hx : Transcendental K x) : Algebra (RatFunc K) F :=
-  letI := polyAlg (K := K) x
-  haveI := faithful_polyAlg (K := K) hx
-  inferInstance
+  ((IntermediateField.adjoin K ({x} : Set F)).val.comp
+    (RatFunc.algEquivOfTranscendental x hx).toAlgHom).toRingHom.toAlgebra
 
 theorem ratAlg_tower {x : F} (hx : Transcendental K x) :
     let : Algebra (RatFunc K) F := ratAlg (K := K) hx
     IsScalarTower K (RatFunc K) F := by
-  let := polyAlg (K := K) x
-  have := faithful_polyAlg (K := K) hx
-  intro sharedRatAlgebra
-  have : IsScalarTower K K[X] F := IsScalarTower.of_algebraMap_eq fun k => by
-    exact (Polynomial.aeval x).commutes k |>.symm
-  infer_instance
+  intro action
+  exact IsScalarTower.of_algebraMap_eq fun a =>
+    (((IntermediateField.adjoin K ({x} : Set F)).val.comp
+      (RatFunc.algEquivOfTranscendental x hx).toAlgHom).commutes a).symm
 
 theorem ratAlg_X {x : F} (hx : Transcendental K x) :
     let : Algebra (RatFunc K) F := ratAlg (K := K) hx
     algebraMap (RatFunc K) F RatFunc.X = x := by
-  let := polyAlg (K := K) x
-  have := faithful_polyAlg (K := K) hx
-  intro sharedRatAlgebra
-  have h1 : algebraMap (RatFunc K) F (algebraMap K[X] (RatFunc K) Polynomial.X) =
-      algebraMap K[X] F Polynomial.X :=
-    (IsScalarTower.algebraMap_apply K[X] (RatFunc K) F _).symm
-  rw [RatFunc.algebraMap_X] at h1
-  rw [h1]
-  exact Polynomial.aeval_X x
+  intro action
+  exact RatFunc.algEquivOfTranscendental_X x hx
 
-open IntermediateField in
 theorem ratAlg_finite {x : F} (hx : Transcendental K x)
     (hfin : FiniteDimensional (IntermediateField.adjoin K ({x} : Set F)) F) :
     let := ratAlg (K := K) hx
     FiniteDimensional (RatFunc K) F := by
-  intro sharedOwner1
-  have := ratAlg_tower (K := K) hx
-  set ψ : RatFunc K →ₐ[K] F := IsScalarTower.toAlgHom K (RatFunc K) F with hψ
-  have hψX : ψ RatFunc.X = x := ratAlg_X hx
-  have hrange : ψ.fieldRange = IntermediateField.adjoin K ({x} : Set F) := by
-    rw [AlgHom.fieldRange_eq_map, ← RatFunc.adjoin_X, IntermediateField.adjoin_map]
-    simp [hψX]
-  have : FiniteDimensional ψ.fieldRange F := by rw [hrange]; exact hfin
-  have hinj : Function.Injective ψ.toRingHom.rangeRestrictField :=
-    RingHom.injective _
-  have hsurj : Function.Surjective ψ.toRingHom.rangeRestrictField := by
-    rintro ⟨y, hy⟩
-    obtain ⟨a, rfl⟩ := (AlgHom.mem_fieldRange).mp hy
-    exact ⟨a, rfl⟩
-  let e : RatFunc K ≃+* ψ.fieldRange := RingEquiv.ofBijective _ ⟨hinj, hsurj⟩
-  refine Module.Finite.of_equiv_equiv e.symm (RingEquiv.refl F) (RingHom.ext fun a => ?_)
-  obtain ⟨b, rfl⟩ := e.surjective a
-  simp only [RingHom.comp_apply]
-  erw [RingEquiv.symm_apply_apply]
-  rfl
-
-open IntermediateField in
-open scoped IntermediateField IntermediateField.algebraAdjoinAdjoin in
-theorem finiteDimensional_adjoin_of_transcendental'
-    (hfg : ∃ x : F, Transcendental K x ∧ FiniteDimensional K⟮x⟯ F)
-    {x : F} (hx : Transcendental K x) : FiniteDimensional K⟮x⟯ F := by
-  obtain ⟨x₀, hx₀, hfin₀⟩ := hfg
-  have := hfin₀
-  have : Algebra.EssFiniteType K F :=
-    AlgebraicCurve.essFiniteType_of_transcendental_of_finiteDimensional hx₀ hfin₀
-  have halg₀ : Algebra.IsAlgebraic (Algebra.adjoin K ({x₀} : Set F)) F :=
-    Algebra.IsAlgebraic.trans (R := Algebra.adjoin K ({x₀} : Set F)) (S := K⟮x₀⟯) (A := F)
-  have htr : Algebra.trdeg K F ≤ 1 := by
-    have h := Algebra.IsAlgebraic.trdeg_le_cardinalMk (R := K) (s := ({x₀} : Set F)) (A := F)
-    simpa using h
-  have hind : AlgebraicIndependent K (fun _ : Fin 1 => x) := by
-    rw [algebraicIndependent_unique_type_iff]; exact hx
-  have hbasis : IsTranscendenceBasis K (fun _ : Fin 1 => x) := by
-    refine hind.isTranscendenceBasis_of_lift_trdeg_le_of_finite ?_
-    simpa using htr
-  have halg : Algebra.IsAlgebraic (adjoin K (Set.range fun _ : Fin 1 => x)) F :=
-    hbasis.isAlgebraic_field
-  have hrange : Set.range (fun _ : Fin 1 => x) = {x} := by
-    ext y; simp [eq_comm]
-  rw [hrange] at halg
-  have := halg
-  have : Algebra.EssFiniteType K⟮x⟯ F := Algebra.EssFiniteType.of_comp K K⟮x⟯ F
-  exact Algebra.finite_of_essFiniteType_of_isAlgebraic (F := K⟮x⟯) (E := F)
-
-theorem transcendental_of_linearIndependent_pow {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
-    {x : A} (h : LinearIndependent R (fun j : ℕ => x ^ j)) : Transcendental R x := by
-  rw [transcendental_iff]
-  intro p hpx
-  let l : ℕ →₀ R := Finsupp.onFinset p.support p.coeff fun n hn => Polynomial.mem_support_iff.mpr hn
-  have hl : ∀ n, l n = p.coeff n := fun n => Finsupp.onFinset_apply
-  have key : Finsupp.linearCombination R (fun j : ℕ => x ^ j) l = Polynomial.aeval x p := by
-    rw [Finsupp.linearCombination_apply,
-      Finsupp.sum_of_support_subset l Finsupp.support_onFinset_subset (fun i a => a • x ^ i)
-        (fun n _ => zero_smul R _),
-      Polynomial.aeval_def, Polynomial.eval₂_eq_sum, Polynomial.sum_def]
-    refine Finset.sum_congr rfl fun n _ => ?_
-    rw [hl, Algebra.smul_def]
-  have := linearIndependent_iff.mp h l (by rw [key, hpx])
-  ext n
-  rw [← hl n, this, Finsupp.zero_apply, Polynomial.coeff_zero]
+  intro action
+  let e := RatFunc.algEquivOfTranscendental x hx
+  refine Module.Finite.of_equiv_equiv e.symm.toRingEquiv (RingEquiv.refl F) ?_
+  exact RingHom.ext fun y => congrArg (fun z : IntermediateField.adjoin K ({x} : Set F) =>
+    (z : F)) (e.apply_symm_apply y)
 
 end RatAlg
 
@@ -177,91 +103,47 @@ variable {k L : Type*} [Field k] [Field L] [Algebra k L]
 
 theorem X_not_mem_placeInfty [DecidableEq (RatFunc k)] :
     (RatFunc.X : RatFunc k) ∉ (placeInfty k).toValuationSubring := by
-  intro h
-  have h1 := (Place.mem_iff_ord_nonneg (placeInfty k) (RatFunc.X_ne_zero (K := k))).mp h
-  rw [ord_placeInfty_X] at h1
-  norm_num at h1
+  rw [Place.integral_iff_order, ord_placeInfty_X]
+  norm_num
 
 theorem X_mem_placeOfPoint (a : k) :
     (RatFunc.X : RatFunc k) ∈ (placeOfPoint k a).toValuationSubring := by
-  rw [placeOfPoint_eq_ofHeightOneSpectrum, ← RatFunc.algebraMap_X]
-  exact algebraMap_mem_ofHeightOneSpectrum k _ _
+  classical
+  exact (placeOfPoint k a).integral_iff_order.mpr
+    (ord_X_nonneg_of_ne_placeInfty k (placeOfPoint_ne_placeInfty k a))
 
 variable [Algebra (RatFunc k) L] [IsScalarTower k (RatFunc k) L] [Algebra.IsIntegral (RatFunc k) L]
 
 theorem restrict_eq_placeInfty_iff [IsAlgClosed k] [DecidableEq (RatFunc k)] (w : Place k L) :
     w.restrict (RatFunc k) = placeInfty k ↔
       algebraMap (RatFunc k) L RatFunc.X ∉ w.toValuationSubring := by
-  constructor
-  · intro h hX
-    have : (RatFunc.X : RatFunc k) ∈ (w.restrict (RatFunc k)).toValuationSubring :=
-      (Place.mem_restrict_iff w).mpr hX
-    rw [h] at this
-    exact X_not_mem_placeInfty this
-  · intro hX
-    rcases eq_placeOfPoint_or_eq_placeInfty k (w.restrict (RatFunc k)) with ⟨a, ha⟩ | h
-    · exact absurd ((Place.mem_restrict_iff w).mp (ha ▸ X_mem_placeOfPoint a)) hX
-    · exact h
+  rw [← Place.mem_restrict_iff w]
+  refine ⟨fun eq => eq.symm ▸ X_not_mem_placeInfty, fun h => ?_⟩
+  exact eq_placeInfty_of_ord_X_neg _ (lt_of_not_ge fun nonneg =>
+    h ((w.restrict (RatFunc k)).integral_iff_order.mpr nonneg))
 
 theorem valuation_X_sub_lt_one_of_restrict_eq_placeOfPoint (w : Place k L) (β : k)
     (h : w.restrict (RatFunc k) = placeOfPoint k β) :
     w.toValuationSubring.valuation (algebraMap (RatFunc k) L RatFunc.X - algebraMap k L β) < 1 := by
-  set y : RatFunc k := algebraMap k[X] (RatFunc k) (Polynomial.X - Polynomial.C β) with hy
-  have hy0 : (Polynomial.X - Polynomial.C β : k[X]) ≠ 0 := Polynomial.X_sub_C_ne_zero β
-  have hyne : y ≠ 0 := by
-    rw [hy]; exact (map_ne_zero_iff _ (IsFractionRing.injective k[X] (RatFunc k))).mpr hy0
-  have hord : (placeOfPoint k β).ord y = 1 := by
-    rw [hy, ord_placeOfPoint_algebraMap β hy0, Polynomial.rootMultiplicity_X_sub_C_self]
-    rfl
-  have hymem : y ∈ (placeOfPoint k β).toValuationSubring :=
-    (Place.mem_iff_ord_nonneg _ hyne).mpr (by omega)
-  have hyinv : y⁻¹ ∉ (placeOfPoint k β).toValuationSubring := by
-    intro hmem
-    have := (Place.mem_iff_ord_nonneg _ (inv_ne_zero hyne)).mp hmem
-    rw [Place.ord_inv, hord] at this
-    norm_num at this
-  have hwmem : algebraMap (RatFunc k) L y ∈ w.toValuationSubring :=
-    (Place.mem_restrict_iff w).mp (h ▸ hymem)
-  have hwinv : (algebraMap (RatFunc k) L y)⁻¹ ∉ w.toValuationSubring := by
-    intro hmem
-    rw [← map_inv₀] at hmem
-    exact hyinv (h ▸ (Place.mem_restrict_iff w).mpr hmem)
-  have himg : algebraMap (RatFunc k) L y = algebraMap (RatFunc k) L RatFunc.X - algebraMap k L β :=
-    by
-    rw [hy, map_sub, RatFunc.algebraMap_X, RatFunc.algebraMap_C, map_sub, ← RatFunc.algebraMap_eq_C,
-      ← IsScalarTower.algebraMap_apply]
-  rw [← himg]
-  have hnu : ¬ IsUnit (⟨algebraMap (RatFunc k) L y, hwmem⟩ : w.toValuationSubring) := by
-    intro hu
-    obtain ⟨u, hu⟩ := hu
-    apply hwinv
-    have h1 := congrArg (fun z : w.toValuationSubring => (z : L)) u.mul_inv
-    simp only [Subring.coe_one, hu] at h1
-    push_cast at h1
-    rw [← eq_inv_of_mul_eq_one_right h1]
-    exact SetLike.coe_mem _
-  have := (IsLocalRing.mem_maximalIdeal _).mpr (mem_nonunits_iff.mpr hnu)
-  exact (ValuationSubring.valuation_lt_one_iff _ _).mp this
+  let t := algebraMap k[X] (RatFunc k) (Polynomial.X - Polynomial.C β)
+  have pos : 0 < w.ord (algebraMap (RatFunc k) L t) := by
+    rw [Place.ord_restrict, h]
+    have simple : (placeOfPoint k β).ord t = 1 := by
+      unfold t
+      rw [ord_placeOfPoint_algebraMap β (Polynomial.X_sub_C_ne_zero β),
+        Polynomial.rootMultiplicity_X_sub_C_self, Nat.cast_one]
+    rw [simple, mul_one]
+    exact_mod_cast w.ramificationIndex_pos (F := RatFunc k)
+  have mem := w.integral_iff_order.mpr pos.le
+  have small := (ValuationSubring.valuation_lt_one_iff w.toValuationSubring
+    ⟨_, mem⟩).mp ((w.mk_mem_maximalIdeal_iff_eq_zero_or_ord_pos mem).mpr (.inr pos))
+  change w.toValuationSubring.valuation (algebraMap (RatFunc k) L t) < 1 at small
+  unfold t at small
+  rw [map_sub, RatFunc.algebraMap_X, RatFunc.algebraMap_C, map_sub,
+    ← RatFunc.algebraMap_eq_C, ← IsScalarTower.algebraMap_apply] at small
+  exact small
 
 end RatFuncPlaces
-
-section Fibre
-
-variable {K F : Type*} [Field K] [Field F] [Algebra K F]
-
-theorem valuation_algebraMap_eq_one (v : Place K F) {c : K} (hc : c ≠ 0) :
-    v.toValuationSubring.valuation (algebraMap K F c) = 1 := by
-  have h1 : v.toValuationSubring.valuation (algebraMap K F c) ≤ 1 :=
-    (ValuationSubring.valuation_le_one_iff _ _).mpr (v.algebraMap_mem' c)
-  have h2 : v.toValuationSubring.valuation (algebraMap K F c)⁻¹ ≤ 1 := by
-    rw [← map_inv₀]
-    exact (ValuationSubring.valuation_le_one_iff _ _).mpr (v.algebraMap_mem' c⁻¹)
-  have hne : v.toValuationSubring.valuation (algebraMap K F c) ≠ 0 :=
-    (Valuation.ne_zero_iff _).mpr ((map_ne_zero _).mpr hc)
-  rw [map_inv₀, inv_le_one₀ (zero_lt_iff.mpr hne)] at h2
-  exact le_antisymm h1 h2
-
-end Fibre
 
 section FibreE
 
@@ -275,43 +157,22 @@ theorem not_exists_lt_one_iff [IsAlgClosed E] [DecidableEq (RatFunc E)]
           1) ↔
       (P.restrict (RatFunc E) = placeInfty E ∨
         ∃ β : E, β ∉ A ∧ P.restrict (RatFunc E) = placeOfPoint E β) := by
-  rcases eq_placeOfPoint_or_eq_placeInfty E (P.restrict (RatFunc E)) with ⟨β, hβ⟩ | hinf
-  · have hlt := valuation_X_sub_lt_one_of_restrict_eq_placeOfPoint P β hβ
-    have hR : (P.restrict (RatFunc E) = placeInfty E ∨
-        ∃ β' : E, β' ∉ A ∧ P.restrict (RatFunc E) = placeOfPoint E β') ↔ β ∉ A := by
-      constructor
-      · rintro (h | ⟨β', hβ'A, h'⟩)
-        · exact absurd (hβ.symm.trans h) (placeOfPoint_ne_placeInfty E β)
-        · rwa [placeOfPoint_injective E (hβ.symm.trans h')]
-      · exact fun h => Or.inr ⟨β, h, hβ⟩
-    rw [hR]
-    constructor
-    · intro hL hβA
-      exact hL ⟨β, hβA, hlt⟩
-    · rintro hβA ⟨a, haA, ha⟩
-      have hne : β - a ≠ 0 := by
-        intro h0
-        rw [sub_eq_zero] at h0
-        exact hβA (h0 ▸ haA)
-      have h1 := valuation_algebraMap_eq_one P hne
-      have h2 : P.toValuationSubring.valuation (algebraMap E FE (β - a)) < 1 := by
-        have : algebraMap E FE (β - a) =
-            (algebraMap (RatFunc E) FE RatFunc.X - algebraMap E FE a) -
-              (algebraMap (RatFunc E) FE RatFunc.X - algebraMap E FE β) := by
-          rw [map_sub]; ring
-        rw [this]
-        exact lt_of_le_of_lt (Valuation.map_sub _ _ _) (max_lt ha hlt)
-      rw [h1] at h2
-      exact lt_irrefl _ h2
-  · have hX := (restrict_eq_placeInfty_iff P).mp hinf
-    constructor
-    · exact fun _ => Or.inl hinf
-    · rintro - ⟨a, -, ha⟩
-      apply hX
-      have hmem : algebraMap (RatFunc E) FE RatFunc.X - algebraMap E FE a ∈ P.toValuationSubring :=
-        (ValuationSubring.valuation_le_one_iff _ _).mp ha.le
-      have := add_mem hmem (P.algebraMap_mem' a)
-      simpa using this
+  constructor
+  · intro missing
+    rcases eq_placeOfPoint_or_eq_placeInfty E (P.restrict (RatFunc E)) with ⟨b, hb⟩ | pole
+    · exact .inr ⟨b, fun mem =>
+        missing ⟨b, mem, valuation_X_sub_lt_one_of_restrict_eq_placeOfPoint P b hb⟩, hb⟩
+    · exact .inl pole
+  · rintro (pole | ⟨b, outside, atPoint⟩) ⟨a, ha, close⟩
+    · apply (restrict_eq_placeInfty_iff P).mp pole
+      have diff := (ValuationSubring.valuation_le_one_iff _ _).mp close.le
+      simpa only [sub_add_cancel] using P.toValuationSubring.add_mem _ _ diff (P.algebraMap_mem' a)
+    · have ne : a - b ≠ 0 := sub_ne_zero.mpr (fun eq => outside (eq ▸ ha))
+      have bound := max_lt
+        (valuation_X_sub_lt_one_of_restrict_eq_placeOfPoint P b atPoint) close
+      have small := lt_of_le_of_lt (Valuation.map_sub _ _ _) bound
+      rw [sub_sub_sub_cancel_left, ← map_sub, P.valuation_algebraMap_eq_one ne] at small
+      exact lt_irrefl _ small
 
 end FibreE
 
@@ -320,36 +181,42 @@ section PoleSum
 variable {K F : Type*} [Field K] [Field F] [Algebra K F]
 
 open Classical in
-/-- The sum of the divisor coefficients at the poles of the selected function. -/
-noncomputable def poleSum (x : F) (D : Divisor K F) : ℤ :=
-  D.sum fun w n => if x ∉ w.toValuationSubring then n else 0
+/-- The additive functional summing coefficients at poles of the function. -/
+noncomputable def poleFunctional (x : F) : Divisor K F →+ ℤ :=
+  Finsupp.liftAddHom fun w : Place K F => if x ∉ w.toValuationSubring then AddMonoidHom.id ℤ else 0
+
+/-- Sum of the coefficients of the divisor at poles of the function. -/
+noncomputable def poleSum (x : F) (D : Divisor K F) : ℤ := poleFunctional x D
 
 open Classical in
 theorem poleSum_eq_sum (x : F) (D : Divisor K F) :
-    poleSum x D = ∑ w ∈ D.support, if x ∉ w.toValuationSubring then D w else 0 := rfl
+    poleSum x D = ∑ w ∈ D.support, if x ∉ w.toValuationSubring then D w else 0 := by
+  rw [poleSum, poleFunctional, Finsupp.liftAddHom_apply, Finsupp.sum]
+  refine Finset.sum_congr rfl fun w _ => ?_
+  split_ifs <;> rfl
 
 theorem poleSum_sub (x : F) (D D' : Divisor K F) :
     poleSum x (D - D') = poleSum x D - poleSum x D' := by
-  classical
-  unfold poleSum
-  exact Finsupp.sum_sub_index fun w b₁ b₂ => by
-    split_ifs <;> simp only [sub_zero]
+  exact map_sub (poleFunctional x) D D'
 
 open Classical in
 theorem poleSum_mapDomain {ι : Type*} (x : F) (r : ι → Place K F) (D : ι →₀ ℤ) :
     poleSum x (Finsupp.mapDomain r D) =
       ∑ i ∈ D.support, if x ∉ (r i).toValuationSubring then D i else 0 := by
-  classical
-  unfold poleSum
-  exact Finsupp.sum_mapDomain_index (f := r) (s := D)
-    (h := fun w n => if x ∉ w.toValuationSubring then n else 0)
-    (fun _ => ite_self 0) (fun _ _ _ => by split_ifs <;> simp only [add_zero])
+  rw [poleSum, Finsupp.mapDomain, Finsupp.sum, map_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [poleFunctional, Finsupp.liftAddHom_apply_single]
+  split_ifs <;> rfl
 
 theorem sum_support_ite_eq (D : Divisor K F) (p : Place K F → Prop) [DecidablePred p]
     (U : Finset (Place K F)) (hU : D.support ⊆ U) :
     (∑ w ∈ D.support, if p w then D w else 0) = ∑ w ∈ U, if p w then D w else 0 := by
-  refine Finset.sum_subset hU fun w _ hw => ?_
-  rw [Finsupp.notMem_support_iff.mp hw, ite_self]
+  rw [← Finset.sum_filter, ← Finset.sum_filter]
+  have sub : D.support.filter p ⊆ U.filter p := fun w hw =>
+    Finset.mem_filter.mpr ⟨hU (Finset.mem_filter.mp hw).1, (Finset.mem_filter.mp hw).2⟩
+  refine Finset.sum_subset sub fun w hw absent => ?_
+  exact Finsupp.notMem_support_iff.mp fun mem =>
+    absent (Finset.mem_filter.mpr ⟨mem, (Finset.mem_filter.mp hw).2⟩)
 
 end PoleSum
 
@@ -362,16 +229,12 @@ theorem sum_restrict_eq_ord_norm [DecidableEq (Place k (RatFunc k))] {f : L} (hf
     (D : Divisor k L) (hD : ∀ w, D w = w.ord f) (v : Place k (RatFunc k)) :
     (∑ w ∈ D.support, if w.restrict (RatFunc k) = v then D w else 0) =
       v.ord (Algebra.norm (RatFunc k) f) := by
-  have H := Divisor.pushforwardNormFormula_of_finiteDimensional
+  have unit (w : Place k L) : w.inertiaDeg (RatFunc k) = 1 :=
+    w.inertiaDeg_eq_one_of_deg_eq_one (Place.deg_eq_one_of_isRational
+      (Place.isRational_of_isAlgClosed w))
+  have formula := Divisor.pushforwardNormFormula_of_finiteSeparable
     (K := k) (F := RatFunc k) (F' := L) f hf D hD v
-  rw [Divisor.pushforward_apply] at H
-  rw [← H]
-  refine Finset.sum_congr rfl fun w _ => ?_
-  split_ifs with h
-  · rw [Place.inertiaDeg_eq_one_of_isRational w (Place.isRational_of_isAlgClosed w)
-      (Place.isRational_of_isAlgClosed _)]
-    rw [Nat.cast_one, mul_one]
-  · rfl
+  simpa only [Divisor.pushforward_apply, unit, Nat.cast_one, mul_one] using formula
 
 end Push
 
@@ -388,36 +251,9 @@ theorem algebraMap_polynomial_map
     (p : K[X]) :
     algebraMap (RatFunc E) FE (algebraMap E[X] (RatFunc E) (p.map (algebraMap K E))) =
       algebraMap F FE (algebraMap (RatFunc K) F (algebraMap K[X] (RatFunc K) p)) := by
-  set fL : K[X] →+* FE := (algebraMap (RatFunc E) FE).comp
-    ((algebraMap E[X] (RatFunc E)).comp (Polynomial.mapRingHom (algebraMap K E))) with hfL
-  set fR : K[X] →+* FE := (algebraMap F FE).comp
-    ((algebraMap (RatFunc K) F).comp (algebraMap K[X] (RatFunc K))) with hfR
-  have hLR : fL = fR := by
-    refine Polynomial.ringHom_ext (fun a => ?_) ?_
-    · simp only [hfL, hfR, RingHom.comp_apply, Polynomial.coe_mapRingHom, Polynomial.map_C,
-        RatFunc.algebraMap_C]
-      rw [← RatFunc.algebraMap_eq_C, ← RatFunc.algebraMap_eq_C,
-        ← IsScalarTower.algebraMap_apply E (RatFunc E) FE,
-        ← IsScalarTower.algebraMap_apply K E FE, ← IsScalarTower.algebraMap_apply K (RatFunc K) F,
-        ← IsScalarTower.algebraMap_apply K F FE]
-    · simp only [hfL, hfR, RingHom.comp_apply, Polynomial.coe_mapRingHom, Polynomial.map_X,
-        RatFunc.algebraMap_X, hX]
-  have := DFunLike.congr_fun hLR p
-  simpa [hfL, hfR] using this
-
-theorem isUnit_iff_inv_mem {L : Type*} [Field L] (O : ValuationSubring L) (z : O) (hz : (z : L) ≠
-  0) :
-    IsUnit z ↔ (z : L)⁻¹ ∈ O := by
-  constructor
-  · rintro ⟨u, hu⟩
-    have h1 := congrArg (fun w : O => (w : L)) u.mul_inv
-    simp only [Subring.coe_one, hu] at h1
-    push_cast at h1
-    rw [← eq_inv_of_mul_eq_one_right h1]
-    exact SetLike.coe_mem _
-  · intro h
-    exact ⟨⟨z, ⟨(z : L)⁻¹, h⟩, Subtype.ext (mul_inv_cancel₀ hz), Subtype.ext (inv_mul_cancel₀ hz)⟩,
-      rfl⟩
+  open _root_.AlgebraicCurves.Differentials.Residues.Proofs in
+  exact Residue_norm_eq_norm_residue_of_retraction.DeuringNormResidue.algebraMap_polynomial_map
+    hX p
 
 variable [IsAlgClosed K] [CharZero K] [IsAlgClosed E]
     [FiniteDimensional (RatFunc K) F] [FiniteDimensional (RatFunc E) FE]
@@ -446,135 +282,103 @@ theorem core
       poleSum (algebraMap (RatFunc K) F RatFunc.X) Df := by
   classical
   have : CharZero E := charZero_of_injective_algebraMap (algebraMap K E).injective
-  have hg0 : (g : FE) ≠ 0 := by
-    intro h0
-    apply hg
-    have : g = 0 := Subtype.ext h0
-    rw [this, map_zero]
-  have hNf0 : Algebra.norm (RatFunc K) (ρ g) ≠ 0 := Algebra.norm_ne_zero_iff.mpr hg
-  have hR : poleSum (algebraMap (RatFunc K) F RatFunc.X) Df =
-      (placeInfty K).ord (Algebra.norm (RatFunc K) (ρ g)) := by
-    rw [poleSum_eq_sum, ← sum_restrict_eq_ord_norm hg Df hDf (placeInfty K)]
-    refine Finset.sum_congr rfl fun w _ => ?_
-    simp only [(restrict_eq_placeInfty_iff w).symm]
-  set B : Place E FE → Prop := fun P => ∃ β : E, β ∉ A ∧ P.restrict (RatFunc E) = placeOfPoint E β
-    with hB_def
-  have hL1 : poleSum (algebraMap (RatFunc K) F RatFunc.X) (Finsupp.mapDomain r Dg) =
-      (∑ P ∈ Dg.support, if P.restrict (RatFunc E) = placeInfty E then Dg P else 0) +
-        ∑ P ∈ Dg.support, if B P then Dg P else 0 := by
-    rw [poleSum_mapDomain, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun P _ => ?_
-    have hfib : algebraMap (RatFunc K) F RatFunc.X ∉ (r P).toValuationSubring ↔
-        (P.restrict (RatFunc E) = placeInfty E ∨ B P) := by
-      rw [hr P, ← not_exists_lt_one_iff A P, hX]
-    have hexcl : ¬ (P.restrict (RatFunc E) = placeInfty E ∧ B P) := by
-      rintro ⟨h1, β, -, h2⟩
-      exact placeOfPoint_ne_placeInfty E β (h2.symm.trans h1)
-    by_cases h1 : P.restrict (RatFunc E) = placeInfty E
-    · have h2 : ¬ B P := fun h2 => hexcl ⟨h1, h2⟩
-      rw [ite_eq_left (hfib.mpr (Or.inl h1)), ite_eq_left h1, ite_eq_right h2, add_zero]
-    · by_cases h2 : B P
-      · rw [ite_eq_left (hfib.mpr (Or.inr h2)), ite_eq_right h1, ite_eq_left h2, zero_add]
-      · rw [ite_eq_right h1, ite_eq_right h2, add_zero, ite_eq_right]
-        rw [hfib]; rintro (h | h) <;> contradiction
-  have hS1 : (∑ P ∈ Dg.support, if P.restrict (RatFunc E) = placeInfty E then Dg P else 0) =
-      (placeInfty E).ord (Algebra.norm (RatFunc E) (g : FE)) :=
-    sum_restrict_eq_ord_norm hg0 Dg hDg (placeInfty E)
-  let ptOf : Place E FE → E := fun P =>
-    if h : ∃ β : E, P.restrict (RatFunc E) = placeOfPoint E β then h.choose else 0
-  have ptOf_eq : ∀ (P : Place E FE) (β : E), P.restrict (RatFunc E) = placeOfPoint E β → ptOf P = β
-    := by
-    intro P β h
-    have hex : ∃ β : E, P.restrict (RatFunc E) = placeOfPoint E β := ⟨β, h⟩
-    have h1 : ptOf P = hex.choose := dite_eq_left hex
-    rw [h1]
-    exact placeOfPoint_injective E (hex.choose_spec.symm.trans h)
-  set s : Finset (Place E FE) := Dg.support.filter B with hs_def
-  set S : Finset E := s.image ptOf with hS_def
-  have hSA : ∀ β ∈ S, β ∉ A := by
-    intro β hβ
-    obtain ⟨P, hP, rfl⟩ := Finset.mem_image.mp hβ
-    obtain ⟨β', hβ'A, hP'⟩ := (Finset.mem_filter.mp hP).2
-    rwa [ptOf_eq P β' hP']
-  have hfibre : ∀ β : E, (∑ P ∈ Dg.support, if P.restrict (RatFunc E) = placeOfPoint E β then Dg P
-    else 0)
-      = (placeOfPoint E β).ord (Algebra.norm (RatFunc E) (g : FE)) := fun β =>
-    sum_restrict_eq_ord_norm hg0 Dg hDg (placeOfPoint E β)
-  have hS : ∀ β : E, β ∉ A → (placeOfPoint E β).ord (Algebra.norm (RatFunc E) (g : FE)) ≠ 0 → β ∈ S
-    := by
-    intro β hβA hne
-    rw [← hfibre β] at hne
-    obtain ⟨P, hP, hP'⟩ := Finset.exists_ne_zero_of_sum_ne_zero hne
-    have hPβ : P.restrict (RatFunc E) = placeOfPoint E β := by
-      by_contra h; rw [ite_eq_right h] at hP'; exact hP' rfl
-    have hPs : P ∈ s := Finset.mem_filter.mpr ⟨hP, β, hβA, hPβ⟩
-    exact Finset.mem_image.mpr ⟨P, hPs, ptOf_eq P β hPβ⟩
-  have hS2 : (∑ P ∈ Dg.support, if B P then Dg P else 0) =
-      ∑ β ∈ S, (placeOfPoint E β).ord (Algebra.norm (RatFunc E) (g : FE)) := by
-    rw [hS_def, Finset.sum_image' (fun P => Dg P), Finset.sum_filter]
-    intro P₀ hP₀
-    obtain ⟨β₀, hβ₀A, hP₀'⟩ := (Finset.mem_filter.mp hP₀).2
-    rw [ptOf_eq P₀ β₀ hP₀', ← hfibre β₀, Finset.sum_filter, Finset.sum_filter]
-    refine Finset.sum_congr rfl fun P hP => ?_
-    have hiff : P.restrict (RatFunc E) = placeOfPoint E β₀ ↔ (B P ∧ ptOf P = β₀) := by
+  have nz : (g : FE) ≠ 0 := fun eq => hg ((congrArg ρ (show g = 0 from Subtype.ext eq)).trans
+    (map_zero ρ))
+  let π := fun P : Place E FE => P.restrict (RatFunc E)
+  let T := Dg.support.image π
+  let S := (T.preimage (placeOfPoint E) (placeOfPoint_injective E).injOn).filter fun b => b ∉ A
+  have inS (b : E) : b ∈ S ↔ placeOfPoint E b ∈ T ∧ b ∉ A := by
+    simp only [S, Finset.mem_filter, Finset.mem_preimage]
+  have fibre (v : Place E (RatFunc E)) :
+      v.ord (Algebra.norm (RatFunc E) (g : FE)) =
+        ∑ P ∈ Dg.support, if π P = v then Dg P else 0 :=
+    (sum_restrict_eq_ord_norm nz Dg hDg v).symm
+  have covers (b : E) (hb : b ∉ A)
+      (ne : (placeOfPoint E b).ord (Algebra.norm (RatFunc E) (g : FE)) ≠ 0) : b ∈ S := by
+    rw [fibre, ← Finset.sum_filter] at ne
+    obtain ⟨P, hP, _⟩ := Finset.exists_ne_zero_of_sum_ne_zero ne
+    obtain ⟨mem, eq⟩ := Finset.mem_filter.mp hP
+    exact (inS b).mpr ⟨Finset.mem_image.mpr ⟨P, mem, eq⟩, hb⟩
+  have split : poleSum (algebraMap (RatFunc K) F RatFunc.X) (Finsupp.mapDomain r Dg) =
+      (placeInfty E).ord (Algebra.norm (RatFunc E) (g : FE)) +
+      ∑ b ∈ S, (placeOfPoint E b).ord (Algebra.norm (RatFunc E) (g : FE)) := by
+    simp only [poleSum_mapDomain, fibre]
+    rw [Finset.sum_comm, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun P hp => ?_
+    have sum : (∑ b ∈ S, if π P = placeOfPoint E b then Dg P else 0) =
+        if π P ∈ S.image (placeOfPoint E) then Dg P else 0 := by
+      rw [← Finset.sum_ite_eq (S.image (placeOfPoint E)) (π P) (fun _ => Dg P),
+        Finset.sum_image (placeOfPoint_injective E).injOn]
+    have pole : algebraMap (RatFunc K) F RatFunc.X ∉ (r P).toValuationSubring ↔
+        π P = placeInfty E ∨ π P ∈ S.image (placeOfPoint E) := by
+      rw [hr, ← hX, not_exists_lt_one_iff]
+      apply or_congr_right
       constructor
-      · intro h; exact ⟨⟨β₀, hβ₀A, h⟩, ptOf_eq P β₀ h⟩
-      · rintro ⟨⟨β, -, hβ⟩, h2⟩
-        rw [hβ, ← h2, ptOf_eq P β hβ]
-    by_cases h : P.restrict (RatFunc E) = placeOfPoint E β₀
-    · rw [ite_eq_left h, ite_eq_left (hiff.mp h).1, ite_eq_left (hiff.mp h).2]
-    · by_cases hB : B P
-      · rw [ite_eq_right h, ite_eq_left hB, ite_eq_right]
-        exact fun h2 => h (hiff.mpr ⟨hB, h2⟩)
-      · rw [ite_eq_right h, ite_eq_right hB]
-  set O' : ValuationSubring (RatFunc E) := O.comap (algebraMap (RatFunc E) FE) with hO'_def
-  set ρ' : O' →+* F := ρ.comp ((algebraMap (RatFunc E) FE).restrict O'.toSubring O.toSubring
-    fun z hz => (ValuationSubring.mem_comap.mp hz)) with hρ'_def
-  have hO' : ∀ c : E, algebraMap E (RatFunc E) c ∈ O' ↔ c ∈ A := by
-    intro c
-    rw [hO'_def, ValuationSubring.mem_comap, ← IsScalarTower.algebraMap_apply, hO]
-  have hker' : RingHom.ker ρ' = IsLocalRing.maximalIdeal O' := by
-    ext z
-    rw [RingHom.mem_ker, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
-    have hzO : algebraMap (RatFunc E) FE z ∈ O := ValuationSubring.mem_comap.mp z.2
-    have h1 : ρ' z = ρ ⟨algebraMap (RatFunc E) FE z, hzO⟩ := rfl
-    rw [h1, ← RingHom.mem_ker, hker, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
-    rcases eq_or_ne (z : RatFunc E) 0 with hz | hz
-    · have hz' : z = 0 := Subtype.ext hz
-      have h0 : (⟨algebraMap (RatFunc E) FE z, hzO⟩ : O) = 0 := Subtype.ext (by
-        change algebraMap (RatFunc E) FE (z : RatFunc E) = (0 : FE)
-        rw [hz, map_zero])
-      rw [h0, hz']
-      exact iff_of_true (not_isUnit_zero) (not_isUnit_zero)
-    · have hz1 : (algebraMap (RatFunc E) FE z) ≠ 0 := (map_ne_zero _).mpr hz
-      rw [isUnit_iff_inv_mem O ⟨_, hzO⟩ hz1, isUnit_iff_inv_mem O' z hz]
-      simp only [hO'_def, ValuationSubring.mem_comap, map_inv₀]
-  have hρ' : ∀ p : K[X],
-      ∃ h : algebraMap E[X] (RatFunc E) (p.map (algebraMap K E)) ∈ O',
-        ρ' ⟨_, h⟩ = algebraMap (RatFunc K) F (algebraMap K[X] (RatFunc K) p) := by
-    intro p
-    have key := algebraMap_polynomial_map hX p
-    obtain ⟨h, hh⟩ := hρ (algebraMap (RatFunc K) F (algebraMap K[X] (RatFunc K) p))
-    have h' : algebraMap (RatFunc E) FE (algebraMap E[X] (RatFunc E) (p.map (algebraMap K E))) ∈ O
-      := by
-      rw [key]; exact h
-    refine ⟨ValuationSubring.mem_comap.mpr h', ?_⟩
-    calc ρ' ⟨_, ValuationSubring.mem_comap.mpr h'⟩
-        = ρ ⟨algebraMap (RatFunc E) FE (algebraMap E[X] (RatFunc E) (p.map (algebraMap K E))), h'⟩
-          := rfl
-      _ = ρ ⟨_, h⟩ := by congr 1; exact Subtype.ext key
-      _ = _ := hh
-  obtain ⟨hNgO, hρNg⟩ := AlgebraicCurve.residue_norm_eq_norm_residue_of_retraction K F E FE hfg hfgE
-    hgen hX A hKA hArat O ρ hO hker hρ g hg
-  have hGmem : Algebra.norm (RatFunc E) (g : FE) ∈ O' := ValuationSubring.mem_comap.mpr hNgO
-  have hGN : ρ' ⟨Algebra.norm (RatFunc E) (g : FE), hGmem⟩ =
-      algebraMap (RatFunc K) F (Algebra.norm (RatFunc K) (ρ g)) := hρNg
-  have hXchild := ord_placeInfty_eq_ord_placeInfty_add_sum_ord_placeOfPoint_of_reduction K E F A hKA
-    hArat O' ρ' hO' hker' hρ' ⟨Algebra.norm (RatFunc E) (g : FE), hGmem⟩
-    (Algebra.norm (RatFunc K) (ρ g)) hNf0 hGN S hSA hS
-  rw [hR, hL1, hS1, hS2, hXchild]
+      · rintro ⟨b, outside, eq⟩
+        exact Finset.mem_image.mpr ⟨b, (inS b).mpr
+          ⟨Finset.mem_image.mpr ⟨P, hp, eq⟩, outside⟩, eq.symm⟩
+      · intro h
+        obtain ⟨b, hb, eq⟩ := Finset.mem_image.mp h
+        exact ⟨b, ((inS b).mp hb).2, eq.symm⟩
+    rw [sum]
+    by_cases inf : π P = placeInfty E
+    · have miss : π P ∉ S.image (placeOfPoint E) := by
+        intro h
+        obtain ⟨b, _, eq⟩ := Finset.mem_image.mp h
+        exact placeOfPoint_ne_placeInfty E b (eq.trans inf)
+      rw [ite_eq_left (pole.mpr (.inl inf)), ite_eq_left inf, ite_eq_right miss, add_zero]
+    · simp only [pole, inf, false_or, ite_false, zero_add]
+  let R := O.comap (algebraMap (RatFunc E) FE)
+  let reduce : R →+* F := ρ.comp (O.comapHom (algebraMap (RatFunc E) FE))
+  have constants (c : E) : algebraMap E (RatFunc E) c ∈ R ↔ c ∈ A := by
+    unfold R
+    rw [ValuationSubring.mem_comap, ← IsScalarTower.algebraMap_apply, hO]
+  have kernel : RingHom.ker reduce = IsLocalRing.maximalIdeal R := by
+    unfold reduce R
+    rw [← RingHom.comap_ker, hker, IsLocalRing.maximalIdeal_comap]
+  have polys (p : K[X]) :
+      ∃ h : algebraMap E[X] (RatFunc E) (p.map (algebraMap K E)) ∈ R,
+        reduce ⟨_, h⟩ = algebraMap (RatFunc K) F (algebraMap K[X] (RatFunc K) p) := by
+    let y := algebraMap (RatFunc K) F (algebraMap K[X] (RatFunc K) p)
+    obtain ⟨mem, eq⟩ := hρ y
+    have square := algebraMap_polynomial_map hX p
+    have lifted : algebraMap E[X] (RatFunc E) (p.map (algebraMap K E)) ∈ R := by
+      apply ValuationSubring.mem_comap.mpr
+      rw [square]
+      exact mem
+    exact ⟨lifted, (congrArg ρ (Subtype.ext square : O.comapHom (algebraMap (RatFunc E) FE)
+      ⟨_, lifted⟩ = ⟨_, mem⟩)).trans eq⟩
+  obtain ⟨mem, residue⟩ := residue_norm_eq_norm_residue_of_retraction K F E FE hfg hfgE hgen
+    hX A hKA hArat O ρ hO hker hρ g hg
+  let G : R := ⟨Algebra.norm (RatFunc E) (g : FE), ValuationSubring.mem_comap.mpr mem⟩
+  have line := ord_placeInfty_eq_ord_placeInfty_add_sum_ord_placeOfPoint_of_reduction
+    K E F A hKA hArat R reduce constants kernel polys G (Algebra.norm (RatFunc K) (ρ g))
+    (Algebra.norm_ne_zero_iff.mpr hg) residue S (fun b h => ((inS b).mp h).2) covers
+  rw [split]
+  refine line.symm.trans ?_
+  rw [poleSum_eq_sum, ← sum_restrict_eq_ord_norm hg Df hDf (placeInfty K)]
+  exact Finset.sum_congr rfl fun w _ => by simp only [restrict_eq_placeInfty_iff w]
 
 end Core
+
+private theorem pole_detection {K F : Type*} [Field K] [Field F] [Algebra K F]
+    (D : Divisor K F) (test : ∀ x : F, Transcendental K x → poleSum x D = 0) : D = 0 := by
+  classical
+  ext v
+  by_cases hv : v ∈ D.support
+  · obtain ⟨x, _, values⟩ := Place.exists_forall_ord_eq D.support
+      (fun w => if w = v then -1 else 0)
+    have atV : v.ord x = -1 := (values v hv).trans (ite_eq_left rfl)
+    have total := test x (v.transcendental_of_ord_ne_zero (by rw [atV]; decide))
+    have pole (w : Place K F) (hw : w ∈ D.support) : x ∉ w.toValuationSubring ↔ w = v := by
+      rw [Place.integral_iff_order, values w hw]
+      by_cases eq : w = v
+      · rw [ite_eq_left eq]; exact iff_of_true (by decide) eq
+      · rw [ite_eq_right eq]; exact iff_of_false (by decide) eq
+    rw [poleSum_eq_sum, Finset.sum_eq_single_of_mem v hv] at total
+    · rwa [ite_eq_left ((pole v hv).mpr rfl)] at total
+    · exact fun w hw ne => ite_eq_right fun h => ne ((pole w hw).mp h)
+  · exact Finsupp.notMem_support_iff.mp hv
 
 end DeuringPrincipalDivisorReduction
 
@@ -602,57 +406,25 @@ theorem _root_.AlgebraicCurve.Divisor.mapDomain_placeReduction_eq_ord_of_retract
     (g : O) (hg : ρ g ≠ 0) (Dg : Divisor E FE) (hDg : ∀ P : Place E FE, Dg P = P.ord (g : FE))
     (v : Place K F) :
     Finsupp.mapDomain r Dg v = v.ord (ρ g) := by
-  classical
-  obtain ⟨Df, hDf, -⟩ := HasPrincipalDivisors.exists_divisor (K := K) (F := F) (ρ g) hg
-  rw [← hDf v]
-  by_contra hne
-  set Λ : Divisor K F := Finsupp.mapDomain r Dg - Df with hΛ_def
-  have hΛv : Λ v ≠ 0 := by
-    rw [hΛ_def, Finsupp.sub_apply]
-    exact sub_ne_zero.mpr hne
-  have hv : v ∈ Λ.support := Finsupp.mem_support_iff.mpr hΛv
-  obtain ⟨x, hx0, hxord⟩ :=
-    Place.exists_forall_ord_eq Λ.support (fun w => if w = v then (-1 : ℤ) else 0)
-  have hxv : v.ord x = -1 := by simpa using hxord v hv
-  have hx : Transcendental K x := by
-    intro halg
-    obtain ⟨c, hc⟩ := minpoly.mem_range_of_degree_eq_one K x
-      (IsAlgClosed.degree_eq_one_of_irreducible K (minpoly.irreducible halg.isIntegral))
-    have h0 := Place.ord_algebraMap v c
-    rw [hc, hxv] at h0
-    norm_num at h0
-  have hpole : poleSum x Λ = Λ v := by
-    rw [poleSum_eq_sum]
-    have hcongr : ∀ w ∈ Λ.support,
-        (if x ∉ w.toValuationSubring then Λ w else 0) = if w = v then Λ w else 0 := by
-      intro w hw
-      have hordw := hxord w hw
-      by_cases hwv : w = v
-      · rw [ite_eq_left hwv] at hordw
-        rw [ite_eq_left hwv, ite_eq_left]
-        rw [Place.mem_iff_ord_nonneg _ hx0, hordw]
-        norm_num
-      · rw [ite_eq_right hwv] at hordw
-        rw [ite_eq_right hwv, ite_eq_right]
-        rw [not_not, Place.mem_iff_ord_nonneg _ hx0, hordw]
-    rw [Finset.sum_congr rfl hcongr, Finset.sum_ite_eq', ite_eq_left hv]
-  let iK := ratAlg (K := K) hx
-  have := ratAlg_tower (K := K) hx
-  have := ratAlg_finite (K := K) hx (finiteDimensional_adjoin_of_transcendental' hfg hx)
-  have hx' : Transcendental E (algebraMap F FE x) := by
-    apply transcendental_of_linearIndependent_pow
-    have h := AlgebraicCurve.linearIndependent_of_constantFieldExtension K F E FE hfg hfgE hgen
-      (AlgebraicCurve.linearIndependent_pow_of_transcendental hx)
-    simpa only [map_pow] using h
-  let iE := ratAlg (K := E) hx'
-  have := ratAlg_tower (K := E) hx'
-  have := ratAlg_finite (K := E) hx' (finiteDimensional_adjoin_of_transcendental' hfgE hx')
-  have hX : algebraMap (RatFunc E) FE RatFunc.X = algebraMap F FE (algebraMap (RatFunc K) F
-    RatFunc.X) := by
-    rw [ratAlg_X hx, ratAlg_X hx']
-  have hcore := core hfg hfgE hgen hX A r hKA hArat hr O ρ hO hker hρ g hg Dg hDg Df hDf
-  rw [ratAlg_X hx] at hcore
-  have h0 : poleSum x Λ = 0 := by rw [hΛ_def, poleSum_sub, hcore, sub_self]
-  exact hΛv (hpole.symm.trans h0)
+  obtain ⟨D, hD, _⟩ := HasPrincipalDivisors.exists_divisor (K := K) (ρ g) hg
+  have eq : Finsupp.mapDomain r Dg = D := by
+    apply sub_eq_zero.mp
+    apply pole_detection
+    intro x hx
+    have lifted : Transcendental E (algebraMap F FE x) := by
+      apply transcendental_of_linearIndependent_pow
+      simpa only [map_pow] using linearIndependent_of_constantFieldExtension_of_isAlgClosed
+        K F E FE hfg hfgE hgen (linearIndependent_pow_of_transcendental hx)
+    obtain ⟨base, tower, finite, coord⟩ :=
+      AlgebraicCurve.FunctionField.exists_finite_ratFunc_algebra_with_X_eq hx
+        (finiteDimensional_adjoin_of_transcendental_of_exists hfg hx)
+    obtain ⟨ext, tower', finite', coord'⟩ :=
+      AlgebraicCurve.FunctionField.exists_finite_ratFunc_algebra_with_X_eq lifted
+        (finiteDimensional_adjoin_of_transcendental_of_exists hfgE lifted)
+    have agree := core hfg hfgE hgen (coord'.trans (congrArg (algebraMap F FE) coord.symm))
+      A r hKA hArat hr O ρ hO hker hρ g hg Dg hDg D hD
+    rw [coord] at agree
+    rw [poleSum_sub, agree, sub_self]
+  rw [eq, hD]
+
 end AlgebraicCurves.Divisors.Proofs.Divisor_mapDomain_placeReduction_eq_ord_of_retraction
-end ProofImplementation

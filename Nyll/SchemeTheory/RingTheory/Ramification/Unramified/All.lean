@@ -7,7 +7,6 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.SchemeTheory.RingTheory.Ramification.Unramified.FiniteDiagonal
-public import Nyll.SchemeTheory.RingTheory.Ramification.Unramified.DVRNormalization
 public import Nyll.SchemeTheory.RingTheory.Ramification.Unramified.DVRFiniteEtaleAlgebra
 public import Nyll.SchemeTheory.RingTheory.Ramification.Unramified.ResidueSeparableTower
 

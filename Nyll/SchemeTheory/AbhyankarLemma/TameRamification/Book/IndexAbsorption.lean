@@ -110,41 +110,21 @@ theorem bookAbhyankarIndexBound_commonTop_of_finiteTame
       (exponentialRamificationIndex wRight wTop)
       (exponentialRamificationIndex wLeft wTop) :=
     bookRamificationIndex_coprime_of_valueSubgroup_sup_eq
-      wRight wLeft wTop hwTopDiscrete (by
-        simpa [sup_comm] using hvalue.symm)
-  have hrightTower :
-      exponentialRamificationIndex v wRight *
-          exponentialRamificationIndex wRight wTop =
-        exponentialRamificationIndex v wTop :=
-    exponentialRamificationIndex_mul_in_tower
-      v wRight wTop hBaseRight hRightTop
-  have hleftTower :
-      exponentialRamificationIndex v wLeft *
-          exponentialRamificationIndex wLeft wTop =
-        exponentialRamificationIndex v wTop :=
-    exponentialRamificationIndex_mul_in_tower
-      v wLeft wTop hLeft hLeftTop
-  have hsquare :
-      exponentialRamificationIndex v wRight *
-          exponentialRamificationIndex wRight wTop =
-        exponentialRamificationIndex v wLeft *
-          exponentialRamificationIndex wLeft wTop :=
-    hrightTower.trans hleftTower.symm
-  have hrightDvd : exponentialRamificationIndex wRight wTop ∣
-      exponentialRamificationIndex v wLeft := by
-    apply hcop.dvd_of_dvd_mul_right
-    refine ⟨exponentialRamificationIndex v wRight, ?_⟩
-    simpa [mul_comm] using hsquare.symm
-  have hleftTopDvd : exponentialRamificationIndex wLeft wTop ∣
-      exponentialRamificationIndex v wRight := by
-    apply hcop.symm.dvd_of_dvd_mul_right
-    refine ⟨exponentialRamificationIndex v wLeft, ?_⟩
-    simpa [mul_comm] using hsquare
-  exact TameAbhyankar.abhyankarIndexBound_of_mul_eq_mul_of_dvd_of_dvd_of_coprime
+      wRight wLeft wTop hwTopDiscrete ((sup_comm _ _).trans hvalue.symm)
+  have hsquare :=
+    (exponentialRamificationIndex_mul_in_tower v wRight wTop hBaseRight hRightTop).trans
+      (exponentialRamificationIndex_mul_in_tower v wLeft wTop hLeft hLeftTop).symm
+  refine TameAbhyankar.abhyankarIndexBound_of_mul_eq_mul_of_dvd_of_dvd_of_coprime
     (bookRamificationIndex_pos v wRight hBaseRight)
     (bookRamificationIndex_pos wRight wTop hRightTop)
     (bookRamificationIndex_pos wLeft wTop hLeftTop)
-    hsquare hrightDvd hleftTopDvd hcop
+    hsquare ?_ ?_ hcop
+  · apply hcop.dvd_of_dvd_mul_right
+    rw [← hsquare]
+    exact dvd_mul_left _ _
+  · apply hcop.symm.dvd_of_dvd_mul_right
+    rw [hsquare]
+    exact dvd_mul_left _ _
 
 /-- Literal divisibility form of the classical Abhyankar bound. -/
 theorem bookRamificationIndex_commonTop_dvd_div_gcd_of_finiteTame

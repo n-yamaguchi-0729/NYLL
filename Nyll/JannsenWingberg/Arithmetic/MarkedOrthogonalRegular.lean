@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -63,7 +63,7 @@ private theorem sectionConjugationH1_scalarizedCup {E : Type u} [Group E] [Topol
   let f : Γ →ₜ* Γ :=
     { toMonoidHom := (MulAut.conjNormal (s t⁻¹)).toMonoidHom
       continuous_toFun :=
-        ((continuous_const.mul continuous_subtype_val).mul continuous_const).subtype_mk _ }
+        ((continuous_const.mul continuous_subtypeVal).mul continuous_const).subtype_mk _ }
   have hAction (c : H) : continuousH1ZModRestriction (p := p) f c =
       ρ (QuotientGroup.mk' J t) c := by
     apply ContinuousAddMonoidHom.ext
@@ -77,6 +77,58 @@ private theorem sectionConjugationH1_scalarizedCup {E : Type u} [Group E] [Topol
   rw [hAction x, hAction y] at h
   exact h
 
+/-- Reduction carries a character of the section to the inverse
+eigencharacter for the pullback action on degree-one classes. -/
+private theorem sectionConjugationH1_reducedEigencharacter
+    {E : Type u} [Group E] [TopologicalSpace E] [IsTopologicalGroup E]
+    {T : Type v} [Group T] [TopologicalSpace T]
+    (n : ℕ) (π : E →ₜ* T) (s : T →ₜ* E) (hs : π.comp s = ContinuousMonoidHom.id T)
+    (J : OpenNormalSubgroup T) (χ : (T ⧸ J.toSubgroup) →* (ZMod n)ˣ)
+    (ψ : T → ZMod (n ^ 2))
+    (hRed : ∀ t, ZMod.castHom (dvd_pow_self n (by decide : (2 : ℕ) ≠ 0)) (ZMod n) (ψ t) =
+      (χ (quotientProj J t) : ZMod n)) :
+    let Γ := J.toSubgroup.comap π.toMonoidHom
+    ∀ z : ContinuousH1ZMod (p := n ^ 2) (G := Γ),
+      (∀ (t : T) (x : Γ), z (Additive.ofMul (MulAut.conjNormal (s t) x)) =
+        ψ t * z (Additive.ofMul x)) →
+      let w := reduceZModCharacter (dvd_pow_self n (by decide : (2 : ℕ) ≠ 0)) z
+      ∀ δ, sectionConjugationH1 n π s hs J.toSubgroup δ w = (↑((χ δ)⁻¹) : ZMod n) • w := by
+  intro Γ z hz w δ
+  obtain ⟨t, rfl⟩ := ProCGroups.ProC.OpenNormalSubgroup.quotientProj_surjective J δ
+  apply ContinuousAddMonoidHom.ext
+  intro x
+  refine (sectionConjugationH1_apply n π s hs J.toSubgroup t w x.toMul).trans ?_
+  let H := ContinuousH1ZMod (p := n) (G := Γ)
+  let ev : H →ₗ[ZMod n] ZMod n :=
+    ({ toFun := fun c : H => c x
+       map_zero' := rfl
+       map_add' := fun _ _ => rfl } : H →+ ZMod n).toZModLinearMap n
+  refine Eq.trans ?_ (ev.map_smul (↑((χ (quotientProj J t))⁻¹) : ZMod n) w).symm
+  let red := ZMod.castHom (dvd_pow_self n (by decide : (2 : ℕ) ≠ 0)) (ZMod n)
+  change red (z (Additive.ofMul (MulAut.conjNormal (s t⁻¹) x.toMul))) =
+    (↑((χ (quotientProj J t))⁻¹) : ZMod n) * red (z x)
+  rw [hz, map_mul, hRed, map_inv (quotientProj J), map_inv χ]
+  rfl
+
+/-- The common orthogonal kernel of a fixed vector and an eigenvector
+is stable when the form transforms by the same unit character. -/
+private theorem exists_invariantMarkedOrthogonal
+    {R : Type*} [CommRing R] {G : Type*} [Group G]
+    {H : Type*} [AddCommGroup H] [Module R H]
+    (ρ : Representation R G H) (χ : G → Rˣ) (b : H →ₗ[R] H →ₗ[R] R) (ν w : H)
+    (hν : ∀ g, ρ g ν = ν) (hw : ∀ g, ρ g w = (χ g : R) • w)
+    (hB : ∀ g x y, b (ρ g x) (ρ g y) = (χ g : R) * b x y) :
+    ∃ S : Subrepresentation ρ, S.toSubmodule = (b w).ker ⊓ (b.flip ν).ker := by
+  refine ⟨⟨(b w).ker ⊓ (b.flip ν).ker, ?_⟩, rfl⟩
+  intro g x hx
+  have hl : b w x = 0 := hx.1
+  have hr : b x ν = 0 := hx.2
+  have left := hB g w x
+  have right := hB g x ν
+  rw [hw, map_smul, LinearMap.smul_apply, hl, mul_zero, smul_eq_mul] at left
+  rw [hν, hr, mul_zero] at right
+  exact ⟨(χ g).isUnit.mul_left_cancel (left.trans (mul_zero _).symm), right⟩
+
 variable (p : ℕ) [Fact p.Prime]
 
 local notation "Ωp" => SeparableClosure ℚ_[p]
@@ -85,26 +137,25 @@ local notation "N" => CommAlgCat.carrier (normalizationCommAlgCat ℤ_[p] Ωp)
 local notation "T" => TamePresentation.Carrier p
 local notation "k" => ZMod p
 
-local instance (K : Type*) [Field K] : IsTopologicalGroup Gal(SeparableClosure K/K) :=
-  inferInstanceAs (IsTopologicalGroup (InfiniteGalois.profiniteGalGrp K (SeparableClosure K)))
+attribute [local instance] separableGaloisIsTopologicalGroup
 
 /-- For the actual normalized evaluation character and invariant unramified
 coordinate, their orthogonal complement in the marked arithmetic cup is regular. -/
 theorem exists_padic_markedRegularOrthogonalComplement (hp2 : p ≠ 2)
     (Q : Ideal N) [Q.IsMaximal] (e : T ≃ₜ* PadicTameQuotient p Q)
-    (hDegree : (padicTameDegree p Q).comp (ContinuousMonoidHom.toContinuousMonoidHom e) =
+    (hDegree : (padicTameDegree p Q).comp (ContinuousMonoidHom.ofClass e) =
       TamePresentation.degree p)
     (s : T →ₜ* Gp)
-    (hs : ((ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp
+    (hs : ((ContinuousMonoidHom.ofClass e.symm).comp
       (padicTameProjection p Q)).comp s = ContinuousMonoidHom.id T)
     {ζ : Ωp} (hζ : IsPrimitiveRoot ζ (p ^ 2)) (J : OpenNormalSubgroup T)
     (hJ : J.toSubgroup ≤
       ((padicTameModCyclotomicCharacter Q (primitiveRoot_of_primeSquare hζ)).comp
-        (ContinuousMonoidHom.toContinuousMonoidHom e)).toMonoidHom.ker)
+        (ContinuousMonoidHom.ofClass e)).toMonoidHom.ker)
     (a : J.toSubgroup) :
-    let π := (ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp (padicTameProjection p Q)
+    let π := (ContinuousMonoidHom.ofClass e.symm).comp (padicTameProjection p Q)
     let χ := (padicTameModCyclotomicCharacter Q (primitiveRoot_of_primeSquare hζ)).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom e)
+      (ContinuousMonoidHom.ofClass e)
     let J₀ : Subgroup T := J
     let χJ := QuotientGroup.lift J₀ χ.toMonoidHom hJ
     let Δ := T ⧸ J₀
@@ -132,10 +183,10 @@ theorem exists_padic_markedRegularOrthogonalComplement (hp2 : p ≠ 2)
   let U := (markedPreimage π J).toOpenSubgroup
   have hζp := primitiveRoot_of_primeSquare hζ
   have hFixed (g : U) : (g : Gp) (ζ ^ p) = ζ ^ p := by
-    have hg : π (g : Gp) ∈ J₀ := g.2
+    have hg : π (g : Gp) ∈ J₀ := g.property
     have hval := MonoidHom.mem_ker.mp (hJ hg)
     change padicTameModCyclotomicCharacter Q hζp
-      (e (e.symm (padicTameProjection p Q g.1))) = 1 at hval
+      (e (e.symm (padicTameProjection p Q g.val))) = 1 at hval
     rw [e.apply_symm_apply, padicTameModCyclotomicCharacter_projection Q hζp] at hval
     rw [padicModCyclotomicCharacter_spec hζp, hval, Units.val_one,
       ZMod.val_one'' hp.ne_one, pow_one]
@@ -155,24 +206,8 @@ theorem exists_padic_markedRegularOrthogonalComplement (hp2 : p ≠ 2)
       (padicModCyclotomicCharacter hζp (s t) : k) at h
     rw [← padicTameModCyclotomicCharacter_projection Q hζp, ht] at h
     exact h
-  have hw (δ : Δ) : ρ δ w = (↑((χJ δ)⁻¹) : k) • w := by
-    obtain ⟨t, rfl⟩ := hκ δ
-    apply ContinuousAddMonoidHom.ext
-    intro x
-    have h := sectionConjugationH1_apply p π s hs J₀ t w x.toMul
-    change (ρ (κ t) w) x = w (Additive.ofMul (MulAut.conjNormal (s t⁻¹) x.toMul)) at h
-    apply h.trans
-    let ev : H →ₗ[k] k :=
-      ({ toFun := fun c : H => c x
-         map_zero' := rfl
-         map_add' := fun _ _ => rfl } : H →+ k).toZModLinearMap p
-    have hsmul : (((↑((χJ (κ t))⁻¹) : k) • w) x) =
-        (↑((χJ (κ t))⁻¹) : k) * w x := ev.map_smul _ _
-    rw [hsmul]
-    change red (z (Additive.ofMul (MulAut.conjNormal (s t⁻¹) x.toMul))) =
-      (↑((χJ (κ t))⁻¹) : k) * red (z x)
-    rw [hzAct t⁻¹, map_mul, hRed t⁻¹, map_inv κ, map_inv χJ]
-    rfl
+  have hw := sectionConjugationH1_reducedEigencharacter p π s hs J χJ
+    (fun t => (padicPrimeSquareCyclotomicCharacter hζ (s t) : ZMod (p ^ 2))) hRed z hzAct
   have hB (δ : Δ) (x y : H) : b (ρ δ x) (ρ δ y) = (↑((χJ δ)⁻¹) : k) * b x y := by
     obtain ⟨t, rfl⟩ := hκ δ
     exact sectionConjugationH1_scalarizedCup p π s hs J₀ t (↑((χJ (κ t))⁻¹) : k)
@@ -378,7 +413,7 @@ theorem exists_padicFiniteExtensionIntegralMarkedRegularOrthogonalComplement (hp
     {T₀ : Type u} [Group T₀] [TopologicalSpace T₀]
     (eT : TamePresentation.Carrier q ≃ₜ* T₀)
     (dT : T₀ →ₜ* ClassFormation.ZHatMul)
-    (hDegree : dT.comp (ContinuousMonoidHom.toContinuousMonoidHom eT) =
+    (hDegree : dT.comp (ContinuousMonoidHom.ofClass eT) =
       TamePresentation.degree q)
     (π : Gal(SeparableClosure K/K) →ₜ* T₀) (s : T₀ →ₜ* Gal(SeparableClosure K/K))
     (hs : π.comp s = ContinuousMonoidHom.id T₀)
@@ -468,14 +503,12 @@ theorem exists_padicFiniteExtensionIntegralMarkedRegularOrthogonalComplement (hp
   let U := (markedPreimage π J).toOpenSubgroup
   let nPos : ℕ+ := ⟨p ^ m, pow_pos hp.pos m⟩
   have hFixed (g : U) : (g : Gal(SeparableClosure K/K)) (ζ ^ (p ^ m)) = ζ ^ (p ^ m) := by
-    have hg : π (g : Gal(SeparableClosure K/K)) ∈ J₀ := g.2
-    have hval : hRoot.autToPow K (g : Gal(SeparableClosure K/K)) = 1 :=
-      (hχ g).symm.trans (MonoidHom.mem_ker.mp (hJ hg))
+    have hval : hRoot.autToPow K g = 1 :=
+      (hχ g).symm.trans (MonoidHom.mem_ker.mp (hJ g.property))
     rw [← hRoot.autToPow_spec K (g : Gal(SeparableClosure K/K)), hval, Units.val_one,
       ZMod.val_one'' (Nat.one_lt_pow hm.ne' hp.one_lt).ne', pow_one]
-  have actualCupSupplier := exists_openMarkedIntegralEvaluationPerfectCup (K := K) nPos
-    (show Odd (p ^ m) from (hp.odd_of_ne_two hp2).pow) U a hζ hFixed z hz
-  obtain ⟨_, _, _, _, _, cupData⟩ := actualCupSupplier
+  obtain ⟨_, _, _, _, _, cupData⟩ := exists_openMarkedIntegralEvaluationPerfectCup (K := K)
+    nPos (show Odd (p ^ m) from (hp.odd_of_ne_two hp2).pow) U a hζ hFixed z hz
   extract_lets -descend -merge trE tr at cupData
   obtain ⟨b, hb, halt, heval, hBock⟩ := cupData
   let b : H ≃ₗ[R] (H →ₗ[R] R) := b
@@ -487,89 +520,40 @@ theorem exists_padicFiniteExtensionIntegralMarkedRegularOrthogonalComplement (hp
       (χJ (κ t) : R) := by
     have hRootRed := autToPow_unitsMap_of_dvd
       (dvd_pow_self (p ^ m) (by decide : (2 : ℕ) ≠ 0)) hζ hRoot (s t)
-    have hχs : χ t = hRoot.autToPow K (s t) := by
-      have h := hχ (s t)
-      rw [show π (s t) = t from DFunLike.congr_fun hs t] at h
-      exact h
-    exact (congrArg Units.val hRootRed).trans (congrArg Units.val hχs).symm
-  have hw (δ : Δ) : ρ δ w = (↑((χJ δ)⁻¹) : R) • w := by
-    obtain ⟨t, rfl⟩ := hκ δ
-    apply ContinuousAddMonoidHom.ext
-    intro x
-    have h := sectionConjugationH1_apply (p ^ m) π s hs J₀ t w x.toMul
-    change (ρ (κ t) w) x = w (Additive.ofMul (MulAut.conjNormal (s t⁻¹) x.toMul)) at h
-    apply h.trans
-    let ev : H →ₗ[R] R :=
-      ({ toFun := fun c : H => c x
-         map_zero' := rfl
-         map_add' := fun _ _ => rfl } : H →+ R).toZModLinearMap (p ^ m)
-    have hsmul : (((↑((χJ (κ t))⁻¹) : R) • w) x) =
-        (↑((χJ (κ t))⁻¹) : R) * w x := ev.map_smul _ _
-    rw [hsmul]
-    change redSquare (z (Additive.ofMul (MulAut.conjNormal (s t⁻¹) x.toMul))) =
-      (↑((χJ (κ t))⁻¹) : R) * redSquare (z x)
-    rw [hzAct t⁻¹, map_mul, hRedSquare t⁻¹, map_inv κ, map_inv χJ]
-    rfl
+    have h := hχ (s t)
+    rw [show π (s t) = t from DFunLike.congr_fun hs t] at h
+    exact congrArg Units.val (hRootRed.trans h.symm)
+  have hw := sectionConjugationH1_reducedEigencharacter (p ^ m) π s hs J χJ
+    (fun t => (hζ.autToPow K (s t) : ZMod ((p ^ m) ^ 2))) hRedSquare z hzAct
   have hB (δ : Δ) (x y : H) : b (ρ δ x) (ρ δ y) =
       (↑((χJ δ)⁻¹) : R) * b x y := by
     obtain ⟨t, rfl⟩ := hκ δ
     exact sectionConjugationH1_scalarizedCup (p ^ m) π s hs J₀ t
       (↑((χJ (κ t))⁻¹) : R) tr b.toLinearMap hb ν w (hν (κ t)) (hw (κ t)) hων x y
-  let A := (b w).ker ⊓ (b.toLinearMap.flip ν).ker
-  have hA (δ : Δ) (x : H) (hx : x ∈ A) : ρ δ x ∈ A := by
-    have hl : b w x = 0 := hx.1
-    have hm' : b x ν = 0 := hx.2
-    have firstSupplier := hB δ w x
-    have firstSmul := LinearMap.BilinForm.smul_left (B := b.toLinearMap)
-      (↑((χJ δ)⁻¹) : R) w (ρ δ x)
-    have firstVector := congrArg (fun y : H => b y (ρ δ x)) (hw δ).symm
-    have hl' : (↑((χJ δ)⁻¹) : R) * b w (ρ δ x) = 0 :=
-      firstSmul.symm.trans (firstVector.trans
-        (firstSupplier.trans
-          ((congrArg (fun c : R => (↑((χJ δ)⁻¹) : R) * c) hl).trans
-            (mul_zero (↑((χJ δ)⁻¹) : R)))))
-    have secondSupplier := hB δ x ν
-    have hm'' : b (ρ δ x) ν = 0 :=
-      (congrArg (fun y : H => b (ρ δ x) y) (hν δ).symm).trans
-        (secondSupplier.trans
-          ((congrArg (fun c : R => (↑((χJ δ)⁻¹) : R) * c) hm').trans
-            (mul_zero (↑((χJ δ)⁻¹) : R))))
-    refine ⟨?_, hm''⟩
-    exact ((χJ δ)⁻¹).isUnit.mul_left_cancel (hl'.trans (mul_zero _).symm)
-  let S : Subrepresentation ρ := ⟨A, hA⟩
-  have actualPlaneSupplier := Representation.exists_integralMarkedPlaneProdEquiv
-    ρ lineInv (fun δ => (χJ δ)⁻¹) (fun _ _ => rfl) b.toLinearMap ν w halt hων hν hw S rfl
-  obtain ⟨ePlane, hChart, hForm⟩ := actualPlaneSupplier
+  obtain ⟨S, hS⟩ := exists_invariantMarkedOrthogonal ρ
+    (fun δ => (χJ δ)⁻¹) b.toLinearMap ν w hν hw hB
+  obtain ⟨ePlane, hChart, hForm⟩ := Representation.exists_integralMarkedPlaneProdEquiv
+    ρ lineInv (fun δ => (χJ δ)⁻¹) (fun _ _ => rfl) b.toLinearMap ν w halt hων hν hw S hS
   have hDiv : p ∣ p ^ m := dvd_pow_self p hm.ne'
   let red : R →+* k := ZMod.castHom hDiv k
-  have hm' : m - 1 + 1 = m := Nat.sub_add_cancel (Nat.succ_le_iff.mpr hm)
-  have hPower : p ^ m = p ^ (m - 1) * p := by
-    rw [← pow_succ, hm']
   have hζp : IsPrimitiveRoot ((ζ ^ (p ^ m)) ^ (p ^ (m - 1))) p :=
-    IsPrimitiveRoot.pow (pow_pos hp.pos m) hRoot hPower
+    IsPrimitiveRoot.pow (pow_pos hp.pos m) hRoot (by rw [← pow_succ, Nat.sub_add_cancel hm])
   let χp : T₀ →ₜ* kˣ :=
     { toMonoidHom := (ZMod.unitsMap hDiv).comp χ.toMonoidHom
       continuous_toFun :=
         (continuous_of_discreteTopology (f := ZMod.unitsMap hDiv)).comp χ.continuous_toFun }
-  have hJp : J₀ ≤ χp.toMonoidHom.ker := by
-    intro j hj
-    change ZMod.unitsMap hDiv (χ j) = 1
-    rw [show χ j = 1 from hJ hj, map_one]
-  have hχp (g : Gal(SeparableClosure K/K)) : χp (π g) = hζp.autToPow K g := by
-    change ZMod.unitsMap hDiv (χ (π g)) = hζp.autToPow K g
-    rw [hχ g]
-    exact autToPow_unitsMap_of_dvd hDiv hRoot hζp g
+  have hJp : J₀ ≤ χp.toMonoidHom.ker := fun j hj =>
+    (congrArg (ZMod.unitsMap hDiv) (show χ j = 1 from hJ hj)).trans (map_one _)
+  have hχp (g : Gal(SeparableClosure K/K)) : χp (π g) = hζp.autToPow K g :=
+    (congrArg (ZMod.unitsMap hDiv) (hχ g)).trans (autToPow_unitsMap_of_dvd hDiv hRoot hζp g)
   let χJp := QuotientGroup.lift J₀ χp.toMonoidHom hJp
   let Hp := ContinuousH1ZMod (p := p) (G := Γ)
   let ρp := sectionConjugationH1 p π s hs J₀
   let linep : Representation k Δ k :=
     ClassFieldTheory.Brauer.scalarCharacterRepresentation ((Units.coeHom k).comp χJp⁻¹)
   let planep := (Representation.trivial k Δ k).prod linep
-  have actualModpSupplier := exists_padicFiniteExtensionInitialH1Representation
+  obtain ⟨eHp, _⟩ := exists_padicFiniteExtensionInitialH1Representation
     p K (a := aK) (T₀ := T₀) q hpq eT dT hDegree π s hs hζp χp hχp J hJp
-  obtain ⟨eHp, _⟩ := actualModpSupplier
-  have actualModpExpected : ρp.Equiv ((Representation.trivial k Δ k).prod
-      ((Representation.free k Δ (Fin n)).prod linep)) := eHp
   let perm : ((Representation.trivial k Δ k).prod
       ((Representation.free k Δ (Fin n)).prod linep)).Equiv
       (planep.prod (Representation.free k Δ (Fin n))) :=
@@ -588,60 +572,37 @@ theorem exists_padicFiniteExtensionIntegralMarkedRegularOrthogonalComplement (hp
     reduceZModCharacter_sectionConjugation hDiv π s hs J₀ δ x
   have hRedχ (δ : Δ) : red (↑((χJ δ)⁻¹) : R) = (↑((χJp δ)⁻¹) : k) := by
     obtain ⟨t, rfl⟩ := hκ δ
-    change (↑(ZMod.unitsMap hDiv ((χ t)⁻¹)) : k) =
-      (↑((ZMod.unitsMap hDiv (χ t))⁻¹) : k)
-    rw [map_inv]
+    exact congrArg Units.val (map_inv (ZMod.unitsMap hDiv) (χ t))
   have hRedPlane (δ : Δ) (x : R × R) :
       (red (plane δ x).1, red (plane δ x).2) = planep δ (red x.1, red x.2) := by
     apply Prod.ext
     · rfl
     · change red ((↑((χJ δ)⁻¹) : R) * x.2) = (↑((χJp δ)⁻¹) : k) * red x.2
       rw [map_mul, hRedχ]
-  have hRootAction (g : Gal(SeparableClosure K/K)) :
-      g (ζ ^ (p ^ m)) = (ζ ^ (p ^ m)) ^ (↑(χ (π g)) : R).val :=
-    (hRoot.autToPow_spec K g).symm.trans
-      (congrArg (fun u : (ZMod (p ^ m))ˣ =>
-        (ζ ^ (p ^ m)) ^ (u : ZMod (p ^ m)).val) (hχ g).symm)
-  have actualIntegralSupplier := @nonempty_markedPadicIntegralH1Equiv p
-    (inferInstance : Fact p.Prime) K (inferInstance : Field K) aK
-    (inferInstance : FiniteDimensional ℚ_[p] K) m hm T₀
-    (inferInstance : Group T₀) (inferInstance : TopologicalSpace T₀)
-    π s hs J χ.toMonoidHom hJ (ζ ^ (p ^ m)) hRoot hRootAction
-  obtain ⟨eFree⟩ := actualIntegralSupplier
-  have actualIntegralExpected : (Fin (n * Nat.card Δ + 2) → R) ≃ₗ[R] H := eFree
-  have hCardSupplier : Nat.card H = Nat.card (Fin (n * Nat.card Δ + 2) → R) :=
-    (Nat.card_congr actualIntegralExpected.toEquiv).symm
-  have hCard : Nat.card H = (p ^ m) ^ (n * Nat.card Δ + 2) := by
-    calc
-      Nat.card H = Nat.card (Fin (n * Nat.card Δ + 2) → R) := hCardSupplier
-      _ = (p ^ m) ^ (n * Nat.card Δ + 2) := by
-        rw [Nat.card_fun, Nat.card_fin]
-        change Nat.card (ZMod (p ^ m)) ^ (n * Nat.card Δ + 2) = _
-        rw [Nat.card_zmod]
+  obtain ⟨eFree⟩ := nonempty_markedPadicIntegralH1Equiv p K m hm π s hs J χ.toMonoidHom
+    hJ hRoot (fun g => by
+      change g (ζ ^ (p ^ m)) = (ζ ^ (p ^ m)) ^ (↑(χ (π g)) : R).val
+      rw [hχ, hRoot.autToPow_spec K g])
+  have hCard : Nat.card H = (p ^ m) ^ (n * Nat.card Δ + 2) :=
+    (Nat.card_congr eFree.toEquiv).symm.trans (by
+      rw [Nat.card_fun, Nat.card_fin, Nat.card_zmod])
   let : Finite Hp := finite_padicOpenH1 p K U
-  have actualLiftingSupplier := Representation.nonempty_primePowerRegularComplement_of_reduction
-    p m n hm (G := Δ) (H := H) (M := S.toSubmodule) (V := Hp)
-    ρ ρp S.toRepresentation plane planep ePlane r hReduction.1
-    (fun x hx => (hReduction.2 x).mp hx) hRedAction hRedPlane
-    (actualModpExpected.trans perm) hCard
   obtain ⟨eRegular, Sp, rS, eReduced, eResidual, hImage, hValue, hSurj, hKer,
-    hAction, hCoords, hFormula, hGenerators⟩ := actualLiftingSupplier
-  have hLinep (δ : Δ) (c : k) : linep δ c = red (↑((χJ δ)⁻¹) : R) * c := by
-    change (↑((χJp δ)⁻¹) : k) * c = red (↑((χJ δ)⁻¹) : R) * c
-    exact congrArg (fun z : k => z * c) (hRedχ δ).symm
-  have hCup : ∀ x y : H,
-      b x y = tr (continuousH1CupProductLifted (p := p ^ m) (G := Γ) x y) := hb
-  have actualReducedPerfectSupplier :=
-    exists_selectedMarkedComplement_reducedPerfectCup p hp2 (K := K) m hm (Δ := Δ)
-      U a hζ hFixed z hz tr b ν hCup heval hνa
-      ρ ρp χJ S.toSubmodule Sp.toSubmodule
-      ePlane.toLinearEquiv eReduced.toLinearEquiv rS hChart hForm hValue hSurj hFormula
-      hReduction.1 hRedAction hB
-  obtain ⟨trp, bp, bpS, hCupP, hAltp, hRedCup, hBpAction, hbpS', hSubReduction, hFormp⟩ :=
-    actualReducedPerfectSupplier
-  exact ⟨tr, b, S, hCup, halt, heval, hBock, hB, rfl, ⟨eRegular.symm⟩,
+    hAction, hCoords, hFormula, hGenerators⟩ :=
+    Representation.nonempty_primePowerRegularComplement_of_reduction
+      p m n hm (G := Δ) (H := H) (M := S.toSubmodule) (V := Hp)
+      ρ ρp S.toRepresentation plane planep ePlane r hReduction.1
+      (fun x hx => (hReduction.2 x).mp hx) hRedAction hRedPlane
+      (eHp.trans perm) hCard
+  have hLinep (δ : Δ) (c : k) : linep δ c = red (↑((χJ δ)⁻¹) : R) * c :=
+    congrArg (fun z : k => z * c) (hRedχ δ).symm
+  refine ⟨tr, b, S, hb, halt, heval, hBock, hB, hS, ⟨eRegular.symm⟩,
     ePlane, hChart, hForm, eRegular, linep, Sp, rS, eReduced, eResidual,
-    hLinep, hImage, hValue, hSurj, hKer, hAction, hCoords, hFormula, hGenerators,
-    trp, bp, bpS, hCupP, hAltp, hRedCup, hBpAction, hbpS', hSubReduction, hFormp⟩
+    hLinep, hImage, hValue, hSurj, hKer, hAction, hCoords, hFormula, hGenerators, ?_⟩
+  exact exists_selectedMarkedComplement_reducedPerfectCup p hp2 (K := K) m hm (Δ := Δ)
+    U a hζ hFixed z hz tr b ν hb heval hνa
+    ρ ρp χJ S.toSubmodule Sp.toSubmodule
+    ePlane.toLinearEquiv eReduced.toLinearEquiv rS hChart hForm hValue hSurj hFormula
+    hReduction.1 hRedAction hB
 
 end JannsenWingberg.Arithmetic

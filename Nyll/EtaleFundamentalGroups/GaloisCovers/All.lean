@@ -6,7 +6,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
+public import Nyll.EtaleFundamentalGroups.GaloisCovers.AbelianClassification
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.Basic
+public import Nyll.EtaleFundamentalGroups.GaloisCovers.DeckCycles
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.DoubleCoverQuotient
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.ExtendedQuotientKernel
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.ExtensionAcrossSourceIso
@@ -17,8 +19,7 @@ public import Nyll.EtaleFundamentalGroups.GaloisCovers.FiniteEtaleGenericResidue
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.FiniteQuotientRealization
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.FunctionField
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.FunctionFieldAutomorphisms
-public import Nyll.EtaleFundamentalGroups.GaloisCovers.FunctionFieldResidueAtSourceGeneric
-public import Nyll.EtaleFundamentalGroups.GaloisCovers.FunctionFieldResidueNaturality
+public import Nyll.EtaleFundamentalGroups.GaloisCovers.GaloisConstantExtension
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.GenericPullbackDeck
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.OpenImmersionPullbackModel
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.OpenNormal
@@ -51,8 +52,6 @@ public import Nyll.EtaleFundamentalGroups.GaloisCovers.CurveModelDegree
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.DeckIsomorphismTransport
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.OpenPlaceTransport
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.CompactificationBoundary
-public import Nyll.EtaleFundamentalGroups.GaloisCovers.OpenCoverFiniteModel
-public import Nyll.EtaleFundamentalGroups.GaloisCovers.OpenCoverModelIso
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.OpenCoverSquareBoundary
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.OpenCoverHyperbolicity
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.OpenCoverDegree
@@ -129,7 +128,6 @@ public import Nyll.EtaleFundamentalGroups.GaloisCovers.GeometricOpenCurveModel
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.NormalDeckIntermediate
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.OpenCoverGalois
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.OpenCoverSeparability
-public import Nyll.EtaleFundamentalGroups.GaloisCovers.PerfectOpenCoverModelIso
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.PerfectOpenCoverSquare
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.PointedDeckPrimaryConjugation
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.RelativeTamePGroupCompactification

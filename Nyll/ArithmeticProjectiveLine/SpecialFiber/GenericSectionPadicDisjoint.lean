@@ -134,7 +134,7 @@ theorem rationalSection_padic_stalkIdeal_eq_top_at_generic
     (asIso (e.inv.stalkMap y)).commRingCatIsoToRingEquiv
   have hmap : (I.stalkIdeal (e.inv y)).map F.toRingHom = J.stalkIdeal y := by
     rw [← hpull]
-    exact (Scheme.IdealSheafData.stalkIdeal_comap_of_isAffineHom I e.inv y).symm
+    exact (Scheme.IdealSheafData.stalkIdeal_comap I e.inv y).symm
   change I.stalkIdeal (e.inv y) = ⊤
   calc
     I.stalkIdeal (e.inv y) =

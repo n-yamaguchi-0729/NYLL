@@ -10,6 +10,7 @@ public import Nyll.SchemeTheory.Affine.WeilRestriction.NilpotentUnitKernelSquare
 public import Nyll.SchemeTheory.Affine.WeilRestriction.NilpotentIdealBasis
 public import Nyll.SchemeTheory.Affine.WeilRestriction.UnitRestrictionFibers
 public import Nyll.SchemeTheory.Morphisms.SmoothGeometricallyIntegral
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-! # The actual smooth connected affine group of a nilpotent ideal -/
 
@@ -73,13 +74,8 @@ instance nilpotentIdealGroup_geometricallyIrreducible :
 
 /-- In particular, the actual nilpotent unit group is geometrically connected. -/
 instance nilpotentIdealGroup_geometricallyConnected :
-    GeometricallyConnected (nilpotentIdealGroup (K := K) I hI).X.hom := by
-  constructor
-  intro L _ y Z fst snd h
-  have : IrreducibleSpace Z :=
-    (nilpotentIdealGroup_geometricallyIrreducible (K := K) I hI).geometrically_irreducibleSpace
-      y fst snd h
-  infer_instance
+    GeometricallyConnected (nilpotentIdealGroup (K := K) I hI).X.hom :=
+  AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible _
 
 /-- Smoothness and geometric connectedness yield geometric integrality. -/
 instance nilpotentIdealGroup_geometricallyIntegral :

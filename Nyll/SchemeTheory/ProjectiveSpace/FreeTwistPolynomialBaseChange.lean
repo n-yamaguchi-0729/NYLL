@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import StacksFrontier.AlgebraicGeometry.Flatness.Devissage.Complete.Transport
 public import Nyll.SchemeTheory.Modules.Functoriality.PullbackLocalSection
 public import Nyll.SchemeTheory.Modules.LocallyFreeOfRank
 public import Nyll.SchemeTheory.Modules.Sections.FreeHomSections
@@ -39,6 +40,8 @@ of the original sheaf morphism, rather than an independently specified
 map with a prescribed cokernel.
 -/
 
+open Stacks.AlgebraicGeometry.ProjPolyChart (coeffGradedHom)
+
 @[expose] public section
 
 noncomputable section
@@ -50,8 +53,6 @@ open CategoryTheory MonoidalCategory Opposite
 namespace AlgebraicGeometry.ProjSpace
 
 open Scheme.Modules
-open AlgebraicCurves.Geometry.Sheaves.Proofs
-open Scheme_Modules_IsLocallyFreeOfRank_pullback.AlgebraicGeometry.Scheme.Modules
 
 private theorem pullbackFree_hom_ext {X Y : Scheme.{u}} (f : X ⟶ Y)
     (I : Type u) {N : X.Modules}
@@ -76,6 +77,10 @@ private theorem pullbackFreeTensorHom_eq_of_coordinates
       (show Y.Modules from SheafOfModules.free J) ⊗ L)
     (φA : (show X.Modules from SheafOfModules.free I) ⟶
       (show X.Modules from SheafOfModules.free J) ⊗ M)
+    (θ : (Scheme.Modules.pullback f).obj
+      ((show Y.Modules from SheafOfModules.free J) ⊗ L) ≅
+      (show X.Modules from SheafOfModules.free J) ⊗ M)
+    (ht : θ = finiteFreeTensorPullbackIso f J e)
     (h : ∀ (i : I) (j : J),
       e.hom.app ⊤ (pullbackLocalSection f
         (finiteFreeTensorSectionsEquiv J ⊤ pR L
@@ -84,8 +89,9 @@ private theorem pullbackFreeTensorHom_eq_of_coordinates
       finiteFreeTensorSectionsEquiv J ⊤ pA M
         (φA.app ⊤
           ((SheafOfModules.freeSection (R := X.ringCatSheaf) i).val (op ⊤))) j) :
-    (Scheme.Modules.pullback f).map φR ≫ (finiteFreeTensorPullbackIso f J e).hom =
+    (Scheme.Modules.pullback f).map φR ≫ θ.hom =
       (pullbackFreeIso f I).hom ≫ φA := by
+  subst θ
   let eT := finiteFreeTensorPullbackIso f J e
   apply pullbackFree_hom_ext f I
     (N := (show X.Modules from SheafOfModules.free J) ⊗ M)
@@ -135,6 +141,27 @@ def freeTwistBaseChangeIso (J : Type u) [Finite J] (d : ℕ) :
         (twistingSheaf A n).tensorPow d :=
   finiteFreeTensorPullbackIso (map R A n) J (twistingPowerBaseChangeIso R A n d)
 
+private theorem polynomialCoordinate (I J : Type u) [Finite J] (d : ℕ)
+    (m : I → J → 𝒜R d) (i : I) (j : J) :
+    (twistingPowerBaseChangeIso R A n d).hom.app ⊤ (pullbackLocalSection (map R A n)
+      (finiteFreeTensorSectionsEquiv J ⊤ (π R n) ((twistingSheaf R n).tensorPow d)
+        ((polynomialMatrixHom R n I J d m).app ⊤
+          ((SheafOfModules.freeSection (R := (Proj 𝒜R).ringCatSheaf) i).val (op ⊤))) j)) =
+      finiteFreeTensorSectionsEquiv J ⊤ (π A n) ((twistingSheaf A n).tensorPow d)
+        ((polynomialMatrixHom A n I J d
+          (fun i j => (coeffGradedHom R n (algebraMap R A)).gradedAddHom d (m i j))).app ⊤
+            ((SheafOfModules.freeSection (R := (Proj 𝒜A).ringCatSheaf) i).val (op ⊤))) j := by
+  have hpoly := polynomialMatrixHom_generator R n I J d m i j
+  have hbase := polynomialTwistingSection_baseChange R A n d (m i j)
+  have htarget := polynomialMatrixHom_generator A n I J d
+    (fun i j => (coeffGradedHom R n (algebraMap R A)).gradedAddHom d (m i j)) i j
+  have hresult := (congrArg
+    (fun t : Γ((twistingSheaf R n).tensorPow d, ⊤) =>
+      (twistingPowerBaseChangeIso R A n d).hom.app ⊤
+        (pullbackLocalSection (map R A n) t)) hpoly).trans
+      (hbase.trans htarget.symm)
+  exact hresult
+
 /-- The original native polynomial matrix morphism commutes with
 coefficient base change and the constructed source and target comparisons. -/
 theorem polynomialMatrixHom_baseChange (I J : Type u) [Finite J] (d : ℕ)
@@ -143,22 +170,13 @@ theorem polynomialMatrixHom_baseChange (I J : Type u) [Finite J] (d : ℕ)
         (freeTwistBaseChangeIso R A n J d).hom =
       (pullbackFreeIso (map R A n) I).hom ≫
         polynomialMatrixHom A n I J d
-          (fun i j => (mvMapGraded R A n).gradedAddHom d (m i j)) := by
-  refine pullbackFreeTensorHom_eq_of_coordinates (map R A n) I J
-    (π R n) (π A n) (twistingPowerBaseChangeIso R A n d)
-    (polynomialMatrixHom R n I J d m)
+          (fun i j => (coeffGradedHom R n (algebraMap R A)).gradedAddHom d (m i j)) := by
+  exact pullbackFreeTensorHom_eq_of_coordinates (X := Proj 𝒜A) (Y := Proj 𝒜R)
+    (map R A n) I J (R := R) (A := A) (π R n) (π A n)
+    (L := (twistingSheaf R n).tensorPow d) (M := (twistingSheaf A n).tensorPow d)
+    (twistingPowerBaseChangeIso R A n d) (polynomialMatrixHom R n I J d m)
     (polynomialMatrixHom A n I J d
-      (fun i j => (mvMapGraded R A n).gradedAddHom d (m i j))) ?_
-  intro i j
-  have hpoly := polynomialMatrixHom_generator R n I J d m i j
-  have hbase := polynomialTwistingSection_baseChange R A n d (m i j)
-  have htarget := polynomialMatrixHom_generator A n I J d
-    (fun i j => (mvMapGraded R A n).gradedAddHom d (m i j)) i j
-  have hresult := (congrArg
-    (fun t : Γ((twistingSheaf R n).tensorPow d, ⊤) =>
-      (twistingPowerBaseChangeIso R A n d).hom.app ⊤
-        (pullbackLocalSection (map R A n) t)) hpoly).trans
-      (hbase.trans htarget.symm)
-  exact hresult
+      (fun i j => (coeffGradedHom R n (algebraMap R A)).gradedAddHom d (m i j)))
+    (freeTwistBaseChangeIso R A n J d) rfl (polynomialCoordinate R A n I J d m)
 
 end AlgebraicGeometry.ProjSpace

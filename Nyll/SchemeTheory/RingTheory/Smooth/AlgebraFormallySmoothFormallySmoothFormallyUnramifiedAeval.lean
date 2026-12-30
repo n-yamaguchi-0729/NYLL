@@ -1,119 +1,117 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_Algebra_FormallySmooth_formallySmooth_and_formallyUnramified_aeval_of_existsUnique_smul_D_eq.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import Mathlib.LinearAlgebra.Span.Basic
+public import Mathlib.LinearAlgebra.TensorProduct.Lift
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Kaehler.Polynomial
-public import Mathlib.RingTheory.Kaehler.JacobiZariski
 public import Mathlib.RingTheory.RingHom.Smooth
 public import Mathlib.RingTheory.RingHom.Unramified
-public import Mathlib.RingTheory.Etale.Basic
+public import Nyll.SchemeTheory.RingTheory.Smooth.AlgebraFormallyEtaleFormallySmooth
+public import StacksFrontier.RingTheory.Smooth.NilpotentLiftQuotient
 
 /-!
-# Algebra Formally Smooth formally Smooth and formally Unramified aeval of exists Unique
-smul D eq
+# Smoothness criteria from the differential of one element
 -/
 
-@[expose] public section
+public section
 
-section ProofImplementation
+open Polynomial TensorProduct
+open scoped TensorProduct
 
-namespace AlgebraicCurves.Foundations.Algebra.Proofs.FormallySmoothEvaluation
-
-open Polynomial
-
-universe u v
-
-namespace EtaleCoordinate
-
-variable {A : Type u} {S : Type v} [CommRing A] [CommRing S] [Algebra A S]
-
-theorem exists_eq_tmul_D_X [Algebra A[X] S] [IsScalarTower A A[X] S]
-    (z : TensorProduct A[X] S (Ω[A[X]⁄A])) :
-    ∃ s : S, z = s ⊗ₜ[A[X]] KaehlerDifferential.D A A[X] X := by
-  induction z using TensorProduct.inductionOn with
-  | tmul s ω =>
-    have hω : ω = (KaehlerDifferential.polynomialEquiv A ω) • KaehlerDifferential.D A A[X] X := by
-      conv_lhs => rw [← (KaehlerDifferential.polynomialEquiv A).symm_apply_apply ω]
-      exact KaehlerDifferential.polynomialEquiv_symm A _
-    refine ⟨(KaehlerDifferential.polynomialEquiv A ω) • s, ?_⟩
-    conv_lhs => rw [hω]
-    rw [TensorProduct.tmul_smul, TensorProduct.smul_tmul']
-  | add x y hx hy =>
-    obtain ⟨s₁, rfl⟩ := hx
-    obtain ⟨s₂, rfl⟩ := hy
-    exact ⟨s₁ + s₂, by rw [TensorProduct.add_tmul]⟩
-
-theorem mapBaseChange_tmul_D_X [Algebra A[X] S] [IsScalarTower A A[X] S] (s : S) :
-    KaehlerDifferential.mapBaseChange A A[X] S (s ⊗ₜ[A[X]] KaehlerDifferential.D A A[X] X) =
-      s • KaehlerDifferential.D A S (algebraMap A[X] S X) := by
-  rw [KaehlerDifferential.mapBaseChange_tmul, KaehlerDifferential.map_D]
-
-end EtaleCoordinate
-end AlgebraicCurves.Foundations.Algebra.Proofs.FormallySmoothEvaluation
-
-namespace Algebra.FormallySmooth
-
-open _root_.AlgebraicCurves.Foundations.Algebra.Proofs.FormallySmoothEvaluation
-open _root_.Polynomial
-universe u v
-
-
-theorem formallySmooth_and_formallyUnramified_aeval_of_existsUnique_smul_D_eq
-    {A : Type u} {S : Type v} [CommRing A] [CommRing S] [Algebra A S] [Algebra.FormallySmooth A S]
+/-- If the differential of `t` is a basis of the relative differentials of a formally smooth
+algebra, evaluation at `t` is formally smooth and formally unramified. -/
+theorem Algebra.FormallySmooth.formallySmooth_and_formallyUnramified_aeval_of_existsUnique_smul_D_eq
+    {A : Type*} {S : Type*} [CommRing A] [CommRing S] [Algebra A S] [Algebra.FormallySmooth A S]
     (t : S) (ht : ∀ ω : Ω[S⁄A], ∃! s : S, ω = s • KaehlerDifferential.D A S t) :
     (Polynomial.aeval t : A[X] →ₐ[A] S).toRingHom.FormallySmooth ∧
       (Polynomial.aeval t : A[X] →ₐ[A] S).toRingHom.FormallyUnramified := by
-  let alg : Algebra A[X] S := (Polynomial.aeval t : A[X] →ₐ[A] S).toRingHom.toAlgebra
-  have halg : ∀ p : A[X], algebraMap A[X] S p = aeval t p := fun _ => rfl
+  let : Algebra A[X] S := (Polynomial.aeval t : A[X] →ₐ[A] S).toRingHom.toAlgebra
   have : IsScalarTower A A[X] S := IsScalarTower.of_algebraMap_eq fun a => by
-    rw [halg, Polynomial.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply, aeval_C]
-  have hX : algebraMap A[X] S X = t := by rw [halg, aeval_X]
-  have hinj : Function.Injective (KaehlerDifferential.mapBaseChange A A[X] S) := by
-    intro z₁ z₂ h
-    obtain ⟨s₁, rfl⟩ := EtaleCoordinate.exists_eq_tmul_D_X z₁
-    obtain ⟨s₂, rfl⟩ := EtaleCoordinate.exists_eq_tmul_D_X z₂
-    rw [EtaleCoordinate.mapBaseChange_tmul_D_X, EtaleCoordinate.mapBaseChange_tmul_D_X, hX] at h
-    obtain ⟨s, _, hs⟩ := ht (s₁ • KaehlerDifferential.D A S t)
-    have e1 : s₁ = s := hs s₁ rfl
-    have e2 : s₂ = s := hs s₂ h
-    rw [e1, e2]
-  have hsurj : Function.Surjective (KaehlerDifferential.mapBaseChange A A[X] S) := by
-    intro ω
-    obtain ⟨s, hs, -⟩ := ht ω
-    exact ⟨s ⊗ₜ KaehlerDifferential.D A A[X] X, by
-      rw [EtaleCoordinate.mapBaseChange_tmul_D_X, hX, hs]⟩
-  have hΩ : Subsingleton (Ω[S⁄A[X]]) := by
-    refine ⟨fun ω₁ ω₂ => ?_⟩
-    have hzero : ∀ ω : Ω[S⁄A[X]], ω = 0 := by
-      intro ω
-      obtain ⟨ω', rfl⟩ := KaehlerDifferential.map_surjective A A[X] S ω
-      obtain ⟨z, rfl⟩ := hsurj ω'
-      exact (KaehlerDifferential.exact_mapBaseChange_map A A[X] S).apply_apply_eq_zero z
-    rw [hzero ω₁, hzero ω₂]
-  have hH1 : Subsingleton (Algebra.H1Cotangent A[X] S) := by
-    refine ⟨fun h₁ h₂ => ?_⟩
-    have hδ : ∀ h : Algebra.H1Cotangent A[X] S, Algebra.H1Cotangent.δ A A[X] S h = 0 := by
-      intro h
-      apply hinj
-      rw [map_zero]
-      exact (Algebra.H1Cotangent.exact_δ_mapBaseChange A A[X] S).apply_apply_eq_zero h
-    have hzero : ∀ h : Algebra.H1Cotangent A[X] S, h = 0 := by
-      intro h
-      obtain ⟨h', rfl⟩ := ((Algebra.H1Cotangent.exact_map_δ A A[X] S) h).mp (hδ h)
-      rw [Subsingleton.elim h' 0, map_zero]
-    rw [hzero h₁, hzero h₂]
-  have : Algebra.FormallyEtale A[X] S := ⟨hΩ, hH1⟩
-  exact ⟨(inferInstance : Algebra.FormallySmooth A[X] S), (inferInstance :
-    Algebra.FormallyUnramified A[X] S)⟩
-end Algebra.FormallySmooth
-end ProofImplementation
+    change algebraMap A S a = (Polynomial.aeval t : A[X] →ₐ[A] S) (Polynomial.C a)
+    exact (Polynomial.aeval_C t a).symm
+  have hX : algebraMap A[X] S X = t := Polynomial.aeval_X (R := A) t
+  let e : S ⊗[A[X]] Ω[A[X]⁄A] ≃ₗ[S] S :=
+    ((KaehlerDifferential.polynomialEquiv A).baseChange A[X] S _ _).trans
+      (AlgebraTensorModule.rid A[X] S S)
+  have he : e ((1 : S) ⊗ₜ[A[X]] KaehlerDifferential.D A A[X] X) = 1 := by
+    simp only [e, LinearEquiv.trans_apply, LinearEquiv.baseChange_tmul,
+      AlgebraTensorModule.rid_tmul,
+      KaehlerDifferential.polynomialEquiv_D, Polynomial.derivative_X, one_smul]
+  let coefficients := LinearMap.toSpanSingleton S Ω[S⁄A] (KaehlerDifferential.D A S t)
+  have hcoefficients : Function.Bijective coefficients :=
+    (Function.bijective_iff_existsUnique coefficients).mpr fun ω => by
+      obtain ⟨s, hs, unique⟩ := ht ω
+      exact ⟨s, hs.symm, fun r hr => unique r hr.symm⟩
+  have hcomp : (KaehlerDifferential.mapBaseChange A A[X] S).comp e.symm.toLinearMap =
+      coefficients := by
+    apply LinearMap.ext_ring
+    have hgen : e.symm 1 = (1 : S) ⊗ₜ[A[X]] KaehlerDifferential.D A A[X] X :=
+      e.injective ((e.apply_symm_apply 1).trans he.symm)
+    change KaehlerDifferential.mapBaseChange A A[X] S (e.symm 1) =
+      (1 : S) • KaehlerDifferential.D A S t
+    rw [hgen, KaehlerDifferential.mapBaseChange_tmul, KaehlerDifferential.map_D, hX]
+  have hmap : KaehlerDifferential.mapBaseChange A A[X] S = coefficients.comp e.toLinearMap := by
+    apply LinearMap.ext
+    intro z
+    have hz := LinearMap.congr_fun hcomp (e z)
+    change KaehlerDifferential.mapBaseChange A A[X] S (e.symm (e z)) = coefficients (e z) at hz
+    rw [e.symm_apply_apply] at hz
+    exact hz
+  have hbij : Function.Bijective (KaehlerDifferential.mapBaseChange A A[X] S) := by
+    rw [hmap]
+    exact hcoefficients.comp e.bijective
+  have : Algebra.FormallyEtale A[X] S :=
+    Algebra.FormallyEtale.of_formallySmooth_of_bijective_mapBaseChange hbij
+  exact ⟨(inferInstance : Algebra.FormallySmooth A[X] S),
+    (inferInstance : Algebra.FormallyUnramified A[X] S)⟩
+
+/-- The polynomial evaluation criterion for an algebra structure given by a ring homomorphism. -/
+theorem RingHom.formallySmooth_and_formallyUnramified_eval2RingHom_of_existsUnique_eq_smul_D
+    {A S : Type} [CommRing A] [CommRing S] (i : A →+* S) (hi : i.FormallySmooth) (t : S)
+    (hdt : letI : Algebra A S := i.toAlgebra;
+      ∀ ω : KaehlerDifferential A S, ∃! s : S, ω = s • KaehlerDifferential.D A S t) :
+    (Polynomial.eval₂RingHom i t).FormallySmooth ∧
+      (Polynomial.eval₂RingHom i t).FormallyUnramified := by
+  let : Algebra A S := i.toAlgebra
+  have : Algebra.FormallySmooth A S := hi.toAlgebra
+  have heval : (Polynomial.aeval t : A[X] →ₐ[A] S).toRingHom = Polynomial.eval₂RingHom i t :=
+    RingHom.ext fun _ => rfl
+  rw [← heval]
+  exact Algebra.FormallySmooth.formallySmooth_and_formallyUnramified_aeval_of_existsUnique_smul_D_eq
+    t hdt
+
+/-- The quotient by an element whose differential is a basis remains formally smooth. -/
+theorem Algebra.FormallySmooth.quotient_span_singleton_of_existsUnique_eq_smul_D
+    {A : Type} [CommRing A] {S : Type} [CommRing S] [Algebra A S] [Algebra.FormallySmooth A S]
+    (t : S) (hdt : ∀ ω : Ω[S⁄A], ∃! s : S, ω = s • KaehlerDifferential.D A S t) :
+    Algebra.FormallySmooth A (S ⧸ Ideal.span ({t} : Set S)) := by
+  let dt := KaehlerDifferential.D A S t
+  let v := LinearMap.toSpanSingleton S Ω[S⁄A] dt
+  have hbij : Function.Bijective v := (Function.bijective_iff_existsUnique v).mpr fun ω => by
+    obtain ⟨s, hs, hu⟩ := hdt ω
+    exact ⟨s, hs.symm, fun y hy => hu y hy.symm⟩
+  let e : S ≃ₗ[S] Ω[S⁄A] := LinearEquiv.ofBijective v hbij
+  have he : e.symm dt = 1 := by
+    apply e.injective
+    rw [LinearEquiv.apply_symm_apply]
+    exact (LinearMap.toSpanSingleton_apply_one S Ω[S⁄A] dt).symm
+  let f : Fin 1 → S := fun _ => t
+  have hf : Set.range f = ({t} : Set S) := Set.range_const
+  rw [← hf]
+  let Q := S ⧸ Ideal.span (Set.range f)
+  let coefficient : Ω[S⁄A] →ₗ[S] Q := (Algebra.ofId S Q).toLinearMap.comp e.symm.toLinearMap
+  refine Algebra.FormallySmooth.quotient_span_of_retraction (R := A) f
+    (LinearMap.pi fun _ => coefficient.liftBaseChange Q) ?_
+  intro i
+  funext j
+  have hji : j = i := Subsingleton.elim j i
+  subst j
+  rw [LinearMap.pi_apply, Pi.single_eq_same, LinearMap.liftBaseChange_one_tmul]
+  change algebraMap S Q (e.symm dt) = 1
+  rw [he, map_one]

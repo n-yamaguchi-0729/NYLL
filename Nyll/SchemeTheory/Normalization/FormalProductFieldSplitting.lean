@@ -41,7 +41,7 @@ private def flattenPiAlgEquiv {R : Type*} [CommSemiring R]
   right_inv _ := rfl
   map_mul' _ _ := rfl
   map_add' _ _ := rfl
-  commutes' _ := rfl
+  map_smul' _ _ := rfl
 
 /-- The simultaneous formal splitting of a finite product of separable
 fields, labelled by their actual finite families of residue embeddings. -/

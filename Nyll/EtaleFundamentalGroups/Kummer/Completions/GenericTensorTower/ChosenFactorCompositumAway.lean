@@ -44,7 +44,7 @@ theorem oneIteratedRadicalIsDomain_of_regularPair
   have hymax : y ∈ IsLocalRing.maximalIdeal A := by
     rw [← hgen]
     exact Ideal.subset_span List.mem_cons_self
-  let Rn := AdjoinRoot (X ^ N - C y)
+  let Rn := AdjoinRoot (Polynomial.X ^ N - C y)
   let : IsLocalRing Rn :=
     isLocalRing_adjoinRoot_X_pow_sub_C hN hymax
   let : IsDomain Rn := by
@@ -66,20 +66,16 @@ theorem finiteEtaleResidueLift_pair_adjoinRoot_isDomain_of_regularPair
     (hreg : RingTheory.Sequence.IsRegular A [y, z])
     (hgen : Ideal.ofList [y, z] = IsLocalRing.maximalIdeal A)
     (N : ℕ) (hN : 0 < N) :
-    let C₁ := FiniteEtaleResidueLift A l
+    let C₁ := Stacks.ArtinianGaloisLift.Lift A l
     letI : IsDomain C₁ :=
       finiteEtaleResidueLiftIsDomain_of_regularSystem hreg hgen
     IsDomain
-      (AdjoinRoot (X ^ N - C (algebraMap A C₁ y))) := by
+      (AdjoinRoot (Polynomial.X ^ N - C (algebraMap A C₁ y))) := by
   dsimp only
-  let C₁ := FiniteEtaleResidueLift A l
+  let C₁ := Stacks.ArtinianGaloisLift.Lift A l
   let yC := algebraMap A C₁ y
   let zC := algebraMap A C₁ z
-  let : IsLocalRing C₁ := isLocalRing_finiteEtaleResidueLift A l
-  let : Module.Finite A C₁ := moduleFinite_finiteEtaleResidueLift A l
-  let : Algebra.Etale A C₁ := etale_finiteEtaleResidueLift A l
   let : Algebra.IsIntegral A C₁ := Algebra.IsIntegral.of_finite A C₁
-  let : FaithfulSMul A C₁ := faithfulSMul_finiteEtaleResidueLift A l
   let : IsLocalHom (algebraMap A C₁) :=
     Algebra.IsIntegral.isLocalHom A C₁
   let : IsNoetherianRing C₁ := IsNoetherianRing.of_finite A C₁
@@ -97,7 +93,7 @@ theorem finiteEtaleResidueLift_pair_adjoinRoot_isDomain_of_regularPair
   have hymax : yC ∈ IsLocalRing.maximalIdeal C₁ := by
     rw [← hgenC]
     exact Ideal.subset_span List.mem_cons_self
-  let : IsLocalRing (AdjoinRoot (X ^ N - C yC)) :=
+  let : IsLocalRing (AdjoinRoot (Polynomial.X ^ N - C yC)) :=
     isLocalRing_adjoinRoot_X_pow_sub_C hN hymax
   exact (localRootCover_regularSystem_geometry hN hregC hgenC).2.1
 

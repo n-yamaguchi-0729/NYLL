@@ -138,7 +138,7 @@ theorem exists_generalNormalization_generatorInvariant
                     apply Algebra.subset_adjoin
                     exact Or.inr rfl
                   rw [show x j.succ = tail j + x 0 ^ m j by
-                    simp [tail]]
+                    simp only [sub_add_cancel, tail]]
                   exact
                     (Algebra.adjoin K (oldSet ∪ {x 0})).add_mem
                       htail

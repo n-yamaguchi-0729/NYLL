@@ -6,8 +6,9 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.Ramification.BaseChange.Equiv
+import StacksFrontier.RingTheory.DiscreteValuationRing.EppRamificationTransport
 public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.SurjectiveComponentInertiaCoprimality
+public import Nyll.SchemeTheory.FunctionFields.IntegerBase
 public import Nyll.EtaleFundamentalGroups.Inertia.Localized.NormalCardinality
 public import Nyll.EtaleFundamentalGroups.Normalization.Branch.GaloisRamification.AtLargerPrime
 public import Nyll.EtaleFundamentalGroups.Normalization.IntegralClosure.BaseRingEquiv
@@ -71,7 +72,7 @@ theorem stalkSpecializationEquivLocalization_comp_stalkSpecializes
     X.fromSpecStalk_specializationPrime hxy
   obtain ⟨U, hyU, s, hs⟩ := X.presheaf.exists_germ_eq a
   rw [← hs]
-  have hxU : x ∈ U := hxy.mem_open U.2 hyU
+  have hxU : x ∈ U := hxy.mem_open U.is_open' hyU
   simp only [TopCat.Presheaf.germ_stalkSpecializes_apply]
   have hfromU : X.fromSpecStalk y p ∈ U := by
     rw [hpoint]
@@ -137,17 +138,15 @@ represented by that generization. -/
 theorem stalkSpecializes_isLocalization
     {X : Scheme.{u}} {x y : X} (hxy : x ⤳ y) :
     let : (specializationPrime hxy).asIdeal.IsPrime := (specializationPrime hxy).isPrime
-    letI : Algebra (X.presheaf.stalk y) (X.presheaf.stalk x) :=
+    let : Algebra (X.presheaf.stalk y) (X.presheaf.stalk x) :=
       (X.presheaf.stalkSpecializes hxy).hom.toAlgebra
     IsLocalization (specializationPrime hxy).asIdeal.primeCompl
       (X.presheaf.stalk x) := by
-  intro hPPrime
-  let : Algebra (X.presheaf.stalk y) (X.presheaf.stalk x) :=
-    (X.presheaf.stalkSpecializes hxy).hom.toAlgebra
+  intro hPPrime alg
   let e := stalkSpecializationEquivLocalization hxy
   let eAlg : X.presheaf.stalk x ≃ₐ[X.presheaf.stalk y]
       Localization.AtPrime (specializationPrime hxy).asIdeal :=
-    AlgEquiv.ofRingEquiv (f := e) fun r ↦ by
+    AlgEquiv.ofCommutes (e := e) fun r ↦ by
       exact DFunLike.congr_fun
         (stalkSpecializationEquivLocalization_comp_stalkSpecializes hxy) r
   exact IsLocalization.isLocalization_of_algEquiv
@@ -305,7 +304,7 @@ noncomputable def IdealSheafData.componentGenericNormalizationPrime
     letI : IsScalarTower A K L := IsScalarTower.of_algebraMap_eq' rfl
     Ideal (integralClosure A L) := by
   dsimp only
-  exact (I.componentGenericNormalizationPrimeOver Z hZ (L := L)).1
+  exact (I.componentGenericNormalizationPrimeOver Z hZ (L := L)).val
 
 instance IdealSheafData.componentGenericNormalizationPrime_isPrime
     {X : Scheme.{u}} [IsIntegral X] (I : X.IdealSheafData)
@@ -324,7 +323,7 @@ instance IdealSheafData.componentGenericNormalizationPrime_isPrime
     letI : IsScalarTower A K L := IsScalarTower.of_algebraMap_eq' rfl
     (I.componentGenericNormalizationPrime Z hZ (L := L)).IsPrime := by
   dsimp only
-  exact (I.componentGenericNormalizationPrimeOver Z hZ (L := L)).2.1
+  exact (I.componentGenericNormalizationPrimeOver Z hZ (L := L)).property.1
 
 instance IdealSheafData.componentGenericNormalizationPrime_liesOver
     {X : Scheme.{u}} [IsIntegral X] (I : X.IdealSheafData)
@@ -344,7 +343,7 @@ instance IdealSheafData.componentGenericNormalizationPrime_liesOver
     (I.componentGenericNormalizationPrime Z hZ (L := L)).LiesOver
       (IsLocalRing.maximalIdeal A) := by
   dsimp only
-  exact (I.componentGenericNormalizationPrimeOver Z hZ (L := L)).2.2
+  exact (I.componentGenericNormalizationPrimeOver Z hZ (L := L)).property.2
 
 /-- The fixed ramification index attached to a boundary component and a
 function-field extension. -/
@@ -367,45 +366,6 @@ noncomputable def IdealSheafData.componentGenericNormalizationRamificationIndex
 
 end AlgebraicGeometry.Scheme
 
-namespace EtaleFundamentalGroups
-
-universe uR uS uT uU
-
-/-- Compatible equivalences carry the contraction of a target ideal to the
-corresponding base ideal. -/
-theorem Ideal.under_map_eq_map_under_of_compatible_ringEquiv
-    {R : Type uR} {S : Type uS} {T : Type uT} {U : Type uU}
-    [CommRing R] [CommRing S] [CommRing T] [CommRing U]
-    [Algebra R T] [Algebra S U]
-    (eBase : R ≃+* S) (eTarget : T ≃+* U)
-    (hcompat : eTarget.toRingHom.comp (algebraMap R T) =
-      (algebraMap S U).comp eBase.toRingHom)
-    (q : Ideal T) :
-    (q.map eTarget.toRingHom).under S =
-      (q.under R).map eBase.toRingHom := by
-  ext s
-  obtain ⟨r, rfl⟩ := eBase.surjective s
-  change algebraMap S U (eBase r) ∈ q.map eTarget.toRingHom ↔
-    eBase r ∈ (q.under R).map eBase.toRingHom
-  have hr := DFunLike.congr_fun hcompat r
-  change eTarget (algebraMap R T r) = algebraMap S U (eBase r) at hr
-  rw [← hr]
-  constructor
-  · intro h
-    have hrq : algebraMap R T r ∈ q :=
-      (Ideal.apply_mem_of_equiv_iff
-        (I := q) (f := eTarget) (x := algebraMap R T r)).mp h
-    exact (Ideal.apply_mem_of_equiv_iff
-      (I := q.under R) (f := eBase) (x := r)).mpr hrq
-  · intro h
-    have hrq : algebraMap R T r ∈ q :=
-      (Ideal.apply_mem_of_equiv_iff
-        (I := q.under R) (f := eBase) (x := r)).mp h
-    exact (Ideal.apply_mem_of_equiv_iff
-      (I := q) (f := eTarget) (x := algebraMap R T r)).mpr hrq
-
-end EtaleFundamentalGroups
-
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 open EtaleFundamentalGroups
@@ -413,6 +373,27 @@ open EtaleFundamentalGroups
 universe u
 
 variable {X : Scheme.{u}}
+
+/-- Transport along the square, then use transitivity on the primes above the closed point. -/
+private theorem ramificationIdx_eq_of_local_equiv
+    {A B V W : Type*} [CommRing A] [CommRing B] [CommRing V] [CommRing W]
+    [IsLocalRing A] [IsLocalRing V] [Algebra A B] [Algebra V W]
+    (e : A ≃+* V) (f : B ≃+* W)
+    (h : ∀ a, algebraMap V W (e a) = f (algebraMap A B a))
+    (Q : Ideal B) [Q.IsPrime] [Q.LiesOver (IsLocalRing.maximalIdeal A)]
+    (q : Ideal W) [q.IsPrime] [q.LiesOver (IsLocalRing.maximalIdeal V)]
+    (G : Type*) [Group G] [Finite G] [MulSemiringAction G W] [IsGaloisGroup G V W] :
+    q.ramificationIdx V = Q.ramificationIdx A := by
+  let P := Q.map (f : B →+* W)
+  let : P.IsPrime := Stacks.DiscreteValuationRing.EppLevelInduction.isPrime_map f Q
+  let : P.LiesOver (IsLocalRing.maximalIdeal V) := by
+    refine ⟨Eq.symm ?_⟩
+    unfold P
+    rw [Stacks.DiscreteValuationRing.EppLevelInduction.under_map e f h Q,
+      ← Q.over_def (IsLocalRing.maximalIdeal A)]
+    exact IsLocalRing.map_ringEquiv_maximalIdeal e
+  exact (Ideal.ramificationIdx_eq_of_isGaloisGroup (IsLocalRing.maximalIdeal V) q P G).trans
+    (Stacks.DiscreteValuationRing.EppLevelInduction.ramificationIdx_map e f h Q).symm
 
 /-- A normalization prime above the branch of a fixed component in any
 specialized stalk has the fixed component-generic ramification index. -/
@@ -447,8 +428,7 @@ theorem normalizationPrime_ramificationIdx_eq_componentGeneric
     ∀ (q : Ideal Bx), q.IsPrime → q.LiesOver p →
       q.ramificationIdx Ax =
         I.componentGenericNormalizationRamificationIndex Z hZ (L := L) := by
-  intro K eta x p Aeta Ax sharedOwner13 sharedOwner14 sharedOwner15 sharedOwner16 sharedOwner17
-    sharedOwner18 sharedOwner19 sharedOwner20 Bx
+  intro K eta x p Aeta Ax algEtaK fracEta algXK fracX algEtaL towerEta algXL towerX Bx
   let hxy := I.componentGenericPoint_specializes_subschemeι Z hZ z hz
   let pSpec := specializationPrime hxy
   let : p.IsPrime := pSpec.isPrime
@@ -496,37 +476,17 @@ theorem normalizationPrime_ramificationIdx_eq_componentGeneric
     exact congrArg (algebraMap K L) (DFunLike.congr_fun hBaseK a)
   let : Algebra Aeta Bv := integralClosureBaseRingAlgebra eBase
   let eTargetAlg : Beta ≃ₐ[Aeta] Bv :=
-    integralClosureBaseRingAlgEquiv eBase hBaseL
+    integralClosureAlgEquivOfBaseAndAmbientEquiv eBase (RingEquiv.refl L) hBaseL.symm
   let eTarget : Beta ≃+* Bv := eTargetAlg.toRingEquiv
-  have hTarget :
-      eTarget.toRingHom.comp (algebraMap Aeta Beta) =
-        (algebraMap V Bv).comp eBase.toRingHom := by
-    apply RingHom.ext
-    intro a
-    change eTargetAlg (algebraMap Aeta Beta a) =
-      algebraMap V Bv (eBase a)
-    exact eTargetAlg.commutes a
+  have hTarget (a : Aeta) :
+      algebraMap V Bv (eBase a) = eTarget (algebraMap Aeta Beta a) :=
+    (eTargetAlg.commutes a).symm
   let Qeta : Ideal Beta :=
     I.componentGenericNormalizationPrime Z hZ (L := L)
-  let Qv : Ideal Bv := Qeta.map eTarget.toRingHom
   let : Qeta.IsPrime :=
     I.componentGenericNormalizationPrime_isPrime Z hZ (L := L)
   let : Qeta.LiesOver (IsLocalRing.maximalIdeal Aeta) :=
     I.componentGenericNormalizationPrime_liesOver Z hZ (L := L)
-  let : Qv.IsPrime := by
-    dsimp only [Qv]
-    change (Qeta.map eTarget).IsPrime
-    infer_instance
-  have hQvUnder : Qv.under V = IsLocalRing.maximalIdeal V := by
-    calc
-      Qv.under V = (Qeta.under Aeta).map eBase.toRingHom :=
-        Ideal.under_map_eq_map_under_of_compatible_ringEquiv
-          eBase eTarget hTarget Qeta
-      _ = (IsLocalRing.maximalIdeal Aeta).map eBase.toRingHom := by
-        rw [← Qeta.over_def (IsLocalRing.maximalIdeal Aeta)]
-      _ = IsLocalRing.maximalIdeal V :=
-        IsLocalRing.map_ringEquiv_maximalIdeal eBase
-  let : Qv.LiesOver (IsLocalRing.maximalIdeal V) := ⟨hQvUnder.symm⟩
   let : IsFractionRing Bv L :=
     IsIntegralClosure.isFractionRing_of_finite_extension V K L Bv
   let : MulSemiringAction Gal(L/K) Bv :=
@@ -537,12 +497,8 @@ theorem normalizationPrime_ramificationIdx_eq_componentGeneric
     q.ramificationIdx Ax = qv.ramificationIdx V :=
       (localizedNormalizationPrime_ramificationIdx
         (K := K) (L := L) p q).symm
-    _ = Qv.ramificationIdx V :=
-      Ideal.ramificationIdx_eq_of_isGaloisGroup
-        (IsLocalRing.maximalIdeal V) qv Qv Gal(L/K)
     _ = Qeta.ramificationIdx Aeta :=
-      ramificationIdx_map_eq_of_compatible_ringEquiv
-        eBase eTarget hTarget Qeta
+      ramificationIdx_eq_of_local_equiv eBase eTarget hTarget Qeta qv Gal(L/K)
     _ = I.componentGenericNormalizationRamificationIndex
         Z hZ (L := L) := rfl
 
@@ -577,7 +533,7 @@ theorem normalizationInertia_card_eq_componentGenericRamificationIndex
   let pSpec := I.componentBranchPrimeAt Z hZ z hz
   let : IsIntegrallyClosed Ax :=
     IsNormalIntegral.stalk_isIntegrallyClosed x
-  let : p.IsPrime := pSpec.2
+  let : p.IsPrime := pSpec.isPrime
   have hpHeight : p.height = 1 :=
     hEffective.componentBranchPrimeAt_height_eq_one Z hZ z hz
   let : CharZero (Ax ⧸ p) :=
@@ -627,8 +583,7 @@ theorem normalizationInertia_card_eq_componentGenericRamificationIndex_of_eq
       Nat.card (q.toAddSubgroup.inertia Gal(L/K)) =
         I.componentGenericNormalizationRamificationIndex Z hZ (L := L) := by
   subst y
-  simpa using
-    I.normalizationInertia_card_eq_componentGenericRamificationIndex
+  exact I.normalizationInertia_card_eq_componentGenericRamificationIndex
       hEffective Z hZ z hz hCharZero (L := L)
 
 end AlgebraicGeometry.Scheme.IdealSheafData
@@ -641,8 +596,7 @@ universe u
 
 variable {X : Scheme.{u}}
 
-local instance : IsDomain (ULift.{u} ℤ) :=
-  (ULift.ringEquiv : ULift.{u} ℤ ≃+* ℤ).toMulEquiv.isDomain ℤ
+attribute [local instance] AlgebraicGeometry.uliftIntegerBaseIsDomain
 
 namespace HasSurjectiveComponentsOverIntegers
 
@@ -655,15 +609,15 @@ theorem forall_prime_componentGenericNormalizationRamificationIndex_coprime
     (D : EffectiveCartierDivisor X)
     (hSurjective : D.HasSurjectiveComponentsOverIntegers)
     (hNC : D.IsNormalCrossings)
-    (Z : Set D.1.subscheme)
-    (hZ : Z ∈ irreducibleComponents D.1.subscheme)
-    [Nonempty D.1.supportComplement]
-    (W : FiniteEtale D.1.supportComplement) (hW : IsGalois W) :
-    let : IsIntegral D.1.supportComplement :=
-      isIntegral_of_isOpenImmersion D.1.supportComplement.ι
+    (Z : Set D.val.subscheme)
+    (hZ : Z ∈ irreducibleComponents D.val.subscheme)
+    [Nonempty D.val.supportComplement]
+    (W : FiniteEtale D.val.supportComplement) (hW : IsGalois W) :
+    let : IsIntegral D.val.supportComplement :=
+      isIntegral_of_isOpenImmersion D.val.supportComplement.ι
     let : IsIntegral W.left :=
       EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale W
-    let K := (D.1.supportComplement : Scheme).functionField
+    let K := (D.val.supportComplement : Scheme).functionField
     let L := W.left.functionField
     let : Algebra K L :=
       EtaleFundamentalGroups.finiteEtaleFunctionFieldAlgebra W
@@ -673,12 +627,12 @@ theorem forall_prime_componentGenericNormalizationRamificationIndex_coprime
       EtaleFundamentalGroups.isGalois_functionField_of_isGalois_finiteEtale W hW
     ∀ p : ℕ, p.Prime →
       Nat.Coprime
-        (D.1.componentGenericNormalizationRamificationIndex Z hZ (L := L)) p := by
+        (D.val.componentGenericNormalizationRamificationIndex Z hZ (L := L)) p := by
   intro sharedOwner3 sharedOwner4 K L sharedOwner5 sharedOwner6 sharedOwner7 p hp
   obtain ⟨z, hz, hchar, hsource⟩ :=
     hSurjective.forall_prime_exists_componentNormalizationInertia_coprime
       D hNC Z hZ W hW p hp
-  let : CharP (X.residueField (D.1.subschemeι z)) p :=
+  let : CharP (X.residueField (D.val.subschemeι z)) p :=
     ringChar.of_eq hchar
   dsimp only at hsource
   obtain ⟨U, f, u, hfu, hf, q, hqPrime, hqOver, hcoprime⟩ := hsource
@@ -691,12 +645,12 @@ theorem forall_prime_componentGenericNormalizationRamificationIndex_coprime
       D.IsHorizontalOver (specULiftZIsTerminal.from X) :=
     hSurjective.isHorizontalOverIntegers
   have hCharZero :
-      D.1.HasCharacteristicZeroBranchesAt (D.1.subschemeι z) :=
+      D.val.HasCharacteristicZeroBranchesAt (D.val.subschemeι z) :=
     hHorizontal.hasCharacteristicZeroBranchesAt
-      D (specULiftZIsTerminal.from X) (D.1.subschemeι z)
+      D (specULiftZIsTerminal.from X) (D.val.subschemeι z)
   have hcard :=
-    D.1.normalizationInertia_card_eq_componentGenericRamificationIndex_of_eq
-      D.2 Z hZ z hz hCharZero (f u) hfu q hqPrime hqOver
+    D.val.normalizationInertia_card_eq_componentGenericRamificationIndex_of_eq
+      D.property Z hZ z hz hCharZero (f u) hfu q hqPrime hqOver
   rw [hcard] at hcoprime
   exact hcoprime
 
@@ -710,15 +664,15 @@ theorem HasSurjectiveComponentsOverIntegers.componentGenericNormalizationRamific
     (D : EffectiveCartierDivisor X)
     (hSurjective : D.HasSurjectiveComponentsOverIntegers)
     (hNC : D.IsNormalCrossings)
-    (Z : Set D.1.subscheme)
-    (hZ : Z ∈ irreducibleComponents D.1.subscheme)
-    [Nonempty D.1.supportComplement]
-    (W : FiniteEtale D.1.supportComplement) (hW : IsGalois W) :
-    let : IsIntegral D.1.supportComplement :=
-      isIntegral_of_isOpenImmersion D.1.supportComplement.ι
+    (Z : Set D.val.subscheme)
+    (hZ : Z ∈ irreducibleComponents D.val.subscheme)
+    [Nonempty D.val.supportComplement]
+    (W : FiniteEtale D.val.supportComplement) (hW : IsGalois W) :
+    let : IsIntegral D.val.supportComplement :=
+      isIntegral_of_isOpenImmersion D.val.supportComplement.ι
     let : IsIntegral W.left :=
       EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale W
-    let K := (D.1.supportComplement : Scheme).functionField
+    let K := (D.val.supportComplement : Scheme).functionField
     let L := W.left.functionField
     let : Algebra K L :=
       EtaleFundamentalGroups.finiteEtaleFunctionFieldAlgebra W
@@ -726,7 +680,7 @@ theorem HasSurjectiveComponentsOverIntegers.componentGenericNormalizationRamific
       EtaleFundamentalGroups.finiteDimensional_functionField_of_finiteEtale_isConnected W
     let : _root_.IsGalois K L :=
       EtaleFundamentalGroups.isGalois_functionField_of_isGalois_finiteEtale W hW
-    D.1.componentGenericNormalizationRamificationIndex Z hZ (L := L) = 1 := by
+    D.val.componentGenericNormalizationRamificationIndex Z hZ (L := L) = 1 := by
   intro sharedOwner3 sharedOwner4 K L sharedOwner5 sharedOwner6 sharedOwner7
   apply Nat.eq_one_iff_not_exists_prime_dvd.mpr
   intro p hp hpdvd
@@ -744,28 +698,28 @@ theorem IsHorizontalOver.componentGenericNormalizationInertia_card_eq_ramificati
     (D : EffectiveCartierDivisor X) (structural : X ⟶ S)
     (hHorizontal : D.IsHorizontalOver structural)
     [CharZero (S.residueField (genericPoint S))]
-    (Z : Set D.1.subscheme)
-    (hZ : Z ∈ irreducibleComponents D.1.subscheme)
-    [Nonempty D.1.supportComplement]
+    (Z : Set D.val.subscheme)
+    (hZ : Z ∈ irreducibleComponents D.val.subscheme)
+    [Nonempty D.val.supportComplement]
     {L : Type u} [Field L]
-    [Algebra (D.1.supportComplement : Scheme).functionField L]
-    [FiniteDimensional (D.1.supportComplement : Scheme).functionField L]
-    [_root_.IsGalois (D.1.supportComplement : Scheme).functionField L] :
-    let K := (D.1.supportComplement : Scheme).functionField
-    let eta := D.1.componentGenericPoint Z hZ
+    [Algebra (D.val.supportComplement : Scheme).functionField L]
+    [FiniteDimensional (D.val.supportComplement : Scheme).functionField L]
+    [_root_.IsGalois (D.val.supportComplement : Scheme).functionField L] :
+    let K := (D.val.supportComplement : Scheme).functionField
+    let eta := D.val.componentGenericPoint Z hZ
     let Aeta := X.presheaf.stalk eta
     let : Algebra Aeta K :=
-      D.1.supportComplementFunctionFieldAlgebra eta
+      D.val.supportComplementFunctionFieldAlgebra eta
     let : IsFractionRing Aeta K :=
-      D.1.supportComplementFunctionField_isFractionRing eta
+      D.val.supportComplementFunctionField_isFractionRing eta
     let : Algebra Aeta L :=
       ((algebraMap K L).comp (algebraMap Aeta K)).toAlgebra
     let : IsScalarTower Aeta K L := IsScalarTower.of_algebraMap_eq' rfl
     let Beta := integralClosure Aeta L
     let Qeta : Ideal Beta :=
-      D.1.componentGenericNormalizationPrime Z hZ (L := L)
+      D.val.componentGenericNormalizationPrime Z hZ (L := L)
     Nat.card (Qeta.toAddSubgroup.inertia Gal(L/K)) =
-      D.1.componentGenericNormalizationRamificationIndex Z hZ (L := L) := by
+      D.val.componentGenericNormalizationRamificationIndex Z hZ (L := L) := by
   intro K eta Aeta sharedOwner3 sharedOwner4 sharedOwner5 sharedOwner6 Beta Qeta
   let P : Ideal Aeta := IsLocalRing.maximalIdeal Aeta
   let : IsIntegrallyClosed Aeta :=
@@ -779,33 +733,33 @@ theorem IsHorizontalOver.componentGenericNormalizationInertia_card_eq_ramificati
       _ = ((Order.coheight eta : ℕ∞) : WithBot ℕ∞) :=
         ringKrullDim_stalk_eq_coheight eta
       _ = (((1 : ℕ∞)) : WithBot ℕ∞) := by
-        rw [D.2.coheight_componentGenericPoint_eq_one Z hZ]
-  have hetaSupport : eta ∈ D.1.support :=
-    D.1.componentGenericPoint_mem_support Z hZ
-  have hIP : D.1.stalkIdeal eta ≤ P := by
+        rw [D.property.coheight_componentGenericPoint_eq_one Z hZ]
+  have hetaSupport : eta ∈ D.val.support :=
+    D.val.componentGenericPoint_mem_support Z hZ
+  have hIP : D.val.stalkIdeal eta ≤ P := by
     have hclosed :
-        X.fromSpecStalk eta (IsLocalRing.closedPoint Aeta) ∈ D.1.support := by
+        X.fromSpecStalk eta (IsLocalRing.closedPoint Aeta) ∈ D.val.support := by
       rw [fromSpecStalk_closedPoint]
       exact hetaSupport
     have hle :=
-      (D.1.mem_support_fromSpecStalk_iff_stalkIdeal_le eta
+      (D.val.mem_support_fromSpecStalk_iff_stalkIdeal_le eta
         (IsLocalRing.closedPoint Aeta)).mp hclosed
-    change D.1.stalkIdeal eta ≤ IsLocalRing.maximalIdeal Aeta at hle
+    change D.val.stalkIdeal eta ≤ IsLocalRing.maximalIdeal Aeta at hle
     exact hle
-  have hCharBranches : D.1.HasCharacteristicZeroBranchesAt eta :=
+  have hCharBranches : D.val.HasCharacteristicZeroBranchesAt eta :=
     hHorizontal.hasCharacteristicZeroBranchesAt D structural eta
   let : CharZero (Aeta ⧸ P) :=
     hCharBranches P inferInstance hPheight hIP
   let : Qeta.IsPrime :=
-    D.1.componentGenericNormalizationPrime_isPrime Z hZ (L := L)
+    D.val.componentGenericNormalizationPrime_isPrime Z hZ (L := L)
   let : Qeta.LiesOver P :=
-    D.1.componentGenericNormalizationPrime_liesOver Z hZ (L := L)
+    D.val.componentGenericNormalizationPrime_liesOver Z hZ (L := L)
   calc
     Nat.card (Qeta.toAddSubgroup.inertia Gal(L/K)) =
         Qeta.ramificationIdx Aeta :=
       normalizationInertia_card_eq_ramificationIdx_of_normal_noetherian
         (K := K) (L := L) P hPheight Qeta
-    _ = D.1.componentGenericNormalizationRamificationIndex
+    _ = D.val.componentGenericNormalizationRamificationIndex
         Z hZ (L := L) := rfl
 
 namespace HasSurjectiveComponentsOverIntegers
@@ -818,15 +772,15 @@ theorem forall_prime_componentGenericNormalizationInertia_card_coprime
     (D : EffectiveCartierDivisor X)
     (hSurjective : D.HasSurjectiveComponentsOverIntegers)
     (hNC : D.IsNormalCrossings)
-    (Z : Set D.1.subscheme)
-    (hZ : Z ∈ irreducibleComponents D.1.subscheme)
-    [Nonempty D.1.supportComplement]
-    (W : FiniteEtale D.1.supportComplement) (hW : IsGalois W) :
-    let : IsIntegral D.1.supportComplement :=
-      isIntegral_of_isOpenImmersion D.1.supportComplement.ι
+    (Z : Set D.val.subscheme)
+    (hZ : Z ∈ irreducibleComponents D.val.subscheme)
+    [Nonempty D.val.supportComplement]
+    (W : FiniteEtale D.val.supportComplement) (hW : IsGalois W) :
+    let : IsIntegral D.val.supportComplement :=
+      isIntegral_of_isOpenImmersion D.val.supportComplement.ι
     let : IsIntegral W.left :=
       EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale W
-    let K := (D.1.supportComplement : Scheme).functionField
+    let K := (D.val.supportComplement : Scheme).functionField
     let L := W.left.functionField
     let : Algebra K L :=
       EtaleFundamentalGroups.finiteEtaleFunctionFieldAlgebra W
@@ -834,18 +788,18 @@ theorem forall_prime_componentGenericNormalizationInertia_card_coprime
       EtaleFundamentalGroups.finiteDimensional_functionField_of_finiteEtale_isConnected W
     let : _root_.IsGalois K L :=
       EtaleFundamentalGroups.isGalois_functionField_of_isGalois_finiteEtale W hW
-    let eta := D.1.componentGenericPoint Z hZ
+    let eta := D.val.componentGenericPoint Z hZ
     let Aeta := X.presheaf.stalk eta
     let : Algebra Aeta K :=
-      D.1.supportComplementFunctionFieldAlgebra eta
+      D.val.supportComplementFunctionFieldAlgebra eta
     let : IsFractionRing Aeta K :=
-      D.1.supportComplementFunctionField_isFractionRing eta
+      D.val.supportComplementFunctionField_isFractionRing eta
     let : Algebra Aeta L :=
       ((algebraMap K L).comp (algebraMap Aeta K)).toAlgebra
     let : IsScalarTower Aeta K L := IsScalarTower.of_algebraMap_eq' rfl
     let Beta := integralClosure Aeta L
     let Qeta : Ideal Beta :=
-      D.1.componentGenericNormalizationPrime Z hZ (L := L)
+      D.val.componentGenericNormalizationPrime Z hZ (L := L)
     ∀ p : ℕ, p.Prime →
       Nat.Coprime (Nat.card (Qeta.toAddSubgroup.inertia Gal(L/K))) p := by
   intro sharedOwner3 sharedOwner4 K L sharedOwner5 sharedOwner6 sharedOwner7 eta Aeta sharedOwner8
@@ -859,7 +813,7 @@ theorem forall_prime_componentGenericNormalizationInertia_card_coprime
       D.IsHorizontalOver (specULiftZIsTerminal.from X) :=
     hSurjective.isHorizontalOverIntegers
   have hcard : Nat.card (Qeta.toAddSubgroup.inertia Gal(L/K)) =
-      D.1.componentGenericNormalizationRamificationIndex Z hZ (L := L) :=
+      D.val.componentGenericNormalizationRamificationIndex Z hZ (L := L) :=
     hHorizontal.componentGenericNormalizationInertia_card_eq_ramificationIndex
       D (specULiftZIsTerminal.from X) Z hZ (L := L)
   intro p hp
@@ -879,16 +833,16 @@ theorem HasSurjectiveComponentsOverIntegers.componentNormalizationInertia_eq_bot
     (D : EffectiveCartierDivisor X)
     (hSurjective : D.HasSurjectiveComponentsOverIntegers)
     (hNC : D.IsNormalCrossings)
-    (Z : Set D.1.subscheme)
-    (hZ : Z ∈ irreducibleComponents D.1.subscheme)
-    [Nonempty D.1.supportComplement]
-    (W : FiniteEtale D.1.supportComplement) (hW : IsGalois W)
-    (z : D.1.subscheme) (hz : z ∈ Z) :
-    let : IsIntegral D.1.supportComplement :=
-      isIntegral_of_isOpenImmersion D.1.supportComplement.ι
+    (Z : Set D.val.subscheme)
+    (hZ : Z ∈ irreducibleComponents D.val.subscheme)
+    [Nonempty D.val.supportComplement]
+    (W : FiniteEtale D.val.supportComplement) (hW : IsGalois W)
+    (z : D.val.subscheme) (hz : z ∈ Z) :
+    let : IsIntegral D.val.supportComplement :=
+      isIntegral_of_isOpenImmersion D.val.supportComplement.ι
     let : IsIntegral W.left :=
       EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale W
-    let K := (D.1.supportComplement : Scheme).functionField
+    let K := (D.val.supportComplement : Scheme).functionField
     let L := W.left.functionField
     let : Algebra K L :=
       EtaleFundamentalGroups.finiteEtaleFunctionFieldAlgebra W
@@ -896,12 +850,12 @@ theorem HasSurjectiveComponentsOverIntegers.componentNormalizationInertia_eq_bot
       EtaleFundamentalGroups.finiteDimensional_functionField_of_finiteEtale_isConnected W
     let : _root_.IsGalois K L :=
       EtaleFundamentalGroups.isGalois_functionField_of_isGalois_finiteEtale W hW
-    let x := D.1.subschemeι z
-    let p := (D.1.componentBranchPrimeAt Z hZ z hz).asIdeal
+    let x := D.val.subschemeι z
+    let p := (D.val.componentBranchPrimeAt Z hZ z hz).asIdeal
     let Ax := X.presheaf.stalk x
-    let : Algebra Ax K := D.1.supportComplementFunctionFieldAlgebra x
+    let : Algebra Ax K := D.val.supportComplementFunctionFieldAlgebra x
     let : IsFractionRing Ax K :=
-      D.1.supportComplementFunctionField_isFractionRing x
+      D.val.supportComplementFunctionField_isFractionRing x
     let : Algebra Ax L :=
       ((algebraMap K L).comp (algebraMap Ax K)).toAlgebra
     let : IsScalarTower Ax K L := IsScalarTower.of_algebraMap_eq' rfl
@@ -918,7 +872,7 @@ theorem HasSurjectiveComponentsOverIntegers.componentNormalizationInertia_eq_bot
   have hHorizontal :
       D.IsHorizontalOver (specULiftZIsTerminal.from X) :=
     hSurjective.isHorizontalOverIntegers
-  have hCharZero : D.1.HasCharacteristicZeroBranchesAt x :=
+  have hCharZero : D.val.HasCharacteristicZeroBranchesAt x :=
     hHorizontal.hasCharacteristicZeroBranchesAt
       D (specULiftZIsTerminal.from X) x
   intro q hqPrime hqOver
@@ -931,10 +885,10 @@ theorem HasSurjectiveComponentsOverIntegers.componentNormalizationInertia_eq_bot
   apply (Subgroup.eq_bot_iff_card (q.toAddSubgroup.inertia Gal(L/K))).2
   calc
     Nat.card (q.toAddSubgroup.inertia Gal(L/K)) =
-        D.1.componentGenericNormalizationRamificationIndex
+        D.val.componentGenericNormalizationRamificationIndex
           Z hZ (L := L) :=
-      D.1.normalizationInertia_card_eq_componentGenericRamificationIndex
-        D.2 Z hZ z hz hCharZero q hqPrime hqOver
+      D.val.normalizationInertia_card_eq_componentGenericRamificationIndex
+        D.property Z hZ z hz hCharZero q hqPrime hqOver
     _ = 1 :=
       hSurjective.componentGenericNormalizationRamificationIndex_eq_one
         D hNC Z hZ W hW

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -118,9 +118,10 @@ theorem card_tamePreimageCharacters (Q : Ideal B) [Q.IsMaximal]
   rw [← hIndex]
   apply card_openCharacters_of_fixed_primitiveRoot p U hζ
   intro σ
-  have hχ : padicModCyclotomicCharacter hζ σ.1 = 1 := by
+  have hχ : padicModCyclotomicCharacter hζ σ.val = 1 := by
     rw [← padicTameModCyclotomicCharacter_projection Q hζ]
-    exact MonoidHom.mem_ker.mp (hJ (show padicTameProjection p Q σ.1 ∈ J.toSubgroup from σ.2))
+    exact MonoidHom.mem_ker.mp (hJ
+      (show padicTameProjection p Q σ.val ∈ J.toSubgroup from σ.property))
   rw [padicModCyclotomicCharacter_spec hζ, hχ, Units.val_one,
     ZMod.val_one'' (Fact.out : p.Prime).ne_one, pow_one]
 

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -109,6 +109,104 @@ private theorem patch_mul (j : R[G]) (hj : IsIdempotentElem j)
   have h₃ : (1 - j) * (1 - j) = 1 - j := by
     rw [mul_sub, mul_one, sub_mul, one_mul, hj.eq, sub_self, sub_zero]
   rw [add_mul, mul_add a, mul_add (1 - j), h₁, h₂, h₃, add_zero, zero_add]
+
+private theorem remainingFrobeniusCorner
+    [Finite R[G]] [IsSemisimpleRing R[G]] (η : G →* Rˣ) (s v y : G)
+    (jr : R[G]) (hr : IsIdempotentElem jr) (hrC : ∀ x : R[G], Commute jr x)
+    (hrS : twistedGroupAlgebraStar η jr = jr) (half : R) (hh : half + half = 1)
+    (h c₂ : R) (d : R[G]) (hdU : IsUnit d) :
+    let i : G →* R[G] := MonoidAlgebra.of R G
+    let S := twistedGroupAlgebraStar η
+    let z := MonoidAlgebra.single (s ^ 2) (↑(η s)⁻¹ : R)
+    let zi := MonoidAlgebra.single (s ^ 2)⁻¹ (↑(η s) : R)
+    let α := (z - zi) * jr
+    (∀ x : R[G], Commute α x) → IsUnit (α + (1 - jr)) →
+    (∀ x : R[G], Commute (z * jr) x) →
+    i v ^ 2 * jr = (η v : R) • (z * jr) →
+    i y ^ 2 * jr = h • jr → S (i y) * jr = -(i y * jr) →
+    (i v * i y + i y * i v) * jr = 0 →
+    d * jr = c₂ • ((i v - S (i v)) * jr) →
+    ∃ e : R[G], e * jr = e ∧ e * e = e ∧ e * (d * jr) + (d * jr) * S e = d * jr := by
+  intro i S z zi α hαC hαU hZC hZV hy₂ hYSkew hvy hd
+  let δv := i v - S (i v)
+  let a := i y * jr
+  let u := α * a
+  let D := d * jr
+  have hD : D = c₂ • (δv * jr) := hd
+  have hαj : α * jr = α := by change ((z - zi) * jr) * jr = _; rw [mul_assoc, hr.eq]
+  have haj : a * jr = a := by change (i y * jr) * jr = _; rw [mul_assoc, hr.eq]
+  have haS : S a = -a := (star_corner η jr hrC hrS _).trans hYSkew
+  have hSz : S z = zi := by
+    change twistedGroupAlgebraStar η
+      (MonoidAlgebra.single (s ^ 2) (↑(η s)⁻¹ : R)) =
+        MonoidAlgebra.single (s ^ 2)⁻¹ (↑(η s) : R)
+    rw [twistedGroupAlgebraStar_single, map_pow, Units.val_pow_eq_pow_val,
+      pow_two (η s : R), ← mul_assoc, Units.inv_mul, one_mul]
+  have hSzi : S zi = z := by
+    rw [← hSz]
+    exact twistedGroupAlgebraStar_involutive η z
+  have hαS : S α = -α := by
+    change S ((z - zi) * jr) = -((z - zi) * jr)
+    rw [star_corner η jr hrC hrS, map_sub, hSz, hSzi, ← neg_mul, neg_sub]
+  have huS : S u = u := by
+    change twistedGroupAlgebraStar η (α * a) = _
+    rw [twistedGroupAlgebraStar_mul, show twistedGroupAlgebraStar η a = -a from haS,
+      show twistedGroupAlgebraStar η α = -α from hαS, neg_mul_neg, ← (hαC a).eq]
+  have hDS : S D = -D := by
+    rw [hD, map_smul, star_corner η jr hrC hrS]
+    change c₂ • (S (i v - S (i v)) * jr) = _
+    rw [map_sub, show S (S (i v)) = i v from twistedGroupAlgebraStar_involutive η _,
+      ← neg_sub, neg_mul, smul_neg]
+  have haAnti : a * (i v * jr) + (i v * jr) * a = 0 := by
+    change (i y * jr) * (i v * jr) + (i v * jr) * (i y * jr) = 0
+    rw [mul_corner jr hr hrC, mul_corner jr hr hrC, ← add_mul, add_comm]
+    exact hvy
+  have huAnti : u * (i v * jr) + (i v * jr) * u = 0 := by
+    change (α * a) * (i v * jr) + (i v * jr) * (α * a) = 0
+    rw [mul_assoc α, ← mul_assoc (i v * jr), ← (hαC (i v * jr)).eq, mul_assoc α,
+      ← mul_add, haAnti, mul_zero]
+  have hUD : u * D + D * u = 0 := by
+    rw [hD, Algebra.mul_smul_comm, Algebra.smul_mul_assoc, ← smul_add]
+    simpa only [smul_zero] using
+      congrArg (c₂ • ·) (projectedSkewDifference_anticommutes η v jr u hrC hrS huS huAnti)
+  have hUU (x : R[G]) : Commute (u * u) x := by
+    have hAsq : a * a = h • jr := by
+      change (i y * jr) * (i y * jr) = _
+      rw [mul_corner jr hr hrC, ← pow_two]
+      exact hy₂
+    change Commute ((α * a) * (α * a)) x
+    rw [← mul_assoc, mul_assoc α a α, ← (hαC a).eq, ← mul_assoc α α a, mul_assoc, hAsq]
+    apply (hαC x).mul_left (hαC x) |>.mul_left
+    change (h • jr) * x = x * (h • jr)
+    rw [Algebra.smul_mul_assoc, Algebra.mul_smul_comm, (hrC x).eq]
+  have hDD (x : R[G]) : Commute (D * D) x := by
+    have hvC (z' : R[G]) : Commute (i v ^ 2 * jr) z' := by
+      have hz' := hZC z'
+      rw [hZV]
+      change ((η v : R) • (z * jr)) * z' = z' * ((η v : R) • (z * jr))
+      rw [Algebra.smul_mul_assoc, Algebra.mul_smul_comm, hz'.eq]
+    have hdC := projectedSkewDifference_square_central η v jr hr hrC hrS hvC x
+    change Commute ((δv * jr) * (δv * jr)) x at hdC
+    rw [hD, Algebra.smul_mul_assoc, Algebra.mul_smul_comm]
+    change (c₂ • (c₂ • ((δv * jr) * (δv * jr)))) * x =
+      x * (c₂ • (c₂ • ((δv * jr) * (δv * jr))))
+    rw [Algebra.smul_mul_assoc, Algebra.smul_mul_assoc, Algebra.mul_smul_comm,
+      Algebra.mul_smul_comm, hdC.eq]
+  have haU : IsUnit (a + (1 - jr)) := by
+    have hU := isUnit_centralIdempotent_split jr hr.eq (fun x => (hrC x).eq) (i.toHomUnits y) 1
+    change IsUnit (jr * i y + (1 - jr) * 1) at hU
+    rwa [(hrC (i y)).eq, mul_one] at hU
+  have huU : IsUnit (u + (1 - jr)) := by
+    have hU := hαU.mul haU
+    rwa [patch_mul jr hr hrC α a hαj haj] at hU
+  have hDU : IsUnit (D + (1 - jr)) := by
+    obtain ⟨d₀, hd₀⟩ := hdU
+    have hU := isUnit_centralIdempotent_split jr hr.eq (fun x => (hrC x).eq) d₀ 1
+    change IsUnit (jr * (d₀ : R[G]) + (1 - jr) * 1) at hU
+    rwa [hd₀, (hrC d).eq, mul_one] at hU
+  exact exists_twistedCupProjector_of_centerSquares_corner
+    η jr u D half hh hr hrC hrS (by change (α * a) * jr = _; rw [mul_assoc, haj])
+    (by change (d * jr) * jr = _; rw [mul_assoc, hr.eq]) huS hDS hUD hUU hDD huU hDU
 
 /-- On a fixed inertia branch, the positive corner uses the central two-squares
 certificate for the actual Frobenius character value. The negative corner
@@ -256,90 +354,15 @@ theorem exists_twistedCupProjector_of_weightedFrobeniusCorners
     hm hmC hmS (by rw [mul_assoc, hm.eq])
     (by change ((↑r⁻¹ : R) • (i v * jm)) * jm = _
         rw [Algebra.smul_mul_assoc, mul_assoc, hm.eq]) half hh hMinusSq hMinusWD
-  let zi := MonoidAlgebra.single (s ^ 2)⁻¹ (↑(η s) : R)
-  let α := (z - zi) * jr
-  let a := i y * jr
-  let u := α * a
-  let D := d * jr
-  have hD : D = c₂ • (δv * jr) := by
-    change d * jr = _
+  have hz (x : R[G]) : Commute (z * jr) x := by
+    have hEq : (z * j) * jr = z * jr := by rw [mul_assoc, (hC jr).eq, hrj]
+    exact hEq ▸ (hZC x).mul_left (hrC x)
+  have ha : (i v * i y + i y * i v) * jr = 0 :=
+    (hTr jr _ 0 hrj (hvy.trans (zero_mul _).symm)).trans (zero_mul _)
+  have hD : d * jr = c₂ • (δv * jr) := by
     rw [hSumD jr hrj, hpr, mul_zero, smul_zero, add_zero]
-  have hαj : α * jr = α := by change ((z - zi) * jr) * jr = _; rw [mul_assoc, hr.eq]
-  have haj : a * jr = a := by change (i y * jr) * jr = _; rw [mul_assoc, hr.eq]
-  have haS : S a = -a := (star_corner η jr hrC hrS _).trans (hYSkew jr hrj)
-  have hSz : S z = zi := by
-    change twistedGroupAlgebraStar η
-      (MonoidAlgebra.single (s ^ 2) (↑(η s)⁻¹ : R)) =
-        MonoidAlgebra.single (s ^ 2)⁻¹ (↑(η s) : R)
-    rw [twistedGroupAlgebraStar_single, map_pow, Units.val_pow_eq_pow_val,
-      pow_two (η s : R), ← mul_assoc, Units.inv_mul, one_mul]
-  have hSzi : S zi = z := by
-    rw [← hSz]
-    exact twistedGroupAlgebraStar_involutive η z
-  have hαS : S α = -α := by
-    change S ((z - zi) * jr) = -((z - zi) * jr)
-    rw [star_corner η jr hrC hrS, map_sub, hSz, hSzi, ← neg_mul, neg_sub]
-  have huS : S u = u := by
-    change twistedGroupAlgebraStar η (α * a) = _
-    rw [twistedGroupAlgebraStar_mul, show twistedGroupAlgebraStar η a = -a from haS,
-      show twistedGroupAlgebraStar η α = -α from hαS, neg_mul_neg, ← (hαC a).eq]
-  have hDS : S D = -D := by
-    rw [hD, map_smul, star_corner η jr hrC hrS]
-    change c₂ • (S (i v - S (i v)) * jr) = _
-    rw [map_sub, show S (S (i v)) = i v from twistedGroupAlgebraStar_involutive η _,
-      ← neg_sub, neg_mul, smul_neg]
-  have haAnti : a * (i v * jr) + (i v * jr) * a = 0 := by
-    change (i y * jr) * (i v * jr) + (i v * jr) * (i y * jr) = 0
-    rw [mul_corner jr hr hrC, mul_corner jr hr hrC, ← add_mul, add_comm]
-    exact (hTr jr _ 0 hrj (hvy.trans (zero_mul _).symm)).trans (zero_mul _)
-  have huAnti : u * (i v * jr) + (i v * jr) * u = 0 := by
-    change (α * a) * (i v * jr) + (i v * jr) * (α * a) = 0
-    rw [mul_assoc α, ← mul_assoc (i v * jr), ← (hαC (i v * jr)).eq, mul_assoc α,
-      ← mul_add, haAnti, mul_zero]
-  have hUD : u * D + D * u = 0 := by
-    rw [hD, Algebra.mul_smul_comm, Algebra.smul_mul_assoc, ← smul_add]
-    simpa only [smul_zero] using
-      congrArg (c₂ • ·) (projectedSkewDifference_anticommutes η v jr u hrC hrS huS huAnti)
-  have hUU (x : R[G]) : Commute (u * u) x := by
-    have hAsq : a * a = h • jr := by
-      change (i y * jr) * (i y * jr) = _
-      rw [mul_corner jr hr hrC, ← pow_two]
-      exact hScalar (i y ^ 2) jr h hrj hy₂
-    change Commute ((α * a) * (α * a)) x
-    rw [← mul_assoc, mul_assoc α a α, ← (hαC a).eq, ← mul_assoc α α a, mul_assoc, hAsq]
-    apply (hαC x).mul_left (hαC x) |>.mul_left
-    change (h • jr) * x = x * (h • jr)
-    rw [Algebra.smul_mul_assoc, Algebra.mul_smul_comm, (hrC x).eq]
-  have hDD (x : R[G]) : Commute (D * D) x := by
-    have hvC (z' : R[G]) : Commute (i v ^ 2 * jr) z' := by
-      have hz' : Commute (z * jr) z' := by
-        have hEq : (z * j) * jr = z * jr := by rw [mul_assoc, (hC jr).eq, hrj]
-        exact hEq ▸ (hZC z').mul_left (hrC z')
-      rw [hZV jr hrj]
-      change ((η v : R) • (z * jr)) * z' = z' * ((η v : R) • (z * jr))
-      rw [Algebra.smul_mul_assoc, Algebra.mul_smul_comm, hz'.eq]
-    have hdC := projectedSkewDifference_square_central η v jr hr hrC hrS hvC x
-    change Commute ((δv * jr) * (δv * jr)) x at hdC
-    rw [hD, Algebra.smul_mul_assoc, Algebra.mul_smul_comm]
-    change (c₂ • (c₂ • ((δv * jr) * (δv * jr)))) * x =
-      x * (c₂ • (c₂ • ((δv * jr) * (δv * jr))))
-    rw [Algebra.smul_mul_assoc, Algebra.smul_mul_assoc, Algebra.mul_smul_comm,
-      Algebra.mul_smul_comm, hdC.eq]
-  have haU : IsUnit (a + (1 - jr)) := by
-    have hU := isUnit_centralIdempotent_split jr hr.eq (fun x => (hrC x).eq) (i.toHomUnits y) 1
-    change IsUnit (jr * i y + (1 - jr) * 1) at hU
-    rwa [(hrC (i y)).eq, mul_one] at hU
-  have huU : IsUnit (u + (1 - jr)) := by
-    have hU := hαU.mul haU
-    rwa [patch_mul jr hr hrC α a hαj haj] at hU
-  have hDU : IsUnit (D + (1 - jr)) := by
-    obtain ⟨d₀, hd₀⟩ := hdU
-    have hU := isUnit_centralIdempotent_split jr hr.eq (fun x => (hrC x).eq) d₀ 1
-    change IsUnit (jr * (d₀ : R[G]) + (1 - jr) * 1) at hU
-    rwa [hd₀, (hrC d).eq, mul_one] at hU
-  obtain ⟨er, herj, her, herD⟩ := exists_twistedCupProjector_of_centerSquares_corner
-    η jr u D half hh hr hrC hrS (by change (α * a) * jr = _; rw [mul_assoc, haj])
-    (by change (d * jr) * jr = _; rw [mul_assoc, hr.eq]) huS hDS hUD hUU hDD huU hDU
+  obtain ⟨er, herj, her, herD⟩ := remainingFrobeniusCorner η s v y jr hr hrC hrS half hh
+    h c₂ d hdU hαC hαU hz (hZV jr hrj) (hScalar (i y ^ 2) jr h hrj hy₂) (hYSkew jr hrj) ha hD
   have hCross (a b k l : R[G]) (hk : ∀ x : R[G], Commute k x)
       (ha : a * k = a) (hb : b * l = b) (hkl : k * l = 0) : a * b = 0 := by
     rw [← ha, ← hb, mul_assoc a, ← mul_assoc k b l, (hk b).eq, mul_assoc b, hkl,

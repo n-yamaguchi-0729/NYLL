@@ -8,7 +8,7 @@ module
 
 public import Nyll.SchemeTheory.Divisors.ArithmeticBoundaryEtale
 public import Nyll.SchemeTheory.Divisors.Basic
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.SchemeTheory.LocalGeometry.RegularLocal.SystemDomain
 public import Nyll.ArithmeticProjectiveLine.Coordinates.Determinant
 public import Nyll.ArithmeticProjectiveLine.Coordinates.RationalProjectiveCoordinates
@@ -192,7 +192,7 @@ theorem rationalSection_isStrictNormalCrossingsAt
     integralSection_at_integerPrimePoint
       (rationalPointNumerator a) (rationalPointDenominator a)
       ha.choose ha.choose_spec.choose ha.choose_spec.choose_spec p
-  have : IsFiniteEtale e.hom := by constructor
+  have : IsFiniteEtale e.hom := IsFiniteEtale.of_stacks (finiteEtale.of_isIso e.hom)
   change I.IsStrictNormalCrossingsAt (rationalSection a (integerPrimePoint p))
   rw [hpoint, ← hback]
   apply Scheme.IdealSheafData.IsStrictNormalCrossingsAt.comap_of_finiteEtale
@@ -228,7 +228,7 @@ private theorem integralSectionPair_isStrictNormalCrossingsAt_coordinateChange
       e.hom_inv_id, Scheme.IdealSheafData.comap_id]
   have hnormal : J.IsStrictNormalCrossingsAt y :=
     integralSectionPair_isStrictNormalCrossingsAt_infinity p U V A B hAB hdet hval
-  have : IsFiniteEtale e.hom := by constructor
+  have : IsFiniteEtale e.hom := IsFiniteEtale.of_stacks (finiteEtale.of_isIso e.hom)
   change I.IsStrictNormalCrossingsAt (e.inv y)
   rw [← hback]
   apply Scheme.IdealSheafData.IsStrictNormalCrossingsAt.comap_of_finiteEtale

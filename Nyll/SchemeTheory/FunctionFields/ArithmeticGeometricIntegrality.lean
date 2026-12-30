@@ -8,7 +8,7 @@ module
 
 public import Nyll.SchemeTheory.FunctionFields.IntegerBaseChange
 public import Nyll.SchemeTheory.Morphisms.SmoothGeometricallyIntegral
-public import Nyll.SchemeTheory.Morphisms.GeometricallyIrreducibleOverAlgebraicallyClosed
+public import StacksFrontier.AlgebraicGeometry.Variety.Geometrically.IrreducibleSeparablyClosed
 public import Nyll.SchemeTheory.Morphisms.GeometricallyIntegralFieldDescent
 public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.Algebra.Polynomial.Eval.Coeff
@@ -18,6 +18,7 @@ public import Mathlib.AlgebraicGeometry.Limits
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Localization.BaseChange
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-!
 # Arithmetic geometric integrality from the function field
@@ -119,13 +120,9 @@ theorem geometricallyIntegral_arithmeticGenericFiber_of_functionField_tensor_isF
   let g : P ⟶ Spec (CommRingCat.of Ω) := pullback.snd p s
   let : IsIntegral P := integral_pullback_algebraicClosure_of_functionField_tensor_isField p h
   let : GeometricallyIrreducible g :=
-    GeometricallyIrreducible.of_irreducibleSpace_of_isAlgClosed g
-  let : GeometricallyConnected g := by
-    constructor
-    intro K _ y Y fst snd hpb
-    let : IrreducibleSpace Y :=
-      GeometricallyIrreducible.geometrically_irreducibleSpace (f := g) y fst snd hpb
-    infer_instance
+    geometricallyIrreducible_of_irreducibleSpace_of_isSepClosed Ω _ g
+  let : GeometricallyConnected g :=
+    AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible g
   let : GeometricallyIntegral g := Smooth.geometricallyIntegral_of_geometricallyConnected g
   let : Algebra κ Ω :=
     ((algebraMap ℚ Ω).comp specULiftZGenericResidueFieldEquivQ.toRingHom).toAlgebra

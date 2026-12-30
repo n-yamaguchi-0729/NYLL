@@ -9,8 +9,10 @@ module
 public import Nyll.SchemeTheory.Modules.Submodules.FiniteSubmoduleExtension
 public import Nyll.SchemeTheory.Modules.Submodules.SubmoduleTopRestriction
 public import Nyll.SchemeTheory.Modules.FiniteType.FiniteTypeSchemeRestriction
-public import Nyll.SchemeTheory.Modules.Quasicoherent.QuasicoherentPushforward
+public import Nyll.SchemeTheory.Modules.Sections.NativeSectionObjects
+public import StacksFrontier.AlgebraicGeometry.AffinePushforward.Basic
 public import Nyll.SchemeTheory.Modules.FiniteType.FiniteTypeLocality
+import StacksFrontier.AlgebraicGeometry.Scheme.FunctorialityQuasiCoherent.Basic.Pushforward
 
 /-!
 # Finite quasicoherent extensions of actual modules on a compact open
@@ -44,11 +46,11 @@ theorem exists_finiteType_extension_of_qcqs
   have : QuasiCompact U.ι := inferInstance
   let P : X.Modules := (pushforward U.ι).obj V
   have : P.IsQuasicoherent :=
-    isQuasicoherent_pushforward_of_quasiCompact_openImmersion U.ι V
+    AlgebraicGeometry.pushforward_isQuasicoherent U.ι V
   let ε : P.restrict U.ι ≅ V :=
     asIso (C := U.toScheme.Modules) ((restrictAdjunction U.ι).counit.app V)
   have hPft : (P.restrict U.ι).IsFiniteType :=
-    SheafOfModules.IsFiniteType.of_iso
+    SheafOfModules.IsFiniteType.of_sheaf_iso
       (C := U.toScheme.Opens) (R := U.toScheme.ringCatSheaf)
       ((sheafOfModulesEquivalence U.toScheme).functor.mapIso ε.symm)
       (inferInstanceAs V.IsFiniteType)
@@ -62,7 +64,7 @@ theorem exists_finiteType_extension_of_qcqs
     (SheafOfModules.isQuasicoherent X.ringCatSheaf).prop_of_iso e.symm
       (inferInstanceAs P.IsQuasicoherent)
   have hHft : (H.toSheafOfModules.over U).IsFiniteType :=
-    SheafOfModules.IsFiniteType.of_iso
+    SheafOfModules.IsFiniteType.of_sheaf_iso
       (C := Over U) (R := X.ringCatSheaf.over U)
       ((SheafOfModules.overFunctor X.ringCatSheaf U).mapIso e.symm) hPover
   obtain ⟨N, hNqc, hNft, hNU⟩ :=

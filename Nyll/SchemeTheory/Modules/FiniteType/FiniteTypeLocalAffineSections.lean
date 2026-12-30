@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.AlgebraicGeometry.CoherentFinite.Basic
+
 public import Nyll.SchemeTheory.Modules.FiniteType.FiniteTypeAffineSections
 public import Nyll.SchemeTheory.Modules.FiniteType.FiniteTypeSchemeRestriction
 public import Nyll.SchemeTheory.Modules.Localization.AffineSectionLocalizationFinite
@@ -58,7 +60,8 @@ theorem moduleFinite_sections_of_isFiniteType_over
   have : IsAffine U.toScheme := hU
   have : (M.restrict U.ι).IsFiniteType := isFiniteType_restrict_of_over M U hFinite
   have hΓ : Module.Finite Γ(U.toScheme, ⊤) Γ(M.restrict U.ι, ⊤) :=
-    moduleFinite_sections_of_isFiniteType (M.restrict U.ι) ⊤ (isAffineOpen_top U.toScheme)
+    Stacks.AlgebraicGeometry.CoherentFinite.finite_sections (M.restrict U.ι)
+      (isAffineOpen_top U.toScheme)
   have hImage : U.ι ''ᵁ ⊤ = U := U.ι.image_top_eq_opensRange.trans U.opensRange_ι
   have h : Module.Finite Γ(X, U.ι ''ᵁ ⊤) Γ(M, U.ι ''ᵁ ⊤) :=
     finite_sections_of_finite_restriction M U.ι ⊤ hΓ

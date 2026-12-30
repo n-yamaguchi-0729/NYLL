@@ -48,19 +48,18 @@ theorem not_dvd_card_finiteCoverInertia_of_normalCrossings
     (D : X.EffectiveCartierDivisor) (hhor : IsHorizontal D)
     (hreg : D.IsAmbientRegularAlongSupport) (E : Component D)
     (p : ℕ) (hp : p.Prime)
-    (hnc : ∃ x : D.1.subscheme, x ∈ E.val ∧
-      ringChar (X.residueField (D.1.subschemeι x)) = p ∧
-        D.IsNormalCrossingsAt (D.1.subschemeι x)) :
-    letI : ConnectedSpace D.1.supportComplement :=
+    (hnc : ∃ x : D.val.subscheme, x ∈ E.val ∧
+      ringChar (X.residueField (D.val.subschemeι x)) = p ∧
+        D.IsNormalCrossingsAt (D.val.subschemeι x)) :
+    let : ConnectedSpace D.val.supportComplement :=
       boundaryComplement_connectedSpace D hreg
-    ∀ (W : FiniteEtale D.1.supportComplement) (_hW : IsGalois W)
+    ∀ (W : FiniteEtale D.val.supportComplement) (_hW : IsGalois W)
       (z : Spec (.of (AlgebraicClosure (X.residueField (componentPoint D E)))) ⟶
-        (W.hom ≫ D.1.supportComplement.ι).normalization),
-      z ≫ (W.hom ≫ D.1.supportComplement.ι).fromNormalization =
+        (W.hom ≫ D.val.supportComplement.ι).normalization),
+      z ≫ (W.hom ≫ D.val.supportComplement.ι).fromNormalization =
           componentGeometricPoint D E →
         ¬ p ∣ Nat.card (finiteCoverInertia D W E z) := by
-  let : ConnectedSpace D.1.supportComplement := boundaryComplement_connectedSpace D hreg
-  intro W hW z hz
+  intro connected W hW z hz
   obtain ⟨U, f, hf, u, q, hq, hmapped, hpoint⟩ :=
     exists_arithmeticBoundaryChart_with_componentGeometricPoint D hhor hreg E p hp hnc
   let : Etale f := hf
@@ -73,11 +72,11 @@ theorem not_dvd_card_finiteCoverInertia_of_normalCrossings
   let : IsRegularRing V := hVregular
   let : IsIntegrallyClosed V := hVnormal
   obtain ⟨y, hyideal, hy⟩ := hpoint P.asIdeal P.isPrime hqP.le
-  have hzy : z ≫ (W.hom ≫ D.1.supportComplement.ι).fromNormalization =
+  have hzy : z ≫ (W.hom ≫ D.val.supportComplement.ι).fromNormalization =
       y ≫ Scheme.localizationAtPrimeTo U u P.asIdeal ≫ f := by
     exact hz.trans (by simpa only [Scheme.localizationAtPrimeTo, Category.assoc] using hy.symm)
   obtain ⟨qA, hqA, hfixA⟩ :=
-    exists_boundaryAway_normalizationPoint D.1 f u P t hboundary W z y hzy
+    exists_boundaryAway_normalizationPoint D.val f u P t hboundary W z y hzy
   let b := boundaryProduct t r
   have hb : b ≠ 0 := Kummer.splitStrictNormalCrossings_boundaryEquation_ne_zero hNC
   let Away := Localization.Away b
@@ -85,7 +84,7 @@ theorem not_dvd_card_finiteCoverInertia_of_normalCrossings
   let : IsIntegrallyClosed Away := isIntegrallyClosed_of_isLocalization Away
     (Submonoid.powers b)
     (Submonoid.powers_le.mpr (mem_nonZeroDivisors_iff_ne_zero.mpr hb))
-  let c := D.1.boundaryAwayToSupportComplement f u P t hboundary
+  let c := D.val.boundaryAwayToSupportComplement f u P t hboundary
   let a : Spec (.of Away) ⟶ Spec (.of V) :=
     Spec.map (CommRingCat.ofHom (algebraMap V Away))
   let s := genericPoint (Spec (.of Away))
@@ -127,10 +126,10 @@ theorem not_dvd_card_finiteCoverInertia_of_normalCrossings
       e.symm.toMonoidHom
   have hincl : (finiteCoverInertia D W E z).op ≤ J.map μ := by
     intro σ hσ
-    have hσfixed : z ≫ normalizationEndomorphism (W.hom ≫ D.1.supportComplement.ι)
+    have hσfixed : z ≫ normalizationEndomorphism (W.hom ≫ D.val.supportComplement.ι)
         σ.unop.asIso.hom.left (by
           rw [← Category.assoc]
-          exact congrArg (fun k => k ≫ D.1.supportComplement.ι) σ.unop.asIso.hom.w) = z := hσ
+          exact congrArg (fun k => k ≫ D.val.supportComplement.ι) σ.unop.asIso.hom.w) = z := hσ
     obtain ⟨τ, hτimage, hτfixed⟩ := hlift σ.unop ((hfixA σ.unop).mpr hσfixed)
     refine ⟨finiteEtaleAutFunctionFieldAlgEquiv Z τ, (hφfix τ).mpr hτfixed, ?_⟩
     change (FiniteEtale.galoisPullbackComponentQuotientMonoidHom
@@ -148,19 +147,18 @@ theorem not_dvd_card_strictGenericImage_of_normalCrossings
     (D : X.EffectiveCartierDivisor) (hhor : IsHorizontal D)
     (hreg : D.IsAmbientRegularAlongSupport) (E : Component D)
     (p : ℕ) (hp : p.Prime)
-    (hnc : ∃ x : D.1.subscheme, x ∈ E.val ∧
-      ringChar (X.residueField (D.1.subschemeι x)) = p ∧
-        D.IsNormalCrossingsAt (D.1.subschemeι x))
+    (hnc : ∃ x : D.val.subscheme, x ∈ E.val ∧
+      ringChar (X.residueField (D.val.subschemeι x)) = p ∧
+        D.IsNormalCrossingsAt (D.val.subschemeι x))
     {Ξ : Type u} [Field Ξ] [IsSepClosed Ξ]
     (xi : Spec (.of Ξ) ⟶ Spec (.of (boundaryStrictFractionField D E))) :
-    let : ConnectedSpace D.1.supportComplement := boundaryComplement_connectedSpace D hreg
-    ∀ (W : FiniteEtale D.1.supportComplement) (hW : IsGalois W)
+    let : ConnectedSpace D.val.supportComplement := boundaryComplement_connectedSpace D hreg
+    ∀ (W : FiniteEtale D.val.supportComplement) (hW : IsGalois W)
     (w : (FiniteEtale.fiber (xi ≫ boundaryStrictGenericMorphism D hreg E)).obj W),
       ¬ p ∣ Nat.card
         (finiteEtaleGaloisCoverQuotientOfMorphism
           (boundaryStrictGenericMorphism D hreg E) xi W hW w).range := by
-  let : ConnectedSpace D.1.supportComplement := boundaryComplement_connectedSpace D hreg
-  intro _ W hW w
+  intro connected W hW w
   obtain ⟨z, hz, hle⟩ :=
     exists_componentNormalizationPoint_strictImage_le_inertia D hreg E xi W hW w
   have hnot := not_dvd_card_finiteCoverInertia_of_normalCrossings D hhor hreg E p hp hnc W hW z hz

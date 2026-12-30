@@ -59,7 +59,7 @@ theorem continuous_geometricTorsionAction (n : ℕ+) (hn : (n : K) ≠ 0) :
   let e : torsionLevel (L.AlgPoints hc Ω) n ≃
       (Over.mk (Spec.algebraMap K Ω) ⟶ X.toComma) :=
     (L.torsionLevelEquivAlgSchemeKerPoints hc Ω n).trans
-      (schemeHomOverEquivOverHom (Spec.algebraMap K Ω) (L.schemeKerStr (n : ℕ)))
+      (triangleEquiv (Spec.algebraMap K Ω) (L.schemeKerStr (n : ℕ)))
   have equivariant (σ : Ω ≃ₐ[K] Ω) (x : torsionLevel (L.AlgPoints hc Ω) n) :
       e (L.geometricTorsionAction hc n σ x) = σ • e x := by
     apply Over.OverMorphism.ext
@@ -85,12 +85,12 @@ theorem continuous_geometricPrimePowerTateAction
       TateModule.rep p (L.AlgPoints hc Ω) (Ω ≃ₐ[K] Ω) z.1 z.2) := by
   apply TateModule.continuous_rep_of_continuous_levels
   intro n
-  have hn : (n.1 : K) ≠ 0 := by
+  have hn : (n.val : K) ≠ 0 := by
     obtain ⟨k, hk⟩ := n.property
     rw [← hk]
     change (((p ^ k : ℕ) : K)) ≠ 0
     rw [Nat.cast_pow]
     exact pow_ne_zero k hp
-  exact L.continuous_geometricTorsionAction hc d n.1 hn
+  exact L.continuous_geometricTorsionAction hc d n.val hn
 
 end GoodReductionJacobian.RelativeGroupLaw

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -21,7 +21,8 @@ open ProCGroups.Abelian.MixedAbelianProSigma
 namespace EtaleFundamentalGroups.Inertia
 
 attribute [local instance] normalizationCommAlgGaloisAction
-  AlgebraicGeometry.Scheme.Hom.isDominant_of_isOpenImmersion genericPoint_isDominant
+  AlgebraicGeometry.Scheme.Hom.isDominant_of_isOpenImmersion
+    AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint
 
 /-- At a rational point of the normal compactification the literal stalk
 normalization prime provides the full geometric metabelian inertia

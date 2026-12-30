@@ -39,9 +39,7 @@ theorem fieldNormUnits_mapBaseUnitsToExtensionUnits
     normUnits K L
         (LocalFieldTheory.IsNonarchimedeanLocalField.mapBaseUnitsToExtensionUnits K L x) =
       x ^ Module.finrank K L := by
-  ext
-  simp [normUnits, LocalFieldTheory.IsNonarchimedeanLocalField.mapBaseUnitsToExtensionUnits,
-    Algebra.norm_algebraMap]
+  exact fieldNormUnits_algebraMap K L x
 
 /-- Every `[L : K]`-th power of a base unit lies in the field-norm subgroup
 from `L/K`. -/

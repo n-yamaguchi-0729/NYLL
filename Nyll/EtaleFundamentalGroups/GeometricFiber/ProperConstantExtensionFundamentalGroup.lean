@@ -49,7 +49,8 @@ def fundamentalGroupEquivProperConstantExtension
   let i : Spec (CommRingCat.of K) ⟶ Spec (CommRingCat.of k) :=
     coefficientMap (K := k) K
   have hEquivalence : (pullback (Limits.pullback.fst f i)).IsEquivalence :=
-    pullback_isEquivalence_of_isProper_of_isSepClosed_constant_extension k K f
+    pullback_isEquivalence_of_isProper_of_isSepClosed_field_square k K (algebraMap k K)
+      f (Limits.pullback.fst f i) (Limits.pullback.snd f i) (.of_hasPullback f i)
   exact CategoryTheory.PreGaloisCategory.autEquivOfCompIsoOfEquivalence
     (pullback (Limits.pullback.fst f i)) (pullbackFiberIso (Limits.pullback.fst f i) xi)
 

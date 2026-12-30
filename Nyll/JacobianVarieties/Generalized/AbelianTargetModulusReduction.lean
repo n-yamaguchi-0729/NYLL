@@ -6,6 +6,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
+public import StacksFrontier.RingTheory.Smooth.GeometricallyReducedFibres
+
 public import Nyll.JacobianVarieties.Generalized.ProperRationalMapModulus
 public import Nyll.JacobianVarieties.Generalized.GeometricModulusPointedUniversalProperty
 public import Nyll.JacobianVarieties.Generalized.ModulusAbelTransition
@@ -45,7 +47,7 @@ modulus, even a change of support or passage to the empty modulus. -/
 theorem transition_abelianHom_bijective
     (ε : Over.mk (𝟙 (Spec (CommRingCat.of K))) ⟶
       Over.mk ((modulusComplement (modulusCurveMap D)).ι ≫ c))
-    (H : CommGrp (Over (Spec (CommRingCat.of K)))) [IsAbelianScheme H] :
+    (H : CommGrp (Over (Spec (CommRingCat.of K)))) [GroupSchemes.IsAbelianScheme H] :
     Function.Bijective
       (fun ψ : groupScheme c E ⟶ H => transition c D E hDE ≫ ψ) := by
   let r := modulusComplementRestriction c (Scheme.IdealSheafData.inclusion hDE)
@@ -65,7 +67,7 @@ theorem transition_abelianHom_bijective
     have : Smooth (groupScheme c E).X.hom :=
       SmoothOfRelativeDimension.smooth (geometricGenus K c + (e - 1)) _
     have : IsReduced (groupScheme c E).X.left :=
-      isReduced_of_smooth_over_field (g := (groupScheme c E).X.hom) inferInstance
+      isReduced_of_smooth_of_isAffine (groupScheme c E).X.hom
     apply CommGrp.hom_ext
     apply Over.OverMorphism.ext
     exact ext_of_isDominant_of_isSeparated H.X.hom
@@ -78,7 +80,7 @@ theorem transition_abelianHom_bijective
     let qD := aD ≫ φ.hom.hom.hom
     obtain ⟨x⟩ := modulusComplement_nonempty c D
     obtain ⟨q, hq, _⟩ := existsUnique_extension_to_abelianScheme c H UD
-      ⟨x.1, x.2⟩ qD
+      ⟨x.val, x.property⟩ qD
     let jD : Over.mk (UD.ι ≫ c) ⟶ Over.mk c := Over.homMk UD.ι rfl
     let jE : Over.mk (UE.ι ≫ c) ⟶ Over.mk c := Over.homMk UE.ι rfl
     let qE : Over.mk (UE.ι ≫ c) ⟶ H.X := jE ≫ q
@@ -109,7 +111,7 @@ on every test scheme, with no equality-of-support assumption. -/
 theorem abelianHom_kills_transition_kernel
     (ε : Over.mk (𝟙 (Spec (CommRingCat.of K))) ⟶
       Over.mk ((modulusComplement (modulusCurveMap D)).ι ≫ c))
-    (H : CommGrp (Over (Spec (CommRingCat.of K)))) [IsAbelianScheme H]
+    (H : CommGrp (Over (Spec (CommRingCat.of K)))) [GroupSchemes.IsAbelianScheme H]
     (φ : groupScheme c D ⟶ H)
     {S : Over (Spec (CommRingCat.of K))} (x : S ⟶ (groupScheme c D).X)
     (hx : x ≫ (transition c D E hDE).hom.hom.hom = 1) :

@@ -6,7 +6,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-public import Nyll.EtaleFundamentalGroups.Kummer.Completions.Conditional.SamePrimeGlobalBoundaryAway
+public import Nyll.EtaleFundamentalGroups.Kummer.Completions.SamePrime.OneRootExponentUnit
 
 /-!
 # Exact-root completion terminal without a public closed prime
@@ -67,8 +67,8 @@ theorem
   let : p.LiesOver (maximalIdeal D) :=
     (Ideal.liesOver_iff p (maximalIdeal D)).mpr hpUnder.symm
   exact
-    exponent_isUnit_of_adjoinRoot_samePrime_global_completion
-      (A := A) hN hy hyQuot hdim hCharZero (E := E) p hAway
+    exponent_isUnit_of_adjoinRoot_samePrime_completion
+      (A := A) hN hy hyQuot hdim hCharZero (E := E) p (Or.inl hAway)
 
 end EtaleFundamentalGroups.Kummer
 

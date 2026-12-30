@@ -34,10 +34,10 @@ variable {X Y : Scheme.{u}} (I : X.IdealSheafData) (g : Y ⟶ X)
 /-- The native closed-thickening diagram over its fixed ambient scheme. -/
 def finiteSubschemeBaseMap :
     finiteSubschemeDiagram I ⟶ (Functor.const _).obj X where
-  app J := J.unop.1.subschemeι
+  app J := J.unop.val.subschemeι
   naturality J K h := by
-    change inclusion (show K.unop.1 ≤ J.unop.1 from h.unop.le) ≫
-      K.unop.1.subschemeι = J.unop.1.subschemeι ≫ 𝟙 X
+    change inclusion (show K.unop.val ≤ J.unop.val from h.unop.le) ≫
+      K.unop.val.subschemeι = J.unop.val.subschemeι ≫ 𝟙 X
     rw [inclusion_subschemeι, Category.comp_id]
 
 /-- The actual base-changed finite closed thickenings. -/
@@ -54,64 +54,64 @@ def finiteSubschemeBaseChangeCone : Cone (finiteSubschemeBaseChangeDiagram I g) 
 
 theorem finiteSubschemeBaseChangeDiagram_map_snd
     {J K : (FiniteSubideal I)ᵒᵖ} (h : J ⟶ K) :
-    (finiteSubschemeBaseChangeDiagram I g).map h ≫ pullback.snd K.unop.1.subschemeι g =
-      pullback.snd J.unop.1.subschemeι g :=
+    (finiteSubschemeBaseChangeDiagram I g).map h ≫ pullback.snd K.unop.val.subschemeι g =
+      pullback.snd J.unop.val.subschemeι g :=
   pullback.lift_snd _ _ _
 
 theorem finiteSubschemeBaseChangeCone_projection_snd (J : (FiniteSubideal I)ᵒᵖ) :
-    (finiteSubschemeBaseChangeCone I g).π.app J ≫ pullback.snd J.unop.1.subschemeι g =
+    (finiteSubschemeBaseChangeCone I g).π.app J ≫ pullback.snd J.unop.val.subschemeι g =
       pullback.snd I.subschemeι g :=
   pullback.lift_snd _ _ _
 
 /-- The actual stage closed immersions into the new ambient scheme. -/
 def finiteSubschemeBaseChangeMap :
     finiteSubschemeBaseChangeDiagram I g ⟶ (Functor.const _).obj Y where
-  app J := pullback.snd J.unop.1.subschemeι g
+  app J := pullback.snd J.unop.val.subschemeι g
   naturality J K h := by
     change (finiteSubschemeBaseChangeDiagram I g).map h ≫
-      pullback.snd K.unop.1.subschemeι g = pullback.snd J.unop.1.subschemeι g ≫ 𝟙 Y
+      pullback.snd K.unop.val.subschemeι g = pullback.snd J.unop.val.subschemeι g ≫ 𝟙 Y
     rw [finiteSubschemeBaseChangeDiagram_map_snd, Category.comp_id]
 
 instance {J K : (FiniteSubideal I)ᵒᵖ} (h : J ⟶ K) :
     IsClosedImmersion ((finiteSubschemeBaseChangeDiagram I g).map h) := by
   have hJ : IsClosedImmersion
-      (pullback.snd (J.unop.1.subschemeι : J.unop.1.subscheme ⟶ X) g) :=
+      (pullback.snd (J.unop.val.subschemeι : J.unop.val.subscheme ⟶ X) g) :=
     MorphismProperty.IsStableUnderBaseChange.of_isPullback (P := @IsClosedImmersion.{u})
       (self := IsClosedImmersion.isStableUnderBaseChange)
-      (IsPullback.of_hasPullback J.unop.1.subschemeι g) inferInstance
+      (IsPullback.of_hasPullback J.unop.val.subschemeι g) inferInstance
   have hK : IsClosedImmersion
-      (pullback.snd (K.unop.1.subschemeι : K.unop.1.subscheme ⟶ X) g) :=
+      (pullback.snd (K.unop.val.subschemeι : K.unop.val.subscheme ⟶ X) g) :=
     MorphismProperty.IsStableUnderBaseChange.of_isPullback (P := @IsClosedImmersion.{u})
       (self := IsClosedImmersion.isStableUnderBaseChange)
-      (IsPullback.of_hasPullback K.unop.1.subschemeι g) inferInstance
+      (IsPullback.of_hasPullback K.unop.val.subschemeι g) inferInstance
   have hcomp : IsClosedImmersion ((finiteSubschemeBaseChangeDiagram I g).map h ≫
-      pullback.snd K.unop.1.subschemeι g) := by
+      pullback.snd K.unop.val.subschemeι g) := by
     rw [finiteSubschemeBaseChangeDiagram_map_snd]
     exact hJ
   exact @IsClosedImmersion.of_comp_isClosedImmersion
-    (pullback J.unop.1.subschemeι g) (pullback K.unop.1.subschemeι g) Y
+    (pullback J.unop.val.subschemeι g) (pullback K.unop.val.subschemeι g) Y
     ((finiteSubschemeBaseChangeDiagram I g).map h)
-    (pullback.snd K.unop.1.subschemeι g) hK hcomp
+    (pullback.snd K.unop.val.subschemeι g) hK hcomp
 
 instance [CompactSpace Y] (J : (FiniteSubideal I)ᵒᵖ) :
     CompactSpace ((finiteSubschemeBaseChangeDiagram I g).obj J) := by
-  change CompactSpace (pullback J.unop.1.subschemeι g : Scheme.{u})
+  change CompactSpace (pullback J.unop.val.subschemeι g : Scheme.{u})
   have : IsClosedImmersion
-      (pullback.snd (J.unop.1.subschemeι : J.unop.1.subscheme ⟶ X) g) :=
+      (pullback.snd (J.unop.val.subschemeι : J.unop.val.subscheme ⟶ X) g) :=
     MorphismProperty.IsStableUnderBaseChange.of_isPullback (P := @IsClosedImmersion.{u})
       (self := IsClosedImmersion.isStableUnderBaseChange)
-      (IsPullback.of_hasPullback J.unop.1.subschemeι g) inferInstance
-  exact QuasiCompact.compactSpace_of_compactSpace (pullback.snd J.unop.1.subschemeι g)
+      (IsPullback.of_hasPullback J.unop.val.subschemeι g) inferInstance
+  exact QuasiCompact.compactSpace_of_compactSpace (pullback.snd J.unop.val.subschemeι g)
 
 instance [QuasiSeparatedSpace Y] (J : (FiniteSubideal I)ᵒᵖ) :
     QuasiSeparatedSpace ((finiteSubschemeBaseChangeDiagram I g).obj J) := by
-  change QuasiSeparatedSpace (pullback J.unop.1.subschemeι g : Scheme.{u})
+  change QuasiSeparatedSpace (pullback J.unop.val.subschemeι g : Scheme.{u})
   have : IsClosedImmersion
-      (pullback.snd (J.unop.1.subschemeι : J.unop.1.subscheme ⟶ X) g) :=
+      (pullback.snd (J.unop.val.subschemeι : J.unop.val.subscheme ⟶ X) g) :=
     MorphismProperty.IsStableUnderBaseChange.of_isPullback (P := @IsClosedImmersion.{u})
       (self := IsClosedImmersion.isStableUnderBaseChange)
-      (IsPullback.of_hasPullback J.unop.1.subschemeι g) inferInstance
-  exact quasiSeparatedSpace_of_quasiSeparated (pullback.snd J.unop.1.subschemeι g)
+      (IsPullback.of_hasPullback J.unop.val.subschemeι g) inferInstance
+  exact quasiSeparatedSpace_of_quasiSeparated (pullback.snd J.unop.val.subschemeι g)
 
 /-- Pullback preserves the actual limit in the over category; forgetting
 the new ambient scheme preserves this connected limit. -/

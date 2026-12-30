@@ -1,0 +1,142 @@
+[
+  {
+    "library": "NYLL",
+    "title": "Algebraicity of the moduli stack of pointed curves",
+    "statement": "For every genus g and number of markings n, the stack 𝓜_{g,n} is algebraic over Spec ℤ. The proof restricts the stack of curves to the smooth genus-g locus and adds the sections through an ordered configuration space.",
+    "hypotheses": "Take g, n ≥ 0. The families are smooth and proper, with geometrically connected fibers of genus g and n ordered, pairwise disjoint sections. The big fppf site contains Spec ℤ. Algebraicity needs no stability inequality.",
+    "reference": "The Stacks Project, Moduli of Curves, §109.16, especially Tag 0E82 (the unmarked genus locus). https://stacks.math.columbia.edu/tag/0DZY",
+    "source": "Nyll/ModuliOfCurves/Stacks/DeligneMumford.lean",
+    "declaration": "Mgn_algebraic",
+    "slug": "moduli-algebraicity"
+  },
+  {
+    "library": "NYLL",
+    "title": "The Deligne–Mumford property in the stable range",
+    "statement": "The smooth pointed moduli stack 𝓜_{g,n} over Spec ℤ is Deligne–Mumford when 2g − 2 + n > 0. The key step rules out nonzero infinitesimal automorphisms fixing all the marked points.",
+    "hypotheses": "Use smooth proper curves with geometrically connected fibers of genus g and n ordered, pairwise disjoint sections on a big fppf site containing Spec ℤ. The inequality requires at least three markings in genus zero and one in genus one. This statement concerns the smooth locus.",
+    "reference": "F. F. Knudsen, The projectivity of the moduli space of stable curves, II, Math. Scand. 52 (1983), 161–199, for the stable pointed stack and its smooth locus. https://doi.org/10.7146/math.scand.a-12001",
+    "source": "Nyll/ModuliOfCurves/Stacks/DeligneMumford.lean",
+    "declaration": "Mgn_DM",
+    "slug": "deligne-mumford"
+  },
+  {
+    "library": "NYLL",
+    "title": "Hilbert’s irreducibility theorem over the rationals",
+    "statement": "One rational tuple specializes every polynomial in the family to an irreducible polynomial over ℚ while avoiding the prescribed hypersurface. Equivalently, ℚ is Hilbertian.",
+    "hypotheses": "Use finitely many parameters T and a finite family in ℚ[T][X]. Each member must be irreducible and separable in X over ℚ(T). The polynomial q in ℚ[T] specifying the excluded locus q = 0 must be nonzero.",
+    "reference": "D. Hilbert, Ueber die Irreducibilität ganzer rationaler Functionen mit ganzzahligen Coefficienten, J. Reine Angew. Math. 110 (1892), 104–129. See also Fried and Jarden, Field Arithmetic, 4th ed., §§13.1 and 14.4. https://doi.org/10.1515/crll.1892.110.104",
+    "source": "Nyll/GaloisCohomology/HilbertianFields/RationalNumbers/Hilbertian.lean",
+    "declaration": "isHilbertian_rat",
+    "slug": "hilbert-irreducibility"
+  },
+  {
+    "library": "NYLL",
+    "title": "Haran’s diamond theorem",
+    "statement": "An intermediate field M of the compositum AB of two Galois extensions of a Hilbertian field K is Hilbertian if M lies in neither A nor B.",
+    "hypotheses": "Take a Galois extension Ω/K containing A, B and M. Assume K is Hilbertian, both A/K and B/K are Galois, M ⊆ AB, M ⊈ A and M ⊈ B. The branches can be infinite and M/K need not be normal.",
+    "reference": "D. Haran, Hilbertian fields under separable algebraic extensions, Invent. Math. 137 (1999), Theorem 4.1. See also Fried and Jarden, Field Arithmetic, 4th ed., Theorem 15.2.3. https://www.tau.ac.il/~haran/Papers/diamond.pdf",
+    "source": "Nyll/GaloisCohomology/HilbertianFields/Diamond/Theorem.lean",
+    "declaration": "IsHilbertian.diamond",
+    "slug": "haran-diamond"
+  },
+  {
+    "library": "NYLL",
+    "title": "Nonabelian Chebotarev density over finite fields",
+    "statement": "Arithmetic Frobenius elements of finite-field-valued points are dense in the full étale fundamental group. In particular, their images meet every element of every finite continuous quotient when all choices of paths to the base point are allowed.",
+    "hypotheses": "Let X be an integral scheme smooth over a finite field and fix a geometric point over a separably closed field. The dimension is arbitrary. The set includes positive powers of closed-point Frobenius elements. The conclusion is topological density, with no counting estimate.",
+    "reference": "For the classical positive-dimensional closed-point version, see A. Cadoret and A. Tamagawa, Variations on a Tannakian Cebotarev density theorem, §1, p. 1. https://webusers.imj-prg.fr/~anna.cadoret/CeboTannakian.pdf",
+    "source": "Nyll/EtaleFundamentalGroups/Frobenius/Smooth.lean",
+    "declaration": "dense_fieldFrobeniusElements_smooth",
+    "slug": "chebotarev-density"
+  },
+  {
+    "library": "GeneralizedJacobianVarieties",
+    "title": "Factorization through the degree-one Picard torsor",
+    "statement": "A morphism q from U to G admits an effective Cartier modulus D over the ground field with complement U. For this D there is a unique pair consisting of a homomorphism J_D → G and an equivariant map Pic¹_D → G whose composite with the Abel map is q.",
+    "hypotheses": "Let C be a smooth proper geometrically integral curve over any field, U a nonempty open subset and G a separated commutative group scheme locally of finite type over that field. Uniqueness concerns the pair for the chosen modulus. No rational base point is required.",
+    "reference": "J.-P. Serre, Algebraic Groups and Class Fields, GTM 117 (1988), Chapters III and V, for the classical theory of moduli and generalized Jacobians. https://doi.org/10.1007/978-1-4612-1035-1",
+    "source": "Nyll/JacobianVarieties/Generalized/GeneralGroupPicardOneFactorization.lean",
+    "declaration": "exists_modulus_unique_picardOneFactor",
+    "slug": "generalized-jacobian-unpointed-factorization"
+  },
+  {
+    "library": "GeneralizedJacobianVarieties",
+    "title": "The least conductor of a map to a commutative group",
+    "statement": "There is a unique divisor D such that a modulus E works for the map precisely when E ≥ D coefficientwise. Its coefficient is zero at every place centered in the given open set.",
+    "hypotheses": "Work over an algebraically closed field. Take a smooth proper integral curve, a nonempty open subset U and a morphism from U to a separated commutative group scheme locally of finite type.",
+    "reference": "J.-P. Serre, Algebraic Groups and Class Fields, GTM 117 (1988), Chapter III, on moduli and local symbols. https://doi.org/10.1007/978-1-4612-1035-1",
+    "source": "Nyll/JacobianVarieties/Generalized/GeneralGroupLocalSymbolExistence.lean",
+    "declaration": "existsUnique_group_regularMap_modulus_classification",
+    "slug": "least-conductor"
+  },
+  {
+    "library": "GeneralizedJacobianVarieties",
+    "title": "Perfection of the prime-to-characteristic Weil pairing",
+    "statement": "The divisorial Weil pairing identifies Pic⁰(F)[n] with its group of characters valued in the nth roots of unity. In particular, every nonzero torsion class pairs nontrivially with some other class.",
+    "hypotheses": "Let K be algebraically closed and F a finite extension of K(x) for x transcendental over K. Assume n > 0 is invertible in K and Pic⁰(F)[n] is finite. The theorem takes principal-divisor data and the divisorial Weil pairing as inputs.",
+    "reference": "For the classical Weil pairing, see J. S. Milne, Abelian Varieties, course notes, §13. https://jmilne.org/math/CourseNotes/AV.pdf#page=63",
+    "source": "Nyll/JacobianVarieties/WeilPairing/PrimeToCharacteristicNondegeneracy.lean",
+    "declaration": "perfect_of_isUnit",
+    "slug": "weil-pairing"
+  },
+  {
+    "library": "GeneralizedJacobianVarieties",
+    "title": "Reciprocal Frobenius eigenvalues on the first cohomology of a curve",
+    "statement": "If Frobenius on H¹ of the geometric curve with ℚℓ coefficients has a nonzero eigenvector of eigenvalue r, it also has one of eigenvalue q/r. The proof transports the pairing on divisor classes through the Kummer comparison with the Tate module.",
+    "hypotheses": "The curve is smooth, proper and geometrically integral over a field of q elements. Base change to an algebraic closure and take a prime ℓ invertible in the field. The statement assumes r, s ∈ ℤℓ with r ≠ 0 and rs = q. It requires no rational point over the finite field.",
+    "reference": "P. Deligne, La conjecture de Weil, I, Publ. Math. IHÉS 43 (1974), §2, (2.4), specialized to degree one on a curve. https://jmilne.org/math/Documents/DeligneWeilI.pdf#page=8",
+    "source": "Nyll/JacobianVarieties/WeilPairing/ProperFrobeniusReciprocal.lean",
+    "declaration": "exists_reciprocal_proper_h1_eigenvector",
+    "slug": "reciprocal-frobenius"
+  },
+  {
+    "library": "JannsenWingberg",
+    "title": "A marked presentation of the absolute Galois group of a p-adic field",
+    "statement": "For n = [K : ℚₚ] and residue cardinality q, the absolute Galois group of K has generators σ, τ, x₀, …, xₙ. Its relative profinite presentation imposes στσ⁻¹ = τ^q, one explicit wild relation and the condition that the closed normal subgroup generated by the xᵢ is pro-p. The images of σ and τ mark Frobenius and inertia in the tame quotient.",
+    "hypotheses": "Take an odd prime p and a finite extension K of ℚₚ with the nonarchimedean local field topology and a valuation extending the p-adic valuation. The theorem constructs the cyclotomic parameters and the quotient map.",
+    "reference": "U. Jannsen and K. Wingberg, Die Struktur der absoluten Galoisgruppe 𝔭-adischer Zahlkörper, Invent. Math. 70 (1982), 71–98. https://doi.org/10.1007/BF01393199",
+    "source": "Nyll/JannsenWingberg/Arithmetic/AbsoluteGaloisPresentation.lean",
+    "declaration": "exists_padicFiniteExtension_absoluteGaloisPresentation",
+    "slug": "absolute-galois-presentation"
+  },
+  {
+    "library": "JannsenWingberg",
+    "title": "Splitting off wild inertia",
+    "statement": "A continuous lift of the marked tame generators gives a splitting of the tame projection. Multiplying a wild inertia element by the chosen lift identifies the resulting semidirect product with the absolute Galois group.",
+    "hypotheses": "Take a finite extension K of ℚₚ with its extended valuation and local field topology. Fix a separable closure and a maximal ideal of the integral closure of the valuation ring. Here p may also be 2.",
+    "reference": "For the splitting background see F.-V. Kuhlmann, M. Pank and P. Roquette, Immediate and purely wild extensions of valued fields, Manuscripta Math. 55 (1986), 39–67. https://fvkuhlmann.de/KPR.pdf",
+    "source": "Nyll/JannsenWingberg/Arithmetic/PadicWildTameDecomposition.lean",
+    "declaration": "exists_padicFiniteExtension_wildTame_semidirectProduct_equiv",
+    "slug": "wild-inertia-splitting"
+  },
+  {
+    "library": "SawinTotallyRealTowers",
+    "title": "Sawin’s totally real fields with a common infinite set of split primes",
+    "statement": "There is a uniform bound B and an infinite set Q of rational primes congruent to 1 modulo 4 such that totally real number fields of arbitrarily large degree have root discriminant at most B and split every prime of Q completely.",
+    "hypotheses": "The existence statement is unconditional. Both B and Q are chosen before the lower bound on the degree. The proof takes B = 255255. The conclusion supplies a field for each degree bound.",
+    "reference": "N. Alon et al., Remarks on the disproof of the unit distance conjecture (2026), Proposition 2.3. https://arxiv.org/abs/2605.20695",
+    "source": "Nyll/SawinTotallyRealTowers/SawinTotallyRealTower.lean",
+    "declaration": "sawin_totally_real_tower",
+    "slug": "sawin-totally-real-tower"
+  },
+  {
+    "library": "SawinTotallyRealTowers",
+    "title": "A uniform discriminant bound in a single Galois tower",
+    "statement": "One totally real Galois extension L of ℚ contains finite Galois subextensions of unbounded degree. Every finite Galois subextension E satisfies |disc(E)| ≤ 255255^[E : ℚ].",
+    "hypotheses": "The theorem constructs L inside an algebraic closure of ℚ. The bound applies to every finite Galois layer inside this L. The numerical constant is a witness from the construction.",
+    "reference": "J. Martinet, Tours de corps de classes et estimations de discriminants, Invent. Math. 44 (1978), 65–73, for the class-field-tower method. https://doi.org/10.1007/BF01389902",
+    "source": "Nyll/SawinTotallyRealTowers/MartinetCorollary.lean",
+    "declaration": "exists_totallyReal_tower_discr_natAbs_le",
+    "slug": "galois-tower"
+  },
+  {
+    "library": "SawinTotallyRealTowers",
+    "title": "Shafarevich’s relation-rank bound for odd primes",
+    "statement": "Let G be the Galois group of the maximal everywhere-unramified pro-p extension of F. Continuous H²(G, 𝔽ₚ) is finite dimensional, with dimension at most d(G) + r₁ + r₂ − 1 + δ. Here d(G) is the minimum number of topological generators and r₁ and r₂ count real and complex places.",
+    "hypotheses": "Let F be a number field and p an odd prime. The coefficient action is trivial. Set δ = 1 when F contains a primitive pth root of unity and δ = 0 otherwise. The odd-prime restriction excludes its direct use in a pro-2 tower.",
+    "reference": "I. R. Shafarevich, Extensions à points de ramification donnés, Publ. Math. IHÉS 18 (1963), 71–92. https://doi.org/10.1007/BF02684785",
+    "source": "Nyll/SawinTotallyRealTowers/UnramifiedProPRelationRank/RelationRank/ShafarevichRelationRankBound.lean",
+    "declaration": "shafarevich_relation_rank_bound",
+    "slug": "shafarevich-relation-rank"
+  }
+]

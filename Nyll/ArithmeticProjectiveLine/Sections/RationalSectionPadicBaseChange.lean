@@ -38,9 +38,9 @@ is Mathlib's ring of p-adic integers, not the localization of `ℤ` at `(p)`.
 The coefficient morphism is affine and flat: it is a base change of
 `Spec ℤ_[p] ⟶ Spec ℤ`, and the characteristic-zero domain `ℤ_[p]` is a
 torsion-free, hence flat, integer module. The projective-space pullback theorem
-is reused from `SchemeTheory.ProjectiveSpace.BaseChange`, with its retained
-Anthropic FLT provenance. This file does not assert preservation of reducedness
-under arbitrary flat pullback or the normal-crossing equivalence of Lemma 2.3.
+is reused from `SchemeTheory.ProjectiveSpace.BaseChange`. This file does not
+assert preservation of reducedness under arbitrary flat pullback or the
+normal-crossing equivalence of Lemma 2.3.
 -/
 
 @[expose] public section

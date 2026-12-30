@@ -6,19 +6,20 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.RingTheory.AdicCompletion.CompletionFromQuotientEquivalences
-public import Nyll.SchemeTheory.RingTheory.Derivation.IdealPowers
+public import StacksFrontier.RingTheory.AdicCompletion.EvalFactorPow
 public import Mathlib.Algebra.Module.LinearMap.Defs
 public import Mathlib.LinearAlgebra.SModEq.Basic
 public import Mathlib.RingTheory.AdicCompletion.Algebra
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
+import StacksFrontier.RingTheory.Derivation.Extension
 
 /-!
 # Extending derivations to an adic completion
 
-A derivation sends the `(n+1)`st power of every ideal into its `n`th power.
+A derivation sends the `(n+1)`st power of every ideal into its `n`th power
+by the ideal-power estimate in [Stacks 07PE](https://stacks.math.columbia.edu/tag/07PE).
 Consequently applying it to a Cauchy sequence after shifting the index by
 one gives another Cauchy sequence. This construction descends through the
 native map from Cauchy sequences to the adic completion.
@@ -43,7 +44,7 @@ private theorem quotient_derivative_eq (n : ℕ) {a b : R}
     Ideal.Quotient.mk (I ^ n) (D a) = Ideal.Quotient.mk (I ^ n) (D b) := by
   apply Ideal.Quotient.eq.mpr
   rw [← map_sub D]
-  exact D.map_mem_pow_succ I n (Ideal.Quotient.eq.mp h)
+  exact Stacks.DerivationExtension.map_mem_pow_of_mem_pow_succ D I n (Ideal.Quotient.eq.mp h)
 
 /-- Differentiate an adic Cauchy sequence after shifting the ideal-power index by one. -/
 def adicSequence (a : AdicCompletion.AdicCauchySequence I R) :
@@ -54,7 +55,7 @@ def adicSequence (a : AdicCompletion.AdicCauchySequence I R) :
     have h : a (m + 1) - a (n + 1) ∈ I ^ (m + 1) := by
       simpa only [Ideal.smul_eq_mul, Ideal.mul_top] using
         (SModEq.sub_mem.mp (a.property (Nat.add_le_add_right hmn 1)))
-    have hD := D.map_mem_pow_succ I m h
+    have hD := Stacks.DerivationExtension.map_mem_pow_of_mem_pow_succ D I m h
     rw [map_sub] at hD
     simpa only [Ideal.smul_eq_mul, Ideal.mul_top] using hD⟩
 
@@ -99,7 +100,7 @@ private theorem eval_of_succ_rep (n : ℕ) (x : AdicCompletion I R) (r : R)
     AdicCompletion.evalₐ I n x =
         Ideal.Quotient.factorPow I (Nat.le_succ n)
           (AdicCompletion.evalₐ I (n + 1) x) :=
-      (AdicCompletion.factorPow_evalRing I (Nat.le_succ n) x).symm
+      (AdicCompletion.factorPow_evalₐ I (Nat.le_succ n) x).symm
     _ = Ideal.Quotient.factorPow I (Nat.le_succ n)
         (Ideal.Quotient.mk (I ^ (n + 1)) r) :=
       congrArg (Ideal.Quotient.factorPow I (Nat.le_succ n)) hr

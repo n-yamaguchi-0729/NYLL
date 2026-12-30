@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -101,7 +101,7 @@ theorem projective_integralSecondLayerScalarKernel
       (Pi.single (Sum.inl i) 1))).toMul = y i ^ (Q : ℕ))
     (hEComm : ∀ t : {t : Fin d × Fin d // t.1 < t.2},
       ι (eRel (Submodule.Quotient.mk (Pi.single (Sum.inr t) 1))).toMul =
-        ⁅y t.1.1, y t.1.2⁆)
+        ⁅y t.val.1, y t.val.2⁆)
     (hCup : IsUnit (v (Sum.inr ⟨(i₀, i₁), hOrder⟩)))
     (aI : σ.IntertwiningMap ρS)
     (ha : ∀ s f w, aI (transportPowerExteriorMap e θ ((s, f), w)) = s) :
@@ -337,7 +337,7 @@ theorem projective_modelSecondLayerScalarKernel (hp : 2 < p)
       (Pi.single (Sum.inl i) 1))).toMul = y i ^ p)
     (hEComm : ∀ t : {t : Fin d × Fin d // t.1 < t.2},
       ι (eRel (Submodule.Quotient.mk (Pi.single (Sum.inr t) 1))).toMul =
-        ⁅y t.1.1, y t.1.2⁆)
+        ⁅y t.val.1, y t.val.2⁆)
     (hCup : v (Sum.inr ⟨(ν.symm none, ν.symm (some none)), hOrder⟩) ≠ 0)
     (aI : σ.IntertwiningMap (scalarCoordinatesRepresentation p β))
     (ha : ∀ s f w, aI (transportPowerExteriorMap e θ ((s, f), w)) = s) :

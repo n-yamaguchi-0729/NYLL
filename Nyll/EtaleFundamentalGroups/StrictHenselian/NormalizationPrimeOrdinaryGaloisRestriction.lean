@@ -70,7 +70,7 @@ theorem ordinaryHenselizationAbsoluteGalois_restriction_range
     have hfixed :=
       (ordinaryHenselizationFractionToNormalizationField_comp_eq_self_iff A K L Q hQ σ).mpr hσ
     let τ : Gal(L/FractionRing (ordinaryHenselization A)) :=
-      { σ.toRingEquiv with commutes' := fun y => RingHom.congr_fun hfixed y }
+      AlgEquiv.ofCommutes σ.toRingEquiv fun y => RingHom.congr_fun hfixed y
     refine ⟨τ, ?_⟩
     apply AlgEquiv.ext
     intro y

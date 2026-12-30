@@ -49,8 +49,6 @@ open scoped CategoryTheory.MonObj
 
 namespace AlgebraicCurve.CurveModel
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 variable {K : Type u} [Field K] [IsAlgClosed K]
   {F : Type v} [Field F] [Algebra K F] (M : CurveModel K F)
 
@@ -84,7 +82,7 @@ theorem splitTorusMapRationalCoordinates_eval (U : M.C.Opens) [Nonempty U] (n : 
       (commGroupPointEquiv (splitTorus K n) (U.ι ≫ M.toBase) q) i
   have heval := M.openSectionFunction_eval U s.val x
   have hnat := splitTorusPointEquiv_naturality K n
-    (Over.homMk x.1 x.2 : Over.mk (𝟙 _) ⟶ Over.mk (U.ι ≫ M.toBase))
+    (Over.homMk x.val x.property : Over.mk (𝟙 _) ⟶ Over.mk (U.ι ≫ M.toBase))
     (commGroupPointEquiv (splitTorus K n) (U.ι ≫ M.toBase) q) i
   have hvalue := congrArg
     (fun a : (sectionsAlgebra K (Over.mk (𝟙 (Spec (CommRingCat.of K)))))ˣ =>
@@ -128,7 +126,7 @@ theorem splitTorus_regularMapHasModulus
   have : Nonempty U := by
     refine ⟨⟨genericPoint M.C, ?_⟩⟩
     change genericPoint M.C ∉ I.support
-    apply (I.stalkIdeal_eq_top_iff_notMem_support (genericPoint M.C)).mp
+    apply (I.stalkIdeal_eq_top_iff (x := genericPoint M.C)).mp
     exact (Ideal.eq_bot_or_top (I.stalkIdeal (genericPoint M.C))).resolve_left
       ((modulusCurveIdeal_isInvertible D).stalkIdeal_ne_bot (genericPoint M.C))
   have : IsCurveOver K F :=
@@ -184,7 +182,7 @@ theorem exists_splitTorus_regularMap_modulus (U : M.C.Opens)
     (hU : (U : Set M.C).Nonempty) (n : ℕ)
     (q : SchemeHomOver (U.ι ≫ M.toBase) (splitTorus K n).X.hom) :
     ∃ D : Modulus K F,
-      (∀ w, D w = 0 → (M.placeEquiv.symm w).1 ∈ U) ∧
+      (∀ w, D w = 0 → (M.placeEquiv.symm w).val ∈ U) ∧
       D.HasModulus (M.regularMapValues U (splitTorus K n) q) := by
   have : Nonempty U := ⟨⟨hU.choose, hU.choose_spec⟩⟩
   have : IsCurveOver K F :=
@@ -227,8 +225,8 @@ theorem exists_splitTorus_regularMapHasModulus (U : M.C.Opens)
     ∃ (d : ℕ) (D : RelEffCartierDiv M.toBase d (𝟙 (Spec (CommRingCat.of K))))
       (hDU : modulusComplement (modulusCurveMap D) ≤ U),
       M.regularMapHasModulus D (splitTorus K n)
-        ⟨M.C.homOfLE hDU ≫ q.1, by
-          rw [Category.assoc, q.2, ← Category.assoc, Scheme.homOfLE_ι]⟩ := by
+        ⟨M.C.homOfLE hDU ≫ q.val, by
+          rw [Category.assoc, q.property, ← Category.assoc, Scheme.homOfLE_ι]⟩ := by
   obtain ⟨I, hI, hIU, hmod⟩ := M.exists_splitTorus_cartierModulus U hU n q
   obtain ⟨d, D, hDI⟩ := M.exists_relativeDivisor_ideal I hI
   have hVU : modulusComplement (modulusCurveMap D) ≤ U := by

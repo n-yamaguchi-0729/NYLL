@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_exists_rationalPoint_enumeration_of_natCard_pullback_eq.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -17,72 +11,67 @@ public import Mathlib.AlgebraicGeometry.PullbackCarrier
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
 
-/-!
-# exists rational Point enumeration of nat Card pullback eq
--/
+/-! # Indexing the rational points of a finite intersection -/
 
 @[expose] public section
 
-section ProofImplementation
+namespace AlgebraicGeometry
 
-namespace AlgebraicCurves.Geometry.Schemes.Proofs
-namespace exists_rationalPoint_enumeration_of_natCard_pullback_eq
+open CategoryTheory CategoryTheory.Limits NeronModelInfra TopologicalSpace
 
 universe u
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry NeronModelInfra
+private theorem enumerateFinitePoints {K : Type u} [Field K] [IsAlgClosed K]
+    {P : Scheme.{u}} (f : P ⟶ Spec (.of K)) [LocallyOfFiniteType f] {s : ℕ}
+    (size : Nat.card P = s) (pos : 0 < s) :
+    ∃ e : Fin s ≃ SchemeHomOver (𝟙 (Spec (.of K))) f,
+      Function.Bijective (fun i => (e i).val (IsLocalRing.closedPoint K)) := by
+  have : Finite P := Nat.finite_of_card_ne_zero (size.trans_ne pos.ne')
+  have : JacobsonSpace P := LocallyOfFiniteType.jacobsonSpace f
+  have : DiscreteTopology P := inferInstance
+  let e : closedPoints P ≃ P :=
+    Equiv.ofBijective Subtype.val ⟨Subtype.val_injective, fun x => ⟨⟨x, isClosed_singleton⟩, rfl⟩⟩
+  let a := (pointEquivClosedPoint f).trans e
+  let index := (Finite.equivFin P).trans (finCongr size)
+  exact ⟨index.symm.trans a.symm, a.bijective.comp (index.symm.trans a.symm).bijective⟩
 
-theorem _root_.AlgebraicGeometry.exists_rationalPoint_enumeration_of_natCard_pullback_eq
+theorem exists_rationalPoint_enumeration_of_natCard_pullback_eq
     (κ : Type u) [Field κ] [IsAlgClosed κ]
     {X C₁ C₂ : Scheme.{u}} (x : X ⟶ Spec (.of κ))
     {c₁ : C₁ ⟶ Spec (.of κ)} {c₂ : C₂ ⟶ Spec (.of κ)} [LocallyOfFiniteType c₁] [LocallyOfFiniteType
       c₂]
-    (i₁ : SchemeHomOver c₁ x) (i₂ : SchemeHomOver c₂ x) [IsClosedImmersion i₁.1] [IsClosedImmersion
-      i₂.1]
-    (s : ℕ) (hs : Nat.card ↥(pullback i₁.1 i₂.1) = s) (hs0 : 0 < s) :
+    (i₁ : SchemeHomOver c₁ x)
+      (i₂ : SchemeHomOver c₂ x) [IsClosedImmersion i₁.val] [IsClosedImmersion
+      i₂.val]
+    (s : ℕ) (hs : Nat.card ↥(pullback i₁.val i₂.val) = s) (hs0 : 0 < s) :
     ∃ (p₁ : Fin s → SchemeHomOver (𝟙 (Spec (.of κ))) c₁) (p₂ : Fin s → SchemeHomOver (𝟙 (Spec (.of
       κ))) c₂),
-      (Function.Injective fun j => (p₁ j).1.base (IsLocalRing.closedPoint κ)) ∧
-      (∀ j, (p₁ j).1 ≫ i₁.1 = (p₂ j).1 ≫ i₂.1) ∧
-      ∀ (q₁ : C₁) (q₂ : C₂), i₁.1.base q₁ = i₂.1.base q₂ →
-        ∃ j, q₁ = (p₁ j).1.base (IsLocalRing.closedPoint κ) ∧ q₂ = (p₂ j).1.base
+      (Function.Injective fun j => (p₁ j).val.base (IsLocalRing.closedPoint κ)) ∧
+      (∀ j, (p₁ j).val ≫ i₁.val = (p₂ j).val ≫ i₂.val) ∧
+      ∀ (q₁ : C₁) (q₂ : C₂), i₁.val.base q₁ = i₂.val.base q₂ →
+        ∃ j, q₁ = (p₁ j).val.base (IsLocalRing.closedPoint κ) ∧ q₂ = (p₂ j).val.base
           (IsLocalRing.closedPoint κ) := by
-  classical
-  let _ : Finite ↥(pullback i₁.1 i₂.1) := Nat.finite_of_card_ne_zero (by omega)
-  let zc : pullback i₁.1 i₂.1 ⟶ Spec (.of κ) := pullback.fst i₁.1 i₂.1 ≫ c₁
-  let _ : LocallyOfFiniteType zc := inferInstance
-  let _ : JacobsonSpace ↥(pullback i₁.1 i₂.1) := LocallyOfFiniteType.jacobsonSpace zc
-  let _ : DiscreteTopology ↥(pullback i₁.1 i₂.1) := inferInstance
-  obtain ⟨e⟩ : Nonempty (↥(pullback i₁.1 i₂.1) ≃ Fin s) := by rw [← hs]; exact ⟨Finite.equivFin _⟩
-  have hzc : ∀ z : ↥(pullback i₁.1 i₂.1), IsClosed ({z} : Set ↥(pullback i₁.1 i₂.1)) := fun z =>
-    isClosed_discrete _
-  let pt : Fin s → (Spec (.of κ) ⟶ pullback i₁.1 i₂.1) := fun r => pointOfClosedPoint zc (e.symm r)
-    (hzc _)
-  have hpt : ∀ r, pt r ≫ zc = 𝟙 _ := fun r => pointOfClosedPoint_comp zc _ _
-  have hpt_apply : ∀ r, (pt r).base (IsLocalRing.closedPoint κ) = e.symm r := fun r =>
-    pointOfClosedPoint_apply zc _ _ _
-  have hzc₂ : pullback.snd i₁.1 i₂.1 ≫ c₂ = zc := by
-    calc pullback.snd i₁.1 i₂.1 ≫ c₂ = pullback.snd i₁.1 i₂.1 ≫ (i₂.1 ≫ x) := by rw [i₂.2]
-      _ = (pullback.fst i₁.1 i₂.1 ≫ i₁.1) ≫ x := by rw [← Category.assoc, pullback.condition]
-      _ = pullback.fst i₁.1 i₂.1 ≫ c₁ := by rw [Category.assoc, i₁.2]
-  refine ⟨fun r => ⟨pt r ≫ pullback.fst i₁.1 i₂.1, by rw [Category.assoc]; exact hpt r⟩,
-    fun r => ⟨pt r ≫ pullback.snd i₁.1 i₂.1, by rw [Category.assoc, hzc₂]; exact hpt r⟩, ?_, ?_, ?_⟩
-  · intro r r' hrr
-    have hinjf := (pullback.fst i₁.1 i₂.1).isClosedEmbedding.injective
-    change (pullback.fst i₁.1 i₂.1).base ((pt r).base (IsLocalRing.closedPoint κ)) =
-      (pullback.fst i₁.1 i₂.1).base ((pt r').base (IsLocalRing.closedPoint κ)) at hrr
-    rw [hpt_apply, hpt_apply] at hrr
-    exact e.symm.injective (hinjf hrr)
-  · intro r
-    change (pt r ≫ pullback.fst i₁.1 i₂.1) ≫ i₁.1 = (pt r ≫ pullback.snd i₁.1 i₂.1) ≫ i₂.1
-    simp only [Category.assoc, pullback.condition]
-  · intro q₁ q₂ hq
-    obtain ⟨t, ht1, ht2⟩ := Scheme.Pullback.exists_preimage_pullback (f := i₁.1) (g := i₂.1) q₁ q₂
-      hq
-    refine ⟨e t, ?_, ?_⟩
-    · change q₁ = (pullback.fst i₁.1 i₂.1).base ((pt (e t)).base (IsLocalRing.closedPoint κ))
-      rw [hpt_apply, Equiv.symm_apply_apply, ht1]
-    · change q₂ = (pullback.snd i₁.1 i₂.1).base ((pt (e t)).base (IsLocalRing.closedPoint κ))
-      rw [hpt_apply, Equiv.symm_apply_apply, ht2]
-end AlgebraicCurves.Geometry.Schemes.Proofs.exists_rationalPoint_enumeration_of_natCard_pullback_eq
-end ProofImplementation
+  let l := pullback.fst i₁.val i₂.val
+  let r := pullback.snd i₁.val i₂.val
+  let p := l ≫ c₁
+  have rp : r ≫ c₂ = p := by
+    calc
+      _ = r ≫ i₂.val ≫ x := congrArg (fun a => r ≫ a) i₂.property.symm
+      _ = l ≫ i₁.val ≫ x := by
+        unfold l r
+        rw [← Category.assoc, ← pullback.condition, Category.assoc]
+      _ = p := congrArg (fun a => l ≫ a) i₁.property
+  obtain ⟨e, inj, onto⟩ := enumerateFinitePoints p hs hs0
+  refine ⟨fun j => schemeHomOverComp (e j) ⟨l, rfl⟩,
+    fun j => schemeHomOverComp (e j) ⟨r, rp⟩, l.isClosedEmbedding.injective.comp inj, ?_, ?_⟩
+  · intro j
+    exact (Category.assoc _ _ _).trans
+      ((congrArg (fun a => (e j).val ≫ a) (pullback.condition (f := i₁.val) (g := i₂.val))).trans
+        (Category.assoc _ _ _).symm)
+  · intro u v same
+    obtain ⟨z, hz, hz'⟩ := Scheme.Pullback.exists_preimage_pullback
+      (f := i₁.val) (g := i₂.val) u v same
+    obtain ⟨j, rfl⟩ := onto z
+    exact ⟨j, hz.symm, hz'.symm⟩
+
+end AlgebraicGeometry

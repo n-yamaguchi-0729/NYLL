@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import StacksFrontier.AlgebraicGeometry.Flatness.Devissage.Complete.Transport
 public import Nyll.SchemeTheory.Modules.Frames.IsFrameOnPullbackLocalSection
 public import Nyll.SchemeTheory.Modules.Functoriality.PullbackLocalSection
 public import Nyll.SchemeTheory.Modules.LocallyFreeOfRank
@@ -38,7 +39,6 @@ namespace AlgebraicGeometry.Scheme.Modules
 
 open AlgebraicCurves.Geometry.Sheaves.Proofs
 open Scheme_Modules_IsFrameOn_pullbackLocalSection
-open Scheme_Modules_IsLocallyFreeOfRank_pullback.AlgebraicGeometry.Scheme.Modules
 
 /-- The free-source comparison commutes with actual composition of
 pullbacks, as a literal equality of native sheaf morphisms. -/

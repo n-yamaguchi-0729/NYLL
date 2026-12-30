@@ -43,7 +43,7 @@ theorem exists_prod_quotient_equiv_of_isOpenImmersion
   obtain ⟨e, he, hker⟩ :=
     (AlgebraicGeometry.isOpenImmersion_SpecMap_iff_of_surjective
       (CommRingCat.ofHom f.toRingHom) hf).mp inferInstance
-  have hker' : RingHom.ker f = Ideal.span {e} := by
+  have hker' : RingHom.ker f.toRingHom = Ideal.span {e} := by
     rw [← hker]
     congr 1
   have hsum : e + (1 - e) = 1 := by rw [add_comm, sub_add_cancel]
@@ -57,9 +57,7 @@ theorem exists_prod_quotient_equiv_of_isOpenImmersion
   refine ⟨e, he, hker, E, ?_, ?_⟩
   · intro r
     change E₁ (Ideal.Quotient.mk (Ideal.span {e}) r) = f r
-    dsimp only [E₁, AlgEquiv.trans_apply]
-    rw [Ideal.quotientEquivAlgOfEq_mk,
-      Ideal.quotientKerAlgEquivOfSurjective_mk]
+    rfl
   · intro r
     rfl
 

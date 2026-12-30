@@ -9,15 +9,13 @@ module
 public import Nyll.SchemeTheory.CategoryTheory.ModuleEndomorphismPowers
 
 public import Nyll.SchemeTheory.CategoryTheory.AdjunctionGroupPoints
-public import Nyll.SchemeTheory.CategoryTheory.CokernelNsmulQuotient
 public import Nyll.SchemeTheory.CategoryTheory.CommAlgRingMap
 public import Nyll.SchemeTheory.CategoryTheory.CommGroupPoints
-public import Nyll.SchemeTheory.CategoryTheory.DescentComparison
 public import Nyll.SchemeTheory.CategoryTheory.FilteredColimitFiniteDescent
-public import Nyll.SchemeTheory.CategoryTheory.FunctorCategoryExactness
 public import Nyll.SchemeTheory.CategoryTheory.ModuleCatTensorExtension
 public import Nyll.SchemeTheory.CategoryTheory.MonoidalCategoryIsoTensorIsoTensorUnit
 public import Nyll.SchemeTheory.CategoryTheory.MonoidalClosedIsoEvAppIsoCurryBraidingEv
+public import Nyll.SchemeTheory.CategoryTheory.MorphismPropertyPullbackIso
 public import Nyll.SchemeTheory.CategoryTheory.MorphismPropertyWidePullbackBase
 public import Nyll.SchemeTheory.CategoryTheory.OverPullbackLeft
 public import Nyll.SchemeTheory.CategoryTheory.OverTotalLocalBijection

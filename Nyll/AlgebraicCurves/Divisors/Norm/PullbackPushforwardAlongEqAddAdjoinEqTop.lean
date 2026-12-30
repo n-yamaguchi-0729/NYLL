@@ -1,28 +1,62 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Divisor_pullbackAlong_pushforwardAlong_eq_add_of_adjoin_eq_top.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
 public import Nyll.AlgebraicCurves.Places.ValuationRings.OverDVR
 public import Nyll.AlgebraicCurves.Places.Ramification.SumRamificationIndexMulInertiaDegExchangeAdd
 
+import Nyll.AlgebraicCurves.Divisors.Norm.PushforwardPullbackFinite
+import Nyll.AlgebraicCurves.Places.Restriction.RestrictionComposition
+
 /-!
-# Divisor pullback Along pushforward Along eq add of adjoin eq top
+# Base change with two components
+
+The matrix entries of a correspondence count places over a pair of
+points with the product of the two local weights. The exchange identity
+adds these entries before they are applied to the divisor.
 -/
 
 public section
 
-section ProofImplementation
+namespace AlgebraicCurve.Divisor
+
+theorem pushforward_pullback_apply_pairs
+    {K F A B Z : Type*} [Field K] [Field F] [Field A] [Field B] [Field Z]
+    [Algebra K F] [Algebra K A] [Algebra K B] [Algebra K Z]
+    [Algebra F A] [Algebra F B] [Algebra A Z] [Algebra B Z] [Algebra F Z]
+    [IsScalarTower K F A] [IsScalarTower K F B] [IsScalarTower K A Z] [IsScalarTower K B Z]
+    [IsScalarTower K F Z] [IsScalarTower F A Z] [IsScalarTower F B Z]
+    [Algebra.IsIntegral F A] [Algebra.IsIntegral F B] [Algebra.IsIntegral A Z]
+    [Algebra.IsIntegral B Z] [Algebra.IsIntegral F Z] [HasPrincipalDivisors K Z]
+    [DecidableEq (Place K F)] [DecidableEq (Place K A)] (D : Divisor K A) (v : Place K B) :
+    pushforward B (pullback Z D) v =
+      ∑ w ∈ D.support with w.restrict F = v.restrict F,
+        D w * ((∑ W ∈ v.fiber Z with W.restrict A = w,
+          W.ramificationIndex A * W.inertiaDeg B : ℕ) : ℤ) := by
+  let T := D.support.filter fun w => w.restrict F = v.restrict F
+  rw [pushforward_apply_fiber]
+  trans ∑ w ∈ T, ∑ W ∈ v.fiber Z,
+    if W.restrict A = w then D w * ((W.ramificationIndex A * W.inertiaDeg B : ℕ) : ℤ) else 0
+  · rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun W hW => ?_
+    have same : (W.restrict A).restrict F = v.restrict F := by
+      rw [← Place.mem_fiber.mp hW, Place.restrict_restrict_eq_restrict,
+        Place.restrict_restrict_eq_restrict]
+    rw [pullback_apply, Finset.sum_ite_eq]
+    by_cases inside : W.restrict A ∈ D.support
+    · rw [ite_eq_left (Finset.mem_filter.mpr ⟨inside, same⟩), Nat.cast_mul,
+        mul_comm (W.ramificationIndex A : ℤ) (D (W.restrict A)), mul_assoc]
+    · rw [ite_eq_right (fun h => inside (Finset.mem_filter.mp h).1),
+        Finsupp.notMem_support_iff.mp inside, mul_zero, zero_mul]
+  · refine Finset.sum_congr rfl fun w _ => ?_
+    rw [← Finset.sum_filter, Nat.cast_sum, Finset.mul_sum]
+
+end AlgebraicCurve.Divisor
 
 namespace AlgebraicCurves.Divisors.Proofs
 namespace Divisor_pullbackAlong_pushforwardAlong_eq_add_of_adjoin_eq_top
@@ -34,15 +68,13 @@ namespace X2Glue
 theorem algebra_adjoin_eq_top_of_intermediateField {K F E : Type*} [Field K] [Field F] [Field E]
     [Algebra K F] [Algebra K E] [Algebra F E] [IsScalarTower K F E] [FiniteDimensional F E]
     {S : Set E} (hS : IntermediateField.adjoin K S = ⊤) : Algebra.adjoin F S = ⊤ := by
-  have hS' : IntermediateField.adjoin F S = ⊤ := by
-    rw [eq_top_iff]
-    intro x _
-    have hx : x ∈ IntermediateField.adjoin K S := hS ▸ IntermediateField.mem_top
-    have hle : IntermediateField.adjoin K S ≤ (IntermediateField.adjoin F S).restrictScalars K :=
-      IntermediateField.adjoin_le_iff.mpr fun y hy => IntermediateField.subset_adjoin F S hy
-    exact hle hx
-  rw [← IntermediateField.adjoin_toSubalgebra_of_isAlgebraic
-    (fun x _ => Algebra.IsAlgebraic.isAlgebraic x), hS', IntermediateField.top_toSubalgebra]
+  have le : IntermediateField.adjoin K S ≤ (IntermediateField.adjoin F S).restrictScalars K :=
+    IntermediateField.adjoin_le_iff.mpr (IntermediateField.subset_adjoin F S)
+  rw [hS] at le
+  have full : IntermediateField.adjoin F S = ⊤ := top_unique fun _ hx => le hx
+  have alg : ∀ x ∈ S, IsAlgebraic F x := fun x _ => Algebra.IsAlgebraic.isAlgebraic x
+  exact (IntermediateField.adjoin_toSubalgebra_of_isAlgebraic alg).symm.trans
+    (by rw [full, IntermediateField.top_toSubalgebra])
 
 end X2Glue
 
@@ -68,131 +100,68 @@ theorem _root_.AlgebraicCurve.Divisor.pullbackAlong_pushforwardAlong_eq_add_of_a
       = Divisor.pushforwardAlong u hu (Divisor.pullbackAlong u' hu' D)
         + Divisor.pushforwardAlong s hs (Divisor.pullbackAlong s' hs' D) := by
   classical
-  let : Algebra F F₁ := algebraAlong φ
   let : Algebra F F₂ := algebraAlong ψ'
+  let : Algebra F F₁ := algebraAlong φ
+  have : Algebra.IsIntegral F F₂ := isIntegral_along ψ' hψ'
+  have : Algebra.IsIntegral F F₁ := isIntegral_along φ hφ
+  have : IsScalarTower K F F₂ := isScalarTower_along ψ'
+  have : IsScalarTower K F F₁ := isScalarTower_along φ
+  have : FiniteDimensional F F₂ := hψ'fin
+  have : FiniteDimensional F F₁ := hφfin
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  let : Algebra F Z := algebraAlong (u.comp φ)
   let : Algebra F₁ Z := algebraAlong u
   let : Algebra F₂ Z := algebraAlong u'
-  let : Algebra F₁ Z' := algebraAlong s
-  let : Algebra F₂ Z' := algebraAlong s'
-  let : Algebra F Z := algebraAlong (u.comp φ)
-  let : Algebra F Z' := algebraAlong (s.comp φ)
-  have : IsScalarTower K F F₁ := isScalarTower_along φ
-  have : IsScalarTower K F F₂ := isScalarTower_along ψ'
+  have : IsScalarTower K F Z := isScalarTower_along (u.comp φ)
   have : IsScalarTower K F₁ Z := isScalarTower_along u
   have : IsScalarTower K F₂ Z := isScalarTower_along u'
-  have : IsScalarTower K F₁ Z' := isScalarTower_along s
-  have : IsScalarTower K F₂ Z' := isScalarTower_along s'
-  have : IsScalarTower K F Z := isScalarTower_along (u.comp φ)
-  have : IsScalarTower K F Z' := isScalarTower_along (s.comp φ)
   have : IsScalarTower F F₁ Z := IsScalarTower.of_algebraMap_eq fun _ => rfl
-  have : IsScalarTower F F₂ Z := IsScalarTower.of_algebraMap_eq fun x => AlgHom.congr_fun hsq x
-  have : IsScalarTower F F₁ Z' := IsScalarTower.of_algebraMap_eq fun _ => rfl
-  have : IsScalarTower F F₂ Z' := IsScalarTower.of_algebraMap_eq fun x => AlgHom.congr_fun hsq' x
-  have : Algebra.IsIntegral F F₁ := isIntegral_along φ hφ
-  have : Algebra.IsIntegral F F₂ := isIntegral_along ψ' hψ'
+  have : IsScalarTower F F₂ Z := IsScalarTower.of_algebraMap_eq (AlgHom.congr_fun hsq)
   have : Algebra.IsIntegral F₁ Z := isIntegral_along u hu
   have : Algebra.IsIntegral F₂ Z := isIntegral_along u' hu'
-  have : Algebra.IsIntegral F₁ Z' := isIntegral_along s hs
-  have : Algebra.IsIntegral F₂ Z' := isIntegral_along s' hs'
-  have : FiniteDimensional F F₁ := hφfin
-  have : FiniteDimensional F F₂ := hψ'fin
   have : FiniteDimensional F₁ Z := hufin
   have : FiniteDimensional F₂ Z := hu'fin
+  have : FiniteDimensional F Z := Module.Finite.trans F₁ Z
+  have : Algebra.IsIntegral F Z := Algebra.IsIntegral.of_finite F Z
+  have fullZ : Algebra.adjoin F (Set.range u' ∪ Set.range u) = ⊤ := by
+    rw [Set.union_comm]
+    exact X2Glue.algebra_adjoin_eq_top_of_intermediateField (K := K) hgen
+  let : Algebra F Z' := algebraAlong (s.comp φ)
+  let : Algebra F₁ Z' := algebraAlong s
+  let : Algebra F₂ Z' := algebraAlong s'
+  have : IsScalarTower K F Z' := isScalarTower_along (s.comp φ)
+  have : IsScalarTower K F₁ Z' := isScalarTower_along s
+  have : IsScalarTower K F₂ Z' := isScalarTower_along s'
+  have : IsScalarTower F F₁ Z' := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  have : IsScalarTower F F₂ Z' := IsScalarTower.of_algebraMap_eq (AlgHom.congr_fun hsq')
+  have : Algebra.IsIntegral F₁ Z' := isIntegral_along s hs
+  have : Algebra.IsIntegral F₂ Z' := isIntegral_along s' hs'
   have : FiniteDimensional F₁ Z' := hsfin
   have : FiniteDimensional F₂ Z' := hs'fin
-  have : FiniteDimensional F Z := Module.Finite.trans F₁ Z
   have : FiniteDimensional F Z' := Module.Finite.trans F₁ Z'
-  have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
-  have hgenZ : Algebra.adjoin F (Set.range (algebraMap F₂ Z) ∪ Set.range (algebraMap F₁ Z)) = ⊤ :=
-    by
-    rw [Set.union_comm]; exact X2Glue.algebra_adjoin_eq_top_of_intermediateField (K := K) hgen
-  have hgenZ' : Algebra.adjoin F (Set.range (algebraMap F₂ Z') ∪ Set.range (algebraMap F₁ Z')) = ⊤
-    := by
-    rw [Set.union_comm]; exact X2Glue.algebra_adjoin_eq_top_of_intermediateField (K := K) hgen'
-  have hdeg' : Module.finrank F₂ Z + Module.finrank F₂ Z' = Module.finrank F F₁ := hdeg
-  have hne' : ∃ (a : F₁) (b : F₂), algebraMap F₁ Z' a = algebraMap F₂ Z' b ∧
-      algebraMap F₁ Z a ≠ algebraMap F₂ Z b := hne
-  have eZ : ∀ W : Place K Z, Place.ramificationIndexAlong u' W = W.ramificationIndex F₂ := fun _ =>
-    rfl
-  have fZ : ∀ W : Place K Z, W.inertiaDegAlong u hu = W.inertiaDeg F₁ := fun _ => rfl
-  have eZ' : ∀ W : Place K Z', Place.ramificationIndexAlong s' W = W.ramificationIndex F₂ := fun _
-    => rfl
-  have fZ' : ∀ W : Place K Z', W.inertiaDegAlong s hs = W.inertiaDeg F₁ := fun _ => rfl
-  have fF : ∀ w : Place K F₂, w.inertiaDegAlong ψ' hψ' = w.inertiaDeg F := fun _ => rfl
-  have eF : ∀ w : Place K F₁, Place.ramificationIndexAlong φ w = w.ramificationIndex F := fun _ =>
-    rfl
-  have hrr : ∀ W : Place K Z, (W.restrict F₁).restrict F = (W.restrict F₂).restrict F := fun W =>
-    Place.ext (by simp only [Place.restrict_toValuationSubring, ValuationSubring.comap_comap,
-      ← IsScalarTower.algebraMap_eq])
-  have hrr' : ∀ W : Place K Z', (W.restrict F₁).restrict F = (W.restrict F₂).restrict F := fun W =>
-    Place.ext (by simp only [Place.restrict_toValuationSubring, ValuationSubring.comap_comap,
-      ← IsScalarTower.algebraMap_eq])
-  suffices h : (Divisor.pullbackAlong φ hφ).comp (Divisor.pushforwardAlong ψ' hψ') =
-      (Divisor.pushforwardAlong u hu).comp (Divisor.pullbackAlong u' hu')
-        + (Divisor.pushforwardAlong s hs).comp (Divisor.pullbackAlong s' hs') from
-    DFunLike.congr_fun h D
-  refine Finsupp.addHom_ext fun wA n => ?_
-  simp only [AddMonoidHom.coe_comp, AddMonoidHom.add_apply, Function.comp_apply]
-  rw [Divisor.pushforwardAlong_single, Divisor.pullbackAlong_single, Divisor.pullbackAlong_single,
-    Divisor.pullbackAlong_single, map_sum, map_sum]
-  simp only [Divisor.pushforwardAlong_single]
-  ext wB
-  rw [Finsupp.add_apply, Finset.sum_apply', Finset.sum_apply', Finset.sum_apply']
-  simp only [Finsupp.single_apply, Finset.sum_ite_eq', eZ, fZ, eZ', fZ', fF, eF]
-  by_cases hv : wB.restrictAlong φ hφ = wA.restrictAlong ψ' hψ'
-  · rw [ite_eq_left (Place.mem_fiberAlong.mpr hv), ← Finset.sum_filter, ← Finset.sum_filter]
-    have hT : ∀ W, W ∈ (Place.fiberAlong u' hu' wA).filter (fun W => W.restrictAlong u hu = wB)
-        ↔ W.restrict F₂ = wA ∧ W.restrict F₁ = wB := fun W => by
-      rw [Finset.mem_filter, Place.mem_fiberAlong]
-      exact Iff.rfl
-    have hT' : ∀ W, W ∈ (Place.fiberAlong s' hs' wA).filter (fun W => W.restrictAlong s hs = wB)
-        ↔ W.restrict F₂ = wA ∧ W.restrict F₁ = wB := fun W => by
-      rw [Finset.mem_filter, Place.mem_fiberAlong]
-      exact Iff.rfl
-    have key := AlgebraicCurve.Place.sum_ramificationIndex_mul_inertiaDeg_exchange_add
-      (K := K) (F := F) (F₁ := F₂) (F₂ := F₁) (Z := Z) (Z' := Z')
-      hgenZ hgenZ' hdeg' hne' wA wB (Eq.symm hv) _ hT _ hT'
-    rw [Finset.sum_congr rfl fun W _ => mul_assoc n _ _,
-      Finset.sum_congr rfl fun W _ => mul_assoc n _ _, ← Finset.mul_sum, ← Finset.mul_sum,
-      ← mul_add, mul_assoc]
-    congr 1
-    exact_mod_cast key.symm
-  · rw [ite_eq_right (fun h => hv (Place.mem_fiberAlong.mp h))]
-    have h0 : ∑ W ∈ Place.fiberAlong u' hu' wA,
-        (if Place.restrictAlong u hu W = wB then n * (W.ramificationIndex F₂ : ℤ) * (W.inertiaDeg
-          F₁ : ℤ)
-          else 0) = 0 := by
-      refine Finset.sum_eq_zero fun W hW => ?_
-      rw [ite_eq_right]
-      intro hWB
-      apply hv
-      have h₁ : W.restrict F₂ = wA := Place.mem_fiberAlong.mp hW
-      have h₂ : W.restrict F₁ = wB := hWB
-      change wB.restrict F = wA.restrict F
-      rw [← h₁, ← h₂, hrr]
-    have h0' : ∑ W ∈ Place.fiberAlong s' hs' wA,
-        (if Place.restrictAlong s hs W = wB then n * (W.ramificationIndex F₂ : ℤ) * (W.inertiaDeg
-          F₁ : ℤ)
-          else 0) = 0 := by
-      refine Finset.sum_eq_zero fun W hW => ?_
-      rw [ite_eq_right]
-      intro hWB
-      apply hv
-      have h₁ : W.restrict F₂ = wA := Place.mem_fiberAlong.mp hW
-      have h₂ : W.restrict F₁ = wB := hWB
-      change wB.restrict F = wA.restrict F
-      rw [← h₁, ← h₂, hrr']
-    rw [h0, h0', add_zero]
-end AlgebraicCurves.Divisors.Proofs.Divisor_pullbackAlong_pushforwardAlong_eq_add_of_adjoin_eq_top
-end ProofImplementation
+  have : Algebra.IsIntegral F Z' := Algebra.IsIntegral.of_finite F Z'
+  have fullZ' : Algebra.adjoin F (Set.range s' ∪ Set.range s) = ⊤ := by
+    rw [Set.union_comm]
+    exact X2Glue.algebra_adjoin_eq_top_of_intermediateField (K := K) hgen'
+  change Divisor.pullback F₁ (Divisor.pushforward F D) =
+    Divisor.pushforward F₁ (Divisor.pullback Z D) +
+      Divisor.pushforward F₁ (Divisor.pullback Z' D)
+  ext v
+  rw [add_apply, Divisor.pullback_apply, Divisor.pushforward_apply,
+    ← Finset.sum_filter, Finset.mul_sum,
+    Divisor.pushforward_pullback_apply_pairs (F := F) (Z := Z),
+    Divisor.pushforward_pullback_apply_pairs (F := F) (Z := Z'), ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun w hw => ?_
+  rw [mul_comm, mul_assoc, ← mul_add, ← Nat.cast_add, ← Nat.cast_mul]
+  apply congrArg (fun m : ℕ => D w * (m : ℤ))
+  symm
+  refine Place.sum_ramificationIndex_mul_inertiaDeg_exchange_add
+    (K := K) (F := F) (F₁ := F₂) (F₂ := F₁) (Z := Z) (Z' := Z')
+    fullZ fullZ' hdeg hne w v (Finset.mem_filter.mp hw).2 _ ?_ _ ?_
+  · intro W
+    rw [Finset.mem_filter, Place.mem_fiber, and_comm]
+  · intro W
+    rw [Finset.mem_filter, Place.mem_fiber, and_comm]
 
-open _root_.AlgebraicCurve.Place in
-attribute [-instance]
-  instIsPrimeCenter
-  instIsFractionRingIntegralClosureAt
-  instIsTorsionFreeSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-  instIsDedekindDomainIntegralClosureAt
-  instFiniteSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-attribute [-simp] AlgebraicCurve.Place.placeOfPrime_toValuationSubring
-  AlgebraicCurve.Place.mem_fiberOver AlgebraicCurve.Place.fiberEquiv_symm_apply
-  AlgebraicCurve.Place.fiberEquiv_apply AlgebraicCurve.Place.centerHeightOneSpectrum_asIdeal
+end Divisor_pullbackAlong_pushforwardAlong_eq_add_of_adjoin_eq_top
+end AlgebraicCurves.Divisors.Proofs

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -33,25 +33,21 @@ local notation "Gp" => Gal(Ωp/ℚ_[p])
 local notation "N" => CommAlgCat.carrier (normalizationCommAlgCat ℤ_[p] Ωp)
 local notation "T" => TamePresentation.Carrier p
 
-local instance : IsTopologicalGroup Gp :=
-  inferInstanceAs (IsTopologicalGroup (InfiniteGalois.profiniteGalGrp ℚ_[p] Ωp))
-
-local instance : CompactSpace Gp :=
-  inferInstanceAs (CompactSpace (InfiniteGalois.profiniteGalGrp ℚ_[p] Ωp))
+attribute [local instance] initialGaloisIsTopologicalGroup initialGaloisCompactSpace
 
 /-- The image of the original wild subgroup in the first arithmetic quotient
 is regular plus cyclotomic for the action by a chosen tame section. -/
 theorem exists_padicInitialWildRepresentation
     (Q : Ideal N) [Q.IsMaximal] (e : T ≃ₜ* PadicTameQuotient p Q)
     (s : T →ₜ* Gp)
-    (hs : ((ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp
+    (hs : ((ContinuousMonoidHom.ofClass e.symm).comp
       (padicTameProjection p Q)).comp s = ContinuousMonoidHom.id T)
     {ζ : Ωp} (hζ : IsPrimitiveRoot ζ p) (J : OpenNormalSubgroup T)
     (hJ : J.toSubgroup ≤ ((padicTameModCyclotomicCharacter Q hζ).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom e)).toMonoidHom.ker) :
-    let π := (ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp (padicTameProjection p Q)
+      (ContinuousMonoidHom.ofClass e)).toMonoidHom.ker) :
+    let π := (ContinuousMonoidHom.ofClass e.symm).comp (padicTameProjection p Q)
     let χ := (padicTameModCyclotomicCharacter Q hζ).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom e)
+      (ContinuousMonoidHom.ofClass e)
     let χJ := QuotientGroup.lift (J : Subgroup T) χ.toMonoidHom hJ
     let Δ := T ⧸ (J : Subgroup T)
     let Γ := (markedPreimage π J : Subgroup Gp)

@@ -1,28 +1,22 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_exists_place_over_of_simple_root_along.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Divisors.Maps.Maps
 public import Nyll.AlgebraicCurves.Places.ValuationRings.OverDVR
 public import Nyll.AlgebraicCurves.Places.Basic
-public import Nyll.AlgebraicCurves.Places.Ramification.InertiaDegPosFiniteDimensional
+public import Nyll.AlgebraicCurves.Places.Residue.FiniteResidueFieldFiniteDimensional
 public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
-public import Nyll.AlgebraicCurves.Divisors.Norm.NormFormulaAlong
+public import Nyll.AlgebraicCurves.Divisors.Norm.NormFormulaAlongSeparableAlong
 public import Nyll.AlgebraicCurves.FunctionFields.Extensions.SeparableAlongCharZero
 
-/-!
-# Exists place over of simple root along
--/
+import Nyll.ValuedFieldTheory.Valuation.HenselLemma
+
+/-! # A unique degree-one place above a simple residue root -/
 
 public section
 
@@ -35,18 +29,18 @@ namespace S09SR
 
 theorem eq_singleton_of_sum_eq_one {ι : Type*} (S : Finset ι) (g : ι → ℕ) (hg : ∀ x ∈ S, 1 ≤ g x)
     (h : ∑ x ∈ S, g x = 1) : ∃ a, S = {a} ∧ g a = 1 := by
-  have hcard : S.card ≤ 1 :=
-    calc S.card = ∑ x ∈ S, 1 := Finset.card_eq_sum_ones S
-      _ ≤ ∑ x ∈ S, g x := Finset.sum_le_sum hg
-      _ = 1 := h
-  have hne : S.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
-    rintro rfl
-    rw [Finset.sum_empty] at h
-    exact zero_ne_one h
-  have hc1 : S.card = 1 := le_antisymm hcard (Finset.card_pos.mpr hne)
-  obtain ⟨a, rfl⟩ := Finset.card_eq_one.mp hc1
-  exact ⟨a, rfl, by simpa using h⟩
+  classical
+  obtain ⟨a, ha, nz⟩ := Finset.exists_ne_zero_of_sum_ne_zero (h.trans_ne one_ne_zero)
+  have split := (Finset.add_sum_erase S g ha).trans h
+  have rest : ∑ i ∈ S.erase a, g i = 0 := by omega
+  refine ⟨a, ?_, by omega⟩
+  ext i
+  rw [Finset.mem_singleton]
+  refine ⟨fun hi => ?_, fun eq => eq.symm ▸ ha⟩
+  by_contra other
+  have zero := (Finset.sum_eq_zero_iff_of_nonneg (fun j _ => Nat.zero_le (g j))).mp rest i
+    (Finset.mem_erase.mpr ⟨other, hi⟩)
+  exact (Nat.ne_of_gt (hg i hi)) zero
 
 section OnePlace
 
@@ -54,65 +48,34 @@ variable {K F : Type*} [Field K] [Field F] [Algebra K F]
 
 theorem ord_coe_eq_zero_of_isUnit (v : Place K F) {u : v.toValuationSubring} (hu : IsUnit u) :
     ((u : F) ≠ 0) ∧ v.ord (u : F) = 0 := by
-  have hu0 : (u : F) ≠ 0 := by
-    intro h
-    have : u = 0 := Subtype.ext h
-    rw [this] at hu
-    exact not_isUnit_zero hu
-  refine ⟨hu0, ?_⟩
-  have hnonneg : 0 ≤ v.ord (u : F) := (v.mem_iff_ord_nonneg hu0).mp u.2
-  have hnotmax : u ∉ IsLocalRing.maximalIdeal v.toValuationSubring := fun h => h hu
-  have : ¬ 0 < v.ord (u : F) := by
-    intro hpos
-    exact hnotmax ((v.mem_maximalIdeal_iff_ord_pos hu0 u.2).mpr hpos)
-  omega
+  obtain ⟨u, rfl⟩ := hu
+  exact ⟨fun h => u.ne_zero (Subtype.ext h), v.ord_coe_unit u⟩
 
 theorem ord_add_eq_zero (w : Place K F) {u z : F} (hu0 : u ≠ 0) (hu : w.ord u = 0)
     (humem : u ∈ w.toValuationSubring) (hz : z ∈ w.toValuationSubring) (hzpos : z = 0 ∨ 0 < w.ord
       z) :
     u + z ≠ 0 ∧ w.ord (u + z) = 0 := by
-  rcases hzpos with rfl | hzpos
-  · simpa using ⟨hu0, hu⟩
-  have hz0 : z ≠ 0 := by
-    rintro rfl
-    rw [w.ord_zero] at hzpos
-    exact lt_irrefl 0 hzpos
-  have hzmax : (⟨z, hz⟩ : w.toValuationSubring) ∈ IsLocalRing.maximalIdeal w.toValuationSubring :=
-    (w.mem_maximalIdeal_iff_ord_pos hz0 hz).mpr hzpos
-  have humax : (⟨u, humem⟩ : w.toValuationSubring) ∉ IsLocalRing.maximalIdeal w.toValuationSubring
-    := by
-    rw [w.mem_maximalIdeal_iff_ord_pos hu0 humem]; omega
-  have hsmem : u + z ∈ w.toValuationSubring := add_mem humem hz
-  have hne : u + z ≠ 0 := by
+  let a : w.toValuationSubring := ⟨u, humem⟩
+  let b : w.toValuationSubring := ⟨z, hz⟩
+  have first : IsUnit a := by
+    apply IsLocalRing.notMem_maximalIdeal.mp
     intro h
-    apply humax
-    have : (⟨u, humem⟩ : w.toValuationSubring) = -⟨z, hz⟩ :=
-      Subtype.ext (eq_neg_of_add_eq_zero_left h)
-    rw [this]; exact neg_mem hzmax
-  refine ⟨hne, ?_⟩
-  have hnonneg : 0 ≤ w.ord (u + z) := (w.mem_iff_ord_nonneg hne).mp hsmem
-  by_contra hcon
-  have hpos : 0 < w.ord (u + z) := lt_of_le_of_ne hnonneg (Ne.symm hcon)
-  have hsmax : (⟨u + z, hsmem⟩ : w.toValuationSubring) ∈ IsLocalRing.maximalIdeal
-    w.toValuationSubring :=
-    (w.mem_maximalIdeal_iff_ord_pos hne hsmem).mpr hpos
-  apply humax
-  have : (⟨u, humem⟩ : w.toValuationSubring) = ⟨u + z, hsmem⟩ - ⟨z, hz⟩ :=
-    Subtype.ext (add_sub_cancel_right u z).symm
-  rw [this]; exact sub_mem hsmax hzmax
+    exact ((w.mk_mem_maximalIdeal_iff_eq_zero_or_ord_pos humem).mp h).elim hu0
+      (fun pos => pos.ne hu.symm)
+  have second : IsLocalRing.residue w.toValuationSubring b = 0 :=
+    (IsLocalRing.residue_eq_zero_iff _).mpr
+      ((w.mk_mem_maximalIdeal_iff_eq_zero_or_ord_pos hz).mpr hzpos)
+  apply ord_coe_eq_zero_of_isUnit w (u := a + b)
+  rw [← IsLocalRing.residue_ne_zero_iff_isUnit, map_add, second, add_zero]
+  exact (IsLocalRing.residue_ne_zero_iff_isUnit _).mpr first
 
 theorem exists_taylor (v : Place K F) (Q : Polynomial v.toValuationSubring) (b :
   v.toValuationSubring) :
     ∃ S : Polynomial v.toValuationSubring,
       Q - C (Q.eval b) = (X - C b) * S ∧ S.eval b = Q.derivative.eval b := by
-  have h : (X - C b) * ((Q - C (Q.eval b)) /ₘ (X - C b)) = Q - C (Q.eval b) := by
-    rw [mul_divByMonic_eq_iff_isRoot]; simp [IsRoot]
-  refine ⟨(Q - C (Q.eval b)) /ₘ (X - C b), h.symm, ?_⟩
-  have hd := congrArg Polynomial.derivative h
-  simp only [derivative_mul, derivative_sub, derivative_C, derivative_X, sub_zero, one_mul] at hd
-  have he := congrArg (Polynomial.eval b) hd
-  simp only [eval_add, eval_mul, eval_sub, eval_X, eval_C, sub_self, zero_mul, add_zero] at he
-  exact he
+  refine ⟨Q /ₘ (X - C b), ?_,
+    ValuationTheory.DiscreteValuationField.divByMonic_X_sub_C_eval_eq_derivative_eval Q b⟩
+  rw [X_sub_C_mul_divByMonic_eq_sub_modByMonic, modByMonic_X_sub_C_eq_C_eval]
 
 end OnePlace
 
@@ -128,36 +91,43 @@ theorem aeval_taylor (v : Place K F) {Q S : Polynomial v.toValuationSubring} {b 
     aeval x (Q.map (algebraMap v.toValuationSubring F)) - algebraMap F F' ((Q.eval b :
       v.toValuationSubring) : F)
       = (x - algebraMap F F' (b : F)) * aeval x (S.map (algebraMap v.toValuationSubring F)) := by
-  have h := congrArg (fun P : Polynomial v.toValuationSubring => aeval x (P.map (algebraMap
-    v.toValuationSubring F))) hS
-  simpa [Polynomial.map_sub, Polynomial.map_mul, aeval_C, aeval_X, ←
-    IsScalarTower.algebraMap_apply] using h
+  have eq := congrArg (Polynomial.map (algebraMap v.toValuationSubring F)) hS
+  rw [Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_sub, map_X, map_C, map_C] at eq
+  have result := congrArg (aeval x) eq
+  rw [_root_.map_sub, _root_.map_mul, _root_.map_sub, aeval_X, aeval_C, aeval_C] at result
+  exact result
 
 variable [Algebra.IsIntegral F F']
 
 theorem algebraMap_mem_of_restrict_eq {w : Place K F'} {v : Place K F} (hw : w.restrict F = v)
     (r : v.toValuationSubring) : algebraMap F F' (r : F) ∈ w.toValuationSubring := by
-  have : (r : F) ∈ (w.restrict F).toValuationSubring := by rw [hw]; exact r.2
-  exact (Place.mem_restrict_iff w).mp this
+  subst v
+  exact (Place.restrictInclusion F w r).property
+
+private theorem evaluate_in_ring (w : Place K F')
+    (S : Polynomial (w.restrict F).toValuationSubring) (a : w.toValuationSubring) :
+    algebraMap w.toValuationSubring F' (eval₂ (Place.restrictInclusion F w) a S) =
+      aeval (a : F') (S.map (algebraMap (w.restrict F).toValuationSubring F)) := by
+  rw [aeval_def, eval₂_map]
+  exact hom_eval₂ _ _ _ _
 
 theorem aeval_mem_of_restrict_eq {w : Place K F'} {v : Place K F} (hw : w.restrict F = v)
     (S : Polynomial v.toValuationSubring) {x : F'} (hxmem : x ∈ w.toValuationSubring) :
     aeval x (S.map (algebraMap v.toValuationSubring F)) ∈ w.toValuationSubring := by
-  rw [aeval_eq_sum_range]
-  refine Subring.sum_mem _ fun i _ => ?_
-  rw [coeff_map, Algebra.smul_def]
-  exact mul_mem (algebraMap_mem_of_restrict_eq hw _) (pow_mem hxmem i)
+  subst v
+  rw [← evaluate_in_ring w S ⟨x, hxmem⟩]
+  exact (eval₂ (Place.restrictInclusion F w) ⟨x, hxmem⟩ S).property
 
 theorem root_mem_of_restrict_eq {w : Place K F'} {v : Place K F} (hw : w.restrict F = v)
     {Q : Polynomial v.toValuationSubring} (hQ : Q.Monic) {x : F'}
     (hx : aeval x (Q.map (algebraMap v.toValuationSubring F)) = 0) : x ∈ w.toValuationSubring := by
-  have hmonic : ((Q.map (algebraMap v.toValuationSubring F)).map (algebraMap F F')).Monic :=
-    (hQ.map _).map _
-  refine w.mem_of_eval_monic_eq_zero hmonic ?_ (x := x) ?_
-  · intro i
-    rw [coeff_map, coeff_map]
-    exact algebraMap_mem_of_restrict_eq hw _
-  · rwa [eval_map, ← aeval_def]
+  subst v
+  let j := Place.restrictInclusion F w
+  apply w.mem_toValuationSubring_of_isIntegral
+  refine ⟨Q.map j, hQ.map j, ?_⟩
+  rw [eval₂_map]
+  rw [aeval_def, eval₂_map] at hx
+  exact hx
 
 theorem ord_sub_eq_ramificationIndex_mul (v : Place K F) (Q : Polynomial v.toValuationSubring)
     {x : F'} (hx : aeval x (Q.map (algebraMap v.toValuationSubring F)) = 0)
@@ -165,50 +135,44 @@ theorem ord_sub_eq_ramificationIndex_mul (v : Place K F) (Q : Polynomial v.toVal
     {w : Place K F'} (hw : w.restrict F = v) (hxb : 0 < w.ord (x - algebraMap F F' (b : F))) :
     w.ord (x - algebraMap F F' (b : F))
       = Place.ramificationIndex (F := F) w * v.ord ((Q.eval b : v.toValuationSubring) : F) := by
-  obtain ⟨S, hS, hSb⟩ := exists_taylor v Q b
-  obtain ⟨T, hT, -⟩ := exists_taylor v S b
-  set y := x - algebraMap F F' (b : F) with hy
-  have hy0 : y ≠ 0 := by
+  subst v
+  let V := w.toValuationSubring
+  let j := Place.restrictInclusion F w
+  let d := x - algebraMap F F' (b : F)
+  have nz : d ≠ 0 := by
     intro h
+    change 0 < w.ord d at hxb
     rw [h, w.ord_zero] at hxb
-    exact lt_irrefl 0 hxb
-  have hymem : y ∈ w.toValuationSubring := (w.mem_iff_ord_nonneg hy0).mpr hxb.le
-  have hxmem : x ∈ w.toValuationSubring := by
-    have : x = y + algebraMap F F' (b : F) := by rw [hy]; ring
-    rw [this]; exact add_mem hymem (algebraMap_mem_of_restrict_eq hw b)
-  obtain ⟨hu0, hu⟩ := ord_coe_eq_zero_of_isUnit v hsimple
-  set u : F' := algebraMap F F' ((Q.derivative.eval b : v.toValuationSubring) : F) with hu_def
-  have hu0' : u ≠ 0 := (map_ne_zero_iff _ (algebraMap F F').injective).mpr hu0
-  have huord : w.ord u = 0 := by
-    rw [hu_def, w.ord_restrict (F := F), hw, hu, mul_zero]
-  have humem : u ∈ w.toValuationSubring := algebraMap_mem_of_restrict_eq hw _
-  set t := aeval x (T.map (algebraMap v.toValuationSubring F)) with ht
-  have htmem : t ∈ w.toValuationSubring := aeval_mem_of_restrict_eq hw T hxmem
-  have hSx : aeval x (S.map (algebraMap v.toValuationSubring F)) = u + y * t := by
-    have h := aeval_taylor v hT x
-    rw [hSb] at h
-    rw [← ht, ← hy] at h
-    rw [← hu_def] at h
-    linear_combination h
-  have hyt : y * t = 0 ∨ 0 < w.ord (y * t) := by
-    rcases eq_or_ne t 0 with ht0 | ht0
-    · left; rw [ht0, mul_zero]
-    · right
-      rw [w.ord_mul hy0 ht0]
-      have : 0 ≤ w.ord t := (w.mem_iff_ord_nonneg ht0).mp htmem
-      omega
-  obtain ⟨hs0, hsord⟩ := ord_add_eq_zero w hu0' huord humem (mul_mem hymem htmem) hyt
-  have hmain : y * (u + y * t) = -algebraMap F F' ((Q.eval b : v.toValuationSubring) : F) := by
-    have h := aeval_taylor v hS x
-    rw [hx, hSx, ← hy] at h
-    linear_combination -h
-  have hQb0 : algebraMap F F' ((Q.eval b : v.toValuationSubring) : F) ≠ 0 := by
-    intro h
-    rw [h, neg_zero] at hmain
-    exact (mul_ne_zero hy0 hs0) hmain
-  have h1 : w.ord (y * (u + y * t)) = w.ord y := by rw [w.ord_mul hy0 hs0, hsord, add_zero]
-  rw [hmain, Place.ord_neg, w.ord_restrict (F := F), hw] at h1
-  exact h1.symm
+    exact (lt_irrefl _) hxb
+  have hd : d ∈ V := w.integral_iff_order.mpr hxb.le
+  have member : x ∈ V := by
+    have add : d + (j b : F') = x := sub_add_cancel _ _
+    rw [← add]
+    exact add_mem hd (j b).property
+  let a : V := ⟨x, member⟩
+  let r := IsLocalRing.residue V
+  have same : r a = r (j b) := by
+    rw [← sub_eq_zero, ← map_sub]
+    exact (IsLocalRing.residue_eq_zero_iff _).mpr
+      ((w.mk_mem_maximalIdeal_iff_eq_zero_or_ord_pos hd).mpr (.inr hxb))
+  obtain ⟨S, factor, derivative⟩ := exists_taylor (w.restrict F) Q b
+  -- The slope is a unit because its residue at a agrees with its residue at b.
+  have slope : IsUnit (eval₂ j a S) := by
+    have unit : IsUnit (r (j (S.eval b))) := by
+      rw [derivative]
+      exact (hsimple.map j).map r
+    have mapped : r (j (S.eval b)) = eval₂ (r.comp j) (r (j b)) S := by
+      exact (eval₂_at_apply (p := S) (r.comp j) b).symm
+    apply (IsLocalRing.residue_ne_zero_iff_isUnit _).mp
+    change r (eval₂ j a S) ≠ 0
+    rw [hom_eval₂, same, ← mapped]
+    exact unit.ne_zero
+  obtain ⟨sn, so⟩ := ord_coe_eq_zero_of_isUnit w slope
+  have identity := aeval_taylor (w.restrict F) factor x
+  rw [hx, zero_sub, ← evaluate_in_ring w S a] at identity
+  have orders := congrArg w.ord identity
+  erw [Place.ord_neg, w.ord_restrict (F := F), w.ord_mul nz sn, so, add_zero] at orders
+  exact orders.symm
 
 variable [Module.Finite F F'] [HasPrincipalDivisors K F']
 
@@ -223,58 +187,43 @@ theorem exists_place_of_simple_root (H : Divisor.PushforwardNormFormula K F F') 
       Place.ramificationIndex (F := F) w₀ = 1 ∧ w₀.inertiaDeg F = 1 ∧
       ∀ w : Place K F', w.restrict F = v → 0 < w.ord (x - algebraMap F F' (b : F)) → w = w₀ := by
   classical
-  have hQb0 : ((Q.eval b : v.toValuationSubring) : F) ≠ 0 := by
-    intro h; rw [h, Place.ord_zero] at hroot; exact lt_irrefl _ hroot
-  set y := x - algebraMap F F' (b : F) with hy
-  have hy0 : y ≠ 0 := by
-    intro h0
-    obtain ⟨S, hS, -⟩ := exists_taylor v Q b
-    have h := aeval_taylor v hS x
-    rw [hx, ← hy, h0, zero_mul, zero_sub, neg_eq_zero] at h
-    exact hQb0 ((map_eq_zero_iff _ (algebraMap F F').injective).mp h)
-  obtain ⟨D, hD, -⟩ := HasPrincipalDivisors.exists_divisor (K := K) y hy0
-  have hpush := H y hy0 D hD v
-  rw [hnorm, Divisor.pushforward_apply, ← Finset.sum_filter] at hpush
-  set T : Finset (Place K F') := D.support.filter (fun w => w.restrict F = v) with hT
-  have hmemT : ∀ w, w ∈ T ↔ w.restrict F = v ∧ 0 < w.ord y := by
-    intro w
-    rw [hT, Finset.mem_filter, Finsupp.mem_support_iff, hD w]
-    constructor
-    · rintro ⟨hne, hw⟩
-      have hymem : y ∈ w.toValuationSubring :=
-        sub_mem (root_mem_of_restrict_eq hw hQ hx) (algebraMap_mem_of_restrict_eq hw b)
-      exact ⟨hw, lt_of_le_of_ne ((w.mem_iff_ord_nonneg hy0).mp hymem) (Ne.symm hne)⟩
-    · rintro ⟨hw, hpos⟩
-      exact ⟨by omega, hw⟩
-  have hterm : ∀ w ∈ T, D w * (w.inertiaDeg F : ℤ)
-      = v.ord ((Q.eval b : v.toValuationSubring) : F) * ((Place.ramificationIndex (F := F) w *
-        w.inertiaDeg F : ℕ) : ℤ) := by
-    intro w hwT
-    obtain ⟨hw, hpos⟩ := (hmemT w).mp hwT
-    rw [hD w, ord_sub_eq_ramificationIndex_mul v Q hx b hsimple hw hpos]
-    push_cast
-    ring
-  rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum] at hpush
-  have hm0 : v.ord ((Q.eval b : v.toValuationSubring) : F) ≠ 0 := by omega
-  have hsum1 : ∑ w ∈ T, (Place.ramificationIndex (F := F) w * w.inertiaDeg F) = 1 := by
-    have h := hpush
-    have h2 : v.ord ((Q.eval b : v.toValuationSubring) : F)
-        * ((∑ w ∈ T, (Place.ramificationIndex (F := F) w * w.inertiaDeg F : ℕ) : ℤ) - 1) = 0 := by
-      push_cast at h ⊢
-      linear_combination h
-    rcases mul_eq_zero.mp h2 with h3 | h3
-    · exact absurd h3 hm0
-    · exact_mod_cast sub_eq_zero.mp h3
-  obtain ⟨w₀, hT0, hw₀⟩ := eq_singleton_of_sum_eq_one T _ (fun w _ =>
-    Nat.one_le_iff_ne_zero.mpr (Nat.mul_ne_zero (w.ramificationIndex_pos (F := F)).ne'
-      (w.inertiaDeg_pos_of_finiteDimensional (F := F)).ne')) hsum1
-  have hw₀T : w₀ ∈ T := by rw [hT0]; exact Finset.mem_singleton_self _
-  obtain ⟨hres, hpos⟩ := (hmemT w₀).mp hw₀T
-  refine ⟨w₀, hres, hpos, Nat.eq_one_of_mul_eq_one_right hw₀, Nat.eq_one_of_mul_eq_one_left hw₀, ?_⟩
-  intro w hw hwpos
-  have : w ∈ T := (hmemT w).mpr ⟨hw, hwpos⟩
-  rw [hT0] at this
-  exact Finset.mem_singleton.mp this
+  let y := x - algebraMap F F' (b : F)
+  let n := v.ord ((Q.eval b : v.toValuationSubring) : F)
+  have nonzero : y ≠ 0 := by
+    intro zero
+    change v.ord (Algebra.norm F y) = n at hnorm
+    rw [zero, Algebra.norm_zero, v.ord_zero] at hnorm
+    exact hroot.ne hnorm
+  obtain ⟨D, value, _⟩ := HasPrincipalDivisors.exists_divisor (K := K) y nonzero
+  let S := D.support.filter (fun w => w.restrict F = v)
+  have support (w : Place K F') : w ∈ S ↔ w.restrict F = v ∧ 0 < w.ord y := by
+    rw [show S = D.support.filter (fun w => w.restrict F = v) from rfl,
+      Finset.mem_filter, Finsupp.mem_support_iff, value, and_comm]
+    refine and_congr_right fun base => ?_
+    have regular : y ∈ w.toValuationSubring :=
+      sub_mem (root_mem_of_restrict_eq base hQ hx) (algebraMap_mem_of_restrict_eq base b)
+    exact ⟨fun ne => lt_of_le_of_ne (w.ord_nonneg_of_mem regular) ne.symm, fun pos => pos.ne'⟩
+  let weight (w : Place K F') := w.ramificationIndex F * w.inertiaDeg F
+  have total : ∑ w ∈ S, weight w = 1 := by
+    apply Int.ofNat_inj.mp
+    apply mul_left_cancel₀ hroot.ne'
+    rw [Nat.cast_one, mul_one, Nat.cast_sum, Finset.mul_sum]
+    have norm := (H y nonzero D value v).trans hnorm
+    rw [Divisor.pushforward_apply, ← Finset.sum_filter] at norm
+    refine Eq.trans (Finset.sum_congr rfl ?_) norm
+    intro w member
+    obtain ⟨base, pos⟩ := (support w).mp member
+    rw [value, ord_sub_eq_ramificationIndex_mul v Q hx b hsimple base pos]
+    unfold weight
+    rw [Nat.cast_mul, ← mul_assoc, mul_comm _ (w.ramificationIndex F : ℤ)]
+  obtain ⟨a, single, one⟩ := eq_singleton_of_sum_eq_one S weight
+    (fun w _ => Nat.mul_pos (w.ramificationIndex_pos (F := F))
+      (w.inertiaDeg_pos_of_finiteDimensional (F := F))) total
+  have characterization (w : Place K F') : w = a ↔ w.restrict F = v ∧ 0 < w.ord y := by
+    rw [← support, single, Finset.mem_singleton]
+  obtain ⟨base, pos⟩ := (characterization a).mp rfl
+  exact ⟨a, base, pos, Nat.eq_one_of_mul_eq_one_right one, Nat.eq_one_of_mul_eq_one_left one,
+    fun w res positive => (characterization w).mpr ⟨res, positive⟩⟩
 
 end Engine
 
@@ -297,14 +246,11 @@ theorem exists_place_of_simple_root_along (φ : F →ₐ[K] F') (hφ : φ.toRing
       w₀.ramificationIndexAlong φ = 1 ∧ w₀.inertiaDegAlong φ hφ = 1 ∧
       ∀ w : Place K F', w.restrictAlong φ hφ = v → 0 < w.ord (x - φ (b : F)) → w = w₀ := by
   let : Algebra F F' := algebraAlong φ
-  have := isScalarTower_along φ
-  have := isIntegral_along φ hφ
   have : Module.Finite F F' := hfin
-  have H : Divisor.PushforwardNormFormula K F F' := normFormulaAlong φ hfin
-    (separableAlong_of_charZero φ hφ)
-  have hx' : aeval x (Q.map (algebraMap v.toValuationSubring F)) = 0 := by
-    rw [aeval_def]; exact hx
-  exact exists_place_of_simple_root H v hQ hx' b hroot hsimple hnorm
+  have : IsScalarTower K F F' := isScalarTower_along φ
+  exact exists_place_of_simple_root
+    (normFormulaAlong_of_separableAlong φ hfin (separableAlong_of_charZero φ hφ))
+    v hQ (x := x) hx b hroot hsimple hnorm
 
 end Along
 

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Torsor.Defs
 public import Mathlib.Tactic.Ring
 public import Mathlib.CategoryTheory.Endomorphism
 public import Nyll.GaloisCohomology.ArtinSchreier.RootCharacter
+public import StacksFrontier.RingTheory.WittVector.FrobeniusSubOneSurjective
 
 /-!
 # Native monodromy of the affine Artin–Schreier cover
@@ -49,9 +50,8 @@ def artinSchreierRootTranslation (c : ZMod p) :
         (algebraMap R (ArtinSchreierAlgebra R p a))
           (AdjoinRoot.root (artinSchreierPolynomial p a) + algebraMap R _ z) = 0
       rw [eval₂_sub, eval₂_sub, eval₂_pow, eval₂_X, eval₂_C,
-        add_pow_char, ← map_pow, hz]
-      have h := artinSchreierAlgebra_root R p a
-      linear_combination h)
+        add_pow_char, ← map_pow, hz, add_sub_add_right_eq_sub, sub_eq_zero]
+      exact Stacks.ArtinSchreier.root_pow_sub_root (p := p) a)
 
 theorem artinSchreierRootTranslation_root (c : ZMod p) :
     artinSchreierRootTranslation R p a c (AdjoinRoot.root _) =
@@ -138,8 +138,8 @@ theorem artinSchreierFiberEquivRoots_translation
     (c : Multiplicative (ZMod p))
     (x : (FiniteEtale.fiber (Spec.algebraMap R Ω)).obj (artinSchreierCover R p a)) :
     let _ := artinSchreierFiberAction R p a (Ω := Ω)
-    (artinSchreierFiberEquivRoots R p a (c • x)).1 =
-      (artinSchreierFiberEquivRoots R p a x).1 +
+    (artinSchreierFiberEquivRoots R p a (c • x)).val =
+      (artinSchreierFiberEquivRoots R p a x).val +
         (ZMod.castHom (dvd_refl p) Ω) c.toAdd := by
   intro sharedOwner1
   let W := artinSchreierCover R p a
@@ -176,13 +176,13 @@ theorem artinSchreierFiberAction_existsUnique
     ∃! c : Multiplicative (ZMod p), c • x = y := by
   intro sharedOwner1
   let e := artinSchreierFiberEquivRoots R p a (Ω := Ω)
-  have hdiff : ((e y).1 - (e x).1) ^ p = (e y).1 - (e x).1 := by
+  have hdiff : ((e y).val - (e x).val) ^ p = (e y).val - (e x).val := by
     rw [sub_pow_char]
-    have hx := (e x).2
-    have hy := (e y).2
+    have hx := (e x).property
+    have hy := (e y).property
     linear_combination hy - hx
   obtain ⟨c, hc⟩ := ArtinSchreierTheory.exists_zmod_of_pow_eq p Ω hdiff
-  have hs : (e x).1 + (ZMod.castHom (dvd_refl p) Ω) c = (e y).1 := by
+  have hs : (e x).val + (ZMod.castHom (dvd_refl p) Ω) c = (e y).val := by
     rw [hc]
     ring
   refine ⟨Multiplicative.ofAdd c, e.injective (Subtype.ext
@@ -190,9 +190,9 @@ theorem artinSchreierFiberAction_existsUnique
   intro d hd
   change d.toAdd = c
   apply (ZMod.castHom (dvd_refl p) Ω).injective
-  apply add_left_cancel (a := (e x).1)
+  apply add_left_cancel (a := (e x).val)
   exact ((artinSchreierFiberEquivRoots_translation R p a d x).symm.trans
-    (congrArg (fun z => (e z).1) hd)).trans hs.symm
+    (congrArg (fun z => (e z).val) hd)).trans hs.symm
 
 /-- The native fiber is a torsor for the original translation maps. -/
 @[instance_reducible]
@@ -208,7 +208,9 @@ def artinSchreierFiberTorsor :
     Classical.choose_spec (artinSchreierFiberAction_existsUnique R p a y x).exists
   have hn : Nonempty ((FiniteEtale.fiber (Spec.algebraMap R Ω)).obj
       (artinSchreierCover R p a)) := by
-    obtain ⟨β, hβ⟩ := ArtinSchreierTheory.exists_root p Ω (algebraMap R Ω a)
+    obtain ⟨β, hβ⟩ :=
+      Stacks.ArtinSchreier.exists_pow_sub_self_eq_of_isSepClosed
+        (Fact.out : p.Prime).one_lt (CharP.cast_eq_zero Ω p) (algebraMap R Ω a)
     exact ⟨(artinSchreierFiberEquivRoots R p a).symm ⟨β, hβ⟩⟩
   exact
     { toMulAction := act
@@ -247,8 +249,8 @@ theorem affineArtinSchreierCharacter_cast
     (γ : Aut (FiniteEtale.fiber (Spec.algebraMap R Ω))) :
     (ZMod.castHom (dvd_refl p) Ω)
         (affineArtinSchreierCharacter R p a (Ω := Ω) γ).toAdd =
-      (artinSchreierFiberEquivRoots R p a (γ • x)).1 -
-        (artinSchreierFiberEquivRoots R p a x).1 := by
+      (artinSchreierFiberEquivRoots R p a (γ • x)).val -
+        (artinSchreierFiberEquivRoots R p a x).val := by
   let _ := artinSchreierFiberTorsor R p a (Ω := Ω)
   let _ := artinSchreierFiberAction_commutes R p a (Ω := Ω)
   have hchar : affineArtinSchreierCharacter R p a (Ω := Ω) = torsorCharacter x :=
@@ -256,8 +258,8 @@ theorem affineArtinSchreierCharacter_cast
   rw [hchar]
   change (ZMod.castHom (dvd_refl p) Ω) (((γ • x) /ₛ x : Multiplicative (ZMod p)).toAdd) = _
   have h :
-      (artinSchreierFiberEquivRoots R p a (((γ • x) /ₛ x) • x)).1 =
-        (artinSchreierFiberEquivRoots R p a x).1 +
+      (artinSchreierFiberEquivRoots R p a (((γ • x) /ₛ x) • x)).val =
+        (artinSchreierFiberEquivRoots R p a x).val +
           (ZMod.castHom (dvd_refl p) Ω) (((γ • x) /ₛ x).toAdd) :=
     artinSchreierFiberEquivRoots_translation R p a ((γ • x) /ₛ x) x
   rw [sdiv_smul] at h

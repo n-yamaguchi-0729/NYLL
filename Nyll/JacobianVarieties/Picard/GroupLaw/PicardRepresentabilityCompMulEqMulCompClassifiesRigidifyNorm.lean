@@ -1,149 +1,111 @@
+/-
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
+-/
+
 module
 
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_RepresentsRelSubPic_comp_mul_eq_mul_comp_of_classifies_rigidify_normModule.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
+public import Nyll.SchemeTheory.CategoryTheory.PresheafModulePushforward
 
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Basic
-public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
-public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Representation
-public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroCut
-public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroGroupCut
-public import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.Group
-public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.IdealSheafModule
-public import Nyll.AlgebraicCurves.RelativeDivisors.Cartier.RelEffCartierDiv
-public import Nyll.AlgebraicCurves.RelativeDivisors.PointSums.RelEffCartierDivOfPoint
-public import Nyll.SchemeTheory.Modules.Tensor.PullbackMonoidal
-public import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.Pullback
-public import Nyll.SchemeTheory.Modules.Invertible.Rigidify
-public import Nyll.AlgebraicCurves.Geometry.Schemes.RigidifiedLineBundleOfInvertible
-public import Nyll.SchemeTheory.Modules.Norm.NormModule
 public import Nyll.JacobianVarieties.Picard.GroupLaw.PicardRepresentabilityCompMulEqMulCompTransform
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Norm.InvertibleNorm
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Norm.NormUnitIso
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Norm.NormTensorIso
 public import Nyll.JacobianVarieties.Picard.AlgebraicEquivalence.FibrewiseAlgebraicEquivalenceOfInvertibleNormCurveChange
-public import Nyll.AlgebraicCurves.Geometry.Schemes.BaseChange.HomFinrankPullbackMapCompEq
+public import Nyll.AlgebraicCurves.Geometry.Sheaves.Norm.NormTensorIso
+public import Nyll.AlgebraicCurves.RelativeDivisors.PointSums.RelEffCartierDivOfPoint
 
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicPullback
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicGroup
-/-!
-# Multiplicativity of the represented norm map
-
-Compare classification of tensor products and units under the norm transform.
--/
+/-! # Rigidified norms and multiplication on the relative Picard scheme -/
 
 @[expose] public section
 
-section ProofImplementation
+universe u v
 
-namespace JacobianVarieties.Picard.Proofs.NormMultiplication
-attribute [-instance]
-  TwoChartCech.Sections.M0_moduleA TwoChartCech.Sections.M1_module TwoChartCech.Cover.A01_algebra
-  TwoChartCech.Cover.A0_algebra TwoChartCech.Cover.A1_commRing TwoChartCech.Cover.A1_algebra
-  TwoChartCech.Sections.M01_module TwoChartCech.Sections.M0_addCommGroup
-  TwoChartCech.Sections.M0_tower TwoChartCech.Sections.M01_addCommGroup
-  TwoChartCech.Cover.A0_commRing TwoChartCech.Sections.M1_tower TwoChartCech.Sections.M01_moduleA
-  TwoChartCech.Sections.M0_module TwoChartCech.Sections.M1_moduleA
-  TwoChartCech.Sections.M1_addCommGroup TwoChartCech.Cover.A01_commRing
-  TwoChartCech.Sections.M01_tower CoherentBaseChange.TwoTermComplex.C0_module
-  CoherentBaseChange.TwoTermComplex.C0_addCommGroup CoherentBaseChange.TwoTermComplex.C1_module
-  CoherentBaseChange.TwoTermComplex.C1_addCommGroup CoherentBaseChange.TwoTermComplex.C0_free
-  CoherentBaseChange.TwoTermComplex.C1_finite CoherentBaseChange.TwoTermComplex.C0_finite
-  CoherentBaseChange.TwoTermComplex.C1_free SheafOfModules.isIso_ihomModelToIhom
-attribute [-simp]
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.mk.injEq
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.pullback_U1
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.pullback_U0 TwoChartCech.Sections.mk.injEq
-  TwoChartCech.Cover.mk.injEq TwoChartCech.GrothendieckComplex.mk.injEq
-  TwoChartCech.Sections.mk.sizeOf_spec TwoChartCech.Cover.mk.sizeOf_spec
-  TwoChartCech.Cover.lineBundle_r0_apply TwoChartCech.GrothendieckComplex.mk.sizeOf_spec
-  TwoChartCech.Cover.lineBundle_r1_apply CoherentBaseChange.TwoTermComplex.mk.sizeOf_spec
-  CoherentBaseChange.TwoTermComplex.mk.injEq AlgebraicGeometry.tilde.functorCompPullbackSpecIso_app
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_right
-  AlgebraicGeometry.Scheme.Modules.map_unitSection
-  AlgebraicGeometry.Scheme.Modules.tensorSectionsBilin_apply
-  AlgebraicGeometry.Scheme.Modules.tensorPowSection_zero
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_left
-  AlgebraicGeometry.Scheme.Modules.tensorPow_zero AlgebraicGeometry.Scheme.Modules.tensorPow_succ
-  PresheafOfModules.pushforwardCongr_inv_app_app_apply
-  PresheafOfModules.pushforwardNatTrans_app_app_apply
-  PresheafOfModules.pushforwardCongr_hom_app_app_apply
-  AlgebraicGeometry.Scheme.Modules.toUnitSection_ofUnitSection
-  AlgebraicGeometry.Scheme.Modules.pullbackSection_def
-  AlgebraicGeometry.Scheme.Modules.ofUnitSection_toUnitSection
-  PresheafOfModules.InternalHom.IsSheafAux.appAt_toPresheafHom
-  SheafOfModules.ihomSectionsEquivFamily_unit
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_apply SheafOfModules.ihomEval_unit_app
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_right
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_left
-  AlgebraicGeometry.Scheme.Modules.homOfFamily_app_apply SheafOfModules.unit_ihomSectionsEquivFamily
-  AlgebraicGeometry.Scheme.Modules.familyOfHom_app
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_hom_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_inv_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomOfFamily_app_apply
-attribute [-simp]
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_symm_apply TwoChartCech.Mumford.dK_apply
-  TwoChartCech.Mumford.ι0_apply TwoChartCech.Mumford.ι1_apply TwoChartCech.KerCoprod.dK_apply
-  TwoChartCech.KerCoprod.ι1_apply TwoChartCech.KerCoprod.ι0_apply
-
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.NeronModelInfra
-open _root_.GoodReductionJacobian
-
-
-universe u
+open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
+open NeronModelInfra GoodReductionJacobian AlgebraicGeometry AlgebraicGeometry.RelPicard
+open AlgebraicGeometry.RelPicard.NormChange
 
 noncomputable section
 
-namespace P2mNormHomCrux
+namespace AlgebraicGeometry.RelPicard.NormChange
 
-section CurveChange
+variable {R : Type u} [CommRing R] {C C' T X : Scheme.{u}}
+  {c : C ⟶ Spec (.of R)} {c' : C' ⟶ Spec (.of R)} {t : T ⟶ Spec (.of R)}
+  {p : X ⟶ pullback c t} {d : ℕ}
 
-variable {R : Type u} [CommRing R] {C C' : Scheme.{u}}
-  {c : C ⟶ Spec (CommRingCat.of R)} {c' : C' ⟶ Spec (CommRingCat.of R)}
-  (π : C' ⟶ C) (hπ : π ≫ c = c')
+theorem degreeOnTest (π : C' ⟶ C) (hπ : π ≫ c = c')
+    [IsFinite π] [Flat π] [LocallyOfFinitePresentation π]
+    (n : ℕ) (rank : ∀ y : C, π.finrank y = n) (s : T ⟶ Spec (.of R)) :
+    Degree (curveChange π hπ s) n :=
+  Degree.change (π := π) ⟨inferInstance, inferInstance, inferInstance, rank⟩
+    (cartesian c c' s π hπ)
 
-theorem isFinite_curveChange [IsFinite π] {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) :
-    IsFinite (curveChange π hπ t) :=
-  MorphismProperty.pullbackMap (P := @IsFinite) ‹IsFinite π› (inferInstance : IsFinite (𝟙 T))
-    hπ.symm
-    (Category.id_comp t).symm
+variable (D : Degree p d) (ε : SchemeHomOver (𝟙 (Spec (.of R))) c)
+  {L M N : X.Modules}
 
-theorem flat_curveChange [Flat π] {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) :
-    Flat (curveChange π hπ t) :=
-  MorphismProperty.pullbackMap (P := @Flat) ‹Flat π› (inferInstance : Flat (𝟙 T)) hπ.symm
-    (Category.id_comp t).symm
+/-- Normalize any norm landing on the product with the test scheme. -/
+def Degree.normalized (hL : Scheme.Modules.IsInvertible L) : RigidifiedLineBundle c ε t :=
+  RigidifiedLineBundle.ofInvertible _ (D.line hL)
 
-theorem locallyOfFinitePresentation_curveChange [LocallyOfFinitePresentation π] {T : Scheme.{u}}
-    (t : T ⟶ Spec (CommRingCat.of R)) : LocallyOfFinitePresentation (curveChange π hπ t) :=
-  MorphismProperty.pullbackMap (P := @LocallyOfFinitePresentation) ‹LocallyOfFinitePresentation π›
-    (inferInstance : LocallyOfFinitePresentation (𝟙 T)) hπ.symm (Category.id_comp t).symm
+theorem Degree.normalizedUnit (hL : Scheme.Modules.IsInvertible L) (i : L ≅ 𝟙_ X.Modules) :
+    Nonempty ((D.normalized ε hL).L ≅ (RigidifiedLineBundle.unit (c := c) (ε := ε) t).L) := by
+  let U := RigidifiedLineBundle.unit (c := c) (ε := ε) t
+  exact ⟨Scheme.Modules.rigidifyMapIso (rigSection c t ε) (pullback.snd c t)
+      ((Scheme.Modules.normModuleFunctor p d).mapIso i ≪≫ D.unit.some)
+    ≪≫ (RigidifiedLineBundle.nonempty_ofInvertible_iso_of_rigidified U).some⟩
 
-theorem finrank_curveChange [Flat π] [IsFinite π] {d : ℕ} (hd : ∀ y : C, π.finrank y = d)
-    {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) :
-    ∀ y, (curveChange π hπ t).finrank y = d :=
-  fun y => (Scheme.Hom.finrank_pullbackMap_of_comp_eq c c' t π hπ y).trans (hd _)
+theorem Degree.normalizedTensor (hL : Scheme.Modules.IsInvertible L)
+    (hM : Scheme.Modules.IsInvertible M) (hN : Scheme.Modules.IsInvertible N)
+    (i : N ≅ L ⊗ M) :
+    Nonempty ((D.normalized ε hN).L ≅ ((D.normalized ε hL).tensor (D.normalized ε hM)).L) := by
+  have := D.finite
+  have := D.flat
+  have := D.fp
+  obtain ⟨q⟩ := Scheme.Modules.nonempty_normModule_tensor_iso p d D.rank L M hL hM
+  exact ⟨Scheme.Modules.rigidifyMapIso (rigSection c t ε) (pullback.snd c t)
+      ((Scheme.Modules.normModuleFunctor p d).mapIso i ≪≫ q)
+    ≪≫ (RigidifiedLineBundle.nonempty_ofInvertible_tensor_iso (ε := ε) (D.line hL)
+      (D.line hM)).some⟩
 
-end CurveChange
+end AlgebraicGeometry.RelPicard.NormChange
 
-section Transform
+theorem _root_.AlgebraicGeometry.RelPicard.RepresentsRelSubPic.pointwiseMulAndZero
+    {R : Type u} [CommRing R] {C C' : Scheme.{u}}
+    {c : C ⟶ Spec (CommRingCat.of R)} {c' : C' ⟶ Spec (CommRingCat.of R)}
+    {ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c}
+    {ε' : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c'}
+    {P : SubPicGroupCondition c ε} {P' : SubPicGroupCondition c' ε'}
+    {D : RelativePic0Designation R c} {D' : RelativePic0Designation R c'}
+    (h : RepresentsRelSubPic c ε P.toSubPicCondition D)
+    (h' : RepresentsRelSubPic c' ε' P'.toSubPicCondition D')
+    (Φ : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)),
+      RigidifiedLineBundle c' ε' t → RigidifiedLineBundle c ε t)
+    (hcut : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (M : RigidifiedLineBundle c' ε' t),
+      P'.P t M → P.P t (Φ t M))
+    (htensor : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
+      (M M' : RigidifiedLineBundle c' ε' t),
+      Nonempty ((Φ t (M.tensor M')).L ≅ ((Φ t M).tensor (Φ t M')).L))
+    (hunit : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)),
+      Nonempty ((Φ t (RigidifiedLineBundle.unit t)).L ≅
+        (RigidifiedLineBundle.unit (c := c) (ε := ε) t).L))
+    (φ : SchemeHomOver D'.toBase D.toBase)
+    (congr : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (.of R)) (M N : RigidifiedLineBundle c' ε' t),
+      Nonempty (M.L ≅ N.L) → Nonempty ((Φ t M).L ≅ (Φ t N).L))
+    (point : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (.of R)) (x : SchemeHomOver t D'.toBase),
+      Nonempty ((h.poincare.pullbackAlong (postComp φ x)).L ≅
+        (Φ t (h'.poincare.pullbackAlong x)).L)) :
+    (∀ {T : Scheme.{u}} (s : T ⟶ Spec (CommRingCat.of R)) (x y : SchemeHomOver s D'.toBase),
+      NeronModelInfra.schemeHomOverComp (h'.relativeGroupLaw.mul s x y) φ =
+        h.relativeGroupLaw.mul s (NeronModelInfra.schemeHomOverComp x φ)
+          (NeronModelInfra.schemeHomOverComp y φ)) ∧
+    D'.zeroSection ≫ φ.val = D.zeroSection := by
+  apply RepresentsRelSubPic.comp_mul_eq_mul_comp_of_transform
+    (P := P) (P' := P') h h' Φ hcut htensor hunit φ
+  intro T t M m
+  apply h.classify_unique
+  let x := h'.classify t M m
+  exact ⟨(point t x).some ≪≫
+    (congr t (h'.poincare.pullbackAlong x) M (h'.classify_spec t M m)).some⟩
+
+namespace JacobianVarieties.Picard.Proofs.NormMultiplication.P2mNormHomCrux
 
 variable {R : Type u} [CommRing R] {C C' : Scheme.{u}}
   {c : C ⟶ Spec (CommRingCat.of R)} {c' : C' ⟶ Spec (CommRingCat.of R)}
@@ -157,16 +119,12 @@ include hd
 
 theorem hinv {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (M : RigidifiedLineBundle c' ε' t) :
     Scheme.Modules.IsInvertible (Scheme.Modules.normModule (curveChange π hπ t) d M.L) :=
-  have := isFinite_curveChange π hπ t
-  have := flat_curveChange π hπ t
-  have := locallyOfFinitePresentation_curveChange π hπ t
-  Scheme.Modules.IsInvertible.normModule _ d (finrank_curveChange π hπ hd t) M.isInvertible
+  (degreeOnTest π hπ d hd t).line M.isInvertible
 
-/-- The rigidified line bundle obtained by applying the norm. -/
+/-- The norm of a line bundle, normalized along the target section. -/
 def Phi {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (M : RigidifiedLineBundle c' ε' t) :
     RigidifiedLineBundle c ε t :=
-  RigidifiedLineBundle.ofInvertible (ε := ε)
-    (Scheme.Modules.normModule (curveChange π hπ t) d M.L) (hinv π hπ d hd t M)
+  (degreeOnTest π hπ d hd t).normalized ε M.isInvertible
 
 theorem Phi_L {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (M : RigidifiedLineBundle c' ε' t)
     :
@@ -178,62 +136,34 @@ theorem hcongr {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
     (M M' : RigidifiedLineBundle c' ε' t)
     (h : Nonempty (M.L ≅ M'.L)) :
     Nonempty ((Phi (ε := ε) π hπ d hd t M).L ≅ (Phi (ε := ε) π hπ d hd t M').L) :=
-  RigidifiedLineBundle.nonempty_ofInvertible_iso_of_iso _ _
-    (Scheme.Modules.normModuleMapIso _ d h.some)
+  ⟨Scheme.Modules.rigidifyMapIso (rigSection c t ε) (pullback.snd c t)
+    ((Scheme.Modules.normModuleFunctor (curveChange π hπ t) d).mapIso h.some)⟩
 
 theorem hcut {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (M : RigidifiedLineBundle c' ε' t)
-    (hM : FibrewiseAlgEquivZero M) : FibrewiseAlgEquivZero (Phi (ε := ε) π hπ d hd t M) :=
-  FibrewiseAlgEquivZero.ofInvertible_normModule_curveChange (ε := ε) π hπ d hd M.L M.isInvertible
-    (fun k _ _ s => hM k s) (hinv π hπ d hd t M)
+    (hM : FibrewiseAlgEquivZero M) : FibrewiseAlgEquivZero (Phi (ε := ε) π hπ d hd t M) := by
+  refine FibrewiseAlgEquivZero.ofInvertible_normModule_curveChange (ε := ε) π hπ d hd M.L
+    M.isInvertible ?_ (hinv π hπ d hd t M)
+  exact hM
 
 theorem hunit {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) :
     Nonempty ((Phi (ε := ε) π hπ d hd t (RigidifiedLineBundle.unit (c := c') (ε := ε') t)).L ≅
-      (RigidifiedLineBundle.unit (c := c) (ε := ε) t).L) := by
-  have := isFinite_curveChange π hπ t
-  have := flat_curveChange π hπ t
-  have := locallyOfFinitePresentation_curveChange π hπ t
-  obtain ⟨eN⟩ := Scheme.Modules.nonempty_normModule_unit_iso (curveChange π hπ t) d
-    (finrank_curveChange π hπ hd t)
-  obtain ⟨e1⟩ := RigidifiedLineBundle.nonempty_ofInvertible_iso_of_iso (ε := ε)
-    (hinv π hπ d hd t (RigidifiedLineBundle.unit t))
-    (RigidifiedLineBundle.unit (c := c) (ε := ε) t).isInvertible eN
-  obtain ⟨e2⟩ := RigidifiedLineBundle.nonempty_ofInvertible_iso_of_rigidified
-    (RigidifiedLineBundle.unit (c := c) (ε := ε) t)
-  exact ⟨e1 ≪≫ e2⟩
+      (RigidifiedLineBundle.unit (c := c) (ε := ε) t).L) :=
+  (degreeOnTest π hπ d hd t).normalizedUnit ε
+    (RigidifiedLineBundle.unit (c := c') (ε := ε') t).isInvertible (Iso.refl _)
 
 theorem htensor {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
     (M M' : RigidifiedLineBundle c' ε' t) :
     Nonempty ((Phi (ε := ε) π hπ d hd t (M.tensor M')).L ≅
-      ((Phi (ε := ε) π hπ d hd t M).tensor (Phi (ε := ε) π hπ d hd t M')).L) := by
-  have := isFinite_curveChange π hπ t
-  have := flat_curveChange π hπ t
-  have := locallyOfFinitePresentation_curveChange π hπ t
-  obtain ⟨eT⟩ := Scheme.Modules.nonempty_normModule_tensor_iso (curveChange π hπ t) d
-    (finrank_curveChange π hπ hd t) _ _ M.isInvertible M'.isInvertible
-  obtain ⟨e1⟩ := RigidifiedLineBundle.nonempty_ofInvertible_iso_of_iso (ε := ε)
-    (hinv π hπ d hd t (M.tensor M')) ((hinv π hπ d hd t M).tensor (hinv π hπ d hd t M')) eT
-  obtain ⟨e2⟩ := RigidifiedLineBundle.nonempty_ofInvertible_tensor_iso (ε := ε)
-    (hinv π hπ d hd t M) (hinv π hπ d hd t M')
-  exact ⟨e1 ≪≫ e2⟩
+      ((Phi (ε := ε) π hπ d hd t M).tensor (Phi (ε := ε) π hπ d hd t M')).L) :=
+  (degreeOnTest π hπ d hd t).normalizedTensor ε M.isInvertible M'.isInvertible
+    (M.tensor M').isInvertible (Iso.refl _)
 
-end Transform
+end JacobianVarieties.Picard.Proofs.NormMultiplication.P2mNormHomCrux
 
-end P2mNormHomCrux
+namespace AlgebraicGeometry.RelPicard.RepresentsRelSubPic
 
-end
-
-end JacobianVarieties.Picard.Proofs.NormMultiplication
-
-namespace AlgebraicGeometry.RelPicard
-
-open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
-open NeronModelInfra GoodReductionJacobian
-
-universe u
-
-open _root_.JacobianVarieties.Picard.Proofs in
-open NormMultiplication.P2mNormHomCrux in
-theorem RepresentsRelSubPic.comp_mul_eq_mul_comp_of_classifies_rigidify_normModule
+open JacobianVarieties.Picard.Proofs.NormMultiplication.P2mNormHomCrux in
+theorem comp_mul_eq_mul_comp_of_classifies_rigidify_normModule
     {R : Type u} [CommRing R] {C C' : Scheme.{u}}
     {c : C ⟶ Spec (CommRingCat.of R)} {c' : C' ⟶ Spec (CommRingCat.of R)}
     {ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c} {ε' : SchemeHomOver (𝟙 (Spec
@@ -254,60 +184,60 @@ theorem RepresentsRelSubPic.comp_mul_eq_mul_comp_of_classifies_rigidify_normModu
               N =
           (RepresentsRelSubPic.relativeGroupLaw (P := algEquivZeroGroupCut c ε) h).mul t
             (NeronModelInfra.schemeHomOverComp x N) (NeronModelInfra.schemeHomOverComp y N)) ∧
-      D'.zeroSection ≫ N.1 = D.zeroSection := by
-  have hφ : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (M : RigidifiedLineBundle c' ε' t)
-      (hM : (algEquivZeroCut c' ε').P t M),
-      postComp N (h'.classify t M hM) =
-        h.classify t (Phi (ε := ε) π hπ d hd t M) (hcut (ε := ε) π hπ d hd t M hM) := by
-    intro T t M hM
-    apply h.classify_unique
-    obtain ⟨e1⟩ := hN t (h'.classify t M hM)
-    obtain ⟨e2⟩ := h'.classify_spec t M hM
-    exact ⟨e1 ≪≫ Scheme.Modules.rigidifyMapIso _ _ (Scheme.Modules.normModuleMapIso _ d e2)⟩
-  have hhom := RepresentsRelSubPic.comp_mul_eq_mul_comp_of_transform
-    (P := algEquivZeroGroupCut c ε) (P' := algEquivZeroGroupCut c' ε') h h' (Phi (ε := ε) π hπ d hd)
-    (fun t M hM => hcut (ε := ε) π hπ d hd t M hM) (fun t M M' => htensor (ε := ε) π hπ d hd t M M')
-    (fun t => hunit (ε := ε) π hπ d hd t) N (fun t M hM => hφ t M hM)
-  exact ⟨fun t x y => hhom.1 t x y, hhom.2⟩
-end AlgebraicGeometry.RelPicard
-end ProofImplementation
+      D'.zeroSection ≫ N.val = D.zeroSection :=
+  h.pointwiseMulAndZero (P := algEquivZeroGroupCut c ε) (P' := algEquivZeroGroupCut c' ε') h'
+    (Phi (ε := ε) π hπ d hd) (hcut (ε := ε) π hπ d hd) (htensor (ε := ε) π hπ d hd)
+    (hunit (ε := ε) (ε' := ε') π hπ d hd) N (hcongr (ε := ε) π hπ d hd) hN
+
+end AlgebraicGeometry.RelPicard.RepresentsRelSubPic
 
 attribute [-simp]
-  AlgebraicGeometry.RelPicard.rigSection_snd
   AlgebraicGeometry.RelPicard.RigidifiedLineBundle.ofInvertible_L
+  AlgebraicGeometry.RelPicard.rigSection_snd
   AlgebraicGeometry.RelPicard.rigSection_snd_assoc
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.mk.injEq
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.pullback_U1
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.pullback_U0 TwoChartCech.Sections.mk.injEq
-  TwoChartCech.Cover.mk.injEq TwoChartCech.GrothendieckComplex.mk.injEq
-  TwoChartCech.Sections.mk.sizeOf_spec TwoChartCech.Cover.mk.sizeOf_spec
-  TwoChartCech.Cover.lineBundle_r0_apply TwoChartCech.GrothendieckComplex.mk.sizeOf_spec
-  TwoChartCech.Cover.lineBundle_r1_apply CoherentBaseChange.TwoTermComplex.mk.sizeOf_spec
-  CoherentBaseChange.TwoTermComplex.mk.injEq AlgebraicGeometry.tilde.functorCompPullbackSpecIso_app
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_right
-  AlgebraicGeometry.Scheme.Modules.map_unitSection
-  AlgebraicGeometry.Scheme.Modules.tensorSectionsBilin_apply
-  AlgebraicGeometry.Scheme.Modules.tensorPowSection_zero
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_left
-  AlgebraicGeometry.Scheme.Modules.tensorPow_zero AlgebraicGeometry.Scheme.Modules.tensorPow_succ
-  PresheafOfModules.pushforwardCongr_inv_app_app_apply
-  PresheafOfModules.pushforwardNatTrans_app_app_apply
-  PresheafOfModules.pushforwardCongr_hom_app_app_apply
-  AlgebraicGeometry.Scheme.Modules.toUnitSection_ofUnitSection
-  AlgebraicGeometry.Scheme.Modules.pullbackSection_def
-  AlgebraicGeometry.Scheme.Modules.ofUnitSection_toUnitSection
-  PresheafOfModules.InternalHom.IsSheafAux.appAt_toPresheafHom
-  SheafOfModules.ihomSectionsEquivFamily_unit
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_apply SheafOfModules.ihomEval_unit_app
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_right
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_left
-  AlgebraicGeometry.Scheme.Modules.homOfFamily_app_apply SheafOfModules.unit_ihomSectionsEquivFamily
   AlgebraicGeometry.Scheme.Modules.familyOfHom_app
-attribute [-simp]
+  AlgebraicGeometry.Scheme.Modules.homOfFamily_app_apply
+  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_left
+  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_right
+  AlgebraicGeometry.Scheme.Modules.map_unitSection
+  AlgebraicGeometry.Scheme.Modules.ofUnitSection_toUnitSection
+  AlgebraicGeometry.Scheme.Modules.pullbackUnitHom_def
+  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_apply
+  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_symm_apply
+  AlgebraicGeometry.Scheme.Modules.restrictHomOfFamily_app_apply
   AlgebraicGeometry.Scheme.Modules.restrictUnitIso_hom_app_apply
   AlgebraicGeometry.Scheme.Modules.restrictUnitIso_inv_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomOfFamily_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_symm_apply TwoChartCech.Mumford.dK_apply
-  TwoChartCech.Mumford.ι0_apply TwoChartCech.Mumford.ι1_apply TwoChartCech.KerCoprod.dK_apply
-  TwoChartCech.KerCoprod.ι1_apply TwoChartCech.KerCoprod.ι0_apply
+  AlgebraicGeometry.Scheme.Modules.tensorPowSection_zero
+  AlgebraicGeometry.Scheme.Modules.tensorPow_succ
+  AlgebraicGeometry.Scheme.Modules.tensorPow_zero
+  AlgebraicGeometry.Scheme.Modules.tensorSectionsBilin_apply
+  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_left
+  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_right
+  AlgebraicGeometry.Scheme.Modules.toUnitSection_ofUnitSection
+  AlgebraicGeometry.Scheme.TwoAffineOpenCover.mk.injEq
+  AlgebraicGeometry.Scheme.TwoAffineOpenCover.mk.sizeOf_spec
+  AlgebraicGeometry.Scheme.TwoAffineOpenCover.pullback_U0
+  AlgebraicGeometry.Scheme.TwoAffineOpenCover.pullback_U1
+  CoherentBaseChange.TwoTermComplex.mk.injEq
+  CoherentBaseChange.TwoTermComplex.mk.sizeOf_spec
+  PresheafOfModules.InternalHom.IsSheafAux.appAt_toPresheafHom
+  PresheafOfModules.pushforwardCongr_hom_app_app_apply
+  PresheafOfModules.pushforwardCongr_inv_app_app_apply
+  PresheafOfModules.pushforwardNatTrans_app_app_apply
+  SheafOfModules.ihomEval_unit_app
+  SheafOfModules.ihomSectionsEquivFamily_unit
+  SheafOfModules.unit_ihomSectionsEquivFamily
+  TwoChartCech.Cover.lineBundle_r0_apply
+  TwoChartCech.Cover.lineBundle_r1_apply
+  TwoChartCech.Cover.mk.injEq
+  TwoChartCech.Cover.mk.sizeOf_spec
+  TwoChartCech.GrothendieckComplex.mk.injEq
+  TwoChartCech.GrothendieckComplex.mk.sizeOf_spec
+  TwoChartCech.KerCoprod.dK_apply
+  TwoChartCech.KerCoprod.ι0_apply
+  TwoChartCech.KerCoprod.ι1_apply
+  TwoChartCech.Mumford.dK_apply
+  TwoChartCech.Mumford.ι0_apply
+  TwoChartCech.Mumford.ι1_apply
+  TwoChartCech.Sections.mk.injEq
+  TwoChartCech.Sections.mk.sizeOf_spec

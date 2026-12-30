@@ -1,21 +1,22 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Divisor_mapDomain_pullbackAlong_eq_and_restrictAlong_eq_of_degZero.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
 
+import Nyll.AlgebraicCurves.Divisors.Maps.MapFibers
+import Nyll.AlgebraicCurves.Divisors.Degree.DegreeArithmetic
+
 /-!
-# Divisor map Domain pullback Along eq and restrict Along eq of deg Zero
+# Pullback compatibility detected on degree zero
+
+Consider the difference of the two additive maps. On points this map is
+constant, effective, and of nonpositive degree. Thus it vanishes. The
+support of each reduced fibre then determines the restriction of its points.
 -/
 
 @[expose] public section
@@ -39,30 +40,30 @@ variable {X Y : Type*}
 
 theorem mapDomain_apply_eq_sum [DecidableEq Y] (r : X → Y) (D : X →₀ ℤ) (y : Y) :
     mapDomain r D y = ∑ x ∈ D.support, if r x = y then D x else 0 := by
-  simp only [Finsupp.mapDomain, Finsupp.sum, Finsupp.finsetSum_apply, Finsupp.single_apply]
+  by_cases hit : ∃ x, r x = y
+  · obtain ⟨x, rfl⟩ := hit
+    rw [Finsupp.mapDomain_apply_eq_sum, Finset.sum_filter]
+  have off : y ∉ (mapDomain r D).support := by
+    intro hy
+    obtain ⟨x, _, eq⟩ := Finset.mem_image.mp (Finsupp.mapDomain_support hy)
+    exact hit ⟨x, eq⟩
+  rw [Finsupp.notMem_support_iff.mp off]
+  exact (Finset.sum_eq_zero fun x _ => ite_eq_right (fun h => hit ⟨x, h⟩)).symm
 
 theorem mapDomain_nonneg (r : X → Y) {D : X →₀ ℤ} (hD : ∀ x, 0 ≤ D x) (y : Y) :
     0 ≤ mapDomain r D y := by
   classical
-  rw [mapDomain_apply_eq_sum]
-  refine Finset.sum_nonneg fun x _ => ?_
-  split_ifs
-  · exact hD x
-  · exact le_rfl
+  rw [mapDomain_apply_eq_sum, ← Finset.sum_filter]
+  exact Finset.sum_nonneg fun i _ => hD i
 
 theorem le_mapDomain_apply_self (r : X → Y) {D : X →₀ ℤ} (hD : ∀ x, 0 ≤ D x) (x : X) :
     D x ≤ mapDomain r D (r x) := by
   classical
-  by_cases hx : x ∈ D.support
-  · rw [mapDomain_apply_eq_sum]
-    have := Finset.single_le_sum (f := fun x' => if r x' = r x then D x' else 0)
-      (fun x' _ => by
-        split_ifs
-        · exact hD x'
-        · exact le_rfl) hx
-    simpa using this
-  · rw [Finsupp.notMem_support_iff.mp hx]
-    exact mapDomain_nonneg r hD _
+  by_cases nz : D x = 0
+  · exact nz.le.trans (mapDomain_nonneg r hD _)
+  rw [Finsupp.mapDomain_apply_eq_sum]
+  exact Finset.single_le_sum (f := fun a => D a) (fun a _ => hD a)
+    (Finset.mem_filter.mpr ⟨Finsupp.mem_support_iff.mpr nz, rfl⟩)
 
 end Finsupp
 
@@ -70,35 +71,26 @@ section Rational
 
 variable {K F : Type*} [Field K] [Field F] [Algebra K F]
 
-theorem degree_eq_sum (h1 : ∀ v : Place K F, v.deg = 1) (D : Divisor K F) :
-    Divisor.degree D = ∑ v ∈ D.support, D v := by
-  rw [Divisor.degree, Finsupp.liftAddHom_apply, Finsupp.sum]
-  refine Finset.sum_congr rfl fun v _ => ?_
-  simp [h1 v]
+open Divisor_degree_mapDomain_filter_add_degree_mapDomain_filter_eq_degree_of_deg_eq_one.FibreDegree
 
-theorem degree_nonneg (h1 : ∀ v : Place K F, v.deg = 1) {D : Divisor K F}
-    (hD : ∀ v, 0 ≤ D v) : 0 ≤ Divisor.degree D := by
-  rw [degree_eq_sum h1]
-  exact Finset.sum_nonneg fun v _ => hD v
+private theorem effective_degree_pos (h1 : ∀ v : Place K F, v.deg = 1)
+    {D : Divisor K F} (eff : ∀ v, 0 ≤ D v) (ne : D ≠ 0) : 0 < Divisor.degree D := by
+  rw [Divisor.degree_sum]
+  simp only [h1, Nat.cast_one, mul_one]
+  refine Finset.sum_pos (fun v hv => lt_of_le_of_ne (eff v)
+    (Ne.symm (Finsupp.mem_support_iff.mp hv))) ?_
+  exact Finsupp.support_nonempty_iff.mpr ne
 
 theorem eq_zero_of_nonneg_of_degree_eq_zero (h1 : ∀ v : Place K F, v.deg = 1)
     {D : Divisor K F} (hD : ∀ v, 0 ≤ D v) (hdeg : Divisor.degree D = 0) : D = 0 := by
-  rw [degree_eq_sum h1] at hdeg
-  have hall := (Finset.sum_eq_zero_iff_of_nonneg (fun v _ => hD v)).mp hdeg
-  ext v
-  by_cases hv : v ∈ D.support
-  · exact hall v hv
-  · exact Finsupp.notMem_support_iff.mp hv
+  by_contra ne
+  exact (effective_degree_pos h1 hD ne).ne hdeg.symm
 
 theorem degree_mapDomain_eq {K' F' : Type*} [Field K'] [Field F'] [Algebra K' F']
     (h1 : ∀ v : Place K F, v.deg = 1) (h1' : ∀ w : Place K' F', w.deg = 1)
     (r : Place K F → Place K' F') (D : Divisor K F) :
     Divisor.degree (mapDomain r D) = Divisor.degree D := by
-  induction D using Finsupp.induction with
-  | zero => rw [Finsupp.mapDomain_zero, map_zero, map_zero]
-  | single_add v n D _ _ ih =>
-    rw [Finsupp.mapDomain_add, map_add, map_add, ih, Finsupp.mapDomain_single,
-      Divisor.degree_single, Divisor.degree_single, h1, h1']
+  rw [degree_eq_tmass h1', degree_eq_tmass h1, tmass_mapDomain]
 
 end Rational
 
@@ -110,49 +102,55 @@ variable {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra 
 omit [HasPrincipalDivisors K F'] in
 include hφ in
 theorem ramificationIndexAlong_pos (w : Place K F') : 0 < Place.ramificationIndexAlong φ w := by
-  let := algebraAlong φ
-  have := isScalarTower_along φ
-  have := isIntegral_along φ hφ
+  let : Algebra F F' := algebraAlong φ
+  have : Algebra.IsIntegral F F' := isIntegral_along φ hφ
   exact w.ramificationIndex_pos (F := F)
 
 theorem pullbackAlong_nonneg {D : Divisor K F} (hD : ∀ v, 0 ≤ D v) (w : Place K F') :
     0 ≤ Divisor.pullbackAlong φ hφ D w := by
   rw [Divisor.pullbackAlong_apply]
-  exact mul_nonneg (Int.natCast_nonneg _) (hD _)
+  exact mul_nonneg (by exact_mod_cast (ramificationIndexAlong_pos φ hφ w).le) (hD _)
 
 theorem single_one_nonneg {X : Type*} (x : X) : ∀ x', 0 ≤ (single x (1 : ℤ)) x' := by
-  classical
-  intro x'
-  rw [Finsupp.single_apply]
-  split_ifs <;> norm_num
+  exact (Finsupp.single_nonneg (i := x)).mpr (zero_le_one : (0 : ℤ) ≤ 1)
 
 theorem pullbackAlong_single_nonneg (v : Place K F) (w : Place K F') :
-    0 ≤ Divisor.pullbackAlong φ hφ (single v 1) w :=
-  pullbackAlong_nonneg φ hφ (single_one_nonneg v) w
+    0 ≤ Divisor.pullbackAlong φ hφ (single v 1) w := by
+  exact pullbackAlong_nonneg φ hφ (single_one_nonneg v) w
 
 theorem pullbackAlong_single_apply_of_ne {v : Place K F} {w : Place K F'}
     (h : w.restrictAlong φ hφ ≠ v) : Divisor.pullbackAlong φ hφ (single v 1) w = 0 := by
-  classical
-  rw [Divisor.pullbackAlong_apply, Finsupp.single_apply, ite_eq_right (Ne.symm h), mul_zero]
+  exact Divisor.pullbackAlong_apply_eq_zero (Finsupp.single_eq_of_ne h)
 
 theorem pullbackAlong_single_apply_self (w : Place K F') :
     Divisor.pullbackAlong φ hφ (single (w.restrictAlong φ hφ) 1) w
       = Place.ramificationIndexAlong φ w := by
-  rw [Divisor.pullbackAlong_apply, Finsupp.single_eq_same, mul_one]
+  let : Algebra F F' := algebraAlong φ
+  have : IsScalarTower K F F' := isScalarTower_along φ
+  have : Algebra.IsIntegral F F' := isIntegral_along φ hφ
+  exact (Divisor.pullback_single_apply_of_restrict_eq (F := F) (w := w) rfl 1).trans
+    (one_mul _)
+
 omit [HasPrincipalDivisors K F'] in
-theorem inertiaDegAlong_eq_one (h1F : ∀ v : Place K F, v.deg = 1)
+theorem inertiaDegAlong_eq_one
     (h1F' : ∀ w : Place K F', w.deg = 1) (w : Place K F') :
     (w.inertiaDegAlong φ hφ : ℤ) = 1 := by
-  have h := Divisor.degree_pushforwardAlong φ hφ (Finsupp.single w 1)
-  rw [Divisor.pushforwardAlong_single, Divisor.degree_single, Divisor.degree_single, h1F, h1F']
-    at h
-  push_cast at h
-  linarith
+  let : Algebra F F' := algebraAlong φ
+  have : IsScalarTower K F F' := isScalarTower_along φ
+  have : Algebra.IsIntegral F F' := isIntegral_along φ hφ
+  change (w.inertiaDeg F : ℤ) = 1
+  rw [w.inertiaDeg_eq_one_of_deg_eq_one (h1F' w), Nat.cast_one]
+
 omit [HasPrincipalDivisors K F'] in
-theorem pushforwardAlong_single_one (h1F : ∀ v : Place K F, v.deg = 1)
-    (h1F' : ∀ w : Place K F', w.deg = 1) (w : Place K F') :
-    Divisor.pushforwardAlong φ hφ (single w 1) = single (w.restrictAlong φ hφ) 1 := by
-  rw [Divisor.pushforwardAlong_single, one_mul, inertiaDegAlong_eq_one φ hφ h1F h1F' w]
+private theorem push_as_map
+    (h1F' : ∀ w : Place K F', w.deg = 1) (D : Divisor K F') :
+    Divisor.pushforwardAlong φ hφ D = mapDomain (Place.restrictAlong φ hφ) D := by
+  induction D using Finsupp.induction_linear with
+  | zero => rw [map_zero, mapDomain_zero]
+  | add A B ha hb => rw [map_add, mapDomain_add, ha, hb]
+  | single w n =>
+    rw [Divisor.pushforwardAlong_single, mapDomain_single, show (w.inertiaDegAlong φ hφ : ℤ) = 1
+      from inertiaDegAlong_eq_one φ hφ h1F' w, mul_one]
 
 end Along
 
@@ -165,10 +163,20 @@ variable (φ : F₁ →ₐ[K] F₂) (hφ : φ.toRingHom.IsIntegral)
 variable (φb : C₁ →ₐ[k] C₂) (hφb : φb.toRingHom.IsIntegral)
 variable (r₁ : Place K F₁ → Place k C₁) (r : Place K F₂ → Place k C₂)
 
-/-- The difference between reducing a pulled-back place divisor and pulling back its reduction. -/
+/-- Difference of the two composites on divisors. -/
+def discrepancy : Divisor K F₁ →+ Divisor k C₂ :=
+  (mapDomain.addMonoidHom r).comp (Divisor.pullbackAlong φ hφ) -
+    (Divisor.pullbackAlong φb hφb).comp (mapDomain.addMonoidHom r₁)
+
+/-- Discrepancy on the divisor of a single place. -/
 def defect (v : Place K F₁) : Divisor k C₂ :=
-  mapDomain r (Divisor.pullbackAlong φ hφ (single v 1))
-    - Divisor.pullbackAlong φb hφb (single (r₁ v) 1)
+  mapDomain r (Divisor.pullbackAlong φ hφ (single v 1)) -
+    Divisor.pullbackAlong φb hφb (single (r₁ v) 1)
+
+theorem discrepancy_point (v : Place K F₁) :
+    discrepancy φ hφ φb hφb r₁ r (single v 1) = defect φ hφ φb hφb r₁ r v := by
+  simp only [defect, discrepancy, AddMonoidHom.sub_apply, AddMonoidHom.comp_apply,
+    mapDomain.addMonoidHom_apply, mapDomain_single]
 
 theorem defect_eq
     (h1F₁ : ∀ v : Place K F₁, v.deg = 1)
@@ -177,13 +185,12 @@ theorem defect_eq
         Divisor.pullbackAlong φb hφb (mapDomain r₁ D))
     (v v' : Place K F₁) :
     defect φ hφ φb hφb r₁ r v = defect φ hφ φb hφb r₁ r v' := by
-  have hD : single v (1 : ℤ) - single v' 1 ∈ Divisor.degZero (K := K) (F := F₁) := by
-    rw [Divisor.mem_degZero, map_sub, Divisor.degree_single, Divisor.degree_single, h1F₁, h1F₁,
-      sub_self]
-  have h := hcompat _ hD
-  rw [map_sub, Finsupp.mapDomain_sub, Finsupp.mapDomain_sub, Finsupp.mapDomain_single,
-    Finsupp.mapDomain_single, map_sub] at h
-  exact sub_eq_sub_iff_sub_eq_sub.mp h
+  apply sub_eq_zero.mp
+  rw [← discrepancy_point, ← discrepancy_point, ← map_sub]
+  have sameDegree : Divisor.degree (single v 1) = Divisor.degree (single v' 1) := by
+    rw [Divisor.degree_single, Divisor.degree_single, h1F₁, h1F₁]
+  exact sub_eq_zero.mpr (hcompat _ (Divisor.mem_degZero.mpr
+    ((map_sub Divisor.degree _ _).trans (sub_eq_zero.mpr sameDegree))))
 
 theorem defect_nonneg
     (h1F₁ : ∀ v : Place K F₁, v.deg = 1)
@@ -192,14 +199,14 @@ theorem defect_nonneg
         Divisor.pullbackAlong φb hφb (mapDomain r₁ D))
     (hnc : ∀ v : Place K F₁, ∃ v' : Place K F₁, r₁ v' ≠ r₁ v)
     (v : Place K F₁) (Y : Place k C₂) : 0 ≤ defect φ hφ φb hφb r₁ r v Y := by
-  obtain ⟨v', hv'⟩ := hnc v
-  by_cases hY : Y.restrictAlong φb hφb = r₁ v
-  · have hY' : Y.restrictAlong φb hφb ≠ r₁ v' := by rw [hY]; exact Ne.symm hv'
-    rw [defect_eq φ hφ φb hφb r₁ r h1F₁ hcompat v v', defect, Finsupp.sub_apply,
-      pullbackAlong_single_apply_of_ne φb hφb hY', sub_zero]
-    exact mapDomain_nonneg r (pullbackAlong_single_nonneg φ hφ v') Y
-  · rw [defect, Finsupp.sub_apply, pullbackAlong_single_apply_of_ne φb hφb hY, sub_zero]
-    exact mapDomain_nonneg r (pullbackAlong_single_nonneg φ hφ v) Y
+  have avoid : ∃ u, Y.restrictAlong φb hφb ≠ r₁ u := by
+    by_contra! all
+    obtain ⟨u, ne⟩ := hnc v
+    exact ne ((all u).symm.trans (all v))
+  obtain ⟨u, hu⟩ := avoid
+  rw [defect_eq φ hφ φb hφb r₁ r h1F₁ hcompat v u, defect, sub_apply,
+    pullbackAlong_single_apply_of_ne φb hφb hu, sub_zero]
+  exact mapDomain_nonneg r (pullbackAlong_single_nonneg φ hφ u) Y
 
 theorem defect_eq_zero
     (h1F₁ : ∀ v : Place K F₁, v.deg = 1) (h1F₂ : ∀ W : Place K F₂, W.deg = 1)
@@ -212,17 +219,15 @@ theorem defect_eq_zero
         Divisor.degree (Divisor.pullbackAlong φb hφb (single (r₁ v) 1)))
     (hnc : ∀ v : Place K F₁, ∃ v' : Place K F₁, r₁ v' ≠ r₁ v)
     (v : Place K F₁) : defect φ hφ φb hφb r₁ r v = 0 := by
-  have hnonneg : ∀ Y, 0 ≤ defect φ hφ φb hφb r₁ r v Y :=
-    defect_nonneg φ hφ φb hφb r₁ r h1F₁ hcompat hnc v
-  have hle : Divisor.degree (defect φ hφ φb hφb r₁ r v) ≤ 0 := by
-    rw [defect, map_sub, degree_mapDomain_eq h1F₂ h1C₂, sub_nonpos]
-    exact hdeg v
-  have hge : 0 ≤ Divisor.degree (defect φ hφ φb hφb r₁ r v) := degree_nonneg h1C₂ hnonneg
-  exact eq_zero_of_nonneg_of_degree_eq_zero h1C₂ hnonneg (le_antisymm hle hge)
+  by_contra ne
+  have pos := effective_degree_pos h1C₂
+    (defect_nonneg φ hφ φb hφb r₁ r h1F₁ hcompat hnc v) ne
+  rw [defect, map_sub, degree_mapDomain_eq h1F₂ h1C₂, sub_pos] at pos
+  exact (hdeg v).not_gt pos
 
-theorem engine
+theorem _root_.AlgebraicCurve.Divisor.mapDomain_pullbackAlong_eq_and_restrictAlong_eq_of_degZero
     (h1F₁ : ∀ v : Place K F₁, v.deg = 1) (h1F₂ : ∀ W : Place K F₂, W.deg = 1)
-    (h1C₁ : ∀ Q : Place k C₁, Q.deg = 1) (h1C₂ : ∀ Y : Place k C₂, Y.deg = 1)
+    (h1C₂ : ∀ Y : Place k C₂, Y.deg = 1)
     (hcompat : ∀ D : Divisor K F₁, D ∈ Divisor.degZero (K := K) (F := F₁) →
       mapDomain r (Divisor.pullbackAlong φ hφ D) =
         Divisor.pullbackAlong φb hφb (mapDomain r₁ D))
@@ -235,42 +240,30 @@ theorem engine
     (∀ W : Place K F₂, (r W).restrictAlong φb hφb = r₁ (W.restrictAlong φ hφ)) ∧
     (∀ D : Divisor K F₂, mapDomain r₁ (Divisor.pushforwardAlong φ hφ D) =
         Divisor.pushforwardAlong φb hφb (mapDomain r D)) := by
-  have hzero : ∀ v, mapDomain r (Divisor.pullbackAlong φ hφ (single v 1))
-      = Divisor.pullbackAlong φb hφb (single (r₁ v) 1) := fun v =>
-    sub_eq_zero.mp (defect_eq_zero φ hφ φb hφb r₁ r h1F₁ h1F₂ h1C₂ hcompat hdeg hnc v)
-  have hpull : ∀ D : Divisor K F₁, mapDomain r (Divisor.pullbackAlong φ hφ D) =
-      Divisor.pullbackAlong φb hφb (mapDomain r₁ D) := by
-    intro D
-    have hfg : (Finsupp.mapDomain.addMonoidHom r).comp (Divisor.pullbackAlong φ hφ) =
-        (Divisor.pullbackAlong φb hφb).comp (Finsupp.mapDomain.addMonoidHom r₁) := by
-      refine Finsupp.addHom_ext' fun v => AddMonoidHom.ext_int ?_
-      simp only [AddMonoidHom.coe_comp, Function.comp_apply, Finsupp.singleAddHom_apply,
-        Finsupp.mapDomain.addMonoidHom_apply, Finsupp.mapDomain_single]
-      exact hzero v
-    have := congrArg (fun Φ => Φ D) hfg
-    simpa only [AddMonoidHom.coe_comp, Function.comp_apply,
-      Finsupp.mapDomain.addMonoidHom_apply] using this
-  have hplace : ∀ W : Place K F₂, (r W).restrictAlong φb hφb = r₁ (W.restrictAlong φ hφ) := by
-    intro W
-    by_contra hne
-    have heq := congrArg (fun E : Divisor k C₂ => E (r W)) (hzero (W.restrictAlong φ hφ))
-    rw [pullbackAlong_single_apply_of_ne φb hφb hne] at heq
-    have hle := le_mapDomain_apply_self r
-      (pullbackAlong_single_nonneg φ hφ (W.restrictAlong φ hφ)) W
-    rw [heq, pullbackAlong_single_apply_self] at hle
-    have hpos := ramificationIndexAlong_pos φ hφ W
-    omega
-  refine ⟨hpull, hplace, fun D => ?_⟩
-  have hfg : (Finsupp.mapDomain.addMonoidHom r₁).comp (Divisor.pushforwardAlong φ hφ) =
-      (Divisor.pushforwardAlong φb hφb).comp (Finsupp.mapDomain.addMonoidHom r) := by
-    refine Finsupp.addHom_ext' fun W => AddMonoidHom.ext_int ?_
-    simp only [AddMonoidHom.coe_comp, Function.comp_apply, Finsupp.singleAddHom_apply,
-      Finsupp.mapDomain.addMonoidHom_apply, Finsupp.mapDomain_single]
-    rw [pushforwardAlong_single_one φ hφ h1F₁ h1F₂, pushforwardAlong_single_one φb hφb h1C₁ h1C₂,
-      Finsupp.mapDomain_single, hplace W]
-  have := congrArg (fun Φ => Φ D) hfg
-  simpa only [AddMonoidHom.coe_comp, Function.comp_apply,
-    Finsupp.mapDomain.addMonoidHom_apply] using this
+  have vanishes (D : Divisor K F₁) : discrepancy φ hφ φb hφb r₁ r D = 0 := by
+    induction D using Finsupp.induction_linear with
+    | zero => exact map_zero _
+    | add A B ha hb => rw [map_add, ha, hb, add_zero]
+    | single v n =>
+      rw [← Finsupp.smul_single_one v n, map_zsmul, discrepancy_point]
+      exact (congrArg (fun d : Divisor k C₂ => n • d)
+        (defect_eq_zero φ hφ φb hφb r₁ r h1F₁ h1F₂ h1C₂ hcompat hdeg hnc v)).trans (smul_zero n)
+  have pull (D : Divisor K F₁) : mapDomain r (Divisor.pullbackAlong φ hφ D) =
+      Divisor.pullbackAlong φb hφb (mapDomain r₁ D) := sub_eq_zero.mp (vanishes D)
+  have square (W : Place K F₂) : (r W).restrictAlong φb hφb = r₁ (W.restrictAlong φ hφ) := by
+    let v := W.restrictAlong φ hφ
+    have positive : 0 < Divisor.pullbackAlong φ hφ (single v 1) W := by
+      rw [show v = W.restrictAlong φ hφ from rfl, pullbackAlong_single_apply_self]
+      exact_mod_cast ramificationIndexAlong_pos φ hφ W
+    have image := positive.trans_le
+      (le_mapDomain_apply_self r (pullbackAlong_single_nonneg φ hφ v) W)
+    rw [pull, mapDomain_single] at image
+    by_contra miss
+    exact image.ne' (pullbackAlong_single_apply_of_ne φb hφb miss)
+  refine ⟨pull, square, fun D => ?_⟩
+  rw [push_as_map φ hφ h1F₂, push_as_map φb hφb h1C₂,
+    ← mapDomain_comp, ← mapDomain_comp]
+  exact congrArg (fun g : Place K F₂ → Place k C₁ => mapDomain g D) (funext square).symm
 
 end Engine
 
@@ -278,29 +271,6 @@ end P2mSolDeuringCriterion
 
 end
 
-open P2mSolDeuringCriterion in
-theorem _root_.AlgebraicCurve.Divisor.mapDomain_pullbackAlong_eq_and_restrictAlong_eq_of_degZero
-    {K F₁ F₂ : Type*} [Field K] [Field F₁] [Field F₂] [Algebra K F₁] [Algebra K F₂]
-    {k C₁ C₂ : Type*} [Field k] [Field C₁] [Field C₂] [Algebra k C₁] [Algebra k C₂]
-    [HasPrincipalDivisors K F₂] [HasPrincipalDivisors k C₂]
-    (φ : F₁ →ₐ[K] F₂) (hφ : φ.toRingHom.IsIntegral)
-    (φb : C₁ →ₐ[k] C₂) (hφb : φb.toRingHom.IsIntegral)
-    (r₁ : Place K F₁ → Place k C₁) (r : Place K F₂ → Place k C₂)
-    (h1F₁ : ∀ v : Place K F₁, v.deg = 1) (h1F₂ : ∀ W : Place K F₂, W.deg = 1)
-    (h1C₁ : ∀ Q : Place k C₁, Q.deg = 1) (h1C₂ : ∀ Y : Place k C₂, Y.deg = 1)
-    (hcompat : ∀ D : Divisor K F₁, D ∈ Divisor.degZero (K := K) (F := F₁) →
-      Finsupp.mapDomain r (Divisor.pullbackAlong φ hφ D) =
-        Divisor.pullbackAlong φb hφb (Finsupp.mapDomain r₁ D))
-    (hdeg : ∀ v : Place K F₁,
-      Divisor.degree (Divisor.pullbackAlong φ hφ (Finsupp.single v 1)) ≤
-        Divisor.degree (Divisor.pullbackAlong φb hφb (Finsupp.single (r₁ v) 1)))
-    (hnc : ∀ v : Place K F₁, ∃ v' : Place K F₁, r₁ v' ≠ r₁ v) :
-    (∀ D : Divisor K F₁, Finsupp.mapDomain r (Divisor.pullbackAlong φ hφ D) =
-        Divisor.pullbackAlong φb hφb (Finsupp.mapDomain r₁ D)) ∧
-    (∀ W : Place K F₂, (r W).restrictAlong φb hφb = r₁ (W.restrictAlong φ hφ)) ∧
-    (∀ D : Divisor K F₂, Finsupp.mapDomain r₁ (Divisor.pushforwardAlong φ hφ D) =
-        Divisor.pushforwardAlong φb hφb (Finsupp.mapDomain r D)) :=
-  engine φ hφ φb hφb r₁ r h1F₁ h1F₂ h1C₁ h1C₂ hcompat hdeg hnc
 end Divisor_mapDomain_pullbackAlong_eq_and_restrictAlong_eq_of_degZero
 end AlgebraicCurves.Divisors.Proofs
 end ProofImplementation

@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -45,7 +45,7 @@ theorem exists_arithmeticKummerFiber_ordZeroLocalPoints
     let ξ := η ≫ X.fromSpecStalk (genericPoint X)
     let W := M.openKummerCover S n hn w j hj hi
     let ι : F →+* Ω := (algebraMap X.functionField Ω).comp
-      ((j.functionFieldMap hj).comp M.ffEquiv.toRingHom)
+      ((j.denseFieldMap hj).comp M.ffEquiv.toRingHom)
     let : Algebra F Ω := ι.toAlgebra
     let := kummerGeometricRootAction M S n w j hj hi hn ξ
     ∃ e : (FiniteEtale.fiber ξ).obj W ≃

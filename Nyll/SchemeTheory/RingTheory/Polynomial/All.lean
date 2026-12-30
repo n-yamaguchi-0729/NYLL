@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Mathlib.RingTheory.MvPowerSeries.Equiv
 public import Nyll.SchemeTheory.RingTheory.Polynomial.BivariateGaussMinpoly
 public import Nyll.SchemeTheory.RingTheory.Polynomial.MultisetLinearFactorNormalization
 public import Nyll.SchemeTheory.RingTheory.Polynomial.TensorGraph
@@ -15,25 +16,20 @@ public import Nyll.SchemeTheory.RingTheory.Polynomial.AlgebraPolynomialIsUnitAev
 public import Nyll.SchemeTheory.RingTheory.Polynomial.CommonZeros
 public import Nyll.SchemeTheory.RingTheory.Polynomial.FinsuppCardLeMacaulayPowCard
 public import Nyll.SchemeTheory.RingTheory.Polynomial.FwdDiffIterSuccEqZeroIffPolynomialNatDegreeLe
-public import Nyll.SchemeTheory.RingTheory.Polynomial.HomogeneousIdealHomogeneousPosMemNotMem
-public import Nyll.SchemeTheory.RingTheory.Polynomial.HomogeneousIdealMap
 public import Nyll.SchemeTheory.RingTheory.Polynomial.HomogeneousLocalizationAwayFlatFromZeroRingHomCompAlgebraMap
 public import Nyll.SchemeTheory.RingTheory.Polynomial.HomogeneousLocalizationAwayFlatQuotientMkComp
-public import Nyll.SchemeTheory.RingTheory.Polynomial.LaurentPolynomialIsUnitIffCMulT
 public import Nyll.SchemeTheory.RingTheory.Polynomial.Macaulay
 public import Nyll.SchemeTheory.RingTheory.Polynomial.MvPolynomialHomogeneous
-public import Nyll.SchemeTheory.RingTheory.Polynomial.MvPolynomialMemIdealIffMapMemMapLocalizationAway
 public import Nyll.SchemeTheory.RingTheory.Polynomial.MvPolynomialMemSpanLinearMulMem
 public import Nyll.SchemeTheory.RingTheory.Polynomial.MvPolynomialNeZeroIrreducibleMap
 public import Nyll.SchemeTheory.RingTheory.Polynomial.MvPolynomialRelationMemSpanHomogeneousMemSpan
 public import Nyll.SchemeTheory.RingTheory.Polynomial.MvPolynomialRelationMemSpanLinear
 public import Nyll.SchemeTheory.RingTheory.Polynomial.MvPolynomialSkewEqSumMulX
-public import Nyll.SchemeTheory.RingTheory.Polynomial.MvPowerSeriesNoetherian
 public import Nyll.SchemeTheory.RingTheory.Polynomial.NatEqMacaulayPowLeMacaulayPow
 public import Nyll.SchemeTheory.RingTheory.Polynomial.NatPolynomialEvalEqEqMacaulayPow
 public import Nyll.SchemeTheory.RingTheory.Polynomial.NormPolynomial
 public import Nyll.SchemeTheory.RingTheory.Polynomial.PolynomialIrreducibleMapMapAlgebraicClosure
-public import Nyll.SchemeTheory.RingTheory.Polynomial.PolynomialIsUnitAevalSubMemMaximalIdealImpEq
+public import Nyll.SchemeTheory.RingTheory.Polynomial.Units
 public import Nyll.SchemeTheory.RingTheory.Polynomial.SignPolynomialAction
 public import Nyll.SchemeTheory.RingTheory.Polynomial.SignPolynomialDegree
 public import Nyll.SchemeTheory.RingTheory.Polynomial.SignPolynomialFinite

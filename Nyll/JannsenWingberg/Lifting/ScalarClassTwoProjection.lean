@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -37,13 +37,13 @@ theorem scalarPowerProjection_comp_classTwoPowerCommutator
     (f : ScalarRegularTarget p q β →* Q)
     (hLe : f.ker ≤ (scalarRegularTargetProjection p q β).ker)
     (e : Multiplicative (R × R) ≃* f.ker)
-    (he : ∀ a, scalarTargetKernelCoordinates p q β eC ⟨(e a).1, hLe (e a).2⟩ =
+    (he : ∀ a, scalarTargetKernelCoordinates p q β eC ⟨(e a).val, hLe (e a).property⟩ =
       (Multiplicative.ofAdd (modPSquareInclusion p a.toAdd.1),
         Multiplicative.ofAdd (modPSquareInclusion p a.toAdd.2, 0)))
     (Φ : C →* ScalarRegularTarget p q β)
     (hΦ : ∀ x, Φ x ∈ (scalarRegularTargetProjection p q β).ker)
     (a : Additive B →ₗ[R] R × R)
-    (ha : ∀ b, (e (Multiplicative.ofAdd (a b))).1 = Φ (ι b.toMul))
+    (ha : ∀ b, (e (Multiplicative.ofAdd (a b))).val = Φ (ι b.toMul))
     (l : Additive V →ₗ[R] R × R)
     (hl : ∀ x, let z := scalarTargetReduction p q β eC ⟨Φ x, hΦ x⟩
       l (Additive.ofMul (q₀ x)) = (z.1.toAdd, z.2.toAdd.1))
@@ -60,9 +60,9 @@ theorem scalarPowerProjection_comp_classTwoPowerCommutator
     change a (θ (v, 0)) = l v
     rw [← hv]
     let X : (scalarRegularTargetProjection p q β).ker := ⟨Φ x, hΦ x⟩
-    have h1 : (e (Multiplicative.ofAdd (a (θ (Additive.ofMul (q₀ x), 0))))).1 =
+    have h1 : (e (Multiplicative.ofAdd (a (θ (Additive.ofMul (q₀ x), 0))))).val =
         Φ x ^ p := by rw [ha, hP, map_pow]
-    have h2 : (e (Multiplicative.ofAdd (l (Additive.ofMul (q₀ x))))).1 = Φ x ^ p := by
+    have h2 : (e (Multiplicative.ofAdd (l (Additive.ofMul (q₀ x))))).val = Φ x ^ p := by
       rw [hl]
       exact scalarAmbientKernelEquiv_scalarReduction_eq_pow p q β eC f hLe e he X
     exact Multiplicative.ofAdd.injective (e.injective (Subtype.ext (h1.trans h2.symm)))

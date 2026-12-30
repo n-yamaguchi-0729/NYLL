@@ -107,45 +107,28 @@ noncomputable def lowerUnitFactorHigherBaseChangeFixedComponentIdeal
   let K' : IntermediateField Fₑ (AlgebraicClosure L) :=
     higherRadicalFieldOverLower (K := K) e N beta
   let : Algebra Fₑ K' := K'.algebra
-  let : Algebra K K' :=
-    ((algebraMap Fₑ K').comp (algebraMap K Fₑ)).toAlgebra
-  let : Algebra Rₙ K' :=
-    higherRadicalFieldOverLowerRootAlgebra
-      (e := e) base hN varpi hvarpiPrime beta
-        (fixedTensorComponentEmbeddedRoot_pow
-          base hN varpi hvarpiPrime m)
-  let : Algebra Rₑ Froot :=
-    ((algebraMap Rₙ Froot).comp (algebraMap Rₑ Rₙ)).toAlgebra
-  let : IsScalarTower Rₑ Rₙ Froot :=
-    IsScalarTower.of_algebraMap_eq' rfl
   let : Algebra V Fₑ :=
     ((algebraMap K Fₑ).comp (algebraMap V K)).toAlgebra
   let : IsScalarTower V K Fₑ := IsScalarTower.of_algebraMap_eq' rfl
   let : Algebra Rₑ Fₑ :=
     (genericFiberRightAlgHom
       (pureRadicalGenericFiberAlgEquiv
-        (ramificationIndex_pos_of_moduleFinite base target)
+        (dvfRamificationIndex_pos base target)
         varpi hvarpiPrime alpha
         (fixedTensorComponentEmbeddedRoot_lowerPow
           base target hN varpi hvarpiPrime hdiv m))).toRingHom.toAlgebra
   let : Algebra Rₑ K' :=
     ((algebraMap Fₑ K').comp (algebraMap Rₑ Fₑ)).toAlgebra
-  let : IsScalarTower Rₑ Rₙ K' :=
-    higherRadicalFieldOverLower_root_isScalarTower
-      base (ramificationIndex_pos_of_moduleFinite base target) hN hdiv
-        varpi hvarpiPrime beta
-        (fixedTensorComponentEmbeddedRoot_pow
-          base hN varpi hvarpiPrime m)
   let halphaPow : alpha ^ e =
       algebraMap K (AlgebraicClosure L) (varpi : K) :=
     fixedTensorComponentEmbeddedRoot_lowerPow
       base target hN varpi hvarpiPrime hdiv m
   let E : (Froot ⊗[Rₙ] Tₙ) ≃+* (K' ⊗[Rₑ] Cq) :=
     lowerUnitFactorHigherBaseChangeGenericFiberRingEquiv
-    base target hN varpi hvarpi hdiv pi m factor
+      base target hN varpi hvarpi hdiv pi m factor
   let I : Ideal (K' ⊗[Rₑ] Cq) := lowerUnitFactorHigherGenericComponentIdeal
     base target varpi pi N beta
-      (ramificationIndex_pos_of_moduleFinite base target)
+      (dvfRamificationIndex_pos base target)
       hvarpiPrime halphaPow factor
   exact I.comap E.toRingHom
 
@@ -204,13 +187,6 @@ theorem lowerUnitFactorHigherBaseChangeFixedComponentIdeal_isMaximal
     let K' : IntermediateField Fₑ (AlgebraicClosure L) :=
       higherRadicalFieldOverLower (K := K) e N beta
     let : Algebra Fₑ K' := K'.algebra
-    let : Algebra K K' :=
-      ((algebraMap Fₑ K').comp (algebraMap K Fₑ)).toAlgebra
-    let : Algebra Rₙ K' :=
-      higherRadicalFieldOverLowerRootAlgebra
-        (e := e) base hN varpi hvarpiPrime beta
-          (fixedTensorComponentEmbeddedRoot_pow
-            base hN varpi hvarpiPrime m)
     let higherRootMap : Rₑ →ₐ[V] Rₙ :=
       adjoinRootPowerMapOfDvd hdiv varpi
     let : Algebra Rₑ Rₙ := higherRootMap.toRingHom.toAlgebra
@@ -218,51 +194,39 @@ theorem lowerUnitFactorHigherBaseChangeFixedComponentIdeal_isMaximal
       factor.radicalToUnitFactor.toRingHom.toAlgebra
     let Tₙ := Rₙ ⊗[Rₑ] Cq
     let : Algebra Rₙ Tₙ := Algebra.TensorProduct.leftAlgebra
-    let : Algebra Rₑ Froot :=
-      ((algebraMap Rₙ Froot).comp (algebraMap Rₑ Rₙ)).toAlgebra
-    let : IsScalarTower Rₑ Rₙ Froot :=
-      IsScalarTower.of_algebraMap_eq' rfl
     let : Algebra V Fₑ :=
       ((algebraMap K Fₑ).comp (algebraMap V K)).toAlgebra
     let : IsScalarTower V K Fₑ := IsScalarTower.of_algebraMap_eq' rfl
     let : Algebra Rₑ Fₑ :=
       (genericFiberRightAlgHom
         (pureRadicalGenericFiberAlgEquiv
-          (ramificationIndex_pos_of_moduleFinite base target)
+          (dvfRamificationIndex_pos base target)
           varpi hvarpiPrime alpha
           (fixedTensorComponentEmbeddedRoot_lowerPow
             base target hN varpi hvarpiPrime hdiv m))).toRingHom.toAlgebra
     let : Algebra Rₑ K' :=
       ((algebraMap Fₑ K').comp (algebraMap Rₑ Fₑ)).toAlgebra
-    let : IsScalarTower Rₑ Rₙ K' :=
-      higherRadicalFieldOverLower_root_isScalarTower
-        base (ramificationIndex_pos_of_moduleFinite base target) hN hdiv
-          varpi hvarpiPrime beta
-          (fixedTensorComponentEmbeddedRoot_pow
-            base hN varpi hvarpiPrime m)
     (lowerUnitFactorHigherBaseChangeFixedComponentIdeal
       base target hN varpi hvarpi hdiv pi m factor).IsMaximal := by
   intro V P hDVR hFrac algLP rootP hvarpiPrime j beta e alpha Rₑ Rₙ Cq Fₑ K'
-    algFeKprime algKKprime algRnKprime higherRootMap algReRn algReCq Tₙ
-    algRnTn algReFroot towerReRnFroot algVFe towerVKFe algReFe algReKprime
-    towerReRnKprime
+    algFeKprime higherRootMap algReRn algReCq Tₙ algRnTn algVFe towerVKFe algReFe algReKprime
   let halphaPow : alpha ^ e =
       algebraMap K (AlgebraicClosure L) (varpi : K) :=
     fixedTensorComponentEmbeddedRoot_lowerPow
       base target hN varpi hvarpiPrime hdiv m
   let E : (Froot ⊗[Rₙ] Tₙ) ≃+* (K' ⊗[Rₑ] Cq) :=
     lowerUnitFactorHigherBaseChangeGenericFiberRingEquiv
-    base target hN varpi hvarpi hdiv pi m factor
+      base target hN varpi hvarpi hdiv pi m factor
   let I : Ideal (K' ⊗[Rₑ] Cq) := lowerUnitFactorHigherGenericComponentIdeal
     base target varpi pi N beta
-      (ramificationIndex_pos_of_moduleFinite base target)
+      (dvfRamificationIndex_pos base target)
       hvarpiPrime halphaPow factor
   have hI : I.IsMaximal :=
     lowerUnitFactorHigherGenericComponentIdeal_isMaximal
       base target varpi pi N beta
-        (ramificationIndex_pos_of_moduleFinite base target)
+        (dvfRamificationIndex_pos base target)
         hvarpiPrime halphaPow factor
-  exact hI.comap_bijective E.toRingHom E.bijective
+  exact @Ideal.comap_isMaximal_of_equiv (Froot ⊗[Rₙ] Tₙ) (K' ⊗[Rₑ] Cq) _ _ E I hI
 
 /-- The quotient of the literal higher base change at the pulled-back
 component is the fixed higher tensor component.  The construction uses the
@@ -341,7 +305,7 @@ opaque
   let : Algebra Rₑ Fₑ :=
     (genericFiberRightAlgHom
       (pureRadicalGenericFiberAlgEquiv
-        (ramificationIndex_pos_of_moduleFinite base target)
+        (dvfRamificationIndex_pos base target)
         varpi hvarpiPrime alpha
         (fixedTensorComponentEmbeddedRoot_lowerPow
           base target hN varpi hvarpiPrime hdiv m))).toRingHom.toAlgebra
@@ -357,25 +321,17 @@ opaque
     base target hN varpi hvarpi hdiv pi m factor
   let I : Ideal H := lowerUnitFactorHigherGenericComponentIdeal
     base target varpi pi N beta
-      (ramificationIndex_pos_of_moduleFinite base target)
+      (dvfRamificationIndex_pos base target)
       hvarpiPrime halphaPow factor
-  have hJ : J = I.comap E.toRingHom := by
-    rfl
-  let eJ : (G ⧸ J) ≃+* (G ⧸ I.comap E.toRingHom) := Ideal.quotEquivOfEq hJ
   let fixedE : (H ⧸ I) ≃+* P :=
     lowerUnitFactorHigherGenericComponentFixedTensorComponentRingEquiv
       base target hN varpi hvarpi hdiv pi m
-        (ramificationIndex_pos_of_moduleFinite base target)
+        (dvfRamificationIndex_pos base target)
         hvarpiPrime halphaPow factor
-  let result := quotientRingEquivOfRingEquiv E I fixedE
-  exact eJ.trans result
+  exact quotientRingEquivOfRingEquiv E I fixedE
 
 /-- The element of the fixed component represented by the distinguished
-root of the literal retained lower factor.
-
-The original quotient transport sends `qE.symm (Ideal.Quotient.mk I rootC)`
-through `qE.trans fixedE`.  The calculation `quotientComponentRoot_eq` shows
-that its image is exactly `fixedE (Ideal.Quotient.mk I rootC)`, used here. -/
+root of the literal retained lower factor. -/
 noncomputable def lowerUnitFactorHigherBaseChangeFixedComponentRoot
     {K : Type uK} {Froot : Type uF} {L : Type uL}
     [Field K] [Field Froot] [Field L]
@@ -431,8 +387,6 @@ noncomputable def lowerUnitFactorHigherBaseChangeFixedComponentRoot
   let K' : IntermediateField Fₑ (AlgebraicClosure L) :=
     higherRadicalFieldOverLower (K := K) e N beta
   let : Algebra Fₑ K' := K'.algebra
-  let : Algebra K K' :=
-    ((algebraMap Fₑ K').comp (algebraMap K Fₑ)).toAlgebra
   let : Algebra Rₑ Cq :=
     factor.radicalToUnitFactor.toRingHom.toAlgebra
   let halphaPow : alpha ^ e =
@@ -444,7 +398,7 @@ noncomputable def lowerUnitFactorHigherBaseChangeFixedComponentRoot
   let : IsScalarTower V K Fₑ := IsScalarTower.of_algebraMap_eq' rfl
   let eRₑ : (K ⊗[V] Rₑ) ≃ₐ[K] Fₑ :=
     pureRadicalGenericFiberAlgEquiv
-      (ramificationIndex_pos_of_moduleFinite base target)
+      (dvfRamificationIndex_pos base target)
       varpi hvarpiPrime alpha halphaPow
   let : Algebra Rₑ Fₑ :=
     (genericFiberRightAlgHom eRₑ).toRingHom.toAlgebra
@@ -453,12 +407,12 @@ noncomputable def lowerUnitFactorHigherBaseChangeFixedComponentRoot
   let H := K' ⊗[Rₑ] Cq
   let I : Ideal H := lowerUnitFactorHigherGenericComponentIdeal
     base target varpi pi N beta
-      (ramificationIndex_pos_of_moduleFinite base target)
+      (dvfRamificationIndex_pos base target)
       hvarpiPrime halphaPow factor
   let fixedE : (H ⧸ I) ≃+* P :=
     lowerUnitFactorHigherGenericComponentFixedTensorComponentRingEquiv
       base target hN varpi hvarpi hdiv pi m
-        (ramificationIndex_pos_of_moduleFinite base target)
+        (dvfRamificationIndex_pos base target)
         hvarpiPrime halphaPow factor
   let rootC : H :=
     (1 : K') ⊗ₜ[Rₑ] AdjoinRoot.root factor.q
@@ -513,11 +467,10 @@ theorem lowerUnitFactorHigherBaseChangeFixedComponentRingEquiv_root
   intro P hDVR hFrac algLP hvarpiPrime j
   have halphaPow := fixedTensorComponentEmbeddedRoot_lowerPow
     base target hN varpi hvarpiPrime hdiv m
-  have hFixed := lowerUnitFactorHigherGenericComponentFixedTensorComponentRingEquiv_root
+  exact lowerUnitFactorHigherGenericComponentFixedTensorComponentRingEquiv_root
     base target hN varpi hvarpi hdiv pi m
-      (ramificationIndex_pos_of_moduleFinite base target)
+      (dvfRamificationIndex_pos base target)
       hvarpiPrime halphaPow factor
-  exact hFixed
 
 end EtaleFundamentalGroups.Kummer
 

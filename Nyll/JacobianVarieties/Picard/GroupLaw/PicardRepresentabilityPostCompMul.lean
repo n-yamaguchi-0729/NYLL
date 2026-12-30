@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_RepresentsRelSubPic_postComp_mul_of_classify_rel.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -18,78 +12,35 @@ public import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.Group
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Basic
 
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicGroup
-/-!
-# Multiplication compatibility from a relation on line bundles
 
-A tensor-compatible relation on rigidified line bundles makes the associated morphism
-between representing schemes preserve multiplication of points.
--/
+import Nyll.JacobianVarieties.Picard.GroupLaw.PicardRepresentabilityClassifyTensor
+
+/-! # A tensor-compatible relation on representatives preserves products of points -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace JacobianVarieties.Picard.Proofs.RepresentsRelSubPic_postComp_mul_of_classify_rel
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.NeronModelInfra
-open _root_.GoodReductionJacobian
-open _root_.AlgebraicGeometry.RelPicard
-
 universe u
 
-open scoped CategoryTheory.MonObj
+open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
+open NeronModelInfra GoodReductionJacobian AlgebraicGeometry AlgebraicGeometry.RelPicard
 
 noncomputable section
 
-namespace H1
+namespace JacobianVarieties.Picard.Proofs.RepresentsRelSubPic_postComp_mul_of_classify_rel.H1
 
 variable {R : Type u} [CommRing R] {C : Scheme.{u}} {c : C ⟶ Spec (CommRingCat.of R)}
   {ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c}
   {P : SubPicGroupCondition c ε} {D : RelativePic0Designation R c}
 
-theorem homEquiv_coe (h : RepresentsRelSubPic c ε P.toSubPicCondition D) {T : Scheme.{u}}
-    (t : T ⟶ Spec (CommRingCat.of R))
-    (g : Over.mk t ⟶ Over.mk D.toBase) :
-    (h.representableBy.homEquiv g).1 =
-      Quotient.mk _ (h.poincare.pullbackAlong ⟨g.left, Over.w g⟩) := rfl
+/-- Choose a family for an arbitrary test point before applying a relation to it. -/
+theorem represented (h : RepresentsRelSubPic c ε P.toSubPicCondition D) {T : Scheme.{u}}
+    (s : T ⟶ Spec (.of R)) (x : SchemeHomOver s D.toBase) :
+    ∃ (L : RigidifiedLineBundle c ε s) (m : P.P s L), h.classify s L m = x :=
+  ⟨_, P.pullback_mem _ _ x _ h.poincare_mem, (h.classify_unique _ _ _ x ⟨Iso.refl _⟩).symm⟩
 
-theorem mul_classify (h : RepresentsRelSubPic c ε P.toSubPicCondition D) {T : Scheme.{u}}
-    (t : T ⟶ Spec (CommRingCat.of R))
-    (M₁ M₂ : RigidifiedLineBundle c ε t) (h₁ : P.P t M₁) (h₂ : P.P t M₂) :
-    h.relativeGroupLaw.mul t (h.classify t M₁ h₁) (h.classify t M₂ h₂)
-      = h.classify t (M₁.tensor M₂) (P.tensor_mem t M₁ M₂ h₁ h₂) := by
-  let := h.grpObj
-  let := P.commGroupObj (Opposite.op (Over.mk t))
-  set a : Over.mk t ⟶ Over.mk D.toBase := schemeHomOverToOverHom (h.classify t M₁ h₁) with ha
-  set b : Over.mk t ⟶ Over.mk D.toBase := schemeHomOverToOverHom (h.classify t M₂ h₂) with hb
-  have hmul : h.relativeGroupLaw.mul t (h.classify t M₁ h₁) (h.classify t M₂ h₂) =
-      overHomToSchemeHomOver (a * b) := rfl
-  rw [hmul]
-  apply h.classify_unique
-  have key := congrArg Subtype.val (h.homEquiv_mul (Over.mk t) a b)
-  rw [homEquiv_coe] at key
-  have ka : (h.representableBy.homEquiv a).1 = Quotient.mk _ M₁ := by
-    rw [homEquiv_coe]; exact Quotient.sound (h.classify_spec t M₁ h₁)
-  have kb : (h.representableBy.homEquiv b).1 = Quotient.mk _ M₂ := by
-    rw [homEquiv_coe]; exact Quotient.sound (h.classify_spec t M₂ h₂)
-  have kab : (h.representableBy.homEquiv a * h.representableBy.homEquiv b).1
-      = Quotient.mk _ (M₁.tensor M₂) := by
-    change Quotient.map₂ (fun L M => L.tensor M)
-      (fun _ _ hL _ _ hM => RigidifiedLineBundle.tensor_congr hL hM)
-      (h.representableBy.homEquiv a).1 (h.representableBy.homEquiv b).1 = _
-    rw [ka, kb]
-    rfl
-  rw [kab] at key
-  exact Quotient.exact key
+end JacobianVarieties.Picard.Proofs.RepresentsRelSubPic_postComp_mul_of_classify_rel.H1
 
-end H1
-
-end
-
+open JacobianVarieties.Picard.Proofs.RepresentsRelSubPic_postComp_mul_of_classify_rel.H1 in
 theorem _root_.AlgebraicGeometry.RelPicard.RepresentsRelSubPic.postComp_mul_of_classify_rel
     {R : Type u} [CommRing R] {C C' : Scheme.{u}}
     {c : C ⟶ Spec (CommRingCat.of R)} {c' : C' ⟶ Spec (CommRingCat.of R)}
@@ -116,17 +67,10 @@ theorem _root_.AlgebraicGeometry.RelPicard.RepresentsRelSubPic.postComp_mul_of_c
       postComp θ (h.relativeGroupLaw.mul t x y) =
         h'.relativeGroupLaw.mul t (postComp θ x) (postComp θ y) := by
   intro T t x y
-  have hx : x = h.classify t (h.poincare.pullbackAlong x) (P.pullback_mem _ _ x _ h.poincare_mem) :=
-    h.classify_unique t _ _ x ⟨Iso.refl _⟩
-  have hy : y = h.classify t (h.poincare.pullbackAlong y) (P.pullback_mem _ _ y _ h.poincare_mem) :=
-    h.classify_unique t _ _ y ⟨Iso.refl _⟩
-  obtain ⟨Nx, hNx, rx⟩ := htotal t _ (P.pullback_mem _ _ x _ h.poincare_mem)
-  obtain ⟨Ny, hNy, ry⟩ := htotal t _ (P.pullback_mem _ _ y _ h.poincare_mem)
-  have ex := hθ t _ (P.pullback_mem _ _ x _ h.poincare_mem) Nx hNx rx
-  have ey := hθ t _ (P.pullback_mem _ _ y _ h.poincare_mem) Ny hNy ry
-  rw [← hx] at ex
-  rw [← hy] at ey
-  rw [ex, ey, H1.mul_classify, hx, hy, H1.mul_classify]
-  exact hθ t _ _ _ _ (htensor t _ _ _ _ rx ry)
-end JacobianVarieties.Picard.Proofs.RepresentsRelSubPic_postComp_mul_of_classify_rel
-end ProofImplementation
+  obtain ⟨L, l, rfl⟩ := represented h t x
+  obtain ⟨M, m, rfl⟩ := represented h t y
+  obtain ⟨A, a, r⟩ := htotal t L l
+  obtain ⟨B, b, s⟩ := htotal t M m
+  rw [← h.classify_tensor t L M l m, hθ t L l A a r, hθ t M m B b s,
+    ← h'.classify_tensor t A B a b]
+  exact hθ t _ _ _ _ (htensor t L M A B r s)

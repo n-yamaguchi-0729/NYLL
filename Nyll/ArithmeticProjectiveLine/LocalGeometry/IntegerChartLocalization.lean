@@ -57,7 +57,8 @@ def integerInfinityChartIdeal (p : ℕ) : Ideal ℤ[X] :=
   (IntegerPrimeIdeal p).comap Polynomial.constantCoeff
 
 instance (p : ℕ) [Fact p.Prime] : (integerInfinityChartIdeal p).IsMaximal :=
-  Ideal.comap_isMaximal_of_surjective Polynomial.constantCoeff Polynomial.constantCoeff_surjective
+  Ideal.comap_isMaximal_of_surjective (Polynomial.constantCoeff : ℤ[X] →+* ℤ)
+    (K := IntegerPrimeIdeal p) Polynomial.constantCoeff_surjective
 
 /-- The evaluation description of the integral chart point is exactly `(p, X)`. -/
 theorem integerInfinityChartIdeal_eq_span (p : ℕ) :

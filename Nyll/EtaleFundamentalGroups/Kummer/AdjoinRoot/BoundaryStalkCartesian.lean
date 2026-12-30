@@ -13,10 +13,9 @@ public import Nyll.EtaleFundamentalGroups.Purity.CodimensionOneGenericFiber
 public import Nyll.SchemeTheory.Divisors.ConnectedComplement
 public import Nyll.SchemeTheory.FiniteEtale.AffineEquivalence
 public import Nyll.SchemeTheory.LocalGeometry.PuncturedDVR
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.SchemeTheory.RingTheory.Ramification.TameDVR
-public import Nyll.SchemeTheory.RingTheory.Reduced.ReducedCartierDivisor
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDomain
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.TameRamification.StandardExample
 public import Mathlib.Algebra.Ring.NonZeroDivisors
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Noetherian
@@ -124,13 +123,10 @@ theorem standardKummerCover_codimensionOneBoundary_cartesian_and_tame
     let hxU : x ∉ U := fun hmem => (show f ∉ x.asIdeal from hmem) hx
     let XAway : FiniteEtale (Spec (CommRingCat.of (Localization.Away f))) :=
       standardKummerAwayCover hn hnUnit f
-    let : IsRegularLocalRing V :=
-      SchemeTheory.isRegularLocalRing_localizationAtPrime_of_reduced_quotient
-        f hf x.asIdeal hP
-    let : IsDomain V := IsRegularLocalRing.isDomain V
-    let : IsDiscreteValuationRing V :=
-      SchemeTheory.isDiscreteValuationRing_localizationAtPrime_of_reduced_quotient
-        f hf x.asIdeal hP
+    let hvaluation :=
+      AlgebraicGeometry.isDiscreteValuationRing_of_mem_minimalPrimes hf inferInstance hP V
+    let : IsDomain V := hvaluation.choose
+    let : IsDiscreteValuationRing V := hvaluation.choose_spec.1
     let eStalk : R ≃+* V := (Spec.stalkIso (CommRingCat.of A) x).commRingCatIsoToRingEquiv
     let : IsDomain R := eStalk.toMulEquiv.isDomain V
     let : IsDiscreteValuationRing R :=
@@ -154,7 +150,7 @@ theorem standardKummerCover_codimensionOneBoundary_cartesian_and_tame
           Algebra.IsSeparable (FractionRing R) (G ⧸ m.asIdeal) ∧
           Module.finrank (FractionRing R) (G ⧸ m.asIdeal) = n ∧
           SchemeTheory.IsTamelyRamifiedOverDVR R (G ⧸ m.asIdeal) := by
-  intro hP R V U hU hxU XAway hregular hdomainV hdvrV eStalk hdomainR hdvrR
+  intro hP R V U hU hxU XAway hvaluation hdomainV hdvrV eStalk hdomainR hdvrR
   obtain ⟨r, hr, hfieldFactors⟩ :=
     standardKummerCover_codimensionOneBoundary_allFieldFactors_tame f hf x hx hdim hn hnUnit
   refine ⟨r, ?_, boundaryFractionFieldMap_isPullback f hf x hx hdim r hr, hfieldFactors⟩

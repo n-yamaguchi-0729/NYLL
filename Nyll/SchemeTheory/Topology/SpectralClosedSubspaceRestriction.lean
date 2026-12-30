@@ -45,22 +45,22 @@ theorem spectralSpace_closedSubtype [SpectralSpace X] {C : Set X} (hC : IsClosed
   let f : C → X := Subtype.val
   have hf : IsClosedEmbedding f := hC.isClosedEmbedding_subtypeVal
   let I := {U : Set X // IsOpen U ∧ IsCompact U}
-  let B : I → Set C := fun U => f ⁻¹' U.1
+  let B : I → Set C := fun U => f ⁻¹' U.val
   have hB : Set.range B = Set.preimage f '' {U : Set X | IsOpen U ∧ IsCompact U} := by
     ext V
     constructor
     · rintro ⟨U, rfl⟩
-      exact ⟨U.1, U.2, rfl⟩
+      exact ⟨U.val, U.property, rfl⟩
     · rintro ⟨U, hU, rfl⟩
       exact ⟨⟨U, hU⟩, rfl⟩
   have hBasis : IsTopologicalBasis (Set.range B) :=
     hB.symm ▸ hf.isInducing.isTopologicalBasis PrespectralSpace.isTopologicalBasis
   have hQS : QuasiSeparatedSpace C :=
     QuasiSeparatedSpace.of_isTopologicalBasis hBasis (fun U V => by
-      change IsCompact ((f ⁻¹' U.1) ∩ (f ⁻¹' V.1))
+      change IsCompact ((f ⁻¹' U.val) ∩ (f ⁻¹' V.val))
       rw [← Set.preimage_inter]
       exact hf.isProperMap.isCompact_preimage
-        (U.2.2.inter_of_isOpen V.2.2 U.2.1 V.2.1))
+        (U.property.2.inter_of_isOpen V.property.2 U.property.1 V.property.1))
   exact
     { __ := hf.isEmbedding.t0Space
       __ := isCompact_iff_compactSpace.mp hC.isCompact
@@ -74,7 +74,7 @@ theorem connected_closed_intersections_on_closedSubset {Z C : Set X} (hC : IsClo
     (hconnected : ∀ x : X, IsConnected (Z ∩ closure ({x} : Set X))) (x : C) :
     IsConnected ((Subtype.val ⁻¹' Z : Set C) ∩ closure ({x} : Set C)) := by
   let A : Set C := (Subtype.val ⁻¹' Z : Set C) ∩ closure ({x} : Set C)
-  have hImage : (Subtype.val : C → X) '' A = Z ∩ closure ({x.1} : Set X) := by
+  have hImage : (Subtype.val : C → X) '' A = Z ∩ closure ({x.val} : Set X) := by
     ext y
     constructor
     · rintro ⟨z, ⟨hzZ, hxz⟩, rfl⟩
@@ -82,12 +82,12 @@ theorem connected_closed_intersections_on_closedSubset {Z C : Set X} (hC : IsClo
         (specializes_iff_mem_closure.mpr hxz)).mem_closure⟩
     · intro hy
       have hyC : y ∈ C :=
-        (specializes_iff_mem_closure.mpr hy.2).mem_closed hC x.2
+        (specializes_iff_mem_closure.mpr hy.2).mem_closed hC x.property
       refine ⟨⟨y, hyC⟩, ⟨hy.1, ?_⟩, rfl⟩
       exact ((subtype_specializes_iff x ⟨y, hyC⟩).mpr
         (specializes_iff_mem_closure.mpr hy.2)).mem_closure
   have hA : IsConnected ((Subtype.val : C → X) '' A) :=
-    hImage.symm ▸ hconnected x.1
+    hImage.symm ▸ hconnected x.val
   exact ⟨Set.image_nonempty.mp hA.nonempty,
     IsInducing.subtypeVal.isPreconnected_image.mp hA.isPreconnected⟩
 
@@ -97,10 +97,10 @@ theorem locallyConstant_closedSupport_restriction_bijective [SpectralSpace X]
     {Z C : Set X} (hZ : IsClosed Z) (hC : IsClosed C)
     (hconnected : ∀ x : X, IsConnected (Z ∩ closure ({x} : Set X))) (A : Type*) :
     Function.Bijective (LocallyConstant.comap
-      (⟨Subtype.val, continuous_subtype_val⟩ : C((Subtype.val ⁻¹' Z : Set C), C)) :
+      (⟨Subtype.val, continuous_subtypeVal⟩ : C((Subtype.val ⁻¹' Z : Set C), C)) :
         LocallyConstant C A → LocallyConstant (Subtype.val ⁻¹' Z : Set C) A) := by
   have hSpectral : SpectralSpace C := spectralSpace_closedSubtype hC
-  exact locallyConstant_restriction_bijective (hZ.preimage continuous_subtype_val)
+  exact locallyConstant_restriction_bijective (hZ.preimage continuous_subtypeVal)
     (connected_closed_intersections_on_closedSubset hC hconnected) A
 
 end SchemeTheory

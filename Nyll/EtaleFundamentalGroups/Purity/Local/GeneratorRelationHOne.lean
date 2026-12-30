@@ -74,18 +74,18 @@ theorem generatorRelationHOne_isTorsionBySet :
       (Ideal.span (Set.range f)) := by
   rw [← Module.isTorsionBySet_iff_is_torsion_by_span]
   intro q r
-  obtain ⟨i, hi⟩ := r.2
-  change r.1 • q = 0
+  obtain ⟨i, hi⟩ := r.property
+  change r.val • q = 0
   rw [← hi]
-  induction q using Quotient.inductionOn' with
+  induction q using Quotient.inductionOn with
   | _ x =>
-      rw [Submodule.Quotient.mk''_eq_mk,
-        ← Submodule.Quotient.mk_smul,
+      change f i • Submodule.Quotient.mk x = 0
+      rw [← Submodule.Quotient.mk_smul,
         Submodule.Quotient.mk_eq_zero]
-      refine ⟨x.1 i, ?_⟩
+      refine ⟨x.val i, ?_⟩
       apply Subtype.ext
       funext j
-      exact (x.2 i j).symm
+      exact (x.property i j).symm
 
 end EtaleFundamentalGroups
 

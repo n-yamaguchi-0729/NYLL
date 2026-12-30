@@ -7,7 +7,6 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkTensorLocal
-public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkTripleTensorLocal
 public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.Logic.Function.Basic
 public import Mathlib.RingTheory.Ideal.Maps
@@ -93,18 +92,16 @@ theorem geometricStalk_tripleTensor_nonadjacent_face
     let f : B →ₐ[T] D := (AlgHom.liftEquiv R T H D)
       (Algebra.TensorProduct.includeRight : H →ₐ[R] D)
     ∀ (q : Ideal D) [q.IsPrime] [q.LiesOver (IsLocalRing.maximalIdeal T)],
-      Function.Bijective (Localization.localAlgHom (q.comap f) q f rfl) ∧
-      ∀ (t : T) (h : H),
-        Localization.localAlgHom (q.comap f) q f rfl
-          (algebraMap B (Localization.AtPrime (q.comap f)) (t ⊗ₜ[R] h)) =
+      let p : Ideal B := q.comap f.toRingHom
+      let : p.IsPrime := inferInstance
+      let g := Localization.localAlgHom p q f rfl
+      Function.Bijective g ∧ ∀ (t : T) (h : H),
+        g (algebraMap B (Localization.AtPrime p) (t ⊗ₜ[R] h)) =
         algebraMap D (Localization.AtPrime q) ((t ⊗ₜ[R] (1 : H)) ⊗ₜ[R] h) := by
-  intro H hH B D f q hq hqover
+  intro H hH B D f q hq hqover p hp g
   refine ⟨geometricStalk_tripleTensor_localAlgHom_bijective φ q f, ?_⟩
   intro t h
-  have hmap : Localization.localAlgHom (q.comap f) q f rfl
-      (algebraMap B (Localization.AtPrime (q.comap f)) (t ⊗ₜ[R] h)) =
-      algebraMap D (Localization.AtPrime q) (f (t ⊗ₜ[R] h)) :=
-    Localization.localRingHom_to_map (q.comap f) q f.toRingHom rfl (t ⊗ₜ[R] h)
+  have hmap := Localization.localRingHom_to_map p q f.toRingHom rfl (t ⊗ₜ[R] h)
   have hf : f (t ⊗ₜ[R] h) = (t ⊗ₜ[R] (1 : H)) ⊗ₜ[R] h := by
     change (AlgHom.liftEquiv R T H D)
       (Algebra.TensorProduct.includeRight : H →ₐ[R] D) (t ⊗ₜ[R] h) =

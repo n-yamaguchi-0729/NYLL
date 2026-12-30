@@ -16,7 +16,8 @@ public import Nyll.SchemeTheory.Normalization.Normal
 public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrum
 public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumDimensionTwoPurity
 public import Nyll.SchemeTheory.LocalGeometry.PuncturedSpectrum
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
+import Nyll.SchemeTheory.RingTheory.AdicCompletion.FaithfullyFlat
 
 /-!
 # Punctured purity from strict-normal-crossings stalk data
@@ -53,7 +54,7 @@ theorem regularSystem_map_maximalAdicCompletion
   dsimp only
   let Rhat := AdicCompletion (maximalIdeal R) R
   let : Module.FaithfullyFlat R Rhat :=
-    maximalAdicCompletion_faithfullyFlat R
+    IsLocalRing.faithfullyFlat_adicCompletion_maximalIdeal R
   refine ⟨hreg.of_faithfullyFlat, ?_⟩
   calc
     Ideal.ofList (ps.map (algebraMap R Rhat)) =
@@ -104,7 +105,7 @@ theorem hasPuncturedPurity_maximalAdicCompletion_of_regularSystem_length_two
   calc
     ringKrullDim Rhat = ((ps.length : ℕ∞) : WithBot ℕ∞) := by
       simpa only [Rhat] using hgeometry.2.2
-    _ = ((2 : ℕ∞) : WithBot ℕ∞) := by simp [hlen]
+    _ = ((2 : ℕ∞) : WithBot ℕ∞) := by simp only [hlen, Nat.cast_ofNat, WithBot.coe_ofNat]
 
 /-- A two-parameter regular system discharges the purity input of the
 maximal-adic completion extension theorem. -/
@@ -257,9 +258,6 @@ IsStrictNormalCrossingsAt.connectedPuncturedCoverGenericNormalization_isFiniteEt
     let j : U ⟶ Spec (.of A) := Scheme.puncturedSpectrumInclusion A
     letI : Nonempty U :=
       Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim A hpos
-    letI : IsOpenImmersion j := by
-      dsimp only [j, Scheme.puncturedSpectrumInclusion]
-      infer_instance
     letI : IsIntegral U := isIntegral_of_isOpenImmersion j
     letI : IsNormalIntegral U := inferInstance
     letI : IsLocallyNoetherian U := inferInstance
@@ -286,9 +284,6 @@ IsStrictNormalCrossingsAt.connectedPuncturedCoverGenericNormalization_isFiniteEt
   let j : U ⟶ Spec (.of A) := Scheme.puncturedSpectrumInclusion A
   let : Nonempty U :=
     Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim A hpos
-  let : IsOpenImmersion j := by
-    dsimp only [j, Scheme.puncturedSpectrumInclusion]
-    infer_instance
   let : IsIntegral U := isIntegral_of_isOpenImmersion j
   let : IsNormalIntegral U := inferInstance
   let : IsLocallyNoetherian U := inferInstance

@@ -6,7 +6,6 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.Morphisms.SeparatedQuasiCompactDescent
 public import Nyll.SchemeTheory.GroupSchemes.Semiabelian
 public import Nyll.SchemeTheory.GroupSchemes.KernelTranslation
 public import Nyll.SchemeTheory.GroupSchemes.TorusGeometry
@@ -14,6 +13,8 @@ public import Nyll.SchemeTheory.GroupSchemes.TorusSeparatedQuasiCompact
 public import Nyll.SchemeTheory.Morphisms.GeometricallyConnectedDescent
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
 public import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
+public import StacksFrontier.AlgebraicGeometry.Descent.FpqcLocalAtTarget
+public import StacksFrontier.AlgebraicGeometry.Descent.ProperFpqcLocalAtTarget
 
 /-! # Geometry of actual semiabelian extensions
 
@@ -76,15 +77,18 @@ theorem projection_geometricallyConnected (E : SemiabelianExtension G) :
 /-- The actual quotient is separated, by descent from its torus translation model. -/
 theorem projection_isSeparated (E : SemiabelianExtension G) :
     IsSeparated E.projection.hom.hom.hom.left :=
-  E.projection_fppf_property (@IsSeparated) IsSeparated.descendsAlong_fpqc
+  E.projection_fppf_property
+    (@IsSeparated) isSeparated_descendsAlong_surjective_inf_flat_inf_quasiCompact
     (inferInstanceAs (IsSeparated E.torus.X.hom))
 
 /-- The actual quotient is quasi-compact; quasi-compactness of its cover is not an assumption. -/
 theorem projection_quasiCompact (E : SemiabelianExtension G) :
-    QuasiCompact E.projection.hom.hom.hom.left := by
-  have : IsZariskiLocalAtTarget (@QuasiCompact : MorphismProperty Scheme.{u}) :=
-    QuasiCompact.isZariskiLocalAtTarget
-  exact E.projection_fppf_property (@QuasiCompact) QuasiCompact.descendsAlong_fpqc
+    QuasiCompact E.projection.hom.hom.hom.left :=
+  let : IsZariskiLocalAtTarget (@QuasiCompact : MorphismProperty Scheme.{u}) :=
+    @HasAffineProperty.instIsZariskiLocalAtTarget _ _
+      instHasAffinePropertyQuasiCompactCompactSpaceCarrierCarrierCommRingCat
+  E.projection_fppf_property (@QuasiCompact)
+    Stacks.Descent.quasiCompact_descendsAlong_surjective_inf_flat_inf_quasiCompact
     (inferInstanceAs (QuasiCompact E.torus.X.hom))
 
 /-- The middle group of an actual semiabelian extension is geometrically connected. -/

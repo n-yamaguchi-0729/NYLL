@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -96,7 +96,7 @@ theorem exists_regularTrace_hyperbolicProjector (hp : 2 < p) (h : ℤ_[p]ˣ) (σ
   have hSmul (r : R) (x : R[Δ]) : F (r • x) = E r • F x := by
     ext g
     simp only [F, MonoidAlgebra.coeff_mapRingEquiv, MonoidAlgebra.coeff_smul,
-      Finsupp.smul_apply, smul_eq_mul, map_mul]
+      smul_apply, smul_eq_mul, map_mul]
   have hStar (θ : Δ →* Rˣ) (x : R[Δ]) :
       F (twistedGroupAlgebraStar θ x) =
         twistedGroupAlgebraStar ((Units.map E.toMonoidHom).comp θ) (F x) := by
@@ -360,7 +360,7 @@ private theorem exists_regularBlocks_projector_of_kernelProjector
     rw [(hBlock A j (Finset.mem_range.mp hj)).2,
       (hBlock B j (Finset.mem_range.mp hj)).2]
     simp only [map_zero, mul_zero, zero_mul, sub_self,
-      MonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+      MonoidAlgebra.coeff_zero, zero_apply]
   · intro A B
     change (if n % 2 = 0 then 0 else
       (pad (A - P A) 0 * d * S (pad (B - P B) 0)).coeff 1) +
@@ -374,7 +374,7 @@ private theorem exists_regularBlocks_projector_of_kernelProjector
       hPadSub B (P B) (n % 2 + 2 * j),
       (hBlock B j (Finset.mem_range.mp hj)).1, sub_self]
     simp only [map_zero, mul_zero, zero_mul, sub_self,
-      MonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+      MonoidAlgebra.coeff_zero, zero_apply]
 
 namespace FiniteExtensionModel
 

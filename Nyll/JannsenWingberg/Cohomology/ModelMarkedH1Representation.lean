@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -223,8 +223,8 @@ theorem exists_integral_modelMarkedH1Representation (hp : 2 < p) [Finite Δ]
   have hPoint (γ : Δ) (A : Fin n →₀ R[Δ]) (i : Fin n) :
       (Representation.free R Δ (Fin n) γ A) i =
         Representation.leftRegular R Δ γ (A i) := by
-    have h : (Finsupp.lapply i).comp (Representation.free R Δ (Fin n) γ) =
-        (Representation.leftRegular R Δ γ).comp (Finsupp.lapply i) := by
+    have h : (FunLike.evalLinearMap R (Fin n →₀ R[Δ]) i).comp (Representation.free R Δ (Fin n) γ) =
+        (Representation.leftRegular R Δ γ).comp (FunLike.evalLinearMap R (Fin n →₀ R[Δ]) i) := by
       apply Finsupp.lhom_ext
       intro j y
       change (Representation.free R Δ (Fin n) γ (Finsupp.single j y)) i =

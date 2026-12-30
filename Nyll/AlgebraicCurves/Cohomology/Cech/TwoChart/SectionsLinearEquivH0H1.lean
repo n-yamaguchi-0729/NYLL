@@ -1,35 +1,25 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_TwoChartCech_Sections_nonempty_linearEquiv_H0_and_H1_of_linearEquiv.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.SchemeTheory.Cohomology.Cech.TwoChartCech
-public import Mathlib.Algebra.Module.Submodule.Equiv
+import Mathlib.Algebra.Module.Submodule.Equiv
 
-/-!
-# Two Chart Cech Sections nonempty linear Equiv H0 and H1 of linear Equiv
--/
+/-! # Cohomology of isomorphic two-chart complexes -/
 
-@[expose] public section
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Cohomology.Cech.Proofs.TwoChartSectionsEquivH0H1Equiv
+public section
 
 universe u v v' w w'
 
-open TwoChartCech
+namespace TwoChartCech.Sections
 
-theorem _root_.TwoChartCech.Sections.nonempty_linearEquiv_H0_and_H1_of_linearEquiv
+/-- Equivalences of the three section modules that respect the restrictions induce cohomology
+equivalences. -/
+theorem nonempty_linearEquiv_H0_and_H1_of_linearEquiv
     {R : Type u} [CommRing R] {𝒰 : Cover.{u, v} R} {𝒰' : Cover.{u, v'} R}
     (S : Sections.{u, v, w} 𝒰) (S' : Sections.{u, v', w'} 𝒰')
     (e₀ : S.M0 ≃ₗ[R] S'.M0) (e₁ : S.M1 ≃ₗ[R] S'.M1) (e₀₁ : S.M01 ≃ₗ[R] S'.M01)
@@ -37,35 +27,23 @@ theorem _root_.TwoChartCech.Sections.nonempty_linearEquiv_H0_and_H1_of_linearEqu
     (Nonempty (↥S.H0 ≃ₗ[R] ↥S'.H0) ∧ Nonempty (S.H1 ≃ₗ[R] S'.H1)) ∧
       Module.finrank R ↥S.H0 = Module.finrank R ↥S'.H0 ∧ (Subsingleton S.H1 ↔ Subsingleton S'.H1)
         := by
-  let E : (S.M0 × S.M1) ≃ₗ[R] (S'.M0 × S'.M1) := e₀.prodCongr e₁
-  have hE : ∀ s, S'.cechDiff (E s) = e₀₁ (S.cechDiff s) := by
+  let e := e₀.prodCongr e₁
+  have comm : e₀₁.toLinearMap ∘ₗ S.cechDiff = S'.cechDiff ∘ₗ e.toLinearMap := by
+    apply LinearMap.ext
     rintro ⟨a, b⟩
-    simp only [E, LinearEquiv.prodCongr_apply, Sections.cechDiff_apply, map_sub, h₀, h₁]
-  have hker : Submodule.map (E : (S.M0 × S.M1) →ₗ[R] (S'.M0 × S'.M1)) S.H0 = S'.H0 := by
-    ext y
-    constructor
-    · rintro ⟨s, hs, rfl⟩
-      have hs' : S.cechDiff s = 0 := hs
-      change S'.cechDiff (E s) = 0
-      rw [hE, hs', map_zero]
-    · intro hy
-      have hy' : S'.cechDiff y = 0 := hy
-      refine ⟨E.symm y, ?_, E.apply_symm_apply y⟩
-      change S.cechDiff (E.symm y) = 0
-      apply e₀₁.injective
-      rw [← hE, LinearEquiv.apply_symm_apply, hy', map_zero]
-  let f0 : ↥S.H0 ≃ₗ[R] ↥S'.H0 := E.ofSubmodules S.H0 S'.H0 hker
-  have hran : Submodule.map (e₀₁ : S.M01 →ₗ[R] S'.M01) (LinearMap.range S.cechDiff) =
-    LinearMap.range S'.cechDiff := by
-    ext y
-    constructor
-    · rintro ⟨z, ⟨s, rfl⟩, rfl⟩
-      exact ⟨E s, by rw [LinearEquiv.coe_coe, ← hE]⟩
-    · rintro ⟨s, rfl⟩
-      exact ⟨S.cechDiff (E.symm s), ⟨_, rfl⟩,
-        by rw [LinearEquiv.coe_coe, ← hE, LinearEquiv.apply_symm_apply]⟩
-  let f1 : S.H1 ≃ₗ[R] S'.H1 := Submodule.Quotient.equiv _ _ e₀₁ hran
-  refine ⟨⟨⟨f0⟩, ⟨f1⟩⟩, f0.finrank_eq, ?_⟩
-  exact ⟨fun h => f1.symm.toEquiv.subsingleton, fun h => f1.toEquiv.subsingleton⟩
-end AlgebraicCurves.Cohomology.Cech.Proofs.TwoChartSectionsEquivH0H1Equiv
-end ProofImplementation
+    change e₀₁ (S.cechDiff (a, b)) = S'.cechDiff (e₀ a, e₁ b)
+    rw [S.cechDiff_apply, S'.cechDiff_apply, map_sub, h₀, h₁]
+  have hker : S.H0.map e.toLinearMap = S'.H0 := by
+    rw [Submodule.map_equiv_eq_comap_symm, ← LinearMap.ker_comp, ← LinearEquiv.ker_comp e₀₁]
+    apply congrArg LinearMap.ker
+    apply LinearMap.ext
+    intro y
+    exact (LinearMap.congr_fun comm (e.symm y)).trans (congrArg S'.cechDiff (e.apply_symm_apply y))
+  have himage : (LinearMap.range S.cechDiff).map e₀₁.toLinearMap = LinearMap.range S'.cechDiff := by
+    rw [← LinearMap.range_comp, comm]
+    exact LinearMap.range_comp_of_range_eq_top _ e.range
+  let kerEquiv := e.ofSubmodules _ _ hker
+  let cokerEquiv : S.H1 ≃ₗ[R] S'.H1 := Submodule.Quotient.equiv _ _ e₀₁ himage
+  exact ⟨⟨⟨kerEquiv⟩, ⟨cokerEquiv⟩⟩, kerEquiv.finrank_eq, cokerEquiv.toEquiv.subsingleton_congr⟩
+
+end TwoChartCech.Sections

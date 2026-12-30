@@ -6,7 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.StrictHenselian.OrdinaryHenselizationCompletion
+public import Nyll.EtaleFundamentalGroups.StrictHenselian.OrdinaryHenselization
+public import StacksFrontier.RingTheory.Henselian.HenselizationCompletion
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.RingTheory.TensorProduct.Maps
 
@@ -48,10 +49,10 @@ theorem ordinaryHenselization_exists_formalFiberComparison
       ∀ (x : Rhat) (a : p.ResidueField),
         F (x ⊗ₜ[R] a) = E x ⊗ₜ[H] ((1 : H) ⊗ₜ[R] a) := by
   intro H actualStructureAlgebra Rhat Hhat actualCompletionTower
-  obtain ⟨e, he⟩ := ordinaryHenselization_exists_completionEquiv R
+  obtain ⟨e, he⟩ := StacksDraft.exists_adicCompletion_ringEquiv_of_isHenselization
+    (R := R) (H := H)
   let E : Rhat ≃ₐ[R] Hhat :=
-    { __ := e
-      commutes' r := (he r).trans (IsScalarTower.algebraMap_apply R H Hhat r).symm }
+    AlgEquiv.ofCommutes e fun r ↦ (he r).trans (IsScalarTower.algebraMap_apply R H Hhat r).symm
   let c : Hhat ⊗[H] (H ⊗[R] p.ResidueField) ≃ₐ[R] Hhat ⊗[R] p.ResidueField :=
     (Algebra.TensorProduct.cancelBaseChange R H H Hhat p.ResidueField).restrictScalars R
   let F : (Rhat ⊗[R] p.ResidueField) ≃ₐ[R]

@@ -45,9 +45,7 @@ noncomputable def fieldTowerTensorProductMap :
       (AlgHom.id K L)
   exact
     { g.toRingHom with
-      commutes' := by
-        intro x
-        simp [g, Algebra.TensorProduct.productMap_apply_tmul] }
+      commutes' := fun x ↦ mul_one (algebraMap K' L x) }
 
 /-- The tensor component cut out by the existing `K'`-action on `L`. -/
 noncomputable def fieldTowerTensorComponentIdeal : Ideal (K' ⊗[K] L) :=
@@ -62,8 +60,8 @@ theorem fieldTowerTensorProductMap_surjective :
       (fieldTowerTensorProductMap (K := K) (K' := K') (L := L)) := by
   intro l
   refine ⟨1 ⊗ₜ[K] l, ?_⟩
-  simp [fieldTowerTensorProductMap,
-    Algebra.TensorProduct.productMap_apply_tmul]
+  change algebraMap K' L 1 * l = l
+  rw [map_one, one_mul]
 
 /-- The kernel of multiplication selects an actual field component. -/
 theorem fieldTowerTensorComponentIdeal_isMaximal :
@@ -108,13 +106,10 @@ noncomputable def fieldTowerTensorComponentIntegralClosureAlgEquiv
     fieldTowerTensorComponentAlgEquiv
       (K := K) (K' := K') (L := L)
   let eB : M ≃ₐ[B] L :=
-    { toRingEquiv := eK'.toRingEquiv
-      commutes' := by
-        intro b
-        change eK' (algebraMap K' M (algebraMap B K' b)) =
-          algebraMap B L b
-        rw [eK'.commutes]
-        exact (IsScalarTower.algebraMap_apply B K' L b).symm }
+    AlgEquiv.ofCommutes eK'.toRingEquiv fun b => by
+      change eK' (algebraMap K' M (algebraMap B K' b)) = algebraMap B L b
+      rw [eK'.commutes]
+      exact (IsScalarTower.algebraMap_apply B K' L b).symm
   exact eB.mapIntegralClosure
 
 /-- Pull a normalization prime on the ambient field back to the literal
@@ -154,9 +149,9 @@ theorem fieldTowerTensorComponentIntegralClosurePrime_isPrime
     (fieldTowerTensorComponentIntegralClosurePrime
       (B := B) (K := K) (K' := K') (L := L) q).IsPrime := by
   dsimp only
-  exact Ideal.comap_isPrime
+  exact Ideal.comap_isPrime q
     (fieldTowerTensorComponentIntegralClosureAlgEquiv
-      (B := B) (K := K) (K' := K') (L := L)).toRingHom q
+      (B := B) (K := K) (K' := K') (L := L)).toRingHom
 
 /-- The chosen normalization localization on the produced tensor component
 is the original chosen localization on the ambient field. -/

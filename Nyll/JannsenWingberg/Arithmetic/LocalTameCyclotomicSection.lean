@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -58,10 +58,10 @@ theorem exists_section_with_cyclotomic_action
     (ψ : TamePresentation.Carrier q →ₜ* (ZMod ((p ^ s) ^ 2))ˣ)
     (hψ : ∀ t, ZMod.unitsMap (dvd_pow_self (p ^ s) (by decide : (2 : ℕ) ≠ 0))
       (ψ t) = χ (eT t)) :
-    let π := (ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp (projection A K Ω Q)
+    let π := (ContinuousMonoidHom.ofClass eT.symm).comp (projection A K Ω Q)
     ∃ sG : TamePresentation.Carrier q →ₜ* G,
       π.comp sG = ContinuousMonoidHom.id (TamePresentation.Carrier q) ∧
-      (projection A K Ω Q).comp sG = ContinuousMonoidHom.toContinuousMonoidHom eT ∧
+      (projection A K Ω Q).comp sG = ContinuousMonoidHom.ofClass eT ∧
       (primePowerSquareRootCharacter K Ω p s hζ).comp sG = ψ := by
   intro π
   let c := primePowerSquareRootCharacter K Ω p s hζ

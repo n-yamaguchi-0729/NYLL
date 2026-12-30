@@ -1,6 +1,6 @@
 {
   "schema": "nyll.pi1.provenance.public-extract.v1",
-  "description": "Included source evidence only; not a build-success certificate.",
+  "description": "Attribution evidence for the historical public NYLL snapshot. Hashes and line numbers in this inventory describe the cited revision.",
   "upstream": {
     "repository": "https://github.com/chrisflav/pi1",
     "comparison_commit": "5c5c0171efc863ce9990171bdf46d7cb5fd582fb",
@@ -1572,5 +1572,7 @@
         "Nyll simultaneous-map splitting adaptation and concrete coequalizer/descent construction; retained at the existing path with separate credits."
       ]
     }
-  ]
+  ],
+  "source_revision": "62bbd45d58434d117905b0afd54fd487db8dd101",
+  "source_repository": "https://github.com/n-yamaguchi-0729/NYLL"
 }

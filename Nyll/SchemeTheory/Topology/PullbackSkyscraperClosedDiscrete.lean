@@ -47,15 +47,15 @@ variable {X Y : TopCat.{u}}
 /-- A skyscraper section gives a constant function on the inverse image of its closed support. -/
 def skyscraperClosedSupportSection (q : X ⟶ Y) (y : Y) (A : Type u)
     (U : Opens Y) (s : (skyscraperPresheaf y A).obj (op U)) :
-    TopCat.of {z : (q ⁻¹' closure ({y} : Set Y) : Set X) // q z.1 ∈ U} ⟶
+    TopCat.of {z : (q ⁻¹' closure ({y} : Set Y) : Set X) // q z.val ∈ U} ⟶
       TopCat.discrete.obj A := by
   let P : Y.Presheaf (Type u) := skyscraperPresheaf y A
   let D : TopCat.{u} :=
-    TopCat.of {z : (q ⁻¹' closure ({y} : Set Y) : Set X) // q z.1 ∈ U}
+    TopCat.of {z : (q ⁻¹' closure ({y} : Set Y) : Set X) // q z.val ∈ U}
   let ev : P.stalk y ⟶ A :=
     (skyscraperPresheafStalkOfSpecializes y A specializes_rfl).hom
   have hy (z : D) : y ∈ U :=
-    (specializes_iff_mem_closure.mpr z.1.2).mem_open U.isOpen z.2
+    (specializes_iff_mem_closure.mpr z.val.property).mem_open U.isOpen z.property
   let v : D → TopCat.discrete.obj A := fun z => ev (P.germ U y (hy z) s)
   have hv : Continuous v := continuous_of_const (fun _ _ => rfl)
   exact (TopCat.Hom.equivContinuousMap D (TopCat.discrete.obj A)).symm ⟨v, hv⟩
@@ -76,7 +76,7 @@ def skyscraperToClosedDiscretePushforward (q : X ⟶ Y) (y : Y) (A : Type u) :
        apply ContinuousMap.ext
        intro z
        have hyV : y ∈ V.unop :=
-         (specializes_iff_mem_closure.mpr z.1.2).mem_open V.unop.isOpen z.2
+         (specializes_iff_mem_closure.mpr z.val.property).mem_open V.unop.isOpen z.property
        change ev (P.germ V.unop y hyV (P.map h s)) =
          ev (P.germ U.unop y (h.unop.le hyV) s)
        exact congrArg ev (P.germ_res_apply' h y hyV s) }⟩
@@ -93,12 +93,12 @@ germ to the same value in the skyscraper fiber. -/
 theorem pullbackSkyscraperToClosedDiscrete_stalk_onSupport
     (q : X ⟶ Y) (y : Y) (A : Type u)
     (x : (q ⁻¹' closure ({y} : Set Y) : Set X)) :
-    (sheafStalkPullbackIso q (skyscraperSheaf y A) x.1).hom ≫
-        (TopCat.Presheaf.stalkFunctor (Type u) x.1).map
+    (sheafStalkPullbackIso q (skyscraperSheaf y A) x.val).hom ≫
+        (TopCat.Presheaf.stalkFunctor (Type u) x.val).map
           (pullbackSkyscraperToClosedDiscrete q y A).hom ≫
         (closedDiscreteStalkIso (q ⁻¹' closure ({y} : Set Y) : Set X) A x).hom =
       (skyscraperPresheafStalkOfSpecializes y A
-        (specializes_iff_mem_closure.mpr x.2)).hom := by
+        (specializes_iff_mem_closure.mpr x.property)).hom := by
   let JX : GrothendieckTopology (Opens X) := Opens.grothendieckTopology X
   let JY : GrothendieckTopology (Opens Y) := Opens.grothendieckTopology Y
   let L : CategoryTheory.Sheaf JY (Type u) ⥤ CategoryTheory.Sheaf JX (Type u) :=
@@ -115,42 +115,42 @@ theorem pullbackSkyscraperToClosedDiscrete_stalk_onSupport
   let r : F ⟶ R.obj G := skyscraperToClosedDiscretePushforward q y A
   let δ : L.obj F ⟶ G := pullbackSkyscraperToClosedDiscrete q y A
   let η : P ⟶ (TopCat.Presheaf.pushforward (Type u) q).obj H := (adj.unit.app F).hom
-  let e : P.stalk (q x.1) ≅ H.stalk x.1 := sheafStalkPullbackIso q F x.1
-  let m : H.stalk x.1 ⟶ Q.stalk x.1 :=
-    (TopCat.Presheaf.stalkFunctor (Type u) x.1).map δ.hom
-  have hxy : y ⤳ q x.1 := specializes_iff_mem_closure.mpr x.2
-  let evP : P.stalk (q x.1) ⟶ A :=
+  let e : P.stalk (q x.val) ≅ H.stalk x.val := sheafStalkPullbackIso q F x.val
+  let m : H.stalk x.val ⟶ Q.stalk x.val :=
+    (TopCat.Presheaf.stalkFunctor (Type u) x.val).map δ.hom
+  have hxy : y ⤳ q x.val := specializes_iff_mem_closure.mpr x.property
+  let evP : P.stalk (q x.val) ⟶ A :=
     (skyscraperPresheafStalkOfSpecializes y A hxy).hom
   let evY : P.stalk y ⟶ A :=
     (skyscraperPresheafStalkOfSpecializes y A specializes_rfl).hom
-  let evQ : Q.stalk x.1 ⟶ A := (closedDiscreteStalkIso C A x).hom
+  let evQ : Q.stalk x.val ⟶ A := (closedDiscreteStalkIso C A x).hom
   have hAdj : adj.unit.app F ≫ R.map δ = r :=
     (adj.homEquiv_unit F G δ).symm.trans ((adj.homEquiv F G).apply_symm_apply r)
   change e.hom ≫ m ≫ evQ = evP
   apply P.stalk_hom_ext
   intro U hx
   let V : Opens X := (Opens.map q).obj U
-  have hxV : x.1 ∈ V := hx
+  have hxV : x.val ∈ V := hx
   have hy : y ∈ U := hxy.mem_open U.isOpen hx
-  let gP : P.obj (op U) ⟶ P.stalk (q x.1) := P.germ U (q x.1) hx
+  let gP : P.obj (op U) ⟶ P.stalk (q x.val) := P.germ U (q x.val) hx
   let gY : P.obj (op U) ⟶ P.stalk y := P.germ U y hy
-  let gH : H.obj (op V) ⟶ H.stalk x.1 := H.germ V x.1 hxV
-  let gQ : Q.obj (op V) ⟶ Q.stalk x.1 := Q.germ V x.1 hxV
+  let gH : H.obj (op V) ⟶ H.stalk x.val := H.germ V x.val hxV
+  let gQ : Q.obj (op V) ⟶ Q.stalk x.val := Q.germ V x.val hxV
   let ηU : P.obj (op U) ⟶ H.obj (op V) := η.app (op U)
   let δV : H.obj (op V) ⟶ Q.obj (op V) := δ.hom.app (op V)
   let rU : P.obj (op U) ⟶ Q.obj (op V) := r.hom.app (op U)
-  have he : gP ≫ e.hom = ηU ≫ gH := germ_sheafStalkPullbackIso_hom q F x.1 U hx
+  have he : gP ≫ e.hom = ηU ≫ gH := germ_sheafStalkPullbackIso_hom q F x.val U hx
   have hm : gH ≫ m = δV ≫ gQ :=
-    TopCat.Presheaf.stalkFunctor_map_germ V x.1 hxV δ.hom
+    TopCat.Presheaf.stalkFunctor_map_germ V x.val hxV δ.hom
   have hr : ηU ≫ δV = rU :=
     congrArg (fun k : F ⟶ R.obj G => k.hom.app (op U)) hAdj
   have hgm : (gP ≫ e.hom) ≫ m = rU ≫ gQ := by
     calc
       (gP ≫ e.hom) ≫ m = (ηU ≫ gH) ≫ m :=
-        congrArg (fun k : P.obj (op U) ⟶ H.stalk x.1 => k ≫ m) he
+        congrArg (fun k : P.obj (op U) ⟶ H.stalk x.val => k ≫ m) he
       _ = ηU ≫ (gH ≫ m) := Category.assoc ηU gH m
       _ = ηU ≫ (δV ≫ gQ) :=
-        congrArg (fun k : H.obj (op V) ⟶ Q.stalk x.1 => ηU ≫ k) hm
+        congrArg (fun k : H.obj (op V) ⟶ Q.stalk x.val => ηU ≫ k) hm
       _ = (ηU ≫ δV) ≫ gQ := (Category.assoc ηU δV gQ).symm
       _ = rU ≫ gQ :=
         congrArg (fun k : P.obj (op U) ⟶ Q.obj (op V) => k ≫ gQ) hr
@@ -159,7 +159,7 @@ theorem pullbackSkyscraperToClosedDiscrete_stalk_onSupport
       gP ≫ (e.hom ≫ m ≫ evQ) = ((gP ≫ e.hom) ≫ m) ≫ evQ := by
         simp only [Category.assoc]
       _ = (rU ≫ gQ) ≫ evQ :=
-        congrArg (fun k : P.obj (op U) ⟶ Q.stalk x.1 => k ≫ evQ) hgm
+        congrArg (fun k : P.obj (op U) ⟶ Q.stalk x.val => k ≫ evQ) hgm
       _ = rU ≫ gQ ≫ evQ := Category.assoc rU gQ evQ
   have hSky : gY ≫ evY = gP ≫ evP := by
     exact (germ_skyscraperPresheafStalkOfSpecializes_hom y A specializes_rfl U hy).trans
@@ -168,7 +168,7 @@ theorem pullbackSkyscraperToClosedDiscrete_stalk_onSupport
   apply hcomp.trans
   apply ConcreteCategory.hom_ext
   intro s
-  let sQ : TopCat.of {z : C // z.1 ∈ V} ⟶ TopCat.discrete.obj A := rU s
+  let sQ : TopCat.of {z : C // z.val ∈ V} ⟶ TopCat.discrete.obj A := rU s
   have hQ : evQ (gQ (rU s)) = sQ ⟨x, hxV⟩ :=
     closedDiscreteStalkIso_germ C A x V hxV (rU s)
   have hValue : sQ ⟨x, hxV⟩ = evY (gY s) := rfl

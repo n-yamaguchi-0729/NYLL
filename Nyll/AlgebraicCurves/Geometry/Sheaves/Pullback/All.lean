@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -13,11 +13,9 @@ public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.FinrankBaseChangeSe
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.InvertibleEqPullbackSectionEq
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.InvertibleIsoPullbackPullback
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.InvertibleIsoUnitPullbackSquareZero
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.InvertibleMemPullbackPreimageIsoUnit
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.InvertiblePullbackBaseChangeSndIsoUnit
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.InvertiblePullbackCurveChangeIso
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.InvertiblePullbackDual
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.InvertiblePullbackDualMonoidalV2
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.InvertiblePullbackIsoInvertible
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.InvertiblePullbackIsoMilnorSquare
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.InvertiblePullbackMapIsoUnitPullbackIso
@@ -36,7 +34,6 @@ public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.IsoUnitPullbackRigS
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.InvertibleTrivialityFieldExtension
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.InvertibleTrivialityFiniteFieldScheme
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.LinearEquivSectionsBaseChange
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.LinearEquivSectionsPullback
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.PullbackCompHomAppCompPullbackUnitIsoHom
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.PullbackFoldrTwistIso
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.PullbackFstRigidifyIso

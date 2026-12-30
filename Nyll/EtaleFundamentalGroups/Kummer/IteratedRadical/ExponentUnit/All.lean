@@ -7,9 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.ExponentUnit.IntegralClosure
-public import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.ExponentUnit.IntegralClosureBoundaryAway
 public import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.ExponentUnit.IntegralClosurePrimeOrUnit
-public import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.ExponentUnit.IntegralClosureUniverse
 public import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.ExponentUnit.LastPrimeOrUnit
 public import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.ExponentUnit.TargetActionPrimeOrUnit
 

@@ -80,13 +80,13 @@ theorem exists_finiteType_submodule_containing_top [M.IsQuasicoherent]
     ∃ N : M.Submodule, N.toSheafOfModules.IsQuasicoherent ∧
       N.toSheafOfModules.IsFiniteType ∧ K ≤ N.toSubmodule.obj (op ⊤) := by
   obtain ⟨s, hs⟩ := hK
-  let a : s → M.sections := fun i => M.topSection i.val
+  let a : s → M.sections := fun i => Scheme.Modules.sectionsTopEquiv (X := X) M i.val
   refine ⟨M.sectionFamilySubmodule a,
     M.isQuasicoherent_sectionFamilySubmodule a, M.isFiniteType_sectionFamilySubmodule a, ?_⟩
   rw [← hs]
   apply _root_.Submodule.span_le.mpr
   intro x hx
   have h := M.mem_sectionFamilySubmodule a ⟨x, hx⟩ ⊤
-  exact (M.topSection_top x) ▸ h
+  exact ((Scheme.Modules.sectionsTopEquiv (X := X) M).symm_apply_apply x) ▸ h
 
 end SheafOfModules

@@ -11,11 +11,13 @@ public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedModuleHEquivF
 public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedModuleHEquivPi
 public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedModulePresentationKerIsFG
 public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedPresentationShift
-public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedPresentationVanishing
-public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechTwistPositiveVanishing
+public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedModulePresentationFiniteH
+public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechTwistFiniteCohomology
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.RingTheory.Noetherian.Basic
 public import Mathlib.Tactic.Linarith
+
+import Mathlib.Order.Filter.AtTopBot.Basic
 
 /-!
 # Serre vanishing for finitely generated graded modules
@@ -101,27 +103,27 @@ theorem exists_twist_bound_subsingleton_H_succ [IsNoetherianRing R]
         exact hK e ((le_max_right bF bK).trans he)
       exact Presentation.subsingleton_H_succ_of_subsingleton (σ.shift e) j hfree hkernel
 
-/-- Serre vanishing for the graded module Čech model: one constructed
-twist bound works for every positive cohomological degree. -/
+/-- Intersect the eventual vanishing statements for degrees one through n.
+All higher terms vanish for every twist. -/
+theorem subsingleton_cohomology_shift_of_isFG [IsNoetherianRing R]
+    (M : GradedModule R n) (hM : IsFG M) :
+    ∃ d₀ : ℤ, ∀ d, d₀ ≤ d → ∀ i, 1 ≤ i → Subsingleton (H (M.shift d) i) := by
+  have low : Filter.Eventually
+      (fun d => ∀ j : Fin n, Subsingleton (H (M.shift d) (j.val + 1))) Filter.atTop :=
+    Filter.eventually_all.mpr fun j => Filter.eventually_atTop.mpr
+      (exists_twist_bound_subsingleton_H_succ M hM j.val)
+  apply Filter.eventually_atTop.mp
+  refine low.mono fun d hd i hi => ?_
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hi)
+  by_cases hk : k < n
+  · exact hd ⟨k, hk⟩
+  · exact subsingleton_cohomology_of_lt (M.shift d) (Nat.lt_succ_of_le (Nat.le_of_not_lt hk))
+
 theorem exists_twist_bound_subsingleton_cohomology_succ [IsNoetherianRing R]
     (D : GradedModule R n) (hD : IsFG D) :
     ∃ b : ℤ, ∀ e : ℤ, b ≤ e → ∀ i : ℕ,
       Subsingleton (H (D.shift e) (i + 1)) := by
-  let b : Fin (n + 1) → ℤ := fun k =>
-    Classical.choose (exists_twist_bound_subsingleton_H_succ D hD k.val)
-  have hb : ∀ k : Fin (n + 1), ∀ e : ℤ, b k ≤ e →
-      Subsingleton (H (D.shift e) (k.val + 1)) :=
-    fun k => Classical.choose_spec (exists_twist_bound_subsingleton_H_succ D hD k.val)
-  refine ⟨∑ k : Fin (n + 1), |b k|, ?_⟩
-  intro e he i
-  by_cases hi : i < n + 1
-  · let k : Fin (n + 1) := ⟨i, hi⟩
-    have hsum : |b k| ≤ ∑ j : Fin (n + 1), |b j| :=
-      Finset.single_le_sum (fun j _ => abs_nonneg (b j)) (Finset.mem_univ k)
-    exact hb k e ((le_abs_self (b k)).trans (hsum.trans he))
-  · have hni : n < i :=
-      Nat.lt_of_lt_of_le (Nat.lt_succ_self n) (Nat.le_of_not_lt hi)
-    exact subsingleton_cohomology_of_lt (D.shift e)
-      (Nat.lt_trans hni (Nat.lt_succ_self i))
+  obtain ⟨b, hb⟩ := subsingleton_cohomology_shift_of_isFG D hD
+  exact ⟨b, fun e he i => hb e he (i + 1) (Nat.succ_le_succ (Nat.zero_le i))⟩
 
 end ProjSpaceCech.GradedModule

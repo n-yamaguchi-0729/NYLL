@@ -18,7 +18,7 @@ public import Nyll.AlgebraicCurves.RelativeDivisors.LineBundles.InvertibleI
 public import Nyll.AlgebraicCurves.RelativeDivisors.Representability.IsUniversalSumMap
 public import Nyll.AlgebraicCurves.RelativeDivisors.LineBundles.RelEffCartierDivTwist2
 public import Nyll.AlgebraicCurves.Geometry.Schemes.BaseChange.ProdKerGraphComapMapOnProdOver
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.ExtCompEq
+public import Nyll.SchemeTheory.Morphisms.SectionRigidity
 public import Nyll.SchemeTheory.Modules.Invertible.Rigidify
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Tensor.InvertibleIsoTensorUnitLocalRing
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealPow
@@ -45,7 +45,6 @@ open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
 open AlgebraicGeometry AlgebraicGeometry.RelPicard
 open NeronModelInfra GoodReductionJacobian
 open AlgebraicCurves.RelativeDivisors.Proofs
-open RelEffCartierDiv_IsUniversal_exists_sumMap.AlgebraicGeometry
 open AlgebraicGeometry.RelPicard.Scheme.IdealSheafData.IsInvertible
 
 namespace JacobianVarieties.Albanese
@@ -69,7 +68,7 @@ private theorem nonempty_pointsSubBasepointModule_replicate
   | succ n ih =>
     rw [List.replicate_succ, pointsSubBasepointModule_cons]
     obtain ⟨e⟩ := nonempty_invModule_tensor_module_iso
-      (RelEffCartierDiv.ofPoint c ε.1 ε.2).isInvertible_I
+      (RelEffCartierDiv.ofPoint c ε.val ε.property).isInvertible_I
     exact ⟨(e ⊗ᵢ ih.some) ≪≫ λ_ _⟩
 
 private theorem sumList_replicate_one
@@ -87,19 +86,19 @@ private theorem nonempty_padded_twist_iso
     [SmoothOfRelativeDimension 1 c]
     (ε x : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) c) (n : ℕ)
     (D : RelEffCartierDiv c (n + 1) (𝟙 (Spec (CommRingCat.of K))))
-    (hD : D.I = prodKerGraph c (fun i => (paddedPoints c ε x n i).1)
-      (fun i => (paddedPoints c ε x n i).2)) :
+    (hD : D.I = prodKerGraph c (fun i => (paddedPoints c ε x n i).val)
+      (fun i => (paddedPoints c ε x n i).property)) :
     Nonempty (D.twistModule c ε ≅ pointSubBasepointModule x ε) := by
   have hε : sectionIdeal c ε (𝟙 (Spec (CommRingCat.of K))) =
-      (RelEffCartierDiv.ofPoint c ε.1 ε.2).I := by
-    change (RelEffCartierDiv.ofPoint c (𝟙 _ ≫ ε.1)
-      (by rw [Category.id_comp]; exact ε.2)).I = _
+      (RelEffCartierDiv.ofPoint c ε.val ε.property).I := by
+    change (RelEffCartierDiv.ofPoint c (𝟙 _ ≫ ε.val)
+      (by rw [Category.id_comp]; exact ε.property)).I = _
     apply congrArg RelEffCartierDiv.I
     exact AlgebraicGeometry.RelPicard.RelEffCartierDiv.ofPoint_congr
-      c (Category.id_comp ε.1) _ _
+      c (Category.id_comp ε.val) _ _
   have hεI : (sectionIdeal c ε (𝟙 (Spec (CommRingCat.of K)))).IsInvertible := by
     rw [hε]
-    exact (RelEffCartierDiv.ofPoint c ε.1 ε.2).isInvertible_I
+    exact (RelEffCartierDiv.ofPoint c ε.val ε.property).isInvertible_I
   let M := D.lineBundle ⊗ ((sectionIdeal c ε (𝟙 (Spec (CommRingCat.of K)))) ^ (n + 1)).module
   have hM : Scheme.Modules.IsInvertible M :=
     D.isInvertible_I.isInvertible_invModule.tensor
@@ -110,17 +109,17 @@ private theorem nonempty_padded_twist_iso
     (Iso.refl M ⊗ᵢ ((Scheme.Modules.pullback (pullback.snd c (𝟙 _))).mapIso e₀ ≪≫
       Scheme.Modules.pullbackUnitIso _)) ≪≫ ρ_ M
   obtain ⟨e₂⟩ := nonempty_invModule_prodKerGraph_tensor_module_pow_iso_pointsSubBasepointModule
-    ε (fun i => (paddedPoints c ε x n i).1)
-    (fun i => (paddedPoints c ε x n i).2)
+    ε (fun i => (paddedPoints c ε x n i).val)
+    (fun i => (paddedPoints c ε x n i).property)
   have heM : M = (prodKerGraph c
-      (fun i => (paddedPoints c ε x n i).1)
-      (fun i => (paddedPoints c ε x n i).2)).invModule ⊗
-        ((RelEffCartierDiv.ofPoint c ε.1 ε.2).I ^ (n + 1)).module := by
+      (fun i => (paddedPoints c ε x n i).val)
+      (fun i => (paddedPoints c ε x n i).property)).invModule ⊗
+        ((RelEffCartierDiv.ofPoint c ε.val ε.property).I ^ (n + 1)).module := by
     change D.I.invModule ⊗ _ = _
     rw [hD, hε]
   have hlist : (List.ofFn fun i : Fin (n + 1) =>
-      (⟨(paddedPoints c ε x n i).1,
-        (paddedPoints c ε x n i).2⟩ :
+      (⟨(paddedPoints c ε x n i).val,
+        (paddedPoints c ε x n i).property⟩ :
           SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) c)) = x :: List.replicate n ε := by
     rw [List.ofFn_succ]
     simp only [paddedPoints, Fin.cons_zero, Fin.cons_succ, Subtype.coe_eta, List.ofFn_const]
@@ -138,15 +137,15 @@ private theorem padded_divisor_sum
     (hI : U.I.comap (mapOnProdOver c σ hσ) = fibrePowOver.tautIdeal c (n + 1))
     {b : B ⟶ Spec (CommRingCat.of K)} (G : RelativeGroupLaw K b)
     (q : SchemeHomOver c b) (hq : NeronModelInfra.schemeHomOverComp ε q = G.one (𝟙 _))
-    (sum : SchemeHomOver y b) (hsum : σ ≫ sum.1 = (G.finiteSumMap c q (n + 1)).1)
+    (sum : SchemeHomOver y b) (hsum : σ ≫ sum.val = (G.finiteSumMap c q (n + 1)).val)
     (D : RelEffCartierDiv c (n + 1) (𝟙 (Spec (CommRingCat.of K))))
-    (hD : D.I = prodKerGraph c (fun i => (paddedPoints c ε x n i).1)
-      (fun i => (paddedPoints c ε x n i).2)) :
-    hU.lift D ≫ sum.1 = x.1 ≫ q.1 := by
+    (hD : D.I = prodKerGraph c (fun i => (paddedPoints c ε x n i).val)
+      (fun i => (paddedPoints c ε x n i).property)) :
+    hU.lift D ≫ sum.val = x.val ≫ q.val := by
   let xs : Fin (n + 1) → SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) c :=
     paddedPoints c ε x n
   let v : Spec (CommRingCat.of K) ⟶ finFibrePow c (n + 1) :=
-    WidePullback.lift (𝟙 _) (fun i => (xs i).1) (fun i => (xs i).2)
+    WidePullback.lift (𝟙 _) (fun i => (xs i).val) (fun i => (xs i).property)
   have hv : v ≫ finFibrePow.toBase c (n + 1) = 𝟙 _ := WidePullback.lift_base _ _ _ _
   have hvs : (v ≫ σ) ≫ y = 𝟙 _ := by rw [Category.assoc, hσ, hv]
   have hlift : hU.lift D = v ≫ σ := by
@@ -157,10 +156,12 @@ private theorem padded_divisor_sum
     rw [← hcomp]
     change (U.I.comap (mapOnProdOver c σ hσ)).comap (mapOnProdOver c v hv) = D.I
     rw [hI, fibrePowOver.tautIdeal, prodKerGraph_comap_mapOnProdOver, hD]
-    exact prodKerGraph_congr c (funext fun i => WidePullback.lift_π _ _ _ _ _) _ _
+    congr 1
+    funext i
+    exact WidePullback.lift_π _ _ _ _ _
   have heval := congrArg Subtype.val (G.finiteSumMap_evaluate c q (𝟙 _) xs)
-  change v ≫ (G.finiteSumMap c q (n + 1)).1 =
-    (G.sumList (𝟙 _) (List.ofFn fun i => NeronModelInfra.schemeHomOverComp (xs i) q)).1 at heval
+  change v ≫ (G.finiteSumMap c q (n + 1)).val =
+    (G.sumList (𝟙 _) (List.ofFn fun i => NeronModelInfra.schemeHomOverComp (xs i) q)).val at heval
   have hxq : (fun i => NeronModelInfra.schemeHomOverComp (xs i) q) =
       Fin.cons (NeronModelInfra.schemeHomOverComp x q)
         (fun _ : Fin n => G.one (𝟙 (Spec (CommRingCat.of K)))) := by
@@ -185,19 +186,20 @@ theorem exists_abelJacobi_factorization_of_isAlgClosed
     (P : RelativePic0Designation K c) [LocallyOfFiniteType P.toBase] [IsReduced P.P]
     (h : RepresentsRelSubPic c ε (algEquivZeroCut c ε) P) :
     ∃ aj : SchemeHomOver c P.toBase,
-      ε.1 ≫ aj.1 = P.zeroSection ∧
+      ε.val ≫ aj.val = P.zeroSection ∧
       (∀ (L : Type u) [Field L] (t : Spec (CommRingCat.of L) ⟶ Spec (CommRingCat.of K))
         (x : SchemeHomOver t c),
         Nonempty ((h.poincare.pullbackAlong
-          ⟨x.1 ≫ aj.1, (Category.assoc _ _ _).trans ((congrArg (x.1 ≫ ·) aj.2).trans x.2)⟩).L ≅
-          (RelEffCartierDiv.ofPoint c x.1 x.2).lineBundle ⊗
-            (RelEffCartierDiv.ofPoint c (t ≫ ε.1)
+          ⟨x.val ≫ aj.val, (Category.assoc _ _ _).trans ((congrArg
+            (x.val ≫ ·) aj.property).trans x.property)⟩).L ≅
+          (RelEffCartierDiv.ofPoint c x.val x.property).lineBundle ⊗
+            (RelEffCartierDiv.ofPoint c (t ≫ ε.val)
               ((Category.assoc _ _ _).trans
-                ((congrArg (t ≫ ·) ε.2).trans (Category.comp_id t)))).idealModule)) ∧
+                ((congrArg (t ≫ ·) ε.property).trans (Category.comp_id t)))).idealModule)) ∧
       ∀ (B : Scheme.{u}) (b : B ⟶ Spec (CommRingCat.of K)) [Smooth b] [IsProper b]
         [GeometricallyIntegral b] (G : RelativeGroupLaw K b) (q : SchemeHomOver c b),
         NeronModelInfra.schemeHomOverComp ε q = G.one (𝟙 _) →
-          ∃ ψ : SchemeHomOver P.toBase b, aj.1 ≫ ψ.1 = q.1 := by
+          ∃ ψ : SchemeHomOver P.toBase b, aj.val ≫ ψ.val = q.val := by
   obtain ⟨aj, haj, hclass⟩ := exists_abelJacobi_of_representsRelSubPic K c ε P h
   refine ⟨aj, haj, hclass, ?_⟩
   intro B b _ _ _ G q hq
@@ -207,21 +209,21 @@ theorem exists_abelJacobi_factorization_of_isAlgClosed
   have : IsIntegral C := GeometricallyIntegral.isIntegral_of_subsingleton c
   refine ⟨ψ, ?_⟩
   apply ext_of_forall_comp_eq_of_isAlgClosed c b
-    (by rw [Category.assoc, ψ.2, aj.2]) q.2
+    (by rw [Category.assoc, ψ.property, aj.property]) q.property
   intro x hx
   let z : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) c := ⟨x, hx⟩
   obtain ⟨D, hD⟩ := RelEffCartierDiv.exists_I_eq_prodKerGraph
-    (fun i => (paddedPoints c ε z n i).1)
-    (fun i => (paddedPoints c ε z n i).2)
+    (fun i => (paddedPoints c ε z n i).val)
+    (fun i => (paddedPoints c ε z n i).property)
   obtain ⟨eD⟩ := nonempty_padded_twist_iso c ε z n D hD
   obtain ⟨eaj⟩ := hclass K (𝟙 (Spec (CommRingCat.of K))) z
   have heaj : (h.poincare.pullbackAlong
-      (⟨x ≫ aj.1, by rw [Category.assoc, aj.2, hx]⟩ :
+      (⟨x ≫ aj.val, by rw [Category.assoc, aj.property, hx]⟩ :
         SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) P.toBase)).L ≅
         pointSubBasepointModule z ε := by
-    simpa only [Category.id_comp] using eaj
+    simpa only [Category.id_comp, pointSubBasepointModule, sectionDifference] using eaj
   have hp := hψ _ (𝟙 (Spec (CommRingCat.of K))) D
-    ⟨x ≫ aj.1, by rw [Category.assoc, aj.2, hx]⟩ ⟨eD ≪≫ heaj.symm⟩
+    ⟨x ≫ aj.val, by rw [Category.assoc, aj.property, hx]⟩ ⟨eD ≪≫ heaj.symm⟩
   rw [Category.assoc] at hp
   exact hp.trans (padded_divisor_sum c ε z n hU σ hσ hI G q hq sum hsum D hD)
 

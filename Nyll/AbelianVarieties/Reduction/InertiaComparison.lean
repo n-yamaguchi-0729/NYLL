@@ -14,6 +14,7 @@ public import Nyll.ValuedFieldTheory.Valuation.Henselian.RingEquiv
 public import Mathlib.RingTheory.Valuation.ValuationRing
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import Nyll.AbelianVarieties.Tate.Representation
+import Nyll.ValuedFieldTheory.Valuation.Subring.AlgebraicCoarsening
 
 /-!
 # One fixed inertia group and the torsion criterion
@@ -33,23 +34,6 @@ open CategoryTheory AlgebraicGeometry NeronModelInfra
 
 namespace GoodReductionJacobian.RelativeGroupLaw
 
-private theorem valuationRing_eq_top_of_comap_eq_top
-    {K Ω : Type*} [Field K] [Field Ω] [Algebra K Ω] [Algebra.IsAlgebraic K Ω]
-    (A : ValuationSubring Ω) (hA : A.comap (algebraMap K Ω) = ⊤) : A = ⊤ := by
-  have hKA (x : K) : algebraMap K Ω x ∈ A := by
-    change x ∈ A.comap (algebraMap K Ω)
-    rw [hA]
-    exact ValuationSubring.mem_top x
-  let : Algebra K A := ((algebraMap K Ω).codRestrict A.toSubring hKA).toAlgebra
-  have : IsScalarTower K A Ω := IsScalarTower.of_algebraMap_eq fun _ => rfl
-  apply top_unique
-  intro x _
-  have hx : IsIntegral A x :=
-    IsIntegral.tower_top (Algebra.IsIntegral.isIntegral (R := K) x)
-  obtain ⟨y, hy⟩ := IsIntegrallyClosed.algebraMap_eq_of_integral (R := A) (K := Ω) hx
-  rw [← hy]
-  exact y.property
-
 private theorem valuationRing_eq_or_top
     {K Ω : Type*} [Field K] [Field Ω] [Algebra K Ω] [Algebra.IsAlgebraic K Ω]
     (O : ValuationSubring K) [IsDiscreteValuationRing O]
@@ -68,7 +52,7 @@ private theorem valuationRing_eq_or_top
     have heq := ValuationTheory.Henselian.valuationSubring_eq_of_henselianRing
       O A.valuation W.valuation
     simpa only [ValuationSubring.valuationSubring_valuation] using heq
-  · exact Or.inr (valuationRing_eq_top_of_comap_eq_top A h)
+  · exact Or.inr (A.eq_top_of_comap_eq_top h)
 
 open AbelianVarieties.NOSProofs.ValuationInertiaLifting.ValuationSubring.InertiaLift in
 private theorem inertiaSubgroupIn_top_eq_bot
@@ -126,9 +110,9 @@ theorem fixedInertia_primePowerTate_iff_forall_torsion
         ∀ σ : Ω ≃ₐ[K] Ω, σ ∈ V.inertiaSubgroupIn K →
           ∀ n : ℕ, ∀ x : SchemeHomOver (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) f,
             L.IsTorsionPoint _ (p ^ n) x →
-              Spec.map (CommRingCat.ofHom (σ : Ω →+* Ω)) ≫ x.1 = x.1 := by
+              Spec.map (CommRingCat.ofHom (σ : Ω →+* Ω)) ≫ x.val = x.val := by
   have : Smooth f := hA.smooth
-  obtain ⟨g, hg⟩ := L.exists_smoothOfRelativeDimension_of_smooth
+  obtain ⟨g, hg⟩ := L.exists_smoothOfRelativeDimension_of_smooth_of_isLocalRing
   rw [fixedInertia_le_iff_forall_valuationRing O W]
   constructor
   · intro h V hV σ hσ
@@ -155,7 +139,7 @@ theorem fixedInertia_primePowerTate_iff_forall_torsion_of_dvr
         ∀ σ : Ω ≃ₐ[K] Ω, σ ∈ V.inertiaSubgroupIn K →
           ∀ n : ℕ, ∀ x : SchemeHomOver (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) f,
             L.IsTorsionPoint _ (p ^ n) x →
-              Spec.map (CommRingCat.ofHom (σ : Ω →+* Ω)) ≫ x.1 = x.1 := by
+              Spec.map (CommRingCat.ofHom (σ : Ω →+* Ω)) ≫ x.val = x.val := by
   let O : ValuationSubring K := (ValuationRing.valuation R K).valuationSubring
   let e : R ≃+* O := ValuationRing.equivInteger R K
   have : IsDiscreteValuationRing O :=

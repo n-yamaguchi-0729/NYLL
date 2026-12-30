@@ -44,17 +44,17 @@ lemma geometricallyIntegral_component_of_galois_domination
     (hD : D.HasGeometricallyIntegralGenericComponentsAfterGaloisCovers p)
     (W A : FiniteEtale X) [ConnectedSpace W.left]
     (a : A ⟶ W) (hA : IsGalois A)
-    (F : Set (D.1.comap W.hom).subscheme)
-    (hF : F ∈ irreducibleComponents (D.1.comap W.hom).subscheme) :
+    (F : Set (D.val.comap W.hom).subscheme)
+    (hF : F ∈ irreducibleComponents (D.val.comap W.hom).subscheme) :
     GeometricallyIntegral
-      (((D.1.comap W.hom).componentToBase (W.hom ≫ p) F hF).fiberToSpecResidueField
+      (((D.val.comap W.hom).componentToBase (W.hom ≫ p) F hF).fiberToSpecResidueField
         (genericPoint S)) := by
   let : ConnectedSpace A.left := by
     let : IsGalois A := hA
     exact FiniteEtale.connectedSpace_left_of_isConnected A
   let af : A.left ⟶ W.left := a.hom.left
   let : Surjective af := IsFiniteEtale.surjective af
-  let I : W.left.IdealSheafData := D.1.comap W.hom
+  let I : W.left.IdealSheafData := D.val.comap W.hom
   let g : (I.comap af).subscheme ⟶ I.subscheme :=
     I.comapSubschemeTo af
   let : Surjective g := by
@@ -73,8 +73,8 @@ lemma geometricallyIntegral_component_of_galois_domination
   have haw : af ≫ W.hom = A.hom := a.hom.w
   dsimp only [pulledBackComponentToBase] at hDA0
   rw [← haw] at hDA0
-  have hcomp : D.1.comap (af ≫ W.hom) = I.comap af := by
-    simpa only [I] using D.1.comap_comp af W.hom
+  have hcomp : D.val.comap (af ≫ W.hom) = I.comap af := by
+    simpa only [I] using D.val.comap_comp af W.hom
   have hDA1 := hcomp ▸ hDA0
   have hDA : ∀ (E : Set (I.comap af).subscheme)
       (hE : E ∈ irreducibleComponents (I.comap af).subscheme),
@@ -107,11 +107,11 @@ lemma geometricallyIntegralGenericComponents_after_galois_tower
     (hD : D.HasGeometricallyIntegralGenericComponentsAfterGaloisCovers p)
     (Y : FiniteEtale X) [ConnectedSpace Y.left]
     (Zc : FiniteEtale Y.left) (hZc : IsGalois Zc)
-    (F : Set ((D.1.comap Y.hom).comap Zc.hom).subscheme)
+    (F : Set ((D.val.comap Y.hom).comap Zc.hom).subscheme)
     (hF : F ∈ irreducibleComponents
-      ((D.1.comap Y.hom).comap Zc.hom).subscheme) :
+      ((D.val.comap Y.hom).comap Zc.hom).subscheme) :
     GeometricallyIntegral
-      ((((D.1.comap Y.hom).comap Zc.hom).componentToBase
+      ((((D.val.comap Y.hom).comap Zc.hom).componentToBase
         ((Zc.hom ≫ Y.hom) ≫ p) F hF).fiberToSpecResidueField
           (genericPoint S)) := by
   let : ConnectedSpace Zc.left := by
@@ -125,18 +125,18 @@ lemma geometricallyIntegralGenericComponents_after_galois_tower
     change ConnectedSpace Zc.left
     infer_instance
   obtain ⟨A, a, hA⟩ := FiniteEtale.exists_galois_domination W
-  have hAll : ∀ (F : Set (D.1.comap W.hom).subscheme)
-      (hF : F ∈ irreducibleComponents (D.1.comap W.hom).subscheme),
+  have hAll : ∀ (F : Set (D.val.comap W.hom).subscheme)
+      (hF : F ∈ irreducibleComponents (D.val.comap W.hom).subscheme),
       GeometricallyIntegral
-        (((D.1.comap W.hom).componentToBase
+        (((D.val.comap W.hom).componentToBase
           (W.hom ≫ p) F hF).fiberToSpecResidueField (genericPoint S)) := by
     intro F hF
     exact geometricallyIntegral_component_of_galois_domination
       D p hD W A a hA F hF
-  have hcomap : D.1.comap W.hom = (D.1.comap Y.hom).comap Zc.hom := by
-    change D.1.comap (Zc.hom ≫ Y.hom) =
-      (D.1.comap Y.hom).comap Zc.hom
-    exact D.1.comap_comp Zc.hom Y.hom
+  have hcomap : D.val.comap W.hom = (D.val.comap Y.hom).comap Zc.hom := by
+    change D.val.comap (Zc.hom ≫ Y.hom) =
+      (D.val.comap Y.hom).comap Zc.hom
+    exact D.val.comap_comp Zc.hom Y.hom
   have hAll' := hcomap ▸ hAll
   exact hAll' F hF
 
@@ -155,11 +155,11 @@ lemma geometricallyIntegralGenericComponents_after_galoisPullback
     (Y : FiniteEtale X) (hY : IsGalois Y) :
     letI : ConnectedSpace Y.left := connectedSpaceLeftOfIsGalois Y hY
     ∀ (Zc : FiniteEtale Y.left), IsGalois Zc →
-      ∀ (F : Set ((D.1.comap Y.hom).comap Zc.hom).subscheme)
+      ∀ (F : Set ((D.val.comap Y.hom).comap Zc.hom).subscheme)
         (hF : F ∈ irreducibleComponents
-          ((D.1.comap Y.hom).comap Zc.hom).subscheme),
+          ((D.val.comap Y.hom).comap Zc.hom).subscheme),
         GeometricallyIntegral
-          ((((D.1.comap Y.hom).comap Zc.hom).componentToBase
+          ((((D.val.comap Y.hom).comap Zc.hom).componentToBase
             ((Zc.hom ≫ Y.hom) ≫ p) F hF).fiberToSpecResidueField
               (genericPoint S)) :=
   @geometricallyIntegralGenericComponents_after_galois_tower

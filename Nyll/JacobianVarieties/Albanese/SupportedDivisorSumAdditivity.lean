@@ -106,7 +106,7 @@ theorem supportedDivisorSum_mul
     change (D.I.comap (mapOnProdOver c f hf)).comap (RelEffCartierDiv.openProdMap c U tQ) =
       (D₀.I.comap (mapOnProdOver c f hf)).comap (RelEffCartierDiv.openProdMap c U tQ) *
       (D₁.I.comap (mapOnProdOver c f hf)).comap (RelEffCartierDiv.openProdMap c U tQ)
-    rw [hI, Scheme.IdealSheafData.comap_mul, Scheme.IdealSheafData.comap_mul]
+    rw [hI, Stacks.IdealSheaf.comap_mul, Stacks.IdealSheaf.comap_mul]
   have hzs :
       ((D.pullbackAlong f hf).restrictToOpen c U (hD.pullbackAlong f hf)).I =
         prodKerGraph (U.ι ≫ c) (fun i => (zs i).val) (fun i => (zs i).property) := by

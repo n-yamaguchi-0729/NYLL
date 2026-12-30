@@ -2,20 +2,11 @@
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-
-The divisor-chart construction adapts the existing Picard chart supplier
-`Exists_openChart_relSubPicPresheaf_algEquivZeroCut_of_relEffCartierDiv.lean`.
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Upstream source (Apache 2.0):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_exists_openChart_relSubPicPresheaf_algEquivZeroCut_of_relEffCartierDiv.lean
-Upstream NOTICE:
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION:
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
 -/
 
 module
 
+public import Nyll.SchemeTheory.CategoryTheory.OverTotalRepresentation
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.OpenChartPicardZeroPresheaf
 public import Nyll.AlgebraicCurves.Geometry.Picard.Cohomology.OpensRangeSubsetIffSubsingletonH1Fibre
 public import Nyll.AlgebraicCurves.Geometry.Picard.Divisors.RelativeDivisorTwistModuleIso
@@ -52,62 +43,33 @@ universe u
 open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory Opposite
 open AlgebraicGeometry AlgebraicGeometry.RelPicard AlgebraicGeometry.SmoothProperCurve
 open NeronModelInfra GoodReductionJacobian
-open JacobianVarieties.Picard.Proofs.OpenChart.AlgebraicGeometry.RelPicard.ChartOne
 
 namespace JacobianVarieties.Albanese
 
-private theorem poincare_map_injective
+private theorem poincare_coordinates
     {R : Type u} [CommRing R] {C : Scheme.{u}}
     {c : C ⟶ Spec (CommRingCat.of R)}
     {ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c}
     {P : RelativePic0Designation R c}
     (h : RepresentsRelSubPic c ε (algEquivZeroCut c ε) P)
-    {T : Scheme.{u}} (a b : T ⟶ P.P)
-    (hab : uliftYoneda.{u + 1}.map a ≫ uliftYonedaEquiv.symm
-        (pointElem R c ε P.toBase h.poincare h.poincare_mem) =
-      uliftYoneda.{u + 1}.map b ≫ uliftYonedaEquiv.symm
-        (pointElem R c ε P.toBase h.poincare h.poincare_mem)) : a = b := by
-  have he := congrArg uliftYonedaEquiv.{u + 1, u, u + 1} hab
-  rw [uliftYonedaEquiv_uliftYoneda_map_comp,
-    uliftYonedaEquiv_uliftYoneda_map_comp, Equiv.apply_symm_apply] at he
-  have hbase : a ≫ P.toBase = b ≫ P.toBase := congrArg Sigma.fst he
-  obtain ⟨i⟩ := Quotient.exact (congrArg Subtype.val (OverTotal_snd_eq_of_eq he))
-  have hi : (h.poincare.pullbackAlong
-      (⟨b, rfl⟩ : SchemeHomOver (b ≫ P.toBase) P.toBase)).L ≅
-      (h.poincare.pullbackAlong
-      (⟨a, hbase⟩ : SchemeHomOver (b ≫ P.toBase) P.toBase)).L :=
-    i ≪≫ h.poincare.pullbackAlongPullbackAlongIso _ _ ≪≫
-      eqToIso (RigidifiedLineBundle_pullbackAlong_L_eq h.poincare (Category.id_comp a))
-  exact (congrArg Subtype.val
-    (h.ext_of_iso (b ≫ P.toBase) ⟨b, rfl⟩ ⟨a, hbase⟩ ⟨hi⟩)).symm
+    {T : Scheme.{u}} (a : T ⟶ P.P) :
+    uliftYonedaEquiv.{u + 1, u, u + 1} (uliftYoneda.{u + 1}.map a ≫
+      classArrow h.poincare h.poincare_mem) =
+      h.representableBy.overTotal.homEquiv a := by
+  erw [← uliftYonedaEquiv_naturality _ a.op, classArrow, Equiv.apply_symm_apply]
 
-private theorem classify_chartMap
-    {R : Type u} [CommRing R] [IsNoetherianRing R] {C : Scheme.{u}}
-    (c : C ⟶ Spec (CommRingCat.of R)) [IsProper c]
-    [SmoothOfRelativeDimension 1 c] [GeometricallyIntegral c]
-    (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c)
-    {P : RelativePic0Designation R c}
-    (h : RepresentsRelSubPic c ε (algEquivZeroCut c ε) P)
-    (g e : ℕ) {Y : Scheme.{u}} (y : Y ⟶ Spec (CommRingCat.of R))
-    (DY : RelEffCartierDiv c (g + e) y) (UY : Y.Opens) :
-    let L := (LY R c ε g e y DY).pullbackAlong
-      (⟨UY.ι, rfl⟩ : SchemeHomOver (UY.ι ≫ y) y)
-    let hL := (algEquivZeroCut c ε).pullback_mem _ _ _ _
-      (fibrewiseAlgEquivZero_LY R c ε g e y DY)
-    let α := h.classify (UY.ι ≫ y) L hL
-    uliftYoneda.{u + 1}.map α.1 ≫ uliftYonedaEquiv.symm
-        (pointElem R c ε P.toBase h.poincare h.poincare_mem) =
-      chartMap R c ε g e y DY UY := by
-  intro L hL α
-  apply uliftYonedaEquiv.{u + 1, u, u + 1}.injective
-  rw [uliftYonedaEquiv_uliftYoneda_map_comp, Equiv.apply_symm_apply,
-    uliftYonedaEquiv_chartMap]
-  refine Functor.OverTotal.ext' α.2 ?_
-  apply Subtype.ext
-  refine Quotient.sound ⟨?_⟩
-  exact h.poincare.pullbackAlongPullbackAlongIso _ _ ≪≫
-    eqToIso (RigidifiedLineBundle_pullbackAlong_L_eq h.poincare (Category.id_comp α.1)) ≪≫
-    (h.classify_spec (UY.ι ≫ y) L hL).some
+private theorem open_chart_of_section {X P : Scheme.{u}} (a : X ⟶ P) (V : P.Opens)
+    (s : (V : Scheme.{u}) ⟶ X) (baseEq : s ≫ a = V.ι)
+    (lift : ∃ t : X ⟶ (V : Scheme.{u}), t ≫ V.ι = a ∧ t ≫ s = 𝟙 _) :
+    IsOpenImmersion a ∧ ∃ (U : P.Opens) (i : X ≅ (U : Scheme.{u})), a = i.hom ≫ U.ι := by
+  obtain ⟨t, ht, split⟩ := lift
+  have inverse : s ≫ t = 𝟙 _ := (cancel_mono V.ι).mp
+    ((Category.assoc s t V.ι).trans ((congrArg (s ≫ ·) ht).trans
+      (baseEq.trans (Category.id_comp _).symm)))
+  let chart : X ≅ (V : Scheme.{u}) := ⟨t, s, split, inverse⟩
+  refine ⟨?_, V, chart, ht.symm⟩
+  have : IsIso t := chart.isIso_hom
+  exact ht ▸ IsOpenImmersion.comp t V.ι
 
 /-- For the actual universal divisor and auxiliary divisor, the locus where
 the chart cohomology vanishes maps by an open immersion to the representing
@@ -136,53 +98,54 @@ theorem exists_divisorPicardChart
         Set.range ⇑s ⊆ (UY : Set Y) ↔
           ∀ (𝒲 : (pullback (pullback.snd c y) s).TwoAffineOpenCover),
             Subsingleton (𝒲.sectionsOf (fibreAt c y s)
-              (fibreModule c y s (Mγ R c ε (g + e) Dγ y (LY R c ε g e y DY)))).H1) ∧
-      (let L := (LY R c ε g e y DY).pullbackAlong
+              (fibreModule c y s (DY.twistModule c ε ⊗ chartFactor ε (g + e) Dγ y))).H1) ∧
+      (let M : RigidifiedLineBundle c ε y := ⟨DY.twistModule c ε,
+          (DY.isInvertible_twistModule_and_nonempty_pullback_iso c ε).1,
+          (DY.isInvertible_twistModule_and_nonempty_pullback_iso c ε).2⟩
+        let hm : FibrewiseAlgEquivZero M := fun k _ _ s =>
+          DY.isAlgEquivZero_twistModule_fibre c ε k s
+        let L := M.pullbackAlong
           (⟨UY.ι, rfl⟩ : SchemeHomOver (UY.ι ≫ y) y)
-        let hL := (algEquivZeroCut c ε).pullback_mem _ _ _ _
-          (fibrewiseAlgEquivZero_LY R c ε g e y DY)
+        let hL := (algEquivZeroCut c ε).pullback_mem y (UY.ι ≫ y)
+          (⟨UY.ι, rfl⟩ : SchemeHomOver (UY.ι ≫ y) y) M hm
         let α := h.classify (UY.ι ≫ y) L hL
-        IsOpenImmersion α.1 ∧
+        IsOpenImmersion α.val ∧
           ∃ (V : P.P.Opens) (i : (UY : Scheme.{u}) ≅ (V : Scheme.{u})),
-            α.1 = i.hom ≫ V.ι) := by
+            α.val = i.hom ≫ V.ι) := by
   have : IsProper y := hD.isProper
   obtain ⟨DY, hDY⟩ := RelEffCartierDiv.exists_I_eq_mul D
     (Dγ.pullbackAlong y (Category.comp_id y))
   obtain ⟨UY, hUY⟩ := exists_opens_range_subset_iff_forall_subsingleton_H1_fibre R c ε h𝔉 y
-    (Mγ R c ε (g + e) Dγ y (LY R c ε g e y DY))
-    (isInvertible_Mγ R c ε (g + e) Dγ y _)
+    (DY.twistModule c ε ⊗ chartFactor ε (g + e) Dγ y)
+    ((DY.isInvertible_twistModule_and_nonempty_pullback_iso c ε).1.tensor
+      (chartFactor_line ε (g + e) Dγ y))
   refine ⟨DY, UY, hDY, hUY, ?_⟩
-  intro L hL α
-  obtain ⟨V, hV⟩ := exists_opens_range_subset_iff_forall_subsingleton_H1_fibre R c ε h𝔉
-    P.toBase (Mγ R c ε (g + e) Dγ P.toBase h.poincare)
-    (isInvertible_Mγ R c ε (g + e) Dγ P.toBase h.poincare)
-  obtain ⟨E, E₀, hE, hEL⟩ :=
-    exists_relEffCartierDiv_twistModule_iso_of_subsingleton_H1 R c ε h𝔉 g e (g + e) rfl
-      Dγ hχ P.toBase h.poincare h.poincare_mem V (fun k _ s hs => (hV k s).1 hs)
-  let φ : (V : Scheme.{u}) ⟶ (UY : Scheme.{u}) :=
-    JacobianVarieties.Picard.Proofs.OpenChart.AlgebraicGeometry.RelPicard.ChartOne.φ
-      R c ε g e Dγ y D hD DY hDY UY hUY P.toBase h.poincare V hV E E₀ hE hEL
-  have hα := classify_chartMap c ε h g e y DY UY
-  change uliftYoneda.{u + 1}.map α.1 ≫ _ = _ at hα
-  have hφα : φ ≫ α.1 = V.ι := by
-    apply poincare_map_injective h
-    rw [Functor.map_comp, Category.assoc, hα]
-    exact clause_ii R c ε g e Dγ y D hD DY hDY UY hUY
-      P.toBase h.poincare h.poincare_mem V hV E E₀ hE hEL
-  have : LocallyOfFiniteType (α.1 ≫ P.toBase) := by
-    rw [α.2]
-    infer_instance
-  obtain ⟨χ, hχV, hχφ⟩ := clause_iii R c ε h𝔉 g e Dγ hχ y D hD DY hDY UY hUY
-    P.toBase h.poincare h.poincare_mem V hV E E₀ hE hEL α.1 (𝟙 _)
-    (by rw [CategoryTheory.Functor.map_id, Category.id_comp, hα])
-  have hφχ : φ ≫ χ = 𝟙 _ := by
-    apply (cancel_mono V.ι).mp
-    rw [Category.assoc, hχV, hφα, Category.id_comp]
-  let i : (UY : Scheme.{u}) ≅ (V : Scheme.{u}) := ⟨χ, φ, hχφ, hφχ⟩
-  have hfac : α.1 = i.hom ≫ V.ι := hχV.symm
-  refine ⟨?_, V, i, hfac⟩
-  rw [hfac]
-  have : IsIso i.hom := i.isIso_hom
-  exact IsOpenImmersion.comp i.hom V.ι
+  intro M hm L hL α
+  let coordinates := classArrow h.poincare h.poincare_mem
+  have finite : LocallyOfFiniteType (uliftYonedaEquiv coordinates).1 := by
+    unfold coordinates classArrow
+    erw [Equiv.apply_symm_apply]
+    exact inferInstanceAs (LocallyOfFiniteType P.toBase)
+  obtain ⟨V, inverse, _, compatible, lift⟩ :=
+    divisorChart_pullback R c ε h𝔉 g e Dγ hχ y D hD DY hDY M hm (Iso.refl _) UY hUY
+      coordinates finite
+  have represents : uliftYoneda.{u + 1}.map α.val ≫ coordinates =
+      uliftYoneda.{u + 1}.map UY.ι ≫ classArrow M hm := by
+    exact (compareClasses h.poincare h.poincare_mem M hm α
+      (⟨UY.ι, rfl⟩ : SchemeHomOver (UY.ι ≫ y) y)).mpr (h.classify_spec _ L hL)
+  apply open_chart_of_section α.val V inverse
+  · apply h.representableBy.overTotal.homEquiv.injective
+    rw [← poincare_coordinates h (inverse ≫ α.val), ← poincare_coordinates h V.ι]
+    apply congrArg uliftYonedaEquiv.{u + 1, u, u + 1}
+    rw [Functor.map_comp, Category.assoc, represents]
+    exact compatible
+  · have ft : LocallyOfFiniteType (α.val ≫ (uliftYonedaEquiv coordinates).1) := by
+      unfold coordinates classArrow
+      erw [Equiv.apply_symm_apply]
+      change LocallyOfFiniteType (α.val ≫ P.toBase)
+      rw [α.property]
+      infer_instance
+    exact lift α.val (𝟙 _) ft
+      (by rw [CategoryTheory.Functor.map_id, Category.id_comp]; exact represents.symm)
 
 end JacobianVarieties.Albanese

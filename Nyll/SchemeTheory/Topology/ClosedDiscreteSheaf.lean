@@ -60,28 +60,28 @@ theorem discreteFunctionsStalkEval_bijective (X : TopCat.{u}) (A : Type u) (x : 
     intro U V fU hU fV hV hUV
     have hfU : Continuous fU := hU
     have hfV : Continuous fV := hV
-    let AU : Set U.1 := fU ⁻¹' {fU ⟨x, U.2⟩}
-    let AV : Set V.1 := fV ⁻¹' {fV ⟨x, V.2⟩}
+    let AU : Set U.val := fU ⁻¹' {fU ⟨x, U.property⟩}
+    let AV : Set V.val := fV ⁻¹' {fV ⟨x, V.property⟩}
     have hAU : IsOpen AU := hfU.isOpen_preimage _ (isOpen_discrete _)
     have hAV : IsOpen AV := hfV.isOpen_preimage _ (isOpen_discrete _)
-    let OU : Opens X := ⟨Subtype.val '' AU, U.1.isOpen.isOpenMap_subtype_val AU hAU⟩
-    let OV : Opens X := ⟨Subtype.val '' AV, V.1.isOpen.isOpenMap_subtype_val AV hAV⟩
-    have hOU : OU ≤ U.1 := by
+    let OU : Opens X := ⟨Subtype.val '' AU, U.val.isOpen.isOpenMap_subtypeVal AU hAU⟩
+    let OV : Opens X := ⟨Subtype.val '' AV, V.val.isOpen.isOpenMap_subtypeVal AV hAV⟩
+    have hOU : OU ≤ U.val := by
       rintro y ⟨z, _, rfl⟩
-      exact z.2
-    have hOV : OV ≤ V.1 := by
+      exact z.property
+    have hOV : OV ≤ V.val := by
       rintro y ⟨z, _, rfl⟩
-      exact z.2
+      exact z.property
     let W : OpenNhds x := ⟨OU ⊓ OV,
-      ⟨⟨⟨x, U.2⟩, rfl, rfl⟩, ⟨⟨x, V.2⟩, rfl, rfl⟩⟩⟩
+      ⟨⟨⟨x, U.property⟩, rfl, rfl⟩, ⟨⟨x, V.property⟩, rfl, rfl⟩⟩⟩
     let iU : W ⟶ U := homOfLE (inf_le_left.trans hOU)
     let iV : W ⟶ V := homOfLE (inf_le_right.trans hOV)
     refine ⟨W, iU, iV, ?_⟩
     intro w
-    obtain ⟨a, ha, haw⟩ := w.2.1
-    obtain ⟨b, hb, hbw⟩ := w.2.2
-    have haw' : a = (iU w : U.1) := Subtype.ext haw
-    have hbw' : b = (iV w : V.1) := Subtype.ext hbw
+    obtain ⟨a, ha, haw⟩ := w.property.1
+    obtain ⟨b, hb, hbw⟩ := w.property.2
+    have haw' : a = (iU w : U.val) := Subtype.ext haw
+    have hbw' : b = (iV w : V.val) := Subtype.ext hbw
     exact (congrArg fU haw').symm.trans
       (ha.trans (hUV.trans (hb.symm.trans (congrArg fV hbw'))))
   have hmap : Function.Bijective ((TopCat.Presheaf.stalkFunctor (Type u) x).map e.inv) :=
@@ -124,17 +124,17 @@ Closedness is only needed to calculate stalks outside the subset. -/
 def closedDiscreteSheaf (C : Set X) (A : Type u) :
     CategoryTheory.Sheaf (Opens.grothendieckTopology X) (Type u) :=
   (TopCat.Sheaf.pushforward (Type u)
-    (TopCat.ofHom (⟨Subtype.val, continuous_subtype_val⟩ : C(TopCat.of C, X)))).obj
+    (TopCat.ofHom (⟨Subtype.val, continuous_subtypeVal⟩ : C(TopCat.of C, X)))).obj
       (sheafToTop (X := TopCat.of C) (TopCat.discrete.obj A))
 
 /-- At a point of the support, the actual pushforward stalk is the value type. -/
 def closedDiscreteStalkIso (C : Set X) (A : Type u) (x : C) :
-    TopCat.Presheaf.stalk (closedDiscreteSheaf C A).obj x.1 ≅ A := by
+    TopCat.Presheaf.stalk (closedDiscreteSheaf C A).obj x.val ≅ A := by
   let Z : TopCat.{u} := TopCat.of C
-  let i : Z ⟶ X := TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩
+  let i : Z ⟶ X := TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩
   let P : Z.Presheaf (Type u) := presheafToTop Z (TopCat.discrete.obj A)
   have hi : IsInducing i := IsInducing.subtypeVal
-  let m : TopCat.Presheaf.stalk (closedDiscreteSheaf C A).obj x.1 ⟶ P.stalk x :=
+  let m : TopCat.Presheaf.stalk (closedDiscreteSheaf C A).obj x.val ⟶ P.stalk x :=
     P.stalkPushforward (Type u) i x
   have hiso : IsIso m :=
     TopCat.Presheaf.stalkPushforward.stalkPushforward_iso_of_isInducing (Type u) hi P x
@@ -143,19 +143,19 @@ def closedDiscreteStalkIso (C : Set X) (A : Type u) (x : C) :
 /-- The supported stalk comparison evaluates the represented function
 at the corresponding point of the subset. -/
 theorem closedDiscreteStalkIso_germ (C : Set X) (A : Type u) (x : C)
-    (U : Opens X) (hx : x.1 ∈ U)
-    (s : TopCat.of {z : C // z.1 ∈ U} ⟶ TopCat.discrete.obj A) :
+    (U : Opens X) (hx : x.val ∈ U)
+    (s : TopCat.of {z : C // z.val ∈ U} ⟶ TopCat.discrete.obj A) :
     (closedDiscreteStalkIso C A x).hom
-      (TopCat.Presheaf.germ (closedDiscreteSheaf C A).obj U x.1 hx s) =
+      (TopCat.Presheaf.germ (closedDiscreteSheaf C A).obj U x.val hx s) =
         s ⟨x, hx⟩ := by
   let Z : TopCat.{u} := TopCat.of C
-  let i : Z ⟶ X := TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩
+  let i : Z ⟶ X := TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩
   let P : Z.Presheaf (Type u) := presheafToTop Z (TopCat.discrete.obj A)
   let H : X.Presheaf (Type u) := (TopCat.Presheaf.pushforward (Type u) i).obj P
   let V : Opens Z := (Opens.map i).obj U
   have hxV : x ∈ V := hx
   change (discreteFunctionsStalkIso Z A x).hom
-    (P.stalkPushforward (Type u) i x (H.germ U x.1 hx s)) = s ⟨x, hxV⟩
+    (P.stalkPushforward (Type u) i x (H.germ U x.val hx s)) = s ⟨x, hxV⟩
   have h := congrArg
     (fun f : H.obj (op U) ⟶ P.stalk x => f s)
     (TopCat.Presheaf.stalkPushforward_germ (Type u) i P U x hx)

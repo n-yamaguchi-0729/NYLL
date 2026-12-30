@@ -6,11 +6,13 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
 public import Nyll.SchemeTheory.LocalGeometry.HeightOne.BoundaryPrimeDichotomy
 public import Nyll.EtaleFundamentalGroups.Kummer.GenericTensor.Tower.FinalNormalizationLocal
 public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.Galois.Prefix.ConditionalBoundaryAway
 public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.Galois.FullRootCover.FixedComponentEtale
-public import Nyll.EtaleFundamentalGroups.Purity.SpecialLocal.DimensionTwo.IntegralClosure.Local
+public import Nyll.EtaleFundamentalGroups.Purity.SpecialLocal.DimensionTwo.IntegralClosure.HeightTwo
+import StacksFrontier.RingTheory.Nagata.PthRoot
 
 /-!
 # One permutation for the conditional and selected-root covers
@@ -58,26 +60,12 @@ private theorem fractionFieldTower_isScalarTower_of_common_base
     [algKBKD : Algebra (FractionRing B) (FractionRing D)]
     [towerR_KB_KD : IsScalarTower R (FractionRing B) (FractionRing D)] :
     IsScalarTower K (FractionRing B) (FractionRing D) := by
-  apply IsScalarTower.of_algebraMap_eq
-  intro x
-  have hmaps :
-      algebraMap K (FractionRing D) =
-        (algebraMap (FractionRing B) (FractionRing D)).comp
-          (algebraMap K (FractionRing B)) := by
-    apply IsFractionRing.ringHom_ext (A := R)
-    intro z
-    calc
-      algebraMap K (FractionRing D) (algebraMap R K z) =
-          algebraMap R (FractionRing D) z :=
-        (IsScalarTower.algebraMap_apply R K (FractionRing D) z).symm
-      _ = algebraMap (FractionRing B) (FractionRing D)
-            (algebraMap R (FractionRing B) z) :=
-        IsScalarTower.algebraMap_apply R (FractionRing B) (FractionRing D) z
-      _ = algebraMap (FractionRing B) (FractionRing D)
-            (algebraMap K (FractionRing B) (algebraMap R K z)) := by
-        exact congrArg (algebraMap (FractionRing B) (FractionRing D))
-          (IsScalarTower.algebraMap_apply R K (FractionRing B) z)
-  exact DFunLike.congr_fun hmaps x
+  apply IsScalarTower.of_algebraMap_eq'
+  apply IsFractionRing.ringHom_ext (A := R)
+  intro z
+  rw [RingHom.comp_apply, ← IsScalarTower.algebraMap_apply R K (FractionRing B),
+    ← IsScalarTower.algebraMap_apply R (FractionRing B) (FractionRing D),
+    ← IsScalarTower.algebraMap_apply R K (FractionRing D)]
 
 /-- A ring equivalence over the base of a localization is automatically
 linear over the localization when both target actions extend the same base
@@ -91,8 +79,8 @@ private noncomputable def algEquivOverLocalizationBase
     [Algebra S U] [Algebra S V]
     [IsScalarTower R S U] [IsScalarTower R S V]
     (e : U ≃ₐ[R] V) : U ≃ₐ[S] V :=
-  { toRingEquiv := e.toRingEquiv
-    commutes' := by
+  AlgEquiv.ofCommutes e.toRingEquiv
+    (by
       intro z
       have hmaps :
           e.toRingHom.comp (algebraMap S U) = algebraMap S V := by
@@ -103,7 +91,7 @@ private noncomputable def algEquivOverLocalizationBase
         rw [← IsScalarTower.algebraMap_apply R S U,
           ← IsScalarTower.algebraMap_apply R S V]
         exact e.commutes x
-      exact DFunLike.congr_fun hmaps z }
+      exact DFunLike.congr_fun hmaps z)
 
 /-- An equivalence of algebras identifies their localizations over a base
 prime.  Etaleness therefore transports over that same localized base. -/
@@ -146,10 +134,10 @@ theorem
     [Module.Finite A (integralClosure A L)]
     {d r : ℕ} {f : A} {t : Fin (d + 1) → A}
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (i : Fin (d + 1)) (hi : i.1 < r)
+    (i : Fin (d + 1)) (hi : i.val < r)
     (P : Ideal A) [P.IsPrime] (hP : P.height = 2)
     (htiP : t i ∈ P)
-    (hCharZero : ∀ j, j.1 < r →
+    (hCharZero : ∀ j : Fin (d + 1), j.val < r →
       CharZero (A ⧸ Ideal.span ({t j} : Set A)))
     (hAway : (Localization.awayMap
       (algebraMap A (integralClosure A L)) f).Etale) :
@@ -176,13 +164,11 @@ theorem
           let : IsRegularLocalRing B := hgeometryB.1
           let : IsDomain B := hgeometryB.2.1
           let : IsIntegrallyClosed B :=
-            SpecialLocalPurity.isIntegrallyClosed_of_isRegularLocalRing_dimension_two
-              hgeometryB.2.2.1
+            _root_.isIntegrallyClosed_of_isRegularLocalRing B
           let : IsRegularLocalRing D := hgeometryD.1
           let : IsDomain D := hgeometryD.2.1
           let : IsIntegrallyClosed D :=
-            SpecialLocalPurity.isIntegrallyClosed_of_isRegularLocalRing_dimension_two
-              hgeometryD.2.2.1
+            _root_.isIntegrallyClosed_of_isRegularLocalRing D
           let hn : ∀ k, 0 < n k :=
             heightTwoConditionalOtherExponent_pos_of_pos t i r P e
               (heightTwoOtherBranchGaloisRamificationIndex_pos
@@ -247,19 +233,12 @@ theorem
     ⟨σ, hgeometryB, hprefix⟩
   refine ⟨σ, ?_⟩
   intro R n a B y yB F D
-  refine ⟨hgeometryB, ?_⟩
-  have hgeometryD :
-      IsRegularLocalRing D ∧ IsDomain D ∧
-        ringKrullDim D = ((2 : ℕ∞) : WithBot ℕ∞) ∧
-        Prime (AdjoinRoot.root F) := by
-    let : IsRegularLocalRing B := hgeometryB.1
-    let : IsDomain B := hgeometryB.2.1
-    have hfull := heightTwoPrimeRootCover_geometry
-      (heightTwoSelectedBranchGaloisRamificationIndex_pos
-        (K := K) (L := L) t hNC i)
-      hgeometryB.2.2.2.1 hgeometryB.2.2.2.2.2 hgeometryB.2.2.1
-    exact ⟨hfull.1, hfull.2.1, hfull.2.2.1, hfull.2.2.2.1⟩
-  refine ⟨hgeometryD, ?_⟩
+  let : IsRegularLocalRing B := hgeometryB.1
+  let : IsDomain B := hgeometryB.2.1
+  have hfull := heightTwoPrimeRootCover_geometry
+    (heightTwoSelectedBranchGaloisRamificationIndex_pos (K := K) (L := L) t hNC i)
+    hgeometryB.2.2.2.1 hgeometryB.2.2.2.2.2 hgeometryB.2.2.1
+  refine ⟨hgeometryB, ⟨hfull.1, hfull.2.1, hfull.2.2.1, hfull.2.2.2.1⟩, ?_⟩
   intro hRegularB hDomainB hNormalB hRegularD hDomainD hNormalD hn hN
     hFlatRB hFaithRB hFlatBD hFaithBD hFaithRD aRK hFracRK KB KD
     hFaithRKB hFaithRKD hFaithBKD aKKB aKKD aKBKD
@@ -277,22 +256,13 @@ theorem
   let : IsScalarTower R B KD := IsScalarTower.of_algebraMap_eq' rfl
   let : IsScalarTower B KB KD :=
     FractionRing.isScalarTower_liftAlgebra B KD
-  let : IsScalarTower R KB KD := by
-    apply IsScalarTower.of_algebraMap_eq
-    intro z
-    calc
-      algebraMap R KD z = algebraMap B KD (algebraMap R B z) :=
-        IsScalarTower.algebraMap_apply R B KD z
-      _ = algebraMap KB KD (algebraMap B KB (algebraMap R B z)) :=
-        IsScalarTower.algebraMap_apply B KB KD _
-      _ = algebraMap KB KD (algebraMap R KB z) := by
-        rw [IsScalarTower.algebraMap_apply R B KB]
+  let : IsScalarTower R KB KD := IsScalarTower.of_algebraMap_eq fun z ↦
+    IsScalarTower.algebraMap_apply B KB KD (algebraMap R B z)
   refine ⟨fractionFieldTower_isScalarTower_of_common_base
     (R := R) (B := B) (D := D) (K := K), ?_⟩
   intro hTower
-  let : Module.Finite B D := by
-    simpa only [D, F] using
-      (monic_X_pow_sub_C yB hN.ne').finite_adjoinRoot
+  let : Module.Finite B D :=
+    (Polynomial.monic_X_pow_sub_C yB hN.ne').finite_adjoinRoot
   let eGeneric : (KB ⊗[B] D) ≃ₐ[KB] KD :=
     finiteGenericFiberAlgEquiv
       (R := B) (C := D) (K := KB) (E := KD)
@@ -304,74 +274,51 @@ theorem
   have hAwayPrefix :
       (Localization.awayMap
         (algebraMap B (integralClosure B M₀)) yB).Etale :=
-    hprefix n₀ inferInstance
+    hprefix n₀ hMaxn
   have hfiniteM : Module.Finite D (integralClosure D M) :=
-    SpecialLocalPurity.integralClosure_finite_of_isRegularLocalRing_dimension_two
-      (K := KD) hgeometryD.2.2.1
+    SpecialLocalPurity.integralClosure_finite_of_isRegularLocalRing (K := KD)
   refine ⟨hAwayPrefix, hfiniteM, ?_⟩
   apply
     SpecialLocalPurity.integralClosure_etale_of_isRegularLocalRing_dimension_two
-      (A := D) (K := KD) (L := M) hgeometryD.2.2.1
+      (A := D) (K := KD) (L := M) hfull.2.2.1
   intro q hqPrime hqHeight
   rcases
       heightOnePrime_eq_span_or_disjoint_powers_of_associated
-        hgeometryD.2.2.2 (Associated.refl (AdjoinRoot.root F)) q hqHeight with
+        hfull.2.2.2.1 (Associated.refl (AdjoinRoot.root F)) q hqHeight with
     hselected | hrootAway
   · exact
       localization_integralClosure_galoisFullRootCover_selectedBranch_fixedComponent_etale
         (K := K) (L := L) hNC i hi P hP htiP (hCharZero i hi) σ
-          hn ⟨hgeometryD.1, hgeometryD.2.1, hgeometryD.2.2.1⟩
+          hn ⟨hfull.1, hfull.2.1, hfull.2.2.1⟩
           m hm q hqHeight hselected
-  · have hrootNot : AdjoinRoot.root F ∉ q := by
-      exact (Ideal.disjoint_powers_iff_notMem_of_isPrime _).mp hrootAway
-    have hyD : algebraMap B D yB ∉ q := by
+  · have hyD : algebraMap B D yB ∉ q := by
       intro hyq
-      apply hrootNot
-      apply (inferInstance : q.IsPrime).mem_of_pow_mem N
-      rw [adjoinRoot_root_pow]
-      simpa only [F, D, AdjoinRoot.algebraMap_eq] using hyq
-    have hyDisjoint :
-        Disjoint
-          (((Submonoid.powers (algebraMap B D yB) : Submonoid D) : Set D))
-          (q : Set D) := by
-      rw [Ideal.disjoint_powers_iff_notMem_of_isPrime]
-      exact hyD
+      apply (Ideal.disjoint_powers_iff_notMem_of_isPrime _).mp hrootAway
+      apply hqPrime.mem_of_pow_mem N
+      rwa [Stacks.Nagata.PthRootDescent.root_pow_eq]
+    have hyDisjoint := (Ideal.disjoint_powers_iff_notMem_of_isPrime _).mpr hyD
     let C₀ := integralClosure B M₀
     let : Module.Finite B C₀ :=
-      SpecialLocalPurity.integralClosure_finite_of_isRegularLocalRing_dimension_two
-        (K := KB) hgeometryB.2.2.1
+      SpecialLocalPurity.integralClosure_finite_of_isRegularLocalRing (K := KB)
     let : IsFractionRing C₀ M₀ :=
       IsIntegralClosure.isFractionRing_of_finite_extension B KB M₀ C₀
-    let : FaithfulSMul B C₀ :=
-      (faithfulSMul_iff_algebraMap_injective B C₀).mpr fun x z hxz ↦ by
-        have hM₀ := congrArg (fun c : C₀ ↦ (c : M₀)) hxz
-        change algebraMap B M₀ x = algebraMap B M₀ z at hM₀
-        apply IsFractionRing.injective B KB
-        apply (algebraMap KB M₀).injective
-        simpa only [IsScalarTower.algebraMap_apply B KB M₀] using hM₀
-    let q₂ := genericTensorTowerSecondIdeal
-      (K := K) (F := KB) (F' := KD) (L := L) m
-    let : q₂.IsMaximal :=
-      genericTensorTowerSecondIdeal_isMaximal
-        (K := K) (F := KB) (F' := KD) (L := L) m
+    let : FaithfulSMul B C₀ := FaithfulSMul.of_field_isFractionRing B C₀ KB M₀
+    let second := genericTensorTowerSecondKernel (K := K) (F := KB) (F' := KD) (L := L) m
+    let q₂ := second.val
+    let : q₂.IsMaximal := second.property
     let M₂ := GenericTensorFieldComponent q₂
     let dM2Algebra : Algebra D M₂ :=
       genericTensorFieldComponentLeftScalarAlgebra (R := D) q₂
     let : SMul D M₂ := dM2Algebra.toSMul
     let : IsScalarTower D KD M₂ :=
       IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-    have hlocal₂ :=
-      localization_integralClosure_genericTensorFieldComponent_etale_of_awayMap
-        (A := B) (C := C₀) (D := D)
-        (F := KB) (E := M₀) (K := KD)
-        yB hgeometryB.2.2.2.1.ne_zero hAwayPrefix q hyDisjoint q₂
-    let CM := integralClosure D M
-    let CM₂ := integralClosure D M₂
-    let eIC : CM ≃ₐ[D] CM₂ :=
-      genericTensorTowerFinalComponentIntegralClosureAlgEquiv
-        (B := D) (K := K) (F := KB) (F' := KD) (L := L) m
-    exact localization_etale_of_baseAlgEquiv (R := D) (S := CM) (T := CM₂)
-      q eIC hlocal₂
+    refine localization_etale_of_baseAlgEquiv
+      (R := D) (S := integralClosure D M) (T := integralClosure D M₂) q
+      (genericTensorTowerFinalComponentIntegralClosureAlgEquiv
+        (B := D) (K := K) (F := KB) (F' := KD) (L := L) m) ?_
+    exact localization_integralClosure_genericTensorFieldComponent_etale_of_awayMap
+      (A := B) (C := C₀) (D := D) (F := KB) (E := M₀) (K := KD)
+      yB hgeometryB.2.2.2.1.ne_zero hAwayPrefix q hyDisjoint q₂
 
 end EtaleFundamentalGroups.Kummer
 

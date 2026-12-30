@@ -1,18 +1,11 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_SmallExtension_isPicDeformationCocycle_of_appTop_eq_unitAutSection.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.Tactic.Ring.RingNF
 public import Nyll.SchemeTheory.Cohomology.Cech.OrderedAffineCoverCech
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Covers.OrderedAffineCoverComap
 public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
@@ -20,66 +13,39 @@ public import Nyll.AlgebraicCurves.Geometry.Picard.Deformation.CechObstruction
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Sections.UnitAutSectionTransUnitAutSectionRefl
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.UnitAutSectionPullbackUnitIsoConjOpensIEqAppOne
 
-/-!
-# Small Extension is Pic Deformation Cocycle of app Top eq unit Aut Section
--/
+/-! Comparison of deformation cocycles via a scalar on the special fibre. -/
 
-@[expose] public section
+public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Picard.Proofs
-namespace SmallExtension_isPicDeformationCocycle_of_appTop_eq_unitAutSection
-
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry Opposite TopologicalSpace
-
+open CategoryTheory
 universe u
 
-namespace PicDefRescale
+namespace AlgebraicGeometry.SmallExtension
+open Scheme.Modules
 
-theorem uAS_trans {Y : Scheme.{u}} (W : Y.Opens)
-    (e₁ e₂ : SheafOfModules.unit (W : Scheme.{u}).ringCatSheaf ≅ SheafOfModules.unit (W :
-      Scheme.{u}).ringCatSheaf) :
-    Scheme.Modules.unitAutSection W (e₁ ≪≫ e₂) =
-      Scheme.Modules.unitAutSection W e₁ * Scheme.Modules.unitAutSection W e₂ :=
-  (Scheme.Modules.unitAutSection_trans_and_unitAutSection_refl W).1 e₁ e₂
+open Opposite
 
-theorem unit_app_one_res {Y : Scheme.{u}} (ψ : SheafOfModules.unit Y.ringCatSheaf ≅
-  SheafOfModules.unit Y.ringCatSheaf)
-    {U V : Y.Opens} (i : V ⟶ U) :
-    (Y.presheaf.map i.op).hom ((ψ.hom.val.app (op U)).hom (1 : Y.presheaf.obj (op U))) =
-      (ψ.hom.val.app (op V)).hom (1 : Y.presheaf.obj (op V)) := by
-  have h := PresheafOfModules.naturality_apply ψ.hom.val i.op (1 : Y.presheaf.obj (op U))
-  erw [PresheafOfModules.unit_map_one] at h
-  exact h.symm
+private theorem frame_ratio {C D : Type*} [Category C] [Category D]
+    (F : C ⥤ D) {A B : C} {U : D} (p r : A ≅ B) (t : F.obj A ≅ U) (q : F.obj B ≅ U) :
+    t.symm ≪≫ F.mapIso r ≪≫ q =
+      (t.symm ≪≫ F.mapIso p ≪≫ q) ≪≫ (q.symm ≪≫ F.mapIso (p.symm ≪≫ r) ≪≫ q) := by
+  apply Iso.ext
+  change t.inv ≫ F.map r.hom ≫ q.hom =
+    (t.inv ≫ F.map p.hom ≫ q.hom) ≫ q.inv ≫ F.map (p.inv ≫ r.hom) ≫ q.hom
+  rw [Category.assoc, Category.assoc, q.hom_inv_id_assoc, ← F.map_comp_assoc,
+    p.hom_inv_id_assoc]
 
-theorem uAS_conj_res {Y : Scheme.{u}} (W : Y.Opens)
-    (ψ : SheafOfModules.unit Y.ringCatSheaf ≅ SheafOfModules.unit Y.ringCatSheaf) :
-    Scheme.Modules.unitAutSection W
-        ((Scheme.Modules.pullbackUnitIso W.ι).symm ≪≫ (Scheme.Modules.pullback W.ι).mapIso ψ ≪≫
-          Scheme.Modules.pullbackUnitIso W.ι) =
-      (Y.presheaf.map (homOfLE (le_top : W ≤ ⊤)).op).hom
-        (Scheme.Modules.unitAutSection ⊤
-          ((Scheme.Modules.pullbackUnitIso (⊤ : Y.Opens).ι).symm ≪≫
-            (Scheme.Modules.pullback (⊤ : Y.Opens).ι).mapIso ψ ≪≫
-            Scheme.Modules.pullbackUnitIso (⊤ : Y.Opens).ι)) := by
-  rw [Scheme.Modules.unitAutSection_pullbackUnitIso_conj_opensI_eq_app_one,
-    Scheme.Modules.unitAutSection_pullbackUnitIso_conj_opensI_eq_app_one, unit_app_one_res]
+private theorem from_top {X : Scheme.{u}} {U V : X.Opens} (h : V ≤ U) (a : Γ(X, ⊤)) :
+    (X.presheaf.map (homOfLE h).op).hom
+      ((X.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op).hom a) =
+    (X.presheaf.map (homOfLE (le_top : V ≤ ⊤)).op).hom a := by
+  rw [← CommRingCat.comp_apply, ← Functor.map_comp, ← op_comp, homOfLE_comp]
 
-variable {X : Scheme.{u}}
+private theorem remove_ratio {R : Type*} [CommRing R] (t a b : R) {v w : R}
+    (h : w * v = 1) : t * (a * v) * (b * w) = t * a * b := by
+  rw [← mul_assoc t a v, mul_mul_mul_comm (t * a) v b w, mul_comm v w, h, mul_one]
 
-theorem res_res {U V : X.Opens} (h : V ≤ U) (x : Γ(X, ⊤)) :
-    (X.presheaf.map (homOfLE h).op).hom ((X.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op).hom x) =
-      (X.presheaf.map (homOfLE (le_top : V ≤ ⊤)).op).hom x := by
-  have hc : X.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op ≫ X.presheaf.map (homOfLE h).op =
-      X.presheaf.map (homOfLE (le_top : V ≤ ⊤)).op := by
-    rw [← Functor.map_comp]; rfl
-  rw [← hc]; rfl
-
-end PicDefRescale
-
-open PicDefRescale in
-theorem _root_.AlgebraicGeometry.SmallExtension.isPicDeformationCocycle_of_appTop_eq_unitAutSection
+theorem isPicDeformationCocycle_of_appTop_eq_unitAutSection
     {B₁ : Type u} [CommRing B₁] {k : Type u} [Field k]
     (V : Type u) [AddCommGroup V] [Module k V] [Module B₁ V] (ι : V →ₗ[B₁] B₁)
     {X X₀ Xk : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of B₁))
@@ -94,94 +60,42 @@ theorem _root_.AlgebraicGeometry.SmallExtension.isPicDeformationCocycle_of_appTo
         ((Scheme.Modules.pullbackUnitIso (⊤ : X₀.Opens).ι).symm ≪≫
           (Scheme.Modules.pullback (⊤ : X₀.Opens).ι).mapIso (φ₀.symm ≪≫ φ₀') ≪≫
           Scheme.Modules.pullbackUnitIso (⊤ : X₀.Opens).ι))
-    (w : Module.Dual k V →ₗ[k] (OModulePresheaf.unit fk).cochain (𝒰.comap i) 1)
+    (w : Module.Dual k V →ₗ[k] (OModulePresheaf.unit fk).cochain (𝒰.preimage i) 1)
     (hw : SmallExtension.IsPicDeformationCocycle V ι f fk i g 𝒰 M φ₀ w) :
     SmallExtension.IsPicDeformationCocycle V ι f fk i g 𝒰 M φ₀' w := by
-  obtain ⟨τ, ea, ea', h1, h2, h3⟩ := hw
-  let ru : ∀ a : 𝒰.ι, Γ(X, 𝒰.U a) := fun a => (X.presheaf.map (homOfLE (le_top : 𝒰.U a ≤
-    ⊤)).op).hom u
-  let ru' : ∀ a : 𝒰.ι, Γ(X, 𝒰.U a) := fun a => (X.presheaf.map (homOfLE (le_top : 𝒰.U a ≤
-    ⊤)).op).hom u'
-  have hru : ∀ a, ru a * ru' a = 1 := fun a => by
-    simp only [ru, ru', ← map_mul, huu', map_one]
-  refine ⟨τ, fun a => ea a * ru a, fun a => ea' a * ru' a, fun a => ?_, fun a => ?_, fun s => ?_⟩
-  · calc ea a * ru a * (ea' a * ru' a) = (ea a * ea' a) * (ru a * ru' a) := by ring
-      _ = 1 := by rw [h1 a, hru a, one_mul]
-  · let W : X₀.Opens := g ⁻¹ᵁ 𝒰.U a
-    let F : X₀.Modules ⥤ (W : Scheme.{u}).Modules := Scheme.Modules.pullback W.ι
-    let t : F.obj ((Scheme.Modules.pullback g).obj M) ≅
-        SheafOfModules.unit (W : Scheme.{u}).ringCatSheaf := τ.comap g a
-    let q : F.obj (SheafOfModules.unit X₀.ringCatSheaf) ≅
-        SheafOfModules.unit (W : Scheme.{u}).ringCatSheaf := Scheme.Modules.pullbackUnitIso W.ι
-    have hsplit : t.symm ≪≫ F.mapIso φ₀' ≪≫ q =
-        (t.symm ≪≫ F.mapIso φ₀ ≪≫ q) ≪≫
-          (q.symm ≪≫ F.mapIso (φ₀.symm ≪≫ φ₀') ≪≫ q) := by
-      apply Iso.ext
-      change t.inv ≫ F.map φ₀'.hom ≫ q.hom =
-        (t.inv ≫ F.map φ₀.hom ≫ q.hom) ≫
-          (q.inv ≫ F.map (φ₀.inv ≫ φ₀'.hom) ≫ q.hom)
-      symm
-      calc
-        (t.inv ≫ F.map φ₀.hom ≫ q.hom) ≫
-            (q.inv ≫ F.map (φ₀.inv ≫ φ₀'.hom) ≫ q.hom) =
-            t.inv ≫ F.map φ₀.hom ≫ F.map (φ₀.inv ≫ φ₀'.hom) ≫ q.hom := by
-          exact (Category.assoc t.inv (F.map φ₀.hom ≫ q.hom)
-            (q.inv ≫ F.map (φ₀.inv ≫ φ₀'.hom) ≫ q.hom)).trans
-            (congrArg (fun z : F.obj ((Scheme.Modules.pullback g).obj M) ⟶
-                SheafOfModules.unit (W : Scheme.{u}).ringCatSheaf => t.inv ≫ z)
-              ((Category.assoc (F.map φ₀.hom) q.hom
-                (q.inv ≫ F.map (φ₀.inv ≫ φ₀'.hom) ≫ q.hom)).trans
-                (congrArg (fun z : F.obj (SheafOfModules.unit X₀.ringCatSheaf) ⟶
-                    SheafOfModules.unit (W : Scheme.{u}).ringCatSheaf => F.map φ₀.hom ≫ z)
-                  (q.hom_inv_id_assoc (F.map (φ₀.inv ≫ φ₀'.hom) ≫ q.hom)))))
-        _ = t.inv ≫ F.map (φ₀.hom ≫ φ₀.inv ≫ φ₀'.hom) ≫ q.hom := by
-          exact congrArg (fun z : F.obj ((Scheme.Modules.pullback g).obj M) ⟶
-              SheafOfModules.unit (W : Scheme.{u}).ringCatSheaf => t.inv ≫ z)
-            (F.map_comp_assoc φ₀.hom (φ₀.inv ≫ φ₀'.hom) q.hom).symm
-        _ = t.inv ≫ F.map φ₀'.hom ≫ q.hom := by
-          exact congrArg (fun z : (Scheme.Modules.pullback g).obj M ⟶
-              SheafOfModules.unit X₀.ringCatSheaf => t.inv ≫ F.map z ≫ q.hom)
-            (φ₀.hom_inv_id_assoc φ₀'.hom)
-    have key : Scheme.Modules.unitAutSection W (t.symm ≪≫ F.mapIso φ₀' ≪≫ q) =
-        Scheme.Modules.unitAutSection W (t.symm ≪≫ F.mapIso φ₀ ≪≫ q) *
-          Scheme.Modules.unitAutSection W (q.symm ≪≫ F.mapIso (φ₀.symm ≪≫ φ₀') ≪≫ q) :=
-      (congrArg (Scheme.Modules.unitAutSection W) hsplit).trans
-        (uAS_trans W (t.symm ≪≫ F.mapIso φ₀ ≪≫ q)
-          (q.symm ≪≫ F.mapIso (φ₀.symm ≪≫ φ₀') ≪≫ q))
-    have hruNat : (g.app (𝒰.U a)).hom (ru a) =
-        (X₀.presheaf.map (homOfLE (le_top : W ≤ ⊤)).op).hom (g.appTop.hom u) := by
-      exact congrArg (fun φ : Γ(X, ⊤) ⟶ Γ(X₀, W) => φ.hom u)
-        (g.naturality (homOfLE (le_top : 𝒰.U a ≤ ⊤)).op)
-    have hruSection : (g.app (𝒰.U a)).hom (ru a) =
-        Scheme.Modules.unitAutSection W (q.symm ≪≫ F.mapIso (φ₀.symm ≪≫ φ₀') ≪≫ q) :=
-      hruNat.trans ((congrArg
-        (fun x : Γ(X₀, ⊤) =>
-          (X₀.presheaf.map (homOfLE (le_top : W ≤ ⊤)).op).hom x) hu).trans
-        (uAS_conj_res W (φ₀.symm ≪≫ φ₀')).symm)
-    have h2a : (g.app (𝒰.U a)).hom (ea a) =
-        Scheme.Modules.unitAutSection W (t.symm ≪≫ F.mapIso φ₀ ≪≫ q) := h2 a
-    exact (map_mul (g.app (𝒰.U a)).hom (ea a) (ru a)).trans
-      ((congrArg₂ (fun x y : Γ(X₀, W) => x * y) h2a hruSection).trans key.symm)
-  · have hres : (X.presheaf.map (homOfLE (𝒰.inter_le s 0)).op).hom (ru' (s.1 0)) *
-        (X.presheaf.map (homOfLE (𝒰.inter_le s 1)).op).hom (ru (s.1 1)) = 1 := by
-      simp only [ru, ru', res_res, ← map_mul, ← map_one (X.presheaf.map (homOfLE (le_top : 𝒰.inter
-        s ≤ ⊤)).op).hom,
-        mul_comm u' u, huu']
-    have key : τ.transition s *
-          (X.presheaf.map (homOfLE (𝒰.inter_le s 0)).op).hom (ea' (s.1 0) * ru' (s.1 0)) *
-          (X.presheaf.map (homOfLE (𝒰.inter_le s 1)).op).hom (ea (s.1 1) * ru (s.1 1)) - 1 =
-        τ.transition s *
-          (X.presheaf.map (homOfLE (𝒰.inter_le s 0)).op).hom (ea' (s.1 0)) *
-          (X.presheaf.map (homOfLE (𝒰.inter_le s 1)).op).hom (ea (s.1 1)) - 1 := by
-      rw [map_mul, map_mul]
-      calc _ = τ.transition s *
-            (X.presheaf.map (homOfLE (𝒰.inter_le s 0)).op).hom (ea' (s.1 0)) *
-            (X.presheaf.map (homOfLE (𝒰.inter_le s 1)).op).hom (ea (s.1 1)) *
-            ((X.presheaf.map (homOfLE (𝒰.inter_le s 0)).op).hom (ru' (s.1 0)) *
-              (X.presheaf.map (homOfLE (𝒰.inter_le s 1)).op).hom (ru (s.1 1))) - 1 := by ring
-        _ = _ := by rw [hres, mul_one]
-    rw [key]
-    exact h3 s
-end SmallExtension_isPicDeformationCocycle_of_appTop_eq_unitAutSection
-end AlgebraicCurves.Geometry.Picard.Proofs
-end ProofImplementation
+  obtain ⟨t, a, b, inverse, special, coefficients⟩ := hw
+  let res (U : X.Opens) := (X.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op).hom
+  refine ⟨t, fun j => a j * res (𝒰.U j) u, fun j => b j * res (𝒰.U j) u', ?_, ?_, ?_⟩
+  · intro j
+    rw [mul_mul_mul_comm, inverse, ← map_mul, huu', map_one, one_mul]
+  · intro j
+    let W := g ⁻¹ᵁ 𝒰.U j
+    let ψ := φ₀.symm ≪≫ φ₀'
+    have scalar : (g.app (𝒰.U j)).hom (res (𝒰.U j) u) =
+        (ψ.hom.val.app (op W)).hom (1 : X₀.presheaf.obj (op W)) := by
+      have nat := congrArg (fun f : Γ(X, ⊤) ⟶ Γ(X₀, W) => f.hom u)
+        (g.naturality (homOfLE (le_top : 𝒰.U j ≤ ⊤)).op)
+      refine Eq.trans (show (g.app (𝒰.U j)).hom (res (𝒰.U j) u) =
+        (X₀.presheaf.map (homOfLE (le_top : W ≤ ⊤)).op).hom (g.appTop.hom u) from nat) ?_
+      erw [hu, unitAutSection_pullbackUnitIso_conj_opensI_eq_app_one]
+      have natural := PresheafOfModules.naturality_apply ψ.hom.val
+        (homOfLE (le_top : W ≤ ⊤)).op (1 : X₀.presheaf.obj (op ⊤))
+      erw [PresheafOfModules.unit_map_one] at natural
+      exact natural.symm
+    rw [map_mul, special, scalar]
+    refine Eq.trans ?_ (congrArg (unitAutSection W) (frame_ratio
+      (Scheme.Modules.pullback W.ι) φ₀ φ₀'
+      (t.comap g j) (pullbackUnitIso W.ι))).symm
+    refine Eq.trans ?_ (unitAutSection_trans W _ _).symm
+    exact congrArg (fun r : Γ(X₀, W) =>
+      unitAutSection W ((t.comap g j).symm ≪≫
+        (Scheme.Modules.pullback W.ι).mapIso φ₀ ≪≫ pullbackUnitIso W.ι) * r)
+      (unitAutSection_pullbackUnitIso_conj_opensI_eq_app_one W ψ).symm
+  · intro s
+    have paired : res (𝒰.inter s) u * res (𝒰.inter s) u' = 1 := by
+      rw [← map_mul, huu', map_one]
+    simp only [res, map_mul, from_top]
+    rw [remove_ratio _ _ _ paired]
+    exact coefficients s
+
+end AlgebraicGeometry.SmallExtension

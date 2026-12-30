@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -57,7 +57,7 @@ def suppliedGenericBoundaryRayAbelianHom :
     TopologicalAbelianization π₁ᵉᵗ(ξ F Ω ≫ p) →ₜ*
       (localAbsoluteAbelianProfinite F ⧸ artinRaySubgroup m) :=
   (genericBoundaryRayAbelianHom c j p hp).comp
-    (ContinuousMonoidHom.toContinuousMonoidHom
+    (ContinuousMonoidHom.ofClass
       (TopologicalAbelianization.congr (fieldSourceClosureGroupEquiv p eΩ)).symm)
 
 /-- Transport of the actual native source map leaves its original ray

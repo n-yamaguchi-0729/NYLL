@@ -8,7 +8,7 @@ module
 
 public import Nyll.SchemeTheory.Divisors.ArithmeticBoundaryEtale
 public import Nyll.SchemeTheory.Divisors.Basic
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.ArithmeticProjectiveLine.Coordinates.Determinant
 public import Nyll.ArithmeticProjectiveLine.Coordinates.RationalProjectiveCoordinates
 public import Nyll.ArithmeticProjectiveLine.LocalGeometry.IntegerProjectiveIntersection
@@ -96,7 +96,7 @@ theorem rationalSectionPair_padicVal_eq_one_of_isStrictNormalCrossingsAt
     integralSection_at_integerPrimePoint
       (rationalPointNumerator b) (rationalPointDenominator b)
       hb.choose hb.choose_spec.choose hb.choose_spec.choose_spec p
-  have : IsFiniteEtale e.inv := by constructor
+  have : IsFiniteEtale e.inv := IsFiniteEtale.of_stacks (finiteEtale.of_isIso e.inv)
   have hnormal : J.IsStrictNormalCrossingsAt y := by
     rw [← hpull]
     apply Scheme.IdealSheafData.IsStrictNormalCrossingsAt.comap_of_finiteEtale I e.inv y

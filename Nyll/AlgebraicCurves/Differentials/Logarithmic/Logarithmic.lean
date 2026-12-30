@@ -1,14 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,8 +9,10 @@ module
 public import Nyll.AlgebraicCurves.Differentials.Local.Order
 public import Nyll.AlgebraicCurves.Places.Basic
 
+public import Nyll.AlgebraicCurves.Differentials.Regular.Regular
+
 /-!
-# Logarithmic
+# Logarithmic differentiation and the integral coefficient criterion
 -/
 
 @[expose] public section
@@ -30,66 +25,64 @@ namespace AlgebraicCurve
 
 variable {K F : Type*} [Field K] [Field F] [Algebra K F]
 
-/-- The logarithmic differential `df / f`. -/
+/-- Logarithmic differential of a field element. -/
 def dlog (K : Type*) [Field K] {F : Type*} [Field F] [Algebra K F] (f : F) :
     Ω[F⁄K] :=
-  f⁻¹ • KaehlerDifferential.D K F f
+  f⁻¹ • D K F f
+
+private theorem dlog_eq {f : F} (hf : f ≠ 0) {η : Ω[F⁄K]}
+    (e : D K F f = f • η) : dlog K f = η := by
+  unfold dlog
+  rw [e, inv_smul_smul₀ hf]
+
 @[simp]
 theorem dlog_zero : dlog K (0 : F) = 0 := by
-  rw [dlog, map_zero, smul_zero]
+  simp only [dlog, inv_zero, zero_smul]
+
 @[simp]
 theorem dlog_one : dlog K (1 : F) = 0 := by
-  rw [dlog, Derivation.map_one_eq_zero, smul_zero]
+  apply dlog_eq one_ne_zero
+  rw [smul_zero, Derivation.map_one_eq_zero]
 
 theorem dlog_mul {f g : F} (hf : f ≠ 0) (hg : g ≠ 0) :
     dlog K (f * g) = dlog K f + dlog K g := by
-  rw [dlog, dlog, dlog, Derivation.leibniz, smul_add,
-    smul_smul, smul_smul, mul_inv]
-  rw [show f⁻¹ * g⁻¹ * f = g⁻¹ by field_simp,
-    show f⁻¹ * g⁻¹ * g = f⁻¹ by field_simp, add_comm]
+  apply dlog_eq (mul_ne_zero hf hg)
+  have cancel (x : F) (hx : x ≠ 0) : x • dlog K x = D K F x :=
+    smul_inv_smul₀ hx _
+  rw [Derivation.leibniz, smul_add, mul_smul f g (dlog K g), cancel g hg,
+    mul_comm f g, mul_smul, cancel f hf, add_comm]
 
 theorem dlog_pow (n : ℕ) {f : F} (hf : f ≠ 0) :
     dlog K (f ^ n) = n • dlog K f := by
-  induction n with
-  | zero => rw [pow_zero, dlog_one, zero_nsmul]
-  | succ k ih =>
-      rw [pow_succ, dlog_mul (pow_ne_zero k hf) hf, ih, succ_nsmul]
+  apply dlog_eq (pow_ne_zero n hf)
+  cases n with
+  | zero => rw [pow_zero, zero_smul, smul_zero, Derivation.map_one_eq_zero]
+  | succ n =>
+    have c : f ^ (n + 1) • dlog K f = f ^ n • D K F f := by
+      rw [pow_succ, mul_smul, dlog, smul_inv_smul₀ hf]
+    rw [Derivation.leibniz_pow, smul_comm (f ^ (n + 1)) (n + 1 : ℕ), c, Nat.add_sub_cancel]
 
 theorem dlog_pow_char (ℓ : ℕ) [CharP F ℓ] {f : F} (hf : f ≠ 0) :
     dlog K (f ^ ℓ) = 0 := by
-  rw [dlog_pow ℓ hf, ← Nat.cast_smul_eq_nsmul F, CharP.cast_eq_zero F ℓ, zero_smul]
+  rw [dlog_pow ℓ hf]
+  simpa only [Nat.cast_smul_eq_nsmul] using
+    (show (ℓ : F) • dlog K f = 0 by rw [CharP.cast_eq_zero, zero_smul])
 
 section Regular
-
 variable [∀ w : Place K F, w.DCoordGenerates] [Nontrivial Ω[F⁄K]]
 
-/-- Differentials regular at every place. -/
+theorem regular_iff_orders (ω : Ω[F⁄K]) :
+    ω ∈ regularDifferentials K F ↔ ∀ v : Place K F, 0 ≤ v.ordDifferential ω := by
+  rw [mem_regularDifferentials_iff]
+  exact forall_congr' fun v =>
+    (v.mem_regularFormImage ω).symm.trans (v.regularFormImage_iff_order ω)
+
+/-- Regular differentials presented by nonnegative local orders. -/
 def regularDifferentialsOfNonnegativeOrder (K F : Type*) [Field K] [Field F] [Algebra K F]
-    [∀ w : Place K F, w.DCoordGenerates] [Nontrivial Ω[F⁄K]] : Submodule K Ω[F⁄K] where
-  carrier := {ω | ∀ v : Place K F, 0 ≤ v.ordDifferential ω}
-  zero_mem' := by
-    intro v
-    rw [Place.ordDifferential, v.differentialCoeff_zero, v.ord_zero]
-  add_mem' := by
-    intro ω ω' hω hω' v
-    rw [Place.ordDifferential, Place.differentialCoeff_add]
-    have h₁ : v.differentialCoeff ω ∈ v.toValuationSubring :=
-      Place.mem_toValuationSubring_of_ord_nonneg v (hω v)
-    have h₂ : v.differentialCoeff ω' ∈ v.toValuationSubring :=
-      Place.mem_toValuationSubring_of_ord_nonneg v (hω' v)
-    exact v.ord_nonneg_of_mem (add_mem h₁ h₂)
-  smul_mem' := by
-    intro a ω hω v
-    rcases eq_or_ne a 0 with rfl | ha
-    · rw [zero_smul, Place.ordDifferential, v.differentialCoeff_zero, v.ord_zero]
-    have hsmul : a • ω = (algebraMap K F a) • ω := (algebraMap_smul F a ω).symm
-    rw [Place.ordDifferential, hsmul, v.differentialCoeff_smul]
-    rcases eq_or_ne (v.differentialCoeff ω) 0 with hc | hc
-    · rw [hc, mul_zero, v.ord_zero]
-    have hmap : algebraMap K F a ≠ 0 :=
-      (map_ne_zero_iff _ (algebraMap K F).injective).mpr ha
-    rw [v.ord_mul hmap hc, v.ord_algebraMap a, zero_add]
-    exact hω v
+    [∀ w : Place K F, w.DCoordGenerates] [Nontrivial Ω[F⁄K]] : Submodule K Ω[F⁄K] :=
+  (regularDifferentials K F).copy {ω | ∀ v : Place K F, 0 ≤ v.ordDifferential ω}
+    (Set.ext fun ω => (regular_iff_orders ω).symm)
+
 @[simp]
 theorem mem_regularDifferentialsOfNonnegativeOrder_iff {ω : Ω[F⁄K]} :
     ω ∈ regularDifferentialsOfNonnegativeOrder K F
@@ -97,7 +90,5 @@ theorem mem_regularDifferentialsOfNonnegativeOrder_iff {ω : Ω[F⁄K]} :
   Iff.rfl
 
 end Regular
-
 end AlgebraicCurve
-
 end

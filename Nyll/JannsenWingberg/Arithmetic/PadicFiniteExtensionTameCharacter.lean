@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -199,7 +199,7 @@ theorem actualPadicFiniteExtension_tameCharacter_inertia_index_dvd
       (eT : TamePresentation.Carrier q ≃ₜ*
         LocalTame.TameQuotient 𝒪[K] K (SeparableClosure K) Q)
       (_hDegree : (LocalTame.degree 𝒪[K] K (SeparableClosure K) Q).comp
-        (ContinuousMonoidHom.toContinuousMonoidHom eT) = TamePresentation.degree q)
+        (ContinuousMonoidHom.ofClass eT) = TamePresentation.degree q)
       (χ : LocalTame.TameQuotient 𝒪[K] K (SeparableClosure K) Q →ₜ* (ZMod p)ˣ),
       (∀ g : Gal(SeparableClosure K/K),
         χ (LocalTame.projection 𝒪[K] K (SeparableClosure K) Q g) = hζ.autToPow K g) →
@@ -280,10 +280,10 @@ theorem actualPadicFiniteExtension_tameCharacter_inertia_index_dvd
         map_autToPow_closureTransport t Isep hζ hη rfl
   rw [hImages] at hImageIndex
   let π : Gal(SeparableClosure K/K) →ₜ* TamePresentation.Carrier q :=
-    (ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp
+    (ContinuousMonoidHom.ofClass eT.symm).comp
       (LocalTame.projection 𝒪[K] K (SeparableClosure K) Q)
   let κ : TamePresentation.Carrier q →ₜ* (ZMod p)ˣ :=
-    χ.comp (ContinuousMonoidHom.toContinuousMonoidHom eT)
+    χ.comp (ContinuousMonoidHom.ofClass eT)
   have hπ : Function.Surjective π :=
     eT.symm.surjective.comp (LocalTame.projection_surjective 𝒪[K] K (SeparableClosure K) Q)
   have hDegreeπ : (TamePresentation.degree q).comp π =
@@ -338,7 +338,7 @@ theorem actualPadicFiniteExtension_tameCharacter_inertia_parity (hp2 : p ≠ 2)
       (eT : TamePresentation.Carrier q ≃ₜ*
         LocalTame.TameQuotient 𝒪[K] K (SeparableClosure K) Q)
       (_hDegree : (LocalTame.degree 𝒪[K] K (SeparableClosure K) Q).comp
-        (ContinuousMonoidHom.toContinuousMonoidHom eT) = TamePresentation.degree q)
+        (ContinuousMonoidHom.ofClass eT) = TamePresentation.degree q)
       (χ : LocalTame.TameQuotient 𝒪[K] K (SeparableClosure K) Q →ₜ* (ZMod p)ˣ),
       (∀ g : Gal(SeparableClosure K/K),
         χ (LocalTame.projection 𝒪[K] K (SeparableClosure K) Q g) = hζ.autToPow K g) →
@@ -387,7 +387,7 @@ theorem actualPadicFiniteExtension_tameCharacter_inertia_parity (hp2 : p ≠ 2)
       profinitePower u (primeIdempotent ⟨2, Nat.prime_two⟩) ^ ((p - 1) / 2) = -1 :=
     dyadicCharacter_pow_eq_neg_one (MonoidHom.id (ZMod p)ˣ) u ((p - 1) / 2) hPower
   let κ : TamePresentation.Carrier q →ₜ* (ZMod p)ˣ :=
-    χ.comp (ContinuousMonoidHom.toContinuousMonoidHom eT)
+    χ.comp (ContinuousMonoidHom.ofClass eT)
   refine ⟨hNonSquare, hPower, ?_⟩
   change κ (profinitePower (TamePresentation.tau q)
     (primeIdempotent ⟨2, Nat.prime_two⟩)) ^ ((p - 1) / 2) = -1

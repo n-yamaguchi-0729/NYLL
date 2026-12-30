@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_TwoChartCech_Cover_serrePairingInt_eq_serrePairing.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -19,19 +13,19 @@ public import Mathlib.LinearAlgebra.Quotient.Defs
 public import Nyll.AlgebraicCurves.Cohomology.Cech.TwoChart.SerrePairingInt
 public import Nyll.AlgebraicCurves.Cohomology.SerrePairing
 
-/-!
-Identification of the integral Čech Serre pairing with the curve Serre pairing.
--/
+public import Nyll.AlgebraicCurves.Cohomology.Cech.Residues.CoverSumResidueEqZeroResidueTheorem
 
-@[expose] public section
+/-! # Compatibility with the residue pairing on a curve -/
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Cohomology.Cech.Proofs.Cover_serrePairingInt_eq_serrePairing
+public section
 
 universe u w
 
-theorem _root_.TwoChartCech.Cover.serrePairingInt_eq_serrePairing
+open AlgebraicCurve
+
+namespace TwoChartCech.Cover
+
+theorem serrePairingInt_eq_serrePairing
     {k : Type u} [Field k] {F : Type u} [Field F] [Algebra k F]
     [AlgebraicCurve.HasCanonicalLocalResidueKStar k F]
     [∀ v : AlgebraicCurve.Place k F, v.DCoordGenerates] [Nontrivial Ω[F⁄k]]
@@ -54,19 +48,16 @@ theorem _root_.TwoChartCech.Cover.serrePairingInt_eq_serrePairing
     (ω : 𝒰.kaehler.H0) (x : 𝒰.structureSheaf.H1) :
     𝒰.serrePairingInt Λ hv ω x = AlgebraicCurve.serrePairing hRT hcover (eΩ ω) (e1 x) := by
   classical
-  obtain ⟨s, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-  rw [TwoChartCech.Cover.serrePairingInt_apply_mk, he1,
-    AlgebraicCurve.serrePairing_apply_mk_eq_finsum_ite,
-    finsum_eq_sum_of_support_subset (s := Finset.univ.map p) _ ?_, Finset.sum_map]
-  · refine Finset.sum_congr rfl fun i _ => ?_
-    have hi : p i ∉ S₀ := by
-      have h' : p i ∈ Set.range p := ⟨i, rfl⟩
-      rw [hp] at h'
-      exact h'
-    rw [ite_eq_right hi, hres i s ω]
-  · intro v hv
-    rw [Finset.coe_map, Finset.coe_univ, Set.image_univ, hp]
-    intro hvS
-    exact hv (ite_eq_left hvS)
-end AlgebraicCurves.Cohomology.Cech.Proofs.Cover_serrePairingInt_eq_serrePairing
-end ProofImplementation
+  induction x using Submodule.Quotient.induction_on with
+  | H s =>
+    let f := fun v => kaehlerResidueTerm (eΩ ω : Ω[F⁄k]) (diagonalHom k F (ψ s)) v
+    rw [he1, AlgebraicCurve.serrePairing_apply_mk_eq_finsum_ite, serrePairingInt_apply_mk]
+    refine (Finset.sum_congr rfl (fun i _ => hres i s ω)).trans ((chart_sum p f).trans ?_)
+    rw [hp]
+    refine finsum_congr fun v => ?_
+    by_cases mem : v ∈ S₀
+    · exact (Set.indicator_of_notMem (show v ∉ S₀ᶜ from fun h => h mem) f).trans
+        (ite_eq_left mem).symm
+    · exact (Set.indicator_of_mem (show v ∈ S₀ᶜ from mem) f).trans (ite_eq_right mem).symm
+
+end TwoChartCech.Cover

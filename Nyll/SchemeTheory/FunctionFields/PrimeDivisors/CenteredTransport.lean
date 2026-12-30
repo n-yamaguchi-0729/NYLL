@@ -90,7 +90,8 @@ theorem RationalPoint.mapCoordinateRingEquiv_symm
         (coordinate f i) =
       p.coords i
   rw [pointEval_mapCoordinateRingEquiv]
-  simp [coordinate]
+  change pointEval p (e.symm (e (coordinate f i))) = _
+  rw [e.symm_apply_apply, coordinate, pointEval_mk, MvPolynomial.aeval_X]
 
 end AffinePlaneCurve
 

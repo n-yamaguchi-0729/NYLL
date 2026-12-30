@@ -6,36 +6,22 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.Cohomology.Cech.ReesTensorCech
-public import Nyll.SchemeTheory.Cohomology.Cech.ReesTensorCechVanishing
-public import Nyll.SchemeTheory.Cohomology.Cech.ModuleSheafSchemeIsoCech
-public import Nyll.SchemeTheory.Cohomology.Cech.ModuleSheafPushforwardCech
 public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedAdicPresentation
 public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedNumeratorLifting
 public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedNumeratorRecovery
-public import Nyll.SchemeTheory.Cohomology.Cech.ModuleSheafGlobalLifting
 public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedFreeGlobalSections
-public import Nyll.SchemeTheory.Cohomology.Cech.FiniteFreeTensorVanishing
 public import Nyll.SchemeTheory.Cohomology.Cech.ModuleSheafCohomologyIso
 public import Nyll.SchemeTheory.Cohomology.Cech.ModuleSheafH0
 public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedAdicSystem
 public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedSerreVanishing
 public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechTwistGlobalSections
-public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedPresentationVanishing
 public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechShiftedFractions
-public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechTwistPositiveVanishing
 public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedFreeHom
 public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedGlobalSections
 public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedPresentationShift
-public import Nyll.SchemeTheory.Cohomology.Cech.ModulePresheafCechFiniteIff
-public import Nyll.SchemeTheory.Cohomology.Cech.ModulePresheafCechFiniteAffSESLeft
-public import Nyll.SchemeTheory.Cohomology.Cech.ModulePresheafCechFiniteAffSESMid
-public import Nyll.SchemeTheory.Cohomology.Cech.ModulePresheafCechFiniteAffSESRight
-public import Nyll.SchemeTheory.Cohomology.Cech.ModulePresheafCechFiniteCechFiniteIdealPowQuot
 public import Nyll.SchemeTheory.Cohomology.Cech.ModulePresheafCechFiniteIntegral
 public import Nyll.SchemeTheory.Cohomology.Cech.ModulePresheafCechFiniteProper
 public import Nyll.SchemeTheory.Cohomology.Cech.ModulePresheafCechFinitePreimage
-public import Nyll.SchemeTheory.Cohomology.Cech.ModulePresheafCechFinitePushforwardIff
 public import Nyll.SchemeTheory.Cohomology.Cech.ModulePresheafCechFinitePushforward
 public import Nyll.SchemeTheory.Cohomology.Cech.ModulePresheafCechFiniteUnitClosedImmersionProj
 public import Nyll.SchemeTheory.Cohomology.Cech.ModulePresheafCechFiniteUnitIsIntegral
@@ -45,24 +31,14 @@ public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedModule
 public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechTwist
 public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedModulePresentationFiniteH
 public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedModulePresentationKerIsFG
-public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedModuleDSq
-public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedModuleFiniteCohomologyFD
-public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedModuleFiniteCohomology
-public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedModuleFiniteCohomologyPiFD
 public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedModuleHEquivFD
 public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedModuleHEquivPi
-public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechTwistDSq
 public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechTwistFiniteCohomology
-public import Nyll.SchemeTheory.Cohomology.Cech.OrderedAffineCoverOfAugInjective
 public import Nyll.SchemeTheory.Cohomology.Cech.OrderedAffineCoverOfKerDSuccLeRangeD
-public import Nyll.SchemeTheory.Cohomology.Cech.OrderedAffineCoverOfKerDZeroEqRangeAug
 public import Nyll.SchemeTheory.Cohomology.Cech.TwoAffineOpenCover
 public import Nyll.SchemeTheory.Cohomology.Cech.TwoChartCech
-public import Nyll.SchemeTheory.Cohomology.Cech.ReesTensorCechComparison
-public import Nyll.SchemeTheory.Cohomology.Cech.ReesTensorUniformVanishing
 public import Nyll.SchemeTheory.Cohomology.Cech.IntersectionCechVanishing
-public import Nyll.SchemeTheory.Cohomology.Cech.FiniteUnit
-public import Nyll.SchemeTheory.Cohomology.Cech.OrderedFaceMaps
+public import Nyll.SchemeTheory.Cohomology.Cech.OrderedAffineRefinement
 
 /-!
 General scheme-theoretic foundations and their direct child modules.

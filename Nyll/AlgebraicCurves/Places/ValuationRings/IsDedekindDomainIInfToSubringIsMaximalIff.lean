@@ -1,16 +1,12 @@
+/-
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
+-/
+
 module
 
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_isDedekindDomain_iInf_toSubring_and_isMaximal_iff_of_finset_nonempty.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
+public import Nyll.AlgebraicCurves.FunctionFields.Extensions.FiniteSimpleExtensions
 
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
 public import Nyll.AlgebraicCurves.Places.Basic
@@ -23,8 +19,20 @@ public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveSeparatingT
 public import Nyll.AlgebraicCurves.Places.Orders.SeparableAdjoinOrdEqOne
 public import Nyll.AlgebraicCurves.Places.ValuationRings.EqCoeMemNonunitsIff
 
+import Mathlib.Algebra.Module.Submodule.Union
+import Nyll.AlgebraicCurves.Places.ValuationRings.BasicValuationSubringFiniteDimensional
+import Nyll.AlgebraicCurves.Places.ValuationRings.OverDVR
+import Nyll.ValuedFieldTheory.Valuation.Subring.Integral.IntegralCriterion
+import StacksFrontier.RingTheory.IntegralClosure.DedekindDomain
+import StacksFrontier.RingTheory.Polynomial.EverywhereUnramifiedDegree
+
 /-!
-# Place is Dedekind Domain i Inf to Subring and is Maximal iff of finset nonempty
+# Holomorphy rings away from finitely many places
+
+One Riemann–Roch space, avoiding finitely many proper subspaces, produces
+a coordinate with prescribed poles. Testing against valuation rings identifies
+the ring of regular functions with the normalization over this coordinate.
+Stacks 09IG then supplies Dedekindness without a separability argument.
 -/
 
 @[expose] public section
@@ -123,7 +131,6 @@ open scoped IntermediateField
 
 namespace AlgebraicCurve
 open _root_.AlgebraicCurve
-open _root_.AlgebraicCurve hiding isAlgebraic_adjoin_of_transcendental
 
 namespace HolomorphyRingAux
 
@@ -131,36 +138,12 @@ section Ord
 
 variable {k K : Type*} [Field k] [Field K] [Algebra k K] (v : Place k K)
 
-theorem ord_nonneg_of_mem {f : K} (hf : f ∈ v.toValuationSubring) : 0 ≤ v.ord f := by
-  exact _root_.AlgebraicCurve.Place.ord_nonneg_of_mem v hf
-
 theorem not_mem_of_ord_neg {f : K} (hf : v.ord f < 0) : f ∉ v.toValuationSubring :=
-  fun h => (ord_nonneg_of_mem v h).not_gt hf
-
-theorem ord_algebraMap (a : k) : v.ord (algebraMap k K a) = 0 := by
-  exact _root_.AlgebraicCurve.Place.ord_algebraMap v a
-
-theorem mk_mem_maximalIdeal_iff {g : K} (hg : g ∈ v.toValuationSubring) :
-    (⟨g, hg⟩ : v.toValuationSubring) ∈ maximalIdeal v.toValuationSubring ↔ g = 0 ∨ 0 < v.ord g := by
-  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
-  rcases eq_or_ne g 0 with rfl | hg0
-  · simp only [true_or, iff_true]
-    intro hu
-    exact hu.ne_zero (Subtype.ext rfl)
-  · rw [or_iff_right hg0]
-    constructor
-    · intro hu
-      rcases (ord_nonneg_of_mem v hg).lt_or_eq with h | h
-      · exact h
-      · exact absurd (v.isUnit_mk_of_ord_eq_zero hg0 h.symm) hu
-    · rintro hpos ⟨u, hu⟩
-      have h0 := v.ord_coe_unit u
-      rw [hu] at h0
-      exact hpos.ne' h0
+  fun h => (v.integral_iff_order.mp h).not_gt hf
 
 theorem isUnit_algebraMap {a : k} (ha : a ≠ 0) :
-    IsUnit (⟨algebraMap k K a, v.algebraMap_mem' a⟩ : v.toValuationSubring) :=
-  v.isUnit_mk_of_ord_eq_zero (by simpa using ha) (ord_algebraMap v a)
+    IsUnit (⟨algebraMap k K a, v.algebraMap_mem' a⟩ : v.toValuationSubring) := by
+  exact ha.isUnit.map (algebraMap k v.toValuationSubring)
 
 theorem neg_le_ord_of_mem {D : Divisor k K} {f : K} (hf : f ∈ LSpace D) (hf0 : f ≠ 0)
     (w : Place k K) : -D w ≤ w.ord f :=
@@ -179,11 +162,7 @@ private theorem degree_single (v : Place k K) (n : ℤ) : Divisor.degree (Finsup
   rw [Divisor.degree_single, IsCurveOver.deg_eq_one_of_isAlgClosed v, Nat.cast_one, mul_one]
 omit [Algebra.EssFiniteType k K] in
 theorem degree_eq_sum (D : Divisor k K) : D.degree = ∑ v ∈ D.support, D v := by
-  have h : D.degree = D.sum fun v n => n * (v.deg : ℤ) := by
-    simp [Divisor.degree, Finsupp.liftAddHom_apply]
-  rw [h, Finsupp.sum]
-  refine Finset.sum_congr rfl fun v _ => ?_
-  rw [IsCurveOver.deg_eq_one_of_isAlgClosed v, Nat.cast_one, mul_one]
+  simp only [Divisor.degree_sum, IsCurveOver.deg_eq_one_of_isAlgClosed, Nat.cast_one, mul_one]
 
 theorem ell_eq (D : Divisor k K) (hD : 2 * (genusFF k K : ℤ) - 1 ≤ D.degree) :
     (ell D : ℤ) = D.degree + 1 - (genusFF k K : ℤ) := by
@@ -193,30 +172,26 @@ theorem ell_eq (D : Divisor k K) (hD : 2 * (genusFF k K : ℤ) - 1 ≤ D.degree)
 
 theorem lSpace_lt {D E : Divisor k K} (hDE : D ≤ E) (hD : 2 * (genusFF k K : ℤ) - 1 ≤ D.degree)
     (hlt : D.degree < E.degree) : LSpace D < LSpace E := by
-  refine lt_of_le_of_ne (lSpace_mono hDE) fun heq => ?_
-  have h1 := ell_eq D hD
-  have h2 := ell_eq E (hD.trans hlt.le)
-  have h3 : (ell D : ℤ) = ell E := by
-    change ((Module.finrank k (LSpace D) : ℕ) : ℤ) = ((Module.finrank k (LSpace E) : ℕ) : ℤ)
-    rw [heq]
+  refine lt_of_le_not_ge (lSpace_mono hDE) fun rev => ?_
+  have same : ell E = ell D := by
+    unfold ell
+    rw [le_antisymm rev (lSpace_mono hDE)]
+  have bound := ell_eq E (hD.trans hlt.le)
+  rw [same, ell_eq D hD] at bound
   omega
+
 omit [IsAlgClosed k] [IsCurveOver k K] [Algebra.EssFiniteType k K] in
 theorem ord_lt_of_mem_of_not_mem {D E : Divisor k K} {Q : Place k K} (hDE : ∀ v, v ≠ Q → D v = E v)
     {f : K} (hfE : f ∈ LSpace E) (hfD : f ∉ LSpace D) : f ≠ 0 ∧ Q.ord f < -D Q := by
-  have hf0 : f ≠ 0 := by
-    rintro rfl
-    exact hfD (Submodule.zero_mem _)
-  refine ⟨hf0, ?_⟩
-  by_contra hge
-  push Not at hge
-  apply hfD
-  rw [mem_lSpace_iff_ord]
-  refine Or.inr fun v => ?_
-  by_cases hv : v = Q
-  · subst hv
-    exact hge
-  · rw [hDE v hv]
-    exact neg_le_ord_of_mem hfE hf0 v
+  have nz : f ≠ 0 := fun e => hfD (e.symm ▸ (LSpace D).zero_mem)
+  have failure : ¬∀ v, -D v ≤ v.ord f :=
+    fun h => hfD (mem_lSpace_iff_ord.mpr (Or.inr h))
+  obtain ⟨v, bad⟩ := not_forall.mp failure
+  have same : v = Q := by
+    by_contra ne
+    rw [hDE v ne] at bad
+    exact bad (neg_le_ord_of_mem hfE nz v)
+  exact ⟨nz, same ▸ lt_of_not_ge bad⟩
 
 end RR
 
@@ -226,17 +201,18 @@ variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
 
 theorem exists_mem_not_mem_not_mem {V U₁ U₂ : Submodule R M} (h₁ : ¬V ≤ U₁) (h₂ : ¬V ≤ U₂) :
     ∃ x ∈ V, x ∉ U₁ ∧ x ∉ U₂ := by
-  obtain ⟨a, haV, haU⟩ := Set.not_subset.mp h₁
-  obtain ⟨b, hbV, hbU⟩ := Set.not_subset.mp h₂
-  by_cases ha2 : a ∈ U₂
-  · by_cases hb1 : b ∈ U₁
-    · refine ⟨a + b, V.add_mem haV hbV, fun h => haU ?_, fun h => hbU ?_⟩
-      · have := U₁.sub_mem h hb1
-        rwa [add_sub_cancel_right] at this
-      · have := U₂.sub_mem h ha2
-        rwa [add_sub_cancel_left] at this
-    · exact ⟨b, hbV, hb1, hbU⟩
-  · exact ⟨a, haV, haU, ha2⟩
+  by_contra covered
+  have split (x : M) (hx : x ∈ V) : x ∈ U₁ ∨ x ∈ U₂ :=
+    or_iff_not_imp_left.mpr fun a => Classical.byContradiction fun b => covered ⟨x, hx, a, b⟩
+  obtain ⟨x, hx, outside⟩ := Set.not_subset.mp h₁
+  obtain ⟨y, hy, outside'⟩ := Set.not_subset.mp h₂
+  rcases split (x - y) (V.sub_mem hx hy) with h | h
+  · have bad := U₁.add_mem h ((split y hy).resolve_right outside')
+    rw [sub_add_cancel] at bad
+    exact outside bad
+  · have bad := U₂.sub_mem ((split x hx).resolve_left outside) h
+    rw [sub_sub_cancel] at bad
+    exact outside' bad
 
 end Avoid
 
@@ -245,84 +221,90 @@ section Outside
 variable {k K : Type*} [Field k] [IsAlgClosed k] [Field K] [Algebra k K]
   [IsCurveOver k K] [Algebra.EssFiniteType k K]
 
+private theorem exactOrders (D : Divisor k K) (high : 2 * (genusFF k K : ℤ) ≤ D.degree)
+    (T : Finset (Place k K)) :
+    ∃ f ∈ LSpace D, ∀ v ∈ T, f ≠ 0 ∧ v.ord f = -D v := by
+  classical
+  let E (v : Place k K) := D - Finsupp.single v (1 : ℤ)
+  let U (v : T) := (LSpace (E v)).comap (LSpace D).subtype
+  have proper (v : T) : U v ≠ ⊤ := by
+    have deg : (E v).degree = D.degree - 1 := by unfold E; rw [map_sub, degree_single]
+    have lt : LSpace (E v) < LSpace D :=
+      lSpace_lt (sub_le_self _ (Finsupp.single_nonneg.mpr zero_le_one)) (by omega) (by omega)
+    intro eq
+    apply lt.not_ge
+    intro f hf
+    exact (show (⟨f, hf⟩ : LSpace D) ∈ U v by rw [eq]; trivial)
+  obtain ⟨f, avoid⟩ := Submodule.exists_forall_notMem_of_forall_ne_top U proper
+  refine ⟨f, f.property, fun v hv => ?_⟩
+  have outside : (f : K) ∉ LSpace (E v) := avoid ⟨v, hv⟩
+  obtain ⟨nz, upper⟩ := ord_lt_of_mem_of_not_mem (Q := v) (D := E v)
+    (fun w ne => by
+      unfold E
+      rw [sub_apply, Finsupp.single_eq_of_ne ne, sub_zero]) f.property outside
+  have lower := neg_le_ord_of_mem f.property nz v
+  unfold E at upper
+  rw [sub_apply, Finsupp.single_eq_same] at upper
+  exact ⟨nz, by omega⟩
+
+private theorem prescribed (N : Finset (Place k K)) (q : Place k K) (hq : q ∈ N)
+    (v : Place k K) (hv : v ∉ N) (n : ℕ) :
+    ∃ f : K, (∀ w, w ∉ N → f ∈ w.toValuationSubring) ∧
+      (∀ w ∈ N, f ∉ w.toValuationSubring) ∧ f ≠ 0 ∧ v.ord f = n := by
+  classical
+  let m : ℤ := 2 * (genusFF k K : ℤ) + n
+  let D : Divisor k K := (∑ w ∈ N, Finsupp.single w (1 : ℤ)) +
+    Finsupp.single q m - Finsupp.single v (n : ℤ)
+  have high : 2 * (genusFF k K : ℤ) ≤ D.degree := by
+    simp only [D, map_sub, map_add, map_sum, degree_single, Finset.sum_const, nsmul_eq_mul,
+      mul_one, m]
+    omega
+  have atPlace (w : Place k K) : D w =
+      (if w ∈ N then 1 else 0) + (if q = w then m else 0) -
+        (if v = w then (n : ℤ) else 0) := by
+    simp only [D, sub_apply, add_apply, sum_apply, Finsupp.single_apply,
+      Finset.sum_ite_eq, @eq_comm _ w q, @eq_comm _ w v]
+  obtain ⟨f, mem, exactAt⟩ := exactOrders D high (insert v N)
+  obtain ⟨nz, order⟩ := exactAt v (Finset.mem_insert_self _ _)
+  have qv : q ≠ v := fun h => hv (h ▸ hq)
+  rw [atPlace, ite_eq_right hv, ite_eq_right qv, ite_eq_left rfl, add_zero,
+    zero_sub, neg_neg] at order
+  refine ⟨f, fun w hw => ?_, fun w hw => ?_, nz, order⟩
+  · have lower := neg_le_ord_of_mem mem nz w
+    have ne : q ≠ w := fun h => hw (h ▸ hq)
+    rw [atPlace, ite_eq_right hw, ite_eq_right ne] at lower
+    apply w.integral_iff_order.mpr
+    split at lower <;> omega
+  · have eq := (exactAt w (Finset.mem_insert_of_mem hw)).2
+    have ne : v ≠ w := fun h => hv (h.symm ▸ hw)
+    rw [atPlace, ite_eq_left hw, ite_eq_right ne] at eq
+    apply not_mem_of_ord_neg w
+    have hm : 0 ≤ m := by unfold m; omega
+    split at eq <;> omega
+
+private theorem onePole (q v : Place k K) (ne : q ≠ v) (n : ℕ) :
+    ∃ f : K, f ∉ q.toValuationSubring ∧ (∀ w, w ≠ q → f ∈ w.toValuationSubring) ∧
+      f ≠ 0 ∧ v.ord f = n := by
+  classical
+  obtain ⟨f, reg, pole, nz, ord⟩ := prescribed {q} q (Finset.mem_singleton_self q) v
+    (fun h => ne (Finset.mem_singleton.mp h).symm) n
+  exact ⟨f, pole q (Finset.mem_singleton_self q),
+    fun w h => reg w (mt Finset.mem_singleton.mp h), nz, ord⟩
+
 theorem exists_pole_only_at (Q₀ : Place k K) :
     ∃ f : K, f ∉ Q₀.toValuationSubring ∧ ∀ v : Place k K, v ≠ Q₀ → f ∈ v.toValuationSubring := by
   classical
-  set G : ℤ := (genusFF k K : ℤ) with hG
-  set D : Divisor k K := Finsupp.single Q₀ (2 * G) with hD
-  set E : Divisor k K := Finsupp.single Q₀ (2 * G + 1) with hE
-  have hDE : D ≤ E := by
-    rw [hD, hE]
-    exact Finsupp.single_le_single.mpr (by omega)
-  have hlt : LSpace D < LSpace E :=
-    lSpace_lt hDE
-      (by rw [hD, degree_single]; omega) (by rw [hD, hE, degree_single, degree_single]; omega)
-  obtain ⟨f, hfE, hfD⟩ := IsConcreteLE.exists_of_lt hlt
-  have hagree : ∀ v, v ≠ Q₀ → D v = E v := fun v hv => by
-    rw [hD, hE, Finsupp.single_eq_of_ne hv, Finsupp.single_eq_of_ne hv]
-  obtain ⟨hf0, hord⟩ := ord_lt_of_mem_of_not_mem hagree hfE hfD
-  have hG0 : 0 ≤ G := by rw [hG]; exact Nat.cast_nonneg _
-  refine ⟨f, not_mem_of_ord_neg Q₀ ?_, fun v hv => ?_⟩
-  · rw [hD, Finsupp.single_eq_same] at hord
-    omega
-  · refine v.mem_of_ord_nonneg hf0 ?_
-    have h := neg_le_ord_of_mem hfE hf0 v
-    rwa [hE, Finsupp.single_eq_of_ne hv, neg_zero] at h
+  have : Infinite (Place k K) := IsCurveOver.infinite_places Q₀
+  obtain ⟨v, hv⟩ := Infinite.exists_notMem_finset ({Q₀} : Finset (Place k K))
+  obtain ⟨f, pole, reg, _⟩ := onePole Q₀ v
+    (fun h => hv (Finset.mem_singleton.mpr h.symm)) 0
+  exact ⟨f, pole, reg⟩
 
+omit [Algebra.EssFiniteType k K] in
 theorem exists_not_mem_finset (Q₀ : Place k K) (T : Finset (Place k K)) :
     ∃ v : Place k K, v ∉ T := by
-  classical
-  obtain ⟨f, hfQ, hfreg⟩ := exists_pole_only_at Q₀
-  have hzero : ∀ c : k, ∃ z : Place k K, 0 < z.ord (f - algebraMap k K c) := by
-    intro c
-    set g : K := f - algebraMap k K c with hg
-    have hgQ : g ∉ Q₀.toValuationSubring := fun h => hfQ <| by
-      have : f = g + algebraMap k K c := by rw [hg, sub_add_cancel]
-      rw [this]
-      exact add_mem h (Q₀.algebraMap_mem' c)
-    have hg0 : g ≠ 0 := fun h => hgQ (h ▸ zero_mem _)
-    obtain ⟨E, hE, hE0⟩ := HasPrincipalDivisors.exists_divisor (K := k) (F := K) g hg0
-    have hEQ : E Q₀ < 0 := by
-      rw [hE]
-      by_contra h
-      push Not at h
-      exact hgQ (Q₀.mem_of_ord_nonneg hg0 h)
-    rw [degree_eq_sum] at hE0
-    obtain ⟨z, -, hz⟩ := Finset.exists_pos_of_sum_zero_of_exists_nonzero (fun v => E v) hE0
-      ⟨Q₀, Finsupp.mem_support_iff.mpr hEQ.ne, hEQ.ne⟩
-    exact ⟨z, by rw [← hE]; exact hz⟩
-  choose z hz using hzero
-  have hinj : Function.Injective z := by
-    intro c c' hcc'
-    by_contra hne
-    have h1 := hz c
-    have h2 := hz c'
-    rw [← hcc'] at h2
-    set w := z c
-    have hm1 : f - algebraMap k K c ∈ w.toValuationSubring :=
-      w.mem_of_ord_nonneg (fun h => by
-        rw [h, w.ord_zero] at h1
-        exact lt_irrefl 0 h1) h1.le
-    have hm2 : f - algebraMap k K c' ∈ w.toValuationSubring :=
-      w.mem_of_ord_nonneg (fun h => by
-        rw [h, w.ord_zero] at h2
-        exact lt_irrefl 0 h2) h2.le
-    have hM1 := (mk_mem_maximalIdeal_iff w hm1).mpr (Or.inr h1)
-    have hM2 := (mk_mem_maximalIdeal_iff w hm2).mpr (Or.inr h2)
-    have hdiff := Ideal.sub_mem _ hM2 hM1
-    have heq : (⟨f - algebraMap k K c', hm2⟩ : w.toValuationSubring) - ⟨f - algebraMap k K c, hm1⟩
-        = ⟨algebraMap k K (c - c'), w.algebraMap_mem' _⟩ := by
-      apply Subtype.ext
-      simp only [map_sub]
-      push_cast
-      ring
-    rw [heq] at hdiff
-    exact (IsLocalRing.mem_maximalIdeal _ |>.mp hdiff) (isUnit_algebraMap w (sub_ne_zero.mpr hne))
-  by_contra hall
-  push Not at hall
-  have : Finite k := Finite.of_injective (fun c => (⟨z c, hall (z c)⟩ : ↥T))
-    (fun c c' h => hinj (congrArg Subtype.val h :))
-  exact not_finite k
+  have : Infinite (Place k K) := IsCurveOver.infinite_places Q₀
+  exact Infinite.exists_notMem_finset T
 
 end Outside
 
@@ -334,148 +316,23 @@ variable {k K : Type*} [Field k] [IsAlgClosed k] [Field K] [Algebra k K]
 theorem exists_piece (Q v₀ : Place k K) (hQ : Q ≠ v₀) :
     ∃ s : K, s ∉ Q.toValuationSubring ∧ (∀ v, v ≠ Q → s ∈ v.toValuationSubring) ∧
       v₀.adicValuation s ≤ exp (-2 : ℤ) := by
-  classical
-  set G : ℤ := (genusFF k K : ℤ) with hG
-  have hG0 : 0 ≤ G := by rw [hG]; exact Nat.cast_nonneg _
-  set m : ℤ := 2 * G + 2 with hm
-  set D : Divisor k K := Finsupp.single Q (m - 1) - Finsupp.single v₀ 2 with hD
-  set E : Divisor k K := Finsupp.single Q m - Finsupp.single v₀ 2 with hE
-  have hDE : D ≤ E := by
-    rw [hD, hE]
-    exact sub_le_sub_right (Finsupp.single_le_single.mpr (by omega)) _
-  have hdD : D.degree = m - 1 - 2 := by rw [hD, map_sub, degree_single, degree_single]
-  have hdE : E.degree = m - 2 := by rw [hE, map_sub, degree_single, degree_single]
-  have hlt : LSpace D < LSpace E :=
-    lSpace_lt hDE (by rw [hdD]; omega) (by rw [hdD, hdE]; omega)
-  obtain ⟨s, hsE, hsD⟩ := IsConcreteLE.exists_of_lt hlt
-  have hagree : ∀ v, v ≠ Q → D v = E v := fun v hv => by
-    rw [hD, hE, Finsupp.sub_apply, Finsupp.sub_apply, Finsupp.single_eq_of_ne hv,
-      Finsupp.single_eq_of_ne hv]
-  obtain ⟨hs0, hord⟩ := ord_lt_of_mem_of_not_mem hagree hsE hsD
-  have hDQ : D Q = m - 1 := by
-    rw [hD, Finsupp.sub_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hQ, sub_zero]
-  refine ⟨s, not_mem_of_ord_neg Q (by rw [hDQ] at hord; omega), fun v hv => ?_, ?_⟩
-  · refine v.mem_of_ord_nonneg hs0 ?_
-    have h := neg_le_ord_of_mem hsE hs0 v
-    have hEv : E v ≤ 0 := by
-      rw [hE, Finsupp.sub_apply, Finsupp.single_eq_of_ne hv, zero_sub, neg_nonpos]
-      exact Finsupp.single_nonneg.mpr (by norm_num) v
-    omega
-  · have h := hsE v₀
-    have hEv₀ : E v₀ = -2 := by
-      rw [hE, Finsupp.sub_apply, Finsupp.single_eq_of_ne hQ.symm, Finsupp.single_eq_same, zero_sub]
-    rwa [hEv₀] at h
+  obtain ⟨s, pole, reg, nz, order⟩ := onePole Q v₀ hQ 2
+  exact ⟨s, pole, reg, (v₀.valuation_bound_iff s 2).mpr (Or.inr (by omega))⟩
 
 theorem exists_piece₀ (Q₀ v₀ : Place k K) (hQ : Q₀ ≠ v₀) :
     ∃ s : K, s ∉ Q₀.toValuationSubring ∧ (∀ v, v ≠ Q₀ → s ∈ v.toValuationSubring) ∧
       v₀.adicValuation s = exp (-1 : ℤ) := by
-  classical
-  set G : ℤ := (genusFF k K : ℤ) with hG
-  have hG0 : 0 ≤ G := by rw [hG]; exact Nat.cast_nonneg _
-  set m : ℤ := 2 * G + 2 with hm
-  set W : Divisor k K := Finsupp.single Q₀ m - Finsupp.single v₀ 1 with hW
-  set W₁ : Divisor k K := Finsupp.single Q₀ (m - 1) - Finsupp.single v₀ 1 with hW₁
-  set W₂ : Divisor k K := Finsupp.single Q₀ m - Finsupp.single v₀ 2 with hW₂
-  have hdW : W.degree = m - 1 := by rw [hW, map_sub, degree_single, degree_single]
-  have hdW₁ : W₁.degree = m - 1 - 1 := by rw [hW₁, map_sub, degree_single, degree_single]
-  have hdW₂ : W₂.degree = m - 2 := by rw [hW₂, map_sub, degree_single, degree_single]
-  have hle₁ : W₁ ≤ W := by
-    rw [hW₁, hW]
-    exact sub_le_sub_right (Finsupp.single_le_single.mpr (by omega)) _
-  have hle₂ : W₂ ≤ W := by
-    rw [hW₂, hW]
-    exact sub_le_sub_left (Finsupp.single_le_single.mpr (by norm_num)) _
-  have hlt₁ : LSpace W₁ < LSpace W := lSpace_lt hle₁
-    (by rw [hdW₁]; omega) (by rw [hdW₁, hdW]; omega)
-  have hlt₂ : LSpace W₂ < LSpace W := lSpace_lt hle₂
-    (by rw [hdW₂]; omega) (by rw [hdW₂, hdW]; omega)
-  obtain ⟨s, hsW, hs₁, hs₂⟩ := exists_mem_not_mem_not_mem (not_le_of_gt hlt₁) (not_le_of_gt hlt₂)
-  have hagree₁ : ∀ v, v ≠ Q₀ → W₁ v = W v := fun v hv => by
-    rw [hW₁, hW, Finsupp.sub_apply, Finsupp.sub_apply, Finsupp.single_eq_of_ne hv,
-      Finsupp.single_eq_of_ne hv]
-  have hagree₂ : ∀ v, v ≠ v₀ → W₂ v = W v := fun v hv => by
-    rw [hW₂, hW, Finsupp.sub_apply, Finsupp.sub_apply, Finsupp.single_eq_of_ne hv,
-      Finsupp.single_eq_of_ne hv]
-  obtain ⟨hs0, hordQ⟩ := ord_lt_of_mem_of_not_mem hagree₁ hsW hs₁
-  obtain ⟨-, hordv⟩ := ord_lt_of_mem_of_not_mem hagree₂ hsW hs₂
-  have hW₁Q : W₁ Q₀ = m - 1 := by
-    rw [hW₁, Finsupp.sub_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hQ, sub_zero]
-  have hW₂v : W₂ v₀ = -2 := by
-    rw [hW₂, Finsupp.sub_apply, Finsupp.single_eq_of_ne hQ.symm, Finsupp.single_eq_same, zero_sub]
-  have hWv : W v₀ = -1 := by
-    rw [hW, Finsupp.sub_apply, Finsupp.single_eq_of_ne hQ.symm, Finsupp.single_eq_same, zero_sub]
-  refine ⟨s, not_mem_of_ord_neg Q₀ (by rw [hW₁Q] at hordQ; omega), fun v hv => ?_, ?_⟩
-  · refine v.mem_of_ord_nonneg hs0 ?_
-    have h := neg_le_ord_of_mem hsW hs0 v
-    have hWle : W v ≤ 0 := by
-      rw [hW, Finsupp.sub_apply, Finsupp.single_eq_of_ne hv, zero_sub, neg_nonpos]
-      exact Finsupp.single_nonneg.mpr (by norm_num) v
-    omega
-  · have h1 := neg_le_ord_of_mem hsW hs0 v₀
-    rw [hWv, neg_neg] at h1
-    rw [hW₂v] at hordv
-    have hord1 : v₀.ord s = 1 := by omega
-    rw [v₀.adicValuation_eq_exp_neg_ord hs0, hord1]
+  obtain ⟨s, pole, reg, nz, order⟩ := onePole Q₀ v₀ hQ 1
+  refine ⟨s, pole, reg, ?_⟩
+  rw [v₀.adicValuation_eq_exp_neg_ord nz, order, Nat.cast_one]
 
 theorem exists_fn (N : Finset (Place k K)) (hN : N.Nonempty) :
     ∃ t : K, (∀ v, v ∉ N → t ∈ v.toValuationSubring) ∧ (∀ Q ∈ N, t ∉ Q.toValuationSubring) ∧
       ∃ v₀ : Place k K, v₀ ∉ N ∧ v₀.ord t = 1 := by
-  classical
-  obtain ⟨Q₀, hQ₀⟩ := hN
-  obtain ⟨v₀, hv₀⟩ := exists_not_mem_finset Q₀ N
-  have hne : ∀ Q ∈ N, Q ≠ v₀ := fun Q hQ h => hv₀ (h ▸ hQ)
-  obtain ⟨s₀, hs₀Q, hs₀reg, hs₀v⟩ := exists_piece₀ Q₀ v₀ (hne Q₀ hQ₀)
-  have hpiece : ∀ Q : Place k K, ∃ s : K, Q ∈ N → Q ≠ Q₀ →
-      s ∉ Q.toValuationSubring ∧ (∀ v, v ≠ Q → s ∈ v.toValuationSubring) ∧
-        v₀.adicValuation s ≤ exp (-2 : ℤ) := by
-    intro Q
-    by_cases hQ : Q ∈ N
-    · obtain ⟨s, h1, h2, h3⟩ := exists_piece Q v₀ (hne Q hQ)
-      exact ⟨s, fun _ _ => ⟨h1, h2, h3⟩⟩
-    · exact ⟨0, fun h _ => (hQ h).elim⟩
-  choose s hs using hpiece
-  let tQ : Place k K → K := fun Q => if Q = Q₀ then s₀ else s Q
-  have htQ₀ : tQ Q₀ = s₀ := ite_eq_left rfl
-  have htQ : ∀ Q, Q ≠ Q₀ → tQ Q = s Q := fun Q h => ite_eq_right h
-  have hreg : ∀ Q ∈ N, ∀ v, v ≠ Q → tQ Q ∈ v.toValuationSubring := by
-    intro Q hQ v hv
-    by_cases h : Q = Q₀
-    · rw [h] at hv ⊢
-      rw [htQ₀]
-      exact hs₀reg v hv
-    · rw [htQ Q h]
-      exact (hs Q hQ h).2.1 v hv
-  have hpole : ∀ Q ∈ N, tQ Q ∉ Q.toValuationSubring := by
-    intro Q hQ
-    by_cases h : Q = Q₀
-    · rw [h, htQ₀]
-      exact hs₀Q
-    · rw [htQ Q h]
-      exact (hs Q hQ h).1
-  have hsmall : ∀ Q ∈ N.erase Q₀, v₀.adicValuation (tQ Q) ≤ exp (-2 : ℤ) := by
-    intro Q hQ
-    rw [htQ Q (Finset.ne_of_mem_erase hQ)]
-    exact (hs Q (Finset.mem_of_mem_erase hQ) (Finset.ne_of_mem_erase hQ)).2.2
-  refine ⟨∑ Q ∈ N, tQ Q, fun v hv => ?_, fun Q hQ ht => ?_, v₀, hv₀, ?_⟩
-  · exact sum_mem fun Q hQ => hreg Q hQ v (fun h => hv (h ▸ hQ))
-  · apply hpole Q hQ
-    have hsplit : tQ Q = ∑ Q' ∈ N, tQ Q' - ∑ Q' ∈ N.erase Q, tQ Q' := by
-      rw [← Finset.add_sum_erase N tQ hQ, add_sub_cancel_right]
-    rw [hsplit]
-    exact sub_mem ht (sum_mem fun Q' hQ' =>
-      hreg Q' (Finset.mem_of_mem_erase hQ') Q (Finset.ne_of_mem_erase hQ').symm)
-  · have hsum : ∑ Q ∈ N, tQ Q = tQ Q₀ + ∑ Q ∈ N.erase Q₀, tQ Q :=
-      (Finset.add_sum_erase N tQ hQ₀).symm
-    have h0 : v₀.adicValuation (tQ Q₀) = exp (-1 : ℤ) := by rw [htQ₀]; exact hs₀v
-    have hrest : v₀.adicValuation (∑ Q ∈ N.erase Q₀, tQ Q) ≤ exp (-2 : ℤ) :=
-      Valuation.map_sum_le _ hsmall
-    have hval : v₀.adicValuation (∑ Q ∈ N, tQ Q) = exp (-1 : ℤ) := by
-      rw [hsum, Valuation.map_add_eq_of_lt_left, h0]
-      rw [h0]
-      exact hrest.trans_lt (WithZero.exp_lt_exp.mpr (by norm_num))
-    change -(WithZero.log (v₀.adicValuation (∑ Q ∈ N, tQ Q))) = 1
-    rw [hval, WithZero.log_exp]
-    norm_num
+  obtain ⟨q, hq⟩ := hN
+  obtain ⟨v, hv⟩ := exists_not_mem_finset q N
+  obtain ⟨f, regular, poles, _, order⟩ := prescribed N q hq v hv 1
+  exact ⟨f, regular, poles, v, hv, order.trans Nat.cast_one⟩
 
 end TheFunction
 
@@ -485,96 +342,18 @@ open IntermediateField
 
 variable {k K : Type*} [Field k] [Field K] [Algebra k K]
 
-theorem isTranscendenceBasis_of_transcendental {x : K} (hx : Transcendental k x)
-    (hfd : FiniteDimensional k⟮x⟯ K) : IsTranscendenceBasis k (fun _ : Fin 1 => x) := by
-  have hind : AlgebraicIndependent k (fun _ : Fin 1 => x) :=
-    algebraicIndependent_unique_type_iff.mpr hx
-  refine hind.isTranscendenceBasis_iff_isAlgebraic.mpr ?_
-  have hr : Set.range (fun _ : Fin 1 => x) = ({x} : Set K) := by
-    ext y
-    simp [eq_comm]
-  rw [hr, ← IntermediateField.isAlgebraic_adjoin_iff_top]
-  have := hfd
-  exact Algebra.IsAlgebraic.of_finite k⟮x⟯ K
-
-theorem isAlgebraic_adjoin_of_transcendental {x : K} (hx : Transcendental k x)
-    (hfd : FiniteDimensional k⟮x⟯ K) {t : K} (ht : Transcendental k t) :
-    Algebra.IsAlgebraic k⟮t⟯ K := by
-  classical
-  have htind : AlgebraicIndepOn k id ({t} : Set K) := by
-    refine algebraicIndependent_unique_type_iff.mpr ?_
-    simpa using ht
-  obtain ⟨s, hts, hbasis⟩ := exists_isTranscendenceBasis_superset htind
-  have hcard := hbasis.lift_cardinalMk_eq (isTranscendenceBasis_of_transcendental hx hfd)
-  simp only [Cardinal.mk_fin, Nat.cast_one, Cardinal.lift_one, Cardinal.lift_eq_one] at hcard
-  have hsub : s.Subsingleton := Cardinal.mk_le_one_iff_set_subsingleton.mp hcard.le
-  have hseq : s = {t} := hsub.eq_singleton_of_mem (hts rfl)
-  subst hseq
-  have h := hbasis.isAlgebraic_field
-  rwa [Subtype.range_coe] at h
-
-theorem finiteDimensional_adjoin_of_transcendental {x : K} (hx : Transcendental k x)
-    (hfd : FiniteDimensional k⟮x⟯ K) {t : K} (ht : Transcendental k t) :
-    FiniteDimensional k⟮t⟯ K := by
-  classical
-  have := hfd
-  have halg : Algebra.IsAlgebraic k⟮t⟯ K := isAlgebraic_adjoin_of_transcendental hx hfd ht
-  obtain ⟨s, hs⟩ := Module.finite_def.mp hfd
-  set E : IntermediateField k⟮t⟯ K :=
-    IntermediateField.adjoin k⟮t⟯ (insert x (↑s : Set K)) with hE
-  have hxE : x ∈ E := IntermediateField.subset_adjoin _ _ (Set.mem_insert _ _)
-  have hrange : ∀ r : k⟮x⟯, (r : K) ∈ E := by
-    intro r
-    have hle : k⟮x⟯ ≤ E.restrictScalars k :=
-      IntermediateField.adjoin_simple_le_iff.mpr
-        ((IntermediateField.mem_restrictScalars k).mpr hxE)
-    exact (IntermediateField.mem_restrictScalars k).mp (hle r.2)
-  have hmem : ∀ y : K, y ∈ E := by
-    intro y
-    have hy : y ∈ Submodule.span k⟮x⟯ (↑s : Set K) := by
-      rw [hs]; exact Submodule.mem_top
-    refine Submodule.span_induction (fun z hz => ?_) ?_ (fun z w _ _ hz hw => ?_)
-      (fun r z _ hz => ?_) hy
-    · exact IntermediateField.subset_adjoin _ _ (Set.mem_insert_of_mem _ hz)
-    · exact zero_mem E
-    · exact add_mem hz hw
-    · rw [Algebra.smul_def]
-      exact mul_mem (hrange r) hz
-  have htop : E = ⊤ := by
-    rw [eq_top_iff]
-    intro y _
-    exact hmem y
-  have : Finite ↥(insert x (↑s : Set K)) :=
-    Set.Finite.to_subtype ((s.finite_toSet).insert x)
-  have hfdE : FiniteDimensional k⟮t⟯ ↥E := by
-    rw [hE]
-    exact IntermediateField.finiteDimensional_adjoin
-      (fun z _ => (halg.isAlgebraic z).isIntegral)
-  rw [htop] at hfdE
-  have := hfdE
-  exact LinearEquiv.finiteDimensional
-    (IntermediateField.topEquiv (F := k⟮t⟯) (E := K)).toLinearEquiv
-
 theorem transcendental_of_not_mem [IsAlgClosed k] {t : K} (Q : Place k K)
     (ht : t ∉ Q.toValuationSubring) : Transcendental k t := by
-  intro halg
-  have : Algebra.IsAlgebraic k k⟮t⟯ := IntermediateField.isAlgebraic_adjoin_simple halg.isIntegral
-  have : Algebra.IsIntegral k k⟮t⟯ := Algebra.isAlgebraic_iff_isIntegral.mp inferInstance
-  obtain ⟨c, hc⟩ := (IsAlgClosed.algebraMap_bijective_of_isIntegral (k := k) (K := k⟮t⟯)).2
-    ⟨t, IntermediateField.mem_adjoin_simple_self k t⟩
-  apply ht
-  have h := congrArg (fun z : k⟮t⟯ => (z : K)) hc
-  simp only [IntermediateField.coe_algebraMap_apply] at h
-  rw [← h]
-  exact Q.algebraMap_mem' c
+  intro alg
+  exact ht (Q.mem_toValuationSubring_of_isIntegral
+    (alg.isIntegral.tower_top (A := Q.toValuationSubring)))
 
 theorem mem_of_isIntegral_of_le {A₀ : Subalgebra k K} (O : ValuationSubring K)
     (hle : ∀ a ∈ A₀, a ∈ O) {y : K} (hy : IsIntegral A₀ y) : y ∈ O := by
-  let : Algebra A₀ O := (A₀.val.toRingHom.codRestrict O (fun a => hle a a.2)).toAlgebra
-  have : IsScalarTower A₀ O K := IsScalarTower.of_algebraMap_eq (fun a => rfl)
-  obtain ⟨z, hz⟩ := IsIntegrallyClosed.algebraMap_eq_of_integral (R := O) (hy.tower_top (A := O))
-  rw [← hz]
-  exact z.2
+  let : Algebra A₀ O := (A₀.val.toRingHom.codRestrict O.toSubring
+    (fun a => hle _ a.property)).toAlgebra
+  have : IsScalarTower A₀ O K := IsScalarTower.of_algebraMap_eq' rfl
+  exact LocalSubring.mem_of_isMax_of_isIntegral O.isMax_toLocalSubring (hy.tower_top (A := O))
 
 end FieldTheory
 
@@ -609,7 +388,7 @@ theorem mem_centre_iff {C : Subalgebra k K} {Q : Place k K}
     (hQ : ∀ c : C, (c : K) ∈ Q.toValuationSubring) (g : C) :
     g ∈ centre C Q hQ ↔ (g : K) = 0 ∨ 0 < Q.ord (g : K) := by
   rw [centre, Ideal.mem_comap]
-  exact mk_mem_maximalIdeal_iff Q (hQ g)
+  exact Q.mk_mem_maximalIdeal_iff_eq_zero_or_ord_pos (hQ g)
 
 theorem isPrime_centre {C : Subalgebra k K} {Q : Place k K}
     (hQ : ∀ c : C, (c : K) ∈ Q.toValuationSubring) : (centre C Q hQ).IsPrime :=
@@ -617,87 +396,55 @@ theorem isPrime_centre {C : Subalgebra k K} {Q : Place k K}
 
 theorem mem_nonunits_iff_of_mem (v : Place k K) {g : K} (hg : g ∈ v.toValuationSubring) :
     g ∈ v.toValuationSubring.nonunits ↔ g = 0 ∨ 0 < v.ord g := by
-  rw [ValuationSubring.mem_nonunits_iff_exists_mem_maximalIdeal]
-  exact ⟨fun ⟨_, h⟩ => (mk_mem_maximalIdeal_iff v hg).mp h,
-    fun h => ⟨hg, (mk_mem_maximalIdeal_iff v hg).mpr h⟩⟩
+  exact (v.toValuationSubring.coe_mem_nonunits_iff (a := ⟨g, hg⟩)).trans
+    (v.mk_mem_maximalIdeal_iff_eq_zero_or_ord_pos hg)
 
 theorem exists_inv_not_mem (C : Subalgebra k K) [IsFractionRing C K] (Q : Place k K)
     (hQ : ∀ c : C, (c : K) ∈ Q.toValuationSubring) :
     ∃ c : C, c ≠ 0 ∧ (c : K)⁻¹ ∉ Q.toValuationSubring := by
-  by_contra hall
-  push Not at hall
-  apply Q.ne_top'
-  refine SetLike.ext fun z => ⟨fun _ => ValuationSubring.mem_top z, fun _ => ?_⟩
-  obtain ⟨a, b, hb, rfl⟩ := IsFractionRing.div_surjective (A := C) z
-  have hb0 : b ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp hb
-  rw [div_eq_mul_inv]
-  exact mul_mem (hQ a) (hall b hb0)
+  obtain ⟨x, _, hx⟩ := exists_mem_notMem_of_lt (lt_top_iff_ne_top.mpr Q.ne_top')
+  obtain ⟨a, b, hb, eq⟩ := IsFractionRing.div_surjective (A := C) x
+  refine ⟨b, nonZeroDivisors.ne_zero hb, fun inv => hx ?_⟩
+  rw [← eq, div_eq_mul_inv]
+  exact mul_mem (hQ a) inv
 
 variable [IsAlgClosed k] [IsCurveOver k K] [Algebra.EssFiniteType k K]
 
 theorem holRing_structure (N : Finset (Place k K)) (hN : N.Nonempty) :
     IsDedekindDomain (holRing N) ∧ IsFractionRing (holRing N) K ∧
       ∃ t : K, t ∈ holRing N ∧ ∀ Q ∈ N, t ∉ Q.toValuationSubring := by
-  classical
-  obtain ⟨t, htreg, htpole, v₀, hv₀, hv₀t⟩ := exists_fn N hN
-  obtain ⟨Q₀, hQ₀⟩ := hN
-  have httr : Transcendental k t := transcendental_of_not_mem Q₀ (htpole Q₀ hQ₀)
-  obtain ⟨x, hx, hxfin, -⟩ := IsCurveOver.exists_separating_transcendental (K := k) (F := K)
-  have hfin : FiniteDimensional k⟮t⟯ K := finiteDimensional_adjoin_of_transcendental hx hxfin httr
-  have : Algebra.IsAlgebraic k⟮x⟯ K := by
-    have := hxfin
-    exact Algebra.IsAlgebraic.of_finite k⟮x⟯ K
-  have hsep : Algebra.IsSeparable k⟮t⟯ K := Place.isSeparable_adjoin_of_ord_eq_one x v₀ hv₀t
-  have htC : t ∈ holRing N := mem_holRing_iff.mpr htreg
-  have hA₀C : Algebra.adjoin k ({t} : Set K) ≤ holRing N :=
-    Algebra.adjoin_le (Set.singleton_subset_iff.mpr htC)
-  have : IsPrincipalIdealRing (Algebra.adjoin k ({t} : Set K)) :=
-    IsPrincipalIdealRing.of_surjective (Polynomial.algEquivOfTranscendental k t
-      httr).toAlgHom.toRingHom
-      (Polynomial.algEquivOfTranscendental k t httr).surjective
-  have : IsDedekindDomain (Algebra.adjoin k ({t} : Set K)) := IsPrincipalIdealRing.isDedekindDomain
-    _
-  let : Algebra (Algebra.adjoin k ({t} : Set K)) (holRing N) := (Subalgebra.inclusion
-    hA₀C).toRingHom.toAlgebra
-  have : IsScalarTower (Algebra.adjoin k ({t} : Set K)) (holRing N) K :=
-    IsScalarTower.of_algebraMap_eq (fun a => rfl)
-  have hSD : IsDedekindDomain (integralClosure (Algebra.adjoin k ({t} : Set K)) K) :=
-    integralClosure.isDedekindDomain (Algebra.adjoin k ({t} : Set K)) k⟮t⟯ K
-  have hSF : IsFractionRing (integralClosure (Algebra.adjoin k ({t} : Set K)) K) K :=
-    integralClosure.isFractionRing_of_finite_extension k⟮t⟯ K
-  have hts : t ∈ integralClosure (Algebra.adjoin k ({t} : Set K)) K := by
-    rw [mem_integralClosure_iff]
-    exact (isIntegral_algebraMap (R := Algebra.adjoin k ({t} : Set K)) (A := K)
-      (x := ⟨t, Algebra.self_mem_adjoin_singleton k t⟩))
-  have hIC : IsIntegralClosure (holRing N) (Algebra.adjoin k ({t} : Set K)) K := by
-    refine ⟨Subtype.val_injective, fun {y} => ⟨fun hy => ⟨⟨y, ?_⟩, rfl⟩, ?_⟩⟩
-    · refine mem_holRing_iff.mpr fun Q hQN => mem_of_isIntegral_of_le Q.toValuationSubring ?_ hy
-      intro a ha
-      have hle : Algebra.adjoin k ({t} : Set K) ≤ holRing N := hA₀C
-      exact (mem_holRing_iff.mp (hle ha)) Q hQN
-    · rintro ⟨c, rfl⟩
-      have hc : (c : K) ∈ holRing N := c.2
-      suffices hcS : (c : K) ∈ (algebraMap (integralClosure (Algebra.adjoin k ({t} : Set K)) K)
-        K).range by
-        obtain ⟨z, hz⟩ := hcS
-        change IsIntegral (Algebra.adjoin k ({t} : Set K)) (c : K)
-        rw [← hz]
-        exact (mem_integralClosure_iff _ _).mp z.2
-      refine IsDedekindDomain.HeightOneSpectrum.mem_integers_of_valuation_le_one K _ fun P => ?_
-      set w : Place k K := Place.ofHeightOneSpectrum (K := k) P with hw
-      have htw : t ∈ w.toValuationSubring := by
-        rw [hw, Place.ofHeightOneSpectrum_toValuationSubring, Valuation.mem_valuationSubring_iff]
-        exact P.valuation_le_one ⟨t, hts⟩
-      have hwN : w ∉ N := fun h => htpole w h htw
-      have hcw : (c : K) ∈ w.toValuationSubring := (mem_holRing_iff.mp hc) w hwN
-      rwa [hw, Place.ofHeightOneSpectrum_toValuationSubring, Valuation.mem_valuationSubring_iff]
-        at hcw
-  have hCD : IsDedekindDomain (holRing N) :=
-    IsIntegralClosure.isDedekindDomain (Algebra.adjoin k ({t} : Set K)) k⟮t⟯ K (holRing N)
-  have hCF : IsFractionRing (holRing N) K :=
-    IsIntegralClosure.isFractionRing_of_finite_extension (Algebra.adjoin k ({t} : Set K)) k⟮t⟯ K
-      (holRing N)
-  exact ⟨hCD, hCF, t, htC, htpole⟩
+  obtain ⟨t, regular, poles, _⟩ := exists_fn N hN
+  obtain ⟨q, hq⟩ := hN
+  have tr := transcendental_of_not_mem q (poles q hq)
+  obtain ⟨x, _, fin, _⟩ := IsCurveOver.exists_separating_transcendental (K := k) (F := K)
+  have : FiniteDimensional k⟮t⟯ K := finiteDimensional_adjoin_of_transcendental x tr
+  let A := Algebra.adjoin k ({t} : Set K)
+  have : IsPrincipalIdealRing A := Polynomial.isPrincipalIdealRing_adjoin k tr
+  have ht : t ∈ holRing N := mem_holRing_iff.mpr regular
+  have incl : A ≤ holRing N := Algebra.adjoin_le (Set.singleton_subset_iff.mpr ht)
+  let : Algebra A (holRing N) := (Subalgebra.inclusion incl).toRingHom.toAlgebra
+  have : IsScalarTower A (holRing N) K := IsScalarTower.of_algebraMap_eq' rfl
+  have : IsIntegralClosure (holRing N) A K := by
+    refine ⟨Subtype.val_injective, fun {y} => ?_⟩
+    constructor
+    · intro hy
+      exact ⟨⟨y, mem_holRing_iff.mpr fun w hw =>
+        w.mem_toValuationSubring_of_isIntegral_adjoin (regular w hw) hy⟩, rfl⟩
+    · rintro ⟨b, rfl⟩
+      change IsIntegral A.toSubring (b : K)
+      apply A.toSubring.isIntegral_of_mem_all_valuationSubrings
+      intro O contains
+      rcases eq_or_ne O ⊤ with rfl | proper
+      · exact ValuationSubring.mem_top _
+      obtain ⟨w, eq⟩ := Place.exists_of_valuationSubring_of_finiteDimensional t O
+        (fun a : k => contains (A.algebraMap_mem a)) proper
+      have wt : t ∈ w.toValuationSubring := eq.symm ▸
+        (show t ∈ O from contains (Algebra.self_mem_adjoin_singleton k t))
+      have outside : w ∉ N := fun hw => poles w hw wt
+      exact eq ▸ (mem_holRing_iff.mp b.property w outside)
+  exact ⟨(IsIntegralClosure.isDedekindDomain_and_comap_surjective_and_quasiFinite
+      A k⟮t⟯ K (holRing N)).1,
+    IsIntegralClosure.isFractionRing_of_finite_extension A k⟮t⟯ K (holRing N), t, ht, poles⟩
 
 theorem holRing_dictionary (N : Finset (Place k K)) (hN : N.Nonempty) :
     IsDedekindDomain ↥(holRing N) ∧
@@ -708,58 +455,35 @@ theorem holRing_dictionary (N : Finset (Place k K)) (hN : N.Nonempty) :
       ∃ 𝔪 : Ideal ↥(holRing N), 𝔪.IsMaximal ∧
         ∀ g : ↥(holRing N), g ∈ 𝔪 ↔ (g : K) = 0 ∨ 0 < Q.ord (g : K)) ∧
     (∀ 𝔭 : Ideal ↥(holRing N), 𝔭.IsPrime → 𝔭 ≠ ⊥ → 𝔭.IsMaximal) := by
-  classical
-  obtain ⟨hD, hF, t, htC, htpole⟩ := holRing_structure N hN
-  have := hD
-  have := hF
-  have hsub : ∀ Q : Place k K, Q ∉ N → ∀ c : holRing N, (c : K) ∈ Q.toValuationSubring :=
-    fun Q hQ c => (mem_holRing_iff.mp c.2) Q hQ
-  have hdim : ∀ 𝔭 : Ideal ↥(holRing N), 𝔭.IsPrime → 𝔭 ≠ ⊥ → 𝔭.IsMaximal :=
-    fun 𝔭 h𝔭 hne => h𝔭.isMaximal hne
-  have hcentre : ∀ Q : Place k K, ∀ hQ : Q ∉ N, (centre (holRing N) Q (hsub Q hQ)).IsMaximal := by
-    intro Q hQ
-    refine hdim _ (isPrime_centre (hsub Q hQ)) fun hbot => ?_
-    obtain ⟨c, hc0, hcinv⟩ := exists_inv_not_mem (holRing N) Q (hsub Q hQ)
-    have hcK : (c : K) ≠ 0 := fun h => hc0 (Subtype.ext h)
-    have hnot : c ∉ centre (holRing N) Q (hsub Q hQ) := by rw [hbot]; exact hc0
-    rw [mem_centre_iff] at hnot
-    push Not at hnot
-    have hord : Q.ord (c : K) = 0 := le_antisymm hnot.2 (ord_nonneg_of_mem Q (hsub Q hQ c))
-    exact hcinv (Q.mem_of_ord_nonneg (inv_ne_zero hcK)
-      (by rw [Q.ord_inv, hord, neg_zero]))
-  refine ⟨hD, fun 𝔪 h𝔪 => ?_, fun Q hQ => ⟨_, hcentre Q hQ, mem_centre_iff (hsub Q hQ)⟩, hdim⟩
-  have hne : 𝔪 ≠ ⊥ := by
-    intro hbot
-    rw [hbot] at h𝔪
-    have hfield : IsField (holRing N) := Ring.isField_iff_maximal_bot.mpr h𝔪
-    obtain ⟨Q₀, hQ₀⟩ := hN
-    obtain ⟨v₀, hv₀⟩ := exists_not_mem_finset Q₀ N
-    obtain ⟨c, hc0, hcinv⟩ := exists_inv_not_mem (holRing N) v₀ (hsub v₀ hv₀)
-    obtain ⟨b, hb⟩ := hfield.mul_inv_cancel hc0
-    have hcK : (c : K) ≠ 0 := fun h => hc0 (Subtype.ext h)
-    have hbK : (b : K) = (c : K)⁻¹ := by
-      have h := congrArg (fun z : holRing N => (z : K)) hb
-      simp only [Subalgebra.coe_mul, Subalgebra.coe_one] at h
-      exact (eq_inv_of_mul_eq_one_right h)
-    exact hcinv (hbK ▸ hsub v₀ hv₀ b)
-  set P : IsDedekindDomain.HeightOneSpectrum (holRing N) := ⟨𝔪, h𝔪.isPrime, hne⟩ with hP
-  set w : Place k K := Place.ofHeightOneSpectrum (K := k) P with hw
-  have hOw : w.toValuationSubring = (P.valuation K).valuationSubring := rfl
-  have hCw : ∀ c : holRing N, (c : K) ∈ w.toValuationSubring := fun c => by
-    rw [hOw, Valuation.mem_valuationSubring_iff]
-    exact P.valuation_le_one c
-  have hwN : w ∉ N := fun h => htpole w h (hCw ⟨t, htC⟩)
-  have hmem : ∀ g : holRing N, g ∈ 𝔪 ↔ (g : K) = 0 ∨ 0 < w.ord (g : K) := by
-    intro g
-    rw [← mk_mem_maximalIdeal_iff w (hCw g), ValuationSubring.valuation_lt_one_iff]
-    change g ∈ 𝔪 ↔ (P.valuation K).valuationSubring.valuation (g : K) < 1
-    rw [← (Valuation.isEquiv_valuation_valuationSubring (P.valuation K)).lt_one_iff_lt_one]
-    exact (P.valuation_lt_one_iff_mem g).symm
-  refine ⟨w, ⟨hwN, hmem⟩, fun Q' ⟨hQ'N, hQ'mem⟩ => ?_⟩
-  refine Place.eq_of_forall_coe_mem_nonunits_iff_of_isDedekindDomain (holRing N) Q' w
-    (hsub Q' hQ'N) hCw fun a => ?_
-  rw [mem_nonunits_iff_of_mem Q' (hsub Q' hQ'N a), mem_nonunits_iff_of_mem w (hCw a), ← hQ'mem a,
-    ← hmem a]
+  obtain ⟨dedekind, fraction, t, ht, poles⟩ := holRing_structure N hN
+  let C := holRing N
+  have regular (v : Place k K) (hv : v ∉ N) (a : C) : (a : K) ∈ v.toValuationSubring :=
+    mem_holRing_iff.mp a.property v hv
+  have closed (v : Place k K) (hv : v ∉ N) : (centre C v (regular v hv)).IsMaximal :=
+    (isPrime_centre (regular v hv)).isMaximal (v.center_ne_bot (R := C) (regular v hv))
+  refine ⟨dedekind, ?_, fun v hv => ⟨_, closed v hv, mem_centre_iff (regular v hv)⟩,
+    fun _ prime nz => prime.isMaximal nz⟩
+  intro m maximal
+  have ne : m ≠ ⊥ := by
+    obtain ⟨q, hq⟩ := hN
+    obtain ⟨v, hv⟩ := exists_not_mem_finset q N
+    intro zero
+    have same := maximal.eq_of_le (closed v hv).ne_top (zero.le.trans bot_le)
+    exact v.center_ne_bot (R := C) (regular v hv) (same.symm.trans zero)
+  let p : IsDedekindDomain.HeightOneSpectrum C := ⟨m, maximal.isPrime, ne⟩
+  let v : Place k K := Place.ofHeightOneSpectrum (K := k) p
+  have integral (a : C) : (a : K) ∈ v.toValuationSubring :=
+    (Valuation.mem_valuationSubring_iff (p.valuation K) _).mpr (p.valuation_le_one a)
+  have outside : v ∉ N := fun hv => poles v hv (integral ⟨t, ht⟩)
+  have detect (a : C) : a ∈ m ↔ (a : K) = 0 ∨ 0 < v.ord a := by
+    rw [← v.mk_mem_maximalIdeal_iff_eq_zero_or_ord_pos (integral a),
+      ValuationSubring.valuation_lt_one_iff]
+    exact (p.valuation_lt_one_iff_mem a).symm.trans
+      (Valuation.isEquiv_valuation_valuationSubring (p.valuation K)).lt_one_iff_lt_one
+  refine ⟨v, ⟨outside, detect⟩, fun w hw => ?_⟩
+  apply Place.eq_of_forall_coe_mem_nonunits_iff_of_isDedekindDomain C w v (regular w hw.1) integral
+  exact fun a => (mem_nonunits_iff_of_mem w (regular w hw.1 a)).trans
+    ((hw.2 a).symm.trans ((detect a).trans (mem_nonunits_iff_of_mem v (integral a)).symm))
 
 end Main
 
@@ -768,7 +492,7 @@ end HolomorphyRingAux
 end AlgebraicCurve
 
 open _root_.AlgebraicCurves.Places.Proofs in
-open _root_.AlgebraicCurve hiding isAlgebraic_adjoin_of_transcendental in
+open _root_.AlgebraicCurve in
 open Place_isDedekindDomain_iInf_toSubring_and_isMaximal_iff_of_finset_nonempty.AlgebraicCurve in
 theorem
   _root_.AlgebraicCurve.Place.isDedekindDomain_iInf_toSubring_and_isMaximal_iff_of_finset_nonempty

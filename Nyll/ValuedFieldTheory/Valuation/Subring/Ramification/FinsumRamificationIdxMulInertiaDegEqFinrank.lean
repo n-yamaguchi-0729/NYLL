@@ -1,445 +1,59 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_ValuationSubring_finsum_ramificationIdx_mul_inertiaDeg_eq_finrank.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.Algebra.BigOperators.Finprod
-public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
-public import Mathlib.Algebra.Module.Torsion.Free
-public import Mathlib.LinearAlgebra.Dimension.Finrank
-public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
-public import Mathlib.LinearAlgebra.Dimension.Localization
-public import Mathlib.RingTheory.Valuation.ValuationSubring
-public import Mathlib.RingTheory.Valuation.LocalSubring
-public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
-public import Mathlib.RingTheory.Localization.AtPrime.Basic
-public import Mathlib.RingTheory.Localization.Integral
-public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
-public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
-public import Mathlib.RingTheory.Ideal.Maps
-public import Mathlib.RingTheory.Ideal.Over
-public import Mathlib.RingTheory.Ideal.GoingUp
-public import Mathlib.RingTheory.DiscreteValuationRing.Basic
-public import Mathlib.RingTheory.DedekindDomain.Basic
-public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
-public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
-public import Mathlib.RingTheory.DedekindDomain.Dvr
-public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
-public import Mathlib.RingTheory.Noetherian.Basic
-public import Mathlib.RingTheory.Flat.TorsionFree
-public import Mathlib.NumberTheory.RamificationInertia.Ramification
 public import Mathlib.RingTheory.RamificationInertia.Ramification
+public import Mathlib.Algebra.BigOperators.Finprod
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.NumberTheory.RamificationInertia.Ramification
+public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
+public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import Mathlib.RingTheory.RamificationInertia.Inertia
-public import Mathlib.RingTheory.RamificationInertia.Basic
-public import Mathlib.Tactic.Ext
-public import Nyll.SchemeTheory.RingTheory.Localization.InertiaDegree
+public import Mathlib.RingTheory.Valuation.ValuationSubring
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.LinearAlgebra.Dimension.Localization
+import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
+import Mathlib.RingTheory.DedekindDomain.Dvr
+import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
+import Mathlib.RingTheory.Flat.TorsionFree
+import Mathlib.RingTheory.Localization.Integral
+import Mathlib.RingTheory.RamificationInertia.Basic
+import Nyll.ValuedFieldTheory.Valuation.Subring.Discrete.CenterOverDVR
+import Nyll.ValuedFieldTheory.Valuation.Subring.Ramification.RamificationAtCenter
+import StacksFrontier.RingTheory.IntegralClosure.DedekindDomain
 
-/-!
-# Valuation Subring finsum ramification Idx mul inertia Deg eq finrank
--/
+/-! # The fundamental identity for discrete valuation subrings -/
 
 @[expose] public section
 
-section ProofImplementation
+open IsDedekindDomain IsLocalRing
+open ValuationSubring.DVR
+  (Over isTorsionFree_integralClosure ramificationIdx_mul_inertiaDeg_eq_center
+    center center_isPrime center_liesOver eq_iff_center_eq over_valuationSubringAtPrime
+    primeAtCenter valuationSubringAtCenter_eq primeAtCenter_valuationSubringAtPrime
+      over_iff_comap_eq)
 
-namespace AlgebraicCurves.Valuations.Proofs
-namespace ValuationSubring_finsum_ramificationIdx_mul_inertiaDeg_eq_finrank
-
-open IsLocalRing IsDedekindDomain
-
-namespace ValuationSubring
-open _root_.ValuationSubring
-open _root_.ValuationSubring
-namespace FundamentalEquality
-
-variable {K F : Type*} [Field K] [Field F] [Algebra K F] (A : ValuationSubring K)
-
-theorem isUnit_iff_inv_mem {L : Type*} [Field L] (C : ValuationSubring L) (x : C)
-    (hx0 : (x : L) ≠ 0) : IsUnit x ↔ (x : L)⁻¹ ∈ C := by
-  refine ⟨fun hx => ?_, fun hx => ?_⟩
-  · obtain ⟨y, hy⟩ := hx.exists_left_inv
-    have hyx : (y : L) * (x : L) = 1 := by
-      have := congrArg (Subtype.val) hy
-      simpa using this
-    rw [← eq_inv_of_mul_eq_one_left hyx]
-    exact y.2
-  · exact isUnit_iff_exists_inv.mpr ⟨⟨_, hx⟩, Subtype.ext (mul_inv_cancel₀ hx0)⟩
-
-theorem mem_maximalIdeal_iff_inv_not_mem {L : Type*} [Field L] (C : ValuationSubring L) (x : C)
-    (hx0 : (x : L) ≠ 0) : x ∈ maximalIdeal C ↔ (x : L)⁻¹ ∉ C := by
-  rw [IsLocalRing.mem_maximalIdeal, _root_.mem_nonunits_iff, isUnit_iff_inv_mem C x hx0]
-
-theorem inertiaDeg_maximalIdeal_eq_one_of_isLocalization {R : Type*} [CommRing R]
-    (p : Ideal R) [p.IsMaximal] (Rₚ : Type*) [CommRing Rₚ] [Algebra R Rₚ]
-    [IsLocalization.AtPrime Rₚ p] [IsLocalRing Rₚ] :
-    (maximalIdeal Rₚ).inertiaDeg R = 1 :=
-  _root_.IsLocalization.AtPrime.inertiaDeg_maximalIdeal_eq_one p Rₚ
-
-/-- The condition that the valuation ring restricts to the given base valuation ring. -/
-def Over (B : ValuationSubring F) : Prop := ∀ x : K, algebraMap K F x ∈ B ↔ x ∈ A
-
-variable {A}
-
-/-- The algebra structure on the valuation subring induced by the base-ring map landing in it. -/
-abbrev overAlgebra (B : ValuationSubring F) (h : Over A B) : Algebra A B :=
-  (((algebraMap K F).comp A.subtype).codRestrict B fun a => (h a).mpr a.2).toAlgebra
-
-theorem coe_algebraMap_overAlgebra (B : ValuationSubring F) (h : Over A B) (a : A) :
-    letI := overAlgebra B h
-    ((algebraMap A B a : B) : F) = algebraMap K F a := rfl
-
-theorem isScalarTower_overAlgebra (B : ValuationSubring F) (h : Over A B) :
-    let := overAlgebra B h
-    IsScalarTower A B F := by
-  intro sharedOwner1
-  refine IsScalarTower.of_algebraMap_eq fun a => ?_
-  change algebraMap K F a = ((algebraMap A B a : B) : F)
-  rfl
-
-theorem algebraMap_overAlgebra_injective (B : ValuationSubring F) (h : Over A B) :
-    let := overAlgebra B h
-    Function.Injective (algebraMap A B) := by
-  intro sharedOwner1 a b hab
-  have := congrArg (fun z : B => (z : F)) hab
-  simp only [coe_algebraMap_overAlgebra] at this
-  exact Subtype.ext ((algebraMap K F).injective this)
-
-theorem comap_maximalIdeal_overAlgebra (B : ValuationSubring F) (h : Over A B) :
-    let := overAlgebra B h
-    (maximalIdeal B).comap (algebraMap A B) = maximalIdeal A := by
-  intro sharedOwner1
-  ext a
-  rw [Ideal.mem_comap]
-  by_cases ha0 : (a : K) = 0
-  · have : a = 0 := Subtype.ext ha0
-    subst this
-    rw [map_zero]
-    exact iff_of_true (Ideal.zero_mem _) (Ideal.zero_mem _)
-  have hb0 : ((algebraMap A B a : B) : F) ≠ 0 := by
-    rw [coe_algebraMap_overAlgebra]
-    exact (map_ne_zero _).mpr ha0
-  rw [mem_maximalIdeal_iff_inv_not_mem B _ hb0, mem_maximalIdeal_iff_inv_not_mem A _ ha0,
-    coe_algebraMap_overAlgebra, ← map_inv₀, h]
-
-theorem mem_of_mem_integralClosure (B : ValuationSubring F) (h : Over A B)
-    {y : F} (hy : y ∈ integralClosure A F) : y ∈ B := by
-  let := overAlgebra B h
-  have := isScalarTower_overAlgebra B h
-  have hyB : IsIntegral B y := ((mem_integralClosure_iff A F).mp hy).tower_top
-  obtain ⟨z, hz⟩ := (isIntegrallyClosed_iff F).mp inferInstance hyB
-  rw [← hz]
-  exact z.2
-
-theorem ne_top_of_over [IsDiscreteValuationRing A] (B : ValuationSubring F) (h : Over A B) :
-    B ≠ ⊤ := by
-  intro hB
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible A
-  have hϖ0 : (ϖ : K) ≠ 0 := fun h0 => hϖ.ne_zero (Subtype.ext h0)
-  have hϖA : (ϖ : K)⁻¹ ∉ A := by
-    rw [← mem_maximalIdeal_iff_inv_not_mem A ϖ hϖ0]
-    exact hϖ.not_isUnit
-  apply hϖA
-  rw [← h, hB]
-  exact mem_top _
-
-variable (A)
-
-theorem maximalIdeal_ne_bot [IsDiscreteValuationRing A] : maximalIdeal A ≠ ⊥ :=
-  IsDiscreteValuationRing.not_a_field A
-
-theorem coe_algebraMap_integralClosure (a : A) :
-    ((algebraMap A (integralClosure A F) a : integralClosure A F) : F) = algebraMap K F a := rfl
-
-theorem algebraMap_integralClosure_injective :
-    Function.Injective (algebraMap A (integralClosure A F)) := by
-  intro a b hab
-  have := congrArg (fun z : integralClosure A F => (z : F)) hab
-  simp only [coe_algebraMap_integralClosure] at this
-  exact Subtype.ext ((algebraMap K F).injective this)
-
-theorem isTorsionFree_integralClosure : Module.IsTorsionFree A (integralClosure A F) := by
-  rw [Module.isTorsionFree_iff_smul_eq_zero]
-  intro r c hrc
-  rw [Algebra.smul_def] at hrc
-  rcases mul_eq_zero.mp hrc with h | h
-  · exact Or.inl (algebraMap_integralClosure_injective A (by rw [h, map_zero]))
-  · exact Or.inr h
-
-attribute [local instance] isTorsionFree_integralClosure
-
-theorem liesOver_maximalIdeal [IsDiscreteValuationRing A]
-    (v : HeightOneSpectrum (integralClosure A F)) :
-    v.asIdeal.LiesOver (maximalIdeal A) := by
-  refine ⟨(IsLocalRing.eq_maximalIdeal ?_).symm⟩
-  have hne : v.asIdeal.under A ≠ ⊥ := fun h0 =>
-    v.ne_bot (Ideal.eq_bot_of_under_eq_bot h0)
-  exact Ring.DimensionLEOne.maximalOfPrime hne (Ideal.IsPrime.under A v.asIdeal)
-
-attribute [local instance] liesOver_maximalIdeal
-
-variable {A}
-
-/-- The inclusion of the integral closure into a valuation ring lying over the base ring. -/
-noncomputable def toOver (B : ValuationSubring F) (h : Over A B) : integralClosure A F →+* B :=
-  (algebraMap (integralClosure A F) F).codRestrict B fun y => mem_of_mem_integralClosure B h y.2
-
-@[scoped simp] theorem coe_toOver (B : ValuationSubring F) (h : Over A B) (s : integralClosure A F)
-  :
-    ((toOver B h s : B) : F) = (s : F) := rfl
-
-/-- The center of an extending valuation on the integral closure. -/
-noncomputable def center (B : ValuationSubring F) (h : Over A B) : Ideal (integralClosure A F) :=
-  (maximalIdeal B).comap (toOver B h)
-
-theorem mem_center_iff (B : ValuationSubring F) (h : Over A B) (s : integralClosure A F) :
-    s ∈ center B h ↔ (s : F) ∈ B.nonunits := by
-  rw [center, Ideal.mem_comap, ← coe_mem_nonunits_iff]
-  rfl
-
-scoped instance center_isPrime (B : ValuationSubring F) (h : Over A B) : (center B h).IsPrime :=
-  Ideal.comap_isPrime _ _
-
-theorem center_ne_bot [IsDiscreteValuationRing A] (B : ValuationSubring F) (h : Over A B) :
-    center B h ≠ ⊥ := by
-  let := overAlgebra B h
-  intro h0
-  have h1 : (center B h).comap (algebraMap A (integralClosure A F)) = ⊥ := by
-    rw [h0]; exact Ideal.comap_bot_of_injective _ (algebraMap_integralClosure_injective A)
-  have h2 : (center B h).comap (algebraMap A (integralClosure A F)) = maximalIdeal A := by
-    rw [center, Ideal.comap_comap, ← comap_maximalIdeal_overAlgebra B h]
-    congr 1
-  exact maximalIdeal_ne_bot A (h2 ▸ h1)
-
-/-- The height-one prime corresponding to the center of the extending valuation. -/
-noncomputable def vOf [IsDiscreteValuationRing A] (B : ValuationSubring F) (h : Over A B) :
-    HeightOneSpectrum (integralClosure A F) :=
-  ⟨center B h, inferInstance, center_ne_bot B h⟩
-
-section finite
-
-variable (A)
-variable [FiniteDimensional K F]
-
-theorem isFractionRing_integralClosure : IsFractionRing (integralClosure A F) F :=
-  integralClosure.isFractionRing_of_finite_extension K F
-
-attribute [local instance] isFractionRing_integralClosure
-
-variable [IsDiscreteValuationRing A] [Module.Finite A (integralClosure A F)]
-
-theorem isDedekindDomain_integralClosure : IsDedekindDomain (integralClosure A F) := by
-  have hN : IsNoetherianRing (integralClosure A F) :=
-    isNoetherian_of_tower A (isNoetherian_of_isNoetherianRing_of_finite A (integralClosure A F))
-  have hI : IsIntegrallyClosed (integralClosure A F) :=
-    integralClosure.isIntegrallyClosedOfFiniteExtension K
-  have hD : Ring.DimensionLEOne (integralClosure A F) := inferInstance
-  exact (isDedekindDomain_iff (integralClosure A F) F).mpr
-    ⟨inferInstance, hN, hD, fun {x} hx => (isIntegrallyClosed_iff F).mp hI hx⟩
-
-attribute [local instance] isDedekindDomain_integralClosure
-
-/-- The valuation ring attached to a height-one prime of the integral closure. -/
-noncomputable abbrev W (v : HeightOneSpectrum (integralClosure A F)) : ValuationSubring F :=
-  HeightOneSpectrum.valuationSubringAtPrime F v
-
-theorem isDiscreteValuationRing_W (v : HeightOneSpectrum (integralClosure A F)) :
-    IsDiscreteValuationRing (W A v) :=
-  IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain (integralClosure A F)
-    v.ne_bot (W A v)
-
-theorem coe_algebraMap_W (v : HeightOneSpectrum (integralClosure A F)) (s : integralClosure A F) :
-    ((algebraMap (integralClosure A F) (W A v) s : W A v) : F) = (s : F) := rfl
-
-theorem over_W (v : HeightOneSpectrum (integralClosure A F)) : Over A (W A v) := by
-  intro x
+private theorem over_iff_restricts {K F : Type*} [Field K] [Field F] [Algebra K F]
+    (A : ValuationSubring K) (B : ValuationSubring F) :
+    Over ↥A B ↔ ∀ x : K, algebraMap K F x ∈ B ↔ x ∈ A := by
+  rw [over_iff_comap_eq]
   constructor
-  · intro hx
-    by_contra hxA
-    have hx0 : x ≠ 0 := by rintro rfl; exact hxA A.zero_mem
-    have hxinv : x⁻¹ ∈ A := (A.mem_or_inv_mem x).resolve_left hxA
-    have hmax : (⟨x⁻¹, hxinv⟩ : A) ∈ maximalIdeal A := by
-      rw [mem_maximalIdeal_iff_inv_not_mem A _ (inv_ne_zero hx0)]
-      simpa using hxA
-    have h1 : algebraMap A (integralClosure A F) ⟨x⁻¹, hxinv⟩ ∈ v.asIdeal := by
-      rw [(liesOver_maximalIdeal A v).over] at hmax
-      exact Ideal.mem_comap.mp hmax
-    have h2 := (IsLocalization.AtPrime.to_map_mem_maximal_iff (W A v) v.asIdeal _).mpr h1
-    have h3 : IsUnit (algebraMap (integralClosure A F) (W A v)
-        (algebraMap A (integralClosure A F) ⟨x⁻¹, hxinv⟩)) := by
-      refine isUnit_iff_exists_inv.mpr ⟨⟨algebraMap K F x, hx⟩, Subtype.ext ?_⟩
-      change ((algebraMap (integralClosure A F) (W A v)
-        (algebraMap A (integralClosure A F) ⟨x⁻¹, hxinv⟩) : W A v) : F) * algebraMap K F x = 1
-      rw [coe_algebraMap_W, coe_algebraMap_integralClosure]
-      change algebraMap K F x⁻¹ * algebraMap K F x = 1
-      rw [← map_mul, inv_mul_cancel₀ hx0, map_one]
-    exact (IsLocalRing.mem_maximalIdeal _ |>.mp h2) h3
-  · intro hx
-    have : algebraMap K F x = ((algebraMap (integralClosure A F) (W A v)
-        (algebraMap A (integralClosure A F) ⟨x, hx⟩) : W A v) : F) := by
-      rw [coe_algebraMap_W]
-      rfl
-    rw [this]
-    exact SetLike.coe_mem _
+  · intro h x
+    change x ∈ B.comap (algebraMap K F) ↔ x ∈ A
+    rw [h]
+  · intro h
+    ext x
+    exact h x
 
-variable {A}
-
-theorem W_vOf_le (B : ValuationSubring F) (h : Over A B) : W A (vOf B h) ≤ B := by
-  rintro y ⟨a, s, hs, rfl⟩
-  refine B.mul_mem _ _ (mem_of_mem_integralClosure B h a.2) ?_
-  have hs' : s ∉ center B h := hs
-  have hs0 : (s : F) ≠ 0 := by
-    rintro h0
-    apply hs'
-    have : s = 0 := Subtype.ext h0
-    rw [this]; exact Ideal.zero_mem _
-  have := (mem_maximalIdeal_iff_inv_not_mem B (toOver B h s) hs0).not.mp
-    (fun hm => hs' (Ideal.mem_comap.mpr hm))
-  simpa using this
-
-theorem W_vOf_eq (B : ValuationSubring F) (h : Over A B) : W A (vOf B h) = B :=
-  ValuationSubring.eq_of_le_of_ne_top _ (W_vOf_le B h) (ne_top_of_over B h)
-
-theorem vOf_W (v : HeightOneSpectrum (integralClosure A F)) : vOf (W A v) (over_W A v) = v := by
-  apply HeightOneSpectrum.ext
-  ext s
-  change s ∈ center (W A v) (over_W A v) ↔ s ∈ v.asIdeal
-  rw [mem_center_iff, ← coe_algebraMap_W A v s, coe_mem_nonunits_iff,
-    IsLocalization.AtPrime.to_map_mem_maximal_iff (W A v) v.asIdeal]
-
-variable (A)
-
-/-- The equivalence between extending valuation rings and height-one primes of the integral
-closure. -/
-noncomputable def overEquiv :
-    {B : ValuationSubring F // Over A B} ≃ HeightOneSpectrum (integralClosure A F) where
-  toFun B := vOf B.1 B.2
-  invFun v := ⟨W A v, over_W A v⟩
-  left_inv B := Subtype.ext (W_vOf_eq B.1 B.2)
-  right_inv v := vOf_W v
-
-/-- The equivalence between height-one primes and the finite set of primes over the maximal
-ideal. -/
-noncomputable def hosEquiv : HeightOneSpectrum (integralClosure A F) ≃
-    ↥(IsDedekindDomain.primesOverFinset (maximalIdeal A) (integralClosure A F)) where
-  toFun v := ⟨v.asIdeal, (IsDedekindDomain.mem_primesOverFinset_iff (maximalIdeal_ne_bot A)
-    (integralClosure A F)).mpr ⟨v.isPrime, liesOver_maximalIdeal A v⟩⟩
-  invFun P :=
-    haveI := ((IsDedekindDomain.mem_primesOverFinset_iff (maximalIdeal_ne_bot A)
-      (integralClosure A F)).mp P.2).1
-    haveI := ((IsDedekindDomain.mem_primesOverFinset_iff (maximalIdeal_ne_bot A)
-      (integralClosure A F)).mp P.2).2
-    ⟨P.1, inferInstance, Ideal.ne_bot_of_liesOver_of_ne_bot (maximalIdeal_ne_bot A) P.1⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-theorem ramificationIdx_mul_inertiaDeg_W (v : HeightOneSpectrum (integralClosure A F)) :
-    letI := overAlgebra (W A v) (over_W A v)
-    (maximalIdeal A).ramificationIdx' (maximalIdeal (W A v)) *
-      (maximalIdeal (W A v)).inertiaDeg A =
-    (maximalIdeal A).ramificationIdx' v.asIdeal * v.asIdeal.inertiaDeg A := by
-  let : Algebra A (W A v) := overAlgebra (W A v) (over_W A v)
-  have : IsScalarTower A (integralClosure A F) (W A v) :=
-    IsScalarTower.of_algebraMap_eq fun a => Subtype.ext rfl
-  have : IsDiscreteValuationRing (W A v) := isDiscreteValuationRing_W A v
-  have hmapS : Ideal.map (algebraMap (integralClosure A F) (W A v)) v.asIdeal =
-      maximalIdeal (W A v) :=
-    IsLocalization.AtPrime.map_eq_maximalIdeal v.asIdeal (W A v)
-  have hmW0 : maximalIdeal (W A v) ≠ ⊥ := IsDiscreteValuationRing.not_a_field _
-  have : (maximalIdeal (W A v)).LiesOver v.asIdeal :=
-    ⟨(IsLocalization.AtPrime.under_maximalIdeal (W A v) v.asIdeal).symm⟩
-  have he : (maximalIdeal A).ramificationIdx' (maximalIdeal (W A v)) =
-      (maximalIdeal A).ramificationIdx' v.asIdeal *
-        v.asIdeal.ramificationIdx' (maximalIdeal (W A v)) :=
-    Ideal.ramificationIdx'_algebra_tower (by rw [hmapS]; exact hmW0)
-      (by
-        rw [Ne, Ideal.map_eq_bot_iff_of_injective (algebraMap_overAlgebra_injective _ _)]
-        exact maximalIdeal_ne_bot A)
-      hmapS.le
-  have he1 : v.asIdeal.ramificationIdx' (maximalIdeal (W A v)) = 1 := by
-    rw [← hmapS]
-    exact Ideal.ramificationIdx'_map_self_eq_one
-      (by rw [hmapS]; exact (maximalIdeal.isMaximal _).ne_top) (by rw [hmapS]; exact hmW0)
-  have hf : (maximalIdeal (W A v)).inertiaDeg A =
-      v.asIdeal.inertiaDeg A * (maximalIdeal (W A v)).inertiaDeg (integralClosure A F) :=
-    Ideal.inertiaDeg_tower (R := A) v.asIdeal (maximalIdeal (W A v))
-  have hf1 : (maximalIdeal (W A v)).inertiaDeg (integralClosure A F) = 1 :=
-    inertiaDeg_maximalIdeal_eq_one_of_isLocalization v.asIdeal (W A v)
-  rw [he, he1, hf, hf1, mul_one, mul_one]
-
-theorem main :
-    {B : ValuationSubring F | ∀ x : K, algebraMap K F x ∈ B ↔ x ∈ A}.Finite ∧
-    (∀ B : ValuationSubring F, (∀ x : K, algebraMap K F x ∈ B ↔ x ∈ A) →
-      IsDiscreteValuationRing B) ∧
-    ∑ᶠ B : {B : ValuationSubring F // ∀ x : K, algebraMap K F x ∈ B ↔ x ∈ A},
-      (letI : Algebra A B.1 := (((algebraMap K F).comp A.subtype).codRestrict B.1
-          fun a => (B.2 a).mpr a.2).toAlgebra
-       (maximalIdeal A).ramificationIdx' (maximalIdeal B.1) *
-         (maximalIdeal B.1).inertiaDeg A) =
-      Module.finrank K F := by
-  let ε := (overEquiv A (F := F)).trans (hosEquiv A)
-  have : Fintype {B : ValuationSubring F // Over A B} := Fintype.ofEquiv _ ε.symm
-  refine ⟨?_, ?_, ?_⟩
-  · exact Set.finite_coe_iff.mp (Finite.of_fintype {B : ValuationSubring F // Over A B})
-  · intro B h
-    rw [← W_vOf_eq B h]
-    exact isDiscreteValuationRing_W A _
-  · change ∑ᶠ B : {B : ValuationSubring F // Over A B},
-      (letI := overAlgebra B.1 B.2
-       (maximalIdeal A).ramificationIdx' (maximalIdeal B.1) *
-         (maximalIdeal B.1).inertiaDeg A) = Module.finrank K F
-    rw [finsum_eq_sum_of_fintype]
-    have hsum :
-        ∑ P ∈ IsDedekindDomain.primesOverFinset (maximalIdeal A) (integralClosure A F),
-          (maximalIdeal A).ramificationIdx' P * P.inertiaDeg A =
-            Module.finrank K F := by
-      calc
-        _ = ∑ P ∈ IsDedekindDomain.primesOverFinset (maximalIdeal A) (integralClosure A F),
-              P.ramificationIdx A * P.inertiaDeg A := by
-            refine Finset.sum_congr rfl ?_
-            intro P hP
-            obtain ⟨hPprime, hPover⟩ :=
-              (IsDedekindDomain.mem_primesOverFinset_iff (maximalIdeal_ne_bot A)
-                (integralClosure A F)).mp hP
-            let : P.IsPrime := hPprime
-            let : P.LiesOver (maximalIdeal A) := hPover
-            rw [Ideal.ramificationIdx'_eq_ramificationIdx _ _ (maximalIdeal_ne_bot A)]
-        _ = ∑ P : (IsDedekindDomain.primesOverFinset (maximalIdeal A) (integralClosure A F)),
-              P.1.ramificationIdx A * P.1.inertiaDeg A := by
-            exact (Finset.sum_coe_sort
-              (IsDedekindDomain.primesOverFinset (maximalIdeal A) (integralClosure A F))
-              (fun P : Ideal (integralClosure A F) => P.ramificationIdx A * P.inertiaDeg A)).symm
-        _ = ∑ P : (maximalIdeal A).primesOver (integralClosure A F),
-              P.1.ramificationIdx A * P.1.inertiaDeg A := by
-            exact Fintype.sum_equiv
-              (Set.equivOfEq (IsDedekindDomain.coe_primesOverFinset
-                (maximalIdeal_ne_bot A) (integralClosure A F))) _ _ (by intro P; rfl)
-        _ = Module.finrank A (integralClosure A F) :=
-          Ideal.sum_ramification_inertia_eq_finrank (maximalIdeal A) (integralClosure A F)
-        _ = Module.finrank K F :=
-          (IsFractionRing.finrank_eq A K (integralClosure A F) F).symm
-    rw [← hsum, ← Finset.sum_coe_sort
-      (IsDedekindDomain.primesOverFinset (maximalIdeal A) (integralClosure A F))]
-    symm
-    refine Fintype.sum_equiv ε.symm _ _ ?_
-    intro P
-    exact (ramificationIdx_mul_inertiaDeg_W A ((hosEquiv (F := F) A).symm P)).symm
-
-end finite
-
-end FundamentalEquality
-end ValuationSubring
-
-theorem _root_.ValuationSubring.finsum_ramificationIdx_mul_inertiaDeg_eq_finrank
+/-- The sum of ramification indices times residue degrees equals the field degree when
+the integral closure is finite over the base valuation ring. -/
+theorem ValuationSubring.finsum_ramificationIdx_mul_inertiaDeg_eq_finrank
     {K F : Type*} [Field K] [Field F] [Algebra K F] [FiniteDimensional K F]
     (A : ValuationSubring K) [IsDiscreteValuationRing A]
     [Module.Finite A (integralClosure A F)] :
@@ -447,12 +61,45 @@ theorem _root_.ValuationSubring.finsum_ramificationIdx_mul_inertiaDeg_eq_finrank
     (∀ B : ValuationSubring F, (∀ x : K, algebraMap K F x ∈ B ↔ x ∈ A) →
       IsDiscreteValuationRing B) ∧
     ∑ᶠ B : {B : ValuationSubring F // ∀ x : K, algebraMap K F x ∈ B ↔ x ∈ A},
-      (letI : Algebra A B.1 := (((algebraMap K F).comp A.subtype).codRestrict B.1
-          fun a => (B.2 a).mpr a.2).toAlgebra
-       (IsLocalRing.maximalIdeal A).ramificationIdx' (IsLocalRing.maximalIdeal B.1) *
-         (IsLocalRing.maximalIdeal B.1).inertiaDeg A) =
-      Module.finrank K F :=
-  ValuationSubring.FundamentalEquality.main A
-end ValuationSubring_finsum_ramificationIdx_mul_inertiaDeg_eq_finrank
-end AlgebraicCurves.Valuations.Proofs
-end ProofImplementation
+      (letI : Algebra A B.val := (((algebraMap K F).comp A.subtype).codRestrict B.val
+          fun a => (B.property a).mpr a.property).toAlgebra
+       (IsLocalRing.maximalIdeal B.val).ramificationIdx A *
+         (IsLocalRing.maximalIdeal B.val).inertiaDeg A) =
+      Module.finrank K F := by
+  let R := ↥(integralClosure A F)
+  let : IsFractionRing R F := integralClosure.isFractionRing_of_finite_extension K F
+  let : IsDedekindDomain R :=
+    (IsIntegralClosure.isDedekindDomain_and_comap_surjective_and_quasiFinite A K F R).1
+  have : Module.IsTorsionFree A R := isTorsionFree_integralClosure K
+  have hp : maximalIdeal A ≠ ⊥ := IsDiscreteValuationRing.not_a_field A
+  let E := {B : ValuationSubring F // ∀ x : K, algebraMap K F x ∈ B ↔ x ∈ A}
+  let hOver (B : E) : Over ↥A B.val := (over_iff_restricts A B.val).2 B.property
+  let centerOf (B : E) : (maximalIdeal A).primesOver R :=
+    ⟨center B.val (hOver B).mem, center_isPrime B.val _, center_liesOver B.val (hOver B)⟩
+  have hCenterOf : Function.Bijective centerOf := by
+    constructor
+    · intro B B' h
+      exact Subtype.ext ((eq_iff_center_eq K B.val B'.val (hOver B) (hOver B')).mpr
+        (congrArg Subtype.val h))
+    · intro Q
+      let v : HeightOneSpectrum R :=
+        ⟨Q.val, Q.property.1, Ideal.ne_bot_of_mem_primesOver hp Q.property⟩
+      let W := v.valuationSubringAtPrime F
+      let hW : Over ↥A W := over_valuationSubringAtPrime v
+      exact ⟨⟨W, (over_iff_restricts A W).mp hW⟩,
+        Subtype.ext (congrArg HeightOneSpectrum.asIdeal
+          (primeAtCenter_valuationSubringAtPrime K v))⟩
+  let e := Equiv.ofBijective centerOf hCenterOf
+  let : Fintype E := Fintype.ofEquiv _ e.symm
+  refine ⟨Set.finite_coe_iff.mp (Finite.of_fintype E), ?_, ?_⟩
+  · intro B h
+    let v := primeAtCenter K B (hOver ⟨B, h⟩)
+    rw [← valuationSubringAtCenter_eq K B (hOver ⟨B, h⟩)]
+    exact IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain R v.ne_bot _
+  · rw [finsum_eq_sum_of_fintype]
+    calc
+      _ = ∑ Q : (maximalIdeal A).primesOver R, Q.val.ramificationIdx A * Q.val.inertiaDeg A := by
+        refine Fintype.sum_equiv e _ _ fun B ↦ ?_
+        exact ramificationIdx_mul_inertiaDeg_eq_center K B.val (hOver B)
+      _ = Module.finrank A R := Ideal.sum_ramification_inertia_eq_finrank (maximalIdeal A) R
+      _ = Module.finrank K F := (IsFractionRing.finrank_eq A K R F).symm

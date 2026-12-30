@@ -63,12 +63,12 @@ theorem isFiniteType_glueOn_over_sup {X : Scheme.{u}}
   rcases b with ⟨b⟩
   cases b
   · exact IsFiniteType.iterated_over (glueOn N P U V).toSheafOfModules le_sup_right
-      (IsFiniteType.of_iso (C := Over V) (R := X.ringCatSheaf.over V)
+      (IsFiniteType.of_sheaf_iso (C := Over V) (R := X.ringCatSheaf.over V)
         (M := P.toSheafOfModules.over V)
         (N := (glueOn N P U V).toSheafOfModules.over V)
         (glueOnOverIsoRight N P U V h).symm hP)
   · exact IsFiniteType.iterated_over (glueOn N P U V).toSheafOfModules le_sup_left
-      (IsFiniteType.of_iso (C := Over U) (R := X.ringCatSheaf.over U)
+      (IsFiniteType.of_sheaf_iso (C := Over U) (R := X.ringCatSheaf.over U)
         (M := N.toSheafOfModules.over U)
         (N := (glueOn N P U V).toSheafOfModules.over U)
         (glueOnOverIsoLeft N P U V h).symm hN)

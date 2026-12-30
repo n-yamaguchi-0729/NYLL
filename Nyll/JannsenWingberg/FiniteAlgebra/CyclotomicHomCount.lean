@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -27,7 +27,7 @@ variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
 
 private def invariantFormsEquivCoinvariants (ρ : Representation k G V) :
     {f : V →ₗ[k] k // ∀ g x, f (ρ g x) = f x} ≃ (ρ.Coinvariants →ₗ[k] k) where
-  toFun f := Coinvariants.lift ρ f.1 (fun g => LinearMap.ext (f.2 g))
+  toFun f := Coinvariants.lift ρ f.val (fun g => LinearMap.ext (f.property g))
   invFun f := ⟨f.comp (Coinvariants.mk ρ), fun g x => congrArg f (Coinvariants.mk_self_apply ρ g x)⟩
   left_inv _ := Subtype.ext rfl
   right_inv f := by
@@ -94,7 +94,7 @@ private def inertiaInvariantsEquivCoinvariants [Fintype I] [Invertible (Fintype.
       ← Nat.cast_smul_eq_nsmul k, smul_smul, invOf_mul_self, one_smul]
   · apply LinearMap.ext
     intro x
-    exact Subtype.ext (averageMap_id (R) x.1 x.2)
+    exact Subtype.ext (averageMap_id (R) x.val x.property)
 
 private def invariantsEquivInertiaCoinvariantInvariants
     [Fintype I] [Invertible (Fintype.card I : k)] :
@@ -102,26 +102,26 @@ private def invariantsEquivInertiaCoinvariantInvariants
   let e := inertiaInvariantsEquivCoinvariants ρ I
   let Z := quotientToCoinvariants ρ I
   let q := QuotientGroup.mk' I
-  let c (x : ρ.invariants) : invariants (R) := ⟨x.1, fun i => x.2 i.1⟩
+  let c (x : ρ.invariants) : invariants (R) := ⟨x.val, fun i => x.property i.val⟩
   have he (g : G) (x : invariants (R)) :
       Z (q g) (e x) = e (toInvariants ρ I g x) := rfl
   refine
     { toFun := fun x => ⟨e (c x), fun δ => ?_⟩
-      invFun := fun x => ⟨(e.symm x.1).1, fun g => ?_⟩
+      invFun := fun x => ⟨(e.symm x.val).val, fun g => ?_⟩
       left_inv := fun x => by
         apply Subtype.ext
-        change (e.symm (e (c x))).1 = x.1
-        exact congrArg (fun y : invariants (R) => y.1) (e.symm_apply_apply (c x))
+        change (e.symm (e (c x))).val = x.val
+        exact congrArg (fun y : invariants (R) => y.val) (e.symm_apply_apply (c x))
       right_inv := fun x => by
         apply Subtype.ext
-        change e (e.symm x.1) = x.1
-        exact e.apply_symm_apply x.1 }
+        change e (e.symm x.val) = x.val
+        exact e.apply_symm_apply x.val }
   · obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective I δ
-    exact (he g (c x)).trans (congrArg e (Subtype.ext (x.2 g)))
-  · have h : toInvariants ρ I g (e.symm x.1) = e.symm x.1 := by
+    exact (he g (c x)).trans (congrArg e (Subtype.ext (x.property g)))
+  · have h : toInvariants ρ I g (e.symm x.val) = e.symm x.val := by
       apply e.injective
       rw [← he, e.apply_symm_apply]
-      exact x.2 (q g)
+      exact x.property (q g)
     exact congrArg Subtype.val h
 
 private def invariantFormsEquivInertiaCoinvariants :
@@ -129,17 +129,17 @@ private def invariantFormsEquivInertiaCoinvariants :
       {f : Coinvariants (R) →ₗ[k] k // ∀ δ x, f (quotientToCoinvariants ρ I δ x) = f x} := by
   let q := QuotientGroup.mk' I
   let descend (f : {f : V →ₗ[k] k // ∀ g x, f (ρ g x) = f x}) :=
-    Coinvariants.lift (R) f.1 (fun i => LinearMap.ext (f.2 i.1))
+    Coinvariants.lift (R) f.val (fun i => LinearMap.ext (f.property i.val))
   refine
     { toFun := fun f => ⟨descend f, fun δ y => ?_⟩
-      invFun := fun f => ⟨f.1.comp (Coinvariants.mk (R)), fun g y => by
-        change f.1 (Coinvariants.mk (R) (ρ g y)) = f.1 (Coinvariants.mk (R) y)
-        exact f.2 (q g) (Coinvariants.mk (R) y)⟩
+      invFun := fun f => ⟨f.val.comp (Coinvariants.mk (R)), fun g y => by
+        change f.val (Coinvariants.mk (R) (ρ g y)) = f.val (Coinvariants.mk (R) y)
+        exact f.property (q g) (Coinvariants.mk (R) y)⟩
       left_inv := fun _ => Subtype.ext rfl
       right_inv := fun f => Subtype.ext (Coinvariants.hom_ext rfl) }
   obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective I δ
   obtain ⟨x, rfl⟩ := Coinvariants.mk_surjective (R) y
-  exact f.2 g x
+  exact f.property g x
 
 private theorem card_invariants_eq_card_invariantForms_of_cyclicQuotient
     [Finite G] [IsCyclic (G ⧸ I)] [FiniteDimensional k V] (hI : (Nat.card I : k) ≠ 0) :

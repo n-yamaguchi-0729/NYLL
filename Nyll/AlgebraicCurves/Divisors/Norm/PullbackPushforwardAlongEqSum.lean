@@ -1,32 +1,32 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Divisor_pullbackAlong_pushforwardAlong_eq_sum_of_decomposition.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
 public import Nyll.AlgebraicCurves.Places.ValuationRings.OverDVR
-public import Nyll.AlgebraicCurves.Places.NormTrace.OrdNormEqSumFiberOver
+public import Nyll.AlgebraicCurves.Places.NormTrace.OrdNormEqSumFiberOverSeparable
 public import Nyll.AlgebraicCurves.Places.Orders.PrescribedOrders
 public import Mathlib.RingTheory.TensorProduct.Free
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
+import Nyll.AlgebraicCurves.Divisors.Norm.PullbackPushforwardAlongEqAddNormFormulaAlong
+import Nyll.AlgebraicCurves.Places.Restriction.RestrictionComposition
+import StacksFrontier.RingTheory.Norm.BaseChangeProduct
+
 /-!
-# Divisor pullback Along pushforward Along eq sum of decomposition
+# Base change with finitely many components
+
+Products of separating elements give independent control of the components.
+The Stacks norm formulas then apply to this product algebra. At each place
+we only need a function whose orders agree with the divisor in one fibre.
 -/
 
-@[expose] public section
-
-section ProofImplementation
+public section
 
 namespace AlgebraicCurves.Divisors.Proofs
 namespace Divisor_pullbackAlong_pushforwardAlong_eq_sum_of_decomposition
@@ -34,300 +34,69 @@ namespace Divisor_pullbackAlong_pushforwardAlong_eq_sum_of_decomposition
 open AlgebraicCurve
 open scoped TensorProduct
 
-noncomputable section
-
-namespace PlaceExchange
-
-private theorem algebra_adjoin_eq_top_of_intermediateField {K F E : Type*} [Field K] [Field F]
-  [Field E]
-    [Algebra K F] [Algebra K E] [Algebra F E] [IsScalarTower K F E] [FiniteDimensional F E]
-    {S : Set E} (hS : IntermediateField.adjoin K S = ⊤) : Algebra.adjoin F S = ⊤ := by
-  have hS' : IntermediateField.adjoin F S = ⊤ := by
-    rw [eq_top_iff]
-    intro x _
-    have hx : x ∈ IntermediateField.adjoin K S := hS ▸ IntermediateField.mem_top
-    have hle : IntermediateField.adjoin K S ≤ (IntermediateField.adjoin F S).restrictScalars K :=
-      IntermediateField.adjoin_le_iff.mpr fun y hy => IntermediateField.subset_adjoin F S hy
-    exact hle hx
-  rw [← IntermediateField.adjoin_toSubalgebra_of_isAlgebraic
-    (fun x _ => Algebra.IsAlgebraic.isAlgebraic x), hS', IntermediateField.top_toSubalgebra]
-
-private theorem det_pi_hetero {R : Type*} [CommRing R] : ∀ {n : ℕ} (Z : Fin n → Type*)
-    [∀ i, AddCommGroup (Z i)] [∀ i, Module R (Z i)]
-    [∀ i, Module.Free R (Z i)] [∀ i, Module.Finite R (Z i)]
-    (f : ∀ i, Z i →ₗ[R] Z i),
-    LinearMap.det (LinearMap.pi fun i => f i ∘ₗ LinearMap.proj i)
-      = ∏ i, LinearMap.det (f i)
-  | 0, Z, _, _, _, _, f => by
-    have : Subsingleton (∀ i : Fin 0, Z i) :=
-      ⟨fun a b => funext fun i => i.elim0⟩
-    rw [Finset.univ_eq_empty, Finset.prod_empty]
-    exact LinearMap.det_eq_one_of_subsingleton _
-  | (n + 1), Z, _, _, _, _, f => by
-    have hconj : LinearMap.pi (fun i => f i ∘ₗ LinearMap.proj i)
-        = (Fin.consLinearEquiv R Z).toLinearMap ∘ₗ
-          (LinearMap.prodMap (f 0)
-            (LinearMap.pi fun i : Fin n => f i.succ ∘ₗ LinearMap.proj i)) ∘ₗ
-          (Fin.consLinearEquiv R Z).symm.toLinearMap := by
-      apply LinearMap.ext
-      intro x
-      funext j
-      refine Fin.cases ?_ (fun i => ?_) j <;>
-        simp [Fin.consLinearEquiv, Fin.consEquiv, LinearMap.pi_apply,
-          LinearMap.prodMap_apply, Fin.cons_zero, Fin.cons_succ, Fin.tail]
-    rw [hconj]
-    have h1 : LinearMap.det ((Fin.consLinearEquiv R Z).toLinearMap ∘ₗ
-          (LinearMap.prodMap (f 0)
-            (LinearMap.pi fun i : Fin n => f i.succ ∘ₗ LinearMap.proj i)) ∘ₗ
-          (Fin.consLinearEquiv R Z).symm.toLinearMap)
-        = LinearMap.det (LinearMap.prodMap (f 0)
-            (LinearMap.pi fun i : Fin n => f i.succ ∘ₗ LinearMap.proj i)) :=
-      LinearMap.det_conj _ (Fin.consLinearEquiv R Z)
-    rw [h1, LinearMap.det_prodMap, det_pi_hetero]
-    exact (Fin.prod_univ_succ fun i => LinearMap.det (f i)).symm
-
-private theorem algebraMap_norm_eq_prod_norm_of_decomposition
-    {F F₁ F₂ : Type*} [Field F] [Field F₁] [Field F₂]
-    [Algebra F F₁] [Algebra F F₂]
-    [FiniteDimensional F F₁] [FiniteDimensional F F₂]
-    (n : ℕ) (Z : Fin n → Type*) [∀ i, Field (Z i)]
-    [∀ i, Algebra F (Z i)] [∀ i, Algebra F₁ (Z i)] [∀ i, Algebra F₂ (Z i)]
-    [∀ i, IsScalarTower F F₁ (Z i)] [∀ i, IsScalarTower F F₂ (Z i)]
-    [∀ i, FiniteDimensional F₁ (Z i)]
-    (hgen : ∀ i, Algebra.adjoin F
-      (Set.range (algebraMap F₁ (Z i)) ∪ Set.range (algebraMap F₂ (Z i))) = ⊤)
-    (hdeg : ∑ i, Module.finrank F₁ (Z i) = Module.finrank F F₂)
-    (hsep : ∀ i j, i ≠ j → ∃ t : F₂ ⊗[F] F₁,
-      Algebra.TensorProduct.productMap (IsScalarTower.toAlgHom F F₂ (Z i))
-        (IsScalarTower.toAlgHom F F₁ (Z i)) t = 0 ∧
-      Algebra.TensorProduct.productMap (IsScalarTower.toAlgHom F F₂ (Z j))
-        (IsScalarTower.toAlgHom F F₁ (Z j)) t ≠ 0)
-    (g : F₁) :
-    algebraMap F F₂ (Algebra.norm F g) = ∏ i, Algebra.norm F₂ (algebraMap F₁ (Z i) g) := by
+private theorem onto_pi {R T : Type*} [Field R] [CommRing T] [Algebra R T]
+    {ι : Type*} [Finite ι] {Z : ι → Type*} [∀ i, Field (Z i)] [∀ i, Algebra R (Z i)]
+    (p : ∀ i, T →ₐ[R] Z i) (onto : ∀ i, Function.Surjective (p i))
+    (sep : ∀ i j, i ≠ j → ∃ t, p i t = 0 ∧ p j t ≠ 0) :
+    Function.Surjective (AlgHom.pi p) := by
   classical
-  have : ∀ i, FiniteDimensional F (Z i) := fun i => Module.Finite.trans F₁ (Z i)
-  have : ∀ i, FiniteDimensional F₂ (Z i) := fun i => FiniteDimensional.right F F₂ (Z i)
-  let η : ∀ i, (F₂ ⊗[F] F₁ →ₐ[F₂] Z i) := fun i =>
-    Algebra.TensorProduct.lift (Algebra.ofId F₂ (Z i)) (IsScalarTower.toAlgHom F F₁ (Z i))
-      (fun _ _ => Commute.all _ _)
-  have hηtmul : ∀ (i) (c : F₂) (x : F₁),
-      η i (c ⊗ₜ[F] x) = algebraMap F₂ (Z i) c * algebraMap F₁ (Z i) x := by
-    intro i c x
-    simp [η, Algebra.TensorProduct.lift_tmul, Algebra.ofId_apply]
-  have hηsurj : ∀ i, Function.Surjective (η i) := by
-    intro i z
-    have hz : z ∈ Algebra.adjoin F
-        (Set.range (algebraMap F₁ (Z i)) ∪ Set.range (algebraMap F₂ (Z i))) := by
-      rw [hgen i]; trivial
-    have hle : Algebra.adjoin F
-        (Set.range (algebraMap F₁ (Z i)) ∪ Set.range (algebraMap F₂ (Z i)))
-        ≤ ((η i).range.restrictScalars F) := by
-      rw [Algebra.adjoin_le_iff]
-      rintro w (⟨x, rfl⟩ | ⟨c, rfl⟩)
-      · exact ⟨1 ⊗ₜ[F] x, by change η i _ = _; rw [hηtmul, map_one, one_mul]⟩
-      · exact ⟨c ⊗ₜ[F] 1, by change η i _ = _; rw [hηtmul, map_one, mul_one]⟩
-    exact hle hz
-  have hkmax : ∀ i, (RingHom.ker (η i)).IsMaximal := fun i =>
-    RingHom.ker_isMaximal_of_surjective _ (hηsurj i)
-  have hηF : ∀ (i) (t : F₂ ⊗[F] F₁),
-      Algebra.TensorProduct.productMap (IsScalarTower.toAlgHom F F₂ (Z i))
-        (IsScalarTower.toAlgHom F F₁ (Z i)) t = η i t := by
-    intro i t
-    induction t using TensorProduct.inductionOn with
-    | tmul c x => rw [Algebra.TensorProduct.productMap_apply_tmul, hηtmul]; rfl
-    | add a b ha hb => rw [map_add, map_add, ha, hb]
-  have hkne : ∀ i j, i ≠ j → RingHom.ker (η i) ≠ RingHom.ker (η j) := by
-    intro i j hij hkk
-    obtain ⟨t, h0, hne⟩ := hsep i j hij
-    apply hne
-    rw [hηF] at h0 ⊢
-    rw [← RingHom.mem_ker, ← hkk, RingHom.mem_ker]
-    exact h0
-  have hcop : Pairwise fun i j => IsCoprime (RingHom.ker (η i)) (RingHom.ker (η j)) := by
-    intro i j hij
-    rw [Ideal.isCoprime_iff_sup_eq]
-    exact Ideal.IsMaximal.coprime_of_ne (hkmax i) (hkmax j) (hkne i j hij)
-  let Ψ : F₂ ⊗[F] F₁ →ₐ[F₂] (∀ i, Z i) := AlgHom.pi η
-  have hΨapp : ∀ (x) (i), Ψ x i = η i x := fun _ _ => rfl
-  have hΨsurj : Function.Surjective Ψ := by
-    intro z
-    choose y hy using fun i => hηsurj i (z i)
-    obtain ⟨xq, hxq⟩ := Ideal.quotientInfToPiQuotient_surj hcop
-      (fun i => Ideal.Quotient.mk (RingHom.ker (η i)) (y i))
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective xq
-    refine ⟨x, ?_⟩
-    funext i
-    have hxi := congrFun hxq i
-    have hmk : Ideal.Quotient.mk (RingHom.ker (η i)) x
-        = Ideal.Quotient.mk (RingHom.ker (η i)) (y i) := hxi
-    have hdiff : x - y i ∈ RingHom.ker (η i) := by
-      exact Ideal.Quotient.eq.mp hmk
-    rw [RingHom.mem_ker, map_sub, sub_eq_zero] at hdiff
-    rw [hΨapp, hdiff, hy i]
-  have hdim : Module.finrank F₂ (F₂ ⊗[F] F₁) = Module.finrank F₂ (∀ i, Z i) := by
-    rw [Module.finrank_baseChange, Module.finrank_pi_fintype]
-    have htower : ∀ i, Module.finrank F F₂ * Module.finrank F₂ (Z i)
-        = Module.finrank F F₁ * Module.finrank F₁ (Z i) := by
-      intro i
-      rw [Module.finrank_mul_finrank, Module.finrank_mul_finrank]
-    have hmul : Module.finrank F F₂ * ∑ i, Module.finrank F₂ (Z i)
-        = Module.finrank F F₂ * Module.finrank F F₁ := by
-      rw [Finset.mul_sum]
-      calc ∑ i, Module.finrank F F₂ * Module.finrank F₂ (Z i)
-          = ∑ i, Module.finrank F F₁ * Module.finrank F₁ (Z i) :=
-            Finset.sum_congr rfl fun i _ => htower i
-        _ = Module.finrank F F₁ * ∑ i, Module.finrank F₁ (Z i) := by rw [← Finset.mul_sum]
-        _ = Module.finrank F F₁ * Module.finrank F F₂ := by rw [hdeg]
-        _ = Module.finrank F F₂ * Module.finrank F F₁ := mul_comm _ _
-    exact (Nat.eq_of_mul_eq_mul_left Module.finrank_pos hmul).symm
-  have hΨinj : Function.Injective Ψ := by
-    have h := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-      (f := Ψ.toLinearMap) hdim).mpr hΨsurj
-    exact h
-  let e : (F₂ ⊗[F] F₁) ≃ₐ[F₂] (∀ i, Z i) := AlgEquiv.ofBijective Ψ ⟨hΨinj, hΨsurj⟩
-  have heapp : ∀ x, e x = Ψ x := fun _ => rfl
-  have hA : algebraMap F F₂ (Algebra.norm F g)
-      = LinearMap.det (((Algebra.lmul F F₁) g).baseChange F₂) := by
-    let b := Module.finBasis F F₁
-    rw [Algebra.norm_apply, ← LinearMap.det_toMatrix b ((Algebra.lmul F F₁) g),
-      ← LinearMap.det_toMatrix (Algebra.TensorProduct.basis F₂ b)
-        (((Algebra.lmul F F₁) g).baseChange F₂),
-      LinearMap.toMatrix_baseChange]
-    exact RingHom.map_det (algebraMap F F₂) _
-  have hB : ((Algebra.lmul F F₁) g).baseChange F₂
-      = (Algebra.lmul F₂ (F₂ ⊗[F] F₁)) ((1 : F₂) ⊗ₜ[F] g) := by
-    apply LinearMap.restrictScalars_injective F
-    apply TensorProduct.ext'
-    intro c x
-    simp only [LinearMap.coe_restrictScalars,
-      LinearMap.baseChange_tmul, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply',
-      Algebra.TensorProduct.tmul_mul_tmul, one_mul]
-  have hC : LinearMap.det ((Algebra.lmul F₂ (F₂ ⊗[F] F₁)) ((1 : F₂) ⊗ₜ[F] g))
-      = LinearMap.det ((Algebra.lmul F₂ (∀ i, Z i)) (e ((1 : F₂) ⊗ₜ[F] g))) := by
-    rw [← LinearMap.det_conj ((Algebra.lmul F₂ (F₂ ⊗[F] F₁)) ((1 : F₂) ⊗ₜ[F] g))
-      e.toLinearEquiv]
-    congr 1
-    apply LinearMap.ext
-    intro x
-    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
-      AlgEquiv.toLinearEquiv_apply, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply']
-    rw [map_mul]
-    exact congrArg (fun z => e ((1 : F₂) ⊗ₜ[F] g) * z)
-      (e.toLinearEquiv.apply_symm_apply x)
-  have hD : LinearMap.det ((Algebra.lmul F₂ (∀ i, Z i)) (e ((1 : F₂) ⊗ₜ[F] g)))
-      = ∏ i, LinearMap.det ((Algebra.lmul F₂ (Z i)) (e ((1 : F₂) ⊗ₜ[F] g) i)) := by
-    have hmap : (Algebra.lmul F₂ (∀ i, Z i)) (e ((1 : F₂) ⊗ₜ[F] g))
-        = LinearMap.pi (fun i =>
-            ((Algebra.lmul F₂ (Z i)) (e ((1 : F₂) ⊗ₜ[F] g) i)) ∘ₗ LinearMap.proj i) := by
-      apply LinearMap.ext
-      intro x
-      funext j
-      simp only [Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', LinearMap.pi_apply,
-        LinearMap.coe_comp, Function.comp_apply, LinearMap.proj_apply, Pi.mul_apply]
-    rw [hmap, det_pi_hetero Z
-      (fun i => (Algebra.lmul F₂ (Z i)) (e ((1 : F₂) ⊗ₜ[F] g) i))]
-  have hE : ∀ i, e ((1 : F₂) ⊗ₜ[F] g) i = algebraMap F₁ (Z i) g := by
-    intro i
-    rw [heapp, hΨapp, hηtmul, map_one, one_mul]
-  rw [hA, hB, hC, hD]
-  exact Finset.prod_congr rfl fun i _ => by rw [hE i, ← Algebra.norm_apply]
+  let := Fintype.ofFinite ι
+  intro y
+  have isolate (i : ι) : ∃ t, p i t = y i ∧ ∀ j, j ≠ i → p j t = 0 := by
+    have pick (j : ι) : ∃ t, p i t ≠ 0 ∧ (j ≠ i → p j t = 0) := by
+      by_cases eq : j = i
+      · exact ⟨1, by rw [map_one]; exact one_ne_zero, fun h => (h eq).elim⟩
+      obtain ⟨t, hz, hn⟩ := sep j i eq
+      exact ⟨t, hn, fun _ => hz⟩
+    choose f nz off using pick
+    let d := ∏ j, f j
+    have hd : p i d ≠ 0 := by
+      rw [show d = ∏ j, f j from rfl, map_prod]
+      exact Finset.prod_ne_zero_iff.mpr fun j _ => nz j
+    obtain ⟨c, hc⟩ := onto i (y i / p i d)
+    refine ⟨c * d, by rw [map_mul, hc, div_mul_cancel₀ _ hd], ?_⟩
+    intro j ne
+    have zero : p j d = 0 := by
+      rw [show d = ∏ k, f k from rfl, map_prod]
+      exact Finset.prod_eq_zero (Finset.mem_univ j) (off j ne)
+    rw [map_mul, zero, mul_zero]
+  choose t hit other using isolate
+  refine ⟨∑ i, t i, ?_⟩
+  funext i
+  change p i (∑ j, t j) = y i
+  rw [map_sum, Finset.sum_eq_single_of_mem i (Finset.mem_univ i), hit]
+  exact fun j _ ne => other j i ne.symm
 
-private theorem ord_prod {K F : Type*} [Field K] [Field F] [Algebra K F] (v : Place K F)
-    {ι : Type*} (s : Finset ι) (x : ι → F) (hx : ∀ i ∈ s, x i ≠ 0) :
-    v.ord (∏ i ∈ s, x i) = ∑ i ∈ s, v.ord (x i) := by
+private theorem norm_order_on_fibre {K A B : Type*} [Field K] [Field A] [Field B]
+    [Algebra K A] [Algebra K B] [Algebra A B] [IsScalarTower K A B]
+    [FiniteDimensional A B] [Algebra.IsSeparable A B]
+    (v : Place K A) (D : Divisor K B) {g : B} (nz : g ≠ 0)
+    (agree : ∀ w ∈ v.fiberOver B, w.ord g = D w) :
+    Divisor.pushforward A D v = v.ord (Algebra.norm A g) := by
   classical
-  induction s using Finset.induction_on with
-  | empty => simp [Place.ord_one]
-  | insert a s ha ih =>
-    rw [Finset.prod_insert ha, Finset.sum_insert ha,
-      Place.ord_mul _ (hx a (Finset.mem_insert_self a s))
-        (Finset.prod_ne_zero_iff.mpr fun i hi => hx i (Finset.mem_insert_of_mem hi)),
-      ih fun i hi => hx i (Finset.mem_insert_of_mem hi)]
+  rw [Place.ord_norm_eq_sum_fiberOver_of_isSeparable v nz, Divisor.pushforward_apply,
+    ← Finset.sum_filter]
+  have sub : D.support.filter (fun w => w.restrict A = v) ⊆ v.fiberOver B :=
+    fun _ h => (Place.mem_fiberOver v).mpr (Finset.mem_filter.mp h).2
+  refine Eq.trans ?_ (Finset.sum_subset sub ?_)
+  · refine Finset.sum_congr rfl fun w hw => ?_
+    rw [agree w ((Place.mem_fiberOver v).mpr (Finset.mem_filter.mp hw).2), mul_comm]
+  · intro w hw missing
+    have off : w ∉ D.support :=
+      fun h => missing (Finset.mem_filter.mpr ⟨h, (Place.mem_fiberOver v).mp hw⟩)
+    rw [agree w hw, Finsupp.notMem_support_iff.mp off, mul_zero]
 
-private theorem sum_sum_ramificationIndex_mul_inertiaDeg_exchange
-    {K F F₁ F₂ : Type*} [Field K] [Field F] [Field F₁] [Field F₂]
-    [Algebra K F] [Algebra K F₁] [Algebra K F₂]
-    [Algebra F F₁] [Algebra F F₂]
-    [IsScalarTower K F F₁] [IsScalarTower K F F₂]
-    [FiniteDimensional F F₁] [FiniteDimensional F F₂] [CharZero F]
-    (n : ℕ) (Z : Fin n → Type*) [∀ i, Field (Z i)]
-    [∀ i, Algebra K (Z i)] [∀ i, Algebra F (Z i)]
-    [∀ i, Algebra F₁ (Z i)] [∀ i, Algebra F₂ (Z i)]
-    [∀ i, IsScalarTower K F (Z i)] [∀ i, IsScalarTower K F₁ (Z i)] [∀ i, IsScalarTower K F₂ (Z i)]
-    [∀ i, IsScalarTower F F₁ (Z i)] [∀ i, IsScalarTower F F₂ (Z i)]
-    [∀ i, FiniteDimensional F₁ (Z i)] [∀ i, FiniteDimensional F₂ (Z i)]
-    (hgen : ∀ i, Algebra.adjoin F
-      (Set.range (algebraMap F₁ (Z i)) ∪ Set.range (algebraMap F₂ (Z i))) = ⊤)
-    (hdeg : ∑ i, Module.finrank F₁ (Z i) = Module.finrank F F₂)
-    (hsep : ∀ i j, i ≠ j → ∃ t : F₂ ⊗[F] F₁,
-      Algebra.TensorProduct.productMap (IsScalarTower.toAlgHom F F₂ (Z i))
-        (IsScalarTower.toAlgHom F F₁ (Z i)) t = 0 ∧
-      Algebra.TensorProduct.productMap (IsScalarTower.toAlgHom F F₂ (Z j))
-        (IsScalarTower.toAlgHom F F₁ (Z j)) t ≠ 0)
-    (w₁ : Place K F₁) (w₂ : Place K F₂) (hw : w₁.restrict F = w₂.restrict F)
-    (T : ∀ i, Finset (Place K (Z i)))
-    (hT : ∀ i W, W ∈ T i ↔ W.restrict F₁ = w₁ ∧ W.restrict F₂ = w₂) :
-    ∑ i, ∑ W ∈ T i, W.ramificationIndex F₁ * W.inertiaDeg F₂
-      = w₁.inertiaDeg F * w₂.ramificationIndex F := by
-  classical
-  have : PerfectField F := PerfectField.ofCharZero
-  have : CharZero F₁ := charZero_of_injective_algebraMap (algebraMap F F₁).injective
-  have : CharZero F₂ := charZero_of_injective_algebraMap (algebraMap F F₂).injective
-  have : PerfectField F₂ := PerfectField.ofCharZero
-  have : Algebra.IsSeparable F F₁ := Algebra.IsAlgebraic.isSeparable_of_perfectField
-  have : ∀ i, Algebra.IsSeparable F₂ (Z i) := fun i =>
-    Algebra.IsAlgebraic.isSeparable_of_perfectField
-  have hrr : ∀ (i : Fin n) (W : Place K (Z i)),
-      (W.restrict F₁).restrict F = (W.restrict F₂).restrict F := fun i W =>
-    Place.ext (by simp only [Place.restrict_toValuationSubring, ValuationSubring.comap_comap,
-      ← IsScalarTower.algebraMap_eq])
-  set v : Place K F := w₁.restrict F with hv
-  obtain ⟨g, hg0, hg⟩ := Place.exists_forall_ord_eq (v.fiberOver F₁)
-    (fun w => if w = w₁ then (1 : ℤ) else 0)
-  have hg1 : w₁.ord g = 1 := by
-    have := hg w₁ ((Place.mem_fiberOver _).mpr rfl)
-    simpa using this
-  have hgz : ∀ w ∈ v.fiberOver F₁, w ≠ w₁ → w.ord g = 0 := fun w hw hne => by
-    have := hg w hw
-    simpa [hne] using this
-  have hgZ : ∀ i, algebraMap F₁ (Z i) g ≠ 0 := fun i => by simpa using hg0
-  have hN := algebraMap_norm_eq_prod_norm_of_decomposition n Z hgen hdeg hsep g
-  have h1 : w₂.ord (algebraMap F F₂ (Algebra.norm F g))
-      = (w₂.ramificationIndex F : ℤ) * (w₁.inertiaDeg F : ℤ) := by
-    rw [Place.ord_restrict, ← hw, Place.ord_norm_eq_sum_fiberOver (w₁.restrict F) hg0,
-      Finset.sum_eq_single_of_mem w₁ ((Place.mem_fiberOver _).mpr rfl)]
-    · rw [hg1, mul_one]
-    · intro w hw hne
-      rw [hgz w hw hne, mul_zero]
-  have h2 : ∀ i, w₂.ord (Algebra.norm F₂ (algebraMap F₁ (Z i) g))
-      = ∑ W ∈ T i, ((W.ramificationIndex F₁ : ℤ) * (W.inertiaDeg F₂ : ℤ)) := by
-    intro i
-    rw [Place.ord_norm_eq_sum_fiberOver w₂ (hgZ i)]
-    have hTeq : T i = (w₂.fiberOver (Z i)).filter (fun W => W.restrict F₁ = w₁) := by
-      ext W
-      rw [hT, Finset.mem_filter, Place.mem_fiberOver, and_comm]
-    rw [hTeq, Finset.sum_filter]
-    refine Finset.sum_congr rfl fun W hW => ?_
-    have hW2 : W.restrict F₂ = w₂ := (Place.mem_fiberOver _).mp hW
-    rw [Place.ord_restrict]
-    by_cases h : W.restrict F₁ = w₁
-    · rw [ite_eq_left h, h, hg1, mul_one, mul_comm]
-    · rw [ite_eq_right h, hgz (W.restrict F₁) ?_ h, mul_zero, mul_zero]
-      rw [Place.mem_fiberOver, hrr, hW2, ← hw]
-  have hprod : w₂.ord (algebraMap F F₂ (Algebra.norm F g))
-      = ∑ i, w₂.ord (Algebra.norm F₂ (algebraMap F₁ (Z i) g)) := by
-    rw [hN, ord_prod w₂ Finset.univ _
-      (fun i _ => Algebra.norm_ne_zero_iff.mpr (hgZ i))]
-  rw [h1] at hprod
-  have hcast : ((∑ i, ∑ W ∈ T i, W.ramificationIndex F₁ * W.inertiaDeg F₂ : ℕ) : ℤ)
-      = ((w₁.inertiaDeg F * w₂.ramificationIndex F : ℕ) : ℤ) := by
-    push_cast
-    rw [← Finset.sum_congr rfl fun i (_ : i ∈ Finset.univ) => h2 i, ← hprod, mul_comm]
-  exact_mod_cast hcast
+private theorem order_product {K B : Type*} [Field K] [Field B] [Algebra K B]
+    (v : Place K B) {n : ℕ} (f : Fin n → B) (nz : ∀ i, f i ≠ 0) :
+    v.ord (∏ i, f i) = ∑ i, v.ord (f i) := by
+  induction n with
+  | zero => simp only [Finset.univ_eq_empty, Finset.prod_empty, Finset.sum_empty, Place.ord_one]
+  | succ n ih =>
+    have tail : (∏ i : Fin n, f i.succ) ≠ 0 :=
+      Finset.prod_ne_zero_iff.mpr fun i _ => nz i.succ
+    rw [Fin.prod_univ_succ, Fin.sum_univ_succ, Place.ord_mul _ (nz 0) tail,
+      ih (fun i => f i.succ) (fun i => nz i.succ)]
 
-end PlaceExchange
-
-open PlaceExchange in
 theorem _root_.AlgebraicCurve.Divisor.pullbackAlong_pushforwardAlong_eq_sum_of_decomposition
     {K F F₁ F₂ : Type} [Field K] [Field F] [Field F₁] [Field F₂]
     [Algebra K F] [Algebra K F₁] [Algebra K F₂] [CharZero K]
@@ -351,156 +120,99 @@ theorem _root_.AlgebraicCurve.Divisor.pullbackAlong_pushforwardAlong_eq_sum_of_d
       = ∑ i, Divisor.pushforwardAlong (u i) (hu i)
           (Divisor.pullbackAlong (u' i) (hu' i) D) := by
   classical
-  let : Algebra F F₁ := algebraAlong φ
   let : Algebra F F₂ := algebraAlong ψ'
-  let : ∀ i, Algebra F₁ (Z i) := fun i => algebraAlong (u i)
-  let : ∀ i, Algebra F₂ (Z i) := fun i => algebraAlong (u' i)
-  let : ∀ i, Algebra F (Z i) := fun i => algebraAlong ((u i).comp φ)
-  have : IsScalarTower K F F₁ := isScalarTower_along φ
+  let : Algebra F F₁ := algebraAlong φ
   have : IsScalarTower K F F₂ := isScalarTower_along ψ'
-  have : ∀ i, IsScalarTower K F₁ (Z i) := fun i => isScalarTower_along (u i)
-  have : ∀ i, IsScalarTower K F₂ (Z i) := fun i => isScalarTower_along (u' i)
-  have : ∀ i, IsScalarTower K F (Z i) := fun i => isScalarTower_along ((u i).comp φ)
-  have : ∀ i, IsScalarTower F F₁ (Z i) := fun i => IsScalarTower.of_algebraMap_eq fun _ => rfl
-  have : ∀ i, IsScalarTower F F₂ (Z i) := fun i =>
-    IsScalarTower.of_algebraMap_eq fun x => AlgHom.congr_fun (hsq i) x
-  have : Algebra.IsIntegral F F₁ := isIntegral_along φ hφ
-  have : Algebra.IsIntegral F F₂ := isIntegral_along ψ' hψ'
-  have : ∀ i, Algebra.IsIntegral F₁ (Z i) := fun i => isIntegral_along (u i) (hu i)
-  have : ∀ i, Algebra.IsIntegral F₂ (Z i) := fun i => isIntegral_along (u' i) (hu' i)
-  have : FiniteDimensional F F₁ := hφfin
+  have : IsScalarTower K F F₁ := isScalarTower_along φ
   have : FiniteDimensional F F₂ := hψ'fin
-  have : ∀ i, FiniteDimensional F₁ (Z i) := fun i => hufin i
-  have : ∀ i, FiniteDimensional F₂ (Z i) := fun i => hu'fin i
+  have : FiniteDimensional F F₁ := hφfin
   have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  have : CharZero F₁ := charZero_of_injective_algebraMap (algebraMap K F₁).injective
+  let : ∀ i, Algebra F (Z i) := fun i => algebraAlong ((u i).comp φ)
+  let : ∀ i, Algebra F₂ (Z i) := fun i => algebraAlong (u' i)
+  let : ∀ i, Algebra F₁ (Z i) := fun i => algebraAlong (u i)
+  have : ∀ i, IsScalarTower K F (Z i) := fun i => isScalarTower_along ((u i).comp φ)
+  have : ∀ i, IsScalarTower K F₂ (Z i) := fun i => isScalarTower_along (u' i)
+  have : ∀ i, IsScalarTower K F₁ (Z i) := fun i => isScalarTower_along (u i)
+  have : ∀ i, IsScalarTower F F₂ (Z i) :=
+    fun i => IsScalarTower.of_algebraMap_eq (fun x => AlgHom.congr_fun (hsq i) x)
+  have : ∀ i, IsScalarTower F F₁ (Z i) :=
+    fun _ => IsScalarTower.of_algebraMap_eq fun _ => rfl
+  have : ∀ i, FiniteDimensional F₂ (Z i) := hu'fin
+  have : ∀ i, FiniteDimensional F₁ (Z i) := hufin
   have : ∀ i, FiniteDimensional F (Z i) := fun i => Module.Finite.trans F₁ (Z i)
-  have hgenZ : ∀ i, Algebra.adjoin F
-      (Set.range (algebraMap F₂ (Z i)) ∪ Set.range (algebraMap F₁ (Z i))) = ⊤ := fun i => by
-    rw [Set.union_comm]
-    exact algebra_adjoin_eq_top_of_intermediateField (K := K) (hgen i)
-  have hdeg' : ∑ i, Module.finrank F₂ (Z i) = Module.finrank F F₁ := hdeg
-  have hsep' : ∀ i j, i ≠ j → ∃ t : F₁ ⊗[F] F₂,
-      Algebra.TensorProduct.productMap (IsScalarTower.toAlgHom F F₁ (Z i))
-        (IsScalarTower.toAlgHom F F₂ (Z i)) t = 0 ∧
-      Algebra.TensorProduct.productMap (IsScalarTower.toAlgHom F F₁ (Z j))
-        (IsScalarTower.toAlgHom F F₂ (Z j)) t ≠ 0 := by
-    intro i j hij
-    obtain ⟨t₀, h0, hne⟩ := hsep i j hij
-    refine ⟨Algebra.TensorProduct.productMap
-      ((Algebra.TensorProduct.includeLeft :
-        F₁ →ₐ[F] F₁ ⊗[F] F₂).restrictScalars K)
-      ((Algebra.TensorProduct.includeRight :
-        F₂ →ₐ[F] F₁ ⊗[F] F₂).restrictScalars K) t₀, ?_, ?_⟩
-    all_goals
-      have hcomm : ∀ (m : Fin n) (t : F₁ ⊗[K] F₂),
-          Algebra.TensorProduct.productMap (IsScalarTower.toAlgHom F F₁ (Z m))
-            (IsScalarTower.toAlgHom F F₂ (Z m))
-            (Algebra.TensorProduct.productMap
-              ((Algebra.TensorProduct.includeLeft :
-                F₁ →ₐ[F] F₁ ⊗[F] F₂).restrictScalars K)
-              ((Algebra.TensorProduct.includeRight :
-                F₂ →ₐ[F] F₁ ⊗[F] F₂).restrictScalars K) t)
-          = Algebra.TensorProduct.productMap (u m) (u' m) t := by
-        intro m t
-        induction t using TensorProduct.inductionOn with
-        | tmul x y =>
-          have h1 : ((Algebra.TensorProduct.includeLeft :
-              F₁ →ₐ[F] F₁ ⊗[F] F₂).restrictScalars K) x = x ⊗ₜ[F] (1 : F₂) := rfl
-          have h2 : ((Algebra.TensorProduct.includeRight :
-              F₂ →ₐ[F] F₁ ⊗[F] F₂).restrictScalars K) y = (1 : F₁) ⊗ₜ[F] y := rfl
-          rw [Algebra.TensorProduct.productMap_apply_tmul, map_mul, h1, h2,
-            Algebra.TensorProduct.productMap_apply_tmul,
-            Algebra.TensorProduct.productMap_apply_tmul,
-            map_one, map_one, mul_one, one_mul,
-            IsScalarTower.coe_toAlgHom', IsScalarTower.coe_toAlgHom']
-          rfl
-        | add a b ha hb => rw [map_add, map_add, map_add, ha, hb]
-    · rw [hcomm, h0]
-    · rw [hcomm]
-      exact hne
-  have eZ : ∀ (i : Fin n) (W : Place K (Z i)),
-      Place.ramificationIndexAlong (u' i) W = W.ramificationIndex F₂ := fun _ _ => rfl
-  have fZ : ∀ (i : Fin n) (W : Place K (Z i)),
-      W.inertiaDegAlong (u i) (hu i) = W.inertiaDeg F₁ := fun _ _ => rfl
-  have fF : ∀ w : Place K F₂, w.inertiaDegAlong ψ' hψ' = w.inertiaDeg F := fun _ => rfl
-  have eF : ∀ w : Place K F₁, Place.ramificationIndexAlong φ w = w.ramificationIndex F := fun _ =>
-    rfl
-  have hrr : ∀ (i : Fin n) (W : Place K (Z i)),
-      (W.restrict F₁).restrict F = (W.restrict F₂).restrict F := fun i W =>
-    Place.ext (by simp only [Place.restrict_toValuationSubring, ValuationSubring.comap_comap,
-      ← IsScalarTower.algebraMap_eq])
-  suffices h : (Divisor.pullbackAlong φ hφ).comp (Divisor.pushforwardAlong ψ' hψ') =
-      ∑ i, (Divisor.pushforwardAlong (u i) (hu i)).comp
-        (Divisor.pullbackAlong (u' i) (hu' i)) by
-    have := DFunLike.congr_fun h D
-    simpa using this
-  refine Finsupp.addHom_ext fun wA m => ?_
-  simp only [AddMonoidHom.coe_comp, AddMonoidHom.finsetSum_apply, Function.comp_apply]
-  rw [Divisor.pushforwardAlong_single, Divisor.pullbackAlong_single]
-  simp only [Divisor.pullbackAlong_single, map_sum, Divisor.pushforwardAlong_single]
-  ext wB
-  rw [Finset.sum_apply']
-  rw [Finsupp.finsetSum_apply]
-  simp only [Finsupp.single_apply, Finset.sum_ite_eq']
-  by_cases hv : wB.restrictAlong φ hφ = wA.restrictAlong ψ' hψ'
-  · rw [ite_eq_left (Place.mem_fiberAlong.mpr hv)]
-    have hsum : ∀ i : Fin n,
-        ((Place.fiberAlong (u' i) (hu' i) wA).sum fun W =>
-          Finsupp.single (W.restrictAlong (u i) (hu i))
-            (m * (Place.ramificationIndexAlong (u' i) W : ℤ) *
-              (W.inertiaDegAlong (u i) (hu i) : ℤ))) wB
-        = ∑ W ∈ (Place.fiberAlong (u' i) (hu' i) wA).filter
-            (fun W => W.restrictAlong (u i) (hu i) = wB),
-            m * (W.ramificationIndex F₂ : ℤ) * (W.inertiaDeg F₁ : ℤ) := by
-      intro i
-      rw [Finsupp.finsetSum_apply]
-      simp only [Finsupp.single_apply, eZ, fZ]
-      rw [← Finset.sum_filter]
-    rw [Finset.sum_congr rfl fun i _ => hsum i]
-    have hT : ∀ (i : Fin n) (W : Place K (Z i)),
-        W ∈ (Place.fiberAlong (u' i) (hu' i) wA).filter
-          (fun W => W.restrictAlong (u i) (hu i) = wB)
-        ↔ W.restrict F₂ = wA ∧ W.restrict F₁ = wB := fun i W => by
-      rw [Finset.mem_filter, Place.mem_fiberAlong]
-      exact Iff.rfl
-    have key := sum_sum_ramificationIndex_mul_inertiaDeg_exchange
-      (K := K) (F := F) (F₁ := F₂) (F₂ := F₁) n Z hgenZ hdeg' hsep'
-      wA wB (Eq.symm hv)
-      (fun i => (Place.fiberAlong (u' i) (hu' i) wA).filter
-        (fun W => W.restrictAlong (u i) (hu i) = wB))
-      (fun i W => hT i W)
-    rw [fF, eF]
-    have hkeyZ : ((wA.inertiaDeg F * wB.ramificationIndex F : ℕ) : ℤ)
-        = ((∑ i, ∑ W ∈ (Place.fiberAlong (u' i) (hu' i) wA).filter
-            (fun W => W.restrictAlong (u i) (hu i) = wB),
-            W.ramificationIndex F₂ * W.inertiaDeg F₁ : ℕ) : ℤ) := by
-      exact_mod_cast key.symm
-    calc m * (wA.inertiaDeg F : ℤ) * (wB.ramificationIndex F : ℤ)
-        = m * ((wA.inertiaDeg F * wB.ramificationIndex F : ℕ) : ℤ) := by push_cast; ring
-      _ = m * ((∑ i, ∑ W ∈ (Place.fiberAlong (u' i) (hu' i) wA).filter
-            (fun W => W.restrictAlong (u i) (hu i) = wB),
-            W.ramificationIndex F₂ * W.inertiaDeg F₁ : ℕ) : ℤ) := by rw [hkeyZ]
-      _ = ∑ i, ∑ W ∈ (Place.fiberAlong (u' i) (hu' i) wA).filter
-            (fun W => W.restrictAlong (u i) (hu i) = wB),
-            m * (W.ramificationIndex F₂ : ℤ) * (W.inertiaDeg F₁ : ℤ) := by
-          push_cast
-          rw [Finset.mul_sum]
-          refine Finset.sum_congr rfl fun i _ => ?_
-          rw [Finset.mul_sum]
-          exact Finset.sum_congr rfl fun W _ => by ring
-  · rw [ite_eq_right (fun h => hv (Place.mem_fiberAlong.mp h))]
-    symm
-    refine Finset.sum_eq_zero fun i _ => ?_
-    rw [Finsupp.finsetSum_apply]
-    refine Finset.sum_eq_zero fun W hW => ?_
-    rw [Finsupp.single_apply, ite_eq_right]
-    intro hWB
-    apply hv
-    have h₁ : W.restrict F₂ = wA := Place.mem_fiberAlong.mp hW
-    have h₂ : W.restrict F₁ = wB := hWB
-    change wB.restrict F = wA.restrict F
-    rw [← h₁, ← h₂, hrr]
+  let p (i : Fin n) : F₁ ⊗[F] F₂ →ₐ[F₁] Z i :=
+    Algebra.TensorProduct.lift (Algebra.ofId F₁ (Z i))
+      (IsScalarTower.toAlgHom F F₂ (Z i)) (fun _ _ => Commute.all _ _)
+  have eval (i : Fin n) (x : F₂) : p i (1 ⊗ₜ[F] x) = u' i x := by
+    unfold p
+    rw [Algebra.TensorProduct.lift_tmul, map_one, one_mul] ; rfl
+  have surj (i : Fin n) : Function.Surjective (p i) := by
+    have full : (p i).range = ⊤ := by
+      open Divisor_pullbackAlong_pushforwardAlong_eq_add_of_normFormulaAlong in
+        apply AlgebraicCurve.BaseChangeTwo.subalgebra_eq_top_of_adjoin_eq_top
+          (u i) (hufin i) (Set.range (u' i)) (hgen i)
+      rintro _ ⟨x, rfl⟩
+      exact ⟨1 ⊗ₜ[F] x, eval i x⟩
+    intro z
+    change z ∈ (p i).range
+    rw [full]
+    exact Algebra.mem_top
+  let q := Algebra.TensorProduct.productMap
+    ((Algebra.TensorProduct.includeLeft : F₁ →ₐ[F] F₁ ⊗[F] F₂).restrictScalars K)
+    ((Algebra.TensorProduct.includeRight : F₂ →ₐ[F] F₁ ⊗[F] F₂).restrictScalars K)
+  have commute (i : Fin n) (t : F₁ ⊗[K] F₂) :
+      p i (q t) = Algebra.TensorProduct.productMap (u i) (u' i) t := by
+    induction t using TensorProduct.inductionOn with
+    | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
+    | tmul a b =>
+      unfold q
+      rw [Algebra.TensorProduct.productMap_apply_tmul,
+        Algebra.TensorProduct.productMap_apply_tmul, map_mul]
+      exact congrArg₂ (· * ·) ((p i).commutes a) (eval i b)
+  have onto : Function.Surjective (AlgHom.pi p) := by
+    apply onto_pi p surj
+    intro i j ne
+    obtain ⟨t, hi, hj⟩ := hsep i j ne
+    exact ⟨q t, (commute i t).trans hi, (commute j t).symm ▸ hj⟩
+  have dim : Module.finrank F₁ (F₁ ⊗[F] F₂) = Module.finrank F₁ (∀ i, Z i) := by
+    rw [Module.finrank_baseChange, Module.finrank_pi_fintype]
+    apply Nat.eq_of_mul_eq_mul_left (Module.finrank_pos (R := F) (M := F₁))
+    have count : ∑ i, Module.finrank F₂ (Z i) = Module.finrank F F₁ := hdeg
+    conv_lhs => rw [mul_comm, ← count, Finset.mul_sum]
+    conv_rhs => rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [Module.finrank_mul_finrank, Module.finrank_mul_finrank]
+  let e := AlgEquiv.ofBijective (AlgHom.pi p)
+    ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank dim
+      (f := (AlgHom.pi p).toLinearMap)).mpr onto, onto⟩
+  have factor (g : F₂) : algebraMap F F₁ (Algebra.norm F g) =
+      ∏ i, Algebra.norm F₁ (algebraMap F₂ (Z i) g) := by
+    rw [← Stacks.Norm.norm_tmul_one (A := F₁) g,
+      ← Algebra.norm_eq_of_algEquiv e (1 ⊗ₜ[F] g), Stacks.Norm.norm_pi_apply]
+    exact Finset.prod_congr rfl fun i _ => congrArg (Algebra.norm F₁) (eval i g)
+  have : PerfectField F := PerfectField.ofCharZero
+  have : PerfectField F₁ := PerfectField.ofCharZero
+  have : Algebra.IsSeparable F F₂ := Algebra.IsAlgebraic.isSeparable_of_perfectField
+  have : ∀ i, Algebra.IsSeparable F₁ (Z i) :=
+    fun _ => Algebra.IsAlgebraic.isSeparable_of_perfectField
+  change Divisor.pullback F₁ (Divisor.pushforward F D) =
+    ∑ i, Divisor.pushforward F₁ (Divisor.pullback (Z i) D)
+  ext v
+  obtain ⟨g, nz, agree⟩ := Place.exists_forall_ord_eq ((v.restrict F).fiberOver F₂)
+    (fun w => D w)
+  have nz' (i : Fin n) : algebraMap F₂ (Z i) g ≠ 0 :=
+    (map_ne_zero_iff _ (algebraMap F₂ (Z i)).injective).mpr nz
+  rw [Divisor.pullback_apply, norm_order_on_fibre _ D nz agree, ← Place.ord_restrict,
+    factor, order_product v (fun i => Algebra.norm F₁ (algebraMap F₂ (Z i) g))
+      (fun i => Algebra.norm_ne_zero_iff.mpr (nz' i)), sum_apply]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  symm
+  apply norm_order_on_fibre v _ (nz' i)
+  intro W hW
+  have base : W.restrict F₂ ∈ (v.restrict F).fiberOver F₂ := by
+    rw [Place.mem_fiberOver, ← (Place.mem_fiberOver v).mp hW,
+      Place.restrict_restrict_eq_restrict, Place.restrict_restrict_eq_restrict]
+  rw [Place.ord_restrict, agree _ base, Divisor.pullback_apply]
 
-end
 end AlgebraicCurves.Divisors.Proofs.Divisor_pullbackAlong_pushforwardAlong_eq_sum_of_decomposition
-end ProofImplementation

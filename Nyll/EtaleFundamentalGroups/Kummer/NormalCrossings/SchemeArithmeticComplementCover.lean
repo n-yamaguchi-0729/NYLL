@@ -6,6 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.AlgebraicGeometry.MoreMorphisms.GenericFibre.GenericResidueFieldOfSpec
+import StacksFrontier.AlgebraicGeometry.Morphisms.FiniteType.DimensionFormula
 public import Nyll.SchemeTheory.Divisors.LocalComplement
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.DominantPreimmersionPullback
 public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.SchemeArithmeticChart
@@ -31,40 +33,6 @@ open CategoryTheory.PreGaloisCategory
 namespace AlgebraicGeometry
 
 universe u
-
-private theorem SpecMap_genericPoint_of_injective
-    {R S : CommRingCat.{u}} [IsDomain R] [IsDomain S]
-    (φ : R ⟶ S) (hφ : Function.Injective φ) :
-    Spec.map φ (genericPoint (Spec S)) = genericPoint (Spec R) := by
-  rw [genericPoint_eq_bot_of_affine, genericPoint_eq_bot_of_affine]
-  apply PrimeSpectrum.ext
-  change Ideal.comap φ.hom ⊥ = ⊥
-  exact Ideal.comap_bot_of_injective φ.hom hφ
-
-private theorem Scheme.fromSpecStalk_genericPoint_eq
-    {X : Scheme.{u}} [IsIntegral X] (x : X) :
-    X.fromSpecStalk x (genericPoint (Spec (X.presheaf.stalk x))) =
-      genericPoint X := by
-  let h := genericPoint_specializes x
-  let K := X.functionField
-  have hK : genericPoint (Spec K) = IsLocalRing.closedPoint K := by
-    apply PrimeSpectrum.ext
-    rw [genericPoint_eq_bot_of_affine]
-    exact IsLocalRing.maximalIdeal_eq_bot.symm
-  have hmap : Spec.map (X.presheaf.stalkSpecializes h)
-      (genericPoint (Spec K)) =
-      genericPoint (Spec (X.presheaf.stalk x)) := by
-    apply SpecMap_genericPoint_of_injective
-    change Function.Injective
-      (algebraMap (X.presheaf.stalk x) X.functionField)
-    exact IsFractionRing.injective (X.presheaf.stalk x) X.functionField
-  have hcomp := X.SpecMap_stalkSpecializes_fromSpecStalk h
-  have happ := congrArg (fun g ↦ g (genericPoint (Spec K))) hcomp
-  change X.fromSpecStalk x
-      (Spec.map (X.presheaf.stalkSpecializes h) (genericPoint (Spec K))) =
-    X.fromSpecStalk (genericPoint X) (genericPoint (Spec K)) at happ
-  rw [hmap, hK, X.fromSpecStalk_closedPoint] at happ
-  exact happ
 
 namespace Scheme.IdealSheafData
 
@@ -101,12 +69,12 @@ theorem localizationAwayToAmbient_isDominant
       Spec.map (CommRingCat.ofHom (algebraMap V S))
           (genericPoint (Spec (.of S))) =
         genericPoint (Spec (.of V)) :=
-    SpecMap_genericPoint_of_injective _ hVS
+    AlgebraicGeometry.map_genericPoint_Spec_map (CommRingCat.ofHom (algebraMap V S)) hVS
   have hgenericAV :
       Spec.map (CommRingCat.ofHom (algebraMap A V))
           (genericPoint (Spec (.of V))) =
         genericPoint (Spec A) :=
-    SpecMap_genericPoint_of_injective _ hAV
+    AlgebraicGeometry.map_genericPoint_Spec_map (CommRingCat.ofHom (algebraMap A V)) hAV
   have hgeneric :
       (Spec.map (CommRingCat.ofHom (algebraMap V S)) ≫
           Scheme.localizationAtPrimeTo X x P)
@@ -115,7 +83,7 @@ theorem localizationAwayToAmbient_isDominant
       (Spec.map (CommRingCat.ofHom (algebraMap A V))
         (Spec.map (CommRingCat.ofHom (algebraMap V S))
           (genericPoint (Spec (.of S))))) = genericPoint X
-    rw [hgenericVS, hgenericAV, Scheme.fromSpecStalk_genericPoint_eq]
+    rw [hgenericVS, hgenericAV, AlgebraicGeometry.fromSpecStalk_genericPoint]
   constructor
   rw [DenseRange, dense_iff_closure_eq]
   apply Set.Subset.antisymm

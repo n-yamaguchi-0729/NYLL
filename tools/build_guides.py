@@ -8,6 +8,7 @@ https://github.com/n-yamaguchi-0729
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
 import html
 import json
@@ -30,6 +31,9 @@ REPOSITORIES = {
     "sawin-totally-real-towers": "SawinTotallyRealTowers",
     "jacobian-varieties": "GeneralizedJacobianVarieties",
     "anabelian-geometry": "AnabelianGeometry",
+    "etale-cohomology": "EtaleCohomology",
+    "etale-homotopy": "EtaleHomotopy",
+    "nyll": "NYLL",
 }
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 SHA = re.compile(r"[0-9a-f]{40}\Z")
@@ -227,7 +231,8 @@ def validate_guide(data: dict) -> None:
     for ref in data["references"]:
         if not SLUG.fullmatch(ref["id"]) or not isinstance(ref.get("type"), str) or not ref["type"]:
             raise SourceError(f"Invalid bibliography entry in {slug}: {ref['id']}")
-        for key in ("author", "title", "year", "url"):
+        keys = ("citation", "url") if ref["type"] == "citation" else ("author", "title", "year", "url")
+        for key in keys:
             if not ref.get(key):
                 raise SourceError(f"Missing {key} for {slug}/{ref['id']}")
         safe_url(ref["url"])
@@ -241,7 +246,7 @@ def validate_guide(data: dict) -> None:
         if source not in {"lean", "literature"} or (source == "literature" and "lean" in entry):
             raise SourceError(f"Invalid source type in {slug}/{name}")
         required = ("title", "summary", "statement", "references")
-        for key in (required + ("history", "lean") if source == "lean" else required):
+        for key in (required + ("lean",) if source == "lean" else required):
             if not entry.get(key):
                 raise SourceError(f"Missing {key} in {slug}/{name}")
         if not set(entry["references"]) <= set(refs):
@@ -324,6 +329,9 @@ def extract(guide: dict, sources: Path, fetch: bool) -> tuple[list[dict], dict]:
 def bibliography(refs: list[dict]) -> str:
     rows = []
     for ref in refs:
+        if ref["type"] == "citation":
+            rows.append(f'<li id="ref-{e(ref["id"])}"><a href="{e(safe_url(ref["url"]))}">{e(ref["citation"])}</a></li>')
+            continue
         publication = ", ".join(str(ref[key]) for key in ("journal", "publisher", "volume", "pages", "year") if ref.get(key))
         note = f" <span class=\"muted\">{e(ref['note'])}</span>" if ref.get("note") else ""
         rows.append(f'<li id="ref-{e(ref["id"])}"><span>{e(ref["author"])}</span>. '
@@ -353,7 +361,7 @@ https://github.com/n-yamaguchi-0729 -->
 <header lang="en" class="site-header guide-header"><a class="brand" href="{base}">NYLL</a>
 <nav aria-label="Main navigation"><a href="{base}#published-libraries">Libraries</a><a href="{base}browse/">All source code</a><a href="{NYLL}">GitHub ↗</a></nav></header>
 <div class="guide-layout"><main id="main" class="guide-main">{content}</main>
-<footer lang="en" class="guide-footer">© 2026 Naganori Yamaguchi · Apache-2.0<br>Original code is written by OpenAI Codex. Source-specific credits and licenses are preserved in the linked repositories.<br><a href="{NYLL}#ai-written-code-and-verification">Authorship and verification</a> · <a href="{base}">NYLL home</a></footer>
+<footer lang="en" class="guide-footer">© 2026 Naganori Yamaguchi · Apache-2.0<br>Original code written with OpenAI Codex. Source-specific credits and licenses are preserved in the linked repositories.<br><a href="{NYLL}#authorship-and-license">Authorship and license</a> · <a href="{base}">NYLL home</a></footer>
 </div></body></html>'''
 
 
@@ -370,6 +378,9 @@ def source_block(selected: dict, entry_kind: str) -> str:
     body = ""
     if not definition:
         offset = decl["bodyOffset"]
+        if offset is None and kind == "def" and (start := re.search(r"\bwhere\s*\n", code)):
+            offset = decl["source"].index(code) + start.start()
+            code = code[:start.start()].rstrip()
         if offset is None:
             raise SourceError(f"Cannot separate the statement and body of {decl['name']}")
         label = "Proof" if kind in {"theorem", "lemma"} else "Construction"
@@ -377,13 +388,18 @@ def source_block(selected: dict, entry_kind: str) -> str:
         body = f'<details><summary>{label}</summary><pre><code class="language-lean">{e(implementation)}</code></pre></details>'
     details = f'<details><summary>In-scope Lean context</summary><pre><code class="language-lean">{e(context)}</code></pre></details>' if context else ""
     credits = f'<details><summary>Source credits and license</summary><pre>{e(notices)}</pre></details>' if notices else ""
+    links = f'<a href="{e(selected["nyllUrl"])}">Source on GitHub ↗</a>'
+    if "browserUrl" in selected:
+        links = f'<a href="{e(selected["browserUrl"])}">Open in source browser</a>' + links
     return f'''<article class="lean-source"><h3><code>{e(decl['name'])}</code></h3>
-<p class="source-links"><a href="{e(decl['sourceUrl'])}">Published library source ↗</a><a href="{e(selected['nyllUrl'])}">Same source in NYLL ↗</a></p>
+<p class="source-links">{links}</p>
 <pre><code class="language-lean">{e(code)}</code></pre>{body}{details}{credits}</article>'''
 
 
 def entry_page(guide: dict, entry: dict, snapshot: dict | None, site_url: str) -> str:
     repo_url = f"https://github.com/{OWNER}/{guide['repository']}"
+    if snapshot and snapshot.get("repository") == "NYLL":
+        repo_url = NYLL
     related = ""
     visible = [s for i, s in enumerate(entry["selected"]) if i == 0 or s.get("show")]
     linked = [s for s in entry["selected"][1:] if not s.get("show")]
@@ -394,9 +410,19 @@ def entry_page(guide: dict, entry: dict, snapshot: dict | None, site_url: str) -
     evidence = ""
     if visible:
         evidence = f'''<section id="lean" class="guide-section"><h2>Lean code</h2>{''.join(source_block(s, entry['kind']) for s in visible)}{related}</section>
-<p class="source-version">Published source: <a href="{repo_url}/commit/{snapshot['revision']}">{snapshot['revision'][:8]}</a>.</p>'''
-    content = f'''<header class="guide-hero"><h1>{e(entry['title'])}</h1><p class="lead">{inline(entry['summary'])}</p></header>
-<section id="statement" class="guide-section mathematical-statement"><h2>Mathematical statement</h2>{paragraphs(entry['statement'])}</section>
+<p class="source-version">Source revision <a href="{repo_url}/commit/{snapshot['revision']}">{snapshot['revision'][:8]}</a>.</p>'''
+    hypotheses = entry.get("hypotheses", [])
+    assumptions = ('<section id="hypotheses" class="guide-section"><h2>Hypotheses</h2>' +
+                   paragraphs(hypotheses) + '</section>') if hypotheses else ""
+    heading = "Mathematical statement" if hypotheses else "Statement and hypotheses"
+    references = bibliography([r for r in guide["references"] if r["id"] in entry["references"]])
+    context = paragraphs(entry.get("history", []))
+    return_link = f'<a class="eyebrow" href="../">{e(guide["title"])} →</a>'
+    lead = "" if entry["statement"][0].startswith(entry["summary"]) else f'<p class="lead">{inline(entry["summary"])}</p>'
+    content = f'''<header class="guide-hero">{return_link}<h1>{e(entry['title'])}</h1>{lead}</header>
+{assumptions}
+<section id="statement" class="guide-section mathematical-statement"><h2>{heading}</h2>{paragraphs(entry['statement'])}</section>
+<section id="references" class="guide-section"><h2>References</h2>{context}{references}</section>
 {evidence}
 <p class="back-link"><a href="../">← All selected results in {e(guide['title'])}</a></p>'''
     return page(entry["title"], entry["summary"], content, 3, f"libraries/{guide['slug']}/{entry['slug']}/", site_url)
@@ -463,26 +489,154 @@ def previous_guide_pages(output: Path, site_url: str) -> set[Path]:
     return entries
 
 
-def build(root: Path, output: Path, sources: Path, fetch: bool = False, write_lock: bool = False,
+def load_guides(directory: Path) -> list[dict]:
+    """Merge curated results by permanent route. Preserve earlier essays and related sources."""
+    guides = [json.loads((directory / f"{slug}.json").read_text(encoding="utf-8"))
+              for slug in REPOSITORIES]
+    by_repo = {g["repository"]: g for g in guides}
+    seen = set()
+    for filename in sorted((directory / "results").glob("*.json")):
+        for result in json.loads(filename.read_text(encoding="utf-8")):
+            guide, slug = by_repo[result["library"]], result["slug"]
+            key = guide["slug"], slug
+            if key in seen or not SLUG.fullmatch(slug):
+                raise SourceError(f"Invalid or duplicate reviewed result: {key}")
+            seen.add(key)
+            if any(not result.get(field, "").strip() for field in
+                   ("title", "statement", "hypotheses", "source", "reference", "declaration")):
+                raise SourceError(f"Incomplete reviewed result: {key}")
+            citation, _, url = result["reference"].rpartition(" ")
+            if not citation.strip():
+                raise SourceError(f"Missing citation text: {key}")
+            citation_id = "result-" + slug
+            guide["references"].append({"id": citation_id, "type": "citation", "citation": citation,
+                                        "url": safe_url(url)})
+            previous = next((entry for entry in guide["entries"] if entry["slug"] == slug), None)
+            if previous:
+                if not any(t["path"] == result["source"] and
+                           (t["name"] == result["declaration"] or t["name"].endswith("." + result["declaration"]))
+                           for t in previous["lean"]):
+                    raise SourceError(f"Existing URL refers to a different declaration: {key}")
+                previous["hypotheses"] = [result["hypotheses"]]
+                previous["discussion"] = [result["statement"]]
+                if not any(r["id"] in previous["references"] and r["url"] == url
+                           for r in guide["references"]):
+                    previous["references"].append(citation_id)
+                continue
+            guide["entries"].append({
+                "slug": slug, "title": result["title"], "kind": "theorem",
+                "summary": result["statement"].split(". ", 1)[0].rstrip(".") + ".",
+                "hypotheses": [result["hypotheses"]], "statement": [result["statement"]],
+                "references": [citation_id],
+                "lean": [{"path": result["source"], "name": result["declaration"], "sourceName": True}],
+            })
+    return guides
+
+
+class SourceSnapshot:
+    """Use exactly the graph and immutable source revision emitted by build_site."""
+    def __init__(self, root: Path, output: Path):
+        self.root, self.output = root, output
+        manifest = json.loads(checked_output_path(output, "data/manifest.json").read_bytes())
+        self.revision = manifest["source"]["commit"]
+        if (manifest["source"]["repo"] != NYLL or not SHA.fullmatch(self.revision)
+                or git(root, "rev-parse", "HEAD") != self.revision):
+            raise SourceError("Rebuild the NYLL source browser from the current public checkout")
+        self.paths = {row["name"]: row["dataUrl"] for row in manifest["modules"]}
+        # Validate the shared path just once, then accept only a single file name.
+        self.folder = checked_output_path(output, f"data/{self.revision}/modules/check.json").parent
+        self.graph: dict[str, tuple[str, list[str]]] = {}
+
+    def module(self, name: str) -> dict:
+        relative = self.paths.get(name)
+        if not relative or "/" in name or "\\" in name or any(not component for component in name.split(".")):
+            raise SourceError(f"Invalid module in the NYLL snapshot: {name}")
+        expected = f"data/{self.revision}/modules/{name}.json"
+        if relative not in {expected, expected + ".gzip"}:
+            raise SourceError(f"Unexpected source in the NYLL snapshot: {name}")
+        file = self.folder / Path(relative).name
+        if file.is_symlink():
+            raise SourceError(f"Symlink in NYLL module data: {file}")
+        payload = file.read_bytes()
+        data = json.loads(gzip.decompress(payload) if relative.endswith(".gzip") else payload)
+        path = name.replace(".", "/") + ".lean"
+        source = (self.root / path).read_text(encoding="utf-8")
+        if (data["name"] != name or data["path"] != path or source != data["source"]
+                or data["sourceUrl"] != f"{NYLL}/blob/{self.revision}/{quote(path)}"):
+            raise SourceError(f"Source changed since indexing: {path}")
+        self.graph[name] = (hashlib.sha256(source.encode()).hexdigest(),
+                            [m for m in data["imports"] if m == "Nyll" or m.startswith("Nyll.")])
+        return data
+
+    def review_inputs(self, modules: set[str]) -> dict:
+        # A single digest per library avoids repeating thousands of paths across guides.
+        pending, hashes = set(modules), {}
+        while pending:
+            name = pending.pop()
+            if name not in self.graph:
+                self.module(name)
+            digest, dependencies = self.graph[name]
+            hashes[name] = digest
+            pending.update(dep for dep in dependencies if dep not in hashes)
+        payload = json.dumps(hashes, sort_keys=True, separators=(",", ":")).encode()
+        return {"Nyll": hashlib.sha256(payload).hexdigest(),
+                **{f: hashlib.sha256((self.root / f).read_bytes()).hexdigest()
+                   for f in (*DEPENDENCY_CONFIG, "lakefile.toml")}}
+
+    def extract(self, guide: dict) -> tuple[list[dict], dict]:
+        selected_modules, entries, fingerprints = {}, [], {}
+        for entry in guide["entries"]:
+            selected = []
+            for target in entry["lean"]:
+                path = target["path"]
+                name = path.removesuffix(".lean").replace("/", ".")
+                if name not in selected_modules:
+                    selected_modules[name] = self.module(name)
+                module = selected_modules[name]
+                lookup = "sourceName" if target.get("sourceName") else "name"
+                matches = [d for d in module["declarations"] if d[lookup] == target["name"]]
+                if len(matches) != 1:
+                    raise SourceError(f"Expected one declaration in {path}: {target['name']} (found {len(matches)})")
+                decl = matches[0]
+                if decl["hasSorry"] or decl["kind"] in {"axiom", "opaque"}:
+                    raise SourceError(f"Selected declaration is unfinished: {decl['name']}")
+                key = f"{guide['slug']}/{entry['slug']}/{decl['name']}"
+                fingerprints[key] = declaration_fingerprint(decl, module["imports"])
+                selected.append({"declaration": decl, "module": module,
+                                 "show": target.get("show", False),
+                                 "statementOnly": target.get("statementOnly", False),
+                                 "nyllUrl": f"{decl['sourceUrl']}-L{decl['endLine']}",
+                                 "browserUrl": f"../../../modules/{quote(name)}/#declaration-{decl['id']}"})
+            entries.append({**entry, "selected": selected})
+        return entries, {"repository": "NYLL", "revision": self.revision,
+                         "nyllRevision": self.revision, "fingerprints": fingerprints,
+                         "dependencyHashes": self.review_inputs(set(selected_modules))}
+
+
+def build(root: Path, output: Path, sources: Path | None = None, fetch: bool = False, write_lock: bool = False,
           site_url: str = SITE_URL) -> dict:
     # Check before resolving: otherwise a symlink would lose its identity.
     output = output.absolute()
     if any(path.is_symlink() for path in (output, *output.parents)):
         raise SourceError(f"Symlink in guide output directory: {output}")
-    root, output, sources = root.resolve(), output.resolve(), sources.resolve()
+    root, output = root.resolve(), output.resolve()
+    if sources is not None:
+        sources = sources.resolve()
     if output == root or output.is_relative_to(root / "Nyll") or output.is_relative_to(root / "site"):
         raise SourceError("Guide output must be separate from source files")
     safe_url(site_url)
     site_url = site_url.rstrip("/") + "/"
     guides_dir = root / "site" / "guides"
-    guides = [json.loads((guides_dir / f"{slug}.json").read_text(encoding="utf-8")) for slug in REPOSITORIES]
+    guides = load_guides(guides_dir)
+    local = SourceSnapshot(root, output) if sources is None else None
     all_entries, snapshots, fingerprints, dependency_hashes = {}, {}, {}, {}
     for guide in guides:
         validate_guide(guide)
         lean_entries = [entry for entry in guide["entries"] if entry.get("source", "lean") == "lean"]
         reviewed = {}
         if lean_entries:
-            entries, snapshot = extract({**guide, "entries": lean_entries}, sources, fetch)
+            subset = {**guide, "entries": lean_entries}
+            entries, snapshot = local.extract(subset) if local else extract(subset, sources, fetch)
             reviewed = {entry["slug"]: entry for entry in entries}
             snapshots[guide["slug"]] = snapshot
             fingerprints.update(snapshot["fingerprints"])
@@ -490,10 +644,10 @@ def build(root: Path, output: Path, sources: Path, fetch: bool = False, write_lo
         all_entries[guide["slug"]] = [reviewed.get(entry["slug"], {**entry, "selected": []})
                                       for entry in guide["entries"]]
     lock_path = guides_dir / "review-lock.json"
-    lock = {"schemaVersion": 2, "fingerprints": fingerprints, "dependencyHashes": dependency_hashes}
+    lock = {"schemaVersion": 3 if local else 2, "fingerprints": fingerprints, "dependencyHashes": dependency_hashes}
     if not write_lock:
         previous = json.loads(lock_path.read_text(encoding="utf-8"))
-        if previous.get("schemaVersion") != 2 or not isinstance(previous.get("dependencyHashes"), dict):
+        if previous.get("schemaVersion") != lock["schemaVersion"] or not isinstance(previous.get("dependencyHashes"), dict):
             raise SourceError("Mathematical guide review required: dependency review lock is missing or outdated. "
                               "Review the prose and dependencies before --write-lock.")
         changed = sorted(key for key in fingerprints.keys() | previous["fingerprints"].keys()
@@ -547,6 +701,13 @@ def build(root: Path, output: Path, sources: Path, fetch: bool = False, write_lo
     (output / "guide-sources.json").write_text(json.dumps({k: {a: b for a, b in v.items() if a not in {"fingerprints", "dependencyHashes"}} for k, v in snapshots.items()}, indent=2) + "\n", encoding="utf-8")
     guide_index = [{"type": "guide", "id": guide["slug"], "name": guide["title"],
                     "library": guide["repository"], "doc": guide["summary"]} for guide in guides]
+    for guide in guides:
+        for item in all_entries[guide["slug"]]:
+            guide_index.append({"type": "guide", "id": f"{guide['slug']}/{item['slug']}",
+                                "name": item["title"], "library": guide["repository"],
+                                "doc": item["summary"],
+                                "keywords": " ".join(item["statement"] + item.get("hypotheses", [])
+                                                    + [x["declaration"]["name"] for x in item["selected"]])})
     (output / "guide-index.json").write_text(json.dumps(guide_index, ensure_ascii=False) + "\n", encoding="utf-8")
     counts = {"libraries": len(guides), "entries": sum(len(x) for x in all_entries.values())}
     print(json.dumps(counts))
@@ -557,13 +718,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--sources", type=Path, required=True)
-    parser.add_argument("--fetch", action="store_true", help="Fetch the current public repository revisions")
     parser.add_argument("--write-lock", action="store_true", help="Record reviewed declarations and dependencies; never use in unattended CI")
     parser.add_argument("--site-url", default=SITE_URL)
     args = parser.parse_args()
     try:
-        build(args.root, args.output, args.sources, args.fetch, args.write_lock, args.site_url)
+        build(args.root, args.output, write_lock=args.write_lock, site_url=args.site_url)
     except (SourceError, OSError, KeyError, ValueError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"Guide build failed: {error}\n")
 

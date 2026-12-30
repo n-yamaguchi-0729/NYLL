@@ -63,17 +63,14 @@ theorem finiteEtaleGaloisCoverQuotient_absoluteInertia_image
     let : Algebra A L :=
       ((algebraMap K L).comp (algebraMap A K)).toAlgebra
     let : IsScalarTower A K L := IsScalarTower.of_algebraMap_eq' rfl
-    let h := fieldGeometricPoint_comp_genericExtensionMorphism' U Omega
+    let h := fieldGeometricPoint_comp_genericExtensionMorphism U Omega
     let x := (absoluteGenericFiberIso U Omega).inv.app W w
     let g := genericPointLiftRebase h W
       (fiberObjEquivHom
         (ξ K Omega ≫ U.genericExtensionMorphism K) W x)
     let j := finiteEtaleGenericHomFunctionFieldAlgHom W g
     let : Algebra L Omega := j.toRingHom.toAlgebra
-    let : IsScalarTower K L Omega := by
-      apply IsScalarTower.of_algebraMap_eq'
-      ext z
-      exact (j.commutes z).symm
+    let : IsScalarTower K L Omega := IsScalarTower.of_algHom j
     let : IsScalarTower A L Omega := by
       apply IsScalarTower.of_algebraMap_eq'
       ext a

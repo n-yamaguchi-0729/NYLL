@@ -8,6 +8,5 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 public import Nyll.EtaleFundamentalGroups.Completions.Adic.IntegralExtensionLocalFactors
 public import Nyll.EtaleFundamentalGroups.Completions.Adic.MappedIdeal
-public import Nyll.EtaleFundamentalGroups.Completions.Adic.PowerCofinality
 
 /-! Canonical aggregate for EtaleFundamentalGroups.Completions.Adic. -/

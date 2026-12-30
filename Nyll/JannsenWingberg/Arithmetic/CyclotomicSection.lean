@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -175,12 +175,12 @@ def cyclotomicSectionProjection (hζ : IsPrimitiveRoot ζ (p ^ 2))
     (β : PadicTameQuotient p Q →ₜ* (ZMod (p ^ 2))ˣ) :
     cyclotomicSectionSubgroup Q hζ β →ₜ* PadicTameQuotient p Q :=
   ⟨(padicTameProjection p Q).toMonoidHom.comp (cyclotomicSectionSubgroup Q hζ β).subtype,
-    (padicTameProjection p Q).continuous_toFun.comp continuous_subtype_val⟩
+    (padicTameProjection p Q).continuous_toFun.comp continuous_subtypeVal⟩
 
 /-- The restricted projection evaluates by applying the original projection. -/
 theorem cyclotomicSectionProjection_apply (hζ : IsPrimitiveRoot ζ (p ^ 2))
     (β : PadicTameQuotient p Q →ₜ* (ZMod (p ^ 2))ˣ) (g : cyclotomicSectionSubgroup Q hζ β) :
-    cyclotomicSectionProjection Q hζ β g = padicTameProjection p Q g.1 := by
+    cyclotomicSectionProjection Q hζ β g = padicTameProjection p Q g.val := by
   unfold cyclotomicSectionProjection
   rfl
 
@@ -221,26 +221,27 @@ theorem cyclotomicSectionProjection_kernel_hasPGroupOpenNormalBasis
   let f := cyclotomicSectionProjection Q hζ β
   let H : Subgroup P := E.comap P.subtype
   have hH : IsClosed (H : Set P) :=
-    (cyclotomicSectionSubgroup_isClosed Q hζ β).preimage continuous_subtype_val
+    (cyclotomicSectionSubgroup_isClosed Q hζ β).preimage continuous_subtypeVal
   have hpro := ProCGroups.ProC.HasOpenNormalBasisInClass.of_isClosed_subgroup
     (ProCGroups.FiniteGroupClass.pGroup_formation p).isomClosed
     (ProCGroups.FiniteGroupClass.pGroup_subgroupClosed p)
     (padicWildSubgroup_hasPGroupOpenNormalBasis p Q) H hH
   let j : H →* f.toMonoidHom.ker :=
-    { toFun := fun x => ⟨⟨x.1.1, x.2⟩, (QuotientGroup.eq_one_iff x.1.1).2 x.1.2⟩
+    { toFun := fun x => ⟨⟨x.val.val, x.property⟩,
+      (QuotientGroup.eq_one_iff x.val.val).2 x.val.property⟩
       map_one' := rfl
       map_mul' := fun _ _ => rfl }
   have hj : Continuous j :=
-    ((continuous_subtype_val.comp continuous_subtype_val).subtype_mk _).subtype_mk _
+    ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _).subtype_mk _
   have hbij : Function.Bijective j := by
     constructor
     · intro x y h
       apply Subtype.ext
       apply Subtype.ext
-      exact congrArg (fun z : f.toMonoidHom.ker => z.1.1) h
+      exact congrArg (fun z : f.toMonoidHom.ker => z.val.val) h
     · intro x
-      have hx : padicTameProjection p Q x.1.1 = 1 := x.2
-      exact ⟨⟨⟨x.1.1, (QuotientGroup.eq_one_iff x.1.1).1 hx⟩, x.1.2⟩, rfl⟩
+      have hx : padicTameProjection p Q x.val.val = 1 := x.property
+      exact ⟨⟨⟨x.val.val, (QuotientGroup.eq_one_iff x.val.val).1 hx⟩, x.val.property⟩, rfl⟩
   have : CompactSpace P := isCompact_iff_compactSpace.mp (padicWildSubgroup_isClosed p Q).isCompact
   have : CompactSpace H := isCompact_iff_compactSpace.mp hH.isCompact
   have : T2Space Gp := krullTopology_t2

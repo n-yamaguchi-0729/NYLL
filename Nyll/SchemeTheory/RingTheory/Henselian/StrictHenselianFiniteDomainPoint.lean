@@ -6,7 +6,11 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.RingTheory.Henselian.HenselianFiniteDomainLocal
+import StacksFrontier.RingTheory.DiscreteValuationRing.HenselianIntegralClosure
+
+public import Nyll.SchemeTheory.RingTheory.Henselian.HenselianIdempotents
+public import Mathlib.RingTheory.Spectrum.Prime.Noetherian
+public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import Mathlib.FieldTheory.PurelyInseparable.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 
@@ -35,7 +39,8 @@ theorem strictHenselian_finiteDomain_aut_fixes_closedPoint
     [CommRing B] [IsDomain B] [Algebra R B] [Module.Finite R B]
     {Ω : Type w} [Field Ω] (φ : B →+* Ω) [IsLocalHom φ]
     (σ : B ≃ₐ[R] B) : φ.comp σ.toRingEquiv.toRingHom = φ := by
-  let : IsLocalRing B := isLocalRing_of_finite_domain_henselian R B
+  let : IsLocalRing B :=
+    Stacks.DiscreteValuationRing.Ramification.isLocalRing_of_finite_of_henselianLocalRing R B
   have hcontract : (IsLocalRing.maximalIdeal B).under R = IsLocalRing.maximalIdeal R :=
     IsLocalRing.eq_maximalIdeal
       (Ideal.isMaximal_under_of_isIntegral_of_isMaximal (R := R)

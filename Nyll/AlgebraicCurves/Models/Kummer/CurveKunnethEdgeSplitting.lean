@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -53,7 +53,7 @@ def rationalEllAdicProductEdgeRetraction (i : ℕ) :
   let : Algebra K Y.functionField := (AlgebraicCurve.baseToFunctionField g).toAlgebra
   let pY := Classical.choice
     (AlgebraicCurve.CurveModel.ofSmoothProperCurve g).nonempty_rationalPoint
-  rationalEllAdicEdgeRetraction K ℓ f g pX.1 pX.2 pY.1 pY.2 i
+  rationalEllAdicEdgeRetraction K ℓ f g pX.val pX.property pY.val pY.property i
 
 /-- Actual rational points supplied by the curves give a left inverse
 to the original positive-degree edge map, with no auxiliary point input. -/
@@ -66,7 +66,7 @@ theorem rationalEllAdicProductEdgeRetraction_leftInverse (i : ℕ) :
   let : Algebra K Y.functionField := (AlgebraicCurve.baseToFunctionField g).toAlgebra
   let pY := Classical.choice
     (AlgebraicCurve.CurveModel.ofSmoothProperCurve g).nonempty_rationalPoint
-  exact rationalEllAdicEdgeRetraction_leftInverse K ℓ f g pX.1 pX.2 pY.1 pY.2 i
+  exact rationalEllAdicEdgeRetraction_leftInverse K ℓ f g pX.val pX.property pY.val pY.property i
 
 /-- The original projection edge map is injective for actual smooth
 proper integral curves over an algebraically closed field. -/
@@ -85,6 +85,6 @@ theorem rationalEllAdicProductEdgeRetraction_comp_middle :
   let : Algebra K Y.functionField := (AlgebraicCurve.baseToFunctionField g).toAlgebra
   let pY := Classical.choice
     (AlgebraicCurve.CurveModel.ofSmoothProperCurve g).nonempty_rationalPoint
-  exact rationalEllAdicEdgeRetraction_comp_middle K ℓ f g pX.1 pX.2 pY.1 pY.2
+  exact rationalEllAdicEdgeRetraction_comp_middle K ℓ f g pX.val pX.property pY.val pY.property
 
 end AlgebraicGeometry.SmoothProperCurve

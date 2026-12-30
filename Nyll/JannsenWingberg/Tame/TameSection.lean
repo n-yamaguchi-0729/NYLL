@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -80,24 +80,24 @@ theorem exists_section_of_proP_kernel (p : ℕ) [Fact p.Prime] (π : G →ₜ* C
     obtain ⟨x, rfl⟩ := hπ y
     exact ⟨quotientProj U x, rfl⟩
   let g : π.toMonoidHom.ker →ₜ* f.toMonoidHom.ker :=
-    { toFun := fun x => ⟨quotientProj U x.1, MonoidHom.mem_ker.mpr (by
-          change quotientProj J (π x.1) = 1
-          rw [show π x.1 = 1 from MonoidHom.mem_ker.mp x.2, map_one])⟩
+    { toFun := fun x => ⟨quotientProj U x.val, MonoidHom.mem_ker.mpr (by
+          change quotientProj J (π x.val) = 1
+          rw [show π x.val = 1 from MonoidHom.mem_ker.mp x.property, map_one])⟩
       map_one' := Subtype.ext (map_one (quotientProj U))
-      map_mul' := fun x y => Subtype.ext (map_mul (quotientProj U) x.1 y.1)
+      map_mul' := fun x y => Subtype.ext (map_mul (quotientProj U) x.val y.val)
       continuous_toFun :=
-        ((quotientProj U).continuous_toFun.comp continuous_subtype_val).subtype_mk _ }
+        ((quotientProj U).continuous_toFun.comp continuous_subtypeVal).subtype_mk _ }
   have hg : Function.Surjective g := by
     intro z
-    obtain ⟨x, hx⟩ := quotientProj_surjective U z.1
+    obtain ⟨x, hx⟩ := quotientProj_surjective U z.val
     have hz : quotientProj J (π x) = 1 :=
-      (congrArg f hx).trans (MonoidHom.mem_ker.mp z.2)
+      (congrArg f hx).trans (MonoidHom.mem_ker.mp z.property)
     obtain ⟨u, hu, hux⟩ := quotientProj_eq_one_iff.mp hz
     have hk : x * u⁻¹ ∈ π.toMonoidHom.ker := MonoidHom.mem_ker.mpr (by
       change π (x * u⁻¹) = 1
       rw [map_mul, map_inv, show π u = π x from hux, mul_inv_cancel])
     refine ⟨⟨x * u⁻¹, hk⟩, Subtype.ext ?_⟩
-    change quotientProj U (x * u⁻¹) = z.1
+    change quotientProj U (x * u⁻¹) = z.val
     rw [map_mul, map_inv, quotientProj_eq_one_iff.mpr hu, inv_one, mul_one, hx]
   let : DiscreteTopology f.toMonoidHom.ker :=
     inferInstanceAs (DiscreteTopology (Subtype (· ∈ f.toMonoidHom.ker)))

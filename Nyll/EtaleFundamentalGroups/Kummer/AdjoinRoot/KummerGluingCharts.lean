@@ -75,7 +75,7 @@ theorem exists_finiteEtale_glued_with_affineFibers
   have hwf : w ≫ pullback.fst A₀.hom ψ = e := pullback.lift_fst _ _ _
   have hws : w ≫ V₀.hom = p ≫ ρ := pullback.lift_snd _ _ _
   have hbase : IsPullback y.left (pullback.fst A₀.hom ψ) (pullback.fst Z.hom ψ) Y.left :=
-    Scheme.Cover.relativePullback_map_isPullback ψ Y
+    Scheme.Cover.overCoefficientPullback_isPullback ψ Y
   have hcomm : w ≫ y.left = p ≫ u := by
     apply pullback.hom_ext
     · calc

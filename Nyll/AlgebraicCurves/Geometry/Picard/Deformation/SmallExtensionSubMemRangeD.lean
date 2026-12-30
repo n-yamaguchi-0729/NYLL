@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_SmallExtension_sub_mem_range_d_of_isPicDeformationCocycle_of_isPicDeformationCocycle.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -24,358 +18,63 @@ public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
 public import Nyll.AlgebraicCurves.Geometry.Picard.Deformation.CechObstruction
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.PullbackUnitIsoConjAppTopOneEqAppTop
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Sections.UnitAutSectionTransUnitAutSectionRefl
-public import Nyll.AlgebraicCurves.Geometry.Schemes.BaseChange.IsPullbackSurjectiveAppKerAppEqMapKer
+public import Nyll.SchemeTheory.Affine.ClosedBaseChangeSections
 public import Nyll.SchemeTheory.Affine.SeparatedIntersections
 public import Nyll.AlgebraicCurves.Geometry.Deformation.SmallExtensionIsFibreReadingZeroAddMulNegRestrictIsFibreReading
 public import Nyll.AlgebraicCurves.Geometry.Deformation.SmallExtensionIsFibreReadingEq
 
-/-!
-# Small Extension sub mem range d of is Pic Deformation Cocycle of is Pic Deformation
-Cocycle
+public import Nyll.AlgebraicCurves.Cohomology.Cech.Trivializations.SmallExtensionIsPicDeformationCocycle
+
+/-! # Independence of Picard deformation readings
+
+Normalize the frames on both sides. Their pointwise ratio then differs
+from one by a section of the square-zero kernel. Reading those differences
+provides a primitive for the change of cochain.
 -/
 
-@[expose] public section
+public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Picard.Proofs
-namespace SmallExtension_sub_mem_range_d_of_isPicDeformationCocycle_of_isPicDeformationCocycle
-
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.AlgebraicGeometry
-open _root_.IsLocalRing
-open _root_.AlgebraicGeometry.SmallExtension
-open _root_.AlgebraicGeometry.Scheme.TwoAffineOpenCover
-open _root_.Opposite
-open _root_.TopologicalSpace
-
-
+open CategoryTheory CategoryTheory.Limits IsLocalRing
 universe u
-
-namespace PicDefWD
-
-theorem uAS_conj_homOfLE {Y : Scheme.{u}} {W U : Y.Opens} (h : W ≤ U)
-    (lam : SheafOfModules.unit (U : Scheme.{u}).ringCatSheaf ≅ SheafOfModules.unit (U :
-      Scheme.{u}).ringCatSheaf) :
-    Scheme.Modules.unitAutSection W
-        ((Scheme.Modules.pullbackUnitIso (Y.homOfLE h)).symm ≪≫
-          (Scheme.Modules.pullback (Y.homOfLE h)).mapIso lam ≪≫
-          Scheme.Modules.pullbackUnitIso (Y.homOfLE h)) =
-      (Y.presheaf.map (homOfLE h).op).hom (Scheme.Modules.unitAutSection U lam) := by
-  unfold Scheme.Modules.unitAutSection Scheme.Modules.unitAutSectionValue
-  erw [Scheme.Modules.pullbackUnitIso_conj_app_top_one_eq_appTop]
-  rw [Scheme.homOfLE_appTop]
-  let f : op (U.ι ''ᵁ ⊤) ⟶ op (W.ι ''ᵁ ⊤) :=
-    (homOfLE (Y.ι_image_homOfLE_le_ι_image h ⊤)).op
-  let g : op (W.ι ''ᵁ ⊤) ⟶ op W := (eqToHom W.ι_image_top.symm).op
-  let p : op (U.ι ''ᵁ ⊤) ⟶ op U := (eqToHom U.ι_image_top.symm).op
-  let q : op U ⟶ op W := (homOfLE h).op
-  have hmap : Y.presheaf.map f ≫ Y.presheaf.map g = Y.presheaf.map p ≫ Y.presheaf.map q :=
-    (Y.presheaf.map_comp f g).symm.trans
-      ((congrArg Y.presheaf.map (Subsingleton.elim (f ≫ g) (p ≫ q))).trans
-        (Y.presheaf.map_comp p q))
-  exact ConcreteCategory.congr_hom hmap
-    ((lam.hom.val.app (op ⊤)).hom (1 : (U : Scheme.{u}).presheaf.obj (op ⊤)))
-
-theorem presheaf_map_map_eq {Z : Scheme.{u}} {A B C : (Z.Opens)ᵒᵖ} (f : A ⟶ B) (g : B ⟶ C) (h : A ⟶
-  C)
-    (y : Z.presheaf.obj A) :
-    (Z.presheaf.map g).hom ((Z.presheaf.map f).hom y) = (Z.presheaf.map h).hom y := by
-  rw [← CommRingCat.comp_apply, ← Functor.map_comp, Subsingleton.elim (f ≫ g) h]
-
-theorem uAS_conj_morphismRestrict {X X₀ : Scheme.{u}} (g : X₀ ⟶ X) (U : X.Opens)
-    (lam : SheafOfModules.unit (U : Scheme.{u}).ringCatSheaf ≅ SheafOfModules.unit (U :
-      Scheme.{u}).ringCatSheaf) :
-    Scheme.Modules.unitAutSection (g ⁻¹ᵁ U)
-        ((Scheme.Modules.pullbackUnitIso (g ∣_ U)).symm ≪≫
-          (Scheme.Modules.pullback (g ∣_ U)).mapIso lam ≪≫
-          Scheme.Modules.pullbackUnitIso (g ∣_ U)) =
-      (g.app U).hom (Scheme.Modules.unitAutSection U lam) := by
-  unfold Scheme.Modules.unitAutSection Scheme.Modules.unitAutSectionValue
-  erw [Scheme.Modules.pullbackUnitIso_conj_app_top_one_eq_appTop]
-  rw [morphismRestrict_appTop]
-  simp only [Scheme.Opens.topIso_hom]
-  have nat := congrArg (fun φ => φ.hom ((lam.hom.val.app (op ⊤)).hom (1 : (U :
-    Scheme.{u}).presheaf.obj (op ⊤))))
-    (g.naturality (eqToHom U.ι_image_top.symm).op)
-  erw [nat]
-  erw [CommRingCat.comp_apply, CommRingCat.comp_apply]
-  exact presheaf_map_map_eq _ _ _ _
-
-variable {Y : Scheme.{u}} {𝒱 : Y.OrderedAffineCover} {𝓜 : Y.Modules}
-
-/-- The Čech trivialization modified by the given automorphisms of the unit modules. -/
-noncomputable def transportR
-    (lam : ∀ a : 𝒱.ι, SheafOfModules.unit ((𝒱.U a : Scheme.{u})).ringCatSheaf ≅
-      SheafOfModules.unit ((𝒱.U a : Scheme.{u})).ringCatSheaf)
-    (τ : Scheme.Modules.CechTrivialisation 𝒱 𝓜) : Scheme.Modules.CechTrivialisation 𝒱 𝓜 :=
-  fun a => τ a ≪≫ lam a
-
-theorem transportR_restrict
-    (lam : ∀ a : 𝒱.ι, SheafOfModules.unit ((𝒱.U a : Scheme.{u})).ringCatSheaf ≅
-      SheafOfModules.unit ((𝒱.U a : Scheme.{u})).ringCatSheaf)
-    (τ : Scheme.Modules.CechTrivialisation 𝒱 𝓜) {a : 𝒱.ι} {W : Y.Opens} (h : W ≤ 𝒱.U a) :
-    (transportR lam τ).restrict h =
-      τ.restrict h ≪≫ ((Scheme.Modules.pullbackUnitIso (Y.homOfLE h)).symm ≪≫
-        (Scheme.Modules.pullback (Y.homOfLE h)).mapIso (lam a) ≪≫ Scheme.Modules.pullbackUnitIso
-          (Y.homOfLE h)) := by
-  let F : (𝒱.U a : Scheme.{u}).Modules ⥤ (W : Scheme.{u}).Modules :=
-    Scheme.Modules.pullback (Y.homOfLE h)
-  let α : (Scheme.Modules.pullback W.ι).obj 𝓜 ≅
-      F.obj ((Scheme.Modules.pullback (𝒱.U a).ι).obj 𝓜) :=
-    ((Scheme.Modules.pullbackCongr (Y.homOfLE_ι h)).app 𝓜).symm ≪≫
-      ((Scheme.Modules.pullbackComp (Y.homOfLE h) (𝒱.U a).ι).app 𝓜).symm
-  let ε : F.obj (SheafOfModules.unit (𝒱.U a : Scheme.{u}).ringCatSheaf) ≅
-      SheafOfModules.unit (W : Scheme.{u}).ringCatSheaf :=
-    Scheme.Modules.pullbackUnitIso (Y.homOfLE h)
-  change α ≪≫ F.mapIso (τ a ≪≫ lam a) ≪≫ ε =
-    (α ≪≫ F.mapIso (τ a) ≪≫ ε) ≪≫ ε.symm ≪≫ F.mapIso (lam a) ≪≫ ε
-  let β : F.obj ((Scheme.Modules.pullback (𝒱.U a).ι).obj 𝓜) ≅
-      F.obj (SheafOfModules.unit (𝒱.U a : Scheme.{u}).ringCatSheaf) := F.mapIso (τ a)
-  let γ : F.obj (SheafOfModules.unit (𝒱.U a : Scheme.{u}).ringCatSheaf) ≅
-      F.obj (SheafOfModules.unit (𝒱.U a : Scheme.{u}).ringCatSheaf) := F.mapIso (lam a)
-  have hinner : F.mapIso (τ a ≪≫ lam a) ≪≫ ε =
-      (β ≪≫ ε) ≪≫ ε.symm ≪≫ γ ≪≫ ε :=
-    ((congrArg (fun η => η ≪≫ ε) (F.mapIso_trans (τ a) (lam a))).trans
-      (Iso.trans_assoc β γ ε)).trans
-        ((Iso.trans_assoc β ε (ε.symm ≪≫ γ ≪≫ ε)).trans
-          (congrArg (fun η => β ≪≫ η) (Iso.self_symm_id_assoc ε (γ ≪≫ ε)))).symm
-  exact (congrArg (fun η => α ≪≫ η) hinner).trans
-    (Iso.trans_assoc α (β ≪≫ ε) (ε.symm ≪≫ γ ≪≫ ε)).symm
-
-theorem transportR_comap
-    (lam : ∀ a : 𝒱.ι, SheafOfModules.unit ((𝒱.U a : Scheme.{u})).ringCatSheaf ≅
-      SheafOfModules.unit ((𝒱.U a : Scheme.{u})).ringCatSheaf)
-    (τ : Scheme.Modules.CechTrivialisation 𝒱 𝓜) {Y' : Scheme.{u}} (g : Y' ⟶ Y) [IsAffineHom g] (a :
-      𝒱.ι) :
-    (transportR lam τ).comap g a =
-      τ.comap g a ≪≫ ((Scheme.Modules.pullbackUnitIso (g ∣_ 𝒱.U a)).symm ≪≫
-        (Scheme.Modules.pullback (g ∣_ 𝒱.U a)).mapIso (lam a) ≪≫ Scheme.Modules.pullbackUnitIso (g
-          ∣_ 𝒱.U a)) := by
-  let F : (𝒱.U a : Scheme.{u}).Modules ⥤ (g ⁻¹ᵁ 𝒱.U a : Scheme.{u}).Modules :=
-    Scheme.Modules.pullback (g ∣_ 𝒱.U a)
-  let α : (Scheme.Modules.pullback (g ⁻¹ᵁ 𝒱.U a).ι).obj ((Scheme.Modules.pullback g).obj 𝓜) ≅
-      F.obj ((Scheme.Modules.pullback (𝒱.U a).ι).obj 𝓜) :=
-    ((Scheme.Modules.pullbackComp (g ⁻¹ᵁ 𝒱.U a).ι g).app 𝓜) ≪≫
-      ((Scheme.Modules.pullbackCongr (morphismRestrict_ι g (𝒱.U a)).symm).app 𝓜) ≪≫
-      ((Scheme.Modules.pullbackComp (g ∣_ 𝒱.U a) (𝒱.U a).ι).app 𝓜).symm
-  let ε : F.obj (SheafOfModules.unit (𝒱.U a : Scheme.{u}).ringCatSheaf) ≅
-      SheafOfModules.unit (g ⁻¹ᵁ 𝒱.U a : Scheme.{u}).ringCatSheaf :=
-    Scheme.Modules.pullbackUnitIso (g ∣_ 𝒱.U a)
-  change α ≪≫ F.mapIso (τ a ≪≫ lam a) ≪≫ ε =
-    (α ≪≫ F.mapIso (τ a) ≪≫ ε) ≪≫ ε.symm ≪≫ F.mapIso (lam a) ≪≫ ε
-  let β : F.obj ((Scheme.Modules.pullback (𝒱.U a).ι).obj 𝓜) ≅
-      F.obj (SheafOfModules.unit (𝒱.U a : Scheme.{u}).ringCatSheaf) := F.mapIso (τ a)
-  let γ : F.obj (SheafOfModules.unit (𝒱.U a : Scheme.{u}).ringCatSheaf) ≅
-      F.obj (SheafOfModules.unit (𝒱.U a : Scheme.{u}).ringCatSheaf) := F.mapIso (lam a)
-  have hinner : F.mapIso (τ a ≪≫ lam a) ≪≫ ε =
-      (β ≪≫ ε) ≪≫ ε.symm ≪≫ γ ≪≫ ε :=
-    ((congrArg (fun η => η ≪≫ ε) (F.mapIso_trans (τ a) (lam a))).trans
-      (Iso.trans_assoc β γ ε)).trans
-        ((Iso.trans_assoc β ε (ε.symm ≪≫ γ ≪≫ ε)).trans
-          (congrArg (fun η => β ≪≫ η) (Iso.self_symm_id_assoc ε (γ ≪≫ ε)))).symm
-  exact (congrArg (fun η => α ≪≫ η) hinner).trans
-    (Iso.trans_assoc α (β ≪≫ ε) (ε.symm ≪≫ γ ≪≫ ε)).symm
-
-theorem conj_symm {Z Z' : Scheme.{u}} (p : Z' ⟶ Z)
-    (lam : SheafOfModules.unit Z.ringCatSheaf ≅ SheafOfModules.unit Z.ringCatSheaf) :
-    ((Scheme.Modules.pullbackUnitIso p).symm ≪≫ (Scheme.Modules.pullback p).mapIso lam ≪≫
-        Scheme.Modules.pullbackUnitIso p).symm =
-      (Scheme.Modules.pullbackUnitIso p).symm ≪≫ (Scheme.Modules.pullback p).mapIso lam.symm ≪≫
-        Scheme.Modules.pullbackUnitIso p := by
-  apply Iso.ext
-  change ((Scheme.Modules.pullbackUnitIso p).inv ≫ (Scheme.Modules.pullback p).map lam.inv) ≫
-      (Scheme.Modules.pullbackUnitIso p).hom =
-    (Scheme.Modules.pullbackUnitIso p).inv ≫ (Scheme.Modules.pullback p).map lam.inv ≫
-      (Scheme.Modules.pullbackUnitIso p).hom
-  exact Category.assoc _ _ _
-
-theorem uAS_trans' {Z : Scheme.{u}} (W : Z.Opens)
-    (e₁ e₂ : SheafOfModules.unit (W : Scheme.{u}).ringCatSheaf ≅ SheafOfModules.unit (W :
-      Scheme.{u}).ringCatSheaf) :
-    Scheme.Modules.unitAutSection W (e₁ ≪≫ e₂) =
-      Scheme.Modules.unitAutSection W e₁ * Scheme.Modules.unitAutSection W e₂ :=
-  (Scheme.Modules.unitAutSection_trans_and_unitAutSection_refl W).1 e₁ e₂
-
-theorem uAS_mul_uAS_symm {Z : Scheme.{u}} (W : Z.Opens)
-    (e : SheafOfModules.unit (W : Scheme.{u}).ringCatSheaf ≅ SheafOfModules.unit (W :
-      Scheme.{u}).ringCatSheaf) :
-    Scheme.Modules.unitAutSection W e * Scheme.Modules.unitAutSection W e.symm = 1 := by
-  exact (uAS_trans' W e e.symm).symm.trans
-    ((congrArg (Scheme.Modules.unitAutSection W) (Iso.self_symm_id e)).trans
-      (Scheme.Modules.unitAutSection_trans_and_unitAutSection_refl W).2)
-
-theorem transportR_transition
-    (lam : ∀ a : 𝒱.ι, SheafOfModules.unit ((𝒱.U a : Scheme.{u})).ringCatSheaf ≅
-      SheafOfModules.unit ((𝒱.U a : Scheme.{u})).ringCatSheaf)
-    (τ : Scheme.Modules.CechTrivialisation 𝒱 𝓜) (s : 𝒱.Idx 1) :
-    (transportR lam τ).transition s =
-      (Y.presheaf.map (homOfLE (𝒱.inter_le s 0)).op).hom
-          (Scheme.Modules.unitAutSection (𝒱.U (s.1 0)) (lam (s.1 0)).symm) *
-        τ.transition s *
-      (Y.presheaf.map (homOfLE (𝒱.inter_le s 1)).op).hom
-          (Scheme.Modules.unitAutSection (𝒱.U (s.1 1)) (lam (s.1 1))) := by
-  unfold Scheme.Modules.CechTrivialisation.transition
-    Scheme.Modules.CechTrivialisation.transitionSection
-  rw [transportR_restrict, transportR_restrict, ← uAS_conj_homOfLE, ← uAS_conj_homOfLE]
-  let W := 𝒱.inter s
-  let p₀ := Y.homOfLE (𝒱.inter_le s 0)
-  let p₁ := Y.homOfLE (𝒱.inter_le s 1)
-  let ℓ₀ := (Scheme.Modules.pullbackUnitIso p₀).symm ≪≫
-    (Scheme.Modules.pullback p₀).mapIso (lam (s.1 0)) ≪≫ Scheme.Modules.pullbackUnitIso p₀
-  let ℓ₁ := (Scheme.Modules.pullbackUnitIso p₁).symm ≪≫
-    (Scheme.Modules.pullback p₁).mapIso (lam (s.1 1)) ≪≫ Scheme.Modules.pullbackUnitIso p₁
-  let f := τ.restrict (𝒱.inter_le s 0)
-  let g := τ.restrict (𝒱.inter_le s 1)
-  let U := Scheme.Modules.unitAutSection W
-  have h₀ := conj_symm p₀ (lam (s.1 0))
-  have hcomp : (f ≪≫ ℓ₀).symm ≪≫ g ≪≫ ℓ₁ =
-      (ℓ₀.symm ≪≫ (f.symm ≪≫ g)) ≪≫ ℓ₁ := by
-    apply Iso.ext
-    change (ℓ₀.inv ≫ f.inv) ≫ g.hom ≫ ℓ₁.hom =
-      (ℓ₀.inv ≫ f.inv ≫ g.hom) ≫ ℓ₁.hom
-    calc
-      (ℓ₀.inv ≫ f.inv) ≫ g.hom ≫ ℓ₁.hom = ((ℓ₀.inv ≫ f.inv) ≫ g.hom) ≫ ℓ₁.hom :=
-        (Category.assoc (ℓ₀.inv ≫ f.inv) g.hom ℓ₁.hom).symm
-      _ = (ℓ₀.inv ≫ f.inv ≫ g.hom) ≫ ℓ₁.hom :=
-        congrArg (fun h => h ≫ ℓ₁.hom) (Category.assoc ℓ₀.inv f.inv g.hom)
-  exact (congrArg U hcomp).trans
-    ((uAS_trans' W (ℓ₀.symm ≪≫ (f.symm ≪≫ g)) ℓ₁).trans
-      (congrArg₂ (· * ·)
-        ((uAS_trans' W ℓ₀.symm (f.symm ≪≫ g)).trans
-          (congrArg (fun z => U z * U (f.symm ≪≫ g)) h₀)) rfl))
-
-theorem transportR_discrepancy
-    (lam : ∀ a : 𝒱.ι, SheafOfModules.unit ((𝒱.U a : Scheme.{u})).ringCatSheaf ≅
-      SheafOfModules.unit ((𝒱.U a : Scheme.{u})).ringCatSheaf)
-    (τ : Scheme.Modules.CechTrivialisation 𝒱 𝓜) {Y' : Scheme.{u}} (g : Y' ⟶ Y) [IsAffineHom g] (a :
-      𝒱.ι)
-    (φ₀ : (Scheme.Modules.pullback g).obj 𝓜 ≅ SheafOfModules.unit Y'.ringCatSheaf) :
-    Scheme.Modules.unitAutSection (g ⁻¹ᵁ 𝒱.U a)
-        (((transportR lam τ).comap g a).symm ≪≫
-          (Scheme.Modules.pullback (g ⁻¹ᵁ 𝒱.U a).ι).mapIso φ₀ ≪≫
-            Scheme.Modules.pullbackUnitIso (g ⁻¹ᵁ 𝒱.U a).ι) =
-      (g.app (𝒱.U a)).hom (Scheme.Modules.unitAutSection (𝒱.U a) (lam a).symm) *
-        Scheme.Modules.unitAutSection (g ⁻¹ᵁ 𝒱.U a)
-          ((τ.comap g a).symm ≪≫
-            (Scheme.Modules.pullback (g ⁻¹ᵁ 𝒱.U a).ι).mapIso φ₀ ≪≫
-              Scheme.Modules.pullbackUnitIso (g ⁻¹ᵁ 𝒱.U a).ι) := by
-  rw [transportR_comap, ← uAS_conj_morphismRestrict]
-  let W := g ⁻¹ᵁ 𝒱.U a
-  let p := g ∣_ 𝒱.U a
-  let U := Scheme.Modules.unitAutSection W
-  let ℓ := (Scheme.Modules.pullbackUnitIso p).symm ≪≫
-    (Scheme.Modules.pullback p).mapIso (lam a) ≪≫ Scheme.Modules.pullbackUnitIso p
-  let f := τ.comap g a
-  let b := (Scheme.Modules.pullback W.ι).mapIso φ₀ ≪≫ Scheme.Modules.pullbackUnitIso W.ι
-  have hcomp : (f ≪≫ ℓ).symm ≪≫ b = ℓ.symm ≪≫ (f.symm ≪≫ b) := by
-    apply Iso.ext
-    change (ℓ.inv ≫ f.inv) ≫ b.hom = ℓ.inv ≫ f.inv ≫ b.hom
-    exact Category.assoc _ _ _
-  exact (congrArg U hcomp).trans
-    ((uAS_trans' W ℓ.symm (f.symm ≪≫ b)).trans
-      (congrArg (fun z => U z * U (f.symm ≪≫ b)) (conj_symm p (lam a))))
-
-theorem inter_one_eq_inf {Z : Scheme.{u}} (𝒦 : Z.OrderedAffineCover) (s : 𝒦.Idx 1) :
-    𝒦.inter s = 𝒦.U (s.1 0) ⊓ 𝒦.U (s.1 1) := by
-  apply le_antisymm
-  · exact le_inf (𝒦.inter_le s 0) (𝒦.inter_le s 1)
-  · refine le_iInf fun j => ?_
-    fin_cases j
-    · exact inf_le_left
-    · exact inf_le_right
-
-theorem mul_eq_zero_of_mem_map {T' A : Type u} [CommRing T'] [CommRing A] [Algebra T' A]
-    (J : Ideal T') (hJ : J * J = ⊥) {x y : A}
-    (hx : x ∈ J.map (algebraMap T' A)) (hy : y ∈ J.map (algebraMap T' A)) : x * y = 0 := by
-  have h := Ideal.mul_mem_mul hx hy
-  rw [← Ideal.map_mul, hJ, Ideal.map_bot] at h
-  exact h
-
-theorem map_res_mem {T' : Type u} [CommRing T'] {Z : Scheme.{u}} (p : Z ⟶ Spec (CommRingCat.of T'))
-    (J : Ideal T') {U U' : Z.Opens} (h : U' ≤ U) {x : Γ(Z, U)}
-    (hx : letI := algebraOfHom p U; x ∈ J.map (algebraMap T' Γ(Z, U))) :
-    letI := algebraOfHom p U'
-    (Z.presheaf.map (homOfLE h).op).hom x ∈ J.map (algebraMap T' Γ(Z, U')) := by
-  let := algebraOfHom p U
-  let := algebraOfHom p U'
-  have hc : (algebraMap T' Γ(Z, U')) = (restrictAlgHom p h).toRingHom.comp (algebraMap T' Γ(Z, U))
-    :=
-    RingHom.ext fun r => ((restrictAlgHom p h).commutes r).symm
-  rw [hc, ← Ideal.map_map]
-  exact Ideal.mem_map_of_mem _ hx
-
-theorem mem_map_of_isFibreReading {B₁ : Type u} [CommRing B₁] {k : Type u} [Field k]
-    (V : Type u) [AddCommGroup V] [Module k V] [Module B₁ V] (ι : V →ₗ[B₁] B₁)
-    {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of B₁))
-    {Xk : Scheme.{u}} (fk : Xk ⟶ Spec (CommRingCat.of k)) (i : Xk ⟶ X)
-    (U : X.Opens) (W : Xk.Opens) (hW : W ≤ i ⁻¹ᵁ U) (δ : Γ(X, U))
-    (w : Module.Dual k V →ₗ[k] (OModulePresheaf.unit fk).obj W)
-    (h : IsFibreReading V ι f fk i U W hW δ w) :
-    let := algebraOfHom f U
-    δ ∈ Ideal.map (algebraMap B₁ Γ(X, U)) (LinearMap.range ι) := by
-  intro sharedOwner1
-  obtain ⟨n, v, s, hs, -⟩ := h
-  rw [← hs]
-  refine Submodule.sum_mem _ fun j _ => Ideal.mul_mem_right _ _ (Ideal.mem_map_of_mem _ ⟨v j, rfl⟩)
-
-theorem eq_of_mul_eq_one_of_mul_eq_one {A : Type u} [CommRing A] {x y z : A} (hy : x * y = 1) (hz :
-  x * z = 1) :
-    y = z := by
-  calc y = y * (x * z) := by rw [hz, mul_one]
-    _ = (x * y) * z := by ring
-    _ = z := by rw [hy, one_mul]
-
-theorem key_identity {A : Type u} [CommRing A] (t ea eb la la' lb lb' ca cb : A)
-    (hA : la * la' = 1) (hB : lb * lb' = 1) (hcc : ca * cb = 0)
-    (hda : (t * ea * eb - 1) * ca = 0) (hdb : (t * ea * eb - 1) * cb = 0) :
-    la' * t * lb * (la * ea * (1 - ca)) * (lb' * eb * (1 + cb)) - 1 =
-      (t * ea * eb - 1) + cb + -ca := by
-  linear_combination (lb * lb' * (t * ea * eb) * (1 - ca) * (1 + cb)) * hA +
-    ((t * ea * eb) * (1 - ca) * (1 + cb)) * hB + hdb - hda - (t * ea * eb) * hcc
-
-section dzero
-variable {R : Type u} [CommRing R] {Z : Scheme.{u}} {p : Z ⟶ Spec (.of R)}
-  (F : OModulePresheaf p) (K : Z.OrderedAffineCover)
-
-theorem res_face_aux (η : ∀ a : K.ι, F.obj (K.U a)) {t : K.Idx 0} {a : K.ι} (h : t.1 0 = a)
-    {W : Z.Opens} (hW : W ≤ K.inter t) (hW' : W ≤ K.U a) :
-    F.res hW (F.res (K.inter_le t 0) (η (t.1 0))) = F.res hW' (η a) := by
-  subst h; rw [F.res_res]
-
-theorem d_zero_apply (η : ∀ a : K.ι, F.obj (K.U a)) (s : K.Idx 1) :
-    F.d K 0 (fun t => F.res (K.inter_le t 0) (η (t.1 0))) s =
-      F.res (K.inter_le s 1) (η (s.1 1)) + -F.res (K.inter_le s 0) (η (s.1 0)) := by
-  rw [OModulePresheaf.d_apply, Fin.sum_univ_two]
-  have h0 : (K.face s 0).1 0 = s.1 1 := congrArg s.1 (by decide)
-  have h1 : (K.face s 1).1 0 = s.1 0 := congrArg s.1 (by decide)
-  rw [res_face_aux F K η h0 _ (K.inter_le s 1), res_face_aux F K η h1 _ (K.inter_le s 0)]
-  simp only [Fin.val_zero, Fin.val_one, pow_zero, pow_one, one_smul, neg_smul]
-
-end dzero
-
-end PicDefWD
-
-end SmallExtension_sub_mem_range_d_of_isPicDeformationCocycle_of_isPicDeformationCocycle
-end AlgebraicCurves.Geometry.Picard.Proofs
 
 namespace AlgebraicGeometry.SmallExtension
+open Scheme.TwoAffineOpenCover Scheme.Modules
 
-universe u
+theorem IsPicDeformationCocycle.adapted
+    {B k : Type u} [CommRing B] [Field k]
+    {V : Type u} [AddCommGroup V] [Module k V] [Module B V] {ι : V →ₗ[B] B}
+    {X Y Z : Scheme.{u}} {f : X ⟶ Spec (.of B)} {fk : Z ⟶ Spec (.of k)}
+    {i : Z ⟶ X} {g : Y ⟶ X} [IsAffineHom g] [IsAffineHom i]
+    {K : X.OrderedAffineCover} {M : X.Modules}
+    {φ : (Scheme.Modules.pullback g).obj M ≅ SheafOfModules.unit Y.ringCatSheaf}
+    {w : Module.Dual k V →ₗ[k] (OModulePresheaf.unit fk).cochain (K.preimage i) 1}
+    (hw : IsPicDeformationCocycle V ι f fk i g K M φ w) :
+    ∃ σ : CechTrivialisation K M,
+      (σ.comap g = fun a => (Scheme.Modules.pullback ((K.preimage g).U a).ι).mapIso φ ≪≫
+        pullbackUnitIso ((K.preimage g).U a).ι) ∧
+      ∀ s : K.Idx 1, IsFibreReading V ι f fk i (K.inter s) ((K.preimage i).inter s)
+        (K.preimage_inter i s).le (σ.transition s - 1)
+        ((LinearMap.proj (R := k) (φ := fun t : (K.preimage i).Idx 1 =>
+          (OModulePresheaf.unit fk).obj ((K.preimage i).inter t)) s).comp w) := by
+  obtain ⟨τ, x, y, inv, base, read⟩ := hw
+  obtain ⟨σ, scale, edge⟩ := τ.exists_forall_transition_eq_mul_mul x y inv
+  refine ⟨σ, ?_, fun s => by rw [edge]; exact read s⟩
+  funext a
+  have h := CechTrivialisation.ratio_comap g τ σ a
+  erw [scale a, base] at h
+  have eq := unitAutSection_injective _ h
+  have compare := congrArg (Iso.trans ((τ.comap g) a)) eq
+  erw [Iso.self_symm_id_assoc, Iso.self_symm_id_assoc] at compare
+  exact compare
 
-open _root_.AlgebraicCurves.Geometry.Picard.Proofs in
-open SmallExtension_sub_mem_range_d_of_isPicDeformationCocycle_of_isPicDeformationCocycle in
-open _root_.CategoryTheory in
-open _root_.CategoryTheory.Limits in
-open _root_.AlgebraicGeometry in
-open _root_.IsLocalRing in
-open _root_.AlgebraicGeometry.SmallExtension in
-open _root_.AlgebraicGeometry.Scheme.TwoAffineOpenCover in
-open _root_.Opposite in
-open _root_.TopologicalSpace in
-open PicDefWD in
+private theorem difference {A : Type*} [CommRing A] (x y t : A)
+    (hx : x * x = 0) (hxy : x * y = 0) (htx : (t - 1) * x = 0)
+    (hty : (t - 1) * y = 0) (u : A) (hu : u * (1 + x) = 1) :
+    t * u * (1 + y) - 1 = t - 1 + y + -x := by
+  have inv : u = 1 - x := left_inv_eq_right_inv hu (by linear_combination -hx)
+  rw [inv]
+  linear_combination hty - htx - t * hxy
+
 theorem sub_mem_range_d_of_isPicDeformationCocycle_of_isPicDeformationCocycle
     {B₁ B₀ : Type u} [CommRing B₁] [IsLocalRing B₁] [CommRing B₀]
     (π : B₁ →+* B₀) (hπ : Function.Surjective π)
@@ -393,148 +92,92 @@ theorem sub_mem_range_d_of_isPicDeformationCocycle_of_isPicDeformationCocycle
     (𝒰 : X.OrderedAffineCover)
     (M : X.Modules) (φ₀ : (Scheme.Modules.pullback g).obj M ≅ SheafOfModules.unit X₀.ringCatSheaf)
     (w w' : Module.Dual (ResidueField B₁) V →ₗ[ResidueField B₁] (OModulePresheaf.unit fk).cochain
-      (𝒰.comap i) 1)
+      (𝒰.preimage i) 1)
     (hw : IsPicDeformationCocycle V ι f fk i g 𝒰 M φ₀ w) (hw' : IsPicDeformationCocycle V ι f fk i
       g 𝒰 M φ₀ w') :
     ∀ ξ : Module.Dual (ResidueField B₁) V,
-      w ξ - w' ξ ∈ LinearMap.range ((OModulePresheaf.unit fk).d (𝒰.comap i) 0) := by
+      w ξ - w' ξ ∈ LinearMap.range ((OModulePresheaf.unit fk).d (𝒰.preimage i) 0) := by
   classical
-  obtain ⟨τ, e, e', h1, h2, h3⟩ := hw
-  obtain ⟨τ', f1, f1', h1', h2', h3'⟩ := hw'
-  have hJJ : RingHom.ker π * RingHom.ker π = ⊥ :=
-    le_bot_iff.mp ((Ideal.mul_mono_right hI).trans hsmall.le)
-  have hnil : IsNilpotent (RingHom.ker π) := ⟨2, by rw [pow_two]; exact hJJ⟩
-  have hJι : (LinearMap.range ι : Ideal B₁) = RingHom.ker π := by
-    rw [hιI, Submodule.restrictScalars_self]
-  set lam : ∀ a : 𝒰.ι, SheafOfModules.unit ((𝒰.U a : Scheme.{u})).ringCatSheaf ≅
-      SheafOfModules.unit ((𝒰.U a : Scheme.{u})).ringCatSheaf := fun a => (τ a).symm ≪≫ τ' a with
-        hlam
-  have hτ' : τ' = transportR lam τ := by
-    rw [hlam]; funext a; exact (Iso.self_symm_id_assoc (τ a) (τ' a)).symm
-  set l : ∀ a : 𝒰.ι, Γ(X, 𝒰.U a) := fun a => Scheme.Modules.unitAutSection (𝒰.U a) (lam a) with hl
-  set l' : ∀ a : 𝒰.ι, Γ(X, 𝒰.U a) := fun a => Scheme.Modules.unitAutSection (𝒰.U a) (lam a).symm
-    with hl'
-  have hll' : ∀ a, l a * l' a = 1 := fun a => uAS_mul_uAS_symm (𝒰.U a) (lam a)
-  have tr' : ∀ s : 𝒰.Idx 1, τ'.transition s =
-      (X.presheaf.map (homOfLE (𝒰.inter_le s 0)).op).hom (l' (s.1 0)) * τ.transition s *
-        (X.presheaf.map (homOfLE (𝒰.inter_le s 1)).op).hom (l (s.1 1)) := fun s =>
-    (congrArg (fun t => Scheme.Modules.CechTrivialisation.transition t s) hτ').trans
-      (transportR_transition lam τ s)
-  have dc' : ∀ a : 𝒰.ι, (g.app (𝒰.U a)).hom (f1 a) = (g.app (𝒰.U a)).hom (l' a * e a) := by
-    intro a
-    have hd := (congrArg (fun t => Scheme.Modules.unitAutSection (g ⁻¹ᵁ 𝒰.U a)
-      ((Scheme.Modules.CechTrivialisation.comap t g a).symm ≪≫
-        (Scheme.Modules.pullback (g ⁻¹ᵁ 𝒰.U a).ι).mapIso φ₀ ≪≫
-          Scheme.Modules.pullbackUnitIso (g ⁻¹ᵁ 𝒰.U a).ι)) hτ').trans (transportR_discrepancy lam τ
-            g a φ₀)
-    rw [map_mul, h2 a, h2' a]
-    exact hd
-  have hker : ∀ a : 𝒰.ι, letI := algebraOfHom f (𝒰.U a)
-      RingHom.ker (g.app (𝒰.U a)).hom = (RingHom.ker π).map (algebraMap B₁ Γ(X, 𝒰.U a)) := fun a =>
-    (IsPullback.surjective_app_and_ker_app_eq_map_ker_of_isAffineOpen π hπ hnil f f₀ g hg (𝒰.U a)
-      (𝒰.isAffineOpen a)).2
-  set c : ∀ a : 𝒰.ι, Γ(X, 𝒰.U a) := fun a => l a * e' a * (f1 a - l' a * e a) with hc
-  have hcJ : ∀ a : 𝒰.ι, letI := algebraOfHom f (𝒰.U a)
-      c a ∈ (RingHom.ker π).map (algebraMap B₁ Γ(X, 𝒰.U a)) := by
-    intro a
-    rw [← hker a, RingHom.mem_ker, hc, map_mul, map_sub, dc' a, sub_self, mul_zero]
-  have hcJ' : ∀ a : 𝒰.ι, letI := algebraOfHom f (𝒰.U a)
-      c a ∈ Ideal.map (algebraMap B₁ Γ(X, 𝒰.U a)) (LinearMap.range ι) := by
-    intro a
+  obtain ⟨τ, base, read⟩ := hw.adapted
+  obtain ⟨σ, base', read'⟩ := hw'.adapted
+  have nil : RingHom.ker π ^ 2 = ⊥ := by
+    rw [pow_two, eq_bot_iff, ← hsmall]
+    exact Ideal.mul_mono_right hI
+  have sections := f.ker_app_of_closed_baseChange f₀ g (CommRingCat.ofHom π) hg hπ
+  have diag : IsAffineHom (Limits.pullback.diagonal (terminal.from X)) := by
+    rw [show terminal.from X = f ≫ terminal.from _ from terminal.hom_ext _ _]
+    infer_instance
+  let c (a : 𝒰.ι) := unitAutSection (𝒰.U a) ((τ a).symm ≪≫ σ a) - 1
+  have kernel (a) : c a ∈ RingHom.ker (g.app (𝒰.U a)).hom := by
+    unfold c
+    rw [RingHom.mem_ker, map_sub, map_one, ← CechTrivialisation.ratio_comap,
+      base, base']
+    erw [Iso.symm_self_id, unitAutSection_refl, sub_self]
+  have chart (a : 𝒰.ι) := isFibreReading_zero_add_mul_neg_restrict_and_exists_isFibreReading
+    V ι f fk i (𝒰.U a) ((𝒰.preimage i).U a) le_rfl
+  choose γ valid using fun a => (chart a).2.2.2.2.2 (c a) (by
     let := algebraOfHom f (𝒰.U a)
-    rw [hJι]; exact hcJ a
-  have hJJ' : (LinearMap.range ι : Ideal B₁) * LinearMap.range ι = ⊥ := by rw [hJι]; exact hJJ
-  have hcc : ∀ a : 𝒰.ι, c a * c a = 0 := fun a => by
-    let := algebraOfHom f (𝒰.U a)
-    exact mul_eq_zero_of_mem_map (LinearMap.range ι) hJJ' (hcJ' a) (hcJ' a)
-  have hf1 : ∀ a : 𝒰.ι, f1 a = l' a * e a * (1 + c a) := fun a => by
-    rw [hc]
-    linear_combination (-(e a * e' a) * (f1 a - l' a * e a)) * hll' a + (-(f1 a - l' a * e a)) * h1
-      a
-  have hf1' : ∀ a : 𝒰.ι, f1' a = l a * e' a * (1 - c a) := fun a =>
-    eq_of_mul_eq_one_of_mul_eq_one (h1' a) (by
-      rw [hf1]
-      linear_combination (e a * e' a * (1 - c a * c a)) * hll' a + (1 - c a * c a) * h1 a - hcc a)
-  have key : ∀ s : 𝒰.Idx 1,
-      τ'.transition s * (X.presheaf.map (homOfLE (𝒰.inter_le s 0)).op).hom (f1' (s.1 0)) *
-          (X.presheaf.map (homOfLE (𝒰.inter_le s 1)).op).hom (f1 (s.1 1)) - 1 =
-        (τ.transition s * (X.presheaf.map (homOfLE (𝒰.inter_le s 0)).op).hom (e' (s.1 0)) *
-            (X.presheaf.map (homOfLE (𝒰.inter_le s 1)).op).hom (e (s.1 1)) - 1) +
-          (X.presheaf.map (homOfLE (𝒰.inter_le s 1)).op).hom (c (s.1 1)) +
-          -(X.presheaf.map (homOfLE (𝒰.inter_le s 0)).op).hom (c (s.1 0)) := by
-    intro s
-    let := algebraOfHom f (𝒰.inter s)
-    have hA : (X.presheaf.map (homOfLE (𝒰.inter_le s 0)).op).hom (l (s.1 0)) *
-        (X.presheaf.map (homOfLE (𝒰.inter_le s 0)).op).hom (l' (s.1 0)) = 1 := by
-      rw [← map_mul, hll', map_one]
-    have hB : (X.presheaf.map (homOfLE (𝒰.inter_le s 1)).op).hom (l (s.1 1)) *
-        (X.presheaf.map (homOfLE (𝒰.inter_le s 1)).op).hom (l' (s.1 1)) = 1 := by
-      rw [← map_mul, hll', map_one]
-    have hca := map_res_mem f (LinearMap.range ι) (𝒰.inter_le s 0) (hcJ' (s.1 0))
-    have hcb := map_res_mem f (LinearMap.range ι) (𝒰.inter_le s 1) (hcJ' (s.1 1))
-    have hδ := mem_map_of_isFibreReading V ι f fk i _ _ _ _ _ (h3 s)
-    rw [tr', hf1, hf1']
-    simp only [map_mul, map_sub, map_add, map_one]
-    exact key_identity _ _ _ _ _ _ _ _ _ hA hB (mul_eq_zero_of_mem_map _ hJJ' hca hcb)
-      (mul_eq_zero_of_mem_map _ hJJ' hδ hca) (mul_eq_zero_of_mem_map _ hJJ' hδ hcb)
-  have Hcal := fun (U : X.Opens) (W : Xk.Opens) (hW : W ≤ i ⁻¹ᵁ U) =>
-    isFibreReading_zero_add_mul_neg_restrict_and_exists_isFibreReading V ι f fk i U W hW
-  choose γ hγ using fun a : 𝒰.ι =>
-    (Hcal (𝒰.U a) ((𝒰.comap i).U a) le_rfl).2.2.2.2.2 (c a) (hcJ' a)
-  have hra : ∀ s : 𝒰.Idx 1, IsFibreReading V ι f fk i (𝒰.inter s) ((𝒰.comap i).inter s)
-    (𝒰.comap_inter_le i s)
-      ((X.presheaf.map (homOfLE (𝒰.inter_le s 0)).op).hom (c (s.1 0)))
-      (((OModulePresheaf.unit fk).res ((𝒰.comap i).inter_le s 0)).comp (γ (s.1 0))) := fun s =>
-    (Hcal _ _ le_rfl).2.2.2.2.1 (c (s.1 0)) (γ (s.1 0)) (𝒰.inter s) ((𝒰.comap i).inter s)
-      (𝒰.inter_le s 0) ((𝒰.comap i).inter_le s 0) (𝒰.comap_inter_le i s) (hγ (s.1 0))
-  have hrb : ∀ s : 𝒰.Idx 1, IsFibreReading V ι f fk i (𝒰.inter s) ((𝒰.comap i).inter s)
-    (𝒰.comap_inter_le i s)
-      ((X.presheaf.map (homOfLE (𝒰.inter_le s 1)).op).hom (c (s.1 1)))
-      (((OModulePresheaf.unit fk).res ((𝒰.comap i).inter_le s 1)).comp (γ (s.1 1))) := fun s =>
-    (Hcal _ _ le_rfl).2.2.2.2.1 (c (s.1 1)) (γ (s.1 1)) (𝒰.inter s) ((𝒰.comap i).inter s)
-      (𝒰.inter_le s 1) ((𝒰.comap i).inter_le s 1) (𝒰.comap_inter_le i s) (hγ (s.1 1))
-  have hread' : ∀ s : 𝒰.Idx 1, IsFibreReading V ι f fk i (𝒰.inter s) ((𝒰.comap i).inter s)
-    (𝒰.comap_inter_le i s)
-      ((τ.transition s * (X.presheaf.map (homOfLE (𝒰.inter_le s 0)).op).hom (e' (s.1 0)) *
-            (X.presheaf.map (homOfLE (𝒰.inter_le s 1)).op).hom (e (s.1 1)) - 1) +
-          (X.presheaf.map (homOfLE (𝒰.inter_le s 1)).op).hom (c (s.1 1)) +
-          -(X.presheaf.map (homOfLE (𝒰.inter_le s 0)).op).hom (c (s.1 0)))
-      ((LinearMap.proj (R := ResidueField B₁)
-        (φ := fun t : (𝒰.comap i).Idx 1 => (OModulePresheaf.unit fk).obj ((𝒰.comap i).inter t))
-          s).comp w') := fun s => by
-    rw [← key s]; exact h3' s
-  have haff : ∀ s : 𝒰.Idx 1, IsAffineOpen (𝒰.inter s) := fun s => by
-    rw [inter_one_eq_inf]
-    exact (IsSeparated.isAffineOpen_inf_and_exists_eq_sum_mul_of_isAffineOpen f _ _
-      (𝒰.isAffineOpen _) (𝒰.isAffineOpen _)).1
-  have heq : ∀ s : 𝒰.Idx 1, (LinearMap.proj (R := ResidueField B₁)
-        (φ := fun t : (𝒰.comap i).Idx 1 => (OModulePresheaf.unit fk).obj ((𝒰.comap i).inter t))
-          s).comp w' =
-      (LinearMap.proj (R := ResidueField B₁)
-        (φ := fun t : (𝒰.comap i).Idx 1 => (OModulePresheaf.unit fk).obj ((𝒰.comap i).inter t))
-          s).comp w +
-        ((OModulePresheaf.unit fk).res ((𝒰.comap i).inter_le s 1)).comp (γ (s.1 1)) +
-        -(((OModulePresheaf.unit fk).res ((𝒰.comap i).inter_le s 0)).comp (γ (s.1 0))) := fun s =>
-    IsFibreReading.eq_of_isFibreReading_of_flat V ι hι f fk i hi (𝒰.inter s) (haff s) ((𝒰.comap
-      i).inter s)
-      (𝒰.comap_inter_le i s) _ _ _ (hread' s)
-      ((Hcal _ _ _).2.1 _ _ _ _ ((Hcal _ _ _).2.1 _ _ _ _ (h3 s) (hrb s)) ((Hcal _ _ _).2.2.2.1 _ _
-        (hra s)))
+    have h := kernel a
+    rw [sections _ (𝒰.isAffineOpen a)] at h
+    rw [hιI]
+    exact h)
   intro ξ
-  set γ0 : (OModulePresheaf.unit fk).cochain (𝒰.comap i) 0 := fun t =>
-    (OModulePresheaf.unit fk).res ((𝒰.comap i).inter_le t 0) (γ (t.1 0) ξ) with hγ0
-  have hd : (OModulePresheaf.unit fk).d (𝒰.comap i) 0 γ0 = w' ξ - w ξ := by
-    funext s
-    have hs : w' ξ s = w ξ s + (OModulePresheaf.unit fk).res ((𝒰.comap i).inter_le s 1) (γ (s.1 1)
-      ξ) +
-        -((OModulePresheaf.unit fk).res ((𝒰.comap i).inter_le s 0) (γ (s.1 0) ξ)) := by
-      have h := LinearMap.congr_fun (heq s) ξ
-      simp only [LinearMap.comp_apply, LinearMap.add_apply, LinearMap.neg_apply] at h
-      exact h
-    rw [hγ0, d_zero_apply (OModulePresheaf.unit fk) (𝒰.comap i) (fun a => γ a ξ) s]
-    change _ = w' ξ s - w ξ s
-    rw [hs]; abel
-  refine ⟨-γ0, ?_⟩
-  rw [map_neg, hd, neg_sub]
+  let K := 𝒰.preimage i
+  let F := OModulePresheaf.unit fk
+  let primitive : F.cochain K 0 := fun t => F.res (K.inter_le t 0) (γ (t.val 0) ξ)
+  refine ⟨-primitive, ?_⟩
+  rw [map_neg, neg_eq_iff_eq_neg, neg_sub]
+  funext s
+  have aff : IsAffineOpen (𝒰.inter s) := IsAffineOpen.iInf fun j => 𝒰.isAffineOpen _
+  let r (j : Fin 2) := (X.presheaf.map (homOfLE (𝒰.inter_le s j)).op).hom
+  let b (j : Fin 2) := r j (c (s.val j))
+  have van (j : Fin 2) : b j ∈ RingHom.ker (g.app (𝒰.inter s)).hom := by
+    have nat := congrArg (fun m => m.hom (c (s.val j))) (g.naturality (homOfLE (𝒰.inter_le s j)).op)
+    rw [RingHom.mem_ker]
+    refine nat.trans ?_
+    rw [CommRingCat.comp_apply, RingHom.mem_ker.mp (kernel _), map_zero]
+  have kill {x y} (hx : x ∈ RingHom.ker (g.app (𝒰.inter s)).hom)
+      (hy : y ∈ RingHom.ker (g.app (𝒰.inter s)).hom) : x * y = 0 := by
+    have prod := Ideal.mul_mem_mul hx hy
+    rw [← pow_two, sections _ aff, CommRingCat.hom_ofHom, ← Ideal.map_pow, nil,
+      Ideal.map_bot, Ideal.mem_bot] at prod
+    exact prod
+  have red : τ.transition s - 1 ∈ RingHom.ker (g.app (𝒰.inter s)).hom := by
+    rw [RingHom.mem_ker, map_sub,
+      CechTrivialisation.transition_reduces_to_one g τ φ₀ base s,
+      map_one, sub_self]
+  have scalar (j : Fin 2) : 1 + b j =
+      r j (unitAutSection _ ((τ (s.val j)).symm ≪≫ σ (s.val j))) := by
+    unfold b c
+    rw [map_sub, map_one]
+    abel
+  have edge : σ.transition s - 1 = τ.transition s - 1 + b 1 + -b 0 := by
+    rw [CechTrivialisation.transition_change_frame τ σ s, ← scalar 1]
+    apply difference _ _ _ (kill (van 0) (van 0)) (kill (van 0) (van 1))
+      (kill red (van 0)) (kill red (van 1))
+    rw [scalar]
+    unfold r
+    erw [← map_mul, ← unitAutSection_trans,
+      TrivialisationTransport.symm_trans_trans_symm_trans, Iso.symm_self_id,
+      unitAutSection_refl, map_one]
+  have restricted (j : Fin 2) := (chart (s.val j)).2.2.2.2.1 _ _ _ _
+    (𝒰.inter_le s j) (K.inter_le s j) (𝒰.preimage_inter i s).le (valid (s.val j))
+  obtain ⟨_, plus, _, neg, _, _⟩ :=
+    isFibreReading_zero_add_mul_neg_restrict_and_exists_isFibreReading
+      V ι f fk i _ _ ((𝒰.preimage_inter i s).le)
+  have h := read' s
+  rw [edge] at h
+  have eq := IsFibreReading.eq_of_isFibreReading_of_flat V ι hι f fk i hi _ aff _
+    (𝒰.preimage_inter i s).le _ _ _ h
+    (plus _ _ _ _ (plus _ _ _ _ (read s) (restricted 1)) (neg _ _ (restricted 0)))
+  have val : w' ξ s = w ξ s + F.res (K.inter_le s 1) (γ (s.val 1) ξ) +
+      -F.res (K.inter_le s 0) (γ (s.val 0) ξ) := LinearMap.congr_fun eq ξ
+  change F.d K 0 primitive s = w' ξ s - w ξ s
+  rw [val, OModulePresheaf.d_apply, Fin.sum_univ_two]
+  simp only [primitive, Fin.val_zero, Fin.val_one, pow_zero, pow_one,
+    one_zsmul, neg_one_zsmul]
+  erw [F.res_res, F.res_res]
+  change F.res (K.inter_le s 1) (γ (s.val 1) ξ) + -F.res (K.inter_le s 0) (γ (s.val 0) ξ) = _
+  abel
+
 end AlgebraicGeometry.SmallExtension
-end ProofImplementation

@@ -1,173 +1,35 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_Module_Flat_projective_ker_baseChange_of_isLocalizationAway_of_ker_baseChange_le_range.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.Algebra.Exact.Basic
-public import Mathlib.Algebra.Module.Equiv.Basic
 public import Mathlib.Algebra.Module.FinitePresentation
-public import Mathlib.Algebra.Module.Projective
-public import Mathlib.LinearAlgebra.TensorProduct.Tower
-public import Mathlib.RingTheory.Finiteness.Basic
-public import Mathlib.RingTheory.Flat.Basic
-public import Mathlib.RingTheory.Flat.EquationalCriterion
 public import Mathlib.RingTheory.Flat.Localization
-public import Mathlib.RingTheory.Flat.Stability
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Localization.Submodule
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import Nyll.SchemeTheory.Cohomology.Cech.TwoChartCech
-public import Nyll.SchemeTheory.RingTheory.Flat.ModuleFlatFlatKerBijectiveKerBaseChangeHom
+import Mathlib.Algebra.Exact.Basic
+import Mathlib.RingTheory.Flat.EquationalCriterion
+import StacksFrontier.Algebra.Module.FlatComplexBaseChange
 
 /-!
-# Module Flat projective ker base Change of is Localization Away of ker base Change le range
+# Projective kernels after localization of a bounded flat complex
 -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Foundations.CommutativeAlgebra.Proofs
-namespace Module_Flat_projective_ker_baseChange_of_isLocalizationAway_of_ker_baseChange_le_range
-
-universe u uR uT uM
+universe u
 
 open TensorProduct
 
-namespace B2SOL
-
-section Transport
-
-variable {A : Type*} [Semiring A]
-  {M₀ M₁ M₂ N₀ N₁ N₂ : Type*}
-  [AddCommMonoid M₀] [AddCommMonoid M₁] [AddCommMonoid M₂]
-  [AddCommMonoid N₀] [AddCommMonoid N₁] [AddCommMonoid N₂]
-  [Module A M₀] [Module A M₁] [Module A M₂] [Module A N₀] [Module A N₁] [Module A N₂]
-
-theorem ker_le_range_transport (e₀ : M₀ ≃ₗ[A] N₀) (e₁ : M₁ ≃ₗ[A] N₁) (e₂ : M₂ ≃ₗ[A] N₂)
-    (u : M₀ →ₗ[A] M₁) (v : M₁ →ₗ[A] M₂) (u' : N₀ →ₗ[A] N₁) (v' : N₁ →ₗ[A] N₂)
-    (h₀ : ∀ x, e₁ (u x) = u' (e₀ x)) (h₁ : ∀ y, e₂ (v y) = v' (e₁ y))
-    (hex : LinearMap.ker v ≤ LinearMap.range u) :
-    LinearMap.ker v' ≤ LinearMap.range u' := by
-  intro y' hy'
-  rw [LinearMap.mem_ker] at hy'
-  obtain ⟨y, rfl⟩ := e₁.surjective y'
-  have hy : y ∈ LinearMap.ker v := by
-    rw [LinearMap.mem_ker, ← e₂.map_eq_zero_iff, h₁, hy']
-  obtain ⟨x, hx⟩ := hex hy
-  exact ⟨e₀ x, by rw [← h₀, hx]⟩
-
-end Transport
-
-section Cancel
-
-variable (R : Type*) (S : Type*) (B : Type*) [CommRing R] [CommRing S] [CommRing B]
-  [Algebra R S] [Algebra R B] [Algebra S B] [IsScalarTower R S B]
-  {M N : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-
-theorem cancelBaseChange_baseChange_baseChange (f : M →ₗ[R] N) (x : B ⊗[S] (S ⊗[R] M)) :
-    AlgebraTensorModule.cancelBaseChange R S B B N (((f.baseChange S).baseChange B) x) =
-      (f.baseChange B) (AlgebraTensorModule.cancelBaseChange R S B B M x) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul b y =>
-    induction y using TensorProduct.inductionOn with
-    | tmul s m =>
-      simp only [LinearMap.baseChange_tmul, AlgebraTensorModule.cancelBaseChange_tmul]
-    | add y₁ y₂ h₁ h₂ => simp only [tmul_add, map_add, h₁, h₂]
-  | add x₁ x₂ h₁ h₂ => simp only [map_add, h₁, h₂]
-
-end Cancel
-
-section FlatKer
-
-variable {R : Type uR} [CommRing R] (T : Type uT) [CommRing T] [Algebra R T] [Module.Flat R T]
-  {M N : Type uM} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-
-theorem baseChange_subtype_injective (f : M →ₗ[R] N) :
-    Function.Injective ((LinearMap.ker f).subtype.baseChange T) := by
-  intro x y h
-  have hinj := Module.Flat.lTensor_preserves_injective_linearMap (M := T)
-    (LinearMap.ker f).subtype (LinearMap.ker f).injective_subtype
-  exact hinj h
-
-theorem exists_baseChange_subtype_eq (f : M →ₗ[R] N) (y : T ⊗[R] M)
-    (hy : f.baseChange T y = 0) :
-    ∃ x : T ⊗[R] LinearMap.ker f, (LinearMap.ker f).subtype.baseChange T x = y := by
-  have h := Module.Flat.lTensor_exact T (LinearMap.exact_subtype_ker_map f)
-  exact (h y).mp hy
-
-theorem kerBaseChangeHom_bijective (f : M →ₗ[R] N) :
-    Function.Bijective (TwoChartCech.kerBaseChangeHom f T) := by
-  constructor
-  · intro x y h
-    apply baseChange_subtype_injective T f
-    rw [← TwoChartCech.kerBaseChangeHom_apply_coe, ← TwoChartCech.kerBaseChangeHom_apply_coe, h]
-  · rintro ⟨y, hy⟩
-    obtain ⟨x, hx⟩ := exists_baseChange_subtype_eq T f y hy
-    exact ⟨x, Subtype.ext (by rw [TwoChartCech.kerBaseChangeHom_apply_coe, hx])⟩
-
-/-- The comparison equivalence between the base change of a kernel and the kernel after flat
-base change. -/
-noncomputable def kerEquiv (f : M →ₗ[R] N) :
-    T ⊗[R] LinearMap.ker f ≃ₗ[T] LinearMap.ker (f.baseChange T) :=
-  LinearEquiv.ofBijective _ (kerBaseChangeHom_bijective T f)
-
-@[scoped simp] theorem kerEquiv_apply_coe (f : M →ₗ[R] N) (x : T ⊗[R] LinearMap.ker f) :
-    (kerEquiv T f x : T ⊗[R] M) = (LinearMap.ker f).subtype.baseChange T x := by
-  exact TwoChartCech.kerBaseChangeHom_apply_coe f T x
-
-end FlatKer
-
-section Key
-
-variable (R : Type uR) (S : Type uR) (B : Type uT) [CommRing R] [CommRing S] [CommRing B]
-  [Algebra R S] [Algebra R B] [Algebra S B] [IsScalarTower R S B] [Module.Flat R S]
-  {M N : Type uM} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-
-theorem key (f : M →ₗ[R] N) (w : B ⊗[S] (S ⊗[R] LinearMap.ker f)) :
-    ((LinearMap.ker f).subtype.baseChange B)
-        (AlgebraTensorModule.cancelBaseChange R S B B (LinearMap.ker f) w) =
-      AlgebraTensorModule.cancelBaseChange R S B B M
-        ↑(TwoChartCech.kerBaseChangeHom (f.baseChange S) B
-          (LinearEquiv.baseChange S B _ _ (kerEquiv S f) w)) := by
-  induction w using TensorProduct.inductionOn with
-  | tmul b t =>
-    induction t using TensorProduct.inductionOn with
-    | tmul s k =>
-      simp only [LinearEquiv.baseChange_tmul, TwoChartCech.kerBaseChangeHom_apply_coe,
-        Submodule.coe_subtype, kerEquiv_apply_coe, LinearMap.baseChange_tmul,
-        AlgebraTensorModule.cancelBaseChange_tmul]
-    | add t₁ t₂ h₁ h₂ => simp only [tmul_add, map_add, Submodule.coe_add, h₁, h₂]
-  | add w₁ w₂ h₁ h₂ => simp only [map_add, Submodule.coe_add, h₁, h₂]
-
-end Key
-
-theorem subsingleton_tensor {R : Type*} [CommRing R] (T : Type*) [CommRing T] [Algebra R T]
-    (M : Type*) [AddCommGroup M] [Module R M] [Subsingleton M] : Subsingleton (T ⊗[R] M) := by
-  refine ⟨fun x y => ?_⟩
-  have h : ∀ z : T ⊗[R] M, z = 0 := fun z => by
-    induction z using TensorProduct.inductionOn with
-    | tmul t m => rw [Subsingleton.elim m 0, tmul_zero]
-    | add a b ha hb => rw [ha, hb, add_zero]
-  rw [h x, h y]
-
-end B2SOL
-
-attribute [local simp] B2SOL.kerEquiv_apply_coe
-
-
-open B2SOL in
-theorem
-  _root_.Module.Flat.projective_ker_baseChange_of_isLocalizationAway_of_ker_baseChange_le_range
+/-- A bounded flat complex that is exact in positive degrees after inverting `g` has a
+finite projective initial kernel after any scalar extension in which `g` is a unit.
+The scalar extension preserves exactness in positive degrees and commutes with this kernel. -/
+theorem Module.Flat.projective_ker_baseChange_of_isLocalizationAway_of_ker_baseChange_le_range
     {R : Type u} [CommRing R] [IsNoetherianRing R]
     (C : ℕ → Type u) [∀ i, AddCommGroup (C i)] [∀ i, Module R (C i)] [∀ i, Module.Flat R (C i)]
     (d : ∀ i, C i →ₗ[R] C (i + 1)) (hdd : ∀ i, d (i + 1) ∘ₗ d i = 0)
@@ -180,80 +42,50 @@ theorem
       Module.Projective A (LinearMap.ker ((d 0).baseChange A)) ∧
       (∀ i : ℕ, LinearMap.ker ((d (i + 1)).baseChange A) ≤ LinearMap.range ((d i).baseChange A)) ∧
       Function.Bijective (TwoChartCech.kerBaseChangeHom (d 0) A) := by
-  classical
-  have : Module.Flat R S := IsLocalization.flat S (Submonoid.powers g)
-  have : IsNoetherianRing S :=
-    IsLocalization.isNoetherianRing (Submonoid.powers g) S inferInstance
+  let : Module.Flat R S := IsLocalization.flat S (Submonoid.powers g)
   let : Algebra S A := (IsLocalization.Away.lift g (g := algebraMap R A) hA).toAlgebra
   have : IsScalarTower R S A :=
-    IsScalarTower.of_algebraMap_eq fun x =>
-      (IsLocalization.Away.lift_eq g (g := algebraMap R A) hA x).symm
-  have hdd' : ∀ i, (d (i + 1)).baseChange S ∘ₗ (d i).baseChange S = 0 := fun i => by
+    IsScalarTower.of_algebraMap_eq' (IsLocalization.Away.lift_comp g hA).symm
+  let dS (i : ℕ) := (d i).baseChange S
+  have exactS (i : ℕ) : Function.Exact (dS i) (dS (i + 1)) := by
+    refine LinearMap.exact_of_comp_eq_zero_of_ker_le_range ?_ (hex i)
+    change (d (i + 1)).baseChange S ∘ₗ (d i).baseChange S = 0
     rw [← LinearMap.baseChange_comp, hdd, LinearMap.baseChange_zero]
-  have hbd' : ∀ i, n ≤ i → Subsingleton (S ⊗[R] C i) := fun i hi => by
-    have := hbd i hi
-    exact subsingleton_tensor S (C i)
-  obtain ⟨hflat', hbij', hex'⟩ :=
-    Module.Flat.flat_ker_and_bijective_kerBaseChangeHom_of_forall_ker_le_range (R := S)
-      (fun i => S ⊗[R] C i) (fun i => (d i).baseChange S) hdd' n hbd' hex
-  have hexA : ∀ i : ℕ,
-      LinearMap.ker ((d (i + 1)).baseChange A) ≤ LinearMap.range ((d i).baseChange A) :=
-    fun i => ker_le_range_transport
-      (AlgebraTensorModule.cancelBaseChange R S A A (C i))
-      (AlgebraTensorModule.cancelBaseChange R S A A (C (i + 1)))
-      (AlgebraTensorModule.cancelBaseChange R S A A (C (i + 1 + 1)))
-      (((d i).baseChange S).baseChange A) (((d (i + 1)).baseChange S).baseChange A)
-      ((d i).baseChange A) ((d (i + 1)).baseChange A)
-      (cancelBaseChange_baseChange_baseChange R S A (d i))
-      (cancelBaseChange_baseChange_baseChange R S A (d (i + 1))) (hex' A i)
-  have hψ : Function.Bijective (TwoChartCech.kerBaseChangeHom ((d 0).baseChange S) A) := hbij' A
-  have hbijA : Function.Bijective (TwoChartCech.kerBaseChangeHom (d 0) A) := by
+  have boundedS (i : ℕ) (hi : n < i) : Subsingleton (S ⊗[R] C i) := by
+    have := hbd i hi.le
+    infer_instance
+  obtain ⟨flatKernel, universal⟩ :=
+    StacksDraft.FlatComplex.universallyExact.{u, u, u} dS n boundedS 0 (fun i _ => exactS i)
+  obtain ⟨exactAS, injectiveKernel, rangeKernel⟩ := universal A
+  have bijectiveAS : Function.Bijective (TwoChartCech.kerBaseChangeHom (dS 0) A) := by
     constructor
-    · intro x y hxy
-      obtain ⟨wx, rfl⟩ :=
-        (AlgebraTensorModule.cancelBaseChange R S A A (LinearMap.ker (d 0))).surjective x
-      obtain ⟨wy, rfl⟩ :=
-        (AlgebraTensorModule.cancelBaseChange R S A A (LinearMap.ker (d 0))).surjective y
-      have h1 := congrArg Subtype.val hxy
-      rw [TwoChartCech.kerBaseChangeHom_apply_coe, TwoChartCech.kerBaseChangeHom_apply_coe,
-        key R S A (d 0), key R S A (d 0)] at h1
-      have h2 := hψ.1 (Subtype.val_injective
-        ((AlgebraTensorModule.cancelBaseChange R S A A (C 0)).injective h1))
-      rw [(LinearEquiv.baseChange S A _ _ (kerEquiv S (d 0))).injective h2]
-    · rintro ⟨y, hy⟩
-      obtain ⟨y₁, rfl⟩ := (AlgebraTensorModule.cancelBaseChange R S A A (C 0)).surjective y
-      have hy₁ : ((d 0).baseChange S).baseChange A y₁ = 0 := by
-        rw [LinearMap.mem_ker, ← cancelBaseChange_baseChange_baseChange R S A (d 0) y₁,
-          LinearEquiv.map_eq_zero_iff] at hy
-        exact hy
-      obtain ⟨z, hz⟩ := hψ.2 ⟨y₁, hy₁⟩
-      obtain ⟨w, rfl⟩ := (LinearEquiv.baseChange S A _ _ (kerEquiv S (d 0))).surjective z
-      refine ⟨AlgebraTensorModule.cancelBaseChange R S A A (LinearMap.ker (d 0)) w, Subtype.ext ?_⟩
-      rw [TwoChartCech.kerBaseChangeHom_apply_coe, key R S A (d 0), hz]
-  have hfinA : Module.Finite A (LinearMap.ker ((d 0).baseChange A)) := by
-    have := hfin0
-    exact Module.Finite.equiv (LinearEquiv.ofBijective (TwoChartCech.kerBaseChangeHom (d 0) A)
-      hbijA)
-  have hprojS : Module.Projective S (LinearMap.ker ((d 0).baseChange S)) := by
-    have : Module.Flat S (LinearMap.ker ((d 0).baseChange S)) := hflat'
-    have : Module.Finite S (S ⊗[R] LinearMap.ker (d 0)) := by
-      have := hfin0
-      infer_instance
-    have : Module.Finite S (LinearMap.ker ((d 0).baseChange S)) :=
-      Module.Finite.of_surjective (TwoChartCech.kerBaseChangeHom (d 0) S)
-        (kerBaseChangeHom_bijective S (d 0)).2
-    have := Module.finitePresentation_of_finite S (LinearMap.ker ((d 0).baseChange S))
-    exact Module.Flat.projective_of_finitePresentation (R := S)
-      (M := LinearMap.ker ((d 0).baseChange S))
-  have hprojA : Module.Projective A (LinearMap.ker ((d 0).baseChange A)) := by
-    have := hprojS
-    have : Module.Projective A (A ⊗[S] LinearMap.ker ((d 0).baseChange S)) :=
-      Module.Projective.tensorProduct
-    exact Module.Projective.of_equiv
-      (((LinearEquiv.baseChange S A _ _ (kerEquiv S (d 0))).symm.trans
-        (AlgebraTensorModule.cancelBaseChange R S A A (LinearMap.ker (d 0)))).trans
-        (LinearEquiv.ofBijective (TwoChartCech.kerBaseChangeHom (d 0) A) hbijA))
-  exact ⟨hfinA, hprojA, hexA, hbijA⟩
-end Module_Flat_projective_ker_baseChange_of_isLocalizationAway_of_ker_baseChange_le_range
-end AlgebraicCurves.Foundations.CommutativeAlgebra.Proofs
-end ProofImplementation
+    · intro x y h
+      exact injectiveKernel (congrArg Subtype.val h)
+    · intro y
+      have hy : (y : A ⊗[S] (S ⊗[R] C 0)) ∈ LinearMap.ker ((dS 0).lTensor A) := y.property
+      rw [← rangeKernel] at hy
+      obtain ⟨x, hx⟩ := hy
+      exact ⟨x, Subtype.ext hx⟩
+  have bijectiveA := TwoChartCech.kerBaseChangeHom_bijective_of_flat_stage (d 0) S A bijectiveAS
+  have exactA (i : ℕ) : Function.Exact ((d i).baseChange A) ((d (i + 1)).baseChange A) := by
+    have h : Function.Exact (((d i).baseChange S).baseChange A)
+        (((d (i + 1)).baseChange S).baseChange A) := exactAS i i.zero_le
+    rwa [LinearMap.baseChange_baseChange, LinearMap.baseChange_baseChange, ← LinearMap.comp_assoc,
+      LinearEquiv.precomp_exact_iff_exact, LinearEquiv.postcomp_exact_iff_exact,
+      LinearEquiv.conj_symm_exact_iff_exact] at h
+  let eS := LinearEquiv.ofBijective (TwoChartCech.kerBaseChangeHom (d 0) S)
+    (TwoChartCech.kerBaseChangeHom_bijective_of_flat (d 0) S)
+  let eA := LinearEquiv.ofBijective (TwoChartCech.kerBaseChangeHom (d 0) A) bijectiveA
+  let eSource := ((eS.baseChange S A _ _).symm).trans
+    (AlgebraTensorModule.cancelBaseChange R S A A (LinearMap.ker (d 0)))
+  let _ := hfin0
+  have : IsNoetherianRing S := IsLocalization.isNoetherianRing (Submonoid.powers g) S inferInstance
+  have : Module.Flat S (LinearMap.ker (dS 0)) := flatKernel
+  have : Module.Finite S (LinearMap.ker (dS 0)) := Module.Finite.equiv eS
+  have : Module.FinitePresentation S (LinearMap.ker (dS 0)) :=
+    Module.finitePresentation_of_finite S ↥(LinearMap.ker (dS 0))
+  have : Module.Projective S (LinearMap.ker (dS 0)) :=
+    Module.Flat.projective_of_finitePresentation (R := S) (M := ↥(LinearMap.ker (dS 0)))
+  have : Module.Projective A (A ⊗[S] LinearMap.ker (dS 0)) := Module.Projective.tensorProduct
+  exact ⟨Module.Finite.equiv eA, Module.Projective.of_equiv (eSource.trans eA),
+    fun i => (LinearMap.exact_iff.mp (exactA i)).le, bijectiveA⟩

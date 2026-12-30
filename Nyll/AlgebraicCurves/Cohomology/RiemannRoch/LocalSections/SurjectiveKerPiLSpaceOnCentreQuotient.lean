@@ -1,16 +1,10 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_surjective_and_ker_pi_lSpaceOn_centre_quotient_of_isAffineOpen.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Models.Construction.Basic
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
@@ -23,168 +17,75 @@ public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.LocalSections.LSpaceOn
 public import Nyll.AlgebraicCurves.Cohomology.RiemannRoch.LocalSections.LSpaceOnSetOfCentreEqSpanIntegralClosureMul
 public import Nyll.SchemeTheory.FunctionFields.StructureMorphism
 
-/-!
-# Surjective and ker pi l Space On centre quotient of is Affine Open
+/-! # The normalization quotient over an affine chart
+
+Compute the restriction sequence after identifying both the chart and its
+local spaces with the corresponding integral closures. Keeping the inclusion
+as an argument allows these identifications to be used under the quotient.
 -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Cohomology.RiemannRoch.Proofs.SurjectiveKerPiLSpaceOnCentre
-open _root_.AlgebraicCurve.CurveModel
-open _root_.AlgebraicCurve.Place in
-attribute [-instance]
-  AlgebraicCurve.instFundamentalIdentityOfSumRamificationInertia
-  AlgebraicCurve.Place.instIsScalarTowerResidueFieldRestrictPushforward
-  AlgebraicCurve.Place.instAlgebraResidueFieldRestrictPushforward
-  AlgebraicCurve.Place.instIsLocalHomRestrictInclusion
-  AlgebraicCurve.Place.instIsPrimeCenter
-  AlgebraicCurve.Place.instIsFractionRingIntegralClosureAt
-  instIsTorsionFreeSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-  AlgebraicCurve.Place.instIsDedekindDomainIntegralClosureAt
-  AlgebraicCurve.Place.instFiniteSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-  AlgebraicCurve.Place.instIsRankOneDiscreteWithZeroMultiplicativeIntAdicValuation
-  AlgebraicCurve.Place.instIsTrivialOnWithZeroMultiplicativeIntAdicValuation
-  AlgebraicCurve.RationalFunctionField.instNontrivialInftyValueGroup
-attribute [-simp] AlgebraicCurve.Place.differentialCoeff_zero
-  AlgebraicCurve.Place.differentialCoeff_dCoord AlgebraicCurve.Divisor.mapRestrict_single
-  AlgebraicCurve.Divisor.pushforward_single AlgebraicCurve.Place.coe_restrictInclusion
-  AlgebraicCurve.Place.mem_fiber AlgebraicCurve.Place.restrict_toValuationSubring
-  AlgebraicCurve.Divisor.degree_pushforward AlgebraicCurve.Place.restrictResidueMap_residue
-  AlgebraicCurve.Pic0.coe_pushforwardDegZeroHom AlgebraicCurve.Pic0.coe_pullbackDegZeroHom
-  AlgebraicCurve.Place.placeOfPrime_toValuationSubring AlgebraicCurve.Place.mem_fiberOver
-  AlgebraicCurve.Place.fiberEquiv_symm_apply AlgebraicCurve.Place.fiberEquiv_apply
-  AlgebraicCurve.Place.centerHeightOneSpectrum_asIdeal AlgebraicCurve.Place.congrEquiv_symm_apply
-  AlgebraicCurve.RationalFunctionField.heightOneSpectrumOfIrreducible_asIdeal
-  AlgebraicCurve.Place.congrRingEquiv_toValuationSubring AlgebraicCurve.Place.congrEquiv_apply
-  AlgebraicCurve.Place.coe_comapSymmRingEquiv_apply
-  AlgebraicCurve.RationalFunctionField.deg_placeOfPoint
-attribute [-simp] AlgebraicCurve.RationalFunctionField.placeInfty_toValuationSubring
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_placeInfty
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_symm_some
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_placeOfPoint
-  AlgebraicCurve.RationalFunctionField.placeEquivOption_symm_none
-
 universe u v
 
-open CategoryTheory AlgebraicGeometry AlgebraicCurve
+open CategoryTheory AlgebraicGeometry
 open scoped Pointwise
 
-noncomputable section
+namespace AlgebraicCurve
 
-namespace PGL5K12
+/-- Closed points lying in the chart. -/
+abbrev ChartClosedPoints {C : Scheme.{u}} (U : C.Opens) :=
+  {z : C // z ∈ U ∧ IsClosed ({z} : Set C)}
 
-section Gen
-variable {k : Type u} [Field k] {K : Type u} [AddCommGroup K] [Module k K] {ι : Type u}
+/-- Exactness and finiteness for a family of local overrings on a chart. -/
+abbrev chartNormalizationExact {k : Type u} [Field k] {C : Scheme.{u}} [IsIntegral C]
+    [Algebra k C.functionField] (U : C.Opens) (hU : genericPoint C ∈ U)
+    (B : Submodule k C.functionField) (L : ChartClosedPoints U → Submodule k C.functionField)
+    (inc : ∀ z, B ≤ L z) : Prop :=
+  let I := fun z : ChartClosedPoints U =>
+    (Submodule.span k (Set.range (algebraMap (C.presheaf.stalk z.val) C.functionField))).comap
+      (L z).subtype
+  let Q := fun z => ↥(L z) ⧸ I z
+  let φ : B →ₗ[k] ((z : ChartClosedPoints U) → Q z) :=
+    LinearMap.pi fun z => (I z).mkQ.comp (Submodule.inclusion (inc z))
+  Function.Surjective φ ∧
+    LinearMap.ker φ =
+      (Submodule.span k (Set.range (C.presheaf.germ U (genericPoint C) hU).hom)).comap B.subtype ∧
+    {z | Nontrivial (Q z)}.Finite ∧ ∀ z, FiniteDimensional k (Q z)
 
-/-- Surjectivity and kernel of the product quotient map, with finite support and finite-
-dimensional factors. -/
-def Concl (T : Submodule k K) (Tz : ι → Submodule k K) (O : ι → Submodule k K) (A0 : Submodule k K)
-    (hle : ∀ i, T ≤ Tz i) : Prop :=
-  Function.Surjective (LinearMap.pi fun i => ((O i).comap (Tz i).subtype).mkQ ∘ₗ
-    Submodule.inclusion (hle i) :
-      ↥T →ₗ[k] ((i : ι) → ↥(Tz i) ⧸ (O i).comap (Tz i).subtype)) ∧
-    LinearMap.ker (LinearMap.pi fun i => ((O i).comap (Tz i).subtype).mkQ ∘ₗ Submodule.inclusion
-      (hle i) :
-      ↥T →ₗ[k] ((i : ι) → ↥(Tz i) ⧸ (O i).comap (Tz i).subtype)) = A0.comap T.subtype ∧
-    {i : ι | Nontrivial (↥(Tz i) ⧸ (O i).comap (Tz i).subtype)}.Finite ∧
-    ∀ i : ι, FiniteDimensional k (↥(Tz i) ⧸ (O i).comap (Tz i).subtype)
-
-theorem concl_congr {T T' : Submodule k K} {Tz Tz' : ι → Submodule k K} (O : ι → Submodule k K)
-  (A0 : Submodule k K)
-    (hle : ∀ i, T ≤ Tz i) (hle' : ∀ i, T' ≤ Tz' i) (hT : T = T') (hTz : Tz = Tz')
-    (h : Concl T Tz O A0 hle) : Concl T' Tz' O A0 hle' := by
-  subst hT hTz
-  exact h
-
-end Gen
-
-end PGL5K12
-
-open PGL5K12
-
-
-theorem _root_.AlgebraicCurve.surjective_and_ker_pi_lSpaceOn_centre_quotient_of_isAffineOpen
+theorem surjective_and_ker_pi_lSpaceOn_centre_quotient_of_isAffineOpen
     (k : Type u) [Field k] [IsAlgClosed k] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of k))
     [IsIntegral C] [IsProper c]
-    (hK : letI := (AlgebraicCurve.baseToFunctionField c).toAlgebra; IsCurveOver k C.functionField)
+    (hK : let := (AlgebraicCurve.baseToFunctionField c).toAlgebra; IsCurveOver k C.functionField)
     {F : Type v} [Field F] [Algebra k F] (M : AlgebraicCurve.CurveModel k F)
     (ν : M.C ⟶ C) (hν : ν ≫ c = M.toBase) (hbir : IsIso (ν.stalkMap (genericPoint M.C)))
     (U : C.Opens) (hUaff : IsAffineOpen U) (hU : genericPoint C ∈ U) :
     let := (AlgebraicCurve.baseToFunctionField c).toAlgebra
-    let Q : C → Type u := fun z =>
-      ↥(lSpaceOn {v : Place k C.functionField | (∀ s : C.presheaf.stalk z,
-          v.adicValuation (algebraMap (C.presheaf.stalk z) C.functionField s) ≤ 1 ∧
-          (s ∈ IsLocalRing.maximalIdeal (C.presheaf.stalk z) →
-            v.adicValuation (algebraMap (C.presheaf.stalk z) C.functionField s) < 1))} (0 :
-              Divisor k C.functionField)) ⧸
-        (Submodule.span k (Set.range (algebraMap (C.presheaf.stalk z) C.functionField))).comap
-          (lSpaceOn {v : Place k C.functionField | (∀ s : C.presheaf.stalk z,
-          v.adicValuation (algebraMap (C.presheaf.stalk z) C.functionField s) ≤ 1 ∧
-          (s ∈ IsLocalRing.maximalIdeal (C.presheaf.stalk z) →
-            v.adicValuation (algebraMap (C.presheaf.stalk z) C.functionField s) < 1))} (0 :
-              Divisor k C.functionField)).subtype
-    let φ : ↥(lSpaceOn {v : Place k C.functionField | ∃ z : C, z ∈ U ∧ (∀ s : C.presheaf.stalk z,
-          v.adicValuation (algebraMap (C.presheaf.stalk z) C.functionField s) ≤ 1 ∧
-          (s ∈ IsLocalRing.maximalIdeal (C.presheaf.stalk z) →
-            v.adicValuation (algebraMap (C.presheaf.stalk z) C.functionField s) < 1))} (0 :
-              Divisor k C.functionField)) →ₗ[k]
-        ((z : {z : C // z ∈ U ∧ IsClosed ({z} : Set C)}) → Q z.1) :=
-      LinearMap.pi fun z => (Submodule.mkQ _).comp
-        (Submodule.inclusion (lSpaceOn_anti (S₀ := {v : Place k C.functionField | (∀ s :
-          C.presheaf.stalk z.1,
-          v.adicValuation (algebraMap (C.presheaf.stalk z.1) C.functionField s) ≤ 1 ∧
-          (s ∈ IsLocalRing.maximalIdeal (C.presheaf.stalk z.1) →
-            v.adicValuation (algebraMap (C.presheaf.stalk z.1) C.functionField s) < 1))})
-          (S₁ := {v : Place k C.functionField | ∃ z : C, z ∈ U ∧ (∀ s : C.presheaf.stalk z,
-          v.adicValuation (algebraMap (C.presheaf.stalk z) C.functionField s) ≤ 1 ∧
-          (s ∈ IsLocalRing.maximalIdeal (C.presheaf.stalk z) →
-            v.adicValuation (algebraMap (C.presheaf.stalk z) C.functionField s) < 1))})
-          (fun _v hv => ⟨z.1, z.2.1, hv⟩) 0))
-    Function.Surjective φ ∧
-      LinearMap.ker φ = (Submodule.span k (Set.range (C.presheaf.germ U (genericPoint C)
-        hU).hom)).comap
-        (lSpaceOn {v : Place k C.functionField | ∃ z : C, z ∈ U ∧ (∀ s : C.presheaf.stalk z,
-          v.adicValuation (algebraMap (C.presheaf.stalk z) C.functionField s) ≤ 1 ∧
-          (s ∈ IsLocalRing.maximalIdeal (C.presheaf.stalk z) →
-            v.adicValuation (algebraMap (C.presheaf.stalk z) C.functionField s) < 1))} (0 :
-              Divisor k C.functionField)).subtype ∧
-      {z : {z : C // z ∈ U ∧ IsClosed ({z} : Set C)} | Nontrivial (Q z.1)}.Finite ∧
-      ∀ z : {z : C // z ∈ U ∧ IsClosed ({z} : Set C)}, FiniteDimensional k (Q z.1) := by
-  intro sharedOwner1
-  have : Nonempty U := ⟨⟨genericPoint C, hU⟩⟩
-  have hpts : ∀ z : C, z = genericPoint C ∨ IsClosed ({z} : Set C) :=
-    (surjective_and_eq_genericPoint_or_isClosed_singleton_of_isIso_stalkMap k c M ν hν hbir).2
-  have hB : Module.Finite Γ(C, U) ↥(integralClosure Γ(C, U) C.functionField) :=
-    AlgebraicCurve.CurveModel.finite_integralClosure_sections_of_isIso_stalkMap k c M ν hν hbir U
-      hUaff
-  have hGLG := AlgebraicCurve.surjective_and_ker_pi_span_mul_quotient_of_finite k c hpts U hUaff hU
-    (integralClosure Γ(C, U) C.functionField) hB
-  have hT : Submodule.span k (integralClosure Γ(C, U) C.functionField : Set C.functionField) =
-      lSpaceOn {v : Place k C.functionField | ∃ z : C, z ∈ U ∧ (∀ s : C.presheaf.stalk z,
-          v.adicValuation (algebraMap (C.presheaf.stalk z) C.functionField s) ≤ 1 ∧
-          (s ∈ IsLocalRing.maximalIdeal (C.presheaf.stalk z) →
-            v.adicValuation (algebraMap (C.presheaf.stalk z) C.functionField s) < 1))} (0 :
-              Divisor k C.functionField) :=
-    (AlgebraicCurve.lSpaceOn_setOf_exists_centre_eq_span_integralClosure k c hK U hUaff).symm
-  have hTz : (fun z : {z : C // z ∈ U ∧ IsClosed ({z} : Set C)} =>
-        Submodule.span k ((integralClosure Γ(C, U) C.functionField : Set C.functionField) *
-          Set.range (algebraMap (C.presheaf.stalk z.1) C.functionField))) =
-      (fun z : {z : C // z ∈ U ∧ IsClosed ({z} : Set C)} =>
-        lSpaceOn {v : Place k C.functionField | (∀ s : C.presheaf.stalk z.1,
-          v.adicValuation (algebraMap (C.presheaf.stalk z.1) C.functionField s) ≤ 1 ∧
-          (s ∈ IsLocalRing.maximalIdeal (C.presheaf.stalk z.1) →
-            v.adicValuation (algebraMap (C.presheaf.stalk z.1) C.functionField s) < 1))} (0 :
-              Divisor k C.functionField)) :=
-    funext fun z => (AlgebraicCurve.lSpaceOn_setOf_centre_eq_span_integralClosure_mul k c hK hpts
-      U hUaff z.1 z.2.1 z.2.2).symm
-  exact concl_congr (ι := {z : C // z ∈ U ∧ IsClosed ({z} : Set C)})
-    (fun z => Submodule.span k (Set.range (algebraMap (C.presheaf.stalk z.1) C.functionField)))
-    (Submodule.span k (Set.range (C.presheaf.germ U (genericPoint C) hU).hom))
-    _ _ hT hTz hGLG
+    chartNormalizationExact U hU (lSpaceOn (centresOn k U) 0)
+      (fun z => lSpaceOn (stalkCentres k z.val) 0)
+      (fun z => lSpaceOn_anti (S₁ := centresOn k U) (fun _ hv => ⟨z.val, z.property.1, hv⟩) 0) := by
+  let := (baseToFunctionField c).toAlgebra
+  have : Nonempty U := ⟨⟨_, hU⟩⟩
+  have points :=
+    (CurveModel.surjective_and_eq_genericPoint_or_isClosed_singleton_of_isIso_stalkMap
+      k c M ν hν hbir).2
+  let B := integralClosure Γ(C, U) C.functionField
+  have finite : Module.Finite Γ(C, U) B :=
+    CurveModel.finite_integralClosure_sections_of_isIso_stalkMap k c M ν hν hbir U hUaff
+  have stalks : (fun z : ChartClosedPoints U => lSpaceOn (stalkCentres k z.val) 0) =
+      fun z => Submodule.span k ((B : Set C.functionField) *
+        Set.range (algebraMap (C.presheaf.stalk z.val) C.functionField)) :=
+    funext fun z => lSpaceOn_setOf_centre_eq_span_integralClosure_mul
+      k c hK U hUaff z.val z.property.1
+  suffices ∀ inc, chartNormalizationExact U hU (lSpaceOn (centresOn k U) 0)
+      (fun z => lSpaceOn (stalkCentres k z.val) 0) inc from
+    this (fun z => lSpaceOn_anti (S₁ := centresOn k U) (fun _ hv => ⟨z.val, z.property.1, hv⟩) 0)
+  let exactFor (L : ChartClosedPoints U → Submodule k C.functionField) :=
+    ∀ inc, chartNormalizationExact U hU (lSpaceOn (centresOn k U) 0) L inc
+  change exactFor (fun z => lSpaceOn (stalkCentres k z.val) 0)
+  rw [stalks]
+  unfold exactFor
+  rw [ lSpaceOn_setOf_exists_centre_eq_span_integralClosure k c hK U hUaff]
+  exact fun _ => surjective_and_ker_pi_span_mul_quotient_of_finite k c points U hUaff hU B finite
 
-end
-
-end AlgebraicCurves.Cohomology.RiemannRoch.Proofs.SurjectiveKerPiLSpaceOnCentre
-end ProofImplementation
+end AlgebraicCurve

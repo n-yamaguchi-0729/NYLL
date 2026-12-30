@@ -54,15 +54,15 @@ theorem exists_hypersurface_point_in_neighborhood_connectedComponent
       (⟨P, hP.isPrime⟩ : PrimeSpectrum R) ∈ U → f ∉ P →
         (2 : WithBot ℕ∞) ≤ ringKrullDim (R ⧸ P))
     (x : U) :
-    ∃ y : U, f ∈ y.1.asIdeal ∧ y ∈ connectedComponent x := by
-  have : x.1.asIdeal.IsPrime := x.1.isPrime
+    ∃ y : U, f ∈ y.val.asIdeal ∧ y ∈ connectedComponent x := by
+  have : x.val.asIdeal.IsPrime := x.val.isPrime
   obtain ⟨P, hP, hPx⟩ := Ideal.exists_minimalPrimes_le
-    (bot_le : (⊥ : Ideal R) ≤ x.1.asIdeal)
+    (bot_le : (⊥ : Ideal R) ≤ x.val.asIdeal)
   have : P.IsPrime := hP.isPrime
   let p₀ : PrimeSpectrum R := ⟨P, inferInstance⟩
-  have hpx₀ : p₀ ⤳ x.1 :=
-    (PrimeSpectrum.le_iff_specializes p₀ x.1).mp hPx
-  have hpU : p₀ ∈ U := hpx₀.mem_open U.isOpen x.2
+  have hpx₀ : p₀ ⤳ x.val :=
+    (PrimeSpectrum.le_iff_specializes p₀ x.val).mp hPx
+  have hpU : p₀ ∈ U := hpx₀.mem_open U.isOpen x.property
   let p : U := ⟨p₀, hpU⟩
   have hpx : p ⤳ x := (subtype_specializes_iff p x).mpr hpx₀
   have hxcomp : x ∈ connectedComponent p :=
@@ -81,7 +81,7 @@ theorem exists_hypersurface_point_in_neighborhood_connectedComponent
         (fun h => hQne (congrArg PrimeSpectrum.asIdeal h))
     let q : U := ⟨q₀, hzero q₀ hqpuncture hfQ⟩
     have hpq : p ⤳ q := (subtype_specializes_iff p q).mpr
-      ((PrimeSpectrum.le_iff_specializes p.1 q.1).mp hPQ)
+      ((PrimeSpectrum.le_iff_specializes p.val q.val).mp hPQ)
     refine ⟨q, hfQ, ?_⟩
     rw [← connectedComponent_eq hxcomp]
     exact (closure_minimal (Set.singleton_subset_iff.mpr mem_connectedComponent)
@@ -108,10 +108,10 @@ theorem pullback_faithful_punctured_hypersurface_neighborhood_of_minimalPrime_di
   obtain ⟨y, hfy, hy⟩ :=
     exists_hypersurface_point_in_neighborhood_connectedComponent R f hf U hzero hdim x
   have hrange : U.ι y ∈ Set.range g := by
-    change y.1 ∈ Set.range (PrimeSpectrum.comap (Ideal.Quotient.mk (Ideal.span {f})))
+    change y.val ∈ Set.range (PrimeSpectrum.comap (Ideal.Quotient.mk (Ideal.span {f})))
     rw [range_comap_of_surjective _ _ Ideal.Quotient.mk_surjective,
       Ideal.mk_ker]
-    exact y.1.asIdeal.span_singleton_le_iff_mem.mpr hfy
+    exact y.val.asIdeal.span_singleton_le_iff_mem.mpr hfy
   obtain ⟨z, hz⟩ := hrange
   obtain ⟨w, hwy, _⟩ := Scheme.Pullback.exists_preimage_pullback
     (f := U.ι) (g := g) y z hz.symm

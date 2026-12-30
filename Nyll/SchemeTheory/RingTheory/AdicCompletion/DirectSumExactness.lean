@@ -39,7 +39,7 @@ theorem mem_ideal_smul_top_iff (J : Ideal R) (x : α →₀ M) :
   classical
   constructor
   · intro hx i
-    have hle : Submodule.map (Finsupp.lapply i) (J • ⊤ : Submodule R (α →₀ M)) ≤
+    have hle : Submodule.map (FunLike.evalLinearMap R (α →₀ M) i) (J • ⊤ : Submodule R (α →₀ M)) ≤
         (J • ⊤ : Submodule R M) := by
       rw [Submodule.map_smul'']
       exact smul_mono_right J le_top

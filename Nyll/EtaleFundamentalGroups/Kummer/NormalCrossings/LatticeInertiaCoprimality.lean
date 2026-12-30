@@ -41,7 +41,7 @@ theorem
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
     [IsLocalization.Away f S]
     (hBoundaryCharZero :
-      ∀ i : Fin d, i.1 < r → CharZero (R ⧸ Ideal.span {t i}))
+      ∀ i : Fin d, i.val < r → CharZero (R ⧸ Ideal.span {t i}))
     [AddCommGroup L] [Module.Free ℤ L] [Module.Finite ℤ L]
     (H : Submodule ℤ L) [Finite (L ⧸ H)]
     [HasEnoughRootsOfUnity S

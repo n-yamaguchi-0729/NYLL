@@ -41,14 +41,14 @@ stabilizer of a geometric point over the original component geometric point.
 The point and the fixed action are constructed from the pointed cover. -/
 theorem exists_componentNormalizationPoint_strictImage_le_inertia
     (D : X.EffectiveCartierDivisor) (hreg : D.IsAmbientRegularAlongSupport)
-    [ConnectedSpace D.1.supportComplement] (E : Component D)
+    [ConnectedSpace D.val.supportComplement] (E : Component D)
     {Ξ : Type u} [Field Ξ] [IsSepClosed Ξ]
     (xi : Spec (.of Ξ) ⟶ Spec (.of (boundaryStrictFractionField D E)))
-    (W : FiniteEtale D.1.supportComplement) (hW : IsGalois W)
+    (W : FiniteEtale D.val.supportComplement) (hW : IsGalois W)
     (w : (FiniteEtale.fiber (xi ≫ boundaryStrictGenericMorphism D hreg E)).obj W) :
     ∃ z : Spec (.of (AlgebraicClosure (X.residueField (componentPoint D E)))) ⟶
-        (W.hom ≫ D.1.supportComplement.ι).normalization,
-      z ≫ (W.hom ≫ D.1.supportComplement.ι).fromNormalization = componentGeometricPoint D E ∧
+        (W.hom ≫ D.val.supportComplement.ι).normalization,
+      z ≫ (W.hom ≫ D.val.supportComplement.ι).fromNormalization = componentGeometricPoint D E ∧
       (finiteEtaleGaloisCoverQuotientOfMorphism
         (boundaryStrictGenericMorphism D hreg E) xi W hW w).range ≤
         (finiteCoverInertia D W E z).op := by

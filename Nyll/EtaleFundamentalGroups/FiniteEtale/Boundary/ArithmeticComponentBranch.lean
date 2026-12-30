@@ -42,14 +42,14 @@ theorem
     (D : EffectiveCartierDivisor X) (q : ℕ)
     (hD : D.HasNormalCrossingPointOfResidueCharacteristicOnEachComponent q)
     (Y : FiniteEtale X) (hY : CategoryTheory.PreGaloisCategory.IsGalois Y)
-    (Z : Set (D.1.comap Y.hom).subscheme)
-    (hZ : Z ∈ irreducibleComponents (D.1.comap Y.hom).subscheme) :
+    (Z : Set (D.val.comap Y.hom).subscheme)
+    (hZ : Z ∈ irreducibleComponents (D.val.comap Y.hom).subscheme) :
     let : CategoryTheory.PreGaloisCategory.IsGalois Y := hY
     let : IsIntegral Y.left :=
       EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale Y
     let : IsLocallyNoetherian Y.left :=
       EtaleFundamentalGroups.isLocallyNoetherian_left_finiteEtale Y
-    let I : Y.left.IdealSheafData := D.1.comap Y.hom
+    let I : Y.left.IdealSheafData := D.val.comap Y.hom
     ∃ (z : I.subscheme) (hz : z ∈ Z),
       let x₀ : Y.left := I.subschemeι z
       let branch := (I.componentBranchPrimeAt Z hZ z hz).asIdeal
@@ -67,7 +67,7 @@ theorem
   refine ⟨z, hz, ?_, hzChar, hzNC, ?_, ?_, ?_⟩
   · exact IdealSheafData.IsNormalCrossingsAt.isRegularAt
       (X := Y.left) hzNC (I.range_subschemeι.le ⟨z, rfl⟩)
-  · exact D'.2.componentBranchPrimeAt_height_eq_one Z hZ z hz
+  · exact D'.property.componentBranchPrimeAt_height_eq_one Z hZ z hz
   · exact I.stalkIdeal_le_componentBranchPrimeAt Z hZ z hz
   · exact IsLocalRing.le_maximalIdeal
       (I.componentBranchPrimeAt Z hZ z hz).isPrime.ne_top
@@ -81,14 +81,14 @@ theorem galoisPullback_component_exists_residueCharacteristicTwoBranch
     (D : EffectiveCartierDivisor X) (p : X ⟶ S)
     (hD : D.SatisfiesResidueCharacteristicTwoBoundaryCondition p)
     (Y : FiniteEtale X) (hY : CategoryTheory.PreGaloisCategory.IsGalois Y)
-    (Z : Set (D.1.comap Y.hom).subscheme)
-    (hZ : Z ∈ irreducibleComponents (D.1.comap Y.hom).subscheme) :
+    (Z : Set (D.val.comap Y.hom).subscheme)
+    (hZ : Z ∈ irreducibleComponents (D.val.comap Y.hom).subscheme) :
     let : CategoryTheory.PreGaloisCategory.IsGalois Y := hY
     let : IsIntegral Y.left :=
       EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale Y
     let : IsLocallyNoetherian Y.left :=
       EtaleFundamentalGroups.isLocallyNoetherian_left_finiteEtale Y
-    let I : Y.left.IdealSheafData := D.1.comap Y.hom
+    let I : Y.left.IdealSheafData := D.val.comap Y.hom
     ∃ (z : I.subscheme) (hz : z ∈ Z),
       let x₀ : Y.left := I.subschemeι z
       let q := (I.componentBranchPrimeAt Z hZ z hz).asIdeal
@@ -111,13 +111,13 @@ theorem galoisPullback_componentBranchQuotient_charZero_of_ratEquiv
     (hD : D.SatisfiesResidueCharacteristicTwoBoundaryCondition p)
     (ek : S.residueField (genericPoint S) ≃+* ℚ)
     (Y : FiniteEtale X) (hY : CategoryTheory.PreGaloisCategory.IsGalois Y)
-    (Z : Set (D.1.comap Y.hom).subscheme)
-    (hZ : Z ∈ irreducibleComponents (D.1.comap Y.hom).subscheme)
-    (z : (D.1.comap Y.hom).subscheme) (hz : z ∈ Z) :
+    (Z : Set (D.val.comap Y.hom).subscheme)
+    (hZ : Z ∈ irreducibleComponents (D.val.comap Y.hom).subscheme)
+    (z : (D.val.comap Y.hom).subscheme) (hz : z ∈ Z) :
     let : CategoryTheory.PreGaloisCategory.IsGalois Y := hY
     let : IsIntegral Y.left :=
       EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale Y
-    let I : Y.left.IdealSheafData := D.1.comap Y.hom
+    let I : Y.left.IdealSheafData := D.val.comap Y.hom
     let q := (I.componentBranchPrimeAt Z hZ z hz).asIdeal
     CharZero (Y.left.presheaf.stalk (I.subschemeι z) ⧸ q) := by
   intro sharedOwner1 sharedOwner2 I
@@ -137,8 +137,7 @@ theorem galoisPullback_componentBranchQuotient_charZero_of_ratEquiv
 
 section IntegerBase
 
-local instance : IsDomain (ULift.{u} ℤ) :=
-  (ULift.ringEquiv : ULift.{u} ℤ ≃+* ℤ).toMulEquiv.isDomain ℤ
+attribute [local instance] uliftIntegerBaseIsDomain
 
 /-- Integer-base form of the characteristic-zero branch quotient.  The
 structure morphism and generic residue-field identification are canonical. -/
@@ -147,13 +146,13 @@ theorem galoisPullback_componentBranchQuotient_charZero_overIntegers
     (D : EffectiveCartierDivisor X)
     (hD : D.SatisfiesResidueCharacteristicTwoBoundaryConditionOverIntegers)
     (Y : FiniteEtale X) (hY : CategoryTheory.PreGaloisCategory.IsGalois Y)
-    (Z : Set (D.1.comap Y.hom).subscheme)
-    (hZ : Z ∈ irreducibleComponents (D.1.comap Y.hom).subscheme)
-    (z : (D.1.comap Y.hom).subscheme) (hz : z ∈ Z) :
+    (Z : Set (D.val.comap Y.hom).subscheme)
+    (hZ : Z ∈ irreducibleComponents (D.val.comap Y.hom).subscheme)
+    (z : (D.val.comap Y.hom).subscheme) (hz : z ∈ Z) :
     letI : CategoryTheory.PreGaloisCategory.IsGalois Y := hY
     letI : IsIntegral Y.left :=
       EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale Y
-    let I : Y.left.IdealSheafData := D.1.comap Y.hom
+    let I : Y.left.IdealSheafData := D.val.comap Y.hom
     let q := (I.componentBranchPrimeAt Z hZ z hz).asIdeal
     CharZero (Y.left.presheaf.stalk (I.subschemeι z) ⧸ q) := by
   exact D.galoisPullback_componentBranchQuotient_charZero_of_ratEquiv
@@ -169,14 +168,14 @@ theorem
     (D : EffectiveCartierDivisor X)
     (hD : D.SatisfiesResidueCharacteristicTwoBoundaryConditionOverIntegers)
     (Y : FiniteEtale X) (hY : CategoryTheory.PreGaloisCategory.IsGalois Y)
-    (Z : Set (D.1.comap Y.hom).subscheme)
-    (hZ : Z ∈ irreducibleComponents (D.1.comap Y.hom).subscheme) :
+    (Z : Set (D.val.comap Y.hom).subscheme)
+    (hZ : Z ∈ irreducibleComponents (D.val.comap Y.hom).subscheme) :
     let : CategoryTheory.PreGaloisCategory.IsGalois Y := hY
     let : IsIntegral Y.left :=
       EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale Y
     let : IsLocallyNoetherian Y.left :=
       EtaleFundamentalGroups.isLocallyNoetherian_left_finiteEtale Y
-    let I : Y.left.IdealSheafData := D.1.comap Y.hom
+    let I : Y.left.IdealSheafData := D.val.comap Y.hom
     ∃ (z : I.subscheme) (hz : z ∈ Z),
       let x₀ : Y.left := I.subschemeι z
       let q := (I.componentBranchPrimeAt Z hZ z hz).asIdeal

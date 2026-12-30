@@ -49,13 +49,13 @@ noncomputable instance puncturedSpectrumGeneratorIndex_finite :
 punctured spectrum. -/
 def puncturedSpectrumGenerator
     (i : puncturedSpectrumGeneratorIndex R) : R :=
-  i.1
+  i.val
 
 omit [IsNoetherianRing R] in
 theorem puncturedSpectrumGenerator_mem_maximalIdeal
     (i : puncturedSpectrumGeneratorIndex R) :
     puncturedSpectrumGenerator R i ∈ maximalIdeal R := by
-  exact Submodule.FG.generators_mem (maximalIdeal R) i.2
+  exact Submodule.FG.generators_mem (maximalIdeal R) i.property
 
 /-- The ambient principal open associated to one chosen maximal-ideal
 generator. -/
@@ -104,7 +104,7 @@ theorem iSup_puncturedSpectrumAmbientBasicOpen :
       rw [← hspan]
       exact Ideal.span_le.mpr fun f hf ↦ hgenerator_mem ⟨f, hf⟩
     have hx_le : x.asIdeal ≤ maximalIdeal R :=
-      IsLocalRing.le_maximalIdeal x.2.1
+      IsLocalRing.le_maximalIdeal x.isPrime.ne_top'
     apply hpunctured
     apply PrimeSpectrum.ext
     exact le_antisymm hx_le hmaximal_le
@@ -151,14 +151,6 @@ def puncturedSpectrumOpenCover : (puncturedSpectrum R).OpenCover :=
   (puncturedSpectrum R).openCoverOfIsOpenCover
     (puncturedSpectrumBasicOpen R)
     (puncturedSpectrumBasicOpen_isOpenCover R)
-
-/-- The same finite cover packaged as an affine open cover. -/
-def puncturedSpectrumAffineOpenCover :
-    (puncturedSpectrum R).AffineOpenCover :=
-  AffineOpenCover.ofIsOpenCover
-    (puncturedSpectrumBasicOpen R)
-    (puncturedSpectrumBasicOpen_isOpenCover R)
-    (puncturedSpectrumBasicOpen_isAffine R)
 
 /-- The punctured spectrum of a Noetherian local ring is quasi-compact.  The
 proof uses the finite principal affine cover constructed above. -/

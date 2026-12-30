@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -86,7 +86,7 @@ theorem eq_zero_of_regularTrace_pairing (hp : 2 < p) (h : ℤ_[p]ˣ) (σ τ : Δ
   have hSmul (r : R) (x : R[Δ]) : F (r • x) = E r • F x := by
     ext g
     simp only [F, MonoidAlgebra.coeff_mapRingEquiv, MonoidAlgebra.coeff_smul,
-      Finsupp.smul_apply, smul_eq_mul, map_mul]
+      smul_apply, smul_eq_mul, map_mul]
   have hStar (θ : Δ →* Rˣ) (x : R[Δ]) :
       F (twistedGroupAlgebraStar θ x) =
         twistedGroupAlgebraStar ((Units.map E.toMonoidHom).comp θ) (F x) := by
@@ -271,7 +271,7 @@ private theorem eq_zero_of_regularBlocks_pairing
         change ε ≠ 0 at he
         omega
       rw [ite_eq_right he, hSingle, ite_eq_right hi₀, map_zero, mul_zero,
-        MonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+        MonoidAlgebra.coeff_zero, zero_apply]
   have hRight (j : ℕ) (hj : j < n / 2) (y : R[G]) :
       C (Pi.single (⟨ε + 2 * j + 1, by omega⟩ : Fin n) y) =
         (pad A (ε + 2 * j) * twistedGroupAlgebraStar η y).coeff 1 := by
@@ -295,7 +295,7 @@ private theorem eq_zero_of_regularBlocks_pairing
         change ε + 2 * k ≠ ε + 2 * j + 1
         omega
       rw [hSingle, ite_eq_right hne₁, hSingle, ite_eq_right hne₀]
-      simp only [map_zero, mul_zero, sub_self, MonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+      simp only [map_zero, mul_zero, sub_self, MonoidAlgebra.coeff_zero, zero_apply]
     · intro hnot
       exact (hnot (Finset.mem_range.mpr hj)).elim
   have hLeft (j : ℕ) (hj : j < n / 2) (y : R[G]) :
@@ -312,7 +312,7 @@ private theorem eq_zero_of_regularBlocks_pairing
     rw [Finset.sum_eq_single j]
     · have hne : ε + 2 * j + 1 ≠ i.val := by change ε + 2 * j + 1 ≠ ε + 2 * j; omega
       rw [hSingle, ite_eq_right hne, hSingle, ite_eq_left rfl, map_zero, mul_zero,
-        zero_sub, MonoidAlgebra.coeff_neg, Finsupp.neg_apply]
+        zero_sub, MonoidAlgebra.coeff_neg, neg_apply]
     · intro k _ hkj
       have hne₁ : ε + 2 * k + 1 ≠ i.val := by
         change ε + 2 * k + 1 ≠ ε + 2 * j
@@ -321,7 +321,7 @@ private theorem eq_zero_of_regularBlocks_pairing
         change ε + 2 * k ≠ ε + 2 * j
         omega
       rw [hSingle, ite_eq_right hne₁, hSingle, ite_eq_right hne₀]
-      simp only [map_zero, mul_zero, sub_self, MonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+      simp only [map_zero, mul_zero, sub_self, MonoidAlgebra.coeff_zero, zero_apply]
     · intro hnot
       exact (hnot (Finset.mem_range.mpr hj)).elim
   have hPairs (j : ℕ) (hj : j < n / 2) :
@@ -361,7 +361,7 @@ private theorem eq_zero_of_regularBlocks_pairing
         change ε ≠ 0 at he
         omega
       rw [hSingle, ite_eq_right hne₁, hSingle, ite_eq_right hne₀]
-      simp only [map_zero, mul_zero, sub_self, MonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+      simp only [map_zero, mul_zero, sub_self, MonoidAlgebra.coeff_zero, zero_apply]
     rw [hsum, add_zero] at hz
     exact hz
   funext i

@@ -7,6 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.Purity.CompleteLocalSymbolicPowers
+public import StacksFrontier.RingTheory.Ideal.SymbolicPower
 public import Nyll.EtaleFundamentalGroups.Purity.SymbolicPowerErrorModule
 public import Mathlib.RingTheory.AdicCompletion.Noetherian
 public import Mathlib.RingTheory.Artinian.Module
@@ -40,13 +41,13 @@ cofinal with its ordinary powers in a complete local domain. -/
 theorem exists_primeSymbolicPower_le_pow
     (P : Ideal R) [P.IsPrime]
     (hdim : ringKrullDim (R ⧸ P) ≤ (1 : WithBot ℕ∞)) (n : ℕ) :
-    ∃ m : ℕ, primeSymbolicPower P m ≤ P ^ n := by
+    ∃ m : ℕ, P.symbolicPower m ≤ P ^ n := by
   let q : R →ₗ[R] R ⧸ P ^ n := Submodule.mkQ (P ^ n)
   let K : Submodule R (R ⧸ P ^ n) :=
-    Submodule.map q (primeSymbolicPower P n)
+    Submodule.map q (P.symbolicPower n)
   let : IsArtinian R K := isArtinian_primeSymbolicPower_quotient_pow P hdim n
   let F : ℕ → Submodule R (R ⧸ P ^ n) :=
-    fun i => Submodule.map q (primeSymbolicPower P (n + i))
+    fun i => Submodule.map q (P.symbolicPower (n + i))
   have hF (i : ℕ) : F i ≤ K :=
     Submodule.map_mono (primeSymbolicPower_antitone P (Nat.le_add_right n i))
   let G : ℕ →o (Submodule R K)ᵒᵈ :=
@@ -69,7 +70,7 @@ theorem exists_primeSymbolicPower_le_pow
   have hy' : y ∈ (G (max N m)).ofDual :=
     (hN (max N m) (le_max_left N m)) ▸ hy
   have hxF' : q x ∈ F (max N m) := hy'
-  have hsmall : primeSymbolicPower P (n + max N m) ≤ maximalIdeal R ^ k :=
+  have hsmall : P.symbolicPower (n + max N m) ≤ maximalIdeal R ^ k :=
     (primeSymbolicPower_antitone P
       ((le_max_right N m).trans (Nat.le_add_left (max N m) n))).trans hm
   have hxmap : q x ∈ Submodule.map q (maximalIdeal R ^ k) :=

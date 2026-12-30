@@ -1,98 +1,105 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_ramificationIndexAlong_eq_of_pow_eq_of_isCoprime_ord.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
 public import Nyll.AlgebraicCurves.Places.Ramification.SumRamificationIndexMulInertiaDeg
-public import Nyll.AlgebraicCurves.Places.Ramification.InertiaDegPos
+public import Nyll.AlgebraicCurves.Places.Residue.FiniteResidueFieldFiniteDimensional
+
+import StacksFrontier.RingTheory.Valuation.Extension.FundamentalInequality
+import Mathlib.LinearAlgebra.Dimension.Finite
 
 /-!
-# Place ramification Index Along eq of pow eq of is Coprime ord
+# Total ramification from a coprime order
+
+Distinct powers of a uniformizer give distinct orders modulo the ramification index.
+The valuation sum lemma from the Stacks fundamental inequality then rules out a relation.
 -/
 
 public section
 
-section ProofImplementation
+namespace AlgebraicCurve.Place
 
-namespace AlgebraicCurves.Places.Proofs.Place_ramificationIndexAlong_eq_of_pow_eq_of_isCoprime_ord
-attribute [-instance]
-  AlgebraicCurve.Place.instIsRankOneDiscreteWithZeroMultiplicativeIntAdicValuation
-  AlgebraicCurve.Place.instIsTrivialOnWithZeroMultiplicativeIntAdicValuation
-attribute [-simp] AlgebraicCurve.Place.congrEquiv_symm_apply
-  AlgebraicCurve.RationalFunctionField.heightOneSpectrumOfIrreducible_asIdeal
-  AlgebraicCurve.Place.congrRingEquiv_toValuationSubring AlgebraicCurve.Place.congrEquiv_apply
-  AlgebraicCurve.Place.coe_comapSymmRingEquiv_apply
-  AlgebraicCurve.RationalFunctionField.deg_placeOfPoint
+/-- An individual index is bounded by the field degree even for inseparable extensions. -/
+theorem ramificationIndex_le_finrank_of_finite {k F L : Type*} [Field k] [Field F] [Field L]
+    [Algebra k F] [Algebra k L] [Algebra F L] [IsScalarTower k F L] [FiniteDimensional F L]
+    (P : Place k L) : P.ramificationIndex F ≤ Module.finrank F L := by
+  classical
+  let e := P.ramificationIndex F
+  obtain ⟨t, ht⟩ := P.exists_ord_eq_one
+  have tn : t ≠ 0 := by
+    intro h
+    rw [h, P.ord_zero] at ht
+    exact zero_ne_one ht
+  have independent : LinearIndependent F (fun i : Fin e => t ^ i.val) := by
+    rw [linearIndependent_iff']
+    intro s a relation j hj
+    by_contra hjn
+    let S := s.filter (fun i => a i ≠ 0)
+    let term (i : Fin e) := a i • t ^ i.val
+    have nz (i : Fin e) (hi : i ∈ S) : a i ≠ 0 := (Finset.mem_filter.mp hi).2
+    have nonzero (i : Fin e) (hi : i ∈ S) : term i ≠ 0 :=
+      smul_ne_zero (nz i hi) (pow_ne_zero _ tn)
+    have digit (i : Fin e) (hi : i ∈ S) : P.ord (term i) % (e : ℤ) = i.val := by
+      have ha : algebraMap F L (a i) ≠ 0 :=
+        (map_ne_zero_iff _ (algebraMap F L).injective).mpr (nz i hi)
+      change P.ord (a i • t ^ i.val) % (e : ℤ) = _
+      rw [Algebra.smul_def, P.ord_mul ha (pow_ne_zero _ tn), P.ord_restrict,
+        ← zpow_natCast, P.ord_zpow, ht, mul_one]
+      change ((e : ℤ) * (P.restrict F).ord (a i) + i.val) % (e : ℤ) = _
+      rw [Int.mul_add_emod_self_left, Int.emod_eq_of_lt (Int.natCast_nonneg _)
+        (by exact_mod_cast i.isLt)]
+    have inj : Set.InjOn (fun i => P.adicValuation (term i)) ↑S := by
+      intro i hi l hl eq
+      change P.adicValuation (term i) = P.adicValuation (term l) at eq
+      have same : P.ord (term i) = P.ord (term l) := by rw [Place.ord, Place.ord, eq]
+      have indices := digit i hi
+      rw [same, digit l hl] at indices
+      exact Fin.ext (by omega)
+    apply P.adicValuation.sum_ne_zero_of_injOn S term
+      ⟨j, Finset.mem_filter.mpr ⟨hj, hjn⟩⟩ nonzero inj
+    refine Eq.trans ?_ relation
+    refine Finset.sum_filter_of_ne (s := s) (f := term) (p := fun i => a i ≠ 0)
+      (fun i _ h => ?_)
+    intro ha
+    exact h (by simp only [term, ha, zero_smul])
+  simpa only [Fintype.card_fin] using independent.fintype_card_le_finrank
 
-open AlgebraicCurve
-
-theorem _root_.AlgebraicCurve.Place.ramificationIndexAlong_eq_of_pow_eq_of_isCoprime_ord
+theorem ramificationIndexAlong_eq_of_pow_eq_of_isCoprime_ord
     {k F F' : Type*} [Field k] [Field F] [Field F'] [Algebra k F] [Algebra k F']
       [AlgebraicCurve.HasPrincipalDivisors k F']
     (φ : F →ₐ[k] F') (hφ : φ.toRingHom.IsIntegral)
-    (hfin : AlgebraicCurve.FiniteAlong k φ) (hsep : AlgebraicCurve.SeparableAlong k φ)
+    (hfin : AlgebraicCurve.FiniteAlong k φ) (_hsep : AlgebraicCurve.SeparableAlong k φ)
     (n : ℕ) (hdeg : AlgebraicCurve.finrankAlong k φ = n)
     (c : F') (u : F) (hu : φ u = c ^ n)
     (P : AlgebraicCurve.Place k F')
     (hcop : IsCoprime ((P.restrictAlong φ hφ).ord u) (n : ℤ)) :
     P.ramificationIndexAlong φ = n := by
-  classical
-  let alg : Algebra F F' := φ.toRingHom.toAlgebra
-  have : IsScalarTower k F F' := IsScalarTower.of_algebraMap_eq fun a => (φ.commutes a).symm
-  have : Algebra.IsIntegral F F' := ⟨hφ⟩
-  have : Module.Finite F F' := hfin
-  have : Algebra.IsSeparable F F' := hsep
-  have hdeg' : Module.finrank F F' = n := hdeg
-  change P.ramificationIndex F = n
-  set v : Place k F := P.restrict F with hvdef
-  have hv : P.restrictAlong φ hφ = v := rfl
-  rw [hv] at hcop
-  set e : ℕ := P.ramificationIndex F with hedef
-  have hepos : 0 < e := P.ramificationIndex_pos (F := F)
-  have hord : P.ord (algebraMap F F' u) = e * v.ord u := P.ord_restrict u
-  have hord' : P.ord (algebraMap F F' u) = n * P.ord c := by
-    rw [show algebraMap F F' u = c ^ n from hu, ← zpow_natCast, P.ord_zpow]
-  have hdvdZ : (n : ℤ) ∣ (e : ℤ) := by
-    apply hcop.symm.dvd_of_dvd_mul_right
-    rw [← hord, hord']
-    exact dvd_mul_right _ _
-  have hdvd : n ∣ e := Int.natCast_dvd_natCast.mp hdvdZ
-  have hsum := AlgebraicCurve.Place.sum_ramificationIndex_mul_inertiaDeg (K := k) (F := F) (F' :=
-    F') v
-  have hmem : P ∈ v.fiber F' := P.restrict_mem_fiber (F := F)
-  have hfpos : 0 < P.inertiaDeg F := AlgebraicCurve.Place.inertiaDeg_pos (K := k) (F := F) P
-  have hle : (e : ℤ) * (P.inertiaDeg F : ℤ) ≤ (Module.finrank F F' : ℤ) := by
-    rw [← hsum]
-    exact Finset.single_le_sum (f := fun w : Place k F' => (w.ramificationIndex F : ℤ) *
-      (w.inertiaDeg F : ℤ))
-      (fun w _ => mul_nonneg (Int.natCast_nonneg _) (Int.natCast_nonneg _)) hmem
-  have hlen : e ≤ n := by
-    have h1 : (e : ℤ) ≤ (e : ℤ) * (P.inertiaDeg F : ℤ) := by
-      have : (1 : ℤ) ≤ (P.inertiaDeg F : ℤ) := by exact_mod_cast hfpos
-      nlinarith
-    have h2 : (e : ℤ) ≤ (n : ℤ) := by rw [← hdeg']; exact h1.trans hle
-    exact_mod_cast h2
-  obtain ⟨m, hm⟩ := hdvd
-  have hn0 : 0 < n := by
-    rw [← hdeg']; exact Module.finrank_pos
-  have hm1 : m = 1 := by
-    have hm0 : 0 < m := Nat.pos_of_ne_zero (fun h => by rw [h, mul_zero] at hm; omega)
-    have : n * m ≤ n * 1 := by rw [mul_one, ← hm]; exact hlen
-    have := Nat.le_of_mul_le_mul_left this hn0
-    omega
-  rw [hm, hm1, mul_one]
-end AlgebraicCurves.Places.Proofs.Place_ramificationIndexAlong_eq_of_pow_eq_of_isCoprime_ord
-end ProofImplementation
+  have divides : (n : ℤ) ∣ (P.ramificationIndexAlong φ : ℤ) := by
+    obtain ⟨a, b, bezout⟩ := hcop
+    refine ⟨a * P.ord c + b * (P.ramificationIndexAlong φ : ℤ), ?_⟩
+    have scale := P.ord_restrictAlong φ hφ u
+    rw [hu, ← zpow_natCast, P.ord_zpow] at scale
+    calc
+      _ = (a * (P.restrictAlong φ hφ).ord u + b * n) * (P.ramificationIndexAlong φ : ℤ) := by
+        rw [bezout, one_mul]
+      _ = a * ((P.ramificationIndexAlong φ : ℤ) * (P.restrictAlong φ hφ).ord u) +
+          b * n * (P.ramificationIndexAlong φ : ℤ) := by ring
+      _ = _ := by rw [← scale]; ring
+  apply Nat.le_antisymm
+  · let : Algebra F F' := algebraAlong φ
+    have : IsScalarTower k F F' := isScalarTower_along φ
+    have : Module.Finite F F' := hfin
+    exact (P.ramificationIndex_le_finrank_of_finite (F := F)).trans
+      (show Module.finrank F F' = n from hdeg).le
+  · exact Nat.le_of_dvd (P.one_le_ramificationIndexAlong φ hφ)
+      (Int.natCast_dvd_natCast.mp divides)
+
+end AlgebraicCurve.Place
 
 open _root_.AlgebraicCurve.Place in
 attribute [-instance]

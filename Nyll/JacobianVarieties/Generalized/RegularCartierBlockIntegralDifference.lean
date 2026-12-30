@@ -50,11 +50,11 @@ theorem exists_regularCartierBlock_integral_difference
     let tL := Spec.map (CommRingCat.ofHom (algebraMap K (PowerSeries L)))
     let h : Over.mk t ⟶ Over.mk r :=
       Over.homMk (𝟙 _) ((Category.id_comp r).trans hr)
-    let γ := formalBlockCoefficientMap (k.comp j)
+    let coeffMap := formalBlockCoefficientMap (k.comp j)
     let α := formalBlockBaseMap (PowerSeries.reciprocalParameterDeformation (K := K))
     let β := formalBlockBaseMap (formalBlockConstantInclusion (K := K))
-    let a := (γ ≫ α) ≫ h
-    let b := (γ ≫ β) ≫ h
+    let a := (coeffMap ≫ α) ≫ h
+    let b := (coeffMap ≫ β) ≫ h
     ∃ p : Over.mk (Spec.map (CommRingCat.ofHom
         (algebraMap K (PowerSeries R)))) ⟶ G.X,
       Spec.map (CommRingCat.ofHom (PowerSeries.map k.toRingHom)) ≫ p.left =
@@ -69,13 +69,13 @@ theorem exists_regularCartierBlock_integral_difference
       Spec.map (CommRingCat.ofHom (PowerSeries.map (IsLocalRing.residue R))) ≫ p.left =
         (1 : Over.mk (Spec.map (CommRingCat.ofHom
           (algebraMap K (PowerSeries (IsLocalRing.ResidueField R))))) ⟶ G.X).left := by
-  intro t tL h γ α β a b
+  intro t tL h coeffMap α β a b
   let y := commGroupPointEquiv G r
     (supportedDivisorSum c U s.universal s.sum D hD)
   let x := h ≫ y
   let p := RegularBlockFormalDeformation.integralCoefficientDifference j x
   have hgeneric := RegularBlockFormalDeformation.integralCoefficientDifference_generic j k x
-  have hsum : γ ≫ RegularBlockFormalDeformation.difference x =
+  have hsum : coeffMap ≫ RegularBlockFormalDeformation.difference x =
       commGroupPointEquiv G tL
           (supportedDivisorSum c U s.universal s.sum
             (D.pullbackAlong a.left (Over.w a))
@@ -86,8 +86,8 @@ theorem exists_regularCartierBlock_integral_difference
             (hD.pullbackAlong b.left (Over.w b))))⁻¹ := by
     rw [supportedDivisorSum_point_naturality c U G q s,
       supportedDivisorSum_point_naturality c U G q s]
-    change γ ≫ ((α ≫ (h ≫ y)) * (β ≫ (h ≫ y))⁻¹) =
-      (((γ ≫ α) ≫ h) ≫ y) * (((γ ≫ β) ≫ h) ≫ y)⁻¹
+    change coeffMap ≫ ((α ≫ (h ≫ y)) * (β ≫ (h ≫ y))⁻¹) =
+      (((coeffMap ≫ α) ≫ h) ≫ y) * (((coeffMap ≫ β) ≫ h) ≫ y)⁻¹
     rw [MonObj.comp_mul, GrpObj.comp_inv]
     simp only [Category.assoc]
   refine ⟨p, hgeneric.trans ?_,

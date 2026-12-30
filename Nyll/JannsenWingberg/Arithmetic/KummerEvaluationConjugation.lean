@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -62,15 +62,6 @@ private theorem character_zsmul_apply {n : ℕ}
 private def trivialIntegralPullbackCoefficient (r : Absolute →ₜ* Absolute) (n : ℕ) :
     TopRep.res r.toMonoidHom (Z[n]) ⟶ Z[n] := TopRep.ofHom (.id (π₁ := (Z[n]).ρ))
 
-private theorem mappedOneCocycle_value {X Y : TopRep.{u} ℤ Absolute} (r : Absolute →ₜ* Absolute)
-    (f : TopRep.res r.toMonoidHom X ⟶ Y) (z : cocycles X 1) (a b : Absolute) :
-    ((homogeneousCochains Y).iCycles 1 (cocyclesMap r f 1 z)).val a b =
-      f (((homogeneousCochains X).iCycles 1 z).val (r a) (r b)) := by
-  change resolutionTupleHomeomorph Absolute Y 2
-    ((homogeneousCochains Y).iCycles 1 (cocyclesMap r f 1 z)).val ![a, b] = _
-  rw [cochainOfMappedCocycle, resolutionTupleHomeomorph_cochainsMap]
-  rfl
-
 private theorem map_cocycleClass {X Y : TopRep.{u} ℤ Absolute} (r : Absolute →ₜ* Absolute)
     (f : TopRep.res r.toMonoidHom X ⟶ Y) (d : ℕ) (z : cocycles X d) :
     ContinuousCohomology.map r f d (π X d z) = π Y d (cocyclesMap r f d z) :=
@@ -88,7 +79,7 @@ private theorem integralCharacterClass_pullback (r : Absolute →ₜ* Absolute) 
   apply cochain_cocycle_injective (Z[n]) 1
   apply Subtype.ext
   ext a b
-  rw [mappedOneCocycle_value K r f, CrossedHom.iCycles_toCocycle, CrossedHom.iCycles_toCocycle,
+  rw [mappedOneCocycle_value r f, CrossedHom.iCycles_toCocycle, CrossedHom.iCycles_toCocycle,
     CrossedHom.homogeneous_apply, CrossedHom.homogeneous_apply]
   rfl
 
@@ -102,7 +93,7 @@ private theorem cohomologyOneEvaluation_map {X Y : TopRep.{u} ℤ Absolute}
   rw [map_cocycleClass K r f, cohomologyOneEvaluation_π, cohomologyOneEvaluation_π]
   change ((homogeneousCochains Y).iCycles 1 (cocyclesMap r f 1 z)).val 1 a =
     f (((homogeneousCochains X).iCycles 1 z).val 1 (r a))
-  rw [mappedOneCocycle_value K, map_one]
+  rw [mappedOneCocycle_value, map_one]
 
 private theorem conjugateRoot_coordinate (j : Ω ≃+* Ω) (n : ℕ+) [NeZero (n : ℕ)] {ζ : Ω}
     (hζ : IsPrimitiveRoot ζ (n : ℕ)) (β : ZMod (n : ℕ)) (hβ : j ζ = ζ ^ β.val)

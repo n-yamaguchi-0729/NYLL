@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -63,21 +63,21 @@ theorem scalarAmbientKernelEquiv_scalarReduction_eq_pow {Q : Type*} [Group Q]
     (f : ScalarRegularTarget p q β →* Q)
     (hLe : f.ker ≤ (scalarRegularTargetProjection p q β).ker)
     (e : Multiplicative (R × R) ≃* f.ker)
-    (he : ∀ a, scalarTargetKernelCoordinates p q β eC ⟨(e a).1, hLe (e a).2⟩ =
+    (he : ∀ a, scalarTargetKernelCoordinates p q β eC ⟨(e a).val, hLe (e a).property⟩ =
       (Multiplicative.ofAdd (modPSquareInclusion p a.toAdd.1),
         Multiplicative.ofAdd (modPSquareInclusion p a.toAdd.2, 0)))
     (x : (scalarRegularTargetProjection p q β).ker) :
     let y := scalarTargetReduction p q β eC x
-    (e (Multiplicative.ofAdd (y.1.toAdd, y.2.toAdd.1))).1 = x.1 ^ p := by
+    (e (Multiplicative.ofAdd (y.1.toAdd, y.2.toAdd.1))).val = x.val ^ p := by
   intro y
   let N := (scalarRegularTargetProjection p q β).ker
   let w := e (Multiplicative.ofAdd (y.1.toAdd, y.2.toAdd.1))
-  let z : N := ⟨w.1, hLe w.2⟩
+  let z : N := ⟨w.val, hLe w.property⟩
   have hcoord : scalarTargetKernelCoordinates p q β eC z =
       scalarTargetKernelCoordinates p q β eC (x ^ p) :=
     (he (Multiplicative.ofAdd (y.1.toAdd, y.2.toAdd.1))).trans
       (scalarTargetKernelCoordinates_pow_prime p q β eC x).symm
-  exact congrArg (fun v : N => v.1) ((scalarTargetKernelCoordinates p q β eC).injective hcoord)
+  exact congrArg (fun v : N => v.val) ((scalarTargetKernelCoordinates p q β eC).injective hcoord)
 
 /-- The model scalar quotient kills the commutator of any two lifts into its marked kernel. -/
 theorem map_commutator_eq_one_in_scalarTarget {E : Type*} [Group E]
@@ -87,7 +87,7 @@ theorem map_commutator_eq_one_in_scalarTarget {E : Type*} [Group E]
     (hy : Φ y ∈ (scalarRegularTargetProjection p q β).ker) : Φ ⁅x, y⁆ = 1 := by
   rw [map_commutatorElement, commutatorElement_eq_one_iff_mul_comm]
   let N := (scalarRegularTargetProjection p q β).ker
-  exact congrArg (fun v : N => v.1)
+  exact congrArg (fun v : N => v.val)
     ((scalarTargetReduction_properties p q β eC).2.1 ⟨Φ x, hx⟩ ⟨Φ y, hy⟩).eq
 
 end JannsenWingberg.Model

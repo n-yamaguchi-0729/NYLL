@@ -6,11 +6,10 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.SchemeTheory.Descent.PunctureSectionSpreading
 public import Nyll.SchemeTheory.Descent.AffineTransitionHom
 public import Nyll.SchemeTheory.FiniteEtale.InverseLimitIsoModels
-public import Nyll.SchemeTheory.FiniteEtale.InverseLimitIsoDescent
 public import Nyll.SchemeTheory.FiniteEtale.BaseChange.PullbackComposition
 public import Mathlib.AlgebraicGeometry.Stalk
 public import Mathlib.CategoryTheory.Limits.Opposites
@@ -162,7 +161,7 @@ theorem exists_open_overlap_iso_fromSpecStalk
     (OpenNhds.inclusion x).op ⋙ X.presheaf
   let D : (OpenNhds x)ᵒᵖᵒᵖ ⥤ Over X :=
     { obj i := Over.mk
-        (Spec.map (X.presheaf.map (homOfLE (show i.unop.unop.1 ≤ ⊤ from le_top)).op) ≫
+        (Spec.map (X.presheaf.map (homOfLE (show i.unop.unop.val ≤ ⊤ from le_top)).op) ≫
           X.isoSpec.inv)
       map h := Over.homMk (Spec.map (F.map h.unop)) (by
         change Spec.map (X.presheaf.map ((OpenNhds.inclusion x).map h.unop.unop).op) ≫
@@ -180,8 +179,8 @@ theorem exists_open_overlap_iso_fromSpecStalk
     { pt := Over.mk (X.fromSpecStalk x)
       π :=
         { app i := Over.homMk
-            (Spec.map (X.presheaf.germ i.unop.unop.1 x i.unop.unop.2)) (by
-              change Spec.map (X.presheaf.germ i.unop.unop.1 x i.unop.unop.2) ≫
+            (Spec.map (X.presheaf.germ i.unop.unop.val x i.unop.unop.property)) (by
+              change Spec.map (X.presheaf.germ i.unop.unop.val x i.unop.unop.property) ≫
                   (Spec.map (X.presheaf.map (homOfLE le_top).op) ≫ X.isoSpec.inv) =
                 X.fromSpecStalk x
               rw [← Category.assoc, ← Spec.map_comp, TopCat.Presheaf.germ_res,
@@ -239,8 +238,8 @@ theorem exists_open_overlap_iso_fromSpecStalk
       (s.π.app i) (q j) ql (s.w hji).symm hq
       (AffineTransitionHom.cone_map_snd D c U.ι i).symm
       (AffineTransitionHom.cone_map_snd D c U.ι j).symm C
-  let N : X.Opens := j.unop.unop.1
-  have hxN : x ∈ N := j.unop.unop.2
+  let N : X.Opens := j.unop.unop.val
+  have hxN : x ∈ N := j.unop.unop.property
   have hN : N.toSpecΓ ≫ (D.obj j).hom = N.ι := by
     change N.toSpecΓ ≫
       (Spec.map (X.presheaf.map (homOfLE le_top).op) ≫ X.isoSpec.inv) = N.ι

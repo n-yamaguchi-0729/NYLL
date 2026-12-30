@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.RingTheory.AdicCompletion.CompletionFromQuotientEquivalences
+public import StacksFrontier.RingTheory.AdicCompletion.FlatLocalSquare
 public import Mathlib.RingTheory.AdicCompletion.LocalRing
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 
@@ -33,7 +33,7 @@ variable {R : Type u} {S : Type v} {T : Type w}
 /-- The map on the original power quotients. -/
 def quotientMapAlong (I : Ideal R) (J : Ideal S) (f : R →+* S)
     (h : I ≤ J.comap f) (n : ℕ) : R ⧸ I ^ n →+* S ⧸ J ^ n :=
-  Ideal.quotientMap (J ^ n) f ((pow_le_pow_left' h n).trans (Ideal.le_comap_pow f n))
+  Ideal.quotientMap (J ^ n) f ((pow_le_pow_left h n).trans (Ideal.le_comap_pow f n))
 
 theorem quotientMapAlong_mk (I : Ideal R) (J : Ideal S) (f : R →+* S)
     (h : I ≤ J.comap f) (n : ℕ) (r : R) :
@@ -41,51 +41,22 @@ theorem quotientMapAlong_mk (I : Ideal R) (J : Ideal S) (f : R →+* S)
       Ideal.Quotient.mk (J ^ n) (f r) :=
   Ideal.quotientMap_mk
 
-private theorem quotientMapAlong_factorPow
-    (I : Ideal R) (J : Ideal S) (f : R →+* S) (h : I ≤ J.comap f)
-    {m n : ℕ} (hmn : m ≤ n) (x : R ⧸ I ^ n) :
-    Ideal.Quotient.factorPow J hmn (quotientMapAlong I J f h n x) =
-      quotientMapAlong I J f h m (Ideal.Quotient.factorPow I hmn x) := by
-  obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective x
-  rw [quotientMapAlong_mk, Ideal.Quotient.factorPow, Ideal.Quotient.factor_mk,
-    Ideal.Quotient.factorPow, Ideal.Quotient.factor_mk, quotientMapAlong_mk]
-
 /-- The actual completion map induced by a map preserving the adic ideals. -/
 def mapAlong (I : Ideal R) (J : Ideal S) (f : R →+* S) (h : I ≤ J.comap f) :
     AdicCompletion I R →+* AdicCompletion J S :=
-  liftRingHom J
-    (fun n => (quotientMapAlong I J f h n).comp (evalₐ I n).toRingHom)
-    (by
-      intro m n hmn
-      apply RingHom.ext
-      intro x
-      change Ideal.Quotient.factorPow J hmn
-          (quotientMapAlong I J f h n (evalₐ I n x)) =
-        quotientMapAlong I J f h m (evalₐ I m x)
-      rw [quotientMapAlong_factorPow, factorPow_evalRing])
+  adicCompletionMap f I J (Ideal.map_le_iff_le_comap.mpr h)
 
 theorem eval_mapAlong (I : Ideal R) (J : Ideal S) (f : R →+* S)
     (h : I ≤ J.comap f) (n : ℕ) (x : AdicCompletion I R) :
-    evalₐ J n (mapAlong I J f h x) = quotientMapAlong I J f h n (evalₐ I n x) := by
-  unfold mapAlong
-  apply evalₐ_liftRingHom
-  intro m n hmn
-  apply RingHom.ext
-  intro y
-  change Ideal.Quotient.factorPow J hmn
-      (quotientMapAlong I J f h n (evalₐ I n y)) =
-    quotientMapAlong I J f h m (evalₐ I m y)
-  rw [quotientMapAlong_factorPow, factorPow_evalRing]
+    evalₐ J n (mapAlong I J f h x) = quotientMapAlong I J f h n (evalₐ I n x) :=
+  adicCompletionMap_evalₐ f I J (Ideal.map_le_iff_le_comap.mpr h) n x
 
 /-- The completion map retains the original ring map on every original element. -/
 theorem mapAlong_algebraMap (I : Ideal R) (J : Ideal S) (f : R →+* S)
     (h : I ≤ J.comap f) (r : R) :
     mapAlong I J f h (algebraMap R (AdicCompletion I R) r) =
-      algebraMap S (AdicCompletion J S) (f r) := by
-  apply ext_evalₐ
-  intro n
-  change evalₐ J n (mapAlong I J f h (of I R r)) = evalₐ J n (of J S (f r))
-  rw [eval_mapAlong, evalₐ_of, quotientMapAlong_mk, evalₐ_of]
+      algebraMap S (AdicCompletion J S) (f r) :=
+  DFunLike.congr_fun (adicCompletionMap_comp_algebraMap f I J (Ideal.map_le_iff_le_comap.mpr h)) r
 
 theorem mapAlong_comp_algebraMap (I : Ideal R) (J : Ideal S) (f : R →+* S)
     (h : I ≤ J.comap f) :
@@ -119,15 +90,10 @@ theorem mapAlong_id (I : Ideal R) :
 theorem mapAlong_comp (I : Ideal R) (J : Ideal S) (K : Ideal T)
     (f : R →+* S) (g : S →+* T) (hf : I ≤ J.comap f) (hg : J ≤ K.comap g) :
     (mapAlong J K g hg).comp (mapAlong I J f hf) =
-      mapAlong I K (g.comp f) (le_comap_comp I J K f g hf hg) := by
-  apply RingHom.ext
-  intro x
-  apply ext_evalₐ
-  intro n
-  rw [RingHom.comp_apply, eval_mapAlong, eval_mapAlong, eval_mapAlong]
-  obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective (evalₐ I n x)
-  rw [← hr, quotientMapAlong_mk, quotientMapAlong_mk, quotientMapAlong_mk,
-    RingHom.comp_apply]
+      mapAlong I K (g.comp f) (le_comap_comp I J K f g hf hg) :=
+  adicCompletionMap_comp_adicCompletionMap f g I J K
+    (Ideal.map_le_iff_le_comap.mpr hf) (Ideal.map_le_iff_le_comap.mpr hg)
+    (Ideal.map_le_iff_le_comap.mpr (le_comap_comp I J K f g hf hg))
 
 theorem evalOne_mapAlong (I : Ideal R) (J : Ideal S) (f : R →+* S)
     (h : I ≤ J.comap f) (x : AdicCompletion I R) :

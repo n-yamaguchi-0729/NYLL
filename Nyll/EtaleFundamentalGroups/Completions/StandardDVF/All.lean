@@ -10,6 +10,5 @@ public import Nyll.EtaleFundamentalGroups.Completions.StandardDVF.AbsoluteComple
 public import Nyll.EtaleFundamentalGroups.Completions.StandardDVF.Complete
 public import Nyll.EtaleFundamentalGroups.Completions.StandardDVF.Completion
 public import Nyll.EtaleFundamentalGroups.Completions.StandardDVF.CompletionAdic
-public import Nyll.EtaleFundamentalGroups.Completions.StandardDVF.CompletionResidue
 
 /-! Canonical aggregate for EtaleFundamentalGroups.Completions.StandardDVF. -/

@@ -51,22 +51,20 @@ end AlgebraicGeometry.GeneralizedJacobian
 
 namespace AlgebraicCurve.CurveModel
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 private theorem exists_eq_const_ratFuncModel
     {K : Type u} [Field K] (P : CurveModel K (RatFunc K))
     (G : CommGrp (Over (Spec (CommRingCat.of K)))) [IsSeparated G.X.hom]
     (q : SchemeHomOver P.toBase G.X.hom) :
     ∃ a : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) G.X.hom,
-      q.1 = P.toBase ≫ a.1 := by
+      q.val = P.toBase ≫ a.val := by
   let P₀ := ProjSpace.projectiveLineRatFuncModel K
   obtain ⟨e, he, _⟩ := exists_iso_comp_toBase_eq_placeOfPoint_congr_eq
     (AlgEquiv.refl : RatFunc K ≃ₐ[K] RatFunc K) P₀ P
-  have hqP : (e.hom ≫ q.1) ≫ G.X.hom = P₀.toBase :=
+  have hqP : (e.hom ≫ q.val) ≫ G.X.hom = P₀.toBase :=
     (Category.assoc _ _ _).trans
-      ((congrArg (fun f => e.hom ≫ f) q.2).trans he)
+      ((congrArg (fun f => e.hom ≫ f) q.property).trans he)
   obtain ⟨a, ha, hq⟩ := exists_eq_const_of_projectiveLine_group K G.X
-    (e.hom ≫ q.1) (hqP.trans (ProjSpace.projectiveLineRatFuncModel_toBase K))
+    (e.hom ≫ q.val) (hqP.trans (ProjSpace.projectiveLineRatFuncModel_toBase K))
   refine ⟨⟨a, ha⟩, ?_⟩
   apply (cancel_epi e.hom).mp
   rw [← Category.assoc, he]
@@ -81,8 +79,8 @@ theorem zero_hasModulus_of_separated_group
     (G : CommGrp (Over (Spec (CommRingCat.of K)))) [IsSeparated G.X.hom]
     (q : Over.mk M.toBase ⟶ G.X) :
     (0 : Modulus K F).HasModulus (fun w =>
-      Additive.ofMul ((Over.homMk (M.pointEquivPlace.symm w).1
-        (M.pointEquivPlace.symm w).2 :
+      Additive.ofMul ((Over.homMk (M.pointEquivPlace.symm w).val
+        (M.pointEquivPlace.symm w).property :
           Over.mk (𝟙 (Spec (CommRingCat.of K))) ⟶ Over.mk M.toBase) ≫ q)) := by
   intro g _
   classical
@@ -98,9 +96,9 @@ theorem zero_hasModulus_of_separated_group
   let qU : SchemeHomOver (U.ι ≫ M.toBase) G.X.hom :=
     ⟨U.ι ≫ q.left, by rw [Category.assoc, Over.w q]; rfl⟩
   let εU : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) (U.ι ≫ M.toBase) :=
-    ⟨ε.1 ≫ M.C.topIso.inv, by
-      rw [← Category.assoc, Category.assoc ε.1, Scheme.toIso_inv_ι,
-        Category.comp_id, ε.2]⟩
+    ⟨ε.val ≫ M.C.topIso.inv, by
+      rw [← Category.assoc, Category.assoc ε.val, Scheme.toIso_inv_ι,
+        Category.comp_id, ε.property]⟩
   let V := finiteMapTraceLocus M.toBase P.toBase π hπ (finrankAlong K φ) hn U
   have hV : V = ⊤ := finiteMapTraceLocus_top M.toBase P.toBase π hπ _ hn
   have : IsIso V.ι := by
@@ -108,51 +106,51 @@ theorem zero_hasModulus_of_separated_group
     exact inferInstanceAs (IsIso P.C.topIso.hom)
   let τ := finiteCurveTrace M.toBase P.toBase π hπ (finrankAlong K φ) hn U εU G qU
   let τP : SchemeHomOver P.toBase G.X.hom :=
-    ⟨inv V.ι ≫ τ.1, by rw [Category.assoc, τ.2, ← Category.assoc,
+    ⟨inv V.ι ≫ τ.val, by rw [Category.assoc, τ.property, ← Category.assoc,
       IsIso.inv_hom_id, Category.id_comp]⟩
   obtain ⟨a, ha⟩ := exists_eq_const_ratFuncModel P G τP
-  have hτ : τ.1 = (V.ι ≫ P.toBase) ≫ a.1 := by
+  have hτ : τ.val = (V.ι ≫ P.toBase) ≫ a.val := by
     calc
-      τ.1 = V.ι ≫ τP.1 := by
-        change τ.1 = V.ι ≫ (inv V.ι ≫ τ.1)
+      τ.val = V.ι ≫ τP.val := by
+        change τ.val = V.ι ≫ (inv V.ι ≫ τ.val)
         rw [← Category.assoc, IsIso.hom_inv_id, Category.id_comp]
       _ = _ := by rw [ha, ← Category.assoc]
   let p₀ := P.pointEquivPlace.symm (RationalFunctionField.placeOfPoint K 0)
   let pInf := P.pointEquivPlace.symm (RationalFunctionField.placeInfty K)
   let liftPoint (p : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) P.toBase) :
       SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) (V.ι ≫ P.toBase) :=
-    ⟨p.1 ≫ inv V.ι, by rw [← Category.assoc, Category.assoc p.1,
-      IsIso.inv_hom_id, Category.comp_id, p.2]⟩
+    ⟨p.val ≫ inv V.ι, by rw [← Category.assoc, Category.assoc p.val,
+      IsIso.inv_hom_id, Category.comp_id, p.property]⟩
   have hlift (p : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) P.toBase) :
-      (liftPoint p).1 ≫ V.ι = p.1 := by
-    change (p.1 ≫ inv V.ι) ≫ V.ι = p.1
+      (liftPoint p).val ≫ V.ι = p.val := by
+    change (p.val ≫ inv V.ι) ≫ V.ι = p.val
     rw [Category.assoc, IsIso.inv_hom_id, Category.comp_id]
   have hpoint (x : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) (V.ι ≫ P.toBase)) :
       NeronModelInfra.schemeHomOverComp x τ = a := by
     apply Subtype.ext
-    change x.1 ≫ τ.1 = a.1
-    rw [hτ, ← Category.assoc, x.2, Category.id_comp]
+    change x.val ≫ τ.val = a.val
+    rw [hτ, ← Category.assoc, x.property, Category.id_comp]
   have h := rationalFunctionTrace_principalEvaluation P M φ hφ hfinite π hπ
     (finrankAlong K φ) hn hgeneric U εU G qU (liftPoint p₀) (liftPoint pInf)
     (hlift p₀) (hlift pInf)
   rw [hpoint, hpoint, sub_self, hφX] at h
   have hvalues (w : Place K F) :
       M.regularMapValues U G qU w =
-        Additive.ofMul ((Over.homMk (M.pointEquivPlace.symm w).1
-          (M.pointEquivPlace.symm w).2 :
+        Additive.ofMul ((Over.homMk (M.pointEquivPlace.symm w).val
+          (M.pointEquivPlace.symm w).property :
             Over.mk (𝟙 (Spec (CommRingCat.of K))) ⟶ Over.mk M.toBase) ≫ q) := by
     let p := M.pointEquivPlace.symm w
     let x : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) (U.ι ≫ M.toBase) :=
-      ⟨p.1 ≫ M.C.topIso.inv, by
-        rw [← Category.assoc, Category.assoc p.1, Scheme.toIso_inv_ι,
-          Category.comp_id, p.2]⟩
+      ⟨p.val ≫ M.C.topIso.inv, by
+        rw [← Category.assoc, Category.assoc p.val, Scheme.toIso_inv_ι,
+          Category.comp_id, p.property]⟩
     have hx : M.openPointPlace U x = w := by
       change M.pointEquivPlace
-        ⟨x.1 ≫ U.ι, (Category.assoc _ _ _).trans x.2⟩ = w
-      have hp : (⟨x.1 ≫ U.ι, (Category.assoc _ _ _).trans x.2⟩ :
+        ⟨x.val ≫ U.ι, (Category.assoc _ _ _).trans x.property⟩ = w
+      have hp : (⟨x.val ≫ U.ι, (Category.assoc _ _ _).trans x.property⟩ :
           SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) M.toBase) = p := by
         apply Subtype.ext
-        change (p.1 ≫ M.C.topIso.inv) ≫ U.ι = p.1
+        change (p.val ≫ M.C.topIso.inv) ≫ U.ι = p.val
         rw [Category.assoc, Scheme.toIso_inv_ι, Category.comp_id]
       rw [hp, M.pointEquivPlace.apply_symm_apply]
     have hv := M.regularMapValues_apply U G qU x
@@ -161,7 +159,7 @@ theorem zero_hasModulus_of_separated_group
     change Additive.ofMul _ = Additive.ofMul _
     apply congrArg Additive.ofMul
     apply Over.OverMorphism.ext
-    change (p.1 ≫ M.C.topIso.inv) ≫ (U.ι ≫ q.left) = p.1 ≫ q.left
+    change (p.val ≫ M.C.topIso.inv) ≫ (U.ι ≫ q.left) = p.val ≫ q.left
     rw [Category.assoc, ← Category.assoc M.C.topIso.inv, Scheme.toIso_inv_ι,
       Category.id_comp]
   have he := congrArg finsum (funext fun w =>

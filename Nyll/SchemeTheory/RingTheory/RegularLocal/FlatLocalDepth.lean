@@ -30,9 +30,10 @@ namespace SchemeTheory
 theorem depth_le_depth_of_flat_localHom
     {R S : Type*} [CommRing R] [CommRing S] [IsLocalRing R] [IsLocalRing S]
     (f : R →+* S) [IsLocalHom f] (hf : f.Flat) :
-    Module.depth R R ≤ Module.depth S S := by
+    Module.localDepth R R ≤ Module.localDepth S S := by
   let : Algebra R S := f.toAlgebra
   have : Module.Flat R S := hf
+  rw [Module.localDepth_eq_sSup, Module.localDepth_eq_sSup]
   refine sSup_le_sSup ?_
   rintro _ ⟨s, hs, hmem, rfl⟩
   refine ⟨s.map f, hs.of_flat, ?_, by rw [List.length_map]⟩

@@ -8,7 +8,8 @@ module
 
 public import Nyll.SchemeTheory.RingTheory.Smooth.PoweredStrictStandardSmoothFactorization
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.AdicCompletionLocalRing
-public import Nyll.SchemeTheory.RingTheory.AdicCompletion.AdicCompletionNoetherian
+public import StacksFrontier.RingTheory.AdicCompletion.NoetherianRing.PowerSeriesSurjection
+public import StacksFrontier.RingTheory.AdicCompletion.Units
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 
 /-!
@@ -32,31 +33,18 @@ open scoped Matrix
 
 namespace AdicCompletion
 
-/-- Completion along a finitely generated ideal contained in the maximal
-ideal of a local ring is local. The proof uses actual coefficient
-approximation and the units congruent to one in the completion. -/
+/-- Completion along an ideal contained in the maximal ideal of a local ring is local. -/
 theorem isLocalRing_of_le_maximalIdeal
     {R : Type u} [CommRing R] [IsLocalRing R]
-    (I : Ideal R) (hI : I.FG) (hle : I ≤ maximalIdeal R) :
+    (I : Ideal R) (_hI : I.FG) (hle : I ≤ maximalIdeal R) :
     IsLocalRing (AdicCompletion I R) := by
   have hne : I ≠ ⊤ := ne_top_of_le_ne_top (maximalIdeal.isMaximal R).ne_top hle
   have : Nontrivial (R ⧸ I) := Ideal.Quotient.nontrivial_iff.mpr hne
-  have : Nontrivial (AdicCompletion I R) := (evalOneₐ I).toRingHom.domain_nontrivial
-  apply IsLocalRing.of_isUnit_or_isUnit_one_sub_self
-  intro x
-  obtain ⟨a, y, hy, hxy⟩ := exists_eq_algebraMap_add I hI 1 x
-  rw [pow_one] at hy
-  obtain ha | ha := IsLocalRing.isUnit_or_isUnit_one_sub_self a
-  · apply Or.inl
-    rw [hxy]
-    exact isUnit_add_of_mem_map I hI (ha.map (algebraMap R _)) hy
-  · apply Or.inr
-    have heq : 1 - x = algebraMap R (AdicCompletion I R) (1 - a) + -y := by
-      rw [hxy, map_sub, map_one]
-      ring
-    rw [heq]
-    exact isUnit_add_of_mem_map I hI (ha.map (algebraMap R _))
-      ((I.map (algebraMap R (AdicCompletion I R))).neg_mem hy)
+  have : IsLocalRing (R ⧸ I) :=
+    IsLocalRing.of_surjective' (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective
+  have : IsLocalHom (evalOneₐ I).toRingHom :=
+    ⟨(isUnit_of_isUnit_evalOneₐ_and_isUnit_one_add_and_le_jacobson_bot I).1⟩
+  exact (evalOneₐ I).toRingHom.domain_isLocalRing
 
 /-- The actual coefficient map to completion along a proper ideal in a
 local ring reflects units. -/
@@ -118,10 +106,12 @@ theorem exists_principal_approximate_section
       φ (q (X i)) - algebraMap R (AdicCompletion I R) (a i) =
         algebraMap R (AdicCompletion I R) π ^ N * zeta := by
     have hx : φ (q (X i)) - algebraMap R (AdicCompletion I R) (a i) ∈
-        RingHom.ker (evalₐ I N) := by
-      rw [RingHom.mem_ker, map_sub, evalₐ_algebraMap]
+        RingHom.ker (evalₐ I N).toRingHom := by
+      rw [RingHom.mem_ker, map_sub]
+      change evalₐ I N (φ (q (X i))) - evalₐ I N (algebraMap R (AdicCompletion I R) (a i)) = 0
+      rw [evalₐ_algebraMap]
       exact sub_eq_zero.mpr (ha i).symm
-    rw [ker_evalₐ_eq_map_pow I (Submodule.fg_span_singleton π)] at hx
+    erw [ker_evalₐ_eq_map_pow I (Submodule.fg_span_singleton π)] at hx
     change φ (q (X i)) - algebraMap R (AdicCompletion I R) (a i) ∈
       (Ideal.span {π} ^ N).map (algebraMap R (AdicCompletion I R)) at hx
     rw [Ideal.span_singleton_pow, Ideal.map_span,
@@ -167,7 +157,7 @@ theorem exists_smooth_factorization_principalCompletion_of_strictStandard_data
   have : IsLocalRing (AdicCompletion I R) :=
     AdicCompletion.isLocalRing_of_le_maximalIdeal I (Submodule.fg_span_singleton π) hle
   have : IsNoetherianRing (AdicCompletion I R) :=
-    AdicCompletion.isNoetherianRing_of_isNoetherianRing I
+    AdicCompletion.isNoetherianRing I
   have : IsLocalHom (algebraMap R (AdicCompletion I R)) :=
     AdicCompletion.isLocalHom_algebraMap_of_le_maximalIdeal I hle
   have hπ' : algebraMap R (AdicCompletion I R) π ∈ maximalIdeal (AdicCompletion I R) :=

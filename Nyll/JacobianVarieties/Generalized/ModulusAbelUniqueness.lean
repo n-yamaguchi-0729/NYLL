@@ -9,7 +9,7 @@ module
 public import Nyll.JacobianVarieties.Generalized.DivisorClassPoints
 public import Nyll.JacobianVarieties.Generalized.ModulusClassUniversality
 public import Nyll.JacobianVarieties.Generalized.GeometricIntegrality
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.ExtCompEq
+public import Nyll.SchemeTheory.Morphisms.SectionRigidity
 
 /-!
 # Uniqueness of actual morphisms out of the generalized Jacobian
@@ -31,8 +31,6 @@ open scoped CategoryTheory.MonObj
 
 namespace AlgebraicCurve.CurveModel
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 variable {K : Type u} [Field K] [IsAlgClosed K]
   {F : Type v} [Field F] [Algebra K F]
   (M : CurveModel K F) [GeometricallyIntegral M.toBase]
@@ -47,16 +45,16 @@ theorem exists_modulusPlace_eq (w : Place K F) (hw : M.functionFieldModulus D w 
       M.modulusPlace D x = w := by
   let U := modulusComplement (modulusCurveMap D)
   let z := M.placeEquiv.symm w
-  have hzc : IsClosed ({z.1} : Set M.C) := z.2
-  let p := pointOfClosedPoint M.toBase z.1 hzc
-  have hp : p ≫ M.toBase = 𝟙 _ := pointOfClosedPoint_comp M.toBase z.1 hzc
-  have hz : z.1 ∈ U :=
+  have hzc : IsClosed ({z.val} : Set M.C) := z.property
+  let p := pointOfClosedPoint M.toBase z.val hzc
+  have hp : p ≫ M.toBase = 𝟙 _ := pointOfClosedPoint_comp M.toBase z.val hzc
+  have hz : z.val ∈ U :=
     (M.cartierModulus_eq_zero_iff (modulusCurveIdeal D)
       (modulusCurveIdeal_isInvertible D) w).mp hw
   have hr : Set.range p ⊆ Set.range U.ι := by
     rw [Scheme.Opens.range_ι]
     rintro y ⟨a, rfl⟩
-    change pointOfClosedPoint M.toBase z.1 hzc a ∈ U
+    change pointOfClosedPoint M.toBase z.val hzc a ∈ U
     rw [pointOfClosedPoint_apply]
     exact hz
   let l := IsOpenImmersion.lift U.ι p hr

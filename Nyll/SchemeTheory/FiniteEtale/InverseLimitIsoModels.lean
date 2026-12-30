@@ -6,8 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
-public import Nyll.SchemeTheory.FiniteEtale.InverseLimitIsoDescent
+public import Nyll.SchemeTheory.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.InverseLimitIsomorphism
 
 /-!
 # Isomorphisms between finite-etale models at a later stage
@@ -28,6 +28,28 @@ namespace AlgebraicGeometry.FiniteEtale
 
 attribute [local instance] finiteEtaleOverCategory finiteEtaleHasPullbacksAlong
   finiteEtaleIsStableUnderBaseChangeAlong
+
+/-- The native comparisons for two consecutive inverse-system transitions
+cohere with the comparison for their composite. -/
+theorem inverseLimitPullbackComparison_inv_comp
+    {I : Type u} [Category.{u} I] (D : I ⥤ Scheme.{u}) (c : Cone D)
+    {i j k : I} (hji : j ⟶ i) (hkj : k ⟶ j) (A : FiniteEtale (D.obj i)) :
+    let E : FiniteEtale.pullback (D.map (hkj ≫ hji)) ≅
+        FiniteEtale.pullback (D.map hji) ⋙ FiniteEtale.pullback (D.map hkj) :=
+      MorphismProperty.Over.pullbackComp
+        (P := (@IsFiniteEtale : MorphismProperty Scheme.{u})) (Q := ⊤)
+        (D.map hkj) (D.map hji) (D.map (hkj ≫ hji)) (D.map_comp hkj hji)
+    (FiniteEtale.pullback (c.π.app k)).map (E.inv.app A) ≫
+        (inverseLimitPullbackComparison D c (hkj ≫ hji)).inv.app A =
+      (inverseLimitPullbackComparison D c hkj).inv.app
+          ((FiniteEtale.pullback (D.map hji)).obj A) ≫
+        (inverseLimitPullbackComparison D c hji).inv.app A := by
+  intro E
+  have h := pullbackCone_composition (c.π.app i) (c.π.app j) (c.π.app k)
+    (D.map hji) (D.map hkj) (D.map (hkj ≫ hji)) (c.w hji).symm (c.w hkj).symm
+    (D.map_comp hkj hji) (c.w (hkj ≫ hji)).symm
+  have hA := congrArg (fun e => e.inv.app A) h
+  exact hA
 
 private theorem isIso_of_recovered_iso
     {C₀ C₁ C₂ : Type*} [Category* C₀] [Category* C₁] [Category* C₂]
@@ -146,7 +168,7 @@ theorem exists_inverse_limit_stage_iso
   let U : FiniteEtale (D.obj i) ⥤ FiniteEtale (D.obj j) := FiniteEtale.pullback (D.map hji)
   let V : FiniteEtale (D.obj j) ⥤ FiniteEtale c.pt := FiniteEtale.pullback (c.π.app j)
   let e : F ≅ U ⋙ V := inverseLimitPullbackComparison D c hji
-  have : IsIso (V.map b) := isIso_of_recovered_iso F U V e a b hb
+  have : IsIso ((FiniteEtale.pullback (c.π.app j)).map b) := isIso_of_recovered_iso F U V e a b hb
   obtain ⟨k, hkj, hk⟩ := exists_inverse_limit_stage_isIso D c hc j b
   let W : FiniteEtale (D.obj j) ⥤ FiniteEtale (D.obj k) := FiniteEtale.pullback (D.map hkj)
   let V' : FiniteEtale (D.obj k) ⥤ FiniteEtale c.pt := FiniteEtale.pullback (c.π.app k)

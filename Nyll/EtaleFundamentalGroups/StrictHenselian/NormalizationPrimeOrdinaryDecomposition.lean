@@ -81,7 +81,7 @@ theorem ordinaryHenselizationToNormalizationField_comp_eq_self_imp_decomposition
   have : IsLocalHom (algebraMap H T) :=
     ordinaryHenselizationLift_isLocalHom (integralClosurePrimeBaseMap A L Q)
   let e : L ≃ₐ[H] L :=
-    { σ.toRingEquiv with commutes' := fun h => RingHom.congr_fun hσ h }
+    AlgEquiv.ofCommutes σ.toRingEquiv fun h => RingHom.congr_fun hσ h
   have hcoefficient (b : B) : algebraMap T L (algebraMap B T b) = (b : L) :=
     RingHom.congr_fun (integralClosurePrimeToAmbientField_comp_coefficient A K L Q) b
   have hpreserve (b : B) : σ • b ∈ Q ↔ b ∈ Q := by
@@ -105,19 +105,6 @@ theorem ordinaryHenselizationToNormalizationField_comp_eq_self_imp_decomposition
   apply Ideal.mem_pointwise_smul_iff_inv_smul_mem.trans
   simpa only [smul_inv_smul] using (hpreserve (σ⁻¹ • b)).symm
 
-/-- The original decomposition subgroup is detected by the actual ordinary
-henselization embedding, with the original base and ambient field retained. -/
-theorem ordinaryHenselizationToNormalizationField_comp_eq_self_iff
-    (σ : Gal(L/K)) :
-    σ.toRingHom.comp (ordinaryHenselizationToNormalizationField A K L Q hQ) =
-        ordinaryHenselizationToNormalizationField A K L Q hQ ↔
-      σ ∈ MulAction.stabilizer Gal(L/K) Q := by
-  constructor
-  · exact ordinaryHenselizationToNormalizationField_comp_eq_self_imp_decomposition
-      A K L Q hQ σ
-  · intro hσ
-    exact ordinaryHenselizationToNormalizationField_comp_decomposition A K L Q hQ ⟨σ, hσ⟩
-
 variable [IsIntegrallyClosed A]
 
 /-- Fixing the actual ordinary fraction embedding is equivalent to belonging
@@ -135,13 +122,8 @@ theorem ordinaryHenselizationFractionToNormalizationField_comp_eq_self_iff
     let a := algebraMap (ordinaryHenselization A) (FractionRing (ordinaryHenselization A))
     have hq : q.comp a = j :=
       ordinaryHenselizationFractionToNormalizationField_comp_stalk A K L Q hQ
-    calc
-      σ.toRingHom.comp j = σ.toRingHom.comp (q.comp a) :=
-        congrArg (RingHom.comp σ.toRingHom) hq.symm
-      _ = (σ.toRingHom.comp q).comp a := (RingHom.comp_assoc _ _ _).symm
-      _ = q.comp a := congrArg (fun k : FractionRing (ordinaryHenselization A) →+* L =>
-        k.comp a) hσ
-      _ = j := hq
+    change σ.toRingHom.comp j = j
+    rw [← hq, ← RingHom.comp_assoc, hσ]
   · intro hσ
     exact ordinaryHenselizationFractionToNormalizationField_comp_decomposition
       A K L Q hQ ⟨σ, hσ⟩

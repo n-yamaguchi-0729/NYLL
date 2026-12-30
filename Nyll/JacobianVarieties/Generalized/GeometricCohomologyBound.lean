@@ -10,10 +10,13 @@ public import Nyll.JacobianVarieties.Generalized.RelativeNormalizedSection
 public import Nyll.JacobianVarieties.Generalized.ModulusUniformVanishing
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
+public import Nyll.SchemeTheory.Cohomology.Sheaves.ModuleSheafPresheaf
 
 /-! # A uniform bound for actual geometric first cohomology -/
 
 @[expose] public section
+
+open AlgebraicGeometry.Scheme.Modules (toOModulePresheaf)
 
 noncomputable section
 
@@ -21,8 +24,6 @@ universe u v
 
 open CategoryTheory CategoryTheory.Limits MonoidalCategory
 open AlgebraicGeometry.Scheme.Modules
-open AlgebraicCurves.Cohomology.Sheaves.Proofs
-open Scheme_IdealSheafData_IsInvertible_eulerChar_sectionsOf_tensor_invModule_eq.Ws31ChiA
 open scoped TensorProduct
 
 namespace AlgebraicGeometry.GeneralizedJacobian
@@ -59,9 +60,9 @@ theorem exists_uniform_geometric_H1_bound
         (pullback.snd c (Scheme.TwoAffineOpenCover.specMap R k))
           (𝟙_ (pullback c (Scheme.TwoAffineOpenCover.specMap R k)).Modules)).H1 ≤ g := by
   let F : X.Modules := 𝟙_ X.Modules
-  have hF : IsInvertible F := isInvertible_unit _
+  have hF : Scheme.Modules.IsInvertible F := IsInvertible.unit _
   have hfin := (OModulePresheaf.cechFinite_toOrderedAffineCover_iff
-    (OModulePresheaf.ofModules c F) 𝒱).mp
+    (toOModulePresheaf c F) 𝒱).mp
       (OModulePresheaf.cechFinite_ofModules_of_locallyTrivial c F
         hF.exists_trivialization 𝒱.toOrderedAffineCover)
   have : Module.Finite R (𝒱.sectionsOf c F).H1 := hfin.2

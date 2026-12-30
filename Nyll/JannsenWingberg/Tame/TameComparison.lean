@@ -69,7 +69,7 @@ theorem injective_of_degree_and_inertia (q : ℕ) (f : Carrier q →ₜ* G)
     isCompact_iff_compactSpace.mp (Subgroup.isClosed_topologicalClosure _).isCompact
   let inclusion : I →ₜ* G :=
     { toMonoidHom := I.subtype
-      continuous_toFun := continuous_subtype_val }
+      continuous_toFun := continuous_subtypeVal }
   have htPower : profinitePower t a = 1 := by
     apply Subtype.ext
     change inclusion (profinitePower t a) = 1

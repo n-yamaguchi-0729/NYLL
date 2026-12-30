@@ -61,7 +61,7 @@ theorem idealPowerModuleQuotientEquiv_transition (k : ℕ)
         (idealPowerModuleQuotientEquiv I (k + 1) x) =
       idealPowerModuleQuotientEquiv I k
         (Ideal.Quotient.factorPow I (Nat.le_succ (k + 1)) x) := by
-  exact Quotient.inductionOn' x (fun _ : R => rfl)
+  exact Quotient.inductionOn x (fun _ : R => rfl)
 
 /-- A compatible sequence of ideal quotients defines a section of the adic module system. -/
 def scalarQuotientSequence

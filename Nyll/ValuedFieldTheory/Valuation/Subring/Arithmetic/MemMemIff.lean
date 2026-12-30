@@ -1,143 +1,48 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_ValuationSubring_mem_of_forall_mem_iff_of_subset.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.Algebra.Field.Subfield.Basic
-public import Mathlib.RingTheory.LocalRing.LocalSubring
-public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
-public import Mathlib.RingTheory.LocalRing.RingHom.Basic
-public import Mathlib.RingTheory.Valuation.LocalSubring
-public import Mathlib.RingTheory.Valuation.ValuationSubring
-public import Mathlib.Tactic.ByContra
+public import Nyll.ValuedFieldTheory.Valuation.ComapResidueCharacteristic
 
-/-!
-# Valuation Subring mem of forall mem iff of subset
--/
+public import Mathlib.Algebra.Field.Subfield.Basic
+public import Mathlib.RingTheory.Valuation.LocalSubring
+public import Nyll.ValuedFieldTheory.Valuation.Subring.Arithmetic.LeMemIffApplyMem
+
+/-! # Refining a valuation to a specified restriction -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Valuations.Proofs.ValuationSubring_mem_of_forall_mem_iff_of_subset
-
 open IsLocalRing
 
-theorem _root_.ValuationSubring.mem_of_forall_mem_iff_of_subset
+theorem ValuationSubring.mem_of_forall_mem_iff_of_subset
     {F : Type*} [Field F] (K : Subfield F) (O V : ValuationSubring F)
     (hKV : ∀ e ∈ K, e ∈ O → e ∈ V) (g : F)
     (hg : ∀ V' : ValuationSubring F, (∀ e ∈ K, e ∈ V' ↔ e ∈ O) → g ∈ V') :
     g ∈ V := by
-  classical
-  set W : ValuationSubring K := O.comap K.subtype with hW
-  let ιWV : ↥W →+* ↥V :=
-    { toFun := fun w => ⟨(w : K), hKV _ w.1.2 w.2⟩
-      map_one' := rfl, map_mul' := fun _ _ => rfl
-      map_zero' := rfl, map_add' := fun _ _ => rfl }
-  let ρ : ↥W →+* ResidueField ↥V := (residue ↥V).comp ιWV
-  let S : LocalSubring (ResidueField ↥V) := LocalSubring.range ρ
-  obtain ⟨Vt, hVt⟩ := S.exists_le_valuationSubring
-  obtain ⟨hSle, hSloc⟩ := hVt
-  have hρloc : IsLocalHom ρ.rangeRestrict :=
-    IsLocalHom.of_surjective ρ.rangeRestrict ρ.rangeRestrict_surjective
-  have hunit_inv : ∀ f (hfV : f ∈ V), IsUnit (⟨f, hfV⟩ : ↥V) → f ≠ 0 →
-      ∃ hfiV : f⁻¹ ∈ V, residue ↥V ⟨f⁻¹, hfiV⟩ = (residue ↥V ⟨f, hfV⟩)⁻¹ := by
-    intro f hfV hfu hf0
-    have hfiV : f⁻¹ ∈ V := by
-      have h1 : ((hfu.unit⁻¹ : (↥V)ˣ) : ↥V).1 = f⁻¹ := by
-        have h2 : f * ((hfu.unit⁻¹ : (↥V)ˣ) : ↥V).1 = 1 :=
-          congrArg Subtype.val (hfu.unit_spec ▸ hfu.unit.mul_inv)
-        exact eq_inv_of_mul_eq_one_right h2
-      exact h1 ▸ ((hfu.unit⁻¹ : (↥V)ˣ) : ↥V).2
-    refine ⟨hfiV, ?_⟩
-    apply eq_inv_of_mul_eq_one_left
-    rw [← map_mul, show (⟨f⁻¹, hfiV⟩ : ↥V) * ⟨f, hfV⟩ = 1 from
-      Subtype.ext (inv_mul_cancel₀ hf0), map_one]
-  let V₀ : ValuationSubring F :=
-    { carrier := {f | ∃ hf : f ∈ V, residue ↥V ⟨f, hf⟩ ∈ Vt}
-      one_mem' := ⟨V.one_mem, by rw [show (⟨1,_⟩:↥V)=1 from rfl, map_one]; exact Vt.one_mem⟩
-      mul_mem' := fun ⟨ha, hra⟩ ⟨hb, hrb⟩ => ⟨mul_mem ha hb, by
-        rw [show (⟨_,_⟩:↥V)=⟨_,ha⟩*⟨_,hb⟩ from rfl, map_mul]; exact mul_mem hra hrb⟩
-      zero_mem' := ⟨V.zero_mem, by rw [show (⟨0,_⟩:↥V)=0 from rfl, map_zero]; exact Vt.zero_mem⟩
-      add_mem' := fun ⟨ha, hra⟩ ⟨hb, hrb⟩ => ⟨add_mem ha hb, by
-        rw [show (⟨_,_⟩:↥V)=⟨_,ha⟩+⟨_,hb⟩ from rfl, map_add]; exact add_mem hra hrb⟩
-      neg_mem' := fun ⟨ha, hra⟩ => ⟨neg_mem ha, by
-        rw [show (⟨_,_⟩:↥V)=-⟨_,ha⟩ from rfl, map_neg]; exact neg_mem hra⟩
-      mem_or_inv_mem' := by
-        intro f
-        rcases V.mem_or_inv_mem f with hfV | hfiV
-        · by_cases hfu : IsUnit (⟨f, hfV⟩ : ↥V)
-          · by_cases hf0 : f = 0
-            · exact Or.inl ⟨hf0 ▸ V.zero_mem, by
-                simp only [hf0, show (⟨0,_⟩:↥V)=0 from rfl, map_zero]; exact Vt.zero_mem⟩
-            obtain ⟨hfiV, hres⟩ := hunit_inv f hfV hfu hf0
-            rcases Vt.mem_or_inv_mem (residue ↥V ⟨f, hfV⟩) with hr | hr
-            · exact Or.inl ⟨hfV, hr⟩
-            · exact Or.inr ⟨hfiV, hres ▸ hr⟩
-          · exact Or.inl ⟨hfV, by
-              rw [show residue ↥V ⟨f,hfV⟩ = 0 from
-                (residue_eq_zero_iff _).mpr ((mem_maximalIdeal _).mpr hfu)]
-              exact Vt.zero_mem⟩
-        · by_cases hfiu : IsUnit (⟨f⁻¹, hfiV⟩ : ↥V)
-          · by_cases hf0 : f = 0
-            · exact Or.inl ⟨hf0 ▸ V.zero_mem, by
-                simp only [hf0, show (⟨0,_⟩:↥V)=0 from rfl, map_zero]; exact Vt.zero_mem⟩
-            have hfi0 : f⁻¹ ≠ 0 := inv_ne_zero hf0
-            obtain ⟨hfV', hres⟩ := hunit_inv f⁻¹ hfiV hfiu hfi0
-            simp only [inv_inv] at hfV' hres
-            rcases Vt.mem_or_inv_mem (residue ↥V ⟨f⁻¹, hfiV⟩) with hr | hr
-            · exact Or.inr ⟨hfiV, hr⟩
-            · exact Or.inl ⟨hfV', hres ▸ hr⟩
-          · exact Or.inr ⟨hfiV, by
-              rw [show residue ↥V ⟨f⁻¹,hfiV⟩ = 0 from
-                (residue_eq_zero_iff _).mpr ((mem_maximalIdeal _).mpr hfiu)]
-              exact Vt.zero_mem⟩ }
-  have hV₀V : V₀ ≤ V := fun f ⟨hf, _⟩ => hf
-  have hV₀K : ∀ e ∈ K, e ∈ V₀ ↔ e ∈ O := by
-    intro e heK
-    constructor
-    · rintro ⟨heV, hre⟩
-      by_contra heO
-      have he0 : e ≠ 0 := fun h => heO (h ▸ O.zero_mem)
-      have heW : (⟨e, heK⟩ : K) ∉ W := heO
-      have heiNon : (⟨e, heK⟩ : K)⁻¹ ∈ W.nonunits :=
-        W.inv_mem_nonunits_iff.mpr (Or.inr heW)
-      have heiW : (⟨e, heK⟩ : K)⁻¹ ∈ W :=
-        (W.valuation_le_one_iff _).mp (W.mem_nonunits_iff.mp heiNon).le
-      have heimax : (⟨_, heiW⟩ : ↥W) ∈ maximalIdeal ↥W :=
-        W.coe_mem_nonunits_iff.mp heiNon
-      have hρei_nonunitS : ¬ IsUnit (ρ.rangeRestrict ⟨_, heiW⟩) :=
-        fun hu => (mem_maximalIdeal _).mp heimax (hρloc.1 _ hu)
-      have hρei_nonunitVt : ¬ IsUnit
-          (⟨ρ ⟨_, heiW⟩, hSle (RingHom.mem_range_self _ _)⟩ : ↥Vt) :=
-        fun hu => hρei_nonunitS (hSloc.1 _ hu)
-      have heiF : ((⟨e, heK⟩ : K)⁻¹ : K) = e⁻¹ := by
-        rw [Subfield.coe_inv]
-      have heiV : e⁻¹ ∈ V := heiF ▸ hKV _ (K.inv_mem heK) heiW
-      have hprod : (⟨residue ↥V ⟨e, heV⟩, hre⟩ : ↥Vt) *
-          ⟨ρ ⟨_, heiW⟩, hSle (RingHom.mem_range_self _ _)⟩ = 1 := by
-        apply Subtype.ext
-        change residue ↥V ⟨e, heV⟩ * ρ ⟨_, heiW⟩ = 1
-        have hρeq : ρ ⟨_, heiW⟩ = residue ↥V ⟨e⁻¹, heiV⟩ :=
-          congrArg (residue ↥V) (Subtype.ext heiF)
-        rw [hρeq, ← map_mul,
-          show (⟨e,heV⟩:↥V)*⟨e⁻¹,heiV⟩ = 1 from Subtype.ext (mul_inv_cancel₀ he0), map_one]
-      refine hρei_nonunitVt ⟨⟨_, ⟨residue ↥V ⟨e, heV⟩, hre⟩, ?_, hprod⟩, rfl⟩
-      rw [mul_comm]; exact hprod
-    · intro heO
-      have heW : (⟨e, heK⟩ : K) ∈ W := heO
-      refine ⟨hKV e heK heO, ?_⟩
-      have hρeq2 : residue ↥V ⟨e, hKV e heK heO⟩ = ρ ⟨_, heW⟩ := rfl
-      rw [hρeq2]; exact hSle (RingHom.mem_range_self _ _)
-  exact hV₀V (hg V₀ hV₀K)
-end AlgebraicCurves.Valuations.Proofs.ValuationSubring_mem_of_forall_mem_iff_of_subset
-end ProofImplementation
+  let W := O.comap K.subtype
+  let ι : W →+* V := (K.subtype.comp W.subtype).codRestrict V.toSubring
+    (fun x ↦ hKV _ x.val.property x.property)
+  let ρ := (residue V).comp ι
+  obtain ⟨U, hu, hlocal⟩ := IsLocalRing.exists_factor_valuationRing ρ
+  obtain ⟨V', hVV', hmem, hnonunit⟩ := V.exists_le_forall_mem_iff_apply_mem (residue V)
+    (fun a ha ↦ RingHom.mem_ker.mpr ((residue_eq_zero_iff _).mpr ha)) U
+  have hforward : W ≤ V'.comap K.subtype := by
+    intro e he
+    let a : W := ⟨e, he⟩
+    exact (hmem (ι a)).mpr (hu a)
+  have hback : V'.comap K.subtype ≤ W :=
+    ValuationSubring.nonunits_le_nonunits.mp fun e he ↦ by
+      let a : W := ⟨e, W.nonunits_le he⟩
+      let b : U := ρ.codRestrict U.toSubring hu a
+      have ha : a ∈ maximalIdeal W := W.coe_mem_nonunits_iff.mp he
+      have hb : b ∈ maximalIdeal U :=
+        (mem_maximalIdeal b).mpr fun h ↦ (mem_maximalIdeal a).mp ha (hlocal.map_nonunit a h)
+      have hres : ρ a ∈ U.nonunits := U.coe_mem_nonunits_iff.mpr hb
+      exact (V'.mem_nonunits_comap_iff K.subtype e).mpr ((hnonunit (ι a)).mpr hres)
+  exact hVV' (hg V' fun e he ↦
+    show (⟨e, he⟩ : K) ∈ V'.comap K.subtype ↔ (⟨e, he⟩ : K) ∈ W from
+      ⟨fun hm ↦ hback hm, fun hm ↦ hforward hm⟩)

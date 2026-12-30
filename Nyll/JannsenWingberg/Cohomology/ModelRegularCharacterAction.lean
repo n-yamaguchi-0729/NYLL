@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -66,7 +66,7 @@ theorem modelRegularCharacter_values (hp : 2 < p)
       exact (h₁ (s δ) (MulAut.conjNormal (tameSection p h (s δ)) x₁) hx).trans
         (congrArg b (hs δ))
   have ha : a = E.symm (0, 0, b) :=
-    E.injective (hChart.trans (E.apply_symm_apply (0, 0, b)).symm)
+    E.toEquiv.eq_symm_apply.mpr hChart
   rw [← ha]
   exact ⟨ht, h₀, h₁⟩
 
@@ -173,7 +173,7 @@ theorem integral_modelCharacter_values (hp : 2 < p) [Finite Δ]
     { toFun := fun z => ⟨z.val, MonoidHom.mem_ker.mpr (quotientProj_eq_one_iff.mpr z.property)⟩
       map_one' := rfl
       map_mul' := fun _ _ => rfl
-      continuous_toFun := continuous_subtype_val.subtype_mk _ }
+      continuous_toFun := continuous_subtypeVal.subtype_mk _ }
   let cH : H := h1OfCharacter (c.comp inclusion)
   have ht (t : T) (z : X) (hz : z.val = sectionT t) : cH (Additive.ofMul z) = 0 :=
     hTame (inclusion z) ⟨t, hz⟩
@@ -212,7 +212,7 @@ theorem integral_modelCharacter_values (hp : 2 < p) [Finite Δ]
       exact (hRegular i (reps δ) (MulAut.conjNormal (sectionT (reps δ)) (x i.succ)) hz).trans
         (congrArg (v i) (hReps δ))
   have hIdent : cH = E.symm (0, c₀, v) :=
-    E.injective (hChart.trans (E.apply_symm_apply _).symm)
+    E.toEquiv.eq_symm_apply.mpr hChart
   rw [← hIdent]
   exact ⟨ht, hZero, hRegular⟩
 

@@ -66,12 +66,12 @@ def twoPoint (p q : Place K F) : Modulus K F := Finsupp.single p 1 + Finsupp.sin
 
 theorem twoPoint_apply_left (p q : Place K F) (hpq : p ≠ q) : twoPoint p q p = 1 := by
   classical
-  simp only [twoPoint, Finsupp.add_apply, Finsupp.single_eq_same,
+  simp only [twoPoint, add_apply, Finsupp.single_eq_same,
     Finsupp.single_eq_of_ne hpq, add_zero]
 
 theorem twoPoint_apply_right (p q : Place K F) (hpq : p ≠ q) : twoPoint p q q = 1 := by
   classical
-  simp only [twoPoint, Finsupp.add_apply, Finsupp.single_eq_same,
+  simp only [twoPoint, add_apply, Finsupp.single_eq_same,
     Finsupp.single_eq_of_ne hpq.symm, zero_add]
 
 /-- Every supported place of the two-point modulus is one of the specified places. -/
@@ -83,7 +83,7 @@ theorem twoPoint_support_cases (p q r : Place K F) (hr : twoPoint p q r ≠ 0) :
   by_cases hq : q = r
   · exact Or.inr hq.symm
   have hz : twoPoint p q r = 0 := by
-    simp only [twoPoint, Finsupp.add_apply, Finsupp.single_eq_of_ne (Ne.symm hp),
+    simp only [twoPoint, add_apply, Finsupp.single_eq_of_ne (Ne.symm hp),
       Finsupp.single_eq_of_ne (Ne.symm hq), add_zero]
   exact False.elim (hr hz)
 
@@ -101,13 +101,13 @@ def twoPointRight (p q : Place K F) (hpq : p ≠ q) : TwoPointSupport p q :=
 /-- The scalar description of the local factor at each supported place. -/
 def twoPointFiberEquiv (p q : Place K F) (hpq : p ≠ q)
     (hp : p.IsRational) (hq : q.IsRational) (r : TwoPointSupport p q) :
-    Kˣ ≃* (r.1.toValuationSubring ⧸
-      (IsLocalRing.maximalIdeal r.1.toValuationSubring) ^ twoPoint p q r.1)ˣ :=
-  r.1.reducedJetScalarEquiv _ (by
-    rcases twoPoint_support_cases p q r.1 r.2 with hr | hr
+    Kˣ ≃* (r.val.toValuationSubring ⧸
+      (IsLocalRing.maximalIdeal r.val.toValuationSubring) ^ twoPoint p q r.val)ˣ :=
+  r.val.reducedJetScalarEquiv _ (by
+    rcases twoPoint_support_cases p q r.val r.property with hr | hr
     · rw [hr, twoPoint_apply_left p q hpq]
     · rw [hr, twoPoint_apply_right p q hpq]) (by
-    rcases twoPoint_support_cases p q r.1 r.2 with hr | hr
+    rcases twoPoint_support_cases p q r.val r.property with hr | hr
     · exact hr.symm ▸ hp
     · exact hr.symm ▸ hq)
 
@@ -130,8 +130,9 @@ theorem twoPointCoordinates_scalarJets (p q : Place K F) (hpq : p ≠ q)
   rw [twoPointFiberEquiv, Place.reducedJetScalarEquiv_apply]
   apply Units.ext
   change Ideal.Quotient.mk _
-      ((twoPoint p q).localUnit ((twoPoint p q).scalarAway c) r.1 r.2 : r.1.toValuationSubring) =
-    Ideal.Quotient.mk _ (algebraMap K r.1.toValuationSubring (c : K))
+      ((twoPoint p q).localUnit
+        ((twoPoint p q).scalarAway c) r.val r.property : r.val.toValuationSubring) =
+    Ideal.Quotient.mk _ (algebraMap K r.val.toValuationSubring (c : K))
   congr 1
 
 /-- The ratio of the second residue unit to the first residue unit. -/
@@ -152,7 +153,7 @@ theorem twoPointRatio_surjective (p q : Place K F) (hpq : p ≠ q)
     Function.Surjective (twoPointRatio p q hpq hp hq) := by
   classical
   intro c
-  let a : TwoPointSupport p q → Kˣ := fun r => if r.1 = q then c else 1
+  let a : TwoPointSupport p q → Kˣ := fun r => if r.val = q then c else 1
   refine ⟨(twoPointCoordinates p q hpq hp hq).symm a, ?_⟩
   change twoPointCoordinates p q hpq hp hq
       ((twoPointCoordinates p q hpq hp hq).symm a) (twoPointRight p q hpq) /
@@ -176,7 +177,7 @@ theorem ker_twoPointRatio (p q : Place K F) (hpq : p ≠ q)
     apply (twoPointCoordinates p q hpq hp hq).injective
     rw [twoPointCoordinates_scalarJets]
     funext r
-    rcases twoPoint_support_cases p q r.1 r.2 with hr | hr
+    rcases twoPoint_support_cases p q r.val r.property with hr | hr
     · have hindex : r = twoPointLeft p q hpq := Subtype.ext hr
       rw [hindex]
     · have hindex : r = twoPointRight p q hpq := Subtype.ext hr

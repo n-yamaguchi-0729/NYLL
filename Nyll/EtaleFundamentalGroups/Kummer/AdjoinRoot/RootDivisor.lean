@@ -7,10 +7,9 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Mathlib.RingTheory.AdjoinRoot
-public import Mathlib.RingTheory.Flat.TorsionFree
 public import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
-public import Nyll.EtaleFundamentalGroups.Kummer.Radicals.Explicit
-public import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.Prime.Basic
+import StacksFrontier.AlgebraicGeometry.SemistableReduction.CyclicCover.ChartRingRegular
+import StacksFrontier.RingTheory.GeometricallyReduced.Basic
 
 /-!
 # The reduced Cartier divisor in a Kummer cover
@@ -33,31 +32,6 @@ open Polynomial
 
 universe u
 
-/-- Adjoining a positive root preserves regularity of the boundary
-parameter: the new root is a nonzerodivisor in the actual monic quotient. -/
-theorem adjoinRoot_root_mem_nonZeroDivisors
-    {A : Type u} [CommRing A] {n : ℕ} (hn : 0 < n)
-    (f : A) (hf : f ∈ nonZeroDivisors A) :
-    AdjoinRoot.root (X ^ n - C f) ∈
-      nonZeroDivisors (AdjoinRoot (X ^ n - C f)) := by
-  let B := AdjoinRoot (X ^ n - C f)
-  let x : B := AdjoinRoot.root (X ^ n - C f)
-  have : Module.Free A B :=
-    (Polynomial.monic_X_pow_sub_C f hn.ne').free_adjoinRoot
-  have hfregular : IsSMulRegular B f :=
-    Module.Flat.isSMulRegular_of_nonZeroDivisors hf
-  apply mem_nonZeroDivisors_iff_left.mpr
-  intro z hz
-  have hpow : x ^ n * z = 0 := by
-    calc
-      x ^ n * z = (x ^ (n - 1) * x) * z := by
-        rw [← pow_succ, Nat.sub_add_cancel (Nat.succ_le_iff.mpr hn)]
-      _ = 0 := by rw [mul_assoc, hz, mul_zero]
-  apply hfregular
-  change f • z = f • (0 : B)
-  rw [smul_zero, Algebra.smul_def, AdjoinRoot.algebraMap_eq, ← adjoinRoot_root_pow]
-  exact hpow
-
 /-- The root ideal is radical precisely when the original principal
 divisor is reduced; no primality of the radicand is required. -/
 theorem isRadical_span_adjoinRoot_root_iff_reduced_quotient
@@ -66,16 +40,7 @@ theorem isRadical_span_adjoinRoot_root_iff_reduced_quotient
       Set (AdjoinRoot (X ^ n - C f)))).IsRadical ↔
       IsReduced (A ⧸ Ideal.span ({f} : Set A)) := by
   rw [Ideal.isRadical_iff_quotient_reduced]
-  let e := adjoinRootQuotientRootEquiv hn f
-  constructor
-  · intro h
-    have : IsReduced
-        (AdjoinRoot (X ^ n - C f) ⧸
-          Ideal.span ({AdjoinRoot.root (X ^ n - C f)} :
-            Set (AdjoinRoot (X ^ n - C f)))) := h
-    exact isReduced_of_injective e.symm e.symm.injective
-  · intro h
-    have : IsReduced (A ⧸ Ideal.span ({f} : Set A)) := h
-    exact isReduced_of_injective e e.injective
+  let e := Stacks.CyclicCover.quotRootEquiv f hn.ne'
+  exact ⟨isReduced_of_ringEquiv e.symm, isReduced_of_ringEquiv e⟩
 
 end EtaleFundamentalGroups.Kummer

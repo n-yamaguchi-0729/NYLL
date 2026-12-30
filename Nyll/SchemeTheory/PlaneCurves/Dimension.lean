@@ -100,14 +100,16 @@ theorem pointIdeal_ne_bot
     MvPolynomial.X 0 - MvPolynomial.C (p.coords 0)
   let ySub : BivariatePolynomial K :=
     MvPolynomial.X 1 - MvPolynomial.C (p.coords 1)
-  have hx_ker :
-      xSub ∈ RingHom.ker (polynomialEval p).toRingHom := by
+  have eval_sub (q : Fin 2 → K) (i : Fin 2) :
+      MvPolynomial.eval q (MvPolynomial.X i - MvPolynomial.C (p.coords i)) =
+        q i - p.coords i := by
+    rw [map_sub, MvPolynomial.eval_X, MvPolynomial.eval_C]
+  have hx_ker : xSub ∈ RingHom.ker (polynomialEval p).toRingHom := by
     rw [RingHom.mem_ker]
-    simp [xSub, polynomialEval]
-  have hy_ker :
-      ySub ∈ RingHom.ker (polynomialEval p).toRingHom := by
+    exact (eval_sub p.coords 0).trans (sub_self _)
+  have hy_ker : ySub ∈ RingHom.ker (polynomialEval p).toRingHom := by
     rw [RingHom.mem_ker]
-    simp [ySub, polynomialEval]
+    exact (eval_sub p.coords 1).trans (sub_self _)
   have hx_equation : xSub ∈ equationIdeal f :=
     hevalKernel_eq ▸ hx_ker
   have hy_equation : ySub ∈ equationIdeal f :=
@@ -132,9 +134,11 @@ theorem pointIdeal_ne_bot
     hfassoc_x.symm.trans hfassoc_y
   let q : Fin 2 → K :=
     ![p.coords 0, p.coords 1 + 1]
-  have hxy_at_q :=
-    hxy.map (MvPolynomial.aeval q).toMonoidHom
-  simp [xSub, ySub, q] at hxy_at_q
+  have hxy_at_q : Associated (MvPolynomial.eval q xSub) (MvPolynomial.eval q ySub) :=
+    hxy.map (MvPolynomial.eval q).toMonoidHom
+  have hx : MvPolynomial.eval q xSub = 0 := (eval_sub q 0).trans (sub_self _)
+  have hy : MvPolynomial.eval q ySub = 1 := (eval_sub q 1).trans (add_sub_cancel_left _ _)
+  exact one_ne_zero (hy.symm.trans (hxy_at_q.eq_zero_iff.mp hx))
 
 /--
 The coordinate ring of an irreducible affine plane equation has dimension at
@@ -151,7 +155,7 @@ theorem coordinateRing_dimensionLEOne
   intro p hp hprime
   let : p.IsPrime := hprime
   let P : Ideal (BivariatePolynomial K) := p.comap π
-  let : P.IsPrime := Ideal.comap_isPrime π p
+  let : P.IsPrime := Ideal.comap_isPrime p π
   have hkernel :
       equationIdeal f =
         (⊥ : Ideal (CoordinateRing f)).comap π := by

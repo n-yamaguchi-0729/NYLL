@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -68,8 +68,8 @@ theorem tamePreimage_scalarFaces_marking
     let X := ((κ.comp q.toMonoidHom).comp (tameProjection p h).toMonoidHom).ker
     ∀ (a b : X →ₜ* Multiplicative R),
       (∀ u : X.comap π.toMonoidHom,
-        let x : X := ⟨π u.1, u.2⟩
-        (a x).toAdd = ((θ u.1).left 1).first ∧ (b x).toAdd = ((θ u.1).left 1).second) →
+        let x : X := ⟨π u.val, u.property⟩
+        (a x).toAdd = ((θ u.val).left 1).first ∧ (b x).toAdd = ((θ u.val).left 1).second) →
       (∀ u : X, u.val = tameSection p h (TamePresentation.sigma p ^ f) →
         (a u).toAdd = 1 ∧ (b u).toAdd = 0) ∧
       (∀ x₀ : X, x₀.val = generator p h .wildZero → (a x₀).toAdd = 0 ∧ (b x₀).toAdd = 1) ∧
@@ -83,10 +83,10 @@ theorem tamePreimage_scalarFaces_marking
       change π v ∈ X
       rw [hv]
       exact x.property⟩
-    have he : (⟨π v, w.2⟩ : X) = x := Subtype.ext hv
+    have he : (⟨π v, w.property⟩ : X) = x := Subtype.ext hv
     have hh := hFaces w
-    change (a ⟨π v, w.2⟩).toAdd = ((θ v).left 1).first ∧
-      (b ⟨π v, w.2⟩).toAdd = ((θ v).left 1).second at hh
+    change (a ⟨π v, w.property⟩).toAdd = ((θ v).left 1).first ∧
+      (b ⟨π v, w.property⟩).toAdd = ((θ v).left 1).second at hh
     rwa [he] at hh
   refine ⟨?_, ?_, ?_⟩
   · intro u hu

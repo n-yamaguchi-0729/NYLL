@@ -9,7 +9,8 @@ module
 public import Mathlib.RingTheory.IsTensorProduct
 public import Nyll.SchemeTheory.FiniteEtale.Henselian.ChosenLocalizationEtale
 public import Nyll.EtaleFundamentalGroups.Kummer.IteratedRadical.CompletionBaseChange
-public import Nyll.EtaleFundamentalGroups.Kummer.Completions.MaximalAdic.RegularPairNoetherian
+public import StacksFrontier.RingTheory.AdicCompletion.NoetherianRing.PowerSeriesSurjection
+public import Nyll.EtaleFundamentalGroups.Kummer.LocalGeometry.Regular.PairPrimeDichotomy
 
 /-!
 # A finite etale chosen factor after one-root completion
@@ -171,7 +172,7 @@ noncomputable def maximalAdicCompletionOneRootTensorAlgEquiv
   intro sharedOwner9
   let e : Ehat ≃+* (A ⊗[R] E) :=
     maximalAdicCompletionOneRootTensorRingEquiv
-  exact AlgEquiv.ofRingEquiv (f := e) (fun _ ↦ rfl)
+  exact AlgEquiv.ofCommutes (e := e) (fun _ ↦ rfl)
 
 /-- A global finite-etale factor over a one-root cover yields, after
 maximal-adic completion, a literal finite-etale chosen local factor.
@@ -183,7 +184,7 @@ and no domain property of `A ⊗[R] E` is a public assumption. -/
 theorem exists_maximalAdicCompletion_oneRoot_finiteEtaleChosenFactor
     {R : Type uR} [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
     {N : ℕ} (hN : 0 < N) {y z : R}
-    (hreg : IsRegular R [y, z])
+    (_hreg : IsRegular R [y, z])
     (hgen : Ideal.ofList [y, z] = maximalIdeal R)
     {E : Type uE} [CommRing E]
     [Algebra
@@ -266,7 +267,7 @@ theorem exists_maximalAdicCompletion_oneRoot_finiteEtaleChosenFactor
   let : Module.Finite Bhat Ehat := inferInstance
   let : Algebra.Etale Bhat Ehat := inferInstance
   let : Module.Finite Bhat T :=
-    Module.Finite.of_surjective eTensor.toLinearMap eTensor.surjective
+    Module.Finite.equiv eTensor.toLinearEquiv
   let : Algebra.Etale Bhat T := Algebra.Etale.of_equiv eTensor
   let : Algebra.IsIntegral Bhat T := Algebra.IsIntegral.of_finite Bhat T
   have hPUnderMaximal : (P.under Bhat).IsMaximal :=
@@ -276,10 +277,11 @@ theorem exists_maximalAdicCompletion_oneRoot_finiteEtaleChosenFactor
     ⟨(IsLocalRing.eq_maximalIdeal hPUnderMaximal).symm⟩
   let : P.LiesOver (maximalIdeal Bhat) := hPOver
   let : IsNoetherianRing A :=
-    maximalAdicCompletion_isNoetherianRing_of_regularPair hreg hgen
+    AdicCompletion.isNoetherianRing (IsLocalRing.maximalIdeal R)
   let : HenselianLocalRing Bhat :=
-    henselianLocalRing_iteratedRadical_of_isAdicComplete
-      n aHat (fun _ ↦ hN) haHat
+    henselianLocalRing_iteratedRadical_of_isAdicComplete_of_fg_of_mem_or_eq_one
+      (IsLocalRing.maximalIdeal A).fg_of_isNoetherianRing
+      n aHat (fun _ ↦ hN) (fun i ↦ Or.inl (haHat i))
   let Dp := Localization.AtPrime P
   let : Algebra T Dp := inferInstance
   let : Algebra Bhat Dp := inferInstance

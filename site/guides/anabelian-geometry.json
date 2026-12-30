@@ -2,12 +2,12 @@
   "slug": "anabelian-geometry",
   "title": "Anabelian geometry",
   "repository": "AnabelianGeometry",
-  "summary": "Anabelian geometry seeks to recover algebraic curves from their arithmetic fundamental groups. This library formalizes genus-zero weak reconstruction over finitely generated fields of characteristic zero and geometric slimness.",
+  "summary": "Recover fields and curves from Galois and fundamental groups, including positive characteristic, filtered local fields, and finite-step quotients.",
   "overview": [
     "Anabelian geometry studies the recovery of schemes from their étale fundamental groups, the profinite groups encoding their finite étale covers. In his [1983 letter to Faltings](https://www.cambridge.org/core/books/geometric-galois-actions/letter-to-g-faltings-translation-into-english/40DF62D52D03CB79DD15DCEA24D85368), Grothendieck proposed that hyperbolic curves over fields finitely generated over $\\mathbb Q$ could be recovered from their fundamental groups together with the projections to the base fields’ absolute Galois groups. A smooth curve of genus $g$ with $r$ geometric punctures is hyperbolic when $2g-2+r>0$. This conjecture was proved by Nakamura for genus-zero curves, Tamagawa for affine curves, and Mochizuki in general.",
-    "Write $\\Delta_U$ for the geometric fundamental group of $U$. The arithmetic projection $\\pi_1(U)\\to G_k$ still carries information about the curve after one passes to quotients of $\\Delta_U$. The results below treat the full group, a geometrically three-step solvable quotient, and two kinds of metabelian quotient. The conclusion ranges from recovering the underlying scheme to realizing a prescribed outer isomorphism by a unique curve isomorphism."
+    "Write $\\Delta_U$ for the geometric fundamental group of $U$. The arithmetic projection $\\pi_1(U)\\to G_k$ still carries information about the curve after one passes to quotients of $\\Delta_U$. The results below treat the full group, a geometrically three-step solvable quotient, and two kinds of metabelian quotient. The conclusion ranges from recovering the underlying scheme to realizing a prescribed outer isomorphism by a unique curve isomorphism.",
+    "The field reconstruction theorems distinguish characteristic zero, the Frobenius ambiguity in positive characteristic and the role of upper ramification for local fields. For curves, the hypotheses and the distinction between existence and realization of a specified group isomorphism vary with the quotient."
   ],
-  "scopeNote": "Genus-zero weak reconstruction over fields finitely generated over the rationals establishes existence of a curve isomorphism. Realization of a prescribed fundamental-group isomorphism and uniqueness in that correspondence remain unfinished, as do general positive-genus reconstruction and positive-characteristic analogues.",
   "references": [
     {
       "id": "sga1",

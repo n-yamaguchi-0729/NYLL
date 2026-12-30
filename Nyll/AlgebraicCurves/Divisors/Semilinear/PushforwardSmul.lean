@@ -1,59 +1,43 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
 public import Nyll.AlgebraicCurves.Divisors.Semilinear.RestrictSmul
 public import Nyll.AlgebraicCurves.Divisors.Semilinear.InertiaDegSmul
 
-/-!
-# Semilinear Aut pushforward smul
--/
+/-! # Equivariance of divisor pushforward -/
 
 public section
 
-section ProofImplementation
+namespace AlgebraicCurve.SemilinearAut
+
+theorem pushforward_smul {K F F' : Type*} [Field K] [Field F] [Field F']
+    [Algebra K F] [Algebra K F'] [Algebra F F'] [IsScalarTower K F F'] [Algebra.IsIntegral F F']
+    {g : SemilinearAut K F} {g' : SemilinearAut K F'}
+    (hgg' : IntertwinesAlong (algebraMap F F') g g') (D : Divisor K F') :
+    Divisor.pushforward F (g' • D) = g • Divisor.pushforward F D := by
+  let push := Divisor.pushforward (K := K) (F' := F') F
+  let e := (DistribMulAction.toAddEquiv (Divisor K F) g).toAddMonoidHom
+  let e' := (DistribMulAction.toAddEquiv (Divisor K F') g').toAddMonoidHom
+  have heq : push.comp e' = e.comp push := by
+    apply Finsupp.addHom_ext
+    intro w n
+    change Divisor.pushforward F (g' • Finsupp.single w n) =
+      g • Divisor.pushforward F (Finsupp.single w n)
+    simp only [smul_single, Divisor.pushforward_single,
+      restrict_smul hgg' w, inertiaDeg_smul hgg' w]
+  exact DFunLike.congr_fun heq D
+
+end AlgebraicCurve.SemilinearAut
 
 namespace AlgebraicCurves.Divisors.Semilinear.Proofs.SemilinearAut_pushforward_smul
 
-open AlgebraicCurve AlgebraicCurve.SemilinearAut
-open scoped Pointwise
-
-noncomputable section
-
-theorem solution {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F']
-  [Algebra F F'] [IsScalarTower K F F'] [Algebra.IsIntegral F F'] {g : SemilinearAut K F} {g' :
-  SemilinearAut K F'} (hgg' : IntertwinesAlong (algebraMap F F') g g') (D : Divisor K F') :
-  Divisor.pushforward F (g' • D) = g • Divisor.pushforward F D := by
-  induction D using Finsupp.induction with
-  | zero => rw [smul_zero, map_zero, smul_zero]
-  | single_add w n D _ _ ih =>
-    rw [smul_add, map_add, map_add, smul_add, ih]
-    congr 1
-    rw [smul_single, Divisor.pushforward_single, Divisor.pushforward_single, smul_single,
-      restrict_smul hgg' w, inertiaDeg_smul hgg' w]
-
-end
+/-- Compatibility name for the exported semilinear action theorem. -/
+alias solution := AlgebraicCurve.SemilinearAut.pushforward_smul
 
 end AlgebraicCurves.Divisors.Semilinear.Proofs.SemilinearAut_pushforward_smul
-end ProofImplementation
-
-
-open AlgebraicCurve AlgebraicCurve.SemilinearAut
-theorem AlgebraicCurve.SemilinearAut.pushforward_smul {K F F' : Type*} [Field K] [Field F] [Field
-  F'] [Algebra K F] [Algebra K F'] [Algebra F F'] [IsScalarTower K F F'] [Algebra.IsIntegral F F']
-  {g : SemilinearAut K F} {g' : SemilinearAut K F'} (hgg' : IntertwinesAlong (algebraMap F F') g
-  g') (D : Divisor K F') : Divisor.pushforward F (g' • D) = g • Divisor.pushforward F D := by
-  exact _root_.AlgebraicCurves.Divisors.Semilinear.Proofs.SemilinearAut_pushforward_smul.solution
-    (K := K) (F := F) (F' := F') (g := g) (g' := g') (hgg' := hgg') (D := D)

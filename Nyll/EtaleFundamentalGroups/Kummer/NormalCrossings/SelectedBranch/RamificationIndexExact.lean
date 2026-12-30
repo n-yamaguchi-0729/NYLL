@@ -43,7 +43,7 @@ theorem
     [FiniteDimensional K L] [IsGalois K L]
     {d r : ℕ} {f : A} {t : Fin d → A}
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (j : Fin d) (hj : j.1 < r)
+    (j : Fin d) (hj : j.val < r)
     (P : Ideal A) [P.IsPrime] (htjP : t j ∈ P) :
     let p₀ := Ideal.span ({t j} : Set A)
     let : p₀.IsPrime :=
@@ -71,7 +71,7 @@ theorem
         (K := K) (L := L) pR
     let C := integralClosure V L
     ∀ Q : (IsLocalRing.maximalIdeal V).primesOver C,
-      Q.1.ramificationIdx V =
+      Q.val.ramificationIdx V =
         splitStrictNormalCrossingsGaloisRamificationIndex
           (K := K) (L := L) t hNC j := by
   intro p₀ sharedOwner1 R sharedOwner2 sharedOwner3 sharedOwner4 sharedOwner5 pR sharedOwner6 V
@@ -103,7 +103,7 @@ theorem exists_completedChosenGenericComponent_completeDVF_ramificationIndex_eq
     [Algebra V L] [IsScalarTower V C L]
     [Algebra K L] [IsScalarTower V K L]
     (Q : (IsLocalRing.maximalIdeal V).primesOver C)
-    (N : ℕ) (hQ : Q.1.ramificationIdx V = N) :
+    (N : ℕ) (hQ : Q.val.ramificationIdx V = N) :
     let H := standardDVFCompletionCompleteDVF V K
     let Vhat := H.valuationSubring
     let Khat := standardDVFCompletionField V K
@@ -129,10 +129,10 @@ theorem exists_completedChosenGenericComponent_completeDVF_ramificationIndex_eq
     let hres := standardDVRToCompletion_residueFieldMap_bijective V K
     let m := completedGenericTensorChosenIdeal
       (R := V) (R' := Vhat) (C := C) (K := K) (L := L) (K' := Khat)
-      hmax hres Q.1
+      hmax hres Q.val
     letI : m.IsMaximal := completedGenericTensorChosenIdeal_isMaximal
       (R := V) (R' := Vhat) (C := C) (K := K) (L := L) (K' := Khat)
-      hmax hres Q.1
+      hmax hres Q.val
     let L₀ := GenericTensorFieldComponent m
     ∃ target : CompleteDVF.{_, 0} L₀,
       ∃ hExt : H.valuation.HasExtension target.valuation,

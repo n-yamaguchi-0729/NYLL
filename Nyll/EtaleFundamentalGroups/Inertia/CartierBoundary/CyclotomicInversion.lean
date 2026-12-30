@@ -70,22 +70,22 @@ in the opposite deck group of the actual finite Galois cover. -/
 theorem finiteCoverInertia_isConj_inv
     (D : X.EffectiveCartierDivisor) (hhor : IsHorizontal D)
     (hreg : D.IsAmbientRegularAlongSupport)
-    (hgeom : HasGeometricallyIntegralGenericComponents D.1) :
-    let : ConnectedSpace D.1.supportComplement := boundaryComplement_connectedSpace D hreg
-    ∀ (W : FiniteEtale D.1.supportComplement) (_hW : IsGalois W)
+    (hgeom : HasGeometricallyIntegralGenericComponents D.val) :
+    let : ConnectedSpace D.val.supportComplement := boundaryComplement_connectedSpace D hreg
+    ∀ (W : FiniteEtale D.val.supportComplement) (_hW : IsGalois W)
       (E : Component D)
       (z : Spec (.of (AlgebraicClosure (X.residueField (componentPoint D E)))) ⟶
-        (W.hom ≫ D.1.supportComplement.ι).normalization),
-      z ≫ (W.hom ≫ D.1.supportComplement.ι).fromNormalization =
+        (W.hom ≫ D.val.supportComplement.ι).normalization),
+      z ≫ (W.hom ≫ D.val.supportComplement.ι).fromNormalization =
         componentGeometricPoint D E →
       ∀ σ : finiteCoverInertia D W E z,
         IsConj (MulOpposite.op (σ : Aut W)) (MulOpposite.op (σ : Aut W))⁻¹ := by
   intro hConnected
-  let : ConnectedSpace D.1.supportComplement := hConnected
+  let : ConnectedSpace D.val.supportComplement := hConnected
   intro W hW E z hz σ
   let x := componentPoint D E
-  have hx_eq : D.1.componentGenericPoint E.val E.property = x :=
-    D.1.componentGenericPoint_eq E.val E.property
+  have hx_eq : D.val.componentGenericPoint E.val E.property = x :=
+    D.val.componentGenericPoint_eq E.val E.property
   let R : Type u := X.presheaf.stalk x
   have hLocal : ∃ hDomain : IsDomain R,
       let : IsDomain R := hDomain
@@ -98,7 +98,7 @@ theorem finiteCoverInertia_isConj_inv
   obtain ⟨hDomain, hDVR⟩ := hLocal
   let : IsDomain R := hDomain
   let : IsDiscreteValuationRing R := hDVR
-  have hx : x ∈ D.1.support := hx_eq ▸ D.1.componentGenericPoint_mem_support E.val E.property
+  have hx : x ∈ D.val.support := hx_eq ▸ D.val.componentGenericPoint_mem_support E.val E.property
   let Ω := AlgebraicClosure (X.residueField x)
   let y : Spec (.of Ω) ⟶ Spec (X.presheaf.stalk x) :=
     Spec.map (CommRingCat.ofHom (algebraMap (X.residueField x) Ω)) ≫ Spec.map (X.residue x)
@@ -109,10 +109,10 @@ theorem finiteCoverInertia_isConj_inv
       (Spec.map (CommRingCat.ofHom (algebraMap (X.residueField x) Ω))
         (IsLocalRing.closedPoint Ω))).asIdeal = _
     exact congrArg PrimeSpectrum.asIdeal (Scheme.SpecMap_residue_apply x _)
-  obtain ⟨qA, hqA, hfixA⟩ := exists_fractionStalk_normalizationPoint D.1 D.2 x hx W z y
+  obtain ⟨qA, hqA, hfixA⟩ := exists_fractionStalk_normalizationPoint D.val D.property x hx W z y
     (hz.trans hy.symm)
   let F := FractionRing R
-  let c := D.2.fractionStalkToSupportComplement x
+  let c := D.property.fractionStalkToSupportComplement x
   let a : Spec (.of F) ⟶ Spec (.of R) :=
     Spec.map (CommRingCat.ofHom (algebraMap R F))
   let xi : Spec (.of (AlgebraicClosure F)) ⟶ Spec (.of F) :=
@@ -151,15 +151,15 @@ theorem finiteCoverInertia_isConj_inv
       let : Algebra k (X.residueField q) := hAlg
       GeometricallyIntegral (Spec.map (CommRingCat.ofHom
         (algebraMap k (X.residueField q))))) hx_eq)
-    exact D.1.componentGenericPoint_exists_geometricallyIntegralResidueAlgebra
+    exact D.val.componentGenericPoint_exists_geometricallyIntegralResidueAlgebra
       (specULiftZIsTerminal.from X) E.val E.property
       (hhor E.val E.property) (hgeom E.val E.property)
   obtain ⟨hAlg, hfield⟩ := hres
   let : Algebra k (IsLocalRing.ResidueField R) := hAlg
-  have hσfixed : z ≫ normalizationEndomorphism (W.hom ≫ D.1.supportComplement.ι)
+  have hσfixed : z ≫ normalizationEndomorphism (W.hom ≫ D.val.supportComplement.ι)
       σ.val.asIso.hom.left (by
         rw [← Category.assoc]
-        exact congrArg (fun t => t ≫ D.1.supportComplement.ι) σ.val.asIso.hom.w) = z := σ.property
+        exact congrArg (fun t => t ≫ D.val.supportComplement.ι) σ.val.asIso.hom.w) = z := σ.property
   obtain ⟨τ, hτimage, hτfixed⟩ := hlift σ.val ((hfixA σ.val).mpr hσfixed)
   have hτmem : finiteEtaleAutFunctionFieldAlgEquiv Z τ ∈ Q.inertia Gal(L/K) :=
     (hφfix τ).mpr hτfixed

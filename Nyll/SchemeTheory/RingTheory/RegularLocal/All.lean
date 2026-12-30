@@ -1,28 +1,22 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import StacksFrontier.RingTheory.RegularLocalRing.UniqueFactorization
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.LocalizedDualDepth
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.Localization
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.FiniteProjectiveDimension
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.ProjectiveDimension
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.Completion
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.DerivationQuotient
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.Ascent
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularRingIntegralClosure
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.CohenMacaulay
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.CommonRegularElement
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.DepthTwoRegularPair
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.FlatLocalAscent
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.FreeModuleRegularScalar
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.FreeModuleRegularSequence
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.FreeModuleRegularSequenceAux
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.IsRegularRingUniqueFactorizationMonoid
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.LocalRingIsCohenMacaulayOfDimKrullDimensionQuotientAddHeight
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.LocalRingRegularLocalFormallySmooth
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.ModuleDepthBound
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.ModuleDepthLeKrullDimensionQuotient
@@ -31,23 +25,12 @@ public import Nyll.SchemeTheory.RingTheory.RegularLocal.ModuleDepthRegularQuotie
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.QuotientRegular
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.PrimeChain
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.PrimeChainLocalization
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDepth
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDepthFreeness
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDimensionOne
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDomain
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalFiniteFreeResolution
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalIsDomainIsIntegrallyClosed
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalLocalizationAtPrimeEtale
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalLocalizationAtPrimeIsStandardSmooth
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalLocalizationAtPrimeMvPolynomial
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalQuotientLift
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalQuotientSpanSingleton
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalQuotientSpanSingletonMap
+public import StacksFrontier.RingTheory.Etale.PermanenceOfProperties
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalRingQuotientNonZeroDivisorAscent
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalRingRegularSequenceAscent
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalSpanFinrankKerAddKrullDimensionEq
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalTrace
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalUniqueFactorizationMonoid
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.RingTheorySequenceIsWeaklyRegularIsZeroTorOneQuotientOfList
 
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.DualRegularPair

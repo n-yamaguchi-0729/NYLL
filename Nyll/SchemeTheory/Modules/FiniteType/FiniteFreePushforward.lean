@@ -8,7 +8,7 @@ module
 
 public import Nyll.SchemeTheory.Modules.FiniteType.FiniteFreeTransport
 public import Nyll.SchemeTheory.Modules.Functoriality.LocallyFreePushforwardFinite
-public import Nyll.SchemeTheory.Modules.Functoriality.PushforwardRestrict
+public import StacksFrontier.AlgebraicGeometry.AffinePushforward.Basic
 public import Nyll.SchemeTheory.Modules.Tensor.PullbackMonoidal
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 
@@ -54,7 +54,8 @@ theorem finiteFreeLocus_pushforward_unit_eq_top
       (fun z => ⟨⊤, trivial, ⟨pullbackTensorUnitObjIso (g ⁻¹ᵁ ⊤).ι⟩⟩)
   let e : (pushforward g).obj (𝟙_ (q ⁻¹ᵁ W).toScheme.Modules) ≅ P.restrict W.ι :=
     (pushforward g).mapIso (restrictUnitIso (q ⁻¹ᵁ W).ι).symm ≪≫
-      (pushforwardRestrictIso q W).app (𝟙_ X.Modules)
+      (Stacks.AlgebraicGeometry.AffinePushforward.restrictPushforwardIso q W).symm.app
+        (𝟙_ X.Modules)
   have hP : finiteFreeLocus (P.restrict W.ι) = ⊤ :=
     (finiteFreeLocus_eq_of_iso e).symm.trans
       (finiteFreeLocus_eq_top_of_isLocallyFreeOfRank _ hfree)

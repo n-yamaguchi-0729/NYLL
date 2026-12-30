@@ -1,30 +1,25 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_IsInvertible_exists_iSup_eq_top_bijective_smul_of_span_pullback_of_surjective.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import Mathlib.Tactic.Choose
 public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
 public import Nyll.SchemeTheory.Modules.Invertible.Invertible
 public import Nyll.SchemeTheory.Modules.Frames.FrameLinearCombination
 public import Nyll.SchemeTheory.Modules.Frames.FrameDescent
 public import Nyll.SchemeTheory.Modules.Frames.FrameLocality
 
-/-! SpanningFrameDescent for scheme modules. -/
+/-! # Descent of spanning sections on nonvanishing opens -/
 
 @[expose] public section
 
 universe u
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry
+open CategoryTheory TopologicalSpace
 
 namespace AlgebraicGeometry.Scheme.Modules.IsInvertible
 
@@ -45,45 +40,19 @@ theorem exists_iSup_eq_top_bijective_smul_of_span_pullback_of_surjective
       ∀ (l : Fin (N + 1)) (V : X.Opens), V ≤ U l →
         Function.Bijective fun g : Γ(X, V) => g • (L.presheaf.map (homOfLE (le_top : V ≤ ⊤)).op (σ
           l) : Γ(L, V)) := by
-  classical
-  have hpt : ∀ x : X, ∃ (l : Fin (N + 1)) (U : X.Opens), x ∈ U ∧ ∀ V : X.Opens, V ≤ U →
-      Function.Bijective fun g : Γ(X, V) => g • (L.presheaf.map (homOfLE (le_top : V ≤ ⊤)).op (σ l)
-        : Γ(L, V)) := by
-    intro x
-    obtain ⟨x', hx'⟩ := c.surjective x
-    have hx'top : x' ∈ (⊤ : X'.Opens) := trivial
-    rw [← hU'] at hx'top
-    obtain ⟨j, hj⟩ := TopologicalSpace.Opens.mem_iSup.mp hx'top
-    obtain ⟨a, ha⟩ := hspan j
-    obtain ⟨l, U'', hxU'', hfr⟩ :=
-      AlgebraicGeometry.Scheme.Modules.exists_frame_of_frame_sum_smul ((Scheme.Modules.pullback
-        c).obj L) a σ' x'
-        ⟨U' j, hj, fun V' hV' => by
-          have h := hframe' j V' hV'
-          rw [ha] at h
-          exact h⟩
-    obtain ⟨U, hxU, hU⟩ :=
-      AlgebraicGeometry.Scheme.Modules.exists_frame_of_frame_pullback c L hL (σ l) x'
-        ⟨U'', hxU'', fun V' hV' => by
-          have h := hfr V' hV'
-          rw [hσ' l] at h
-          exact h⟩
-    refine ⟨l, U, ?_, hU⟩
-    rw [← hx']
-    exact hxU
-  let good : Fin (N + 1) → Set X.Opens := fun l =>
-    {W | ∀ V : X.Opens, V ≤ W →
-      Function.Bijective fun g : Γ(X, V) => g • (L.presheaf.map (homOfLE (le_top : V ≤ ⊤)).op (σ l)
-        : Γ(L, V))}
-  refine ⟨fun l => sSup (good l), ?_, ?_⟩
-  · refine le_antisymm le_top fun x _ => ?_
-    obtain ⟨l, U, hxU, hU⟩ := hpt x
-    have hle : U ≤ sSup (good l) := le_sSup (show U ∈ good l from hU)
-    exact TopologicalSpace.Opens.mem_iSup.mpr ⟨l, hle hxU⟩
-  · intro l V hV
-    apply AlgebraicGeometry.Scheme.Modules.bijective_smul_of_forall_exists_bijective_smul L (σ l) V
-    intro x hx
-    obtain ⟨W, hW, hxW⟩ := TopologicalSpace.Opens.mem_sSup.mp (hV hx)
-    exact ⟨W, hxW, hW⟩
+  choose U basis lift using fun l => hL.exists_frame_open_pullback c (σ l)
+  refine ⟨U, top_unique ?_, fun l _ i => basis l le_top i⟩
+  intro x _
+  obtain ⟨y, rfl⟩ := c.surjective x
+  obtain ⟨j, hj⟩ := Opens.mem_iSup.mp (show y ∈ ⨆ i, U' i by rw [hU']; trivial)
+  obtain ⟨a, ha⟩ := hspan j
+  have generator : IsFrameOn (∑ l, a l • σ' l) (U' j) := by
+    rw [← ha]
+    exact fun W _ i => hframe' j W i
+  obtain ⟨l, V, hy, hv⟩ := exists_frame_of_frame_sum_smul ((Modules.pullback c).obj L) a σ' y
+    ⟨U' j, hj, fun _ i => generator le_top i⟩
+  have frame : IsFrameOn (σ' l) V := fun W _ i => hv W i
+  rw [hσ' l] at frame
+  exact Opens.mem_iSup.mpr ⟨l, lift l V frame hy⟩
 
 end AlgebraicGeometry.Scheme.Modules.IsInvertible

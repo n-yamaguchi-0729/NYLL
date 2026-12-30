@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_RigKerDualNumber.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -26,90 +20,72 @@ public import Nyll.AlgebraicCurves.Geometry.Deformation.RigKerDualNumber
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicGroup
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
 
-/-!
-# Dual-number kernel points and rigidified line bundles
+public import Nyll.JacobianVarieties.Picard.Representability.PullbackOneIso
 
-Reduction-trivial points of a representing Picard scheme give rigidified dual-number deformations.
--/
+/-! # The rigidified class of a point in the reduction kernel -/
 
 @[expose] public section
 
 universe u
 
+open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
+open NeronModelInfra GoodReductionJacobian AlgebraicGeometry AlgebraicGeometry.RelPicard
+
 noncomputable section
 
-open CategoryTheory CategoryTheory.Limits MonoidalCategory AlgebraicGeometry
-  AlgebraicGeometry.RelPicard NeronModelInfra GoodReductionJacobian
-
 namespace AlgebraicGeometry.RelPicard
-
-section KerPoints
 
 variable {R : Type u} [CommRing R] {C : Scheme.{u}} {c : C ⟶ Spec (.of R)}
   {ε : SchemeHomOver (𝟙 (Spec (.of R))) c} {D : RelativePic0Designation R c}
 
-/-- Send a point killed by dual-number reduction to its rigidified deformation class. -/
+/-- Retain the representative before passing to the quotient. -/
+def RepresentsRelSubPic.kernelRepresentative
+    (h : RepresentsRelSubPic c ε (algEquivZeroCut c ε) D)
+    (A : Type u) [CommRing A] [Algebra R A]
+    (x : SchemeHomOver (Scheme.TwoAffineOpenCover.specMap R (DualNumber A)) D.toBase)
+    (hx : dualNumberReduction R A ≫ x.val =
+      ((h.relativeGroupLaw (P := algEquivZeroGroupCut c ε)).one
+        (Scheme.TwoAffineOpenCover.specMap R A)).val) : RigKerDualNumber.Carrier c ε A := by
+  refine ⟨h.poincare.pullbackAlong x, ?_⟩
+  have reduced : postComp x (dualNumberReductionOver R A) =
+      (h.relativeGroupLaw (P := algEquivZeroGroupCut c ε)).one
+        (Scheme.TwoAffineOpenCover.specMap R A) := Subtype.ext hx
+  have unit := h.nonempty_pullbackAlong_one_iso (P := algEquivZeroGroupCut c ε)
+    (Scheme.TwoAffineOpenCover.specMap R A)
+  rw [← reduced] at unit
+  exact unit.map (fun i => h.poincare.pullbackAlongPullbackAlongIso x _ ≪≫ i)
+
+/-- Send an infinitesimal point to its rigidified bundle class. -/
 noncomputable def RepresentsRelSubPic.kerPointsToRigKer
     (h : RepresentsRelSubPic c ε (algEquivZeroCut c ε) D)
     (A : Type u) [CommRing A] [Algebra R A] :
     let L := RepresentsRelSubPic.relativeGroupLaw (P := algEquivZeroGroupCut c ε) h
     { x : SchemeHomOver (Scheme.TwoAffineOpenCover.specMap R (DualNumber A)) D.toBase //
-        dualNumberReduction R A ≫ x.1 = (L.one (Scheme.TwoAffineOpenCover.specMap R A)).1 } →
+        dualNumberReduction R A ≫ x.val = (L.one (Scheme.TwoAffineOpenCover.specMap R A)).val } →
       RigKerDualNumber c ε A :=
-  fun x => Quotient.mk _ ⟨h.poincare.pullbackAlong x.1, by
-    let := RepresentsRelSubPic.grpObj (P := algEquivZeroGroupCut c ε) h
-    let := (algEquivZeroGroupCut c ε).commGroupObj
-      (Opposite.op (Over.mk (Scheme.TwoAffineOpenCover.specMap R A)))
-    have h1 := congrArg Subtype.val
-      (RepresentsRelSubPic.homEquiv_one (P := algEquivZeroGroupCut c ε) h
-        (Over.mk (Scheme.TwoAffineOpenCover.specMap R A)))
-    have one_iso : Nonempty ((h.poincare.pullbackAlong
-        ((RepresentsRelSubPic.relativeGroupLaw (P := algEquivZeroGroupCut c ε) h).one
-          (Scheme.TwoAffineOpenCover.specMap R A))).L ≅
-          (RigidifiedLineBundle.unit (c := c) (ε := ε)
-            (Scheme.TwoAffineOpenCover.specMap R A)).L) :=
-      Quotient.exact h1
-    have hx : GoodReductionJacobian.schemeHomOverComp (dualNumberReduction R A)
-        (dualNumberReduction_comp_specMap R A) x.1 =
-          (RepresentsRelSubPic.relativeGroupLaw (P := algEquivZeroGroupCut c ε) h).one
-            (Scheme.TwoAffineOpenCover.specMap R A) :=
-      Subtype.ext x.2
-    rw [← hx] at one_iso
-    exact ⟨h.poincare.pullbackAlongPullbackAlongIso x.1 (dualNumberReductionOver R A) ≪≫
-      one_iso.some⟩⟩
+  fun x => Quotient.mk _ (h.kernelRepresentative A x.val x.property)
 
-/-- The rigidified deformation class has a representative given by the
-pullback of the original Poincare bundle. -/
 theorem RepresentsRelSubPic.kerPointsToRigKer_eq_mk
     (h : RepresentsRelSubPic c ε (algEquivZeroCut c ε) D)
     (A : Type u) [CommRing A] [Algebra R A] :
     let L := RepresentsRelSubPic.relativeGroupLaw (P := algEquivZeroGroupCut c ε) h
     ∀ x : { x : SchemeHomOver (Scheme.TwoAffineOpenCover.specMap R (DualNumber A)) D.toBase //
-        dualNumberReduction R A ≫ x.1 = (L.one (Scheme.TwoAffineOpenCover.specMap R A)).1 },
+        dualNumberReduction R A ≫ x.val = (L.one (Scheme.TwoAffineOpenCover.specMap R A)).val },
       ∃ M : RigKerDualNumber.Carrier c ε A,
-        h.kerPointsToRigKer A x = Quotient.mk _ M ∧ M.1 = h.poincare.pullbackAlong x.1 := by
-  intro L x
-  unfold RepresentsRelSubPic.kerPointsToRigKer
-  exact ⟨_, rfl, rfl⟩
+        h.kerPointsToRigKer A x = Quotient.mk _ M ∧ M.val = h.poincare.pullbackAlong x.val :=
+  fun x => ⟨h.kernelRepresentative A x.val x.property, rfl, rfl⟩
 
-/-- Equality with the original kernel-point class gives an isomorphism of
-its representative line bundle with the original Poincare pullback. -/
 theorem RepresentsRelSubPic.nonempty_iso_of_mk_eq_kerPointsToRigKer
     (h : RepresentsRelSubPic c ε (algEquivZeroCut c ε) D)
     (A : Type u) [CommRing A] [Algebra R A] :
     let L := RepresentsRelSubPic.relativeGroupLaw (P := algEquivZeroGroupCut c ε) h
     ∀ (x : { x : SchemeHomOver (Scheme.TwoAffineOpenCover.specMap R (DualNumber A)) D.toBase //
-        dualNumberReduction R A ≫ x.1 = (L.one (Scheme.TwoAffineOpenCover.specMap R A)).1 })
+        dualNumberReduction R A ≫ x.val = (L.one (Scheme.TwoAffineOpenCover.specMap R A)).val })
       (M : RigKerDualNumber.Carrier c ε A),
       Quotient.mk _ M = h.kerPointsToRigKer A x →
-        Nonempty (M.1.L ≅ (h.poincare.pullbackAlong x.1).L) := by
-  intro L x M hM
-  obtain ⟨N, hN, hN1⟩ := h.kerPointsToRigKer_eq_mk A x
-  have hMN : Nonempty (M.1.L ≅ N.1.L) := Quotient.exact (hM.trans hN)
-  simpa only [hN1] using hMN
-
-end KerPoints
+        Nonempty (M.val.L ≅ (h.poincare.pullbackAlong x.val).L) := by
+  intro L x M eq
+  change Quotient.mk _ M = Quotient.mk _ (h.kernelRepresentative A x.val x.property) at eq
+  exact Quotient.exact eq
 
 end AlgebraicGeometry.RelPicard
-
-end

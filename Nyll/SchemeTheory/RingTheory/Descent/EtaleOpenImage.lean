@@ -7,15 +7,18 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.SchemeTheory.RingTheory.Descent.EtaleSource
-public import Nyll.SchemeTheory.RingTheory.Descent.FaithfullyFlatOnOpenImage
 public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.Ideal.Lattice
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Localization.BaseChange
 public import Mathlib.RingTheory.Smooth.Flat
-public import Mathlib.RingTheory.Spectrum.Prime.Basic
+public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 public import Mathlib.RingTheory.TensorProduct.Basic
+import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
+import Mathlib.RingTheory.Flat.Stability
+import Mathlib.RingTheory.Spectrum.Prime.Chevalley
+import StacksFrontier.RingTheory.Spectrum.Prime.DirectedColimit
 
 
 /-!
@@ -31,6 +34,38 @@ supplies finite presentation as well as formal étaleness.
 @[expose] public section
 
 open scoped TensorProduct
+
+open PrimeSpectrum in
+/-- The image of a flat finitely presented algebra is the complement of the
+zero locus of an ideal of the base. -/
+theorem PrimeSpectrum.exists_ideal_range_comap_of_flat_of_finitePresentation
+    {A₀ B₀ : Type*} [CommRing A₀] [CommRing B₀] [Algebra A₀ B₀]
+    [Module.Flat A₀ B₀] [Algebra.FinitePresentation A₀ B₀] :
+    ∃ 𝔞 : Ideal A₀, ∀ p : PrimeSpectrum A₀,
+      p ∈ Set.range (comap (algebraMap A₀ B₀)) ↔ ¬ 𝔞 ≤ p.asIdeal := by
+  have hopen : IsOpen (Set.range (comap (algebraMap A₀ B₀))) :=
+    (PrimeSpectrum.isOpenMap_comap_of_hasGoingDown_of_finitePresentation).isOpen_range
+  refine ⟨vanishingIdeal (Set.range (comap (algebraMap A₀ B₀)))ᶜ, fun p ↦ ?_⟩
+  rw [← SetLike.coe_subset_coe, ← mem_zeroLocus, zeroLocus_vanishingIdeal_eq_closure,
+    hopen.isClosed_compl.closure_eq, Set.mem_compl_iff, not_not]
+
+open PrimeSpectrum in
+/-- A flat algebra becomes faithfully flat after base change to a spectrum lying in its
+image. An ideal defining an open subset of the image witnesses this containment. -/
+theorem Module.Flat.faithfullyFlat_baseChange_of_map_eq_top
+    {A₀ B₀ : Type*} [CommRing A₀] [CommRing B₀] [Algebra A₀ B₀]
+    [Module.Flat A₀ B₀] (𝔞 : Ideal A₀)
+    (h𝔞 : ∀ p : PrimeSpectrum A₀, ¬ 𝔞 ≤ p.asIdeal →
+      p ∈ Set.range (comap (algebraMap A₀ B₀)))
+    (A' : Type*) [CommRing A'] [Algebra A₀ A'] (htop : 𝔞.map (algebraMap A₀ A') = ⊤) :
+    Module.FaithfullyFlat A' (A' ⊗[A₀] B₀) := by
+  apply Module.FaithfullyFlat.of_comap_surjective
+  intro q
+  have hq : ¬ 𝔞 ≤ (comap (algebraMap A₀ A') q).asIdeal := by
+    intro h
+    have hle : 𝔞.map (algebraMap A₀ A') ≤ q.asIdeal := Ideal.map_le_iff_le_comap.mpr h
+    exact q.isPrime.ne_top (top_unique (htop ▸ hle))
+  exact mem_range_comap_tensorProduct_of_mem_range_comap q (h𝔞 _ hq)
 
 namespace SchemeTheory
 

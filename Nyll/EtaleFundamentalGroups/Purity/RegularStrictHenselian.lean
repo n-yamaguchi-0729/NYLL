@@ -10,7 +10,7 @@ public import Nyll.EtaleFundamentalGroups.Purity.Local.RegularLocalCompletionDes
 public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrum
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.FundamentalGroup
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDomain
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalTrace
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
 
 /-!
 # Simple connectedness of regular strictly Henselian punctures
@@ -42,7 +42,7 @@ theorem subsingleton_fundamentalGroup_puncturedSpectrum_of_regular_strictHenseli
     {Ω : Type u} [Field Ω] [IsSepClosed Ω]
     (s : Spec (.of Ω) ⟶ Scheme.puncturedSpectrum R) : Subsingleton π₁ᵉᵗ(s) := by
   let : IsDomain R := IsRegularLocalRing.isDomain R
-  let : IsIntegrallyClosed R := SchemeTheory.isIntegrallyClosed_of_isRegularLocalRing R
+  let : IsIntegrallyClosed R := _root_.isIntegrallyClosed_of_isRegularLocalRing R
   have hpositive : (1 : WithBot ℕ∞) ≤ ringKrullDim R :=
     le_trans (by norm_num : (1 : WithBot ℕ∞) ≤ 2) hdim
   have hpurity : FiniteEtale.HasPuncturedPurity R :=

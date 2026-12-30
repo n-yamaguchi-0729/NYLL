@@ -7,7 +7,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.Kummer.HigherRadical.FixedTensor.IntrinsicCoordinates
-public import Nyll.SchemeTheory.FiniteEtale.Henselian.ChosenFactor.FractionFieldUniverse
+public import Mathlib.RingTheory.Localization.FractionRing
+public import Nyll.SchemeTheory.FiniteEtale.Henselian.ChosenFactor.Core
 public import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.FiniteExtension.Defectless
 
 /-!
@@ -44,67 +45,6 @@ open ValuationTheory.DiscreteValuationField.ValuedExtension
 
 universe uK uV uOmega uW uFroot uD uP
 
-/-- The fraction field of the integral root ring
-`V[X] / (X ^ N - varpi)` has degree exactly `N` over `Frac(V)`.
-
-Both the finite-dimensionality and the degree computation use the canonical
-generic-fibre equivalence, so the statement preserves the specified
-fraction-field and scalar-tower maps. -/
-theorem pureRadicalFractionField_finrank_eq_exponent
-    {V : Type uK} {K : Type uK} {F : Type uFroot}
-    [CommRing V] [IsDomain V] [IsDiscreteValuationRing V]
-    [Field K] [Field F]
-    [Algebra V K] [IsFractionRing V K]
-    [Algebra K F]
-    {N : ℕ} (hN : 0 < N) (varpi : V) (hvarpi : Prime varpi)
-    [Algebra (AdjoinRoot (X ^ N - C varpi)) F]
-    [IsFractionRing (AdjoinRoot (X ^ N - C varpi)) F]
-    [Algebra V F]
-    [IsScalarTower V (AdjoinRoot (X ^ N - C varpi)) F]
-    [IsScalarTower V K F] :
-    Module.finrank K F = N := by
-  let Rn := AdjoinRoot (X ^ N - C varpi)
-  let : IsDomain Rn :=
-    isDomain_adjoinRoot_X_pow_sub_C_of_prime hN varpi hvarpi
-  let : Module.Free V Rn :=
-    (monic_X_pow_sub_C varpi hN.ne').free_adjoinRoot
-  let : Module.Finite V Rn :=
-    (monic_X_pow_sub_C varpi hN.ne').finite_adjoinRoot
-  let : Module.Finite K (K ⊗[V] Rn) :=
-    Module.Finite.base_change V K Rn
-  let eFinite : (K ⊗[V] Rn) ≃ₐ[K] F :=
-    finiteGenericFiberAlgEquiv
-      (R := V) (C := Rn) (K := K) (E := F)
-  calc
-    Module.finrank K F = Module.finrank K (K ⊗[V] Rn) :=
-      eFinite.toLinearEquiv.finrank_eq.symm
-    _ = Module.finrank V Rn := Module.finrank_baseChange
-    _ = (AdjoinRoot.powerBasis'
-          (monic_X_pow_sub_C varpi hN.ne')).dim := by
-      simpa only [Rn] using
-        (AdjoinRoot.powerBasis'
-          (monic_X_pow_sub_C varpi hN.ne')).finrank
-    _ = (X ^ N - C varpi).natDegree := rfl
-    _ = N := Polynomial.natDegree_X_pow_sub_C _
-
-/-- Finiteness of the valuation-subring extension supplies finiteness of its
-canonical generic fibre. -/
-private theorem finiteDimensional_of_finite_valuationSubrings_degreeSandwich
-    {K : Type uK} {Omega : Type uOmega}
-    [Field K] [Field Omega] [Algebra K Omega]
-    (base : DVF.{uK, uV} K) (target : DVF.{uOmega, uW} Omega)
-    [base.valuation.HasExtension target.valuation]
-    [Module.Finite base.valuationSubring target.valuationSubring] :
-    FiniteDimensional K Omega := by
-  let V := base.valuationSubring
-  let W := target.valuationSubring
-  let : IsFractionRing V K := base.valuationSubring_isFractionRing
-  let : IsFractionRing W Omega := target.valuationSubring_isFractionRing
-  let eGeneric : (K ⊗[V] W) ≃ₐ[K] Omega := finiteGenericFiberAlgEquiv
-  let : Module.Finite K (K ⊗[V] W) :=
-    Module.Finite.base_change V K W
-  exact Module.Finite.equiv eGeneric.toLinearEquiv
-
 /-- The ideal-theoretic ramification index of a finite extension of DVRs is
 bounded by the degree of its canonical generic fibre. -/
 theorem ramificationIndex_le_finrank_of_moduleFinite
@@ -120,17 +60,10 @@ theorem ramificationIndex_le_finrank_of_moduleFinite
     apply IsScalarTower.of_algebraMap_eq
     intro x
     rfl
-  have hInertia : 0 < residueDegree base target := by
-    change 0 < (IsLocalRing.maximalIdeal W).inertiaDeg V
-    exact (IsLocalRing.maximalIdeal W).inertiaDeg_pos V
-  have hFundamental : Module.finrank K Omega =
-      ramificationIndex base target * residueDegree base target :=
-    isDefectless_of_moduleFinite base target
-  calc
-    ramificationIndex base target ≤
-        ramificationIndex base target * residueDegree base target :=
-      Nat.le_mul_of_pos_right _ hInertia
-    _ = Module.finrank K Omega := hFundamental.symm
+  obtain ⟨hFinite, hdegree⟩ := finite_residue_and_finrank_eq_of_moduleFinite base target
+  have : FiniteDimensional base.residueField target.residueField := hFinite
+  rw [hdegree]
+  exact Nat.le_mul_of_pos_right _ (Module.finrank_pos)
 
 /-- Exact-degree selected-root sandwich.
 
@@ -209,16 +142,17 @@ theorem
   let : IsDiscreteValuationRing V :=
     base.valuationSubring_isDiscreteValuationRing
   let : IsFractionRing V K := base.valuationSubring_isFractionRing
-  have he : 0 < e := ramificationIndex_pos_of_moduleFinite base target
+  have he : 0 < e := dvfRamificationIndex_pos base target
   have hvarpiPrime : Prime varpi := dvfUniformizer_prime base varpi hvarpi
   let : FiniteDimensional K Omega :=
-    finiteDimensional_of_finite_valuationSubrings_degreeSandwich base target
+    finiteDimensional_targetField base target
   let : FiniteDimensional K Froot :=
-    pureRadicalFractionField_finiteDimensional he varpi hvarpiPrime
+    pureRadicalFractionField_finiteDimensional he varpi
   have hFrootDegree : Module.finrank K Froot = e :=
-    pureRadicalFractionField_finrank_eq_exponent he varpi hvarpiPrime
+    pureRadicalFractionField_finrank_eq_exponent he varpi
   let splitEquiv : Froot ≃ₐ[Froot] P :=
-    strictHenselianChosenFactorFractionFieldAlgEquiv_universe q hunique
+    IsFractionRing.fieldEquivOfAlgEquiv Froot Froot P
+      (strictHenselianChosenFactorAlgEquiv q hunique)
   let : FiniteDimensional Froot P :=
     Module.Finite.equiv splitEquiv.toLinearEquiv
   let : FiniteDimensional K P := Module.Finite.trans Froot P

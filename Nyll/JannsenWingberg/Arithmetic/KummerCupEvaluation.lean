@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -55,7 +55,7 @@ theorem kummerEvaluationFunctional_map_primitiveCharacter
   have hm := integralCoefficient_map_π φ 1 z
   rw [hm, kummerEvaluationFunctional_apply, cohomologyOneEvaluation_π]
   change (separableMuCoordinates K p hRoot).symm
-    (((homogeneousCochains Mu).iCycles 1 (cocyclesMap idG φ 1 z)).1 1 a) = _
+    (((homogeneousCochains Mu).iCycles 1 (cocyclesMap idG φ 1 z)).val 1 a) = _
   rw [mapped_integralCharacterCocycle_value p φ c 1 a, inv_one, one_mul]
   change (separableMuCoordinates K p hRoot).symm
     (separableMuCoordinates K p hRoot (c (Additive.ofMul a))) = _

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -44,7 +44,7 @@ theorem exists_normalized_padicTameSection_primeSquare
       (e (TamePresentation.sigma p)) = 1) :
     let χ := padicTameModCyclotomicCharacter Q (primitiveRoot_of_primeSquare hζ)
     let h := teichmullerUnits p (χ (e (TamePresentation.tau p)))
-    let π := (ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp (padicTameProjection p Q)
+    let π := (ContinuousMonoidHom.ofClass e.symm).comp (padicTameProjection p Q)
     ∃ s : TamePresentation.Carrier p →ₜ* Gp,
       π.comp s = ContinuousMonoidHom.id (TamePresentation.Carrier p) ∧
       padicPrimeSquareCyclotomicCharacter hζ (s (TamePresentation.sigma p)) = 1 ∧
@@ -61,7 +61,7 @@ theorem exists_normalized_padicTameSection_primeSquare
       (Units.map (PadicInt.toZModPow 2).toMonoidHom (teichmullerUnits p (χ t))) = χ t
     rw [unitsMap_toZModPow p 1, toZMod_teichmullerUnits]
   obtain ⟨s₀, hs₀, hcycl⟩ := exists_padicTameSection_with_cyclotomic_action Q hζ β hβ
-  let s := s₀.comp (ContinuousMonoidHom.toContinuousMonoidHom e)
+  let s := s₀.comp (ContinuousMonoidHom.ofClass e)
   refine ⟨s, ?_, ?_, ?_⟩
   · apply ContinuousMonoidHom.ext
     intro t
@@ -243,7 +243,7 @@ theorem padicWildImage_first_layer
     (J : OpenNormalSubgroup (TamePresentation.Carrier p))
     {A : Type*} [CommGroup A] [TopologicalSpace A] [Finite A] [DiscreteTopology A]
     (hp : ∀ a : A, a ^ p = 1) :
-    let π := (ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp (padicTameProjection p Q)
+    let π := (ContinuousMonoidHom.ofClass e.symm).comp (padicTameProjection p Q)
     let Γ := markedPreimage π J
     let P := (padicWildSubgroup p Q).comap (Γ : Subgroup Gp).subtype
     ∀ (f : Γ →ₜ* A), Function.Surjective f →
@@ -256,8 +256,8 @@ theorem padicWildImage_first_layer
     (openNormalSubgroup_isClosed Γ).isClosedEmbedding_subtypeVal.compactSpace
   let q : Γ →ₜ* J.toOpenSubgroup :=
     ⟨(π.toMonoidHom.comp (Γ : Subgroup Gp).subtype).codRestrict
-      (J : Subgroup (TamePresentation.Carrier p)) (fun x => x.2),
-      (π.continuous_toFun.comp continuous_subtype_val).subtype_mk _⟩
+      (J : Subgroup (TamePresentation.Carrier p)) (fun x => x.property),
+      (π.continuous_toFun.comp continuous_subtypeVal).subtype_mk _⟩
   have hπ : Function.Surjective π := e.symm.surjective.comp (padicTameProjection_surjective p Q)
   have hq : Function.Surjective q := by
     intro t
@@ -265,7 +265,7 @@ theorem padicWildImage_first_layer
     have hgΓ : g ∈ (Γ : Subgroup Gp) := by
       change π g ∈ (J : Subgroup (TamePresentation.Carrier p))
       rw [hg]
-      exact t.2
+      exact t.property
     exact ⟨⟨g, hgΓ⟩, Subtype.ext hg⟩
   have hker : q.toMonoidHom.ker = P := by
     ext g
@@ -329,13 +329,13 @@ theorem exists_stage_unramifiedDegree (q : ℕ) {M : ℕ} (hM : 0 < M) (m : ℕ)
   have hJ : J ≤ δ.toMonoidHom.ker := stageKernel_le_ker δ hσpow hτpow
   have hmem (x : J) : (degree q (x : Carrier q)).toAdd ∈ (zHatMulNat f).toAddMonoidHom.range := by
     rw [zHatMulNat_range_eq_ker_reduction f hf]
-    exact congrArg Multiplicative.toAdd (MonoidHom.mem_ker.mp (hJ x.2))
+    exact congrArg Multiplicative.toAdd (MonoidHom.mem_ker.mp (hJ x.property))
   let g : ContinuousAddMonoidHom (Additive J) (zHatMulNat f).toAddMonoidHom.range :=
     { toFun := fun x => ⟨(degree q (x.toMul : Carrier q)).toAdd, hmem x.toMul⟩
       map_zero' := Subtype.ext (congrArg Multiplicative.toAdd (map_one (degree q)))
       map_add' := fun x y => Subtype.ext (congrArg Multiplicative.toAdd
         (map_mul (degree q) (x.toMul : Carrier q) (y.toMul : Carrier q)))
-      continuous_toFun := ((degree q).continuous_toFun.comp continuous_subtype_val).subtype_mk _ }
+      continuous_toFun := ((degree q).continuous_toFun.comp continuous_subtypeVal).subtype_mk _ }
   let d₀ := (zHatDivide f hf).comp g
   let d : J →ₜ* ZHatMul := ⟨d₀.toAddMonoidHom.toMultiplicative, d₀.continuous_toFun⟩
   let a : J := ⟨sigma q ^ f, subset_closedNormalClosure _ (Set.mem_insert _ _)⟩

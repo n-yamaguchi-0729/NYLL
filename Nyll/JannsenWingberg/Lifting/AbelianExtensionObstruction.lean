@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -283,7 +283,7 @@ theorem exists_lift_iff_extensionClass_eq_zero :
           rw [one_mul] at h
           exact mul_left_cancel (h.symm.trans (mul_one (f 1)).symm)
         map_mul' := hMul
-        continuous_toFun := (continuous_subtype_val.comp b.continuous.neg).mul
+        continuous_toFun := (continuous_subtypeVal.comp b.continuous.neg).mul
           (continuous_of_discreteTopology.comp r.continuous_toFun) }
     refine ⟨F, ContinuousMonoidHom.ext fun g => ?_⟩
     change q ((a g).val * s (r g)) = r g

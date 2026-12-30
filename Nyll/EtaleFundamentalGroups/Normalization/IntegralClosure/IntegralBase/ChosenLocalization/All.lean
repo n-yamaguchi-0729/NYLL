@@ -7,7 +7,6 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.Normalization.IntegralClosure.IntegralBase.ChosenLocalization.Core
-public import Nyll.EtaleFundamentalGroups.Normalization.IntegralClosure.IntegralBase.ChosenLocalization.FieldEquivAway
 
 /-! Canonical aggregate for
   EtaleFundamentalGroups.Normalization.IntegralClosure.IntegralBase.ChosenLocalization. -/

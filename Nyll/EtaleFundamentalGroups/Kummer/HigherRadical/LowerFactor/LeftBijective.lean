@@ -92,24 +92,9 @@ theorem lowerUnitFactorHigherBaseChangeFixedComponent_leftAlgebraMap_bijective
       hN varpi hvarpiPrime m
   let beta : AlgebraicClosure L := j rootP
   let e := ramificationIndex base target
-  let alpha : AlgebraicClosure L := beta ^ (N / e)
   let Rₑ := AdjoinRoot (X ^ e - C varpi)
   let Rₙ := AdjoinRoot (X ^ N - C varpi)
   let Cq := AdjoinRoot factor.q
-  let Fₑ : IntermediateField K (AlgebraicClosure L) :=
-    IntermediateField.adjoin K ({alpha} : Set (AlgebraicClosure L))
-  let K' : IntermediateField Fₑ (AlgebraicClosure L) :=
-    higherRadicalFieldOverLower (K := K) e N beta
-  let : Algebra Fₑ K' := K'.algebra
-  let : Algebra K K' :=
-    ((algebraMap Fₑ K').comp (algebraMap K Fₑ)).toAlgebra
-  have hbetaPow : beta ^ N =
-      algebraMap K (AlgebraicClosure L) (varpi : K) :=
-    fixedTensorComponentEmbeddedRoot_pow
-      base hN varpi hvarpiPrime m
-  let : Algebra Rₙ K' :=
-    higherRadicalFieldOverLowerRootAlgebra
-      (e := e) base hN varpi hvarpiPrime beta hbetaPow
   let higherRootMap : Rₑ →ₐ[V] Rₙ :=
     adjoinRootPowerMapOfDvd hdiv varpi
   let : Algebra Rₑ Rₙ := higherRootMap.toRingHom.toAlgebra
@@ -117,60 +102,28 @@ theorem lowerUnitFactorHigherBaseChangeFixedComponent_leftAlgebraMap_bijective
     factor.radicalToUnitFactor.toRingHom.toAlgebra
   let Tₙ := Rₙ ⊗[Rₑ] Cq
   let : Algebra Rₙ Tₙ := Algebra.TensorProduct.leftAlgebra
-  let : Algebra Rₑ Froot :=
-    ((algebraMap Rₙ Froot).comp (algebraMap Rₑ Rₙ)).toAlgebra
-  let : IsScalarTower Rₑ Rₙ Froot :=
-    IsScalarTower.of_algebraMap_eq' rfl
-  let halphaPow : alpha ^ e =
-      algebraMap K (AlgebraicClosure L) (varpi : K) :=
-    fixedTensorComponentEmbeddedRoot_lowerPow
-      base target hN varpi hvarpiPrime hdiv m
-  let eRₑ : (K ⊗[V] Rₑ) ≃ₐ[K] Fₑ :=
-    pureRadicalGenericFiberAlgEquiv
-      (ramificationIndex_pos_of_moduleFinite base target)
-      varpi hvarpiPrime alpha halphaPow
-  let : Algebra Rₑ Fₑ :=
-    (genericFiberRightAlgHom eRₑ).toRingHom.toAlgebra
-  let : Algebra Rₑ K' :=
-    ((algebraMap Fₑ K').comp (algebraMap Rₑ Fₑ)).toAlgebra
-  let : IsScalarTower Rₑ Rₙ K' :=
-    higherRadicalFieldOverLower_root_isScalarTower
-      base (ramificationIndex_pos_of_moduleFinite base target) hN hdiv
-        varpi hvarpiPrime beta hbetaPow
   let G := Froot ⊗[Rₙ] Tₙ
   let : CommRing G := inferInstance
   let J : Ideal G := lowerUnitFactorHigherBaseChangeFixedComponentIdeal
     base target hN varpi hvarpi hdiv pi m factor
-  let : Algebra Rₙ P :=
-    pureRadicalFractionFieldGenericTensorComponentRootAlgebra
-      (K := K) varpi m
-  let componentEquiv : (G ⧸ J) ≃ₐ[Rₙ] P :=
+  let algRnP : Algebra Rₙ P :=
+    pureRadicalFractionFieldGenericTensorComponentRootAlgebra (K := K) varpi m
+  let : SMul Rₙ P := algRnP.toSMul
+  let componentEquiv :=
     lowerUnitFactorHigherBaseChangeFixedComponentAlgEquiv
       base target hN varpi hvarpi hdiv pi m factor
   let inF : Froot →ₐ[Rₙ] G := Algebra.TensorProduct.includeLeft
   let qmk : G →ₐ[Rₙ] (G ⧸ J) := Ideal.Quotient.mkₐ Rₙ J
-  let toP : Froot →+* P :=
-    componentEquiv.toRingHom.comp (qmk.toRingHom.comp inF.toRingHom)
+  let toP : Froot →ₐ[Rₙ] P := componentEquiv.toAlgHom.comp (qmk.comp inF)
   have hinF : Function.Bijective inF :=
     higherRadicalUnitFactorData_higherGenericFiber_includeLeft_bijective
       base target varpi pi N hdiv beta factor
   have htoPSurjective : Function.Surjective toP :=
     componentEquiv.surjective.comp
       (Ideal.Quotient.mk_surjective.comp hinF.surjective)
-  have htoP : toP = algebraMap Froot P := by
+  have htoP : toP.toRingHom = algebraMap Froot P := by
     apply IsFractionRing.ringHom_ext (A := Rₙ)
-    intro z
-    calc
-      toP (algebraMap Rₙ Froot z) =
-          componentEquiv
-            (qmk (inF (algebraMap Rₙ Froot z))) := rfl
-      _ = componentEquiv (qmk (algebraMap Rₙ G z)) := by
-        rw [inF.commutes]
-      _ = componentEquiv (algebraMap Rₙ (G ⧸ J) z) := by
-        rw [qmk.commutes]
-      _ = algebraMap Rₙ P z := componentEquiv.commutes z
-      _ = algebraMap Froot P (algebraMap Rₙ Froot z) :=
-        rfl
+    exact fun z ↦ toP.commutes z
   rw [← htoP]
   exact ⟨toP.injective, htoPSurjective⟩
 

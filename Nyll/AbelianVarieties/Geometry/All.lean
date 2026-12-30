@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. Apache-2.0.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -22,10 +22,9 @@ public import Nyll.AbelianVarieties.Geometry.Torsion.All
 
 
 public import Nyll.AbelianVarieties.Geometry.OriginalFiniteFieldLang
-public import Nyll.AbelianVarieties.Geometry.AbelianSchemePropertyBundleFibreStr
 public import Nyll.AbelianVarieties.Geometry.AbelianSchemeGeometricallyIntegral
+public import Nyll.AbelianVarieties.Geometry.AbelianSchemeProduct
 public import Nyll.AbelianVarieties.Geometry.AbelianSchemeBaseChange
-public import Nyll.AbelianVarieties.Geometry.AbelianSchemePullback
 public import Nyll.AbelianVarieties.Geometry.RelativeGroupLawPullbackCompEqMulEq
 
 /-! # Geometry -/

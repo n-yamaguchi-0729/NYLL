@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -35,6 +35,8 @@ universe u
 open AlgebraicGeometry CategoryTheory CategoryTheory.PreGaloisCategory
 
 namespace EtaleFundamentalGroups.Cohomology
+
+attribute [local instance] smallEtaleHasExt
 
 /-- Actual scheme pullback, evaluated on the positively conjugated field
 action, equals the original H¹ character on the original field action. -/

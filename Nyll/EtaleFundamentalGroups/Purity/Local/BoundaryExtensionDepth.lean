@@ -37,7 +37,7 @@ sections of the extended finite locally free module. -/
 theorem isWeaklyRegular_directImage_sections_of_boundary_two_le_depth
     (R : CommRingCat.{u}) [IsNoetherianRing R] (U : (Spec R).Opens)
     (hdepth : ∀ p : Spec R, p ∉ U →
-      (2 : ℕ∞) ≤ Module.depth ((Spec R).presheaf.stalk p)
+      (2 : ℕ∞) ≤ Module.localDepth ((Spec R).presheaf.stalk p)
         ((Spec R).presheaf.stalk p))
     (V : U.toScheme.Modules) (hfree : finiteFreeLocus V = ⊤)
     {x y : R} (hxy : Sequence.IsWeaklyRegular R [x, y]) :
@@ -53,7 +53,7 @@ theorem isWeaklyRegular_directImage_sections_of_boundary_two_le_depth
   have hHom := SchemeTheory.isWeaklyRegular_pair_linearMap
     (M := (moduleSpecΓFunctor (R := R)).obj F) hO
   have hDual : Sequence.IsWeaklyRegular
-      ((moduleSpecΓFunctor (R := R)).obj (dual F)) [x, y] :=
+      ((moduleSpecΓFunctor (R := R)).obj (tensorDual F)) [x, y] :=
     ((ihomSpecSectionsLinearEquiv F (𝟙_ (Spec R).Modules)).isWeaklyRegular_congr
       [x, y]).mpr hHom
   exact (((moduleSpecΓFunctor (R := R)).mapIso e).toLinearEquiv.isWeaklyRegular_congr
@@ -68,12 +68,12 @@ variable (R : CommRingCat.{u}) [IsNoetherianRing R] (U : (Spec R).Opens)
 at every prime lying over a boundary point. -/
 theorem two_le_depth_sectionAlgebra_atPrime
     (hdepth : ∀ p : Spec R, p ∉ U →
-      (2 : ℕ∞) ≤ Module.depth ((Spec R).presheaf.stalk p)
+      (2 : ℕ∞) ≤ Module.localDepth ((Spec R).presheaf.stalk p)
         ((Spec R).presheaf.stalk p))
     (q : PrimeSpectrum ((Scheme.DirectImageAlgebra.sheaf (π ≫ U.ι)).obj.obj (op ⊤)))
     (hq : PrimeSpectrum.comap
       (((Scheme.ΓSpecIso R).inv ≫ (π ≫ U.ι).appTop).hom) q ∉ U) :
-    (2 : ℕ∞) ≤ Module.depth (Localization.AtPrime q.asIdeal)
+    (2 : ℕ∞) ≤ Module.localDepth (Localization.AtPrime q.asIdeal)
       (Localization.AtPrime q.asIdeal) := by
   let A : CommRingCat.{u} := (Scheme.DirectImageAlgebra.sheaf (π ≫ U.ι)).obj.obj (op ⊤)
   let c : R ⟶ A := (Scheme.ΓSpecIso R).inv ≫ (π ≫ U.ι).appTop
@@ -118,6 +118,7 @@ theorem two_le_depth_sectionAlgebra_atPrime
     obtain ⟨s, hs, rfl⟩ := List.mem_map.mp hr
     exact (IsLocalization.AtPrime.to_map_mem_maximal_iff
       (Localization.AtPrime q.asIdeal) q.asIdeal s).mpr (hmem s hs)
+  rw [Module.localDepth_eq_sSup]
   exact le_sSup ⟨_, hQ, hm, by simp only [List.length_map, List.length_cons,
     List.length_nil, Nat.reduceAdd, Nat.cast_ofNat]⟩
 

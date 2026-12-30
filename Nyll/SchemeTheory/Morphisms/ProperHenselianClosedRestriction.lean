@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -76,7 +75,7 @@ theorem isConnected_closedFiber_inter_closure (x : X) :
 uniquely to the arbitrary proper scheme. The value type need not be finite. -/
 theorem locallyConstant_closedFiber_restriction_bijective (S : Type*) :
     Function.Bijective (LocallyConstant.comap
-      (⟨Subtype.val, continuous_subtype_val⟩ : C(f ⁻¹' {IsLocalRing.closedPoint R}, X)) :
+      (⟨Subtype.val, continuous_subtypeVal⟩ : C(f ⁻¹' {IsLocalRing.closedPoint R}, X)) :
         LocallyConstant X S → LocallyConstant (f ⁻¹' {IsLocalRing.closedPoint R}) S) := by
   have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace f
   have : QuasiSeparatedSpace X := quasiSeparatedSpace_of_quasiSeparated f

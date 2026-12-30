@@ -286,7 +286,7 @@ theorem quotientToPrincipal_mk
     quotientToPrincipal K R F z hz
         (Submodule.Quotient.mk s) =
       Submodule.Quotient.mk (commonDenominatorMap R F z hz s) :=
-  by simp [quotientToPrincipal]
+  rfl
 
 theorem quotientToPrincipal_injective
     {z : R} (hz0 : z ≠ 0)
@@ -435,8 +435,7 @@ theorem principalQuotient_finite
     obtain ⟨x, rfl⟩ :=
       Submodule.Quotient.mk_surjective
         (principalSubmodule K R z) y
-    refine ⟨Submodule.Quotient.mk x, ?_⟩
-    simp [f]
+    exact ⟨Submodule.Quotient.mk x, rfl⟩
   let e :
       (R ⧸ P.restrictScalars K) ≃ₗ[K] QuotSMulTop q R := by
     simpa [P] using

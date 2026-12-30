@@ -14,10 +14,9 @@ public import Nyll.EtaleFundamentalGroups.Purity.TameCodimensionOne
 public import Nyll.SchemeTheory.Divisors.ConnectedComplement
 public import Nyll.SchemeTheory.FiniteEtale.AffineEquivalence
 public import Nyll.SchemeTheory.FiniteEtale.BaseChange.PullbackComposition
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.SchemeTheory.RingTheory.Ramification.TameDVR
-public import Nyll.SchemeTheory.RingTheory.Reduced.ReducedCartierDivisor
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDomain
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.TameRamification.StandardExample
 public import Mathlib.Algebra.Ring.NonZeroDivisors
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Noetherian
@@ -84,13 +83,10 @@ theorem standardKummerCover_isTamelyRamifiedInCodimensionOne
     boundaryPrime_mem_minimalPrimes_of_stalkDimensionOne f hf P hxP hdim
   let R : CommRingCat.{u} := (Spec (CommRingCat.of A)).presheaf.stalk x
   let V := Localization.AtPrime P.asIdeal
-  let hregular : IsRegularLocalRing V :=
-    SchemeTheory.isRegularLocalRing_localizationAtPrime_of_reduced_quotient
-      f hf P.asIdeal hP
-  let hdomainV : IsDomain V := IsRegularLocalRing.isDomain V
-  let hdvrV : IsDiscreteValuationRing V :=
-    SchemeTheory.isDiscreteValuationRing_localizationAtPrime_of_reduced_quotient
-      f hf P.asIdeal hP
+  let hvaluation :=
+    AlgebraicGeometry.isDiscreteValuationRing_of_mem_minimalPrimes hf inferInstance hP V
+  let : IsDomain V := hvaluation.choose
+  let : IsDiscreteValuationRing V := hvaluation.choose_spec.1
   let eStalk : R ≃+* V := (Spec.stalkIso (CommRingCat.of A) P).commRingCatIsoToRingEquiv
   let hdomainR : IsDomain R := eStalk.toMulEquiv.isDomain V
   let hdvrR : IsDiscreteValuationRing R :=

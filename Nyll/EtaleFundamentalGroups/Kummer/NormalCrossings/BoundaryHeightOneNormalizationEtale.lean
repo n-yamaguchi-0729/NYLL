@@ -86,17 +86,17 @@ theorem HasSurjectiveComponentsOverIntegers.heightOneBoundaryIntegralClosure_eta
     (D : EffectiveCartierDivisor X)
     (hSurjective : D.HasSurjectiveComponentsOverIntegers)
     (hNC : D.IsNormalCrossings)
-    [Nonempty D.1.supportComplement]
-    (W : FiniteEtale D.1.supportComplement) (hW : IsGalois W)
-    (z : D.1.subscheme)
-    (q : Spec (X.presheaf.stalk (D.1.subschemeι z)))
+    [Nonempty D.val.supportComplement]
+    (W : FiniteEtale D.val.supportComplement) (hW : IsGalois W)
+    (z : D.val.subscheme)
+    (q : Spec (X.presheaf.stalk (D.val.subschemeι z)))
     (hqheight : q.asIdeal.height = 1)
-    (hDq : D.1.stalkIdeal (D.1.subschemeι z) ≤ q.asIdeal) :
-    letI : IsIntegral D.1.supportComplement :=
-      isIntegral_of_isOpenImmersion D.1.supportComplement.ι
+    (hDq : D.val.stalkIdeal (D.val.subschemeι z) ≤ q.asIdeal) :
+    letI : IsIntegral D.val.supportComplement :=
+      isIntegral_of_isOpenImmersion D.val.supportComplement.ι
     letI : IsIntegral W.left :=
       EtaleFundamentalGroups.isIntegral_left_of_isConnected_finiteEtale W
-    let K := (D.1.supportComplement : Scheme).functionField
+    let K := (D.val.supportComplement : Scheme).functionField
     let L := W.left.functionField
     letI : Algebra K L :=
       EtaleFundamentalGroups.finiteEtaleFunctionFieldAlgebra W
@@ -104,13 +104,13 @@ theorem HasSurjectiveComponentsOverIntegers.heightOneBoundaryIntegralClosure_eta
       EtaleFundamentalGroups.finiteDimensional_functionField_of_finiteEtale_isConnected W
     letI : _root_.IsGalois K L :=
       EtaleFundamentalGroups.isGalois_functionField_of_isGalois_finiteEtale W hW
-    let x := D.1.subschemeι z
+    let x := D.val.subschemeι z
     let p := q.asIdeal
     let : p.IsPrime := q.isPrime
     let Ax := X.presheaf.stalk x
-    letI : Algebra Ax K := D.1.supportComplementFunctionFieldAlgebra x
+    letI : Algebra Ax K := D.val.supportComplementFunctionFieldAlgebra x
     letI : IsFractionRing Ax K :=
-      D.1.supportComplementFunctionField_isFractionRing x
+      D.val.supportComplementFunctionField_isFractionRing x
     letI : Algebra Ax L :=
       ((algebraMap K L).comp (algebraMap Ax K)).toAlgebra
     letI : IsScalarTower Ax K L := IsScalarTower.of_algebraMap_eq' rfl
@@ -119,7 +119,7 @@ theorem HasSurjectiveComponentsOverIntegers.heightOneBoundaryIntegralClosure_eta
       localizationAtPrimeToExtensionAlgebra (K := K) (L := L) p
     Algebra.Etale V (integralClosure V L) := by
   obtain ⟨Z, hZ, hz, hq⟩ :=
-    D.2.exists_component_branch_representation_of_height_one
+    D.property.exists_component_branch_representation_of_height_one
       z q hqheight hDq
   subst q
   exact

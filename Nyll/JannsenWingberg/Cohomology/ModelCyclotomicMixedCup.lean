@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -150,10 +150,10 @@ private theorem exists_pureTame_modelHeisenbergLift
   have hP : IsPGroup p N := by
     intro z
     refine ⟨1, Subtype.ext ?_⟩
-    change z.1 ^ (p ^ 1) = 1
-    have hz : z.1 = SemidirectProduct.inl z.1.left :=
-      SemidirectProduct.ext rfl (MonoidHom.mem_ker.mp (hN z.2))
-    have hpow : z.1.left ^ (p ^ 1) = 1 := by
+    change z.val ^ (p ^ 1) = 1
+    have hz : z.val = SemidirectProduct.inl z.val.left :=
+      SemidirectProduct.ext rfl (MonoidHom.mem_ker.mp (hN z.property))
+    have hpow : z.val.left ^ (p ^ 1) = 1 := by
       funext t
       rw [Pi.pow_apply, Pi.one_apply]
       exact Heisenberg.pow_eq_one_of_natCast_eq_zero _ (ZMod.natCast_self _)
@@ -204,11 +204,11 @@ theorem exists_cyclotomic_regular_characters_cup_eq_zero (hp : 2 < p) (h : ℤ_[
     let E := ZMod.ringEquivCongr (pow_one p)
     let a (z : Δ) := PadicInt.toZModPow (p := p) 1 (↑(χ z) : ℤ_[p]) * c
     ∃ α β : ContinuousH1ZMod (p := p) (G := X),
-      (∀ t (x : X), x.1 = tameSection p h t →
+      (∀ t (x : X), x.val = tameSection p h t →
         α (Additive.ofMul x) = 0 ∧ β (Additive.ofMul x) = 0) ∧
-      (∀ t (x : X), x.1 = tameSection p h t * generator p h .wildZero * (tameSection p h t)⁻¹ →
+      (∀ t (x : X), x.val = tameSection p h t * generator p h .wildZero * (tameSection p h t)⁻¹ →
         α (Additive.ofMul x) = E (a (κ (q t))) ∧ β (Additive.ofMul x) = 0) ∧
-      (∀ t (x : X), x.1 = tameSection p h t * generator p h .wildOne * (tameSection p h t)⁻¹ →
+      (∀ t (x : X), x.val = tameSection p h t * generator p h .wildOne * (tameSection p h t)⁻¹ →
         α (Additive.ofMul x) = 0 ∧ β (Additive.ofMul x) = E (b (κ (q t)))) ∧
       continuousH1CupClassLifted α β = 0 := by
   intro X E a
@@ -225,29 +225,29 @@ theorem exists_cyclotomic_regular_characters_cup_eq_zero (hp : 2 < p) (h : ℤ_[
   let eval (w : W[half, Δ, T]) : Heisenberg (E half) :=
     ⟨E (w.left 1).first, E (w.left 1).second, E (w.left 1).central⟩
   let Θ : X →ₜ* Heisenberg (E half) :=
-    { toFun := fun x => eval (Φ x.1)
+    { toFun := fun x => eval (Φ x.val)
       map_one' := by
         change eval (Φ 1) = 1
         rw [map_one]
         apply Heisenberg.ext <;> exact E.map_zero
       map_mul' := fun x y => by
-        have hx : κ (Φ x.1).right = 1 := by
+        have hx : κ (Φ x.val).right = 1 := by
           rw [hproj]
-          exact MonoidHom.mem_ker.mp x.2
-        have hy : (Φ (x.1 * y.1)).left (1 : Δ) = (Φ x.1).left 1 * (Φ y.1).left 1 := by
+          exact MonoidHom.mem_ker.mp x.property
+        have hy : (Φ (x.val * y.val)).left (1 : Δ) = (Φ x.val).left 1 * (Φ y.val).left 1 := by
           rw [map_mul, permutationalWreathProduct_mul_left_apply, hTranslate, hx, mul_one]
         apply Heisenberg.ext
-        · change E ((Φ (x.1 * y.1)).left 1).first = _
+        · change E ((Φ (x.val * y.val)).left 1).first = _
           rw [hy, Heisenberg.first_mul, map_add]
           rfl
-        · change E ((Φ (x.1 * y.1)).left 1).second = _
+        · change E ((Φ (x.val * y.val)).left 1).second = _
           rw [hy, Heisenberg.second_mul, map_add]
           rfl
-        · change E ((Φ (x.1 * y.1)).left 1).central = _
+        · change E ((Φ (x.val * y.val)).left 1).central = _
           rw [hy, Heisenberg.central_mul, map_add, map_add, map_mul, map_sub, map_mul, map_mul]
           rfl
       continuous_toFun := (continuous_of_discreteTopology (f := eval)).comp
-        (Φ.continuous_toFun.comp continuous_subtype_val) }
+        (Φ.continuous_toFun.comp continuous_subtypeVal) }
   let α : ContinuousH1ZMod (p := p) (G := X) :=
     { toFun := fun x => (Θ x.toMul).first
       map_zero' := by
@@ -272,22 +272,22 @@ theorem exists_cyclotomic_regular_characters_cup_eq_zero (hp : 2 < p) (h : ℤ_[
         Θ.continuous_toFun }
   have hEval (t : TamePresentation.Carrier p) (x : X) (g : Carrier p h)
       (v : Δ → Heisenberg half) (hg : Φ g = SemidirectProduct.inl v)
-      (hx : x.1 = tameSection p h t * g * (tameSection p h t)⁻¹) :
-      (Φ x.1).left 1 = v (κ (q t)) := by
+      (hx : x.val = tameSection p h t * g * (tameSection p h t)⁻¹) :
+      (Φ x.val).left 1 = v (κ (q t)) := by
     rw [hx, map_mul, map_mul, map_inv, hSec, hg, ← map_inv, ← SemidirectProduct.inl_aut]
     change v ((q t)⁻¹ • (1 : Δ)) = _
     rw [hTranslate, one_mul]
   refine ⟨α, β, ?_, ?_, ?_, ?_⟩
   · intro t x hx
-    change E ((Φ x.1).left 1).first = 0 ∧ E ((Φ x.1).left 1).second = 0
+    change E ((Φ x.val).left 1).first = 0 ∧ E ((Φ x.val).left 1).second = 0
     rw [hx, hSec]
     exact ⟨E.map_zero, E.map_zero⟩
   · intro t x hx
-    change E ((Φ x.1).left 1).first = E (a (κ (q t))) ∧ E ((Φ x.1).left 1).second = 0
+    change E ((Φ x.val).left 1).first = E (a (κ (q t))) ∧ E ((Φ x.val).left 1).second = 0
     rw [hEval t x _ A hZero hx]
     exact ⟨rfl, E.map_zero⟩
   · intro t x hx
-    change E ((Φ x.1).left 1).first = 0 ∧ E ((Φ x.1).left 1).second = E (b (κ (q t)))
+    change E ((Φ x.val).left 1).first = 0 ∧ E ((Φ x.val).left 1).second = E (b (κ (q t)))
     rw [hEval t x _ B hOne hx]
     exact ⟨E.map_zero, rfl⟩
   · have hhalf' : E half + E half = 1 := by rw [← map_add, hhalf, map_one]
@@ -455,12 +455,11 @@ theorem wildRelator_cyclotomicRegular_eq_one
       simp only [L, mul_assoc]
     _ = 1 := by rw [hHead, hTail, mul_one]
 
-variable [TopologicalSpace Δ] [DiscreteTopology Δ]
+variable [TopologicalSpace Δ]
 
-/-- Independent cyclotomic and regular profiles give actual integral characters
-on the same full tame preimage with zero cup. The characters descend through
-the original finite-extension relator and keep every marked generator value. -/
-theorem exists_cyclotomic_regular_characters_cup_eq_zero
+/-- The cyclotomic and regular axes lift together, retaining the tame
+projection and the prescribed wild profiles. -/
+private theorem exists_cyclotomicRegularLift
     (hp : 2 < p) (hhalf : half + half = 1)
     (q : TamePresentation.Carrier (p ^ f) →ₜ* T)
     (κ : T →ₜ* Δ) (hTranslate : ∀ (t : T) (z : Δ), t⁻¹ • z = z * κ t)
@@ -472,28 +471,17 @@ theorem exists_cyclotomic_regular_characters_cup_eq_zero
       (β (TamePresentation.tau (p ^ f) ^ j) : ℤ_[p]) =
         (↑(χ (κ (q (TamePresentation.tau (p ^ f)))))⁻¹ : R) ^ j)
     (c : R) (A : Fin n → Δ → R) :
-    let X := ((κ.comp q).comp (tameProjection p f n depth g β a b hf)).toMonoidHom.ker
-    ∃ α η : ContinuousH1ZMod (p := p ^ depth) (G := X),
-      (∀ (t : TamePresentation.Carrier (p ^ f)) (x : X),
-        x.val = tameSection p f n depth g β a b t →
-          α (Additive.ofMul x) = 0 ∧ η (Additive.ofMul x) = 0) ∧
-      (∀ (t : TamePresentation.Carrier (p ^ f)) (x : X),
-        x.val = tameSection p f n depth g β a b t *
-          generator p f n depth g β a b (.inr 0) *
-            (tameSection p f n depth g β a b t)⁻¹ →
-          α (Additive.ofMul x) = (χ (κ (q t)) : R) * c ∧ η (Additive.ofMul x) = 0) ∧
-      (∀ (k : Fin n) (t : TamePresentation.Carrier (p ^ f)) (x : X),
-        x.val = tameSection p f n depth g β a b t *
-          generator p f n depth g β a b (.inr k.succ) *
-            (tameSection p f n depth g β a b t)⁻¹ →
-          α (Additive.ofMul x) = 0 ∧ η (Additive.ofMul x) = A k (κ (q t))) ∧
-      continuousH1CupClassLifted (p := p ^ depth) (G := X) α η = 0 := by
-  intro X
+    let profile : Fin (n + 1) → Δ → Heisenberg half :=
+      Fin.cases (fun z => ⟨(χ z : R) * c, 0, 0⟩) (fun k z => ⟨0, A k z, 0⟩)
+    ∃ Φ : Carrier p f n depth g β a b →ₜ* W[half],
+      (∀ k : Fin (n + 1), Φ (generator p f n depth g β a b (.inr k)) =
+        SemidirectProduct.inl (profile k)) ∧
+      (∀ t, Φ (tameSection p f n depth g β a b t) = SemidirectProduct.inr (q t)) ∧
+      ∀ x, (Φ x).right = q (tameProjection p f n depth g β a b hf x) := by
+  intro profile
   let : NeZero (p ^ depth) := ⟨pow_ne_zero depth (Fact.out : p.Prime).ne_zero⟩
   let s : TamePresentation.Carrier (p ^ f) →ₜ* W[half] :=
     (⟨SemidirectProduct.inr, continuous_of_discreteTopology⟩ : T →ₜ* W[half]).comp q
-  let profile : Fin (n + 1) → Δ → Heisenberg half :=
-    Fin.cases (fun z => ⟨(χ z : R) * c, 0, 0⟩) (fun k z => ⟨0, A k z, 0⟩)
   let v : Generator n → W[half]
     | .inl .frobenius => s (TamePresentation.sigma (p ^ f))
     | .inl .inertia => s (TamePresentation.tau (p ^ f))
@@ -503,13 +491,9 @@ theorem exists_cyclotomic_regular_characters_cup_eq_zero
     change TamePresentation.relator (p ^ f)
       (s.toMonoidHom (TamePresentation.sigma (p ^ f)))
       (s.toMonoidHom (TamePresentation.tau (p ^ f))) = 1
-    have hRel : TamePresentation.relator (p ^ f)
-        (TamePresentation.sigma (p ^ f)) (TamePresentation.tau (p ^ f)) = 1 :=
+    rw [← TamePresentation.map_relator,
       (TamePresentation.relator_eq_one_iff (p ^ f) _ _).mpr
-        (TamePresentation.relation (p ^ f))
-    exact (TamePresentation.map_relator s.toMonoidHom (p ^ f)
-      (TamePresentation.sigma (p ^ f)) (TamePresentation.tau (p ^ f))).symm.trans
-        ((congrArg s hRel).trans s.map_one)
+        (TamePresentation.relation (p ^ f)), map_one]
   let B (k : ℕ) : Δ → R :=
     if hk : k < n + 1 then Fin.cases 0 A ⟨k, hk⟩ else 0
   have hB₀ : B 0 = 0 := by
@@ -578,17 +562,12 @@ theorem exists_cyclotomic_regular_characters_cup_eq_zero
   let Φ := lift p f n depth g β a b v ht hr hw
   have hΦ (k : Generator n) : Φ (generator p f n depth g β a b k) = v k :=
     lift_generator p f n depth g β a b v ht hr hw k
-  have hWild (k : Fin (n + 1)) : Φ (generator p f n depth g β a b (.inr k)) =
-      SemidirectProduct.inl (profile k) := hΦ (.inr k)
   have hSec : Φ.comp (tameSection p f n depth g β a b) = s := by
     apply TamePresentation.hom_ext
     · change Φ (tameSection p f n depth g β a b (TamePresentation.sigma (p ^ f))) = _
       rw [tameSection_frobenius, hΦ]
     · change Φ (tameSection p f n depth g β a b (TamePresentation.tau (p ^ f))) = _
       rw [tameSection_inertia, hΦ]
-  have hSecEval (t : TamePresentation.Carrier (p ^ f)) :
-      Φ (tameSection p f n depth g β a b t) = SemidirectProduct.inr (q t) :=
-    DFunLike.congr_fun hSec t
   let proj : W[half] →ₜ* T := ⟨SemidirectProduct.rightHom, continuous_of_discreteTopology⟩
   have hProj : proj.comp Φ = q.comp (tameProjection p f n depth g β a b hf) := by
     apply hom_ext p f n depth g β a b
@@ -606,9 +585,47 @@ theorem exists_cyclotomic_regular_characters_cup_eq_zero
     | inr k =>
       rw [tameProjection_wild, map_one]
       rfl
-  have hRight (x : Carrier p f n depth g β a b) :
-      (Φ x).right = q (tameProjection p f n depth g β a b hf x) :=
-    DFunLike.congr_fun hProj x
+  exact ⟨Φ, fun k => hΦ (.inr k), DFunLike.congr_fun hSec, DFunLike.congr_fun hProj⟩
+
+variable [DiscreteTopology Δ]
+
+/-- Independent cyclotomic and regular profiles give actual integral characters
+on the same full tame preimage with zero cup. The characters descend through
+the original finite-extension relator and keep every marked generator value. -/
+theorem exists_cyclotomic_regular_characters_cup_eq_zero
+    (hp : 2 < p) (hhalf : half + half = 1)
+    (q : TamePresentation.Carrier (p ^ f) →ₜ* T)
+    (κ : T →ₜ* Δ) (hTranslate : ∀ (t : T) (z : Δ), t⁻¹ • z = z * κ t)
+    (χ : Δ →* Rˣ)
+    (hχσ : (χ (κ (q (TamePresentation.sigma (p ^ f)))) : R) =
+      PadicInt.toZModPow depth (g : ℤ_[p]))
+    (hχτ : χ (κ (q (TamePresentation.tau (p ^ f)))) ^ (p - 1) = 1)
+    (hβ : ∀ j, PadicInt.toZModPow depth
+      (β (TamePresentation.tau (p ^ f) ^ j) : ℤ_[p]) =
+        (↑(χ (κ (q (TamePresentation.tau (p ^ f)))))⁻¹ : R) ^ j)
+    (c : R) (A : Fin n → Δ → R) :
+    let X := ((κ.comp q).comp (tameProjection p f n depth g β a b hf)).toMonoidHom.ker
+    ∃ α η : ContinuousH1ZMod (p := p ^ depth) (G := X),
+      (∀ (t : TamePresentation.Carrier (p ^ f)) (x : X),
+        x.val = tameSection p f n depth g β a b t →
+          α (Additive.ofMul x) = 0 ∧ η (Additive.ofMul x) = 0) ∧
+      (∀ (t : TamePresentation.Carrier (p ^ f)) (x : X),
+        x.val = tameSection p f n depth g β a b t *
+          generator p f n depth g β a b (.inr 0) *
+            (tameSection p f n depth g β a b t)⁻¹ →
+          α (Additive.ofMul x) = (χ (κ (q t)) : R) * c ∧ η (Additive.ofMul x) = 0) ∧
+      (∀ (k : Fin n) (t : TamePresentation.Carrier (p ^ f)) (x : X),
+        x.val = tameSection p f n depth g β a b t *
+          generator p f n depth g β a b (.inr k.succ) *
+            (tameSection p f n depth g β a b t)⁻¹ →
+          α (Additive.ofMul x) = 0 ∧ η (Additive.ofMul x) = A k (κ (q t))) ∧
+      continuousH1CupClassLifted (p := p ^ depth) (G := X) α η = 0 := by
+  intro X
+  let : NeZero (p ^ depth) := ⟨pow_ne_zero depth (Fact.out : p.Prime).ne_zero⟩
+  let profile : Fin (n + 1) → Δ → Heisenberg half :=
+    Fin.cases (fun z => ⟨(χ z : R) * c, 0, 0⟩) (fun k z => ⟨0, A k z, 0⟩)
+  obtain ⟨Φ, hWild, hSecEval, hRight⟩ :=
+    exists_cyclotomicRegularLift p f n depth hf g β a b hp hhalf q κ hTranslate χ hχσ hχτ hβ c A
   let ν := (κ.comp q).comp (tameProjection p f n depth g β a b hf)
   let : CompactSpace X :=
     isCompact_iff_compactSpace.mp (ProCGroups.ContinuousMonoidHom.isClosed_ker ν).isCompact
@@ -628,7 +645,7 @@ theorem exists_cyclotomic_regular_characters_cup_eq_zero
         rw [map_mul, permutationalWreathProduct_mul_left_apply, hTranslate, hxRight, mul_one]
       continuous_toFun :=
         (continuous_of_discreteTopology (f := fun w : W[half] => w.left 1)).comp
-          (Φ.continuous_toFun.comp continuous_subtype_val) }
+          (Φ.continuous_toFun.comp continuous_subtypeVal) }
   let α : ContinuousH1ZMod (p := p ^ depth) (G := X) :=
     { toFun := fun x => (Θ x.toMul).first
       map_zero' := by

@@ -9,12 +9,12 @@ module
 public import Nyll.SchemeTheory.RingTheory.IntegralClosure.IntegralClosureSplitProduct
 public import Nyll.SchemeTheory.RingTheory.Descent.BoundaryNormalIntegralClosure
 public import Nyll.SchemeTheory.RingTheory.Descent.LocalizationNormalIntegralClosure
-public import Nyll.SchemeTheory.RingTheory.Descent.EtaleAtPrimeNormality
 public import Mathlib.RingTheory.Smooth.IntegralClosure
 public import Mathlib.RingTheory.Etale.Descent
 public import Mathlib.RingTheory.Flat.TorsionFree
 public import Mathlib.RingTheory.Localization.BaseChange
 public import Mathlib.RingTheory.Localization.FractionRing
+public import StacksFrontier.RingTheory.GeometricallyNormal.TFAE
 
 
 /-!
@@ -51,8 +51,7 @@ theorem integralClosure_etale_of_split_localization_after_faithfullyFlat_etale
     Algebra.Etale R (integralClosure R B) := by
   have : IsIntegrallyClosedIn S T :=
     isIntegrallyClosedIn_localization_of_normal_boundary M hM T
-      (fun q _ _ => Algebra.Etale.isDomain_and_isIntegrallyClosed_of_isLocalization_atPrime
-        R S q (Localization.AtPrime q))
+      (fun q _ _ => (IsNormalRing.of_etale_of_isDomain R S).atPrime q (Localization.AtPrime q))
   let eclosure : (S ⊗[R] integralClosure R B) ≃ₐ[S]
       integralClosure S (S ⊗[R] B) :=
     AlgEquiv.ofBijective (TensorProduct.toIntegralClosure R S B)

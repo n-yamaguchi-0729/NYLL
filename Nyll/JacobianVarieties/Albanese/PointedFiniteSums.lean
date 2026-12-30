@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -46,7 +45,7 @@ def insertBasepoint {K : Type u} [Field K] {C : Scheme.{u}}
     NeronModelInfra.schemeHomOverComp ⟨t, Category.comp_id t⟩ ε
   let xs : Fin (n + 1) → SchemeHomOver t c :=
     Fin.cons e (fun i => ⟨proj c n i, proj_comp c n i⟩)
-  ⟨WidePullback.lift t (fun i => (xs i).1) (fun i => (xs i).2),
+  ⟨WidePullback.lift t (fun i => (xs i).val) (fun i => (xs i).property),
     WidePullback.lift_base _ _ _ _⟩
 
 end AlgebraicGeometry.finFibrePow
@@ -75,7 +74,7 @@ theorem finiteSumMap_insertBasepoint {K : Type u} [Field K] {B C : Scheme.{u}}
   have h := G.finiteSumMap_evaluate c q t xs
   rw [List.ofFn_succ, G.sumList_cons] at h
   change GoodReductionJacobian.schemeHomOverComp
-      (WidePullback.lift t (fun i => (xs i).1) (fun i => (xs i).2))
+      (WidePullback.lift t (fun i => (xs i).val) (fun i => (xs i).property))
       (WidePullback.lift_base _ _ _ _) (G.finiteSumMap c q (n + 1)) =
     G.mul t (NeronModelInfra.schemeHomOverComp e q) (G.finiteSumMap c q n) at h
   rw [he, G.one_mul] at h

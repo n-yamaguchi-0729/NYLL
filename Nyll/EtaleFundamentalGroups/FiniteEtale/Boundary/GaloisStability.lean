@@ -47,25 +47,25 @@ theorem galoisPullback_stability
     D'.IsReduced ∧
       D'.IsHorizontalOver (Y.hom ≫ p) ∧
         D'.IsAmbientRegularAlongSupport ∧
-          ∀ (Z : Set D'.1.subscheme)
-            (hZ : Z ∈ irreducibleComponents D'.1.subscheme),
+          ∀ (Z : Set D'.val.subscheme)
+            (hZ : Z ∈ irreducibleComponents D'.val.subscheme),
             GeometricallyIntegral
-                ((D'.1.componentToBase (Y.hom ≫ p) Z hZ).fiberToSpecResidueField
+                ((D'.val.componentToBase (Y.hom ≫ p) Z hZ).fiberToSpecResidueField
                   (genericPoint S)) ∧
-              ∃ y : D'.1.subscheme,
+              ∃ y : D'.val.subscheme,
                 y ∈ Z ∧
-                  ringChar (Y.left.residueField (D'.1.subschemeι y)) = 2 ∧
-                    D'.IsNormalCrossingsAt (D'.1.subschemeι y) := by
+                  ringChar (Y.left.residueField (D'.val.subschemeι y)) = 2 ∧
+                    D'.IsNormalCrossingsAt (D'.val.subschemeι y) := by
   let hfiniteEtale : IsFiniteEtale Y.hom := Y.prop
   let D' : EffectiveCartierDivisor Y.left := D.comapFiniteEtale Y
   have hreduced : D'.IsReduced := by
-    change (D.1.comap Y.hom).IsReduced
-    exact @IdealSheafData.IsReduced.comap_of_etale X Y.left D.1 hD.1 Y.hom
+    change (D.val.comap Y.hom).IsReduced
+    exact @IdealSheafData.IsReduced.comap_of_etale X Y.left D.val hD.1 Y.hom
       hfiniteEtale.toEtale (inferInstance : IsLocallyNoetherian X)
   have hhorizontal : D'.IsHorizontalOver (Y.hom ≫ p) := by
-    change ∀ (Z : Set (D.1.comap Y.hom).subscheme)
-      (hZ : Z ∈ irreducibleComponents (D.1.comap Y.hom).subscheme),
-      DenseRange ((D.1.comap Y.hom).componentToBase (Y.hom ≫ p) Z hZ)
+    change ∀ (Z : Set (D.val.comap Y.hom).subscheme)
+      (hZ : Z ∈ irreducibleComponents (D.val.comap Y.hom).subscheme),
+      DenseRange ((D.val.comap Y.hom).componentToBase (Y.hom ≫ p) Z hZ)
     exact @comap_components_denseRange_of_isHorizontalOver X Y.left S
       D p Y.hom hfiniteEtale hD.2.1
   obtain ⟨hregular, hcomponents⟩ :=
@@ -92,15 +92,15 @@ theorem galoisPullback_stability_overIntegers
     D'.IsReduced ∧
       D'.IsHorizontalOver (Y.hom ≫ p) ∧
         D'.IsAmbientRegularAlongSupport ∧
-          ∀ (Z : Set D'.1.subscheme)
-            (hZ : Z ∈ irreducibleComponents D'.1.subscheme),
+          ∀ (Z : Set D'.val.subscheme)
+            (hZ : Z ∈ irreducibleComponents D'.val.subscheme),
             GeometricallyIntegral
-                ((D'.1.componentToBase (Y.hom ≫ p) Z hZ).fiberToSpecResidueField
+                ((D'.val.componentToBase (Y.hom ≫ p) Z hZ).fiberToSpecResidueField
                   (genericPoint (Spec (CommRingCat.of (ULift.{u} ℤ))))) ∧
-              ∃ y : D'.1.subscheme,
+              ∃ y : D'.val.subscheme,
                 y ∈ Z ∧
-                  ringChar (Y.left.residueField (D'.1.subschemeι y)) = 2 ∧
-                    D'.IsNormalCrossingsAt (D'.1.subschemeι y) := by
+                  ringChar (Y.left.residueField (D'.val.subschemeι y)) = 2 ∧
+                    D'.IsNormalCrossingsAt (D'.val.subschemeι y) := by
   apply galoisPullback_stability D (specULiftZIsTerminal.from X) _ Y hY
   exact hD
 

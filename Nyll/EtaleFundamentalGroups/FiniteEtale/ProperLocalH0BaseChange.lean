@@ -9,11 +9,11 @@ module
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.LocalKernelBaseChange
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.CechKernelBaseChangeSurjectivity
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.ProperEtaleClosedFiberSections
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.ProperGeometricallyReducedSections
+public import Nyll.EtaleFundamentalGroups.FiniteEtale.ProperSectionAlgebra
 public import Nyll.AlgebraicCurves.Cohomology.Sheaves.BaseChange.TwoTermComplexKerMapBaseChangeBijectiveModules
-public import Nyll.AlgebraicCurves.Cohomology.Sheaves.BaseChange.ProjectiveH0BijectiveKerBaseChangeHom
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.PullbackUnitIsoHomAppPullbackLocalSectionToUnitSection
 public import Nyll.SchemeTheory.Cohomology.Cech.TwoChartCech
+public import Nyll.SchemeTheory.Cohomology.Sheaves.ModuleSheafPresheaf
 
 /-!
 # Proper local H⁰ and arbitrary base change
@@ -27,6 +27,8 @@ The base ring need not be reduced.
 
 @[expose] public section
 
+open AlgebraicGeometry.Scheme.Modules (toOModulePresheaf)
+
 noncomputable section
 
 open CategoryTheory CategoryTheory.Limits
@@ -36,9 +38,9 @@ namespace AlgebraicGeometry.OModulePresheaf
 
 universe u
 
-open AlgebraicCurves.Cohomology.Sheaves.Proofs
-  OModulePresheaf_projective_H0_and_bijective_kerBaseChangeHom_of_isReduced_of_finrank_eq
-  P2mReducedBaseChangeH0
+open TwoChartCech
+  (kerMap_bijective_of_baseChange_self kerMapBaseChange_kerBaseChangeHom
+    bijective_kerBaseChangeHom_of_transfer)
 
 private theorem finite_projective_H0_of_residue_surjective
     {R : Type u} [CommRing R] [IsNoetherianRing R] [IsLocalRing R]
@@ -49,16 +51,16 @@ private theorem finite_projective_H0_of_residue_surjective
         SheafOfModules.unit U.toScheme.ringCatSheaf))
     (𝒰 : X.OrderedAffineCover)
     (hsurj : Function.Surjective
-      (TwoChartCech.kerBaseChangeHom ((ofModules f M).d 𝒰 0)
+      (TwoChartCech.kerBaseChangeHom ((toOModulePresheaf f M).d 𝒰 0)
         (IsLocalRing.ResidueField R))) :
-    Module.Finite R ((ofModules f M).H0 𝒰) ∧
-      Module.Projective R ((ofModules f M).H0 𝒰) ∧
+    Module.Finite R ((toOModulePresheaf f M).H0 𝒰) ∧
+      Module.Projective R ((toOModulePresheaf f M).H0 𝒰) ∧
       ∀ (A : Type u) [CommRing A] [Algebra R A],
-        Function.Bijective (TwoChartCech.kerBaseChangeHom ((ofModules f M).d 𝒰 0) A) := by
+        Function.Bijective (TwoChartCech.kerBaseChangeHom ((toOModulePresheaf f M).d 𝒰 0) A) := by
   obtain ⟨G, ι0, ι1, comm, hbij⟩ :=
     exists_twoTermComplex_kerMapBaseChange_bijective_ofModules f M htriv 𝒰
-  let d := (ofModules f M).d 𝒰 0
-  have hMap := kerMap_bijective G.d d ι0 ι1 comm (hbij R)
+  let d := (toOModulePresheaf f M).d 𝒰 0
+  have hMap := kerMap_bijective_of_baseChange_self G.d d ι0 ι1 comm (hbij R)
   let e := LinearEquiv.ofBijective (TwoChartCech.kerMap G.d d ι0 ι1 comm) hMap
   let k := IsLocalRing.ResidueField R
   let ek := e.baseChange R k _ _
@@ -85,10 +87,10 @@ theorem finite_projective_H0_and_bijective_baseChange_of_proper_flat_of_etale_cl
     (hEtaleFiber : (pullback.snd f
       (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))).appTop.hom.Etale) :
     let M : X.Modules := SheafOfModules.unit X.ringCatSheaf
-    Module.Finite R ((ofModules f M).H0 𝒰) ∧
-      Module.Projective R ((ofModules f M).H0 𝒰) ∧
+    Module.Finite R ((toOModulePresheaf f M).H0 𝒰) ∧
+      Module.Projective R ((toOModulePresheaf f M).H0 𝒰) ∧
       ∀ (A : Type u) [CommRing A] [Algebra R A],
-        Function.Bijective (TwoChartCech.kerBaseChangeHom ((ofModules f M).d 𝒰 0) A) := by
+        Function.Bijective (TwoChartCech.kerBaseChangeHom ((toOModulePresheaf f M).d 𝒰 0) A) := by
   intro M
   let k := IsLocalRing.ResidueField R
   let q : Spec (CommRingCat.of k) ⟶ Spec (CommRingCat.of R) :=
@@ -115,24 +117,8 @@ theorem finite_projective_H0_and_bijective_baseChange_of_proper_flat_of_etale_cl
     apply (show Function.LeftInverse (e.inv.app ⊤) (e.hom.app ⊤) from hleft).injective
     exact (Scheme.Modules.pullbackUnitIso_hom_app_pullbackLocalSection_toUnitSection
       p ⊤ s).trans hs
-  have htriv := (Scheme.Modules.isInvertible_unit X).exists_trivialization
+  have htriv := (Scheme.Modules.IsInvertible.unit X).exists_trivialization
   have hk := surjective_kerBaseChangeHom_of_surjective_pullbackUnit f M 𝒰 htriv k hUnit
   exact finite_projective_H0_of_residue_surjective f M htriv 𝒰 hk
-
-/-- The actual structure-sheaf H⁰ of a proper flat geometrically reduced family
-over a Noetherian local ring is finite projective and its canonical kernel
-comparison is bijective after every scalar extension. -/
-theorem finite_projective_H0_and_bijective_baseChange_of_proper_flat_geometricallyReduced_local
-    {R : Type u} [CommRing R] [IsNoetherianRing R] [IsLocalRing R]
-    {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of R))
-    [IsProper f] [Flat f] [GeometricallyReduced f] (𝒰 : X.OrderedAffineCover) :
-    let M : X.Modules := SheafOfModules.unit X.ringCatSheaf
-    Module.Finite R ((ofModules f M).H0 𝒰) ∧
-      Module.Projective R ((ofModules f M).H0 𝒰) ∧
-      ∀ (A : Type u) [CommRing A] [Algebra R A],
-        Function.Bijective (TwoChartCech.kerBaseChangeHom ((ofModules f M).d 𝒰 0) A) := by
-  exact finite_projective_H0_and_bijective_baseChange_of_proper_flat_of_etale_closedFiber f 𝒰
-    (finite_etale_appTop_of_isProper_of_geometricallyReduced_overField
-      (pullback.snd f (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))))).2
 
 end AlgebraicGeometry.OModulePresheaf

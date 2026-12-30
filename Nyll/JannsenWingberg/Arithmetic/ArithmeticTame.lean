@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -166,23 +166,23 @@ theorem padicInertiaInclusion_mem_wild_iff (x : Ip) :
 theorem padicWildSubgroup_hasPGroupOpenNormalBasis :
     ProCGroups.ProC.HasPGroupOpenNormalBasis p (padicWildSubgroup p Qp) := by
   let f := padicInertiaInclusion p Qp
-  have hf (x : Pp) : f x.1 ∈ padicWildSubgroup p Qp :=
-    (padicInertiaInclusion_mem_wild_iff p Qp x.1).2 x.2
+  have hf (x : Pp) : f x.val ∈ padicWildSubgroup p Qp :=
+    (padicInertiaInclusion_mem_wild_iff p Qp x.val).2 x.property
   let fP : Pp →ₜ* padicWildSubgroup p Qp :=
     { toMonoidHom := (f.toMonoidHom.comp (Pp).subtype).codRestrict _ hf
       continuous_toFun :=
-        (f.continuous_toFun.comp continuous_subtype_val).subtype_mk hf }
+        (f.continuous_toFun.comp continuous_subtypeVal).subtype_mk hf }
   have hfP : Function.Surjective fP := by
     intro x
-    have hx := x.2
-    change x.1 ∈ (((Pp).map iMap).map dMap) at hx
+    have hx := x.property
+    change x.val ∈ (((Pp).map iMap).map dMap) at hx
     rw [Subgroup.map_map] at hx
     obtain ⟨y, hy, h⟩ := Subgroup.mem_map.mp hx
     exact ⟨⟨y, hy⟩, Subtype.ext h⟩
   have hfP_injective : Function.Injective fP := by
     intro x y h
     apply Subtype.ext
-    exact Subtype.ext (congrArg (fun t : padicWildSubgroup p Qp => t.1) h)
+    exact Subtype.ext (congrArg (fun t : padicWildSubgroup p Qp => t.val) h)
   have : CompactSpace Pp := actualNormalizationWildGroup_compactSpace Ap Kp Ωp Qp
   have : T2Space Gp := krullTopology_t2
   let e := ProCGroups.ContinuousMulEquiv.ofBijectiveCompactToT2 fP.toMonoidHom

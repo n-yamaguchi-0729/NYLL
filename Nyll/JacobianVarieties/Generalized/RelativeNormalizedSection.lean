@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
 public import Nyll.JacobianVarieties.Generalized.NormalizedSectionLift
 public import Nyll.AlgebraicCurves.Cohomology.Cech.Comparison.FiniteModules
 public import Nyll.AlgebraicCurves.Cohomology.Cech.Comparison.FiniteToOrderedAffineCoverIff
@@ -14,6 +15,7 @@ public import Nyll.AlgebraicCurves.Geometry.Schemes.Cohomology.TwoAffineCoverSub
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
+public import Nyll.SchemeTheory.Cohomology.Sheaves.ModuleSheafPresheaf
 
 /-!
 # Actual normalized sections over a noetherian affine base
@@ -24,6 +26,8 @@ specified frame on the whole Cartier modulus, including its nilpotents.
 -/
 
 @[expose] public section
+
+open AlgebraicGeometry.Scheme.Modules (toOModulePresheaf)
 
 noncomputable section
 
@@ -50,12 +54,12 @@ theorem exists_normalizedSection_of_fibre_H1
           (pullback.fst c (Scheme.TwoAffineOpenCover.specMap R k))).obj
             (M.L ⊗ I.module))).H1) :
     ∃ s : 𝟙_ X.Modules ⟶ M.L,
-      pullbackSection I.subschemeι s ≫ M.trivialization.hom =
+      pullbackUnitHom I.subschemeι s ≫ M.trivialization.hom =
         𝟙 (𝟙_ I.subscheme.Modules) := by
   let F := M.L ⊗ I.module
-  have hF : IsInvertible F := M.isInvertible.tensor hI.isInvertible_module
+  have hF : Scheme.Modules.IsInvertible F := M.isInvertible.tensor hI.isInvertible_module
   have hfin := (OModulePresheaf.cechFinite_toOrderedAffineCover_iff
-    (OModulePresheaf.ofModules c F) 𝒱).mp
+    (toOModulePresheaf c F) 𝒱).mp
       (OModulePresheaf.cechFinite_ofModules_of_locallyTrivial c F
         hF.exists_trivialization 𝒱.toOrderedAffineCover)
   have hvan : Subsingleton (𝒱.sectionsOf c F).H1 :=
@@ -73,12 +77,12 @@ theorem exists_normalizedSection_of_geometric_H1
           (pullback.fst c (Scheme.TwoAffineOpenCover.specMap R k))).obj
             (M.L ⊗ I.module))).H1) :
     ∃ s : 𝟙_ X.Modules ⟶ M.L,
-      pullbackSection I.subschemeι s ≫ M.trivialization.hom =
+      pullbackUnitHom I.subschemeι s ≫ M.trivialization.hom =
         𝟙 (𝟙_ I.subscheme.Modules) := by
   apply exists_normalizedSection_of_fibre_H1 c 𝒱 I hI M
   intro k _ _
   let F := M.L ⊗ I.module
-  have hF : IsInvertible F := M.isInvertible.tensor hI.isInvertible_module
+  have hF : Scheme.Modules.IsInvertible F := M.isInvertible.tensor hI.isInvertible_module
   let A := AlgebraicClosure k
   obtain ⟨⟨eA⟩, _, _⟩ :=
     Scheme.TwoAffineOpenCover.exists_cech_sectionsOf_baseChange_equiv_of_locallyTrivial
@@ -113,20 +117,15 @@ theorem exists_normalizedSection_of_geometric_eulerChar_bound
         ((Module.finrank k (𝒲.sectionsOf π (𝟙_ _)).H0 : ℤ) -
           Module.finrank k (𝒲.sectionsOf π (𝟙_ _)).H1)) :
     ∃ s : 𝟙_ X.Modules ⟶ M.L,
-      pullbackSection I.subschemeι s ≫ M.trivialization.hom =
+      pullbackUnitHom I.subschemeι s ≫ M.trivialization.hom =
         𝟙 (𝟙_ I.subscheme.Modules) := by
   apply exists_normalizedSection_of_geometric_H1 c 𝒱 I hI M
   intro k _ _ _
   let σ := Scheme.TwoAffineOpenCover.specMap R k
   let f := pullback.fst c σ
   let π := pullback.snd c σ
-  have : MorphismProperty.IsStableUnderBaseChange
-      (fun {X Y : Scheme.{u}} (g : X ⟶ Y) => SmoothOfRelativeDimension 1 g) :=
-    smoothOfRelativeDimension_isStableUnderBaseChange 1
   have : SmoothOfRelativeDimension 1 π :=
-    MorphismProperty.IsStableUnderBaseChange.of_isPullback
-      (P := fun {X Y : Scheme.{u}} (g : X ⟶ Y) => SmoothOfRelativeDimension 1 g)
-      (IsPullback.of_hasPullback c σ) inferInstance
+    SmoothOfRelativeDimension.pullback_snd 1 c σ
   have : IsIntegral (Limits.pullback c σ) :=
     GeometricallyIntegral.geometrically_isIntegral σ f π (IsPullback.of_hasPullback c σ)
   exact IsInvertible.subsingleton_H1_sectionsOf_of_le_eulerChar_sub k π

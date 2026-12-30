@@ -49,7 +49,11 @@ def powerSeriesEquivCompletionIntegers
         apply Subtype.ext
         change E.symm (algebraMap K (LaurentSeries K) a) =
           algebraMap K v.adicCompletion a
-        exact E.symm.commutes a }
+        have h : algebraMap K (LaurentSeries K) a = a • (1 : LaurentSeries K) := by
+          change HahnSeries.ofPowerSeries ℤ K (PowerSeries.C a) = _
+          rw [HahnSeries.ofPowerSeries_C, ← HahnSeries.C_mul_eq_smul, mul_one]
+        rw [h, Algebra.algebraMap_eq_smul_one]
+        exact (E.symm.map_smul' a 1).trans (congrArg (a • ·) (map_one E.symm)) }
   refine AlgEquiv.ofBijective j ⟨?_, ?_⟩
   · intro f g h
     apply HahnSeries.ofPowerSeries_injective (Γ := ℤ) (R := K)

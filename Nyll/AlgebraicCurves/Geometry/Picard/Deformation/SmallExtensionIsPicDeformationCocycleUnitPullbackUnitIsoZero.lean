@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_SmallExtension_isPicDeformationCocycle_unit_pullbackUnitIso_zero.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -19,104 +13,67 @@ public import Nyll.AlgebraicCurves.Geometry.Picard.Deformation.CechObstruction
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Sections.UnitAutSectionTransUnitAutSectionRefl
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.PullbackCompHomAppCompPullbackUnitIsoHom
 
-/-!
-# Small Extension is Pic Deformation Cocycle unit pullback Unit Iso zero
--/
+/-! The unit bundle has zero deformation cocycle. -/
 
-@[expose] public section
+public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Picard.Proofs
-namespace SmallExtension_isPicDeformationCocycle_unit_pullbackUnitIso_zero
-
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry Opposite TopologicalSpace
-
+open CategoryTheory
 universe u
 
-namespace UnitClassZero
+namespace AlgebraicGeometry.SmallExtension
+open Scheme.Modules
 
-open _root_.AlgebraicGeometry.Scheme.Modules
+section
+variable {X Y Z : Scheme.{u}}
 
-
-section coh
-variable {T' T : Scheme.{u}}
-
-lemma congr_unit_hom {f f' : T' ⟶ T} (H : f = f') :
-    (pullbackCongr H).hom.app (SheafOfModules.unit T.ringCatSheaf) ≫ (pullbackUnitIso f').hom =
-      (pullbackUnitIso f).hom := by
-  subst H
-  exact Category.id_comp (pullbackUnitIso f).hom
-
-lemma congr_unit_inv {f f' : T' ⟶ T} (H : f = f') :
-    (pullbackCongr H).inv.app (SheafOfModules.unit T.ringCatSheaf) ≫ (pullbackUnitIso f).hom =
-      (pullbackUnitIso f').hom := by
-  subst H
-  exact Category.id_comp (pullbackUnitIso f).hom
-
-lemma comp_inv_map_unit {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) :
-    (pullbackComp f g).inv.app (SheafOfModules.unit Z.ringCatSheaf) ≫
-      (Scheme.Modules.pullback f).map (pullbackUnitIso g).hom ≫ (pullbackUnitIso f).hom =
-      (pullbackUnitIso (f ≫ g)).hom := by
-  erw [← Scheme.Modules.pullbackComp_hom_app_comp_pullbackUnitIso_hom f g]
-  erw [Iso.inv_hom_id_app_assoc]
-
-end coh
-
-variable {X : Scheme.{u}}
-
-/-- The canonical Čech trivialization of the unit module on the ordered affine cover. -/
-noncomputable def canTriv (𝒰 : X.OrderedAffineCover) :
-    CechTrivialisation 𝒰 (SheafOfModules.unit X.ringCatSheaf) := fun a => pullbackUnitIso (𝒰.U a).ι
-
-lemma canTriv_restrict (𝒰 : X.OrderedAffineCover) {a : 𝒰.ι} {W : X.Opens} (h : W ≤ 𝒰.U a) :
-    (canTriv 𝒰).restrict h = pullbackUnitIso W.ι := by
+private theorem unit_along (p : Y ⟶ X) (q : Z ⟶ Y) (r : Z ⟶ X) (h : q ≫ p = r) :
+    restrictTrivialisation (SheafOfModules.unit X.ringCatSheaf) p r q h (pullbackUnitIso p) =
+      pullbackUnitIso r := by
+  subst r
   apply Iso.ext
-  change (pullbackCongr (X.homOfLE_ι h)).inv.app (SheafOfModules.unit X.ringCatSheaf) ≫
-      (pullbackComp (X.homOfLE h) (𝒰.U a).ι).inv.app (SheafOfModules.unit X.ringCatSheaf) ≫
-        (Scheme.Modules.pullback (X.homOfLE h)).map (pullbackUnitIso (𝒰.U a).ι).hom ≫
-          (pullbackUnitIso (X.homOfLE h)).hom =
-    (pullbackUnitIso W.ι).hom
-  rw [comp_inv_map_unit]
-  exact congr_unit_inv _
+  change 𝟙 _ ≫ (pullbackComp q p).inv.app (SheafOfModules.unit X.ringCatSheaf) ≫
+      (Scheme.Modules.pullback q).map (pullbackUnitIso p).hom ≫ (pullbackUnitIso q).hom =
+    (pullbackUnitIso (q ≫ p)).hom
+  have unit := pullbackComp_hom_app_comp_pullbackUnitIso_hom q p
+  have cancel := congrArg ((pullbackComp q p).inv.app (SheafOfModules.unit X.ringCatSheaf) ≫ ·) unit
+  erw [Iso.inv_hom_id_app_assoc (pullbackComp q p)] at cancel
+  rw [Category.id_comp]
+  exact cancel.symm
 
-lemma uAS_eq_one_of_eq_refl {Y : Scheme.{u}} (W : Y.Opens)
-    (e : SheafOfModules.unit ((W : Scheme.{u})).ringCatSheaf ≅ SheafOfModules.unit ((W :
-      Scheme.{u})).ringCatSheaf)
-    (h : e = Iso.refl _) : unitAutSection W e = 1 := by
-  subst h
-  exact (Scheme.Modules.unitAutSection_trans_and_unitAutSection_refl W).2
+private theorem reverse_congr {p q : Z ⟶ X} (h : p = q) :
+    (pullbackCongr h.symm).hom = (pullbackCongr h).inv := by
+  cases h
+  rfl
 
-lemma uAS_symm_trans {Y : Scheme.{u}} (W : Y.Opens) {A : ((W : Scheme.{u})).Modules}
-    (e : A ≅ SheafOfModules.unit ((W : Scheme.{u})).ringCatSheaf) :
-    unitAutSection W (e.symm ≪≫ e) = 1 :=
-  uAS_eq_one_of_eq_refl W _ (Iso.symm_self_id e)
+private noncomputable def unitCharts (K : X.OrderedAffineCover) :
+    CechTrivialisation K (SheafOfModules.unit X.ringCatSheaf) :=
+  fun j => pullbackUnitIso (K.U j).ι
 
-lemma canTriv_transition (𝒰 : X.OrderedAffineCover) (s : 𝒰.Idx 1) : (canTriv 𝒰).transition s = 1 :=
-  by
-  simp only [CechTrivialisation.transition, CechTrivialisation.transitionSection, canTriv_restrict]
-  exact uAS_symm_trans _ _
+private theorem unit_on_open (K : X.OrderedAffineCover) {j : K.ι} {W : X.Opens}
+    (h : W ≤ K.U j) : (unitCharts K).restrict h = pullbackUnitIso W.ι :=
+  unit_along _ _ _ (X.homOfLE_ι h)
 
-lemma canTriv_comap (𝒰 : X.OrderedAffineCover) {X₀ : Scheme.{u}} (g : X₀ ⟶ X) [IsAffineHom g] (a :
-  𝒰.ι) :
-    (canTriv 𝒰).comap g a =
-      (Scheme.Modules.pullback ((𝒰.comap g).U a).ι).mapIso (pullbackUnitIso g) ≪≫
-        pullbackUnitIso ((𝒰.comap g).U a).ι := by
+private theorem unit_on_fibre (K : X.OrderedAffineCover) (g : Y ⟶ X) [IsAffineHom g]
+    (j : K.ι) : (unitCharts K).comap g j =
+      (Scheme.Modules.pullback ((K.preimage g).U j).ι).mapIso (pullbackUnitIso g) ≪≫
+        pullbackUnitIso ((K.preimage g).U j).ι := by
+  have eq := unit_along (K.U j).ι (g ∣_ K.U j) _ (morphismRestrict_ι g (K.U j))
   apply Iso.ext
-  change (pullbackComp (g ⁻¹ᵁ 𝒰.U a).ι g).hom.app (SheafOfModules.unit X.ringCatSheaf) ≫
-      (pullbackCongr (morphismRestrict_ι g (𝒰.U a)).symm).hom.app (SheafOfModules.unit
-        X.ringCatSheaf) ≫
-        (pullbackComp (g ∣_ 𝒰.U a) (𝒰.U a).ι).inv.app (SheafOfModules.unit X.ringCatSheaf) ≫
-          (Scheme.Modules.pullback (g ∣_ 𝒰.U a)).map (pullbackUnitIso (𝒰.U a).ι).hom ≫
-            (pullbackUnitIso (g ∣_ 𝒰.U a)).hom =
-    (Scheme.Modules.pullback (g ⁻¹ᵁ 𝒰.U a).ι).map (pullbackUnitIso g).hom ≫ (pullbackUnitIso (g ⁻¹ᵁ
-      𝒰.U a).ι).hom
-  rw [comp_inv_map_unit, congr_unit_hom]
-  exact Scheme.Modules.pullbackComp_hom_app_comp_pullbackUnitIso_hom _ _
+  have post := congrArg (fun e => (pullbackComp (g ⁻¹ᵁ K.U j).ι g).hom.app
+    (SheafOfModules.unit X.ringCatSheaf) ≫ e) (congrArg Iso.hom eq)
+  unfold CechTrivialisation.comap
+  simp only [Iso.trans_hom]
+  exact post.trans (pullbackComp_hom_app_comp_pullbackUnitIso_hom _ _)
 
-end UnitClassZero
+private theorem identity_section (W : X.Opens) {M : (W : Scheme.{u}).Modules}
+    (t : M ≅ SheafOfModules.unit (W : Scheme.{u}).ringCatSheaf) :
+    unitAutSection W (t.symm ≪≫ t) = 1 := by
+  erw [Iso.symm_self_id]
+  exact (unitAutSection_trans_and_unitAutSection_refl W).2
 
-theorem _root_.AlgebraicGeometry.SmallExtension.isPicDeformationCocycle_unit_pullbackUnitIso_zero
+end
+
+theorem isPicDeformationCocycle_unit_pullbackUnitIso_zero
     {B₁ : Type u} [CommRing B₁] {k : Type u} [Field k]
     (V : Type u) [AddCommGroup V] [Module k V] [Module B₁ V] (ι : V →ₗ[B₁] B₁)
     {X X₀ Xk : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of B₁))
@@ -124,15 +81,23 @@ theorem _root_.AlgebraicGeometry.SmallExtension.isPicDeformationCocycle_unit_pul
     (g : X₀ ⟶ X) [IsAffineHom g] (𝒰 : X.OrderedAffineCover) :
     SmallExtension.IsPicDeformationCocycle V ι f fk i g 𝒰 (SheafOfModules.unit X.ringCatSheaf)
       (Scheme.Modules.pullbackUnitIso g) 0 := by
-  refine ⟨UnitClassZero.canTriv 𝒰, fun _ => 1, fun _ => 1, fun _ => mul_one 1, fun a => ?_, fun s
-    => ?_⟩
-  · rw [map_one, UnitClassZero.canTriv_comap]
-    exact (UnitClassZero.uAS_symm_trans _ _).symm
-  · rw [UnitClassZero.canTriv_transition, map_one, map_one]
-    refine ⟨0, fun _ => 0, fun _ => 0, ?_, fun ξ => ?_⟩
+  have overlap (s : 𝒰.Idx 1) : (unitCharts 𝒰).transition s = 1 := by
+    unfold CechTrivialisation.transition CechTrivialisation.transitionSection
+    rw [unit_on_open, unit_on_open]
+    exact identity_section _ _
+  refine ⟨unitCharts 𝒰, 1, 1, ?_, ?_, ?_⟩
+  · intro a
+    exact one_mul _
+  · intro a
+    simp only [Pi.one_apply, map_one]
+    rw [unit_on_fibre 𝒰 g a]
+    exact (identity_section ((𝒰.preimage g).U a) _).symm
+  · intro s
+    simp only [Pi.one_apply, overlap, map_one]
+    refine ⟨0, Fin.elim0, Fin.elim0, ?_, ?_⟩
     · simp only [Finset.univ_eq_empty, Finset.sum_empty, mul_one, sub_self]
-    · simp only [map_zero, Finset.univ_eq_empty, Finset.sum_empty]
+    · intro ξ
+      simp only [Finset.univ_eq_empty, Finset.sum_empty]
       rfl
-end SmallExtension_isPicDeformationCocycle_unit_pullbackUnitIso_zero
-end AlgebraicCurves.Geometry.Picard.Proofs
-end ProofImplementation
+
+end AlgebraicGeometry.SmallExtension

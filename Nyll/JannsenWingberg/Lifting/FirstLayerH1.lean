@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -37,7 +37,7 @@ theorem exists_firstLayerH1LinearEquiv (p : ℕ)
     {W : Type w} [CommGroup W] [TopologicalSpace W] [DiscreteTopology W]
     [Module (ZMod p) (Additive W)] (r : π.toMonoidHom.ker →ₜ* W) (hr : Function.Surjective r)
     (hKer : ∀ x : π.toMonoidHom.ker, r x = 1 → (x : E) ∈ F)
-    (hj : ∀ (j : J) (x : π.toMonoidHom.ker), r (MulAut.conjNormal (s j.1) x) = r x) :
+    (hj : ∀ (j : J) (x : π.toMonoidHom.ker), r (MulAut.conjNormal (s j.val) x) = r x) :
     let Γ := J.comap π.toMonoidHom
     let P := π.toMonoidHom.ker
     let H := ContinuousH1ZMod (p := p) (G := Γ)
@@ -46,22 +46,22 @@ theorem exists_firstLayerH1LinearEquiv (p : ℕ)
     ∃ e : H ≃ₗ[ZMod p] Wd × HJ,
       (∀ (c : H) (x : P) (g : Γ), (g : E) = (x : E) →
         (e c).1 (Additive.ofMul (r x)) = c (Additive.ofMul g)) ∧
-      ∀ (c : H) (j : J) (g : Γ), (g : E) = s j.1 →
+      ∀ (c : H) (j : J) (g : Γ), (g : E) = s j.val →
         (e c).2 (Additive.ofMul j) = c (Additive.ofMul g) := by
   intro Γ P H HJ Wd
   let A := Multiplicative (ZMod p)
   let eSplit := splitCharacterEquiv (A := A) π s hs J
   have hP (x : P) : (x : E) ∈ Γ := by
     change π x ∈ J
-    rw [show π x = 1 from MonoidHom.mem_ker.mp x.2]
+    rw [show π x = 1 from MonoidHom.mem_ker.mp x.property]
     exact J.one_mem
-  let iP (x : P) : Γ := ⟨x.1, hP x⟩
-  have hJ (j : J) : s j.1 ∈ Γ := by
-    change π (s j.1) ∈ J
-    rw [show π (s j.1) = j.1 from DFunLike.congr_fun hs j.1]
-    exact j.2
-  let iJ (j : J) : Γ := ⟨s j.1, hJ j⟩
-  let cP (c : H) : P →ₜ* A := (eSplit (characterOfH1 c)).1.1
+  let iP (x : P) : Γ := ⟨x.val, hP x⟩
+  have hJ (j : J) : s j.val ∈ Γ := by
+    change π (s j.val) ∈ J
+    rw [show π (s j.val) = j.val from DFunLike.congr_fun hs j.val]
+    exact j.property
+  let iJ (j : J) : Γ := ⟨s j.val, hJ j⟩
+  let cP (c : H) : P →ₜ* A := (eSplit (characterOfH1 c)).1.val
   let cJ (c : H) : J →ₜ* A := (eSplit (characterOfH1 c)).2
   have hcP (c : H) (x : P) : cP c x = Multiplicative.ofAdd (c (Additive.ofMul (iP x))) := rfl
   have hcJ (c : H) (j : J) : cJ c j = Multiplicative.ofAdd (c (Additive.ofMul (iJ j))) := rfl
@@ -125,10 +125,10 @@ theorem exists_firstLayerH1LinearEquiv (p : ℕ)
       let l₀ : W →ₜ* A :=
         ⟨AddMonoidHom.toMultiplicativeRight z.1.toAddMonoidHom, continuous_of_discreteTopology⟩
       let a : P →ₜ* A := l₀.comp r
-      have ha (j : J) (x : P) : a (MulAut.conjNormal (s j.1) x) = a x :=
+      have ha (j : J) (x : P) : a (MulAut.conjNormal (s j.val) x) = a x :=
         congrArg l₀ (hj j x)
       let w : {χ : P →ₜ* A // ∀ j : J, ∀ x : P,
-          χ (MulAut.conjNormal (s j.1) x) = χ x} × (J →ₜ* A) :=
+          χ (MulAut.conjNormal (s j.val) x) = χ x} × (J →ₜ* A) :=
         (⟨a, ha⟩, characterOfH1 z.2)
       let c := h1OfCharacter (eSplit.symm w)
       have hSplit : eSplit (characterOfH1 c) = w := eSplit.apply_symm_apply w
@@ -138,7 +138,7 @@ theorem exists_firstLayerH1LinearEquiv (p : ℕ)
         change (u c).toFun y = z.1.toFun y
         rw [← he]
         exact (congrArg Multiplicative.toAdd (hl c x)).trans
-          (congrArg (fun k => (k.1.1 x).toAdd) hSplit)
+          (congrArg (fun k => (k.1.val x).toAdd) hSplit)
       · exact congrArg (fun k => (k.2 j.toMul).toAdd) hSplit
   let e := LinearEquiv.ofBijective (f.toZModLinearMap p) hf
   refine ⟨e, ?_, ?_⟩

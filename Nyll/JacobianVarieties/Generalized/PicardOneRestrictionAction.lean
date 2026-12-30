@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -43,11 +42,15 @@ theorem modulusRestrictionOneSheaf_action
   let J := Scheme.fppfTopology.over (Spec (CommRingCat.of R))
   let ηG := toSheafify J (modulusPicardZeroGroupPresheaf c i)
   let ηP := toSheafify J (modulusPicardOnePresheaf c i)
+  have : Presheaf.IsLocallySurjective J ηG :=
+    Presheaf.isLocallySurjective_toSheafify'.{u, u + 1} J (modulusPicardZeroGroupPresheaf c i)
+  have : Presheaf.IsLocallySurjective J ηP :=
+    Presheaf.isLocallySurjective_toSheafify'.{u, u + 1} J (modulusPicardOnePresheaf c i)
   let ηG' := toSheafify J (modulusPicardZeroGroupPresheaf c i')
   let ηP' := toSheafify J (modulusPicardOnePresheaf c i')
   let rG := modulusRestrictionZeroSheaf c j w
   let rP := modulusRestrictionOneSheaf c j w
-  apply (((isSheaf_iff_isSheaf_of_type _ _).1 (modulusPicardOneSheaf c i').2).isSeparated _
+  apply (((isSheaf_iff_isSheaf_of_type _ _).1 (modulusPicardOneSheaf c i').property).isSeparated _
     (J.intersection_covering (Presheaf.imageSieve_mem J ηG g)
       (Presheaf.imageSieve_mem J ηP x))).ext
   rintro Y f ⟨⟨g₀, hg⟩, ⟨x₀, hx⟩⟩

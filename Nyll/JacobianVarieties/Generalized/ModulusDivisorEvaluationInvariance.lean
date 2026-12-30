@@ -92,7 +92,7 @@ theorem divisorEvaluation_sub_nsmul_eq_of_familyClass_div_pow_eq
   simp only [map_div, map_pow, ofMul_div, ofMul_pow] at he'
   have hk : M.rigidifiedDivisorAwayHom I hI ((V₀ - n₀ • VP) - (V₁ - n₁ • VP)) = 0 := by
     change M.rigidifiedDivisorHom I hI
-      ((V₀.1 - n₀ • VP.1) - (V₁.1 - n₁ • VP.1)) = 0
+      ((V₀.val - n₀ • VP.val) - (V₁.val - n₁ • VP.val)) = 0
     simp only [map_sub, map_nsmul]
     rw [M.rigidifiedDivisorHom_supportedFamily D E₀ h₀,
       M.rigidifiedDivisorHom_supportedFamily D E₁ h₁,
@@ -101,7 +101,7 @@ theorem divisorEvaluation_sub_nsmul_eq_of_familyClass_div_pow_eq
   have hp := M.rigidifiedDivisorAwayHom_ker_le_principal I hI
     ((V₀ - n₀ • VP) - (V₁ - n₁ • VP)) hk
   have hv := ha.evaluation_eq_zero hp
-  change Divisor.evaluation a ((V₀.1 - n₀ • VP.1) - (V₁.1 - n₁ • VP.1)) = 0 at hv
+  change Divisor.evaluation a ((V₀.val - n₀ • VP.val) - (V₁.val - n₁ • VP.val)) = 0 at hv
   simp only [map_sub, map_nsmul] at hv
   exact sub_eq_zero.mp hv
 

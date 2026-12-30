@@ -52,7 +52,7 @@ theorem restriction_coordinates [Finite ι] [Finite κ] (a : S ⊗[R] A) (j : κ
 /-- The actual tensor-algebra kernel consists exactly of the free kernel coordinates. -/
 def tensorKernelCoordinatesEquiv :
     RingHom.ker (Algebra.TensorProduct.map (AlgHom.id R S) f).toRingHom ≃ (ι → S) where
-  toFun a i := coordinates bA a.1 (Sum.inl i)
+  toFun a i := coordinates bA a.val (Sum.inl i)
   invFun x := ⟨element bA (Sum.elim x (fun _ => 0)), by
     change Algebra.TensorProduct.map (AlgHom.id R S) f
       (element bA (Sum.elim x (fun _ => 0))) = 0
@@ -60,23 +60,23 @@ def tensorKernelCoordinatesEquiv :
     simp only [Sum.elim_inr, element, TensorProduct.zero_tmul, Finset.sum_const_zero]⟩
   left_inv a := by
     apply Subtype.ext
-    change element bA (Sum.elim (fun i => coordinates bA a.1 (Sum.inl i)) (fun _ => 0)) = a.1
+    change element bA (Sum.elim (fun i => coordinates bA a.val (Sum.inl i)) (fun _ => 0)) = a.val
     calc
-      _ = element bA (coordinates bA a.1) := by
+      _ = element bA (coordinates bA a.val) := by
         apply congrArg (element bA)
         funext i
         cases i with
         | inl i => rfl
         | inr j =>
-            have h := restriction_coordinates bA bB f hleft hright a.1 j
-            have ha : Algebra.TensorProduct.map (AlgHom.id R S) f a.1 = 0 := a.property
+            have h := restriction_coordinates bA bB f hleft hright a.val j
+            have ha : Algebra.TensorProduct.map (AlgHom.id R S) f a.val = 0 := a.property
             rw [ha] at h
             have hzero : coordinates bB (0 : S ⊗[R] B) j = 0 := by
               change (Algebra.TensorProduct.basis S bB).repr 0 j = 0
               rw [map_zero]
               rfl
             exact hzero.symm.trans h
-      _ = _ := element_coordinates bA a.1
+      _ = _ := element_coordinates bA a.val
   right_inv x := by
     funext i
     exact coordinates_element bA (Sum.elim x (fun _ => 0)) (Sum.inl i)
@@ -113,16 +113,16 @@ def nilpotentUnitCoordinatesEquiv : (algebraUnitRestriction (S := S) f).ker ≃ 
 /-- Restriction on coefficients preserves the literal unit kernel as a group. -/
 def tensorUnitKernelMap (g : S →ₐ[R] T) :
     (algebraUnitRestriction (S := S) f).ker →* (algebraUnitRestriction (S := T) f).ker where
-  toFun u := ⟨unitMap g u.1, by
+  toFun u := ⟨unitMap g u.val, by
     rw [MonoidHom.mem_ker, algebraUnitRestriction_naturality, u.property, map_one]⟩
   map_one' := Subtype.ext (map_one (unitMap g))
-  map_mul' u v := Subtype.ext (map_mul (unitMap g) u.1 v.1)
+  map_mul' u v := Subtype.ext (map_mul (unitMap g) u.val v.val)
 
 /-- The kernel coordinates are the original coordinates of the unit minus one. -/
 theorem nilpotentUnitCoordinatesEquiv_apply
     (u : (algebraUnitRestriction (S := S) f).ker) (i : ι) :
     nilpotentUnitCoordinatesEquiv bA bB f hleft hright hf hnil u i =
-      coordinates bA ((u.1 : S ⊗[R] A) - 1) (Sum.inl i) := rfl
+      coordinates bA ((u.val : S ⊗[R] A) - 1) (Sum.inl i) := rfl
 
 /-- The actual affine coordinate classification is natural on every parameter algebra. -/
 theorem nilpotentUnitCoordinatesEquiv_naturality (g : S →ₐ[R] T)
@@ -130,8 +130,8 @@ theorem nilpotentUnitCoordinatesEquiv_naturality (g : S →ₐ[R] T)
     nilpotentUnitCoordinatesEquiv bA bB f hleft hright hf hnil (tensorUnitKernelMap f g u) i =
       g (nilpotentUnitCoordinatesEquiv bA bB f hleft hright hf hnil u i) := by
   change coordinates bA
-      ((Algebra.TensorProduct.map g (AlgHom.id R A)) (u.1 : S ⊗[R] A) - 1) (Sum.inl i) = _
+      ((Algebra.TensorProduct.map g (AlgHom.id R A)) (u.val : S ⊗[R] A) - 1) (Sum.inl i) = _
   rw [← map_one (Algebra.TensorProduct.map g (AlgHom.id R A)), ← map_sub]
-  exact coordinates_parameterMap bA g ((u.1 : S ⊗[R] A) - 1) (Sum.inl i)
+  exact coordinates_parameterMap bA g ((u.val : S ⊗[R] A) - 1) (Sum.inl i)
 
 end SchemeTheory.Affine.UnitNormPolynomial

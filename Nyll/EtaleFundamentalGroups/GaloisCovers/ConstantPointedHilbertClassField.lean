@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -46,11 +46,11 @@ theorem finiteEtaleFunctionFieldImage_le_hilbertClassField_forgetConstants
       [IsScalarTower C (RatFunc C) X.functionField]
       [FunctionField C X.functionField] [HasPrincipalDivisors C X.functionField]
       (Y : FiniteEtale X) [IsGalois Y] [IsMulCommutative (Aut Y)],
-    let _ : IsIntegral Y.left := coverIntegral Y
-    let _ : Algebra X.functionField Y.left.functionField := coverFieldAlgebra Y
+    let _ : IsIntegral Y.left := isIntegral_left_of_isConnected_finiteEtale Y
+    let _ : Algebra X.functionField Y.left.functionField := finiteEtaleFunctionFieldAlgebra Y
     ∀ (i : Y.left.functionField →ₐ[X.functionField] SeparableClosure X.functionField)
       (x : closedPoints X) (ε : Spec (.of C) ⟶ X)
-      (_ : ε ≫ c = 𝟙 _) (_ : ε (IsLocalRing.closedPoint C) = x.1)
+      (_ : ε ≫ c = 𝟙 _) (_ : ε (IsLocalRing.closedPoint C) = x.val)
       (s : Spec (.of C) ⟶ Y.left) (_ : s ≫ Y.hom = ε),
       i.fieldRange ≤ (hilbertClassField k X.functionField
         {((CurveModel.ofSmoothProperCurve c).placeOfPoint x).forgetConstants (K := k)}

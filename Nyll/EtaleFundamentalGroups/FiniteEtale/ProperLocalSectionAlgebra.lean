@@ -7,7 +7,6 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.ProperLocalSectionsBaseChange
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.ProperGeometricallyReducedSections
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.PullbackUnitIsoHomAppPullbackLocalSectionToUnitSection
 public import Nyll.SchemeTheory.FiniteEtale.Algebra.LocalEtaleFromClosedFiber
 public import Mathlib.RingTheory.TensorProduct.Basic
@@ -95,8 +94,6 @@ theorem finite_projective_sectionAlgebra_and_baseChange_of_etale_closedFiber
       p ⊤ s
     exact (congrArg v (he a s)).trans ((v.map_smul a _).trans
       (congrArg (fun z : Γ(pullback f (specMap R A), ⊤) => a • z) hs))
-  have hOne : β 1 = 1 := by
-    rw [Algebra.TensorProduct.one_def, hβ, map_one, map_one, one_mul]
   have hMul (x y : A ⊗[R] Γ(X, ⊤)) : β (x * y) = β x * β y := by
     induction x using TensorProduct.inductionOn with
     | add x₁ x₂ h₁ h₂ => rw [add_mul, map_add, h₁, h₂, map_add, add_mul]
@@ -106,27 +103,7 @@ theorem finite_projective_sectionAlgebra_and_baseChange_of_etale_closedFiber
       | tmul b t =>
         rw [Algebra.TensorProduct.tmul_mul_tmul, hβ, hβ, hβ, map_mul, map_mul]
         ring
-  exact ⟨AlgEquiv.ofLinearEquiv β hOne hMul, hβ⟩
-
-/-- Arbitrary base change for the actual section algebra of a proper flat
-geometrically reduced family over a Noetherian local ring. The coefficient
-algebras are the original maps from the affine bases. -/
-theorem finite_projective_sectionAlgebra_and_baseChange_local
-    {R : Type u} [CommRing R] [IsNoetherianRing R] [IsLocalRing R]
-    {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of R))
-    [IsProper f] [Flat f] [GeometricallyReduced f] :
-    let : Algebra R Γ(X, ⊤) := algebraOfHom f ⊤
-    (Module.Finite R Γ(X, ⊤) ∧ Module.Projective R Γ(X, ⊤)) ∧
-      ∀ (A : Type u) [CommRing A] [Algebra R A],
-        let : Algebra A Γ(pullback f (specMap R A), ⊤) :=
-          algebraOfHom (pullback.snd f (specMap R A)) ⊤
-        ∃ e : A ⊗[R] Γ(X, ⊤) ≃ₐ[A] Γ(pullback f (specMap R A), ⊤),
-          ∀ (a : A) (s : Γ(X, ⊤)), e (a ⊗ₜ[R] s) =
-            algebraMap A Γ(pullback f (specMap R A), ⊤) a *
-              (pullback.fst f (specMap R A)).appTop s := by
-  exact finite_projective_sectionAlgebra_and_baseChange_of_etale_closedFiber f
-    (finite_etale_appTop_of_isProper_of_geometricallyReduced_overField
-      (pullback.snd f (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))))).2
+  exact ⟨AlgEquiv.ofLinearEquiv β hMul, hβ⟩
 
 /-- Étaleness of the closed-fibre section algebra implies étaleness of the
 actual global-section algebra of a proper flat Noetherian local family. -/
@@ -157,18 +134,5 @@ theorem finite_etale_sectionAlgebra_of_proper_flat_of_etale_closedFiber
       (Scheme.ΓSpecIso (CommRingCat.of k)).inv fₖ.appTop).mpr hEtaleFiber
   have hTensorEtale : Algebra.Etale k (k ⊗[R] Γ(X, ⊤)) := Algebra.Etale.of_equiv e.symm
   exact ⟨hfin, Algebra.etale_of_finite_projective_of_etale_closedFiber R Γ(X, ⊤)⟩
-
-/-- The actual section algebra of a proper flat geometrically reduced family
-over a Noetherian local ring is finite étale. The closed-fibre comparison is
-constructed from sections, rather than assumed. -/
-theorem finite_etale_sectionAlgebra_of_proper_flat_geometricallyReduced_local
-    {R : Type u} [CommRing R] [IsNoetherianRing R] [IsLocalRing R]
-    {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of R))
-    [IsProper f] [Flat f] [GeometricallyReduced f] :
-    let : Algebra R Γ(X, ⊤) := algebraOfHom f ⊤
-    Module.Finite R Γ(X, ⊤) ∧ Algebra.Etale R Γ(X, ⊤) := by
-  exact finite_etale_sectionAlgebra_of_proper_flat_of_etale_closedFiber f
-    (finite_etale_appTop_of_isProper_of_geometricallyReduced_overField
-      (pullback.snd f (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))))).2
 
 end AlgebraicGeometry

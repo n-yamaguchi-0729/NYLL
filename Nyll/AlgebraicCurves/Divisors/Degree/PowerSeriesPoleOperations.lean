@@ -103,7 +103,7 @@ theorem exists_powerSeries_mul_linear_pole_bound
       -((D v * (n + 1) : ℕ) : ℤ) ≤ v.ord (PowerSeries.coeff n (A * B)) := by
   refine ⟨D_A + D_B, ?_⟩
   intro v n
-  simpa only [Finsupp.add_apply] using
+  simpa only [add_apply] using
     v.powerSeries_mul_coeff_ord_lower A B (D_A v) (D_B v) (hA v) (hB v) n
 
 variable [HasPrincipalDivisors K F]
@@ -130,7 +130,7 @@ theorem exists_powerSeries_inv_linear_pole_bound
   have hle : (2 * D_A v + D₀ v) * n + D₀ v ≤
       (D_A v + D_A v + D₀ v) * (n + 1) := by
     nlinarith
-  simp only [Finsupp.add_apply]
+  simp only [add_apply]
   exact (neg_le_neg (Int.ofNat_le.mpr hle)).trans h
 
 end AlgebraicCurve

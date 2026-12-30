@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -64,7 +64,7 @@ theorem tameCharacter_conjNormal_eq (p : ℕ)
   let y := MulAut.conjNormal t x * x⁻¹
   have hy : (y : TamePresentation.Carrier p) ∈ TamePresentation.inertiaSubgroup p := by
     rw [← TamePresentation.degree_kernel_eq_inertiaSubgroup]
-    change TamePresentation.degree p (t * x.1 * t⁻¹ * x.1⁻¹) = 1
+    change TamePresentation.degree p (t * x.val * t⁻¹ * x.val⁻¹) = 1
     simp only [map_mul, map_inv]
     rw [mul_right_comm ((TamePresentation.degree p) t) _ _, mul_inv_cancel, one_mul,
       mul_inv_cancel]

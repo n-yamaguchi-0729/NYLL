@@ -65,40 +65,40 @@ theorem exists_finite_thickening_with_open_projections
     change I.subschemeι ⁻¹ᵁ (f ⁻¹ᵁ U ⊓ g ⁻¹ᵁ V) = ⊤
     rw [Scheme.Hom.preimage_inf, hU, hV, inf_top_eq]
   obtain ⟨K, hK⟩ := exists_finiteSubideal_preimage_eq_top I O hO
-  have : CompactSpace K.1.subscheme :=
-    QuasiCompact.compactSpace_of_compactSpace K.1.subschemeι
-  have : QuasiSeparatedSpace K.1.subscheme :=
-    quasiSeparatedSpace_of_quasiSeparated K.1.subschemeι
-  have : LocallyOfFinitePresentation K.1.subschemeι :=
-    locallyOfFinitePresentation_subschemeι_of_fg K.1 K.2.2
-  have hrU : Set.range (K.1.subschemeι ≫ f) ⊆ Set.range U.ι := by
+  have : CompactSpace K.val.subscheme :=
+    QuasiCompact.compactSpace_of_compactSpace K.val.subschemeι
+  have : QuasiSeparatedSpace K.val.subscheme :=
+    quasiSeparatedSpace_of_quasiSeparated K.val.subschemeι
+  have : LocallyOfFinitePresentation K.val.subschemeι :=
+    locallyOfFinitePresentation_subschemeι_of_fg K.val K.property.2
+  have hrU : Set.range (K.val.subschemeι ≫ f) ⊆ Set.range U.ι := by
     rw [Scheme.Opens.range_ι]
     rintro _ ⟨x, rfl⟩
     exact (hK.ge (Set.mem_univ x)).1
-  have hrV : Set.range (K.1.subschemeι ≫ g) ⊆ Set.range V.ι := by
+  have hrV : Set.range (K.val.subschemeι ≫ g) ⊆ Set.range V.ι := by
     rw [Scheme.Opens.range_ι]
     rintro _ ⟨x, rfl⟩
     exact (hK.ge (Set.mem_univ x)).2
-  let u₀ := IsOpenImmersion.lift U.ι (K.1.subschemeι ≫ f) hrU
-  let v₀ := IsOpenImmersion.lift V.ι (K.1.subschemeι ≫ g) hrV
-  have hu₀ : u₀ ≫ U.ι = K.1.subschemeι ≫ f := IsOpenImmersion.lift_fac _ _ hrU
-  have hv₀ : v₀ ≫ V.ι = K.1.subschemeι ≫ g := IsOpenImmersion.lift_fac _ _ hrV
+  let u₀ := IsOpenImmersion.lift U.ι (K.val.subschemeι ≫ f) hrU
+  let v₀ := IsOpenImmersion.lift V.ι (K.val.subschemeι ≫ g) hrV
+  have hu₀ : u₀ ≫ U.ι = K.val.subschemeι ≫ f := IsOpenImmersion.lift_fac _ _ hrU
+  have hv₀ : v₀ ≫ V.ι = K.val.subschemeι ≫ g := IsOpenImmersion.lift_fac _ _ hrV
   have : LocallyOfFinitePresentation u₀ :=
     MorphismProperty.of_isPullback
-      (IsOpenImmersion.isPullback_lift_id (K.1.subschemeι ≫ f) U.ι hrU).flip
-      (inferInstanceAs (LocallyOfFinitePresentation (K.1.subschemeι ≫ f)))
+      (IsOpenImmersion.isPullback_lift_id (K.val.subschemeι ≫ f) U.ι hrU).flip
+      (inferInstanceAs (LocallyOfFinitePresentation (K.val.subschemeι ≫ f)))
   have : LocallyOfFinitePresentation v₀ :=
     MorphismProperty.of_isPullback
-      (IsOpenImmersion.isPullback_lift_id (K.1.subschemeι ≫ g) V.ι hrV).flip
-      (inferInstanceAs (LocallyOfFinitePresentation (K.1.subschemeι ≫ g)))
-  let a₀ : I.subscheme ⟶ K.1.subscheme := inclusion K.2.1
+      (IsOpenImmersion.isPullback_lift_id (K.val.subschemeι ≫ g) V.ι hrV).flip
+      (inferInstanceAs (LocallyOfFinitePresentation (K.val.subschemeι ≫ g)))
+  let a₀ : I.subscheme ⟶ K.val.subscheme := inclusion K.property.1
   have ha₀u : a₀ ≫ u₀ = s := by
     apply (cancel_mono U.ι).mp
-    change (inclusion K.2.1 ≫ u₀) ≫ U.ι = s ≫ U.ι
+    change (inclusion K.property.1 ≫ u₀) ≫ U.ι = s ≫ U.ι
     rw [Category.assoc, hu₀, ← Category.assoc, inclusion_subschemeι, hs]
   have ha₀v : a₀ ≫ v₀ = t := by
     apply (cancel_mono V.ι).mp
-    change (inclusion K.2.1 ≫ v₀) ≫ V.ι = t ≫ V.ι
+    change (inclusion K.property.1 ≫ v₀) ≫ V.ι = t ≫ V.ι
     rw [Category.assoc, hv₀, ← Category.assoc, inclusion_subschemeι, ht]
   let H := a₀.ker
   have huH : a₀.toImage ≫ (H.subschemeι ≫ u₀) = s := by
@@ -114,31 +114,31 @@ theorem exists_finite_thickening_with_open_projections
   obtain ⟨J, hJ⟩ := exists_finiteSubideal_isClosedImmersion H u₀
   obtain ⟨J', hJ'⟩ := exists_finiteSubideal_isClosedImmersion H v₀
   obtain ⟨L, hJL, hJ'L⟩ := exists_ge_ge J J'
-  have hLu : inclusion (show J.1 ≤ L.1 from hJL) ≫ (J.1.subschemeι ≫ u₀) =
-      L.1.subschemeι ≫ u₀ := by
+  have hLu : inclusion (show J.val ≤ L.val from hJL) ≫ (J.val.subschemeι ≫ u₀) =
+      L.val.subschemeι ≫ u₀ := by
     rw [← Category.assoc, inclusion_subschemeι]
-  have hLv : inclusion (show J'.1 ≤ L.1 from hJ'L) ≫ (J'.1.subschemeι ≫ v₀) =
-      L.1.subschemeι ≫ v₀ := by
+  have hLv : inclusion (show J'.val ≤ L.val from hJ'L) ≫ (J'.val.subschemeι ≫ v₀) =
+      L.val.subschemeι ≫ v₀ := by
     rw [← Category.assoc, inclusion_subschemeι]
-  have : IsClosedImmersion (L.1.subschemeι ≫ u₀) := hLu ▸ inferInstance
-  have : IsClosedImmersion (L.1.subschemeι ≫ v₀) := hLv ▸ inferInstance
-  have : LocallyOfFinitePresentation L.1.subschemeι :=
-    locallyOfFinitePresentation_subschemeι_of_fg L.1 L.2.2
-  let c : L.1.subscheme ⟶ P := L.1.subschemeι ≫ K.1.subschemeι
-  let a : I.subscheme ⟶ L.1.subscheme := a₀.toImage ≫ inclusion L.2.1
-  refine ⟨L.1.subscheme, c, a, L.1.subschemeι ≫ u₀, L.1.subschemeι ≫ v₀,
+  have : IsClosedImmersion (L.val.subschemeι ≫ u₀) := hLu ▸ inferInstance
+  have : IsClosedImmersion (L.val.subschemeι ≫ v₀) := hLv ▸ inferInstance
+  have : LocallyOfFinitePresentation L.val.subschemeι :=
+    locallyOfFinitePresentation_subschemeι_of_fg L.val L.property.2
+  let c : L.val.subscheme ⟶ P := L.val.subschemeι ≫ K.val.subschemeι
+  let a : I.subscheme ⟶ L.val.subscheme := a₀.toImage ≫ inclusion L.property.1
+  refine ⟨L.val.subscheme, c, a, L.val.subschemeι ≫ u₀, L.val.subschemeι ≫ v₀,
     inferInstance, inferInstance, inferInstance, inferInstance,
     inferInstance, inferInstance, ?_, ?_, ?_⟩
-  · exact (Category.assoc L.1.subschemeι K.1.subschemeι f).trans
-      ((congrArg (fun z : K.1.subscheme ⟶ X => L.1.subschemeι ≫ z) hu₀.symm).trans
-        (Category.assoc L.1.subschemeι u₀ U.ι).symm)
-  · exact (Category.assoc L.1.subschemeι K.1.subschemeι g).trans
-      ((congrArg (fun z : K.1.subscheme ⟶ Y => L.1.subschemeι ≫ z) hv₀.symm).trans
-        (Category.assoc L.1.subschemeι v₀ V.ι).symm)
-  · change (a₀.toImage ≫ inclusion L.2.1) ≫ (L.1.subschemeι ≫ K.1.subschemeι) =
+  · exact (Category.assoc L.val.subschemeι K.val.subschemeι f).trans
+      ((congrArg (fun z : K.val.subscheme ⟶ X => L.val.subschemeι ≫ z) hu₀.symm).trans
+        (Category.assoc L.val.subschemeι u₀ U.ι).symm)
+  · exact (Category.assoc L.val.subschemeι K.val.subschemeι g).trans
+      ((congrArg (fun z : K.val.subscheme ⟶ Y => L.val.subschemeι ≫ z) hv₀.symm).trans
+        (Category.assoc L.val.subschemeι v₀ V.ι).symm)
+  · change (a₀.toImage ≫ inclusion L.property.1) ≫ (L.val.subschemeι ≫ K.val.subschemeι) =
       I.subschemeι
-    rw [Category.assoc, ← Category.assoc (inclusion L.2.1),
+    rw [Category.assoc, ← Category.assoc (inclusion L.property.1),
       inclusion_subschemeι, ← Category.assoc, Scheme.Hom.toImage_imageι]
-    exact inclusion_subschemeι K.2.1
+    exact inclusion_subschemeι K.property.1
 
 end AlgebraicGeometry.ClosedImmersionApproximation

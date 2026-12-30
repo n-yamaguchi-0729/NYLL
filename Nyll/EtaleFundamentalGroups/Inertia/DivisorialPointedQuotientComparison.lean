@@ -36,17 +36,6 @@ namespace EtaleFundamentalGroups.Inertia
 
 open AlgebraicGeometry.FiniteEtale
 
-private theorem fieldComposite_isSepClosure
-    (F E Omega : Type u)
-    [Field F] [Field E] [Field Omega]
-    [Algebra F E] [Algebra E Omega] [hFOmega : Algebra F Omega]
-    [Algebra.IsSeparable F E] [IsSepClosure E Omega]
-    (hcomp : algebraMap F Omega =
-      (algebraMap E Omega).comp (algebraMap F E)) :
-    IsSepClosure F Omega := by
-  let : IsScalarTower F E Omega := IsScalarTower.of_algebraMap_eq' hcomp
-  exact ⟨IsSepClosure.sep_closed E, Algebra.IsSeparable.trans F E Omega⟩
-
 variable (K L : Type u) [Field K] [Field L] [Algebra K L]
 variable [FiniteDimensional K L] [_root_.IsGalois K L]
 
@@ -69,7 +58,7 @@ theorem fieldFiniteEtaleCoverQuotientHom_eq_restriction :
           (ξ K Omega) Y hY y) =
       finiteGaloisSeparableClosureQuotientHom (K := K) (L := L) := by
   intro Omega hOmegaCommRing hOmegaCommSemiring hKOmega hKLOmega Y hY hYGalois y
-  let : IsSepClosure K Omega := fieldComposite_isSepClosure K L Omega rfl
+  let : IsSepClosure K Omega := composite_isSepClosure K L Omega rfl
   apply MonoidHom.ext
   intro a
   let eK := absoluteGaloisToFiberAutMulEquiv K Omega inferInstance

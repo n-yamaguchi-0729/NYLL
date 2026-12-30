@@ -6,7 +6,6 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.Model
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.AffineSchemeModel
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.FiniteFamilyModel
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.FiniteTowerModel
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ConstantFieldCover
@@ -14,32 +13,13 @@ public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ConstantFieldT
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.GeometricCoverRebase
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ConstantFieldRebase
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CoefficientPullback
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ModelOverlap
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ConstantFieldLimit
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.SchemeHomDescent
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.SchemePairDescent
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.RelativeGluing
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.RecoveredOverlap
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.RecoveredCoefficientTransitions
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.RecoveredCoefficientRecovery
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.OverlapTransitionDescent
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.RecoveredFiniteStage
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.RecoveredStageRecovery
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.GlobalModel
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.PurelyInseparablePullback
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.FieldFrobeniusFactorization
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.PureInseparableAffine
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.PureInseparableAffineDescent
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.PureInseparableCoverRecovery
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.PurelyInseparableGluing
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.PureInseparableDescent
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.GluingRecovery
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.RawStageGlue
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.StageRecovery
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.RawOverlapSupplier
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.CommonCoverRecovery
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.OverCoverRecovery
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.OverCoefficientCover
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.GaloisStage
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.GaloisModel
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.FiniteField.ProperGeometricGaloisModel

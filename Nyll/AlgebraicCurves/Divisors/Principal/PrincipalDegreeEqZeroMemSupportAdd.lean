@@ -1,15 +1,9 @@
 module
 
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Divisor_exists_isPrincipal_degree_eq_zero_forall_mem_support_add_of_surgery.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
@@ -38,82 +32,40 @@ theorem
     ∃ e : Divisor K F, Divisor.IsPrincipal e ∧ Divisor.degree e = 0 ∧
       ∀ V ∈ (D + e).support, good V := by
   classical
-  obtain ⟨n, hn⟩ : ∃ n, ∑ V ∈ D.support.filter (fun V => ¬ good V), (D V).natAbs = n :=
-    ⟨_, rfl⟩
-  induction n using Nat.strong_induction_on generalizing D with
-  | _ n ih =>
-    rcases eq_or_ne n 0 with rfl | hn0
-    · refine ⟨0, ⟨1, one_ne_zero, fun v => by rw [Finsupp.zero_apply, v.ord_one]⟩,
-        map_zero Divisor.degree, ?_⟩
-      intro V hV
-      rw [add_zero] at hV
-      by_contra hbad
-      have hVmem : V ∈ D.support.filter (fun V => ¬ good V) :=
-        Finset.mem_filter.mpr ⟨hV, hbad⟩
-      have hne : (D V).natAbs ≠ 0 := by
-        simpa [Int.natAbs_ne_zero] using Finsupp.mem_support_iff.mp hV
-      have hle : (D V).natAbs ≤ ∑ V ∈ D.support.filter (fun V => ¬ good V), (D V).natAbs :=
-        Finset.single_le_sum (f := fun V => (D V).natAbs) (fun _ _ => Nat.zero_le _) hVmem
-      omega
-    · have hex : ∃ V₀ ∈ D.support.filter (fun V => ¬ good V), (D V₀).natAbs ≠ 0 := by
-        by_contra hall
-        push Not at hall
-        have : ∑ V ∈ D.support.filter (fun V => ¬ good V), (D V).natAbs = 0 :=
-          Finset.sum_eq_zero fun V hV => hall V hV
-        omega
-      obtain ⟨V₀, hV₀mem, hV₀ne⟩ := hex
-      obtain ⟨hV₀supp, hV₀bad⟩ := Finset.mem_filter.mp hV₀mem
-      obtain ⟨p, hp, hpV₀, hpdeg, hpgood⟩ := surgery V₀ hV₀bad
-      set D' : Divisor K F := D + (D V₀) • p with hD'
-      have hD'V₀ : D' V₀ = 0 := by
-        have h1 : D' V₀ = D V₀ + (D V₀) * (p V₀) := by
-          change D V₀ + (D V₀) • p V₀ = D V₀ + (D V₀) * p V₀
-          rw [smul_eq_mul]
-        rw [h1, hpV₀]
-        ring
-      have hD'eq : ∀ V, V ≠ V₀ → ¬ good V → D' V = D V := by
-        intro V hne hbad
-        have hpV : p V = 0 := by
-          by_contra hpne
-          exact hbad (hpgood V (Finsupp.mem_support_iff.mpr hpne) hne)
-        change D V + (D V₀) • p V = D V
-        rw [hpV, smul_zero, add_zero]
-      have hsub : D'.support.filter (fun V => ¬ good V)
-          ⊆ (D.support.filter (fun V => ¬ good V)).erase V₀ := by
-        intro V hV
-        obtain ⟨hVs, hVbad⟩ := Finset.mem_filter.mp hV
-        have hne : V ≠ V₀ := by
-          rintro rfl
-          exact Finsupp.mem_support_iff.mp hVs hD'V₀
-        refine Finset.mem_erase.mpr ⟨hne, Finset.mem_filter.mpr ⟨?_, hVbad⟩⟩
-        have hD'V := Finsupp.mem_support_iff.mp hVs
-        rw [hD'eq V hne hVbad] at hD'V
-        exact Finsupp.mem_support_iff.mpr hD'V
-      have hMD' : ∑ V ∈ D'.support.filter (fun V => ¬ good V), (D' V).natAbs < n := by
-        have h1 : ∑ V ∈ D'.support.filter (fun V => ¬ good V), (D' V).natAbs
-            ≤ ∑ V ∈ (D.support.filter (fun V => ¬ good V)).erase V₀, (D' V).natAbs :=
-          Finset.sum_le_sum_of_subset hsub
-        have h2 : ∑ V ∈ (D.support.filter (fun V => ¬ good V)).erase V₀, (D' V).natAbs
-            = ∑ V ∈ (D.support.filter (fun V => ¬ good V)).erase V₀, (D V).natAbs := by
-          refine Finset.sum_congr rfl fun V hV => ?_
-          obtain ⟨hne, hVmem⟩ := Finset.mem_erase.mp hV
-          rw [hD'eq V hne (Finset.mem_filter.mp hVmem).2]
-        have h3 : ∑ V ∈ (D.support.filter (fun V => ¬ good V)).erase V₀, (D V).natAbs
-            + (D V₀).natAbs = ∑ V ∈ D.support.filter (fun V => ¬ good V), (D V).natAbs :=
-          Finset.sum_erase_add _ _ hV₀mem
-        omega
-      obtain ⟨e', he'p, he'deg, he'good⟩ := ih _ hMD' D' rfl
-      refine ⟨(D V₀) • p + e', ?_, ?_, ?_⟩
-      · exact AddSubgroup.add_mem _ (AddSubgroup.zsmul_mem _
-          (Divisor.mem_principal.mpr hp) _) (Divisor.mem_principal.mpr he'p)
-      · rw [map_add, he'deg, map_zsmul, hpdeg]
-        rw [smul_zero, add_zero]
-      · intro V hV
-        have harr : D + ((D V₀) • p + e') = D' + e' := by
-          rw [hD']
-          abel
-        rw [harr] at hV
-        exact he'good V hV
+  -- On the bad places the corrections restrict to negative coordinate vectors.
+  have corrections (v : Place K F) : ∃ p : Divisor K F,
+      p ∈ Divisor.principal ∧ Divisor.degree p = 0 ∧
+      ∀ w, ¬ good w → p w = if w = v then -1 else 0 := by
+    by_cases hv : good v
+    · refine ⟨0, AddSubgroup.zero_mem _, map_zero _, fun w hw => ?_⟩
+      rw [ite_eq_right (show w ≠ v from fun h => hw (h.symm ▸ hv)), zero_apply]
+    obtain ⟨p, hp, at_v, deg, away⟩ := surgery v hv
+    refine ⟨p, Divisor.mem_principal.mpr hp, deg, fun w hw => ?_⟩
+    by_cases h : w = v
+    · subst w
+      rw [ite_eq_left rfl, at_v]
+    · rw [ite_eq_right h]
+      by_contra ne
+      exact hw (away w (Finsupp.mem_support_iff.mpr ne) h)
+  let p := fun v => (corrections v).choose
+  have hp (v : Place K F) : p v ∈ Divisor.principal ∧ Divisor.degree (p v) = 0 ∧
+      ∀ w, ¬ good w → p v w = if w = v then -1 else 0 := (corrections v).choose_spec
+  refine ⟨∑ v ∈ D.support, D v • p v, Divisor.mem_principal.mp ?_, ?_, ?_⟩
+  · exact sum_mem fun v _ => AddSubgroup.zsmul_mem _ (hp v).1 _
+  · rw [map_sum]
+    exact Finset.sum_eq_zero fun v _ => by rw [map_zsmul, (hp v).2.1, smul_zero]
+  · intro w hw
+    by_contra bad
+    apply Finsupp.mem_support_iff.mp hw
+    rw [add_apply, sum_apply, Finset.sum_eq_single w]
+    · rw [smul_apply, (hp w).2.2 w bad, ite_eq_left rfl, smul_eq_mul, mul_neg_one,
+        add_neg_cancel]
+    · intro v _ h
+      rw [smul_apply, (hp v).2.2 w bad, ite_eq_right (Ne.symm h), smul_zero]
+    · intro h
+      have zero : D w = 0 := by simpa only [Finsupp.mem_support_iff, not_not] using h
+      rw [zero, zero_smul, zero_apply]
+
 end Divisor_exists_isPrincipal_degree_eq_zero_forall_mem_support_add_of_surgery
 end AlgebraicCurves.Divisors.Proofs
 end ProofImplementation

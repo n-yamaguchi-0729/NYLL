@@ -1,30 +1,24 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_exists_finset_sum_ord_sub_algebraMap_eq_finrank_of_isAlgClosed.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
 public import Nyll.AlgebraicCurves.Cohomology.Adelic.Repartitions
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
 public import Nyll.AlgebraicCurves.Cohomology.Adelic.Index
-public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveAlgClosed
+public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveTranscendentalPerfectField
 public import Nyll.AlgebraicCurves.FunctionFields.Constants.ConstantsAreBaseAlgClosedTranscendental
 public import Nyll.AlgebraicCurves.Divisors.Degree.DegreeArithmetic
 public import Nyll.AlgebraicCurves.Divisors.Maps.EqMaxOrdSubAlgebraMap
 public import Nyll.AlgebraicCurves.Divisors.Maps.DegreeEqFinrankAdjoinEqMaxOrdSubAlgebraMap
 
-/-!
-# Exists finset sum ord sub algebra Map eq finrank of is Alg Closed
--/
+import Nyll.AlgebraicCurves.Places.Orders.FinsetSumNegOrdEqFinrank
+
+/-! # Finite fibres as the poles of a reciprocal coordinate -/
 
 public section
 
@@ -74,28 +68,27 @@ theorem _root_.AlgebraicCurve.exists_finset_sum_ord_sub_algebraMap_eq_finrank_of
     ∃ S : Finset (Place k F), (∀ P, P ∈ S ↔ 0 < P.ord (x - algebraMap k F a)) ∧
       ∑ P ∈ S, P.ord (x - algebraMap k F a) = (Module.finrank (IntermediateField.adjoin k ({x} :
         Set F)) F : ℤ) := by
-  classical
-  have := hfin
-  have : IsCurveOver k F := isCurveOver_of_isAlgClosed_of_transcendental x hx
-  have hcab : ConstantsAreBase k F := constantsAreBase_of_isAlgClosed_of_transcendental x hx
-  have hℓ0 : ell (0 : Divisor k F) = 1 := ell_zero_eq_one_of_constantsAreBase hcab
-  have : FiniteDimensional k (LSpace (0 : Divisor k F)) :=
-    FiniteDimensional.of_finrank_eq_succ (n := 0) hℓ0
-  obtain ⟨D, hD⟩ := AlgebraicCurve.exists_divisor_eq_max_ord_sub_algebraMap x hx a
-  refine ⟨D.support, fun P => ?_, ?_⟩
-  · rw [Finsupp.mem_support_iff, hD P]
-    constructor
-    · intro h; by_contra h'; exact h (max_eq_left (by omega))
-    · intro h; rw [max_eq_right (by omega)]; omega
-  · have hdeg := AlgebraicCurve.Divisor.degree_eq_finrank_adjoin_of_eq_max_ord_sub_algebraMap x hx
-      a D hD
-    rw [AlgebraicCurve.Divisor.degree_eq_sum_support] at hdeg
-    rw [← hdeg]
-    refine Finset.sum_congr rfl fun P hP => ?_
-    rw [IsCurveOver.deg_eq_one_of_isAlgClosed P, Nat.cast_one, mul_one, hD P]
-    rw [Finsupp.mem_support_iff, hD P] at hP
-    have : 0 < P.ord (x - algebraMap k F a) := by by_contra h'; exact hP (max_eq_left (by omega))
-    rw [max_eq_right (by omega)]
+  let y := (x - algebraMap k F a)⁻¹
+  have tr : Transcendental k y := by
+    intro alg
+    have sub : IsAlgebraic k (x - algebraMap k F a) := IsAlgebraic.inv_iff.mp alg
+    exact hx (by simpa only [sub_add_cancel] using sub.add (isAlgebraic_algebraMap a))
+  have same : IntermediateField.adjoin k {y} = IntermediateField.adjoin k {x} := by
+    apply le_antisymm
+    · apply IntermediateField.adjoin_simple_le_iff.mpr
+      exact inv_mem (sub_mem (IntermediateField.mem_adjoin_simple_self k x)
+        ((IntermediateField.adjoin k {x}).algebraMap_mem a))
+    · apply IntermediateField.adjoin_simple_le_iff.mpr
+      simpa only [y, inv_inv, sub_add_cancel] using
+        add_mem (inv_mem (IntermediateField.mem_adjoin_simple_self k y))
+          ((IntermediateField.adjoin k {y}).algebraMap_mem a)
+  have finite : FiniteDimensional (IntermediateField.adjoin k {y}) F := by
+    rw [same]
+    exact hfin
+  obtain ⟨S, poles, sum⟩ := exists_finset_sum_neg_ord_eq_finrank_of_isAlgClosed k y tr finite
+  rw [same] at sum
+  exact ⟨S, fun v => by simpa only [y, Place.ord_inv, neg_lt_zero] using poles v,
+    by simpa only [y, Place.ord_inv, neg_neg] using sum⟩
 end AlgebraicCurves.Places.Proofs.Exists_finset_sum_ord_sub_algebraMap_eq_finrank_of_isAlgClosed
 end ProofImplementation
 

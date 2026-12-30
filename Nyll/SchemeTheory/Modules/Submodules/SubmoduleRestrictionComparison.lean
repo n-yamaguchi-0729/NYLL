@@ -46,7 +46,7 @@ def submoduleOverRestrictIso
     {X : Scheme.{u}} {F : X.Modules} (N : F.Submodule) (U : X.Opens) :
     (overEquiv U).functor.obj (N.over U).toSheafOfModules ≅
       (submoduleAsModule N).restrict U.ι :=
-  (overEquiv U).functor.mapIso (SheafOfModules.Submodule.overSheafIso N U) ≪≫
+  (overEquiv U).functor.mapIso (SheafOfModules.Submodule.overIso N U) ≪≫
     (overFunctorEquiv U).app (submoduleAsModule N)
 
 /-- The native and geometric restriction comparisons preserve the actual inclusions. -/
@@ -56,7 +56,7 @@ theorem submoduleOverRestrictIso_hom_ι
         (restrictFunctor U.ι).map (submoduleAsModuleInclusion N) =
       (overEquiv U).functor.map (N.over U).ι ≫ ((overFunctorEquiv U).app F).hom := by
   let S := (overEquiv U).functor
-  let o := SheafOfModules.Submodule.overSheafIso N U
+  let o := SheafOfModules.Submodule.overIso N U
   let e := (overFunctorEquiv U).app (submoduleAsModule N)
   let eF := (overFunctorEquiv U).app F
   have hn : e.hom ≫ (restrictFunctor U.ι).map (submoduleAsModuleInclusion N) =
@@ -64,7 +64,7 @@ theorem submoduleOverRestrictIso_hom_ι
     ((overFunctorEquiv U).hom.naturality (submoduleAsModuleInclusion N)).symm
   have hm : S.map o.hom ≫ S.map (N.ι.over U) = S.map (N.over U).ι :=
     (S.map_comp o.hom (N.ι.over U)).symm.trans
-      (congrArg S.map (SheafOfModules.Submodule.overSheafIso_hom_ι N U))
+      (congrArg S.map (SheafOfModules.Submodule.overIso_hom_ι N U))
   exact (Category.assoc (S.map o.hom) e.hom _).trans
     ((congrArg (fun t => S.map o.hom ≫ t) hn).trans
       ((Category.assoc (S.map o.hom) (S.map (N.ι.over U)) eF.hom).symm.trans

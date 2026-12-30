@@ -37,26 +37,26 @@ theorem centre_placeEquiv_symm_ofSmoothProperCurve
     let _ : Algebra K C.functionField := (baseToFunctionField c).toAlgebra
     ∀ w : Place K C.functionField,
       let x : closedPoints C := (ofSmoothProperCurve c).placeEquiv.symm w
-      ∀ s : C.presheaf.stalk x.1,
+      ∀ s : C.presheaf.stalk x.val,
         w.adicValuation (algebraMap _ C.functionField s) ≤ 1 ∧
           (s ∈ IsLocalRing.maximalIdeal _ →
             w.adicValuation (algebraMap _ C.functionField s) < 1) := by
   intro algebraKF w x
   let M := ofSmoothProperCurve c
-  let θ := algebraMap (C.presheaf.stalk x.1) C.functionField
+  let θ := algebraMap (C.presheaf.stalk x.val) C.functionField
   have hx : M.placeOfPoint x = w := M.placeEquiv.apply_symm_apply w
   have hrange : θ.range = w.toValuationSubring.toSubring := by
     have h := M.range_stalk_eq x
     change θ.range = (M.placeOfPoint x).toValuationSubring.toSubring at h
     exact h.trans (congrArg (fun v : Place K C.functionField =>
       v.toValuationSubring.toSubring) hx)
-  have hmem (s : C.presheaf.stalk x.1) : θ s ∈ w.toValuationSubring := by
+  have hmem (s : C.presheaf.stalk x.val) : θ s ∈ w.toValuationSubring := by
     change θ s ∈ w.toValuationSubring.toSubring
     rw [← hrange]
     exact ⟨s, rfl⟩
-  let ψ : C.presheaf.stalk x.1 →+* w.toValuationSubring :=
+  let ψ : C.presheaf.stalk x.val →+* w.toValuationSubring :=
     θ.codRestrict w.toValuationSubring hmem
-  let e : C.presheaf.stalk x.1 ≃+* w.toValuationSubring :=
+  let e : C.presheaf.stalk x.val ≃+* w.toValuationSubring :=
     RingEquiv.ofBijective ψ ⟨fun a b h =>
       IsFractionRing.injective _ _ (congrArg Subtype.val h), by
         intro y
@@ -90,7 +90,7 @@ theorem eq_placeEquiv_symm_of_centre
         w.adicValuation (algebraMap _ C.functionField s) ≤ 1 ∧
           (s ∈ IsLocalRing.maximalIdeal _ →
             w.adicValuation (algebraMap _ C.functionField s) < 1)) →
-      z = ((ofSmoothProperCurve c).placeEquiv.symm w).1 := by
+      z = ((ofSmoothProperCurve c).placeEquiv.symm w).val := by
   intro algebraKF w z hz
   obtain ⟨z₀, _, huniq⟩ := existsUnique_centre_place_of_isProper K c w
   exact (huniq z hz).trans

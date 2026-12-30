@@ -19,7 +19,6 @@ public import Nyll.SchemeTheory.RingTheory.Ramification.FiniteLevelInertiaDiagra
 public import Nyll.SchemeTheory.RingTheory.Ramification.FiniteLevelInertiaLocalization
 public import Nyll.SchemeTheory.RingTheory.Ramification.InertiaLocalization
 public import Nyll.SchemeTheory.RingTheory.Ramification.InertiaFixedIntegralMultiple
-public import Nyll.SchemeTheory.RingTheory.Ramification.FiniteInvariantRingImage
 public import Nyll.SchemeTheory.RingTheory.Ramification.FiniteInvariantResidueLift
 public import Nyll.SchemeTheory.RingTheory.Ramification.FiniteFixedResidueLift
 public import Nyll.SchemeTheory.RingTheory.Ramification.ProfiniteInvariantResidueLift

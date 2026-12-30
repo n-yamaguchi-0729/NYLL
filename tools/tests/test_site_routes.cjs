@@ -156,3 +156,38 @@ test("reference guides are searchable without Lean declaration entries", async (
     assert.equal(result.results[0].id, "jannsen-wingberg", pattern);
   }
 });
+
+test("guide search preserves nested routes, accent folding and statement keywords", async () => {
+  const code = fs.readFileSync(path.join(__dirname, "../../site/assets/search-worker.js"), "utf8");
+  let result;
+  const item = {type: "guide", id: "etale-cohomology/poincare-duality", name: "Poincaré duality",
+    library: "EtaleCohomology", keywords: "perfect pairing"};
+  const self = {postMessage(value) { result = value; }};
+  vm.runInNewContext(code, {self, URL, fetch: async url => ({
+    ok: true, json: async () => url.pathname.endsWith("guide-index.json") ? [item] : []
+  })});
+  await self.onmessage({data: {type: "init", base: "https://example.org/NYLL/", libraries: [], modules: []}});
+  for (const pattern of ["Poincare", "Poincaré", "pairing"]) {
+    await self.onmessage({data: {type: "search", pattern, kind: "guide"}});
+    assert.equal(result.results[0].id, item.id);
+  }
+});
+
+test("compressed source search and mathematical guide results share the index", async () => {
+  const {gzipSync} = require("node:zlib");
+  const code = fs.readFileSync(path.join(__dirname, "../../site/assets/search-worker.js"), "utf8");
+  const data = [{type: "declaration", name: "EtaleCohomology.hardLefschetz", id: "hl"}];
+  const guides = [{type: "guide", id: "etale-cohomology/hard-lefschetz", name: "Hard Lefschetz",
+    library: "EtaleCohomology", doc: "Cup product with an ample class."}];
+  let answer;
+  const self = {postMessage(value) { answer = value; }};
+  vm.runInNewContext(code, {self, URL, Response, DecompressionStream,
+    fetch: async url => url.pathname.endsWith(".gzip")
+      ? new Response(gzipSync(JSON.stringify(data))) : Response.json(guides)});
+  await self.onmessage({data: {type: "init", base: "https://example.org/NYLL/",
+    searchUrl: "data/abc/search.json.gzip", libraries: [], modules: []}});
+  await self.onmessage({data: {type: "search", pattern: "Lefschetz"}});
+  assert.equal(answer.total, 2);
+  assert.equal(answer.results[0].type, "guide");
+  assert.equal(answer.results[1].id, "hl");
+});

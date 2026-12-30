@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -53,6 +53,12 @@ local notation "H[" U "]" => ContinuousH1ZMod (p := q) (G := U)
 
 local instance markedIntegralKummerIsTopologicalGroup : IsTopologicalGroup Γ :=
   inferInstanceAs (IsTopologicalGroup (InfiniteGalois.profiniteGalGrp K Ω))
+
+noncomputable local instance (E : IntermediateField K Ω) : Algebra E (SeparableClosure E) :=
+  (separableClosure E (AlgebraicClosure E)).algebra
+
+@[reducible] noncomputable local instance markedIntegralStageSMul (E : IntermediateField K Ω) :
+    SMul E (SeparableClosure E) := (separableClosure E (AlgebraicClosure E)).algebra.toSMul
 
 omit [CharZero K] in
 /-- The actual fixed-field comparison transports the conjugation formula for
@@ -209,7 +215,7 @@ theorem exists_markedIntegralKummerPowerClassEquiv {T : Type v} [Group T] [Topol
         (∀ t : T, gE (QuotientGroup.mk' J.toSubgroup t) =
           AlgEquiv.restrictNormalHom E (s t)) ∧
         (∀ a : Eˣ, integralPrimitiveKummerClass E n hζE
-          (continuousH1ZModRestriction (p := q) (ContinuousMonoidHom.toContinuousMonoidHom f)
+          (continuousH1ZModRestriction (p := q) (ContinuousMonoidHom.ofClass f)
             (e (Additive.ofMul (powerClass E n a)))) =
           separableKummerH1Class E n (Nat.cast_ne_zero.mpr n.pos.ne') a) ∧
         ∀ δ x, e (powerClassRepresentation K E n (gE δ) x) =
@@ -244,7 +250,7 @@ theorem exists_markedIntegralKummerPowerClassEquiv {T : Type v} [Group T] [Topol
   let e := kE.trans (h1RestrictionEquiv f)
   refine ⟨ζE, hζE, gE, e, hζVal, hgE, ?_, ?_⟩
   · intro a
-    have he : continuousH1ZModRestriction (p := q) (ContinuousMonoidHom.toContinuousMonoidHom f)
+    have he : continuousH1ZModRestriction (p := q) (ContinuousMonoidHom.ofClass f)
         (e (Additive.ofMul (powerClass E n a))) = eE (Additive.ofMul (powerClass E n a)) := by
       apply ContinuousAddMonoidHom.ext
       intro x

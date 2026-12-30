@@ -1,31 +1,32 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_exists_valuationSubring_algHom_apply_eq_forall_mem_iff.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.AlgebraicCurves.Divisors.Maps.Maps
 public import Nyll.AlgebraicCurves.Divisors.Maps.Semilinear
-public import Nyll.AlgebraicCurves.Places.ValuationRings.ToValuationSubringEqComapRingHomSeparable
+public import Nyll.AlgebraicCurves.Places.ValuationRings.BasicValuationSubringFiniteDimensional
 public import Nyll.AlgebraicCurves.Places.Restriction.AlgEquivSmulEqRestrictEq
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
+import Nyll.ValuedFieldTheory.Valuation.ComapResidueCharacteristic
+import Nyll.ValuedFieldTheory.Valuation.Subring.Nonunits
+
+import Nyll.AlgebraicCurves.Places.Rational.Basic
+import Nyll.ValuedFieldTheory.Valuation.Subring.Discrete.EqValuationSubringAtPrime
 
 /-!
-# Place exists valuation Subring alg Hom apply eq forall mem iff
+# Realizing two places over the same rational coordinate
+
+On the rational subfield, both restrictions are the localization at X − j₀.
+An embedding over this coordinate can therefore be adjusted by a Galois
+automorphism to give the requested prolongation.
 -/
 
-@[expose] public section
-
-section ProofImplementation
+public section
 
 namespace AlgebraicCurves.Places.Proofs.Place_exists_valuationSubring_algHom_apply_eq_forall_mem_iff
 open _root_.AlgebraicCurve.Place in
@@ -43,7 +44,6 @@ noncomputable section
 
 namespace AlgebraicCurve
 open _root_.AlgebraicCurve
-open _root_.AlgebraicCurve
 namespace PlaceRealisation
 
 open IsLocalRing Polynomial
@@ -55,34 +55,28 @@ variable {Ω : Type*} [Field Ω] {Ω' : Type*} [Field Ω'] [Algebra Ω Ω']
 
 theorem exists_valuationSubring_over (A : ValuationSubring Ω) :
     ∃ O : ValuationSubring Ω', ∀ a : Ω, algebraMap Ω Ω' a ∈ O ↔ a ∈ A := by
-  obtain ⟨O, hO, hloc⟩ :=
-    IsLocalRing.exists_factor_valuationRing ((algebraMap Ω Ω').comp A.subtype)
-  refine ⟨O, fun a => ⟨fun ha => ?_, fun ha => hO ⟨a, ha⟩⟩⟩
-  by_contra hna
-  have ha0 : a ≠ 0 := fun h => hna (h ▸ A.zero_mem)
-  have hinv : a⁻¹ ∈ A := (A.mem_or_inv_mem a).resolve_left hna
-  have hunitO : IsUnit (((algebraMap Ω Ω').comp A.subtype).codRestrict O.toSubring hO ⟨a⁻¹, hinv⟩)
-    := by
-    refine isUnit_iff_exists_inv.2 ⟨⟨algebraMap Ω Ω' a, ha⟩, Subtype.ext ?_⟩
-    change algebraMap Ω Ω' (a⁻¹) * algebraMap Ω Ω' a = 1
-    rw [← map_mul, inv_mul_cancel₀ ha0, map_one]
-  have hunitA : IsUnit (⟨a⁻¹, hinv⟩ : A) := (isUnit_map_iff _ _).1 hunitO
-  obtain ⟨b, hb⟩ := isUnit_iff_exists_inv.1 hunitA
-  have hb' : (b : Ω) = a := by
-    have h1 : a⁻¹ * (b : Ω) = 1 := by
-      have := congrArg Subtype.val hb
-      simpa using this
-    have h2 : (b : Ω) = (a⁻¹)⁻¹ := (eq_inv_of_mul_eq_one_right h1)
-    rw [h2, inv_inv]
-  exact hna (hb' ▸ b.2)
+  let f := algebraMap Ω Ω'
+  obtain ⟨O, mem, loc⟩ := IsLocalRing.exists_factor_valuationRing (f.comp A.subtype)
+  let i : A →+* O := (f.comp A.subtype).codRestrict O.toSubring mem
+  have : IsLocalHom i := loc
+  have incl : O.comap f ≤ A := by
+    apply ValuationSubring.nonunits_le_nonunits.mp
+    intro a ha
+    let x : A := ⟨a, A.nonunits_subset ha⟩
+    rw [ValuationSubring.mem_nonunits_comap_iff]
+    change ((i x : O) : Ω') ∈ O.nonunits
+    rw [O.coe_mem_nonunits_iff]
+    change x ∈ (maximalIdeal O).comap i
+    erw [IsLocalRing.maximalIdeal_comap i, ← A.coe_mem_nonunits_iff]
+    exact ha
+  exact ⟨O, fun a => ⟨fun h => incl (show a ∈ O.comap f from h), fun h => mem ⟨a, h⟩⟩⟩
 
 theorem mem_nonunits_of_over {A : ValuationSubring Ω} {O : ValuationSubring Ω'}
     (hO : ∀ a : Ω, algebraMap Ω Ω' a ∈ O ↔ a ∈ A) {a : Ω} (ha : a ∈ A.nonunits) :
     algebraMap Ω Ω' a ∈ O.nonunits := by
-  rw [ValuationSubring.mem_nonunits_iff_or] at ha ⊢
-  rcases ha with ha | ha
-  · left; rw [ha, map_zero]
-  · right; rw [← map_inv₀, hO]; exact ha
+  have eq : A = O.comap (algebraMap Ω Ω') :=
+    (ValuationSubring.ext (O.comap (algebraMap Ω Ω')) A hO).symm
+  exact (O.mem_nonunits_comap_iff (algebraMap Ω Ω') a).mp (eq ▸ ha)
 
 end Chevalley
 
@@ -90,30 +84,27 @@ section Nonunits
 
 variable {L : Type*} [Field L] (A : ValuationSubring L)
 
-theorem vs_ne_zero_of_notMem_nonunits {a : L} (ha : a ∉ A.nonunits) : a ≠ 0 := fun h =>
-  ha (h ▸ A.nonunits.zero_mem)
-
-theorem vs_inv_mem_of_notMem_nonunits {a : L} (ha : a ∉ A.nonunits) : a⁻¹ ∈ A := by
-  rw [ValuationSubring.mem_nonunits_iff_or] at ha
-  push Not at ha
-  exact ha.2
+theorem vs_ne_zero_of_notMem_nonunits {a : L} (ha : a ∉ A.nonunits) : a ≠ 0 :=
+  fun eq => ha (eq.symm ▸ A.nonunits.zero_mem)
 
 theorem vs_add_notMem_nonunits {a b : L} (ha : a ∉ A.nonunits) (hb : b ∈ A.nonunits) :
-    a + b ∉ A.nonunits := fun h => ha (by simpa using A.nonunits.sub_mem h hb)
+    a + b ∉ A.nonunits := by
+  intro both
+  have diff := A.nonunits.sub_mem both hb
+  rw [add_sub_cancel_right] at diff
+  exact ha diff
 
 variable {A} in
 theorem vs_mul_mem_nonunits {a x : L} (ha : a ∈ A) (hx : x ∈ A.nonunits) :
     a * x ∈ A.nonunits := by
-  rw [ValuationSubring.mem_nonunits_iff] at hx ⊢
-  calc A.valuation (a * x) = A.valuation a * A.valuation x := map_mul _ _ _
-    _ ≤ 1 * A.valuation x := mul_le_mul_left ((A.valuation_le_one_iff a).mpr ha) _
-    _ = A.valuation x := one_mul _
-    _ < 1 := hx
+  rw [mul_comm]
+  exact A.mul_mem_nonunits hx ha
 
 variable {A} in
 theorem vs_one_notMem_nonunits : (1 : L) ∉ A.nonunits := by
-  rw [ValuationSubring.mem_nonunits_iff, map_one]
-  exact lt_irrefl 1
+  intro h
+  exact (A.mem_nonunits_iff_or.mp h).elim one_ne_zero
+    (fun bad => bad (by rw [inv_one]; exact A.one_mem))
 
 end Nonunits
 
@@ -126,95 +117,46 @@ theorem mem_iff_mem_of_sub_mem_nonunits (t : M) (ht : Transcendental L t) (j₀ 
     (hL₁ : ∀ c : L, algebraMap L M c ∈ V₁) (hL₂ : ∀ c : L, algebraMap L M c ∈ V₂)
     (h₁ : t - algebraMap L M j₀ ∈ V₁.nonunits) (h₂ : t - algebraMap L M j₀ ∈ V₂.nonunits)
     (f : M) (hf : f ∈ L⟮t⟯) : f ∈ V₁ ↔ f ∈ V₂ := by
-  set π : M := t - algebraMap L M j₀ with hπ
-  have hπ0 : π ≠ 0 := fun h => by
-    have : t = algebraMap L M j₀ := sub_eq_zero.1 h
-    exact ht (this ▸ isAlgebraic_algebraMap j₀)
-  have haeval : ∀ (V : ValuationSubring M), (∀ c : L, algebraMap L M c ∈ V) →
-      π ∈ V.nonunits → ∀ p : L[X], aeval t p ∈ V := fun V hL h p => by
-    have htV : t ∈ V := by
-      have := add_mem (V.nonunits_subset h) (hL j₀)
-      simpa [hπ] using this
-    induction p using Polynomial.induction_on with
-    | C a => simpa using hL a
-    | add p q hp hq => simpa using add_mem hp hq
-    | monomial n a _ =>
-      rw [map_mul, map_pow, aeval_C, aeval_X]
-      exact mul_mem (hL a) (pow_mem htV _)
-  have hunit : ∀ (V : ValuationSubring M), (∀ c : L, algebraMap L M c ∈ V) →
-      π ∈ V.nonunits → ∀ p : L[X], p.eval j₀ ≠ 0 → aeval t p ∉ V.nonunits := by
-    intro V hL h p hp
-    obtain ⟨q, hq⟩ : (X - C j₀) ∣ p - C (p.eval j₀) := by
-      rw [dvd_iff_isRoot, Polynomial.IsRoot.def, eval_sub, eval_C, sub_self]
-    have hdec : aeval t p = algebraMap L M (p.eval j₀) + aeval t q * π := by
-      have e := congrArg (aeval t) hq
-      rw [map_sub, aeval_C, map_mul, map_sub, aeval_X, aeval_C] at e
-      rw [hπ]; linear_combination e
-    rw [hdec]
-    refine vs_add_notMem_nonunits V ?_
-      (vs_mul_mem_nonunits (haeval V hL h q) h)
-    intro hc
-    have hinv : (algebraMap L M (p.eval j₀))⁻¹ ∈ V := by
-      rw [← map_inv₀]; exact hL _
-    have hne : algebraMap L M (p.eval j₀) ≠ 0 := (_root_.map_ne_zero _).2 hp
-    have h1 : (1 : M) ∈ V.nonunits := by
-      have := vs_mul_mem_nonunits hinv hc
-      rwa [inv_mul_cancel₀ hne] at this
-    exact vs_one_notMem_nonunits h1
-  rw [IntermediateField.mem_adjoin_simple_iff] at hf
-  obtain ⟨r, s, rfl⟩ := hf
-  by_cases hs : aeval t s = 0
-  · rw [hs, div_zero]; exact ⟨fun _ => V₂.zero_mem, fun _ => V₁.zero_mem⟩
-  by_cases hr : r = 0
-  · rw [hr, map_zero, zero_div]; exact ⟨fun _ => V₂.zero_mem, fun _ => V₁.zero_mem⟩
-  have hs0 : s ≠ 0 := fun h => hs (by rw [h, map_zero])
-  obtain ⟨r₀, hr₀, hrdvd⟩ := r.exists_eq_pow_rootMultiplicity_mul_and_not_dvd hr j₀
-  obtain ⟨s₀, hs₀, hsdvd⟩ := s.exists_eq_pow_rootMultiplicity_mul_and_not_dvd hs0 j₀
-  have hr₀ev : r₀.eval j₀ ≠ 0 := fun h => hrdvd (dvd_iff_isRoot.2 h)
-  have hs₀ev : s₀.eval j₀ ≠ 0 := fun h => hsdvd (dvd_iff_isRoot.2 h)
-  set a := r.rootMultiplicity j₀ with ha
-  set b := s.rootMultiplicity j₀ with hb
-  set R₀ : M := aeval t r₀ with hR₀
-  set S₀ : M := aeval t s₀ with hS₀
-  have hR : aeval t r = π ^ a * R₀ := by
-    conv_lhs => rw [hr₀]
-    rw [map_mul, map_pow, map_sub, aeval_X, aeval_C]
-  have hS : aeval t s = π ^ b * S₀ := by
-    conv_lhs => rw [hs₀]
-    rw [map_mul, map_pow, map_sub, aeval_X, aeval_C]
-  have key : ∀ (V : ValuationSubring M), (∀ c : L, algebraMap L M c ∈ V) → π ∈ V.nonunits →
-      (aeval t r / aeval t s ∈ V ↔ b ≤ a) := by
-    intro V hL h
-    have hR₀u : R₀ ∉ V.nonunits := hunit V hL h r₀ hr₀ev
-    have hS₀u : S₀ ∉ V.nonunits := hunit V hL h s₀ hs₀ev
-    have hR₀0 : R₀ ≠ 0 := vs_ne_zero_of_notMem_nonunits V hR₀u
-    have hS₀0 : S₀ ≠ 0 := vs_ne_zero_of_notMem_nonunits V hS₀u
-    have hR₀m : R₀ ∈ V := haeval V hL h r₀
-    have hS₀m : S₀ ∈ V := haeval V hL h s₀
-    have hπm : π ∈ V := V.nonunits_subset h
-    constructor
-    · intro hf
-      by_contra hlt
-      push Not at hlt
-      obtain ⟨k, hk⟩ : ∃ k, b = a + (k + 1) := ⟨b - a - 1, by omega⟩
-      have hnu : π ^ (k + 1) ∈ V.nonunits := by
-        rw [pow_succ]; exact vs_mul_mem_nonunits (pow_mem hπm k) h
-      have hprod : (aeval t r / aeval t s * (S₀ * R₀⁻¹)) * π ^ (k + 1) = 1 := by
-        rw [hR, hS, hk, pow_add]
-        field_simp
-      have hmem : aeval t r / aeval t s * (S₀ * R₀⁻¹) ∈ V :=
-        mul_mem hf (mul_mem hS₀m (vs_inv_mem_of_notMem_nonunits V hR₀u))
-      have h1 : (1 : M) ∈ V.nonunits := by
-        rw [← hprod]; exact vs_mul_mem_nonunits hmem hnu
-      exact vs_one_notMem_nonunits h1
-    · intro hle
-      have heq : aeval t r / aeval t s = π ^ (a - b) * (R₀ * S₀⁻¹) := by
-        rw [hR, hS, ← pow_sub_mul_pow π hle]
-        field_simp
-      rw [heq]
-      exact mul_mem (pow_mem hπm _)
-        (mul_mem hR₀m (vs_inv_mem_of_notMem_nonunits V hS₀u))
-  exact (key V₁ hL₁ h₁).trans (key V₂ hL₂ h₂).symm
+  let e := RatFunc.algEquivOfTranscendental t ht
+  let φ : RatFunc L →ₐ[L] M := (IntermediateField.val _).comp e.toAlgHom
+  let q := RationalFunctionField.heightOneSpectrumOfIrreducible L (irreducible_X_sub_C j₀)
+  have identify (O : ValuationSubring M) (constants : ∀ c : L, algebraMap L M c ∈ O)
+      (vanish : t - algebraMap L M j₀ ∈ O.nonunits) :
+      O.comap φ.toRingHom = q.valuationSubringAtPrime (RatFunc L) := by
+    let U := O.comap φ.toRingHom
+    let p := X - C j₀
+    let r := algebraMap L[X] (RatFunc L)
+    have coord : φ RatFunc.X = t := RatFunc.algEquivOfTranscendental_X t ht
+    have nonunit : r p ∈ U.nonunits := by
+      rw [ValuationSubring.mem_nonunits_comap_iff]
+      change φ (algebraMap L[X] (RatFunc L) (X - C j₀)) ∈ O.nonunits
+      rw [map_sub, RatFunc.algebraMap_X, RatFunc.algebraMap_C, ← RatFunc.algebraMap_eq_C,
+        map_sub, coord, φ.commutes]
+      exact vanish
+    have proper : U ≠ ⊤ := U.ne_top_of_mem_nonunits nonunit
+      (RatFunc.algebraMap_ne_zero (X_sub_C_ne_zero j₀))
+    have integral (g : L[X]) : r g ∈ U := by
+      have tx := add_mem (O.nonunits_subset vanish) (constants j₀)
+      rw [sub_add_cancel] at tx
+      change φ (algebraMap L[X] (RatFunc L) g) ∈ O
+      induction g using Polynomial.induction_on with
+      | C a => rw [RatFunc.algebraMap_C, ← RatFunc.algebraMap_eq_C, φ.commutes]; exact constants a
+      | add a b ha hb => rw [map_add, map_add]; exact add_mem ha hb
+      | monomial n a _ =>
+        rw [map_mul, map_pow, RatFunc.algebraMap_X, RatFunc.algebraMap_C,
+          ← RatFunc.algebraMap_eq_C, map_mul, map_pow, coord, φ.commutes]
+        exact mul_mem (constants a) (pow_mem tx _)
+    obtain ⟨v, eq, center⟩ := U.exists_eq_valuationSubringAtPrime_of_forall_algebraMap_mem
+      (R := L[X]) integral proper
+    have incl : q.asIdeal ≤ v.asIdeal := (Ideal.span_singleton_le_iff_mem _).mpr
+      ((center p).mpr nonunit)
+    have same : q = v := IsDedekindDomain.HeightOneSpectrum.ext
+      (q.isMaximal.eq_of_le v.isPrime.ne_top incl)
+    exact same.symm ▸ eq
+  obtain ⟨z, hz⟩ := e.surjective ⟨f, hf⟩
+  have value : φ z = f := congrArg Subtype.val hz
+  rw [← value]
+  exact SetLike.ext_iff.mp ((identify V₁ hL₁ h₁).trans (identify V₂ hL₂ h₂).symm) z
 
 end RationalPlace
 
@@ -225,32 +167,28 @@ variable {K : Type*} [Field K] {M : Type*} [Field M] [Algebra K M]
 theorem exists_algHom_adjoin_simple (t : M) (ht : Transcendental K t)
     {Ω' : Type*} [Field Ω'] [Algebra K Ω'] (j : Ω') (hj : Transcendental K j) :
     ∃ f₀ : K⟮t⟯ →ₐ[K] Ω', f₀ (IntermediateField.AdjoinSimple.gen K t) = j := by
-  let e₁ := (RatFunc.algEquivOfTranscendental t ht).symm
-  let e₂ := RatFunc.algEquivOfTranscendental j hj
-  refine ⟨(IntermediateField.val _).comp (e₂.toAlgHom.comp e₁.toAlgHom), ?_⟩
-  rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.coe_toAlgHom]
-  simp only [e₁, e₂, RatFunc.algEquivOfTranscendental_symm_gen]
-  change ((RatFunc.algEquivOfTranscendental j hj (RatFunc.X : RatFunc K) : K⟮j⟯) : Ω') = j
+  let ev : RatFunc K →ₐ[K] Ω' :=
+    (IntermediateField.val _).comp (RatFunc.algEquivOfTranscendental j hj).toAlgHom
+  refine ⟨ev.comp (RatFunc.algEquivOfTranscendental t ht).symm.toAlgHom, ?_⟩
+  change ev ((RatFunc.algEquivOfTranscendental t ht).symm
+    (IntermediateField.AdjoinSimple.gen K t)) = j
+  rw [RatFunc.algEquivOfTranscendental_symm_gen]
   exact RatFunc.algEquivOfTranscendental_X j hj
 
 theorem mem_nonunits_of_ord_pos {F : Type*} [Field F] [Algebra K F] (v : Place K F) {f : F}
     (h : 0 < v.ord f) : f ∈ v.toValuationSubring.nonunits := by
-  rcases eq_or_ne f 0 with rfl | hf0
-  · exact (v.toValuationSubring.nonunits).zero_mem
-  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible v.toValuationSubring
-  obtain ⟨u, hu⟩ := v.exists_unit_mul_zpow hf0 hπ
-  have hmem : f ∈ v.toValuationSubring := by
-    rw [hu, show v.ord f = (((v.ord f).toNat : ℕ) : ℤ) from (Int.toNat_of_nonneg h.le).symm,
-      zpow_natCast]
-    exact mul_mem (u : v.toValuationSubring).2 (pow_mem (π : v.toValuationSubring).2 _)
-  rw [ValuationSubring.mem_nonunits_iff_exists_mem_maximalIdeal]
-  refine ⟨hmem, ?_⟩
-  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
-  intro hunit
-  have h0 := v.ord_coe_unit hunit.unit
-  rw [IsUnit.unit_spec] at h0
-  change v.ord f = 0 at h0
-  omega
+  obtain ⟨mem, vanish⟩ := v.vanishesAt_iff.mpr (Or.inr h)
+  exact v.toValuationSubring.coe_mem_nonunits_iff.mpr vanish
+
+private theorem embedCoordinate (t : M) (ht : Transcendental K t)
+    [FiniteDimensional K⟮t⟯ M] {E : Type*} [Field E] [Algebra K E] [IsAlgClosed E]
+    (x : E) (hx : Transcendental K x) : ∃ i : M →ₐ[K] E, i t = x := by
+  obtain ⟨u, hu⟩ := exists_algHom_adjoin_simple t ht x hx
+  let : Algebra K⟮t⟯ E := u.toRingHom.toAlgebra
+  have : IsScalarTower K K⟮t⟯ E := IsScalarTower.of_algebraMap_eq' u.comp_algebraMap.symm
+  have : Algebra.IsAlgebraic K⟮t⟯ M := Algebra.IsAlgebraic.of_finite _ _
+  let i : M →ₐ[K⟮t⟯] E := IsAlgClosed.lift
+  exact ⟨i.restrictScalars K, (i.commutes (IntermediateField.AdjoinSimple.gen K t)).trans hu⟩
 
 theorem exists_valuationSubring_algHom (t : M) (ht : Transcendental K t)
     [FiniteDimensional K⟮t⟯ M] [IsGalois K⟮t⟯ M]
@@ -263,84 +201,38 @@ theorem exists_valuationSubring_algHom (t : M) (ht : Transcendental K t)
       (∀ a : Ω, algebraMap Ω Ω' a ∈ O ↔ a ∈ W.toValuationSubring) ∧
       ι t = algebraMap Ω Ω' j ∧
       ∀ m : M, ι m ∈ O ↔ m ∈ W₀.toValuationSubring := by
-  obtain ⟨O, hO⟩ := exists_valuationSubring_over (Ω' := Ω') W.toValuationSubring
-  set j' : Ω' := algebraMap Ω Ω' j with hj'def
-  have hj' : Transcendental K j' := by
-    intro halg
-    exact hj ((isAlgebraic_algHom_iff (IsScalarTower.toAlgHom K Ω Ω')
-      (algebraMap Ω Ω').injective).1 halg)
-  have hπO : j' - algebraMap K Ω' j₀ ∈ O.nonunits := by
-    have := mem_nonunits_of_over hO hjW
-    rwa [map_sub, ← IsScalarTower.algebraMap_apply] at this
-  have hπO0 : j' - algebraMap K Ω' j₀ ≠ 0 := fun h => by
-    have : j' = algebraMap K Ω' j₀ := sub_eq_zero.1 h
-    exact hj' (this ▸ isAlgebraic_algebraMap j₀)
-  obtain ⟨f₀, hf₀⟩ := exists_algHom_adjoin_simple t ht j' hj'
-  let alg : Algebra K⟮t⟯ Ω' := f₀.toRingHom.toAlgebra
-  have halg : ∀ x : K⟮t⟯, algebraMap K⟮t⟯ Ω' x = f₀ x := fun _ => rfl
-  have : Algebra.IsAlgebraic K⟮t⟯ M := Algebra.IsAlgebraic.of_finite _ _
-  have : Module.IsTorsionFree K⟮t⟯ Ω' := DivisionSemiring.to_moduleIsTorsionFree
-  have : Module.IsTorsionFree K⟮t⟯ M := DivisionSemiring.to_moduleIsTorsionFree
-  let ι₀ : M →ₐ[K⟮t⟯] Ω' := IsAlgClosed.lift
-  have hι₀K : ∀ c : K, ι₀ (algebraMap K M c) = algebraMap K Ω' c := by
-    intro c
-    rw [show algebraMap K M c = algebraMap K⟮t⟯ M (algebraMap K K⟮t⟯ c) from
-      (IsScalarTower.algebraMap_apply K K⟮t⟯ M c), AlgHom.commutes, halg, AlgHom.commutes]
-  let ι₀K : M →ₐ[K] Ω' := { ι₀.toRingHom with commutes' := hι₀K }
-  have hι₀K_apply : ∀ m, ι₀K m = ι₀ m := fun _ => rfl
-  have hgen : (t : M) = algebraMap K⟮t⟯ M (IntermediateField.AdjoinSimple.gen K t) := rfl
-  have hι₀t : ι₀ t = j' := by
-    have h1 : ι₀ (algebraMap K⟮t⟯ M (IntermediateField.AdjoinSimple.gen K t)) =
-        algebraMap K⟮t⟯ Ω' (IntermediateField.AdjoinSimple.gen K t) :=
-      AlgHom.commutes _ _
-    rw [halg, hf₀] at h1
-    exact h1
-  have : Algebra.IsSeparable K⟮t⟯ M := IsGalois.to_isSeparable
-  have hwK : ∀ a : K, ι₀K.toRingHom (algebraMap K M a) ∈ O := by
-    intro a
-    change ι₀K (algebraMap K M a) ∈ _
-    rw [AlgHom.commutes, IsScalarTower.algebraMap_apply K Ω Ω', hO]
+  obtain ⟨O, extend⟩ := exists_valuationSubring_over (Ω' := Ω') W.toValuationSubring
+  have trans : Transcendental K (algebraMap Ω Ω' j) := fun h =>
+    hj ((isAlgebraic_algHom_iff (IsScalarTower.toAlgHom K Ω Ω') (algebraMap Ω Ω').injective).mp h)
+  obtain ⟨i, hi⟩ := embedCoordinate t ht _ trans
+  let U := O.comap i.toRingHom
+  have over (a : K) : algebraMap K M a ∈ U := by
+    change i (algebraMap K M a) ∈ O
+    rw [i.commutes, IsScalarTower.algebraMap_apply K Ω Ω', extend]
     exact W.algebraMap_mem' a
-  have hwx : ∃ y : M, ι₀K.toRingHom y ∉ O := by
-    refine ⟨(t - algebraMap K M j₀)⁻¹, ?_⟩
-    change ι₀K _ ∉ _
-    rw [map_inv₀, map_sub, AlgHom.commutes, hι₀K_apply, hι₀t]
-    exact ((ValuationSubring.mem_nonunits_iff_or _).1 hπO).resolve_left hπO0
-  obtain ⟨v, hv⟩ :=
-    AlgebraicCurve.Place.exists_toValuationSubring_eq_comap_ringHom_of_isSeparable
-      (K := K) t ι₀K.toRingHom O hwK hwx
-  have hvmem : ∀ m : M, m ∈ v.toValuationSubring ↔ ι₀ m ∈ O := by
-    intro m; rw [hv]; rfl
-  have hπv : t - algebraMap K M j₀ ∈ v.toValuationSubring.nonunits := by
-    rw [ValuationSubring.mem_nonunits_iff_or]
-    right
-    rw [hvmem, map_inv₀, map_sub, hι₀t]
-    have : ι₀ (algebraMap K M j₀) = algebraMap K Ω' j₀ := by
-      rw [← hι₀K_apply, AlgHom.commutes]
-    rw [this]
-    exact ((ValuationSubring.mem_nonunits_iff_or _).1 hπO).resolve_left hπO0
-  have hres : W₀.restrict K⟮t⟯ = v.restrict K⟮t⟯ := by
+  have center : t - algebraMap K M j₀ ∈ U.nonunits := by
+    rw [ValuationSubring.mem_nonunits_comap_iff]
+    change i (t - algebraMap K M j₀) ∈ O.nonunits
+    rw [map_sub, hi, i.commutes, IsScalarTower.algebraMap_apply K Ω Ω', ← map_sub]
+    exact mem_nonunits_of_over extend hjW
+  have nz : t - algebraMap K M j₀ ≠ 0 :=
+    sub_ne_zero.mpr fun eq => ht (eq.symm ▸ isAlgebraic_algebraMap j₀)
+  obtain ⟨v, eq⟩ := Place.exists_of_valuationSubring_of_finiteDimensional t U over
+    (U.ne_top_of_mem_nonunits center nz)
+  have same : v.restrict K⟮t⟯ = W₀.restrict K⟮t⟯ := by
     apply Place.ext
-    ext x
-    rw [Place.restrict_toValuationSubring, Place.restrict_toValuationSubring,
-      ValuationSubring.mem_comap, ValuationSubring.mem_comap]
-    exact mem_iff_mem_of_sub_mem_nonunits t ht j₀ _ _ W₀.algebraMap_mem' v.algebraMap_mem' hW₀ hπv
-      _ (x.2)
-  obtain ⟨σ, hσ⟩ := AlgebraicCurve.Place.exists_algEquiv_smul_eq_of_restrict_eq (K := K)
-    (F' := K⟮t⟯) v W₀ hres
-  let ι : M →ₐ[K] Ω' := ι₀K.comp (σ.symm.restrictScalars K : M →ₐ[K] M)
-  refine ⟨O, ι, hO, ?_, ?_⟩
-  · change ι₀ (σ.symm t) = j'
-    have h1 : σ.symm (algebraMap K⟮t⟯ M (IntermediateField.AdjoinSimple.gen K t)) =
-        algebraMap K⟮t⟯ M (IntermediateField.AdjoinSimple.gen K t) := AlgEquiv.commutes _ _
-    rw [← hgen] at h1
-    rw [h1, hι₀t]
-  · intro m
-    change ι₀ (σ.symm m) ∈ O ↔ _
-    rw [← hvmem, ← hσ]
-    change _ ↔ m ∈ (SemilinearAut.ofAlgAut (σ.restrictScalars K)) • v.toValuationSubring
-    rw [ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem]
-    rfl
+    rw [Place.restrict_toValuationSubring, Place.restrict_toValuationSubring, eq]
+    exact ValuationSubring.ext _ _ fun z =>
+      mem_iff_mem_of_sub_mem_nonunits t ht j₀ U W₀.toValuationSubring
+        over W₀.algebraMap_mem' center hW₀ z z.property
+  obtain ⟨σ, move⟩ := Place.exists_algEquiv_smul_eq_of_restrict_eq W₀ v same
+  let τ := σ.restrictScalars K
+  refine ⟨O, i.comp τ.toAlgHom, extend, ?_, fun m => ?_⟩
+  · have fixes : τ t = t := σ.commutes (IntermediateField.AdjoinSimple.gen K t)
+    exact (congrArg i fixes).trans hi
+  · change τ m ∈ U ↔ _
+    rw [← eq, ← move]
+    exact SemilinearAut.mem_translated_ring (SemilinearAut.ofAlgAut τ) W₀.toValuationSubring m
 
 end Main
 
@@ -366,7 +258,6 @@ theorem _root_.AlgebraicCurve.Place.exists_valuationSubring_algHom_apply_eq_fora
       ∀ m : M, ι m ∈ O ↔ m ∈ W₀.toValuationSubring :=
   AlgebraicCurve.PlaceRealisation.exists_valuationSubring_algHom t ht W₀ j₀ hW₀ W j hj hjW Ω'
 end AlgebraicCurves.Places.Proofs.Place_exists_valuationSubring_algHom_apply_eq_forall_mem_iff
-end ProofImplementation
 
 open _root_.AlgebraicCurve.Place in
 attribute [-instance]

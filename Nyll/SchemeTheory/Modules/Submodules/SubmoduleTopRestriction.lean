@@ -36,7 +36,7 @@ variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C}
   {R : Sheaf J RingCat.{u}}
 
 /-- The top sheaf submodule has the full section submodule on every object. -/
-theorem top_obj (M : SheafOfModules.{v} R) (U : Cᵒᵖ) :
+theorem top_toSubmodule_obj (M : SheafOfModules.{v} R) (U : Cᵒᵖ) :
     (⊤ : M.Submodule).toSubmodule.obj U = ⊤ := by
   let Q : M.Submodule :=
     { toSubmodule := ⊤
@@ -53,7 +53,7 @@ theorem top_obj (M : SheafOfModules.{v} R) (U : Cᵒᵖ) :
 def topSectionEquiv (M : SheafOfModules.{v} R) (U : Cᵒᵖ) :
     (⊤ : M.Submodule).toSubmodule.obj U ≃ₗ[R.obj.obj U] M.val.obj U where
   toFun := Subtype.val
-  invFun s := ⟨s, by rw [top_obj]; exact _root_.Submodule.mem_top⟩
+  invFun s := ⟨s, by rw [top_toSubmodule_obj]; exact _root_.Submodule.mem_top⟩
   left_inv s := Subtype.ext rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
@@ -100,7 +100,7 @@ theorem isIso_restrictSubmoduleInclusion_of_over_eq_top
     have hs : s' ∈ N.toSubmodule.obj (op (U.ι ''ᵁ W.unop)) := by
       rw [SheafOfModules.Submodule.obj_eq_of_over_eq hN
         (U.ι ''ᵁ W.unop) (homOfLE (U.ι_image_le W.unop)),
-        SheafOfModules.Submodule.top_obj]
+        SheafOfModules.Submodule.top_toSubmodule_obj]
       exact _root_.Submodule.mem_top
     exact ⟨⟨s', hs⟩, rfl⟩)
   have hi : IsIso (G.map f) := isIso_of_mono_of_epi (G.map f)

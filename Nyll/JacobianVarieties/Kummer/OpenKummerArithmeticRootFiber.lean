@@ -1,12 +1,13 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.JacobianVarieties.Kummer.OpenCurveCoverTorsor
+public import Nyll.JacobianVarieties.Kummer.OpenKummerGenericRootFiber
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.FieldMonodromyLift
 public import Nyll.EtaleFundamentalGroups.Inertia.NormalizationSourceIso
 
@@ -27,32 +28,6 @@ open JacobianVarieties.Kummer Opposite TopologicalSpace
 open scoped FintypeCatDiscrete
 
 namespace AlgebraicCurve.CurveModel.OpenKummer
-
-private theorem specAutomorphism_eval_appTop
-    {Ω : Type} [Field Ω] (σ : Ω ≃+* Ω) (v : Γ(Spec (.of Ω), ⊤)) :
-    (Scheme.ΓSpecIso (.of Ω)).hom
-        ((Spec.map (CommRingCat.ofHom σ.toRingHom)).appTop v) =
-      σ ((Scheme.ΓSpecIso (.of Ω)).hom v) := by
-  exact ConcreteCategory.congr_hom
-    (Scheme.ΓSpecIso_naturality (CommRingCat.ofHom σ.toRingHom)) v
-
-private theorem rootCoordinate_precomp_field
-    {Ω : Type} [Field Ω] {Y : Scheme} (V : Y.Opens) (T : Γ(Y, V))
-    (σ : Ω ≃+* Ω) (s s' : Spec (.of Ω) ⟶ Y)
-    (hs : s ⁻¹ᵁ V = ⊤) (hs' : s' ⁻¹ᵁ V = ⊤)
-    (he : s' = Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ s) :
-    (Scheme.ΓSpecIso (.of Ω)).hom (s'.appLE V ⊤ hs'.ge T) =
-      σ ((Scheme.ΓSpecIso (.of Ω)).hom (s.appLE V ⊤ hs.ge T)) := by
-  subst s'
-  let d := Spec.map (CommRingCat.ofHom σ.toRingHom)
-  have h := ConcreteCategory.congr_hom
-    (Scheme.Hom.appLE_comp_appLE d s V ⊤ ⊤ hs.ge le_top) T
-  change d.appLE ⊤ ⊤ le_top (s.appLE V ⊤ hs.ge T) =
-    (d ≫ s).appLE V ⊤ hs'.ge T at h
-  have htop : d.appLE ⊤ ⊤ le_top = d.appTop := d.appLE_eq_app
-  have hv := ConcreteCategory.congr_hom htop (s.appLE V ⊤ hs.ge T)
-  exact (congrArg (Scheme.ΓSpecIso (.of Ω)).hom (h.symm.trans hv)).trans
-    (specAutomorphism_eval_appTop σ _)
 
 /-- Actual arithmetic Kummer fibers have complete root coordinates, without
 assuming the constant field contains roots of unity. The last identity is
@@ -138,8 +113,8 @@ theorem exists_arithmeticKummerFiber_rootEquiv
       ((j ≫ M.toBase).appLE ⊤ V le_top ((Scheme.ΓSpecIso (.of K)).inv (ζ.val : K)))
       hscale (l x)
     have hl : l (ζ • x) =
-        ⟨(l x).1 ≫ d.hom,
-          (Category.assoc _ _ _).trans ((congrArg ((l x).1 ≫ ·) hd).trans (l x).2)⟩ := by
+        ⟨(l x).val ≫ d.hom,
+          (Category.assoc _ _ _).trans ((congrArg ((l x).val ≫ ·) hd).trans (l x).property)⟩ := by
       apply Subtype.ext
       exact fiberLiftEquiv_naturality ξ (kummerCoverRootScale M S n w j hj hi hn ζ).asIso.hom x
     change (Scheme.ΓSpecIso (.of Ω)).hom (c (l (ζ • x))) = _

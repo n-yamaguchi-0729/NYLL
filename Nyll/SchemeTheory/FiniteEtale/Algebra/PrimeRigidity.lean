@@ -6,7 +6,9 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.FiniteEtale.Algebra.JacobsonRigidity
+public import Mathlib.RingTheory.Unramified.Finite
+public import Mathlib.RingTheory.Jacobson.Ideal
+import StacksFrontier.RingTheory.Henselian.UnramifiedAlgHomExt
 public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
@@ -37,13 +39,9 @@ theorem algHom_ext_of_sub_mem_maximalIdeal
     [FormallyUnramified R A] [EssFiniteType R A] [IsLocalRing B]
     {f g : A →ₐ[R] B}
     (hfg : ∀ a : A, f a - g a ∈ IsLocalRing.maximalIdeal B) : f = g := by
-  apply comp_injective_of_le_jacobson (R := R) (A := A) (B := B)
-    (IsLocalRing.maximalIdeal B)
+  apply Stacks.Henselian.FiniteEtaleEquivalence.algHom_ext_of_le_jacobson R
     (IsLocalRing.jacobson_eq_maximalIdeal (⊥ : Ideal B) bot_ne_top).symm.le
-  apply AlgHom.ext
   intro a
-  change Ideal.Quotient.mk (IsLocalRing.maximalIdeal B) (f a) =
-    Ideal.Quotient.mk (IsLocalRing.maximalIdeal B) (g a)
   exact (Ideal.Quotient.mk_eq_mk_iff_sub_mem
     (I := IsLocalRing.maximalIdeal B) (f a) (g a)).mpr (hfg a)
 

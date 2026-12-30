@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -35,7 +35,7 @@ theorem exists_smul_eq_iff_pairing_mem_span [Module.Projective R M]
       (fun a => Ideal.mem_span_singleton'.mpr ⟨a, rfl⟩)
     have hm : Function.Surjective m := by
       intro i
-      obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.mp i.2
+      obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.mp i.property
       exact ⟨a, Subtype.ext ha⟩
     obtain ⟨l, hl⟩ := Module.projective_lifting_property m ((b x).codRestrict I h) hm
     refine ⟨b.symm l, b.injective ?_⟩

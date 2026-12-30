@@ -6,9 +6,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-public import Nyll.EtaleFundamentalGroups.Kummer.Henselian.TameUniformizerRadical
 public import Nyll.EtaleFundamentalGroups.Kummer.Henselian.UniformizerDecomposition
-public import Nyll.EtaleFundamentalGroups.Kummer.Henselian.UnitRoot
 public import Nyll.EtaleFundamentalGroups.Kummer.Henselian.PrimeToUniformizerRadical
 
 /-! Canonical aggregate for EtaleFundamentalGroups.Kummer.Henselian. -/

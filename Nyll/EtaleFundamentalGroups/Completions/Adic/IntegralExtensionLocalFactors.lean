@@ -8,7 +8,7 @@ module
 
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.CoprimeProduct
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.LocalizationAtPrime
-public import Nyll.EtaleFundamentalGroups.Completions.Adic.PowerCofinality
+public import StacksFrontier.RingTheory.AdicCompletion.Comparison
 
 /-!
 # Local factors of a completed integral extension
@@ -38,24 +38,25 @@ the local ring `B_Q`.  Positivity of the ramification index follows from the
 primality of `Q` and finiteness of `B` over `A`. -/
 noncomputable def adicCompletionPrimePowerLocalFactorAlgEquiv
     (p : Ideal A) [p.IsMaximal] (Q : p.primesOver B) :
-    AdicCompletion (Q.1 ^ Q.1.ramificationIdx A) B ≃ₐ[B]
+    AdicCompletion (Q.val ^ Q.val.ramificationIdx A) B ≃ₐ[B]
       AdicCompletion
-        (IsLocalRing.maximalIdeal (Localization.AtPrime Q.1))
-        (Localization.AtPrime Q.1) :=
-  (adicCompletionPowerAlgEquiv Q.1 (Q.1.ramificationIdx A)
-      (Q.1.ramificationIdx_pos A)).trans
-    (adicCompletionLocalizationAtPrimeAlgEquiv Q.1)
+        (IsLocalRing.maximalIdeal (Localization.AtPrime Q.val))
+        (Localization.AtPrime Q.val) :=
+  (AdicCompletion.compareAlgEquiv B (K₁ := Q.val ^ Q.val.ramificationIdx A) (K₂ := Q.val)
+      (a := 1) (b := Q.val.ramificationIdx A)
+      ((pow_one _).le.trans (Ideal.pow_le_self (Q.val.ramificationIdx_pos A).ne')) le_rfl).trans
+    (adicCompletionLocalizationAtPrimeAlgEquiv Q.val)
 
 omit [IsDomain A] [Module.IsTorsionFree A B] [Module.Finite A B] in
 @[simp]
 theorem adicCompletionPrimePowerLocalFactorAlgEquiv_of
     (p : Ideal A) [p.IsMaximal] (Q : p.primesOver B) (x : B) :
     adicCompletionPrimePowerLocalFactorAlgEquiv p Q
-        (AdicCompletion.of (Q.1 ^ Q.1.ramificationIdx A) B x) =
+        (AdicCompletion.of (Q.val ^ Q.val.ramificationIdx A) B x) =
       algebraMap B
         (AdicCompletion
-          (IsLocalRing.maximalIdeal (Localization.AtPrime Q.1))
-          (Localization.AtPrime Q.1)) x :=
+          (IsLocalRing.maximalIdeal (Localization.AtPrime Q.val))
+          (Localization.AtPrime Q.val)) x :=
   (adicCompletionPrimePowerLocalFactorAlgEquiv p Q).commutes x
 
 /-- Completion along the extended ideal is the product of the completed local
@@ -65,8 +66,8 @@ noncomputable def adicCompletionIntegralExtensionLocalFactorsRingEquiv
     AdicCompletion (p.map (algebraMap A B)) B ≃+*
       ∀ Q : p.primesOver B,
         AdicCompletion
-          (IsLocalRing.maximalIdeal (Localization.AtPrime Q.1))
-          (Localization.AtPrime Q.1) :=
+          (IsLocalRing.maximalIdeal (Localization.AtPrime Q.val))
+          (Localization.AtPrime Q.val) :=
   (adicCompletionIntegralExtensionEquivPi p hp).trans
     (RingEquiv.piCongrRight fun Q =>
       (adicCompletionPrimePowerLocalFactorAlgEquiv p Q).toRingEquiv)
@@ -91,8 +92,8 @@ theorem adicCompletionIntegralExtensionLocalFactorsRingEquiv_of_apply
         (AdicCompletion.of (p.map (algebraMap A B)) B x) Q =
       algebraMap B
         (AdicCompletion
-          (IsLocalRing.maximalIdeal (Localization.AtPrime Q.1))
-          (Localization.AtPrime Q.1)) x := by
+          (IsLocalRing.maximalIdeal (Localization.AtPrime Q.val))
+          (Localization.AtPrime Q.val)) x := by
   rw [adicCompletionIntegralExtensionLocalFactorsRingEquiv_apply,
     adicCompletionIntegralExtensionEquivPi_of,
     adicCompletionPrimePowerLocalFactorAlgEquiv_of]

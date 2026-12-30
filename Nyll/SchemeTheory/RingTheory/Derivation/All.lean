@@ -6,6 +6,6 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Mathlib.RingTheory.Etale.Kaehler
 public import Nyll.SchemeTheory.RingTheory.Derivation.TensorProduct
-public import Nyll.SchemeTheory.RingTheory.Derivation.Localization
-public import Nyll.SchemeTheory.RingTheory.Derivation.IdealPowers
+public import StacksFrontier.RingTheory.Derivation.Localization

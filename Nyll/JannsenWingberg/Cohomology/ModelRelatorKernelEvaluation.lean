@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -36,20 +36,20 @@ def kernelEquivMarkedRestriction
     (N : Subgroup E) (hN : q.toMonoidHom.ker = N) :
     N ≃ₜ* (markedRestriction (πE := π.comp q) (πG := π) q rfl J).toMonoidHom.ker where
   toFun n := by
-    have hn : q (n : E) = 1 := MonoidHom.mem_ker.mp (hN.symm ▸ n.2)
-    let u : markedPreimage (π.comp q) J := ⟨n.1, by
+    have hn : q (n : E) = 1 := MonoidHom.mem_ker.mp (hN.symm ▸ n.property)
+    let u : markedPreimage (π.comp q) J := ⟨n.val, by
       change π (q (n : E)) ∈ (J : Subgroup T)
       rw [hn, map_one]
       exact (J : Subgroup T).one_mem⟩
     exact ⟨u, MonoidHom.mem_ker.mpr (Subtype.ext hn)⟩
   invFun n := by
-    have hn : q (n.1 : E) = 1 := congrArg Subtype.val (MonoidHom.mem_ker.mp n.2)
-    exact ⟨n.1.1, hN ▸ MonoidHom.mem_ker.mpr hn⟩
+    have hn : q (n.val : E) = 1 := congrArg Subtype.val (MonoidHom.mem_ker.mp n.property)
+    exact ⟨n.val.val, hN ▸ MonoidHom.mem_ker.mpr hn⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Subtype.ext (Subtype.ext rfl)
   map_mul' _ _ := Subtype.ext (Subtype.ext rfl)
-  continuous_toFun := (continuous_subtype_val.subtype_mk _).subtype_mk _
-  continuous_invFun := (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _
+  continuous_toFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _
+  continuous_invFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
 
 private theorem markedRelatorKernelCharacter_ext
     (Q : ℕ) {E G T I : Type*} [Group E] [TopologicalSpace E] [IsTopologicalGroup E]
@@ -57,26 +57,26 @@ private theorem markedRelatorKernelCharacter_ext
     (q : E →ₜ* G) (π : G →ₜ* T) (J : OpenNormalSubgroup T) (r : E)
     (hN : q.toMonoidHom.ker = closedNormalClosure ({r} : Set E)) (z : I → E)
     (hcoset : ∀ x : E, ∃ u : (markedPreimage (π.comp q) J : Subgroup E),
-      ∃ i : I, x = u.1 * z i)
+      ∃ i : I, x = u.val * z i)
     (χ ψ : invariantKernelCharacters Q
       (markedRestriction (πE := π.comp q) (πG := π) q rfl J).toMonoidHom.ker)
     (hEval : ∀ i : I,
-      χ.1 (Additive.ofMul (kernelEquivMarkedRestriction q π J _ hN
+      χ.val (Additive.ofMul (kernelEquivMarkedRestriction q π J _ hN
         (MulAut.conjNormal (z i) ⟨r, subset_closedNormalClosure _ rfl⟩))) =
-      ψ.1 (Additive.ofMul (kernelEquivMarkedRestriction q π J _ hN
+      ψ.val (Additive.ofMul (kernelEquivMarkedRestriction q π J _ hN
         (MulAut.conjNormal (z i) ⟨r, subset_closedNormalClosure _ rfl⟩)))) : χ = ψ := by
   let N := closedNormalClosure ({r} : Set E)
   let e := kernelEquivMarkedRestriction q π J N hN
   let f := markedRestriction (πE := π.comp q) (πG := π) q rfl J
   let V := markedPreimage (π.comp q) J
-  let eHom : N →ₜ* f.toMonoidHom.ker := ContinuousMonoidHom.toContinuousMonoidHom e
+  let eHom : N →ₜ* f.toMonoidHom.ker := ContinuousMonoidHom.ofClass e
   let c (a : invariantKernelCharacters Q f.toMonoidHom.ker) :=
-    (characterOfH1 a.1).comp eHom
+    (characterOfH1 a.val).comp eHom
   have hinv (a : invariantKernelCharacters Q f.toMonoidHom.ker)
       (u : (V : Subgroup E)) (n : N) :
       c a (MulAut.conjNormal (u : E) n) = c a n := by
     apply Multiplicative.toAdd.injective
-    exact a.2 u (e n)
+    exact a.property u (e n)
   have hc : c χ = c ψ :=
     invariant_character_eq_of_relator_conjugates r (V : Subgroup E) z hcoset
       (c χ) (c ψ) (hinv χ) (hinv ψ) (fun i => congrArg Multiplicative.ofAdd (hEval i))
@@ -84,7 +84,7 @@ private theorem markedRelatorKernelCharacter_ext
   ext n
   obtain ⟨m, hm⟩ := e.surjective n.toMul
   have h := congrArg Multiplicative.toAdd (DFunLike.congr_fun hc m)
-  change χ.1 (Additive.ofMul (e m)) = ψ.1 (Additive.ofMul (e m)) at h
+  change χ.val (Additive.ofMul (e m)) = ψ.val (Additive.ofMul (e m)) at h
   rw [hm] at h
   exact h
 
@@ -118,7 +118,7 @@ def relatorKernelEquiv : N ≃ₜ* (fJ J).toMonoidHom.ker :=
 
 /-- The kernel identification sends a relation element to the same element in the ambient group. -/
 @[simp] theorem relatorKernelEquiv_coe (n : N) :
-    ((relatorKernelEquiv p h J n).1 : RelativeFree p) = n.1 := rfl
+    ((relatorKernelEquiv p h J n).val : RelativeFree p) = n.val := rfl
 
 variable (s : (TamePresentation.Carrier p ⧸ (J : Subgroup (TamePresentation.Carrier p))) →
   TamePresentation.Carrier p)
@@ -133,7 +133,7 @@ local notation "K" =>
 def relatorKernelEvaluation : K →ₗ[ZMod p]
     ((TamePresentation.Carrier p ⧸ (J : Subgroup (TamePresentation.Carrier p))) → ZMod p) :=
   AddMonoidHom.toZModLinearMap p
-    { toFun := fun χ δ => χ.1 (Additive.ofMul (e (MulAut.conjNormal (z δ) rN)))
+    { toFun := fun χ δ => χ.val (Additive.ofMul (e (MulAut.conjNormal (z δ) rN)))
       map_zero' := funext fun _ => rfl
       map_add' := fun _ _ => funext fun _ => rfl }
 
@@ -142,7 +142,7 @@ representative. -/
 @[simp] theorem relatorKernelEvaluation_apply (χ : K)
     (δ : TamePresentation.Carrier p ⧸ (J : Subgroup (TamePresentation.Carrier p))) :
     relatorKernelEvaluation p h J s χ δ =
-      χ.1 (Additive.ofMul (e (MulAut.conjNormal (z δ) rN))) :=
+      χ.val (Additive.ofMul (e (MulAut.conjNormal (z δ) rN))) :=
   rfl
 
 /-- The actual kernel characters are determined by these tame-indexed relator conjugates. -/
@@ -211,7 +211,7 @@ def relatorKernelEquiv : N ≃ₜ* (fJ J).toMonoidHom.ker :=
 
 /-- The restricted kernel identification keeps the original relative-free element. -/
 @[simp] theorem relatorKernelEquiv_coe (x : N) :
-    ((relatorKernelEquiv p f n depth hf g β a b J x).1 : RelativeFree p f n) = x.1 := rfl
+    ((relatorKernelEquiv p f n depth hf g β a b J x).val : RelativeFree p f n) = x.val := rfl
 
 variable (Q : ℕ)
 variable (reps : (TamePresentation.Carrier (p ^ f) ⧸
@@ -227,14 +227,14 @@ local notation "K" =>
 the original tame conjugates, with coefficient modulus independent of depth. -/
 def relatorKernelEvaluation : K →ₗ[ZMod Q] ((T ⧸ J.toOpenSubgroup.toSubgroup) → ZMod Q) :=
   AddMonoidHom.toZModLinearMap Q
-    { toFun := fun χ δ => χ.1 (Additive.ofMul (e (MulAut.conjNormal (z δ) rN)))
+    { toFun := fun χ δ => χ.val (Additive.ofMul (e (MulAut.conjNormal (z δ) rN)))
       map_zero' := funext fun _ => rfl
       map_add' := fun _ _ => funext fun _ => rfl }
 
 /-- Each coordinate reads the same full wild relation at its marked tame conjugate. -/
 @[simp] theorem relatorKernelEvaluation_apply (χ : K) (δ : T ⧸ J.toOpenSubgroup.toSubgroup) :
     relatorKernelEvaluation p f n depth hf g β a b J Q reps χ δ =
-      χ.1 (Additive.ofMul (e (MulAut.conjNormal (z δ) rN))) := rfl
+      χ.val (Additive.ofMul (e (MulAut.conjNormal (z δ) rN))) := rfl
 
 /-- Tame-indexed evaluations determine the actual full relator-kernel character.
 The full tame quotient and all finite-extension parameters are retained. -/
@@ -244,7 +244,7 @@ theorem relatorKernelEvaluation_injective
   intro χ ψ hχψ
   let V := markedPreimage πF J
   have hcoset (x : RelativeFree p f n) :
-      ∃ u : (V : Subgroup (RelativeFree p f n)), ∃ δ, x = u.1 * z δ := by
+      ∃ u : (V : Subgroup (RelativeFree p f n)), ∃ δ, x = u.val * z δ := by
     let d := (quotientProj J).comp πF
     let δ := d x
     have hd : d (z δ) = d x := by

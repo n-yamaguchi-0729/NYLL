@@ -89,11 +89,13 @@ theorem ramificationIndex_tower
       target.valuationSubring] :
     ramificationIndex base target =
       ramificationIndex base middle * ramificationIndex middle target := by
-  simpa [ramificationIndex, integerMap] using
-    (Ideal.ramificationIdx'_algebra_tower
-      (maximalIdeal_map_integerMap_ne_bot middle target)
-      (maximalIdeal_map_integerMap_ne_bot base target)
-      (maximalIdeal_map_integerMap_le middle target))
+  let : target.maximalIdeal.LiesOver middle.maximalIdeal :=
+    ValuationTheory.DiscreteValuationField.Valuation.valuationSubring_liesOver_of_hasExtension
+      middle.valuation target.valuation
+  let : Module.IsTorsionFree middle.valuationSubring target.valuationSubring :=
+    Module.isTorsionFree_iff_algebraMap_injective.mpr (integerMap_injective middle target)
+  exact Ideal.ramificationIdx_tower (R := base.valuationSubring)
+    middle.maximalIdeal target.maximalIdeal
 
 omit [IsScalarTower K M L] [FiniteDimensional K M]
   [FiniteDimensional M L] [FiniteDimensional K L] in

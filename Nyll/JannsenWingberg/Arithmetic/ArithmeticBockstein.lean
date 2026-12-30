@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -90,9 +90,9 @@ private theorem cyclotomicPow_one {ζ : Ωp} (hζ : IsPrimitiveRoot ζ p) {g : G
 
 private theorem exists_principalUnitCharacter (U : OpenSubgroup Gp)
     {ζ : Ωp} (hζ : IsPrimitiveRoot ζ (p ^ 2))
-    (hU : ∀ g : U, padicModCyclotomicCharacter (primitiveRoot_of_primeSquare hζ) g.1 = 1) :
+    (hU : ∀ g : U, padicModCyclotomicCharacter (primitiveRoot_of_primeSquare hζ) g.val = 1) :
     ∃ θ : ContinuousH1ZMod (p := p) (G := U), ∀ g : U,
-      (padicPrimeSquareCyclotomicCharacter hζ g.1 : R) =
+      (padicPrimeSquareCyclotomicCharacter hζ g.val : R) =
         1 + modPSquareInclusion p (θ (Additive.ofMul g)) := by
   classical
   let χ := padicPrimeSquareCyclotomicCharacter hζ
@@ -100,21 +100,21 @@ private theorem exists_principalUnitCharacter (U : OpenSubgroup Gp)
   let red := modPSquareReduction p
   let k : Rˣ → ZMod p := fun u =>
     if h : ∃ x, j x = (u : R) - 1 then h.choose else 0
-  have hred (g : U) : red (χ g.1 : R) = 1 := by
-    have h := (padicPrimeSquareCyclotomicCharacter_reduce hζ g.1).trans (hU g)
+  have hred (g : U) : red (χ g.val : R) = 1 := by
+    have h := (padicPrimeSquareCyclotomicCharacter_reduce hζ g.val).trans (hU g)
     exact congrArg (fun u : (ZMod p)ˣ => (u : ZMod p)) h
-  have hk (g : U) : j (k (χ g.1)) = (χ g.1 : R) - 1 := by
-    have hz : (χ g.1 : R) - 1 ∈ red.toAddMonoidHom.ker := by
+  have hk (g : U) : j (k (χ g.val)) = (χ g.val : R) - 1 := by
+    have hz : (χ g.val : R) - 1 ∈ red.toAddMonoidHom.ker := by
       apply AddMonoidHom.mem_ker.mpr
       exact (map_sub red _ _).trans (by rw [hred, map_one, sub_self])
     rw [modPSquareReduction_ker p] at hz
-    have h : ∃ x, j x = (χ g.1 : R) - 1 := hz
+    have h : ∃ x, j x = (χ g.val : R) - 1 := hz
     exact (congrArg j (dite_eq_left h)).trans h.choose_spec
-  have hχ (g : U) : (χ g.1 : R) = 1 + j (k (χ g.1)) := by
+  have hχ (g : U) : (χ g.val : R) = 1 + j (k (χ g.val)) := by
     rw [hk]
     abel
   let θ : ContinuousH1ZMod (p := p) (G := U) :=
-    { toFun := fun g => k (χ g.toMul.1)
+    { toFun := fun g => k (χ g.toMul.val)
       map_zero' := by
         apply modPSquareInclusion_injective p
         change j (k (χ (1 : Gp))) = j 0
@@ -124,23 +124,23 @@ private theorem exists_principalUnitCharacter (U : OpenSubgroup Gp)
         let g : U := x.toMul
         let h : U := y.toMul
         apply modPSquareInclusion_injective p
-        change j (k (χ (g * h).1)) = j (k (χ g.1) + k (χ h.1))
+        change j (k (χ (g * h).val)) = j (k (χ g.val) + k (χ h.val))
         rw [hk (g * h), map_add j, hk g, hk h]
-        change (χ (g.1 * h.1) : R) - 1 = _
+        change (χ (g.val * h.val) : R) - 1 = _
         rw [map_mul, Units.val_mul, hχ g, add_mul, one_mul, modPSquareInclusion_mul, hred h]
         rw [mul_one, hk g]
         abel
       continuous_toFun := (continuous_of_discreteTopology : Continuous k).comp
-        (χ.continuous_toFun.comp continuous_subtype_val) }
+        (χ.continuous_toFun.comp continuous_subtypeVal) }
   exact ⟨θ, hχ⟩
 
 /-- On an actual open Galois subgroup with trivial mod-`p` cyclotomic action, the
 ordinary mod-`p` Bockstein equals cup with the negative prime-square cyclotomic character. -/
 theorem exists_padic_openBocksteinCharacter (U : OpenSubgroup Gp)
     {ζ : Ωp} (hζ : IsPrimitiveRoot ζ (p ^ 2))
-    (hU : ∀ g : U, padicModCyclotomicCharacter (primitiveRoot_of_primeSquare hζ) g.1 = 1) :
+    (hU : ∀ g : U, padicModCyclotomicCharacter (primitiveRoot_of_primeSquare hζ) g.val = 1) :
     ∃ θ : ContinuousH1ZMod (p := p) (G := U),
-      (∀ g : U, (padicPrimeSquareCyclotomicCharacter hζ g.1 : R) =
+      (∀ g : U, (padicPrimeSquareCyclotomicCharacter hζ g.val : R) =
         1 + modPSquareInclusion p (θ (Additive.ofMul g))) ∧
       ∀ a : ContinuousH1ZMod (p := p) (G := U),
         modPBockstein p a = -continuousH1CupProductLifted (p := p) (G := U) θ a := by
@@ -150,7 +150,7 @@ theorem exists_padic_openBocksteinCharacter (U : OpenSubgroup Gp)
   let e := ZMod.ringEquivCongr (pow_one p)
   let c : U → ZMod (p ^ 1) := fun g => e.symm (a (Additive.ofMul g))
   have hc (g h : U) : c (g * h) = c g +
-      ((cyclotomicCharacter Ωp p g.1.toRingEquiv : ℤ_[p]).toZModPow 1) * c h := by
+      ((cyclotomicCharacter Ωp p g.val.toRingEquiv : ℤ_[p]).toZModPow 1) * c h := by
     rw [cyclotomicPow_one (primitiveRoot_of_primeSquare hζ) (hU g), one_mul]
     exact (congrArg e.symm (map_add a (Additive.ofMul g) (Additive.ofMul h))).trans
       (map_add e.symm _ _)
@@ -165,7 +165,7 @@ theorem exists_padic_openBocksteinCharacter (U : OpenSubgroup Gp)
   · intro g
     change modPSquareReduction p (d g) = a (Additive.ofMul g)
     rw [← hcomp]
-    exact (congrArg e (hred g)).trans (e.apply_symm_apply _)
+    exact e.toEquiv.eq_symm_apply.mp (hred g)
   · intro g h
     change d (g * h) = d g + (1 + modPSquareInclusion p (θ (Additive.ofMul g))) * d h
     rw [hd g h, cyclotomicPow_two hζ, hθ]
@@ -213,16 +213,16 @@ private theorem bockstein_surjective_of_perfectCup
 private theorem exists_primeSquare_orientation_in_preimage (Q : Ideal N) [Q.IsMaximal]
     (e : T ≃ₜ* PadicTameQuotient p Q) (J : OpenNormalSubgroup T)
     {ζ : Ωp} (hζ : IsPrimitiveRoot ζ (p ^ 2)) :
-    let π := (ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp (padicTameProjection p Q)
+    let π := (ContinuousMonoidHom.ofClass e.symm).comp (padicTameProjection p Q)
     ∃ x : (markedPreimage π J : Subgroup Gp),
-      (padicPrimeSquareCyclotomicCharacter hζ x.1 : R) = 1 - (p : R) := by
+      (padicPrimeSquareCyclotomicCharacter hζ x.val : R) = 1 - (p : R) := by
   intro π
   obtain ⟨g, hg⟩ := exists_padicWildCyclotomicOrientation_eq_one_sub Q hζ
   have hπ : π (g : Gp) = 1 := by
     change e.symm (padicTameProjection p Q (g : Gp)) = 1
-    rw [show padicTameProjection p Q (g : Gp) = 1 from (QuotientGroup.eq_one_iff _).mpr g.2,
+    rw [show padicTameProjection p Q (g : Gp) = 1 from (QuotientGroup.eq_one_iff _).mpr g.property,
       map_one]
-  refine ⟨⟨g.1, ?_⟩, hg⟩
+  refine ⟨⟨g.val, ?_⟩, hg⟩
   change π (g : Gp) ∈ J.toSubgroup
   rw [hπ]
   exact J.one_mem
@@ -235,26 +235,26 @@ theorem exists_padic_markedPrimitiveBockstein
     (J : OpenNormalSubgroup T)
     (hJ : J.toSubgroup ≤ ((padicTameModCyclotomicCharacter Q
       (primitiveRoot_of_primeSquare hζ)).comp
-        (ContinuousMonoidHom.toContinuousMonoidHom e)).toMonoidHom.ker) :
-    let π := (ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp (padicTameProjection p Q)
+        (ContinuousMonoidHom.ofClass e)).toMonoidHom.ker) :
+    let π := (ContinuousMonoidHom.ofClass e.symm).comp (padicTameProjection p Q)
     let Γ := (markedPreimage π J : Subgroup Gp)
     let H := ContinuousH1ZMod (p := p) (G := Γ)
     ∃ (tr : continuousCohomologyZModPLifted p Γ 2 ≃+ ZMod p)
       (b : H ≃ₗ[ZMod p] (H →ₗ[ZMod p] ZMod p)) (θ : H),
       (∀ x y, b x y = tr (continuousH1CupProductLifted (p := p) (G := Γ) x y)) ∧
       (∀ x, b x x = 0) ∧
-      (∀ g : Γ, (padicPrimeSquareCyclotomicCharacter hζ g.1 : R) =
+      (∀ g : Γ, (padicPrimeSquareCyclotomicCharacter hζ g.val : R) =
         1 + modPSquareInclusion p (θ (Additive.ofMul g))) ∧
       (∀ a, tr (modPBockstein p a) = b a θ) ∧
       θ ≠ 0 ∧ Function.Surjective (modPBockstein (G := Γ) p) := by
   intro π Γ H
   let U := (markedPreimage π J).toOpenSubgroup
   let : LocallyCompactSpace Γ := U.isOpen.isOpenEmbedding_subtypeVal.locallyCompactSpace
-  have hU (g : U) : padicModCyclotomicCharacter (primitiveRoot_of_primeSquare hζ) g.1 = 1 := by
-    have hg : π (g : Gp) ∈ J.toSubgroup := g.2
+  have hU (g : U) : padicModCyclotomicCharacter (primitiveRoot_of_primeSquare hζ) g.val = 1 := by
+    have hg : π (g : Gp) ∈ J.toSubgroup := g.property
     have hχ := MonoidHom.mem_ker.mp (hJ hg)
     change padicTameModCyclotomicCharacter Q (primitiveRoot_of_primeSquare hζ)
-      (e (e.symm (padicTameProjection p Q g.1))) = 1 at hχ
+      (e (e.symm (padicTameProjection p Q g.val))) = 1 at hχ
     rwa [e.apply_symm_apply, padicTameModCyclotomicCharacter_projection] at hχ
   obtain ⟨θ, hθ, hB⟩ := exists_padic_openBocksteinCharacter U hζ hU
   obtain ⟨tr, b, hb, halt⟩ := exists_padic_markedPerfectCup p hp2 Q e
@@ -356,12 +356,12 @@ theorem exists_openIntegralBocksteinCharacter
     (continuous_of_discreteTopology : Continuous e).comp
       ((PadicInt.continuous_toZModPow (p := p) (s + s)).comp
         (Units.continuous_val.comp
-          ((cyclotomicCharacter.continuous p K Ω).comp continuous_subtype_val)))
+          ((cyclotomicCharacter.continuous p K Ω).comp continuous_subtypeVal)))
   have hFirst (g : U) :
       (cyclotomicCharacter Ω p g.val.toRingEquiv : PadicInt p).toZModPow s = 1 := by
     apply ZMod.val_injective (p ^ s)
     apply hζ.pow_inj (ZMod.val_lt _) (ZMod.val_lt _)
-    rw [ZMod.val_one'' (ne_of_gt (one_lt_pow' (Fact.out : p.Prime).one_lt hs.ne'))]
+    rw [ZMod.val_one'' (ne_of_gt (one_lt_pow (Fact.out : p.Prime).one_lt hs.ne'))]
     exact (cyclotomicCharacter.spec p g.val.toRingEquiv ζ hζ.pow_eq_one).symm.trans
       ((hFixed g).trans (pow_one ζ).symm)
   have hComp : (integralSquareReduction n).comp e.toRingHom =

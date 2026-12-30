@@ -10,7 +10,6 @@ public import Nyll.EtaleFundamentalGroups.Completions.FiniteEtale.ChosenFactor
 public import Nyll.EtaleFundamentalGroups.Completions.FiniteEtale.ChosenFactorCoordinates
 public import Nyll.EtaleFundamentalGroups.Completions.FiniteEtale.ClosedPrime
 public import Nyll.EtaleFundamentalGroups.Completions.FiniteEtale.ResidueClassification
-public import Nyll.EtaleFundamentalGroups.Completions.FiniteEtale.ResidueLift
 public import Nyll.EtaleFundamentalGroups.Completions.FiniteEtale.SamePrimeBoundaryAway
 
 /-! Canonical aggregate for EtaleFundamentalGroups.Completions.FiniteEtale. -/

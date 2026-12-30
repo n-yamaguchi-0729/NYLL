@@ -20,10 +20,8 @@ public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.UniformizerGenericFiber
 public import Nyll.EtaleFundamentalGroups.Kummer.Radicals.Explicit
-public import Nyll.EtaleFundamentalGroups.Kummer.UnitAbsorption.HigherRadical
-public import Nyll.EtaleFundamentalGroups.Kummer.UnitAbsorption.HigherRadicalActualFactor
-public import Nyll.SchemeTheory.RingTheory.Reduced.ReducedCartierDivisor
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDomain
+public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.SmoothBaseChange
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.TameRamification.StandardExample
 
 /-!
 # The actual generic fiber of a boundary Kummer cover
@@ -66,11 +64,10 @@ theorem standardKummerCover_boundaryGenericFiber
     let V := Localization.AtPrime P
     let C₀ := AdjoinRoot (X ^ n - C f)
     let B := AdjoinRoot (X ^ n - C (algebraMap A V f))
-    let : IsRegularLocalRing V :=
-      SchemeTheory.isRegularLocalRing_localizationAtPrime_of_reduced_quotient f hf P hP
-    let : IsDomain V := IsRegularLocalRing.isDomain V
-    let : IsDiscreteValuationRing V :=
-      SchemeTheory.isDiscreteValuationRing_localizationAtPrime_of_reduced_quotient f hf P hP
+    let hvaluation :=
+      AlgebraicGeometry.isDiscreteValuationRing_of_mem_minimalPrimes hf inferInstance hP V
+    let : IsDomain V := hvaluation.choose
+    let : IsDiscreteValuationRing V := hvaluation.choose_spec.1
     ∃ hdomain : IsDomain B,
       let : IsDomain B := hdomain
       let : Module.FaithfullyFlat V B :=
@@ -88,12 +85,9 @@ theorem standardKummerCover_boundaryGenericFiber
           e.hom ≫ pullback.snd _ _ =
             Spec.map (CommRingCat.ofHom
               (algebraMap (FractionRing V) (FractionRing B))) := by
-  intro V C₀ B hregular hdomainV hdvrV
+  intro V C₀ B hvaluation hdomainV hdvrV
   let π : V := algebraMap A V f
-  have hmax : IsLocalRing.maximalIdeal V = Ideal.span ({π} : Set V) :=
-    SchemeTheory.maximalIdeal_localizationAtPrime_eq_span_of_reduced_quotient f P hP
-  have hπ : Prime π :=
-    ((IsDiscreteValuationRing.irreducible_iff_uniformizer π).mpr hmax).prime
+  have hπ : Prime π := hvaluation.choose_spec.2.prime
   refine ⟨isDomain_adjoinRoot_X_pow_sub_C_of_prime hn π hπ, ?_⟩
   intro hdomainB hflat hfieldAlgebra
   let K := FractionRing V
@@ -126,10 +120,8 @@ theorem standardKummerCover_boundaryGenericFiber
   let eAway : (Af ⊗[A] C₀) ≃ₐ[Af] Cf := Algebra.IsPushout.equiv A Af C₀ Cf
   let eRoot : (K ⊗[A] C₀) ≃ₐ[K]
       AdjoinRoot (X ^ n - C (algebraMap V K π)) :=
-    (adjoinRootBaseChangeAlgEquiv (S := K) (X ^ n - C f)).trans
-      (AdjoinRoot.algEquivOfEq K _ _ (by
-        rw [Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_X, Polynomial.map_C,
-          IsScalarTower.algebraMap_apply A V K]))
+    (rootBaseChangeAlgEquiv A K n f).trans
+      (AdjoinRoot.algEquivOfEq K _ _ (by rw [IsScalarTower.algebraMap_apply A V K]))
   let eField : (K ⊗[A] C₀) ≃ₐ[K] L :=
     eRoot.trans (uniformizerRootFractionEquiv hn π hπ)
   let eTensor : (K ⊗[Af] Cf) ≃ₐ[K] L :=

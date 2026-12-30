@@ -8,6 +8,8 @@ module
 
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.DominantPreimmersionPullback
 public import Nyll.SchemeTheory.FiniteEtale.DensePullback
+public import Nyll.EtaleFundamentalGroups.GaloisCovers.ConnectedBaseChange
+import StacksFrontier.AlgebraicGeometry.FunctionField.DominantMap
 
 /-!
 # Automorphisms of the generic pullback of a Galois cover
@@ -33,16 +35,11 @@ universe u
 theorem genericExtensionMorphism_self_isDominant
     (X : Scheme.{u}) [IsIntegral X] :
     IsDominant (X.genericExtensionMorphism X.functionField) := by
-  constructor
-  rw [DenseRange, dense_iff_closure_eq]
-  apply Set.Subset.antisymm (Set.subset_univ _)
-  rw [← (genericPoint_spec X).def]
-  apply closure_mono
-  intro x hx
-  rcases hx with rfl
-  rw [Set.mem_range]
-  exact ⟨IsLocalRing.closedPoint X.functionField,
-    X.genericExtensionMorphism_apply_closedPoint X.functionField⟩
+  unfold Scheme.genericExtensionMorphism
+  rw [show CommRingCat.ofHom
+      (algebraMap X.functionField X.functionField) = 𝟙 _ from rfl,
+    Spec.map_id, Category.id_comp]
+  exact isDominant_fromSpecStalk_genericPoint X
 
 /-- The generic-point morphism is a preimmersion. -/
 theorem genericExtensionMorphism_self_isPreimmersion
@@ -71,55 +68,13 @@ noncomputable def finiteEtaleAutGenericPullbackMulEquiv
     let eta := X.genericExtensionMorphism X.functionField
     Aut Z ≃* Aut ((FiniteEtale.pullback eta).obj Z) := by
   intro eta
-  letI : IsDominant eta := genericExtensionMorphism_self_isDominant X
-  letI : IsPreimmersion eta := genericExtensionMorphism_self_isPreimmersion X
-  letI : IsGalois Z := hZ
-  let P : FiniteEtale (Spec (.of X.functionField)) :=
-    (FiniteEtale.pullback eta).obj Z
-  have hP : IsGalois P :=
-    FiniteEtale.pullback_obj_isGalois_of_isPreimmersion_of_isDominant
-      eta Z hZ
-  letI : IsGalois P := hP
-  letI : IsSchemeTheoreticallyDominant eta :=
-    IsSchemeTheoreticallyDominant.of_isDominant eta
-  let F := FiniteEtale.pullback eta
-  letI : F.Faithful := AlgebraicGeometry.FiniteEtale.pullback_faithful_of_isDominant eta
-  have hAutInj : Function.Injective (F.mapAut Z) := by
-    intro sigma tau h
-    apply Aut.ext
-    apply Iso.ext
-    apply F.map_injective
-    exact congrArg (fun a : Aut (F.obj Z) => a.asIso.hom) h
-  let x : Spec (.of X.functionField) := Classical.choice inferInstance
-  let Omega := AlgebraicClosure ((Spec (.of X.functionField)).residueField x)
-  let xi : Spec (.of Omega) ⟶ Spec (.of X.functionField) :=
-    Spec.map (CommRingCat.ofHom
-      (algebraMap ((Spec (.of X.functionField)).residueField x) Omega)) ≫
-      (Spec (.of X.functionField)).fromSpecResidueField x
-  let xOmega := IsLocalRing.closedPoint Omega
-  have hZcard : Nat.card (Aut Z) =
-      Z.hom.finrank ((xi ≫ eta) xOmega) :=
-    (FiniteEtale.isGalois_iff_card_aut_eq_finrank (xi ≫ eta) Z).mp hZ
-  have hPcard : Nat.card (Aut P) = P.hom.finrank (xi xOmega) :=
-    (FiniteEtale.isGalois_iff_card_aut_eq_finrank xi P).mp hP
-  have hrank : P.hom.finrank (xi xOmega) =
-      Z.hom.finrank ((xi ≫ eta) xOmega) := by
-    change (pullback.snd Z.hom eta).finrank (xi xOmega) =
-      Z.hom.finrank (eta (xi xOmega))
-    have hpb : IsPullback
-        (pullback.fst Z.hom eta) (pullback.snd Z.hom eta) Z.hom eta :=
-      IsPullback.of_hasPullback Z.hom eta
-    exact Scheme.Hom.finrank_of_isPullback
-      (pullback.fst Z.hom eta) (pullback.snd Z.hom eta)
-      Z.hom eta hpb (xi xOmega)
-  have hcard : Nat.card (Aut Z) = Nat.card (Aut P) := by
-    calc
-      Nat.card (Aut Z) = Z.hom.finrank ((xi ≫ eta) xOmega) := hZcard
-      _ = P.hom.finrank (xi xOmega) := hrank.symm
-      _ = Nat.card (Aut P) := hPcard.symm
-  exact MulEquiv.ofBijective (F.mapAut Z)
-    ((Nat.bijective_iff_injective_and_card (F.mapAut Z)).mpr
-      ⟨hAutInj, hcard⟩)
+  have : IsDominant eta := genericExtensionMorphism_self_isDominant X
+  have : IsPreimmersion eta := genericExtensionMorphism_self_isPreimmersion X
+  have : IsGalois Z := hZ
+  have : IsConnected ((FiniteEtale.pullback eta).obj Z) :=
+    FiniteEtale.pullback_obj_isConnected_of_isPreimmersion_of_isDominant eta Z
+  exact MulEquiv.ofBijective ((FiniteEtale.pullback eta).mapAut Z)
+    (isGalois_pullback_and_bijective_mapAut_of_dominant eta Z).2
 
 @[simp]
 theorem finiteEtaleAutGenericPullbackMulEquiv_apply

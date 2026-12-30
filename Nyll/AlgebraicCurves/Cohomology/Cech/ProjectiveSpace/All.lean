@@ -1,22 +1,13 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-public import Nyll.AlgebraicCurves.Cohomology.Cech.ProjectiveSpace.GradedModuleHMapBijective
-public import Nyll.AlgebraicCurves.Cohomology.Cech.ProjectiveSpace.GradedModuleHZeroPiFDShiftEqSecMk
-public import Nyll.AlgebraicCurves.Cohomology.Cech.ProjectiveSpace.GradedModuleHZeroShiftEqSecMk
-public import Nyll.AlgebraicCurves.Cohomology.Cech.ProjectiveSpace.GradedModuleHomCochainMapBijective
-public import Nyll.AlgebraicCurves.Cohomology.Cech.ProjectiveSpace.GradedModuleHomHMapBijective
-public import Nyll.AlgebraicCurves.Cohomology.Cech.ProjectiveSpace.GradedModuleHomSecMapBijective
-public import Nyll.AlgebraicCurves.Cohomology.Cech.ProjectiveSpace.GradedModuleHomSecMapInjective
-public import Nyll.AlgebraicCurves.Cohomology.Cech.ProjectiveSpace.GradedModulePresentationHZeroShiftEqSecMk
-public import Nyll.AlgebraicCurves.Cohomology.Cech.ProjectiveSpace.GradedModulePresentationSubsingletonH
-public import Nyll.AlgebraicCurves.Cohomology.Cech.ProjectiveSpace.GradedModuleSubsingletonCohomologyShift
+public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedNumeratorLifting
+public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedModulePresentationFiniteH
+public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechGradedSerreVanishing
 public import Nyll.AlgebraicCurves.Cohomology.Cech.ProjectiveSpace.ModulesProjPresentationMulPowLeCechFinrankZeroTensorPow
-public import Nyll.AlgebraicCurves.Cohomology.Cech.ProjectiveSpace.TwistSubsingletonCohomologyLt
-public import Nyll.AlgebraicCurves.Cohomology.Cech.ProjectiveSpace.TwistSubsingletonCohomologyNegLe
-public import Nyll.AlgebraicCurves.Cohomology.Cech.ProjectiveSpace.TwistSubsingletonCohomologySucc
+public import Nyll.SchemeTheory.Cohomology.Cech.ProjSpaceCechTwistFiniteCohomology

@@ -111,7 +111,7 @@ theorem IsFrameOn.isFiniteType_tensor_over
     [hF : SheafOfModules.IsFiniteType (R := X.ringCatSheaf) F]
     {s : Γ(L, U)} (hs : IsFrameOn s W) (hWU : W ≤ U) :
     SheafOfModules.IsFiniteType (R := X.ringCatSheaf.over W) ((F ⊗ L).over W) :=
-  SheafOfModules.IsFiniteType.of_iso (R := X.ringCatSheaf.over W)
+  SheafOfModules.IsFiniteType.of_sheaf_iso (R := X.ringCatSheaf.over W)
     (M := F.over W) (N := (F ⊗ L).over W) (tensorFrameIsoOver F hs hWU)
     (SheafOfModules.IsFiniteType.over (R := X.ringCatSheaf) F W hF)
 

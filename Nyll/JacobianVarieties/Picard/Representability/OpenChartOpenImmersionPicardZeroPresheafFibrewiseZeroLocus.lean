@@ -1,16 +1,15 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_exists_openChart_openImmersion_relSubPicPresheaf_algEquivZeroCut_of_fibrewise_zeroScheme.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
+
+import Nyll.AlgebraicCurves.Geometry.Picard.Representability.IsLFPSurjPicardZeroPresheaf
+
+import Nyll.SchemeTheory.Modules.Functoriality.PullbackSections
+import Nyll.AlgebraicCurves.Geometry.Picard.Cohomology.TwoAffineCoverFibreLinearEquivSectionsOf
 
 public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.AlgebraicGeometry.Limits
@@ -65,7 +64,7 @@ public import Nyll.AlgebraicCurves.RelativeDivisors.BaseChange.InvertibleTwistMo
 public import Nyll.AlgebraicCurves.RelativeDivisors.Support.SupportedInIEqMul
 public import Nyll.JacobianVarieties.Picard.Divisors.RelativeDivisorSupportedInTwistModuleIso
 public import Nyll.JacobianVarieties.Picard.Divisors.RelativeDivisorEqPullbackTwistModuleIsoSupportedIn
-public import Nyll.JacobianVarieties.Picard.Cohomology.OpensRangeSubsetIffSubsingletonH1FibreTwoAffineCover
+public import Nyll.AlgebraicCurves.Geometry.Picard.Cohomology.OpensRangeSubsetIffSubsingletonH1Fibre
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Cohomology.TwoAffineCoverLinearEquivSectionsOf
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealIsoPullbackModuleComparison
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealPow
@@ -76,1079 +75,312 @@ public import Nyll.SchemeTheory.Sheaves.IdealSheafComap
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealMulLeftCancel
 
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicPresheaf
-/-!
-# An open Picard chart from fibrewise zero schemes
 
-Supported Cartier divisors and the open cohomology-vanishing locus construct
-a chart with the required factorization and uniqueness properties.
--/
+/-! # Open Picard charts by restriction of the classifying family -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace JacobianVarieties.Picard.Proofs.ZeroSchemeOpenChart
-attribute [-instance]
-  AlgebraicGeometry.RelEffCartierDiv.isClosedImmersion_subschemeι_resProdMap
-  AlgebraicGeometry.RelEffCartierDiv.isOpenImmersion_resProdMap
-  AlgebraicGeometry.OModulePresheaf.isScalarTower
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instLinearOrder
-  AlgebraicGeometry.OModulePresheaf.module
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instFintypeIdx
-  AlgebraicGeometry.OModulePresheaf.addCommGroup
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instDecidableEqIdx
-  AlgebraicGeometry.OModulePresheaf.moduleSections
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instDecidableEqIdx
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instLinearOrder
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintypeIdx
-  AlgebraicGeometry.OModulePresheaf.instSubsingletonObjZero
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_abGrp
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_module
-  DoubleComplex.instModuleE₂I
-  DoubleComplex.Bounded.modR
-  DoubleComplex.instModuleE₂II
-  DoubleComplex.instAddCommGroupE₂II
-  DoubleComplex.Bounded.abGrp
-  DoubleComplex.instAddCommGroupE₂I
-  AlgebraicGeometry.ChowDatum.hι_closed
-  AlgebraicGeometry.ChowDatumProj.hιN_closed
-  AlgebraicGeometry.ChowDatumProj.hp_proper
-  AlgebraicGeometry.ChowDatum.hp_isoU
-  AlgebraicGeometry.ChowDatum.hp_proper
-  AlgebraicGeometry.ProjSpace.algebraAway
-  AlgebraicGeometry.ProjSpace.instIsProperProdOverπ
-  AlgebraicGeometry.ChowDatumProj.hp_isoU
-  AlgebraicGeometry.ProjSpace.isProper_π
-  AlgebraicGeometry.ProjSpace.finiteType_mvPolynomial
-attribute [-instance]
-  ProjSpaceCech.GradedModule.H.module
-  ProjSpaceCech.GradedModule.H.addCommGroup
-  ProjSpaceCech.GradedModule.sec.instAdd
-  ProjSpaceCech.GradedModule.sec.instNeg
-  ProjSpaceCech.GradedModule.acg
-  ProjSpaceCech.GradedModule.Frac.setoid
-  ProjSpaceCech.GradedModule.modR
-  ProjSpaceCech.GradedModule.sec.instModule
-  ProjSpaceCech.GradedModule.sec.instAddCommGroup
-  ProjSpaceCech.GradedModule.sec.instZero
-  ProjSpaceCech.GradedModule.Presentation.fJ
-  ProjSpaceCech.GradedModule.sec.instSMul
-  ProjSpaceCech.Twist.H.module
-  ProjSpaceCech.Idx.instFintype
-  ProjSpaceCech.Twist.H.addCommGroup
-  ProjSpaceCech.Idx.instDecidableEq
-  ProjSpaceCech.Twist.Mon.instDecidableEq
-  ProjSpaceCech.Twist.cochain.instAddCommGroup
-  ProjSpaceCech.Twist.cochain.instModule
-attribute [-simp]
-  AlgebraicGeometry.RelEffCartierDiv.restrictAlong_extendAlong
-  AlgebraicGeometry.RelEffCartierDiv.extendAlong_I
-  AlgebraicGeometry.RelEffCartierDiv.resProdMap_snd
-  AlgebraicGeometry.RelEffCartierDiv.restrictAlong_I
-  AlgebraicGeometry.RelEffCartierDiv.extendAlong_restrictAlong
-  AlgebraicGeometry.RelEffCartierDiv.resProdMap_fst_assoc
-  AlgebraicGeometry.RelEffCartierDiv.resProdMap_snd_assoc
-  AlgebraicGeometry.RelEffCartierDiv.resProdMap_fst
-  AlgebraicGeometry.RelPicard.rigSection_snd
-  AlgebraicGeometry.RelPicard.RigidifiedLineBundle.ofInvertible_L
-  AlgebraicGeometry.RelPicard.rigSection_snd_assoc
-  AlgebraicGeometry.RelPicard.SubPicGroupCondition.mk.injEq
-  AlgebraicGeometry.RelPicard.SubPicGroupCondition.mk.sizeOf_spec
-  GoodReductionJacobian.relativeGroupLawOfGrpObj_inv
-  GoodReductionJacobian.relativeGroupLawOfGrpObj_mul
-  GoodReductionJacobian.overHomEquivSchemeHomOver_apply_coe
-  GoodReductionJacobian.relativeGroupLawOfGrpObj_one
-  GoodReductionJacobian.overHomEquivSchemeHomOver_symm_apply_left
-  AlgebraicGeometry.SmoothProperCurve.FiniteMapData.twoAffineOpenCover_U1
-  AlgebraicGeometry.SmoothProperCurve.FiniteMapData.mk.injEq
-  AlgebraicGeometry.SmoothProperCurve.FiniteMapData.mk.sizeOf_spec
-  AlgebraicGeometry.SmoothProperCurve.FiniteMapData.twoAffineOpenCover_U0
-  AlgebraicGeometry.Scheme.OrderedAffineCover.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.mk.injEq
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_right
-  AlgebraicGeometry.Scheme.Modules.map_unitSection
-  AlgebraicGeometry.Scheme.Modules.tensorSectionsBilin_apply
-  AlgebraicGeometry.Scheme.Modules.tensorPowSection_zero
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_left
-  AlgebraicGeometry.Scheme.Modules.tensorPow_zero
-  AlgebraicGeometry.Scheme.Modules.tensorPow_succ
-  AlgebraicGeometry.Scheme.OrderedAffineCover.toCoverOf_U
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.restrict_U
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.id_app
-  AlgebraicGeometry.OModulePresheaf.AffHom.appSections_apply
-attribute [-simp]
-  AlgebraicGeometry.OModulePresheaf.AffHom.comp_app
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.kerMap_coe
-  AlgebraicGeometry.OModulePresheaf.AffHom.id_app
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.toAffHom_app
-  AlgebraicGeometry.OModulePresheaf.SES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.comp_app
-  AlgebraicGeometry.OModulePresheaf.SES.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.injEq
-  AlgebraicGeometry.tilde.functorCompPullbackSpecIso_app
-  AlgebraicGeometry.OModulePresheaf.prod_obj
-  AlgebraicGeometry.OModulePresheaf.restrOpen_obj
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.pushforward_obj
-  AlgebraicGeometry.OModulePresheaf.im_obj
-  AlgebraicGeometry.OModulePresheaf.pow_obj
-  AlgebraicGeometry.OModulePresheaf.fstHom_app
-  AlgebraicGeometry.OModulePresheaf.ker_obj
-  AlgebraicGeometry.OModulePresheaf.coker_obj
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.preimage_U
-  AlgebraicGeometry.OModulePresheaf.sndHom_app
-  AlgebraicGeometry.OModulePresheaf.Leray.restrictToPreimage_U
-  DoubleComplex.Bounded.mk.injEq
-  DoubleComplex.Bounded.mk.sizeOf_spec
-  DoubleComplex.Convergence.mk.injEq
-  DoubleComplex.Convergence.mk.sizeOf_spec
-  DoubleComplex.SubQuot.mk.sizeOf_spec
-  DoubleComplex.SubQuot.mk.injEq
-  AlgebraicGeometry.ChowDatumProj.mk.sizeOf_spec
-  AlgebraicGeometry.ChowDatum.mk.sizeOf_spec
-  AlgebraicGeometry.ChowDatumProj.mk.injEq
-  AlgebraicGeometry.ChowDatum.mk.injEq
-  ProjSpaceCech.GradedModule.mk.injEq
-  ProjSpaceCech.GradedModule.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Frac.mk.sizeOf_spec
-attribute [-simp]
-  ProjSpaceCech.GradedModule.Presentation.mk.injEq
-  ProjSpaceCech.GradedModule.Frac.mk.injEq
-  ProjSpaceCech.GradedModule.Presentation.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.shift_toLinearMap
-  ProjSpaceCech.GradedModule.Hom.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.mk.injEq
+open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory NeronModelInfra Opposite
 
 universe u
-
-namespace AlgebraicGeometry
-
-export _root_.AlgebraicGeometry (
-  IsLocallyNoetherian
-  IsOpenImmersion.lift
-  SmoothOfRelativeDimension
-  IsProper
-  Scheme.Modules.pullback
-  LocallyOfFiniteType.isLocallyNoetherian
-  Scheme.Opens.range_ι
-  Scheme.Hom
-  LocallyOfFiniteType
-  Spec
-  Spec.map
-  Scheme
-  IsOpenImmersion
-  Flat
-  IsSeparated
-  Scheme.Modules.pullbackCongr
-  Scheme.fromSpecResidueField_apply
-  Scheme.Modules.pullbackId
-  Scheme.Opens.ι_apply
-  Scheme.Modules
-  IsNoetherian
-  Scheme.Opens
-  IsOpenImmersion.lift_fac
-  Scheme.Hom.comp_apply
-  Scheme.IdealSheafData
-  Scheme.Modules.pullbackComp
-  Scheme.Modules.IsInvertible
-  Scheme.IdealSheafData.module
-  RelEffCartierDiv
-  RelEffCartierDiv.ext
-  mapOnProdOver
-  PullsBackOver
-  pullsBackOver_pullbackAlong
-  PullsBackOver.eq_pullbackAlong
-  RelEffCartierDiv.pullbackAlong_comp
-  Scheme.TwoAffineOpenCover
-  Scheme.TwoAffineOpenCover.specMap
-  Scheme.TwoAffineOpenCover.algebraOfHom
-  RelEffCartierDiv.twistModule
-  Scheme.Modules.zeroSchemeIdeal
-  Scheme.Modules.pullbackTensorObjIso
-  RelPicard.isInvertible_sectionIdeal_of_range_subset
-  Scheme.IdealSheafData.IsInvertible
-  RelEffCartierDiv.isInvertible_I_of_supportedIn
-  RelEffCartierDiv.nonempty_twistModule_pullbackAlong_iso_pullback_of_supportedIn
-  RelEffCartierDiv.exists_supportedIn_I_eq_mul_of_supportedIn
-  RelPicard.exists_relEffCartierDiv_supportedIn_twistModule_iso_of_subsingleton_H1_of_zeroScheme
-  RelPicard.exists_opens_range_subset_iff_forall_subsingleton_H1_fibre_of_twoAffineOpenCover
-  Scheme.TwoAffineOpenCover.exists_linearEquiv_sectionsOf_of_iso
-  Scheme.IdealSheafData.IsInvertible.isIso_pullbackModuleComparison
-  Scheme.IdealSheafData.comap_mul)
-
-namespace RelPicard
-
-export _root_.AlgebraicGeometry.RelPicard (
-  baseChangeSnd
-  rigSection
-  postComp
-  RigidifiedLineBundle
-  fibreAt
-  IsAlgEquivZero
-  FibrewiseAlgEquivZero
-  IsAlgEquivZero.of_iso
-  IsAlgEquivZero.pullback
-  algEquivZeroCut
-  RigidifiedLineBundle.pullbackAlongPullbackAlongIso
-  relSubPicPresheaf
-  sectionIdeal
-  sectionTwist
-  fibreModule
-  isInvertible_sectionIdeal_of_range_subset
-  nonempty_pullback_sectionTwist_iso_of_range_subset
-  exists_relEffCartierDiv_supportedIn_twistModule_iso_of_subsingleton_H1_of_zeroScheme
-  relEffCartierDiv_eq_pullbackAlong_of_twistModule_iso_of_supportedIn_of_zeroScheme
-  exists_opens_range_subset_iff_forall_subsingleton_H1_fibre_of_twoAffineOpenCover)
-
-namespace ChartOneSS
-
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.AlgebraicGeometry
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.Opposite
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.JacobianVarieties.Picard.Proofs.ZeroSchemeOpenChart.AlgebraicGeometry
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.JacobianVarieties.Picard.Proofs.ZeroSchemeOpenChart.AlgebraicGeometry.RelPicard
-open _root_.NeronModelInfra
-
-/-- Pullback of a Cartier divisor depends only on the underlying morphism. -/
-theorem pullbackAlong_congr_hom {𝒞 S : Scheme.{u}} {f : 𝒞 ⟶ S} {n : ℕ} {T T' : Scheme.{u}}
-    {g : T ⟶ S}
-    {g' : T' ⟶ S} (D : RelEffCartierDiv f n g') {φ₁ φ₂ : T ⟶ T'} (h : φ₁ = φ₂) (h₁ : φ₁ ≫ g' = g)
-    (h₂ : φ₂ ≫ g' = g) : D.pullbackAlong φ₁ h₁ = D.pullbackAlong φ₂ h₂ := by
-  subst h; rfl
-
-/-- Pullback preserves a product identity between Cartier ideals. -/
-theorem pullbackAlong_I_eq_mul {𝒞 S : Scheme.{u}} {f : 𝒞 ⟶ S} {n m l : ℕ}
-    {T' : Scheme.{u}} {g' : T' ⟶ S} (D : RelEffCartierDiv f n g') (D₀ : RelEffCartierDiv f m g')
-    (E : RelEffCartierDiv f l g') (hD : D.I = D₀.I * E.I) {T : Scheme.{u}} {g : T ⟶ S} (φ : T ⟶ T')
-    (hφ : φ ≫ g' = g) :
-    (D.pullbackAlong φ hφ).I = (D₀.pullbackAlong φ hφ).I * (E.pullbackAlong φ hφ).I := by
-  change D.I.comap _ = D₀.I.comap _ * E.I.comap _
-  rw [hD, Scheme.IdealSheafData.comap_mul]
-
-/-- Equal elements of the total presheaf have compatible second components. -/
-theorem OverTotal_snd_eq_of_eq {Cat : Type*} [Category Cat] {S : Cat} {G : (Over S)ᵒᵖ ⥤ Type*}
-    {T : Cat}
-    {a b : G.OverTotal T} (h : a = b) :
-    b.2 = G.map (Over.homMk (𝟙 T)
-      (by subst h; exact Category.id_comp _) : Over.mk b.1 ⟶ Over.mk a.1).op a.2 := by
-  subst h
-  exact (Functor.map_op_apply_eq_self _ rfl _).symm
-
-/-- Pullbacks with equal underlying parameter maps have equal modules. -/
-theorem RigidifiedLineBundle_pullbackAlong_L_eq {R : Type u} [CommRing R] {C : Scheme.{u}}
-    {c : C ⟶ Spec (CommRingCat.of R)} {ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c}
-    {T T' : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of R)} {t' : T' ⟶ Spec (CommRingCat.of R)}
-    (M : RigidifiedLineBundle c ε t) {ψ ψ' : SchemeHomOver t' t} (h : ψ.1 = ψ'.1) :
-    (M.pullbackAlong ψ).L = (M.pullbackAlong ψ').L := by
-  rw [Subtype.ext h]
-
-variable (R : Type u) [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R))
-    (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c)
-    (U : C.Opens) [SmoothOfRelativeDimension 1 (U.ι ≫ c)] (hεU : Set.range ε.1 ⊆ (U : Set C))
-
-section Separated
-
-variable [IsSeparated c]
-
-omit [IsSeparated c] [SmoothOfRelativeDimension 1 (U.ι ≫ c)] in
-/-- The rigidifying section projects to the identity. -/
-@[reassoc (attr := simp)]
-theorem rigSection_snd' {V : Scheme.{u}} (u : V ⟶ Spec (CommRingCat.of R)) :
-    rigSection c u ε ≫ pullback.snd c u = 𝟙 V :=
-  pullback.lift_snd _ _ _
-
-include hεU in
-/-- A section supported in the smooth open has an invertible ideal. -/
-theorem isInvertible_sectionIdeal {V : Scheme.{u}} (u : V ⟶ Spec (CommRingCat.of R)) :
-    (sectionIdeal c ε u).IsInvertible :=
-  AlgebraicGeometry.RelPicard.isInvertible_sectionIdeal_of_range_subset c ε U hεU u
-
-include hεU in
-/-- Every power of the inverse section ideal is invertible. -/
-theorem isInvertible_sectionTwist {V : Scheme.{u}} (u : V ⟶ Spec (CommRingCat.of R)) (n : ℕ) :
-    Scheme.Modules.IsInvertible (sectionTwist c ε u n) :=
-  ((isInvertible_sectionIdeal R c ε U hεU u).pow n).isInvertible_invModule
-
-/-- The chart module twisted by the section and the fixed Cartier ideal. -/
-noncomputable abbrev Mγ {e : ℕ} (n : ℕ) (Dγ : RelEffCartierDiv c e (𝟙 (Spec (CommRingCat.of R))))
-    {V : Scheme.{u}}
-    (u : V ⟶ Spec (CommRingCat.of R)) (LV : RigidifiedLineBundle c ε u) : (pullback c u).Modules :=
-  LV.L ⊗ (sectionTwist c ε u n ⊗ (Dγ.pullbackAlong u (Category.comp_id u)).idealModule)
-
-/-- The pulled-back fixed Cartier ideal is invertible. -/
-theorem isInvertible_Dγ {e : ℕ} (Dγ : RelEffCartierDiv c e (𝟙 (Spec (CommRingCat.of R))))
-    (hDγ : Dγ.SupportedIn U)
-    {V : Scheme.{u}} (u : V ⟶ Spec (CommRingCat.of R)) :
-    (Dγ.pullbackAlong u (Category.comp_id u)).I.IsInvertible :=
-  RelEffCartierDiv.isInvertible_I_of_supportedIn U _ (hDγ.pullbackAlong u (Category.comp_id u))
-
-include hεU in
-/-- The twisted chart module is invertible. -/
-theorem isInvertible_Mγ {e : ℕ} (n : ℕ) (Dγ : RelEffCartierDiv c e (𝟙 (Spec (CommRingCat.of R))))
-    (hDγ : Dγ.SupportedIn U)
-    {V : Scheme.{u}} (u : V ⟶ Spec (CommRingCat.of R)) (LV : RigidifiedLineBundle c ε u) :
-    Scheme.Modules.IsInvertible (Mγ R c ε n Dγ u LV) :=
-  LV.isInvertible.tensor ((isInvertible_sectionTwist R c ε U hεU u n).tensor
-    (isInvertible_Dγ R c U Dγ hDγ u).isInvertible_module)
-
-section Transport
-
-variable {e : ℕ} (n : ℕ) (Dγ : RelEffCartierDiv c e (𝟙 (Spec (CommRingCat.of R)))) (hDγ :
-  Dγ.SupportedIn U)
-  {T T' : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (t' : T' ⟶ Spec (CommRingCat.of R))
-  (ψ : SchemeHomOver t' t) (L : RigidifiedLineBundle c ε t)
-  {k : Type u} [Field k] (s' : Spec (CommRingCat.of k) ⟶ T')
-
-/-- The comparison of fibres before and after changing the base, induced by pullback
-associativity. -/
-noncomputable def fibreIso : pullback (pullback.snd c t) (s' ≫ ψ.1) ≅ pullback (pullback.snd c t')
-  s' :=
-  pullbackLeftPullbackSndIso c t (s' ≫ ψ.1) ≪≫
-    pullback.congrHom rfl (by rw [Category.assoc, ψ.2]) ≪≫ (pullbackLeftPullbackSndIso c t' s').symm
-
-omit [IsSeparated c] in
-/-- The fibre comparison commutes with the structure morphism. -/
-theorem fibreIso_hom_fibreAt :
-    (fibreIso R c t t' ψ s').hom ≫ fibreAt c t' s' = fibreAt c t (s' ≫ ψ.1) := by
-  simp only [fibreIso, fibreAt, Iso.trans_hom, Iso.symm_hom, Category.assoc,
-    pullbackLeftPullbackSndIso_inv_snd_snd, pullback.congrHom_hom, pullback.lift_snd,
-    Category.comp_id, pullbackLeftPullbackSndIso_hom_snd]
-
-omit [IsSeparated c] in
-/-- The fibre comparison commutes with the projection to the original family. -/
-theorem fibreIso_hom_fst_baseChangeSnd :
-    (fibreIso R c t t' ψ s').hom ≫ pullback.fst (pullback.snd c t') s' ≫ baseChangeSnd c ψ =
-      pullback.fst (pullback.snd c t) (s' ≫ ψ.1) := by
-  have hβ : baseChangeSnd c ψ =
-      pullback.lift (pullback.fst c t' ≫ 𝟙 C) (pullback.snd c t' ≫ ψ.1)
-        (by simp only [Category.comp_id, Category.assoc, ψ.2, pullback.condition]) := rfl
-  rw [hβ]
-  apply pullback.hom_ext
-  · simp only [fibreIso, Iso.trans_hom, Iso.symm_hom, Category.assoc, pullback.lift_fst,
-      Category.comp_id,
-      pullbackLeftPullbackSndIso_inv_fst, pullback.congrHom_hom, pullbackLeftPullbackSndIso_hom_fst]
-  · simp only [fibreIso, Iso.trans_hom, Iso.symm_hom, Category.assoc, pullback.lift_snd,
-      pullback.lift_snd_assoc,
-      pullbackLeftPullbackSndIso_inv_fst_snd_assoc, pullback.congrHom_hom,
-      Category.comp_id, pullbackLeftPullbackSndIso_hom_snd_assoc, pullback.condition]
-
-include hεU hDγ in
-/-- The chart module commutes with base change. -/
-theorem nonempty_Mγ_iso_pullback :
-    Nonempty (Mγ R c ε n Dγ t' (L.pullbackAlong ψ) ≅
-      (Scheme.Modules.pullback (baseChangeSnd c ψ)).obj (Mγ R c ε n Dγ t L)) := by
-  have hcomp : (Dγ.pullbackAlong t (Category.comp_id t)).pullbackAlong ψ.1 ψ.2 =
-      Dγ.pullbackAlong t' (Category.comp_id _) :=
-    (RelEffCartierDiv.pullbackAlong_comp _ _ _ _ _).trans
-      (pullbackAlong_congr_hom Dγ ψ.2 _ _)
-  have hI : (Dγ.pullbackAlong t' (Category.comp_id _)).I =
-      (Dγ.pullbackAlong t (Category.comp_id t)).I.comap (baseChangeSnd c ψ) := by
-    rw [← hcomp]; rfl
-  have iγ : (Scheme.Modules.pullback (baseChangeSnd c ψ)).obj (Dγ.pullbackAlong t (Category.comp_id
-    t)).idealModule ≅
-      (Dγ.pullbackAlong t' (Category.comp_id _)).idealModule := by
-    have := Scheme.IdealSheafData.IsInvertible.isIso_pullbackModuleComparison (baseChangeSnd c ψ)
-      (isInvertible_Dγ R c U Dγ hDγ t)
-      (hI ▸ isInvertible_Dγ R c U Dγ hDγ t')
-    exact asIso ((Dγ.pullbackAlong t (Category.comp_id t)).I.pullbackModuleComparison
-      (baseChangeSnd c ψ)) ≪≫
-      eqToIso (congrArg Scheme.IdealSheafData.module hI).symm
-  exact ⟨(Iso.refl _ ⊗ᵢ ((nonempty_pullback_sectionTwist_iso_of_range_subset R c ε U hεU ψ
-    n).some.symm ⊗ᵢ iγ.symm)) ≪≫
-      (Iso.refl _ ⊗ᵢ (Scheme.Modules.pullbackTensorObjIso (baseChangeSnd c ψ) _ _).symm) ≪≫
-      (Scheme.Modules.pullbackTensorObjIso (baseChangeSnd c ψ) _ _).symm⟩
-
-include hεU hDγ in
-/-- The two fibre descriptions of the chart module are isomorphic. -/
-theorem nonempty_fibreModule_iso :
-    Nonempty (fibreModule c t (s' ≫ ψ.1) (Mγ R c ε n Dγ t L) ≅
-      (Scheme.Modules.pullback (fibreIso R c t t' ψ s').hom).obj
-        (fibreModule c t' s' (Mγ R c ε n Dγ t' (L.pullbackAlong ψ)))) := by
-  obtain ⟨iM⟩ := nonempty_Mγ_iso_pullback R c ε U hεU n Dγ hDγ t t' ψ L
-  exact ⟨((Scheme.Modules.pullbackCongr (fibreIso_hom_fst_baseChangeSnd R c t t' ψ s')).app _).symm
-    ≪≫
-    ((Scheme.Modules.pullbackComp (fibreIso R c t t' ψ s').hom
-      (pullback.fst (pullback.snd c t') s' ≫ baseChangeSnd c ψ)).app _).symm ≪≫
-    (Scheme.Modules.pullback (fibreIso R c t t' ψ s').hom).mapIso
-      (((Scheme.Modules.pullbackComp (pullback.fst (pullback.snd c t') s') (baseChangeSnd c ψ)).app
-        _).symm ≪≫
-        (Scheme.Modules.pullback _).mapIso iM.symm)⟩
-
-include hεU hDγ in
-/-- Transport first cohomology from the changed base to the original parameter. -/
-theorem fibre_transport_to_t (𝒲 : (pullback (pullback.snd c t') s').TwoAffineOpenCover) :
-    ∃ 𝒱 : (pullback (pullback.snd c t) (s' ≫ ψ.1)).TwoAffineOpenCover,
-      Nonempty ((𝒱.sectionsOf (fibreAt c t (s' ≫ ψ.1)) (fibreModule c t (s' ≫ ψ.1) (Mγ R c ε n Dγ t
-        L))).H1 ≃ₗ[k]
-        (𝒲.sectionsOf (fibreAt c t' s') (fibreModule c t' s' (Mγ R c ε n Dγ t' (L.pullbackAlong
-          ψ)))).H1) := by
-  obtain ⟨eφ⟩ := nonempty_fibreModule_iso R c ε U hεU n Dγ hDγ t t' ψ L s'
-  obtain ⟨𝒱, -, -, -, h1⟩ := Scheme.TwoAffineOpenCover.exists_linearEquiv_sectionsOf_of_iso
-    (fibreAt c t (s' ≫ ψ.1)) (fibreAt c t' s') (fibreIso R c t t' ψ s') (fibreIso_hom_fibreAt R c t
-      t' ψ s') 𝒲 _ _ eφ
-  exact ⟨𝒱, h1⟩
-
-include hεU hDγ in
-/-- Transport first cohomology from the original parameter to the changed base. -/
-theorem fibre_transport_to_t' (𝒲 : (pullback (pullback.snd c t) (s' ≫ ψ.1)).TwoAffineOpenCover) :
-    ∃ 𝒱 : (pullback (pullback.snd c t') s').TwoAffineOpenCover,
-      Nonempty ((𝒱.sectionsOf (fibreAt c t' s') (fibreModule c t' s' (Mγ R c ε n Dγ t'
-        (L.pullbackAlong ψ)))).H1 ≃ₗ[k]
-        (𝒲.sectionsOf (fibreAt c t (s' ≫ ψ.1)) (fibreModule c t (s' ≫ ψ.1) (Mγ R c ε n Dγ t
-          L))).H1) := by
-  obtain ⟨eφ⟩ := nonempty_fibreModule_iso R c ε U hεU n Dγ hDγ t t' ψ L s'
-  let φ := fibreIso R c t t' ψ s'
-  have hφ' : φ.symm.hom ≫ fibreAt c t (s' ≫ ψ.1) = fibreAt c t' s' := by
-    rw [Iso.symm_hom, Iso.inv_comp_eq, fibreIso_hom_fibreAt]
-  have e' := ((Scheme.Modules.pullbackId _).app _).symm ≪≫
-    ((Scheme.Modules.pullbackCongr φ.inv_hom_id).app _).symm ≪≫
-    ((Scheme.Modules.pullbackComp φ.inv φ.hom).app _).symm ≪≫
-    (Scheme.Modules.pullback φ.inv).mapIso eφ.symm
-  obtain ⟨𝒱, -, -, -, h1⟩ := Scheme.TwoAffineOpenCover.exists_linearEquiv_sectionsOf_of_iso
-    (fibreAt c t' s') (fibreAt c t (s' ≫ ψ.1)) φ.symm hφ' 𝒲 _ _ e'
-  exact ⟨𝒱, h1⟩
-
-include hεU hDγ in
-/-- Vanishing of first cohomology is preserved by parameter pullback. -/
-theorem forall_subsingleton_H1_pullbackAlong
-    (h : ∀ 𝒲 : (pullback (pullback.snd c t) (s' ≫ ψ.1)).TwoAffineOpenCover,
-      Subsingleton (𝒲.sectionsOf (fibreAt c t (s' ≫ ψ.1)) (fibreModule c t (s' ≫ ψ.1) (Mγ R c ε n
-        Dγ t L))).H1)
-    (𝒲 : (pullback (pullback.snd c t') s').TwoAffineOpenCover) :
-    Subsingleton (𝒲.sectionsOf (fibreAt c t' s') (fibreModule c t' s' (Mγ R c ε n Dγ t'
-      (L.pullbackAlong ψ)))).H1 := by
-  obtain ⟨𝒱, ⟨e1⟩⟩ := fibre_transport_to_t R c ε U hεU n Dγ hDγ t t' ψ L s' 𝒲
-  have := h 𝒱
-  exact e1.symm.toEquiv.subsingleton
-
-include hεU hDγ in
-/-- Recover first-cohomology vanishing from the parameter pullback. -/
-theorem forall_subsingleton_H1_of_pullbackAlong
-    (h : ∀ 𝒲 : (pullback (pullback.snd c t') s').TwoAffineOpenCover,
-      Subsingleton (𝒲.sectionsOf (fibreAt c t' s') (fibreModule c t' s' (Mγ R c ε n Dγ t'
-        (L.pullbackAlong ψ)))).H1)
-    (𝒲 : (pullback (pullback.snd c t) (s' ≫ ψ.1)).TwoAffineOpenCover) :
-    Subsingleton (𝒲.sectionsOf (fibreAt c t (s' ≫ ψ.1)) (fibreModule c t (s' ≫ ψ.1) (Mγ R c ε n Dγ
-      t L))).H1 := by
-  obtain ⟨𝒱, ⟨e1⟩⟩ := fibre_transport_to_t' R c ε U hεU n Dγ hDγ t t' ψ L s' 𝒲
-  have := h 𝒱
-  exact e1.symm.toEquiv.subsingleton
-
-end Transport
-
-omit [IsSeparated c] in
-/-- First-cohomology vanishing is invariant under a module isomorphism. -/
-theorem forall_subsingleton_H1_of_iso {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
-    {F F' : (pullback c t).Modules} (i : F ≅ F') {k : Type u} [Field k] (s : Spec (CommRingCat.of
-      k) ⟶ T)
-    (h : ∀ 𝒲 : (pullback (pullback.snd c t) s).TwoAffineOpenCover,
-      Subsingleton (𝒲.sectionsOf (fibreAt c t s) (fibreModule c t s F)).H1)
-    (𝒲 : (pullback (pullback.snd c t) s).TwoAffineOpenCover) :
-    Subsingleton (𝒲.sectionsOf (fibreAt c t s) (fibreModule c t s F')).H1 := by
-  have e : fibreModule c t s F ≅ (Scheme.Modules.pullback (Iso.refl (pullback (pullback.snd c t)
-    s)).hom).obj
-      (fibreModule c t s F') :=
-    (Scheme.Modules.pullback _).mapIso i ≪≫ ((Scheme.Modules.pullbackId _).app _).symm
-  obtain ⟨𝒱, -, -, -, ⟨h1⟩⟩ := Scheme.TwoAffineOpenCover.exists_linearEquiv_sectionsOf_of_iso
-    (fibreAt c t s) (fibreAt c t s) (Iso.refl _) (Category.id_comp _) 𝒲 _ _ e
-  have := h 𝒱
-  exact h1.symm.toEquiv.subsingleton
-
-end Separated
-
-section Chart
-
-section Generic
-omit [SmoothOfRelativeDimension 1 (U.ι ≫ c)]
-
-/-- The lifted Yoneda equivalence is natural in the source. -/
-theorem uliftYonedaEquiv_uliftYoneda_map_comp {F : Scheme.{u}ᵒᵖ ⥤ Type (u + 1)} {T T' : Scheme.{u}}
-    (ψ : T' ⟶ T)
-    (f : uliftYoneda.{u + 1}.obj T ⟶ F) :
-    uliftYonedaEquiv.{u + 1, u, u + 1} (uliftYoneda.{u + 1}.map ψ ≫ f) =
-      F.map ψ.op (uliftYonedaEquiv.{u + 1, u, u + 1} f) :=
-  (uliftYonedaEquiv_naturality f ψ.op).symm
-
-/-- The total-presheaf element defined by a rigidified algebraically trivial bundle. -/
-noncomputable def pointElem {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
-    (L : RigidifiedLineBundle c ε t)
-    (hL : FibrewiseAlgEquivZero L) :
-    (relSubPicPresheaf c ε (algEquivZeroCut c ε)).overTotal.obj (op T) :=
-  ⟨t, ⟨Quotient.mk _ L, hL⟩⟩
-
-/-- The first component of the presheaf point is the structure morphism. -/
-@[scoped simp] theorem pointElem_fst {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R))
-    (L : RigidifiedLineBundle c ε t)
-    (hL : FibrewiseAlgEquivZero L) : (pointElem R c ε t L hL).1 = t := rfl
-
-end Generic
-
-variable [IsNoetherianRing R] [IsProper c]
-  (g e : ℕ) (Dγ : RelEffCartierDiv c e (𝟙 (Spec (CommRingCat.of R)))) (hDγ : Dγ.SupportedIn U)
-  (hχ : ∀ (k : Type u) [Field k] [IsAlgClosed k] (x : Spec (CommRingCat.of k) ⟶ Spec
-    (CommRingCat.of R))
-      (𝒲 : (pullback (pullback.snd c (𝟙 (Spec (CommRingCat.of R)))) x).TwoAffineOpenCover),
-      (Module.finrank k (𝒲.sectionsOf (fibreAt c (𝟙 _) x)
-          (fibreModule c (𝟙 _) x (sectionTwist c ε (𝟙 _) (g + e) ⊗ Dγ.idealModule))).H0 : ℤ) -
-        Module.finrank k (𝒲.sectionsOf (fibreAt c (𝟙 _) x)
-          (fibreModule c (𝟙 _) x (sectionTwist c ε (𝟙 _) (g + e) ⊗ Dγ.idealModule))).H1 = 1)
-  (hsect : ∀ ⦃V : Scheme.{u}⦄ (u : V ⟶ Spec (CommRingCat.of R)) [LocallyOfFiniteType u] (M :
-    (pullback c u).Modules),
-      Scheme.Modules.IsInvertible M →
-      (∀ (k : Type u) [Field k] (s : Spec (CommRingCat.of k) ⟶ V) (𝒲 : (pullback (pullback.snd c u)
-        s).TwoAffineOpenCover),
-        Subsingleton (𝒲.sectionsOf (fibreAt c u s) (fibreModule c u s M)).H1 ∧
-          Module.finrank k (𝒲.sectionsOf (fibreAt c u s) (fibreModule c u s M)).H0 = 1) →
-      (∀ (k : Type u) [Field k] [IsAlgClosed k] (x : Spec (CommRingCat.of k) ⟶ V)
-        (σ : 𝟙_ (pullback c (x ≫ u)).Modules ⟶ (Scheme.Modules.pullback (mapOnProdOver c x
-          rfl)).obj M), σ ≠ 0 →
-        ∃ Dx : RelEffCartierDiv c g (x ≫ u), Dx.I = Scheme.Modules.zeroSchemeIdeal σ ∧
-          Dx.SupportedIn U) →
-      ∃ (D₀ : RelEffCartierDiv c g u) (N : V.Modules), Scheme.Modules.IsInvertible N ∧
-        Nonempty (D₀.lineBundle ≅ M ⊗ (Scheme.Modules.pullback (pullback.snd c u)).obj N) ∧
-        ∀ (d' : ℕ) (D' : RelEffCartierDiv c d' u) (N' : V.Modules), Scheme.Modules.IsInvertible N'
-          → D'.SupportedIn U →
-          Nonempty (D'.lineBundle ≅ M ⊗ (Scheme.Modules.pullback (pullback.snd c u)).obj N') → D'.I
-            = D₀.I)
-  (hZfibγ : ∀ ⦃T : Scheme.{u}⦄ (t : T ⟶ Spec (CommRingCat.of R)) [LocallyOfFiniteType t]
-      (L : RigidifiedLineBundle c ε t), FibrewiseAlgEquivZero L →
-      ∀ (k : Type u) [Field k] [IsAlgClosed k] (x : Spec (CommRingCat.of k) ⟶ T)
-        (σ : 𝟙_ (pullback c (x ≫ t)).Modules ⟶ (Scheme.Modules.pullback (mapOnProdOver c x rfl)).obj
-          (L.L ⊗ (sectionTwist c ε t (g + e) ⊗ (Dγ.pullbackAlong t (Category.comp_id
-            t)).idealModule))), σ ≠ 0 →
-        ∃ Dx : RelEffCartierDiv c g (x ≫ t), Dx.I = Scheme.Modules.zeroSchemeIdeal σ ∧
-          Dx.SupportedIn U)
-  (hH0one : ∀ ⦃T : Scheme.{u}⦄ (t : T ⟶ Spec (CommRingCat.of R)) (L : RigidifiedLineBundle c ε t),
-    FibrewiseAlgEquivZero L →
-      ∀ (k : Type u) [Field k] (s : Spec (CommRingCat.of k) ⟶ T) (𝒲 : (pullback (pullback.snd c t)
-        s).TwoAffineOpenCover),
-        Subsingleton (𝒲.sectionsOf (fibreAt c t s) (fibreModule c t s
-          (L.L ⊗ (sectionTwist c ε t (g + e) ⊗ (Dγ.pullbackAlong t (Category.comp_id
-            t)).idealModule)))).H1 →
-        Module.finrank k (𝒲.sectionsOf (fibreAt c t s) (fibreModule c t s
-          (L.L ⊗ (sectionTwist c ε t (g + e) ⊗ (Dγ.pullbackAlong t (Category.comp_id
-            t)).idealModule)))).H0 = 1)
-  {Y : Scheme.{u}} (y : Y ⟶ Spec (CommRingCat.of R)) [LocallyOfFiniteType y] (𝒟 : RelEffCartierDiv
-    c g y) (h𝒟U : 𝒟.SupportedIn U)
-  (huniv : ∀ ⦃T : Scheme.{u}⦄ (g' : T ⟶ Spec (CommRingCat.of R)) (D : RelEffCartierDiv c g g'),
-    D.SupportedIn U →
-    ∃! φ : {φ : T ⟶ Y // φ ≫ y = g'}, PullsBackOver 𝒟 φ.1 φ.2 D)
-  (DY : RelEffCartierDiv c (g + e) y) (hDY : DY.I = 𝒟.I * (Dγ.pullbackAlong y (Category.comp_id
-    y)).I) (hDYU : DY.SupportedIn U)
-
-/-- The rigidified bundle defined by the universal twisted Cartier divisor. -/
-noncomputable def LY : RigidifiedLineBundle c ε y :=
-  ⟨DY.twistModule c ε, (DY.isInvertible_twistModule_and_nonempty_pullback_iso_of_supportedIn c ε U
-    hεU hDYU).1,
-    (DY.isInvertible_twistModule_and_nonempty_pullback_iso_of_supportedIn c ε U hεU hDYU).2⟩
-
-omit [IsNoetherianRing R] [LocallyOfFiniteType y] in
-/-- The underlying module of the universal rigidified bundle. -/
-@[scoped simp] theorem LY_L : (LY R c ε U hεU g e y DY hDYU).L = DY.twistModule c ε := rfl
-
-section HunivAPI
-omit [SmoothOfRelativeDimension 1 (U.ι ≫ c)] [IsNoetherianRing R] [IsProper c]
-  [LocallyOfFiniteType y]
-
-variable {T₁ : Scheme.{u}} {g₁ : T₁ ⟶ Spec (CommRingCat.of R)} (D₁ : RelEffCartierDiv c g g₁) (hD₁
-  : D₁.SupportedIn U)
-
-/-- The unique parameter morphism classifying the supported Cartier divisor. -/
-noncomputable def hulift : T₁ ⟶ Y := ((huniv g₁ D₁ hD₁).exists.choose).1
-
-/-- The classifying morphism is a morphism over the base. -/
-theorem hulift_comp : hulift R c U g y 𝒟 huniv D₁ hD₁ ≫ y = g₁ := ((huniv g₁ D₁
-  hD₁).exists.choose).2
-
-/-- The classifying morphism pulls back the universal Cartier divisor. -/
-theorem pullsBackOver_hulift : PullsBackOver 𝒟 (hulift R c U g y 𝒟 huniv D₁ hD₁) (hulift_comp R c U
-  g y 𝒟 huniv D₁ hD₁) D₁ :=
-  (huniv g₁ D₁ hD₁).exists.choose_spec
-
-/-- Pullback along the classifying morphism recovers the divisor. -/
-theorem pullbackAlong_hulift :
-    𝒟.pullbackAlong (hulift R c U g y 𝒟 huniv D₁ hD₁) (hulift_comp R c U g y 𝒟 huniv D₁ hD₁) = D₁ :=
-  (PullsBackOver.eq_pullbackAlong (pullsBackOver_hulift R c U g y 𝒟 huniv D₁ hD₁)).symm
-
-/-- A morphism classifying the same divisor equals the universal lift. -/
-theorem eq_hulift {φ : T₁ ⟶ Y} (hφ : φ ≫ y = g₁) (h : PullsBackOver 𝒟 φ hφ D₁) :
-    φ = hulift R c U g y 𝒟 huniv D₁ hD₁ := by
-  have := (huniv g₁ D₁ hD₁).unique (y₁ := ⟨φ, hφ⟩) (y₂ := (huniv g₁ D₁ hD₁).exists.choose) h
-    (huniv g₁ D₁ hD₁).exists.choose_spec
-  exact congrArg Subtype.val this
-
-end HunivAPI
-
-variable (UY : Y.Opens)
-  (hUY : ∀ (k : Type u) [Field k] (s : Spec (CommRingCat.of k) ⟶ Y),
-    Set.range ⇑s ⊆ (UY : Set Y) ↔
-      ∀ (𝒲 : (pullback (pullback.snd c y) s).TwoAffineOpenCover),
-        Subsingleton (𝒲.sectionsOf (fibreAt c y s) (fibreModule c y s (Mγ R c ε (g + e) Dγ y (LY R
-          c ε U hεU g e y DY hDYU)))).H1)
-  (WY : Y.Opens)
-  (hWY : ∀ (k : Type u) [Field k] [IsAlgClosed k] (s : Spec (CommRingCat.of k) ⟶ Y),
-    Set.range ⇑s ⊆ (WY : Set Y) ↔
-      IsAlgEquivZero (fibreAt c y s) ((Scheme.Modules.pullback (pullback.fst (pullback.snd c y)
-        s)).obj (DY.twistModule c ε)))
-
-include hεU hDγ hsect hZfibγ hH0one h𝒟U huniv hDY hDYU hUY hWY
-
-omit [IsNoetherianRing R] hDγ hsect hZfibγ hH0one [LocallyOfFiniteType y] h𝒟U huniv hDY hUY in
-/-- The universal bundle is algebraically trivial over the intersection of the two opens. -/
-theorem fibrewiseAlgEquivZero_LY_X :
-    FibrewiseAlgEquivZero ((LY R c ε U hεU g e y DY hDYU).pullbackAlong
-      (⟨(UY ⊓ WY).ι, rfl⟩ : SchemeHomOver ((UY ⊓ WY).ι ≫ y) y)) := by
-  intro k _ _ s'
-  set ψ : SchemeHomOver ((UY ⊓ WY).ι ≫ y) y := ⟨(UY ⊓ WY).ι, rfl⟩ with hψ
-  let φ := fibreIso R c y ((UY ⊓ WY).ι ≫ y) ψ s'
-  have hrange : Set.range ⇑(s' ≫ ψ.1) ⊆ (WY : Set Y) := by
-    rintro _ ⟨z, rfl⟩
-    exact (s' z).2.2
-  have h0 : IsAlgEquivZero (fibreAt c y (s' ≫ ψ.1))
-      ((Scheme.Modules.pullback (pullback.fst (pullback.snd c y) (s' ≫ ψ.1))).obj (DY.twistModule c
-        ε)) :=
-    (hWY k (s' ≫ ψ.1)).1 hrange
-  have he : φ.inv ≫ fibreAt c y (s' ≫ ψ.1) = fibreAt c ((UY ⊓ WY).ι ≫ y) s' := by
-    rw [Iso.inv_comp_eq]
-    exact (fibreIso_hom_fibreAt R c y ((UY ⊓ WY).ι ≫ y) ψ s').symm
-  have h1 := h0.pullback φ.inv he
-  have hfst : φ.inv ≫ pullback.fst (pullback.snd c y) (s' ≫ ψ.1) =
-      pullback.fst (pullback.snd c ((UY ⊓ WY).ι ≫ y)) s' ≫ baseChangeSnd c ψ := by
-    rw [Iso.inv_comp_eq]
-    exact (fibreIso_hom_fst_baseChangeSnd R c y ((UY ⊓ WY).ι ≫ y) ψ s').symm
-  refine IsAlgEquivZero.of_iso ?_ h1
-  exact (Scheme.Modules.pullbackComp φ.inv (pullback.fst (pullback.snd c y) (s' ≫ ψ.1))).app _ ≪≫
-    (Scheme.Modules.pullbackCongr hfst).app _ ≪≫
-    ((Scheme.Modules.pullbackComp (pullback.fst (pullback.snd c ((UY ⊓ WY).ι ≫ y)) s')
-      (baseChangeSnd c ψ)).app _).symm
-
-/-- The total-presheaf element on the chosen open chart. -/
-noncomputable def chartElem :
-    (relSubPicPresheaf c ε (algEquivZeroCut c ε)).overTotal.obj (op ((UY ⊓ WY : Y.Opens) :
-      Scheme.{u})) :=
-  ⟨(UY ⊓ WY).ι ≫ y, ⟨Quotient.mk _ ((LY R c ε U hεU g e y DY hDYU).pullbackAlong (⟨(UY ⊓ WY).ι,
-    rfl⟩ : SchemeHomOver ((UY ⊓ WY).ι ≫ y) y)),
-    fibrewiseAlgEquivZero_LY_X (R := R) (c := c) (ε := ε) (U := U) (hεU := hεU) (g := g) (e := e)
-      (y := y) (DY := DY) (hDYU := hDYU) (UY := UY) (WY := WY) (hWY := hWY)⟩⟩
-
-omit [IsNoetherianRing R] hDγ hsect hZfibγ hH0one
-  [LocallyOfFiniteType y] h𝒟U huniv hDY hUY in
-/-- The chart element has the restricted parameter structure map. -/
-@[scoped simp] theorem chartElem_fst : (chartElem (R := R) (c := c) (ε := ε) (U := U) (hεU := hεU)
-  (g := g) (e := e) (y := y) (DY := DY) (hDYU := hDYU) (UY := UY) (WY := WY) (hWY := hWY)).1 = (UY
-  ⊓ WY).ι ≫ y := rfl
-
-/-- The Yoneda morphism associated with the open-chart element. -/
-noncomputable def chartMap :
-    uliftYoneda.{u + 1}.obj ((UY ⊓ WY : Y.Opens) : Scheme.{u}) ⟶ (relSubPicPresheaf c ε
-      (algEquivZeroCut c ε)).overTotal :=
-  uliftYonedaEquiv.{u + 1, u, u + 1}.symm (chartElem (R := R) (c := c) (ε := ε) (U := U) (hεU :=
-    hεU) (g := g) (e := e) (y := y) (DY := DY) (hDYU := hDYU) (UY := UY) (WY := WY) (hWY := hWY))
-
-omit [IsNoetherianRing R] hDγ hsect hZfibγ hH0one
-  [LocallyOfFiniteType y] h𝒟U huniv hDY hUY in
-/-- The Yoneda equivalence recovers the chart element. -/
-@[scoped simp] theorem uliftYonedaEquiv_chartMap :
-    uliftYonedaEquiv.{u + 1, u, u + 1} (chartMap (R := R) (c := c) (ε := ε) (U := U) (hεU := hεU)
-      (g := g) (e := e) (y := y) (DY := DY) (hDYU := hDYU) (UY := UY) (WY := WY) (hWY := hWY)) =
-      chartElem (R := R) (c := c) (ε := ε) (U := U) (hεU := hεU) (g := g) (e := e) (y := y) (DY :=
-      DY) (hDYU := hDYU) (UY := UY) (WY := WY) (hWY := hWY) :=
-  Equiv.apply_symm_apply _ _
-
-omit [IsNoetherianRing R] hDγ hsect hZfibγ hH0one
-  [LocallyOfFiniteType y] h𝒟U huniv hDY hUY in
-/-- Composition with the chart map is presheaf restriction. -/
-theorem uliftYonedaEquiv_map_comp_chartMap {T : Scheme.{u}}
-    (φ' : T ⟶ ((UY ⊓ WY : Y.Opens) : Scheme.{u})) :
-    uliftYonedaEquiv.{u + 1, u, u + 1} (uliftYoneda.{u + 1}.map φ' ≫ chartMap (R := R) (c := c) (ε
-      := ε) (U := U) (hεU := hεU) (g := g) (e := e) (y := y) (DY := DY) (hDYU := hDYU) (UY := UY)
-      (WY := WY) (hWY := hWY)) =
-      (relSubPicPresheaf c ε (algEquivZeroCut c ε)).overTotal.map φ'.op (chartElem (R := R) (c :=
-        c) (ε := ε) (U := U) (hεU := hεU) (g := g) (e := e) (y := y) (DY := DY) (hDYU := hDYU) (UY
-        := UY) (WY := WY) (hWY := hWY)) := by
-  rw [uliftYonedaEquiv_uliftYoneda_map_comp, uliftYonedaEquiv_chartMap]
-
-variable {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) [LocallyOfFiniteType t] (L :
-  RigidifiedLineBundle c ε t)
-  (hL : FibrewiseAlgEquivZero L) (W : T.Opens)
-  (hWiff : ∀ (k : Type u) [Field k] (s : Spec (CommRingCat.of k) ⟶ T),
-    Set.range ⇑s ⊆ (W : Set T) ↔
-      ∀ (𝒲 : (pullback (pullback.snd c t) s).TwoAffineOpenCover),
-        Subsingleton (𝒲.sectionsOf (fibreAt c t s) (fibreModule c t s (Mγ R c ε (g + e) Dγ t
-          L))).H1)
-  (D : RelEffCartierDiv c (g + e) (W.ι ≫ t)) (D₀ : RelEffCartierDiv c g (W.ι ≫ t))
-  (hD : D.I = D₀.I * (Dγ.pullbackAlong (W.ι ≫ t) (Category.comp_id _)).I)
-  (hDL : Nonempty (D.twistModule c ε ≅ (L.pullbackAlong (⟨W.ι, rfl⟩ : SchemeHomOver (W.ι ≫ t)
-    t)).L))
-  (hD₀U : D₀.SupportedIn U)
-
-include hL hWiff hD hDL hD₀U
-
-omit [IsNoetherianRing R] hDγ hsect hZfibγ hH0one [LocallyOfFiniteType y] h𝒟U hUY hWY
-  [LocallyOfFiniteType t] hL hWiff hDL in
-omit [SmoothOfRelativeDimension 1 (U.ι ≫ c)] hεU [IsProper c] hDYU in
-/-- The lifted parameter recovers the twisted divisor. -/
-theorem D_eq_pullbackAlong_lift : D = DY.pullbackAlong (hulift R c U g y 𝒟 huniv D₀ hD₀U)
-  (hulift_comp R c U g y 𝒟 huniv D₀ hD₀U) := by
-  refine RelEffCartierDiv.ext ?_
-  rw [pullbackAlong_I_eq_mul DY 𝒟 _ hDY, pullbackAlong_hulift R c U g y 𝒟 huniv D₀ hD₀U,
-    RelEffCartierDiv.pullbackAlong_comp,
-    pullbackAlong_congr_hom Dγ (hulift_comp R c U g y 𝒟 huniv D₀ hD₀U) _ (Category.comp_id _)]
-  exact hD
-
-omit [IsNoetherianRing R] hDγ hsect hZfibγ hH0one [LocallyOfFiniteType y] h𝒟U hUY hWY
-  [LocallyOfFiniteType t] hL hWiff in
-/-- The lifted universal bundle is isomorphic to the restricted input bundle. -/
-theorem nonempty_LY_pullbackAlong_lift_iso :
-    Nonempty (((LY R c ε U hεU g e y DY hDYU).pullbackAlong (⟨hulift R c U g y 𝒟 huniv D₀ hD₀U,
-      hulift_comp R c U g y 𝒟 huniv D₀ hD₀U⟩ : SchemeHomOver (W.ι ≫ t) y)).L ≅
-      (L.pullbackAlong (⟨W.ι, rfl⟩ : SchemeHomOver (W.ι ≫ t) t)).L) := by
-  obtain ⟨i⟩ := RelEffCartierDiv.nonempty_twistModule_pullbackAlong_iso_pullback_of_supportedIn c ε
-    U hεU
-    (⟨hulift R c U g y 𝒟 huniv D₀ hD₀U, hulift_comp R c U g y 𝒟 huniv D₀ hD₀U⟩ : SchemeHomOver (W.ι
-      ≫ t) y) DY hDYU
-  exact ⟨i.symm ≪≫ eqToIso (congrArg (fun D' => RelEffCartierDiv.twistModule c ε D')
-    (D_eq_pullbackAlong_lift (R := R) (c := c) (U := U) (g := g) (e := e) (Dγ
-      := Dγ) (y := y) (𝒟 := 𝒟) (huniv := huniv) (DY := DY) (hDY := hDY) (t := t) (W
-      := W) (D := D) (D₀ := D₀) (hD := hD) (hD₀U := hD₀U)).symm) ≪≫ hDL.some⟩
-
-omit [IsNoetherianRing R] hsect hZfibγ hH0one [LocallyOfFiniteType y] h𝒟U huniv hDY hUY hWY
-  [LocallyOfFiniteType t] hL hD hDL hD₀U in
-omit hDYU in
-/-- First cohomology vanishes on the input open locus. -/
-theorem subsingleton_H1_W (k : Type u) [Field k] (s : Spec (CommRingCat.of k) ⟶ (W : Scheme.{u}))
-    (𝒲 : (pullback (pullback.snd c (W.ι ≫ t)) s).TwoAffineOpenCover) :
-    Subsingleton (𝒲.sectionsOf (fibreAt c (W.ι ≫ t) s) (fibreModule c (W.ι ≫ t) s
-      (Mγ R c ε (g + e) Dγ (W.ι ≫ t) (L.pullbackAlong (⟨W.ι, rfl⟩ : SchemeHomOver (W.ι ≫ t)
-        t))))).H1 := by
-  have hrange : Set.range ⇑(s ≫ W.ι) ⊆ (W : Set T) := by
-    rintro _ ⟨x, rfl⟩
-    exact (s x).2
-  exact forall_subsingleton_H1_pullbackAlong R c ε U hεU (g + e) Dγ hDγ t (W.ι ≫ t) ⟨W.ι, rfl⟩ L s
-    ((hWiff k (s ≫ W.ι)).1 hrange) 𝒲
-
-omit [IsNoetherianRing R] hsect hZfibγ hH0one [LocallyOfFiniteType y]
-  h𝒟U hUY hWY [LocallyOfFiniteType t] hL in
-/-- The lifted universal chart module has vanishing first cohomology. -/
-theorem subsingleton_H1_W' (k : Type u) [Field k] (s : Spec (CommRingCat.of k) ⟶ (W : Scheme.{u}))
-    (𝒲 : (pullback (pullback.snd c (W.ι ≫ t)) s).TwoAffineOpenCover) :
-    Subsingleton (𝒲.sectionsOf (fibreAt c (W.ι ≫ t) s) (fibreModule c (W.ι ≫ t) s
-      (Mγ R c ε (g + e) Dγ (W.ι ≫ t)
-        ((LY R c ε U hεU g e y DY hDYU).pullbackAlong (⟨hulift R c U g y 𝒟 huniv D₀ hD₀U,
-          hulift_comp R c U g y 𝒟 huniv D₀ hD₀U⟩ : SchemeHomOver (W.ι ≫ t) y))))).H1 := by
-  obtain ⟨i⟩ := nonempty_LY_pullbackAlong_lift_iso (R := R) (c := c) (ε := ε) (U := U) (hεU := hεU)
-    (g := g) (e := e) (Dγ := Dγ) (y := y) (𝒟 := 𝒟) (huniv := huniv) (DY := DY) (hDY := hDY) (hDYU
-    := hDYU) (t := t) (L := L) (W := W) (D := D) (D₀ := D₀) (hD := hD) (hDL := hDL) (hD₀U := hD₀U)
-  exact forall_subsingleton_H1_of_iso R c (W.ι ≫ t) (i.symm ⊗ᵢ Iso.refl _) s
-    (subsingleton_H1_W (R := R) (c := c) (ε := ε) (U := U) (hεU := hεU) (g := g) (e := e) (Dγ :=
-      Dγ) (hDγ := hDγ) (t := t) (L := L) (W := W) (hWiff :=
-      hWiff) k s) 𝒲
-
-omit [IsNoetherianRing R] hsect hZfibγ hH0one [LocallyOfFiniteType y] h𝒟U [LocallyOfFiniteType t]
-  hWY hL in
-/-- The classifying map lands in the cohomology-vanishing open. -/
-theorem range_lift_subset_UY : Set.range ⇑(hulift R c U g y 𝒟 huniv D₀ hD₀U) ⊆ (UY : Set Y) := by
-  rintro _ ⟨p, rfl⟩
-  have key := (hUY ((W : Scheme.{u}).residueField p) ((W : Scheme.{u}).fromSpecResidueField p ≫
-    hulift R c U g y 𝒟 huniv D₀ hD₀U)).2
-    (fun 𝒲 => forall_subsingleton_H1_of_pullbackAlong R c ε U hεU (g + e) Dγ hDγ y (W.ι ≫ t)
-      ⟨hulift R c U g y 𝒟 huniv D₀ hD₀U, hulift_comp R c U g y 𝒟 huniv D₀ hD₀U⟩ (LY R c ε U hεU g e
-        y DY hDYU) ((W : Scheme.{u}).fromSpecResidueField p)
-      (subsingleton_H1_W' (R := R) (c := c) (ε := ε) (U := U) (hεU := hεU) (g := g) (e := e) (Dγ :=
-        Dγ) (hDγ := hDγ) (y := y) (𝒟 := 𝒟) (huniv := huniv) (DY := DY) (hDY := hDY) (hDYU := hDYU)
-        (t := t) (L := L) (W := W) (hWiff := hWiff) (D := D) (D₀ := D₀) (hD := hD) (hDL := hDL)
-        (hD₀U := hD₀U) _ ((W : Scheme.{u}).fromSpecResidueField p)) 𝒲)
-  refine key ⟨IsLocalRing.closedPoint _, ?_⟩
-  exact congrArg (hulift R c U g y 𝒟 huniv D₀ hD₀U)
-    ((W : Scheme.{u}).fromSpecResidueField_apply p _)
-
-omit [IsNoetherianRing R] hDγ hsect hZfibγ hH0one
-  [LocallyOfFiniteType y] h𝒟U hUY [LocallyOfFiniteType t] hWiff in
-/-- The classifying map lands in the algebraic-equivalence open. -/
-theorem range_lift_subset_WY : Set.range ⇑(hulift R c U g y 𝒟 huniv D₀ hD₀U) ⊆ (WY : Set Y) := by
-  rintro _ ⟨p, rfl⟩
-  classical
-  let κ := (W : Scheme.{u}).residueField p
-  let kb : Type u := AlgebraicClosure κ
-  set sb : Spec (CommRingCat.of kb) ⟶ (W : Scheme.{u}) :=
-    Spec.map (CommRingCat.ofHom (algebraMap κ kb)) ≫ (W : Scheme.{u}).fromSpecResidueField p with
-      hsbdef
-  have hsb : sb (IsLocalRing.closedPoint kb) = p :=
-    (W : Scheme.{u}).fromSpecResidueField_apply p _
-  set φ₀ : SchemeHomOver (W.ι ≫ t) y := ⟨hulift R c U g y 𝒟 huniv D₀ hD₀U, hulift_comp R c U g y 𝒟
-    huniv D₀ hD₀U⟩ with hφ₀
-  have hLW : FibrewiseAlgEquivZero (L.pullbackAlong (⟨W.ι, rfl⟩ : SchemeHomOver (W.ι ≫ t) t)) :=
-    hL.pullback _
-  have hLY : FibrewiseAlgEquivZero ((LY R c ε U hεU g e y DY hDYU).pullbackAlong φ₀) :=
-    hLW.congr ⟨(nonempty_LY_pullbackAlong_lift_iso (R := R) (c := c) (ε := ε) (U := U) (hεU := hεU)
-      (g := g) (e := e) (Dγ := Dγ) (y := y) (𝒟 := 𝒟) (huniv := huniv) (DY := DY) (hDY := hDY) (hDYU
-      := hDYU) (t := t) (L := L) (W := W) (D := D) (D₀ := D₀) (hD := hD) (hDL := hDL) (hD₀U :=
-      hD₀U)).some.symm⟩
-  have h1 := hLY kb sb
-  have key : IsAlgEquivZero (fibreAt c y (sb ≫ φ₀.1))
-      ((Scheme.Modules.pullback (pullback.fst (pullback.snd c y) (sb ≫ φ₀.1))).obj (DY.twistModule
-        c ε)) := by
-    have hψ' : pullback.snd c (W.ι ≫ t) ≫ φ₀.1 = baseChangeSnd c φ₀ ≫ pullback.snd c y := by
-      simp only [baseChangeSnd, pullback.lift_snd]
-    have hbC : baseChangeSnd c φ₀ ≫ pullback.fst c y = pullback.fst c (W.ι ≫ t) := by
-      simp only [baseChangeSnd, pullback.lift_fst, Category.comp_id]
-    have H₁ : IsPullback (pullback.fst (pullback.snd c (W.ι ≫ t)) sb ≫ pullback.fst c (W.ι ≫ t))
-        (pullback.snd (pullback.snd c (W.ι ≫ t)) sb) c (sb ≫ W.ι ≫ t) :=
-      (IsPullback.of_hasPullback (pullback.snd c (W.ι ≫ t)) sb).paste_horiz
-        (IsPullback.of_hasPullback c (W.ι ≫ t))
-    have H₂ : IsPullback (pullback.fst (pullback.snd c y) (sb ≫ φ₀.1) ≫ pullback.fst c y)
-        (pullback.snd (pullback.snd c y) (sb ≫ φ₀.1)) c (sb ≫ W.ι ≫ t) := by
-      have := (IsPullback.of_hasPullback (pullback.snd c y) (sb ≫ φ₀.1)).paste_horiz
-        (IsPullback.of_hasPullback c y)
-      simpa only [Category.assoc, φ₀.2] using this
-    let eI := H₁.isoIsPullback _ _ H₂
-    have he : eI.hom ≫ fibreAt c y (sb ≫ φ₀.1) = fibreAt c (W.ι ≫ t) sb :=
-      IsPullback.isoIsPullback_hom_snd _ _ H₁ H₂
-    have hfst : eI.hom ≫ pullback.fst (pullback.snd c y) (sb ≫ φ₀.1) =
-        pullback.fst (pullback.snd c (W.ι ≫ t)) sb ≫ baseChangeSnd c φ₀ := by
-      apply pullback.hom_ext
-      · simp only [Category.assoc, hbC]
-        exact IsPullback.isoIsPullback_hom_fst _ _ H₁ H₂
-      · have h2 := IsPullback.isoIsPullback_hom_snd _ _ H₁ H₂
-        simp only [Category.assoc]
-        rw [← hψ', pullback.condition_assoc, pullback.condition, ← Category.assoc, h2]
-    have he' : eI.inv ≫ fibreAt c (W.ι ≫ t) sb = fibreAt c y (sb ≫ φ₀.1)
-      := by rw [← he, eI.inv_hom_id_assoc]
-    have h2 : IsAlgEquivZero (fibreAt c (W.ι ≫ t) sb) ((Scheme.Modules.pullback eI.hom).obj
-        ((Scheme.Modules.pullback (pullback.fst (pullback.snd c y) (sb ≫ φ₀.1))).obj
-          (DY.twistModule c ε))) := by
-      refine IsAlgEquivZero.of_iso ?_ h1
-      exact ((Scheme.Modules.pullbackComp _ _).app _ ≪≫ (Scheme.Modules.pullbackCongr hfst).app _ ≪≫
-        ((Scheme.Modules.pullbackComp _ _).app _).symm).symm
-    refine IsAlgEquivZero.of_iso ?_ (h2.pullback eI.inv he')
-    exact (Scheme.Modules.pullbackComp _ _).app _ ≪≫ (Scheme.Modules.pullbackCongr
-      eI.inv_hom_id).app _ ≪≫
-      (Scheme.Modules.pullbackId _).app _
-  have hrange := (hWY kb (sb ≫ φ₀.1)).2 key
-  exact hrange ⟨IsLocalRing.closedPoint kb, congrArg φ₀.1 hsb⟩
-
-omit [IsNoetherianRing R] hsect hZfibγ hH0one [LocallyOfFiniteType y] h𝒟U [LocallyOfFiniteType t] in
-/-- The classifying map lands in the chosen chart intersection. -/
-theorem range_lift_subset : Set.range ⇑(hulift R c U g y 𝒟 huniv D₀ hD₀U) ⊆ ((UY ⊓ WY : Y.Opens) :
-  Set Y) := fun _ hz =>
-  ⟨range_lift_subset_UY (R := R) (c := c) (ε := ε) (U := U) (hεU := hεU) (g := g) (e := e) (Dγ :=
-    Dγ) (hDγ := hDγ) (y := y) (𝒟 := 𝒟) (huniv := huniv) (DY := DY) (hDY := hDY) (hDYU := hDYU) (UY
-    := UY) (hUY := hUY) (t := t) (L := L) (W := W) (hWiff := hWiff) (D := D) (D₀ := D₀) (hD := hD)
-    (hDL := hDL) (hD₀U := hD₀U) hz, range_lift_subset_WY (R := R) (c := c) (ε := ε) (U
-      := U) (hεU := hεU) (g := g) (e := e) (Dγ := Dγ) (y := y) (𝒟 := 𝒟) (huniv := huniv) (DY := DY)
-      (hDY := hDY) (hDYU := hDYU) (WY := WY) (hWY := hWY) (t := t) (L := L) (hL := hL) (W := W) (D
-      := D) (D₀ := D₀) (hD := hD) (hDL := hDL) (hD₀U := hD₀U) hz⟩
-
-/-- The factorization of the classifying map through the open chart. -/
-noncomputable def φ : (W : Scheme.{u}) ⟶ ((UY ⊓ WY : Y.Opens) : Scheme.{u}) :=
-  IsOpenImmersion.lift (UY ⊓ WY).ι (hulift R c U g y 𝒟 huniv D₀ hD₀U)
-    (by
-      rw [Scheme.Opens.range_ι]
-      exact range_lift_subset (R := R) (c := c) (ε := ε) (U := U) (hεU := hεU) (g := g) (e := e)
-        (Dγ := Dγ) (hDγ := hDγ) (y := y) (𝒟 := 𝒟) (huniv := huniv) (DY := DY) (hDY := hDY) (hDYU :=
-        hDYU) (UY := UY) (hUY := hUY) (WY := WY) (hWY := hWY) (t := t) (L := L) (hL := hL) (W := W)
-        (hWiff := hWiff) (D := D) (D₀ := D₀) (hD := hD) (hDL := hDL) (hD₀U := hD₀U))
-
-omit [IsNoetherianRing R] hsect hZfibγ hH0one [LocallyOfFiniteType y] h𝒟U [LocallyOfFiniteType t] in
-/-- The open-chart lift composes to the original classifying map. -/
-@[reassoc (attr := simp)]
-theorem φ_ι : φ (R := R) (c := c) (ε := ε) (U := U) (hεU := hεU) (g := g) (e := e) (Dγ := Dγ) (hDγ
-  := hDγ) (y := y) (𝒟 := 𝒟) (huniv := huniv) (DY := DY) (hDY := hDY) (hDYU := hDYU) (UY := UY) (hUY
-  := hUY) (WY := WY) (hWY := hWY) (t := t) (L := L) (hL := hL) (W := W) (hWiff := hWiff) (D := D)
-  (D₀ := D₀) (hD := hD) (hDL := hDL) (hD₀U := hD₀U) ≫ (UY ⊓ WY).ι = hulift R c U g y 𝒟 huniv D₀
-  hD₀U :=
-  IsOpenImmersion.lift_fac _ _ _
-
-omit [IsNoetherianRing R] hDγ hsect hZfibγ hH0one [LocallyOfFiniteType y] h𝒟U huniv hDY hUY hWY
-  [LocallyOfFiniteType t] hL hD hDL hD₀U in
-omit [SmoothOfRelativeDimension 1 (U.ι ≫ c)] hεU [IsProper c] hDYU in
-/-- The input open is characterized by first-cohomology vanishing. -/
-theorem clause_i (L' : RigidifiedLineBundle c ε t) (hL' : Nonempty (L'.L ≅ L.L))
-    (k : Type u) [Field k] (s : Spec (CommRingCat.of k) ⟶ T) :
-    Set.range ⇑s ⊆ (W : Set T) ↔
-      ∀ (𝒲 : (pullback (pullback.snd c t) s).TwoAffineOpenCover),
-        Subsingleton (𝒲.sectionsOf (fibreAt c t s) (fibreModule c t s (Mγ R c ε (g + e) Dγ t
-          L'))).H1 := by
-  refine (hWiff k s).trans ⟨fun h 𝒲 => ?_, fun h 𝒲 => ?_⟩
-  · exact forall_subsingleton_H1_of_iso R c t (hL'.some.symm ⊗ᵢ Iso.refl _) s h 𝒲
-  · exact forall_subsingleton_H1_of_iso R c t (hL'.some ⊗ᵢ Iso.refl _) s h 𝒲
-
-omit [IsNoetherianRing R] hsect hZfibγ hH0one [LocallyOfFiniteType y] h𝒟U [LocallyOfFiniteType t] in
-/-- The open-chart factorization agrees with the input presheaf point. -/
-theorem clause_ii :
-    uliftYoneda.{u + 1}.map (φ (R := R) (c := c) (ε := ε) (U := U) (hεU := hεU) (g := g) (e := e)
-      (Dγ := Dγ) (hDγ := hDγ) (y := y) (𝒟 := 𝒟) (huniv := huniv) (DY := DY) (hDY := hDY) (hDYU :=
-      hDYU) (UY := UY) (hUY := hUY) (WY := WY) (hWY := hWY) (t := t) (L := L) (hL := hL) (W := W)
-      (hWiff := hWiff) (D := D) (D₀ := D₀) (hD := hD) (hDL := hDL) (hD₀U := hD₀U)) ≫
-        chartMap (R := R) (c := c) (ε := ε) (U := U) (hεU := hεU) (g := g) (e := e) (y := y) (DY :=
-          DY) (hDYU := hDYU) (UY := UY) (WY := WY) (hWY := hWY)
-          =
-      uliftYoneda.{u + 1}.map W.ι ≫ uliftYonedaEquiv.{u + 1, u, u + 1}.symm (pointElem R c ε t L
-        hL) := by
-  apply uliftYonedaEquiv.{u + 1, u, u + 1}.injective
-  rw [uliftYonedaEquiv_map_comp_chartMap, uliftYonedaEquiv_uliftYoneda_map_comp,
-    Equiv.apply_symm_apply]
-  refine Functor.OverTotal.ext' ?_ ?_
-  · change φ (R := R) (c := c) (ε := ε) (U := U) (hεU := hεU) (g := g) (e := e) (Dγ := Dγ) (hDγ :=
-      hDγ) (y := y) (𝒟 := 𝒟) (huniv := huniv) (DY := DY) (hDY := hDY) (hDYU := hDYU) (UY := UY)
-      (hUY := hUY) (WY := WY) (hWY := hWY) (t := t) (L := L) (hL := hL) (W := W) (hWiff := hWiff)
-      (D := D) (D₀ := D₀) (hD := hD) (hDL := hDL) (hD₀U := hD₀U) ≫ (UY ⊓ WY).ι ≫ y = W.ι ≫ t
-    rw [φ_ι_assoc, hulift_comp R c U g y 𝒟 huniv D₀ hD₀U]
-  · apply Subtype.ext
-    refine Quotient.sound ⟨?_⟩
-    refine RigidifiedLineBundle.pullbackAlongPullbackAlongIso _ _ _ ≪≫
-      RigidifiedLineBundle.pullbackAlongPullbackAlongIso _ _ _ ≪≫
-      eqToIso (RigidifiedLineBundle_pullbackAlong_L_eq _ ?_) ≪≫
-      (nonempty_LY_pullbackAlong_lift_iso (R := R) (c := c) (ε := ε) (U := U) (hεU := hεU) (g := g)
-        (e := e) (Dγ := Dγ) (y := y) (𝒟 := 𝒟) (huniv := huniv) (DY := DY) (hDY := hDY) (hDYU :=
-        hDYU) (t := t) (L := L) (W := W) (D := D) (D₀ := D₀) (hD := hD) (hDL := hDL) (hD₀U :=
-        hD₀U)).some
-    simp only [postComp, Quiver.Hom.unop_op, Over.homMk_left]
-    exact (congrArg (fun f => f ≫ (UY ⊓ WY).ι) (Category.id_comp _)).trans
-      (φ_ι (R := R) (c := c) (ε := ε) (U := U) (hεU := hεU) (g := g) (e := e) (Dγ := Dγ) (hDγ :=
-        hDγ) (y := y) (𝒟 := 𝒟) (huniv := huniv) (DY := DY) (hDY := hDY) (hDYU := hDYU) (UY := UY)
-        (hUY := hUY) (WY := WY) (hWY := hWY) (t := t) (L := L) (hL := hL) (W := W) (hWiff := hWiff)
-        (D := D) (D₀ := D₀) (hD := hD) (hDL := hDL) (hD₀U := hD₀U))
-
-omit [LocallyOfFiniteType y] in
-/-- Every compatible chart morphism factors uniquely through the input open. -/
-theorem clause_iii {T' : Scheme.{u}} (ψ : T' ⟶ T) (φ' : T' ⟶ ((UY ⊓ WY : Y.Opens) : Scheme.{u}))
-    [LocallyOfFiniteType (ψ ≫ t)]
-    (hφ' : uliftYoneda.{u + 1}.map φ' ≫ chartMap (R := R) (c := c) (ε := ε) (U := U) (hεU := hεU)
-      (g := g) (e := e) (y := y) (DY := DY) (hDYU := hDYU) (UY := UY) (WY := WY) (hWY := hWY) =
-      uliftYoneda.{u + 1}.map ψ ≫ uliftYonedaEquiv.{u + 1, u, u + 1}.symm (pointElem R c ε t L hL))
-        :
-    ∃ χ : T' ⟶ (W : Scheme.{u}), χ ≫ W.ι = ψ ∧
-      χ ≫ φ (R := R) (c := c) (ε := ε) (U := U) (hεU := hεU) (g := g) (e := e) (Dγ := Dγ) (hDγ :=
-        hDγ) (y := y) (𝒟 := 𝒟) (huniv := huniv) (DY := DY) (hDY := hDY) (hDYU := hDYU) (UY := UY)
-        (hUY := hUY) (WY := WY) (hWY := hWY) (t := t) (L := L) (hL := hL) (W := W) (hWiff := hWiff)
-        (D := D) (D₀ := D₀) (hD := hD) (hDL := hDL) (hD₀U := hD₀U) = φ' := by
-  have E := congrArg uliftYonedaEquiv.{u + 1, u, u + 1} hφ'
-  rw [uliftYonedaEquiv_map_comp_chartMap, uliftYonedaEquiv_uliftYoneda_map_comp,
-    Equiv.apply_symm_apply] at E
-  have h1 : (φ' ≫ (UY ⊓ WY).ι) ≫ y = ψ ≫ t := by
-    have := congrArg Sigma.fst E
-    simpa only [Functor.overTotal_map_fst, Quiver.Hom.unop_op, chartElem_fst,
-      pointElem_fst, Category.assoc] using this
-  let Ψ : SchemeHomOver (ψ ≫ t) t := ⟨ψ, rfl⟩
-  let Φ : SchemeHomOver (ψ ≫ t) y := ⟨φ' ≫ (UY ⊓ WY).ι, h1⟩
-  have eL : Nonempty ((L.pullbackAlong Ψ).L ≅ ((LY R c ε U hεU g e y DY hDYU).pullbackAlong Φ).L)
-    := by
-    have h2 := OverTotal_snd_eq_of_eq E
-    obtain ⟨i⟩ := Quotient.exact (congrArg Subtype.val h2)
-    exact ⟨i ≪≫ RigidifiedLineBundle.pullbackAlongPullbackAlongIso _ _ _ ≪≫
-      RigidifiedLineBundle.pullbackAlongPullbackAlongIso _ _ _ ≪≫
-      eqToIso (RigidifiedLineBundle_pullbackAlong_L_eq _
-        (by
-          exact congrArg (fun f => f ≫ (UY ⊓ WY).ι) (Category.id_comp φ')))⟩
-  have hD' : (DY.pullbackAlong (φ' ≫ (UY ⊓ WY).ι) h1).I =
-      (𝒟.pullbackAlong (φ' ≫ (UY ⊓ WY).ι) h1).I * (Dγ.pullbackAlong (ψ ≫ t) (Category.comp_id _)).I
-        := by
-    rw [pullbackAlong_I_eq_mul DY 𝒟 _ hDY, RelEffCartierDiv.pullbackAlong_comp,
-      pullbackAlong_congr_hom Dγ h1 _ (Category.comp_id _)]
-  have hD'L : Nonempty ((DY.pullbackAlong (φ' ≫ (UY ⊓ WY).ι) h1).twistModule c ε ≅ (L.pullbackAlong
-    Ψ).L) := by
-    obtain ⟨i⟩ := RelEffCartierDiv.nonempty_twistModule_pullbackAlong_iso_pullback_of_supportedIn c
-      ε U hεU Φ DY hDYU
-    exact ⟨i ≪≫ eL.some.symm⟩
-  have h1' : ∀ (k : Type u) [Field k] (s' : Spec (CommRingCat.of k) ⟶ T')
-      (𝒲 : (pullback (pullback.snd c (ψ ≫ t)) s').TwoAffineOpenCover),
-      Subsingleton (𝒲.sectionsOf (fibreAt c (ψ ≫ t) s') (fibreModule c (ψ ≫ t) s'
-        (Mγ R c ε (g + e) Dγ (ψ ≫ t) (L.pullbackAlong Ψ)))).H1 := by
-    intro k _ s' 𝒲
-    have hrange : Set.range ⇑(s' ≫ φ' ≫ (UY ⊓ WY).ι) ⊆ (UY : Set Y) := by
-      rintro _ ⟨z, rfl⟩
-      exact (φ' (s' z)).2.1
-    have hY := (hUY k (s' ≫ φ' ≫ (UY ⊓ WY).ι)).1 hrange
-    have hT' := forall_subsingleton_H1_pullbackAlong R c ε U hεU (g + e) Dγ hDγ y (ψ ≫ t) Φ (LY R c
-      ε U hεU g e y DY hDYU) s' hY
-    exact forall_subsingleton_H1_of_iso R c (ψ ≫ t) (eL.some.symm ⊗ᵢ Iso.refl _) s' hT' 𝒲
-  obtain ⟨hrangeW, huniq⟩ :=
-    relEffCartierDiv_eq_pullbackAlong_of_twistModule_iso_of_supportedIn_of_zeroScheme R c ε U hεU g
-    e (g + e) rfl Dγ hDγ
-    hsect hZfibγ hH0one t L hL W (fun k _ s h => (hWiff k s).2 h) D D₀ hD hD₀U hDL (ψ ≫ t) Ψ
-    (DY.pullbackAlong (φ' ≫ (UY ⊓ WY).ι) h1) (𝒟.pullbackAlong (φ' ≫ (UY ⊓ WY).ι) h1) hD'
-      (h𝒟U.pullbackAlong _ h1) hD'L h1'
-  have hrangeW' : Set.range ⇑ψ ⊆ Set.range ⇑W.ι := by rw [Scheme.Opens.range_ι]; exact hrangeW
-  refine ⟨IsOpenImmersion.lift W.ι ψ hrangeW', IsOpenImmersion.lift_fac _ _ _, ?_⟩
-  have hχt : IsOpenImmersion.lift W.ι ψ hrangeW' ≫ W.ι ≫ t = ψ ≫ t := by
-    rw [← Category.assoc, IsOpenImmersion.lift_fac]
-  have hDD := huniq (IsOpenImmersion.lift W.ι ψ hrangeW') (IsOpenImmersion.lift_fac _ _ _)
-  have hI : (𝒟.pullbackAlong (φ' ≫ (UY ⊓ WY).ι) h1).I * (Dγ.pullbackAlong (ψ ≫ t) (Category.comp_id
-    _)).I =
-      (D₀.pullbackAlong (IsOpenImmersion.lift W.ι ψ hrangeW') hχt).I *
-        (Dγ.pullbackAlong (ψ ≫ t) (Category.comp_id _)).I := by
-    rw [← hD', hDD, pullbackAlong_I_eq_mul D D₀ _ hD _ hχt, RelEffCartierDiv.pullbackAlong_comp,
-      pullbackAlong_congr_hom Dγ hχt _ (Category.comp_id _)]
-  have hI' : (𝒟.pullbackAlong (φ' ≫ (UY ⊓ WY).ι) h1).I = (D₀.pullbackAlong (IsOpenImmersion.lift
-    W.ι ψ hrangeW') hχt).I := by
-    rw [mul_comm, mul_comm (D₀.pullbackAlong _ hχt).I] at hI
-    exact (isInvertible_Dγ R c U Dγ hDγ (ψ ≫ t)).mul_left_cancel hI
-  have e1 : φ' ≫ (UY ⊓ WY).ι = hulift R c U g y 𝒟 huniv (𝒟.pullbackAlong (φ' ≫ (UY ⊓ WY).ι) h1)
-    (h𝒟U.pullbackAlong _ h1) :=
-    eq_hulift R c U g y 𝒟 huniv _ (h𝒟U.pullbackAlong _ h1) h1 (pullsBackOver_pullbackAlong 𝒟 (φ' ≫
-      (UY ⊓ WY).ι) h1)
-  have e2 : IsOpenImmersion.lift W.ι ψ hrangeW' ≫ hulift R c U g y 𝒟 huniv D₀ hD₀U = hulift R c U g
-    y 𝒟 huniv (𝒟.pullbackAlong (φ' ≫ (UY ⊓ WY).ι) h1) (h𝒟U.pullbackAlong _ h1) := by
-    refine eq_hulift R c U g y 𝒟 huniv _ (h𝒟U.pullbackAlong _ h1)
-      (by rw [Category.assoc, hulift_comp R c U g y 𝒟 huniv D₀ hD₀U, hχt]) ?_
-    change (𝒟.pullbackAlong (IsOpenImmersion.lift W.ι ψ hrangeW' ≫ hulift R c U g y 𝒟 huniv D₀
-      hD₀U) _).I = (𝒟.pullbackAlong (φ' ≫ (UY ⊓ WY).ι) h1).I
-    rw [hI', ← RelEffCartierDiv.pullbackAlong_comp 𝒟 (hulift R c U g y 𝒟 huniv D₀ hD₀U)
-      (hulift_comp R c U g y 𝒟 huniv D₀ hD₀U) _ hχt, pullbackAlong_hulift R c U g y 𝒟 huniv D₀ hD₀U]
-  rw [← cancel_mono (UY ⊓ WY).ι, Category.assoc, φ_ι, e2, ← e1]
-
-end Chart
-end AlgebraicGeometry.RelPicard.ChartOneSS
-
-attribute [local simp] AlgebraicGeometry.RelPicard.ChartOneSS.pointElem_fst
-attribute [local simp] AlgebraicGeometry.RelPicard.ChartOneSS.LY_L
-attribute [local simp] AlgebraicGeometry.RelPicard.ChartOneSS.chartElem_fst
-attribute [local simp] AlgebraicGeometry.RelPicard.ChartOneSS.uliftYonedaEquiv_chartMap
-
-end JacobianVarieties.Picard.Proofs.ZeroSchemeOpenChart
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.Opposite
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.NeronModelInfra
 
 namespace AlgebraicGeometry.RelPicard
 
-universe u
+namespace SupportedChart
 
-open JacobianVarieties.Picard.Proofs.ZeroSchemeOpenChart.AlgebraicGeometry.RelPicard in
-open ChartOneSS in
-/-- Fibrewise Cartier zero schemes and cohomology vanishing give an open Picard chart. -/
+variable {R : Type u} [CommRing R] {C T V Y : Scheme.{u}} {c : C ⟶ Spec (.of R)}
+  {ε : SchemeHomOver (𝟙 _) c} {t : T ⟶ Spec (.of R)} {v : V ⟶ Spec (.of R)}
+  {y : Y ⟶ Spec (.of R)}
+
+/-- A predicate tested at field-valued points. -/
+abbrev Test (c : C ⟶ Spec (.of R)) (ε : SchemeHomOver (𝟙 _) c) :=
+  ∀ {T : Scheme.{u}} (t : T ⟶ Spec (.of R)), RigidifiedLineBundle c ε t →
+    ∀ {k : Type u} [Field k], (Spec (.of k) ⟶ T) → Prop
+
+/-- The predicate holds on every field fibre. -/
+def AllFibres (P : Test c ε) (L : RigidifiedLineBundle c ε t) : Prop :=
+  ∀ (k : Type u) [Field k] (s : Spec (.of k) ⟶ T), P t L s
+
+/-- The test is invariant under pullback and isomorphism. -/
+def Stable (P : Test c ε) : Prop :=
+  ∀ {T V : Scheme.{u}} {t : T ⟶ Spec (.of R)} {v : V ⟶ Spec (.of R)}
+    (ψ : SchemeHomOver v t) (L : RigidifiedLineBundle c ε t) (N : RigidifiedLineBundle c ε v),
+    Nonempty (N.L ≅ (L.pullbackAlong ψ).L) →
+    ∀ {k : Type u} [Field k] (s : Spec (.of k) ⟶ V), P v N s ↔ P t L (s ≫ ψ.val)
+
+/-- The open subset represents the test on field-valued points. -/
+def Locus (P : Test c ε) (L : RigidifiedLineBundle c ε t) (W : T.Opens) : Prop :=
+  ∀ (k : Type u) [Field k] (s : Spec (.of k) ⟶ T), Set.range ⇑s ⊆ (W : Set T) ↔ P t L s
+
+private theorem rangeCriterion (ψ : V ⟶ T) (W : T.Opens) :
+    Set.range ⇑ψ ⊆ (W : Set T) ↔
+      ∀ (k : Type u) [Field k] [IsAlgClosed k] (s : Spec (.of k) ⟶ V),
+        Set.range ⇑(s ≫ ψ) ⊆ (W : Set T) := by
+  constructor
+  · rintro h k _ _ s _ ⟨z, rfl⟩
+    exact h ⟨s z, rfl⟩
+  intro h
+  rintro _ ⟨z, rfl⟩
+  classical
+  let K := AlgebraicClosure (V.residueField z)
+  let s := Spec.map (CommRingCat.ofHom (algebraMap (V.residueField z) K)) ≫
+    V.fromSpecResidueField z
+  exact h K s ⟨IsLocalRing.closedPoint K, congrArg ψ
+    (show s (IsLocalRing.closedPoint K) = z from V.fromSpecResidueField_apply z _)⟩
+
+theorem Locus.along {P : Test c ε} {L : RigidifiedLineBundle c ε t} {W : T.Opens}
+    (h : Locus P L W) (stable : Stable P) (ψ : SchemeHomOver v t)
+    (N : RigidifiedLineBundle c ε v) (i : Nonempty (N.L ≅ (L.pullbackAlong ψ).L)) :
+    AllFibres P N ↔ Set.range ⇑ψ.val ⊆ (W : Set T) := by
+  constructor
+  · intro a
+    exact (rangeCriterion _ _).mpr fun k _ _ s =>
+      (h k _).mpr ((stable ψ L N i s).mp (a k s))
+  intro a k _ s
+  apply (stable ψ L N i s).mpr
+  apply (h k _).mp
+  rintro _ ⟨z, rfl⟩
+  exact a ⟨s z, rfl⟩
+
+theorem Locus.restrict {P : Test c ε} {L : RigidifiedLineBundle c ε t} {W : T.Opens}
+    (h : Locus P L W) (stable : Stable P) :
+    AllFibres P (L.pullbackAlong (⟨W.ι, rfl⟩ : SchemeHomOver (W.ι ≫ t) t)) := by
+  let j : SchemeHomOver (W.ι ≫ t) t := ⟨W.ι, rfl⟩
+  exact (h.along stable j (L.pullbackAlong j) ⟨Iso.refl _⟩).mpr (Scheme.Opens.range_ι W).subset
+
+/-- The family classifies bundles satisfying the fibre test. -/
+def Classifies (P : Test c ε) (B : RigidifiedLineBundle c ε y) : Prop :=
+  ∀ {V : Scheme.{u}} (v : V ⟶ Spec (.of R)) [LocallyOfFiniteType v]
+    (N : RigidifiedLineBundle c ε v), FibrewiseAlgEquivZero N → AllFibres P N →
+    ∃! ψ : SchemeHomOver v y, Nonempty ((B.pullbackAlong ψ).L ≅ N.L)
+
+/-- Restricting a classifier to any open containing every classifying map
+preserves existence and uniqueness. -/
+private theorem shrink {P : Test c ε} {B : RigidifiedLineBundle c ε y}
+    (h : Classifies P B) (W : Y.Opens)
+    (lands : ∀ {V : Scheme.{u}} {v : V ⟶ Spec (.of R)} (ψ : SchemeHomOver v y),
+      FibrewiseAlgEquivZero (B.pullbackAlong ψ) → AllFibres P (B.pullbackAlong ψ) →
+      Set.range ⇑ψ.val ⊆ (W : Set Y))
+    (stable : Stable P) :
+    Classifies P (B.pullbackAlong (⟨W.ι, rfl⟩ : SchemeHomOver (W.ι ≫ y) y)) := by
+  intro V v _ N hN good
+  let j : SchemeHomOver (W.ι ≫ y) y := ⟨W.ι, rfl⟩
+  obtain ⟨ψ, ⟨i⟩, unique⟩ := h v N hN good
+  have inside := lands ψ (hN.congr ⟨i.symm⟩) (fun k _ s => by
+    have a := stable (⟨𝟙 V, Category.id_comp _⟩ : SchemeHomOver v v) N
+      (B.pullbackAlong ψ) ⟨i ≪≫ N.pullbackAlongIdIso.symm⟩ s
+    exact a.mpr (good k _))
+  let q := IsOpenImmersion.lift W.ι ψ.val (by rwa [Scheme.Opens.range_ι])
+  have fac : q ≫ W.ι = ψ.val := IsOpenImmersion.lift_fac _ _ _
+  let a : SchemeHomOver v (W.ι ≫ y) := ⟨q, by rw [← Category.assoc, fac, ψ.property]⟩
+  have eq : postComp j a = ψ := Subtype.ext fac
+  refine ⟨a, ⟨B.pullbackAlongPullbackAlongIso j a ≪≫ ?_⟩, ?_⟩
+  · rw [eq]
+    exact i
+  rintro b ⟨ib⟩
+  have e := unique (postComp j b) ⟨(B.pullbackAlongPullbackAlongIso j b).symm ≪≫ ib⟩
+  exact Subtype.ext ((cancel_mono W.ι).mp (congrArg Subtype.val (e.trans eq.symm)))
+
+private noncomputable def point (L : RigidifiedLineBundle c ε t) (h : FibrewiseAlgEquivZero L) :
+    uliftYoneda.{u + 1}.obj T ⟶ (relSubPicPresheaf c ε (algEquivZeroCut c ε)).overTotal :=
+  uliftYonedaEquiv.symm ⟨t, ⟨Quotient.mk _ L, h⟩⟩
+
+private theorem evaluate (ψ : SchemeHomOver v t) (L : RigidifiedLineBundle c ε t)
+    (h : FibrewiseAlgEquivZero L) :
+    uliftYonedaEquiv (uliftYoneda.{u + 1}.map ψ.val ≫ point L h) =
+      ⟨v, ⟨Quotient.mk _ (L.pullbackAlong ψ), h.pullback ψ⟩⟩ := by
+  let G := relSubPicPresheaf c ε (algEquivZeroCut c ε)
+  let a : G.obj (op (Over.mk t)) := ⟨Quotient.mk _ L, h⟩
+  let u : Over.mk v ⟶ Over.mk t := Over.homMk ψ.val ψ.property
+  have e := Functor.OverTotal.map_ofFibre (G := G) u a
+  rw [Functor.OverTotal.ofFibre_mk, Functor.OverTotal.ofFibre_mk] at e
+  erw [← uliftYonedaEquiv_naturality (point L h) ψ.val.op, point, Equiv.apply_symm_apply]
+  exact e
+
+private theorem comparePoints (B : RigidifiedLineBundle c ε y) (hB : FibrewiseAlgEquivZero B)
+    (L : RigidifiedLineBundle c ε t) (hL : FibrewiseAlgEquivZero L)
+    (φ : SchemeHomOver v y) (ψ : SchemeHomOver v t) :
+    uliftYoneda.{u + 1}.map φ.val ≫ point B hB = uliftYoneda.{u + 1}.map ψ.val ≫ point L hL ↔
+    Nonempty ((B.pullbackAlong φ).L ≅ (L.pullbackAlong ψ).L) := by
+  rw [← (uliftYonedaEquiv.{u + 1, u, u + 1}).injective.eq_iff,
+    evaluate φ B hB, evaluate ψ L hL]
+  constructor
+  · intro e
+    exact Quotient.exact (congrArg Subtype.val (eq_of_heq (Sigma.mk.inj e).2))
+  intro i
+  apply congrArg (Sigma.mk v)
+  exact Subtype.ext (Quotient.sound i)
+
+theorem chart [IsNoetherianRing R] [LocallyOfFiniteType y] [CompactSpace Y]
+    (P : Test c ε) (stable : Stable P)
+    (opens : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (.of R)) [LocallyOfFiniteType t]
+      (L : RigidifiedLineBundle c ε t), FibrewiseAlgEquivZero L → ∃ W : T.Opens, Locus P L W)
+    (B : RigidifiedLineBundle c ε y) (h : Classifies P B)
+    (A : Y.Opens) (cut : ∀ (k : Type u) [Field k] [IsAlgClosed k] (s : Spec (.of k) ⟶ Y),
+      Set.range ⇑s ⊆ (A : Set Y) ↔ IsAlgEquivZero (fibreAt c y s) (fibreModule c y s B.L)) :
+    ∃ (X : Scheme.{u}) (f : uliftYoneda.{u + 1}.obj X ⟶
+      (relSubPicPresheaf c ε (algEquivZeroCut c ε)).overTotal),
+      LocallyOfFiniteType (uliftYonedaEquiv f).1 ∧ CompactSpace X ∧
+      (∃ j : X ⟶ Y, IsOpenImmersion j ∧ j ≫ y = (uliftYonedaEquiv f).1) ∧
+      ∀ ⦃T : Scheme.{u}⦄ (x : uliftYoneda.{u + 1}.obj T ⟶
+        (relSubPicPresheaf c ε (algEquivZeroCut c ε)).overTotal),
+        LocallyOfFiniteType (uliftYonedaEquiv x).1 →
+        ∃ (W : T.Opens) (φ : (W : Scheme.{u}) ⟶ X),
+          (∀ (L : RigidifiedLineBundle c ε (uliftYonedaEquiv x).1),
+            Quotient.mk _ L = (uliftYonedaEquiv x).2.val → Locus P L W) ∧
+          uliftYoneda.{u + 1}.map φ ≫ f = uliftYoneda.{u + 1}.map W.ι ≫ x ∧
+          ∀ ⦃V : Scheme.{u}⦄ (ψ : V ⟶ T) (q : V ⟶ X),
+            LocallyOfFiniteType (ψ ≫ (uliftYonedaEquiv x).1) →
+            uliftYoneda.{u + 1}.map q ≫ f = uliftYoneda.{u + 1}.map ψ ≫ x →
+            ∃ χ : V ⟶ ↑W, χ ≫ W.ι = ψ ∧ χ ≫ φ = q := by
+  let a : SchemeHomOver (A.ι ≫ y) y := ⟨A.ι, rfl⟩
+  have zero : FibrewiseAlgEquivZero (B.pullbackAlong a) := by
+    intro k _ _ s
+    apply (fibreZeroTransport B a s).mp
+    apply (cut k _).mp
+    rintro _ ⟨z, rfl⟩
+    exact (s z).property
+  have first : Classifies P (B.pullbackAlong a) :=
+    shrink h A (fun {_ _} ψ z _ => (rangeCriterion _ _).mpr
+    fun k _ _ s => (cut k _).mpr ((fibreZeroTransport B ψ s).mpr (z k s))) stable
+  obtain ⟨X, hX⟩ := opens (A.ι ≫ y) _ zero
+  let b : SchemeHomOver (X.ι ≫ A.ι ≫ y) (A.ι ≫ y) := ⟨X.ι, rfl⟩
+  let D := (B.pullbackAlong a).pullbackAlong b
+  have d : FibrewiseAlgEquivZero D := zero.pullback b
+  have good : AllFibres P D := hX.restrict stable
+  have rep : Classifies P D := shrink first X (fun {_ _} ψ _ g =>
+    (hX.along stable ψ ((B.pullbackAlong a).pullbackAlong ψ) ⟨Iso.refl _⟩).mp g) stable
+  have : IsLocallyNoetherian Y := LocallyOfFiniteType.isLocallyNoetherian y
+  have : IsNoetherian Y := {}
+  have : CompactSpace (A : Scheme.{u}) :=
+    isCompact_iff_compactSpace.mp (TopologicalSpace.NoetherianSpace.isCompact (A : Set Y))
+  have : IsLocallyNoetherian (A : Scheme.{u}) :=
+    LocallyOfFiniteType.isLocallyNoetherian (A.ι ≫ y)
+  have : IsNoetherian (A : Scheme.{u}) := {}
+  refine ⟨↑X, point D d, ?_, ?_, ⟨X.ι ≫ A.ι, inferInstance, ?_⟩, ?_⟩
+  · erw [point, Equiv.apply_symm_apply]
+    change LocallyOfFiniteType (X.ι ≫ A.ι ≫ y)
+    infer_instance
+  · exact isCompact_iff_compactSpace.mp (TopologicalSpace.NoetherianSpace.isCompact (X : Set A))
+  · erw [point, Equiv.apply_symm_apply]
+    exact Category.assoc _ _ _
+  intro T x
+  obtain ⟨ξ, rfl⟩ := uliftYonedaEquiv.symm.surjective x
+  rw [Equiv.apply_symm_apply]
+  change (relSubPicPresheaf c ε (algEquivZeroCut c ε)).OverTotal T at ξ
+  obtain ⟨t, ⟨ℓ, hℓ⟩⟩ := ξ
+  obtain ⟨L, rfl⟩ := Quotient.exists_rep ℓ
+  change FibrewiseAlgEquivZero L at hℓ
+  intro ht
+  have finiteT : LocallyOfFiniteType t := ht
+  obtain ⟨W, hW⟩ := opens t L hℓ
+  let w : SchemeHomOver (W.ι ≫ t) t := ⟨W.ι, rfl⟩
+  obtain ⟨φ, i, _⟩ := rep (W.ι ≫ t) _ (hℓ.pullback w) (hW.restrict stable)
+  have eq := (comparePoints D d L hℓ φ w).mpr i
+  refine ⟨W, φ.val, ?_, eq, ?_⟩
+  · intro N e k _ s
+    obtain ⟨j⟩ : Nonempty (N.L ≅ L.L) := Quotient.exact e
+    have r := stable (⟨𝟙 T, Category.id_comp _⟩ : SchemeHomOver t t) L N
+      ⟨j ≪≫ L.pullbackAlongIdIso.symm⟩ s
+    change P t N s ↔ P t L (s ≫ 𝟙 T) at r
+    rw [Category.comp_id] at r
+    exact (hW k s).trans r.symm
+  intro V ψ q hv he
+  change uliftYoneda.{u + 1}.map q ≫ point D d = uliftYoneda.{u + 1}.map ψ ≫ point L hℓ at he
+  have baseEq : q ≫ X.ι ≫ A.ι ≫ y = ψ ≫ t := by
+    have fst := congrArg uliftYonedaEquiv.{u + 1, u, u + 1} he
+    erw [← uliftYonedaEquiv_naturality (point D d) q.op,
+      ← uliftYonedaEquiv_naturality (point L hℓ) ψ.op, point, point,
+      Equiv.apply_symm_apply, Equiv.apply_symm_apply] at fst
+    exact congrArg Sigma.fst fst
+  let q' : SchemeHomOver (ψ ≫ t) (X.ι ≫ A.ι ≫ y) := ⟨q, baseEq⟩
+  let ψ' : SchemeHomOver (ψ ≫ t) t := ⟨ψ, rfl⟩
+  have iq := (comparePoints D d L hℓ q' ψ').mp he
+  have g : AllFibres P (L.pullbackAlong ψ') := fun k _ s =>
+    (stable q' D (L.pullbackAlong ψ') ⟨iq.some.symm⟩ s).mpr (good k _)
+  have lands : Set.range ⇑ψ ⊆ (W : Set T) :=
+    (hW.along stable ψ' (L.pullbackAlong ψ') ⟨Iso.refl _⟩).mp g
+  let χ := IsOpenImmersion.lift W.ι ψ (by rwa [Scheme.Opens.range_ι])
+  have fac : χ ≫ W.ι = ψ := IsOpenImmersion.lift_fac _ _ _
+  refine ⟨χ, fac, ?_⟩
+  let χ' : SchemeHomOver (ψ ≫ t) (W.ι ≫ t) := ⟨χ, by rw [← Category.assoc, fac]⟩
+  have other : uliftYoneda.{u + 1}.map (χ ≫ φ.val) ≫ point D d =
+      uliftYoneda.{u + 1}.map ψ ≫ point L hℓ := by
+    change uliftYoneda.{u + 1}.map φ.val ≫ point D d =
+      uliftYoneda.{u + 1}.map W.ι ≫ point L hℓ at eq
+    rw [Functor.map_comp, Category.assoc, eq, ← Category.assoc, ← Functor.map_comp, fac]
+  have finiteV : LocallyOfFiniteType (ψ ≫ t) := hv
+  have unique := rep (ψ ≫ t) _ (hℓ.pullback ψ') g
+  have hi := (comparePoints D d L hℓ (postComp φ χ') ψ').mp other
+  exact congrArg Subtype.val (unique.unique hi iq)
+
+/-- First cohomology vanishes on every two-affine cover of the fibre. -/
+def Vanishes (c : C ⟶ Spec (.of R)) (t : T ⟶ Spec (.of R)) (M : (pullback c t).Modules)
+    {k : Type u} [Field k] (s : Spec (.of k) ⟶ T) : Prop :=
+  ∀ W : (pullback (pullback.snd c t) s).TwoAffineOpenCover,
+    Subsingleton (W.sectionsOf (fibreAt c t s) (fibreModule c t s M)).H1
+
+theorem transport (ψ : SchemeHomOver v t)
+    {M : (pullback c t).Modules} {N : (pullback c v).Modules}
+    (i : N ≅ (Scheme.Modules.pullback (baseChangeSnd c ψ)).obj M)
+    {k : Type u} [Field k] (s : Spec (.of k) ⟶ V) :
+    Vanishes c v N s ↔ Vanishes c t M (s ≫ ψ.val) := by
+  refine ⟨descendVanishing ψ i s, ?_⟩
+  intro h W
+  let p := pullback.fst (pullback.snd c v) s
+  have sq := (IsPullback.of_hasPullback (pullback.snd c v) s).paste_horiz
+    (isPullback_baseChangeSnd c ψ)
+  let j := (Scheme.Modules.pullback p).mapIso i ≪≫
+    (Scheme.Modules.pullbackComp p (baseChangeSnd c ψ)).app M
+  obtain ⟨A, _, ⟨a⟩⟩ := exists_twoAffineOpenCover_fibre_linearEquiv_sectionsOf_of_isPullback
+    c t M (s ≫ ψ.val) (fibreAt c v s) _ sq (fibreModule c v s N) j W
+  have := h A
+  exact a.toEquiv.subsingleton
+
+theorem classify [IsSeparated c] {g e : ℕ} (U : C.Opens)
+    [SmoothOfRelativeDimension 1 (U.ι ≫ c)]
+    (A : RelEffCartierDiv c g y) (ha : A.SupportedIn U)
+    (rep : ∀ ⦃T : Scheme.{u}⦄ (t : T ⟶ Spec (.of R)) (D : RelEffCartierDiv c g t),
+      D.SupportedIn U → ∃! φ : SchemeHomOver t y, PullsBackOver A φ.val φ.property D)
+    (D : RelEffCartierDiv c (g + e) y) (B : RelEffCartierDiv c e (𝟙 _))
+    (eq : D.I = A.I * (B.pullbackAlong y (Category.comp_id _)).I)
+    (F : RigidifiedLineBundle c ε y) (L : RigidifiedLineBundle c ε t)
+    {I : (pullback c t).IdealSheafData} (hi : I.IsInvertible)
+    (hb : (B.pullbackAlong t (Category.comp_id _)).I.IsInvertible)
+    (base : ∀ ψ : SchemeHomOver t y,
+      Nonempty (Scheme.Modules.rigidify (rigSection c t ε) (pullback.snd c t)
+        ((D.pullbackAlong ψ.val ψ.property).lineBundle ⊗ I.module) ≅ (F.pullbackAlong ψ).L))
+    (Z : RelEffCartierDiv c g t) (hz : Z.SupportedIn U)
+    (N : T.Modules) (hn : Scheme.Modules.IsInvertible N)
+    (line : Nonempty (Z.lineBundle ≅
+      (L.L ⊗ (I.invModule ⊗ (B.pullbackAlong t (Category.comp_id _)).idealModule)) ⊗
+        (Scheme.Modules.pullback (pullback.snd c t)).obj N))
+    (only : ∀ (d : ℕ) (Z' : RelEffCartierDiv c d t) (N' : T.Modules),
+      Scheme.Modules.IsInvertible N' → Z'.SupportedIn U →
+      Nonempty (Z'.lineBundle ≅
+        (L.L ⊗ (I.invModule ⊗ (B.pullbackAlong t (Category.comp_id _)).idealModule)) ⊗
+          (Scheme.Modules.pullback (pullback.snd c t)).obj N') → Z'.I = Z.I) :
+    ∃! ψ : SchemeHomOver t y, Nonempty ((F.pullbackAlong ψ).L ≅ L.L) := by
+  obtain ⟨ψ, hzψ, unique⟩ := rep t Z hz
+  have split := product B D A eq ψ
+  change (A.pullbackAlong ψ.val ψ.property).I = Z.I at hzψ
+  rw [hzψ] at split
+  refine ⟨ψ, ⟨(base ψ).some.symm ≪≫ (normalize (A := Z)
+    (B := B.pullbackAlong t (Category.comp_id _)) L hi
+    (Z.isInvertible_I_of_supportedIn U hz) hb _ split hn line.some).some⟩, ?_⟩
+  rintro q ⟨i⟩
+  apply unique q
+  let H := A.pullbackAlong q.val q.property
+  have inside : H.SupportedIn U := ha.pullbackAlong _ _
+  obtain ⟨M, hm, m⟩ := residual (B := B.pullbackAlong t (Category.comp_id _)) L hi hb H
+    (H.isInvertible_I_of_supportedIn U inside) _ (product B D A eq q) ⟨(base q).some ≪≫ i⟩
+  exact only g H M hm inside m
+
+end SupportedChart
+
+open SupportedChart
+
+/-- The section twist gives a chart on the locus of vanishing first cohomology. -/
 theorem exists_openChart_openImmersion_relSubPicPresheaf_algEquivZeroCut_of_fibrewise_zeroScheme
     (R : Type u) [CommRing R] [IsNoetherianRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of
       R))
@@ -1162,7 +394,7 @@ theorem exists_openChart_openImmersion_relSubPicPresheaf_algEquivZeroCut_of_fibr
         ⊤)))
     (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c)
     (U : C.Opens) [SmoothOfRelativeDimension 1 (U.ι ≫ c)]
-    (hεU : Set.range ε.1 ⊆ (U : Set C))
+    (hεU : Set.range ε.val ⊆ (U : Set C))
     (g e r : ℕ) (hr : g + e = r)
     (_hg : ∀ (k : Type u) [Field k] [IsAlgClosed k] (x : Spec (CommRingCat.of k) ⟶ Spec
       (CommRingCat.of R))
@@ -1173,7 +405,7 @@ theorem exists_openChart_openImmersion_relSubPicPresheaf_algEquivZeroCut_of_fibr
     (Duniv : RelEffCartierDiv c g y) (hDunivU : Duniv.SupportedIn U)
     (huniv : ∀ ⦃T : Scheme.{u}⦄ (g' : T ⟶ Spec (CommRingCat.of R)) (D : RelEffCartierDiv c g g'),
       D.SupportedIn U →
-        ∃! φ : {φ : T ⟶ Y // φ ≫ y = g'}, PullsBackOver Duniv φ.1 φ.2 D)
+        ∃! φ : {φ : T ⟶ Y // φ ≫ y = g'}, PullsBackOver Duniv φ.val φ.property D)
     (Dγ : RelEffCartierDiv c e (𝟙 (Spec (CommRingCat.of R))))
     (hDγ : Dγ.SupportedIn U)
     (hχ : ∀ (k : Type u) [Field k] [IsAlgClosed k] (x : Spec (CommRingCat.of k) ⟶ Spec
@@ -1243,7 +475,7 @@ theorem exists_openChart_openImmersion_relSubPicPresheaf_algEquivZeroCut_of_fibr
         LocallyOfFiniteType (uliftYonedaEquiv x).1 →
         ∃ (U' : T.Opens) (φ : (↑U' : Scheme.{u}) ⟶ X),
           (∀ (L : RigidifiedLineBundle c ε (uliftYonedaEquiv x).1), Quotient.mk _ L =
-            (uliftYonedaEquiv x).2.1 →
+            (uliftYonedaEquiv x).2.val →
             ∀ (k : Type u) [Field k] (s : Spec (CommRingCat.of k) ⟶ T),
               Set.range ⇑s ⊆ (U' : Set T) ↔
                 ∀ (𝒲 : (pullback (pullback.snd c (uliftYonedaEquiv x).1) s).TwoAffineOpenCover),
@@ -1257,266 +489,45 @@ theorem exists_openChart_openImmersion_relSubPicPresheaf_algEquivZeroCut_of_fibr
             LocallyOfFiniteType (ψ ≫ (uliftYonedaEquiv x).1) →
             uliftYoneda.{u + 1}.map φ' ≫ f = uliftYoneda.{u + 1}.map ψ ≫ x →
             ∃ χ : T' ⟶ ↑U', χ ≫ U'.ι = ψ ∧ χ ≫ φ = φ' := by
-  subst hr
-  obtain ⟨DY, hDY, hDYU⟩ := RelEffCartierDiv.exists_supportedIn_I_eq_mul_of_supportedIn U Duniv
-    (Dγ.pullbackAlong y (Category.comp_id y)) hDunivU (hDγ.pullbackAlong y (Category.comp_id y))
-  obtain ⟨UY, hUY⟩ :=
-    exists_opens_range_subset_iff_forall_subsingleton_H1_fibre_of_twoAffineOpenCover R c 𝒱 y
-    (Mγ R c ε (g + e) Dγ y (LY R c ε U hεU g e y DY hDYU)) (isInvertible_Mγ R c ε U hεU (g + e) Dγ
-      hDγ y _)
-  obtain ⟨WY, hWY⟩ := hcut y DY Duniv hDunivU hDY
-  refine ⟨((UY ⊓ WY : Y.Opens) : Scheme.{u}),
-    chartMap (R := R) (c := c) (ε := ε) (U := U) (hεU := hεU) (g := g) (e := e) (y := y) (DY := DY)
-      (hDYU := hDYU) (UY := UY) (WY := WY) (hWY := hWY), ?_, ?_, ?_, ?_⟩
-  · rw [uliftYonedaEquiv_chartMap]
-    change LocallyOfFiniteType ((UY ⊓ WY).ι ≫ y)
-    infer_instance
-  · have : IsLocallyNoetherian Y := LocallyOfFiniteType.isLocallyNoetherian y
-    have : IsNoetherian Y := {}
-    change CompactSpace ((UY ⊓ WY : Y.Opens) : Set Y)
-    exact isCompact_iff_compactSpace.mp (TopologicalSpace.NoetherianSpace.isCompact _)
-  · refine ⟨(UY ⊓ WY).ι, inferInstance, ?_⟩
-    rw [uliftYonedaEquiv_chartMap]; rfl
-  intro T x hx
-  generalize hxa : uliftYonedaEquiv x = a at hx ⊢
-  obtain rfl : x = uliftYonedaEquiv.symm a := by rw [← hxa, Equiv.symm_apply_apply]
-  clear hxa
-  change (relSubPicPresheaf c ε (algEquivZeroCut c ε)).OverTotal T at a
-  obtain ⟨t, ⟨ξ, hξ⟩⟩ := a
-  obtain ⟨L, rfl⟩ := Quotient.exists_rep ξ
-  change FibrewiseAlgEquivZero L at hξ
-  have : LocallyOfFiniteType t := hx
-  change ∃ (W : T.Opens) (φ : (W : Scheme.{u}) ⟶ ((UY ⊓ WY : Y.Opens) : Scheme.{u})), _ ∧
-    uliftYoneda.{u + 1}.map φ ≫ _ = uliftYoneda.{u + 1}.map W.ι ≫ uliftYonedaEquiv.symm (pointElem
-      R c ε t L hξ) ∧ _
-  obtain ⟨W, hWiff⟩ :=
-    exists_opens_range_subset_iff_forall_subsingleton_H1_fibre_of_twoAffineOpenCover R c 𝒱 t
-    (Mγ R c ε (g + e) Dγ t L) (isInvertible_Mγ R c ε U hεU (g + e) Dγ hDγ t L)
-  obtain ⟨D, D₀, hD, hDL, hD₀U⟩ :=
-    exists_relEffCartierDiv_supportedIn_twistModule_iso_of_subsingleton_H1_of_zeroScheme R c ε U
-      hεU g e (g + e) rfl
-      Dγ hDγ hsect hZfibγ hH0one havoid t L hξ W (fun k _ s hs => (hWiff k s).1 hs)
-  refine ⟨W, φ (R := R) (c := c) (ε := ε) (U := U) (hεU := hεU) (g := g) (e := e) (Dγ := Dγ) (hDγ
-    := hDγ) (y := y) (𝒟 := Duniv) (huniv := huniv) (DY := DY) (hDY := hDY) (hDYU := hDYU) (UY :=
-    UY) (hUY := hUY) (WY := WY) (hWY := hWY) (t := t) (L := L) (hL := hξ) (W := W) (hWiff := hWiff)
-    (D := D) (D₀ := D₀) (hD := hD) (hDL := hDL) (hD₀U := hD₀U),
-    ?_, ?_, ?_⟩
-  · intro L' hL' k _ s
-    exact clause_i (R := R) (c := c) (ε := ε) (g := g) (e := e) (Dγ := Dγ) (t := t) (L := L) (W :=
-      W) (hWiff := hWiff)
-      L' (Quotient.exact hL') k s
-  · exact clause_ii (R := R) (c := c) (ε := ε) (U := U) (hεU := hεU) (g := g) (e := e) (Dγ := Dγ)
-      (hDγ := hDγ) (y := y) (𝒟 := Duniv) (huniv := huniv) (DY := DY) (hDY := hDY) (hDYU := hDYU)
-      (UY := UY) (hUY := hUY) (WY := WY) (hWY := hWY) (t := t) (L := L) (hL := hξ) (W := W) (hWiff
-      := hWiff) (D := D) (D₀ := D₀) (hD := hD) (hDL := hDL) (hD₀U := hD₀U)
-  · intro T' ψ φ' hlft hφ'
-    have := hlft
-    exact clause_iii R c ε U hεU g e Dγ hDγ hsect hZfibγ hH0one y Duniv hDunivU huniv DY hDY hDYU
-      UY hUY WY hWY t L hξ W hWiff D D₀ hD hDL hD₀U ψ φ' hφ'
-end AlgebraicGeometry.RelPicard
-end ProofImplementation
+  subst r
+  obtain ⟨DY, eq, inside⟩ := RelEffCartierDiv.exists_supportedIn_I_eq_mul_of_supportedIn U Duniv
+    (Dγ.pullbackAlong y (Category.comp_id _)) hDunivU (hDγ.pullbackAlong _ _)
+  obtain ⟨A, cut⟩ := hcut y DY Duniv hDunivU eq
+  have line := DY.isInvertible_twistModule_and_nonempty_pullback_iso_of_supportedIn c ε U hεU inside
+  let F : RigidifiedLineBundle c ε y := ⟨DY.twistModule c ε, line.1, line.2⟩
+  let I := fun {T : Scheme.{u}} (t : T ⟶ Spec (.of R)) => (sectionIdeal c ε t) ^ (g + e)
+  have hi : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (.of R)), (I t).IsInvertible :=
+    fun {_} t => (isInvertible_sectionIdeal_of_range_subset c ε U hεU t).pow _
+  let B := fun {T : Scheme.{u}} (t : T ⟶ Spec (.of R)) => Dγ.pullbackAlong t (Category.comp_id t)
+  have hb : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (.of R)), (B t).I.IsInvertible :=
+    fun {_} t => (B t).isInvertible_I_of_supportedIn U (hDγ.pullbackAlong _ _)
+  let M := fun {T : Scheme.{u}} (t : T ⟶ Spec (.of R)) (L : RigidifiedLineBundle c ε t) =>
+    L.L ⊗ ((I t).invModule ⊗ (B t).idealModule)
+  have inv : ∀ {T : Scheme.{u}} (t : T ⟶ Spec (.of R)) (L : RigidifiedLineBundle c ε t),
+      Scheme.Modules.IsInvertible (M t L) := fun {_} t L =>
+    L.isInvertible.tensor ((hi t).isInvertible_invModule.tensor (hb t).isInvertible_module)
+  have comparison : ∀ {T V : Scheme.{u}} {t : T ⟶ Spec (.of R)} {v : V ⟶ Spec (.of R)}
+      (ψ : SchemeHomOver v t) (L : RigidifiedLineBundle c ε t) (N : RigidifiedLineBundle c ε v),
+      Nonempty (N.L ≅ (L.pullbackAlong ψ).L) →
+      Nonempty (M v N ≅ (Scheme.Modules.pullback (baseChangeSnd c ψ)).obj (M t L)) := by
+    rintro T V t v ψ L N ⟨i⟩
+    obtain ⟨j⟩ := nonempty_pullback_sectionTwist_iso_of_range_subset R c ε U hεU ψ (g + e)
+    exact ⟨(i ⊗ᵢ Iso.refl _) ≪≫ (SupportedChart.restrict ψ L Dγ (hb t) (hb v) j).some⟩
+  let P : Test c ε := fun {_} t L {_} _ s => Vanishes c t (M t L) s
+  have stable : Stable P := by
+    intro T V t v ψ L N i k _ s
+    exact SupportedChart.transport ψ (comparison ψ L N i).some s
+  refine SupportedChart.chart P stable ?_ F ?_ A cut
+  · intro T t _ L _
+    exact exists_opens_range_subset_iff_forall_subsingleton_H1_fibre_of_twoAffineOpenCover
+      R c 𝒱 t (M t L) (inv t L)
+  intro T t _ L hL all
+  obtain ⟨Z, N, hn, iso, unique⟩ := hsect t (M t L) (inv t L)
+    (fun k _ s W => ⟨all k s W, hH0one t L hL k s W (all k s W)⟩)
+    (hZfibγ t L hL)
+  exact SupportedChart.classify U Duniv hDunivU huniv DY Dγ eq F L (hi t) (hb t)
+    (fun ψ => RelEffCartierDiv.nonempty_twistModule_pullbackAlong_iso_pullback_of_supportedIn
+      c ε U hεU ψ DY inside)
+    Z (havoid t L hL Z N hn iso) N hn iso unique
 
-attribute [-instance]
-  AlgebraicGeometry.Scheme.Modules.preservesBinaryProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback_monoidal
-  AlgebraicGeometry.Scheme.Modules.sheafify_isLocalization'
-  AlgebraicGeometry.Scheme.Modules.preservesTerminal_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback₀_monoidal
-  AlgebraicGeometry.Scheme.Modules.preservesFiniteProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.sheafifyPullback_lifting
-  PresheafOfModules.PullbackMonoidal.pullback_monoidal
-  PresheafOfModules.PullbackMonoidal.isIso_δ
-  PresheafOfModules.pushforward_laxMonoidal
-  PresheafOfModules.PullbackMonoidal.isIso_η
-  PresheafOfModules.free_monoidal
-  PresheafOfModules.restrictScalars_laxMonoidal
-  PresheafOfModules.PullbackMonoidal.isIso_δ_gS
-  PresheafOfModules.pullback_oplaxMonoidal
-open _root_.PresheafOfModules.PullbackMonoidal in
-attribute [-instance]
-  instPreservesColimitsOfSizeCompOppositeCommRingCatRingCatForget₂RingHomCarrierCarrierPb
-attribute [-instance]
-  PresheafOfModules.pullback_monoidal'
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instNeg
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSMulInt
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instAddCommGroup
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instAdd
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSub
-open _root_.AlgebraicGeometry.Scheme.IdealSheafData.IdealHom in
-attribute [-instance]
-  instModuleCarrierObjOppositeOpensCarrierCarrierCommRingCatPresheafOpOpensTop
-open _root_.AlgebraicGeometry.Scheme.IdealSheafData.IdealHom in
-attribute [-instance]
-  instSMulCarrierObjOppositeOpensCarrierCarrierCommRingCatPresheafOpOpensTop
-attribute [-instance]
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSMulNat
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instZero
-  AlgebraicGeometry.RelEffCartierDiv.isClosedImmersion_subschemeι_resProdMap
-  AlgebraicGeometry.RelEffCartierDiv.isOpenImmersion_resProdMap
-  AlgebraicGeometry.OModulePresheaf.isScalarTower
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instLinearOrder
-  AlgebraicGeometry.OModulePresheaf.module
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instFintypeIdx
-  AlgebraicGeometry.OModulePresheaf.addCommGroup
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instDecidableEqIdx
-  AlgebraicGeometry.OModulePresheaf.moduleSections
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instDecidableEqIdx
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instLinearOrder
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintypeIdx
-attribute [-instance]
-  AlgebraicGeometry.OModulePresheaf.instSubsingletonObjZero
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_abGrp
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_module
-  DoubleComplex.instModuleE₂I
-  DoubleComplex.Bounded.modR
-  DoubleComplex.instModuleE₂II
-  DoubleComplex.instAddCommGroupE₂II
-  DoubleComplex.Bounded.abGrp
-  DoubleComplex.instAddCommGroupE₂I
-  AlgebraicGeometry.ChowDatum.hι_closed
-  AlgebraicGeometry.ChowDatumProj.hιN_closed
-  AlgebraicGeometry.ChowDatumProj.hp_proper
-  AlgebraicGeometry.ChowDatum.hp_isoU
-  AlgebraicGeometry.ChowDatum.hp_proper
-  AlgebraicGeometry.ProjSpace.algebraAway
-  AlgebraicGeometry.ProjSpace.instIsProperProdOverπ
-  AlgebraicGeometry.ChowDatumProj.hp_isoU
-  AlgebraicGeometry.ProjSpace.isProper_π
-  AlgebraicGeometry.ProjSpace.finiteType_mvPolynomial
-  ProjSpaceCech.GradedModule.H.module
-  ProjSpaceCech.GradedModule.H.addCommGroup
-  ProjSpaceCech.GradedModule.sec.instAdd
-  ProjSpaceCech.GradedModule.sec.instNeg
-  ProjSpaceCech.GradedModule.acg
-  ProjSpaceCech.GradedModule.Frac.setoid
-  ProjSpaceCech.GradedModule.modR
-  ProjSpaceCech.GradedModule.sec.instModule
-  ProjSpaceCech.GradedModule.sec.instAddCommGroup
-  ProjSpaceCech.GradedModule.sec.instZero
-  ProjSpaceCech.GradedModule.Presentation.fJ
-  ProjSpaceCech.GradedModule.sec.instSMul
-  ProjSpaceCech.Twist.H.module
-  ProjSpaceCech.Idx.instFintype
-attribute [-instance]
-  ProjSpaceCech.Twist.H.addCommGroup
-  ProjSpaceCech.Idx.instDecidableEq
-  ProjSpaceCech.Twist.Mon.instDecidableEq
-  ProjSpaceCech.Twist.cochain.instAddCommGroup
-  ProjSpaceCech.Twist.cochain.instModule
-attribute [-simp]
-  PresheafOfModules.freeεIso_hom_app
-  PresheafOfModules.freeμIso_hom_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.sub_app
-  AlgebraicGeometry.Scheme.IdealSheafData.sres_sresTop
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.add_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.IdealSheafData.coe_resLE
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.smul_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.coe_ofLE_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.ideal_range
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.zero_app
-  AlgebraicGeometry.Scheme.IdealSheafData.sres_sres
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.comp_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.neg_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.id_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.coe_mulRight_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.nsmul_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.mk.injEq
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.zsmul_app
-  AlgebraicGeometry.RelEffCartierDiv.restrictAlong_extendAlong
-  AlgebraicGeometry.RelEffCartierDiv.extendAlong_I
-  AlgebraicGeometry.RelEffCartierDiv.resProdMap_snd
-  AlgebraicGeometry.RelEffCartierDiv.restrictAlong_I
-  AlgebraicGeometry.RelEffCartierDiv.extendAlong_restrictAlong
-  AlgebraicGeometry.RelEffCartierDiv.resProdMap_fst_assoc
-  AlgebraicGeometry.RelEffCartierDiv.resProdMap_snd_assoc
-  AlgebraicGeometry.RelEffCartierDiv.resProdMap_fst
-  AlgebraicGeometry.RelPicard.rigSection_snd
-  AlgebraicGeometry.RelPicard.RigidifiedLineBundle.ofInvertible_L
-  AlgebraicGeometry.RelPicard.rigSection_snd_assoc
-  AlgebraicGeometry.RelPicard.SubPicGroupCondition.mk.injEq
-  AlgebraicGeometry.RelPicard.SubPicGroupCondition.mk.sizeOf_spec
-  GoodReductionJacobian.relativeGroupLawOfGrpObj_inv
-  GoodReductionJacobian.relativeGroupLawOfGrpObj_mul
-  GoodReductionJacobian.overHomEquivSchemeHomOver_apply_coe
-  GoodReductionJacobian.relativeGroupLawOfGrpObj_one
-  GoodReductionJacobian.overHomEquivSchemeHomOver_symm_apply_left
-  AlgebraicGeometry.SmoothProperCurve.FiniteMapData.twoAffineOpenCover_U1
-  AlgebraicGeometry.SmoothProperCurve.FiniteMapData.mk.injEq
-  AlgebraicGeometry.SmoothProperCurve.FiniteMapData.mk.sizeOf_spec
-attribute [-simp]
-  AlgebraicGeometry.SmoothProperCurve.FiniteMapData.twoAffineOpenCover_U0
-  AlgebraicGeometry.Scheme.OrderedAffineCover.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.mk.injEq
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_right
-  AlgebraicGeometry.Scheme.Modules.map_unitSection
-  AlgebraicGeometry.Scheme.Modules.tensorSectionsBilin_apply
-  AlgebraicGeometry.Scheme.Modules.tensorPowSection_zero
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_left
-  AlgebraicGeometry.Scheme.Modules.tensorPow_zero
-  AlgebraicGeometry.Scheme.Modules.tensorPow_succ
-  AlgebraicGeometry.Scheme.OrderedAffineCover.toCoverOf_U
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.restrict_U
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.id_app
-  AlgebraicGeometry.OModulePresheaf.AffHom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffHom.comp_app
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.kerMap_coe
-  AlgebraicGeometry.OModulePresheaf.AffHom.id_app
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.toAffHom_app
-  AlgebraicGeometry.OModulePresheaf.SES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.comp_app
-  AlgebraicGeometry.OModulePresheaf.SES.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.injEq
-  AlgebraicGeometry.tilde.functorCompPullbackSpecIso_app
-  AlgebraicGeometry.OModulePresheaf.prod_obj
-  AlgebraicGeometry.OModulePresheaf.restrOpen_obj
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.pushforward_obj
-  AlgebraicGeometry.OModulePresheaf.im_obj
-  AlgebraicGeometry.OModulePresheaf.pow_obj
-  AlgebraicGeometry.OModulePresheaf.fstHom_app
-attribute [-simp]
-  AlgebraicGeometry.OModulePresheaf.ker_obj
-  AlgebraicGeometry.OModulePresheaf.coker_obj
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.preimage_U
-  AlgebraicGeometry.OModulePresheaf.sndHom_app
-  AlgebraicGeometry.OModulePresheaf.Leray.restrictToPreimage_U
-  DoubleComplex.Bounded.mk.injEq
-  DoubleComplex.Bounded.mk.sizeOf_spec
-  DoubleComplex.Convergence.mk.injEq
-  DoubleComplex.Convergence.mk.sizeOf_spec
-  DoubleComplex.SubQuot.mk.sizeOf_spec
-  DoubleComplex.SubQuot.mk.injEq
-  AlgebraicGeometry.ChowDatumProj.mk.sizeOf_spec
-  AlgebraicGeometry.ChowDatum.mk.sizeOf_spec
-  AlgebraicGeometry.ChowDatumProj.mk.injEq
-  AlgebraicGeometry.ChowDatum.mk.injEq
-  ProjSpaceCech.GradedModule.mk.injEq
-  ProjSpaceCech.GradedModule.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Frac.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Presentation.mk.injEq
-  ProjSpaceCech.GradedModule.Frac.mk.injEq
-  ProjSpaceCech.GradedModule.Presentation.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.shift_toLinearMap
-  ProjSpaceCech.GradedModule.Hom.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.mk.injEq
+end AlgebraicGeometry.RelPicard

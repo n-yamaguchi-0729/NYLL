@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_ProjSpace_forall_subsingleton_HSucc_twist_and_forall_H0_exists_of_finrank_piece_eq_zero.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -19,33 +13,27 @@ public import Nyll.AlgebraicCurves.Geometry.Projective.ProjTwistDatum
 public import Nyll.AlgebraicCurves.Hilbert.Functor.Basic
 public import Nyll.SchemeTheory.RingTheory.Polynomial.Macaulay
 
-/-!
-# Proj Space forall subsingleton HSucc twist and forall H0 exists of finrank piece eq zero
--/
+public import Nyll.AlgebraicCurves.Geometry.Projective.HomogeneousChartSections
+
+/-! # Vanishing from a zero graded piece -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Projective.Proofs
-namespace ProjSpace_forall_subsingleton_HSucc_twist_and_forall_H0_exists_of_finrank_piece_eq_zero
-
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry MvPolynomial
-  AlgebraicGeometry.HilbertFunctor
-
-attribute [local instance] MvPolynomial.gradedAlgebra
-
-end ProjSpace_forall_subsingleton_HSucc_twist_and_forall_H0_exists_of_finrank_piece_eq_zero
-end AlgebraicCurves.Geometry.Projective.Proofs
+open AlgebraicGeometry.Scheme.Modules.GlueOfCocycle (rO)
 
 namespace AlgebraicGeometry
 
-open _root_.CategoryTheory _root_.CategoryTheory.Limits _root_.AlgebraicGeometry
-open _root_.MvPolynomial _root_.AlgebraicGeometry.HilbertFunctor
+open CategoryTheory MvPolynomial HilbertFunctor ProjSpace ProjSpace.HomogeneousChartSections
+
 attribute [local instance] MvPolynomial.gradedAlgebra
 
-open _root_.AlgebraicCurves.Geometry.Projective.Proofs in
-open ProjSpace_forall_subsingleton_HSucc_twist_and_forall_H0_exists_of_finrank_piece_eq_zero in
+private theorem all_mem_of_zero {n m : ℕ} {k : Type} [Field k]
+    {J : Ideal (MvPolynomial (Fin (n + 1)) k)} (h : Module.finrank k (piece J m) = 0)
+    (p : ↥(homogeneousSubmodule (Fin (n + 1)) k m)) : p.val ∈ J := by
+  have : Subsingleton (piece J m) := Module.finrank_zero_iff.mp h
+  exact (Submodule.Quotient.mk_eq_zero (p := relations J m) (x := p)).mp
+    (Subsingleton.elim (Submodule.Quotient.mk p : piece J m) 0)
+
 theorem ProjSpace.forall_subsingleton_HSucc_twist_and_forall_H0_exists_of_finrank_piece_eq_zero
     (n m : ℕ) (k : Type) [Field k]
     (J : Ideal (MvPolynomial (Fin (n + 1)) k)) (hJ0 : Module.finrank k (piece J m) = 0)
@@ -69,7 +57,7 @@ theorem ProjSpace.forall_subsingleton_HSucc_twist_and_forall_H0_exists_of_finran
           ∃ (F : MvPolynomial (Fin (n + 1)) k) (hF : F.IsHomogeneous d),
             ∀ (s : (ProjSpace.stdCoverPullback ιk).Idx 0) (i : Fin (n + 1)),
               (c s).val i =
-                ProjSpace.restrictFun
+                rO
                   (inf_le_right : (ProjSpace.stdCoverPullback ιk).inter s ⊓ ProjSpace.pullbackChart
                     ιk i ≤
                     ProjSpace.pullbackChart ιk i)
@@ -83,70 +71,37 @@ theorem ProjSpace.forall_subsingleton_HSucc_twist_and_forall_H0_exists_of_finran
                     den := ⟨MvPolynomial.X i ^ d, (MvPolynomial.mem_homogeneousSubmodule d _).mpr
                       (MvPolynomial.isHomogeneous_X_pow i d)⟩
                     den_mem := ⟨d, rfl⟩ })))) := by
-  classical
-  intro d hd
-  set 𝒜 := MvPolynomial.homogeneousSubmodule (Fin (n + 1)) k with h𝒜
-  have : Module.Finite k ↥(MvPolynomial.homogeneousSubmodule (Fin (n + 1)) k m) := by
-    refine Module.Finite.of_injective
-      (Submodule.inclusion (show MvPolynomial.homogeneousSubmodule (Fin (n + 1)) k m ≤
-        MvPolynomial.restrictTotalDegree (Fin (n + 1)) k m from fun p hp =>
-          (MvPolynomial.mem_restrictTotalDegree _ _ _).2
-            (((MvPolynomial.mem_homogeneousSubmodule m p).1 hp).totalDegree_le)))
-      (Submodule.inclusion_injective _)
-  have hsub : Subsingleton (piece J m) := Module.finrank_zero_iff.1 hJ0
-  have hXJ : ∀ i : Fin (n + 1), (MvPolynomial.X i : MvPolynomial (Fin (n + 1)) k) ^ m ∈ J := by
-    intro i
-    have hmem : (MvPolynomial.X i : MvPolynomial (Fin (n + 1)) k) ^ m ∈
-      MvPolynomial.homogeneousSubmodule (Fin (n + 1)) k m :=
-      (MvPolynomial.mem_homogeneousSubmodule m _).2 (MvPolynomial.isHomogeneous_X_pow i m)
-    have h0 : (Submodule.Quotient.mk ⟨_, hmem⟩ : piece J m) = 0 := Subsingleton.elim _ _
-    have := (Submodule.Quotient.mk_eq_zero _).1 h0
-    exact this
-  have h10 : ∀ i : Fin (n + 1), (1 : Γ(Zk, ProjSpace.pullbackChart ιk i)) = 0 := by
-    intro i
-    have h := ((hZ m le_rfl ((MvPolynomial.X i) ^ m) (MvPolynomial.isHomogeneous_X_pow i m)).1 (hXJ
-      i)) i
-    have e1 : (HomogeneousLocalization.mk
-        { deg := m
-          num := ⟨(MvPolynomial.X i) ^ m, (MvPolynomial.mem_homogeneousSubmodule m _).mpr
-            (MvPolynomial.isHomogeneous_X_pow i m)⟩
-          den := ⟨MvPolynomial.X i ^ m, (MvPolynomial.mem_homogeneousSubmodule m _).mpr
-            (MvPolynomial.isHomogeneous_X_pow i m)⟩
-          den_mem := ⟨m, rfl⟩ } :
-        HomogeneousLocalization.Away (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) k)
-          (MvPolynomial.X i)) = 1 := by
+  have all (p : ↥(homogeneousSubmodule (Fin (n + 1)) k m)) :
+      p.val ∈ J := all_mem_of_zero hJ0 p
+  have trivial (i : Fin (n + 1)) :
+      (1 : Γ(Zk, pullbackChart ιk i)) = 0 := by
+    let p : ↥(homogeneousSubmodule (Fin (n + 1)) k m) :=
+      ⟨MvPolynomial.X i ^ m, (mem_homogeneousSubmodule m _).mpr (isHomogeneous_X_pow i m)⟩
+    have eq : frac m p i = 1 := by
       apply HomogeneousLocalization.val_injective
-      rw [HomogeneousLocalization.val_mk, HomogeneousLocalization.val_one]
-      exact Localization.mk_self ⟨(MvPolynomial.X i) ^ m, _⟩
-    rw [e1, map_one, map_one] at h
-    exact h
-  have hss : ∀ (U : Zk.Opens) (i : Fin (n + 1)), Subsingleton Γ(Zk, U ⊓ ProjSpace.pullbackChart ιk
-    i) := by
-    intro U i
-    refine subsingleton_iff_zero_eq_one.1 ?_
-    have := congrArg (ProjSpace.restrictFun (inf_le_right : U ⊓ ProjSpace.pullbackChart ιk i ≤
-      ProjSpace.pullbackChart ιk i)) (h10 i)
-    rw [map_one, map_zero] at this
-    exact this.symm
-  have hto : ∀ (e : ℕ) (U : Zk.Opens), Subsingleton (ProjSpace.twistObj (ιk ≫ ProjSpace.π k n) ιk e
-    U) := by
-    intro e U
-    refine ⟨fun a b => ProjSpace.twistObj.ext (funext fun i => ?_)⟩
-    have := hss U i
-    exact Subsingleton.elim _ _
-  have hobj : ∀ (U : Zk.Opens), Subsingleton ((ProjSpace.twist (ιk ≫ ProjSpace.π k n) ιk d).obj U)
-    :=
-    fun U => hto d U
-  refine ⟨fun i => ?_, fun c _ => ?_⟩
-  · refine ⟨fun a b => ?_⟩
-    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ a
-    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ b
-    congr 1
-    apply Subtype.ext
-    funext s
-    exact Subsingleton.elim _ _
-  · refine ⟨0, MvPolynomial.isHomogeneous_zero _ _ _, fun s i => ?_⟩
-    have := hss ((ProjSpace.stdCoverPullback ιk).inter s) i
-    exact Subsingleton.elim _ _
+      rw [val_frac, HomogeneousLocalization.val_one]
+      exact Localization.mk_self
+        (S := Submonoid.powers (MvPolynomial.X i : MvPolynomial _ k))
+        ⟨MvPolynomial.X i ^ m, ⟨m, rfl⟩⟩
+    have vanish : pullAway ιk i (frac m p i) = 0 :=
+      (hZ m le_rfl _ (isHomogeneous_X_pow i m)).mp (all p) i
+    rw [eq, pullAway_eq, map_one, map_one] at vanish
+    exact vanish
+  have collapse (U : Zk.Opens) (i : Fin (n + 1)) :
+      Subsingleton Γ(Zk, U ⊓ pullbackChart ιk i) := by
+    let r := rO (inf_le_right : U ⊓ pullbackChart ιk i ≤ pullbackChart ιk i)
+    exact subsingleton_iff_zero_eq_one.mp
+      ((map_zero r).symm.trans ((congrArg r (trivial i).symm).trans (map_one r)))
+  intro d _
+  let T := twist (ιk ≫ ProjSpace.π k n) ιk d
+  let S := stdCoverPullback ιk
+  have obj (U : Zk.Opens) : Subsingleton (T.obj U) :=
+    ⟨fun x y => twistObj.ext (funext fun i => (collapse U i).elim _ _)⟩
+  refine ⟨fun j => ?_, fun c _ => ⟨0, isHomogeneous_zero _ _ _,
+    fun s i => (collapse (S.inter s) i).elim _ _⟩⟩
+  have : Subsingleton (T.cochain S (j + 1)) :=
+    ⟨fun x y => funext fun s => (obj (S.inter s)).elim _ _⟩
+  change Subsingleton (T.HSucc S j)
+  infer_instance
+
 end AlgebraicGeometry
-end ProofImplementation

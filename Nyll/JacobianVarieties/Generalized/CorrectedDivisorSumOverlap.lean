@@ -10,7 +10,7 @@ public import Nyll.JacobianVarieties.Generalized.CorrectedDivisorSumField
 public import Nyll.JacobianVarieties.Generalized.ModulusDivisorEvaluationInvariance
 public import Nyll.JacobianVarieties.Generalized.ModulusDivisorDifferenceClass
 public import Nyll.JacobianVarieties.Generalized.PicardZeroGeometricEquality
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.ExtCompEq
+public import Nyll.SchemeTheory.Morphisms.SectionRigidity
 
 /-! # Corrected divisor sums agree on reduced overlaps
 
@@ -57,8 +57,8 @@ theorem correctedSupportedDivisorSum_eq_of_zeroSheafClass
     {b : B ⟶ Spec (CommRingCat.of K)} [IsSeparated b] (G : RelativeGroupLaw K b)
     (q : SchemeHomOver ((U).ι ≫ M.toBase) b)
     (sum₀ : SchemeHomOver y₀ b) (sum₁ : SchemeHomOver y₁ b)
-    (hsum₀ : σ₀ ≫ sum₀.1 = (G.finiteSumMap ((U).ι ≫ M.toBase) q n₀).1)
-    (hsum₁ : σ₁ ≫ sum₁.1 = (G.finiteSumMap ((U).ι ≫ M.toBase) q n₁).1)
+    (hsum₀ : σ₀ ≫ sum₀.val = (G.finiteSumMap ((U).ι ≫ M.toBase) q n₀).val)
+    (hsum₁ : σ₁ ≫ sum₁.val = (G.finiteSumMap ((U).ι ≫ M.toBase) q n₁).val)
     (qε : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) b)
     {A : Type w} [AddCommGroup A]
     (v : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) b → A) (hv : Function.Injective v)
@@ -66,7 +66,7 @@ theorem correctedSupportedDivisorSum_eq_of_zeroSheafClass
     (hv₂ : ∀ x y, v (G.mul (𝟙 _) x y) = v x + v y)
     (a : Place K F → A)
     (ha : ∀ x : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) ((U).ι ≫ M.toBase),
-      a (M.pointEquivPlace ⟨x.1 ≫ (U).ι, (Category.assoc _ _ _).trans x.2⟩) =
+      a (M.pointEquivPlace ⟨x.val ≫ (U).ι, (Category.assoc _ _ _).trans x.property⟩) =
         v (NeronModelInfra.schemeHomOverComp x q))
     (hmod : (M.cartierModulus (modulusCurveIdeal D)
       (modulusCurveIdeal_isInvertible D)).HasModulus a)

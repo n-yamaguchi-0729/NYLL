@@ -1,30 +1,25 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
-public import Nyll.AlgebraicCurves.Geometry.Schemes.LocalGeometry.AffineFiberStalkLocalization
+public import Nyll.SchemeTheory.Fibers.AffineTensor
 public import Nyll.AlgebraicCurves.Geometry.Schemes.LocalGeometry.AlgHomRetractionStalkKerLeSpanSupSq
 public import Nyll.AlgebraicCurves.Geometry.Schemes.LocalGeometry.EqClosedPointMemValuationSubring
 public import Nyll.AlgebraicCurves.Geometry.Schemes.LocalGeometry.EqMemValuationSubring
-public import Nyll.AlgebraicCurves.Geometry.Schemes.LocalGeometry.FromSpecStalkSpecializesMemIffResidueEqZeroEqGenericPointIff
-public import Nyll.AlgebraicCurves.Geometry.Schemes.LocalGeometry.HomIsoStalkMapGenericPoint
-public import Nyll.AlgebraicCurves.Geometry.Schemes.LocalGeometry.HomMapGermKerIdealEqKerStalkMap
+public import Nyll.SchemeTheory.FunctionFields.StalkFactorization
+public import Nyll.SchemeTheory.Divisors.SubschemeStalk
 public import Nyll.AlgebraicCurves.Geometry.Schemes.LocalGeometry.HomOrdEqKerPowIdealEqSpan
 public import Nyll.AlgebraicCurves.Geometry.Schemes.LocalGeometry.HomStalkMapGenericPointSurjective
 public import Nyll.AlgebraicCurves.Geometry.Schemes.LocalGeometry.IsAffineOpenKrullDimensionStalkLe
-public import Nyll.AlgebraicCurves.Geometry.Schemes.LocalGeometry.IsFiniteKrullDimensionStalkQuotientEqZero
 public import Nyll.AlgebraicCurves.Geometry.Schemes.LocalGeometry.IsIrreducibleTopologicalKrullDimAddOneLe
 public import Nyll.AlgebraicCurves.Geometry.Schemes.LocalGeometry.KerStalkMapEqSpanMaximalIdealEq
-public import Nyll.AlgebraicCurves.Geometry.Schemes.LocalGeometry.KrullDimensionStalkEqFiniteEndomorphism
-public import Nyll.AlgebraicCurves.Geometry.Schemes.LocalGeometry.KrullDimensionStalkEqLocallyQuasiFiniteEndomorphism
-public import Nyll.AlgebraicCurves.Geometry.Schemes.LocalGeometry.LocallyQuasiFiniteKrullDimensionStalkQuotientEqZero
+public import Nyll.SchemeTheory.LocalGeometry.QuasiFiniteEndomorphism
+public import Nyll.SchemeTheory.Fibers.Reduced
 public import Nyll.AlgebraicCurves.Geometry.Schemes.LocalGeometry.MaximalIdealStalkEqSpanStalkSpecializes
 public import Nyll.AlgebraicCurves.Geometry.Schemes.LocalGeometry.NoetherianStalkQuotientMapMaximalIdeal
 public import Nyll.AlgebraicCurves.Geometry.Schemes.LocalGeometry.OpenImmersionMonoLiftIsArtinianRingIsLocallyNoetherian
-public import Nyll.AlgebraicCurves.Geometry.Schemes.LocalGeometry.OpenImmersionMonoLiftIsArtinianRingLocalRing
-public import Nyll.AlgebraicCurves.Geometry.Schemes.LocalGeometry.SpecializesIsLocalizationAtPrimeStalk
-public import Nyll.AlgebraicCurves.Geometry.Schemes.LocalGeometry.StalkMapSurjectiveKerStalkMapEqMapKer
+public import Nyll.SchemeTheory.LocalGeometry.SpecializationStalkMap

@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_Subalgebra_mem_of_isIntegral_of_fg_of_forall_isPrincipal_maximalIdeal_localization_atPrime.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -20,49 +14,46 @@ public import Mathlib.RingTheory.DiscreteValuationRing.TFAE
 public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.RingTheory.Localization.Submodule
+public import Mathlib.RingTheory.Adjoin.Polynomial.Transcendental
+import Mathlib.RingTheory.Polynomial.IsIntegral
+import StacksFrontier.RingTheory.IntegrallyClosed.Defs
 
 /-!
-# Subalgebra mem of is Integral of fg of forall is Principal maximal Ideal localization at
-Prime
+# Integral closure of subalgebras
 -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace Subalgebra
-
 theorem
-  _root_.Subalgebra.mem_of_isIntegral_of_fg_of_forall_isPrincipal_maximalIdeal_localization_atPrime
+  Subalgebra.mem_of_isIntegral_of_fg_of_forall_isPrincipal_maximalIdeal_localization_atPrime
     {κ : Type*} [Field κ] {E : Type*} [Field E] [Algebra κ E]
     (M : Subalgebra κ E) (hfg : M.FG)
     (hfrac : ∀ u : E, ∃ d ∈ M, d ≠ 0 ∧ u * d ∈ M)
     (hprin : ∀ (𝔪 : Ideal M) [𝔪.IsMaximal],
       (IsLocalRing.maximalIdeal (Localization.AtPrime 𝔪)).IsPrincipal)
     (u : E) (hu : IsIntegral M u) : u ∈ M := by
-  have : Algebra.FiniteType κ M := (Subalgebra.fg_iff_finiteType M).mp hfg
-  have : IsNoetherianRing M := Algebra.FiniteType.isNoetherianRing κ M
-  have : IsIntegrallyClosed M := by
-    refine IsIntegrallyClosed.of_localization_maximal ?_
-    intro p _ hp
-    have : IsDomain (Localization.AtPrime p) :=
-      IsLocalization.isDomain_of_local_atPrime (hp.isPrime)
-    have h43 : (IsLocalRing.maximalIdeal (Localization.AtPrime p)).IsPrincipal ↔
-        (IsIntegrallyClosed (Localization.AtPrime p) ∧
-          ∀ P : Ideal (Localization.AtPrime p), P ≠ ⊥ → P.IsPrime →
-            P = IsLocalRing.maximalIdeal (Localization.AtPrime p)) :=
-      (tfae_of_isNoetherianRing_of_isLocalRing_of_isDomain (Localization.AtPrime p)).out 5 4
-    exact (h43.mp (hprin p)).1
-  have : IsFractionRing M E := by
-    refine IsFractionRing.of_field M E ?_
-    intro z
-    obtain ⟨d, hdM, hd0, hzd⟩ := hfrac z
-    refine ⟨⟨z * d, hzd⟩, ⟨d, hdM⟩, ?_⟩
-    change z = (z * d) / d
-    rw [mul_div_assoc, div_self hd0, mul_one]
-  obtain ⟨m, hm⟩ := IsIntegrallyClosed.isIntegral_iff.mp hu
-  rw [← hm]
-  exact m.2
+  let : Algebra.FiniteType κ M := (Subalgebra.fg_iff_finiteType M).mp hfg
+  let : IsNoetherianRing M := Algebra.FiniteType.isNoetherianRing κ M
+  let : IsFractionRing M E := IsFractionRing.of_field M E fun z ↦ by
+    obtain ⟨d, hd, hdz, hprod⟩ := hfrac z
+    exact ⟨⟨z * d, hprod⟩, ⟨d, hd⟩, (eq_div_iff hdz).mpr rfl⟩
+  have hlocal (p : Ideal M) [p.IsMaximal] : IsIntegrallyClosed (Localization.AtPrime p) := by
+    let : IsPrincipalIdealRing (Localization.AtPrime p) :=
+      ((tfae_of_isNoetherianRing_of_isLocalRing_of_isDomain (Localization.AtPrime p)).out 5 1).mp
+        (hprin p)
+    infer_instance
+  let e := FractionRing.algEquiv M E
+  have hx : IsIntegral M (e.symm u) := hu.map e.symm.toAlgHom
+  obtain ⟨m, hm⟩ := exists_algebraMap_eq_of_isIntegral_of_forall_localization_maximal M hlocal _ hx
+  have hmu : (m : E) = u := by simpa [e.commutes] using congrArg e hm
+  exact hmu ▸ m.property
 
-end Subalgebra
-end ProofImplementation
+/-- Adjoining a single transcendental element to a field gives an integrally closed ring. -/
+theorem Subalgebra.isIntegrallyClosed_adjoin_singleton_of_transcendental
+    {L : Type*} [Field L] {F : Type*} [CommRing F] [IsDomain F] [Algebra L F]
+    (x : F) (hxL : Transcendental L x) :
+    IsIntegrallyClosed (Algebra.adjoin L ({x} : Set F)) := by
+  let e := Polynomial.algEquivOfTranscendental L x hxL
+  let : IsPrincipalIdealRing (Algebra.adjoin L ({x} : Set F)) :=
+    IsPrincipalIdealRing.of_surjective e.toRingHom e.surjective
+  infer_instance

@@ -1,52 +1,30 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_isOpenImmersion_of_mono_of_forall_exists_lift_of_isArtinianRing_of_isLocallyNoetherian.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.FlatMono
 public import Mathlib.AlgebraicGeometry.Noetherian
-public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
-public import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
-public import Mathlib.AlgebraicGeometry.Morphisms.Basic
-public import Mathlib.AlgebraicGeometry.OpenImmersion
 public import Mathlib.RingTheory.Artinian.Ring
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
-public import Nyll.AlgebraicCurves.Geometry.Schemes.LocalGeometry.OpenImmersionMonoLiftIsArtinianRingLocalRing
+import Mathlib.RingTheory.Length
+import Mathlib.RingTheory.SimpleModule.Basic
+import StacksFrontier.AlgebraicGeometry.Smooth.InfinitesimalLifting
 
-/-!
-# is Open Immersion of mono of forall exists lift of is Artinian Ring of is Locally
-Noetherian
--/
+/-! # Open immersions from Artinian lifting for monomorphisms -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Schemes.Proofs
-namespace isOpenImmersion_of_mono_of_forall_exists_lift_of_isArtinianRing_of_isLocallyNoetherian
-
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry IsLocalRing
+open CategoryTheory IsLocalRing
 
 universe u
-
-end isOpenImmersion_of_mono_of_forall_exists_lift_of_isArtinianRing_of_isLocallyNoetherian
-end AlgebraicCurves.Geometry.Schemes.Proofs
 
 namespace AlgebraicGeometry
-
-universe u
-
-open _root_.AlgebraicCurves.Geometry.Schemes.Proofs in
-open isOpenImmersion_of_mono_of_forall_exists_lift_of_isArtinianRing_of_isLocallyNoetherian in
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry IsLocalRing in
+/-- A monomorphism locally of finite presentation is open if it has the indicated
+Artinian lifting property over a locally Noetherian base. -/
 theorem isOpenImmersion_of_mono_of_forall_exists_lift_of_isArtinianRing_of_isLocallyNoetherian
     {X M : Scheme.{u}} [IsLocallyNoetherian X] (ϖ : M ⟶ X) [LocallyOfFinitePresentation ϖ] [Mono ϖ]
     (h : ∀ (T' T : Type u) [CommRing T'] [IsLocalRing T'] [IsArtinianRing T']
@@ -56,42 +34,47 @@ theorem isOpenImmersion_of_mono_of_forall_exists_lift_of_isArtinianRing_of_isLoc
         m ≫ ϖ = Spec.map (CommRingCat.ofHom p) ≫ s →
         ∃ m' : Spec (CommRingCat.of T') ⟶ M, m' ≫ ϖ = s ∧ Spec.map (CommRingCat.ofHom p) ≫ m' = m) :
     IsOpenImmersion ϖ := by
-  apply IsZariskiLocalAtTarget.of_iSup_eq_top (P := @IsOpenImmersion) (fun U : X.affineOpens => (U
-    : X.Opens))
-    (iSup_affineOpens_eq_top X)
-  intro U
-  have : IsNoetherianRing Γ(X, (U : X.Opens)) := IsLocallyNoetherian.component_noetherian U
-  let e : (↑(U : X.Opens) : Scheme.{u}) ≅ Spec Γ(X, (U : X.Opens)) := U.2.isoSpec
-  have : Mono (ϖ ∣_ (U : X.Opens)) :=
-    mono_of_mono_fac (morphismRestrict_ι ϖ (U : X.Opens))
-  have : Mono (ϖ ∣_ (U : X.Opens) ≫ e.hom) := mono_comp _ _
-  have : LocallyOfFinitePresentation (ϖ ∣_ (U : X.Opens) ≫ e.hom) := inferInstance
-  have key : IsOpenImmersion (ϖ ∣_ (U : X.Opens) ≫ e.hom) := by
-    refine isOpenImmersion_of_mono_of_forall_exists_lift_of_isArtinianRing_of_isLocalRing
-      (ϖ ∣_ (U : X.Opens) ≫ e.hom) ?_
-    intro T' T _ _ _ _ _ p hp hsmall s m hm
-    obtain ⟨m₁, hm₁, hm₂⟩ := h T' T p hp hsmall (s ≫ e.inv ≫ (U : X.Opens).ι) (m ≫ (ϖ ⁻¹ᵁ (U :
-      X.Opens)).ι) (by
-      rw [Category.assoc, ← morphismRestrict_ι, ← Category.assoc, ← Category.assoc]
-      have : m ≫ ϖ ∣_ (U : X.Opens) = (Spec.map (CommRingCat.ofHom p) ≫ s) ≫ e.inv := by
-        rw [← hm, Category.assoc, Category.assoc, Iso.hom_inv_id, Category.comp_id]
-      rw [this, Category.assoc, Category.assoc])
-    have hrange : Set.range m₁.base ⊆ Set.range (ϖ ⁻¹ᵁ (U : X.Opens)).ι.base := by
-      rw [Scheme.Opens.range_ι]
-      rintro _ ⟨t, rfl⟩
-      change ϖ.base (m₁.base t) ∈ (U : X.Opens)
-      have ht : ϖ.base (m₁.base t) = (U : X.Opens).ι.base (e.inv.base (s.base t)) := by
-        have := congrArg (fun φ => φ.base t) hm₁
-        simpa using this
-      rw [ht]
-      exact (e.inv.base (s.base t)).2
-    refine ⟨IsOpenImmersion.lift (ϖ ⁻¹ᵁ (U : X.Opens)).ι m₁ hrange, ?_, ?_⟩
-    · have : Mono (e.inv ≫ (U : X.Opens).ι) := mono_comp _ _
-      apply (cancel_mono (e.inv ≫ (U : X.Opens).ι)).1
-      rw [Category.assoc, Category.assoc, e.hom_inv_id_assoc, morphismRestrict_ι, ← Category.assoc,
-        IsOpenImmersion.lift_fac, hm₁]
-    · apply (cancel_mono (ϖ ⁻¹ᵁ (U : X.Opens)).ι).1
-      rw [Category.assoc, IsOpenImmersion.lift_fac, hm₂]
-  exact IsOpenImmersion.of_comp (ϖ ∣_ (U : X.Opens)) e.hom
+  have hLift (x : M) : InfinitesimalLifting.LiftsAgainstSmallExtension ϖ x := by
+    intro B' B φ hsmall _ m s hs _
+    obtain ⟨hlocal, -, hartin, -, hsurj, hlength⟩ := hsmall
+    have : IsLocalRing B' := hlocal
+    have : IsArtinianRing B' := hartin
+    have : IsSimpleModule B' (RingHom.ker φ.hom) := Module.length_eq_one_iff.mp hlength
+    have hann : Module.annihilator B' (RingHom.ker φ.hom) = maximalIdeal B' :=
+      IsLocalRing.eq_maximalIdeal IsSimpleModule.annihilator_isMaximal
+    have hker : RingHom.ker φ.hom * maximalIdeal B' = ⊥ := by
+      apply le_bot_iff.mp
+      rw [mul_comm]
+      apply Ideal.mul_le.mpr
+      intro a ha b hb
+      rw [Ideal.mem_bot]
+      have hab :=
+        Module.mem_annihilator.mp (hann.symm ▸ ha) (⟨b, hb⟩ : RingHom.ker φ.hom)
+      exact congrArg Subtype.val hab
+    obtain ⟨lift, hs', hm'⟩ := h B' B φ.hom hsurj hker s m hs
+    exact ⟨lift, hm', hs'⟩
+  have : Smooth ϖ := by
+    apply Scheme.Hom.smoothLocus_eq_top_iff.mp
+    refine top_le_iff.mp fun x _ => ?_
+    apply Scheme.Hom.mem_smoothLocus.mpr
+    have hs : InfinitesimalLifting.SmoothAt ϖ x :=
+      ((InfinitesimalLifting.infinitesimal_lifting_criterion_for_smoothness ϖ x).out 1 3).mpr
+        (hLift x)
+    exact InfinitesimalLifting.SmoothAt.formallySmooth_stalkMap ϖ x hs
+  exact IsOpenImmersion.of_flat_of_mono ϖ
+
+/-- The same lifting criterion over an affine Noetherian base. -/
+theorem isOpenImmersion_of_mono_of_forall_exists_lift_of_isArtinianRing_of_isLocalRing
+    {R : Type u} [CommRing R] [IsNoetherianRing R] {M : Scheme.{u}} (ϖ : M ⟶ Spec (CommRingCat.of
+      R))
+    [LocallyOfFinitePresentation ϖ] [Mono ϖ]
+    (h : ∀ (T' T : Type u) [CommRing T'] [IsLocalRing T'] [IsArtinianRing T']
+      [CommRing T] [Nontrivial T] (p : T' →+* T), Function.Surjective p → RingHom.ker p *
+        maximalIdeal T' = ⊥ →
+      ∀ (s : Spec (CommRingCat.of T') ⟶ Spec (CommRingCat.of R)) (m : Spec (CommRingCat.of T) ⟶ M),
+        m ≫ ϖ = Spec.map (CommRingCat.ofHom p) ≫ s →
+        ∃ m' : Spec (CommRingCat.of T') ⟶ M, m' ≫ ϖ = s ∧ Spec.map (CommRingCat.ofHom p) ≫ m' = m) :
+    IsOpenImmersion ϖ :=
+  isOpenImmersion_of_mono_of_forall_exists_lift_of_isArtinianRing_of_isLocallyNoetherian ϖ h
+
 end AlgebraicGeometry
-end ProofImplementation

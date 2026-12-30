@@ -147,7 +147,7 @@ theorem finiteCurveTrace_one :
   have hp (i : Fin n) : NeronModelInfra.schemeHomOverComp (xs i)
       ((commGroupRelativeLaw G).one (U.ι ≫ c)) =
       (commGroupRelativeLaw G).one (a ≫ ((finiteMapTraceLocus c b π hπ n hn U).ι ≫ b)) :=
-    (commGroupRelativeLaw G).one_natural _ _ (xs i).1 (xs i).2
+    (commGroupRelativeLaw G).one_natural _ _ (xs i).val (xs i).property
   simp only [hp]
   simpa only [List.map_ofFn, Function.comp_def] using
     sumList_map_one (commGroupRelativeLaw G) _ (List.ofFn fun i : Fin n => i)
@@ -170,7 +170,7 @@ theorem finiteCurveTrace_mul (q₁ q₂ : SchemeHomOver (U.ι ≫ c) G.X.hom) :
       (commGroupRelativeLaw G).mul (a ≫ ((finiteMapTraceLocus c b π hπ n hn U).ι ≫ b))
         (NeronModelInfra.schemeHomOverComp (xs i) q₁)
         (NeronModelInfra.schemeHomOverComp (xs i) q₂) :=
-    (commGroupRelativeLaw G).mul_natural _ _ (xs i).1 (xs i).2 q₁ q₂
+    (commGroupRelativeLaw G).mul_natural _ _ (xs i).val (xs i).property q₁ q₂
   simp only [hp]
   simpa only [List.map_ofFn, Function.comp_def] using
     sumList_map_mul G _ (List.ofFn fun i : Fin n => i)

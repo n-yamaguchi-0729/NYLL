@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -13,9 +13,11 @@ public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
 public import Nyll.AlgebraicCurves.Models.Construction.Basic
 public import Nyll.AlgebraicCurves.Models.ConstantExtension.SemilinearAction
 public import Nyll.AlgebraicCurves.Models.ConstantExtension.SemilinearFunctionField
+public import Nyll.AlgebraicCurves.Models.Kummer.AdicH1TateComparison
 public import Nyll.AlgebraicCurves.Models.Kummer.CurveCoverCharacterProduct
 public import Nyll.AlgebraicCurves.Models.Kummer.DivisorClassCohomologyInjection
 public import Nyll.AlgebraicCurves.Models.Kummer.SemilinearGenericCharacter
+public import Nyll.EtaleCohomology.Classical.AdicPullback
 public import Nyll.EtaleCohomology.Classical.PullbackCohomology
 public import Nyll.EtaleCohomology.Frobenius.ArithmeticComparison
 public import Nyll.EtaleFundamentalGroups.Cohomology.FiniteH1Comparison
@@ -25,6 +27,7 @@ public import Nyll.EtaleFundamentalGroups.Cohomology.H1Additivity
 public import Nyll.EtaleFundamentalGroups.Cohomology.H1Character
 public import Nyll.EtaleFundamentalGroups.Cohomology.H1FieldSourceSchemeConjugation
 public import Nyll.EtaleFundamentalGroups.Cohomology.H1Naturality
+public import Nyll.EtaleFundamentalGroups.Cohomology.KummerPowerCoefficients
 public import Nyll.EtaleFundamentalGroups.Cohomology.SchemePullback
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.BasePoint
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.FieldSourceGalois
@@ -52,11 +55,15 @@ The original proper Kummer map respects actual coefficient twists, with the
 action on roots of unity retained. On a finite-field constant extension,
 the native geometric Frobenius pullback therefore corresponds to `q` times
 inverse arithmetic Frobenius on the actual torsion divisor classes.
+Naturality under the chosen roots of unity identifies the same action
+on the associated finite cyclic cohomology groups.
 -/
 
 @[expose] public section
 
 noncomputable section
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory CategoryTheory.Limits CategoryTheory.PreGaloisCategory
 open EtaleFundamentalGroups.Cohomology EtaleCohomology
@@ -344,6 +351,98 @@ theorem kummerTorsionCohomology_geometricFrobenius
     hsq, constantFiniteH1Pullback_comp e.inv θ (xi ≫ e.hom) A]
   exact congrArg (constantCohomologyPullback e.inv A 1)
     (M.kummerTorsionCohomology_inverseArithmetic c e he n hn xi x)
+
+/-- Transport a pullback identity along an isomorphism of coefficient groups. -/
+private theorem pullback_eq_of_coeff_iso {X Y : Scheme.{0}} (p : Y ⟶ X) (f : Y ⟶ Y)
+    {A B : AddCommGrpCat.{0}} (α : A ⟶ B) (e : A ≅ B) (he : e.hom = α)
+    {x x' : Sheaf.H.{0} ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{0}).obj A) 1}
+    {y y' : Sheaf.H.{0} ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{0}).obj B) 1}
+    (hx : Sheaf.H.map ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{0}).map α) 1 x = y)
+    (hx' : Sheaf.H.map ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{0}).map α) 1 x' = y')
+    (h : constantCohomologyPullback f B 1 (constantCohomologyPullback p B 1 y) =
+      constantCohomologyPullback p B 1 y') :
+    constantCohomologyPullback f A 1 (constantCohomologyPullback p A 1 x) =
+      constantCohomologyPullback p A 1 x' := by
+  let H := constantSheaf Y.smallEtaleTopology AddCommGrpCat.{0} ⋙
+    Sheaf.functorH Y.smallEtaleTopology 1
+  have cancel : Function.Injective
+      (Sheaf.H.map ((constantSheaf Y.smallEtaleTopology AddCommGrpCat.{0}).map α) 1) := by
+    rw [← he]
+    exact (H.mapIso e).addCommGroupIsoToAddEquiv.injective
+  have h₁ := (constantCohomologyPullback_naturality p A B α 1 x).trans
+    (congrArg (constantCohomologyPullback p B 1) hx)
+  have h₂ := (constantCohomologyPullback_naturality p A B α 1 x').trans
+    (congrArg (constantCohomologyPullback p B 1) hx')
+  have hf := constantCohomologyPullback_naturality f A B α 1
+    (constantCohomologyPullback p A 1 x)
+  exact cancel (hf.trans
+    ((congrArg (constantCohomologyPullback f B 1) h₁).trans (h.trans h₂.symm)))
+
+private theorem constantPullback_in_degree_one {X Y : Scheme.{0}} (f : Y ⟶ X)
+    (A : AddCommGrpCat.{0})
+    (x : Sheaf.H.{0} ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{0}).obj A) 1) :
+    constantCohomologyPullback f A 1 x =
+      Sheaf.H.map ((etaleAbelianPullbackConstantIso f).hom.app A) 1
+        (etaleAbelianCohomologyPullbackMap f
+          ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{0}).obj A) 1 x) := rfl
+
+open EtaleCohomology.Classical in
+private theorem finiteLevel_pullback_constant {X Y : Scheme.{0}} (f : Y ⟶ X)
+    (ℓ n : ℕ) [Fact ℓ.Prime] (x : finiteLevelCohomology X ℓ n 1) :
+    finiteLevelCohomologyPullback ℓ f n 1 x =
+      constantCohomologyPullback f (ellPowerCoefficients ℓ n) 1 x := rfl
+
+open EtaleCohomology.Classical in
+/-- Compare the finite-level linear maps with the pullback on the chosen coefficient
+group before specializing either the scheme or the two classes. -/
+private theorem finiteLevel_pullback_eq_of_coeff_iso {X Y : Scheme.{0}} (p : Y ⟶ X)
+    (f : Y ⟶ Y) (ℓ n : ℕ) [Fact ℓ.Prime] {T : Type} [AddCommGroup T]
+    (e : ellPowerCoefficients.{0} ℓ n ≃+ T)
+    {x x' : finiteLevelCohomology X ℓ n 1}
+    {y y' : Sheaf.H.{0} ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{0}).obj
+      (AddCommGrpCat.of T)) 1}
+    (hx : Sheaf.H.map ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{0}).map
+      (AddCommGrpCat.ofHom e.toAddMonoidHom)) 1 x = y)
+    (hx' : Sheaf.H.map ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{0}).map
+      (AddCommGrpCat.ofHom e.toAddMonoidHom)) 1 x' = y')
+    (h : Sheaf.H.map ((etaleAbelianPullbackConstantIso f).hom.app (AddCommGrpCat.of T)) 1
+      (etaleAbelianCohomologyPullbackMap f
+        ((constantSheaf Y.smallEtaleTopology AddCommGrpCat.{0}).obj (AddCommGrpCat.of T)) 1
+        (constantCohomologyPullback p (AddCommGrpCat.of T) 1 y)) =
+      constantCohomologyPullback p (AddCommGrpCat.of T) 1 y') :
+    finiteLevelCohomologyPullback ℓ f n 1 (finiteLevelCohomologyPullback ℓ p n 1 x) =
+      finiteLevelCohomologyPullback ℓ p n 1 x' := by
+    rw [finiteLevel_pullback_constant, finiteLevel_pullback_constant, finiteLevel_pullback_constant]
+    refine pullback_eq_of_coeff_iso p f (A := ellPowerCoefficients ℓ n)
+      (B := AddCommGrpCat.of T) (AddCommGrpCat.ofHom e.toAddMonoidHom) e.toAddCommGrpIso rfl
+      (x := x) (x' := x') (y := y) (y' := y') hx hx' ?_
+    exact (constantPullback_in_degree_one f (AddCommGrpCat.of T)
+      (constantCohomologyPullback p (AddCommGrpCat.of T) 1 y)).trans h
+
+variable (ℓ : ℕ) [Fact ℓ.Prime] (hℓ : IsUnit (ℓ : K))
+
+open EtaleCohomology.Classical in
+/-- Finite cyclic coordinates retain the actual geometric Frobenius and
+the original `q`-weighted inverse arithmetic action on Pic0 torsion. -/
+theorem kummerEllPowerCohomologyEquiv_geometricFrobenius (n : ℕ)
+    (x : Pic0.torsion K F (ℓ ^ (n + 1))) :
+    let g := M.constantSemilinearAction (C ↘ Spec (.of k)) e he
+      (FiniteField.frobeniusAlgEquivOfAlgebraic k K)
+    finiteLevelCohomologyPullback ℓ (Scheme.constantBaseChangeFrobenius k K C) n 1
+        (finiteLevelCohomologyPullback ℓ e.inv n 1
+          (M.kummerEllPowerCohomologyEquiv xi ℓ hℓ n x)) =
+      finiteLevelCohomologyPullback ℓ e.inv n 1
+        (M.kummerEllPowerCohomologyEquiv xi ℓ hℓ n ((Fintype.card k) • (g⁻¹ • x))) := by
+  intro g
+  let N : ℕ+ := ⟨ℓ ^ (n + 1), pow_pos (Fact.out : ℓ.Prime).pos (n + 1)⟩
+  have hN : IsUnit ((N : ℕ) : K) := by
+    change IsUnit ((ℓ ^ (n + 1) : ℕ) : K)
+    simpa only [Nat.cast_pow] using hℓ.pow (n + 1)
+  exact finiteLevel_pullback_eq_of_coeff_iso e.inv (Scheme.constantBaseChangeFrobenius k K C)
+    ℓ n (ellPowerRootsCoefficientEquiv K ℓ hℓ n)
+    (M.kummerEllPowerCohomologyEquiv_roots xi ℓ hℓ n x)
+    (M.kummerEllPowerCohomologyEquiv_roots xi ℓ hℓ n ((Fintype.card k) • (g⁻¹ • x)))
+    (M.kummerTorsionCohomology_geometricFrobenius C e he N hN xi x)
 
 end Frobenius
 

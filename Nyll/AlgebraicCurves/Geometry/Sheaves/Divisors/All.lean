@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -12,7 +12,6 @@ public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.IdealSheafDataComap
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.IdealSheafDataFlatSubschemeInclusionComp
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.IdealSheafDataInvModuleProdPowIsoTensorUnit
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.IdealSheafDataMonoWhiskerLeftModuleIota
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.IdealSheafDataPullbackModuleComparisonLocallySurjective
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.IdealSheafModule
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.IdealSheafModuleMaps
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InterIInterSupportZeroSchemeIdealEqEmpty
@@ -57,5 +56,4 @@ public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.SectionDifferenceId
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.SectionZeroScheme
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.UnitRangeEqLSpaceOnZero
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.ZeroSchemeIdealCompEq
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.ZeroSchemeIdealCompLe
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.ZeroSchemeIdealEqOfIdealTop

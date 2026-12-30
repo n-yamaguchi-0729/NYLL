@@ -44,22 +44,22 @@ theorem Scheme.Hom.ZariskiLocallyFactorsThrough.exists_finite_subalgebra_on_affi
     {T U X : Scheme.{u}} (g : T ⟶ X) [IsIntegralHom g]
     (f : U ⟶ X) [LocallyOfFinitePresentation f]
     (hlocal : g.ZariskiLocallyFactorsThrough f) (V : X.AffineZariskiSite) :
-    let : Algebra Γ(X, V.1) Γ(T, g ⁻¹ᵁ V.1) := (g.app V.1).hom.toAlgebra
-    ∃ C : Subalgebra Γ(X, V.1) Γ(T, g ⁻¹ᵁ V.1),
-      Module.Finite Γ(X, V.1) C ∧
-        (Spec.map (CommRingCat.ofHom (algebraMap Γ(X, V.1) C))).ZariskiLocallyFactorsThrough
-          (pullback.snd f V.2.fromSpec) := by
+    let : Algebra Γ(X, V.val) Γ(T, g ⁻¹ᵁ V.val) := (g.app V.val).hom.toAlgebra
+    ∃ C : Subalgebra Γ(X, V.val) Γ(T, g ⁻¹ᵁ V.val),
+      Module.Finite Γ(X, V.val) C ∧
+        (Spec.map (CommRingCat.ofHom (algebraMap Γ(X, V.val) C))).ZariskiLocallyFactorsThrough
+          (pullback.snd f V.property.fromSpec) := by
   intro algebra
-  let R : CommRingCat.{u} := Γ(X, V.1)
-  let B : CommRingCat.{u} := Γ(T, g ⁻¹ᵁ V.1)
-  have hIntegral : (algebraMap R B).IsIntegral := g.isIntegral_app V.1 V.2
+  let R : CommRingCat.{u} := Γ(X, V.val)
+  let B : CommRingCat.{u} := Γ(T, g ⁻¹ᵁ V.val)
+  have hIntegral : (algebraMap R B).IsIntegral := g.isIntegral_app V.val V.property
   have : Algebra.IsIntegral R B := algebraMap_isIntegral_iff.mp hIntegral
-  let k : Spec R ⟶ X := V.2.fromSpec
-  let a : Spec B ⟶ T := (V.2.preimage g).fromSpec
-  let p : Spec B ⟶ Spec R := Spec.map (g.app V.1)
+  let k : Spec R ⟶ X := V.property.fromSpec
+  let a : Spec B ⟶ T := (V.property.preimage g).fromSpec
+  let p : Spec B ⟶ Spec R := Spec.map (g.app V.val)
   have hp : p ≫ k = a ≫ g :=
-    (congrArg (fun z : R ⟶ B => Spec.map z ≫ k) (g.app_eq_appLE (U := V.1))).trans
-      (IsAffineOpen.SpecMap_appLE_fromSpec g V.2 (V.2.preimage g) le_rfl)
+    (congrArg (fun z : R ⟶ B => Spec.map z ≫ k) (g.app_eq_appLE (U := V.val))).trans
+      (IsAffineOpen.SpecMap_appLE_fromSpec g V.property (V.property.preimage g) le_rfl)
   let d : Spec B ⟶ pullback g k := pullback.lift a p hp.symm
   have hD : (d ≫ pullback.snd g k).ZariskiLocallyFactorsThrough (pullback.snd f k) :=
     (hlocal.baseChange k).precomp d

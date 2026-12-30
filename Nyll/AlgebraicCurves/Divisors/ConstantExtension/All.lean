@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -23,5 +23,4 @@ public import Nyll.AlgebraicCurves.Divisors.ConstantExtension.PicardNormConstant
 public import Nyll.AlgebraicCurves.Divisors.ConstantExtension.PrincipalConstantExtension
 public import Nyll.AlgebraicCurves.Divisors.ConstantExtension.PrincipalPrincipalPullbackConstants
 public import Nyll.AlgebraicCurves.Divisors.ConstantExtension.TorsionDescentConstantExtension
-public import Nyll.AlgebraicCurves.Divisors.ConstantExtension.TorsionDescentConstantExtensionFinite
 public import Nyll.AlgebraicCurves.Divisors.ConstantExtension.UniquePullbackConstantsEq

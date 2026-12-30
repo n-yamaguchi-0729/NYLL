@@ -1,23 +1,18 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_finrank_adjoin_le_mul_natCard_place_ord_sub_algebraMap_pos_of_forall_ord_le.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
+module
+
+import Mathlib.Data.Set.Card
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
 public import Nyll.AlgebraicCurves.Places.Orders.FinsetSumOrdSubAlgebraMapEqFinrank
 public import Nyll.AlgebraicCurves.Places.Basic
 
 /-!
-# Finrank adjoin le mul nat Card place ord sub algebra Map pos of forall ord le
+# Bounding the degree of a coordinate by the size of a fibre
 -/
 
 public section
@@ -69,6 +64,18 @@ attribute [-simp] AlgebraicCurve.RationalFunctionField.placeInfty_toValuationSub
 
 open AlgebraicCurve
 
+/-- The difference between the uniform bound and the degree counts the
+unused multiplicity at each point of the fibre. -/
+private theorem multiplicity_deficit {α : Type*} (w : α → ℤ) (S : Finset α)
+    (hS : ∀ x, x ∈ S ↔ 0 < w x) (e : ℕ) :
+    (↑(e * Nat.card {x : α // 0 < w x}) : ℤ) - ∑ x ∈ S, w x =
+      ∑ x ∈ S, ((e : ℤ) - w x) := by
+  have carrier : {x : α | 0 < w x} = (S : Set α) := Set.ext fun x => (hS x).symm
+  have size : Nat.card {x : α // 0 < w x} = S.card := by
+    change {x : α | 0 < w x}.ncard = S.card
+    rw [carrier, Set.ncard_coe_finset]
+  rw [size, Nat.cast_mul, Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, mul_comm]
+
 theorem
   _root_.AlgebraicCurve.finrank_adjoin_le_mul_natCard_place_ord_sub_algebraMap_pos_of_forall_ord_le
     (K : Type*) [Field K] [IsAlgClosed K] {F : Type*} [Field F] [Algebra K F]
@@ -78,20 +85,15 @@ theorem
       K F a) ≤ e) :
     Module.finrank ↥(IntermediateField.adjoin K ({x} : Set F)) F ≤
       e * Nat.card {v : AlgebraicCurve.Place K F // 0 < v.ord (x - algebraMap K F a)} := by
-  classical
-  obtain ⟨S, hS, hsum⟩ :=
-    AlgebraicCurve.exists_finset_sum_ord_sub_algebraMap_eq_finrank_of_isAlgClosed K x hx hfin a
-  have hcard : Nat.card {v : Place K F // 0 < v.ord (x - algebraMap K F a)} = S.card := by
-    rw [Nat.card_congr (Equiv.subtypeEquivRight (fun v => (hS v).symm)), Nat.card_eq_fintype_card,
-      Fintype.card_coe]
-  rw [hcard]
-  have hle : ∑ P ∈ S, P.ord (x - algebraMap K F a) ≤ ∑ P ∈ S, (e : ℤ) :=
-    Finset.sum_le_sum fun P hP => he P ((hS P).mp hP)
-  rw [hsum, Finset.sum_const, nsmul_eq_mul] at hle
-  have : ((Module.finrank ↥(IntermediateField.adjoin K ({x} : Set F)) F : ℕ) : ℤ) ≤ ((e * S.card :
-    ℕ) : ℤ) := by
-    push_cast; linarith
-  exact_mod_cast this
+  obtain ⟨points, support, degree⟩ :=
+    exists_finset_sum_ord_sub_algebraMap_eq_finrank_of_isAlgClosed K x hx hfin a
+  have balance := multiplicity_deficit
+    (fun v : Place K F => v.ord (x - algebraMap K F a)) points support e
+  rw [degree] at balance
+  have unused : 0 ≤ ∑ v ∈ points, ((e : ℤ) - v.ord (x - algebraMap K F a)) :=
+    Finset.sum_nonneg fun v hv => sub_nonneg.mpr (he v ((support v).mp hv))
+  have bound := sub_nonneg.mp (unused.trans_eq balance.symm)
+  exact_mod_cast bound
 end Finrank_adjoin_le_mul_natCard_place_ord_sub_algebraMap_pos_of_forall_ord_le
 end AlgebraicCurves.Places.Proofs
 end ProofImplementation

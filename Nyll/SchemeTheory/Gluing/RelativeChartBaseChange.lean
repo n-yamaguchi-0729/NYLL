@@ -8,7 +8,7 @@ module
 
 public import Nyll.SchemeTheory.Gluing.RecoveredPullback
 public import Nyll.SchemeTheory.Gluing.RelativeOverlap
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 
 /-!
 # Actual relative chart data after a base change

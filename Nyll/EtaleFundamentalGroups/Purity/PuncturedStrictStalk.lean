@@ -8,7 +8,7 @@ module
 
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkPuncture
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkPuncturedSections
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.SchemeTheory.FiniteEtale.DensePullback
 public import Nyll.SchemeTheory.LocalGeometry.PuncturedSpectrum
 public import Nyll.SchemeTheory.LocalGeometry.PuncturedSpectrumFlat

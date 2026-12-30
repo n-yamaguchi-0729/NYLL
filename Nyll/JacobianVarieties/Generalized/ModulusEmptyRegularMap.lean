@@ -37,8 +37,6 @@ open scoped CategoryTheory.MonObj
 
 namespace AlgebraicCurve.CurveModel
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 variable {K : Type u} [Field K] [IsAlgClosed K]
   {F : Type v} [Field F] [Algebra K F] (M : CurveModel K F)
   [GeometricallyIntegral M.toBase]
@@ -67,18 +65,17 @@ theorem existsUnique_groupHom_zeroModulus_of_degreeOneFactor
       let bE : Over.mk ((modulusComplement (modulusCurveMap E)).ι ≫ M.toBase) ⟶
           Over.mk (𝟙 (Spec (CommRingCat.of K))) := Over.homMk _ (Category.comp_id _)
       modulusAbelMap M.toBase E εE ≫ φE.hom.hom.hom =
-        (r ≫ Over.homMk q.1 q.2) / (bE ≫ εE ≫ r ≫ Over.homMk q.1 q.2)) :
+        (r ≫ Over.homMk q.val q.property) / (bE ≫ εE ≫ r ≫ Over.homMk q.val q.property)) :
     let b : Over.mk ((modulusComplement (modulusCurveMap D)).ι ≫ M.toBase) ⟶
         Over.mk (𝟙 (Spec (CommRingCat.of K))) := Over.homMk _ (Category.comp_id _)
     ∃! φ : groupScheme M.toBase D ⟶ H,
       modulusAbelMap M.toBase D ε ≫ φ.hom.hom.hom =
-        Over.homMk q.1 q.2 / (b ≫ ε ≫ Over.homMk q.1 q.2) := by
+        Over.homMk q.val q.property / (b ≫ ε ≫ Over.homMk q.val q.property) := by
   intro b
-  let r := modulusComplementRestriction M.toBase (Scheme.IdealSheafData.inclusion hED)
-    (modulusIdealInclusion_curve M.toBase E D hED)
+  extract_lets -descend r bE at hφE
   let εD := εE ≫ r
   let qOver : Over.mk ((modulusComplement (modulusCurveMap D)).ι ≫ M.toBase) ⟶ H.X :=
-    Over.homMk q.1 q.2
+    Over.homMk q.val q.property
   let e : groupScheme M.toBase E ≅ groupScheme M.toBase D :=
     degreeOneGroupIso E ≪≫ (emptyModulusGroupIso M.toBase D).symm
   let φ : groupScheme M.toBase D ⟶ H := e.inv ≫ φE
@@ -95,9 +92,6 @@ theorem existsUnique_groupHom_zeroModulus_of_degreeOneFactor
       (modulusIdealInclusion_curve M.toBase E D hED) εE
     rw [transitionAlong_degreeOne_zero_eq] at h
     exact h.symm
-  let bE : Over.mk ((modulusComplement (modulusCurveMap E)).ι ≫ M.toBase) ⟶
-      Over.mk (𝟙 (Spec (CommRingCat.of K))) :=
-    Over.homMk _ (Category.comp_id _)
   have hb : r ≫ b = bE := by
     apply Over.OverMorphism.ext
     exact Over.w r
@@ -137,7 +131,7 @@ theorem existsUnique_groupHom_zeroModulus_translation
       Over.homMk _ (Category.comp_id _)
     ∃! φ : groupScheme M.toBase D ⟶ H,
       modulusAbelMap M.toBase D ε ≫ φ.hom.hom.hom =
-        Over.homMk q.1 q.2 / (b ≫ ε ≫ Over.homMk q.1 q.2) := by
+        Over.homMk q.val q.property / (b ≫ ε ≫ Over.homMk q.val q.property) := by
   intro b
   obtain ⟨E, hED, ⟨εE⟩⟩ := exists_degreeOneModulus_with_point M.toBase D
   let r := modulusComplementRestriction M.toBase (Scheme.IdealSheafData.inclusion hED)
@@ -146,7 +140,7 @@ theorem existsUnique_groupHom_zeroModulus_translation
       ((modulusComplement (modulusCurveMap E)).ι ≫ M.toBase) :=
     ⟨εE.left, Over.w εE⟩
   let qOver : Over.mk ((modulusComplement (modulusCurveMap D)).ι ≫ M.toBase) ⟶ H.X :=
-    Over.homMk q.1 q.2
+    Over.homMk q.val q.property
   let qE : SchemeHomOver ((modulusComplement (modulusCurveMap E)).ι ≫ M.toBase) H.X.hom :=
     (commGroupPointEquiv H
       ((modulusComplement (modulusCurveMap E)).ι ≫ M.toBase)).symm (r ≫ qOver)
@@ -175,7 +169,7 @@ theorem existsUnique_groupHom_fullModulus_translation
       Over.homMk _ (Category.comp_id _)
     ∃! φ : groupScheme M.toBase D ⟶ H,
       modulusAbelMap M.toBase D ε ≫ φ.hom.hom.hom =
-        Over.homMk q.1 q.2 / (b ≫ ε ≫ Over.homMk q.1 q.2) := by
+        Over.homMk q.val q.property / (b ≫ ε ≫ Over.homMk q.val q.property) := by
   rcases Nat.eq_zero_or_pos d with rfl | hd
   · exact M.existsUnique_groupHom_zeroModulus_translation D ε H q hmod
   · exact M.existsUnique_groupHomFromModulus_translation D
@@ -194,7 +188,7 @@ theorem groupHomOfFullModulus_abel_translation
       Over.homMk _ (Category.comp_id _)
     modulusAbelMap M.toBase D ε ≫
         (M.groupHomOfFullModulus D ε H q hmod).hom.hom.hom =
-      Over.homMk q.1 q.2 / (b ≫ ε ≫ Over.homMk q.1 q.2) :=
+      Over.homMk q.val q.property / (b ≫ ε ≫ Over.homMk q.val q.property) :=
   (M.existsUnique_groupHom_fullModulus_translation D ε H q hmod).exists.choose_spec
 
 /-- In positive degree the all-degree construction is the existing atlas map. -/
@@ -216,7 +210,7 @@ theorem groupHomOfFullModulus_changeBasepoint
       M.groupHomOfFullModulus D ε' H q hmod := by
   apply M.modulusAbel_groupHom_ext D ε' H
   exact (modulusAbelMap_factor_changeBasepoint M.toBase D ε ε' H
-    (M.groupHomOfFullModulus D ε H q hmod) (Over.homMk q.1 q.2)
+    (M.groupHomOfFullModulus D ε H q hmod) (Over.homMk q.val q.property)
     (M.groupHomOfFullModulus_abel_translation D ε H q hmod)).trans
       (M.groupHomOfFullModulus_abel_translation D ε' H q hmod).symm
 
@@ -224,12 +218,12 @@ theorem groupHomOfFullModulus_changeBasepoint
 no positivity assumption on the modulus degree. -/
 theorem existsUnique_groupHom_fullModulus
     (hmod : M.regularMapHasModulus D H q)
-    (hε : ε ≫ Over.homMk q.1 q.2 = 1) :
+    (hε : ε ≫ Over.homMk q.val q.property = 1) :
     ∃! φ : groupScheme M.toBase D ⟶ H,
-      modulusAbelMap M.toBase D ε ≫ φ.hom.hom.hom = Over.homMk q.1 q.2 := by
+      modulusAbelMap M.toBase D ε ≫ φ.hom.hom.hom = Over.homMk q.val q.property := by
   obtain ⟨φ, hφ, _⟩ := M.existsUnique_groupHom_fullModulus_translation D ε H q hmod
   have hfac : modulusAbelMap M.toBase D ε ≫ φ.hom.hom.hom =
-      Over.homMk q.1 q.2 := by
+      Over.homMk q.val q.property := by
     rw [hε, MonObj.comp_one, div_one] at hφ
     exact hφ
   refine ⟨φ, hfac, ?_⟩
@@ -247,13 +241,13 @@ theorem groupHomOfFullModulus_comp
         ((modulusComplement (modulusCurveMap D)).ι ≫ M.toBase) G.X.hom :=
       (commGroupPointEquiv G
         ((modulusComplement (modulusCurveMap D)).ι ≫ M.toBase)).symm
-          (Over.homMk q.1 q.2 ≫ φ.hom.hom.hom)
+          (Over.homMk q.val q.property ≫ φ.hom.hom.hom)
     M.groupHomOfFullModulus D ε G qG
         (M.regularMapHasModulus_comp D H q hmod G φ) =
       M.groupHomOfFullModulus D ε H q hmod ≫ φ := by
   intro qG
   let qOver : Over.mk ((modulusComplement (modulusCurveMap D)).ι ≫ M.toBase) ⟶ H.X :=
-    Over.homMk q.1 q.2
+    Over.homMk q.val q.property
   let b : Over.mk ((modulusComplement (modulusCurveMap D)).ι ≫ M.toBase) ⟶
       Over.mk (𝟙 (Spec (CommRingCat.of K))) :=
     Over.homMk _ (Category.comp_id _)
@@ -289,7 +283,7 @@ theorem groupHomOfFullModulus_restrict
       (modulusIdealInclusion_curve M.toBase E D hED)
     let qE := (commGroupPointEquiv H
       ((modulusComplement (modulusCurveMap E)).ι ≫ M.toBase)).symm
-        (r ≫ Over.homMk q.1 q.2)
+        (r ≫ Over.homMk q.val q.property)
     M.groupHomOfFullModulus E εE H qE
         (M.regularMapHasModulus_restrict D E hED H q hmod) =
       transition M.toBase E D hED ≫
@@ -320,8 +314,8 @@ theorem groupHomOfFullModulus_restrict
   change modulusAbelMap M.toBase E εE ≫ (transition M.toBase E D hED).hom.hom.hom =
     r ≫ modulusAbelMap M.toBase D (εE ≫ r) at hAbel
   rw [← Category.assoc, hAbel, Category.assoc, hD, hE, GrpObj.comp_div]
-  change (r ≫ Over.homMk q.1 q.2) / (bE ≫ εE ≫ r ≫ Over.homMk q.1 q.2) =
-    (r ≫ Over.homMk q.1 q.2) / (r ≫ bD ≫ (εE ≫ r) ≫ Over.homMk q.1 q.2)
+  change (r ≫ Over.homMk q.val q.property) / (bE ≫ εE ≫ r ≫ Over.homMk q.val q.property) =
+    (r ≫ Over.homMk q.val q.property) / (r ≫ bD ≫ (εE ≫ r) ≫ Over.homMk q.val q.property)
   rw [← Category.assoc r bD, hb, Category.assoc]
 
 end AllModuli

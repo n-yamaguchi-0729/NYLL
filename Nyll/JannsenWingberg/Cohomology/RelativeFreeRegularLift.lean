@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -80,10 +80,11 @@ theorem exists_cofinal_regular_coefficientLift (hp : 2 < p) (s : ℕ)
   have hP : IsPGroup p N := by
     intro z
     refine ⟨s, Subtype.ext ?_⟩
-    change z.1 ^ (p ^ s) = 1
-    have hz : z.1 = inl z.1.left := SemidirectProduct.ext rfl (MonoidHom.mem_ker.mp (hN z.2))
+    change z.val ^ (p ^ s) = 1
+    have hz : z.val = inl z.val.left :=
+      SemidirectProduct.ext rfl (MonoidHom.mem_ker.mp (hN z.property))
     rw [hz, ← map_pow]
-    change inl (Multiplicative.ofAdd ((p ^ s) • z.1.left.toAdd)) = 1
+    change inl (Multiplicative.ofAdd ((p ^ s) • z.val.left.toAdd)) = 1
     rw [← Nat.cast_smul_eq_nsmul R, ZMod.natCast_self, zero_smul, ofAdd_zero, map_one]
   have hw : HasOpenNormalBasisInClass (FiniteGroupClass.pGroup p) N := by
     apply HasOpenNormalBasisInClass.of_allOpenNormalQuotients
@@ -116,23 +117,23 @@ theorem exists_cofinal_regular_coefficientLift (hp : 2 < p) (s : ℕ)
       rw [map_one, map_one]
     · rw [tameProjection_wildOne, map_one]
       exact SemidirectProduct.rightHom_inl _
-  have hRight (z : U) : (F z.1).right = 1 := by
-    change (pr.comp F) z.1 = 1
+  have hRight (z : U) : (F z.val).right = 1 := by
+    change (pr.comp F) z.val = 1
     rw [hProj]
-    exact MonoidHom.mem_ker.mp z.2
+    exact MonoidHom.mem_ker.mp z.property
   let c : Additive U →ₜ+ R :=
-    { toFun := fun z => (F z.toMul.1).left.toAdd 1
+    { toFun := fun z => (F z.toMul.val).left.toAdd 1
       map_zero' := by
         change (F 1).left.toAdd 1 = 0
         rw [map_one]
         rfl
       map_add' z w := by
-        change (F (z.toMul.1 * w.toMul.1)).left.toAdd 1 =
-          (F z.toMul.1).left.toAdd 1 + (F w.toMul.1).left.toAdd 1
+        change (F (z.toMul.val * w.toMul.val)).left.toAdd 1 =
+          (F z.toMul.val).left.toAdd 1 + (F w.toMul.val).left.toAdd 1
         rw [map_mul, SemidirectProduct.mul_left, hRight, map_one, MulAut.one_apply]
         rfl
       continuous_toFun := (continuous_of_discreteTopology (f := fun e : E => e.left.toAdd 1)).comp
-        (F.continuous_toFun.comp continuous_subtype_val) }
+        (F.continuous_toFun.comp continuous_subtypeVal) }
   have hRel : F r = inl (Multiplicative.ofAdd (p • a)) := by
     let σ := κ (TamePresentation.sigma p)
     let τ := κ (TamePresentation.tau p)
@@ -174,19 +175,19 @@ theorem exists_cofinal_regular_coefficientLift (hp : 2 < p) (s : ℕ)
     rw [one_mul]
   refine ⟨c, ?_, ?_, ?_, ?_⟩
   · intro t z hz
-    change (F z.1).left.toAdd 1 = 0
+    change (F z.val).left.toAdd 1 = 0
     rw [hz, hSection]
     rfl
   · intro t z hz
-    change (F z.1).left.toAdd 1 = 0
+    change (F z.val).left.toAdd 1 = 0
     rw [hz]
     exact hEval t _ 0 ((hF .wildZero).trans (map_one inl).symm)
   · intro t z hz
-    change (F z.1).left.toAdd 1 = a (κ t)
+    change (F z.val).left.toAdd 1 = a (κ t)
     rw [hz]
     exact hEval t _ a (hF .wildOne)
   · intro t z hz
-    change (F z.1).left.toAdd 1 = (p : R) * a (κ t)
+    change (F z.val).left.toAdd 1 = (p : R) * a (κ t)
     rw [hz, hEval t _ (p • a) hRel, Pi.smul_apply, nsmul_eq_mul]
 
 end JannsenWingberg.Model
@@ -317,7 +318,7 @@ theorem exists_cofinal_regular_coefficientLift
         rw [map_mul, SemidirectProduct.mul_left, hRight, map_one, MulAut.one_apply]
         rfl
       continuous_toFun := (continuous_of_discreteTopology (f := fun e : E => e.left.toAdd 1)).comp
-        (F.continuous_toFun.comp continuous_subtype_val) }
+        (F.continuous_toFun.comp continuous_subtypeVal) }
   let coeff (i : ℕ) : B := if hi : i < n + 1 then profile ⟨i, hi⟩ else 0
   have hCoeff₀ : coeff 0 = 0 := by
     dsimp only [coeff]

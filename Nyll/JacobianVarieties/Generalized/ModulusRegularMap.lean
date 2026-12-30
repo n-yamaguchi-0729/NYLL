@@ -9,7 +9,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Nyll.JacobianVarieties.Generalized.ModulusMapCondition
 public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicallyClosedPointHom
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Smooth.ReducedSmoothOverField
+public import StacksFrontier.RingTheory.Smooth.GeometricallyReducedFibres
 public import Nyll.JacobianVarieties.Generalized.ModulusAtlasGluing
 public import Nyll.JacobianVarieties.Generalized.ModulusFamilyPointEvaluation
 public import Nyll.JacobianVarieties.Generalized.ModulusPointEvaluation
@@ -42,8 +42,6 @@ open scoped CategoryTheory.MonObj
 
 namespace AlgebraicCurve.CurveModel
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 variable {K : Type u} [Field K] [IsAlgClosed K]
   {F : Type v} [Field F] [Algebra K F] (M : CurveModel K F)
   [GeometricallyIntegral M.toBase]
@@ -63,7 +61,7 @@ def regularMapFromModulus (hmod : M.regularMapHasModulus D G q) (hd : 0 < d) :
     (commGroupPointValue_one G (𝟙 _)) (commGroupPointValue_mul G (𝟙 _))
     (M.regularMapValues (modulusComplement (modulusCurveMap D)) G q)
     (M.regularMapValues_apply (modulusComplement (modulusCurveMap D)) G q) hmod hd
-  exact Over.homMk f.1 f.2
+  exact Over.homMk f.val f.property
 
 /-- The constructed regular map induces the original additive divisor evaluation
 on every rational point of the actual generalized Jacobian. -/
@@ -82,7 +80,7 @@ theorem regularMapFromModulus_point
     SmoothOfRelativeDimension.smooth
       (SmoothProperCurve.geometricGenus K M.toBase + (d - 1)) _
   have : IsReduced (groupScheme M.toBase D).X.left :=
-    isReduced_of_smooth_over_field (g := (groupScheme M.toBase D).X.hom) inferInstance
+    isReduced_of_smooth_of_isAffine (groupScheme M.toBase D).X.hom
   let atlas := generalizedJacobianDivisorAtlas M.toBase D ε hd
   let v := commGroupPointValue G (𝟙 (Spec (CommRingCat.of K)))
   let a := M.regularMapValues (modulusComplement (modulusCurveMap D)) G q
@@ -130,7 +128,7 @@ def groupHomFromModulus (hmod : M.regularMapHasModulus D G q) (hd : 0 < d) :
     infer_instance
   have : LocallyOfFiniteType (J.X ⊗ J.X).hom := inferInstance
   have : IsReduced (J.X ⊗ J.X).left :=
-    isReduced_of_smooth_over_field (g := (J.X ⊗ J.X).hom) inferInstance
+    isReduced_of_smooth_of_isAffine (J.X ⊗ J.X).hom
   exact GroupSchemes.homOfAlgebraicallyClosedPoints J G
     (M.regularMapFromModulus D ε G q hmod hd)
     (M.regularMapFromModulus_mul D ε G q hmod hd)
@@ -139,27 +137,27 @@ def groupHomFromModulus (hmod : M.regularMapHasModulus D G q) (hd : 0 < d) :
 original regular map translated by the inverse of its actual basepoint value. -/
 theorem groupHomFromModulus_abel_translation
     (hmod : M.regularMapHasModulus D G q) (hd : 0 < d) :
-    modulusAbelMap M.toBase D (Over.homMk ε.1 ε.2) ≫
+    modulusAbelMap M.toBase D (Over.homMk ε.val ε.property) ≫
         (M.groupHomFromModulus D ε G q hmod hd).hom.hom.hom =
-      (Over.homMk q.1 q.2) /
+      (Over.homMk q.val q.property) /
         ((Over.homMk ((modulusComplement (modulusCurveMap D)).ι ≫ M.toBase)
           (Category.comp_id _) :
           Over.mk ((modulusComplement (modulusCurveMap D)).ι ≫ M.toBase) ⟶
             Over.mk (𝟙 (Spec (CommRingCat.of K)))) ≫
-          (Over.homMk ε.1 ε.2 : Over.mk (𝟙 (Spec (.of K))) ⟶
+          (Over.homMk ε.val ε.property : Over.mk (𝟙 (Spec (.of K))) ⟶
               Over.mk ((modulusComplement (modulusCurveMap D)).ι ≫ M.toBase)) ≫
-            (Over.homMk q.1 q.2 : Over.mk
+            (Over.homMk q.val q.property : Over.mk
               ((modulusComplement (modulusCurveMap D)).ι ≫ M.toBase) ⟶ G.X)) := by
   let U := modulusComplement (modulusCurveMap D)
-  let qOver : Over.mk (U.ι ≫ M.toBase) ⟶ G.X := Over.homMk q.1 q.2
+  let qOver : Over.mk (U.ι ≫ M.toBase) ⟶ G.X := Over.homMk q.val q.property
   let εOver : Over.mk (𝟙 (Spec (CommRingCat.of K))) ⟶
-      Over.mk (U.ι ≫ M.toBase) := Over.homMk ε.1 ε.2
+      Over.mk (U.ι ≫ M.toBase) := Over.homMk ε.val ε.property
   let base : Over.mk (U.ι ≫ M.toBase) ⟶
       Over.mk (𝟙 (Spec (CommRingCat.of K))) :=
     Over.homMk (U.ι ≫ M.toBase) (Category.comp_id _)
   have : Smooth (U.ι ≫ M.toBase) := inferInstance
   have : IsReduced (Over.mk (U.ι ≫ M.toBase)).left :=
-    isReduced_of_smooth_over_field (g := U.ι ≫ M.toBase) inferInstance
+    isReduced_of_smooth_of_isAffine (U.ι ≫ M.toBase)
   have : LocallyOfFiniteType (Over.mk (U.ι ≫ M.toBase)).hom :=
     inferInstanceAs (LocallyOfFiniteType (U.ι ≫ M.toBase))
   apply GroupSchemes.hom_ext_algebraicallyClosedPoints
@@ -189,20 +187,20 @@ translation by its actual basepoint value. -/
 theorem existsUnique_groupHomFromModulus_translation
     (hmod : M.regularMapHasModulus D G q) (hd : 0 < d) :
     ∃! f : groupScheme M.toBase D ⟶ G,
-      modulusAbelMap M.toBase D (Over.homMk ε.1 ε.2) ≫ f.hom.hom.hom =
-        (Over.homMk q.1 q.2) /
+      modulusAbelMap M.toBase D (Over.homMk ε.val ε.property) ≫ f.hom.hom.hom =
+        (Over.homMk q.val q.property) /
           ((Over.homMk ((modulusComplement (modulusCurveMap D)).ι ≫ M.toBase)
             (Category.comp_id _) :
             Over.mk ((modulusComplement (modulusCurveMap D)).ι ≫ M.toBase) ⟶
               Over.mk (𝟙 (Spec (CommRingCat.of K)))) ≫
-            (Over.homMk ε.1 ε.2 : Over.mk (𝟙 (Spec (.of K))) ⟶
+            (Over.homMk ε.val ε.property : Over.mk (𝟙 (Spec (.of K))) ⟶
               Over.mk ((modulusComplement (modulusCurveMap D)).ι ≫ M.toBase)) ≫
-            (Over.homMk q.1 q.2 : Over.mk
+            (Over.homMk q.val q.property : Over.mk
               ((modulusComplement (modulusCurveMap D)).ι ≫ M.toBase) ⟶ G.X)) := by
   have hf := M.groupHomFromModulus_abel_translation D ε G q hmod hd
   refine ⟨M.groupHomFromModulus D ε G q hmod hd, hf, ?_⟩
   intro f hfac
-  exact M.modulusAbel_groupHom_ext D (Over.homMk ε.1 ε.2) G
+  exact M.modulusAbel_groupHom_ext D (Over.homMk ε.val ε.property) G
     f (M.groupHomFromModulus D ε G q hmod hd) (hfac.trans hf.symm)
 
 /-- For a map sending the basepoint to the identity, the constructed group
@@ -210,32 +208,32 @@ morphism factors the original regular map through the genuine Abel morphism. -/
 theorem groupHomFromModulus_abel
     (hmod : M.regularMapHasModulus D G q) (hd : 0 < d)
     (hε : NeronModelInfra.schemeHomOverComp ε q = (commGroupRelativeLaw G).one (𝟙 _)) :
-    modulusAbelMap M.toBase D (Over.homMk ε.1 ε.2) ≫
+    modulusAbelMap M.toBase D (Over.homMk ε.val ε.property) ≫
         (M.groupHomFromModulus D ε G q hmod hd).hom.hom.hom =
-      Over.homMk q.1 q.2 := by
+      Over.homMk q.val q.property := by
   let U := modulusComplement (modulusCurveMap D)
   let a := M.regularMapValues U G q
   have : Smooth (U.ι ≫ M.toBase) := inferInstance
   have : IsReduced (Over.mk (U.ι ≫ M.toBase)).left :=
-    isReduced_of_smooth_over_field (g := U.ι ≫ M.toBase) inferInstance
+    isReduced_of_smooth_of_isAffine (U.ι ≫ M.toBase)
   have : LocallyOfFiniteType (Over.mk (U.ι ≫ M.toBase)).hom :=
     inferInstanceAs (LocallyOfFiniteType (U.ι ≫ M.toBase))
   apply GroupSchemes.hom_ext_algebraicallyClosedPoints
   intro x
   apply Additive.ofMul.injective
   change Additive.ofMul
-    ((x ≫ modulusAbelMap M.toBase D (Over.homMk ε.1 ε.2)) ≫
+    ((x ≫ modulusAbelMap M.toBase D (Over.homMk ε.val ε.property)) ≫
       M.regularMapFromModulus D ε G q hmod hd) =
-        Additive.ofMul (x ≫ Over.homMk q.1 q.2)
+        Additive.ofMul (x ≫ Over.homMk q.val q.property)
   refine (M.regularMapFromModulus_point D ε G q hmod hd _).trans
-    ((M.modulusPointEvaluation_abel D (Over.homMk ε.1 ε.2) x a hmod).trans ?_)
-  have hx : a (M.modulusPlace D x) = Additive.ofMul (x ≫ Over.homMk q.1 q.2) :=
+    ((M.modulusPointEvaluation_abel D (Over.homMk ε.val ε.property) x a hmod).trans ?_)
+  have hx : a (M.modulusPlace D x) = Additive.ofMul (x ≫ Over.homMk q.val q.property) :=
     M.regularMapValues_apply U G q ⟨x.left, Over.w x⟩
-  have he : a (M.modulusPlace D (Over.homMk ε.1 ε.2)) = 0 := by
+  have he : a (M.modulusPlace D (Over.homMk ε.val ε.property)) = 0 := by
     have h := M.regularMapValues_apply U G q ε
     rw [hε, commGroupPointValue_one] at h
     exact h
-  change a (M.modulusPlace D x) - a (M.modulusPlace D (Over.homMk ε.1 ε.2)) = _
+  change a (M.modulusPlace D x) - a (M.modulusPlace D (Over.homMk ε.val ε.property)) = _
   rw [hx, he, sub_zero]
 
 /-- Existence and uniqueness for a pointed regular map with its actual positive
@@ -244,12 +242,12 @@ theorem existsUnique_groupHomFromModulus
     (hmod : M.regularMapHasModulus D G q) (hd : 0 < d)
     (hε : NeronModelInfra.schemeHomOverComp ε q = (commGroupRelativeLaw G).one (𝟙 _)) :
     ∃! f : groupScheme M.toBase D ⟶ G,
-      modulusAbelMap M.toBase D (Over.homMk ε.1 ε.2) ≫ f.hom.hom.hom =
-        Over.homMk q.1 q.2 := by
+      modulusAbelMap M.toBase D (Over.homMk ε.val ε.property) ≫ f.hom.hom.hom =
+        Over.homMk q.val q.property := by
   have hf := M.groupHomFromModulus_abel D ε G q hmod hd hε
   refine ⟨M.groupHomFromModulus D ε G q hmod hd, hf, ?_⟩
   intro f hfac
-  exact M.modulusAbel_groupHom_ext D (Over.homMk ε.1 ε.2) G
+  exact M.modulusAbel_groupHom_ext D (Over.homMk ε.val ε.property) G
     f (M.groupHomFromModulus D ε G q hmod hd) (hfac.trans hf.symm)
 
 
@@ -289,14 +287,14 @@ theorem groupHomFromModulus_comp
       M.groupHomFromModulus D ε G q hmod hd ≫ φ := by
   intro qH
   let U := modulusComplement (modulusCurveMap D)
-  let a := modulusAbelMap M.toBase D (Over.homMk ε.1 ε.2)
-  let qOver : Over.mk (U.ι ≫ M.toBase) ⟶ G.X := Over.homMk q.1 q.2
+  let a := modulusAbelMap M.toBase D (Over.homMk ε.val ε.property)
+  let qOver : Over.mk (U.ι ≫ M.toBase) ⟶ G.X := Over.homMk q.val q.property
   let εOver : Over.mk (𝟙 (Spec (CommRingCat.of K))) ⟶
-      Over.mk (U.ι ≫ M.toBase) := Over.homMk ε.1 ε.2
+      Over.mk (U.ι ≫ M.toBase) := Over.homMk ε.val ε.property
   let base : Over.mk (U.ι ≫ M.toBase) ⟶
       Over.mk (𝟙 (Spec (CommRingCat.of K))) :=
     Over.homMk (U.ι ≫ M.toBase) (Category.comp_id _)
-  apply M.modulusAbel_groupHom_ext D (Over.homMk ε.1 ε.2) H
+  apply M.modulusAbel_groupHom_ext D (Over.homMk ε.val ε.property) H
   change a ≫ (M.groupHomFromModulus D ε H qH
       (M.regularMapHasModulus_comp D G q hmod H φ) hd).hom.hom.hom =
     a ≫ ((M.groupHomFromModulus D ε G q hmod hd).hom.hom.hom ≫ φ.hom.hom.hom)

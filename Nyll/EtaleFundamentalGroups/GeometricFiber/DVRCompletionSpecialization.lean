@@ -6,11 +6,11 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.DVRCompletionComparison
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.FieldSourceBasePointComparison
 public import Nyll.EtaleFundamentalGroups.GeometricFiber.CanonicalPointedComposition
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.ConnectedComponents
+public import Nyll.SchemeTheory.FiniteEtale.ClopenFull
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.EquivalenceFunctoriality
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.AlgebraicGeometry.ResidueField
@@ -47,32 +47,6 @@ open AlgebraicGeometry.FiniteEtale
 attribute [local instance] FiniteEtale.finiteEtaleOverCategory
   FiniteEtale.finiteEtaleHasPullbacksAlong
   FiniteEtale.finiteEtaleIsStableUnderBaseChangeAlong
-
-private theorem conjAut_of_point_transports_eq
-    {X : Scheme.{u}} {Ω : Type u} [Field Ω]
-    {x y z : Spec (.of Ω) ⟶ X}
-    (hx : x = z) (hy : y = z) (a : π₁ᵉᵗ(x)) (b : π₁ᵉᵗ(y))
-    (h : hx ▸ a = hy ▸ b) :
-    (eqToIso (congrArg FiniteEtale.fiber (hx.trans hy.symm))).conjAut a = b := by
-  subst z
-  subst y
-  exact h
-
-private theorem fundamentalGroupHom_square
-    {T U V X : Scheme.{u}}
-    (a : T ⟶ U) (b : U ⟶ X) (c : T ⟶ V) (d : V ⟶ X)
-    (h : a ≫ b = c ≫ d) {Ω : Type u} [Field Ω]
-    (x : Spec (.of Ω) ⟶ T)
-    (hx : (x ≫ a) ≫ b = (x ≫ c) ≫ d) (α : π₁ᵉᵗ(x)) :
-    (eqToIso (congrArg FiniteEtale.fiber hx)).conjAut
-        (fundamentalGroupHom b (x ≫ a) (fundamentalGroupHom a x α)) =
-      fundamentalGroupHom d (x ≫ c) (fundamentalGroupHom c x α) := by
-  let hleft : (x ≫ a) ≫ b = x ≫ c ≫ d :=
-    (Category.assoc x a b).trans (congrArg (fun k => x ≫ k) h)
-  let hright : (x ≫ c) ≫ d = x ≫ c ≫ d := Category.assoc x c d
-  exact conjAut_of_point_transports_eq hleft hright _ _
-    ((fundamentalGroupHom_comp_of_eq a b (c ≫ d) h.symm x hleft α).trans
-      (fundamentalGroupHom_comp_of_eq c d (c ≫ d) rfl x hright α).symm)
 
 private theorem fundamentalGroupEquivalence_apply
     {T U : Scheme.{u}} (q : T ⟶ U) [(FiniteEtale.pullback q).IsEquivalence]
@@ -114,8 +88,8 @@ theorem transportSpecializationThroughFiberComparisons
   let es : π₁ᵉᵗ(xs) ≃ₜ* π₁ᵉᵗ(xs ≫ qs) :=
     autEquivOfCompIsoOfEquivalence (FiniteEtale.pullback qs) (pullbackFiberIso qs xs)
   let sp : π₁ᵉᵗ(xη ≫ qη) →ₜ* π₁ᵉᵗ(xs ≫ qs) :=
-    (ContinuousMonoidHom.toContinuousMonoidHom es).comp
-      (spHat.comp (ContinuousMonoidHom.toContinuousMonoidHom eη.symm))
+    (ContinuousMonoidHom.ofClass es).comp
+      (spHat.comp (ContinuousMonoidHom.ofClass eη.symm))
   let hηpoint : (xη ≫ qη) ≫ pη = (xη ≫ jη) ≫ l :=
     (Category.assoc xη qη pη).trans
       ((congrArg (fun k => xη ≫ k) hη).trans (Category.assoc xη jη l).symm)
@@ -216,11 +190,11 @@ theorem exists_dvrCompletionSpecialization_of_connectedFibers
   have : (FiniteEtale.pullback qs).IsEquivalence := hseq
   have : (FiniteEtale.pullback (pullback.snd δ' ĝ)).IsEquivalence := hcleq
   have : ConnectedSpace ↥(pullback γ' ĝ) :=
-    (FiniteEtale.connectedSpace_iff_of_pullback_isEquivalence qη).mpr hgeneric
+    (FiniteEtale.connectedSpace_iff_of_pullback_full qη).mpr hgeneric
   have : ConnectedSpace ↥(pullback δ' ĝ) :=
-    (FiniteEtale.connectedSpace_iff_of_pullback_isEquivalence qs).mpr hspecial
+    (FiniteEtale.connectedSpace_iff_of_pullback_full qs).mpr hspecial
   have : ConnectedSpace ↥(pullback q g) :=
-    (FiniteEtale.connectedSpace_iff_of_pullback_isEquivalence (pullback.snd δ' ĝ)).mp
+    (FiniteEtale.connectedSpace_iff_of_pullback_full (pullback.snd δ' ĝ)).mp
       inferInstance
   let yη : ↥(pullback γ' ĝ) := Classical.choice (inferInstance : Nonempty ↥(pullback γ' ĝ))
   let ys : ↥(pullback δ' ĝ) := Classical.choice (inferInstance : Nonempty ↥(pullback δ' ĝ))
@@ -239,8 +213,8 @@ theorem exists_dvrCompletionSpecialization_of_connectedFibers
     autEquivOfCompIsoOfEquivalence (FiniteEtale.pullback (pullback.snd δ' ĝ))
       (pullbackFiberIso (pullback.snd δ' ĝ) xs)
   let spHat : π₁ᵉᵗ(xη) →ₜ* π₁ᵉᵗ(xs) :=
-    (ContinuousMonoidHom.toContinuousMonoidHom ej.symm).comp
-      ((ContinuousMonoidHom.toContinuousMonoidHom (continuousConjAut t)).comp
+    (ContinuousMonoidHom.ofClass ej.symm).comp
+      ((ContinuousMonoidHom.ofClass (continuousConjAut t)).comp
         (fundamentalGroupHom (pullback.snd γ' ĝ) xη))
   have hhat (b : π₁ᵉᵗ(xη)) :
       fundamentalGroupHom (pullback.snd δ' ĝ) xs (spHat b) =

@@ -6,6 +6,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
+import StacksFrontier.AlgebraicGeometry.Scheme.IdealSheafComapMul
 public import Nyll.JacobianVarieties.Generalized.ModulusOpenComplement
 public import Nyll.JacobianVarieties.Generalized.DivisorScalarExtension
 public import Nyll.JacobianVarieties.Generalized.ModulusComplementBaseChange
@@ -34,21 +35,6 @@ open scoped CategoryTheory.MonObj
 
 namespace AlgebraicGeometry.GeneralizedJacobian
 
-/-- The actual scalar-extended relative divisor has the inverse-image
-ideal on the original base-changed curve, with all multiplicities. -/
-theorem modulusCurveIdeal_scalarExtension
-    {K : Type u} [Field K] {C : Scheme.{u}}
-    (c : C ⟶ Spec (.of K)) {d : ℕ}
-    (D : RelEffCartierDiv c d (𝟙 (Spec (.of K))))
-    (L : Type u) [Field L] [Algebra K L] :
-    modulusCurveIdeal (D.changeBaseOfIdentity (specMap K L)) =
-      (modulusCurveIdeal D).comap (pullback.fst c (specMap K L)) := by
-  change (modulusCurveMap (D.changeBaseOfIdentity (specMap K L))).ker = _
-  rw [divisorScalarExtensionModulusIso_square, Scheme.Hom.ker_comp_of_isIso]
-  have hp := isPullback_modulusBaseChange c (modulusCurveMap D) (specMap K L)
-  rw [← Scheme.IdealSheafData.ker_fst_of_isClosedImmersion,
-    ← hp.isoPullback_hom_fst, Scheme.Hom.ker_comp_of_isIso]
-
 /-- The actual extended complement is the inverse image of the original
 open complement, without replacing the scalar-extended divisor. -/
 theorem modulusComplement_scalarExtension
@@ -59,7 +45,7 @@ theorem modulusComplement_scalarExtension
     modulusComplement (modulusCurveMap (D.changeBaseOfIdentity (specMap K L))) =
       pullback.fst c (specMap K L) ⁻¹ᵁ modulusComplement (modulusCurveMap D) := by
   change (modulusCurveIdeal (D.changeBaseOfIdentity (specMap K L))).support.compl = _
-  rw [modulusCurveIdeal_scalarExtension, Scheme.IdealSheafData.support_comap]
+  rw [modulusCurveIdeal_changeBaseOfIdentity, Scheme.IdealSheafData.support_comap]
   rfl
 
 private theorem cartierModulus_power_of_ideal_eq
@@ -72,15 +58,14 @@ private theorem cartierModulus_power_of_ideal_eq
   let x := M.placeEquiv.symm w
   change M.cartierMultiplicity (I ^ n) hJ x = n * M.cartierMultiplicity I hI x
   apply M.stalk_maximalIdeal_pow_injective x
-  change IsLocalRing.maximalIdeal (M.C.presheaf.stalk x.1) ^
+  change IsLocalRing.maximalIdeal (M.C.presheaf.stalk x.val) ^
       M.cartierMultiplicity (I ^ n) hJ x =
-    IsLocalRing.maximalIdeal (M.C.presheaf.stalk x.1) ^
+    IsLocalRing.maximalIdeal (M.C.presheaf.stalk x.val) ^
       (n * M.cartierMultiplicity I hI x)
   rw [← M.stalkIdeal_eq_maximalIdeal_pow (I ^ n) hJ x,
     Scheme.IdealSheafData.stalkIdeal_pow, M.stalkIdeal_eq_maximalIdeal_pow I hI x,
     ← pow_mul, Nat.mul_comm]
 
-open AlgebraicCurves.Geometry.Sheaves.Proofs.Scheme_Modules_nonempty_pullback_foldr_twist_iso in
 /-- A fixed relative Cartier divisor has a positive ground-field power
 dominating any finitely supported geometric modulus on its boundary.
 The support condition is stated using the actual geometric Cartier
@@ -135,17 +120,8 @@ theorem exists_groundModulus_power_dominating
     rw [hP, Scheme.IdealSheafData.support_pow I N (Nat.ne_of_gt hN)]
   have hPL : modulusCurveIdeal (P.changeBaseOfIdentity (specMap K L)) =
       (modulusCurveIdeal DL) ^ N := by
-    calc
-      _ = (modulusCurveIdeal P).comap (pullback.fst c (specMap K L)) :=
-        modulusCurveIdeal_scalarExtension c P L
-      _ = (I ^ N).comap (pullback.fst c (specMap K L)) :=
-        congrArg (fun J : C.IdealSheafData => J.comap (pullback.fst c (specMap K L))) hP
-      _ = (I.comap (pullback.fst c (specMap K L))) ^ N :=
-        AlgebraicGeometry.Scheme.IdealSheafData.comap_pow
-          (pullback.fst c (specMap K L)) I N
-      _ = (modulusCurveIdeal DL) ^ N :=
-        congrArg (fun J : (pullback c (specMap K L)).IdealSheafData => J ^ N)
-          (modulusCurveIdeal_scalarExtension c D L).symm
+    rw [modulusCurveIdeal_changeBaseOfIdentity (L := L) c P, hP, Stacks.IdealSheaf.comap_pow]
+    exact congrArg (· ^ N) (modulusCurveIdeal_changeBaseOfIdentity (L := L) c D).symm
   refine ⟨N, hN, e, P, hP, hcomp, ?_⟩
   have hmodulus : ML.cartierModulus
       (modulusCurveIdeal (P.changeBaseOfIdentity (specMap K L)))

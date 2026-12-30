@@ -1,10 +1,9 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-Repository: https://github.com/n-yamaguchi-0729
 -/
 
 public import Nyll.JacobianVarieties.Generalized.ModulusRestriction
@@ -20,6 +19,8 @@ flatness assumption on the change of parameter is required.
 -/
 
 @[expose] public section
+
+open Stacks.AlgebraicGeometry.AffinePushforward (baseChangeNatTrans)
 
 noncomputable section
 
@@ -46,7 +47,7 @@ def modulusSectionsPullbackIso (D : RelEffCartierDiv c d t)
   let N := (Scheme.Modules.pullback D.I.subschemeι).obj L
   have _ : IsFinite q := D.isFinite
   have hc : IsPullback g q' q f := isPullback_comap_snd_over D.I f hf
-  have hβ : IsIso (Scheme.Modules.baseChangeHom hc.w N) :=
+  have hβ : IsIso ((baseChangeNatTrans hc.w).app N) :=
     Scheme.Modules.isIso_baseChangeHom_of_isAffineHom hc N
       (hL.pullback D.I.subschemeι).exists_trivialization
   let hi : g ≫ D.I.subschemeι =
@@ -59,7 +60,7 @@ def modulusSectionsPullbackIso (D : RelEffCartierDiv c d t)
       (Scheme.Modules.pullbackCongr hi).app L ≪≫
         ((Scheme.Modules.pullbackComp (D.pullbackAlong f hf).I.subschemeι
           (mapOnProdOver c f hf)).app L).symm
-  exact @asIso _ _ _ _ (Scheme.Modules.baseChangeHom hc.w N) hβ ≪≫
+  exact @asIso _ _ _ _ ((baseChangeNatTrans hc.w).app N) hβ ≪≫
     (Scheme.Modules.pushforward q').mapIso e
 
 end AlgebraicGeometry.GeneralizedJacobian

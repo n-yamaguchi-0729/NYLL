@@ -127,25 +127,28 @@ theorem exists_finiteIntermediateField_tensorProduct_algEquiv_of_finiteModel
         ∃ eE : ((R ⊗[k] E.toSubalgebra) ⊗[R ⊗[k] F₀.val.toSubalgebra] B) ≃ₐ[R ⊗[k] E.toSubalgebra]
           ((R ⊗[k] E.toSubalgebra) ⊗[R ⊗[k] F₀.val.toSubalgebra] D),
         (stageTensorLeg k L R F₀ E hfinite hle D).comp
-            (eE.toAlgHom.restrictScalars (R ⊗[k] F₀.val.toSubalgebra)) =
-          (e.toAlgHom.restrictScalars (R ⊗[k] F₀.val.toSubalgebra)).comp
+            ((AlgEquiv.toAlgHom (R := R ⊗[k] E.toSubalgebra) eE).restrictScalars
+              (R ⊗[k] F₀.val.toSubalgebra)) =
+          ((AlgEquiv.toAlgHom (R := R ⊗[k] L) e).restrictScalars
+            (R ⊗[k] F₀.val.toSubalgebra)).comp
             (stageTensorLeg k L R F₀ E hfinite hle B) ∧
         (stageTensorLeg k L R F₀ E hfinite hle B).comp
-            (eE.symm.toAlgHom.restrictScalars (R ⊗[k] F₀.val.toSubalgebra)) =
-          (e.symm.toAlgHom.restrictScalars (R ⊗[k] F₀.val.toSubalgebra)).comp
+            ((AlgEquiv.toAlgHom (R := R ⊗[k] E.toSubalgebra) eE.symm).restrictScalars
+              (R ⊗[k] F₀.val.toSubalgebra)) =
+          ((AlgEquiv.toAlgHom (R := R ⊗[k] L) e.symm).restrictScalars
+            (R ⊗[k] F₀.val.toSubalgebra)).comp
             (stageTensorLeg k L R F₀ E hfinite hle D) := by
   let F := relativeFiniteIntermediateFieldTensorDiagram k L R F₀
   let c := relativeFiniteIntermediateFieldTensorCocone k L R F₀
   have hc : IsColimit c := relativeFiniteIntermediateFieldTensorCoconeIsColimit k L R F₀
-  obtain ⟨E, es, hforward, hinverse⟩ :=
+  obtain ⟨E, es, hsquares⟩ :=
     exists_tensorProduct_algEquiv_stage_of_filteredColimit
       (R := R ⊗[k] F₀.val.toSubalgebra) (B := B) (D := D)
       F c hc (by with_unfolding_all exact e)
   refine ⟨E.right.val, E.right.property, E.hom.le, ?_⟩
   intro stageAlgebra
-  refine ⟨(by with_unfolding_all exact es), ?_, ?_⟩
-  · with_unfolding_all exact hforward
-  · with_unfolding_all exact hinverse
+  refine ⟨(by with_unfolding_all exact es), ?_⟩
+  with_unfolding_all exact hsquares
 
 /-- The literal tensor transition between two finite fields containing the fixed base. -/
 def stageTensorTransition
@@ -204,9 +207,9 @@ private theorem exists_tensorProduct_algHom_eq_stage
     exact RingHom.finitePresentation_algebraMap.mpr inferInstance
   let : IsFinitelyPresentable.{u} X := CommRingCat.isFinitelyPresentable_under A₀ X hX
   let fi : B →ₐ[A] (D ⊗[A] F.obj i) :=
-    (Algebra.TensorProduct.comm A (F.obj i) D).toAlgHom.comp f
+    (AlgEquiv.toAlgHom (R := A) (Algebra.TensorProduct.comm A (F.obj i) D)).comp f
   let gj : B →ₐ[A] (D ⊗[A] F.obj j) :=
-    (Algebra.TensorProduct.comm A (F.obj j) D).toAlgHom.comp g
+    (AlgEquiv.toAlgHom (R := A) (Algebra.TensorProduct.comm A (F.obj j) D)).comp g
   have hcol : fi.toUnder ≫ cD.ι.app i = gj.toUnder ≫ cD.ι.app j := by
     apply CommRingCat.mkUnder_ext
     intro b

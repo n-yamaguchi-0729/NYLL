@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -48,7 +48,7 @@ theorem normalizationWildImage_hasPGroupOpenNormalBasis
   let fP : P →ₜ* W :=
     { toMonoidHom := (f.toMonoidHom.comp P.subtype).codRestrict W hf
       continuous_toFun :=
-        (f.continuous_toFun.comp continuous_subtype_val).subtype_mk hf }
+        (f.continuous_toFun.comp continuous_subtypeVal).subtype_mk hf }
   have hSurjective : Function.Surjective fP := by
     intro x
     obtain ⟨y, hy, h⟩ := x.property

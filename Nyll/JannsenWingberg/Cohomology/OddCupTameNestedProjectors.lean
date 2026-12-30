@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -183,11 +183,8 @@ theorem oddCup_nestedProjector_primePower_facts (η : G →* (ZMod p)ˣ) (s t : 
     ∀ k : ℕ, i (s * t ^ (a + k)) ^ 2 * E₁₂ =
       (η v : ZMod p) • (i u ^ k * E₁₂) := by
   intro A i u v θ E E₁ E₁₂
-  let a₀ := (p - 1) / 2
-  have ha₀ : 2 * a₀ = p - 1 := by
-    have h := Nat.two_mul_odd_div_two (Nat.odd_iff.mp hp)
-    dsimp only [a₀]
-    omega
+  let a₀ := p / 2
+  have ha₀ : 2 * a₀ = p - 1 := Nat.two_mul_odd_div_two (Nat.odd_iff.mp hp)
   have hConjPow (j : ℕ) : s * t ^ j * s⁻¹ = t ^ (p ^ f * j) := by
     rw [← conj_pow, hConj, pow_mul]
   have hC₁ : ∀ x : A, E₁ * x = x * E₁ := by
@@ -200,14 +197,8 @@ theorem oddCup_nestedProjector_primePower_facts (η : G →* (ZMod p)ˣ) (s t : 
   have hEprod (x y : A) : (x * E₁) * (y * E₁) = (x * y) * E₁ := by
     rw [mul_assoc x, ← mul_assoc E₁ y, hC₁ y, mul_assoc y, hE₁, ← mul_assoc]
   have hPow (x : A) (m : ℕ) : x ^ m.succ * E₁ = (x * E₁) ^ m.succ := by
-    induction m with
-    | zero => rw [pow_one, pow_one]
-    | succ m ih =>
-      change x ^ (m.succ + 1) * E₁ = (x * E₁) ^ (m.succ + 1)
-      calc
-        x ^ (m.succ + 1) * E₁ = (x * E₁) * (x * E₁) ^ m.succ := by
-          rw [pow_succ' x m.succ, ← hEprod x (x ^ m.succ), ih]
-        _ = _ := (pow_succ' (x * E₁) m.succ).symm
+    rw [(show Commute x E₁ from (hC₁ x).symm).mul_pow,
+      IsIdempotentElem.pow_succ_eq m hE₁]
   have hp₁ : p - 1 + 1 = p := Nat.sub_add_cancel (Fact.out : p.Prime).one_lt.le
   have hExp : (p + 1) * (p - 1) + 1 = p * p := by
     have h : 1 + (p + 1) * (p - 1) + p = p * p + p := by

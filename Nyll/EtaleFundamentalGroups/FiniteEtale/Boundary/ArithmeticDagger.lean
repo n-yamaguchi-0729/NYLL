@@ -9,6 +9,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Integral
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Boundary.GaloisGenericComponents
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Boundary.GaloisStability
+public import Nyll.SchemeTheory.FunctionFields.IntegerBase
 
 /-!
 # Arithmetic boundary stability under Galois covers
@@ -58,7 +59,7 @@ theorem galoisPullback_satisfiesResidueCharacteristicTwoBoundaryCondition
   · intro Zc hZc F hF
     let : CategoryTheory.PreGaloisCategory.IsGalois Zc := hZc
     change GeometricallyIntegral
-      ((((D.1.comap Y.hom).comap Zc.hom).componentToBase
+      ((((D.val.comap Y.hom).comap Zc.hom).componentToBase
         (Zc.hom ≫ (Y.hom ≫ p)) F hF).fiberToSpecResidueField
           (genericPoint S))
     rw [← Category.assoc]
@@ -67,8 +68,7 @@ theorem galoisPullback_satisfiesResidueCharacteristicTwoBoundaryCondition
 
 section IntegerBase
 
-local instance : IsDomain (ULift.{u} ℤ) :=
-  (ULift.ringEquiv : ULift.{u} ℤ ≃+* ℤ).toMulEquiv.isDomain ℤ
+attribute [local instance] uliftIntegerBaseIsDomain
 
 /-- Integer-base specialization.  The structure morphism of the pullback is
 the unique morphism to `Spec ℤ`, so no extra base morphism is assumed. -/

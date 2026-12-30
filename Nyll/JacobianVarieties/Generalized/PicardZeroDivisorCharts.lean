@@ -62,8 +62,8 @@ theorem modulusPicardZero_exists_affineOpenCover_divisors
           (modulusPicardZeroSheaf c (modulusCurveMap D)).obj.map
             (Over.homMk (U.f j) : Over.mk (U.f j ≫ T.hom) ⟶ T).op x := by
   let εC : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) c :=
-    ⟨ε.1 ≫ (modulusComplement (modulusCurveMap D)).ι,
-      (Category.assoc _ _ _).trans ε.2⟩
+    ⟨ε.val ≫ (modulusComplement (modulusCurveMap D)).ι,
+      (Category.assoc _ _ _).trans ε.property⟩
   obtain ⟨U, hU⟩ := modulusPicardZero_exists_affineOpenCover_bundles c εC D hd T x
   refine ⟨U, ?_⟩
   intro j

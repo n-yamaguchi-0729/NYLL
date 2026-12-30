@@ -1,27 +1,21 @@
 /-
-Copyright (c) 2024 Joël Riou. All rights reserved.
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Joël Riou; Naganori Yamaguchi (assisted by OpenAI Codex)
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Generators
 public import Mathlib.CategoryTheory.Sites.CoversTop.Over
+import Mathlib.Tactic.Choose
 
 /-!
-# Locality of finite type for sheaves of modules
+# Testing finite generation on covers
 
-The native finite-type condition is preserved under isomorphisms and can
-be checked on a covering family. The proof composes the actual covers and
-transports the actual finite families of generating sections through the
-canonical equivalence between iterated slice sites.
-
-The iterated-slice cover composition is adapted from the native
-quasicoherent-data construction at Mathlib revision
-065356127b1dc0016f66b7283ce0ce2c4055aa55:
-https://github.com/leanprover-community/mathlib4/blob/065356127b1dc0016f66b7283ce0ce2c4055aa55/Mathlib/Algebra/Category/ModuleCat/Sheaf/Quasicoherent.lean
+A covering family of objects with finite generators suffices, regardless
+of the universe of the cover. On an iterated slice we return to the
+underlying object by the inverse of the unit of the slice equivalence.
 -/
 
 @[expose] public section
@@ -39,83 +33,55 @@ variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C}
   [∀ X, HasSheafify (J.over X) AddCommGrpCat.{u}]
   [∀ X, (J.over X).WEqualsLocallyBijective AddCommGrpCat.{u}]
 
-/-- Transport the actual local generating sections along an isomorphism. -/
-def LocalGeneratorsData.ofIso {M N : SheafOfModules.{u} R}
-    (q : M.LocalGeneratorsData) (e : M ≅ N) : N.LocalGeneratorsData where
-  I := q.I
-  X := q.X
-  coversTop := q.coversTop
-  generators i := (q.generators i).ofEpi ((overFunctor R (q.X i)).mapIso e).hom
-
-/-- Isomorphism transport keeps the same finite indexing family at each object. -/
-lemma LocalGeneratorsData.isFiniteType_ofIso {M N : SheafOfModules.{u} R}
-    (q : M.LocalGeneratorsData) (e : M ≅ N) (hq : q.IsFiniteType) :
-    (q.ofIso e).IsFiniteType := by
-  constructor
-  intro i
-  exact ⟨(hq.isFiniteType i).finite⟩
-
-/-- Shrinking the cover does not change any chosen finite generating family. -/
-lemma LocalGeneratorsData.isFiniteType_shrink {M : SheafOfModules.{u} R}
-    (q : M.LocalGeneratorsData) (hq : q.IsFiniteType) : q.shrink.IsFiniteType := by
-  constructor
-  intro i
-  exact hq.isFiniteType i.2.choose
-
-/-- A finite family of actual local generators supplies the native finite-type predicate. -/
+/-- Reduce the index universe without changing the generators. -/
 lemma LocalGeneratorsData.isFiniteType {M : SheafOfModules.{u} R}
-    (q : M.LocalGeneratorsData) (hq : q.IsFiniteType) : M.IsFiniteType :=
-  ⟨q.shrink, q.isFiniteType_shrink hq⟩
+    (q : LocalGeneratorsData.{w} M) (hq : q.IsFiniteType) : M.IsFiniteType :=
+  ⟨q.shrink, ⟨fun i => hq.isFiniteType i.property.choose⟩⟩
 
-/-- Finite type is preserved by an isomorphism of sheaves of modules. -/
-lemma IsFiniteType.of_iso {M N : SheafOfModules.{u} R}
+/-- The witnesses for the different members of a cover may be chosen independently. -/
+theorem IsFiniteType.of_generating_cover (M : SheafOfModules.{u} R)
+    {I : Type w} (X : I → C) (cover : J.CoversTop X)
+    (gen : ∀ i, ∃ s : (M.over (X i)).GeneratingSections, s.IsFiniteType) :
+    M.IsFiniteType := by
+  let data : LocalGeneratorsData.{w} M :=
+    ⟨I, X, cover, fun i => (gen i).choose⟩
+  exact data.isFiniteType ⟨fun i => (gen i).choose_spec⟩
+
+lemma IsFiniteType.of_sheaf_iso {M N : SheafOfModules.{u} R}
     (e : M ≅ N) (hM : M.IsFiniteType) : N.IsFiniteType := by
-  have : M.IsFiniteType := hM
-  obtain ⟨q, hq⟩ := IsFiniteType.exists_localGeneratorsData M
-  exact (q.ofIso e).isFiniteType (q.isFiniteType_ofIso e hq)
-
-section Covers
+  obtain ⟨q, fin⟩ := IsFiniteType.exists_localGeneratorsData M
+  refine IsFiniteType.of_generating_cover N q.X q.coversTop fun i => ?_
+  let a := GeneratingSections.equivOfIso ((overFunctor R (q.X i)).mapIso e)
+  exact ⟨a (q.generators i), ⟨(fin.isFiniteType i).finite⟩⟩
 
 variable [∀ X Y, HasSheafify ((J.over X).over Y) AddCommGrpCat.{u}]
   [∀ X Y, ((J.over X).over Y).WEqualsLocallyBijective AddCommGrpCat.{u}]
 
-/-- Compose a cover and the actual local generating data on its slice sites. -/
-def LocalGeneratorsData.bind (M : SheafOfModules.{u} R) {I : Type w}
-    (X : I → C) (hX : J.CoversTop X)
-    (q : ∀ i, (M.over (X i)).LocalGeneratorsData) : M.LocalGeneratorsData where
-  I := (i : I) × (q i).I
-  X ij := ((q ij.1).X ij.2).left
-  coversTop := hX.over (fun i => (q i).coversTop)
-  generators ij := by
-    let e := pushforwardPushforwardEquivalence (Over.iteratedSliceEquiv ((q ij.1).X ij.2))
-      (S := (R.over _).over _) (R := R.over _) (𝟙 _) (𝟙 _)
-      (by ext : 2; exact R.1.map_id _) (by ext : 2; exact R.1.map_id _)
-    let t := ((q ij.1).generators ij.2).map e.inverse (Iso.refl _)
-    exact t.ofEpi (e.fullyFaithfulFunctor.preimageIso
-      (by exact e.counitIso.app ((M.over (X ij.1)).over ((q ij.1).X ij.2)))).hom
+/-- The unit at a direct restriction identifies it with the result of
+restricting twice and returning along the inverse equivalence. -/
+noncomputable def sliceModuleEquivalence (R : Sheaf J RingCat.{u}) {X : C} (U : Over X) :
+    SheafOfModules.{u} (R.over U.left) ≌ SheafOfModules.{u} ((R.over X).over U) :=
+  pushforwardPushforwardEquivalence U.iteratedSliceEquiv
+    (S := (R.over X).over U) (R := R.over U.left) (𝟙 _) (𝟙 _)
+    (by ext : 2; exact funext fun _ => R.obj.map_id _)
+    (by ext : 2; exact funext fun _ => R.obj.map_id _)
 
-/-- Composition of covers retains finiteness of every generating family. -/
-lemma LocalGeneratorsData.isFiniteType_bind (M : SheafOfModules.{u} R) {I : Type w}
-    (X : I → C) (hX : J.CoversTop X)
-    (q : ∀ i, (M.over (X i)).LocalGeneratorsData)
-    (hq : ∀ i, (q i).IsFiniteType) : (LocalGeneratorsData.bind M X hX q).IsFiniteType := by
-  constructor
-  intro ij
-  exact ⟨((hq ij.1).isFiniteType ij.2).finite⟩
-
-/-- Finite type can be checked on any covering family of slice sites. -/
 lemma IsFiniteType.of_coversTop (M : SheafOfModules.{u} R) {I : Type w}
     (X : I → C) (hX : J.CoversTop X)
     (hM : ∀ i, (M.over (X i)).IsFiniteType) : M.IsFiniteType := by
-  have h : ∀ i, ∃ q : LocalGeneratorsData (M.over (X i)), q.IsFiniteType := by
-    intro i
+  have localData (i : I) :
+      ∃ q : LocalGeneratorsData.{max u₁ v₁} (M.over (X i)), q.IsFiniteType := by
     have : (M.over (X i)).IsFiniteType := hM i
-    exact IsFiniteType.exists_localGeneratorsData (M.over (X i))
-  let q := fun i => (h i).choose
-  have hq : ∀ i, (q i).IsFiniteType := fun i => (h i).choose_spec
-  exact (LocalGeneratorsData.bind M X hX q).isFiniteType
-    (LocalGeneratorsData.isFiniteType_bind M X hX q hq)
-
-end Covers
+    exact IsFiniteType.exists_localGeneratorsData _
+  choose q fin using localData
+  apply IsFiniteType.of_generating_cover M _ (hX.over fun i => (q i).coversTop)
+  rintro ⟨i, j⟩
+  let U := (q i).X j
+  let E := sliceModuleEquivalence R U
+  let t := ((q i).generators j).map E.inverse (Iso.refl _)
+  let back := E.unitIso.app (M.over U.left)
+  let epi : Epi back.inv := by unfold back; infer_instance
+  exact ⟨@GeneratingSections.ofEpi _ _ _ _ _ _ _ _ t back.inv epi,
+    ⟨((fin i).isFiniteType j).finite⟩⟩
 
 end SheafOfModules

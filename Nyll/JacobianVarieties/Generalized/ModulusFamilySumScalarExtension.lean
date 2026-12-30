@@ -50,6 +50,51 @@ variable {K : Type u} [Field K] {C : Scheme.{u}}
   (G : CommGrp (Over (Spec (CommRingCat.of K)))) [IsSeparated G.X.hom]
   (q : Over.mk ((modulusComplement (modulusCurveMap D)).ι ≫ c) ⟶ G.X)
 
+/-- Evaluate a corrected family on any tuple presenting its open divisor. -/
+private theorem value_modulusFamilySum_tuple
+    (e : SchemeHomOver (𝟙 (Spec (CommRingCat.of K)))
+      ((modulusComplement (modulusCurveMap D)).ι ≫ c))
+    {B : Scheme.{u}} {b : B ⟶ Spec (CommRingCat.of K)} [IsSeparated b]
+    (H : RelativeGroupLaw K b) (hc : H.IsCommutative)
+    (f : SchemeHomOver ((modulusComplement (modulusCurveMap D)).ι ≫ c) b)
+    {T : Scheme.{u}} {t : T ⟶ Spec (CommRingCat.of K)} {n : ℕ}
+    (E : RelEffCartierDiv c n t) (hE : E.SupportedIn (modulusComplement (modulusCurveMap D)))
+    (xs : Fin n → SchemeHomOver t ((modulusComplement (modulusCurveMap D)).ι ≫ c))
+    (hxs : (E.restrictToOpen c (modulusComplement (modulusCurveMap D)) hE).I =
+      prodKerGraph ((modulusComplement (modulusCurveMap D)).ι ≫ c)
+        (fun i => (xs i).val) (fun i => (xs i).property))
+    {A : Type*} [AddCommGroup A] (v : SchemeHomOver t b → A)
+    (hv : v (H.one t) = 0) (hm : ∀ x y, v (H.mul t x y) = v x + v y) :
+    v (modulusFamilySum c D e H hc f E hE) =
+      (List.ofFn (fun i => v (NeronModelInfra.schemeHomOverComp (xs i) f))).sum -
+        n • v (GoodReductionJacobian.schemeHomOverComp t (Category.comp_id t)
+          (GoodReductionJacobian.schemeHomOverComp e.val e.property f)) := by
+  let U := modulusComplement (modulusCurveMap D)
+  let S := chooseOpenCurveSum c U H f n hc e
+  refine (value_correctedSupportedDivisorSum c U S.universal H S.sum
+    (GoodReductionJacobian.schemeHomOverComp e.val e.property f) E hE v hv hm).trans ?_
+  rw [supportedDivisorSum_evaluate_tuple c U S.universal S.tupleMap S.tupleMap_toBase
+    S.tuple_ideal H f S.sum S.tuple_sum t xs E hE hxs, H.value_sumList t v hv hm]
+  exact congrArg (fun ys : List A => ys.sum - n • v (GoodReductionJacobian.schemeHomOverComp
+    t (Category.comp_id t) (GoodReductionJacobian.schemeHomOverComp e.val e.property f)))
+    List.map_ofFn
+
+private theorem commGroupPointValue_base {F : Type u} [Field F]
+    (B : CommGrp (Over (Spec (CommRingCat.of F)))) {T X : Scheme.{u}}
+    (t : T ⟶ Spec (CommRingCat.of F)) {f : X ⟶ Spec (CommRingCat.of F)}
+    (b : Over.mk (𝟙 (Spec (CommRingCat.of F))) ⟶ Over.mk f)
+    (p : Over.mk f ⟶ B.X) :
+    commGroupPointValue B t (GoodReductionJacobian.schemeHomOverComp t (Category.comp_id t)
+      (GoodReductionJacobian.schemeHomOverComp b.left (Over.w b) ⟨p.left, Over.w p⟩)) =
+        Additive.ofMul ((Over.homMk t (Category.comp_id _) :
+          Over.mk t ⟶ Over.mk (𝟙 (Spec (CommRingCat.of F)))) ≫ b ≫ p) := rfl
+
+private theorem prodKerGraph_congr_points {S X T : Scheme.{u}} {f : X ⟶ S} {g : T ⟶ S}
+    {n : ℕ} {a b : Fin n → (T ⟶ X)} {ha : ∀ i, a i ≫ f = g} {hb : ∀ i, b i ≫ f = g}
+    (h : ∀ i, a i = b i) : prodKerGraph f a ha = prodKerGraph f b hb := by
+  obtain rfl := funext h
+  rfl
+
 /-- The actual corrected sum of a geometric divisor commutes with the
 full-divisor scalar extension and the native target-group pullback. -/
 theorem modulusFamilySum_scalarExtension_geometric
@@ -81,7 +126,7 @@ theorem modulusFamilySum_scalarExtension_geometric
   let UL := modulusComplement (modulusCurveMap DL)
   let adj := Over.mapPullbackAdj (specMap K L)
   let φ : Additive ((Over.map (specMap K L)).obj T ⟶ G.X) ≃+
-      Additive (T ⟶ extendedGroup.X) := (adj.homMulEquiv T G.X).toAdditive
+      Additive (T ⟶ extendedGroup.X) := (adj.homMulEquiv G.X T).toAdditive
   let vK : SchemeHomOver (T.hom ≫ specMap K L) G.X.hom →
       Additive (T ⟶ extendedGroup.X) := fun x =>
     φ (commGroupPointValue G (T.hom ≫ specMap K L) x)
@@ -100,30 +145,24 @@ theorem modulusFamilySum_scalarExtension_geometric
     exact φ.map_add _ _
   let qK : SchemeHomOver (U.ι ≫ c) G.X.hom := ⟨q.left, Over.w q⟩
   let qL' : SchemeHomOver (UL.ι ≫ cL) extendedGroup.X.hom := ⟨qL.left, Over.w qL⟩
-  let S := chooseOpenCurveSum c U (commGroupRelativeLaw G) qK n
-    (commGroupRelativeLaw_isCommutative G) ⟨ε.left, Over.w ε⟩
-  let SL := chooseOpenCurveSum cL UL (commGroupRelativeLaw extendedGroup) qL' n
-    (commGroupRelativeLaw_isCommutative extendedGroup) ⟨εL.left, Over.w εL⟩
   obtain ⟨xsL, hfullL, hopenL⟩ :=
     RelEffCartierDiv.exists_supported_geometric_tuple cL UL EL hEL
   let extendedPoints : Fin n → (T ⟶ Over.mk (UL.ι ≫ cL)) := fun i =>
-    Over.homMk (xsL i).1 (xsL i).2
+    Over.homMk (xsL i).val (xsL i).property
   let xs : Fin n → SchemeHomOver (T.hom ≫ specMap K L) (U.ι ≫ c) := fun i =>
     ⟨(divisorScalarExtensionPoint c D L (extendedPoints i)).left,
       Over.w (divisorScalarExtensionPoint c D L (extendedPoints i))⟩
-  have hfull : E.I = prodKerGraph c (fun i => (xs i).1 ≫ U.ι)
-      (fun i => (Category.assoc _ _ _).trans (xs i).2) := by
+  have hfull : E.I = prodKerGraph c (fun i => (xs i).val ≫ U.ι)
+      (fun i => (Category.assoc _ _ _).trans (xs i).property) := by
     let ps : Fin n → SchemeHomOver T.hom cL := fun i =>
-      ⟨(xsL i).1 ≫ UL.ι, (Category.assoc _ _ _).trans (xsL i).2⟩
+      ⟨(xsL i).val ≫ UL.ι, (Category.assoc _ _ _).trans (xsL i).property⟩
     have hproj := RelEffCartierDiv.changeBaseEquiv_I_eq_prodKerGraph c
       (specMap K L) T.hom EL ps hfullL
     simp only [EL, T, Over.mk_hom, Equiv.apply_symm_apply] at hproj
-    apply hproj.trans
-    congr 1
-    funext i
-    exact (divisorScalarExtensionPoint_inclusion c D L (extendedPoints i)).symm
+    exact hproj.trans (prodKerGraph_congr_points fun i =>
+      (divisorScalarExtensionPoint_inclusion c D L (extendedPoints i)).symm)
   have hopen : (E.restrictToOpen c U hE).I =
-      prodKerGraph (U.ι ≫ c) (fun i => (xs i).1) (fun i => (xs i).2) := by
+      prodKerGraph (U.ι ≫ c) (fun i => (xs i).val) (fun i => (xs i).property) := by
     rw [RelEffCartierDiv.restrictToOpen_I, hfull]
     exact RelEffCartierDiv.prodKerGraph_comap_openProdMap c U xs
   have hvalues (i : Fin n) :
@@ -135,60 +174,33 @@ theorem modulusFamilySum_scalarExtension_geometric
       Additive.ofMul (extendedPoints i ≫ qL)
     exact congrArg Additive.ofMul
       (modulusGroupMapScalarExtension_point c D L G q (extendedPoints i)).symm
-  have hsum :
-      vK (supportedDivisorSum c U S.universal S.sum E hE) =
-        vL (supportedDivisorSum cL UL SL.universal SL.sum EL hEL) := by
-    rw [supportedDivisorSum_evaluate_tuple c U S.universal S.tupleMap
-      S.tupleMap_toBase S.tuple_ideal (commGroupRelativeLaw G) qK S.sum S.tuple_sum
-      (T.hom ≫ specMap K L) xs E hE hopen,
-      supportedDivisorSum_evaluate_tuple cL UL SL.universal SL.tupleMap
-        SL.tupleMap_toBase SL.tuple_ideal (commGroupRelativeLaw extendedGroup)
-        qL' SL.sum SL.tuple_sum
-        T.hom xsL EL hEL hopenL,
-      (commGroupRelativeLaw G).value_sumList (T.hom ≫ specMap K L) vK hvK₁ hvK₂,
-      (commGroupRelativeLaw extendedGroup).value_sumList T.hom vL
-        (commGroupPointValue_one extendedGroup T.hom) (commGroupPointValue_mul extendedGroup T.hom),
-      List.map_ofFn, List.map_ofFn]
-    exact congrArg (fun f : Fin n → Additive (T ⟶ extendedGroup.X) => (List.ofFn f).sum)
-      (funext hvalues)
   have hbase :
       vK (GoodReductionJacobian.schemeHomOverComp (T.hom ≫ specMap K L)
         (Category.comp_id _) (GoodReductionJacobian.schemeHomOverComp
           ε.left (Over.w ε) qK)) =
       vL (GoodReductionJacobian.schemeHomOverComp T.hom (Category.comp_id _)
         (GoodReductionJacobian.schemeHomOverComp εL.left (Over.w εL) qL')) := by
-    have hp := modulusGroupMapScalarExtension_point c D L G q εL
-    have he : divisorScalarExtensionPoint c D L εL =
+    let a : T ⟶ T := Over.homMk T.hom (Category.comp_id _)
+    have hp := modulusGroupMapScalarExtension_point c D L G q (a ≫ εL)
+    have he : divisorScalarExtensionPoint c D L (a ≫ εL) =
         (Over.homMk (T.hom ≫ specMap K L) (Category.comp_id _) :
           (Over.map (specMap K L)).obj T ⟶
-            Over.mk (𝟙 (Spec (CommRingCat.of K)))) ≫ ε := by
-      exact divisorScalarExtensionPoint_lift c D L _
-    rw [he] at hp
-    change Additive.ofMul
-        (adj.homEquiv T G.X
-          ((Over.homMk (T.hom ≫ specMap K L) (Category.comp_id _) :
-            (Over.map (specMap K L)).obj T ⟶
-              Over.mk (𝟙 (Spec (CommRingCat.of K)))) ≫ ε ≫ q)) =
-      Additive.ofMul
-        ((Over.homMk T.hom (Category.comp_id _) : T ⟶ T) ≫ εL ≫ qL)
-    have hid : (Over.homMk T.hom (Category.comp_id _) : T ⟶ T) = 𝟙 T := by
-      apply Over.OverMorphism.ext
-      rfl
-    rw [hid, Category.id_comp]
-    exact congrArg Additive.ofMul (by simpa only [Category.assoc] using hp.symm)
-  simp only [T, Over.mk_hom] at hbase
+            Over.mk (𝟙 (Spec (CommRingCat.of K)))) ≫ ε :=
+      modulusBasepointScalarExtension_project c D L ε T
+    rw [he, Category.assoc, Category.assoc] at hp
+    refine (congrArg φ (commGroupPointValue_base G (T.hom ≫ specMap K L) ε q)).trans ?_
+    refine Eq.trans ?_ (commGroupPointValue_base extendedGroup T.hom εL qL).symm
+    exact congrArg Additive.ofMul hp.symm
   apply (Additive.ofMul : (T ⟶ extendedGroup.X) ≃ Additive (T ⟶ extendedGroup.X)).injective
-  change vK (correctedSupportedDivisorSum c U S.universal (commGroupRelativeLaw G)
-      S.sum (GoodReductionJacobian.schemeHomOverComp ε.left (Over.w ε) qK) E hE) =
-    vL (correctedSupportedDivisorSum cL UL SL.universal (commGroupRelativeLaw extendedGroup)
-      SL.sum (GoodReductionJacobian.schemeHomOverComp εL.left (Over.w εL) qL') EL hEL)
-  rw [value_correctedSupportedDivisorSum c U S.universal (commGroupRelativeLaw G)
-    S.sum (GoodReductionJacobian.schemeHomOverComp ε.left (Over.w ε) qK) E hE
-    vK hvK₁ hvK₂,
-    value_correctedSupportedDivisorSum cL UL SL.universal (commGroupRelativeLaw extendedGroup)
-      SL.sum (GoodReductionJacobian.schemeHomOverComp εL.left (Over.w εL) qL') EL hEL
-      vL (commGroupPointValue_one extendedGroup T.hom)
-      (commGroupPointValue_mul extendedGroup T.hom),
-    hsum, hbase]
+  refine (value_modulusFamilySum_tuple c D ⟨ε.left, Over.w ε⟩ (commGroupRelativeLaw G)
+    (commGroupRelativeLaw_isCommutative G) qK E hE xs hopen vK hvK₁ hvK₂).trans ?_
+  refine Eq.trans ?_ (value_modulusFamilySum_tuple cL DL ⟨εL.left, Over.w εL⟩
+    (commGroupRelativeLaw extendedGroup) (commGroupRelativeLaw_isCommutative extendedGroup)
+    qL' EL hEL xsL hopenL vL (commGroupPointValue_one extendedGroup T.hom)
+    (commGroupPointValue_mul extendedGroup T.hom)).symm
+  exact congrArg₂ (· - ·)
+    (congrArg (fun f : Fin n → Additive (T ⟶ extendedGroup.X) => (List.ofFn f).sum)
+      (funext hvalues))
+    (congrArg (n • ·) hbase)
 
 end AlgebraicGeometry.GeneralizedJacobian

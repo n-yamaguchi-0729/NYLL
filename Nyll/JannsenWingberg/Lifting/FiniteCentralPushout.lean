@@ -81,7 +81,7 @@ def projection : Carrier b →* G ⧸ N :=
   QuotientGroup.lift (relation b) ((QuotientGroup.mk' N).comp (MonoidHom.snd A G)) (by
     rintro _ ⟨n, rfl⟩
     apply MonoidHom.mem_ker.mpr
-    exact (QuotientGroup.eq_one_iff (N := N) n.1).2 n.2)
+    exact (QuotientGroup.eq_one_iff (N := N) n.val).2 n.property)
 
 /-- The projection has the original quotient value on representatives. -/
 @[simp] theorem projection_mk (a : A) (g : G) :
@@ -116,12 +116,12 @@ theorem coefficient_commute (a : A) (x : Carrier b) : Commute (coefficient b a) 
 
 /-- On the normal subgroup the ambient map is the original coefficient character. -/
 @[simp] theorem ambient_subtype (n : N) :
-    ambient b n.1 = coefficient b (b.hom n) := by
-  change QuotientGroup.mk' (relation b) ((1 : A), n.1) =
+    ambient b n.val = coefficient b (b.hom n) := by
+  change QuotientGroup.mk' (relation b) ((1 : A), n.val) =
     QuotientGroup.mk' (relation b) (b.hom n, (1 : G))
   apply (QuotientGroup.eq_iff_div_mem (N := relation b)).2
   refine ⟨n, ?_⟩
-  change ((b.hom n)⁻¹, n.1) = (1 / b.hom n, n.1 / 1)
+  change ((b.hom n)⁻¹, n.val) = (1 / b.hom n, n.val / 1)
   rw [one_div, div_one]
 
 /-- The projection has exactly the central coefficient subgroup as kernel. -/
@@ -168,7 +168,7 @@ def ambientMap : H →ₜ* Carrier c where
 /-- On the original kernel the pushout map takes precisely the original character values. -/
 theorem ambientMap_subtype {χ : R →ₜ* A}
     (h : c.hom.comp (quotientImageHom (R : Subgroup H) U) = χ.toMonoidHom) (r : R) :
-    ambientMap c r.1 = coefficient c (χ r) :=
+    ambientMap c r.val = coefficient c (χ r) :=
   (ambient_subtype c (quotientImageHom (R : Subgroup H) U r)).trans
     (congrArg (coefficient c) (DFunLike.congr_fun h r))
 
@@ -195,7 +195,7 @@ theorem exists_extension_of_lift [DiscreteTopology A] {χ : R →ₜ* A}
     (hχ : c.hom.comp (quotientImageHom (R : Subgroup H) U) = χ.toMonoidHom)
     (s : (H ⧸ (R : Subgroup H)) →ₜ* Carrier c)
     (hs : ∀ x, projection c (s x) = baseMap R U x) :
-    ∃ η : H →ₜ* A, ∀ r : R, η r.1 = χ r := by
+    ∃ η : H →ₜ* A, ∀ r : R, η r.val = χ r := by
   have : DiscreteTopology (Carrier c) := QuotientGroup.discreteTopology (isOpen_discrete _)
   let q : H →ₜ* H ⧸ (R : Subgroup H) :=
     { toMonoidHom := QuotientGroup.mk' (R : Subgroup H)
@@ -239,10 +239,10 @@ theorem exists_extension_of_lift [DiscreteTopology A] {χ : R →ₜ* A}
         (show Continuous (Function.invFun (coefficient c)) from continuous_of_discreteTopology).comp
           ((ambientMap c).continuous_toFun.mul r.continuous_toFun.inv) }
   refine ⟨η, fun n => coefficient_injective c ?_⟩
-  change coefficient c (value n.1) = coefficient c (χ n)
+  change coefficient c (value n.val) = coefficient c (χ n)
   rw [hValue]
-  have hqn : q n.1 = 1 := (QuotientGroup.eq_one_iff _).2 n.2
-  change ambientMap c n.1 * (s (q n.1))⁻¹ = coefficient c (χ n)
+  have hqn : q n.val = 1 := (QuotientGroup.eq_one_iff _).2 n.property
+  change ambientMap c n.val * (s (q n.val))⁻¹ = coefficient c (χ n)
   rw [hqn, map_one, inv_one, mul_one, ambientMap_subtype c hχ]
 
 /-- An invariant continuous kernel character supplies the finite-stage pushout coefficient data. -/

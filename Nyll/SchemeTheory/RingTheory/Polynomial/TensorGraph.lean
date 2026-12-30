@@ -67,7 +67,7 @@ def polynomialGraphIdeal : Ideal (A ⊗[ℤ] B) :=
 canonical change-of-scalars map. -/
 theorem polynomialGraphIdeal_le_ker :
     polynomialGraphIdeal σ A B ≤ RingHom.ker
-      (mapOfCompatibleSMul (MvPolynomial σ ℤ) ℤ ℤ A B) := by
+      (mapOfCompatibleSMul (MvPolynomial σ ℤ) ℤ ℤ A B).toRingHom := by
   apply Ideal.span_le.mpr
   rintro x ⟨j, rfl⟩
   exact polynomialGraphRelation_map_eq_zero σ A B j
@@ -77,7 +77,7 @@ there are no further relations in the kernel of the canonical map. -/
 theorem polynomialGraphIdeal_eq_ker :
     polynomialGraphIdeal σ A B = RingHom.ker
       (Algebra.TensorProduct.mapOfCompatibleSMul (MvPolynomial σ ℤ) ℤ ℤ
-        A B) := by
+        A B).toRingHom := by
   apply le_antisymm (polynomialGraphIdeal_le_ker σ A B)
   let P := MvPolynomial σ ℤ
   let J : Ideal (A ⊗[ℤ] B) := polynomialGraphIdeal σ A B
@@ -125,6 +125,7 @@ def polynomialGraphQuotientEquivTensor :
       A ⊗[MvPolynomial σ ℤ] B :=
   (Ideal.quotientEquivAlgOfEq ℤ (polynomialGraphIdeal_eq_ker σ A B)).trans
     (Ideal.quotientKerAlgEquivOfSurjective
+      (f := mapOfCompatibleSMul (MvPolynomial σ ℤ) ℤ ℤ A B)
       (Algebra.TensorProduct.mapOfCompatibleSMul_surjective (MvPolynomial σ ℤ) ℤ ℤ
         A B))
 
@@ -135,9 +136,11 @@ theorem polynomialGraphQuotientEquivTensor_mk
       Algebra.TensorProduct.mapOfCompatibleSMul (MvPolynomial σ ℤ) ℤ ℤ
         A B x := by
   change Ideal.quotientKerAlgEquivOfSurjective
+    (f := mapOfCompatibleSMul (MvPolynomial σ ℤ) ℤ ℤ A B)
     (mapOfCompatibleSMul_surjective (MvPolynomial σ ℤ) ℤ ℤ A B)
     (Ideal.quotientEquivAlgOfEq ℤ (polynomialGraphIdeal_eq_ker σ A B)
       (Ideal.Quotient.mk _ x)) = _
-  rw [Ideal.quotientEquivAlgOfEq_mk, Ideal.quotientKerAlgEquivOfSurjective_mk]
+  rw [Ideal.quotientEquivAlgOfEq_mk]
+  rfl
 
 end Algebra.TensorProduct

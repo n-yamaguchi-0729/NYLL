@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -30,27 +30,15 @@ public import Nyll.SchemeTheory.RingTheory.Smooth.AlgebraFormallyEtaleFormallySm
 public import Nyll.SchemeTheory.RingTheory.Smooth.AlgebraFormallySmoothFormallySmoothFormallyUnramifiedAeval
 public import Nyll.SchemeTheory.RingTheory.Smooth.AlgebraFormallySmoothFormallyUnramifiedAevalMaximalIdealEq
 public import Nyll.SchemeTheory.RingTheory.Smooth.AlgebraFormallySmoothLinearMapEq
-public import Nyll.SchemeTheory.RingTheory.Smooth.AlgebraFormallySmoothMaximalIdealEqSpanPerfectField
 public import Nyll.SchemeTheory.RingTheory.Smooth.AlgebraFormallySmoothMaximalIdealEqSpanSeparableResidueField
-public import Nyll.SchemeTheory.RingTheory.Smooth.AlgebraFormallySmoothQuotientSpanSingleton
-public import Nyll.SchemeTheory.RingTheory.Smooth.AlgebraIsSmoothAtFlatLocalizationAtPrime
-public import Nyll.SchemeTheory.RingTheory.Smooth.AlgebraIsSmoothAtIsSmoothAtFiber
-public import Nyll.SchemeTheory.RingTheory.Smooth.AlgebraIsStandardSmoothStandardSmooth
-public import Nyll.SchemeTheory.RingTheory.Smooth.AlgebraSmoothIsDomainIsIntegrallyClosed
 public import Nyll.SchemeTheory.RingTheory.Smooth.AlgebraSmoothIsIntegrallyClosedIsDomain
-public import Nyll.SchemeTheory.RingTheory.Smooth.AlgebraSmoothIsIntegrallyClosedKrullDimLEOne
-public import Nyll.SchemeTheory.RingTheory.Smooth.AlgebraSmoothReducedReduced
 public import Nyll.SchemeTheory.RingTheory.Smooth.CotangentLifts
 public import Nyll.SchemeTheory.RingTheory.Smooth.JacobianLocalization
 public import Nyll.SchemeTheory.RingTheory.Smooth.MathlibRingTheorySmoothAlgebraOverFieldRegularStalks
 public import Nyll.SchemeTheory.RingTheory.Smooth.RingHomFormallySmoothFormallyUnramified
-public import Nyll.SchemeTheory.RingTheory.Smooth.RingHomFormallySmoothFormallyUnramifiedEval2RingHomUniqueEqSmulD
 public import Nyll.SchemeTheory.RingTheory.Smooth.SmoothDifferentialGeneratorMappedIdeal
-public import Nyll.SchemeTheory.RingTheory.Smooth.SmoothDifferentialGeneratorTwoParameters
-public import Nyll.SchemeTheory.RingTheory.Smooth.SmoothReduced
 public import Nyll.SchemeTheory.RingTheory.Smooth.SmoothUnramifiedPolynomialTwoParameters
-public import Nyll.SchemeTheory.RingTheory.Smooth.StandardSmoothFibreRegularity
-public import Nyll.SchemeTheory.RingTheory.Smooth.RegularBase
+public import StacksFrontier.RingTheory.Smooth.RegularRing
 public import Nyll.SchemeTheory.RingTheory.Smooth.UniformizerPrimeFiber
 public import Nyll.SchemeTheory.RingTheory.Smooth.StandardSmoothFieldSubalgebra
 
@@ -98,3 +86,5 @@ public import Nyll.SchemeTheory.RingTheory.Smooth.SmoothApproximationFactorizati
 public import Nyll.SchemeTheory.RingTheory.Smooth.GeneralApproximationFactorization
 public import Nyll.SchemeTheory.RingTheory.Smooth.SmoothLocusIdeal
 public import Nyll.SchemeTheory.RingTheory.Smooth.SmoothQuadraticPolynomialCover
+public import StacksFrontier.RingTheory.Smooth.LocusBaseChangeAtPrime
+public import StacksFrontier.RingTheory.Smoothing.LiftingLemma.SmoothAtCriteria

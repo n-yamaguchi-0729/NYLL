@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -76,23 +76,23 @@ private theorem exists_weightedTraceLift (Q : ℕ)
     apply MonoidHom.mem_ker.mpr
     change κ (π x) = 1
     rw [show π x = 1 from MonoidHom.mem_ker.mp hx, map_one]
-  let i : P →ₜ* U := ⟨Subgroup.inclusion hPU, continuous_subtype_val.subtype_mk _⟩
+  let i : P →ₜ* U := ⟨Subgroup.inclusion hPU, continuous_subtypeVal.subtype_mk _⟩
   let α : T →* MulAut P := (MulAut.conjNormal : _ →* MulAut P).comp s.toMonoidHom
   have hα (t : T) : Continuous (α t : P → P) :=
     (ProCGroups.Subgroup.conjNormalContinuousMulEquiv P (s t)).continuous_toFun
   have hInvariant (t : κ.toMonoidHom.ker) (x : P) :
-      (c.comp i) (α t.1 x) = (c.comp i) x := by
-    let a : U := ⟨s t.1, MonoidHom.mem_ker.mpr (by
-      change κ (π (s t.1)) = 1
+      (c.comp i) (α t.val x) = (c.comp i) x := by
+    let a : U := ⟨s t.val, MonoidHom.mem_ker.mpr (by
+      change κ (π (s t.val)) = 1
       rw [hs_apply]
-      exact MonoidHom.mem_ker.mp t.2)⟩
-    have he : i (α t.1 x) = a * i x * a⁻¹ := Subtype.ext rfl
-    change c (i (α t.1 x)) = c (i x)
+      exact MonoidHom.mem_ker.mp t.property)⟩
+    have he : i (α t.val x) = a * i x * a⁻¹ := Subtype.ext rfl
+    change c (i (α t.val x)) = c (i x)
     rw [he, map_mul, map_mul, map_inv, mul_comm (c a), mul_assoc, mul_inv_cancel, mul_one]
-  let C : {ψ : P →ₜ* A // ∀ t : κ.toMonoidHom.ker, ∀ x : P, ψ (α t.1 x) = ψ x} :=
+  let C : {ψ : P →ₜ* A // ∀ t : κ.toMonoidHom.ker, ∀ x : P, ψ (α t.val x) = ψ x} :=
     ⟨c.comp i, hInvariant⟩
   let ψ := invariantCharacterEquivRightTranslation (B := A) α hα κ.toMonoidHom hu.surjective C
-  let ψA : P →ₜ* Multiplicative (Δ → R) := ψ.1
+  let ψA : P →ₜ* Multiplicative (Δ → R) := ψ.val
   let trace : Multiplicative (Δ → R) →ₜ* A :=
     ⟨AddMonoidHom.toMultiplicative (modelCharacterTrace χR).toAddMonoidHom,
       continuous_of_discreteTopology⟩
@@ -100,12 +100,12 @@ private theorem exists_weightedTraceLift (Q : ℕ)
   have hAct (t : T) (x : P) :
       φ (α t x) = multiplicativeLinearAction ρ (κ t) (φ x) := by
     apply Multiplicative.toAdd.injective
-    have he : (fun δ => (ψ.1 (α t x) δ).toAdd) = fun δ => (ψ.1 x (δ * κ t)).toAdd :=
-      funext fun δ => congrArg Multiplicative.toAdd (ψ.2 t x δ)
-    change modelCharacterTrace χR (fun δ => (ψ.1 (α t x) δ).toAdd) =
-      (χR (κ t) : R) * modelCharacterTrace χR (fun δ => (ψ.1 x δ).toAdd)
+    have he : (fun δ => (ψ.val (α t x) δ).toAdd) = fun δ => (ψ.val x (δ * κ t)).toAdd :=
+      funext fun δ => congrArg Multiplicative.toAdd (ψ.property t x δ)
+    change modelCharacterTrace χR (fun δ => (ψ.val (α t x) δ).toAdd) =
+      (χR (κ t) : R) * modelCharacterTrace χR (fun δ => (ψ.val x δ).toAdd)
     rw [he]
-    exact trace_rightTranslation χR (κ t) (fun δ => (ψ.1 x δ).toAdd)
+    exact trace_rightTranslation χR (κ t) (fun δ => (ψ.val x δ).toAdd)
   let inlC : A →ₜ* E := ⟨SemidirectProduct.inl, continuous_of_discreteTopology⟩
   let inrC : Δ →ₜ* E := ⟨SemidirectProduct.inr, continuous_of_discreteTopology⟩
   obtain ⟨F, hFKer, hFSection⟩ := exists_continuousHom_of_splitKernel
@@ -119,17 +119,17 @@ private theorem exists_weightedTraceLift (Q : ℕ)
   refine ⟨φ, F, hFKer, hFSection, ?_⟩
   intro r hr
   let rP : P := ⟨r.val, MonoidHom.mem_ker.mpr hr⟩
-  have hProfile : (fun δ => (ψ.1 rP δ).toAdd) =
+  have hProfile : (fun δ => (ψ.val rP δ).toAdd) =
       fun δ => (c (MulAut.conjNormal (s (u δ)) r)).toAdd := by
     funext δ
     have hx := invariantCharacterEquivRightTranslation_apply α hα κ.toMonoidHom
       hu.surjective C (u δ) rP
-    change ψ.1 rP (κ (u δ)) = c (i (α (u δ) rP)) at hx
+    change ψ.val rP (κ (u δ)) = c (i (α (u δ) rP)) at hx
     rw [hu] at hx
     have hrEq : i (α (u δ) rP) = MulAut.conjNormal (s (u δ)) r :=
       Subtype.ext rfl
     exact congrArg Multiplicative.toAdd (hx.trans (congrArg c hrEq))
-  change modelCharacterTrace χR (fun δ => (ψ.1 rP δ).toAdd) = _
+  change modelCharacterTrace χR (fun δ => (ψ.val rP δ).toAdd) = _
   rw [hProfile]
 
 section CofinalTrace
@@ -179,14 +179,14 @@ private theorem cofinal_relator_trace_pow_one (hp : 2 < p)
   let x₁ : P := ⟨relativeGenerator p .wildOne, MonoidHom.mem_ker.mpr (by
     change tameProjection p h (fromRelativeFree p h (relativeGenerator p .wildOne)) = 1
     rw [hProjGen, tameProjection_wildOne])⟩
-  have hrP : r.1 ∈ P := by
-    have hrG : r.1 ∈ (fromRelativeFree p h).toMonoidHom.ker := by
+  have hrP : r.val ∈ P := by
+    have hrG : r.val ∈ (fromRelativeFree p h).toMonoidHom.ker := by
       rw [hr, fromRelativeFree_ker]
       exact ProCGroups.Presentations.subset_closedNormalClosure _ (Set.mem_singleton _)
     apply MonoidHom.mem_ker.mpr
-    change tameProjection p h (fromRelativeFree p h r.1) = 1
-    rw [show fromRelativeFree p h r.1 = 1 from MonoidHom.mem_ker.mp hrG, map_one]
-  let rP : P := ⟨r.1, hrP⟩
+    change tameProjection p h (fromRelativeFree p h r.val) = 1
+    rw [show fromRelativeFree p h r.val = 1 from MonoidHom.mem_ker.mp hrG, map_one]
+  let rP : P := ⟨r.val, hrP⟩
   let σ := κ (TamePresentation.sigma p)
   let τ := κ (TamePresentation.tau p)
   have ht : σ * τ * σ⁻¹ = τ ^ p := by
@@ -252,18 +252,18 @@ private theorem cofinal_relator_trace_pow_one (hp : 2 < p)
       (wildAuxiliary p h (inr σ) (inr τ) z)⁻¹ = 1 at hComm
     change wildRelator p h (inr σ) (inr τ) x z = 1
     simp only [wildRelator, hConj, hAngle, hPow, hComm, mul_one, inv_mul_cancel]
-  have hFr : F r.1 = 1 := by
+  have hFr : F r.val = 1 := by
     rw [hr, freeWildRelator, map_wildRelator, map_wildRelator]
     change wildRelator p h (F (relativeGenerator p .frobenius))
-      (F (relativeGenerator p .inertia)) (F x₀.1) (F x₁.1) = 1
+      (F (relativeGenerator p .inertia)) (F x₀.val) (F x₁.val) = 1
     rw [← relativeTameSection_sigma p, ← relativeTameSection_tau p]
     change wildRelator p h (F (s (TamePresentation.sigma p)))
-      (F (s (TamePresentation.tau p))) (F x₀.1) (F x₁.1) = 1
+      (F (s (TamePresentation.tau p))) (F x₀.val) (F x₁.val) = 1
     rw [hFSection, hFSection, hFKer x₀, hFKer x₁]
     exact hScalar (φ x₀).toAdd (φ x₁).toAdd
   have hZero : φ rP = 1 := by
     have he := hFKer rP
-    change F r.1 = _ at he
+    change F r.val = _ at he
     rw [hFr] at he
     exact congrArg SemidirectProduct.left he.symm
   have hTraceR := hTrace r (MonoidHom.mem_ker.mp hrP)

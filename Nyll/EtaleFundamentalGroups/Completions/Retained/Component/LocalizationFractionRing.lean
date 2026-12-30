@@ -78,12 +78,12 @@ noncomputable def retainedCompletedChosenComponentLocalizationAlgebra
       (g := j.toRingHom) fun y ↦ by
         rw [isUnit_iff_ne_zero]
         intro hy
-        apply y.2
+        apply y.property
         apply hNQ
         rw [← retainedCompletedChosenComponentAlgHom_ker
           (R := R) (R' := R') (S := S) (K := K) (L := L)
           (K' := K') N]
-        change j y.1 = 0
+        change j y.val = 0
         exact hy).toAlgebra
 
 /-- The localization map extends the original retained finite-model map. -/
@@ -231,7 +231,7 @@ theorem retainedCompletedChosenComponentLocalization_isFractionRing
   let t₀ : G₀ := e.symm t
   obtain ⟨⟨x, s⟩, ht⟩ := IsLocalization.surj M t₀
   have hsN : (s : T) ∉ N := by
-    exact hdisjoint.notMem_of_mem_left s.2
+    exact hdisjoint.notMem_of_mem_left s.property
   have hjs : j (s : T) ≠ 0 := by
     intro hs
     apply hsN

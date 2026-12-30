@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelEffCartierDiv_exists_I_eq_prodKerGraph_and_supportedIn.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -18,92 +12,48 @@ public import Mathlib.AlgebraicGeometry.IdealSheaf.Basic
 public import Nyll.AlgebraicCurves.RelativeDivisors.PointSums.RelEffCartierDivSum
 public import Nyll.AlgebraicCurves.RelativeDivisors.Support.RelEffCartierDivSupportedIn
 public import Nyll.AlgebraicCurves.RelativeDivisors.Support.SupportedInIEqMul
+public import Nyll.AlgebraicCurves.RelativeDivisors.Support.SupportedInOfPoint
 
-/-!
-# Rel Eff Cartier Div exists I eq prod Ker Graph and supported In
--/
+/-! # Finite sums of divisors supported on the smooth locus -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.RelativeDivisors.Proofs
-namespace RelEffCartierDiv_exists_I_eq_prodKerGraph_and_supportedIn
-open _root_.AlgebraicGeometry.Scheme.IdealSheafData.IdealHom in
-attribute [-instance]
-  instNeg
-  instSMulInt
-  instAddCommGroup
-  instAdd
-  instSub
-  instModuleCarrierObjOppositeOpensCarrierCarrierCommRingCatPresheafOpOpensTop
-  instSMulCarrierObjOppositeOpensCarrierCarrierCommRingCatPresheafOpOpensTop
-  instSMulNat
-  instZero
-attribute [-simp] AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.sub_app
-  AlgebraicGeometry.Scheme.IdealSheafData.sres_sresTop
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.add_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.IdealSheafData.coe_resLE
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.smul_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.coe_ofLE_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.ideal_range
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.zero_app
-  AlgebraicGeometry.Scheme.IdealSheafData.sres_sres
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.comp_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.neg_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.id_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.coe_mulRight_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.nsmul_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.mk.injEq
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.zsmul_app
+open CategoryTheory CategoryTheory.Limits
 
 universe u
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry
+namespace AlgebraicGeometry.RelEffCartierDiv
 
-namespace FltWs21
-namespace M10b
+private theorem productOnOpen {𝒞 S : Scheme.{u}} {f : 𝒞 ⟶ S} [IsSeparated f]
+    {T : Scheme.{u}} {g : T ⟶ S} (U : 𝒞.Opens) [SmoothOfRelativeDimension 1 (U.ι ≫ f)]
+    {ι : Type*} (P : ι → RelEffCartierDiv f 1 g) (hP : ∀ i, (P i).SupportedIn U)
+    (s : Finset ι) :
+    ∃ D : RelEffCartierDiv f s.card g, D.I = ∏ i ∈ s, (P i).I ∧ D.SupportedIn U := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    rw [Finset.card_empty, Finset.prod_empty, Scheme.IdealSheafData.one_eq_top]
+    refine ⟨empty f g, empty_I f g, ?_⟩
+    unfold SupportedIn
+    rw [empty_I, Scheme.IdealSheafData.support_top]
+    exact Set.empty_subset _
+  | @insert i s hi ih =>
+    rw [Finset.card_insert_of_notMem hi, Finset.prod_insert hi]
+    obtain ⟨D, eq, inside⟩ := ih
+    obtain ⟨E, prod, loc⟩ := exists_supportedIn_I_eq_mul_of_supportedIn U D (P i) inside (hP i)
+    exact ⟨E, prod.trans (by rw [eq, mul_comm]), loc⟩
 
-theorem supportedIn_ofPoint {𝒞 S : Scheme.{u}} {f : 𝒞 ⟶ S} [IsSeparated f] (U : 𝒞.Opens)
-    {T : Scheme.{u}} {g : T ⟶ S} (a : T ⟶ 𝒞) (ha : a ≫ f = g) (haU : Set.range a.base ⊆ (U : Set
-      𝒞)) :
-    (RelEffCartierDiv.ofPoint f a ha).SupportedIn U := by
-  intro x hx
-  rw [RelEffCartierDiv.ofPoint_I] at hx
-  have hx' : x ∈ ((graphOver f a ha).ker.support : Set ↥(pullback f g)) := hx
-  rw [Scheme.Hom.support_ker, (IsClosedImmersion.isClosedEmbedding (graphOver f a
-    ha)).isClosed_range.closure_eq] at hx'
-  obtain ⟨t, rfl⟩ := hx'
-  change pullback.fst f g (graphOver f a ha t) ∈ U
-  rw [← Scheme.Hom.comp_apply, graphOver_fst]
-  exact haU ⟨t, rfl⟩
-
-end FltWs21.M10b
-
-theorem _root_.AlgebraicGeometry.RelEffCartierDiv.exists_I_eq_prodKerGraph_and_supportedIn
+theorem exists_I_eq_prodKerGraph_and_supportedIn
     {𝒞 S : Scheme.{u}} {f : 𝒞 ⟶ S} [IsSeparated f] (U : 𝒞.Opens) [SmoothOfRelativeDimension 1 (U.ι
       ≫ f)]
     {e : ℕ} {T : Scheme.{u}} {g : T ⟶ S} (a : Fin e → (T ⟶ 𝒞)) (ha : ∀ i, a i ≫ f = g)
     (haU : ∀ i, Set.range (a i).base ⊆ (U : Set 𝒞)) :
     ∃ D : RelEffCartierDiv f e g, D.I = prodKerGraph f a ha ∧ D.SupportedIn U := by
-  induction e with
-  | zero =>
-      refine ⟨RelEffCartierDiv.empty f g, ?_, ?_⟩
-      · rw [RelEffCartierDiv.empty_I, prodKerGraph_zero]
-      · intro x hx
-        rw [RelEffCartierDiv.empty_I] at hx
-        have : x ∈ ((⊤ : (pullback f g).IdealSheafData).support : Set ↥(pullback f g)) := hx
-        rw [Scheme.IdealSheafData.support_top] at this
-        exact False.elim this
-  | succ e ih =>
-      obtain ⟨D', hD'I, hD'U⟩ := ih (fun i => a i.succ) (fun i => ha i.succ) (fun i => haU i.succ)
-      obtain ⟨F, hFI, hFU⟩ :=
-        AlgebraicGeometry.RelEffCartierDiv.exists_supportedIn_I_eq_mul_of_supportedIn U D'
-        (RelEffCartierDiv.ofPoint f (a 0) (ha 0)) hD'U (FltWs21.M10b.supportedIn_ofPoint U (a 0)
-          (ha 0) (haU 0))
-      refine ⟨F, ?_, hFU⟩
-      rw [hFI, hD'I, RelEffCartierDiv.ofPoint_I, prodKerGraph_succ, mul_comm]
-end RelEffCartierDiv_exists_I_eq_prodKerGraph_and_supportedIn
-end AlgebraicCurves.RelativeDivisors.Proofs
-end ProofImplementation
+  let P (i : Fin e) := ofPoint f (a i) (ha i)
+  have loc (i : Fin e) : (P i).SupportedIn U :=
+    supportedIn_ofPoint (a i) (ha i) U (fun t => haU i ⟨t, rfl⟩)
+  have h := productOnOpen U P loc Finset.univ
+  rw [show (Finset.univ : Finset (Fin e)).card = e from Finset.card_fin e] at h
+  simpa only [P, ofPoint_I, prodKerGraph_eq_prod] using h
+
+end AlgebraicGeometry.RelEffCartierDiv

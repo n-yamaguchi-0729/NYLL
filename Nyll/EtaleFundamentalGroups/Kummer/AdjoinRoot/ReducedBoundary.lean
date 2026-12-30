@@ -30,10 +30,8 @@ public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.UniformizerRamificat
 public import Nyll.EtaleFundamentalGroups.Kummer.Radicals.Explicit
 public import Nyll.EtaleFundamentalGroups.Kummer.RootCovers.Local.Basic
 public import Nyll.EtaleFundamentalGroups.Kummer.RootCovers.Local.Residue
-public import Nyll.EtaleFundamentalGroups.Kummer.UnitAbsorption.HigherRadical
-public import Nyll.EtaleFundamentalGroups.Kummer.UnitAbsorption.HigherRadicalActualFactor
-public import Nyll.SchemeTheory.RingTheory.Reduced.ReducedCartierDivisor
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDomain
+public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.SmoothBaseChange
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.TameRamification.StandardExample
 
 /-!
 # Kummer covers at a reduced boundary
@@ -64,16 +62,6 @@ open scoped TensorProduct
 
 universe u
 
-/-- The actual base change of a root algebra to the localization at an
-arbitrary prime, with the mapped radicand written explicitly. -/
-def adjoinRootAtPrimeBaseChangeAlgEquiv
-    {A : Type u} [CommRing A] (P : Ideal A) [P.IsPrime] (n : ℕ) (f : A) :
-    (Localization.AtPrime P ⊗[A] AdjoinRoot (X ^ n - C f)) ≃ₐ[Localization.AtPrime P]
-      AdjoinRoot (X ^ n - C (algebraMap A (Localization.AtPrime P) f)) :=
-  (adjoinRootBaseChangeAlgEquiv (S := Localization.AtPrime P) (X ^ n - C f)).trans
-    (AdjoinRoot.algEquivOfEq (Localization.AtPrime P) _ _ (by
-      rw [Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_X, Polynomial.map_C]))
-
 /-- Over a prime containing the radicand, the base-changed positive root
 cover is already local. Its actual closed-point preimage lies over that
 prime, and the root cover is the localization at this preimage. -/
@@ -83,45 +71,30 @@ theorem isLocalization_adjoinRootAtPrime_closedPoint
     let V := Localization.AtPrime P
     let C₀ := AdjoinRoot (X ^ n - C f)
     let B := AdjoinRoot (X ^ n - C (algebraMap A V f))
-    let e := adjoinRootAtPrimeBaseChangeAlgEquiv P n f
-    let : Algebra C₀ B :=
-      (e.toRingHom.comp (Algebra.TensorProduct.includeRight :
-        C₀ →ₐ[A] V ⊗[A] C₀).toRingHom).toAlgebra
+    let : Algebra C₀ B := rootBaseChangeRootAlgebra A V n f
     let : IsLocalRing B := isLocalRing_adjoinRoot_X_pow_sub_C hn
       ((IsLocalization.AtPrime.to_map_mem_maximal_iff V P f).mpr hfP)
     let q := (IsLocalRing.maximalIdeal B).comap (algebraMap C₀ B)
-    let : q.IsPrime := Ideal.comap_isPrime (algebraMap C₀ B) _
+    let : q.IsPrime := Ideal.comap_isPrime (IsLocalRing.maximalIdeal B) (algebraMap C₀ B)
     q.under A = P ∧ IsLocalization q.primeCompl B := by
-  intro V C₀ B e hCB hlocal q hq
+  intro V C₀ B hCB hlocal q hq
   have : Module.FaithfullyFlat V B :=
     faithfullyFlat_adjoinRoot_X_pow_sub_C hn (algebraMap A V f)
-  have hbase (a : A) : algebraMap C₀ B (algebraMap A C₀ a) =
-      algebraMap V B (algebraMap A V a) := by
-    change e (1 ⊗ₜ[A] algebraMap A C₀ a) =
-      algebraMap V B (algebraMap A V a)
-    calc
-      e (1 ⊗ₜ[A] algebraMap A C₀ a) =
-          e (algebraMap V (V ⊗[A] C₀) (algebraMap A V a)) := by
-        congr 1
-        exact (Algebra.TensorProduct.tmul_one_eq_one_tmul a).symm
-      _ = _ := e.commutes _
   have hunder : q.under A = P := by
     ext a
     change algebraMap C₀ B (algebraMap A C₀ a) ∈
       IsLocalRing.maximalIdeal B ↔ a ∈ P
-    rw [hbase]
+    rw [rootBaseChangeRootAlgebra_base A V n f a]
     change algebraMap A V a ∈
       (IsLocalRing.maximalIdeal B).comap (algebraMap V B) ↔ a ∈ P
     rw [IsLocalRing.maximalIdeal_comap]
     exact IsLocalization.AtPrime.to_map_mem_maximal_iff V P a
   refine ⟨hunder, ?_⟩
   let M := Algebra.algebraMapSubmonoid C₀ P.primeCompl
-  let : Algebra C₀ (V ⊗[A] C₀) := Algebra.TensorProduct.rightAlgebra
-  let eC : (V ⊗[A] C₀) ≃ₐ[C₀] B :=
-    { e.toRingEquiv with commutes' := fun _ ↦ rfl }
-  have : IsLocalization M (V ⊗[A] C₀) :=
-    IsLocalization.tensorRight (R := A) (S := C₀) (A := V) P.primeCompl
-  have : IsLocalization M B := IsLocalization.isLocalization_of_algEquiv M eC
+  have : IsLocalization M (C₀ ⊗[A] V) :=
+    IsLocalization.tensor (R := A) (S := C₀) (A := V) P.primeCompl
+  have : IsLocalization M B :=
+    IsLocalization.isLocalization_of_algEquiv M (rootBaseChangeOverRootAlgEquiv A V n f)
   have hMle : M ≤ q.primeCompl := by
     rintro _ ⟨a, ha, rfl⟩
     change algebraMap A C₀ a ∉ q
@@ -151,11 +124,10 @@ theorem standardKummerCover_reducedBoundary
     {n : ℕ} (hn : 0 < n) (hnUnit : IsUnit (n : A)) :
     let V := Localization.AtPrime P
     let B := AdjoinRoot (X ^ n - C (algebraMap A V f))
-    let : IsRegularLocalRing V :=
-      SchemeTheory.isRegularLocalRing_localizationAtPrime_of_reduced_quotient f hf P hP
-    let : IsDomain V := IsRegularLocalRing.isDomain V
-    let : IsDiscreteValuationRing V :=
-      SchemeTheory.isDiscreteValuationRing_localizationAtPrime_of_reduced_quotient f hf P hP
+    let hvaluation :=
+      AlgebraicGeometry.isDiscreteValuationRing_of_mem_minimalPrimes hf inferInstance hP V
+    let : IsDomain V := hvaluation.choose
+    let : IsDiscreteValuationRing V := hvaluation.choose_spec.1
     ∃ hdomain : IsDomain B,
       let : IsDomain B := hdomain
       ∃ hdvr : IsDiscreteValuationRing B,
@@ -167,17 +139,15 @@ theorem standardKummerCover_reducedBoundary
           Function.Bijective (IsLocalRing.ResidueField.map (algebraMap V B)) ∧
           IsUnit ((IsLocalRing.maximalIdeal B).ramificationIdx V :
             IsLocalRing.ResidueField V) := by
-  intro V B hregular hdomainV hdvrV
+  intro V B hvaluation hdomainV hdvrV
   let π : V := algebraMap A V f
-  have hmax : IsLocalRing.maximalIdeal V = Ideal.span ({π} : Set V) :=
-    SchemeTheory.maximalIdeal_localizationAtPrime_eq_span_of_reduced_quotient f P hP
-  have hπ : Prime π :=
-    ((IsDiscreteValuationRing.irreducible_iff_uniformizer π).mpr hmax).prime
+  have hπ : Prime π := hvaluation.choose_spec.2.prime
   refine ⟨isDomain_adjoinRoot_X_pow_sub_C_of_prime hn π hπ, ?_⟩
   intro hdomainB
   refine ⟨isDiscreteValuationRing_adjoinRoot_X_pow_sub_C_of_prime hn π hπ, ?_⟩
   intro hdvrB hflat
-  have : Module.Finite V B := (Polynomial.monic_X_pow_sub_C π hn.ne').finite_adjoinRoot
+  have : Module.Finite V B :=
+    @AlgebraicGeometry.standardTamelyRamifiedAlgebra_finite _ _ π _ ⟨hn.ne'⟩
   have : Algebra.IsIntegral V B := Algebra.IsIntegral.of_finite V B
   have hindex : (IsLocalRing.maximalIdeal B).ramificationIdx V = n :=
     ramificationIdx_adjoinRoot_uniformizer hn π hπ

@@ -1,114 +1,44 @@
+/-
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
+-/
+
 module
 
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_SemilinearAut_eq_of_baseAut_eq_of_forall_smul_place_eq.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
-public import Nyll.AlgebraicCurves.Divisors.Maps.Semilinear
-public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
-public import Nyll.AlgebraicCurves.Places.Restriction.AlgEquivEqOneSmulPlaceEq
 public import Nyll.AlgebraicCurves.Divisors.Semilinear.AlgAutSmulPlace
+public import Nyll.AlgebraicCurves.Places.Restriction.AlgEquivEqOneSmulPlaceEq
 
-/-!
-# Semilinear Aut eq of base Aut eq of forall smul place eq
--/
+/-! # Comparison over a common action on constants -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Divisors.Semilinear.Proofs
-namespace SemilinearAut_eq_of_baseAut_eq_of_forall_smul_place_eq
-attribute [-instance]
-  AlgebraicCurve.Place.instIsRankOneDiscreteWithZeroMultiplicativeIntAdicValuation
-  AlgebraicCurve.Place.instIsTrivialOnWithZeroMultiplicativeIntAdicValuation
-attribute [-simp] AlgebraicCurve.Place.congrEquiv_symm_apply
-  AlgebraicCurve.RationalFunctionField.heightOneSpectrumOfIrreducible_asIdeal
-  AlgebraicCurve.Place.congrRingEquiv_toValuationSubring AlgebraicCurve.Place.congrEquiv_apply
-  AlgebraicCurve.Place.coe_comapSymmRingEquiv_apply
-  AlgebraicCurve.RationalFunctionField.deg_placeOfPoint
+namespace AlgebraicCurve.SemilinearAut
 
 universe u v
 
-open AlgebraicCurve
-
-namespace QForm1b
-
-variable {K : Type u} {F : Type v} [Field K] [Field F] [Algebra K F]
-
-/--
-The algebra automorphism underlying a semilinear automorphism whose base automorphism is the
-identity.
--/
-noncomputable def algEquivOfBaseAutEqOne (k : SemilinearAut K F) (hk : SemilinearAut.baseAut k = 1)
-  :
-    F ≃ₐ[K] F :=
-  AlgEquiv.ofRingEquiv (f := SemilinearAut.toRingAut k) fun a => by
-    rw [SemilinearAut.commutes k a, hk]
-    rfl
-
-theorem ofAlgAut_algEquivOfBaseAutEqOne (k : SemilinearAut K F) (hk : SemilinearAut.baseAut k = 1) :
-    SemilinearAut.ofAlgAut (algEquivOfBaseAutEqOne k hk) = k := by
-  apply Subtype.ext
-  apply Prod.ext
-  · exact RingEquiv.ext fun _ => rfl
-  · exact hk.symm
-
-end QForm1b
-
-open QForm1b in
-theorem solution
+theorem eq_of_baseAut_eq_of_forall_smul_place_eq
     {K : Type u} {F : Type v} [Field K] [IsAlgClosed K] [Field F] [Algebra K F] [IsCurveOver K F]
     [Algebra.EssFiniteType K F]
     (g g' : SemilinearAut K F) (hb : SemilinearAut.baseAut g = SemilinearAut.baseAut g')
     (h : ∀ v : Place K F, g • v = g' • v) : g = g' := by
-  set k : SemilinearAut K F := g⁻¹ * g' with hkdef
-  have hk : SemilinearAut.baseAut k = 1 := by
-    rw [hkdef, SemilinearAut.baseAut_mul, SemilinearAut.baseAut_inv, hb]
-    exact inv_mul_cancel (SemilinearAut.baseAut g')
-  have hkv : ∀ v : Place K F, k • v = v := fun v => by
-    rw [hkdef, mul_smul, ← h v, inv_smul_smul]
-  have hσv : ∀ v : Place K F, algEquivOfBaseAutEqOne k hk • v = v := fun v => by
-    rw [← SemilinearAut.ofAlgAut_smul_place, ofAlgAut_algEquivOfBaseAutEqOne k hk, hkv v]
-  have hσ1 : algEquivOfBaseAutEqOne k hk = 1 :=
-    AlgebraicCurve.AlgEquiv.eq_one_of_forall_smul_place_eq _ hσv
-  have hk1 : k = 1 := by
-    rw [← ofAlgAut_algEquivOfBaseAutEqOne k hk, hσ1, map_one]
-  exact inv_mul_eq_one.1 hk1
+  let e := (toRingAut g').symm.trans (toRingAut g)
+  have fixed (a : K) : e (algebraMap K F a) = algebraMap K F a := by
+    obtain ⟨b, rfl⟩ := (baseAut g').surjective a
+    change toRingAut g ((toRingAut g').symm _) = _
+    rw [← commutes g' b, RingEquiv.symm_apply_apply, commutes, hb, commutes]
+  let σ : F ≃ₐ[K] F := AlgEquiv.ofCommutes (e := e) fixed
+  have factor : ofAlgAut σ * g' = g := by
+    apply Subtype.ext
+    refine Prod.ext (RingEquiv.ext fun x => ?_) ?_
+    · exact congrArg (toRingAut g) ((toRingAut g').symm_apply_apply x)
+    · change baseAut (ofAlgAut σ * g') = baseAut g
+      rw [baseAut_mul, baseAut_ofAlgAut, one_mul, hb]
+  have agrees (v : Place K F) : σ • (g' • v) = g' • v := by
+    rw [← ofAlgAut_smul_place, ← mul_smul, factor, h]
+  have trivial := AlgebraicCurve.AlgEquiv.eq_one_of_forall_smul_place_eq σ fun v => by
+    simpa only [smul_inv_smul] using agrees (g'⁻¹ • v)
+  rw [trivial, map_one, one_mul] at factor
+  exact factor.symm
 
-end SemilinearAut_eq_of_baseAut_eq_of_forall_smul_place_eq
-end AlgebraicCurves.Divisors.Semilinear.Proofs
-end ProofImplementation
-
-
-attribute [-instance]
-  AlgebraicCurve.Place.instIsRankOneDiscreteWithZeroMultiplicativeIntAdicValuation
-  AlgebraicCurve.Place.instIsTrivialOnWithZeroMultiplicativeIntAdicValuation
-attribute [-simp] AlgebraicCurve.Place.congrEquiv_symm_apply
-  AlgebraicCurve.RationalFunctionField.heightOneSpectrumOfIrreducible_asIdeal
-  AlgebraicCurve.Place.congrRingEquiv_toValuationSubring AlgebraicCurve.Place.congrEquiv_apply
-  AlgebraicCurve.Place.coe_comapSymmRingEquiv_apply
-  AlgebraicCurve.RationalFunctionField.deg_placeOfPoint
-
-open AlgebraicCurve
-
-universe u v
-
-open AlgebraicCurves.Divisors.Semilinear.Proofs in
-open SemilinearAut_eq_of_baseAut_eq_of_forall_smul_place_eq
-  renaming solution → semilinearProof in
-theorem AlgebraicCurve.SemilinearAut.eq_of_baseAut_eq_of_forall_smul_place_eq
-    {K : Type u} {F : Type v} [Field K] [IsAlgClosed K] [Field F] [Algebra K F] [IsCurveOver K F]
-    [Algebra.EssFiniteType K F]
-    (g g' : SemilinearAut K F) (hb : SemilinearAut.baseAut g = SemilinearAut.baseAut g')
-    (h : ∀ v : Place K F, g • v = g' • v) : g = g' := by
-  exact semilinearProof (K := K) (F := F) (g := g) (g' := g') (hb := hb) (h := h)
+end AlgebraicCurve.SemilinearAut

@@ -9,7 +9,7 @@ module
 public import Nyll.SchemeTheory.Modules.Frames.FrameHomExt
 public import Nyll.SchemeTheory.Modules.Frames.IsFrameOnPullbackLocalSection
 public import Nyll.SchemeTheory.Modules.Functoriality.PullbackLocalSection
-public import Nyll.SchemeTheory.Modules.Tensor.TensorPowerFrames
+public import Nyll.SchemeTheory.Modules.Tensor.TensorFrames
 public import Nyll.SchemeTheory.Modules.Tensor.TensorPowers
 public import Nyll.SchemeTheory.ProjectiveSpace.Basic
 public import Nyll.SchemeTheory.ProjectiveSpace.StandardChartsBaseChange
@@ -130,7 +130,7 @@ theorem twistingPowerBaseChangeIso_hom_comp
     (fun j => twistingPowerBaseChangeIso_hom_coordinatePower R B n d j.down)
   intro j
   have hpower :=
-    (isFrameOn_twistingCoordinateSection R n j.down).tensorPowSection_monoidalV2 d
+    (isFrameOn_twistingCoordinateSection R n j.down).tensorPowSection d
   have hfirst := hpower.pullbackLocalSection (map R A n)
   have hframe := hfirst.pullbackLocalSection (map A B n)
   rw [map_preimage_basicOpen_X, map_preimage_basicOpen_X] at hframe

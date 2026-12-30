@@ -47,8 +47,8 @@ attribute [local instance] ClassFieldTower.ProP.continuousH1ZModModule
 def InvariantContinuousH1
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) G) :
     Submodule (ZMod p)
-      (ContinuousH1ZMod (p := p) (G := (U.1 : Subgroup G))) where
-  carrier := {chi | ∀ (g : G) (n : U.1),
+      (ContinuousH1ZMod (p := p) (G := (U.val : Subgroup G))) where
+  carrier := {chi | ∀ (g : G) (n : U.val),
     chi (Additive.ofMul (MulAut.conjNormal g n)) = chi (Additive.ofMul n)}
   zero_mem' := by
     intro g n
@@ -59,11 +59,11 @@ def InvariantContinuousH1
     rw [hchi g n, hpsi g n]
   smul_mem' := by
     intro a chi hchi g n
-    let evConj : ContinuousH1ZMod (p := p) (G := (U.1 : Subgroup G)) →+ ZMod p :=
+    let evConj : ContinuousH1ZMod (p := p) (G := (U.val : Subgroup G)) →+ ZMod p :=
       { toFun := fun eta ↦ eta (Additive.ofMul (MulAut.conjNormal g n))
         map_zero' := rfl
         map_add' := fun _ _ ↦ rfl }
-    let ev : ContinuousH1ZMod (p := p) (G := (U.1 : Subgroup G)) →+ ZMod p :=
+    let ev : ContinuousH1ZMod (p := p) (G := (U.val : Subgroup G)) →+ ZMod p :=
       { toFun := fun eta ↦ eta (Additive.ofMul n)
         map_zero' := rfl
         map_add' := fun _ _ ↦ rfl }
@@ -75,10 +75,10 @@ def InvariantContinuousH1
 def invariantContinuousH1ToFiniteCharacterAddHom
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) G) :
     InvariantContinuousH1 U →+
-      InvariantFiniteCharacter (p := p) (U.1 : Subgroup G) where
-  toFun chi := ⟨Additive.ofMul (characterOfH1 chi.1).toMonoidHom, by
+      InvariantFiniteCharacter (p := p) (U.val : Subgroup G) where
+  toFun chi := ⟨Additive.ofMul (characterOfH1 chi.val).toMonoidHom, by
     intro g n
-    exact congrArg Multiplicative.ofAdd (chi.2 g n)⟩
+    exact congrArg Multiplicative.ofAdd (chi.property g n)⟩
   map_zero' := by apply Subtype.ext; rfl
   map_add' := by intros; apply Subtype.ext; rfl
 
@@ -86,13 +86,13 @@ def invariantContinuousH1ToFiniteCharacterAddHom
 noncomputable def continuousTransgressionHomogeneousCochain
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) G)
     (chi : InvariantContinuousH1 U) :
-    (trivialZModPCochainsLifted p (G ⧸ (U.1 : Subgroup G))).X 2 := by
-  let sigma : C(G ⧸ (U.1 : Subgroup G),
-      C(G ⧸ (U.1 : Subgroup G),
-        C(G ⧸ (U.1 : Subgroup G), ULift.{u} (ZMod p)))) :=
+    (trivialZModPCochainsLifted p (G ⧸ (U.val : Subgroup G))).X 2 := by
+  let sigma : C(G ⧸ (U.val : Subgroup G),
+      C(G ⧸ (U.val : Subgroup G),
+        C(G ⧸ (U.val : Subgroup G), ULift.{u} (ZMod p)))) :=
     ⟨fun a ↦ ⟨fun b ↦ ⟨fun c ↦ ULift.up
-      (transgressionFactor (U.1 : Subgroup G)
-        (characterOfH1 chi.1).toMonoidHom (a⁻¹ * b) (b⁻¹ * c)),
+      (transgressionFactor (U.val : Subgroup G)
+        (characterOfH1 chi.val).toMonoidHom (a⁻¹ * b) (b⁻¹ * c)),
       continuous_of_discreteTopology⟩, continuous_of_discreteTopology⟩,
       continuous_of_discreteTopology⟩
   exact ⟨sigma, by
@@ -103,8 +103,8 @@ noncomputable def continuousTransgressionHomogeneousCochain
     intro b
     apply ContinuousMap.ext
     intro c
-    change ULift.up (transgressionFactor (U.1 : Subgroup G)
-      (characterOfH1 chi.1).toMonoidHom
+    change ULift.up (transgressionFactor (U.val : Subgroup G)
+      (characterOfH1 chi.val).toMonoidHom
         ((g⁻¹ * a)⁻¹ * (g⁻¹ * b)) ((g⁻¹ * b)⁻¹ * (g⁻¹ * c))) = _
     congr 2 <;> group⟩
 
@@ -112,32 +112,32 @@ omit [CompactSpace G] [T2Space G] [TotallyDisconnectedSpace G] in
 theorem continuousTransgressionHomogeneousCochain_mem_cycles
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) G)
     (chi : InvariantContinuousH1 U) :
-    ((trivialZModPCochainsLifted p (G ⧸ (U.1 : Subgroup G))).d 2 3).hom
+    ((trivialZModPCochainsLifted p (G ⧸ (U.val : Subgroup G))).d 2 3).hom
       (continuousTransgressionHomogeneousCochain U chi) = 0 := by
   change _ = (0 : (TopRep.resolutionX
-    (trivialZModPLifted p (G ⧸ (U.1 : Subgroup G))) 4).ρ.invariants)
+    (trivialZModPLifted p (G ⧸ (U.val : Subgroup G))) 4).ρ.invariants)
   apply Subtype.ext
   ext a b c d
   have hd := TopRep.homogeneousCochains.d_apply
-    (trivialZModPLifted p (G ⧸ (U.1 : Subgroup G))) 2
+    (trivialZModPLifted p (G ⧸ (U.val : Subgroup G))) 2
       (continuousTransgressionHomogeneousCochain U chi)
   have hp := congrArg (fun tau ↦ tau a b c d) hd
   rw [hp]
-  simp only [Nat.reduceAdd, ZeroMemClass.coe_zero, ContinuousMap.zero_apply]
+  simp only [Nat.reduceAdd, ZeroMemClass.coe_zero, zero_apply]
   let e : ULift.{u} (ZMod p) ≃ₗ[ZMod p] ZMod p := ULift.moduleEquiv
   apply e.injective
   change
-    transgressionFactor (U.1 : Subgroup G) (characterOfH1 chi.1).toMonoidHom
+    transgressionFactor (U.val : Subgroup G) (characterOfH1 chi.val).toMonoidHom
         (b⁻¹ * c) (c⁻¹ * d) -
-      (transgressionFactor (U.1 : Subgroup G) (characterOfH1 chi.1).toMonoidHom
+      (transgressionFactor (U.val : Subgroup G) (characterOfH1 chi.val).toMonoidHom
           (a⁻¹ * c) (c⁻¹ * d) -
-        (transgressionFactor (U.1 : Subgroup G) (characterOfH1 chi.1).toMonoidHom
+        (transgressionFactor (U.val : Subgroup G) (characterOfH1 chi.val).toMonoidHom
             (a⁻¹ * b) (b⁻¹ * d) -
-          transgressionFactor (U.1 : Subgroup G) (characterOfH1 chi.1).toMonoidHom
+          transgressionFactor (U.val : Subgroup G) (characterOfH1 chi.val).toMonoidHom
             (a⁻¹ * b) (b⁻¹ * c))) = 0
-  have h := transgressionFactor_cocycle (U.1 : Subgroup G)
-    (characterOfH1 chi.1).toMonoidHom
-    (fun g n ↦ congrArg Multiplicative.ofAdd (chi.2 g n))
+  have h := transgressionFactor_cocycle (U.val : Subgroup G)
+    (characterOfH1 chi.val).toMonoidHom
+    (fun g n ↦ congrArg Multiplicative.ofAdd (chi.property g n))
     (a⁻¹ * b) (b⁻¹ * c) (c⁻¹ * d)
   simp only [show (a⁻¹ * b) * (b⁻¹ * c) = a⁻¹ * c by group,
     show (b⁻¹ * c) * (c⁻¹ * d) = b⁻¹ * d by group] at h
@@ -148,9 +148,9 @@ theorem continuousTransgressionHomogeneousCochain_mem_cycles
 noncomputable def continuousTransgressionHomogeneousCocycle
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) G)
     (chi : InvariantContinuousH1 U) :
-    trivialZModPCocyclesLifted p (G ⧸ (U.1 : Subgroup G)) 2 :=
+    trivialZModPCocyclesLifted p (G ⧸ (U.val : Subgroup G)) 2 :=
   homogeneousCocycleOfElement
-    (trivialZModPLifted p (G ⧸ (U.1 : Subgroup G))) 2
+    (trivialZModPLifted p (G ⧸ (U.val : Subgroup G))) 2
     (continuousTransgressionHomogeneousCochain U chi)
     (continuousTransgressionHomogeneousCochain_mem_cycles U chi)
 
@@ -159,7 +159,7 @@ omit [CompactSpace G] [T2Space G] [TotallyDisconnectedSpace G] in
 theorem iCycles_continuousTransgressionHomogeneousCocycle
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) G)
     (chi : InvariantContinuousH1 U) :
-    (trivialZModPCochainsLifted p (G ⧸ (U.1 : Subgroup G))).iCycles 2
+    (trivialZModPCochainsLifted p (G ⧸ (U.val : Subgroup G))).iCycles 2
       (continuousTransgressionHomogeneousCocycle U chi) =
         continuousTransgressionHomogeneousCochain U chi :=
   iCycles_homogeneousCocycleOfElement _ _ _ _
@@ -168,9 +168,9 @@ theorem iCycles_continuousTransgressionHomogeneousCocycle
 noncomputable def continuousTransgressionClass
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) G)
     (chi : InvariantContinuousH1 U) :
-    continuousCohomologyZModPLifted p (G ⧸ (U.1 : Subgroup G)) 2 :=
+    continuousCohomologyZModPLifted p (G ⧸ (U.val : Subgroup G)) 2 :=
   ContinuousCohomology.π
-    (trivialZModPLifted p (G ⧸ (U.1 : Subgroup G))) 2
+    (trivialZModPLifted p (G ⧸ (U.val : Subgroup G))) 2
     (continuousTransgressionHomogeneousCocycle U chi)
 
 omit [CompactSpace G] [T2Space G] [TotallyDisconnectedSpace G] in
@@ -180,8 +180,8 @@ theorem continuousTransgressionHomogeneousCochain_zero
     continuousTransgressionHomogeneousCochain U 0 = 0 := by
   apply Subtype.ext
   ext a b c
-  change ULift.up (transgressionFactor (U.1 : Subgroup G)
-    ((0 : FiniteCharacter p (U.1 : Subgroup G)).toMul) (a⁻¹ * b) (b⁻¹ * c)) = 0
+  change ULift.up (transgressionFactor (U.val : Subgroup G)
+    ((0 : FiniteCharacter p (U.val : Subgroup G)).toMul) (a⁻¹ * b) (b⁻¹ * c)) = 0
   rw [transgressionFactor_zero]
   rfl
 
@@ -195,10 +195,10 @@ theorem continuousTransgressionHomogeneousCochain_add
         continuousTransgressionHomogeneousCochain U psi := by
   apply Subtype.ext
   ext a b c
-  change ULift.up (transgressionFactor (U.1 : Subgroup G)
-    ((Additive.ofMul (characterOfH1 chi.1).toMonoidHom :
-      FiniteCharacter p (U.1 : Subgroup G)) +
-      Additive.ofMul (characterOfH1 psi.1).toMonoidHom).toMul
+  change ULift.up (transgressionFactor (U.val : Subgroup G)
+    ((Additive.ofMul (characterOfH1 chi.val).toMonoidHom :
+      FiniteCharacter p (U.val : Subgroup G)) +
+      Additive.ofMul (characterOfH1 psi.val).toMonoidHom).toMul
       (a⁻¹ * b) (b⁻¹ * c)) = _
   rw [transgressionFactor_add]
   rfl
@@ -209,7 +209,7 @@ theorem continuousTransgressionHomogeneousCocycle_zero
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) G) :
     continuousTransgressionHomogeneousCocycle U 0 = 0 := by
   apply topModule_mono_injective_lifted
-    ((trivialZModPCochainsLifted p (G ⧸ (U.1 : Subgroup G))).iCycles 2)
+    ((trivialZModPCochainsLifted p (G ⧸ (U.val : Subgroup G))).iCycles 2)
   rw [iCycles_continuousTransgressionHomogeneousCocycle, map_zero,
     continuousTransgressionHomogeneousCochain_zero]
 
@@ -222,7 +222,7 @@ theorem continuousTransgressionHomogeneousCocycle_add
       continuousTransgressionHomogeneousCocycle U chi +
         continuousTransgressionHomogeneousCocycle U psi := by
   apply topModule_mono_injective_lifted
-    ((trivialZModPCochainsLifted p (G ⧸ (U.1 : Subgroup G))).iCycles 2)
+    ((trivialZModPCochainsLifted p (G ⧸ (U.val : Subgroup G))).iCycles 2)
   rw [iCycles_continuousTransgressionHomogeneousCocycle, map_add,
     iCycles_continuousTransgressionHomogeneousCocycle,
     iCycles_continuousTransgressionHomogeneousCocycle,
@@ -232,7 +232,7 @@ theorem continuousTransgressionHomogeneousCocycle_add
 noncomputable def continuousTransgressionAddHom
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) G) :
     InvariantContinuousH1 U →+
-      continuousCohomologyZModPLifted p (G ⧸ (U.1 : Subgroup G)) 2 where
+      continuousCohomologyZModPLifted p (G ⧸ (U.val : Subgroup G)) 2 where
   toFun := continuousTransgressionClass U
   map_zero' := by
     unfold continuousTransgressionClass
@@ -246,7 +246,7 @@ noncomputable def continuousTransgressionAddHom
 noncomputable def continuousTransgressionLinearMap
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) G) :
     InvariantContinuousH1 U →ₗ[ZMod p]
-      continuousCohomologyZModPLifted p (G ⧸ (U.1 : Subgroup G)) 2 :=
+      continuousCohomologyZModPLifted p (G ⧸ (U.val : Subgroup G)) 2 :=
   (continuousTransgressionAddHom U).toZModLinearMap p
 
 omit [CompactSpace G] [T2Space G] [TotallyDisconnectedSpace G] in

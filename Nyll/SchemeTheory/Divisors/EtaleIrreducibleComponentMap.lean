@@ -82,7 +82,7 @@ theorem reducedIrreducibleComponentMap_isFiniteEtale
     rw [← hkq]
     infer_instance
   change IsFiniteEtale c
-  exact IsFiniteEtale.mk
+  exact IsFiniteEtale.of_stacks ⟨inferInstance, inferInstance⟩
 
 namespace IdealSheafData
 

@@ -201,62 +201,6 @@ theorem standardDVFOfDVR_finite_ramificationData_of_moduleFinite
         (V := V) (W := W) (K := K) (L := L)
   · exact standardDVFOfDVR_ramificationIndex_eq_ramificationIdx hcomm
 
-/-- Numeric form of
-`standardDVFOfDVR_finite_ramificationData_of_moduleFinite`.
-
-Once the local maximal-ideal ramification index has been computed (for a raw
-prime this is supplied by
-`localizationAtPrime_maximalIdeal_ramificationIdx_eq`), a genuine finite DVR
-factor produces exactly the finite valuation-subring data and the standard
-`DVF` equality required by the exact-root/action layer.
--/
-theorem standardDVFOfDVR_finite_ramificationData_eq_of_moduleFinite
-    {V : Type uV} {W : Type uW} {K : Type uK} {L : Type uL}
-    [CommRing V] [IsDomain V] [IsDiscreteValuationRing V]
-    [CommRing W] [IsDomain W] [IsDiscreteValuationRing W]
-    [Algebra V W] [Module.Finite V W]
-    [Field K] [Algebra V K] [IsFractionRing V K]
-    [Field L] [Algebra W L] [IsFractionRing W L]
-    [Algebra V L] [IsScalarTower V W L]
-    [Algebra K L] [IsScalarTower V K L]
-    [IsLocalHom (algebraMap V W)]
-    (N : ℕ)
-    (hRam : (IsLocalRing.maximalIdeal W).ramificationIdx V = N) :
-    let base := standardDVFOfDVR V K
-    let target := standardDVFOfDVR W L
-    let hcomm :
-        (algebraMap W L).comp (algebraMap V W) =
-          (algebraMap K L).comp (algebraMap V K) := by
-      rw [← IsScalarTower.algebraMap_eq V W L,
-        ← IsScalarTower.algebraMap_eq V K L]
-    letI : base.valuation.HasExtension target.valuation :=
-      standardDVFOfDVR_hasExtension (algebraMap V W) hcomm
-    ∃ hFiniteDimensional : FiniteDimensional K L,
-      letI : FiniteDimensional K L := hFiniteDimensional
-      Module.Finite base.valuationSubring target.valuationSubring ∧
-        ramificationIndex base target = N := by
-  dsimp only
-  let base := standardDVFOfDVR V K
-  let target := standardDVFOfDVR W L
-  have hcomm :
-      (algebraMap W L).comp (algebraMap V W) =
-        (algebraMap K L).comp (algebraMap V K) := by
-    rw [← IsScalarTower.algebraMap_eq V W L,
-      ← IsScalarTower.algebraMap_eq V K L]
-  let : base.valuation.HasExtension target.valuation :=
-    standardDVFOfDVR_hasExtension (algebraMap V W) hcomm
-  let hFiniteDimensional : FiniteDimensional K L :=
-    fractionFields_finiteDimensional_of_moduleFinite
-      (V := V) (W := W) (K := K) (L := L)
-  let : FiniteDimensional K L := hFiniteDimensional
-  refine ⟨hFiniteDimensional, ?_, ?_⟩
-  · exact
-      standardDVFOfDVR_valuationSubring_moduleFinite_of_moduleFinite
-        (V := V) (W := W) (K := K) (L := L)
-  · exact
-      (standardDVFOfDVR_ramificationIndex_eq_ramificationIdx
-        hcomm).trans hRam
-
 end EtaleFundamentalGroups
 
 end

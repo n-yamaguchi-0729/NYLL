@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.SchemeTheory.Descent.FgSubalgebraProperFlatPullback
-public import Nyll.SchemeTheory.RingTheory.Localization.LocalRingSubalgebraCoeEqNoetherianLocalRingIsUnitIff
+public import Nyll.SchemeTheory.RingTheory.Localization.SubalgebraPrime
 public import Mathlib.Algebra.Ring.ULift
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 

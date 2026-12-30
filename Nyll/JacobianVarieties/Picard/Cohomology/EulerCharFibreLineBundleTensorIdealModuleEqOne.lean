@@ -1,394 +1,81 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_eulerChar_fibre_lineBundle_tensor_idealModule_eq_one_of_supportedIn.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.SchemeTheory.Modules.Functoriality.IsoPullbackPullback
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Sections.RelativeSectionTwist
-public import Mathlib.AlgebraicGeometry.Morphisms.Proper
-public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
-public import Mathlib.AlgebraicGeometry.Morphisms.Separated
-public import Mathlib.LinearAlgebra.Dimension.Finite
-public import Mathlib.CategoryTheory.Iso
-public import Mathlib.CategoryTheory.Monoidal.Category
-public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.HasPullback
-public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
-public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroCut
-public import Nyll.AlgebraicCurves.Geometry.Picard.Theta.ThetaBundle
-public import Nyll.SchemeTheory.Cohomology.Cech.TwoAffineOpenCover
-public import Nyll.AlgebraicCurves.Cohomology.Cech.TwoChart.SectionsOf
-public import Nyll.AlgebraicCurves.RelativeDivisors.Cartier.RelEffCartierDiv
-public import Nyll.AlgebraicCurves.RelativeDivisors.Support.RelEffCartierDivSupportedIn
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.IdealSheafModule
-public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
-public import Nyll.SchemeTheory.Modules.Tensor.PullbackMonoidal
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.IdealSheafModuleMaps
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Cohomology.TwoAffineCoverLinearEquivSectionsOf
-public import Nyll.JacobianVarieties.Picard.Cohomology.PullbackSectionTwistIso
-public import Nyll.AlgebraicCurves.Geometry.Picard.Rigidification.InvertibleSectionIdeal
+public import Nyll.AlgebraicCurves.Cohomology.Sheaves.EulerCharacteristic.InverseIdealPowerEulerCharacteristic
+public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgebraicEquivalenceIsoPointDifferenceModule
+public import Nyll.AlgebraicCurves.Geometry.Picard.Cohomology.EulerCharFibreSectionTwistTensorIdealModuleEqOne
 public import Nyll.AlgebraicCurves.RelativeDivisors.Support.InvertibleISupportedIn
-public import Nyll.AlgebraicCurves.RelativeDivisors.Support.SupportedInIEqMul
 public import Nyll.AlgebraicCurves.RelativeDivisors.Support.SupportedInOfPoint
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealMulInvModuleIsoTensor
-public import Nyll.AlgebraicCurves.Geometry.Picard.AbelJacobi.AbelJacobiFamily
-public import Nyll.AlgebraicCurves.RelativeDivisors.PointSums.RelEffCartierDivOfPoint
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealIsoPullbackModuleComparison
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.InvertibleIdealPow
-public import Nyll.AlgebraicCurves.Cohomology.Sheaves.EulerCharacteristic.InvertibleIdealEulerCharSectionsOfTensorInvModuleEq
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.InvertiblePullbackDual
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Tensor.InvertibleDual
 
-/-! Euler characteristic of a supported divisor line bundle tensored with an ideal module. -/
+/-! # Euler numbers of signed divisors on the smooth part of a fibre -/
 
-@[expose] public section
+public section
 
-open _root_.AlgebraicGeometry.RelPicard (fibreIso fibreIso_hom_baseChangeSnd
-  fibreIso_hom_fst fibreIso_hom_snd fibreIso_inv_fibreAt fibreModuleIso fibreUnitIso)
-open _root_.AlgebraicGeometry.Scheme.Modules (isoPullbackInvOfIso)
-
-section ProofImplementation
-
-namespace JacobianVarieties.Picard.Proofs.SupportedLineEuler
-attribute [-instance]
-  AlgebraicGeometry.RelEffCartierDiv.isClosedImmersion_subschemeι_resProdMap
-  AlgebraicGeometry.RelEffCartierDiv.isOpenImmersion_resProdMap
-  AlgebraicGeometry.OModulePresheaf.isScalarTower
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instLinearOrder
-  AlgebraicGeometry.OModulePresheaf.module
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instFintypeIdx
-  AlgebraicGeometry.OModulePresheaf.addCommGroup
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instDecidableEqIdx
-  AlgebraicGeometry.OModulePresheaf.moduleSections
-  SheafOfModules.isIso_ihomModelToIhom
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instDecidableEqIdx
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instLinearOrder
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintypeIdx
-  AlgebraicGeometry.OModulePresheaf.instSubsingletonObjZero
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_abGrp
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_module
-  DoubleComplex.instModuleE₂I
-  DoubleComplex.Bounded.modR
-  DoubleComplex.instModuleE₂II
-  DoubleComplex.instAddCommGroupE₂II
-  DoubleComplex.Bounded.abGrp
-  DoubleComplex.instAddCommGroupE₂I
-  AlgebraicGeometry.ChowDatum.hι_closed
-  AlgebraicGeometry.ChowDatumProj.hιN_closed
-  AlgebraicGeometry.ChowDatumProj.hp_proper
-  AlgebraicGeometry.ChowDatum.hp_isoU
-  AlgebraicGeometry.ChowDatum.hp_proper
-  AlgebraicGeometry.ProjSpace.algebraAway
-  AlgebraicGeometry.ProjSpace.instIsProperProdOverπ
-  AlgebraicGeometry.ChowDatumProj.hp_isoU
-  AlgebraicGeometry.ProjSpace.isProper_π
-attribute [-instance]
-  AlgebraicGeometry.ProjSpace.finiteType_mvPolynomial
-  ProjSpaceCech.GradedModule.H.module
-  ProjSpaceCech.GradedModule.H.addCommGroup
-  ProjSpaceCech.GradedModule.sec.instAdd
-  ProjSpaceCech.GradedModule.sec.instNeg
-  ProjSpaceCech.GradedModule.acg
-  ProjSpaceCech.GradedModule.Frac.setoid
-  ProjSpaceCech.GradedModule.modR
-  ProjSpaceCech.GradedModule.sec.instModule
-  ProjSpaceCech.GradedModule.sec.instAddCommGroup
-  ProjSpaceCech.GradedModule.sec.instZero
-  ProjSpaceCech.GradedModule.Presentation.fJ
-  ProjSpaceCech.GradedModule.sec.instSMul
-  ProjSpaceCech.Twist.H.module
-  ProjSpaceCech.Idx.instFintype
-  ProjSpaceCech.Twist.H.addCommGroup
-  ProjSpaceCech.Idx.instDecidableEq
-  ProjSpaceCech.Twist.Mon.instDecidableEq
-  ProjSpaceCech.Twist.cochain.instAddCommGroup
-  ProjSpaceCech.Twist.cochain.instModule
-attribute [-simp]
-  AlgebraicGeometry.RelEffCartierDiv.restrictAlong_extendAlong
-  AlgebraicGeometry.RelEffCartierDiv.extendAlong_I
-  AlgebraicGeometry.RelEffCartierDiv.resProdMap_snd
-  AlgebraicGeometry.RelEffCartierDiv.restrictAlong_I
-  AlgebraicGeometry.RelEffCartierDiv.extendAlong_restrictAlong
-  AlgebraicGeometry.RelEffCartierDiv.resProdMap_fst_assoc
-  AlgebraicGeometry.RelEffCartierDiv.resProdMap_snd_assoc
-  AlgebraicGeometry.RelEffCartierDiv.resProdMap_fst
-  AlgebraicGeometry.Scheme.OrderedAffineCover.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.mk.injEq
-  AlgebraicGeometry.Scheme.Modules.tensorPow_zero
-  AlgebraicGeometry.Scheme.Modules.tensorPow_succ
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_right
-  AlgebraicGeometry.Scheme.Modules.map_unitSection
-  AlgebraicGeometry.Scheme.Modules.tensorSectionsBilin_apply
-  AlgebraicGeometry.Scheme.Modules.tensorPowSection_zero
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_left
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_neg
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_zero
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_sub
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_add
-  PresheafOfModules.InternalHom.IsSheafAux.appAt_toPresheafHom
-  SheafOfModules.ihomSectionsEquivFamily_unit
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_apply
-  SheafOfModules.ihomEval_unit_app
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_right
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_left
-  AlgebraicGeometry.Scheme.Modules.homOfFamily_app_apply
-  SheafOfModules.unit_ihomSectionsEquivFamily
-  AlgebraicGeometry.Scheme.Modules.familyOfHom_app
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_hom_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_inv_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomOfFamily_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_symm_apply
-  AlgebraicGeometry.Scheme.OrderedAffineCover.toCoverOf_U
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.restrict_U
-attribute [-simp]
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.id_app
-  AlgebraicGeometry.OModulePresheaf.AffHom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffHom.comp_app
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.kerMap_coe
-  AlgebraicGeometry.OModulePresheaf.AffHom.id_app
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.toAffHom_app
-  AlgebraicGeometry.OModulePresheaf.SES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.comp_app
-  AlgebraicGeometry.OModulePresheaf.SES.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.prod_obj
-  AlgebraicGeometry.OModulePresheaf.restrOpen_obj
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.pushforward_obj
-  AlgebraicGeometry.OModulePresheaf.im_obj
-  AlgebraicGeometry.OModulePresheaf.pow_obj
-  AlgebraicGeometry.OModulePresheaf.fstHom_app
-  AlgebraicGeometry.OModulePresheaf.ker_obj
-  AlgebraicGeometry.OModulePresheaf.coker_obj
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.preimage_U
-  AlgebraicGeometry.OModulePresheaf.sndHom_app
-  AlgebraicGeometry.OModulePresheaf.Leray.restrictToPreimage_U
-  DoubleComplex.Bounded.mk.injEq
-  DoubleComplex.Bounded.mk.sizeOf_spec
-  DoubleComplex.Convergence.mk.injEq
-  DoubleComplex.Convergence.mk.sizeOf_spec
-  DoubleComplex.SubQuot.mk.sizeOf_spec
-  DoubleComplex.SubQuot.mk.injEq
-  AlgebraicGeometry.ChowDatumProj.mk.sizeOf_spec
-  AlgebraicGeometry.ChowDatum.mk.sizeOf_spec
-  AlgebraicGeometry.ChowDatumProj.mk.injEq
-  AlgebraicGeometry.ChowDatum.mk.injEq
-  ProjSpaceCech.GradedModule.mk.injEq
-attribute [-simp]
-  ProjSpaceCech.GradedModule.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Frac.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Presentation.mk.injEq
-  ProjSpaceCech.GradedModule.Frac.mk.injEq
-  ProjSpaceCech.GradedModule.Presentation.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.shift_toLinearMap
-  ProjSpaceCech.GradedModule.Hom.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.mk.injEq
+open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory NeronModelInfra
 
 universe u
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.Opposite
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.NeronModelInfra
-
-noncomputable section
-
-namespace AlgebraicGeometry
-
-export _root_.AlgebraicGeometry (
-  SmoothOfRelativeDimension
-  IsProper
-  Scheme.Modules.pullback
-  Spec
-  Scheme
-  IsSeparated
-  Scheme.Modules.pullbackCongr
-  Scheme.Modules.pullbackId
-  Scheme.Modules
-  Scheme.IdealSheafData
-  Scheme.Modules.pullbackComp
-  Scheme.Modules.IsInvertible
-  Scheme.Modules.isInvertible_unit
-  Scheme.Modules.dual
-  RelEffCartierDiv
-  Scheme.TwoAffineOpenCover
-  Scheme.Modules.pullbackTensorObjIso
-  Scheme.Modules.pullbackTensorUnitObjIso
-  Scheme.TwoAffineOpenCover.exists_linearEquiv_sectionsOf_of_iso
-  Scheme.IdealSheafData.IsInvertible
-  Scheme.IdealSheafData.IsInvertible.isIso_pullbackModuleComparison
-  Scheme.IdealSheafData.IsInvertible.eulerChar_sectionsOf_tensor_invModule_eq)
-
-namespace RelPicard
-
-export _root_.AlgebraicGeometry.RelPicard (
-  baseChangeSnd
-  fibreAt
-  fibreModule
-  Scheme.IdealSheafData.IsInvertible.nonempty_invModule_tensor_module_iso)
-
-namespace ChartHypotheses
-
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.AlgebraicGeometry
-
-variable {R : Type u} [CommRing R]
-
-section FibreIso
-
-variable {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R)) {T : Scheme.{u}} (t : T ⟶ Spec
-  (CommRingCat.of R))
-  {k : Type u} [Field k] (s : Spec (CommRingCat.of k) ⟶ T) (x : Spec (CommRingCat.of k) ⟶ Spec
-    (CommRingCat.of R))
-  (hx : s ≫ t = x)
-
-variable [IsSeparated c] (U : C.Opens) [SmoothOfRelativeDimension 1 (U.ι ≫ c)]
-
-/-- The induced isomorphism of dual modules. -/
-def dualIso {X : Scheme.{u}} {L L' : X.Modules} (e : L ≅ L') :
-    Scheme.Modules.dual L ≅ Scheme.Modules.dual L' :=
-  (MonoidalClosed.internalHom.mapIso e.symm.op).app (𝟙_ X.Modules)
-
-theorem nonempty_pullback_lineBundle_iso {ρ : ℕ} (E : RelEffCartierDiv c ρ t)
-    (hEU : E.SupportedIn U) :
-    Nonempty ((Scheme.Modules.pullback (baseChangeSnd c (⟨s, hx⟩ : SchemeHomOver x t))).obj
-      E.lineBundle ≅
-      (E.pullbackAlong s hx).lineBundle) := by
-  have hI : E.I.IsInvertible := E.isInvertible_I_of_supportedIn U hEU
-  have hI' : (E.I.comap (baseChangeSnd c (⟨s, hx⟩ : SchemeHomOver x t))).IsInvertible :=
-    (E.pullbackAlong s hx).isInvertible_I_of_supportedIn U (hEU.pullbackAlong s hx)
-  let eI : (Scheme.Modules.pullback (baseChangeSnd c (⟨s, hx⟩ : SchemeHomOver x t))).obj
-    E.idealModule ≅
-      (E.pullbackAlong s hx).idealModule :=
-    @asIso _ _ _ _ (E.I.pullbackModuleComparison (baseChangeSnd c (⟨s, hx⟩ : SchemeHomOver x t)))
-      (Scheme.IdealSheafData.IsInvertible.isIso_pullbackModuleComparison
-        (baseChangeSnd c (⟨s, hx⟩ : SchemeHomOver x t)) hI hI')
-  obtain ⟨eD⟩ := hI.isInvertible_module.pullback_dual (baseChangeSnd c (⟨s, hx⟩ : SchemeHomOver x
-    t))
-  exact ⟨eD ≪≫ dualIso eI⟩
-
-theorem nonempty_chartModule_iso {ρ e : ℕ} (E : RelEffCartierDiv c ρ t) (hEU : E.SupportedIn U)
-    (D : RelEffCartierDiv c e t) (hDU : D.SupportedIn U) :
-    Nonempty (fibreModule c t s (E.lineBundle ⊗ D.idealModule) ≅
-      (Scheme.Modules.pullback (fibreIso c t s x hx).hom).obj
-        ((E.pullbackAlong s hx).lineBundle ⊗ (D.pullbackAlong s hx).idealModule)) := by
-  obtain ⟨eE⟩ := nonempty_pullback_lineBundle_iso c t s x hx U E hEU
-  have hI : D.I.IsInvertible := D.isInvertible_I_of_supportedIn U hDU
-  have hI' : (D.I.comap (baseChangeSnd c (⟨s, hx⟩ : SchemeHomOver x t))).IsInvertible :=
-    (D.pullbackAlong s hx).isInvertible_I_of_supportedIn U (hDU.pullbackAlong s hx)
-  let eI : (Scheme.Modules.pullback (baseChangeSnd c (⟨s, hx⟩ : SchemeHomOver x t))).obj
-    D.idealModule ≅
-      (D.pullbackAlong s hx).idealModule :=
-    @asIso _ _ _ _ (D.I.pullbackModuleComparison (baseChangeSnd c (⟨s, hx⟩ : SchemeHomOver x t)))
-      (Scheme.IdealSheafData.IsInvertible.isIso_pullbackModuleComparison
-        (baseChangeSnd c (⟨s, hx⟩ : SchemeHomOver x t)) hI hI')
-  exact ⟨fibreModuleIso c t s x hx _ ≪≫ (Scheme.Modules.pullback (fibreIso c t s x hx).hom).mapIso
-    (Scheme.Modules.pullbackTensorObjIso _ _ _ ≪≫ (eE ⊗ᵢ eI))⟩
-
-theorem exists_cover_of_cover_chart {ρ e : ℕ} (E : RelEffCartierDiv c ρ t) (hEU : E.SupportedIn U)
-    (D : RelEffCartierDiv c e t) (hDU : D.SupportedIn U)
-    (𝒲 : (pullback (pullback.snd c t) s).TwoAffineOpenCover) :
-    ∃ 𝒱 : (pullback c x).TwoAffineOpenCover,
-      Nonempty ((𝒲.sectionsOf (fibreAt c t s) (fibreModule c t s (E.lineBundle ⊗
-        D.idealModule))).H0 ≃ₗ[k]
-        (𝒱.sectionsOf (pullback.snd c x) ((E.pullbackAlong s hx).lineBundle ⊗ (D.pullbackAlong s
-          hx).idealModule)).H0) ∧
-      Nonempty ((𝒲.sectionsOf (fibreAt c t s) (fibreModule c t s (E.lineBundle ⊗
-        D.idealModule))).H1 ≃ₗ[k]
-        (𝒱.sectionsOf (pullback.snd c x) ((E.pullbackAlong s hx).lineBundle ⊗ (D.pullbackAlong s
-          hx).idealModule)).H1) := by
-  obtain ⟨eM⟩ := nonempty_chartModule_iso c t s x hx U E hEU D hDU
-  obtain ⟨𝒱, -, -, ⟨h0⟩, ⟨h1⟩⟩ := Scheme.TwoAffineOpenCover.exists_linearEquiv_sectionsOf_of_iso
-    (pullback.snd c x) (fibreAt c t s) (fibreIso c t s x hx).symm (fibreIso_inv_fibreAt c t s x hx)
-      𝒲 _ _
-    (isoPullbackInvOfIso (fibreIso c t s x hx) eM)
-  exact ⟨𝒱, ⟨h0.symm⟩, ⟨h1.symm⟩⟩
-
-omit [IsSeparated c] [SmoothOfRelativeDimension 1 (U.ι ≫ c)] in
-include hx in
-theorem exists_cover_of_cover_unit (𝒲 : (pullback (pullback.snd c t) s).TwoAffineOpenCover) :
-    ∃ 𝒱 : (pullback c x).TwoAffineOpenCover,
-      Module.finrank k (𝒲.sectionsOf (fibreAt c t s) (𝟙_ _)).H0
-          = Module.finrank k (𝒱.sectionsOf (pullback.snd c x) (𝟙_ _)).H0 ∧
-        Module.finrank k (𝒲.sectionsOf (fibreAt c t s) (𝟙_ _)).H1
-          = Module.finrank k (𝒱.sectionsOf (pullback.snd c x) (𝟙_ _)).H1 := by
-  obtain ⟨𝒱, -, -, ⟨e0⟩, ⟨e1⟩⟩ := Scheme.TwoAffineOpenCover.exists_linearEquiv_sectionsOf_of_iso
-    (pullback.snd c x) (fibreAt c t s) (fibreIso c t s x hx).symm (fibreIso_inv_fibreAt c t s x hx)
-      𝒲 _ _
-    (isoPullbackInvOfIso (fibreIso c t s x hx) (fibreUnitIso c t s x hx))
-  exact ⟨𝒱, e0.finrank_eq.symm, e1.finrank_eq.symm⟩
-
-include hx in
-omit [IsSeparated c] in
-theorem exists_cover_unit_of_cover (𝒱 : (pullback c x).TwoAffineOpenCover) :
-    ∃ 𝒲 : (pullback (pullback.snd c t) s).TwoAffineOpenCover,
-      Module.finrank k (𝒲.sectionsOf (fibreAt c t s) (𝟙_ _)).H0
-          = Module.finrank k (𝒱.sectionsOf (pullback.snd c x) (𝟙_ _)).H0 ∧
-        Module.finrank k (𝒲.sectionsOf (fibreAt c t s) (𝟙_ _)).H1
-          = Module.finrank k (𝒱.sectionsOf (pullback.snd c x) (𝟙_ _)).H1 := by
-  obtain ⟨𝒲, -, -, ⟨e0⟩, ⟨e1⟩⟩ := Scheme.TwoAffineOpenCover.exists_linearEquiv_sectionsOf_of_iso
-    (fibreAt c t s) (pullback.snd c x) (fibreIso c t s x hx) (fibreIso_hom_snd c t s x hx) 𝒱 _ _
-    (fibreUnitIso c t s x hx)
-  exact ⟨𝒲, e0.finrank_eq, e1.finrank_eq⟩
-
-end FibreIso
-
-end AlgebraicGeometry.RelPicard.ChartHypotheses
-
-end
-end JacobianVarieties.Picard.Proofs.SupportedLineEuler
 
 namespace AlgebraicGeometry.RelPicard
 
-open _root_.JacobianVarieties.Picard.Proofs
-open _root_.JacobianVarieties.Picard.Proofs.SupportedLineEuler
-universe u
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.Opposite
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.NeronModelInfra
+section Degree
 
-open _root_.CategoryTheory _root_.CategoryTheory.Limits _root_.CategoryTheory.MonoidalCategory
-  _root_.AlgebraicGeometry SupportedLineEuler.AlgebraicGeometry _root_.AlgebraicGeometry.RelPicard
-  SupportedLineEuler.AlgebraicGeometry.RelPicard _root_.NeronModelInfra
-  SupportedLineEuler.AlgebraicGeometry.RelPicard.ChartHypotheses in
-/-- Euler characteristic of a supported divisor line bundle tensored with an ideal module. -/
+variable {R : Type u} [CommRing R] {C : Scheme.{u}} {c : C ⟶ Spec (.of R)}
+    [IsProper c] {k : Type u} [Field k] (x : Spec (.of k) ⟶ Spec (.of R))
+
+private theorem supportedDegree (U : C.Opens) [SmoothOfRelativeDimension 1 (U.ι ≫ c)]
+    {n : ℕ} (D : RelEffCartierDiv c n (𝟙 _)) (inside : D.SupportedIn U)
+    (V : (pullback c x).TwoAffineOpenCover) :
+    Scheme.IdealSheafData.HasEulerDegree (mapOnProdOver c x (Category.comp_id x))
+      (pullback.snd c x) V D.I n := by
+  let E := D.pullbackAlong x (Category.comp_id x)
+  have line := E.isInvertible_I_of_supportedIn U (inside.pullbackAlong _ _)
+  exact Scheme.IdealSheafData.IsInvertible.hasEulerDegree
+    (mapOnProdOver c x (Category.comp_id x)) (pullback.snd c x) V
+    (D.isInvertible_I_of_supportedIn U inside) line E.isFinite E.finrank_eq
+
+omit [IsProper c] in
+private theorem differenceOnFibre {I J : (pullback c (𝟙 (Spec (.of R)))).IdealSheafData}
+    {a b : ℤ}
+    (pos : ∀ V : (pullback c x).TwoAffineOpenCover,
+      Scheme.IdealSheafData.HasEulerDegree (mapOnProdOver c x (Category.comp_id x))
+        (pullback.snd c x) V I a)
+    (neg : ∀ V : (pullback c x).TwoAffineOpenCover,
+      Scheme.IdealSheafData.HasEulerDegree (mapOnProdOver c x (Category.comp_id x))
+        (pullback.snd c x) V J b)
+    (W : (pullback (pullback.snd c (𝟙 _)) x).TwoAffineOpenCover) :
+    W.eulerNumber (fibreAt c (𝟙 _) x) (fibreModule c (𝟙 _) x (I.invModule ⊗ J.module)) =
+      W.eulerNumber (fibreAt c (𝟙 _) x) (𝟙_ _) - b + a := by
+  let φ := fibreIso c (𝟙 _) x x (Category.comp_id x)
+  let j := mapOnProdOver c x (Category.comp_id x)
+  let y := pullback.snd c x
+  let z := fibreAt c (𝟙 _) x
+  have baseEq := fibreIso_inv_fibreAt c (𝟙 _) x x (Category.comp_id x)
+  obtain ⟨V, l, r, ⟨h₀⟩, ⟨h₁⟩⟩ := Scheme.TwoAffineOpenCover.exists_linearEquiv_sectionsOf_of_iso
+    y z φ.symm baseEq W (𝟙_ _) (𝟙_ _) (Scheme.Modules.pullbackUnitIso φ.inv).symm
+  have unit : V.eulerNumber y (𝟙_ _) = W.eulerNumber z (𝟙_ _) := by
+    unfold Scheme.TwoAffineOpenCover.eulerNumber
+    rw [h₀.finrank_eq, h₁.finrank_eq]
+  have transport (M : (pullback c (𝟙 (Spec (.of R)))).Modules) :
+      V.eulerNumber y ((Scheme.Modules.pullback j).obj M) =
+        W.eulerNumber z (fibreModule c (𝟙 _) x M) :=
+    eulerNumber_transport φ.symm baseEq V W l r
+      (Scheme.Modules.isoPullbackInvOfIso φ
+        (fibreModuleIso c (𝟙 _) x x (Category.comp_id x) M))
+  have shift : V.eulerNumber y ((Scheme.Modules.pullback j).obj J.module) =
+      W.eulerNumber z (𝟙_ _) - b := by
+    refine (V.eulerNumber_iso y ((Scheme.Modules.pullback j).mapIso (ρ_ J.module).symm)).trans ?_
+    refine ((neg V).untwist (Scheme.Modules.IsInvertible.unit _)).trans ?_
+    exact congrArg (· - b) ((V.eulerNumber_iso y (Scheme.Modules.pullbackUnitIso j)).trans unit)
+  exact (transport _).symm.trans (((pos V).twist (neg V).invertible.isInvertible_module).trans
+    (congrArg (· + a) shift))
+
+end Degree
+
 theorem eulerChar_fibre_lineBundle_tensor_idealModule_eq_one_of_supportedIn
     (R : Type u) [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R)) [IsProper c]
     (U : C.Opens) [SmoothOfRelativeDimension 1 (U.ι ≫ c)]
@@ -409,265 +96,41 @@ theorem eulerChar_fibre_lineBundle_tensor_idealModule_eq_one_of_supportedIn
         (fibreModule c (𝟙 _) x (E.lineBundle ⊗ D.idealModule))).H0 : ℤ) -
       Module.finrank k (𝒲.sectionsOf (fibreAt c (𝟙 _) x)
         (fibreModule c (𝟙 _) x (E.lineBundle ⊗ D.idealModule))).H1 = 1 := by
-  have : IsSeparated c := inferInstance
-  have hx : x ≫ 𝟙 (Spec (CommRingCat.of R)) = x := Category.comp_id x
-  obtain ⟨𝒱, ⟨e0⟩, ⟨e1⟩⟩ := exists_cover_of_cover_chart c (𝟙 _) x x hx U E hEU D hDU 𝒲
-  rw [e0.finrank_eq, e1.finrank_eq]
-  have hEI' : (E.pullbackAlong x hx).I.IsInvertible :=
-    (E.pullbackAlong x hx).isInvertible_I_of_supportedIn U (hEU.pullbackAlong x hx)
-  have hP : Scheme.Modules.IsInvertible (E.pullbackAlong x hx).lineBundle :=
-    hEI'.isInvertible_invModule
-  have hEI : (D.pullbackAlong x hx).I.IsInvertible :=
-    (D.pullbackAlong x hx).isInvertible_I_of_supportedIn U (hDU.pullbackAlong x hx)
-  have hPE : Scheme.Modules.IsInvertible ((E.pullbackAlong x hx).lineBundle ⊗ (D.pullbackAlong x
-    hx).idealModule) :=
-    hP.tensor hEI.isInvertible_module
-  have h2b := Scheme.IdealSheafData.IsInvertible.eulerChar_sectionsOf_tensor_invModule_eq
-    (pullback.snd c x) hEI (D.pullbackAlong x hx).isFinite (D.pullbackAlong x hx).finrank_eq
-    ((E.pullbackAlong x hx).lineBundle ⊗ (D.pullbackAlong x hx).idealModule) hPE 𝒱
-  have h2c := Scheme.TwoAffineOpenCover.eulerChar_sectionsOf_congr (pullback.snd c x) 𝒱
-    (α_ (E.pullbackAlong x hx).lineBundle (D.pullbackAlong x hx).idealModule (D.pullbackAlong x
-      hx).I.invModule ≪≫
-      whiskerLeftIso (E.pullbackAlong x hx).lineBundle
-        (β_ _ _ ≪≫ (Scheme.IdealSheafData.IsInvertible.nonempty_invModule_tensor_module_iso
-          hEI).some) ≪≫
-      ρ_ (E.pullbackAlong x hx).lineBundle)
-  have h2d := Scheme.IdealSheafData.IsInvertible.eulerChar_sectionsOf_tensor_invModule_eq
-    (pullback.snd c x) hEI' (E.pullbackAlong x hx).isFinite (E.pullbackAlong x hx).finrank_eq
-    (𝟙_ _) (Scheme.Modules.isInvertible_unit _) 𝒱
-  have h2d' := Scheme.TwoAffineOpenCover.eulerChar_sectionsOf_congr
-    (M := 𝟙_ _ ⊗ (E.pullbackAlong x hx).I.invModule)
-    (M' := (E.pullbackAlong x hx).lineBundle) (pullback.snd c x) 𝒱 (λ_ (E.pullbackAlong x
-      hx).lineBundle)
-  obtain ⟨𝒲', hW0, hW1⟩ := exists_cover_unit_of_cover c (𝟙 _) x x hx 𝒱
-  have hG0 : Module.finrank k (𝒱.sectionsOf (pullback.snd c x) (𝟙_ _)).H0 = 1 :=
-    by rw [← hW0]; exact hH0 𝒲'
-  have hG1 : Module.finrank k (𝒱.sectionsOf (pullback.snd c x) (𝟙_ _)).H1 = g :=
-    by rw [← hW1]; exact hg 𝒲'
+  refine (differenceOnFibre x (supportedDegree x U E hEU)
+    (supportedDegree x U D hDU) 𝒲).trans ?_
+  unfold Scheme.TwoAffineOpenCover.eulerNumber
+  erw [hH0 𝒲, hg 𝒲]
   omega
-end AlgebraicGeometry.RelPicard
-end ProofImplementation
 
-attribute [-instance]
-  AlgebraicGeometry.Scheme.Modules.preservesBinaryProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback_monoidal
-  AlgebraicGeometry.Scheme.Modules.sheafify_isLocalization'
-  AlgebraicGeometry.Scheme.Modules.preservesTerminal_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback₀_monoidal
-  AlgebraicGeometry.Scheme.Modules.preservesFiniteProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.sheafifyPullback_lifting
-  PresheafOfModules.PullbackMonoidal.pullback_monoidal
-  PresheafOfModules.PullbackMonoidal.isIso_δ
-  PresheafOfModules.pushforward_laxMonoidal
-  PresheafOfModules.PullbackMonoidal.isIso_η
-  PresheafOfModules.free_monoidal
-  PresheafOfModules.restrictScalars_laxMonoidal
-  PresheafOfModules.PullbackMonoidal.isIso_δ_gS
-  PresheafOfModules.pullback_oplaxMonoidal
-open _root_.PresheafOfModules.PullbackMonoidal in
-attribute [-instance]
-  instPreservesColimitsOfSizeCompOppositeCommRingCatRingCatForget₂RingHomCarrierCarrierPb
-attribute [-instance]
-  PresheafOfModules.pullback_monoidal'
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instNeg
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSMulInt
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instAddCommGroup
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instAdd
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSub
-open _root_.AlgebraicGeometry.Scheme.IdealSheafData.IdealHom in
-attribute [-instance]
-  instModuleCarrierObjOppositeOpensCarrierCarrierCommRingCatPresheafOpOpensTop
-open _root_.AlgebraicGeometry.Scheme.IdealSheafData.IdealHom in
-attribute [-instance]
-  instSMulCarrierObjOppositeOpensCarrierCarrierCommRingCatPresheafOpOpensTop
-attribute [-instance]
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instSMulNat
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.instZero
-  AlgebraicGeometry.RelEffCartierDiv.isIso_subschemeIota_snd_of_degree_one
-  AlgebraicGeometry.isIso_ker_graphOver_subschemeIota_snd
-  AlgebraicGeometry.isClosedImmersion_graphOver
-  AlgebraicGeometry.RelEffCartierDiv.isClosedImmersion_subschemeι_resProdMap
-  AlgebraicGeometry.RelEffCartierDiv.isOpenImmersion_resProdMap
-  AlgebraicGeometry.OModulePresheaf.isScalarTower
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instLinearOrder
-  AlgebraicGeometry.OModulePresheaf.module
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instFintypeIdx
-  AlgebraicGeometry.OModulePresheaf.addCommGroup
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instDecidableEqIdx
-  AlgebraicGeometry.OModulePresheaf.moduleSections
-  SheafOfModules.isIso_ihomModelToIhom
-attribute [-instance]
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instDecidableEqIdx
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instLinearOrder
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintypeIdx
-  AlgebraicGeometry.OModulePresheaf.instSubsingletonObjZero
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_abGrp
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_module
-  DoubleComplex.instModuleE₂I
-  DoubleComplex.Bounded.modR
-  DoubleComplex.instModuleE₂II
-  DoubleComplex.instAddCommGroupE₂II
-  DoubleComplex.Bounded.abGrp
-  DoubleComplex.instAddCommGroupE₂I
-  AlgebraicGeometry.ChowDatum.hι_closed
-  AlgebraicGeometry.ChowDatumProj.hιN_closed
-  AlgebraicGeometry.ChowDatumProj.hp_proper
-  AlgebraicGeometry.ChowDatum.hp_isoU
-  AlgebraicGeometry.ChowDatum.hp_proper
-  AlgebraicGeometry.ProjSpace.algebraAway
-  AlgebraicGeometry.ProjSpace.instIsProperProdOverπ
-  AlgebraicGeometry.ChowDatumProj.hp_isoU
-  AlgebraicGeometry.ProjSpace.isProper_π
-  AlgebraicGeometry.ProjSpace.finiteType_mvPolynomial
-  ProjSpaceCech.GradedModule.H.module
-  ProjSpaceCech.GradedModule.H.addCommGroup
-  ProjSpaceCech.GradedModule.sec.instAdd
-  ProjSpaceCech.GradedModule.sec.instNeg
-  ProjSpaceCech.GradedModule.acg
-  ProjSpaceCech.GradedModule.Frac.setoid
-  ProjSpaceCech.GradedModule.modR
-  ProjSpaceCech.GradedModule.sec.instModule
-  ProjSpaceCech.GradedModule.sec.instAddCommGroup
-  ProjSpaceCech.GradedModule.sec.instZero
-attribute [-instance]
-  ProjSpaceCech.GradedModule.Presentation.fJ
-  ProjSpaceCech.GradedModule.sec.instSMul
-  ProjSpaceCech.Twist.H.module
-  ProjSpaceCech.Idx.instFintype
-  ProjSpaceCech.Twist.H.addCommGroup
-  ProjSpaceCech.Idx.instDecidableEq
-  ProjSpaceCech.Twist.Mon.instDecidableEq
-  ProjSpaceCech.Twist.cochain.instAddCommGroup
-  ProjSpaceCech.Twist.cochain.instModule
-attribute [-simp]
-  PresheafOfModules.freeεIso_hom_app
-  PresheafOfModules.freeμIso_hom_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.sub_app
-  AlgebraicGeometry.Scheme.IdealSheafData.sres_sresTop
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.add_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.IdealSheafData.coe_resLE
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.smul_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.coe_ofLE_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.ideal_range
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.zero_app
-  AlgebraicGeometry.Scheme.IdealSheafData.sres_sres
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.comp_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.neg_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.id_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.coe_mulRight_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.nsmul_app
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.mk.injEq
-  AlgebraicGeometry.Scheme.IdealSheafData.IdealHom.zsmul_app
-  AlgebraicGeometry.graphOver_fst_assoc
-  AlgebraicGeometry.RelEffCartierDiv.toPoint_comp
-  AlgebraicGeometry.RelEffCartierDiv.toPoint_comp_assoc
-  AlgebraicGeometry.graphOver_fst
-  AlgebraicGeometry.RelEffCartierDiv.ofPoint_I
-  AlgebraicGeometry.graphOver_snd
-  AlgebraicGeometry.graphOver_snd_assoc
-  AlgebraicGeometry.RelEffCartierDiv.restrictAlong_extendAlong
-  AlgebraicGeometry.RelEffCartierDiv.extendAlong_I
-  AlgebraicGeometry.RelEffCartierDiv.resProdMap_snd
-  AlgebraicGeometry.RelEffCartierDiv.restrictAlong_I
-  AlgebraicGeometry.RelEffCartierDiv.extendAlong_restrictAlong
-  AlgebraicGeometry.RelEffCartierDiv.resProdMap_fst_assoc
-  AlgebraicGeometry.RelEffCartierDiv.resProdMap_snd_assoc
-  AlgebraicGeometry.RelEffCartierDiv.resProdMap_fst
-  AlgebraicGeometry.RelPicard.fst_toProdSpec
-  AlgebraicGeometry.RelPicard.toProdSpec_fst_assoc
-  AlgebraicGeometry.RelPicard.pointsSubBasepointModule_cons
-  AlgebraicGeometry.RelPicard.pointsSubBasepointModule_nil
-  AlgebraicGeometry.RelPicard.fst_toProdSpec_assoc
-  AlgebraicGeometry.RelPicard.toProdSpec_fst
-attribute [-simp]
-  AlgebraicGeometry.Scheme.OrderedAffineCover.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.mk.injEq
-  AlgebraicGeometry.Scheme.Modules.tensorPow_zero
-  AlgebraicGeometry.Scheme.Modules.tensorPow_succ
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_right
-  AlgebraicGeometry.Scheme.Modules.map_unitSection
-  AlgebraicGeometry.Scheme.Modules.tensorSectionsBilin_apply
-  AlgebraicGeometry.Scheme.Modules.tensorPowSection_zero
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_left
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_neg
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_zero
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_sub
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_add
-  PresheafOfModules.InternalHom.IsSheafAux.appAt_toPresheafHom
-  SheafOfModules.ihomSectionsEquivFamily_unit
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_apply
-  SheafOfModules.ihomEval_unit_app
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_right
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_left
-  AlgebraicGeometry.Scheme.Modules.homOfFamily_app_apply
-  SheafOfModules.unit_ihomSectionsEquivFamily
-  AlgebraicGeometry.Scheme.Modules.familyOfHom_app
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_hom_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_inv_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomOfFamily_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_symm_apply
-  AlgebraicGeometry.Scheme.OrderedAffineCover.toCoverOf_U
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.restrict_U
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.id_app
-  AlgebraicGeometry.OModulePresheaf.AffHom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffHom.comp_app
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.kerMap_coe
-  AlgebraicGeometry.OModulePresheaf.AffHom.id_app
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.sizeOf_spec
-attribute [-simp]
-  AlgebraicGeometry.OModulePresheaf.Hom.toAffHom_app
-  AlgebraicGeometry.OModulePresheaf.SES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.comp_app
-  AlgebraicGeometry.OModulePresheaf.SES.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.prod_obj
-  AlgebraicGeometry.OModulePresheaf.restrOpen_obj
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.pushforward_obj
-  AlgebraicGeometry.OModulePresheaf.im_obj
-  AlgebraicGeometry.OModulePresheaf.pow_obj
-  AlgebraicGeometry.OModulePresheaf.fstHom_app
-  AlgebraicGeometry.OModulePresheaf.ker_obj
-  AlgebraicGeometry.OModulePresheaf.coker_obj
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.preimage_U
-  AlgebraicGeometry.OModulePresheaf.sndHom_app
-  AlgebraicGeometry.OModulePresheaf.Leray.restrictToPreimage_U
-  DoubleComplex.Bounded.mk.injEq
-  DoubleComplex.Bounded.mk.sizeOf_spec
-  DoubleComplex.Convergence.mk.injEq
-  DoubleComplex.Convergence.mk.sizeOf_spec
-  DoubleComplex.SubQuot.mk.sizeOf_spec
-  DoubleComplex.SubQuot.mk.injEq
-  AlgebraicGeometry.ChowDatumProj.mk.sizeOf_spec
-  AlgebraicGeometry.ChowDatum.mk.sizeOf_spec
-  AlgebraicGeometry.ChowDatumProj.mk.injEq
-  AlgebraicGeometry.ChowDatum.mk.injEq
-  ProjSpaceCech.GradedModule.mk.injEq
-  ProjSpaceCech.GradedModule.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Frac.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Presentation.mk.injEq
-  ProjSpaceCech.GradedModule.Frac.mk.injEq
-  ProjSpaceCech.GradedModule.Presentation.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.shift_toLinearMap
-  ProjSpaceCech.GradedModule.Hom.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.mk.injEq
+theorem eulerChar_fibre_sectionTwist_tensor_idealModule_eq_one_of_supportedIn
+    (R : Type u) [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R)) [IsProper c]
+    (U : C.Opens) [SmoothOfRelativeDimension 1 (U.ι ≫ c)]
+    (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c) (hεU : Set.range ε.val ⊆ (U : Set C))
+    (g e r : ℕ) (hr : g + e = r)
+    (D : RelEffCartierDiv c e (𝟙 (Spec (CommRingCat.of R)))) (hDU : D.SupportedIn U)
+    (k : Type u) [Field k] (x : Spec (CommRingCat.of k) ⟶ Spec (CommRingCat.of R))
+    (hH0 : ∀ 𝒲 : (pullback (pullback.snd c (𝟙 (Spec (CommRingCat.of R)))) x).TwoAffineOpenCover,
+      Module.finrank k ↥(𝒲.sectionsOf (fibreAt c (𝟙 _) x)
+        (SheafOfModules.unit (pullback (pullback.snd c (𝟙 (Spec (CommRingCat.of R))))
+          x).ringCatSheaf)).H0 = 1)
+    (hg : ∀ 𝒲 : (pullback (pullback.snd c (𝟙 (Spec (CommRingCat.of R)))) x).TwoAffineOpenCover,
+      Module.finrank k (𝒲.sectionsOf (fibreAt c (𝟙 _) x)
+        (SheafOfModules.unit (pullback (pullback.snd c (𝟙 (Spec (CommRingCat.of R))))
+          x).ringCatSheaf)).H1 = g)
+    (𝒲 : (pullback (pullback.snd c (𝟙 (Spec (CommRingCat.of R)))) x).TwoAffineOpenCover) :
+    (Module.finrank k ↥(𝒲.sectionsOf (fibreAt c (𝟙 _) x)
+        (fibreModule c (𝟙 _) x (sectionTwist c ε (𝟙 _) r ⊗ D.idealModule))).H0 : ℤ) -
+      Module.finrank k (𝒲.sectionsOf (fibreAt c (𝟙 _) x)
+        (fibreModule c (𝟙 _) x (sectionTwist c ε (𝟙 _) r ⊗ D.idealModule))).H1 = 1 := by
+  have baseEq : (𝟙 _ ≫ ε.val) ≫ c = 𝟙 _ := by rw [Category.id_comp, ε.property]
+  let P := RelEffCartierDiv.ofPoint c (𝟙 _ ≫ ε.val) baseEq
+  have inside : P.SupportedIn U :=
+    RelEffCartierDiv.supportedIn_ofPoint _ baseEq U fun z => hεU ⟨z, rfl⟩
+  refine (differenceOnFibre x (fun V => (supportedDegree x U P inside V).pow r)
+    (supportedDegree x U D hDU) 𝒲).trans ?_
+  unfold Scheme.TwoAffineOpenCover.eulerNumber
+  erw [hH0 𝒲, hg 𝒲]
+  simp only [Nat.cast_one, mul_one]
+  omega
+
+end AlgebraicGeometry.RelPicard

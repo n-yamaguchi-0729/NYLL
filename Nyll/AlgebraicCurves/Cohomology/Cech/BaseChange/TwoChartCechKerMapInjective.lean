@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_TwoChartCech_kerMap_injective_of_H0_eq_zero.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,100 +10,19 @@ public import Nyll.SchemeTheory.Cohomology.Cech.TwoChartCech
 public import Mathlib.RingTheory.Noetherian.Basic
 public import Mathlib.RingTheory.Finiteness.Basic
 
-/-!
-Injectivity of kernel base change when the base kernel vanishes.
--/
+import Mathlib.Algebra.Module.SnakeLemma
+
+/-! # Finite kernel via the connecting homomorphism -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Cohomology.Cech.Proofs.TwoChartCech_kerMap_injective_of_H0_eq_zero
-
 universe u
 
+open LinearMap
+
 namespace TwoChartCech
-namespace Snake
-open _root_.TwoChartCech
 
-variable {R : Type u} [CommRing R]
-    {K0 K1 E0 E1 S0 S1 : Type u}
-    [AddCommGroup K0] [Module R K0] [AddCommGroup K1] [Module R K1]
-    [AddCommGroup E0] [Module R E0] [AddCommGroup E1] [Module R E1]
-    [AddCommGroup S0] [Module R S0] [AddCommGroup S1] [Module R S1]
-    (dK : K0 →ₗ[R] K1) (dE : E0 →ₗ[R] E1) (dS : S0 →ₗ[R] S1)
-    (i0 : K0 →ₗ[R] E0) (i1 : K1 →ₗ[R] E1) (p0 : E0 →ₗ[R] S0) (p1 : E1 →ₗ[R] S1)
-    (hi : dE ∘ₗ i0 = i1 ∘ₗ dK) (hp : dS ∘ₗ p0 = p1 ∘ₗ dE)
-    (hi1 : Function.Injective i1) (hp0 : Function.Surjective p0)
-    (hex0 : LinearMap.range i0 = LinearMap.ker p0) (hex1 : LinearMap.range i1 = LinearMap.ker p1)
-    (hE : LinearMap.ker dE = ⊥)
-
-include hi hp hi1 hp0 hex0 hex1 hE in
-theorem exists_injective_linearMap :
-    ∃ δ : LinearMap.ker dS →ₗ[R] (K1 ⧸ LinearMap.range dK), Function.Injective δ := by
-  classical
-  have step : ∀ s : LinearMap.ker dS, ∃ k : K1, ∃ e : E0, p0 e = s ∧ dE e = i1 k := by
-    intro s
-    obtain ⟨e, he⟩ := hp0 s
-    have : dE e ∈ LinearMap.ker p1 := by
-      rw [LinearMap.mem_ker, ← LinearMap.comp_apply, ← hp, LinearMap.comp_apply, he]
-      exact s.2
-    rw [← hex1] at this
-    obtain ⟨k, hk⟩ := this
-    exact ⟨k, e, he, hk.symm⟩
-  choose kOf eOf hpe hde using step
-  have well : ∀ (s : LinearMap.ker dS) (k : K1) (e : E0), p0 e = s → dE e = i1 k →
-      (Submodule.Quotient.mk k : K1 ⧸ LinearMap.range dK) = Submodule.Quotient.mk (kOf s) := by
-    intro s k e he hde'
-    have hdiff : e - eOf s ∈ LinearMap.ker p0 := by
-      rw [LinearMap.mem_ker, map_sub, he, hpe, sub_self]
-    rw [← hex0] at hdiff
-    obtain ⟨x, hx⟩ := hdiff
-    rw [Submodule.Quotient.eq]
-    refine ⟨x, hi1 ?_⟩
-    have h1 : i1 (dK x) = dE (i0 x) := (LinearMap.congr_fun hi x).symm
-    rw [h1, hx, map_sub, hde', hde, map_sub]
-  refine ⟨{ toFun := fun s => Submodule.Quotient.mk (kOf s), map_add' := ?_, map_smul' := ?_ }, ?_⟩
-  · intro s t
-    change (Submodule.Quotient.mk (kOf (s + t)) : K1 ⧸ LinearMap.range dK)
-      = Submodule.Quotient.mk (kOf s) + Submodule.Quotient.mk (kOf t)
-    rw [← Submodule.Quotient.mk_add]
-    exact (well (s + t) (kOf s + kOf t) (eOf s + eOf t)
-      (by rw [map_add, hpe, hpe]; rfl) (by rw [map_add, hde, hde, map_add])).symm
-  · intro r s
-    change (Submodule.Quotient.mk (kOf (r • s)) : K1 ⧸ LinearMap.range dK) = r •
-      Submodule.Quotient.mk (kOf s)
-    rw [← Submodule.Quotient.mk_smul]
-    exact (well (r • s) (r • kOf s) (r • eOf s)
-      (by rw [map_smul, hpe]; rfl) (by rw [map_smul, hde, map_smul])).symm
-  · intro s t hst
-    have key : ∀ s : LinearMap.ker dS, (Submodule.Quotient.mk (kOf s) : K1 ⧸ LinearMap.range dK) =
-      0 → s = 0 := by
-      intro s hs
-      rw [Submodule.Quotient.mk_eq_zero] at hs
-      obtain ⟨x, hx⟩ := hs
-      have : eOf s - i0 x ∈ LinearMap.ker dE := by
-        have h2 : dE (i0 x) = i1 (dK x) := LinearMap.congr_fun hi x
-        rw [LinearMap.mem_ker, map_sub, hde, ← hx, h2, sub_self]
-      rw [hE, Submodule.mem_bot, sub_eq_zero] at this
-      apply Subtype.ext
-      rw [← hpe s, this]
-      have : p0 (i0 x) = 0 := by
-        have hmem : i0 x ∈ LinearMap.ker p0 := by rw [← hex0]; exact LinearMap.mem_range_self _ _
-        exact hmem
-      rw [this]; rfl
-    have hsub : (Submodule.Quotient.mk (kOf (s - t)) : K1 ⧸ LinearMap.range dK)
-        = Submodule.Quotient.mk (kOf s) - Submodule.Quotient.mk (kOf t) := by
-      rw [← Submodule.Quotient.mk_sub]
-      exact (well (s - t) (kOf s - kOf t) (eOf s - eOf t)
-        (by rw [map_sub, hpe, hpe]; rfl) (by rw [map_sub, hde, hde, map_sub])).symm
-    have h0 : (Submodule.Quotient.mk (kOf (s - t)) : K1 ⧸ LinearMap.range dK) = 0 := by
-      rw [hsub]; exact sub_eq_zero.mpr hst
-    exact sub_eq_zero.mp (key (s - t) h0)
-
-end TwoChartCech.Snake
-
-theorem _root_.TwoChartCech.kerMap_injective_of_H0_eq_zero
+theorem kerMap_injective_of_H0_eq_zero
     {R : Type u} [CommRing R] [IsNoetherianRing R]
     {K0 K1 E0 E1 S0 S1 : Type u}
     [AddCommGroup K0] [Module R K0] [AddCommGroup K1] [Module R K1]
@@ -122,8 +35,20 @@ theorem _root_.TwoChartCech.kerMap_injective_of_H0_eq_zero
     (hex0 : LinearMap.range i0 = LinearMap.ker p0) (hex1 : LinearMap.range i1 = LinearMap.ker p1)
     (hE : LinearMap.ker dE = ⊥) [Module.Finite R (K1 ⧸ LinearMap.range dK)] :
     Module.Finite R (LinearMap.ker dS) := by
-  obtain ⟨δ, hδ⟩ := TwoChartCech.Snake.exists_injective_linearMap dK dE dS i0 i1 p0 p1 hi hp hi1
-    hp0 hex0 hex1 hE
-  exact Module.Finite.of_injective δ hδ
-end AlgebraicCurves.Cohomology.Cech.Proofs.TwoChartCech_kerMap_injective_of_H0_eq_zero
-end ProofImplementation
+  have row₀ := LinearMap.exact_iff.mpr hex0.symm
+  have row₁ := LinearMap.exact_iff.mpr hex1.symm
+  let δ := SnakeLemma.δ' dK dE dS i0 p0 row₀ i1 p1 row₁ hi.symm hp.symm
+    _ (exact_subtype_ker_map dS) _ (exact_map_mkQ_range dK) hp0 hi1
+  have connecting : Function.Exact (kerMap dE dS p0 p1 hp) δ :=
+    SnakeLemma.exact_δ'_right dK dE dS i0 p0 row₀ i1 p1 row₁ hi.symm hp.symm
+      _ (exact_subtype_ker_map dE) _ (exact_subtype_ker_map dS) _ (exact_map_mkQ_range dK)
+      hp0 hi1 _ (LinearMap.ext fun _ => rfl) Subtype.val_injective
+  refine Module.Finite.of_injective δ ((injective_iff_map_eq_zero _).mpr ?_)
+  intro z hz
+  obtain ⟨x, rfl⟩ := (connecting z).mp hz
+  have hx : x.val ∈ (⊥ : Submodule R E0) := hE.le x.property
+  rw [Submodule.mem_bot] at hx
+  have zero : x = 0 := Subtype.ext hx
+  rw [zero, map_zero]
+
+end TwoChartCech

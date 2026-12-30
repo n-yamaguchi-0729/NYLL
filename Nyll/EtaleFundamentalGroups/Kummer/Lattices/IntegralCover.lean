@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.TameRamification.Basic
 public import Mathlib.RingTheory.RingHom.Integral
 public import Nyll.EtaleFundamentalGroups.Kummer.Laurent.DiagonalRadical
 
@@ -48,8 +49,9 @@ private theorem mapRingHom_isIntegral
       have hcomp :
           (AddMonoidAlgebra.singleZeroRingHom (R := B) (M := M)).comp f =
             g.comp (AddMonoidAlgebra.singleZeroRingHom (R := A) (M := M)) := by
-        ext a
-        simp [g]
+        apply RingHom.ext
+        intro a
+        exact (AddMonoidAlgebra.mapRingHom_single f (0 : M) a).symm
       have hbComp :
           (g.comp (AddMonoidAlgebra.singleZeroRingHom
             (R := A) (M := M))).IsIntegralElem
@@ -84,9 +86,9 @@ private theorem nestedDiagonalRadicalBase_isIntegral
           (AddMonoidAlgebra.mapRingHom ℤ
             (nestedDiagonalRadicalBase R r nInit)).IsIntegral :=
         mapRingHom_isIntegral _ hInit
-      have hpA : pA.Monic :=
-        Polynomial.monic_X_pow_sub_C uA (hn (Fin.last r)).ne'
-      let : Module.Finite A (AdjoinRoot pA) := hpA.finite_adjoinRoot
+      let : Module.Finite A (AdjoinRoot pA) :=
+        @AlgebraicGeometry.standardTamelyRamifiedAlgebra_finite A _ uA _
+          ⟨(hn (Fin.last r)).ne'⟩
       have hRoot : (AdjoinRoot.of pA).IsIntegral :=
         (RingHom.finite_algebraMap.mpr inferInstance).to_isIntegral
       exact hMap.trans _ _ hRoot

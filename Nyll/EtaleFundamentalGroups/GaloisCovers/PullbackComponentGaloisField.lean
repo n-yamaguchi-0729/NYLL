@@ -60,8 +60,9 @@ theorem pullbackComponent_isGalois_functionField
   let : IsScalarTower X.functionField A.left.functionField Z.left.functionField :=
     IsScalarTower.of_algebraMap_eq' rfl
   let : IsScalarTower X.functionField W.left.functionField Z.left.functionField :=
-    IsScalarTower.of_algebraMap_eq'
-      (FiniteEtale.pullbackComponent_functionFieldMap_compatibility f hf W Z i).symm
+    IsScalarTower.of_algebraMap_eq' <|
+      (IsScalarTower.algebraMap_eq X.functionField A.left.functionField Z.left.functionField).trans
+        (FiniteEtale.pullbackComponent_functionFieldMap_compatibility f hf W Z i).symm
   let : IsGalois X.functionField A.left.functionField :=
     isGalois_functionField_of_isGalois_finiteEtale A inferInstance
   let : IsGalois X.functionField W.left.functionField :=

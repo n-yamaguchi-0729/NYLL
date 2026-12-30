@@ -180,18 +180,4 @@ theorem modulusNormRestriction_surjective :
   surjective_quotientRestrictionMap (positiveModulusBasis D hd) (positiveModulusBasis D' hd')
     (modulusAlgebraRestriction D D' j w) (modulusAlgebraRestriction_surjective D D' j w)
 
-/-- The actual norm restriction has irreducible geometric fibres. -/
-theorem modulusNormRestriction_geometricallyIrreducible :
-    GeometricallyIrreducible (modulusNormRestriction D D' j w hd hd').left :=
-  geometricallyIrreducible_quotientRestrictionMap
-    (positiveModulusBasis D hd) (positiveModulusBasis D' hd')
-    (modulusAlgebraRestriction D D' j w) (modulusAlgebraRestriction_surjective D D' j w)
-
-/-- In particular the actual changing-modulus norm restriction has connected geometric fibres. -/
-theorem modulusNormRestriction_geometricallyConnected :
-    GeometricallyConnected (modulusNormRestriction D D' j w hd hd').left :=
-  geometricallyConnected_quotientRestrictionMap
-    (positiveModulusBasis D hd) (positiveModulusBasis D' hd')
-    (modulusAlgebraRestriction D D' j w) (modulusAlgebraRestriction_surjective D D' j w)
-
 end AlgebraicGeometry.GeneralizedJacobian

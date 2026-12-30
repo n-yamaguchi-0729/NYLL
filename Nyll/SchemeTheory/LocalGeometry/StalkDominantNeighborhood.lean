@@ -57,12 +57,12 @@ theorem exists_open_fromSpecStalkOfMem_isDominant
   apply U.ι.isOpenEmbedding.isEmbedding.isInducing.dense_iff.mpr
   intro y
   rw [hrange]
-  let Z : Set X := irreducibleComponent y.1
-  have hZ : Z ∈ irreducibleComponents X := irreducibleComponent_mem_irreducibleComponents y.1
-  have hyZ : y.1 ∈ Z := mem_irreducibleComponent
+  let Z : Set X := irreducibleComponent y.val
+  have hZ : Z ∈ irreducibleComponents X := irreducibleComponent_mem_irreducibleComponents y.val
+  have hyZ : y.val ∈ Z := mem_irreducibleComponent
   have hxZ : x ∈ Z := by
     by_contra hxZ
-    exact y.2 ⟨Z, ⟨hZ, hxZ⟩, hyZ⟩
+    exact y.property ⟨Z, ⟨hZ, hxZ⟩, hyZ⟩
   have hη : IsGenericPoint hZ.1.genericPoint Z :=
     hZ.1.isGenericPoint_genericPoint (isClosed_of_mem_irreducibleComponents Z hZ)
   have hηrange : hZ.1.genericPoint ∈ Set.range (X.fromSpecStalk x) := by

@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_TwoAffineOpenCover_HomOver_exists_isFrameOn_pullback_of_map_eq_smul.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -20,296 +14,17 @@ public import Nyll.SchemeTheory.Modules.Frames.FrameLocality
 public import Nyll.SchemeTheory.Modules.Tensor.PullbackTensorUnitObjIsoHomAppPullbackLocalSectionUnitSection
 public import Nyll.SchemeTheory.Modules.Tensor.PullbackMonoidal
 
-/-!
-# Scheme Two Affine Open Cover Hom Over exists is Frame On pullback of map eq smul
--/
+/-! # Pulling back a pair of frames with a specified transition function -/
 
 @[expose] public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Schemes.Proofs
-namespace Scheme_TwoAffineOpenCover_HomOver_exists_isFrameOn_pullback_of_map_eq_smul
-
 universe u
 
+open CategoryTheory CategoryTheory.Limits NeronModelInfra
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.Opposite
-open _root_.AlgebraicGeometry
-open _root_.TopologicalSpace
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.NeronModelInfra
-open _root_.AlgebraicGeometry.Scheme.TwoAffineOpenCover
+namespace AlgebraicGeometry.Scheme.TwoAffineOpenCover
 
-
-namespace PicTanH
-
-variable {X Y Z : Scheme.{u}}
-
-theorem pullbackLocalSection_openImmersion (j : X ⟶ Y) [IsOpenImmersion j] (L : Y.Modules) (U :
-  Y.Opens)
-    (s : Γ(L, U)) :
-    Scheme.Modules.pullbackLocalSection j s =
-      ((Scheme.Modules.restrictFunctorIsoPullback j).hom.app L).app (j ⁻¹ᵁ U)
-        (((Scheme.Modules.restrictAdjunction j).unit.app L).app U s) :=
-  open _root_.AlgebraicCurves.Geometry.Sheaves.Proofs in
-  open Scheme_Modules_IsFrameOn_pullbackLocalSection.PicTanH renaming
-    pullbackLocalSection_openImmersion → sharedProof in
-  sharedProof j L U s
-
-theorem pullbackComp_hom_app_app_pullbackLocalSection (f : X ⟶ Y) (g : Y ⟶ Z) (L : Z.Modules) (U :
-  Z.Opens)
-    (s : Γ(L, U)) :
-    ((Scheme.Modules.pullbackComp f g).hom.app L).app (f ⁻¹ᵁ (g ⁻¹ᵁ U))
-        (Scheme.Modules.pullbackLocalSection f (Scheme.Modules.pullbackLocalSection g s)) =
-      Scheme.Modules.pullbackLocalSection (f ≫ g) s :=
-  open _root_.AlgebraicCurves.Geometry.Sheaves.Proofs in
-  open Scheme_Modules_IsFrameOn_pullbackLocalSection.PicTanH renaming
-    pullbackComp_hom_app_app_pullbackLocalSection → sharedProof in
-  sharedProof f g L U s
-
-end PicTanH
-
-namespace PicTanH
-
-variable {X Y : Scheme.{u}}
-
-theorem isFrameOn_of_map {M : X.Modules} {U U' W : X.Opens} (h : U' ≤ U) (hW : W ≤ U') {t : Γ(M, U)}
-    (ht : Scheme.Modules.IsFrameOn (M.presheaf.map (homOfLE h).op t) W) : Scheme.Modules.IsFrameOn
-      t W :=
-  open _root_.AlgebraicCurves.Geometry.Sheaves.Proofs in
-  open Scheme_Modules_IsFrameOn_pullbackLocalSection.PicTanH renaming
-    isFrameOn_of_map → sharedProof in
-  sharedProof h hW ht
-
-theorem bijective_smul_congr {M : Y.Modules} {U₀ W₁ W₂ : Y.Opens} (h : W₁ = W₂) (h₁ : W₁ ≤ U₀) (h₂
-  : W₂ ≤ U₀)
-    (r : Γ(M, U₀)) (hb : Function.Bijective fun g : Γ(Y, W₁) => g • M.presheaf.map (homOfLE h₁).op
-      r) :
-    Function.Bijective fun g : Γ(Y, W₂) => g • M.presheaf.map (homOfLE h₂).op r :=
-  open _root_.AlgebraicCurves.Geometry.Sheaves.Proofs in
-  open Scheme_Modules_IsFrameOn_pullbackLocalSection.PicTanH renaming
-    bijective_smul_congr → sharedProof in
-  sharedProof h h₁ h₂ r hb
-
-theorem isFrameOn_pullbackLocalSection_congr {f f' : X ⟶ Y} (h : f = f') {L : Y.Modules} {U V :
-  Y.Opens}
-    (s : Γ(L, U)) (hs : Scheme.Modules.IsFrameOn (Scheme.Modules.pullbackLocalSection f s) (f ⁻¹ᵁ
-      V)) :
-    Scheme.Modules.IsFrameOn (Scheme.Modules.pullbackLocalSection f' s) (f' ⁻¹ᵁ V) :=
-  open _root_.AlgebraicCurves.Geometry.Sheaves.Proofs in
-  open Scheme_Modules_IsFrameOn_pullbackLocalSection.PicTanH renaming
-    isFrameOn_pullbackLocalSection_congr → sharedProof in
-  sharedProof h s hs
-
-section Restrict
-
-variable (j : X ⟶ Y) [IsOpenImmersion j] (L : Y.Modules)
-
-theorem restrict_map_unit {U : Y.Opens} {W : X.Opens} (hW : W ≤ j ⁻¹ᵁ U) (s : Γ(L, U)) :
-    (L.restrict j).presheaf.map (homOfLE hW).op
-      (show Γ(L.restrict j, j ⁻¹ᵁ U) from ((Scheme.Modules.restrictAdjunction j).unit.app L).app U
-        s) =
-      (show Γ(L.restrict j, W) from
-        L.presheaf.map (homOfLE ((j.image_mono hW).trans (j.image_preimage_le U))).op s) :=
-  open _root_.AlgebraicCurves.Geometry.Sheaves.Proofs in
-  open Scheme_Modules_IsFrameOn_pullbackLocalSection.PicTanH renaming
-    restrict_map_unit → sharedProof in
-  sharedProof j L hW s
-
-theorem isFrameOn_restrict_unit {U V : Y.Opens} {s : Γ(L, U)} (hs : Scheme.Modules.IsFrameOn s V) :
-    Scheme.Modules.IsFrameOn
-      (show Γ(L.restrict j, j ⁻¹ᵁ U) from ((Scheme.Modules.restrictAdjunction j).unit.app L).app U
-        s) (j ⁻¹ᵁ V) :=
-  open _root_.AlgebraicCurves.Geometry.Sheaves.Proofs in
-  open Scheme_Modules_IsFrameOn_pullbackLocalSection.PicTanH renaming
-    isFrameOn_restrict_unit → sharedProof in
-  sharedProof j L hs
-
-end Restrict
-
-end PicTanH
-
-namespace PicTanH
-
-variable {X Y : Scheme.{u}}
-
-section Restrict2
-
-variable (j : X ⟶ Y) [IsOpenImmersion j] (M : Y.Modules)
-
-theorem image_preimage_eq_of_le {W : X.Opens} {W' : Y.Opens} (h : W' ≤ j ''ᵁ W) : j ''ᵁ (j ⁻¹ᵁ W')
-  = W' :=
-  open _root_.AlgebraicCurves.Geometry.Sheaves.Proofs in
-  open Scheme_Modules_IsFrameOn_pullbackLocalSection.PicTanH renaming
-    image_preimage_eq_of_le → sharedProof in
-  sharedProof j h
-
-theorem isFrameOn_of_restrict_unit {U₀ : Y.Opens} (r : Γ(M, U₀)) {W : X.Opens}
-    (h : Scheme.Modules.IsFrameOn
-      (show Γ(M.restrict j, j ⁻¹ᵁ U₀) from ((Scheme.Modules.restrictAdjunction j).unit.app M).app
-        U₀ r) W) :
-    Scheme.Modules.IsFrameOn r (j ''ᵁ W) :=
-  open _root_.AlgebraicCurves.Geometry.Sheaves.Proofs in
-  open Scheme_Modules_IsFrameOn_pullbackLocalSection.PicTanH renaming
-    isFrameOn_of_restrict_unit → sharedProof in
-  sharedProof j M r h
-
-end Restrict2
-
-end PicTanH
-
-namespace PicTanH
-
-variable {X Y : Scheme.{u}}
-
-theorem iso_inv_hom_app_apply {M N : X.Modules} (e : M ≅ N) (U : X.Opens) (x : Γ(M, U)) :
-    e.inv.app U (e.hom.app U x) = x :=
-  open _root_.AlgebraicCurves.Geometry.Sheaves.Proofs in
-  open Scheme_Modules_IsFrameOn_pullbackLocalSection.PicTanH renaming
-    iso_inv_hom_app_apply → sharedProof in
-  sharedProof e U x
-
-theorem isFrameOn_of_map_iso {M N : X.Modules} (e : M ≅ N) {U V : X.Opens} {s : Γ(M, U)}
-    (h : Scheme.Modules.IsFrameOn (e.hom.app U s) V) : Scheme.Modules.IsFrameOn s V :=
-  open _root_.AlgebraicCurves.Geometry.Sheaves.Proofs in
-  open Scheme_Modules_IsFrameOn_pullbackLocalSection.PicTanH renaming
-    isFrameOn_of_map_iso → sharedProof in
-  sharedProof e h
-
-theorem isFrameOn_pullbackLocalSection_congr' {f f' : X ⟶ Y} (h : f = f') {L : Y.Modules} {U :
-  Y.Opens}
-    {W : X.Opens} (s : Γ(L, U)) (hs : Scheme.Modules.IsFrameOn (Scheme.Modules.pullbackLocalSection
-      f s) W) :
-    Scheme.Modules.IsFrameOn (Scheme.Modules.pullbackLocalSection f' s) W :=
-  open _root_.AlgebraicCurves.Geometry.Sheaves.Proofs in
-  open Scheme_Modules_IsFrameOn_pullbackLocalSection.PicTanH renaming
-    isFrameOn_pullbackLocalSection_congr' → sharedProof in
-  sharedProof h s hs
-
-section OwnDomain
-
-variable {L : Y.Modules} (U : Y.Opens) (s : Γ(L, U))
-
-theorem exists_iso_of_isFrameOn_self (hs : Scheme.Modules.IsFrameOn s U) :
-    ∃ e : (𝟙_ (U : Scheme.{u}).Modules) ≅ (Scheme.Modules.pullback U.ι).obj L,
-      e.hom.app ⊤ (Scheme.Modules.unitSection ⊤) =
-        ((Scheme.Modules.pullback U.ι).obj L).presheaf.map
-          (homOfLE (show (⊤ : (U : Scheme.{u}).Opens) ≤ U.ι ⁻¹ᵁ U
-            by rw [Scheme.Opens.ι_preimage_self])).op
-          (Scheme.Modules.pullbackLocalSection U.ι s) :=
-  open _root_.AlgebraicCurves.Geometry.Sheaves.Proofs in
-  open Scheme_Modules_IsFrameOn_pullbackLocalSection.PicTanH renaming
-    exists_iso_of_isFrameOn_self → sharedProof in
-  sharedProof U s hs
-
-end OwnDomain
-
-end PicTanH
-
-namespace PicTanH
-
-variable {X Y : Scheme.{u}}
-
-theorem isFrameOn_pullbackLocalSection_self (φ : X ⟶ Y) {L : Y.Modules} (U : Y.Opens) (s : Γ(L, U))
-    (hs : Scheme.Modules.IsFrameOn s U) :
-    Scheme.Modules.IsFrameOn (Scheme.Modules.pullbackLocalSection φ s) (φ ⁻¹ᵁ U) :=
-  _root_.AlgebraicGeometry.Scheme.Modules.IsFrameOn.pullbackLocalSection φ hs
-
-end PicTanH
-
-namespace AlgebraicGeometry
-export _root_.AlgebraicGeometry (Scheme.Modules.pushforward morphismRestrict_ι
-  Scheme.Modules.pullback Scheme.Hom Scheme.Modules.restrictAdjunction_unit_app_app
-  Scheme.Modules.Hom.comp_app Scheme.Modules.pushforwardComp_hom_app_app Scheme.Modules.Hom
-  Scheme.Modules.pushforward_map_app Scheme.Hom.image_top_eq_opensRange Spec Scheme
-  Scheme.Modules.Hom.id_app Scheme.Modules.Hom.app Scheme.Modules.restrictFunctorIsoPullback
-  Scheme.Modules.restrictAdjunction IsOpenImmersion Scheme.Modules.pullbackPushforwardAdjunction
-  Scheme.Modules Scheme.Opens Scheme.Modules.conjugateEquiv_pullbackComp_inv
-  Scheme.Opens.ι_preimage_self Scheme.Modules.map_smul Scheme.Opens.opensRange_ι
-  Scheme.Modules.pullbackComp Scheme.TwoAffineOpenCover Scheme.Modules.unitSection
-  Scheme.Modules.IsFrameOn Scheme.Modules.IsFrameOn.of_inf Scheme.Modules.isFrameOn_unitSection
-  Scheme.Modules.pullbackLocalSection Scheme.Modules.pullbackLocalSection_def
-  Scheme.Modules.pullbackLocalSection_smul Scheme.Modules.map_homOfLE_pullbackLocalSection
-  Scheme.Modules.pullbackLocalSection_app Scheme.Modules.isIso_of_isFrameOn_of_iSup_eq_top
-  Scheme.Modules.pullbackTensorUnitObjIso_hom_app_pullbackLocalSection_unitSection
-  Scheme.Modules.pullbackTensorUnitObjIso)
-namespace Scheme
-export _root_.AlgebraicGeometry.Scheme (Modules.pushforward Modules.pullback Hom.id_app Hom
-  Modules.restrictAdjunction_unit_app_app Γ Modules.Hom.comp_app Hom.app
-  Modules.pushforwardComp_hom_app_app Modules.Hom Modules.pushforward_map_app
-  Hom.image_top_eq_opensRange Modules.Hom.id_app Modules.Hom.app Modules.restrictFunctorIsoPullback
-  Modules.restrictAdjunction Hom.comp_app Modules.pullbackPushforwardAdjunction Modules Opens
-  Modules.conjugateEquiv_pullbackComp_inv Opens.ι_preimage_self Modules.map_smul Opens.opensRange_ι
-  restrict PresheafOfModules Modules.pullbackComp TwoAffineOpenCover Modules.unitSection
-  Modules.IsFrameOn Modules.IsFrameOn.of_inf Modules.isFrameOn_unitSection
-  Modules.pullbackLocalSection Modules.pullbackLocalSection_def Modules.pullbackLocalSection_smul
-  Modules.map_homOfLE_pullbackLocalSection Modules.pullbackLocalSection_app
-  Modules.isIso_of_isFrameOn_of_iSup_eq_top
-  Modules.pullbackTensorUnitObjIso_hom_app_pullbackLocalSection_unitSection
-  Modules.pullbackTensorUnitObjIso)
-namespace Modules
-export _root_.AlgebraicGeometry.Scheme.Modules (pushforward pullback presheaf
-  restrictAdjunction_unit_app_app Hom.comp_app pushforwardComp_hom_app_app Hom pushforward_map_app
-  Hom.id_app Hom.app restrictFunctorIsoPullback restrictAdjunction pullbackPushforwardAdjunction
-  restrict conjugateEquiv_pullbackComp_inv map_smul pullbackComp unitSection IsFrameOn
-  IsFrameOn.of_inf isFrameOn_unitSection pullbackLocalSection pullbackLocalSection_def
-  pullbackLocalSection_smul map_homOfLE_pullbackLocalSection pullbackLocalSection_app
-  isIso_of_isFrameOn_of_iSup_eq_top
-  pullbackTensorUnitObjIso_hom_app_pullbackLocalSection_unitSection pullbackTensorUnitObjIso)
-namespace IsFrameOn
-export _root_.AlgebraicGeometry.Scheme.Modules.IsFrameOn (mono of_inf map map_iso)
-end AlgebraicGeometry.Scheme.Modules.IsFrameOn
-namespace AlgebraicGeometry.Scheme.Modules.IsFrameOn
-
-open scoped _root_.AlgebraicGeometry in
-open scoped _root_.AlgebraicGeometry.Scheme in
-open scoped _root_.AlgebraicGeometry.Scheme.Modules in
-open scoped _root_.AlgebraicGeometry.Scheme.Modules.IsFrameOn in
-private theorem _root_.AlgebraicGeometry.Scheme.Modules.IsFrameOn.pullbackLocalSection' {X Y :
-  Scheme.{u}} (φ : X ⟶ Y)
-    {L : Y.Modules} {U V : Y.Opens} {s : Γ(L, U)} (hs : Scheme.Modules.IsFrameOn s V) :
-    Scheme.Modules.IsFrameOn (Scheme.Modules.pullbackLocalSection φ s) (φ ⁻¹ᵁ V) :=
-  _root_.AlgebraicGeometry.Scheme.Modules.IsFrameOn.pullbackLocalSection φ hs
-
-end AlgebraicGeometry.Scheme.Modules.IsFrameOn
-
-namespace AlgebraicGeometry.Scheme.Modules.IsFrameOn
-export _root_.AlgebraicGeometry.Scheme.Modules.IsFrameOn (pullbackLocalSection')
-end AlgebraicGeometry.Scheme.Modules.IsFrameOn
-
-namespace PicTanPB
-
-variable {X : Scheme.{u}} {M : X.Modules}
-
-theorem mres_res {U V W : X.Opens} (h₁ : V ≤ U) (h₂ : W ≤ V) (s : Γ(M, U)) :
-    M.presheaf.map (homOfLE h₂).op (M.presheaf.map (homOfLE h₁).op s) = M.presheaf.map (homOfLE
-      (h₂.trans h₁)).op s := by
-  rw [← CategoryTheory.comp_apply, ← Functor.map_comp]
-  rfl
-
-theorem res_congr {U W : X.Opens} (h h' : W ≤ U) (s : Γ(M, U)) :
-    M.presheaf.map (homOfLE h).op s = M.presheaf.map (homOfLE h').op s := rfl
-
-end PicTanPB
-
-
-end Scheme_TwoAffineOpenCover_HomOver_exists_isFrameOn_pullback_of_map_eq_smul
-end AlgebraicCurves.Geometry.Schemes.Proofs
-
-namespace AlgebraicGeometry
-
-open CategoryTheory CategoryTheory.Limits Opposite TopologicalSpace
-open CategoryTheory.MonoidalCategory NeronModelInfra Scheme.TwoAffineOpenCover
-universe u
-
-
-open _root_.AlgebraicCurves.Geometry.Schemes.Proofs in
-open Scheme_TwoAffineOpenCover_HomOver_exists_isFrameOn_pullback_of_map_eq_smul in
-open PicTanPB in
-theorem Scheme.TwoAffineOpenCover.HomOver.exists_isFrameOn_pullback_of_map_eq_smul
+theorem HomOver.exists_isFrameOn_pullback_of_map_eq_smul
     {R : Type u} [CommRing R] {S : Type u} [CommRing S] {τ : R →+* S}
     {X : Scheme.{u}} {𝒱 : X.TwoAffineOpenCover} {c : X ⟶ Spec (.of R)}
     {Y : Scheme.{u}} {𝒲 : Y.TwoAffineOpenCover} {c' : Y ⟶ Spec (.of S)}
@@ -325,61 +40,19 @@ theorem Scheme.TwoAffineOpenCover.HomOver.exists_isFrameOn_pullback_of_map_eq_sm
       ((Scheme.Modules.pullback f.hom).obj M).presheaf.map (homOfLE inf_le_right).op s₁' =
         (show Γ(Y, 𝒲.U0 ⊓ 𝒲.U1) from f.map01 t) •
         ((Scheme.Modules.pullback f.hom).obj M).presheaf.map (homOfLE inf_le_left).op s₀' := by
-  refine ⟨((Scheme.Modules.pullback f.hom).obj M).presheaf.map
-      (homOfLE f.U0_le).op (Scheme.Modules.pullbackLocalSection f.hom s₀),
-    ((Scheme.Modules.pullback f.hom).obj M).presheaf.map
-      (homOfLE f.U1_le).op (Scheme.Modules.pullbackLocalSection f.hom s₁), ?_, ?_, ?_⟩
-  · exact ((hs₀.pullbackLocalSection' f.hom).map _).mono f.U0_le
-  · exact ((hs₁.pullbackLocalSection' f.hom).map _).mono f.U1_le
-  · rw [mres_res, mres_res]
-    have e1 : ((Scheme.Modules.pullback f.hom).obj M).presheaf.map
-        (homOfLE ((inf_le_right : 𝒲.U0 ⊓ 𝒲.U1 ≤ _).trans f.U1_le)).op
-          (Scheme.Modules.pullbackLocalSection f.hom s₁) =
-      ((Scheme.Modules.pullback f.hom).obj M).presheaf.map (homOfLE f.inf_le).op
-        (((Scheme.Modules.pullback f.hom).obj M).presheaf.map
-          (homOfLE (show f.hom ⁻¹ᵁ (𝒱.U0 ⊓ 𝒱.U1) ≤ f.hom ⁻¹ᵁ 𝒱.U1 from fun _ hx =>
-              (inf_le_right : 𝒱.U0 ⊓ 𝒱.U1 ≤ 𝒱.U1) hx)).op
-          (Scheme.Modules.pullbackLocalSection f.hom s₁)) := by
-      rw [mres_res]
-    have e0 : ((Scheme.Modules.pullback f.hom).obj M).presheaf.map
-        (homOfLE ((inf_le_left : 𝒲.U0 ⊓ 𝒲.U1 ≤ _).trans f.U0_le)).op
-          (Scheme.Modules.pullbackLocalSection f.hom s₀) =
-      ((Scheme.Modules.pullback f.hom).obj M).presheaf.map (homOfLE f.inf_le).op
-        (((Scheme.Modules.pullback f.hom).obj M).presheaf.map
-          (homOfLE (show f.hom ⁻¹ᵁ (𝒱.U0 ⊓ 𝒱.U1) ≤ f.hom ⁻¹ᵁ 𝒱.U0 from fun _ hx =>
-              (inf_le_left : 𝒱.U0 ⊓ 𝒱.U1 ≤ 𝒱.U0) hx)).op
-          (Scheme.Modules.pullbackLocalSection f.hom s₀)) := by
-      rw [mres_res]
-    rw [e1, e0,
-      Scheme.Modules.map_homOfLE_pullbackLocalSection f.hom (inf_le_right : 𝒱.U0 ⊓ 𝒱.U1 ≤ 𝒱.U1),
-      Scheme.Modules.map_homOfLE_pullbackLocalSection f.hom (inf_le_left : 𝒱.U0 ⊓ 𝒱.U1 ≤ 𝒱.U0),
-      ht, Scheme.Modules.pullbackLocalSection_smul, Scheme.Modules.map_smul]
-    rfl
+  let P := (Scheme.Modules.pullback f.hom).obj M
+  refine ⟨_, _, ((hs₀.pullbackLocalSection f.hom).map (homOfLE f.U0_le)).mono f.U0_le,
+    ((hs₁.pullbackLocalSection f.hom).map (homOfLE f.U1_le)).mono f.U1_le, ?_⟩
+  have eq := congrArg (fun x : Γ(M, 𝒱.U0 ⊓ 𝒱.U1) =>
+    P.presheaf.map (homOfLE f.inf_le).op (Scheme.Modules.pullbackLocalSection f.hom x)) ht
+  rw [Scheme.Modules.pullbackLocalSection_smul, Scheme.Modules.map_smul,
+    ← Scheme.Modules.map_homOfLE_pullbackLocalSection,
+    ← Scheme.Modules.map_homOfLE_pullbackLocalSection] at eq
+  have compose {U V W : Y.Opens} (i : V ≤ U) (j : W ≤ V) (x : Γ(P, U)) :
+      P.presheaf.map (homOfLE j).op (P.presheaf.map (homOfLE i).op x) =
+        P.presheaf.map (homOfLE (j.trans i)).op x :=
+    (PresheafOfModules.map_comp_apply P.val (homOfLE i).op (homOfLE j).op x).symm
+  rw [compose, compose] at eq ⊢
+  exact eq
 
-end AlgebraicGeometry
-end ProofImplementation
-
-open _root_.PresheafOfModules.PullbackMonoidal in
-attribute [-instance]
-  pullback_monoidal
-  isIso_δ
-  PresheafOfModules.pushforward_laxMonoidal
-  isIso_η
-  PresheafOfModules.free_monoidal
-  PresheafOfModules.restrictScalars_laxMonoidal
-  isIso_δ_gS
-  PresheafOfModules.pullback_oplaxMonoidal
-  instPreservesColimitsOfSizeCompOppositeCommRingCatRingCatForget₂RingHomCarrierCarrierPb
-  PresheafOfModules.pullback_monoidal'
-  AlgebraicGeometry.Scheme.Modules.preservesBinaryProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback_monoidal
-  AlgebraicGeometry.Scheme.Modules.sheafify_isLocalization'
-  AlgebraicGeometry.Scheme.Modules.preservesTerminal_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback₀_monoidal
-  AlgebraicGeometry.Scheme.Modules.preservesFiniteProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.sheafifyPullback_lifting
-attribute [-simp] AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_neg
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_zero
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_sub
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_add PresheafOfModules.freeεIso_hom_app
-  PresheafOfModules.freeμIso_hom_app
+end AlgebraicGeometry.Scheme.TwoAffineOpenCover

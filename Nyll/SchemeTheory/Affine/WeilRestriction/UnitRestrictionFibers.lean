@@ -159,15 +159,4 @@ theorem geometricallyIrreducible_restrictionMap :
     exact hgeom
   simpa only [restrictionMap_comp, AlgHom.comp_id] using hcomp
 
-include hf in
-/-- In particular, every geometric fibre of actual unit restriction is connected. -/
-theorem geometricallyConnected_restrictionMap :
-    GeometricallyConnected (restrictionMap bA bB f) := by
-  constructor
-  intro L _ y Z fst snd h
-  have : IrreducibleSpace Z :=
-    (geometricallyIrreducible_restrictionMap bA bB f hf).geometrically_irreducibleSpace
-      y fst snd h
-  infer_instance
-
 end SchemeTheory.Affine.UnitNormPolynomial

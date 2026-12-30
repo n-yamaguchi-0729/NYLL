@@ -6,7 +6,6 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.RingTheory.Derivation.IdealPowers
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.QuotientRegular
 public import Mathlib.Algebra.BigOperators.Pi
 public import Mathlib.Data.Fin.Tuple.Basic
@@ -20,6 +19,7 @@ public import Mathlib.RingTheory.Ideal.Span
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import Mathlib.RingTheory.RegularLocalRing.Defs
+import StacksFrontier.RingTheory.Derivation.Extension
 
 /-!
 # Regular quotients detected by derivations
@@ -53,15 +53,16 @@ theorem notMem_maximalIdeal_sq_of_isUnit [IsLocalRing R]
     x ∉ maximalIdeal R ^ 2 := by
   intro hx
   apply (IsLocalRing.notMem_maximalIdeal.mpr hD)
-  simpa only [pow_one] using D.map_mem_pow_succ (maximalIdeal R) 1 hx
+  simpa only [pow_one, Derivation.restrictScalars_apply] using
+    Stacks.DerivationExtension.map_mem_pow_of_mem_pow_succ (D.restrictScalars ℤ)
+      (maximalIdeal R) 1 hx
 
 /-- The principal Jacobian criterion, using the existing regular parameter
 quotient theorem. -/
 theorem isRegularLocalRing_quotient_singleton_of_isUnit [IsRegularLocalRing R]
     (D : Derivation K R R) {x : R} (hx : x ∈ maximalIdeal R)
     (hD : IsUnit (D x)) : IsRegularLocalRing (R ⧸ Ideal.span {x}) :=
-  RegularQuotientEngine.isRegularLocalRing_quotient_span_singleton R hx
-    (D.notMem_maximalIdeal_sq_of_isUnit hD)
+  (quotient_isRegularLocalRing R x hx (D.notMem_maximalIdeal_sq_of_isUnit hD)).1
 
 private theorem preserves_span_singleton_of_eq_zero
     (D : Derivation K R R) (x : R) (hD : D x = 0) :

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -38,7 +38,7 @@ theorem exists_markedPlaneProdEquiv {k : Type u} {G : Type v} {H : Type w}
   let m := b.flip ν
   let A := S.toSubmodule
   have hZero (x : A) : ℓ x = 0 ∧ m x = 0 := by
-    have hx : x.val ∈ (b w).ker ⊓ (b.flip ν).ker := hS ▸ x.2
+    have hx : x.val ∈ (b w).ker ⊓ (b.flip ν).ker := hS ▸ x.property
     exact hx
   let plane := (trivial k G k).prod η
   let fw : k →ₗ[k] H := (LinearMap.id : k →ₗ[k] k).smulRight w

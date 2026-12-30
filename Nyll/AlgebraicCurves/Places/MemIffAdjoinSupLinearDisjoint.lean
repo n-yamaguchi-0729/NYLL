@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_exists_forall_mem_iff_adjoin_sup_of_linearDisjoint.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -15,8 +9,18 @@ module
 public import Nyll.AlgebraicCurves.Places.Evaluation.Evaluation
 public import Mathlib.RingTheory.Valuation.LocalSubring
 
+import Mathlib.LinearAlgebra.TensorProduct.Basis
+import Mathlib.RingTheory.TensorProduct.Nontrivial
+import Mathlib.Data.Fintype.EquivFin
+import Nyll.ValuedFieldTheory.Valuation.Subring.Nonunits
+
 /-!
-# Place exists forall mem iff adjoin sup of linear Disjoint
+# Extending a place after a linearly disjoint enlargement of constants
+
+Embed the tensor product of the valuation ring and the new constant field
+into the common field. Its reduction modulo the original maximal ideal
+maps to a nonzero tensor product of fields. A valuation centred on this
+kernel contains the constants and induces the original valuation ring.
 -/
 
 @[expose] public section
@@ -27,6 +31,61 @@ namespace AlgebraicCurves.Places.Proofs.Place_exists_forall_mem_iff_adjoin_sup_o
 
 open AlgebraicCurve IsLocalRing
 
+open scoped TensorProduct
+
+private theorem dominate {k L F : Type} [Field k] [Field L] [Field F]
+    [Algebra k L] [Algebra L F] [Algebra k F] [IsScalarTower k L F]
+    (R : Type) [CommRing R] [IsLocalRing R] [Algebra k R] [Algebra R F] [IsScalarTower k R F]
+    (indep : ∀ n (c : Fin n → L), LinearIndependent k c → ∀ a : Fin n → R,
+      ∑ i, algebraMap L F (c i) * algebraMap R F (a i) = 0 → ∀ i, a i = 0) :
+    ∃ O : ValuationSubring F, (∀ x : L, algebraMap L F x ∈ O) ∧
+      (∀ a : R, algebraMap R F a ∈ O) ∧
+      ∀ a ∈ maximalIdeal R, algebraMap R F a ∈ O.nonunits := by
+  classical
+  let j : R ⊗[k] L →ₐ[R] F := AlgHom.liftEquiv k R L F (IsScalarTower.toAlgHom k L F)
+  let b := Module.Free.chooseBasis k L
+  have inj : Function.Injective j := by
+    change Function.Injective j.toLinearMap
+    apply LinearMap.injective_of_linearIndependent (b.baseChange R).span_eq
+    rw [linearIndependent_iff_linearIndepOn_finset]
+    intro t
+    let e := (Fintype.equivFin t).symm
+    apply (linearIndependent_equiv e).mp
+    rw [Fintype.linearIndependent_iff]
+    intro a rel
+    refine indep _ (fun i => b (e i).val)
+      (b.linearIndependent.comp _ (Subtype.val_injective.comp e.injective)) a ?_
+    refine Eq.trans (Finset.sum_congr rfl fun i _ => ?_) rel
+    simp only [Function.comp_apply, Module.Basis.baseChange_apply, AlgHom.toLinearMap_apply,
+      j, AlgHom.liftEquiv_tmul, IsScalarTower.coe_toAlgHom', Algebra.smul_def, map_one, one_mul]
+    exact mul_comm _ _
+  let e := AlgEquiv.ofInjective j inj
+  let κ := ResidueField R
+  have : Nontrivial (κ ⊗[k] L) :=
+    Algebra.TensorProduct.nontrivial_of_algebraMap_injective_of_isDomain k κ L
+      (algebraMap k κ).injective (algebraMap k L).injective
+  let reduce : R ⊗[k] L →ₐ[k] κ ⊗[k] L :=
+    Algebra.TensorProduct.map (IsScalarTower.toAlgHom k R κ) (AlgHom.id k L)
+  let φ := reduce.toRingHom.comp e.symm.toRingEquiv.toRingHom
+  obtain ⟨O, contains, kernel⟩ := Ideal.image_subset_nonunits_valuationSubring
+    (A := j.range.toSubring) (RingHom.ker φ) (RingHom.ker_ne_top φ)
+  have constants (x : L) : algebraMap L F x ∈ O := by
+    apply contains
+    refine ⟨(1 : R) ⊗ₜ[k] x, ?_⟩
+    change j ((1 : R) ⊗ₜ[k] x) = _
+    simp only [j, AlgHom.liftEquiv_tmul, one_smul, IsScalarTower.coe_toAlgHom']
+  refine ⟨O, constants, fun a => contains (j.range.algebraMap_mem a), fun a ha => ?_⟩
+  let t := a ⊗ₜ[k] (1 : L)
+  have eq : j t = algebraMap R F a := by
+    unfold t j
+    rw [AlgHom.liftEquiv_tmul, map_one, Algebra.smul_def, mul_one]
+  refine kernel ⟨e t, ?_, eq⟩
+  change reduce (e.symm (e t)) = 0
+  rw [e.symm_apply_apply]
+  unfold t reduce
+  rw [Algebra.TensorProduct.map_tmul]
+  change residue R a ⊗ₜ[k] (1 : L) = 0
+  rw [(residue_eq_zero_iff a).mpr ha, TensorProduct.zero_tmul]
 
 theorem _root_.AlgebraicCurve.Place.exists_forall_mem_iff_adjoin_sup_of_linearDisjoint
     {k₀ L F : Type} [Field k₀] [Field L] [Field F] [Algebra k₀ L] [Algebra k₀ F] [Algebra L F]
@@ -46,256 +105,36 @@ theorem _root_.AlgebraicCurve.Place.exists_forall_mem_iff_adjoin_sup_of_linearDi
     (hV₁ : V₁ ≠ ⊤) :
     ∃ P : Place L F, ∀ f : ↥(IntermediateField.adjoin k₀ (⇑(algebraMap L F) '' (↑K₁ : Set L)) ⊔
       F₀), (f : F) ∈ P.toValuationSubring ↔ f ∈ V₁ := by
-  classical
-  let ι₁ : ↥(IntermediateField.adjoin k₀ (⇑(algebraMap L F) '' (↑K₁ : Set L)) ⊔ F₀) →+* F :=
-    algebraMap ↥(IntermediateField.adjoin k₀ (⇑(algebraMap L F) '' (↑K₁ : Set L)) ⊔ F₀) F
-  have hι₁ : ∀ f : ↥(IntermediateField.adjoin k₀ (⇑(algebraMap L F) '' (↑K₁ : Set L)) ⊔ F₀), ι₁ f =
-    (f : F) := fun f => rfl
-  have hK₁mem : ∀ x : ↥K₁, algebraMap L F (x : L) ∈ IntermediateField.adjoin k₀ (⇑(algebraMap L F)
-    '' (↑K₁ : Set L)) ⊔ F₀ := fun x =>
-    (le_sup_left : IntermediateField.adjoin k₀ (⇑(algebraMap L F) '' (↑K₁ : Set L)) ≤
-      IntermediateField.adjoin k₀ (⇑(algebraMap L F) '' (↑K₁ : Set L)) ⊔ F₀)
-      (IntermediateField.subset_adjoin k₀ _ ⟨(x : L), x.2, rfl⟩)
-  let κ₁ : ↥K₁ → ↥(IntermediateField.adjoin k₀ (⇑(algebraMap L F) '' (↑K₁ : Set L)) ⊔ F₀) := fun x
-    => ⟨algebraMap L F (x : L), hK₁mem x⟩
-  have hκ₁V : ∀ x : ↥K₁, κ₁ x ∈ V₁ := fun x => hK₁V x (hK₁mem x)
-  have hκ₁coe : ∀ x : ↥K₁, ((κ₁ x : ↥(IntermediateField.adjoin k₀ (⇑(algebraMap L F) '' (↑K₁ : Set
-    L)) ⊔ F₀)) : F) = algebraMap L F (x : L) := fun x => rfl
-  have hnu_iff : ∀ x : ↥(IntermediateField.adjoin k₀ (⇑(algebraMap L F) '' (↑K₁ : Set L)) ⊔ F₀), x
-    ∈ V₁.nonunits ↔ V₁.valuation x < 1 := fun x => V₁.mem_nonunits_iff
-  have hnu_mem : ∀ x : ↥(IntermediateField.adjoin k₀ (⇑(algebraMap L F) '' (↑K₁ : Set L)) ⊔ F₀), x
-    ∈ V₁.nonunits → x ∈ V₁ := fun x hx => V₁.nonunits_subset hx
-  have hnu_add : ∀ x y : ↥(IntermediateField.adjoin k₀ (⇑(algebraMap L F) '' (↑K₁ : Set L)) ⊔ F₀),
-    x ∈ V₁.nonunits → y ∈ V₁.nonunits → x + y ∈ V₁.nonunits := by
-    intro x y hx hy
-    rw [hnu_iff] at hx hy ⊢
-    exact lt_of_le_of_lt (V₁.valuation.map_add x y) (max_lt hx hy)
-  have hnu_zero : (0 : ↥(IntermediateField.adjoin k₀ (⇑(algebraMap L F) '' (↑K₁ : Set L)) ⊔ F₀)) ∈
-    V₁.nonunits := by rw [hnu_iff, map_zero]; exact zero_lt_one
-  have hnu_mul : ∀ x y : ↥(IntermediateField.adjoin k₀ (⇑(algebraMap L F) '' (↑K₁ : Set L)) ⊔ F₀),
-    x ∈ V₁ → y ∈ V₁.nonunits → x * y ∈ V₁.nonunits := by
-    intro x y hx hy
-    rw [hnu_iff] at hy ⊢
-    rw [map_mul]
-    calc V₁.valuation x * V₁.valuation y ≤ 1 * V₁.valuation y := by
-          gcongr; exact (V₁.valuation_le_one_iff x).mpr hx
-      _ = V₁.valuation y := one_mul _
-      _ < 1 := hy
-  have hnu_sum : ∀ (n : ℕ) (g : Fin n → ↥(IntermediateField.adjoin k₀ (⇑(algebraMap L F) '' (↑K₁ :
-    Set L)) ⊔ F₀)), (∀ i, g i ∈ V₁.nonunits) → ∑ i, g i ∈ V₁.nonunits := by
-    intro n g hg
-    induction n with
-    | zero =>
-      rw [Fin.sum_univ_zero]
-      exact hnu_zero
-    | succ n ih => rw [Fin.sum_univ_castSucc]; exact hnu_add _ _ (ih _ fun i => hg _) (hg _)
-  have hnu_inv : ∀ f : ↥(IntermediateField.adjoin k₀ (⇑(algebraMap L F) '' (↑K₁ : Set L)) ⊔ F₀), f
-    ∉ V₁ → f⁻¹ ∈ V₁.nonunits := by
-    intro f hf
-    have hf0 : f ≠ 0 := fun h => hf (h ▸ V₁.zero_mem)
-    rw [hnu_iff, map_inv₀, inv_lt_one₀ (lt_of_le_of_ne zero_le ((map_ne_zero V₁.valuation).mpr
-      hf0).symm)]
-    exact lt_of_not_ge (fun h => hf ((V₁.valuation_le_one_iff f).mp h))
-  have hK₁unit : ∀ x : ↥K₁, κ₁ x ∈ V₁.nonunits → x = 0 := by
-    intro x hx
-    by_contra h0
-    rw [hnu_iff] at hx
-    have hxL : (x : L) ≠ 0 := fun h => h0 (Subtype.ext h)
-    have hxF : (κ₁ x : ↥(IntermediateField.adjoin k₀ (⇑(algebraMap L F) '' (↑K₁ : Set L)) ⊔ F₀)) ≠
-      0 := fun h => hxL (by
-      have h' := congrArg (fun z : ↥(IntermediateField.adjoin k₀ (⇑(algebraMap L F) '' (↑K₁ : Set
-        L)) ⊔ F₀) => (z : F)) h
-      exact (map_eq_zero_iff _ (algebraMap L F).injective).mp h')
-    have hinv' : (κ₁ x)⁻¹ ∈ V₁ := by
-      have : κ₁ x⁻¹ = (κ₁ x)⁻¹ := Subtype.ext (by
-        change algebraMap L F ((x⁻¹ : ↥K₁) : L) = (algebraMap L F (x : L))⁻¹
-        rw [← map_inv₀]; rfl)
-      rw [← this]; exact hκ₁V x⁻¹
-    have h1 : V₁.valuation ((κ₁ x)⁻¹) ≤ 1 := (V₁.valuation_le_one_iff _).mpr hinv'
-    rw [map_inv₀, inv_le_one₀ (lt_of_le_of_ne zero_le ((map_ne_zero V₁.valuation).mpr hxF).symm)]
-      at h1
-    exact (not_lt.mpr h1) hx
-  let SV : Set F := ι₁ '' (V₁ : Set ↥(IntermediateField.adjoin k₀ (⇑(algebraMap L F) '' (↑K₁ : Set
-    L)) ⊔ F₀))
-  let SM : Set F := ι₁ '' (V₁.nonunits : Set ↥(IntermediateField.adjoin k₀ (⇑(algebraMap L F) ''
-    (↑K₁ : Set L)) ⊔ F₀))
-  let RL : Submodule L F := Submodule.span L SV
-  let IL : Submodule L F := Submodule.span L SM
-  have hSVmul : ∀ x ∈ SV, ∀ y ∈ SV, x * y ∈ SV := by
-    rintro x ⟨a, ha, rfl⟩ y ⟨b, hb, rfl⟩; exact ⟨a * b, mul_mem ha hb, map_mul _ _ _⟩
-  have hSVSM : ∀ x ∈ SV, ∀ y ∈ SM, x * y ∈ SM := by
-    rintro x ⟨a, ha, rfl⟩ y ⟨b, hb, rfl⟩; exact ⟨a * b, hnu_mul a b ha hb, map_mul _ _ _⟩
-  have hone_SV : (1 : F) ∈ SV := ⟨1, one_mem _, map_one _⟩
-  have hRLmul : ∀ x ∈ RL, ∀ y ∈ RL, x * y ∈ RL := by
-    intro x hx y hy
-    have := Submodule.mul_mem_mul hx hy
-    rw [Submodule.span_mul_span] at this
-    refine Submodule.span_mono ?_ this
-    rintro z ⟨a, ha, b, hb, rfl⟩; exact hSVmul a ha b hb
-  have hRLIL : ∀ x ∈ RL, ∀ y ∈ IL, x * y ∈ IL := by
-    intro x hx y hy
-    have := Submodule.mul_mem_mul hx hy
-    rw [Submodule.span_mul_span] at this
-    refine Submodule.span_mono ?_ this
-    rintro z ⟨a, ha, b, hb, rfl⟩; exact hSVSM a ha b hb
-  let R₀ : Subring F :=
-    { carrier := RL
-      mul_mem' := fun {x y} hx hy => hRLmul x hx y hy
-      one_mem' := Submodule.subset_span hone_SV
-      add_mem' := fun {x y} hx hy => RL.add_mem hx hy
-      zero_mem' := RL.zero_mem
-      neg_mem' := fun {x} hx => RL.neg_mem hx }
-  let I : Ideal ↥R₀ :=
-    { carrier := {a | (a : F) ∈ IL}
-      add_mem' := fun {a b} ha hb => IL.add_mem ha hb
-      zero_mem' := IL.zero_mem
-      smul_mem' := fun r a ha => hRLIL r r.2 a ha }
-  have hImem : ∀ a : ↥R₀, a ∈ I ↔ (a : F) ∈ IL := fun a => Iff.rfl
-  have hI : I ≠ ⊤ := by
-    intro htop
-    have h1 : ((1 : ↥R₀) : F) ∈ IL := (hImem 1).mp (htop.symm ▸ Submodule.mem_top)
-    rw [OneMemClass.coe_one, Submodule.mem_span_set'] at h1
-    obtain ⟨n, c, g, hsum⟩ := h1
-    have hg : ∀ i, ∃ a : ↥(IntermediateField.adjoin k₀ (⇑(algebraMap L F) '' (↑K₁ : Set L)) ⊔ F₀),
-      a ∈ V₁.nonunits ∧ ι₁ a = (g i : F) := fun i => by
-      obtain ⟨a, ha, hga⟩ := (g i).2; exact ⟨a, ha, hga⟩
-    choose a ha using hg
-    have hsum' : ∑ i, algebraMap L F (c i) * (a i : F) = 1 := by
-      rw [← hsum]; refine Finset.sum_congr rfl fun i _ => ?_
-      rw [Algebra.smul_def, ← hι₁, (ha i).2]
-    let W : Submodule ↥K₁ L := Submodule.span ↥K₁ (Set.range c)
-    have : Module.Finite ↥K₁ ↥W := Module.Finite.span_of_finite ↥K₁ (Set.finite_range _)
-    have : Module.Free ↥K₁ ↥W := Module.Free.of_divisionRing ↥K₁ ↥W
-    let b := Module.finBasis ↥K₁ ↥W
-    set d := Module.finrank ↥K₁ ↥W with hd
-    let ℓ : Fin d → L := fun j => ((b j : ↥W) : L)
-    have hℓind : LinearIndependent ↥K₁ ℓ := b.linearIndependent.map' W.subtype
-      (Submodule.ker_subtype W)
-    have hcW : ∀ i, c i ∈ W := fun i => Submodule.subset_span ⟨i, rfl⟩
-    let β : Fin n → Fin d → ↥K₁ := fun i j => b.repr ⟨c i, hcW i⟩ j
-    have hcexp : ∀ i, c i = ∑ j, ((β i j : ↥K₁) : L) * ℓ j := by
-      intro i
-      have h := b.sum_repr ⟨c i, hcW i⟩
-      have h' := congrArg (fun w : ↥W => (w : L)) h
-      simp only [Submodule.coe_sum, Submodule.coe_smul] at h'
-      rw [← h']
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [Algebra.smul_def, IntermediateField.algebraMap_apply]
-    let A : Fin d → ↥(IntermediateField.adjoin k₀ (⇑(algebraMap L F) '' (↑K₁ : Set L)) ⊔ F₀) := fun
-      j => ∑ i, κ₁ (β i j) * a i
-    have hA : ∀ j, A j ∈ V₁.nonunits := fun j =>
-      hnu_sum n _ fun i => hnu_mul _ _ (hκ₁V _) (ha i).1
-    have hsumA : ∑ j, algebraMap L F (ℓ j) * (A j : F) = 1 := by
-      rw [← hsum']
-      simp only [A, IntermediateField.coe_sum, IntermediateField.coe_mul, hκ₁coe]
-      simp_rw [hcexp, map_sum, map_mul]
-      simp_rw [Finset.mul_sum, Finset.sum_mul]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
-    by_cases hone : (1 : L) ∈ Submodule.span ↥K₁ (Set.range ℓ)
-    · obtain ⟨γ, hγ⟩ := (Submodule.mem_span_range_iff_exists_fun ↥K₁).mp hone
-      have hγ' : ∑ j, algebraMap L F ((γ j : ↥K₁) : L) * algebraMap L F (ℓ j) = 1 := by
-        have h := congrArg (algebraMap L F) hγ
-        rw [map_sum, map_one] at h
-        rw [← h]; refine Finset.sum_congr rfl fun j _ => ?_
-        rw [Algebra.smul_def, IntermediateField.algebraMap_apply, map_mul]
-      have hrel : ∑ j, algebraMap L F (ℓ j) * ((A j : F) - algebraMap L F ((γ j : ↥K₁) : L)) = 0 :=
-        by
-        simp_rw [mul_sub]
-        rw [Finset.sum_sub_distrib, hsumA]
-        have : ∑ j, algebraMap L F (ℓ j) * algebraMap L F ((γ j : ↥K₁) : L) = 1 := by
-          rw [← hγ']; exact Finset.sum_congr rfl fun j _ => mul_comm _ _
-        rw [this, sub_self]
-      have hmemF₁ : ∀ j, (A j : F) - algebraMap L F ((γ j : ↥K₁) : L) ∈ IntermediateField.adjoin k₀
-        (⇑(algebraMap L F) '' (↑K₁ : Set L)) ⊔ F₀ := fun j =>
-        sub_mem (A j).2 (hK₁mem (γ j))
-      have hzero := hld d ℓ (fun j => (A j : F) - algebraMap L F ((γ j : ↥K₁) : L)) hmemF₁ hℓind
-        hrel
-      have hγ0 : ∀ j, γ j = 0 := by
-        intro j
-        apply hK₁unit
-        have : κ₁ (γ j) = A j := Subtype.ext (by rw [hκ₁coe]; exact (sub_eq_zero.mp (hzero j)).symm)
-        rw [this]; exact hA j
-      have : (1 : F) = 0 := by
-        rw [← hγ']
-        refine Finset.sum_eq_zero fun j _ => ?_
-        rw [hγ0 j]
-        change algebraMap L F (0 : L) * algebraMap L F (ℓ j) = 0
-        rw [map_zero, zero_mul]
-      exact one_ne_zero this
-    · let ℓ' : Fin (d + 1) → L := Fin.snoc (α := fun _ => L) ℓ 1
-      let A' : Fin (d + 1) → F := Fin.snoc (α := fun _ => F) (fun j => (A j : F)) (-1)
-      have hℓ'c : ∀ j : Fin d, ℓ' j.castSucc = ℓ j := fun j => Fin.snoc_castSucc (α := fun _ => L)
-        _ _ j
-      have hℓ'l : ℓ' (Fin.last d) = 1 := Fin.snoc_last (α := fun _ => L) _ _
-      have hA'c : ∀ j : Fin d, A' j.castSucc = (A j : F) := fun j => Fin.snoc_castSucc (α := fun _
-        => F) _ _ j
-      have hA'l : A' (Fin.last d) = -1 := Fin.snoc_last (α := fun _ => F) _ _
-      have hind : LinearIndependent ↥K₁ ℓ' :=
-        (linearIndependent_finSnoc (K := ↥K₁) (x := (1 : L)) (v := ℓ)).mpr ⟨hℓind, hone⟩
-      have hmemF₁ : ∀ i, A' i ∈ IntermediateField.adjoin k₀ (⇑(algebraMap L F) '' (↑K₁ : Set L)) ⊔
-        F₀ := by
-        intro i
-        refine Fin.lastCases ?_ (fun j => ?_) i
-        · rw [hA'l]; exact neg_mem (one_mem _)
-        · rw [hA'c]; exact (A j).2
-      have hrel : ∑ i, algebraMap L F (ℓ' i) * A' i = 0 := by
-        rw [Fin.sum_univ_castSucc]
-        simp only [hℓ'c, hℓ'l, hA'c, hA'l, map_one, one_mul]
-        rw [hsumA, add_neg_cancel]
-      have hzero := hld (d + 1) ℓ' A' hmemF₁ hind hrel (Fin.last d)
-      rw [hA'l] at hzero
-      exact one_ne_zero (neg_eq_zero.mp hzero)
-  obtain ⟨O, hRO, hIO⟩ := Ideal.image_subset_nonunits_valuationSubring I hI
-  have hLO : ∀ x : L, algebraMap L F x ∈ O := by
-    intro x
-    apply hRO
-    change algebraMap L F x ∈ RL
-    have : algebraMap L F x = x • (1 : F) := by rw [Algebra.smul_def, mul_one]
-    rw [this]
-    exact RL.smul_mem x (Submodule.subset_span hone_SV)
-  have hVO : ∀ f : ↥(IntermediateField.adjoin k₀ (⇑(algebraMap L F) '' (↑K₁ : Set L)) ⊔ F₀), f ∈ V₁
-    → (f : F) ∈ O := fun f hf =>
-    hRO (show (f : F) ∈ RL from Submodule.subset_span ⟨f, hf, rfl⟩)
-  have hMO : ∀ f : ↥(IntermediateField.adjoin k₀ (⇑(algebraMap L F) '' (↑K₁ : Set L)) ⊔ F₀), f ∈
-    V₁.nonunits → (f : F) ∈ O.nonunits := by
-    intro f hf
-    have hfR : (f : F) ∈ R₀ := Submodule.subset_span ⟨f, hnu_mem f hf, rfl⟩
-    have hfI : (⟨(f : F), hfR⟩ : ↥R₀) ∈ I := (hImem _).mpr (Submodule.subset_span ⟨f, hf, rfl⟩)
-    exact hIO ⟨⟨(f : F), hfR⟩, hfI, rfl⟩
-  have hnot : ∀ x : F, x ≠ 0 → x ∈ O → x⁻¹ ∈ O.nonunits → False := by
-    intro x hx0 hx hxi
-    rw [ValuationSubring.mem_nonunits_iff] at hxi
-    have h2 : O.valuation (x * x⁻¹) < 1 := by
-      rw [map_mul]
-      calc O.valuation x * O.valuation x⁻¹ ≤ 1 * O.valuation x⁻¹ := by
-            gcongr; exact (O.valuation_le_one_iff _).mpr hx
-        _ = O.valuation x⁻¹ := one_mul _
-        _ < 1 := hxi
-    rw [mul_inv_cancel₀ hx0, map_one] at h2
-    exact lt_irrefl _ h2
-  obtain ⟨f₀, hf₀⟩ : ∃ f : ↥(IntermediateField.adjoin k₀ (⇑(algebraMap L F) '' (↑K₁ : Set L)) ⊔
-    F₀), f ∉ V₁ := by
-    by_contra h
-    push Not at h
-    exact hV₁ (eq_top_iff.mpr fun x _ => h x)
-  have hcoeinv : ∀ f : ↥(IntermediateField.adjoin k₀ (⇑(algebraMap L F) '' (↑K₁ : Set L)) ⊔ F₀),
-    ((f⁻¹ : ↥(IntermediateField.adjoin k₀ (⇑(algebraMap L F) '' (↑K₁ : Set L)) ⊔ F₀)) : F) = ((f :
-    F))⁻¹ := fun f => by push_cast; rfl
-  have hOtop : O ≠ ⊤ := by
-    intro htop
-    have hf₀0 : (f₀ : F) ≠ 0 := fun h => hf₀ (by
-      have : f₀ = 0 := Subtype.ext h
-      rw [this]; exact V₁.zero_mem)
-    refine hnot (f₀ : F) hf₀0 (htop.symm ▸ ValuationSubring.mem_top _) ?_
-    rw [← hcoeinv]; exact hMO _ (hnu_inv f₀ hf₀)
-  have hPIR : IsPrincipalIdealRing ↥O := hdvr O hLO hOtop
-  refine ⟨⟨O, fun x => hLO x, hOtop, hPIR⟩, fun f => ⟨fun hfO => ?_, fun hf => hVO f hf⟩⟩
-  by_contra hf
-  have hf0 : (f : F) ≠ 0 := fun h => hf (by
-    have : f = 0 := Subtype.ext h
-    rw [this]; exact V₁.zero_mem)
-  refine hnot (f : F) hf0 hfO ?_
-  rw [← hcoeinv]; exact hMO _ (hnu_inv f hf)
+  let D := IntermediateField.adjoin k₀ ((algebraMap L F) '' (K₁ : Set L)) ⊔ F₀
+  have inside (a : K₁) : algebraMap L F (a : L) ∈ D :=
+    (show IntermediateField.adjoin k₀ ((algebraMap L F) '' (K₁ : Set L)) ≤ D from
+      le_sup_left) (IntermediateField.subset_adjoin _ _ ⟨_, a.property, rfl⟩)
+  let : Algebra K₁ F := ((algebraMap L F).comp (algebraMap K₁ L)).toAlgebra
+  have := IsScalarTower.of_algebraMap_eq (R := K₁) (S := L) (A := F) fun _ => rfl
+  let : Algebra K₁ D := ((algebraMap K₁ F).codRestrict D.toSubring inside).toAlgebra
+  let : Algebra K₁ V₁ := ((algebraMap K₁ D).codRestrict V₁.toSubring
+    fun a => hK₁V a (inside a)).toAlgebra
+  let : Algebra V₁ F := ((algebraMap D F).comp (algebraMap V₁ D)).toAlgebra
+  have := IsScalarTower.of_algebraMap_eq (R := K₁) (S := V₁) (A := F) fun _ => rfl
+  have indep (n : ℕ) (c : Fin n → L) (hc : LinearIndependent K₁ c) (a : Fin n → V₁)
+      (rel : ∑ i, algebraMap L F (c i) * algebraMap V₁ F (a i) = 0) : ∀ i, a i = 0 := by
+    have vanish := hld n c (fun i => algebraMap V₁ F (a i))
+      (fun i => (show D from (a i : D)).property) hc rel
+    exact fun i => Subtype.ext (Subtype.ext (vanish i))
+  obtain ⟨O, constants, localRing, closed⟩ := dominate (k := K₁) (L := L) (F := F) V₁ indep
+  have restrict (x : D) : (x : F) ∈ O ↔ x ∈ V₁ := by
+    refine ⟨fun hx => ?_, fun h => localRing ⟨x, h⟩⟩
+    by_contra outside
+    have nz : x ≠ 0 := fun eq => outside (eq.symm ▸ zero_mem _)
+    have nonunit : x⁻¹ ∈ V₁.nonunits :=
+      V₁.mem_nonunits_iff_or.mpr (.inr (by rwa [inv_inv]))
+    let y : V₁ := ⟨x⁻¹, V₁.nonunits_subset nonunit⟩
+    have small := closed y ((ValuationSubring.coe_mem_nonunits_iff (a := y)).mp nonunit)
+    change (x : F)⁻¹ ∈ O.nonunits at small
+    exact (O.mem_nonunits_iff_or.mp small).elim
+      (inv_ne_zero (fun h => nz (Subtype.ext h))) (fun h => h (by rwa [inv_inv]))
+  have proper : O ≠ ⊤ := fun full => hV₁ (top_unique fun x _ =>
+    (restrict x).mp (by rw [full]; exact ValuationSubring.mem_top _))
+  exact ⟨⟨O, constants, proper, hdvr O constants proper⟩, restrict⟩
 end AlgebraicCurves.Places.Proofs.Place_exists_forall_mem_iff_adjoin_sup_of_linearDisjoint
 end ProofImplementation

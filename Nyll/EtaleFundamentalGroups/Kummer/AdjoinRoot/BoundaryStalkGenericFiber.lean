@@ -9,8 +9,7 @@ module
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.BoundaryGenericFiber
 public import Nyll.EtaleFundamentalGroups.Kummer.Radicals.Explicit
 public import Nyll.SchemeTheory.Affine.StalkFractionField
-public import Nyll.SchemeTheory.RingTheory.Reduced.ReducedCartierDivisor
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDomain
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.TameRamification.StandardExample
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
@@ -94,11 +93,10 @@ theorem standardKummerCover_boundaryStalkGenericFiber
     let V := Localization.AtPrime P
     let C₀ := AdjoinRoot (X ^ n - C f)
     let B := AdjoinRoot (X ^ n - C (algebraMap A V f))
-    let : IsRegularLocalRing V :=
-      SchemeTheory.isRegularLocalRing_localizationAtPrime_of_reduced_quotient f hf P hP
-    let : IsDomain V := IsRegularLocalRing.isDomain V
-    let : IsDiscreteValuationRing V :=
-      SchemeTheory.isDiscreteValuationRing_localizationAtPrime_of_reduced_quotient f hf P hP
+    let hvaluation :=
+      AlgebraicGeometry.isDiscreteValuationRing_of_mem_minimalPrimes hf inferInstance hP V
+    let : IsDomain V := hvaluation.choose
+    let : IsDiscreteValuationRing V := hvaluation.choose_spec.1
     ∃ hdomain : IsDomain B,
       let : IsDomain B := hdomain
       let : Module.FaithfullyFlat V B :=
@@ -119,7 +117,7 @@ theorem standardKummerCover_boundaryStalkGenericFiber
             Spec.map (CommRingCat.ofHom
               ((algebraMap (FractionRing V) (FractionRing B)).comp
                 (Spec.stalkFractionRingEquiv (CommRingCat.of A) x).toRingHom)) := by
-  intro x R V C₀ B hregular hdomainV hdvrV
+  intro x R V C₀ B hvaluation hdomainV hdvrV
   obtain ⟨hdomainB, hgeneric⟩ :=
     standardKummerCover_boundaryGenericFiber f hf P hP hn
   refine ⟨hdomainB, ?_⟩

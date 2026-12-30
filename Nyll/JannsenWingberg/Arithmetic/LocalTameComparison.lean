@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -105,7 +105,7 @@ theorem exists_markedTameEquiv :
     ∃ e : TamePresentation.Carrier q ≃ₜ* T,
       e (TamePresentation.sigma q) = markedFrobenius A K Ω Q ∧
       e (TamePresentation.tau q) = markedInertia A K Ω Q ∧
-      (degree A K Ω Q).comp (ContinuousMonoidHom.toContinuousMonoidHom e) =
+      (degree A K Ω Q).comp (ContinuousMonoidHom.ofClass e) =
         TamePresentation.degree q := by
   let f := comparison A K Ω Q
   have hbij : Function.Bijective f :=

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -134,19 +134,19 @@ character, the arithmetic Bockstein vanishes on the marked plane and gives a
 nonzero functional on the regular complement. It transforms by the cup character. -/
 theorem exists_padic_markedRegularBockstein (hp2 : p ≠ 2)
     (Q : Ideal N) [Q.IsMaximal] (e : T ≃ₜ* PadicTameQuotient p Q)
-    (hDegree : (padicTameDegree p Q).comp (ContinuousMonoidHom.toContinuousMonoidHom e) =
+    (hDegree : (padicTameDegree p Q).comp (ContinuousMonoidHom.ofClass e) =
       TamePresentation.degree p)
     (s : T →ₜ* Gp)
-    (hs : ((ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp
+    (hs : ((ContinuousMonoidHom.ofClass e.symm).comp
       (padicTameProjection p Q)).comp s = ContinuousMonoidHom.id T)
     {ζ : Ωp} (hζ : IsPrimitiveRoot ζ (p ^ 2)) (J : OpenNormalSubgroup T)
     (hJ : J.toSubgroup ≤
       ((padicTameModCyclotomicCharacter Q (primitiveRoot_of_primeSquare hζ)).comp
-        (ContinuousMonoidHom.toContinuousMonoidHom e)).toMonoidHom.ker)
+        (ContinuousMonoidHom.ofClass e)).toMonoidHom.ker)
     (a : J.toSubgroup) :
-    let π := (ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp (padicTameProjection p Q)
+    let π := (ContinuousMonoidHom.ofClass e.symm).comp (padicTameProjection p Q)
     let χ := (padicTameModCyclotomicCharacter Q (primitiveRoot_of_primeSquare hζ)).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom e)
+      (ContinuousMonoidHom.ofClass e)
     let J₀ : Subgroup T := J
     let χJ := QuotientGroup.lift J₀ χ.toMonoidHom hJ
     let Δ := T ⧸ J₀
@@ -239,7 +239,7 @@ theorem exists_padicFiniteExtensionIntegralMarkedRegularBockstein (hp2 : p ≠ 2
     {T₀ : Type v} [Group T₀] [TopologicalSpace T₀]
     (eT : TamePresentation.Carrier q ≃ₜ* T₀)
     (dT : T₀ →ₜ* ZHatMul)
-    (hDegree : dT.comp (ContinuousMonoidHom.toContinuousMonoidHom eT) =
+    (hDegree : dT.comp (ContinuousMonoidHom.ofClass eT) =
       TamePresentation.degree q)
     (π : Gal(SeparableClosure K/K) →ₜ* T₀) (s : T₀ →ₜ* Gal(SeparableClosure K/K))
     (hs : π.comp s = ContinuousMonoidHom.id T₀)
@@ -361,37 +361,17 @@ theorem exists_padicFiniteExtensionIntegralMarkedRegularBockstein (hp2 : p ≠ 2
     sectionH1_zHatReduction_invariant_of_pos (p ^ m) π s hs J₀ nPos.pos d
       (fun t x => hdinv (s t) x) δ
   have hνB : integralBockstein nPos ν = 0 := integralBockstein_zHatReduction_eq_zero nPos d₀
-  have actualComplementSupplier :=
-    @exists_padicFiniteExtensionIntegralMarkedRegularOrthogonalComplement p
-      (inferInstance : Fact p.Prime) hp2 K (inferInstance : Field K) aK
-      (inferInstance : FiniteDimensional ℚ_[p] K) (inferInstance : ValuativeRel K)
-      (inferInstance : TopologicalSpace K) (inferInstance : IsNonarchimedeanLocalField K)
-      (inferInstance : Valuation.HasExtension
-        (ValuativeRel.valuation ℚ_[p]) (ValuativeRel.valuation K))
-      m hm q hpq T₀ (inferInstance : Group T₀) (inferInstance : TopologicalSpace T₀)
-      eT dT hDegree π s hs ζ hζ hRoot χ hχ J hJ a ν z hνa hν hz hzAct
   obtain ⟨tr, b, S, hCup, hAlt, hEval, hwB, hCov, hS, hReg,
-    ePlane, hChart, hForm, hResidual⟩ := actualComplementSupplier
+    ePlane, hChart, hForm, hResidual⟩ :=
+    exists_padicFiniteExtensionIntegralMarkedRegularOrthogonalComplement p hp2 K
+      (aK := aK) m hm q hpq eT dT hDegree π s hs hζ hRoot χ hχ J hJ a ν z hνa hν hz hzAct
   have hFixed (x : U) : (x : Gal(SeparableClosure K/K)) (ζ ^ (p ^ m)) = ζ ^ (p ^ m) := by
-    have hx : π (x : Gal(SeparableClosure K/K)) ∈ J₀ := x.2
-    have hval : hRoot.autToPow K (x : Gal(SeparableClosure K/K)) = 1 :=
-      (hχ x).symm.trans (MonoidHom.mem_ker.mp (hJ hx))
+    have hval : hRoot.autToPow K x = 1 :=
+      (hχ x).symm.trans (MonoidHom.mem_ker.mp (hJ x.property))
     rw [← hRoot.autToPow_spec K (x : Gal(SeparableClosure K/K)), hval, Units.val_one,
       ZMod.val_one'' (Nat.one_lt_pow hm.ne' hp.one_lt).ne', pow_one]
-  have actualRootSupplier := @exists_openIntegralRootBocksteinCharacter p
-    (inferInstance : Fact p.Prime) K (inferInstance : Field K) instCharZero m hm U ζ hζ hFixed
-  have actualRootExpected : ∃ θ : H,
-      (∀ x : Γ, (hζ.autToPow K x.val : ZMod ((p ^ m) ^ 2)) =
-        (1 : ZMod ((nPos : ℕ) ^ 2)) + integralSquareInclusion nPos (θ (Additive.ofMul x))) ∧
-      (∀ x : H, integralBockstein (G := Γ) nPos x =
-        -continuousH1CupProductLifted (p := p ^ m) (G := Γ) θ x) ∧
-      (∀ (σ : Gal(SeparableClosure K/K)) (x : Γ)
-        (hConj : σ * x.val * σ⁻¹ ∈ Γ),
-        θ (Additive.ofMul ⟨σ * x.val * σ⁻¹, hConj⟩) = θ (Additive.ofMul x)) ∧
-      ∀ x : Γ, (hζ.autToPow K x.val : ZMod ((p ^ m) ^ 2)) =
-        1 - ((p ^ m : ℕ) : ZMod ((p ^ m) ^ 2)) → θ (Additive.ofMul x) = -1 :=
-    actualRootSupplier
-  obtain ⟨θ, hθ, hBock, hInvariant, hOrientation⟩ := actualRootExpected
+  obtain ⟨θ, hθ, hBock, hInvariant, hOrientation⟩ :=
+    exists_openIntegralRootBocksteinCharacter (p := p) K m hm U hζ hFixed
   have hθg : θ (Additive.ofMul g) = -1 := hOrientation g hg
   have hθAction (δ : Δ) : ρ δ θ = θ := by
     obtain ⟨t, rfl⟩ := QuotientGroup.mk'_surjective J₀ δ
@@ -399,46 +379,35 @@ theorem exists_padicFiniteExtensionIntegralMarkedRegularBockstein (hp2 : p ≠ 2
     intro x
     apply (sectionConjugationH1_apply (p ^ m) π s hs J₀ t θ x.toMul).trans
     exact hInvariant (s t⁻¹) x.toMul (MulAut.conjNormal (s t⁻¹) x.toMul).property
-  have actualMembershipSupplier := @markedIntegralBocksteinCharacter_mem_complement K
-    (inferInstance : Field K) nPos U ζ hζ a g d₀ tr b w θ hCup hEval hθ hBock ha hθg
-    S.toSubmodule hS
-  have actualMembershipExpected :
-      ∃ hθS : θ ∈ S.toSubmodule, ∃ f : Module.Dual R S.toSubmodule,
-        (∀ x : S.toSubmodule, f x = -x.val (Additive.ofMul g)) ∧ f ⟨θ, hθS⟩ = 1 :=
-    actualMembershipSupplier
-  obtain ⟨hθS, f, hf, hfθ⟩ := actualMembershipExpected
+  obtain ⟨hθS, f, hf, hfθ⟩ := markedIntegralBocksteinCharacter_mem_complement
+    (K := K) nPos U hζ a g d₀ tr b w θ hCup hEval hθ hBock ha hθg S.toSubmodule hS
   let qPlane : LinearMap.BilinForm R (R × R) :=
     (LinearMap.snd R R R).smulRight (LinearMap.fst R R R) -
       (LinearMap.fst R R R).smulRight (LinearMap.snd R R R)
   let rS : LinearMap.BilinForm R S.toSubmodule :=
     LinearMap.BilinForm.restrict b.toLinearMap S.toSubmodule
-  have actualPerfectSupplier := LinearMap.BilinForm.exists_perfect_rightSummand
-    («k» := R) (H := H) (V := S.toSubmodule) (W := R × R)
-    b ePlane.toLinearEquiv qPlane rS
-  have actualPerfectResult := actualPerfectSupplier hForm
-  obtain ⟨bS, hbS⟩ := actualPerfectResult
+  obtain ⟨bS, hbS⟩ :=
+    LinearMap.BilinForm.exists_perfect_rightSummand b ePlane.toLinearEquiv qPlane rS hForm
   have hbS' (x y : S.toSubmodule) : bS x y = b x.val y.val := hbS x y
   let B : H →ₗ[R] R := -b θ
   let β : Module.Dual R S.toSubmodule := B.comp S.toSubmodule.subtype
   have hBTrace (x : H) : B x = tr (integralBockstein nPos x) := by
     change -(b θ x) = tr (integralBockstein nPos x)
     exact (congrArg Neg.neg (hCup θ x)).trans
-      ((map_neg tr _).symm.trans (congrArg tr (hBock x)).symm)
+      ((map_neg tr _).symm.trans (congrArg tr (hBock x).symm))
   have hBν : B ν = 0 := (hBTrace ν).trans ((congrArg tr hνB).trans (map_zero tr))
   have hBw : B w = 0 := (hBTrace w).trans ((congrArg tr hwB).trans (map_zero tr))
   have hβCov (δ : Δ) (x : S.toSubmodule) :
       β (S.toRepresentation δ x) = (↑((χJ δ)⁻¹) : R) * β x := by
     change -b θ (ρ δ x.val) = (↑((χJ δ)⁻¹) : R) * -b θ x.val
-    have hLeft : b (ρ δ θ) (ρ δ x.val) = b θ (ρ δ x.val) :=
-      congrArg (fun y : H => b y (ρ δ x.val)) (hθAction δ)
-    have hValue : b θ (ρ δ x.val) = (↑((χJ δ)⁻¹) : R) * b θ x.val :=
-      hLeft.symm.trans (hCov δ θ x.val)
-    exact (congrArg Neg.neg hValue).trans (mul_neg _ _).symm
+    have h := hCov δ θ x.val
+    rw [hθAction] at h
+    rw [h, mul_neg]
   let θS : S.toSubmodule := ⟨θ, hθS⟩
   let y := bS.symm f
-  have hy : bS y θS = 1 :=
-    (congrArg (fun ℓ : Module.Dual R S.toSubmodule => ℓ θS)
-      (bS.apply_symm_apply f)).trans hfθ
+  have hy : bS y θS = 1 := by
+    rw [show bS y = f from bS.apply_symm_apply f]
+    exact hfθ
   have hβy : β y = 1 := by
     change -(b θ y.val) = 1
     have hAlt' : b.toLinearMap.IsAlt := hAlt
@@ -452,7 +421,7 @@ theorem exists_padicFiniteExtensionIntegralMarkedRegularBockstein (hp2 : p ≠ 2
       tr (integralBockstein nPos (u • ν + v • w + x.val)) = β x :=
     (hBTrace _).symm.trans
       (ProCGroups.FiniteAlgebra.linearMap_markedPlane_sum B ν w hBν hBw u v x.val)
-  refine ⟨tr, b, S, θ, bS, β, hCup, hAlt, hEval, hCov, hS, hReg, hθ, hBock,
+  exact ⟨tr, b, S, θ, bS, β, hCup, hAlt, hEval, hCov, hS, hReg, hθ, hBock,
     hInvariant, hθAction, hθg, hbS', hνB, hwB, fun _ => rfl, hβCov, hβSurj, hTrace,
     ⟨hθS, f, hf, hfθ, hβy⟩, ePlane, hChart, hForm, hResidual⟩
 
@@ -483,9 +452,9 @@ theorem exists_padicFiniteExtension_residualHyperbolic_of_integralMarkedPlane
     let TK := LocalTame.TameQuotient 𝒪[K] K (SeparableClosure K) QK
     ∀ (eT : TamePresentation.Carrier (p ^ f) ≃ₜ* TK),
       (LocalTame.degree 𝒪[K] K (SeparableClosure K) QK).comp
-          (ContinuousMonoidHom.toContinuousMonoidHom eT) = TamePresentation.degree (p ^ f) →
+          (ContinuousMonoidHom.ofClass eT) = TamePresentation.degree (p ^ f) →
       ∀ (s : TamePresentation.Carrier (p ^ f) →ₜ* Gal(SeparableClosure K/K)),
-        let π := (ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp
+        let π := (ContinuousMonoidHom.ofClass eT.symm).comp
           (LocalTame.projection 𝒪[K] K (SeparableClosure K) QK)
         ∀ (hs : π.comp s = ContinuousMonoidHom.id (TamePresentation.Carrier (p ^ f)))
           (J : OpenNormalSubgroup (TamePresentation.Carrier (p ^ f))),
@@ -666,6 +635,28 @@ local notation "HModel" => ContinuousH1ZMod (p := p ^ depth) (G := XModel)
 local notation "HAr" => ContinuousH1ZMod (p := p ^ depth) (G := Γ)
 local notation "HArp" => ContinuousH1ZMod (p := p) (G := Γ)
 
+/-- Transport a covariant functional from its coefficient functions
+to the free representation with its original group action. -/
+private theorem exists_freeFunctional_of_coordinates
+    {R G ι : Type*} [CommRing R] [Group G] [Finite G] [Finite ι]
+    (χ : G →* Rˣ) (B : Module.Dual R (ι → G → R)) (hB : Function.Surjective B)
+    (hχ : ∀ g (v : ι → G → R), B (fun i z => v i (g⁻¹ * z)) = (↑((χ g)⁻¹) : R) * B v) :
+    ∃ γ : Module.Dual R (ι →₀ R[G]),
+      (∀ v, γ v = B (fun i z => (v i).coeff z)) ∧ Function.Surjective γ ∧
+      ∀ g v, γ (Representation.free R G ι g v) = (↑((χ g)⁻¹) : R) * γ v := by
+  classical
+  let coeff : R[G] ≃ₗ[R] (G → R) := (MonoidAlgebra.coeffLinearEquiv R).trans
+    (Finsupp.linearEquivFunOnFinite R R G)
+  let e : (ι →₀ R[G]) ≃ₗ[R] (ι → G → R) :=
+    (Finsupp.linearEquivFunOnFinite R R[G] ι).trans (LinearEquiv.piCongrRight fun _ => coeff)
+  refine ⟨B.comp e.toLinearMap, fun _ => rfl, hB.comp e.surjective, ?_⟩
+  intro g v
+  refine Eq.trans (congrArg B ?_) (hχ g (e v))
+  funext i z
+  change ((Representation.free R G ι g v) i).coeff z = (v i).coeff (g⁻¹ * z)
+  rw [FiniteExtensionModel.free_coordinate_apply, Representation.coeff_ofMulAction]
+  rfl
+
 /-- The original arithmetic marked plane and residual hyperbolic complement
 give a full integral cup and Bockstein comparison with the actual model.
 The target form, functional, reduction and hyperbolic chart are constructed
@@ -793,42 +784,16 @@ theorem exists_integral_markedCupBockstein_comparison
     FiniteExtensionModel.exists_integral_modelMarkedH1Representation
       p f n depth hf g βmodel a b J hp hM kStage hJ reps hReps χ hχσ hχτ hβseq
         u x E hu hx hEval line hLine
-  let eModelLinear := eModel.toLinearEquiv
   obtain ⟨Bprofile, hBprofile, hBprofileSurj, hBprofileAction⟩ :=
     FiniteExtensionModel.exists_integral_modelMarkedBocksteinFunctional
       p f n depth hf g βmodel a b J hp hn hM kStage hJ reps hReps χ hχσ hχτ hβseq
         χ₂ hχ₂σ hχ₂τ hβ₂ u x hu hx E hEval trModel htrModel
-  have hTarget (δ : ΔModel) (c : ZMod p) : linep δ c = (ηp δ : ZMod p) * c :=
-    hLinep δ c
   obtain ⟨C, hC, hCAlt, hCAction, cp, _, _, hCPair, L, _, jModel, hJModel⟩ :=
     FiniteExtensionModel.exists_integral_modelRegularCup_nativeReduction
       p f n depth hf g βmodel a b J hp hDepth hM kStage hJ reps hReps χ hχσ hχτ
-        hβmodel u x hu hx E hEval trModel htrModel hOdd linep hTarget
-  let coeff : RModel[ΔModel] ≃ₗ[RModel] (ΔModel → RModel) :=
-    (MonoidAlgebra.coeffLinearEquiv RModel).trans
-      (Finsupp.linearEquivFunOnFinite RModel RModel ΔModel)
-  let profile : (Fin n →₀ RModel[ΔModel]) ≃ₗ[RModel] (Fin n → ΔModel → RModel) :=
-    (Finsupp.linearEquivFunOnFinite RModel RModel[ΔModel] (Fin n)).trans
-      (LinearEquiv.piCongrRight fun _ => coeff)
-  have hProfile (v : Fin n →₀ RModel[ΔModel]) (i : Fin n) (δ : ΔModel) :
-      profile v i δ = (v i).coeff δ := rfl
-  let γNative : Module.Dual RModel (Fin n →₀ RModel[ΔModel]) :=
-    Bprofile.comp profile.toLinearMap
-  have hγNative : Function.Surjective γNative := hBprofileSurj.comp profile.surjective
-  have hProfileAction (δ : ΔModel) (v : Fin n →₀ RModel[ΔModel]) :
-      profile (Representation.free RModel ΔModel (Fin n) δ v) =
-        fun i z => profile v i (δ⁻¹ * z) := by
-    funext i z
-    rw [hProfile, hProfile, FiniteExtensionModel.free_coordinate_apply,
-      Representation.coeff_ofMulAction]
-    rfl
-  have hγAction (δ : ΔModel) (v : Fin n →₀ RModel[ΔModel]) :
-      γNative (Representation.free RModel ΔModel (Fin n) δ v) =
-        (↑((χ δ)⁻¹) : RModel) * γNative v := by
-    change Bprofile (profile (Representation.free RModel ΔModel (Fin n) δ v)) =
-      (↑((χ δ)⁻¹) : RModel) * Bprofile (profile v)
-    rw [hProfileAction]
-    exact hBprofileAction δ (profile v)
+        hβmodel u x hu hx E hEval trModel htrModel hOdd linep hLinep
+  obtain ⟨γNative, hγProfile, hγNative, hγAction⟩ :=
+    exists_freeFunctional_of_coordinates χ Bprofile hBprofileSurj hBprofileAction
   obtain ⟨N₀, hN₀, hNormalData⟩ :=
     TamePresentation.exists_normal_primeToP_subgroup_cyclic_primePower_quotient
       (p ^ f) (quotientProj J) (quotientProj_surjective J) p (dvd_pow_self p hf.ne')
@@ -843,17 +808,6 @@ theorem exists_integral_markedCupBockstein_comparison
     exact hCovAr δ v.val z.val
   have hSPair (v z : S.toSubmodule) : red (bS v z) = bpS (rS v) (rS z) :=
     (congrArg red (hbS v z)).trans (hPairS v z)
-  let rP := Representation.primePowerFreeReduction (p := p) hDepth ΔModel (Fin n)
-  have hrP : Function.Surjective rP :=
-    Representation.primePowerFreeReduction_surjective hDepth ΔModel (Fin n)
-  have hKerP (v : Fin n →₀ RModel[ΔModel]) (hv : rP v = 0) :
-      ∃ z : Fin n →₀ RModel[ΔModel], p • z = v :=
-    Representation.exists_nsmul_of_primePowerFreeReduction_eq_zero
-      hDepth ΔModel (Fin n) hpPrime.ne_zero v hv
-  have hActionP (δ : ΔModel) (v : Fin n →₀ RModel[ΔModel]) :
-      rP (Representation.free RModel ΔModel (Fin n) δ v) =
-        Representation.free (ZMod p) ΔModel (Fin n) δ (rP v) :=
-    Representation.primePowerFreeReduction_action hDepth ΔModel (Fin n) δ v
   obtain ⟨fReg, hRegCup, hRegBock⟩ :=
     ProCGroups.FiniteAlgebra.exists_primePower_marked_isometry_of_hyperbolic_reductions
       (U₀ := U₀) (U₁ := L.toSubmodule)
@@ -861,7 +815,12 @@ theorem exists_integral_markedCupBockstein_comparison
       (Representation.free RModel ΔModel (Fin n))
       (Representation.free (ZMod p) ΔModel (Fin n)) eFree eResidual.symm
       (Representation.Equiv.refl _) (Representation.Equiv.refl _)
-      rS rP hrS hrP hKerS hKerP hActionS hActionP N₀ hPrimeToP hCard χ⁻¹
+      rS (Representation.primePowerFreeReduction hDepth ΔModel (Fin n))
+      hrS (Representation.primePowerFreeReduction_surjective hDepth ΔModel (Fin n))
+      hKerS (Representation.exists_nsmul_of_primePowerFreeReduction_eq_zero
+        hDepth ΔModel (Fin n) hpPrime.ne_zero)
+      hActionS (Representation.primePowerFreeReduction_action hDepth ΔModel (Fin n))
+      N₀ hPrimeToP hCard χ⁻¹
       bS C.toLinearMap hSAlt hCAlt hSAction hCAction bpS hSPair cp.toLinearMap hCPair
       linep ρU L.toRepresentation iArith jModel hI hJModel βAr γNative hβAr hγNative
       hβArAction hγAction
@@ -869,32 +828,24 @@ theorem exists_integral_markedCupBockstein_comparison
       bAr (ePlane v) (ePlane z) =
         v.1.2 * z.1.1 - v.1.1 * z.1.2 + bS v.2 z.2 := by
     rw [hFormAr, hbS]
+  have hModelCoordinates (v : (RModel × RModel) × (Fin n →₀ RModel[ΔModel])) :
+      eModel.toLinearEquiv v =
+        E.symm (v.1.1, v.1.2, fun i δ => (v.2 i).coeff δ) := hChartModel v
   have hModelForm (v z : (RModel × RModel) × (Fin n →₀ RModel[ΔModel])) :
       trModel (continuousH1CupClassLifted (p := p ^ depth) (G := XModel)
-        (eModelLinear v) (eModelLinear z)) =
+        (eModel.toLinearEquiv v) (eModel.toLinearEquiv z)) =
         v.1.2 * z.1.1 - v.1.1 * z.1.2 + C v.2 z.2 := by
-    have hChartCup := congrArg₂
-      (fun c d : HModel => trModel
-        (continuousH1CupClassLifted (p := p ^ depth) (G := XModel) c d))
-      (hChartModel v) (hChartModel z)
-    refine hChartCup.trans ?_
-    rw [integral_modelMarkedCup_eq_coordinates
+    rw [hModelCoordinates, hModelCoordinates, integral_modelMarkedCup_eq_coordinates
       p f n depth hf g βmodel a b J hp hM kStage hJ reps hReps χ hχσ hχτ hβseq
         u x hu hx E hEval trModel hNorm,
-      E.apply_symm_apply, E.apply_symm_apply]
-    rw [hC]
+      E.apply_symm_apply, E.apply_symm_apply, hC]
   have hSourceBock (v : (RModel × RModel) × S.toSubmodule) :
       trAr (integralBockstein (G := Γ) Q (ePlane v)) = βAr v.2 := by
     rw [hChartAr]
     exact hTraceAr v.1.1 v.1.2 v.2
   have hModelBock (v : (RModel × RModel) × (Fin n →₀ RModel[ΔModel])) :
-      trModel (integralBockstein (G := XModel) Q (eModelLinear v)) = γNative v.2 := by
-    have hChartBock := congrArg
-      (fun c : HModel => trModel (integralBockstein (G := XModel) Q c))
-      (hChartModel v)
-    refine hChartBock.trans ?_
-    rw [hBprofile, E.apply_symm_apply]
-    rfl
+      trModel (integralBockstein (G := XModel) Q (eModel.toLinearEquiv v)) = γNative v.2 := by
+    rw [hModelCoordinates, hBprofile, E.apply_symm_apply, hγProfile]
   obtain ⟨e, hFullChart, hFullCup, hFullBock⟩ := Representation.exists_markedPlane_comparison
     line ρAr ρModel S.toRepresentation (Representation.free RModel ΔModel (Fin n))
     ePlane eModel fReg (fun v z => bAr v z)
@@ -903,17 +854,14 @@ theorem exists_integral_markedCupBockstein_comparison
     (fun v => trAr (integralBockstein (G := Γ) Q v))
     (fun v => trModel (integralBockstein (G := XModel) Q v))
     βAr γNative hSourceForm hModelForm hRegCup hSourceBock hModelBock hRegBock
-  have hPlaneν : ePlane ((1, 0), 0) = ν := by
-    simpa only [one_smul, zero_smul, Submodule.coe_zero, add_zero] using hChartAr ((1, 0), 0)
-  have hPlanew : ePlane ((0, 1), 0) = w := by
-    simpa only [zero_smul, one_smul, Submodule.coe_zero, zero_add, add_zero]
-      using hChartAr ((0, 1), 0)
+  have hZero : (fun (i : Fin n) (δ : ΔModel) =>
+      ((0 : Fin n →₀ RModel[ΔModel]) i).coeff δ) = 0 := rfl
   refine ⟨fReg, e, fun z => (hFullChart z).trans (hChartModel (z.1, fReg z.2)),
     fun v z => (hFullCup v z).trans (hCupAr v z), hFullBock, ?_, ?_⟩
-  · rw [← hPlaneν, hFullChart, map_zero, hChartModel]
-    rfl
-  · rw [← hPlanew, hFullChart, map_zero, hChartModel]
-    rfl
+  · simpa only [hChartAr, one_smul, zero_smul, Submodule.coe_zero, add_zero, map_zero,
+      hChartModel, hZero] using hFullChart ((1, 0), 0)
+  · simpa only [hChartAr, zero_smul, one_smul, Submodule.coe_zero, zero_add, add_zero,
+      map_zero, hChartModel, hZero] using hFullChart ((0, 1), 0)
 
 end FullModelComparison
 

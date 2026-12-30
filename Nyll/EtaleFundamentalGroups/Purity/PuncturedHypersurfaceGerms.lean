@@ -10,7 +10,7 @@ public import Nyll.EtaleFundamentalGroups.Purity.PuncturedHypersurfaceNeighborho
 public import Nyll.EtaleFundamentalGroups.Purity.PuncturedHypersurfaceNeighborhoodExistence
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.InverseLimitModels
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.InverseLimitEventualFaithfulness
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.SchemeTheory.FiniteEtale.DensePullback
 public import Nyll.SchemeTheory.FiniteEtale.BaseChange.PullbackComposition
 public import Mathlib.CategoryTheory.Category.Preorder
@@ -104,7 +104,7 @@ theorem exists_stage_map_eq
   apply (pullback ((cone R f).π.app j)).map_injective
   change (pullback ((diagram R f).map h) ⋙ pullback ((cone R f).π.app j)).map a =
     (pullback ((diagram R f).map h) ⋙ pullback ((cone R f).π.app j)).map b
-  rw [← NatIso.naturality_1 e a, ← NatIso.naturality_1 e b, hab]
+  erw [← NatIso.naturality_1 e a, ← NatIso.naturality_1 e b, hab]
 
 /-- The actual restriction from the cartesian model localization of all open
 neighbourhoods to the punctured hypersurface is faithful. This is the

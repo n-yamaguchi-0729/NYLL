@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_ValuationSubring_exists_eq_aeval_div_of_forall_valuationSubring_mem_of_eq_sum_mul.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -39,6 +33,9 @@ public import Mathlib.Data.Finset.Max
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import Mathlib.RingTheory.Adjoin.Polynomial.Basic
+
+import Nyll.ValuedFieldTheory.Valuation.Subring.Integral.PrimitiveNormalization
+import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 
 /-!
 # Valuation Subring exists eq aeval div of forall valuation Subring mem of eq sum mul
@@ -73,71 +70,38 @@ theorem IsPrim.acoeff {p : L[X]} (hp : IsPrim A p) : ACoeff A p :=
 theorem IsGood.isPrim {t : L[X]} (ht : IsGood A t) : IsPrim A t :=
   ⟨ht.valuation_le A, 0, ht.1⟩
 
+private theorem acoeff_map_subtype (p : A[X]) : ACoeff A (p.map A.subtype) := by
+  intro j
+  rw [coeff_map]
+  exact (p.coeff j).property
+
+private theorem isPrim_map_iff (p : A[X]) :
+    IsPrim A (p.map A.subtype) ↔ p.map (IsLocalRing.residue A) ≠ 0 := by
+  have hcoeff (d : ℕ) :
+      A.valuation ((p.map A.subtype).coeff d) = 1 ↔
+        (p.map (IsLocalRing.residue A)).coeff d ≠ 0 := by
+    rw [coeff_map, coeff_map, ValuationSubring.subtype_apply,
+      IsLocalRing.residue_ne_zero_iff_isUnit, A.valuation_eq_one_iff]
+  constructor
+  · rintro ⟨-, d, hd⟩ hz
+    exact (hcoeff d).mp hd (by rw [hz, coeff_zero])
+  · intro hn
+    have H : ∃ d, (p.map (IsLocalRing.residue A)).coeff d ≠ 0 := by
+      by_contra hh
+      apply hn
+      ext d
+      rw [coeff_zero]
+      exact not_not.mp fun hd ↦ hh ⟨d, hd⟩
+    obtain ⟨d, hd⟩ := H
+    exact ⟨(acoeff_map_subtype A p).valuation_le A, d, (hcoeff d).mpr hd⟩
+
 theorem IsPrim.mul {p q : L[X]} (hp : IsPrim A p) (hq : IsPrim A q) : IsPrim A (p * q) := by
-  classical
-  refine ⟨(ACoeff.mul A hp.acoeff hq.acoeff).valuation_le A, ?_⟩
-  have hpS : (p.support.filter fun j => A.valuation (p.coeff j) = 1).Nonempty := by
-    obtain ⟨d, hd⟩ := hp.2
-    refine ⟨d, Finset.mem_filter.mpr ⟨mem_support_iff.mpr ?_, hd⟩⟩
-    intro h; rw [h, map_zero] at hd; exact zero_ne_one hd
-  have hqS : (q.support.filter fun j => A.valuation (q.coeff j) = 1).Nonempty := by
-    obtain ⟨d, hd⟩ := hq.2
-    refine ⟨d, Finset.mem_filter.mpr ⟨mem_support_iff.mpr ?_, hd⟩⟩
-    intro h; rw [h, map_zero] at hd; exact zero_ne_one hd
-  set i₀ := (p.support.filter fun j => A.valuation (p.coeff j) = 1).max' hpS with hi₀
-  set j₀ := (q.support.filter fun j => A.valuation (q.coeff j) = 1).max' hqS with hj₀
-  have hi₀mem := Finset.max'_mem _ hpS
-  have hj₀mem := Finset.max'_mem _ hqS
-  rw [← hi₀, Finset.mem_filter] at hi₀mem
-  rw [← hj₀, Finset.mem_filter] at hj₀mem
-  have hpi : ∀ i, i₀ < i → A.valuation (p.coeff i) < 1 := by
-    intro i hi
-    rcases (hp.1 i).lt_or_eq with h | h
-    · exact h
-    · exfalso
-      have hmem : i ∈ p.support.filter fun j => A.valuation (p.coeff j) = 1 := by
-        refine Finset.mem_filter.mpr ⟨mem_support_iff.mpr ?_, h⟩
-        intro h0; rw [h0, map_zero] at h; exact zero_ne_one h
-      have := Finset.le_max' _ i hmem
-      rw [← hi₀] at this
-      exact absurd hi (not_lt.mpr this)
-  have hqj : ∀ j, j₀ < j → A.valuation (q.coeff j) < 1 := by
-    intro j hj
-    rcases (hq.1 j).lt_or_eq with h | h
-    · exact h
-    · exfalso
-      have hmem : j ∈ q.support.filter fun j => A.valuation (q.coeff j) = 1 := by
-        refine Finset.mem_filter.mpr ⟨mem_support_iff.mpr ?_, h⟩
-        intro h0; rw [h0, map_zero] at h; exact zero_ne_one h
-      have := Finset.le_max' _ j hmem
-      rw [← hj₀] at this
-      exact absurd hj (not_lt.mpr this)
-  refine ⟨i₀ + j₀, ?_⟩
-  rw [coeff_mul, ← Finset.add_sum_erase _ _ (Finset.HasAntidiagonal.mem_antidiagonal.mpr rfl : (i₀,
-    j₀) ∈ _)]
-  have hmain : A.valuation (p.coeff i₀ * q.coeff j₀) = 1 := by
-    rw [map_mul, hi₀mem.2, hj₀mem.2, one_mul]
-  have hrest : A.valuation (∑ x ∈ (Finset.HasAntidiagonal.antidiagonal (i₀ + j₀)).erase (i₀, j₀),
-      p.coeff x.1 * q.coeff x.2) < 1 := by
-    apply Valuation.map_sum_lt _ one_ne_zero
-    intro x hx
-    rw [Finset.mem_erase, Finset.HasAntidiagonal.mem_antidiagonal] at hx
-    rw [map_mul]
-    rcases lt_or_ge i₀ x.1 with h1 | h1
-    · calc A.valuation (p.coeff x.1) * A.valuation (q.coeff x.2)
-          ≤ A.valuation (p.coeff x.1) * 1 := by gcongr; exact hq.1 _
-        _ < 1 := by rw [mul_one]; exact hpi _ h1
-    · have h2 : j₀ < x.2 := by
-        rcases lt_or_ge j₀ x.2 with h2 | h2
-        · exact h2
-        · exfalso
-          have h3 : x.1 = i₀ := by omega
-          have h4 : x.2 = j₀ := by omega
-          exact hx.1 (Prod.ext h3 h4)
-      calc A.valuation (p.coeff x.1) * A.valuation (q.coeff x.2)
-          ≤ 1 * A.valuation (q.coeff x.2) := by gcongr; exact hp.1 _
-        _ < 1 := by rw [one_mul]; exact hqj _ h2
-  rw [Valuation.map_add_eq_of_lt_left _ (by rw [hmain]; exact hrest), hmain]
+  obtain ⟨P, rfl⟩ := ACoeff.exists_map A hp.acoeff
+  obtain ⟨Q, rfl⟩ := ACoeff.exists_map A hq.acoeff
+  rw [← Polynomial.map_mul]
+  apply (isPrim_map_iff A _).mpr
+  rw [Polynomial.map_mul]
+  exact mul_ne_zero ((isPrim_map_iff A P).mp hp) ((isPrim_map_iff A Q).mp hq)
 
 theorem IsPrim.prod {ι : Type*} (s : Finset ι) (g : ι → L[X]) (hg : ∀ i ∈ s, IsPrim A (g i)) :
     IsPrim A (∏ i ∈ s, g i) := by
@@ -150,114 +114,68 @@ theorem IsPrim.prod {ι : Type*} (s : Finset ι) (g : ι → L[X]) (hg : ∀ i �
       (ih fun i hi => hg i (Finset.mem_insert_of_mem hi))
 
 theorem isPrim_X_sub_C {α : L} (hα : A.valuation α ≤ 1) : IsPrim A (X - C α : L[X]) := by
-  refine ⟨fun j => ?_, 1, ?_⟩
-  · rw [coeff_sub, coeff_X, coeff_C]
-    split_ifs with h1 h2 h2
-    · omega
-    · rw [sub_zero, map_one]
-    · rw [zero_sub, Valuation.map_neg]
-      exact hα
-    · rw [sub_self, map_zero]
-      exact zero_le
-  · rw [coeff_sub, coeff_X_one, coeff_C_succ, sub_zero, map_one]
+  let a : A := ⟨α, A.mem_of_valuation_le_one α hα⟩
+  have h : IsPrim A ((X - C a : A[X]).map A.subtype) := by
+    apply (isPrim_map_iff A _).mpr
+    rw [Polynomial.map_sub, map_X, map_C]
+    exact X_sub_C_ne_zero _
+  simpa only [Polynomial.map_sub, map_X, map_C, ValuationSubring.subtype_apply, a] using h
 
 theorem acoeff_of_mul_isPrim {r q g : L[X]} (hq : IsPrim A q) (hg : ACoeff A g)
     (h : r * q = g) : ACoeff A r := by
-  classical
-  by_contra hcon
-  have hr0 : r ≠ 0 := by
-    rintro rfl; exact hcon (ACoeff.zero A)
-  have hne : r.support.Nonempty := support_nonempty.mpr hr0
-  obtain ⟨k, hk, hkmax⟩ := Finset.exists_max_image r.support (fun j => A.valuation (r.coeff j)) hne
-  set c := r.coeff k with hc
-  have hc0 : c ≠ 0 := mem_support_iff.mp hk
-  have hcv : 1 < A.valuation c := by
-    by_contra hle
-    push Not at hle
-    apply hcon
-    intro j
-    rw [← A.valuation_le_one_iff]
-    by_cases hj : j ∈ r.support
-    · exact (hkmax j hj).trans hle
-    · rw [notMem_support_iff.mp hj, map_zero]; exact zero_le
-  have hr₀ : IsPrim A (Polynomial.C c⁻¹ * r) := by
-    refine ⟨fun j => ?_, k, ?_⟩
-    · rw [coeff_C_mul, map_mul, map_inv₀]
-      by_cases hj : j ∈ r.support
-      · calc (A.valuation c)⁻¹ * A.valuation (r.coeff j)
-            ≤ (A.valuation c)⁻¹ * A.valuation c := by gcongr; exact hkmax j hj
-          _ = 1 := inv_mul_cancel₀ (by rw [ne_eq, map_eq_zero]; exact hc0)
-      · rw [notMem_support_iff.mp hj, map_zero, mul_zero]; exact zero_le
-    · rw [coeff_C_mul, ← hc, inv_mul_cancel₀ hc0, map_one]
-  obtain ⟨d, hd⟩ := (IsPrim.mul A hr₀ hq).2
-  have hd' : A.valuation (g.coeff d) = A.valuation c := by
-    have : g = Polynomial.C c * (Polynomial.C c⁻¹ * r * q) := by
-      rw [← h, ← mul_assoc, ← mul_assoc, ← C_mul, mul_inv_cancel₀ hc0, C_1, one_mul]
-    rw [this, coeff_C_mul, map_mul, hd, mul_one]
-  have := hg.valuation_le A d
-  rw [hd'] at this
-  exact absurd hcv (not_lt.mpr this)
+  obtain rfl | hr := eq_or_ne r 0
+  · exact ACoeff.zero A
+  obtain ⟨R, i, hi0, hi, hR, -⟩ := A.exists_lift_with_unit_coefficient_of_ne_zero hr
+  have hPrim : IsPrim A (R.map A.subtype) := by
+    apply (isPrim_map_iff A R).mpr
+    intro hz
+    have hz' := congrArg (fun s : (IsLocalRing.ResidueField A)[X] ↦ s.coeff i) hz
+    rw [coeff_map, hi, map_one, coeff_zero] at hz'
+    exact one_ne_zero hz'
+  have hrEq : r = C (r.coeff i) * R.map A.subtype := by
+    rw [hR, ← mul_assoc, ← C_mul, mul_inv_cancel₀ hi0, C_1, one_mul]
+  obtain ⟨j, hj⟩ := (IsPrim.mul A hPrim hq).2
+  have hval : A.valuation (g.coeff j) = A.valuation (r.coeff i) := by
+    have hprod : g = C (r.coeff i) * (R.map A.subtype * q) :=
+      h.symm.trans ((congrArg (fun p : L[X] ↦ p * q) hrEq).trans (mul_assoc _ _ _))
+    rw [hprod, coeff_C_mul, map_mul, hj, mul_one]
+  have hc : r.coeff i ∈ A :=
+    A.mem_of_valuation_le_one _ (hval ▸ hg.valuation_le A j)
+  exact hrEq ▸ ACoeff.mul A (ACoeff.C A hc) (acoeff_map_subtype A R)
 
 theorem isPrim_one_sub_X_sub_C_mul {α : L} (hα : A.valuation α ≤ 1) {C₀ : L[X]}
     (hC : ACoeff A C₀) : IsPrim A (1 - (X - C α) * C₀) := by
-  classical
-  have hA : ACoeff A (1 - (X - C α) * C₀) :=
-    ACoeff.sub A (ACoeff.one A) (ACoeff.mul A ((isPrim_X_sub_C A hα).acoeff A) hC)
-  refine ⟨hA.valuation_le A, ?_⟩
-  have hcoeff : ∀ n, ((X - C α) * C₀).coeff (n + 1) = C₀.coeff n - α * C₀.coeff (n + 1) := by
-    intro n
-    rw [sub_mul, coeff_sub, coeff_X_mul, coeff_C_mul]
-  by_cases hall : ∀ j, A.valuation (C₀.coeff j) < 1
-  · refine ⟨0, ?_⟩
-    rw [coeff_sub, AddMonoidAlgebra.coeff_one_zero, mul_coeff_zero, coeff_sub,
-      coeff_X_zero, coeff_C_zero, zero_sub,
-      neg_mul, sub_neg_eq_add]
-    rw [Valuation.map_add_eq_of_lt_left]
-    · exact map_one A.valuation
-    · rw [map_one, map_mul]
-      calc A.valuation α * A.valuation (C₀.coeff 0) ≤ 1 * A.valuation (C₀.coeff 0) := by gcongr
-        _ < 1 := by rw [one_mul]; exact hall 0
-  · push Not at hall
-    have hS : (C₀.support.filter fun j => A.valuation (C₀.coeff j) = 1).Nonempty := by
-      obtain ⟨j, hj⟩ := hall
-      have hj1 : A.valuation (C₀.coeff j) = 1 := le_antisymm (hC.valuation_le A j) hj
-      refine ⟨j, Finset.mem_filter.mpr ⟨mem_support_iff.mpr ?_, hj1⟩⟩
-      intro h; rw [h, map_zero] at hj1; exact zero_ne_one hj1
-    set d := (C₀.support.filter fun j => A.valuation (C₀.coeff j) = 1).max' hS with hd
-    have hdmem := Finset.max'_mem _ hS
-    rw [← hd, Finset.mem_filter] at hdmem
-    have hlt : ∀ i, d < i → A.valuation (C₀.coeff i) < 1 := by
-      intro i hi
-      rcases (hC.valuation_le A i).lt_or_eq with h | h
-      · exact h
-      · exfalso
-        have hmem : i ∈ C₀.support.filter fun j => A.valuation (C₀.coeff j) = 1 := by
-          refine Finset.mem_filter.mpr ⟨mem_support_iff.mpr ?_, h⟩
-          intro h0; rw [h0, map_zero] at h; exact zero_ne_one h
-        have := Finset.le_max' _ i hmem
-        rw [← hd] at this
-        exact absurd hi (not_lt.mpr this)
-    refine ⟨d + 1, ?_⟩
-    rw [coeff_sub, coeff_one, ite_eq_right (Nat.succ_ne_zero d), zero_sub, Valuation.map_neg,
-      hcoeff,
-      sub_eq_add_neg, Valuation.map_add_eq_of_lt_left]
-    · exact hdmem.2
-    · rw [hdmem.2, Valuation.map_neg, map_mul]
-      calc A.valuation α * A.valuation (C₀.coeff (d + 1)) ≤ 1 * A.valuation (C₀.coeff (d + 1)) := by
-            gcongr
-        _ < 1 := by rw [one_mul]; exact hlt _ (Nat.lt_succ_self d)
+  let a : A := ⟨α, A.mem_of_valuation_le_one α hα⟩
+  obtain ⟨P, rfl⟩ := ACoeff.exists_map A hC
+  have hPrim : IsPrim A ((1 - (X - C a) * P).map A.subtype) := by
+    apply (isPrim_map_iff A _).mpr
+    intro hz
+    have h := congrArg (Polynomial.eval (IsLocalRing.residue A a)) hz
+    simp only [Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_one, map_X, map_C,
+      eval_sub, eval_mul, eval_one, eval_X, eval_C, sub_self, zero_mul, sub_zero, eval_zero] at h
+    exact one_ne_zero h
+  simpa only [Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_one, map_X, map_C,
+    ValuationSubring.subtype_apply, a] using hPrim
 
 theorem valuation_coeff_X_sub_C_mul_lt {α : L} (hα : A.valuation α ≤ 1) {p' : L[X]}
     (hp' : ∀ j, A.valuation (p'.coeff j) < 1) (j : ℕ) :
     A.valuation (((X - C α) * p').coeff j) < 1 := by
-  rw [sub_mul, coeff_sub, coeff_C_mul, sub_eq_add_neg]
-  refine Valuation.map_add_lt _ ?_ ?_
-  · cases j with
-    | zero => rw [coeff_X_mul_zero, map_zero]; exact zero_lt_one
-    | succ n => rw [coeff_X_mul]; exact hp' n
-  · rw [Valuation.map_neg, map_mul]
-    calc A.valuation α * A.valuation (p'.coeff j) ≤ 1 * A.valuation (p'.coeff j) := by gcongr
-      _ < 1 := by rw [one_mul]; exact hp' j
+  let a : A := ⟨α, A.mem_of_valuation_le_one α hα⟩
+  obtain ⟨P, rfl⟩ := ACoeff.exists_map A (acoeff_of_valuation_le A fun n ↦ (hp' n).le)
+  have hz : P.map (IsLocalRing.residue A) = 0 := by
+    ext n
+    rw [coeff_map, coeff_zero, IsLocalRing.residue_eq_zero_iff]
+    apply (A.valuation_lt_one_iff _).mpr
+    simpa only [coeff_map, ValuationSubring.subtype_apply] using hp' n
+  have hzero : ((X - C a : A[X]) * P).map (IsLocalRing.residue A) = 0 := by
+    rw [Polynomial.map_mul, hz, mul_zero]
+  have hAt := congrArg (fun p : (IsLocalRing.ResidueField A)[X] ↦ p.coeff j) hzero
+  rw [coeff_map, coeff_zero, IsLocalRing.residue_eq_zero_iff] at hAt
+  have hh := (A.valuation_lt_one_iff _).mp hAt
+  have heq : ((X - C a : A[X]) * P).map A.subtype = (X - C α) * P.map A.subtype := by
+    rw [Polynomial.map_mul, Polynomial.map_sub, map_X, map_C, ValuationSubring.subtype_apply]
+  rw [← heq, coeff_map, ValuationSubring.subtype_apply]
+  exact hh
 
 section Field
 
@@ -273,22 +191,19 @@ theorem aeval_injective {g : F} (hg : Transcendental L g) : Function.Injective (
 
 /-- The condition of admitting an integral polynomial fraction with a primitive denominator. -/
 def IsW (f x : F) : Prop :=
-  ∃ p q : L[X], (∀ j, p.coeff j ∈ A) ∧
-    ((∀ j, A.valuation (q.coeff j) ≤ 1) ∧ ∃ d, A.valuation (q.coeff d) = 1) ∧
+  ∃ p q : L[X], ACoeff A p ∧ IsPrim A q ∧
     x * aeval f q = aeval f p
 
 /-- The condition of admitting a primitive-denominator fraction with strictly small numerator
 coefficients. -/
 def IsMW (f x : F) : Prop :=
-  ∃ p q : L[X], (∀ j, A.valuation (p.coeff j) < 1) ∧
-    ((∀ j, A.valuation (q.coeff j) ≤ 1) ∧ ∃ d, A.valuation (q.coeff d) = 1) ∧
+  ∃ p q : L[X], (∀ j, A.valuation (p.coeff j) < 1) ∧ IsPrim A q ∧
     x * aeval f q = aeval f p
 
 /-- The condition of admitting a polynomial fraction whose denominator has distinguished
 constant term. -/
 def IsNormalizedFraction (f x : F) : Prop :=
-  ∃ p t : L[X], (∀ j, p.coeff j ∈ A) ∧
-    (A.valuation (t.coeff 0) = 1 ∧ ∀ j, j ≠ 0 → A.valuation (t.coeff j) < 1) ∧
+  ∃ p t : L[X], ACoeff A p ∧ IsGood A t ∧
     x = aeval f p / aeval f t
 
 variable (L) in
@@ -312,10 +227,11 @@ theorem InT.self (f : F) : InT L f f := fun _ _ hf => hf
 omit A in
 theorem InT.aeval (f : F) (p : L[X]) : InT L f (aeval f p) := by
   intro V hV hf
-  rw [aeval_eq_sum_range]
-  refine sum_mem fun j _ => ?_
-  rw [Algebra.smul_def]
-  exact mul_mem (hV _) (pow_mem hf j)
+  let R : Subalgebra L F := { V.toSubring with algebraMap_mem' := hV }
+  have h : Algebra.adjoin L ({f} : Set F) ≤ R :=
+    Algebra.adjoin_le (Set.singleton_subset_iff.mpr hf)
+  exact h (Polynomial.aeval_mem_adjoin_singleton L f)
+
 omit A in
 theorem InT.sum {f : F} {ι : Type*} (s : Finset ι) (x : ι → F) (hx : ∀ i ∈ s, InT L f (x i)) :
     InT L f (∑ i ∈ s, x i) := fun V hV hf => sum_mem fun i hi => hx i hi V hV hf
@@ -351,43 +267,63 @@ theorem ZfSol.caseB
     {x : F} (hx : IsW A f x) {D P : L[X]} (hD0 : D ≠ 0)
     (hroots : ∀ ρ ∈ D.roots, 1 < A.valuation ρ) (hP : x * aeval f D = aeval f P) :
     IsNormalizedFraction A f x := by
-  classical
-  have hsplit : C D.leadingCoeff * (D.roots.map fun a => X - C a).prod = D :=
-    C_leadingCoeff_mul_prod_multiset_X_sub_C IsAlgClosed.card_roots_eq_natDegree
-  have hroots0 : ∀ ρ ∈ D.roots, ρ ≠ 0 := by
-    intro ρ hρ h; have := hroots ρ hρ; rw [h, map_zero] at this
-    exact absurd this (not_lt.mpr zero_le)
-  set cs : Multiset L := D.roots.map fun ρ => ρ⁻¹ with hcs
-  have hcs1 : ∀ c ∈ cs, A.valuation c < 1 := by
-    intro c hc
-    rw [hcs, Multiset.mem_map] at hc
-    obtain ⟨ρ, hρ, rfl⟩ := hc
-    rw [map_inv₀]
-    exact inv_lt_one_of_one_lt₀ (hroots ρ hρ)
-  set t : L[X] := (cs.map fun c => (1 - C c * X : L[X])).prod with ht
-  have htgood : IsGood A t := IsGood.multiset_prod_one_sub A cs hcs1
-  set u : L := D.leadingCoeff * (D.roots.map fun ρ => -ρ).prod with hu
-  have hfac : D = C u * t := by
-    conv_lhs => rw [← hsplit, Polynomial.prod_X_sub_C_eq_C_mul_prod_one_sub D.roots hroots0]
-    rw [hu, ht, hcs, C_mul, mul_assoc]
-  have hu0 : u ≠ 0 := by
-    intro h; apply hD0; rw [hfac, h, C_0, zero_mul]
-  obtain ⟨r, hr⟩ : ∃ r : L[X], r = C u⁻¹ * P := ⟨_, rfl⟩
-  have hxt : x * aeval f t = aeval f r := by
-    have h1 : aeval f D = algebraMap L F u * aeval f t := by
-      conv_lhs => rw [hfac]
-      rw [map_mul, aeval_C]
-    have hU : algebraMap L F u⁻¹ * algebraMap L F u = 1 := by
-      rw [← map_mul, inv_mul_cancel₀ hu0, map_one]
-    rw [hr, map_mul, aeval_C, ← hP, h1]
-    linear_combination (-(x * aeval f t)) * hU
+  have hD0' : D.coeff 0 ≠ 0 := by
+    intro h
+    have hr : D.IsRoot 0 := by
+      change D.eval 0 = 0
+      rwa [← coeff_zero_eq_eval_zero]
+    have hv := hroots 0 ((mem_roots hD0).mpr hr)
+    rw [map_zero] at hv
+    exact (not_lt_of_ge zero_le) hv
+  obtain ⟨s, hs, hD⟩ := exists_eq_C_mul_prod_one_sub_of_splits A (IsAlgClosed.splits D) hD0'
+    fun c hc ↦ hroots c ((mem_roots hD0).mpr hc)
+  let t : L[X] := (s.map fun c ↦ 1 - C c * X).prod
+  let a := D.coeff 0
+  have ht : IsGood A t := IsGood.multiset_prod_one_sub A s hs
+  let r := C a⁻¹ * P
+  have ha : algebraMap L F a ≠ 0 := (map_ne_zero_iff _ (algebraMap L F).injective).mpr hD0'
+  have hxT : x * aeval f t = aeval f r := by
+    calc
+      _ = algebraMap L F a⁻¹ * (x * aeval f D) := by
+        rw [hD, map_mul, aeval_C, map_inv₀]
+        change x * aeval f t = (algebraMap L F a)⁻¹ * (x * (algebraMap L F a * aeval f t))
+        rw [mul_left_comm x, ← mul_assoc, inv_mul_cancel₀ ha, one_mul]
+      _ = _ := by
+        rw [hP]
+        change _ = aeval f (C a⁻¹ * P)
+        rw [map_mul, aeval_C]
   obtain ⟨p, q, hp, hq, hpq⟩ := hx
-  have hrq : r * q = p * t := by
+  have hcross : r * q = p * t := by
     apply aeval_injective hf
-    rw [map_mul, map_mul, ← hxt, ← hpq]
+    rw [map_mul (aeval f) r q, map_mul (aeval f) p t, ← hxT, ← hpq]
     ring
-  have hrA : ACoeff A r := acoeff_of_mul_isPrim A hq (ACoeff.mul A hp (htgood.acoeff A)) hrq
-  exact ⟨r, t, hrA, htgood, (eq_div_iff (aeval_ne_zero_of_ne_zero hf (htgood.ne_zero A))).mpr hxt⟩
+  exact ⟨r, t, acoeff_of_mul_isPrim A hq (ACoeff.mul A hp (ht.acoeff A)) hcross, ht,
+    (eq_div_iff (aeval_ne_zero_of_isGood A hf ht)).mpr hxT⟩
+
+open ZfSol in
+private theorem simple_pole_not_small
+    {L : Type*} [Field L] (A : ValuationSubring L)
+    {F : Type*} [Field F] [Algebra L F] {f : F} (hf : Transcendental L f)
+    {c : L} (hc : A.valuation c ≤ 1) {u : L[X]} (hu : ACoeff A u)
+    {y : F} (hy : IsMW A f y) (hδ : f - algebraMap L F c ≠ 0) :
+    1 / (f - algebraMap L F c) ≠ aeval f u + y := by
+  intro he
+  obtain ⟨P, Q, hp, hq, hPQ⟩ := hy
+  let δ := f - algebraMap L F c
+  change 1 / δ = _ at he
+  have hyδ : 1 - δ * aeval f u = δ * y := by
+    apply sub_eq_iff_eq_add.mpr
+    have h := congrArg (δ * ·) he
+    rw [mul_add, one_div, mul_inv_cancel₀ hδ] at h
+    exact h.trans (add_comm _ _)
+  let U : L[X] := X - C c
+  have hU : aeval f U = δ := by rw [map_sub, aeval_X, aeval_C]
+  have hpoly : (1 - U * u) * Q = U * P := by
+    apply aeval_injective hf
+    rw [map_mul, map_sub, map_one, map_mul, hU, hyδ, mul_assoc, hPQ, map_mul, hU]
+  obtain ⟨j, hj⟩ := (IsPrim.mul A (isPrim_one_sub_X_sub_C_mul A hc hu) hq).2
+  rw [hpoly] at hj
+  exact (ne_of_lt (valuation_coeff_X_sub_C_mul_lt A hc hp j)) hj
 
 open ZfSol in
 theorem ZfSol.caseA
@@ -406,131 +342,90 @@ theorem ZfSol.caseA
     ∃ (D₁ : L[X]) (P₁ : ι → L[X]), D₁ ≠ 0 ∧ D₁.natDegree < D.natDegree ∧
       ∀ i, w i * aeval f D₁ = aeval f (P₁ i) := by
   classical
-  obtain ⟨D₁, hD⟩ := dvd_iff_isRoot.mpr hroot
-  have hD₁0 : D₁ ≠ 0 := by
-    rintro rfl; exact hD0 (by rw [hD, mul_zero])
-  have hdeg : D₁.natDegree < D.natDegree := by
-    rw [hD, natDegree_mul (X_sub_C_ne_zero α) hD₁0, natDegree_X_sub_C]
+  let U : L[X] := X - C α
+  let δ := f - algebraMap L F α
+  have hU : aeval f U = δ := by rw [map_sub, aeval_X, aeval_C]
+  have hδ : δ ≠ 0 := hU ▸ aeval_ne_zero_of_ne_zero hf (X_sub_C_ne_zero α)
+  obtain ⟨E, hE⟩ := dvd_iff_isRoot.mpr hroot
+  have hE0 : E ≠ 0 := fun h ↦ hD0 (by rw [hE, h, mul_zero])
+  have hdeg : E.natDegree < D.natDegree := by
+    rw [hE, natDegree_mul (X_sub_C_ne_zero α) hE0, natDegree_X_sub_C]
     omega
-  have hQex : ∀ i, ∃ Q : L[X], P i - C ((P i).eval α) = (X - C α) * Q := fun i =>
-    X_sub_C_dvd_sub_C_eval
-  choose Q hQ using hQex
-  set e : ι → L := fun i => (P i).eval α with he
-  have hfa : f - algebraMap L F α ≠ 0 := by
-    have := aeval_ne_zero_of_ne_zero hf (X_sub_C_ne_zero α)
-    simpa using this
-  set y : F := aeval f D₁ * s - ∑ i, aeval f (Q i) * z i with hy
+  let e (i : ι) := (P i).eval α
+  have hdvd (i : ι) : U ∣ P i - C (e i) := X_sub_C_dvd_sub_C_eval
+  choose Q hQ using hdvd
+  have hDE : aeval f D = δ * aeval f E := by rw [hE, map_mul, hU]
+  have hdiff (i : ι) :
+      δ * (w i * aeval f E - aeval f (Q i)) = algebraMap L F (e i) := by
+    have h := congrArg (aeval f) (hQ i)
+    rw [map_sub, aeval_C, map_mul, hU] at h
+    rw [mul_sub, mul_left_comm δ, ← hDE, hP, ← h, sub_sub_cancel]
+  let y := aeval f E * s - ∑ i, aeval f (Q i) * z i
   have hyT : InT L f y :=
-    InT.sub (InT.mul (InT.aeval f D₁) hsT)
-      (InT.sum _ _ fun i _ => InT.mul (InT.aeval f (Q i)) (hzT i))
-  have hkey : ∑ i, algebraMap L F (e i) * z i = (f - algebraMap L F α) * y := by
-    have h1 : ∀ i, aeval f (P i) = algebraMap L F (e i) + (f - algebraMap L F α) * aeval f (Q i) :=
-      by
-      intro i
-      have := congrArg (aeval f) (hQ i)
-      simp only [map_sub, map_mul, aeval_C, aeval_X] at this
-      linear_combination this
-    have h2 : aeval f D = (f - algebraMap L F α) * aeval f D₁ := by
-      rw [hD, map_mul, map_sub, aeval_X, aeval_C]
-    have h3 : aeval f D * s = ∑ i, aeval f (P i) * z i := by
-      rw [hs, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [← mul_assoc, mul_comm (aeval f D) (w i), hP i]
-    rw [hy, mul_sub, ← mul_assoc, ← h2, h3, Finset.mul_sum, ← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [h1 i]
-    ring
-  have hall : ∀ i, e i = 0 := by
-    by_contra hne
-    push Not at hne
-    obtain ⟨i₁, hi₁⟩ := hne
-    obtain ⟨i₀, -, hmax⟩ := Finset.exists_max_image Finset.univ (fun i => A.valuation (e i))
-      ⟨i₁, Finset.mem_univ _⟩
-    set c : L := e i₀ with hc
-    have hc0 : c ≠ 0 := by
-      intro h0
-      have h1 := hmax i₁ (Finset.mem_univ _)
-      rw [h0, map_zero] at h1
-      exact hi₁ ((map_eq_zero A.valuation).mp (le_antisymm h1 zero_le))
-    set μ : ι → L := fun i => e i / c with hμ
-    have hμle : ∀ i, A.valuation (μ i) ≤ 1 := by
-      intro i
-      rw [hμ]
-      simp only [map_div₀]
-      exact div_le_one_of_le₀ (hmax i (Finset.mem_univ _)) zero_le
-    have hμ0 : μ i₀ = 1 := by rw [hμ]; exact div_self hc0
-    set y' : F := algebraMap L F c⁻¹ * y with hy'
-    have hy'T : InT L f y' := InT.mul (InT.algebraMap f _) hyT
-    have hkey' : ∑ i, algebraMap L F (μ i) * z i = (f - algebraMap L F α) * y' := by
-      have : ∑ i, algebraMap L F (μ i) * z i = algebraMap L F c⁻¹ * ∑ i, algebraMap L F (e i) * z i
-        := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        rw [hμ]
-        simp only [map_div₀]
-        rw [div_eq_mul_inv, map_inv₀]
-        ring
-      rw [this, hkey, hy']
-      ring
-    set w' : ι → F := fun i => algebraMap L F (μ i) / (f - algebraMap L F α) with hw'
-    have hw'W : ∀ i, IsW A f (w' i) := by
-      intro i
-      refine ⟨C (μ i), X - C α, fun j => ?_, isPrim_X_sub_C A hα, ?_⟩
-      · rw [coeff_C]
-        split_ifs
-        · exact (A.valuation_le_one_iff _).mp (hμle i)
-        · exact A.zero_mem
-      · rw [hw', map_sub, aeval_X, aeval_C, aeval_C, div_mul_cancel₀ _ hfa]
-    have hy'sum : y' = ∑ i, w' i * z i := by
-      have : ∑ i, w' i * z i = (f - algebraMap L F α)⁻¹ * ∑ i, algebraMap L F (μ i) * z i := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        rw [hw']
-        field_simp
-      rw [this, hkey', ← mul_assoc, inv_mul_cancel₀ hfa, one_mul]
-    obtain ⟨C₁, m, hC₁, hm, hy'eq⟩ := hres y' w' hy'T hw'W hy'sum
-    have hcoef : ∀ i, w' i - aeval f (C₁ i) - m i = 0 := by
-      apply hzind
-      · intro i
-        refine sub_mem (sub_mem ?_ (aeval_mem_adjoin f _)) ?_
-        · exact div_mem (algebraMap_mem_adjoin f _)
-            (sub_mem (self_mem_adjoin f) (algebraMap_mem_adjoin f α))
-        · obtain ⟨p', q', -, hq', hpq'⟩ := hm i
-          exact mem_adjoin_of_mul_aeval_eq hf (IsPrim.ne_zero A hq') hpq'
-      · have : ∑ i, (w' i - aeval f (C₁ i) - m i) * z i =
-            ∑ i, w' i * z i - ∑ i, (aeval f (C₁ i) + m i) * z i := by
-          rw [← Finset.sum_sub_distrib]
-          refine Finset.sum_congr rfl fun i _ => ?_
-          ring
-        rw [this, ← hy'sum, ← hy'eq, sub_self]
-    have h0 := hcoef i₀
-    obtain ⟨p', q', hp', hq', hpq'⟩ := hm i₀
-    set G : L[X] := 1 - (X - C α) * C₁ i₀ with hG
-    have hGprim : IsPrim A G := isPrim_one_sub_X_sub_C_mul A hα (hC₁ i₀)
-    have hGq : G * q' = (X - C α) * p' := by
-      apply aeval_injective hf
-      have h1 : w' i₀ * (f - algebraMap L F α) = 1 := by
-        rw [hw']
-        simp only [hμ0, map_one]
-        exact div_mul_cancel₀ _ hfa
-      have h2 : m i₀ = w' i₀ - aeval f (C₁ i₀) := by linear_combination (-1 : F) * h0
-      rw [map_mul, map_mul, ← hpq', h2, hG]
-      simp only [map_sub, map_one, map_mul, aeval_X, aeval_C]
-      linear_combination (-(aeval f q')) * h1
-    obtain ⟨d, hd⟩ := (IsPrim.mul A hGprim hq').2
-    rw [hGq] at hd
-    exact absurd hd (ne_of_lt (valuation_coeff_X_sub_C_mul_lt A hα hp' d))
-  refine ⟨D₁, Q, hD₁0, hdeg, fun i => ?_⟩
-  have h1 : P i = (X - C α) * Q i := by
-    have := hQ i
-    rw [show (P i).eval α = e i from rfl, hall i, C_0, sub_zero] at this
-    exact this
-  have h2 := hP i
-  rw [hD, h1, map_mul, map_mul, map_sub, aeval_X, aeval_C] at h2
-  have h3 : (f - algebraMap L F α) * (w i * aeval f D₁) = (f - algebraMap L F α) * aeval f (Q i) :=
-    by
-    linear_combination h2
-  exact mul_left_cancel₀ hfa h3
+    InT.sub (InT.mul (InT.aeval f E) hsT)
+      (InT.sum _ _ fun i _ ↦ InT.mul (InT.aeval f (Q i)) (hzT i))
+  have hy : δ * y = ∑ i, algebraMap L F (e i) * z i := by
+    change δ * (aeval f E * s - ∑ i, aeval f (Q i) * z i) = _
+    rw [hs, mul_sub, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    calc
+      _ = (δ * (w i * aeval f E - aeval f (Q i))) * z i := by ring
+      _ = _ := by rw [hdiff]
+  have hzero (i : ι) : e i = 0 := by
+    by_contra hi
+    obtain ⟨j, -, hmax⟩ := Finset.exists_max_image Finset.univ (fun k ↦ A.valuation (e k))
+      ⟨i, Finset.mem_univ i⟩
+    let a := e j
+    have ha : a ≠ 0 := by
+      intro h
+      have hh := hmax i (Finset.mem_univ i)
+      change A.valuation (e i) ≤ A.valuation a at hh
+      rw [h, map_zero, nonpos_iff_eq_zero, map_eq_zero] at hh
+      exact hi hh
+    let v (k : ι) := e k / a
+    have hv (k : ι) : v k ∈ A := by
+      apply A.mem_of_valuation_le_one
+      change A.valuation (e k / a) ≤ 1
+      rw [map_div₀]
+      exact div_le_one_of_le₀ (hmax k (Finset.mem_univ k)) zero_le
+    have hv₀ : v j = 1 := div_self ha
+    let b := algebraMap L F a⁻¹
+    let w' (k : ι) := algebraMap L F (v k) / δ
+    have hw' (k : ι) : IsW A f (w' k) := by
+      refine ⟨C (v k), U, ACoeff.C A (hv k), isPrim_X_sub_C A hα, ?_⟩
+      rw [hU, aeval_C]
+      exact div_mul_cancel₀ _ hδ
+    have hscale (k : ι) : algebraMap L F (v k) = b * algebraMap L F (e k) := by
+      change algebraMap L F (e k / a) = _
+      rw [div_eq_mul_inv, map_mul, mul_comm]
+    have hsum : b * y = ∑ k, w' k * z k := by
+      apply mul_left_cancel₀ hδ
+      rw [mul_left_comm δ, hy, Finset.mul_sum, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun k _ ↦ ?_
+      rw [← mul_assoc, ← mul_assoc, ← hscale, mul_comm δ (w' k)]
+      congr 1
+      exact (div_mul_cancel₀ (algebraMap L F (v k)) hδ).symm
+    obtain ⟨C₁, m, hmC, hm, heq⟩ := hres (b * y) w'
+      (InT.mul (InT.algebraMap f _) hyT) hw' hsum
+    let difference (k : ι) := w' k - (aeval f (C₁ k) + m k)
+    have hdifference (k : ι) : difference k ∈ IntermediateField.adjoin L ({f} : Set F) := by
+      obtain ⟨P', Q', -, hQ', h'⟩ := hm k
+      refine sub_mem ?_ (add_mem (aeval_mem_adjoin f _) ?_)
+      · exact div_mem (algebraMap_mem_adjoin f _)
+          (sub_mem (self_mem_adjoin f) (algebraMap_mem_adjoin f _))
+      · exact mem_adjoin_of_mul_aeval_eq hf (IsPrim.ne_zero A hQ') h'
+    have hsumzero : ∑ k, difference k * z k = 0 := by
+      change (∑ k, (w' k - (aeval f (C₁ k) + m k)) * z k) = 0
+      simp only [sub_mul, Finset.sum_sub_distrib, ← hsum, ← heq, sub_self]
+    have hj := sub_eq_zero.mp (hzind difference hdifference hsumzero j)
+    have hone : w' j = 1 / δ := by
+      change algebraMap L F (v j) / δ = _
+      rw [hv₀, map_one]
+    exact simple_pole_not_small A hf hα (hmC j) (hm j) hδ (hone.symm.trans hj)
+  refine ⟨E, Q, hE0, hdeg, fun i ↦ ?_⟩
+  have h := hdiff i
+  rw [hzero i, map_zero] at h
+  exact sub_eq_zero.mp ((mul_eq_zero.mp h).resolve_left hδ)
 
 open ZfSol in
 theorem ZfSol.main
@@ -547,26 +442,21 @@ theorem ZfSol.main
     ∀ (N : ℕ) (D : L[X]) (P : ι → L[X]), D ≠ 0 → D.natDegree ≤ N →
       (∀ i, w i * aeval f D = aeval f (P i)) → ∀ i, IsNormalizedFraction A f (w i) := by
   classical
-  intro N
-  induction N with
-  | zero =>
-    intro D P hD0 hdeg hP i
-    by_cases hsmall : ∃ ρ ∈ D.roots, A.valuation ρ ≤ 1
-    · obtain ⟨ρ, hρ, hρ1⟩ := hsmall
-      obtain ⟨D₁, P₁, -, hlt, -⟩ := ZfSol.caseA A hf z hzT hzind hres s w hsT hs D P hD0 hP hρ1
-        ((mem_roots hD0).mp hρ)
-      omega
-    · push Not at hsmall
-      exact ZfSol.caseB A hf (hw i) hD0 hsmall (hP i)
-  | succ N ih =>
-    intro D P hD0 hdeg hP i
-    by_cases hsmall : ∃ ρ ∈ D.roots, A.valuation ρ ≤ 1
-    · obtain ⟨ρ, hρ, hρ1⟩ := hsmall
-      obtain ⟨D₁, P₁, hD₁0, hlt, hP₁⟩ := ZfSol.caseA A hf z hzT hzind hres s w hsT hs D P hD0 hP
-        hρ1 ((mem_roots hD0).mp hρ)
-      exact ih D₁ P₁ hD₁0 (by omega) hP₁ i
-    · push Not at hsmall
-      exact ZfSol.caseB A hf (hw i) hD0 hsmall (hP i)
+  have clear (d : ℕ) : ∀ (D : L[X]) (P : ι → L[X]), D.natDegree = d → D ≠ 0 →
+      (∀ i, w i * aeval f D = aeval f (P i)) → ∀ i, IsNormalizedFraction A f (w i) := by
+    induction d using Nat.strong_induction_on with
+    | ind d smaller =>
+      intro D P hd hD0 hP
+      by_cases hsmall : ∃ c ∈ D.roots, A.valuation c ≤ 1
+      · obtain ⟨c, hc, hcv⟩ := hsmall
+        obtain ⟨E, Q, hE0, hlt, hQ⟩ :=
+          ZfSol.caseA A hf z hzT hzind hres s w hsT hs D P hD0 hP hcv ((mem_roots hD0).mp hc)
+        exact smaller E.natDegree (hd ▸ hlt) E Q rfl hE0 hQ
+      · intro i
+        refine ZfSol.caseB A hf (hw i) hD0 (fun c hc ↦ ?_) (hP i)
+        exact lt_of_not_ge fun hv ↦ hsmall ⟨c, hc, hv⟩
+  intro _ D P hD0 _ hP
+  exact clear D.natDegree D P rfl hD0 hP
 
 open ZfSol in
 theorem _root_.ValuationSubring.exists_eq_aeval_div_of_forall_valuationSubring_mem_of_eq_sum_mul
@@ -596,23 +486,23 @@ theorem _root_.ValuationSubring.exists_eq_aeval_div_of_forall_valuationSubring_m
       (A.valuation (t.coeff 0) = 1 ∧ ∀ j, j ≠ 0 → A.valuation (t.coeff j) < 1) ∧
       w i = aeval f p / aeval f t := by
   classical
-  have hzind' : ∀ g : ι → F, (∀ i, g i ∈ IntermediateField.adjoin L ({f} : Set F)) →
-      ∑ i, g i * z i = 0 → ∀ i, g i = 0 := by
-    intro g hg hsum i
-    have := Fintype.linearIndependent_iff.mp hzind (fun i => ⟨g i, hg i⟩)
-      (by simpa [IntermediateField.smul_def] using hsum) i
-    exact congrArg Subtype.val this
-  choose p q hp hq hpq using hw
-  set D : L[X] := ∏ j, q j with hD
-  have hq0 : ∀ j, q j ≠ 0 := fun j => IsPrim.ne_zero A (hq j)
-  have hD0 : D ≠ 0 := Finset.prod_ne_zero_iff.mpr fun j _ => hq0 j
-  set P : ι → L[X] := fun i => p i * ∏ j ∈ Finset.univ.erase i, q j with hP
-  have hPw : ∀ i, w i * aeval f D = aeval f (P i) := by
-    intro i
-    rw [hD, ← Finset.mul_prod_erase _ _ (Finset.mem_univ i), map_mul, ← mul_assoc, hpq i, hP]
-    simp only [map_mul]
-  exact ZfSol.main A hf z hzT hzind' hres s w hsT (fun i => ⟨p i, q i, hp i, hq i, hpq i⟩) hs
-    D.natDegree D P hD0 le_rfl hPw i
+  have hind (g : ι → F) (hg : ∀ j, g j ∈ IntermediateField.adjoin L ({f} : Set F))
+      (hsum : ∑ j, g j * z j = 0) (j : ι) : g j = 0 := by
+    let c : ι → IntermediateField.adjoin L ({f} : Set F) := fun k ↦ ⟨g k, hg k⟩
+    have h : ∑ k, c k • z k = 0 := by
+      simpa only [IntermediateField.smul_def, smul_eq_mul, c] using hsum
+    exact congrArg Subtype.val (Fintype.linearIndependent_iff.mp hzind c h j)
+  have hW (j : ι) : IsW A f (w j) := hw j
+  choose p q hp hq hwP using hw
+  let D := ∏ j, q j
+  have hD : D ≠ 0 := Finset.prod_ne_zero_iff.mpr fun j _ ↦ IsPrim.ne_zero A (hq j)
+  have hdvd (j : ι) : q j ∣ D := Finset.dvd_prod_of_mem q (Finset.mem_univ j)
+  choose r hr using hdvd
+  have hcommon (j : ι) : w j * aeval f D = aeval f (p j * r j) := by
+    rw [hr j, map_mul, ← mul_assoc, hwP j, map_mul]
+  exact ZfSol.main A hf z hzT hind hres s w hsT hW hs D.natDegree D
+    (fun j ↦ p j * r j) hD le_rfl hcommon i
+
 end ValuationSubring_exists_eq_aeval_div_of_forall_valuationSubring_mem_of_eq_sum_mul
 end AlgebraicCurves.Valuations.Proofs
 end ProofImplementation

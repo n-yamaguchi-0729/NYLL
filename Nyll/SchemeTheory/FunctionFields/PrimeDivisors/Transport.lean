@@ -105,12 +105,9 @@ def map (e : F ≃ₐ[K] G) (v : DiscreteKValuation K F) :
 /-- The valuation rings before and after transport are `K`-algebra equivalent. -/
 def valuationSubringAlgEquiv
     (e : F ≃ₐ[K] G) (v : DiscreteKValuation K F) :
-    v.valuationSubring ≃ₐ[K] (map e v).valuationSubring where
-  __ :=
-    ValuationSubring.equivMapEquiv e.toRingEquiv v.valuationSubring
-  commutes' x := by
-    apply Subtype.ext
-    exact e.commutes x
+    v.valuationSubring ≃ₐ[K] (map e v).valuationSubring :=
+  AlgEquiv.ofCommutes (ValuationSubring.equivMapEquiv e.toRingEquiv v.valuationSubring)
+    fun x => Subtype.ext (e.commutes x)
 
 /-- Transport induces a `K`-algebra equivalence of residue fields. -/
 def residueFieldAlgEquiv

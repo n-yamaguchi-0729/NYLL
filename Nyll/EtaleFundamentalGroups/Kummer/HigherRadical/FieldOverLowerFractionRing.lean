@@ -48,21 +48,12 @@ noncomputable def higherRadicalFieldOverLowerGenericFiberAlgEquiv
     let : Algebra K K' :=
       ((algebraMap F K').comp (algebraMap K F)).toAlgebra
     (K ⊗[V] Rₙ) ≃ₐ[K] K' := by
-  intro V Rₙ F
-  let Kₙ : IntermediateField K Omega :=
-    IntermediateField.adjoin K ({beta} : Set Omega)
-  intro K' sharedOwner11
-  let eKₙ : Kₙ ≃ₐ[K] K' :=
-    { toFun := fun z ↦ ⟨z.1, z.2⟩
-      invFun := fun z ↦ ⟨z.1, z.2⟩
-      left_inv := fun _ ↦ rfl
-      right_inv := fun _ ↦ rfl
-      map_mul' := fun _ _ ↦ rfl
-      map_add' := fun _ _ ↦ rfl
-      commutes' := fun _ ↦ rfl }
-  exact
-    (pureRadicalGenericFiberAlgEquiv hN varpi hvarpiPrime beta
-      hbetaPow).trans eKₙ
+  intro V Rₙ F K' algKK'
+  -- Changing the base field preserves the underlying subfield and the map on K.
+  let E := pureRadicalGenericFiberAlgEquiv (K := K) hN varpi hvarpiPrime beta hbetaPow
+  let φ := E.toRingEquiv
+  have hφ := E.commutes
+  exact AlgEquiv.ofCommutes (R := K) (A₂ := ↥K') φ hφ
 
 /-- The root-ring algebra structure on the higher radical field induced by
 its generic-fibre equivalence. -/
@@ -81,15 +72,8 @@ noncomputable def higherRadicalFieldOverLowerRootAlgebra
     let : Algebra K K' :=
       ((algebraMap F K').comp (algebraMap K F)).toAlgebra
     Algebra Rₙ K' := by
-  intro Rₙ
+  intro Rₙ F K' algKK'
   let V := base.valuationSubring
-  intro F K'
-  letI : IsFractionRing V K := base.valuationSubring_isFractionRing
-  letI : Algebra V F :=
-    ((algebraMap K F).comp (algebraMap V K)).toAlgebra
-  letI : IsScalarTower V K F := IsScalarTower.of_algebraMap_eq' rfl
-  intro sharedOwner11
-  letI : IsScalarTower K F K' := IsScalarTower.of_algebraMap_eq' rfl
   letI : Algebra V K' :=
     ((algebraMap K K').comp (algebraMap V K)).toAlgebra
   letI : IsScalarTower V K K' := IsScalarTower.of_algebraMap_eq' rfl
@@ -116,17 +100,11 @@ theorem higherRadicalFieldOverLower_isFractionRing
       higherRadicalFieldOverLowerRootAlgebra
         (e := e) base hN varpi hvarpiPrime beta hbetaPow
     IsFractionRing Rₙ K' := by
-  intro Rₙ F K' sharedOwner1 sharedOwner2
+  intro Rₙ F K' algKK' algRnKprime
   let V := base.valuationSubring
   let : IsFractionRing V K := base.valuationSubring_isFractionRing
-  let : IsIntegrallyClosed V :=
-    base.valuationSubring_isIntegrallyClosed
   let : IsDomain Rₙ :=
     isDomain_adjoinRoot_X_pow_sub_C_of_prime hN varpi hvarpiPrime
-  let : Algebra V F :=
-    ((algebraMap K F).comp (algebraMap V K)).toAlgebra
-  let : IsScalarTower V K F := IsScalarTower.of_algebraMap_eq' rfl
-  let : IsScalarTower K F K' := IsScalarTower.of_algebraMap_eq' rfl
   let : Algebra V K' :=
     ((algebraMap K K').comp (algebraMap V K)).toAlgebra
   let : IsScalarTower V K K' := IsScalarTower.of_algebraMap_eq' rfl
@@ -157,8 +135,7 @@ theorem higherRadicalFieldOverLower_root_isScalarTower
       pureRadicalGenericFiberAlgEquiv he varpi hvarpiPrime alpha (by
         change (beta ^ (N / e)) ^ e =
           algebraMap K Omega (varpi : K)
-        rw [← pow_mul]
-        rw [Nat.div_mul_cancel hdiv, hbetaPow])
+        rw [← pow_mul, Nat.div_mul_cancel hdiv, hbetaPow])
     let : Algebra Rₑ F :=
       (genericFiberRightAlgHom eRₑ).toRingHom.toAlgebra
     let : Algebra K K' :=
@@ -172,19 +149,15 @@ theorem higherRadicalFieldOverLower_root_isScalarTower
       adjoinRootPowerMapOfDvd hdiv varpi
     let : Algebra Rₑ Rₙ := higherRootMap.toRingHom.toAlgebra
     IsScalarTower Rₑ Rₙ K' := by
-  intro V alpha Rₑ Rₙ F K' sharedOwner3 sharedOwner4 eRₑ sharedOwner6 sharedOwner7 sharedOwner8
-    sharedOwner9 higherRootMap sharedOwner10
+  intro V alpha Rₑ Rₙ F K' algVF towerVKF eRₑ algReF algKK' algReKprime
+    algRnKprime higherRootMap algReRn
   let : IsFractionRing V K := base.valuationSubring_isFractionRing
   let : IsIntegrallyClosed V :=
     base.valuationSubring_isIntegrallyClosed
   have halphaPow : alpha ^ e =
       algebraMap K Omega (varpi : K) := by
-    rw [show alpha ^ e = beta ^ ((N / e) * e) by
-      simp only [alpha, pow_mul]]
-    rw [Nat.div_mul_cancel hdiv, hbetaPow]
-  let : Algebra Rₑ F :=
-    sharedOwner6
-  let : IsScalarTower K F K' := IsScalarTower.of_algebraMap_eq' rfl
+    change (beta ^ (N / e)) ^ e = _
+    rw [← pow_mul, Nat.div_mul_cancel hdiv, hbetaPow]
   let eRₙ : (K ⊗[V] Rₙ) ≃ₐ[K] K' :=
     higherRadicalFieldOverLowerGenericFiberAlgEquiv
       (e := e) base hN varpi hvarpiPrime beta hbetaPow
@@ -194,49 +167,27 @@ theorem higherRadicalFieldOverLower_root_isScalarTower
   have hRₙRoot :
       (((genericFiberRightAlgHom eRₙ)
           (AdjoinRoot.root (X ^ N - C varpi)) : K') : Omega) = beta := by
-    change (((pureRadicalGenericFiberAlgEquiv hN varpi hvarpiPrime beta
-        hbetaPow) (1 ⊗ₜ[V] AdjoinRoot.root (X ^ N - C varpi)) :
-      IntermediateField.adjoin K ({beta} : Set Omega)) : Omega) = beta
+    rw [genericFiberRightAlgHom_apply]
     exact congrArg Subtype.val
       (pureRadicalGenericFiberAlgEquiv_tmul_root
         hN varpi hvarpiPrime beta hbetaPow)
-  have hRₙBase (z : V) :
-      (((genericFiberRightAlgHom eRₙ)
-          (algebraMap V Rₙ z) : K') : Omega) =
-        algebraMap K Omega (z : K) := by
-    rw [(genericFiberRightAlgHom eRₙ).commutes]
-    rfl
-  have hRₑBase (z : V) :
-      ((algebraMap F K' ((genericFiberRightAlgHom eRₑ)
-          (algebraMap V Rₑ z)) : K') : Omega) =
-        algebraMap K Omega (z : K) := by
-    rw [(genericFiberRightAlgHom eRₑ).commutes]
-    rfl
   have hRₑRoot :
       (((genericFiberRightAlgHom eRₑ)
           (AdjoinRoot.root (X ^ e - C varpi)) : F) : Omega) = alpha := by
-    change (((pureRadicalGenericFiberAlgEquiv he varpi hvarpiPrime alpha
-        halphaPow) (1 ⊗ₜ[V] AdjoinRoot.root (X ^ e - C varpi)) :
-      IntermediateField.adjoin K ({alpha} : Set Omega)) : Omega) = alpha
+    rw [genericFiberRightAlgHom_apply]
     exact congrArg Subtype.val
       (pureRadicalGenericFiberAlgEquiv_tmul_root
         he varpi hvarpiPrime alpha halphaPow)
-  have hcomp :
-      (genericFiberRightAlgHom eRₙ).toRingHom.comp higherRootMap.toRingHom =
-        (algebraMap F K').comp (genericFiberRightAlgHom eRₑ).toRingHom := by
-    exact higherRoot_genericMaps_comp_eq
-      (K := K) (Omega := Omega) F K' varpi hdiv
-      (genericFiberRightAlgHom eRₙ).toRingHom
-      (genericFiberRightAlgHom eRₑ).toRingHom
-      (fun z ↦ hRₙBase z |>.trans (hRₑBase z).symm)
-      beta alpha hRₙRoot hRₑRoot rfl
-  apply IsScalarTower.of_algebraMap_eq
-  intro z
-  change ((algebraMap F K').comp
-      (genericFiberRightAlgHom eRₑ).toRingHom) z =
-    ((genericFiberRightAlgHom eRₙ).toRingHom.comp
-      higherRootMap.toRingHom) z
-  exact DFunLike.congr_fun hcomp z |>.symm
+  have hcoeff (z : V) :
+      (((genericFiberRightAlgHom eRₙ) (algebraMap V Rₙ z) : K') : Omega) =
+        ((algebraMap F K' ((genericFiberRightAlgHom eRₑ) (algebraMap V Rₑ z)) : K') :
+          Omega) := by
+    rw [(genericFiberRightAlgHom eRₙ).commutes, (genericFiberRightAlgHom eRₑ).commutes]
+    rfl
+  exact IsScalarTower.of_algebraMap_eq'
+    (higherRoot_genericMaps_comp_eq (K := K) (Omega := Omega) F K' varpi hdiv
+      (genericFiberRightAlgHom eRₙ).toRingHom (genericFiberRightAlgHom eRₑ).toRingHom
+      hcoeff beta alpha hRₙRoot hRₑRoot rfl).symm
 
 /-- Any chosen fraction field of the higher root ring is canonically
 equivalent, over that root ring, to the embedded higher radical field. -/
@@ -262,7 +213,7 @@ noncomputable def higherRadicalFractionFieldAlgEquivHigherField
   intro Rₙ F K'
   letI : IsDomain Rₙ :=
     isDomain_adjoinRoot_X_pow_sub_C_of_prime hN varpi hvarpiPrime
-  intro sharedOwner11 sharedOwner12
+  intro algKK' algRnKprime
   letI : IsFractionRing Rₙ K' :=
     higherRadicalFieldOverLower_isFractionRing
       (e := e) base hN varpi hvarpiPrime beta hbetaPow

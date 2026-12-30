@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.Etale.FiniteNeighborhoodSection
+public import StacksFrontier.AlgebraicGeometry.Etale.FiniteSupportStalkGeometric
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
@@ -51,8 +51,8 @@ theorem surjective_of_closedFiber_subset_range
     (hfiber : ∀ x : X, f x = IsLocalRing.closedPoint R → x ∈ Set.range p) :
     Surjective p := by
   let V : X.Opens := ⟨Set.range p, p.isOpenMap.isOpen_range⟩
-  obtain ⟨W, hW, hWV⟩ := f.exists_preimage_le_of_fiber_subset
-    (IsLocalRing.closedPoint R) V (fun x hx => hfiber x hx)
+  obtain ⟨W, hW, hWV⟩ := exists_open_preimage_le_of_isClosedMap
+    f f.isClosedMap (IsLocalRing.closedPoint R) V (fun ⦃x⦄ hx => hfiber x hx)
   have hWtop : W = ⊤ := (IsLocalRing.closedPoint_mem_iff W).mp hW
   refine ⟨fun x => ?_⟩
   have hxW : f x ∈ W := by

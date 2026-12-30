@@ -7,10 +7,14 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.GaloisCohomology.ProfiniteIntegers.CyclotomicTorsionQuotient
+public import Nyll.GaloisCohomology.ProfiniteIntegers.FixedCharacterDescent
+public import Nyll.GaloisCohomology.ProfiniteIntegers.GeometricQuotient
+public import Nyll.GaloisCohomology.ProfiniteIntegers.PrimaryDegree
 public import Nyll.GaloisCohomology.ProfiniteIntegers.ProfiniteInteger
 public import Nyll.GaloisCohomology.ProfiniteIntegers.ProfiniteIntegerCore
 public import Nyll.GaloisCohomology.ProfiniteIntegers.ProfiniteIntegerPrimeProduct
 public import Nyll.GaloisCohomology.ProfiniteIntegers.ProfiniteIntegerUnits
+public import Nyll.GaloisCohomology.ProfiniteIntegers.ReciprocalConjugation
 public import Nyll.GaloisCohomology.ProfiniteIntegers.TopologicalGeneration
 
 public import Nyll.GaloisCohomology.ProfiniteIntegers.PadicInverseLimit
@@ -26,6 +30,8 @@ public import Nyll.GaloisCohomology.ProfiniteIntegers.CyclicCharacterLifting
 public import Nyll.GaloisCohomology.ProfiniteIntegers.PadicPrincipalUnitPowers
 public import Nyll.GaloisCohomology.ProfiniteIntegers.PadicCharacterSurjectivity
 public import Nyll.GaloisCohomology.ProfiniteIntegers.PrimaryCharacterTransfer
+public import Nyll.GaloisCohomology.ProfiniteIntegers.AdditiveDegreeCompletion
+public import Nyll.GaloisCohomology.ProfiniteIntegers.FiniteTargetKernel
 
 /-!
 # Profinite integer foundations

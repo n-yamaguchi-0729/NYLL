@@ -1,7 +1,7 @@
 module
 
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -38,8 +38,8 @@ variable {X : Scheme.{u}} [IsIntegral X] [IsNormalIntegral X]
 
 /-- The original generic source specified by the function-field embedding. -/
 def finiteEtaleFieldEmbeddingSource :
-    let _ : IsIntegral Y.left := coverIntegral Y
-    let _ : Algebra X.functionField Y.left.functionField := coverFieldAlgebra Y
+    let _ : IsIntegral Y.left := isIntegral_left_of_isConnected_finiteEtale Y
+    let _ : Algebra X.functionField Y.left.functionField := finiteEtaleFunctionFieldAlgebra Y
     ∀ (_ : Y.left.functionField →ₐ[X.functionField] L),
     Spec (.of L) ⟶ Y.left := by
   intro integralY algebraXY i
@@ -50,8 +50,8 @@ def finiteEtaleFieldEmbeddingSource :
 extension morphism of the base. -/
 @[reassoc]
 theorem finiteEtaleFieldEmbeddingSource_comp :
-    let _ : IsIntegral Y.left := coverIntegral Y
-    let _ : Algebra X.functionField Y.left.functionField := coverFieldAlgebra Y
+    let _ : IsIntegral Y.left := isIntegral_left_of_isConnected_finiteEtale Y
+    let _ : Algebra X.functionField Y.left.functionField := finiteEtaleFunctionFieldAlgebra Y
     ∀ (i : Y.left.functionField →ₐ[X.functionField] L),
     finiteEtaleFieldEmbeddingSource Y i ≫ Y.hom = X.genericExtensionMorphism L := by
   intro integralY algebraXY i
@@ -62,9 +62,10 @@ theorem finiteEtaleFieldEmbeddingSource_comp :
     ← hsquare,
     ← Category.assoc, ← Spec.map_comp]
   have hmap : CommRingCat.ofHom
-      (π.functionFieldMap hdense) ≫
+      (π.denseFieldMap hdense) ≫
         CommRingCat.ofHom i.toRingHom =
       CommRingCat.ofHom (algebraMap X.functionField L) := by
+    have : IsDominant π := ⟨hdense⟩
     apply CommRingCat.hom_ext
     ext a
     exact i.commutes a
@@ -74,8 +75,8 @@ theorem finiteEtaleFieldEmbeddingSource_comp :
 /-- Actual domination of the given finite étale cover by the normalization
 in a field containing its original embedded function field. -/
 def normalizationToFiniteEtaleOfFieldEmbedding :
-    let _ : IsIntegral Y.left := coverIntegral Y
-    let _ : Algebra X.functionField Y.left.functionField := coverFieldAlgebra Y
+    let _ : IsIntegral Y.left := isIntegral_left_of_isConnected_finiteEtale Y
+    let _ : Algebra X.functionField Y.left.functionField := finiteEtaleFunctionFieldAlgebra Y
     ∀ (_ : Y.left.functionField →ₐ[X.functionField] L),
     (X.genericExtensionMorphism L).normalization ⟶ Y.left := by
   intro integralY algebraXY i
@@ -87,8 +88,8 @@ def normalizationToFiniteEtaleOfFieldEmbedding :
 /-- The domination morphism is over the original base scheme. -/
 @[reassoc]
 theorem normalizationToFiniteEtaleOfFieldEmbedding_comp :
-    let _ : IsIntegral Y.left := coverIntegral Y
-    let _ : Algebra X.functionField Y.left.functionField := coverFieldAlgebra Y
+    let _ : IsIntegral Y.left := isIntegral_left_of_isConnected_finiteEtale Y
+    let _ : Algebra X.functionField Y.left.functionField := finiteEtaleFunctionFieldAlgebra Y
     ∀ (i : Y.left.functionField →ₐ[X.functionField] L),
     normalizationToFiniteEtaleOfFieldEmbedding Y i ≫ Y.hom =
       (X.genericExtensionMorphism L).fromNormalization := by
@@ -102,8 +103,8 @@ theorem normalizationToFiniteEtaleOfFieldEmbedding_comp :
 embedding chosen after normalization. -/
 @[reassoc]
 theorem toNormalization_normalizationToFiniteEtaleOfFieldEmbedding :
-    let _ : IsIntegral Y.left := coverIntegral Y
-    let _ : Algebra X.functionField Y.left.functionField := coverFieldAlgebra Y
+    let _ : IsIntegral Y.left := isIntegral_left_of_isConnected_finiteEtale Y
+    let _ : Algebra X.functionField Y.left.functionField := finiteEtaleFunctionFieldAlgebra Y
     ∀ (i : Y.left.functionField →ₐ[X.functionField] L),
     (X.genericExtensionMorphism L).toNormalization ≫
         normalizationToFiniteEtaleOfFieldEmbedding Y i =

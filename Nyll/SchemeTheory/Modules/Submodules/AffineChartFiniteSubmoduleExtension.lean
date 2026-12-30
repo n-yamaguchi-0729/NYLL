@@ -16,6 +16,8 @@ public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 public import Mathlib.CategoryTheory.Limits.Constructions.EpiMono
 public import Nyll.SchemeTheory.Modules.FiniteType.FiniteTypeLocality
+import StacksFrontier.AlgebraicGeometry.Modules.CoherentLocal
+import StacksFrontier.AlgebraicGeometry.FormalGeometry.CoherentAdicSystem.AffineComparison
 
 /-!
 # Extending a finite quasicoherent submodule across one affine chart
@@ -42,15 +44,6 @@ private def restrictFunctorAlongLEIso
     restrictFunctor V.ι ⋙ restrictFunctor (X.homOfLE h) ≅ restrictFunctor U.ι :=
   (restrictFunctorComp (X.homOfLE h) V.ι).symm ≪≫
     restrictFunctorCongr (X.homOfLE_ι h)
-
-private theorem finiteType_of_schemeIso
-    {X : Scheme.{u}} {M N : X.Modules} (e : M ≅ N) (hM : M.IsFiniteType) :
-    N.IsFiniteType :=
-  SheafOfModules.IsFiniteType.of_iso
-    (C := X.Opens) (R := X.ringCatSheaf)
-    (M := (sheafOfModulesEquivalence X).functor.obj M)
-    (N := (sheafOfModulesEquivalence X).functor.obj N)
-    ((sheafOfModulesEquivalence X).functor.mapIso e) hM
 
 private theorem mono_submoduleAsModuleInclusion
     {X : Scheme.{u}} {F : X.Modules} (N : F.Submodule) :
@@ -96,8 +89,9 @@ theorem exists_finiteType_affineChart_extension
   have : M.IsQuasicoherent := inferInstanceAs N.toSheafOfModules.IsQuasicoherent
   have hMT : (M.restrict T.ι).IsFiniteType := isFiniteType_restrict_of_over M T hNft
   have hMJ : (M.restrict J.ι).IsFiniteType :=
-    finiteType_of_schemeIso ((restrictFunctorAlongLEIso (show J ≤ T from inf_le_left)).app M)
-      (isFiniteType_restrictFunctor t (M.restrict T.ι) hMT)
+    Stacks.Coherent.isFiniteType_of_iso_local ((restrictFunctorAlongLEIso (show J ≤
+      T from inf_le_left)).app M)
+      (AlgebraicGeometry.Modules.isFiniteType_restrict t (M.restrict T.ι) hMT)
   let A : (Spec Γ(X, V)).Modules := M.restrict f
   let A' : SheafOfModules.{u} (Spec Γ(X, V)).ringCatSheaf :=
     (sheafOfModulesEquivalence (Spec Γ(X, V))).functor.obj A
@@ -106,8 +100,8 @@ theorem exists_finiteType_affineChart_extension
     (restrictFunctorComp S.ι f).symm ≪≫ restrictFunctorCongr hfac.symm ≪≫
       restrictFunctorComp eJ.hom J.ι
   have hAS : (A.restrict S.ι).IsFiniteType :=
-    finiteType_of_schemeIso (cs.app M).symm
-      (isFiniteType_restrictFunctor eJ.hom (M.restrict J.ι) hMJ)
+    Stacks.Coherent.isFiniteType_of_iso_local (cs.app M).symm
+      (AlgebraicGeometry.Modules.isFiniteType_restrict eJ.hom (M.restrict J.ι) hMJ)
   have hAover : (A'.over S).IsFiniteType := isFiniteType_over_of_restrict A S hAS
   let B : A'.Submodule := ⊤
   let b : B.toSheafOfModules ≅ A' := SheafOfModules.Submodule.topIso A'
@@ -115,7 +109,7 @@ theorem exists_finiteType_affineChart_extension
   have hBqc : B.toSheafOfModules.IsQuasicoherent :=
     (SheafOfModules.isQuasicoherent (Spec Γ(X, V)).ringCatSheaf).prop_of_iso b.symm hAqc
   have hBft : (B.toSheafOfModules.over S).IsFiniteType :=
-    SheafOfModules.IsFiniteType.of_iso
+    SheafOfModules.IsFiniteType.of_sheaf_iso
       (C := Over S) (R := (Spec Γ(X, V)).ringCatSheaf.over S)
       ((SheafOfModules.overFunctor (Spec Γ(X, V)).ringCatSheaf S).mapIso b.symm) hAover
   obtain ⟨Q, _, hQqc, hQft, hQeq⟩ :=
@@ -128,14 +122,14 @@ theorem exists_finiteType_affineChart_extension
   have : Qm.IsQuasicoherent := hQqc
   let G : V.toScheme.Modules := Qm.restrict e.hom
   have hGqc : G.IsQuasicoherent := isQuasicoherent_restrictFunctor e.hom Qm
-  have hGft : G.IsFiniteType := isFiniteType_restrictFunctor e.hom Qm hQft
+  have hGft : G.IsFiniteType := AlgebraicGeometry.Modules.isFiniteType_restrict e.hom Qm hQft
   let cv : restrictFunctor f ⋙ restrictFunctor e.hom ≅ restrictFunctor V.ι :=
     (restrictFunctorComp e.hom f).symm ≪≫
       restrictFunctorCongr hV.isoSpec_hom_fromSpec
   let φ : G ⟶ M.restrict V.ι :=
     (restrictFunctor e.hom).map q ≫ (cv.app M).hom
   have : PreservesFiniteLimits (restrictFunctor e.hom) :=
-    preservesFiniteLimits_restrictFunctor e.hom
+    AlgebraicGeometry.Modules.preservesFiniteLimits_restrictFunctor e.hom
   have : Mono ((restrictFunctor e.hom).map q) := Functor.map_mono _ q
   have : IsIso (C := V.toScheme.Modules) (cv.app M).hom := inferInstance
   have hφ : Mono φ := inferInstanceAs
@@ -170,7 +164,8 @@ theorem exists_finiteType_affineChart_extension
     have : IsIso ((restrictFunctor k).map ((restrictFunctor e.hom).map q)) := hqk
     infer_instance
   have hn : Mono n := mono_submoduleAsModuleInclusion N
-  have : PreservesFiniteLimits (restrictFunctor V.ι) := preservesFiniteLimits_restrictFunctor V.ι
+  have : PreservesFiniteLimits (restrictFunctor V.ι) :=
+    AlgebraicGeometry.Modules.preservesFiniteLimits_restrictFunctor V.ι
   have : Mono ((restrictFunctor V.ι).map n) := Functor.map_mono _ n
   let χ : G ⟶ F.restrict V.ι := φ ≫ (restrictFunctor V.ι).map n
   have hχ : Mono χ := inferInstanceAs (Mono (φ ≫ (restrictFunctor V.ι).map n))
@@ -182,12 +177,12 @@ theorem exists_finiteType_affineChart_extension
     isQuasicoherent_kernel_submoduleExtensionMap V.ι F χ
   have hPqc : P.toSheafOfModules.IsQuasicoherent :=
     (SheafOfModules.isQuasicoherent X.ringCatSheaf).prop_of_iso
-      (kernelSubmoduleIso ψ).symm hKqc
+      ((sheafOfModulesEquivalence X).functor.mapIso (kernelSubmoduleIso ψ)).symm hKqc
   let ePV : Pm.restrict V.ι ≅ G := kernelSubmoduleExtensionRestrictIso V.ι F χ
   have hePV : ePV.hom ≫ χ = (restrictFunctor V.ι).map p :=
     kernelSubmoduleExtensionRestrictIso_hom_ι V.ι F χ
   have hPft : (P.toSheafOfModules.over V).IsFiniteType :=
-    isFiniteType_over_of_restrict Pm V (finiteType_of_schemeIso ePV.symm hGft)
+    isFiniteType_over_of_restrict Pm V (Stacks.Coherent.isFiniteType_of_iso_local ePV.symm hGft)
   let D : restrictFunctor V.ι ⋙ restrictFunctor k ≅ restrictFunctor J.ι :=
     restrictFunctorAlongLEIso (show J ≤ V from inf_le_right)
   let d : Pm.restrict J.ι ≅ M.restrict J.ι :=

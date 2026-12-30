@@ -1,158 +1,74 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_TwoChartCech_Cover_exists_overlap_eq_sub_mem_span_of_H1_torsion_stable.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
 public import Nyll.SchemeTheory.Cohomology.Cech.TwoChartCech
-public import Mathlib.RingTheory.Idempotents
+public import Mathlib.RingTheory.Ideal.Operations
+public import Mathlib.Tactic.Ring
 
-/-!
-# Two Chart Cech Cover exists overlap eq sub mem span of H1 torsion stable
+/-! # Combining approximate idempotents on two charts
+
+Iterate the same cubic on both charts. Each step raises the precision
+both of the idempotent equations and of their agreement. One torsion
+calculation then removes the remaining error on the overlap.
 -/
 
-@[expose] public section
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Cohomology.Cech.Proofs.TwoChartCoverExistsOverlapSubMem
-
-namespace TwoChartLift
-
+public section
 universe u v
+namespace TwoChartCech.Cover
 
-open TwoChartCech
+variable {A : Type v} [CommRing A]
 
-variable {R : Type u} [CommRing R]
+private def improve (x : A) : A := x + (1 - 2 * x) * (x * x - x)
 
-theorem exists_lift_idem {A : Type v} [CommRing A] (q : A) (m : ℕ) (hm : 0 < m) (c : A)
-    (hc : c * c - c ∈ Ideal.span {q}) :
-    ∃ c' : A, c' - c ∈ Ideal.span {q} ∧ c' * c' - c' ∈ Ideal.span {q ^ m} := by
-  have hle : Ideal.span {q ^ m} ≤ Ideal.span {q} :=
-    Ideal.span_singleton_le_span_singleton.mpr (dvd_pow_self q hm.ne')
-  let f : A ⧸ Ideal.span {q ^ m} →+* A ⧸ Ideal.span {q} := Ideal.Quotient.factor hle
-  have hker : ∀ x ∈ RingHom.ker f, IsNilpotent x := by
-    intro x hx
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-    have hx' : x ∈ Ideal.span {q} := by
-      rw [RingHom.mem_ker, Ideal.Quotient.factor_mk, Ideal.Quotient.eq_zero_iff_mem] at hx
-      exact hx
-    obtain ⟨y, rfl⟩ := Ideal.mem_span_singleton'.mp hx'
-    refine ⟨m, ?_⟩
-    rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem, mul_pow]
-    exact Ideal.mem_span_singleton'.mpr ⟨y ^ m, rfl⟩
-  have hidem : IsIdempotentElem (Ideal.Quotient.mk (Ideal.span {q}) c) := by
-    rw [IsIdempotentElem, ← map_mul, ← sub_eq_zero, ← map_sub, Ideal.Quotient.eq_zero_iff_mem]
-    exact hc
-  have hrange : Ideal.Quotient.mk (Ideal.span {q}) c ∈ f.range :=
-    ⟨Ideal.Quotient.mk _ c, Ideal.Quotient.factor_mk hle c⟩
-  obtain ⟨e', he', hfe'⟩ := exists_isIdempotentElem_eq_of_ker_isNilpotent f hker _ hrange hidem
-  obtain ⟨c', rfl⟩ := Ideal.Quotient.mk_surjective e'
-  refine ⟨c', ?_, ?_⟩
-  · rw [Ideal.Quotient.factor_mk] at hfe'
-    rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, sub_eq_zero]
-    exact hfe'
-  · rw [IsIdempotentElem, ← map_mul] at he'
-    rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, sub_eq_zero]
-    exact he'
+private theorem improve_map {B : Type v} [CommRing B] {F : Type*}
+    [FunLike F A B] [RingHomClass F A B] (f : F) (n : ℕ) (x : A) :
+    f (improve^[n] x) = improve^[n] (f x) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
+    rw [improve, improve, map_add, map_mul, map_sub, map_one, map_mul, map_ofNat,
+      map_sub, map_mul, ih]
 
-theorem sub_mem_of_idem {A : Type v} [CommRing A] (q : A) (m : ℕ) (x y : A)
-    (hx : x * x - x ∈ Ideal.span {q ^ m}) (hy : y * y - y ∈ Ideal.span {q ^ m})
-    (hxy : x - y ∈ Ideal.span {q}) : x - y ∈ Ideal.span {q ^ m} := by
-  have hidem : ∀ z : A, z * z - z ∈ Ideal.span {q ^ m} →
-      IsIdempotentElem (Ideal.Quotient.mk (Ideal.span {q ^ m}) z) := fun z hz => by
-    rw [IsIdempotentElem, ← map_mul, ← sub_eq_zero, ← map_sub, Ideal.Quotient.eq_zero_iff_mem]
-    exact hz
-  have hnil : IsNilpotent (Ideal.Quotient.mk (Ideal.span {q ^ m}) x - Ideal.Quotient.mk
-    (Ideal.span {q ^ m}) y) := by
-    obtain ⟨z, hz⟩ := Ideal.mem_span_singleton'.mp hxy
-    refine ⟨m, ?_⟩
-    rw [← map_sub, ← map_pow, Ideal.Quotient.eq_zero_iff_mem, ← hz, mul_pow]
-    exact Ideal.mem_span_singleton'.mpr ⟨z ^ m, rfl⟩
-  have := eq_of_isNilpotent_sub_of_isIdempotentElem (hidem x hx) (hidem y hy) hnil
-  rw [← sub_eq_zero, ← map_sub, Ideal.Quotient.eq_zero_iff_mem] at this
-  exact this
+private theorem improve_prec (I : Ideal A) {x : A} (hx : x * x - x ∈ I) (n : ℕ) :
+    improve^[n] x - x ∈ I ∧
+    improve^[n] x * improve^[n] x - improve^[n] x ∈ I ^ (n + 1) := by
+  induction n with
+  | zero => simpa only [Function.iterate_zero_apply, sub_self, zero_add, pow_one] using
+      And.intro I.zero_mem hx
+  | succ n ih =>
+    rw [Function.iterate_succ_apply']
+    let y := improve^[n] x
+    have h : y * y - y ∈ I := Ideal.pow_le_self (by omega : n + 1 ≠ 0) ih.2
+    constructor
+    · rw [improve, add_sub_right_comm]
+      exact I.add_mem ih.1 (I.mul_mem_left _ h)
+    · change improve y * improve y - improve y ∈ _
+      rw [show improve y * improve y - improve y =
+        ((3 - 2*y) * (-1 - 2*y)) * ((y*y-y) * (y*y-y)) by unfold improve; ring, pow_succ]
+      exact Ideal.mul_mem_left _ _ (Ideal.mul_mem_mul ih.2 h)
 
-variable (𝒰 : Cover.{u, v} R) (p : R)
+private theorem improve_match (I : Ideal A) {x y : A} (hy : y * y - y ∈ I)
+    (e : x - y ∈ I) (n : ℕ) : improve^[n] x - improve^[n] y ∈ I ^ (n + 1) := by
+  induction n with
+  | zero => simpa only [Function.iterate_zero_apply, zero_add, pow_one] using e
+  | succ n ih =>
+    let a := improve^[n] x
+    let b := improve^[n] y
+    have h : b*b-b ∈ I := Ideal.pow_le_self (by omega : n + 1 ≠ 0) (improve_prec I hy n).2
+    have d : a-b ∈ I := Ideal.pow_le_self (by omega : n + 1 ≠ 0) ih
+    rw [Function.iterate_succ_apply', Function.iterate_succ_apply', pow_succ]
+    change improve a - improve b ∈ _
+    rw [show improve a - improve b =
+        (a-b) * ((-6)*(b*b-b) + (3-2*a-4*b)*(a-b)) by unfold improve; ring]
+    exact Ideal.mul_mem_mul ih (I.add_mem (I.mul_mem_left _ h) (I.mul_mem_left _ d))
 
-theorem mem_span_algebraMap_iff {A : Type v} [CommRing A] [Algebra R A] (x : A) (k : ℕ) :
-    x ∈ Ideal.span {algebraMap R A p ^ k} ↔ ∃ y : A, x = p ^ k • y := by
-  rw [Ideal.mem_span_singleton']
-  constructor
-  · rintro ⟨y, rfl⟩; exact ⟨y, by rw [Algebra.smul_def, map_pow, mul_comm]⟩
-  · rintro ⟨y, rfl⟩; exact ⟨y, by rw [Algebra.smul_def, map_pow, mul_comm]⟩
-
-theorem main (n : ℕ)
-    (htors : ∀ x : 𝒰.structureSheaf.H1, p ^ (n + 1) • x = 0 → p ^ n • x = 0)
-    (c0 : 𝒰.A0) (c1 : 𝒰.A1)
-    (h0 : c0 * c0 - c0 ∈ Ideal.span {algebraMap R 𝒰.A0 p})
-    (h1 : c1 * c1 - c1 ∈ Ideal.span {algebraMap R 𝒰.A1 p})
-    (h01 : 𝒰.ρ0 c0 - 𝒰.ρ1 c1 ∈ Ideal.span {algebraMap R 𝒰.A01 p}) :
-    ∃ (a0 : 𝒰.A0) (a1 : 𝒰.A1), 𝒰.ρ0 a0 = 𝒰.ρ1 a1 ∧
-      a0 - c0 ∈ Ideal.span {algebraMap R 𝒰.A0 p} ∧ a1 - c1 ∈ Ideal.span {algebraMap R 𝒰.A1 p} := by
-  obtain ⟨c0', hc0', hc0'idem⟩ := exists_lift_idem (algebraMap R 𝒰.A0 p) (n + 1) n.succ_pos c0 h0
-  obtain ⟨c1', hc1', hc1'idem⟩ := exists_lift_idem (algebraMap R 𝒰.A1 p) (n + 1) n.succ_pos c1 h1
-  have hρ0 : 𝒰.ρ0 c0' * 𝒰.ρ0 c0' - 𝒰.ρ0 c0' ∈ Ideal.span {algebraMap R 𝒰.A01 p ^ (n + 1)} := by
-    rw [← map_mul, ← map_sub, ← 𝒰.ρ0.commutes p, ← map_pow]
-    have h := Ideal.mem_map_of_mem 𝒰.ρ0 hc0'idem
-    rwa [Ideal.map_span, Set.image_singleton] at h
-  have hρ1 : 𝒰.ρ1 c1' * 𝒰.ρ1 c1' - 𝒰.ρ1 c1' ∈ Ideal.span {algebraMap R 𝒰.A01 p ^ (n + 1)} := by
-    rw [← map_mul, ← map_sub, ← 𝒰.ρ1.commutes p, ← map_pow]
-    have h := Ideal.mem_map_of_mem 𝒰.ρ1 hc1'idem
-    rwa [Ideal.map_span, Set.image_singleton] at h
-  have hdiff : 𝒰.ρ0 c0' - 𝒰.ρ1 c1' ∈ Ideal.span {algebraMap R 𝒰.A01 p} := by
-    have e : 𝒰.ρ0 c0' - 𝒰.ρ1 c1' = 𝒰.ρ0 (c0' - c0) - 𝒰.ρ1 (c1' - c1) + (𝒰.ρ0 c0 - 𝒰.ρ1 c1) := by
-      simp only [map_sub]; ring
-    rw [e]
-    refine Ideal.add_mem _ (Ideal.sub_mem _ ?_ ?_) h01
-    · have := Ideal.mem_map_of_mem 𝒰.ρ0 hc0'
-      rwa [Ideal.map_span, Set.image_singleton, AlgHom.commutes] at this
-    · have := Ideal.mem_map_of_mem 𝒰.ρ1 hc1'
-      rwa [Ideal.map_span, Set.image_singleton, AlgHom.commutes] at this
-  have h01' : 𝒰.ρ0 c0' - 𝒰.ρ1 c1' ∈ Ideal.span {algebraMap R 𝒰.A01 p ^ (n + 1)} :=
-    sub_mem_of_idem _ (n + 1) _ _ hρ0 hρ1 hdiff
-  obtain ⟨y, hy⟩ := (mem_span_algebraMap_iff p _ (n + 1)).mp h01'
-  let S := 𝒰.structureSheaf
-  have hSd : ∀ (a : 𝒰.A0) (b : 𝒰.A1), S.cechDiff (a, b) = 𝒰.ρ1 b - 𝒰.ρ0 a := fun a b => by
-    rw [TwoChartCech.Sections.cechDiff_apply]
-    change ((1 : 𝒰.A01ˣ) : 𝒰.A01) * 𝒰.ρ1 b - 𝒰.ρ0 a = _
-    rw [Units.val_one, one_mul]
-  have htor : p ^ (n + 1) • (Submodule.Quotient.mk y : S.H1) = 0 := by
-    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
-    refine ⟨(-c0', -c1'), ?_⟩
-    rw [hSd, map_neg, map_neg, ← hy]
-    ring
-  have htor' := htors _ htor
-  rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero] at htor'
-  obtain ⟨⟨a, b⟩, hab⟩ := htor'
-  rw [hSd] at hab
-  refine ⟨c0' + p • a, c1' + p • b, ?_, ?_, ?_⟩
-  · rw [← sub_eq_zero]
-    have e : 𝒰.ρ0 (c0' + p • a) - 𝒰.ρ1 (c1' + p • b) =
-        (𝒰.ρ0 c0' - 𝒰.ρ1 c1') - p • (𝒰.ρ1 b - 𝒰.ρ0 a) := by
-      simp only [map_add, map_smul, smul_sub]; abel
-    rw [e, hab, hy, smul_smul, ← pow_succ', sub_self]
-  · rw [add_sub_right_comm]
-    refine Ideal.add_mem _ hc0' ?_
-    rw [Algebra.smul_def]
-    exact Ideal.mul_mem_right _ _ (Ideal.subset_span rfl)
-  · rw [add_sub_right_comm]
-    refine Ideal.add_mem _ hc1' ?_
-    rw [Algebra.smul_def]
-    exact Ideal.mul_mem_right _ _ (Ideal.subset_span rfl)
-
-end TwoChartLift
-
-universe u v in
-theorem _root_.TwoChartCech.Cover.exists_overlap_eq_sub_mem_span_of_H1_torsion_stable
+theorem exists_overlap_eq_sub_mem_span_of_H1_torsion_stable
     {R : Type u} [CommRing R] (𝒰 : TwoChartCech.Cover.{u, v} R) (p : R) (n : ℕ)
     (htors : ∀ x : 𝒰.structureSheaf.H1, p ^ (n + 1) • x = 0 → p ^ n • x = 0)
     (c0 : 𝒰.A0) (c1 : 𝒰.A1)
@@ -160,7 +76,43 @@ theorem _root_.TwoChartCech.Cover.exists_overlap_eq_sub_mem_span_of_H1_torsion_s
     (h1 : c1 * c1 - c1 ∈ Ideal.span {algebraMap R 𝒰.A1 p})
     (h01 : 𝒰.ρ0 c0 - 𝒰.ρ1 c1 ∈ Ideal.span {algebraMap R 𝒰.A01 p}) :
     ∃ (a0 : 𝒰.A0) (a1 : 𝒰.A1), 𝒰.ρ0 a0 = 𝒰.ρ1 a1 ∧
-      a0 - c0 ∈ Ideal.span {algebraMap R 𝒰.A0 p} ∧ a1 - c1 ∈ Ideal.span {algebraMap R 𝒰.A1 p} :=
-  TwoChartLift.main 𝒰 p n htors c0 c1 h0 h1 h01
-end AlgebraicCurves.Cohomology.Cech.Proofs.TwoChartCoverExistsOverlapSubMem
-end ProofImplementation
+      a0 - c0 ∈ Ideal.span {algebraMap R 𝒰.A0 p} ∧ a1 - c1 ∈ Ideal.span {algebraMap R 𝒰.A1 p} := by
+  let x := improve^[n] c0
+  let y := improve^[n] c1
+  have hy : 𝒰.ρ1 c1 * 𝒰.ρ1 c1 - 𝒰.ρ1 c1 ∈ Ideal.span {algebraMap R 𝒰.A01 p} := by
+    rw [← map_mul, ← map_sub]
+    have h := Ideal.mem_map_of_mem (I := Ideal.span {algebraMap R 𝒰.A1 p})
+      (x := c1 * c1 - c1) 𝒰.ρ1.toRingHom h1
+    have hc : 𝒰.ρ1.toRingHom (algebraMap R 𝒰.A1 p) = algebraMap R 𝒰.A01 p := 𝒰.ρ1.commutes p
+    rw [Ideal.map_span, Set.image_singleton, hc] at h
+    exact h
+  let D := 𝒰.structureSheaf.cechDiff
+  have diff (z : 𝒰.A0 × 𝒰.A1) : D z = 𝒰.ρ1 z.2 - 𝒰.ρ0 z.1 := by
+    erw [Sections.cechDiff_apply]
+    change (1 : 𝒰.A01) * 𝒰.ρ1 z.2 - 𝒰.ρ0 z.1 = _
+    rw [one_mul]
+  have deep : D (x, y) ∈ Ideal.span {algebraMap R 𝒰.A01 p ^ (n + 1)} := by
+    rw [diff, ← Ideal.span_singleton_pow, ← neg_sub]
+    apply Submodule.neg_mem
+    change 𝒰.ρ0 (improve^[n] c0) - 𝒰.ρ1 (improve^[n] c1) ∈ _
+    rw [improve_map, improve_map]
+    exact improve_match _ hy h01 n
+  obtain ⟨z, hz⟩ := Ideal.mem_span_singleton.mp deep
+  rw [← map_pow, ← Algebra.smul_def] at hz
+  have tors : p ^ (n+1) • (Submodule.Quotient.mk z : 𝒰.structureSheaf.H1) = 0 := by
+    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
+    exact ⟨(x,y), hz⟩
+  have small := htors _ tors
+  rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero] at small
+  obtain ⟨w, hw⟩ := small
+  have closed : D ((x,y) - p • w) = 0 := by
+    rw [map_sub, map_smul, hz, show D w = p ^ n • z from hw, smul_smul, ← pow_succ', sub_self]
+  rw [diff, sub_eq_zero] at closed
+  have adjust {B : Type v} [CommRing B] [Algebra R B] {c : B}
+      (hc : c*c-c ∈ Ideal.span {algebraMap R B p}) (d : B) :
+      improve^[n] c - p • d - c ∈ Ideal.span {algebraMap R B p} := by
+    rw [sub_right_comm, Algebra.smul_def]
+    exact Ideal.sub_mem _ (improve_prec _ hc n).1 (Ideal.mem_span_singleton.mpr ⟨d, rfl⟩)
+  exact ⟨x - p • w.1, y - p • w.2, closed.symm, adjust h0 w.1, adjust h1 w.2⟩
+
+end TwoChartCech.Cover

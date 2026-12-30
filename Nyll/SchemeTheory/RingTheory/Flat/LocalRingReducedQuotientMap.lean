@@ -1,18 +1,11 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_IsLocalRing_isReduced_quotient_map_of_flat_of_locallyPrincipalOverring.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.RingTheory.Filtration
 public import Mathlib.RingTheory.Flat.Tensor
 public import Mathlib.RingTheory.Ideal.GoingUp
 public import Mathlib.RingTheory.LocalProperties.Reduced
@@ -22,306 +15,132 @@ public import Mathlib.RingTheory.TensorProduct.Finite
 public import Mathlib.RingTheory.TensorProduct.Quotient
 public import Mathlib.RingTheory.Noetherian.Basic
 public import Mathlib.RingTheory.FiniteType
-public import Mathlib.Tactic.Push
-public import Mathlib.Tactic.Ring
-public import Mathlib.Tactic.Abel
+import Mathlib.RingTheory.Flat.Stability
+import Mathlib.RingTheory.LocalRing.ResidueField.Defs
+import Mathlib.RingTheory.TensorProduct.Maps
+import StacksFrontier.RingTheory.FaithfullyFlatFractionUnit
+import StacksFrontier.RingTheory.RegularLocalRing.Basic
+import StacksFrontier.RingTheory.RegularLocalRing.Criteria
 
-/-!
-# Is Local Ring is Reduced quotient map of flat of locally Principal Overring
--/
+import Mathlib.Algebra.Divisibility.Units
 
-@[expose] public section
+/-! # Reduced base change through a finite locally principal overring -/
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Foundations.CommutativeAlgebra.Proofs
-namespace IsLocalRing_isReduced_quotient_map_of_flat_of_locallyPrincipalOverring
+public section
 
 open IsLocalRing TensorProduct
 
-namespace R1AF8H1
+private theorem reducedAtExtendedMaximal
+    {D T : Type*} [CommRing D] [IsDomain D] [CommRing T] [IsNoetherianRing T]
+    [Algebra D T] [Module.Flat D T] (Q : Ideal T) [Q.IsMaximal]
+    (n : Ideal D) (hn : n = Q.under D) (he : n.map (algebraMap D T) = Q)
+    (t : D) (ht : t ∈ n)
+    (gen : ∀ x ∈ n, ∃ s ∉ n, ∃ y : D, s * x = t * y) :
+    IsReduced (Localization.AtPrime Q) := by
+  let L := Localization.AtPrime Q
+  have : IsNoetherianRing L := IsLocalization.isNoetherianRing Q.primeCompl L inferInstance
+  have : Module.Flat T L := IsLocalization.flat L Q.primeCompl
+  have : Module.Flat D L := Module.Flat.trans D T L
+  have ext : n.map (algebraMap D L) = maximalIdeal L := by
+    rw [IsScalarTower.algebraMap_eq D T L, ← Ideal.map_map, he,
+      IsLocalization.AtPrime.map_eq_maximalIdeal]
+  have principal : maximalIdeal L = Ideal.span {algebraMap D L t} := by
+    rw [← ext]
+    refine le_antisymm (Ideal.map_le_iff_le_comap.mpr ?_)
+      ((Ideal.span_singleton_le_iff_mem _).mpr (Ideal.mem_map_of_mem _ ht))
+    intro x hx
+    obtain ⟨s, hs, y, eq⟩ := gen x hx
+    rw [hn] at hs
+    have unit : IsUnit (algebraMap D L s) := by
+      rw [IsScalarTower.algebraMap_apply D T L]
+      exact IsLocalization.map_units L (⟨algebraMap D T s, hs⟩ : Q.primeCompl)
+    change algebraMap D L x ∈ Ideal.span {algebraMap D L t}
+    apply Ideal.mem_span_singleton.mpr
+    exact unit.dvd_mul_left.mp ⟨algebraMap D L y, by rw [← map_mul, eq, map_mul]⟩
+  by_cases zero : t = 0
+  · rw [zero, map_zero, Ideal.span_singleton_zero] at principal
+    let : Field L := (isField_iff_maximalIdeal_eq.mpr principal).toField
+    exact inferInstanceAs (IsReduced L)
+  have reg : algebraMap D L t ∈ nonZeroDivisors L :=
+    mem_nonZeroDivisors_algebraMap_of_flat (D := L) (mem_nonZeroDivisors_of_ne_zero zero)
+  have : IsRegularLocalRing L := by
+    apply isRegularLocalRing_of_nonZeroDivisor L _ reg
+    rw [← principal]
+    exact inferInstanceAs (IsRegularLocalRing (ResidueField L))
+  have : IsDomain L := IsRegularLocalRing.isDomain L
+  exact inferInstanceAs (IsReduced L)
 
-theorem isReduced_of_maximalIdeal_eq_span {L : Type*} [CommRing L] [IsLocalRing L]
-  [IsNoetherianRing L]
-    (τ : L) (hτ : maximalIdeal L = Ideal.span {τ}) (hreg : τ = 0 ∨ τ ∈ nonZeroDivisors L) :
-    IsReduced L := by
-  classical
-  rcases hreg with hzero | hreg
-  · have hbot : maximalIdeal L = ⊥ := by rw [hτ, hzero, Ideal.span_singleton_eq_bot]
-    have hf : IsField L := IsLocalRing.isField_iff_maximalIdeal_eq.mpr hbot
-    let := hf.toField
+/-- Modulo the extension of its contraction to the right factor, every maximal
+ideal vanishes. The residue hypothesis supplies the required representatives. -/
+private theorem tensorMaximalExtension
+    {A B D : Type*} [CommRing A] [IsLocalRing A] [CommRing B] [IsLocalRing B]
+    [Algebra A B] [CommRing D] [Algebra A D] [Module.Finite A D]
+    (hmax : (maximalIdeal A).map (algebraMap A B) = maximalIdeal B)
+    (hres : ∀ b : B, ∃ a : A, b - algebraMap A B a ∈ maximalIdeal B)
+    (Q : Ideal (B ⊗[A] D)) [Q.IsMaximal] :
+    ∃ n : Ideal D, n.IsMaximal ∧
+      n = Q.comap (Algebra.TensorProduct.includeRight (R := A) (A := B) (B := D)).toRingHom ∧
+      n.map (Algebra.TensorProduct.includeRight (R := A) (A := B) (B := D)).toRingHom = Q := by
+  let T := B ⊗[A] D
+  let i : D →ₐ[A] T := Algebra.TensorProduct.includeRight
+  let n := Q.comap i.toRingHom
+  let J := n.map i.toRingHom
+  have : Algebra.IsIntegral B T := Algebra.IsIntegral.of_finite B T
+  have : Algebra.IsIntegral A D := Algebra.IsIntegral.of_finite A D
+  have qb : Q.under B = maximalIdeal B :=
+    eq_maximalIdeal (Ideal.isMaximal_under_of_isIntegral_of_isMaximal Q)
+  have small : (maximalIdeal A).map (algebraMap A D) ≤ n := by
+    apply Ideal.map_le_iff_le_comap.mpr
+    intro a ha
+    change i (algebraMap A D a) ∈ Q
+    rw [i.commutes, IsScalarTower.algebraMap_apply A B T]
+    change algebraMap A B a ∈ Q.under B
+    rw [qb, ← hmax]
+    exact Ideal.mem_map_of_mem _ ha
+  have : n.IsPrime := Ideal.comap_isPrime Q i.toRingHom
+  have mn : n.IsMaximal := by
+    apply Ideal.isMaximal_of_isIntegral_of_isMaximal_under (R := A)
+    have under : maximalIdeal A = n.under A :=
+      (maximalIdeal.isMaximal A).eq_of_le (Ideal.IsPrime.ne_top inferInstance)
+        (Ideal.map_le_iff_le_comap.mp small)
+    rw [← under]
     infer_instance
-  refine ⟨fun x hx => ?_⟩
-  by_contra hx0
-  have hKrull : (⨅ n : ℕ, maximalIdeal L ^ n) = ⊥ :=
-    Ideal.iInf_pow_eq_bot_of_isLocalRing _ (maximalIdeal.isMaximal L).ne_top
-  have hex : ∃ n : ℕ, x ∉ maximalIdeal L ^ n := by
-    by_contra h
-    push Not at h
-    have : x ∈ (⨅ n : ℕ, maximalIdeal L ^ n) := Ideal.mem_iInf.mpr h
-    rw [hKrull] at this
-    exact hx0 this
-  obtain ⟨n, hn, hmin⟩ : ∃ n, x ∉ maximalIdeal L ^ n ∧ ∀ m < n, x ∈ maximalIdeal L ^ m :=
-    ⟨Nat.find hex, Nat.find_spec hex, fun m hm => by
-      have := Nat.find_min hex hm
-      simpa using this⟩
-  have hn0 : n ≠ 0 := by
-    rintro rfl
-    apply hn
-    rw [pow_zero, Ideal.one_eq_top]
-    exact Submodule.mem_top
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn0
-  have hxk : x ∈ maximalIdeal L ^ k := hmin k (Nat.lt_succ_self k)
-  rw [hτ, Ideal.span_singleton_pow, Ideal.mem_span_singleton'] at hxk
-  obtain ⟨u, rfl⟩ := hxk
-  have hu : IsUnit u := by
-    by_contra hu
-    have hum : u ∈ maximalIdeal L := (IsLocalRing.mem_maximalIdeal u).mpr hu
-    rw [hτ, Ideal.mem_span_singleton'] at hum
-    obtain ⟨v, rfl⟩ := hum
-    apply hn
-    rw [hτ, Ideal.span_singleton_pow, Ideal.mem_span_singleton']
-    exact ⟨v, by rw [pow_succ]; ring⟩
-  obtain ⟨m, hm⟩ := hx
-  have hτkm : (τ ^ k) ^ m * u ^ m = 0 := by rw [← hm]; ring
-  have hreg' : (τ ^ k) ^ m ∈ nonZeroDivisors L := pow_mem (pow_mem hreg k) m
-  have hum0 : u ^ m = 0 := by
-    rw [mul_comm] at hτkm
-    exact (mem_nonZeroDivisors_iff_right.mp hreg') _ hτkm
-  exact (hu.pow m).ne_zero hum0
-
-section Main
-
-variable {A B D₁ : Type*} [CommRing A] [IsLocalRing A] [CommRing B] [IsLocalRing B]
-  [IsNoetherianRing B]
-  [Algebra A B] [Module.Flat A B]
-  [CommRing D₁] [IsDomain D₁] [Algebra A D₁] [Module.Finite A D₁]
-
-omit [IsLocalRing A] [IsLocalRing B] [IsNoetherianRing B] [Module.Finite A D₁] in
-theorem tmul_one_mem_nonZeroDivisors (t : D₁) (ht : t ≠ 0) :
-    ((1 : B) ⊗ₜ[A] t) ∈ nonZeroDivisors (B ⊗[A] D₁) := by
-  have hinj : Function.Injective (LinearMap.mulRight A t) := fun a b hab => by
-    simpa [LinearMap.mulRight_apply, mul_left_injective₀ ht |>.eq_iff] using hab
-  have hflat := Module.Flat.lTensor_preserves_injective_linearMap (M := B) (LinearMap.mulRight A t)
-    hinj
-  rw [mem_nonZeroDivisors_iff_right]
+  refine ⟨n, mn, rfl, le_antisymm (Ideal.map_le_iff_le_comap.mpr le_rfl) ?_⟩
+  have source : (maximalIdeal B).map (algebraMap B T) ≤ J := by
+    rw [← hmax, Ideal.map_map, ← IsScalarTower.algebraMap_eq A B T]
+    have step := Ideal.map_mono (f := i.toRingHom) small
+    rw [Ideal.map_map, show i.toRingHom.comp (algebraMap A D) = algebraMap A T from
+      RingHom.ext i.commutes] at step
+    exact step
+  let π := Ideal.Quotient.mk J
+  have representatives (x : T) : ∃ d : D, π (i d) = π x := by
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy =>
+      obtain ⟨d, hd⟩ := hx
+      obtain ⟨e, he⟩ := hy
+      exact ⟨d + e, by rw [map_add, map_add, hd, he, map_add]⟩
+    | tmul b d =>
+      obtain ⟨a, ha⟩ := hres b
+      have agree : π (algebraMap B T b) = π (algebraMap A T a) := by
+        change Ideal.Quotient.mk J (algebraMap B T b) = Ideal.Quotient.mk J (algebraMap A T a)
+        apply Ideal.Quotient.eq.mpr
+        rw [IsScalarTower.algebraMap_apply A B T, ← map_sub]
+        exact source (Ideal.mem_map_of_mem _ ha)
+      refine ⟨algebraMap A D a * d, ?_⟩
+      rw [map_mul, i.commutes, map_mul, ← agree, ← map_mul]
+      change π ((b ⊗ₜ[A] (1 : D)) * ((1 : B) ⊗ₜ[A] d)) = _
+      rw [Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
   intro x hx
-  have hmap : ∀ y : B ⊗[A] D₁, LinearMap.lTensor B (LinearMap.mulRight A t) y = y * ((1 : B) ⊗ₜ[A]
-    t) := by
-    intro y
-    induction y using TensorProduct.inductionOn with
-    | tmul b d => simp [LinearMap.lTensor_tmul, Algebra.TensorProduct.tmul_mul_tmul]
-    | add y z hy hz => rw [map_add, hy, hz, add_mul]
-  apply hflat
-  rw [hmap, hx, map_zero]
+  obtain ⟨d, hd⟩ := representatives x
+  have diff : i d - x ∈ J := Ideal.Quotient.eq.mp hd
+  have sub : J ≤ Q := Ideal.map_le_iff_le_comap.mpr le_rfl
+  have member : d ∈ n := by
+    change i d ∈ Q
+    simpa only [sub_add_cancel] using Q.add_mem (sub diff) hx
+  have im : i d ∈ J := Ideal.mem_map_of_mem i.toRingHom member
+  simpa only [sub_sub_cancel] using J.sub_mem im diff
 
-variable (hmax : (maximalIdeal A).map (algebraMap A B) = maximalIdeal B)
-  (hres : ∀ b : B, ∃ a : A, b - algebraMap A B a ∈ maximalIdeal B)
-
-omit [IsLocalRing A] [IsNoetherianRing B] [Module.Flat A B] [IsDomain D₁] [Module.Finite A D₁] in
-include hres in
-theorem exists_sub_tmul_mem (J : Ideal (B ⊗[A] D₁))
-    (hJ : ∀ m ∈ maximalIdeal B, ∀ d : D₁, m ⊗ₜ[A] d ∈ J) (x : B ⊗[A] D₁) :
-    ∃ d : D₁, x - (1 : B) ⊗ₜ[A] d ∈ J := by
-  induction x using TensorProduct.inductionOn with
-  | tmul b d =>
-    obtain ⟨a, ha⟩ := hres b
-    refine ⟨a • d, ?_⟩
-    have : b ⊗ₜ[A] d - (1 : B) ⊗ₜ[A] (a • d) = (b - algebraMap A B a) ⊗ₜ[A] d := by
-      rw [TensorProduct.sub_tmul, Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul]
-    rw [this]
-    exact hJ _ ha d
-  | add x y hx hy =>
-    obtain ⟨d₁, h₁⟩ := hx
-    obtain ⟨d₂, h₂⟩ := hy
-    refine ⟨d₁ + d₂, ?_⟩
-    have : x + y - (1 : B) ⊗ₜ[A] (d₁ + d₂) = (x - (1 : B) ⊗ₜ[A] d₁) + (y - (1 : B) ⊗ₜ[A] d₂) := by
-      rw [TensorProduct.tmul_add]; abel
-    rw [this]
-    exact J.add_mem h₁ h₂
-include hmax hres in
-theorem isReduced_localization_tensor
-    (hloc : ∀ 𝔫 : Ideal D₁, 𝔫.IsMaximal → ∃ t ∈ 𝔫, ∀ x ∈ 𝔫, ∃ s ∉ 𝔫, ∃ y : D₁, s * x = t * y)
-    (𝔑 : Ideal (B ⊗[A] D₁)) [h𝔑 : 𝔑.IsMaximal] :
-    IsReduced (Localization.AtPrime 𝔑) := by
-  classical
-  set T₁ := B ⊗[A] D₁ with hT₁
-  have : Module.Finite B T₁ := inferInstance
-  have : IsNoetherianRing T₁ := Algebra.FiniteType.isNoetherianRing B T₁
-  have : Algebra.IsIntegral B T₁ := Algebra.IsIntegral.of_finite B T₁
-  have ha : 𝔑.comap (algebraMap B T₁) = maximalIdeal B := by
-    have := Ideal.isMaximal_under_of_isIntegral_of_isMaximal (R := B) (S := T₁) 𝔑
-    exact IsLocalRing.eq_maximalIdeal this
-  have hmB : ∀ m ∈ maximalIdeal B, ∀ d : D₁, m ⊗ₜ[A] d ∈ 𝔑 := by
-    intro m hm d
-    have h1 : algebraMap B T₁ m ∈ 𝔑 := by
-      rw [← Ideal.mem_comap, ha]; exact hm
-    have : m ⊗ₜ[A] d = algebraMap B T₁ m * ((1 : B) ⊗ₜ[A] d) := by
-      rw [Algebra.TensorProduct.algebraMap_apply, Algebra.TensorProduct.tmul_mul_tmul, mul_one,
-        one_mul,
-        Algebra.algebraMap_self, RingHom.id_apply]
-    rw [this]
-    exact 𝔑.mul_mem_right _ h1
-  set ι : D₁ →ₐ[A] T₁ := Algebra.TensorProduct.includeRight with hι
-  set 𝔫 : Ideal D₁ := 𝔑.comap ι.toRingHom with h𝔫def
-  have hιapp : ∀ d : D₁, ι d = (1 : B) ⊗ₜ[A] d := fun d => rfl
-  have hsurj : Function.Surjective ((Ideal.Quotient.mk 𝔑).comp ι.toRingHom) := by
-    intro z
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective z
-    obtain ⟨d, hd⟩ := exists_sub_tmul_mem hres 𝔑 hmB x
-    refine ⟨d, ?_⟩
-    rw [RingHom.comp_apply, eq_comm, Ideal.Quotient.mk_eq_mk_iff_sub_mem]
-    exact hd
-  have h𝔫max : 𝔫.IsMaximal := by
-    have hker : RingHom.ker ((Ideal.Quotient.mk 𝔑).comp ι.toRingHom) = 𝔫 := by
-      rw [h𝔫def, ← RingHom.comap_ker, Ideal.mk_ker]
-    rw [← hker]
-    let : Field (T₁ ⧸ 𝔑) := Ideal.Quotient.field 𝔑
-    exact RingHom.ker_isMaximal_of_surjective _ hsurj
-  have : Algebra.IsIntegral A D₁ := Algebra.IsIntegral.of_finite A D₁
-  have hc : 𝔫.comap (algebraMap A D₁) = maximalIdeal A := by
-    have := Ideal.isMaximal_under_of_isIntegral_of_isMaximal (R := A) (S := D₁) 𝔫
-    exact IsLocalRing.eq_maximalIdeal this
-  have hmA : ∀ a ∈ maximalIdeal A, ∀ d : D₁, algebraMap A D₁ a * d ∈ 𝔫 := by
-    intro a ha d
-    have : algebraMap A D₁ a ∈ 𝔫 := by rw [← Ideal.mem_comap, hc]; exact ha
-    exact 𝔫.mul_mem_right _ this
-  set 𝔫' : Ideal T₁ := 𝔫.map ι.toRingHom with h𝔫'
-  have h𝔫'le : 𝔫' ≤ 𝔑 := Ideal.map_le_iff_le_comap.mpr le_rfl
-  have hmB' : ∀ m ∈ maximalIdeal B, ∀ d : D₁, m ⊗ₜ[A] d ∈ 𝔫' := by
-    intro m hm d
-    rw [← hmax] at hm
-    refine Submodule.span_induction (p := fun m _ => ∀ d : D₁, m ⊗ₜ[A] d ∈ 𝔫') ?_ ?_ ?_ ?_ hm d
-    · rintro _ ⟨a, ha, rfl⟩ d
-      have : (algebraMap A B a) ⊗ₜ[A] d = ι (algebraMap A D₁ a * d) := by
-        rw [hιapp, Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul, Algebra.smul_def]
-      rw [this]
-      exact Ideal.mem_map_of_mem _ (hmA a ha d)
-    · intro d
-      rw [TensorProduct.zero_tmul]
-      exact 𝔫'.zero_mem
-    · intro x y _ _ hx hy d
-      rw [TensorProduct.add_tmul]
-      exact 𝔫'.add_mem (hx d) (hy d)
-    · intro b x _ hx d
-      rw [smul_eq_mul, show (b * x) ⊗ₜ[A] d = (b ⊗ₜ[A] (1 : D₁)) * (x ⊗ₜ[A] d) by
-        rw [Algebra.TensorProduct.tmul_mul_tmul, one_mul]]
-      exact 𝔫'.mul_mem_left _ (hx d)
-  have hd : 𝔑 = 𝔫' := by
-    refine le_antisymm ?_ h𝔫'le
-    intro x hx
-    obtain ⟨d, hd⟩ := exists_sub_tmul_mem hres 𝔫' hmB' x
-    have h1 : (1 : B) ⊗ₜ[A] d ∈ 𝔑 := by
-      have := 𝔑.sub_mem hx (h𝔫'le hd)
-      simpa using this
-    have h2 : d ∈ 𝔫 := by
-      rw [h𝔫def, Ideal.mem_comap]
-      exact h1
-    have h3 : (1 : B) ⊗ₜ[A] d ∈ 𝔫' := by
-      rw [← hιapp]
-      exact Ideal.mem_map_of_mem _ h2
-    have := 𝔫'.add_mem hd h3
-    simpa using this
-  obtain ⟨t, ht𝔫, hloc𝔫⟩ := hloc 𝔫 h𝔫max
-  set Lc := Localization.AtPrime 𝔑 with hLc
-  set φ := algebraMap T₁ Lc with hφ
-  set τ : Lc := φ ((1 : B) ⊗ₜ[A] t) with hτdef
-  have hunit : ∀ s : D₁, s ∉ 𝔫 → IsUnit (φ ((1 : B) ⊗ₜ[A] s)) := by
-    intro s hs
-    apply IsLocalization.map_units Lc (⟨(1 : B) ⊗ₜ[A] s, ?_⟩ : 𝔑.primeCompl)
-    change (1 : B) ⊗ₜ[A] s ∉ 𝔑
-    intro h
-    apply hs
-    rw [h𝔫def, Ideal.mem_comap]
-    exact h
-  have hmaxL : maximalIdeal Lc = Ideal.span {τ} := by
-    rw [← Localization.AtPrime.map_eq_maximalIdeal,
-      show Ideal.map (algebraMap T₁ Lc) 𝔑 = Ideal.map φ 𝔫' from congrArg _ hd, h𝔫', Ideal.map_map]
-    refine le_antisymm ?_ ?_
-    · rw [Ideal.map_le_iff_le_comap]
-      intro x hx
-      obtain ⟨s, hs, y, hsy⟩ := hloc𝔫 x hx
-      rw [Ideal.mem_comap, Ideal.mem_span_singleton']
-      have hφx : (φ.comp ι.toRingHom) x = φ ((1 : B) ⊗ₜ[A] x) := rfl
-      rw [hφx]
-      obtain ⟨u, hu⟩ := hunit s hs
-      refine ⟨φ ((1 : B) ⊗ₜ[A] y) * ↑u⁻¹, ?_⟩
-      have key : φ ((1 : B) ⊗ₜ[A] s) * φ ((1 : B) ⊗ₜ[A] x) = τ * φ ((1 : B) ⊗ₜ[A] y) := by
-        rw [hτdef, ← map_mul, ← map_mul, Algebra.TensorProduct.tmul_mul_tmul,
-          Algebra.TensorProduct.tmul_mul_tmul,
-          hsy]
-      rw [← hu] at key
-      calc φ ((1 : B) ⊗ₜ[A] y) * ↑u⁻¹ * τ = ↑u⁻¹ * (τ * φ ((1 : B) ⊗ₜ[A] y)) := by ring
-        _ = ↑u⁻¹ * (↑u * φ ((1 : B) ⊗ₜ[A] x)) := by rw [key]
-        _ = φ ((1 : B) ⊗ₜ[A] x) := by rw [← mul_assoc, Units.inv_mul, one_mul]
-    · rw [Ideal.span_le, Set.singleton_subset_iff]
-      exact Ideal.mem_map_of_mem _ ht𝔫
-  have hreg : τ = 0 ∨ τ ∈ nonZeroDivisors Lc := by
-    by_cases ht0 : t = 0
-    · left
-      rw [hτdef, ht0, TensorProduct.tmul_zero, map_zero]
-    · right
-      have hnzd := tmul_one_mem_nonZeroDivisors (A := A) (B := B) t ht0
-      rw [mem_nonZeroDivisors_iff_left]
-      intro z hz
-      obtain ⟨⟨a, s⟩, rfl⟩ := IsLocalization.mk'_surjective 𝔑.primeCompl z
-      rw [hτdef, hφ, IsLocalization.mul_mk'_eq_mk'_of_mul, IsLocalization.mk'_eq_zero_iff] at hz
-      obtain ⟨m, hm⟩ := hz
-      rw [IsLocalization.mk'_eq_zero_iff]
-      refine ⟨m, ?_⟩
-      rw [← mul_assoc, mul_comm (m : T₁), mul_assoc] at hm
-      exact (mem_nonZeroDivisors_iff_left.mp hnzd) _ hm
-  have : IsNoetherianRing Lc := IsLocalization.isNoetherianRing 𝔑.primeCompl Lc inferInstance
-  exact isReduced_of_maximalIdeal_eq_span τ hmaxL hreg
-include hmax hres in
-theorem isReduced_quotient_map
-    (hloc : ∀ 𝔫 : Ideal D₁, 𝔫.IsMaximal → ∃ t ∈ 𝔫, ∀ x ∈ 𝔫, ∃ s ∉ 𝔫, ∃ y : D₁, s * x = t * y)
-    (𝔭 : Ideal A) (hker : RingHom.ker (algebraMap A D₁) = 𝔭) :
-    IsReduced (B ⧸ 𝔭.map (algebraMap A B)) := by
-  classical
-  set T₁ := B ⊗[A] D₁ with hT₁
-  have hT : IsReduced T₁ :=
-    isReduced_ofLocalizationMaximal T₁ (fun J hJ => isReduced_localization_tensor hmax hres hloc J)
-  have hle : 𝔭.map (algebraMap A B) ≤ RingHom.ker (algebraMap B T₁) := by
-    rw [Ideal.map_le_iff_le_comap]
-    intro p hp
-    have hp0 : algebraMap A D₁ p = 0 := by rw [← RingHom.mem_ker, hker]; exact hp
-    rw [Ideal.mem_comap, RingHom.mem_ker, ← IsScalarTower.algebraMap_apply,
-      Algebra.TensorProduct.algebraMap_apply', hp0, TensorProduct.tmul_zero]
-  set f : B ⧸ 𝔭.map (algebraMap A B) →+* T₁ :=
-    Ideal.Quotient.lift (𝔭.map (algebraMap A B)) (algebraMap B T₁)
-      (fun x hx => RingHom.mem_ker.mp (hle hx)) with hf
-  have hῑ : ∀ a ∈ 𝔭, Algebra.ofId A D₁ a = 0 := fun a ha => by
-    rw [Algebra.ofId_apply, ← RingHom.mem_ker, hker]; exact ha
-  set ῑ : (A ⧸ 𝔭) →ₐ[A] D₁ := Ideal.Quotient.liftₐ 𝔭 (Algebra.ofId A D₁) hῑ with hῑdef
-  have hῑinj : Function.Injective ῑ := by
-    exact (Ideal.injective_lift_iff (I := 𝔭) (f := (Algebra.ofId A D₁).toRingHom)
-      (fun a ha => hῑ a ha)).mpr hker
-  have hg : Function.Injective (LinearMap.lTensor B ῑ.toLinearMap) :=
-    Module.Flat.lTensor_preserves_injective_linearMap _ hῑinj
-  set e := Algebra.TensorProduct.quotIdealMapEquivTensorQuot B 𝔭 with he
-  have hfinj : Function.Injective f := by
-    rw [injective_iff_map_eq_zero]
-    intro x hx
-    obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective x
-    rw [hf, Ideal.Quotient.lift_mk] at hx
-    have h1 : LinearMap.lTensor B ῑ.toLinearMap (e (Ideal.Quotient.mk _ b)) = algebraMap B T₁ b :=
-      by
-      rw [he, Algebra.TensorProduct.quotIdealMapEquivTensorQuot_mk, LinearMap.lTensor_tmul,
-        AlgHom.toLinearMap_apply,
-        map_one, Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
-    rw [hx, ← (LinearMap.lTensor B ῑ.toLinearMap).map_zero] at h1
-    have h2 := hg h1
-    rw [← e.map_zero] at h2
-    exact e.injective h2
-  exact isReduced_of_injective f hfinj
-
-end Main
-
-end R1AF8H1
-
-open IsLocalRing in
-theorem _root_.IsLocalRing.isReduced_quotient_map_of_flat_of_locallyPrincipalOverring
+theorem IsLocalRing.isReduced_quotient_map_of_flat_of_locallyPrincipalOverring
     {A B D₁ : Type*} [CommRing A] [IsLocalRing A] [CommRing B] [IsLocalRing B] [IsNoetherianRing B]
     [Algebra A B] [Module.Flat A B]
     (hmax : (IsLocalRing.maximalIdeal A).map (algebraMap A B) = IsLocalRing.maximalIdeal B)
@@ -329,8 +148,28 @@ theorem _root_.IsLocalRing.isReduced_quotient_map_of_flat_of_locallyPrincipalOve
     [CommRing D₁] [IsDomain D₁] [Algebra A D₁] [Module.Finite A D₁]
     (hloc : ∀ 𝔫 : Ideal D₁, 𝔫.IsMaximal → ∃ t ∈ 𝔫, ∀ x ∈ 𝔫, ∃ s ∉ 𝔫, ∃ y : D₁, s * x = t * y)
     (𝔭 : Ideal A) (hker : RingHom.ker (algebraMap A D₁) = 𝔭) :
-    IsReduced (B ⧸ 𝔭.map (algebraMap A B)) :=
-  R1AF8H1.isReduced_quotient_map hmax hres hloc 𝔭 hker
-end IsLocalRing_isReduced_quotient_map_of_flat_of_locallyPrincipalOverring
-end AlgebraicCurves.Foundations.CommutativeAlgebra.Proofs
-end ProofImplementation
+    IsReduced (B ⧸ 𝔭.map (algebraMap A B)) := by
+  let T := B ⊗[A] D₁
+  have : IsNoetherianRing T := Algebra.FiniteType.isNoetherianRing B T
+  have : IsReduced T := by
+    apply isReduced_ofLocalizationMaximal T
+    intro Q hQ
+    obtain ⟨n, hn, hc, he⟩ := tensorMaximalExtension hmax hres Q
+    obtain ⟨t, ht, gen⟩ := hloc n hn
+    let : Algebra D₁ T := Algebra.TensorProduct.rightAlgebra
+    have : Module.Flat D₁ T :=
+      Module.Flat.of_linearEquiv (Algebra.TensorProduct.commRight A D₁ B).toLinearEquiv.symm
+    exact reducedAtExtendedMaximal Q n hc he t ht gen
+  subst 𝔭
+  let f := Algebra.ofId A D₁
+  let j := Ideal.Quotient.liftₐ (RingHom.ker (algebraMap A D₁)) f
+    (fun _ hx => RingHom.mem_ker.mp hx)
+  have hj : Function.Injective j :=
+    (Ideal.injective_lift_iff (I := RingHom.ker (algebraMap A D₁)) (f := f.toRingHom)
+      (fun _ hx => RingHom.mem_ker.mp hx)).mpr rfl
+  let e := Algebra.TensorProduct.quotIdealMapEquivTensorQuot B (RingHom.ker (algebraMap A D₁))
+  let k := Algebra.TensorProduct.lTensor (S := B) B j
+  have hk : Function.Injective k := by
+    change Function.Injective (j.toLinearMap.lTensor B)
+    exact Module.Flat.lTensor_preserves_injective_linearMap j.toLinearMap hj
+  exact isReduced_of_injective (k.comp e.toAlgHom) (hk.comp e.injective)

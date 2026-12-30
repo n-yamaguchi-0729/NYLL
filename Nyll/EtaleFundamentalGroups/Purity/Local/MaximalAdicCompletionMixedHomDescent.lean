@@ -9,6 +9,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 public import Nyll.EtaleFundamentalGroups.Purity.Local.MaximalAdicCompletionMixedEqualizer
 public import Nyll.SchemeTheory.RingTheory.Descent.ModuleBaseChangeHomExt
 public import Nyll.EtaleFundamentalGroups.Purity.PuncturedSpectrumCover
+import Nyll.SchemeTheory.RingTheory.AdicCompletion.FaithfullyFlat
 
 /-!
 # Hom descent for mixed completion/localization data
@@ -119,15 +120,15 @@ def linearMapToMaximalAdicCompletionMixedCompatible
             (Submonoid.powers (maximalAdicCompletionMixedGenerator R i)) f
               (LocalizedModule.mk m 1))
       have hy : y =
-          (maximalAdicCompletionMixedEqualizerMap R N (f m)).1 := by
+          (maximalAdicCompletionMixedEqualizerMap R N (f m)).val := by
         apply Prod.ext
-        · simp [y]
+        · rfl
         · funext i
-          simp [y]
+          exact LocalizedModule.map_mk _ f m 1
       change maximalAdicCompletionMixedLeft R N y =
         maximalAdicCompletionMixedRight R N y
       rw [hy]
-      exact (maximalAdicCompletionMixedEqualizerMap R N (f m)).2⟩
+      exact (maximalAdicCompletionMixedEqualizerMap R N (f m)).property⟩
   map_add' f g := by
     apply Subtype.ext
     apply Prod.ext
@@ -149,7 +150,7 @@ theorem linearMapToMaximalAdicCompletionMixedCompatible_completion
     (M : Type v) [AddCommGroup M] [Module R M]
     (N : Type w) [AddCommGroup N] [Module R N]
     (f : M →ₗ[R] N) :
-    (linearMapToMaximalAdicCompletionMixedCompatible R M N f).1.1 =
+    (linearMapToMaximalAdicCompletionMixedCompatible R M N f).val.1 =
       f.baseChange (MaximalAdicCompletionRing R) :=
   rfl
 
@@ -159,7 +160,7 @@ theorem linearMapToMaximalAdicCompletionMixedCompatible_localization
     (M : Type v) [AddCommGroup M] [Module R M]
     (N : Type w) [AddCommGroup N] [Module R N]
     (f : M →ₗ[R] N) (i : MaximalAdicCompletionMixedGeneratorIndex R) :
-    (linearMapToMaximalAdicCompletionMixedCompatible R M N f).1.2 i =
+    (linearMapToMaximalAdicCompletionMixedCompatible R M N f).val.2 i =
       LocalizedModule.map (Submonoid.powers (maximalAdicCompletionMixedGenerator R i)) f :=
   rfl
 
@@ -174,14 +175,14 @@ noncomputable def maximalAdicCompletionMixedLinearMapDescentEquiv
   LinearEquiv.ofBijective
     (linearMapToMaximalAdicCompletionMixedCompatible R M N) <| by
     let : Module.FaithfullyFlat R (MaximalAdicCompletionRing R) :=
-      maximalAdicCompletion_faithfullyFlat R
+      IsLocalRing.faithfullyFlat_adicCompletion_maximalIdeal R
     constructor
     · intro f g hfg
       apply LinearMap.ext
       intro m
       apply Module.FaithfullyFlat.tensorProduct_mk_injective
         (A := R) (B := MaximalAdicCompletionRing R) N
-      have hcompletion := congrArg (fun F ↦ F.1.1) hfg
+      have hcompletion := congrArg (fun F ↦ F.val.1) hfg
       have hm := DFunLike.congr_fun hcompletion (1 ⊗ₜ[R] m)
       simpa using hm
     · rintro ⟨F, hF⟩
@@ -215,10 +216,10 @@ noncomputable def maximalAdicCompletionMixedLinearMapDescentEquiv
         have he' :
             (e (e.symm (lift m)) :
                 MaximalAdicCompletionMixedSource R N) =
-              (lift m).1 := he
+              (lift m).val := he
         rw [maximalAdicCompletionMixedEqualizerEquiv_apply] at he'
         have hlift :
-            ((lift m).1 : MaximalAdicCompletionMixedSource R N) =
+            ((lift m).val : MaximalAdicCompletionMixedSource R N) =
               (F.1 (1 ⊗ₜ[R] m),
                 fun i ↦ F.2 i (LocalizedModule.mk m 1)) := by
           rfl
@@ -257,12 +258,12 @@ theorem maximalAdicCompletionMixedLinearMapDescentEquiv_symm_completion
     (F : maximalAdicCompletionMixedCompatibleLinearMaps R M N) :
     ((maximalAdicCompletionMixedLinearMapDescentEquiv R M N).symm F).baseChange
         (MaximalAdicCompletionRing R) =
-      F.1.1 := by
+      F.val.1 := by
   change
     (linearMapToMaximalAdicCompletionMixedCompatible R M N
-      ((maximalAdicCompletionMixedLinearMapDescentEquiv R M N).symm F)).1.1 =
-        F.1.1
-  exact congrArg (fun G ↦ G.1.1)
+      ((maximalAdicCompletionMixedLinearMapDescentEquiv R M N).symm F)).val.1 =
+        F.val.1
+  exact congrArg (fun G ↦ G.val.1)
     ((maximalAdicCompletionMixedLinearMapDescentEquiv R M N).apply_symm_apply F)
 
 @[simp]
@@ -274,12 +275,12 @@ theorem maximalAdicCompletionMixedLinearMapDescentEquiv_symm_localization
     (i : MaximalAdicCompletionMixedGeneratorIndex R) :
     LocalizedModule.map (Submonoid.powers (maximalAdicCompletionMixedGenerator R i))
         ((maximalAdicCompletionMixedLinearMapDescentEquiv R M N).symm F) =
-      F.1.2 i := by
+      F.val.2 i := by
   change
     (linearMapToMaximalAdicCompletionMixedCompatible R M N
-      ((maximalAdicCompletionMixedLinearMapDescentEquiv R M N).symm F)).1.2 i =
-        F.1.2 i
-  exact congrArg (fun G ↦ G.1.2 i)
+      ((maximalAdicCompletionMixedLinearMapDescentEquiv R M N).symm F)).val.2 i =
+        F.val.2 i
+  exact congrArg (fun G ↦ G.val.2 i)
     ((maximalAdicCompletionMixedLinearMapDescentEquiv R M N).apply_symm_apply F)
 
 end EtaleFundamentalGroups

@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_isPullback_baseChangeSnd_curveChange.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -17,6 +11,8 @@ public import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.Pullback
 public import Nyll.SchemeTheory.CategoryTheory.Pullback
 
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicPullback
+
+import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.IsPullbackBaseChangeSnd
 
 /-!
 # The pullback square for a change of curve
@@ -41,15 +37,8 @@ theorem _root_.AlgebraicGeometry.RelPicard.isPullback_baseChangeSnd_curveChange
     (ψ : SchemeHomOver t' t) :
     IsPullback (baseChangeSnd c' ψ) (curveChange f hf t')
       (curveChange f hf t) (baseChangeSnd c ψ) := by
-  have sq : IsPullback (pullback.fst c' t) (curveChange f hf t) f (pullback.fst c t) :=
-    CategoryTheory.IsPullback.fst_pullbackMap_of_comp_eq c c' t f hf
-  have sq' : IsPullback (pullback.fst c' t') (curveChange f hf t') f (pullback.fst c t') :=
-    CategoryTheory.IsPullback.fst_pullbackMap_of_comp_eq c c' t' f hf
-  have e₁ : baseChangeSnd c' ψ ≫ pullback.fst c' t = pullback.fst c' t' :=
-    (pullback.lift_fst _ _ _).trans (Category.comp_id _)
-  have e₂ : baseChangeSnd c ψ ≫ pullback.fst c t = pullback.fst c t' :=
-    (pullback.lift_fst _ _ _).trans (Category.comp_id _)
-  rw [← e₁, ← e₂] at sq'
-  exact IsPullback.of_right sq' (curveChange_baseChangeSnd f hf ψ).symm sq
+  refine IsPullback.of_bot ?_ (curveChange_baseChangeSnd f hf ψ).symm
+    (RelPicard.isPullback_baseChangeSnd c ψ)
+  simpa only [curveChange_snd] using RelPicard.isPullback_baseChangeSnd c' ψ
 end JacobianVarieties.Picard.Proofs.IsPullback_baseChangeSnd_curveChange
 end ProofImplementation

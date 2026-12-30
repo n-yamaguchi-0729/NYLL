@@ -57,9 +57,9 @@ def HasMappedQuotientIdealInertiaCoprime
             Ideal.span {boundaryProduct t r})
         (hLocalNC : IsSplitStrictNormalCrossingsAt
           (boundaryProduct t r) t r)
-        (_hbranch : branch.1 < r)
+        (_hbranch : branch.val < r)
         (_hqV : qV = Ideal.span {t branch})
-        (_hlocalizedCharZero : ∀ j : Fin 2, j.1 < r →
+        (_hlocalizedCharZero : ∀ j : Fin 2, j.val < r →
           CharZero (V ⧸ Ideal.span {t j}))
         (_hpV : CharP (V ⧸ maximalIdeal V) p),
           let : IsDomain V := hVdomain
@@ -366,11 +366,11 @@ private theorem hasMappedQuotientIdealInertiaCoprime_of_localChart
         Ideal.span {boundaryProduct t r})
     (hLocalNC : IsSplitStrictNormalCrossingsAt
       (boundaryProduct t r) t r)
-    (hbranch : branch.1 < r)
+    (hbranch : branch.val < r)
     (hqV : q.map
       (algebraMap (U.presheaf.stalk u) (Localization.AtPrime P.asIdeal)) =
         Ideal.span {t branch})
-    (hlocalizedCharZero : ∀ j : Fin 2, j.1 < r →
+    (hlocalizedCharZero : ∀ j : Fin 2, j.val < r →
       CharZero (Localization.AtPrime P.asIdeal ⧸ Ideal.span {t j}))
     (hpV : CharP
       (Localization.AtPrime P.asIdeal ⧸ maximalIdeal (Localization.AtPrime P.asIdeal)) p)
@@ -437,26 +437,26 @@ every connected Galois finite quotient of the original connected complement.
 The ambient scheme need not be integral or normal. -/
 theorem exists_etaleStrictChart_component_mappedQuotientIdealInertia_coprime
     [IsLocallyNoetherian X] [IsIntegral S]
-    (D : EffectiveCartierDivisor X) [ConnectedSpace D.1.supportComplement]
+    (D : EffectiveCartierDivisor X) [ConnectedSpace D.val.supportComplement]
     (structural : X ⟶ S)
-    (Z : Set D.1.subscheme)
-    (hZ : Z ∈ irreducibleComponents D.1.subscheme)
-    (z : D.1.subscheme) (hz : z ∈ Z)
+    (Z : Set D.val.subscheme)
+    (hZ : Z ∈ irreducibleComponents D.val.subscheme)
+    (z : D.val.subscheme) (hz : z ∈ Z)
     (hD : D.ComponentsThroughPointAreHorizontal structural z)
     [CharZero (S.residueField (genericPoint S))]
-    (hNC : D.1.IsNormalCrossingsAt (D.1.subschemeι z))
-    (p : ℕ) [CharP (X.residueField (D.1.subschemeι z)) p]
+    (hNC : D.val.IsNormalCrossingsAt (D.val.subschemeι z))
+    (p : ℕ) [CharP (X.residueField (D.val.subschemeι z)) p]
     (hp : p.Prime) :
     ∃ (U : Scheme.{u}) (f : U ⟶ X) (u : U)
-      (hfu : f u = D.1.subschemeι z),
-      Etale f ∧ (D.1.comap f).IsStrictNormalCrossings ∧
-        (D.1.comap f).HasCharacteristicZeroBranchesAt u ∧
+      (hfu : f u = D.val.subschemeι z),
+      Etale f ∧ (D.val.comap f).IsStrictNormalCrossings ∧
+        (D.val.comap f).HasCharacteristicZeroBranchesAt u ∧
           let branchPrime : Ideal (X.presheaf.stalk (f u)) :=
-            hfu.symm ▸ (D.1.componentBranchPrimeAt Z hZ z hz).asIdeal
+            hfu.symm ▸ (D.val.componentBranchPrimeAt Z hZ z hz).asIdeal
           ∃ (q : Ideal (U.presheaf.stalk u)) (_hqPrime : q.IsPrime),
-            q.height = 1 ∧ (D.1.comap f).stalkIdeal u ≤ q ∧
+            q.height = 1 ∧ (D.val.comap f).stalkIdeal u ≤ q ∧
               q.comap (f.stalkMap u).hom = branchPrime ∧
-                D.1.HasMappedQuotientIdealInertiaCoprime f u q p := by
+                D.val.HasMappedQuotientIdealInertiaCoprime f u q p := by
   obtain ⟨U, f, u, hfu, hf, hstrict, hCharZero,
       q, hqPrime, hqheight, hIq, hqcomap⟩ :=
     hD.exists_etaleStrictChart_componentBranch
@@ -465,7 +465,7 @@ theorem exists_etaleStrictChart_component_mappedQuotientIdealInertia_coprime
   let : q.IsPrime := hqPrime
   have hresidueChar : ringChar (U.residueField u) = p := by
     rw [Scheme.Hom.ringChar_residueField_eq f u, hfu]
-    exact ringChar.eq (X.residueField (D.1.subschemeι z)) p
+    exact ringChar.eq (X.residueField (D.val.subschemeι z)) p
   let : CharP (U.residueField u) p := ringChar.of_eq hresidueChar
   refine ⟨U, f, u, hfu, hf, hstrict, hCharZero,
     q, hqPrime, hqheight, hIq, hqcomap, ?_⟩

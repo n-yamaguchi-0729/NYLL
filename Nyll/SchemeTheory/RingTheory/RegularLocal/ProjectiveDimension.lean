@@ -17,8 +17,8 @@ public import Mathlib.RingTheory.LocalProperties.ProjectiveDimension
 
 NYLL's finite free resolutions are converted to the existing categorical
 projective-dimension predicate. Localization preserves the resulting bound.
-The converse Serre criterion is in `FiniteProjectiveDimension`; its use for
-prime localizations is in `Localization`.
+`Localization` applies Stacks Tag 00OC to the bound for the actual residue
+field of a prime localization.
 -/
 
 @[expose] public section

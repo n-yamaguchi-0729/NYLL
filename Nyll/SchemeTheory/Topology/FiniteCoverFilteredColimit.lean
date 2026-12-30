@@ -104,13 +104,13 @@ theorem filteredColimit_app_injective_of_locallyInjective
   intro s t hst
   have hlocal := CategoryTheory.Presheaf.equalizerSieve_mem
     (Opens.grothendieckTopology X) φ s t hst
-  choose V iVU heq hxV using (fun x : U => hlocal x.1 x.2)
+  choose V iVU heq hxV using (fun x : U => hlocal x.val x.property)
   have hcover : (U : Set X) ⊆ ⋃ x : U, (V x : Set X) := by
     intro x hx
     exact Set.mem_iUnion.mpr ⟨⟨x, hx⟩, hxV ⟨x, hx⟩⟩
   obtain ⟨T, hT⟩ := hU.elim_finite_subcover
     (fun x : U => (V x : Set X)) (fun x => (V x).isOpen) hcover
-  let W : T → Opens X := fun i => V i.1
+  let W : T → Opens X := fun i => V i.val
   have hW : U ≤ iSup W := by
     intro x hx
     obtain ⟨i, hi, hxi⟩ := Set.mem_iUnion₂.mp (hT hx)
@@ -118,7 +118,7 @@ theorem filteredColimit_app_injective_of_locallyInjective
   have hp : PreservesLimit (Pairwise.diagram W).op (colimit F) :=
     filteredColimit_preservesLimit_pairwise F hF W
   exact eq_of_pairwise_restrictions (colimit F) W U
-    (fun i => iVU i.1) hW s t (fun i => heq i.1)
+    (fun i => iVU i.val) hW s t (fun i => heq i.val)
 
 /-- Sheafification does not identify distinct sections of the presheaf
 filtered colimit over a compact open. The map is the categorical
@@ -150,10 +150,10 @@ theorem filteredColimit_app_surjective_of_locallyBijective
   have hlocal := CategoryTheory.Presheaf.imageSieve_mem
     (Opens.grothendieckTopology X) φ s
   have hlifts : ∀ x : U, ∃ V : Opens X, IsCompact (V : Set X) ∧
-      x.1 ∈ V ∧ ∃ iVU : V ⟶ U, ∃ t : P.obj (op V),
+      x.val ∈ V ∧ ∃ iVU : V ⟶ U, ∃ t : P.obj (op V),
         φ.app (op V) t = G.obj.map iVU.op s := by
     intro x
-    obtain ⟨V, iVU, ⟨t, ht⟩, hxV⟩ := hlocal x.1 x.2
+    obtain ⟨V, iVU, ⟨t, ht⟩, hxV⟩ := hlocal x.val x.property
     obtain ⟨W, hW, hxW, hWV⟩ :=
       (Opens.isBasis_iff_nbhd.mp (PrespectralSpace.isBasis_opens X)) hxV
     refine ⟨W, hW, hxW, homOfLE hWV ≫ iVU, P.map (homOfLE hWV).op t, ?_⟩
@@ -171,8 +171,8 @@ theorem filteredColimit_app_surjective_of_locallyBijective
     exact Set.mem_iUnion.mpr ⟨⟨x, hx⟩, hxV ⟨x, hx⟩⟩
   obtain ⟨T, hT⟩ := hU.elim_finite_subcover
     (fun x : U => (V x : Set X)) (fun x => (V x).isOpen) hcover
-  let W : T → Opens X := fun i => V i.1
-  let sf : ∀ i : T, P.obj (op (W i)) := fun i => t i.1
+  let W : T → Opens X := fun i => V i.val
+  let sf : ∀ i : T, P.obj (op (W i)) := fun i => t i.val
   have hW : U ≤ iSup W := by
     intro x hx
     obtain ⟨i, hi, hxi⟩ := Set.mem_iUnion₂.mp (hT hx)
@@ -181,11 +181,11 @@ theorem filteredColimit_app_surjective_of_locallyBijective
     intro i j
     have hcompact : IsCompact ((W i ⊓ W j : Opens X) : Set X) :=
       QuasiSeparatedSpace.inter_isCompact (W i : Set X) (W j : Set X)
-        (W i).isOpen (hcompactV i.1) (W j).isOpen (hcompactV j.1)
+        (W i).isOpen (hcompactV i.val) (W j).isOpen (hcompactV j.val)
     apply filteredColimit_app_injective_of_locallyInjective F hF φ (W i ⊓ W j) hcompact
-    change φ.app _ (P.map (Opens.infLELeft (W i) (W j)).op (t i.1)) =
-      φ.app _ (P.map (Opens.infLERight (W i) (W j)).op (t j.1))
-    rw [φ.naturality_apply, φ.naturality_apply, ht i.1, ht j.1,
+    change φ.app _ (P.map (Opens.infLELeft (W i) (W j)).op (t i.val)) =
+      φ.app _ (P.map (Opens.infLERight (W i) (W j)).op (t j.val))
+    rw [φ.naturality_apply, φ.naturality_apply, ht i.val, ht j.val,
       ← types_comp_apply, ← types_comp_apply, ← G.obj.map_comp, ← G.obj.map_comp]
     exact congrArg (fun f : op U ⟶ op (W i ⊓ W j) => G.obj.map f s)
       (Subsingleton.elim _ _)
@@ -200,22 +200,22 @@ theorem filteredColimit_app_surjective_of_locallyBijective
     intro gl' hgl'
     exact hunique gl' (isGluing_iff_pairwise.mp hgl')
   obtain ⟨gl, hglue, _⟩ := hgluing
-  have hUeq : U = iSup W := le_antisymm hW (iSup_le (fun i => (iVU i.1).le))
+  have hUeq : U = iSup W := le_antisymm hW (iSup_le (fun i => (iVU i.val).le))
   let r : P.obj (op U) := P.map (eqToHom hUeq).op gl
-  have hr : ∀ i : T, P.map (iVU i.1).op r = sf i := by
+  have hr : ∀ i : T, P.map (iVU i.val).op r = sf i := by
     intro i
-    change P.map (iVU i.1).op (P.map (eqToHom hUeq).op gl) = sf i
+    change P.map (iVU i.val).op (P.map (eqToHom hUeq).op gl) = sf i
     rw [← types_comp_apply, ← P.map_comp]
     exact hglue i
   refine ⟨r, ?_⟩
-  apply G.eq_of_locally_eq' W U (fun i => iVU i.1) hW
+  apply G.eq_of_locally_eq' W U (fun i => iVU i.val) hW
   intro i
   calc
-    G.obj.map (iVU i.1).op (φ.app (op U) r) =
-        φ.app (op (W i)) (P.map (iVU i.1).op r) :=
-      (φ.naturality_apply (iVU i.1).op r).symm
+    G.obj.map (iVU i.val).op (φ.app (op U) r) =
+        φ.app (op (W i)) (P.map (iVU i.val).op r) :=
+      (φ.naturality_apply (iVU i.val).op r).symm
     _ = φ.app (op (W i)) (sf i) := congrArg (φ.app (op (W i))) (hr i)
-    _ = G.obj.map (iVU i.1).op s := ht i.1
+    _ = G.obj.map (iVU i.val).op s := ht i.val
 
 /-- For a filtered diagram of topological sheaves on a prespectral,
 quasi-separated space, sheafification of its presheaf colimit leaves

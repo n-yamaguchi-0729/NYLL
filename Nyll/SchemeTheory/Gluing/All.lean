@@ -21,4 +21,6 @@ public import Nyll.SchemeTheory.Gluing.RecoveredChartTransport
 public import Nyll.SchemeTheory.Gluing.RecoveredPullbackOverlaps
 public import Nyll.SchemeTheory.Gluing.RecoveredOverlapTransport
 
+public import Nyll.SchemeTheory.Gluing.TwoOpenOverlap
+
 /-! General scheme gluing and recovery. -/

@@ -77,9 +77,9 @@ theorem normalRestrictionResidualAbelianizationEquiv_conjugation
       absoluteGaloisResidualAbelianizationAction hC.hereditary
         (g.restrictNormal M).toRingEquiv
         (normalRestrictionResidualAbelianizationEquiv (K := K) (M := M) hC.hereditary a) := by
-  refine Quotient.inductionOn' a ?_
+  refine Quotient.inductionOn a ?_
   intro q
-  refine Quotient.inductionOn' q ?_
+  refine Quotient.inductionOn q ?_
   intro x
   let j : G →* TopologicalAbelianization (G ⧸ proCResidualCore C G) :=
     (TopologicalAbelianization.mk (G ⧸ proCResidualCore C G)).comp

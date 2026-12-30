@@ -6,8 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
-public import Nyll.SchemeTheory.Descent.SubalgebraStagesIsLimitCone
+public import Nyll.SchemeTheory.FiniteEtale.Basic
+public import Nyll.SchemeTheory.Descent.FGSubalgebra
 public import Nyll.SchemeTheory.Descent.IntegerSubalgebraModels
 public import Nyll.SchemeTheory.FiniteEtale.InverseLimitFiniteFamily
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.SelfProduct
@@ -57,6 +57,26 @@ attribute [local instance] SubalgebraStages.compactSpace_obj
   SubalgebraStages.quasiCompact_snd SubalgebraStages.quasiSeparated_snd
   SubalgebraStages.isCofiltered_op
 
+private theorem finite_residue_avoids_of_isUnit
+    {A : Type u} [CommRing A] [Algebra.FiniteType ℤ A] (m : Ideal A) [m.IsMaximal]
+    (n : ℕ) (Sigma : Finset ℕ) (hunit : IsUnit ((n * (Sigma.filter Nat.Prime).prod id : ℕ) : A)) :
+    Finite (A ⧸ m) ∧ (ringChar (A ⧸ m)).Prime ∧ ringChar (A ⧸ m) ∉ Sigma ∧
+      ¬ ringChar (A ⧸ m) ∣ n := by
+  let : Field (A ⧸ m) := Ideal.Quotient.field m
+  have hfinite : Finite (A ⧸ m) := FieldTheory.finite_quotient_of_finiteType_int A m
+  have hprime : (ringChar (A ⧸ m)).Prime := CharP.prime_ringChar (A ⧸ m)
+  have hnotdvd : ¬ ringChar (A ⧸ m) ∣ n * (Sigma.filter Nat.Prime).prod id := by
+    intro hdvd
+    have hu : IsUnit ((n * (Sigma.filter Nat.Prime).prod id : ℕ) : A ⧸ m) := by
+      simpa only [map_natCast] using hunit.map (Ideal.Quotient.mk m)
+    exact hu.ne_zero ((ringChar.spec (A ⧸ m) _).mpr hdvd)
+  refine ⟨hfinite, hprime, ?_, ?_⟩
+  · intro hp
+    exact hnotdvd (dvd_mul_of_dvd_right
+      (Finset.dvd_prod_of_mem id (Finset.mem_filter.mpr ⟨hp, hprime⟩)) n)
+  · intro hdvd
+    exact hnotdvd (dvd_mul_of_dvd_left hdvd _)
+
 /-- An original finite étale generic cover and its specified finite group
 action spread to one finite-type arithmetic model. All original group labels
 and their multiplication equations are retained, and faithful actions stay
@@ -102,16 +122,8 @@ theorem exists_arithmetic_cover_action_model_finite_residue_with_graph
   let ell := n * aux
   have hell : ell ≠ 0 := Nat.mul_ne_zero hn haux
   let seed := insert ((ell : K)⁻¹) s
-  let S : Finset K →o Subalgebra S₀ K :=
-    { toFun := fun i => Algebra.adjoin S₀ (↑(i ∪ seed) : Set K)
-      monotone' := fun i j hij => Algebra.adjoin_mono (by
-        intro x hx
-        rcases Finset.mem_union.mp hx with hx | hx
-        · exact Finset.mem_union.mpr (Or.inl (hij hx))
-        · exact Finset.mem_union.mpr (Or.inr hx)) }
-  have hcover (x : K) : ∃ i : Finset K, x ∈ S i :=
-    ⟨{x}, Algebra.subset_adjoin (Finset.mem_union.mpr
-      (Or.inl (Finset.mem_singleton_self x)))⟩
+  let S := SubalgebraStages.finsetStages (A₀ := S₀) seed
+  have hcover := SubalgebraStages.mem_some_finsetStages (A₀ := S₀) seed
   let D := SubalgebraStages.diagram S f₀
   let c := SubalgebraStages.cone S f₀
   obtain ⟨hc⟩ := SubalgebraStages.nonempty_isLimit_cone S hcover f₀
@@ -125,9 +137,9 @@ theorem exists_arithmetic_cover_action_model_finite_residue_with_graph
     apply (cancel_epi e.hom).mp
     rw [← hρV g, ← hρV h, hgh]
   let T := S i.unop
-  have hT : T.FG := Subalgebra.fg_adjoin_finset (i.unop ∪ seed)
+  have hT : T.FG := SubalgebraStages.fg_finsetStages seed i.unop
   have hseed {x : K} (hx : x ∈ seed) : x ∈ T :=
-    Algebra.subset_adjoin (Finset.mem_union.mpr (Or.inr hx))
+    SubalgebraStages.subset_finsetStages (A₀ := S₀) seed i.unop hx
   have hfrac : IsFractionRing T K := by
     apply IsFractionRing.of_field T K
     intro z
@@ -159,25 +171,7 @@ theorem exists_arithmetic_cover_action_model_finite_residue_with_graph
     (R := ℤ) (S := S₀) (A := T) inferInstance inferInstance
   obtain ⟨m, hm⟩ := Ideal.exists_maximal T
   have : m.IsMaximal := hm
-  let : Field (T ⧸ m) := Ideal.Quotient.field m
-  have hfinite : Finite (T ⧸ m) := FieldTheory.finite_quotient_of_finiteType_int T m
-  have : Algebra.FiniteType ℤ (T ⧸ m) :=
-    Algebra.FiniteType.of_surjective (Ideal.Quotient.mk m).toIntAlgHom
-      Ideal.Quotient.mk_surjective
-  have hchar : ringChar (T ⧸ m) ≠ 0 := FieldTheory.ringChar_ne_zero_of_finiteType_int (T ⧸ m)
-  have hprime : (ringChar (T ⧸ m)).Prime :=
-    (CharP.char_is_prime_or_zero (T ⧸ m) (ringChar (T ⧸ m))).resolve_right hchar
-  have hnotdvd : ¬ ringChar (T ⧸ m) ∣ ell := by
-    intro hdvd
-    have hu : IsUnit (ell : T ⧸ m) := by
-      simpa only [map_natCast] using hunit.map (Ideal.Quotient.mk m)
-    exact hu.ne_zero ((CharP.cast_eq_zero_iff (T ⧸ m) (ringChar (T ⧸ m)) ell).mpr hdvd)
-  have hpSigma : ringChar (T ⧸ m) ∉ Sigma := by
-    intro hp
-    exact hnotdvd (dvd_mul_of_dvd_right
-      (Finset.dvd_prod_of_mem id (Finset.mem_filter.mpr ⟨hp, hprime⟩)) n)
-  have hpn : ¬ ringChar (T ⧸ m) ∣ n := fun h =>
-    hnotdvd (dvd_mul_of_dvd_left h aux)
+  obtain ⟨hfinite, hprime, hpSigma, hpn⟩ := finite_residue_avoids_of_isUnit m n Sigma hunit
   exact ⟨T, hT, hfrac, hnT, m, hm, hfinite, hprime, hpSigma, hpn,
     V, SubalgebraStages.leg S f₀ i.unop,
     SubalgebraStages.isPullback_leg S f₀ i.unop,
@@ -752,7 +746,9 @@ private theorem exists_pair_model_of_cartesian_models
       Limits.pullback.fst (m ≫ c₂) _ ≫ m := Limits.pullback.lift_fst _ _ _
   have hi₃base : i₃ ≫ c₃ = d₃ := Limits.pullback.lift_snd _ _ _
   have : IsClosedImmersion i₃ := hUclosed i₃ hi₃fst hi₃base
-  have hD₃ : IsFiniteEtale d₃ := @IsFiniteEtale.mk _ _ _ inferInstance inferInstance
+  have hD₃ : IsFiniteEtale d₃ :=
+    IsFiniteEtale.of_stacks
+      (MorphismProperty.pullback_snd (P := finiteEtale) (m ≫ c₂) u ⟨inferInstance, inferInstance⟩)
   obtain ⟨pC₃, hpC₃, sqC₃⟩ := refine_coefficient_square sqC₂ U
   obtain ⟨pD₃, hpD₃, sqD₃⟩ := refine_coefficient_square sqD₂' U
   have hrec₃ : pD₃ ≫ i₃ = i ≫ pC₃ := by
@@ -793,29 +789,13 @@ theorem exists_properSmooth_finiteEtale_pair_model
     exists_int_subalgebra_isPullback_of_proper_smooth f ∅
   have : IsProper f₀ := hproper₀
   have : Smooth f₀ := hsmooth₀
-  let S : Finset K →o Subalgebra R₀ K :=
-    { toFun := fun s => Algebra.adjoin R₀ (s : Set K)
-      monotone' := fun _ _ h => Algebra.adjoin_mono h }
-  have hS (x : K) : ∃ s : Finset K, x ∈ S s :=
-    ⟨{x}, Algebra.subset_adjoin (Finset.mem_singleton_self x)⟩
-  obtain ⟨hlim⟩ :=
-    (open AlgebraicCurves.Geometry.Schemes.Proofs.SubalgebraStages_nonempty_isLimit_cone in
-      LimBC.nonempty_isLimit_specCone S hS)
-  have {a b : (Finset K)ᵒᵖ} (h : a ⟶ b) :
-      IsAffineHom ((SubalgebraStages.specDiagram S).map h) :=
-    isAffineHom_of_isAffine _
-  have (a : (Finset K)ᵒᵖ) : CompactSpace ((SubalgebraStages.specDiagram S).obj a) := by
-    change CompactSpace (Spec (.of (S a.unop)))
-    infer_instance
-  have (a : (Finset K)ᵒᵖ) : QuasiSeparatedSpace ((SubalgebraStages.specDiagram S).obj a) := by
-    change QuasiSeparatedSpace (Spec (.of (S a.unop)))
-    infer_instance
   obtain ⟨a, D₁, ⟨eD⟩⟩ := exists_inverse_limit_model
-    (SubalgebraStages.specDiagram S) (SubalgebraStages.specCone S) hlim D
-  let R₁ := S a.unop
+    (FGSubalgebra.specDiagram R₀ K) (FGSubalgebra.specCone R₀ K)
+    (FGSubalgebra.nonempty_isLimit_specCone R₀ K).some D
+  let R₁ := a.unop.val
   let d₁ : D₁.left ⟶ Spec (.of R₁) := D₁.hom
   have : IsFiniteEtale d₁ := D₁.prop
-  have hR₁ : R₁.FG := Subalgebra.fg_adjoin_finset a.unop
+  have hR₁ : R₁.FG := a.unop.property
   let c₁ := Limits.pullback.snd f₀
     (Spec.map (CommRingCat.ofHom (algebraMap R₀ R₁)))
   obtain ⟨pC₁, _hpC₁, sqC₁⟩ := refine_coefficient_square sqC₀ R₁
@@ -824,7 +804,8 @@ theorem exists_properSmooth_finiteEtale_pair_model
   have : IsIso eD.inv.left := by
     change IsIso ((FiniteEtale.forget (Spec (.of K)) ⋙
       CategoryTheory.Over.forget (Spec (.of K))).map eD.inv)
-    infer_instance
+    exact ((FiniteEtale.forget (Spec (.of K)) ⋙
+      CategoryTheory.Over.forget (Spec (.of K))).mapIso eD).isIso_inv
   have sqDleft : IsPullback eD.inv.left d
       ((FiniteEtale.pullback (Spec.map (CommRingCat.ofHom (algebraMap R₁ K)))).obj D₁).hom
       (𝟙 (Spec (.of K))) := by
@@ -871,7 +852,7 @@ theorem exists_original_curve_open_pair_model
   have : IsClosedImmersion b := hb
   have : IsFinite (b ≫ M.toBase) := hbfin
   have : Etale (b ≫ M.toBase) := hbet
-  have : IsFiniteEtale (b ≫ M.toBase) := @IsFiniteEtale.mk _ _ _ hbfin hbet
+  have : IsFiniteEtale (b ≫ M.toBase) := IsFiniteEtale.of_stacks ⟨hbfin, hbet⟩
   have : IsProper M.toBase := M.isProper
   have : SmoothOfRelativeDimension 1 M.toBase := M.smooth
   have : Smooth M.toBase := SmoothOfRelativeDimension.smooth 1 M.toBase
@@ -889,11 +870,9 @@ theorem exists_original_curve_open_pair_model
     rw [hi₀base]
     exact sqD
   have hpreBoundary : Set.range b = pC ⁻¹' Set.range i₀ := by
-    calc
-      Set.range b = Set.range (Limits.pullback.snd i₀ pC) := by
-        rw [← sqPair.isoPullback_hom_snd]
-        exact sqPair.isoPullback.hom.surjective.range_comp _
-      _ = pC ⁻¹' Set.range i₀ := Scheme.Pullback.range_snd i₀ pC
+    have eq := Scheme.image_preimage_eq_of_isPullback sqPair Set.univ
+    rw [Set.preimage_univ, Set.image_univ, Set.image_univ] at eq
+    exact eq
   let U₀ : C₀.Opens :=
     ⟨(Set.range i₀)ᶜ, i₀.isClosedEmbedding.isClosed_range.isOpen_compl⟩
   have hpre : pC ⁻¹ᵁ U₀ = j.opensRange := by
@@ -1181,25 +1160,7 @@ theorem exists_finitelyGenerated_normal_curve_pair_galois_torsor_model
   have : Algebra.FiniteType ℤ B := (Subalgebra.fg_iff_finiteType B).mp hB
   obtain ⟨m, hm⟩ := Ideal.exists_maximal B
   have : m.IsMaximal := hm
-  let _ : Field (B ⧸ m) := Ideal.Quotient.field m
-  have hfinite : Finite (B ⧸ m) := FieldTheory.finite_quotient_of_finiteType_int B m
-  have : Algebra.FiniteType ℤ (B ⧸ m) :=
-    Algebra.FiniteType.of_surjective (Ideal.Quotient.mk m).toIntAlgHom
-      Ideal.Quotient.mk_surjective
-  have hchar : ringChar (B ⧸ m) ≠ 0 := FieldTheory.ringChar_ne_zero_of_finiteType_int (B ⧸ m)
-  have hprime : (ringChar (B ⧸ m)).Prime :=
-    (CharP.char_is_prime_or_zero (B ⧸ m) (ringChar (B ⧸ m))).resolve_right hchar
-  have hnotdvd : ¬ ringChar (B ⧸ m) ∣ ell := by
-    intro hdvd
-    have hu : IsUnit (ell : B ⧸ m) := by
-      simpa only [map_natCast] using hellB.map (Ideal.Quotient.mk m)
-    exact hu.ne_zero ((CharP.cast_eq_zero_iff (B ⧸ m) (ringChar (B ⧸ m)) ell).mpr hdvd)
-  have hpSigma : ringChar (B ⧸ m) ∉ Sigma := by
-    intro hpSigma
-    exact hnotdvd (dvd_mul_of_dvd_right
-      (Finset.dvd_prod_of_mem id (Finset.mem_filter.mpr ⟨hpSigma, hprime⟩)) n)
-  have hpn : ¬ ringChar (B ⧸ m) ∣ n := fun h =>
-    hnotdvd (dvd_mul_of_dvd_left h aux)
+  obtain ⟨hfinite, hprime, hpSigma, hpn⟩ := finite_residue_avoids_of_isUnit m n Sigma hellB
   exact ⟨R, hR, C₀, c₀, D₀, i₀, U₀, hcproper, hcsmooth,
     hi₀, hi₀base, hcomplement, B, hRB, hB, hsmB, hnormalB, hfracB, hnB,
     m, hm, hfinite, hprime, hpSigma, hpn, V', p, hp, e, ρ', hinj, hcover', hgraph', hrec⟩

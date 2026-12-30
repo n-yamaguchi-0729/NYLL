@@ -6,7 +6,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.EtaleFundamentalGroups.Purity.Local.FinitePresentationHomBaseChange
+public import Mathlib.Algebra.Module.FinitePresentation
+public import Mathlib.RingTheory.TensorProduct.IsBaseChangeHom
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.Descent
 public import Mathlib.Algebra.Category.ModuleCat.Ext.DimensionShifting
@@ -176,8 +177,7 @@ private theorem extendScalars_mapExtZero_isBaseChange
           rw [map_add, map_add, map_add, map_add, hx, hy]
     exact (IsBaseChange.iff_of_equiv_comm
       (LinearEquiv.refl R (Q →ₗ[R] N)) eHom hcommHom).mpr
-        (linearMap_baseChangeHom_isBaseChange_of_finitePresentation_of_flat
-          (R := R) (S := S) (M := Q) (N := N))
+        (Module.FinitePresentation.isBaseChange_map R Q N S)
   exact (IsBaseChange.iff_of_equiv_comm eR eS hcomm).mpr hbcHom
 
 private theorem ext_precomp_extClass_exact

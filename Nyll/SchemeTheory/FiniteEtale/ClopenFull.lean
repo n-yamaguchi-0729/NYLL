@@ -6,7 +6,9 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.TopologicalInvarianceCoproduct
+import StacksCore.Tactic.StacksAttribute
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.SchemeTheory.FiniteEtale.ClopenPullback
 public import Nyll.SchemeTheory.Topology.ConnectedComponentsMap
 public import Mathlib.AlgebraicGeometry.Limits
@@ -49,7 +51,7 @@ theorem section_descent_of_pullback_full
     {X Y : Scheme.{u}} (f : X ⟶ Y) [(FiniteEtale.pullback f).Full]
     (W : FiniteEtale Y) (a : X ⟶ W.left) (ha : a ≫ W.hom = f) :
     ∃ s : Y ⟶ W.left, s ≫ W.hom = 𝟙 Y ∧ f ≫ s = a := by
-  let : IsFiniteEtale (𝟙 Y) := .mk
+  let : IsFiniteEtale (𝟙 Y) := IsFiniteEtale.of_stacks (finiteEtale.id_mem Y)
   let T : FiniteEtale Y := FiniteEtale.mk (𝟙 Y)
   let F := FiniteEtale.pullback f
   let p : Limits.pullback (𝟙 Y) f ⟶ X := Limits.pullback.snd (𝟙 Y) f
@@ -73,20 +75,14 @@ theorem section_descent_of_pullback_full
   have hbFst : bPullback ≫ Limits.pullback.fst W.hom f =
       Limits.pullback.fst (𝟙 Y) f ≫ s :=
     Limits.pullback.lift_fst _ _ _
-  have hb₁ : Limits.pullback.fst (𝟙 Y) f ≫ s = p ≫ a :=
-    hbFst.symm.trans ((congrArg
-      (fun z : Limits.pullback (𝟙 Y) f ⟶ Limits.pullback W.hom f =>
-        z ≫ Limits.pullback.fst W.hom f) hbLeft).trans hkFst)
+  rw [hbLeft, hkFst] at hbFst
   let t : X ⟶ Limits.pullback (𝟙 Y) f :=
     Limits.pullback.lift f (𝟙 X) (by rw [Category.comp_id, Category.id_comp])
   have ht₁ : t ≫ Limits.pullback.fst (𝟙 Y) f = f :=
     Limits.pullback.lift_fst _ _ _
   have ht₂ : t ≫ p = 𝟙 X := Limits.pullback.lift_snd _ _ _
   refine ⟨s, hs, ?_⟩
-  calc
-    f ≫ s = (t ≫ Limits.pullback.fst (𝟙 Y) f) ≫ s := by rw [ht₁]
-    _ = t ≫ (p ≫ a) := by rw [Category.assoc, hb₁]
-    _ = a := by rw [← Category.assoc, ht₂, Category.id_comp]
+  rw [← ht₁, Category.assoc, ← hbFst, ← Category.assoc, ht₂, Category.id_comp]
 
 private theorem exists_characteristic_morphism
     {X Y : Scheme.{u}} (f : X ⟶ Y) (U : Clopens X) :
@@ -135,29 +131,6 @@ private theorem exists_characteristic_morphism
       · intro hx'
         exact False.elim (hx hx')
 
-private theorem isFiniteEtale_double (Y : Scheme.{u}) :
-    IsFiniteEtale (coprod.desc (𝟙 Y) (𝟙 Y)) := by
-  have : IsZariskiLocalAtSource (@Etale : MorphismProperty Scheme.{u}) :=
-    HasRingHomProperty.instIsZariskiLocalAtSource
-  have : Etale (coprod.desc (𝟙 Y) (𝟙 Y)) := by
-    apply IsZariskiLocalAtSource.of_openCover (coprodOpenCover.{u, 0} Y Y)
-    rintro (⟨⟩ | ⟨⟩)
-    · change Etale ((coprod.inl : Y ⟶ Y ⨿ Y) ≫ coprod.desc (𝟙 Y) (𝟙 Y))
-      rw [coprod.inl_desc]
-      infer_instance
-    · change Etale ((coprod.inr : Y ⟶ Y ⨿ Y) ≫ coprod.desc (𝟙 Y) (𝟙 Y))
-      rw [coprod.inr_desc]
-      infer_instance
-  exact .mk
-
-private theorem isClopen_range_inl (Y : Scheme.{u}) :
-    IsClopen (Set.range (coprod.inl : Y ⟶ Y ⨿ Y)) := by
-  constructor
-  · rw [← isOpen_compl_iff]
-    rw [(isCompl_range_inl_inr Y Y).compl_eq]
-    exact IsOpenImmersion.isOpen_range (coprod.inr : Y ⟶ Y ⨿ Y)
-  · exact IsOpenImmersion.isOpen_range (coprod.inl : Y ⟶ Y ⨿ Y)
-
 /-- Fullness alone descends every clopen subset uniquely. The cover used to
 construct the descent is the trivial two-sheeted cover. -/
 theorem existsUnique_clopen_preimage_of_pullback_full
@@ -165,12 +138,17 @@ theorem existsUnique_clopen_preimage_of_pullback_full
     (U : Clopens X) :
     ∃! V : Clopens Y, f ⁻¹' (V : Set Y) = (U : Set X) := by
   obtain ⟨a, ha, hU⟩ := exists_characteristic_morphism f U
-  let : IsFiniteEtale (coprod.desc (𝟙 Y) (𝟙 Y)) := isFiniteEtale_double Y
+  let : IsFiniteEtale (coprod.desc (𝟙 Y) (𝟙 Y)) :=
+    IsFiniteEtale.of_stacks ⟨inferInstance, Stacks.Etale.etale_coprodDesc (𝟙 Y) (𝟙 Y)⟩
   let W : FiniteEtale Y := FiniteEtale.mk (coprod.desc (𝟙 Y) (𝟙 Y))
   obtain ⟨s, _, hs⟩ := section_descent_of_pullback_full f W a ha
+  have hinl : IsClopen (Set.range (coprod.inl : Y ⟶ Y ⨿ Y)) := by
+    refine ⟨?_, IsOpenImmersion.isOpen_range (coprod.inl : Y ⟶ Y ⨿ Y)⟩
+    rw [← isOpen_compl_iff, (isCompl_range_inl_inr Y Y).compl_eq]
+    exact IsOpenImmersion.isOpen_range (coprod.inr : Y ⟶ Y ⨿ Y)
   let V : Clopens Y :=
     ⟨s ⁻¹' Set.range (coprod.inl : Y ⟶ Y ⨿ Y),
-      (isClopen_range_inl Y).preimage s.continuous⟩
+      hinl.preimage s.continuous⟩
   have hV : f ⁻¹' (V : Set Y) = (U : Set X) := by
     change (f ≫ s) ⁻¹' Set.range (coprod.inl : Y ⟶ Y ⨿ Y) = (U : Set X)
     rw [hs]
@@ -187,17 +165,10 @@ theorem bijective_clopen_preimage_of_pullback_full
     {X Y : Scheme.{u}} (f : X ⟶ Y) [(FiniteEtale.pullback f).Full] :
     Function.Bijective (fun U : Clopens Y =>
       (⟨f ⁻¹' (U : Set Y), U.isClopen.preimage f.continuous⟩ : Clopens X)) := by
-  constructor
-  · intro U V h
-    have hpre : f ⁻¹' (U : Set Y) = f ⁻¹' (V : Set Y) :=
-      congrArg (fun C : Clopens X => (C : Set X)) h
-    apply Clopens.ext
-    exact Set.Subset.antisymm
-      (clopen_subset_of_preimage_subset f U V hpre.subset)
-      (clopen_subset_of_preimage_subset f V U hpre.symm.subset)
-  · intro U
-    obtain ⟨V, hV, _⟩ := existsUnique_clopen_preimage_of_pullback_full f U
-    exact ⟨V, Clopens.ext hV⟩
+  apply (Function.bijective_iff_existsUnique _).mpr
+  intro U
+  obtain ⟨V, hV, huniq⟩ := existsUnique_clopen_preimage_of_pullback_full f U
+  exact ⟨V, Clopens.ext hV, fun W hW ↦ huniq W (congrArg (fun A : Clopens X ↦ (A : Set X)) hW)⟩
 
 /-- Fullness of finite étale pullback preserves and reflects connectedness. -/
 theorem connectedSpace_iff_of_pullback_full
@@ -207,7 +178,9 @@ theorem connectedSpace_iff_of_pullback_full
     (bijective_clopen_preimage_of_pullback_full f)
 
 /-- For qcqs schemes, fullness of finite étale pullback identifies their actual
-spaces of connected components. Essential surjectivity is unnecessary. -/
+spaces of connected components. This strengthens the equivalence case of
+Stacks Project, Tag 0BQA, by dropping essential surjectivity. -/
+@[stacks 0BQA "The homeomorphism on connected components."]
 theorem connectedComponentsMap_isHomeomorph_of_pullback_full
     {X Y : Scheme.{u}} [CompactSpace X] [QuasiSeparatedSpace X]
     [CompactSpace Y] [QuasiSeparatedSpace Y]

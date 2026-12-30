@@ -106,7 +106,7 @@ theorem rationalSectionPadicPoint_parameters
       Ideal.span_singleton_neg, s, Matrix.cons_val_zero] using h
   have hmap : (I.stalkIdeal (e.inv y)).map F.toRingHom = J.stalkIdeal y := by
     rw [← hpull]
-    exact (Scheme.IdealSheafData.stalkIdeal_comap_of_isAffineHom I e.inv y).symm
+    exact (Scheme.IdealSheafData.stalkIdeal_comap I e.inv y).symm
   have hround : ((I.stalkIdeal (e.inv y)).map F.toRingHom).map F.symm.toRingHom =
       I.stalkIdeal (e.inv y) := Ideal.map_of_equiv F
   have hI := hround.symm.trans (congrArg (Ideal.map F.symm.toRingHom) (hmap.trans hJ))

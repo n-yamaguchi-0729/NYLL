@@ -9,6 +9,7 @@ module
 public import Nyll.SchemeTheory.RingTheory.Localization.Fraction.FieldLocalization
 public import Nyll.EtaleFundamentalGroups.Kummer.PureRadical.DVRRootsOfUnity
 public import Mathlib.RingTheory.Localization.Submodule
+import Nyll.SchemeTheory.LocalGeometry.HeightOne.Localization
 
 /-!
 # Roots of unity at a prime boundary parameter
@@ -38,61 +39,26 @@ theorem rootOfUnity_mem_fractionBase_of_primeParameter_pureRadical
     {A : Type u} {K : Type v} {L : Type w}
     [CommRing A] [IsDomain A] [IsNoetherianRing A]
     [Field K] [Algebra A K] [IsFractionRing A K]
-    [Field L] [Algebra K L] [Algebra A L] [IsScalarTower A K L]
+    [Field L] [Algebra K L]
     [FiniteDimensional K L]
     {t : A} (ht : Prime t)
     (hCharZero : CharZero (A ⧸ Ideal.span {t}))
     (alpha : L)
     (halphaPow : alpha ^ Module.finrank K L =
       algebraMap K L (algebraMap A K t))
-    (hgen : IntermediateField.adjoin K {alpha} = ⊤)
     (zeta : L) (hzetaPow : zeta ^ Module.finrank K L = 1) :
     zeta ∈ Set.range (algebraMap K L) := by
   let P : Ideal A := Ideal.span {t}
   let : P.IsPrime := Ideal.isPrime_span_singleton_of_prime ht
   let V := Localization.AtPrime P
   let pi : V := algebraMap A V t
-  have hAVInjective : Function.Injective (algebraMap A V) :=
-    IsLocalization.injective V P.primeCompl_le_nonZeroDivisors
-  have hpiNe : pi ≠ 0 := by
-    intro hzero
-    apply ht.ne_zero
-    apply hAVInjective
-    simpa [pi] using hzero
-  have hmaxV :
-      IsLocalRing.maximalIdeal V = Ideal.span {pi} := by
-    calc
-      IsLocalRing.maximalIdeal V =
-          Ideal.map (algebraMap A V) P :=
-        (Localization.AtPrime.map_eq_maximalIdeal).symm
-      _ = Ideal.span {pi} := by
-        simp [P, pi, Ideal.map_span]
-  have hVNotField : ¬ IsField V := by
-    intro hfield
-    have hbot : IsLocalRing.maximalIdeal V = ⊥ :=
-      IsLocalRing.isField_iff_maximalIdeal_eq.mp hfield
-    have : pi ∈ (⊥ : Ideal V) := by
-      rw [← hbot, hmaxV]
-      exact Ideal.mem_span_singleton_self _
-    exact hpiNe (by simpa using this)
-  have hprincipal :
-      Submodule.IsPrincipal (IsLocalRing.maximalIdeal V) :=
-    ⟨pi, hmaxV⟩
-  let : IsNoetherianRing V :=
-    IsLocalization.isNoetherianRing P.primeCompl V inferInstance
-  let : IsDiscreteValuationRing V :=
-    ((IsDiscreteValuationRing.TFAE V hVNotField).out 5 1).mp hprincipal
+  obtain ⟨hdvr, hpi⟩ := localizationAtSpan_dvr_and_prime A t ht
   let : Algebra V K :=
     localizationAtPrimeToFractionFieldAlgebra (K := K) P
   let : IsScalarTower A V K :=
     localizationAtPrimeToFractionField_isScalarTower (K := K) P
   let : IsFractionRing V K :=
     localizationAtPrimeToFractionField_isFractionRing (K := K) P
-  let : Algebra V L :=
-    localizationAtPrimeToExtensionAlgebra (K := K) (L := L) P
-  let : IsScalarTower V K L :=
-    localizationAtPrimeToFractionFieldToExtension_isScalarTower
-      (K := K) (L := L) P
   let : CharZero (A ⧸ P) := hCharZero
   let n := Module.finrank K L
   have hn : 0 < n := Module.finrank_pos
@@ -105,10 +71,6 @@ theorem rootOfUnity_mem_fractionBase_of_primeParameter_pureRadical
     simpa using
       (IsLocalization.map_units V
         (⟨(n : A), hnNotMem⟩ : P.primeCompl))
-  have hpiPrime : Prime pi := by
-    apply irreducible_iff_prime.mp
-    exact IsDiscreteValuationRing.irreducible_of_span_eq_maximalIdeal
-      pi hpiNe hmaxV
   have halphaPowV :
       alpha ^ n = algebraMap K L (algebraMap V K pi) := by
     rw [show algebraMap V K pi = algebraMap A K t by
@@ -116,6 +78,6 @@ theorem rootOfUnity_mem_fractionBase_of_primeParameter_pureRadical
     exact halphaPow
   exact rootOfUnity_mem_fractionBase_of_dvr_pureRadical
     (V := V) (K := K) (L := L)
-    hn hnUnit pi hpiPrime alpha rfl halphaPowV hgen zeta hzetaPow
+    hn hnUnit pi hpi alpha rfl halphaPowV zeta hzetaPow
 
 end EtaleFundamentalGroups.Kummer

@@ -48,6 +48,7 @@ public import Nyll.ValuedFieldTheory.LocalField.Analytic.NormalBasisSubgroupChar
 public import Nyll.ValuedFieldTheory.LocalField.Analytic.MixedCharPrincipalUnitLogReduced
 public import Nyll.ValuedFieldTheory.LocalField.Analytic.MixedCharPrincipalUnitLogRepresentation
 public import Nyll.ValuedFieldTheory.LocalField.Analytic.FiniteOrderAutomorphism
+public import Nyll.ValuedFieldTheory.LocalField.Analytic.FinitePadicRepresentation
 public import Nyll.ValuedFieldTheory.LocalField.Analytic.LogImageProperties
 public import Nyll.ValuedFieldTheory.LocalField.Analytic.MixedCharCharacterLogImage
 public import Nyll.ValuedFieldTheory.LocalField.Analytic.MixedCharCharacterLogMinimum

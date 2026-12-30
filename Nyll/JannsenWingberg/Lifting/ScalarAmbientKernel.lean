@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -58,7 +58,7 @@ theorem exists_scalarAmbientKernelEquiv_of_action (I : Type*)
     change inc x ∈ (integralSquareReduction Q).toAddMonoidHom.ker
     rw [integralSquareReduction_ker]
     exact ⟨x, rfl⟩
-  have hji (a : Multiplicative (R × R)) : (j a).1 ∈ f.ker := by
+  have hji (a : Multiplicative (R × R)) : (j a).val ∈ f.ker := by
     apply (hKer (j a)).2
     change scalarCoordinateReduction (Q : ℕ) I (c (j a)) = 1
     rw [hj]
@@ -67,20 +67,20 @@ theorem exists_scalarAmbientKernelEquiv_of_action (I : Type*)
     · apply Multiplicative.toAdd.injective
       exact Prod.ext (hzero a.toAdd.2) rfl
   let k := (N.subtype.comp j).codRestrict f.ker hji
-  have hkc (a : Multiplicative (R × R)) : c ⟨(k a).1, hLe (k a).2⟩ = i a := hj a
+  have hkc (a : Multiplicative (R × R)) : c ⟨(k a).val, hLe (k a).property⟩ = i a := hj a
   have hkInj : Function.Injective k := by
     intro a b h
     have he := (hkc a).symm.trans
-      ((congrArg (fun x : f.ker => c ⟨x.1, hLe x.2⟩) h).trans (hkc b))
+      ((congrArg (fun x : f.ker => c ⟨x.val, hLe x.property⟩) h).trans (hkc b))
     apply Multiplicative.toAdd.injective
     exact Prod.ext
       (integralSquareInclusion_injective Q (congrArg (fun x => x.1.toAdd) he))
       (integralSquareInclusion_injective Q (congrArg (fun x => x.2.toAdd.1) he))
   have hkSurj : Function.Surjective k := by
     intro b
-    let x : N := ⟨b.1, hLe b.2⟩
+    let x : N := ⟨b.val, hLe b.property⟩
     let y := c x
-    have hy : scalarCoordinateReduction (Q : ℕ) I y = 1 := (hKer x).1 b.2
+    have hy : scalarCoordinateReduction (Q : ℕ) I y = 1 := (hKer x).1 b.property
     have hy₁ : integralSquareReduction Q y.1.toAdd = 0 :=
       congrArg (fun a : ScalarFirstCoordinates (Q : ℕ) I => a.1.toAdd) hy
     have hy₂ : integralSquareReduction Q y.2.toAdd.1 = 0 :=
@@ -90,8 +90,8 @@ theorem exists_scalarAmbientKernelEquiv_of_action (I : Type*)
     obtain ⟨a₁, ha₁⟩ := exists_integralSquareInclusion Q _ hy₁
     obtain ⟨a₂, ha₂⟩ := exists_integralSquareInclusion Q _ hy₂
     refine ⟨Multiplicative.ofAdd (a₁, a₂), Subtype.ext ?_⟩
-    change (j (Multiplicative.ofAdd (a₁, a₂))).1 = x.1
-    refine congrArg (fun z : N => z.1) (c.injective ?_)
+    change (j (Multiplicative.ofAdd (a₁, a₂))).val = x.val
+    refine congrArg (fun z : N => z.val) (c.injective ?_)
     rw [hj]
     exact Prod.ext (congrArg Multiplicative.ofAdd ha₁)
       (congrArg Multiplicative.ofAdd (Prod.ext ha₂ hyReg.symm))
@@ -108,9 +108,9 @@ theorem exists_scalarAmbientKernelEquiv (q : S →* Δ) (β : Δ →* (ZMod (p ^
     (eC : Multiplicative (ZMod (p ^ 2)) ≃* q.ker) (f : ScalarRegularTarget p q β →* F)
     (hLe : f.ker ≤ (scalarRegularTargetProjection p q β).ker)
     (hKer : ∀ x : (scalarRegularTargetProjection p q β).ker,
-      f x.1 = 1 ↔ scalarTargetReduction p q β eC x = 1) :
+      f x.val = 1 ↔ scalarTargetReduction p q β eC x = 1) :
     ∃ e : Multiplicative (ZMod p × ZMod p) ≃* f.ker,
-      ∀ a, scalarTargetKernelCoordinates p q β eC ⟨(e a).1, hLe (e a).2⟩ =
+      ∀ a, scalarTargetKernelCoordinates p q β eC ⟨(e a).val, hLe (e a).property⟩ =
         (Multiplicative.ofAdd (modPSquareInclusion p a.toAdd.1),
           Multiplicative.ofAdd (modPSquareInclusion p a.toAdd.2, 0)) := by
   obtain ⟨e, he⟩ := exists_scalarAmbientKernelEquiv_of_action

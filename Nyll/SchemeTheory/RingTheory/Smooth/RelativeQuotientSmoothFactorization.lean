@@ -9,7 +9,7 @@ module
 public import Nyll.SchemeTheory.RingTheory.Smooth.MvPolynomialQuotientSection
 public import Nyll.SchemeTheory.RingTheory.Smooth.StrictStandardPresentationBaseChange
 public import Nyll.SchemeTheory.RingTheory.Smooth.ResidualQuotientSmoothAtFlatPrime
-public import Nyll.SchemeTheory.RingTheory.Smooth.AlgebraIsSmoothAtFlatLocalizationAtPrime
+import StacksFrontier.RingTheory.Smoothing.LiftingLemma.SmoothAtCriteria
 
 /-!
 # A uniform correction power before choosing the intermediate algebra
@@ -170,7 +170,7 @@ theorem exists_uniform_power_relative_residual_factorization
     have : FinitePresentation R D := FinitePresentation.of_finiteType.mp inferInstance
     have : Module.Flat R
         (Localization.AtPrime (q.comap (algebraMap D (E ⧸ Kres)))) :=
-      IsSmoothAt.flat_localization_atPrime R D _
+      Stacks.Smoothing.flat_atPrime_of_isSmoothAt (R := R) (q.comap (algebraMap D (E ⧸ Kres)))
     have : IsSmoothAt D q := hlocal q inferInstance
     exact IsSmoothAt.comp (D := D) q
   · apply AlgHom.ext

@@ -26,7 +26,7 @@ noncomputable section
 
 open scoped BigOperators
 
-private theorem exists_common_annihilator_of_fg_of_localization
+theorem Submodule.exists_common_annihilator_of_fg_of_localization
     {D T : Type*} [CommRing D] [CommRing T] [Algebra D T]
     (M : Submonoid D) [IsLocalization M T]
     (K : Submodule D D) (hK : K.FG) (b : D)
@@ -86,7 +86,7 @@ theorem exists_annihilator_control_notMem_of_flat_atPrime
     have hz := annihilator_control_of_flat π 1 hcontrol (algebraMap D T x) hxT
     rw [map_one, one_mul, IsScalarTower.algebraMap_apply R D T, ← map_mul] at hz
     exact hz
-  obtain ⟨r, hr⟩ := exists_common_annihilator_of_fg_of_localization
+  obtain ⟨r, hr⟩ := Submodule.exists_common_annihilator_of_fg_of_localization
     (T := T) p.primeCompl K (IsNoetherian.noetherian K) b hzero
   refine ⟨r, r.property, ?_⟩
   intro x hx

@@ -6,9 +6,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
 public import Nyll.EtaleFundamentalGroups.Inertia.Normalization.Localization
 public import Nyll.EtaleFundamentalGroups.Kummer.Normalization.FiniteSeparableInertia
-public import Nyll.EtaleFundamentalGroups.LocalGeometry.RegularLocal.DimensionTwoIntegrallyClosed
 public import Nyll.EtaleFundamentalGroups.Normalization.Primes.AtLargerPrime
 
 /-!
@@ -57,8 +57,8 @@ theorem normalizationInertia_coprime_of_splitStrictNormalCrossings_at_largerPrim
     ∀ {d r : ℕ} {f : V} {t : Fin (d + 1) → V},
       IsRegularRing V →
       IsSplitStrictNormalCrossingsAt f t r →
-      ∀ (i : Fin (d + 1)) (_hi : i.1 < r),
-        (∀ j, j.1 < r →
+      ∀ (i : Fin (d + 1)) (_hi : i.val < r),
+        (∀ j : Fin (d + 1), j.val < r →
           CharZero (V ⧸ Ideal.span ({t j} : Set V))) →
         (Localization.awayMap
           (algebraMap V (integralClosure V L)) f).Etale →
@@ -78,8 +78,7 @@ theorem normalizationInertia_coprime_of_splitStrictNormalCrossings_at_largerPrim
       _ = ((2 : ℕ∞) : WithBot ℕ∞) :=
         congrArg (fun n : ℕ∞ ↦ (n : WithBot ℕ∞)) hPheight
   let : IsIntegrallyClosed V :=
-    SpecialLocalPurity.isIntegrallyClosed_of_isRegularLocalRing_dimension_two
-      hdimV
+    _root_.isIntegrallyClosed_of_isRegularLocalRing V
   let : QP.IsPrime :=
     localizedNormalizationPrime_isPrime_of_under_le
       (K := K) (L := L) P Q hQP

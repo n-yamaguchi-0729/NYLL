@@ -291,8 +291,12 @@ theorem normalizationInertiaRestriction_surjective
       exact IntermediateField.restrictNormalHom_ker M]
     exact IsGalois.fixedField_fixingSubgroup M
   let : SMulDistribClass res.ker (integralClosure V E) E := {
-    smul_distrib_smul := fun sigma x y =>
-      smul_distrib_smul (sigma : Gal(E/K)) x y }
+    smul_distrib_smul := fun sigma x y => by
+      rw [Algebra.smul_def, Algebra.smul_def]
+      change (sigma : Gal(E/K)) (algebraMap (integralClosure V E) E x * y) =
+        algebraMap (integralClosure V E) E
+          (galRestrict V K E (integralClosure V E) sigma.val x) * sigma.val y
+      rw [map_mul, algebraMap_galRestrict_apply] }
   let : IsGaloisGroup res.ker
       (integralClosure V M) (integralClosure V E) :=
     @IsGaloisGroup.of_isFractionRing

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -7,8 +7,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.QuotientRegular
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.Localization
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDimensionOne
+public import StacksFrontier.RingTheory.RegularRing.GlobalDimension
+public import Nyll.SchemeTheory.LocalGeometry.HeightOne.Localization
 public import Mathlib.Algebra.CharP.Algebra
 public import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Square
@@ -31,7 +31,7 @@ theorem regularParameter_span_isPrime_height_one {R : Type u} [CommRing R]
     (hx₂ : x ∉ maximalIdeal R ^ 2) :
     (Ideal.span {x}).IsPrime ∧ (Ideal.span {x}).height = 1 := by
   let : IsRegularLocalRing (R ⧸ Ideal.span {x}) :=
-    RegularQuotientEngine.isRegularLocalRing_quotient_span_singleton R hx hx₂
+    (quotient_isRegularLocalRing R x hx hx₂).1
   let : IsDomain R := IsRegularLocalRing.isDomain R
   have hdomain : IsDomain (R ⧸ Ideal.span {x}) :=
     IsRegularLocalRing.isDomain (R ⧸ Ideal.span {x})
@@ -52,12 +52,10 @@ theorem isDiscreteValuationRing_at_regularParameter {R : Type u} [CommRing R]
   let _ : J.IsPrime := (regularParameter_span_isPrime_height_one hx hx₂).1
   let _ : IsDomain R := IsRegularLocalRing.isDomain R
   change IsDiscreteValuationRing (Localization.AtPrime J)
-  let _ : IsRegularLocalRing (Localization.AtPrime J) :=
-    SchemeTheory.RegularLocalResolution.isRegularLocalRing_localizationAtPrime R J
-  apply isDiscreteValuationRing_of_isRegularLocalRing_dimension_one
-  rw [IsLocalization.AtPrime.ringKrullDim_eq_height J (Localization.AtPrime J)]
-  exact_mod_cast (regularParameter_span_isPrime_height_one hx hx₂).2
-
+  have hreg : IsRegularLocalRing R := inferInstance
+  have : IsRegularRing R := ((IsLocalRing.isRegularRing_tfae (R := R)).out 1 3).mp hreg
+  exact EtaleFundamentalGroups.isDiscreteValuationRing_localizationAtPrime_of_height_eq_one
+    R J (regularParameter_span_isPrime_height_one hx hx₂).2
 
 /-- A regular local ring of dimension at least two has a regular parameter
 whose quotient does not kill a given nonzero element. -/
@@ -124,7 +122,7 @@ theorem exists_characteristicZero_regularParameter {R : Type u} [CommRing R]
     [IsRegularLocalRing R] [CharZero R] (hd : 1 < ringKrullDim R) :
     ∃ x : R, ∃ hx : x ∈ maximalIdeal R, ∃ hx₂ : x ∉ maximalIdeal R ^ 2,
       let _ : IsRegularLocalRing (R ⧸ Ideal.span {x}) :=
-        RegularQuotientEngine.isRegularLocalRing_quotient_span_singleton R hx hx₂
+        (quotient_isRegularLocalRing R x hx hx₂).1
       CharZero (R ⧸ Ideal.span {x}) := by
   let K := ResidueField R
   let p := ringChar K
@@ -135,7 +133,7 @@ theorem exists_characteristicZero_regularParameter {R : Type u} [CommRing R]
   let J : Ideal R := Ideal.span {x}
   let q := Ideal.Quotient.mk J
   let : IsRegularLocalRing (R ⧸ J) :=
-    RegularQuotientEngine.isRegularLocalRing_quotient_span_singleton R hx hx₂
+    (quotient_isRegularLocalRing R x hx hx₂).1
   let : IsDomain (R ⧸ J) := IsRegularLocalRing.isDomain (R ⧸ J)
   let f : R ⧸ J →+* K := Ideal.Quotient.lift J (residue R) (by
     change J ≤ RingHom.ker (residue R)
@@ -242,7 +240,7 @@ private theorem exists_regularPrimeChain_of_dimension (d : ℕ) :
       let q : R →+* R ⧸ J := Ideal.Quotient.mk J
       let hq : Function.Surjective q := Ideal.Quotient.mk_surjective
       let : IsRegularLocalRing (R ⧸ J) :=
-        RegularQuotientEngine.isRegularLocalRing_quotient_span_singleton R hx hx₂
+        (quotient_isRegularLocalRing R x hx hx₂).1
       let : CharZero (R ⧸ J) := hChar
       have hdQ : (maximalIdeal (R ⧸ J)).spanFinrank = d + 1 := by
         have h := RegularQuotientEngine.spanFinrank_maximalIdeal_quotient_succ_eq R hx hx₂

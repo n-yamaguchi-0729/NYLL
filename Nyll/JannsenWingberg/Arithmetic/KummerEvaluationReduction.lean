@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -43,12 +43,14 @@ local notation "Mu[" n "]" => separableMuTopRep K n
 local notation "idAbsolute" => ContinuousMonoidHom.id Absolute
 local notation "κ" => ContinuousCohomology.map idAbsolute
 
-private theorem mapCoefficient_π {X Y : TopRep.{u} ℤ Absolute} (f : X ⟶ Y)
+/-- Changing coefficients commutes with passing from cocycles to cohomology. -/
+theorem mapCoefficient_π {X Y : TopRep.{u} ℤ Absolute} (f : X ⟶ Y)
     (n : ℕ) (v : cocycles X n) :
     κ f n (π X n v) = π Y n (cocyclesMap idAbsolute f n v) :=
   ConcreteCategory.congr_hom (π_map idAbsolute f n) v
 
-private theorem mappedOneCocycle_value {G J : Type u}
+/-- Evaluate a homogeneous one-cocycle after restriction and a coefficient map. -/
+theorem mappedOneCocycle_value {G J : Type u}
     [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
     [Group J] [TopologicalSpace J] [IsTopologicalGroup J] [LocallyCompactSpace J]
     (r : J →ₜ* G) {X : TopRep.{u} ℤ G} {Y : TopRep.{u} ℤ J}
@@ -72,7 +74,8 @@ private theorem mappedCoefficientTwoCocycle_value {X Y : TopRep.{u} ℤ Absolute
       f (((homogeneousCochains X).iCycles 2 z).val a b c) :=
   mappedRelativeCocycle_apply idAbsolute f z a b c
 
-private theorem cohomologyOneEvaluation_mapCoefficient {X Y : TopRep.{u} ℤ Absolute}
+/-- Degree-one evaluation is natural in the coefficient representation. -/
+theorem cohomologyOneEvaluation_mapCoefficient {X Y : TopRep.{u} ℤ Absolute}
     (f : X ⟶ Y) (g : Absolute) (hgX : ∀ x : X, X.ρ g x = x)
     (hgY : ∀ y : Y, Y.ρ g y = y) (v : continuousCohomology 1 X) :
     cohomologyOneEvaluation Y g hgY (κ f 1 v) = f (cohomologyOneEvaluation X g hgX v) := by
@@ -118,7 +121,8 @@ private theorem cup_reduceZModCharacter_inclusion (m n : ℕ+) (h : (m : ℕ) �
 
 variable [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
 
-private theorem kummerPairing_reduceZModCharacter_inclusion (m n : ℕ+)
+/-- Inclusion of roots of unity is adjoint to reduction of characters in the Kummer pairing. -/
+theorem kummerPairing_reduceZModCharacter_inclusion (m n : ℕ+)
     (h : (m : ℕ) ∣ (n : ℕ)) (hm : ((m : ℕ) : K) ≠ 0) (hn : ((n : ℕ) : K) ≠ 0)
     (a : ContinuousH1ZMod (p := n) (G := Absolute))
     (y : continuousCohomology 1 (Mu[m])) :
@@ -148,13 +152,14 @@ private theorem traceInclusion_primeSquare_one :
     _ = zmodToRationalCircle p pPos (1 : ZMod p) :=
       localKummerTraceDvdInclusion_rat K m n hDiv 1
     _ = (((1 : ℚ) / p : ℚ) : AddCircle (1 : ℚ)) := by
-      simpa using zmodToRationalCircle_intCast p pPos 1
+      simpa only [Int.cast_one] using zmodToRationalCircle_intCast p pPos 1
     _ = (((p : ℚ) / ((p ^ 2 : ℕ) : ℚ)) : AddCircle (1 : ℚ)) := by
       apply congrArg (fun x : ℚ => (x : AddCircle (1 : ℚ)))
       rw [Nat.cast_pow]
       field_simp [Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero]
     _ = _ := by
-      simpa using (zmodToRationalCircle_intCast (p ^ 2) pSqPos (p : ℤ)).symm
+      simpa only [Int.cast_natCast] using
+        (zmodToRationalCircle_intCast (p ^ 2) pSqPos (p : ℤ)).symm
 
 omit [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
 private theorem primeSquareCoordinate_inclusion_one {ζ : Ω}

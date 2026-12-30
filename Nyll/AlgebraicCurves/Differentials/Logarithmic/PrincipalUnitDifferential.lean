@@ -104,7 +104,7 @@ theorem CongruentOne.mul_dlog_coefficient_mem {v : Place K F} {n : ℕ} {f g : F
   obtain ⟨c, hc, he⟩ := hg.exists_differentialCoeff_eq_pow_mul
   have hginv : g⁻¹ ∈ v.toValuationSubring := by
     obtain ⟨u, hu, _⟩ := hg.inv
-    exact hu ▸ u.val.2
+    exact hu ▸ u.val.property
   have hfpow : f * v.uniformizer ^ n ∈ v.toValuationSubring := by
     by_cases hfzero : f = 0
     · rw [hfzero, zero_mul]

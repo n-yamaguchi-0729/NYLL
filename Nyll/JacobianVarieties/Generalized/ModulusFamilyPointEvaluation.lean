@@ -35,8 +35,6 @@ open scoped CategoryTheory.MonObj
 
 namespace AlgebraicCurve.CurveModel
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 variable {K : Type u} [Field K] [IsAlgClosed K]
   {F : Type v} [Field F] [Algebra K F] (M : CurveModel K F)
   [GeometricallyIntegral M.toBase]
@@ -52,10 +50,10 @@ theorem modulusFamilySum_eq_modulusPointEvaluation
     (E : RelEffCartierDiv M.toBase n (𝟙 (Spec (CommRingCat.of K))))
     (hE : E.SupportedIn (modulusComplement (modulusCurveMap D))) :
     let U := modulusComplement (modulusCurveMap D)
-    let P := RelEffCartierDiv.ofPoint M.toBase (ε.1 ≫ U.ι)
-      ((Category.assoc _ _ _).trans ε.2)
+    let P := RelEffCartierDiv.ofPoint M.toBase (ε.val ≫ U.ι)
+      ((Category.assoc _ _ _).trans ε.property)
     let hP := RelEffCartierDiv.supportedIn_ofPoint (f := M.toBase)
-      (ε.1 ≫ U.ι) ((Category.assoc _ _ _).trans ε.2) U (fun x => (ε.1 x).property)
+      (ε.val ≫ U.ι) ((Category.assoc _ _ _).trans ε.property) U (fun x => (ε.val x).property)
     ∀ hz : modulusDivisorFamilyClass M.toBase (modulusCurveMap D) E hE /
         modulusDivisorFamilyClass M.toBase (modulusCurveMap D) P hP ^ n ∈
       modulusPicardZeroSubgroup M.toBase (modulusCurveMap D)
@@ -74,16 +72,16 @@ theorem modulusFamilySum_eq_modulusPointEvaluation
     (commGroupRelativeLaw_isCommutative G) ε
   have hsum := M.value_correctedSupportedDivisorSum_field U S.universal S.tupleMap
     S.tupleMap_toBase S.tuple_ideal (commGroupRelativeLaw G) q S.sum S.tuple_sum
-    (GoodReductionJacobian.schemeHomOverComp ε.1 ε.2 q)
+    (GoodReductionJacobian.schemeHomOverComp ε.val ε.property q)
     v (commGroupPointValue_one G (𝟙 _)) (commGroupPointValue_mul G (𝟙 _))
     a (M.regularMapValues_apply U G q) E hE
   have hpoint := M.modulusPointEvaluation_correctedFamily D
-    ⟨ε.1 ≫ U.ι, (Category.assoc _ _ _).trans ε.2⟩ a hmod E hE P hP n hz
+    ⟨ε.val ≫ U.ι, (Category.assoc _ _ _).trans ε.property⟩ a hmod E hE P hP n hz
   have hbase : Divisor.evaluation a
       (M.cartierModulus (modulusCurveIdeal P) (modulusCurveIdeal_isInvertible P)).toDivisor =
-      v (GoodReductionJacobian.schemeHomOverComp ε.1 ε.2 q) :=
+      v (GoodReductionJacobian.schemeHomOverComp ε.val ε.property q) :=
     (M.divisorEvaluation_ofPoint a
-      ⟨ε.1 ≫ U.ι, (Category.assoc _ _ _).trans ε.2⟩).trans
+      ⟨ε.val ≫ U.ι, (Category.assoc _ _ _).trans ε.property⟩).trans
         (M.regularMapValues_apply U G q ε)
   rw [hbase] at hpoint
   exact hsum.trans hpoint.symm
@@ -111,11 +109,11 @@ theorem modulusFamilySum_pullback_eq_modulusPointEvaluation
               (groupScheme M.toBase D).X.hom) ⟶ (groupScheme M.toBase D).X))) := by
   let atlas := generalizedJacobianDivisorAtlas M.toBase D ε hd
   let U := modulusComplement (modulusCurveMap D)
-  let P := RelEffCartierDiv.ofPoint M.toBase (ε.1 ≫ U.ι)
-    ((Category.assoc _ _ _).trans ε.2)
+  let P := RelEffCartierDiv.ofPoint M.toBase (ε.val ≫ U.ι)
+    ((Category.assoc _ _ _).trans ε.property)
   have hP : P.SupportedIn U := RelEffCartierDiv.supportedIn_ofPoint
-    (f := M.toBase) (ε.1 ≫ U.ι) ((Category.assoc _ _ _).trans ε.2) U
-    (fun x => (ε.1 x).property)
+    (f := M.toBase) (ε.val ≫ U.ι) ((Category.assoc _ _ _).trans ε.property) U
+    (fun x => (ε.val x).property)
   let E : RelEffCartierDiv M.toBase (atlas.degree j)
       (𝟙 (Spec (CommRingCat.of K))) :=
     (atlas.divisor j).pullbackAlong z.left (Over.w z)
@@ -130,7 +128,7 @@ theorem modulusFamilySum_pullback_eq_modulusPointEvaluation
     have he : GoodReductionJacobian.schemeHomOverComp
         (𝟙 (Spec (CommRingCat.of K))) (Category.comp_id _) ε = ε := by
       apply Subtype.ext
-      exact Category.id_comp ε.1
+      exact Category.id_comp ε.val
     rw [he] at h
     exact h
   have hz : modulusDivisorFamilyClass M.toBase (modulusCurveMap D) E hE /
@@ -165,7 +163,7 @@ theorem modulusFamilySum_eq_of_correctedClass
     let b : RigidifiedLineBundle.Classes
         (modulusBaseChange M.toBase (modulusCurveMap D) (𝟙 (Spec (CommRingCat.of K)))) :=
       modulusAbelPointClass M.toBase (modulusCurveMap D)
-        (T := Over.mk (𝟙 (Spec (CommRingCat.of K)))) (Over.homMk ε.1 ε.2)
+        (T := Over.mk (𝟙 (Spec (CommRingCat.of K)))) (Over.homMk ε.val ε.property)
     modulusDivisorFamilyClass M.toBase (modulusCurveMap D) E₀ hE₀ / b ^ n₀ =
         modulusDivisorFamilyClass M.toBase (modulusCurveMap D) E₁ hE₁ / b ^ n₁ →
       modulusFamilySum M.toBase D ε (commGroupRelativeLaw G)
@@ -174,14 +172,14 @@ theorem modulusFamilySum_eq_of_correctedClass
           (commGroupRelativeLaw_isCommutative G) q E₁ hE₁ := by
   intro b hclass
   let U := modulusComplement (modulusCurveMap D)
-  let P := RelEffCartierDiv.ofPoint M.toBase (ε.1 ≫ U.ι)
-    ((Category.assoc _ _ _).trans ε.2)
+  let P := RelEffCartierDiv.ofPoint M.toBase (ε.val ≫ U.ι)
+    ((Category.assoc _ _ _).trans ε.property)
   have hP : P.SupportedIn U := RelEffCartierDiv.supportedIn_ofPoint
-    (f := M.toBase) (ε.1 ≫ U.ι) ((Category.assoc _ _ _).trans ε.2) U
-    (fun z => (ε.1 z).property)
+    (f := M.toBase) (ε.val ≫ U.ι) ((Category.assoc _ _ _).trans ε.property) U
+    (fun z => (ε.val z).property)
   have hPclass : modulusDivisorFamilyClass M.toBase (modulusCurveMap D) P hP = b :=
     (modulusAbelPointClass_eq_canonical M.toBase (modulusCurveMap D)
-      (T := Over.mk (𝟙 (Spec (CommRingCat.of K)))) (Over.homMk ε.1 ε.2)).symm
+      (T := Over.mk (𝟙 (Spec (CommRingCat.of K)))) (Over.homMk ε.val ε.property)).symm
   rw [← hPclass] at hclass
   let a := M.regularMapValues U G q
   let v := commGroupPointValue G (𝟙 (Spec (CommRingCat.of K)))
@@ -189,9 +187,9 @@ theorem modulusFamilySum_eq_of_correctedClass
     E₀ hE₀ E₁ hE₁ P hP n₀ n₁ hclass
   have hbase : Divisor.evaluation a
       (M.cartierModulus (modulusCurveIdeal P) (modulusCurveIdeal_isInvertible P)).toDivisor =
-        v (GoodReductionJacobian.schemeHomOverComp ε.1 ε.2 q) :=
+        v (GoodReductionJacobian.schemeHomOverComp ε.val ε.property q) :=
     (M.divisorEvaluation_ofPoint a
-      ⟨ε.1 ≫ U.ι, (Category.assoc _ _ _).trans ε.2⟩).trans
+      ⟨ε.val ≫ U.ι, (Category.assoc _ _ _).trans ε.property⟩).trans
       (M.regularMapValues_apply U G q ε)
   rw [hbase] at heval
   let S₀ := chooseOpenCurveSum M.toBase U (commGroupRelativeLaw G) q n₀
@@ -200,17 +198,17 @@ theorem modulusFamilySum_eq_of_correctedClass
     (commGroupRelativeLaw_isCommutative G) ε
   apply commGroupPointValue_injective G (𝟙 (Spec (CommRingCat.of K)))
   change v (correctedSupportedDivisorSum M.toBase U S₀.universal (commGroupRelativeLaw G)
-      S₀.sum (GoodReductionJacobian.schemeHomOverComp ε.1 ε.2 q) E₀ hE₀) =
+      S₀.sum (GoodReductionJacobian.schemeHomOverComp ε.val ε.property q) E₀ hE₀) =
     v (correctedSupportedDivisorSum M.toBase U S₁.universal (commGroupRelativeLaw G)
-      S₁.sum (GoodReductionJacobian.schemeHomOverComp ε.1 ε.2 q) E₁ hE₁)
+      S₁.sum (GoodReductionJacobian.schemeHomOverComp ε.val ε.property q) E₁ hE₁)
   rw [M.value_correctedSupportedDivisorSum_field U S₀.universal S₀.tupleMap
     S₀.tupleMap_toBase S₀.tuple_ideal (commGroupRelativeLaw G) q S₀.sum S₀.tuple_sum
-    (GoodReductionJacobian.schemeHomOverComp ε.1 ε.2 q)
+    (GoodReductionJacobian.schemeHomOverComp ε.val ε.property q)
     v (commGroupPointValue_one G (𝟙 _)) (commGroupPointValue_mul G (𝟙 _))
     a (M.regularMapValues_apply U G q),
     M.value_correctedSupportedDivisorSum_field U S₁.universal S₁.tupleMap
       S₁.tupleMap_toBase S₁.tuple_ideal (commGroupRelativeLaw G) q S₁.sum S₁.tuple_sum
-      (GoodReductionJacobian.schemeHomOverComp ε.1 ε.2 q)
+      (GoodReductionJacobian.schemeHomOverComp ε.val ε.property q)
       v (commGroupPointValue_one G (𝟙 _)) (commGroupPointValue_mul G (𝟙 _))
       a (M.regularMapValues_apply U G q)]
   exact heval

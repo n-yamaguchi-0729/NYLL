@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_exists_pt_sigma_nat_and_eq_comp_sigmaInj_of_forall_represents_hilbertPolynomial_eq.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -24,1093 +18,410 @@ public import Mathlib.AlgebraicGeometry.Modules.Presheaf
 public import Nyll.SchemeTheory.Modules.Tensor.PresheafPullbackMonoidal
 public import Nyll.SchemeTheory.Modules.Tensor.PullbackMonoidal
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.FibreH0RankEqPullback
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Covers.UniqueHomSigmaDisjointISupEqTop
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Covers.IsClopenPreimageSigmaInjUniqueLift
+public import Nyll.SchemeTheory.Morphisms.SigmaPullback
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Covers.CoverFibreH0RankTensorPowEqEval
+public import Nyll.SchemeTheory.Modules.Tensor.TensorPowerComparison
+public import Mathlib.Topology.LocallyConstant.Basic
 
-/-!
-# Decomposition of Hilbert functor points by Hilbert polynomial
+/-! # Classification by the fibre Hilbert polynomial
+
+The eventual section ranks determine a unique polynomial at each prime.
+The rank cover shows this assignment is locally constant, and fibre
+comparison makes it natural. The resulting partition is used as a coproduct
+diagram, both for the classifier and for reconstructing its inverse.
 -/
 
 @[expose] public section
 
-universe u
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Schemes.Proofs
-namespace exists_pt_sigma_nat_and_eq_comp_sigmaInj_of_forall_represents_hilbertPolynomial_eq
-attribute [-instance] AlgebraicGeometry.OModulePresheaf.isScalarTower
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instLinearOrder
-  AlgebraicGeometry.OModulePresheaf.module AlgebraicGeometry.Scheme.OrderedAffineCover.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instFintypeIdx
-  AlgebraicGeometry.OModulePresheaf.addCommGroup
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instDecidableEqIdx
-  AlgebraicGeometry.OModulePresheaf.moduleSections TwoChartCech.Sections.M0_moduleA
-  TwoChartCech.Sections.M1_module TwoChartCech.Cover.A01_algebra TwoChartCech.Cover.A0_algebra
-  TwoChartCech.Cover.A1_commRing TwoChartCech.Cover.A1_algebra TwoChartCech.Sections.M01_module
-  TwoChartCech.Sections.M0_addCommGroup TwoChartCech.Sections.M0_tower
-  TwoChartCech.Sections.M01_addCommGroup TwoChartCech.Cover.A0_commRing
-  TwoChartCech.Sections.M1_tower TwoChartCech.Sections.M01_moduleA TwoChartCech.Sections.M0_module
-  TwoChartCech.Sections.M1_moduleA TwoChartCech.Sections.M1_addCommGroup
-  TwoChartCech.Cover.A01_commRing TwoChartCech.Sections.M01_tower
-  CoherentBaseChange.TwoTermComplex.C0_module CoherentBaseChange.TwoTermComplex.C0_addCommGroup
-  CoherentBaseChange.TwoTermComplex.C1_module CoherentBaseChange.TwoTermComplex.C1_addCommGroup
-  CoherentBaseChange.TwoTermComplex.C0_free CoherentBaseChange.TwoTermComplex.C1_finite
-  CoherentBaseChange.TwoTermComplex.C0_finite CoherentBaseChange.TwoTermComplex.C1_free
-  AlgebraicGeometry.ProjSpace.twistObj.addCommGroup AlgebraicGeometry.ProjSpace.twistFam.module
-  AlgebraicGeometry.ProjSpace.twistObj.module AlgebraicGeometry.ProjSpace.twistObj.moduleSections
-  AlgebraicGeometry.ProjSpace.twistFam.addCommGroup ProjSpaceCech.GradedModule.H.module
-attribute [-instance] ProjSpaceCech.GradedModule.H.addCommGroup
-  ProjSpaceCech.GradedModule.sec.instAdd ProjSpaceCech.GradedModule.sec.instNeg
-  ProjSpaceCech.GradedModule.acg ProjSpaceCech.GradedModule.Frac.setoid
-  ProjSpaceCech.GradedModule.modR ProjSpaceCech.GradedModule.sec.instModule
-  ProjSpaceCech.GradedModule.sec.instAddCommGroup ProjSpaceCech.GradedModule.sec.instZero
-  ProjSpaceCech.GradedModule.Presentation.fJ ProjSpaceCech.GradedModule.sec.instSMul
-  ProjSpaceCech.Twist.H.module ProjSpaceCech.Idx.instFintype ProjSpaceCech.Twist.H.addCommGroup
-  ProjSpaceCech.Idx.instDecidableEq ProjSpaceCech.Twist.Mon.instDecidableEq
-  ProjSpaceCech.Twist.cochain.instAddCommGroup ProjSpaceCech.Twist.cochain.instModule
-  AlgebraicGeometry.OModulePresheaf.instSubsingletonObjZero
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instDecidableEqIdx
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instLinearOrder
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintypeIdx
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_abGrp
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_module DoubleComplex.instModuleE₂I
-  DoubleComplex.Bounded.modR DoubleComplex.instModuleE₂II DoubleComplex.instAddCommGroupE₂II
-  DoubleComplex.Bounded.abGrp DoubleComplex.instAddCommGroupE₂I
-  AlgebraicGeometry.Scheme.Modules.GlueOfCocycle.instSMulFamilies
-  AlgebraicGeometry.Scheme.Modules.GlueOfCocycle.instModulePreGlue
-attribute [-instance] AlgebraicGeometry.Scheme.Modules.GlueOfCocycle.instModuleFamilies
-  IsDirectLimit.Module.instDirectLimitCoeLinearMapIdOfOfNonempty
-  AlgebraicGeometry.SubalgebraStages.compactSpace_pullback
-  AlgebraicGeometry.SubalgebraStages.quasiSeparatedSpace_pullback
-  AlgebraicGeometry.SubalgebraStages.compactSpace_obj
-  AlgebraicGeometry.SubalgebraStages.quasiSeparatedSpace_obj
-  AlgebraicGeometry.SubalgebraStages.quasiCompact_snd
-  AlgebraicGeometry.SubalgebraStages.isAffineHom_leg
-  AlgebraicGeometry.SubalgebraStages.isAffineHom_trans
-  AlgebraicGeometry.SubalgebraStages.isAffineHom_diagram_map
-  AlgebraicGeometry.SubalgebraStages.quasiSeparated_snd
-  AlgebraicGeometry.SubalgebraStages.isCofiltered_op
-attribute [-simp] AlgebraicGeometry.HilbertFunctor.Point.mk.injEq
-  AlgebraicGeometry.HilbertFunctor.Point.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.mk.injEq AlgebraicGeometry.Scheme.TwoAffineOpenCover.mk.injEq
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.pullback_U1
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.pullback_U0 TwoChartCech.Sections.mk.injEq
-  TwoChartCech.Cover.mk.injEq TwoChartCech.GrothendieckComplex.mk.injEq
-  TwoChartCech.Sections.mk.sizeOf_spec TwoChartCech.Cover.mk.sizeOf_spec
-  TwoChartCech.Cover.lineBundle_r0_apply TwoChartCech.GrothendieckComplex.mk.sizeOf_spec
-  TwoChartCech.Cover.lineBundle_r1_apply CoherentBaseChange.TwoTermComplex.mk.sizeOf_spec
-  CoherentBaseChange.TwoTermComplex.mk.injEq AlgebraicGeometry.ProjSpace.twistObj.mk.injEq
-  AlgebraicGeometry.ProjSpace.twistObj.zero_val AlgebraicGeometry.ProjSpace.twistObj.add_val
-  AlgebraicGeometry.ProjSpace.twist_res_val AlgebraicGeometry.ProjSpace.twist_smul_val
-  AlgebraicGeometry.ProjSpace.twistGradeToObj_val AlgebraicGeometry.ProjSpace.twistObj.smul_val
-  AlgebraicGeometry.ProjSpace.twistGradeEquiv_apply_val
-  AlgebraicGeometry.ProjSpace.twistObj.mk.sizeOf_spec ProjSpaceCech.GradedModule.mk.injEq
-  ProjSpaceCech.GradedModule.mk.sizeOf_spec ProjSpaceCech.GradedModule.Frac.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Presentation.mk.injEq ProjSpaceCech.GradedModule.Frac.mk.injEq
-  ProjSpaceCech.GradedModule.Presentation.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.shift_toLinearMap ProjSpaceCech.GradedModule.Hom.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.mk.injEq AlgebraicGeometry.Scheme.Modules.tensorPow_zero
-  AlgebraicGeometry.Scheme.Modules.tensorPow_succ
-attribute [-simp] AlgebraicGeometry.OModulePresheaf.prod_obj
-  AlgebraicGeometry.OModulePresheaf.restrOpen_obj
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.pushforward_obj AlgebraicGeometry.OModulePresheaf.im_obj
-  AlgebraicGeometry.OModulePresheaf.pow_obj AlgebraicGeometry.OModulePresheaf.fstHom_app
-  AlgebraicGeometry.OModulePresheaf.ker_obj AlgebraicGeometry.OModulePresheaf.coker_obj
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.preimage_U
-  AlgebraicGeometry.OModulePresheaf.sndHom_app AlgebraicGeometry.OModulePresheaf.Hom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.id_app
-  AlgebraicGeometry.OModulePresheaf.AffHom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffHom.comp_app
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.kerMap_coe
-  AlgebraicGeometry.OModulePresheaf.AffHom.id_app
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.toAffHom_app
-  AlgebraicGeometry.OModulePresheaf.SES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.comp_app AlgebraicGeometry.OModulePresheaf.SES.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.toCoverOf_U
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.restrict_U
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_right
-  AlgebraicGeometry.Scheme.Modules.map_unitSection
-  AlgebraicGeometry.Scheme.Modules.tensorSectionsBilin_apply
-  AlgebraicGeometry.Scheme.Modules.tensorPowSection_zero
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_left
-  AlgebraicGeometry.OModulePresheaf.Leray.restrictToPreimage_U DoubleComplex.Bounded.mk.injEq
-  DoubleComplex.Bounded.mk.sizeOf_spec
-attribute [-simp] DoubleComplex.Convergence.mk.injEq DoubleComplex.Convergence.mk.sizeOf_spec
-  DoubleComplex.SubQuot.mk.sizeOf_spec DoubleComplex.SubQuot.mk.injEq
-  AlgebraicGeometry.Scheme.Modules.glueComponent_glueMk
-  AlgebraicGeometry.Scheme.Modules.UnitCocycle.mk.injEq
-  AlgebraicGeometry.Scheme.Modules.UnitCocycle.mk.sizeOf_spec
-  IsDirectLimit.Module.linearEquiv_symm_apply IsDirectLimit.linearEquiv_symm_apply
-  IsDirectLimit.lift_of IsDirectLimit.Module.linearEquiv_apply IsDirectLimit.Module.lift_of
-  IsDirectLimit.Equiv_apply AlgebraicGeometry.SubalgebraStages.specCone_π_app
-  AlgebraicGeometry.SubalgebraStages.specLeg_specHom
-  AlgebraicGeometry.SubalgebraStages.specLeg_specTrans AlgebraicGeometry.SubalgebraStages.cone_pt
-  AlgebraicGeometry.SubalgebraStages.trans_fst AlgebraicGeometry.SubalgebraStages.diagram_obj
-  AlgebraicGeometry.SubalgebraStages.leg_snd AlgebraicGeometry.SubalgebraStages.diagram_map
-  AlgebraicGeometry.SubalgebraStages.specTrans_refl AlgebraicGeometry.SubalgebraStages.trans_snd
-  AlgebraicGeometry.SubalgebraStages.specTrans_specHom
-  AlgebraicGeometry.SubalgebraStages.specCone_pt AlgebraicGeometry.SubalgebraStages.cone_π_app
-  AlgebraicGeometry.SubalgebraStages.specDiagram_map
-  AlgebraicGeometry.SubalgebraStages.specDiagram_obj AlgebraicGeometry.SubalgebraStages.leg_fst
-  AlgebraicGeometry.SubalgebraStages.leg_trans
-
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry NeronModelInfra GoodReductionJacobian
-
-open _root_.CategoryTheory.MonoidalCategory
-
-
 noncomputable section
 
-namespace H1PT
+universe u
 
-section BaseChange
+open CategoryTheory CategoryTheory.Limits NeronModelInfra TopologicalSpace
+open AlgebraicGeometry CategoryTheory.MonoidalCategory
 
-variable {S : Type u} [CommRing S] {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of S))
-  (𝓛X : X.Modules)
+namespace AlgebraicGeometry.HilbertStrata
 
-/-- The canonical morphism between pullbacks induced by a homomorphism of base rings. -/
-abbrev bcMap {S' S'' : Type u} [CommRing S'] [CommRing S''] (ψ : S' →+* S'')
-    (s : Spec (CommRingCat.of S') ⟶ Spec (CommRingCat.of S)) (s'' : Spec (CommRingCat.of S'') ⟶
-      Spec (CommRingCat.of S))
-    (hs : Spec.map (CommRingCat.ofHom ψ) ≫ s = s'') : pullback f s'' ⟶ pullback f s :=
-  pullback.map f s'' f s (𝟙 X) (Spec.map (CommRingCat.ofHom ψ)) (𝟙 _)
-    (by rw [Category.id_comp, Category.comp_id]) (by rw [Category.comp_id, hs])
+/-- Polynomials indexing the strata. -/
+abbrev Index := Polynomial ℚ
 
-theorem isPullback_bcMap {S' S'' : Type u} [CommRing S'] [CommRing S''] (ψ : S' →+* S'')
-    (s : Spec (CommRingCat.of S') ⟶ Spec (CommRingCat.of S)) (s'' : Spec (CommRingCat.of S'') ⟶
-      Spec (CommRingCat.of S))
-    (hs : Spec.map (CommRingCat.ofHom ψ) ≫ s = s'') :
-    IsPullback (bcMap f ψ s s'' hs) (pullback.snd f s'') (pullback.snd f s) (Spec.map
-      (CommRingCat.ofHom ψ)) :=
-  _root_.AlgebraicGeometry.RelPicard.isPullback_baseChangeSnd f
-    (⟨Spec.map (CommRingCat.ofHom ψ), hs⟩ : SchemeHomOver s'' s)
+variable {R A B E : Type u} [CommRing R] [CommRing A] [CommRing B] [CommRing E]
+  {X : Scheme.{u}}
 
-/-- The iterated tensor power of the line bundle pulled back to the closed family. -/
-abbrev pow {S' : Type u} [CommRing S'] (s : Spec (CommRingCat.of S') ⟶ Spec (CommRingCat.of S))
-    {Z : Scheme.{u}} (ι : Z ⟶ pullback f s) (d : ℕ) : Z.Modules :=
-  Nat.rec (motive := fun _ => Z.Modules) (𝟙_ Z.Modules)
-    (fun _ M => M ⊗ (Scheme.Modules.pullback (ι ≫ pullback.fst f s)).obj 𝓛X) d
-
-/-- The dimension of global sections of the tensor power on the specified geometric fibre. -/
-abbrev hF {S' : Type u} [CommRing S'] (s : Spec (CommRingCat.of S') ⟶ Spec (CommRingCat.of S))
-    {Z : Scheme.{u}} (ι : Z ⟶ pullback f s) (k : Type u) [Field k] (sk : S' →+* k) (d : ℕ) : ℕ :=
-  Scheme.Modules.geomFibreH0Finrank (ι ≫ pullback.snd f s) (pow f 𝓛X s ι d) k sk
-
-/-- The comparison isomorphism for iterated tensor powers under a given pullback isomorphism. -/
-def powIso {Y Y' : Scheme.{u}} (p : Y' ⟶ Y) (𝓜 : Y.Modules) (𝓜' : Y'.Modules)
-    (η : (Scheme.Modules.pullback p).obj 𝓜 ≅ 𝓜') :
-    ∀ d : ℕ, (Scheme.Modules.pullback p).obj
-        (Nat.rec (motive := fun _ => Y.Modules) (𝟙_ Y.Modules) (fun _ M => M ⊗ 𝓜) d) ≅
-        Nat.rec (motive := fun _ => Y'.Modules) (𝟙_ Y'.Modules) (fun _ M => M ⊗ 𝓜') d
-  | 0 => Scheme.Modules.pullbackTensorUnitObjIso p
-  | d + 1 => Scheme.Modules.pullbackTensorObjIso p _ 𝓜 ≪≫ (powIso p 𝓜 𝓜' η d ⊗ᵢ η)
-
-theorem hF_baseChange {S' S'' : Type u} [CommRing S'] [CommRing S''] (ψ : S' →+* S'')
-    (s : Spec (CommRingCat.of S') ⟶ Spec (CommRingCat.of S)) (s'' : Spec (CommRingCat.of S'') ⟶
-      Spec (CommRingCat.of S))
-    (hs : Spec.map (CommRingCat.ofHom ψ) ≫ s = s'')
-    {Z : Scheme.{u}} (ι : Z ⟶ pullback f s) {Z'' : Scheme.{u}} (ι'' : Z'' ⟶ pullback f s'') (e :
-      Z'' ⟶ Z)
-    (he : IsPullback e (ι'' ≫ pullback.snd f s'') (ι ≫ pullback.snd f s) (Spec.map
-      (CommRingCat.ofHom ψ)))
-    (hcomm : ι'' ≫ bcMap f ψ s s'' hs = e ≫ ι)
-    (k : Type u) [Field k] (sk : S'' →+* k) (d : ℕ) :
-    hF f 𝓛X s'' ι'' k sk d = hF f 𝓛X s ι k (sk.comp ψ) d := by
-  have hfst : bcMap f ψ s s'' hs ≫ pullback.fst f s = pullback.fst f s'' := by
-    simp only [pullback.lift_fst, Category.comp_id]
-  have hc : e ≫ (ι ≫ pullback.fst f s) = ι'' ≫ pullback.fst f s'' := by
-    rw [← Category.assoc, ← hcomm, Category.assoc, hfst]
-  let η : (Scheme.Modules.pullback e).obj ((Scheme.Modules.pullback (ι ≫ pullback.fst f s)).obj 𝓛X)
-    ≅
-      (Scheme.Modules.pullback (ι'' ≫ pullback.fst f s'')).obj 𝓛X :=
-    (Scheme.Modules.pullbackComp e (ι ≫ pullback.fst f s)).app 𝓛X ≪≫ eqToIso (by rw [hc])
-  exact AlgebraicGeometry.Scheme.Modules.geomFibreH0Finrank_eq_of_isPullback ψ (ι ≫ pullback.snd f
-    s)
-    (ι'' ≫ pullback.snd f s'') e he _ _ (powIso e _ _ η d) k sk
-
-/-- The closed family obtained by changing the coefficient ring. -/
-abbrev Res {S' S'' : Type u} [CommRing S'] [CommRing S''] (ψ : S' →+* S'')
-    (s : Spec (CommRingCat.of S') ⟶ Spec (CommRingCat.of S)) (s'' : Spec (CommRingCat.of S'') ⟶
-      Spec (CommRingCat.of S))
-    (hs : Spec.map (CommRingCat.ofHom ψ) ≫ s = s'') {Z : Scheme.{u}} (ι : Z ⟶ pullback f s) :
-      Scheme.{u} :=
-  pullback ι (bcMap f ψ s s'' hs)
-
-/-- The morphism of the changed-base closed family into the ambient pullback. -/
-abbrev resι {S' S'' : Type u} [CommRing S'] [CommRing S''] (ψ : S' →+* S'')
-    (s : Spec (CommRingCat.of S') ⟶ Spec (CommRingCat.of S)) (s'' : Spec (CommRingCat.of S'') ⟶
-      Spec (CommRingCat.of S))
-    (hs : Spec.map (CommRingCat.ofHom ψ) ≫ s = s'') {Z : Scheme.{u}} (ι : Z ⟶ pullback f s) :
-    Res f ψ s s'' hs ι ⟶ pullback f s'' :=
-  pullback.snd ι (bcMap f ψ s s'' hs)
-
-/-- The projection from the changed-base closed family to the original family. -/
-abbrev resE {S' S'' : Type u} [CommRing S'] [CommRing S''] (ψ : S' →+* S'')
-    (s : Spec (CommRingCat.of S') ⟶ Spec (CommRingCat.of S)) (s'' : Spec (CommRingCat.of S'') ⟶
-      Spec (CommRingCat.of S))
-    (hs : Spec.map (CommRingCat.ofHom ψ) ≫ s = s'') {Z : Scheme.{u}} (ι : Z ⟶ pullback f s) :
-    Res f ψ s s'' hs ι ⟶ Z :=
-  pullback.fst ι (bcMap f ψ s s'' hs)
-
-theorem res_comm {S' S'' : Type u} [CommRing S'] [CommRing S''] (ψ : S' →+* S'')
-    (s : Spec (CommRingCat.of S') ⟶ Spec (CommRingCat.of S)) (s'' : Spec (CommRingCat.of S'') ⟶
-      Spec (CommRingCat.of S))
-    (hs : Spec.map (CommRingCat.ofHom ψ) ≫ s = s'') {Z : Scheme.{u}} (ι : Z ⟶ pullback f s) :
-    resι f ψ s s'' hs ι ≫ bcMap f ψ s s'' hs = resE f ψ s s'' hs ι ≫ ι :=
-  pullback.condition.symm
-
-theorem res_isPullback {S' S'' : Type u} [CommRing S'] [CommRing S''] (ψ : S' →+* S'')
-    (s : Spec (CommRingCat.of S') ⟶ Spec (CommRingCat.of S)) (s'' : Spec (CommRingCat.of S'') ⟶
-      Spec (CommRingCat.of S))
-    (hs : Spec.map (CommRingCat.ofHom ψ) ≫ s = s'') {Z : Scheme.{u}} (ι : Z ⟶ pullback f s) :
-    IsPullback (resE f ψ s s'' hs ι) (resι f ψ s s'' hs ι ≫ pullback.snd f s'') (ι ≫ pullback.snd f
-      s)
-      (Spec.map (CommRingCat.ofHom ψ)) :=
-  (IsPullback.of_hasPullback ι (bcMap f ψ s s'' hs)).paste_vert (isPullback_bcMap f ψ s s'' hs)
-
-theorem res_props {S' S'' : Type u} [CommRing S'] [CommRing S''] (ψ : S' →+* S'')
-    (s : Spec (CommRingCat.of S') ⟶ Spec (CommRingCat.of S)) (s'' : Spec (CommRingCat.of S'') ⟶
-      Spec (CommRingCat.of S))
-    (hs : Spec.map (CommRingCat.ofHom ψ) ≫ s = s'') {Z : Scheme.{u}} (ι : Z ⟶ pullback f s)
-    (hι : IsClosedImmersion ι) (hfl : Flat (ι ≫ pullback.snd f s))
-    (hfp : LocallyOfFinitePresentation (ι ≫ pullback.snd f s)) :
-    IsClosedImmersion (resι f ψ s s'' hs ι) ∧ Flat (resι f ψ s s'' hs ι ≫ pullback.snd f s'') ∧
-      LocallyOfFinitePresentation (resι f ψ s s'' hs ι ≫ pullback.snd f s'') := by
-  refine ⟨?_, ?_, ?_⟩
-  · exact MorphismProperty.of_isPullback (P := @IsClosedImmersion)
-      (IsPullback.of_hasPullback ι (bcMap f ψ s s'' hs)) hι
-  · exact MorphismProperty.of_isPullback (P := @Flat) (res_isPullback f ψ s s'' hs ι) hfl
-  · exact MorphismProperty.of_isPullback (P := @LocallyOfFinitePresentation) (res_isPullback f ψ s
-      s'' hs ι) hfp
-
-end BaseChange
-
-section Pieces
-
-variable {S : Type u} [CommRing S] {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of S))
-  (𝓛X : X.Modules)
-variable {S' : Type u} [CommRing S'] (s : Spec (CommRingCat.of S') ⟶ Spec (CommRingCat.of S))
-  {Z : Scheme.{u}} (ι : Z ⟶ pullback f s)
-
-/-- A finite basic-open cover of the base together with a Hilbert polynomial on each member. -/
-structure Datum (S' : Type u) [CommRing S'] where
-  /-- The index type of the finite basic-open cover. -/
-  J : Type
-  /-- The finite indexing structure for the cover. -/
-  fin : Fintype J
-  /-- The ring elements defining the basic opens of the cover. -/
-  r : J → S'
-  /-- The defining elements generate the unit ideal, so the basic opens cover. -/
-  span_eq : Ideal.span (Set.range r) = ⊤
-  /-- The polynomial assigned to each basic-open chart. -/
-  Pj : J → Polynomial ℚ
-
-/--
-The polynomials on the chosen basic-open cover compute the eventual geometric-fibre section
-dimensions.
--/
-def Datum.Computes (D : Datum S') : Prop :=
-  ∀ (j : D.J) (k : Type u) [Field k] [IsAlgClosed k] (sk : S' →+* k), IsUnit (sk (D.r j)) →
-    ∃ d₀ : ℕ, ∀ d : ℕ, d₀ ≤ d → ((hF f 𝓛X s ι k sk d : ℕ) : ℚ) = (D.Pj j).eval (d : ℚ)
-
-/-- The union of basic opens carrying the specified Hilbert polynomial. -/
-def Datum.U (D : Datum S') (P : Polynomial ℚ) : (Spec (CommRingCat.of S')).Opens :=
-  ⨆ j : {j : D.J // D.Pj j = P}, PrimeSpectrum.basicOpen (D.r j.1)
-
-theorem Datum.basicOpen_le_U (D : Datum S') (j : D.J) :
-    PrimeSpectrum.basicOpen (D.r j) ≤ D.U (D.Pj j) :=
-  le_iSup (fun j' : {j' : D.J // D.Pj j' = D.Pj j} => PrimeSpectrum.basicOpen (R := S') (D.r j'.1))
-    ⟨j, rfl⟩
-
-theorem Datum.exists_mem_basicOpen (D : Datum S') (x : Spec (CommRingCat.of S')) :
-    ∃ j : D.J, x ∈ PrimeSpectrum.basicOpen (D.r j) := by
-  have h : (⨆ j : D.J, PrimeSpectrum.basicOpen (D.r j)) = ⊤ :=
-    PrimeSpectrum.iSup_basicOpen_eq_top_iff.mpr D.span_eq
-  have hx : x ∈ ((⨆ j : D.J, PrimeSpectrum.basicOpen (D.r j)) : TopologicalSpace.Opens _) :=
-    by rw [h]; trivial
-  exact TopologicalSpace.Opens.mem_iSup.mp hx
-
-theorem Datum.iSup_U (D : Datum S') : (⨆ P, D.U P) = ⊤ := by
-  refine top_le_iff.mp fun x _ => ?_
-  obtain ⟨j, hj⟩ := D.exists_mem_basicOpen x
-  exact TopologicalSpace.Opens.mem_iSup.mpr ⟨D.Pj j, D.basicOpen_le_U j hj⟩
-
-theorem poly_eq_of_eventually_eq {P Q : Polynomial ℚ} (d₀ : ℕ)
-    (h : ∀ d : ℕ, d₀ ≤ d → P.eval (d : ℚ) = Q.eval (d : ℚ)) : P = Q := by
-  apply Polynomial.eq_of_infinite_eval_eq
-  refine Set.infinite_of_injective_forall_mem (f := fun m : ℕ => ((m + d₀ : ℕ) : ℚ)) ?_ ?_
-  · intro a b hab
-    have hab' : ((a + d₀ : ℕ) : ℚ) = ((b + d₀ : ℕ) : ℚ) := hab
-    have := Nat.cast_injective hab'
-    omega
-  · intro m
-    exact h (m + d₀) (Nat.le_add_left d₀ m)
-
-theorem exists_geomPoint (x : Spec (CommRingCat.of S')) :
-    ∃ (k : Type u) (_ : Field k) (_ : IsAlgClosed k) (sk : S' →+* k),
-      RingHom.ker sk = x.asIdeal := by
-  have : x.asIdeal.IsPrime := (show PrimeSpectrum S' from x).isPrime
-  refine ⟨AlgebraicClosure x.asIdeal.ResidueField, inferInstance, inferInstance,
-    (algebraMap x.asIdeal.ResidueField (AlgebraicClosure x.asIdeal.ResidueField)).comp
-      (algebraMap S' x.asIdeal.ResidueField), ?_⟩
-  have hinj : RingHom.ker (algebraMap x.asIdeal.ResidueField (AlgebraicClosure
-    x.asIdeal.ResidueField)) = ⊥ :=
-    (RingHom.injective_iff_ker_eq_bot _).mp
-      (algebraMap x.asIdeal.ResidueField (AlgebraicClosure x.asIdeal.ResidueField)).injective
-  rw [← RingHom.comap_ker, hinj, ← RingHom.ker_eq_comap_bot, Ideal.ker_algebraMap_residueField]
-
-theorem Datum.eventually_eq_of_mem_U (D : Datum S') (hD : D.Computes f 𝓛X s ι) {P : Polynomial ℚ}
-    {x : Spec (CommRingCat.of S')} (hx : x ∈ D.U P)
-    (k : Type u) [Field k] [IsAlgClosed k] (sk : S' →+* k) (hk : RingHom.ker sk = x.asIdeal) :
-    ∃ d₀ : ℕ, ∀ d : ℕ, d₀ ≤ d → ((hF f 𝓛X s ι k sk d : ℕ) : ℚ) = P.eval (d : ℚ) := by
-  rw [Datum.U] at hx
-  obtain ⟨⟨j, hjP⟩, hj⟩ := TopologicalSpace.Opens.mem_iSup.mp hx
-  subst hjP
-  refine hD j k sk (isUnit_iff_ne_zero.mpr fun h0 => ?_)
-  have hmem : D.r j ∈ RingHom.ker sk := h0
-  rw [hk] at hmem
-  exact (PrimeSpectrum.mem_basicOpen _ _).mp hj hmem
-
-theorem Datum.mem_U_of_eventually_eq (D : Datum S') (hD : D.Computes f 𝓛X s ι) {P : Polynomial ℚ}
-    {x : Spec (CommRingCat.of S')}
-    (k : Type u) [Field k] [IsAlgClosed k] (sk : S' →+* k) (hk : RingHom.ker sk = x.asIdeal)
-    (h : ∃ d₀ : ℕ, ∀ d : ℕ, d₀ ≤ d → ((hF f 𝓛X s ι k sk d : ℕ) : ℚ) = P.eval (d : ℚ)) :
-    x ∈ D.U P := by
-  obtain ⟨j, hj⟩ := D.exists_mem_basicOpen x
-  have hu : IsUnit (sk (D.r j)) := by
-    refine isUnit_iff_ne_zero.mpr fun h0 => ?_
-    have hmem : D.r j ∈ RingHom.ker sk := h0
-    rw [hk] at hmem
-    exact (PrimeSpectrum.mem_basicOpen _ _).mp hj hmem
-  obtain ⟨d₁, h₁⟩ := hD j k sk hu
-  obtain ⟨d₀, h₀⟩ := h
-  have hPQ : P = D.Pj j := poly_eq_of_eventually_eq (max d₀ d₁) fun d hd => by
-    rw [← h₀ d (le_of_max_le_left hd), h₁ d (le_of_max_le_right hd)]
-  subst hPQ
-  exact D.basicOpen_le_U j hj
-
-theorem Datum.disjoint_U (D : Datum S') (hD : D.Computes f 𝓛X s ι) {P Q : Polynomial ℚ} (hPQ : P ≠
-  Q) :
-    Disjoint (D.U P) (D.U Q) := by
-  rw [← TopologicalSpace.Opens.coe_disjoint, Set.disjoint_left]
-  intro x hxP hxQ
-  obtain ⟨k, _, _, sk, hk⟩ := exists_geomPoint x
-  obtain ⟨d₀, h₀⟩ := D.eventually_eq_of_mem_U f 𝓛X s ι hD hxP k sk hk
-  obtain ⟨d₁, h₁⟩ := D.eventually_eq_of_mem_U f 𝓛X s ι hD hxQ k sk hk
-  exact hPQ (poly_eq_of_eventually_eq (max d₀ d₁) fun d hd => by
-    rw [← h₀ d (le_of_max_le_left hd), h₁ d (le_of_max_le_right hd)])
-
-theorem Datum.isClosed_U (D : Datum S') (hD : D.Computes f 𝓛X s ι) (P : Polynomial ℚ) :
-    IsClosed ((D.U P : Set (Spec (CommRingCat.of S')))) := by
-  rw [← isOpen_compl_iff]
-  have hc : ((D.U P : Set (Spec (CommRingCat.of S'))))ᶜ =
-      ((⨆ j : {j : D.J // D.Pj j ≠ P}, PrimeSpectrum.basicOpen (D.r j.1) :
-        (Spec (CommRingCat.of S')).Opens) : Set (Spec (CommRingCat.of S'))) := by
-    ext x
-    rw [Set.mem_compl_iff, SetLike.mem_coe, SetLike.mem_coe]
-    constructor
-    · intro hx
-      obtain ⟨j, hj⟩ := D.exists_mem_basicOpen x
-      exact TopologicalSpace.Opens.mem_iSup.mpr ⟨⟨j, fun hjP => hx (hjP ▸ D.basicOpen_le_U j hj)⟩,
-        hj⟩
-    · intro hx' hx
-      obtain ⟨⟨j, hjP⟩, hj⟩ := TopologicalSpace.Opens.mem_iSup.mp hx'
-      obtain ⟨k, _, _, sk, hk⟩ := exists_geomPoint x
-      obtain ⟨d₀, h₀⟩ := D.eventually_eq_of_mem_U f 𝓛X s ι hD hx k sk hk
-      obtain ⟨d₁, h₁⟩ := D.eventually_eq_of_mem_U f 𝓛X s ι hD (D.basicOpen_le_U j hj) k sk hk
-      exact hjP (poly_eq_of_eventually_eq (max d₀ d₁) fun d hd => by
-        rw [← h₁ d (le_of_max_le_right hd), h₀ d (le_of_max_le_left hd)])
-  rw [hc]
-  exact TopologicalSpace.Opens.isOpen _
-
-theorem Datum.isAffineOpen_U (D : Datum S') (hD : D.Computes f 𝓛X s ι) (P : Polynomial ℚ) :
-    IsAffineOpen (D.U P) := by
-  have hclopen : IsClopen ((D.U P : Set (Spec (CommRingCat.of S')))) :=
-    ⟨D.isClosed_U f 𝓛X s ι hD P, (D.U P).isOpen⟩
-  obtain ⟨e, -, hUe⟩ := PrimeSpectrum.isClopen_iff.mp hclopen
-  have hU : D.U P = PrimeSpectrum.basicOpen e := SetLike.coe_injective hUe
-  rw [hU, ← basicOpen_eq_of_affine]
-  exact (isAffineOpen_top (Spec (CommRingCat.of S'))).basicOpen _
-
-end Pieces
-
-section Rings
-
-variable {S' : Type u} [CommRing S']
-
-/-- The homomorphism restricting elements of the affine base ring to sections on an open. -/
-def resHom (U : (Spec (CommRingCat.of S')).Opens) : S' →+* Γ(Spec (CommRingCat.of S'), U) :=
-  ((Scheme.ΓSpecIso (CommRingCat.of S')).inv ≫ (Spec (CommRingCat.of S')).presheaf.map (homOfLE
-    le_top).op).hom
-
-theorem specMap_resHom (U : (Spec (CommRingCat.of S')).Opens) (hU : IsAffineOpen U) :
-    Spec.map (CommRingCat.ofHom (resHom U)) = hU.fromSpec := by
-  rw [resHom, CommRingCat.ofHom_hom, Spec.map_comp, ← IsAffineOpen.fromSpec_toSpecΓ hU,
-    Category.assoc,
-    toSpecΓ_SpecMap_ΓSpecIso_inv, Category.comp_id]
-
-end Rings
-
-section Main
-
-variable {S : Type u} [CommRing S] {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of S))
-  (𝓛X : X.Modules)
-  (hX₁ : Scheme.Modules.IsInvertible 𝓛X) (hX₂ : Scheme.Modules.ClosedImmersionBySections 𝓛X f)
-  (C : Polynomial ℚ → Scheme.{u}) (πC : ∀ P : Polynomial ℚ, C P ⟶ Spec (CommRingCat.of S))
-  (ptC : ∀ (P : Polynomial ℚ) (S' : Type u) [CommRing S'] (s : Spec (CommRingCat.of S') ⟶ Spec
-    (CommRingCat.of S))
-      (Z : Scheme.{u}) (ι : Z ⟶ pullback f s), IsClosedImmersion ι → Flat (ι ≫ pullback.snd f s) →
-        LocallyOfFinitePresentation (ι ≫ pullback.snd f s) →
-        (∀ (k : Type u) [Field k] [IsAlgClosed k] (sk : S' →+* k), ∃ d₀ : ℕ, ∀ d : ℕ, d₀ ≤ d →
-          ((hF f 𝓛X s ι k sk d : ℕ) : ℚ) = P.eval (d : ℚ)) → SchemeHomOver s (πC P))
-
-/-- A closed family that is flat and locally of finite presentation over the chosen base. -/
-structure Sub (S' : Type u) [CommRing S'] (s : Spec (CommRingCat.of S') ⟶ Spec (CommRingCat.of S))
-  where
-  /-- The scheme underlying the closed family. -/
+/-- An embedded family over an affine test scheme. -/
+structure Family (f : X ⟶ Spec (.of R)) (s : Spec (.of A) ⟶ Spec (.of R)) where
+  /-- The total space of the family. -/
   Z : Scheme.{u}
-  /-- The morphism embedding the family into the ambient base change. -/
-  ι : Z ⟶ pullback f s
-  /-- The family morphism is a closed immersion. -/
-  hι : IsClosedImmersion ι
-  /-- The family is flat over the base. -/
-  hfl : Flat (ι ≫ pullback.snd f s)
-  /-- The family is locally of finite presentation over the base. -/
-  hfp : LocallyOfFinitePresentation (ι ≫ pullback.snd f s)
+  /-- The embedding into the pullback of the ambient scheme. -/
+  i : Z ⟶ pullback f s
+  /-- The embedding is closed. -/
+  closed : IsClosedImmersion i
+  /-- The family is flat over the test scheme. -/
+  flat : Flat (i ≫ pullback.snd f s)
+  /-- The family is locally of finite presentation over the test scheme. -/
+  fp : LocallyOfFinitePresentation (i ≫ pullback.snd f s)
 
-variable {S' : Type u} [CommRing S'] (s : Spec (CommRingCat.of S') ⟶ Spec (CommRingCat.of S))
+variable {f : X ⟶ Spec (.of R)} {s : Spec (.of A) ⟶ Spec (.of R)}
+  {t : Spec (.of B) ⟶ Spec (.of R)} {r : Spec (.of E) ⟶ Spec (.of R)}
 
-include hX₁ hX₂ in
-theorem exists_datum (A : Sub f S' s) : ∃ D : Datum S', D.Computes f 𝓛X s A.ι := by
-  obtain ⟨J, hJ, r, hr, Pj, h⟩ :=
-    AlgebraicGeometry.exists_cover_geomFibreH0Finrank_tensorPow_eq_eval
-      S f 𝓛X hX₁ hX₂ S' s (Spec.preimage s).hom
-        (by rw [CommRingCat.ofHom_hom, Spec.map_preimage]) A.Z A.ι A.hι A.hfl A.hfp
-  exact ⟨⟨J, hJ, r, hr, Pj⟩, h⟩
+namespace Family
 
-/-- The chosen finite basic-open cover on which the family has polynomial section dimensions. -/
-def datum (A : Sub f S' s) : Datum S' := (exists_datum f 𝓛X hX₁ hX₂ s A).choose
+variable (F : Family f s)
 
-theorem datum_computes (A : Sub f S' s) : (datum f 𝓛X hX₁ hX₂ s A).Computes f 𝓛X s A.ι :=
-  (exists_datum f 𝓛X hX₁ hX₂ s A).choose_spec
+/-- The structure morphism to the affine test scheme. -/
+abbrev base := F.i ≫ pullback.snd f s
 
-/-- The closed family after base change to the ring of sections of an open in the base. -/
-def Sub.res (A : Sub f S' s) (U : (Spec (CommRingCat.of S')).Opens) :
-    Sub f Γ(Spec (CommRingCat.of S'), U) (Spec.map (CommRingCat.ofHom (resHom U)) ≫ s) where
-  Z := Res f (resHom U) s _ rfl A.ι
-  ι := resι f (resHom U) s _ rfl A.ι
-  hι := (res_props f (resHom U) s _ rfl A.ι A.hι A.hfl A.hfp).1
-  hfl := (res_props f (resHom U) s _ rfl A.ι A.hι A.hfl A.hfp).2.1
-  hfp := (res_props f (resHom U) s _ rfl A.ι A.hι A.hfl A.hfp).2.2
+/-- The projection to the original ambient scheme. -/
+abbrev ambient := F.i ≫ pullback.fst f s
 
-theorem res_hasHP (A : Sub f S' s) (P : Polynomial ℚ)
-    (k : Type u) [Field k] [IsAlgClosed k] (sk : Γ(Spec (CommRingCat.of S'), (datum f 𝓛X hX₁ hX₂ s
-      A).U P) →+* k) :
-    ∃ d₀ : ℕ, ∀ d : ℕ, d₀ ≤ d →
-      ((hF f 𝓛X (Spec.map (CommRingCat.ofHom (resHom ((datum f 𝓛X hX₁ hX₂ s A).U P))) ≫ s)
-          (A.res f s ((datum f 𝓛X hX₁ hX₂ s A).U P)).ι k sk d : ℕ) : ℚ) = P.eval (d : ℚ) := by
-  have hD := datum_computes f 𝓛X hX₁ hX₂ s A
-  have hU : IsAffineOpen ((datum f 𝓛X hX₁ hX₂ s A).U P) :=
-    (datum f 𝓛X hX₁ hX₂ s A).isAffineOpen_U f 𝓛X s A.ι hD P
-  let y : PrimeSpectrum Γ(Spec (CommRingCat.of S'), (datum f 𝓛X hX₁ hX₂ s A).U P) :=
-    ⟨RingHom.ker sk, RingHom.ker_isPrime sk⟩
-  have hxU : (Spec.map (CommRingCat.ofHom (resHom ((datum f 𝓛X hX₁ hX₂ s A).U P)))).base y ∈
-      (datum f 𝓛X hX₁ hX₂ s A).U P := by
-    rw [specMap_resHom _ hU]
-    have hy : hU.fromSpec.base y ∈ Set.range hU.fromSpec.base := ⟨y, rfl⟩
-    rwa [hU.range_fromSpec] at hy
-  have hk : RingHom.ker (sk.comp (resHom ((datum f 𝓛X hX₁ hX₂ s A).U P))) =
-      ((Spec.map (CommRingCat.ofHom (resHom ((datum f 𝓛X hX₁ hX₂ s A).U P)))).base y).asIdeal := by
-    change _ = (PrimeSpectrum.comap (resHom ((datum f 𝓛X hX₁ hX₂ s A).U P)) y).asIdeal
-    rw [PrimeSpectrum.comap_asIdeal]
-    exact (RingHom.comap_ker sk _).symm
-  obtain ⟨d₀, h⟩ := (datum f 𝓛X hX₁ hX₂ s A).eventually_eq_of_mem_U f 𝓛X s A.ι hD hxU k
-    (sk.comp (resHom ((datum f 𝓛X hX₁ hX₂ s A).U P))) hk
-  refine ⟨d₀, fun d hd => ?_⟩
-  have hbc := hF_baseChange f 𝓛X (resHom ((datum f 𝓛X hX₁ hX₂ s A).U P)) s _ rfl A.ι
-    (A.res f s ((datum f 𝓛X hX₁ hX₂ s A).U P)).ι (resE f (resHom ((datum f 𝓛X hX₁ hX₂ s A).U P)) s
-      _ rfl A.ι)
-    (res_isPullback f _ s _ rfl A.ι) (res_comm f _ s _ rfl A.ι) k sk d
-  rw [hbc]
-  exact h d hd
+/-- A Cartesian family map respecting the embedding in the fixed ambient scheme. -/
+def Along (G : Family f t) (a : Spec (.of B) ⟶ Spec (.of A)) : Prop :=
+  ∃ e : G.Z ⟶ F.Z, IsPullback e G.base F.base a ∧ e ≫ F.ambient = G.ambient
 
-/-- The morphism from the open with fixed Hilbert polynomial into its representing scheme. -/
-def v (A : Sub f S' s) (P : Polynomial ℚ) : ((datum f 𝓛X hX₁ hX₂ s A).U P : Scheme.{u}) ⟶ C P :=
-  ((datum f 𝓛X hX₁ hX₂ s A).isAffineOpen_U f 𝓛X s A.ι (datum_computes f 𝓛X hX₁ hX₂ s A)
-    P).isoSpec.hom ≫
-    (ptC P _ (Spec.map (CommRingCat.ofHom (resHom ((datum f 𝓛X hX₁ hX₂ s A).U P))) ≫ s)
-      (A.res f s _).Z (A.res f s _).ι (A.res f s _).hι (A.res f s _).hfl (A.res f s _).hfp
-      (res_hasHP f 𝓛X hX₁ hX₂ s A P)).1
+variable {F} {G : Family f t} {H : Family f r}
+  {a : Spec (.of B) ⟶ Spec (.of A)} {b : Spec (.of E) ⟶ Spec (.of B)}
 
-theorem existsUnique_ptHom (A : Sub f S' s) :
-    ∃! u : Spec (CommRingCat.of S') ⟶ ∐ C,
-      ∀ P, ((datum f 𝓛X hX₁ hX₂ s A).U P).ι ≫ u = v f 𝓛X hX₁ hX₂ C πC ptC s A P ≫ Sigma.ι C P :=
-  AlgebraicGeometry.Scheme.existsUnique_hom_sigma_of_disjoint_iSup_eq_top C (fun P => (datum f 𝓛X
-    hX₁ hX₂ s A).U P)
-    (fun P Q h => (datum f 𝓛X hX₁ hX₂ s A).disjoint_U f 𝓛X s A.ι (datum_computes f 𝓛X hX₁ hX₂ s A)
-      (P := P) (Q := Q) h)
-    ((datum f 𝓛X hX₁ hX₂ s A).iSup_U) (v f 𝓛X hX₁ hX₂ C πC ptC s A)
+theorem Along.comp (h : F.Along G a) (k : G.Along H b) : F.Along H (b ≫ a) := by
+  obtain ⟨e, he, ex⟩ := h
+  obtain ⟨d, hd, dx⟩ := k
+  exact ⟨d ≫ e, hd.paste_horiz he, by rw [Category.assoc, ex, dx]⟩
 
-/-- The morphism into the disjoint union obtained by gluing the polynomial-indexed local points. -/
-def ptHom (A : Sub f S' s) : Spec (CommRingCat.of S') ⟶ ∐ C :=
-  (existsUnique_ptHom f 𝓛X hX₁ hX₂ C πC ptC s A).exists.choose
+theorem Along.cancel (h : F.Along G a) (k : F.Along H (b ≫ a)) : G.Along H b := by
+  obtain ⟨e, he, ex⟩ := h
+  obtain ⟨d, hd, dx⟩ := k
+  have w : d ≫ F.base = (H.base ≫ b) ≫ a := hd.w.trans (Category.assoc _ _ _).symm
+  let v := he.lift d (H.base ≫ b) w
+  have ve : v ≫ e = d := he.lift_fst _ _ _
+  refine ⟨v, IsPullback.of_right ?_ (he.lift_snd _ _ _) he, ?_⟩
+  · rw [ve]
+    exact hd
+  · rw [← ex, ← Category.assoc, ve, dx]
 
-theorem ptHom_spec (A : Sub f S' s) (P : Polynomial ℚ) :
-    ((datum f 𝓛X hX₁ hX₂ s A).U P).ι ≫ ptHom f 𝓛X hX₁ hX₂ C πC ptC s A =
-      v f 𝓛X hX₁ hX₂ C πC ptC s A P ≫ Sigma.ι C P :=
-  (existsUnique_ptHom f 𝓛X hX₁ hX₂ C πC ptC s A).exists.choose_spec P
+variable (F)
 
-theorem ptHom_unique (A : Sub f S' s) (u : Spec (CommRingCat.of S') ⟶ ∐ C)
-    (hu : ∀ P, ((datum f 𝓛X hX₁ hX₂ s A).U P).ι ≫ u = v f 𝓛X hX₁ hX₂ C πC ptC s A P ≫ Sigma.ι C P) :
-    u = ptHom f 𝓛X hX₁ hX₂ C πC ptC s A :=
-  (existsUnique_ptHom f 𝓛X hX₁ hX₂ C πC ptC s A).unique hu
-    (existsUnique_ptHom f 𝓛X hX₁ hX₂ C πC ptC s A).exists.choose_spec
+/-- Restriction is given by the usual pullback of the closed immersion. -/
+theorem restrict (a : Spec (.of B) ⟶ Spec (.of A)) :
+    ∃ G : Family f (a ≫ s), F.Along G a := by
+  let u : SchemeHomOver (a ≫ s) s := ⟨a, rfl⟩
+  let j := RelPicard.baseChangeSnd f u
+  have cart := IsPullback.of_hasPullback F.i j
+  have outer := cart.paste_vert (RelPicard.isPullback_baseChangeSnd f u)
+  refine ⟨⟨_, pullback.snd F.i j,
+    MorphismProperty.of_isPullback (P := @IsClosedImmersion) cart F.closed,
+    MorphismProperty.of_isPullback (P := @Flat) outer F.flat,
+    MorphismProperty.of_isPullback (P := @LocallyOfFinitePresentation) outer F.fp⟩,
+    pullback.fst F.i j, outer, ?_⟩
+  change pullback.fst F.i j ≫ F.i ≫ pullback.fst f s =
+    pullback.snd F.i j ≫ pullback.fst f (a ≫ s)
+  rw [← Category.assoc, cart.w, Category.assoc, RelPicard.baseChangeSnd_over_curve]
 
-theorem ptHom_over (A : Sub f S' s) : ptHom f 𝓛X hX₁ hX₂ C πC ptC s A ≫ Sigma.desc πC = s := by
-  apply Scheme.hom_ext_of_forall
-  intro x
-  have hx : x ∈ ((⨆ P, (datum f 𝓛X hX₁ hX₂ s A).U P : (Spec (CommRingCat.of S')).Opens)) := by
-    rw [(datum f 𝓛X hX₁ hX₂ s A).iSup_U]; trivial
-  obtain ⟨P, hP⟩ := TopologicalSpace.Opens.mem_iSup.mp hx
-  refine ⟨(datum f 𝓛X hX₁ hX₂ s A).U P, hP, ?_⟩
-  have hU : IsAffineOpen ((datum f 𝓛X hX₁ hX₂ s A).U P) :=
-    (datum f 𝓛X hX₁ hX₂ s A).isAffineOpen_U f 𝓛X s A.ι (datum_computes f 𝓛X hX₁ hX₂ s A) P
-  have h2 := (ptC P _ _ (A.res f s ((datum f 𝓛X hX₁ hX₂ s A).U P)).Z (A.res f s _).ι (A.res f s
-    _).hι
-    (A.res f s _).hfl (A.res f s _).hfp (res_hasHP f 𝓛X hX₁ hX₂ s A P)).2
-  rw [← Category.assoc, ptHom_spec, Category.assoc, Sigma.ι_comp_desc]
-  dsimp only [v]
-  rw [Category.assoc, h2, specMap_resHom _ hU, ← IsAffineOpen.isoSpec_inv_ι, Category.assoc,
-    Iso.hom_inv_id_assoc]
+variable (L : X.Modules)
 
-/-- The point over the base defined by the glued morphism into the disjoint union. -/
-def pt (A : Sub f S' s) : SchemeHomOver s (Sigma.desc πC) :=
-  ⟨ptHom f 𝓛X hX₁ hX₂ C πC ptC s A, ptHom_over f 𝓛X hX₁ hX₂ C πC ptC s A⟩
+/-- Dimension of the sections of the given tensor power on a geometric fibre. -/
+abbrev rank {k : Type u} [Field k] (φ : A →+* k) (n : ℕ) : ℚ :=
+  (Scheme.Modules.geomFibreH0Finrank F.base
+    (((Scheme.Modules.pullback F.ambient).obj L).tensorPow n) k φ : ℕ)
 
-end Main
+/-- The polynomial gives the dimensions of sections in all large degrees. -/
+def Computes {k : Type u} [Field k] (φ : A →+* k) (P : Index) : Prop :=
+  ∃ N : ℕ, ∀ n ≥ N, F.rank L φ n = P.eval (n : ℚ)
 
-section Clauses
+/-- One polynomial computes the ranks on all geometric fibres. -/
+def Constant (P : Index) : Prop :=
+  ∀ (k : Type u) [Field k] [IsAlgClosed k] (φ : A →+* k), F.Computes L φ P
 
-variable {S : Type u} [CommRing S] {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of S))
-  (𝓛X : X.Modules)
-  (hX₁ : Scheme.Modules.IsInvertible 𝓛X) (hX₂ : Scheme.Modules.ClosedImmersionBySections 𝓛X f)
-  (C : Polynomial ℚ → Scheme.{u}) (πC : ∀ P : Polynomial ℚ, C P ⟶ Spec (CommRingCat.of S))
-  (ptC : ∀ (P : Polynomial ℚ) (S' : Type u) [CommRing S'] (s : Spec (CommRingCat.of S') ⟶ Spec
-    (CommRingCat.of S))
-      (Z : Scheme.{u}) (ι : Z ⟶ pullback f s), IsClosedImmersion ι → Flat (ι ≫ pullback.snd f s) →
-        LocallyOfFinitePresentation (ι ≫ pullback.snd f s) →
-        (∀ (k : Type u) [Field k] [IsAlgClosed k] (sk : S' →+* k), ∃ d₀ : ℕ, ∀ d : ℕ, d₀ ≤ d →
-          ((hF f 𝓛X s ι k sk d : ℕ) : ℚ) = P.eval (d : ℚ)) → SchemeHomOver s (πC P))
-  (hnatC : ∀ (P : Polynomial ℚ),
-      (∀ (S' S'' : Type u) [CommRing S'] [CommRing S''] (ψ : S' →+* S'')
-          (s : Spec (CommRingCat.of S') ⟶ Spec (CommRingCat.of S)) (s'' : Spec (CommRingCat.of S'')
-            ⟶ Spec (CommRingCat.of S))
-          (hs : Spec.map (CommRingCat.ofHom ψ) ≫ s = s'')
-          (Z : Scheme.{u}) (ι : Z ⟶ pullback f s) (hι : IsClosedImmersion ι) (hfl : Flat (ι ≫
-            pullback.snd f s))
-          (hfp : LocallyOfFinitePresentation (ι ≫ pullback.snd f s))
-          (hHP : (∀ (k : Type u) [Field k] [IsAlgClosed k] (sk : S' →+* k),
-            ∃ d₀ : ℕ, ∀ d : ℕ, d₀ ≤ d
-            →
-            ((hF f 𝓛X s ι k sk d : ℕ) : ℚ) = P.eval (d : ℚ)))
-          (Z'' : Scheme.{u}) (ι'' : Z'' ⟶ pullback f s'') (hι'' : IsClosedImmersion ι'') (hfl'' :
-            Flat (ι'' ≫ pullback.snd f s''))
-          (hfp'' : LocallyOfFinitePresentation (ι'' ≫ pullback.snd f s''))
-          (hHP'' : (∀ (k : Type u) [Field k] [IsAlgClosed k] (sk : S'' →+* k), ∃ d₀ : ℕ, ∀ d : ℕ, d₀
-            ≤ d →
-            ((hF f 𝓛X s'' ι'' k sk d : ℕ) : ℚ) = P.eval (d : ℚ)))
-          (e : Z'' ⟶ Z),
-          IsPullback e (ι'' ≫ pullback.snd f s'') (ι ≫ pullback.snd f s) (Spec.map
-            (CommRingCat.ofHom ψ)) →
-          ι'' ≫ bcMap f ψ s s'' hs = e ≫ ι →
-          (ptC P S'' s'' Z'' ι'' hι'' hfl'' hfp'' hHP'').1 = Spec.map (CommRingCat.ofHom ψ) ≫ (ptC
-            P S' s Z ι hι hfl hfp hHP).1))
+/-- The polynomial computes the ranks at every geometric lift of a given prime. -/
+def AtPrime (x : Spec (.of A)) (P : Index) : Prop :=
+  ∀ (k : Type u) [Field k] [IsAlgClosed k] (φ : A →+* k), RingHom.ker φ = x.asIdeal →
+    F.Computes L φ P
 
-theorem isoSpec_hom_specMap_appLE {T T'' : Scheme.{u}} (g : T'' ⟶ T) {U : T.Opens} {U'' : T''.Opens}
-    (hU : IsAffineOpen U) (hU'' : IsAffineOpen U'') (hle : U'' ≤ g ⁻¹ᵁ U) :
-    hU''.isoSpec.hom ≫ Spec.map (g.appLE U U'' hle) = g.resLE U U'' hle ≫ hU.isoSpec.hom := by
-  rw [← cancel_mono hU.isoSpec.inv, Category.assoc, Category.assoc, Iso.hom_inv_id,
-    Category.comp_id,
-    ← cancel_mono U.ι, Category.assoc, Category.assoc, IsAffineOpen.isoSpec_inv_ι,
-    IsAffineOpen.SpecMap_appLE_fromSpec g hU hU'' hle, Scheme.Hom.resLE_comp_ι,
-    ← IsAffineOpen.isoSpec_inv_ι, Category.assoc, Iso.hom_inv_id_assoc]
+theorem atPrime_unique {x : Spec (.of A)} {P Q : Index}
+    (p : F.AtPrime L x P) (q : F.AtPrime L x Q) : P = Q := by
+  have : x.asIdeal.IsPrime := (show PrimeSpectrum A from x).isPrime
+  let K := x.asIdeal.ResidueField
+  let i := algebraMap K (AlgebraicClosure K)
+  let z := i.comp (algebraMap A K)
+  have ker : RingHom.ker z = x.asIdeal := by
+    refine Eq.trans ?_ (Ideal.ker_algebraMap_residueField x.asIdeal)
+    ext a
+    change i (algebraMap A K a) = 0 ↔ algebraMap A K a = 0
+    exact map_eq_zero_iff i i.injective
+  obtain ⟨m, hm⟩ := p _ z ker
+  obtain ⟨n, hn⟩ := q _ z ker
+  let g : ℕ → ℚ := fun d => ((max m n + d : ℕ) : ℚ)
+  have inj : Function.Injective g :=
+    fun _ _ h => Nat.add_left_cancel ((Nat.cast_injective (R := ℚ)) h)
+  apply Polynomial.eq_of_infinite_eval_eq
+  apply (Set.infinite_range_of_injective inj).mono
+  rintro _ ⟨d, rfl⟩
+  exact (hm _ ((le_max_left m n).trans (Nat.le_add_right _ d))).symm.trans
+    (hn _ ((le_max_right m n).trans (Nat.le_add_right _ d)))
 
-variable {S' S'' : Type u} [CommRing S'] [CommRing S'']
+theorem transport {F : Family f s} (h : F.Along G a) (x : Spec (.of B)) {P : Index}
+    (hp : F.AtPrime L (a x) P) : G.AtPrime L x P := by
+  let ψ := (Spec.preimage a).hom
+  have ah : Spec.map (CommRingCat.ofHom ψ) = a := Spec.map_preimage a
+  obtain ⟨e, he, hov⟩ := h
+  rw [← ah] at he hp
+  intro k _ _ φ hx
+  have ker : RingHom.ker (φ.comp ψ) =
+      (Spec.map (CommRingCat.ofHom ψ) x).asIdeal := by
+    rw [← RingHom.comap_ker, hx]
+    rfl
+  obtain ⟨N, hN⟩ := hp k _ ker
+  let eq := (Scheme.Modules.pullbackComp e F.ambient).app L ≪≫
+    (Scheme.Modules.pullbackCongr hov).app L
+  refine ⟨N, fun n hn => Eq.trans ?_ (hN n hn)⟩
+  apply congrArg (fun m : ℕ => (m : ℚ))
+  exact Scheme.Modules.geomFibreH0Finrank_eq_of_isPullback ψ F.base G.base e he _ _
+    (Scheme.Modules.pullbackTensorPowIso e _ n ≪≫ Scheme.Modules.tensorPowMapIso eq n) k φ
 
-theorem U_baseChange (ψ : S' →+* S'')
-    (s : Spec (CommRingCat.of S') ⟶ Spec (CommRingCat.of S)) (s'' : Spec (CommRingCat.of S'') ⟶
-      Spec (CommRingCat.of S))
-    (hs : Spec.map (CommRingCat.ofHom ψ) ≫ s = s'') (A : Sub f S' s) (A'' : Sub f S'' s'') (e :
-      A''.Z ⟶ A.Z)
-    (he : IsPullback e (A''.ι ≫ pullback.snd f s'') (A.ι ≫ pullback.snd f s) (Spec.map
-      (CommRingCat.ofHom ψ)))
-    (hcomm : A''.ι ≫ bcMap f ψ s s'' hs = e ≫ A.ι) (P : Polynomial ℚ) :
-    (datum f 𝓛X hX₁ hX₂ s'' A'').U P = Spec.map (CommRingCat.ofHom ψ) ⁻¹ᵁ (datum f 𝓛X hX₁ hX₂ s
-      A).U P := by
-  have hD := datum_computes f 𝓛X hX₁ hX₂ s A
-  have hD'' := datum_computes f 𝓛X hX₁ hX₂ s'' A''
-  have key : ∀ x'' : Spec (CommRingCat.of S''),
-      x'' ∈ (datum f 𝓛X hX₁ hX₂ s'' A'').U P ↔
-        (Spec.map (CommRingCat.ofHom ψ)).base x'' ∈ (datum f 𝓛X hX₁ hX₂ s A).U P := by
-    intro x''
-    obtain ⟨k, _, _, sk, hk⟩ := exists_geomPoint x''
-    have hk' : RingHom.ker (sk.comp ψ) = ((Spec.map (CommRingCat.ofHom ψ)).base x'').asIdeal := by
-      exact (RingHom.comap_ker sk ψ).symm.trans (congrArg (Ideal.comap ψ) hk)
-    have hbc : ∀ d : ℕ, hF f 𝓛X s'' A''.ι k sk d = hF f 𝓛X s A.ι k (sk.comp ψ) d := fun d =>
-      hF_baseChange f 𝓛X ψ s s'' hs A.ι A''.ι e he hcomm k sk d
-    constructor
-    · intro hx
-      obtain ⟨d₀, h₀⟩ := (datum f 𝓛X hX₁ hX₂ s'' A'').eventually_eq_of_mem_U f 𝓛X s'' A''.ι hD'' hx
-        k sk hk
-      exact (datum f 𝓛X hX₁ hX₂ s A).mem_U_of_eventually_eq f 𝓛X s A.ι hD k (sk.comp ψ) hk'
-        ⟨d₀, fun d hd => by rw [← hbc d]; exact h₀ d hd⟩
-    · intro hx
-      obtain ⟨d₀, h₀⟩ := (datum f 𝓛X hX₁ hX₂ s A).eventually_eq_of_mem_U f 𝓛X s A.ι hD hx k
-        (sk.comp ψ) hk'
-      exact (datum f 𝓛X hX₁ hX₂ s'' A'').mem_U_of_eventually_eq f 𝓛X s'' A''.ι hD'' k sk hk
-        ⟨d₀, fun d hd => by rw [hbc d]; exact h₀ d hd⟩
-  exact TopologicalSpace.Opens.ext (Set.ext key)
-include hnatC in
-theorem pt_const (s : Spec (CommRingCat.of S') ⟶ Spec (CommRingCat.of S)) (P : Polynomial ℚ) (A :
-  Sub f S' s)
-    (hHP : ∀ (k : Type u) [Field k] [IsAlgClosed k] (sk : S' →+* k), ∃ d₀ : ℕ, ∀ d : ℕ, d₀ ≤ d →
-      ((hF f 𝓛X s A.ι k sk d : ℕ) : ℚ) = P.eval (d : ℚ)) :
-    (pt f 𝓛X hX₁ hX₂ C πC ptC s A).1 = (ptC P S' s A.Z A.ι A.hι A.hfl A.hfp hHP).1 ≫ Sigma.ι C P :=
-      by
-  classical
-  have hDc := datum_computes f 𝓛X hX₁ hX₂ s A
-  have hUa := (datum f 𝓛X hX₁ hX₂ s A).isAffineOpen_U f 𝓛X s A.ι hDc P
-  have hU : (datum f 𝓛X hX₁ hX₂ s A).U P = ⊤ := top_le_iff.mp fun x _ => by
-    obtain ⟨k, _, _, sk, hk⟩ := exists_geomPoint x
-    exact (datum f 𝓛X hX₁ hX₂ s A).mem_U_of_eventually_eq f 𝓛X s A.ι hDc k sk hk (hHP k sk)
-  have hiso : IsIso ((⊤ : (Spec (CommRingCat.of S')).Opens).ι) :=
-    ⟨⟨(Spec (CommRingCat.of S')).topIso.inv, Scheme.ι_toIso_inv _, Scheme.toIso_inv_ι _⟩⟩
-  have : IsIso ((datum f 𝓛X hX₁ hX₂ s A).U P).ι := by
-    rw [← Scheme.isoOfEq_hom_ι _ hU]; infer_instance
-  rw [← cancel_epi ((datum f 𝓛X hX₁ hX₂ s A).U P).ι]
-  change ((datum f 𝓛X hX₁ hX₂ s A).U P).ι ≫ ptHom f 𝓛X hX₁ hX₂ C πC ptC s A = _
-  rw [ptHom_spec]
-  have key := hnatC P S' _ (resHom ((datum f 𝓛X hX₁ hX₂ s A).U P)) s _ rfl A.Z A.ι A.hι A.hfl A.hfp
-    hHP
-    (A.res f s ((datum f 𝓛X hX₁ hX₂ s A).U P)).Z (A.res f s ((datum f 𝓛X hX₁ hX₂ s A).U P)).ι
-    (A.res f s _).hι (A.res f s _).hfl (A.res f s _).hfp (res_hasHP f 𝓛X hX₁ hX₂ s A P)
-    (resE f (resHom _) s _ rfl A.ι) (res_isPullback f (resHom _) s _ rfl A.ι) (res_comm f (resHom
-      _) s _ rfl A.ι)
-  simp only [v, Category.assoc]
-  rw [key, specMap_resHom _ hUa, ← IsAffineOpen.isoSpec_inv_ι]
-  simp only [Category.assoc, Iso.hom_inv_id_assoc]
-include hnatC in
-theorem pt_nat (ψ : S' →+* S'')
-    (s : Spec (CommRingCat.of S') ⟶ Spec (CommRingCat.of S)) (s'' : Spec (CommRingCat.of S'') ⟶
-      Spec (CommRingCat.of S))
-    (hs : Spec.map (CommRingCat.ofHom ψ) ≫ s = s'') (A : Sub f S' s) (A'' : Sub f S'' s'') (e :
-      A''.Z ⟶ A.Z)
-    (he : IsPullback e (A''.ι ≫ pullback.snd f s'') (A.ι ≫ pullback.snd f s) (Spec.map
-      (CommRingCat.ofHom ψ)))
-    (hcomm : A''.ι ≫ bcMap f ψ s s'' hs = e ≫ A.ι) :
-    (pt f 𝓛X hX₁ hX₂ C πC ptC s'' A'').1 = Spec.map (CommRingCat.ofHom ψ) ≫ (pt f 𝓛X hX₁ hX₂ C πC
-      ptC s A).1 := by
-  classical
-  have hDc := datum_computes f 𝓛X hX₁ hX₂ s A
-  have hDc'' := datum_computes f 𝓛X hX₁ hX₂ s'' A''
-  change ptHom f 𝓛X hX₁ hX₂ C πC ptC s'' A'' = Spec.map (CommRingCat.ofHom ψ) ≫ ptHom f 𝓛X hX₁ hX₂
-    C πC ptC s A
-  symm
-  apply ptHom_unique
+theorem constant_iff (P : Index) :
+    F.Constant L P ↔ ∀ x : Spec (.of A), F.AtPrime L x P := by
+  refine ⟨fun h _ k _ _ φ _ => h k φ, fun h k _ _ φ => ?_⟩
+  exact h (show PrimeSpectrum A from ⟨RingHom.ker φ, RingHom.ker_isPrime φ⟩) k φ rfl
+
+private theorem powers {Y : Scheme.{u}} (M : Y.Modules) (n : ℕ) :
+    M.tensorPow n = M.iteratedRightTensor n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => exact congrArg (fun N => N ⊗ M) ih
+
+theorem labels (line : Scheme.Modules.IsInvertible L)
+    (embed : Scheme.Modules.ClosedImmersionBySections L f) :
+    ∃ l : Spec (.of A) → Index, IsLocallyConstant l ∧
+      ∀ x : Spec (.of A), F.AtPrime L x (l x) := by
+  obtain ⟨I, _, g, span, poly, eval⟩ := exists_cover_geomFibreH0Finrank_tensorPow_eq_eval
+    R f L line embed A s (Spec.preimage s).hom (Spec.map_preimage s).symm F.Z F.i
+    F.closed F.flat F.fp
+  have localPoly (i : I) (x : Spec (.of A)) (hx : x ∈ PrimeSpectrum.basicOpen (g i)) :
+      F.AtPrime L x (poly i) := by
+    intro k _ _ φ ker
+    have unit : IsUnit (φ (g i)) := by
+      apply isUnit_iff_ne_zero.mpr
+      intro eq
+      exact (PrimeSpectrum.mem_basicOpen _ _).mp hx
+        (ker ▸ (show g i ∈ RingHom.ker φ from eq))
+    obtain ⟨N, h⟩ := eval i k φ unit
+    refine ⟨N, fun d hd => ?_⟩
+    unfold rank
+    rw [powers]
+    exact h d hd
+  have hit (x : Spec (.of A)) : ∃ i, x ∈ PrimeSpectrum.basicOpen (g i) := by
+    have all : (⨆ i, PrimeSpectrum.basicOpen (g i)) = ⊤ :=
+      PrimeSpectrum.iSup_basicOpen_eq_top_iff.mpr span
+    exact Opens.mem_iSup.mp (show x ∈ ⨆ i, PrimeSpectrum.basicOpen (g i) by rw [all]; trivial)
+  choose index mem using hit
+  let label := fun x => poly (index x)
+  have valid (x : Spec (.of A)) : F.AtPrime L x (label x) := localPoly _ x (mem x)
+  refine ⟨label, IsLocallyConstant.iff_isOpen_fiber.mpr ?_, valid⟩
   intro P
-  have hUeq := U_baseChange f 𝓛X hX₁ hX₂ ψ s s'' hs A A'' e he hcomm P
-  have hle : (datum f 𝓛X hX₁ hX₂ s'' A'').U P ≤
-      Spec.map (CommRingCat.ofHom ψ) ⁻¹ᵁ (datum f 𝓛X hX₁ hX₂ s A).U P := hUeq.le
-  have hUa := (datum f 𝓛X hX₁ hX₂ s A).isAffineOpen_U f 𝓛X s A.ι hDc P
-  have hUa'' := (datum f 𝓛X hX₁ hX₂ s'' A'').isAffineOpen_U f 𝓛X s'' A''.ι hDc'' P
-  obtain ⟨φ, hφ⟩ : ∃ φ, φ = (Spec.map (CommRingCat.ofHom ψ)).appLE ((datum f 𝓛X hX₁ hX₂ s A).U P)
-    ((datum f 𝓛X hX₁ hX₂ s'' A'').U P) hle := ⟨_, rfl⟩
-  have hsq : Spec.map (CommRingCat.ofHom φ.hom) ≫
-      Spec.map (CommRingCat.ofHom (resHom ((datum f 𝓛X hX₁ hX₂ s A).U P))) =
-      Spec.map (CommRingCat.ofHom (resHom ((datum f 𝓛X hX₁ hX₂ s'' A'').U P))) ≫ Spec.map
-        (CommRingCat.ofHom ψ) := by
-    rw [CommRingCat.ofHom_hom, specMap_resHom _ hUa, specMap_resHom _ hUa'', hφ,
-      IsAffineOpen.SpecMap_appLE_fromSpec]
-  have hsPP : Spec.map (CommRingCat.ofHom φ.hom) ≫
-      (Spec.map (CommRingCat.ofHom (resHom ((datum f 𝓛X hX₁ hX₂ s A).U P))) ≫ s) =
-      Spec.map (CommRingCat.ofHom (resHom ((datum f 𝓛X hX₁ hX₂ s'' A'').U P))) ≫ s'' := by
-    rw [← Category.assoc, hsq, Category.assoc, hs]
-  have hbc : bcMap f (resHom ((datum f 𝓛X hX₁ hX₂ s'' A'').U P)) s'' _ rfl ≫ bcMap f ψ s s'' hs =
-      bcMap f φ.hom _ _ hsPP ≫ bcMap f (resHom ((datum f 𝓛X hX₁ hX₂ s A).U P)) s _ rfl := by
-    apply pullback.hom_ext
-    · simp only [bcMap, Category.assoc, pullback.lift_fst, Category.comp_id]
-    · simp only [bcMap, Category.assoc, pullback.lift_snd, pullback.lift_snd_assoc]
-      rw [hsq]
-  let ePP : (A''.res f s'' ((datum f 𝓛X hX₁ hX₂ s'' A'').U P)).Z ⟶ (A.res f s ((datum f 𝓛X hX₁ hX₂
-    s A).U P)).Z :=
-    pullback.lift (resE f (resHom _) s'' _ rfl A''.ι ≫ e)
-      (resι f (resHom _) s'' _ rfl A''.ι ≫ bcMap f φ.hom _ _ hsPP) (by
-        let ρ : (A''.res f s'' ((datum f 𝓛X hX₁ hX₂ s'' A'').U P)).Z ⟶ A''.Z :=
-          resE f (resHom ((datum f 𝓛X hX₁ hX₂ s'' A'').U P)) s'' _ rfl A''.ι
-        let j : (A''.res f s'' ((datum f 𝓛X hX₁ hX₂ s'' A'').U P)).Z ⟶
-            pullback f (Spec.map (CommRingCat.ofHom (resHom ((datum f 𝓛X hX₁ hX₂ s'' A'').U P))) ≫
-              s'') :=
-          resι f (resHom ((datum f 𝓛X hX₁ hX₂ s'' A'').U P)) s'' _ rfl A''.ι
-        have rc : j ≫ bcMap f (resHom ((datum f 𝓛X hX₁ hX₂ s'' A'').U P)) s'' _ rfl = ρ ≫ A''.ι :=
-          res_comm f (resHom ((datum f 𝓛X hX₁ hX₂ s'' A'').U P)) s'' _ rfl A''.ι
-        calc
-          (ρ ≫ e) ≫ A.ι = ρ ≫ (e ≫ A.ι) := Category.assoc _ _ _
-          _ = ρ ≫ (A''.ι ≫ bcMap f ψ s s'' hs) :=
-            congrArg (fun k : A''.Z ⟶ pullback f s => ρ ≫ k) hcomm.symm
-          _ = (ρ ≫ A''.ι) ≫ bcMap f ψ s s'' hs := (Category.assoc _ _ _).symm
-          _ = (j ≫ bcMap f (resHom ((datum f 𝓛X hX₁ hX₂ s'' A'').U P)) s'' _ rfl) ≫ bcMap f ψ s s''
-            hs :=
-            congrArg (fun k : (A''.res f s'' ((datum f 𝓛X hX₁ hX₂ s'' A'').U P)).Z ⟶ pullback f s''
-              =>
-              k ≫ bcMap f ψ s s'' hs) rc.symm
-          _ = j ≫ (bcMap f (resHom ((datum f 𝓛X hX₁ hX₂ s'' A'').U P)) s'' _ rfl ≫ bcMap f ψ s s''
-            hs) :=
-            Category.assoc _ _ _
-          _ = j ≫ (bcMap f φ.hom _ _ hsPP ≫ bcMap f (resHom ((datum f 𝓛X hX₁ hX₂ s A).U P)) s _
-            rfl) :=
-            congrArg (fun k : pullback f (Spec.map (CommRingCat.ofHom
-                (resHom ((datum f 𝓛X hX₁ hX₂ s'' A'').U P))) ≫ s'') ⟶ pullback f s => j ≫ k) hbc
-          _ = (j ≫ bcMap f φ.hom _ _ hsPP) ≫ bcMap f (resHom ((datum f 𝓛X hX₁ hX₂ s A).U P)) s _
-            rfl :=
-            (Category.assoc _ _ _).symm)
-  have hePP_fst : ePP ≫ resE f (resHom _) s _ rfl A.ι = resE f (resHom _) s'' _ rfl A''.ι ≫ e :=
-    pullback.lift_fst _ _ _
-  have hePP_snd : ePP ≫ resι f (resHom _) s _ rfl A.ι = resι f (resHom _) s'' _ rfl A''.ι ≫ bcMap f
-    φ.hom _ _ hsPP :=
-    pullback.lift_snd _ _ _
-  have hcommPP : (A''.res f s'' ((datum f 𝓛X hX₁ hX₂ s'' A'').U P)).ι ≫ bcMap f φ.hom _ _ hsPP =
-      ePP ≫ (A.res f s ((datum f 𝓛X hX₁ hX₂ s A).U P)).ι := hePP_snd.symm
-  have hePP : IsPullback ePP ((A''.res f s'' ((datum f 𝓛X hX₁ hX₂ s'' A'').U P)).ι ≫ pullback.snd f
-    _)
-      ((A.res f s ((datum f 𝓛X hX₁ hX₂ s A).U P)).ι ≫ pullback.snd f _) (Spec.map
-        (CommRingCat.ofHom φ.hom)) := by
-    have big := (res_isPullback f (resHom ((datum f 𝓛X hX₁ hX₂ s'' A'').U P)) s'' _ rfl
-      A''.ι).paste_horiz he
-    rw [← hePP_fst, ← hsq] at big
-    refine big.of_right ?_ (res_isPullback f (resHom ((datum f 𝓛X hX₁ hX₂ s A).U P)) s _ rfl A.ι)
-    have h2 : bcMap f φ.hom _ _ hsPP ≫ pullback.snd f (Spec.map (CommRingCat.ofHom (resHom ((datum
-      f 𝓛X hX₁ hX₂ s A).U P))) ≫ s) =
-        pullback.snd f _ ≫ Spec.map (CommRingCat.ofHom φ.hom) := pullback.lift_snd _ _ _
-    have h3 := congrArg (· ≫ pullback.snd f (Spec.map (CommRingCat.ofHom (resHom ((datum f 𝓛X hX₁
-      hX₂ s A).U P))) ≫ s)) hePP_snd
-    refine ((Category.assoc _ _ _).symm.trans h3).trans ?_
-    refine (Category.assoc _ _ _).trans (Eq.trans ?_ (Category.assoc _ _ _).symm)
-    exact congrArg (resι f (resHom ((datum f 𝓛X hX₁ hX₂ s'' A'').U P)) s'' _ rfl A''.ι ≫ ·) h2
-  have key := hnatC P _ _ φ.hom _ _ hsPP
-    (A.res f s ((datum f 𝓛X hX₁ hX₂ s A).U P)).Z (A.res f s _).ι (A.res f s _).hι (A.res f s _).hfl
-      (A.res f s _).hfp
-    (res_hasHP f 𝓛X hX₁ hX₂ s A P)
-    (A''.res f s'' ((datum f 𝓛X hX₁ hX₂ s'' A'').U P)).Z (A''.res f s'' _).ι (A''.res f s'' _).hι
-      (A''.res f s'' _).hfl
-    (A''.res f s'' _).hfp (res_hasHP f 𝓛X hX₁ hX₂ s'' A'' P) ePP hePP hcommPP
-  rw [← Category.assoc, ← Scheme.Hom.resLE_comp_ι _ hle, Category.assoc, ptHom_spec, ←
-    Category.assoc]
-  congr 1
-  simp only [v]
-  rw [key, ← Category.assoc, ← Category.assoc, CommRingCat.ofHom_hom, hφ,
-    isoSpec_hom_specMap_appLE (Spec.map (CommRingCat.ofHom ψ)) hUa hUa'' hle]
+  apply isOpen_iff_forall_mem_open.mpr
+  intro x hx
+  refine ⟨_, ?_, (PrimeSpectrum.basicOpen (g (index x))).isOpen, mem x⟩
+  intro y hy
+  exact (F.atPrime_unique L (valid y) (localPoly _ y hy)).trans hx
 
-end Clauses
+end Family
 
-end H1PT
 
-end
+/-- A clopen decomposition of an affine test scheme. Empty fibres are allowed. -/
+structure Partition (A : Type u) [CommRing A] where
+  /-- The open stratum of a given polynomial. -/
+  U : Index → (Spec (.of A)).Opens
+  /-- Each stratum is also closed. -/
+  closed : ∀ P, IsClosed (U P : Set (Spec (.of A)))
+  /-- Distinct indices give disjoint strata. -/
+  separate : ∀ P Q, P ≠ Q → Disjoint (U P) (U Q)
+  /-- The strata cover the test scheme. -/
+  cover : (⨆ P, U P) = ⊤
 
-end exists_pt_sigma_nat_and_eq_comp_sigmaInj_of_forall_represents_hilbertPolynomial_eq
-end AlgebraicCurves.Geometry.Schemes.Proofs
+namespace Partition
+
+variable (D : Partition A)
+
+theorem affine (P : Index) : IsAffineOpen (D.U P) := by
+  have h : IsClopen (D.U P : Set (Spec (.of A))) := ⟨D.closed P, (D.U P).isOpen⟩
+  obtain ⟨e, _, eq⟩ := PrimeSpectrum.isClopen_iff.mp h
+  have ident : D.U P = PrimeSpectrum.basicOpen e := SetLike.coe_injective eq
+  rw [ident, ← basicOpen_eq_of_affine]
+  exact (isAffineOpen_top _).basicOpen _
+
+/-- The coordinate ring of a stratum. -/
+abbrev ring (P : Index) := ↥(Γ(Spec (.of A), D.U P))
+
+/-- The inclusion of the affine stratum in the test scheme. -/
+abbrev j (P : Index) : Spec (.of (D.ring P)) ⟶ Spec (.of A) := (D.affine P).fromSpec
+
+theorem member (P : Index) (x : Spec (.of (D.ring P))) : D.j P x ∈ D.U P := by
+  exact ((D.affine P).opensRange_fromSpec.le) (show D.j P x ∈ (D.j P).opensRange from ⟨x, rfl⟩)
+
+theorem iso : IsIso (Sigma.desc D.j) := by
+  apply (Cofan.nonempty_isColimit_iff_isIso_sigmaDesc (Cofan.mk _ D.j)).mp
+  refine nonempty_isColimit_cofanMk_of D.j ?_ ?_
+  · exact (iSup_congr fun P => (D.affine P).opensRange_fromSpec).trans D.cover
+  · intro P Q ne
+    change Disjoint (D.j P).opensRange (D.j Q).opensRange
+    rw [show (D.j P).opensRange = D.U P from (D.affine P).opensRange_fromSpec,
+      show (D.j Q).opensRange = D.U Q from (D.affine Q).opensRange_fromSpec]
+    exact D.separate P Q ne
+
+theorem ext {Y : Scheme.{u}} {u v : Spec (.of A) ⟶ Y}
+    (h : ∀ P, D.j P ≫ u = D.j P ≫ v) : u = v := by
+  have := D.iso
+  apply (cancel_epi (Sigma.desc D.j)).mp
+  apply Sigma.hom_ext
+  intro P
+  rw [Sigma.ι_comp_desc_assoc, Sigma.ι_comp_desc_assoc, h]
+
+theorem glue {Y : Scheme.{u}} (leg : ∀ P, Spec (.of (D.ring P)) ⟶ Y) :
+    ∃ u : Spec (.of A) ⟶ Y, ∀ P, D.j P ≫ u = leg P := by
+  have := D.iso
+  refine ⟨inv (Sigma.desc D.j) ≫ Sigma.desc leg, fun P => ?_⟩
+  rw [← Sigma.ι_comp_desc D.j P, Category.assoc, IsIso.hom_inv_id_assoc, Sigma.ι_comp_desc]
+
+end Partition
+
+variable {L : X.Modules}
+
+/-- The partition by fibre polynomial is characterized on all geometric points. -/
+theorem stratify (F : Family f s) (line : Scheme.Modules.IsInvertible L)
+    (embed : Scheme.Modules.ClosedImmersionBySections L f) :
+    ∃ D : Partition A, ∀ P x, x ∈ D.U P ↔ F.AtPrime L x P := by
+  obtain ⟨label, lc, test⟩ := F.labels L line embed
+  let U (P : Index) : (Spec (.of A)).Opens :=
+    ⟨{x | label x = P}, IsLocallyConstant.iff_isOpen_fiber.mp lc P⟩
+  have disjoint (P Q : Index) (ne : P ≠ Q) : Disjoint (U P) (U Q) :=
+    Opens.coe_disjoint.mp (Set.disjoint_left.mpr fun _ h k =>
+      ne ((show label _ = P from h).symm.trans k))
+  have cover : (⨆ P, U P) = ⊤ :=
+    top_le_iff.mp fun x _ => Opens.mem_iSup.mpr ⟨label x, rfl⟩
+  refine ⟨⟨U, lc.isClosed_fiber, disjoint, cover⟩, fun P x => ?_⟩
+  change label x = P ↔ _
+  exact ⟨fun eq => eq ▸ test x, fun h => F.atPrime_unique L (test x) h⟩
+
+variable {C : Index → Scheme.{u}} {π : ∀ P, C P ⟶ Spec (.of R)}
+
+/-- The natural classifying maps for the fixed polynomial problems. -/
+structure Pieces (f : X ⟶ Spec (.of R)) (L : X.Modules)
+    {C : Index → Scheme.{u}} (π : ∀ P, C P ⟶ Spec (.of R)) where
+  /-- The classifying point of a family with fixed Hilbert polynomial. -/
+  point : ∀ {A : Type u} [CommRing A] {s : Spec (.of A) ⟶ Spec (.of R)}
+    (P : Index) (F : Family f s), F.Constant L P → SchemeHomOver s (π P)
+  /-- The classifying point commutes with base change. -/
+  natural : ∀ {A B : Type u} [CommRing A] [CommRing B]
+    {s : Spec (.of A) ⟶ Spec (.of R)} {t : Spec (.of B) ⟶ Spec (.of R)}
+    (P : Index) (F : Family f s) (G : Family f t)
+    (u : SchemeHomOver t s) (_ : F.Along G u.val)
+    (h : F.Constant L P) (k : G.Constant L P),
+    (point P G k).val = u.val ≫ (point P F h).val
+
+/-- The resulting map to the coproduct, with both its defining properties. -/
+structure Classifier (M : Pieces f L π) where
+  /-- The point of the coproduct classifying the family. -/
+  point : ∀ {A : Type u} [CommRing A] {s : Spec (.of A) ⟶ Spec (.of R)},
+    Family f s → SchemeHomOver s (Sigma.desc π)
+  /-- Classification commutes with base change. -/
+  natural : ∀ {A B : Type u} [CommRing A] [CommRing B]
+    {s : Spec (.of A) ⟶ Spec (.of R)} {t : Spec (.of B) ⟶ Spec (.of R)}
+    (F : Family f s) (G : Family f t) (u : SchemeHomOver t s), F.Along G u.val →
+    (point G).val = u.val ≫ (point F).val
+  /-- A family of constant polynomial factors through the corresponding summand. -/
+  fixed : ∀ {A : Type u} [CommRing A] {s : Spec (.of A) ⟶ Spec (.of R)}
+    (P : Index) (F : Family f s) (h : F.Constant L P),
+    (point F).val = (M.point P F h).val ≫ Sigma.ι C P
+
+variable (M : Pieces f L π)
+
+/-- Test a classifier on every base change with constant polynomial. -/
+def Universal (F : Family f s) (p : SchemeHomOver s (Sigma.desc π)) : Prop :=
+  ∀ {B : Type u} [CommRing B] {t : Spec (.of B) ⟶ Spec (.of R)}
+    (G : Family f t) (u : SchemeHomOver t s) (_ : F.Along G u.val)
+    (P : Index) (h : G.Constant L P),
+    u.val ≫ p.val = (M.point P G h).val ≫ Sigma.ι C P
+
+theorem existsUniversal (line : Scheme.Modules.IsInvertible L)
+    (embed : Scheme.Modules.ClosedImmersionBySections L f) (F : Family f s) :
+    ∃ p : SchemeHomOver s (Sigma.desc π), Universal M F p := by
+  obtain ⟨D, spec⟩ := stratify F line embed
+  choose piece cart using fun P => F.restrict (D.j P)
+  have const (P : Index) : (piece P).Constant L P :=
+    ((piece P).constant_iff L P).mpr fun x =>
+      Family.transport L (cart P) x ((spec P _).mp (D.member P x))
+  let leg (P : Index) := (M.point P (piece P) (const P)).val ≫ Sigma.ι C P
+  obtain ⟨p, hp⟩ := D.glue leg
+  have hov : p ≫ Sigma.desc π = s := by
+    apply D.ext
+    intro P
+    rw [← Category.assoc, hp]
+    unfold leg
+    rw [Category.assoc, Sigma.ι_comp_desc]
+    exact (M.point P (piece P) (const P)).property
+  refine ⟨⟨p, hov⟩, ?_⟩
+  intro B _ t G u h P k
+  have sub : Set.range u.val ⊆ Set.range (D.j P) := by
+    rintro _ ⟨x, rfl⟩
+    change u.val x ∈ (D.j P).opensRange
+    rw [show (D.j P).opensRange = D.U P from (D.affine P).opensRange_fromSpec]
+    obtain ⟨Q, hQ⟩ := Opens.mem_iSup.mp
+      (show u.val x ∈ ⨆ Q, D.U Q by rw [D.cover]; trivial)
+    have tr := Family.transport L h x ((spec Q _).mp hQ)
+    have eq : Q = P := G.atPrime_unique L tr ((G.constant_iff L P).mp k x)
+    exact eq ▸ hQ
+  let v := IsOpenImmersion.lift (D.j P) u.val sub
+  have fac : v ≫ D.j P = u.val := IsOpenImmersion.lift_fac _ _ _
+  let w : SchemeHomOver t (D.j P ≫ s) :=
+    ⟨v, by rw [← Category.assoc, fac, u.property]⟩
+  have rest : (piece P).Along G v := (cart P).cancel (by rw [fac]; exact h)
+  change u.val ≫ p = _
+  rw [M.natural P (piece P) G w rest (const P) k, Category.assoc]
+  change u.val ≫ p = v ≫ leg P
+  rw [← fac, Category.assoc, hp]
+
+theorem uniqueUniversal (line : Scheme.Modules.IsInvertible L)
+    (embed : Scheme.Modules.ClosedImmersionBySections L f) (F : Family f s)
+    {p q : SchemeHomOver s (Sigma.desc π)} (hp : Universal M F p) (hq : Universal M F q) :
+    p.val = q.val := by
+  obtain ⟨D, spec⟩ := stratify F line embed
+  apply D.ext
+  intro P
+  obtain ⟨G, k⟩ := F.restrict (D.j P)
+  have h : G.Constant L P := (G.constant_iff L P).mpr fun x =>
+    Family.transport L k x ((spec P _).mp (D.member P x))
+  let u : SchemeHomOver (D.j P ≫ s) s := ⟨D.j P, rfl⟩
+  exact (hp G u k P h).trans (hq G u k P h).symm
+
+end AlgebraicGeometry.HilbertStrata
+
+open AlgebraicGeometry.HilbertStrata
 
 namespace AlgebraicGeometry
 
-
-
-open _root_.AlgebraicCurves.Geometry.Schemes.Proofs in
-open exists_pt_sigma_nat_and_eq_comp_sigmaInj_of_forall_represents_hilbertPolynomial_eq in
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry NeronModelInfra GoodReductionJacobian in
-open _root_.CategoryTheory.MonoidalCategory in
 theorem exists_pt_sigma_nat_and_eq_comp_sigmaInj_of_forall_represents_hilbertPolynomial_eq
-    (S : Type u) [CommRing S] {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of S))
-    [Flat f] [LocallyOfFinitePresentation f]
-    (𝓛X : X.Modules) (hX₁ : Scheme.Modules.IsInvertible 𝓛X) (hX₂ :
-      Scheme.Modules.ClosedImmersionBySections 𝓛X f)
-    (C : Polynomial ℚ → Scheme.{u}) (πC : ∀ P : Polynomial ℚ, C P ⟶ Spec (CommRingCat.of S))
-    (ptC : ∀ (P : Polynomial ℚ) (S' : Type u) [CommRing S'] (s : Spec (CommRingCat.of S') ⟶ Spec
-      (CommRingCat.of S))
-        (Z : Scheme.{u}) (ι : Z ⟶ pullback f s), IsClosedImmersion ι → Flat (ι ≫ pullback.snd f s) →
-          LocallyOfFinitePresentation (ι ≫ pullback.snd f s) →
-          (∀ (k : Type u) [Field k] [IsAlgClosed k] (sk : S' →+* k), ∃ d₀ : ℕ, ∀ d : ℕ, d₀ ≤ d →
-            ((Scheme.Modules.geomFibreH0Finrank (ι ≫ pullback.snd f s)
-              (Nat.rec (motive := fun _ => Z.Modules) (𝟙_ Z.Modules)
-                (fun _ M => M ⊗ (Scheme.Modules.pullback (ι ≫ pullback.fst f s)).obj 𝓛X) d) k sk :
-                  ℕ) : ℚ) =
-              P.eval (d : ℚ)) →
-          SchemeHomOver s (πC P))
-    (hnatC : ∀ (P : Polynomial ℚ),
-        (∀ (S' S'' : Type u) [CommRing S'] [CommRing S''] (ψ : S' →+* S'')
-            (s : Spec (CommRingCat.of S') ⟶ Spec (CommRingCat.of S)) (s'' : Spec (CommRingCat.of
-              S'') ⟶ Spec (CommRingCat.of S))
-            (hs : Spec.map (CommRingCat.ofHom ψ) ≫ s = s'')
-            (Z : Scheme.{u}) (ι : Z ⟶ pullback f s) (hι : IsClosedImmersion ι) (hfl : Flat (ι ≫
-              pullback.snd f s))
-            (hfp : LocallyOfFinitePresentation (ι ≫ pullback.snd f s))
-            (hHP : (∀ (k : Type u) [Field k] [IsAlgClosed k] (sk : S' →+* k),
-              ∃ d₀ : ℕ, ∀ d : ℕ, d₀ ≤
-              d →
-              ((Scheme.Modules.geomFibreH0Finrank (ι ≫ pullback.snd f s)
-                (Nat.rec (motive := fun _ => Z.Modules) (𝟙_ Z.Modules)
-                  (fun _ M => M ⊗ (Scheme.Modules.pullback (ι ≫ pullback.fst f s)).obj 𝓛X) d) k sk
-                    : ℕ) : ℚ) =
-                P.eval (d : ℚ)))
-            (Z'' : Scheme.{u}) (ι'' : Z'' ⟶ pullback f s'') (hι'' : IsClosedImmersion ι'') (hfl'' :
-              Flat (ι'' ≫ pullback.snd f s''))
-            (hfp'' : LocallyOfFinitePresentation (ι'' ≫ pullback.snd f s''))
-            (hHP'' : (∀ (k : Type u) [Field k] [IsAlgClosed k] (sk : S'' →+* k), ∃ d₀ : ℕ, ∀ d : ℕ,
-              d₀ ≤ d →
-              ((Scheme.Modules.geomFibreH0Finrank (ι'' ≫ pullback.snd f s'')
-                (Nat.rec (motive := fun _ => Z''.Modules) (𝟙_ Z''.Modules)
-                  (fun _ M => M ⊗ (Scheme.Modules.pullback (ι'' ≫ pullback.fst f s'')).obj 𝓛X) d) k
-                    sk : ℕ) : ℚ) =
-                P.eval (d : ℚ)))
-            (e : Z'' ⟶ Z),
-            IsPullback e (ι'' ≫ pullback.snd f s'') (ι ≫ pullback.snd f s) (Spec.map
-              (CommRingCat.ofHom ψ)) →
-            ι'' ≫ pullback.map f s'' f s (𝟙 X) (Spec.map (CommRingCat.ofHom ψ)) (𝟙 _)
-                (by rw [Category.id_comp, Category.comp_id])
-                (by rw [Category.comp_id, hs]) = e ≫ ι →
-            (ptC P S'' s'' Z'' ι'' hι'' hfl'' hfp'' hHP'').1 = Spec.map (CommRingCat.ofHom ψ) ≫
-              (ptC P S' s Z ι hι hfl hfp hHP).1)) :
-    ∃ (pt : ∀ (S' : Type u) [CommRing S'] (s : Spec (CommRingCat.of S') ⟶ Spec (CommRingCat.of S))
-        (Z : Scheme.{u}) (ι : Z ⟶ pullback f s), IsClosedImmersion ι → Flat (ι ≫ pullback.snd f s) →
-          LocallyOfFinitePresentation (ι ≫ pullback.snd f s) → SchemeHomOver s (Sigma.desc πC)),
-      (∀ (S' S'' : Type u) [CommRing S'] [CommRing S''] (ψ : S' →+* S'')
-          (s : Spec (CommRingCat.of S') ⟶ Spec (CommRingCat.of S)) (s'' : Spec (CommRingCat.of S'')
-            ⟶ Spec (CommRingCat.of S))
-          (hs : Spec.map (CommRingCat.ofHom ψ) ≫ s = s'')
-          (Z : Scheme.{u}) (ι : Z ⟶ pullback f s) (hι : IsClosedImmersion ι) (hfl : Flat (ι ≫
-            pullback.snd f s))
-          (hfp : LocallyOfFinitePresentation (ι ≫ pullback.snd f s))
-          (Z'' : Scheme.{u}) (ι'' : Z'' ⟶ pullback f s'') (hι'' : IsClosedImmersion ι'') (hfl'' :
-            Flat (ι'' ≫ pullback.snd f s''))
-          (hfp'' : LocallyOfFinitePresentation (ι'' ≫ pullback.snd f s''))
-          (e : Z'' ⟶ Z),
-          IsPullback e (ι'' ≫ pullback.snd f s'') (ι ≫ pullback.snd f s) (Spec.map
-            (CommRingCat.ofHom ψ)) →
-          ι'' ≫ pullback.map f s'' f s (𝟙 X) (Spec.map (CommRingCat.ofHom ψ)) (𝟙 _)
-              (by rw [Category.id_comp, Category.comp_id]) (by rw [Category.comp_id, hs]) = e ≫ ι →
-          (pt S'' s'' Z'' ι'' hι'' hfl'' hfp'').1 = Spec.map (CommRingCat.ofHom ψ) ≫ (pt S' s Z ι
-            hι hfl hfp).1) ∧
-      (∀ (P : Polynomial ℚ) (S' : Type u) [CommRing S'] (s : Spec (CommRingCat.of S') ⟶ Spec
-        (CommRingCat.of S))
-          (Z : Scheme.{u}) (ι : Z ⟶ pullback f s) (hι : IsClosedImmersion ι) (hfl : Flat (ι ≫
-            pullback.snd f s))
-          (hfp : LocallyOfFinitePresentation (ι ≫ pullback.snd f s))
-          (hHP : (∀ (k : Type u) [Field k] [IsAlgClosed k] (sk : S' →+* k),
-            ∃ d₀ : ℕ, ∀ d : ℕ, d₀ ≤ d
-            →
-            ((Scheme.Modules.geomFibreH0Finrank (ι ≫ pullback.snd f s)
-              (Nat.rec (motive := fun _ => Z.Modules) (𝟙_ Z.Modules)
-                (fun _ M => M ⊗ (Scheme.Modules.pullback (ι ≫ pullback.fst f s)).obj 𝓛X) d) k sk :
-                  ℕ) : ℚ) =
-              P.eval (d : ℚ))),
-        (pt S' s Z ι hι hfl hfp).1 = (ptC P S' s Z ι hι hfl hfp hHP).1 ≫ Sigma.ι C P) := by
-  classical
-  refine ⟨fun S' _ s Z ι hι hfl hfp => H1PT.pt f 𝓛X hX₁ hX₂ C πC ptC s ⟨Z, ι, hι, hfl, hfp⟩, ?_, ?_⟩
-  · intro S' S'' _ _ ψ s s'' hs Z ι hι hfl hfp Z'' ι'' hι'' hfl'' hfp'' e he hcomm
-    exact H1PT.pt_nat f 𝓛X hX₁ hX₂ C πC ptC hnatC ψ s s'' hs ⟨Z, ι, hι, hfl, hfp⟩ ⟨Z'', ι'', hι'',
-      hfl'', hfp''⟩ e he hcomm
-  · intro P S' _ s Z ι hι hfl hfp hHP
-    exact H1PT.pt_const f 𝓛X hX₁ hX₂ C πC ptC hnatC s P ⟨Z, ι, hι, hfl, hfp⟩ hHP
-end AlgebraicGeometry
-end ProofImplementation
+    {R : Type u} [CommRing R] {X : Scheme.{u}} {f : X ⟶ Spec (.of R)}
+    {L : X.Modules} (line : Scheme.Modules.IsInvertible L)
+    (embed : Scheme.Modules.ClosedImmersionBySections L f)
+    {C : Index → Scheme.{u}} {π : ∀ P, C P ⟶ Spec (.of R)}
+    (M : Pieces f L π) : Nonempty (Classifier M) := by
+  let point {A : Type u} [CommRing A] {s : Spec (.of A) ⟶ Spec (.of R)}
+      (F : Family f s) := (existsUniversal M line embed F).choose
+  have spec {A : Type u} [CommRing A] {s : Spec (.of A) ⟶ Spec (.of R)}
+      (F : Family f s) : Universal M F (point F) := (existsUniversal M line embed F).choose_spec
+  refine ⟨⟨@point, ?_, ?_⟩⟩
+  · intro A B _ _ s t F G u h
+    let q : SchemeHomOver t (Sigma.desc π) :=
+      ⟨u.val ≫ (point F).val, by rw [Category.assoc, (point F).property, u.property]⟩
+    refine uniqueUniversal M line embed G (q := q) (spec G) ?_
+    intro D _ r H v k P c
+    let w : SchemeHomOver r s := ⟨v.val ≫ u.val,
+      by rw [Category.assoc, u.property, v.property]⟩
+    exact (Category.assoc v.val u.val (point F).val).symm.trans (spec F H w (h.comp k) P c)
+  · intro A _ s P F h
+    have id : F.Along F (𝟙 _) :=
+      ⟨𝟙 _, IsPullback.of_horiz_isIso ⟨by rw [Category.comp_id, Category.id_comp]⟩,
+        Category.id_comp _⟩
+    exact (Category.id_comp _).symm.trans (spec F F ⟨𝟙 _, Category.id_comp _⟩ id P h)
 
-open PresheafOfModules.PullbackMonoidal in
-attribute [-instance]
-  PresheafOfModules.PullbackMonoidal.pullback_monoidal
-  PresheafOfModules.PullbackMonoidal.isIso_δ
-  PresheafOfModules.pushforward_laxMonoidal
-  PresheafOfModules.PullbackMonoidal.isIso_η
-  PresheafOfModules.free_monoidal
-  PresheafOfModules.restrictScalars_laxMonoidal
-  PresheafOfModules.PullbackMonoidal.isIso_δ_gS
-  PresheafOfModules.pullback_oplaxMonoidal
-  instPreservesColimitsOfSizeCompOppositeCommRingCatRingCatForget₂RingHomCarrierCarrierPb
-  PresheafOfModules.pullback_monoidal'
-  AlgebraicGeometry.Scheme.Modules.preservesBinaryProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback_monoidal
-  AlgebraicGeometry.Scheme.Modules.sheafify_isLocalization'
-  AlgebraicGeometry.Scheme.Modules.preservesTerminal_opensMap
-  AlgebraicGeometry.Scheme.Modules.pullback₀_monoidal
-  AlgebraicGeometry.Scheme.Modules.preservesFiniteProducts_opensMap
-  AlgebraicGeometry.Scheme.Modules.sheafifyPullback_lifting
-  AlgebraicGeometry.OModulePresheaf.isScalarTower
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instLinearOrder
-  AlgebraicGeometry.OModulePresheaf.module
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instFintypeIdx
-  AlgebraicGeometry.OModulePresheaf.addCommGroup
-  AlgebraicGeometry.Scheme.OrderedAffineCover.instDecidableEqIdx
-  AlgebraicGeometry.OModulePresheaf.moduleSections
-  TwoChartCech.Sections.M0_moduleA
-  TwoChartCech.Sections.M1_module
-  TwoChartCech.Cover.A01_algebra
-  TwoChartCech.Cover.A0_algebra
-  TwoChartCech.Cover.A1_commRing
-  TwoChartCech.Cover.A1_algebra
-  TwoChartCech.Sections.M01_module
-  TwoChartCech.Sections.M0_addCommGroup
-  TwoChartCech.Sections.M0_tower
-  TwoChartCech.Sections.M01_addCommGroup
-  TwoChartCech.Cover.A0_commRing
-  TwoChartCech.Sections.M1_tower
-  TwoChartCech.Sections.M01_moduleA
-  TwoChartCech.Sections.M0_module
-  TwoChartCech.Sections.M1_moduleA
-attribute [-instance] TwoChartCech.Sections.M1_addCommGroup TwoChartCech.Cover.A01_commRing
-  TwoChartCech.Sections.M01_tower CoherentBaseChange.TwoTermComplex.C0_module
-  CoherentBaseChange.TwoTermComplex.C0_addCommGroup CoherentBaseChange.TwoTermComplex.C1_module
-  CoherentBaseChange.TwoTermComplex.C1_addCommGroup CoherentBaseChange.TwoTermComplex.C0_free
-  CoherentBaseChange.TwoTermComplex.C1_finite CoherentBaseChange.TwoTermComplex.C0_finite
-  CoherentBaseChange.TwoTermComplex.C1_free AlgebraicGeometry.ProjSpace.twistObj.addCommGroup
-  AlgebraicGeometry.ProjSpace.twistFam.module AlgebraicGeometry.ProjSpace.twistObj.module
-  AlgebraicGeometry.ProjSpace.twistObj.moduleSections
-  AlgebraicGeometry.ProjSpace.twistFam.addCommGroup ProjSpaceCech.GradedModule.H.module
-  ProjSpaceCech.GradedModule.H.addCommGroup ProjSpaceCech.GradedModule.sec.instAdd
-  ProjSpaceCech.GradedModule.sec.instNeg ProjSpaceCech.GradedModule.acg
-  ProjSpaceCech.GradedModule.Frac.setoid ProjSpaceCech.GradedModule.modR
-  ProjSpaceCech.GradedModule.sec.instModule ProjSpaceCech.GradedModule.sec.instAddCommGroup
-  ProjSpaceCech.GradedModule.sec.instZero ProjSpaceCech.GradedModule.Presentation.fJ
-  ProjSpaceCech.GradedModule.sec.instSMul ProjSpaceCech.Twist.H.module
-  ProjSpaceCech.Idx.instFintype ProjSpaceCech.Twist.H.addCommGroup
-  ProjSpaceCech.Idx.instDecidableEq ProjSpaceCech.Twist.Mon.instDecidableEq
-  ProjSpaceCech.Twist.cochain.instAddCommGroup ProjSpaceCech.Twist.cochain.instModule
-  AlgebraicGeometry.OModulePresheaf.instSubsingletonObjZero
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instDecidableEqIdx
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instLinearOrder
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintypeIdx
-attribute [-instance] AlgebraicGeometry.OModulePresheaf.Leray.relAltC_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_abGrp
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_module DoubleComplex.instModuleE₂I
-  DoubleComplex.Bounded.modR DoubleComplex.instModuleE₂II DoubleComplex.instAddCommGroupE₂II
-  DoubleComplex.Bounded.abGrp DoubleComplex.instAddCommGroupE₂I
-  AlgebraicGeometry.Scheme.Modules.GlueOfCocycle.instSMulFamilies
-  AlgebraicGeometry.Scheme.Modules.GlueOfCocycle.instModulePreGlue
-  AlgebraicGeometry.Scheme.Modules.GlueOfCocycle.instModuleFamilies
-  IsDirectLimit.Module.instDirectLimitCoeLinearMapIdOfOfNonempty
-  AlgebraicGeometry.SubalgebraStages.compactSpace_pullback
-  AlgebraicGeometry.SubalgebraStages.quasiSeparatedSpace_pullback
-  AlgebraicGeometry.SubalgebraStages.compactSpace_obj
-  AlgebraicGeometry.SubalgebraStages.quasiSeparatedSpace_obj
-  AlgebraicGeometry.SubalgebraStages.quasiCompact_snd
-  AlgebraicGeometry.SubalgebraStages.isAffineHom_leg
-  AlgebraicGeometry.SubalgebraStages.isAffineHom_trans
-  AlgebraicGeometry.SubalgebraStages.isAffineHom_diagram_map
-  AlgebraicGeometry.SubalgebraStages.quasiSeparated_snd
-  AlgebraicGeometry.SubalgebraStages.isCofiltered_op
-attribute [-simp] PresheafOfModules.freeεIso_hom_app PresheafOfModules.freeμIso_hom_app
-  AlgebraicGeometry.HilbertFunctor.Point.mk.injEq
-  AlgebraicGeometry.HilbertFunctor.Point.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.mk.injEq AlgebraicGeometry.Scheme.TwoAffineOpenCover.mk.injEq
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.pullback_U1
-  AlgebraicGeometry.Scheme.TwoAffineOpenCover.pullback_U0 TwoChartCech.Sections.mk.injEq
-  TwoChartCech.Cover.mk.injEq TwoChartCech.GrothendieckComplex.mk.injEq
-  TwoChartCech.Sections.mk.sizeOf_spec TwoChartCech.Cover.mk.sizeOf_spec
-  TwoChartCech.Cover.lineBundle_r0_apply TwoChartCech.GrothendieckComplex.mk.sizeOf_spec
-  TwoChartCech.Cover.lineBundle_r1_apply CoherentBaseChange.TwoTermComplex.mk.sizeOf_spec
-  CoherentBaseChange.TwoTermComplex.mk.injEq AlgebraicGeometry.ProjSpace.twistObj.mk.injEq
-  AlgebraicGeometry.ProjSpace.twistObj.zero_val AlgebraicGeometry.ProjSpace.twistObj.add_val
-  AlgebraicGeometry.ProjSpace.twist_res_val AlgebraicGeometry.ProjSpace.twist_smul_val
-  AlgebraicGeometry.ProjSpace.twistGradeToObj_val AlgebraicGeometry.ProjSpace.twistObj.smul_val
-  AlgebraicGeometry.ProjSpace.twistGradeEquiv_apply_val
-  AlgebraicGeometry.ProjSpace.twistObj.mk.sizeOf_spec ProjSpaceCech.GradedModule.mk.injEq
-  ProjSpaceCech.GradedModule.mk.sizeOf_spec ProjSpaceCech.GradedModule.Frac.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Presentation.mk.injEq ProjSpaceCech.GradedModule.Frac.mk.injEq
-  ProjSpaceCech.GradedModule.Presentation.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.shift_toLinearMap ProjSpaceCech.GradedModule.Hom.mk.sizeOf_spec
-  ProjSpaceCech.GradedModule.Hom.mk.injEq
-attribute [-simp] AlgebraicGeometry.Scheme.Modules.tensorPow_zero
-  AlgebraicGeometry.Scheme.Modules.tensorPow_succ AlgebraicGeometry.OModulePresheaf.prod_obj
-  AlgebraicGeometry.OModulePresheaf.restrOpen_obj
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.pushforward_obj AlgebraicGeometry.OModulePresheaf.im_obj
-  AlgebraicGeometry.OModulePresheaf.pow_obj AlgebraicGeometry.OModulePresheaf.fstHom_app
-  AlgebraicGeometry.OModulePresheaf.ker_obj AlgebraicGeometry.OModulePresheaf.coker_obj
-  AlgebraicGeometry.OModulePresheaf.DevissageStep.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCover.preimage_U
-  AlgebraicGeometry.OModulePresheaf.sndHom_app AlgebraicGeometry.OModulePresheaf.Hom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.id_app
-  AlgebraicGeometry.OModulePresheaf.AffHom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffHom.comp_app
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.kerMap_coe
-  AlgebraicGeometry.OModulePresheaf.AffHom.id_app
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.toAffHom_app
-  AlgebraicGeometry.OModulePresheaf.SES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.comp_app AlgebraicGeometry.OModulePresheaf.SES.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.toCoverOf_U
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.restrict_U
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_right
-  AlgebraicGeometry.Scheme.Modules.map_unitSection
-  AlgebraicGeometry.Scheme.Modules.tensorSectionsBilin_apply
-  AlgebraicGeometry.Scheme.Modules.tensorPowSection_zero
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_left
-  AlgebraicGeometry.OModulePresheaf.Leray.restrictToPreimage_U
-attribute [-simp] DoubleComplex.Bounded.mk.injEq DoubleComplex.Bounded.mk.sizeOf_spec
-  DoubleComplex.Convergence.mk.injEq DoubleComplex.Convergence.mk.sizeOf_spec
-  DoubleComplex.SubQuot.mk.sizeOf_spec DoubleComplex.SubQuot.mk.injEq
-  AlgebraicGeometry.Scheme.Modules.glueComponent_glueMk
-  AlgebraicGeometry.Scheme.Modules.UnitCocycle.mk.injEq
-  AlgebraicGeometry.Scheme.Modules.UnitCocycle.mk.sizeOf_spec
-  IsDirectLimit.Module.linearEquiv_symm_apply IsDirectLimit.linearEquiv_symm_apply
-  IsDirectLimit.lift_of IsDirectLimit.Module.linearEquiv_apply IsDirectLimit.Module.lift_of
-  IsDirectLimit.Equiv_apply AlgebraicGeometry.SubalgebraStages.specCone_π_app
-  AlgebraicGeometry.SubalgebraStages.specLeg_specHom
-  AlgebraicGeometry.SubalgebraStages.specLeg_specTrans AlgebraicGeometry.SubalgebraStages.cone_pt
-  AlgebraicGeometry.SubalgebraStages.trans_fst AlgebraicGeometry.SubalgebraStages.diagram_obj
-  AlgebraicGeometry.SubalgebraStages.leg_snd AlgebraicGeometry.SubalgebraStages.diagram_map
-  AlgebraicGeometry.SubalgebraStages.specTrans_refl AlgebraicGeometry.SubalgebraStages.trans_snd
-  AlgebraicGeometry.SubalgebraStages.specTrans_specHom
-  AlgebraicGeometry.SubalgebraStages.specCone_pt AlgebraicGeometry.SubalgebraStages.cone_π_app
-  AlgebraicGeometry.SubalgebraStages.specDiagram_map
-  AlgebraicGeometry.SubalgebraStages.specDiagram_obj AlgebraicGeometry.SubalgebraStages.leg_fst
-  AlgebraicGeometry.SubalgebraStages.leg_trans
+end AlgebraicGeometry
+
+end

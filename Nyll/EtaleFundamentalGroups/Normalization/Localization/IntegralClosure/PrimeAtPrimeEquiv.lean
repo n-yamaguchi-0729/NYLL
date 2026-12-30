@@ -8,7 +8,6 @@ module
 
 public import Nyll.EtaleFundamentalGroups.Normalization.Localization.IntegralClosureAtPrimeEquiv
 public import Nyll.EtaleFundamentalGroups.Normalization.Primes.Basic
-public import Nyll.SchemeTheory.FiniteEtale.Away.AlgEquivTransport
 
 /-!
 # Prime-local comparison for a localized normalization
@@ -81,9 +80,7 @@ noncomputable def integralClosurePrimeLocalizationAlgEquiv
     exact hsub ▸ hloc
   let e : Dglobal ≃ₐ[C] Dlocal :=
     IsLocalization.algEquiv Q.primeCompl Dglobal Dlocal
-  refine
-    { toRingEquiv := e.toRingEquiv
-      commutes' := fun z ↦ ?_ }
+  refine AlgEquiv.ofCommutes e.toRingEquiv fun z ↦ ?_
   apply DFunLike.congr_fun (f :=
       e.toRingHom.comp (algebraMap V Dglobal))
     (g := algebraMap V Dlocal) ?_ z
@@ -93,85 +90,6 @@ noncomputable def integralClosurePrimeLocalizationAlgEquiv
   rw [← IsScalarTower.algebraMap_apply A V Dglobal,
     ← IsScalarTower.algebraMap_apply A V Dlocal]
   exact e.commutes (algebraMap A C a)
-
-/-- Contraction-specialized form of
-`integralClosurePrimeLocalizationAlgEquiv`.  This is the form used for an
-arbitrary terminal normalization prime: the base prime and the transported
-prime are both constructed canonically from `Q`. -/
-noncomputable def integralClosurePrimeLocalizationAtUnderAlgEquiv
-    (Q : Ideal (integralClosure A L)) [Q.IsPrime] :
-    let P := Q.under A
-    let : P.IsPrime := inferInstance
-    let : Q.LiesOver P := inferInstance
-    let : Algebra (Localization.AtPrime P) L :=
-      localizationAtPrimeToExtensionAlgebra (K := K) (L := L) P
-    let : IsScalarTower A (Localization.AtPrime P) L :=
-      localizationAtPrimeToExtension_isScalarTower
-        (K := K) (L := L) P
-    let : Algebra (Localization.AtPrime P) (Localization.AtPrime Q) :=
-      Localization.AtPrime.algebraOfLiesOver P Q
-    let q := localizedNormalizationPrime (K := K) (L := L) P Q
-    let : q.IsMaximal :=
-      localizedNormalizationPrime_isMaximal (K := K) (L := L) P Q
-    Localization.AtPrime Q ≃ₐ[Localization.AtPrime P]
-      Localization.AtPrime q := by
-  intro P hP hLiesOver algebraP_L towerP_L algebraP_Q q hq
-  exact integralClosurePrimeLocalizationAlgEquiv
-    (K := K) (L := L) (Q.under A) Q
-
-/-- Etaleness of the literal map between the localizations away from a base element. -/
-def IsAwayMapEtale
-    {R D : Type*} [CommRing R] [CommRing D] [Algebra R D]
-    (f : R) : Prop :=
-  (Localization.awayMap (algebraMap R D) f).Etale
-
-omit [IsDomain A] in
-/-- Transport a literal local Away map from the normalization after base
-localization back to the local ring of the original normalization prime.
-The target is the literal `Localization.AtPrime Q` required by the global
-target-prime criterion. -/
-theorem localization_awayMap_integralClosurePrime_etale_of_localized
-    (P : Ideal A) [P.IsPrime]
-    (Q : Ideal (integralClosure A L)) [Q.IsPrime] [Q.LiesOver P]
-    (f : Localization.AtPrime P)
-    (hAway :
-      let : Algebra (Localization.AtPrime P) L :=
-        localizationAtPrimeToExtensionAlgebra (K := K) (L := L) P
-      let : IsScalarTower A (Localization.AtPrime P) L :=
-        localizationAtPrimeToExtension_isScalarTower
-          (K := K) (L := L) P
-      let q := localizedNormalizationPrime (K := K) (L := L) P Q
-      let : q.IsMaximal :=
-        localizedNormalizationPrime_isMaximal (K := K) (L := L) P Q
-      let : q.IsPrime := (inferInstance : q.IsMaximal).isPrime
-      IsAwayMapEtale (R := Localization.AtPrime P)
-        (D := Localization.AtPrime q) f) :
-    let : Algebra (Localization.AtPrime P) L :=
-      localizationAtPrimeToExtensionAlgebra (K := K) (L := L) P
-    let : IsScalarTower A (Localization.AtPrime P) L :=
-      localizationAtPrimeToExtension_isScalarTower
-        (K := K) (L := L) P
-    let : Algebra (Localization.AtPrime P) (Localization.AtPrime Q) :=
-      Localization.AtPrime.algebraOfLiesOver P Q
-    RingHom.Etale
-      (R := Localization.Away f)
-      (S := Localization.Away
-        (algebraMap (Localization.AtPrime P) (Localization.AtPrime Q) f))
-      (Localization.awayMap
-        (algebraMap (Localization.AtPrime P) (Localization.AtPrime Q)) f) := by
-  intro algebraP_L towerP_L algebraP_Q
-  let V := Localization.AtPrime P
-  let q := localizedNormalizationPrime (K := K) (L := L) P Q
-  let : q.IsMaximal :=
-    localizedNormalizationPrime_isMaximal (K := K) (L := L) P Q
-  let : q.IsPrime := (inferInstance : q.IsMaximal).isPrime
-  let E : Localization.AtPrime Q ≃ₐ[V] Localization.AtPrime q :=
-    integralClosurePrimeLocalizationAlgEquiv
-      (K := K) (L := L) P Q
-  exact localization_awayMap_etale_of_algEquiv
-    (A := Localization.AtPrime P)
-    (D₀ := Localization.AtPrime q) (D₁ := Localization.AtPrime Q)
-    E.symm f hAway
 
 end EtaleFundamentalGroups
 

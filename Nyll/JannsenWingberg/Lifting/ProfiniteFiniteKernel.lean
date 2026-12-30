@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -68,7 +68,7 @@ theorem exists_profinite_lift_of_finite_pGroup_lifts {G : Type*} [Group G] [Topo
         rw [show f (x : E) = 1 from MonoidHom.mem_ker.mp x.property, map_one]))
   have hj : Function.Surjective j := by
     intro y
-    obtain ⟨x, hx⟩ := quotientProj_surjective U y.1
+    obtain ⟨x, hx⟩ := quotientProj_surjective U y.val
     have hy : quotientProj J (f x) = 1 := (congrArg fU hx).trans (MonoidHom.mem_ker.mp y.property)
     obtain ⟨u, hu, hux⟩ := quotientProj_eq_one_iff.mp hy
     have hk : x * u⁻¹ ∈ f.toMonoidHom.ker := by
@@ -76,7 +76,7 @@ theorem exists_profinite_lift_of_finite_pGroup_lifts {G : Type*} [Group G] [Topo
       change f (x * u⁻¹) = 1
       rw [map_mul, map_inv, show f u = f x from hux, mul_inv_cancel]
     refine ⟨⟨x * u⁻¹, hk⟩, Subtype.ext ?_⟩
-    change quotientProj U (x * u⁻¹) = y.1
+    change quotientProj U (x * u⁻¹) = y.val
     rw [map_mul, map_inv, quotientProj_eq_one_iff.mpr hu, inv_one, mul_one, hx]
   obtain ⟨sU, hsU⟩ := hG fU hfU (hP.of_surjective j hj) ((quotientProj J).comp g)
   let a := f.prod (quotientProj U)
@@ -90,8 +90,8 @@ theorem exists_profinite_lift_of_finite_pGroup_lifts {G : Type*} [Group G] [Topo
     apply le_antisymm ?_ bot_le
     intro x hx
     have he := MonoidHom.mem_ker.mp hx
-    exact Subgroup.mem_bot.mpr (hsep (congrArg (fun y : R => y.1.1) he)
-      (quotientProj_eq_one_iff.mp (congrArg (fun y : R => y.1.2) he)))
+    exact Subgroup.mem_bot.mpr (hsep (congrArg (fun y : R => y.val.1) he)
+      (quotientProj_eq_one_iff.mp (congrArg (fun y : R => y.val.2) he)))
   let e : E ≃ₜ* R := ContinuousMulEquiv.ofBijectiveCompactToT2 aR haR hbij
   have hpair (x : G) : (g x, sU x) ∈ R := by
     obtain ⟨y, hy⟩ := quotientProj_surjective U (sU x)
@@ -109,9 +109,9 @@ theorem exists_profinite_lift_of_finite_pGroup_lifts {G : Type*} [Group G] [Topo
       rw [map_mul, map_inv, quotientProj_eq_one_iff.mpr hu, inv_one, one_mul, hy]
   let m : G →ₜ* R :=
     ⟨(g.prod sU).toMonoidHom.codRestrict R hpair, (g.prod sU).continuous_toFun.subtype_mk hpair⟩
-  let s : G →ₜ* E := (ContinuousMonoidHom.toContinuousMonoidHom e.symm).comp m
+  let s : G →ₜ* E := (ContinuousMonoidHom.ofClass e.symm).comp m
   refine ⟨s, ?_⟩
   ext x
-  exact congrArg (fun z : R => z.1.1) (e.apply_symm_apply (m x))
+  exact congrArg (fun z : R => z.val.1) (e.apply_symm_apply (m x))
 
 end JannsenWingberg

@@ -23,7 +23,7 @@ public import Mathlib.Tactic.FinCases
 
 The projective coefficient morphism restricts on both coordinate charts to
 polynomial coefficient extension. The proof uses the homogeneous-localization
-maps of `ProjectiveSpace.BaseChange` (whose FLT attribution is retained there),
+maps of `ProjectiveSpace.BaseChange`,
 the actual chart isomorphism, and the functoriality of `Proj.map`. The swap of
 homogeneous coordinates commutes with coefficient extension.
 
@@ -32,6 +32,8 @@ actual polynomial equations over the new coefficient ring, as required in
 Shimizu and Yamaguchi, Lemma 2.3, https://arxiv.org/abs/2608.15057v1.
 -/
 
+open Stacks.AlgebraicGeometry.ProjPolyChart (coeffGradedHom coeffGradedHom_apply)
+
 @[expose] public section
 
 noncomputable section
@@ -39,6 +41,7 @@ noncomputable section
 open AlgebraicGeometry CategoryTheory
 open scoped Polynomial
 open AlgebraicCurves.Geometry.Projective.Proofs.ProjSpace_isPullback_map.AlgebraicGeometry.ProjSpace
+open Stacks.AlgebraicGeometry.ProjPolyChart (chartBaseChange chartBaseChange_coeffToAway)
 
 namespace ArithmeticProjectiveLine
 
@@ -48,31 +51,33 @@ attribute [local instance] MvPolynomial.gradedAlgebra
 
 private theorem standardChartEquiv_map
     (R S : Type u) [CommRing R] [CommRing S] [Algebra R S] :
-    (awayMapX R S 1 (1 : Fin 2)).comp (standardChartEquiv R).toRingHom =
+    (chartBaseChange R 1 (algebraMap R S) (1 : Fin 2)).comp (standardChartEquiv R).toRingHom =
       (standardChartEquiv S).toRingHom.comp (Polynomial.mapRingHom (algebraMap R S)) := by
   apply Polynomial.ringHom_ext
   · intro r
-    change awayMapX R S 1 (1 : Fin 2) (standardChartEquiv R (Polynomial.C r)) =
+    change chartBaseChange R 1 (algebraMap R S) (1 : Fin 2) (standardChartEquiv R
+      (Polynomial.C r)) =
       standardChartEquiv S (Polynomial.map (algebraMap R S) (Polynomial.C r))
     rw [Polynomial.map_C, ← Polynomial.algebraMap_eq, (standardChartEquiv R).commutes,
       ← Polynomial.algebraMap_eq, (standardChartEquiv S).commutes]
-    exact DFunLike.congr_fun (awayMapX_algebraMap R S 1 (1 : Fin 2)) r
-  · change awayMapX R S 1 (1 : Fin 2) (standardChartEquiv R Polynomial.X) =
+    exact chartBaseChange_coeffToAway R 1 (algebraMap R S) 1 r
+  · change chartBaseChange R 1 (algebraMap R S) (1 : Fin 2) (standardChartEquiv R Polynomial.X) =
       standardChartEquiv S (Polynomial.map (algebraMap R S) Polynomial.X)
     rw [standardChartEquiv_X, Polynomial.map_X, standardChartEquiv_X,
       awayMapX_ratio]
 
 private theorem standardChartEquiv_symm_map
     (R S : Type u) [CommRing R] [CommRing S] [Algebra R S] :
-    (standardChartEquiv S).symm.toRingHom.comp (awayMapX R S 1 (1 : Fin 2)) =
+    (standardChartEquiv S).symm.toRingHom.comp (chartBaseChange R 1 (algebraMap R S) (1 : Fin 2)) =
       (Polynomial.mapRingHom (algebraMap R S)).comp (standardChartEquiv R).symm.toRingHom := by
   apply RingHom.ext
   intro x
   apply (standardChartEquiv S).injective
-  change standardChartEquiv S ((standardChartEquiv S).symm (awayMapX R S 1 1 x)) =
+  change standardChartEquiv S ((standardChartEquiv S).symm (chartBaseChange R 1
+    (algebraMap R S) 1 x)) =
     standardChartEquiv S (Polynomial.map (algebraMap R S) ((standardChartEquiv R).symm x))
   rw [AlgEquiv.apply_symm_apply]
-  have h : awayMapX R S 1 (1 : Fin 2)
+  have h : chartBaseChange R 1 (algebraMap R S) (1 : Fin 2)
       (standardChartEquiv R ((standardChartEquiv R).symm x)) =
       standardChartEquiv S
         (Polynomial.map (algebraMap R S) ((standardChartEquiv R).symm x)) :=
@@ -89,28 +94,14 @@ theorem standardChartEmbedding_comp_baseChange
         standardChartEmbedding R := by
   have haway :
       Proj.awayι (MvPolynomial.homogeneousSubmodule (Fin 2) S)
-          (MvPolynomial.X (1 : Fin 2)) (ProjSpace.X_mem_one S 1 1) one_pos ≫
+          (MvPolynomial.X (1 : Fin 2))
+            (Stacks.AlgebraicGeometry.ProjPolyChart.X_mem_one S 1 1) one_pos ≫
         ProjSpace.map R S 1 =
-      Spec.map (CommRingCat.ofHom (awayMapX R S 1 (1 : Fin 2))) ≫
+      Spec.map (CommRingCat.ofHom (chartBaseChange R 1 (algebraMap R S) (1 : Fin 2))) ≫
         Proj.awayι (MvPolynomial.homogeneousSubmodule (Fin 2) R)
-          (MvPolynomial.X (1 : Fin 2)) (ProjSpace.X_mem_one R 1 1) one_pos := by
-    have htransport : ∀ {y : MvPolynomial (Fin 2) S}
-        (h : ProjSpace.mvMapGraded R S 1 (MvPolynomial.X (1 : Fin 2)) = y)
-        (hy : y ∈ MvPolynomial.homogeneousSubmodule (Fin 2) S 1),
-        Proj.awayι (MvPolynomial.homogeneousSubmodule (Fin 2) S) y hy one_pos ≫
-            ProjSpace.map R S 1 =
-          Spec.map (CommRingCat.ofHom
-              (h ▸ HomogeneousLocalization.Away.map (ProjSpace.mvMapGraded R S 1)
-                (MvPolynomial.X (1 : Fin 2)))) ≫
-            Proj.awayι (MvPolynomial.homogeneousSubmodule (Fin 2) R)
-              (MvPolynomial.X (1 : Fin 2)) (ProjSpace.X_mem_one R 1 1) one_pos := by
-      intro y h hy
-      subst h
-      exact Proj.awayι_comp_map (ProjSpace.mvMapGraded R S 1)
-        (ProjSpace.irrelevant_le_map_mvMapGraded R S 1) one_pos
-        (MvPolynomial.X (1 : Fin 2)) (ProjSpace.X_mem_one R 1 1)
-    exact htransport (ProjSpace.mvMapGraded_X R S 1 (1 : Fin 2))
-      (ProjSpace.X_mem_one S 1 1)
+          (MvPolynomial.X (1 : Fin 2))
+            (Stacks.AlgebraicGeometry.ProjPolyChart.X_mem_one R 1 1) one_pos :=
+    awayι_comp_mapX R S 1 1
   change (Spec.map (CommRingCat.ofHom (standardChartEquiv S).symm.toRingHom) ≫ _) ≫ _ =
     _ ≫ (Spec.map (CommRingCat.ofHom (standardChartEquiv R).symm.toRingHom) ≫ _)
   rw [Category.assoc, haway, ← Category.assoc, ← Category.assoc,
@@ -119,8 +110,8 @@ theorem standardChartEmbedding_comp_baseChange
 
 private theorem coordinateSwapSubstitution_map
     (R S : Type u) [CommRing R] [CommRing S] [Algebra R S] :
-    (bezoutCoordinateSubstitution (0 : S) 1 0 1).comp (ProjSpace.mvMapGraded R S 1) =
-      (ProjSpace.mvMapGraded R S 1).comp (bezoutCoordinateSubstitution (0 : R) 1 0 1) := by
+    (bezoutCoordinateSubstitution (0 : S) 1 0 1).comp (coeffGradedHom R 1 (algebraMap R S)) =
+      (coeffGradedHom R 1 (algebraMap R S)).comp (bezoutCoordinateSubstitution (0 : R) 1 0 1) := by
   apply GradedRingHom.toRingHom_injective
   apply MvPolynomial.ringHom_ext
   · intro r
@@ -133,20 +124,21 @@ private theorem coordinateSwapSubstitution_map
   · intro j
     fin_cases j
     · change bezoutCoordinateSubstitution (0 : S) 1 0 1
-          (ProjSpace.mvMapGraded R S 1 (MvPolynomial.X (0 : Fin 2))) =
-        ProjSpace.mvMapGraded R S 1
+          (coeffGradedHom R 1 (algebraMap R S) (MvPolynomial.X (0 : Fin 2))) =
+        coeffGradedHom R 1 (algebraMap R S)
           (bezoutCoordinateSubstitution (0 : R) 1 0 1 (MvPolynomial.X (0 : Fin 2)))
-      rw [ProjSpace.mvMapGraded_X, bezoutCoordinateSubstitution_X_zero,
+      rw [coeffGradedHom_apply, MvPolynomial.map_X, bezoutCoordinateSubstitution_X_zero,
         bezoutCoordinateSubstitution_X_zero]
-      simp only [map_zero, map_one, zero_mul, one_mul, zero_add, ProjSpace.mvMapGraded_X]
+      simp only [map_zero, map_one, zero_mul, one_mul, zero_add, coeffGradedHom_apply,
+        MvPolynomial.map_X]
     · change bezoutCoordinateSubstitution (0 : S) 1 0 1
-          (ProjSpace.mvMapGraded R S 1 (MvPolynomial.X (1 : Fin 2))) =
-        ProjSpace.mvMapGraded R S 1
+          (coeffGradedHom R 1 (algebraMap R S) (MvPolynomial.X (1 : Fin 2))) =
+        coeffGradedHom R 1 (algebraMap R S)
           (bezoutCoordinateSubstitution (0 : R) 1 0 1 (MvPolynomial.X (1 : Fin 2)))
-      rw [ProjSpace.mvMapGraded_X, bezoutCoordinateSubstitution_X_one,
+      rw [coeffGradedHom_apply, MvPolynomial.map_X, bezoutCoordinateSubstitution_X_one,
         bezoutCoordinateSubstitution_X_one]
       simp only [linearSectionEquation, map_zero, map_one, zero_mul, one_mul,
-        sub_zero, ProjSpace.mvMapGraded_X]
+        sub_zero, coeffGradedHom_apply, MvPolynomial.map_X]
 
 /-- Swapping the two actual homogeneous coordinates commutes with extension
 of the coefficient ring. -/
@@ -155,8 +147,8 @@ theorem projectiveCoordinateSwap_comp_baseChange
     (projectiveCoordinateSwap S).hom ≫ ProjSpace.map R S 1 =
       ProjSpace.map R S 1 ≫ (projectiveCoordinateSwap R).hom := by
   change Proj.map (bezoutCoordinateSubstitution (0 : S) 1 0 1) _ ≫
-      Proj.map (ProjSpace.mvMapGraded R S 1) _ =
-    Proj.map (ProjSpace.mvMapGraded R S 1) _ ≫
+      Proj.map (coeffGradedHom R 1 (algebraMap R S)) _ =
+    Proj.map (coeffGradedHom R 1 (algebraMap R S)) _ ≫
       Proj.map (bezoutCoordinateSubstitution (0 : R) 1 0 1) _
   rw [← Proj.map_comp, ← Proj.map_comp]
   simp only [coordinateSwapSubstitution_map]

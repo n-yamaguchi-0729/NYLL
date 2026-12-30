@@ -9,6 +9,7 @@ module
 public import Nyll.ValuedFieldTheory.Ramification.HilbertRamification.RootsOfUnityFieldEmbedding
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import StacksFrontier.RingTheory.DiscreteValuationRing.StrictlyHenselianKummerUnits
 
 /-! # The same prime-to-characteristic deck labels on both fibres -/
 
@@ -51,51 +52,36 @@ theorem rootsOfUnity_residue_bijective :
     have haUnit : IsUnit a₀ := (IsLocalRing.residue_ne_zero_iff_isUnit a₀).mp (by
       rw [ha₀]
       exact (y : kˣ).ne_zero)
-    have haRoot : P.eval a₀ ∈ IsLocalRing.maximalIdeal R := by
-      rw [← Ideal.Quotient.eq_zero_iff_mem]
-      change r (P.eval a₀) = 0
-      have hEval : P.eval a₀ = a₀ ^ (n : ℕ) - 1 := by
-        simp only [P, eval_sub, eval_pow, eval_X, eval_C]
-      rw [hEval, map_sub, map_pow, map_one]
-      exact sub_eq_zero.mpr
-        ((congrArg (fun x : k ↦ x ^ (n : ℕ)) ha₀).trans
-          ((mem_rootsOfUnity' (n : ℕ) (y : kˣ)).mp y.property))
-    obtain ⟨a, hp, ha⟩ := HenselianLocalRing.is_henselian P
-      (monic_X_pow_sub_C 1 n.ne_zero) a₀ haRoot (hder a₀ haUnit)
-    have hpow : a ^ (n : ℕ) = 1 := by
-      simpa only [P, IsRoot.def, eval_sub, eval_pow, eval_X, eval_C, sub_eq_zero] using hp
+    have haRoot : IsLocalRing.residue R a₀ ^ (n : ℕ) = IsLocalRing.residue R 1 := by
+      rw [ha₀, map_one]
+      exact (mem_rootsOfUnity' (n : ℕ) (y : kˣ)).mp y.property
+    obtain ⟨a, hpow, ha⟩ := Stacks.StrictlyHenselianKummer.exists_pow_eq_of_residue
+      R hn 1 a₀ haRoot haUnit
     refine ⟨rootsOfUnity.mkOfPowEq a hpow, ?_⟩
     apply rootsOfUnity.coe_injective
-    have hared : r (a - a₀) = 0 := (Ideal.Quotient.eq_zero_iff_mem).mpr ha
-    rw [map_sub, ha₀, sub_eq_zero] at hared
-    exact hared
+    exact ha.trans ha₀
 
 include hn in
 /-- The actual inclusion into an overfield with full roots preserves this same group. -/
-theorem rootsOfUnity_generic_bijective [IsAlgClosed (IsLocalRing.ResidueField R)]
+theorem rootsOfUnity_generic_bijective [IsSepClosed (IsLocalRing.ResidueField R)]
     {K : Type*} [Field K] (e : R →+* K) (he : Function.Injective e) :
     Function.Bijective (restrictRootsOfUnity e (n : ℕ)) := by
-  let k := IsLocalRing.ResidueField R
+  let : IsDomain R := he.isDomain e
   let : NeZero (n : ℕ) := ⟨n.ne_zero⟩
-  have hnκ : IsUnit ((n : ℕ) : k) := by
-    simpa only [map_natCast] using hn.map (IsLocalRing.residue R)
-  let : NeZero ((n : ℕ) : k) := ⟨hnκ.ne_zero⟩
-  have hb : Nat.card (rootsOfUnity (n : ℕ) R) = (n : ℕ) :=
-    (Nat.card_congr (Equiv.ofBijective _ (rootsOfUnity_residue_bijective n hn))).trans
-      (HasEnoughRootsOfUnity.natCard_rootsOfUnity k (n : ℕ))
+  obtain ⟨z, hz⟩ := Stacks.StrictlyHenselianKummer.exists_isPrimitiveRoot R hn
   have hinj : Function.Injective (restrictRootsOfUnity e (n : ℕ)) := by
     intro ζ ζ' hζ
     apply rootsOfUnity.coe_injective
     apply he
     exact congrArg (fun z : rootsOfUnity (n : ℕ) K ↦ ((z : Kˣ) : K)) hζ
   apply hinj.bijective_of_nat_card_le
-  rw [hb]
+  rw [hz.card_rootsOfUnity]
   exact card_rootsOfUnity K (n : ℕ)
 
 include hn in
 /-- A geometric residual field extension has the same root labels by the actual
 composite ring map from the Henselian base. -/
-theorem rootsOfUnity_special_bijective [IsAlgClosed (IsLocalRing.ResidueField R)]
+theorem rootsOfUnity_special_bijective [IsSepClosed (IsLocalRing.ResidueField R)]
     {K : Type*} [Field K] (i : IsLocalRing.ResidueField R →+* K) :
     Function.Bijective (restrictRootsOfUnity (i.comp (IsLocalRing.residue R)) (n : ℕ)) := by
   let k := IsLocalRing.ResidueField R

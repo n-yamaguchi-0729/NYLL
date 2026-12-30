@@ -32,7 +32,6 @@ universe u
 
 open AlgebraicGeometry CategoryTheory CategoryTheory.Limits
 open NeronModelInfra GoodReductionJacobian JacobianVarieties.Albanese
-open AlgebraicCurves.RelativeDivisors.Proofs
 
 namespace AlgebraicGeometry.GeneralizedJacobian
 
@@ -105,7 +104,7 @@ theorem finiteMapTraceFamily_supported (U : C.Opens) :
   apply ((finiteMapFiberDivisor c b π hπ n hn).supportedIn_pullbackAlong_iff U
     (finiteMapTraceLocus c b π hπ n hn U).ι rfl).2
   rintro _ ⟨x, rfl⟩
-  exact x.2
+  exact x.property
 
 end Fibres
 
@@ -140,7 +139,7 @@ theorem finiteCurveTrace_evaluate_tuple :
     ∀ {T : Scheme.{u}} (a : T ⟶ V)
       (xs : Fin n → SchemeHomOver (a ≫ (V.ι ≫ b)) (U.ι ≫ c)),
       ((A.pullbackAlong a rfl).restrictToOpen c U (hA.pullbackAlong a rfl)).I =
-        prodKerGraph (U.ι ≫ c) (fun i => (xs i).1) (fun i => (xs i).2) →
+        prodKerGraph (U.ι ≫ c) (fun i => (xs i).val) (fun i => (xs i).property) →
       GoodReductionJacobian.schemeHomOverComp a rfl
           (finiteCurveTrace c b π hπ n hn U ε G q) =
         (commGroupRelativeLaw G).sumList (a ≫ (V.ι ≫ b))
@@ -164,7 +163,7 @@ theorem finiteCurveTrace_geometric_fibre :
     ∀ {L : Type u} [Field L] [IsAlgClosed L] (a : Spec (CommRingCat.of L) ⟶ V),
       ∃ xs : Fin n → SchemeHomOver (a ≫ (V.ι ≫ b)) (U.ι ≫ c),
         ((A.pullbackAlong a rfl).restrictToOpen c U (hA.pullbackAlong a rfl)).I =
-          prodKerGraph (U.ι ≫ c) (fun i => (xs i).1) (fun i => (xs i).2) ∧
+          prodKerGraph (U.ι ≫ c) (fun i => (xs i).val) (fun i => (xs i).property) ∧
         GoodReductionJacobian.schemeHomOverComp a rfl
             (finiteCurveTrace c b π hπ n hn U ε G q) =
           (commGroupRelativeLaw G).sumList (a ≫ (V.ι ≫ b))
@@ -187,7 +186,7 @@ theorem exists_finiteCurveTrace [IsAlgClosed K] (hU : (U : Set C).Nonempty) :
       ∀ {L : Type u} [Field L] [IsAlgClosed L] (a : Spec (CommRingCat.of L) ⟶ V),
         ∃ xs : Fin n → SchemeHomOver (a ≫ (V.ι ≫ b)) (U.ι ≫ c),
           ((A.pullbackAlong a rfl).restrictToOpen c U (hA.pullbackAlong a rfl)).I =
-            prodKerGraph (U.ι ≫ c) (fun i => (xs i).1) (fun i => (xs i).2) ∧
+            prodKerGraph (U.ι ≫ c) (fun i => (xs i).val) (fun i => (xs i).property) ∧
           GoodReductionJacobian.schemeHomOverComp a rfl τ =
             (commGroupRelativeLaw G).sumList (a ≫ (V.ι ≫ b))
               (List.ofFn fun i => NeronModelInfra.schemeHomOverComp (xs i) q) := by

@@ -47,7 +47,7 @@ def ordinaryHenselizationToGeometricStalkFraction :
     geometricStalk_isDomain_of_normal (IsLocalRing.residue A)
   exact IsFractionRing.map
     (ordinaryHenselizationLift_injective (geometricStalkStructureMap φ)
-      (geometricStalkStructureMap_injective φ))
+      (geometricStalkStructureMap_faithfullyFlat φ).injective)
 
 /-- The fraction comparison extends the same actual ordinary universal map. -/
 theorem ordinaryHenselizationToGeometricStalkFraction_algebraMap
@@ -63,7 +63,7 @@ theorem ordinaryHenselizationToGeometricStalkFraction_algebraMap
     (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective
       (ordinaryHenselizationToGeometricStalk φ)
       (ordinaryHenselizationLift_injective (geometricStalkStructureMap φ)
-        (geometricStalkStructureMap_injective φ))) a
+        (geometricStalkStructureMap_faithfullyFlat φ).injective)) a
 
 end Point
 

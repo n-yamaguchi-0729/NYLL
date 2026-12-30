@@ -84,7 +84,8 @@ def infinityChartClosedPointIdeal (R : Type u) [CommRing R] [IsLocalRing R] : Id
 /-- This concrete chart point is closed. -/
 instance infinityChartClosedPointIdeal_isMaximal :
     (infinityChartClosedPointIdeal R).IsMaximal :=
-  Ideal.comap_isMaximal_of_surjective Polynomial.constantCoeff Polynomial.constantCoeff_surjective
+  Ideal.comap_isMaximal_of_surjective (Polynomial.constantCoeff : R[X] →+* R)
+    (K := IsLocalRing.maximalIdeal R) Polynomial.constantCoeff_surjective
 
 /-- The evaluation description is exactly the coordinate ideal `(maximalIdeal R, X)`. -/
 theorem infinityChartClosedPointIdeal_eq :
@@ -93,7 +94,7 @@ theorem infinityChartClosedPointIdeal_eq :
   have hcomp : Polynomial.constantCoeff.comp Polynomial.C = RingHom.id R := by
     ext r
     exact Polynomial.coeff_C_zero
-  have h := Ideal.comap_map_of_surjective Polynomial.constantCoeff
+  have h := Ideal.comap_map_of_surjective (Polynomial.constantCoeff : R[X] →+* R)
     Polynomial.constantCoeff_surjective ((IsLocalRing.maximalIdeal R).map Polynomial.C)
   rw [Ideal.map_map, hcomp, Ideal.map_id] at h
   change (IsLocalRing.maximalIdeal R).comap Polynomial.constantCoeff = _

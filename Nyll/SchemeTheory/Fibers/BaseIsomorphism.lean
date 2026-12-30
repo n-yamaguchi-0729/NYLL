@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -11,13 +11,14 @@ public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.CategoryTheory.MorphismProperty.Basic
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
 public import Nyll.SchemeTheory.FunctionFields.Functoriality
+import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 
 /-!
-# Actual fibers under an isomorphism of arithmetic bases
+# Comparing fibers under base change
 
-The comparison uses the original scheme, the specified base isomorphism, and its actual residue
-field map. It preserves the fiber morphism, so geometric integrality and density can be transferred
-without replacing the boundary component or adding a comparison hypothesis.
+An isomorphism of bases induces an isomorphism of the actual fibers. A local base change inducing
+an isomorphism on residue fields also preserves the closed fiber. The comparisons retain the
+projections to the original schemes.
 -/
 
 @[expose] public section
@@ -99,3 +100,49 @@ theorem denseRange_comp_iso_iff (f : X ⟶ S) (e : S ≅ T) :
     exact e.hom.homeomorph.surjective.denseRange.comp h e.hom.continuous
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry
+
+/-- A base change along a local map inducing an isomorphism on residue fields
+preserves the closed fiber and its projection to the original scheme. -/
+theorem exists_iso_pullback_residue_of_iso_pullback
+    {A A₁ : Type u} [CommRing A] [IsLocalRing A] [CommRing A₁] [IsLocalRing A₁]
+    (ι₁ : A₁ →+* A) [IsLocalHom ι₁] (hres₁ : Function.Surjective ((IsLocalRing.residue A).comp ι₁))
+    {X X₁ : Scheme.{u}} (toBase : X ⟶ Spec (CommRingCat.of A)) (f₁ : X₁ ⟶ Spec (CommRingCat.of A₁))
+    (e₁ : X ≅ pullback f₁ (Spec.map (CommRingCat.ofHom ι₁)))
+    (he₁ : e₁.hom ≫ pullback.snd f₁ (Spec.map (CommRingCat.ofHom ι₁)) = toBase) :
+    ∃ ρ : pullback toBase (Spec.map (CommRingCat.ofHom (IsLocalRing.residue A))) ≅
+        pullback f₁ (Spec.map (CommRingCat.ofHom (IsLocalRing.residue A₁))),
+      ρ.hom ≫ pullback.fst f₁ (Spec.map (CommRingCat.ofHom (IsLocalRing.residue A₁))) =
+        pullback.fst toBase (Spec.map (CommRingCat.ofHom (IsLocalRing.residue A))) ≫
+          e₁.hom ≫ pullback.fst f₁ (Spec.map (CommRingCat.ofHom ι₁)) := by
+  let kMap := IsLocalRing.ResidueField.map ι₁
+  have hres : Function.Surjective (kMap.comp (IsLocalRing.residue A₁)) := by
+    dsimp only [kMap]
+    rwa [IsLocalRing.ResidueField.map_comp_residue]
+  rw [RingHom.coe_comp] at hres
+  have : IsIso (CommRingCat.ofHom kMap) := (ConcreteCategory.isIso_iff_bijective _).mpr
+    ⟨kMap.injective, Function.Surjective.of_comp hres⟩
+  let i := Spec.map (CommRingCat.ofHom ι₁)
+  let r := Spec.map (CommRingCat.ofHom (IsLocalRing.residue A))
+  let r₁ := Spec.map (CommRingCat.ofHom (IsLocalRing.residue A₁))
+  let k := Spec.map (CommRingCat.ofHom kMap)
+  have : IsIso k := inferInstanceAs (IsIso (Spec.map (CommRingCat.ofHom kMap)))
+  have hκ : r ≫ i = k ≫ r₁ := by
+    dsimp only [r, i, k, r₁, kMap]
+    rw [← Spec.map_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp,
+      IsLocalRing.ResidueField.map_comp_residue]
+  have hX : IsPullback (e₁.hom ≫ pullback.fst f₁ i) toBase f₁ i :=
+    IsPullback.of_iso_pullback
+      ⟨by rw [Category.assoc, pullback.condition, ← Category.assoc, he₁]⟩ e₁ rfl he₁
+  have h := (IsPullback.of_hasPullback toBase r).paste_horiz hX
+  have hP : IsPullback (pullback.fst toBase r ≫ e₁.hom ≫ pullback.fst f₁ i)
+      (pullback.snd toBase r ≫ k) f₁ r₁ :=
+    h.of_iso (Iso.refl _) (Iso.refl _) (asIso k) (Iso.refl _)
+      (by simp only [Iso.refl_hom, Category.comp_id, Category.id_comp])
+      (by simp only [Iso.refl_hom, asIso_hom, Category.id_comp])
+      (by simp only [Iso.refl_hom, Category.comp_id, Category.id_comp])
+      (by simpa only [Iso.refl_hom, asIso_hom, Category.comp_id] using hκ)
+  exact ⟨hP.isoPullback, hP.isoPullback_hom_fst⟩
+
+end AlgebraicGeometry

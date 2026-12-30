@@ -44,8 +44,8 @@ attribute [local instance] ClassFieldTower.ProP.continuousH1ZModModule
 character. -/
 def continuousH1OfFiniteStageCharacter
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) F)
-    (ψ : FiniteCharacter p (F ⧸ (U.1 : Subgroup F))) :
-    ContinuousH1ZMod (p := p) (G := F ⧸ (U.1 : Subgroup F)) where
+    (ψ : FiniteCharacter p (F ⧸ (U.val : Subgroup F))) :
+    ContinuousH1ZMod (p := p) (G := F ⧸ (U.val : Subgroup F)) where
   toFun g := (ψ.toMul g.toMul).toAdd
   map_zero' := by
     change (ψ.toMul 1).toAdd = 0
@@ -62,7 +62,7 @@ omit [CompactSpace F] [T2Space F] [TotallyDisconnectedSpace F] in
 @[simp]
 theorem characterOfH1_continuousH1OfFiniteStageCharacter
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) F)
-    (ψ : FiniteCharacter p (F ⧸ (U.1 : Subgroup F))) :
+    (ψ : FiniteCharacter p (F ⧸ (U.val : Subgroup F))) :
     Additive.ofMul
         (characterOfH1 (continuousH1OfFiniteStageCharacter U ψ)).toMonoidHom =
       ψ := by
@@ -73,7 +73,7 @@ conjugation-invariant characters of the image of `R`. -/
 def finiteStageContinuousCharacterRestrictionAddHom
     (R : ClosedSubgroup F) [R.Normal]
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) F) :
-    ContinuousH1ZMod (p := p) (G := F ⧸ (U.1 : Subgroup F)) →+
+    ContinuousH1ZMod (p := p) (G := F ⧸ (U.val : Subgroup F)) →+
       InvariantFiniteCharacter (p := p) (finiteStageImage R U) where
   toFun ψ := finiteCharacterRestrictionAddHom (p := p) (finiteStageImage R U)
     (Additive.ofMul (characterOfH1 ψ).toMonoidHom)
@@ -89,7 +89,7 @@ def finiteStageContinuousCharacterRestrictionAddHom
 noncomputable def finiteStageContinuousCharacterRestrictionLinearMap
     (R : ClosedSubgroup F) [R.Normal]
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) F) :
-    ContinuousH1ZMod (p := p) (G := F ⧸ (U.1 : Subgroup F)) →ₗ[ZMod p]
+    ContinuousH1ZMod (p := p) (G := F ⧸ (U.val : Subgroup F)) →ₗ[ZMod p]
       InvariantFiniteCharacter (p := p) (finiteStageImage R U) :=
   (finiteStageContinuousCharacterRestrictionAddHom R U).toZModLinearMap p
 
@@ -98,7 +98,7 @@ omit [CompactSpace F] [T2Space F] [TotallyDisconnectedSpace F] in
 theorem finiteStageContinuousCharacterRestrictionLinearMap_realize
     (R : ClosedSubgroup F) [R.Normal]
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) F)
-    (ψ : FiniteCharacter p (F ⧸ (U.1 : Subgroup F))) :
+    (ψ : FiniteCharacter p (F ⧸ (U.val : Subgroup F))) :
     finiteStageContinuousCharacterRestrictionLinearMap R U
         (continuousH1OfFiniteStageCharacter U ψ) =
       finiteCharacterRestrictionLinearMap (p := p) (finiteStageImage R U) ψ := by

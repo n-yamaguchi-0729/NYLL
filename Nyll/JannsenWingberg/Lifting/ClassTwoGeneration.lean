@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -27,9 +27,9 @@ private theorem closedPowerCommutator_eq_closure_coordinates_of_neZero [NeZero p
     (y : Fin d → E) (hy : ∀ i, q (y i) = finiteClassTwoBasis i) :
     closedPowerCommutator p E = Subgroup.closure
       (Set.range (fun i => y i ^ p) ∪
-        Set.range (fun t : {t : Fin d × Fin d // t.1 < t.2} => ⁅y t.1.1, y t.1.2⁆)) := by
+        Set.range (fun t : {t : Fin d × Fin d // t.1 < t.2} => ⁅y t.val.1, y t.val.2⁆)) := by
   let S := Subgroup.closure (Set.range (fun i => y i ^ p) ∪
-    Set.range (fun t : {t : Fin d × Fin d // t.1 < t.2} => ⁅y t.1.1, y t.1.2⁆))
+    Set.range (fun t : {t : Fin d × Fin d // t.1 < t.2} => ⁅y t.val.1, y t.val.2⁆))
   have hKP (i : Fin d) : y i ^ p ∈ q.ker :=
     MonoidHom.mem_ker.mpr ((map_pow q (y i) p).trans (finiteCoordinateQuotient_pow _))
   have hKC (j i : Fin d) : ⁅y j, y i⁆ ∈ q.ker := by
@@ -43,7 +43,7 @@ private theorem closedPowerCommutator_eq_closure_coordinates_of_neZero [NeZero p
     apply (Subgroup.closure_le _).mpr
     rintro _ (⟨i, rfl⟩ | ⟨t, rfl⟩)
     · exact hKP i
-    · exact hKC t.1.1 t.1.2
+    · exact hKC t.val.1 t.val.2
   let : S.Normal := S.normal_of_le_center (hLe.trans hCentral)
   let t := QuotientGroup.mk' S
   let U := S.comap (Subgroup.center E).subtype
@@ -133,7 +133,7 @@ theorem closedPowerCommutator_eq_closure_integralClassTwo_coordinates
     (y : Fin d → E) (hy : ∀ i, q (y i) = finiteClassTwoBasis i) :
     closedPowerCommutator (Q : ℕ) E = Subgroup.closure
       (Set.range (fun i => y i ^ (Q : ℕ)) ∪
-        Set.range (fun t : {t : Fin d × Fin d // t.1 < t.2} => ⁅y t.1.1, y t.1.2⁆)) := by
+        Set.range (fun t : {t : Fin d × Fin d // t.1 < t.2} => ⁅y t.val.1, y t.val.2⁆)) := by
   let : NeZero (Q : ℕ) := ⟨Q.pos.ne'⟩
   exact closedPowerCommutator_eq_closure_coordinates_of_neZero q hCentral hExp y hy
 
@@ -149,7 +149,7 @@ theorem closedPowerCommutator_eq_closure_classTwo_coordinates
     (y : Fin d → E) (hy : ∀ i, q (y i) = finiteClassTwoBasis i) :
     closedPowerCommutator p E = Subgroup.closure
       (Set.range (fun i => y i ^ p) ∪
-        Set.range (fun t : {t : Fin d × Fin d // t.1 < t.2} => ⁅y t.1.1, y t.1.2⁆)) := by
+        Set.range (fun t : {t : Fin d × Fin d // t.1 < t.2} => ⁅y t.val.1, y t.val.2⁆)) := by
   let : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
   exact closedPowerCommutator_eq_closure_coordinates_of_neZero q hCentral hExp y hy
 

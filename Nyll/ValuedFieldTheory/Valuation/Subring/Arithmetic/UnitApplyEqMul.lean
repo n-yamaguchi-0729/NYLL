@@ -1,153 +1,129 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_ValuationSubring_exists_unit_apply_eq_mul_of_mem_iff_apply_mem_of_rankOne.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.RingTheory.Valuation.ValuationSubring
-public import Mathlib.Order.Int.LeastGreatest
-public import Mathlib.Algebra.Order.GroupWithZero.Basic
+public import Mathlib.Algebra.Order.Archimedean.Defs
 
-/-!
-# Valuation Subring exists unit apply eq mul of mem iff apply mem of rank One
--/
+public import Mathlib.RingTheory.Valuation.ValuationSubring
+
+import Mathlib.Algebra.Group.Units.Hom
+import Mathlib.Algebra.Order.Archimedean.Basic
+import Mathlib.Algebra.Order.Group.Units
+import Mathlib.Algebra.Order.GroupWithZero.Basic
+import Mathlib.Algebra.Order.Monoid.OrderDual
+
+/-! # Automorphisms of rank-one valuation subrings -/
 
 @[expose] public section
 
-section ProofImplementation
+/-- Power cofinality for small field elements tested on a surjective valuation. -/
+theorem Valuation.mulArchimedean_of_small_powers {L Γ : Type*} [Field L]
+    [LinearOrderedCommGroupWithZero Γ] (v : Valuation L Γ) (hs : Function.Surjective v)
+    (h : ∀ x y : L, v x < 1 → y ≠ 0 → ∃ n : ℕ, v (x ^ n) ≤ v y) : MulArchimedean Γ := by
+  refine ⟨fun b {a} ha ↦ ?_⟩
+  rcases le_or_gt b 1 with hb | hb
+  · exact ⟨0, by simpa only [pow_zero] using hb⟩
+  obtain ⟨x, rfl⟩ := hs b
+  obtain ⟨y, rfl⟩ := hs a
+  have hx : 0 < v x := zero_lt_one.trans hb
+  have hy : 0 < v y := zero_lt_one.trans ha
+  have hy' : v y⁻¹ < 1 := by
+    rw [map_inv₀]
+    exact (inv_lt_one₀ hy).mpr ha
+  obtain ⟨n, hn⟩ := h y⁻¹ x⁻¹ hy' (inv_ne_zero (v.pos_iff.mp hx))
+  simp only [map_pow, map_inv₀, inv_pow] at hn
+  exact ⟨n, (inv_le_inv₀ (pow_pos hy n) hx).mp hn⟩
 
-namespace AlgebraicCurves.Valuations.Proofs
-namespace ValuationSubring_exists_unit_apply_eq_mul_of_mem_iff_apply_mem_of_rankOne
-
-noncomputable section
-
-namespace RankOneIsometry
-
-section Main
+namespace ValuationSubring
 
 open IsLocalRing
 
-variable {L : Type*} [Field L] (A : ValuationSubring L)
-
-theorem valuation_apply_le (π : A) (hπ : π ∈ maximalIdeal A) (hπ0 : π ≠ 0)
+private theorem mulArchimedean_of_maximalIdealPowers {L : Type*} [Field L]
+    (A : ValuationSubring L)
     (hrk : ∀ x : L, x ≠ 0 → ∀ y : A, y ∈ maximalIdeal A →
-      ∃ n : ℕ, A.valuation ((y : L) ^ n) ≤ A.valuation x)
+      ∃ n : ℕ, A.valuation ((y : L) ^ n) ≤ A.valuation x) : MulArchimedean A.ValueGroup := by
+  apply A.valuation.mulArchimedean_of_small_powers A.valuation_surjective
+  intro y x hy hx
+  let c : A := ⟨y, (A.valuation_le_one_iff y).mp hy.le⟩
+  exact hrk x hx c ((A.valuation_lt_one_iff c).mpr hy)
+
+private theorem valuation_apply_le_of_fixed_element {L : Type*} [Field L] (A : ValuationSubring L)
+    [MulArchimedean A.ValueGroup]
+    (π : A) (hπ : π ∈ maximalIdeal A) (hπ0 : (π : L) ≠ 0)
     (σ : L ≃+* L) (hA : ∀ a : L, a ∈ A ↔ σ a ∈ A) (hσπ : σ (π : L) = (π : L))
     (a : L) (ha : a ≠ 0) : A.valuation (σ a) ≤ A.valuation a := by
-  by_contra hlt
-  rw [not_le] at hlt
-  set v := A.valuation with hv
-  have hπL : (π : L) ≠ 0 := fun h => hπ0 (Subtype.ext h)
-  have hvπ0 : v (π : L) ≠ 0 := by simpa [hv] using hπL
-  have hvπpos : 0 < v (π : L) := zero_lt_iff.mpr hvπ0
-  have hvπ1 : v (π : L) < 1 := (A.valuation_lt_one_iff π).mp hπ
-  have hσa : σ a ≠ 0 := by simpa using ha
-  have hva0 : v a ≠ 0 := by simpa [hv] using ha
-  have hvσa0 : v (σ a) ≠ 0 := by simpa [hv] using hσa
-  have hy1 : v (a / σ a) < 1 := by
-    rw [map_div₀, div_lt_one₀ (zero_lt_iff.mpr hvσa0)]; exact hlt
-  have hyA : a / σ a ∈ A := (A.valuation_le_one_iff _).mp hy1.le
-  have hym : (⟨a / σ a, hyA⟩ : A) ∈ maximalIdeal A := (A.valuation_lt_one_iff _).mpr hy1
-  obtain ⟨N, hN⟩ := hrk (π : L) hπL ⟨a / σ a, hyA⟩ hym
-  simp only at hN
-  set b : L := a ^ N with hb
-  have hb0 : b ≠ 0 := pow_ne_zero _ ha
-  have hvb0 : v b ≠ 0 := by simpa [hv] using hb0
-  have hvbpos : 0 < v b := zero_lt_iff.mpr hvb0
-  have hσb : σ b = (σ a) ^ N := by rw [hb, map_pow]
-  have hσb0 : σ b ≠ 0 := by rw [hσb]; exact pow_ne_zero _ hσa
-  have hvσb0 : v (σ b) ≠ 0 := by simpa [hv] using hσb0
-  have hdag : v b ≤ v (π : L) * v (σ b) := by
-    have : v ((a / σ a) ^ N) = v b / v (σ b) := by
-      rw [div_pow, map_div₀, hσb, hb, map_pow, map_pow]
-    rw [this, div_le_iff₀ (zero_lt_iff.mpr hvσb0)] at hN
-    exact hN
-  obtain ⟨n₁, hn₁⟩ := hrk b hb0 π hπ
-  obtain ⟨n₂, hn₂⟩ := hrk b⁻¹ (inv_ne_zero hb0) π hπ
-  rw [map_pow] at hn₁ hn₂
-  have Hinh : ∃ p : ℤ, v b ≤ v (π : L) ^ p := by
-    refine ⟨-(n₂ : ℤ), ?_⟩
-    rw [zpow_neg, zpow_natCast, map_inv₀] at *
-    rw [le_inv_comm₀ hvbpos (pow_pos hvπpos _)]
-    exact hn₂
-  have Hbdd : ∃ B : ℤ, ∀ p : ℤ, v b ≤ v (π : L) ^ p → p ≤ B := by
-    refine ⟨n₁, fun p hp => ?_⟩
-    by_contra hpn
-    rw [not_le] at hpn
-    have h1 : v (π : L) ^ p < v (π : L) ^ (n₁ : ℤ) :=
-      zpow_lt_zpow_right_of_lt_one₀ hvπpos hvπ1 hpn
-    rw [zpow_natCast] at h1
-    exact absurd (hp.trans_lt h1) (not_lt.mpr hn₁)
-  obtain ⟨p₀, hp₀, hmax⟩ := Int.exists_greatest_of_bdd Hbdd Hinh
-  have hnot' : ¬ v b ≤ v (π : L) ^ (p₀ + 1) := fun h => by
-    have := hmax _ h; omega
-  have hnot : v (π : L) ^ (p₀ + 1) < v b := not_le.mp hnot'
-  set c : L := b * (π : L) ^ (-p₀) with hc
-  have hvc : v c = v b * (v (π : L) ^ p₀)⁻¹ := by
-    rw [hc, map_mul, map_zpow₀, zpow_neg]
-  have hcA : c ∈ A := by
-    rw [← A.valuation_le_one_iff, ← hv, hvc, mul_inv_le_iff₀ (zpow_pos hvπpos _), one_mul]
-    exact hp₀
-  have hσc : σ c = σ b * (π : L) ^ (-p₀) := by
-    rw [hc, map_mul, map_zpow₀, hσπ]
-  have hvσc : v (σ c) = v (σ b) * (v (π : L) ^ p₀)⁻¹ := by
-    rw [hσc, map_mul, map_zpow₀, zpow_neg]
-  have hσcA : σ c ∉ A := by
-    rw [← A.valuation_le_one_iff, ← hv, hvσc, mul_inv_le_iff₀ (zpow_pos hvπpos _), one_mul, not_le]
-    have h2 : v (π : L) ^ (p₀ + 1) < v (π : L) * v (σ b) := hnot.trans_le hdag
-    rw [zpow_add_one₀ hvπ0, mul_comm] at h2
-    exact lt_of_mul_lt_mul_left' h2
-  exact hσcA ((hA c).mp hcA)
+  by_contra! h
+  let v := A.valuation
+  have hσa : σ a ≠ 0 := fun hz => ha (σ.injective (hz.trans σ.map_zero.symm))
+  have hratio : v (a / σ a) < 1 := by
+    rw [map_div₀, div_lt_one₀ (v.pos_iff.mpr hσa)]
+    exact h
+  have hratioPos : 0 < v (a / σ a) := v.pos_iff.mpr (div_ne_zero ha hσa)
+  have hπPos : 0 < v (π : L) := v.pos_iff.mpr hπ0
+  have hbase : 1 < (v (a / σ a))⁻¹ := (one_lt_inv₀ hratioPos).mpr hratio
+  obtain ⟨n, hn⟩ := MulArchimedean.arch (v (π : L))⁻¹ hbase
+  rw [inv_pow] at hn
+  have hpow : v (a / σ a) ^ n ≤ v (π : L) :=
+    (inv_le_inv₀ hπPos (pow_pos hratioPos n)).mp hn
+  let b : L := a ^ n
+  have hσb : σ b = (σ a) ^ n := map_pow σ a n
+  have hσb0 : σ b ≠ 0 := by
+    rw [hσb]
+    exact pow_ne_zero n hσa
+  have hgap : v b ≤ v (π : L) * v (σ b) := by
+    have hv : v (a / σ a) ^ n = v b / v (σ b) := by
+      rw [hσb]
+      change v (a / σ a) ^ n = v (a ^ n) / v ((σ a) ^ n)
+      simp only [map_div₀, div_pow, map_pow]
+    rw [hv, div_le_iff₀ (v.pos_iff.mpr hσb0)] at hpow
+    exact hpow
+  let u : A.ValueGroupˣ := Units.mk0 (v (π : L)) hπPos.ne'
+  let w : A.ValueGroupˣ := Units.mk0 (v b) (v.ne_zero_iff.mpr (pow_ne_zero n ha))
+  have hu : (1 : (A.ValueGroupˣ)ᵒᵈ) < OrderDual.toDual u := (A.valuation_lt_one_iff π).mp hπ
+  obtain ⟨m, hm, -⟩ := existsUnique_zpow_near_of_one_lt hu (OrderDual.toDual w)
+  have hupper : v b ≤ v (π : L) ^ m := by
+    have hc : w.val ≤ (u ^ m).val := hm.1
+    simpa only [Units.val_zpow_eq_zpow_val, u, w, Units.val_mk0] using hc
+  have hlower : v (π : L) ^ (m + 1) < v b := by
+    have hc : (u ^ (m + 1)).val < w.val := hm.2
+    simpa only [Units.val_zpow_eq_zpow_val, u, w, Units.val_mk0] using hc
+  obtain ⟨c, hc⟩ := (A.valuation_le_iff b ((π : L) ^ m)).mp (by rwa [map_zpow₀])
+  have hσc : σ (c : L) * (π : L) ^ m = σ b := by
+    simpa only [map_mul, map_zpow₀, hσπ] using congrArg σ hc
+  have hσupper := (A.valuation_le_iff (σ b) ((π : L) ^ m)).mpr
+    ⟨⟨σ (c : L), (hA c).mp c.property⟩, hσc⟩
+  rw [map_zpow₀] at hσupper
+  have hbound : v b ≤ v (π : L) ^ (m + 1) := hgap.trans (by
+    rw [zpow_add_one₀ hπPos.ne' m, mul_comm (v (π : L) ^ m)]
+    exact mul_le_mul_of_nonneg_left hσupper hπPos.le)
+  exact (not_lt_of_ge hbound) hlower
 
-theorem exists_unit_mul_eq (π : A) (hπ : π ∈ maximalIdeal A) (hπ0 : π ≠ 0)
-    (hrk : ∀ x : L, x ≠ 0 → ∀ y : A, y ∈ maximalIdeal A →
-      ∃ n : ℕ, A.valuation ((y : L) ^ n) ≤ A.valuation x)
-    (σ : L ≃+* L) (hA : ∀ a : L, a ∈ A ↔ σ a ∈ A) (hσπ : σ (π : L) = (π : L)) :
-    ∀ a : L, a ≠ 0 → ∃ u : Aˣ, σ a = u * a := by
-  intro a ha
-  have hσa : σ a ≠ 0 := by simpa using ha
-  have h1 := valuation_apply_le A π hπ hπ0 hrk σ hA hσπ a ha
-  have hA' : ∀ x : L, x ∈ A ↔ σ.symm x ∈ A := fun x => by
-    conv_lhs => rw [← σ.apply_symm_apply x]
-    exact (hA (σ.symm x)).symm
-  have hσπ' : σ.symm (π : L) = (π : L) := by
-    conv_lhs => rw [← hσπ]
-    exact σ.symm_apply_apply _
-  have h2 := valuation_apply_le A π hπ hπ0 hrk σ.symm hA' hσπ' (σ a) hσa
-  rw [σ.symm_apply_apply] at h2
-  have heq : A.valuation (σ a) = A.valuation a := le_antisymm h1 h2
-  have hva0 : A.valuation a ≠ 0 := by simpa using ha
-  have hu1 : A.valuation (σ a / a) = 1 := by
-    rw [map_div₀, heq, div_self hva0]
-  have huA : σ a / a ∈ A := (A.valuation_le_one_iff _).mp hu1.le
-  have hunit : IsUnit (⟨σ a / a, huA⟩ : A) := (A.valuation_eq_one_iff _).mpr hu1
-  refine ⟨hunit.unit, ?_⟩
-  rw [IsUnit.unit_spec]
-  change σ a = σ a / a * a
-  rw [div_mul_cancel₀ _ ha]
-
-end Main
-
-end RankOneIsometry
-
-theorem _root_.ValuationSubring.exists_unit_apply_eq_mul_of_mem_iff_apply_mem_of_rankOne
+/-- An automorphism preserving a rank-one valuation ring and fixing a nonzero element of its
+maximal ideal acts on each nonzero field element by multiplication by a unit of the valuation
+  ring. -/
+theorem exists_unit_apply_eq_mul_of_mem_iff_apply_mem_of_rankOne
     {L : Type*} [Field L] (A : ValuationSubring L)
     (π : A) (hπ : π ∈ IsLocalRing.maximalIdeal A) (hπ0 : π ≠ 0)
     (hrk : ∀ x : L, x ≠ 0 → ∀ y : A, y ∈ IsLocalRing.maximalIdeal A →
       ∃ n : ℕ, A.valuation ((y : L) ^ n) ≤ A.valuation x)
     (σ : L ≃+* L) (hA : ∀ a : L, a ∈ A ↔ σ a ∈ A) (hσπ : σ (π : L) = (π : L)) :
-    ∀ a : L, a ≠ 0 → ∃ u : Aˣ, σ a = u * a :=
-  RankOneIsometry.exists_unit_mul_eq A π hπ hπ0 hrk σ hA hσπ
+    ∀ a : L, a ≠ 0 → ∃ u : Aˣ, σ a = u * a := by
+  intro a ha
+  let : MulArchimedean A.ValueGroup := mulArchimedean_of_maximalIdealPowers A hrk
+  have hπL : (π : L) ≠ 0 := fun h => hπ0 (Subtype.ext h)
+  have hσa : σ a ≠ 0 := fun h => ha (σ.injective (h.trans σ.map_zero.symm))
+  have hsymm (x : L) : x ∈ A ↔ σ.symm x ∈ A := by
+    simpa only [σ.apply_symm_apply] using (hA (σ.symm x)).symm
+  have hfix : σ.symm (π : L) = (π : L) := by
+    simpa only [σ.symm_apply_apply] using (congrArg σ.symm hσπ).symm
+  have hle := valuation_apply_le_of_fixed_element A π hπ hπL σ hA hσπ a ha
+  have hge := valuation_apply_le_of_fixed_element A π hπ hπL σ.symm hsymm hfix (σ a) hσa
+  rw [σ.symm_apply_apply] at hge
+  obtain ⟨u, hu⟩ := (A.valuation_eq_iff (σ a) a).mp (hle.antisymm hge)
+  exact ⟨u, hu.symm⟩
 
-end
-end ValuationSubring_exists_unit_apply_eq_mul_of_mem_iff_apply_mem_of_rankOne
-end AlgebraicCurves.Valuations.Proofs
-end ProofImplementation
+end ValuationSubring

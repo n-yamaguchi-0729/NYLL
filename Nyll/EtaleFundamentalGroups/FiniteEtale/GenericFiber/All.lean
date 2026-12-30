@@ -8,7 +8,6 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.GenericFiber.SmoothConnected
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.GenericFiber.Component
-public import Nyll.EtaleFundamentalGroups.FiniteEtale.GenericFiber.ComponentDimensionTwo
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.GenericFiber.Connected
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.GenericFiber.ConnectedSource
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.GenericFiber.FractionField

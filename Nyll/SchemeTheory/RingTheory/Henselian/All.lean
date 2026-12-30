@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -18,14 +18,12 @@ public import Nyll.SchemeTheory.RingTheory.Henselian.FormalSimpleRoot
 public import Nyll.SchemeTheory.RingTheory.Henselian.RationalFunctionFormalTranslation
 public import Nyll.SchemeTheory.RingTheory.Henselian.HenselianCyclicIdempotent
 public import Nyll.SchemeTheory.RingTheory.Henselian.HenselianFactorization
-public import Nyll.SchemeTheory.RingTheory.Henselian.HenselianFiniteDomainLocal
 public import Nyll.SchemeTheory.RingTheory.Henselian.HenselianFiniteIdempotent
 public import Nyll.SchemeTheory.RingTheory.Henselian.HenselianIdempotents
 public import Nyll.SchemeTheory.RingTheory.Henselian.HenselianIntegral
 public import Nyll.SchemeTheory.RingTheory.Henselian.HenselianIntegralClosureUnits
 public import Nyll.SchemeTheory.RingTheory.Henselian.HenselianIntegralCyclicIdempotent
-public import Nyll.SchemeTheory.RingTheory.Henselian.HenselianIntegralDomainLocal
-public import Nyll.SchemeTheory.RingTheory.Henselian.HenselianNilIdeal
+public import StacksFrontier.RingTheory.Henselian.Pair.Nilpotent
 public import Nyll.SchemeTheory.RingTheory.Henselian.HenselianOrthogonalIdempotents
 public import Nyll.SchemeTheory.RingTheory.Henselian.HenselianUnitRoots
 public import Nyll.SchemeTheory.RingTheory.Henselian.IsIdempotentElemMapEq

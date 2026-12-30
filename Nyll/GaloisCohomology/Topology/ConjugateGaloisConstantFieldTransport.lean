@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -43,7 +43,7 @@ theorem exists_constantField_and_galoisEquiv_of_conjugate_ranges
   have hC (z : A) : (C z : Gal(K/k)) = α * (z : Gal(K/k)) * α⁻¹ := rfl
   have hCcont : Continuous C :=
     Topology.IsInducing.subtypeVal.continuous_iff.mpr
-      ((IsTopologicalGroup.continuous_conj α).comp continuous_subtype_val)
+      ((IsTopologicalGroup.continuous_conj α).comp continuous_subtypeVal)
   let d : Gal(K/E) ≃* Gal(K/F) := u.toMulEquiv.trans (C.trans v.symm.toMulEquiv)
   have hd : Continuous d := v.symm.continuous_toFun.comp (hCcont.comp u.continuous_toFun)
   let : CompactSpace Gal(K/E) :=

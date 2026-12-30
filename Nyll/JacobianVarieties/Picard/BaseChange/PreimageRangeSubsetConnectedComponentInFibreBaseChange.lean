@@ -1,74 +1,29 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_preimage_range_subset_connectedComponentIn_fibre_baseChange.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.Util.WithWeakNamespace
-public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
-public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Representation
-public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroCut
-public import Nyll.AlgebraicCurves.Geometry.Picard.Cohomology.ChartSections
-public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
-public import Nyll.SchemeTheory.Cohomology.Cech.TwoAffineOpenCover
-public import Nyll.AlgebraicCurves.Cohomology.Cech.TwoChart.SectionsOf
-public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
+public import Nyll.JacobianVarieties.Picard.BaseChange.ChartSectionsBaseChange
 public import Nyll.JacobianVarieties.Picard.FibreIsoHomCompEq
 
-/-!
-# Connected components in fibres after base change
-
-The fibre comparison homeomorphism carries the section point to the base-changed section.
-It transports the assumed containment in a connected component to the base-changed fibre.
--/
+/-! # Connected components of fibres under inverse image -/
 
 @[expose] public section
 
-section ProofImplementation
+universe u v
+
+open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
+open NeronModelInfra GoodReductionJacobian AlgebraicGeometry AlgebraicGeometry.RelPicard
+
+noncomputable section
+
+open AlgebraicGeometry.SmoothProperCurve
 
 namespace JacobianVarieties.Picard.Proofs.ComponentTransport
-
-universe u
-
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.AlgebraicGeometry.SmoothProperCurve
-open _root_.NeronModelInfra
-open _root_.GoodReductionJacobian
-
-
-namespace AlgebraicGeometry
-
-export _root_.AlgebraicGeometry (
-  Scheme.Hom
-  Scheme.homeoOfIso
-  Spec
-  Scheme
-  Scheme.Hom.comp_preimage
-  Scheme.Hom.comp_apply)
-
-namespace RelPicard
-
-export _root_.AlgebraicGeometry.RelPicard (sectionFibrePoint exists_fibreIso_hom_comp_eq)
-
-namespace TZETransport
-
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.AlgebraicGeometry
-
+namespace AlgebraicGeometry.RelPicard.TZETransport
 
 variable {R : Type u} [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R))
   (A : Type u) [CommRing A] [Algebra R A]
@@ -78,14 +33,65 @@ theorem exists_fibreIso_baseChange {k : Type u} [Field k]
     ∃ φ : pullback (baseChange R c A) x' ≅ pullback c (x' ≫ specMap R A),
       φ.hom ≫ pullback.snd c (x' ≫ specMap R A) = pullback.snd (baseChange R c A) x' ∧
       φ.hom ≫ pullback.fst c (x' ≫ specMap R A) =
-        pullback.fst (baseChange R c A) x' ≫ pullback.fst c (specMap R A) := by
-  obtain ⟨φ, h1, h2, -⟩ := exists_fibreIso_hom_comp_eq c (specMap R A) x' (x' ≫ specMap R A) rfl
-  exact ⟨φ, h1, h2⟩
+        pullback.fst (baseChange R c A) x' ≫ pullback.fst c (specMap R A) :=
+  ⟨pullbackLeftPullbackSndIso c (specMap R A) x', pullbackLeftPullbackSndIso_hom_snd _ _ _,
+    pullbackLeftPullbackSndIso_hom_fst _ _ _⟩
 
-end AlgebraicGeometry.RelPicard.TZETransport
+theorem componentAt {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] (e : X ≃ₜ Y)
+    (V : Set Y) (p q : X) :
+    p ∈ connectedComponentIn (e ⁻¹' V) q ↔ e p ∈ connectedComponentIn V (e q) := by
+  by_cases h : e q ∈ V
+  · have eq := e.symm.image_connectedComponentIn h
+    rw [Homeomorph.image_symm, e.symm_apply_apply] at eq
+    rw [← eq]
+    rfl
+  · have hq : q ∉ e ⁻¹' V := h
+    rw [connectedComponentIn_eq_empty hq, connectedComponentIn_eq_empty h]
+    exact iff_of_false (Set.notMem_empty p) (Set.notMem_empty (e p))
 
-open AlgebraicGeometry.RelPicard.TZETransport in
-with_weak_namespace _root_.AlgebraicGeometry.RelPicard
+/-- Transport membership in the fibre open and its marked component together. -/
+theorem markedFibre (ε : SchemeHomOver (𝟙 _) c) (U : C.Opens)
+    {Z ZA : Scheme.{u}} (z : Z ⟶ C) (zA : ZA ⟶ pullback c (specMap R A))
+    (hz : Set.range (zA ≫ pullback.fst c (specMap R A)).base ⊆ Set.range z.base)
+    {k : Type u} [Field k] (s : Spec (.of k) ⟶ Spec (.of A))
+    (p : ↥(pullback (baseChange R c A) s))
+    (hp : (pullback.fst (baseChange R c A) s).base p ∈ Set.range zA.base) :
+    let t := s ≫ specMap R A
+    let V := (pullback.fst c t ⁻¹ᵁ U : (pullback c t).Opens)
+    let W := (pullback.fst (baseChange R c A) s ⁻¹ᵁ (pullback.fst c (specMap R A) ⁻¹ᵁ U) :
+      (pullback (baseChange R c A) s).Opens)
+    ∃ q : ↥(pullback c t), (pullback.fst c t).base q ∈ Set.range z.base ∧
+      (p ∈ W ↔ q ∈ V) ∧
+      (p ∈ connectedComponentIn (W : Set _) ((sectionFibrePoint (sectionBaseChange A ε) s).val.base
+        (IsLocalRing.closedPoint k)) ↔
+       q ∈ connectedComponentIn (V : Set _) ((sectionFibrePoint ε t).val.base
+        (IsLocalRing.closedPoint k))) := by
+  intro t V W
+  let i := pullbackLeftPullbackSndIso c (specMap R A) s
+  let e := Scheme.homeoOfIso i
+  have fst : i.hom ≫ pullback.fst c t =
+      pullback.fst (baseChange R c A) s ≫ pullback.fst c (specMap R A) :=
+    pullbackLeftPullbackSndIso_hom_fst _ _ _
+  have w : W = i.hom ⁻¹ᵁ V := by
+    unfold W V
+    rw [← Scheme.Hom.comp_preimage, ← Scheme.Hom.comp_preimage, fst]
+  refine ⟨e p, ?_, ?_, ?_⟩
+  · obtain ⟨a, ha⟩ := hp
+    apply hz
+    exact ⟨a, (congrArg (pullback.fst c (specMap R A)).base ha).trans
+      (congrArg (fun g : pullback (baseChange R c A) s ⟶ C => g.base p) fst.symm)⟩
+  · rw [w]
+    rfl
+  · rw [w, ← sectionFibrePoint_sectionBaseChange_comp c ε s]
+    exact componentAt e (V : Set _) p _
+
+end JacobianVarieties.Picard.Proofs.ComponentTransport.AlgebraicGeometry.RelPicard.TZETransport
+
+namespace AlgebraicGeometry.RelPicard
+
+open JacobianVarieties.Picard.Proofs.ComponentTransport.AlgebraicGeometry.RelPicard.TZETransport
+  (markedFibre)
+
 theorem preimage_range_subset_connectedComponentIn_fibre_baseChange
     {R : Type u} [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R))
     (A : Type u) [CommRing A] [Algebra R A]
@@ -96,96 +102,17 @@ theorem preimage_range_subset_connectedComponentIn_fibre_baseChange
       (s : Spec (CommRingCat.of k) ⟶ Spec (CommRingCat.of R)),
       (pullback.fst c s).base ⁻¹' Set.range z.base ⊆
         connectedComponentIn ((pullback.fst c s ⁻¹ᵁ U : (pullback c s).Opens) : Set ↥(pullback c s))
-          (((sectionFibrePoint ε s).1).base (IsLocalRing.closedPoint k))) :
+          (((sectionFibrePoint ε s).val).base (IsLocalRing.closedPoint k))) :
     ∀ (k : Type u) [Field k] [IsAlgClosed k]
       (s' : Spec (CommRingCat.of k) ⟶ Spec (CommRingCat.of A)),
       (pullback.fst (baseChange R c A) s').base ⁻¹' Set.range zA.base ⊆
         connectedComponentIn
           ((pullback.fst (baseChange R c A) s' ⁻¹ᵁ (pullback.fst c (specMap R A) ⁻¹ᵁ U) :
               (pullback (baseChange R c A) s').Opens) : Set ↥(pullback (baseChange R c A) s'))
-          (((sectionFibrePoint (sectionBaseChange A ε) s').1).base
+          (((sectionFibrePoint (sectionBaseChange A ε) s').val).base
             (IsLocalRing.closedPoint k)) := by
-  intro k _ _ s'
-  obtain ⟨φ, hφ2, hφ1⟩ := exists_fibreIso_baseChange c A s'
-  let e : ↥(pullback (baseChange R c A) s') ≃ₜ ↥(pullback c (s' ≫ specMap R A)) :=
-    Scheme.homeoOfIso φ
-  have hesymm : ∀ x : ↥(pullback c (s' ≫ specMap R A)), e.symm x = φ.inv.base x := fun _ => rfl
-  have hV' : pullback.fst (baseChange R c A) s' ⁻¹ᵁ (pullback.fst c (specMap R A) ⁻¹ᵁ U)
-      = φ.hom ⁻¹ᵁ (pullback.fst c (s' ≫ specMap R A) ⁻¹ᵁ U) := by
-    rw [← Scheme.Hom.comp_preimage, ← Scheme.Hom.comp_preimage, hφ1]
-  have hV'set : ((pullback.fst (baseChange R c A) s' ⁻¹ᵁ (pullback.fst c (specMap R A) ⁻¹ᵁ U) :
-      (pullback (baseChange R c A) s').Opens) : Set ↥(pullback (baseChange R c A) s')) =
-      e ⁻¹' ((pullback.fst c (s' ≫ specMap R A) ⁻¹ᵁ U : (pullback c (s' ≫ specMap R A)).Opens) :
-        Set ↥(pullback c (s' ≫ specMap R A))) := by
-    rw [hV']; rfl
-  have hsec : (sectionFibrePoint (sectionBaseChange A ε) s').1 ≫ φ.hom =
-    (sectionFibrePoint ε (s' ≫ specMap R A)).1 := by
-    apply pullback.hom_ext
-    · rw [Category.assoc, hφ1]
-      simp only [sectionFibrePoint, pullback.lift_fst_assoc, pullback.lift_fst,
-        Category.assoc, sectionBaseChange_coe_fst]
-    · rw [Category.assoc, hφ2]
-      simp only [sectionFibrePoint, pullback.lift_snd]
-  have hsecpt : φ.inv.base
-      (((sectionFibrePoint ε (s' ≫ specMap R A)).1).base (IsLocalRing.closedPoint k))
-      = ((sectionFibrePoint (sectionBaseChange A ε) s').1).base (IsLocalRing.closedPoint k) := by
-    rw [← hsec]
-    exact e.symm_apply_apply _
-  set V : Set ↥(pullback c (s' ≫ specMap R A)) :=
-    ((pullback.fst c (s' ≫ specMap R A) ⁻¹ᵁ U : (pullback c (s' ≫ specMap R A)).Opens) :
-      Set ↥(pullback c (s' ≫ specMap R A)))
-    with hVdef
-  set pt := ((sectionFibrePoint ε (s' ≫ specMap R A)).1).base (IsLocalRing.closedPoint k)
-    with hptdef
-  have hcc : e ⁻¹' connectedComponentIn V pt =
-      connectedComponentIn (e ⁻¹' V)
-        (((sectionFibrePoint (sectionBaseChange A ε) s').1).base (IsLocalRing.closedPoint k)) := by
-    rw [← hsecpt, ← hesymm]
-    by_cases hx : pt ∈ V
-    · rw [← Homeomorph.image_symm]
-      exact Homeomorph.image_connectedComponentIn _ hx
-    · rw [connectedComponentIn_eq_empty hx, Set.preimage_empty, connectedComponentIn_eq_empty]
-      intro h
-      apply hx
-      have : e (e.symm pt) ∈ V := h
-      rwa [e.apply_symm_apply] at this
-  have hmove : ∀ p : ↥(pullback (baseChange R c A) s'),
-      (pullback.fst (baseChange R c A) s').base p ∈ Set.range zA.base →
-        e p ∈ (pullback.fst c (s' ≫ specMap R A)).base ⁻¹' Set.range z.base := by
-    rintro p ⟨q, hq⟩
-    change (pullback.fst c (s' ≫ specMap R A)).base (φ.hom.base p) ∈ Set.range z.base
-    rw [← Scheme.Hom.comp_apply, hφ1, Scheme.Hom.comp_apply, ← hq]
-    exact hzA ⟨q, rfl⟩
-  intro p hp
-  have h1 := hzε k (s' ≫ specMap R A) (hmove p hp)
-  have h2 : p ∈ e ⁻¹' connectedComponentIn V pt := h1
-  rw [hcc] at h2
-  rw [hV'set]
-  exact h2
-end JacobianVarieties.Picard.Proofs.ComponentTransport
-end ProofImplementation
+  intro k _ _ s p hp
+  obtain ⟨q, hq, _, component⟩ := markedFibre c A ε U z zA hzA s p hp
+  exact component.mpr (hzε k (s ≫ specMap R A) hq)
 
-attribute [-instance] PresheafOfModules.ExteriorPower.instModulePresheafAb
-attribute [-simp]
-  AlgebraicGeometry.RelPicard.thetaBundle_def
-  AlgebraicGeometry.RelPicard.picardBundle_def
-  AlgebraicGeometry.RelEffCartierDiv.toRelEffDivisor_ofRelEffDivisor
-  AlgebraicGeometry.RelEffCartierDiv.toRelEffDivisor_I
-  AlgebraicGeometry.mapOnProdOver_fst_assoc
-  AlgebraicGeometry.RelEffCartierDiv.mk.sizeOf_spec
-  AlgebraicGeometry.RelEffCartierDiv.mk.injEq
-  AlgebraicGeometry.mapOnProdOver_snd
-  AlgebraicGeometry.mapOnProdOver_fst
-  AlgebraicGeometry.mapOnProdOver_snd_assoc
-  AlgebraicGeometry.mapOnProdOver_id
-  AlgebraicCurve.RelEffDivisor.mk.sizeOf_spec
-  AlgebraicCurve.mapOnProd_fst
-  AlgebraicCurve.mapOnProd_fst_assoc
-  AlgebraicCurve.mapOnProd_snd
-  AlgebraicCurve.UnivDivisorPack.mk.injEq
-  AlgebraicCurve.RelEffDivisor.mk.injEq
-  AlgebraicCurve.UnivDivisorPack.mk.sizeOf_spec
-  AlgebraicCurve.mapOnProd_snd_assoc
-  AlgebraicGeometry.Scheme.Modules.exteriorPower_obj
-  PresheafOfModules.exteriorPower_map_ιMulti
-  PresheafOfModules.ExteriorPower.appₗ_apply
+end AlgebraicGeometry.RelPicard

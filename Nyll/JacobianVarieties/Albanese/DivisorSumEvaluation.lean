@@ -24,8 +24,6 @@ universe u
 
 open AlgebraicGeometry CategoryTheory CategoryTheory.Limits
 open NeronModelInfra GoodReductionJacobian
-open AlgebraicCurves.RelativeDivisors.Proofs
-open RelEffCartierDiv_IsUniversal_exists_sumMap.AlgebraicGeometry
 
 namespace JacobianVarieties.Albanese
 
@@ -40,14 +38,14 @@ theorem divisorSum_evaluate_tuple
     (hI : E.I.comap (mapOnProdOver c σ hσ) = fibrePowOver.tautIdeal c n)
     {b : B ⟶ Spec (CommRingCat.of K)} (G : RelativeGroupLaw K b)
     (q : SchemeHomOver c b) (sum : SchemeHomOver y b)
-    (hsum : σ ≫ sum.1 = (G.finiteSumMap c q n).1)
+    (hsum : σ ≫ sum.val = (G.finiteSumMap c q n).val)
     (t : T ⟶ Spec (CommRingCat.of K)) (xs : Fin n → SchemeHomOver t c)
     (A : RelEffCartierDiv c n t)
-    (hA : A.I = prodKerGraph c (fun i => (xs i).1) (fun i => (xs i).2)) :
-    hE.lift A ≫ sum.1 =
-      (G.sumList t (List.ofFn fun i => NeronModelInfra.schemeHomOverComp (xs i) q)).1 := by
+    (hA : A.I = prodKerGraph c (fun i => (xs i).val) (fun i => (xs i).property)) :
+    hE.lift A ≫ sum.val =
+      (G.sumList t (List.ofFn fun i => NeronModelInfra.schemeHomOverComp (xs i) q)).val := by
   let v : T ⟶ finFibrePow c n :=
-    WidePullback.lift t (fun i => (xs i).1) (fun i => (xs i).2)
+    WidePullback.lift t (fun i => (xs i).val) (fun i => (xs i).property)
   have hv : v ≫ finFibrePow.toBase c n = t := WidePullback.lift_base _ _ _ _
   have hvs : (v ≫ σ) ≫ y = t := by rw [Category.assoc, hσ, hv]
   have hlift : hE.lift A = v ≫ σ := by
@@ -58,10 +56,12 @@ theorem divisorSum_evaluate_tuple
     rw [← hcomp]
     change (E.I.comap (mapOnProdOver c σ hσ)).comap (mapOnProdOver c v hv) = A.I
     rw [hI, fibrePowOver.tautIdeal, prodKerGraph_comap_mapOnProdOver, hA]
-    exact prodKerGraph_congr c (funext fun i => WidePullback.lift_π _ _ _ _ _) _ _
+    congr 1
+    funext i
+    exact WidePullback.lift_π _ _ _ _ _
   have heval := congrArg Subtype.val (G.finiteSumMap_evaluate c q t xs)
-  change v ≫ (G.finiteSumMap c q n).1 =
-    (G.sumList t (List.ofFn fun i => NeronModelInfra.schemeHomOverComp (xs i) q)).1 at heval
+  change v ≫ (G.finiteSumMap c q n).val =
+    (G.sumList t (List.ofFn fun i => NeronModelInfra.schemeHomOverComp (xs i) q)).val at heval
   rw [hlift, Category.assoc, hsum, heval]
 
 /-- Supported families on the proper curve have the same tuple-evaluation
@@ -76,11 +76,11 @@ theorem supportedDivisorSum_evaluate_tuple
     (hI : E.I.comap (mapOnProdOver (U.ι ≫ c) σ hσ) = fibrePowOver.tautIdeal (U.ι ≫ c) n)
     {b : B ⟶ Spec (CommRingCat.of K)} (G : RelativeGroupLaw K b)
     (q : SchemeHomOver (U.ι ≫ c) b) (sum : SchemeHomOver y b)
-    (hsum : σ ≫ sum.1 = (G.finiteSumMap (U.ι ≫ c) q n).1)
+    (hsum : σ ≫ sum.val = (G.finiteSumMap (U.ι ≫ c) q n).val)
     (t : T ⟶ Spec (CommRingCat.of K)) (xs : Fin n → SchemeHomOver t (U.ι ≫ c))
     (A : RelEffCartierDiv c n t) (hA : A.SupportedIn U)
     (hAI : (A.restrictToOpen c U hA).I =
-      prodKerGraph (U.ι ≫ c) (fun i => (xs i).1) (fun i => (xs i).2)) :
+      prodKerGraph (U.ι ≫ c) (fun i => (xs i).val) (fun i => (xs i).property)) :
     supportedDivisorSum c U hE sum A hA =
       G.sumList t (List.ofFn fun i => NeronModelInfra.schemeHomOverComp (xs i) q) := by
   apply Subtype.ext
@@ -99,13 +99,13 @@ theorem supportedDivisorSum_exists_geometric_tuple
     (hI : E.I.comap (mapOnProdOver (U.ι ≫ c) σ hσ) = fibrePowOver.tautIdeal (U.ι ≫ c) n)
     {b : B ⟶ Spec (CommRingCat.of K)} (G : RelativeGroupLaw K b)
     (q : SchemeHomOver (U.ι ≫ c) b) (sum : SchemeHomOver y b)
-    (hsum : σ ≫ sum.1 = (G.finiteSumMap (U.ι ≫ c) q n).1)
+    (hsum : σ ≫ sum.val = (G.finiteSumMap (U.ι ≫ c) q n).val)
     {L : Type u} [Field L] [IsAlgClosed L]
     (t : Spec (CommRingCat.of L) ⟶ Spec (CommRingCat.of K))
     (A : RelEffCartierDiv c n t) (hA : A.SupportedIn U) :
     ∃ xs : Fin n → SchemeHomOver t (U.ι ≫ c),
       (A.restrictToOpen c U hA).I =
-        prodKerGraph (U.ι ≫ c) (fun i => (xs i).1) (fun i => (xs i).2) ∧
+        prodKerGraph (U.ι ≫ c) (fun i => (xs i).val) (fun i => (xs i).property) ∧
       supportedDivisorSum c U hE sum A hA =
         G.sumList t (List.ofFn fun i => NeronModelInfra.schemeHomOverComp (xs i) q) := by
   obtain ⟨a, ha, hA'⟩ :=

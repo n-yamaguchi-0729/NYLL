@@ -73,7 +73,7 @@ theorem normalBasisCharacterEigenvector_ne_zero (χ : (L ≃ₐ[K] L) →* Kˣ) 
       (fun δ : L ≃ₐ[K] L => (((χ δ)⁻¹ : Kˣ) : K))) 1
     simpa only [normalBasisCharacterEigenvector, map_one, inv_one, Units.val_one] using h
   intro hzero
-  rw [hzero, map_zero, Finsupp.zero_apply] at hcoord
+  rw [hzero, map_zero, zero_apply] at hcoord
   exact zero_ne_one hcoord
 
 /-- Every base-field-valued character of a finite Galois group occurs in the field. -/

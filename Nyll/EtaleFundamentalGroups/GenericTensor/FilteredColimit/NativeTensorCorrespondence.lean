@@ -117,8 +117,9 @@ def nativeUnderIsoEquivAlgEquiv (B D : CommAlgCat.{u} R) :
       CommRingCat.mkUnder (CommRingCat.of R) D.carrier) ≃
         (B.carrier ≃ₐ[R] D.carrier) where
   toFun e :=
-    { toRingEquiv := ((Under.forget (CommRingCat.of R)).mapIso e).commRingCatIsoToRingEquiv
-      commutes' := (nativeUnderHom B D e.hom).commutes' }
+    AlgEquiv.ofCommutes (R := R)
+      ((Under.forget (CommRingCat.of R)).mapIso e).commRingCatIsoToRingEquiv
+      (nativeUnderHom B D e.hom).commutes
   invFun e := e.toUnder
   left_inv e := by
     apply Iso.ext

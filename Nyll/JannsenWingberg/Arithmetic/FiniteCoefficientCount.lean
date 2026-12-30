@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -287,7 +287,7 @@ theorem card_padicKummerHom_eq_cyclotomic
     rw [e.apply_symm_apply, ← he, e.apply_symm_apply]
     exact f.hom.isIntertwining g a
   let fromCoord (f : X) : B ⟶ M := by
-    let f₀ : B →+ M := e.toAddMonoidHom.comp f.1
+    let f₀ : B →+ M := e.toAddMonoidHom.comp f.val
     let l : B →ₗ[ℤ] M :=
       { toFun := f₀
         map_add' := f₀.map_add
@@ -300,8 +300,8 @@ theorem card_padicKummerHom_eq_cyclotomic
         isIntertwining' := fun g => by
           apply ContinuousLinearMap.ext
           intro a
-          change e (f.1 (A.ρ (π g) a)) = M.ρ g (e (f.1 a))
-          rw [f.2, he] }
+          change e (f.val (A.ρ (π g) a)) = M.ρ g (e (f.val a))
+          rw [f.property, he] }
   refine Nat.card_congr ⟨toCoord, fromCoord, ?_, ?_⟩
   · intro f
     apply TopRep.hom_ext
@@ -313,7 +313,7 @@ theorem card_padicKummerHom_eq_cyclotomic
     apply Subtype.ext
     apply AddMonoidHom.ext
     intro a
-    exact e.symm_apply_apply (f.1 a)
+    exact e.symm_apply_apply (f.val a)
 
 end Padic
 

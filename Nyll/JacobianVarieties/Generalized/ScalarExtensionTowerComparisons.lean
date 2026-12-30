@@ -19,8 +19,8 @@ the intrinsic Abel map and the original regular map.
 @[expose] public section
 
 noncomputable section
-universe u
-open CategoryTheory CategoryTheory.Limits
+universe u v
+open CategoryTheory CategoryTheory.Limits MonoidalCategory CartesianMonoidalCategory
 open AlgebraicGeometry.SmoothProperCurve
 open scoped CategoryTheory.MonObj CategoryTheory.Obj
 
@@ -30,6 +30,59 @@ variable {K : Type u} [Field K] {C : Scheme.{u}}
   (c : C ⟶ Spec (CommRingCat.of K)) {d : ℕ}
   (D : RelEffCartierDiv c d (𝟙 (Spec (CommRingCat.of K))))
   (L : Type u) [Field L] [Algebra K L]
+
+/-- A single extension preserves the action in both directions and the two maps
+out of the same complement. -/
+private def CompatibleExtension
+    {A B : Type u}
+    [Category.{v} A] [CartesianMonoidalCategory A] [BraidedCategory A]
+    [Category.{v} B] [CartesianMonoidalCategory B] [BraidedCategory B]
+    (F : A ⥤ B) [F.Braided] (J : CommGrp A) (JL : CommGrp B)
+    {U P Q : A} {UL PL : B} [ModObj J.X P] [ModObj JL.X PL]
+    (q : U ⟶ P) (r : U ⟶ Q) (qL : UL ⟶ PL) (rL : UL ⟶ F.obj Q) : Prop :=
+  let _ : ModObj (F.obj J.X) (F.obj P) := F.mapModObj J.X P
+  ∃ (b : F.mapCommGrp.obj J ≅ JL) (p : F.obj P ≅ PL) (a : UL ≅ F.obj U),
+    (∀ (T : B) (g : T ⟶ JL.X) (x : T ⟶ PL),
+      (g • x) ≫ p.inv =
+        (g ≫ (show JL.X ⟶ F.obj J.X from b.inv.hom.hom.hom)) • (x ≫ p.inv)) ∧
+    (∀ (T : B) (g : T ⟶ F.obj J.X) (x : T ⟶ F.obj P),
+      (g • x) ≫ p.hom = (g ≫ b.hom.hom.hom.hom) • (x ≫ p.hom)) ∧
+    a.hom ≫ F.map q ≫ p.hom = qL ∧ a.hom ≫ F.map r = rL
+
+private theorem CompatibleExtension.tower
+    {A B C : Type u}
+    [Category.{v} A] [CartesianMonoidalCategory A] [BraidedCategory A]
+    [Category.{v} B] [CartesianMonoidalCategory B] [BraidedCategory B]
+    [Category.{v} C] [CartesianMonoidalCategory C] [BraidedCategory C]
+    (F : A ⥤ B) [F.Braided] (G : B ⥤ C) [G.Braided]
+    (H : A ⥤ C) [H.Braided] (e : H ≅ F ⋙ G)
+    (J : CommGrp A) (JL : CommGrp B) (JM JLM : CommGrp C)
+    {U P Q : A} {UL PL : B} {UM ULM PM PLM : C}
+    [ModObj J.X P] [ModObj JL.X PL] [ModObj JM.X PM] [ModObj JLM.X PLM]
+    (q : U ⟶ P) (r : U ⟶ Q)
+    (qL : UL ⟶ PL) (qM : UM ⟶ PM) (qLM : ULM ⟶ PLM)
+    (tL : UL ⟶ F.obj Q) (tM : UM ⟶ H.obj Q)
+    (tLM : ULM ⟶ G.obj (F.obj Q))
+    (hL : CompatibleExtension F J JL q r qL tL)
+    (hLM : CompatibleExtension G JL JLM qL tL qLM tLM)
+    (hM : CompatibleExtension H J JM q r qM tM) :
+    ∃ (eJ : JLM ≅ JM) (eP : PLM ≅ PM) (eU : ULM ≅ UM),
+      (∀ (T : C) (g : T ⟶ JLM.X) (x : T ⟶ PLM),
+        (g • x) ≫ eP.hom = (g ≫ eJ.hom.hom.hom.hom) • (x ≫ eP.hom)) ∧
+      eU.hom ≫ qM = qLM ≫ eP.hom ∧ eU.hom ≫ tM = tLM ≫ e.inv.app Q :=
+  exists_equivariantScalarTowerComparisons_of_singleSteps F G H e J JL JM JLM
+    q r qL qM qLM tL tM tLM hL hLM hM
+
+private theorem compatibleModulusExtension
+    [IsProper c] [SmoothOfRelativeDimension 1 c] [GeometricallyIntegral c]
+    (Q : Over (Spec (CommRingCat.of K)))
+    (r : Over.mk ((modulusComplement (modulusCurveMap D)).ι ≫ c) ⟶ Q) :
+    let cL := baseChange K c L
+    let DL := D.changeBaseOfIdentity (specMap K L)
+    CompatibleExtension (Over.pullback (specMap K L))
+      (groupScheme c D) (groupScheme cL DL)
+      (abelOneMap c D) r (abelOneMap cL DL) (modulusMapScalarExtension c D L Q r) :=
+  exists_singleScalarExtensionComparisons c D L Q r
 
 /-- The actual group, Picard-one and full-complement tower comparisons are
 constructed together with their action and Abel/map squares. All witnesses are
@@ -76,12 +129,12 @@ theorem exists_scalarExtensionTowerComparisons
   let JL := groupScheme cL DL
   let q : U ⟶ P := abelOneMap c D
   let qL : UL ⟶ PL := abelOneMap cL DL
-  exact exists_equivariantScalarTowerComparisons_of_singleSteps F G H e J JL JM JLM
+  exact CompatibleExtension.tower F G H e J JL JM JLM
     (U := U) (P := P) (Q := Q) (UL := UL) (PL := PL)
     (UM := UM) (ULM := ULM) (PM := PM) (PLM := PLM)
     q r qL qM qLM tL tM tLM
-    (exists_singleScalarExtensionComparisons c D L Q r)
-    (exists_singleScalarExtensionComparisons cL DL M (F.obj Q) tL)
-    (exists_singleScalarExtensionComparisons c D M Q r)
+    (compatibleModulusExtension c D L Q r)
+    (compatibleModulusExtension cL DL M (F.obj Q) tL)
+    (compatibleModulusExtension c D M Q r)
 
 end AlgebraicGeometry.GeneralizedJacobian

@@ -141,8 +141,8 @@ theorem closedImmersionBaseChangeMap_cover [IsClosedImmersion j] :
       stdCoverPullback (A := R) (n := n)
         (Limits.pullback.fst (j ≫ π R n)
           (Spec.map (CommRingCat.ofHom (algebraMap R A))) ≫ j) := by
-  dsimp only [stdCoverPullback]
-  congr 1
+  unfold stdCoverPullback Scheme.OrderedAffineCover.preimage
+  congr 2
   funext i
   let σ : Spec (.of A) ⟶ Spec (.of R) := Spec.map (CommRingCat.ofHom (algebraMap R A))
   let P : Scheme.{u} := Proj (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R)

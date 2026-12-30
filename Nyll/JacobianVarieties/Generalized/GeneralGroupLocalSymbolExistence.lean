@@ -45,7 +45,7 @@ theorem exists_group_regularMap_localSymbol :
       isCurveOver_of_ringEquiv_functionField_of_isIntegral_of_smoothOfRelativeDimension_one
         c (RingEquiv.refl _) (fun _ => rfl)
     ∃ D : Modulus K C.functionField,
-      (∀ w, D w = 0 ↔ (M.placeEquiv.symm w).1 ∈ U) ∧
+      (∀ w, D w = 0 ↔ (M.placeEquiv.symm w).val ∈ U) ∧
       ∃! σ, D.IsLocalSymbol (M.regularMapValues U G q) σ := by
   intro algC M curveC
   obtain ⟨D, hboundary, hmod⟩ := exists_group_regularMap_modulus c U hU G q
@@ -80,7 +80,7 @@ theorem existsUnique_group_regularMap_modulus_classification :
     ∃! D : Modulus K C.functionField,
       (∀ E : Modulus K C.functionField,
         E.HasModulus (M.regularMapValues U G q) ↔ D ≤ E) ∧
-      (∀ w, (M.placeEquiv.symm w).1 ∈ U → D w = 0) := by
+      (∀ w, (M.placeEquiv.symm w).val ∈ U → D w = 0) := by
   intro algC M curveC
   obtain ⟨D₀, hboundary, hD₀⟩ := exists_group_regularMap_modulus c U hU G q
   obtain ⟨D, ⟨hD, hleast⟩, _⟩ := Modulus.existsUnique_least_modulus ⟨D₀, hD₀⟩

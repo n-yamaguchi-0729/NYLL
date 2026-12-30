@@ -42,9 +42,9 @@ theorem normalizedCocycle_cup_down
     TopRep.TrivialDegreeTwoCocycles.normalizedCocycle
     TopRep.TrivialDegreeTwoCocycles.cocycleValue
   change (((trivialZModPCochainsLifted p G).iCycles 2
-      (continuousH1CupHomogeneousTwoCocycleLifted a b)).1 1 g (g * h) -
+      (continuousH1CupHomogeneousTwoCocycleLifted a b)).val 1 g (g * h) -
     ((trivialZModPCochainsLifted p G).iCycles 2
-      (continuousH1CupHomogeneousTwoCocycleLifted a b)).1 1 1 1).down = _
+      (continuousH1CupHomogeneousTwoCocycleLifted a b)).val 1 1 1).down = _
   rw [iCycles_continuousH1CupHomogeneousTwoCocycleLifted]
   have hvalue := continuousH1CupHomogeneousTwoCochainLifted_apply a b (1 : G) g (g * h)
   rw [inv_one, one_mul, inv_mul_cancel_left] at hvalue

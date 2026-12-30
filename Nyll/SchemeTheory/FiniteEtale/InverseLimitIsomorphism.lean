@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.SchemeTheory.FiniteEtale.InverseLimitHom
 public import Nyll.SchemeTheory.FiniteEtale.InverseLimitEquality
 public import Mathlib.CategoryTheory.Filtered.Basic
@@ -32,13 +32,6 @@ namespace AlgebraicGeometry.FiniteEtale
 
 attribute [local instance] finiteEtaleOverCategory finiteEtaleHasPullbacksAlong
   finiteEtaleIsStableUnderBaseChangeAlong
-
-private theorem map_eq_of_comparison
-    {C₀ C₁ : Type*} [Category* C₀] [Category* C₁]
-    {F G : C₀ ⥤ C₁} (e : F ≅ G) {A B : C₀} (a b : A ⟶ B)
-    (h : G.map a = G.map b) : F.map a = F.map b := by
-  apply (cancel_mono (e.hom.app B)).mp
-  rw [e.hom.naturality, e.hom.naturality, h]
 
 private theorem inverse_equations_of_comparison
     {C₀ C₁ C₂ : Type*} [Category* C₀] [Category* C₁] [Category* C₂]
@@ -101,6 +94,7 @@ theorem exists_inverse_limit_stage_isIso
     [IsIso ((FiniteEtale.pullback (c.π.app i)).map a)] :
     ∃ (j : I) (hji : j ⟶ i), IsIso ((FiniteEtale.pullback (D.map hji)).map a) := by
   let F : FiniteEtale (D.obj i) ⥤ FiniteEtale c.pt := FiniteEtale.pullback (c.π.app i)
+  have : IsIso (F.map a) := inferInstanceAs (IsIso ((FiniteEtale.pullback (c.π.app i)).map a))
   obtain ⟨j, hji, b, hb⟩ := exists_inverse_limit_stage_hom D c hc i B A (inv (F.map a))
   let U : FiniteEtale (D.obj i) ⥤ FiniteEtale (D.obj j) := FiniteEtale.pullback (D.map hji)
   let V : FiniteEtale (D.obj j) ⥤ FiniteEtale c.pt := FiniteEtale.pullback (c.π.app j)

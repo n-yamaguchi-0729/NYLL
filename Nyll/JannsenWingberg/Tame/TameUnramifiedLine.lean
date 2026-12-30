@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -31,7 +31,7 @@ theorem exists_unramifiedH1Equiv (hpq : p ∣ q) (J : OpenNormalSubgroup (Carrie
       (∀ c, e c = c (Additive.ofMul a)) ∧
       (∀ t (x : (J : Subgroup (Carrier q))) (c : ContinuousH1ZMod (p := p)),
         c (Additive.ofMul (MulAut.conjNormal t x)) = c (Additive.ofMul x)) ∧
-      (∀ (x : (J : Subgroup (Carrier q))), degree q x.1 = 1 →
+      (∀ (x : (J : Subgroup (Carrier q))), degree q x.val = 1 →
         ∀ c : ContinuousH1ZMod (p := p), c (Additive.ofMul x) = 0) := by
   let J₀ : Subgroup (Carrier q) := J
   let f := (degree q).comp (ProCGroups.ContinuousMonoidHom.subtype J₀)
@@ -52,9 +52,9 @@ theorem exists_unramifiedH1Equiv (hpq : p ∣ q) (J : OpenNormalSubgroup (Carrie
       continuous_toFun := f.continuous_toFun.subtype_mk _ }
   have hf₀ : Function.Surjective f₀ := by
     intro y
-    have hy : y.toAdd.1 ∈ A :=
-      Eq.mpr (congrArg (fun B : AddSubgroup ZHat => y.toAdd.1 ∈ B) hA) y.toAdd.2
-    obtain ⟨x, hx⟩ := show Multiplicative.ofAdd y.toAdd.1 ∈ D from hy
+    have hy : y.toAdd.val ∈ A :=
+      Eq.mpr (congrArg (fun B : AddSubgroup ZHat => y.toAdd.val ∈ B) hA) y.toAdd.property
+    obtain ⟨x, hx⟩ := show Multiplicative.ofAdd y.toAdd.val ∈ D from hy
     exact ⟨x, Subtype.ext (congrArg Multiplicative.toAdd hx)⟩
   let d₀ := zHatDivide A.index hn
   let d : J₀ →ₜ* ZHatMul :=

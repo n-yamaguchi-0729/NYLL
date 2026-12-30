@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_exists_aeval_sub_mem_smul_of_isMaximal_of_isIntegrallyClosed.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -66,9 +60,16 @@ public import Mathlib.RingTheory.UniqueFactorizationDomain.Defs
 public import Mathlib.Tactic.Ring.RingNF
 public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.Choose
+public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import StacksFrontier.RingTheory.Jacobson.HilbertNullstellensatz
 
 /-!
-# Exists aeval sub mem smul of is Maximal of is Integrally Closed
+# A single generator on a finite fibre
+
+The Nullstellensatz identifies all the closed residue fields. Choose distinct
+labels for the primes of the fibre and prescribe the generator modulo their
+squares. Subtracting the label now gives a uniformizer at each prime. Expand
+the target in these uniformizers and glue the polynomials in the parameter.
 -/
 
 @[expose] public section
@@ -92,70 +93,134 @@ variable {B : Type v} [CommRing B] [IsDedekindDomain B]
 
 theorem eq_span_sup_sq (Q : Ideal B) [Q.IsPrime] (hQ0 : Q ≠ ⊥) (t : B) (ht : t ∈ Q)
     (ht2 : t ∉ Q ^ 2) : Ideal.span {t} ⊔ Q ^ 2 = Q := by
-  have hle : Ideal.span {t} ⊔ Q ^ 2 ≤ Q ^ 1 := by
-    rw [pow_one]
-    exact sup_le ((Ideal.span_singleton_le_iff_mem _).2 ht) (Ideal.pow_le_self two_ne_zero)
-  have hlt : Q ^ (1 + 1) < Ideal.span {t} ⊔ Q ^ 2 := by
-    refine lt_of_le_of_ne le_sup_right fun h => ht2 ?_
-    have : t ∈ Ideal.span {t} ⊔ Q ^ 2 := Ideal.mem_sup_left (Ideal.mem_span_singleton_self t)
-    rw [← h] at this
-    exact this
-  have := Ideal.eq_prime_pow_of_succ_lt_of_le hQ0 hlt hle
-  rw [this, pow_one]
+  have below : Ideal.span {t} ≤ Q := (Ideal.span_singleton_le_iff_mem _).mpr ht
+  have strict : Q ^ 2 < Ideal.span {t} ⊔ Q ^ 2 :=
+    lt_of_le_not_ge le_sup_right fun h =>
+      ht2 (h (Ideal.mem_sup_left (Ideal.mem_span_singleton_self t)))
+  simpa only [pow_one] using Ideal.eq_prime_pow_of_succ_lt_of_le hQ0 (i := 1) strict
+    ((sup_le below (Ideal.pow_le_self two_ne_zero)).trans (pow_one Q).ge)
 
 theorem pow_le_span_pow_sup (Q : Ideal B) [Q.IsPrime] (hQ0 : Q ≠ ⊥) (t : B) (ht : t ∈ Q)
     (ht2 : t ∉ Q ^ 2) (k : ℕ) : Q ^ k ≤ Ideal.span {t ^ k} ⊔ Q ^ (k + 1) := by
-  induction k with
-  | zero =>
-    rw [pow_zero, pow_zero, Ideal.span_singleton_one, top_sup_eq]
-    exact le_top
-  | succ k ih =>
-    have hQ : Q = Ideal.span {t} ⊔ Q ^ 2 := (eq_span_sup_sq Q hQ0 t ht ht2).symm
-    calc Q ^ (k + 1) = Q ^ k * Q := pow_succ Q k
-      _ ≤ (Ideal.span {t ^ k} ⊔ Q ^ (k + 1)) * Q := Ideal.mul_mono_left ih
-      _ = Ideal.span {t ^ k} * Q ⊔ Q ^ (k + 1) * Q := Ideal.sup_mul _ _ _
-      _ ≤ Ideal.span {t ^ (k + 1)} ⊔ Q ^ (k + 1 + 1) := by
-        refine sup_le ?_ ?_
-        · conv_lhs => rw [hQ]
-          rw [Ideal.mul_sup, Ideal.span_singleton_mul_span_singleton, ← pow_succ]
-          refine sup_le le_sup_left (le_sup_right.trans' ?_)
-          rw [show k + 1 + 1 = k + 2 by ring, pow_add]
-          exact Ideal.mul_mono_left ((Ideal.span_singleton_le_iff_mem _).2
-            (Ideal.pow_mem_pow ht k))
-        · rw [← pow_succ]; exact le_sup_right
+  let L : Ideal B := Ideal.span {t}
+  have le : L ≤ Q := (Ideal.span_singleton_le_iff_mem _).mpr ht
+  have gen : L + Q ^ 2 = Q := Ideal.add_eq_sup.trans (eq_span_sup_sq Q hQ0 t ht ht2)
+  calc
+    Q ^ k = (L + Q ^ 2) ^ k := congrArg (· ^ k) gen.symm
+    _ ≤ L ^ k ⊔ Q ^ (k + 1) := by
+      rw [add_pow, Ideal.sum_eq_sup]
+      refine Finset.sup_le fun i hi => Ideal.mul_le_left.trans ?_
+      rcases le_or_gt k i with h | h
+      · exact Ideal.mul_le_left.trans ((Ideal.pow_le_pow_right h).trans le_sup_left)
+      · refine (Ideal.mul_mono_left (Ideal.pow_right_mono le i)).trans ?_
+        rw [← pow_mul, ← pow_add]
+        exact (Ideal.pow_le_pow_right (m := k + 1) (by omega)).trans le_sup_right
+    _ = Ideal.span {t ^ k} ⊔ Q ^ (k + 1) := by rw [show L = Ideal.span {t} by rfl,
+      Ideal.span_singleton_pow]
 
 theorem exists_expansion (Q : Ideal B) [Q.IsPrime] (hQ0 : Q ≠ ⊥) (t : B) (ht : t ∈ Q)
     (ht2 : t ∉ Q ^ 2) {K : Type u} [Field K] (φ : K →+* B)
     (hres : ∀ b : B, ∃ a : K, b - φ a ∈ Q) (b : B) (k : ℕ) :
     ∃ a : ℕ → K, b - ∑ i ∈ Finset.range k, φ (a i) * t ^ i ∈ Q ^ k := by
-  induction k with
-  | zero =>
-    refine ⟨fun _ => 0, ?_⟩
-    rw [pow_zero, Ideal.one_eq_top]
-    exact Submodule.mem_top
-  | succ k ih =>
-    obtain ⟨a, ha⟩ := ih
-    have hmem := pow_le_span_pow_sup Q hQ0 t ht ht2 k ha
-    obtain ⟨u, hu, w, hw, huw⟩ := Submodule.mem_sup.1 hmem
-    obtain ⟨b', rfl⟩ := Ideal.mem_span_singleton'.1 hu
-    obtain ⟨c, hc⟩ := hres b'
-    refine ⟨Function.update a k c, ?_⟩
-    rw [Finset.sum_range_succ, Function.update_self]
-    have hsum : ∑ i ∈ Finset.range k, φ (Function.update a k c i) * t ^ i =
-        ∑ i ∈ Finset.range k, φ (a i) * t ^ i := by
-      refine Finset.sum_congr rfl fun i hi => ?_
-      rw [Function.update_of_ne (Finset.mem_range.1 hi).ne]
-    rw [hsum]
-    have : b - (∑ i ∈ Finset.range k, φ (a i) * t ^ i + φ c * t ^ k) =
-        (b' - φ c) * t ^ k + w := by
-      have e : b - ∑ i ∈ Finset.range k, φ (a i) * t ^ i = b' * t ^ k + w := huw.symm
-      linear_combination e
-    rw [this]
-    refine Ideal.add_mem _ ?_ hw
-    rw [pow_succ']
-    exact Ideal.mul_mem_mul hc (Ideal.pow_mem_pow ht k)
+  have digit (n : ℕ) (x : ↥(Q ^ n)) : ∃ c : K, x.val - φ c * t ^ n ∈ Q ^ (n + 1) := by
+    obtain ⟨u, hu, v, hv, sum⟩ := Submodule.mem_sup.mp
+      (pow_le_span_pow_sup Q hQ0 t ht ht2 n x.property)
+    obtain ⟨w, rfl⟩ := Ideal.mem_span_singleton'.mp hu
+    obtain ⟨c, hc⟩ := hres w
+    refine ⟨c, ?_⟩
+    rw [← sum, add_sub_right_comm, ← sub_mul]
+    exact (Q ^ (n + 1)).add_mem (by
+      rw [pow_succ']
+      exact Ideal.mul_mem_mul hc (Ideal.pow_mem_pow ht n)) hv
+  choose digitAt hnext using digit
+  let rem : ∀ n : ℕ, ↥(Q ^ n) := Nat.rec
+    (motive := fun n => ↥(Q ^ n))
+    ⟨b, by rw [pow_zero, Ideal.one_eq_top]; exact Submodule.mem_top⟩
+    (fun n x => ⟨x.val - φ (digitAt n x) * t ^ n, hnext n x⟩)
+  let a := fun n => digitAt n (rem n)
+  have telescopes (i) : φ (a i) * t ^ i = (rem i).val - (rem (i + 1)).val :=
+    (sub_sub_cancel (rem i).val (φ (a i) * t ^ i)).symm
+  refine ⟨a, ?_⟩
+  simp only [telescopes]
+  rw [Finset.sum_range_sub' (fun i => (rem i).val), show (rem 0).val = b from rfl,
+    sub_sub_cancel]
+  exact (rem k).property
 
 end Local
+
+section Interpolation
+
+variable {K : Type u} [Field K] [IsAlgClosed K]
+  {B : Type v} [CommRing B] [IsDedekindDomain B] [Algebra K B] [Algebra.FiniteType K B]
+
+omit [IsDedekindDomain B] in
+private theorem residue (Q : Ideal B) [Q.IsMaximal] (x : B) :
+    ∃ c : K, x - algebraMap K B c ∈ Q := by
+  let : Field (B ⧸ Q) := Ideal.Quotient.field Q
+  have : Module.Finite K (B ⧸ Q) :=
+    Stacks.HilbertNullstellensatz.module_finite_quotient_of_finiteType K B Q
+  obtain ⟨c, hc⟩ := (IsAlgClosed.algebraMap_bijective_of_isIntegral (k := K)
+    (K := B ⧸ Q)).surjective (Ideal.Quotient.mk Q x)
+  exact ⟨c, Ideal.Quotient.eq.mp hc.symm⟩
+
+omit [IsAlgClosed K] in
+private theorem separate {a b : K} (h : a ≠ b) :
+    IsCoprime (Ideal.span {X - C a} : Ideal K[X]) (Ideal.span {X - C b}) := by
+  apply (Ideal.isCoprime_span_singleton_iff _ _).mpr
+  refine ⟨C ((b - a)⁻¹), -C ((b - a)⁻¹), ?_⟩
+  rw [neg_mul, ← sub_eq_add_neg, ← mul_sub, sub_sub_sub_cancel_left, ← C_sub,
+    ← C_mul, inv_mul_cancel₀ (sub_ne_zero.mpr h.symm), C_1]
+
+private theorem generator {ι : Type v} [Finite ι] (Q : ι → Ideal B)
+    (nonzero : ∀ i, Q i ≠ ⊥) (maximal : ∀ i, (Q i).IsMaximal)
+    (inj : Function.Injective Q) (labels : ι ↪ K) (e : ι → ℕ) :
+    ∃ y : B, ∀ z : B, ∃ q : K[X], ∀ i, z - aeval y q ∈ Q i ^ e i := by
+  classical
+  let := Fintype.ofFinite ι
+  have uniform (i) : ∃ x, x ∈ Q i ∧ x ∉ Q i ^ 2 := by
+    obtain ⟨x, hx, hx'⟩ := Ideal.exists_mem_pow_notMem_pow_succ (Q i) (nonzero i)
+      (maximal i).ne_top 1
+    exact ⟨x, by simpa only [pow_one] using hx, hx'⟩
+  choose t ht ht' using uniform
+  have squares : Pairwise (Function.onFun IsCoprime fun i => Q i ^ 2) := by
+    intro i j ne
+    exact (Ideal.isCoprime_iff_sup_eq.mpr
+      ((maximal i).coprime_of_ne (maximal j) (inj.ne ne))).pow
+  obtain ⟨y, hy⟩ := Ideal.exists_forall_sub_mem_ideal squares
+    (fun i => algebraMap K B (labels i) + t i)
+  let u i := y - algebraMap K B (labels i)
+  have diff (i) : u i - t i ∈ Q i ^ 2 := by
+    rw [show u i = y - algebraMap K B (labels i) from rfl, ← sub_add_eq_sub_sub]
+    exact hy i
+  have mem (i) : u i ∈ Q i := by
+    simpa only [sub_add_cancel] using
+      (Q i).add_mem (Ideal.pow_le_self two_ne_zero (diff i)) (ht i)
+  have exactOrder (i) : u i ∉ Q i ^ 2 := fun h => ht' i (by
+    simpa only [sub_sub_cancel] using (Q i ^ 2).sub_mem h (diff i))
+  refine ⟨y, fun z => ?_⟩
+  have approx (i) : ∃ q : K[X], z - aeval y q ∈ Q i ^ e i := by
+    have : (Q i).IsMaximal := maximal i
+    obtain ⟨a, ha⟩ := exists_expansion (Q i) (nonzero i) (u i) (mem i) (exactOrder i)
+      (algebraMap K B) (residue (K := K) (Q i)) z (e i)
+    refine ⟨∑ j ∈ Finset.range (e i), C (a j) * (X - C (labels i)) ^ j, ?_⟩
+    simpa only [map_sum, map_mul, map_pow, map_sub, aeval_X, aeval_C, u] using ha
+  choose f hf using approx
+  let L i : Ideal K[X] := Ideal.span {X - C (labels i)}
+  have pair : Pairwise (Function.onFun IsCoprime fun i => L i ^ e i) :=
+    fun _ _ ne => (separate (labels.injective.ne ne)).pow
+  obtain ⟨q, hq⟩ := Ideal.exists_forall_sub_mem_ideal pair f
+  refine ⟨q, fun i => ?_⟩
+  have le : L i ≤ (Q i).comap (aeval y : K[X] →ₐ[K] B).toRingHom := by
+    apply (Ideal.span_singleton_le_iff_mem _).mpr
+    change aeval y (X - C (labels i)) ∈ Q i
+    rw [map_sub, aeval_X, aeval_C]
+    exact mem i
+  have sub : aeval y (q - f i) ∈ Q i ^ e i :=
+    Ideal.le_comap_pow _ (e i) (Ideal.pow_right_mono le (e i) (hq i))
+  rw [map_sub] at sub
+  simpa only [sub_sub_sub_cancel_right] using (Q i ^ e i).sub_mem (hf i) sub
+
+end Interpolation
 
 section Main
 
@@ -165,185 +230,41 @@ variable {K : Type u} [Field K] [IsAlgClosed K] {B : Type v} [CommRing B] [IsDom
 theorem main (P : Ideal K[X]) (hP : P.IsMaximal) :
     ∃ y : B, ∀ z : B, ∃ q : Polynomial K[X], z - aeval y q ∈ P • (⊤ : Submodule K[X] B) := by
   classical
+  let : Algebra K B := ((algebraMap K[X] B).comp C).toAlgebra
+  have : IsScalarTower K K[X] B := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  have : Algebra.FiniteType K B :=
+    Algebra.FiniteType.trans (S := K[X]) inferInstance inferInstance
   have : IsNoetherianRing B := IsNoetherianRing.of_finite K[X] B
-  have : Algebra.IsIntegral K[X] B := inferInstance
   have : Ring.DimensionLEOne B := Ring.DimensionLEOne.of_isIntegral K[X] B
-  have : IsDedekindRing B := { }
-  have : IsDedekindDomain B := { }
-  have hinj : Function.Injective (algebraMap K[X] B) := FaithfulSMul.algebraMap_injective K[X] B
-  have hP0 : P ≠ ⊥ := by
-    intro h; rw [h] at hP
-    exact Polynomial.not_isField K (Ring.isField_iff_maximal_bot.2 hP)
-  obtain ⟨c, hc⟩ : ∃ c : K, X - C c ∈ P := by
-    obtain ⟨g, hg⟩ := (IsPrincipalIdealRing.principal P).principal
-    have hg0 : g ≠ 0 := by
-      rintro rfl
-      apply hP0
-      rw [hg, Submodule.span_zero_singleton]
-    have hgP : g ∈ P := by rw [hg]; exact Ideal.mem_span_singleton_self g
-    have hgu : ¬IsUnit g := fun hu => hP.ne_top (Ideal.eq_top_of_isUnit_mem _ hgP hu)
-    have hdeg : g.degree ≠ 0 := fun h => hgu (isUnit_iff_degree_eq_zero.2 h)
-    obtain ⟨c, hcroot⟩ := IsAlgClosed.exists_root g hdeg
-    refine ⟨c, ?_⟩
-    have hgmem : g ∈ Ideal.span {X - C c} := by
-      rw [Ideal.mem_span_singleton]; exact dvd_iff_isRoot.2 hcroot
-    have hle : P ≤ Ideal.span {X - C c} := by
-      rw [hg]; exact (Ideal.span_singleton_le_iff_mem _).2 hgmem
-    have hne : Ideal.span {X - C c} ≠ ⊤ := by
-      rw [Ne, Ideal.span_singleton_eq_top]; exact not_isUnit_X_sub_C c
-    rw [hP.eq_of_le hne hle]
-    exact Ideal.mem_span_singleton_self _
-  let φ : K →+* B := (algebraMap K[X] B).comp C
-  have hφ : ∀ a, φ a = algebraMap K[X] B (C a) := fun a => rfl
-  have hred : ∀ (Q : Ideal B), Ideal.map (algebraMap K[X] B) P ≤ Q → ∀ g : K[X],
-      algebraMap K[X] B g - φ (g.eval c) ∈ Q := by
-    intro Q hQ g
-    apply hQ
-    rw [hφ, ← map_sub]
-    apply Ideal.mem_map_of_mem
-    have : g - C (g.eval c) ∈ Ideal.span {X - C c} := by
-      rw [Ideal.mem_span_singleton, dvd_iff_isRoot, Polynomial.IsRoot,
-        eval_sub, eval_C, sub_self]
-    obtain ⟨h, hh⟩ := Ideal.mem_span_singleton'.1 this
-    rw [← hh]; exact P.mul_mem_left h hc
-  have hres : ∀ (Q : Ideal B), Q.IsMaximal → Ideal.map (algebraMap K[X] B) P ≤ Q →
-      ∀ b : B, ∃ a : K, b - φ a ∈ Q := by
-    intro Q hQ hPQ b
-    let : Field (B ⧸ Q) := Ideal.Quotient.field Q
-    let f : K →+* B ⧸ Q := (Ideal.Quotient.mk Q).comp φ
-    have hf : f.IsIntegral := by
-      intro x
-      obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective x
-      obtain ⟨p, hpm, hp⟩ : IsIntegral K[X] b := Algebra.IsIntegral.isIntegral b
-      refine ⟨p.map (evalRingHom c), hpm.map _, ?_⟩
-      have hcomp : (Ideal.Quotient.mk Q).comp (algebraMap K[X] B) = f.comp (evalRingHom c) := by
-        ext g
-        · change Ideal.Quotient.mk Q (algebraMap K[X] B (C g)) = f ((C g).eval c)
-          rw [eval_C]
-          rfl
-        · change Ideal.Quotient.mk Q (algebraMap K[X] B X) = Ideal.Quotient.mk Q (φ (X.eval c))
-          rw [eval_X, Ideal.Quotient.eq]
-          have := hred Q hPQ X
-          rwa [eval_X] at this
-      rw [eval₂_map, ← hcomp, ← hom_eval₂, hp, map_zero]
-    obtain ⟨a, ha⟩ := (IsAlgClosed.ringHom_bijective_of_isIntegral f hf).2 (Ideal.Quotient.mk Q b)
-    exact ⟨a, Ideal.Quotient.eq.1 ha.symm⟩
-  set I : Ideal B := Ideal.map (algebraMap K[X] B) P with hIdef
-  have hI0 : I ≠ ⊥ := by
-    rw [hIdef, Ne, Ideal.map_eq_bot_iff_of_injective hinj]; exact hP0
-  let S : Finset (Ideal B) := (factors I).toFinset
-  let e : Ideal B → ℕ := fun Q => (factors I).count Q
-  have hSprime : ∀ Q ∈ S, Prime Q := fun Q hQ => prime_of_factor Q (Multiset.mem_toFinset.1 hQ)
-  have hSprime' : ∀ Q ∈ S, Q.IsPrime := fun Q hQ => Ideal.isPrime_of_prime (hSprime Q hQ)
-  have hS0 : ∀ Q ∈ S, Q ≠ ⊥ := fun Q hQ => (hSprime Q hQ).ne_zero
-  have hSmax : ∀ Q ∈ S, Q.IsMaximal := fun Q hQ => (hSprime' Q hQ).isMaximal (hS0 Q hQ)
-  have hprod : ∏ Q ∈ S, Q ^ e Q = I := by
-    calc ∏ Q ∈ S, Q ^ e Q = ((factors I).map fun Q => Q).prod :=
-          (Finset.prod_multiset_map_count (factors I) id).symm
-      _ = (factors I).prod := by rw [Multiset.map_id']
-      _ = I := associated_iff_eq.mp (factors_prod hI0)
-  have hinf : (S.inf fun Q => Q ^ e Q) = I := by
-    rw [← hprod]
-    exact IsDedekindDomain.inf_pow_eq_prod_of_prime S (fun Q => Q) e hSprime
-      (fun i _ j _ hij => hij)
-  have hIle : ∀ Q ∈ S, I ≤ Q := by
-    intro Q hQ
-    have h1 : I ≤ Q ^ e Q := by rw [← hinf]; exact Finset.inf_le hQ
-    exact h1.trans (Ideal.pow_le_self (Multiset.count_ne_zero.2 (Multiset.mem_toFinset.1 hQ)))
-  have hepos : ∀ Q ∈ S, 0 < e Q := fun Q hQ =>
-    Multiset.count_pos.2 (Multiset.mem_toFinset.1 hQ)
-  have hunif : ∀ Q ∈ S, ∃ t : B, t ∈ Q ∧ t ∉ Q ^ 2 := by
-    intro Q hQ
-    obtain ⟨t, ht1, ht2⟩ := Ideal.exists_mem_pow_notMem_pow_succ Q (hS0 Q hQ)
-      (hSmax Q hQ).ne_top 1
-    exact ⟨t, by rwa [pow_one] at ht1, ht2⟩
-  choose! t ht ht2 using hunif
-  obtain ⟨cS, hcS⟩ : ∃ cS : Ideal B → K, Set.InjOn cS S := by
-    let emb : S ↪ K := ((Fintype.equivFin S).toEmbedding.trans Fin.valEmbedding).trans
-      (Infinite.natEmbedding K)
-    refine ⟨fun Q => if h : Q ∈ S then emb ⟨Q, h⟩ else 0, ?_⟩
-    intro Q₁ h₁ Q₂ h₂ h12
-    have h₁' : Q₁ ∈ S := Finset.mem_coe.1 h₁
-    have h₂' : Q₂ ∈ S := Finset.mem_coe.1 h₂
-    simp only [dite_eq_left h₁', dite_eq_left h₂'] at h12
-    have := emb.injective h12
-    exact congrArg Subtype.val this
-  obtain ⟨y, hy⟩ := IsDedekindDomain.exists_forall_sub_mem_ideal (s := S) (fun Q => Q) e hSprime
-    (fun i _ j _ hij => hij) (fun Q => φ (cS Q) + t Q)
+  have : IsDedekindRing B := {}
+  have : IsDedekindDomain B := {}
+  let I := P.map (algebraMap K[X] B)
+  have nz : I ≠ ⊥ := by
+    intro eq
+    have bot := (Ideal.map_eq_bot_iff_of_injective
+      (FaithfulSMul.algebraMap_injective K[X] B)).mp eq
+    exact Polynomial.not_isField K (Ring.isField_iff_maximal_bot.mpr (bot ▸ hP))
+  let S := (normalizedFactors I).toFinset
+  let e (Q : Ideal B) := (normalizedFactors I).count Q
+  have prime (Q) (h : Q ∈ S) : Prime Q :=
+    prime_of_normalized_factor Q (Multiset.mem_toFinset.mp h)
+  have decomposition : S.inf (fun Q => Q ^ e Q) = I := by
+    refine (IsDedekindDomain.inf_pow_eq_prod_of_prime S (fun Q => Q) e prime
+      (fun _ _ _ _ ne => ne)).trans ?_
+    unfold S e
+    rw [← Finset.prod_multiset_count, Ideal.prod_normalizedFactors_eq_self nz]
+  let labels : S ↪ K :=
+    (Fintype.equivFin S).toEmbedding.trans (Fin.valEmbedding.trans (Infinite.natEmbedding K))
+  obtain ⟨y, hy⟩ := generator (fun Q : S => Q.val) (fun Q => (prime _ Q.property).ne_zero)
+    (fun Q => (Ideal.isPrime_of_prime (prime _ Q.property)).isMaximal (prime _ Q.property).ne_zero)
+    Subtype.val_injective labels (fun Q => e Q.val)
   refine ⟨y, fun z => ?_⟩
-  have hyc : ∀ Q ∈ S, y - φ (cS Q) ∈ Q := by
-    intro Q hQ
-    have h1 : y - (φ (cS Q) + t Q) ∈ Q := Ideal.pow_le_self (hepos Q hQ).ne' (hy Q hQ)
-    have : y - φ (cS Q) = (y - (φ (cS Q) + t Q)) + t Q := by ring
-    rw [this]; exact Q.add_mem h1 (ht Q hQ)
-  have hloc : ∀ Q ∈ S, ∃ qQ : K[X], z - (qQ.map C).eval₂ (algebraMap K[X] B) y ∈ Q ^ e Q := by
-    intro Q hQ
-    have := hSprime' Q hQ
-    obtain ⟨a, ha⟩ := exists_expansion Q (hS0 Q hQ) (t Q) (ht Q hQ) (ht2 Q hQ) φ
-      (hres Q (hSmax Q hQ) (hIle Q hQ)) z (e Q)
-    refine ⟨∑ i ∈ Finset.range (e Q), C (a i) * (X - C (cS Q)) ^ i, ?_⟩
-    have hev : (Polynomial.map C (∑ i ∈ Finset.range (e Q), C (a i) * (X - C (cS Q)) ^ i)).eval₂
-        (algebraMap K[X] B) y = ∑ i ∈ Finset.range (e Q), φ (a i) * (y - φ (cS Q)) ^ i := by
-      rw [eval₂_map]
-      simp only [eval₂_finsetSum, eval₂_mul, eval₂_C, eval₂_pow, eval₂_sub, eval₂_X]
-      rfl
-    rw [hev]
-    have hcong : (∑ i ∈ Finset.range (e Q), φ (a i) * t Q ^ i) -
-        ∑ i ∈ Finset.range (e Q), φ (a i) * (y - φ (cS Q)) ^ i ∈ Q ^ e Q := by
-      rw [← Ideal.Quotient.eq]
-      simp only [map_sum, map_mul, map_pow]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      congr 2
-      rw [Ideal.Quotient.eq]
-      have : t Q - (y - φ (cS Q)) = -(y - (φ (cS Q) + t Q)) := by ring
-      rw [this]; exact Submodule.neg_mem _ (hy Q hQ)
-    have : z - ∑ i ∈ Finset.range (e Q), φ (a i) * (y - φ (cS Q)) ^ i =
-        (z - ∑ i ∈ Finset.range (e Q), φ (a i) * t Q ^ i) +
-          ((∑ i ∈ Finset.range (e Q), φ (a i) * t Q ^ i) -
-            ∑ i ∈ Finset.range (e Q), φ (a i) * (y - φ (cS Q)) ^ i) := by ring
-    rw [this]
-    exact Ideal.add_mem _ ha hcong
-  choose! qQ hqQ using hloc
-  have hTprime : ∀ Q ∈ S, Prime (Ideal.span {X - C (cS Q)} : Ideal K[X]) := fun Q _ =>
-    (Ideal.prime_iff_isPrime (by rw [Ne, Ideal.span_singleton_eq_bot]; exact X_sub_C_ne_zero _)).2
-      ((Ideal.span_singleton_prime (X_sub_C_ne_zero _)).2 (prime_X_sub_C _))
-  have hTcop : ∀ Q₁ ∈ S, ∀ Q₂ ∈ S, Q₁ ≠ Q₂ →
-      (Ideal.span {X - C (cS Q₁)} : Ideal K[X]) ≠ Ideal.span {X - C (cS Q₂)} := by
-    intro Q₁ h₁ Q₂ h₂ hne heq
-    apply hne
-    apply hcS h₁ h₂
-    have hmem : X - C (cS Q₁) ∈ Ideal.span {X - C (cS Q₂)} := by
-      rw [← heq]; exact Ideal.mem_span_singleton_self _
-    rw [Ideal.mem_span_singleton, dvd_iff_isRoot] at hmem
-    simp only [IsRoot.def, eval_sub, eval_X, eval_C, sub_eq_zero] at hmem
-    exact hmem.symm
-  obtain ⟨q, hq⟩ := IsDedekindDomain.exists_forall_sub_mem_ideal (s := S)
-    (fun Q => (Ideal.span {X - C (cS Q)} : Ideal K[X])) e hTprime hTcop (fun Q => qQ Q)
-  refine ⟨q.map C, ?_⟩
-  rw [Ideal.smul_top_eq_map, Submodule.restrictScalars_mem, ← hIdef, ← hinf,
-    Submodule.mem_finsetInf]
-  intro Q hQ
-  have h1 := hqQ Q hQ
-  have h2 : (Polynomial.map C (qQ Q)).eval₂ (algebraMap K[X] B) y -
-      aeval y (Polynomial.map C q) ∈ Q ^ e Q := by
-    obtain ⟨h, hh⟩ := Ideal.mem_span_singleton'.1
-      ((Ideal.span_singleton_pow (X - C (cS Q)) (e Q)) ▸ hq Q hQ)
-    have hdiff : Polynomial.map C (qQ Q) - Polynomial.map C q =
-        -(Polynomial.map C h * (Polynomial.map C (X - C (cS Q))) ^ e Q) := by
-      rw [← Polynomial.map_pow, ← Polynomial.map_mul, hh, Polynomial.map_sub]; ring
-    rw [aeval_def, ← eval₂_sub, hdiff, eval₂_neg, eval₂_mul, eval₂_pow]
-    refine Submodule.neg_mem _ (Ideal.mul_mem_left _ _ ?_)
-    have : (Polynomial.map C (X - C (cS Q))).eval₂ (algebraMap K[X] B) y = y - φ (cS Q) := by
-      rw [Polynomial.map_sub, map_X, map_C, eval₂_sub, eval₂_X, eval₂_C]
-      rfl
-    rw [this]
-    exact Ideal.pow_mem_pow (hyc Q hQ) _
-  have : z - aeval y (Polynomial.map C q) =
-      (z - (Polynomial.map C (qQ Q)).eval₂ (algebraMap K[X] B) y) +
-        ((Polynomial.map C (qQ Q)).eval₂ (algebraMap K[X] B) y - aeval y (Polynomial.map C q)) := by
-    ring
-  rw [this]
-  exact Ideal.add_mem _ h1 h2
+  obtain ⟨q, values⟩ := hy z
+  refine ⟨q.map (algebraMap K K[X]), ?_⟩
+  rw [aeval_map_algebraMap, Ideal.smul_top_eq_map, Submodule.restrictScalars_mem]
+  change z - aeval y q ∈ I
+  rw [← decomposition, Submodule.mem_finsetInf]
+  exact fun Q hQ => values ⟨Q, hQ⟩
 
 end Main
 

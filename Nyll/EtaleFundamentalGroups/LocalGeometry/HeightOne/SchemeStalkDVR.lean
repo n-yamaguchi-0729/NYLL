@@ -8,7 +8,7 @@ module
 
 public import Nyll.SchemeTheory.Divisors.Basic
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDimensionOne
-public import Mathlib.AlgebraicGeometry.Properties
+public import Mathlib.AlgebraicGeometry.FunctionField
 
 /-!
 # Discrete valuation stalks at regular codimension-one points

@@ -44,9 +44,9 @@ theorem exists_equivariantScalarTowerComparisons_of_singleSteps
     (qL : UL ⟶ PL) (qM : UM ⟶ PM) (qLM : ULM ⟶ PLM)
     (tL : UL ⟶ F.obj Q) (tM : UM ⟶ H.obj Q)
     (tLM : ULM ⟶ G.obj (F.obj Q)) :
-    let _actL : ModObj (F.obj J.X) (F.obj P) := F.modObjObj J.X P
-    let _actLM : ModObj (G.obj JL.X) (G.obj PL) := G.modObjObj JL.X PL
-    let _actM : ModObj (H.obj J.X) (H.obj P) := H.modObjObj J.X P
+    let _actL : ModObj (F.obj J.X) (F.obj P) := F.mapModObj J.X P
+    let _actLM : ModObj (G.obj JL.X) (G.obj PL) := G.mapModObj JL.X PL
+    let _actM : ModObj (H.obj J.X) (H.obj P) := H.mapModObj J.X P
     (∃ (b : F.mapCommGrp.obj J ≅ JL) (p : F.obj P ≅ PL) (a : UL ≅ F.obj U),
       (∀ (T : B) (g : T ⟶ JL.X) (x : T ⟶ PL),
         (g • x) ≫ p.inv =

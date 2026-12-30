@@ -52,20 +52,20 @@ variable [(show X.Modules from N.toSheafOfModules).IsQuasicoherent]
 
 /-- Restriction of the actual generated section rings to a basic affine
 open is localization at the corresponding structure coefficient. -/
-theorem isLocalization_basicOpen (U : X.AffineZariskiSite) (r : Γ(X, U.1)) :
+theorem isLocalization_basicOpen (U : X.AffineZariskiSite) (r : Γ(X, U.val)) :
     let q := (presheaf α N.toSubmodule).map (homOfLE (X.basicOpen_le r)).op
     let : Algebra
-        ((presheaf α N.toSubmodule).obj (op U.1))
+        ((presheaf α N.toSubmodule).obj (op U.val))
         ((presheaf α N.toSubmodule).obj (op (X.basicOpen r))) := q.hom.toAlgebra
-    IsLocalization.Away ((structureMap α N.toSubmodule).app (op U.1) r)
+    IsLocalization.Away ((structureMap α N.toSubmodule).app (op U.val) r)
       ((presheaf α N.toSubmodule).obj (op (X.basicOpen r))) := by
-  let R : CommRingCat.{u} := Γ(X, U.1)
+  let R : CommRingCat.{u} := Γ(X, U.val)
   let R' : CommRingCat.{u} := Γ(X, X.basicOpen r)
-  let B : CommRingCat.{u} := A.obj.obj (op U.1)
+  let B : CommRingCat.{u} := A.obj.obj (op U.val)
   let B' : CommRingCat.{u} := A.obj.obj (op (X.basicOpen r))
-  let i : op U.1 ⟶ op (X.basicOpen r) := (homOfLE (X.basicOpen_le r)).op
+  let i : op U.val ⟶ op (X.basicOpen r) := (homOfLE (X.basicOpen_le r)).op
   let σ : R →+* R' := (X.presheaf.map i).hom
-  let ι : R →+* B := (α.hom.app (op U.1)).hom
+  let ι : R →+* B := (α.hom.app (op U.val)).hom
   let ι' : R' →+* B' := (α.hom.app (op (X.basicOpen r))).hom
   let q : B →+* B' := (A.obj.map i).hom
   let : Algebra R R' := σ.toAlgebra
@@ -76,22 +76,22 @@ theorem isLocalization_basicOpen (U : X.AffineZariskiSite) (r : Γ(X, U.1)) :
   have hcomm (x : R) : q (ι x) = ι' (σ x) :=
     (congrArg (fun k : R ⟶ B' => k x) (α.hom.naturality i)).symm
   let f : B →ₐ[R] B' := { q with commutes' := hcomm }
-  let P : Submodule R B := N.toSubmodule.obj (op U.1)
+  let P : Submodule R B := N.toSubmodule.obj (op U.val)
   let P' : Submodule R' B' := N.toSubmodule.obj (op (X.basicOpen r))
   have hf : ∀ x ∈ P, f x ∈ P' := by
     intro x hx
     exact N.toSubmodule.map_mem i hx
-  have : IsLocalization.Away r R' := U.2.isLocalization_basicOpen r
+  have : IsLocalization.Away r R' := U.property.isLocalization_basicOpen r
   have : IsLocalizedModule.Away r f.toLinearMap :=
     Modules.isLocalizedModule_basicOpen_of_isQuasicoherent_of_qcqs
-      (RelativeSpec.underlyingModule α) U.2.isCompact U.2.isQuasiSeparated r
+      (RelativeSpec.underlyingModule α) U.property.isCompact U.property.isQuasiSeparated r
   have : IsLocalizedModule.Away r
       (f.toLinearMap.restrict (p := P) (q := P'.restrictScalars R) hf) :=
     Modules.isLocalizedModule_basicOpen_of_isQuasicoherent_of_qcqs
-      (show X.Modules from N.toSheafOfModules) U.2.isCompact U.2.isQuasiSeparated r
-  have hC : sectionSubring α N.toSubmodule (op U.1) =
+      (show X.Modules from N.toSheafOfModules) U.property.isCompact U.property.isQuasiSeparated r
+  have hC : sectionSubring α N.toSubmodule (op U.val) =
       (Algebra.adjoin R (P : Set B)).toSubring :=
-    sectionSubring_eq_adjoin α N.toSubmodule (op U.1)
+    sectionSubring_eq_adjoin α N.toSubmodule (op U.val)
   have hD : sectionSubring α N.toSubmodule (op (X.basicOpen r)) =
       (Algebra.adjoin R' (P' : Set B')).toSubring :=
     sectionSubring_eq_adjoin α N.toSubmodule (op (X.basicOpen r))
@@ -103,17 +103,17 @@ theorem isLocalization_basicOpen (U : X.AffineZariskiSite) (r : Γ(X, U.1)) :
     exact (g ⟨x, hx⟩).property
   change
     let : Algebra
-        (sectionSubring α N.toSubmodule (op U.1))
+        (sectionSubring α N.toSubmodule (op U.val))
         (sectionSubring α N.toSubmodule (op (X.basicOpen r))) :=
-      (q.restrict (sectionSubring α N.toSubmodule (op U.1))
+      (q.restrict (sectionSubring α N.toSubmodule (op U.val))
         (sectionSubring α N.toSubmodule (op (X.basicOpen r)))
         (restriction_mem α N.toSubmodule i)).toAlgebra
     IsLocalization.Away
-      ((ι.codRestrict (sectionSubring α N.toSubmodule (op U.1))
+      ((ι.codRestrict (sectionSubring α N.toSubmodule (op U.val))
         (fun x => Subring.subset_closure (Or.inl ⟨x, rfl⟩))) r)
       (sectionSubring α N.toSubmodule (op (X.basicOpen r)))
   exact isLocalizationAway_restrict_of_eq q
-    (sectionSubring α N.toSubmodule (op U.1))
+    (sectionSubring α N.toSubmodule (op U.val))
     (Algebra.adjoin R (P : Set B)).toSubring
     (sectionSubring α N.toSubmodule (op (X.basicOpen r)))
     (Algebra.adjoin R' (P' : Set B')).toSubring hC hD

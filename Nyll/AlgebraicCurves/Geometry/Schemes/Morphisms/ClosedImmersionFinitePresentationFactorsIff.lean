@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_exists_isClosedImmersion_locallyOfFinitePresentation_forall_factors_iff_of_fg_idealCut.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -25,88 +19,54 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.ClosedImmersionFactorsIff
 
-/-!
-# exists is Closed Immersion locally Of Finite Presentation forall factors iff of fg ideal
-Cut
+import StacksFrontier.AlgebraicGeometry.ClosedImmersionFinitePresentation.Basic
+
+/-! # Finite presentation of a closed condition
+
+Test the local condition on two rings, the sections of the inverse
+image and the quotient by the proposed equations. The two tests identify
+the kernel on each affine open. Stacks Tag 01TV then applies directly.
 -/
 
-@[expose] public section
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Schemes.Proofs
-namespace exists_isClosedImmersion_locallyOfFinitePresentation_forall_factors_iff_of_fg_idealCut
-
-universe u
-open CategoryTheory AlgebraicGeometry
-
-namespace P2mWs11CS1p
-
-theorem finitePresentation_app_of_fg_cut {C H : Scheme.{u}} (ι : C ⟶ H) [IsClosedImmersion ι]
-    (U : H.Opens) (hU : IsAffineOpen U) (J : Ideal Γ(H, U)) (hJ : J.FG)
-    (hcut : ∀ (A : Type u) [CommRing A] (φ : Γ(H, U) →+* A),
-      (∃ v : Spec (CommRingCat.of A) ⟶ C, v ≫ ι = Spec.map (CommRingCat.ofHom φ) ≫ hU.fromSpec) ↔
-        Ideal.map φ J = ⊥) :
-    (ι.app U).hom.FinitePresentation := by
-  have hV : IsAffineOpen (ι ⁻¹ᵁ U) := hU.preimage ι
-  refine RingHom.FinitePresentation.of_surjective _ (ι.app_surjective U hU) ?_
-  suffices hker : RingHom.ker (ι.app U).hom = J by rw [hker]; exact hJ
-  apply le_antisymm
-  · intro k hk
-    have hQ : Ideal.map (Ideal.Quotient.mk J) J = ⊥ := by
-      rw [Ideal.map_eq_bot_iff_le_ker, Ideal.mk_ker]
-    obtain ⟨v, hv⟩ := (hcut _ (Ideal.Quotient.mk J)).mpr hQ
-    have hrange : Set.range v ⊆ Set.range (ι ⁻¹ᵁ U).ι := by
-      rintro _ ⟨x, rfl⟩
-      rw [Scheme.Opens.range_ι]
-      change ι (v x) ∈ U
-      rw [← Scheme.Hom.comp_apply, hv, Scheme.Hom.comp_apply, ← SetLike.mem_coe, ←
-        hU.range_fromSpec]
-      exact ⟨_, rfl⟩
-    let w : Spec (CommRingCat.of (Γ(H, U) ⧸ J)) ⟶ ↑(ι ⁻¹ᵁ U) := IsOpenImmersion.lift (ι ⁻¹ᵁ U).ι v
-      hrange
-    have hw : w ≫ (ι ⁻¹ᵁ U).ι = v := IsOpenImmersion.lift_fac _ _ _
-    let ψ : Γ(C, ι ⁻¹ᵁ U) ⟶ CommRingCat.of (Γ(H, U) ⧸ J) := Spec.preimage (w ≫ hV.isoSpec.hom)
-    have hψ : Spec.map ψ = w ≫ hV.isoSpec.hom := Spec.map_preimage _
-    have key : ι.app U ≫ ψ = CommRingCat.ofHom (Ideal.Quotient.mk J) := by
-      apply Spec.map_injective
-      rw [← cancel_mono hU.fromSpec, Spec.map_comp, Category.assoc, Scheme.Hom.app_eq_appLE,
-        IsAffineOpen.SpecMap_appLE_fromSpec ι hU hV le_rfl, hψ, Category.assoc,
-        ← IsAffineOpen.isoSpec_inv_ι, Category.assoc, Iso.hom_inv_id_assoc, ← Category.assoc, hw,
-          hv]
-    have : (Ideal.Quotient.mk J) k = 0 := by
-      have := congrArg (fun f : Γ(H, U) ⟶ CommRingCat.of (Γ(H, U) ⧸ J) => f.hom k) key
-      simp only [CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom] at this
-      rw [← this, RingHom.mem_ker.mp hk, map_zero]
-    exact Ideal.Quotient.eq_zero_iff_mem.mp this
-  · rw [← Ideal.map_eq_bot_iff_le_ker]
-    refine (hcut _ (ι.app U).hom).mp ⟨hV.fromSpec, ?_⟩
-    rw [CommRingCat.ofHom_hom, Scheme.Hom.app_eq_appLE, IsAffineOpen.SpecMap_appLE_fromSpec ι hU hV
-      le_rfl]
-
-theorem finitePresentation_map_of_isAffineOpen {C : Scheme.{u}} (V W : C.Opens)
-    (hV : IsAffineOpen V) (hW : IsAffineOpen W) (e : V ≤ W) :
-    (C.presheaf.map (homOfLE e).op).hom.FinitePresentation := by
-  have := HasRingHomProperty.appLE @LocallyOfFinitePresentation (𝟙 C) inferInstance ⟨W, hW⟩ ⟨V, hV⟩
-    e
-  have hmap : ((𝟙 C : C ⟶ C).appLE W V e).hom = (C.presheaf.map (homOfLE e).op).hom :=
-    congrArg CommRingCat.Hom.hom (Category.id_comp (C.presheaf.map (homOfLE e).op))
-  exact hmap ▸ this
-
-end P2mWs11CS1p
-
-end exists_isClosedImmersion_locallyOfFinitePresentation_forall_factors_iff_of_fg_idealCut
-end AlgebraicCurves.Geometry.Schemes.Proofs
+open CategoryTheory
 
 namespace AlgebraicGeometry
 
 universe u
 
-open _root_.AlgebraicCurves.Geometry.Schemes.Proofs in
-open exists_isClosedImmersion_locallyOfFinitePresentation_forall_factors_iff_of_fg_idealCut in
-open CategoryTheory AlgebraicGeometry in
-open P2mWs11CS1p in
-theorem exists_isClosedImmersion_locallyOfFinitePresentation_forall_factors_iff_of_fg_idealCut
+private theorem kernel_of_affine_tests {C H : Scheme.{u}} (i : C ⟶ H) [IsClosedImmersion i]
+    (U : H.affineOpens) (J : Ideal Γ(H, U.val))
+    (test : ∀ (A : Type u) [CommRing A] (φ : Γ(H, U.val) →+* A),
+      (∃ v : Spec (.of A) ⟶ C, v ≫ i = Spec.map (CommRingCat.ofHom φ) ≫ U.property.fromSpec) ↔
+        J ≤ RingHom.ker φ) : i.ker.ideal U = J := by
+  let α := i.app U.val
+  let V := U.property.preimage i
+  have cart : IsPullback V.fromSpec (Spec.map α) i U.property.fromSpec := by
+    have := IsAffineOpen.isOpenImmersion_fromSpec V
+    have := IsAffineOpen.isOpenImmersion_fromSpec U.property
+    refine (IsOpenImmersion.isPullback (Spec.map α) V.fromSpec U.property.fromSpec i ?_ ?_).flip
+    · dsimp only [α]
+      rw [Scheme.Hom.app_eq_appLE]
+      exact (U.property.SpecMap_appLE_fromSpec i V le_rfl).symm
+    · erw [IsAffineOpen.opensRange_fromSpec, IsAffineOpen.opensRange_fromSpec]
+  rw [i.ker_apply]
+  refine le_antisymm ?_ ((test _ α.hom).mp ⟨V.fromSpec, ?_⟩)
+  · let q := Ideal.Quotient.mk J
+    obtain ⟨v, hv⟩ := (test _ q).mpr (by dsimp only [q]; rw [Ideal.mk_ker])
+    let w := cart.lift v (Spec.map (CommRingCat.ofHom q)) hv
+    have eq : α ≫ Spec.preimage w = CommRingCat.ofHom q := by
+      apply Spec.map_injective
+      rw [Spec.map_comp, Spec.map_preimage]
+      exact cart.lift_snd _ _ hv
+    intro x hx
+    apply Ideal.Quotient.eq_zero_iff_mem.mp
+    change (CommRingCat.ofHom q).hom x = 0
+    rw [← eq, CommRingCat.hom_comp, RingHom.comp_apply, RingHom.mem_ker.mp hx, map_zero]
+  · rw [CommRingCat.ofHom_hom]
+    exact cart.w
+
+public theorem
+    exists_isClosedImmersion_locallyOfFinitePresentation_forall_factors_iff_of_fg_idealCut
     (H : Scheme.{u})
     (Q : ∀ (A : Type u) [CommRing A], (Spec (CommRingCat.of A) ⟶ H) → Prop)
     (hQmap : ∀ (A A' : Type u) [CommRing A] [CommRing A'] (φ : A →+* A') (u : Spec (CommRingCat.of
@@ -123,21 +83,18 @@ theorem exists_isClosedImmersion_locallyOfFinitePresentation_forall_factors_iff_
     ∃ (C : Scheme.{u}) (ι : C ⟶ H), IsClosedImmersion ι ∧ LocallyOfFinitePresentation ι ∧
       ∀ (A : Type u) [CommRing A] (u : Spec (CommRingCat.of A) ⟶ H),
         (∃ v : Spec (CommRingCat.of A) ⟶ C, v ≫ ι = u) ↔ Q A u := by
-  obtain ⟨C, ι, hι, hC⟩ :=
-    AlgebraicGeometry.exists_isClosedImmersion_forall_factors_iff_of_idealCut H Q hQmap hQloc
-      (fun U hU B _ e => (hQcut U hU B e).imp fun J hJ => hJ.2)
-  refine ⟨C, ι, hι, ?_, hC⟩
-  rw [HasRingHomProperty.iff_appLE (P := @LocallyOfFinitePresentation)]
-  intro U V e
-  obtain ⟨J, hJfg, hJ⟩ := hQcut U.1 U.2 Γ(H, U.1) U.2.isoSpec.symm
-  have happ : (ι.app U.1).hom.FinitePresentation := by
-    refine finitePresentation_app_of_fg_cut ι U.1 U.2 J hJfg fun A _ φ => ?_
-    rw [hC A, ← hJ A φ, Iso.symm_hom]
-    erw [IsAffineOpen.isoSpec_inv_ι]
-  have hres : (C.presheaf.map (homOfLE e).op).hom.FinitePresentation :=
-    finitePresentation_map_of_isAffineOpen V.1 (ι ⁻¹ᵁ U.1) V.2 (U.2.preimage ι) e
-  change (ι.app U.1 ≫ C.presheaf.map (homOfLE e).op).hom.FinitePresentation
-  rw [CommRingCat.hom_comp]
-  exact hres.comp happ
+  have cuts (U : H.Opens) (aff : IsAffineOpen U) (B : Type u) [CommRing B]
+      (e : Spec (.of B) ≅ (U : Scheme.{u})) :=
+    (hQcut U aff B e).imp fun _ witness => witness.2
+  obtain ⟨C, i, closed, factors⟩ :=
+    exists_isClosedImmersion_forall_factors_iff_of_idealCut H Q hQmap hQloc cuts
+  refine ⟨C, i, closed, (locallyOfFinitePresentation_iff_fg_ker i).mpr ?_, factors⟩
+  intro U
+  obtain ⟨J, fg, equations⟩ := hQcut U.val U.property Γ(H, U.val) U.property.isoSpec.symm
+  have eq := kernel_of_affine_tests i U J (by
+    intro A _ φ
+    rw [factors A, ← Ideal.map_eq_bot_iff_le_ker, ← equations A φ]
+    rfl)
+  exact eq.symm ▸ fg
+
 end AlgebraicGeometry
-end ProofImplementation

@@ -1,13 +1,16 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. Apache-2.0.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
 
+public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.GeometricConstantQuotient
+public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.HenselianPerfectConstantQuotient
 public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.MonoidAlgebraConnected
 public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.GroupLike
+public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.PerfectInvariantConstantCharacter
 public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.Subalgebras
 public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.Flatness
 public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.Reducedness
@@ -30,5 +33,8 @@ public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.InvariantConstantCharac
 public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.RationalRestrictionReduction
 public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.InvariantConstantReduction
 public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.ScalarExtensionEtale
+public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.UnramifiedConstantCharacter
+public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.UnramifiedHopfTranslation
+public import Nyll.SchemeTheory.GroupSchemes.HopfAlgebra.ValuationPointReduction
 
 /-! # HopfAlgebra -/

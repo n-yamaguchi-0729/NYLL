@@ -68,7 +68,7 @@ theorem exists_groupFormalDifference_family_divisor_bound
   refine ⟨t, ht, hfinite, hseparable, σ, hσ.2, hσ.1, ∑ i, E i, ?_⟩
   intro i v n
   have hle : E i v ≤ (∑ j, E j) v := by
-    rw [Finsupp.finsetSum_apply]
+    rw [sum_apply]
     exact Finset.single_le_sum (fun j _ => Nat.zero_le (E j v)) (Finset.mem_univ i)
   exact (neg_le_neg (Int.ofNat_le.mpr (Nat.mul_le_mul_right (n + 1) hle))).trans
     (hE i v n)

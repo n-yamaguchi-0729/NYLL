@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.SchemeTheory.FiniteEtale.InverseLimitModel
 public import Nyll.SchemeTheory.FiniteEtale.InverseLimitIsomorphism
 public import Mathlib.CategoryTheory.Endomorphism
@@ -212,10 +212,6 @@ theorem exists_inverse_limit_model_deck_action
 local instance finiteEtaleHasFiniteLimitsTorsor (X : Scheme.{u}) :
     HasFiniteLimits (FiniteEtale X) :=
   hasFiniteLimits_of_hasTerminal_and_pullbacks
-
-local instance finiteEtalePullbackPreservesFiniteLimitsTorsor
-    {X Y : Scheme.{u}} (f : X ⟶ Y) : PreservesFiniteLimits (FiniteEtale.pullback f) := by
-  apply AffineAnd.preservesFiniteLimits_pullback
 
 /-- A finite action whose canonical graph pairing is invertible descends
 with that same pairing invertible. This graph condition holds at the

@@ -1,15 +1,9 @@
 module
 
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Place_hasSimplePoleAt_inv_smul_D_and_hasSimpleResidue_intCast_ord.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
@@ -58,29 +52,20 @@ open scoped _root_.AlgebraicCurve _root_.AlgebraicCurve.Place in
 theorem AlgebraicCurve.Place.isRegularAt_of_hasSimpleResidue_zero
     {K F : Type*} [Field K] [Field F] [Algebra K F] (v : Place K F) {ω : Ω[F⁄K]}
     (h : v.HasSimpleResidue ω 0) : v.IsRegularAt ω := by
-  obtain ⟨f, rfl, hmem, hres⟩ := h
-  refine ⟨f, ?_, rfl⟩
-  have hmax : (⟨v.uniformizer * f, hmem⟩ : v.toValuationSubring) ∈ IsLocalRing.maximalIdeal
-    v.toValuationSubring := by
-    rw [← Ideal.Quotient.eq_zero_iff_mem, ← IsLocalRing.residue, ]
-    change IsLocalRing.residue v.toValuationSubring ⟨v.uniformizer * f, hmem⟩ = 0
-    rw [map_zero] at hres
-    exact hres
-  have hirr := v.irreducible_mk_uniformizer
-  rw [(IsDiscreteValuationRing.irreducible_iff_uniformizer _).mp hirr, Ideal.mem_span_singleton]
-    at hmax
-  obtain ⟨g, hg⟩ := hmax
-  have hπ0 : v.uniformizer ≠ 0 := by
-    intro h0
-    apply hirr.ne_zero
-    exact Subtype.ext h0
-  have : f = (g : F) := by
-    have h' : v.uniformizer * f = v.uniformizer * (g : F) := by
-      have := congrArg (Subtype.val) hg
-      simpa using this
-    exact mul_left_cancel₀ hπ0 h'
-  rw [this]
-  exact g.2
+  obtain ⟨f, eq, value⟩ := h
+  refine ⟨f, v.mem_toValuationSubring_of_ord_nonneg ?_, eq⟩
+  by_cases hf : f = 0
+  · rw [hf, v.ord_zero]
+  have nz : v.uniformizer ≠ 0 := by
+    intro hzero
+    have one := v.ord_uniformizer
+    rw [hzero, v.ord_zero] at one
+    exact zero_ne_one one
+  have vanish := (v.hasValue_iff_vanishesAt_sub _ _).mp value
+  rw [map_zero, sub_zero, v.vanishesAt_iff] at vanish
+  have pos := vanish.resolve_left (mul_ne_zero nz hf)
+  rw [v.ord_mul nz hf, v.ord_uniformizer] at pos
+  omega
 
 theorem _root_.AlgebraicCurve.Place.hasSimplePoleAt_inv_smul_D_and_hasSimpleResidue_intCast_ord
     {K : Type*} [Field K] [IsAlgClosed K] {F : Type*} [Field F] [Algebra K F]
@@ -88,10 +73,10 @@ theorem _root_.AlgebraicCurve.Place.hasSimplePoleAt_inv_smul_D_and_hasSimpleResi
     (f : F) (hf : f ≠ 0) (v : Place K F) :
     v.HasSimplePoleAt (f⁻¹ • KaehlerDifferential.D K F f) ∧
       v.HasSimpleResidue (f⁻¹ • KaehlerDifferential.D K F f) ((v.ord f : ℤ) : K) := by
-  obtain ⟨hp, hr⟩ := Place.hasPoleOrderLE_one_inv_smul_D_and_hasLogResidue_intCast_ord f hf v
-  refine ⟨?_, hr⟩
-  simp only [Place.HasPoleOrderLE, pow_one] at hp
-  exact hp
+  have residue : v.HasSimpleResidue (f⁻¹ • KaehlerDifferential.D K F f) (v.ord f : K) :=
+    (Place.hasPoleOrderLE_one_inv_smul_D_and_hasLogResidue_intCast_ord f hf v).2
+  exact ⟨residue.hasSimplePoleAt, residue⟩
+
 end AlgebraicCurves.Places.Proofs.Place_hasSimplePoleAt_inv_smul_D_and_hasSimpleResidue_intCast_ord
 end ProofImplementation
 

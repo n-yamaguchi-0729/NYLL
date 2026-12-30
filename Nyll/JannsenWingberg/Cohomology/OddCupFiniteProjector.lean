@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -333,7 +333,7 @@ theorem oddCup_integral_integer_skewKernel_reduction
   have hSmul (v : R) (x : R[G]) : F (v • x) = red v • F x := by
     ext h
     simp only [F, MonoidAlgebra.primePowerReduction_apply, MonoidAlgebra.coeff_smul,
-      Finsupp.smul_apply, smul_eq_mul, map_mul]
+      smul_apply, smul_eq_mul, map_mul]
     rfl
   have hStar (θ : G →* Rˣ) (x : R[G]) :
       F (twistedGroupAlgebraStar θ x) =

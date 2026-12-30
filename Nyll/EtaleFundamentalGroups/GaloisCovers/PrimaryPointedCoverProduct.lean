@@ -10,6 +10,7 @@ public import Nyll.EtaleFundamentalGroups.GaloisCovers.FiniteQuotientRealization
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.PointStabilizerMorphism
 public import Mathlib.GroupTheory.SchurZassenhaus
 public import Mathlib.GroupTheory.Sylow
+import Nyll.EtaleFundamentalGroups.GaloisCategories.PointedOver
 
 /-! # Primary decomposition of the original pointed finite abelian cover -/
 
@@ -80,24 +81,16 @@ theorem exists_pointedBinaryProdIso_of_deckCoordinates
     change (eL (qL g), eR (qR g)) = eW (qW g)
     exact Prod.ext (hL' g) (hR' g)
   let Q := fiberBinaryProductEquiv F L R
-  have hQ₁ (x : F.obj (L ⨯ R)) : (Q x).1 = F.map (prod.fst : L ⨯ R ⟶ L) x := by
-    have h := fiberBinaryProductEquiv_symm_fst_apply F (Q x).1 (Q x).2
-    change F.map prod.fst (Q.symm ((Q x).1, (Q x).2)) = (Q x).1 at h
-    rw [Prod.eta, Q.symm_apply_apply] at h
-    exact h.symm
-  have hQ₂ (x : F.obj (L ⨯ R)) : (Q x).2 = F.map (prod.snd : L ⨯ R ⟶ R) x := by
-    have h := fiberBinaryProductEquiv_symm_snd_apply F (Q x).1 (Q x).2
-    change F.map prod.snd (Q.symm ((Q x).1, (Q x).2)) = (Q x).2 at h
-    rw [Prod.eta, Q.symm_apply_apply] at h
-    exact h.symm
   let E := Q.trans ((labels l eL).prodCongr (labels r eR))
   let j : W ⟶ L ⨯ R := prod.lift f k
   have hFst : j ≫ prod.fst = f := prod.lift_fst f k
   have hSnd : j ≫ prod.snd = k := prod.lift_snd f k
   have hj₁ (x : F.obj W) : (Q (F.map j x)).1 = F.map f x := by
-    rw [hQ₁, ← FintypeCat.comp_apply, ← Functor.map_comp, hFst]
+    simp only [Q, fiberBinaryProductEquiv_apply]
+    rw [← FintypeCat.comp_apply, ← Functor.map_comp, hFst]
   have hj₂ (x : F.obj W) : (Q (F.map j x)).2 = F.map k x := by
-    rw [hQ₂, ← FintypeCat.comp_apply, ← Functor.map_comp, hSnd]
+    simp only [Q, fiberBinaryProductEquiv_apply]
+    rw [← FintypeCat.comp_apply, ← Functor.map_comp, hSnd]
   have hj (x : F.obj W) : E (F.map j x) = labels w eW x := by
     change (labels l eL ((Q (F.map j x)).1), labels r eR ((Q (F.map j x)).2)) = _
     rw [hj₁, hj₂]

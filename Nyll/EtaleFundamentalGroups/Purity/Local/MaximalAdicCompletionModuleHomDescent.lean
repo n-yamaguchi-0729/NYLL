@@ -8,6 +8,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 public import Nyll.SchemeTheory.RingTheory.Descent.FaithfullyFlatModuleHomDescent
 public import Nyll.EtaleFundamentalGroups.Purity.Local.MaximalAdicCompletion
+import Nyll.SchemeTheory.RingTheory.AdicCompletion.FaithfullyFlat
 
 /-!
 # Hom descent along maximal-adic completion
@@ -40,7 +41,7 @@ noncomputable def maximalAdicCompletionModuleHomDescentEquiv
         (M := M) (N := N) := by
   letI : Module.FaithfullyFlat R
       (AdicCompletion (maximalIdeal R) R) :=
-    maximalAdicCompletion_faithfullyFlat R
+    IsLocalRing.faithfullyFlat_adicCompletion_maximalIdeal R
   exact tensorProductLinearMapDescentEquiv
 
 @[simp]

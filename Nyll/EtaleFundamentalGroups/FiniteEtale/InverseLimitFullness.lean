@@ -76,12 +76,9 @@ theorem exists_stage_fraction
     baseChange_refinementHom F s ((stageInclusion F i).obj A) h
   have hdB : (baseChange F s).map dB = eB.inv :=
     baseChange_refinementHom F s ((stageInclusion F i).obj B) h
-  have hβ : (baseChange F s).map ((stageInclusion F j).map b) = β :=
-    (Functor.congr_hom (stageInclusion_comp_baseChange F s j) b).trans
-      ((Category.id_comp _).trans (Category.comp_id _))
   have hn : (baseChange F s).map n = β ≫ eB.inv :=
     ((baseChange F s).map_comp ((stageInclusion F j).map b) dB).trans
-      (congrArg₂ (fun q r ↦ q ≫ r) hβ hdB)
+      (congrArg (fun r ↦ β ≫ r) hdB)
   refine ⟨⟨dA, transition_cartesian F h A, n⟩, ?_⟩
   exact (congrArg (fun q ↦ q ≫ a) hdA).trans
     ((iso_square_inv eA eB a β hb).trans hn.symm)
@@ -123,31 +120,24 @@ theorem exists_fraction
 /-- The actual comparison out of the localization of finite-étale models
 is full.  This is derived from native scheme Hom descent, not assumed. -/
 theorem localizedBaseChange_full : (localizedBaseChange F s).Full := by
-  constructor
-  intro X Y a
-  obtain ⟨A, rfl⟩ := (Localization.Construction.objEquiv (cartesian F)).surjective X
-  obtain ⟨B, rfl⟩ := (Localization.Construction.objEquiv (cartesian F)).surjective Y
-  obtain ⟨φ, hφ⟩ := exists_fraction F s hs A B a
   let Q := (cartesian F).Q
   let G := localizedBaseChange F s
-  let f : Q.obj A ⟶ Q.obj B := φ.map Q (Localization.inverts Q (cartesian F))
-  have : IsIso ((baseChange F s).map φ.s) := baseChange_inverts_cartesian F s φ.s φ.hs
-  have hQs : G.map (Q.map φ.s) = (baseChange F s).map φ.s :=
-    (Functor.congr_hom (q_comp_localizedBaseChange F s) φ.s).trans
-      ((Category.id_comp _).trans (Category.comp_id _))
-  have hQf : G.map (Q.map φ.f) = (baseChange F s).map φ.f :=
-    (Functor.congr_hom (q_comp_localizedBaseChange F s) φ.f).trans
-      ((Category.id_comp _).trans (Category.comp_id _))
-  have hfactor : (baseChange F s).map φ.s ≫ G.map f = (baseChange F s).map φ.f := by
-    have hcomp : G.map (Q.map φ.s) ≫ G.map f = G.map (Q.map φ.s ≫ f) :=
-      (G.map_comp (Q.map φ.s) f).symm
-    have hrel : Q.map φ.s ≫ f = Q.map φ.f :=
-      φ.map_s_comp_map Q (Localization.inverts Q (cartesian F))
-    exact (congrArg
-      (fun q : (baseChange F s).obj φ.X' ⟶ (baseChange F s).obj A ↦ q ≫ G.map f)
-      hQs.symm).trans
-        (hcomp.trans ((congrArg (fun q : Q.obj φ.X' ⟶ Q.obj B ↦ G.map q) hrel).trans hQf))
-  refine ⟨f, ?_⟩
-  exact (cancel_epi ((baseChange F s).map φ.s)).1 (hfactor.trans hφ.symm)
+  have hQ : Function.Surjective Q.obj := fun X ↦
+    ⟨_, Localization.Construction.objEquiv_apply_symm_apply (cartesian F) X⟩
+  have lift : ∀ (A B : InverseLimitModel F) (a : (Q ⋙ G).obj A ⟶ (Q ⋙ G).obj B),
+      ∃ φ : (cartesian F).RightFraction A B, (Q ⋙ G).map φ.s ≫ a = (Q ⋙ G).map φ.f := by
+    rw [show Q ⋙ G = baseChange F s from q_comp_localizedBaseChange F s]
+    exact exists_fraction F s hs
+  constructor
+  intro X Y a
+  obtain ⟨A, rfl⟩ := hQ X
+  obtain ⟨B, rfl⟩ := hQ Y
+  obtain ⟨φ, hφ⟩ := lift A B a
+  let f := φ.map Q (Localization.inverts Q (cartesian F))
+  have : IsIso (Q.map φ.s) := Localization.inverts Q (cartesian F) φ.s φ.hs
+  have hrel : Q.map φ.s ≫ f = Q.map φ.f :=
+    φ.map_s_comp_map Q (Localization.inverts Q (cartesian F))
+  refine ⟨f, (cancel_epi (G.map (Q.map φ.s))).1 ?_⟩
+  exact (G.map_comp (Q.map φ.s) f).symm.trans ((congrArg G.map hrel).trans hφ.symm)
 
 end AlgebraicGeometry.FiniteEtale.InverseLimitModel

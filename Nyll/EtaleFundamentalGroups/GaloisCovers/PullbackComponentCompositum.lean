@@ -7,7 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.GaloisCovers.PullbackComponentFunctionField
-public import Mathlib.FieldTheory.IntermediateField.Basic
+public import Nyll.EtaleFundamentalGroups.GenericTensor.FieldComponent.Basic
 
 /-! # The actual function field compositum of a connected pullback component -/
 
@@ -18,28 +18,6 @@ noncomputable section
 open CategoryTheory CategoryTheory.PreGaloisCategory AlgebraicGeometry
 
 namespace EtaleFundamentalGroups
-
-/-- Surjectivity of the specified tensor-product map realizes the target
-as the compositum of the two specified embedded fields. -/
-theorem fieldRange_sup_eq_top_of_productMap_surjective
-    {K L M E : Type*} [Field K] [Field L] [Field M] [Field E]
-    [Algebra K L] [Algebra K M] [Algebra K E]
-    (l : L →ₐ[K] E) (m : M →ₐ[K] E)
-    (h : Function.Surjective (Algebra.TensorProduct.productMap l m)) :
-    l.fieldRange ⊔ m.fieldRange = ⊤ := by
-  let C := l.fieldRange ⊔ m.fieldRange
-  apply top_unique
-  intro x _
-  obtain ⟨t, rfl⟩ := h x
-  refine TensorProduct.inductionOn t ?_ ?_
-  · intro a b
-    rw [Algebra.TensorProduct.productMap_apply_tmul]
-    exact C.mul_mem
-      ((show l.fieldRange ≤ C from le_sup_left) ⟨a, rfl⟩)
-      ((show m.fieldRange ≤ C from le_sup_right) ⟨b, rfl⟩)
-  · intro a b ha hb
-    rw [map_add]
-    exact C.add_mem ha hb
 
 /-- The embeddings furnished by the original two maps out of the selected
 component are precisely the two factors of its function field compositum. -/

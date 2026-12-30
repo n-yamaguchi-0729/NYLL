@@ -7,6 +7,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.HenselianNoetherianCompletionLocal
+import Nyll.EtaleFundamentalGroups.StrictHenselian.HenselianNoetherianCompletionImages
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.LocalHomExt
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.MapAlongIdeal
 
@@ -18,8 +19,7 @@ local ring extends to the actual completion colimit. Each stage map is
 the completed original map followed by the native completion equivalence.
 These maps commute with the actual transitions, so the original colimit
 constructs the extension and its exact base triangle.
-Local maps into a separated target are unique from that triangle. Hence
-extensions to complete targets commute with further local target maps.
+Local maps into a separated target are unique from that triangle.
 -/
 
 @[expose] public section
@@ -75,18 +75,12 @@ theorem completionStageToComplete_transition {i j : FGSubalgebra R A} (h : i ≤
 /-- The constructed completed-stage map is local. -/
 instance completionStageToComplete_isLocalHom (i : FGSubalgebra R A) :
     IsLocalHom (completionStageToComplete R A f i) := by
-  have hlocal : IsLocalHom
-      (AdicCompletion.mapMaximal (f.comp (image R A i).val.toRingHom)) :=
-    AdicCompletion.mapMaximal_isLocalHom _
-  constructor
-  intro x hx
-  have hu := hx.map (AdicCompletion.ofAlgEquiv (IsLocalRing.maximalIdeal B)).toRingHom
-  change IsUnit ((AdicCompletion.ofAlgEquiv (IsLocalRing.maximalIdeal B))
-    ((AdicCompletion.ofAlgEquiv (IsLocalRing.maximalIdeal B)).symm
-      (AdicCompletion.mapMaximal (f.comp (image R A i).val.toRingHom) x))) at hu
-  rw [AlgEquiv.apply_symm_apply] at hu
-  exact isUnit_of_map_unit
-    (AdicCompletion.mapMaximal (f.comp (image R A i).val.toRingHom)) x hu
+  have : IsLocalHom (AdicCompletion.ofAlgEquiv (IsLocalRing.maximalIdeal B)).symm.toRingHom :=
+    IsLocalHom.of_surjective _ (AdicCompletion.ofAlgEquiv
+      (IsLocalRing.maximalIdeal B)).symm.surjective
+  exact RingHom.isLocalHom_comp
+    (AdicCompletion.ofAlgEquiv (IsLocalRing.maximalIdeal B)).symm.toRingHom
+    (AdicCompletion.mapMaximal (f.comp (image R A i).val.toRingHom))
 
 /-- The supplied complete target is a cocone of the actual completed stages. -/
 def completionToCompleteCocone : Cocone (completionDiagram R A) where
@@ -116,23 +110,9 @@ theorem completionToComplete_comp_baseMap :
     (completionToComplete R A f).comp (completionBaseMap R A).hom = f := by
   have hbase : completionBaseMap R A ≫ CommRingCat.ofHom (completionToComplete R A f) =
       CommRingCat.ofHom f := by
-    apply (imageRingCoconeIsColimit R A).hom_ext
+    apply (SubalgebraStages.ringColimit (images R A) (exhaustive R A)).hom_ext
     intro i
-    change CommRingCat.ofHom (image R A i).val.toRingHom ≫
-        (completionBaseMap R A ≫ CommRingCat.ofHom (completionToComplete R A f)) =
-      CommRingCat.ofHom (image R A i).val.toRingHom ≫ CommRingCat.ofHom f
-    have hb : CommRingCat.ofHom (image R A i).val.toRingHom ≫ completionBaseMap R A =
-        CommRingCat.ofHom (algebraMap (image R A i) (completionStage R A i)) ≫
-          (completionCocone R A).ι.app i := completionBaseMap_fac R A i
-    apply ((Category.assoc (CommRingCat.ofHom (image R A i).val.toRingHom)
-      (completionBaseMap R A) (CommRingCat.ofHom (completionToComplete R A f))).symm.trans
-        (congrArg (fun a => a ≫ CommRingCat.ofHom (completionToComplete R A f)) hb)).trans
-    apply (Category.assoc
-      (CommRingCat.ofHom (algebraMap (image R A i) (completionStage R A i)))
-      ((completionCocone R A).ι.app i) (CommRingCat.ofHom (completionToComplete R A f))).trans
-    apply (congrArg
-      (fun a => CommRingCat.ofHom (algebraMap (image R A i) (completionStage R A i)) ≫ a)
-      (completionToComplete_fac R A f i)).trans
+    erw [← Category.assoc, completionBaseMap_fac, Category.assoc, completionToComplete_fac]
     apply CommRingCat.hom_ext
     apply RingHom.ext
     intro a
@@ -143,13 +123,12 @@ theorem completionToComplete_comp_baseMap :
 instance completionToComplete_isLocalHom : IsLocalHom (completionToComplete R A f) := by
   constructor
   intro x hx
-  have hrep : ∃ (i : FGSubalgebra R A) (b : completionStage R A i),
-      (completionCocone R A).ι.app i b = x := by
-    exact Types.jointly_surjective_of_isColimit
-      (isColimitOfPreserves (forget CommRingCat.{u}) (completionCoconeIsColimit R A)) x
-  obtain ⟨i, b, rfl⟩ := hrep
+  obtain ⟨i, b, rfl⟩ := Types.jointly_surjective_of_isColimit
+    (isColimitOfPreserves (forget CommRingCat.{u}) (completionCoconeIsColimit R A)) x
   have hu : IsUnit (completionStageToComplete R A f i b) :=
     (ConcreteCategory.congr_hom (completionToComplete_fac R A f i) b) ▸ hx
+  have : IsLocalHom (completionStageToComplete R A f i) := by
+    exact completionStageToComplete_isLocalHom R A f i
   exact (isUnit_of_map_unit (completionStageToComplete R A f i) b hu).map
     ((completionCocone R A).ι.app i).hom
 
@@ -163,14 +142,12 @@ theorem completionLocalHom_ext (g h : completionColimit R A →+* B)
   have hstage (i : FGSubalgebra R A) :
       g.comp ((completionCocone R A).ι.app i).hom =
         h.comp ((completionCocone R A).ι.app i).hom := by
-    have hι : IsLocalHom ((completionCocone R A).ι.app i).hom :=
+    have : IsLocalHom ((completionCocone R A).ι.app i).hom :=
       completionCocone_isLocalHom R A i
     have hg : IsLocalHom (g.comp ((completionCocone R A).ι.app i).hom) :=
-      ⟨fun x hx => isUnit_of_map_unit ((completionCocone R A).ι.app i).hom x
-        (isUnit_of_map_unit g _ hx)⟩
+      RingHom.isLocalHom_comp _ _
     have hh : IsLocalHom (h.comp ((completionCocone R A).ι.app i).hom) :=
-      ⟨fun x hx => isUnit_of_map_unit ((completionCocone R A).ι.app i).hom x
-        (isUnit_of_map_unit h _ hx)⟩
+      RingHom.isLocalHom_comp _ _
     apply AdicCompletion.localHom_ext
     apply RingHom.ext
     intro a
@@ -189,15 +166,5 @@ theorem completionToComplete_unique (g : completionColimit R A →+* B)
     g = completionToComplete R A f :=
   completionLocalHom_ext R A g (completionToComplete R A f)
     (hg.trans (completionToComplete_comp_baseMap R A f).symm)
-
-/-- Further local maps of complete targets preserve the actual extension;
-there is no new choice of maps on the completed stages. -/
-theorem completionToComplete_comp
-    {D : Type u} [CommRing D] [IsLocalRing D] [IsNoetherianRing D]
-    [IsAdicComplete (IsLocalRing.maximalIdeal D) D]
-    (g : B →+* D) [IsLocalHom g] :
-    g.comp (completionToComplete R A f) = completionToComplete R A (g.comp f) := by
-  apply completionToComplete_unique
-  rw [RingHom.comp_assoc, completionToComplete_comp_baseMap]
 
 end AlgebraicGeometry.HenselianNoetherianImageStages

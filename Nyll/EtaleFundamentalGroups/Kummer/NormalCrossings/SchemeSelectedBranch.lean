@@ -51,7 +51,7 @@ theorem IsStrictNormalCrossings.exists_localSplitChart_with_selectedBranch
       IsDomain V ∧ IsRegularRing V ∧
         EtaleFundamentalGroups.IsSplitStrictNormalCrossingsAt
           (EtaleFundamentalGroups.boundaryProduct t r) t r ∧
-        i.1 < r ∧ qV = Ideal.span ({t i} : Set V) := by
+        i.val < r ∧ qV = Ideal.span ({t i} : Set V) := by
   dsimp only
   let A := X.presheaf.stalk x
   let : P.asIdeal.IsPrime := P.isPrime
@@ -135,7 +135,7 @@ theorem exists_localSplitChart_localizedNormalizationPrime_liesOver_activeBranch
     ∃ (r : ℕ) (t : Fin 2 → V) (i : Fin 2),
       IsDomain V ∧ IsRegularRing V ∧
         IsSplitStrictNormalCrossingsAt (boundaryProduct t r) t r ∧
-        i.1 < r ∧ QP.LiesOver (Ideal.span ({t i} : Set V)) := by
+        i.val < r ∧ QP.LiesOver (Ideal.span ({t i} : Set V)) := by
   dsimp only
   let A := X.presheaf.stalk x
   let : P.asIdeal.IsPrime := P.isPrime

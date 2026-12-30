@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.EtaleFundamentalGroups.Purity.DVRBoundaryEnlargement
 public import Nyll.EtaleFundamentalGroups.Purity.GenericComplementCoverExtension
 public import Nyll.EtaleFundamentalGroups.Purity.Local.RegularLocalCompletionDescent
@@ -15,7 +15,7 @@ public import Nyll.SchemeTheory.FiniteEtale.AffineEquivalence
 public import Nyll.SchemeTheory.FiniteEtale.BaseChange.PullbackComposition
 public import Nyll.SchemeTheory.FiniteEtale.MaximalOpenExtension
 public import Nyll.SchemeTheory.FiniteEtale.TwoOpenGluing
-public import Nyll.SchemeTheory.RingTheory.Ramification.Unramified.DVRNormalization
+public import Nyll.SchemeTheory.FiniteEtale.DVRUnramifiedExtension
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDimensionOne
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDomain
 public import Mathlib.AlgebraicGeometry.Noetherian
@@ -64,26 +64,26 @@ theorem one_le_ringKrullDim_stalk_of_not_mem_dense_open
     (U : X.Opens) (hU : Dense (U : Set X)) (x : X) (hx : x ∉ U) :
     (1 : WithBot ℕ∞) ≤ ringKrullDim (X.presheaf.stalk x) := by
   let C : irreducibleComponents X :=
-    ⟨irreducibleComponent x, irreducibleComponent_mem_irreducibleComponents x⟩
+    ⟨_root_.irreducibleComponent x, irreducibleComponent_mem_irreducibleComponents x⟩
   let η : genericPoints X := genericPoints.ofComponent C
   obtain ⟨O, hO, hOne, hOC⟩ :=
     NoetherianSpace.exists_isOpen_nonempty_subset_irreducibleComponent
-      (closure {η.1}) η.2
+      (closure {η.val}) η.property
   obtain ⟨z, hzO, hzU⟩ := hU.inter_open_nonempty O hO hOne
-  have hηU : η.1 ∈ U :=
+  have hηU : η.val ∈ U :=
     ((genericPoints.isGenericPoint η).mem_open_set_iff U.isOpen).mpr
       ⟨z, hOC hzO, hzU⟩
-  have hηx : η.1 ⤳ x :=
-    (genericPoints.isGenericPoint_ofComponent C).specializes mem_irreducibleComponent
-  have hxη : x < η.1 := by
+  have hηx : η.val ⤳ x :=
+    (genericPoints.isGenericPoint_ofComponent C).specializes _root_.mem_irreducibleComponent
+  have hxη : x < η.val := by
     refine ⟨hηx, ?_⟩
     intro hxη
-    exact hx ((show x ⤳ η.1 from hxη).mem_open U.isOpen hηU)
+    exact hx ((show x ⤳ η.val from hxη).mem_open U.isOpen hηU)
   have hheight : (1 : ℕ∞) ≤ Order.coheight x := by
     calc
       (1 : ℕ∞) = 0 + 1 := (zero_add 1).symm
-      _ ≤ Order.coheight η.1 + 1 :=
-        add_le_add_left (show (0 : ℕ∞) ≤ Order.coheight η.1 from zero_le) 1
+      _ ≤ Order.coheight η.val + 1 :=
+        add_le_add_left (show (0 : ℕ∞) ≤ Order.coheight η.val from zero_le) 1
       _ ≤ Order.coheight x := Order.coheight_add_one_le hxη
   rw [ringKrullDim_stalk_eq_coheight]
   exact WithBot.coe_le_coe.mpr hheight
@@ -119,8 +119,7 @@ theorem exists_extension_of_regular_boundary_of_unramified_codimensionOne
         Scheme.denseOpenDVRFractionFieldMap U hU x hx hdim
       let A : CommAlgCat.FiniteEtale.{u} K :=
         (affineEquivalence (.of K)).functor.obj (Opposite.op ((pullback r).obj Y))
-      let : Algebra R A := Algebra.compHom A (algebraMap R K)
-      ∀ m : MaximalSpectrum A, SchemeTheory.IsUnramifiedOverDVR R (A ⧸ m.asIdeal)) :
+      UnramifiedFieldFactors R K A) :
     ∃ Z : FiniteEtale X, Nonempty ((pullback U.ι).obj Z ≅ Y) := by
   obtain ⟨N, hUN, W, ⟨eW⟩, hmax⟩ := exists_maximal_open_extension U Y
   have hN : N = ⊤ := by
@@ -134,34 +133,34 @@ theorem exists_extension_of_regular_boundary_of_unramified_codimensionOne
     let C : irreducibleComponents {z : X // z ∉ N} :=
       ⟨irreducibleComponent zC, irreducibleComponent_mem_irreducibleComponents zC⟩
     let x : genericPoints {z : X // z ∉ N} := genericPoints.ofComponent C
-    have hxU : x.1.1 ∉ U := fun hx ↦ x.1.2 (hUN hx)
-    let : IsRegularLocalRing (X.presheaf.stalk x.1.1) := hregular x.1.1 hxU
-    by_cases hdim : ringKrullDim (X.presheaf.stalk x.1.1) = (1 : WithBot ℕ∞)
+    have hxU : x.val.val ∉ U := fun hx ↦ x.val.property (hUN hx)
+    let : IsRegularLocalRing (X.presheaf.stalk x.val.val) := hregular x.val.val hxU
+    by_cases hdim : ringKrullDim (X.presheaf.stalk x.val.val) = (1 : WithBot ℕ∞)
     · obtain ⟨M, hNM, hxM, Z, hZN⟩ :=
         exists_open_enlargement_at_regular_dimension_one_boundary
-          U N hU hUN x.1.1 x.1.2 hdim Y W eW (hunramified x.1.1 hxU hdim)
-      exact x.1.2 (hmax M hNM Z hZN hxM)
-    · have hpos : (1 : WithBot ℕ∞) ≤ ringKrullDim (X.presheaf.stalk x.1.1) :=
-        Scheme.one_le_ringKrullDim_stalk_of_not_mem_dense_open U hU x.1.1 hxU
-      have htwo : (2 : WithBot ℕ∞) ≤ ringKrullDim (X.presheaf.stalk x.1.1) := by
+          U N hU hUN x.val.val x.val.property hdim Y W eW (hunramified x.val.val hxU hdim)
+      exact x.val.property (hmax M hNM Z hZN hxM)
+    · have hpos : (1 : WithBot ℕ∞) ≤ ringKrullDim (X.presheaf.stalk x.val.val) :=
+        Scheme.one_le_ringKrullDim_stalk_of_not_mem_dense_open U hU x.val.val hxU
+      have htwo : (2 : WithBot ℕ∞) ≤ ringKrullDim (X.presheaf.stalk x.val.val) := by
         rw [ringKrullDim_stalk_eq_coheight] at hpos hdim ⊢
         apply WithBot.coe_le_coe.mpr
         by_contra hlt
-        have hle : Order.coheight x.1.1 ≤ 1 :=
+        have hle : Order.coheight x.val.val ≤ 1 :=
           ENat.lt_two_iff.mp (lt_of_not_ge hlt)
-        have hge : (1 : ℕ∞) ≤ Order.coheight x.1.1 := WithBot.coe_le_coe.mp hpos
+        have hge : (1 : ℕ∞) ≤ Order.coheight x.val.val := WithBot.coe_le_coe.mp hpos
         exact hdim (congrArg (fun n : ℕ∞ ↦ (n : WithBot ℕ∞)) (hle.antisymm hge))
-      have hpurity : HasPuncturedPurity (X.presheaf.stalk x.1.1) :=
+      have hpurity : HasPuncturedPurity (X.presheaf.stalk x.val.val) :=
         EtaleFundamentalGroups.hasPuncturedPurity_of_isRegularLocalRing
-          (X.presheaf.stalk x.1.1) htwo
+          (X.presheaf.stalk x.val.val) htwo
       obtain ⟨L, ⟨a⟩⟩ := exists_stalk_cover_extension_of_generic_complement N x hpurity W
       let : NoetherianSpace N.toScheme :=
         N.ι.isOpenEmbedding.isEmbedding.isInducing.noetherianSpace
       obtain ⟨M, hxM, B, ⟨b⟩⟩ :=
-        exists_compatible_open_cover_fromSpecStalk X N x.1.1 W L a
+        exists_compatible_open_cover_fromSpecStalk X N x.val.val W L a
       obtain ⟨Z, hZN, _⟩ := exists_glued_over_sup X N M W B b.symm
       have hNM : N ⊔ M ≤ N := hmax (N ⊔ M) le_sup_left Z hZN
-      exact x.1.2 (hNM ((show M ≤ N ⊔ M from le_sup_right) hxM))
+      exact x.val.property (hNM ((show M ≤ N ⊔ M from le_sup_right) hxM))
   let eN : N.toScheme ≅ X := X.isoOfEq hN ≪≫ X.topIso
   have heN : eN.hom = N.ι := X.isoOfEq_hom_ι hN
   have hUi : X.homOfLE hUN = U.ι ≫ eN.inv := by
@@ -263,8 +262,7 @@ theorem exists_open_extension_containing_point_of_regular_boundary
         Scheme.denseOpenDVRFractionFieldMap U hU x hx hdim
       let A : CommAlgCat.FiniteEtale.{u} K :=
         (affineEquivalence (.of K)).functor.obj (Opposite.op ((pullback r).obj Y))
-      let : Algebra R A := Algebra.compHom A (algebraMap R K)
-      ∀ m : MaximalSpectrum A, SchemeTheory.IsUnramifiedOverDVR R (A ⧸ m.asIdeal))
+      UnramifiedFieldFactors R K A)
     (z : X) :
     ∃ (N : X.Opens) (hUN : U ≤ N), z ∈ N ∧
       ∃ Z : FiniteEtale N.toScheme,
@@ -283,37 +281,37 @@ theorem exists_open_extension_containing_point_of_regular_boundary
   let C : irreducibleComponents {z : X // z ∉ N} :=
     ⟨irreducibleComponent zC, irreducibleComponent_mem_irreducibleComponents zC⟩
   let x : genericPoints {z : X // z ∉ N} := genericPoints.ofComponent C
-  have hxz : x.1.1 ⤳ z :=
-    (subtype_specializes_iff x.1 zC).mp
-      ((genericPoints.isGenericPoint_ofComponent C).specializes mem_irreducibleComponent)
-  have hxV : x.1.1 ∈ V := hxz.mem_open V.isOpen hzV
-  let xV : V.toScheme := ⟨x.1.1, hxV⟩
-  have hxU : x.1.1 ∉ U := fun hx ↦ x.1.2 (hUN hx)
-  let : IsRegularLocalRing (X.presheaf.stalk x.1.1) := hregular x.1.1 hxU
-  by_cases hdim : ringKrullDim (X.presheaf.stalk x.1.1) = (1 : WithBot ℕ∞)
+  have hxz : x.val.val ⤳ z :=
+    (subtype_specializes_iff x.val zC).mp
+      ((genericPoints.isGenericPoint_ofComponent C).specializes _root_.mem_irreducibleComponent)
+  have hxV : x.val.val ∈ V := hxz.mem_open V.isOpen hzV
+  let xV : V.toScheme := ⟨x.val.val, hxV⟩
+  have hxU : x.val.val ∉ U := fun hx ↦ x.val.property (hUN hx)
+  let : IsRegularLocalRing (X.presheaf.stalk x.val.val) := hregular x.val.val hxU
+  by_cases hdim : ringKrullDim (X.presheaf.stalk x.val.val) = (1 : WithBot ℕ∞)
   · obtain ⟨M, hNM, hxM, Z, hZN⟩ :=
       exists_open_enlargement_at_regular_dimension_one_boundary
-        U N hU hUN x.1.1 x.1.2 hdim Y W eW (hunramified x.1.1 hxU hdim)
-    exact x.1.2 (hmax M hNM Z hZN (show xV ∈ V.ι ⁻¹ᵁ M from hxM))
-  · have hpos : (1 : WithBot ℕ∞) ≤ ringKrullDim (X.presheaf.stalk x.1.1) :=
+        U N hU hUN x.val.val x.val.property hdim Y W eW (hunramified x.val.val hxU hdim)
+    exact x.val.property (hmax M hNM Z hZN (show xV ∈ V.ι ⁻¹ᵁ M from hxM))
+  · have hpos : (1 : WithBot ℕ∞) ≤ ringKrullDim (X.presheaf.stalk x.val.val) :=
       Scheme.one_le_ringKrullDim_stalk_of_not_mem_dense_open_of_isLocallyNoetherian
-        U hU x.1.1 hxU
-    have htwo : (2 : WithBot ℕ∞) ≤ ringKrullDim (X.presheaf.stalk x.1.1) := by
+        U hU x.val.val hxU
+    have htwo : (2 : WithBot ℕ∞) ≤ ringKrullDim (X.presheaf.stalk x.val.val) := by
       rw [ringKrullDim_stalk_eq_coheight] at hpos hdim ⊢
       apply WithBot.coe_le_coe.mpr
       by_contra hlt
-      have hle : Order.coheight x.1.1 ≤ 1 := ENat.lt_two_iff.mp (lt_of_not_ge hlt)
-      have hge : (1 : ℕ∞) ≤ Order.coheight x.1.1 := WithBot.coe_le_coe.mp hpos
+      have hle : Order.coheight x.val.val ≤ 1 := ENat.lt_two_iff.mp (lt_of_not_ge hlt)
+      have hge : (1 : ℕ∞) ≤ Order.coheight x.val.val := WithBot.coe_le_coe.mp hpos
       exact hdim (congrArg (fun n : ℕ∞ ↦ (n : WithBot ℕ∞)) (hle.antisymm hge))
-    have hpurity : HasPuncturedPurity (X.presheaf.stalk x.1.1) :=
+    have hpurity : HasPuncturedPurity (X.presheaf.stalk x.val.val) :=
       EtaleFundamentalGroups.hasPuncturedPurity_of_isRegularLocalRing
-        (X.presheaf.stalk x.1.1) htwo
+        (X.presheaf.stalk x.val.val) htwo
     obtain ⟨L, ⟨a⟩⟩ := exists_stalk_cover_extension_of_generic_complement N x hpurity W
     obtain ⟨M, hxM, B, ⟨b⟩⟩ :=
-      exists_compatible_open_cover_fromSpecStalk X N x.1.1 W L a
+      exists_compatible_open_cover_fromSpecStalk X N x.val.val W L a
     obtain ⟨Z, hZN, _⟩ := exists_glued_over_sup X N M W B b.symm
     have hxNM : xV ∈ V.ι ⁻¹ᵁ (N ⊔ M) :=
       (show M ≤ N ⊔ M from le_sup_right) hxM
-    exact x.1.2 (hmax (N ⊔ M) le_sup_left Z hZN hxNM)
+    exact x.val.property (hmax (N ⊔ M) le_sup_left Z hZN hxNM)
 
 end AlgebraicGeometry.FiniteEtale

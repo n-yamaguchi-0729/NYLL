@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -215,7 +215,7 @@ theorem padicWildSubgroup_le_modCyclotomicCharacter_ker (hζ : IsPrimitiveRoot �
   let P := padicWildSubgroup p Q
   let χ := padicModCyclotomicCharacter hζ
   let f : P →* (ZMod p)ˣ := χ.toMonoidHom.comp P.subtype
-  have hcont : Continuous f := χ.continuous_toFun.comp continuous_subtype_val
+  have hcont : Continuous f := χ.continuous_toFun.comp continuous_subtypeVal
   let U : OpenNormalSubgroup P :=
     { toSubgroup := f.ker
       isOpen' := (isOpen_discrete ({1} : Set (ZMod p)ˣ)).preimage hcont }

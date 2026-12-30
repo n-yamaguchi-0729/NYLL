@@ -10,7 +10,7 @@ public import Nyll.EtaleFundamentalGroups.FiniteEtale.GenericFiber.ConnectedSour
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.GenericFiber.SmoothFiniteSchemeConstants
 public import Nyll.SchemeTheory.FunctionFields.ArithmeticGeometricIntegrality
 public import Nyll.SchemeTheory.LocalGeometry.ConnectedDomainStalks
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Geometry
+public import Nyll.SchemeTheory.FiniteEtale.Geometry
 public import Nyll.SchemeTheory.LocalGeometry.SmoothStalks
 
 /-!

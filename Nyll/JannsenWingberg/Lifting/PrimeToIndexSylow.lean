@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -29,7 +29,7 @@ theorem exists_openSubgroup_primeToIndex_with_pGroup_image (p : ℕ) [Fact p.Pri
   let R := ρ.toMonoidHom.range
   let f : G →ₜ* R :=
     ⟨ρ.toMonoidHom.rangeRestrict, ρ.continuous_toFun.subtype_mk _⟩
-  let fP : P →ₜ* R := f.comp ⟨P.subtype, continuous_subtype_val⟩
+  let fP : P →ₜ* R := f.comp ⟨P.subtype, continuous_subtypeVal⟩
   let K := OpenNormalSubgroup.ker fP
   have hK := hP.quotient_mem (FiniteGroupClass.pGroup_formation p) K
   have hImg : IsPGroup p fP.toMonoidHom.range :=

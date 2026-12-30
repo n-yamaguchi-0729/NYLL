@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_ValuationSubring_ResidueValuationSubring.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -35,23 +29,27 @@ noncomputable def residueValuationSubring (A S : ValuationSubring L) (h : A ≤ 
   ValuationSubring.ofSubring ((residue S).comp (A.inclusion S h)).range <| by
     intro x
     obtain ⟨s, rfl⟩ := residue_surjective x
+    by_cases hzero : residue S s = 0
+    · rw [hzero]
+      exact Or.inl (Subring.zero_mem (((residue S).comp (A.inclusion S h)).range))
     rcases A.mem_or_inv_mem (s : L) with hs | hs
     · exact Or.inl ⟨⟨s, hs⟩, rfl⟩
-    · by_cases hu : IsUnit s
-      · obtain ⟨u, rfl⟩ := hu
-        have hinv : (((u⁻¹ : Sˣ) : S) : L) = ((u : S) : L)⁻¹ := map_units_inv S.subtype u
-        refine Or.inr ⟨⟨((u⁻¹ : Sˣ) : S), hinv ▸ hs⟩, ?_⟩
-        change residue S (A.inclusion S h ⟨((u⁻¹ : Sˣ) : S), hinv ▸ hs⟩) = (residue S u)⁻¹
-        rw [← map_units_inv]
-        rfl
-      · refine Or.inl ⟨0, ?_⟩
-        rw [map_zero, eq_comm, residue_eq_zero_iff]
-        exact (_root_.mem_nonunits_iff.mpr hu)
+    right
+    have hsS : (s : L)⁻¹ ∈ S := h hs
+    have hne : (s : L) ≠ 0 := by
+      intro he
+      apply hzero
+      rw [show s = 0 from Subtype.ext he, map_zero]
+    refine ⟨⟨(s : L)⁻¹, hs⟩, ?_⟩
+    change residue S (⟨(s : L)⁻¹, hsS⟩ : S) = (residue S s)⁻¹
+    apply eq_inv_of_mul_eq_one_left
+    rw [← map_mul, show (⟨(s : L)⁻¹, hsS⟩ : S) * s = 1 from
+      Subtype.ext (inv_mul_cancel₀ hne), map_one]
 
 /-- The residue homomorphism from the smaller valuation ring onto its image in the residue field. -/
 noncomputable def toResidueValuationSubring (A S : ValuationSubring L) (h : A ≤ S) :
     A →+* A.residueValuationSubring S h :=
-  ((residue S).comp (A.inclusion S h)).codRestrict (A.residueValuationSubring S h) fun a => ⟨a, rfl⟩
+  ((residue S).comp (A.inclusion S h)).rangeRestrict
 
 variable (A S : ValuationSubring L) (h : A ≤ S)
 
@@ -64,15 +62,26 @@ theorem coe_toResidueValuationSubring (a : A) :
   rfl
 
 theorem toResidueValuationSubring_surjective :
-    Function.Surjective (A.toResidueValuationSubring S h) := by
-  rintro ⟨x, a, rfl⟩
-  exact ⟨a, rfl⟩
+    Function.Surjective (A.toResidueValuationSubring S h) :=
+  RingHom.rangeRestrict_surjective ((residue S).comp (A.inclusion S h))
+
+instance isLocalHom_toResidueValuationSubring : IsLocalHom (A.toResidueValuationSubring S h) :=
+  IsLocalHom.of_surjective _ (A.toResidueValuationSubring_surjective S h)
+
+/-- The residue valuation detects the maximal ideal of the finer valuation ring. -/
+theorem residueValuationSubring_valuation_lt_one_iff (a : A) :
+    (A.residueValuationSubring S h).valuation (IsLocalRing.residue S (A.inclusion S h a)) < 1 ↔
+      A.valuation (a : L) < 1 := by
+  let B := A.residueValuationSubring S h
+  let f := A.toResidueValuationSubring S h
+  change B.valuation (f a : ResidueField S) < 1 ↔ A.valuation (a : L) < 1
+  rw [← B.valuation_lt_one_iff (f a), ← A.valuation_lt_one_iff a]
+  change a ∈ (IsLocalRing.maximalIdeal B).comap f ↔ _
+  rw [IsLocalRing.maximalIdeal_comap f]
 
 theorem ker_toResidueValuationSubring :
     RingHom.ker (A.toResidueValuationSubring S h) = A.idealOfLE S h := by
-  ext a
-  rw [RingHom.mem_ker, ← Subtype.coe_inj, coe_toResidueValuationSubring, ZeroMemClass.coe_zero,
-    residue_eq_zero_iff]
-  rfl
+  change RingHom.ker (((residue S).comp (A.inclusion S h)).rangeRestrict) = _
+  rw [RingHom.ker_rangeRestrict, ← RingHom.comap_ker, ker_residue, idealOfLE]
 
 end ValuationSubring

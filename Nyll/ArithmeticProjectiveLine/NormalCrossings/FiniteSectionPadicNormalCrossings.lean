@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.AlgebraicGeometry.Scheme.IdealSheafComapMul
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.PullbackFoldrTwistIso
 public import Nyll.SchemeTheory.Divisors.ArithmeticBoundaryEtale
 public import Nyll.SchemeTheory.Divisors.Basic
@@ -60,8 +61,6 @@ noncomputable section
 
 open AlgebraicGeometry CategoryTheory
 open scoped BigOperators
-open AlgebraicCurves.Geometry.Sheaves.Proofs
-open Scheme_Modules_nonempty_pullback_foldr_twist_iso.AlgebraicGeometry.Scheme.IdealSheafData
 
 namespace ArithmeticProjectiveLine
 
@@ -73,8 +72,8 @@ private theorem stalkIdeal_comap_eq_of_map_eq
     (h : I.stalkIdeal x = J.stalkIdeal x) :
     (I.comap f).stalkIdeal y = (J.comap f).stalkIdeal y := by
   subst x
-  rw [Scheme.IdealSheafData.stalkIdeal_comap_of_isAffineHom,
-    Scheme.IdealSheafData.stalkIdeal_comap_of_isAffineHom]
+  rw [Scheme.IdealSheafData.stalkIdeal_comap,
+    Scheme.IdealSheafData.stalkIdeal_comap]
   exact congrArg (Ideal.map (f.stalkMap y).hom) h
 
 /-- With no other incident section, the p-adic family has the selected
@@ -87,7 +86,7 @@ theorem rationalSectionPadicDivisor_stalkIdeal_eq_single_of_other_disjoint
         (rationalSectionPadicPoint p b) =
       ((rationalSection b).ker.comap (ProjSpace.map ℤ ℤ_[p] 1)).stalkIdeal
         (rationalSectionPadicPoint p b) := by
-  rw [rationalSectionPadicDivisor_ideal, comap_finset_prod,
+  rw [rationalSectionPadicDivisor_ideal, Stacks.IdealSheaf.comap_finset_prod,
     Scheme.IdealSheafData.stalkIdeal_finset_prod]
   apply Finset.prod_eq_single_of_mem b hb
   intro a ha hab
@@ -145,7 +144,7 @@ theorem rationalSectionPadicDivisor_card_le_two_of_isStrictNormalCrossingsAt
   obtain ⟨d, r, t, hrpos, hr, ht, hboundary⟩ := hNC.2
   have hprod : Ideal.span {∏ a ∈ A, f a} =
       Ideal.span {Scheme.initialParameterProduct t r hr} := by
-    rw [rationalSectionPadicDivisor_ideal, comap_finset_prod,
+    rw [rationalSectionPadicDivisor_ideal, Stacks.IdealSheaf.comap_finset_prod,
       Scheme.IdealSheafData.stalkIdeal_finset_prod] at hboundary
     have hfprod : (∏ a ∈ A, (I a).stalkIdeal x) = Ideal.span {∏ a ∈ A, f a} := by
       calc

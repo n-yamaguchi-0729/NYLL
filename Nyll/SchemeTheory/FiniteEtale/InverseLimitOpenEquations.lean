@@ -6,7 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.SchemeTheory.FiniteEtale.InverseLimitEquality
 public import Mathlib.AlgebraicGeometry.AffineTransitionLimit
 public import Mathlib.CategoryTheory.Filtered.Basic
@@ -40,7 +40,7 @@ theorem opensDiagram_obj_compactSpace
     (i : I) (U : (D.obj i).Opens) (hU : IsCompact (U : Set (D.obj i)))
     (j : Over i) : CompactSpace ((opensDiagram D i U).obj j) :=
   isCompact_iff_compactSpace.mp
-    (QuasiCompact.isCompact_preimage (f := D.map j.hom) _ U.2 hU)
+    (QuasiCompact.isCompact_preimage (f := D.map j.hom) _ U.is_open' hU)
 
 /-- The opens in the restricted inverse system inherit quasi-separatedness
 from their actual ambient stages. -/
@@ -49,20 +49,13 @@ theorem opensDiagram_obj_quasiSeparatedSpace
     [∀ i : I, QuasiSeparatedSpace (D.obj i)]
     (i : I) (U : (D.obj i).Opens) (j : Over i) :
     QuasiSeparatedSpace ((opensDiagram D i U).obj j) :=
-  (isQuasiSeparated_iff_quasiSeparatedSpace _ (D.map j.hom ⁻¹ᵁ U).2).mp
+  (isQuasiSeparated_iff_quasiSeparatedSpace _ (D.map j.hom ⁻¹ᵁ U).is_open').mp
     (.of_quasiSeparatedSpace _)
 
 namespace FiniteEtale
 
 attribute [local instance] finiteEtaleOverCategory finiteEtaleHasPullbacksAlong
   finiteEtaleIsStableUnderBaseChangeAlong
-
-private theorem map_eq_of_comparison
-    {C₀ C₁ : Type*} [Category* C₀] [Category* C₁]
-    {F G : C₀ ⥤ C₁} (e : F ≅ G) {A B : C₀} (a b : A ⟶ B)
-    (h : G.map a = G.map b) : F.map a = F.map b := by
-  apply (cancel_mono (e.hom.app B)).mp
-  rw [e.hom.naturality, e.hom.naturality, h]
 
 /-- A finite family of native equations over possibly different compact
 stage opens descends simultaneously. The sources and targets need only be

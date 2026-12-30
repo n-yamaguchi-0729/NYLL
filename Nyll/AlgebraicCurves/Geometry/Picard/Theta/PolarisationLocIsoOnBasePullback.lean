@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Polarisation_LocIsoOnBase_pullback_of_comp_eq.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,21 +10,20 @@ public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.AlgebraicGeometry.Restrict
 public import Nyll.AlgebraicCurves.Geometry.Picard.Theta.PolarisationRosati
 
+
 /-!
-# Polarisation Loc Iso On Base pullback of comp eq
+An isomorphism locally over the base pulls back along a commutative square.
 -/
 
 @[expose] public section
 
-section ProofImplementation
+namespace AlgebraicGeometry.Polarisation
 
-namespace AlgebraicCurves.Geometry.Picard.Proofs.Polarisation_LocIsoOnBase_pullback_of_comp_eq
-
-open CategoryTheory AlgebraicGeometry AlgebraicGeometry.Polarisation
+open CategoryTheory
 
 universe u
 
-theorem _root_.AlgebraicGeometry.Polarisation.LocIsoOnBase.pullback_of_comp_eq
+theorem LocIsoOnBase.pullback_of_comp_eq
     {S S' : Type u} [CommRing S] [CommRing S'] {X Y : Scheme.{u}}
     {g : X ⟶ Spec (CommRingCat.of S)} (g' : Y ⟶ Spec (CommRingCat.of S')) (h : Y ⟶ X)
     (φ : Spec (CommRingCat.of S') ⟶ Spec (CommRingCat.of S)) (comm : h ≫ g = g' ≫ φ)
@@ -38,18 +31,15 @@ theorem _root_.AlgebraicGeometry.Polarisation.LocIsoOnBase.pullback_of_comp_eq
     LocIsoOnBase g' ((Scheme.Modules.pullback h).obj M) ((Scheme.Modules.pullback h).obj M') := by
   intro s'
   obtain ⟨U, hs, ⟨e⟩⟩ := hM (φ.base s')
-  refine ⟨φ ⁻¹ᵁ U, hs, ⟨?_⟩⟩
-  have hle : g' ⁻¹ᵁ (φ ⁻¹ᵁ U) ≤ h ⁻¹ᵁ (g ⁻¹ᵁ U) := by
+  let V := g' ⁻¹ᵁ (φ ⁻¹ᵁ U)
+  let W := g ⁻¹ᵁ U
+  have hle : V ≤ h ⁻¹ᵁ W := by
+    change g' ⁻¹ᵁ (φ ⁻¹ᵁ U) ≤ h ⁻¹ᵁ (g ⁻¹ᵁ U)
     rw [← Scheme.Hom.comp_preimage, ← Scheme.Hom.comp_preimage, comm]
-  let r : (g' ⁻¹ᵁ (φ ⁻¹ᵁ U)).toScheme ⟶ (g ⁻¹ᵁ U).toScheme := h.resLE (g ⁻¹ᵁ U) (g' ⁻¹ᵁ (φ ⁻¹ᵁ U))
-    hle
-  have hr : r ≫ (g ⁻¹ᵁ U).ι = (g' ⁻¹ᵁ (φ ⁻¹ᵁ U)).ι ≫ h := Scheme.Hom.resLE_comp_ι _ _
-  exact ((Scheme.Modules.pullbackComp (g' ⁻¹ᵁ (φ ⁻¹ᵁ U)).ι h).app M) ≪≫
-    (Scheme.Modules.pullbackCongr hr.symm).app M ≪≫
-      ((Scheme.Modules.pullbackComp r (g ⁻¹ᵁ U).ι).app M).symm ≪≫
-        (Scheme.Modules.pullback r).mapIso e ≪≫
-          (Scheme.Modules.pullbackComp r (g ⁻¹ᵁ U).ι).app M' ≪≫
-            (Scheme.Modules.pullbackCongr hr).app M' ≪≫
-              ((Scheme.Modules.pullbackComp (g' ⁻¹ᵁ (φ ⁻¹ᵁ U)).ι h).app M').symm
-end AlgebraicCurves.Geometry.Picard.Proofs.Polarisation_LocIsoOnBase_pullback_of_comp_eq
-end ProofImplementation
+  let r := h.resLE W V hle
+  let compare (L : X.Modules) :=
+    Stacks.Cech.pullbackSquareIso W.ι h r V.ι (Scheme.Hom.resLE_comp_ι h _).symm L
+  exact ⟨φ ⁻¹ᵁ U, hs, ⟨compare M ≪≫ (Scheme.Modules.pullback r).mapIso e ≪≫
+    (compare M').symm⟩⟩
+
+end AlgebraicGeometry.Polarisation

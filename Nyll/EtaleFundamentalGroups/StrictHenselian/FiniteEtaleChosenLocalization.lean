@@ -7,16 +7,17 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Mathlib.FieldTheory.IsSepClosed
-public import Mathlib.RingTheory.Unramified.LocalRing
+public import Mathlib.RingTheory.Etale.Weakly
+import StacksFrontier.AlgebraicGeometry.Morphisms.WeaklyEtale.IndEtale
+import StacksFrontier.RingTheory.Etale.IndEtaleUniverse
+import StacksFrontier.RingTheory.WeaklyEtale.StrictlyHenselian
 public import Nyll.SchemeTheory.FiniteEtale.Henselian.PointedEtale
 
 /-!
 # A chosen closed factor of a finite etale algebra over a strict Henselian base
 
-For a specified prime over the closed point, separable closedness makes the
-residue-field map bijective.  The pointed Henselian theorem then identifies
-the corresponding localization with the base.  Unlike an existence theorem,
-this keeps a prime selected by an independent component construction.
+Localization at a specified prime over the closed point gives a local
+weakly étale algebra. Stacks identifies it with the strictly Henselian base.
 -/
 
 @[expose] public section
@@ -25,48 +26,35 @@ noncomputable section
 
 namespace EtaleFundamentalGroups
 
-open Polynomial
-
 universe u v
 
-private theorem isSepClosed_of_ringEquiv_chosenLocalization
-    {k : Type u} {l : Type v} [Field k] [Field l] [IsSepClosed k]
-    (e : k ≃+* l) : IsSepClosed l := by
-  constructor
-  intro p hp
-  have hp' : (p.map e.symm.toRingHom).Separable :=
-    hp.map (f := e.symm.toRingHom)
-  have hsplit : (p.map e.symm.toRingHom).Splits :=
-    IsSepClosed.splits_of_separable _ hp'
-  simpa only [Polynomial.map_map, RingEquiv.toRingHom_eq_coe,
-    RingEquiv.comp_symm, Polynomial.map_id] using
-      hsplit.map e.toRingHom
+/-- A weakly étale algebra over a strictly Henselian local ring has
+the original base as local ring at any point over the closed point. -/
+theorem strictHenselian_weaklyEtale_localization_bijective
+    {R : Type u} {S : Type v} [CommRing R] [CommRing S]
+    [Algebra R S] [HenselianLocalRing R]
+    [IsSepClosed (IsLocalRing.ResidueField R)]
+    (h : Algebra.WeaklyEtale R S)
+    (q : Ideal S) [q.IsPrime] [q.LiesOver (IsLocalRing.maximalIdeal R)] :
+    Function.Bijective (algebraMap R (Localization.AtPrime q)) := by
+  have : Algebra.WeaklyEtale R S := h
+  have : Algebra.WeaklyEtale S (Localization.AtPrime q) :=
+    Algebra.weaklyEtale_of_ind_etale (StacksDraft.indEtale_atPrime q)
+  have : IsLocalHom (algebraMap R (Localization.AtPrime q)) :=
+    isLocalHom_algebraMap_localizationAtPrime_of_liesOver_maximalIdeal q
+  exact bijective_algebraMap_of_weaklyEtale_of_isLocalHom R (Localization.AtPrime q)
+    (Algebra.WeaklyEtale.trans R S (Localization.AtPrime q))
 
-/-- Every specified closed prime of an etale algebra over a strictly
-Henselian local ring gives a localization canonically isomorphic to the
-base.  The prime is input data, while the residue-field bijection is produced
-internally from etaleness and separable closedness. -/
+/-- The specified closed localization of an étale algebra is canonically
+isomorphic to the strictly Henselian base. -/
 theorem strictHenselian_finiteEtale_localizationAlgEquiv_of_primesOver
     {R : Type u} {S : Type v} [CommRing R] [CommRing S]
     [Algebra R S] [HenselianLocalRing R]
     [IsSepClosed (IsLocalRing.ResidueField R)] [Algebra.Etale R S]
     (q : (IsLocalRing.maximalIdeal R).primesOver S) :
-    Nonempty (R ≃ₐ[R] Localization.AtPrime q.1) := by
-  let m := IsLocalRing.maximalIdeal R
-  let : Algebra (Localization.AtPrime m) (Localization.AtPrime q.1) :=
-    Localization.AtPrime.algebraOfLiesOver m q.1
-  let eResidue : IsLocalRing.ResidueField R ≃+* m.ResidueField :=
-    IsLocalRing.ResidueField.mapEquiv
-      (localizationAtMaximalIdealAlgEquiv R).toRingEquiv
-  let : IsSepClosed m.ResidueField :=
-    isSepClosed_of_ringEquiv_chosenLocalization eResidue
-  have hres : Function.Bijective
-      (Ideal.ResidueField.mapₐ m q.1 (Algebra.ofId R S)
-        (q.1.over_def m)) := by
-    change Function.Bijective
-      (algebraMap m.ResidueField q.1.ResidueField)
-    exact IsSepClosed.algebraMap_bijective _ _
-  exact ⟨henselianPointedEtaleLocalizationAlgEquiv q.1 hres⟩
+    Nonempty (R ≃ₐ[R] Localization.AtPrime q.val) :=
+  ⟨AlgEquiv.ofBijective (Algebra.ofId R (Localization.AtPrime q.val))
+    (strictHenselian_weaklyEtale_localization_bijective (R := R) inferInstance q.val)⟩
 
 end EtaleFundamentalGroups
 

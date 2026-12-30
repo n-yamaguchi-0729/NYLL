@@ -79,19 +79,19 @@ private def principalUnits (I : Ideal A) : Subgroup Aˣ where
 private noncomputable def principalUnitsEquiv (I : Ideal A) {n : ℕ} (hI : I ^ n = ⊥) :
     principalUnits I ≃ I := by
   let u (x : I) : IsUnit ((x : A) + 1) :=
-    (isNilpotent_of_mem_ideal_pow_eq_bot I hI x.2).isUnit_add_one
+    (isNilpotent_of_mem_ideal_pow_eq_bot I hI x.property).isUnit_add_one
   refine
-    { toFun := fun a => ⟨(a.1 : A) - 1, a.2⟩
+    { toFun := fun a => ⟨(a.val : A) - 1, a.property⟩
       invFun := fun x => ⟨(u x).unit, ?_⟩
       left_inv := ?_
       right_inv := ?_ }
   · change (↑(u x).unit : A) - 1 ∈ I
     rw [(u x).unit_spec, add_sub_cancel_right]
-    exact x.2
+    exact x.property
   · intro a
     apply Subtype.ext
     apply Units.ext
-    change (↑(u ⟨(a.1 : A) - 1, a.2⟩).unit : A) = (a.1 : A)
+    change (↑(u ⟨(a.val : A) - 1, a.property⟩).unit : A) = (a.val : A)
     rw [IsUnit.unit_spec, sub_add_cancel]
   · intro x
     apply Subtype.ext
@@ -129,12 +129,12 @@ theorem finite_power_correction (I : Ideal A) [Finite I]
     have h : cU ^ Nat.card I = 1 := by
       rw [← Nat.card_congr (principalUnitsEquiv I hI)]
       exact pow_card_eq_one'
-    have hVal := congrArg (fun a : principalUnits I => (a.1 : A)) h
+    have hVal := congrArg (fun a : principalUnits I => (a.val : A)) h
     change (↑(hUnit.unit ^ Nat.card I) : A) = 1 at hVal
     rwa [Units.val_pow_eq_pow_val, hUnit.unit_spec] at hVal
   let k := (Nat.card I - 1) / 2
   have hMem : c ^ k - 1 ∈ I := by
-    have h := (cU ^ k).2
+    have h := (cU ^ k).property
     change (↑(hUnit.unit ^ k) : A) - 1 ∈ I at h
     rwa [Units.val_pow_eq_pow_val, hUnit.unit_spec] at h
   have hOdd := odd_card_ideal I hTwo

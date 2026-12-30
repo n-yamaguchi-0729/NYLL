@@ -7,7 +7,8 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.EtaleFundamentalGroups.Kummer.Completions.Conditional.SamePrimeExponentUnit
-public import Nyll.EtaleFundamentalGroups.Kummer.Completions.MaximalAdic.RegularPairNoetherian
+public import StacksFrontier.RingTheory.AdicCompletion.NoetherianRing.PowerSeriesSurjection
+public import Nyll.EtaleFundamentalGroups.Kummer.LocalGeometry.Regular.PairPrimeDichotomy
 public import Nyll.EtaleFundamentalGroups.Kummer.LocalGeometry.HeightTwo.PrimeRootCover
 public import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.Intermediate.ExponentUnit
 
@@ -71,8 +72,8 @@ theorem exponent_isUnit_of_oneRoot_samePrime_completion
           (iteratedRadical A 1
             (fun _ : Fin 1 ↦ N) (fun _ : Fin 1 ↦ y)))]
     (hAway :
-      (Localization.awayMap
-        (algebraMap A (Localization.AtPrime p)) y).Etale) :
+      (Localization.awayMap (algebraMap A E) y).Etale ∨
+      (Localization.awayMap (algebraMap A (Localization.AtPrime p)) y).Etale) :
     IsUnit (N : A) := by
   obtain ⟨z, hreg, hgen⟩ :=
     exists_regular_pair_of_prime_regular_quotient_dimension_two
@@ -98,14 +99,13 @@ theorem exponent_isUnit_of_oneRoot_samePrime_completion
     intro i _
     simpa [s] using hCharZero
   have hAssoc : Associated y (∏ i, s i) := by
-    simp [s]
+    simp only [Fin.prod_univ_one, s, Associated.rfl]
   have hcompletion :=
     maximalAdicCompletion_regularPair_geometry hreg hgen
   have hall :=
     all_exponents_isUnit_of_conditionalIteratedRadical_samePrime_completion
       (A := A) n a hn hstage s hsPrimeOrUnit hCharZeroS
         y hAssoc hcompletion.1
-        (maximalAdicCompletion_isNoetherianRing_of_regularPair hreg hgen)
         (fun i _ ↦ by simpa [s] using hcompletion.2.2.2.1)
         (E := E) p hAway
   simpa [n] using hall (0 : Fin 1)
@@ -137,8 +137,8 @@ theorem exponent_isUnit_of_adjoinRoot_samePrime_completion
       (maximalIdeal
         (AdjoinRoot (Polynomial.X ^ N - Polynomial.C y)))]
     (hAway :
-      (Localization.awayMap
-        (algebraMap A (Localization.AtPrime p)) y).Etale) :
+      (Localization.awayMap (algebraMap A E) y).Etale ∨
+      (Localization.awayMap (algebraMap A (Localization.AtPrime p)) y).Etale) :
     IsUnit (N : A) := by
   let n : Fin 1 → ℕ := fun _ ↦ N
   let a : Fin 1 → A := fun _ ↦ y
@@ -173,9 +173,9 @@ theorem exponent_isUnit_of_adjoinRoot_samePrime_completion
         rw [← IsScalarTower.algebraMap_apply A B D]
       _ = algebraMap B E (algebraMap A B z) := rfl
   let eB : B ≃ₐ[B] D :=
-    AlgEquiv.ofRingEquiv (f := e.toRingEquiv) (fun _ ↦ rfl)
+    AlgEquiv.ofCommutes (e := e.toRingEquiv) (fun _ ↦ rfl)
   let : Module.Finite B D :=
-    Module.Finite.of_surjective eB.toLinearMap eB.surjective
+    Module.Finite.equiv eB.toLinearEquiv
   let : Module.Finite B E := Module.Finite.trans D E
   let : Algebra.Etale B D := Algebra.Etale.of_equiv eB
   let : Algebra.Etale B E := Algebra.Etale.comp B D E

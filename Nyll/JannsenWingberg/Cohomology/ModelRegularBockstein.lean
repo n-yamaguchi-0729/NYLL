@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -44,7 +44,7 @@ private theorem exists_descended_character (Q : ℕ)
   have hker : j₀.ker ≤ c.toAddMonoidHom.ker := by
     intro x hx
     let n : K := ⟨x.toMul, hx⟩
-    exact congrArg (fun ψ : invariantKernelCharacters Q K => ψ.1 (Additive.ofMul n)) hc
+    exact congrArg (fun ψ : invariantKernelCharacters Q K => ψ.val (Additive.ofMul n)) hc
   let a₀ := j₀.liftOfSurjective hj₀ ⟨c.toAddMonoidHom, hker⟩
   have ha (x : Additive U) : a₀ (j₀ x) = c x :=
     AddMonoidHom.liftOfRightInverse_comp_apply (f := j₀)
@@ -94,12 +94,12 @@ private theorem fromRelativeFree_relativeTameSection (t : T) :
       exact fromRelativeFree_mk p h _
   exact DFunLike.congr_fun hs t
 
-private theorem exists_relative_mark_lift (x : X) (y : RelativeFree p) (hy : φ y = x.1) :
-    ∃ u : U, u.1 = y ∧ j u = x := by
+private theorem exists_relative_mark_lift (x : X) (y : RelativeFree p) (hy : φ y = x.val) :
+    ∃ u : U, u.val = y ∧ j u = x := by
   have hu : y ∈ (U : Subgroup (RelativeFree p)) := by
     change π (φ y) ∈ (J : Subgroup T)
     rw [hy]
-    exact x.2
+    exact x.property
   exact ⟨⟨y, hu⟩, rfl, Subtype.ext hy⟩
 
 /-- Every regular profile has a marked degree-one character whose Bockstein lift has
@@ -107,11 +107,11 @@ that profile on the actual kernel relator conjugates. -/
 theorem exists_cofinal_regular_cocycleLift (hp : 2 < p)
     (s : Δ → T) (hs : Function.RightInverse s (quotientProj J)) (b : Δ → ZMod p) :
     ∃ a : ContinuousH1ZMod (p := p) (G := X),
-      (∀ (t : T) (x : X), x.1 = tameSection p h t → a (Additive.ofMul x) = 0) ∧
-      (∀ (t : T) (x : X), x.1 =
+      (∀ (t : T) (x : X), x.val = tameSection p h t → a (Additive.ofMul x) = 0) ∧
+      (∀ (t : T) (x : X), x.val =
         tameSection p h t * generator p h .wildZero * (tameSection p h t)⁻¹ →
         a (Additive.ofMul x) = 0) ∧
-      (∀ (t : T) (x : X), x.1 =
+      (∀ (t : T) (x : X), x.val =
         tameSection p h t * generator p h .wildOne * (tameSection p h t)⁻¹ →
         a (Additive.ofMul x) = b (quotientProj J t)) ∧
       ∃ (l : U →ₜ* H2CocycleExtension (modPBocksteinCocycle p a))
@@ -131,26 +131,26 @@ theorem exists_cofinal_regular_cocycleLift (hp : 2 < p)
   obtain ⟨c₀, ht, hx₀, hx₁, hr⟩ := exists_cofinal_regular_coefficientLift p h hp 2 κ B
   let U₀ := (κ.comp πF).toMonoidHom.ker
   let v : U →ₜ* U₀ :=
-    { toFun := fun x => ⟨x.1, MonoidHom.mem_ker.mpr (quotientProj_eq_one_iff.mpr x.2)⟩
+    { toFun := fun x => ⟨x.val, MonoidHom.mem_ker.mpr (quotientProj_eq_one_iff.mpr x.property)⟩
       map_one' := rfl
       map_mul' := fun _ _ => rfl
-      continuous_toFun := continuous_subtype_val.subtype_mk _ }
+      continuous_toFun := continuous_subtypeVal.subtype_mk _ }
   let c := c₀.comp (⟨v.toMonoidHom.toAdditive, v.continuous_toFun⟩ : Additive U →ₜ+ Additive U₀)
   let red : ZMod (p ^ 2) →ₜ+ ZMod p :=
     ⟨(modPSquareReduction p).toAddMonoidHom, continuous_of_discreteTopology⟩
   let d := red.comp c
   let n (δ : Δ) : K := relatorKernelEquiv p h J (MulAut.conjNormal (relativeTameSection p (s δ))
     ⟨r, subset_closedNormalClosure _ (Set.mem_singleton r)⟩)
-  have hrel (δ : Δ) : c (Additive.ofMul (n δ).1) = (p : ZMod (p ^ 2)) * B δ := by
-    change c₀ (Additive.ofMul (v (n δ).1)) = _
-    exact (hr (s δ) (v (n δ).1) rfl).trans (congrArg ((p : ZMod (p ^ 2)) * ·)
+  have hrel (δ : Δ) : c (Additive.ofMul (n δ).val) = (p : ZMod (p ^ 2)) * B δ := by
+    change c₀ (Additive.ofMul (v (n δ).val)) = _
+    exact (hr (s δ) (v (n δ).val) rfl).trans (congrArg ((p : ZMod (p ^ 2)) * ·)
       (congrArg B (hs δ)))
   have hd : invariantKernelCharacterRestriction p K d = 0 := by
     apply relatorKernelEvaluation_injective p h J s hs
     rw [map_zero]
     funext δ
     rw [relatorKernelEvaluation_apply]
-    change modPSquareReduction p (c (Additive.ofMul (n δ).1)) = 0
+    change modPSquareReduction p (c (Additive.ofMul (n δ).val)) = 0
     rw [hrel, map_mul, map_natCast, ZMod.natCast_self, zero_mul]
   let : CompactSpace U := isCompact_iff_compactSpace.mp (U).toOpenSubgroup.isClosed.isCompact
   let : T2Space X := inferInstanceAs (T2Space (↥(X : Subgroup (Carrier p h))))
@@ -183,7 +183,7 @@ theorem exists_cofinal_regular_cocycleLift (hp : 2 < p)
     rw [hx₁ t (v u) hu, hB]
   · funext δ
     rw [relatorKernelEvaluation_apply]
-    change (l (n δ).1).left.down = b δ
+    change (l (n δ).val).left.down = b δ
     apply modPSquareInclusion_injective p
     rw [hleft, hrel, hMulB]
 
@@ -198,11 +198,11 @@ theorem exists_modelH2Trace_bockstein_on_tamePreimage (hp : 2 < p) [Fintype Δ]
     ∃ tr : continuousCohomologyZModPLifted p X 2 →ₗ[ZMod p] ZMod p,
       Function.Injective tr ∧ Function.Surjective (modPBockstein (G := X) p) ∧
       ∀ b : Δ → ZMod p, ∃ a : ContinuousH1ZMod (p := p) (G := X),
-        (∀ (t : T) (x : X), x.1 = tameSection p h t → a (Additive.ofMul x) = 0) ∧
-        (∀ (t : T) (x : X), x.1 =
+        (∀ (t : T) (x : X), x.val = tameSection p h t → a (Additive.ofMul x) = 0) ∧
+        (∀ (t : T) (x : X), x.val =
           tameSection p h t * generator p h .wildZero * (tameSection p h t)⁻¹ →
           a (Additive.ofMul x) = 0) ∧
-        (∀ (t : T) (x : X), x.1 =
+        (∀ (t : T) (x : X), x.val =
           tameSection p h t * generator p h .wildOne * (tameSection p h t)⁻¹ →
           a (Additive.ofMul x) = b (quotientProj J t)) ∧
         tr (modPBockstein p a) = modelCharacterTrace χR b := by
@@ -326,7 +326,7 @@ theorem exists_cofinal_integral_regular_cocycleLift
     { toFun := fun x => ⟨x.val, MonoidHom.mem_ker.mpr (quotientProj_eq_one_iff.mpr x.property)⟩
       map_one' := rfl
       map_mul' := fun _ _ => rfl
-      continuous_toFun := continuous_subtype_val.subtype_mk _ }
+      continuous_toFun := continuous_subtypeVal.subtype_mk _ }
   let vA : Additive U →ₜ+ Additive U₀ := ⟨v.toMonoidHom.toAdditive, v.continuous_toFun⟩
   let eA : ZMod (p ^ (depth * 2)) →ₜ+ ZMod ((Q : ℕ) ^ 2) :=
     ⟨e₂.toAddMonoidHom, continuous_of_discreteTopology⟩

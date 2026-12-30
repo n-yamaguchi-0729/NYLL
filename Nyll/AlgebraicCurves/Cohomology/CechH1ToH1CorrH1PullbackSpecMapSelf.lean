@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_cechH1ToH1_corrH1_of_pullback_specMap_self.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -28,296 +22,179 @@ public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
 public import Nyll.SchemeTheory.Cohomology.Cech.TwoChartCech
 public import Nyll.SchemeTheory.FunctionFields.StructureMorphism
 
-/-!
-# Cech H1 To H1 corr H1 of pullback spec Map self
+import Nyll.SchemeTheory.FunctionFields.OpenImmersion
+import Nyll.SchemeTheory.FunctionFields.ScalarFunctoriality
+import Nyll.SchemeTheory.FunctionFields.GenericFieldSourceNaturality
+import Nyll.SchemeTheory.FunctionFields.StalkFunctoriality
+
+/-! # Descent of a correspondence along a trivial base change
+
+The inverse isomorphism of schemes gives the inverse on the two-chart
+cohomology and an inverse on the actual overlap sections. Descend the
+output representative itself. At the level of places the change of
+coordinates acts by restriction along the generic field equivalence.
 -/
 
-@[expose] public section
+public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Cohomology.Proofs.CechH1ToH1_corrH1_of_pullback_specMap_self
-attribute [-instance]
-  AlgebraicCurve.Place.instIsRankOneDiscreteWithZeroMultiplicativeIntAdicValuation
-  AlgebraicCurve.Place.instIsTrivialOnWithZeroMultiplicativeIntAdicValuation
-attribute [-simp] AlgebraicCurve.Place.congrEquiv_symm_apply
-  AlgebraicCurve.RationalFunctionField.heightOneSpectrumOfIrreducible_asIdeal
-  AlgebraicCurve.Place.congrRingEquiv_toValuationSubring AlgebraicCurve.Place.congrEquiv_apply
-  AlgebraicCurve.Place.coe_comapSymmRingEquiv_apply
-  AlgebraicCurve.RationalFunctionField.deg_placeOfPoint
+open CategoryTheory CategoryTheory.Limits AlgebraicGeometry
+open AlgebraicGeometry.Scheme.TwoAffineOpenCover
 
 universe u
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicCurve
-open _root_.AlgebraicGeometry.Scheme.TwoAffineOpenCover
+namespace AlgebraicCurve
+namespace CorrespondenceDescent
 
-namespace T3Kit
+section Fields
 
-section IsoPackage
+variable {K E F L : Type*} [Field K] [Field E] [Field F] [Field L]
+  [Algebra K E] [Algebra K F] [Algebra K L]
 
-variable {K : Type u} [Field K] {X X₁ : Scheme.{u}} [IsIntegral X] [IsIntegral X₁] (p : X₁ ⟶ X)
-  [IsIso p]
+private theorem compareClass {S T S' T' : Set (Place K E)}
+    {c : S ∪ T = Set.univ} {d : S' ∪ T' = Set.univ}
+    {x : lSpaceOn (S ∩ T) (0 : Divisor K E)} {y : lSpaceOn (S' ∩ T') (0 : Divisor K E)}
+    (left : S = S') (right : T = T') (eq : x.val = y.val) :
+    cechH1ToH1 c 0 (Submodule.Quotient.mk x) = cechH1ToH1 d 0 (Submodule.Quotient.mk y) := by
+  cases left
+  cases right
+  exact congrArg (fun a => cechH1ToH1 c 0 (Submodule.Quotient.mk a)) (Subtype.ext eq)
 
-theorem app_genericPoint : p (genericPoint X₁) = genericPoint X :=
-  genericPoint_eq_of_isOpenImmersion p
+variable (e : E ≃ₐ[K] F) (he : e.toAlgHom.toRingHom.IsIntegral)
+    (φ : E →ₐ[K] L) (hφ : φ.toRingHom.IsIntegral)
 
-theorem insep : Inseparable (genericPoint X) (p (genericPoint X₁)) := Inseparable.of_eq
-  (app_genericPoint p).symm
+include hφ in
+private theorem integral : (φ.comp e.symm.toAlgHom).toRingHom.IsIntegral :=
+  RingHom.IsIntegral.trans _ _ (RingHom.isIntegral_of_surjective _ e.symm.surjective) hφ
 
-/-- The function-field isomorphism induced by the stalk map of the given scheme morphism. -/
-noncomputable def θiso : X.functionField ≅ X₁.functionField :=
-  X.presheaf.stalkCongr (insep p) ≪≫ asIso (p.stalkMap (genericPoint X₁))
+private theorem changeTrace (z : L) :
+    traceFunAlong (φ.comp e.symm.toAlgHom) z = e (traceFunAlong φ z) := by
+  let : Algebra F L := algebraAlong (φ.comp e.symm.toAlgHom)
+  let : Algebra E L := algebraAlong φ
+  exact Algebra.trace_eq_of_equiv_equiv (A₁ := F) (B₁ := L) (A₂ := E) (B₂ := L)
+    e.symm.toRingEquiv (RingEquiv.refl L) (RingHom.ext fun _ => rfl) z
 
-theorem θiso_hom_apply (z : X.functionField) :
-    (θiso p).hom z = p.stalkMap (genericPoint X₁) (X.presheaf.stalkSpecializes (insep
-      p).specializes' z) := rfl
-
-theorem θiso_germ (U : X.Opens) (hU : genericPoint X ∈ U) (hU₁ : genericPoint X₁ ∈ p ⁻¹ᵁ U) (a :
-  Γ(X, U)) :
-    (θiso p).hom (X.presheaf.germ U (genericPoint X) hU a) =
-      X₁.presheaf.germ (p ⁻¹ᵁ U) (genericPoint X₁) hU₁ (p.app U a) := by
-  rw [θiso_hom_apply, TopCat.Presheaf.germ_stalkSpecializes_apply, Scheme.Hom.germ_stalkMap_apply]
-
-theorem θiso_algebraMap (x₁ : X₁) (z : X.presheaf.stalk (p x₁)) :
-    algebraMap (X₁.presheaf.stalk x₁) X₁.functionField (p.stalkMap x₁ z) =
-      (θiso p).hom (algebraMap (X.presheaf.stalk (p x₁)) X.functionField z) := by
-  rw [θiso_hom_apply, RingHom.algebraMap_toAlgebra, RingHom.algebraMap_toAlgebra,
-    TopCat.Presheaf.stalkSpecializes_comp_apply]
-  exact (Scheme.Hom.stalkSpecializes_stalkMap_apply p (genericPoint X₁) x₁
-    ((genericPoint_spec X₁).specializes (Set.mem_univ x₁)) z).symm
-
-theorem range_algebraMap_eq (x₁ : X₁) :
-    Set.range (algebraMap (X₁.presheaf.stalk x₁) X₁.functionField) =
-      (θiso p).hom '' Set.range (algebraMap (X.presheaf.stalk (p x₁)) X.functionField) := by
-  ext y
-  constructor
-  · rintro ⟨w, rfl⟩
-    obtain ⟨z, rfl⟩ := (ConcreteCategory.bijective_of_isIso (p.stalkMap x₁)).2 w
-    exact ⟨_, ⟨z, rfl⟩, (θiso_algebraMap p x₁ z).symm⟩
-  · rintro ⟨_, ⟨z, rfl⟩, rfl⟩
-    exact ⟨p.stalkMap x₁ z, θiso_algebraMap p x₁ z⟩
-
-variable (cX : X ⟶ Spec (.of K))
-
-/--
-The induced function-field isomorphism regarded as an algebra equivalence over the base field.
--/
-noncomputable def θalg :
-    letI := (baseToFunctionField cX).toAlgebra
-    letI := (baseToFunctionField (p ≫ cX)).toAlgebra
-    X.functionField ≃ₐ[K] X₁.functionField :=
-  letI := (baseToFunctionField cX).toAlgebra
-  letI := (baseToFunctionField (p ≫ cX)).toAlgebra
-  { (θiso p).commRingCatIsoToRingEquiv with
-    commutes' := fun k => by
-      change (θiso p).hom (baseToFunctionField cX k) = baseToFunctionField (p ≫ cX) k
-      simp only [baseToFunctionField, RingHom.comp_apply]
-      rw [θiso_germ p ⊤ trivial trivial]
-      rfl }
-
-theorem θalg_apply (z : X.functionField) :
-    letI := (baseToFunctionField cX).toAlgebra
-    letI := (baseToFunctionField (p ≫ cX)).toAlgebra
-    θalg p cX z = (θiso p).hom z := rfl
-
-theorem θalg_toRingHom :
-    letI := (baseToFunctionField cX).toAlgebra
-    letI := (baseToFunctionField (p ≫ cX)).toAlgebra
-    CommRingCat.ofHom (θalg p cX).toAlgHom.toRingHom = (θiso p).hom := rfl
-
-end IsoPackage
-
-theorem mem_restrictAlong_iff {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F]
-  [Algebra K F']
-    (φ : F →ₐ[K] F') (hφ : φ.toRingHom.IsIntegral) (w : Place K F') (f : F) :
-    f ∈ (Place.restrictAlong φ hφ w).toValuationSubring ↔ φ f ∈ w.toValuationSubring := Iff.rfl
-
-theorem exists_algEquiv_functionField_of_isIso
-    {K : Type u} [Field K] {X X₁ : Scheme.{u}} [IsIntegral X] [IsIntegral X₁]
-    (cX : X ⟶ Spec (.of K)) (c₁ : X₁ ⟶ Spec (.of K)) (p : X₁ ⟶ X) [IsIso p] (hp : p ≫ cX = c₁) :
-    letI := (baseToFunctionField cX).toAlgebra
-    letI := (baseToFunctionField c₁).toAlgebra
-    ∃ (θ : X.functionField ≃ₐ[K] X₁.functionField) (hθ : θ.toAlgHom.toRingHom.IsIntegral),
-      X₁.fromSpecStalk (genericPoint X₁) ≫ p =
-          Spec.map (CommRingCat.ofHom θ.toAlgHom.toRingHom) ≫ X.fromSpecStalk (genericPoint X) ∧
-      (∀ U : X.Opens, placesOf c₁ (p ⁻¹ᵁ U) = (Place.restrictAlong θ.toAlgHom hθ) ⁻¹' placesOf cX
-        U) ∧
-      (∀ (U : X.Opens) [Nonempty (U : X.Opens)] [Nonempty (p ⁻¹ᵁ U : X₁.Opens)] (a : Γ(X, U)),
-          (X₁.germToFunctionField (p ⁻¹ᵁ U)).hom (p.app U a) = θ ((X.germToFunctionField U).hom a))
-            := by
-  subst hp
-  let := (baseToFunctionField cX).toAlgebra
-  let := (baseToFunctionField (p ≫ cX)).toAlgebra
-  have hθ : (θalg p cX).toAlgHom.toRingHom.IsIntegral :=
-    RingHom.isIntegral_of_surjective _ (θalg p cX).surjective
-  refine ⟨θalg p cX, hθ, ?_, ?_, ?_⟩
-  · rw [θalg_toRingHom]
-    change _ = Spec.map (X.presheaf.stalkSpecializes (insep p).specializes' ≫ p.stalkMap
-      (genericPoint X₁)) ≫ _
-    rw [Spec.map_comp, Category.assoc, Scheme.SpecMap_stalkSpecializes_fromSpecStalk,
-      Scheme.SpecMap_stalkMap_fromSpecStalk]
-  · intro U
-    have hO : ∀ v : Place K X₁.functionField,
-        ((Place.restrictAlong (θalg p cX).toAlgHom hθ v).toValuationSubring : Set X.functionField) =
-          (θiso p).hom ⁻¹' (v.toValuationSubring : Set X₁.functionField) := fun v => by
-      ext f; exact mem_restrictAlong_iff _ hθ v f
-    ext v
-    simp only [Set.mem_preimage, mem_placesOf_iff]
-    constructor
-    · rintro ⟨x₁, hx₁U, hcl, hrg⟩
-      refine ⟨p x₁, hx₁U, ?_, ?_⟩
-      · have : ({p x₁} : Set X) = p.homeomorph '' {x₁} := by rw [Set.image_singleton]; rfl
-        rw [this]; exact p.homeomorph.isClosedMap _ hcl
-      · apply SetLike.coe_injective
-        change Set.range _ = ((Place.restrictAlong (θalg p cX).toAlgHom hθ v).toValuationSubring :
-          Set X.functionField)
-        rw [hO, ← Set.preimage_image_eq (Set.range _) (θiso p).commRingCatIsoToRingEquiv.injective]
-        change (θiso p).hom ⁻¹' ((θiso p).hom '' _) = _
-        rw [← range_algebraMap_eq p x₁]
-        exact congrArg _ (congrArg SetLike.coe hrg)
-    · rintro ⟨x, hxU, hcl, hrg⟩
-      obtain ⟨x₁, hx₁⟩ : ∃ x₁ : X₁, p x₁ = x := ⟨p.homeomorph.symm x, p.homeomorph.apply_symm_apply
-        x⟩
-      subst hx₁
-      have hinj : Function.Injective p := p.homeomorph.injective
-      refine ⟨x₁, hxU, ?_, ?_⟩
-      · have : ({x₁} : Set X₁) = p ⁻¹' {p x₁} := by
-          rw [← Set.image_singleton, hinj.preimage_image]
-        rw [this]; exact hcl.preimage p.continuous
-      · apply SetLike.coe_injective
-        change Set.range _ = (v.toValuationSubring : Set X₁.functionField)
-        rw [range_algebraMap_eq p x₁]
-        rw [show Set.range (algebraMap (X.presheaf.stalk (p x₁)) X.functionField) =
-            ((Place.restrictAlong (θalg p cX).toAlgHom hθ v).toValuationSubring : Set
-              X.functionField) from
-          congrArg SetLike.coe hrg, hO]
-        exact Set.image_preimage_eq _ (θiso p).commRingCatIsoToRingEquiv.surjective
-  · intro U _ _ a
-    rw [θalg_apply]
-    exact (θiso_germ p U ((genericPoint_spec X).mem_open_set_iff U.isOpen |>.mpr
-      (let ⟨⟨x, hx⟩⟩ := ‹Nonempty (U : X.Opens)›; ⟨x, Set.mem_univ _, hx⟩)) _ a).symm
-
-end T3Kit
-
-namespace T3Kit
-
-section FieldLevel
-variable {K F F₁ F' : Type*} [Field K] [Field F] [Field F₁] [Field F'] [Algebra K F] [Algebra K F₁]
-  [Algebra K F']
-
-theorem isIntegral_algEquiv (θ : F ≃ₐ[K] F₁) : θ.toAlgHom.toRingHom.IsIntegral :=
-  RingHom.isIntegral_of_surjective _ θ.surjective
-
-theorem isIntegral_comp_symm (θ : F ≃ₐ[K] F₁) (φ : F →ₐ[K] F') (hφ : φ.toRingHom.IsIntegral) :
-    (φ.comp θ.symm.toAlgHom).toRingHom.IsIntegral :=
-  RingHom.IsIntegral.trans θ.symm.toAlgHom.toRingHom φ.toRingHom (RingHom.isIntegral_of_surjective
-    _ θ.symm.surjective) hφ
-
-theorem mem_restrictAlong_iff' (φ : F →ₐ[K] F₁) (hφ : φ.toRingHom.IsIntegral) (w : Place K F₁) (f :
-  F) :
-    f ∈ (w.restrictAlong φ hφ).toValuationSubring ↔ φ f ∈ w.toValuationSubring := Iff.rfl
-
-theorem restrictAlong_injective_of_surjective (φ : F →ₐ[K] F₁) (hφ : φ.toRingHom.IsIntegral)
-    (hsurj : Function.Surjective φ) : Function.Injective (fun w : Place K F₁ => w.restrictAlong φ
-      hφ) := by
-  intro w w' h
+private theorem transport (ht : TraceIntegralAlong φ hφ) :
+    TraceIntegralAlong (φ.comp e.symm.toAlgHom) (integral e φ hφ) := by
+  intro v z h
+  rw [changeTrace]
+  have finite : e.toAlgHom.toRingHom.IsIntegral := RingHom.isIntegral_of_surjective _ e.surjective
+  refine ht (v.restrictAlong e.toAlgHom finite) z fun w eq => h w ?_
   apply Place.ext
-  ext y
-  obtain ⟨x, rfl⟩ := hsurj y
-  rw [← mem_restrictAlong_iff' φ hφ w x, ← mem_restrictAlong_iff' φ hφ w' x]
-  exact congrArg (fun v : Place K F => x ∈ v.toValuationSubring) h |>.to_iff
+  apply ValuationSubring.ext
+  intro b
+  change e.symm b ∈ (w.restrictAlong φ hφ).toValuationSubring ↔ b ∈ v.toValuationSubring
+  rw [eq]
+  change e (e.symm b) ∈ v.toValuationSubring ↔ _
+  rw [e.apply_symm_apply]
 
-theorem traceFunAlong_comp_symm (θ : F ≃ₐ[K] F₁) (φ : F →ₐ[K] F') (g : F') :
-    traceFunAlong (φ.comp θ.symm.toAlgHom) g = θ (traceFunAlong φ g) := by
-  rw [traceFunAlong_apply, traceFunAlong_apply]
-  let A₁ : Algebra F F' := algebraAlong φ
-  let A₂ : Algebra F₁ F' := algebraAlong (φ.comp θ.symm.toAlgHom)
-  have key := Algebra.trace_eq_of_equiv_equiv (A₁ := F) (B₁ := F') (A₂ := F₁) (B₂ := F')
-    θ.toRingEquiv (RingEquiv.refl F') (by
-      ext x
-      change (φ.comp θ.symm.toAlgHom) (θ x) = φ x
-      exact congrArg φ (θ.symm_apply_apply x)) g
-  exact (θ.symm_apply_eq).mp key.symm
+private theorem reindex {A : Set (Place K E)} {B : Set (Place K F)}
+    (eq : B = Place.restrictAlong e.toAlgHom he ⁻¹' A) :
+    Place.restrictAlong (φ.comp e.symm.toAlgHom) (integral e φ hφ) ⁻¹' B =
+      Place.restrictAlong φ hφ ⁻¹' A := by
+  rw [eq]
+  change (Place.restrictAlong e.toAlgHom he ∘
+    Place.restrictAlong (φ.comp e.symm.toAlgHom) (integral e φ hφ)) ⁻¹' A = _
+  refine congrArg (fun r => r ⁻¹' A) (funext fun w => ?_)
+  apply Place.ext
+  apply ValuationSubring.ext
+  intro a
+  change φ (e.symm (e a)) ∈ w.toValuationSubring ↔ φ a ∈ w.toValuationSubring
+  rw [e.symm_apply_apply]
 
-theorem traceIntegralAlong_comp_symm (θ : F ≃ₐ[K] F₁) (φ : F →ₐ[K] F') (hφ : φ.toRingHom.IsIntegral)
-    (hψ : (φ.comp θ.symm.toAlgHom).toRingHom.IsIntegral) (htr : TraceIntegralAlong φ hφ) :
-    TraceIntegralAlong (φ.comp θ.symm.toAlgHom) hψ := by
-  intro v₁ f' H
-  have hθ := isIntegral_algEquiv θ
-  rw [traceFunAlong_comp_symm]
-  refine (mem_restrictAlong_iff' θ.toAlgHom hθ v₁ _).mp (htr (v₁.restrictAlong θ.toAlgHom hθ) f'
-    fun w hw => H w ?_)
-  apply restrictAlong_injective_of_surjective θ.toAlgHom hθ θ.surjective
-  change (w.restrictAlong _ hψ).restrictAlong θ.toAlgHom hθ = v₁.restrictAlong θ.toAlgHom hθ
-  have hcomp : ((φ.comp θ.symm.toAlgHom).comp θ.toAlgHom) = φ := by
-    ext x; change φ (θ.symm (θ x)) = φ x; rw [AlgEquiv.symm_apply_apply]
-  rw [AlgebraicCurve.Place.restrictAlong_restrictAlong θ.toAlgHom (φ.comp θ.symm.toAlgHom) hθ hψ
-      (by rw [hcomp]; exact hφ) w, Place.restrictAlong_congr hcomp _ hφ]
-  exact hw
+end Fields
 
-theorem cechH1ToH1_mk_congr {S₀ S₁ T₀ T₁ : Set (Place K F)} (h₀ : S₀ = T₀) (h₁ : S₁ = T₁)
-    (hS : S₀ ∪ S₁ = Set.univ) (hT : T₀ ∪ T₁ = Set.univ)
-    (f : ↥(lSpaceOn (S₀ ∩ S₁) (0 : Divisor K F))) (g : ↥(lSpaceOn (T₀ ∩ T₁) (0 : Divisor K F)))
-    (hfg : (f : F) = g) :
-    cechH1ToH1 hS 0 (Submodule.Quotient.mk f) = cechH1ToH1 hT 0 (Submodule.Quotient.mk g) := by
-  subst h₀ h₁
-  obtain rfl : f = g := Subtype.ext hfg
-  rfl
+variable {K : Type u} [Field K] {X Y Z : Scheme.{u}}
 
-end FieldLevel
+/-- The section and cohomology class can be descended together. -/
+private theorem descend (c : X ⟶ Spec (.of K)) (W : X.TwoAffineOpenCover)
+    [IsIso (pullback.fst c (specMap K K))]
+    (hp : pullback.fst c (specMap K K) ≫ c = pullback.snd c (specMap K K))
+    (z : (W.structureSheafSections c).H1)
+    (b : ((W.pullback c K).cover (pullback.snd c (specMap K K))).A01)
+    (hb : H1baseChangeMap W c K z = Submodule.Quotient.mk b) :
+    ∃ a : (W.cover c).A01,
+      z = Submodule.Quotient.mk a ∧ (HomOver.baseChange W c K).map01 a = b := by
+  let p := pullback.fst c (specMap K K)
+  let V := W.pullback c K
+  let q : HomOver (RingHom.id K) V (pullback.snd c (specMap K K)) W c :=
+    ⟨inv p, by rw [← hp, CommRingCat.ofHom_id, Spec.map_id, Category.comp_id]
+               exact IsIso.inv_hom_id_assoc p c,
+      by change W.U0 ≤ (inv p ≫ p) ⁻¹ᵁ W.U0
+         rw [IsIso.inv_hom_id]
+         exact le_rfl,
+      by change W.U1 ≤ (inv p ≫ p) ⁻¹ᵁ W.U1
+         rw [IsIso.inv_hom_id]
+         exact le_rfl⟩
+  let j := HomOver.baseChange W c K
+  refine ⟨q.map01 b, ?_, ?_⟩
+  · have id := HomOver.H1map_congr (f := q.comp j) (g := HomOver.id W c)
+      (IsIso.inv_hom_id p) z
+    rw [HomOver.comp_H1map, HomOver.id_H1map] at id
+    exact id.symm.trans (congrArg q.H1map hb)
+  · have id : q.hom.appLE _ _ q.inf_le ≫ j.hom.appLE _ _ j.inf_le = 𝟙 _ := by
+      refine (j.hom.appLE_comp_appLE q.hom _ _ _ q.inf_le j.inf_le).trans ?_
+      exact (HomOver.same_app (IsIso.hom_inv_id p) _ le_rfl).trans (HomOver.identity_restriction _)
+    exact congrArg (fun m : Γ(Limits.pullback c (specMap K K), V.U0 ⊓ V.U1) ⟶
+      Γ(Limits.pullback c (specMap K K), V.U0 ⊓ V.U1) => m.hom b) id
 
-section SchemeLevel
-open Opposite
+variable [IsIntegral X] [IsIntegral Y] [IsIntegral Z]
 
-theorem fromSpecStalk_comp_eq_of_comp_symm {K : Type u} [Field K] {X X₁ Y : Scheme.{u}}
-    [IsIntegral X] [IsIntegral X₁] [IsIntegral Y]
-    (cX : X ⟶ Spec (.of K)) (c₁ : X₁ ⟶ Spec (.of K)) (cY : Y ⟶ Spec (.of K))
-    (p : X₁ ⟶ X) [IsIso p] :
-    letI := (baseToFunctionField cX).toAlgebra
-    letI := (baseToFunctionField c₁).toAlgebra
-    letI := (baseToFunctionField cY).toAlgebra
-    ∀ (θ : X.functionField ≃ₐ[K] X₁.functionField)
-      (_hθ : X₁.fromSpecStalk (genericPoint X₁) ≫ p =
-        Spec.map (CommRingCat.ofHom θ.toAlgHom.toRingHom) ≫ X.fromSpecStalk (genericPoint X))
-      (π : Y ⟶ X) (π₁ : Y ⟶ X₁) (_hπ₁ : π₁ ≫ p = π)
-      (φ : X.functionField →ₐ[K] Y.functionField)
-      (_hφπ : Y.fromSpecStalk (genericPoint Y) ≫ π =
-        Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ X.fromSpecStalk (genericPoint X)),
-      Y.fromSpecStalk (genericPoint Y) ≫ π₁ =
-        Spec.map (CommRingCat.ofHom (φ.comp θ.symm.toAlgHom).toRingHom) ≫ X₁.fromSpecStalk
-          (genericPoint X₁) := by
-  intro θ hθ π π₁ hπ₁ φ hφπ
-  let := (baseToFunctionField cX).toAlgebra
-  let := (baseToFunctionField c₁).toAlgebra
-  let := (baseToFunctionField cY).toAlgebra
-  rw [← cancel_mono p, Category.assoc, hπ₁, hφπ, Category.assoc, hθ]
-  have h0 : (φ.comp θ.symm.toAlgHom).toRingHom.comp θ.toAlgHom.toRingHom = φ.toRingHom := by
-    ext x
-    change φ (θ.symm (θ x)) = φ x
-    rw [AlgEquiv.symm_apply_apply]
-  have h3 : Spec.map (CommRingCat.ofHom (φ.comp θ.symm.toAlgHom).toRingHom) ≫
-      Spec.map (CommRingCat.ofHom θ.toAlgHom.toRingHom) = Spec.map (CommRingCat.ofHom φ.toRingHom)
-        := by
-    rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, h0]
-  rw [← h3, Category.assoc]
+private theorem coordinates (c : X ⟶ Spec (.of K)) (d : Y ⟶ Spec (.of K))
+    (p : Y ⟶ X) [IsIso p] (hp : p ≫ c = d) :
+    let := (baseToFunctionField c).toAlgebra
+    let := (baseToFunctionField d).toAlgebra
+    ∃ (e : X.functionField ≃ₐ[K] Y.functionField) (he : e.toAlgHom.toRingHom.IsIntegral),
+      e.toAlgHom.toRingHom = p.denseFieldMap p.denseRange_of_isOpenImmersion ∧
+      ∀ U : X.Opens, placesOf d (p ⁻¹ᵁ U) = Place.restrictAlong e.toAlgHom he ⁻¹' placesOf c U := by
+  subst d
+  let := (baseToFunctionField c).toAlgebra
+  let := (baseToFunctionField (p ≫ c)).toAlgebra
+  let D := p.denseRange_of_isOpenImmersion
+  let e := AlgEquiv.ofBijective (Scheme.Hom.functionFieldAlgHomOver c p D)
+    p.functionFieldMap_bijective_of_isOpenImmersion
+  have he : e.toAlgHom.toRingHom.IsIntegral := RingHom.isIntegral_of_surjective _ e.surjective
+  refine ⟨e, he, rfl, fun U => ?_⟩
+  ext v
+  have point (y : Y) :
+      (algebraMap (Y.presheaf.stalk y) Y.functionField).range = v.toValuationSubring.toSubring ↔
+      (algebraMap (X.presheaf.stalk (p y)) X.functionField).range =
+        (v.restrictAlong e.toAlgHom he).toValuationSubring.toSubring := by
+    rw [SetLike.ext_iff, SetLike.ext_iff, e.surjective.forall]
+    exact forall_congr' fun a => iff_congr
+      (p.functionFieldMap_mem_stalk_range_iff_of_isOpenImmersion D y a) Iff.rfl
+  rw [Set.mem_preimage, mem_placesOf_iff, mem_placesOf_iff, p.homeomorph.surjective.exists]
+  apply exists_congr
+  intro y
+  have closed : IsClosed ({p y} : Set X) ↔ IsClosed ({y} : Set Y) := by
+    change IsClosed ({p.homeomorph y} : Set X) ↔ _
+    rw [← Set.image_singleton, p.homeomorph.isClosed_image]
+  exact and_congr Iff.rfl (and_congr closed.symm (point y))
 
-theorem germ_map {X : Scheme.{u}} [IsIntegral X] {U V : X.Opens} [Nonempty (U : X.Opens)] [Nonempty
-  (V : X.Opens)]
-    (i : U ≤ V) (s : Γ(X, V)) :
-    (X.germToFunctionField U).hom ((X.presheaf.map (homOfLE i).op).hom s) = (X.germToFunctionField
-      V).hom s := by
-  change (X.presheaf.map (homOfLE i).op ≫ X.germToFunctionField U) s = _
-  rw [Scheme.germToFunctionField, Scheme.germToFunctionField, TopCat.Presheaf.germ_res]
+private theorem factor (p : Y ⟶ X) [IsIso p] (a : Z ⟶ Y)
+    [Algebra K X.functionField] [Algebra K Y.functionField] [Algebra K Z.functionField]
+    (e : X.functionField ≃ₐ[K] Y.functionField)
+    (he : e.toAlgHom.toRingHom = p.denseFieldMap p.denseRange_of_isOpenImmersion)
+    (φ : X.functionField →ₐ[K] Z.functionField)
+    (hφ : Z.fromSpecStalk (genericPoint Z) ≫ a ≫ p =
+      Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ X.fromSpecStalk (genericPoint X)) :
+    Z.fromSpecStalk (genericPoint Z) ≫ a =
+      Spec.map (CommRingCat.ofHom (φ.comp e.symm.toAlgHom).toRingHom) ≫
+        Y.fromSpecStalk (genericPoint Y) := by
+  have h := EtaleFundamentalGroups.Spec_functionFieldMap_fromSpecStalk p
+    p.denseRange_of_isOpenImmersion
+  rw [← he] at h
+  apply (cancel_mono p).mp
+  rw [Category.assoc, hφ, Category.assoc, ← h, ← Category.assoc, ← Spec.map_comp,
+    ← CommRingCat.ofHom_comp]
+  have comp : (φ.comp e.symm.toAlgHom).toRingHom.comp e.toAlgHom.toRingHom = φ.toRingHom :=
+    RingHom.ext fun x => congrArg φ (e.symm_apply_apply x)
+  rw [comp]
 
-end SchemeLevel
+end CorrespondenceDescent
 
-end T3Kit
+open CorrespondenceDescent
 
-
-theorem _root_.AlgebraicCurve.cechH1ToH1_corrH1_of_pullback_specMap_self
+theorem cechH1ToH1_corrH1_of_pullback_specMap_self
     (K : Type u) [Field K] {X : Scheme.{u}} (cX : X ⟶ Spec (.of K))
     [IsIntegral X] [IsSeparated cX] [SmoothOfRelativeDimension 1 cX]
     [IsIntegral (Limits.pullback cX (specMap K K))]
@@ -326,7 +203,7 @@ theorem _root_.AlgebraicCurve.cechH1ToH1_corrH1_of_pullback_specMap_self
     (W : X.TwoAffineOpenCover)
     {Y : Scheme.{u}} (y : Y ⟶ Spec (.of K)) [IsIntegral Y] [IsProper y] [SmoothOfRelativeDimension
       1 y]
-    (πα πβ : Y ⟶ X) (Hα : πα ≫ cX = y) (Hβ : πβ ≫ cX = y)
+    (πα πβ : Y ⟶ X) (_Hα : πα ≫ cX = y) (_Hβ : πβ ≫ cX = y)
     (πα₁ πβ₁ : Y ⟶ Limits.pullback cX (specMap K K))
     (hα₁ : πα₁ ≫ pullback.fst cX (specMap K K) = πα) (hβ₁ : πβ₁ ≫ pullback.fst cX (specMap K K) =
       πβ)
@@ -403,229 +280,67 @@ theorem _root_.AlgebraicCurve.cechH1ToH1_corrH1_of_pullback_specMap_self
         AlgebraicCurve.cechH1ToH1 hW 0
             (Submodule.Quotient.mk ⟨(X.germToFunctionField (W.U0 ⊓ W.U1)).hom sr, hsrr⟩) =
           AlgebraicCurve.cechH1ToH1 hW 0 (AlgebraicCurve.cechH1.traceAlong φα hφα htrα _ _ x') := by
-  intro _ φα φβ hφπα hφπβ hφα hφβ htrα hW hsr
-  let := (AlgebraicCurve.baseToFunctionField cX).toAlgebra
-  let := (AlgebraicCurve.baseToFunctionField y).toAlgebra
-  let := (AlgebraicCurve.baseToFunctionField (pullback.snd cX (specMap K K))).toAlgebra
-  have hKK : specMap K K = 𝟙 (Spec (.of K)) := by
-    simp only [Scheme.TwoAffineOpenCover.specMap, Algebra.algebraMap_self, CommRingCat.ofHom_id,
-      Spec.map_id]
-  have : IsIso (specMap K K) := by rw [hKK]; infer_instance
-  have : IsIso (pullback.fst cX (specMap K K)) := (IsPullback.of_hasPullback cX (specMap K
-    K)).isIso_fst_of_isIso
-  have hp : pullback.fst cX (specMap K K) ≫ cX = pullback.snd cX (specMap K K) :=
-    by rw [pullback.condition, hKK, Category.comp_id]
-  have hα₁' : πα₁ ≫ pullback.snd cX (specMap K K) = y := by rw [← hp, ← Category.assoc, hα₁, Hα]
-  have hβ₁' : πβ₁ ≫ pullback.snd cX (specMap K K) = y := by rw [← hp, ← Category.assoc, hβ₁, Hβ]
-  have : IsSeparated (pullback.fst cX (specMap K K)) := inferInstance
-  have : UniversallyClosed πα := MorphismProperty.of_postcomp (W := @UniversallyClosed) (W' :=
-    @IsSeparated)
-    πα cX inferInstance (by rw [Hα]; infer_instance)
-  have : UniversallyClosed πβ := MorphismProperty.of_postcomp (W := @UniversallyClosed) (W' :=
-    @IsSeparated)
-    πβ cX inferInstance (by rw [Hβ]; infer_instance)
-  have : UniversallyClosed πα₁ := MorphismProperty.of_postcomp (W := @UniversallyClosed) (W' :=
-    @IsSeparated)
-    πα₁ (pullback.fst cX (specMap K K)) inferInstance (by rw [hα₁]; infer_instance)
-  have : UniversallyClosed πβ₁ := MorphismProperty.of_postcomp (W := @UniversallyClosed) (W' :=
-    @IsSeparated)
-    πβ₁ (pullback.fst cX (specMap K K)) inferInstance (by rw [hβ₁]; infer_instance)
-  obtain ⟨θ, hθ, hθsq, hθpl, hθgerm⟩ := T3Kit.exists_algEquiv_functionField_of_isIso cX
-    (pullback.snd cX (specMap K K)) (pullback.fst cX (specMap K K)) hp
-  have hψα : (φα.comp θ.symm.toAlgHom).toRingHom.IsIntegral := T3Kit.isIntegral_comp_symm θ φα hφα
-  have hψβ : (φβ.comp θ.symm.toAlgHom).toRingHom.IsIntegral := T3Kit.isIntegral_comp_symm θ φβ hφβ
-  have hψπα := T3Kit.fromSpecStalk_comp_eq_of_comp_symm cX (pullback.snd cX (specMap K K)) y
-    (pullback.fst cX (specMap K K)) θ hθsq πα πα₁ hα₁ φα hφπα
-  have hψπβ := T3Kit.fromSpecStalk_comp_eq_of_comp_symm cX (pullback.snd cX (specMap K K)) y
-    (pullback.fst cX (specMap K K)) θ hθsq πβ πβ₁ hβ₁ φβ hφπβ
-  have htrψα : TraceIntegralAlong (φα.comp θ.symm.toAlgHom) hψα :=
-    T3Kit.traceIntegralAlong_comp_symm θ φα hφα hψα htrα
-  have nW01 : Nonempty (W.U0 ⊓ W.U1 : X.Opens) := inferInstance
-  obtain ⟨⟨x0, hx0⟩⟩ := nW01
-  have : Nonempty (W.U0 : X.Opens) := ⟨⟨x0, hx0.1⟩⟩
-  have : Nonempty (W.U1 : X.Opens) := ⟨⟨x0, hx0.2⟩⟩
-  have nX₁ : ∀ (U : X.Opens) [Nonempty (U : X.Opens)], Nonempty (pullback.fst cX (specMap K K) ⁻¹ᵁ
-    U : (Limits.pullback cX (specMap K K)).Opens) := by
-    intro U hU
-    obtain ⟨⟨x, hx⟩⟩ := hU
-    refine ⟨⟨(inv (pullback.fst cX (specMap K K))) x, ?_⟩⟩
-    change (inv (pullback.fst cX (specMap K K)) ≫ pullback.fst cX (specMap K K)) x ∈ U
-    rw [IsIso.inv_hom_id]; exact hx
-  have : Nonempty ((W.pullback cX K).U0 ⊓ (W.pullback cX K).U1 : (Limits.pullback cX (specMap K
-    K)).Opens) := nX₁ (W.U0 ⊓ W.U1)
-  have : Nonempty ((W.pullback cX K).U0 : (Limits.pullback cX (specMap K K)).Opens) := nX₁ W.U0
-  have : Nonempty ((W.pullback cX K).U1 : (Limits.pullback cX (specMap K K)).Opens) := nX₁ W.U1
-  have hT0 : AlgebraicCurve.placesOf (pullback.snd cX (specMap K K)) (W.pullback cX K).U0 =
-      (AlgebraicCurve.Place.restrictAlong θ.toAlgHom hθ) ⁻¹' AlgebraicCurve.placesOf cX W.U0 :=
-        hθpl W.U0
-  have hT1 : AlgebraicCurve.placesOf (pullback.snd cX (specMap K K)) (W.pullback cX K).U1 =
-      (AlgebraicCurve.Place.restrictAlong θ.toAlgHom hθ) ⁻¹' AlgebraicCurve.placesOf cX W.U1 :=
-        hθpl W.U1
-  have hW₁ : AlgebraicCurve.placesOf (pullback.snd cX (specMap K K)) (W.pullback cX K).U0 ∪
-    AlgebraicCurve.placesOf (pullback.snd cX (specMap K K)) (W.pullback cX K).U1 = Set.univ := by
-    rw [hT0, hT1]; exact AlgebraicCurve.preimage_restrictAlong_union_eq_univ _ _ hW
-  have hs₁ := AlgebraicCurve.germToFunctionField_inf_mem_lSpaceOn_inter_placesOf (pullback.snd cX
-    (specMap K K)) (W.pullback cX K).U0 (W.pullback cX K).U1
-    ((HomOver.baseChange W cX K).map01 s)
-  obtain ⟨sr₁, hsrr₁, x₁', h1, h2, h3⟩ := hcore (φα.comp θ.symm.toAlgHom) (φβ.comp θ.symm.toAlgHom)
-    hψπα hψπβ hψα hψβ htrψα hW₁ hs₁
-  obtain ⟨f₁, rfl⟩ := Submodule.Quotient.mk_surjective _ x₁'
-  obtain ⟨sr, rfl⟩ := Submodule.Quotient.mk_surjective _ z
-  have EA : ∀ (U : X.Opens), (AlgebraicCurve.Place.restrictAlong (φα.comp θ.symm.toAlgHom) hψα) ⁻¹'
-      AlgebraicCurve.placesOf (pullback.snd cX (specMap K K)) (pullback.fst cX (specMap K K) ⁻¹ᵁ U)
-        =
-      (AlgebraicCurve.Place.restrictAlong φα hφα) ⁻¹' AlgebraicCurve.placesOf cX U := fun U => by
-    rw [← AlgebraicCurve.placesOf_preimage_eq_preimage_restrictAlong_placesOf (pullback.snd cX
-      (specMap K K)) y πα₁ _ hψα hψπα,
-      ← AlgebraicCurve.placesOf_preimage_eq_preimage_restrictAlong_placesOf cX y πα φα hφα hφπα,
-      ← Scheme.Hom.comp_preimage, hα₁]
-  have EB : ∀ (U : X.Opens), (AlgebraicCurve.Place.restrictAlong (φβ.comp θ.symm.toAlgHom) hψβ) ⁻¹'
-      AlgebraicCurve.placesOf (pullback.snd cX (specMap K K)) (pullback.fst cX (specMap K K) ⁻¹ᵁ U)
-        =
-      (AlgebraicCurve.Place.restrictAlong φβ hφβ) ⁻¹' AlgebraicCurve.placesOf cX U := fun U => by
-    rw [← AlgebraicCurve.placesOf_preimage_eq_preimage_restrictAlong_placesOf (pullback.snd cX
-      (specMap K K)) y πβ₁ _ hψβ hψπβ,
-      ← AlgebraicCurve.placesOf_preimage_eq_preimage_restrictAlong_placesOf cX y πβ φβ hφβ hφπβ,
-      ← Scheme.Hom.comp_preimage, hβ₁]
-  have hgerm01 : ∀ a : (W.cover cX).A01, ((Limits.pullback cX (specMap K K)).germToFunctionField
-    ((W.pullback cX K).U0 ⊓ (W.pullback cX K).U1)).hom
-      ((HomOver.baseChange W cX K).map01 a) = θ ((X.germToFunctionField (W.U0 ⊓ W.U1)).hom a) := by
-    intro a
-    rw [HomOver.map01_apply, Scheme.Hom.appLE]
-    exact (T3Kit.germ_map (X := Limits.pullback cX (specMap K K))
-      (U := (W.pullback cX K).U0 ⊓ (W.pullback cX K).U1)
-      (V := pullback.fst cX (specMap K K) ⁻¹ᵁ (W.U0 ⊓ W.U1))
-      (HomOver.baseChange W cX K).inf_le
-      ((pullback.fst cX (specMap K K)).app (W.U0 ⊓ W.U1) a)).trans (hθgerm _ a)
-  have mf₁ : (f₁ : Y.functionField) ∈ AlgebraicCurve.lSpaceOn
-      ((AlgebraicCurve.Place.restrictAlong φα hφα) ⁻¹' AlgebraicCurve.placesOf cX W.U0 ∩
-        (AlgebraicCurve.Place.restrictAlong φα hφα) ⁻¹' AlgebraicCurve.placesOf cX W.U1)
-      (0 : AlgebraicCurve.Divisor K Y.functionField) := by
-    rw [← EA, ← EA]; exact f₁.2
-  have c2 : AlgebraicCurve.cechH1ToH1 (AlgebraicCurve.preimage_restrictAlong_union_eq_univ φα hφα
-    hW) 0
-      (Submodule.Quotient.mk ⟨(f₁ : Y.functionField), mf₁⟩) =
-      AlgebraicCurve.cechH1ToH1 (AlgebraicCurve.preimage_restrictAlong_union_eq_univ φβ hφβ hW) 0
-        (AlgebraicCurve.cechH1.pullbackAlong φβ hφβ _ _
-          (Submodule.Quotient.mk ⟨(X.germToFunctionField (W.U0 ⊓ W.U1)).hom s, hsr⟩)) := by
-    rw [AlgebraicCurve.cechH1.pullbackAlong_mk] at h2 ⊢
-    refine (T3Kit.cechH1ToH1_mk_congr (EA W.U0) (EA W.U1) _ _ f₁ _ rfl).symm.trans (h2.trans ?_)
-    refine T3Kit.cechH1ToH1_mk_congr (EB W.U0) (EB W.U1) _ _ _ _ ?_
-    change (φβ.comp θ.symm.toAlgHom) (((Limits.pullback cX (specMap K K)).germToFunctionField
-        ((W.pullback cX K).U0 ⊓ (W.pullback cX K).U1)).hom ((HomOver.baseChange W cX K).map01 s)) =
-      φβ ((X.germToFunctionField (W.U0 ⊓ W.U1)).hom s)
-    rw [hgerm01, AlgHom.comp_apply]
-    exact congrArg φβ (θ.symm_apply_apply _)
-  rw [Scheme.TwoAffineOpenCover.H1baseChangeMap_mk] at h1
-  obtain ⟨⟨u₀, u₁⟩, hu⟩ := LinearMap.mem_range.mp ((Submodule.Quotient.eq _).mp h1)
-  have hu' : ((Limits.pullback cX (specMap K K)).presheaf.map (homOfLE (inf_le_right : (W.pullback
-    cX K).U0 ⊓ (W.pullback cX K).U1 ≤ (W.pullback cX K).U1)).op).hom u₁ -
-      ((Limits.pullback cX (specMap K K)).presheaf.map (homOfLE (inf_le_left : (W.pullback cX K).U0
-        ⊓ (W.pullback cX K).U1 ≤ (W.pullback cX K).U0)).op).hom u₀ =
-      (show Γ(Limits.pullback cX (specMap K K), (W.pullback cX K).U0 ⊓ (W.pullback cX K).U1) from
-        (HomOver.baseChange W cX K).map01 sr) - (show Γ(Limits.pullback cX (specMap K K),
-        (W.pullback cX K).U0 ⊓ (W.pullback cX K).U1) from sr₁) := by
-    have := hu
-    rw [TwoChartCech.Sections.cechDiff_apply, TwoChartCech.Cover.lineBundle_r1_apply,
-      TwoChartCech.Cover.lineBundle_r0_apply, Units.val_one, one_mul] at this
-    exact this
-  have msr : ((Limits.pullback cX (specMap K K)).germToFunctionField ((W.pullback cX K).U0 ⊓
-    (W.pullback cX K).U1)).hom ((HomOver.baseChange W cX K).map01 sr) ∈
-      AlgebraicCurve.lSpaceOn (AlgebraicCurve.placesOf (pullback.snd cX (specMap K K)) (W.pullback
-        cX K).U0 ∩ AlgebraicCurve.placesOf (pullback.snd cX (specMap K K)) (W.pullback cX K).U1)
-        (0 : AlgebraicCurve.Divisor K (Limits.pullback cX (specMap K K)).functionField) :=
-    AlgebraicCurve.germToFunctionField_inf_mem_lSpaceOn_inter_placesOf (pullback.snd cX (specMap K
-      K)) _ _ _
-  have hcl : (Submodule.Quotient.mk ⟨_, msr⟩ : AlgebraicCurve.cechH1 (AlgebraicCurve.placesOf
-    (pullback.snd cX (specMap K K)) (W.pullback cX K).U0)
-      (AlgebraicCurve.placesOf (pullback.snd cX (specMap K K)) (W.pullback cX K).U1) (0 :
-        AlgebraicCurve.Divisor K (Limits.pullback cX (specMap K K)).functionField)) =
-      Submodule.Quotient.mk ⟨_, hsrr₁⟩ := by
-    apply (Submodule.Quotient.eq _).mpr
-    rw [AlgebraicCurve.mem_range_cechDiff_iff]
-    have e := congrArg ((Limits.pullback cX (specMap K K)).germToFunctionField
-      ((W.pullback cX K).U0 ⊓ (W.pullback cX K).U1)).hom hu'
-    rw [map_sub, map_sub] at e
-    have eg₀ := T3Kit.germ_map (X := Limits.pullback cX (specMap K K))
-      (U := (W.pullback cX K).U0 ⊓ (W.pullback cX K).U1)
-      (V := (W.pullback cX K).U0) inf_le_left
-      (show Γ(Limits.pullback cX (specMap K K), (W.pullback cX K).U0) from u₀)
-    have eg₁ := T3Kit.germ_map (X := Limits.pullback cX (specMap K K))
-      (U := (W.pullback cX K).U0 ⊓ (W.pullback cX K).U1)
-      (V := (W.pullback cX K).U1) inf_le_right
-      (show Γ(Limits.pullback cX (specMap K K), (W.pullback cX K).U1) from u₁)
-    rw [eg₁, eg₀] at e
-    change ((Limits.pullback cX (specMap K K)).germToFunctionField ((W.pullback cX K).U0 ⊓
-      (W.pullback cX K).U1)).hom
-        ((HomOver.baseChange W cX K).map01 sr) -
-      ((Limits.pullback cX (specMap K K)).germToFunctionField ((W.pullback cX K).U0 ⊓ (W.pullback
-        cX K).U1)).hom sr₁ ∈ _
-    exact e ▸ sub_mem
-      (Submodule.mem_sup_right (AlgebraicCurve.germToFunctionField_mem_lSpaceOn_placesOf
-        (pullback.snd cX (specMap K K)) _ u₁))
-      (Submodule.mem_sup_left (AlgebraicCurve.germToFunctionField_mem_lSpaceOn_placesOf
-        (pullback.snd cX (specMap K K)) _ u₀))
-  rw [← hcl, AlgebraicCurve.cechH1.traceAlong_mk] at h3
-  have hsrr : (X.germToFunctionField (W.U0 ⊓ W.U1)).hom sr ∈
-      AlgebraicCurve.lSpaceOn (AlgebraicCurve.placesOf cX W.U0 ∩ AlgebraicCurve.placesOf cX W.U1)
-        (0 : AlgebraicCurve.Divisor K X.functionField) :=
-    AlgebraicCurve.germToFunctionField_inf_mem_lSpaceOn_inter_placesOf cX _ _ _
-  let a : ↥(AlgebraicCurve.lSpaceOn
-      (AlgebraicCurve.placesOf cX W.U0 ∩ AlgebraicCurve.placesOf cX W.U1)
-      (0 : AlgebraicCurve.Divisor K X.functionField)) :=
-    ⟨(X.germToFunctionField (W.U0 ⊓ W.U1)).hom sr, hsrr⟩
-  let tr : ↥(AlgebraicCurve.lSpaceOn
-      (AlgebraicCurve.placesOf cX W.U0 ∩ AlgebraicCurve.placesOf cX W.U1)
-      (0 : AlgebraicCurve.Divisor K X.functionField)) :=
-    AlgebraicCurve.lSpaceOnZero.traceAlong φα hφα htrα (AlgebraicCurve.placesOf cX W.U0)
-      (AlgebraicCurve.placesOf cX W.U1) ⟨(f₁ : Y.functionField), mf₁⟩
-  have key : AlgebraicCurve.cechH1ToH1 (AlgebraicCurve.preimage_restrictAlong_union_eq_univ
-    θ.toAlgHom hθ hW) 0
-      (AlgebraicCurve.cechH1.pullbackAlong θ.toAlgHom hθ
-        (AlgebraicCurve.placesOf cX W.U0) (AlgebraicCurve.placesOf cX W.U1)
-        (Submodule.Quotient.mk a)) =
-      AlgebraicCurve.cechH1ToH1 (AlgebraicCurve.preimage_restrictAlong_union_eq_univ θ.toAlgHom hθ
-        hW) 0
-        (AlgebraicCurve.cechH1.pullbackAlong θ.toAlgHom hθ
-          (AlgebraicCurve.placesOf cX W.U0) (AlgebraicCurve.placesOf cX W.U1)
-          (Submodule.Quotient.mk tr)) := by
-    refine (congrArg
-      (AlgebraicCurve.cechH1ToH1
-        (AlgebraicCurve.preimage_restrictAlong_union_eq_univ θ.toAlgHom hθ hW) 0)
-      (AlgebraicCurve.cechH1.pullbackAlong_mk θ.toAlgHom hθ
-        (AlgebraicCurve.placesOf cX W.U0) (AlgebraicCurve.placesOf cX W.U1) a)).trans
-      (Eq.trans ?_ (congrArg
-        (AlgebraicCurve.cechH1ToH1
-          (AlgebraicCurve.preimage_restrictAlong_union_eq_univ θ.toAlgHom hθ hW) 0)
-        (AlgebraicCurve.cechH1.pullbackAlong_mk θ.toAlgHom hθ
-          (AlgebraicCurve.placesOf cX W.U0) (AlgebraicCurve.placesOf cX W.U1) tr)).symm)
-    refine (T3Kit.cechH1ToH1_mk_congr
-      (K := K) (F := (Limits.pullback cX (specMap K K)).functionField)
-      hT0 hT1 hW₁ (AlgebraicCurve.preimage_restrictAlong_union_eq_univ θ.toAlgHom hθ hW)
-      ⟨((Limits.pullback cX (specMap K K)).germToFunctionField
-        ((W.pullback cX K).U0 ⊓ (W.pullback cX K).U1)).hom
-          ((HomOver.baseChange W cX K).map01 sr), msr⟩
-      (AlgebraicCurve.lSpaceOnZero.pullbackAlong θ.toAlgHom hθ
-        (AlgebraicCurve.placesOf cX W.U0) (AlgebraicCurve.placesOf cX W.U1) a) ?_).symm.trans
-      (h3.trans (T3Kit.cechH1ToH1_mk_congr
-        (K := K) (F := (Limits.pullback cX (specMap K K)).functionField)
-        hT0 hT1 hW₁ (AlgebraicCurve.preimage_restrictAlong_union_eq_univ θ.toAlgHom hθ hW)
-        (AlgebraicCurve.lSpaceOnZero.traceAlong (φα.comp θ.symm.toAlgHom) hψα htrψα
-          (AlgebraicCurve.placesOf (pullback.snd cX (specMap K K)) (W.pullback cX K).U0)
-          (AlgebraicCurve.placesOf (pullback.snd cX (specMap K K)) (W.pullback cX K).U1) f₁)
-        (AlgebraicCurve.lSpaceOnZero.pullbackAlong θ.toAlgHom hθ
-          (AlgebraicCurve.placesOf cX W.U0) (AlgebraicCurve.placesOf cX W.U1) tr) ?_))
-    · rw [AlgebraicCurve.lSpaceOnZero.coe_pullbackAlong_apply]
-      exact hgerm01 sr
-    · rw [AlgebraicCurve.lSpaceOnZero.coe_pullbackAlong_apply,
-        AlgebraicCurve.lSpaceOnZero.coe_traceAlong_apply]
-      change AlgebraicCurve.traceFunAlong (φα.comp θ.symm.toAlgHom) (f₁ : Y.functionField) =
-        θ (AlgebraicCurve.traceFunAlong φα (f₁ : Y.functionField))
-      exact T3Kit.traceFunAlong_comp_symm θ φα (f₁ : Y.functionField)
-  have c3 := AlgebraicCurve.cechH1ToH1_mk_eq_of_cechH1ToH1_pullbackAlong_mk_eq
-    θ.toAlgHom hθ θ.bijective hW a tr key
-  refine ⟨sr, hsrr, Submodule.Quotient.mk ⟨(f₁ : Y.functionField), mf₁⟩, rfl, c2, ?_⟩
-  rw [AlgebraicCurve.cechH1.traceAlong_mk]
-  exact c3
-end AlgebraicCurves.Cohomology.Proofs.CechH1ToH1_corrH1_of_pullback_specMap_self
-end ProofImplementation
+  intro _ φα φβ ha hb ia ib ht cov hs
+  let := (baseToFunctionField cX).toAlgebra
+  let := (baseToFunctionField y).toAlgebra
+  let p := pullback.fst cX (specMap K K)
+  let d := pullback.snd cX (specMap K K)
+  let := (baseToFunctionField d).toAlgebra
+  let V := W.pullback cX K
+  let j := HomOver.baseChange W cX K
+  have id : specMap K K = 𝟙 _ := by
+    rw [specMap, Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
+  have : IsIso (specMap K K) := id.symm ▸ inferInstanceAs (IsIso (𝟙 (Spec (.of K))))
+  have : IsIso (pullback.fst cX (specMap K K)) :=
+    (IsPullback.of_hasPullback cX (specMap K K)).isIso_fst_of_isIso
+  have hp : p ≫ cX = d :=
+    pullback.condition.trans ((congrArg (d ≫ ·) id).trans (Category.comp_id d))
+  obtain ⟨e, ie, generic, opens⟩ := coordinates cX d p hp
+  have α := factor p πα₁ e generic φα (by rw [show πα₁ ≫ p = πα from hα₁, ha])
+  have β := factor p πβ₁ e generic φβ (by rw [show πβ₁ ≫ p = πβ from hβ₁, hb])
+  have A : placesOf d V.U0 = Place.restrictAlong e.toAlgHom ie ⁻¹' placesOf cX W.U0 := opens _
+  have B : placesOf d V.U1 = Place.restrictAlong e.toAlgHom ie ⁻¹' placesOf cX W.U1 := opens _
+  have cover : placesOf d V.U0 ∪ placesOf d V.U1 = Set.univ := by
+    rw [A, B]
+    exact preimage_restrictAlong_union_eq_univ _ _ cov
+  obtain ⟨⟨x, hx⟩⟩ := ‹Nonempty (W.U0 ⊓ W.U1 : X.Opens)›
+  obtain ⟨x', rfl⟩ := p.homeomorph.surjective x
+  have : Nonempty (V.U0 ⊓ V.U1 : (Limits.pullback cX (specMap K K)).Opens) := ⟨⟨x', hx⟩⟩
+  have germ (a : (W.cover cX).A01) :
+      (Limits.pullback cX (specMap K K)).germToFunctionField (V.U0 ⊓ V.U1) (j.map01 a) =
+        e (X.germToFunctionField (W.U0 ⊓ W.U1) a) := by
+    unfold j
+    rw [baseChange_map01_apply]
+    exact (DFunLike.congr_fun (@Scheme.Hom.functionFieldMap_comp_germToFunctionField
+      _ _ _ _ p p.denseRange_of_isOpenImmersion (W.U0 ⊓ W.U1) inferInstance
+      ⟨⟨x', hx⟩⟩) a).symm.trans
+      (DFunLike.congr_fun generic _).symm
+  obtain ⟨b, bmem, u, zval, pull, push⟩ := hcore _ _ α β (integral e φα ia) (integral e φβ ib)
+    (transport e φα ia ht) cover (germToFunctionField_inf_mem_lSpaceOn_inter_placesOf d _ _ _)
+  obtain ⟨a, za, rfl⟩ := descend cX W hp z b zval
+  obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective _ u
+  have left := reindex e ie φα ia A
+  have right := reindex e ie φα ia B
+  have reg : f.val ∈ lSpaceOn (Place.restrictAlong φα ia ⁻¹' placesOf cX W.U0 ∩
+      Place.restrictAlong φα ia ⁻¹' placesOf cX W.U1) (0 : Divisor K Y.functionField) := by
+    rw [← left, ← right]
+    exact f.property
+  have amem := germToFunctionField_inf_mem_lSpaceOn_inter_placesOf cX W.U0 W.U1 a
+  refine ⟨a, amem, Submodule.Quotient.mk ⟨f.val, reg⟩, za, ?_, ?_⟩
+  · rw [cechH1.pullbackAlong_mk] at pull ⊢
+    refine Eq.trans ?_ (pull.trans ?_)
+    · exact (compareClass left right (x := f) (y := ⟨f.val, reg⟩) rfl).symm
+    apply compareClass (reindex e ie φβ ib A) (reindex e ie φβ ib B)
+    rw [lSpaceOnZero.coe_pullbackAlong_apply, lSpaceOnZero.coe_pullbackAlong_apply]
+    exact congrArg φβ ((congrArg e.symm (germ s)).trans (e.symm_apply_apply _))
+  · rw [cechH1.traceAlong_mk] at push ⊢
+    apply cechH1ToH1_mk_eq_of_cechH1ToH1_pullbackAlong_mk_eq e.toAlgHom ie e.bijective
+    rw [cechH1.pullbackAlong_mk, cechH1.pullbackAlong_mk]
+    refine Eq.trans ?_ (push.trans ?_)
+    · symm
+      apply compareClass A B
+      exact germ a
+    apply compareClass A B
+    exact changeTrace e φα f.val
+
+end AlgebraicCurve

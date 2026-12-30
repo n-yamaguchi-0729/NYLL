@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -38,6 +38,8 @@ of Jacobian covers is used.
 noncomputable section
 
 universe u v
+
+attribute [local instance] EtaleFundamentalGroups.Cohomology.smallEtaleHasExt
 
 open AlgebraicGeometry CategoryTheory Limits AlgebraicCurve
 open EtaleCohomology EtaleFundamentalGroups.Cohomology
@@ -116,7 +118,7 @@ theorem exists_nativePointedDivisionEvaluation
       have hwε : w ≠ ε := fun h => hw ((congrArg D h).trans hDε)
       exact Or.inr (by
         change (Finsupp.single x 1 + Finsupp.single ε (-1) : Divisor Ω F) w = 0
-        rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hwx,
+        rw [add_apply, Finsupp.single_eq_of_ne hwx,
           Finsupp.single_eq_of_ne hwε, add_zero])
   obtain ⟨s₀, hs₀⟩ := IsAlgClosed.exists_pow_nat_eq (a₀ : K) hn
   have hs₀ne : s₀ ≠ 0 := by

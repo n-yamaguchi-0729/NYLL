@@ -35,17 +35,17 @@ def closedDiscreteStalkIsTerminal {X : TopCat.{u}} (C : Set X) (hC : IsClosed C)
     (A : Type u) (x : X) (hx : x ∉ C) :
     IsTerminal (TopCat.Presheaf.stalk (closedDiscreteSheaf C A).obj x) := by
   let Z : TopCat.{u} := TopCat.of C
-  let i : Z ⟶ X := TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩
+  let i : Z ⟶ X := TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩
   let P : X.Presheaf (Type u) := (TopCat.Presheaf.pushforward (Type u) i).obj
     (presheafToTop Z (TopCat.discrete.obj A))
   let V : Opens X := ⟨Cᶜ, hC.isOpen_compl⟩
   have hxV : x ∈ V := hx
-  let emptyFunction : {z : C // z.1 ∈ V} → TopCat.discrete.obj A :=
-    fun z => False.elim (z.2 z.1.2)
+  let emptyFunction : {z : C // z.val ∈ V} → TopCat.discrete.obj A :=
+    fun z => False.elim (z.property z.val.property)
   have hEmptyFunction : Continuous emptyFunction :=
-    continuous_of_const (fun z _ => False.elim (z.2 z.1.2))
-  let e : TopCat.of {z : C // z.1 ∈ V} ⟶ TopCat.discrete.obj A :=
-    (TopCat.Hom.equivContinuousMap (TopCat.of {z : C // z.1 ∈ V})
+    continuous_of_const (fun z _ => False.elim (z.property z.val.property))
+  let e : TopCat.of {z : C // z.val ∈ V} ⟶ TopCat.discrete.obj A :=
+    (TopCat.Hom.equivContinuousMap (TopCat.of {z : C // z.val ∈ V})
       (TopCat.discrete.obj A)).symm ⟨emptyFunction, hEmptyFunction⟩
   let sV : P.obj (op V) := e
   change IsTerminal (P.stalk x)
@@ -55,15 +55,15 @@ def closedDiscreteStalkIsTerminal {X : TopCat.{u}} (C : Set X) (hC : IsClosed C)
     obtain ⟨U, hxU, s, hs⟩ := P.exists_germ_eq a
     have heq : P.map (Opens.infLELeft U V).op s =
         P.map (Opens.infLERight U V).op sV := by
-      let f : TopCat.of {z : C // z.1 ∈ U ⊓ V} ⟶ TopCat.discrete.obj A :=
+      let f : TopCat.of {z : C // z.val ∈ U ⊓ V} ⟶ TopCat.discrete.obj A :=
         P.map (Opens.infLELeft U V).op s
-      let g : TopCat.of {z : C // z.1 ∈ U ⊓ V} ⟶ TopCat.discrete.obj A :=
+      let g : TopCat.of {z : C // z.val ∈ U ⊓ V} ⟶ TopCat.discrete.obj A :=
         P.map (Opens.infLERight U V).op sV
       change f = g
       apply TopCat.hom_ext
       apply ContinuousMap.ext
       intro z
-      exact False.elim (z.2.2 z.1.2)
+      exact False.elim (z.property.2 z.val.property)
     exact hs.symm.trans (P.germ_ext (U ⊓ V) ⟨hxU, hxV⟩
       (Opens.infLELeft U V) (Opens.infLERight U V) heq)
   exact (Types.isTerminalEquivUnique (P.stalk x)).symm hUnique

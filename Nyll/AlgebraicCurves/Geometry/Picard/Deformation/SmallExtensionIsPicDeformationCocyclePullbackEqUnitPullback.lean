@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_SmallExtension_exists_isPicDeformationCocycle_pullback_eq_unitPullback.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -36,184 +30,48 @@ public import Nyll.AlgebraicCurves.Geometry.Deformation.SmallExtensionIsFibreRea
 public import Nyll.AlgebraicCurves.Geometry.Deformation.SmallExtensionIsFibreReadingZeroAddMulNegRestrictIsFibreReading
 public import Nyll.AlgebraicCurves.Cohomology.Cech.Trivializations.IsUnitTransitionTransitionFaceMulEq
 
-/-!
-# Small Extension exists is Pic Deformation Cocycle pullback eq unit Pullback
+public import Nyll.AlgebraicCurves.Geometry.Picard.Deformation.SmallExtensionIsoUnitIsPicDeformationCocycle
+public import Nyll.AlgebraicCurves.Cohomology.Sheaves.Complexes.LinearMapApplyEqUnitPullback
+
+/-! # Refinement of infinitesimal transitions
+
+Work with frames whose reductions already agree with the given
+trivialisation. A reversed edge inverts its transition, and inversion
+negates its infinitesimal part. A collapsed edge contributes zero.
 -/
 
-@[expose] public section
+public section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Picard.Proofs
-namespace SmallExtension_exists_isPicDeformationCocycle_pullback_eq_unitPullback
-attribute [-simp] AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_neg
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_zero
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_sub
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_add
-
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry Opposite TopologicalSpace
-
-open _root_.AlgebraicGeometry.SmallExtension
-open _root_.AlgebraicGeometry.Scheme.TwoAffineOpenCover
-
-
+open CategoryTheory CategoryTheory.Limits IsLocalRing
 universe u
 
-namespace T3D4
+namespace AlgebraicGeometry.SmallExtension
+open Scheme.TwoAffineOpenCover Scheme.Modules
 
-variable {k : Type u} [Field k] {Xk Xk' : Scheme.{u}}
-  {fk : Xk ⟶ Spec (CommRingCat.of k)} {fk' : Xk' ⟶ Spec (CommRingCat.of k)}
+private theorem ordered_pair {A : Type*} [LinearOrder A] (v : Fin 2 → A)
+    (p : Equiv.Perm (Fin 2)) (lt : v (p 0) < v (p 1)) :
+    Function.Injective v ∧ Tuple.sort v = p := by
+  have strict : StrictMono (v ∘ p) := by
+    intro i j ij
+    fin_cases i <;> fin_cases j <;> first | exact lt | exact absurd ij (by decide)
+  constructor
+  · intro a b eq
+    obtain ⟨i, rfl⟩ := p.surjective a
+    obtain ⟨j, rfl⟩ := p.surjective b
+    exact congrArg p (strict.injective eq)
+  · symm
+    rw [Tuple.eq_sort_iff]
+    refine ⟨strict.monotone, ?_⟩
+    intro i j _ same
+    exact (congrArg p (strict.injective same)).le
 
-theorem unitPullback_add (hk : Xk' ⟶ Xk) (𝒲 : Xk'.OrderedAffineCover) (𝒦 : Xk.OrderedAffineCover)
-  (lam : 𝒲.ι → 𝒦.ι)
-    (hlam : ∀ w, 𝒲.U w ≤ hk ⁻¹ᵁ 𝒦.U (lam w)) (n : ℕ) (z z' : (OModulePresheaf.unit fk).cochain 𝒦 n)
-      :
-    OModulePresheaf.unitPullback (πX := fk') hk 𝒲 𝒦 lam hlam n (z + z') =
-      OModulePresheaf.unitPullback (πX := fk') hk 𝒲 𝒦 lam hlam n z +
-        OModulePresheaf.unitPullback (πX := fk') hk 𝒲 𝒦 lam hlam n z' := by
-  classical
-  funext s
-  by_cases hinj : Function.Injective (lam ∘ s.1)
-  · simp only [OModulePresheaf.unitPullback_apply_of_injective _ _ _ _ _ _ _ _ hinj, Pi.add_apply]
-    change ((Equiv.Perm.sign (Tuple.sort (lam ∘ s.1)) : ℤˣ) : ℤ) •
-        (hk.appLE _ _ (𝒲.inter_le_preimage_inter_sortIdx hk 𝒦 lam hlam s hinj)).hom ((show ↑Γ(Xk,
-          𝒦.inter (𝒲.sortIdx 𝒦 lam s hinj)) from z _) + (show ↑Γ(Xk, 𝒦.inter (𝒲.sortIdx 𝒦 lam s
-          hinj)) from z' _)) =
-      ((Equiv.Perm.sign (Tuple.sort (lam ∘ s.1)) : ℤˣ) : ℤ) • (hk.appLE _ _
-        (𝒲.inter_le_preimage_inter_sortIdx hk 𝒦 lam hlam s hinj)).hom (z _) +
-      ((Equiv.Perm.sign (Tuple.sort (lam ∘ s.1)) : ℤˣ) : ℤ) • (hk.appLE _ _
-        (𝒲.inter_le_preimage_inter_sortIdx hk 𝒦 lam hlam s hinj)).hom (z' _)
-    rw [map_add, smul_add]
-  · simp only [OModulePresheaf.unitPullback_apply_of_not_injective _ _ _ _ _ _ _ _ hinj,
-      Pi.add_apply, add_zero]
+private theorem reverse_edge {R : Type*} [CommRing R] (x y : R)
+    (inv : x * y = 1) (sq : (y - 1) * (y - 1) = 0) : x - 1 = -(y - 1) := by
+  have right : y * (1 - (y - 1)) = 1 := by linear_combination -sq
+  rw [left_inv_eq_right_inv inv right]
+  abel
 
-theorem unitPullback_smul (hk : Xk' ⟶ Xk) (hfk : hk ≫ fk = fk') (𝒲 : Xk'.OrderedAffineCover) (𝒦 :
-  Xk.OrderedAffineCover)
-    (lam : 𝒲.ι → 𝒦.ι) (hlam : ∀ w, 𝒲.U w ≤ hk ⁻¹ᵁ 𝒦.U (lam w)) (n : ℕ) (c : k)
-    (z : (OModulePresheaf.unit fk).cochain 𝒦 n) :
-    OModulePresheaf.unitPullback (πX := fk') hk 𝒲 𝒦 lam hlam n (c • z) =
-      c • OModulePresheaf.unitPullback (πX := fk') hk 𝒲 𝒦 lam hlam n z := by
-  classical
-  funext s
-  by_cases hinj : Function.Injective (lam ∘ s.1)
-  · simp only [OModulePresheaf.unitPullback_apply_of_injective _ _ _ _ _ _ _ _ hinj, Pi.smul_apply]
-    let := algebraOfHom fk (𝒦.inter (𝒲.sortIdx 𝒦 lam s hinj))
-    let := algebraOfHom fk' (𝒲.inter s)
-    have hcomp : (hk.appLE (𝒦.inter (𝒲.sortIdx 𝒦 lam s hinj)) (𝒲.inter s)
-      (𝒲.inter_le_preimage_inter_sortIdx hk 𝒦 lam hlam s hinj)).hom
-        (algebraMap k _ c) = algebraMap k _ c := by
-      change (hk.appLE (𝒦.inter (𝒲.sortIdx 𝒦 lam s hinj)) (𝒲.inter s)
-        (𝒲.inter_le_preimage_inter_sortIdx hk 𝒦 lam hlam s hinj)).hom
-          ((fk.appLE ⊤ _ le_top).hom ((Scheme.ΓSpecIso (CommRingCat.of k)).inv.hom c)) =
-        (fk'.appLE ⊤ _ le_top).hom ((Scheme.ΓSpecIso (CommRingCat.of k)).inv.hom c)
-      have := congrArg (fun q => q.hom ((Scheme.ΓSpecIso (CommRingCat.of k)).inv.hom c))
-        (Scheme.Hom.appLE_comp_appLE hk fk ⊤ (𝒦.inter (𝒲.sortIdx 𝒦 lam s hinj)) (𝒲.inter s) le_top
-          (𝒲.inter_le_preimage_inter_sortIdx hk 𝒦 lam hlam s hinj))
-      simp only [CommRingCat.hom_comp, RingHom.comp_apply] at this
-      rw [this]; subst hfk; rfl
-    change ((Equiv.Perm.sign (Tuple.sort (lam ∘ s.1)) : ℤˣ) : ℤ) •
-        (hk.appLE _ _ (𝒲.inter_le_preimage_inter_sortIdx hk 𝒦 lam hlam s hinj)).hom (algebraMap k _
-          c * (show ↑Γ(Xk, 𝒦.inter (𝒲.sortIdx 𝒦 lam s hinj)) from z _)) =
-      algebraMap k _ c * (((Equiv.Perm.sign (Tuple.sort (lam ∘ s.1)) : ℤˣ) : ℤ) •
-        (hk.appLE _ _ (𝒲.inter_le_preimage_inter_sortIdx hk 𝒦 lam hlam s hinj)).hom (z _))
-    rw [map_mul, hcomp, mul_smul_comm]
-  · simp only [OModulePresheaf.unitPullback_apply_of_not_injective _ _ _ _ _ _ _ _ hinj,
-      Pi.smul_apply, smul_zero]
-
-/-- The linear pullback map on the unit-module Čech cochains. -/
-noncomputable def unitPullbackLin (hk : Xk' ⟶ Xk) (hfk : hk ≫ fk = fk') (𝒲 : Xk'.OrderedAffineCover)
-    (𝒦 : Xk.OrderedAffineCover) (lam : 𝒲.ι → 𝒦.ι) (hlam : ∀ w, 𝒲.U w ≤ hk ⁻¹ᵁ 𝒦.U (lam w)) (n : ℕ) :
-    (OModulePresheaf.unit fk).cochain 𝒦 n →ₗ[k] (OModulePresheaf.unit fk').cochain 𝒲 n where
-  toFun := OModulePresheaf.unitPullback (πX := fk') hk 𝒲 𝒦 lam hlam n
-  map_add' := unitPullback_add hk 𝒲 𝒦 lam hlam n
-  map_smul' := unitPullback_smul hk hfk 𝒲 𝒦 lam hlam n
-
-theorem sort_pair_eq_swap {ι : Type u} [LinearOrder ι] (f : Fin 2 → ι) (h : f 1 < f 0) : Tuple.sort
-  f = Equiv.swap 0 1 := by
-  symm
-  rw [Tuple.eq_sort_iff]
-  refine ⟨?_, ?_⟩
-  · intro x y hxy
-    fin_cases x <;> fin_cases y
-    · exact le_rfl
-    · change f 1 ≤ f 0
-      exact h.le
-    · exact absurd hxy (by decide)
-    · exact le_rfl
-  · intro x y hxy hfe
-    fin_cases x <;> fin_cases y
-    · exact le_rfl
-    · change f 1 = f 0 at hfe
-      exact absurd hfe h.ne
-    · exact absurd hxy (by decide)
-    · exact le_rfl
-
-theorem injective_pair {ι : Type u} (f : Fin 2 → ι) (h : f 0 ≠ f 1) : Function.Injective f := by
-  intro x y hxy
-  fin_cases x <;> fin_cases y
-  · rfl
-  · exact absurd hxy h
-  · exact absurd hxy.symm h
-  · rfl
-
-theorem monotone_pair {ι : Type u} [Preorder ι] (f : Fin 2 → ι) (h : f 0 ≤ f 1) : Monotone f := by
-  intro x y hxy
-  fin_cases x <;> fin_cases y
-  · exact le_rfl
-  · exact h
-  · exact absurd hxy (by decide)
-  · exact le_rfl
-
-theorem unitPullback_one_of_lt (hk : Xk' ⟶ Xk) (𝒲 : Xk'.OrderedAffineCover) (𝒦 :
-  Xk.OrderedAffineCover) (lam : 𝒲.ι → 𝒦.ι)
-    (hlam : ∀ w, 𝒲.U w ≤ hk ⁻¹ᵁ 𝒦.U (lam w)) (z : (OModulePresheaf.unit fk).cochain 𝒦 1) (s : 𝒲.Idx
-      1)
-    (hinj : Function.Injective (lam ∘ s.1)) (hlt : lam (s.1 0) < lam (s.1 1)) :
-    OModulePresheaf.unitPullback (πX := fk') hk 𝒲 𝒦 lam hlam 1 z s =
-      (hk.appLE (𝒦.inter (𝒲.sortIdx 𝒦 lam s hinj)) (𝒲.inter s) (𝒲.inter_le_preimage_inter_sortIdx
-        hk 𝒦 lam hlam s hinj)).hom
-        (z (𝒲.sortIdx 𝒦 lam s hinj)) := by
-  have hsort : Tuple.sort (lam ∘ s.1) = Equiv.refl _ := Tuple.sort_eq_refl_iff_monotone.mpr
-    (monotone_pair _ hlt.le)
-  rw [OModulePresheaf.unitPullback_apply_of_injective hk 𝒲 𝒦 lam hlam 1 z s hinj, hsort,
-    Equiv.Perm.sign_refl, Units.val_one,
-    one_smul]
-  rfl
-
-theorem unitPullback_one_of_gt (hk : Xk' ⟶ Xk) (𝒲 : Xk'.OrderedAffineCover) (𝒦 :
-  Xk.OrderedAffineCover) (lam : 𝒲.ι → 𝒦.ι)
-    (hlam : ∀ w, 𝒲.U w ≤ hk ⁻¹ᵁ 𝒦.U (lam w)) (z : (OModulePresheaf.unit fk).cochain 𝒦 1) (s : 𝒲.Idx
-      1)
-    (hinj : Function.Injective (lam ∘ s.1)) (hgt : lam (s.1 1) < lam (s.1 0)) :
-    OModulePresheaf.unitPullback (πX := fk') hk 𝒲 𝒦 lam hlam 1 z s =
-      -(hk.appLE (𝒦.inter (𝒲.sortIdx 𝒦 lam s hinj)) (𝒲.inter s) (𝒲.inter_le_preimage_inter_sortIdx
-        hk 𝒦 lam hlam s hinj)).hom
-        (z (𝒲.sortIdx 𝒦 lam s hinj)) := by
-  have hsort : Tuple.sort (lam ∘ s.1) = Equiv.swap 0 1 := sort_pair_eq_swap _ hgt
-  rw [OModulePresheaf.unitPullback_apply_of_injective hk 𝒲 𝒦 lam hlam 1 z s hinj, hsort,
-    Equiv.Perm.sign_swap (by decide), Units.val_neg, Units.val_one, neg_smul, one_smul]
-  rfl
-
-theorem mul_self_eq_zero_of_isFibreReading {B₁ : Type u} [CommRing B₁] {k : Type u} [Field k]
-    (V : Type u) [AddCommGroup V] [Module k V] [Module B₁ V] (ι : V →ₗ[B₁] B₁) (hJ : ∀ v w : V, ι v
-      * ι w = 0)
-    {X Xk : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of B₁)) (fk : Xk ⟶ Spec (CommRingCat.of k)) (i :
-      Xk ⟶ X)
-    (U : X.Opens) (W : Xk.Opens) (hW : W ≤ i ⁻¹ᵁ U) (δ : Γ(X, U))
-    (w : Module.Dual k V →ₗ[k] (OModulePresheaf.unit fk).obj W) (hw : IsFibreReading V ι f fk i U W
-      hW δ w) :
-    δ * δ = 0 := by
-  let := algebraOfHom f U
-  obtain ⟨n, v, s, hδ, -⟩ := hw
-  rw [← hδ, Finset.sum_mul_sum]
-  refine Finset.sum_eq_zero fun j _ => Finset.sum_eq_zero fun l _ => ?_
-  rw [mul_mul_mul_comm, ← map_mul, hJ, map_zero, zero_mul]
-
-end T3D4
-
-open T3D4 in
-theorem
-  _root_.AlgebraicGeometry.SmallExtension.exists_isPicDeformationCocycle_pullback_eq_unitPullback
+theorem exists_isPicDeformationCocycle_pullback_eq_unitPullback
     {B₁ : Type u} [CommRing B₁] {k : Type u} [Field k]
     (V : Type u) [AddCommGroup V] [Module k V] [Module B₁ V] (ι : V →ₗ[B₁] B₁)
     (hJ : ∀ v w : V, ι v * ι w = 0)
@@ -227,13 +85,14 @@ theorem
     (hk : Xk' ⟶ Xk) (hhk : hk ≫ i = i' ≫ h) (hfk : hk ≫ fk = fk')
     (𝒰 : X.OrderedAffineCover) (𝒲 : X'.OrderedAffineCover) (lam : 𝒲.ι → 𝒰.ι)
     (hlam : ∀ w, 𝒲.U w ≤ h ⁻¹ᵁ 𝒰.U (lam w))
-    (hlamk : ∀ w, (𝒲.comap i').U w ≤ hk ⁻¹ᵁ (𝒰.comap i).U (lam w))
+    (hlamk : ∀ w, (𝒲.preimage i').U w ≤ hk ⁻¹ᵁ (𝒰.preimage i).U (lam w))
     (M : X.Modules) (φ₀ : (Scheme.Modules.pullback g).obj M ≅ SheafOfModules.unit X₀.ringCatSheaf)
-    (w : Module.Dual k V →ₗ[k] (OModulePresheaf.unit fk).cochain (𝒰.comap i) 1)
+    (w : Module.Dual k V →ₗ[k] (OModulePresheaf.unit fk).cochain (𝒰.preimage i) 1)
     (hw : IsPicDeformationCocycle V ι f fk i g 𝒰 M φ₀ w) :
-    ∃ w' : Module.Dual k V →ₗ[k] (OModulePresheaf.unit fk').cochain (𝒲.comap i') 1,
+    ∃ w' : Module.Dual k V →ₗ[k] (OModulePresheaf.unit fk').cochain (𝒲.preimage i') 1,
       (∀ ξ : Module.Dual k V,
-        w' ξ = OModulePresheaf.unitPullback (πX := fk') hk (𝒲.comap i') (𝒰.comap i) lam hlamk 1 (w
+        w' ξ = OModulePresheaf.unitPullback (πX := fk') hk
+          (𝒲.preimage i') (𝒰.preimage i) lam hlamk 1 (w
           ξ)) ∧
       IsPicDeformationCocycle V ι f' fk' i' g' 𝒲 ((Scheme.Modules.pullback h).obj M)
         (((Scheme.Modules.pullbackComp g' h).app M) ≪≫
@@ -243,228 +102,73 @@ theorem
           Scheme.Modules.pullbackUnitIso h₀)
         w' := by
   classical
-  obtain ⟨τ, e, e', hee', hdisc, hread⟩ := hw
-  obtain ⟨τ', hτ'chart, hT0, hTplus, hTminus⟩ :=
-    AlgebraicGeometry.Scheme.Modules.CechTrivialisation.exists_refinement_transition_eq h 𝒰 𝒲 lam
-    hlam M τ
-  let w' : Module.Dual k V →ₗ[k] (OModulePresheaf.unit fk').cochain (𝒲.comap i') 1 :=
-    (unitPullbackLin hk hfk (𝒲.comap i') (𝒰.comap i) lam hlamk 1).comp w
-  have hw'eq : ∀ ξ, w' ξ = OModulePresheaf.unitPullback (πX := fk') hk (𝒲.comap i') (𝒰.comap i) lam
-    hlamk 1 (w ξ) :=
-    fun ξ => rfl
-  refine ⟨w', hw'eq, ?_⟩
-  let E : ∀ a : 𝒲.ι, Γ(X', 𝒲.U a) := fun a => (h.appLE (𝒰.U (lam a)) (𝒲.U a) (hlam a)).hom (e (lam
-    a))
-  let E' : ∀ a : 𝒲.ι, Γ(X', 𝒲.U a) := fun a => (h.appLE (𝒰.U (lam a)) (𝒲.U a) (hlam a)).hom (e'
-    (lam a))
-  refine ⟨τ', E, E', fun a => by simp only [E, E', ← map_mul, hee', map_one], ?_, ?_⟩
+  obtain ⟨τ, base, read⟩ := hw.adapted
+  obtain ⟨σ, chart, same, forward, backward⟩ :=
+    CechTrivialisation.exists_refinement_transition_eq h 𝒰 𝒲 lam hlam M τ
+  let K := 𝒰.preimage i
+  let L := 𝒲.preimage i'
+  obtain ⟨T, act⟩ := OModulePresheaf.exists_linearMap_apply_eq_unitPullback fk' fk hk hfk L K
+    lam hlamk 1
+  refine ⟨T.comp w, fun ξ => act (w ξ), σ, fun _ => 1, fun _ => 1, fun _ => one_mul _, ?_, ?_⟩
   · intro a
-    rw [AlgebraicGeometry.Scheme.Modules.unitAutSection_comap_refinement_eq_appLE g g' h h₀ hh₀ 𝒰 𝒲
-      lam hlam M τ τ' a (hτ'chart a) φ₀, ← hdisc (lam a)]
-    change ((h.appLE (𝒰.U (lam a)) (𝒲.U a) (hlam a)) ≫ g'.app (𝒲.U a)).hom (e (lam a)) =
-      (g.app (𝒰.U (lam a)) ≫ h₀.appLE _ _ _).hom (e (lam a))
-    rw [Scheme.Hom.app_eq_appLE g', Scheme.Hom.appLE_comp_appLE, Scheme.Hom.app_eq_appLE g,
-      Scheme.Hom.appLE_comp_appLE]
-    have key : ∀ (p q : X₀' ⟶ X) (hpq : p = q) (e₁ : g' ⁻¹ᵁ 𝒲.U a ≤ p ⁻¹ᵁ 𝒰.U (lam a))
-        (e₂ : g' ⁻¹ᵁ 𝒲.U a ≤ q ⁻¹ᵁ 𝒰.U (lam a)),
-        (p.appLE (𝒰.U (lam a)) _ e₁).hom (e (lam a)) = (q.appLE (𝒰.U (lam a)) _ e₂).hom (e (lam a))
-          := by
-      intro p q hpq e₁ e₂; subst hpq; rfl
-    exact key _ _ hh₀.symm _ _
-  · intro s
-    let : ∀ index : 𝒰.Idx 1,
-        AddCommGroup ((OModulePresheaf.unit fk).obj ((𝒰.comap i).inter index)) :=
-      fun index => (OModulePresheaf.unit fk).addCommGroup ((𝒰.comap i).inter index)
-    let : ∀ index : 𝒰.Idx 1,
-        Module k ((OModulePresheaf.unit fk).obj ((𝒰.comap i).inter index)) :=
-      fun index => (OModulePresheaf.unit fk).module ((𝒰.comap i).inter index)
-    let : ∀ index : 𝒲.Idx 1,
-        AddCommGroup ((OModulePresheaf.unit fk').obj ((𝒲.comap i').inter index)) :=
-      fun index => (OModulePresheaf.unit fk').addCommGroup ((𝒲.comap i').inter index)
-    let : ∀ index : 𝒲.Idx 1,
-        Module k ((OModulePresheaf.unit fk').obj ((𝒲.comap i').inter index)) :=
-      fun index => (OModulePresheaf.unit fk').module ((𝒲.comap i').inter index)
-    have resE : ∀ (c : 𝒰.ι) (x : Γ(X, 𝒰.U c)) (j : Fin 2) (p : 𝒲.U (s.1 j) ≤ h ⁻¹ᵁ 𝒰.U c),
-        (X'.presheaf.map (homOfLE (𝒲.inter_le s j)).op).hom ((h.appLE (𝒰.U c) (𝒲.U (s.1 j)) p).hom
-          x) =
-          (h.appLE (𝒰.U c) (𝒲.inter s) ((𝒲.inter_le s j).trans p)).hom x := by
-      intro c x j p
-      exact congrArg (fun q => q.hom x) (Scheme.Hom.appLE_map h p (homOfLE (𝒲.inter_le s j)).op)
-    have keyE : ∀ (c d : 𝒰.ι) (hcd : c = d) (x : ∀ a, Γ(X, 𝒰.U a)) (p : 𝒲.inter s ≤ h ⁻¹ᵁ 𝒰.U c) (q
-      : 𝒲.inter s ≤ h ⁻¹ᵁ 𝒰.U d),
-        (h.appLE (𝒰.U c) (𝒲.inter s) p).hom (x c) = (h.appLE (𝒰.U d) (𝒲.inter s) q).hom (x d) := by
-      intro c d hcd x p q; subst hcd; rfl
-    have hs01 : s.1 0 < s.1 1 := s.2 (by decide)
-    rw [resE (lam (s.1 0)) (e' (lam (s.1 0))) 0 (hlam _), resE (lam (s.1 1)) (e (lam (s.1 1))) 1
-      (hlam _)]
-    rcases lt_trichotomy (lam (s.1 0)) (lam (s.1 1)) with hlt | heq | hgt
-    · have hinj : Function.Injective (lam ∘ s.1) := injective_pair _ hlt.ne
-      have hsort : Tuple.sort (lam ∘ s.1) = Equiv.refl _ := Tuple.sort_eq_refl_iff_monotone.mpr
-        (monotone_pair _ hlt.le)
-      set σ := 𝒲.sortIdx 𝒰 lam s hinj with hσ
-      have hσ0 : σ.1 0 = lam (s.1 0) := by
-        change ((lam ∘ s.1) ∘ ⇑(Tuple.sort (lam ∘ s.1))) 0 = _; rw [hsort]; rfl
-      have hσ1 : σ.1 1 = lam (s.1 1) := by
-        change ((lam ∘ s.1) ∘ ⇑(Tuple.sort (lam ∘ s.1))) 1 = _; rw [hsort]; rfl
-      have P : 𝒲.inter s ≤ h ⁻¹ᵁ 𝒰.inter σ := 𝒲.inter_le_preimage_inter_sortIdx h 𝒰 lam hlam s hinj
-      have hread' := AlgebraicGeometry.SmallExtension.IsFibreReading.appLE_of_comp_eq V ι f f' fk
-        fk' i i' h hh hk hhk hfk
-        (𝒰.inter σ) ((𝒰.comap i).inter σ) (𝒰.comap_inter_le i σ) (𝒲.inter s) P ((𝒲.comap i').inter
-          s)
-        (𝒲.comap_inter_le i' s) ((𝒲.comap i').inter_le_preimage_inter_sortIdx hk (𝒰.comap i) lam
-          hlamk s hinj)
-        _ ((LinearMap.proj (R := k)
-          (φ := fun index : 𝒰.Idx 1 =>
-            (OModulePresheaf.unit fk).obj ((𝒰.comap i).inter index)) σ).comp w) ((LinearMap.proj (R
-              := k)
-          (φ := fun index : 𝒲.Idx 1 =>
-            (OModulePresheaf.unit fk').obj ((𝒲.comap i').inter index)) s).comp w')
-        (fun ξ => unitPullback_one_of_lt hk (𝒲.comap i') (𝒰.comap i) lam hlamk (w ξ) s hinj hlt)
-          (hread σ)
-      have hδ : τ'.transition s *
-            (h.appLE (𝒰.U (lam (s.1 0))) (𝒲.inter s) ((𝒲.inter_le s 0).trans (hlam _))).hom (e'
-              (lam (s.1 0))) *
-            (h.appLE (𝒰.U (lam (s.1 1))) (𝒲.inter s) ((𝒲.inter_le s 1).trans (hlam _))).hom (e (lam
-              (s.1 1))) - 1 =
-          (h.appLE (𝒰.inter σ) (𝒲.inter s) P).hom
-          (τ.transition σ * (X.presheaf.map (homOfLE (𝒰.inter_le σ 0)).op).hom (e' (σ.1 0)) *
-            (X.presheaf.map (homOfLE (𝒰.inter_le σ 1)).op).hom (e (σ.1 1)) - 1) := by
-        rw [hTplus s hinj hlt, map_sub, map_one, map_mul, map_mul]
-        change _ = (h.appLE (𝒰.inter σ) (𝒲.inter s) P).hom (τ.transition σ) *
-          (h.appLE (𝒰.inter σ) (𝒲.inter s) P).hom ((X.presheaf.map (homOfLE (𝒰.inter_le σ
-            0)).op).hom (e' (σ.1 0))) *
-          (h.appLE (𝒰.inter σ) (𝒲.inter s) P).hom ((X.presheaf.map (homOfLE (𝒰.inter_le σ
-            1)).op).hom (e (σ.1 1))) - 1
-        have r0 := congrArg (fun q => q.hom (e' (σ.1 0))) (Scheme.Hom.map_appLE h P (homOfLE
-          (𝒰.inter_le σ 0)).op)
-        have r1 := congrArg (fun q => q.hom (e (σ.1 1))) (Scheme.Hom.map_appLE h P (homOfLE
-          (𝒰.inter_le σ 1)).op)
-        simp only [CommRingCat.hom_comp, RingHom.comp_apply] at r0 r1
-        rw [r0, r1, keyE _ _ hσ0 e' _ ((𝒲.inter_le s 0).trans (hlam _)), keyE _ _ hσ1 e _
-          ((𝒲.inter_le s 1).trans (hlam _))]
-        rfl
-      exact (congrArg (fun δ : Γ(X', 𝒲.inter s) =>
-        IsFibreReading V ι f' fk' i' (𝒲.inter s) ((𝒲.comap i').inter s)
-          (𝒲.comap_inter_le i' s) δ
-          ((LinearMap.proj (R := k)
-            (φ := fun index : 𝒲.Idx 1 =>
-              (OModulePresheaf.unit fk').obj ((𝒲.comap i').inter index)) s).comp w')) hδ).mpr hread'
-    · have hninj : ¬ Function.Injective (lam ∘ s.1) := fun hinj => absurd (hinj heq) (by decide)
-      have hzero : (LinearMap.proj (R := k)
-          (φ := fun index : 𝒲.Idx 1 =>
-            (OModulePresheaf.unit fk').obj ((𝒲.comap i').inter index)) s).comp w' = 0 := by
-        ext ξ
-        change OModulePresheaf.unitPullback (πX := fk') hk (𝒲.comap i') (𝒰.comap i)
-          lam hlamk 1 (w ξ) s = 0
-        exact OModulePresheaf.unitPullback_apply_of_not_injective hk (𝒲.comap i') (𝒰.comap i) lam
-          hlamk 1 (w ξ) s hninj
-      have hone : (h.appLE (𝒰.U (lam (s.1 0))) (𝒲.inter s) ((𝒲.inter_le s 0).trans (hlam _))).hom
-        (e' (lam (s.1 0))) *
-          (h.appLE (𝒰.U (lam (s.1 1))) (𝒲.inter s) ((𝒲.inter_le s 1).trans (hlam _))).hom (e (lam
-            (s.1 1))) = 1 := by
-        rw [keyE _ _ heq.symm e ((𝒲.inter_le s 1).trans (hlam _)) ((𝒲.inter_le s 0).trans (hlam
-          _)), ← map_mul,
-          mul_comm, hee', map_one]
-      have hδ : τ'.transition s *
-            (h.appLE (𝒰.U (lam (s.1 0))) (𝒲.inter s) ((𝒲.inter_le s 0).trans (hlam _))).hom (e'
-              (lam (s.1 0))) *
-            (h.appLE (𝒰.U (lam (s.1 1))) (𝒲.inter s) ((𝒲.inter_le s 1).trans (hlam _))).hom (e (lam
-              (s.1 1))) - 1 = 0 := by
-        rw [hT0 s heq, one_mul, hone, sub_self]
-      exact (congrArg₂ (fun (δ : Γ(X', 𝒲.inter s))
-          (z : Module.Dual k V →ₗ[k] (OModulePresheaf.unit fk').obj ((𝒲.comap i').inter s)) =>
-        IsFibreReading V ι f' fk' i' (𝒲.inter s) ((𝒲.comap i').inter s)
-          (𝒲.comap_inter_le i' s) δ z) hδ hzero).mpr
-        (isFibreReading_zero_add_mul_neg_restrict_and_exists_isFibreReading
-          V ι f' fk' i' (𝒲.inter s) ((𝒲.comap i').inter s) (𝒲.comap_inter_le i' s)).1
-    · have hinj : Function.Injective (lam ∘ s.1) := injective_pair _ hgt.ne'
-      have hsort : Tuple.sort (lam ∘ s.1) = Equiv.swap 0 1 := sort_pair_eq_swap _ hgt
-      set σ := 𝒲.sortIdx 𝒰 lam s hinj with hσ
-      have hσ0 : σ.1 0 = lam (s.1 1) := by
-        change ((lam ∘ s.1) ∘ ⇑(Tuple.sort (lam ∘ s.1))) 0 = _; rw [hsort]; rfl
-      have hσ1 : σ.1 1 = lam (s.1 0) := by
-        change ((lam ∘ s.1) ∘ ⇑(Tuple.sort (lam ∘ s.1))) 1 = _; rw [hsort]; rfl
-      have P : 𝒲.inter s ≤ h ⁻¹ᵁ 𝒰.inter σ := 𝒲.inter_le_preimage_inter_sortIdx h 𝒰 lam hlam s hinj
-      have hread' := AlgebraicGeometry.SmallExtension.IsFibreReading.appLE_of_comp_eq V ι f f' fk
-        fk' i i' h hh hk hhk hfk
-        (𝒰.inter σ) ((𝒰.comap i).inter σ) (𝒰.comap_inter_le i σ) (𝒲.inter s) P ((𝒲.comap i').inter
-          s)
-        (𝒲.comap_inter_le i' s) ((𝒲.comap i').inter_le_preimage_inter_sortIdx hk (𝒰.comap i) lam
-          hlamk s hinj)
-        _ ((LinearMap.proj (R := k)
-          (φ := fun index : 𝒰.Idx 1 =>
-            (OModulePresheaf.unit fk).obj ((𝒰.comap i).inter index)) σ).comp w) (-((LinearMap.proj
-              (R := k)
-          (φ := fun index : 𝒲.Idx 1 =>
-            (OModulePresheaf.unit fk').obj ((𝒲.comap i').inter index)) s).comp w'))
-        (fun ξ => by
-          change -(OModulePresheaf.unitPullback (πX := fk') hk (𝒲.comap i') (𝒰.comap i) lam hlamk 1
-            (w ξ) s) = _
-          rw [unitPullback_one_of_gt hk (𝒲.comap i') (𝒰.comap i) lam hlamk (w ξ) s hinj hgt]
-          exact neg_neg _) (hread σ)
-      have hneg := ((isFibreReading_zero_add_mul_neg_restrict_and_exists_isFibreReading
-        V ι f' fk' i' (𝒲.inter s) ((𝒲.comap i').inter s)
-          (𝒲.comap_inter_le i' s)).2.2.2.1 _ _ hread')
-      rw [neg_neg] at hneg
-      have hD2 := mul_self_eq_zero_of_isFibreReading V ι hJ f' fk' i' _ _ _ _ _ hread'
-      set D : Γ(X', 𝒲.inter s) := ((h.appLE (𝒰.inter σ) (𝒲.inter s) P).hom
-        (τ.transition σ * (X.presheaf.map (homOfLE (𝒰.inter_le σ 0)).op).hom (e' (σ.1 0)) *
-          (X.presheaf.map (homOfLE (𝒰.inter_le σ 1)).op).hom (e (σ.1 1)) - 1)) with hD
-      have r0 := congrArg (fun q => q.hom (e' (σ.1 0))) (Scheme.Hom.map_appLE h P (homOfLE
-        (𝒰.inter_le σ 0)).op)
-      have r1 := congrArg (fun q => q.hom (e (σ.1 1))) (Scheme.Hom.map_appLE h P (homOfLE
-        (𝒰.inter_le σ 1)).op)
-      simp only [CommRingCat.hom_comp, RingHom.comp_apply] at r0 r1
-      have hD' : 1 + D = (h.appLE (𝒰.inter σ) (𝒲.inter s) P).hom (τ.transition σ) *
-          (h.appLE (𝒰.U (lam (s.1 1))) (𝒲.inter s) ((𝒲.inter_le s 1).trans (hlam _))).hom (e' (lam
-            (s.1 1))) *
-          (h.appLE (𝒰.U (lam (s.1 0))) (𝒲.inter s) ((𝒲.inter_le s 0).trans (hlam _))).hom (e (lam
-            (s.1 0))) := by
-        rw [hD, map_sub, map_one, map_mul, map_mul, r0, r1,
-          keyE _ _ hσ0 e' _ ((𝒲.inter_le s 1).trans (hlam _)), keyE _ _ hσ1 e _ ((𝒲.inter_le s
-            0).trans (hlam _))]
-        abel
-      have hprod : (1 + (τ'.transition s *
-            (h.appLE (𝒰.U (lam (s.1 0))) (𝒲.inter s) ((𝒲.inter_le s 0).trans (hlam _))).hom (e'
-              (lam (s.1 0))) *
-            (h.appLE (𝒰.U (lam (s.1 1))) (𝒲.inter s) ((𝒲.inter_le s 1).trans (hlam _))).hom (e (lam
-              (s.1 1))) - 1)) *
-          (1 + D) = 1 := by
-        rw [hD']
-        have hT := hTminus s hinj hgt
-        have h0 : (h.appLE (𝒰.U (lam (s.1 0))) (𝒲.inter s) ((𝒲.inter_le s 0).trans (hlam _))).hom
-          (e' (lam (s.1 0))) *
-            (h.appLE (𝒰.U (lam (s.1 0))) (𝒲.inter s) ((𝒲.inter_le s 0).trans (hlam _))).hom (e (lam
-              (s.1 0))) = 1 := by
-          rw [← map_mul, mul_comm, hee', map_one]
-        have h1 : (h.appLE (𝒰.U (lam (s.1 1))) (𝒲.inter s) ((𝒲.inter_le s 1).trans (hlam _))).hom
-          (e (lam (s.1 1))) *
-            (h.appLE (𝒰.U (lam (s.1 1))) (𝒲.inter s) ((𝒲.inter_le s 1).trans (hlam _))).hom (e'
-              (lam (s.1 1))) = 1 := by
-          rw [← map_mul, hee', map_one]
-        have hT' : τ'.transition s * (h.appLE (𝒰.inter σ) (𝒲.inter s) P).hom (τ.transition σ) = 1
-          := hT
-        linear_combination ((h.appLE (𝒰.U (lam (s.1 0))) (𝒲.inter s) ((𝒲.inter_le s 0).trans (hlam
-          _))).hom (e' (lam (s.1 0))) * (h.appLE (𝒰.U (lam (s.1 1))) (𝒲.inter s) ((𝒲.inter_le s
-          1).trans (hlam _))).hom (e (lam (s.1 1))) * (h.appLE (𝒰.U (lam (s.1 1))) (𝒲.inter s)
-          ((𝒲.inter_le s 1).trans (hlam _))).hom (e' (lam (s.1 1))) * (h.appLE (𝒰.U (lam (s.1 0)))
-          (𝒲.inter s) ((𝒲.inter_le s 0).trans (hlam _))).hom (e (lam (s.1 0)))) * hT' +
-          ((h.appLE (𝒰.U (lam (s.1 0))) (𝒲.inter s) ((𝒲.inter_le s 0).trans (hlam _))).hom (e' (lam
-            (s.1 0))) * (h.appLE (𝒰.U (lam (s.1 0))) (𝒲.inter s) ((𝒲.inter_le s 0).trans (hlam
-            _))).hom (e (lam (s.1 0)))) * h1 + h0
-      have hinv : (1 + D) * (1 - D) = 1 := by linear_combination (-1 : _) * hD2
-      have hδ' : τ'.transition s *
-            (h.appLE (𝒰.U (lam (s.1 0))) (𝒲.inter s) ((𝒲.inter_le s 0).trans (hlam _))).hom (e'
-              (lam (s.1 0))) *
-            (h.appLE (𝒰.U (lam (s.1 1))) (𝒲.inter s) ((𝒲.inter_le s 1).trans (hlam _))).hom (e (lam
-              (s.1 1))) - 1 = -D := by
-        linear_combination (1 - D) * hprod + (1 + (τ'.transition s *
-            (h.appLE (𝒰.U (lam (s.1 0))) (𝒲.inter s) ((𝒲.inter_le s 0).trans (hlam _))).hom (e'
-              (lam (s.1 0))) *
-            (h.appLE (𝒰.U (lam (s.1 1))) (𝒲.inter s) ((𝒲.inter_le s 1).trans (hlam _))).hom (e (lam
-              (s.1 1))) - 1)) * hD2
-      rw [hδ']
-      exact hneg
-end SmallExtension_exists_isPicDeformationCocycle_pullback_eq_unitPullback
-end AlgebraicCurves.Geometry.Picard.Proofs
-end ProofImplementation
+    refine Eq.trans ?_ (unitAutSection_comap_refinement_eq_appLE g g' h h₀ hh₀ 𝒰 𝒲 lam
+      hlam M τ σ a (chart a) φ₀).symm
+    erw [base, Iso.symm_self_id, unitAutSection_refl, map_one, map_one]
+    rfl
+  intro s
+  simp only [map_one, mul_one]
+  let value := (LinearMap.proj (R := k) (φ := fun t : L.Idx 1 =>
+    (OModulePresheaf.unit fk').obj (L.inter t)) s).comp (T.comp w)
+  have compute (ξ) : value ξ =
+      OModulePresheaf.unitPullback (πX := fk') hk L K lam hlamk 1 (w ξ) s :=
+    congrFun (act (w ξ)) s
+  obtain ⟨zero, _, _, neg, _, _⟩ :=
+    isFibreReading_zero_add_mul_neg_restrict_and_exists_isFibreReading
+    V ι f' fk' i' (𝒲.inter s) (L.inter s) (𝒲.preimage_inter i' s).le
+  change IsFibreReading V ι f' fk' i' _ _ (𝒲.preimage_inter i' s).le (σ.transition s - 1) value
+  let v := lam ∘ s.val
+  have transport (inj : Function.Injective v)
+      (z : Module.Dual k V →ₗ[k] (OModulePresheaf.unit fk').obj (L.inter s))
+      (hz : ∀ ξ, z ξ = (hk.appLE (K.inter (L.sortIdx K lam s inj)) (L.inter s)
+        (L.inter_le_preimage_inter_sortIdx hk K lam hlamk s inj)).hom
+          (w ξ (L.sortIdx K lam s inj))) :=
+    IsFibreReading.appLE_of_comp_eq V ι f f' fk fk' i i' h hh hk hhk hfk
+      _ _ _ (𝒲.inter s) (𝒲.inter_le_preimage_inter_sortIdx h 𝒰 lam hlam s inj)
+      (L.inter s) (𝒲.preimage_inter i' s).le
+      (L.inter_le_preimage_inter_sortIdx hk K lam hlamk s inj)
+      _ _ z hz (read (𝒲.sortIdx 𝒰 lam s inj))
+  rcases lt_trichotomy (v 0) (v 1) with lt | eq | gt
+  · obtain ⟨inj, sorted⟩ := ordered_pair v (Equiv.refl _) lt
+    have pulled := transport inj value (by
+      intro ξ
+      erw [compute, OModulePresheaf.unitPullback_apply_of_injective hk L K lam hlamk 1 (w ξ) s inj,
+        show Tuple.sort (lam ∘ s.val) = Equiv.refl _ from sorted, Equiv.Perm.sign_refl,
+        Units.val_one, one_smul]
+      rfl)
+    rw [map_sub, map_one] at pulled
+    rw [forward s inj lt]
+    exact pulled
+  · have collapsed : value = 0 := by
+      ext ξ
+      rw [compute]
+      exact OModulePresheaf.unitPullback_apply_of_not_injective hk L K lam hlamk 1 (w ξ) s
+        (fun inj => (by decide : (0 : Fin 2) ≠ 1) (inj eq))
+    rw [same s eq, sub_self, collapsed]
+    exact zero
+  · obtain ⟨inj, sorted⟩ := ordered_pair v (Equiv.swap 0 1) gt
+    have pulled := transport inj (-value) (by
+      intro ξ
+      erw [LinearMap.neg_apply, compute,
+        OModulePresheaf.unitPullback_apply_of_injective hk L K lam hlamk 1 (w ξ) s inj,
+        show Tuple.sort (lam ∘ s.val) = Equiv.swap 0 1 from sorted,
+        Equiv.Perm.sign_swap (by decide), Units.val_neg, Units.val_one, neg_smul, one_smul,
+        neg_neg]
+      rfl)
+    rw [map_sub, map_one] at pulled
+    have sq := pulled.mul_eq_zero pulled hJ
+    have opposite := neg _ _ pulled
+    rw [neg_neg] at opposite
+    rw [reverse_edge _ _ (backward s inj gt) sq]
+    exact opposite
+
+end AlgebraicGeometry.SmallExtension

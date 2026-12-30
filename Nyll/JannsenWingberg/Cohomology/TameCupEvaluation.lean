@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -73,20 +73,20 @@ def relativeTamePreimageEvaluation
     (hproj : ∀ x, (θ x).right = q (tameProjection p h (fromRelativeFree p h x))) :
     ((κ.comp q.toMonoidHom).comp ((tameProjection p h).comp
       (fromRelativeFree p h)).toMonoidHom).ker →ₜ* Heisenberg half where
-  toFun x := (θ x.1).left 1
+  toFun x := (θ x.val).left 1
   map_one' := by
     change (θ 1).left 1 = 1
     rw [map_one]
     rfl
   map_mul' x y := by
-    have hx : κ (θ x.1).right = 1 := by
+    have hx : κ (θ x.val).right = 1 := by
       rw [hproj]
-      exact MonoidHom.mem_ker.mp x.2
-    change (θ (x.1 * y.1)).left 1 = (θ x.1).left 1 * (θ y.1).left 1
+      exact MonoidHom.mem_ker.mp x.property
+    change (θ (x.val * y.val)).left 1 = (θ x.val).left 1 * (θ y.val).left 1
     rw [map_mul, permutationalWreathProduct_mul_left_apply, hTranslate, hx, mul_one]
   continuous_toFun :=
     (continuous_of_discreteTopology (f := fun w : W[half, Δ, T] => w.left 1)).comp
-      (θ.continuous_toFun.comp continuous_subtype_val)
+      (θ.continuous_toFun.comp continuous_subtypeVal)
 
 /-- Evaluation on the marked relative preimage is the left coordinate at the identity. -/
 @[simp] theorem relativeTamePreimageEvaluation_apply
@@ -96,7 +96,7 @@ def relativeTamePreimageEvaluation
     (hproj : ∀ x, (θ x).right = q (tameProjection p h (fromRelativeFree p h x)))
     (x : ((κ.comp q.toMonoidHom).comp ((tameProjection p h).comp
       (fromRelativeFree p h)).toMonoidHom).ker) :
-    relativeTamePreimageEvaluation p h q κ hTranslate θ hproj x = (θ x.1).left 1 := rfl
+    relativeTamePreimageEvaluation p h q κ hTranslate θ hproj x = (θ x.val).left 1 := rfl
 
 /-- The central coordinate at a tame index is the value of the evaluation lift on the
 corresponding conjugate of the relative wild relator. -/
@@ -111,7 +111,7 @@ theorem relativeTamePreimageEvaluation_conj_relator
     let r : RelativeFree p := ProPResidual.mk p wild {freeTameRelator p} (freeWildRelator p h)
     ∃ x : ((κ.comp q.toMonoidHom).comp ((tameProjection p h).comp
         (fromRelativeFree p h)).toMonoidHom).ker,
-      x.1 = s * r * s⁻¹ ∧ relativeTamePreimageEvaluation p h q κ hTranslate θ hproj x =
+      x.val = s * r * s⁻¹ ∧ relativeTamePreimageEvaluation p h q κ hTranslate θ hproj x =
         Heisenberg.centralInclusion (Multiplicative.ofAdd
           (a (κ (q (tameProjection p h (fromRelativeFree p h s)))))) := by
   let r : RelativeFree p := ProPResidual.mk p wild {freeTameRelator p} (freeWildRelator p h)

@@ -22,7 +22,7 @@ namespace AlgebraicGeometry.GroupSchemes
 
 /-- The identity of the base, with its canonical trivial group law, is an abelian scheme. -/
 instance trivial_isAbelianScheme (S : Scheme.{u}) :
-    IsAbelianScheme (CommGrp.trivial (Over S)) where
+    GroupSchemes.IsAbelianScheme (CommGrp.trivial (Over S)) where
   toSmooth := by
     change Smooth (𝟙 S)
     infer_instance

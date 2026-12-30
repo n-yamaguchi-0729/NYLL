@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_IsAlgClosed_exists_algEquiv_apply_eq_add_algebraMap_of_transcendental.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -16,9 +10,12 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.AlgebraicIndependent.Adjoin
 public import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 public import Mathlib.Tactic.Conv
+public import Mathlib.Algebra.MvPolynomial.Monad
+import Mathlib.RingTheory.Algebraic.Integral
+import StacksFrontier.FieldTheory.IsAlgClosed.TranscendentalTranslation
 
 /-!
-# Is Alg Closed exists alg Equiv apply eq add algebra Map of transcendental
+# Translation of a transcendental element by a scalar
 -/
 
 @[expose] public section
@@ -38,84 +35,64 @@ variable {K : Type*} [Field K] {ι : Type*}
 noncomputable def shift (c : ι → K) : MvPolynomial ι K →ₐ[K] MvPolynomial ι K :=
   aeval fun i => X i + C (c i)
 
-@[scoped simp] theorem shift_X (c : ι → K) (i : ι) : shift c (X i) = X i + C (c i) := by
-  simp only [shift, aeval_eq_bind₁, bind₁_X_right]
+@[scoped simp] theorem shift_X (c : ι → K) (i : ι) : shift c (X i) = X i + C (c i) :=
+  aeval_X (fun j => X j + C (c j)) i
 
-theorem shift_comp_shift_neg (c : ι → K) : (shift c).comp (shift (-c)) = AlgHom.id K _ := by
+theorem shift_add (c d : ι → K) : (shift c).comp (shift d) = shift (c + d) := by
   apply MvPolynomial.algHom_ext
   intro i
-  simp only [shift, aeval_eq_bind₁, Pi.neg_apply, map_neg, AlgHom.coe_comp, Function.comp_apply,
-    bind₁_X_right, map_add, algHom_C, algebraMap_eq, add_assoc, add_neg_cancel, add_zero,
-    AlgHom.coe_id, id_eq]
+  simp only [AlgHom.coe_comp, Function.comp_apply, shift_X, map_add, algHom_C, algebraMap_eq,
+    Pi.add_apply, add_assoc]
+
+theorem shift_zero : shift (0 : ι → K) = AlgHom.id K _ := by
+  apply MvPolynomial.algHom_ext
+  intro i
+  change shift (0 : ι → K) (X i) = X i
+  rw [shift_X, Pi.zero_apply, map_zero, add_zero]
+
+theorem shift_comp_shift_neg (c : ι → K) : (shift c).comp (shift (-c)) = AlgHom.id K _ := by
+  rw [shift_add, add_neg_cancel, shift_zero]
 
 theorem shift_neg_comp_shift (c : ι → K) : (shift (-c)).comp (shift c) = AlgHom.id K _ := by
-  simpa using shift_comp_shift_neg (-c)
+  rw [shift_add, neg_add_cancel, shift_zero]
 
-/-- The polynomial algebra equivalence whose inverse translates each variable by the opposite
-scalar. -/
+/-- Translation with the opposite translation as inverse. -/
 noncomputable def shiftEquiv (c : ι → K) : MvPolynomial ι K ≃ₐ[K] MvPolynomial ι K :=
   AlgEquiv.ofAlgHom (shift c) (shift (-c)) (shift_comp_shift_neg c) (shift_neg_comp_shift c)
 
-@[scoped simp] theorem shiftEquiv_X (c : ι → K) (i : ι) : shiftEquiv c (X i) = X i + C (c i) := by
-  simp only [shiftEquiv, AlgEquiv.ofAlgHom_apply, shift_X]
+@[scoped simp] theorem shiftEquiv_X (c : ι → K) (i : ι) : shiftEquiv c (X i) = X i + C (c i) :=
+  shift_X c i
 
-@[scoped simp] theorem shiftEquiv_C (c : ι → K) (k : K) : shiftEquiv c (C k) = C k := by
-  simp only [shiftEquiv, shift, aeval_eq_bind₁, Pi.neg_apply, map_neg, AlgEquiv.ofAlgHom_apply,
-    algHom_C, algebraMap_eq]
+@[scoped simp] theorem shiftEquiv_C (c : ι → K) (k : K) : shiftEquiv c (C k) = C k :=
+  (shiftEquiv c).commutes k
 
 end TranslateTranscendental
 
-open TranslateTranscendental in
+/-- Scaling a transcendental element reduces translation by a nonzero scalar to translation
+by one over the same base field. -/
 theorem _root_.IsAlgClosed.exists_algEquiv_apply_eq_add_algebraMap_of_transcendental
     (K K' : Type*) [Field K] [Field K'] [Algebra K K'] [IsAlgClosed K']
     (t : K') (ht : Transcendental K t) (a : K) :
     ∃ τ : K' ≃ₐ[K] K', τ t = t + algebraMap K K' a := by
-  classical
-  have hind : AlgebraicIndepOn K id ({t} : Set K') :=
-    (algebraicIndependent_singleton_iff (R := K) (x := fun i : ({t} : Set K') => (id (i : K')))
-      ⟨t, Set.mem_singleton t⟩).mpr ht
-  obtain ⟨B, htB, hB⟩ := exists_isTranscendenceBasis_superset hind
-  set L : IntermediateField K K' := IntermediateField.adjoin K (Set.range ((↑) : B → K')) with hL
-  have : Algebra.IsAlgebraic L K' := hB.isAlgebraic_field
-  have : IsAlgClosure L K' := ⟨inferInstance, inferInstance⟩
-  let t₀ : B := ⟨t, htB (Set.mem_singleton t)⟩
-  let c : B → K := fun i => if i = t₀ then a else 0
-  let φ : MvPolynomial B K ≃ₐ[K] MvPolynomial B K := shiftEquiv c
-  let φF : FractionRing (MvPolynomial B K) ≃+* FractionRing (MvPolynomial B K) :=
-    IsFractionRing.ringEquivOfRingEquiv φ.toRingEquiv
-  let e := hB.1.aevalEquivField
-  let ψ : L ≃+* L := (e.symm.toRingEquiv.trans φF).trans e.toRingEquiv
-  have hφF_alg : ∀ p : MvPolynomial B K,
-      φF (algebraMap (MvPolynomial B K) (FractionRing (MvPolynomial B K)) p) =
-        algebraMap _ _ (φ p) := fun p =>
-    IsFractionRing.ringEquivOfRingEquiv_algebraMap φ.toRingEquiv p
-  have hψK : ∀ k : K, ψ (algebraMap K L k) = algebraMap K L k := by
-    intro k
-    simp only [ψ, RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv, AlgEquiv.commutes]
-    rw [IsScalarTower.algebraMap_apply K (MvPolynomial B K) (FractionRing (MvPolynomial B K)),
-      hφF_alg, MvPolynomial.algebraMap_eq, show φ (C k) = C k from shiftEquiv_C c k,
-      ← MvPolynomial.algebraMap_eq,
-      ← IsScalarTower.algebraMap_apply K (MvPolynomial B K) (FractionRing (MvPolynomial B K)),
-      AlgEquiv.commutes]
-  have het : (e (algebraMap (MvPolynomial B K) _ (X t₀)) : K') = t := by
-    rw [AlgebraicIndependent.aevalEquivField_algebraMap_apply_coe, aeval_X]
-  have hψt : (ψ (e (algebraMap (MvPolynomial B K) _ (X t₀))) : K') = t + algebraMap K K' a := by
-    simp only [ψ, RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv, AlgEquiv.symm_apply_apply]
-    rw [hφF_alg, AlgebraicIndependent.aevalEquivField_algebraMap_apply_coe,
-      show φ (X t₀) = X t₀ + C (c t₀) from shiftEquiv_X c t₀]
-    simp only [↓reduceIte, map_add, aeval_X, algHom_C, t₀, c]
-  let E : K' ≃+* K' := IsAlgClosure.equivOfEquiv K' K' ψ
-  have hE : ∀ s : L, E (algebraMap L K' s) = algebraMap L K' (ψ s) :=
-    fun s => IsAlgClosure.equivOfEquiv_algebraMap K' K' ψ s
-  have hEK : ∀ k : K, E (algebraMap K K' k) = algebraMap K K' k := by
-    intro k
-    rw [IsScalarTower.algebraMap_apply K L K', hE, hψK]
-  refine ⟨{ E with commutes' := hEK }, ?_⟩
-  change E t = t + algebraMap K K' a
-  conv_lhs => rw [← het]
-  rw [show ((e (algebraMap (MvPolynomial B K) _ (X t₀)) : L) : K') =
-      algebraMap L K' (e (algebraMap (MvPolynomial B K) _ (X t₀))) from rfl, hE]
-  exact hψt
+  by_cases ha : a = 0
+  · refine ⟨AlgEquiv.refl, ?_⟩
+    change t = _
+    rw [ha, map_zero, add_zero]
+  have ne : algebraMap K K' a ≠ 0 := (map_ne_zero_iff _ (algebraMap K K').injective).mpr ha
+  let z := t / algebraMap K K' a
+  have recover : z * algebraMap K K' a = t := div_mul_cancel₀ t ne
+  have hz : Transcendental K z := by
+    intro h
+    apply ht
+    rw [← recover]
+    exact h.mul (isAlgebraic_algebraMap a)
+  obtain ⟨σ, move⟩ := IsAlgClosed.exists_algEquiv_apply_eq_add_one hz
+  refine ⟨σ, ?_⟩
+  calc
+    σ t = σ (z * algebraMap K K' a) := congrArg σ recover.symm
+    _ = t + algebraMap K K' a := by
+      rw [map_mul, σ.commutes, move, add_mul, recover, one_mul]
+
 end IsAlgClosed_exists_algEquiv_apply_eq_add_algebraMap_of_transcendental
 end AlgebraicCurves.Foundations.FieldTheory.Proofs
 end ProofImplementation

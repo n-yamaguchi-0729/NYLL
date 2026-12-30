@@ -69,12 +69,12 @@ theorem congruentOne_doublePoint_iff (v : Place K F) {π : v.toValuationSubring}
 /-- First principal units have residue value one. -/
 theorem higherUnit_hasValue_one (v : Place K F) {π : v.toValuationSubring}
     (hπ : Irreducible π) (u : higherUnitSubgroup π 1) :
-    v.HasValue ((u.1 : v.toValuationSubring) : F) 1 := by
+    v.HasValue ((u.val : v.toValuationSubring) : F) 1 := by
   apply (v.congruentOne_one_iff_hasValue _).mp
-  refine ⟨u.1, rfl, ?_⟩
-  apply (v.mem_congruenceUnitSubgroup 1 u.1).mp
+  refine ⟨u.val, rfl, ?_⟩
+  apply (v.mem_congruenceUnitSubgroup 1 u.val).mp
   rw [v.congruenceUnitSubgroup_eq_higherUnitSubgroup hπ 1]
-  exact u.2
+  exact u.property
 
 variable [HasPrincipalDivisors K F]
 
@@ -87,10 +87,10 @@ def principalUnitBoundary (v : Place K F) (π : v.toValuationSubring) :
 /-- On principal units, the boundary is the class of the actual rational-function divisor. -/
 theorem principalUnitBoundary_val (v : Place K F) (π : v.toValuationSubring)
     (u : higherUnitSubgroup π 1) :
-    (principalUnitBoundary v π u).toAdd.1 =
-      (doublePoint v).unitBoundary (Additive.ofMul (unitAtDoublePoint v u.1)) := by
+    (principalUnitBoundary v π u).toAdd.val =
+      (doublePoint v).unitBoundary (Additive.ofMul (unitAtDoublePoint v u.val)) := by
   change ((doublePoint v).jetBoundary
-    ((doublePoint v).jetMap (unitAtDoublePoint v u.1))).toAdd = _
+    ((doublePoint v).jetMap (unitAtDoublePoint v u.val))).toAdd = _
   rw [jetBoundary_jetMap]
   rfl
 
@@ -107,34 +107,34 @@ theorem ker_principalUnitBoundary (v : Place K F) (hv : v.IsRational)
   constructor
   · intro hu
     have hb : (doublePoint v).unitBoundary
-        (Additive.ofMul (unitAtDoublePoint v u.1)) = 0 := by
+        (Additive.ofMul (unitAtDoublePoint v u.val)) = 0 := by
       rw [← principalUnitBoundary_val]
-      exact congrArg (fun a : Multiplicative (doublePoint v).toPic0.ker => a.toAdd.1) hu
+      exact congrArg (fun a : Multiplicative (doublePoint v).toPic0.ker => a.toAdd.val) hu
     obtain ⟨c, hc⟩ := ((doublePoint v).unitBoundary_eq_zero_iff hC
-      (unitAtDoublePoint v u.1)).mp hb
+      (unitAtDoublePoint v u.val)).mp hb
     have hlocal : v.CongruentOne 2
-        (((u.1 : v.toValuationSubring) : F) / algebraMap K F (c : K)) :=
+        (((u.val : v.toValuationSubring) : F) / algebraMap K F (c : K)) :=
       ((congruentOne_single v 2 _).mp hc).2 (by decide)
     have hval := (v.congruentOne_one_iff_hasValue _).mp (hlocal.mono (by decide))
-    have hvalc : v.HasValue ((u.1 : v.toValuationSubring) : F) (c : K) := by
+    have hvalc : v.HasValue ((u.val : v.toValuationSubring) : F) (c : K) := by
       have hmul := hval.mul (v.hasValue_algebraMap (c : K))
       simpa only [div_mul_cancel₀ _ ((map_ne_zero (algebraMap K F)).mpr c.ne_zero), one_mul]
         using hmul
     have hc1 : (c : K) = 1 := hvalc.unique (higherUnit_hasValue_one v hπ u)
-    change u.1 ∈ higherUnitSubgroup π 2
-    apply (congruentOne_doublePoint_iff v hπ u.1).mp
+    change u.val ∈ higherUnitSubgroup π 2
+    apply (congruentOne_doublePoint_iff v hπ u.val).mp
     change (doublePoint v).CongruentOne
-      (((u.1 : v.toValuationSubring) : F) / algebraMap K F (c : K)) at hc
+      (((u.val : v.toValuationSubring) : F) / algebraMap K F (c : K)) at hc
     rw [hc1, map_one, div_one] at hc
     exact hc
   · intro hu
     change principalUnitBoundary v π u = 1
     change (principalUnitBoundary v π u).toAdd = 0
     apply Subtype.ext
-    change (principalUnitBoundary v π u).toAdd.1 = 0
+    change (principalUnitBoundary v π u).toAdd.val = 0
     rw [principalUnitBoundary_val]
     exact (doublePoint v).unitBoundary_eq_zero_of_congruentOne
-      (unitAtDoublePoint v u.1) ((congruentOne_doublePoint_iff v hπ u.1).mpr hu)
+      (unitAtDoublePoint v u.val) ((congruentOne_doublePoint_iff v hπ u.val).mpr hu)
 
 /-- Every double-point kernel class is represented by a first principal unit.
 The reduced rational point has trivial forgetful kernel, so its transition
@@ -146,15 +146,15 @@ theorem principalUnitBoundary_surjective (v : Place K F) (hv : v.IsRational)
   let D : Modulus K F := doublePoint v
   let E : Modulus K F := Finsupp.single v 1
   have hED : E ≤ D := Finsupp.single_le_single.mpr (by decide)
-  obtain ⟨A, hA⟩ := QuotientAddGroup.mk_surjective x.toAdd.1
-  change D.mkZero A = x.toAdd.1 at hA
+  obtain ⟨A, hA⟩ := QuotientAddGroup.mk_surjective x.toAdd.val
+  change D.mkZero A = x.toAdd.val at hA
   let B : E.divAwayZero := restrictDivisors hED A
   have hB : E.mkZero B = 0 := by
     apply (toPic0_single_one_injective v hv)
     rw [map_zero]
     change E.toPic0 (transition hED (D.mkZero A)) = 0
     rw [toPic0_transition, hA]
-    exact x.toAdd.2
+    exact x.toAdd.property
   obtain ⟨g, hg, hdiv⟩ := (QuotientAddGroup.eq_zero_iff B).mp hB
   obtain ⟨u, hu, hunit⟩ := ((congruentOne_single v 1 g).mp hg).2 one_ne_zero
   have hu1 : u ∈ higherUnitSubgroup π 1 := by

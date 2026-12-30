@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -36,7 +36,7 @@ private theorem mem_centralPTorsion (p : ℕ) {W : Type u} [Group W] (x : W) :
     x ∈ centralPTorsion p W ↔ x ∈ Subgroup.center W ∧ x ^ p = 1 := by
   constructor
   · rintro ⟨y, hy, rfl⟩
-    exact ⟨y.2, congrArg Subtype.val (show y ^ p = 1 from hy)⟩
+    exact ⟨y.property, congrArg Subtype.val (show y ^ p = 1 from hy)⟩
   · rintro ⟨hx, hpow⟩
     exact ⟨⟨x, hx⟩, Subtype.ext hpow, rfl⟩
 
@@ -67,7 +67,7 @@ private theorem centralPTorsion_nontrivial (p : ℕ) [Fact p.Prime] (W : Type u)
     exact hp.ne_one hy.symm
   have hyp : y ^ p = 1 := by rw [← hy, pow_orderOf_eq_one]
   let x : centralPTorsion p W :=
-    ⟨y.val, (mem_centralPTorsion p y.val).mpr ⟨y.2, congrArg Subtype.val hyp⟩⟩
+    ⟨y.val, (mem_centralPTorsion p y.val).mpr ⟨y.property, congrArg Subtype.val hyp⟩⟩
   exact ⟨⟨x, 1, fun he => hy1 (Subtype.ext
     (congrArg (fun w : centralPTorsion p W => (w : W)) he))⟩⟩
 
@@ -92,24 +92,25 @@ variable {G D H : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 omit [IsTopologicalGroup G] [DiscreteTopology H] in
 private theorem markedLift_apply_eq (ρ : H →ₜ* D) (marking : G →ₜ* D)
-    (f : MarkedLift ρ marking) (a : G) : ρ (f.1 a) = marking a :=
-  DFunLike.congr_fun f.2 a
+    (f : MarkedLift ρ marking) (a : G) : ρ (f.val a) = marking a :=
+  DFunLike.congr_fun f.property a
 
 private def liftProjection {Q : Type u} [Group Q] [TopologicalSpace Q]
     (π : H →ₜ* Q) (ρ : Q →ₜ* D) (marking : G →ₜ* D) :
     MarkedLift (ρ.comp π) marking → MarkedLift ρ marking :=
-  fun f => ⟨π.comp f.1, f.2⟩
+  fun f => ⟨π.comp f.val, f.property⟩
 
 private def liftProjection_fiberEquiv {Q : Type u} [Group Q] [TopologicalSpace Q]
     (π : H →ₜ* Q) (ρ : Q →ₜ* D) (marking : G →ₜ* D) (e : MarkedLift ρ marking) :
-    {f : MarkedLift (ρ.comp π) marking // liftProjection π ρ marking f = e} ≃ MarkedLift π e.1 where
-  toFun f := ⟨f.1.1, congrArg Subtype.val f.2⟩
+    {f : MarkedLift (ρ.comp π) marking // liftProjection π ρ marking f =
+      e} ≃ MarkedLift π e.val where
+  toFun f := ⟨f.val.val, congrArg Subtype.val f.property⟩
   invFun f :=
-    ⟨⟨f.1, by
+    ⟨⟨f.val, by
       ext a
-      change ρ (π (f.1 a)) = marking a
-      rw [markedLift_apply_eq π e.1 f, markedLift_apply_eq ρ marking e]⟩,
-      Subtype.ext f.2⟩
+      change ρ (π (f.val a)) = marking a
+      rw [markedLift_apply_eq π e.val f, markedLift_apply_eq ρ marking e]⟩,
+      Subtype.ext f.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -160,9 +161,9 @@ private theorem finite_markedLift_with_card_bound (p : ℕ) [Fact p.Prime]
       IsMulCommutative.of_setLike_mul_comm fun a ha b _ =>
         (Subgroup.mem_center_iff.mp ((mem_centralPTorsion p a).mp ha).1 b).symm
     have hMcomm : IsMulCommutative M := inferInstance
-    have hMle : M ≤ W := by rintro _ ⟨x, _, rfl⟩; exact x.2
-    have hMpow (x : M) : x.1 ^ p = 1 := by
-      obtain ⟨w, hw, hwx⟩ := x.2
+    have hMle : M ≤ W := by rintro _ ⟨x, _, rfl⟩; exact x.property
+    have hMpow (x : M) : x.val ^ p = 1 := by
+      obtain ⟨w, hw, hwx⟩ := x.property
       rw [← hwx]
       exact congrArg Subtype.val ((mem_centralPTorsion p w).mp hw).2
     have hQ : DiscreteTopology (H ⧸ M) := QuotientGroup.discreteTopology (isOpen_discrete _)
@@ -204,29 +205,29 @@ private theorem finite_markedLift_with_card_bound (p : ℕ) [Fact p.Prime]
       rw [hπker]
       exact hMcomm
     have hFiber (e : MarkedLift ρ₁ marking) :
-        Finite (MarkedLift π e.1) ∧ ∀ exponent : ℕ,
+        Finite (MarkedLift π e.val) ∧ ∀ exponent : ℕ,
           (∀ (A : TopRep.{u} ℤ G) [Finite A] [DiscreteTopology A],
             Continuous (fun ga : G × A => A.ρ ga.1 ga.2) → (∀ a : A, p • a = 0) →
             Nat.card (CrossedHom A) ≤ Nat.card A ^ exponent) →
-          Nat.card (MarkedLift π e.1) ≤ Nat.card M ^ exponent := by
-      rcases isEmpty_or_nonempty (MarkedLift π e.1) with hempty | hnonempty
-      · have hzero : Nat.card (MarkedLift π e.1) = 0 := Nat.card_eq_zero.mpr (Or.inl hempty)
+          Nat.card (MarkedLift π e.val) ≤ Nat.card M ^ exponent := by
+      rcases isEmpty_or_nonempty (MarkedLift π e.val) with hempty | hnonempty
+      · have hzero : Nat.card (MarkedLift π e.val) = 0 := Nat.card_eq_zero.mpr (Or.inl hempty)
         exact ⟨inferInstance, fun _ _ => hzero ▸ Nat.zero_le _⟩
       · let f₀ := Classical.choice hnonempty
-        let A := liftingCoefficient π f₀.1
+        let A := liftingCoefficient π f₀.val
         have hA : Finite A := inferInstanceAs (Finite π.toMonoidHom.ker)
         have hA' : DiscreteTopology A := inferInstanceAs (DiscreteTopology π.toMonoidHom.ker)
         have hAp (a : A) : p • a = 0 := by
           apply Additive.toMul.injective
           apply Subtype.ext
-          change ((a : Additive π.toMonoidHom.ker).toMul.1) ^ p = 1
+          change ((a : Additive π.toMonoidHom.ker).toMul.val) ^ p = 1
           let x : π.toMonoidHom.ker := (a : Additive π.toMonoidHom.ker).toMul
-          have hx : x.1 ∈ M :=
-            (congrArg (fun N : Subgroup H => x.1 ∈ N) hπker).mp x.2
-          exact hMpow ⟨x.1, hx⟩
-        have hCont := liftingCoefficient_continuous π f₀.1
+          have hx : x.val ∈ M :=
+            (congrArg (fun N : Subgroup H => x.val ∈ N) hπker).mp x.property
+          exact hMpow ⟨x.val, hx⟩
+        have hCont := liftingCoefficient_continuous π f₀.val
         have hFinA : Finite (CrossedHom A) := hCrossed A hCont hAp
-        let eA := markedLiftEquivCrossedHom π e.1 f₀
+        let eA := markedLiftEquivCrossedHom π e.val f₀
         refine ⟨Finite.of_equiv _ eA.symm, ?_⟩
         intro exponent hCount
         have hCountA := hCount A hCont hAp
@@ -238,7 +239,7 @@ private theorem finite_markedLift_with_card_bound (p : ℕ) [Fact p.Prime]
     let project := liftProjection π ρ₁ marking
     let : ∀ e : MarkedLift ρ₁ marking,
         Finite {f : MarkedLift (ρ₁.comp π) marking // project f = e} := fun e => by
-        have : Finite (MarkedLift π e.1) := (hFiber e).1
+        have : Finite (MarkedLift π e.val) := (hFiber e).1
         exact Finite.of_equiv _ (liftProjection_fiberEquiv π ρ₁ marking e).symm
     have hFinite : Finite (MarkedLift ρ marking) := by
       rw [← hcomp]

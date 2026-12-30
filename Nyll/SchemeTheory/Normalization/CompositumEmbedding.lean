@@ -36,7 +36,7 @@ noncomputable def integralClosureBaseChangeAlgHom
     [Algebra A B] [Algebra A Ω]
     [Algebra B Ω] [IsScalarTower A B Ω] :
     integralClosure A Ω →ₐ[A] integralClosure B Ω where
-  toFun x := ⟨x.1, x.2.tower_top⟩
+  toFun x := ⟨x.val, x.property.tower_top⟩
   map_one' := rfl
   map_zero' := rfl
   map_add' _ _ := rfl

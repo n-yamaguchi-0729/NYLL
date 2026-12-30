@@ -59,7 +59,7 @@ theorem exists_formalTranslation_divisor_bound
   intro v n
   cases n with
   | zero =>
-    simp only [Finsupp.add_apply, Nat.zero_add, Nat.mul_one,
+    simp only [add_apply, Nat.zero_add, Nat.mul_one,
       PowerSeries.coeff_zero_eq_constantCoeff_apply, hq0]
     have hle : D₀ v ≤ D₁ v + D₁ v + D₀ v := by omega
     exact (neg_le_neg (Int.ofNat_le.mpr hle)).trans
@@ -70,7 +70,7 @@ theorem exists_formalTranslation_divisor_bound
     have hle : D₁ v * (2 * n + 1) ≤
         (D₁ v + D₁ v + D₀ v) * (n + 1 + 1) := by
       nlinarith
-    simp only [Finsupp.add_apply]
+    simp only [add_apply]
     exact (neg_le_neg (Int.ofNat_le.mpr hle)).trans hb
 
 /-- Finitely many coordinates of the same actual formal translation have
@@ -92,7 +92,7 @@ theorem exists_formalTranslation_family_divisor_bound
   refine ⟨∑ i, E i, ?_⟩
   intro i v n
   have hle : E i v ≤ (∑ j, E j) v := by
-    rw [Finsupp.finsetSum_apply]
+    rw [sum_apply]
     exact Finset.single_le_sum (fun j _ => Nat.zero_le (E j v)) (Finset.mem_univ i)
   exact (neg_le_neg (Int.ofNat_le.mpr (Nat.mul_le_mul_right (n + 1) hle))).trans
     (hE i v n)

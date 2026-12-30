@@ -85,10 +85,10 @@ theorem mk_relator {r : F} (hr : r ∈ relators) : mk p wild relators r = 1 := b
 
 private def restrictToSubgroup {G : Type v} [Group G] [TopologicalSpace G]
     (f : F →ₜ* G) (W : Subgroup F) (U : Subgroup G)
-    (hf : ∀ w : W, f w.1 ∈ U) : W →ₜ* U :=
+    (hf : ∀ w : W, f w.val ∈ U) : W →ₜ* U :=
   { toMonoidHom := (f.toMonoidHom.comp W.subtype).codRestrict U hf
     continuous_toFun :=
-      (f.continuous_toFun.comp continuous_subtype_val).subtype_mk hf }
+      (f.continuous_toFun.comp continuous_subtypeVal).subtype_mk hf }
 
 section Profinite
 
@@ -108,14 +108,14 @@ theorem closedNormalClosure_image_isProP :
   have hQuotientT2 : T2Space (W ⧸ R) := by infer_instance
   have hQuotientDisconnected : TotallyDisconnectedSpace (W ⧸ R) :=
     totallyDisconnectedSpace_quotient_closedNormal R hRclosed
-  have hπW (w : W) : π w.1 ∈ U := ⟨w.1, w.2, rfl⟩
+  have hπW (w : W) : π w.val ∈ U := ⟨w.val, w.property, rfl⟩
   let f := restrictToSubgroup π W U hπW
   have hfR : R ≤ f.toMonoidHom.ker := by
     intro w hw
     apply MonoidHom.mem_ker.mpr
     apply Subtype.ext
-    change π w.1 = 1
-    apply (QuotientGroup.eq_one_iff (N := kernel p wild relators) w.1).2
+    change π w.val = 1
+    apply (QuotientGroup.eq_one_iff (N := kernel p wild relators) w.val).2
     exact subset_closedNormalClosure _ (Or.inr ⟨w, hw, rfl⟩)
   let fQuotient := QuotientGroup.liftₜ R f hfR
   have hfQuotient : Function.Surjective fQuotient := by
@@ -171,14 +171,14 @@ theorem kernel_le_ker (f : F →ₜ* G)
     · exact (closedNormalClosure_isClosed (f '' wild)).preimage f.continuous_toFun
     · intro w hw
       exact subset_closedNormalClosure _ ⟨w, hw, rfl⟩
-  let fW := restrictToSubgroup f W U (fun w => hfW w.2)
+  let fW := restrictToSubgroup f W U (fun w => hfW w.property)
   have hR : proCResidualCore (FiniteGroupClass.pGroup p) W ≤ fW.toMonoidHom.ker := by
     intro w hw
     apply MonoidHom.mem_ker.mpr
     apply hWild.eq_of_forall_openNormalSubgroupInClass_quotient_eq
     intro N
-    let Q := U ⧸ (N.1 : Subgroup U)
-    have hQ : Finite Q ∧ IsPGroup p Q := N.2
+    let Q := U ⧸ (N.val : Subgroup U)
+    have hQ : Finite Q ∧ IsPGroup p Q := N.property
     let : Finite Q := hQ.1
     let : Fintype Q := Fintype.ofFinite Q
     let : Small.{u} Q := Small.mk' ((Fintype.equivFin Q).trans Equiv.ulift.symm)
@@ -189,7 +189,7 @@ theorem kernel_le_ker (f : F →ₜ* G)
     have hS : FiniteGroupClass.pGroup p S :=
       ⟨Finite.of_equiv Q e.symm.toEquiv, hQ.2.of_surjective e.symm.toMonoidHom e.symm.surjective⟩
     let d : Q →ₜ* S := ⟨e.symm.toMonoidHom, continuous_of_discreteTopology⟩
-    let q := d.comp (OpenNormalSubgroup.quotientProj N.1)
+    let q := d.comp (OpenNormalSubgroup.quotientProj N.val)
     have hl : (q.comp fW) w = 1 := MonoidHom.mem_ker.mp
       (proCResidualCore_le_ker_of_continuousMonoidHom_to_proC
         (FiniteGroupClass.pGroup_hereditary p) (q.comp fW)

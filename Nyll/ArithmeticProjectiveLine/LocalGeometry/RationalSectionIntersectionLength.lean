@@ -73,7 +73,7 @@ private theorem integralSection_stalkIdeal_map_coordinateChange_inv
         (infinityChartGermAt ℤ q) := by
   obtain ⟨c', d', hcd'⟩ :=
     isCoprime_normalizedCoordinates u v a b u' v' hab ⟨c, d, hcd⟩
-  rw [← Scheme.IdealSheafData.stalkIdeal_comap_of_isAffineHom,
+  rw [← Scheme.IdealSheafData.stalkIdeal_comap,
     integralSection_ker_comap_coordinateChange_inv u v a b u' v' c d c' d' hab hcd hcd']
   exact integralSection_stalkIdeal_eq (-(a * u' + b * v'))
     (coordinateDeterminant u v u' v') c' d' hcd' q
@@ -128,7 +128,7 @@ private theorem integralSectionIntersection_length_coordinateChange
         (IntegerProjectiveInfinityLocalRing p ⧸ J) := by
     rw [Module.length_quotient, Module.length_quotient, ← hmap]
     simpa only [RingEquiv.idealComapOrderIso_symm_apply,
-      RingEquiv.toRingHom_eq_coe, Ideal.map_coe] using
+      RingEquiv.toRingHom_eq_coe] using
       (Order.coheight_orderIso F.idealComapOrderIso.symm I).symm
   exact hlength.trans (integerProjectiveInfinityIntersection_length p U V hdet)
 

@@ -32,10 +32,10 @@ regularity of the other branch quotients. -/
 theorem exists_activeBranch_eq_of_heightOnePrime_mem_boundaryProduct
     {R : Type u} [CommRing R] [IsDomain R] [IsLocalRing R]
     {d r : ℕ} {t : Fin d → R}
-    (hprime : ∀ i : Fin d, i.1 < r → Prime (t i))
+    (hprime : ∀ i : Fin d, i.val < r → Prime (t i))
     (q : Ideal R) [q.IsPrime] (hqheight : q.height = 1)
     (hprod : boundaryProduct t r ∈ q) :
-    ∃ i : Fin d, i.1 < r ∧ q = Ideal.span ({t i} : Set R) := by
+    ∃ i : Fin d, i.val < r ∧ q = Ideal.span ({t i} : Set R) := by
   classical
   have hfactor : ∀ s : Finset (Fin d),
       (∏ i ∈ s, t i) ∈ q → ∃ i ∈ s, t i ∈ q := by
@@ -54,7 +54,7 @@ theorem exists_activeBranch_eq_of_heightOnePrime_mem_boundaryProduct
           exact ⟨j, Finset.mem_insert_of_mem hjs, hjq⟩
   obtain ⟨i, hi, htiq⟩ := hfactor (boundaryIndices d r) (by
     simpa only [boundaryProduct] using hprod)
-  have hir : i.1 < r := by
+  have hir : i.val < r := by
     simpa only [boundaryIndices, Finset.mem_filter, Finset.mem_univ,
       true_and] using hi
   exact ⟨i, hir,
@@ -69,7 +69,7 @@ theorem exists_activeBranch_eq_of_heightOnePrime_mem_boundary
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
     (q : Ideal R) [q.IsPrime] (hqheight : q.height = 1)
     (hfq : f ∈ q) :
-    ∃ i : Fin d, i.1 < r ∧ q = Ideal.span ({t i} : Set R) := by
+    ∃ i : Fin d, i.val < r ∧ q = Ideal.span ({t i} : Set R) := by
   classical
   have hprod : boundaryProduct t r ∈ q :=
     (Ideal.mem_iff_of_associated hNC.2.2.2.2.1).mp hfq
@@ -90,7 +90,7 @@ theorem exists_activeBranch_eq_of_heightOnePrime_mem_boundary
           exact ⟨j, Finset.mem_insert_of_mem hjs, hjq⟩
   obtain ⟨i, hi, htiq⟩ := hfactor (boundaryIndices d r) (by
     simpa only [boundaryProduct] using hprod)
-  have hir : i.1 < r := by
+  have hir : i.val < r := by
     simpa only [boundaryIndices, Finset.mem_filter, Finset.mem_univ,
       true_and] using hi
   exact ⟨i, hir,

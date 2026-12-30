@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
 public import Nyll.JacobianVarieties.Generalized.ModulusUniformVanishing
 public import Nyll.AlgebraicCurves.Geometry.Picard.Cohomology.PullbackSectionTwistIso
 public import Nyll.AlgebraicCurves.Geometry.Picard.Rigidification.UnrigidifiedAlgEquivZero
@@ -21,15 +22,14 @@ universe u
 
 open CategoryTheory CategoryTheory.Limits MonoidalCategory NeronModelInfra
 open AlgebraicGeometry.Scheme.Modules AlgebraicGeometry.RelPicard
-open AlgebraicCurves.Cohomology.Sheaves.Proofs
-open Scheme_IdealSheafData_IsInvertible_eulerChar_sectionsOf_tensor_invModule_eq.Ws31ChiA
 
 namespace AlgebraicGeometry.GeneralizedJacobian
 
 variable {R : Type u} [CommRing R] {C T : Scheme.{u}}
   (c : C ⟶ Spec (CommRingCat.of R)) [IsProper c] [SmoothOfRelativeDimension 1 c]
   (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c)
-  (t : T ⟶ Spec (CommRingCat.of R)) (L : (pullback c t).Modules) (hL : IsInvertible L)
+  (t : T ⟶ Spec (CommRingCat.of R)) (L : (pullback c t).Modules)
+    (hL : Scheme.Modules.IsInvertible L)
 
 include hL in
 /-- Point twisting adds its exponent to the degree on every actual geometric fibre. -/
@@ -67,13 +67,8 @@ theorem eulerChar_fibre_zero_pointTwist
     (Scheme.Modules.pullbackCongr hκf).app L
   have h0 : IsAlgEquivZero π ((Scheme.Modules.pullback f).obj L) :=
     ((hzero k x).pullback κ.inv hκsnd).of_iso eL
-  have : MorphismProperty.IsStableUnderBaseChange
-      (fun {X Y : Scheme.{u}} (a : X ⟶ Y) => SmoothOfRelativeDimension 1 a) :=
-    smoothOfRelativeDimension_isStableUnderBaseChange 1
   have : SmoothOfRelativeDimension 1 π :=
-    MorphismProperty.IsStableUnderBaseChange.of_isPullback
-      (P := fun {X Y : Scheme.{u}} (a : X ⟶ Y) => SmoothOfRelativeDimension 1 a)
-      (IsPullback.of_hasPullback c σ) inferInstance
+    SmoothOfRelativeDimension.pullback_snd 1 c σ
   obtain ⟨et⟩ := nonempty_pullback_sectionTwist_iso R c ε ψ n
   let e := Scheme.Modules.pullbackTensorObjIso f L (sectionTwist c ε t n) ≪≫
     whiskerLeftIso ((Scheme.Modules.pullback f).obj L) et

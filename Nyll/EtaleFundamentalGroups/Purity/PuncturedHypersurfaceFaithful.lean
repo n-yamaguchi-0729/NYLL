@@ -42,7 +42,7 @@ theorem exists_hypersurface_point_in_connectedComponent_of_minimalPrime_dimensio
       (2 : WithBot ℕ∞) ≤ ringKrullDim (R ⧸ P))
     (x : Scheme.puncturedSpectrum R) :
     ∃ y : Scheme.puncturedSpectrum R,
-      f ∈ y.1.asIdeal ∧ y ∈ connectedComponent x :=
+      f ∈ y.val.asIdeal ∧ y ∈ connectedComponent x :=
   exists_hypersurface_point_in_neighborhood_connectedComponent R f hf
     (Scheme.puncturedSpectrumOpen R) (fun _ hp _ ↦ hp)
     (fun P hP _ hfP ↦ hdim P hP hfP) x

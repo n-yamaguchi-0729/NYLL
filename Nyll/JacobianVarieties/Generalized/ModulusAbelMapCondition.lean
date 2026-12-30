@@ -36,8 +36,6 @@ open scoped CategoryTheory.MonObj
 
 namespace AlgebraicCurve.CurveModel
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 variable {K : Type u} [Field K] [IsAlgClosed K]
   {F : Type v} [Field F] [Algebra K F] (M : CurveModel K F)
   [GeometricallyIntegral M.toBase]
@@ -76,10 +74,10 @@ is equivalent to existence of an actual group-scheme Abel factor. -/
 theorem regularMapHasModulus_iff_exists_groupHom
     (G : CommGrp (Over (Spec (CommRingCat.of K)))) [IsSeparated G.X.hom]
     (q : SchemeHomOver ((modulusComplement (modulusCurveMap D)).ι ≫ M.toBase) G.X.hom)
-    (hε : ε ≫ Over.homMk q.1 q.2 = 1) :
+    (hε : ε ≫ Over.homMk q.val q.property = 1) :
     M.regularMapHasModulus D G q ↔
       ∃ φ : groupScheme M.toBase D ⟶ G,
-        modulusAbelMap M.toBase D ε ≫ φ.hom.hom.hom = Over.homMk q.1 q.2 := by
+        modulusAbelMap M.toBase D ε ≫ φ.hom.hom.hom = Over.homMk q.val q.property := by
   refine ⟨fun hmod => (M.existsUnique_groupHom_fullModulus D ε G q hmod hε).exists, ?_⟩
   rintro ⟨φ, hφ⟩
   let a : SchemeHomOver ((modulusComplement (modulusCurveMap D)).ι ≫ M.toBase)

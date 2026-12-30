@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -36,8 +36,8 @@ theorem exists_relatorQuotient_faceCharacters
       (fun z => Heisenberg.centralInclusion (Multiplicative.ofAdd (c z)))) :
     let Z := (κ.comp q.toMonoidHom).ker
     ∃ a b : Z →ₜ* Multiplicative R, ∀ u : Z.comap π.toMonoidHom,
-      let x : Z := ⟨π u.1, u.2⟩
-      (a x).toAdd = ((θ u.1).left 1).first ∧ (b x).toAdd = ((θ u.1).left 1).second := by
+      let x : Z := ⟨π u.val, u.property⟩
+      (a x).toAdd = ((θ u.val).left 1).first ∧ (b x).toAdd = ((θ u.val).left 1).second := by
   intro Z
   let A := Multiplicative (R × R)
   let E := PermutationalWreathProduct A Δ T
@@ -77,20 +77,20 @@ theorem exists_relatorQuotient_faceCharacters
     rw [hΨ]
     exact hproj u
   let b : Z →ₜ* A :=
-    { toFun := fun x => (ψ x.1).left 1
+    { toFun := fun x => (ψ x.val).left 1
       map_one' := by
         change (ψ 1).left 1 = 1
         rw [map_one]
         rfl
       map_mul' := fun x y => by
-        have hx : κ (ψ x.1).right = 1 := by
+        have hx : κ (ψ x.val).right = 1 := by
           rw [hψ]
-          exact MonoidHom.mem_ker.mp x.2
-        change (ψ (x.1 * y.1)).left 1 = (ψ x.1).left 1 * (ψ y.1).left 1
+          exact MonoidHom.mem_ker.mp x.property
+        change (ψ (x.val * y.val)).left 1 = (ψ x.val).left 1 * (ψ y.val).left 1
         rw [map_mul, permutationalWreathProduct_mul_left_apply, hTranslate, hx, mul_one]
       continuous_toFun :=
         (continuous_of_discreteTopology (f := fun w : E => w.left 1)).comp
-          (ψ.continuous_toFun.comp continuous_subtype_val) }
+          (ψ.continuous_toFun.comp continuous_subtypeVal) }
   let first : A →ₜ* Multiplicative R :=
     { toFun := fun x => Multiplicative.ofAdd x.toAdd.1
       map_one' := rfl
@@ -103,8 +103,8 @@ theorem exists_relatorQuotient_faceCharacters
       continuous_toFun := continuous_of_discreteTopology }
   refine ⟨first.comp b, second.comp b, ?_⟩
   intro u
-  change ((Ψ (π u.1)).left (1 : Δ)).toAdd.1 = ((θ u.1).left 1).first ∧
-    ((Ψ (π u.1)).left (1 : Δ)).toAdd.2 = ((θ u.1).left 1).second
+  change ((Ψ (π u.val)).left (1 : Δ)).toAdd.1 = ((θ u.val).left 1).first ∧
+    ((Ψ (π u.val)).left (1 : Δ)).toAdd.2 = ((θ u.val).left 1).second
   rw [hΨ]
   exact ⟨rfl, rfl⟩
 
@@ -131,8 +131,8 @@ theorem exists_tamePreimage_faceCharacters
       SemidirectProduct.inl (fun z => Heisenberg.centralInclusion (Multiplicative.ofAdd (c z)))) :
     let Z := ((κ.comp q.toMonoidHom).comp (tameProjection p h).toMonoidHom).ker
     ∃ a b : Z →ₜ* Multiplicative R, ∀ u : Z.comap (fromRelativeFree p h).toMonoidHom,
-      let x : Z := ⟨fromRelativeFree p h u.1, u.2⟩
-      (a x).toAdd = ((θ u.1).left 1).first ∧ (b x).toAdd = ((θ u.1).left 1).second := by
+      let x : Z := ⟨fromRelativeFree p h u.val, u.property⟩
+      (a x).toAdd = ((θ u.val).left 1).first ∧ (b x).toAdd = ((θ u.val).left 1).second := by
   exact exists_relatorQuotient_faceCharacters
     (fromRelativeFree p h) (fromRelativeFree_surjective p h)
     (ProPResidual.mk p wild {freeTameRelator p} (freeWildRelator p h))

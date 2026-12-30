@@ -49,7 +49,7 @@ theorem X_pow_dvd_of_cross_mul {i j : σ} (hij : i ≠ j) (k : ℕ)
       intro he'
       apply he
       rw [Finsupp.single_le_iff] at he' ⊢
-      simpa only [Finsupp.add_apply, Finsupp.single_eq_of_ne hij, zero_add] using he'
+      simpa only [add_apply, Finsupp.single_eq_of_ne hij, zero_add] using he'
     have hc := congrArg (fun f : MvPolynomial σ R =>
       f.coeff (Finsupp.single j k + e)) h
     rw [X_pow_eq_monomial, X_pow_eq_monomial, coeff_monomial_mul',

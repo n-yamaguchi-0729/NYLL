@@ -1,147 +1,120 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_OModulePresheaf_nonempty_cechEquiv_of_orderIso.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.SchemeTheory.Cohomology.Cech.OrderedAffineCoverCech
-public import Nyll.SchemeTheory.Cohomology.Sheaves.ModulePresheafDCompD
-public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.LinearMapKerLinearEquivQuotientLinearEquiv
+public import Nyll.AlgebraicCurves.Cohomology.Cech.OrderedAffineCoverCechOrdered
 
-/-!
-# OModule Presheaf nonempty cech Equiv of order Iso
--/
+/-! # Invariance of ordered Čech cohomology under arbitrary relabeling -/
 
-@[expose] public section
+@[expose] public noncomputable section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Cohomology.Cech.Proofs.OModulePresheaf_nonempty_cechEquiv_of_orderIso
-
-noncomputable section
+open CategoryTheory
 
 universe u
 
-open CategoryTheory AlgebraicGeometry
-
-namespace P2mCechReindex
+namespace AlgebraicGeometry.OModulePresheaf
 
 variable {R : Type u} [CommRing R] {V : Scheme.{u}} {π : V ⟶ Spec (.of R)} (F : OModulePresheaf π)
-  (K K' : V.OrderedAffineCover) (e : K.ι ≃o K'.ι)
 
-/-- The equivalence of increasing Cech indices induced by the order isomorphism of the covers. -/
-def idx (i : ℕ) : K.Idx i ≃ K'.Idx i where
-  toFun s := ⟨e ∘ s.1, e.strictMono.comp s.2⟩
-  invFun s' := ⟨e.symm ∘ s'.1, e.symm.strictMono.comp s'.2⟩
-  left_inv s := Subtype.ext (funext fun j => e.symm_apply_apply (s.1 j))
-  right_inv s' := Subtype.ext (funext fun j => e.apply_symm_apply (s'.1 j))
+namespace Relabel
 
-theorem idx_face {i : ℕ} (s : K.Idx (i + 1)) (j : Fin (i + 2)) :
-    idx K K' e i (K.face s j) = K'.face (idx K K' e (i + 1) s) j := rfl
+variable {K L P : V.OrderedAffineCover} (e : L.ι → K.ι) (h : ∀ i, L.U i ≤ K.U (e i))
 
-variable (hU : ∀ i, K'.U (e i) = K.U i)
+include h in
+theorem inside {n : ℕ} (t : L.OIdx n) : Stacks.CechKunneth.inter L.U t ≤
+  Stacks.CechKunneth.inter K.U (e ∘ t) :=
+  iInf_mono fun j => h (t j)
 
-include hU in
-theorem inter_idx {i : ℕ} (s : K.Idx i) : K'.inter (idx K K' e i s) = K.inter s := by
-  change (⨅ j, K'.U ((e ∘ s.1) j)) = ⨅ j, K.U (s.1 j)
-  exact iInf_congr fun j => by rw [Function.comp_apply, hU]
+/-- Reindex before imposing any order on the tuples. -/
+def pull (n : ℕ) : F.ocochain K n →ₗ[R] F.ocochain L n :=
+  LinearMap.pi fun t => F.res (inside e h t) ∘ₗ
+    LinearMap.proj (φ := fun u : K.OIdx n => F.obj (Stacks.CechKunneth.inter K.U u)) (e ∘ t)
 
-include hU in
-theorem inter_symm {i : ℕ} (s' : K'.Idx i) : K'.inter s' = K.inter ((idx K K' e i).symm s') := by
-  conv_lhs => rw [← (idx K K' e i).apply_symm_apply s']
-  exact inter_idx K K' e hU _
+theorem eval {n : ℕ} (x : F.ocochain K n) (t : L.OIdx n) :
+    pull F e h n x t = F.res (inside e h t) (x (e ∘ t)) := rfl
 
-/-- The Cech cochain map induced by the order isomorphism and the corresponding restriction maps. -/
-def phi (i : ℕ) : F.cochain K i →ₗ[R] F.cochain K' i :=
-  LinearMap.pi fun s' => (F.res (le_of_eq (inter_symm K K' e hU s'))).comp (LinearMap.proj ((idx K
-    K' e i).symm s'))
-
-theorem phi_apply (i : ℕ) (c : F.cochain K i) (s' : K'.Idx i) :
-    phi F K K' e hU i c s' = F.res (le_of_eq (inter_symm K K' e hU s')) (c ((idx K K' e i).symm
-      s')) := rfl
-
-theorem res_eq_of_eq {U W : V.Opens} (h : U ≤ W) (h' : W ≤ U) (x : F.obj U) : F.res h (F.res h' x)
-  = x := by
-  rw [F.res_res, F.res_refl_apply]
-
-theorem phi_apply_idx (i : ℕ) (c : F.cochain K i) (s : K.Idx i) (h : K'.inter (idx K K' e i s) ≤
-  K.inter s) :
-    phi F K K' e hU i c (idx K K' e i s) = F.res h (c s) := by
-  rw [phi_apply]
-  have hs : (idx K K' e i).symm (idx K K' e i s) = s := Equiv.symm_apply_apply _ _
-  generalize_proofs h1
-  revert h1
-  rw [hs]
-  intro h1
+theorem comm (n : ℕ) (x : F.ocochain K n) :
+    pull F e h (n + 1) (Stacks.CechKunneth.d F.cechBasePresheaf K.U n x) =
+      Stacks.CechKunneth.d F.cechBasePresheaf L.U n (pull F e h n x) := by
+  funext t
+  erw [eval, od_apply, map_sum, od_apply]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  erw [map_zsmul, eval, res_res, res_res]
   rfl
 
-theorem phi_surjective (i : ℕ) : Function.Surjective (phi F K K' e hU i) := by
-  intro c'
-  refine ⟨fun s => F.res (le_of_eq (inter_idx K K' e hU s).symm) (c' (idx K K' e i s)), funext fun
-    s' => ?_⟩
-  obtain ⟨s, rfl⟩ := (idx K K' e i).surjective s'
-  rw [phi_apply_idx F K K' e hU i _ s (le_of_eq (inter_idx K K' e hU s)), res_eq_of_eq]
+/-- Relabel a cochain using its alternating extension. -/
+def ordered (n : ℕ) : F.cochain K n →ₗ[R] F.cochain L n :=
+  F.ores L n ∘ₗ pull F e h n ∘ₗ F.oext K n
 
-theorem phi_injective (i : ℕ) : Function.Injective (phi F K K' e hU i) := by
-  intro c₁ c₂ h
+theorem ordered_comm (n : ℕ) (x : F.cochain K n) :
+    ordered F e h (n + 1) (F.d K n x) = F.d L n (ordered F e h n x) := by
+  exact congrArg (F.ores L (n + 1))
+    ((congrArg (pull F e h (n + 1)) (CechCochains.c_chainMap K.U F.cechAb n x)).trans
+      (comm F e h n (F.oext K n x)))
+
+private theorem alternate (n : ℕ) (x : F.cochain K n) :
+    CechCochains.IsAlternating L.U F.cechAb (pull F e h n (F.oext K n x)) := by
+  have a := CechCochains.c_isAlternating K.U F.cechAb n x
+  constructor
+  · intro t ht
+    change pull F e h n (F.oext K n x) t = 0
+    have noninj : ¬ Function.Injective (e ∘ t) :=
+      fun he => ht (fun _ _ hxy => he (congrArg e hxy))
+    exact (congrArg (F.res (inside e h t)) (a.1 (e ∘ t) noninj)).trans (map_zero _)
+  · intro t i j hij
+    let σ := Equiv.swap i j
+    have src : F.oext K n x (e ∘ (t ∘ σ)) =
+        -F.res (CechCochains.inter_comp_perm (X := TopCat.of V) K.U (e ∘ t) σ).le
+          (F.oext K n x (e ∘ t)) := a.2 (e ∘ t) i j hij
+    change pull F e h n (F.oext K n x) (t ∘ σ) =
+      -F.res (CechCochains.inter_comp_perm (X := TopCat.of V) L.U t σ).le
+        (pull F e h n (F.oext K n x) t)
+    erw [eval, src, map_neg, eval, res_res, res_res]
+    rfl
+
+theorem compose (g : P.ι → L.ι) (k : ∀ i, P.U i ≤ L.U (g i)) (n : ℕ) (x : F.cochain K n) :
+    ordered F g k n (ordered F e h n x) =
+      ordered F (e ∘ g) (fun i => (k i).trans (h (g i))) n x := by
+  change F.ores P n (pull F g k n (F.oext L n (ordered F e h n x))) = _
+  refine (congrArg (fun y => F.ores P n (pull F g k n y))
+    (CechCochains.c_pi_of_isAlternating L.U F.cechAb n _ (alternate F e h n x))).trans ?_
   funext s
-  have := congrFun h (idx K K' e i s)
-  rw [phi_apply_idx F K K' e hU i _ s (le_of_eq (inter_idx K K' e hU s)),
-    phi_apply_idx F K K' e hU i _ s (le_of_eq (inter_idx K K' e hU s))] at this
-  have := congrArg (F.res (le_of_eq (inter_idx K K' e hU s).symm)) this
-  rwa [res_eq_of_eq, res_eq_of_eq] at this
+  simp only [ordered, LinearMap.comp_apply, ores_apply, eval, res_res]
+  rfl
 
-theorem phi_apply_face (i : ℕ) (c : F.cochain K i) (s : K.Idx (i + 1)) (j : Fin (i + 2))
-    (h : K'.inter (K'.face (idx K K' e (i + 1) s) j) ≤ K.inter (K.face s j)) :
-    phi F K K' e hU i c (K'.face (idx K K' e (i + 1) s) j) = F.res h (c (K.face s j)) :=
-  phi_apply_idx F K K' e hU i c (K.face s j) h
+theorem cancel (g : K.ι → L.ι) (k : ∀ i, K.U i ≤ L.U (g i))
+    (inv : e ∘ g = id) (n : ℕ) (x : F.cochain K n) :
+    ordered F g k n (ordered F e h n x) = x := by
+  rw [compose]
+  have same (f : K.ι → K.ι) (hf : ∀ i, K.U i ≤ K.U (f i)) (eq : f = id) :
+      ordered F f hf n x = x := by
+    subst f
+    funext s
+    exact (F.res_refl_apply (K.inter s) (F.oext K n x s.val)).trans
+      (CechCochains.c_on_ord K.U F.cechAb x s)
+  exact same (e ∘ g) (fun i => (k i).trans (h (g i))) inv
 
-theorem d_phi (i : ℕ) (c : F.cochain K i) :
-    F.d K' i (phi F K K' e hU i c) = phi F K K' e hU (i + 1) (F.d K i c) := by
-  funext s'
-  obtain ⟨s, rfl⟩ := (idx K K' e (i + 1)).surjective s'
-  rw [phi_apply_idx F K K' e hU (i + 1) _ s (le_of_eq (inter_idx K K' e hU s)),
-    OModulePresheaf.d_apply,
-    OModulePresheaf.d_apply, map_sum]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [LinearMap.map_smul_of_tower,
-    phi_apply_face F K K' e hU i c s j (le_of_eq (inter_idx K K' e hU (K.face s j))), F.res_res,
-      F.res_res]
+end Relabel
 
-include hU in
-theorem main : Nonempty (F.H0 K ≃ₗ[R] F.H0 K') ∧ ∀ i : ℕ, Nonempty (F.HSucc K i ≃ₗ[R] F.HSucc K' i)
-  := by
-  have key :=
-    LinearMap.exists_ker_linearEquiv_and_quotient_linearEquiv_of_surjective_of_forall_exact
-    (R := R) (C := fun n => F.cochain K n) (D := fun n => F.cochain K' n)
-    (fun n => F.d K n) (fun n => F.d K' n) (fun n => phi F K K' e hU n)
-    (fun n x => (d_phi F K K' e hU n x).symm)
-    (fun n x => by
-      have := LinearMap.congr_fun (F.d_comp_d K n) x
-      exact this)
-    (fun n => phi_surjective F K K' e hU n)
-    (fun x hx _ => phi_injective F K K' e hU 0 (by rw [hx, map_zero]))
-    (fun n x hx _ => ⟨0, map_zero _,
-      by rw [map_zero]; exact (phi_injective F K K' e hU (n + 1) (by rw [hx, map_zero])).symm⟩)
-  obtain ⟨⟨e0, -⟩, hS⟩ := key
-  exact ⟨⟨e0⟩, fun i => by obtain ⟨eS, -⟩ := hS i; exact ⟨eS⟩⟩
+/-- An arbitrary permutation of labels acts through the alternating comparison of Stacks 01FJ. -/
+theorem cechEquiv_of_relabel (K L : V.OrderedAffineCover) (e : K.ι ≃ L.ι)
+    (h : ∀ i, L.U (e i) = K.U i) :
+    Nonempty (F.H0 K ≃ₗ[R] F.H0 L) ∧ ∀ i : ℕ, Nonempty (F.HSucc K i ≃ₗ[R] F.HSucc L i) := by
+  have right (i : K.ι) : K.U i ≤ L.U (e i) := (h i).ge
+  have left (j : L.ι) : L.U j ≤ K.U (e.symm j) :=
+    ((congrArg L.U (e.apply_symm_apply j).symm).trans (h (e.symm j))).le
+  let iso (n : ℕ) : F.cochain K n ≃ₗ[R] F.cochain L n :=
+    { Relabel.ordered F e.symm left n with
+      invFun := Relabel.ordered F e right n
+      left_inv := Relabel.cancel F e.symm left e right (funext e.symm_apply_apply) n
+      right_inv := Relabel.cancel F e right e.symm left (funext e.apply_symm_apply) n }
+  have compat (n : ℕ) (z : F.cochain K n) :
+      iso (n + 1) (F.d K n z) = F.d L n (iso n z) := Relabel.ordered_comm F e.symm left n z
+  exact ⟨⟨LinearEquiv.cochainKernelEquiv (F.d K) (F.d L) iso compat 0⟩,
+    fun n => ⟨LinearEquiv.cochainQuotientEquiv (F.d K) (F.d L) iso compat n⟩⟩
 
-end P2mCechReindex
-
-theorem _root_.AlgebraicGeometry.OModulePresheaf.nonempty_cechEquiv_of_orderIso
-    {R : Type u} [CommRing R] {V : Scheme.{u}} {π : V ⟶ Spec (.of R)} (F : OModulePresheaf π)
-    (K K' : V.OrderedAffineCover) (e : K.ι ≃o K'.ι) (hU : ∀ i, K'.U (e i) = K.U i) :
-    Nonempty (F.H0 K ≃ₗ[R] F.H0 K') ∧ ∀ i : ℕ, Nonempty (F.HSucc K i ≃ₗ[R] F.HSucc K' i) :=
-  P2mCechReindex.main F K K' e hU
-
-end
-end AlgebraicCurves.Cohomology.Cech.Proofs.OModulePresheaf_nonempty_cechEquiv_of_orderIso
-end ProofImplementation
+end AlgebraicGeometry.OModulePresheaf

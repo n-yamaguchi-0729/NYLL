@@ -47,7 +47,7 @@ variable {K : Type u} [Field K] {C : Scheme.{u}}
     ((modulusComplement (modulusCurveMap D)).ι ≫ c))
   (G : CommGrp (Over (Spec (CommRingCat.of K)))) [IsSeparated G.X.hom]
   (q : SchemeHomOver ((modulusComplement (modulusCurveMap D)).ι ≫ c) G.X.hom)
-  (hmod : geometricRegularMapHasModulus c D G (Over.homMk q.1 q.2))
+  (hmod : geometricRegularMapHasModulus c D G (Over.homMk q.val q.property))
 
 include ε hmod in
 /-- The positive geometric full modulus survives an arbitrary field extension.
@@ -58,10 +58,10 @@ theorem geometricRegularMapHasModulus_scalarExtension
     let DL := D.changeBaseOfIdentity (specMap K L)
     let G_L := (GroupSchemes.baseChange (specMap K L)).obj G
     let qL : Over.mk ((modulusComplement (modulusCurveMap DL)).ι ≫ cL) ⟶ G_L.X :=
-      modulusGroupMapScalarExtension c D L G (Over.homMk q.1 q.2)
+      modulusGroupMapScalarExtension c D L G (Over.homMk q.val q.property)
     geometricRegularMapHasModulus cL DL G_L qL := by
   intro cL DL G_L qL
-  let εL := modulusBasepointScalarExtension c D L (Over.homMk ε.1 ε.2)
+  let εL := modulusBasepointScalarExtension c D L (Over.homMk ε.val ε.property)
   let φ := geometricGroupHomFromModulus c D ε G q hmod hd
   let φL : groupScheme cL DL ⟶ G_L :=
     (groupActualScalarExtensionIso c D L).inv ≫
@@ -72,7 +72,7 @@ theorem geometricRegularMapHasModulus_scalarExtension
   have hfac : modulusAbelMap cL DL εL ≫ φL.hom.hom.hom =
       qL / (bL ≫ εL ≫ qL) := by
     have h := modulusGroupMapScalarExtension_abel_comp c D L G φ
-      (Over.homMk ε.1 ε.2)
+      (Over.homMk ε.val ε.property)
     rw [geometricGroupHomFromModulus_abel_translation c D ε G q hmod hd,
       modulusGroupMapScalarExtension_normalization] at h
     exact h
@@ -88,13 +88,13 @@ theorem geometricGroupHomFromModulus_scalarExtension
     (hd : 0 < d) (L : Type u) [Field L] [Algebra K L] :
     let cL := baseChange K c L
     let DL := D.changeBaseOfIdentity (specMap K L)
-    let εL := modulusBasepointScalarExtension c D L (Over.homMk ε.1 ε.2)
+    let εL := modulusBasepointScalarExtension c D L (Over.homMk ε.val ε.property)
     let G_L := (GroupSchemes.baseChange (specMap K L)).obj G
     let _ : IsSeparated G_L.X.hom := by
       change IsSeparated (CategoryTheory.Limits.pullback.snd G.X.hom (specMap K L))
       infer_instance
     let qL : Over.mk ((modulusComplement (modulusCurveMap DL)).ι ≫ cL) ⟶ G_L.X :=
-      modulusGroupMapScalarExtension c D L G (Over.homMk q.1 q.2)
+      modulusGroupMapScalarExtension c D L G (Over.homMk q.val q.property)
     let hmodL := geometricRegularMapHasModulus_scalarExtension c D ε G q hmod hd L
     geometricGroupHomFromModulus cL DL ⟨εL.left, Over.w εL⟩ G_L
         ⟨qL.left, Over.w qL⟩ hmodL hd =
@@ -104,7 +104,7 @@ theorem geometricGroupHomFromModulus_scalarExtension
   intro cL DL εL G_L separatedGL qL hmodL
   let φ := geometricGroupHomFromModulus c D ε G q hmod hd
   have hfac := modulusGroupMapScalarExtension_abel_comp c D L G φ
-    (Over.homMk ε.1 ε.2)
+    (Over.homMk ε.val ε.property)
   rw [geometricGroupHomFromModulus_abel_translation c D ε G q hmod hd,
     modulusGroupMapScalarExtension_normalization] at hfac
   apply modulusAbel_groupHom_ext cL DL εL G_L
@@ -117,8 +117,6 @@ open AlgebraicGeometry AlgebraicGeometry.GeneralizedJacobian
 
 namespace AlgebraicCurve.CurveModel
 
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
-
 /-- Over an algebraically closed ground field, the geometric condition is
 equivalent to the original principal-divisor condition in every degree.
 For empty modulus a rational degree-one enlargement supplies the factor,
@@ -130,7 +128,7 @@ theorem geometricRegularMapHasModulus_iff
     {d : ℕ} (D : RelEffCartierDiv M.toBase d (𝟙 (Spec (CommRingCat.of K))))
     (G : CommGrp (Over (Spec (CommRingCat.of K)))) [IsSeparated G.X.hom]
     (q : SchemeHomOver ((modulusComplement (modulusCurveMap D)).ι ≫ M.toBase) G.X.hom) :
-    geometricRegularMapHasModulus M.toBase D G (Over.homMk q.1 q.2) ↔
+    geometricRegularMapHasModulus M.toBase D G (Over.homMk q.val q.property) ↔
       M.regularMapHasModulus D G q := by
   refine ⟨?_, fun h => M.regularMapHasModulus_geometric D G q h⟩
   intro hmod
@@ -143,7 +141,7 @@ theorem geometricRegularMapHasModulus_iff
     Over.homMk _ (Category.comp_id _)
   have hfactor : ∃ φ : groupScheme M.toBase D ⟶ G,
       modulusAbelMap M.toBase D ε ≫ φ.hom.hom.hom =
-        Over.homMk q.1 q.2 / (b ≫ ε ≫ Over.homMk q.1 q.2) := by
+        Over.homMk q.val q.property / (b ≫ ε ≫ Over.homMk q.val q.property) := by
     rcases Nat.eq_zero_or_pos d with rfl | hd
     · obtain ⟨E, hED, ⟨εE⟩⟩ := exists_degreeOneModulus_with_point M.toBase D
       let r := modulusComplementRestriction M.toBase (Scheme.IdealSheafData.inclusion hED)
@@ -153,11 +151,11 @@ theorem geometricRegularMapHasModulus_iff
         ⟨εE.left, Over.w εE⟩
       let qE : SchemeHomOver
           ((modulusComplement (modulusCurveMap E)).ι ≫ M.toBase) G.X.hom :=
-        ⟨(r ≫ Over.homMk q.1 q.2).left, Over.w (r ≫ Over.homMk q.1 q.2)⟩
+        ⟨(r ≫ Over.homMk q.val q.property).left, Over.w (r ≫ Over.homMk q.val q.property)⟩
       have hmodE : geometricRegularMapHasModulus M.toBase E G
-          (Over.homMk qE.1 qE.2) :=
+          (Over.homMk qE.val qE.property) :=
         geometricRegularMapHasModulus_restrict M.toBase D E hED G
-          (Over.homMk q.1 q.2) hmod
+          (Over.homMk q.val q.property) hmod
       let φE := geometricGroupHomFromModulus M.toBase E εData G qE hmodE Nat.zero_lt_one
       exact (M.existsUnique_groupHom_zeroModulus_of_degreeOneFactor D ε G q E hED εE φE
         (geometricGroupHomFromModulus_abel_translation M.toBase E εData G qE hmodE
@@ -175,6 +173,6 @@ theorem geometricRegularMapHasModulus_iff
       ((modulusComplement (modulusCurveMap D)).ι ≫ M.toBase)).symm
         (modulusAbelMap M.toBase D ε ≫ φ.hom.hom.hom)) at h
   rw [hfac] at h
-  exact (M.regularMapHasModulus_translate_iff D G q (ε ≫ Over.homMk q.1 q.2)).mpr h
+  exact (M.regularMapHasModulus_translate_iff D G q (ε ≫ Over.homMk q.val q.property)).mpr h
 
 end AlgebraicCurve.CurveModel

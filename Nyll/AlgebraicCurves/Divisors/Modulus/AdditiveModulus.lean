@@ -176,7 +176,7 @@ theorem exists_additive_modulus (f : F) :
   · subst f
     refine ⟨0, ?_, ?_⟩
     · intro v
-      rw [Finsupp.zero_apply, v.ord_zero, ite_eq_left le_rfl]
+      rw [zero_apply, v.ord_zero, ite_eq_left le_rfl]
     · intro g _hg
       apply finsum_eq_zero_of_forall_eq_zero
       intro v

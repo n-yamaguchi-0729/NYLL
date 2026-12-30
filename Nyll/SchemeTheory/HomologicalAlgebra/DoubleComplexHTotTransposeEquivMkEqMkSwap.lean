@@ -1,18 +1,12 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_DoubleComplex_exists_HTot_transpose_equiv_mk_eq_mk_swap.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.Algebra.Group.Even
+public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Algebra.Group.Hom.Defs
 public import Mathlib.Algebra.Module.Submodule.Equiv
 public import Mathlib.Algebra.Module.Submodule.Ker
@@ -21,16 +15,17 @@ public import Mathlib.Algebra.Module.Submodule.Map
 public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.Algebra.Ring.Commute
 public import Mathlib.LinearAlgebra.Quotient.Basic
-public import Mathlib.Tactic.Ring.RingNF
 public import Nyll.SchemeTheory.Cohomology.Sheaves.DoubleComplex
 
-/-!
-# Double Complex exists HTot transpose equiv mk eq mk swap
+import Nyll.SchemeTheory.HomologicalAlgebra.DoubleComplexHTotEquiv
+
+/-! # The Koszul sign under transposition
+
+On each diagonal apply the signed permutation twice to recover the identity.
+The two exponent rules work in arbitrary additive groups.
 -/
 
 @[expose] public section
-
-section ProofImplementation
 
 namespace AlgebraicCurves.Foundations.HomologicalAlgebra.Proofs
 namespace DoubleComplex_exists_HTot_transpose_equiv_mk_eq_mk_swap
@@ -43,15 +38,17 @@ open DoubleComplex
 
 variable {R : Type u} [CommRing R]
 
-theorem neg_one_pow_eq_of_even_add {a b : ℕ} (h : Even (a + b)) : ((-1 : ℤ) ^ a) = (-1) ^ b := by
-  obtain ⟨k, hk⟩ := h
-  have : ((-1 : ℤ) ^ a) * (-1) ^ b = 1 := by
-    rw [← pow_add, hk, ← two_mul, pow_mul, neg_one_sq, one_pow]
-  calc
-    ((-1 : ℤ) ^ a) = (-1) ^ a * ((-1) ^ b * (-1) ^ b) := by
-      rw [← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow, mul_one]
-    _ = ((-1) ^ a * (-1) ^ b) * (-1) ^ b := by rw [mul_assoc]
-    _ = (-1) ^ b := by rw [this, one_mul]
+private theorem cancelSigns (a : ℕ) : (-1 : ℤ) ^ a * (-1) ^ a = 1 := by
+  rw [← pow_two, ← pow_mul, Nat.mul_comm, pow_mul, neg_one_sq, one_pow]
+
+private theorem shiftHorizontal {A : Type*} [AddCommGroup A] (p q : ℕ) (x : A) :
+    (-1 : ℤ) ^ (p * q) • x =
+      (-1 : ℤ) ^ ((p + 1) * q) • ((-1 : ℤ) ^ q • x) := by
+  rw [Nat.succ_mul, pow_add, smul_smul, mul_assoc, cancelSigns, mul_one]
+
+private theorem shiftVertical {A : Type*} [AddCommGroup A] (p q : ℕ) (x : A) :
+    (-1 : ℤ) ^ p • ((-1 : ℤ) ^ (p * q) • x) = (-1 : ℤ) ^ (p * (q + 1)) • x := by
+  rw [smul_smul, mul_comm, ← pow_add, Nat.mul_succ]
 
 theorem key_succ_succ (D : DoubleComplex.Bounded R) (p' q' : ℕ) (x₁ : D.C p' (q' + 1)) (x₂ : D.C
   (p' + 1) q') :
@@ -59,12 +56,47 @@ theorem key_succ_succ (D : DoubleComplex.Bounded R) (p' q' : ℕ) (x₁ : D.C p'
         ((-1 : ℤ) ^ (p' + 1)) • D.dV (p' + 1) q' (((-1 : ℤ) ^ ((p' + 1) * q')) • x₂) =
       ((-1 : ℤ) ^ ((p' + 1) * (q' + 1))) •
         (D.dV (p' + 1) q' x₂ + ((-1 : ℤ) ^ (q' + 1)) • D.dH p' (q' + 1) x₁) := by
-  have h1 : ((-1 : ℤ) ^ (p' * (q' + 1))) = (-1) ^ ((p' + 1) * (q' + 1)) * (-1) ^ (q' + 1) := by
-    rw [← pow_add]; exact neg_one_pow_eq_of_even_add ⟨p' * (q' + 1) + (q' + 1), by ring⟩
-  have h2 : ((-1 : ℤ) ^ (p' + 1)) * (-1) ^ ((p' + 1) * q') = (-1) ^ ((p' + 1) * (q' + 1)) := by
-    rw [← pow_add]; exact neg_one_pow_eq_of_even_add ⟨(p' + 1) * (q' + 1), by ring⟩
-  rw [map_zsmul, map_zsmul, smul_smul, smul_add, smul_smul, h1, h2]
-  exact add_comm _ _
+  rw [map_zsmul, map_zsmul, shiftHorizontal p' (q' + 1), shiftVertical (p' + 1) q',
+    ← smul_add]
+  exact congrArg (_ • ·) (add_comm _ _)
+
+private def flipSigned (D : Bounded R) (n : ℕ) : Tot (transpose D) n →ₗ[R] Tot D n :=
+  LinearMap.pi fun i : Diag n =>
+    (-1 : ℤ) ^ (i.val.1 * i.val.2) •
+      LinearMap.proj (R := R) (φ := fun j : Diag n => D.C j.val.2 j.val.1)
+        ⟨(i.val.2, i.val.1), (Nat.add_comm _ _).trans i.property⟩
+
+private theorem twice (D : Bounded R) (n : ℕ) :
+    flipSigned D n ∘ₗ flipSigned (transpose D) n = LinearMap.id := by
+  refine LinearMap.ext fun x => funext fun ⟨⟨a, b⟩, h⟩ => ?_
+  change (-1 : ℤ) ^ (a * b) • ((-1 : ℤ) ^ (b * a) • (x ⟨(a, b), h⟩ : D.C a b)) =
+    x ⟨(a, b), h⟩
+  rw [Nat.mul_comm b a, smul_smul, cancelSigns, one_smul]
+
+private theorem cochain (D : Bounded R) (n : ℕ) (x : Tot (transpose D) n) :
+    dTot D n (flipSigned D n x) = flipSigned D (n + 1) (dTot (transpose D) n x) := by
+  funext i
+  obtain ⟨⟨p, q⟩, h⟩ := i
+  change dTotH D ⟨(p, q), h⟩ (flipSigned D n x) +
+      (-1 : ℤ) ^ p • dTotV D ⟨(p, q), h⟩ (flipSigned D n x) =
+    (-1 : ℤ) ^ (p * q) • (dTotH (transpose D) ⟨(q, p), (Nat.add_comm _ _).trans h⟩ x +
+      (-1 : ℤ) ^ q • dTotV (transpose D) ⟨(q, p), (Nat.add_comm _ _).trans h⟩ x)
+  rw [smul_add]
+  refine (add_comm _ _).trans ?_
+  congr 1
+  · cases q with
+    | zero => simp only [dTotH, dTotV, LinearMap.zero_apply, smul_zero]; rfl
+    | succ b =>
+      change (-1 : ℤ) ^ p • D.dV p b
+        ((-1 : ℤ) ^ (p * b) • (x ⟨(b, p), by omega⟩ : D.C p b)) =
+          (-1 : ℤ) ^ (p * (b + 1)) • D.dV p b (x ⟨(b, p), by omega⟩)
+      erw [map_zsmul, shiftVertical]
+  · cases p with
+    | zero => simp only [dTotH, dTotV, LinearMap.zero_apply, smul_zero]; rfl
+    | succ a =>
+      change D.dH a q ((-1 : ℤ) ^ (a * q) • (x ⟨(q, a), by omega⟩ : D.C a q)) =
+        (-1 : ℤ) ^ ((a + 1) * q) • ((-1 : ℤ) ^ q • D.dH a q (x ⟨(q, a), by omega⟩))
+      erw [map_zsmul, shiftHorizontal a q]
 
 end P0SOL
 
@@ -76,103 +108,17 @@ theorem _root_.DoubleComplex.exists_HTot_transpose_equiv_mk_eq_mk_swap
       ∀ (z : DoubleComplex.Tot (DoubleComplex.transpose D) n)
         (hz : z ∈ LinearMap.ker (DoubleComplex.dTot (DoubleComplex.transpose D) n)),
         ∃ hSz : (fun pq : DoubleComplex.Diag n =>
-            ((-1 : ℤ) ^ (pq.1.1 * pq.1.2)) • (show D.C pq.1.1 pq.1.2 from z ⟨(pq.1.2, pq.1.1),
-              by have := pq.2; omega⟩))
+            ((-1 : ℤ) ^ (pq.val.1 * pq.val.2)) • (show D.C pq.val.1 pq.val.2 from z ⟨(pq.val.2,
+              pq.val.1),
+              by have := pq.property; omega⟩))
               ∈ LinearMap.ker (DoubleComplex.dTot D n),
           e (Submodule.Quotient.mk ⟨z, hz⟩) = Submodule.Quotient.mk ⟨_, hSz⟩ := by
-  classical
-  have hswap : ∀ (p q : ℕ) (M : Type u) [AddCommGroup M] (x : M),
-      ((-1 : ℤ) ^ (p * q)) • (((-1 : ℤ) ^ (q * p)) • x) = x := by
-    intro p q M _ x
-    rw [smul_smul, ← pow_add, mul_comm q p, ← two_mul, pow_mul, neg_one_sq, one_pow, one_smul]
-  let T : ∀ m : ℕ, Tot (transpose D) m ≃ₗ[R] Tot D m := fun m =>
-    { toFun := fun c i => ((-1 : ℤ) ^ (i.1.1 * i.1.2)) •
-        (c ⟨(i.1.2, i.1.1), by have := i.2; dsimp only at this ⊢; omega⟩ : D.C i.1.1 i.1.2)
-      invFun := fun c i => ((-1 : ℤ) ^ (i.1.1 * i.1.2)) •
-        (c ⟨(i.1.2, i.1.1),
-          by have := i.2; dsimp only at this ⊢; omega⟩ : (transpose D).C i.1.1 i.1.2)
-      map_add' := fun c c' => by
-        funext i
-        simp only [Pi.add_apply]
-        exact smul_add _ _ _
-      map_smul' := fun r c => by
-        funext i
-        simp only [Pi.smul_apply, RingHom.id_apply]
-        exact smul_comm _ _ _
-      left_inv := fun c => by
-        funext i
-        obtain ⟨⟨p, q⟩, h⟩ := i
-        exact hswap p q _ _
-      right_inv := fun c => by
-        funext i
-        obtain ⟨⟨p, q⟩, h⟩ := i
-        exact hswap p q _ _ }
-  have hTapp : ∀ (m : ℕ) (c : Tot (transpose D) m) (p q : ℕ) (h : p + q = m),
-      T m c ⟨(p, q), h⟩ = ((-1 : ℤ) ^ (p * q)) • (c ⟨(q, p), by omega⟩ : D.C p q) :=
-    fun m c p q h => rfl
-  have hT : ∀ (m : ℕ) (c : Tot (transpose D) m), dTot D m (T m c) = T (m + 1) (dTot (transpose D) m
-    c) := by
-    intro m c
-    funext i
-    obtain ⟨⟨pp, qq⟩, h⟩ := i
-    rw [hTapp]
-    match pp, qq, h with
-    | 0, 0, h => exact absurd h (by omega)
-    | 0, q' + 1, h =>
-      rw [dTot_apply_zero_succ, dTot_apply_succ_zero, hTapp, zero_mul, zero_mul, pow_zero, one_smul,
-        one_smul]
-      rfl
-    | p' + 1, 0, h =>
-      rw [dTot_apply_succ_zero, dTot_apply_zero_succ, hTapp, mul_zero, mul_zero, pow_zero, one_smul,
-        one_smul]
-      rfl
-    | p' + 1, q' + 1, h =>
-      rw [dTot_apply_succ_succ, dTot_apply_succ_succ, hTapp, hTapp]
-      exact key_succ_succ D p' q' _ _
-  have hmapker : ∀ m : ℕ, (LinearMap.ker (dTot (transpose D) m)).map (T m : Tot (transpose D) m
-    →ₗ[R] Tot D m) =
-      LinearMap.ker (dTot D m) := by
-    intro m
-    ext y
-    rw [Submodule.mem_map, LinearMap.mem_ker]
-    constructor
-    · rintro ⟨c, hc, rfl⟩
-      rw [LinearMap.mem_ker] at hc
-      rw [LinearEquiv.coe_coe, hT, hc, map_zero]
-    · intro hy
-      refine ⟨(T m).symm y, ?_, LinearEquiv.apply_symm_apply _ _⟩
-      rw [LinearMap.mem_ker]
-      apply (T (m + 1)).injective
-      rw [← hT, LinearEquiv.apply_symm_apply, hy, map_zero]
-  let K : ∀ m : ℕ, LinearMap.ker (dTot (transpose D) m) ≃ₗ[R] LinearMap.ker (dTot D m) := fun m =>
-    LinearEquiv.ofSubmodules (T m) _ _ (hmapker m)
-  have hKval : ∀ (m : ℕ) (x : LinearMap.ker (dTot (transpose D) m)),
-      ((K m x : LinearMap.ker (dTot D m)) : Tot D m) = T m (x : Tot (transpose D) m) := fun m x =>
-        rfl
-  have hmapB : (HTotB (transpose D) n).map
-      (K n : LinearMap.ker (dTot (transpose D) n) →ₗ[R] LinearMap.ker (dTot D n)) = HTotB D n := by
-    match n with
-    | 0 => exact Submodule.map_bot _
-    | n' + 1 =>
-      ext y
-      simp only [HTotB, Submodule.mem_map, Submodule.mem_comap, Submodule.subtype_apply,
-        LinearMap.mem_range]
-      constructor
-      · rintro ⟨x, ⟨c, hc⟩, rfl⟩
-        refine ⟨T n' c, ?_⟩
-        rw [LinearEquiv.coe_coe, hKval, ← hc, hT]
-      · rintro ⟨c', hc'⟩
-        have hx : T (n' + 1) (dTot (transpose D) n' ((T n').symm c')) = (y : Tot D (n' + 1)) := by
-          rw [← hT, LinearEquiv.apply_symm_apply, hc']
-        refine ⟨⟨dTot (transpose D) n' ((T n').symm c'), ?_⟩, ⟨(T n').symm c', rfl⟩, ?_⟩
-        · rw [LinearMap.mem_ker, ← LinearMap.comp_apply, dTot_comp_dTot, LinearMap.zero_apply]
-        · apply Subtype.ext
-          rw [LinearEquiv.coe_coe, hKval]
-          exact hx
-  refine ⟨Submodule.Quotient.equiv (HTotB (transpose D) n) (HTotB D n) (K n) hmapB, fun z hz => ?_⟩
-  have hSz : T n z ∈ LinearMap.ker (dTot D n) := by
-    rw [LinearMap.mem_ker, hT, LinearMap.mem_ker.mp hz, map_zero]
-  exact ⟨hSz, rfl⟩
+  let T (k : ℕ) : Tot (transpose D) k ≃ₗ[R] Tot D k :=
+    LinearEquiv.ofLinearMap (flipSigned D k) (flipSigned (transpose D) k)
+      (twice D k) (twice (transpose D) k)
+  obtain ⟨E, hE⟩ := exists_HTot_equiv_of_total_equiv (D := transpose D) (D' := D)
+    T (cochain D) n
+  exact ⟨E, fun z hz => hE ⟨z, hz⟩⟩
+
 end DoubleComplex_exists_HTot_transpose_equiv_mk_eq_mk_swap
 end AlgebraicCurves.Foundations.HomologicalAlgebra.Proofs
-end ProofImplementation

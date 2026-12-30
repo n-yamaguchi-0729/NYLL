@@ -7,7 +7,6 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 public import Nyll.EtaleFundamentalGroups.Kummer.RootCovers.Local.Basic
-public import Nyll.EtaleFundamentalGroups.Kummer.RootCovers.Local.Conditional
 public import Nyll.EtaleFundamentalGroups.Kummer.RootCovers.Local.Iterated
 public import Nyll.EtaleFundamentalGroups.Kummer.RootCovers.Local.IteratedCompletion
 public import Nyll.EtaleFundamentalGroups.Kummer.RootCovers.Local.IteratedHeightOne

@@ -19,6 +19,8 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.Noetherian.Basic
 public import Mathlib.Tactic.Linarith
 
+import Mathlib.Order.Filter.AtTopBot.Basic
+
 /-!
 # Lifting global Čech sections to homogeneous numerators
 
@@ -40,9 +42,6 @@ noncomputable section
 namespace ProjSpaceCech.GradedModule
 
 universe u
-
-open AlgebraicCurves.Cohomology.Cech.Proofs
-open ProjSpaceCech_GradedModule_Presentation_finite_H_of_ses.ProjSpaceCech.GradedModule
 
 variable {R : Type u} [CommRing R] {n : ℕ}
 
@@ -71,41 +70,100 @@ theorem finite_grade (D : GradedModule R n) (hD : IsFG D) (e : ℤ) :
   rw [← himage]
   exact hfree.map σ.hom.toLinearMap
 
-/-- In sufficiently large homogeneous degree, every global Čech section
-of a finitely generated graded module has an actual numerator. -/
+private theorem augmentation_surjective_of_H_one {D : GradedModule R n}
+    (σ : Presentation D) (hK : Subsingleton (H σ.ker 1))
+    (hF : Function.Surjective (augmentation σ.F)) :
+    Function.Surjective (augmentation D) := by
+  intro z
+  have hz : z ∈ LinearMap.ker (σ.connectingHom 0) := LinearMap.mem_ker.mpr (hK.elim _ _)
+  obtain ⟨w, hw⟩ := σ.ker_connectingHom_le_range 0 hz
+  obtain ⟨m, rfl⟩ := hF w
+  exact ⟨σ.hom.gradeMap 0 m, (augmentation_naturality σ.hom m).symm.trans hw⟩
+
+/-- The outer shift acts first on the test degree. -/
+theorem shift_shift (D : GradedModule R n) (a b : ℤ) :
+    (D.shift a).shift b = D.shift (b + a) := by
+  unfold GradedModule.shift
+  congr 1
+  funext i
+  exact congrArg D.grade (add_assoc i b a)
+
+private theorem shift_free_family {ι : Type} [Fintype ι] (e : ι → ℤ) (d : ℤ) :
+    (pi (fun k => FD R n (e k))).shift d = pi (fun k => FD R n (d + e k)) :=
+  congrArg (fun F : ι → GradedModule R n => pi F)
+    (funext fun k => shift_shift (free R n) (e k) d)
+
+private theorem free_eventually (R : Type u) [CommRing R] (n : ℕ)
+    {ι : Type} [Fintype ι] (e : ι → ℤ) :
+    Filter.Eventually (fun d => Function.Surjective
+      (augmentation ((pi (fun k => FD R n (e k))).shift d))) Filter.atTop := by
+  have pos : Filter.Eventually (fun d => ∀ k, -e k ≤ d) Filter.atTop :=
+    Filter.eventually_all.mpr fun k => Filter.eventually_atTop.mpr ⟨-e k, fun _ h => h⟩
+  refine pos.mono fun d hd => ?_
+  rw [shift_free_family]
+  refine augmentation_pi_surjective _ fun k => augmentation_FD_surjective (R := R) (n := n) (d +
+    e k) ?_
+  have bound := hd k
+  linarith
+
+private theorem shift_source {D : GradedModule R n} (σ : Presentation D) (d : ℤ) :
+    (σ.shift d).F = σ.F.shift d :=
+  (shift_free_family (R := R) (n := n) σ.d₀ d).symm
+
+private theorem lift_shift {D : GradedModule R n} (σ : Presentation D) (d : ℤ)
+    (hK : Subsingleton (H (σ.ker.shift d) 1))
+    (hF : Function.Surjective (augmentation (σ.F.shift d))) :
+    Function.Surjective (augmentation (D.shift d)) := by
+  apply augmentation_surjective_of_H_one (σ.shift d)
+  · rwa [Presentation.shift_ker]
+  · rwa [shift_source]
+
+/-- Past a common bound the two lifting obstructions vanish. -/
 theorem exists_twist_bound_surjective_augmentation [IsNoetherianRing R]
     (D : GradedModule R n) (hD : IsFG D) :
     ∃ b : ℤ, ∀ e : ℤ, b ≤ e → Function.Surjective (augmentation (D.shift e)) := by
   obtain ⟨σ⟩ := hD
-  obtain ⟨bK, hK⟩ := exists_twist_bound_subsingleton_H_succ σ.ker
-    (Presentation.ker_isFG σ) 0
-  let bF : ℤ := ∑ k : σ.J, |σ.d₀ k|
-  refine ⟨max bK bF, ?_⟩
-  intro e he
-  have hkernel : Subsingleton (H (σ.shift e).ker 1) := by
-    rw [Presentation.shift_ker]
-    exact hK e ((le_max_left bK bF).trans he)
-  have hfree : Function.Surjective (augmentation (σ.shift e).F) := by
-    apply augmentation_pi_surjective
-    intro k
-    apply augmentation_FD_surjective
-    change 0 ≤ e + σ.d₀ k
-    have hbound : |σ.d₀ k| ≤ bF :=
-      Finset.single_le_sum (fun j _ => abs_nonneg (σ.d₀ j)) (Finset.mem_univ k)
-    have heF : bF ≤ e := (le_max_right bK bF).trans he
-    have hneg : -σ.d₀ k ≤ |σ.d₀ k| := neg_le_abs (σ.d₀ k)
-    linarith
-  intro z
-  have hdelta : delta0 (σ.shift e) 0 z = 0 :=
-    hkernel.elim (delta0 (σ.shift e) 0 z) 0
-  obtain ⟨w, hw⟩ := ker_delta0_le (σ.shift e) 0 (LinearMap.mem_ker.mpr hdelta)
-  obtain ⟨m, hm⟩ := hfree w
-  refine ⟨(σ.shift e).hom.gradeMap 0 m, ?_⟩
-  calc
-    augmentation (D.shift e) ((σ.shift e).hom.gradeMap 0 m) =
-        Hom.HMap (σ.shift e).hom 0 (augmentation (σ.shift e).F m) :=
-      (augmentation_naturality (σ.shift e).hom m).symm
-    _ = Hom.HMap (σ.shift e).hom 0 w := congrArg (Hom.HMap (σ.shift e).hom 0) hm
-    _ = z := hw
+  have ker : Filter.Eventually (fun d => Subsingleton (H (σ.ker.shift d) 1)) Filter.atTop :=
+    Filter.eventually_atTop.mpr
+      (exists_twist_bound_subsingleton_H_succ σ.ker (Presentation.ker_isFG σ) 0)
+  exact Filter.eventually_atTop.mp ((ker.and (free_eventually R n σ.d₀)).mono
+    fun d h => lift_shift σ d h.1 h.2)
+
+/-- A common denominator-one representative on all the charts of a global section. -/
+abbrev HasNumerator (D : GradedModule R n) (d : ℤ) (c : H (D.shift d) 0) : Prop :=
+  ∃ m : D.M, m ∈ D.grade d ∧
+    ∃ hm : m ∈ (D.shift d).grade (∑ j : Fin (n + 1), ((0 : Fin (n + 1) → ℕ) j : ℤ)),
+      ∀ s : Idx n 0, c.val s = sec.mk (D.shift d) (Idx.img n s) ⟨0, fun _ _ => rfl, m, hm⟩
+
+theorem hasNumerator_iff (D : GradedModule R n) (d : ℤ) (c : H (D.shift d) 0) :
+    HasNumerator D d c ↔ c ∈ LinearMap.range (augmentation (D.shift d)) := by
+  have grade : (D.shift d).grade 0 = D.grade d := congrArg D.grade (zero_add d)
+  have weight : (∑ j : Fin (n + 1), ((0 : Fin (n + 1) → ℕ) j : ℤ)) = 0 := by
+    simp only [Pi.zero_apply, Nat.cast_zero, Finset.sum_const_zero]
+  constructor
+  · rintro ⟨m, hm, _, h⟩
+    exact ⟨⟨m, by rw [grade]; exact hm⟩, Subtype.ext (funext fun s => (h s).symm)⟩
+  · rintro ⟨m, rfl⟩
+    exact ⟨m.val, by rw [← grade]; exact m.property, by rw [weight]; exact m.property,
+      fun _ => rfl⟩
+
+theorem exists_forall_H_zero_shift_eq_sec_mk_of_isFG [IsNoetherianRing R]
+    (D : GradedModule R n) (hD : IsFG D) :
+    ∃ b : ℤ, ∀ d : ℤ, b ≤ d → ∀ c, HasNumerator D d c := by
+  obtain ⟨b, hb⟩ := exists_twist_bound_surjective_augmentation D hD
+  exact ⟨b, fun d hd c => (hasNumerator_iff D d c).mpr (hb d hd c)⟩
+
+theorem Presentation.forall_H_zero_shift_eq_sec_mk_of_subsingleton_H_one
+    {D : GradedModule R n} (σ : Presentation D) (d : ℤ)
+    (hK : Subsingleton (H (σ.ker.shift d) 1)) (hF : ∀ c, HasNumerator σ.F d c) :
+    ∀ c, HasNumerator D d c := fun c =>
+  (hasNumerator_iff D d c).mpr
+    (lift_shift σ d hK (fun z => (hasNumerator_iff σ.F d z).mp (hF z)) c)
+
+theorem exists_forall_H_zero_pi_FD_shift_eq_sec_mk
+    (R : Type u) [CommRing R] (n : ℕ) {ι : Type} [Fintype ι] (e : ι → ℤ) :
+    ∃ b : ℤ, ∀ d : ℤ, b ≤ d → ∀ c, HasNumerator (pi (fun k => FD R n (e k))) d c := by
+  obtain ⟨b, hb⟩ := Filter.eventually_atTop.mp (free_eventually R n e)
+  exact ⟨b, fun d hd c => (hasNumerator_iff _ d c).mpr (hb d hd c)⟩
 
 end ProjSpaceCech.GradedModule

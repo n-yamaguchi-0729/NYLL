@@ -8,7 +8,7 @@ module
 
 public import Nyll.AlgebraicCurves.Places.Degree.AlgHomLaurentSeriesDegEqOne
 public import Nyll.AlgebraicCurves.Places.Completion
-public import Nyll.AlgebraicCurves.Places.Orders.TranscendentalOrdNeZero
+public import Nyll.AlgebraicCurves.Places.Orders.OrdEqZeroIsAlgebraic
 public import Nyll.AlgebraicCurves.Places.Orders.TameLaurentDeformation
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import Mathlib.Topology.Algebra.UniformRing
@@ -159,10 +159,13 @@ theorem exists_adicCompletion_algEquiv_laurentSeries_of_embedding
   have hER (x : F) : ER (algebraMap F v.adicCompletion x) = i x :=
     UniformSpace.Completion.extensionHom_coe f hf.uniformContinuous.continuous (WithVal.toVal _ x)
   let E : v.adicCompletion ≃ₐ[K] LaurentSeries K :=
-    { ER with
-      commutes' a := by
-        change ER (algebraMap K v.adicCompletion a) = _
-        rw [IsScalarTower.algebraMap_apply K F v.adicCompletion, hER, i.commutes] }
+    { toRingEquiv := ER
+      map_smul' := fun a x => by
+        change ER (a • x) = a • ER x
+        rw [Algebra.smul_def, map_mul, IsScalarTower.algebraMap_apply K F v.adicCompletion,
+          hER, i.commutes]
+        change HahnSeries.ofPowerSeries ℤ K (PowerSeries.C a) * ER x = _
+        rw [HahnSeries.ofPowerSeries_C, HahnSeries.C_mul_eq_smul] }
   have hEc : Continuous E := eU.continuous.comp
     (IsDedekindDomain.HeightOneSpectrum.adicCompletion.continuous_toCompletion F
       v.heightOneSpectrum)

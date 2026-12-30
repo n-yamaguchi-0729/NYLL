@@ -1,11 +1,17 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
+public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.CoordinateBaseChange
+public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.EigenvectorsBaseChange
+public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.PermutationEigenvectors
+public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.ReciprocalEigenvectors
+public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.ReciprocalLatticeWeights
+public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.ScalarOrbitBounds
 public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.TableAlgebra
 public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.MatrixMinorScalarFactorization
 public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.MatrixMinorCubicFactorization
@@ -18,15 +24,12 @@ public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.FiniteProjectiveTrace
 public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.InvertibleModules
 public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.LinearEquivFinrankInfMapPowAddFinrankInfLe
 public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.LinearMapBijectiveFlipBijective
-public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.LinearMapIsOpenSetOfSurjectiveBaseChangeResidueField
+public import StacksFrontier.RingTheory.Module.SurjectivityLocusOpen
 public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.LinearMapKerLinearEquivQuotientLinearEquiv
 public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.LinearMapSumRootsCharpolyMapPowEqTracePow
-public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.LocalizedSubmoduleComparison
 public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.MatrixTransposeMulMulEqJ
 public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.ModuleAlternatingSumFinrankCohomologyBaseChangeEq
-public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.ModuleFiniteKerLeRange
 public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.ModuleFiniteProjectiveKerBaseChange
-public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.ModuleFreeCokerKerBaseChange
 public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.ModuleFreeFinrankTensorQuotSpanTmulPowSubEqMul
 public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.ModuleFreeQuotientRange
 public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.ModuleIdealProjectiveRankAtStalkEqIff

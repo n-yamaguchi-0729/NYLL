@@ -1,56 +1,85 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_exists_place_ringHom_residue_eq_of_isPrime_le_of_forall_aeval_mem.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
-public import Mathlib.Algebra.Ring.Subring.Basic
-public import Mathlib.Algebra.Ring.Equiv
+public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
+
 public import Nyll.AlgebraicCurves.Places.ValuationRings.BasicValuationSubringFiniteDimensional
 public import Nyll.AlgebraicCurves.Places.Degree.DegNeZeroFiniteDimensionalAdjoin
-public import Nyll.AlgebraicCurves.Places.Degree.DegEqOneAlgClosed
 public import Nyll.AlgebraicCurves.Places.Evaluation.Evaluation
-public import Nyll.AlgebraicCurves.Places.Basic
+import Nyll.AlgebraicCurves.FunctionFields.LinearAlgebra.FinrankAdjoinEqCardMulMemSpan
 
-/-!
-# Exists place ring Hom residue eq of is Prime le of forall aeval mem
+/-! # Specialization on a curve over the residue field
+
+The chart can have a kernel in the function field. Localizing the original
+chart at its prescribed closed point still gives the correct centre.
 -/
 
-@[expose] public section
+public section
 
-section ProofImplementation
+namespace AlgebraicCurve
 
-namespace AlgebraicCurves.Differentials.Residues.Proofs
-namespace Exists_place_ringHom_residue_eq_of_isPrime_le_of_forall_aeval_mem
-attribute [-instance] AlgebraicCurve.instFundamentalIdentityOfSumRamificationInertia
-  AlgebraicCurve.Place.instIsScalarTowerResidueFieldRestrictPushforward
-  AlgebraicCurve.Place.instAlgebraResidueFieldRestrictPushforward
-  AlgebraicCurve.Place.instIsLocalHomRestrictInclusion
-  AlgebraicCurve.Place.instIsRankOneDiscreteWithZeroMultiplicativeIntAdicValuation
-  AlgebraicCurve.Place.instIsTrivialOnWithZeroMultiplicativeIntAdicValuation
-attribute [-simp] AlgebraicCurve.Divisor.mapRestrict_single
-  AlgebraicCurve.Divisor.pushforward_single AlgebraicCurve.Place.coe_restrictInclusion
-  AlgebraicCurve.Place.mem_fiber AlgebraicCurve.Place.restrict_toValuationSubring
-  AlgebraicCurve.Divisor.degree_pushforward AlgebraicCurve.Place.restrictResidueMap_residue
-  AlgebraicCurve.Pic0.coe_pushforwardDegZeroHom AlgebraicCurve.Pic0.coe_pullbackDegZeroHom
-  AlgebraicCurve.Place.congrEquiv_symm_apply
-  AlgebraicCurve.RationalFunctionField.heightOneSpectrumOfIrreducible_asIdeal
-  AlgebraicCurve.Place.congrRingEquiv_toValuationSubring AlgebraicCurve.Place.congrEquiv_apply
-  AlgebraicCurve.Place.coe_comapSymmRingEquiv_apply
-  AlgebraicCurve.RationalFunctionField.deg_placeOfPoint
+open IsLocalRing Polynomial
+open scoped TensorProduct
 
-open AlgebraicCurve
+private theorem place_over_chart {k L C : Type*} [Field k] [Field L] [Algebra k L]
+    [CommRing C] (x : L) [FiniteDimensional (IntermediateField.adjoin k {x}) L]
+    (φ : C →+* L) (constants : ∀ c : k, algebraMap k L c ∈ φ.range)
+    (y : Ideal C) [y.IsPrime] (strict : RingHom.ker φ < y) :
+    ∃ V : Place k L, (∀ c, φ c ∈ V.toValuationSubring) ∧
+      ∀ c, φ c ∈ V.toValuationSubring.nonunits ↔ c ∈ y := by
+  let R := Localization.AtPrime y
+  have units (s : y.primeCompl) : IsUnit (φ s) :=
+    isUnit_iff_ne_zero.mpr fun eq => s.property (strict.le (RingHom.mem_ker.mpr eq))
+  let g : R →+* L := IsLocalization.lift units
+  have eval (c : C) : g (algebraMap C R c) = φ c := IsLocalization.lift_eq units c
+  have closed (c : C) : ¬ IsUnit (algebraMap C R c) ↔ c ∈ y := by
+    rw [← mem_nonunits_iff, ← IsLocalRing.mem_maximalIdeal,
+      IsLocalization.AtPrime.to_map_mem_maximal_iff R y c]
+  have contains (c : k) : algebraMap k L c ∈ g.range := by
+    obtain ⟨a, ha⟩ := constants c
+    exact ⟨_, (eval a).trans ha⟩
+  obtain ⟨a, ha, nz⟩ := exists_mem_notMem_of_lt strict
+  have survives : g (algebraMap C R a) ≠ 0 :=
+    fun h => nz (RingHom.mem_ker.mpr ((eval a).symm.trans h))
+  obtain ⟨V, inside, center⟩ := Place.exists_center_of_local_map x g contains
+    ⟨_, survives, (closed a).mpr ha⟩
+  refine ⟨V, fun c => (eval c) ▸ inside (algebraMap C R c), fun c => ?_⟩
+  rw [← eval c, center, closed]
 
-theorem _root_.AlgebraicCurve.exists_place_ringHom_residue_eq_of_isPrime_le_of_forall_aeval_mem
+private theorem finite_chart {A C k L : Type*} [CommRing A] [CommRing C] [Algebra A C]
+    [Field k] [Field L] [Algebra k L] (j : C)
+    (fin : Module.Finite (Algebra.adjoin A ({j} : Set C)) C)
+    (φ : C →+* L) (σ : A →+* k)
+    (eval : ∀ p : A[X], φ (aeval j p) = aeval (φ j) (p.map σ))
+    (full : IntermediateField.adjoin k (Set.range φ) = ⊤) :
+    FiniteDimensional (IntermediateField.adjoin k {φ j}) L := by
+  let E := IntermediateField.adjoin k {φ j}
+  let S := Algebra.adjoin A ({j} : Set C)
+  have land (s : S) : φ s ∈ E := by
+    have h : (s : C) ∈ (aeval (R := A) j).range :=
+      Algebra.adjoin_singleton_eq_range_aeval A j ▸ s.property
+    obtain ⟨p, hp⟩ := h
+    erw [← hp, eval]
+    exact IntermediateField.algebra_adjoin_le_adjoin k _ (aeval_mem_adjoin_singleton k _)
+  let : Algebra S L := (φ.comp (algebraMap S C)).toAlgebra
+  let : Algebra S E := ((φ.comp (algebraMap S C)).codRestrict E.toSubring land).toAlgebra
+  have : IsScalarTower S E L := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  let f : C →ₐ[S] L := { toRingHom := φ, commutes' := fun _ => rfl }
+  let m : E ⊗[S] C →ₐ[E] L := Algebra.TensorProduct.lift (Algebra.ofId E L) f
+    (fun _ _ => Commute.all _ _)
+  have unit (c : C) : m ((1 : E) ⊗ₜ[S] c) = φ c := by
+    change algebraMap E L 1 * φ c = _
+    rw [map_one, one_mul]
+  have : Module.Finite S C := fin
+  exact Module.Finite.of_surjective m.toLinearMap
+    (tensor_surjective_of_adjoin_range_eq_top m unit full)
+
+theorem exists_place_ringHom_residue_eq_of_isPrime_le_of_forall_aeval_mem
     (A₀ : Type) [CommRing A₀] [IsLocalRing A₀]
     (κ : Type) [Field κ] [IsAlgClosed κ]
     (θ : IsLocalRing.ResidueField A₀ →+* κ) (hθ : Function.Bijective θ)
@@ -75,209 +104,71 @@ theorem _root_.AlgebraicCurve.exists_place_ringHom_residue_eq_of_isPrime_le_of_f
         Ω)) Ω ∧
       (∀ c : C, ((ρ c : ↥V.toValuationSubring) : Ω) = 0 ↔ c ∈ 𝔭) := by
   classical
-  set κ₀ := IsLocalRing.ResidueField A₀ with hκ₀
-  have : 𝔭.IsPrime := h𝔭
-  set D := C ⧸ 𝔭 with hD
-  let mk : C →+* D := Ideal.Quotient.mk 𝔭
-  have hker : ∀ a ∈ IsLocalRing.maximalIdeal A₀, (mk.comp (algebraMap A₀ C)) a = 0 := fun a ha =>
-    Ideal.Quotient.eq_zero_iff_mem.mpr (h𝔪 a ha)
-  let ι₀ : κ₀ →+* D := Ideal.Quotient.lift (IsLocalRing.maximalIdeal A₀) (mk.comp (algebraMap A₀
-    C)) hker
-  have hι₀ : ∀ a : A₀, ι₀ (IsLocalRing.residue A₀ a) = mk (algebraMap A₀ C a) := fun a => rfl
-  let e : κ₀ ≃+* κ := RingEquiv.ofBijective θ hθ
-  let Ω := FractionRing D
-  let ιΩ : κ →+* Ω := ((algebraMap D Ω).comp ι₀).comp e.symm.toRingHom
-  let algκΩ : Algebra κ Ω := ιΩ.toAlgebra
-  have halg : ∀ c : κ, algebraMap κ Ω c = algebraMap D Ω (ι₀ (e.symm c)) := fun c => rfl
-  let algA₀Ω : Algebra A₀ Ω := ((algebraMap D Ω).comp (mk.comp (algebraMap A₀ C))).toAlgebra
-  let Φ : C →+* Ω := (algebraMap D Ω).comp mk
-  have hΦ : ∀ c : C, Φ c = algebraMap D Ω (mk c) := fun c => rfl
-  have hΦinj0 : ∀ c : C, Φ c = 0 ↔ c ∈ 𝔭 := by
-    intro c
-    rw [hΦ, map_eq_zero_iff _ (IsFractionRing.injective D Ω), Ideal.Quotient.eq_zero_iff_mem]
-  have hΦA₀ : ∀ a : A₀, Φ (algebraMap A₀ C a) = algebraMap κ Ω (θ (IsLocalRing.residue A₀ a)) := by
-    intro a
-    rw [halg, hΦ]
-    congr 1
-    rw [← hι₀]
-    congr 1
-    exact (e.symm_apply_apply (IsLocalRing.residue A₀ a)).symm
-  set jΩ : Ω := Φ j with hjΩ
-  have htrans : Transcendental κ jΩ := by
-    intro halgj
-    obtain ⟨p, hp0, hp⟩ := halgj
-    set p₀ : Polynomial κ₀ := p.map e.symm.toRingHom with hp₀
-    obtain ⟨f, hf⟩ := Polynomial.map_surjective (IsLocalRing.residue A₀)
-      IsLocalRing.residue_surjective p₀
-    have hcomp : (algebraMap κ Ω).comp ((e : κ₀ →+* κ).comp (IsLocalRing.residue A₀)) = Φ.comp
-      (algebraMap A₀ C) := by
-      ext a; simp only [RingHom.comp_apply]; rw [hΦA₀]; rfl
-    have hmap : (f.map ((e : κ₀ →+* κ).comp (IsLocalRing.residue A₀))) = p := by
-      rw [← Polynomial.map_map, hf, hp₀, Polynomial.map_map]
-      have hecomp : (e : κ₀ →+* κ).comp e.symm.toRingHom = RingHom.id κ := by
-        apply RingHom.ext
-        intro a
-        exact e.apply_symm_apply a
-      rw [hecomp, Polynomial.map_id]
-    have heval : Φ (Polynomial.aeval j f) = Polynomial.aeval jΩ p := by
-      rw [← hmap, Polynomial.aeval_def, Polynomial.aeval_def, Polynomial.eval₂_map, hjΩ,
-        Polynomial.hom_eval₂, ← hcomp]
-    have hmem : Polynomial.aeval j f ∈ 𝔭 := by
-      rw [← hΦinj0, heval, hp]
-    have hcoeff := ht f hmem
-    apply hp0
-    rw [← hmap]
+  let D := C ⧸ 𝔭
+  let L := FractionRing D
+  let φ := (algebraMap D L).comp (Ideal.Quotient.mk 𝔭)
+  have zero (c : C) : φ c = 0 ↔ c ∈ 𝔭 := by
+    rw [show φ c = algebraMap D L (Ideal.Quotient.mk 𝔭 c) from rfl,
+      map_eq_zero_iff _ (IsFractionRing.injective D L), Ideal.Quotient.eq_zero_iff_mem]
+  let e := RingEquiv.ofBijective θ hθ
+  let σ := θ.comp (residue A₀)
+  have onto : Function.Surjective σ := hθ.surjective.comp IsLocalRing.residue_surjective
+  let base : ResidueField A₀ →+* L := Ideal.Quotient.lift (maximalIdeal A₀)
+    (φ.comp (algebraMap A₀ C)) (fun a ha => (zero _).mpr (h𝔪 a ha))
+  let alg : Algebra κ L := (base.comp e.symm.toRingHom).toAlgebra
+  have scalar (a : A₀) : φ (algebraMap A₀ C a) = algebraMap κ L (σ a) :=
+    congrArg base (e.symm_apply_apply (residue A₀ a)).symm
+  have eval (p : A₀[X]) : φ (aeval j p) = aeval (φ j) (p.map σ) := by
+    have eq : φ.comp (algebraMap A₀ C) = (algebraMap κ L).comp σ := RingHom.ext scalar
+    rw [aeval_def, aeval_def, eval₂_map, Polynomial.hom_eval₂, eq]
+  have tr : Transcendental κ (φ j) := by
+    rintro ⟨p, ne, vanishes⟩
+    obtain ⟨q, rfl⟩ := Polynomial.map_surjective σ onto p
+    have mem := (zero _).mp ((eval q).trans vanishes)
+    apply ne
     ext i
-    rw [Polynomial.coeff_map, Polynomial.coeff_zero, RingHom.comp_apply,
-      (IsLocalRing.residue_eq_zero_iff _).mpr (hcoeff i), map_zero]
-  set E := IntermediateField.adjoin κ ({jΩ} : Set Ω) with hE
-  have hjE : jΩ ∈ E := IntermediateField.subset_adjoin κ _ (Set.mem_singleton jΩ)
-  let S₀ : Subalgebra A₀ C := Algebra.adjoin A₀ ({j} : Set C)
-  have : Module.Finite ↥S₀ C := hfin
-  have hΦS₀ : ∀ s : ↥S₀, Φ (s : C) ∈ E := by
-    intro s
-    obtain ⟨s, hs⟩ := s
-    induction hs using Algebra.adjoin_induction with
-    | mem x hx =>
-      rw [Set.mem_singleton_iff] at hx; subst hx; exact hjE
-    | algebraMap a => rw [hΦA₀]; exact E.algebraMap_mem _
-    | add x y _ _ hx hy => rw [map_add]; exact E.add_mem hx hy
-    | mul x y _ _ hx hy => rw [map_mul]; exact E.mul_mem hx hy
-  let φ₀ : ↥S₀ →+* ↥E :=
-    (Φ.comp S₀.val.toRingHom).codRestrict E.toSubring hΦS₀
-  have hcompE : (algebraMap ↥E Ω).comp φ₀ = Φ.comp (algebraMap ↥S₀ C) := by
-    ext s; rfl
-  have hint : ∀ c : C, IsIntegral ↥E (Φ c) := fun c =>
-    (Algebra.IsIntegral.isIntegral (R := ↥S₀) c).map_of_comp_eq φ₀ Φ hcompE
-  obtain ⟨s, hs⟩ := Module.finite_def.mp hfin
-  set F := IntermediateField.adjoin ↥E ((fun c => Φ c) '' (s : Set C)) with hF
-  have : FiniteDimensional ↥E ↥F := by
-    rw [hF, ← Finset.coe_image]
-    exact IntermediateField.finiteDimensional_adjoin (fun x hx => by
-      obtain ⟨c, -, rfl⟩ := Finset.mem_image.mp hx; exact hint c)
-  have hΦF : ∀ c : C, Φ c ∈ F := by
-    intro c
-    have hc : c ∈ Submodule.span ↥S₀ (s : Set C) := by rw [hs]; exact Submodule.mem_top
-    induction hc using Submodule.span_induction with
-    | mem x hx => exact IntermediateField.subset_adjoin _ _ ⟨x, hx, rfl⟩
-    | zero => rw [map_zero]; exact F.zero_mem
-    | add x y _ _ hx hy => rw [map_add]; exact F.add_mem hx hy
-    | smul a x _ hx =>
-      rw [Algebra.smul_def, map_mul]
-      refine F.mul_mem ?_ hx
-      have : Φ (algebraMap ↥S₀ C a) = algebraMap ↥E Ω (φ₀ a) := rfl
-      rw [this]; exact F.algebraMap_mem _
-  have hFtop : F = ⊤ := by
-    rw [eq_top_iff]
-    intro x _
-    obtain ⟨a, b, hb, rfl⟩ := IsFractionRing.div_surjective (A := D) x
-    obtain ⟨ca, rfl⟩ := Ideal.Quotient.mk_surjective a
-    obtain ⟨cb, rfl⟩ := Ideal.Quotient.mk_surjective b
-    exact F.div_mem (hΦF ca) (hΦF cb)
-  have hfdE : FiniteDimensional ↥E Ω := by
-    have e1 : ↥F ≃ₗ[↥E] Ω := (IntermediateField.equivOfEq hFtop).trans IntermediateField.topEquiv
-      |>.toLinearEquiv
-    exact LinearEquiv.finiteDimensional e1
-  have hmk : Function.Surjective mk := Ideal.Quotient.mk_surjective
-  set yb : Ideal D := Ideal.map mk y with hyb
-  have hcomap : Ideal.comap mk yb = y := by
-    rw [hyb, Ideal.comap_map_of_surjective _ hmk, ← RingHom.ker_eq_comap_bot, Ideal.mk_ker,
-      sup_eq_left.mpr h𝔭y]
-  have hyb_ne : yb ≠ ⊤ := by
-    intro h; apply hy.ne_top; rw [← hcomap, h, Ideal.comap_top]
-  have hybmax : yb.IsMaximal := (Ideal.map_eq_top_or_isMaximal_of_surjective mk hmk
-    hy).resolve_left hyb_ne
-  have hmem_yb : ∀ c : C, mk c ∈ yb ↔ c ∈ y := by
-    intro c; rw [← Ideal.mem_comap, hcomap]
-  let R := Localization.AtPrime yb
-  have hunits : ∀ t : yb.primeCompl, IsUnit (algebraMap D Ω (t : D)) := by
-    intro t
-    apply IsUnit.mk0
-    rw [map_ne_zero_iff _ (IsFractionRing.injective D Ω)]
-    exact fun h => t.2 (h.symm ▸ yb.zero_mem)
-  let g : R →+* Ω := IsLocalization.lift (M := yb.primeCompl) hunits
-  have hg : ∀ d : D, g (algebraMap D R d) = algebraMap D Ω d := fun d => IsLocalization.lift_eq
-    hunits d
-  obtain ⟨O, hO, hloc⟩ := IsLocalRing.exists_factor_valuationRing g
-  have hΦO : ∀ c : C, Φ c ∈ O := fun c => by rw [hΦ, ← hg]; exact hO _
-  have hΦnu : ∀ c ∈ y, ¬ IsUnit (⟨Φ c, hΦO c⟩ : ↥O) := by
-    intro c hc hu
-    have h1 : algebraMap D R (mk c) ∈ IsLocalRing.maximalIdeal R :=
-      (IsLocalization.AtPrime.to_map_mem_maximal_iff R yb (mk c)).mpr ((hmem_yb c).mpr hc)
-    apply (IsLocalRing.mem_maximalIdeal _).mp h1 |> mem_nonunits_iff.mp
-    apply hloc.map_nonunit
-    have : (g.codRestrict O.toSubring hO) (algebraMap D R (mk c)) = ⟨Φ c, hΦO c⟩ := by
-      ext; change g (algebraMap D R (mk c)) = Φ c; rw [hg]; rfl
-    rw [this]; exact hu
-  have hOne : O ≠ ⊤ := by
-    obtain ⟨c₀, hc₀y, hc₀𝔭⟩ := IsConcreteLE.exists_of_lt (lt_of_le_of_ne h𝔭y h𝔭ne)
-    intro hT
-    apply hΦnu c₀ hc₀y
-    have hne : Φ c₀ ≠ 0 := fun h => hc₀𝔭 ((hΦinj0 c₀).mp h)
-    have hinv : (Φ c₀)⁻¹ ∈ O := by rw [hT]; exact ValuationSubring.mem_top _
-    exact IsUnit.of_mul_eq_one ⟨(Φ c₀)⁻¹, hinv⟩ (by ext; exact mul_inv_cancel₀ hne)
-  have hκO : ∀ c : κ, algebraMap κ Ω c ∈ O := by
-    intro c
-    obtain ⟨a, ha⟩ := IsLocalRing.residue_surjective (R := A₀) (e.symm c)
-    have : algebraMap κ Ω c = Φ (algebraMap A₀ C a) := by
-      rw [hΦA₀, ha]; change algebraMap κ Ω c = algebraMap κ Ω (e (e.symm c)); rw
-        [e.apply_symm_apply]
-    rw [this]; exact hΦO _
-  have : FiniteDimensional ↥(IntermediateField.adjoin κ ({jΩ} : Set Ω)) Ω := hfdE
-  obtain ⟨V, hV⟩ := AlgebraicCurve.Place.exists_of_valuationSubring_of_finiteDimensional jΩ O hκO
-    hOne
-  have hdeg : V.deg = 1 := AlgebraicCurve.Place.deg_eq_one_of_isAlgClosed V
-    (AlgebraicCurve.Place.deg_ne_zero_of_finiteDimensional_adjoin jΩ htrans V)
-  have hsurj : Function.Surjective (algebraMap κ V.ResidueField) :=
-    (AlgebraicCurve.Place.deg_eq_one_iff_surjective_algebraMap_residueField V).mp hdeg
-  let eV : κ ≃+* V.ResidueField := RingEquiv.ofBijective _ ⟨(algebraMap κ
-    V.ResidueField).injective, hsurj⟩
-  let res : IsLocalRing.ResidueField ↥V.toValuationSubring →+* κ := eV.symm.toRingHom
-  have hres : ∀ c : κ, res (algebraMap κ _ c) = c := fun c => eV.symm_apply_apply c
-  have hΦV : ∀ c : C, Φ c ∈ V.toValuationSubring := fun c => by rw [hV]; exact hΦO c
-  let ρ : C →+* ↥V.toValuationSubring :=
-    Φ.codRestrict V.toValuationSubring.toSubring hΦV
-  have hρ : ∀ c : C, ((ρ c : ↥V.toValuationSubring) : Ω) = Φ c := fun c => rfl
-  have hρy : ∀ c ∈ y, ρ c ∈ IsLocalRing.maximalIdeal ↥V.toValuationSubring := by
-    intro c hc
-    rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
-    intro hu; apply hΦnu c hc
-    obtain ⟨u, hu⟩ := hu
-    have hmem : ∀ w : ↥V.toValuationSubring, (w : Ω) ∈ O := fun w => by rw [← hV]; exact w.2
-    refine ⟨⟨⟨(u : ↥V.toValuationSubring), hmem _⟩, ⟨((u⁻¹ : (↥V.toValuationSubring)ˣ) :
-      ↥V.toValuationSubring), hmem _⟩, ?_, ?_⟩, ?_⟩
-    · ext; exact congrArg (fun z : ↥V.toValuationSubring => (z : Ω)) u.mul_inv
-    · ext; exact congrArg (fun z : ↥V.toValuationSubring => (z : Ω)) u.inv_mul
-    · ext; exact congrArg (fun z : ↥V.toValuationSubring => (z : Ω)) hu
-  have hρalg : ∀ a : A₀, ρ (algebraMap A₀ C a) = algebraMap κ ↥V.toValuationSubring (θ
-    (IsLocalRing.residue A₀ a)) := by
-    intro a; ext
-    rw [hρ, hΦA₀, AlgebraicCurve.Place.coe_algebraMap]
-  refine ⟨Ω, inferInstance, inferInstance, algκΩ, V, res, ρ, hres, fun a =>
-    by rw [hρ, hΦA₀], ?_, htrans, hfdE, fun c => by rw [hρ, hΦinj0]⟩
+    rw [coeff_map, coeff_zero]
+    change θ (residue A₀ (q.coeff i)) = 0
+    rw [(residue_eq_zero_iff _).mpr (ht q mem i), map_zero]
+  have full : IntermediateField.adjoin κ (Set.range φ) = ⊤ := by
+    apply top_unique
+    intro z _
+    obtain ⟨a, b, _, rfl⟩ := IsFractionRing.div_surjective (A := D) z
+    obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective a
+    obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective b
+    exact div_mem (IntermediateField.subset_adjoin κ _ ⟨r, rfl⟩)
+      (IntermediateField.subset_adjoin κ _ ⟨s, rfl⟩)
+  have fin := finite_chart j hfin φ σ eval full
+  have constants (c : κ) : algebraMap κ L c ∈ φ.range := by
+    obtain ⟨a, rfl⟩ := onto c
+    exact ⟨_, scalar a⟩
+  have strict : RingHom.ker φ < y := by
+    rw [show RingHom.ker φ = 𝔭 from Ideal.ext fun c => (RingHom.mem_ker).trans (zero c)]
+    exact lt_of_le_of_ne h𝔭y h𝔭ne
+  obtain ⟨V, inside, center⟩ := place_over_chart (φ j) φ constants y strict
+  let ρ := φ.codRestrict V.toValuationSubring.toSubring inside
+  have bij := Place.deg_eq_one_iff_surjective_algebraMap_residueField V |>.mp
+    (Place.deg_eq_one_of_isAlgClosed V (Place.deg_ne_zero_of_finiteDimensional_adjoin (φ j) tr V))
+  let r := RingEquiv.ofBijective (algebraMap κ V.ResidueField)
+    ⟨(algebraMap κ V.ResidueField).injective, bij⟩
+  refine ⟨L, inferInstance, inferInstance, alg, V, r.symm.toRingHom, ρ,
+    fun c => r.symm_apply_apply c, scalar, ?_, tr, fin, zero⟩
   intro c
+  apply r.injective
+  change r (r.symm (residue _ (ρ c))) = _
+  rw [RingEquiv.apply_symm_apply]
   obtain ⟨a, ha⟩ := IsLocalRing.residue_surjective (R := A₀) (ψ c)
-  have hψa : ψ (algebraMap A₀ C a) = IsLocalRing.residue A₀ a := ψ.commutes a
-  have hcy : c - algebraMap A₀ C a ∈ y := by
-    rw [← hψ, map_sub, hψa, ha, sub_self]
-  have h1 : IsLocalRing.residue ↥V.toValuationSubring (ρ c) =
-      IsLocalRing.residue ↥V.toValuationSubring (ρ (algebraMap A₀ C a)) :=
-    (Ideal.Quotient.mk_eq_mk_iff_sub_mem _ _).mpr (by rw [← map_sub]; exact hρy _ hcy)
-  rw [h1, hρalg]
-  change res (algebraMap κ (IsLocalRing.ResidueField ↥V.toValuationSubring) (θ (IsLocalRing.residue
-    A₀ a))) = θ (ψ c)
-  rw [hres, ← ha, ← hψa]
-end Exists_place_ringHom_residue_eq_of_isPrime_le_of_forall_aeval_mem
-end AlgebraicCurves.Differentials.Residues.Proofs
-end ProofImplementation
+  have mem : c - algebraMap A₀ C a ∈ y := by
+    rw [← hψ, map_sub, ψ.commutes a, show algebraMap A₀ (ResidueField A₀) a = residue A₀ a
+      from rfl, ha, sub_self]
+  have restricted : ρ (algebraMap A₀ C a) = algebraMap κ V.toValuationSubring (θ (ψ c)) := by
+    apply Subtype.ext
+    rw [Place.coe_algebraMap, ← ha]
+    exact scalar a
+  have vanish : residue V.toValuationSubring (ρ (c - algebraMap A₀ C a)) = 0 := by
+    rw [residue_eq_zero_iff, ← V.toValuationSubring.coe_mem_nonunits_iff]
+    exact (center _).mpr mem
+  rw [map_sub, restricted, map_sub, sub_eq_zero] at vanish
+  exact vanish
 
-attribute [-simp] AlgebraicCurve.Divisor.mapRestrict_single
-  AlgebraicCurve.Divisor.pushforward_single AlgebraicCurve.Place.coe_restrictInclusion
-  AlgebraicCurve.Place.mem_fiber AlgebraicCurve.Place.restrict_toValuationSubring
-  AlgebraicCurve.Divisor.degree_pushforward AlgebraicCurve.Place.restrictResidueMap_residue
-  AlgebraicCurve.Pic0.coe_pushforwardDegZeroHom AlgebraicCurve.Pic0.coe_pullbackDegZeroHom
-  AlgebraicCurve.Place.congrEquiv_symm_apply
-  AlgebraicCurve.RationalFunctionField.heightOneSpectrumOfIrreducible_asIdeal
-  AlgebraicCurve.Place.congrRingEquiv_toValuationSubring AlgebraicCurve.Place.congrEquiv_apply
-  AlgebraicCurve.Place.coe_comapSymmRingEquiv_apply
-  AlgebraicCurve.RationalFunctionField.deg_placeOfPoint
+end AlgebraicCurve

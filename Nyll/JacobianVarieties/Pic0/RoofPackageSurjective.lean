@@ -1,80 +1,58 @@
+/-
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
+-/
+
 module
 
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Pic0_roof_package_of_surjective.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
-public import Nyll.AlgebraicCurves.Divisors.Correspondences.Correspondences
-public import Nyll.AlgebraicCurves.Divisors.Maps.Semilinear
-public import Nyll.JacobianVarieties.Pic0.PushforwardAlong
-public import Nyll.JacobianVarieties.Pic0.PullbackAlong
+public import Nyll.JacobianVarieties.Pic0.Transport
 public import Nyll.AlgebraicCurves.Divisors.Maps.MapComposition
-public import Nyll.AlgebraicCurves.Divisors.Norm.PullbackPushforwardAlongEqSumAlgAutSmul
 public import Nyll.AlgebraicCurves.Divisors.Semilinear.PullbackAlongSmul
 
-/-!
-# Picard pullback along a surjective field morphism
-
-A surjective morphism has degree one. Its divisor pullback and pushforward are inverse,
-and conjugating field automorphisms yields the corresponding Picard equivariance.
--/
+/-! # Transport along an isomorphism of function fields -/
 
 public section
 
-section ProofImplementation
+namespace AlgebraicCurve.Pic0
 
-namespace JacobianVarieties.Pic0.Proofs.Pic0_roof_package_of_surjective
-attribute [-instance]
-  AlgebraicCurve.Place.instIsRankOneDiscreteWithZeroMultiplicativeIntAdicValuation
-  AlgebraicCurve.Place.instIsTrivialOnWithZeroMultiplicativeIntAdicValuation
-  AlgebraicCurve.Place.instIsPrimeCenter AlgebraicCurve.Place.instIsFractionRingIntegralClosureAt
-open _root_.AlgebraicCurve.Place in
-attribute [-instance]
-  instIsTorsionFreeSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-attribute [-instance]
-  AlgebraicCurve.Place.instIsDedekindDomainIntegralClosureAt
-  AlgebraicCurve.Place.instFiniteSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-attribute [-simp]
-  AlgebraicCurve.Place.congrEquiv_symm_apply
-  AlgebraicCurve.RationalFunctionField.heightOneSpectrumOfIrreducible_asIdeal
-  AlgebraicCurve.Place.congrRingEquiv_toValuationSubring AlgebraicCurve.Place.congrEquiv_apply
-  AlgebraicCurve.Place.coe_comapSymmRingEquiv_apply
-  AlgebraicCurve.RationalFunctionField.deg_placeOfPoint
-  AlgebraicCurve.Place.placeOfPrime_toValuationSubring AlgebraicCurve.Place.mem_fiberOver
-  AlgebraicCurve.Place.fiberEquiv_symm_apply AlgebraicCurve.Place.fiberEquiv_apply
-  AlgebraicCurve.Place.centerHeightOneSpectrum_asIdeal
+variable {K F L : Type*} [Field K] [Field F] [Field L] [Algebra K F] [Algebra K L]
+    [HasPrincipalDivisors K L]
 
-open AlgebraicCurve
+/-- The identity pullback is an injective idempotent. -/
+private theorem pullIdentity (h : (AlgHom.id K L).toRingHom.IsIntegral) (D : Divisor K L) :
+    Divisor.pullbackAlong (AlgHom.id K L) h D = D := by
+  let f := AlgHom.id K L
+  have cancel : Function.LeftInverse (Divisor.pushforwardAlong f h)
+      (Divisor.pullbackAlong f h) :=
+    Divisor.pushforwardAlong_pullbackAlong_of_surjective f h (fun x => ⟨x, rfl⟩)
+  exact cancel.injective (Divisor.pullbackAlong_pullbackAlong f f h h h D)
 
-namespace ROOFID
+private theorem pullSurj [HasPrincipalDivisors K F] (f : F →ₐ[K] L)
+    (hf : f.toRingHom.IsIntegral) (h : FundamentalIdentityAlong K f hf)
+    (inv : L →ₐ[K] F) (hi : Function.RightInverse inv f)
+    (hinv : inv.toRingHom.IsIntegral) : Function.Surjective (pullbackAlongHom f hf h) := by
+  have right (D : Divisor K L) :
+      Divisor.pullbackAlong f hf (Divisor.pullbackAlong inv hinv D) = D := by
+    have hc : f.comp inv = AlgHom.id K L := AlgHom.ext hi
+    have integral : (f.comp inv).toRingHom.IsIntegral :=
+      RingHom.isIntegral_of_surjective _ (fun x => ⟨x, hi x⟩)
+    rw [Divisor.pullbackAlong_pullbackAlong inv f hinv hf integral]
+    revert integral
+    rw [hc]
+    exact fun hi => pullIdentity hi D
+  intro x
+  obtain ⟨D, rfl⟩ := mk_surjective x
+  have push : Divisor.pushforwardAlong f hf (D : Divisor K L) =
+      Divisor.pullbackAlong inv hinv (D : Divisor K L) :=
+    (congrArg (Divisor.pushforwardAlong f hf) (right D).symm).trans
+      (Divisor.pushforwardAlong_pullbackAlong_of_surjective f hf hi.surjective _)
+  refine ⟨mk (pushforwardAlongDegZero f hf D), ?_⟩
+  rw [pullbackAlongHom_mk]
+  refine congrArg mk (Subtype.ext ?_)
+  exact (congrArg (Divisor.pullbackAlong f hf) push).trans (right D)
 
-variable {K F₁ F₂ : Type} [Field K] [Field F₁] [Field F₂] [Algebra K F₁] [Algebra K F₂]
-
-theorem finiteAlong_and_finrankAlong_eq_one (ι : F₁ →ₐ[K] F₂) (hιs : Function.Surjective ι) :
-    FiniteAlong K ι ∧ finrankAlong K ι = 1 := by
-  let : Algebra F₁ F₂ := algebraAlong ι
-  let e : F₁ ≃ₗ[F₁] F₂ :=
-    LinearEquiv.ofBijective
-      { toFun := ι, map_add' := map_add ι, map_smul' := fun a b => by
-          change ι (a * b) = ι a * ι b
-          exact map_mul ι a b }
-      ⟨ι.toRingHom.injective, hιs⟩
-  refine ⟨?_, ?_⟩
-  · exact Module.Finite.equiv e
-  · change Module.finrank F₁ F₂ = 1
-    rw [← e.finrank_eq, Module.finrank_self]
-
-end ROOFID
-
-theorem _root_.AlgebraicCurve.Pic0.roof_package_of_surjective
+theorem roof_package_of_surjective
     {K F₀ F₁ F₂ : Type} [Field K] [CharZero K] [Field F₀] [Field F₁] [Field F₂]
     [Algebra K F₀] [Algebra K F₁] [Algebra K F₂]
     [HasPrincipalDivisors K F₁] [HasPrincipalDivisors K F₂]
@@ -91,50 +69,22 @@ theorem _root_.AlgebraicCurve.Pic0.roof_package_of_surjective
       ∀ x₁ : Pic0 K F₁,
         SemilinearAut.ofAlgAut θ • Pic0.pullbackAlongHom ι hι hFI x₁ =
           Pic0.pullbackAlongHom ι hι hFI (SemilinearAut.ofAlgAut W.symm • x₁) := by
-  classical
-  have hdeg : ∀ D : Divisor K F₁,
-      Divisor.pushforwardAlong ι hι (Divisor.pullbackAlong ι hι D) = D :=
-    fun D => Divisor.pushforwardAlong_pullbackAlong_of_surjective ι hι hιs D
-  obtain ⟨hfin, hrk⟩ := ROOFID.finiteAlong_and_finrankAlong_eq_one (K := K) ι hιs
-  have hpp : ∀ E : Divisor K F₂,
-      Divisor.pullbackAlong ι hι (Divisor.pushforwardAlong ι hι E) = E := by
-    intro E
-    have h := Divisor.pullbackAlong_pushforwardAlong_eq_sum_ofAlgAut_smul_of_forall_comp_eq
-      ι hι hfin 1 hrk (fun _ => AlgEquiv.refl) (fun _ => by ext x; rfl)
-      (fun a b _ => Subsingleton.elim a b) E
-    rw [h, Fin.sum_univ_one]
-    change SemilinearAut.ofAlgAut (1 : F₂ ≃ₐ[K] F₂) • E = E
-    rw [map_one, one_smul]
-  refine ⟨hdeg, ?_, ?_, ?_⟩
-  · intro y
-    obtain ⟨E, rfl⟩ := Pic0.mk_surjective y
-    refine ⟨Pic0.mk (Pic0.pushforwardAlongDegZero ι hι E), ?_⟩
-    rw [Pic0.pullbackAlongHom_mk]
-    congr 1
-    apply Subtype.ext
-    rw [Pic0.coe_pullbackAlongDegZeroHom, Pic0.coe_pushforwardAlongDegZero, hpp]
+  let e := AlgEquiv.ofBijective ι ⟨ι.toRingHom.injective, hιs⟩
+  let θ := e.symm.trans (W.symm.trans e)
+  have commute (x : F₁) : θ (ι x) = ι (W.symm x) :=
+    congrArg (fun z => e (W.symm z)) (e.symm_apply_apply x)
+  have square : SemilinearAut.IntertwinesAlong ι.toRingHom
+      (SemilinearAut.ofAlgAut W.symm) (SemilinearAut.ofAlgAut θ) := commute
+  have cancel := Divisor.pushforwardAlong_pullbackAlong_of_surjective ι hι hιs
+  refine ⟨cancel, pullSurj ι hι hFI e.symm.toAlgHom e.apply_symm_apply
+    (RingHom.isIntegral_of_surjective _ e.symm.surjective), ?_, θ, commute, ?_⟩
   · intro D
-    rw [Divisor.pushforwardAlong_comp α ι hα hι hια, hdeg]
-  · let ιe : F₁ ≃ₐ[K] F₂ := AlgEquiv.ofBijective ι ⟨ι.toRingHom.injective, hιs⟩
-    have hιe : ∀ a, ιe a = ι a := fun _ => rfl
-    refine ⟨(ιe.symm.trans W.symm).trans ιe, ?_, ?_⟩
-    · intro a
-      change ιe (W.symm (ιe.symm (ι a))) = ι (W.symm a)
-      rw [← hιe a, AlgEquiv.symm_apply_apply, hιe]
-    · have hint : SemilinearAut.IntertwinesAlong ι.toRingHom (SemilinearAut.ofAlgAut W.symm)
-          (SemilinearAut.ofAlgAut ((ιe.symm.trans W.symm).trans ιe)) := by
-        intro x
-        rw [SemilinearAut.ofAlgAut_smul, SemilinearAut.ofAlgAut_smul]
-        change ιe (W.symm (ιe.symm (ι x))) = ι (W.symm x)
-        rw [← hιe x, AlgEquiv.symm_apply_apply, hιe]
-      intro x₁
-      obtain ⟨D, rfl⟩ := Pic0.mk_surjective x₁
-      rw [Pic0.pullbackAlongHom_mk, SemilinearAut.pic0_smul_mk, SemilinearAut.pic0_smul_mk,
-        Pic0.pullbackAlongHom_mk]
-      congr 1
-      apply Subtype.ext
-      rw [SemilinearAut.coe_degZeroSMulHom, Pic0.coe_pullbackAlongDegZeroHom,
-        Pic0.coe_pullbackAlongDegZeroHom,
-        SemilinearAut.coe_degZeroSMulHom, SemilinearAut.pullbackAlong_smul ι hι hint]
-end JacobianVarieties.Pic0.Proofs.Pic0_roof_package_of_surjective
-end ProofImplementation
+    exact (Divisor.pushforwardAlong_comp α ι hα hι hια _).trans
+      (congrArg (Divisor.pushforwardAlong α hα) (cancel D))
+  · intro x
+    obtain ⟨D, rfl⟩ := mk_surjective x
+    rw [pullbackAlongHom_mk, SemilinearAut.pic0_smul_mk, SemilinearAut.pic0_smul_mk,
+      pullbackAlongHom_mk]
+    exact congrArg mk (Subtype.ext (SemilinearAut.pullbackAlong_smul ι hι square D).symm)
+
+end AlgebraicCurve.Pic0

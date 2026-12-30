@@ -302,9 +302,7 @@ theorem radicalFamily_totalRamified_surjective_coprime_of_separableResidue
         Nat.Coprime (Module.finrank K L) (residueCharacteristic v) := by
   classical
   let S : Finset L := Finset.univ.image α
-  have hS : (↑S : Set L) = Set.range α := by
-    ext x
-    simp [S]
+  have hS : (↑S : Set L) = Set.range α := Fintype.coe_image_univ
   let P : IntermediateField K L → Prop := fun E ↦
     let u := exponentialValuationRestrict w E
     let hKE := exponentialValuationRestrict_extends v w hExt E
@@ -430,7 +428,7 @@ theorem radicalFamily_totalRamified_surjective_coprime_of_separableResidue
       Function.Surjective (tameResidueFieldMap v wTop hKTop) ∧
         Nat.Coprime (Module.finrank K Top) (residueCharacteristic v) at hPS
   rcases hPS with ⟨heTop, hresTop, hcopTop⟩
-  have hdegreeTopL : Module.finrank Top L = 1 := by simp [Top]
+  have hdegreeTopL : Module.finrank Top L = 1 := by simp only [IntermediateField.finrank_top, Top]
   obtain ⟨heTopL, hresTopL⟩ :=
     exponentialRamificationIndex_eq_one_and_residueFieldMap_surjective_of_finrank_eq_one
       wTop w hTopL hdegreeTopL
@@ -445,7 +443,7 @@ theorem radicalFamily_totalRamified_surjective_coprime_of_separableResidue
       exponentialRamificationIndex v w = exponentialRamificationIndex v wTop *
           exponentialRamificationIndex wTop w := heTower.symm
       _ = Module.finrank K Top * 1 := by rw [heTop, heTopL]
-      _ = Module.finrank K L := by simp [Top]
+      _ = Module.finrank K L := by simp only [IntermediateField.finrank_top', mul_one, Top]
   · simpa [Top] using hcopTop
 
 /-- Generation over the maximal unramified subextension by a finite

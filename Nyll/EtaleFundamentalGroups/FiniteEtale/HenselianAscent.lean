@@ -10,15 +10,15 @@ public import Mathlib.RingTheory.AdicCompletion.Functoriality
 public import Mathlib.RingTheory.LocalRing.Etale
 public import Mathlib.RingTheory.Smooth.Flat
 public import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.HenselianFinite
-public import Nyll.ValuedFieldTheory.Valuation.DiscreteValuationField.AdicPower
+import StacksFrontier.RingTheory.AdicCompletion.FiniteFreeTensor
+import StacksFrontier.RingTheory.Henselian.Criteria
 
 /-!
 # Henselian ascent for finite étale local algebras over a complete base
 
 For the complete-local chosen-factor argument, Noetherianity is not needed to
 make a finite étale local factor Henselian.  Such a factor is finite free over
-the base.  Adic completion commutes with finite products, so completeness of
-the base transfers through a finite basis.  Formal unramifiedness then
+the base. Tensoring with this factor commutes with adic completion.  Formal unramifiedness then
 identifies the extended base maximal ideal with the target maximal ideal.
 
 This is intentionally a theorem, not a global instance: consumers install the
@@ -36,9 +36,9 @@ universe u v
 /-- A finite free module over an adically complete ring is adically complete,
 without a Noetherian hypothesis.
 
-The proof writes the module as a finite product of copies of the base and uses
-the canonical equivalence between the completion of a finite product and the
-finite product of completions. -/
+Apply the Stacks tensor comparison to the base and the finite free module.
+Under the canonical unit equivalences the resulting map sends each element
+to its image in the completion. -/
 theorem isAdicComplete_of_moduleFinite_of_moduleFree
     {R : Type u} {M : Type v} [CommRing R]
     [AddCommGroup M] [Module R M]
@@ -46,67 +46,53 @@ theorem isAdicComplete_of_moduleFinite_of_moduleFree
     [Module.Finite R M] [Module.Free R M]
     [IsAdicComplete I R] :
     IsAdicComplete I M := by
-  let n := Module.finrank R M
-  let b : Module.Basis (Fin n) R M := Module.finBasis R M
-  have hpi : IsAdicComplete I (Fin n → R) := by
-    rw [← AdicCompletion.of_bijective_iff]
-    let e : (Fin n → R) ≃ₗ[R] AdicCompletion I (Fin n → R) :=
-      (LinearEquiv.piCongrRight
-          (fun _ : Fin n ↦ AdicCompletion.ofLinearEquiv I R)).trans
-        ((AdicCompletion.piEquivFin I n).symm.restrictScalars R)
-    have heq : (e : (Fin n → R) → AdicCompletion I (Fin n → R)) =
-        AdicCompletion.of I (Fin n → R) := by
-      funext x
-      apply (AdicCompletion.piEquivFin I n).injective
-      funext i
-      calc
-        (AdicCompletion.piEquivFin I n (e x)) i =
-            AdicCompletion.ofLinearEquiv I R (x i) := by
-          exact congrFun ((AdicCompletion.piEquivFin I n).apply_symm_apply
-            (fun j => AdicCompletion.ofLinearEquiv I R (x j))) i
-        _ = AdicCompletion.of I R (x i) := rfl
-        _ = (AdicCompletion.piEquivFin I n
-            (AdicCompletion.of I (Fin n → R) x)) i := by
-          rw [AdicCompletion.piEquivFin_apply]
-          exact (AdicCompletion.map_of I (LinearMap.proj i) x).symm
-    rw [← heq]
-    exact e.bijective
-  let : IsAdicComplete I (Fin n → R) := hpi
-  exact
-    ValuationTheory.DiscreteValuationField.isAdicComplete_of_linearEquiv
-      I b.equivFun.symm
+  let e := TensorProduct.congr (AdicCompletion.ofLinearEquiv I R) (LinearEquiv.refl R M)
+  let l := TensorProduct.lid R M
+  have h :
+      (⇑(AdicCompletion.of I M)) =
+        (AdicCompletion.congr I l) ∘ adicCompletionTensorMap I R M ∘ e ∘ l.symm := by
+    funext m
+    simp only [Function.comp_apply, e, l, TensorProduct.lid_symm_apply,
+      TensorProduct.congr_tmul, LinearEquiv.refl_apply, adicCompletionTensorMap_tmul,
+      AdicCompletion.congr_apply]
+    change AdicCompletion.of I M m =
+      AdicCompletion.map I (TensorProduct.lid R M).toLinearMap
+        (AdicCompletion.map I ((TensorProduct.mk R R M).flip m)
+          (AdicCompletion.of I R 1))
+    rw [AdicCompletion.map_of, AdicCompletion.map_of]
+    change AdicCompletion.of I M m =
+      AdicCompletion.of I M ((TensorProduct.lid R M) (TensorProduct.tmul R (1 : R) m))
+    rw [TensorProduct.lid_tmul, one_smul]
+  apply AdicCompletion.of_bijective_iff.mp
+  rw [h]
+  exact (AdicCompletion.congr I l).bijective.comp
+    ((adicCompletionTensorMap_bijective_of_finite_free I R M).comp
+      (e.bijective.comp l.symm.bijective))
 
-/-- A finite étale local algebra over a complete local ring is Henselian local,
-without a Noetherian hypothesis.
+/-- A finite étale local algebra over a complete local base is complete
+for its own maximal ideal. -/
+theorem isAdicComplete_maximalIdeal_of_finiteEtale_of_isLocalHom
+    {R : Type u} {S : Type v} [CommRing R] [CommRing S] [Algebra R S]
+    [IsLocalRing R] [IsLocalRing S] [IsLocalHom (algebraMap R S)]
+    [IsAdicComplete (IsLocalRing.maximalIdeal R) R]
+    [Module.Finite R S] [Algebra.Etale R S] :
+    IsAdicComplete (IsLocalRing.maximalIdeal S) S := by
+  have : Module.Free R S := Module.free_of_flat_of_isLocalRing
+  have hm : (IsLocalRing.maximalIdeal R).map (algebraMap R S) =
+      IsLocalRing.maximalIdeal S := Algebra.FormallyUnramified.map_maximalIdeal
+  rw [← hm]
+  exact (IsAdicComplete.map_algebraMap_iff (I := IsLocalRing.maximalIdeal R)
+    (M := S) (S := S)).2 (isAdicComplete_of_moduleFinite_of_moduleFree _)
 
-Localness and local-hom status are primitive inputs.  The latter is exactly
-what lets formal unramifiedness identify the extended base maximal ideal with
-the target maximal ideal. -/
+/-- A finite étale local algebra over a complete local ring is Henselian. -/
 theorem henselianLocalRing_of_finiteEtale_local_of_isAdicComplete
     {R : Type u} {S : Type v} [CommRing R] [CommRing S] [Algebra R S]
     [IsLocalRing R] [IsLocalRing S] [IsLocalHom (algebraMap R S)]
     [IsAdicComplete (IsLocalRing.maximalIdeal R) R]
     [Module.Finite R S] [Algebra.Etale R S] :
     HenselianLocalRing S := by
-  let : Module.Free R S := Module.free_of_flat_of_isLocalRing
-  have hcomplete :
-      IsAdicComplete (IsLocalRing.maximalIdeal R) S :=
-    isAdicComplete_of_moduleFinite_of_moduleFree
-      (I := IsLocalRing.maximalIdeal R) (M := S)
-  have hm :
-      (IsLocalRing.maximalIdeal R).map (algebraMap R S) =
-        IsLocalRing.maximalIdeal S :=
-    Algebra.FormallyUnramified.map_maximalIdeal
-  have hcompleteMax :
-      IsAdicComplete (IsLocalRing.maximalIdeal S) S := by
-    rw [← hm]
-    exact (ValuationTheory.DiscreteValuationField.isAdicComplete_map_algebraMap_iff
-      (R := R) (S := S) (IsLocalRing.maximalIdeal R)).2 hcomplete
-  let : IsAdicComplete (IsLocalRing.maximalIdeal S) S := hcompleteMax
-  let : HenselianRing S (IsLocalRing.maximalIdeal S) := inferInstance
-  refine { is_henselian := ?_ }
-  intro f hf x hx hderivative
-  exact HenselianRing.is_henselian f hf x hx
-    (hderivative.map (Ideal.Quotient.mk (IsLocalRing.maximalIdeal S)))
+  have : IsAdicComplete (IsLocalRing.maximalIdeal S) S :=
+    isAdicComplete_maximalIdeal_of_finiteEtale_of_isLocalHom (R := R) (S := S)
+  exact henselianLocalRing_of_isAdicComplete_maximalIdeal S
 
 end EtaleFundamentalGroups

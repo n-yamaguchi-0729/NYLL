@@ -12,7 +12,7 @@ public import Nyll.SchemeTheory.Modules.Invertible.Invertible
 public import Nyll.SchemeTheory.Modules.Tensor.InvertibleExactness
 public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
 public import Nyll.SchemeTheory.Modules.Tensor.TensorFrameTrivialization
-public import Nyll.SchemeTheory.Modules.Tensor.TensorPowerFrames
+public import Nyll.SchemeTheory.Modules.Tensor.TensorFrames
 public import Nyll.SchemeTheory.Modules.Tensor.TensorPowers
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Generators
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Quasicoherent
@@ -55,7 +55,7 @@ theorem IsInvertible.isQuasicoherent_tensorPow (hL : IsInvertible L)
       SheafOfModules.IsQuasicoherent (R := X.ringCatSheaf.over (U x))
         ((tensor (X := X) M (L.tensorPow d)).over (U x)) :=
     fun x => IsFrameOn.isQuasicoherent_tensor_over M
-      ((hs x).tensorPowSection_monoidalV2 d) le_rfl
+      ((hs x).tensorPowSection d) le_rfl
   exact SheafOfModules.IsQuasicoherent.of_coversTop
     (R := X.ringCatSheaf) (tensor (X := X) M (L.tensorPow d)) U
     ((Opens.coversTop_iff X U).mpr hcover)
@@ -71,6 +71,6 @@ theorem IsInvertible.isFiniteType_tensorPow (hL : IsInvertible L)
     ((Opens.coversTop_iff X U).mpr hcover)
   intro x
   exact IsFrameOn.isFiniteType_tensor_over M
-    ((hs x).tensorPowSection_monoidalV2 d) le_rfl
+    ((hs x).tensorPowSection d) le_rfl
 
 end AlgebraicGeometry.Scheme.Modules

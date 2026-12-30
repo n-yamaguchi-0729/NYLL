@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
@@ -158,22 +157,6 @@ private theorem commGrp_specMap_field_map_value
   exact commGrp_tower_underlying (Over.pullback sKM) (Over.pullback sKL)
     (Over.pullback sLM) e G H mL mM hcompat
 
-private theorem natTrans_comp_action
-    {A B C : Type u}
-    [Category.{v} A] [CartesianMonoidalCategory A]
-    [Category.{v} B] [CartesianMonoidalCategory B]
-    [Category.{v} C] [CartesianMonoidalCategory C]
-    (F : A ⥤ C) [F.Monoidal]
-    (F₁ : A ⥤ B) [F₁.Monoidal] (F₂ : B ⥤ C) [F₂.Monoidal]
-    (G P : A) [MonObj G] [ModObj G P] (τ : F ⟶ F₁ ⋙ F₂)
-    {T : C} (a : T ⟶ F.obj G) (x : T ⟶ F.obj P) :
-    (lift a x ≫ (Functor.LaxMonoidal.μ F G P ≫ F.map γ[G, P])) ≫ τ.app P =
-      lift (show T ⟶ F₂.obj (F₁.obj G) from a ≫ τ.app G)
-        (show T ⟶ F₂.obj (F₁.obj P) from x ≫ τ.app P) ≫
-      (Functor.LaxMonoidal.μ F₂ (F₁.obj G) (F₁.obj P) ≫
-        F₂.map (Functor.LaxMonoidal.μ F₁ G P ≫ F₁.map γ[G, P])) := by
-  exact F.natTrans_comp_modObj_smul G P F₁ F₂ τ a x
-
 private theorem pullback_tower_action
     {S T U : Scheme.{u}} (s : T ⟶ S) (t : U ⟶ T) (r : U ⟶ S)
     (e : Over.pullback r ≅ Over.pullback s ⋙ Over.pullback t)
@@ -183,10 +166,10 @@ private theorem pullback_tower_action
     let FKM := Over.pullback r
     let HL := FKL.mapCommGrp.obj H
     let HM := FKM.mapCommGrp.obj H
-    let _actionL : ModObj HL.X (FKL.obj Q) := FKL.modObjObj H.X Q
-    let _actionM : ModObj HM.X (FKM.obj Q) := FKM.modObjObj H.X Q
+    let _actionL : ModObj HL.X (FKL.obj Q) := FKL.mapModObj H.X Q
+    let _actionM : ModObj HM.X (FKM.obj Q) := FKM.mapModObj H.X Q
     let HLM := FLM.mapCommGrp.obj HL
-    let _actionLM : ModObj HLM.X (FLM.obj (FKL.obj Q)) := FLM.modObjObj HL.X (FKL.obj Q)
+    let _actionLM : ModObj HLM.X (FLM.obj (FKL.obj Q)) := FLM.mapModObj HL.X (FKL.obj Q)
     let eB := Functor.mapCommGrpNatIso e ≪≫ Functor.mapCommGrpCompIso
     let b : HM ⟶ HLM := comp_obj_hom FKL.mapCommGrp FLM.mapCommGrp (eB.app H).hom
     let p : FKM.obj Q ⟶ FLM.obj (FKL.obj Q) := comp_obj_hom FKL FLM (e.hom.app Q)
@@ -211,8 +194,7 @@ private theorem pullback_tower_action
       (show V ⟶ FLM.obj (FKL.obj Q) from x ≫ e.hom.app Q) ≫
     (Functor.LaxMonoidal.μ FLM (FKL.obj H.X) (FKL.obj Q) ≫
       FLM.map (Functor.LaxMonoidal.μ FKL H.X Q ≫ FKL.map γ[H.X, Q]))
-  exact natTrans_comp_action FKM FKL FLM H.X Q e.hom a x
-
+  exact FKM.natTrans_comp_modObj_smul H.X Q FKL FLM e.hom a x
 
 variable {K : Type u} [Field K] {C : Scheme.{u}}
   (c : C ⟶ Spec (CommRingCat.of K))
@@ -306,7 +288,7 @@ theorem abelOneMap_equivariantPair_ext_unpointed (φ ψ : groupScheme c D ⟶ H)
     groupActualScalarExtensionIso c D L
   let eP : F.obj (picardOne c D) ≅ picardOne cL DL :=
     picardOneScalarExtensionIso c D L
-  let _ : ModObj HL.X QL := F.modObjObj H.X Q
+  let _ : ModObj HL.X QL := F.mapModObj H.X Q
   have : IsIso (ModObj.leftSMul HL.X QL) := F.isIso_leftSMul_modObjObj H.X Q
   have : IsSeparated HL.X.hom := by
     change IsSeparated (Limits.pullback.snd H.X.hom (specMap K L))
@@ -366,7 +348,7 @@ theorem abelOneMap_equivariantPair_scalarExtension
     let B := F.mapCommGrp
     let cL := SmoothProperCurve.baseChange K c L
     let DL := D.changeBaseOfIdentity (SmoothProperCurve.specMap K L)
-    let _ : ModObj (B.obj H).X (F.obj Q) := F.modObjObj H.X Q
+    let _ : ModObj (B.obj H).X (F.obj Q) := F.mapModObj H.X Q
     ∀ (ψ : groupScheme cL DL ⟶ B.obj H) (g : picardOne cL DL ⟶ F.obj Q),
       (∀ (T : Over (Spec (CommRingCat.of L)))
         (a : T ⟶ (groupScheme cL DL).X) (x : T ⟶ picardOne cL DL),
@@ -410,8 +392,8 @@ private theorem abelOneMap_equivariantPair_tower_core
     let DM := D.changeBaseOfIdentity (specMap K M)
     let HL := FKL.mapCommGrp.obj H
     let HM := FKM.mapCommGrp.obj H
-    let _ : ModObj HL.X (FKL.obj Q) := FKL.modObjObj H.X Q
-    let _ : ModObj HM.X (FKM.obj Q) := FKM.modObjObj H.X Q
+    let _ : ModObj HL.X (FKL.obj Q) := FKL.mapModObj H.X Q
+    let _ : ModObj HM.X (FKM.obj Q) := FKM.mapModObj H.X Q
       ∀ (e : FKM ≅ FKL ⋙ FLM),
       let eB := Functor.mapCommGrpNatIso e ≪≫ Functor.mapCommGrpCompIso
     ∀ (φL : groupScheme cL DL ⟶ HL) (fL : picardOne cL DL ⟶ FKL.obj Q)
@@ -454,7 +436,7 @@ private theorem abelOneMap_equivariantPair_tower_core
   let eP : picardOne cLM DLM ≅ picardOne cM DM :=
     aLM.symm ≪≫ FLM.mapIso aL.symm ≪≫ (e.app (picardOne c D)).symm ≪≫ aM
   let HLM : CommGrp (Over (Spec (CommRingCat.of M))) := FLM.mapCommGrp.obj HL
-  let _ : ModObj HLM.X (FLM.obj (FKL.obj Q)) := FLM.modObjObj HL.X (FKL.obj Q)
+  let _ : ModObj HLM.X (FLM.obj (FKL.obj Q)) := FLM.mapModObj HL.X (FKL.obj Q)
   let _ : ModObj (groupScheme cLM DLM).X (picardOne cLM DLM) :=
     picardOneModObj cLM (DL.changeBaseOfIdentity (f := cL) (specMap L M))
   let t : HM ⟶ HLM := comp_obj_hom FKL.mapCommGrp FLM.mapCommGrp (eB.app H).hom
@@ -469,7 +451,7 @@ private theorem abelOneMap_equivariantPair_tower_core
       (a : T ⟶ HM.X) (x : T ⟶ FKM.obj Q),
       (a • x) ≫ p = (a ≫ t.hom.hom.hom) • (x ≫ p) :=
     pullback_tower_action (specMap K L) (specMap L M) (specMap K M) e H Q
-      actionM rfl (FLM.modObjObj HL.X (FKL.obj Q)) rfl t rfl p rfl
+      actionM rfl (FLM.mapModObj HL.X (FKL.obj Q)) rfl t rfl p rfl
   have hf : ∀ (T : Over (Spec (CommRingCat.of M)))
       (a : T ⟶ (groupScheme cLM DLM).X) (x : T ⟶ picardOne cLM DLM),
       (a • x) ≫ f = (a ≫ ψ.hom.hom.hom) • (x ≫ f) :=
@@ -513,8 +495,8 @@ theorem abelOneMap_equivariantPair_tower
     let DM := D.changeBaseOfIdentity (specMap K M)
     let HL := FKL.mapCommGrp.obj H
     let HM := FKM.mapCommGrp.obj H
-    let _ : ModObj HL.X (FKL.obj Q) := FKL.modObjObj H.X Q
-    let _ : ModObj HM.X (FKM.obj Q) := FKM.modObjObj H.X Q
+    let _ : ModObj HL.X (FKL.obj Q) := FKL.mapModObj H.X Q
+    let _ : ModObj HM.X (FKM.obj Q) := FKM.mapModObj H.X Q
     ∀ (φL : groupScheme cL DL ⟶ HL) (fL : picardOne cL DL ⟶ FKL.obj Q)
       (φM : groupScheme cM DM ⟶ HM) (fM : picardOne cM DM ⟶ FKM.obj Q),
       abelOneMap cL DL ≫ fL = modulusMapScalarExtension c D L Q q →
@@ -561,8 +543,8 @@ theorem abelOneMap_equivariantPair_torsor_value
     let DM := D.changeBaseOfIdentity (specMap K M)
     let HL := FKL.mapCommGrp.obj H
     let HM := FKM.mapCommGrp.obj H
-    let _ : ModObj HL.X (FKL.obj Q) := FKL.modObjObj H.X Q
-    let _ : ModObj HM.X (FKM.obj Q) := FKM.modObjObj H.X Q
+    let _ : ModObj HL.X (FKL.obj Q) := FKL.mapModObj H.X Q
+    let _ : ModObj HM.X (FKM.obj Q) := FKM.mapModObj H.X Q
     ∀ (φL : groupScheme cL DL ⟶ HL) (fL : picardOne cL DL ⟶ FKL.obj Q)
       (φM : groupScheme cM DM ⟶ HM) (fM : picardOne cM DM ⟶ FKM.obj Q),
       abelOneMap cL DL ≫ fL = modulusMapScalarExtension c D L Q q →
@@ -611,8 +593,8 @@ theorem abelOneMap_equivariantPair_group_value
     let DM := D.changeBaseOfIdentity (specMap K M)
     let HL := FKL.mapCommGrp.obj H
     let HM := FKM.mapCommGrp.obj H
-    let _ : ModObj HL.X (FKL.obj Q) := FKL.modObjObj H.X Q
-    let _ : ModObj HM.X (FKM.obj Q) := FKM.modObjObj H.X Q
+    let _ : ModObj HL.X (FKL.obj Q) := FKL.mapModObj H.X Q
+    let _ : ModObj HM.X (FKM.obj Q) := FKM.mapModObj H.X Q
     ∀ (φL : groupScheme cL DL ⟶ HL) (fL : picardOne cL DL ⟶ FKL.obj Q)
       (φM : groupScheme cM DM ⟶ HM) (fM : picardOne cM DM ⟶ FKM.obj Q),
       abelOneMap cL DL ≫ fL = modulusMapScalarExtension c D L Q q →

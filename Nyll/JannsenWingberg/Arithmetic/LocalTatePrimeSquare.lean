@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -64,7 +64,7 @@ private theorem localTate_primeLine_of_dvd (hpn : p ∣ (n : ℕ))
     let T := trivialIntegralZModPLifted p Γabs
     letI : DiscreteTopology T := inferInstanceAs (DiscreteTopology (ULift.{u} (ZMod p)))
     Perfect(T) := by
-  let T := trivialIntegralZModPLifted p Γabs
+  intro T
   let : DiscreteTopology T := inferInstanceAs (DiscreteTopology (ULift.{u} (ZMod p)))
   have hT (t : T) : p • t = 0 := by
     apply ULift.down_injective

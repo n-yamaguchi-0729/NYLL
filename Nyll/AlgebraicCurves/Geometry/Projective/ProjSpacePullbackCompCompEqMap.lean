@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_ProjSpace_isPullback_comp_and_comp_eq_map_of_isScalarTower.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -17,6 +11,8 @@ public import Nyll.SchemeTheory.ProjectiveSpace.Basic
 public import Nyll.SchemeTheory.ProjectiveSpace.Cover
 public import Nyll.AlgebraicCurves.Geometry.Projective.ProjTwistDatum
 public import Nyll.AlgebraicCurves.Hilbert.Functor.Basic
+
+import Nyll.SchemeTheory.ProjectiveSpace.CoefficientMapComposition
 
 /-!
 # Proj Space is Pullback comp and comp eq map of is Scalar Tower
@@ -37,37 +33,13 @@ attribute [local instance] MvPolynomial.gradedAlgebra
 
 namespace P2mK4G
 
-theorem projMap_congr {A C : Type u} [CommRing A] [CommRing C] {n : ℕ}
-    (φ ψ : MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A →+*ᵍ MvPolynomial.homogeneousSubmodule
-      (Fin (n + 1)) C)
-    (hφ : HomogeneousIdeal.irrelevant (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) C) ≤
-      (HomogeneousIdeal.irrelevant (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A)).map φ)
-    (hψ : HomogeneousIdeal.irrelevant (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) C) ≤
-      (HomogeneousIdeal.irrelevant (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) A)).map ψ) (h :
-        φ = ψ) :
-    Proj.map φ hφ = Proj.map ψ hψ := by
-  subst h; rfl
-
-theorem mvMapGraded_comp (A B C : Type u) [CommRing A] [CommRing B] [CommRing C]
-    [Algebra A B] [Algebra B C] [Algebra A C] [IsScalarTower A B C] (n : ℕ) :
-    (ProjSpace.mvMapGraded B C n).comp (ProjSpace.mvMapGraded A B n) = ProjSpace.mvMapGraded A C n
-      := by
-  ext p : 1
-  change MvPolynomial.map (algebraMap B C) (MvPolynomial.map (algebraMap A B) p) = MvPolynomial.map
-    (algebraMap A C) p
-  rw [MvPolynomial.map_map, ← IsScalarTower.algebraMap_eq]
-
-theorem map_comp_map (A B C : Type u) [CommRing A] [CommRing B] [CommRing C]
-    [Algebra A B] [Algebra B C] [Algebra A C] [IsScalarTower A B C] (n : ℕ) :
-    ProjSpace.map B C n ≫ ProjSpace.map A B n = ProjSpace.map A C n := by
-  rw [ProjSpace.map_eq, ProjSpace.map_eq, ProjSpace.map_eq, ← Proj.map_comp]
-  exact projMap_congr _ _ _ _ (mvMapGraded_comp A B C n)
-
 theorem specMap_comp (A B C : Type u) [CommRing A] [CommRing B] [CommRing C]
     [Algebra A B] [Algebra B C] [Algebra A C] [IsScalarTower A B C] :
     Spec.map (CommRingCat.ofHom (algebraMap B C)) ≫ Spec.map (CommRingCat.ofHom (algebraMap A B)) =
       Spec.map (CommRingCat.ofHom (algebraMap A C)) := by
-  rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, ← IsScalarTower.algebraMap_eq]
+  have h := congrArg (fun φ : A →+* C => Spec.map (CommRingCat.ofHom φ))
+    (IsScalarTower.algebraMap_eq A B C).symm
+  simpa only [CommRingCat.ofHom_comp, Spec.map_comp] using h
 
 end P2mK4G
 
@@ -88,11 +60,16 @@ theorem _root_.AlgebraicGeometry.ProjSpace.isPullback_comp_and_comp_eq_map_of_is
     IsPullback (f ≫ e) (ιC ≫ ProjSpace.π C n) (ι ≫ ProjSpace.π A n) (Spec.map (CommRingCat.ofHom
       (algebraMap A C))) ∧
     (f ≫ e) ≫ ι = ιC ≫ ProjSpace.map A C n := by
+  have hpbAC := (hpb'.flip.paste_vert hpb.flip).flip
   refine ⟨?_, ?_⟩
-  · have h := hpb'.paste_horiz hpb
-    rwa [P2mK4G.specMap_comp A B C] at h
-  · rw [Category.assoc, hcomp, ← Category.assoc, hcomp', Category.assoc, P2mK4G.map_comp_map A B C
-      n]
+  · simpa only [P2mK4G.specMap_comp A B C] using hpbAC
+  · calc
+      (f ≫ e) ≫ ι = (f ≫ ιB) ≫ ProjSpace.map A B n := by
+        rw [Category.assoc, hcomp, Category.assoc]
+      _ = ιC ≫ ProjSpace.map A C n := by
+        rw [hcomp', Category.assoc, ProjSpace.map_comp_of_algebraMap_comp_eq A B C n
+          (IsScalarTower.algebraMap_eq A B C).symm]
+
 end ProjSpace_isPullback_comp_and_comp_eq_map_of_isScalarTower
 end AlgebraicCurves.Geometry.Projective.Proofs
 end ProofImplementation

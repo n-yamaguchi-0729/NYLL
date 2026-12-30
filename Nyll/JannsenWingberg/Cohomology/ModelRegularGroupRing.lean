@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -32,10 +32,10 @@ theorem coefficient_pairing_eq_sum (η : Δ →* Rˣ) (x y : R[Δ]) :
   classical
   induction y using MonoidAlgebra.induction_linear with
   | zero =>
-    simp only [map_zero, mul_zero, MonoidAlgebra.coeff_zero, Finsupp.zero_apply,
+    simp only [map_zero, mul_zero, MonoidAlgebra.coeff_zero, zero_apply,
       Finset.sum_const_zero]
   | add y z hy hz =>
-    simp only [map_add, mul_add, MonoidAlgebra.coeff_add, Finsupp.add_apply,
+    simp only [map_add, mul_add, MonoidAlgebra.coeff_add, add_apply,
       Finset.sum_add_distrib, hy, hz]
   | single g v =>
     rw [twistedGroupAlgebraStar_single, MonoidAlgebra.coeff_mul_single_apply, inv_inv, one_mul]
@@ -59,7 +59,7 @@ theorem weightedDeterminant_eq_twistedCoefficient (η : Δ →* Rˣ) (d x y : R[
       ∑ g : Δ, (η g : R) * (x.coeff g * (y * q).coeff g - y.coeff g * (x * q).coeff g) := by
   intro q d'
   change (x * (twistedGroupAlgebraStar η q - q) * twistedGroupAlgebraStar η y).coeff 1 = _
-  rw [mul_sub, sub_mul, MonoidAlgebra.coeff_sub, Finsupp.sub_apply,
+  rw [mul_sub, sub_mul, MonoidAlgebra.coeff_sub, sub_apply,
     mul_assoc x, ← twistedGroupAlgebraStar_mul, coefficient_pairing_eq_sum,
     coefficient_pairing_eq_sum]
   simp only [mul_sub, Finset.sum_sub_distrib, mul_comm]
@@ -94,7 +94,7 @@ theorem regularBlocks_trace_eq_groupRing
           (pad B i).coeff z * (pad A j).coeff z)) =
       (pad A i * twistedGroupAlgebraStar χ⁻¹ (pad B j) -
         pad A j * twistedGroupAlgebraStar χ⁻¹ (pad B i)).coeff 1 := by
-    simp only [MonoidAlgebra.coeff_sub, Finsupp.sub_apply, coefficient_pairing_eq_sum]
+    simp only [MonoidAlgebra.coeff_sub, sub_apply, coefficient_pairing_eq_sum]
     rw [← Finset.sum_sub_distrib]
     apply Finset.sum_congr rfl
     intro z _
@@ -141,10 +141,10 @@ theorem rightTranslation_groupRing_lift_apply (k x : R[Δ]) (g : Δ) :
   induction k using MonoidAlgebra.induction_linear with
   | zero =>
     simp only [map_zero, LinearMap.zero_apply, Pi.zero_apply, mul_zero,
-      MonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+      MonoidAlgebra.coeff_zero, zero_apply]
   | add k l hk hl =>
     simp only [map_add, LinearMap.add_apply, Pi.add_apply, mul_add,
-      MonoidAlgebra.coeff_add, Finsupp.add_apply, hk, hl]
+      MonoidAlgebra.coeff_add, add_apply, hk, hl]
   | single u v =>
     change (MonoidAlgebra.lift R (Module.End R (Δ → R)) Δ f
       (MonoidAlgebra.single u v) (fun t => x.coeff t)) g = _
@@ -219,10 +219,10 @@ theorem modelCharacterTrace_auxiliary_groupRing
   have hCoeff (u : Δ) (x : R[Δ]) : (F x (basis u)) 1 = x.coeff u := by
     induction x using MonoidAlgebra.induction_linear with
     | zero => simp only [map_zero, LinearMap.zero_apply, Pi.zero_apply, MonoidAlgebra.coeff_zero,
-        Finsupp.zero_apply]
+        zero_apply]
     | add x y hx hy =>
       simp only [map_add, LinearMap.add_apply, Pi.add_apply, MonoidAlgebra.coeff_add,
-        Finsupp.add_apply, hx, hy]
+        add_apply, hx, hy]
     | single g v =>
       change (MonoidAlgebra.lift R (Module.End R (Δ → R)) Δ f
         (MonoidAlgebra.single g v) (basis u)) 1 = _
@@ -231,7 +231,7 @@ theorem modelCharacterTrace_auxiliary_groupRing
       change v * basis u (1 * g) = _
       by_cases hgu : g = u
       · simp only [one_mul, basis, hgu, ite_true, mul_one]
-      · simp only [one_mul, basis, hgu, ite_false, mul_zero]
+      · simp only [one_mul, basis, hgu, Ne.symm hgu, ite_false, mul_zero]
   have hLift (u : Δ) : F (i u) = f u := MonoidAlgebra.lift_of f u
   have hAvg (u : Δ) (b : R) (x : Δ → R) :
       F (A u b) x = weightedInertiaAverage ρ b (u ^ 2) n ((n : R)⁻¹) x :=

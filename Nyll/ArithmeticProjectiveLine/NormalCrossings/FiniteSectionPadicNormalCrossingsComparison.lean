@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.AlgebraicGeometry.Scheme.IdealSheafComapMul
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.PullbackFoldrTwistIso
 public import Nyll.SchemeTheory.Divisors.ArithmeticBoundaryEtale
 public import Nyll.SchemeTheory.Divisors.Basic
@@ -65,8 +66,6 @@ normal-crossing predicate is used.
 noncomputable section
 
 open AlgebraicGeometry CategoryTheory
-open AlgebraicCurves.Geometry.Sheaves.Proofs
-open Scheme_Modules_nonempty_pullback_foldr_twist_iso.AlgebraicGeometry.Scheme.IdealSheafData
 
 namespace ArithmeticProjectiveLine
 
@@ -118,7 +117,7 @@ theorem rationalSectionPadicDivisor_padicVal_eq_one_of_isNormalCrossingsAt
   have hDpair : D.stalkIdeal x = Ia.stalkIdeal x * Ib.stalkIdeal x := by
     have h := rationalSectionPadicDivisor_stalkIdeal_eq_pair_of_other_disjoint
       p A a b ha hb hab hother
-    rw [comap_mul, Scheme.IdealSheafData.stalkIdeal_mul] at h
+    rw [Stacks.IdealSheaf.comap_mul, Scheme.IdealSheafData.stalkIdeal_mul] at h
     exact h
   have hx : x ∈ D.support :=
     (rationalSectionPadicDivisor_mem_support_iff p A b).mpr ⟨a, ha, hdiv⟩

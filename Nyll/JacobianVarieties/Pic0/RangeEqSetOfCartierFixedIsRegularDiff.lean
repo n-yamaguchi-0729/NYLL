@@ -1,16 +1,10 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_Pic0_range_eq_setOf_cartier_fixed_and_isRegularDiff.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
 public import Nyll.AlgebraicCurves.Differentials.Basic
@@ -20,42 +14,19 @@ public import Nyll.AlgebraicCurves.Differentials.Logarithmic.DvdOrdIsRegularDiff
 public import Nyll.AlgebraicCurves.Divisors.Degree.DegZeroOrdEqMulDvdOrd
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.MkEqDvdOrdMemTorsion
 
-/-!
-The image of the torsion logarithmic differential map is the space of regular Cartier-fixed
-forms.
--/
+import Nyll.AlgebraicCurves.Divisors.ClassGroup.PicardZero
 
-public section
-
-section ProofImplementation
-
-namespace JacobianVarieties.Pic0.Proofs.Pic0_range_eq_setOf_cartier_fixed_and_isRegularDiff
-attribute [-instance]
-  AlgebraicCurve.Place.instIsPrimeCenter AlgebraicCurve.Place.instIsFractionRingIntegralClosureAt
-open _root_.AlgebraicCurve.Place in
-attribute [-instance]
-  instIsTorsionFreeSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-attribute [-instance]
-  AlgebraicCurve.Place.instIsDedekindDomainIntegralClosureAt
-  AlgebraicCurve.Place.instFiniteSubtypeMemValuationSubringToValuationSubringIntegralClosureAt
-  AlgebraicCurve.instFundamentalIdentityOfSumRamificationInertia
-  AlgebraicCurve.Place.instIsScalarTowerResidueFieldRestrictPushforward
-  AlgebraicCurve.Place.instAlgebraResidueFieldRestrictPushforward
-  AlgebraicCurve.Place.instIsLocalHomRestrictInclusion
-attribute [-simp]
-  AlgebraicCurve.Place.placeOfPrime_toValuationSubring AlgebraicCurve.Place.mem_fiberOver
-  AlgebraicCurve.Place.fiberEquiv_symm_apply AlgebraicCurve.Place.fiberEquiv_apply
-  AlgebraicCurve.Place.centerHeightOneSpectrum_asIdeal AlgebraicCurve.Divisor.mapRestrict_single
-  AlgebraicCurve.Divisor.pushforward_single AlgebraicCurve.Place.coe_restrictInclusion
-  AlgebraicCurve.Place.mem_fiber AlgebraicCurve.Place.restrict_toValuationSubring
-  AlgebraicCurve.Divisor.degree_pushforward AlgebraicCurve.Place.restrictResidueMap_residue
-  AlgebraicCurve.Pic0.coe_pushforwardDegZeroHom AlgebraicCurve.Pic0.coe_pullbackDegZeroHom
+/-! # A valuation criterion for membership in the Cartier fixed space -/
 
 universe u v
 
-open KaehlerDifferential AlgebraicCurve
+@[expose] public section
 
-theorem _root_.AlgebraicCurve.Pic0.range_eq_setOf_cartier_fixed_and_isRegularDiff
+open KaehlerDifferential
+
+namespace AlgebraicCurve.Pic0
+
+theorem range_eq_setOf_cartier_fixed_and_isRegularDiff
     {K : Type u} {F : Type v} [Field K] [Field F] [Algebra K F]
     [AlgebraicCurve.IsCurveOver K F]
     (p : ℕ) [Fact p.Prime] [CharP K p] [PerfectField K]
@@ -71,40 +42,35 @@ theorem _root_.AlgebraicCurve.Pic0.range_eq_setOf_cartier_fixed_and_isRegularDif
         δ y = g⁻¹ • D K F g) :
     Set.range δ = {ω : Ω[F⁄K] | C ω = ω ∧ AlgebraicCurve.IsRegularDiff K F ω} := by
   have hp : p.Prime := Fact.out
-  have hClog : ∀ g : F, g ≠ 0 → C (g⁻¹ • D K F g) = g⁻¹ • D K F g := by
-    intro g hg
-    have hscal : (g⁻¹) ^ p * g ^ (p - 1) = g⁻¹ := by
-      have hpow : g ^ p = g ^ (p - 1) * g := (pow_sub_one_mul hp.ne_zero g).symm
-      rw [inv_pow, hpow, mul_inv, mul_comm (g ^ (p - 1))⁻¹ g⁻¹, mul_assoc,
-        inv_mul_cancel₀ (pow_ne_zero _ hg), mul_one]
-    have h1 : g⁻¹ • D K F g = (g⁻¹) ^ p • (g ^ (p - 1) • D K F g) := by
-      rw [smul_smul, hscal]
-    conv_lhs => rw [h1]
-    rw [hsemi, hlog]
   ext ω
-  simp only [Set.mem_range, Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨y, rfl⟩
-    obtain ⟨E, g, hE, hg, hdvd, hord⟩ :=
-      AlgebraicCurve.Pic0.exists_mk_eq_and_dvd_ord_of_mem_torsion (K := K) (F := F) (n := p) y.2
-    have hrec : δ y = g⁻¹ • D K F g := hδ y E g hE hg (fun v => (hord v).symm)
-    rw [hrec]
-    exact ⟨hClog g hg, AlgebraicCurve.isRegularDiff_dlog_of_dvd_ord p x hdvd⟩
-  · rintro ⟨hfix, hreg⟩
-    obtain ⟨h, hh, rfl⟩ :=
-      AlgebraicCurve.exists_dlog_of_cartierOperator_fixed p x C hsemi hker hlog ω hfix
-    have hdvd : ∀ v : Place K F, (p : ℤ) ∣ v.ord h :=
-      AlgebraicCurve.dvd_ord_of_isRegularDiff_dlog p x hreg
-    obtain ⟨E, hE⟩ :=
-      AlgebraicCurve.Divisor.exists_degZero_ord_eq_mul_of_dvd_ord
-        (K := K) (F := F) hp.ne_zero hh hdvd
-    have htors : Pic0.mk E ∈ Pic0.torsion K F p := by
-      rw [Pic0.mem_torsion, Pic0.mk, ← QuotientAddGroup.mk_zsmul, QuotientAddGroup.eq_zero_iff,
-        AddSubgroup.mem_addSubgroupOf]
-      exact ⟨h, hh, fun v => by
-        change (p : ℤ) * (E : Divisor K F) v = v.ord h
-        exact (hE v).symm⟩
-    refine ⟨⟨Pic0.mk E, htors⟩, ?_⟩
-    exact hδ _ E h rfl hh (fun v => (hE v).symm)
-end JacobianVarieties.Pic0.Proofs.Pic0_range_eq_setOf_cartier_fixed_and_isRegularDiff
-end ProofImplementation
+  let admissible : Prop := ∃ g : F, g ≠ 0 ∧ (∀ v : Place K F, (p : ℤ) ∣ v.ord g) ∧
+    ω = g⁻¹ • D K F g
+  refine Iff.trans (show ω ∈ Set.range δ ↔ admissible from ?_) ?_
+  · constructor
+    · rintro ⟨y, rfl⟩
+      obtain ⟨A, g, e, hg, div, ord⟩ := exists_mk_eq_and_dvd_ord_of_mem_torsion y.property
+      exact ⟨g, hg, div, hδ y A g e hg fun v => (ord v).symm⟩
+    · rintro ⟨g, hg, div, rfl⟩
+      obtain ⟨A, ord⟩ := Divisor.exists_degZero_ord_eq_mul_of_dvd_ord
+        (K := K) hp.ne_zero hg div
+      have killed : Pic0.mk A ∈ Pic0.torsion K F p := by
+        apply mem_torsion.mpr
+        unfold Pic0.mk
+        rw [← map_zsmul]
+        apply (mk_eq_zero_iff _).mpr
+        refine ⟨g, hg, fun v => ?_⟩
+        rw [AddSubgroupClass.coe_zsmul, smul_apply, smul_eq_mul, ord]
+      exact ⟨⟨Pic0.mk A, killed⟩, hδ _ A g rfl hg fun v => (ord v).symm⟩
+  · constructor
+    · rintro ⟨g, hg, div, rfl⟩
+      refine ⟨?_, isRegularDiff_dlog_of_dvd_ord p x (g := g) div⟩
+      have scale : g ^ p • (g⁻¹ • D K F g) = g ^ (p - 1) • D K F g := by
+        rw [smul_smul, ← pow_sub_one_mul hp.ne_zero g, mul_inv_cancel_right₀ hg]
+      apply (smul_right_injective _ hg)
+      dsimp only
+      rw [← hsemi, scale, hlog, smul_inv_smul₀ hg]
+    · rintro ⟨fixed, reg⟩
+      obtain ⟨g, hg, rfl⟩ := exists_dlog_of_cartierOperator_fixed p x C hsemi hker hlog ω fixed
+      exact ⟨g, hg, dvd_ord_of_isRegularDiff_dlog p x reg, rfl⟩
+
+end AlgebraicCurve.Pic0

@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_Scheme_Modules_CechTrivialisation_isUnit_transition_and_transition_face_mul_eq.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -21,305 +15,112 @@ public import Nyll.SchemeTheory.Modules.Functoriality.PullbackLocalSection
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.PullbackCompHomAppCompPullbackUnitIsoHom
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.PullbackUnitIsoConjAppTopOneEqAppTop
 
-/-!
-# Unit transition functions and the Čech cocycle identity
+/-! # Comparing local trivializations
 
-The transition functions of a module trivialisation are units and satisfy the cocycle identity.
+The associativity equation for pullback gives a common comparison
+on the domain of two local frames. It cancels when their ratio is
+formed. Thus only the action on the structure sheaf enters the
+restriction of their transition.
 -/
 
-@[expose] public section
+public section
 
-open AlgebraicGeometry.Scheme.Modules
-  (unitAutSection_eq unitAutSection_trans unitAutSection_refl
-    unitAutSection_symm_mul unitAutSection_mul_symm isUnit_unitAutSection)
-
-open AlgebraicGeometry.Scheme.Modules (unitAutSectionValue restrictTrivialisation
-  restrictPullbackIso)
-open AlgebraicGeometry.Scheme.Modules.CechTrivialisation (transitionSection)
-
-open AlgebraicGeometry.Scheme.Modules.CechTrivialisation
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Cohomology.Cech.Proofs.SchemeModulesCechTrivIsUnit
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.AlgebraicGeometry
-open _root_.Opposite
-open _root_.TopologicalSpace
-
-
+open CategoryTheory Opposite
 universe u
 
-namespace AlgebraicGeometry
+namespace AlgebraicGeometry.Scheme.Modules
 
-export _root_.AlgebraicGeometry
-  (Scheme.Modules.pullback
-    Scheme.Hom
-    Scheme.Modules.Hom.comp_app
-    Scheme.Modules.Hom
-    Scheme
-    Scheme.Modules.Hom.id_app
-    Scheme.Modules.Hom.app
-    Scheme.Hom.appTop
-    Scheme.Opens.topIso_hom
-    Scheme.homOfLE_homOfLE
-    Scheme.homOfLE_app
-    Scheme.Modules
-    Scheme.Opens
-    Scheme.Modules.CechTrivialisation
-    Scheme.Modules.homEquiv_symm_app_pullbackLocalSection
-    Scheme.Modules.pullbackComp_hom_app_comp_pullbackUnitIso_hom)
+variable {Y V B : Scheme.{u}}
 
-namespace Scheme
+namespace TrivialisationTransport
 
-export _root_.AlgebraicGeometry.Scheme
-  (ringCatSheaf
-    Modules.pullback
-    Hom.id_app
-    Hom
-    Γ
-    Modules.Hom.comp_app
-    Hom.app
-    topIso_hom
-    Modules.Hom
-    topIso
-    Modules.Hom.id_app
-    Modules.Hom.app
-    Hom.appTop
-    Opens.topIso_hom
-    homOfLE_homOfLE
-    Hom.comp_app
-    homOfLE_app
-    Modules
-    Opens
-    homOfLE_ι
-    restrict
-    PresheafOfModules
-    OrderedAffineCover
-    Modules.CechTrivialisation
-    Modules.homEquiv_symm_app_pullbackLocalSection
-    Modules.pullbackComp_hom_app_comp_pullbackUnitIso_hom)
+variable {T T' A' : Scheme.{u}}
 
-namespace Modules
+theorem pullbackCongr_inv_app_eq {f g : T ⟶ A'} (e : f = g) (M : A'.Modules) :
+    (pullbackCongr e).inv.app M = eqToHom (by rw [e]) := by
+  cases e
+  rfl
 
-export _root_.AlgebraicGeometry.Scheme.Modules
-  (pullback
-    presheaf
-    Hom.comp_app
-    Hom
-    pseudofunctor_associativity
-    Hom.id_app
-    Hom.app
-    pullbackCongr
-    pullbackPushforwardAdjunction
-    restrict
-    map_smul
-    pullbackComp
-    pullbackUnitIso
-    unitAutSection
-    CechTrivialisation
-    pullbackLocalSection
-    pullbackLocalSection_app
-    homEquiv_symm_app_pullbackLocalSection
-    pullbackComp_hom_app_comp_pullbackUnitIso_hom)
+theorem congr_nat {f f' : T' ⟶ T} (e : f = f') {M N : T.Modules} (φ : M ⟶ N) :
+    (pullbackCongr e).hom.app M ≫ (pullback f').map φ =
+      (pullback f).map φ ≫ (pullbackCongr e).hom.app N :=
+  ((pullbackCongr e).hom.naturality φ).symm
 
-
-open _root_.AlgebraicGeometry.Scheme.Modules
-open _root_.AlgebraicGeometry.Scheme
-open _root_.AlgebraicGeometry
-
-
-variable {Y : Scheme.{u}}
-
-end AlgebraicGeometry.Scheme.Modules
-
-namespace PV1TL
-
-section coh
-
-
-open _root_.AlgebraicGeometry.Scheme.Modules
-open SchemeModulesCechTrivIsUnit.AlgebraicGeometry.Scheme.Modules
-
-
-variable {T' T A' : Scheme.{u}}
-
-lemma pullbackCongr_hom_app_eq {q q' : T ⟶ A'} (H : q = q') (N : A'.Modules) :
-    (pullbackCongr H).hom.app N = eqToHom (by rw [H]) := by
-  subst H
-  simp only [pullbackCongr, eqToIso_refl, Iso.refl_hom, NatTrans.id_app, eqToHom_refl]
-
-lemma pullbackCongr_inv_app_eq {q q' : T ⟶ A'} (H : q = q') (N : A'.Modules) :
-    (pullbackCongr H).inv.app N = eqToHom (by rw [H]) := by
-  subst H
-  simp only [pullbackCongr, eqToIso_refl, Iso.refl_inv, NatTrans.id_app, eqToHom_refl]
-
-lemma assoc_app {W : Scheme.{u}} (f : T' ⟶ T) (g : T ⟶ W) (h : W ⟶ A') (N : A'.Modules) :
-    (Scheme.Modules.pullback f).map ((pullbackComp g h).inv.app N) ≫
-      (pullbackComp f g).hom.app ((Scheme.Modules.pullback h).obj N) ≫ (pullbackComp (f ≫ g)
-        h).hom.app N =
-    (pullbackComp f (g ≫ h)).hom.app N ≫ eqToHom (by rw [Category.assoc]) := by
-  have := NatTrans.congr_app (pseudofunctor_associativity f g h) N
-  simp only [NatTrans.comp_app, Functor.whiskerRight_app, Functor.whiskerLeft_app,
-    Functor.associator_hom_app,
-    eqToHom_app] at this
-  erw [Category.id_comp] at this
-  exact (Iso.inv_comp_eq ((pullbackComp f (g ≫ h)).app N)).1 this
-
-lemma assoc_app'' {W : Scheme.{u}} (f : T' ⟶ T) (g : T ⟶ W) (h : W ⟶ A') (N : A'.Modules) :
-    (Scheme.Modules.pullback f).map ((pullbackComp g h).inv.app N) =
-      (pullbackComp f (g ≫ h)).hom.app N ≫ eqToHom (by rw [Category.assoc]) ≫ (pullbackComp (f ≫
-        g) h).inv.app N ≫
-        (pullbackComp f g).inv.app ((Scheme.Modules.pullback h).obj N) := by
-  let A : T'.Modules :=
-    (Scheme.Modules.pullback f).obj ((Scheme.Modules.pullback (g ≫ h)).obj N)
-  let B : T'.Modules :=
-    (Scheme.Modules.pullback f).obj ((Scheme.Modules.pullback g).obj ((Scheme.Modules.pullback
-      h).obj N))
-  let C : T'.Modules :=
-    (Scheme.Modules.pullback (f ≫ g)).obj ((Scheme.Modules.pullback h).obj N)
-  let D : T'.Modules := (Scheme.Modules.pullback ((f ≫ g) ≫ h)).obj N
-  let E : T'.Modules := (Scheme.Modules.pullback (f ≫ g ≫ h)).obj N
-  let a : A ⟶ B := (Scheme.Modules.pullback f).map ((pullbackComp g h).inv.app N)
-  let b : B ≅ C := (pullbackComp f g).app ((Scheme.Modules.pullback h).obj N)
-  let c : C ≅ D := (pullbackComp (f ≫ g) h).app N
-  let d : A ⟶ E := (pullbackComp f (g ≫ h)).hom.app N
-  let e : E ⟶ D := eqToHom (by dsimp only [E, D]; rw [Category.assoc])
-  have h1 : a ≫ b.hom ≫ c.hom = d ≫ e := assoc_app f g h N
-  have h2 : (a ≫ b.hom) ≫ c.hom = d ≫ e :=
-    (Category.assoc a b.hom c.hom).trans h1
-  have h3 : a ≫ b.hom = (d ≫ e) ≫ c.inv := (Iso.eq_comp_inv c).2 h2
-  have h4 : a = ((d ≫ e) ≫ c.inv) ≫ b.inv := (Iso.eq_comp_inv b).2 h3
-  exact h4.trans ((Category.assoc (d ≫ e) c.inv b.inv).trans
-    (Category.assoc d e (c.inv ≫ b.inv)))
-
-lemma comp_congr_right (f : T' ⟶ T) {g g' : T ⟶ A'} (H : g = g') (N : A'.Modules) :
-    (pullbackComp f g).inv.app N ≫ eqToHom (by rw [H]) ≫ (pullbackComp f g').hom.app N =
-      eqToHom (by rw [H]) := by
-  subst H
-  simpa only [eqToHom_refl, Category.id_comp, Category.comp_id] using
-    (pullbackComp f g).inv_hom_id_app N
-
-lemma comp_congr_left {f f' : T' ⟶ T} (H : f = f') (g : T ⟶ A') (N : A'.Modules) :
-    (pullbackComp f g).inv.app N ≫
-        eqToHom (show (Scheme.Modules.pullback f).obj ((Scheme.Modules.pullback g).obj N) =
-          (Scheme.Modules.pullback f').obj ((Scheme.Modules.pullback g).obj N) by rw [H]) =
-      eqToHom (by rw [H]) ≫ (pullbackComp f' g).inv.app N := by
-  subst H
-  simp only [eqToHom_refl, Category.comp_id, Category.id_comp]
-
-lemma congr_unit {f f' : T' ⟶ T} (H : f = f') :
-    (pullbackCongr H).hom.app (SheafOfModules.unit T.ringCatSheaf) ≫ (pullbackUnitIso f').hom =
+theorem congr_unit {f f' : T' ⟶ T} (e : f = f') :
+    (pullbackCongr e).hom.app (SheafOfModules.unit T.ringCatSheaf) ≫ (pullbackUnitIso f').hom =
       (pullbackUnitIso f).hom := by
-  subst H
-  exact Category.id_comp (pullbackUnitIso f).hom
+  cases e
+  exact Category.id_comp _
 
-lemma congr_nat {f f' : T' ⟶ T} (H : f = f') {M N : T.Modules} (φ : M ⟶ N) :
-    (pullbackCongr H).hom.app M ≫ (Scheme.Modules.pullback f').map φ =
-      (Scheme.Modules.pullback f).map φ ≫ (pullbackCongr H).hom.app N := by
-  subst H
-  simp only [pullbackCongr, eqToIso_refl, Iso.refl_hom, NatTrans.id_app, Category.id_comp,
-    Category.comp_id]
+theorem pullback_associativity_inv {W : Scheme.{u}} (f : T' ⟶ T) (g : T ⟶ W) (h : W ⟶ A')
+  (N : A'.Modules) :
+    (pullbackComp f (g ≫ h)).inv.app N ≫ (pullback f).map ((pullbackComp g h).inv.app N) =
+      eqToHom (by rw [Category.assoc]) ≫ (pullbackComp (f ≫ g) h).inv.app N ≫
+        (pullbackComp f g).inv.app ((pullback h).obj N) := by
+  have pentagon := NatTrans.congr_app (pseudofunctor_associativity f g h) N
+  simp only [NatTrans.comp_app, Functor.whiskerRight_app, Functor.whiskerLeft_app,
+    Functor.associator_hom_app, eqToHom_app] at pentagon
+  erw [Category.id_comp] at pentagon
+  apply (cancel_mono ((pullbackComp f g).hom.app ((pullback h).obj N) ≫
+    (pullbackComp (f ≫ g) h).hom.app N)).mp
+  simpa only [Category.assoc, Iso.inv_hom_id_app_assoc, Iso.inv_hom_id_app, Category.comp_id]
+    using pentagon
 
-end coh
+theorem unitAutSection_conj {W W' : Y.Opens} (h : W' ≤ W) (E : StructureAut W) :
+    unitAutSection W' ((pullbackUnitIso (Y.homOfLE h)).symm ≪≫
+      (pullback (Y.homOfLE h)).mapIso E ≪≫ pullbackUnitIso (Y.homOfLE h)) =
+    (Y.presheaf.map (homOfLE h).op).hom (unitAutSection W E) := by
+  refine (congrArg W'.topIso.hom.hom
+    (pullbackUnitIso_conj_app_top_one_eq_appTop (Y.homOfLE h) E)).trans ?_
+  have maps {U V V' Z : Y.Opens} (a : V ⟶ U) (b : Z ⟶ V) (c : V' ⟶ U) (d : Z ⟶ V')
+      (x : Γ(Y, U)) :
+      (Y.presheaf.map a.op ≫ Y.presheaf.map b.op).hom x =
+        (Y.presheaf.map c.op ≫ Y.presheaf.map d.op).hom x := by
+    rw [← Functor.map_comp, ← Functor.map_comp, Subsingleton.elim (a.op ≫ b.op) (c.op ≫ d.op)]
+  simp only [unitAutSection_eq, Scheme.Hom.appTop, Scheme.homOfLE_app, Scheme.Opens.topIso_hom]
+  exact maps _ _ _ _ _
 
-end PV1TL
-
-namespace PV1TL
-
-open _root_.AlgebraicGeometry.Scheme.Modules
-open SchemeModulesCechTrivIsUnit.AlgebraicGeometry.Scheme.Modules
-
-
-section conj
-variable {X Z : Scheme.{u}} (φ : X ⟶ Z)
-
-/-- Regard a structure sheaf section as a section of the unit module. -/
-def toU (U : Z.Opens) (g : Z.presheaf.obj (op U)) :
-    Γ((SheafOfModules.unit Z.ringCatSheaf : Z.Modules), U) := g
-
-theorem pullbackUnitIso_hom_app_pls (U : Z.Opens) (g : Z.presheaf.obj (op U)) :
-    (pullbackUnitIso φ).hom.app (φ ⁻¹ᵁ U) (pullbackLocalSection φ (toU U g)) =
-      toU (φ ⁻¹ᵁ U) ((φ.app U).hom g) := by
-  have h1 : (pullbackUnitIso φ).hom =
-      ((pullbackPushforwardAdjunction φ).homEquiv _ _).symm
-        (SheafOfModules.unitToPushforwardObjUnit φ.toRingCatSheafHom) := rfl
-  rw [h1]
-  exact Scheme.Modules.homEquiv_symm_app_pullbackLocalSection φ
-    (SheafOfModules.unitToPushforwardObjUnit φ.toRingCatSheafHom) (toU U g)
-
-theorem pullbackUnitIso_inv_app_one (U : Z.Opens) :
-    (pullbackUnitIso φ).inv.app (φ ⁻¹ᵁ U) (toU (φ ⁻¹ᵁ U) 1) = pullbackLocalSection φ (toU U 1) := by
-  have h := pullbackUnitIso_hom_app_pls φ U 1
-  rw [map_one] at h
-  erw [← h, ← CategoryTheory.comp_apply, ← Scheme.Modules.Hom.comp_app,
-    Iso.hom_inv_id, Scheme.Modules.Hom.id_app, CategoryTheory.id_apply]
-
-end conj
-
-variable {Y : Scheme.{u}}
-
-lemma presheaf_map_op_apply_eq {U V : Y.Opens} (f g : U ⟶ V) (x : Y.presheaf.obj (op V)) :
-    (Y.presheaf.map f.op).hom x = (Y.presheaf.map g.op).hom x := by
-  rw [Subsingleton.elim f g]
-
-lemma presheaf_comp_apply_eq {U V V' W : Y.Opens} (f : V ⟶ U) (g : W ⟶ V) (f' : V' ⟶ U) (g' : W ⟶
-  V')
-    (x : Y.presheaf.obj (op U)) :
-    (Y.presheaf.map f.op ≫ Y.presheaf.map g.op).hom x = (Y.presheaf.map f'.op ≫ Y.presheaf.map
-      g'.op).hom x := by
-  rw [← Functor.map_comp, ← Functor.map_comp, ← op_comp, ← op_comp, Subsingleton.elim (g ≫ f) (g'
-    ≫ f')]
-
-theorem unitAutSection_conj {W W' : Y.Opens} (h' : W' ≤ W)
-    (E : @Iso ((W : Scheme.{u}).Modules) _ (SheafOfModules.unit (W : Scheme.{u}).ringCatSheaf)
-      (SheafOfModules.unit (W : Scheme.{u}).ringCatSheaf)) :
-    unitAutSection W' ((pullbackUnitIso (Y.homOfLE h')).symm ≪≫
-        (Scheme.Modules.pullback (Y.homOfLE h')).mapIso E ≪≫ pullbackUnitIso (Y.homOfLE h')) =
-      (Y.presheaf.map (homOfLE h').op).hom (unitAutSection W E) := by
-  have step : unitAutSectionValue W' (show @Iso ((W' : Scheme.{u}).Modules) _ _ _ from
-      (pullbackUnitIso (Y.homOfLE h')).symm ≪≫
-      (Scheme.Modules.pullback (Y.homOfLE h')).mapIso E ≪≫ pullbackUnitIso (Y.homOfLE h')) 1 =
-      ((Y.homOfLE h').appTop).hom (unitAutSectionValue W E 1) :=
-    (open _root_.AlgebraicGeometry.Scheme.Modules in
-      pullbackUnitIso_conj_app_top_one_eq_appTop (Y.homOfLE h') E)
-  refine (congrArg W'.topIso.hom.hom step).trans ?_
-  simp only [Scheme.Hom.appTop, Scheme.homOfLE_app, Scheme.Opens.topIso_hom]
-  exact presheaf_comp_apply_eq _ _ _ _ _
-
-end PV1TL
-
-namespace PV1TL
-
-open _root_.AlgebraicGeometry.Scheme.Modules
-open SchemeModulesCechTrivIsUnit.AlgebraicGeometry.Scheme.Modules
-
-
-section G
-variable {Y V B : Scheme.{u}} (𝓜 : Y.Modules)
-
-private theorem restrictIso_comp
-    {C₀ C₁ C₂ : Type*} [Category C₀] [Category C₁] [Category C₂]
-    (F : C₀ ⥤ C₁) (G : C₁ ⥤ C₂) (H : C₀ ⥤ C₂) (α : F ⋙ G ≅ H)
-    {M I : C₀} {B₀ B₁ J : C₁} {A₀ A₁ U : C₂}
-    (a₀ : A₀ ≅ A₁) (a₁ : A₁ ≅ H.obj M) (c : A₀ ≅ G.obj B₀)
-    (b₀ : B₀ ≅ B₁) (b₁ : B₁ ≅ F.obj M) (τ : M ≅ I)
-    (ε : F.obj I ≅ J) (δ : G.obj J ≅ U) (η : H.obj I ≅ U)
-    (hc : c.hom ≫ G.map b₀.hom ≫ G.map b₁.hom =
-      a₀.hom ≫ a₁.hom ≫ α.inv.app M)
-    (hu : α.hom.app I ≫ η.hom = G.map ε.hom ≫ δ.hom) :
-    a₀ ≪≫ a₁ ≪≫ H.mapIso τ ≪≫ η =
-      c ≪≫ G.mapIso (b₀ ≪≫ b₁ ≪≫ F.mapIso τ ≪≫ ε) ≪≫ δ := by
-  have hn : α.inv.app M ≫ G.map (F.map τ.hom) =
-      H.map τ.hom ≫ α.inv.app I := (α.inv.naturality τ.hom).symm
+theorem ratio_map {C D : Type*} [Category C] [Category D] (F : C ⥤ D)
+    {M I : C} {N U : D} (p : N ≅ F.obj M) (q : F.obj I ≅ U) (a b : M ≅ I) :
+    (p ≪≫ F.mapIso a ≪≫ q).symm ≪≫ (p ≪≫ F.mapIso b ≪≫ q) =
+      q.symm ≪≫ F.mapIso (a.symm ≪≫ b) ≪≫ q := by
   apply Iso.ext
-  simp only [Iso.trans_hom, Functor.mapIso_hom, Functor.map_comp, Category.assoc]
-  rw [reassoc_of% hc, reassoc_of% hn, ← hu, Iso.inv_hom_id_app_assoc]
+  simp only [Iso.trans_hom, Iso.symm_hom, Iso.trans_inv, Functor.mapIso_hom,
+    Functor.mapIso_inv, Category.assoc, Iso.inv_hom_id_assoc, Functor.map_comp]
 
-/-- Restricting a trivialisation along successive base maps is the direct restriction. -/
-theorem _root_.AlgebraicGeometry.Scheme.Modules.restrictTrivialisation_comp
+theorem symm_trans_trans_symm_trans {C : Type*} [Category C] {M I : C} (a b c : M ≅ I) :
+    (a.symm ≪≫ b) ≪≫ (b.symm ≪≫ c) = a.symm ≪≫ c := by
+  rw [Iso.trans_assoc, ← Iso.trans_assoc b, Iso.self_symm_id, Iso.refl_trans]
+
+end TrivialisationTransport
+
+open TrivialisationTransport
+
+private theorem map_three {C D : Type*} [Category C] [Category D] (F : C ⥤ D)
+    {A B E G : C} {H : D} (a : A ⟶ B) (b : B ⟶ E) (c : E ⟶ G) (d : F.obj G ⟶ H) :
+    F.map (a ≫ b ≫ c) ≫ d = F.map a ≫ F.map b ≫ F.map c ≫ d := by
+  rw [F.map_comp, F.map_comp, Category.assoc, Category.assoc]
+
+private theorem restrict_comp_hom (𝓜 : Y.Modules) (ι : V ⟶ Y) (k : B ⟶ V)
+    (τ : (Scheme.Modules.pullback ι).obj 𝓜 ≅ (SheafOfModules.unit V.ringCatSheaf : V.Modules))
+    {B' : Scheme.{u}} (q : B' ⟶ B) (e'' : (q ≫ k) ≫ ι = q ≫ k ≫ ι) :
+    (pullbackCongr e'').inv.app 𝓜 ≫ (pullbackComp (q ≫ k) ι).inv.app 𝓜 ≫
+      (pullback (q ≫ k)).map τ.hom ≫ (pullbackUnitIso (q ≫ k)).hom =
+    (pullbackComp q (k ≫ ι)).inv.app 𝓜 ≫
+      (pullback q).map ((pullbackComp k ι).inv.app 𝓜 ≫
+        (pullback k).map τ.hom ≫ (pullbackUnitIso k).hom) ≫ (pullbackUnitIso q).hom := by
+  have natural := ((pullbackComp q k).inv.naturality τ.hom).symm
+  erw [map_three (pullback q) ((pullbackComp k ι).inv.app 𝓜)
+    ((pullback k).map τ.hom) (pullbackUnitIso k).hom (pullbackUnitIso q).hom]
+  have assoc := pullback_associativity_inv q k ι 𝓜
+  erw [reassoc_of% assoc]
+  erw [reassoc_of% natural]
+  have unit := pullbackComp_hom_app_comp_pullbackUnitIso_hom q k
+  have cancel := congrArg ((pullbackComp q k).inv.app (SheafOfModules.unit V.ringCatSheaf) ≫ ·) unit
+  erw [Iso.inv_hom_id_app_assoc (pullbackComp q k)] at cancel
+  erw [← cancel, pullbackCongr_inv_app_eq]
+
+theorem restrictTrivialisation_comp (𝓜 : Y.Modules)
    (ι : V ⟶ Y) (j : B ⟶ Y) (k : B ⟶ V) (e : k ≫ ι = j)
     (τ : (Scheme.Modules.pullback ι).obj 𝓜 ≅ (SheafOfModules.unit V.ringCatSheaf : V.Modules))
     {B' : Scheme.{u}} (q : B' ⟶ B) (j' : B' ⟶ Y) (e' : q ≫ j = j') (k' : B' ⟶ V) (Hk : q ≫ k = k')
@@ -329,163 +130,76 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.restrictTrivialisation_comp
         (Scheme.Modules.pullback q).mapIso (restrictTrivialisation 𝓜 ι j k e τ) ≪≫
           pullbackUnitIso q := by
   subst e e' Hk
-  have hc : (pullbackComp q (k ≫ ι)).inv.app 𝓜 ≫
-      (Scheme.Modules.pullback q).map ((pullbackComp k ι).inv.app 𝓜) =
-      (pullbackCongr e'').inv.app 𝓜 ≫
-        (pullbackComp (q ≫ k) ι).inv.app 𝓜 ≫
-          (pullbackComp q k).inv.app ((Scheme.Modules.pullback ι).obj 𝓜) := by
-    rw [assoc_app'' q k ι 𝓜]
-    simp only [Iso.inv_hom_id_app_assoc, pullbackCongr_inv_app_eq]
-  exact restrictIso_comp (Scheme.Modules.pullback k) (Scheme.Modules.pullback q)
-    (Scheme.Modules.pullback (q ≫ k)) (pullbackComp q k)
-    ((pullbackCongr e'').app 𝓜).symm ((pullbackComp (q ≫ k) ι).app 𝓜).symm
-    (((pullbackComp q (k ≫ ι)).app 𝓜) ≪≫
-      (pullbackCongr (rfl : q ≫ (k ≫ ι) = q ≫ (k ≫ ι))).app 𝓜).symm
-    ((pullbackCongr (rfl : k ≫ ι = k ≫ ι)).app 𝓜).symm
-    ((pullbackComp k ι).app 𝓜).symm τ
-    (pullbackUnitIso k) (pullbackUnitIso q) (pullbackUnitIso (q ≫ k))
-    (by
-      dsimp only [Iso.trans, Iso.symm, Iso.app]
-      simpa only [pullbackCongr_inv_app_eq, eqToHom_refl,
-        (Scheme.Modules.pullback q).map_id, Category.id_comp] using hc)
-    (Scheme.Modules.pullbackComp_hom_app_comp_pullbackUnitIso_hom q k)
-
-end G
-
-end PV1TL
-
-namespace PV1TL
-
-open _root_.AlgebraicGeometry.Scheme.Modules
-open SchemeModulesCechTrivIsUnit.AlgebraicGeometry.Scheme.Modules
-
-
-section isoAlgebra
-variable {C D : Type*} [Category C] [Category D] (F : C ⥤ D)
-
-lemma conj_symm_trans_conj {M : C} {N U : D} {I : C} (κ : F.obj M ≅ N) (ε : F.obj I ≅ U) (Ra Rb :
-  M ≅ I) :
-    (κ.symm ≪≫ F.mapIso Ra ≪≫ ε).symm ≪≫ (κ.symm ≪≫ F.mapIso Rb ≪≫ ε) =
-      ε.symm ≪≫ F.mapIso (Ra.symm ≪≫ Rb) ≪≫ ε := by
   apply Iso.ext
-  simp only [Iso.trans_hom, Iso.symm_hom, Iso.trans_inv, Iso.symm_inv, Functor.mapIso_hom,
-    Functor.mapIso_inv,
-    Category.assoc, Iso.hom_inv_id_assoc, Functor.map_comp]
+  exact restrict_comp_hom 𝓜 ι k τ q e''
 
-lemma symm_trans_trans_symm_trans {M I : C} (Ra Rb Rc : M ≅ I) :
-    (Ra.symm ≪≫ Rb) ≪≫ (Rb.symm ≪≫ Rc) = Ra.symm ≪≫ Rc := by
-  apply Iso.ext
-  simp only [Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.hom_inv_id_assoc]
-
-end isoAlgebra
-
-variable {Y : Scheme.{u}}
+namespace CechTrivialisation
 
 variable {𝒱 : Y.OrderedAffineCover} {𝓜 : Y.Modules} (τ : CechTrivialisation 𝒱 𝓜)
 
-open _root_.AlgebraicGeometry.Scheme.Modules (restrictTrivialisation_comp)
-
-/-- Restricting a cover trivialisation is restriction along the inclusion of opens. -/
-theorem _root_.AlgebraicGeometry.Scheme.Modules.CechTrivialisation.restrict_eq_trivialisation
-   {a : 𝒱.ι} {W : Y.Opens} (h : W ≤ 𝒱.U a) :
-    τ.restrict h = restrictTrivialisation 𝓜 (𝒱.U a).ι W.ι (Y.homOfLE h) (Y.homOfLE_ι h) (τ a) := rfl
-
-/-- Restriction of cover trivialisations composes under inclusion of opens. -/
-theorem _root_.AlgebraicGeometry.Scheme.Modules.CechTrivialisation.restrict_trans
+theorem restrict_trans
    {a : 𝒱.ι} {W W' : Y.Opens} (h : W ≤ 𝒱.U a) (h' : W' ≤ W) :
     τ.restrict (h'.trans h) =
-      (restrictPullbackIso 𝓜 h').symm ≪≫
+      (restrictPullbackIsoOfLE 𝓜 h').symm ≪≫
         (Scheme.Modules.pullback (Y.homOfLE h')).mapIso (τ.restrict h) ≪≫ pullbackUnitIso
-          (Y.homOfLE h') := by
-  rw [restrict_eq_trivialisation, restrict_eq_trivialisation]
-  exact restrictTrivialisation_comp 𝓜 (𝒱.U a).ι W.ι (Y.homOfLE h) (Y.homOfLE_ι h)
-    (τ a) (Y.homOfLE h') W'.ι
-    (Y.homOfLE_ι h') (Y.homOfLE (h'.trans h)) (Scheme.homOfLE_homOfLE Y h' h) (Y.homOfLE_ι
-      (h'.trans h))
+          (Y.homOfLE h') :=
+  restrictTrivialisation_comp 𝓜 _ _ _ (Y.homOfLE_ι h) (τ a) _ _ (Y.homOfLE_ι h') _
+    (Y.homOfLE_homOfLE h' h) (Y.homOfLE_ι (h'.trans h))
 
-/-- Evaluate the transition on the intersection attached to its pair of indices. -/
-theorem _root_.AlgebraicGeometry.Scheme.Modules.CechTrivialisation.transition_eq_transitionSection
+theorem transition_eq_transitionSection
    (s : 𝒱.Idx 1) :
-    τ.transition s = transitionSection τ (𝒱.inter s) (s.1 0) (s.1 1) (𝒱.inter_le s 0)
+    τ.transition s = transitionSection τ (𝒱.inter s) (s.val 0) (s.val 1) (𝒱.inter_le s 0)
       (𝒱.inter_le s 1) := rfl
 
-/-- Transition sections restrict along inclusion of opens. -/
-theorem _root_.AlgebraicGeometry.Scheme.Modules.CechTrivialisation.transitionSection_restrict
+theorem transitionSection_restrict
    {W W' : Y.Opens} (h' : W' ≤ W) (a b : 𝒱.ι) (ha : W ≤ 𝒱.U a) (hb : W ≤ 𝒱.U b) :
     (Y.presheaf.map (homOfLE h').op).hom (transitionSection τ W a b ha hb) = transitionSection
       τ W' a b (h'.trans ha) (h'.trans
       hb) := by
-  rw [transitionSection, transitionSection, restrict_trans τ ha h', restrict_trans τ hb h']
-  exact (congrArg (unitAutSection W')
-    (conj_symm_trans_conj (Scheme.Modules.pullback (Y.homOfLE h'))
-      (restrictPullbackIso 𝓜 h') (pullbackUnitIso (Y.homOfLE h'))
-      (τ.restrict ha) (τ.restrict hb))).trans
-        (unitAutSection_conj h' ((τ.restrict ha).symm ≪≫ τ.restrict hb)) |>.symm
+  unfold transitionSection
+  refine (unitAutSection_conj h' _).symm.trans ?_
+  apply congrArg (unitAutSection W')
+  rw [restrict_trans τ ha h', restrict_trans τ hb h']
+  exact (ratio_map _ _ _ _ _).symm
 
-/-- Compose transitions over the same open subscheme. -/
-theorem _root_.AlgebraicGeometry.Scheme.Modules.CechTrivialisation.transitionSection_mul
+theorem transitionSection_mul
    (W : Y.Opens) (a b c : 𝒱.ι) (ha : W ≤ 𝒱.U a) (hb hb' : W ≤ 𝒱.U b) (hc : W ≤ 𝒱.U c) :
     transitionSection τ W a b ha hb * transitionSection τ W b c hb' hc =
       transitionSection τ W a c ha hc := by
-  let U : (W : Scheme.{u}).Modules := SheafOfModules.unit (W : Scheme.{u}).ringCatSheaf
-  let M : (W : Scheme.{u}).Modules := (Scheme.Modules.pullback W.ι).obj 𝓜
-  let Ra : M ≅ U := τ.restrict ha
-  let Rb : M ≅ U := τ.restrict hb
-  let Rc : M ≅ U := τ.restrict hc
-  exact (unitAutSection_trans W (Ra.symm ≪≫ Rb) (Rb.symm ≪≫ Rc)).symm.trans
-    (congrArg (fun k : U ≅ U => unitAutSection W k) (symm_trans_trans_symm_trans Ra Rb Rc))
+  unfold transitionSection
+  erw [← unitAutSection_trans, symm_trans_trans_symm_trans]
 
-/-- The transition section of a module trivialisation is a unit. -/
-theorem _root_.AlgebraicGeometry.Scheme.Modules.CechTrivialisation.isUnit_transition
-   (s : 𝒱.Idx 1) : IsUnit (τ.transition s) := by
-  rw [transition_eq_transitionSection]
-  exact isUnit_unitAutSection _ _
+theorem isUnit_transition
+   (s : 𝒱.Idx 1) : IsUnit (τ.transition s) :=
+  isUnit_unitAutSection _ ((τ.restrict (𝒱.inter_le s 0)).symm ≪≫ τ.restrict (𝒱.inter_le s 1))
 
-/-- The three transitions on a triple intersection satisfy the Čech cocycle identity. -/
-theorem _root_.AlgebraicGeometry.Scheme.Modules.CechTrivialisation.transition_face_mul_eq
+theorem transition_face_mul_eq
    (r : 𝒱.Idx 2) :
-    (Y.presheaf.map (homOfLE (𝒱.inter_le_inter_face r 2)).op).hom (τ.transition (𝒱.face r 2)) *
-        (Y.presheaf.map (homOfLE (𝒱.inter_le_inter_face r 0)).op).hom (τ.transition (𝒱.face r 0)) =
-      (Y.presheaf.map (homOfLE (𝒱.inter_le_inter_face r 1)).op).hom (τ.transition (𝒱.face r 1))
+    (Y.presheaf.map (homOfLE (CechCochains.inter_le_omit 𝒱.U r.val 2)).op).hom
+        (τ.transition (𝒱.face r 2)) *
+        (Y.presheaf.map (homOfLE (CechCochains.inter_le_omit 𝒱.U r.val 0)).op).hom
+        (τ.transition (𝒱.face r 0)) =
+      (Y.presheaf.map (homOfLE (CechCochains.inter_le_omit 𝒱.U r.val 1)).op).hom
+        (τ.transition (𝒱.face r 1))
         := by
-  rw [transition_eq_transitionSection, transition_eq_transitionSection,
-    transition_eq_transitionSection, transitionSection_restrict, transitionSection_restrict,
-    transitionSection_restrict]
-  exact transitionSection_mul τ (𝒱.inter r) (r.1 0) (r.1 1) (r.1 2) _ _ _ _
-
-end PV1TL
-
-end AlgebraicCurves.Cohomology.Cech.Proofs.SchemeModulesCechTrivIsUnit
-
-section PublicStatement
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.AlgebraicGeometry
-open _root_.Opposite
-open _root_.TopologicalSpace
-universe u
-
-namespace AlgebraicGeometry.Scheme.Modules.CechTrivialisation
+  simp only [transition_eq_transitionSection]
+  erw [transitionSection_restrict, transitionSection_restrict, transitionSection_restrict]
+  exact τ.transitionSection_mul (𝒱.inter r) (r.val 0) (r.val 1) (r.val 2) _ _ _ _
 
 theorem isUnit_transition_and_transition_face_mul_eq
     {Y : Scheme.{u}} (𝒱 : Y.OrderedAffineCover) (𝓜 : Y.Modules)
     (τ : Scheme.Modules.CechTrivialisation 𝒱 𝓜) :
     (∀ s : 𝒱.Idx 1, IsUnit (τ.transition s)) ∧
     ∀ r : 𝒱.Idx 2,
-      (Y.presheaf.map (homOfLE (𝒱.inter_le_inter_face r 2)).op).hom (τ.transition (𝒱.face r 2)) *
-          (Y.presheaf.map (homOfLE (𝒱.inter_le_inter_face r 0)).op).hom (τ.transition (𝒱.face r
+      (Y.presheaf.map (homOfLE (CechCochains.inter_le_omit 𝒱.U r.val 2)).op).hom (τ.transition
+        (𝒱.face r 2)) *
+          (Y.presheaf.map (homOfLE (CechCochains.inter_le_omit 𝒱.U r.val 0)).op).hom (τ.transition
+            (𝒱.face r
             0)) =
-        (Y.presheaf.map (homOfLE (𝒱.inter_le_inter_face r 1)).op).hom (τ.transition (𝒱.face r 1)) :=
+        (Y.presheaf.map (homOfLE (CechCochains.inter_le_omit 𝒱.U r.val 1)).op).hom (τ.transition
+          (𝒱.face r 1)) :=
   ⟨isUnit_transition τ, transition_face_mul_eq τ⟩
 
-end AlgebraicGeometry.Scheme.Modules.CechTrivialisation
+end CechTrivialisation
 
-end PublicStatement
-end ProofImplementation
-
-attribute [-simp]
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_neg
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_zero
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_sub
-  AlgebraicGeometry.Scheme.Modules.pullbackLocalSection_add
+end AlgebraicGeometry.Scheme.Modules

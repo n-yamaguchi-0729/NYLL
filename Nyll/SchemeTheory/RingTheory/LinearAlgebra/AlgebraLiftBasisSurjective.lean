@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_Algebra_exists_lift_basis_of_surjective_of_monogenic_specialFibre.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -19,9 +13,19 @@ public import Mathlib.RingTheory.Nakayama
 public import Mathlib.Tactic.Conv
 public import Mathlib.Tactic.Ring.RingNF
 public import Mathlib.Tactic.SplitIfs
+public import StacksCore.RingTheory.Nakayama
+
+import Mathlib.LinearAlgebra.Matrix.Basis
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.RingTheory.LocalRing.RingHom.Basic
 
 /-!
-# Algebra exists lift basis of surjective of monogenic special Fibre
+# Lifting a pointed basis from a monogenic fibre
+
+Nakayama gives surjectivity of polynomial evaluation. The characteristic
+polynomial supplies a relation of the required degree, and lifting this
+relation gives a free source of the required rank. Arbitrary lifts of a
+basis then form a basis, so the vector over the unit can be chosen first.
 -/
 
 @[expose] public section
@@ -39,6 +43,51 @@ noncomputable section
 
 namespace MonogenicLiftSol
 
+private theorem evaluation_onto {R C : Type*} [CommRing R] [IsLocalRing R] [CommRing C]
+    [Algebra R C] [Module.Finite R C] (y : C)
+    (h : ∀ x : C, ∃ f : R[X], x - aeval y f ∈
+      IsLocalRing.maximalIdeal R • (⊤ : Submodule R C)) :
+    Function.Surjective (aeval y : R[X] →ₐ[R] C) := by
+  refine LinearMap.surjective_of_surjective_comp_mkQ (aeval y : R[X] →ₐ[R] C).toLinearMap
+    (IsLocalRing.maximalIdeal R) (IsLocalRing.ringJacobson_eq_maximalIdeal R).ge ?_
+  intro x
+  obtain ⟨z, rfl⟩ := Submodule.mkQ_surjective _ x
+  obtain ⟨f, hf⟩ := h z
+  exact ⟨f, ((Submodule.Quotient.eq _).mpr hf).symm⟩
+
+-- The images of the source basis give a left inverse to the reduced lift matrix.
+private theorem lifts_form_basis {S R D C ι : Type*} [CommRing S] [CommRing R]
+    [CommRing D] [CommRing C] [Algebra S D] [Algebra R C] [Finite ι]
+    (π : S →+* R) [IsLocalHom π] (σ : D →+* C)
+    (scalars : ∀ s, σ (algebraMap S D s) = algebraMap R C (π s))
+    (b : Module.Basis ι S D) (e : Module.Basis ι R C) (v : ι → D)
+    (hv : ∀ i, σ (v i) = e i) : ∃ b' : Module.Basis ι S D, ∀ i, b' i = v i := by
+  classical
+  let := Fintype.ofFinite ι
+  have scale (r : S) (x : D) : σ (r • x) = π r • σ x := by
+    simp only [Algebra.smul_def, map_mul, scalars]
+  have inverse : e.toMatrix (σ ∘ b) * π.mapMatrix (b.toMatrix v) = 1 := by
+    rw [← e.toMatrix_self]
+    ext i j
+    have sum := (congrArg σ (b.sum_repr (v j))).trans (hv j)
+    rw [map_sum] at sum
+    have coordinate := congrArg (fun x => e.repr x i) sum
+    simp only [scale, map_sum, sum_apply, map_smul, smul_apply,
+      smul_eq_mul] at coordinate
+    rw [Matrix.mul_apply, Module.Basis.toMatrix_apply]
+    refine Eq.trans (Finset.sum_congr rfl fun k _ => ?_) coordinate
+    exact mul_comm _ _
+  have det := congrArg Matrix.det inverse
+  rw [Matrix.det_mul, Matrix.det_one, ← RingHom.map_det] at det
+  have prod : IsUnit ((e.toMatrix (σ ∘ b)).det * π (b.toMatrix v).det) := by
+    rw [det]
+    exact isUnit_one
+  have unit : IsUnit (b.toMatrix v) :=
+    (Matrix.isUnit_iff_isUnit_det _).mpr ((isUnit_map_iff π _).mp (isUnit_of_mul_isUnit_right prod))
+  rw [b.toMatrix_eq_toMatrix_constr] at unit
+  have auto := (Module.End.isUnit_iff _).mp ((LinearMap.isUnit_toMatrix_iff b).mp unit)
+  exact ⟨b.map (LinearEquiv.ofBijective _ auto), fun i => b.constr_basis ℕ v i⟩
+
 open Classical in
 theorem main
     (R' : Type u) [CommRing R'] [IsLocalRing R'] (R : Type v) [CommRing R] [IsLocalRing R]
@@ -51,167 +100,39 @@ theorem main
       (σ : C' →+* C),
       e' i₀ = 1 ∧ (∀ r, σ (algebraMap R' C' r) = algebraMap R C (π r)) ∧ ∀ i, σ (e' i) = e i := by
   let : Fintype ι := Fintype.ofFinite ι
-  let _ : Module.Free R C := Module.Free.of_basis e
-  let _ : Module.Finite R C := Module.Finite.of_basis e
-  let _ : Nonempty ι := ⟨i₀⟩
-  have hspan_all : (⊤ : Submodule R C) ≤ Submodule.span R (Set.range fun k : ℕ => y ^ k) := by
-    apply Submodule.le_of_le_smul_of_le_jacobson Module.Finite.fg_top
-      (IsLocalRing.ringJacobson_eq_maximalIdeal R).ge
-    intro z _
-    obtain ⟨q, hq⟩ := hy z
-    have h1 : aeval y q ∈ Submodule.span R (Set.range fun k : ℕ => y ^ k) := by
-      rw [aeval_eq_sum_range]
-      exact Submodule.sum_mem _ fun k _ =>
-        Submodule.smul_mem _ _ (Submodule.subset_span ⟨k, rfl⟩)
-    have h2 : z = aeval y q + (z - aeval y q) := by ring
-    rw [h2]
-    exact Submodule.add_mem_sup h1 hq
-  set χ : R[X] := (Algebra.lmul R C y).charpoly with hχdef
-  have hχm : χ.Monic := LinearMap.charpoly_monic _
-  have hχdeg : χ.natDegree = Fintype.card ι := by
-    rw [hχdef, LinearMap.charpoly_natDegree, Module.finrank_eq_card_basis e]
-  have hχy : aeval y χ = 0 := by
-    have h0 : Algebra.lmul R C (aeval y χ) = 0 := by
-      rw [← Polynomial.aeval_algHom_apply]
-      exact LinearMap.aeval_self_charpoly _
-    exact Algebra.lmul_injective (R := R) (by rw [h0, map_zero])
-  have hcard : 0 < Fintype.card ι := Fintype.card_pos
-  have hχ1 : χ ≠ 1 := by
-    intro h
-    have := congrArg natDegree h
-    rw [hχdeg, natDegree_one] at this
-    omega
-  obtain ⟨χ', hχ'map, hχ'deg, hχ'm⟩ :=
-    Polynomial.lifts_and_natDegree_eq_and_monic (Polynomial.mem_lifts_of_surjective hπ χ) hχm
-  set d : ℕ := χ'.natDegree with hddef
-  have hd : d = Fintype.card ι := by rw [hχ'deg, hχdeg]
-  have hd0 : 0 < d := by rw [hd]; exact hcard
-  set v : Fin d → C := fun j => y ^ (j : ℕ) with hvdef
-  have hv_span : (⊤ : Submodule R C) ≤ Submodule.span R (Set.range v) := by
-    refine hspan_all.trans (Submodule.span_le.2 ?_)
-    rintro _ ⟨k, rfl⟩
-    have hk : y ^ k = aeval y (X ^ k %ₘ χ) := by
-      rw [aeval_modByMonic_eq_self_of_root hχy, map_pow, aeval_X]
-    have hlt : (X ^ k %ₘ χ).natDegree < d := by
-      rw [hd, ← hχdeg]
-      exact natDegree_modByMonic_lt _ hχm hχ1
-    change y ^ k ∈ Submodule.span R (Set.range v)
-    rw [hk, aeval_eq_sum_range' hlt, ← Fin.sum_univ_eq_sum_range]
-    exact Submodule.sum_mem _ fun j _ =>
-      Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
-  let ιd : ι ≃ Fin d := (Fintype.equivFinOfCardEq hd.symm)
-  have hv_li : LinearIndependent R v := by
-    let L : (Fin d →₀ R) →ₗ[R] C := Finsupp.linearCombination R v
-    have hL : Function.Surjective L := by
-      rw [← LinearMap.range_eq_top, Finsupp.range_linearCombination]
-      exact top_le_iff.mp hv_span
-    let inj : (Fin d →₀ R) →ₗ[R] C :=
-      e.repr.symm.toLinearMap ∘ₗ (Finsupp.domLCongr ιd.symm).toLinearMap
-    have hinj : Function.Injective inj :=
-      e.repr.symm.injective.comp (Finsupp.domLCongr ιd.symm).injective
-    exact OrzechProperty.injective_of_surjective_of_injective inj L hinj hL
-  let vB : Module.Basis (Fin d) R C := Module.Basis.mk hv_li hv_span
-  have hvB : ∀ j, vB j = y ^ (j : ℕ) := fun j => by rw [Module.Basis.mk_apply]
-  let _ : Module.Free R' (AdjoinRoot χ') := hχ'm.free_adjoinRoot
-  let _ : Module.Finite R' (AdjoinRoot χ') := hχ'm.finite_adjoinRoot
-  let pb : PowerBasis R' (AdjoinRoot χ') := AdjoinRoot.powerBasis' hχ'm
-  have hpbdim : pb.dim = d := rfl
-  have hpb : ∀ j : Fin d, pb.basis j = AdjoinRoot.root χ' ^ (j : ℕ) := fun j => by
-    rw [PowerBasis.coe_basis]; rfl
-  have hev : χ'.eval₂ ((algebraMap R C).comp π) y = 0 := by
-    rw [← Polynomial.eval₂_map, hχ'map]
-    exact hχy
-  let σ : AdjoinRoot χ' →+* C := AdjoinRoot.lift ((algebraMap R C).comp π) y hev
-  have hσ_of : ∀ r, σ (algebraMap R' (AdjoinRoot χ') r) = algebraMap R C (π r) := fun r => by
+  have : Module.Finite R C := Module.Finite.of_basis e
+  have : Module.Free R C := Module.Free.of_basis e
+  have : IsLocalHom π := hπ.isLocalHom
+  let μ := Algebra.lmul R C y
+  obtain ⟨F, red, degree, monic⟩ := Polynomial.lifts_and_natDegree_eq_and_monic
+    (Polynomial.mem_lifts_of_surjective hπ μ.charpoly) (LinearMap.charpoly_monic μ)
+  have cardinal : F.natDegree = Fintype.card ι :=
+    degree.trans ((LinearMap.charpoly_natDegree μ).trans (Module.finrank_eq_card_basis e))
+  let b := (AdjoinRoot.powerBasis' monic).basis.reindex
+    (Fintype.equivFinOfCardEq cardinal.symm).symm
+  have root : F.eval₂ ((algebraMap R C).comp π) y = 0 := by
+    rw [← eval₂_map, red]
+    exact Algebra.aeval_self_charpoly_lmul (R := R) y
+  let σ := AdjoinRoot.lift ((algebraMap R C).comp π) y root
+  have scalars (r) : σ (algebraMap R' (AdjoinRoot F) r) = algebraMap R C (π r) := by
     rw [AdjoinRoot.algebraMap_eq]
-    exact AdjoinRoot.lift_of hev
-  have hσ_root : ∀ k : ℕ, σ (AdjoinRoot.root χ' ^ k) = y ^ k := fun k => by
-    rw [map_pow, AdjoinRoot.lift_root]
-  have hσ_smul : ∀ (r : R') (c : AdjoinRoot χ'), σ (r • c) = π r • σ c := fun r c => by
-    rw [Algebra.smul_def, map_mul, hσ_of, ← Algebra.smul_def]
-  have hσ_sum : ∀ a : Fin d → R', σ (∑ j, a j • pb.basis j) = ∑ j, π (a j) • v j := fun a => by
-    rw [map_sum]
-    exact Finset.sum_congr rfl fun j _ => by rw [hσ_smul, hpb, hσ_root]
-  have hkerσ : ∀ c : AdjoinRoot χ', σ c = 0 →
-      c ∈ (RingHom.ker π) • (⊤ : Submodule R' (AdjoinRoot χ')) := by
-    intro c hc
-    have hc' : c = ∑ j : Fin d, pb.basis.repr c j • pb.basis j := (pb.basis.sum_repr c).symm
-    have hc_sum : (∑ j : Fin d, π (pb.basis.repr c j) • v j) = 0 :=
-      (hσ_sum (fun j : Fin d => pb.basis.repr c j)).symm.trans
-        ((congrArg σ hc'.symm).trans hc)
-    have hzero : ∀ j, π (pb.basis.repr c j) = 0 := fun j =>
-      linearIndependent_iff'.mp hv_li Finset.univ (fun j => π (pb.basis.repr c j)) hc_sum j
-        (Finset.mem_univ j)
-    rw [hc']
-    exact Submodule.sum_mem _ fun j _ =>
-      Submodule.smul_mem_smul ((RingHom.mem_ker).2 (hzero j)) Submodule.mem_top
-  let s : R → R' := Function.surjInv hπ
-  have hs : ∀ r, π (s r) = r := Function.surjInv_eq hπ
-  let j₀ : Fin d := ⟨0, hd0⟩
-  have hvB0 : vB j₀ = 1 := by
-    exact (hvB j₀).trans (pow_zero y)
-  have hP0 : ∀ j : Fin d, vB.repr (e i₀) j = if j = j₀ then 1 else 0 := fun j => by
-    rw [he, ← hvB0, vB.repr_self, Finsupp.single_apply]
-    by_cases h : j = j₀
-    · rw [ite_eq_left h, ite_eq_left h.symm]
-    · rw [ite_eq_right h, ite_eq_right (Ne.symm h)]
-  let P' : ι → Fin d → R' := fun i j =>
-    if i = i₀ then (if j = j₀ then 1 else 0) else s (vB.repr (e i) j)
-  have hP' : ∀ i j, π (P' i j) = vB.repr (e i) j := by
-    intro i j
-    by_cases hi : i = i₀
-    · subst hi
-      simp only [P', ite_true, hP0]
-      split_ifs <;> simp only [map_one, map_zero]
-    · simp only [P', ite_eq_right hi, hs]
-  let ev : ι → AdjoinRoot χ' := fun i => ∑ j, P' i j • pb.basis j
-  have hσev : ∀ i, σ (ev i) = e i := fun i => by
-    change σ (∑ j, P' i j • pb.basis j) = e i
-    rw [hσ_sum]
-    conv_rhs => rw [← vB.sum_repr (e i)]
-    exact Finset.sum_congr rfl fun j _ => by rw [hP', hvB]
-  have hev0 : ev i₀ = 1 := by
-    change ∑ j, P' i₀ j • pb.basis j = 1
-    rw [Finset.sum_eq_single j₀]
-    · simp only [P', ite_true, one_smul, hpb]
-      exact pow_zero (AdjoinRoot.root χ')
-    · intro j _ hj
-      simp only [P', ite_true, ite_eq_right hj, zero_smul]
-    · intro h; exact absurd (Finset.mem_univ j₀) h
-  have hkerπ : RingHom.ker π ≤ (⊥ : Ideal R').jacobson :=
-    (IsLocalRing.le_maximalIdeal (RingHom.ker_ne_top π)).trans
-      (IsLocalRing.maximalIdeal_le_jacobson ⊥)
-  have hev_span : (⊤ : Submodule R' (AdjoinRoot χ')) ≤ Submodule.span R' (Set.range ev) := by
-    apply Submodule.le_of_le_smul_of_le_jacobson Module.Finite.fg_top
-      (by simpa only [Ideal.jacobson_bot] using hkerπ)
-    intro c _
-    let c'' : AdjoinRoot χ' := ∑ i, s (e.repr (σ c) i) • ev i
-    have hc'' : c'' ∈ Submodule.span R' (Set.range ev) :=
-      Submodule.sum_mem _ fun i _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
-    have hσc'' : σ c'' = σ c := by
-      change σ (∑ i, s (e.repr (σ c) i) • ev i) = σ c
-      rw [map_sum]
-      conv_rhs => rw [← e.sum_repr (σ c)]
-      exact Finset.sum_congr rfl fun i _ => by rw [hσ_smul, hs, hσev]
-    have hdiff : c - c'' ∈ (RingHom.ker π) • (⊤ : Submodule R' (AdjoinRoot χ')) :=
-      hkerσ _ (by rw [map_sub, hσc'', sub_self])
-    have : c = c'' + (c - c'') := by ring
-    rw [this]
-    exact Submodule.add_mem_sup hc'' hdiff
-  have hev_li : LinearIndependent R' ev := by
-    let L : (ι →₀ R') →ₗ[R'] AdjoinRoot χ' := Finsupp.linearCombination R' ev
-    have hL : Function.Surjective L := by
-      rw [← LinearMap.range_eq_top, Finsupp.range_linearCombination]
-      exact top_le_iff.mp hev_span
-    let inj : (ι →₀ R') →ₗ[R'] AdjoinRoot χ' :=
-      pb.basis.repr.symm.toLinearMap ∘ₗ (Finsupp.domLCongr ιd).toLinearMap
-    have hinj : Function.Injective inj :=
-      pb.basis.repr.symm.injective.comp (Finsupp.domLCongr ιd).injective
-    exact OrzechProperty.injective_of_surjective_of_injective inj L hinj hL
-  let e' : Module.Basis ι R' (AdjoinRoot χ') := Module.Basis.mk hev_li hev_span
-  refine ⟨AdjoinRoot χ', inferInstance, inferInstance, e', σ, ?_, hσ_of, fun i => ?_⟩
-  · rw [Module.Basis.mk_apply]; exact hev0
-  · rw [Module.Basis.mk_apply]; exact hσev i
+    exact AdjoinRoot.lift_of root
+  have onto (x : C) : ∃ z : AdjoinRoot F, σ z = x := by
+    obtain ⟨q, hq⟩ := evaluation_onto y hy x
+    obtain ⟨q', hq'⟩ := Polynomial.map_surjective π hπ q
+    refine ⟨AdjoinRoot.mk F q', (AdjoinRoot.lift_mk root q').trans ?_⟩
+    rw [← eval₂_map, hq']
+    exact hq
+  choose w hw using onto
+  let v := Function.update (w ∘ e) i₀ 1
+  have image (i) : σ (v i) = e i := by
+    by_cases ne : i = i₀
+    · rw [ne, show v i₀ = 1 from Function.update_self _ _ _, map_one, he]
+    · rw [show v i = w (e i) from Function.update_of_ne ne _ _, hw]
+  obtain ⟨b', hb'⟩ := lifts_form_basis π σ scalars b e v image
+  exact ⟨AdjoinRoot F, inferInstance, inferInstance, b', σ,
+    (hb' i₀).trans (Function.update_self _ _ _), scalars,
+    fun i => (congrArg σ (hb' i)).trans (image i)⟩
 
 end MonogenicLiftSol
 
@@ -227,8 +148,8 @@ theorem _root_.Algebra.exists_lift_basis_of_surjective_of_monogenic_specialFibre
     ∃ (C' : Type u) (_ : CommRing C') (_ : Algebra R' C') (e' : Module.Basis ι R' C')
       (σ : C' →+* C),
       e' i₀ = 1 ∧ (∀ r, σ (algebraMap R' C' r) = algebraMap R C (π r)) ∧ ∀ i, σ (e' i) = e i := by
-  obtain ⟨y, hy⟩ := hmono
-  exact MonogenicLiftSol.main R' R π hπ C ι e i₀ he y hy
+  exact hmono.elim fun y hy => MonogenicLiftSol.main R' R π hπ C ι e i₀ he y hy
+
 end Algebra_exists_lift_basis_of_surjective_of_monogenic_specialFibre
 end AlgebraicCurves.Foundations.Algebra.Proofs
 end ProofImplementation

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -79,7 +79,7 @@ theorem exists_degreeCover_kernel_equiv {q f n : ℕ} (κ : Carrier q →ₜ* D)
     let η := degreeCoverMap κ (Nat.mul_pos hf hn)
     let C := (degreeCoverProjection κ (Nat.mul_pos hf hn)).toMonoidHom.ker
     ∃ (a : C) (e : Multiplicative (ZMod n) ≃* C),
-      a.1 = η (sigma q) ^ f ∧ e (Multiplicative.ofAdd 1) = a := by
+      a.val = η (sigma q) ^ f ∧ e (Multiplicative.ofAdd 1) = a := by
   let hfn := Nat.mul_pos hf hn
   let S := DegreeCover κ hfn
   let η := degreeCoverMap κ hfn
@@ -90,7 +90,7 @@ theorem exists_degreeCover_kernel_equiv {q f n : ℕ} (κ : Carrier q →ₜ* D)
     intro x y h
     apply Subtype.ext
     apply Subtype.ext
-    exact Prod.ext (x.2.trans y.2.symm) h
+    exact Prod.ext (x.property.trans y.property.symm) h
   let a : C := ⟨η (sigma q) ^ f, by
     change degreeCoverProjection κ hfn (η (sigma q) ^ f) = 1
     rw [map_pow]
@@ -104,14 +104,14 @@ theorem exists_degreeCover_kernel_equiv {q f n : ℕ} (κ : Carrier q →ₜ* D)
       exact zHatReduction_one (f * n) hfn
     rw [h, ← ofAdd_nsmul, nsmul_one]
   have hGen (x : C) : x ∈ Subgroup.zpowers a := by
-    obtain ⟨t, ht⟩ := (degreeCoverComparison κ hfn).toMonoidHom.rangeRestrict_surjective x.1
-    change η t = x.1 at ht
-    have htK : κ t = 1 := (congrArg (degreeCoverProjection κ hfn) ht).trans x.2
+    obtain ⟨t, ht⟩ := (degreeCoverComparison κ hfn).toMonoidHom.rangeRestrict_surjective x.val
+    change η t = x.val at ht
+    have htK : κ t = 1 := (congrArg (degreeCoverProjection κ hfn) ht).trans x.property
     obtain ⟨v, hv⟩ := hDegree t htK
     let d := (zHatReduction (f * n) hfn).toAddMonoidHom
     have hvalue : (r x).toAdd = f • d v := by
       have he : (r x).toAdd = d (degree q t).toAdd :=
-        congrArg (fun z : S => z.1.2.toAdd) ht.symm
+        congrArg (fun z : S => z.val.2.toAdd) ht.symm
       rw [he, ← hv]
       exact map_nsmul d f v
     obtain ⟨k, hk⟩ := ZMod.intCast_surjective (d v)

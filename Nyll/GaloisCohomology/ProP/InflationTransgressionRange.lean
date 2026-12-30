@@ -38,7 +38,7 @@ variable [CompactSpace G] [T2Space G] [TotallyDisconnectedSpace G]
 /-- Degree-two inflation from an open finite quotient. -/
 noncomputable def degreeTwoInflationLinearMap
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) G) :
-    continuousCohomologyZModPLifted p (G ⧸ (U.1 : Subgroup G)) 2 →ₗ[ZMod p]
+    continuousCohomologyZModPLifted p (G ⧸ (U.val : Subgroup G)) 2 →ₗ[ZMod p]
       continuousCohomologyZModPLifted p G 2 :=
   (continuousCohomologyZModPMapLifted p
     (OpenNormalSubgroupInClass.quotientProj U) 2).hom.toLinearMap
@@ -46,8 +46,8 @@ noncomputable def degreeTwoInflationLinearMap
 /-- The kernel residue is continuous when the normal subgroup is open. -/
 private noncomputable def quotientSectionResidueContinuousMap
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) G) :
-    C(G, (U.1 : Subgroup G)) where
-  toFun := quotientSectionResidue (U.1 : Subgroup G)
+    C(G, (U.val : Subgroup G)) where
+  toFun := quotientSectionResidue (U.val : Subgroup G)
   continuous_toFun := by
     apply Continuous.subtype_mk
     change Continuous (fun g : G ↦
@@ -60,8 +60,8 @@ private noncomputable def quotientSectionResidueContinuousMap
 private noncomputable def continuousResidueValue
     (U : OpenNormalSubgroupInClass (FiniteGroupClass.pGroup p) G)
     (chi : InvariantContinuousH1 U) : C(G, ZMod p) where
-  toFun g := chi.1 (Additive.ofMul (quotientSectionResidue (U.1 : Subgroup G) g))
-  continuous_toFun := chi.1.continuous_toFun.comp
+  toFun g := chi.val (Additive.ofMul (quotientSectionResidue (U.val : Subgroup G) g))
+  continuous_toFun := chi.val.continuous_toFun.comp
     (quotientSectionResidueContinuousMap U).continuous_toFun
 
 /-- A homogeneous primitive for the inflation of a transgression cocycle. -/
@@ -108,8 +108,8 @@ private theorem continuousTransgressionInflationPrimitive_boundary
       (-continuousResidueValue U chi (a⁻¹ * c) -
         -continuousResidueValue U chi (a⁻¹ * b)) = _
   have h := character_quotientSectionResidue_mul
-    (U.1 : Subgroup G) (characterOfH1 chi.1).toMonoidHom
-    (fun g n ↦ congrArg Multiplicative.ofAdd (chi.2 g n))
+    (U.val : Subgroup G) (characterOfH1 chi.val).toMonoidHom
+    (fun g n ↦ congrArg Multiplicative.ofAdd (chi.property g n))
     (a⁻¹ * b) (b⁻¹ * c)
   have habc : (a⁻¹ * b) * (b⁻¹ * c) = a⁻¹ * c := by group
   rw [habc] at h
@@ -155,13 +155,13 @@ theorem degreeTwoInflation_continuousTransgression_eq_zero
   change (continuousCohomologyZModPMapLifted p
     (OpenNormalSubgroupInClass.quotientProj U) 2).hom
       (ContinuousCohomology.π
-        (trivialZModPLifted p (G ⧸ (U.1 : Subgroup G))) 2 z) = 0
+        (trivialZModPLifted p (G ⧸ (U.val : Subgroup G))) 2 z) = 0
   have hnat := ConcreteCategory.congr_hom
     (trivialZModPLifted_π_naturality p
       (OpenNormalSubgroupInClass.quotientProj U) 2) z
   change ConcreteCategory.hom
     (ContinuousCohomology.π
-      (trivialZModPLifted p (G ⧸ (U.1 : Subgroup G))) 2 ≫
+      (trivialZModPLifted p (G ⧸ (U.val : Subgroup G))) 2 ≫
         continuousCohomologyZModPMapLifted p
           (OpenNormalSubgroupInClass.quotientProj U) 2) z = 0
   rw [hnat]

@@ -40,12 +40,12 @@ def finiteCharacterRestrictionAddHom (N : Subgroup P) [N.Normal] :
     FiniteCharacter p P →+ InvariantFiniteCharacter (p := p) N where
   toFun ψ := ⟨Additive.ofMul (ψ.toMul.comp N.subtype), by
     intro g n
-    change ψ.toMul (g * n.1 * g⁻¹) = ψ.toMul n.1
+    change ψ.toMul (g * n.val * g⁻¹) = ψ.toMul n.val
     simp only [map_mul, map_inv]
     calc
-      ψ.toMul g * ψ.toMul n.1 * (ψ.toMul g)⁻¹ =
-          ψ.toMul n.1 * (ψ.toMul g * (ψ.toMul g)⁻¹) := by ac_rfl
-      _ = ψ.toMul n.1 := by rw [mul_inv_cancel, mul_one]⟩
+      ψ.toMul g * ψ.toMul n.val * (ψ.toMul g)⁻¹ =
+          ψ.toMul n.val * (ψ.toMul g * (ψ.toMul g)⁻¹) := by ac_rfl
+      _ = ψ.toMul n.val := by rw [mul_inv_cancel, mul_one]⟩
   map_zero' := by
     apply Subtype.ext
     rfl
@@ -112,9 +112,9 @@ theorem finiteTransgressionLinearMap_eq_zero_of_extendsToAmbient
               (InvariantFiniteCharacter.toMonoidHom N χ) 1 1) := by
     unfold normalizedCocycle
     change
-      (((trivialZModPCochainsLifted p (P ⧸ N)).iCycles 2).hom z).1
+      (((trivialZModPCochainsLifted p (P ⧸ N)).iCycles 2).hom z).val
           1 q (q * r) -
-        (((trivialZModPCochainsLifted p (P ⧸ N)).iCycles 2).hom z).1
+        (((trivialZModPCochainsLifted p (P ⧸ N)).iCycles 2).hom z).val
           1 1 1 = _
     rw [show ((trivialZModPCochainsLifted p (P ⧸ N)).iCycles 2).hom z =
         transgressionHomogeneousCochain N

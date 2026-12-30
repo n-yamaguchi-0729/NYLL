@@ -18,9 +18,8 @@ public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.ReducedBoundary
 public import Nyll.EtaleFundamentalGroups.Kummer.Radicals.Explicit
-public import Nyll.EtaleFundamentalGroups.Ramification.BaseChange.Equiv
-public import Nyll.SchemeTheory.RingTheory.Reduced.ReducedCartierDivisor
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDomain
+import StacksFrontier.RingTheory.DiscreteValuationRing.EppRamificationTransport
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.TameRamification.StandardExample
 
 /-!
 # The literal integral closure at a reduced Kummer boundary
@@ -64,11 +63,10 @@ theorem standardKummerCover_boundaryIntegralClosure
     {n : ℕ} (hn : 0 < n) (hnUnit : IsUnit (n : A)) :
     let V := Localization.AtPrime P
     let B := AdjoinRoot (X ^ n - C (algebraMap A V f))
-    let : IsRegularLocalRing V :=
-      SchemeTheory.isRegularLocalRing_localizationAtPrime_of_reduced_quotient f hf P hP
-    let : IsDomain V := IsRegularLocalRing.isDomain V
-    let : IsDiscreteValuationRing V :=
-      SchemeTheory.isDiscreteValuationRing_localizationAtPrime_of_reduced_quotient f hf P hP
+    let hvaluation :=
+      AlgebraicGeometry.isDiscreteValuationRing_of_mem_minimalPrimes hf inferInstance hP V
+    let : IsDomain V := hvaluation.choose
+    let : IsDiscreteValuationRing V := hvaluation.choose_spec.1
     ∃ hdomain : IsDomain B,
       let : IsDomain B := hdomain
       let : Module.FaithfullyFlat V B :=
@@ -82,7 +80,7 @@ theorem standardKummerCover_boundaryIntegralClosure
             Function.Bijective (IsLocalRing.ResidueField.map (algebraMap V N)) ∧
             IsUnit ((IsLocalRing.maximalIdeal N).ramificationIdx V :
               IsLocalRing.ResidueField V) := by
-  intro V B hregular hdomainV hdvrV
+  intro V B hvaluation hdomainV hdvrV
   obtain ⟨hdomainB, hboundary⟩ :=
     standardKummerCover_reducedBoundary f hf P hP hn hnUnit
   refine ⟨hdomainB, ?_⟩
@@ -103,7 +101,9 @@ theorem standardKummerCover_boundaryIntegralClosure
   have hindex : (IsLocalRing.maximalIdeal N).ramificationIdx V =
       (IsLocalRing.maximalIdeal B).ramificationIdx V := by
     rw [← IsLocalRing.map_ringEquiv_maximalIdeal e.toRingEquiv]
-    exact ramificationIdx_map_eq_of_algEquiv e (IsLocalRing.maximalIdeal B)
+    exact (Stacks.DiscreteValuationRing.EppLevelInduction.ramificationIdx_map
+      (RingEquiv.refl V) e.toRingEquiv (fun x ↦ (e.commutes x).symm)
+      (IsLocalRing.maximalIdeal B)).symm
   refine ⟨hindex.trans hindexB, ?_, ?_⟩
   · have hresidue :=
       (IsLocalRing.ResidueField.mapEquiv e.toRingEquiv).bijective.comp hresidueB

@@ -1,250 +1,115 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_isFinite_and_finrank_subscheme_comap_sectionIdeal_pow_and_comap_I.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
-public import Mathlib.AlgebraicGeometry.Morphisms.Separated
-public import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
-public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
-public import Mathlib.AlgebraicGeometry.Morphisms.Finite
-public import Mathlib.LinearAlgebra.Dimension.Finite
-public import Mathlib.CategoryTheory.Iso
-public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.HasPullback
-public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
-public import Nyll.AlgebraicCurves.Geometry.Picard.Theta.ThetaBundle
-public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroCut
-public import Nyll.SchemeTheory.Cohomology.Cech.TwoAffineOpenCover
-public import Nyll.AlgebraicCurves.Cohomology.Cech.TwoChart.SectionsOf
-public import Nyll.AlgebraicCurves.RelativeDivisors.Cartier.RelEffCartierDiv
-public import Nyll.AlgebraicCurves.RelativeDivisors.Support.RelEffCartierDivSupportedIn
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Divisors.IdealSheafModule
-public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
-public import Nyll.AlgebraicCurves.Models.Construction.Basic
-public import Nyll.AlgebraicCurves.RelativeDivisors.Cartier.Cartier
-public import Nyll.AlgebraicCurves.RelativeDivisors.PointSums.RelEffCartierDivOfPoint
-public import Nyll.AlgebraicCurves.RelativeDivisors.BaseChange.PullbackOfPoint
-public import Nyll.SchemeTheory.Sheaves.IdealSheafComap
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.HomFiniteFinrankSubschemeIotaKerPow
-public import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.SectionIdeal
+public import Nyll.JacobianVarieties.Picard.LineBundles.InvertibleComapSectionIdealPowComapI
+public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
+import all Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 
-/-!
-# Finite intersections with powers of the section ideal
+/-! # Length of a finite scheme on a component containing its support -/
 
-The supported section-ideal intersection is finite of the specified fibre rank.
--/
-
-@[expose] public section
-
-open _root_.AlgebraicGeometry.RelPicard (fibreIso fibreIso_hom_baseChangeSnd
-  fibreIso_hom_fst fibreIso_hom_snd fibreIso_inv_fibreAt)
-
-section ProofImplementation
-
-namespace JacobianVarieties.Picard.Proofs.SectionIntersectionFinite
-attribute [-instance] AlgebraicGeometry.RelEffCartierDiv.subsingleton_of_degree_zero
-attribute [-simp]
-  AlgebraicGeometry.prodKerGraph_one
-  AlgebraicGeometry.fibrePowOver.proj_comp
-  AlgebraicGeometry.prodKerGraph_zero
-  AlgebraicGeometry.RelEffCartierDiv.empty_I
-  AlgebraicGeometry.fibrePowOver.proj_comp_assoc
-  AlgebraicCurve.SymmetricPowerPackage.mk.sizeOf_spec
-  AlgebraicCurve.SymmetricPowerPackage.mk.injEq
+public section
 
 universe u
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.Opposite
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.AlgebraicCurve
-open _root_.NeronModelInfra
-
-noncomputable section
-
-namespace ChildB
-
-variable {R : Type u} [CommRing R]
-
-theorem comap_pow {X Y : Scheme.{u}} (I : Y.IdealSheafData) (f : X ⟶ Y) (n : ℕ) :
-    (I ^ n).comap f = (I.comap f) ^ n := by
-  induction n with
-  | zero => simp only [pow_zero, Scheme.IdealSheafData.one_eq_top, Scheme.IdealSheafData.comap_top]
-  | succ n ih => rw [pow_succ, pow_succ, Scheme.IdealSheafData.comap_mul, ih]
-
-variable {R : Type u} [CommRing R] {C : Scheme.{u}}
-
-theorem exists_sectionU (c : C ⟶ Spec (CommRingCat.of R))
-    [IsSeparated c] (U : C.Opens) [SmoothOfRelativeDimension 1 (U.ι ≫ c)]
-    (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c) (hεU : Set.range ε.1 ⊆ (U : Set C))
-    {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) :
-    ∃ σU : T ⟶ pullback (U.ι ≫ c) t,
-      σU ≫ pullback.snd (U.ι ≫ c) t = 𝟙 T ∧
-      (RelPicard.sectionIdeal c ε t).comap (pullback.map (U.ι ≫ c) t c t U.ι (𝟙 T) (𝟙 _)
-        (by rw [Category.comp_id]) (by rw [Category.id_comp, Category.comp_id])) = σU.ker ∧
-      ((RelPicard.sectionIdeal c ε t).support : Set ↥(pullback c t)) ⊆
-        Set.range (pullback.map (U.ι ≫ c) t c t U.ι (𝟙 T) (𝟙 _)
-          (by rw [Category.comp_id]) (by rw [Category.id_comp, Category.comp_id])) := by
-  set j := pullback.map (U.ι ≫ c) t c t U.ι (𝟙 T) (𝟙 _)
-    (by rw [Category.comp_id]) (by rw [Category.id_comp, Category.comp_id]) with hj
-  let εU : Spec (CommRingCat.of R) ⟶ (U : Scheme.{u}) :=
-    IsOpenImmersion.lift U.ι ε.1 (by rwa [Scheme.Opens.range_ι])
-  have hεU' : εU ≫ U.ι = ε.1 := IsOpenImmersion.lift_fac _ _ _
-  set σU : T ⟶ pullback (U.ι ≫ c) t := pullback.lift (t ≫ εU) (𝟙 T)
-    (by
-      rw [Category.assoc, ← Category.assoc εU, hεU', ε.2, Category.comp_id,
-        Category.id_comp]) with hσUdef
-  have hσU : σU ≫ pullback.snd (U.ι ≫ c) t = 𝟙 T := by rw [hσUdef, pullback.lift_snd]
-  have hσj : σU ≫ j = RelPicard.rigSection c t ε := by
-    apply pullback.hom_ext
-    · simp only [RelPicard.rigSection, hj, Category.assoc, pullback.lift_fst]
-      rw [hσUdef, pullback.lift_fst_assoc, Category.assoc, hεU']
-    · simp only [RelPicard.rigSection, hj, Category.assoc, pullback.lift_snd, Category.comp_id]
-      exact hσU
-  have : IsClosedImmersion (RelPicard.rigSection c t ε) := by
-    have : IsClosedImmersion (RelPicard.rigSection c t ε ≫ pullback.snd c t) := by
-      rw [RelPicard.rigSection, pullback.lift_snd]; infer_instance
-    exact .of_comp (RelPicard.rigSection c t ε) (pullback.snd c t)
-  have hcomap : (RelPicard.sectionIdeal c ε t).comap j = σU.ker := by
-    change (RelPicard.rigSection c t ε).ker.comap j = σU.ker
-    rw [← Scheme.IdealSheafData.ker_fst_of_isClosedImmersion]
-    have hsurj : IsIso (pullback.snd j (RelPicard.rigSection c t ε)) := by
-      refine isIso_of_isOpenImmersion_of_opensRange_eq_top _ ?_
-      ext z
-      simp only [Scheme.Hom.coe_opensRange, TopologicalSpace.Opens.coe_top, Set.mem_univ, iff_true]
-      rw [Scheme.Pullback.range_snd, ← hσj]
-      exact ⟨σU z, (Scheme.Hom.comp_apply _ _ z).symm⟩
-    have hfst : pullback.fst j (RelPicard.rigSection c t ε) = pullback.snd j (RelPicard.rigSection
-      c t ε) ≫ σU := by
-      rw [← cancel_mono j, Category.assoc, hσj]
-      exact pullback.condition
-    rw [hfst, Scheme.Hom.ker_comp_of_isIso]
-  refine ⟨σU, hσU, hcomap, ?_⟩
-  change ((RelPicard.rigSection c t ε).ker.support : Set ↥(pullback c t)) ⊆ Set.range ⇑j
-  rw [Scheme.Hom.support_ker,
-    (RelPicard.rigSection c t ε).isClosedEmbedding.isClosed_range.closure_eq, ← hσj]
-  rintro _ ⟨z, rfl⟩
-  exact ⟨σU z, (Scheme.Hom.comp_apply _ _ z).symm⟩
-
-theorem transport_line {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R))
-    {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) {k : Type u} [Field k] (pt : Spec
-      (CommRingCat.of k) ⟶ T)
-    {Y : Scheme.{u}} (y : Y ⟶ Spec (CommRingCat.of k)) (i₁ : Y ⟶ pullback (pullback.snd c t) pt)
-    (hi₁ : i₁ ≫ fibreAt c t pt = y)
-    (W₁ : (pullback (pullback.snd c t) pt).Opens) [IsOpenImmersion ((i₁ ⁻¹ᵁ W₁).ι ≫ i₁)]
-    (hW₁ : (W₁ : Set ↥(pullback (pullback.snd c t) pt)) ⊆ Set.range i₁.base)
-    (K : (pullback c t).IdealSheafData)
-    (hW : ∀ z : ↥(pullback (pullback.snd c t) pt), (pullback.fst (pullback.snd c t) pt).base z ∈
-      K.support → z ∈ W₁)
-    (K' : (pullback (pullback.snd c t) pt).IdealSheafData) (hK' : K' = K.comap (pullback.fst
-      (pullback.snd c t) pt))
-    {n : ℕ} (hfin : IsFinite (K'.subschemeι ≫ fibreAt c t pt))
-    (hdeg : ∀ q : Spec (CommRingCat.of k), (K'.subschemeι ≫ fibreAt c t pt).finrank q = n) :
-    IsFinite ((K.comap (i₁ ≫ pullback.fst (pullback.snd c t) pt)).subschemeι ≫ y) ∧
-      ∀ q : Spec (CommRingCat.of k), ((K.comap (i₁ ≫ pullback.fst (pullback.snd c t)
-        pt)).subschemeι ≫ y).finrank q = n := by
-  subst hK'
-  set Kψ := K.comap (i₁ ≫ pullback.fst (pullback.snd c t) pt) with hKψ
-  have h1 : (Kψ.support : Set Y) ⊆ Set.range (i₁ ⁻¹ᵁ W₁).ι := by
-    intro x hx
-    rw [hKψ, Scheme.IdealSheafData.support_comap] at hx
-    rw [Scheme.Opens.range_ι]
-    exact hW (i₁.base x) hx
-  obtain ⟨e₁, he₁⟩ := Scheme.IdealSheafData.exists_iso_subscheme_comap_of_support_subset_range Kψ
-    (i₁ ⁻¹ᵁ W₁).ι h1
-  have hcomp : (K.comap (pullback.fst (pullback.snd c t) pt)).comap ((i₁ ⁻¹ᵁ W₁).ι ≫ i₁) = Kψ.comap
-    (i₁ ⁻¹ᵁ W₁).ι := by
-    rw [hKψ, ← Scheme.IdealSheafData.comap_comp, ← Scheme.IdealSheafData.comap_comp, Category.assoc]
-  have h2 : ((K.comap (pullback.fst (pullback.snd c t) pt)).support : Set ↥(pullback (pullback.snd
-    c t) pt)) ⊆
-      Set.range ((i₁ ⁻¹ᵁ W₁).ι ≫ i₁) := by
-    intro z hz
-    rw [Scheme.IdealSheafData.support_comap] at hz
-    have hzW : z ∈ W₁ := hW z hz
-    obtain ⟨y0, hy0⟩ := hW₁ hzW
-    have hy0W : y0 ∈ i₁ ⁻¹ᵁ W₁ := by
-      change i₁.base y0 ∈ W₁
-      rw [hy0]; exact hzW
-    exact ⟨⟨y0, hy0W⟩, hy0⟩
-  have h3 := Scheme.IdealSheafData.exists_iso_subscheme_comap_of_support_subset_range
-    (K.comap (pullback.fst (pullback.snd c t) pt)) ((i₁ ⁻¹ᵁ W₁).ι ≫ i₁) h2
-  rw [hcomp] at h3
-  obtain ⟨e₂, he₂⟩ := h3
-  have hfac : Kψ.subschemeι ≫ y = (e₁.inv ≫ e₂.hom) ≫
-      ((K.comap (pullback.fst (pullback.snd c t) pt)).subschemeι ≫ fibreAt c t pt) := by
-    have hι : Kψ.subschemeι = e₁.inv ≫ (Kψ.comap (i₁ ⁻¹ᵁ W₁).ι).subschemeι ≫ (i₁ ⁻¹ᵁ W₁).ι := by
-      rw [← he₁, Iso.inv_hom_id_assoc]
-    rw [← hi₁, hι]
-    simp only [Category.assoc]
-    rw [← Category.assoc e₂.hom, he₂]
-    simp only [Category.assoc]
-  refine ⟨?_, ?_⟩
-  · rw [hfac]
-    have := hfin
-    infer_instance
-  · intro q
-    rw [hfac, Scheme.Hom.finrank_comp_left_of_isIso]
-    exact hdeg q
-
-theorem transport_fibreIso {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R))
-    {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) {k : Type u} [Field k] (pt : Spec
-      (CommRingCat.of k) ⟶ T)
-    (Kk : (pullback c (pt ≫ t)).IdealSheafData) {n : ℕ}
-    (hfin : IsFinite (Kk.subschemeι ≫ pullback.snd c (pt ≫ t)))
-    (hdeg : ∀ q : Spec (CommRingCat.of k), (Kk.subschemeι ≫ pullback.snd c (pt ≫ t)).finrank q = n)
-      :
-    IsFinite ((Kk.comap (fibreIso c t pt (pt ≫ t) rfl).hom).subschemeι ≫ fibreAt c t pt) ∧
-      ∀ q : Spec (CommRingCat.of k),
-        ((Kk.comap (fibreIso c t pt (pt ≫ t) rfl).hom).subschemeι ≫ fibreAt c t pt).finrank q = n
-          := by
-  obtain ⟨e, he⟩ := Scheme.IdealSheafData.exists_iso_subscheme_comap_of_support_subset_range Kk
-    (fibreIso c t pt (pt ≫ t) rfl).hom (by
-      intro z _
-      exact ⟨(fibreIso c t pt (pt ≫ t) rfl).inv.base z, by
-        rw [← Scheme.Hom.comp_apply, Iso.inv_hom_id]; rfl⟩)
-  have hfac : (Kk.comap (fibreIso c t pt (pt ≫ t) rfl).hom).subschemeι ≫ fibreAt c t pt =
-      e.hom ≫ (Kk.subschemeι ≫ pullback.snd c (pt ≫ t)) := by
-    rw [← fibreIso_hom_snd c t pt (pt ≫ t) rfl, ← Category.assoc, ← he, Category.assoc]
-  refine ⟨?_, ?_⟩
-  · rw [hfac]; have := hfin; infer_instance
-  · intro q; rw [hfac, Scheme.Hom.finrank_comp_left_of_isIso]; exact hdeg q
-
-end ChildB
-end
-end JacobianVarieties.Picard.Proofs.SectionIntersectionFinite
+open CategoryTheory CategoryTheory.Limits NeronModelInfra AlgebraicCurve
 
 namespace AlgebraicGeometry.RelPicard
-noncomputable section
 
-open _root_.JacobianVarieties.Picard.Proofs.SectionIntersectionFinite
-universe u
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.Opposite
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.AlgebraicCurve
-open _root_.NeronModelInfra
+namespace Component
 
-open ChildB in
-/-- The supported section-ideal intersection is finite of the specified fibre rank. -/
+variable {X Y S : Scheme.{u}}
+
+private theorem rankPostcomp {A B C : Type u} [CommRing A] [CommRing B] [CommRing C]
+    (f : A →+* B) (g : B →+* C) (hg : Function.Bijective g) :
+    (g.comp f).finrank = f.finrank := by
+  let := f.toAlgebra
+  let := (g.comp f).toAlgebra
+  let e : B →ₐ[A] C := { g with commutes' := fun _ => rfl }
+  exact Module.rankAtStalk_eq_of_equiv (AlgEquiv.ofBijective e hg).symm.toLinearEquiv
+
+private theorem rankIso (e : Y ≅ X) (p : X ⟶ S) :
+    (e.hom ≫ p).finrank = p.finrank := by
+  funext s
+  let a := S.affineOpenCover.f (S.affineOpenCover.idx s)
+  let b : pullback (e.hom ≫ p) a ≅ pullback p a :=
+    (pullbackRightPullbackFstIso p a e.hom).symm ≪≫ asIso (pullback.snd e.hom (pullback.fst p a))
+  have eq : b.hom ≫ pullback.snd p a = pullback.snd (e.hom ≫ p) a :=
+    (Category.assoc _ _ _).trans (pullbackRightPullbackFstIso_inv_snd_snd p a e.hom)
+  change (pullback.snd (e.hom ≫ p) a).appTop.hom.finrank _ =
+    (pullback.snd p a).appTop.hom.finrank _
+  rw [← eq, Scheme.Hom.comp_appTop]
+  have iso : IsIso b.hom.appTop := by
+    change IsIso (Scheme.Γ.map b.hom.op)
+    infer_instance
+  exact congrFun (rankPostcomp (pullback.snd p a).appTop.hom b.hom.appTop.hom
+    (ConcreteCategory.bijective_of_isIso b.hom.appTop)) _
+
+/-- The subscheme is finite with constant fibre rank over the base. -/
+@[expose] def Length (p : X ⟶ S) (I : X.IdealSheafData) (n : ℕ) : Prop :=
+  IsFinite (I.subschemeι ≫ p) ∧ ∀ s, (I.subschemeι ≫ p).finrank s = n
+
+theorem lengthOnOpen (j : Y ⟶ X) [IsOpenImmersion j] (p : X ⟶ S)
+    (I : X.IdealSheafData) (h : (I.support : Set X) ⊆ Set.range j) (n : ℕ) :
+    Length (j ≫ p) (I.comap j) n ↔ Length p I n := by
+  obtain ⟨e, over⟩ := Scheme.IdealSheafData.exists_iso_subscheme_comap_of_support_subset_range I j h
+  have eq : (I.comap j).subschemeι ≫ j ≫ p = e.hom ≫ (I.subschemeι ≫ p) := by
+    rw [← Category.assoc, ← over, Category.assoc]
+  unfold Length
+  rw [eq]
+  rw [rankIso]
+  constructor
+  · rintro ⟨fin, deg⟩
+    refine ⟨?_, deg⟩
+    · have := (inferInstance : IsFinite (e.inv ≫ e.hom ≫ I.subschemeι ≫ p))
+      rwa [Iso.inv_hom_id_assoc] at this
+  · rintro ⟨fin, deg⟩
+    exact ⟨inferInstance, deg⟩
+
+theorem lengthOnComponent (i : Y ⟶ X) (W : X.Opens) [IsOpenImmersion ((i ⁻¹ᵁ W).ι ≫ i)]
+    (covers : (W : Set X) ⊆ Set.range i) {p : X ⟶ S} {q : Y ⟶ S} (over : i ≫ p = q)
+    {I : X.IdealSheafData} (inside : (I.support : Set X) ⊆ (W : Set X))
+    {n : ℕ} (len : Length p I n) : Length q (I.comap i) n := by
+  have covered : (I.support : Set X) ⊆ Set.range ((i ⁻¹ᵁ W).ι ≫ i) := by
+    intro z hz
+    obtain ⟨a, rfl⟩ := covers (inside hz)
+    exact ⟨⟨a, inside hz⟩, rfl⟩
+  have test := (lengthOnOpen ((i ⁻¹ᵁ W).ι ≫ i) p I covered n).mpr len
+  rw [Scheme.IdealSheafData.comap_comp, Category.assoc, over] at test
+  exact (lengthOnOpen (i ⁻¹ᵁ W).ι q (I.comap i) (preimageSupport i inside) n).mp test
+
+theorem fibreLength {R : Type u} [CommRing R] {C T : Scheme.{u}}
+    {c : C ⟶ Spec (.of R)} [IsSeparated c] {t : T ⟶ Spec (.of R)} {e : ℕ}
+      (D : RelEffCartierDiv c e t)
+    {k : Type u} [Field k] (pt : Spec (.of k) ⟶ T)
+    (i : Y ⟶ pullback (pullback.snd c t) pt) {q : Y ⟶ Spec (.of k)}
+    (over : i ≫ fibreAt c t pt = q) (W : (pullback (pullback.snd c t) pt).Opens)
+    [IsOpenImmersion ((i ⁻¹ᵁ W).ι ≫ i)] (covers : (W : Set _) ⊆ Set.range i)
+    (h : ∀ z, pullback.fst (pullback.snd c t) pt z ∈ D.I.support → z ∈ W) :
+    Length q (D.I.comap (i ≫ pullback.fst (pullback.snd c t) pt)) e := by
+  rw [Scheme.IdealSheafData.comap_comp]
+  refine lengthOnComponent i W covers over ?_ ?_
+  · rw [Scheme.IdealSheafData.support_comap]
+    intro z hz
+    exact h z hz
+  · let φ := fibreIso c t pt (pt ≫ t) rfl
+    let E := D.pullbackAlong pt rfl
+    have all : (E.I.support : Set _) ⊆ Set.range φ.hom := by
+      intro z _
+      exact ⟨φ.inv z, by rw [← Scheme.Hom.comp_apply, Iso.inv_hom_id]; rfl⟩
+    rw [fibreIdeal pt D, ← fibreIso_hom_snd c t pt (pt ≫ t) rfl]
+    exact (lengthOnOpen φ.hom _ E.I all e).mpr ⟨E.isFinite, E.finrank_eq⟩
+
+end Component
+
 theorem isFinite_and_finrank_subscheme_comap_sectionIdeal_pow_and_comap_I
     (R : Type u) [CommRing R] {C : Scheme.{u}} (c : C ⟶ Spec (CommRingCat.of R)) [IsSeparated c]
     (U : C.Opens) [SmoothOfRelativeDimension 1 (U.ι ≫ c)]
-    (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c) (hεU : Set.range ε.1 ⊆ (U : Set C))
+    (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c) (hεU : Set.range ε.val ⊆ (U : Set C))
     {T : Scheme.{u}} (t : T ⟶ Spec (CommRingCat.of R)) (r : ℕ) {e : ℕ} (D : RelEffCartierDiv c e t)
     {k : Type u} [Field k] (pt : Spec (CommRingCat.of k) ⟶ T)
     {F₁ : Type u} [Field F₁] [Algebra k F₁] (M₁ : CurveModel k F₁)
@@ -264,111 +129,9 @@ theorem isFinite_and_finrank_subscheme_comap_sectionIdeal_pow_and_comap_I
       (∀ q : Spec (CommRingCat.of k),
         (((D.I.comap (i₁ ≫ pullback.fst (pullback.snd c t) pt))).subschemeι ≫ M₁.toBase).finrank q
           = e) := by
-  let φ := fibreIso c t pt (pt ≫ t) rfl
-  have hpr : pullback.fst (pullback.snd c t) pt = φ.hom ≫ baseChangeSnd c (⟨pt, rfl⟩ :
-    SchemeHomOver (pt ≫ t) t) :=
-    (fibreIso_hom_baseChangeSnd c t pt (pt ≫ t) rfl).symm
-  have hε1 : ((sectionIdeal c ε t) ^ r).comap (pullback.fst (pullback.snd c t) pt)
-      = ((sectionIdeal c ε (pt ≫ t)) ^ r).comap φ.hom := by
-    rw [hpr, Scheme.IdealSheafData.comap_comp, comap_pow,
-      _root_.AlgebraicGeometry.RelPicard.sectionIdeal_comap, comap_pow]
-  have : MorphismProperty.IsStableUnderBaseChange
-      (@SmoothOfRelativeDimension 1 : MorphismProperty Scheme.{u}) :=
-    smoothOfRelativeDimension_isStableUnderBaseChange 1
-  have : SmoothOfRelativeDimension 1 (pullback.snd (U.ι ≫ c) (pt ≫ t)) :=
-    MorphismProperty.of_isPullback
-      (P := (@SmoothOfRelativeDimension 1 : MorphismProperty Scheme.{u}))
-      (IsPullback.of_hasPullback (U.ι ≫ c) (pt ≫ t))
-      ‹SmoothOfRelativeDimension 1 (U.ι ≫ c)›
-  obtain ⟨σU, hσU, hcomapU, hsuppU⟩ := exists_sectionU c U ε hεU (pt ≫ t)
-  obtain ⟨hfinU, hdegU, -, -⟩ :=
-    Scheme.Hom.isFinite_and_finrank_subschemeIota_ker_pow_of_comp_eq_id σU hσU r
-  have hcomapUr : ((sectionIdeal c ε (pt ≫ t)) ^ r).comap
-      (pullback.map (U.ι ≫ c) (pt ≫ t) c (pt ≫ t) U.ι (𝟙 _) (𝟙 _)
-        (by rw [Category.comp_id]) (by rw [Category.id_comp, Category.comp_id])) = σU.ker ^ r := by
-    rw [comap_pow, hcomapU]
-  rw [← hcomapUr] at hfinU hdegU
-  have hsuppUr : (((sectionIdeal c ε (pt ≫ t)) ^ r).support : Set ↥(pullback c (pt ≫ t))) ⊆
-      Set.range (pullback.map (U.ι ≫ c) (pt ≫ t) c (pt ≫ t) U.ι (𝟙 _) (𝟙 _)
-        (by rw [Category.comp_id]) (by rw [Category.id_comp, Category.comp_id])) := by
-    rcases Nat.eq_zero_or_pos r with hr | hr
-    · subst hr
-      rw [pow_zero, Scheme.IdealSheafData.one_eq_top, Scheme.IdealSheafData.support_top]
-      intro z hz; exact absurd hz (fun h => h)
-    · rw [Scheme.IdealSheafData.support_pow _ _ hr.ne']; exact hsuppU
-  obtain ⟨eU, heU⟩ := Scheme.IdealSheafData.exists_iso_subscheme_comap_of_support_subset_range
-    ((sectionIdeal c ε (pt ≫ t)) ^ r) _ hsuppUr
-  have hsndU : pullback.map (U.ι ≫ c) (pt ≫ t) c (pt ≫ t) U.ι (𝟙 _) (𝟙 _)
-      (by rw [Category.comp_id]) (by rw [Category.id_comp, Category.comp_id]) ≫
-        pullback.snd c (pt ≫ t)
-      = pullback.snd (U.ι ≫ c) (pt ≫ t) := by
-    rw [pullback.lift_snd, Category.comp_id]
-  have hfacU : ((sectionIdeal c ε (pt ≫ t)) ^ r).subschemeι ≫ pullback.snd c (pt ≫ t) =
-      eU.inv ≫ ((((sectionIdeal c ε (pt ≫ t)) ^ r).comap
-        (pullback.map (U.ι ≫ c) (pt ≫ t) c (pt ≫ t) U.ι (𝟙 _) (𝟙 _)
-          (by rw [Category.comp_id]) (by rw [Category.id_comp, Category.comp_id]))).subschemeι ≫
-          pullback.snd (U.ι ≫ c) (pt ≫ t)) := by
-    rw [← hsndU, ← Category.assoc _ _ (pullback.snd c (pt ≫ t)), ← heU]
-    simp only [Category.assoc, Iso.inv_hom_id_assoc]
-  have hfinC :
-      IsFinite (((sectionIdeal c ε (pt ≫ t)) ^ r).subschemeι ≫ pullback.snd c (pt ≫ t)) := by
-    rw [hfacU]; have := hfinU; infer_instance
-  have hdegC : ∀ q : Spec (CommRingCat.of k),
-      (((sectionIdeal c ε (pt ≫ t)) ^ r).subschemeι ≫ pullback.snd c (pt ≫ t)).finrank q = r := by
-    intro q; rw [hfacU, Scheme.Hom.finrank_comp_left_of_isIso]; exact hdegU q
-  obtain ⟨hfinX, hdegX⟩ := transport_fibreIso c t pt ((sectionIdeal c ε (pt ≫ t)) ^ r) hfinC hdegC
-  have : IsClosedImmersion (rigSection c t ε) := by
-    have : IsClosedImmersion (rigSection c t ε ≫ pullback.snd c t) := by
-      rw [rigSection, pullback.lift_snd]; infer_instance
-    exact .of_comp (rigSection c t ε) (pullback.snd c t)
-  have hsuppε : ∀ z : ↥(pullback (pullback.snd c t) pt),
-      (pullback.fst (pullback.snd c t) pt).base z ∈
-        ((sectionIdeal c ε t) ^ r).support → z ∈ W₁ := by
-    intro z hz
-    apply hε z
-    rcases Nat.eq_zero_or_pos r with hr | hr
-    · subst hr
-      rw [pow_zero, Scheme.IdealSheafData.one_eq_top, Scheme.IdealSheafData.support_top] at hz
-      exact absurd hz (fun h => h)
-    · have hz' : (pullback.fst (pullback.snd c t) pt).base z ∈ ((sectionIdeal c ε t).support : Set
-        ↥(pullback c t)) := by
-        rw [Scheme.IdealSheafData.support_pow _ _ hr.ne'] at hz; exact hz
-      change _ ∈ ((rigSection c t ε).ker.support : Set ↥(pullback c t)) at hz'
-      rwa [Scheme.Hom.support_ker, (rigSection c t ε).isClosedEmbedding.isClosed_range.closure_eq]
-        at hz'
-  obtain ⟨hA1, hA2⟩ := transport_line c t pt M₁.toBase i₁ hi₁ W₁ hW₁ ((sectionIdeal c ε t) ^ r)
-    hsuppε _ hε1.symm hfinX hdegX
-  have hD1 : (D.pullbackAlong pt rfl).I.comap φ.hom = D.I.comap (pullback.fst (pullback.snd c t)
-    pt) := by
-    rw [hpr, Scheme.IdealSheafData.comap_comp]
-    rfl
-  have := (D.pullbackAlong pt rfl).isFinite
-  obtain ⟨hfinXD, hdegXD⟩ := transport_fibreIso c t pt (D.pullbackAlong pt rfl).I inferInstance
-    (D.pullbackAlong pt rfl).finrank_eq
-  obtain ⟨hB1, hB2⟩ := transport_line c t pt M₁.toBase i₁ hi₁ W₁ hW₁ D.I hD _ hD1 hfinXD hdegXD
-  exact ⟨hA1, hA2, hB1, hB2⟩
+  obtain ⟨P, eq, _, hs⟩ := Component.marked U ε hεU t r
+  rw [← eq]
+  have pos := Component.fibreLength P pt i₁ hi₁ W₁ hW₁ fun y hy => hε y (hs hy)
+  exact ⟨pos.1, pos.2, Component.fibreLength D pt i₁ hi₁ W₁ hW₁ hD⟩
 
-end
 end AlgebraicGeometry.RelPicard
-end ProofImplementation
-
-attribute [-instance]
-  AlgebraicGeometry.RelEffCartierDiv.isIso_subschemeIota_snd_of_degree_one
-  AlgebraicGeometry.isIso_ker_graphOver_subschemeIota_snd
-  AlgebraicGeometry.isClosedImmersion_graphOver
-  AlgebraicGeometry.RelEffCartierDiv.subsingleton_of_degree_zero
-attribute [-simp]
-  AlgebraicGeometry.graphOver_fst_assoc
-  AlgebraicGeometry.RelEffCartierDiv.toPoint_comp
-  AlgebraicGeometry.RelEffCartierDiv.toPoint_comp_assoc
-  AlgebraicGeometry.graphOver_fst
-  AlgebraicGeometry.RelEffCartierDiv.ofPoint_I
-  AlgebraicGeometry.graphOver_snd
-  AlgebraicGeometry.graphOver_snd_assoc
-  AlgebraicGeometry.prodKerGraph_one
-  AlgebraicGeometry.fibrePowOver.proj_comp
-  AlgebraicGeometry.prodKerGraph_zero
-  AlgebraicGeometry.RelEffCartierDiv.empty_I
-  AlgebraicGeometry.fibrePowOver.proj_comp_assoc
-  AlgebraicCurve.SymmetricPowerPackage.mk.sizeOf_spec
-  AlgebraicCurve.SymmetricPowerPackage.mk.injEq

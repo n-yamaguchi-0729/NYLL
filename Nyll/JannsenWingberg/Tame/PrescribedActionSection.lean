@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -41,7 +41,7 @@ theorem exists_section_with_prescribed_action
   have hClosed : IsClosed (E : Set G) :=
     isClosed_eq c.continuous_toFun (β.comp π).continuous_toFun
   let f : E →ₜ* Carrier q :=
-    ⟨π.toMonoidHom.comp E.subtype, π.continuous_toFun.comp continuous_subtype_val⟩
+    ⟨π.toMonoidHom.comp E.subtype, π.continuous_toFun.comp continuous_subtypeVal⟩
   have hf : Function.Surjective f := by
     intro t
     obtain ⟨g, hg, hc⟩ := FiniteAlgebra.exists_lift_prescribed_value
@@ -50,7 +50,7 @@ theorem exists_section_with_prescribed_action
     exact ⟨⟨g, hmem⟩, hg⟩
   let H : Subgroup π.toMonoidHom.ker := E.comap π.toMonoidHom.ker.subtype
   have hH : IsClosed (H : Set π.toMonoidHom.ker) :=
-    hClosed.preimage continuous_subtype_val
+    hClosed.preimage continuous_subtypeVal
   have hProH := HasOpenNormalBasisInClass.of_isClosed_subgroup
     (FiniteGroupClass.pGroup_formation p).isomClosed
     (FiniteGroupClass.pGroup_subgroupClosed p) hP H hH
@@ -59,7 +59,7 @@ theorem exists_section_with_prescribed_action
       map_one' := rfl
       map_mul' := fun _ _ => rfl }
   have hj : Continuous j :=
-    ((continuous_subtype_val.comp continuous_subtype_val).subtype_mk _).subtype_mk _
+    ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _).subtype_mk _
   have hbij : Function.Bijective j := by
     constructor
     · intro x y h

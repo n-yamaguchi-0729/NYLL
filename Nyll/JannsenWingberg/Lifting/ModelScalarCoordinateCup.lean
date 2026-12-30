@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -146,7 +146,7 @@ theorem exists_modelSecondLayerPresentation_with_scalarCoefficient
         (markedScalarFirstMap p h J q β eC Φ hMark x)) ∧
       let a (i : Fin d) := continuousH1ZModRestriction (p := p) r (finiteCoordinateCharacter i)
       let ρ : W := Sum.elim (fun i => tr (modPBockstein p (a i)))
-        (fun t => tr (continuousH1CupClassLifted (a t.1.1) (a t.1.2)))
+        (fun t => tr (continuousH1CupClassLifted (a t.val.1) (a t.val.2)))
       ρ (Sum.inr ⟨(i₀, i₁), hi⟩) ≠ 0 ∧
       ∃ (q₂ : X ⧸ N →ₜ* Multiplicative (Fin d → R)) (y : Fin d → X ⧸ N)
         (e : (W ⧸ Submodule.span R {ρ}) ≃+ Additive q₂.toMonoidHom.ker),
@@ -154,7 +154,7 @@ theorem exists_modelSecondLayerPresentation_with_scalarCoefficient
         (∀ i : Fin d, ((e (Submodule.Quotient.mk (Pi.single (Sum.inl i) 1))).toMul).val =
           y i ^ p) ∧
         ∀ t : P, ((e (Submodule.Quotient.mk (Pi.single (Sum.inr t) 1))).toMul).val =
-          ⁅y t.1.1, y t.1.2⁆ := by
+          ⁅y t.val.1, y t.val.2⁆ := by
   intro N inst j P W
   let : Fintype Δ := Fintype.ofFinite Δ
   obtain ⟨r, tr, hr, hKer, htr, hCoord, _, hSecond⟩ :=

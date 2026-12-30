@@ -50,28 +50,28 @@ theorem exists_completedGenericFibre_coprod_iso
       Spec.map (CommRingCat.ofHom (algebraMap X.functionField Y.functionField)) ≫
         X.fromSpecStalk (genericPoint X))
     (v : AlgebraicCurve.Place K X.functionField) :
-    ∃ e : (∐ fun w : v.fiber Y.functionField => Spec (.of w.1.adicCompletion)) ≅
+    ∃ e : (∐ fun w : v.fiber Y.functionField => Spec (.of w.val.adicCompletion)) ≅
         pullback f (Spec.map (CommRingCat.ofHom
           (algebraMap X.functionField v.adicCompletion)) ≫ X.fromSpecStalk (genericPoint X)),
       e.hom ≫ pullback.snd f
           (Spec.map (CommRingCat.ofHom (algebraMap X.functionField v.adicCompletion)) ≫
             X.fromSpecStalk (genericPoint X)) =
         Sigma.desc (fun w : v.fiber Y.functionField =>
-          Spec.map (CommRingCat.ofHom (algebraMap v.adicCompletion w.1.adicCompletion))) ∧
+          Spec.map (CommRingCat.ofHom (algebraMap v.adicCompletion w.val.adicCompletion))) ∧
       ∀ w : v.fiber Y.functionField,
-        Sigma.ι (fun w : v.fiber Y.functionField => Spec (.of w.1.adicCompletion)) w ≫
+        Sigma.ι (fun w : v.fiber Y.functionField => Spec (.of w.val.adicCompletion)) w ≫
           e.hom ≫ pullback.fst f
             (Spec.map (CommRingCat.ofHom (algebraMap X.functionField v.adicCompletion)) ≫
               X.fromSpecStalk (genericPoint X)) =
-          Spec.map (CommRingCat.ofHom (algebraMap Y.functionField w.1.adicCompletion)) ≫
+          Spec.map (CommRingCat.ofHom (algebraMap Y.functionField w.val.adicCompletion)) ≫
             Y.fromSpecStalk (genericPoint Y) := by
   classical
   let E := X.functionField
   let F := Y.functionField
   let R := v.adicCompletion
   let eAlg := AlgebraicCurve.completionTensorEquiv (L := F) v
-  let fields : v.fiber F → CommRingCat := fun w => .of w.1.adicCompletion
-  let eSpec : Spec (.of ((w : v.fiber F) → w.1.adicCompletion)) ≅
+  let fields : v.fiber F → CommRingCat := fun w => .of w.val.adicCompletion
+  let eSpec : Spec (.of ((w : v.fiber F) → w.val.adicCompletion)) ≅
       Spec (.of (R ⊗[E] F)) :=
     Scheme.Spec.mapIso eAlg.toRingEquiv.toCommRingCatIso.op
   let d : (∐ fun w : v.fiber F => Spec (fields w)) ≅
@@ -81,14 +81,14 @@ theorem exists_completedGenericFibre_coprod_iso
       (pullbackSpecIso E R F).symm ≪≫ pullbackSymmetry _ _
   have heBase : eSpec.hom ≫
       Spec.map (CommRingCat.ofHom (algebraMap R (R ⊗[E] F))) =
-      Spec.map (CommRingCat.ofHom (algebraMap R ((w : v.fiber F) → w.1.adicCompletion))) := by
+      Spec.map (CommRingCat.ofHom (algebraMap R ((w : v.fiber F) → w.val.adicCompletion))) := by
     change Spec.map (CommRingCat.ofHom eAlg.toRingHom) ≫ Spec.map _ = _
     rw [← Spec.map_comp]
     congr 1
     exact CommRingCat.hom_ext (RingHom.ext eAlg.commutes)
   have hdBase : d.hom ≫ pullback.snd _ _ =
       Sigma.desc (fun w : v.fiber F =>
-        Spec.map (CommRingCat.ofHom (algebraMap R w.1.adicCompletion))) := by
+        Spec.map (CommRingCat.ofHom (algebraMap R w.val.adicCompletion))) := by
     simp only [d, Iso.trans_hom, Iso.symm_hom, asIso_hom, Category.assoc,
       pullbackSymmetry_hom_comp_snd, pullbackSpecIso_inv_fst']
     rw [heBase]
@@ -99,7 +99,7 @@ theorem exists_completedGenericFibre_coprod_iso
   have hdComponent (w : v.fiber F) :
       Sigma.ι (fun w : v.fiber F => Spec (fields w)) w ≫
         d.hom ≫ pullback.fst _ _ =
-      Spec.map (CommRingCat.ofHom (algebraMap F w.1.adicCompletion)) := by
+      Spec.map (CommRingCat.ofHom (algebraMap F w.val.adicCompletion)) := by
     simp only [d, Iso.trans_hom, Iso.symm_hom, asIso_hom, Category.assoc,
       pullbackSymmetry_hom_comp_fst, pullbackSpecIso_inv_snd, ι_sigmaSpec_assoc]
     change Spec.map (CommRingCat.ofHom (Pi.evalRingHom _ w)) ≫
@@ -160,23 +160,23 @@ theorem exists_finiteCurveTrace_completed_fibre
       a ≫ V.ι = Spec.map (CommRingCat.ofHom (algebraMap B.functionField v.adicCompletion)) ≫
         B.fromSpecStalk (genericPoint B) ∧
       let D := A.pullbackAlong a rfl
-      ∃ e : (∐ fun w : v.fiber C.functionField => Spec (.of w.1.adicCompletion)) ≅
+      ∃ e : (∐ fun w : v.fiber C.functionField => Spec (.of w.val.adicCompletion)) ≅
           D.I.subscheme,
         (∀ w : v.fiber C.functionField,
-          Sigma.ι (fun w : v.fiber C.functionField => Spec (.of w.1.adicCompletion)) w ≫
+          Sigma.ι (fun w : v.fiber C.functionField => Spec (.of w.val.adicCompletion)) w ≫
             e.hom ≫ D.I.subschemeι ≫ pullback.fst c (a ≫ (V.ι ≫ b)) =
-              Spec.map (CommRingCat.ofHom (algebraMap C.functionField w.1.adicCompletion)) ≫
+              Spec.map (CommRingCat.ofHom (algebraMap C.functionField w.val.adicCompletion)) ≫
                 C.fromSpecStalk (genericPoint C)) ∧
         (∀ w : v.fiber C.functionField,
-          Sigma.ι (fun w : v.fiber C.functionField => Spec (.of w.1.adicCompletion)) w ≫
+          Sigma.ι (fun w : v.fiber C.functionField => Spec (.of w.val.adicCompletion)) w ≫
             e.hom ≫ D.I.subschemeι ≫ pullback.snd c (a ≫ (V.ι ≫ b)) =
-              Spec.map (CommRingCat.ofHom (algebraMap v.adicCompletion w.1.adicCompletion))) ∧
+              Spec.map (CommRingCat.ofHom (algebraMap v.adicCompletion w.val.adicCompletion))) ∧
         ∀ w : v.fiber C.functionField,
-          (((Sigma.ι (fun w : v.fiber C.functionField => Spec (.of w.1.adicCompletion)) w ≫
+          (((Sigma.ι (fun w : v.fiber C.functionField => Spec (.of w.val.adicCompletion)) w ≫
             e.hom ≫ D.I.subschemeι ≫ pullback.snd c (a ≫ (V.ι ≫ b))).finrank
               (IsLocalRing.closedPoint v.adicCompletion)) : ℤ) =
-            (w.1.ramificationIndex B.functionField : ℤ) *
-              (w.1.inertiaDeg B.functionField : ℤ) := by
+            (w.val.ramificationIndex B.functionField : ℤ) *
+              (w.val.inertiaDeg B.functionField : ℤ) := by
   intro V A
   have hηU : genericPoint C ∈ U :=
     ((genericPoint_spec C).mem_open_set_iff U.isOpen).mpr
@@ -200,24 +200,24 @@ theorem exists_finiteCurveTrace_completed_fibre
   obtain ⟨d, hdfst, hdsnd⟩ := traceFamily_subscheme_pullback c b π hπ n hn U a
   let e := e' ≪≫ d.symm
   have hfst (w : v.fiber C.functionField) :
-      Sigma.ι (fun w : v.fiber C.functionField => Spec (.of w.1.adicCompletion)) w ≫
+      Sigma.ι (fun w : v.fiber C.functionField => Spec (.of w.val.adicCompletion)) w ≫
         e.hom ≫ D.I.subschemeι ≫ pullback.fst c (a ≫ (V.ι ≫ b)) =
-          Spec.map (CommRingCat.ofHom (algebraMap C.functionField w.1.adicCompletion)) ≫
+          Spec.map (CommRingCat.ofHom (algebraMap C.functionField w.val.adicCompletion)) ≫
             C.fromSpecStalk (genericPoint C) := by
     rw [← hdfst]
     simp only [e, Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.inv_hom_id_assoc]
     exact heComponent w
   have hsnd (w : v.fiber C.functionField) :
-      Sigma.ι (fun w : v.fiber C.functionField => Spec (.of w.1.adicCompletion)) w ≫
+      Sigma.ι (fun w : v.fiber C.functionField => Spec (.of w.val.adicCompletion)) w ≫
         e.hom ≫ D.I.subschemeι ≫ pullback.snd c (a ≫ (V.ι ≫ b)) =
-          Spec.map (CommRingCat.ofHom (algebraMap v.adicCompletion w.1.adicCompletion)) := by
+          Spec.map (CommRingCat.ofHom (algebraMap v.adicCompletion w.val.adicCompletion)) := by
     rw [← hdsnd]
     simp only [e, Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.inv_hom_id_assoc]
     rw [heBase, Sigma.ι_comp_desc]
   refine ⟨a, ha, e, hfst, hsnd, ?_⟩
   intro w
   rw [hsnd, Scheme.Hom.finrank_SpecMap_algebraMap, Module.rankAtStalk_eq_finrank_of_free]
-  change (Module.finrank v.adicCompletion w.1.adicCompletion : ℤ) = _
+  change (Module.finrank v.adicCompletion w.val.adicCompletion : ℤ) = _
   rcases w with ⟨w, hw⟩
   have hv : w.restrict B.functionField = v := AlgebraicCurve.Place.mem_fiber.mp hw
   subst v

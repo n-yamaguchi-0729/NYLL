@@ -38,10 +38,10 @@ def dualOpenDirectImageIso
     (R : CommRingCat.{u}) [IsNoetherianRing R]
     (U : (Spec R).Opens)
     (hdepth : ∀ p : Spec R, p ∉ U →
-      (2 : ℕ∞) ≤ Module.depth ((Spec R).presheaf.stalk p)
+      (2 : ℕ∞) ≤ Module.localDepth ((Spec R).presheaf.stalk p)
         ((Spec R).presheaf.stalk p))
     (M : (Spec R).Modules) :
-    dual M ≅ (pushforward U.ι).obj (dual (M.restrict U.ι)) := by
+    tensorDual M ≅ (pushforward U.ι).obj (tensorDual (M.restrict U.ι)) := by
   have : IsIso ((restrictAdjunction U.ι).unit.app (𝟙_ (Spec R).Modules)) :=
     isIso_structure_unit_of_scalar_hartogs R U
       (restrict_bijective_of_boundary_two_le_depth R U hdepth)
@@ -57,10 +57,10 @@ theorem isIso_dual_unit_of_boundary_two_le_depth
     (R : CommRingCat.{u}) [IsNoetherianRing R]
     (U : (Spec R).Opens)
     (hdepth : ∀ p : Spec R, p ∉ U →
-      (2 : ℕ∞) ≤ Module.depth ((Spec R).presheaf.stalk p)
+      (2 : ℕ∞) ≤ Module.localDepth ((Spec R).presheaf.stalk p)
         ((Spec R).presheaf.stalk p))
     (M : (Spec R).Modules) :
-    IsIso ((restrictAdjunction U.ι).unit.app (dual M)) :=
+    IsIso ((restrictAdjunction U.ι).unit.app (tensorDual M)) :=
   (restrictAdjunction U.ι).isIso_unit_app_of_iso (dualOpenDirectImageIso R U hdepth M)
 
 /-- Canonical reflexivity supplies the original Hartogs unit, without
@@ -69,12 +69,12 @@ theorem isIso_unit_of_reflexive_of_boundary_two_le_depth
     (R : CommRingCat.{u}) [IsNoetherianRing R]
     (U : (Spec R).Opens)
     (hdepth : ∀ p : Spec R, p ∉ U →
-      (2 : ℕ∞) ≤ Module.depth ((Spec R).presheaf.stalk p)
+      (2 : ℕ∞) ≤ Module.localDepth ((Spec R).presheaf.stalk p)
         ((Spec R).presheaf.stalk p))
     (M : (Spec R).Modules) [IsIso (ZeroSchemeCanonMC.toBidual M)] :
     IsIso ((restrictAdjunction U.ι).unit.app M) :=
   (restrictAdjunction U.ι).isIso_unit_app_of_iso
-    (asIso (ZeroSchemeCanonMC.toBidual M) ≪≫ dualOpenDirectImageIso R U hdepth (dual M))
+    (asIso (ZeroSchemeCanonMC.toBidual M) ≪≫ dualOpenDirectImageIso R U hdepth (tensorDual M))
 
 /-- Every morphism into a reflexive module extends uniquely from the
 open complement of an affine Noetherian depth-two boundary. -/
@@ -82,7 +82,7 @@ theorem hom_restrict_to_reflexive_bijective_of_boundary_two_le_depth
     (R : CommRingCat.{u}) [IsNoetherianRing R]
     (U : (Spec R).Opens)
     (hdepth : ∀ p : Spec R, p ∉ U →
-      (2 : ℕ∞) ≤ Module.depth ((Spec R).presheaf.stalk p)
+      (2 : ℕ∞) ≤ Module.localDepth ((Spec R).presheaf.stalk p)
         ((Spec R).presheaf.stalk p))
     (M N : (Spec R).Modules) [IsIso (ZeroSchemeCanonMC.toBidual N)] :
     Function.Bijective (fun f : M ⟶ N => (restrictFunctor U.ι).map f) := by
@@ -96,10 +96,10 @@ theorem hom_restrict_to_dual_injective_of_boundary_two_le_depth
     (R : CommRingCat.{u}) [IsNoetherianRing R]
     (U : (Spec R).Opens)
     (hdepth : ∀ p : Spec R, p ∉ U →
-      (2 : ℕ∞) ≤ Module.depth ((Spec R).presheaf.stalk p)
+      (2 : ℕ∞) ≤ Module.localDepth ((Spec R).presheaf.stalk p)
         ((Spec R).presheaf.stalk p))
     (M N : (Spec R).Modules) :
-    Function.Injective (fun f : N ⟶ dual M => (restrictFunctor U.ι).map f) := by
+    Function.Injective (fun f : N ⟶ tensorDual M => (restrictFunctor U.ι).map f) := by
   intro f g hfg
   change (restrictFunctor U.ι).map f = (restrictFunctor U.ι).map g at hfg
   let e := restrictFunctorIsoPullback U.ι
@@ -124,19 +124,19 @@ theorem isIso_toBidual_dual_of_restrict_of_boundary_two_le_depth
     (R : CommRingCat.{u}) [IsNoetherianRing R]
     (U : (Spec R).Opens)
     (hdepth : ∀ p : Spec R, p ∉ U →
-      (2 : ℕ∞) ≤ Module.depth ((Spec R).presheaf.stalk p)
+      (2 : ℕ∞) ≤ Module.localDepth ((Spec R).presheaf.stalk p)
         ((Spec R).presheaf.stalk p))
     (M : (Spec R).Modules)
-    [IsIso ((restrictFunctor U.ι).map (ZeroSchemeCanonMC.toBidual (dual M)))] :
-    IsIso (ZeroSchemeCanonMC.toBidual (dual M)) := by
+    [IsIso ((restrictFunctor U.ι).map (ZeroSchemeCanonMC.toBidual (tensorDual M)))] :
+    IsIso (ZeroSchemeCanonMC.toBidual (tensorDual M)) := by
   let F := restrictFunctor U.ι
-  let a := ZeroSchemeCanonMC.toBidual (dual M)
+  let a := ZeroSchemeCanonMC.toBidual (tensorDual M)
   let b := (MonoidalClosed.pre (ZeroSchemeCanonMC.toBidual M)).app
     (𝟙_ (Spec R).Modules)
-  have hab : a ≫ b = 𝟙 (dual M) := toBidual_dual_comp_pre M
-  have hba : b ≫ a = 𝟙 (dual (dual (dual M))) := by
+  have hab : a ≫ b = 𝟙 (tensorDual M) := toBidual_dual_comp_pre M
+  have hba : b ≫ a = 𝟙 (tensorDual (tensorDual (tensorDual M))) := by
     apply hom_restrict_to_dual_injective_of_boundary_two_le_depth R U hdepth
-      (dual (dual M)) (dual (dual (dual M)))
+      (tensorDual (tensorDual M)) (tensorDual (tensorDual (tensorDual M)))
     change F.map (b ≫ a) = F.map (𝟙 _)
     apply (cancel_epi (F.map a)).mp
     rw [← F.map_comp, ← Category.assoc, hab, Category.id_comp,
@@ -150,12 +150,12 @@ theorem isIso_toBidual_dual_of_boundary_two_le_depth
     (R : CommRingCat.{u}) [IsNoetherianRing R]
     (U : (Spec R).Opens)
     (hdepth : ∀ p : Spec R, p ∉ U →
-      (2 : ℕ∞) ≤ Module.depth ((Spec R).presheaf.stalk p)
+      (2 : ℕ∞) ≤ Module.localDepth ((Spec R).presheaf.stalk p)
         ((Spec R).presheaf.stalk p))
     (M : (Spec R).Modules) (hfree : U ≤ finiteFreeLocus M) :
-    IsIso (ZeroSchemeCanonMC.toBidual (dual M)) := by
-  have : IsIso ((restrictFunctor U.ι).map (ZeroSchemeCanonMC.toBidual (dual M))) :=
-    isIso_restrict_toBidual_of_le_finiteFreeLocus (dual M) U
+    IsIso (ZeroSchemeCanonMC.toBidual (tensorDual M)) := by
+  have : IsIso ((restrictFunctor U.ι).map (ZeroSchemeCanonMC.toBidual (tensorDual M))) :=
+    isIso_restrict_toBidual_of_le_finiteFreeLocus (tensorDual M) U
       (hfree.trans (finiteFreeLocus_le_dual M))
   exact isIso_toBidual_dual_of_restrict_of_boundary_two_le_depth R U hdepth M
 

@@ -1,35 +1,20 @@
+/-
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
+-/
+
 module
 
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_SemilinearAut_exists_baseAut_eq_of_constantFieldExtension.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
+public import Nyll.AlgebraicCurves.Divisors.Semilinear.UniqueBaseAutEqSmulAlgebraMapEq
 
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
+/-! # Extending automorphisms of the new constants -/
 
-public import Nyll.AlgebraicCurves.Divisors.Maps.Semilinear
-public import Nyll.AlgebraicCurves.FunctionFields.Constants.LinearIndependentConstantExtension
+@[expose] public section
 
-/-!
-# Semilinear Aut exists base Aut eq of constant Field Extension
--/
+namespace AlgebraicCurve.SemilinearAut
 
-public section
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Divisors.Semilinear.Proofs
-namespace SemilinearAut_exists_baseAut_eq_of_constantFieldExtension
-
-open scoped TensorProduct
-
-open AlgebraicCurve in
-theorem solution
+theorem exists_baseAut_eq_of_constantFieldExtension
     (K F K' F' : Type*)
     [Field K] [Field F] [Field K'] [Field F'] [Algebra K F] [Algebra K' F']
     [Algebra K K'] [Algebra F F'] [Algebra K F'] [IsScalarTower K K' F'] [IsScalarTower K F F']
@@ -43,94 +28,8 @@ theorem solution
     ∃ g : SemilinearAut K' F',
       (∀ a : K', SemilinearAut.baseAut g a = τ a) ∧
       ∀ y : F, g • algebraMap F F' y = algebraMap F F' y := by
-  classical
-  let μ : K' ⊗[K] F →ₐ[K'] F' :=
-    Algebra.TensorProduct.lift (Algebra.ofId K' F') (IsScalarTower.toAlgHom K F F')
-      (fun _ _ => Commute.all _ _)
-  have hμ_tmul : ∀ (a : K') (y : F), μ (a ⊗ₜ y) = algebraMap K' F' a * algebraMap F F' y :=
-    fun a y => by simp only [Algebra.TensorProduct.lift_tmul, Algebra.ofId_apply,
-      IsScalarTower.coe_toAlgHom', μ]
-  have hμ : Function.Injective μ := by
-    rw [injective_iff_map_eq_zero]
-    intro z hz
-    let bF := Module.Free.chooseBasis K F
-    let B := Algebra.TensorProduct.basis K' bF
-    have hli : LinearIndependent K' (fun i => algebraMap F F' (bF i)) :=
-      AlgebraicCurve.linearIndependent_of_constantFieldExtension K F K' F' hfg hfg' hgen
-        bF.linearIndependent
-    have hcomp : (μ.toLinearMap : K' ⊗[K] F → F') ∘ (B : _ → K' ⊗[K] F) =
-        fun i => algebraMap F F' (bF i) := by
-      funext i
-      simp only [AlgHom.coe_toLinearMap, Function.comp_apply, Algebra.TensorProduct.basis_apply,
-        hμ_tmul, map_one, one_mul, B]
-    have hz' : Finsupp.linearCombination K' (fun i => algebraMap F F' (bF i)) (B.repr z) = 0 := by
-      rw [← hcomp, ← Finsupp.apply_linearCombination, B.linearCombination_repr]
-      exact hz
-    have hrepr : B.repr z = 0 := linearIndependent_iff.mp hli _ hz'
-    simpa using hrepr
-  set S : Subalgebra K' F' := μ.range with hS
-  let e : (K' ⊗[K] F) ≃ₐ[K'] S := AlgEquiv.ofInjective μ hμ
-  have he : ∀ z, ((e z : S) : F') = μ z := fun z => AlgEquiv.ofInjective_apply μ hμ z
-  have : FaithfulSMul S F' := (faithfulSMul_iff_algebraMap_injective S F').mpr Subtype.val_injective
-  have hFS : ∀ y : F, algebraMap F F' y ∈ S := fun y =>
-    ⟨1 ⊗ₜ y, show μ (1 ⊗ₜ y) = _ by rw [hμ_tmul, map_one, one_mul]⟩
-  have hadj : Algebra.adjoin K' (Set.range (algebraMap F F')) ≤ S :=
-    Algebra.adjoin_le (by rintro _ ⟨y, rfl⟩; exact hFS y)
-  have : IsFractionRing S F' := by
-    refine IsFractionRing.of_field S F' fun z => ?_
-    have hz : z ∈ IntermediateField.adjoin K' (Set.range (algebraMap F F')) := by
-      rw [hgen]; exact IntermediateField.mem_top
-    obtain ⟨r, hr, s, hs, hrs⟩ := (IntermediateField.mem_adjoin_iff_div (F := K')).mp hz
-    exact ⟨⟨r, hadj hr⟩, ⟨s, hadj hs⟩, hrs⟩
-  let θ : K' ⊗[K] F ≃ₐ[K] K' ⊗[K] F := Algebra.TensorProduct.congr τ AlgEquiv.refl
-  have hθ : ∀ (a : K') (y : F), θ (a ⊗ₜ y) = τ a ⊗ₜ y := fun a y => by
-    simp only [Algebra.TensorProduct.congr_apply, AlgEquiv.refl_toAlgHom,
-      Algebra.TensorProduct.map_tmul, AlgEquiv.coe_toAlgHom, AlgHom.coe_id, id_eq, θ]
-  let ΦS : S ≃+* S := (e.symm.toRingEquiv.trans θ.toRingEquiv).trans e.toRingEquiv
-  have hΦS : ∀ z, ΦS (e z) = e (θ z) := fun z => by
-    simp only [AlgEquiv.symm_toRingEquiv, RingEquiv.symm_mk, AlgEquiv.toEquiv_eq_coe,
-      AlgEquiv.symm_toEquiv_eq_symm, RingEquiv.coe_trans, RingEquiv.coe_mk, EquivLike.coe_coe,
-      Function.comp_apply, AlgEquiv.symm_apply_apply, ΦS]
-  let Φ : F' ≃+* F' := IsFractionRing.ringEquivOfRingEquiv ΦS
-  have hΦ : ∀ s : S, Φ (s : F') = ((ΦS s : S) : F') := fun s =>
-    IsFractionRing.ringEquivOfRingEquiv_algebraMap ΦS s
-  have hΦμ : ∀ z, Φ (μ z) = μ (θ z) := fun z => by
-    rw [← he, hΦ, hΦS, he]
-  have hΦK : ∀ a : K', Φ (algebraMap K' F' a) = algebraMap K' F' (τ a) := fun a => by
-    have h1 : algebraMap K' F' a = μ (a ⊗ₜ 1) := by rw [hμ_tmul, map_one, mul_one]
-    rw [h1, hΦμ, hθ, hμ_tmul, map_one, mul_one]
-  have hΦF : ∀ y : F, Φ (algebraMap F F' y) = algebraMap F F' y := fun y => by
-    have h1 : algebraMap F F' y = μ (1 ⊗ₜ y) := by rw [hμ_tmul, map_one, one_mul]
-    rw [h1, hΦμ, hθ, map_one]
-  refine ⟨⟨(Φ, (τ : K' ≃+* K')), SemilinearAut.mem_iff.mpr fun a => ?_⟩, fun a => rfl,
-    fun y => ?_⟩
-  · exact hΦK a
-  · rw [SemilinearAut.smul_def]
-    exact hΦF y
+  obtain ⟨g, base, action⟩ := (existsUnique_baseAut_eq_smul_algebraMap_eq_of_constantFieldExtension
+    K F K' F' hfg hfg' hgen 1 τ.toRingEquiv (fun a => τ.commutes a)).exists
+  exact ⟨g, base, fun y => by simpa only [one_smul] using action y⟩
 
-end SemilinearAut_exists_baseAut_eq_of_constantFieldExtension
-end AlgebraicCurves.Divisors.Semilinear.Proofs
-end ProofImplementation
-
-
-open AlgebraicCurve
-
-open AlgebraicCurves.Divisors.Semilinear.Proofs in
-open SemilinearAut_exists_baseAut_eq_of_constantFieldExtension
-  renaming solution → semilinearProof in
-theorem AlgebraicCurve.SemilinearAut.exists_baseAut_eq_of_constantFieldExtension
-    (K F K' F' : Type*)
-    [Field K] [Field F] [Field K'] [Field F'] [Algebra K F] [Algebra K' F']
-    [Algebra K K'] [Algebra F F'] [Algebra K F'] [IsScalarTower K K' F'] [IsScalarTower K F F']
-    [IsAlgClosed K] [CharZero K]
-    (hfg : ∃ x : F, Transcendental K x ∧ FiniteDimensional (IntermediateField.adjoin K ({x} : Set
-      F)) F)
-    (hfg' : ∃ x : F', Transcendental K' x ∧
-      FiniteDimensional (IntermediateField.adjoin K' ({x} : Set F')) F')
-    (hgen : IntermediateField.adjoin K' (Set.range (algebraMap F F')) = ⊤)
-    (τ : K' ≃ₐ[K] K') :
-    ∃ g : SemilinearAut K' F',
-      (∀ a : K', SemilinearAut.baseAut g a = τ a) ∧
-      ∀ y : F, g • algebraMap F F' y = algebraMap F F' y := by
-  exact semilinearProof (K := K) (F := F) (K' := K') (F' := F') (hfg := hfg) (hfg' := hfg')
-    (hgen := hgen) (τ := τ)
+end AlgebraicCurve.SemilinearAut

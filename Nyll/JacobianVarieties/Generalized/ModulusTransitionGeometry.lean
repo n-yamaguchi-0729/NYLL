@@ -6,12 +6,14 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 public import Nyll.JacobianVarieties.Generalized.ModulusNormRestriction
 public import Nyll.JacobianVarieties.Generalized.ModulusTransitionTorsor
 public import Nyll.JacobianVarieties.Generalized.GroupProjectionGeometry
 public import Nyll.JacobianVarieties.Generalized.GroupProjectionSurjective
 public import Nyll.SchemeTheory.Morphisms.GeometricallyConnectedDescent
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-! # Geometry of the actual changing-modulus transition -/
 
@@ -127,9 +129,6 @@ theorem transitionAlong_smooth_of_pos : Smooth (transitionAlong c D D' j w).hom.
     MorphismProperty.of_isPullback
       ((transitionUnitAction_isPullback c D D' j w hd').flip.map (Over.forget _))
       (groupProjection_quasiCompact c D)
-  have : MorphismProperty.DescendsAlong (@Smooth : MorphismProperty Scheme.{u})
-      (@Surjective ⊓ @Flat ⊓ @QuasiCompact) :=
-    Smooth.descendsAlong_surjective_inf_flat_inf_quasiCompact
   exact MorphismProperty.of_isPullback_of_descendsAlong
     (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact)
     ((transitionNormProductMap_isPullback c D D' j w hd hd').map (Over.forget _))
@@ -159,13 +158,15 @@ include hd hd' in
 is connected, by actual norm restriction and surjective descent. -/
 theorem transitionAlong_geometricallyConnected_of_pos :
     GeometricallyConnected (transitionAlong c D D' j w).hom.hom.hom.left := by
-  have hbc : MorphismProperty.IsStableUnderBaseChange
-      (@GeometricallyConnected : MorphismProperty Scheme.{u}) :=
-    GeometricallyConnected.eq_geometrically ▸ inferInstance
+  have : GeometricallyIrreducible (modulusNormRestriction D D' j w hd hd').left :=
+    SchemeTheory.Affine.ScalarQuotientSchemePresheaf.geometricallyIrreducible_quotientRestrictionMap
+      (positiveModulusBasis D hd) (positiveModulusBasis D' hd')
+      (modulusAlgebraRestriction D D' j w) (modulusAlgebraRestriction_surjective D D' j w)
   have hg : GeometricallyConnected (transitionNormProductMap c D D' j w hd hd').left :=
-    hbc.of_isPullback
+    MorphismProperty.of_isPullback (P := @GeometricallyConnected)
       ((transitionNormProductMap_norm_isPullback c D D' j w hd hd').map (Over.forget _))
-      (modulusNormRestriction_geometricallyConnected D D' j w hd hd')
+      (AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible
+        (modulusNormRestriction D D' j w hd hd').left)
   exact MorphismProperty.of_isPullback_of_descendsAlong (Q := @Surjective)
     ((transitionNormProductMap_isPullback c D D' j w hd hd').map (Over.forget _))
     (transitionUnitAction_surjective c D D' j w hd') hg

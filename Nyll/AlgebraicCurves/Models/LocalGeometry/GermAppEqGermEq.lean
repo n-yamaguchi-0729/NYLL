@@ -1,34 +1,27 @@
+/-
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
+-/
+
 module
 
-/-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
-Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_CurveModel_germ_app_eq_of_germ_eq_of_comp_eq_comp_of_fromSpecStalk_comp_eq.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
--/
-
 public import Nyll.AlgebraicCurves.Models.Construction.Basic
-public import Nyll.AlgebraicCurves.Geometry.Schemes.FunctionFields.RingHomFunctionFieldGermEq
+public import Nyll.SchemeTheory.FunctionFields.Functoriality
 
-/-!
-# Curve Model germ app eq of germ eq of comp eq comp of from Spec Stalk comp eq
--/
+import Nyll.AlgebraicCurves.Models.FunctionFields.GermToFunctionFieldAppEq
+import Nyll.SchemeTheory.FunctionFields.GenericFieldSourceNaturality
+
+/-! # Computing generic pullbacks from the cone of stalks -/
 
 public section
 
-section ProofImplementation
+open CategoryTheory CategoryTheory.Limits AlgebraicGeometry AlgebraicCurve Opposite
+
+universe u v
 
 namespace AlgebraicCurves.Models.Proofs
 namespace CurveModel_germ_app_eq_of_germ_eq_of_comp_eq_comp_of_fromSpecStalk_comp_eq
-
-universe u
-
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry AlgebraicCurve Opposite
 
 theorem rdt_germ_app_eq_of_fromSpecStalk_comp_eq {X : Scheme.{u}} [IsIntegral X] (h : X ⟶ X)
     (E : X.presheaf.stalk (genericPoint X) ⟶ X.presheaf.stalk (genericPoint X))
@@ -37,42 +30,15 @@ theorem rdt_germ_app_eq_of_fromSpecStalk_comp_eq {X : Scheme.{u}} [IsIntegral X]
       (op U)) :
     (X.presheaf.germ (h ⁻¹ᵁ U) (genericPoint X) hU').hom ((h.app U).hom sec) =
       E.hom ((X.presheaf.germ U (genericPoint X) hU).hom sec) := by
-  have hsub : ∀ p q : ↥(Spec (X.presheaf.stalk (genericPoint X))), p = q := by
-    intro p q
-    have : Unique (PrimeSpectrum X.functionField) := inferInstance
-    exact Subsingleton.elim (α := PrimeSpectrum X.functionField) p q
-  have hx : h.base (genericPoint X) = genericPoint X := by
-    have h1 := congrArg (fun g : Spec (X.presheaf.stalk (genericPoint X)) ⟶ X => g
-      (IsLocalRing.closedPoint (X.presheaf.stalk (genericPoint X)))) hh
-    change h (X.fromSpecStalk (genericPoint X) (IsLocalRing.closedPoint _)) =
-      X.fromSpecStalk (genericPoint X) ((Spec.map E) (IsLocalRing.closedPoint _)) at h1
-    rw [Scheme.fromSpecStalk_closedPoint] at h1
-    rw [h1, hsub ((Spec.map E) (IsLocalRing.closedPoint _)) (IsLocalRing.closedPoint _)]
-    exact Scheme.fromSpecStalk_closedPoint
-  have hins : Inseparable (genericPoint X) (h.base (genericPoint X)) := Inseparable.of_eq hx.symm
-  set φ : X.presheaf.stalk (genericPoint X) ⟶ X.presheaf.stalk (genericPoint X) :=
-    (X.presheaf.stalkCongr hins).hom ≫ h.stalkMap (genericPoint X) with hφ
-  have hφE : φ = E := by
-    have key : Spec.map φ ≫ X.fromSpecStalk (genericPoint X) = Spec.map E ≫ X.fromSpecStalk
-      (genericPoint X) := by
-      rw [← hh, hφ, Spec.map_comp, Category.assoc, ← Scheme.SpecMap_stalkMap_fromSpecStalk h]
-      congr 1
-      exact Scheme.SpecMap_stalkSpecializes_fromSpecStalk hins.ge
-    exact Spec.map_injective ((cancel_mono (X.fromSpecStalk (genericPoint X))).1 key)
-  have hU'' : h.base (genericPoint X) ∈ U := hU'
-  have e1 : (X.presheaf.germ (h ⁻¹ᵁ U) (genericPoint X) hU').hom ((h.app U).hom sec) =
-      (h.stalkMap (genericPoint X)).hom ((X.presheaf.germ U (h.base (genericPoint X)) hU'').hom
-        sec) :=
-    (Scheme.Hom.germ_stalkMap_apply h U (genericPoint X) hU'' sec).symm
-  have e2 : (X.presheaf.germ U (h.base (genericPoint X)) hU'').hom sec =
-      ((X.presheaf.stalkCongr hins).hom).hom ((X.presheaf.germ U (genericPoint X) hU).hom sec) := by
-    change _ = ((X.presheaf.germ U (genericPoint X) hU) ≫ X.presheaf.stalkSpecializes hins.ge).hom
-      sec
-    erw [TopCat.Presheaf.germ_stalkSpecializes]
-  rw [e1, e2, ← CommRingCat.comp_apply, ← hφ, hφE]
+  obtain ⟨d, eq⟩ := canonicalOfSquare h E.hom hh
+  exact (h.functionFieldMap_germ d U hU hU' sec).symm.trans (DFunLike.congr_fun eq _)
 
-theorem
-  _root_.AlgebraicCurve.CurveModel.germ_app_eq_of_germ_eq_of_comp_eq_comp_of_fromSpecStalk_comp_eq
+end CurveModel_germ_app_eq_of_germ_eq_of_comp_eq_comp_of_fromSpecStalk_comp_eq
+end AlgebraicCurves.Models.Proofs
+
+namespace AlgebraicCurve.CurveModel
+
+theorem germ_app_eq_of_germ_eq_of_comp_eq_comp_of_fromSpecStalk_comp_eq
     {K : Type u} [Field K] {L : Type u} [Field L] [Algebra K L] (M : CurveModel K L)
     {Y : Scheme.{u}} [IsIntegral Y] (φ : Y ⟶ M.C) (hφ : φ.base (genericPoint Y) = genericPoint M.C)
     (j : L →+* Y.functionField)
@@ -90,50 +56,25 @@ theorem
       (sec : Y.presheaf.obj (op U)),
       (Y.presheaf.germ U (genericPoint Y) hU).hom sec = j x →
       (Y.presheaf.germ (a ⁻¹ᵁ U) (genericPoint Y) hU').hom ((a.app U).hom sec) = j (V x) := by
-  intro x U hU hU' sec hsec
-  classical
-  have hgerm := rdt_germ_app_eq_of_fromSpecStalk_comp_eq h
-    (CommRingCat.ofHom (M.ffEquiv.toRingHom.comp ((V : L →ₐ[K] L).toRingHom.comp
-      M.ffEquiv.symm.toRingHom))) hh
-  have hηM : h.base (genericPoint M.C) = genericPoint M.C := by
-    have h1 := congrArg (fun g : Spec (M.C.presheaf.stalk (genericPoint M.C)) ⟶ M.C => g
-      (IsLocalRing.closedPoint (M.C.presheaf.stalk (genericPoint M.C)))) hh
-    change h (M.C.fromSpecStalk (genericPoint M.C) (IsLocalRing.closedPoint _)) =
-      M.C.fromSpecStalk (genericPoint M.C)
-        ((Spec.map (CommRingCat.ofHom
-          (M.ffEquiv.toRingHom.comp ((V : L →ₐ[K] L).toRingHom.comp M.ffEquiv.symm.toRingHom))))
-          (IsLocalRing.closedPoint _)) at h1
-    rw [Scheme.fromSpecStalk_closedPoint] at h1
-    have : Unique (PrimeSpectrum M.C.functionField) := inferInstance
-    rw [h1, Subsingleton.elim (α := PrimeSpectrum M.C.functionField)
-      ((Spec.map (CommRingCat.ofHom (M.ffEquiv.toRingHom.comp ((V : L →ₐ[K] L).toRingHom.comp
-        M.ffEquiv.symm.toRingHom))))
-        (IsLocalRing.closedPoint _)) (IsLocalRing.closedPoint _)]
-    exact Scheme.fromSpecStalk_closedPoint
-  obtain ⟨δ, hδ⟩ := AlgebraicGeometry.exists_ringHom_functionField_germ_eq_of_base_genericPoint_eq
-    a ha₀
-  obtain ⟨W, hW, secW, hsecW⟩ := TopCat.Presheaf.exists_germ_eq M.C.presheaf (M.ffEquiv x)
-  have hWφ : genericPoint Y ∈ φ ⁻¹ᵁ W := (Scheme.Hom.mem_preimage _).2 (by rw [hφ]; exact hW)
-  have hjx := hpin x W hW hWφ secW hsecW
-  have hWh : genericPoint M.C ∈ h ⁻¹ᵁ W := (Scheme.Hom.mem_preimage _).2 (by rw [hηM]; exact hW)
-  have hA : (M.C.presheaf.germ (h ⁻¹ᵁ W) (genericPoint M.C) hWh).hom ((h.app W).hom secW) =
-    M.ffEquiv (V x) := by
-    rw [hgerm W hW hWh secW, hsecW]
-    change M.ffEquiv ((V : L →ₐ[K] L) (M.ffEquiv.symm (M.ffEquiv x))) = M.ffEquiv (V x)
-    rw [RingEquiv.symm_apply_apply]
-    rfl
-  have hWφh : genericPoint Y ∈ φ ⁻¹ᵁ (h ⁻¹ᵁ W) := (Scheme.Hom.mem_preimage _).2
-    (by rw [hφ]; exact hWh)
-  have hjVx := hpin (V x) (h ⁻¹ᵁ W) hWh hWφh ((h.app W).hom secW) hA
-  have hWa : genericPoint Y ∈ a ⁻¹ᵁ (φ ⁻¹ᵁ W) := (Scheme.Hom.mem_preimage _).2
-    (by rw [ha₀]; exact hWφ)
-  rw [← hδ U hU hU' sec, hsec, ← hjx, hδ _ hWφ hWa, ← hjVx]
-  have key : ∀ (ψ ψ' : Y ⟶ M.C) (e : ψ = ψ') (h1 : genericPoint Y ∈ ψ ⁻¹ᵁ W) (h2 : genericPoint Y ∈
-    ψ' ⁻¹ᵁ W),
-      (Y.presheaf.germ (ψ ⁻¹ᵁ W) (genericPoint Y) h1).hom ((ψ.app W).hom secW) =
-      (Y.presheaf.germ (ψ' ⁻¹ᵁ W) (genericPoint Y) h2).hom ((ψ'.app W).hom secW) := by
-    rintro ψ ψ' rfl h1 h2; rfl
-  exact key (a ≫ φ) (φ ≫ h) ha hWa hWφh
-end CurveModel_germ_app_eq_of_germ_eq_of_comp_eq_comp_of_fromSpecStalk_comp_eq
-end AlgebraicCurves.Models.Proofs
-end ProofImplementation
+  obtain ⟨dh, pull⟩ := canonicalOfSquare h
+    (M.ffEquiv.toRingHom.comp (V.toAlgHom.toRingHom.comp M.ffEquiv.symm.toRingHom)) hh
+  have da := a.denseRange_iff_map_genericPoint_eq.mpr ha₀
+  have dφ := φ.denseRange_iff_map_genericPoint_eq.mpr hφ
+  have comm : (a.denseFieldMap da).comp (φ.denseFieldMap dφ) =
+      (φ.denseFieldMap dφ).comp (h.denseFieldMap dh) := by
+    rw [EtaleFundamentalGroups.functionFieldMap_comp_of_dense,
+      EtaleFundamentalGroups.functionFieldMap_comp_of_dense]
+    exact Scheme.Hom.functionFieldMap_congr _ _ ha _ _
+  have pin (b : L) : φ.denseFieldMap dφ (M.ffEquiv b) = j b := by
+    obtain ⟨W, hw, t, ht⟩ := M.C.presheaf.exists_germ_eq (M.ffEquiv b)
+    have mem : genericPoint Y ∈ φ ⁻¹ᵁ W := (Scheme.Hom.mem_preimage _).mpr (hφ.symm ▸ hw)
+    exact (congrArg (φ.denseFieldMap dφ) ht.symm).trans
+      ((φ.functionFieldMap_germ dφ W hw mem t).trans (hpin b W hw mem t ht))
+  intro b U hu hv s hs
+  rw [← a.functionFieldMap_germ da U hu hv s, hs, ← pin b, ← pin (V b)]
+  refine (DFunLike.congr_fun comm (M.ffEquiv b)).trans (congrArg (φ.denseFieldMap dφ) ?_)
+  rw [pull]
+  change M.ffEquiv (V (M.ffEquiv.symm (M.ffEquiv b))) = _
+  rw [RingEquiv.symm_apply_apply]
+
+end AlgebraicCurve.CurveModel

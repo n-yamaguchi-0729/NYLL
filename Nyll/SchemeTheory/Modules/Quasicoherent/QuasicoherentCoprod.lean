@@ -12,13 +12,14 @@ public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.BinaryProducts
 public import Mathlib.CategoryTheory.Limits.Shapes.BinaryProducts.BinaryProducts
+import StacksFrontier.AlgebraicGeometry.AffineQcohPushforward.Colimits
 
 /-!
 # Quasicoherence of actual binary coproducts
 
-On each affine chart the tilde adjunction carries the coproduct of the
-two section modules to the actual sheaf coproduct. Restriction preserves
-this coproduct, so the affine criterion gives global quasicoherence.
+Quasicoherent modules are closed under colimits. The binary case uses the
+diagram formed by the two modules, and an equivalence transports it to native
+sheaves of modules.
 -/
 
 @[expose] public section
@@ -31,47 +32,23 @@ open CategoryTheory Limits
 
 namespace AlgebraicGeometry.Scheme.Modules
 
-private def tildeSectionsIso {R : CommRingCat.{u}}
-    (M : (Spec R).Modules) [M.IsQuasicoherent] :
-    (tilde.functor R).obj ((moduleSpecΓFunctor (R := R)).obj M) ≅ M := by
-  let f : (tilde.functor R).obj ((moduleSpecΓFunctor (R := R)).obj M) ⟶ M :=
-    fromTildeΓ (R := R) M
-  have : IsIso (C := (Spec R).Modules) f :=
-    isIso_fromTildeΓ_of_isQuasicoherent (R := R) M
-  exact asIso (C := (Spec R).Modules) f
-
 /-- Actual binary coproducts of quasicoherent modules are quasicoherent on an affine scheme. -/
 theorem isQuasicoherent_coprod_toSpec {R : CommRingCat.{u}}
     (M N : (Spec R).Modules) [M.IsQuasicoherent] [N.IsQuasicoherent] :
     (M ⨿ N).IsQuasicoherent := by
-  let GM : ModuleCat.{u} R := (moduleSpecΓFunctor (R := R)).obj M
-  let GN : ModuleCat.{u} R := (moduleSpecΓFunctor (R := R)).obj N
-  have : PreservesColimitsOfSize.{u, u} (tilde.functor R) :=
-    (tilde.adjunction (R := R)).leftAdjoint_preservesColimits
-  let e : (tilde.functor R).obj (GM ⨿ GN) ≅ M ⨿ N :=
-    (PreservesColimitPair.iso (tilde.functor R) GM GN).symm ≪≫
-      coprod.mapIso (tildeSectionsIso M) (tildeSectionsIso N)
-  have h : ((tilde.functor R).obj (GM ⨿ GN)).IsQuasicoherent :=
-    inferInstanceAs (tilde (R := R) (GM ⨿ GN)).IsQuasicoherent
-  exact (SheafOfModules.isQuasicoherent (Spec R).ringCatSheaf).prop_of_iso
-    ((sheafOfModulesEquivalence (Spec R)).functor.mapIso e) h
+  refine Stacks.AlgebraicGeometry.QuasicoherentColimits.isQuasicoherent_colimit (pair M N) ?_
+  rintro ⟨_ | _⟩
+  · exact ‹M.IsQuasicoherent›
+  · exact ‹N.IsQuasicoherent›
 
 /-- The actual binary coproduct of quasicoherent scheme modules is quasicoherent. -/
 theorem isQuasicoherent_coprod {X : Scheme.{u}}
     (M N : X.Modules) [M.IsQuasicoherent] [N.IsQuasicoherent] :
     (M ⨿ N).IsQuasicoherent := by
-  apply isQuasicoherent_of_affineSpecRestrictions (M ⨿ N)
-  intro U hU
-  let F : X.Modules ⥤ (Spec Γ(X, U)).Modules := restrictFunctor hU.fromSpec
-  have : (F.obj M).IsQuasicoherent := isQuasicoherent_restrictFunctor hU.fromSpec M
-  have : (F.obj N).IsQuasicoherent := isQuasicoherent_restrictFunctor hU.fromSpec N
-  have : PreservesColimitsOfSize.{u, u} F :=
-    (restrictAdjunction hU.fromSpec).leftAdjoint_preservesColimits
-  have h : (F.obj M ⨿ F.obj N).IsQuasicoherent :=
-    isQuasicoherent_coprod_toSpec (F.obj M) (F.obj N)
-  let e := (sheafOfModulesEquivalence (Spec Γ(X, U))).functor.mapIso
-    (PreservesColimitPair.iso F M N)
-  exact (SheafOfModules.isQuasicoherent (Spec Γ(X, U)).ringCatSheaf).prop_of_iso e h
+  refine Stacks.AlgebraicGeometry.QuasicoherentColimits.isQuasicoherent_colimit (pair M N) ?_
+  rintro ⟨_ | _⟩
+  · exact ‹M.IsQuasicoherent›
+  · exact ‹N.IsQuasicoherent›
 
 end AlgebraicGeometry.Scheme.Modules
 

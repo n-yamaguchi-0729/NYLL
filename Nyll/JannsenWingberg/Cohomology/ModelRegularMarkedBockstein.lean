@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -53,8 +53,8 @@ theorem exists_modelRegularBocksteinFunctional (hp : 2 < p) [Finite Δ]
     (χ : Δ →* ℤ_[p]ˣ)
     (hχσ : χ (quotientProj J (TamePresentation.sigma p)) = 1)
     (hχτ : χ (quotientProj J (TamePresentation.tau p)) = h) (hh : h ^ (p - 1) = 1)
-    (u x₀ x₁ : X) (t₀ : T) (hu : u.1 = tameSection p h t₀)
-    (hx₀ : x₀.1 = generator p h .wildZero) (hx₁ : x₁.1 = generator p h .wildOne)
+    (u x₀ x₁ : X) (t₀ : T) (hu : u.val = tameSection p h t₀)
+    (hx₀ : x₀.val = generator p h .wildZero) (hx₁ : x₁.val = generator p h .wildOne)
     (E : H ≃ₗ[ZMod p] (ZMod p × ZMod p × (Δ → ZMod p)))
     (hEval : ∀ c, E c = (c (Additive.ofMul u), c (Additive.ofMul x₀),
       fun δ => c (Additive.ofMul (MulAut.conjNormal (tameSection p h (s δ)) x₁))))
@@ -82,7 +82,7 @@ theorem exists_modelRegularBocksteinFunctional (hp : 2 < p) [Finite Δ]
     s hs χ hχσ hχτ hh
   have hTrace (x : V) : tr₀ (B (i x)) = modelCharacterTrace χR x := by
     obtain ⟨a, hTame, hZero, hOne, hB⟩ := hReg x
-    have hX₀ : x₀.1 = tameSection p h 1 * generator p h .wildZero *
+    have hX₀ : x₀.val = tameSection p h 1 * generator p h .wildZero *
         (tameSection p h 1)⁻¹ := by
       simpa only [map_one, one_mul, inv_one, mul_one] using hx₀
     have hValues (δ : Δ) :
@@ -96,8 +96,7 @@ theorem exists_modelRegularBocksteinFunctional (hp : 2 < p) [Finite Δ]
       rw [hEval]
       exact Prod.ext (hTame t₀ u hu) (Prod.ext (hZero 1 x₀ hX₀) (funext hValues))
     have hIdent : a = i x := by
-      apply E.injective
-      exact hA.trans (E.apply_symm_apply (0, 0, x)).symm
+      exact (E.toEquiv.eq_symm_apply).mpr hA
     change tr₀ (modPBockstein p (i x)) = _
     rw [← hIdent]
     exact hB

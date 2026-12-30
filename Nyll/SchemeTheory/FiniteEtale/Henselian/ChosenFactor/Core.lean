@@ -10,7 +10,10 @@ public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 public import Mathlib.RingTheory.Ideal.GoingUp
 public import Mathlib.RingTheory.Localization.Ideal
 public import Mathlib.RingTheory.Smooth.Flat
-public import Nyll.SchemeTheory.FiniteEtale.Henselian.Strict
+public import Mathlib.FieldTheory.IsSepClosed
+public import Mathlib.RingTheory.Henselian
+public import Mathlib.RingTheory.LocalRing.Etale
+import StacksFrontier.RingTheory.GeometricallyReduced.TFAE
 
 /-!
 # A uniquely chosen finite étale factor over a strictly Henselian local ring
@@ -28,7 +31,7 @@ noncomputable section
 
 namespace EtaleFundamentalGroups
 
-universe u
+universe u v
 
 /-- A finite étale algebra with a unique prime over the closed point of a
 strictly Henselian local base is the base ring itself.
@@ -37,7 +40,7 @@ The unique-prime input is exactly the output supplied for the chosen finite
 idempotent factor by Tag 00UJ.  Localness, local-hom status, and faithful
 flatness are conclusions internal to the proof. -/
 theorem algebraMap_bijective_of_unique_prime_over_maximal_of_strictHenselian
-    {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
+    {R : Type u} {S : Type v} [CommRing R] [CommRing S] [Algebra R S]
     [HenselianLocalRing R] [Module.Finite R S] [Algebra.Etale R S]
     [IsSepClosed (IsLocalRing.ResidueField R)]
     (q : Ideal S) [q.IsPrime]
@@ -59,26 +62,20 @@ theorem algebraMap_bijective_of_unique_prime_over_maximal_of_strictHenselian
     have hQ_over : Q.LiesOver (IsLocalRing.maximalIdeal R) :=
       { over := (IsLocalRing.eq_maximalIdeal hQ_under_maximal).symm }
     exact hunique Q inferInstance hQ_over⟩
-  have hq_eq : q = IsLocalRing.maximalIdeal S :=
-    IsLocalRing.eq_maximalIdeal hq_maximal
-  have hcomap :
-      (IsLocalRing.maximalIdeal S).comap (algebraMap R S) =
-        IsLocalRing.maximalIdeal R := by
-    rw [← hq_eq]
-    change q.under R = IsLocalRing.maximalIdeal R
-    exact (q.over_def (IsLocalRing.maximalIdeal R)).symm
-  let : IsLocalHom (algebraMap R S) :=
-    ((IsLocalRing.local_hom_tfae (algebraMap R S)).out 5 1).mp hcomap
-  let : Module.FaithfullyFlat R S :=
-    Module.FaithfullyFlat.of_flat_of_isLocalHom
-  exact
-    algebraMap_bijective_of_henselian_of_isSepClosed_residue_of_finiteEtale_local
-      (R := R) (S := S)
+  let : IsLocalHom (algebraMap R S) := Stacks.LocalHom.isLocalHom_of_isIntegral R S
+  let : Module.FaithfullyFlat R S := Module.FaithfullyFlat.of_flat_of_isLocalHom
+  -- Zero generates the residue extension, hence also the finite local algebra.
+  have h := IsLocalRing.adjoin_residue_eq_top_iff_adjoin_eq_top (R := R) (0 : S)
+  rw [map_zero, Algebra.adjoin_singleton_zero, Algebra.adjoin_singleton_zero] at h
+  have hres := IsSepClosed.algebraMap_surjective
+    (IsLocalRing.ResidueField R) (IsLocalRing.ResidueField S)
+  exact ⟨FaithfulSMul.algebraMap_injective R S, Algebra.surjective_algebraMap_iff.mpr
+    (h.mp (Algebra.surjective_algebraMap_iff.mp hres).symm).symm⟩
 
 /-- The explicit base-algebra equivalence for the uniquely chosen finite
 étale factor over a strictly Henselian local base. -/
 noncomputable def strictHenselianChosenFactorAlgEquiv
-    {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
+    {R : Type u} {S : Type v} [CommRing R] [CommRing S] [Algebra R S]
     [HenselianLocalRing R] [Module.Finite R S] [Algebra.Etale R S]
     [IsSepClosed (IsLocalRing.ResidueField R)]
     (q : Ideal S) [q.IsPrime]

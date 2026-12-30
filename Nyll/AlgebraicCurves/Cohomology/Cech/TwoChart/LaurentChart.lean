@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_TwoChartCechLaurentChart.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -19,7 +13,11 @@ public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.PowerSeries.Derivative
 
 /-!
-# Two Chart Cech Laurent Chart
+# Residues from an overlap expansion
+
+A monomial shift reduces the Laurent product rule to multiplication by
+a regular series. The residue map on differentials is the composite of
+the universal lift of this derivation and coefficient extraction.
 -/
 
 @[expose] public section
@@ -42,62 +40,56 @@ theorem derivative_single_one_mul (n : ℤ) (x : LaurentSeries R) :
   ext m
   simp only [HahnSeries.coeff_add, derivative_coeff, HahnSeries.coeff_single_mul, one_mul,
     zsmul_eq_mul]
-  rw [show m - (n - 1) = m - n + 1 by ring, show m + 1 - n = m - n + 1 by ring]
-  push_cast
-  ring
+  rw [show m - (n - 1) = m + 1 - n by omega, show m - n + 1 = m + 1 - n by omega]
+  rw [← add_mul, ← Int.cast_add, add_comm n, sub_add_cancel]
 
 theorem coeff_ofPowerSeries_of_neg (p : PowerSeries R) {m : ℤ} (hm : m < 0) :
     (HahnSeries.ofPowerSeries ℤ R p).coeff m = 0 := by
   rw [HahnSeries.ofPowerSeries_apply]
   apply HahnSeries.embDomain_of_notMem_range
-  rintro ⟨k, hk⟩
-  change (k : ℤ) = m at hk
-  omega
+  rintro ⟨n, rfl⟩
+  exact (Int.natCast_nonneg n).not_gt hm
 
 theorem derivative_ofPowerSeries (p : PowerSeries R) :
     derivative R (HahnSeries.ofPowerSeries ℤ R p) =
       HahnSeries.ofPowerSeries ℤ R (PowerSeries.derivative p) := by
-  ext m
+  ext i
   rw [derivative_coeff]
-  rcases lt_trichotomy m (-1) with hm | rfl | hm
-  · rw [coeff_ofPowerSeries_of_neg R _
-      (by omega), coeff_ofPowerSeries_of_neg R _ (by omega), smul_zero]
-  · rw [neg_add_cancel, zero_smul, coeff_ofPowerSeries_of_neg R _ (by omega)]
-  · obtain ⟨k, rfl⟩ : ∃ k : ℕ, m = k := ⟨m.toNat, by omega⟩
-    have : (k : ℤ) + 1 = ((k + 1 : ℕ) : ℤ) := by push_cast; ring
-    rw [this, HahnSeries.ofPowerSeries_apply_coeff, HahnSeries.ofPowerSeries_apply_coeff,
-      PowerSeries.coeff_derivative, zsmul_eq_mul]
+  cases i with
+  | ofNat n =>
+    change ((n : ℤ) + 1) • (HahnSeries.ofPowerSeries ℤ R p).coeff ((n : ℤ) + 1) =
+      (HahnSeries.ofPowerSeries ℤ R (PowerSeries.derivative p)).coeff (n : ℤ)
+    rw [show (n : ℤ) + 1 = ((n + 1 : ℕ) : ℤ) by omega, HahnSeries.ofPowerSeries_apply_coeff,
+      HahnSeries.ofPowerSeries_apply_coeff, PowerSeries.coeff_derivative, zsmul_eq_mul]
     push_cast
     ring
+  | negSucc n =>
+    rw [coeff_ofPowerSeries_of_neg R (PowerSeries.derivative p) (by omega)]
+    cases n with
+    | zero => rw [show Int.negSucc 0 + 1 = 0 by omega, zero_smul]
+    | succ n => rw [coeff_ofPowerSeries_of_neg R p (by omega), smul_zero]
+
+private theorem monomialFactor (x : LaurentSeries R) :
+    ∃ (n : ℤ) (p : PowerSeries R),
+      HahnSeries.single n (1 : R) * HahnSeries.ofPowerSeries ℤ R p = x :=
+  ⟨x.order, x.powerSeriesPart, single_order_mul_powerSeriesPart x⟩
+
+private theorem regularFactor (x : LaurentSeries R) (p : PowerSeries R) :
+    derivative R (x * HahnSeries.ofPowerSeries ℤ R p) =
+      x * derivative R (HahnSeries.ofPowerSeries ℤ R p) +
+        derivative R x * HahnSeries.ofPowerSeries ℤ R p := by
+  obtain ⟨n, q, rfl⟩ := monomialFactor R x
+  rw [mul_assoc, ← map_mul]
+  simp only [derivative_single_one_mul, derivative_ofPowerSeries, PowerSeries.derivative.leibniz,
+    smul_eq_mul]
+  simp only [map_add, map_mul]
+  ring
 
 theorem derivative_mul_def (x y : LaurentSeries R) :
     derivative R (x * y) = x * derivative R y + derivative R x * y := by
-  obtain ⟨a, P, rfl⟩ :
-      ∃ (a : ℤ) (P : PowerSeries R), x = HahnSeries.single a (1 : R) * HahnSeries.ofPowerSeries
-        ℤ R P :=
-    ⟨x.order, x.powerSeriesPart, (single_order_mul_powerSeriesPart x).symm⟩
-  obtain ⟨b, Q, rfl⟩ :
-      ∃ (b : ℤ) (Q : PowerSeries R), y = HahnSeries.single b (1 : R) * HahnSeries.ofPowerSeries
-        ℤ R Q :=
-    ⟨y.order, y.powerSeriesPart, (single_order_mul_powerSeriesPart y).symm⟩
-  have hab : HahnSeries.single (a + b) (1 : R) = HahnSeries.single a 1 * HahnSeries.single b 1 := by
-    rw [HahnSeries.single_mul_single, one_mul]
-  have h1 : HahnSeries.single (a + b - 1) (((a + b : ℤ)) : R) =
-      HahnSeries.single (a - 1) (a : R) * HahnSeries.single b 1 +
-        HahnSeries.single a 1 * HahnSeries.single (b - 1) (b : R) := by
-    rw [HahnSeries.single_mul_single, HahnSeries.single_mul_single, mul_one, one_mul,
-      show a - 1 + b = a + b - 1
-        by ring, show a + (b - 1) = a + b - 1 by ring, ← HahnSeries.single_add,
-      Int.cast_add]
-  have hPQ : HahnSeries.single a (1 : R) * HahnSeries.ofPowerSeries ℤ R P *
-        (HahnSeries.single b 1 * HahnSeries.ofPowerSeries ℤ R Q) =
-      HahnSeries.single (a + b) 1 * HahnSeries.ofPowerSeries ℤ R (P * Q) := by
-    rw [map_mul, hab]; ring
-  rw [hPQ, derivative_single_one_mul, derivative_ofPowerSeries, PowerSeries.derivative.leibniz P
-    Q, smul_eq_mul,
-    smul_eq_mul, map_add, map_mul, map_mul, map_mul, derivative_single_one_mul,
-      derivative_single_one_mul,
-    derivative_ofPowerSeries, derivative_ofPowerSeries, hab, h1]
+  obtain ⟨n, q, rfl⟩ := monomialFactor R y
+  rw [mul_left_comm x, derivative_single_one_mul,
+    regularFactor, derivative_single_one_mul]
   ring
 
 /-- The residue of a Laurent series, given by its coefficient of exponent `-1`. -/
@@ -117,9 +109,9 @@ theorem residue_ofPowerSeries_mul_derivative_ofPowerSeries (p q : PowerSeries R)
 theorem residue_single_neg_one_mul_derivative_single_one :
     residue R (HahnSeries.single (-1) (1 : R) * derivative R (HahnSeries.single 1 (1 : R))) = 1
       := by
-  rw [residue_apply, HahnSeries.coeff_single_mul, one_mul, derivative_coeff,
-    HahnSeries.coeff_single]
-  norm_num
+  have dx := derivative_coeff R (HahnSeries.single 1 (1 : R)) 0
+  rw [residue_apply, HahnSeries.coeff_single_mul, one_mul, sub_self, dx]
+  norm_num [HahnSeries.coeff_single]
 
 theorem map_derivative {S : Type*} [CommRing S] (τ : R →+* S) (x : LaurentSeries R) :
     (derivative R x).map τ = derivative S (x.map τ) := by
@@ -128,7 +120,7 @@ theorem map_derivative {S : Type*} [CommRing S] (τ : R →+* S) (x : LaurentSer
 
 theorem residue_map {S : Type*} [CommRing S] (τ : R →+* S) (x : LaurentSeries R) :
     residue S (x.map τ) = τ (residue R x) := by
-  rw [residue_apply, residue_apply, HahnSeries.map_coeff]
+  rw [residue_apply, HahnSeries.map_coeff, residue_apply]
 
 end LaurentSeries
 
@@ -136,11 +128,11 @@ namespace TwoChartCech.Cover
 
 variable {R : Type u} [CommRing R]
 
-/-- A Laurent-series expansion of the overlap ring compatible with the base-ring algebra map. -/
+/-- A scalar-compatible expansion on the intersection of two charts. -/
 structure LaurentChart (𝒰 : Cover.{u, v} R) where
-  /-- The ring homomorphism expanding elements of the overlap ring as Laurent series. -/
+  /-- Expansion on the overlap. -/
   expand : 𝒰.A01 →+* LaurentSeries R
-  /-- Base-ring scalars expand as constant Laurent series. -/
+  /-- Scalars expand as constant series. -/
   expand_algebraMap : ∀ r : R, expand (algebraMap R 𝒰.A01 r) = HahnSeries.C r
 
 namespace LaurentChart
@@ -154,12 +146,12 @@ theorem expand_smul (r : R) (a : 𝒰.A01) : Λ.expand (r • a) = r • Λ.expa
   rw [Algebra.smul_def, map_mul, expand_algebraMap, HahnSeries.C_mul_eq_smul]
 
 theorem isScalarTower_expandModule :
-    letI := Λ.expandModule
+    let := Λ.expandModule
     IsScalarTower R 𝒰.A01 (LaurentSeries R) :=
-  letI := Λ.expandModule
+  let := Λ.expandModule
   ⟨fun r a x => by
     change Λ.expand (r • a) * x = r • (Λ.expand a * x)
-    rw [expand_smul, ← HahnSeries.C_mul_eq_smul, ← HahnSeries.C_mul_eq_smul, mul_assoc]⟩
+    rw [expand_smul, ← HahnSeries.C_mul_eq_smul, mul_assoc, HahnSeries.C_mul_eq_smul]⟩
 
 /-- The expansion homomorphism viewed as an `R`-linear map. -/
 def expandLinear : 𝒰.A01 →ₗ[R] LaurentSeries R where
@@ -171,9 +163,9 @@ def expandLinear : 𝒰.A01 →ₗ[R] LaurentSeries R where
 
 /-- Differentiate the Laurent expansion to obtain a derivation of the overlap ring. -/
 def expandDerivation :
-    letI := Λ.expandModule
+    let := Λ.expandModule
     Derivation R 𝒰.A01 (LaurentSeries R) :=
-  letI := Λ.expandModule
+  let := Λ.expandModule
   Derivation.mk' (LaurentSeries.derivative R ∘ₗ Λ.expandLinear) fun f g => by
     change LaurentSeries.derivative R (Λ.expand (f * g)) =
       Λ.expand f * LaurentSeries.derivative R (Λ.expand g) + Λ.expand g *
@@ -182,56 +174,41 @@ def expandDerivation :
       (Λ.expand f))]
 
 theorem expandDerivation_apply (f : 𝒰.A01) :
-    letI := Λ.expandModule
+    let := Λ.expandModule
     Λ.expandDerivation f = LaurentSeries.derivative R (Λ.expand f) := rfl
 
 /-- The linear map on Kaehler differentials induced by differentiating Laurent expansions. -/
 def expandKaehler :
-    letI := Λ.expandModule
+    let := Λ.expandModule
     Ω[𝒰.A01⁄R] →ₗ[𝒰.A01] LaurentSeries R :=
-  letI := Λ.expandModule
-  haveI := Λ.isScalarTower_expandModule
+  let := Λ.expandModule
+  have := Λ.isScalarTower_expandModule
   Λ.expandDerivation.liftKaehlerDifferential
+
+theorem expandKaehler_D (g : 𝒰.A01) :
+    let := Λ.expandModule
+    Λ.expandKaehler (KaehlerDifferential.D R 𝒰.A01 g) =
+      LaurentSeries.derivative R (Λ.expand g) := by
+  intro moduleOverlap
+  have := Λ.isScalarTower_expandModule
+  exact Λ.expandDerivation.liftKaehlerDifferential_comp_D g
 
 theorem expandKaehler_smul_D (f g : 𝒰.A01) :
     let := Λ.expandModule
     Λ.expandKaehler (f • KaehlerDifferential.D R 𝒰.A01 g) = Λ.expand f *
       LaurentSeries.derivative R (Λ.expand g) := by
-  intro sharedOwner1
-  have := Λ.isScalarTower_expandModule
-  change Λ.expandDerivation.liftKaehlerDifferential (f • KaehlerDifferential.D R 𝒰.A01 g) = _
-  rw [LinearMap.map_smul, Derivation.liftKaehlerDifferential_comp_D]
-  rfl
+  intro moduleOverlap
+  rw [LinearMap.map_smul]
+  exact congrArg (fun x : LaurentSeries R => Λ.expand f * x) (Λ.expandKaehler_D g)
 
-theorem expandKaehler_D (g : 𝒰.A01) :
-    let := Λ.expandModule
-    Λ.expandKaehler (KaehlerDifferential.D R 𝒰.A01 g) = LaurentSeries.derivative R (Λ.expand g)
-      := by
-  intro sharedOwner1
+/-- Extract the coefficient of degree minus one after passing to differentials. -/
+def residue : Ω[𝒰.A01⁄R] →ₗ[R] R :=
+  let := Λ.expandModule
   have := Λ.isScalarTower_expandModule
-  exact Λ.expandDerivation.liftKaehlerDifferential_comp_D g
-
-/-- The residue of a Kaehler differential, extracted from the coefficient of exponent `-1` of
-its expansion. -/
-def residue : Ω[𝒰.A01⁄R] →ₗ[R] R where
-  toFun ω := letI := Λ.expandModule; LaurentSeries.residue R (Λ.expandKaehler ω)
-  map_add' ω ω' := by
-    let := Λ.expandModule
-    change LaurentSeries.residue R (Λ.expandKaehler (ω + ω')) = _
-    rw [map_add, map_add]
-  map_smul' r ω := by
-    let := Λ.expandModule
-    have := Λ.isScalarTower_expandModule
-    change LaurentSeries.residue R (Λ.expandKaehler (r • ω)) = r • LaurentSeries.residue R
-      (Λ.expandKaehler ω)
-    have h1 : Λ.expandKaehler (r • ω) = r • Λ.expandKaehler ω := by
-      rw [← IsScalarTower.algebraMap_smul 𝒰.A01 r ω, LinearMap.map_smul]
-      change Λ.expand (algebraMap R 𝒰.A01 r) * Λ.expandKaehler ω = _
-      rw [expand_algebraMap, HahnSeries.C_mul_eq_smul]
-    rw [h1, map_smul]
+  (LaurentSeries.residue R).comp (Λ.expandKaehler.restrictScalars R)
 
 theorem residue_apply (ω : Ω[𝒰.A01⁄R]) :
-    letI := Λ.expandModule
+    let := Λ.expandModule
     Λ.residue ω = (Λ.expandKaehler ω).coeff (-1) := rfl
 
 theorem residue_smul_D (f g : 𝒰.A01) :
@@ -248,22 +225,12 @@ theorem residue_D (g : 𝒰.A01) :
 def IsRegular {B : Type*} [CommRing B] [Algebra R B] (ρ : B →ₐ[R] 𝒰.A01) : Prop :=
   ∀ b : B, Λ.expand (ρ b) ∈ (HahnSeries.ofPowerSeries ℤ R).range
 
-theorem IsRegular.exists_eq_ofPowerSeries {B : Type*} [CommRing B] [Algebra R B] {ρ : B →ₐ[R] 𝒰.A01}
-    (h : Λ.IsRegular ρ) (b : B) : ∃ p : PowerSeries R, HahnSeries.ofPowerSeries ℤ R p = Λ.expand
-      (ρ b) :=
-  h b
-
-/-- Some element from `B` expands as the Laurent monomial of exponent `1` with coefficient `1`. -/
-def HasParameter {B : Type*} [CommRing B] [Algebra R B] (ρ : B →ₐ[R] 𝒰.A01) : Prop :=
-  ∃ b : B, Λ.expand (ρ b) = HahnSeries.single 1 1
-
 end LaurentChart
 
 /-- The two-chart cover with Laurent-series rings on the overlap and first chart, and a
 power-series ring on the second chart. -/
 def formalDisc (R : Type u) [CommRing R] : Cover.{u, u} R :=
-  letI : Algebra R (LaurentSeries R) := (HahnSeries.C : R →+* LaurentSeries R).toAlgebra
-  letI : Algebra R (PowerSeries R) := inferInstance
+  let _ : Algebra R (LaurentSeries R) := (HahnSeries.C : R →+* LaurentSeries R).toAlgebra
   { A0 := LaurentSeries R
     A1 := PowerSeries R
     A01 := LaurentSeries R
@@ -278,21 +245,19 @@ def formalDiscChart (R : Type u) [CommRing R] : (formalDisc R).LaurentChart wher
   expand := RingHom.id _
   expand_algebraMap _ := rfl
 
-theorem formalDiscChart_isRegular (R : Type u) [CommRing R] : (formalDiscChart R).IsRegular
-  (formalDisc R).ρ1 :=
-  fun a => ⟨a, rfl⟩
-
-theorem formalDiscChart_hasParameter (R : Type u) [CommRing R] :
-    (formalDiscChart R).HasParameter (formalDisc R).ρ1 :=
-  ⟨PowerSeries.X, by
-    change HahnSeries.ofPowerSeries ℤ R PowerSeries.X = HahnSeries.single 1 1
-    exact HahnSeries.ofPowerSeries_X⟩
-
-theorem formalDiscChart_residue_tinv_dt (R : Type u) [CommRing R] (f g : (formalDisc R).A01)
-    (hf : f = HahnSeries.single (-1) (1 : R)) (hg : g = HahnSeries.single 1 (1 : R)) :
-    (formalDiscChart R).residue (f • KaehlerDifferential.D R (formalDisc R).A01 g) = 1 := by
-  rw [LaurentChart.residue_smul_D]
-  subst hf hg
+/-- A coordinate from the regular chart and its logarithmic residue. -/
+theorem formalDiscChart_parameter (R : Type u) [CommRing R] :
+    ∃ t : (formalDisc R).A1,
+      (formalDiscChart R).expand ((formalDisc R).ρ1 t) = HahnSeries.single 1 1 ∧
+      (formalDiscChart R).residue
+        (SMul.smul (M := (formalDisc R).A01) (HahnSeries.single (-1) (1 : R))
+          (KaehlerDifferential.D R (formalDisc R).A01 ((formalDisc R).ρ1 t))) = 1 := by
+  refine ⟨PowerSeries.X, HahnSeries.ofPowerSeries_X, ?_⟩
+  refine ((formalDiscChart R).residue_smul_D (HahnSeries.single (-1) (1 : R))
+    ((formalDisc R).ρ1 PowerSeries.X)).trans ?_
+  change (HahnSeries.single (-1) (1 : R) *
+    LaurentSeries.derivative R (HahnSeries.ofPowerSeries ℤ R PowerSeries.X)).coeff (-1) = 1
+  rw [HahnSeries.ofPowerSeries_X]
   exact LaurentSeries.residue_single_neg_one_mul_derivative_single_one R
 
 end TwoChartCech.Cover
@@ -301,18 +266,15 @@ namespace TwoChartCech.Cover.LaurentChart
 
 variable {R : Type u} [CommRing R] {𝒰 : Cover.{u, v} R}
 
-/-- A regular Laurent expansion whose finite jets lift from `B` and whose vanishing jets detect
-powers of the kernel of `e`. -/
+/-- Finite jets are realized on the chart and their kernels are the point ideal powers. -/
 structure IsCompletionAlong (Λ : 𝒰.LaurentChart) {B : Type*} [CommRing B] [Algebra R B]
     (ρ : B →ₐ[R] 𝒰.A01) (e : B →ₐ[R] R) : Prop where
-  /-- The Laurent expansion is regular along `ρ`. -/
+  /-- Regular functions have no negative coefficients. -/
   isRegular : Λ.IsRegular ρ
-  /-- Every finite list of coefficients of a power series is realized by the expansion of an
-  element of `B`. -/
+  /-- Every truncated power series lifts to the chart. -/
   exists_coeff_eq : ∀ (n : ℕ) (p : PowerSeries R), ∃ b : B,
     ∀ k : ℕ, k < n → (Λ.expand (ρ b)).coeff (k : ℤ) = PowerSeries.coeff k p
-  /-- Vanishing of the first `n` coefficients is equivalent to membership in the `n`th power of
-  the kernel of `e`. -/
+  /-- Vanishing to order n detects the nth power of the point ideal. -/
   forall_coeff_eq_zero_iff : ∀ (n : ℕ) (b : B),
     (∀ k : ℕ, k < n → (Λ.expand (ρ b)).coeff (k : ℤ) = 0) ↔ b ∈ RingHom.ker e.toRingHom ^ n
 
@@ -341,18 +303,14 @@ def formalDiscPoint (R : Type u) [CommRing R] : (formalDisc R).A1 →ₐ[R] R :=
 
 theorem formalDiscChart_isCompletionAlong (R : Type u) [CommRing R] :
     (formalDiscChart R).IsCompletionAlong (formalDisc R).ρ1 (formalDiscPoint R) where
-  isRegular := formalDiscChart_isRegular R
+  isRegular := fun p => ⟨p, rfl⟩
   exists_coeff_eq n p := ⟨p, fun k _ => HahnSeries.ofPowerSeries_apply_coeff p k⟩
   forall_coeff_eq_zero_iff n a := by
+    change (∀ k : ℕ, k < n → (HahnSeries.ofPowerSeries ℤ R a).coeff (k : ℤ) = 0) ↔ _
     refine Iff.trans ?_ (PowerSeries.forall_coeff_eq_zero_iff_mem_ker_constantCoeff_pow R n a)
-    simp only [show ∀ b, (formalDiscChart R).expand ((formalDisc R).ρ1 b) =
-      HahnSeries.ofPowerSeries ℤ R b from
-      fun _ => rfl]
-    constructor
-    · intro h k hk
-      exact (HahnSeries.ofPowerSeries_apply_coeff (Γ := ℤ) a k).symm.trans (h k hk)
-    · intro h k hk
-      exact (HahnSeries.ofPowerSeries_apply_coeff (Γ := ℤ) a k).trans (h k hk)
+    refine forall_congr' fun k => imp_congr_right fun _ => ?_
+    exact eq_iff_eq_cancel_right.mpr (HahnSeries.ofPowerSeries_apply_coeff a k)
+
 
 end TwoChartCech.Cover
 

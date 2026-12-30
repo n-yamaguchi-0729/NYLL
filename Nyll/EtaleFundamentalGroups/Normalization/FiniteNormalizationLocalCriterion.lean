@@ -8,12 +8,12 @@ module
 
 public import Nyll.EtaleFundamentalGroups.Normalization.FiniteFractionFieldModel
 public import Nyll.EtaleFundamentalGroups.Normalization.FiniteNormalModelNeighborhood
-public import Nyll.SchemeTheory.RingTheory.Descent.EtaleAtPrimeNormality
 public import Mathlib.Algebra.Algebra.Subalgebra.Tower
 public import Mathlib.RingTheory.LocalProperties.IntegrallyClosed
 public import Mathlib.RingTheory.Localization.AsSubring
 public import Mathlib.RingTheory.Smooth.IntegralClosure
 public import Nyll.SchemeTheory.RingTheory.Descent.EtalePrimeLocalization
+public import StacksFrontier.RingTheory.GeometricallyNormal.TFAE
 
 /-!
 # Non-Noetherian spreading for finite field normalizations
@@ -76,8 +76,7 @@ theorem finite_etale_integralClosure_of_finite_model_away
   have : Algebra.Etale R Cr := Algebra.Etale.of_equiv (eCr.restrictScalars R)
   have : IsIntegrallyClosed Cr := IsIntegrallyClosed.of_localization_maximal <| by
     intro q _ hq
-    exact (Algebra.Etale.isDomain_and_isIntegrallyClosed_of_isLocalization_atPrime
-      R Cr q (Localization.AtPrime q)).2
+    exact ((IsNormalRing.of_etale_of_isDomain R Cr).atPrime q (Localization.AtPrime q)).2
   have : Module.Finite Rr Cr := Module.Finite.of_isLocalization R C (Submonoid.powers r)
   have : Algebra.IsIntegral Rr Cr := Algebra.IsIntegral.of_finite Rr Cr
   have : IsIntegralClosure Cr Rr L := IsIntegralClosure.of_isIntegrallyClosed Cr Rr L
@@ -100,7 +99,7 @@ theorem finite_etale_integralClosure_of_finite_model_away
         (Submonoid.powers r))).trans eL.mapIntegralClosure
   let e : Cr ≃ₐ[Rr] Rr ⊗[R] integralClosure R L :=
     (IsIntegralClosure.equiv Rr Cr L (integralClosure Rr L)).trans eI.symm
-  exact ⟨Module.Finite.of_surjective e.toLinearMap e.surjective,
+  exact ⟨Module.Finite.equiv e.toLinearEquiv,
     Algebra.Etale.of_equiv e⟩
 
 /-- A finite étale localization of the actual normalization at one base

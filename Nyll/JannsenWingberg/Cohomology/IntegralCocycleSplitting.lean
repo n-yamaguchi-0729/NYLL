@@ -38,9 +38,9 @@ private def integralPrimitiveValue
     (c : (Cohomology.trivialZModPCochainsLifted p G).X 1) :
     C(G, FreeProPH2Cocycle.A p) :=
   ⟨fun g =>
-      (((Cohomology.trivialZModPCochainsLifted p G).iCycles 2).hom z).1 1 1 1 -
-        c.1 1 g,
-    continuous_const.sub (c.1 1).continuous⟩
+      (((Cohomology.trivialZModPCochainsLifted p G).iCycles 2).hom z).val 1 1 1 -
+        c.val 1 g,
+    continuous_const.sub (c.val 1).continuous⟩
 
 @[simp]
 private theorem integralPrimitiveValue_apply
@@ -48,8 +48,8 @@ private theorem integralPrimitiveValue_apply
     (c : (Cohomology.trivialZModPCochainsLifted p G).X 1)
     (g : G) :
     integralPrimitiveValue z c g =
-      (((Cohomology.trivialZModPCochainsLifted p G).iCycles 2).hom z).1 1 1 1 -
-        c.1 1 g :=
+      (((Cohomology.trivialZModPCochainsLifted p G).iCycles 2).hom z).val 1 1 1 -
+        c.val 1 g :=
   rfl
 
 /-- A homogeneous boundary gives the multiplication formula needed for a
@@ -67,22 +67,18 @@ private theorem integralPrimitiveValue_mul
   let X := Cohomology.trivialZModPLifted p G
   have hd := TopRep.homogeneousCochains.d_apply X 1 c
   have hdpoint := congrArg (fun tau => tau 1 g (g * h)) hd
-  have hcpoint := congrArg (fun tau => tau.1 1 g (g * h)) hc
+  have hcpoint := congrArg (fun tau => tau.val 1 g (g * h)) hc
   rw [hdpoint] at hcpoint
-  simp only [Nat.reduceAdd, TopRep.hom_d_succ, TopRep.d_zero,
-    TopRep.hom_ofHom, ContIntertwiningMap.sub_apply,
-    ContRepresentation.coind₁ι_toFun, ContRepresentation.coind₁Map_toFun,
-    ContinuousMap.sub_apply, ContinuousMap.const_apply,
-    ContinuousMap.comp_apply, ContinuousMap.coe_mk] at hcpoint
+  change c.val g (g * h) - (c.val 1 (g * h) - c.val 1 g) = _ at hcpoint
   have hinv := homogeneousOneCochain_leftInvariant c g g (g * h)
-  have hinv' : c.1 g (g * h) = c.1 1 h := by
+  have hinv' : c.val g (g * h) = c.val 1 h := by
     convert hinv.symm using 1
     group
   rw [hinv'] at hcpoint
   have hnorm : normalizedCocycle z g h =
-      (((Cohomology.trivialZModPCochainsLifted p G).iCycles 2).hom z).1
+      (((Cohomology.trivialZModPCochainsLifted p G).iCycles 2).hom z).val
           1 g (g * h) -
-        (((Cohomology.trivialZModPCochainsLifted p G).iCycles 2).hom z).1
+        (((Cohomology.trivialZModPCochainsLifted p G).iCycles 2).hom z).val
           1 1 1 :=
     rfl
   rw [integralPrimitiveValue_apply, integralPrimitiveValue_apply,

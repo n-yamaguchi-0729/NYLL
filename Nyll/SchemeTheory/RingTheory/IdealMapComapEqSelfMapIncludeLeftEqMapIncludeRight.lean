@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_Ideal_map_comap_eq_self_of_map_includeLeft_eq_map_includeRight.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -15,11 +9,16 @@ module
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 public import Mathlib.RingTheory.TensorProduct.Basic
 
-/-!
-# Algebra, divisors, and base change
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import StacksFrontier.RingTheory.Ideal.Annihilator.FlatBaseChange
 
-Equality of the two tensor-square images is the descent condition for an ideal along a faithfully
-flat algebra.
+/-!
+# Descent of ideals in a tensor square
+
+The contraction of an ideal is the annihilator of the class of one
+in the quotient. Stacks 07T8 identifies its extension with the
+annihilator of the corresponding tensor. This computes the contraction
+along the opposite tensor inclusion.
 -/
 
 @[expose] public section
@@ -35,182 +34,77 @@ open TensorProduct
 
 namespace Ideal
 open _root_.Ideal
-open _root_.Ideal
 
 variable {A B : Type u} [CommRing A] [CommRing B] [Algebra A B]
 
-/-- The two tensor inclusions send the ideal to the same ideal of the tensor square. -/
+/-- Compatibility of an ideal with the two projections of the tensor square. -/
 def DescentCondition (I : Ideal B) : Prop :=
-  I.map (Algebra.TensorProduct.includeLeftRingHom : B →+* B ⊗[A] B) =
-    I.map ((Algebra.TensorProduct.includeRight : B →ₐ[A] B ⊗[A] B) : B →+* B ⊗[A] B)
+  Ideal.map (Algebra.TensorProduct.includeLeftRingHom : B →+* B ⊗[A] B) I =
+    Ideal.map (Algebra.TensorProduct.includeRight : B →ₐ[A] B ⊗[A] B).toRingHom I
 
 theorem map_comap_eq_self_of_descentCondition_of_section (σ : B →ₐ[A] A) (I : Ideal B)
     (hI : DescentCondition (A := A) I) :
     (I.comap (algebraMap A B)).map (algebraMap A B) = I := by
-  refine le_antisymm Ideal.map_comap_le ?_
-  let θ : B ⊗[A] B →ₐ[A] B :=
-    Algebra.TensorProduct.lift ((Algebra.ofId A B).comp σ)
-      (AlgHom.id A B) fun _ _ => Commute.all _ _
-  have hθL : (θ : B ⊗[A] B →+* B).comp
-      (Algebra.TensorProduct.includeLeftRingHom : B →+* B ⊗[A] B) =
-      (algebraMap A B).comp (σ : B →+* A) := by
-    ext b
-    simp only [Algebra.TensorProduct.includeLeftRingHom, ZeroHom.toFun_eq_coe,
-      AddMonoidHom.toZeroHom_coe, LinearMap.toAddMonoidHom_coe, RingHom.coe_comp, RingHom.coe_coe,
-      RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, Function.comp_apply, LinearMap.flip_apply,
-      AlgebraTensorModule.mk_apply, LinearMap.coe_mk, AddHom.coe_mk,
-      Algebra.TensorProduct.lift_tmul, AlgHom.coe_comp, Algebra.ofId_apply, AlgHom.coe_id, id_eq,
-      mul_one, θ]
-  have hθR : (θ : B ⊗[A] B →+* B).comp
-      ((Algebra.TensorProduct.includeRight : B →ₐ[A] B ⊗[A] B) : B →+* B ⊗[A] B) =
-        RingHom.id B := by
-    ext b
-    simp only [RingHom.coe_comp, RingHom.coe_coe, Function.comp_apply,
-      Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.lift_tmul,
-      map_one, AlgHom.coe_id, id_eq, one_mul, RingHom.id_apply, θ]
-  have h2 : I.map (σ : B →+* A) ≤ I.comap (algebraMap A B) := by
-    rw [Ideal.map_le_iff_le_comap]
-    intro i hi
-    change algebraMap A B (σ i) ∈ I
-    have hmem : Algebra.TensorProduct.includeLeftRingHom i ∈
-        I.map ((Algebra.TensorProduct.includeRight : B →ₐ[A] B ⊗[A] B) : B →+* B ⊗[A] B) := by
-      rw [← show I.map _ = _ from hI]
-      exact Ideal.mem_map_of_mem _ hi
-    have := Ideal.mem_map_of_mem (θ : B ⊗[A] B →+* B) hmem
-    rw [Ideal.map_map, hθR, Ideal.map_id] at this
-    convert this using 1
-    exact (RingHom.congr_fun hθL i).symm
-  have h1 : I ≤ (I.map (σ : B →+* A)).map (algebraMap A B) := by
-    intro i hi
-    have hmem : ((Algebra.TensorProduct.includeRight : B →ₐ[A] B ⊗[A] B) : B →+* B ⊗[A] B) i ∈
-        I.map (Algebra.TensorProduct.includeLeftRingHom : B →+* B ⊗[A] B) := by
-      rw [show I.map _ = _ from hI]
-      exact Ideal.mem_map_of_mem _ hi
-    have := Ideal.mem_map_of_mem (θ : B ⊗[A] B →+* B) hmem
-    rw [Ideal.map_map, hθL, ← Ideal.map_map] at this
-    convert this using 1
-    exact (RingHom.congr_fun hθR i).symm
-  exact h1.trans (Ideal.map_mono h2)
-
-end Ideal
-
-namespace Ideal
-open _root_.Ideal
-open _root_.Ideal
-
-variable {A B : Type u} [CommRing A] [CommRing B] [Algebra A B]
+  let r := (Algebra.ofId A B).comp σ
+  let f := Algebra.TensorProduct.lift (AlgHom.id A B) r fun _ _ => Commute.all _ _
+  have left : f.toRingHom.comp
+      (Algebra.TensorProduct.includeLeftRingHom : B →+* B ⊗[A] B) = RingHom.id B := by
+    apply RingHom.ext
+    intro x
+    change f (x ⊗ₜ[A] (1 : B)) = x
+    unfold f
+    rw [Algebra.TensorProduct.lift_tmul, AlgHom.id_apply, map_one, mul_one]
+  have right : f.toRingHom.comp
+      (Algebra.TensorProduct.includeRight : B →ₐ[A] B ⊗[A] B).toRingHom =
+      (algebraMap A B).comp σ.toRingHom := by
+    apply RingHom.ext
+    intro x
+    change f ((1 : B) ⊗ₜ[A] x) = r x
+    unfold f
+    rw [Algebra.TensorProduct.lift_tmul, map_one, one_mul]
+  unfold DescentCondition at hI
+  have replay := congrArg (Ideal.map f.toRingHom) hI
+  rw [Ideal.map_map, Ideal.map_map, left, right, Ideal.map_id, ← Ideal.map_map] at replay
+  apply le_antisymm Ideal.map_comap_le
+  exact replay.le.trans (Ideal.map_mono (Ideal.map_le_iff_le_comap.mp replay.ge))
 
 theorem descentCondition_map (I₀ : Ideal A) : DescentCondition (A := A) (I₀.map
   (algebraMap A B)) := by
   unfold DescentCondition
   rw [Ideal.map_map, Ideal.map_map]
-  congr 1
-  ext a
-  simp only [Algebra.TensorProduct.includeLeftRingHom, ZeroHom.toFun_eq_coe,
-    AddMonoidHom.toZeroHom_coe, LinearMap.toAddMonoidHom_coe, RingHom.coe_comp, RingHom.coe_mk,
-    MonoidHom.coe_mk, OneHom.coe_mk, Function.comp_apply, LinearMap.flip_apply,
-    AlgebraTensorModule.mk_apply, LinearMap.coe_mk, AddHom.coe_mk,
-    Algebra.TensorProduct.tmul_one_eq_one_tmul, AlgHom.comp_algebraMap_of_tower,
-    Algebra.TensorProduct.algebraMap_apply]
+  exact congrArg (fun f : A →+* B ⊗[A] B => I₀.map f)
+    (RingHom.ext fun a => Algebra.TensorProduct.tmul_one_eq_one_tmul a)
 
 theorem comap_includeLeft_map_includeRight [Module.Flat A B] (I : Ideal B) :
     (I.map ((Algebra.TensorProduct.includeRight : B →ₐ[A] B ⊗[A] B) : B →+* B ⊗[A] B)).comap
         (Algebra.TensorProduct.includeLeftRingHom : B →+* B ⊗[A] B) =
       (I.comap (algebraMap A B)).map (algebraMap A B) := by
-  set I₀ := I.comap (algebraMap A B) with hI₀
-  refine le_antisymm ?_ ?_
-  · intro b hb
-    rw [Ideal.mem_comap] at hb
-    let g : B ⊗[A] B →ₐ[A] B ⊗[A] (B ⧸ I) :=
-      Algebra.TensorProduct.map (AlgHom.id A B) (Ideal.Quotient.mkₐ A I)
-    have hker : I.map ((Algebra.TensorProduct.includeRight : B →ₐ[A] B ⊗[A] B) : B →+* B ⊗[A] B) ≤
-        RingHom.ker (g : B ⊗[A] B →+* B ⊗[A] (B ⧸ I)) := by
-      rw [Ideal.map_le_iff_le_comap]
-      intro i hi
-      rw [Ideal.mem_comap, RingHom.mem_ker]
-      change g ((1 : B) ⊗ₜ[A] i) = 0
-      rw [show g ((1 : B) ⊗ₜ[A] i) = (AlgHom.id A B 1) ⊗ₜ[A] (Ideal.Quotient.mkₐ A I i) from
-        Algebra.TensorProduct.map_tmul _ _ _ _, Ideal.Quotient.mkₐ_eq_mk,
-        Ideal.Quotient.eq_zero_iff_mem.mpr hi, TensorProduct.tmul_zero]
-    have hb0 : b ⊗ₜ[A] (1 : B ⧸ I) = 0 := by
-      have := hker hb
-      simpa [g, Algebra.TensorProduct.includeLeftRingHom] using this
-    have hH : I₀ ≤ I.comap (Algebra.ofId A B : A →+* B) := le_of_eq hI₀
-    let ι : (A ⧸ I₀) →ₐ[A] (B ⧸ I) := Ideal.quotientMapₐ I (Algebra.ofId A B) hH
-    have hι : Function.Injective ι.toLinearMap :=
-      Ideal.quotientMap_injective' (I := I) (f := (Algebra.ofId A B : A →+* B)) (H := hH)
-        (le_of_eq hI₀.symm)
-    have hinj := Module.Flat.lTensor_preserves_injective_linearMap (M := B) ι.toLinearMap hι
-    have h1 : (LinearMap.lTensor B ι.toLinearMap) (b ⊗ₜ[A] (1 : A ⧸ I₀)) = 0 := by
-      rw [LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply, map_one, hb0]
-    have h2 : b ⊗ₜ[A] (1 : A ⧸ I₀) = 0 := hinj (by rw [h1, map_zero])
-    have h3 : (Ideal.Quotient.mk (I₀.map (algebraMap A B)) b) = 0 := by
-      apply (Algebra.TensorProduct.quotIdealMapEquivTensorQuot B I₀).injective
-      rw [map_zero, Algebra.TensorProduct.quotIdealMapEquivTensorQuot_mk, h2]
-    exact Ideal.Quotient.eq_zero_iff_mem.mp h3
-  · rw [Ideal.map_le_iff_le_comap]
-    intro a ha
-    rw [Ideal.mem_comap] at ha
-    rw [Ideal.mem_comap, Ideal.mem_comap]
-    have : Algebra.TensorProduct.includeLeftRingHom (algebraMap A B a) =
-        (Algebra.TensorProduct.includeRight : B →ₐ[A] B ⊗[A] B) (algebraMap A B a) := by
-      simp only [Algebra.TensorProduct.includeLeftRingHom, ZeroHom.toFun_eq_coe,
-        AddMonoidHom.toZeroHom_coe, LinearMap.toAddMonoidHom_coe, Algebra.algebraMap_eq_smul_one,
-        RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, map_smul, LinearMap.flip_apply,
-        AlgebraTensorModule.mk_apply, LinearMap.coe_mk, AddHom.coe_mk,
-        Algebra.TensorProduct.includeRight_apply]
-    rw [this]
-    exact Ideal.mem_map_of_mem _ ha
+  let q := Ideal.Quotient.mkₐ A I
+  let g := Algebra.TensorProduct.map (AlgHom.id A B) q
+  have ann : I.comap (algebraMap A B) = Ideal.torsionOf A (B ⧸ I) 1 := by
+    ext a
+    rw [Ideal.mem_comap, Ideal.mem_torsionOf_iff, Algebra.smul_def, mul_one]
+    exact Ideal.Quotient.eq_zero_iff_mem.symm
+  have ker : RingHom.ker (g : B ⊗[A] B →+* B ⊗[A] (B ⧸ I)) =
+      I.map ((Algebra.TensorProduct.includeRight : B →ₐ[A] B ⊗[A] B) : B →+* B ⊗[A] B) := by
+    have eq : RingHom.ker (q : B →+* B ⧸ I) = I := Ideal.mk_ker
+    unfold g
+    rw [Algebra.TensorProduct.lTensor_ker q Ideal.Quotient.mk_surjective, eq]
+    rfl
+  rw [← ker, ann, ann_extension_eq_ann_baseChange_elem]
+  ext b
+  rw [Ideal.mem_comap, RingHom.mem_ker, Ideal.mem_torsionOf_iff]
+  change g (b ⊗ₜ[A] (1 : B)) = 0 ↔ b • ((1 : B) ⊗ₜ[A] (1 : B ⧸ I)) = 0
+  unfold g
+  rw [Algebra.TensorProduct.map_tmul, map_one, AlgHom.id_apply,
+    TensorProduct.smul_tmul', smul_eq_mul, mul_one]
 
 theorem map_comap_eq_self_of_descentCondition [Module.FaithfullyFlat A B] (I : Ideal B)
     (hI : DescentCondition (A := A) I) :
     (I.comap (algebraMap A B)).map (algebraMap A B) = I := by
-  set iL : B →+* B ⊗[A] B := Algebra.TensorProduct.includeLeftRingHom with hiL
-  set iR : B →+* B ⊗[A] B :=
-    ((Algebra.TensorProduct.includeRight : B →ₐ[A] B ⊗[A] B) : B →+* B ⊗[A] B) with hiR
-  have hI' : I.map iL = I.map iR := hI
-  let jL : B ⊗[A] B →+* (B ⊗[A] B) ⊗[B] (B ⊗[A] B) := Algebra.TensorProduct.includeLeftRingHom
-  let jR : B ⊗[A] B →+* (B ⊗[A] B) ⊗[B] (B ⊗[A] B) :=
-    ((Algebra.TensorProduct.includeRight : (B ⊗[A] B) →ₐ[B] (B ⊗[A] B) ⊗[B] (B ⊗[A] B)) :
-      B ⊗[A] B →+* (B ⊗[A] B) ⊗[B] (B ⊗[A] B))
-  let χ₁ : B →ₐ[A] (B ⊗[A] B) ⊗[B] (B ⊗[A] B) :=
-    ((Algebra.TensorProduct.includeLeft : (B ⊗[A] B) →ₐ[B] (B ⊗[A] B) ⊗[B]
-      (B ⊗[A] B)).restrictScalars A).comp
-      (Algebra.TensorProduct.includeRight : B →ₐ[A] B ⊗[A] B)
-  let χ₂ : B →ₐ[A] (B ⊗[A] B) ⊗[B] (B ⊗[A] B) :=
-    ((Algebra.TensorProduct.includeRight : (B ⊗[A] B) →ₐ[B] (B ⊗[A] B) ⊗[B]
-      (B ⊗[A] B)).restrictScalars A).comp
-      (Algebra.TensorProduct.includeRight : B →ₐ[A] B ⊗[A] B)
-  let χ : B ⊗[A] B →ₐ[A] (B ⊗[A] B) ⊗[B] (B ⊗[A] B) :=
-    Algebra.TensorProduct.lift χ₁ χ₂ fun x y => Commute.all (χ₁ x) (χ₂ y)
-  have hχL : (χ : B ⊗[A] B →+* (B ⊗[A] B) ⊗[B] (B ⊗[A] B)).comp iL = jL.comp iR := by
-    ext b
-    simp only [Algebra.TensorProduct.includeLeftRingHom, ZeroHom.toFun_eq_coe,
-      AddMonoidHom.toZeroHom_coe, LinearMap.toAddMonoidHom_coe, RingHom.coe_comp, RingHom.coe_coe,
-      RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, Function.comp_apply, LinearMap.flip_apply,
-      AlgebraTensorModule.mk_apply, LinearMap.coe_mk, AddHom.coe_mk,
-      Algebra.TensorProduct.lift_tmul, AlgHom.coe_comp, AlgHom.coe_restrictScalars',
-      Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.includeLeft_apply,
-      Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul, χ, χ₁, χ₂, iL, jL, iR]
-    rfl
-  have hχR : (χ : B ⊗[A] B →+* (B ⊗[A] B) ⊗[B] (B ⊗[A] B)).comp iR = jR.comp iR := by
-    ext b
-    simp only [RingHom.coe_comp, RingHom.coe_coe, Function.comp_apply,
-      Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.lift_tmul, AlgHom.coe_comp,
-      AlgHom.coe_restrictScalars', Algebra.TensorProduct.includeLeft_apply,
-      Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul, χ, χ₁, χ₂, iR, jR]
-    rfl
-  have hDC : DescentCondition (A := B) (I.map iR) := by
-    change (I.map iR).map jL = (I.map iR).map jR
-    rw [Ideal.map_map, Ideal.map_map, ← hχL, ← hχR, ← Ideal.map_map, ← Ideal.map_map, hI']
-  have hsplit := map_comap_eq_self_of_descentCondition_of_section
-    (Algebra.TensorProduct.lmul'' A (S := B)) (I.map iR) hDC
-  have halg : algebraMap B (B ⊗[A] B) = iL := rfl
-  rw [halg, comap_includeLeft_map_includeRight] at hsplit
-  rw [← hI'] at hsplit
-  have := congrArg (fun J => J.comap iL) hsplit
-  rwa [← halg, Ideal.comap_map_eq_self_of_faithfullyFlat,
-    Ideal.comap_map_eq_self_of_faithfullyFlat] at this
+  unfold DescentCondition at hI
+  erw [← comap_includeLeft_map_includeRight, ← hI]
+  exact Ideal.comap_map_eq_self_of_faithfullyFlat (B := B ⊗[A] B) I
 
 end Ideal
 

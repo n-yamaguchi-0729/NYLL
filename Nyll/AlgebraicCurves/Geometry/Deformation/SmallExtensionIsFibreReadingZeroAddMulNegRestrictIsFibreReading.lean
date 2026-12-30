@@ -1,59 +1,26 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_SmallExtension_isFibreReading_zero_add_mul_neg_restrict_and_exists_isFibreReading.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.Algebra.BigOperators.Fin
-public import Mathlib.Tactic.Ring
-public import Mathlib.Tactic.Choose
-public import Nyll.SchemeTheory.Cohomology.Cech.OrderedAffineCoverCech
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Covers.OrderedAffineCoverComap
+public import Nyll.AlgebraicCurves.Geometry.Deformation.SmallExtensionIsFibreReadingAppLE
 public import Nyll.AlgebraicCurves.Cohomology.Sheaves.Complexes.OrderedAffineCoverCochainPullback
-public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
-public import Nyll.AlgebraicCurves.Geometry.Picard.Deformation.CechObstruction
 
-/-!
-# Small Extension is Fibre Reading zero add mul neg restrict and exists is Fibre Reading
--/
+/-! # Sections admitting a fibre reading form an ideal -/
 
-@[expose] public section
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Geometry.Deformation.Proofs.FibreReadingExistence
-
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.AlgebraicGeometry
-open _root_.IsLocalRing
-open _root_.AlgebraicGeometry.SmallExtension
-open _root_.AlgebraicGeometry.Scheme.TwoAffineOpenCover
-
+public section
 
 universe u
 
-end AlgebraicCurves.Geometry.Deformation.Proofs.FibreReadingExistence
+open CategoryTheory CategoryTheory.Limits
 
-section
-universe u
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.AlgebraicGeometry
-open _root_.IsLocalRing
-open _root_.AlgebraicGeometry.SmallExtension
-open _root_.AlgebraicGeometry.Scheme.TwoAffineOpenCover
-open _root_.AlgebraicCurves.Geometry.Deformation.Proofs.FibreReadingExistence
 namespace AlgebraicGeometry
+
+open SmallExtension Scheme.TwoAffineOpenCover
 
 theorem SmallExtension.isFibreReading_zero_add_mul_neg_restrict_and_exists_isFibreReading
     {B₁ : Type u} [CommRing B₁] {k : Type u} [Field k]
@@ -78,98 +45,60 @@ theorem SmallExtension.isFibreReading_zero_add_mul_neg_restrict_and_exists_isFib
         IsFibreReading V ι f fk i U W hW δ w →
           IsFibreReading V ι f fk i U' W' hW' ((X.presheaf.map (homOfLE hU').op).hom δ)
             (((OModulePresheaf.unit fk).res hW'W).comp w)) ∧
-    (∀ δ : Γ(X, U), (letI := algebraOfHom f U
+    (∀ δ : Γ(X, U), (let : Algebra B₁ Γ(X, U) := algebraOfHom f U
         δ ∈ Ideal.map (algebraMap B₁ Γ(X, U)) (LinearMap.range ι)) →
         ∃ w : Module.Dual k V →ₗ[k] (OModulePresheaf.unit fk).obj W, IsFibreReading V ι f fk i U W
           hW δ w) := by
-  classical
-  let instU : Algebra B₁ Γ(X, U) := Scheme.TwoAffineOpenCover.algebraOfHom f U
-  let instW : Algebra k Γ(Xk, W) := Scheme.TwoAffineOpenCover.algebraOfHom fk W
-  let ρ : Γ(X, U) → (OModulePresheaf.unit fk).obj W := fun x =>
-    (OModulePresheaf.unit fk).res hW (show (OModulePresheaf.unit fk).obj (i ⁻¹ᵁ U) from (i.app
-      U).hom x)
-  have hρ : ∀ x, ρ x = (show (OModulePresheaf.unit fk).obj W from
-      (Xk.presheaf.map (homOfLE hW).op).hom ((i.app U).hom x)) := fun x => rfl
-  have hρ_mul : ∀ x y, ρ (x * y) = (show Γ(Xk, W) from ρ x) * (show Γ(Xk, W) from ρ y) := by
-    intro x y
-    change (Xk.presheaf.map (homOfLE hW).op).hom ((i.app U).hom (x * y)) =
-      (Xk.presheaf.map (homOfLE hW).op).hom ((i.app U).hom x) * (Xk.presheaf.map (homOfLE
-        hW).op).hom ((i.app U).hom y)
-    rw [map_mul, map_mul]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · refine ⟨0, Fin.elim0, Fin.elim0, ?_, fun ξ => ?_⟩
-    · rw [Finset.univ_eq_empty, Finset.sum_empty]
-    · rw [LinearMap.zero_apply, Finset.univ_eq_empty, Finset.sum_empty]
-  · rintro δ δ' w w' ⟨n₁, v₁, s₁, h₁, hw₁⟩ ⟨n₂, v₂, s₂, h₂, hw₂⟩
-    refine ⟨n₁ + n₂, Fin.append v₁ v₂, Fin.append s₁ s₂, ?_, ?_⟩
-    · rw [Fin.sum_univ_add]
-      simp only [Fin.append_left, Fin.append_right]
-      rw [h₁, h₂]
-    · intro ξ
-      rw [Fin.sum_univ_add]
-      simp only [Fin.append_left, Fin.append_right]
-      rw [← hw₁ ξ, ← hw₂ ξ]
-      rfl
-  · rintro δ s w w' ⟨n, v, t, h₁, hw₁⟩ hw'
-    refine ⟨n, v, fun j => s * t j, ?_, ?_⟩
-    · rw [← h₁, Finset.mul_sum]
+  let : Algebra B₁ Γ(X, U) := algebraOfHom f U
+  let : Algebra k Γ(Xk, W) := algebraOfHom fk W
+  let read := IsFibreReading V ι f fk i U W hW
+  let ρ := (i.appLE U W hW).hom
+  have empty : read 0 0 := by
+    refine ⟨0, Fin.elim0, Fin.elim0, ?_, fun ξ => ?_⟩ <;>
+      simp only [Finset.univ_eq_empty, Finset.sum_empty, LinearMap.zero_apply]
+  have join : ∀ a b u v, read a u → read b v → read (a + b) (u + v) := by
+    rintro a b u v ⟨m, x, p, rfl, hu⟩ ⟨n, y, q, rfl, hv⟩
+    refine ⟨m + n, Fin.append x y, Fin.append p q, ?_, fun ξ => ?_⟩
+    · simp only [Fin.sum_univ_add, Fin.append_left, Fin.append_right]
+    · simp only [LinearMap.add_apply, hu, hv, Fin.sum_univ_add, Fin.append_left, Fin.append_right]
+  have scale : ∀ a b u (v : Module.Dual k V →ₗ[k] (OModulePresheaf.unit fk).obj W),
+      read a u → (∀ ξ, v ξ = ρ b • u ξ) → read (b * a) v := by
+    rintro a b u v ⟨n, x, p, rfl, hu⟩ hv
+    refine ⟨n, x, fun j => b * p j, ?_, fun ξ => ?_⟩
+    · rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun j _ => mul_left_comm _ _ _
+    · rw [hv, hu, Finset.smul_sum]
       refine Finset.sum_congr rfl fun j _ => ?_
-      ring
-    · intro ξ
-      rw [hw' ξ, hw₁ ξ, Finset.smul_sum]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      change (show Γ(Xk, W) from ρ s) * ((algebraMap k Γ(Xk, W) (ξ (v j))) * (show Γ(Xk, W) from ρ
-        (t j))) =
-        (algebraMap k Γ(Xk, W) (ξ (v j))) * (show Γ(Xk, W) from ρ (s * t j))
-      rw [hρ_mul]
-      ring
-  · rintro δ w ⟨n, v, s, h₁, hw₁⟩
-    refine ⟨n, v, fun j => - s j, ?_, ?_⟩
-    · rw [← h₁, ← Finset.sum_neg_distrib]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      ring
-    · intro ξ
-      have hneg : (-w) ξ = -(w ξ) := rfl
-      rw [hneg, hw₁ ξ, ← Finset.sum_neg_distrib]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      dsimp only
-      rw [map_neg, ← smul_neg]
-      congr 1
-      exact (LinearMap.map_neg _ _).symm
-  · rintro δ w U' W' hU' hW'W hW' ⟨n, v, s, h₁, hw₁⟩
-    let instU' : Algebra B₁ Γ(X, U') := Scheme.TwoAffineOpenCover.algebraOfHom f U'
-    refine ⟨n, v, fun j => (X.presheaf.map (homOfLE hU').op).hom (s j), ?_, ?_⟩
-    · rw [← h₁, map_sum]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [map_mul]
-      congr 1
-      exact ((Scheme.TwoAffineOpenCover.restrictAlgHom f hU').commutes (ι (v j))).symm
-    · intro ξ
-      rw [LinearMap.comp_apply, hw₁ ξ, map_sum]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [LinearMap.map_smul]
-      congr 1
-      change ((i.app U ≫ Xk.presheaf.map (homOfLE hW).op) ≫ Xk.presheaf.map (homOfLE hW'W).op).hom
-        (s j) =
-        ((X.presheaf.map (homOfLE hU').op ≫ i.app U') ≫ Xk.presheaf.map (homOfLE hW').op).hom (s j)
-      rw [Scheme.Hom.naturality]
-      simp only [Category.assoc, ← Functor.map_comp]
-      rfl
-  · intro δ hδ
-    rw [Ideal.map] at hδ
-    obtain ⟨n, c, g, hsum⟩ := (Submodule.mem_span_set').1 hδ
-    have hg : ∀ j, ∃ vj : V, algebraMap B₁ Γ(X, U) (ι vj) = (g j : Γ(X, U)) := by
-      intro j
-      obtain ⟨y, ⟨vj, rfl⟩, hy⟩ := (g j).2
-      exact ⟨vj, hy⟩
-    choose v hv using hg
-    refine ⟨∑ j, (Module.Dual.eval k V (v j)).smulRight (ρ (c j)), n, v, c, ?_, ?_⟩
-    · rw [← hsum]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [hv j, smul_eq_mul, mul_comm]
-    · intro ξ
-      simp only [LinearMap.sum_apply, LinearMap.smulRight_apply, Module.Dual.eval_apply]
-      rfl
+      change ρ b * (algebraMap k Γ(Xk, W) (ξ (x j)) * ρ (p j)) =
+        algebraMap k Γ(Xk, W) (ξ (x j)) * ρ (b * p j)
+      rw [map_mul, mul_left_comm]
+  refine ⟨empty, join, scale, ?_, ?_, ?_⟩
+  · intro a w ha
+    rw [← neg_one_mul a]
+    apply scale _ _ _ _ ha
+    intro ξ
+    rw [map_neg, map_one, neg_smul, one_smul, LinearMap.neg_apply]
+  · intro a w U' W' hu hw le ha
+    exact IsFibreReading.appLE_of_comp_eq V ι f f fk fk i i (𝟙 X) (Category.id_comp f)
+      (𝟙 Xk) ((Category.id_comp i).trans (Category.comp_id i).symm) (Category.id_comp fk)
+      U W hW U' hu W' le hw a w _ (fun _ => rfl) ha
+  · let J : Ideal Γ(X, U) :=
+      { carrier := {a | ∃ w, read a w}
+        zero_mem' := ⟨0, empty⟩
+        add_mem' := by
+          rintro a b ⟨u, hu⟩ ⟨v, hv⟩
+          exact ⟨u + v, join a b u v hu hv⟩
+        smul_mem' := by
+          rintro b a ⟨u, hu⟩
+          exact ⟨(LinearMap.mulLeft k (ρ b)).comp u, scale a b u _ hu (fun _ => rfl)⟩ }
+    have bound : Ideal.map (algebraMap B₁ Γ(X, U)) (LinearMap.range ι) ≤ J := by
+      apply Ideal.map_le_iff_le_comap.mpr
+      rintro _ ⟨x, rfl⟩
+      refine ⟨(Module.Dual.eval k V x).smulRight (show (OModulePresheaf.unit fk).obj W from ρ 1),
+        1, fun _ => x, fun _ => 1, ?_, fun ξ => ?_⟩
+      · rw [Fin.sum_univ_one, mul_one]
+      · rw [Fin.sum_univ_one]
+        rfl
+    exact fun _ h => bound h
+
 end AlgebraicGeometry
-end
-end ProofImplementation

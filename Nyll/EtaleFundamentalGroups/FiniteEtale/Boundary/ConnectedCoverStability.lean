@@ -55,13 +55,13 @@ theorem isHorizontal_and_boundaryCondition_comapFiniteEtale
     exact D.comap_components_denseRange_of_isHorizontalOver
       (specULiftZIsTerminal.from X) Y.hom hhor
   · exact Scheme.IdealSheafData.IsAmbientRegularAlongSupport.comap_of_etale
-      D.1 Y.hom hregular
+      D.val Y.hom hregular
   · exact D.exists_normalCrossingPointOfResidueCharacteristic_on_comapComponent
       Y.hom 2 hcrossing
   · intro Z hZ
     change HasGeometricallyIntegralGenericComponents
-      ((D.1.comap Y.hom).comap Z.hom)
-    rw [← D.1.comap_comp Z.hom Y.hom]
+      ((D.val.comap Y.hom).comap Z.hom)
+    rw [← D.val.comap_comp Z.hom Y.hom]
     exact hgeneric (FiniteEtale.mk (Z.hom ≫ Y.hom)) hZ
 
 end EtaleFundamentalGroups.CartierBoundary

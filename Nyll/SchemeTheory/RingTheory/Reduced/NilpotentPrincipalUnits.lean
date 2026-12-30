@@ -70,8 +70,8 @@ image ideal in the quotient ring. -/
 def principalUnitLayerMap (I J : Ideal R) (hIJ : I ^ 2 ≤ J) :
     I.principalUnits →* Multiplicative (I.map (Ideal.Quotient.mk J)) where
   toFun u := Multiplicative.ofAdd
-    ⟨Ideal.Quotient.mk J ((u.1 : R) - 1),
-      Ideal.mem_map_of_mem _ ((I.mem_principalUnits u.1).mp u.2)⟩
+    ⟨Ideal.Quotient.mk J ((u.val : R) - 1),
+      Ideal.mem_map_of_mem _ ((I.mem_principalUnits u.val).mp u.property)⟩
   map_one' := by
     apply Multiplicative.toAdd.injective
     apply Subtype.ext
@@ -80,24 +80,24 @@ def principalUnitLayerMap (I J : Ideal R) (hIJ : I ^ 2 ≤ J) :
   map_mul' u v := by
     apply Multiplicative.toAdd.injective
     apply Subtype.ext
-    change Ideal.Quotient.mk J ((u.1 : R) * (v.1 : R) - 1) =
-      Ideal.Quotient.mk J ((u.1 : R) - 1) + Ideal.Quotient.mk J ((v.1 : R) - 1)
-    have hprod : ((u.1 : R) - 1) * ((v.1 : R) - 1) ∈ J := by
+    change Ideal.Quotient.mk J ((u.val : R) * (v.val : R) - 1) =
+      Ideal.Quotient.mk J ((u.val : R) - 1) + Ideal.Quotient.mk J ((v.val : R) - 1)
+    have hprod : ((u.val : R) - 1) * ((v.val : R) - 1) ∈ J := by
       apply hIJ
       rw [pow_two]
-      exact Ideal.mul_mem_mul ((I.mem_principalUnits u.1).mp u.2)
-        ((I.mem_principalUnits v.1).mp v.2)
+      exact Ideal.mul_mem_mul ((I.mem_principalUnits u.val).mp u.property)
+        ((I.mem_principalUnits v.val).mp v.property)
     have hz := (Ideal.Quotient.eq_zero_iff_mem).mpr hprod
-    have he : (u.1 : R) * (v.1 : R) - 1 =
-        ((u.1 : R) - 1) + ((v.1 : R) - 1) +
-          ((u.1 : R) - 1) * ((v.1 : R) - 1) := by ring
+    have he : (u.val : R) * (v.val : R) - 1 =
+        ((u.val : R) - 1) + ((v.val : R) - 1) +
+          ((u.val : R) - 1) * ((v.val : R) - 1) := by ring
     rw [he, map_add, map_add, hz, add_zero]
 
 /-- The first-order map vanishes precisely at the next congruence level. -/
 theorem principalUnitLayerMap_eq_one_iff (I J : Ideal R) (hIJ : I ^ 2 ≤ J)
     (u : I.principalUnits) :
-    I.principalUnitLayerMap J hIJ u = 1 ↔ (u.1 : R) - 1 ∈ J := by
-  change (⟨Ideal.Quotient.mk J ((u.1 : R) - 1), _⟩ : I.map (Ideal.Quotient.mk J)) = 0 ↔ _
+    I.principalUnitLayerMap J hIJ u = 1 ↔ (u.val : R) - 1 ∈ J := by
+  change (⟨Ideal.Quotient.mk J ((u.val : R) - 1), _⟩ : I.map (Ideal.Quotient.mk J)) = 0 ↔ _
   rw [Subtype.ext_iff]
   exact Ideal.Quotient.eq_zero_iff_mem
 
@@ -105,7 +105,7 @@ theorem principalUnitLayerMap_eq_one_iff (I J : Ideal R) (hIJ : I ^ 2 ≤ J)
 theorem principalUnitLayerMap_ker (I J : Ideal R) (hIJ : I ^ 2 ≤ J) :
     (I.principalUnitLayerMap J hIJ).ker = J.principalUnits.subgroupOf I.principalUnits := by
   ext u
-  change I.principalUnitLayerMap J hIJ u = 1 ↔ u.1 ∈ J.principalUnits
+  change I.principalUnitLayerMap J hIJ u = 1 ↔ u.val ∈ J.principalUnits
   rw [principalUnitLayerMap_eq_one_iff, mem_principalUnits]
 
 /-- Every additive layer element lifts to the actual unit `1 + a`; its
@@ -115,7 +115,7 @@ theorem principalUnitLayerMap_surjective (I J : Ideal R) (hI : IsNilpotent I)
   intro y
   obtain ⟨a, ha, hay⟩ :=
     (Ideal.mem_map_iff_of_surjective (Ideal.Quotient.mk J) Ideal.Quotient.mk_surjective).mp
-      (Multiplicative.toAdd y).2
+      (Multiplicative.toAdd y).property
   have hunit := (isNilpotent_element_of_mem hI ha).isUnit_one_add
   let u : Rˣ := hunit.unit
   have hu : (u : R) = 1 + a := hunit.unit_spec
@@ -125,7 +125,7 @@ theorem principalUnitLayerMap_surjective (I J : Ideal R) (hI : IsNilpotent I)
   refine ⟨⟨u, hmem⟩, ?_⟩
   apply Multiplicative.toAdd.injective
   apply Subtype.ext
-  change Ideal.Quotient.mk J ((u : R) - 1) = (Multiplicative.toAdd y).1
+  change Ideal.Quotient.mk J ((u : R) - 1) = (Multiplicative.toAdd y).val
   rw [hu, add_sub_cancel_left, hay]
 
 /-- The actual principal-unit quotient is an additive ideal layer. -/

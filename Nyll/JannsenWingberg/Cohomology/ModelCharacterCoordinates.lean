@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -44,34 +44,34 @@ private theorem exists_marked_neutral_unramified {M : ℕ} (hM : 0 < M) (m : ℕ
     (hJ : (J : Subgroup T) = TamePresentation.stageKernel p M m) :
     letI : CompactSpace X := isCompact_iff_compactSpace.mp (X).toOpenSubgroup.isClosed.isCompact
     ∃ (a : X) (ν : H),
-      a.1 = tameSection p h (TamePresentation.sigma p ^ TamePresentation.frobeniusPeriod M m) ∧
-      ν (Additive.ofMul a) = 1 ∧ (∀ x : X, π x.1 = 1 → ν (Additive.ofMul x) = 0) ∧
+      a.val = tameSection p h (TamePresentation.sigma p ^ TamePresentation.frobeniusPeriod M m) ∧
+      ν (Additive.ofMul a) = 1 ∧ (∀ x : X, π x.val = 1 → ν (Additive.ofMul x) = 0) ∧
       modPBockstein p ν = 0 := by
   let : CompactSpace X := isCompact_iff_compactSpace.mp (X).toOpenSubgroup.isClosed.isCompact
   let f := TamePresentation.frobeniusPeriod M m
   have hd : ∃ d : (J : Subgroup T) →ₜ* ZHatMul,
-      ∃ a : (J : Subgroup T), a.1 = TamePresentation.sigma p ^ f ∧
+      ∃ a : (J : Subgroup T), a.val = TamePresentation.sigma p ^ f ∧
         d a = Multiplicative.ofAdd (1 : ZHat) := by
     rw [hJ]
     obtain ⟨d, _, a, ha, hda⟩ := TamePresentation.exists_stage_unramifiedDegree p hM m
     exact ⟨d, a, ha, hda⟩
   obtain ⟨d, a, ha, hda⟩ := hd
   let q : X →ₜ* (J : Subgroup T) :=
-    ⟨((π).toMonoidHom.comp (X : Subgroup _).subtype).codRestrict J (fun x => x.2),
-      ((π).continuous_toFun.comp continuous_subtype_val).subtype_mk _⟩
+    ⟨((π).toMonoidHom.comp (X : Subgroup _).subtype).codRestrict J (fun x => x.property),
+      ((π).continuous_toFun.comp continuous_subtypeVal).subtype_mk _⟩
   have hsec (t : T) : π (tameSection p h t) = t :=
     DFunLike.congr_fun (tameProjection_comp_tameSection p h) t
-  let x : X := ⟨tameSection p h a.1, by
-    change π (tameSection p h a.1) ∈ (J : Subgroup T)
+  let x : X := ⟨tameSection p h a.val, by
+    change π (tameSection p h a.val) ∈ (J : Subgroup T)
     rw [hsec]
-    exact a.2⟩
+    exact a.property⟩
   let d₀ : Additive X →ₜ+ ZHat :=
     ⟨(d.comp q).toMonoidHom.toAdditive, (d.comp q).continuous_toFun⟩
   let red := zHatReduction p (Fact.out : p.Prime).pos
   let ν := red.comp d₀
   refine ⟨x, ν, congrArg (tameSection p h) ha, ?_, ?_, modPBockstein_zHatReduction_eq_zero p d₀⟩
   · change red ((d (q x)).toAdd) = 1
-    rw [show q x = a from Subtype.ext (hsec a.1), hda]
+    rw [show q x = a from Subtype.ext (hsec a.val), hda]
     exact zHatReduction_one _ _
   · intro y hy
     change red ((d (q y)).toAdd) = 0
@@ -81,11 +81,11 @@ private theorem exists_marked_neutral_unramified {M : ℕ} (hM : 0 < M) (m : ℕ
 private theorem exists_marked_neutral_cyclotomic (χ : Δ →* ℤ_[p]ˣ)
     (hχσ : χ (quotientProj J (TamePresentation.sigma p)) = 1)
     (hχτ : χ (quotientProj J (TamePresentation.tau p)) = h) (hh : h ^ (p - 1) = 1)
-    (x₀ x₁ : X) (hx₀ : x₀.1 = generator p h .wildZero)
-    (hx₁ : x₁.1 = generator p h .wildOne) :
+    (x₀ x₁ : X) (hx₀ : x₀.val = generator p h .wildZero)
+    (hx₁ : x₁.val = generator p h .wildOne) :
     letI : CompactSpace X := isCompact_iff_compactSpace.mp (X).toOpenSubgroup.isClosed.isCompact
     ∃ ζ : H,
-      (∀ (t : T) (x : X), x.1 = tameSection p h t → ζ (Additive.ofMul x) = 0) ∧
+      (∀ (t : T) (x : X), x.val = tameSection p h t → ζ (Additive.ofMul x) = 0) ∧
       ζ (Additive.ofMul x₀) = 1 ∧
       (∀ t : T, ζ (Additive.ofMul (MulAut.conjNormal (tameSection p h t) x₁)) = 0) ∧
       modPBockstein p ζ = 0 := by
@@ -95,10 +95,10 @@ private theorem exists_marked_neutral_cyclotomic (χ : Δ →* ℤ_[p]ˣ)
   let : CompactSpace K := isCompact_iff_compactSpace.mp
     (ProCGroups.ContinuousMonoidHom.isClosed_ker (κ.comp π)).isCompact
   let v : X →ₜ* K :=
-    { toFun := fun x => ⟨x.1, MonoidHom.mem_ker.mpr (quotientProj_eq_one_iff.mpr x.2)⟩
+    { toFun := fun x => ⟨x.val, MonoidHom.mem_ker.mpr (quotientProj_eq_one_iff.mpr x.property)⟩
       map_one' := rfl
       map_mul' := fun _ _ => rfl
-      continuous_toFun := continuous_subtype_val.subtype_mk _ }
+      continuous_toFun := continuous_subtypeVal.subtype_mk _ }
   let v₀ : Additive X →ₜ+ Additive K := ⟨v.toMonoidHom.toAdditive, v.continuous_toFun⟩
   obtain ⟨a, u₀, u₁, hu₀, hu₁, ha₀, ha₁, heq, htame, hb⟩ :=
     exists_cofinal_cyclotomic_character_bockstein_eq_zero p h κ χ hχσ hχτ hh
@@ -128,8 +128,8 @@ theorem exists_factorial_characterCoordinates_and_bocksteinTrace (hp : 2 < p) [F
     letI : CompactSpace X := isCompact_iff_compactSpace.mp (X).toOpenSubgroup.isClosed.isCompact
     ∃ (u x₀ x₁ : X) (e : H ≃ₗ[ZMod p] (ZMod p × ZMod p × (Δ → ZMod p)))
       (tr : continuousCohomologyZModPLifted p X 2 →ₗ[ZMod p] ZMod p),
-      u.1 = tameSection p h (TamePresentation.sigma p ^ TamePresentation.frobeniusPeriod M m) ∧
-      x₀.1 = generator p h .wildZero ∧ x₁.1 = generator p h .wildOne ∧
+      u.val = tameSection p h (TamePresentation.sigma p ^ TamePresentation.frobeniusPeriod M m) ∧
+      x₀.val = generator p h .wildZero ∧ x₁.val = generator p h .wildOne ∧
       Function.Injective tr ∧
       (∀ c, e c = (c (Additive.ofMul u), c (Additive.ofMul x₀),
         fun δ => c (Additive.ofMul (MulAut.conjNormal (tameSection p h (s δ)) x₁)))) ∧
@@ -253,11 +253,11 @@ theorem exists_factorial_integral_characterCoordinates
       isCompact_iff_compactSpace.mp (markedPreimage π J).toOpenSubgroup.isClosed.isCompact
     ∃ (u : X) (x : Fin (n + 1) → X) (d : Additive X →ₜ+ ZHat)
       (e : H ≃ₗ[R] (R × R × (Fin n → Δ → R))),
-      u.1 = tameSection p f n s g β a b
+      u.val = tameSection p f n s g β a b
         (TamePresentation.sigma (p ^ f) ^ TamePresentation.frobeniusPeriod M k) ∧
-      (∀ i, (x i).1 = generator p f n s g β a b (.inr i)) ∧
+      (∀ i, (x i).val = generator p f n s g β a b (.inr i)) ∧
       d (Additive.ofMul u) = 1 ∧
-      (∀ y : X, π y.1 = 1 → d (Additive.ofMul y) = 0) ∧
+      (∀ y : X, π y.val = 1 → d (Additive.ofMul y) = 0) ∧
       (∀ c : H, e c = (c (Additive.ofMul u), c (Additive.ofMul (x 0)),
         fun i δ => c (Additive.ofMul
           (MulAut.conjNormal (tameSection p f n s g β a b (reps δ)) (x i.succ))))) ∧
@@ -279,14 +279,14 @@ theorem exists_factorial_integral_characterCoordinates
       (tameProjection_comp_tameSection p f n s g β a b hf) hM k J hJ
   let d : Additive X →ₜ+ ZHat := ⟨dMul.toMonoidHom.toAdditive, dMul.continuous_toFun⟩
   have hdu' : d (Additive.ofMul u) = 1 := congrArg Multiplicative.toAdd hdu
-  have hdWild' (y : X) (hy : π y.1 = 1) : d (Additive.ofMul y) = 0 :=
+  have hdWild' (y : X) (hy : π y.val = 1) : d (Additive.ofMul y) = 0 :=
     congrArg Multiplicative.toAdd (hdWild y (MonoidHom.mem_ker.mpr hy))
   let ν : H := (zHatReduction (Q : ℕ) Q.pos).comp d
   have hνu : ν (Additive.ofMul u) = 1 := by
     change zHatReduction (Q : ℕ) Q.pos (d (Additive.ofMul u)) = 1
     rw [hdu']
     exact zHatReduction_one _ _
-  have hνWild (y : X) (hy : π y.1 = 1) : ν (Additive.ofMul y) = 0 := by
+  have hνWild (y : X) (hy : π y.val = 1) : ν (Additive.ofMul y) = 0 := by
     change zHatReduction (Q : ℕ) Q.pos (d (Additive.ofMul y)) = 0
     rw [hdWild' y hy, map_zero]
   let x (i : Fin (n + 1)) : X := ⟨generator p f n s g β a b (.inr i), by
@@ -312,10 +312,10 @@ theorem exists_factorial_integral_characterCoordinates
   let κ : T →ₜ* Δ := quotientProj J
   let K := (κ.comp π).toMonoidHom.ker
   let inclusion : X →ₜ* K :=
-    { toFun := fun y => ⟨y.1, MonoidHom.mem_ker.mpr (quotientProj_eq_one_iff.mpr y.2)⟩
+    { toFun := fun y => ⟨y.val, MonoidHom.mem_ker.mpr (quotientProj_eq_one_iff.mpr y.property)⟩
       map_one' := rfl
       map_mul' := fun _ _ => rfl
-      continuous_toFun := continuous_subtype_val.subtype_mk _ }
+      continuous_toFun := continuous_subtypeVal.subtype_mk _ }
   have hWildCoordinates (c₀ : R) (v : Fin n → Δ → R) :
       ∃ c : H, e₀ c = (0, c₀, v) := by
     obtain ⟨φ, y, hy, hScalar, hRegular, hTame⟩ :=

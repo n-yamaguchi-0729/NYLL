@@ -62,13 +62,13 @@ theorem monic_eq_X_sub_C_pow_natDegree_of_primary_of_isRoot
     hcoprimeLinear.pow_left
   have hlinearMonic : linear.Monic := Polynomial.monic_X_sub_C c
   have hlinearDegree : linear.natDegree = 1 := by
-    simp [linear]
+    simp only [Polynomial.natDegree_sub_C, Polynomial.natDegree_X, linear]
   have hpowMonic : (linear ^ r).Monic := hlinearMonic.pow r
   have hRmonic : R.Monic :=
     hpowMonic.of_mul_monic_left (hfactor' ▸ hqmonic)
   have hdegrees := hprimary (linear ^ r) R hfactor' hcoprime
   have hpowDegree : (linear ^ r).natDegree = r := by
-    simp [Polynomial.natDegree_pow, hlinearDegree]
+    simp only [Polynomial.natDegree_pow, hlinearDegree, mul_one]
   have hRdegree : R.natDegree = 0 := by
     rcases hdegrees with hpow0 | hR0
     · rw [hpowDegree] at hpow0
@@ -78,7 +78,7 @@ theorem monic_eq_X_sub_C_pow_natDegree_of_primary_of_isRoot
   have hrDegree : r = q.natDegree := by
     rw [hRone, mul_one] at hfactor'
     rw [hfactor']
-    simp [Polynomial.natDegree_pow, hlinearDegree]
+    simp only [Polynomial.natDegree_pow, hlinearDegree, mul_one]
   have hqpow : q = linear ^ r := by
     simpa [hRone] using hfactor'
   calc
@@ -170,8 +170,7 @@ theorem exists_nonzero_trace_zero_of_not_mem_bot_of_coprime
   let beta : L := alpha - algebraMap K L c
   have hbetaTrace : Algebra.trace K L beta = 0 := by
     dsimp [beta, c]
-    rw [map_sub, Algebra.trace_algebraMap]
-    simp [Algebra.smul_def, n, hnK]
+    rw [map_sub, Algebra.trace_algebraMap, nsmul_eq_mul, mul_inv_cancel_left₀ hnK, sub_self]
   have hbeta0 : beta ≠ 0 := by
     intro hbeta
     apply halpha
@@ -226,6 +225,14 @@ end ImmediateInvariants
 section ImmediatePrimeToP
 
 variable {K L : Type u} [Field K] [Field L] [Algebra K L]
+private theorem valuation_div_eq_zero_of_eq
+    (w : LubinTate.Valuations.ExponentialValuation L) {x y : L}
+    (hx : x ≠ 0) (hy : y ≠ 0) (h : w x = w y) : w (x / y) = 0 := by
+  obtain ⟨r, hr⟩ := LubinTate.Valuations.exponentialValuation_exists_real_of_ne_zero w hx
+  rw [div_eq_mul_inv, w.map_mul, hr,
+    LubinTate.Valuations.exponentialValuation_inv_value w hy (h.symm.trans hr)]
+  simp only [← WithTop.coe_add, add_neg_cancel, WithTop.coe_zero]
+
 variable [FiniteDimensional K L]
 
 /-- The immediate prime-to-`p` lemma for tame ramification.
@@ -274,22 +281,12 @@ theorem finrank_eq_one_of_valueSubgroup_eq_of_residue_surjective_of_coprime
   have hbMap0 : algebraMap K L b ≠ 0 :=
     (map_ne_zero (algebraMap K L)).2 hb0
   have hepsilon0 : epsilon ≠ 0 := div_ne_zero hbeta0 hbMap0
-  obtain ⟨r, hbetaValue⟩ :=
-    LubinTate.Valuations.exponentialValuation_exists_real_of_ne_zero w hbeta0
-  have hbMapValue : w (algebraMap K L b) = (r : WithTop ℝ) := by
-    rw [hExt, hbValue]
-    exact hbetaValue
-  have hbMapInvValue :
-      w (algebraMap K L b)⁻¹ = ((-r : ℝ) : WithTop ℝ) :=
-    LubinTate.Valuations.exponentialValuation_inv_value w hbMap0 hbMapValue
-  have hepsilonValue : w epsilon = 0 := by
-    dsimp [epsilon]
-    rw [div_eq_mul_inv, w.map_mul, hbetaValue, hbMapInvValue]
-    simp only [← WithTop.coe_add, add_neg_cancel, WithTop.coe_zero]
+  have hepsilonValue : w epsilon = 0 :=
+    valuation_div_eq_zero_of_eq w hbeta0 hbMap0 (by rw [hExt, hbValue])
   have hepsilonTrace : Algebra.trace K L epsilon = 0 := by
     have hepsilonSmul : epsilon = b⁻¹ • beta := by
       dsimp [epsilon]
-      simp [Algebra.smul_def, div_eq_mul_inv, mul_comm]
+      simp only [div_eq_mul_inv, Algebra.smul_def, map_inv₀, mul_comm]
     rw [hepsilonSmul, map_smul, hbetaTrace, smul_zero]
   have hepsilonNext : (minpoly K epsilon).nextCoeff = 0 :=
     minpoly_nextCoeff_eq_zero_of_trace_eq_zero_of_coprime

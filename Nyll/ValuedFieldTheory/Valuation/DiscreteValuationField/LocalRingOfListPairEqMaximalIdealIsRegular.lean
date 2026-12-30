@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_IsLocalRing_exists_ofList_pair_eq_maximalIdeal_and_isRegular_of_isDiscreteValuationRing_quotient.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -15,16 +9,13 @@ module
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import Mathlib.RingTheory.Regular.IsSMulRegular
-public import Mathlib.Tactic.LinearCombination
+import Mathlib.RingTheory.LocalRing.RingHom.Basic
 
-/-!
-# Is Local Ring exists of List pair eq maximal Ideal and is Regular of is Discrete Valuation
-Ring quotient
--/
+/-! # A regular pair from a discrete valuation quotient -/
 
 @[expose] public section
 
-section ProofImplementation
+open scoped Pointwise
 
 namespace IsLocalRing
 
@@ -34,71 +25,31 @@ theorem exists_ofList_pair_eq_maximalIdeal_and_isRegular_of_isDiscreteValuationR
     [IsDomain (A ⧸ Ideal.span {ϖ})] [IsDiscreteValuationRing (A ⧸ Ideal.span {ϖ})] :
     ∃ t : A, Ideal.ofList [ϖ, t] = IsLocalRing.maximalIdeal A ∧ RingTheory.Sequence.IsRegular A [ϖ,
       t] := by
-  set I : Ideal A := Ideal.span {ϖ} with hI
-  obtain ⟨u, hu⟩ := IsDiscreteValuationRing.exists_irreducible (A ⧸ I)
-  have humax : IsLocalRing.maximalIdeal (A ⧸ I) = Ideal.span {u} := hu.maximalIdeal_eq
-  obtain ⟨t, rfl⟩ := Ideal.Quotient.mk_surjective u
-  have hmk : ∀ x ∈ IsLocalRing.maximalIdeal A, Ideal.Quotient.mk I x ∈ IsLocalRing.maximalIdeal (A
-    ⧸ I) := by
-    intro x hx
-    rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff] at hx ⊢
-    rintro hunit
-    obtain ⟨y, hy⟩ := hunit.exists_right_inv
-    obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
-    rw [← map_mul, ← (Ideal.Quotient.mk I).map_one, Ideal.Quotient.mk_eq_mk_iff_sub_mem, hI,
-      Ideal.mem_span_singleton'] at hy
-    obtain ⟨r, hr⟩ := hy
-    have hmem : r * ϖ ∈ IsLocalRing.maximalIdeal A := Ideal.mul_mem_left _ _ hϖ
-    have hu : IsUnit (x * y) := by
-      rw [show x * y = 1 - (-(r * ϖ)) by linear_combination -hr]
-      exact IsLocalRing.isUnit_one_sub_self_of_mem_nonunits _
-        ((IsLocalRing.mem_maximalIdeal _).mp ((IsLocalRing.maximalIdeal A).neg_mem hmem))
-    exact hx (isUnit_of_mul_isUnit_left hu)
-  have ht𝔪 : t ∈ IsLocalRing.maximalIdeal A := by
-    rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
-    intro htu
-    have : IsUnit (Ideal.Quotient.mk I t) := htu.map _
-    exact hu.not_isUnit this
-  refine ⟨t, ?_, ?_⟩
-  · apply le_antisymm
-    · rw [Ideal.ofList, Ideal.span_le]
-      intro x hx
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Set.mem_ofPred_eq] at hx
-      rcases hx with rfl | rfl
-      · exact hϖ
-      · exact ht𝔪
-    · intro x hx
-      have hx' : Ideal.Quotient.mk I x ∈ Ideal.span {Ideal.Quotient.mk I t} := by
-        rw [← humax]; exact hmk x hx
-      obtain ⟨s, hs⟩ := Ideal.mem_span_singleton'.mp hx'
-      obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective s
-      rw [← map_mul, Ideal.Quotient.mk_eq_mk_iff_sub_mem, Ideal.mem_span_singleton'] at hs
-      obtain ⟨r, hr⟩ := hs
-      have hx_eq : x = (-r) * ϖ + s * t := by linear_combination hr
-      rw [hx_eq]
-      exact Ideal.add_mem _
-        (Ideal.mul_mem_left _ _ (Ideal.subset_span List.mem_cons_self))
-        (Ideal.mul_mem_left _ _ (Ideal.subset_span (List.mem_cons_of_mem _ List.mem_cons_self)))
-  · refine RingTheory.Sequence.IsRegular.of_isWeaklyRegular_of_mem_maximalIdeal A (fun r hr => ?_)
-      ?_
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
-      · exact hϖ
-      · exact ht𝔪
-    rw [RingTheory.Sequence.isWeaklyRegular_cons_iff, RingTheory.Sequence.isWeaklyRegular_cons_iff]
-    refine ⟨fun x y hxy => mul_left_cancel₀ hϖ0
-      (by simpa only [smul_eq_mul] using hxy), ?_, RingTheory.Sequence.IsWeaklyRegular.nil _ _⟩
-    · have ht0 : Ideal.Quotient.mk I t ≠ 0 := hu.ne_zero
-      rw [isSMulRegular_quotient_iff_mem_of_smul_mem]
-      intro x hx
-      rw [Submodule.mem_smul_pointwise_iff_exists] at hx ⊢
-      obtain ⟨z, -, hz⟩ := hx
-      have hq : Ideal.Quotient.mk I t * Ideal.Quotient.mk I x = 0 := by
-        rw [← map_mul, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
-        exact ⟨z, by rw [← smul_eq_mul, ← hz, smul_eq_mul]⟩
-      have hx0 : Ideal.Quotient.mk I x = 0 := (mul_eq_zero.mp hq).resolve_left ht0
-      rw [Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton] at hx0
-      obtain ⟨w, hw⟩ := hx0
-      exact ⟨w, trivial, by rw [smul_eq_mul, hw]⟩
+  let I : Ideal A := Ideal.span {ϖ}
+  let B := A ⧸ I
+  let q : A →+* B := Ideal.Quotient.mk I
+  have hq : Function.Surjective q := Ideal.Quotient.mk_surjective
+  have : IsLocalHom q := IsLocalHom.of_surjective q hq
+  obtain ⟨u, hu⟩ := IsDiscreteValuationRing.exists_irreducible B
+  obtain ⟨t, rfl⟩ := hq u
+  have hMax : (Ideal.span {q t}).comap q = maximalIdeal A :=
+    (congrArg (Ideal.comap q) hu.maximalIdeal_eq.symm).trans
+      (IsLocalRing.maximalIdeal_comap q)
+  have hPair : Ideal.ofList [ϖ, t] = maximalIdeal A := by
+    rw [Ideal.ofList_cons, Ideal.ofList_singleton, ← Ideal.comap_map_quotientMk I,
+      Ideal.map_span, Set.image_singleton]
+    exact hMax
+  have ht : t ∈ maximalIdeal A := hMax ▸ Ideal.mem_span_singleton_self (q t)
+  refine ⟨t, hPair, RingTheory.Sequence.IsRegular.of_isWeaklyRegular_of_mem_maximalIdeal A
+    (fun r hr ↦ (List.mem_pair.mp hr).elim (· ▸ hϖ) (· ▸ ht)) ?_⟩
+  have hSpan : ϖ • (⊤ : Ideal A) = I := by
+    rw [← Submodule.ideal_span_singleton_smul, Ideal.smul_eq_mul, Ideal.mul_top]
+  let e : QuotSMulTop ϖ A ≃ₗ[A] B :=
+    (Ideal.quotientEquivAlgOfEq A hSpan).toLinearEquiv
+  have htRegular : IsSMulRegular B t := (IsRegular.of_ne_zero hu.ne_zero).left
+  apply (RingTheory.Sequence.isWeaklyRegular_cons_iff A ϖ [t]).mpr
+  exact ⟨(IsRegular.of_ne_zero hϖ0).left,
+    (RingTheory.Sequence.isWeaklyRegular_singleton_iff _ _).mpr
+      ((e.isSMulRegular_congr t).mpr htRegular)⟩
+
 end IsLocalRing
-end ProofImplementation

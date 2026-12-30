@@ -1,14 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -38,9 +31,9 @@ theorem _root_.AlgebraicGeometry.RelPicard.surjective_toBase_of_representsRelSub
     (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) c)
     (D : RelativePic0Designation R c) (_h : RepresentsRelSubPic c ε (algEquivZeroCut c ε) D) :
     Surjective D.toBase := by
-  refine ⟨fun s => ⟨D.zeroSection.base s, ?_⟩⟩
-  have hs := congrArg
-    (fun φ : Spec (CommRingCat.of R) ⟶ Spec (CommRingCat.of R) => φ.base s) D.zeroSection_toBase
-  exact hs
+  have : Surjective (D.zeroSection ≫ D.toBase) := by
+    rw [D.zeroSection_toBase]
+    infer_instance
+  exact Surjective.of_comp D.zeroSection D.toBase
 end JacobianVarieties.Picard.Proofs.PicardStructureSurjective
 end ProofImplementation

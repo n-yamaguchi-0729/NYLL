@@ -67,9 +67,7 @@ noncomputable def integralClosureTwoIntegralBasesAlgEquiv :
     integralClosureIntegralBaseAlgEquiv
   let eC : integralClosure C L ≃ₐ[C] integralClosure A L :=
     integralClosureIntegralBaseAlgEquiv
-  refine
-    { toRingEquiv := eB.toRingEquiv.trans eC.symm.toRingEquiv
-      commutes' := ?_ }
+  refine AlgEquiv.ofCommutes (eB.toRingEquiv.trans eC.symm.toRingEquiv) ?_
   intro b
   change eC.symm (eB (algebraMap B (integralClosure B L) b)) =
     eC.symm (algebraMap B (integralClosure A L) b)

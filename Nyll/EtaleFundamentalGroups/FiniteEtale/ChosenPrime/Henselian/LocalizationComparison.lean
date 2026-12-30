@@ -195,14 +195,13 @@ noncomputable def
     let Dₚ := Localization.AtPrime Q
     let : Algebra Cₚ Dₚ :=
       Localization.AtPrime.algebraOfLiesOver P Q
-    let : Algebra R Dₚ :=
+    let alg : Algebra R Dₚ :=
       ((algebraMap Cₚ Dₚ).comp (algebraMap R Cₚ)).toAlgebra
+    let : SMul R Dₚ := alg.toSMul
     Dₚ ≃ₐ[R] Localization.AtPrime q := by
   intro Q sharedOwner1 sharedOwner2 sharedOwner3 Cₚ Dₚ sharedOwner4
   let defaultRDAlgebra : Algebra R Dₚ := inferInstance
-  let Edefault :
-      @AlgEquiv R Dₚ (Localization.AtPrime q)
-        _ _ _ defaultRDAlgebra _ :=
+  let Edefault : Dₚ ≃ₐ[R] Localization.AtPrime q :=
     etaleChosenLocalFactor_henselian_inputPrimeAlgEquiv
       (R := R) P hres e P' heP' q hP'q
   let ERing : Dₚ ≃+* Localization.AtPrime q := Edefault.toRingEquiv
@@ -210,7 +209,7 @@ noncomputable def
       ERing (@algebraMap R Dₚ _ _ defaultRDAlgebra r) =
         algebraMap R (Localization.AtPrime q) r :=
     Edefault.commutes r
-  intro rDAlgebra
+  intro rDAlgebra smulRD
   letI : SMul R Dₚ := defaultRDAlgebra.toSMul
   letI : Algebra R Dₚ := defaultRDAlgebra
   letI : IsScalarTower R C Cₚ :=
@@ -230,9 +229,7 @@ noncomputable def
       ← IsScalarTower.algebraMap_apply C Cₚ Dₚ]
   letI : SMul R Dₚ := rDAlgebra.toSMul
   letI : Algebra R Dₚ := rDAlgebra
-  refine
-    { toRingEquiv := ERing
-      commutes' := fun r ↦ ?_ }
+  refine AlgEquiv.ofCommutes (R := R) ERing fun r ↦ ?_
   rw [hsource]
   exact hdefaultCommutes r
 

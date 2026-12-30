@@ -8,7 +8,7 @@ module
 
 public import Nyll.SchemeTheory.Divisors.Basic
 public import Nyll.SchemeTheory.Divisors.LocalComplement
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Nyll.ArithmeticProjectiveLine.Coverings.DyadicNormalCrossingsQuotient
 public import Nyll.ArithmeticProjectiveLine.NormalCrossings.FullSectionPadicNormalCrossings
 public import Nyll.ArithmeticProjectiveLine.Sections.RationalSection

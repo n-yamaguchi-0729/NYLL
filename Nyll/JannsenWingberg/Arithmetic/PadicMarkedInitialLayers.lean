@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -65,8 +65,8 @@ private theorem exists_actualPadicFiniteExtension_markedCupComparison
     ∀ (g : ℤ_[p]ˣ) (β : T → ℤ_[p]ˣ) (a b : ℤ)
       (eT : T ≃ₜ* LocalTame.TameQuotient 𝒪[K] K (SeparableClosure K) QK),
       (LocalTame.degree 𝒪[K] K (SeparableClosure K) QK).comp
-          (ContinuousMonoidHom.toContinuousMonoidHom eT) = TamePresentation.degree (p ^ f) →
-      let πAr := (ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp
+          (ContinuousMonoidHom.ofClass eT) = TamePresentation.degree (p ^ f) →
+      let πAr := (ContinuousMonoidHom.ofClass eT.symm).comp
         (LocalTame.projection 𝒪[K] K (SeparableClosure K) QK)
       ∀ (sAr : T →ₜ* Gal(SeparableClosure K/K))
         (hsAr : πAr.comp sAr = ContinuousMonoidHom.id T)
@@ -233,6 +233,30 @@ private theorem exists_actualPadicFiniteExtension_markedCupComparison
           uM xM huM hxM E hEvalM trM hNormM c
   exact ⟨trAr, eH, hCupCompare, hBockCompare, hENu, hEW, hPointEval⟩
 
+/-- If the section on the chosen tame level dies in the finite quotient,
+its full preimage maps onto the kernel of the induced marking. -/
+private theorem markedPreimage_image_of_section
+    {G T : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+    [Group T] [TopologicalSpace T] [T2Space T]
+    (π : G →ₜ* T) (hπ : Function.Surjective π) (s : T →ₜ* G)
+    (hs : π.comp s = ContinuousMonoidHom.id T)
+    (U : OpenNormalSubgroup G) (J : OpenNormalSubgroup T)
+    (hSection : ∀ t ∈ J.toSubgroup, quotientProj U (s t) = 1) :
+    (markedPreimage π J).toSubgroup.map (quotientProj U).toMonoidHom =
+      (quotientMarking π hπ U).toMonoidHom.ker := by
+  let I := markedImage π hπ U
+  have hJI : J.toSubgroup ≤ I.toSubgroup := fun t ht =>
+    ⟨s t, OpenNormalSubgroup.quotientProj_eq_one_iff.mp (hSection t ht), DFunLike.congr_fun hs t⟩
+  have hI : I.toSubgroup = U.toSubgroup.map π.toMonoidHom := rfl
+  have hle : U.toSubgroup ≤ I.toSubgroup.comap π.toMonoidHom :=
+    Subgroup.le_comap_map π.toMonoidHom U.toSubgroup
+  change (J.toSubgroup.comap π.toMonoidHom).map (QuotientGroup.mk' U.toSubgroup) =
+    (QuotientGroup.map U.toSubgroup I.toSubgroup π.toMonoidHom hle).ker
+  rw [QuotientGroup.ker_map]
+  refine le_antisymm (Subgroup.map_mono (Subgroup.comap_mono hJI)) ?_
+  rw [hI, Subgroup.comap_map_eq, Subgroup.map_sup, QuotientGroup.map_mk'_self, bot_sup_eq]
+  exact Subgroup.map_mono (MonoidHom.ker_le_comap _ _)
+
 /-- For each finite model quotient, the original marked arithmetic data give
 the first two wild layers with the prescribed tame marking. -/
 theorem exists_actualPadicFiniteExtension_markedInitialLayers
@@ -253,8 +277,8 @@ theorem exists_actualPadicFiniteExtension_markedInitialLayers
     ∀ (g : ℤ_[p]ˣ) (β : T → ℤ_[p]ˣ) (a b : ℤ)
       (eT : T ≃ₜ* LocalTame.TameQuotient 𝒪[K] K (SeparableClosure K) QK),
       (LocalTame.degree 𝒪[K] K (SeparableClosure K) QK).comp
-          (ContinuousMonoidHom.toContinuousMonoidHom eT) = TamePresentation.degree (p ^ f) →
-      let πAr := (ContinuousMonoidHom.toContinuousMonoidHom eT.symm).comp
+          (ContinuousMonoidHom.ofClass eT) = TamePresentation.degree (p ^ f) →
+      let πAr := (ContinuousMonoidHom.ofClass eT.symm).comp
         (LocalTame.projection 𝒪[K] K (SeparableClosure K) QK)
       ∀ (ζ : SeparableClosure K) (hζ : IsPrimitiveRoot ζ ((p ^ depth) ^ 2))
         (hRoot : IsPrimitiveRoot (ζ ^ (p ^ depth)) (p ^ depth))
@@ -345,49 +369,9 @@ theorem exists_actualPadicFiniteExtension_markedInitialLayers
   have hSection (t : T) (ht : t ∈ J.toSubgroup) : qU (sX t) = 1 := by
     have hkill : cU (πAr (sAr t)) = 1 := hJV ht
     exact (congrArg cU (DFunLike.congr_fun hsAr t)).symm.trans hkill
-  have hModelImage : XModel.map qU.toMonoidHom =
-      πX.toMonoidHom.ker.map qU.toMonoidHom := by
-    apply le_antisymm
-    · rintro _ ⟨x, hx, rfl⟩
-      have hπx : πX x ∈ J.toSubgroup := hx
-      have hπs : πX (sX (πX x)) = πX x := DFunLike.congr_fun hsX _
-      refine ⟨x * (sX (πX x))⁻¹, MonoidHom.mem_ker.mpr ?_, ?_⟩
-      · change πX (x * (sX (πX x))⁻¹) = 1
-        rw [map_mul, map_inv, hπs, mul_inv_cancel]
-      · change qU (x * (sX (πX x))⁻¹) = qU x
-        rw [map_mul, map_inv, hSection (πX x) hπx, inv_one, mul_one]
-    · apply Subgroup.map_mono
-      intro x hx
-      change πX x ∈ J.toSubgroup
-      rw [show πX x = 1 from MonoidHom.mem_ker.mp hx]
-      exact J.one_mem
-  let I := markedImage πX hπX U
-  let marking := quotientMarking πX hπX U
-  have hI : I.toSubgroup = U.toSubgroup.map πX.toMonoidHom := rfl
-  have hWildImage : πX.toMonoidHom.ker.map qU.toMonoidHom =
-      marking.toMonoidHom.ker := by
-    have hMapIncl : U.toSubgroup ≤ I.toSubgroup.comap πX.toMonoidHom := by
-      rw [hI]
-      exact Subgroup.le_comap_map πX.toMonoidHom U.toSubgroup
-    symm
-    change (QuotientGroup.map U.toSubgroup I.toSubgroup πX.toMonoidHom hMapIncl).ker = _
-    rw [QuotientGroup.ker_map, hI, Subgroup.comap_map_eq, Subgroup.map_sup,
-      QuotientGroup.map_mk'_self, bot_sup_eq]
-    exact congrArg (fun q : GX →* H => πX.toMonoidHom.ker.map q)
-      (OpenNormalSubgroup.quotientProj_toMonoidHom U).symm
-  have hImage : XModel.map qU.toMonoidHom = marking.toMonoidHom.ker :=
-    hModelImage.trans hWildImage
+  have hImage := markedPreimage_image_of_section πX hπX sX hsX U J hSection
   have hJχT : J.toSubgroup ≤ χT.toMonoidHom.ker := hJχ
   let χ : Δ →* Rˣ := QuotientGroup.lift J.toSubgroup χT.toMonoidHom hJχT
-  have hχ (t : T) : χ (quotientProj J t) = χT t := rfl
-  have hχσ : (χ (quotientProj J (TamePresentation.sigma (p ^ f))) : R) =
-      PadicInt.toZModPow depth (g : ℤ_[p]) := hχTσ
-  have hχτ : χ (quotientProj J (TamePresentation.tau (p ^ f))) ^ (p - 1) = 1 := hχTτ
-  have hβGlobal (t : T) : PadicInt.toZModPow depth (β t : ℤ_[p]) =
-      (↑((χ (quotientProj J t))⁻¹) : R) := hβT t
-  have hβseq (j : ℕ) : PadicInt.toZModPow depth
-      (β (TamePresentation.tau (p ^ f) ^ j) : ℤ_[p]) =
-        (↑((χ (quotientProj J (TamePresentation.tau (p ^ f))))⁻¹) : R) ^ j := hβTseq j
   have hJψ : J.toSubgroup ≤ ψ.toMonoidHom.ker := by
     intro t ht
     apply MonoidHom.mem_ker.mpr
@@ -400,48 +384,34 @@ theorem exists_actualPadicFiniteExtension_markedInitialLayers
   have hχ₂σ : (χ₂ (quotientProj J (TamePresentation.sigma (p ^ f))) :
       ZMod (p ^ (depth * 2))) = PadicInt.toZModPow (depth * 2) (g : ℤ_[p]) :=
     congrArg Units.val hψσ
-  have hχ₂τ : χ₂ (quotientProj J (TamePresentation.tau (p ^ f))) ^ (p - 1) = 1 := hψτPower
-  have hβ₂ (j : ℕ) : PadicInt.toZModPow (depth * 2)
-      (β (TamePresentation.tau (p ^ f) ^ j) : ℤ_[p]) =
-        (↑((χ₂ (quotientProj J (TamePresentation.tau (p ^ f))))⁻¹) :
-          ZMod (p ^ (depth * 2))) ^ j := hβ₂T j
   obtain ⟨aAr, dAr, zAr, haAr, hdA, hdWild, hdInv, hEvalArPoint,
     hRootA, hzAr, hzArAction⟩ := hMarked
-  let gAr : XAr := ⟨gWild.val, by
-    change πAr gWild.val ∈ J.toSubgroup
-    have hgKer : gWild.val ∈ πAr.toMonoidHom.ker := hKerAr.symm ▸ gWild.property
-    rw [show πAr gWild.val = 1 from MonoidHom.mem_ker.mp hgKer]
-    exact J.one_mem⟩
-  have hgAr : (hζ.autToPow K gAr.val : ZMod ((p ^ depth) ^ 2)) =
-      1 - ((p ^ depth : ℕ) : ZMod ((p ^ depth) ^ 2)) := hgWild
+  let gAr : XAr := ⟨gWild.val, MonoidHom.ker_le_comap πAr.toMonoidHom J.toSubgroup
+    (show gWild.val ∈ πAr.toMonoidHom.ker from hKerAr.symm ▸ gWild.property)⟩
   let νAr : ContinuousH1ZMod (p := p ^ depth) (G := XAr) :=
     (zHatReduction (p ^ depth) Qcoef.pos).comp
       ⟨dAr.toMonoidHom.toAdditive, dAr.continuous_toFun⟩
-  let wAr := reduceZModCharacter
-    (dvd_pow_self (p ^ depth) (by decide : (2 : ℕ) ≠ 0)) zAr
   have hνWild (x : XAr) (hx : (x : Gal(SeparableClosure K/K)) ∈ P) :
       νAr (Additive.ofMul x) = 0 := by
     have hxKer : (x : Gal(SeparableClosure K/K)) ∈ πAr.toMonoidHom.ker := hKerAr.symm ▸ hx
     change zHatReduction (p ^ depth) Qcoef.pos (dAr x).toAdd = 0
     rw [hdWild x hxKer]
     exact map_zero _
-  have suppliedRepresentatives :=
-    (OpenNormalSubgroup.quotientProj_surjective J).hasRightInverse
-  obtain ⟨reps, hReps⟩ := suppliedRepresentatives
+  obtain ⟨reps, hReps⟩ := (OpenNormalSubgroup.quotientProj_surjective J).hasRightInverse
   let mReg := Fintype.card (Fin n × Δ)
   let ε : Fin mReg ≃ Fin n × Δ := (Fintype.equivFin (Fin n × Δ)).symm
   have suppliedModelFirstLayer :=
     FiniteExtensionModel.exists_integralFirstLayerPresentation p f n depth hf g β a b J
-      hp hM kStage hJ reps hReps χ hχσ hχτ hβseq (Model.scalarFirstCoordinatesIndex ε)
+      hp hM kStage hJ reps hReps χ hχTσ hχTτ hβTseq (Model.scalarFirstCoordinatesIndex ε)
   obtain ⟨uM, xM, E, rM, huM, hxM, hEvalM, hrM, hKerM, hUM, hX0M, hXiM, C, hCM⟩ :=
     suppliedModelFirstLayer
   have suppliedRawTrace :=
     FiniteExtensionModel.exists_injective_modelH2_primePower_trace_on_tamePreimage
-      p hp f n depth depth hf le_rfl g β a b J reps hReps χ hχσ hχτ hβseq
+      p hp f n depth depth hf le_rfl g β a b J reps hReps χ hχTσ hχTτ hβTseq
   obtain ⟨tr₀, htr₀, _⟩ := suppliedRawTrace
   have suppliedNormalizedTrace :=
     FiniteExtensionModel.exists_normalized_integral_markedH2Trace
-      p f n depth hf g β a b J hp hM kStage hJ reps hReps χ hχσ hχτ hβseq
+      p f n depth hf g β a b J hp hM kStage hJ reps hReps χ hχTσ hχTτ hβTseq
         uM xM E huM hxM hEvalM tr₀ htr₀
   obtain ⟨traceUnit, trM, htrMScale, htrM, hNormM⟩ := suppliedNormalizedTrace
   let red : R →+* ZMod p := ZMod.castHom (dvd_pow_self p hDepth.ne') (ZMod p)
@@ -460,11 +430,11 @@ theorem exists_actualPadicFiniteExtension_markedInitialLayers
   have hComparisonTame :=
     @hComparisonBase g β a b eT hDegree sAr hsAr ζ hζ hRoot χT hχRoot J hJχT
   have hComparisonCharacters :=
-    @hComparisonTame kStage hJ reps hReps hχσ hχτ hβGlobal hβseq χ₂ hχ₂σ hχ₂τ hβ₂
+    @hComparisonTame kStage hJ reps hReps hχTσ hχTτ hβT hβTseq χ₂ hχ₂σ hψτPower hβ₂T
   have hComparisonModel :=
     @hComparisonCharacters uM xM huM hxM E hEvalM trM htrM hNormM hOdd
   have suppliedComparison :=
-    @hComparisonModel aAr gAr hRootA hgAr dAr zAr hdA hdInv hzAr hzArAction hνWild
+    @hComparisonModel aAr gAr hRootA hgWild dAr zAr hdA hdInv hzAr hzArAction hνWild
   obtain ⟨trAr, eH, hCupCompare, hBockCompare, hENu, hEW, hPointEval⟩ := suppliedComparison
   let χ₂sq : Δ →* (ZMod ((p ^ depth) ^ 2))ˣ :=
     (Units.map E₂.toMonoidHom).comp χ₂
@@ -478,8 +448,8 @@ theorem exists_actualPadicFiniteExtension_markedInitialLayers
   have hνWildKernel (x : XAr) (hx : x.val ∈ πAr.toMonoidHom.ker) :
       νAr (Additive.ofMul x) = 0 := hνWild x (hKerAr ▸ hx)
   have suppliedLayers := exists_markedInitialLayers_of_selectedComparison
-    p f n depth hf g β a b hp πAr sAr hsAr J kStage hJ reps hReps χ hχσ hχτ hβseq
-      χ₂ hχ₂σ hχ₂τ hβ₂ mReg ε uM xM E huM hxM hEvalM
+    p f n depth hf g β a b hp πAr sAr hsAr J kStage hJ reps hReps χ hχTσ hχTτ hβTseq
+      χ₂ hχ₂σ hψτPower hβ₂T mReg ε uM xM E huM hxM hEvalM
       rM hrM hKerM hUM hX0M hXiM C hCM trM htrM hNormM
       aAr haAr νAr hνWildKernel zAr hzScalar
       trAr eH hCupCompare hBockCompare hENu hEW hPointEval U hImage hSection

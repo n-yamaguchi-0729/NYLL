@@ -1,18 +1,12 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Anthropic FLT source material is identified by code comparison;
-the exact source-file correspondence remains unresolved.
-Upstream repository: https://github.com/anthropics/fermats-last-theorem
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
+module
+
+public import Nyll.AlgebraicCurves.Divisors.ClassGroup.PicardZero
 public import Nyll.AlgebraicCurves.Divisors.Maps.Maps
 public import Nyll.AlgebraicCurves.Divisors.Norm.PushforwardPullbackFinite
 
@@ -22,38 +16,18 @@ Pullback followed by pushforward on the Picard group is multiplication by the ex
 
 public section
 
-section ProofImplementation
+namespace AlgebraicCurve.Pic0
 
-namespace JacobianVarieties.Pic0.Proofs.Pic0_pushforwardHom_pullbackHom
-
-open _root_.AlgebraicCurve
-
-namespace AlgebraicCurve
-open _root_.AlgebraicCurve
-namespace Pic0
-open _root_.AlgebraicCurve.Pic0
-open _root_.AlgebraicCurve.Pic0
-open _root_.AlgebraicCurve
-variable {K F F' : Type*} [Field K] [Field F] [Field F'] [Algebra K F] [Algebra K F'] [Algebra F F']
-    [IsScalarTower K F F'] [Algebra.IsIntegral F F'] [HasPrincipalDivisors K F']
-
-private theorem pushforwardHom_pullbackHom_s11 [Module.Finite F F'] [SumRamificationInertia K F F']
-    (H : Divisor.PushforwardNormFormula K F F') (x : Pic0 K F) :
-    pushforwardHom K F F' H (pullbackHom F' x) = (Module.finrank F F' : ℤ) • x := by
-  obtain ⟨D, rfl⟩ := mk_surjective x
-  rw [pullbackHom_mk, pushforwardHom_mk]
-  rw [show ((Module.finrank F F' : ℤ) • mk D : Pic0 K F)
-      = mk ((Module.finrank F F' : ℤ) • D) from rfl]
-  exact congrArg mk (Subtype.ext (Divisor.pushforward_pullback_of_finite (D : Divisor K F)))
-
-end AlgebraicCurve.Pic0
-
-theorem _root_.AlgebraicCurve.Pic0.pushforwardHom_pullbackHom {K F F' : Type*} [Field K] [Field F]
+theorem pushforwardHom_pullbackHom {K F F' : Type*} [Field K] [Field F]
     [Field F'] [Algebra K F] [Algebra K F'] [Algebra F F'] [IsScalarTower K F F']
     [Algebra.IsIntegral F F'] [HasPrincipalDivisors K F'] [Module.Finite F F']
     [SumRamificationInertia K F F'] (H : Divisor.PushforwardNormFormula K F F')
     (x : Pic0 K F) : Pic0.pushforwardHom K F F' H (Pic0.pullbackHom F' x) =
-    (Module.finrank F F' : ℤ) • x :=
-  AlgebraicCurve.Pic0.pushforwardHom_pullbackHom_s11 H x
-end JacobianVarieties.Pic0.Proofs.Pic0_pushforwardHom_pullbackHom
-end ProofImplementation
+    (Module.finrank F F' : ℤ) • x := by
+  refine Quotient.inductionOn x fun D => ?_
+  change Pic0.mk (Pic0.pushforwardDegZeroHom F (Pic0.pullbackDegZeroHom F' D)) =
+    (Module.finrank F F' : ℤ) • Pic0.mk D
+  rw [Pic0.zsmul_mk]
+  exact congrArg Pic0.mk (Subtype.ext (Divisor.pushforward_pullback_of_finite (D : Divisor K F)))
+
+end AlgebraicCurve.Pic0

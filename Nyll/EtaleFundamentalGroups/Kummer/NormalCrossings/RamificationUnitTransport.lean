@@ -40,7 +40,7 @@ theorem
     [FiniteDimensional K L] [IsGalois K L]
     {d r : ℕ} {f : A} {t : Fin (d + 1) → A}
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (i : Fin (d + 1)) (hi : i.1 < r)
+    (i : Fin (d + 1)) (hi : i.val < r)
     (P : Ideal A) [P.IsPrime] (htiP : t i ∈ P)
     (Q : Ideal (integralClosure A L)) [Q.IsPrime]
     [Q.LiesOver (Ideal.span ({t i} : Set A))]

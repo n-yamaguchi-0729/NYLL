@@ -8,6 +8,8 @@ module
 
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.HenselianNoetherianImageResidue
 
+public import StacksFrontier.RingTheory.Henselian.StrictHenselization.Quotient
+
 /-!
 # Residue comparison before passing to henselization images
 
@@ -31,25 +33,10 @@ namespace AlgebraicGeometry.HenselianNoetherianImageStages
 variable (R A : Type u) [CommRing R] [CommRing A] [Algebra R A]
   [HenselianLocalRing A]
 
-/-- The quotient onto the actual image is local because its composite
-with the local image inclusion is the original henselian lift. -/
 instance imageProjection_isLocalHom (i : FGSubalgebra R A) :
-    IsLocalHom (imageProjection R A i) := by
-  have : IsLocalHom
-      ((image R A i).val.toRingHom.comp (imageProjection R A i)) := by
-    change IsLocalHom (henselianStageMap R A i)
-    infer_instance
-  exact isLocalHom_of_comp (imageProjection R A i) (image R A i).val.toRingHom
-
-/-- The native residue map of the actual quotient is bijective. -/
-theorem imageProjection_residueMap_bijective (i : FGSubalgebra R A) :
-    Function.Bijective (IsLocalRing.ResidueField.map (imageProjection R A i)) := by
-  refine ⟨RingHom.injective _, ?_⟩
-  intro x
-  obtain ⟨a, rfl⟩ := IsLocalRing.residue_surjective (R := image R A i) x
-  obtain ⟨b, rfl⟩ := imageProjection_surjective R A i a
-  exact ⟨IsLocalRing.residue (henselianStage R A i) b,
-    IsLocalRing.ResidueField.map_residue (imageProjection R A i) b⟩
+    IsLocalHom (imageProjection R A i) :=
+  IsLocalHom.of_surjective (imageProjection R A i)
+    (henselianStageMap R A i).rangeRestrict_surjective
 
 /-- The residue field before taking the actual image and the residue
 field of the actual image are canonically identified. -/
@@ -57,26 +44,8 @@ def sourceImageResidueEquiv (i : FGSubalgebra R A) :
     IsLocalRing.ResidueField (henselianStage R A i) ≃+*
       IsLocalRing.ResidueField (image R A i) :=
   RingEquiv.ofBijective (IsLocalRing.ResidueField.map (imageProjection R A i))
-    (imageProjection_residueMap_bijective R A i)
-
-theorem sourceImageResidueEquiv_residue (i : FGSubalgebra R A)
-    (a : henselianStage R A i) :
-    sourceImageResidueEquiv R A i
-        (IsLocalRing.residue (henselianStage R A i) a) =
-      IsLocalRing.residue (image R A i) (imageProjection R A i a) :=
-  IsLocalRing.ResidueField.map_residue (imageProjection R A i) a
-
-/-- Both routes to the original residue field are the native residue
-map of the original henselian lift. -/
-theorem sourceImageResidueEquiv_comp_to_original (i : FGSubalgebra R A) :
-    (IsLocalRing.ResidueField.map (image R A i).val.toRingHom).comp
-        (sourceImageResidueEquiv R A i).toRingHom =
-      IsLocalRing.ResidueField.map (henselianStageMap R A i) := by
-  change (IsLocalRing.ResidueField.map (image R A i).val.toRingHom).comp
-      (IsLocalRing.ResidueField.map (imageProjection R A i)) =
-    IsLocalRing.ResidueField.map (henselianStageMap R A i)
-  exact (IsLocalRing.ResidueField.map_comp
-    (imageProjection R A i) (image R A i).val.toRingHom).symm
+    (Stacks.StrictHenselization.QuotientDescent.residueField_map_bijective_of_surjective
+      (imageProjection R A i) (henselianStageMap R A i).rangeRestrict_surjective)
 
 /-- The actual source transitions descend to the existing image
 inclusions, without requiring either henselian lift to be injective. -/

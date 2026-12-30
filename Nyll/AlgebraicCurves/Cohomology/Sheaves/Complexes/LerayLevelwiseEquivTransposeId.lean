@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_OModulePresheaf_Leray_exists_levelwise_equiv_transpose_id.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -20,22 +14,48 @@ public import Nyll.SchemeTheory.Cohomology.Sheaves.DoubleComplex
 public import Nyll.SchemeTheory.Cohomology.Sheaves.OModulePresheafLerayBicomplex
 public import Nyll.SchemeTheory.Cohomology.Sheaves.OModulePresheafLerayDoubleComplex
 
-/-! Transposition of the identity Leray double complex. -/
+/-! # Switching the two covers over the identity -/
 
-@[expose] public section
+@[expose] public noncomputable section
 
-section ProofImplementation
-
-namespace AlgebraicCurves.Cohomology.Sheaves.Proofs
-namespace OModulePresheaf_Leray_exists_levelwise_equiv_transpose_id
-
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry
+open CategoryTheory
 
 universe u
 
-open AlgebraicGeometry.OModulePresheaf AlgebraicGeometry.OModulePresheaf.Leray
+namespace AlgebraicGeometry.OModulePresheaf.Leray
 
-theorem _root_.AlgebraicGeometry.OModulePresheaf.Leray.exists_levelwise_equiv_transpose_id
+section
+
+variable {R : Type u} [CommRing R] {X : Scheme.{u}} (π : X ⟶ Spec (.of R))
+  (P Q : X.OrderedAffineCover)
+
+theorem swapOpen {a b : ℕ} (σ : P.Idx a) (τ : Q.Idx b) :
+    biOpen (𝟙 X) P Q a b σ τ = biOpen (𝟙 X) Q P b a τ σ := by
+  rw [biOpen, biOpen, Scheme.Hom.id_preimage, Scheme.Hom.id_preimage, inf_comm]
+
+/-- Interchange the two covers and the cochain degrees. -/
+def swapCovers (a b : ℕ) : biC (𝟙 X) π Q P a b ≃ₗ[R] biC (𝟙 X) π P Q b a :=
+  let _ := Scheme.OrderedAffineCoverOf.moduleSections (𝟙 X ≫ π)
+  (biC_uncurry' (𝟙 X) π Q P a b).trans
+    ((LinearEquiv.piCongrRight fun σ : P.Idx b =>
+      LinearEquiv.piCongrRight fun τ : Q.Idx a =>
+        Scheme.OrderedAffineCoverOf.resEquivOfEq (𝟙 X ≫ π) (swapOpen P Q σ τ)).trans
+      (biC_uncurry (𝟙 X) π P Q b a).symm)
+
+theorem swapCovers_apply (a b : ℕ) (x : biC (𝟙 X) π Q P a b) (σ : P.Idx b) (τ : Q.Idx a) :
+    swapCovers π P Q a b x (σ, τ) =
+      (X.presheaf.map (homOfLE (swapOpen P Q σ τ).le).op).hom (x (τ, σ)) := rfl
+
+private theorem commute {U V W T : X.Opens} (i : T ≤ U) (j : U ≤ W)
+    (k : T ≤ V) (l : V ≤ W) (s : Γ(X, W)) :
+    (X.presheaf.map (homOfLE i).op).hom ((X.presheaf.map (homOfLE j).op).hom s) =
+      (X.presheaf.map (homOfLE k).op).hom ((X.presheaf.map (homOfLE l).op).hom s) := by
+  rw [← CommRingCat.comp_apply, ← CommRingCat.comp_apply, ← Functor.map_comp, ← Functor.map_comp]
+  rfl
+
+end
+
+theorem exists_levelwise_equiv_transpose_id
     {R : Type u} [CommRing R] {X : Scheme.{u}} (π : X ⟶ Spec (CommRingCat.of R))
     (𝔓 𝒲 : X.OrderedAffineCover) :
     ∃ e : ∀ p q : ℕ, (OModulePresheaf.Leray.LerayDblCpx (𝟙 X) π 𝒲 𝔓).C p q ≃ₗ[R]
@@ -57,84 +77,26 @@ theorem _root_.AlgebraicGeometry.OModulePresheaf.Leray.exists_levelwise_equiv_tr
             OModulePresheaf.Leray.biOpen (𝟙 X) 𝔓 𝒲 q p σ τ ≤
               OModulePresheaf.Leray.biOpen (𝟙 X) 𝒲 𝔓 p q τ σ)).op).hom
             (x (τ, σ)) := by
-  have h₁ : ∀ {p q : ℕ} (σ : 𝔓.Idx q) (τ : 𝒲.Idx p),
-      biOpen (𝟙 X) 𝔓 𝒲 q p σ τ ≤ biOpen (𝟙 X) 𝒲 𝔓 p q τ σ := fun σ τ =>
-    le_inf (inf_le_right.trans (Scheme.Hom.id_preimage _).le)
-      (inf_le_left.trans (Scheme.Hom.id_preimage _).ge)
-  have h₂ : ∀ {p q : ℕ} (τ : 𝒲.Idx p) (σ : 𝔓.Idx q),
-      biOpen (𝟙 X) 𝒲 𝔓 p q τ σ ≤ biOpen (𝟙 X) 𝔓 𝒲 q p σ τ := fun τ σ =>
-    le_inf (inf_le_right.trans (Scheme.Hom.id_preimage _).le)
-      (inf_le_left.trans (Scheme.Hom.id_preimage _).ge)
-  refine ⟨fun p q =>
-    { toFun := fun x στ => (OModulePresheaf.unit (𝟙 X ≫ π)).res (h₁ στ.1 στ.2) (x (στ.2, στ.1))
-      map_add' := fun x y => funext fun στ => map_add _ _ _
-      map_smul' := fun r x => funext fun στ => by
-        change (OModulePresheaf.unit (𝟙 X ≫ π)).res (h₁ στ.1 στ.2) (r • x (στ.2, στ.1)) =
-            r • (OModulePresheaf.unit (𝟙 X ≫ π)).res (h₁ στ.1 στ.2) (x (στ.2, στ.1))
-        exact map_smul _ _ _
-      invFun := fun y τσ => (OModulePresheaf.unit (𝟙 X ≫ π)).res (h₂ τσ.1 τσ.2) (y (τσ.2, τσ.1))
-      left_inv := fun x => funext fun τσ => by
-        change (OModulePresheaf.unit (𝟙 X ≫ π)).res _
-          ((OModulePresheaf.unit (𝟙 X ≫ π)).res _ (x (τσ.1, τσ.2))) = x τσ
-        exact (OModulePresheaf.res_res (unit (𝟙 X ≫ π)) _ _ _).trans
-          ((unit (𝟙 X ≫ π)).res_refl_apply _ _)
-      right_inv := fun y => funext fun στ => by
-        change (OModulePresheaf.unit (𝟙 X ≫ π)).res _
-          ((OModulePresheaf.unit (𝟙 X ≫ π)).res _ (y (στ.1, στ.2))) = y στ
-        exact (OModulePresheaf.res_res (unit (𝟙 X ≫ π)) _ _ _).trans
-          ((unit (𝟙 X ≫ π)).res_refl_apply _ _) }, ?_, ?_, ?_⟩
-  · intro p q x
-    change biC (𝟙 X) π 𝒲 𝔓 p q at x
-    funext στ
-    obtain ⟨σ, τ⟩ := στ
-    change (unit (𝟙 X ≫ π)).res (h₁ σ τ) (dH (𝟙 X) π 𝒲 𝔓 p q x (τ, σ)) =
-      dV (𝟙 X) π 𝔓 𝒲 q p
-        (fun στ : BiIdx 𝔓 𝒲 q p =>
-          (unit (𝟙 X ≫ π)).res (h₁ στ.1 στ.2) (x (στ.2, στ.1))) (σ, τ)
-    rw [dH_apply, dV_apply]
-    change (unit (𝟙 X ≫ π)).res (h₁ σ τ)
-        (∑ j : Fin (p + 2), (-1 : ℤ) ^ (j : ℕ) •
-          (unit (𝟙 X ≫ π)).res
-            (inf_le_inf_left _ (Scheme.Hom.preimage_mono (𝟙 X) (𝒲.inter_le_inter_face τ j)))
-            (x (𝒲.face τ j, σ))) =
-      ∑ j : Fin (p + 2), (-1 : ℤ) ^ (j : ℕ) •
-        (unit (𝟙 X ≫ π)).res (inf_le_inf_right _ (𝒲.inter_le_inter_face τ j))
-          ((unit (𝟙 X ≫ π)).res (h₁ σ (𝒲.face τ j)) (x (𝒲.face τ j, σ)))
-    rw [map_sum]
+  refine ⟨swapCovers π 𝔓 𝒲, ?_, ?_, fun _ _ _ _ _ => rfl⟩
+  · intro a b x
+    change swapCovers π 𝔓 𝒲 (a + 1) b (dH (𝟙 X) π 𝒲 𝔓 a b x) =
+      dV (𝟙 X) π 𝔓 𝒲 b a (swapCovers π 𝔓 𝒲 a b x)
+    funext st
+    obtain ⟨σ, τ⟩ := st
+    erw [swapCovers_apply, dH_apply', dV_apply', map_sum]
     refine Finset.sum_congr rfl fun j _ => ?_
-    rw [map_zsmul]
-    congr 1
-    change (unit (𝟙 X ≫ π)).res _ ((unit (𝟙 X ≫ π)).res _ _) =
-      (unit (𝟙 X ≫ π)).res _ ((unit (𝟙 X ≫ π)).res _ _)
-    exact (OModulePresheaf.res_res (unit (𝟙 X ≫ π)) _ _ _).trans
-      (OModulePresheaf.res_res (unit (𝟙 X ≫ π)) _ _ _).symm
-  · intro p q x
-    change biC (𝟙 X) π 𝒲 𝔓 p q at x
-    funext στ
-    obtain ⟨σ, τ⟩ := στ
-    change (unit (𝟙 X ≫ π)).res (h₁ σ τ) (dV (𝟙 X) π 𝒲 𝔓 p q x (τ, σ)) =
-      dH (𝟙 X) π 𝔓 𝒲 q p
-        (fun στ : BiIdx 𝔓 𝒲 q p =>
-          (unit (𝟙 X ≫ π)).res (h₁ στ.1 στ.2) (x (στ.2, στ.1))) (σ, τ)
-    rw [dV_apply, dH_apply]
-    change (unit (𝟙 X ≫ π)).res (h₁ σ τ)
-        (∑ j : Fin (q + 2), (-1 : ℤ) ^ (j : ℕ) •
-          (unit (𝟙 X ≫ π)).res (inf_le_inf_right _ (𝔓.inter_le_inter_face σ j))
-            (x (τ, 𝔓.face σ j))) =
-      ∑ j : Fin (q + 2), (-1 : ℤ) ^ (j : ℕ) •
-        (unit (𝟙 X ≫ π)).res
-          (inf_le_inf_left _ (Scheme.Hom.preimage_mono (𝟙 X) (𝔓.inter_le_inter_face σ j)))
-          ((unit (𝟙 X ≫ π)).res (h₁ (𝔓.face σ j) τ) (x (τ, 𝔓.face σ j)))
-    rw [map_sum]
+    erw [map_zsmul, swapCovers_apply]
+    apply congrArg (((-1 : ℤ) ^ j.val) • ·)
+    apply commute
+  · intro a b x
+    change swapCovers π 𝔓 𝒲 a (b + 1) (dV (𝟙 X) π 𝒲 𝔓 a b x) =
+      dH (𝟙 X) π 𝔓 𝒲 b a (swapCovers π 𝔓 𝒲 a b x)
+    funext st
+    obtain ⟨σ, τ⟩ := st
+    erw [swapCovers_apply, dV_apply', dH_apply', map_sum]
     refine Finset.sum_congr rfl fun j _ => ?_
-    rw [map_zsmul]
-    congr 1
-    change (unit (𝟙 X ≫ π)).res _ ((unit (𝟙 X ≫ π)).res _ _) =
-      (unit (𝟙 X ≫ π)).res _ ((unit (𝟙 X ≫ π)).res _ _)
-    exact (OModulePresheaf.res_res (unit (𝟙 X ≫ π)) _ _ _).trans
-      (OModulePresheaf.res_res (unit (𝟙 X ≫ π)) _ _ _).symm
-  · intro p q x σ τ
-    rfl
-end OModulePresheaf_Leray_exists_levelwise_equiv_transpose_id
-end AlgebraicCurves.Cohomology.Sheaves.Proofs
-end ProofImplementation
+    erw [map_zsmul, swapCovers_apply]
+    apply congrArg (((-1 : ℤ) ^ j.val) • ·)
+    apply commute
+
+end AlgebraicGeometry.OModulePresheaf.Leray

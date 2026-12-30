@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
 public import Nyll.JacobianVarieties.Generalized.RelativeNormalizedDivisor
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 
@@ -33,7 +34,7 @@ include hd in
 theorem exists_relativeDivisor_of_ideal_normalizedSection
     (M : RigidifiedLineBundle J.I.subschemeι)
     (s : 𝟙_ (Limits.pullback c t).Modules ⟶ M.L)
-    (hs : pullbackSection J.I.subschemeι s ≫ M.trivialization.hom =
+    (hs : pullbackUnitHom J.I.subschemeι s ≫ M.trivialization.hom =
       𝟙 (𝟙_ J.I.subscheme.Modules))
     (n : ℕ)
     (hχ : ∀ (k : Type u) [Field k] [IsAlgClosed k] (x : Spec (CommRingCat.of k) ⟶ T),
@@ -72,18 +73,13 @@ theorem exists_relativeDivisor_of_ideal_normalizedSection
         (IsLocalRing.closedPoint k)
       exact ⟨z⟩
     have hsx := pullback_normalized_section f g w M s hs
-    have hs0 : pullbackSection f s ≠ 0 := normalizedSection_ne_zero Mx _ hsx
-    have : MorphismProperty.IsStableUnderBaseChange
-        (fun {X Y : Scheme.{u}} (a : X ⟶ Y) => SmoothOfRelativeDimension 1 a) :=
-      smoothOfRelativeDimension_isStableUnderBaseChange 1
+    have hs0 : pullbackUnitHom f s ≠ 0 := normalizedSection_ne_zero Mx _ hsx
     have : SmoothOfRelativeDimension 1 (pullback.snd c (x ≫ t)) :=
-      MorphismProperty.IsStableUnderBaseChange.of_isPullback
-        (P := fun {X Y : Scheme.{u}} (a : X ⟶ Y) => SmoothOfRelativeDimension 1 a)
-        (IsPullback.of_hasPullback c (x ≫ t)) inferInstance
+      SmoothOfRelativeDimension.pullback_snd 1 c (x ≫ t)
     obtain ⟨𝒱, h𝒱⟩ := hχ k x
     obtain ⟨E, hE, _⟩ :=
       RelEffCartierDiv.exists_I_eq_zeroSchemeIdeal_of_eulerChar_eq_of_smooth_fibre
-        (x ≫ t) Mx.isInvertible (pullbackSection f s) hs0 𝒱 n h𝒱
+        (x ≫ t) Mx.isInvertible (pullbackUnitHom f s) hs0 𝒱 n h𝒱
     exact ⟨E, hE.trans (M.isInvertible.comap_zeroSchemeIdeal f s).symm⟩
   obtain ⟨E, hE, _⟩ := RelEffCartierDiv.exists_I_eq_zeroSchemeIdeal M.isInvertible s n hfib
   have ha : ∀ y : J.I.subscheme, J.I.subschemeι.base y ∉ E.I.support := by

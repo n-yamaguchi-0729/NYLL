@@ -54,12 +54,12 @@ theorem exists_finiteSubideal_isClosedImmersion
     [CompactSpace Y] [QuasiSeparatedSpace Y]
     (I : X.IdealSheafData) (f : X ⟶ Y) [LocallyOfFiniteType f]
     [IsClosedImmersion (I.subschemeι ≫ f)] :
-    ∃ J : FiniteSubideal I, IsClosedImmersion (J.1.subschemeι ≫ f) := by
+    ∃ J : FiniteSubideal I, IsClosedImmersion (J.val.subschemeι ≫ f) := by
   classical
   let 𝒰 := Y.affineCover.finiteSubcover
   have hlocal (v : 𝒰.I₀) : ∃ J : FiniteSubideal I,
       IsClosedImmersion
-        ((J.1.comap (pullback.fst f (𝒰.f v))).subschemeι ≫
+        ((J.val.comap (pullback.fst f (𝒰.f v))).subschemeι ≫
           pullback.snd f (𝒰.f v)) := by
     let g := 𝒰.f v
     let p : pullback f g ⟶ X := pullback.fst f g
@@ -75,9 +75,9 @@ theorem exists_finiteSubideal_isClosedImmersion
         (isPullback_comap_composition I f g) inferInstance
     obtain ⟨K, hK⟩ :=
       exists_finiteSubideal_isClosedImmersion_of_isAffine (I.comap p) q
-    have : LocallyOfFinitePresentation K.1.subschemeι :=
-      locallyOfFinitePresentation_subschemeι_of_fg K.1 K.2.2
-    obtain ⟨J, hJ⟩ := exists_finiteSubideal_comap_eq I p K.1 K.2.1
+    have : LocallyOfFinitePresentation K.val.subschemeι :=
+      locallyOfFinitePresentation_subschemeι_of_fg K.val K.property.2
+    obtain ⟨J, hJ⟩ := exists_finiteSubideal_comap_eq I p K.val K.property.1
     exact ⟨J, hJ.symm ▸ hK⟩
   choose J hJ using hlocal
   obtain ⟨K, hK⟩ := Finset.exists_le (Finset.univ.image J)
@@ -86,22 +86,22 @@ theorem exists_finiteSubideal_isClosedImmersion
   let g := 𝒰.f v
   let p : pullback f g ⟶ X := pullback.fst f g
   let q : pullback f g ⟶ 𝒰.X v := pullback.snd f g
-  have hJK : (J v).1 ≤ K.1 :=
+  have hJK : (J v).val ≤ K.val :=
     hK (J v) (Finset.mem_image_of_mem J (Finset.mem_univ v))
-  have hJK' : (J v).1.comap p ≤ K.1.comap p := comap_mono p hJK
-  let a : (K.1.comap p).subscheme ⟶ ((J v).1.comap p).subscheme := inclusion hJK'
-  have ha : a ≫ (((J v).1.comap p).subschemeι ≫ q) =
-      (K.1.comap p).subschemeι ≫ q :=
-    (Category.assoc a ((J v).1.comap p).subschemeι q).symm.trans
-      (congrArg (fun z : (K.1.comap p).subscheme ⟶ pullback f g => z ≫ q)
+  have hJK' : (J v).val.comap p ≤ K.val.comap p := comap_mono p hJK
+  let a : (K.val.comap p).subscheme ⟶ ((J v).val.comap p).subscheme := inclusion hJK'
+  have ha : a ≫ (((J v).val.comap p).subschemeι ≫ q) =
+      (K.val.comap p).subschemeι ≫ q :=
+    (Category.assoc a ((J v).val.comap p).subschemeι q).symm.trans
+      (congrArg (fun z : (K.val.comap p).subscheme ⟶ pullback f g => z ≫ q)
         (inclusion_subschemeι hJK'))
-  have : IsClosedImmersion (((J v).1.comap p).subschemeι ≫ q) := hJ v
-  have : IsClosedImmersion ((K.1.comap p).subschemeι ≫ q) :=
+  have : IsClosedImmersion (((J v).val.comap p).subschemeι ≫ q) := hJ v
+  have : IsClosedImmersion ((K.val.comap p).subschemeι ≫ q) :=
     ha ▸ inferInstanceAs
-      (IsClosedImmersion (a ≫ (((J v).1.comap p).subschemeι ≫ q)))
-  let sq := isPullback_comap_composition K.1 f g
-  change IsClosedImmersion (pullback.snd (K.1.subschemeι ≫ f) g)
+      (IsClosedImmersion (a ≫ (((J v).val.comap p).subschemeι ≫ q)))
+  let sq := isPullback_comap_composition K.val f g
+  change IsClosedImmersion (pullback.snd (K.val.subschemeι ≫ f) g)
   exact sq.isoPullback_inv_snd ▸ inferInstanceAs
-    (IsClosedImmersion (sq.isoPullback.inv ≫ ((K.1.comap p).subschemeι ≫ q)))
+    (IsClosedImmersion (sq.isoPullback.inv ≫ ((K.val.comap p).subschemeι ≫ q)))
 
 end AlgebraicGeometry.Scheme.IdealSheafData

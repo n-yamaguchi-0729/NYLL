@@ -54,13 +54,13 @@ theorem IsHorizontalOver.exists_localSplitChart_component_galoisCover_quotientIn
     (hHorizontal : D.IsHorizontalOver structural)
     [CharZero (S.residueField (genericPoint S))]
     (hNC : D.IsStrictNormalCrossings)
-    (Z : Set D.1.subscheme)
-    (hZ : Z ∈ irreducibleComponents D.1.subscheme)
-    (z : D.1.subscheme) (hz : z ∈ Z)
-    (p : ℕ) [CharP (X.residueField (D.1.subschemeι z)) p]
+    (Z : Set D.val.subscheme)
+    (hZ : Z ∈ irreducibleComponents D.val.subscheme)
+    (z : D.val.subscheme) (hz : z ∈ Z)
+    (p : ℕ) [CharP (X.residueField (D.val.subschemeι z)) p]
     (hp : p.Prime) :
-    let x := D.1.subschemeι z
-    let q := (D.1.componentBranchPrimeAt Z hZ z hz).asIdeal
+    let x := D.val.subschemeι z
+    let q := (D.val.componentBranchPrimeAt Z hZ z hz).asIdeal
     let A := X.presheaf.stalk x
     ∃ P : AlgebraicGeometry.Spec A,
       q < P.asIdeal ∧ P.asIdeal.height = 2 ∧
@@ -70,13 +70,13 @@ theorem IsHorizontalOver.exists_localSplitChart_component_galoisCover_quotientIn
         ∃ (r : ℕ) (t : Fin 2 → V) (i : Fin 2)
           (hVdomain : IsDomain V) (hVregular : IsRegularRing V)
           (hVnormal : IsIntegrallyClosed V)
-          (hboundary : (D.1.stalkIdeal x).map (algebraMap A V) =
+          (hboundary : (D.val.stalkIdeal x).map (algebraMap A V) =
             Ideal.span {boundaryProduct t r})
           (hLocalNC : IsSplitStrictNormalCrossingsAt
             (boundaryProduct t r) t r)
-          (_hi : i.1 < r)
+          (_hi : i.val < r)
           (_hqi : qV = Ideal.span {t i})
-          (_hlocalizedCharZero : ∀ j : Fin 2, j.1 < r →
+          (_hlocalizedCharZero : ∀ j : Fin 2, j.val < r →
             CharZero (V ⧸ Ideal.span {t j}))
           (_hpV : CharP (V ⧸ IsLocalRing.maximalIdeal V) p),
             letI : IsDomain V := hVdomain
@@ -88,30 +88,30 @@ theorem IsHorizontalOver.exists_localSplitChart_component_galoisCover_quotientIn
             letI : IsDomain (Localization.Away (boundaryProduct t r)) :=
               IsLocalization.Away.isDomain
                 (Localization.Away (boundaryProduct t r)) hf
-            letI : Nonempty D.1.supportComplement :=
-              D.1.supportComplement_nonempty_of_localizationAway
+            letI : Nonempty D.val.supportComplement :=
+              D.val.supportComplement_nonempty_of_localizationAway
                 x P.asIdeal (boundaryProduct t r) hf hboundary
             IdealSheafData.PointedGaloisQuotientInertiaCoprime
                 hLocalNC qV p ∧
-              ∀ (W : FiniteEtale D.1.supportComplement),
+              ∀ (W : FiniteEtale D.val.supportComplement),
                 CategoryTheory.PreGaloisCategory.IsGalois W →
                 CategoryTheory.PreGaloisCategory.IsGalois
-                  (D.1.pullbackSupportComplementCoverToBoundaryAway
+                  (D.val.pullbackSupportComplementCoverToBoundaryAway
                     x P t hboundary W) := by
   dsimp only
-  let x : X := D.1.subschemeι z
-  let qSpec := D.1.componentBranchPrimeAt Z hZ z hz
+  let x : X := D.val.subschemeι z
+  let qSpec := D.val.componentBranchPrimeAt Z hZ z hz
   let q := qSpec.asIdeal
-  let : q.IsPrime := qSpec.2
+  let : q.IsPrime := qSpec.isPrime
   have hqheight : q.height = 1 :=
-    D.2.componentBranchPrimeAt_height_eq_one Z hZ z hz
-  have hDq : D.1.stalkIdeal x ≤ q :=
-    D.1.stalkIdeal_le_componentBranchPrimeAt Z hZ z hz
-  have hCharZero : D.1.HasCharacteristicZeroBranchesAt x :=
+    D.property.componentBranchPrimeAt_height_eq_one Z hZ z hz
+  have hDq : D.val.stalkIdeal x ≤ q :=
+    D.val.stalkIdeal_le_componentBranchPrimeAt Z hZ z hz
+  have hCharZero : D.val.HasCharacteristicZeroBranchesAt x :=
     hHorizontal.hasCharacteristicZeroBranchesAt D structural x
   let phi : (X.presheaf.stalk x ⧸ q) →+* X.residueField x :=
     Scheme.specializationPrimeQuotientToResidueField
-      (D.1.componentGenericPoint_specializes_subschemeι Z hZ z hz)
+      (D.val.componentGenericPoint_specializes_subschemeι Z hZ z hz)
   have hchart :=
     hNC.exists_arithmeticLocalSplitChart_galoisCover_quotientIdealInertia_coprime
       hCharZero q hqheight hDq phi p hp
@@ -124,7 +124,7 @@ theorem IsHorizontalOver.exists_localSplitChart_component_galoisCover_quotientIn
     hVnormal, hboundary, hLocalNC, hi, hqi, hlocalizedCharZero,
     hpV, hcoprime, ?_⟩
   intro W hW
-  exact D.1.pullbackSupportComplementCoverToBoundaryAway_isGalois
+  exact D.val.pullbackSupportComplementCoverToBoundaryAway_isGalois
     x P t hboundary hLocalNC W hW
 
 end AlgebraicGeometry.Scheme.EffectiveCartierDivisor

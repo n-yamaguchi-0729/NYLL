@@ -50,6 +50,17 @@ open scoped AlgebraicCurves.FunctionFields.Proofs.CompletionTraceSum_of_isSepara
 
 namespace AlgebraicGeometry.GeneralizedJacobian
 
+private def laurentCoordinateHom
+    {K E : Type u} [Field K] [Field E] [Algebra K E]
+    (e : E ≃ₐ[K] LaurentSeries K) : E →ₐ[K] LaurentSeries K where
+  toRingHom := e.toRingHom
+  commutes' a := by
+    have h : algebraMap K (LaurentSeries K) a = a • (1 : LaurentSeries K) := by
+      change HahnSeries.ofPowerSeries ℤ K (PowerSeries.C a) = _
+      rw [HahnSeries.ofPowerSeries_C, ← HahnSeries.C_mul_eq_smul, mul_one]
+    rw [h, Algebra.algebraMap_eq_smul_one]
+    exact (e.map_smul' a 1).trans (congrArg (a • ·) (map_one e))
+
 private theorem regular_base_map_comparison
     {K B : Type u} [Field K] [Field B] [Algebra K B]
     (v : AlgebraicCurve.Place K B)
@@ -60,12 +71,12 @@ private theorem regular_base_map_comparison
     let O := v.powerSeriesEquivCompletionIntegers E hE
     let g := Spec.map (CommRingCat.ofHom
       ((algebraMap v.adicCompletionIntegers v.adicCompletion).comp O.toRingHom))
-    let τ := (LaurentSeries.regularReciprocalDeformation i).comp E.toAlgHom
+    let τ := (LaurentSeries.regularReciprocalDeformation i).comp (laurentCoordinateHom E)
     let j := LaurentSeries.regularBlockCoefficients i
-    let γ := formalBlockCoefficientMap j
+    let φc := formalBlockCoefficientMap j
     Spec.map (CommRingCat.ofHom τ.toRingHom) ≫ g =
-      (γ ≫ formalBlockBaseMap (PowerSeries.reciprocalParameterDeformation (K := K))).left := by
-  intro O g τ j γ
+      (φc ≫ formalBlockBaseMap (PowerSeries.reciprocalParameterDeformation (K := K))).left := by
+  intro O g τ j φc
   change Spec.map (CommRingCat.ofHom τ.toRingHom) ≫ g =
     Spec.map (CommRingCat.ofHom (PowerSeries.map j.toRingHom)) ≫
       Spec.map (CommRingCat.ofHom PowerSeries.reciprocalParameterDeformation.toRingHom)
@@ -91,11 +102,11 @@ private theorem constant_base_map_comparison
     let g := Spec.map (CommRingCat.ofHom
       ((algebraMap v.adicCompletionIntegers v.adicCompletion).comp O.toRingHom))
     let τ₀ := (IsScalarTower.toAlgHom K (LaurentSeries K)
-      (PowerSeries (LaurentSeries K))).comp (i.comp E.toAlgHom)
-    let γ := formalBlockCoefficientMap (LaurentSeries.regularBlockCoefficients i)
+      (PowerSeries (LaurentSeries K))).comp (i.comp (laurentCoordinateHom E))
+    let φc := formalBlockCoefficientMap (LaurentSeries.regularBlockCoefficients i)
     Spec.map (CommRingCat.ofHom τ₀.toRingHom) ≫ g =
-      (γ ≫ formalBlockBaseMap (formalBlockConstantInclusion (K := K))).left := by
-  intro O g τ₀ γ
+      (φc ≫ formalBlockBaseMap (formalBlockConstantInclusion (K := K))).left := by
+  intro O g τ₀ φc
   change Spec.map (CommRingCat.ofHom τ₀.toRingHom) ≫ g =
     Spec.map (CommRingCat.ofHom (PowerSeries.map
       (LaurentSeries.regularBlockCoefficients i).toRingHom)) ≫
@@ -347,14 +358,14 @@ def uniformTameIntegralTraceDifference
         (g : C.functionField) - 1 →
     ∀ e : ℕ, 0 < e → (e : K) ≠ 0 →
       (∀ w : AlgebraicCurve.Place K C.functionField,
-        ((AlgebraicCurve.CurveModel.ofSmoothProperCurve c).placeEquiv.symm w).1 ∉ U →
+        ((AlgebraicCurve.CurveModel.ofSmoothProperCurve c).placeEquiv.symm w).val ∉ U →
           w.ord ((g : C.functionField) - 1) = (e : ℤ)) →
       (∀ w : AlgebraicCurve.Place K C.functionField,
-        ((AlgebraicCurve.CurveModel.ofSmoothProperCurve c).placeEquiv.symm w).1 ∉ U →
+        ((AlgebraicCurve.CurveModel.ofSmoothProperCurve c).placeEquiv.symm w).val ∉ U →
           let cc : ℤ := max 1 (2 * (Dpole w : ℤ))
           cc - min (w.ord t) cc < (e : ℤ)) →
     ∀ w₀ : AlgebraicCurve.Place K C.functionField,
-      ((AlgebraicCurve.CurveModel.ofSmoothProperCurve c).placeEquiv.symm w₀).1 ∉ U →
+      ((AlgebraicCurve.CurveModel.ofSmoothProperCurve c).placeEquiv.symm w₀).val ∉ U →
     let W := finiteMapTraceLocus c b π hπ n hn U
     ∃ (hW : (W : Set B).Nonempty)
       (α : B.functionField →ₐ[K] LaurentSeries K)
@@ -376,6 +387,28 @@ def uniformTameIntegralTraceDifference
         Spec.map (CommRingCat.ofHom (PowerSeries.map (IsLocalRing.residue O))) ≫ P.left =
           (1 : Over.mk (Spec.map (CommRingCat.ofHom
             (algebraMap K (PowerSeries (IsLocalRing.ResidueField O))))) ⟶ G.X).left
+
+private theorem reciprocalTraceParameter
+    {K B E : Type u} [Field K] [Field B] [Field E] [Algebra K B] [Algebra K E]
+    (j : B →ₐ[K] E) (x : B) (u : E ≃ₐ[K] LaurentSeries K)
+    (hx : u (j x) = HahnSeries.single 1 (1 : K))
+    (i : LaurentSeries K →ₐ[K] LaurentSeries K) (β : E →ₐ[K] LaurentSeries K)
+    (hi : i.comp (laurentCoordinateHom u) = β) :
+    let τ := (LaurentSeries.regularReciprocalDeformation i).comp (laurentCoordinateHom u)
+    PowerSeries.constantCoeff.comp τ.toRingHom = β.toRingHom ∧
+    PowerSeries.constantCoeff.comp (τ.comp j).toRingHom = (β.comp j).toRingHom ∧
+    τ (j (x⁻¹)) = PowerSeries.C (β (j (x⁻¹))) + PowerSeries.X := by
+  subst β
+  intro τ
+  have h : PowerSeries.constantCoeff.comp τ.toRingHom =
+      (i.comp (laurentCoordinateHom u)).toRingHom :=
+    RingHom.ext fun f => RingHom.congr_fun
+      (LaurentSeries.constantCoeff_comp_regularReciprocalDeformation i) (u f)
+  refine ⟨h, RingHom.ext fun f => RingHom.congr_fun h (j f), ?_⟩
+  change LaurentSeries.regularReciprocalDeformation i (u (j (x⁻¹))) =
+    PowerSeries.C (i (u (j (x⁻¹)))) + PowerSeries.X
+  rw [map_inv₀, map_inv₀, hx]
+  exact LaurentSeries.regularReciprocalDeformation_reciprocal_parameter i
 
 /-- Uniform exact tame contact at the original boundary makes the formal
 difference of the original finite curve trace integral with unit residue.
@@ -412,12 +445,8 @@ theorem exists_finiteCurveTrace_uniform_tame_integral_difference
     hcontact hlarge w₀ hw₀ W
   let v := w₀.restrict B.functionField
   have hcontact₀ := hcontact w₀ hw₀
-  have hparameterOrder : w₀.ord
-      (algebraMap B.functionField C.functionField (p RatFunc.X)) = (e : ℤ) := by
-    rw [hparameter]
-    exact hcontact₀
   obtain ⟨hvs, hram₀⟩ := AlgebraicCurve.Place.rational_contact_ramification
-    p w₀ e hepos hparameterOrder
+    p w₀ e hepos (by rw [hparameter]; exact hcontact₀)
   obtain ⟨E₀, hE₀s, _hE₀order, _hE₀c, _hE₀ic, hE₀val⟩ :=
     v.exists_adicCompletion_algEquiv_laurentSeries_of_deg_eq_one
       (AlgebraicCurve.IsCurveOver.deg_eq_one_of_isAlgClosed v) (p RatFunc.X) hvs
@@ -433,58 +462,27 @@ theorem exists_finiteCurveTrace_uniform_tame_integral_difference
     w₀.regularCompletedIntegralCoefficients_isLocalHom E₀ hE₀val Eref hErefval
   let O := (LaurentSeries.orderPlace (K := K)).toValuationSubring
   let inc : O →ₐ[K] LaurentSeries K := { toRingHom := O.subtype, commutes' _ := rfl }
-  have hjO : inc.comp jO = LaurentSeries.regularBlockCoefficients i := by
-    apply AlgHom.ext
-    intro f
-    exact w₀.regularCompletedIntegralCoefficients_coe E₀ hE₀val Eref hErefval f
+  have hjO : inc.comp jO = LaurentSeries.regularBlockCoefficients i :=
+    AlgHom.ext (w₀.regularCompletedIntegralCoefficients_coe E₀ hE₀val Eref hErefval)
   let τ : v.adicCompletion →ₐ[K] PowerSeries (LaurentSeries K) :=
-    (LaurentSeries.regularReciprocalDeformation i).comp E₀.toAlgHom
-  have hτ : PowerSeries.constantCoeff.comp τ.toRingHom = β.toRingHom := by
-    apply RingHom.ext
-    intro f
-    change PowerSeries.constantCoeff (LaurentSeries.regularReciprocalDeformation i (E₀ f)) = β f
-    calc
-      PowerSeries.constantCoeff (LaurentSeries.regularReciprocalDeformation i (E₀ f)) =
-          i (E₀ f) :=
-        RingHom.congr_fun (LaurentSeries.constantCoeff_comp_regularReciprocalDeformation i)
-          (E₀ f)
-      _ = β f := by
-        change Eref (algebraMap v.adicCompletion w₀.adicCompletion (E₀.symm (E₀ f))) = _
-        rw [E₀.symm_apply_apply]
-        rfl
-  let α := β.comp (IsScalarTower.toAlgHom K B.functionField v.adicCompletion)
-  let θ := τ.comp (IsScalarTower.toAlgHom K B.functionField v.adicCompletion)
-  have hα : α (p RatFunc.X) = HahnSeries.single (e : ℤ) (1 : K) := by
-    change Eref (algebraMap v.adicCompletion w₀.adicCompletion
-      (algebraMap B.functionField v.adicCompletion (p RatFunc.X))) = _
-    rw [← AlgebraicCurve.Place.adicCompletionComap_algebraMap_algebraMap B.functionField w₀,
-      hparameter]
-    exact hErefg
-  have hαorder (f : B.functionField) :
-      (α f).order = (e : ℤ) * v.ord f := by
-    change (Eref (algebraMap v.adicCompletion w₀.adicCompletion
-      (algebraMap B.functionField v.adicCompletion f))).order = _
-    rw [← AlgebraicCurve.Place.adicCompletionComap_algebraMap_algebraMap B.functionField w₀,
-      hEreforder, w₀.ord_restrict, hram₀]
-  have hθ0 : PowerSeries.constantCoeff.comp θ.toRingHom = α.toRingHom := by
-    apply RingHom.ext
-    intro f
-    exact RingHom.congr_fun hτ (algebraMap B.functionField v.adicCompletion f)
-  let z := algebraMap B.functionField v.adicCompletion ((p RatFunc.X)⁻¹)
-  have hτz : τ z = PowerSeries.C (β z) + PowerSeries.X := by
-    have hEz : E₀ z = (HahnSeries.single 1 1 : LaurentSeries K)⁻¹ := by
-      change E₀ (algebraMap B.functionField v.adicCompletion ((p RatFunc.X)⁻¹)) = _
-      rw [map_inv₀, map_inv₀, hE₀s]
-    have hβz : β z = i ((HahnSeries.single 1 1 : LaurentSeries K)⁻¹) := by
-      change Eref (algebraMap v.adicCompletion w₀.adicCompletion z) =
-        Eref (algebraMap v.adicCompletion w₀.adicCompletion
-          (E₀.symm ((HahnSeries.single 1 1 : LaurentSeries K)⁻¹)))
-      rw [← hEz, E₀.symm_apply_apply]
-    change LaurentSeries.regularReciprocalDeformation i (E₀ z) = _
-    rw [hEz, hβz]
-    exact LaurentSeries.regularReciprocalDeformation_reciprocal_parameter i
-  have hθz : θ ((p RatFunc.X)⁻¹) = PowerSeries.C (α ((p RatFunc.X)⁻¹)) + PowerSeries.X :=
-    hτz
+    (LaurentSeries.regularReciprocalDeformation i).comp (laurentCoordinateHom E₀)
+  have hi : i.comp (laurentCoordinateHom E₀) = β :=
+    AlgHom.ext fun f => congrArg β (E₀.symm_apply_apply f)
+  let j := IsScalarTower.toAlgHom K B.functionField v.adicCompletion
+  let z := j ((p RatFunc.X)⁻¹)
+  obtain ⟨hτ, hθ0, hτz⟩ := reciprocalTraceParameter j (p RatFunc.X) E₀ hE₀s i β hi
+  let α := β.comp j
+  let θ := τ.comp j
+  have hαcomp (f : B.functionField) : α f = Eref (algebraMap C.functionField w₀.adicCompletion
+      (algebraMap B.functionField C.functionField f)) :=
+    congrArg Eref
+      (AlgebraicCurve.Place.adicCompletionComap_algebraMap_algebraMap B.functionField w₀ f).symm
+  have hErefs : Eref (algebraMap C.functionField w₀.adicCompletion
+      (algebraMap B.functionField C.functionField (p RatFunc.X))) =
+        HahnSeries.single (e : ℤ) (1 : K) := by rw [hparameter]; exact hErefg
+  have hα := (hαcomp (p RatFunc.X)).trans hErefs
+  have hαorder (f : B.functionField) : (α f).order = (e : ℤ) * v.ord f := by
+    rw [hαcomp, hEreforder, w₀.ord_restrict, hram₀]
   have hcompletedBlocks := by
     as_aux_lemma =>
       exact exists_finiteCurveTrace_powerSeries_completed_blocks c b π hπ n hn U
@@ -496,22 +494,19 @@ theorem exists_finiteCurveTrace_uniform_tame_integral_difference
     ((algebraMap v.adicCompletionIntegers v.adicCompletion).comp O₀.toRingHom))
   let D := (finiteMapFiberDivisor c b π hπ n hn).pullbackAlong a₀ rfl
   let I := {w : v.fiber C.functionField //
-    ((AlgebraicCurve.CurveModel.ofSmoothProperCurve c).placeEquiv.symm w.1).1 ∉ U}
+    ((AlgebraicCurve.CurveModel.ofSmoothProperCurve c).placeEquiv.symm w.val).val ∉ U}
   let _ : Fintype I := Fintype.ofFinite I
   let Dg := D₁.pullbackAlong g₀ (Category.assoc g₀ a₀ b).symm
-  have hErefs : Eref (algebraMap C.functionField w₀.adicCompletion
-      (algebraMap B.functionField C.functionField (p RatFunc.X))) =
-        HahnSeries.single (e : ℤ) (1 : K) := by rw [hparameter]; exact hErefg
   let algL : Algebra v.adicCompletion (LaurentSeries K) := β.toRingHom.toAlgebra
   have hcompletedEmbeddings := by
     as_aux_lemma =>
       exact AlgebraicCurve.Place.exists_common_boundary_completed_embeddings v p hvs g
-        hparameter e he wref Eref hErefc hErefs (fun w : I => w.1)
-        (fun w => AlgebraicCurve.IsCurveOver.deg_eq_one_of_isAlgClosed w.1.1)
-        (fun w => hcontact w.1.1 w.2)
+        hparameter e he wref Eref hErefc hErefs (fun w : I => w.val)
+        (fun w => AlgebraicCurve.IsCurveOver.deg_eq_one_of_isAlgClosed w.val.val)
+        (fun w => hcontact w.val.val w.property)
   obtain ⟨towerEL, towerEF, sepEF, embeddings, hinj, hfinrank, horders, hnormalized⟩ :=
     hcompletedEmbeddings
-  let fields (w : I) := w.1.1.adicCompletion
+  let fields (w : I) := w.val.val.adicCompletion
   let jf (w : I) : C.functionField →ₐ[K] fields w :=
     IsScalarTower.toAlgHom K C.functionField (fields w)
   let sourceBoundaryTower : IsScalarTower K v.adicCompletion (LaurentSeries K) := towerEL
@@ -519,9 +514,9 @@ theorem exists_finiteCurveTrace_uniform_tame_integral_difference
     completedBoundaryConstantMap (K := K) (E := v.adicCompletion)
       (tower := sourceBoundaryTower)
   let tL := Spec.map (CommRingCat.ofHom (algebraMap K (PowerSeries (LaurentSeries K))))
-  let γ := formalBlockCoefficientMap (LaurentSeries.regularBlockCoefficients i)
-  let fa := γ ≫ formalBlockBaseMap (PowerSeries.reciprocalParameterDeformation (K := K))
-  let fb := γ ≫ formalBlockBaseMap (formalBlockConstantInclusion (K := K))
+  let φc := formalBlockCoefficientMap (LaurentSeries.regularBlockCoefficients i)
+  let fa := φc ≫ formalBlockBaseMap (PowerSeries.reciprocalParameterDeformation (K := K))
+  let fb := φc ≫ formalBlockBaseMap (formalBlockConstantInclusion (K := K))
   let idr : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K (PowerSeries K)))) ⟶
       Over.mk (a₀ ≫ b) := Over.homMk (𝟙 _) ((Category.id_comp _).trans ha₀base)
   let a := fa ≫ idr
@@ -530,13 +525,8 @@ theorem exists_finiteCurveTrace_uniform_tame_integral_difference
     rw [regular_base_map_comparison]
     exact (Category.comp_id _).symm
   have hfb : Spec.map (CommRingCat.ofHom τ₀.toRingHom) ≫ g₀ = b'.left := by
-    have hβ : i.comp E₀.toAlgHom =
-        IsScalarTower.toAlgHom K v.adicCompletion (LaurentSeries K) := by
-      apply AlgHom.ext
-      intro f
-      change Eref (algebraMap v.adicCompletion w₀.adicCompletion (E₀.symm (E₀ f))) = _
-      rw [E₀.symm_apply_apply]
-      rfl
+    have hβ : i.comp (laurentCoordinateHom E₀) =
+        IsScalarTower.toAlgHom K v.adicCompletion (LaurentSeries K) := hi
     have h := constant_base_map_comparison v E₀ hE₀val i
     rw [hβ] at h
     exact h.trans (Category.comp_id _).symm
@@ -563,14 +553,15 @@ theorem exists_finiteCurveTrace_uniform_tame_integral_difference
       exact (@hboundary v.adicCompletion inferInstance inferInstance algL
         sourceBoundaryTower) k _ Dg
         I fields (fun _ => e) hfinrank embeddings hinj jf d hbase hdsource s₁ τ hτ
-        hτstructure hτ₀structure (fun w : I => w.1.1) horders g e hepos he
-        (fun w => hcontact w.1.1 w.2) hnormalized (fun w => hlarge w.1.1 w.2)
+        hτstructure hτ₀structure (fun w : I => w.val.val) horders g e hepos he
+        (fun w => hcontact w.val.val w.property) hnormalized (fun w => hlarge w.val.val w.property)
         z (by
           intro w
           change algebraMap C.functionField (fields w) (((g : C.functionField) - 1)⁻¹) = _
           rw [← hparameter, ← map_inv₀,
             ← IsScalarTower.algebraMap_apply B.functionField C.functionField (fields w),
-            IsScalarTower.algebraMap_apply B.functionField v.adicCompletion (fields w)]) hτz
+            IsScalarTower.algebraMap_apply B.functionField v.adicCompletion (fields w)]
+          rfl) hτz
   obtain ⟨hA, hA₀, pB, hpB, hpBred⟩ := hboundaryPoint
   obtain ⟨pR, hpR, hpRred⟩ := exists_regularCartierBlock_integral_difference
     jO inc c U G q s₀ (a₀ ≫ b) ha₀base D₀ hD₀U
@@ -609,22 +600,9 @@ theorem exists_finiteCurveTrace_uniform_tame_integral_difference
   let tO := Spec.map (CommRingCat.ofHom (algebraMap K (PowerSeries O)))
   let tRed := Spec.map (CommRingCat.ofHom
     (algebraMap K (PowerSeries (IsLocalRing.ResidueField O))))
-  let fInc : Over.mk tL ⟶ Over.mk tO :=
-    Over.homMk (Spec.map (CommRingCat.ofHom (PowerSeries.map O.subtype))) (by
-      change Spec.map (CommRingCat.ofHom (PowerSeries.map O.subtype)) ≫
-        Spec.map (CommRingCat.ofHom (algebraMap K (PowerSeries O))) =
-          Spec.map (CommRingCat.ofHom (algebraMap K (PowerSeries (LaurentSeries K))))
-      rw [← Spec.map_comp]
-      exact congrArg Spec.map (CommRingCat.hom_ext (PowerSeries.mapAlgHom inc).comp_algebraMap))
+  let fInc := traceScalarPointMap (PowerSeries.mapAlgHom inc)
   let red : O →ₐ[K] IsLocalRing.ResidueField O := IsScalarTower.toAlgHom K O _
-  let fRed : Over.mk tRed ⟶ Over.mk tO :=
-    Over.homMk (Spec.map (CommRingCat.ofHom (PowerSeries.map (IsLocalRing.residue O)))) (by
-      change Spec.map (CommRingCat.ofHom (PowerSeries.map (IsLocalRing.residue O))) ≫
-        Spec.map (CommRingCat.ofHom (algebraMap K (PowerSeries O))) =
-          Spec.map (CommRingCat.ofHom
-            (algebraMap K (PowerSeries (IsLocalRing.ResidueField O))))
-      rw [← Spec.map_comp]
-      exact congrArg Spec.map (CommRingCat.hom_ext (PowerSeries.mapAlgHom red).comp_algebraMap))
+  let fRed := traceScalarPointMap (PowerSeries.mapAlgHom red)
   let P := pR * pB
   have hfinal := integral_trace_difference_of_completed_blocks c U G q
     (R := Over.mk (a₀ ≫ b)) (E := Over.mk ((g₀ ≫ a₀) ≫ b))
@@ -638,6 +616,6 @@ theorem exists_finiteCurveTrace_uniform_tame_integral_difference
       ((IsScalarTower.toAlgHom K (LaurentSeries K) (PowerSeries (LaurentSeries K))).comp α))
     ηB (commGroupPointEquiv G (W.ι ≫ b) (finiteCurveTrace c b π hπ n hn U ε G q))
     hDa hDb htraceA htraceB
-  exact ⟨hW, α, θ, hα, hαorder, hθ0, hθz, P, hfinal.1, hfinal.2⟩
+  exact ⟨hW, α, θ, hα, hαorder, hθ0, hτz, P, hfinal.1, hfinal.2⟩
 
 end AlgebraicGeometry.GeneralizedJacobian

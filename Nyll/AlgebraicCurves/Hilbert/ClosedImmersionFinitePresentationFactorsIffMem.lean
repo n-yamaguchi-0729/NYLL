@@ -1,16 +1,10 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_HilbertFunctor_exists_isClosedImmersion_locallyOfFinitePresentation_forall_factors_iff_forall_mem_of_isHomogeneous_of_le_of_fg.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.SchemeTheory.ProjectiveSpace.Basic
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
@@ -18,183 +12,118 @@ public import Nyll.AlgebraicCurves.Hilbert.Functor.Basic
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.ClosedImmersionFinitePresentationFactorsIff
 public import Nyll.SchemeTheory.RingTheory.LinearAlgebra.ModuleProjectiveIdealFgTmulEqZeroIffMapEqBot
 public import Nyll.AlgebraicCurves.Hilbert.MapMemIffTmulMkQPieceEqZero
-public import Nyll.SchemeTheory.RingTheory.Polynomial.MvPolynomialMemIdealIffMapMemMapLocalizationAway
+public import Nyll.SchemeTheory.RingTheory.Localization.IdealIffMapEqBotAway
+public import Mathlib.Tactic.Ring.RingNF
 
-/-!
-# exists is Closed Immersion locally Of Finite Presentation forall factors iff forall mem of
-is Homogeneous of le of fg
+/-! # The closed locus of a system of homogeneous equations
+
+Raise the truncation degree one step at a time. At each step retain the
+higher equations and adjoin the coordinate multiples. This gives a finite
+system valid after any coefficient change, without choosing monomial bases.
 -/
 
 public section
 
-section ProofImplementation
-
-open _root_.AlgebraicGeometry (
-  exists_isClosedImmersion_locallyOfFinitePresentation_forall_factors_iff_of_fg_idealCut)
-
-namespace AlgebraicCurves.Hilbert.Proofs.HilbertClosedImmersion
-
-open MvPolynomial CategoryTheory CategoryTheory.Limits AlgebraicGeometry
-  AlgebraicGeometry.HilbertFunctor NeronModelInfra TensorProduct
-attribute [local instance] MvPolynomial.gradedAlgebra
-
-namespace P2Aux
-
-variable {σ : Type} {R : Type} [CommRing R]
-
-theorem exists_le_degree_eq (μ : σ →₀ ℕ) : ∀ r : ℕ, r ≤ Finsupp.degree μ → ∃ ν : σ →₀ ℕ, ν ≤ μ ∧
-  Finsupp.degree ν = r := by
-  classical
-  intro r
-  induction r with
-  | zero => intro _; exact ⟨0, bot_le, map_zero _⟩
-  | succ r ih =>
-    intro hr
-    obtain ⟨ν, hνμ, hν⟩ := ih (Nat.le_of_succ_le hr)
-    have hne : ν ≠ μ := by
-      intro h
-      rw [h] at hν
-      omega
-    have hex : ∃ i, ν i < μ i := by
-      by_contra hall
-      push Not at hall
-      exact hne (le_antisymm hνμ (Finsupp.le_def.2 hall))
-    obtain ⟨i, hi⟩ := hex
-    refine ⟨ν + Finsupp.single i 1, ?_, ?_⟩
-    · rw [Finsupp.le_def]
-      intro k
-      rw [Finsupp.add_apply, Finsupp.single_apply]
-      split_ifs with hik
-      · subst hik; exact hi
-      · rw [add_zero]; exact Finsupp.le_def.1 hνμ k
-    · rw [map_add, Finsupp.degree_single, hν]
-
-theorem homogeneousComponent_mul_left {p : MvPolynomial σ R} {k : ℕ} (hp :
-  p.IsHomogeneous k)
-    (q : MvPolynomial σ R) (m : ℕ) :
-    homogeneousComponent m (p * q) = if k ≤ m then p * homogeneousComponent (m - k) q else 0 := by
-  classical
-  ext μ
-  rw [coeff_homogeneousComponent]
-  have hpdeg : ∀ α : σ →₀ ℕ, p.coeff α ≠ 0 → Finsupp.degree α = k := fun α hα => by
-    by_contra h
-    exact hα (hp.coeff_eq_zero h)
-  split_ifs with hμ hk
-  · rw [coeff_mul, coeff_mul]
-    refine Finset.sum_congr rfl fun x hx => ?_
-    rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
-    rw [coeff_homogeneousComponent]
-    by_cases hα : p.coeff x.1 = 0
-    · rw [hα, zero_mul, zero_mul]
-    · have h1 := hpdeg x.1 hα
-      have h2 : Finsupp.degree x.2 = m - k := by
-        have := congrArg Finsupp.degree hx
-        rw [map_add, h1, hμ] at this
-        omega
-      rw [ite_eq_left h2]
-  · rw [AddMonoidAlgebra.coeff_zero, coeff_mul]
-    refine Finset.sum_eq_zero fun x hx => ?_
-    rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
-    by_cases hα : p.coeff x.1 = 0
-    · rw [hα, zero_mul]
-    · exfalso
-      have h1 := hpdeg x.1 hα
-      have := congrArg Finsupp.degree hx
-      rw [map_add, h1, hμ] at this
-      omega
-  · rw [coeff_mul]
-    symm
-    refine Finset.sum_eq_zero fun x hx => ?_
-    rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
-    rw [coeff_homogeneousComponent]
-    split_ifs with h2
-    · by_cases hα : p.coeff x.1 = 0
-      · rw [hα, zero_mul]
-      · exfalso
-        have h1 := hpdeg x.1 hα
-        have := congrArg Finsupp.degree hx
-        rw [map_add, h1, h2] at this
-        omega
-    · rw [mul_zero]
-  · rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
-
-end P2Aux
-
-namespace P2R
-
-theorem forall_mem_iff_of_span
-    {R : Type} [CommRing R] (n : ℕ) {J : Type} (gen : J → MvPolynomial (Fin (n + 1)) R) (deg : J →
-      ℕ)
-    (hgen : ∀ j, (gen j).IsHomogeneous (deg j))
-    (I₀ : Ideal (MvPolynomial (Fin (n + 1)) R)) (hspan : Ideal.span (Set.range gen) = I₀)
-    (A : Type) [CommRing A] (ψ : R →+* A) (N : Ideal (MvPolynomial (Fin (n + 1)) A)) (m : ℕ) :
-    (∀ d : ℕ, m ≤ d → ∀ F : MvPolynomial (Fin (n + 1)) A,
-        F ∈ Ideal.map (MvPolynomial.map ψ) I₀ → F.IsHomogeneous d → F ∈ N) ↔
-    (∀ (j : J) (μ : Fin (n + 1) →₀ ℕ), μ.degree = max m (deg j) - deg j →
-          MvPolynomial.monomial μ (1 : A) * MvPolynomial.map ψ (gen j) ∈ N) := by
-  classical
-  have hmapI : Ideal.map (MvPolynomial.map ψ) I₀ = Ideal.span (Set.range fun j => MvPolynomial.map
-    ψ (gen j)) := by
-    rw [← hspan, Ideal.map_span, ← Set.range_comp]
-    rfl
-  constructor
-  · intro h j μ hμ
-    have hdeg : Finsupp.degree μ + deg j = max m (deg j) := by rw [hμ]; omega
-    refine h (max m (deg j)) (le_max_left _ _) _ ?_ ?_
-    · exact Ideal.mul_mem_left _ _ (Ideal.mem_map_of_mem _ (hspan ▸ Ideal.subset_span ⟨j, rfl⟩))
-    · rw [← hdeg]
-      exact (isHomogeneous_monomial (1 : A) rfl).mul ((hgen j).map _)
-  · intro h d hmd F hF hFd
-    rw [hmapI] at hF
-    obtain ⟨c, hc⟩ := (Finsupp.mem_span_range_iff_exists_finsupp).mp hF
-    have hFeq : F = homogeneousComponent d F := by
-      rw [homogeneousComponent_of_mem ((mem_homogeneousSubmodule d F).2 hFd), ite_eq_left rfl]
-    rw [hFeq, ← hc, Finsupp.sum, map_sum]
-    refine Ideal.sum_mem _ fun j _ => ?_
-    rw [smul_eq_mul, mul_comm, P2Aux.homogeneousComponent_mul_left ((hgen j).map _)]
-    split_ifs with hej
-    · rw [homogeneousComponent_apply, Finset.mul_sum]
-      refine Ideal.sum_mem _ fun μ hμ => ?_
-      rw [Finset.mem_filter] at hμ
-      have hr : max m (deg j) - deg j ≤ Finsupp.degree μ := by rw [hμ.2]; omega
-      obtain ⟨ν, hνμ, hν⟩ := P2Aux.exists_le_degree_eq μ _ hr
-      have hmono : monomial μ ((c j).coeff μ) = C ((c j).coeff μ) * monomial (μ - ν) (1 : A) *
-        monomial ν 1 := by
-        rw [mul_assoc, monomial_mul_monomial, tsub_add_cancel_of_le hνμ, one_mul, C_mul_monomial,
-          mul_one]
-      have key := h j ν hν
-      have : MvPolynomial.map ψ (gen j) * monomial μ ((c j).coeff μ) =
-          (C ((c j).coeff μ) * monomial (μ - ν) (1 : A)) * (monomial ν 1 * MvPolynomial.map ψ (gen
-            j)) := by
-        rw [hmono]; ring
-      rw [this]
-      exact Ideal.mul_mem_left _ _ key
-    · exact Submodule.zero_mem _
-
-end P2R
-
-namespace HilbR
-
-theorem ringHom_eq_of_specMap_eq {R A : Type} [CommRing R] [CommRing A] {ψ ψ' : R →+* A}
-    (h : Spec.map (CommRingCat.ofHom ψ) = Spec.map (CommRingCat.ofHom ψ')) : ψ = ψ' := by
-  have := Spec.map_inj.mp h
-  exact congrArg CommRingCat.Hom.hom this
-
-theorem exists_ringHom {R A : Type} [CommRing R] [CommRing A] {H : Scheme.{0}}
-    (πH : H ⟶ Spec (CommRingCat.of R)) (u : Spec (CommRingCat.of A) ⟶ H) :
-    ∃ ψ : R →+* A, u ≫ πH = Spec.map (CommRingCat.ofHom ψ) :=
-  ⟨(Spec.preimage (u ≫ πH)).hom, by rw [CommRingCat.ofHom_hom, Spec.map_preimage]⟩
-
-end HilbR
-end AlgebraicCurves.Hilbert.Proofs.HilbertClosedImmersion
-
 namespace AlgebraicGeometry.HilbertFunctor
 
-open _root_.AlgebraicCurves.Hilbert.Proofs.HilbertClosedImmersion
-open _root_.MvPolynomial _root_.CategoryTheory _root_.CategoryTheory.Limits _root_.AlgebraicGeometry
-  _root_.AlgebraicGeometry.HilbertFunctor _root_.NeronModelInfra _root_.TensorProduct
+open MvPolynomial CategoryTheory NeronModelInfra
+open scoped TensorProduct
+
 attribute [local instance] MvPolynomial.gradedAlgebra
 
+variable {R A : Type} [CommRing R] [CommRing A] {n : ℕ}
+
+private theorem dropLowest {S T : Set (MvPolynomial (Fin (n + 1)) A)} (m : ℕ)
+    (graded : ∀ t ∈ T, ∃ d, t.IsHomogeneous d)
+    (keep : ∀ x ∈ S, x.IsHomogeneous m ∨ x ∈ T)
+    (bump : ∀ x ∈ S, ∀ i, X i * x ∈ T) {d : ℕ} (hd : m < d)
+    {F : MvPolynomial (Fin (n + 1)) A} (mem : F ∈ Ideal.span S) (deg : F.IsHomogeneous d) :
+    F ∈ Ideal.span T := by
+  have stable (x) (hx : x ∈ Ideal.span T) : homogeneousComponent d x ∈ Ideal.span T := by
+    rw [← decomposition.decompose'_apply x d]
+    exact Ideal.homogeneous_span (homogeneousSubmodule (Fin (n + 1)) A) T graded d hx
+  have product (x) (hx : x ∈ S) (a : MvPolynomial (Fin (n + 1)) A) :
+      homogeneousComponent d (a * x) ∈ Ideal.span T := by
+    rcases keep x hx with low | high
+    · induction a using MvPolynomial.induction_on with
+      | C r =>
+        have hc : (C r * x).IsHomogeneous m := by
+          simpa only [zero_add] using (isHomogeneous_C (Fin (n + 1)) r).mul low
+        rw [homogeneousComponent_of_mem ((mem_homogeneousSubmodule m _).mpr hc),
+          ite_eq_right hd.ne']
+        exact Ideal.zero_mem _
+      | add a b ha hb => rw [add_mul, map_add]; exact Ideal.add_mem _ ha hb
+      | mul_X a i _ =>
+        rw [mul_assoc]
+        exact stable _ (Ideal.mul_mem_left _ _ (Ideal.subset_span (bump x hx i)))
+    · exact stable _ (Ideal.mul_mem_left _ _ (Ideal.subset_span high))
+  have eq : homogeneousComponent d F = F := by
+    rw [homogeneousComponent_of_mem ((mem_homogeneousSubmodule d _).mpr deg), ite_eq_left rfl]
+  obtain ⟨r, a, g, rep⟩ := Submodule.mem_span_set'.mp mem
+  rw [← eq, ← rep, map_sum]
+  exact Ideal.sum_mem _ fun i _ => product _ (g i).property (a i)
+
+private theorem finiteTests (I : Ideal (MvPolynomial (Fin (n + 1)) R))
+    (graded : ∀ p ∈ I, ∀ d, homogeneousComponent d p ∈ I) (fg : I.FG) (m : ℕ) :
+    ∃ S : Set (MvPolynomial (Fin (n + 1)) R), S.Finite ∧
+      (∀ p ∈ S, p ∈ I ∧ ∃ d ≥ m, p.IsHomogeneous d) ∧
+      ∀ (A : Type) [CommRing A] (ψ : R →+* A) (d : ℕ), m ≤ d →
+        ∀ F ∈ I.map (MvPolynomial.map ψ), F.IsHomogeneous d →
+          F ∈ Ideal.span (MvPolynomial.map ψ '' S) := by
+  classical
+  induction m with
+  | zero =>
+    obtain ⟨s, eq⟩ := fg
+    let T := ⋃ p : ↥s,
+      (fun d => homogeneousComponent d p.val) '' (Finset.range (p.val.totalDegree + 1) : Set ℕ)
+    refine ⟨T, Set.finite_iUnion (fun p => Set.Finite.image _ (Finset.finite_toSet _)), ?_, ?_⟩
+    · intro p hp
+      obtain ⟨x, i, _, rfl⟩ := Set.mem_iUnion.mp hp
+      exact ⟨graded _ (eq ▸ Ideal.subset_span x.property) _,
+        i, Nat.zero_le _, homogeneousComponent_isHomogeneous _ _⟩
+    · have sub : I ≤ Ideal.span T := by
+        rw [← eq, Ideal.span_le]
+        intro p hp
+        rw [← sum_homogeneousComponent p]
+        exact Ideal.sum_mem _ fun i hi => Ideal.subset_span
+          (Set.mem_iUnion.mpr ⟨⟨p, hp⟩, i, hi, rfl⟩)
+      intro A _ ψ d _ F mem _
+      rw [← Ideal.map_span]
+      exact Ideal.map_mono sub mem
+  | succ m ih =>
+    obtain ⟨S, finite, forms, test⟩ := ih
+    let high := {p ∈ S | ∃ d ≥ m + 1, p.IsHomogeneous d}
+    let T := high ∪ ⋃ i : Fin (n + 1), (fun p => X i * p) '' S
+    have forms' : ∀ p ∈ T, p ∈ I ∧ ∃ d ≥ m + 1, p.IsHomogeneous d := by
+      rintro p (hp | hp)
+      · exact ⟨(forms p hp.1).1, hp.2⟩
+      obtain ⟨i, x, hx, rfl⟩ := Set.mem_iUnion.mp hp
+      obtain ⟨mem, d, hd, deg⟩ := forms x hx
+      exact ⟨I.mul_mem_left _ mem, 1 + d, by omega, (isHomogeneous_X R i).mul deg⟩
+    refine ⟨T, (finite.subset (show high ⊆ S from fun _ h => h.1)).union
+      (Set.finite_iUnion fun i => finite.image _), forms', ?_⟩
+    intro A _ ψ d hd F mem deg
+    refine dropLowest m ?_ ?_ ?_ hd (test A ψ d (Nat.le_of_succ_le hd) F mem deg) deg
+    · rintro _ ⟨p, hp, rfl⟩
+      obtain ⟨e, _, h⟩ := (forms' p hp).2
+      exact ⟨e, h.map ψ⟩
+    · rintro _ ⟨p, hp, rfl⟩
+      obtain ⟨e, he, h⟩ := (forms p hp).2
+      rcases he.eq_or_lt with rfl | lt
+      · exact Or.inl (h.map ψ)
+      · exact Or.inr ⟨p, Or.inl ⟨hp, e, lt, h⟩, rfl⟩
+    · rintro _ ⟨p, hp, rfl⟩ i
+      exact ⟨X i * p, Or.inr (Set.mem_iUnion.mpr ⟨i, p, hp, rfl⟩), by rw [map_mul, map_X]⟩
+
+private theorem sectionIdeal {h : ℕ → ℕ} (P : Point A n h) (d : ℕ)
+    (F : MvPolynomial (Fin (n + 1)) A) (deg : F.IsHomogeneous d) :
+    ∃ J : Ideal A, J.FG ∧ ∀ (B : Type) [CommRing B] (φ : A →+* B) (Q : Point B n h),
+      Q.I = P.I.map (MvPolynomial.map φ) → (MvPolynomial.map φ F ∈ Q.I ↔ J.map φ = ⊥) := by
+  have := P.projective_piece d
+  obtain ⟨J, fg, eq⟩ := Module.Projective.exists_ideal_fg_forall_tmul_eq_zero_iff_map_eq_bot
+    A (piece P.I d) (Submodule.Quotient.mk ⟨F, deg⟩)
+  exact ⟨J, fg, fun B _ φ Q hQ =>
+    (map_mem_iff_tmul_mkQ_piece_eq_zero n h A B φ P Q hQ d F deg).trans (eq B φ)⟩
 
 theorem exists_closedImmersion_factors_iff_mem_of_homogeneous_fg
     (R : Type) [CommRing R] (n : ℕ) (h : ℕ → ℕ)
@@ -206,184 +135,76 @@ theorem exists_closedImmersion_factors_iff_mem_of_homogeneous_fg
     (hnat : ∀ (A B : Type) [CommRing A] [CommRing B] (ψ : R →+* A) (φ : A →+* B) (P : Point A n h)
       (Q : Point B n h),
         Q.I = Ideal.map (MvPolynomial.map φ) P.I →
-        (pt B (φ.comp ψ) Q).1 = Spec.map (CommRingCat.ofHom φ) ≫ (pt A ψ P).1)
+        (pt B (φ.comp ψ) Q).val = Spec.map (CommRingCat.ofHom φ) ≫ (pt A ψ P).val)
     (I₀ : Ideal (MvPolynomial (Fin (n + 1)) R)) (hI₀ : ∀ p ∈ I₀, ∀ d : ℕ, homogeneousComponent d p
       ∈ I₀)
     (hfg : I₀.FG) (m : ℕ) :
     ∃ (C : Scheme.{0}) (ι : C ⟶ Hilb), IsClosedImmersion ι ∧ LocallyOfFinitePresentation ι ∧
       ∀ (A : Type) [CommRing A] (ψ : R →+* A) (P : Point A n h),
-        (∃ c : Spec (CommRingCat.of A) ⟶ C, c ≫ ι = (pt A ψ P).1) ↔
+        (∃ c : Spec (CommRingCat.of A) ⟶ C, c ≫ ι = (pt A ψ P).val) ↔
           ∀ (d : ℕ), m ≤ d → ∀ F : MvPolynomial (Fin (n + 1)) A,
             F ∈ Ideal.map (MvPolynomial.map ψ) I₀ → F.IsHomogeneous d → F ∈ P.I := by
   classical
-  obtain ⟨s, hs⟩ := hfg
-  let J : Type := Σ g : ↥s, Fin (g.1.totalDegree + 1)
-  let gen : J → MvPolynomial (Fin (n + 1)) R := fun j => homogeneousComponent (j.2 : ℕ) j.1.1
-  let deg : J → ℕ := fun j => (j.2 : ℕ)
-  have hgen : ∀ j, (gen j).IsHomogeneous (deg j) := fun j => homogeneousComponent_isHomogeneous _ _
-  have hspan : Ideal.span (Set.range gen) = I₀ := by
-    apply le_antisymm
-    · rw [Ideal.span_le]
-      rintro _ ⟨j, rfl⟩
-      exact hI₀ _ (hs ▸ Ideal.subset_span j.1.2) _
-    · rw [← hs, Ideal.span_le]
-      intro g hg
-      rw [← sum_homogeneousComponent g]
-      refine Ideal.sum_mem _ fun i hi => ?_
-      exact Ideal.subset_span ⟨⟨⟨g, hg⟩, ⟨i, Finset.mem_range.1 hi⟩⟩, rfl⟩
-  let K : Type := Σ (j : J), {μ : Fin (n + 1) →₀ ℕ // Finsupp.degree μ = max m (deg j) - deg j}
-  have : ∀ j : J, Finite {μ : Fin (n + 1) →₀ ℕ // Finsupp.degree μ = max m (deg j) - deg j} := fun
-    j =>
-    ((Finsupp.finite_of_degree_le (σ := Fin (n + 1)) (max m (deg j) - deg j)).subset
-      fun μ (hμ : μ ∈ {μ : Fin (n + 1) →₀ ℕ | Finsupp.degree μ = max m (deg j) - deg j}) =>
-        le_of_eq hμ).to_subtype
-  have : Finite K := inferInstance
-  let test : ∀ (A : Type) [CommRing A], (R →+* A) → K → MvPolynomial (Fin (n + 1)) A :=
-    fun A _ ψ k => monomial k.2.1 (1 : A) * MvPolynomial.map ψ (gen k.1)
-  let Cond : ∀ (A : Type) [CommRing A], (R →+* A) → Point A n h → Prop := fun A _ ψ P =>
-    ∀ (d : ℕ), m ≤ d → ∀ F : MvPolynomial (Fin (n + 1)) A,
-      F ∈ Ideal.map (MvPolynomial.map ψ) I₀ → F.IsHomogeneous d → F ∈ P.I
-  have hCond : ∀ (A : Type) [CommRing A] (ψ : R →+* A) (P : Point A n h),
-      Cond A ψ P ↔ ∀ k : K, test A ψ k ∈ P.I := by
-    intro A _ ψ P
-    refine (P2R.forall_mem_iff_of_span n gen deg hgen I₀ hspan A ψ P.I m).trans ⟨?_, ?_⟩
-    · intro H k
-      exact H k.1 k.2.1 k.2.2
-    · intro H j μ hμ
-      exact H ⟨j, ⟨μ, hμ⟩⟩
-  have hpush : ∀ (A A' : Type) [CommRing A] [CommRing A'] (ψ : R →+* A) (φ : A →+* A') (k : K),
-      MvPolynomial.map φ (test A ψ k) = test A' (φ.comp ψ) k := by
-    intro A A' _ _ ψ φ k
-    change MvPolynomial.map φ (monomial k.2.1 (1 : A) * MvPolynomial.map ψ (gen k.1)) =
-      monomial k.2.1 (1 : A') * MvPolynomial.map (φ.comp ψ) (gen k.1)
-    rw [map_mul, map_monomial, map_one, MvPolynomial.map_map]
-  have hbc' : ∀ (A B : Type) [CommRing A] [CommRing B] (ψ : R →+* A) (φ : A →+* B) (P : Point A n h)
-      (hφ : (Spec.map (CommRingCat.ofHom φ) ≫ (pt A ψ P).1) ≫ πH = Spec.map (CommRingCat.ofHom
-        (φ.comp ψ))),
-      ∃ Q : Point B n h, Q.I = Ideal.map (MvPolynomial.map φ) P.I ∧
-        (pt B (φ.comp ψ)).symm ⟨Spec.map (CommRingCat.ofHom φ) ≫ (pt A ψ P).1, hφ⟩ = Q := by
-    intro A B _ _ ψ φ P hφ
-    obtain ⟨Q, hQ⟩ := hbc A B φ P
-    refine ⟨Q, hQ, ?_⟩
-    rw [Equiv.symm_apply_eq]
-    exact Subtype.ext (hnat A B ψ φ P Q hQ).symm
-  have hcomp : ∀ (A B : Type) [CommRing A] [CommRing B] (ψ : R →+* A) (φ : A →+* B)
-      (u : Spec (CommRingCat.of A) ⟶ Hilb), u ≫ πH = Spec.map (CommRingCat.ofHom ψ) →
-      (Spec.map (CommRingCat.ofHom φ) ≫ u) ≫ πH = Spec.map (CommRingCat.ofHom (φ.comp ψ)) := by
-    intro A B _ _ ψ φ u hu
-    rw [Category.assoc, hu, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
-  let Q : ∀ (A : Type) [CommRing A], (Spec (CommRingCat.of A) ⟶ Hilb) → Prop := fun A _ u =>
-    ∀ (ψ : R →+* A) (hψ : u ≫ πH = Spec.map (CommRingCat.ofHom ψ)), Cond A ψ ((pt A ψ).symm ⟨u, hψ⟩)
-  have key :=
-    exists_isClosedImmersion_locallyOfFinitePresentation_forall_factors_iff_of_fg_idealCut Hilb Q
-    (by
-      intro A A' _ _ φ u hu ψ' hψ'
-      obtain ⟨ψ, hψ⟩ := HilbR.exists_ringHom πH u
-      have hψ'eq : ψ' = φ.comp ψ := HilbR.ringHom_eq_of_specMap_eq (hψ'.symm.trans (hcomp A A' ψ φ
-        u hψ))
-      subst hψ'eq
-      have hu' : Cond A ψ ((pt A ψ).symm ⟨u, hψ⟩) := hu ψ hψ
-      have hptP : (pt A ψ ((pt A ψ).symm ⟨u, hψ⟩)).1 = u := by rw [Equiv.apply_symm_apply]
-      obtain ⟨Q', hQ'I, hQ'pt⟩ := hbc' A A' ψ φ ((pt A ψ).symm ⟨u, hψ⟩)
-        (by rw [hptP]; exact hcomp A A' ψ φ u hψ)
-      have hpt_eq : (pt A' (φ.comp ψ)).symm ⟨Spec.map (CommRingCat.ofHom φ) ≫ u, hψ'⟩ = Q' := by
-        rw [← hQ'pt]
-        congr 2
-        rw [hptP]
-      change Cond A' (φ.comp ψ) ((pt A' (φ.comp ψ)).symm ⟨Spec.map (CommRingCat.ofHom φ) ≫ u, hψ'⟩)
-      rw [hpt_eq, hCond]
-      rw [hCond] at hu'
-      intro k
-      rw [← hpush A A' ψ φ k, hQ'I]
-      exact Ideal.mem_map_of_mem _ (hu' k))
-    (by
-      intro A _ u idx r hr hloc ψ hψ
-      rw [hCond]
-      intro k
-      rw [MvPolynomial.mem_ideal_iff_forall_map_mem_map_localizationAway A r hr]
-      intro i
-      have hptP : (pt A ψ ((pt A ψ).symm ⟨u, hψ⟩)).1 = u := by rw [Equiv.apply_symm_apply]
-      have hi' := hcomp A (Localization.Away (r i)) ψ (algebraMap A (Localization.Away (r i))) u hψ
-      obtain ⟨Qi, hQiI, hQipt⟩ :=
-        hbc' A (Localization.Away (r i)) ψ (algebraMap A (Localization.Away (r i))) ((pt A ψ).symm
-          ⟨u, hψ⟩)
-          (by rw [hptP]; exact hi')
-      have hi : Cond (Localization.Away (r i)) ((algebraMap A (Localization.Away (r i))).comp ψ)
-          ((pt (Localization.Away (r i)) ((algebraMap A (Localization.Away (r i))).comp ψ)).symm
-            ⟨Spec.map (CommRingCat.ofHom (algebraMap A (Localization.Away (r i)))) ≫ u, hi'⟩) :=
-              hloc i _ hi'
-      have hpt_eq : (pt (Localization.Away (r i)) ((algebraMap A (Localization.Away (r i))).comp
-        ψ)).symm
-            ⟨Spec.map (CommRingCat.ofHom (algebraMap A (Localization.Away (r i)))) ≫ u, hi'⟩ = Qi
-              := by
-        rw [← hQipt]
-        congr 2
-        rw [hptP]
-      rw [hpt_eq, hCond] at hi
-      rw [← hQiI, hpush]
-      exact hi k)
-    (by
-      intro U hU B _ eU
-      obtain ⟨ψB, hψB⟩ := HilbR.exists_ringHom πH (eU.hom ≫ U.ι)
-      let PB : Point B n h := (pt B ψB).symm ⟨eU.hom ≫ U.ι, hψB⟩
-      have hptB : (pt B ψB PB).1 = eU.hom ≫ U.ι := by
-        change (pt B ψB ((pt B ψB).symm ⟨eU.hom ≫ U.ι, hψB⟩)).1 = _
-        rw [Equiv.apply_symm_apply]
-      let D : K → ℕ := fun k => max m (deg k.1)
-      let G : K → MvPolynomial (Fin (n + 1)) B := fun k => test B ψB k
-      have hG : ∀ k : K, (G k).IsHomogeneous (D k) := fun k => by
-        have hdeg : Finsupp.degree k.2.1 + deg k.1 = max m (deg k.1) := by rw [k.2.2]; omega
-        change (monomial k.2.1 (1 : B) * MvPolynomial.map ψB (gen k.1)).IsHomogeneous (max m (deg
-          k.1))
-        have this : (monomial k.2.1 (1 : B) * MvPolynomial.map ψB (gen k.1)).IsHomogeneous
-            (Finsupp.degree k.2.1 + deg k.1) :=
-          (isHomogeneous_monomial (1 : B) rfl).mul ((hgen k.1).map ψB)
-        rwa [hdeg] at this
-      have hx : ∀ k : K, ∃ Jk : Ideal B, Jk.FG ∧ ∀ (A : Type) [CommRing A] (φ : B →+* A),
-          (letI : Algebra B A := φ.toAlgebra
-           ((1 : A) ⊗ₜ[B] (Submodule.Quotient.mk ⟨G k, (mem_homogeneousSubmodule (D k) (G k)).mpr
-             (hG k)⟩ :
-              piece PB.I (D k)) : A ⊗[B] piece PB.I (D k)) = 0) ↔ Ideal.map φ Jk = ⊥ := fun k => by
-        have := PB.finite_piece (D k)
-        have := PB.projective_piece (D k)
-        exact Module.Projective.exists_ideal_fg_forall_tmul_eq_zero_iff_map_eq_bot B (piece PB.I (D
-          k)) _
-      choose Jf hJf' using hx
-      have hJf : ∀ (k : K) (A : Type) [CommRing A] (φ : B →+* A), _ := fun k => (hJf' k).2
-      refine ⟨⨆ k, Jf k, Submodule.fg_iSup _ fun k => (hJf' k).1, fun A _ φ => ?_⟩
-      have hφ' := hcomp B A ψB φ (eU.hom ≫ U.ι) hψB
-      obtain ⟨Qφ, hQφI, hQφpt⟩ := hbc' B A ψB φ PB (by rw [hptB]; exact hφ')
-      have hpt_eq : (pt A (φ.comp ψB)).symm ⟨Spec.map (CommRingCat.ofHom φ) ≫ eU.hom ≫ U.ι, hφ'⟩ =
-        Qφ := by
-        rw [← hQφpt]
-        congr 2
-        rw [hptB]
-      have hk : ∀ k : K, test A (φ.comp ψB) k ∈ Qφ.I ↔ Ideal.map φ (Jf k) = ⊥ := fun k => by
-        rw [← hpush B A ψB φ]
-        exact (AlgebraicGeometry.HilbertFunctor.map_mem_iff_tmul_mkQ_piece_eq_zero n h B A φ PB Qφ
-          hQφI
-          (D k) (G k) (hG k)).trans (hJf k A φ)
-      change (∀ (ψ' : R →+* A) (hψ' : (Spec.map (CommRingCat.ofHom φ) ≫ eU.hom ≫ U.ι) ≫ πH =
-          Spec.map (CommRingCat.ofHom ψ')), Cond A ψ' ((pt A ψ').symm ⟨_, hψ'⟩)) ↔ _
-      rw [Ideal.map_iSup, iSup_eq_bot]
-      constructor
-      · intro hall k
-        have := hall (φ.comp ψB) hφ'
-        rw [hpt_eq, hCond] at this
-        exact (hk k).1 (this k)
-      · intro hall ψ' hψ'
-        have hψ'eq : ψ' = φ.comp ψB := HilbR.ringHom_eq_of_specMap_eq (hψ'.symm.trans hφ')
-        subst hψ'eq
-        rw [hpt_eq, hCond]
-        intro k
-        exact (hk k).2 (hall k))
-  obtain ⟨C, ι, hι, hlfp, hC⟩ := key
-  refine ⟨C, ι, hι, hlfp, fun A _ ψ P => ?_⟩
-  refine (hC A (pt A ψ P).1).trans ⟨fun H => ?_, fun H ψ' hψ' => ?_⟩
-  · have := H ψ (pt A ψ P).2
-    rwa [Subtype.coe_eta, Equiv.symm_apply_apply] at this
-  · have hψ'eq : ψ' = ψ := HilbR.ringHom_eq_of_specMap_eq (hψ'.symm.trans (pt A ψ P).2)
-    subst hψ'eq
-    rwa [Subtype.coe_eta, Equiv.symm_apply_apply]
+  obtain ⟨S, finite, forms, test⟩ := finiteTests I₀ hI₀ hfg m
+  have : Finite S := finite.to_subtype
+  let vanishes (A : Type) [CommRing A] (ψ : R →+* A) (P : Point A n h) :=
+    ∀ s : S, MvPolynomial.map ψ s.val ∈ P.I
+  let locus (A : Type) [CommRing A] (u : Spec (.of A) ⟶ Hilb) :=
+    ∃ (ψ : R →+* A) (P : Point A n h), (pt A ψ P).val = u ∧ vanishes A ψ P
+  have present (A : Type) [CommRing A] (u : Spec (.of A) ⟶ Hilb) :
+      ∃ (ψ : R →+* A) (P : Point A n h), (pt A ψ P).val = u := by
+    let ψ := (Spec.preimage (u ≫ πH)).hom
+    have over : u ≫ πH = Spec.map (CommRingCat.ofHom ψ) := by
+      unfold ψ
+      rw [CommRingCat.ofHom_hom, Spec.map_preimage]
+    exact ⟨ψ, (pt A ψ).symm ⟨u, over⟩, congrArg Subtype.val ((pt A ψ).apply_symm_apply ⟨u, over⟩)⟩
+  have evaluate (A : Type) [CommRing A] (ψ : R →+* A) (P : Point A n h) :
+      locus A (pt A ψ P).val ↔ vanishes A ψ P := by
+    refine ⟨?_, fun ok => ⟨ψ, P, rfl, ok⟩⟩
+    rintro ⟨χ, X, eq, ok⟩
+    have same := (pt A χ X).property.symm.trans
+      ((congrArg (· ≫ πH) eq).trans (pt A ψ P).property)
+    have : χ = ψ := congrArg CommRingCat.Hom.hom (Spec.map_inj.mp same)
+    subst χ
+    exact (show X = P from (pt A ψ).injective (Subtype.ext eq)) ▸ ok
+  have changeRing (A B : Type) [CommRing A] [CommRing B] (ψ : R →+* A) (φ : A →+* B)
+      (P : Point A n h) :
+      locus B (Spec.map (CommRingCat.ofHom φ) ≫ (pt A ψ P).val) ↔
+        ∀ s : S, MvPolynomial.map φ (MvPolynomial.map ψ s.val) ∈ P.I.map (MvPolynomial.map φ) := by
+    obtain ⟨Y, eq⟩ := hbc A B φ P
+    rw [← hnat A B ψ φ P Y eq, evaluate]
+    exact forall_congr' fun s => by rw [MvPolynomial.map_map, ← eq]
+  obtain ⟨C, i, closed, fp, universal⟩ :=
+    exists_isClosedImmersion_locallyOfFinitePresentation_forall_factors_iff_of_fg_idealCut
+      Hilb locus (by
+        rintro A B _ _ φ u ⟨ψ, P, rfl, ok⟩
+        exact (changeRing A B ψ φ P).mpr fun s => Ideal.mem_map_of_mem _ (ok s)) (by
+        intro A _ u J r span localTest
+        obtain ⟨ψ, P, rfl⟩ := present A u
+        refine (evaluate A ψ P).mpr fun s => ?_
+        exact (mem_ideal_iff_forall_map_mem_map_localizationAway A r span P.I _).mpr
+          fun j => (changeRing A _ ψ (algebraMap A (Localization.Away (r j))) P).mp
+            (localTest j) s) (by
+        intro U _ B _ e
+        obtain ⟨ψ, P, he⟩ := present B (e.hom ≫ U.ι)
+        have tests (s : S) := sectionIdeal P _ _
+          ((forms s.val s.property).2.choose_spec.2.map ψ)
+        choose J info using tests
+        refine ⟨⨆ s, J s, Submodule.fg_iSup _ fun s => (info s).1, ?_⟩
+        intro A _ φ
+        obtain ⟨Y, eq⟩ := hbc B A φ P
+        rw [← he, changeRing, Ideal.map_iSup, iSup_eq_bot, ← eq]
+        exact forall_congr' fun s => (info s).2 A φ Y eq)
+  refine ⟨C, i, closed, fp, fun A _ ψ P =>
+    (universal A _).trans ((evaluate A ψ P).trans ?_)⟩
+  constructor
+  · intro ok d hd F mem deg
+    refine (Ideal.span_le.mpr ?_ : Ideal.span (MvPolynomial.map ψ '' S) ≤ P.I)
+      (test A ψ d hd F mem deg)
+    rintro _ ⟨x, hx, rfl⟩
+    exact ok ⟨x, hx⟩
+  · intro all s
+    obtain ⟨mem, d, hd, deg⟩ := forms s.val s.property
+    exact all d hd _ (Ideal.mem_map_of_mem _ mem) (deg.map ψ)
+
 end AlgebraicGeometry.HilbertFunctor
-end ProofImplementation

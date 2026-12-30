@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import StacksFrontier.AlgebraicGeometry.Scheme.IdealSheafComapMul
 public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.PullbackFoldrTwistIso
 public import Nyll.SchemeTheory.Divisors.ArithmeticBoundaryEtale
 public import Nyll.SchemeTheory.ProjectiveSpace.Basic
@@ -28,8 +29,7 @@ The effective Cartier divisor constructed by pulling back the original finite
 rational-section divisor to the p-adic integers has, on the infinity chart,
 the product of the original primitive coordinate equations as its local
 stalk equation. Both the finite-product pullback and stalk-product identities
-reuse existing proofs. In particular the pullback-product proof retains its
-external FLT attribution in its original AlgebraicCurves module.
+reuse existing proofs.
 
 This identifies the actual global divisor with the local equations used for
 Shimizu and Yamaguchi, Lemma 2.3, https://arxiv.org/abs/2608.15057v1.
@@ -41,8 +41,6 @@ noncomputable section
 
 open AlgebraicGeometry
 open scoped BigOperators Polynomial
-open AlgebraicCurves.Geometry.Sheaves.Proofs
-open Scheme_Modules_nonempty_pullback_foldr_twist_iso.AlgebraicGeometry.Scheme.IdealSheafData
 
 namespace ArithmeticProjectiveLine
 
@@ -60,7 +58,7 @@ theorem rationalSectionPadicDivisor_stalkIdeal_eq
         (Polynomial.C (rationalPointDenominator a : ℤ_[p]) -
           Polynomial.C (rationalPointNumerator a : ℤ_[p]) * Polynomial.X))} := by
   classical
-  rw [rationalSectionPadicDivisor_ideal, comap_finset_prod,
+  rw [rationalSectionPadicDivisor_ideal, Stacks.IdealSheaf.comap_finset_prod,
     Scheme.IdealSheafData.stalkIdeal_finset_prod]
   calc
     (∏ a ∈ A, ((rationalSection a).ker.comap (ProjSpace.map ℤ ℤ_[p] 1)).stalkIdeal

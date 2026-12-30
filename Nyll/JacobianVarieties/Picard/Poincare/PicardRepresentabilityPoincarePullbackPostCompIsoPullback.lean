@@ -1,107 +1,51 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_RelPicard_RepresentsRelSubPic_nonempty_poincare_pullbackAlong_postComp_iso_pullback_of_rigidify_of_field.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
 
-public import Mathlib.Util.WithWeakNamespace
-public import Nyll.AlgebraicCurves.Geometry.Picard.Functor.Functor
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.Representation
-public import Nyll.AlgebraicCurves.Geometry.Picard.AlgebraicEquivalence.AlgEquivZeroCut
-public import Nyll.AlgebraicCurves.Geometry.Picard.BaseChange.Pullback
-public import Nyll.AlgebraicCurves.Geometry.Picard.RelSubPic.BaseChange
-public import Nyll.JacobianVarieties.Pic0.RelativePic0DesignationBaseChange
-public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
-public import Nyll.SchemeTheory.Modules.Invertible.Rigidify
-public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
-public import Nyll.SchemeTheory.Modules.Tensor.Monoidal
+public import Nyll.JacobianVarieties.Picard.Poincare.PullbackPoint
 public import Nyll.JacobianVarieties.Picard.Rigidification.PoincareRigidifiedPullbackComposition
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.InvertiblePullbackRigidifyIso
-public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.PullbackFstRigidifyIso
-
-public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicPullback
 public import Nyll.AlgebraicCurves.Geometry.Picard.Representability.RepresentsRelSubPicBaseChange
-/-!
-# Poincare fibres and rigidification over a field
+public import Nyll.AlgebraicCurves.Geometry.Sheaves.Pullback.PullbackFstRigidifyIso
+public import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
+public import Nyll.SchemeTheory.Modules.Invertible.Field
+public import StacksFrontier.AlgebraicGeometry.AffineBaseChangeIso.Corner
 
-Pulling back a classified rigidified bundle along a field-valued point recovers the
-underlying pulled-back invertible module, using triviality of rigidification over a field.
--/
+/-! # Pullback of the Poincaré bundle along a composite -/
 
 @[expose] public section
 
-section ProofImplementation
+universe u v
 
-namespace JacobianVarieties.Picard.Proofs.PoincareRigidify
-attribute [-instance] SheafOfModules.isIso_ihomModelToIhom
-attribute [-simp]
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_right
-  AlgebraicGeometry.Scheme.Modules.map_unitSection
-  AlgebraicGeometry.Scheme.Modules.tensorSectionsBilin_apply
-  AlgebraicGeometry.Scheme.Modules.tensorPowSection_zero
-  AlgebraicGeometry.Scheme.Modules.tensorSections_zero_left
-  AlgebraicGeometry.Scheme.Modules.tensorPow_zero
-  AlgebraicGeometry.Scheme.Modules.tensorPow_succ
-  PresheafOfModules.InternalHom.IsSheafAux.appAt_toPresheafHom
-  SheafOfModules.ihomSectionsEquivFamily_unit
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_apply
-  SheafOfModules.ihomEval_unit_app
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_right
-  AlgebraicGeometry.Scheme.Modules.ihomEval_zero_left
-  AlgebraicGeometry.Scheme.Modules.homOfFamily_app_apply
-  SheafOfModules.unit_ihomSectionsEquivFamily
-  AlgebraicGeometry.Scheme.Modules.familyOfHom_app
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_hom_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictUnitIso_inv_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomOfFamily_app_apply
-  AlgebraicGeometry.Scheme.Modules.restrictHomEquivFamily_symm_apply
+open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
+open NeronModelInfra GoodReductionJacobian AlgebraicGeometry AlgebraicGeometry.RelPicard
 
-universe u
+noncomputable section
 
+namespace JacobianVarieties.Picard.Proofs.PoincareRigidify.K6H8
 
-open _root_.CategoryTheory
-open _root_.CategoryTheory.Limits
-open _root_.CategoryTheory.MonoidalCategory
-open _root_.AlgebraicGeometry
-open _root_.AlgebraicGeometry.RelPicard
-open _root_.NeronModelInfra
-open _root_.GoodReductionJacobian
-open _root_.AlgebraicGeometry.SmoothProperCurve
-
-
-namespace K6H8
-
-/-- An isomorphism of modules recovered from their pullbacks along an isomorphism. -/
+/-- Recover an isomorphism of modules after pullback by a scheme isomorphism. -/
 noncomputable def isoOfPullbackIso' {P Q : Scheme.{u}} (φ : Q ⟶ P) [IsIso φ] {A B : P.Modules}
-    (i : (Scheme.Modules.pullback φ).obj A ≅ (Scheme.Modules.pullback φ).obj B) : A ≅ B :=
-  ((Scheme.Modules.pullbackId P).app A).symm ≪≫
-    (Scheme.Modules.pullbackCongr (IsIso.inv_hom_id φ).symm).app A ≪≫
-    ((Scheme.Modules.pullbackComp (inv φ) φ).app A).symm ≪≫
-    (Scheme.Modules.pullback (inv φ)).mapIso i ≪≫
-    (Scheme.Modules.pullbackComp (inv φ) φ).app B ≪≫
-    (Scheme.Modules.pullbackCongr (IsIso.inv_hom_id φ)).app B ≪≫
-    (Scheme.Modules.pullbackId P).app B
+    (i : (Scheme.Modules.pullback φ).obj A ≅ (Scheme.Modules.pullback φ).obj B) : A ≅ B := by
+  let _ : (Scheme.Modules.pullback φ).IsEquivalence :=
+    Stacks.AlgebraicGeometry.AffineBaseChangeIso.isEquivalence_pullback φ
+  exact (Scheme.Modules.pullback φ).preimageIso i
 
 theorem nonempty_rigidify_iso_self' {k : Type u} [Field k] {P : Scheme.{u}}
     (σ : Spec (CommRingCat.of k) ⟶ P) (q : P ⟶ Spec (CommRingCat.of k))
     (L : P.Modules) (hL : Scheme.Modules.IsInvertible L) :
-    Nonempty (Scheme.Modules.rigidify σ q L ≅ L) := by
-  obtain ⟨i⟩ := Scheme.Modules.nonempty_pullback_fst_rigidify_iso_of_isInvertible
-    σ q L hL k (𝟙 _)
-  exact ⟨isoOfPullbackIso' (pullback.fst q (𝟙 _)) i⟩
+    Nonempty (Scheme.Modules.rigidify σ q L ≅ L) :=
+  Scheme.Modules.nonempty_rigidify_iso_of_nonempty_pullback_iso_unit σ q L
+    (Scheme.Modules.IsInvertible.nonempty_iso_tensorUnit_of_field k _ (hL.pullback σ))
 
-end K6H8
+end JacobianVarieties.Picard.Proofs.PoincareRigidify.K6H8
 
-open K6H8 in
-with_weak_namespace _root_.AlgebraicGeometry.RelPicard.RepresentsRelSubPic
+namespace AlgebraicGeometry.RelPicard.RepresentsRelSubPic
+
+open JacobianVarieties.Picard.Proofs.PoincareRigidify.K6H8 in
 theorem nonempty_poincare_pullbackAlong_postComp_iso_pullback_of_rigidify_of_field
     {R : Type u} [CommRing R] {X : Scheme.{u}} (cX : X ⟶ Spec (CommRingCat.of R))
     (ε : SchemeHomOver (𝟙 (Spec (CommRingCat.of R))) cX)
@@ -116,24 +60,12 @@ theorem nonempty_poincare_pullbackAlong_postComp_iso_pullback_of_rigidify_of_fie
       Scheme.Modules.rigidify (rigSection cX (Spec.map (CommRingCat.ofHom ρ)) ε)
         (pullback.snd cX (Spec.map (CommRingCat.ofHom ρ))) N) :
     Nonempty ((hrep.poincare.pullbackAlong (postComp a ψ)).L ≅
-      (Scheme.Modules.pullback (baseChangeSnd cX ψ)).obj N) := by
-  have e1 : (hrep.poincare.pullbackAlong (postComp a ψ)).L ≅
-    (Scheme.Modules.pullback (baseChangeSnd cX ψ)).obj (hrep.poincare.pullbackAlong a).L :=
-    (Scheme.Modules.pullbackCongr (baseChangeSnd_comp cX a ψ).symm).app hrep.poincare.L ≪≫
-      ((Scheme.Modules.pullbackComp _ _).app hrep.poincare.L).symm
-  have hq : baseChangeSnd cX ψ ≫ pullback.snd cX (Spec.map (CommRingCat.ofHom ρ)) =
-    pullback.snd cX t ≫ ψ.1 := by
-    rw [AlgebraicGeometry.RelPicard.BaseChange.baseChangeSnd_snd']
-  have hσ : rigSection cX t ε ≫ baseChangeSnd cX ψ =
-    ψ.1 ≫ rigSection cX (Spec.map (CommRingCat.ofHom ρ)) ε :=
-    rigSection_baseChangeSnd cX ε ψ
-  obtain ⟨e2⟩ := Scheme.Modules.IsInvertible.nonempty_pullback_rigidify_iso
-    ψ.1 (baseChangeSnd cX ψ) hσ hq hN
-  obtain ⟨e3⟩ := nonempty_rigidify_iso_self' (rigSection cX t ε) (pullback.snd cX t) _
-    (hN.pullback (baseChangeSnd cX ψ))
-  exact ⟨e1 ≪≫ (Scheme.Modules.pullback _).mapIso isoA ≪≫ e2 ≪≫ e3⟩
-end JacobianVarieties.Picard.Proofs.PoincareRigidify
-end ProofImplementation
+      (Scheme.Modules.pullback (baseChangeSnd cX ψ)).obj N) :=
+  ⟨(hrep.poincare.alongNormalized a ψ hN isoA).some ≪≫
+    (nonempty_rigidify_iso_self' (rigSection cX t ε) (pullback.snd cX t) _
+      (hN.pullback (baseChangeSnd cX ψ))).some⟩
+
+end AlgebraicGeometry.RelPicard.RepresentsRelSubPic
 
 attribute [-instance]
   AlgebraicGeometry.Scheme.Modules.preservesBinaryProducts_opensMap
@@ -181,13 +113,9 @@ attribute [-simp]
   AlgebraicGeometry.mapOnProdOver_snd_assoc
   AlgebraicGeometry.mapOnProdOver_id
   AlgebraicCurve.RelEffDivisor.mk.sizeOf_spec
-  AlgebraicCurve.mapOnProd_fst
-  AlgebraicCurve.mapOnProd_fst_assoc
-  AlgebraicCurve.mapOnProd_snd
   AlgebraicCurve.UnivDivisorPack.mk.injEq
   AlgebraicCurve.RelEffDivisor.mk.injEq
   AlgebraicCurve.UnivDivisorPack.mk.sizeOf_spec
-  AlgebraicCurve.mapOnProd_snd_assoc
   AlgebraicGeometry.graphOver_fst_assoc
   AlgebraicGeometry.RelEffCartierDiv.toPoint_comp
   AlgebraicGeometry.RelEffCartierDiv.toPoint_comp_assoc

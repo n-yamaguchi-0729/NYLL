@@ -81,7 +81,7 @@ theorem exists_marked_epimorphism_of_finite_quotient_markings
   let : Nonempty I :=
     ⟨OrderDual.toDual ⟨⊤, inferInstanceAs (Finite (G ⧸ ((⊤ : OpenNormalSubgroup G) :
         Subgroup G)))⟩⟩
-  let U (i : I) : OpenNormalSubgroup G := (OrderDual.ofDual i).1
+  let U (i : I) : OpenNormalSubgroup G := (OrderDual.ofDual i).val
   let S := openNormalSubgroupInClassSystem C G
   let : ∀ i, T2Space (S.X i) := fun i => by
     change T2Space (G ⧸ (U i : Subgroup G))

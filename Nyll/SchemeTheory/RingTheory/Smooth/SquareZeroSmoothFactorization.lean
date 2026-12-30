@@ -128,18 +128,18 @@ theorem exists_smooth_factorization_element_mem_mul_of_nilpotent
   classical
   change x ∈ Submodule.span B ((algebraMap R B) '' (K : Set R)) at hx
   obtain ⟨s, hs, b, hb⟩ := (Submodule.mem_span_image_iff_exists_fun B).mp hx
-  have hsum : (∑ i : s, (i.1 : R) • b i) = x := by
+  have hsum : (∑ i : s, (i.val : R) • b i) = x := by
     calc
-      (∑ i : s, (i.1 : R) • b i) =
-          ∑ i : s, b i • algebraMap R B i.1 := by
+      (∑ i : s, (i.val : R) • b i) =
+          ∑ i : s, b i • algebraMap R B i.val := by
         apply Finset.sum_congr rfl
         intro i _hi
         rw [Algebra.smul_def, smul_eq_mul, mul_comm]
       _ = x := hb
-  have hε (i : s) : (i.1 : R) ∈ K := hs i.property
+  have hε (i : s) : (i.val : R) ∈ K := hs i.property
   obtain ⟨D, _, _, hD, α, β, hfac, hmem⟩ :=
     exists_smooth_factorization_relation_mem_mul_of_nilpotent
-      I hmod hI K φ (fun i : s => i.1) hε b (hsum.symm ▸ hφx)
+      I hmod hI K φ (fun i : s => i.val) hε b (hsum.symm ▸ hφx)
   exact ⟨D, inferInstance, inferInstance, hD, α, β, hfac, hsum ▸ hmem⟩
 
 /-- Iterating ideal-order increase removes a kernel element in `I B`

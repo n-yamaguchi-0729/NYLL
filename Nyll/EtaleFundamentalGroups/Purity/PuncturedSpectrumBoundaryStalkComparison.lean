@@ -14,6 +14,7 @@ public import Nyll.EtaleFundamentalGroups.FiniteEtale.FunctionField
 public import Nyll.EtaleFundamentalGroups.FiniteEtale.Integral
 public import Nyll.EtaleFundamentalGroups.Normalization.Primes.Basic
 public import Nyll.SchemeTheory.RingTheory.Localization.Fraction.FieldLocalization
+import StacksFrontier.AlgebraicGeometry.Morphisms.Differentials.EtaleDescent
 
 /-!
 # Boundary stalks of the connected punctured normalization
@@ -51,9 +52,6 @@ noncomputable def
     let j : U ⟶ Spec (.of R) := Scheme.puncturedSpectrumInclusion R
     let : Nonempty U :=
       Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-    let : IsOpenImmersion j := by
-      dsimp only [j, Scheme.puncturedSpectrumInclusion]
-      infer_instance
     let : IsIntegral U := isIntegral_of_isOpenImmersion j
     let : Algebra R U.functionField :=
       puncturedSpectrumFunctionFieldAlgebraOfPositiveDimension R hpos
@@ -98,7 +96,7 @@ noncomputable def
       Arrow.mk (CommRingCat.ofHom
         (R := Localization.AtPrime P) (S := Localization.AtPrime q)
         (algebraMap (Localization.AtPrime P) (Localization.AtPrime q))) := by
-  intro U j hU hj hIntegralU algebraR_U hFractionU hIntegralW
+  intro U j hU hIntegralU algebraR_U hFractionU hIntegralW
     algebraU_W algebraR_W tower C g z e Q hQ P hP hLiesOver
     algebraP_W towerP_W algebraP_Q q hq
   exact EtaleFundamentalGroups.integralClosureStalkArrowIsoOfIsoOver
@@ -116,9 +114,6 @@ theorem
     let j : U ⟶ Spec (.of R) := Scheme.puncturedSpectrumInclusion R
     let : Nonempty U :=
       Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-    let : IsOpenImmersion j := by
-      dsimp only [j, Scheme.puncturedSpectrumInclusion]
-      infer_instance
     let : IsIntegral U := isIntegral_of_isOpenImmersion j
     let : Algebra R U.functionField :=
       puncturedSpectrumFunctionFieldAlgebraOfPositiveDimension R hpos
@@ -161,11 +156,11 @@ theorem
       (Localization.AtPrime q)).FormallyEtale →
       (z.stalkMap
         (e.inv (⟨Q, inferInstance⟩ : PrimeSpectrum C))).hom.FormallyEtale := by
-  intro U j hU hj hIntegralU algebraR_U hFractionU hIntegralW
+  intro U j hU hIntegralU algebraR_U hFractionU hIntegralW
     algebraU_W algebraR_W tower C g z e Q hQ P hP hLiesOver
     algebraP_W towerP_W algebraP_Q q hq hlocal
   exact
-    (EtaleFundamentalGroups.RingHom.FormallyEtale.respectsIso.arrow_mk_iso_iff
+    (AlgebraicGeometry.formallyEtale_respectsIso.arrow_mk_iso_iff
       (connectedPuncturedCoverGenericNormalizationBoundaryStalkArrowIso
         R hpos W Q)).mpr hlocal
 
@@ -182,9 +177,6 @@ theorem
       let j : U ⟶ Spec (.of R) := Scheme.puncturedSpectrumInclusion R
       let : Nonempty U :=
         Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-      let : IsOpenImmersion j := by
-        dsimp only [j, Scheme.puncturedSpectrumInclusion]
-        infer_instance
       let : IsIntegral U := isIntegral_of_isOpenImmersion j
       let : Algebra R U.functionField :=
         puncturedSpectrumFunctionFieldAlgebraOfPositiveDimension R hpos
@@ -224,9 +216,6 @@ theorem
     let j : U ⟶ Spec (.of R) := Scheme.puncturedSpectrumInclusion R
     let : Nonempty U :=
       Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-    let : IsOpenImmersion j := by
-      dsimp only [j, Scheme.puncturedSpectrumInclusion]
-      infer_instance
     let : IsIntegral U := isIntegral_of_isOpenImmersion j
     let : Algebra R U.functionField :=
       puncturedSpectrumFunctionFieldAlgebraOfPositiveDimension R hpos
@@ -245,7 +234,7 @@ theorem
     ∀ y : (connectedCoverGenericComposite W ≫ j).normalization,
       z y ∉ Scheme.puncturedSpectrumOpen R →
         (z.stalkMap y).hom.FormallyEtale := by
-  intro U j hU hj hIntegralU algebraR_U hFractionU hIntegralW
+  intro U j hU hIntegralU algebraR_U hFractionU hIntegralW
     algebraU_W algebraR_W tower z
   let C := integralClosure R W.left.functionField
   let g : Spec (.of W.left.functionField) ⟶ Spec (.of R) :=
@@ -281,7 +270,7 @@ theorem
   have hePoint : e.inv p = y := by
     exact congr(($(e.hom_inv_id).base y))
   exact
-    (EtaleFundamentalGroups.RingHom.FormallyEtale.respectsIso.arrow_mk_iso_iff
+    (AlgebraicGeometry.formallyEtale_respectsIso.arrow_mk_iso_iff
       (z.arrowStalkMapIsoOfEq hePoint)).mp hstalk
 
 /-- Prime-local formal etaleness over the closed point makes the canonical
@@ -297,9 +286,6 @@ theorem
       let j : U ⟶ Spec (.of R) := Scheme.puncturedSpectrumInclusion R
       let : Nonempty U :=
         Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-      let : IsOpenImmersion j := by
-        dsimp only [j, Scheme.puncturedSpectrumInclusion]
-        infer_instance
       let : IsIntegral U := isIntegral_of_isOpenImmersion j
       let : Algebra R U.functionField :=
         puncturedSpectrumFunctionFieldAlgebraOfPositiveDimension R hpos
@@ -339,9 +325,6 @@ theorem
     let j : U ⟶ Spec (.of R) := Scheme.puncturedSpectrumInclusion R
     let : Nonempty U :=
       Scheme.puncturedSpectrum_nonempty_of_one_le_ringKrullDim R hpos
-    let : IsOpenImmersion j := by
-      dsimp only [j, Scheme.puncturedSpectrumInclusion]
-      infer_instance
     let : IsIntegral U := isIntegral_of_isOpenImmersion j
     let : Algebra R U.functionField :=
       puncturedSpectrumFunctionFieldAlgebraOfPositiveDimension R hpos
@@ -358,7 +341,7 @@ theorem
       IsScalarTower.of_algebraMap_eq' rfl
     IsFiniteEtale
       (connectedCoverGenericComposite W ≫ j).fromNormalization := by
-  intro U j hU hj hIntegralU algebraR_U hFractionU hIntegralW
+  intro U j hU hIntegralU algebraR_U hFractionU hIntegralW
     algebraU_W algebraR_W tower
   have hboundary :=
     connectedPuncturedCoverGenericNormalization_boundaryStalkMap_formallyEtale_of_primeLocalizations

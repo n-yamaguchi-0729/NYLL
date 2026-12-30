@@ -40,8 +40,8 @@ private theorem exists_subtype_retraction_of_projective_quotient
       map_sub, hsApply, sub_self]
   let r : M →ₗ[R] K := (LinearMap.id - s ∘ₗ K.mkQ).codRestrict K hmem
   refine ⟨r, LinearMap.ext fun x => Subtype.ext ?_⟩
-  change x.1 - s (K.mkQ x.1) = x.1
-  have hx0 : K.mkQ x.1 = 0 := (Submodule.Quotient.mk_eq_zero K).mpr x.2
+  change x.val - s (K.mkQ x.val) = x.val
+  have hx0 : K.mkQ x.val = 0 := (Submodule.Quotient.mk_eq_zero K).mpr x.property
   rw [hx0, map_zero, sub_zero]
 
 /-- Projectivity of the actual cokernel supplies finite projectivity of
@@ -60,7 +60,7 @@ theorem finite_projective_ker_and_bijective_baseChange_of_projective_coker
   have hProjectiveI : Module.Projective R I := Module.Projective.of_split I.subtype rI hrI
   obtain ⟨s, hs⟩ := d.rangeRestrict.exists_rightInverse_of_surjective
     (LinearMap.range_eq_top.mpr d.surjective_rangeRestrict)
-  have hsApply (x : I) : d (s x) = x.1 :=
+  have hsApply (x : I) : d (s x) = x.val :=
     congrArg Subtype.val (LinearMap.congr_fun hs x)
   have hmem (x : M) : x - s (d.rangeRestrict x) ∈ K := by
     change d (x - s (d.rangeRestrict x)) = 0
@@ -72,11 +72,11 @@ theorem finite_projective_ker_and_bijective_baseChange_of_projective_coker
     apply LinearMap.ext
     intro x
     apply Subtype.ext
-    change x.1 - s (d.rangeRestrict x.1) = x.1
-    have hx : d.rangeRestrict x.1 = 0 := Subtype.ext x.2
+    change x.val - s (d.rangeRestrict x.val) = x.val
+    have hx : d.rangeRestrict x.val = 0 := Subtype.ext x.property
     rw [hx, map_zero, sub_zero]
   have hFiniteK : Module.Finite R K :=
-    Module.Finite.of_surjective rK (fun x => ⟨x.1, LinearMap.congr_fun hrK x⟩)
+    Module.Finite.of_surjective rK (fun x => ⟨x.val, LinearMap.congr_fun hrK x⟩)
   have hProjectiveK : Module.Projective R K := Module.Projective.of_split K.subtype rK hrK
   have hImage : I.subtype ∘ₗ d.rangeRestrict = d := LinearMap.ext fun _ => rfl
   have hKernel : K.subtype ∘ₗ rK = LinearMap.id - s ∘ₗ d.rangeRestrict :=
@@ -94,12 +94,12 @@ theorem finite_projective_ker_and_bijective_baseChange_of_projective_coker
   · intro x y hxy
     exact hLeftK.injective (congrArg Subtype.val hxy)
   · intro z
-    have hz : (d.rangeRestrict.baseChange A) z.1 = 0 := by
+    have hz : (d.rangeRestrict.baseChange A) z.val = 0 := by
       apply hLeftI.injective
       rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, hImage, map_zero]
-      exact z.2
-    refine ⟨rK.baseChange A z.1, Subtype.ext ?_⟩
-    change (K.subtype.baseChange A) (rK.baseChange A z.1) = z.1
+      exact z.property
+    refine ⟨rK.baseChange A z.val, Subtype.ext ?_⟩
+    change (K.subtype.baseChange A) (rK.baseChange A z.val) = z.val
     rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, hKernel,
       LinearMap.baseChange_sub, LinearMap.baseChange_id, LinearMap.baseChange_comp,
       LinearMap.sub_apply, LinearMap.id_apply, LinearMap.comp_apply, hz, map_zero, sub_zero]

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -10,6 +10,7 @@ public import Nyll.JacobianVarieties.Picard.Poincare.ClosedFiberBundleRoot
 public import Nyll.JacobianVarieties.Generalized.ParameterFrameClasses
 public import Nyll.AlgebraicCurves.Geometry.Picard.Rigidification.ChangeRigidification
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
+public import StacksFrontier.AlgebraicGeometry.Variety.GeometricIrreducibleComponents.ConnectedComponents
 
 /-! # Exact comparison of a lifted tensor root with its prescribed closed fibre -/
 
@@ -78,11 +79,8 @@ private theorem surjective_closedFiber_globalUnits {R : Type u} [CommRing R] [Is
   let p := pullback.snd c s
   let pR := pullback.snd c (𝟙 (Spec (.of R)))
   let r := baseChangeSnd c ρ
-  let : GeometricallyConnected c := by
-    constructor
-    intro K instK v Z fst snd h
-    have : IsIntegral Z := GeometricallyIntegral.geometrically_isIntegral v fst snd h
-    infer_instance
+  let : GeometricallyConnected c :=
+    AlgebraicGeometry.geometricallyConnected_of_geometricallyIrreducible c
   let : IsProper p := inferInstanceAs (IsProper (pullback.snd c s))
   let : Smooth p := inferInstanceAs (Smooth (pullback.snd c s))
   let : GeometricallyConnected p := inferInstanceAs (GeometricallyConnected (pullback.snd c s))

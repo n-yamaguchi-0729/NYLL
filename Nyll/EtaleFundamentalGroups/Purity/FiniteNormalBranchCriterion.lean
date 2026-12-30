@@ -10,9 +10,9 @@ public import Nyll.EtaleFundamentalGroups.Purity.SpecialLocal.RegularBoundaryPur
 public import Nyll.EtaleFundamentalGroups.Purity.Local.DimensionOne
 public import Nyll.SchemeTheory.RingTheory.Dimension.PrimeContainingAtHeightOne
 public import Nyll.SchemeTheory.RingTheory.Dimension.IdealHeightAddKrullDimensionQuotientEqKrullDimension
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.Localization
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDimensionOne
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalTrace
+public import StacksFrontier.RingTheory.RegularRing.GlobalDimension
+public import Nyll.SchemeTheory.LocalGeometry.HeightOne.Localization
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
 public import Mathlib.RingTheory.IntegralClosure.GoingDown
 public import Mathlib.RingTheory.Localization.LocalizationLocalization
 public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDomain
@@ -55,7 +55,9 @@ theorem finiteNormalDomainAlgebra_etale_of_isUnramifiedAt_height_one
     (hunramified : ∀ (Q : Ideal S) [Q.IsPrime], Q.height = 1 →
       Algebra.IsUnramifiedAt R Q) : Algebra.Etale R S := by
   let : IsDomain R := IsRegularLocalRing.isDomain R
-  let : IsIntegrallyClosed R := SchemeTheory.isIntegrallyClosed_of_isRegularLocalRing R
+  let : IsRegularRing R :=
+    ((IsLocalRing.isRegularRing_tfae (R := R)).out 1 3).mp ‹IsRegularLocalRing R›
+  let : IsIntegrallyClosed R := _root_.isIntegrallyClosed_of_isRegularLocalRing R
   let : FaithfulSMul R S := (faithfulSMul_iff_algebraMap_injective R S).mpr hinj
   let : Module.IsTorsionFree R S := Module.isTorsionFree_iff_algebraMap_injective.mpr hinj
   let : Algebra.IsIntegral R S := Algebra.IsIntegral.of_finite R S
@@ -67,13 +69,8 @@ theorem finiteNormalDomainAlgebra_etale_of_isUnramifiedAt_height_one
         (Localization (Algebra.algebraMapSubmonoid S p.primeCompl)) := by
     let Rₚ := Localization.AtPrime p
     let Sₚ := Localization (Algebra.algebraMapSubmonoid S p.primeCompl)
-    let : IsRegularLocalRing Rₚ :=
-      SchemeTheory.RegularLocalResolution.isRegularLocalRing_localizationAtPrime R p
-    have hdimₚ : ringKrullDim Rₚ = (1 : WithBot ℕ∞) := by
-      rw [IsLocalization.AtPrime.ringKrullDim_eq_height p Rₚ, hp]
-      rfl
     let : IsDiscreteValuationRing Rₚ :=
-      SchemeTheory.isDiscreteValuationRing_of_isRegularLocalRing_dimension_one Rₚ hdimₚ
+      EtaleFundamentalGroups.isDiscreteValuationRing_localizationAtPrime_of_height_eq_one R p hp
     let : Module.IsTorsionFree Rₚ Sₚ :=
       Module.IsTorsionFree.of_isLocalization R S p.primeCompl_le_nonZeroDivisors
     let : Module.Finite Rₚ Sₚ := inferInstance
@@ -119,8 +116,7 @@ theorem finiteNormalDomainAlgebra_etale_of_isUnramifiedAt_height_one
       ((PrimeSpectrum.le_iff_specializes ⟨⊥, inferInstance⟩ ⟨P, inferInstance⟩).mp bot_le)
       (hheightOne p hheight P)
   apply SpecialLocalPurity.finiteNormalDomainAlgebra_etale_of_regular_boundary
-    hinj Set.univ (fun p _ ↦
-      SchemeTheory.RegularLocalResolution.isRegularLocalRing_localizationAtPrime R p.asIdeal)
+    hinj Set.univ (fun _ _ ↦ inferInstance)
     hgeneric (fun _ h ↦ False.elim (h (Set.mem_univ _))) hheightOne
 
 end EtaleFundamentalGroups

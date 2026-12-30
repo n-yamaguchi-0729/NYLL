@@ -78,7 +78,9 @@ theorem simultaneousNeg_X_ne (htwo : (2 : k) ≠ 0) (i : Fin n) :
   have hcoeff : (-1 : k) = 1 := by
     have hc := congrArg (fun p : MvPolynomial (Fin n) k =>
       p.coeff (Finsupp.single i 1)) h
-    simpa only [simultaneousNeg_X, MvPolynomial.coeff_neg, MvPolynomial.coeff_X_same] using hc
+    simp only [simultaneousNeg_X, AddMonoidAlgebra.coeff_neg] at hc
+    change -(X i : MvPolynomial (Fin n) k).coeff (Finsupp.single i 1) = _ at hc
+    simpa only [MvPolynomial.coeff_X_same] using hc
   apply htwo
   calc
     (2 : k) = 1 + 1 := (one_add_one_eq_two : (1 : k) + 1 = 2).symm

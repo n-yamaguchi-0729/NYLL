@@ -6,8 +6,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
+public import StacksFrontier.RingTheory.IntegrallyClosed.Stability
 public import Nyll.EtaleFundamentalGroups.Kummer.NormalCrossings.Galois.FullRootCover.FixedComponentEtale
-public import Nyll.EtaleFundamentalGroups.Purity.SpecialLocal.DimensionTwo.IntegralClosure.Local
+public import Nyll.EtaleFundamentalGroups.Purity.SpecialLocal.DimensionTwo.IntegralClosure.HeightTwo
 
 /-!
 # Purity for a fixed component of the exact Galois full root cover
@@ -45,10 +46,10 @@ theorem
     [Module.Finite A (integralClosure A L)]
     {d r : ℕ} {f : A} {t : Fin (d + 1) → A}
     (hNC : IsSplitStrictNormalCrossingsAt f t r)
-    (i : Fin (d + 1)) (hi : i.1 < r)
+    (i : Fin (d + 1)) (hi : i.val < r)
     (P : Ideal A) [P.IsPrime] (hP : P.height = 2)
     (htiP : t i ∈ P)
-    (hCharZero : ∀ j, j.1 < r →
+    (hCharZero : ∀ j : Fin (d + 1), j.val < r →
       CharZero (A ⧸ Ideal.span ({t j} : Set A)))
     (hAway : (Localization.awayMap
       (algebraMap A (integralClosure A L)) f).Etale) :
@@ -69,8 +70,7 @@ theorem
         let : IsRegularLocalRing D := hgeometryD.1
         let : IsDomain D := hgeometryD.2.1
         let : IsIntegrallyClosed D :=
-          SpecialLocalPurity.isIntegrallyClosed_of_isRegularLocalRing_dimension_two
-            hgeometryD.2.2
+          _root_.isIntegrallyClosed_of_isRegularLocalRing D
         let : Algebra R K :=
           localizationAtPrimeToFractionFieldAlgebra (K := K) P
         let : IsFractionRing R K :=

@@ -387,7 +387,7 @@ omit [IsFractionRing A K] [IsIntegralClosure B A L]
         (normalizationBaseToDecompositionFixedSubring
           (A := A) (B := B) (K := K) (L := L)
           (P := P) (hP := hP) a) := by
-  simp [normalizationBaseResidueToDecompositionResidueField]
+  rfl
 
 omit [Algebra.IsAlgebraic K L] [IsGalois K L] in
 @[simp] theorem decompositionResidueField_algebraMap_mk

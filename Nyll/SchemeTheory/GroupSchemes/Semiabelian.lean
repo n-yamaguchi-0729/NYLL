@@ -39,7 +39,7 @@ structure SemiabelianExtension (G : CommGrp (Over (Spec (CommRingCat.of K)))) wh
   /-- The abelian quotient. -/
   quotient : CommGrp (Over (Spec (CommRingCat.of K)))
   /-- The quotient is smooth, proper and geometrically connected. -/
-  [quotient_isAbelian : IsAbelianScheme quotient]
+  [quotient_isAbelian : GroupSchemes.IsAbelianScheme quotient]
   /-- The actual inclusion of the kernel. -/
   inclusion : torus ⟶ G
   /-- The actual quotient homomorphism. -/
@@ -115,9 +115,9 @@ def baseChange (E : SemiabelianExtension G) {L : Type u} [Field L]
         ((Over.pullback f).map_one.symm.trans (Category.comp_id _).symm)
     · exact (Category.id_comp _).trans (Category.comp_id _).symm
   projection_smooth := MorphismProperty.of_isPullback
-    (overPullback_map_isPullback f E.projection.hom.hom.hom).flip E.projection_smooth
+    (overPullback_map_isPullback f E.projection.hom.hom.hom) E.projection_smooth
   projection_surjective := MorphismProperty.of_isPullback
-    (overPullback_map_isPullback f E.projection.hom.hom.hom).flip E.projection_surjective
+    (overPullback_map_isPullback f E.projection.hom.hom.hom) E.projection_surjective
 
 end SemiabelianExtension
 

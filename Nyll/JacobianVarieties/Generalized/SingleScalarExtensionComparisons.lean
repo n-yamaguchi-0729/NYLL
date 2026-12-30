@@ -55,7 +55,7 @@ theorem exists_singleScalarExtensionComparisons
     let q : U ⟶ P := abelOneMap c D
     let qL : UL ⟶ PL := abelOneMap cL DL
     let rL : UL ⟶ F.obj Q := modulusMapScalarExtension c D L Q r
-    let _actF : ModObj (F.obj J.X) (F.obj P) := F.modObjObj J.X P
+    let _actF : ModObj (F.obj J.X) (F.obj P) := F.mapModObj J.X P
     ∃ (b : F.mapCommGrp.obj J ≅ JL) (p : F.obj P ≅ PL) (a : UL ≅ F.obj U),
       (∀ (T : Over (Spec (CommRingCat.of L))) (g : T ⟶ JL.X) (x : T ⟶ PL),
         (g • x) ≫ p.inv =

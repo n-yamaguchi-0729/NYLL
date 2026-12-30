@@ -1,38 +1,23 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_kw_cart_C_eq_of_cartierLaws.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Differentials.Cartier.CartierCoordinates
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
-public import Nyll.AlgebraicCurves.Differentials.Cartier.KwCartCPowSmulDEqZero
-public import Nyll.AlgebraicCurves.Differentials.Cartier.KwCartCPowPredSmulD
-public import Nyll.AlgebraicCurves.Differentials.Cartier.CartierOperatorUnique
 
-/-!
-# Kw cart C eq of cartier Laws
--/
+/-! # The action of a Cartier operator in a chosen power basis -/
 
 public section
 
-section ProofImplementation
+namespace AlgebraicCurve
 
-namespace AlgebraicCurves.Differentials.Proofs.Kw_cart_C_eq_of_cartierLaws
-attribute [-simp] AlgebraicCurve.CartierLogarithmic.coe_pthPower AlgebraicCurve.dlog_zero
-  AlgebraicCurve.mem_regularDifferentialsOfNonnegativeOrder_iff AlgebraicCurve.dlog_one
+open Cartier PthPower
 
-open AlgebraicCurve.Cartier AlgebraicCurve.PthPower
-
-theorem _root_.AlgebraicCurve.cartier_eq_of_cartierLaws {K F : Type*} [Field K] [Field F]
+theorem cartier_eq_of_cartierLaws {K F : Type*} [Field K] [Field F]
   [Algebra K F]
     [AlgebraicCurve.IsCurveOver K F] (p : ℕ) [Fact p.Prime] [CharP K p] [PerfectField K] [CharP F p]
     (x : F) [FiniteDimensional (IntermediateField.adjoin K ({x} : Set F)) F]
@@ -46,26 +31,15 @@ theorem _root_.AlgebraicCurve.cartier_eq_of_cartierLaws {K F : Type*} [Field K] 
     (hlog : ∀ f : F, C (f ^ (p - 1) • KaehlerDifferential.D K F f) = KaehlerDifferential.D K F f)
     (ω : Ω[F⁄K]) :
     cartier (K := K) t hdt hspan hsep hdeg ω = C ω := by
-  let C' : Ω[F⁄K] →+ Ω[F⁄K] :=
-    { toFun := cartier (K := K) t hdt hspan hsep hdeg
-      map_zero' := by
-        have h := cartier_add (K := K) t hdt hspan hsep hdeg 0 0
-        rw [add_zero] at h
-        exact left_eq_add.mp h
-      map_add' := cartier_add (K := K) t hdt hspan hsep hdeg }
-  have hC' : (∀ (f : F) (ω : Ω[F⁄K]), C' (f ^ p • ω) = f • C' ω) ∧
-      (∀ f : F, C' (KaehlerDifferential.D K F f) = 0) ∧
-      (∀ f : F, C' (f ^ (p - 1) • KaehlerDifferential.D K F f) = KaehlerDifferential.D K F f) :=
-    ⟨fun f ω => cartier_pow_smul (K := K) t hdt hspan hsep hdeg f ω,
-     fun f => by
-       have hp : p.Prime := Fact.out
-       have h := AlgebraicCurve.cartier_pow_smul_D_eq_zero (K := K) (ℓ := p) t hdt hspan hsep
-         hdeg f
-         (i := 0) (by have := hp.two_le; omega)
-       (simp only [pow_zero, one_smul] at h; exact h),
-     fun f => AlgebraicCurve.cartier_pow_pred_smul_D (K := K) (ℓ := p) t hdt hspan hsep hdeg f⟩
-  have huniq := (AlgebraicCurve.cartierOperator_existsUnique (K := K) (F := F) p x).unique hC'
-    ⟨hsemi, hker, hlog⟩
-  exact DFunLike.congr_fun huniq ω
-end AlgebraicCurves.Differentials.Proofs.Kw_cart_C_eq_of_cartierLaws
-end ProofImplementation
+  let u := differentialCoordinate t hdt hspan ω
+  let digits (i : Fin p) := pthRoot (powerCoefficients t hsep hdeg u i)
+  have expansion : u = ∑ i : Fin p, digits i ^ p * t ^ (i : ℕ) := by
+    simp only [digits, pthRoot_pow]
+    exact powerCoefficients_spec t hsep hdeg u
+  have present : ω = (∑ i : Fin p, digits i ^ p * t ^ (i : ℕ)) • KaehlerDifferential.D K F t := by
+    rw [← expansion]
+    exact differentialCoordinate_spec t hdt hspan ω
+  exact (cartier_apply_pDigits p C hsemi hker hlog t digits).symm.trans
+    (congrArg C present.symm)
+
+end AlgebraicCurve

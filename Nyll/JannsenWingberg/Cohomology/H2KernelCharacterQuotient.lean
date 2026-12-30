@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -57,14 +57,15 @@ def invariantKernelCharacterRestriction (p : ℕ) (N : Subgroup U) [N.Normal] :
   AddMonoidHom.toZModLinearMap p
     { toFun := fun χ => by
         let f : ContinuousH1ZMod (p := p) (G := N) :=
-          { toFun := fun n => χ (Additive.ofMul n.toMul.1)
+          { toFun := fun n => χ (Additive.ofMul n.toMul.val)
             map_zero' := χ.map_zero
-            map_add' := fun n m => χ.map_add (Additive.ofMul n.toMul.1) (Additive.ofMul m.toMul.1)
-            continuous_toFun := χ.continuous_toFun.comp continuous_subtype_val }
+            map_add' := fun n m => χ.map_add (Additive.ofMul n.toMul.val)
+              (Additive.ofMul m.toMul.val)
+            continuous_toFun := χ.continuous_toFun.comp continuous_subtypeVal }
         refine ⟨f, ?_⟩
         intro g n
-        change χ (Additive.ofMul (g * n.1 * g⁻¹)) = χ (Additive.ofMul n.1)
-        change χ (Additive.ofMul g + Additive.ofMul n.1 + -(Additive.ofMul g)) = _
+        change χ (Additive.ofMul (g * n.val * g⁻¹)) = χ (Additive.ofMul n.val)
+        change χ (Additive.ofMul g + Additive.ofMul n.val + -(Additive.ofMul g)) = _
         rw [map_add, map_add, map_neg]
         abel
       map_zero' := Subtype.ext (ContinuousAddMonoidHom.ext fun _ => rfl)
@@ -80,24 +81,24 @@ def invariantKernelCharacterOfLift (q : U →ₜ* Z)
     invariantKernelCharacters p q.toMonoidHom.ker := by
   let N := q.toMonoidHom.ker
   have hright (n : N) : (s (n : U)).right = 1 :=
-    (DFunLike.congr_fun hs (n : U)).trans (MonoidHom.mem_ker.mp n.2)
+    (DFunLike.congr_fun hs (n : U)).trans (MonoidHom.mem_ker.mp n.property)
   let f : ContinuousH1ZMod (p := p) (G := N) :=
-    { toFun := fun n => (s n.toMul.1).left.down
+    { toFun := fun n => (s n.toMul.val).left.down
       map_zero' := by
         change (s 1).left.down = 0
         rw [map_one]
         rfl
       map_add' := fun n m => by
-        change (s (n.toMul.1 * m.toMul.1)).left.down =
-          (s n.toMul.1).left.down + (s m.toMul.1).left.down
+        change (s (n.toMul.val * m.toMul.val)).left.down =
+          (s n.toMul.val).left.down + (s m.toMul.val).left.down
         rw [map_mul]
-        change ((s n.toMul.1).left + (s m.toMul.1).left +
-          normalizedCocycle z (s n.toMul.1).right (s m.toMul.1).right).down = _
+        change ((s n.toMul.val).left + (s m.toMul.val).left +
+          normalizedCocycle z (s n.toMul.val).right (s m.toMul.val).right).down = _
         rw [hright n.toMul, normalizedCocycle_one_left, add_zero]
         rfl
       continuous_toFun := continuous_uliftDown.comp (continuous_fst.comp
         ((H2CocycleExtension.toProdHomeomorph z).continuous.comp
-          (s.continuous_toFun.comp continuous_subtype_val))) }
+          (s.continuous_toFun.comp continuous_subtypeVal))) }
   refine ⟨f, ?_⟩
   intro g n
   have hcentral : s (n : U) ∈ Subgroup.center (H2CocycleExtension z) :=
@@ -140,7 +141,7 @@ private theorem eq_zero_of_invariantKernelCharacterOfLift_mem_range
     · apply ULift.ext
       change (s n).left.down - χ (Additive.ofMul n) = 0
       exact sub_eq_zero.mpr (congrArg
-        (fun c : invariantKernelCharacters p N => c.1 (Additive.ofMul ⟨n, hn⟩)) hχ).symm
+        (fun c : invariantKernelCharacters p N => c.val (Additive.ofMul ⟨n, hn⟩)) hχ).symm
     · exact (DFunLike.congr_fun ht n).trans (MonoidHom.mem_ker.mp hn)
   let e₀ := QuotientGroup.quotientKerEquivOfSurjective q.toMonoidHom hq
   let q₀ := ProCGroups.QuotientGroup.liftₜ N q le_rfl
@@ -148,7 +149,7 @@ private theorem eq_zero_of_invariantKernelCharacterOfLift_mem_range
     e₀.toMonoidHom q₀.continuous_toFun e₀.bijective
   let t₀ := ProCGroups.QuotientGroup.liftₜ N t hker
   apply (exists_integralCocycleSection_iff_class_eq_zero z).mp
-  refine ⟨t₀.comp (ContinuousMonoidHom.toContinuousMonoidHom e.symm), ?_⟩
+  refine ⟨t₀.comp (ContinuousMonoidHom.ofClass e.symm), ?_⟩
   ext a
   obtain ⟨b, rfl⟩ := hq a
   have he : e.symm (q b) = QuotientGroup.mk' N b := e.symm_apply_eq.mpr rfl

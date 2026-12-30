@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -43,8 +43,8 @@ local notation "X" => (markedPreimage (tameProjection p h) J : Subgroup (Carrier
   let W := (scalarRegularTargetProjection p q β).ker
   let f : X →ₜ* W :=
     ⟨(Φ.toMonoidHom.comp (Subgroup.subtype X)).codRestrict W (fun x =>
-      (hΦ x.1).trans (quotientProj_eq_one_iff.mpr x.2)),
-      (Φ.continuous_toFun.comp continuous_subtype_val).subtype_mk _⟩
+      (hΦ x.val).trans (quotientProj_eq_one_iff.mpr x.property)),
+      (Φ.continuous_toFun.comp continuous_subtypeVal).subtype_mk _⟩
   (⟨scalarTargetReduction p q β eC, continuous_of_discreteTopology⟩ :
     W →ₜ* ScalarFirstCoordinates p Δ).comp f
 
@@ -55,7 +55,7 @@ theorem markedScalarFirstMap_apply
     (Φ : Carrier p h →ₜ* ScalarRegularTarget p q β)
     (hΦ : ∀ x : Carrier p h, q (Φ x).right = quotientProj J (tameProjection p h x)) (x : X) :
     markedScalarFirstMap p h J q β eC Φ hΦ x = scalarTargetReduction p q β eC
-      ⟨Φ x.1, (hΦ x.1).trans (quotientProj_eq_one_iff.mpr x.2)⟩ := rfl
+      ⟨Φ x.val, (hΦ x.val).trans (quotientProj_eq_one_iff.mpr x.property)⟩ := rfl
 
 /-- The surjective model scalar quotient gives all first coordinates on the tame preimage. -/
 theorem markedScalarFirstMap_surjective
@@ -67,10 +67,10 @@ theorem markedScalarFirstMap_surjective
     Function.Surjective (markedScalarFirstMap p h J q β eC Φ hΦ) := by
   intro v
   obtain ⟨y, hy⟩ := (scalarTargetReduction_properties p q β eC).1 v
-  obtain ⟨x, hx⟩ := hSurj y.1
+  obtain ⟨x, hx⟩ := hSurj y.val
   let ρ := scalarRegularTargetProjection p q β
   have hxX : x ∈ X := (quotientProj_eq_one_iff (U := J)).mp
-    ((hΦ x).symm.trans ((congrArg ρ hx).trans y.2))
+    ((hΦ x).symm.trans ((congrArg ρ hx).trans y.property))
   refine ⟨⟨x, hxX⟩, ?_⟩
   rw [markedScalarFirstMap_apply]
   exact (congrArg (scalarTargetReduction p q β eC) (Subtype.ext hx)).trans hy
@@ -87,11 +87,11 @@ theorem markedScalarFirstMap_regular_conj
       (MulAut.conjNormal (tameSection p h t) x)).2.toAdd.2 i =
       ((markedScalarFirstMap p h J q β eC Φ hΦ) x).2.toAdd.2 (i * quotientProj J t) := by
   let W := (scalarRegularTargetProjection p q β).ker
-  let f (x : X) : W := ⟨Φ x.1, (hΦ x.1).trans (quotientProj_eq_one_iff.mpr x.2)⟩
+  let f (x : X) : W := ⟨Φ x.val, (hΦ x.val).trans (quotientProj_eq_one_iff.mpr x.property)⟩
   have hConj : f (MulAut.conjNormal (tameSection p h t) x) =
       MulAut.conjNormal (SemidirectProduct.inr (η t)) (f x) := by
     apply Subtype.ext
-    change Φ (tameSection p h t * x.1 * (tameSection p h t)⁻¹) = _
+    change Φ (tameSection p h t * x.val * (tameSection p h t)⁻¹) = _
     rw [map_mul, map_mul, map_inv, hSec]
     rfl
   rw [markedScalarFirstMap_apply, markedScalarFirstMap_apply]
@@ -109,20 +109,20 @@ theorem markedScalarFirstMap_frobenius
     (Φ : Carrier p h →ₜ* ScalarRegularTarget p q β) (η : T →* S)
     (hΦ : ∀ x : Carrier p h, q (Φ x).right = quotientProj J (tameProjection p h x))
     (hSec : ∀ t : T, Φ (tameSection p h t) = SemidirectProduct.inr (η t)) (a : J.toSubgroup)
-    (heC : (eC (Multiplicative.ofAdd 1)).1 = η a.1) :
-    let x : X := ⟨tameSection p h a.1, by
-      change tameProjection p h (tameSection p h a.1) ∈ J.toSubgroup
-      rw [show tameProjection p h (tameSection p h a.1) = a.1 from
-        DFunLike.congr_fun (tameProjection_comp_tameSection p h) a.1]
-      exact a.2⟩
+    (heC : (eC (Multiplicative.ofAdd 1)).val = η a.val) :
+    let x : X := ⟨tameSection p h a.val, by
+      change tameProjection p h (tameSection p h a.val) ∈ J.toSubgroup
+      rw [show tameProjection p h (tameSection p h a.val) = a.val from
+        DFunLike.congr_fun (tameProjection_comp_tameSection p h) a.val]
+      exact a.property⟩
     markedScalarFirstMap p h J q β eC Φ hΦ x = (Multiplicative.ofAdd 1, 1) := by
   intro x
   let ρ := scalarRegularTargetProjection p q β
   let c := eC (Multiplicative.ofAdd 1)
-  let y : ρ.ker := ⟨SemidirectProduct.inr c.1, c.2⟩
-  have hy : (⟨Φ x.1, (hΦ x.1).trans (quotientProj_eq_one_iff.mpr x.2)⟩ : ρ.ker) = y := by
+  let y : ρ.ker := ⟨SemidirectProduct.inr c.val, c.property⟩
+  have hy : (⟨Φ x.val, (hΦ x.val).trans (quotientProj_eq_one_iff.mpr x.property)⟩ : ρ.ker) = y := by
     apply Subtype.ext
-    change Φ (tameSection p h a.1) = _
+    change Φ (tameSection p h a.val) = _
     rw [hSec, ← heC]
   have hCoord : scalarTargetKernelCoordinates p q β eC y = (Multiplicative.ofAdd 1, 1) := by
     apply Prod.ext
@@ -217,7 +217,7 @@ theorem exists_integral_markedScalarFirstMap [Finite Δ]
   let φ : X →ₜ* ρ.ker :=
     ⟨(Φ.toMonoidHom.comp (Subgroup.subtype X)).codRestrict ρ.ker (fun z =>
       (hMark z.val).trans (quotientProj_eq_one_iff.mpr z.property)),
-      (Φ.continuous_toFun.comp continuous_subtype_val).subtype_mk _⟩
+      (Φ.continuous_toFun.comp continuous_subtypeVal).subtype_mk _⟩
   let r₀ : X →ₜ* Model.ScalarFirstCoordinates (p ^ depth) I :=
     (⟨red, continuous_of_discreteTopology⟩ :
       ρ.ker →ₜ* Model.ScalarFirstCoordinates (p ^ depth) I).comp φ
@@ -333,11 +333,9 @@ theorem exists_integral_markedScalarFirstMap [Finite Δ]
   let lw : Module.Dual R (R × R × (I → R)) :=
     (LinearMap.fst R R (I → R)).comp (LinearMap.snd R R (R × (I → R)))
   have hν : Model.scalarFirstLayerCharacter (p ^ depth) r₀ lν = E.symm (1, 0, 0) := by
-    apply E.injective
-    exact (hPull lν).trans (E.apply_symm_apply _).symm
+    exact E.toEquiv.eq_symm_apply.mpr (hPull lν)
   have hw : Model.scalarFirstLayerCharacter (p ^ depth) r₀ lw = E.symm (0, 1, 0) := by
-    apply E.injective
-    exact (hPull lw).trans (E.apply_symm_apply _).symm
+    exact E.toEquiv.eq_symm_apply.mpr (hPull lw)
   refine ⟨r₀, hSurj, hr₀, hPull, (fun z => ?_), hRegular, hUCoordinates⟩
   apply Prod.ext
   · exact (Model.scalarFirstLayerCharacter_apply (p ^ depth) r₀ lν z).symm.trans

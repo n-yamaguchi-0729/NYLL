@@ -18,8 +18,8 @@ public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import Nyll.EtaleFundamentalGroups.Kummer.AdjoinRoot.BoundaryIntegralClosure
 public import Nyll.EtaleFundamentalGroups.Kummer.Radicals.Explicit
-public import Nyll.SchemeTheory.RingTheory.Reduced.ReducedCartierDivisor
-public import Nyll.SchemeTheory.RingTheory.RegularLocal.RegularLocalDomain
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.TameRamification.StandardExample
+import Nyll.SchemeTheory.RingTheory.Localization.InertiaDegree
 
 /-!
 # Tame prime data of the actual boundary normalization
@@ -64,9 +64,11 @@ private theorem localDvrPrimeData
       (Ideal.ResidueField.map (Q.under R) Q (algebraMap R S) rfl).toAlgebra
     Function.Bijective (algebraMap (Q.under R).ResidueField Q.ResidueField) ∧
       Algebra.IsSeparable (Q.under R).ResidueField Q.ResidueField ∧
-      Module.finrank (Q.under R).ResidueField Q.ResidueField = 1 ∧
-      Ideal.ramificationIdx' (Q.under R) Q = n ∧
-      IsUnit (Ideal.ramificationIdx' (Q.under R) Q : (Q.under R).ResidueField) := by
+      @Module.finrank (Q.under R).ResidueField Q.ResidueField _ _
+        (Algebra.toModule (R := (Q.under R).ResidueField) (A := Q.ResidueField)) = 1 ∧
+      sSup {k : ℕ | (Q.under R).map (algebraMap R S) ≤ Q ^ k} = n ∧
+      IsUnit ((sSup {k : ℕ | (Q.under R).map (algebraMap R S) ≤ Q ^ k} : ℕ) :
+        (Q.under R).ResidueField) := by
   intro hresidueAlgebra
   have hQeq : Q = IsLocalRing.maximalIdeal S := IsLocalRing.eq_maximalIdeal inferInstance
   subst Q
@@ -91,12 +93,12 @@ private theorem localDvrPrimeData
     exact isSeparable_algebraMap a
   have hbaseNe : q.under R ≠ ⊥ := by
     rw [hbase]
-    intro heq
-    exact IsDiscreteValuationRing.not_isField R
-      (IsLocalRing.isField_iff_maximalIdeal_eq.mpr heq)
-  have hindex : Ideal.ramificationIdx' (q.under R) q = n :=
-    (Ideal.ramificationIdx'_eq_ramificationIdx (R := R) (S := S)
-      (q.under R) q hbaseNe).trans hindexS
+    exact IsDiscreteValuationRing.not_a_field R
+  have hmap := Ideal.map_ne_bot_of_ne_bot (S := S) hbaseNe
+  have hindex : sSup {k : ℕ | (q.under R).map (algebraMap R S) ≤ q ^ k} = n := by
+    rw [Ideal.sSup_pow_eq_multiplicity (IsLocalRing.maximalIdeal.isMaximal S).ne_top hmap,
+      ← Ideal.IsDedekindDomain.ramificationIdx_eq_multiplicity (q.under R) q hmap]
+    exact hindexS
   refine ⟨hbijective, hseparable, Module.finrank_of_bijective_algebraMap hbijective,
     hindex, ?_⟩
   rw [hindex]
@@ -115,11 +117,10 @@ theorem standardKummerCover_boundaryTamePrimes
     {n : ℕ} (hn : 0 < n) (hnUnit : IsUnit (n : A)) :
     let V := Localization.AtPrime P
     let B := AdjoinRoot (X ^ n - C (algebraMap A V f))
-    let : IsRegularLocalRing V :=
-      SchemeTheory.isRegularLocalRing_localizationAtPrime_of_reduced_quotient f hf P hP
-    let : IsDomain V := IsRegularLocalRing.isDomain V
-    let : IsDiscreteValuationRing V :=
-      SchemeTheory.isDiscreteValuationRing_localizationAtPrime_of_reduced_quotient f hf P hP
+    let hvaluation :=
+      AlgebraicGeometry.isDiscreteValuationRing_of_mem_minimalPrimes hf inferInstance hP V
+    let : IsDomain V := hvaluation.choose
+    let : IsDiscreteValuationRing V := hvaluation.choose_spec.1
     ∃ hdomain : IsDomain B,
       let : IsDomain B := hdomain
       let : Module.FaithfullyFlat V B :=
@@ -130,10 +131,12 @@ theorem standardKummerCover_boundaryTamePrimes
           (Ideal.ResidueField.map (Q.under V) Q (algebraMap V N) rfl).toAlgebra
         Function.Bijective (algebraMap (Q.under V).ResidueField Q.ResidueField) ∧
           Algebra.IsSeparable (Q.under V).ResidueField Q.ResidueField ∧
-          Module.finrank (Q.under V).ResidueField Q.ResidueField = 1 ∧
-          Ideal.ramificationIdx' (Q.under V) Q = n ∧
-          IsUnit (Ideal.ramificationIdx' (Q.under V) Q : (Q.under V).ResidueField) := by
-  intro V B hregular hdomainV hdvrV
+          @Module.finrank (Q.under V).ResidueField Q.ResidueField _ _
+            (Algebra.toModule (R := (Q.under V).ResidueField) (A := Q.ResidueField)) = 1 ∧
+          sSup {k : ℕ | (Q.under V).map (algebraMap V N) ≤ Q ^ k} = n ∧
+          IsUnit ((sSup {k : ℕ | (Q.under V).map (algebraMap V N) ≤ Q ^ k} : ℕ) :
+            (Q.under V).ResidueField) := by
+  intro V B hvaluation hdomainV hdvrV
   obtain ⟨hdomainB, hnormalization⟩ :=
     standardKummerCover_boundaryIntegralClosure f hf P hP hn hnUnit
   refine ⟨hdomainB, ?_⟩

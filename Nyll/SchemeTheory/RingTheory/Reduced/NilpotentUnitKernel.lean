@@ -39,10 +39,10 @@ variable (hnil : IsNilpotent (RingHom.ker f))
 /-- Subtracting one identifies the entire actual unit kernel with the underlying
 nilpotent ideal; the inverse is the actual unit `1 + x`. -/
 def nilpotentUnitKernelEquiv : unitKernel f ≃ RingHom.ker f where
-  toFun u := ⟨(u.1 : A) - 1, by
+  toFun u := ⟨(u.val : A) - 1, by
     have h := congrArg Units.val u.property
-    change f (u.1 : A) = 1 at h
-    change f ((u.1 : A) - 1) = 0
+    change f (u.val : A) = 1 at h
+    change f ((u.val : A) - 1) = 0
     rw [map_sub, map_one, h, sub_self]⟩
   invFun x :=
     let hunit := (Ideal.isNilpotent_element_of_mem hnil x.property).isUnit_one_add
@@ -53,26 +53,26 @@ def nilpotentUnitKernelEquiv : unitKernel f ≃ RingHom.ker f where
   left_inv u := by
     apply Subtype.ext
     apply Units.ext
-    have hx : (u.1 : A) - 1 ∈ RingHom.ker f := by
+    have hx : (u.val : A) - 1 ∈ RingHom.ker f := by
       have hu := congrArg Units.val u.property
-      change f (u.1 : A) = 1 at hu
-      change f ((u.1 : A) - 1) = 0
+      change f (u.val : A) = 1 at hu
+      change f ((u.val : A) - 1) = 0
       rw [map_sub, map_one, hu, sub_self]
-    change ((Ideal.isNilpotent_element_of_mem hnil hx).isUnit_one_add.unit : A) = (u.1 : A)
+    change ((Ideal.isNilpotent_element_of_mem hnil hx).isUnit_one_add.unit : A) = (u.val : A)
     rw [IsUnit.unit_spec]
     ring
   right_inv x := by
     apply Subtype.ext
-    change ((Ideal.isNilpotent_element_of_mem hnil x.property).isUnit_one_add.unit : A) - 1 = x.1
+    change ((Ideal.isNilpotent_element_of_mem hnil x.property).isUnit_one_add.unit : A) - 1 = x.val
     rw [IsUnit.unit_spec, add_sub_cancel_left]
 
 /-- The parameter is literally the original unit minus one. -/
 theorem nilpotentUnitKernelEquiv_val (u : unitKernel f) :
-    (nilpotentUnitKernelEquiv f hnil u : A) = (u.1 : A) - 1 := rfl
+    (nilpotentUnitKernelEquiv f hnil u : A) = (u.val : A) - 1 := rfl
 
 /-- The inverse parameterization is literally the actual unit `1 + x`. -/
 theorem nilpotentUnitKernelEquiv_symm_val (x : RingHom.ker f) :
-    (((nilpotentUnitKernelEquiv f hnil).symm x).1 : A) = 1 + x.1 :=
+    (((nilpotentUnitKernelEquiv f hnil).symm x).val : A) = 1 + x.val :=
   (Ideal.isNilpotent_element_of_mem hnil x.property).isUnit_one_add.unit_spec
 
 /-- The actual group law in ideal coordinates is `x + y + xy`. -/
@@ -82,8 +82,8 @@ theorem nilpotentUnitKernelEquiv_mul (u v : unitKernel f) :
         (nilpotentUnitKernelEquiv f hnil v : A) +
           (nilpotentUnitKernelEquiv f hnil u : A) *
             (nilpotentUnitKernelEquiv f hnil v : A) := by
-  change (u.1 : A) * (v.1 : A) - 1 =
-    ((u.1 : A) - 1) + ((v.1 : A) - 1) + ((u.1 : A) - 1) * ((v.1 : A) - 1)
+  change (u.val : A) * (v.val : A) - 1 =
+    ((u.val : A) - 1) + ((v.val : A) - 1) + ((u.val : A) - 1) * ((v.val : A) - 1)
   ring
 
 /-- In characteristic zero the actual unit kernel is the additive nilpotent ideal

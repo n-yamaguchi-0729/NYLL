@@ -47,13 +47,13 @@ private theorem isBoundaryUnramified_of_abelian_embedding
     (D : X.EffectiveCartierDivisor) (hhor : IsHorizontal D)
     (hreg : D.IsAmbientRegularAlongSupport)
     (hnc : D.HasNormalCrossingPointOfResidueCharacteristicOnEachComponent 2)
-    (hgeom : HasGeometricallyIntegralGenericComponents D.1) :
-    let : ConnectedSpace D.1.supportComplement := boundaryComplement_connectedSpace D hreg
-    ∀ (W : FiniteEtale D.1.supportComplement) (_hW : IsGalois W)
+    (hgeom : HasGeometricallyIntegralGenericComponents D.val) :
+    let : ConnectedSpace D.val.supportComplement := boundaryComplement_connectedSpace D hreg
+    ∀ (W : FiniteEtale D.val.supportComplement) (_hW : IsGalois W)
       {A : Type v} [CommGroup A] (e : (Aut W)ᵐᵒᵖ →* A),
       Function.Injective e → IsBoundaryUnramified D W := by
   intro hConnected
-  let : ConnectedSpace D.1.supportComplement := hConnected
+  let : ConnectedSpace D.val.supportComplement := hConnected
   intro W hW A _ e he E z hz
   apply (Subgroup.eq_bot_iff_forall _).mpr
   intro σ hσ
@@ -83,18 +83,18 @@ theorem abelianizationEquiv_of_arithmeticBoundary
     (D : X.EffectiveCartierDivisor) (hhor : IsHorizontal D)
     (hreg : D.IsAmbientRegularAlongSupport)
     (hnc : D.HasNormalCrossingPointOfResidueCharacteristicOnEachComponent 2)
-    (hgeom : HasGeometricallyIntegralGenericComponents D.1) :
-    ConnectedSpace D.1.supportComplement ∧
+    (hgeom : HasGeometricallyIntegralGenericComponents D.val) :
+    ConnectedSpace D.val.supportComplement ∧
       ∀ (Ω : Type u) [Field Ω] [IsSepClosed Ω]
-        (point : Spec (CommRingCat.of Ω) ⟶ D.1.supportComplement),
+        (point : Spec (CommRingCat.of Ω) ⟶ D.val.supportComplement),
         ∃ e : TopologicalAbelianization π₁ᵉᵗ(point) ≃ₜ*
-            TopologicalAbelianization π₁ᵉᵗ(point ≫ D.1.supportComplement.ι),
+            TopologicalAbelianization π₁ᵉᵗ(point ≫ D.val.supportComplement.ι),
           ∀ g : π₁ᵉᵗ(point), e (QuotientGroup.mk g) =
-            QuotientGroup.mk (fundamentalGroupHom D.1.supportComplement.ι point g) := by
-  let : ConnectedSpace D.1.supportComplement := boundaryComplement_connectedSpace D hreg
+            QuotientGroup.mk (fundamentalGroupHom D.val.supportComplement.ι point g) := by
+  let : ConnectedSpace D.val.supportComplement := boundaryComplement_connectedSpace D hreg
   refine ⟨inferInstance, ?_⟩
   intro Ω _ _ point
-  let f := fundamentalGroupHom D.1.supportComplement.ι point
+  let f := fundamentalGroupHom D.val.supportComplement.ι point
   have hf : Function.Surjective f :=
     boundaryComplement_fundamentalGroupHom_surjective D hreg point
   have hker : f.toMonoidHom.ker = boundaryUnramifiedKernelIntersection D point :=

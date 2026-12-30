@@ -21,12 +21,15 @@ public import Nyll.EtaleFundamentalGroups.GaloisCategories.Surjectivity
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.TrivialComposite
 public import Nyll.EtaleFundamentalGroups.GaloisCategories.ExactSequence
 public import Nyll.SchemeTheory.Normalization.Normal
-public import Nyll.SchemeTheory.Pi1.FiniteEtale.Basic
+public import Nyll.SchemeTheory.FiniteEtale.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Preimmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import Nyll.ProCGroups.Presentations.Profinite
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.NormalLocalExactSequence
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import Nyll.EtaleFundamentalGroups.GeometricFiber.CanonicalPointedComposition
 
 
 /-!
@@ -47,31 +50,10 @@ noncomputable section
 
 open AlgebraicGeometry CategoryTheory CategoryTheory.Limits
 open AlgebraicGeometry.FiniteEtale CategoryTheory.PreGaloisCategory
-open scoped nonZeroDivisors
 
 namespace EtaleFundamentalGroups.StrictHenselian
 
 universe u
-
-private theorem fractionPullback_fullyFaithful
-    {R : Type u} [CommRing R] [IsDomain R] [IsIntegrallyClosed R]
-    {Ω : Type u} [Field Ω] [IsSepClosed Ω]
-    (point : Spec (.of Ω) ⟶ Spec (.of (FractionRing R))) :
-    Nonempty (FiniteEtale.pullback
-      (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R))))).FullyFaithful := by
-  let r := Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))
-  have : IsPreimmersion r := IsPreimmersion.of_isLocalization R⁰
-  have : IsDominant r := by
-    rw [isDominant_iff]
-    change DenseRange (PrimeSpectrum.comap (algebraMap R (FractionRing R)))
-    apply (PrimeSpectrum.denseRange_comap_iff_ker_le_nilRadical _).mpr
-    rw [(RingHom.injective_iff_ker_eq_bot _).mp (IsFractionRing.injective R (FractionRing R))]
-    exact bot_le
-  have : PreservesLimitsOfShape (Discrete PEmpty.{1}) (FiniteEtale.pullback r) :=
-    pullback_preservesLimitsOfShape_pempty r
-  exact ((autHomOfCompIso_surjective_tfae (fiber (point ≫ r)) (fiber point)
-    (FiniteEtale.pullback r) (pullbackFiberIso r point)).out 1 2).mp
-      (fundamentalGroupHom_surjective_of_isPreimmersion_of_isDominant r point)
 
 variable {R Ω : Type u} [CommRing R] [IsDomain R] [IsIntegrallyClosed R] [IsLocalRing R]
   [Field Ω] [IsSepClosed Ω] (φ : R →+* Ω) [IsLocalHom φ]
@@ -109,14 +91,8 @@ private theorem strictGeneric_fundamentalGroup_comp_eq_one
     subsingleton_fundamentalGroup_geometricStalk (Spec.map (CommRingCat.ofHom φ)) (point ≫ q)
   have heta : (point ≫ q) ≫ b = (point ≫ j) ≫ r := by
     rw [Category.assoc, hfactor, ← Category.assoc]
-  have he := fundamentalGroupHom_comp_conj_of_common_composite
-    j r q b (j ≫ r) rfl hfactor.symm point ((point ≫ j) ≫ r) rfl heta a
   have hlocal : fundamentalGroupHom q point a = 1 := Subsingleton.elim _ _
-  have hone {v w : Spec (.of Ω') ⟶ Spec (.of R)} (e : v = w) :
-      e ▸ (1 : π₁ᵉᵗ(v)) = (1 : π₁ᵉᵗ(w)) := by
-    cases e
-    rfl
-  simpa only [hlocal, map_one, hone] using he
+  rw [← fundamentalGroupHom_square q b j r hfactor point heta a, hlocal, map_one, map_one]
 
 private theorem strictGeneric_exists_epi_of_trivial
     {Ω' : Type u} [Field Ω'] [IsSepClosed Ω']
@@ -161,12 +137,19 @@ theorem geometricStalk_normalLocal_exactSequence
         ProCGroups.Presentations.Subgroup.closedNormalClosure
           (Set.range (fundamentalGroupHom j point)) := by
   intro j r
-  have : PreservesLimitsOfShape (Discrete PEmpty.{1}) (FiniteEtale.pullback r) :=
-    pullback_preservesLimitsOfShape_pempty r
   apply ((autHomOfCompIso_exact_sequence_tfae
     (FiniteEtale.pullback r) (FiniteEtale.pullback j)
       (pullbackFiberIso r (point ≫ j)) (pullbackFiberIso j point)).out 3 1).mp
-  refine ⟨fractionPullback_fullyFaithful (point ≫ j), ?_, ?_⟩
+  have : ConnectedSpace (Spec (.of R)) := connectedSpace_spec_of_isLocalRing R
+  have : ConnectedSpace (Spec (.of (FractionRing R))) :=
+    connectedSpace_spec_of_isLocalRing (FractionRing R)
+  let K := FractionRing R
+  let x : GeometricPoint (Spec (.of K)) :=
+    @GeometricPoint.mk _ (AlgebraicClosure K) inferInstance inferInstance
+      (Spec.map (CommRingCat.ofHom (algebraMap K (AlgebraicClosure K))))
+  obtain ⟨h⟩ := fullyFaithful_finiteEtaleBaseChange_fractionField R K x
+  refine ⟨⟨(equivStacks (Spec (.of R))).fullyFaithfulFunctor.comp
+    (h.comp (equivStacks (Spec (.of K))).fullyFaithfulInverse)⟩, ?_, ?_⟩
   · exact (autHomOfCompIso_comp_eq_one_iff
       (FiniteEtale.pullback r) (FiniteEtale.pullback j)
         (pullbackFiberIso r (point ≫ j)) (pullbackFiberIso j point)).mp

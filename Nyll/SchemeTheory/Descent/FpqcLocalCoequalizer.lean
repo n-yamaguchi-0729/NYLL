@@ -9,6 +9,7 @@ module
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import Mathlib.CategoryTheory.Limits.Shapes.Equalizers
 public import Mathlib.CategoryTheory.Sites.EffectiveEpimorphic
+import StacksFrontier.AlgebraicGeometry.Descent.EffectiveEpi.FpqcCoequalizer
 
 /-!
 # Fpqc-local coequalizers of schemes
@@ -68,155 +69,34 @@ theorem isColimit_cofork_of_fpqc_local
             (pullback.fst q c) (by
               simp only [pullback.map, pullback.lift_fst])))) :
     Nonempty (IsColimit (Cofork.ofπ c hc)) := by
-  let : EffectiveEpiFamily Zᵢ π := by
-    rw [← Sieve.effectiveEpimorphic_family]
-    rw [Presieve.EffectiveEpimorphic.iff_forall_isSheafFor_yoneda]
-    intro T
-    exact
-      (GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable _).isSheafFor _
-        (Precoverage.generate_mem_toGrothendieck hπ)
-  have hπY :
-      Presieve.ofArrows
-          (fun i => pullback (π i) c)
-          (fun i => pullback.snd (π i) c) ∈
-        fpqcPrecoverage Y := by
-    rw [Presieve.ofArrows_pullback]
-    exact fpqcPrecoverage.pullbackArrows_mem c hπ
-  let : EffectiveEpiFamily
-      (fun i => pullback (π i) c)
-      (fun i => pullback.snd (π i) c) := by
-    rw [← Sieve.effectiveEpimorphic_family]
-    rw [Presieve.EffectiveEpimorphic.iff_forall_isSheafFor_yoneda]
-    intro T
-    exact
-      (GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable _).isSheafFor _
-        (Precoverage.generate_mem_toGrothendieck hπY)
-  let hlocalData (i : ι) := (hlocal i).some
-  let hoverlapData (i j : ι) := (hoverlap i j).some
-  refine ⟨Cofork.IsColimit.mk' _ fun s => ?_⟩
-  let fᵢ (i : ι) :
-      pullback (π i) (a ≫ c) ⟶ pullback (π i) c :=
-    pullback.map (π i) (a ≫ c) (π i) c
-      (𝟙 _) a (𝟙 _) (by rw [Category.comp_id, Category.id_comp])
-              (Category.comp_id _)
-  let gᵢ (i : ι) :
-      pullback (π i) (a ≫ c) ⟶ pullback (π i) c :=
-    pullback.map (π i) (a ≫ c) (π i) c
-      (𝟙 _) b (𝟙 _) (by rw [Category.comp_id, Category.id_comp])
-              (by simpa only [Category.comp_id] using hc)
-  have hfgᵢ (i : ι) :
-      fᵢ i ≫ (pullback.snd (π i) c ≫ s.π) =
-        gᵢ i ≫ (pullback.snd (π i) c ≫ s.π) := by
-    simp only [fᵢ, gᵢ, pullback.map, ← Category.assoc,
-      pullback.lift_snd]
-    rw [Category.assoc, Category.assoc, s.condition]
-  let eᵢ (i : ι) : Zᵢ i ⟶ s.pt :=
-    Cofork.IsColimit.desc (hlocalData i)
-      (pullback.snd (π i) c ≫ s.π) (hfgᵢ i)
-  have heᵢ (i : ι) :
-      pullback.fst (π i) c ≫ eᵢ i =
-        pullback.snd (π i) c ≫ s.π := by
-    exact Cofork.IsColimit.π_desc' (hlocalData i) _ _
-  have heᵢ_compatible :
-      ∀ {W : Scheme.{u}} (i j : ι)
-        (rᵢ : W ⟶ Zᵢ i) (rⱼ : W ⟶ Zᵢ j),
-        rᵢ ≫ π i = rⱼ ≫ π j →
-          rᵢ ≫ eᵢ i = rⱼ ≫ eᵢ j := by
-    intro W i j rᵢ rⱼ hr
-    let q : pullback (π i) (π j) ⟶ Z :=
-      pullback.fst (π i) (π j) ≫ π i
-    let mᵢ :
-        pullback q c ⟶ pullback (π i) c :=
-      pullback.map q c (π i) c
-        (pullback.fst (π i) (π j)) (𝟙 _) (𝟙 _)
-        (by simp only [q, Category.comp_id])
-        (by rw [Category.comp_id, Category.id_comp])
-    let mⱼ :
-        pullback q c ⟶ pullback (π j) c :=
-      pullback.map q c (π j) c
-        (pullback.snd (π i) (π j)) (𝟙 _) (𝟙 _)
-        (by
-          simpa only [q, Category.comp_id, Category.id_comp] using
-            (pullback.condition :
-              pullback.fst (π i) (π j) ≫ π i =
-                pullback.snd (π i) (π j) ≫ π j))
-        (by rw [Category.comp_id, Category.id_comp])
-    have hleft :
-        pullback.fst q c ≫
-              (pullback.fst (π i) (π j) ≫ eᵢ i) =
-            pullback.snd q c ≫ s.π := by
-      calc
-        pullback.fst q c ≫
-              (pullback.fst (π i) (π j) ≫ eᵢ i) =
-            mᵢ ≫ (pullback.fst (π i) c ≫ eᵢ i) := by
-              simp only [mᵢ, pullback.map, ← Category.assoc,
-                pullback.lift_fst]
-        _ = mᵢ ≫ (pullback.snd (π i) c ≫ s.π) := by
-              rw [heᵢ i]
-        _ = pullback.snd q c ≫ s.π := by
-              simp only [mᵢ, pullback.map, ← Category.assoc,
-                pullback.lift_snd, Category.comp_id]
-    have hright :
-        pullback.fst q c ≫
-              (pullback.snd (π i) (π j) ≫ eᵢ j) =
-            pullback.snd q c ≫ s.π := by
-      calc
-        pullback.fst q c ≫
-              (pullback.snd (π i) (π j) ≫ eᵢ j) =
-            mⱼ ≫ (pullback.fst (π j) c ≫ eᵢ j) := by
-              simp only [mⱼ, pullback.map, ← Category.assoc,
-                pullback.lift_fst]
-        _ = mⱼ ≫ (pullback.snd (π j) c ≫ s.π) := by
-              rw [heᵢ j]
-        _ = pullback.snd q c ≫ s.π := by
-              simp only [mⱼ, pullback.map, ← Category.assoc,
-                pullback.lift_snd, Category.comp_id]
-    have hp :
-        pullback.fst (π i) (π j) ≫ eᵢ i =
-          pullback.snd (π i) (π j) ≫ eᵢ j := by
-      apply Cofork.IsColimit.hom_ext (hoverlapData i j)
-      exact hleft.trans hright.symm
-    let r : W ⟶ pullback (π i) (π j) :=
-      pullback.lift rᵢ rⱼ hr
-    calc
-      rᵢ ≫ eᵢ i =
-          r ≫ (pullback.fst (π i) (π j) ≫ eᵢ i) := by
-            simp only [r, ← Category.assoc, pullback.lift_fst]
-      _ = r ≫ (pullback.snd (π i) (π j) ≫ eᵢ j) := by
-            rw [hp]
-      _ = rⱼ ≫ eᵢ j := by
-            simp only [r, ← Category.assoc, pullback.lift_snd]
-  let l : Z ⟶ s.pt :=
-    EffectiveEpiFamily.desc Zᵢ π eᵢ heᵢ_compatible
-  have hlᵢ (i : ι) : π i ≫ l = eᵢ i :=
-    EffectiveEpiFamily.fac Zᵢ π eᵢ heᵢ_compatible i
-  have hl : c ≫ l = s.π := by
-    apply EffectiveEpiFamily.hom_ext
-      (fun i => pullback (π i) c)
-      (fun i => pullback.snd (π i) c)
-    intro i
-    calc
-      pullback.snd (π i) c ≫ c ≫ l =
-          pullback.fst (π i) c ≫ π i ≫ l := by
-            simp only [← Category.assoc, pullback.condition]
-      _ = pullback.fst (π i) c ≫ eᵢ i := by
-            rw [hlᵢ i]
-      _ = pullback.snd (π i) c ≫ s.π := heᵢ i
-  refine ⟨l, hl, ?_⟩
-  intro m hm
-  change Z ⟶ s.pt at m
-  change c ≫ m = s.π at hm
-  apply EffectiveEpiFamily.hom_ext Zᵢ π
-  intro i
-  apply Cofork.IsColimit.hom_ext (hlocalData i)
-  calc
-    pullback.fst (π i) c ≫ π i ≫ m =
-        pullback.snd (π i) c ≫ c ≫ m := by
-          simp only [← Category.assoc, pullback.condition]
-    _ = pullback.snd (π i) c ≫ s.π := by
-          rw [hm]
-    _ = pullback.fst (π i) c ≫ eᵢ i := (heᵢ i).symm
-    _ = pullback.fst (π i) c ≫ π i ≫ l := by
-          rw [hlᵢ i]
+  have swapCofork {T : Scheme.{u}} (q : T ⟶ Z)
+      (h : Nonempty (IsColimit
+        (Cofork.ofπ
+          (f := pullback.map q (a ≫ c) q c (𝟙 _) a (𝟙 _)
+            (by rw [Category.comp_id, Category.id_comp]) (Category.comp_id _))
+          (g := pullback.map q (a ≫ c) q c (𝟙 _) b (𝟙 _)
+            (by rw [Category.comp_id, Category.id_comp])
+            (by simpa only [Category.comp_id] using hc))
+          (pullback.fst q c) (by simp only [pullback.map, pullback.lift_fst])))) :
+      Nonempty (IsColimit (AlgebraicGeometry.baseChangeCofork a b c hc q)) := by
+    obtain ⟨hl⟩ := h
+    have commute (d : X ⟶ Y) (hd : d ≫ c = a ≫ c) :
+        (pullbackSymmetry q (a ≫ c)).hom ≫ AlgebraicGeometry.baseChangeHom d (a ≫ c) c q hd =
+          pullback.map q (a ≫ c) q c (𝟙 _) d (𝟙 _)
+            (by rw [Category.comp_id, Category.id_comp])
+            (by simpa only [Category.comp_id] using hd.symm) ≫ (pullbackSymmetry q c).hom := by
+      apply pullback.hom_ext
+      · simp only [Category.assoc, AlgebraicGeometry.baseChangeHom, pullback.map, pullback.lift_fst,
+          pullback.lift_snd, pullbackSymmetry_hom_comp_fst, pullbackSymmetry_hom_comp_fst_assoc]
+      · simp only [Category.assoc, AlgebraicGeometry.baseChangeHom, pullback.map, pullback.lift_snd,
+          pullback.lift_fst, pullbackSymmetry_hom_comp_snd, Category.comp_id]
+    refine ⟨Cofork.isColimitOfIsos _ hl (AlgebraicGeometry.baseChangeCofork a b c hc q)
+      (pullbackSymmetry q (a ≫ c)) (pullbackSymmetry q c) (Iso.refl _)
+      (commute a rfl) (commute b hc.symm) ?_⟩
+    · change (pullbackSymmetry q c).inv ≫ pullback.fst q c ≫ 𝟙 T = pullback.snd c q
+      rw [Category.comp_id, pullbackSymmetry_inv_comp_fst]
+  exact AlgebraicGeometry.isColimit_cofork_of_fpqc a b c hc Zᵢ π hπ
+    (fun i => swapCofork (π i) (hlocal i))
+    (fun i j => swapCofork (pullback.fst (π i) (π j) ≫ π i) (hoverlap i j))
 
 end AlgebraicGeometry.Scheme

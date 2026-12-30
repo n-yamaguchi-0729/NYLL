@@ -7,22 +7,17 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.SchemeTheory.LocalGeometry.HeightOne.PrincipalDVR
+import StacksFrontier.RingTheory.AdicCompletion.NoetherianRing.PowerSeriesSurjection
 public import Nyll.EtaleFundamentalGroups.Kummer.LocalGeometry.Regular.PairPrimeDichotomy
 public import Nyll.EtaleFundamentalGroups.Kummer.SelectedRoot.Prime.StandardCompletion
 
 /-!
 # The retained root divisor over a completed regular pair is a DVR
 
-Mathlib does not currently provide a global `IsNoetherianRing` instance for
-the maximal-adic completion used here.  The root-divisor argument only needs
-the corresponding height-one localization to be a DVR.
-
-For the first parameter of a completed regular pair, maximal-adic
-separatedness rules out a nonzero prime strictly below its principal prime.
-Thus its localization has Krull dimension at most one; its maximal ideal is
-principal, so the Noetherian-free local criterion makes it a DVR.  Adjoining
-a positive root of that parameter and localizing at the root prime is then
-the usual pure-root DVR construction over this local base.
+Stacks supplies Noetherianity of the maximal-adic completion, so the
+root divisor is treated by the general Noetherian comparison. For the
+separate case of an arbitrary separated local domain we also derive
+the DVR property of a principal prime localization from separatedness.
 -/
 
 @[expose] public section
@@ -173,80 +168,8 @@ theorem exists_isDiscreteValuationRing_localizationAtPrime_of_prime_isHausdorff
     isDiscreteValuationRing_of_krullDimLE_one_of_maximalIdeal_isPrincipal
       hnotField hprincipal⟩
 
-/-- A positive pure-root localization is a DVR as soon as the localization
-of the radicand at its principal prime is a DVR.  Unlike the older global
-wrapper, this statement does not require `IsRegularRing R`. -/
-theorem
-    exists_adjoinRootLocalizationAtRootPrime_isDiscreteValuationRing_of_baseDVR
-    {R : Type u} [CommRing R] [IsDomain R]
-    {N : ℕ} (hN : 0 < N) {p : R} (hp : Prime p)
-    (hbaseDVR :
-      let P := Ideal.span ({p} : Set R)
-      letI : P.IsPrime := Ideal.isPrime_span_singleton_of_prime hp
-      IsDiscreteValuationRing (Localization.AtPrime P)) :
-    let P := Ideal.span ({p} : Set R)
-    let D := AdjoinRoot (X ^ N - C p)
-    let q := Ideal.span
-      ({AdjoinRoot.root (X ^ N - C p)} : Set D)
-    letI : P.IsPrime := Ideal.isPrime_span_singleton_of_prime hp
-    letI : q.IsPrime := Ideal.isPrime_span_singleton_of_prime
-      (prime_adjoinRoot_root_of_prime hN hp)
-    letI : q.LiesOver P := span_root_liesOver_span_radicand hN hp
-    let V := Localization.AtPrime P
-    letI : Algebra V (Localization.AtPrime q) :=
-      Localization.AtPrime.algebraOfLiesOver P q
-    ∃ hdomain : IsDomain (Localization.AtPrime q),
-      letI : IsDomain (Localization.AtPrime q) := hdomain
-      IsDiscreteValuationRing (Localization.AtPrime q) := by
-  dsimp only at hbaseDVR ⊢
-  let P := Ideal.span ({p} : Set R)
-  let D := AdjoinRoot (X ^ N - C p)
-  let q := Ideal.span
-    ({AdjoinRoot.root (X ^ N - C p)} : Set D)
-  let : P.IsPrime := Ideal.isPrime_span_singleton_of_prime hp
-  let : q.IsPrime := Ideal.isPrime_span_singleton_of_prime
-    (prime_adjoinRoot_root_of_prime hN hp)
-  let : q.LiesOver P := span_root_liesOver_span_radicand hN hp
-  let V := Localization.AtPrime P
-  let : IsDiscreteValuationRing V := hbaseDVR
-  let pV : V := algebraMap R V p
-  have hmaxV : maximalIdeal V = Ideal.span ({pV} : Set V) := by
-    calc
-      maximalIdeal V = P.map (algebraMap R V) :=
-        (IsLocalization.AtPrime.map_eq_maximalIdeal P V).symm
-      _ = Ideal.span ({pV} : Set V) := by
-        simp [P, pV, Ideal.map_span]
-  have hpVne : pV ≠ 0 := by
-    intro hpVzero
-    apply hp.ne_zero
-    exact (IsLocalization.injective V P.primeCompl_le_nonZeroDivisors)
-      (by simpa only [map_zero] using hpVzero)
-  have hpV : Prime pV :=
-    (IsDiscreteValuationRing.irreducible_of_span_eq_maximalIdeal
-      pV hpVne hmaxV).prime
-  let Rn := AdjoinRoot (X ^ N - C pV)
-  let : IsDomain Rn :=
-    isDomain_adjoinRoot_X_pow_sub_C_of_prime hN pV hpV
-  let : IsDiscreteValuationRing Rn :=
-    isDiscreteValuationRing_adjoinRoot_X_pow_sub_C_of_prime hN pV hpV
-  let : Algebra D Rn :=
-    adjoinRootLocalizationBaseChangeAlgebra R N p hp
-  let W := Localization.AtPrime q
-  let : Algebra V W :=
-    Localization.AtPrime.algebraOfLiesOver P q
-  let eLocal : Rn ≃ₐ[V] W :=
-    adjoinRootLocalizationAtRootPrimeAlgEquiv hN hp
-  have hdomain : IsDomain W :=
-    eLocal.symm.toMulEquiv.isDomain Rn
-  let : IsDomain W := hdomain
-  exact ⟨hdomain,
-    IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing
-      eLocal.toRingEquiv⟩
-
-/-- Application form for a maximal-adic completion of a regular pair.  The
-completed base is not assumed Noetherian: its first-parameter localization
-is constructed as a DVR from regular-pair geometry and separatedness, then
-the selected root localization is constructed over that DVR. -/
+/-- A prime parameter of a completed regular pair gives a DVR at its
+root divisor. -/
 theorem
     exists_maximalAdicCompletion_regularPair_oneRootPrime_localDVR
     {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
@@ -270,25 +193,11 @@ theorem
   dsimp only
   let Rhat := AdicCompletion (maximalIdeal R) R
   let xhat : Rhat := algebraMap R Rhat x
-  let Dhat := AdjoinRoot (X ^ N - C xhat)
-  let qhat := Ideal.span
-    ({AdjoinRoot.root (X ^ N - C xhat)} : Set Dhat)
   have hgeometry := maximalAdicCompletion_regularPair_geometry hreg hgen
   let : IsDomain Rhat := hgeometry.1
+  have : IsNoetherianRing Rhat := AdicCompletion.isNoetherianRing (maximalIdeal R)
   have hxhat : Prime xhat := hgeometry.2.2.2.1
-  let : qhat.IsPrime := Ideal.isPrime_span_singleton_of_prime
-    (prime_adjoinRoot_root_of_prime hN hxhat)
-  obtain ⟨hbaseDomain, hbaseDVR⟩ :=
-    exists_isDiscreteValuationRing_localizationAtPrime_of_prime_isHausdorff
-      hxhat
-  let qbase := Ideal.span ({xhat} : Set Rhat)
-  let : qbase.IsPrime := Ideal.isPrime_span_singleton_of_prime hxhat
-  let : IsDomain (Localization.AtPrime qbase) := hbaseDomain
-  rcases
-      exists_adjoinRootLocalizationAtRootPrime_isDiscreteValuationRing_of_baseDVR
-        hN hxhat hbaseDVR with
-    ⟨hrootDomain, hrootDVR⟩
-  exact ⟨hrootDomain, hrootDVR⟩
+  exact adjoinRootLocalizationAtRootPrime_dvr hN hxhat
 
 end EtaleFundamentalGroups.Kummer
 

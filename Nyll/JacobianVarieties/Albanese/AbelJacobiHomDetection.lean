@@ -1,19 +1,18 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi. All rights reserved.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
-https://github.com/n-yamaguchi-0729
 -/
 
 module
 
 public import Nyll.JacobianVarieties.Picard.GroupLaw.RelativeGroupLawAbelJacobi
-public import Nyll.JacobianVarieties.Pic0.MemClosureMkSingleSubSingle
+public import Nyll.AlgebraicCurves.Divisors.ClassGroup.PicardZero
 public import Nyll.AlgebraicCurves.Models.Construction.Basic
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
 public import Nyll.SchemeTheory.GroupSchemes.RelativeGroupLaw.Basic
 public import Nyll.SchemeTheory.CategoryTheory.SchemeHomOver
-public import Nyll.SchemeTheory.Morphisms.ReducedSmooth
+public import StacksFrontier.RingTheory.Smooth.GeometricallyReducedFibres
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Points.SchemeHomOverExtAlgebraicClosurePoint
 public import Mathlib.Algebra.Group.Subgroup.Ker
 
@@ -59,8 +58,8 @@ theorem exists_abelJacobi_detects_hom_of_curveModel
     (hgc : GeometricallyConnected D.toBase) :
     ∃ (L : RelativeGroupLaw K D.toBase) (aj : SchemeHomOver M.toBase D.toBase),
       AbelianSchemePropertyBundle K D.toBase ∧
-      (L.one (𝟙 (Spec (CommRingCat.of K)))).1 = D.zeroSection ∧
-      ε.1 ≫ aj.1 = D.zeroSection ∧
+      (L.one (𝟙 (Spec (CommRingCat.of K)))).val = D.zeroSection ∧
+      ε.val ≫ aj.val = D.zeroSection ∧
       ∀ (B : Scheme.{u}) (b : B ⟶ Spec (CommRingCat.of K)), IsSeparated b →
         ∀ (G : RelativeGroupLaw K b) (φ ψ : SchemeHomOver D.toBase b),
           (∀ x y : SchemeHomOver (𝟙 (Spec (CommRingCat.of K))) D.toBase,
@@ -71,7 +70,7 @@ theorem exists_abelJacobi_detects_hom_of_curveModel
             NeronModelInfra.schemeHomOverComp (L.mul _ x y) ψ =
               G.mul _ (NeronModelInfra.schemeHomOverComp x ψ)
                 (NeronModelInfra.schemeHomOverComp y ψ)) →
-          aj.1 ≫ φ.1 = aj.1 ≫ ψ.1 → φ = ψ := by
+          aj.val ≫ φ.val = aj.val ≫ ψ.val → φ = ψ := by
   obtain ⟨L, aj, hA, -, hone, haj, -, hpoints⟩ :=
     exists_relativeGroupLaw_abelJacobi_of_representsRelSubPic
       K M.toBase ε D hD hsm hpr hgc
@@ -79,7 +78,7 @@ theorem exists_abelJacobi_detects_hom_of_curveModel
   intro B b hb G φ ψ hφ hψ hagree
   have : IsSeparated b := hb
   have : Smooth D.toBase := hsm
-  have : IsReduced D.P := isReduced_of_smooth_of_field D.toBase
+  have : IsReduced D.P := isReduced_of_smooth_of_isAffine D.toBase
   have hpts := hpoints K (RingHom.id K) F M
   generalize hι : Spec.map (CommRingCat.ofHom (RingHom.id K)) = ι at hpts
   have hιid : ι = 𝟙 _ := by rw [← hι, CommRingCat.ofHom_id, Spec.map_id]
@@ -111,7 +110,7 @@ theorem exists_abelJacobi_detects_hom_of_curveModel
         IsCurveOver.forall_deg_eq_one_of_isAlgClosed (M.pointEquivPlace ε) z)
     rintro _ ⟨V, hV, rfl⟩
     let x := M.pointEquivPlace.symm V
-    have hs : ε.1 ≫ e ≫ pullback.fst M.toBase (𝟙 _) = 𝟙 _ ≫ ε.1 := by
+    have hs : ε.val ≫ e ≫ pullback.fst M.toBase (𝟙 _) = 𝟙 _ ≫ ε.val := by
       rw [hef, Category.comp_id, Category.id_comp]
     obtain ⟨Dv, hDv, hx⟩ := hpoint x ε hs
     have hv : M.pointEquivPlace x = V := M.pointEquivPlace.apply_symm_apply V
@@ -121,15 +120,15 @@ theorem exists_abelJacobi_detects_hom_of_curveModel
     rw [hclass, ← Category.assoc e, hef, Category.id_comp] at hx
     apply congrArg Additive.ofMul
     apply Subtype.ext
-    change (pts (Pic0.mk _)).1 ≫ φ.1 = (pts (Pic0.mk _)).1 ≫ ψ.1
+    change (pts (Pic0.mk _)).val ≫ φ.val = (pts (Pic0.mk _)).val ≫ ψ.val
     rw [hx, Category.assoc, Category.assoc, hagree]
   have hpoint_eq (x : SchemeHomOver t D.toBase) :
-      x.1 ≫ φ.1 = x.1 ≫ ψ.1 := by
+      x.val ≫ φ.val = x.val ≫ ψ.val := by
     obtain ⟨z, rfl⟩ := pts.surjective x
-    exact congrArg (fun a : Additive (SchemeHomOver t b) => a.toMul.1) (heq z)
+    exact congrArg (fun a : Additive (SchemeHomOver t b) => a.toMul.val) (heq z)
   apply Subtype.ext
   apply geometricHomExt
-    (R := K) (L := K) (Function.injective_id) D.toBase b φ.1 ψ.1 φ.2 ψ.2
+    (R := K) (L := K) (Function.injective_id) D.toBase b φ.val ψ.val φ.property ψ.property
   intro x hx
   have hxid : x ≫ D.toBase = t := by
     simpa only [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id] using hx

@@ -50,7 +50,7 @@ theorem isHorizontal_iff_original {X : Scheme.{0}}
   simpa only [Scheme.IdealSheafData.componentToBase, Category.assoc,
     specULiftZ_from_comp_isoOriginal] using
       (Scheme.Hom.denseRange_comp_iso_iff
-        (D.1.componentToBase (specULiftZIsTerminal.from X) Z hZ) specULiftZIsoOriginal).symm
+        (D.val.componentToBase (specULiftZIsTerminal.from X) Z hZ) specULiftZIsoOriginal).symm
 
 /-- The component generic-fiber condition is unchanged under the actual integer-base iso. -/
 theorem hasGeometricallyIntegralGenericComponents_iff_original {X : Scheme.{0}}

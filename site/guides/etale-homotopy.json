@@ -1,0 +1,12 @@
+{
+  "slug": "etale-homotopy",
+  "repository": "EtaleHomotopy",
+  "title": "Étale Homotopy",
+  "summary": "Rigid hypercovers, the Artin–Mazur comparison, cohomological descent and Friedlander’s Whitehead theorem.",
+  "overview": [
+    "A single space need not capture the refinements of all étale covers of a scheme. Rigid hypercovers instead give a system of simplicial sets with maps induced by refinement. The resulting pro-object retains homotopy information as the covers vary.",
+    "The comparison with Artin and Mazur takes homotopy types at each stage. Cohomological descent explains what the diagonal of a hypercover computes. For connected pointed pro-homotopy types, Friedlander’s criterion detects a weak equivalence using the fundamental pro-group and cohomology with local coefficients."
+  ],
+  "references": [],
+  "entries": []
+}

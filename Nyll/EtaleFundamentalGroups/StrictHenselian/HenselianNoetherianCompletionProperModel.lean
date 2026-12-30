@@ -8,7 +8,7 @@ module
 
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.HenselianNoetherianCompletionImages
 public import Nyll.SchemeTheory.Descent.FgSubalgebraProperFlatPullback
-public import Nyll.AlgebraicCurves.Geometry.Schemes.Morphisms.ProperFinitePresentationAmbient
+public import StacksFrontier.AlgebraicGeometry.Limits.ProperFinitePresentationLimit
 public import Nyll.SchemeTheory.Descent.NoetherianImageResidueLimit
 
 /-!
@@ -76,11 +76,11 @@ theorem exists_proper_completionImage_model (i₀ : FGSubalgebra R A)
     {Y : Scheme.{u}} (g : Y ⟶ Spec (completionColimit R A))
     [IsProper g] [LocallyOfFinitePresentation g] (s : Finset (completionColimit R A)) :
     ∃ (i : completionImageIndex R A i₀),
-      (↑s : Set (completionColimit R A)) ⊆ completionImage R A i.1 ∧
-      ∃ (Y₀ : Scheme.{u}) (g₀ : Y₀ ⟶ Spec (CommRingCat.of (completionImage R A i.1)))
+      (↑s : Set (completionColimit R A)) ⊆ completionImage R A i.val ∧
+      ∃ (Y₀ : Scheme.{u}) (g₀ : Y₀ ⟶ Spec (CommRingCat.of (completionImage R A i.val)))
         (π : Y ⟶ Y₀), IsProper g₀ ∧ LocallyOfFinitePresentation g₀ ∧
           IsPullback π g g₀
-            (Spec.map (CommRingCat.ofHom (completionImage R A i.1).subtype)) := by
+            (Spec.map (CommRingCat.ofHom (completionImage R A i.val).subtype)) := by
   classical
   obtain ⟨T, hT, hs, Y₁, g₁, π₁, hprop₁, hlfp₁, sq₁⟩ :=
     @ProperFinitePresentationDescent (completionImage R A i₀) _ _
@@ -88,17 +88,17 @@ theorem exists_proper_completionImage_model (i₀ : FGSubalgebra R A)
       (Algebra.ofSubsemiring (A := completionColimit R A) (completionImage R A i₀))
       Y g (inferInstance : IsProper g) (inferInstance : LocallyOfFinitePresentation g) s
   obtain ⟨i, hTi⟩ := exists_completionImageAlgebra_contains_fg R A i₀ T hT
-  let κ : Spec (CommRingCat.of (completionImage R A i.1)) ⟶
+  let κ : Spec (CommRingCat.of (completionImage R A i.val)) ⟶
       Spec (CommRingCat.of T) :=
     Spec.map (CommRingCat.ofHom (Subalgebra.inclusion hTi).toRingHom)
   let σ : Spec (completionColimit R A) ⟶
-      Spec (CommRingCat.of (completionImage R A i.1)) :=
-    Spec.map (CommRingCat.ofHom (completionImage R A i.1).subtype)
+      Spec (CommRingCat.of (completionImage R A i.val)) :=
+    Spec.map (CommRingCat.ofHom (completionImage R A i.val).subtype)
   have hκ : σ ≫ κ = Spec.map (CommRingCat.ofHom (algebraMap T (completionColimit R A))) := by
     dsimp only [σ, κ]
     exact (Spec.map_comp
       (CommRingCat.ofHom (Subalgebra.inclusion hTi).toRingHom)
-      (CommRingCat.ofHom (completionImage R A i.1).subtype)).symm
+      (CommRingCat.ofHom (completionImage R A i.val).subtype)).symm
   obtain ⟨π₀, sq₀⟩ := exists_isPullback_of_fac sq₁ κ σ hκ
   have : IsProper g₁ := hprop₁
   have : LocallyOfFinitePresentation g₁ := hlfp₁
@@ -125,20 +125,16 @@ theorem exists_proper_completionImage_ambient
           IsClosedImmersion j ∧
             SubalgebraImageApproximation.originalBaseMap
               (completionImagesAfter R A i₀) f₀ j = f := by
-  obtain ⟨Y, i, g, hi, hg, hgfp, hig⟩ :=
-    @exists_proper_finitePresentation_ambient (completionColimit R A) _ X f
-      (inferInstance : IsProper f)
-  have : IsClosedImmersion i := hi
-  have : IsProper g := hg
-  have : LocallyOfFinitePresentation g := hgfp
+  obtain ⟨Y, g, i, hi, hig, hg, fp⟩ := exists_isClosedImmersion_isProper_finitePresentation f
+  have hgfp : LocallyOfFinitePresentation g := fp.1
   let i₁ : FGSubalgebra R A := Classical.choice inferInstance
   obtain ⟨k, -, X₀, f₀, π, hf₀, hfp₀, sq⟩ :=
     @exists_proper_completionImage_model R A _ _ _ _ _ i₁ Y g hg hgfp ∅
   let e : Y ≅ (SubalgebraImageApproximation.ambientCone
-      (completionImagesAfter R A k.1) f₀).pt := sq.isoPullback
-  refine ⟨k.1, X₀, f₀, hf₀, hfp₀, i ≫ e.hom, inferInstance, ?_⟩
+      (completionImagesAfter R A k.val) f₀).pt := sq.isoPullback
+  refine ⟨k.val, X₀, f₀, hf₀, hfp₀, i ≫ e.hom, inferInstance, ?_⟩
   change (i ≫ e.hom) ≫ pullback.snd f₀
-    (Spec.map (CommRingCat.ofHom (completionImage R A k.1).subtype)) = f
+    (Spec.map (CommRingCat.ofHom (completionImage R A k.val).subtype)) = f
   exact (Category.assoc i e.hom _).trans
     ((congrArg (fun a => i ≫ a) sq.isoPullback_hom_snd).trans hig)
 

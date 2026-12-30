@@ -6,6 +6,7 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 module
 
+import Nyll.AlgebraicCurves.Geometry.Curves.SmoothProperCurveBase
 public import Nyll.JacobianVarieties.Generalized.RelativeNormalizedSection
 public import Nyll.JacobianVarieties.Generalized.ModulusUniformVanishing
 public import Nyll.JacobianVarieties.Generalized.SectionPowerBaseChange
@@ -28,8 +29,6 @@ universe u
 
 open CategoryTheory CategoryTheory.Limits MonoidalCategory
 open AlgebraicGeometry.Scheme.Modules AlgebraicGeometry.RelPicard
-open AlgebraicCurves.Cohomology.Sheaves.Proofs
-open Scheme_IdealSheafData_IsInvertible_eulerChar_sectionsOf_tensor_invModule_eq.Ws31ChiA
 
 namespace AlgebraicGeometry.GeneralizedJacobian.RigidifiedLineBundle
 
@@ -61,7 +60,7 @@ theorem exists_normalizedSection_of_uniform_pointTwist
     (n : ℕ) (hn : 2 * g + d ≤ n + 1) :
     ∃ ha : ∀ y : I.subscheme, I.subschemeι.base y ∉ (ε.ker ^ n).support,
       ∃ s : 𝟙_ X.Modules ⟶ M.L ⊗ (ε.ker ^ n).invModule,
-        pullbackSection I.subschemeι s ≫
+        pullbackUnitHom I.subschemeι s ≫
             (M.tensor (ofInvertibleIdeal I.subschemeι (ε.ker ^ n)
               ((Scheme.Hom.isInvertible_ker_of_comp_eq_id ε hε).pow n) ha)).trivialization.hom =
           𝟙 (𝟙_ I.subscheme.Modules) := by
@@ -76,7 +75,7 @@ theorem exists_normalizedSection_of_uniform_pointTwist
       exact havoid
   let N := M.tensor (ofInvertibleIdeal I.subschemeι (ε.ker ^ n) hp ha)
   suffices ∃ s : 𝟙_ X.Modules ⟶ N.L,
-      pullbackSection I.subschemeι s ≫ N.trivialization.hom = 𝟙 _ by
+      pullbackUnitHom I.subschemeι s ≫ N.trivialization.hom = 𝟙 _ by
     exact ⟨ha, this⟩
   apply exists_normalizedSection_of_geometric_H1 c 𝒱 I hI N
   intro k _ _ _
@@ -91,13 +90,8 @@ theorem exists_normalizedSection_of_uniform_pointTwist
   have hfin : IsFinite (J.subschemeι ≫ π) := (hmod k).2.1
   have hdeg : ∀ z : Spec (CommRingCat.of k), (J.subschemeι ≫ π).finrank z = d :=
     (hmod k).2.2
-  have : MorphismProperty.IsStableUnderBaseChange
-      (fun {Y Z : Scheme.{u}} (a : Y ⟶ Z) => SmoothOfRelativeDimension 1 a) :=
-    smoothOfRelativeDimension_isStableUnderBaseChange 1
   have : SmoothOfRelativeDimension 1 π :=
-    MorphismProperty.IsStableUnderBaseChange.of_isPullback
-      (P := fun {Y Z : Scheme.{u}} (a : Y ⟶ Z) => SmoothOfRelativeDimension 1 a)
-      (IsPullback.of_hasPullback c σ) inferInstance
+    SmoothOfRelativeDimension.pullback_snd 1 c σ
   have : IsIntegral (Limits.pullback c σ) :=
     GeometricallyIntegral.geometrically_isIntegral σ f π (IsPullback.of_hasPullback c σ)
   have hbound : 2 * Module.finrank k (𝒲.sectionsOf π (𝟙_ _)).H1 + d ≤ n + 1 := by
@@ -107,14 +101,14 @@ theorem exists_normalizedSection_of_uniform_pointTwist
   have hv : Subsingleton (𝒲.sectionsOf π ((L ⊗ (p.ker ^ n).invModule) ⊗ J.module)).H1 :=
     subsingleton_H1_zero_pointTwist_modulus π 𝒲 p (sectionBaseChange_snd c ε hε σ)
       L (M.isInvertible.pullback f) (hzero k) J hJ hfin hdeg n hbound
-  have : IsIso (I.pullbackModuleComparison f) :=
+  have hIso : IsIso (Stacks.Divisors.pullbackIdealSheafComapMap f I) :=
     hI.isIso_pullbackModuleComparison f hJ
   let e : (Scheme.Modules.pullback f).obj (N.L ⊗ I.module) ≅
       (L ⊗ (p.ker ^ n).invModule) ⊗ J.module :=
     Scheme.Modules.pullbackTensorObjIso f N.L I.module ≪≫
       ((Scheme.Modules.pullbackTensorObjIso f M.L (ε.ker ^ n).invModule ≪≫
         whiskerLeftIso L (sectionPowerBaseChangeIso c ε hε σ n)) ⊗ᵢ
-          asIso (I.pullbackModuleComparison f))
+          @asIso _ _ _ _ (Stacks.Divisors.pullbackIdealSheafComapMap f I) hIso)
   obtain ⟨_, ⟨e1⟩⟩ := Scheme.TwoAffineOpenCover.sectionsOf_linearEquiv_of_moduleIso π 𝒲 e
   exact e1.toEquiv.subsingleton
 
@@ -134,7 +128,7 @@ theorem eventually_exists_normalizedSection_of_geometric_zero
     ∃ N : ℕ, ∀ n : ℕ, N ≤ n →
       ∃ ha : ∀ y : I.subscheme, I.subschemeι.base y ∉ (ε.ker ^ n).support,
         ∃ s : 𝟙_ X.Modules ⟶ M.L ⊗ (ε.ker ^ n).invModule,
-          pullbackSection I.subschemeι s ≫
+          pullbackUnitHom I.subschemeι s ≫
               (M.tensor (ofInvertibleIdeal I.subschemeι (ε.ker ^ n)
                 ((Scheme.Hom.isInvertible_ker_of_comp_eq_id ε hε).pow n) ha)).trivialization.hom =
             𝟙 (𝟙_ I.subscheme.Modules) := by

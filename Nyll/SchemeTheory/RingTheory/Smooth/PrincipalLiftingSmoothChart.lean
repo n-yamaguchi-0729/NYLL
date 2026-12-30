@@ -96,7 +96,8 @@ theorem exists_smooth_localization_of_principalLifting_selected_minor
     rw [map_mul]
     exact IsLocalization.Away.mul T U (Ideal.Quotient.mk I j) (Ideal.Quotient.mk I pA)
   let eUS : U ≃ₐ[Q] S := IsLocalization.algEquiv (.powers (Ideal.Quotient.mk I d)) U S
-  have : Smooth R S := Smooth.of_equiv (eUS.restrictScalars R)
+  have : Smooth R S := Smooth.of_equiv (A := U) (B := S)
+    (AlgEquiv.restrictScalars (S := Q) (A := U) (B := S) R eUS)
   have hAS : IsUnit (algebraMap Q S (qI pA)) := by
     have hd : IsUnit (algebraMap Q S (Ideal.Quotient.mk I d)) :=
       IsLocalization.Away.algebraMap_isUnit (Ideal.Quotient.mk I d)

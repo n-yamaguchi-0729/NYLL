@@ -39,11 +39,11 @@ theorem multiplicationFiberAlgPoint_field_smul
     (j : SchemeHomOver (Spec.map (CommRingCat.ofHom (algebraMap K L))) f)
     (n : ℕ+) (σ : Ω ≃ₐ[L] Ω)
     (z : (FiniteEtale.fiber
-      (Spec.map (CommRingCat.ofHom (algebraMap L Ω)) ≫ j.1)).obj
+      (Spec.map (CommRingCat.ofHom (algebraMap L Ω)) ≫ j.val)).obj
         (G.multiplicationCover hc n)) :
     let ξ := AlgPoints.mapPoint (IsScalarTower.toAlgHom K L Ω) j
     let η := Spec.map (CommRingCat.ofHom (algebraMap L Ω))
-    let g := FiniteEtale.fundamentalGroupHom j.1 η
+    let g := FiniteEtale.fundamentalGroupHom j.val η
       (toAut (FiniteEtale.fiber η) (Ω ≃ₐ[L] Ω) σ)
     (σ.restrictScalars K) • G.multiplicationFiberAlgPoint hc ξ n z =
       G.multiplicationFiberAlgPoint hc ξ n (g • z) := by
@@ -57,20 +57,20 @@ theorem multiplicationFiberAlgPoint_field_displacement
     (j : SchemeHomOver (Spec.map (CommRingCat.ofHom (algebraMap K L))) f)
     (n : ℕ+)
     (τ : FiniteEtale.fiber
-        (Spec.map (CommRingCat.ofHom (algebraMap L Ω)) ≫ j.1) ≅
-      FiniteEtale.fiber (G.one (𝟙 (Spec (.of K)))).1)
+        (Spec.map (CommRingCat.ofHom (algebraMap L Ω)) ≫ j.val) ≅
+      FiniteEtale.fiber (G.one (𝟙 (Spec (.of K)))).val)
     (σ : Ω ≃ₐ[L] Ω)
     (z : (FiniteEtale.fiber
-      (Spec.map (CommRingCat.ofHom (algebraMap L Ω)) ≫ j.1)).obj
+      (Spec.map (CommRingCat.ofHom (algebraMap L Ω)) ≫ j.val)).obj
         (G.multiplicationCover hc n)) :
     let ξ := AlgPoints.mapPoint (IsScalarTower.toAlgHom K L Ω) j
     let η := Spec.map (CommRingCat.ofHom (algebraMap L Ω))
-    let g := FiniteEtale.fundamentalGroupHom j.1 η
+    let g := FiniteEtale.fundamentalGroupHom j.val η
       (toAut (FiniteEtale.fiber η) (Ω ≃ₐ[L] Ω) σ)
     (σ.restrictScalars K) • G.multiplicationFiberAlgPoint hc ξ n z -
         G.multiplicationFiberAlgPoint hc ξ n z =
       AlgPoints.map (Algebra.ofId K Ω)
-        (G.multiplicationMonodromy hc n (continuousConjAut τ g)).1 := by
+        (G.multiplicationMonodromy hc n (continuousConjAut τ g)).val := by
   have hn : IsUnit ((n : ℕ) : K) :=
     isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr n.ne_zero)
   exact UnitMultiplication.fiberAlgPoint_field_displacement G hc j ⟨n, hn⟩ τ σ z

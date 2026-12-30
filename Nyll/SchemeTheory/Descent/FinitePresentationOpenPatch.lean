@@ -58,30 +58,30 @@ theorem exists_finitePresentation_ambient_with_open_patch
   have : LocallyOfFinitePresentation k.ker.subschemeι :=
     hkimage ▸ inferInstanceAs (LocallyOfFinitePresentation (inv k.toImage ≫ k))
   obtain ⟨J, hJ⟩ := exists_finiteSubideal_comap_eq i.ker U.ι k.ker hk
-  have : LocallyOfFinitePresentation J.1.subschemeι :=
-    locallyOfFinitePresentation_subschemeι_of_fg J.1 J.2.2
-  have hlift : J.1.subschemeι.ker ≤ (k ≫ U.ι).ker := by
+  have : LocallyOfFinitePresentation J.val.subschemeι :=
+    locallyOfFinitePresentation_subschemeι_of_fg J.val J.property.2
+  have hlift : J.val.subschemeι.ker ≤ (k ≫ U.ι).ker := by
     rw [ker_subschemeι, ← map_ker]
     exact le_map_iff_comap_le.mpr hJ.le
-  let v : C ⟶ J.1.subscheme := IsClosedImmersion.lift J.1.subschemeι (k ≫ U.ι) hlift
-  have hv : v ≫ J.1.subschemeι = k ≫ U.ι := IsClosedImmersion.lift_fac _ _ hlift
-  have sqC : IsPullback k v U.ι J.1.subschemeι :=
-    isPullback_of_isClosedImmersion k J.1.subschemeι v U.ι hv.symm
+  let v : C ⟶ J.val.subscheme := IsClosedImmersion.lift J.val.subschemeι (k ≫ U.ι) hlift
+  have hv : v ≫ J.val.subschemeι = k ≫ U.ι := IsClosedImmersion.lift_fac _ _ hlift
+  have sqC : IsPullback k v U.ι J.val.subschemeι :=
+    isPullback_of_isClosedImmersion k J.val.subschemeι v U.ι hv.symm
       (by rw [ker_subschemeι]; exact hJ)
   have : IsOpenImmersion v :=
     MorphismProperty.of_isPullback sqC (inferInstanceAs (IsOpenImmersion U.ι))
-  let i' : Z ⟶ J.1.subscheme := i.toImage ≫ inclusion J.2.1
-  have hi' : i' ≫ J.1.subschemeι = i := by
-    change (i.toImage ≫ inclusion J.2.1) ≫ J.1.subschemeι = i
+  let i' : Z ⟶ J.val.subscheme := i.toImage ≫ inclusion J.property.1
+  have hi' : i' ≫ J.val.subschemeι = i := by
+    change (i.toImage ≫ inclusion J.property.1) ≫ J.val.subschemeι = i
     rw [Category.assoc, inclusion_subschemeι, Scheme.Hom.toImage_imageι]
   have hcomm : j ≫ i' = a ≫ v := by
-    apply (cancel_mono J.1.subschemeι).mp
+    apply (cancel_mono J.val.subschemeι).mp
     rw [Category.assoc, hi', Category.assoc, hv, ← Category.assoc, ha]
     exact sq.w
-  have sq' : IsPullback j (a ≫ k) (i' ≫ J.1.subschemeι) U.ι := by
+  have sq' : IsPullback j (a ≫ k) (i' ≫ J.val.subschemeι) U.ι := by
     rw [ha, hi']
     exact sq
-  exact ⟨J.1.subscheme, J.1.subschemeι, i', v,
+  exact ⟨J.val.subscheme, J.val.subschemeι, i', v,
     inferInstance, inferInstance, inferInstance, inferInstance,
     hi', sqC, IsPullback.of_bot sq' hcomm sqC.flip⟩
 

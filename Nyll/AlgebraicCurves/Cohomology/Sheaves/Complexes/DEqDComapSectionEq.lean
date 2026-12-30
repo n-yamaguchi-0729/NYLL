@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicGeometry_OModulePresheaf_exists_d_eq_of_d_comap_section_eq_of_forall_preimage_chart.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -17,512 +11,158 @@ public import Mathlib.Tactic.Abel
 public import Nyll.SchemeTheory.Cohomology.Cech.OrderedAffineCoverCech
 public import Nyll.AlgebraicCurves.Geometry.Schemes.Covers.OrderedAffineCoverComap
 public import Nyll.SchemeTheory.Cohomology.Sheaves.OModulePresheafLerayDoubleComplex
-public import Nyll.SchemeTheory.Cohomology.Sheaves.ModulePresheafLerayRowsExact
-public import Nyll.SchemeTheory.Cohomology.Sheaves.ModulePresheafLerayDVCompBiAug
+public import Nyll.SchemeTheory.Cohomology.Sheaves.ModulePresheafLerayHTotEquiv
 public import Nyll.SchemeTheory.Cohomology.Sheaves.ModulePresheafLerayHomRelHPresheafZero
+import StacksFrontier.AlgebraicGeometry.CartierComplementDense.Basic
 
-/-!
-# Cech coboundaries detected after pullback along a section
+/-! # Descent of primitives along a split morphism
+
+Fix a primitive on the section. On each chart, subtract the unique
+section needed to obtain that primitive after pullback. Such normalized
+solutions agree on affine intersections by degree-zero exactness.
 -/
 
-@[expose] public section
-
-section ProofImplementation
-
-namespace AlgebraicCurves.Cohomology.Sheaves.Proofs.CechSectionCoboundary
-
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry TopologicalSpace Opposite
-
+public section
+open CategoryTheory
 universe u
-
-namespace C1Body
-
-section Res
-variable {P : Scheme.{u}}
-
-theorem res_res {U V W : P.Opens} (h₁ : W ≤ V) (h₂ : V ≤ U) (x : Γ(P, U)) :
-    (P.presheaf.map (homOfLE h₁).op).hom ((P.presheaf.map (homOfLE h₂).op).hom x)
-      = (P.presheaf.map (homOfLE (h₁.trans h₂)).op).hom x := by
-  rw [← CommRingCat.comp_apply, ← Functor.map_comp, ← op_comp, homOfLE_comp]
-
-theorem res_self {U : P.Opens} (h : U ≤ U) (x : Γ(P, U)) :
-    (P.presheaf.map (homOfLE h).op).hom x = x := by
-  rw [Subsingleton.elim (homOfLE h).op (𝟙 (op U)), P.presheaf.map_id]; rfl
-
-theorem res_res_self {U V : P.Opens} (h₁ : U ≤ V) (h₂ : V ≤ U) (x : Γ(P, U)) :
-    (P.presheaf.map (homOfLE h₁).op).hom ((P.presheaf.map (homOfLE h₂).op).hom x) = x := by
-  rw [res_res, res_self]
-
-theorem res_app {X : Scheme.{u}} (s : X ⟶ P) {U V : P.Opens} (h : V ≤ U) (x : Γ(P, U)) :
-    (s.app V).hom ((P.presheaf.map (homOfLE h).op).hom x)
-      = (X.presheaf.map (homOfLE (s.preimage_mono h)).op).hom ((s.app U).hom x) := by
-  have := congrArg (fun φ => φ.hom x) (s.naturality (homOfLE h).op)
-  simp only [CategoryTheory.comp_apply] at this
-  rw [Subsingleton.elim (((Opens.map s.base).map (homOfLE h).op.unop).op)
-    (homOfLE (s.preimage_mono h)).op] at this
-  exact this
-
-theorem res_appLE {X : Scheme.{u}} (p : P ⟶ X) {U : X.Opens} {V W : P.Opens} (e : V ≤ p ⁻¹ᵁ U)
-    (h : W ≤ V) (y : Γ(X, U)) :
-    (P.presheaf.map (homOfLE h).op).hom ((p.appLE U V e).hom y) = (p.appLE U W (h.trans e)).hom y
-      := by
-  rw [← CommRingCat.comp_apply, Scheme.Hom.appLE_map]
-
-theorem appLE_res {X : Scheme.{u}} (p : P ⟶ X) {U U' : X.Opens} {V : P.Opens} (e : V ≤ p ⁻¹ᵁ U)
-    (h : U ≤ U') (y : Γ(X, U')) :
-    (p.appLE U V e).hom ((X.presheaf.map (homOfLE h).op).hom y)
-      = (p.appLE U' V (e.trans (p.preimage_mono h))).hom y := by
-  rw [← CommRingCat.comp_apply, Scheme.Hom.map_appLE]
-
-end Res
-
-end C1Body
-
-namespace C1Body
-
-section ResAny
-variable {P : Scheme.{u}}
-theorem res_any {U W : P.Opens} (i : op U ⟶ op W) (h : W ≤ U) (x : Γ(P, U)) :
-    (P.presheaf.map i).hom x = (P.presheaf.map (homOfLE h).op).hom x := by
-  rw [Subsingleton.elim i (homOfLE h).op]
-
-theorem appLE_of_eq_id {X : Scheme.{u}} (f : X ⟶ X) (hf : f = 𝟙 X) {U V : X.Opens} (e : V ≤ f ⁻¹ᵁ U)
-    (h : V ≤ U) (y : Γ(X, U)) :
-    (f.appLE U V e).hom y = (X.presheaf.map (homOfLE h).op).hom y := by
-  subst hf
-  rw [Scheme.Hom.appLE, Scheme.Hom.id_app]
-  change (X.presheaf.map (homOfLE e).op).hom ((𝟙 Γ(X, U) : Γ(X, U) ⟶ Γ(X, U)).hom y) = _
-  rw [CommRingCat.id_apply]
-  exact res_any _ h y
-end ResAny
-
-open AlgebraicGeometry.OModulePresheaf.Leray
-
-section Main
-
-variable {R : Type u} [CommRing R] {X P : Scheme.{u}}
-  (πX : X ⟶ Spec (CommRingCat.of R)) (p : P ⟶ X) (s : X ⟶ P) [IsAffineHom s]
-  (𝒲 : P.OrderedAffineCover)
-
-omit [IsAffineHom s] in
-theorem pre_pre (hs : s ≫ p = 𝟙 X) (V : X.Opens) : s ⁻¹ᵁ (p ⁻¹ᵁ V) = V := by
-  rw [← Scheme.Hom.comp_preimage, hs]; rfl
-
-/-- The intersection on the section scheme used to pull back a double-complex component. -/
-abbrev XO {a b : ℕ} (σ : (𝒲.comap s).Idx a) (τ : (𝒲.comap s).Idx b) : X.Opens :=
-  (𝒲.comap s).inter τ ⊓ s ⁻¹ᵁ (p ⁻¹ᵁ ((𝒲.comap s).inter σ))
-
-theorem XO_le {a b : ℕ} (σ : (𝒲.comap s).Idx a) (τ : (𝒲.comap s).Idx b) :
-    XO p s 𝒲 σ τ ≤ s ⁻¹ᵁ (biOpen p (𝒲.comap s) 𝒲 a b σ τ) :=
-  inf_le_inf_right _ (𝒲.comap_inter_le s τ)
-
-/-- Pullback of a component section along the given section morphism. -/
-noncomputable def pull {a b : ℕ} (σ : (𝒲.comap s).Idx a) (τ : (𝒲.comap s).Idx b)
-    (x : Γ(P, biOpen p (𝒲.comap s) 𝒲 a b σ τ)) : Γ(X, XO p s 𝒲 σ τ) :=
-  (s.appLE (biOpen p (𝒲.comap s) 𝒲 a b σ τ) (XO p s 𝒲 σ τ) (XO_le p s 𝒲 σ τ)).hom x
-
-theorem pull_res {a b a' b' : ℕ} (σ : (𝒲.comap s).Idx a) (τ : (𝒲.comap s).Idx b)
-    (σ' : (𝒲.comap s).Idx a') (τ' : (𝒲.comap s).Idx b')
-    (h : biOpen p (𝒲.comap s) 𝒲 a' b' σ' τ' ≤ biOpen p (𝒲.comap s) 𝒲 a b σ τ)
-    (h' : XO p s 𝒲 σ' τ' ≤ XO p s 𝒲 σ τ)
-    (x : Γ(P, biOpen p (𝒲.comap s) 𝒲 a b σ τ)) :
-    pull p s 𝒲 σ' τ' ((P.presheaf.map (homOfLE h).op).hom x)
-      = (X.presheaf.map (homOfLE h').op).hom (pull p s 𝒲 σ τ x) := by
-  unfold pull
-  rw [appLE_res, res_appLE]
-
-theorem pull_sum {a b : ℕ} (σ : (𝒲.comap s).Idx a) (τ : (𝒲.comap s).Idx b) {ι : Type*} (t : Finset
-  ι)
-    (f : ι → Γ(P, biOpen p (𝒲.comap s) 𝒲 a b σ τ)) (n : ι → ℤ) :
-    pull p s 𝒲 σ τ (∑ j ∈ t, n j • f j) = ∑ j ∈ t, n j • pull p s 𝒲 σ τ (f j) := by
-  unfold pull; simp only [map_sum, map_zsmul]
-
-theorem pull_sub {a b : ℕ} (σ : (𝒲.comap s).Idx a) (τ : (𝒲.comap s).Idx b)
-    (x y : Γ(P, biOpen p (𝒲.comap s) 𝒲 a b σ τ)) :
-    pull p s 𝒲 σ τ (x - y) = pull p s 𝒲 σ τ x - pull p s 𝒲 σ τ y := by
-  unfold pull; simp only [map_sub]
-
-theorem pull_appLE (hs : s ≫ p = 𝟙 X) {a b : ℕ} (σ : (𝒲.comap s).Idx a) (τ : (𝒲.comap s).Idx b)
-    (y : Γ(X, (𝒲.comap s).inter σ)) (h : XO p s 𝒲 σ τ ≤ (𝒲.comap s).inter σ) :
-    pull p s 𝒲 σ τ ((p.appLE ((𝒲.comap s).inter σ) (biOpen p (𝒲.comap s) 𝒲 a b σ τ)
-      inf_le_right).hom y)
-      = (X.presheaf.map (homOfLE h).op).hom y := by
-  unfold pull
-  rw [← CommRingCat.comp_apply, Scheme.Hom.appLE_comp_appLE]
-  exact appLE_of_eq_id _ hs _ h y
-
-end Main
-
-end C1Body
-
-namespace C1Body
-open AlgebraicGeometry.OModulePresheaf.Leray
-
-section MainC
-
-variable {R : Type u} [CommRing R] {X P : Scheme.{u}}
-  (πX : X ⟶ Spec (CommRingCat.of R)) (p : P ⟶ X) (s : X ⟶ P) [IsAffineHom s]
-  (𝒲 : P.OrderedAffineCover)
-
-local notation "𝒦" => (Scheme.OrderedAffineCover.comap 𝒲 s)
-
-omit πX p s 𝒲 in
-theorem alt_two {M : Type*} [AddCommGroup M] (x : M) :
-    ∑ j : Fin (0 + 2), ((-1 : ℤ) ^ (j : ℕ)) • x = 0 := by
-  change ∑ j : Fin 2, ((-1 : ℤ) ^ (j : ℕ)) • x = 0
-  simp only [Fin.sum_univ_two, Fin.val_zero, Fin.val_one, pow_zero, pow_one,
-    one_smul, neg_one_smul, add_neg_cancel]
-
-/-- The double-complex cochain obtained by pulling back a cochain from the base. -/
-noncomputable def ΘP {a b : ℕ} (y : ∀ σ : (𝒦).Idx a, Γ(X, (𝒦).inter σ)) : biC p πX 𝒦 𝒲 a b :=
-  fun στ => (p.appLE ((𝒦).inter στ.1) (biOpen p 𝒦 𝒲 a b στ.1 στ.2) inf_le_right).hom (y στ.1)
-
-theorem ΘP_apply {a b : ℕ} (y : ∀ σ : (𝒦).Idx a, Γ(X, (𝒦).inter σ)) (στ : BiIdx 𝒦 𝒲 a b) :
-    ΘP πX p s 𝒲 y στ = (p.appLE ((𝒦).inter στ.1) (biOpen p 𝒦 𝒲 a b στ.1 στ.2) inf_le_right).hom (y
-      στ.1) :=
-  rfl
-
-theorem dV_ΘP {a : ℕ} (y : ∀ σ : (𝒦).Idx a, Γ(X, (𝒦).inter σ)) :
-    dV p πX 𝒦 𝒲 a 0 (ΘP πX p s 𝒲 y) = 0 := by
-  funext στ
-  rw [dV_apply', Pi.zero_apply]
-  have : ∀ j : Fin (0 + 2),
-      (P.presheaf.map (homOfLE (inf_le_inf_right ((Opens.map p.base).obj ((𝒦).inter στ.1))
-        (𝒲.inter_le_inter_face στ.2 j))).op).hom (ΘP πX p s 𝒲 y (στ.1, 𝒲.face στ.2 j))
-        = (p.appLE ((𝒦).inter στ.1) (biOpen p 𝒦 𝒲 a 1 στ.1 στ.2) inf_le_right).hom (y στ.1) := by
-    intro j
-    rw [ΘP_apply, res_appLE]
-  simp only [this]
-  exact alt_two _
-
-/-- The alternating Cech differential on sections of the pulled-back cover. -/
-noncomputable def dK {a : ℕ} (y : ∀ σ : (𝒦).Idx a, Γ(X, (𝒦).inter σ)) (σ : (𝒦).Idx (a + 1)) :
-    Γ(X, (𝒦).inter σ) :=
-  ∑ j : Fin (a + 2), ((-1 : ℤ) ^ (j : ℕ)) •
-    (X.presheaf.map (homOfLE ((𝒦).inter_le_inter_face σ j)).op).hom (y ((𝒦).face σ j))
-
-theorem dH_ΘP {a b : ℕ} (y : ∀ σ : (𝒦).Idx a, Γ(X, (𝒦).inter σ)) (στ : BiIdx 𝒦 𝒲 (a + 1) b) :
-    dH p πX 𝒦 𝒲 a b (ΘP πX p s 𝒲 y) στ
-      = (p.appLE ((𝒦).inter στ.1) (biOpen p 𝒦 𝒲 (a + 1) b στ.1 στ.2) inf_le_right).hom
-          (dK s 𝒲 y στ.1) := by
-  rw [dH_apply', dK, map_sum]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [map_zsmul, ΘP_apply, res_appLE, appLE_res]
-
-/-- The double-complex cochain assembled from local degree-zero primitives. -/
-noncomputable def β0 (βi : ∀ i : 𝒲.ι, ∀ t : 𝒲.Idx 0, Γ(P, 𝒲.inter t ⊓ p ⁻¹ᵁ (s ⁻¹ᵁ 𝒲.U i))) :
-    biC p πX 𝒦 𝒲 0 0 :=
-  fun στ => (P.presheaf.map (homOfLE (inf_le_inf_left (𝒲.inter στ.2)
-      (p.preimage_mono ((𝒦).inter_le στ.1 0)))).op).hom (βi (στ.1.1 0) στ.2)
-
-theorem β0_apply (βi : ∀ i : 𝒲.ι, ∀ t : 𝒲.Idx 0, Γ(P, 𝒲.inter t ⊓ p ⁻¹ᵁ (s ⁻¹ᵁ 𝒲.U i)))
-    (στ : BiIdx 𝒦 𝒲 0 0) :
-    β0 πX p s 𝒲 βi στ = (P.presheaf.map (homOfLE (inf_le_inf_left (𝒲.inter στ.2)
-      (p.preimage_mono ((𝒦).inter_le στ.1 0)))).op).hom (βi (στ.1.1 0) στ.2) :=
-  rfl
-
-theorem dV_β0 (c : (OModulePresheaf.unit (p ≫ πX)).cochain 𝒲 1)
-    (βi : ∀ i : 𝒲.ι, ∀ t : 𝒲.Idx 0, Γ(P, 𝒲.inter t ⊓ p ⁻¹ᵁ (s ⁻¹ᵁ 𝒲.U i)))
-    (hβi : ∀ i : 𝒲.ι, ∀ t : 𝒲.Idx (0 + 1),
-        (P.presheaf.map (homOfLE (inf_le_left :
-            𝒲.inter t ⊓ p ⁻¹ᵁ (s ⁻¹ᵁ 𝒲.U i) ≤ 𝒲.inter t)).op).hom (c t)
-          = ∑ j : Fin (0 + 2), ((-1 : ℤ) ^ (j : ℕ)) •
-              (P.presheaf.map (homOfLE (inf_le_inf_right (p ⁻¹ᵁ (s ⁻¹ᵁ 𝒲.U i))
-                (𝒲.inter_le_inter_face t j))).op).hom (βi i (𝒲.face t j))) :
-    dV p πX 𝒦 𝒲 0 0 (β0 πX p s 𝒲 βi) = biAug p πX 𝒦 𝒲 1 c := by
-  funext στ
-  obtain ⟨σ, τ⟩ := στ
-  rw [dV_apply', biAug_apply]
-  have hle : biOpen p 𝒦 𝒲 0 1 σ τ ≤ 𝒲.inter τ ⊓ p ⁻¹ᵁ (s ⁻¹ᵁ 𝒲.U (σ.1 0)) :=
-    inf_le_inf_left _ (p.preimage_mono ((𝒦).inter_le σ 0))
-  rw [show (P.presheaf.map (homOfLE (inf_le_left : biOpen p 𝒦 𝒲 0 1 σ τ ≤ 𝒲.inter τ)).op).hom (c τ)
-      = (P.presheaf.map (homOfLE hle).op).hom ((P.presheaf.map (homOfLE (inf_le_left :
-            𝒲.inter τ ⊓ p ⁻¹ᵁ (s ⁻¹ᵁ 𝒲.U (σ.1 0)) ≤ 𝒲.inter τ)).op).hom (c τ)) from (res_res _ _
-              _).symm,
-    hβi (σ.1 0) τ, map_sum]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [map_zsmul]
-  erw [β0_apply πX p s 𝒲 βi (σ, 𝒲.face τ j), res_res, res_res]
-  rfl
-
-theorem appLE_apply' {U : X.Opens} {V : P.Opens} (e : V ≤ p ⁻¹ᵁ U) (y : Γ(X, U)) :
-    (p.appLE U V e).hom y = (P.presheaf.map (homOfLE e).op).hom ((p.app U).hom y) := rfl
-
-omit πX p s 𝒲 in
-theorem relAug_eq_zero {V' Z : Scheme.{u}} (q : V' ⟶ Z) (πZ : Z ⟶ Spec (CommRingCat.of R))
-    (K' : V'.OrderedAffineCover)
-    (φ : OModulePresheaf.Hom (relHPresheaf q πZ K' 0) (pullOpen q πZ (⊤ : V'.Opens)))
-    (hbij : ∀ U : Z.Opens, Function.Bijective (φ.app U))
-    (haug : ∀ (U : Z.Opens) (x : LinearMap.ker (relAltd q πZ K' U 0)),
-        relAug q πZ K' U (φ.app U (Submodule.Quotient.mk x)) = x.1)
-    (U : Z.Opens) (w : (pullOpen q πZ (⊤ : V'.Opens)).obj U) (h : relAug q πZ K' U w = 0) :
-    w = 0 := by
-  obtain ⟨y, rfl⟩ := (hbij U).2 w
-  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-  have hx : x.1 = 0 := by rw [← haug U x]; exact h
-  have : x = 0 := Subtype.ext hx
-  rw [this, Submodule.Quotient.mk_zero]; exact map_zero _
-
-/-- The relative cochain induced by restricting a base cochain. -/
-noncomputable def BX (bs : (OModulePresheaf.unit πX).cochain 𝒦 0) (σ : (𝒦).Idx 0) :
-    relAltC s (p ≫ πX) 𝒦 (p ⁻¹ᵁ ((𝒦).inter σ)) 0 :=
-  fun τ => (X.presheaf.map (homOfLE (inf_le_left : XO p s 𝒲 σ τ ≤ (𝒦).inter τ)).op).hom (bs τ)
-
-theorem BX_apply (bs : (OModulePresheaf.unit πX).cochain 𝒦 0) (σ : (𝒦).Idx 0) (τ : (𝒦).Idx 0) :
-    BX πX p s 𝒲 bs σ τ
-      = (X.presheaf.map (homOfLE (inf_le_left : XO p s 𝒲 σ τ ≤ (𝒦).inter τ)).op).hom (bs τ) := rfl
-
-/-- The relative cochain obtained by pulling back a double-complex cochain. -/
-noncomputable def ζX (β : biC p πX 𝒦 𝒲 0 0) (σ : (𝒦).Idx 0) :
-    relAltC s (p ≫ πX) 𝒦 (p ⁻¹ᵁ ((𝒦).inter σ)) 0 :=
-  fun τ => pull p s 𝒲 σ τ (β (σ, τ))
-
-theorem ζX_apply (β : biC p πX 𝒦 𝒲 0 0) (σ : (𝒦).Idx 0) (τ : (𝒦).Idx 0) :
-    ζX πX p s 𝒲 β σ τ = pull p s 𝒲 σ τ (β (σ, τ)) := rfl
-
-theorem pull_dV_eq (c : (OModulePresheaf.unit (p ≫ πX)).cochain 𝒲 1) (β : biC p πX 𝒦 𝒲 0 0)
-    (hβ : dV p πX 𝒦 𝒲 0 0 β = biAug p πX 𝒦 𝒲 1 c) (σ : (𝒦).Idx 0) (τ' : (𝒦).Idx (0 + 1)) :
-    (∑ j : Fin (0 + 2), ((-1 : ℤ) ^ (j : ℕ)) •
-        (X.presheaf.map (homOfLE (inf_le_inf_right ((Opens.map s.base).obj (p ⁻¹ᵁ ((𝒦).inter σ)))
-          ((𝒦).inter_le_inter_face τ' j))).op).hom (ζX πX p s 𝒲 β σ ((𝒦).face τ' j)))
-      = (s.appLE (𝒲.inter τ') (XO p s 𝒲 σ τ')
-          ((inf_le_left : XO p s 𝒲 σ τ' ≤ (𝒦).inter τ').trans (𝒲.comap_inter_le s τ'))).hom (c τ')
-            := by
-  have h1 : pull p s 𝒲 σ τ' (dV p πX 𝒦 𝒲 0 0 β (σ, τ'))
-      = ∑ j : Fin (0 + 2), ((-1 : ℤ) ^ (j : ℕ)) •
-        (X.presheaf.map (homOfLE (inf_le_inf_right ((Opens.map s.base).obj (p ⁻¹ᵁ ((𝒦).inter σ)))
-          ((𝒦).inter_le_inter_face τ' j))).op).hom (ζX πX p s 𝒲 β σ ((𝒦).face τ' j)) := by
-    rw [dV_apply', pull_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [ζX_apply]
-    exact congrArg (((-1 : ℤ) ^ (j : ℕ)) • ·) (pull_res p s 𝒲 σ ((𝒦).face τ' j) σ τ' _
-      (inf_le_inf_right _ ((𝒦).inter_le_inter_face τ' j)) _)
-  rw [← h1, hβ, biAug_apply]
-  unfold pull
-  exact appLE_res s _ _ (c τ')
-theorem relAltd_ζX_sub_BX (c : (OModulePresheaf.unit (p ≫ πX)).cochain 𝒲 1)
-    (bs : (OModulePresheaf.unit πX).cochain 𝒦 0)
-    (hbs : (OModulePresheaf.unit πX).d 𝒦 0 bs = fun t =>
-        (X.presheaf.map (homOfLE (𝒲.comap_inter_le s t)).op).hom ((s.app (𝒲.inter t)).hom (c t)))
-    (β : biC p πX 𝒦 𝒲 0 0) (hβ : dV p πX 𝒦 𝒲 0 0 β = biAug p πX 𝒦 𝒲 1 c) (σ : (𝒦).Idx 0) :
-    relAltd s (p ≫ πX) 𝒦 (p ⁻¹ᵁ ((𝒦).inter σ)) 0 (ζX πX p s 𝒲 β σ - BX πX p s 𝒲 bs σ) = 0 := by
-  rw [map_sub, sub_eq_zero]
-  funext τ'
-  rw [relAltd_apply', relAltd_apply', pull_dV_eq πX p s 𝒲 c β hβ σ τ']
-  have h2 : ∀ j : Fin (0 + 2),
-      (X.presheaf.map (homOfLE (inf_le_inf_right ((Opens.map s.base).obj (p ⁻¹ᵁ ((𝒦).inter σ)))
-          ((𝒦).inter_le_inter_face τ' j))).op).hom (BX πX p s 𝒲 bs σ ((𝒦).face τ' j))
-        = (X.presheaf.map (homOfLE ((inf_le_left : XO p s 𝒲 σ τ' ≤ (𝒦).inter τ').trans
-            ((𝒦).inter_le_inter_face τ' j))).op).hom (bs ((𝒦).face τ' j)) := by
-    intro j
-    erw [BX_apply πX p s 𝒲 bs σ ((𝒦).face τ' j), res_res]
-  simp only [h2]
-  have h3 : (X.presheaf.map (homOfLE (inf_le_left : XO p s 𝒲 σ τ' ≤ (𝒦).inter τ')).op).hom
-      ((OModulePresheaf.unit πX).d 𝒦 0 bs τ')
-      = ∑ j : Fin (0 + 2), ((-1 : ℤ) ^ (j : ℕ)) •
-          (X.presheaf.map (homOfLE ((inf_le_left : XO p s 𝒲 σ τ' ≤ (𝒦).inter τ').trans
-            ((𝒦).inter_le_inter_face τ' j))).op).hom (bs ((𝒦).face τ' j)) := by
-    erw [OModulePresheaf.d_apply, map_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    erw [map_zsmul]
-    exact congrArg (((-1 : ℤ) ^ (j : ℕ)) • ·) (res_res _ _ _)
-  rw [← h3, hbs, res_res]
-  rfl
-
-/-- The base cochain obtained from a relative section using the section identity. -/
-noncomputable def gK (hs : s ≫ p = 𝟙 X)
-    (gX : ∀ σ : (𝒦).Idx 0, (pullOpen s (p ≫ πX) (⊤ : X.Opens)).obj (p ⁻¹ᵁ ((𝒦).inter σ)))
-    (σ : (𝒦).Idx 0) : Γ(X, (𝒦).inter σ) :=
-  (X.presheaf.map (homOfLE (le_inf le_top (pre_pre p s hs ((𝒦).inter σ)).symm.le :
-      (𝒦).inter σ ≤ ⊤ ⊓ s ⁻¹ᵁ (p ⁻¹ᵁ ((𝒦).inter σ)))).op).hom (gX σ)
-
-theorem gK_apply (hs : s ≫ p = 𝟙 X)
-    (gX : ∀ σ : (𝒦).Idx 0, (pullOpen s (p ≫ πX) (⊤ : X.Opens)).obj (p ⁻¹ᵁ ((𝒦).inter σ)))
-    (σ : (𝒦).Idx 0) :
-    gK πX p s 𝒲 hs gX σ = (X.presheaf.map (homOfLE (le_inf le_top (pre_pre p s hs ((𝒦).inter
-      σ)).symm.le :
-      (𝒦).inter σ ≤ ⊤ ⊓ s ⁻¹ᵁ (p ⁻¹ᵁ ((𝒦).inter σ)))).op).hom (gX σ) := rfl
-
-theorem XO_le_inter (hs : s ≫ p = 𝟙 X) {a b : ℕ} (σ : (𝒦).Idx a) (τ : (𝒦).Idx b) :
-    XO p s 𝒲 σ τ ≤ (𝒦).inter σ :=
-  inf_le_right.trans (pre_pre p s hs _).le
-
-theorem e_eq_dK (hs : s ≫ p = 𝟙 X)
-    (β : biC p πX 𝒦 𝒲 0 0) (e : ∀ σ : (𝒦).Idx 1, Γ(X, (𝒦).inter σ))
-    (he : ∀ (σ : (𝒦).Idx 1) (τ : (𝒦).Idx 0), dH p πX 𝒦 𝒲 0 0 β (σ, τ)
-        = (p.appLE ((𝒦).inter σ) (biOpen p 𝒦 𝒲 1 0 σ τ) inf_le_right).hom (e σ))
-    (bs : (OModulePresheaf.unit πX).cochain 𝒦 0)
-    (gX : ∀ σ : (𝒦).Idx 0, (pullOpen s (p ≫ πX) (⊤ : X.Opens)).obj (p ⁻¹ᵁ ((𝒦).inter σ)))
-    (hg : ∀ σ : (𝒦).Idx 0, relAug s (p ≫ πX) 𝒦 (p ⁻¹ᵁ ((𝒦).inter σ)) (gX σ)
-        = ζX πX p s 𝒲 β σ - BX πX p s 𝒲 bs σ)
-    (φX : OModulePresheaf.Hom (relHPresheaf s (p ≫ πX) 𝒦 0) (pullOpen s (p ≫ πX) (⊤ : X.Opens)))
-    (hφXbij : ∀ U : P.Opens, Function.Bijective (φX.app U))
-    (hφXaug : ∀ (U : P.Opens) (x : LinearMap.ker (relAltd s (p ≫ πX) 𝒦 U 0)),
-        relAug s (p ≫ πX) 𝒦 U (φX.app U (Submodule.Quotient.mk x)) = x.1)
-    (σ : (𝒦).Idx 1) :
-    e σ = dK s 𝒲 (gK πX p s 𝒲 hs gX) σ := by
-  have hζ' : ∀ (σ0 : (𝒦).Idx 0) (τ : (𝒦).Idx 0),
-      ζX πX p s 𝒲 β σ0 τ = BX πX p s 𝒲 bs σ0 τ + relAug s (p ≫ πX) 𝒦 (p ⁻¹ᵁ ((𝒦).inter σ0)) (gX σ0)
-        τ := by
-    intro σ0 τ
-    have h := congrFun (hg σ0) τ
-    rw [Pi.sub_apply] at h
-    rw [h]; abel
-  have hpt : ∀ τ : (𝒦).Idx 0,
-      (X.presheaf.map (homOfLE (XO_le_inter p s 𝒲 hs σ τ)).op).hom (e σ)
-        = (X.presheaf.map (homOfLE (XO_le_inter p s 𝒲 hs σ τ)).op).hom (dK s 𝒲 (gK πX p s 𝒲 hs gX)
-          σ) := by
-    intro τ
-    have hB : ∀ j : Fin (0 + 2),
-        XO p s 𝒲 σ τ ≤ ⊤ ⊓ s ⁻¹ᵁ (p ⁻¹ᵁ ((𝒦).inter ((𝒦).face σ j))) := fun j =>
-      (inf_le_inf_left _ (s.preimage_mono (p.preimage_mono ((𝒦).inter_le_inter_face σ j)))).trans
-        (inf_le_inf_right _ le_top)
-    have step : ∀ (j : Fin (0 + 2))
-        (hh : biOpen p 𝒦 𝒲 (0 + 1) 0 σ τ ≤ biOpen p 𝒦 𝒲 0 0 ((𝒦).face σ j) τ),
-        pull p s 𝒲 σ τ ((P.presheaf.map (homOfLE hh).op).hom (β ((𝒦).face σ j, τ)))
-          = (X.presheaf.map (homOfLE (inf_le_left : XO p s 𝒲 σ τ ≤ (𝒦).inter τ)).op).hom (bs τ)
-            + (X.presheaf.map (homOfLE (hB j)).op).hom (gX ((𝒦).face σ j)) := by
-      intro j hh
-      erw [pull_res p s 𝒲 ((𝒦).face σ j) τ σ τ hh
-        (inf_le_inf_left _ (s.preimage_mono (p.preimage_mono ((𝒦).inter_le_inter_face σ j)))),
-        ← ζX_apply, hζ']
-      erw [map_add]
-      erw [BX_apply, res_res, relAug_apply, res_res]
-    have L : (X.presheaf.map (homOfLE (XO_le_inter p s 𝒲 hs σ τ)).op).hom (e σ)
-        = ∑ j : Fin (0 + 2), ((-1 : ℤ) ^ (j : ℕ)) •
-            (X.presheaf.map (homOfLE (hB j)).op).hom (gX ((𝒦).face σ j)) := by
-      rw [← pull_appLE p s 𝒲 hs σ τ (e σ) (XO_le_inter p s 𝒲 hs σ τ), ← he σ τ, dH_apply', pull_sum]
-      calc ∑ j : Fin (0 + 2), ((-1 : ℤ) ^ (j : ℕ)) • pull p s 𝒲 σ τ
-              ((P.presheaf.map (homOfLE (inf_le_inf_left (𝒲.inter τ) ((Opens.map p.base).monotone
-                ((𝒦).inter_le_inter_face σ j)))).op).hom (β ((𝒦).face σ j, τ)))
-          = ∑ j : Fin (0 + 2), ((-1 : ℤ) ^ (j : ℕ)) •
-              ((X.presheaf.map (homOfLE (inf_le_left : XO p s 𝒲 σ τ ≤ (𝒦).inter τ)).op).hom (bs τ)
-                + (X.presheaf.map (homOfLE (hB j)).op).hom (gX ((𝒦).face σ j))) :=
-            Finset.sum_congr rfl (fun j _ => by rw [step j])
-        _ = (∑ j : Fin (0 + 2), ((-1 : ℤ) ^ (j : ℕ)) •
-              (X.presheaf.map (homOfLE (inf_le_left : XO p s 𝒲 σ τ ≤ (𝒦).inter τ)).op).hom (bs τ))
-            + ∑ j : Fin (0 + 2), ((-1 : ℤ) ^ (j : ℕ)) •
-                (X.presheaf.map (homOfLE (hB j)).op).hom (gX ((𝒦).face σ j)) := by
-            rw [← Finset.sum_add_distrib]
-            exact Finset.sum_congr rfl (fun j _ => smul_add _ _ _)
-        _ = ∑ j : Fin (0 + 2), ((-1 : ℤ) ^ (j : ℕ)) •
-              (X.presheaf.map (homOfLE (hB j)).op).hom (gX ((𝒦).face σ j)) := by
-            rw [alt_two, zero_add]
-    have Rr : (X.presheaf.map (homOfLE (XO_le_inter p s 𝒲 hs σ τ)).op).hom (dK s 𝒲 (gK πX p s 𝒲 hs
-      gX) σ)
-        = ∑ j : Fin (0 + 2), ((-1 : ℤ) ^ (j : ℕ)) •
-            (X.presheaf.map (homOfLE (hB j)).op).hom (gX ((𝒦).face σ j)) := by
-      rw [dK, map_sum]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [map_zsmul]
-      erw [gK_apply πX p s 𝒲 hs gX ((𝒦).face σ j), res_res, res_res]
-    rw [L, Rr]
-  have hw : (⊤ ⊓ s ⁻¹ᵁ (p ⁻¹ᵁ ((𝒦).inter σ)) : X.Opens) ≤ (𝒦).inter σ :=
-    inf_le_right.trans (pre_pre p s hs _).le
-  have h0 : relAug s (p ≫ πX) 𝒦 (p ⁻¹ᵁ ((𝒦).inter σ))
-      ((X.presheaf.map (homOfLE hw).op).hom (e σ - dK s 𝒲 (gK πX p s 𝒲 hs gX) σ)) = 0 := by
-    funext τ
-    erw [relAug_apply, Pi.zero_apply, res_res, map_sub]
-    exact sub_eq_zero.mpr (hpt τ)
-  have h1 := relAug_eq_zero s (p ≫ πX) 𝒦 φX hφXbij hφXaug _ _ h0
-  have h2 : e σ - dK s 𝒲 (gK πX p s 𝒲 hs gX) σ = 0 := by
-    rw [← res_res_self (le_inf le_top (pre_pre p s hs ((𝒦).inter σ)).symm.le) hw
-      (e σ - dK s 𝒲 (gK πX p s 𝒲 hs gX) σ), h1]
-    exact map_zero _
-  exact sub_eq_zero.mp h2
-
-theorem main [IsSeparated πX] [IsSeparated (p ≫ πX)] (hs : s ≫ p = 𝟙 X)
-    (hp : ∀ U : X.Opens, IsAffineOpen U → Function.Surjective (p.app U).hom)
-    (c : (OModulePresheaf.unit (p ≫ πX)).cochain 𝒲 1)
-    (_hc : (OModulePresheaf.unit (p ≫ πX)).d 𝒲 1 c = 0)
-    (hcU : ∀ i : 𝒲.ι, ∃ β : ∀ t : 𝒲.Idx 0, Γ(P, 𝒲.inter t ⊓ p ⁻¹ᵁ (s ⁻¹ᵁ 𝒲.U i)),
-      ∀ t : 𝒲.Idx (0 + 1),
-        (P.presheaf.map (homOfLE (inf_le_left :
-            𝒲.inter t ⊓ p ⁻¹ᵁ (s ⁻¹ᵁ 𝒲.U i) ≤ 𝒲.inter t)).op).hom (c t)
-          = ∑ j : Fin (0 + 2), ((-1 : ℤ) ^ (j : ℕ)) •
-              (P.presheaf.map (homOfLE (inf_le_inf_right (p ⁻¹ᵁ (s ⁻¹ᵁ 𝒲.U i))
-                (𝒲.inter_le_inter_face t j))).op).hom (β (𝒲.face t j)))
-    (hcs : ∃ b : (OModulePresheaf.unit πX).cochain (𝒲.comap s) 0,
-      (OModulePresheaf.unit πX).d (𝒲.comap s) 0 b = fun t =>
-        (X.presheaf.map (homOfLE (𝒲.comap_inter_le s t)).op).hom ((s.app (𝒲.inter t)).hom (c t))) :
-    ∃ b : (OModulePresheaf.unit (p ≫ πX)).cochain 𝒲 0, (OModulePresheaf.unit (p ≫ πX)).d 𝒲 0 b = c
-      := by
-  classical
-  obtain ⟨hexact, hker0, hinj⟩ := rows_exact p πX 𝒦 𝒲
-  choose βi hβi using hcU
-  have hdVβ : dV p πX 𝒦 𝒲 0 0 (β0 πX p s 𝒲 βi) = biAug p πX 𝒦 𝒲 1 c :=
-    dV_β0 πX p s 𝒲 c βi hβi
-  have hdVδ : dV p πX 𝒦 𝒲 1 0 (dH p πX 𝒦 𝒲 0 0 (β0 πX p s 𝒲 βi)) = 0 := by
-    have h1 := LinearMap.congr_fun (dHV_comm p πX 𝒦 𝒲 0 0) (β0 πX p s 𝒲 βi)
-    rw [LinearMap.comp_apply, LinearMap.comp_apply] at h1
-    rw [h1, hdVβ]
-    have hm : biAug p πX 𝒦 𝒲 1 c ∈ LinearMap.ker ((LerayDblCpx p πX 𝒦 𝒲).dH 0 1) := by
-      rw [hker0 1]; exact ⟨c, rfl⟩
-    exact hm
-  obtain ⟨φ, hφbij, hφaug⟩ := exists_hom_relHPresheaf_zero p πX 𝒲
-  have he' : ∀ σ : (𝒦).Idx 1, ∃ eσ : Γ(X, (𝒦).inter σ), ∀ τ : (𝒦).Idx 0,
-      dH p πX 𝒦 𝒲 0 0 (β0 πX p s 𝒲 βi) (σ, τ)
-        = (p.appLE ((𝒦).inter σ) (biOpen p 𝒦 𝒲 1 0 σ τ) inf_le_right).hom eσ := by
-    intro σ
-    have hδσ : relAltd p πX 𝒲 ((𝒦).inter σ) 0
-        (fun τ => dH p πX 𝒦 𝒲 0 0 (β0 πX p s 𝒲 βi) (σ, τ)) = 0 := by
-      funext τ'
-      have h2 := congrFun hdVδ (σ, τ')
-      rw [dV_apply'] at h2
-      rw [relAltd_apply']
-      exact h2
-    obtain ⟨eσ, heσ⟩ := hp ((𝒦).inter σ) (Scheme.OrderedAffineCover.isAffineOpen_inter πX 𝒦 σ)
-      ((P.presheaf.map (homOfLE (le_inf le_top le_rfl :
-          p ⁻¹ᵁ ((𝒦).inter σ) ≤ ⊤ ⊓ p ⁻¹ᵁ ((𝒦).inter σ))).op).hom
-        (φ.app ((𝒦).inter σ) (Submodule.Quotient.mk ⟨_, LinearMap.mem_ker.mpr hδσ⟩)))
-    refine ⟨eσ, fun τ => ?_⟩
-    have h3 := congrFun (hφaug ((𝒦).inter σ) ⟨_, LinearMap.mem_ker.mpr hδσ⟩) τ
-    erw [relAug_apply] at h3
-    rw [appLE_apply', heσ]
-    erw [res_res]
-    exact h3.symm
-  choose e he using he'
-  obtain ⟨bs, hbs⟩ := hcs
-  obtain ⟨φX, hφXbij, hφXaug⟩ := exists_hom_relHPresheaf_zero s (p ≫ πX) 𝒦
-  have hζ := relAltd_ζX_sub_BX πX p s 𝒲 c bs hbs (β0 πX p s 𝒲 βi) hdVβ
-  have hg' : ∀ σ0 : (𝒦).Idx 0,
-      ∃ g0 : (pullOpen s (p ≫ πX) (⊤ : X.Opens)).obj (p ⁻¹ᵁ ((𝒦).inter σ0)),
-        relAug s (p ≫ πX) 𝒦 (p ⁻¹ᵁ ((𝒦).inter σ0)) g0
-          = ζX πX p s 𝒲 (β0 πX p s 𝒲 βi) σ0 - BX πX p s 𝒲 bs σ0 :=
-    fun σ0 => ⟨φX.app _ (Submodule.Quotient.mk ⟨_, LinearMap.mem_ker.mpr (hζ σ0)⟩), hφXaug _ _⟩
-  choose gX hgX using hg'
-  have heq : ∀ σ : (𝒦).Idx 1, e σ = dK s 𝒲 (gK πX p s 𝒲 hs gX) σ :=
-    e_eq_dK πX p s 𝒲 hs (β0 πX p s 𝒲 βi) e he bs gX hgX φX hφXbij hφXaug
-  have hH : dH p πX 𝒦 𝒲 0 0 (β0 πX p s 𝒲 βi - ΘP πX p s 𝒲 (gK πX p s 𝒲 hs gX)) = 0 := by
-    rw [map_sub]
-    funext στ
-    obtain ⟨σ, τ⟩ := στ
-    rw [Pi.sub_apply, Pi.zero_apply, he σ τ, dH_ΘP, ← heq σ]
-    exact sub_self _
-  have hV : dV p πX 𝒦 𝒲 0 0 (β0 πX p s 𝒲 βi - ΘP πX p s 𝒲 (gK πX p s 𝒲 hs gX))
-      = biAug p πX 𝒦 𝒲 1 c := by
-    rw [map_sub, hdVβ, dV_ΘP, sub_zero]
-  have hmem : (β0 πX p s 𝒲 βi - ΘP πX p s 𝒲 (gK πX p s 𝒲 hs gX))
-      ∈ LinearMap.range (biAug p πX 𝒦 𝒲 0) := by
-    rw [← hker0 0]; exact hH
-  obtain ⟨b, hb⟩ := hmem
-  refine ⟨b, hinj 1 ?_⟩
-  have h4 : (LerayDblCpx p πX 𝒦 𝒲).dV 0 0 (biAug p πX 𝒦 𝒲 0 b)
-      = biAug p πX 𝒦 𝒲 (0 + 1) ((OModulePresheaf.unit (p ≫ πX)).d 𝒲 0 b) :=
-    LinearMap.congr_fun (dV_comp_biAug p πX 𝒦 𝒲 0) b
-  have h5 : (LerayDblCpx p πX 𝒦 𝒲).dV 0 0 (biAug p πX 𝒦 𝒲 0 b) = biAug p πX 𝒦 𝒲 1 c := by
-    rw [hb]; exact hV
-  exact h4.symm.trans h5
-
-end MainC
-end C1Body
-
-end AlgebraicCurves.Cohomology.Sheaves.Proofs.CechSectionCoboundary
+open Stacks.AlgebraicGeometry.CartierComplementDense (res_trans)
 
 namespace AlgebraicGeometry.OModulePresheaf
-open CategoryTheory CategoryTheory.Limits TopologicalSpace Opposite
-open AlgebraicCurves.Cohomology.Sheaves.Proofs.CechSectionCoboundary
-universe u
+open Leray
+
+namespace SectionDescent
+noncomputable section
+variable {R : Type u} [CommRing R] {X P : Scheme.{u}}
+    (π : X ⟶ Spec (.of R)) (p : P ⟶ X) (W : P.OrderedAffineCover)
+
+private def localize (U : X.Opens) {n : ℕ} (x : (unit (p ≫ π)).cochain W n) :
+    relAltC p π W U n :=
+  fun t => (unit (p ≫ π)).res (inf_le_left : W.inter t ⊓ p ⁻¹ᵁ U ≤ W.inter t) (x t)
+
+private theorem localize_d (U : X.Opens) (x : (unit (p ≫ π)).cochain W 0) :
+    relAltd p π W U 0 (localize π p W U x) = localize π p W U ((unit (p ≫ π)).d W 0 x) := by
+  let F := unit (p ≫ π)
+  refine (natural_d F (pushOpen p π U) W
+    (fun A => F.res (inf_le_left : A ⊓ p ⁻¹ᵁ U ≤ A)) ?_ 0 x).symm
+  intro A B h y
+  exact (F.res_res (inf_le_left : A ⊓ p ⁻¹ᵁ U ≤ A) h y).trans
+    (F.res_res (inf_le_inf_right (p ⁻¹ᵁ U) h) inf_le_left y).symm
+
+private def constant (U : X.Opens) (x : Γ(P, p ⁻¹ᵁ U)) : relAltC p π W U 0 :=
+  fun t => (unit (p ≫ π)).res (inf_le_right : W.inter t ⊓ p ⁻¹ᵁ U ≤ p ⁻¹ᵁ U) x
+
+private theorem resComp {U V W : P.Opens} (h : U ≤ V) (k : V ≤ W) (x : Γ(P, W)) :
+    (P.presheaf.map (homOfLE h).op).hom ((P.presheaf.map (homOfLE k).op).hom x) =
+      (P.presheaf.map (homOfLE (h.trans k)).op).hom x := by
+  rw [← CommRingCat.comp_apply, ← CategoryTheory.Functor.map_comp]
+  rfl
+
+private theorem appComp {U V : P.Opens} {W T : X.Opens} (s : X ⟶ P)
+    (h : T ≤ W) (k : W ≤ s ⁻¹ᵁ U) (i : V ≤ U) (l : T ≤ s ⁻¹ᵁ V) (x : Γ(P, U)) :
+    (X.presheaf.map (homOfLE h).op).hom ((s.appLE U W k).hom x) =
+      (s.appLE V T l).hom ((P.presheaf.map (homOfLE i).op).hom x) := by
+  rw [← CommRingCat.comp_apply, Scheme.Hom.appLE_map]
+  exact ConcreteCategory.congr_hom (s.map_appLE l (homOfLE i).op).symm x
+
+private theorem appId {s : X ⟶ X} (hs : s = 𝟙 X) {U W : X.Opens} (e : W ≤ s ⁻¹ᵁ U)
+    (h : W ≤ U) (x : Γ(X, U)) :
+    (s.appLE U W e).hom x = (X.presheaf.map (homOfLE h).op).hom x := by
+  subst s
+  erw [Scheme.Hom.appLE, Scheme.Hom.id_app, Category.id_comp]
+  rfl
+
+private theorem constant_closed (U : X.Opens) (x : Γ(P, p ⁻¹ᵁ U)) :
+    relAltd p π W U 0 (constant π p W U x) = 0 := by
+  funext t
+  rw [relAltd_apply', Fin.sum_univ_two]
+  change _ = (0 : Γ(P, W.inter t ⊓ p ⁻¹ᵁ U))
+  simp only [constant, unit_res_apply, Fin.val_one,
+    Fin.val_zero, pow_one, pow_zero, one_zsmul, neg_one_zsmul]
+  erw [resComp, resComp]
+  exact add_neg_cancel _
+
+private theorem integrate (U : X.Opens) (z : relAltC p π W U 0) (hz : relAltd p π W U 0 z = 0) :
+    ∃ x : Γ(P, p ⁻¹ᵁ U), constant π p W U x = z := by
+  let q := Submodule.quotEquivOfEqBot (relAltHB p π W U 0) rfl
+  let e := (sectionClass p π W U).trans q
+  obtain ⟨y, hy⟩ := e.surjective ⟨z, hz⟩
+  let F := unit (p ≫ π)
+  let h : p ⁻¹ᵁ U ≤ ⊤ ⊓ p ⁻¹ᵁ U := le_inf le_top le_rfl
+  refine ⟨F.res h y, ?_⟩
+  have value : relAug p π W U y = z := congrArg Subtype.val hy
+  funext t
+  refine Eq.trans ?_ (congrFun value t)
+  exact F.res_res (inf_le_right : W.inter t ⊓ p ⁻¹ᵁ U ≤ p ⁻¹ᵁ U) h y
+
+private theorem constant_injective (U : X.Opens) : Function.Injective (constant π p W U) := by
+  intro x y eq
+  let F := unit (p ≫ π)
+  let h : ⊤ ⊓ p ⁻¹ᵁ U ≤ p ⁻¹ᵁ U := inf_le_right
+  have comp (a : Γ(P, p ⁻¹ᵁ U)) : relAug p π W U (F.res h a) = constant π p W U a :=
+    funext fun t => F.res_res (inf_le_inf_right (p ⁻¹ᵁ U) (le_top : W.inter t ≤ ⊤)) h a
+  have base : F.res h x = F.res h y := by
+    apply (sectionClass p π W U).injective
+    apply (Submodule.quotEquivOfEqBot (relAltHB p π W U 0) rfl).injective
+    exact Subtype.ext ((comp x).trans (eq.trans (comp y).symm))
+  let r : p ⁻¹ᵁ U ≤ ⊤ ⊓ p ⁻¹ᵁ U := le_inf le_top le_rfl
+  have same := congrArg (F.res r) base
+  erw [F.res_res, F.res_res, F.res_refl_apply, F.res_refl_apply] at same
+  exact same
+
+variable (s : X ⟶ P) [IsAffineHom s] (hs : s ≫ p = 𝟙 X)
+local notation "K" => W.preimage s
+
+include hs in
+private theorem inside {n : ℕ} (t : W.Idx n) (U : X.Opens) :
+    (K).inter t ⊓ U ≤ s ⁻¹ᵁ (W.inter t ⊓ p ⁻¹ᵁ U) := by
+  have rev : U ≤ s ⁻¹ᵁ (p ⁻¹ᵁ U) := by rw [← Scheme.Hom.comp_preimage, hs]; exact le_rfl
+  exact inf_le_inf (W.preimage_inter s t).le rev
+
+private def evaluate (hs : s ≫ p = 𝟙 X) (U : X.Opens) {n : ℕ} (z : relAltC p π W U n) :
+    relAltC (𝟙 X) π (K) U n :=
+  fun t => (s.appLE _ _ (inside p W s hs t U)).hom (z t)
+
+include hs
+
+private theorem evaluate_d (U : X.Opens) (z : relAltC p π W U 0) :
+    relAltd (𝟙 X) π (K) U 0 (evaluate π p W s hs U z) =
+      evaluate π p W s hs U (relAltd p π W U 0 z) := by
+  funext t
+  rw [relAltd_apply']
+  unfold evaluate
+  erw [relAltd_apply', map_sum]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  erw [map_zsmul]
+  exact congrArg (_ • ·) (appComp s _ _ _ _ _)
+
+private theorem evaluate_constant (U : X.Opens) (x : Γ(X, U)) :
+    evaluate π p W s hs U (constant π p W U ((p.app U).hom x)) =
+      constant π (𝟙 X) (K) U x := by
+  funext t
+  change (s.appLE _ _ (inside p W s hs t U)).hom
+    ((p.appLE U _ inf_le_right).hom x) = (X.presheaf.map (homOfLE inf_le_right).op).hom x
+  erw [← CommRingCat.comp_apply, Scheme.Hom.appLE_comp_appLE]
+  exact appId hs _ _ x
+
+private theorem unique (U : X.Opens) (onto : Function.Surjective (p.app U).hom)
+    (x y : relAltC p π W U 0) (deriv : relAltd p π W U 0 x = relAltd p π W U 0 y)
+    (base : evaluate π p W s hs U x = evaluate π p W s hs U y) : x = y := by
+  obtain ⟨a, ha⟩ := integrate π p W U (x - y) (by rw [map_sub, deriv, sub_self])
+  obtain ⟨b, rfl⟩ := onto a
+  have vanish : constant π (𝟙 X) (K) U b = constant π (𝟙 X) (K) U 0 := by
+    rw [← evaluate_constant π p W s hs, ha]
+    funext t
+    change (s.appLE _ _ (inside p W s hs t U)).hom (x t - y t) = _
+    erw [map_sub]
+    exact (sub_eq_zero.mpr (congrFun base t)).trans (map_zero _).symm
+  have hb : b = 0 := constant_injective π (𝟙 X) (K) U vanish
+  apply sub_eq_zero.mp
+  rw [← ha, hb, map_zero]
+  exact funext fun _ => map_zero _
+
+end
+end SectionDescent
+open SectionDescent
 
 theorem exists_d_eq_of_d_comap_section_eq_of_forall_preimage_chart
     {R : Type u} [CommRing R] {X P : Scheme.{u}}
@@ -532,57 +172,100 @@ theorem exists_d_eq_of_d_comap_section_eq_of_forall_preimage_chart
     (hp : ∀ U : X.Opens, IsAffineOpen U → Function.Surjective (p.app U).hom)
     (𝒲 : P.OrderedAffineCover)
     (c : (OModulePresheaf.unit (p ≫ πX)).cochain 𝒲 1)
-    (hc : (OModulePresheaf.unit (p ≫ πX)).d 𝒲 1 c = 0)
+    (_hc : (OModulePresheaf.unit (p ≫ πX)).d 𝒲 1 c = 0)
     (hcU : ∀ i : 𝒲.ι, ∃ β : ∀ t : 𝒲.Idx 0, Γ(P, 𝒲.inter t ⊓ p ⁻¹ᵁ (s ⁻¹ᵁ 𝒲.U i)),
       ∀ t : 𝒲.Idx (0 + 1),
         (P.presheaf.map (homOfLE (inf_le_left :
             𝒲.inter t ⊓ p ⁻¹ᵁ (s ⁻¹ᵁ 𝒲.U i) ≤ 𝒲.inter t)).op).hom (c t)
           = ∑ j : Fin (0 + 2), ((-1 : ℤ) ^ (j : ℕ)) •
               (P.presheaf.map (homOfLE (inf_le_inf_right (p ⁻¹ᵁ (s ⁻¹ᵁ 𝒲.U i))
-                (𝒲.inter_le_inter_face t j))).op).hom (β (𝒲.face t j)))
-    (hcs : ∃ b : (OModulePresheaf.unit πX).cochain (𝒲.comap s) 0,
-      (OModulePresheaf.unit πX).d (𝒲.comap s) 0 b = fun t =>
-        (X.presheaf.map (homOfLE (𝒲.comap_inter_le s t)).op).hom ((s.app (𝒲.inter t)).hom (c t))) :
+                (CechCochains.inter_le_omit 𝒲.U t.val j))).op).hom (β (𝒲.face t j)))
+    (hcs : ∃ b : (OModulePresheaf.unit πX).cochain (𝒲.preimage s) 0,
+      (OModulePresheaf.unit πX).d (𝒲.preimage s) 0 b = fun t =>
+        (X.presheaf.map (homOfLE ((𝒲.preimage_inter s t).le)).op).hom
+          ((s.app (𝒲.inter t)).hom (c t))) :
     ∃ b : (OModulePresheaf.unit (p ≫ πX)).cochain 𝒲 0, (OModulePresheaf.unit (p ≫ πX)).d 𝒲 0 b = c
       := by
-  exact C1Body.main πX p s 𝒲 hs hp c hc hcU hcs
-end AlgebraicGeometry.OModulePresheaf
-end ProofImplementation
+  classical
+  obtain ⟨b, db⟩ := hcs
+  let K := 𝒲.preimage s
+  let F := unit πX
+  let A := unit (p ≫ πX)
+  let target (U : X.Opens) : relAltC (𝟙 X) πX K U 0 :=
+    fun t => F.res (inf_le_left : K.inter t ⊓ U ≤ K.inter t) (b t)
+  have normalize (i : 𝒲.ι) :
+      ∃ x : relAltC p πX 𝒲 (K.U i) 0,
+        relAltd p πX 𝒲 (K.U i) 0 x = localize πX p 𝒲 (K.U i) c ∧
+        evaluate πX p 𝒲 s hs (K.U i) x = target (K.U i) := by
+    let U := K.U i
+    obtain ⟨z, hz⟩ := hcU i
+    have dz : relAltd p πX 𝒲 U 0 z = localize πX p 𝒲 U c := funext fun t => (hz t).symm
+    have closed : relAltd (𝟙 X) πX K U 0 (evaluate πX p 𝒲 s hs U z - target U) = 0 := by
+      erw [map_sub, evaluate_d, dz, sub_eq_zero]
+      change _ = relAltd (𝟙 X) πX K U 0 (localize πX (𝟙 X) K U b)
+      erw [localize_d]
+      funext t
+      have value : F.d K 0 b t = (s.appLE _ _ (𝒲.preimage_inter s t).le).hom (c t) := congrFun db t
+      change (s.appLE _ _ (inside p 𝒲 s hs t U)).hom
+        ((P.presheaf.map (homOfLE inf_le_left).op).hom (c t)) =
+        (X.presheaf.map (homOfLE inf_le_left).op).hom (F.d K 0 b t)
+      rw [value]
+      exact (appComp s _ _ _ _ _).symm
+    obtain ⟨a, ha⟩ := integrate πX (𝟙 X) K U _ closed
+    refine ⟨(show relAltC p πX 𝒲 U 0 from z) - constant πX p 𝒲 U ((p.app U).hom a), ?_, ?_⟩
+    · rw [map_sub, constant_closed, sub_zero, dz]
+    · have eq := (evaluate_constant πX p 𝒲 s hs U a).trans ha
+      funext t
+      exact (map_sub (s.appLE _ _ (inside p 𝒲 s hs t U)).hom _ _).trans
+        ((congrArg (fun y => evaluate πX p 𝒲 s hs U z t - y) (congrFun eq t)).trans
+          (sub_sub_cancel _ _))
+  choose x deriv matchBase using normalize
+  have restrict {U : X.Opens} (i : K.ι) (h : U ≤ K.U i) :
+      relAltd p πX 𝒲 U 0 (relRes p πX 𝒲 h 0 (x i)) = localize πX p 𝒲 U c ∧
+      evaluate πX p 𝒲 s hs U (relRes p πX 𝒲 h 0 (x i)) = target U := by
+    constructor
+    · erw [← LinearMap.comp_apply, ← relRes_comm, LinearMap.comp_apply, deriv]
+      exact funext fun t => A.res_res (inf_le_inf_left (𝒲.inter t) (p.preimage_mono h))
+        inf_le_left (c t)
+    · funext t
+      let sub := inf_le_inf_left (K.inter t) h
+      refine Eq.trans ?_ ((congrArg (F.res sub) (congrFun (matchBase i) t)).trans
+        (F.res_res sub inf_le_left (b t)))
+      change (s.appLE _ _ (inside p 𝒲 s hs t U)).hom
+        ((P.presheaf.map (homOfLE (inf_le_inf_left (𝒲.inter t) (p.preimage_mono h))).op).hom
+          (x i t)) = (X.presheaf.map (homOfLE sub).op).hom
+            ((s.appLE _ _ (inside p 𝒲 s hs t (K.U i))).hom (x i t))
+      exact (appComp s _ _ _ _ _).symm
+  let column (a : K.Idx 0) := relRes p πX 𝒲 (K.inter_le a 0) 0 (x (a.val 0))
+  let z : biC p πX K 𝒲 0 0 := fun t => column t.1 t.2
+  have vertical : dV p πX K 𝒲 0 0 z = biAug p πX K 𝒲 1 c :=
+    funext fun t => congrFun (restrict _ (K.inter_le t.1 0)).1 t.2
+  have horizontal : dH p πX K 𝒲 0 0 z = 0 := by
+    funext t
+    let face (j : Fin 2) := K.face t.1 j
+    let inc (j : Fin 2) := CechCochains.inter_le_omit K.U t.1.val j
+    let sub (j : Fin 2) := (inc j).trans (K.inter_le (face j) 0)
+    let y (j : Fin 2) := relRes p πX 𝒲 (sub j) 0 (x ((face j).val 0))
+    have spec (j : Fin 2) := restrict _ (sub j)
+    have same : y 0 = y 1 := SectionDescent.unique πX p 𝒲 s hs _
+      (hp _ (Stacks.Cech.inter_isAffineOpen πX K.U K.isAffineOpen t.1.val)) _ _
+      ((spec 0).1.trans (spec 1).1.symm) ((spec 0).2.trans (spec 1).2.symm)
+    have val (j : Fin 2) : (P.presheaf.map (homOfLE (inf_le_inf_left (𝒲.inter t.2)
+        (p.preimage_mono (inc j)))).op).hom (z (face j, t.2)) = y j t.2 :=
+      A.res_res (inf_le_inf_left _ (p.preimage_mono (inc j)))
+        (inf_le_inf_left _ (p.preimage_mono (K.inter_le (face j) 0))) _
+    rw [dH_apply', Fin.sum_univ_two]
+    erw [val 0, val 1, same]
+    simp only [Fin.val_zero, Fin.val_one, pow_zero, pow_one,
+      Pi.zero_apply]
+    erw [one_zsmul, neg_one_zsmul, add_neg_cancel]
+    rfl
+  obtain ⟨_, exactRow, injective⟩ := rows_exact p πX K 𝒲
+  have mem : z ∈ LinearMap.range (biAug p πX K 𝒲 0) := by
+    rw [← exactRow]
+    exact horizontal
+  obtain ⟨a, ha⟩ := mem
+  rw [← ha] at vertical
+  exact ⟨a, injective 1 ((LinearMap.congr_fun (dV_comp_biAug p πX K 𝒲 0) a).symm.trans vertical)⟩
 
-attribute [-instance] AlgebraicGeometry.OModulePresheaf.Leray.relAltC_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltC_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_abGrp
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_modΓ
-  AlgebraicGeometry.OModulePresheaf.Leray.ker_relAltd_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_scalarTower
-  AlgebraicGeometry.OModulePresheaf.Leray.relAltH_smul
-  AlgebraicGeometry.OModulePresheaf.Leray.biC_module
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instDecidableEqIdx
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintype
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instLinearOrder
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.instFintypeIdx DoubleComplex.instModuleE₂I
-  DoubleComplex.Bounded.modR DoubleComplex.instModuleE₂II DoubleComplex.instAddCommGroupE₂II
-  DoubleComplex.Bounded.abGrp DoubleComplex.instAddCommGroupE₂I
-attribute [-simp] AlgebraicGeometry.OModulePresheaf.Leray.restrictToPreimage_U
-  AlgebraicGeometry.Scheme.OrderedAffineCover.toCoverOf_U
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.sizeOf_spec
-  AlgebraicGeometry.Scheme.OrderedAffineCoverOf.mk.injEq
-  AlgebraicGeometry.Scheme.OrderedAffineCover.restrict_U
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.injEq AlgebraicGeometry.OModulePresheaf.Hom.id_app
-  AlgebraicGeometry.OModulePresheaf.AffHom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffHom.comp_app
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.kerMap_coe
-  AlgebraicGeometry.OModulePresheaf.AffHom.id_app
-  AlgebraicGeometry.OModulePresheaf.Hom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.toAffHom_app
-  AlgebraicGeometry.OModulePresheaf.SES.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.sizeOf_spec
-  AlgebraicGeometry.OModulePresheaf.Hom.comp_app AlgebraicGeometry.OModulePresheaf.SES.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.AffHom.mk.injEq
-  AlgebraicGeometry.OModulePresheaf.Hom.appSections_apply
-  AlgebraicGeometry.OModulePresheaf.AffSES.mk.injEq DoubleComplex.Bounded.mk.injEq
-  DoubleComplex.Bounded.mk.sizeOf_spec DoubleComplex.Convergence.mk.injEq
-  DoubleComplex.Convergence.mk.sizeOf_spec DoubleComplex.SubQuot.mk.sizeOf_spec
-  DoubleComplex.SubQuot.mk.injEq
+end AlgebraicGeometry.OModulePresheaf

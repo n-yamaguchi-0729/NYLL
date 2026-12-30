@@ -8,7 +8,7 @@ module
 
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.FiniteModuleSystem
 public import Nyll.SchemeTheory.RingTheory.AdicCompletion.NilpotentModule
-public import Nyll.SchemeTheory.RingTheory.AdicCompletion.AdicCompletionNoetherian
+public import StacksFrontier.RingTheory.AdicCompletion.NoetherianRing.PowerSeriesSurjection
 public import Mathlib.Algebra.Module.Submodule.Ker
 public import Mathlib.Algebra.Module.Submodule.RestrictScalars
 public import Mathlib.RingTheory.AdicCompletion.Algebra
@@ -174,7 +174,7 @@ theorem completed_sections_finite [IsNoetherianRing R]
     Module.Finite (AdicCompletion I R)
       (sections (fun k => AdicCompletion I (M k)) (fun k => AdicCompletion.map I (t k))) := by
   have : IsNoetherianRing (AdicCompletion I R) :=
-    AdicCompletion.isNoetherianRing_of_isNoetherianRing I
+    AdicCompletion.isNoetherianRing I
   have hcomplete : IsAdicComplete I (AdicCompletion I R) :=
     AdicCompletion.isAdicComplete (I := I) (M := R) (IsNoetherian.noetherian I)
   have : IsAdicComplete (I.map (algebraMap R (AdicCompletion I R))) (AdicCompletion I R) :=
@@ -203,7 +203,7 @@ def completedQuotientEquiv [IsNoetherianRing R]
           (sections (fun k => AdicCompletion I (M k))
             (fun k => AdicCompletion.map I (t k)))))) ≃ₗ[R] M n := by
   have : IsNoetherianRing (AdicCompletion I R) :=
-    AdicCompletion.isNoetherianRing_of_isNoetherianRing I
+    AdicCompletion.isNoetherianRing I
   have hcomplete : IsAdicComplete I (AdicCompletion I R) :=
     AdicCompletion.isAdicComplete (I := I) (M := R) (IsNoetherian.noetherian I)
   have : IsAdicComplete (I.map (algebraMap R (AdicCompletion I R))) (AdicCompletion I R) :=

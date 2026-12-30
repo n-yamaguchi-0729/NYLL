@@ -42,13 +42,13 @@ def kernelPointsEquiv (T : Over (Spec (CommRingCat.of K))) :
   toFun x := ⟨x ≫ groupKernelInclusion c D, by
     rw [Category.assoc, groupKernelInclusion_condition, MonObj.comp_one]⟩
   invFun p :=
-    let h : p.1.left ≫ (groupProjection c D).hom.hom.hom.left =
+    let h : p.val.left ≫ (groupProjection c D).hom.hom.hom.left =
         T.hom ≫ (1 : Over.mk (𝟙 (Spec (CommRingCat.of K))) ⟶
           (ordinaryGroupScheme c).X).left := by
       let b : T ⟶ Over.mk (𝟙 (Spec (CommRingCat.of K))) :=
         Over.homMk T.hom (Category.comp_id _)
-      exact congrArg Over.Hom.left (p.2.trans (MonObj.comp_one b).symm)
-    Over.homMk (pullback.lift p.1.left T.hom h) (pullback.lift_snd _ _ _)
+      exact congrArg Over.Hom.left (p.property.trans (MonObj.comp_one b).symm)
+    Over.homMk (pullback.lift p.val.left T.hom h) (pullback.lift_snd _ _ _)
   left_inv x := by
     apply Over.OverMorphism.ext
     apply pullback.hom_ext
@@ -64,8 +64,6 @@ end AlgebraicGeometry.GeneralizedJacobian
 namespace AlgebraicCurve.CurveModel
 
 open AlgebraicGeometry.GeneralizedJacobian
-
-attribute [local instance] CurveModel.isIntegral CurveModel.isProper CurveModel.smooth
 
 variable {K : Type u} [Field K] [IsAlgClosed K]
   {F : Type v} [Field F] [Algebra K F] (M : CurveModel K F)
@@ -116,7 +114,7 @@ actual kernel inclusion, so the comparison preserves its boundary value. -/
 theorem kernelDivisorPointEquiv_inclusion
     (z : (M.functionFieldModulus D).toPic0.ker) :
     M.kernelDivisorPointEquiv D z ≫ groupKernelInclusion M.toBase D =
-      (M.divisorClassPointEquiv D z.1).toMul := by
+      (M.divisorClassPointEquiv D z.val).toMul := by
   apply Over.OverMorphism.ext
   exact pullback.lift_fst _ _ _
 

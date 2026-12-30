@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -81,7 +81,7 @@ theorem exists_cocycleLift_of_class_eq (q : U →ₜ* Q)
   · ext x
     rfl
   · change (l n).left + (k (q n)).left = (l n).left
-    have hn : q n = 1 := MonoidHom.mem_ker.mp n.2
+    have hn : q n = 1 := MonoidHom.mem_ker.mp n.property
     rw [hn, map_one k]
     exact add_zero _
 

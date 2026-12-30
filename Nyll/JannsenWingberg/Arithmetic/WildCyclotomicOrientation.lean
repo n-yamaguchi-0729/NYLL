@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
@@ -49,7 +49,7 @@ theorem padicWildCyclotomicOrientation_sub_one (hζ : IsPrimitiveRoot ζ (p ^ 2)
   let a : R := (θ g : R) - 1
   let r := ZMod.castHom modulusDvd (ZMod p)
   have hmap : θ g ∈ (P).map (padicPrimeSquareCyclotomicCharacter hζ).toMonoidHom :=
-    ⟨g.1, g.2, rfl⟩
+    ⟨g.val, g.property, rfl⟩
   rw [padicWild_image_primeSquareCyclotomicCharacter] at hmap
   have hθ : reduce (θ g) = 1 := MonoidHom.mem_ker.mp hmap
   have hred : r (θ g : R) = 1 :=

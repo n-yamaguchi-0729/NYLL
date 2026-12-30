@@ -41,7 +41,7 @@ theorem trivialZModPCocyclesMap_trivial_one_eq_zero :
   change _ = (0 : (TopRep.resolutionX (trivialZModP p H) 2).ρ.invariants)
   apply Subtype.ext
   ext h₀ h₁
-  change (((trivialZModPCochains p G).iCycles 1) z).1 1 1 = 0
+  change (((trivialZModPCochains p G).iCycles 1) z).val 1 1 = 0
   have hz :
       ((trivialZModPCochains p G).d 1 2).hom
           (((trivialZModPCochains p G).iCycles 1).hom z) = 0 := by
@@ -51,14 +51,14 @@ theorem trivialZModPCocyclesMap_trivial_one_eq_zero :
       (((trivialZModPCochains p G).iCycles 1).hom z) = 0 at h
     exact h
   have hz111 := congrArg
-    (fun τ : (trivialZModPCochains p G).X 2 => τ.1 1 1 1) hz
+    (fun τ : (trivialZModPCochains p G).X 2 => τ.val 1 1 1) hz
   have hd := TopRep.homogeneousCochains.d_apply (trivialZModP p G) 1
     (((trivialZModPCochains p G).iCycles 1).hom z)
   have hd111 := congrArg (fun τ => τ 1 1 1) hd
   rw [hd111] at hz111
-  simp [d_succ, d_zero, hom_sub, ContIntertwiningMap.sub_apply,
-    coind₁ι_toFun, coind₁Map_toFun] at hz111
-  exact hz111.trans rfl
+  let a := (((trivialZModPCochains p G).iCycles 1).hom z).val 1 1
+  change a - (a - a) = 0 at hz111
+  exact (sub_sub_cancel a a).symm.trans hz111
 
 /-- Pullback along the constant-one group homomorphism is zero on continuous `H¹` with trivial
 `ZMod p` coefficients. -/
@@ -93,7 +93,7 @@ theorem trivialZModPCocyclesMapLifted_trivial_one_eq_zero :
   change _ = (0 : (TopRep.resolutionX (trivialZModPLifted p H) 2).ρ.invariants)
   apply Subtype.ext
   ext h₀ h₁
-  change (((trivialZModPCochainsLifted p G).iCycles 1) z).1 1 1 = 0
+  change (((trivialZModPCochainsLifted p G).iCycles 1) z).val 1 1 = 0
   have hz :
       ((trivialZModPCochainsLifted p G).d 1 2).hom
           (((trivialZModPCochainsLifted p G).iCycles 1).hom z) = 0 := by
@@ -103,14 +103,14 @@ theorem trivialZModPCocyclesMapLifted_trivial_one_eq_zero :
       (((trivialZModPCochainsLifted p G).iCycles 1).hom z) = 0 at h
     exact h
   have hz111 := congrArg
-    (fun τ : (trivialZModPCochainsLifted p G).X 2 => τ.1 1 1 1) hz
+    (fun τ : (trivialZModPCochainsLifted p G).X 2 => τ.val 1 1 1) hz
   have hd := TopRep.homogeneousCochains.d_apply (trivialZModPLifted p G) 1
     (((trivialZModPCochainsLifted p G).iCycles 1).hom z)
   have hd111 := congrArg (fun τ => τ 1 1 1) hd
   rw [hd111] at hz111
-  simp [d_succ, d_zero, hom_sub, ContIntertwiningMap.sub_apply,
-    coind₁ι_toFun, coind₁Map_toFun] at hz111
-  exact hz111.trans rfl
+  let a := (((trivialZModPCochainsLifted p G).iCycles 1).hom z).val 1 1
+  change a - (a - a) = 0 at hz111
+  exact (sub_sub_cancel a a).symm.trans hz111
 
 /-- Pullback along the constant-one homomorphism is zero on lifted continuous `H¹`. -/
 theorem continuousCohomologyZModPMapLifted_trivial_one_eq_zero :

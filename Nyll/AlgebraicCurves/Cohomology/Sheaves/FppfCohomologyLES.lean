@@ -1,13 +1,7 @@
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/Definitions/Def_AlgebraicGeometry_FppfCohomologyLES.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
 
 module
@@ -21,15 +15,22 @@ public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.ExactSequences
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
-public import Mathlib.RingTheory.ClassGroup.Basic
-public import Mathlib.RingTheory.PicardGroup
 public import Mathlib.Data.Int.Order.Units
 public import Mathlib.Algebra.GroupWithZero.Units.Fintype
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.Algebra.Group.Subgroup.Finite
 
+import Mathlib.GroupTheory.Coset.Card
+
 /-!
-# Fppf Cohomology LES
+# Exactness and change of coefficients on the fppf site
+
+Mathlib supplies the long exact sequence of abelian sheaves. Its maps are
+functorial on commutative squares, and the associated cohomology functor
+transports an isomorphism in every degree.
+
+For the integer Kummer calculation we count a kernel once. The first
+isomorphism theorem gives the same cardinality for the quotient by powers.
 -/
 
 @[expose] public section
@@ -49,120 +50,42 @@ variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
 noncomputable abbrev constIntSheaf : Sheaf J AddCommGrpCat.{w} :=
   (constantSheaf J AddCommGrpCat.{w}).obj (AddCommGrpCat.of (ULift ℤ))
 
-theorem sheafH_eq_ext (F : Sheaf J AddCommGrpCat.{w}) (n : ℕ) :
-    F.H n = Ext (constIntSheaf J) F n := rfl
-
 variable {J}
-
-/-- The additive map on sheaf cohomology induced by a morphism of sheaves. -/
-noncomputable def cohomologyMap {F G : Sheaf J AddCommGrpCat.{w}} (φ : F ⟶ G) (n : ℕ) :
-    F.H n →+ G.H n :=
-  Sheaf.H.map (J := J) φ n
-@[simp]
-lemma cohomologyMap_apply {F G : Sheaf J AddCommGrpCat.{w}} (φ : F ⟶ G) (n : ℕ)
-    (x : Ext (constIntSheaf J) F n) :
-    cohomologyMap φ n x = x.comp (Ext.mk₀ φ) (add_zero n) :=
-  Sheaf.H.map_apply (J := J) (n := n) φ x
-
-/-- The connecting homomorphism associated to a short exact sequence of sheaves. -/
-noncomputable def cohomologyδ {S : ShortComplex (Sheaf J AddCommGrpCat.{w})}
-    (hS : S.ShortExact) (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) :
-    S.X₃.H n₀ →+ S.X₁.H n₁ :=
-  Sheaf.H.δ (J := J) hS n₀ n₁ h
-@[simp]
-lemma cohomologyδ_apply {S : ShortComplex (Sheaf J AddCommGrpCat.{w})}
-    (hS : S.ShortExact) (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
-    (x : Ext (constIntSheaf J) S.X₃ n₀) :
-    cohomologyδ hS n₀ n₁ h x = x.comp hS.extClass h := rfl
-
-theorem cohomologyMap_id (F : Sheaf J AddCommGrpCat.{w}) (n : ℕ)
-    (x : Ext (constIntSheaf J) F n) :
-    cohomologyMap (𝟙 F) n x = x := by
-  exact Sheaf.H.map_id_apply (J := J) (F := F) (n := n) x
-
-theorem cohomologyMap_comp {F G H : Sheaf J AddCommGrpCat.{w}} (φ : F ⟶ G) (ψ : G ⟶ H)
-    (n : ℕ) (x : Ext (constIntSheaf J) F n) :
-    cohomologyMap (φ ≫ ψ) n x = cohomologyMap ψ n (cohomologyMap φ n x) := by
-  exact Sheaf.H.map_comp_apply (J := J) (n := n) φ ψ x
 
 theorem cohomology_exact_two {S : ShortComplex (Sheaf J AddCommGrpCat.{w})}
     (hS : S.ShortExact) (n : ℕ) :
-    Function.Exact (cohomologyMap S.f n) (cohomologyMap S.g n) := by
-  have h2 := Sheaf.H.longSequence_exact₂' (J := J) hS n
-  rw [ShortComplex.ab_exact_iff_function_exact] at h2
-  exact h2
+    Function.Exact (Sheaf.H.map S.f n) (Sheaf.H.map S.g n) := by
+  exact (ShortComplex.ab_exact_iff_function_exact _).mp
+    (Sheaf.H.longSequence_exact₂' (J := J) hS n)
 
 theorem cohomology_exact_three {S : ShortComplex (Sheaf J AddCommGrpCat.{w})}
     (hS : S.ShortExact) (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) :
-    Function.Exact (cohomologyMap S.g n₀) (cohomologyδ hS n₀ n₁ h) := by
-  have h3 := Sheaf.H.longSequence_exact₃' (J := J) hS n₀ n₁ h
-  rw [ShortComplex.ab_exact_iff_function_exact] at h3
-  exact h3
+    Function.Exact (Sheaf.H.map S.g n₀) (Sheaf.H.δ hS n₀ n₁ h) := by
+  exact (ShortComplex.ab_exact_iff_function_exact _).mp
+    (Sheaf.H.longSequence_exact₃' (J := J) hS n₀ n₁ h)
 
 theorem cohomology_exact_one {S : ShortComplex (Sheaf J AddCommGrpCat.{w})}
     (hS : S.ShortExact) (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) :
-    Function.Exact (cohomologyδ hS n₀ n₁ h) (cohomologyMap S.f n₁) := by
-  have h1 := Sheaf.H.longSequence_exact₁' (J := J) hS n₀ n₁ h
-  rw [ShortComplex.ab_exact_iff_function_exact] at h1
-  exact h1
+    Function.Exact (Sheaf.H.δ hS n₀ n₁ h) (Sheaf.H.map S.f n₁) := by
+  exact (ShortComplex.ab_exact_iff_function_exact _).mp
+    (Sheaf.H.longSequence_exact₁' (J := J) hS n₀ n₁ h)
 
 theorem cohomologyMap_zero_injective_of_mono {F G : Sheaf J AddCommGrpCat.{w}} (φ : F ⟶ G)
     [Mono φ] :
-    Function.Injective (cohomologyMap φ 0) := by
+    Function.Injective (Sheaf.H.map φ 0) := by
   exact Ext.postcomp_mk₀_injective_of_mono
     (C := Sheaf J AddCommGrpCat.{w}) (M := F) (N := G) (constIntSheaf J) φ
 
-theorem cohomologyMap_surjective_of_section {F G : Sheaf J AddCommGrpCat.{w}}
-    (φ : F ⟶ G) (s : G ⟶ F) (hs : s ≫ φ = 𝟙 G) (n : ℕ) :
-    Function.Surjective (cohomologyMap φ n) := by
-  intro y
-  refine ⟨cohomologyMap s n y, ?_⟩
-  rw [← cohomologyMap_comp, hs, cohomologyMap_id]
-
 theorem sixTermLES {S : ShortComplex (Sheaf J AddCommGrpCat.{w})} (hS : S.ShortExact) :
-    Function.Injective (cohomologyMap S.f 0) ∧
-    Function.Exact (cohomologyMap S.f 0) (cohomologyMap S.g 0) ∧
-    Function.Exact (cohomologyMap S.g 0) (cohomologyδ hS 0 1 rfl) ∧
-    Function.Exact (cohomologyδ hS 0 1 rfl) (cohomologyMap S.f 1) ∧
-    Function.Exact (cohomologyMap S.f 1) (cohomologyMap S.g 1) := by
+    Function.Injective (Sheaf.H.map S.f 0) ∧
+    Function.Exact (Sheaf.H.map S.f 0) (Sheaf.H.map S.g 0) ∧
+    Function.Exact (Sheaf.H.map S.g 0) (Sheaf.H.δ hS 0 1 rfl) ∧
+    Function.Exact (Sheaf.H.δ hS 0 1 rfl) (Sheaf.H.map S.f 1) ∧
+    Function.Exact (Sheaf.H.map S.f 1) (Sheaf.H.map S.g 1) := by
   have : Mono S.f := hS.mono_f
   exact ⟨cohomologyMap_zero_injective_of_mono S.f, cohomology_exact_two hS 0,
     cohomology_exact_three hS 0 1 rfl, cohomology_exact_one hS 0 1 rfl,
     cohomology_exact_two hS 1⟩
-
-/-- The six-term segment of the cohomology sequence across two consecutive degrees. -/
-noncomputable def cohomologyComposableArrows {S : ShortComplex (Sheaf J AddCommGrpCat.{w})}
-    (hS : S.ShortExact) (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) :
-    ComposableArrows AddCommGrpCat.{w'} 5 :=
-  Sheaf.H.longSequence (J := J) hS n₀ n₁ h
-
-theorem cohomologyComposableArrows_exact {S : ShortComplex (Sheaf J AddCommGrpCat.{w})}
-    (hS : S.ShortExact) (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) :
-    (cohomologyComposableArrows hS n₀ n₁ h).Exact :=
-  Sheaf.H.longSequence_exact (J := J) hS n₀ n₁ h
-
-/-- Identify degree-zero cohomology with morphisms from the constant integer sheaf. -/
-noncomputable def cohomologyZeroAddEquivHom (F : Sheaf J AddCommGrpCat.{w}) :
-    F.H 0 ≃+ (constIntSheaf J ⟶ F) :=
-  Ext.addEquiv₀
-
-/-- The split short complex given by inclusion into a biproduct and projection to its second
-factor. -/
-noncomputable def biprodSES (F G : Sheaf J AddCommGrpCat.{w}) :
-    ShortComplex (Sheaf J AddCommGrpCat.{w}) :=
-  ShortComplex.mk (biprod.inl : F ⟶ F ⊞ G) (biprod.snd : F ⊞ G ⟶ G) biprod.inl_snd
-omit [HasExt (Sheaf J AddCommGrpCat)] in
-theorem biprodSES_shortExact (F G : Sheaf J AddCommGrpCat.{w}) :
-    (biprodSES F G).ShortExact :=
-  (ShortComplex.Splitting.ofHasBinaryBiproduct F G).shortExact
-
-theorem biprodSES_delta_apply_eq_zero (F G : Sheaf J AddCommGrpCat.{w}) (n₀ n₁ : ℕ)
-    (h : n₀ + 1 = n₁) (x : Ext (constIntSheaf J) (biprodSES F G).X₃ n₀) :
-    cohomologyδ (biprodSES_shortExact F G) n₀ n₁ h x = 0 := by
-  have hsurj : Function.Surjective (cohomologyMap (biprodSES F G).g n₀) :=
-    cohomologyMap_surjective_of_section (biprodSES F G).g biprod.inr biprod.inr_snd n₀
-  obtain ⟨z, rfl⟩ := hsurj x
-  exact (cohomology_exact_three (biprodSES_shortExact F G) n₀ n₁ h).apply_apply_eq_zero z
 
 end GenericSite
 
@@ -175,150 +98,58 @@ instance fppfSheavesIsGrothendieckAbelian :
   have : EssentiallySmall.{u + 1} Scheme.{u} := inferInstance
   exact Sheaf.isGrothendieckAbelian_of_essentiallySmall Scheme.fppfTopology Ab.{u + 1}
 
-section WithLocalInstances
-
-variable [HasSheafify Scheme.fppfTopology.{u} Ab.{u + 1}]
-  [HasExt.{u + 1} (Sheaf Scheme.fppfTopology.{u} Ab.{u + 1})]
-
-/-- Sheaf cohomology on the fppf site in the specified degree. -/
-noncomputable abbrev FppfH (F : Sheaf Scheme.fppfTopology.{u} Ab.{u + 1}) (n : ℕ) :
-    Type (u + 1) :=
-  F.H n
-
-theorem fppfH_eq_sheafH (F : Sheaf Scheme.fppfTopology.{u} Ab.{u + 1}) (n : ℕ) :
-    FppfH F n = F.H n := rfl
-
-theorem fppf_les_exact_two {S : ShortComplex (Sheaf Scheme.fppfTopology.{u} Ab.{u + 1})}
-    (hS : S.ShortExact) (n : ℕ) :
-    Function.Exact (cohomologyMap S.f n) (cohomologyMap S.g n) :=
-  cohomology_exact_two hS n
-
-theorem fppf_les_exact_three {S : ShortComplex (Sheaf Scheme.fppfTopology.{u} Ab.{u + 1})}
-    (hS : S.ShortExact) (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) :
-    Function.Exact (cohomologyMap S.g n₀) (cohomologyδ hS n₀ n₁ h) :=
-  cohomology_exact_three hS n₀ n₁ h
-
-theorem fppf_les_exact_one {S : ShortComplex (Sheaf Scheme.fppfTopology.{u} Ab.{u + 1})}
-    (hS : S.ShortExact) (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) :
-    Function.Exact (cohomologyδ hS n₀ n₁ h) (cohomologyMap S.f n₁) :=
-  cohomology_exact_one hS n₀ n₁ h
-
-theorem fppf_sixTermLES {S : ShortComplex (Sheaf Scheme.fppfTopology.{u} Ab.{u + 1})}
-    (hS : S.ShortExact) :
-    Function.Injective (cohomologyMap S.f 0) ∧
-    Function.Exact (cohomologyMap S.f 0) (cohomologyMap S.g 0) ∧
-    Function.Exact (cohomologyMap S.g 0) (cohomologyδ hS 0 1 rfl) ∧
-    Function.Exact (cohomologyδ hS 0 1 rfl) (cohomologyMap S.f 1) ∧
-    Function.Exact (cohomologyMap S.f 1) (cohomologyMap S.g 1) :=
-  sixTermLES hS
-
-theorem fppf_composableArrowsLES_exact
-    {S : ShortComplex (Sheaf Scheme.fppfTopology.{u} Ab.{u + 1})}
-    (hS : S.ShortExact) (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) :
-    (cohomologyComposableArrows hS n₀ n₁ h).Exact :=
-  cohomologyComposableArrows_exact hS n₀ n₁ h
-
-/-- Identify degree-zero fppf cohomology with morphisms from the constant integer sheaf. -/
-noncomputable def fppfCohomologyZeroAddEquivHom (F : Sheaf Scheme.fppfTopology.{u} Ab.{u + 1}) :
-    FppfH F 0 ≃+ (constIntSheaf Scheme.fppfTopology.{u} ⟶ F) :=
-  cohomologyZeroAddEquivHom F
-omit [HasExt (Sheaf Scheme.fppfTopology Ab)] in
-theorem fppf_satGate_biprodSES_shortExact (F G : Sheaf Scheme.fppfTopology.{u} Ab.{u + 1}) :
-    (biprodSES F G).ShortExact :=
-  biprodSES_shortExact F G
-
-theorem fppf_satGate_les_applies (F G : Sheaf Scheme.fppfTopology.{u} Ab.{u + 1}) (n : ℕ) :
-    Function.Exact (cohomologyMap (biprodSES F G).f n) (cohomologyMap (biprodSES F G).g n) :=
-  fppf_les_exact_two (biprodSES_shortExact F G) n
-
-theorem fppf_satGate_delta_eq_zero (F G : Sheaf Scheme.fppfTopology.{u} Ab.{u + 1})
-    (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
-    (x : Ext (constIntSheaf Scheme.fppfTopology.{u}) (biprodSES F G).X₃ n₀) :
-    cohomologyδ (biprodSES_shortExact F G) n₀ n₁ h x = 0 :=
-  biprodSES_delta_apply_eq_zero F G n₀ n₁ h x
-
-end WithLocalInstances
-
 end FppfSite
 
 section ElementaryComputations
 
-theorem classGroup_int_card_eq_one : Fintype.card (ClassGroup ℤ) = 1 :=
-  card_classGroup_eq_one
-
-theorem classGroup_int_subsingleton : Subsingleton (ClassGroup ℤ) :=
-  Fintype.card_le_one_iff_subsingleton.mp (le_of_eq card_classGroup_eq_one)
-
-theorem natCard_classGroup_int : Nat.card (ClassGroup ℤ) = 1 := by
-  rw [Nat.card_eq_fintype_card, classGroup_int_card_eq_one]
-
-theorem pic_int_subsingleton : Subsingleton (CommRing.Pic ℤ) :=
-  inferInstance
+private theorem oddPower (p : ℕ) (hp : Odd p) (a : ℤˣ) :
+    (powMonoidHom p : ℤˣ →* ℤˣ) a = a := by
+  rw [powMonoidHom_apply, Int.units_pow_eq_pow_mod_two, Nat.odd_iff.mp hp, pow_one]
 
 theorem intUnits_powMonoidHom_ker_of_odd (p : ℕ) (hp : Odd p) :
-    (powMonoidHom p : ℤˣ →* ℤˣ).ker = ⊥ := by
-  ext u
-  simp only [MonoidHom.mem_ker, powMonoidHom_apply, Subgroup.mem_bot]
-  rw [Int.units_pow_eq_pow_mod_two u p, Nat.odd_iff.mp hp, pow_one]
+    (powMonoidHom p : ℤˣ →* ℤˣ).ker = ⊥ :=
+  (MonoidHom.ker_eq_bot_iff _).mpr fun a b hab =>
+    (oddPower p hp a).symm.trans (hab.trans (oddPower p hp b))
 
 theorem intUnits_powMonoidHom_ker_two :
     (powMonoidHom 2 : ℤˣ →* ℤˣ).ker = ⊤ := by
-  ext u
-  simp only [MonoidHom.mem_ker, powMonoidHom_apply, Subgroup.mem_top, iff_true]
-  exact Int.units_sq u
+  apply top_unique
+  intro u _
+  exact MonoidHom.mem_ker.mpr (Int.units_sq u)
 
 theorem intUnits_powMonoidHom_range_of_odd (p : ℕ) (hp : Odd p) :
     (powMonoidHom p : ℤˣ →* ℤˣ).range = ⊤ := by
-  rw [MonoidHom.range_eq_top]
-  intro u
-  refine ⟨u, ?_⟩
-  rw [powMonoidHom_apply, Int.units_pow_eq_pow_mod_two u p, Nat.odd_iff.mp hp, pow_one]
+  apply top_unique
+  exact fun u _ => ⟨u, oddPower p hp u⟩
 
 theorem intUnits_powMonoidHom_range_two :
     (powMonoidHom 2 : ℤˣ →* ℤˣ).range = ⊥ := by
-  ext u
-  simp only [MonoidHom.mem_range, powMonoidHom_apply, Subgroup.mem_bot]
-  constructor
-  · rintro ⟨v, rfl⟩
-    exact Int.units_sq v
-  · rintro rfl
-    exact ⟨1, one_pow 2⟩
+  apply bot_unique
+  rintro _ ⟨u, rfl⟩
+  exact Subgroup.mem_bot.mpr (Int.units_sq u)
 
 theorem natCard_intUnits : Nat.card ℤˣ = 2 := by
   rw [Nat.card_eq_fintype_card, Fintype.card_units_int]
 
 theorem natCard_intUnits_pthTorsion (p : ℕ) (hp : p.Prime) :
     Nat.card (powMonoidHom p : ℤˣ →* ℤˣ).ker = if p = 2 then 2 else 1 := by
-  split_ifs with h
-  · subst h
-    rw [intUnits_powMonoidHom_ker_two, Subgroup.card_top, Nat.card_eq_fintype_card,
-      Fintype.card_units_int]
-  · rw [intUnits_powMonoidHom_ker_of_odd p (hp.odd_of_ne_two h), Subgroup.card_bot]
+  split_ifs with two
+  · subst p
+    rw [intUnits_powMonoidHom_ker_two, Subgroup.card_top, natCard_intUnits]
+  · rw [intUnits_powMonoidHom_ker_of_odd p (hp.odd_of_ne_two two), Subgroup.card_bot]
+
+private theorem cardCokernel {G : Type*} [CommGroup G] [Finite G] (f : G →* G) :
+    Nat.card (G ⧸ f.range) = Nat.card f.ker := by
+  apply Nat.eq_of_mul_eq_mul_right (Nat.card_pos (α := f.range))
+  calc
+    _ = Nat.card G := (Subgroup.card_eq_card_quotient_mul_card_subgroup f.range).symm
+    _ = Nat.card (G ⧸ f.ker) * Nat.card f.ker :=
+      Subgroup.card_eq_card_quotient_mul_card_subgroup f.ker
+    _ = _ := by rw [Nat.card_congr (QuotientGroup.quotientKerEquivRange f).toEquiv, mul_comm]
 
 theorem natCard_intUnits_modPthPowers (p : ℕ) (hp : p.Prime) :
-    Nat.card (ℤˣ ⧸ (powMonoidHom p : ℤˣ →* ℤˣ).range) = if p = 2 then 2 else 1 := by
-  split_ifs with h
-  · subst h
-    rw [intUnits_powMonoidHom_range_two]
-    rw [Nat.card_congr (QuotientGroup.quotientBot (G := ℤˣ)).toEquiv,
-      Nat.card_eq_fintype_card, Fintype.card_units_int]
-  · rw [intUnits_powMonoidHom_range_of_odd p (hp.odd_of_ne_two h)]
-    have : Subsingleton (ℤˣ ⧸ (⊤ : Subgroup ℤˣ)) := QuotientGroup.subsingleton_quotient_top
-    rw [Nat.card_eq_one_iff_unique]
-    exact ⟨this, ⟨1⟩⟩
-
-theorem intUnits_kummer_exact_left (p : ℕ) :
-    ((powMonoidHom p : ℤˣ →* ℤˣ).ker.subtype).range = (powMonoidHom p : ℤˣ →* ℤˣ).ker :=
-  Subgroup.range_subtype _
-
-theorem intUnits_kummer_exact_middle (p : ℕ) :
-    (powMonoidHom p : ℤˣ →* ℤˣ).range =
-      (QuotientGroup.mk' (powMonoidHom p : ℤˣ →* ℤˣ).range).ker :=
-  (QuotientGroup.ker_mk' _).symm
-
-theorem intUnits_kummer_mk'_surjective (p : ℕ) :
-    Function.Surjective (QuotientGroup.mk' (powMonoidHom p : ℤˣ →* ℤˣ).range) :=
-  QuotientGroup.mk'_surjective _
+    Nat.card (ℤˣ ⧸ (powMonoidHom p : ℤˣ →* ℤˣ).range) = if p = 2 then 2 else 1 :=
+  (cardCokernel (powMonoidHom p : ℤˣ →* ℤˣ)).trans (natCard_intUnits_pthTorsion p hp)
 
 end ElementaryComputations
 
@@ -333,326 +164,60 @@ section GenericSite
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
   [HasSheafify J AddCommGrpCat.{w}] [HasExt.{w'} (Sheaf J AddCommGrpCat.{w})]
 
-theorem cohomology_naturality_f {S₁ S₂ : ShortComplex (Sheaf J AddCommGrpCat.{w})}
-    (φ : S₁ ⟶ S₂) (n : ℕ) (x : Ext (constIntSheaf J) S₁.X₁ n) :
-    cohomologyMap φ.τ₂ n (cohomologyMap S₁.f n x) =
-      cohomologyMap S₂.f n (cohomologyMap φ.τ₁ n x) := by
-  rw [← cohomologyMap_comp, ← cohomologyMap_comp, ShortComplex.Hom.comm₁₂]
-
-theorem cohomology_naturality_g {S₁ S₂ : ShortComplex (Sheaf J AddCommGrpCat.{w})}
-    (φ : S₁ ⟶ S₂) (n : ℕ) (x : Ext (constIntSheaf J) S₁.X₂ n) :
-    cohomologyMap φ.τ₃ n (cohomologyMap S₁.g n x) =
-      cohomologyMap S₂.g n (cohomologyMap φ.τ₂ n x) := by
-  rw [← cohomologyMap_comp, ← cohomologyMap_comp, ShortComplex.Hom.comm₂₃]
-
-theorem cohomology_naturality_f_hom {S₁ S₂ : ShortComplex (Sheaf J AddCommGrpCat.{w})}
-    (φ : S₁ ⟶ S₂) (n : ℕ) :
-    (cohomologyMap φ.τ₂ n).comp (cohomologyMap S₁.f n) =
-      (cohomologyMap S₂.f n).comp (cohomologyMap φ.τ₁ n) :=
-  AddMonoidHom.ext fun x => by
-    simp only [AddMonoidHom.comp_apply]
-    exact cohomology_naturality_f φ n x
-
-theorem cohomology_naturality_g_hom {S₁ S₂ : ShortComplex (Sheaf J AddCommGrpCat.{w})}
-    (φ : S₁ ⟶ S₂) (n : ℕ) :
-    (cohomologyMap φ.τ₃ n).comp (cohomologyMap S₁.g n) =
-      (cohomologyMap S₂.g n).comp (cohomologyMap φ.τ₂ n) :=
-  AddMonoidHom.ext fun x => by
-    simp only [AddMonoidHom.comp_apply]
-    exact cohomology_naturality_g φ n x
-
-theorem cohomologyδ_naturality {S₁ S₂ : ShortComplex (Sheaf J AddCommGrpCat.{w})}
-    (hS₁ : S₁.ShortExact) (hS₂ : S₂.ShortExact) (φ : S₁ ⟶ S₂) (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
-    (x : Ext (constIntSheaf J) S₁.X₃ n₀) :
-    cohomologyδ hS₂ n₀ n₁ h (cohomologyMap φ.τ₃ n₀ x) =
-      cohomologyMap φ.τ₁ n₁ (cohomologyδ hS₁ n₀ n₁ h x) := by
-  exact Sheaf.H.δ_naturality (J := J) n₀ n₁ h hS₁ hS₂ φ x
-
-theorem cohomologyδ_naturality_hom {S₁ S₂ : ShortComplex (Sheaf J AddCommGrpCat.{w})}
-    (hS₁ : S₁.ShortExact) (hS₂ : S₂.ShortExact) (φ : S₁ ⟶ S₂) (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) :
-    (cohomologyδ hS₂ n₀ n₁ h).comp (cohomologyMap φ.τ₃ n₀) =
-      (cohomologyMap φ.τ₁ n₁).comp (cohomologyδ hS₁ n₀ n₁ h) :=
-  AddMonoidHom.ext fun x => by
-    simp only [AddMonoidHom.comp_apply]
-    exact cohomologyδ_naturality hS₁ hS₂ φ n₀ n₁ h x
-
-theorem cohomologyδ_naturality_elem {S₁ S₂ : ShortComplex (Sheaf J AddCommGrpCat.{w})}
-    (hS₁ : S₁.ShortExact) (hS₂ : S₂.ShortExact) (φ : S₁ ⟶ S₂) (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
-    {z : Ext (constIntSheaf J) S₁.X₃ n₀} {c : Ext (constIntSheaf J) S₁.X₁ n₁}
-    (hzc : cohomologyδ hS₁ n₀ n₁ h z = c) :
-    cohomologyδ hS₂ n₀ n₁ h (cohomologyMap φ.τ₃ n₀ z) = cohomologyMap φ.τ₁ n₁ c := by
-  rw [cohomologyδ_naturality hS₁ hS₂ φ n₀ n₁ h z, hzc]
+private theorem mapSquare {A B D E : Sheaf J AddCommGrpCat.{w}}
+    {f : A ⟶ B} {g : D ⟶ E} {a : A ⟶ D} {b : B ⟶ E}
+    (comm : a ≫ g = f ≫ b) (n : ℕ) :
+    (Sheaf.H.map b n).comp (Sheaf.H.map f n) =
+      (Sheaf.H.map g n).comp (Sheaf.H.map a n) := by
+  apply AddMonoidHom.ext
+  intro x
+  exact (Sheaf.H.map_comp_apply (n := n) f b x).symm.trans
+    ((congrArg (fun k => Sheaf.H.map k n x) comm.symm).trans (Sheaf.H.map_comp_apply
+      (n := n) a g x))
 
 theorem cohomologyLES_ladder {S₁ S₂ : ShortComplex (Sheaf J AddCommGrpCat.{w})}
     (hS₁ : S₁.ShortExact) (hS₂ : S₂.ShortExact) (φ : S₁ ⟶ S₂) (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) :
-    (∀ x, cohomologyMap φ.τ₂ n₀ (cohomologyMap S₁.f n₀ x) =
-        cohomologyMap S₂.f n₀ (cohomologyMap φ.τ₁ n₀ x)) ∧
-    (∀ x, cohomologyMap φ.τ₃ n₀ (cohomologyMap S₁.g n₀ x) =
-        cohomologyMap S₂.g n₀ (cohomologyMap φ.τ₂ n₀ x)) ∧
-    (∀ x, cohomologyδ hS₂ n₀ n₁ h (cohomologyMap φ.τ₃ n₀ x) =
-        cohomologyMap φ.τ₁ n₁ (cohomologyδ hS₁ n₀ n₁ h x)) :=
-  ⟨fun x => cohomology_naturality_f φ n₀ x, fun x => cohomology_naturality_g φ n₀ x,
-    fun x => cohomologyδ_naturality hS₁ hS₂ φ n₀ n₁ h x⟩
-
-/-- The additive equivalence on cohomology induced by an isomorphism of sheaves. -/
-noncomputable def cohomologyMapAddEquiv {F G : Sheaf J AddCommGrpCat.{w}} (e : F ≅ G) (n : ℕ) :
-    F.H n ≃+ G.H n where
-  toFun := cohomologyMap e.hom n
-  invFun := cohomologyMap e.inv n
-  left_inv x := by rw [← cohomologyMap_comp, Iso.hom_inv_id, cohomologyMap_id]
-  right_inv x := by rw [← cohomologyMap_comp, Iso.inv_hom_id, cohomologyMap_id]
-  map_add' x y := map_add (cohomologyMap e.hom n) x y
-@[simp]
-lemma cohomologyMapAddEquiv_apply {F G : Sheaf J AddCommGrpCat.{w}} (e : F ≅ G) (n : ℕ)
-    (x : Ext (constIntSheaf J) F n) :
-    cohomologyMapAddEquiv e n x = cohomologyMap e.hom n x := rfl
-@[simp]
-lemma cohomologyMapAddEquiv_symm_apply {F G : Sheaf J AddCommGrpCat.{w}} (e : F ≅ G) (n : ℕ)
-    (y : Ext (constIntSheaf J) G n) :
-    (cohomologyMapAddEquiv e n).symm y = cohomologyMap e.inv n y := rfl
+    (∀ x, Sheaf.H.map φ.τ₂ n₀ (Sheaf.H.map S₁.f n₀ x) =
+        Sheaf.H.map S₂.f n₀ (Sheaf.H.map φ.τ₁ n₀ x)) ∧
+    (∀ x, Sheaf.H.map φ.τ₃ n₀ (Sheaf.H.map S₁.g n₀ x) =
+        Sheaf.H.map S₂.g n₀ (Sheaf.H.map φ.τ₂ n₀ x)) ∧
+    (∀ x, Sheaf.H.δ hS₂ n₀ n₁ h (Sheaf.H.map φ.τ₃ n₀ x) =
+        Sheaf.H.map φ.τ₁ n₁ (Sheaf.H.δ hS₁ n₀ n₁ h x)) :=
+  ⟨fun x => DFunLike.congr_fun (mapSquare φ.comm₁₂ n₀) x,
+    fun x => DFunLike.congr_fun (mapSquare φ.comm₂₃ n₀) x,
+    Sheaf.H.δ_naturality (J := J) n₀ n₁ h hS₁ hS₂ φ⟩
 
 theorem cohomologyMap_bijective_of_isIso {F G : Sheaf J AddCommGrpCat.{w}} (φ : F ⟶ G)
     [IsIso φ] (n : ℕ) :
-    Function.Bijective (cohomologyMap φ n) := by
-  constructor
-  · intro x y hxy
-    have h2 := congrArg (cohomologyMap (inv φ) n) hxy
-    rwa [← cohomologyMap_comp, ← cohomologyMap_comp, IsIso.hom_inv_id, cohomologyMap_id,
-      cohomologyMap_id] at h2
-  · intro y
-    refine ⟨cohomologyMap (inv φ) n y, ?_⟩
-    rw [← cohomologyMap_comp, IsIso.inv_hom_id, cohomologyMap_id]
+    Function.Bijective (Sheaf.H.map φ n) := by
+  exact ((Sheaf.functorH J n).mapIso (asIso φ)).addCommGroupIsoToAddEquiv.bijective
 
 theorem cohomologyLES_iso_compatible {S₁ S₂ : ShortComplex (Sheaf J AddCommGrpCat.{w})}
     (hS₁ : S₁.ShortExact) (hS₂ : S₂.ShortExact) (e : S₁ ≅ S₂) (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) :
-    Function.Bijective (cohomologyMap e.hom.τ₁ n₀) ∧
-    Function.Bijective (cohomologyMap e.hom.τ₂ n₀) ∧
-    Function.Bijective (cohomologyMap e.hom.τ₃ n₀) ∧
-    (∀ x, cohomologyMap e.hom.τ₂ n₀ (cohomologyMap S₁.f n₀ x) =
-        cohomologyMap S₂.f n₀ (cohomologyMap e.hom.τ₁ n₀ x)) ∧
-    (∀ x, cohomologyMap e.hom.τ₃ n₀ (cohomologyMap S₁.g n₀ x) =
-        cohomologyMap S₂.g n₀ (cohomologyMap e.hom.τ₂ n₀ x)) ∧
-    (∀ x, cohomologyδ hS₂ n₀ n₁ h (cohomologyMap e.hom.τ₃ n₀ x) =
-        cohomologyMap e.hom.τ₁ n₁ (cohomologyδ hS₁ n₀ n₁ h x)) :=
+    Function.Bijective (Sheaf.H.map e.hom.τ₁ n₀) ∧
+    Function.Bijective (Sheaf.H.map e.hom.τ₂ n₀) ∧
+    Function.Bijective (Sheaf.H.map e.hom.τ₃ n₀) ∧
+    (∀ x, Sheaf.H.map e.hom.τ₂ n₀ (Sheaf.H.map S₁.f n₀ x) =
+        Sheaf.H.map S₂.f n₀ (Sheaf.H.map e.hom.τ₁ n₀ x)) ∧
+    (∀ x, Sheaf.H.map e.hom.τ₃ n₀ (Sheaf.H.map S₁.g n₀ x) =
+        Sheaf.H.map S₂.g n₀ (Sheaf.H.map e.hom.τ₂ n₀ x)) ∧
+    (∀ x, Sheaf.H.δ hS₂ n₀ n₁ h (Sheaf.H.map e.hom.τ₃ n₀ x) =
+        Sheaf.H.map e.hom.τ₁ n₁ (Sheaf.H.δ hS₁ n₀ n₁ h x)) :=
   ⟨cohomologyMap_bijective_of_isIso e.hom.τ₁ n₀,
     cohomologyMap_bijective_of_isIso e.hom.τ₂ n₀,
     cohomologyMap_bijective_of_isIso e.hom.τ₃ n₀,
-    fun x => cohomology_naturality_f e.hom n₀ x,
-    fun x => cohomology_naturality_g e.hom n₀ x,
-    fun x => cohomologyδ_naturality hS₁ hS₂ e.hom n₀ n₁ h x⟩
+    cohomologyLES_ladder hS₁ hS₂ e.hom n₀ n₁ h⟩
 
 theorem cohomologyδ_conj_of_iso {S₁ S₂ : ShortComplex (Sheaf J AddCommGrpCat.{w})}
     (hS₁ : S₁.ShortExact) (hS₂ : S₂.ShortExact) (e : S₁ ≅ S₂) (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
     (x : Ext (constIntSheaf J) S₁.X₃ n₀) :
-    cohomologyδ hS₁ n₀ n₁ h x =
-      cohomologyMap e.inv.τ₁ n₁ (cohomologyδ hS₂ n₀ n₁ h (cohomologyMap e.hom.τ₃ n₀ x)) := by
-  rw [cohomologyδ_naturality hS₁ hS₂ e.hom n₀ n₁ h x, ← cohomologyMap_comp,
-    ← ShortComplex.comp_τ₁, Iso.hom_inv_id, ShortComplex.id_τ₁, cohomologyMap_id]
-
-theorem satGate_id_delta_naturality {S : ShortComplex (Sheaf J AddCommGrpCat.{w})}
-    (hS : S.ShortExact) (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
-    (x : Ext (constIntSheaf J) S.X₃ n₀) :
-    cohomologyδ hS n₀ n₁ h (cohomologyMap (𝟙 S : S ⟶ S).τ₃ n₀ x) =
-        cohomologyMap (𝟙 S : S ⟶ S).τ₁ n₁ (cohomologyδ hS n₀ n₁ h x) ∧
-    cohomologyδ hS n₀ n₁ h (cohomologyMap (𝟙 S : S ⟶ S).τ₃ n₀ x) =
-        cohomologyδ hS n₀ n₁ h x ∧
-    cohomologyMap (𝟙 S : S ⟶ S).τ₁ n₁ (cohomologyδ hS n₀ n₁ h x) =
-        cohomologyδ hS n₀ n₁ h x :=
-  ⟨cohomologyδ_naturality hS hS (𝟙 S) n₀ n₁ h x,
-    by rw [ShortComplex.id_τ₃, cohomologyMap_id],
-    by rw [ShortComplex.id_τ₁, cohomologyMap_id]⟩
-
-/-- The morphism of split biproduct complexes induced by a morphism of the second factor. -/
-noncomputable def biprodSESHom (F : Sheaf J AddCommGrpCat.{w})
-    {G G' : Sheaf J AddCommGrpCat.{w}} (ψ : G ⟶ G') :
-    biprodSES F G ⟶ biprodSES F G' where
-  τ₁ := 𝟙 F
-  τ₂ := biprod.map (𝟙 F) ψ
-  τ₃ := ψ
-  comm₁₂ := (biprod.inl_map (𝟙 F) ψ).symm
-  comm₂₃ := biprod.map_snd (𝟙 F) ψ
-omit [HasExt (Sheaf J AddCommGrpCat)] in
-@[simp]
-lemma biprodSESHom_τ₁ (F : Sheaf J AddCommGrpCat.{w}) {G G' : Sheaf J AddCommGrpCat.{w}}
-    (ψ : G ⟶ G') : (biprodSESHom F ψ).τ₁ = 𝟙 F := rfl
-omit [HasExt (Sheaf J AddCommGrpCat)] in
-@[simp]
-lemma biprodSESHom_τ₃ (F : Sheaf J AddCommGrpCat.{w}) {G G' : Sheaf J AddCommGrpCat.{w}}
-    (ψ : G ⟶ G') : (biprodSESHom F ψ).τ₃ = ψ := rfl
-
-theorem satGate_biprodSESHom_delta_naturality (F : Sheaf J AddCommGrpCat.{w})
-    {G G' : Sheaf J AddCommGrpCat.{w}} (ψ : G ⟶ G') (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
-    (x : Ext (constIntSheaf J) (biprodSES F G).X₃ n₀) :
-    cohomologyδ (biprodSES_shortExact F G') n₀ n₁ h
-        (cohomologyMap (biprodSESHom F ψ).τ₃ n₀ x) =
-      cohomologyMap (biprodSESHom F ψ).τ₁ n₁
-        (cohomologyδ (biprodSES_shortExact F G) n₀ n₁ h x) :=
-  cohomologyδ_naturality (biprodSES_shortExact F G) (biprodSES_shortExact F G')
-    (biprodSESHom F ψ) n₀ n₁ h x
-
-theorem satGate_biprodSESHom_delta_zero_consistency (F : Sheaf J AddCommGrpCat.{w})
-    {G G' : Sheaf J AddCommGrpCat.{w}} (ψ : G ⟶ G') (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
-    (x : Ext (constIntSheaf J) (biprodSES F G).X₃ n₀) :
-    cohomologyδ (biprodSES_shortExact F G') n₀ n₁ h
-        (cohomologyMap (biprodSESHom F ψ).τ₃ n₀ x) = 0 ∧
-    cohomologyMap (biprodSESHom F ψ).τ₁ n₁
-        (cohomologyδ (biprodSES_shortExact F G) n₀ n₁ h x) = 0 :=
-  ⟨biprodSES_delta_apply_eq_zero F G' n₀ n₁ h _,
-    by rw [biprodSES_delta_apply_eq_zero F G n₀ n₁ h x, map_zero]⟩
-
-/-- The split short complex with the two middle biproduct factors in reverse order. -/
-noncomputable def biprodSESSwap (F G : Sheaf J AddCommGrpCat.{w}) :
-    ShortComplex (Sheaf J AddCommGrpCat.{w}) :=
-  ShortComplex.mk (biprod.inr : F ⟶ G ⊞ F) (biprod.fst : G ⊞ F ⟶ G) biprod.inr_fst
-
-/-- The isomorphism of split complexes induced by the symmetry of the middle biproduct. -/
-noncomputable def biprodSESSwapIso (F G : Sheaf J AddCommGrpCat.{w}) :
-    biprodSES F G ≅ biprodSESSwap F G :=
-  ShortComplex.isoMk (Iso.refl F) (biprod.braiding F G) (Iso.refl G)
-    (by
-      change 𝟙 F ≫ biprod.inr = biprod.inl ≫ (biprod.braiding F G).hom
-      rw [Category.id_comp, ← biprod.braiding'_eq_braiding, biprod.braiding'_hom, biprod.inl_desc])
-    (by
-      change (biprod.braiding F G).hom ≫ biprod.fst = biprod.snd ≫ 𝟙 G
-      rw [biprod.braiding_hom, biprod.lift_fst, Category.comp_id])
-omit [HasExt (Sheaf J AddCommGrpCat)] in
-theorem biprodSESSwap_shortExact (F G : Sheaf J AddCommGrpCat.{w}) :
-    (biprodSESSwap F G).ShortExact :=
-  ShortComplex.shortExact_of_iso (biprodSESSwapIso F G) (biprodSES_shortExact F G)
-
-theorem satGate_swapIso_les_compatible (F G : Sheaf J AddCommGrpCat.{w}) (n₀ n₁ : ℕ)
-    (h : n₀ + 1 = n₁) :
-    Function.Bijective (cohomologyMap (biprodSESSwapIso F G).hom.τ₁ n₀) ∧
-    Function.Bijective (cohomologyMap (biprodSESSwapIso F G).hom.τ₂ n₀) ∧
-    Function.Bijective (cohomologyMap (biprodSESSwapIso F G).hom.τ₃ n₀) ∧
-    (∀ x, cohomologyMap (biprodSESSwapIso F G).hom.τ₂ n₀
-            (cohomologyMap (biprodSES F G).f n₀ x) =
-        cohomologyMap (biprodSESSwap F G).f n₀
-            (cohomologyMap (biprodSESSwapIso F G).hom.τ₁ n₀ x)) ∧
-    (∀ x, cohomologyMap (biprodSESSwapIso F G).hom.τ₃ n₀
-            (cohomologyMap (biprodSES F G).g n₀ x) =
-        cohomologyMap (biprodSESSwap F G).g n₀
-            (cohomologyMap (biprodSESSwapIso F G).hom.τ₂ n₀ x)) ∧
-    (∀ x, cohomologyδ (biprodSESSwap_shortExact F G) n₀ n₁ h
-            (cohomologyMap (biprodSESSwapIso F G).hom.τ₃ n₀ x) =
-        cohomologyMap (biprodSESSwapIso F G).hom.τ₁ n₁
-            (cohomologyδ (biprodSES_shortExact F G) n₀ n₁ h x)) :=
-  cohomologyLES_iso_compatible (biprodSES_shortExact F G) (biprodSESSwap_shortExact F G)
-    (biprodSESSwapIso F G) n₀ n₁ h
+    Sheaf.H.δ hS₁ n₀ n₁ h x =
+      Sheaf.H.map e.inv.τ₁ n₁ (Sheaf.H.δ hS₂ n₀ n₁ h (Sheaf.H.map e.hom.τ₃ n₀ x)) := by
+  have eq := Sheaf.H.δ_naturality (J := J) n₀ n₁ h hS₂ hS₁ e.inv (Sheaf.H.map e.hom.τ₃ n₀ x)
+  rw [← Sheaf.H.map_comp_apply, ← ShortComplex.comp_τ₃, Iso.hom_inv_id,
+    ShortComplex.id_τ₃, Sheaf.H.map_id_apply] at eq
+  exact eq
 
 end GenericSite
-
-section FppfSite
-
-open AlgebraicGeometry
-
-section WithLocalInstances
-
-variable [HasSheafify Scheme.fppfTopology.{u} Ab.{u + 1}]
-  [HasExt.{u + 1} (Sheaf Scheme.fppfTopology.{u} Ab.{u + 1})]
-
-theorem fppf_naturality_f {S₁ S₂ : ShortComplex (Sheaf Scheme.fppfTopology.{u} Ab.{u + 1})}
-    (φ : S₁ ⟶ S₂) (n : ℕ) (x : Ext (constIntSheaf Scheme.fppfTopology.{u}) S₁.X₁ n) :
-    cohomologyMap φ.τ₂ n (cohomologyMap S₁.f n x) =
-      cohomologyMap S₂.f n (cohomologyMap φ.τ₁ n x) :=
-  cohomology_naturality_f φ n x
-
-theorem fppf_naturality_g {S₁ S₂ : ShortComplex (Sheaf Scheme.fppfTopology.{u} Ab.{u + 1})}
-    (φ : S₁ ⟶ S₂) (n : ℕ) (x : Ext (constIntSheaf Scheme.fppfTopology.{u}) S₁.X₂ n) :
-    cohomologyMap φ.τ₃ n (cohomologyMap S₁.g n x) =
-      cohomologyMap S₂.g n (cohomologyMap φ.τ₂ n x) :=
-  cohomology_naturality_g φ n x
-
-theorem fppf_delta_naturality {S₁ S₂ : ShortComplex (Sheaf Scheme.fppfTopology.{u} Ab.{u + 1})}
-    (hS₁ : S₁.ShortExact) (hS₂ : S₂.ShortExact) (φ : S₁ ⟶ S₂) (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
-    (x : Ext (constIntSheaf Scheme.fppfTopology.{u}) S₁.X₃ n₀) :
-    cohomologyδ hS₂ n₀ n₁ h (cohomologyMap φ.τ₃ n₀ x) =
-      cohomologyMap φ.τ₁ n₁ (cohomologyδ hS₁ n₀ n₁ h x) :=
-  cohomologyδ_naturality hS₁ hS₂ φ n₀ n₁ h x
-
-theorem fppf_delta_naturality_hom
-    {S₁ S₂ : ShortComplex (Sheaf Scheme.fppfTopology.{u} Ab.{u + 1})}
-    (hS₁ : S₁.ShortExact) (hS₂ : S₂.ShortExact) (φ : S₁ ⟶ S₂) (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) :
-    (cohomologyδ hS₂ n₀ n₁ h).comp (cohomologyMap φ.τ₃ n₀) =
-      (cohomologyMap φ.τ₁ n₁).comp (cohomologyδ hS₁ n₀ n₁ h) :=
-  cohomologyδ_naturality_hom hS₁ hS₂ φ n₀ n₁ h
-
-theorem fppf_les_ladder {S₁ S₂ : ShortComplex (Sheaf Scheme.fppfTopology.{u} Ab.{u + 1})}
-    (hS₁ : S₁.ShortExact) (hS₂ : S₂.ShortExact) (φ : S₁ ⟶ S₂) (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) :
-    (∀ x, cohomologyMap φ.τ₂ n₀ (cohomologyMap S₁.f n₀ x) =
-        cohomologyMap S₂.f n₀ (cohomologyMap φ.τ₁ n₀ x)) ∧
-    (∀ x, cohomologyMap φ.τ₃ n₀ (cohomologyMap S₁.g n₀ x) =
-        cohomologyMap S₂.g n₀ (cohomologyMap φ.τ₂ n₀ x)) ∧
-    (∀ x, cohomologyδ hS₂ n₀ n₁ h (cohomologyMap φ.τ₃ n₀ x) =
-        cohomologyMap φ.τ₁ n₁ (cohomologyδ hS₁ n₀ n₁ h x)) :=
-  cohomologyLES_ladder hS₁ hS₂ φ n₀ n₁ h
-
-theorem fppf_les_iso_compatible
-    {S₁ S₂ : ShortComplex (Sheaf Scheme.fppfTopology.{u} Ab.{u + 1})}
-    (hS₁ : S₁.ShortExact) (hS₂ : S₂.ShortExact) (e : S₁ ≅ S₂) (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) :
-    Function.Bijective (cohomologyMap e.hom.τ₁ n₀) ∧
-    Function.Bijective (cohomologyMap e.hom.τ₂ n₀) ∧
-    Function.Bijective (cohomologyMap e.hom.τ₃ n₀) ∧
-    (∀ x, cohomologyMap e.hom.τ₂ n₀ (cohomologyMap S₁.f n₀ x) =
-        cohomologyMap S₂.f n₀ (cohomologyMap e.hom.τ₁ n₀ x)) ∧
-    (∀ x, cohomologyMap e.hom.τ₃ n₀ (cohomologyMap S₁.g n₀ x) =
-        cohomologyMap S₂.g n₀ (cohomologyMap e.hom.τ₂ n₀ x)) ∧
-    (∀ x, cohomologyδ hS₂ n₀ n₁ h (cohomologyMap e.hom.τ₃ n₀ x) =
-        cohomologyMap e.hom.τ₁ n₁ (cohomologyδ hS₁ n₀ n₁ h x)) :=
-  cohomologyLES_iso_compatible hS₁ hS₂ e n₀ n₁ h
-
-theorem fppf_delta_conj_of_iso
-    {S₁ S₂ : ShortComplex (Sheaf Scheme.fppfTopology.{u} Ab.{u + 1})}
-    (hS₁ : S₁.ShortExact) (hS₂ : S₂.ShortExact) (e : S₁ ≅ S₂) (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
-    (x : Ext (constIntSheaf Scheme.fppfTopology.{u}) S₁.X₃ n₀) :
-    cohomologyδ hS₁ n₀ n₁ h x =
-      cohomologyMap e.inv.τ₁ n₁ (cohomologyδ hS₂ n₀ n₁ h (cohomologyMap e.hom.τ₃ n₀ x)) :=
-  cohomologyδ_conj_of_iso hS₁ hS₂ e n₀ n₁ h x
-
-theorem fppf_satGate_biprodSESHom_delta_naturality
-    (F : Sheaf Scheme.fppfTopology.{u} Ab.{u + 1})
-    {G G' : Sheaf Scheme.fppfTopology.{u} Ab.{u + 1}} (ψ : G ⟶ G') (n₀ n₁ : ℕ)
-    (h : n₀ + 1 = n₁)
-    (x : Ext (constIntSheaf Scheme.fppfTopology.{u}) (biprodSES F G).X₃ n₀) :
-    cohomologyδ (biprodSES_shortExact F G') n₀ n₁ h
-        (cohomologyMap (biprodSESHom F ψ).τ₃ n₀ x) =
-      cohomologyMap (biprodSESHom F ψ).τ₁ n₁
-        (cohomologyδ (biprodSES_shortExact F G) n₀ n₁ h x) :=
-  satGate_biprodSESHom_delta_naturality F ψ n₀ n₁ h x
-
-theorem fppf_satGate_id_delta_naturality
-    {S : ShortComplex (Sheaf Scheme.fppfTopology.{u} Ab.{u + 1})}
-    (hS : S.ShortExact) (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
-    (x : Ext (constIntSheaf Scheme.fppfTopology.{u}) S.X₃ n₀) :
-    cohomologyδ hS n₀ n₁ h (cohomologyMap (𝟙 S : S ⟶ S).τ₃ n₀ x) =
-        cohomologyMap (𝟙 S : S ⟶ S).τ₁ n₁ (cohomologyδ hS n₀ n₁ h x) ∧
-    cohomologyδ hS n₀ n₁ h (cohomologyMap (𝟙 S : S ⟶ S).τ₃ n₀ x) =
-        cohomologyδ hS n₀ n₁ h x ∧
-    cohomologyMap (𝟙 S : S ⟶ S).τ₁ n₁ (cohomologyδ hS n₀ n₁ h x) =
-        cohomologyδ hS n₀ n₁ h x :=
-  satGate_id_delta_naturality hS n₀ n₁ h x
-
-theorem fppf_satGate_swapIso_les_compatible (F G : Sheaf Scheme.fppfTopology.{u} Ab.{u + 1})
-    (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) :
-    Function.Bijective (cohomologyMap (biprodSESSwapIso F G).hom.τ₁ n₀) ∧
-    Function.Bijective (cohomologyMap (biprodSESSwapIso F G).hom.τ₂ n₀) ∧
-    Function.Bijective (cohomologyMap (biprodSESSwapIso F G).hom.τ₃ n₀) ∧
-    (∀ x, cohomologyMap (biprodSESSwapIso F G).hom.τ₂ n₀
-            (cohomologyMap (biprodSES F G).f n₀ x) =
-        cohomologyMap (biprodSESSwap F G).f n₀
-            (cohomologyMap (biprodSESSwapIso F G).hom.τ₁ n₀ x)) ∧
-    (∀ x, cohomologyMap (biprodSESSwapIso F G).hom.τ₃ n₀
-            (cohomologyMap (biprodSES F G).g n₀ x) =
-        cohomologyMap (biprodSESSwap F G).g n₀
-            (cohomologyMap (biprodSESSwapIso F G).hom.τ₂ n₀ x)) ∧
-    (∀ x, cohomologyδ (biprodSESSwap_shortExact F G) n₀ n₁ h
-            (cohomologyMap (biprodSESSwapIso F G).hom.τ₃ n₀ x) =
-        cohomologyMap (biprodSESSwapIso F G).hom.τ₁ n₁
-            (cohomologyδ (biprodSES_shortExact F G) n₀ n₁ h x)) :=
-  satGate_swapIso_les_compatible F G n₀ n₁ h
-
-end WithLocalInstances
-
-end FppfSite
 
 end FppfCohomologyLES

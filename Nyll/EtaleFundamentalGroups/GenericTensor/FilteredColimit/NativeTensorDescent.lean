@@ -8,7 +8,8 @@ module
 
 public import Nyll.EtaleFundamentalGroups.GenericTensor.FilteredColimit.CategoricalDescent
 public import Nyll.EtaleFundamentalGroups.GenericTensor.FilteredColimit.NativeTensorCorrespondence
-public import Nyll.EtaleFundamentalGroups.GenericTensor.FilteredColimit.NativeTensorPushout
+public import Mathlib.Algebra.Category.Ring.Colimits
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.Algebra.Category.Ring.Constructions
@@ -48,14 +49,14 @@ def modelIso (B : Type u) [CommRing B] [Algebra R B] :
     CommRingCat.mkUnder (CommRingCat.of S) (S ⊗[R] B) ≅
       model (CommRingCat.mkUnder (CommRingCat.of R) S)
         (CommRingCat.mkUnder (CommRingCat.of R) B) :=
-  Under.isoMk (nativeTensorPushoutIso R S B) (by
+  Under.isoMk ((CommRingCat.isPushout_tensorProduct R S B).flip.isoPushout) (by
     exact (CommRingCat.isPushout_tensorProduct R S B).flip.inr_isoPushout_hom)
 
 /-- The model projection of the actual named native comparison. -/
 theorem nativeIso_inl_hom (B : Type u) [CommRing B] [Algebra R B] :
     CommRingCat.ofHom
         (Algebra.TensorProduct.includeRight : B →ₐ[R] S ⊗[R] B).toRingHom ≫
-        (nativeTensorPushoutIso R S B).hom =
+        ((CommRingCat.isPushout_tensorProduct R S B).flip.isoPushout).hom =
       pushout.inl (CommRingCat.ofHom (algebraMap R B))
         (CommRingCat.ofHom (algebraMap R S)) :=
   (CommRingCat.isPushout_tensorProduct R S B).flip.inl_isoPushout_hom
@@ -63,19 +64,21 @@ theorem nativeIso_inl_hom (B : Type u) [CommRing B] [Algebra R B] :
 /-- The coefficient projection of the same native comparison. -/
 theorem nativeIso_inr_hom (B : Type u) [CommRing B] [Algebra R B] :
     CommRingCat.ofHom (algebraMap S (S ⊗[R] B)) ≫
-        (nativeTensorPushoutIso R S B).hom =
+        ((CommRingCat.isPushout_tensorProduct R S B).flip.isoPushout).hom =
       pushout.inr (CommRingCat.ofHom (algebraMap R B))
         (CommRingCat.ofHom (algebraMap R S)) :=
   (CommRingCat.isPushout_tensorProduct R S B).flip.inr_isoPushout_hom
 
 /-- Reading the Under comparison keeps the same native ring Iso homomorphism. -/
 theorem modelIso_hom_right (B : Type u) [CommRing B] [Algebra R B] :
-    (modelIso R S B).hom.right = (nativeTensorPushoutIso R S B).hom :=
+    (modelIso R S B).hom.right =
+      ((CommRingCat.isPushout_tensorProduct R S B).flip.isoPushout).hom :=
   rfl
 
 /-- Reading its inverse likewise keeps the existing native ring Iso. -/
 theorem modelIso_inv_right (B : Type u) [CommRing B] [Algebra R B] :
-    (modelIso R S B).inv.right = (nativeTensorPushoutIso R S B).inv :=
+    (modelIso R S B).inv.right =
+      ((CommRingCat.isPushout_tensorProduct R S B).flip.isoPushout).inv :=
   rfl
 
 /-- Arbitrary native algebra maps correspond to maps of the actual pushout
@@ -95,8 +98,9 @@ comparison maps. This computation is closed before a coefficient square is forme
 theorem homEquiv_right (B D : Type u) [CommRing B] [CommRing D]
     [Algebra R B] [Algebra R D] (f : (S ⊗[R] B) →ₐ[S] (S ⊗[R] D)) :
     (homEquiv R S B D f).right =
-      (nativeTensorPushoutIso R S B).inv ≫ CommRingCat.ofHom f.toRingHom ≫
-        (nativeTensorPushoutIso R S D).hom :=
+      ((CommRingCat.isPushout_tensorProduct R S B).flip.isoPushout).inv ≫ CommRingCat.ofHom
+        f.toRingHom ≫
+        ((CommRingCat.isPushout_tensorProduct R S D).flip.isoPushout).hom :=
   rfl
 
 /-- The same comparison transports arbitrary native algebra equivalences. -/
@@ -126,10 +130,10 @@ variable {S}
 coefficient homomorphism. Only the two coprojection equations are used. -/
 theorem nativeIso_leg (T B : Type u) [CommRing T] [CommRing B]
     [Algebra R T] [Algebra R B] (f : S →ₐ[R] T) :
-    (nativeTensorPushoutIso R S B).hom ≫
+    ((CommRingCat.isPushout_tensorProduct R S B).flip.isoPushout).hom ≫
         leg f.toUnder (CommRingCat.mkUnder (CommRingCat.of R) B) =
       CommRingCat.ofHom (Algebra.TensorProduct.map f (AlgHom.id R B)).toRingHom ≫
-        (nativeTensorPushoutIso R T B).hom := by
+        ((CommRingCat.isPushout_tensorProduct R T B).flip.isoPushout).hom := by
   let S₀ : Under (CommRingCat.of R) := CommRingCat.mkUnder (CommRingCat.of R) S
   let T₀ : Under (CommRingCat.of R) := CommRingCat.mkUnder (CommRingCat.of R) T
   let B₀ : Under (CommRingCat.of R) := CommRingCat.mkUnder (CommRingCat.of R) B
@@ -172,11 +176,11 @@ theorem nativeIso_leg (T B : Type u) [CommRing T] [CommRing B]
       ← Category.assoc, hright]
     exact (nativeIso_inl_hom R T B).symm
   · change CommRingCat.ofHom (algebraMap S (S ⊗[R] B)) ≫
-        ((nativeTensorPushoutIso R S B).hom ≫
+        (((CommRingCat.isPushout_tensorProduct R S B).flip.isoPushout).hom ≫
           leg f.toUnder (CommRingCat.mkUnder (CommRingCat.of R) B)) =
       CommRingCat.ofHom (algebraMap S (S ⊗[R] B)) ≫
         CommRingCat.ofHom (Algebra.TensorProduct.map f (AlgHom.id R B)).toRingHom ≫
-          (nativeTensorPushoutIso R T B).hom
+          ((CommRingCat.isPushout_tensorProduct R T B).flip.isoPushout).hom
     rw [← Category.assoc, nativeIso_inr_hom, hcoeff,
       ← Category.assoc, hleft, Category.assoc]
     rw [nativeIso_inr_hom]
@@ -236,10 +240,10 @@ theorem hom_square (T B D : Type u) [CommRing T] [CommRing B] [CommRing D]
     (CommRingCat.ofHom (algebraMap R T))
   let PTD : CommRingCat.{u} := pushout (CommRingCat.ofHom (algebraMap R D))
     (CommRingCat.ofHom (algebraMap R T))
-  let a : SB ≅ PSB := nativeTensorPushoutIso R S B
-  let b : SD ≅ PSD := nativeTensorPushoutIso R S D
-  let a' : TB ≅ PTB := nativeTensorPushoutIso R T B
-  let b' : TD ≅ PTD := nativeTensorPushoutIso R T D
+  let a : SB ≅ PSB := (CommRingCat.isPushout_tensorProduct R S B).flip.isoPushout
+  let b : SD ≅ PSD := (CommRingCat.isPushout_tensorProduct R S D).flip.isoPushout
+  let a' : TB ≅ PTB := (CommRingCat.isPushout_tensorProduct R T B).flip.isoPushout
+  let b' : TD ≅ PTD := (CommRingCat.isPushout_tensorProduct R T D).flip.isoPushout
   let l : SB ⟶ TB :=
     CommRingCat.ofHom (Algebra.TensorProduct.map q (AlgHom.id R B)).toRingHom
   let r : SD ⟶ TD :=

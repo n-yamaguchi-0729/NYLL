@@ -10,7 +10,7 @@ public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkResidue
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkSpecializationLift
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.GeometricStalkStructure
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.SpecializationResidueField
-public import Nyll.EtaleFundamentalGroups.StrictHenselian.SpecializationValuation
+public import StacksFrontier.RingTheory.Valuation.StrictlyHenselian
 public import Nyll.SchemeTheory.LocalGeometry.SpecializationStalkMap
 public import Mathlib.AlgebraicGeometry.Stalk
 public import Mathlib.RingTheory.Valuation.LocalSubring
@@ -76,8 +76,14 @@ theorem exists_strictlyHenselianValuation_of_specializationLift
   let R : CommRingCat.{u} := S.presheaf.stalk x
   let sr : R →+* Ωs := (Scheme.stalkClosedPointTo s).hom
   let H : CommRingCat.{u} := geometricStalk (Spec.map (CommRingCat.ofHom sr))
-  obtain ⟨V, f, _, hHenselian, hResidue, hf, hgeneric, _⟩ :=
-    exists_strictlyHenselianValuationFactor ψ
+  obtain ⟨V, hmem, hlocal, hV, hResidue⟩ :=
+    IsLocalRing.exists_factor_valuationRing_strictlyHenselian ψ
+  let f := ψ.codRestrict V.toSubring hmem
+  have hf : IsLocalHom f := hlocal
+  have hgeneric : (algebraMap V Ωt).comp f = ψ := by
+    apply RingHom.ext
+    intro a
+    rfl
   obtain ⟨k, hk, hkclosed, j, o, _, _, hclosed⟩ :=
     exists_algebraicallyClosedResidueFieldSquare f
       (geometricStalkEvaluation (Spec.map (CommRingCat.ofHom sr))).hom
@@ -100,7 +106,8 @@ theorem exists_strictlyHenselianValuation_of_specializationLift
   let jCat : CommRingCat.of Ωs ⟶ CommRingCat.of k := CommRingCat.ofHom j
   have hgCat : fCat ≫ ηCat = ψCat := congrArg CommRingCat.ofHom hgeneric
   have hoCat : fCat ≫ oCat = e ≫ jCat := congrArg CommRingCat.ofHom hclosed
-  refine ⟨V, hHenselian, hResidue, k, hk, hkclosed, j, o, f, hf, hgeneric, hclosed, ?_, ?_⟩
+  refine ⟨V, hV.toHenselianLocalRing, hResidue, k, hk, hkclosed, j, o, f, hf,
+    hgeneric, hclosed, ?_, ?_⟩
   · change Spec.map ηCat ≫ Spec.map fCat ≫ qH = t
     rw [← Category.assoc, ← Spec.map_comp, hgCat]
     exact hψScheme

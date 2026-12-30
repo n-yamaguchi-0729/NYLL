@@ -7,12 +7,13 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 module
 
 public import Nyll.EtaleFundamentalGroups.Normalization.UnramifiedNormalization
-public import Nyll.EtaleFundamentalGroups.Normalization.GlobalLocalUnramifiedCriterion
 public import Nyll.EtaleFundamentalGroups.Normalization.UnramifiedFiberDegree
 public import Nyll.EtaleFundamentalGroups.Normalization.GlobalFiberDegreeCriterion
 public import Nyll.EtaleFundamentalGroups.Normalization.AffineInertiaCriterion
 public import Nyll.EtaleFundamentalGroups.StrictHenselian.OrdinaryHenselization
 public import Mathlib.Tactic.TFAE
+import StacksFrontier.AlgebraicGeometry.FundamentalGroup.NormalUnramifiedTFAE
+import StacksFrontier.AlgebraicGeometry.Morphisms.Unramified.Properties
 
 /-!
 # The original eight normalization criteria and the Galois inertia criterion
@@ -81,45 +82,32 @@ theorem unramified_normalization_criteria_tfae
           (f.fiberToSpecResidueField x).finrank (IsLocalRing.closedPoint (X.residueField x))] := by
   intro f
   tfae_have 1 ↔ 2 := Iff.rfl
-  tfae_have 2 ↔ 3 := (unramified_normalization_iff_etale_iff_finiteEtale X L).1
-  tfae_have 3 ↔ 4 := (unramified_normalization_iff_etale_iff_finiteEtale X L).2
-  tfae_have 2 → 5 := fun h x => unramified_normalization_stalk_of_unramified X L h x
+  have : IsNormal X := IsNormalIntegral.isNormal X
+  have criteria := normalization_unramified_tfae X L (X.genericExtensionMorphism L) rfl
+  tfae_have 2 ↔ 3 := and_comm.trans
+    ((unramified_iff_locallyOfFiniteType_and_formallyUnramified f).symm.trans (criteria.out 1 2))
+  tfae_have 3 ↔ 4 := criteria.out 2 3
+  tfae_have 3 → 5 := by
+    intro he x
+    exact ⟨inferInstance, inferInstance⟩
   tfae_have 5 → 4 := finiteEtale_normalization_of_stalk_unramified X L
-  tfae_have 5 ↔ 6 := by
-    constructor
-    · intro h x
-      exact (unramified_normalization_stalk_iff_geometricStalk X L x
-        (IsLocalRing.residue (X.presheaf.stalk x))).mp (h x)
-    · intro h x
-      exact (unramified_normalization_stalk_iff_geometricStalk X L x
-        (IsLocalRing.residue (X.presheaf.stalk x))).mpr (h x)
+  tfae_have 5 ↔ 6 := forall_congr' fun x =>
+    unramified_normalization_stalk_iff_geometricStalk X L x
+      (IsLocalRing.residue (X.presheaf.stalk x))
   tfae_have 5 ↔ 7 := by
-    have hpointLocal (x : X) : IsLocalHom
-        ((algebraMap (IsLocalRing.ResidueField (X.presheaf.stalk x))
-          (SeparableClosure (IsLocalRing.ResidueField (X.presheaf.stalk x)))).comp
-            (IsLocalRing.residue (X.presheaf.stalk x))) := by
-      let k := IsLocalRing.ResidueField (X.presheaf.stalk x)
-      have hfieldLocal : IsLocalHom (algebraMap k (SeparableClosure k)) := ⟨by
-          intro z hz
-          apply isUnit_iff_ne_zero.mpr
-          intro hzero
-          apply hz.ne_zero
-          rw [hzero, map_zero]⟩
-      exact RingHom.isLocalHom_comp (algebraMap k (SeparableClosure k))
-        (IsLocalRing.residue (X.presheaf.stalk x))
-    constructor
-    · intro h x
-      let φ := (algebraMap (IsLocalRing.ResidueField (X.presheaf.stalk x))
-        (SeparableClosure (IsLocalRing.ResidueField (X.presheaf.stalk x)))).comp
-          (IsLocalRing.residue (X.presheaf.stalk x))
-      have : IsLocalHom φ := hpointLocal x
-      exact (unramified_normalization_stalk_iff_geometricStalk X L x φ).mp (h x)
-    · intro h x
-      let φ := (algebraMap (IsLocalRing.ResidueField (X.presheaf.stalk x))
-        (SeparableClosure (IsLocalRing.ResidueField (X.presheaf.stalk x)))).comp
-          (IsLocalRing.residue (X.presheaf.stalk x))
-      have : IsLocalHom φ := hpointLocal x
-      exact (unramified_normalization_stalk_iff_geometricStalk X L x φ).mpr (h x)
+    refine forall_congr' fun x => ?_
+    let k := IsLocalRing.ResidueField (X.presheaf.stalk x)
+    let φ := (algebraMap k (SeparableClosure k)).comp
+      (IsLocalRing.residue (X.presheaf.stalk x))
+    have hfieldLocal : IsLocalHom (algebraMap k (SeparableClosure k)) := ⟨by
+      intro z hz
+      apply isUnit_iff_ne_zero.mpr
+      intro hzero
+      apply hz.ne_zero
+      rw [hzero, map_zero]⟩
+    have : IsLocalHom φ := RingHom.isLocalHom_comp (algebraMap k (SeparableClosure k))
+      (IsLocalRing.residue (X.presheaf.stalk x))
+    exact unramified_normalization_stalk_iff_geometricStalk X L x φ
   tfae_have 2 → 8 := by
     intro h x
     obtain ⟨_, he, hdegree⟩ := unramified_normalization_fiber_finiteEtale_degree X L h x

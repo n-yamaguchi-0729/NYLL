@@ -1,26 +1,27 @@
-module
-
 /-
-Anthropic FLT upstream notice: Copyright 2026 Anthropic, PBC.
+Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted Anthropic FLT source (pinned comparison revision):
-https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/P2M/Sol/S_AlgebraicCurve_mul_apply_eq_mul_sub_min_ord_of_eq_floor_of_mul_degree_eq_finrank.lean
-Upstream NOTICE: https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/NOTICE
-Upstream per-file ATTRIBUTION (earlier FLT and Mathlib notices): https://github.com/anthropics/fermats-last-theorem/blob/aa2d8b34692b16c70f699536de0d8e75b9a3e9ef/ATTRIBUTION.md
-
-Local adaptation and maintenance: Naganori Yamaguchi (https://github.com/n-yamaguchi-0729).
-AI assistance in local adaptation and maintenance: OpenAI Codex.
+Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 -/
+
+module
 
 public import Nyll.AlgebraicCurves.Divisors.ClassGroup.ClassGroup
 public import Nyll.AlgebraicCurves.Cohomology.Adelic.Repartitions
 public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveOver
 public import Nyll.AlgebraicCurves.Cohomology.Adelic.Index
-public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveAlgClosed
+public import Nyll.AlgebraicCurves.FunctionFields.Transcendence.CurveTranscendentalPerfectField
 public import Nyll.AlgebraicCurves.Places.Orders.FinsetSumNegOrdEqFinrank
 
-/-!
-# Mul apply eq mul sub min ord of eq floor of mul degree eq finrank
+import Nyll.AlgebraicCurves.Divisors.Degree.DegreeArithmetic
+import Nyll.AlgebraicCurves.Divisors.Degree.PoleDivisorTranscendental
+import Nyll.AlgebraicCurves.Divisors.Degree.DegreePoleDivisorEqFinrankAdjoin
+
+/-! # Vanishing of the remainder divisor
+
+Coefficientwise Euclidean division defines an effective remainder.
+Its degree is zero by the prescribed degree equality and the degree
+of the pole divisor.
 -/
 
 public section
@@ -71,9 +72,7 @@ variable {k F : Type*} [Field k] [Field F] [Algebra k F]
 
 theorem degree_eq_sum_support (hdeg1 : ∀ v : Place k F, v.deg = 1) (D : Divisor k F) :
     D.degree = ∑ v ∈ D.support, D v := by
-  rw [Divisor.degree, Finsupp.liftAddHom_apply, Finsupp.sum]
-  exact Finset.sum_congr rfl fun v _ =>
-    by rw [AddMonoidHom.mulRight_apply, hdeg1 v, Nat.cast_one, mul_one]
+  simpa only [hdeg1, Nat.cast_one, mul_one] using Divisor.degree_eq_sum D
 
 theorem main
     (k : Type*) [Field k] [IsAlgClosed k] {F : Type*} [Field F] [Algebra k F]
@@ -86,69 +85,31 @@ theorem main
       F)) F : ℤ)) :
     ∀ v : Place k F, (d : ℤ) * E v = (m : ℤ) * (v.ord f - min 0 (v.ord x)) := by
   classical
-  have := hfin
-  have : IsCurveOver k F := AlgebraicCurve.isCurveOver_of_isAlgClosed_of_transcendental x hx
-  have hdeg1 : ∀ v : Place k F, v.deg = 1 := IsCurveOver.deg_eq_one_of_isAlgClosed
-  obtain ⟨Df, hDf, hDf0⟩ := HasPrincipalDivisors.exists_divisor (K := k) (F := F) f hf
-  obtain ⟨S, hS, hSsum⟩ := AlgebraicCurve.exists_finset_sum_neg_ord_eq_finrank_of_isAlgClosed k x
-    hx hfin
-  set A : Place k F → ℤ := fun v => v.ord f - min 0 (v.ord x) with hA
-  set T : Finset (Place k F) := Df.support ∪ S with hT
-  have hzero : ∀ v, v ∉ T → v.ord f = 0 ∧ 0 ≤ v.ord x := by
-    intro v hv
-    rw [hT, Finset.mem_union, not_or, Finsupp.mem_support_iff, not_not, hS, not_lt] at hv
-    exact ⟨by rw [← hDf v]; exact hv.1, hv.2⟩
-  have hA0 : ∀ v, v ∉ T → A v = 0 := by
-    intro v hv
-    obtain ⟨h1, h2⟩ := hzero v hv
-    simp only [hA, h1, min_eq_left h2, sub_zero]
-  have hET : ∀ v, v ∉ T → E v = 0 := by
-    intro v hv
-    rw [hE v, show (m : ℤ) * (v.ord f - min 0 (v.ord x)) = (m : ℤ) * A v from rfl, hA0 v hv,
-      mul_zero,
-      Int.zero_ediv]
-  have hsuppE : E.support ⊆ T := by
-    intro v hv
-    by_contra hvT
-    exact (Finsupp.mem_support_iff.mp hv) (hET v hvT)
-  have hdegE : E.degree = ∑ v ∈ T, E v := by
-    rw [degree_eq_sum_support hdeg1]
-    exact Finset.sum_subset hsuppE (fun v _ hv => by rwa [Finsupp.mem_support_iff, not_not] at hv)
-  have hpt : ∀ v, (d : ℤ) * E v ≤ (m : ℤ) * A v := fun v => by
-    rw [hE v, mul_comm]
-    exact Int.ediv_mul_le _ (by exact_mod_cast hd.ne')
-  have hsumf : ∑ v ∈ T, v.ord f = 0 := by
-    have h1 : ∑ v ∈ Df.support, v.ord f = ∑ v ∈ T, v.ord f :=
-      Finset.sum_subset Finset.subset_union_left (fun v _ hv => by
-        rw [Finsupp.mem_support_iff, not_not] at hv
-        rw [← hDf, hv])
-    have h2 : Df.degree = ∑ v ∈ Df.support, v.ord f := by
-      rw [degree_eq_sum_support hdeg1]
-      exact Finset.sum_congr rfl fun v _ => hDf v
-    rw [← h1, ← h2, hDf0]
-  have hsumx : ∑ v ∈ T, (-min 0 (v.ord x)) =
-      (Module.finrank (IntermediateField.adjoin k ({x} : Set F)) F : ℤ) := by
-    rw [← hSsum]
-    have h1 : ∀ v ∈ S, -v.ord x = -min 0 (v.ord x) := fun v hv => by
-      rw [min_eq_right ((hS v).mp hv).le]
-    rw [Finset.sum_congr rfl h1]
-    symm
-    exact Finset.sum_subset Finset.subset_union_right (fun v _ hv => by
-      rw [hS, not_lt] at hv
-      rw [min_eq_left hv, neg_zero])
-  have hsumA : ∑ v ∈ T, (m : ℤ) * A v = (m : ℤ) * (Module.finrank (IntermediateField.adjoin k ({x}
-    : Set F)) F : ℤ) := by
-    rw [← Finset.mul_sum, ← hsumx]
-    congr 1
-    simp only [hA, Finset.sum_sub_distrib, hsumf, zero_sub, Finset.sum_neg_distrib]
-  have hsumeq : ∑ v ∈ T, (d : ℤ) * E v = ∑ v ∈ T, (m : ℤ) * A v := by
-    rw [← Finset.mul_sum, ← hdegE, hdeg, hsumA]
-  have heqT := (Finset.sum_eq_sum_iff_of_le (fun v (_ : v ∈ T) => hpt v)).mp hsumeq
+  have : IsCurveOver k F := isCurveOver_of_transcendental_of_perfectField hx hfin
+  obtain ⟨P, poles⟩ := exists_poleDivisor_of_transcendental x hx
+  obtain ⟨B, orders, principal⟩ := HasPrincipalDivisors.exists_divisor (K := k) f hf
+  let R : Divisor k F := m • (B + P) - d • E
+  have value (v : Place k F) :
+      R v = m * (v.ord f - min 0 (v.ord x)) - d * E v := by
+    have pole : P v = -min 0 (v.ord x) := by rw [poles]; omega
+    simp only [R, sub_apply, smul_apply, nsmul_eq_mul, add_apply,
+      orders, pole]
+    rw [← sub_eq_add_neg]
+  have nonneg (v : Place k F) : 0 ≤ R v := by
+    rw [value, hE, sub_nonneg, mul_comm (d : ℤ)]
+    exact Int.ediv_mul_le _ (Int.ofNat_ne_zero.mpr hd.ne')
+  have total : ∑ v ∈ R.support, R v = 0 := by
+    rw [← degree_eq_sum_support (k := k) (F := F) IsCurveOver.deg_eq_one_of_isAlgClosed]
+    unfold R
+    rw [map_sub, map_nsmul, map_nsmul, map_add, principal, zero_add,
+      degree_poleDivisor_eq_finrank_adjoin_of_isAlgClosed_of_transcendental x hx P poles,
+      nsmul_eq_mul, nsmul_eq_mul, hdeg, sub_self]
   intro v
-  by_cases hv : v ∈ T
-  · exact heqT v hv
-  · rw [hET v hv, show (m : ℤ) * (v.ord f - min 0 (v.ord x)) = (m : ℤ) * A v from rfl, hA0 v hv,
-      mul_zero, mul_zero]
+  have zero : R v = 0 := by
+    by_contra nz
+    exact nz ((Finset.sum_eq_zero_iff_of_nonneg (fun Q _ => nonneg Q)).mp total v
+      (Finsupp.mem_support_iff.mpr nz))
+  exact (sub_eq_zero.mp ((value v).symm.trans zero)).symm
 
 end E97cFloorExact
 

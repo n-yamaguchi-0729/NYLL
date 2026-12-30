@@ -51,7 +51,7 @@ theorem finiteUnramifiedSubextension_bot
       (F.map ((algebraMap K (⊥ : IntermediateField K L)).comp
         (LubinTate.Valuations.exponentialValuationSubring v).subtype)).eval
           (a : (⊥ : IntermediateField K L)) = 0 := by
-    simp [F, a]
+    simp only [ZeroMemClass.coe_zero, Polynomial.map_X, Polynomial.eval_X, a, F]
   have hFreduction :
       (F.map (IsLocalRing.residue
         (LubinTate.Valuations.exponentialValuationSubring v))).Separable := by
