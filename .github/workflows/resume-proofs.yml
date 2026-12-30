@@ -9,6 +9,7 @@ on:
 permissions:
   contents: read
   actions: read
+  checks: read
 
 concurrency:
   group: checkpoint-run-52715689550

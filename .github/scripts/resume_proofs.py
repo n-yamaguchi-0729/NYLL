@@ -14,6 +14,11 @@ import urllib.request
 REPO = 'n-yamaguchi-0729/NYLL'
 BUILD = '30f50e67f6c01968ce7585e1bf8be2d38398dc80'
 RUN = 52715689550
+PRIOR_RUN = 52758435536
+PRIOR_HEAD = '63228ab32941bd3091e596fdca38e7843f374ede'
+SAVED_JOB = 163294566452
+LOST_JOB = 163456110396
+SAVED_CONFIG = '783d978c0294a7789956b832ab49383a93fab7fd564ed39d69db9f3d4a10d013'
 PLAN = 'a16938770d1eec58a919884805e90553809019fd1c17b6ab86dd6fd362d25b05'
 V = Path('.github/scripts/publication/verification')
 TEMP = Path(os.getenv('RUNNER_TEMP', '/tmp'))
@@ -28,7 +33,8 @@ def require(ok, msg):
 
 
 def get(path, raw=False):
-    url = 'https://api.github.com/repos/' + REPO + '/actions/' + path
+    base = 'https://api.github.com/repos/' + REPO + '/'
+    url = base + (path if path == f'check-runs/{LOST_JOB}/annotations' else 'actions/' + path)
     for attempt in range(4):
         req = urllib.request.Request(url, headers={'User-Agent': 'NYLL-checkpoint'})
         req.add_unredirected_header('Authorization', 'Bearer ' + os.environ['GH_TOKEN'])
@@ -46,6 +52,40 @@ def plan_guard():
     require(p.pop('commit') == os.environ['GITHUB_SHA'], 'Checkout mismatch')
     fingerprint = hashlib.sha256(json.dumps(p, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
     require(fingerprint == PLAN, 'Inputs, entry points or scope coverage differ from the original main run')
+
+
+def interrupted_parent():
+    """Only this closed runner loss may resume at the last durable checkpoint."""
+    parent = get(f'runs/{PRIOR_RUN}')
+    require(parent['id'] == PRIOR_RUN and parent['head_sha'] == PRIOR_HEAD
+            and parent['repository']['full_name'] == parent['head_repository']['full_name'] == REPO
+            and parent['head_branch'] == 'main' and parent['event'] == 'workflow_run'
+            and parent['name'] == 'Continue from checkpoint'
+            and parent['path'] == '.github/workflows/resume-proofs.yml'
+            and parent['run_attempt'] == 2 and parent['status'] == 'completed'
+            and parent['conclusion'] == 'failure', 'Previous continuation changed')
+    data = get(f'runs/{PRIOR_RUN}/attempts/2/jobs?per_page=100')
+    jobs = data['jobs']
+    require(len(jobs) == data['total_count'] and all(
+        j['run_id'] == PRIOR_RUN and j['run_attempt'] == 2 and j['head_sha'] == PRIOR_HEAD
+        and j['status'] == 'completed' for j in jobs), 'Previous attempt not closed')
+    builds = [j for j in jobs if j['name'] == 'verify / build']
+    require(len(builds) == 1 and builds[0]['id'] == LOST_JOB and builds[0]['conclusion'] == 'failure'
+            and [j['conclusion'] for j in jobs if j['name'] == 'verify / audit'] == ['success'],
+            'Only the interrupted build can be recovered')
+    states = {s['name']: s['status'] for s in builds[0]['steps']}
+    require(states.get('Build all sources and recheck their traces') == 'in_progress'
+            and states.get('Keep progress after a timeout or failure') == 'pending',
+            'Unexpected status of the lost runner')
+    notes = get(f'check-runs/{LOST_JOB}/annotations')
+    require(any(a['annotation_level'] == 'failure' and
+                a['message'].startswith('The hosted runner lost communication with the server.')
+                for a in notes), 'Missing runner loss evidence')
+    rows = get(f'caches?ref=refs%2Fheads%2Fmain&key=nyll437-{SAVED_CONFIG}-{PRIOR_HEAD}-{PRIOR_RUN}-')
+    require(rows['total_count'] == len(rows['actions_caches']) == 1
+            and rows['actions_caches'][0]['key'] == f'nyll437-{SAVED_CONFIG}-{PRIOR_HEAD}-{PRIOR_RUN}-1',
+            'A newer or ambiguous checkpoint exists')
+    return PRIOR_RUN, 1, PRIOR_HEAD
 
 
 def checkpoint():
@@ -72,11 +112,16 @@ def checkpoint():
     require(any(j['name'] == 'verify / audit' and j['conclusion'] == 'success' for j in oldjobs)
             and any(j['name'] == 'verify / build' and j['conclusion'] == 'failure' for j in oldjobs),
             'Original audit did not pass, or original build did not fail')
-    oldrun, prev, head = (RUN, 1, BUILD) if attempt == 1 else (run, attempt - 1, current)
+    require(env['GITHUB_EVENT_NAME'] == 'workflow_dispatch' and env['CONFIG_HASH'] == SAVED_CONFIG
+            and current != PRIOR_HEAD and run not in (PRIOR_RUN, RUN) and attempt >= 1,
+            'Only the dedicated main continuation may restore these inputs')
+    oldrun, prev, head = interrupted_parent() if attempt == 1 else (run, attempt - 1, current)
     jobs = get(f'runs/{oldrun}/attempts/{prev}/jobs?per_page=100')['jobs']
     failed = [j for j in jobs if j['name'] == 'verify / build' and j['conclusion'] == 'failure']
     require(len(failed) == 1 and failed[0]['head_sha'] == head, 'No interrupted build in this attempt')
     job = failed[0]
+    require(job['run_attempt'] == prev and job['run_id'] == oldrun and job['status'] == 'completed'
+            and (attempt > 1 or job['id'] == SAVED_JOB), 'Wrong saved attempt')
     steps = {s['name']: s['conclusion'] for s in job['steps']}
     require(steps.get('Build all sources and recheck their traces') == 'failure'
             and steps.get('Keep progress after a timeout or failure') == 'success',
@@ -90,6 +135,10 @@ def checkpoint():
     rows = get('caches?ref=refs%2Fheads%2Fmain&key=' + key)['actions_caches']
     matches = [c for c in rows if c['key'] == key and c['ref'] == 'refs/heads/main' and c['size_in_bytes'] > 0]
     require(len(matches) == 1, 'Exact checkpoint missing or evicted')
+    if attempt == 1:
+        require(matches[0]['id'] == 12990500811 and matches[0]['size_in_bytes'] == 3307054049
+                and 'Reused all 10862 previous objects without changes' in log,
+                'Unexpected original checkpoint or previous objects changed')
     print('Exact saved checkpoint', key, matches[0]['size_in_bytes'], flush=True)
     with open(env['GITHUB_OUTPUT'], 'a') as f:
         print('key=' + key, file=f)
