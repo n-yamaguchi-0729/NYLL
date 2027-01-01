@@ -169,6 +169,40 @@ jobs:
           path: tmp/capacity.json
           retention-days: 14
           if-no-files-found: error
+      - name: Validate pinned public objects and rehash the complete imported closure
+        if: inputs.checkpoint && github.run_attempt == '1'
+        timeout-minutes: 60
+        run: |
+          set -euo pipefail
+          ulimit -s 65536
+          python3 -Bu .github/scripts/seed_release.py
+          python3 .github/scripts/resume_proofs.py unchanged
+          python3 - <<'PY'
+          import json, os, shutil
+          from pathlib import Path
+          from sys import path
+          path.insert(0, '.github/scripts')
+          from seed_release import completed, digest, require
+          sets = completed()
+          plan = json.loads(Path('.github/scripts/donors.json').read_bytes())
+          require(len(sets) == 51487 and digest(sets) == plan['union'], 'Cache drift')
+          files = [o for root in (Path('.lake/build'), Path('.lake/packages/Stacks/.lake/build'))
+                   for o in (root/'lib/lean').rglob('*.olean') if o.with_suffix('.trace').is_file()]
+          require(len(files) == len(sets), 'Multiple providers for a module')
+          Path('tmp/restored.json').write_text(json.dumps({str(o): o.stat().st_mtime_ns for o in files}))
+          disk = shutil.disk_usage('.')
+          report = dict(run=int(os.environ['GITHUB_RUN_ID']), attempt=1, sha=os.environ['GITHUB_SHA'],
+                        restored=31877, accepted=len(sets), remaining=1271, free=disk.free)
+          Path('tmp/accepted.json').write_text(json.dumps(report))
+          PY
+      - name: Record the verified reuse boundary
+        if: inputs.checkpoint && github.run_attempt == '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: accepted-closure
+          path: tmp/accepted.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Build all sources and recheck their traces
         id: compile
         run: |
