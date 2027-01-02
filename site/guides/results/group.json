@@ -2,321 +2,385 @@
   {
     "library": "AnabelianGeometry",
     "title": "Neukirch–Uchida–Pop in characteristic zero",
-    "statement": "Every topological isomorphism φ from G_K to G_L is induced by a unique field isomorphism e from the chosen algebraic closure of L to that of K satisfying φ(g) = e⁻¹ge. Its restriction carries L onto K. Passing to outer isomorphisms recovers the isomorphisms from L to K.",
-    "hypotheses": "K and L are finitely generated extensions of ℚ. Choose an algebraic closure of each field. The transcendence degrees and the actions on algebraic numbers need no prior identification.",
+    "statement": "For every topological group isomorphism $\\varphi:G_K\\xrightarrow{\\sim}G_L$ there is a unique field isomorphism $e:\\bar L\\xrightarrow{\\sim}\\bar K$ such that\n\n$$e(L)=K,\\qquad \\varphi(g)=e^{-1}\\circ g\\circ e\\quad(g\\in G_K).$$\n\nPassing to outer isomorphisms gives the corresponding bijection with field isomorphisms $L\\xrightarrow{\\sim}K$. No identification of the two fields of constants is assumed.",
+    "hypotheses": "Let $K,L$ be finitely generated extensions of $\\mathbf Q$, with algebraic closures $\\bar K,\\bar L$. Put $G_K=\\operatorname{Gal}(\\bar K/K)$ and $G_L=\\operatorname{Gal}(\\bar L/L)$.",
     "reference": "Florian Pop, On Grothendieck’s conjecture of birational anabelian geometry, Annals of Mathematics 139 (1994), 145–182. https://annals.math.princeton.edu/1994/139-1/p05",
     "source": "Nyll/NeukirchUchida/FinitelyGenerated.lean",
     "declaration": "pointed_finitelyGenerated",
-    "slug": "neukirch-uchida-pop"
+    "slug": "neukirch-uchida-pop",
+    "summary": "For finitely generated fields of characteristic zero, the absolute Galois group recovers the field and the chosen isomorphism recovers a unique lift.",
+    "work": "pop-1994"
   },
   {
     "library": "AnabelianGeometry",
     "title": "Positive characteristic and the Frobenius ambiguity",
-    "statement": "A specified topological isomorphism G_K ≃ G_L determines a single Frobenius orbit of isomorphisms from the algebraic closure of L to that of K. The isomorphisms in this orbit identify the perfect closures of the base fields. In particular, the two characteristics coincide.",
-    "hypotheses": "K and L are finitely generated fields of positive characteristic, with K infinite. The Lean statement uses chosen algebraic closures. Two lifts represent the same orbit when suitable iterates of Frobenius make them agree.",
+    "statement": "The characteristics coincide, say with common value $p$. There is a field isomorphism $e:\\bar L\\to\\bar K$ such that a field isomorphism $f:\\bar L\\to\\bar K$ satisfies\n\n$$\\varphi(g)=f^{-1}\\circ g\\circ f\\quad\\text{for all }g\\in G_K$$\n\nif and only if $\\operatorname{Frob}_p^a\\circ e=\\operatorname{Frob}_p^b\\circ f$ for some $a,b\\ge0$. These lifts carry the perfect closure of $L$ onto that of $K$.",
+    "hypotheses": "Let $K,L$ be finitely generated fields of positive characteristic with $K$ infinite. Choose algebraic closures $\\bar K,\\bar L$, and let $\\varphi:G_K\\xrightarrow{\\sim}G_L$ be a topological isomorphism of absolute Galois groups.",
     "reference": "Florian Pop, Annals of Mathematics 139 (1994), 145–182. See also Tamás Szamuely, Groupes de Galois de corps de type fini, Séminaire Bourbaki 923 (2004), 403–431. https://www.numdam.org/book-part/SB_2002-2003__45__403_0/",
     "source": "Nyll/NeukirchUchida/Positive/FinitelyGenerated.lean",
     "declaration": "realization_of_fg",
-    "slug": "positive-characteristic"
+    "slug": "positive-characteristic",
+    "summary": "In positive characteristic a Galois isomorphism determines a field isomorphism up to Frobenius.",
+    "work": "szamuely"
   },
   {
     "library": "AnabelianGeometry",
     "title": "Local fields with the upper ramification filtration",
-    "statement": "A continuous isomorphism G_K ≃ G_L preserving the upper ramification groups at each real index is realized by a unique isomorphism of separable closures carrying L onto K. Its conjugation action realizes the given isomorphism on the full absolute Galois groups.",
-    "hypotheses": "K and L are nonarchimedean local fields. The comparison must preserve each level of the upper numbering. The statement covers equal and mixed characteristic, including residue characteristic 2.",
+    "statement": "There is a unique field isomorphism $e:L^{\\mathrm{sep}}\\to K^{\\mathrm{sep}}$ with\n\n$$e(L)=K,\\qquad\\varphi(g)=e^{-1}\\circ g\\circ e\\quad(g\\in G_K).$$\n\nThe statement covers both equal and mixed characteristic, including residue characteristic two.",
+    "hypotheses": "Let $K,L$ be nonarchimedean local fields and let $G_K,G_L$ denote their absolute Galois groups. Suppose a topological isomorphism $\\varphi:G_K\\to G_L$ preserves the upper ramification filtration at every real index, so $\\varphi(G_K^u)=G_L^u$.",
     "reference": "Shinichi Mochizuki, A version of the Grothendieck conjecture for p-adic local fields, Theorem 4.2. For the related maximal pro-p formulation see Victor Abrashkin, Modified proof of a local analogue of the Grothendieck conjecture (2010), Theorem A. https://doi.org/10.5802/jtnb.703",
     "source": "Nyll/NeukirchUchida/Local/Reconstruction.lean",
     "declaration": "filteredPointed",
-    "slug": "filtered-local-fields"
+    "slug": "filtered-local-fields",
+    "summary": "The upper ramification filtration recovers the field isomorphism underlying an isomorphism of local Galois groups.",
+    "work": "mochizuki-local"
   },
   {
     "library": "AnabelianGeometry",
     "title": "Absolute reconstruction of hyperbolic curves",
-    "statement": "A topological isomorphism between the full arithmetic étale fundamental groups determines a unique pair consisting of a base field isomorphism l ≃ k and a curve isomorphism over it. A choice of étale path realizes the given representative. The pair is unique, while the theorem asks only for existence of the path.",
-    "hypotheses": "Take nonempty opens X and Y of smooth proper geometrically integral curves over finitely generated characteristic-zero fields k and l, with geometric base points. The source satisfies 2g − 2 + r > 0, where r counts geometric boundary points. Proper curves and type (1,1) are included. No identification of arithmetic quotients is supplied.",
+    "statement": "Every topological isomorphism\n\n$$\\varphi:\\pi_1^{\\mathrm{ét}}(X,\\bar x)\\xrightarrow{\\ \\sim\\ }\\pi_1^{\\mathrm{ét}}(Y,\\bar y)$$\n\ncomes from a unique semilinear isomorphism. This consists of a field isomorphism $\\sigma:l\\to k$ and a $k$-isomorphism $X\\to Y\\times_{l,\\sigma}k$. Some choice of étale path from the image of $\\bar x$ to $\\bar y$ realizes $\\varphi$. Uniqueness concerns the pair of isomorphisms. No marking of the arithmetic quotients is required.",
+    "hypotheses": "Let $X/k$ and $Y/l$ be nonempty opens of smooth proper geometrically integral curves over finitely generated extensions of $\\mathbf Q$, with geometric points $\\bar x,\\bar y$. Assume $2g_X-2+r_X>0$, where $r_X$ counts the geometric boundary points.",
     "reference": "Shinichi Mochizuki, Absolute anabelian geometry, Theorem 1.3.4 (relative case) and Corollary 1.3.5 (absolute number field case). NYLL combines reconstruction of the field and the curve over finitely generated fields. https://www.kurims.kyoto-u.ac.jp/~motizuki/Absolute%20Anabelian%20Geometry.pdf#page=16",
     "source": "Nyll/AnabelianGeometry/GrothendieckConjecture/Absolute/FinitelyGeneratedFullIsom.lean",
     "declaration": "finitelyGeneratedFullReconstruction",
-    "slug": "absolute-reconstruction"
+    "slug": "absolute-reconstruction",
+    "summary": "The full arithmetic fundamental group determines both the base field and the hyperbolic curve.",
+    "work": "mochizuki-absolute"
   },
   {
     "library": "AnabelianGeometry",
     "title": "Metabelian reconstruction in characteristic zero",
-    "statement": "An isomorphism of the arithmetic groups with metabelian geometric kernel, commuting with the maps to G_k, determines a unique k-isomorphism of curves inducing the specified action on the full geometric abelianization. The action on the abelianization is the comparison used for uniqueness.",
-    "hypotheses": "The base k is finitely generated over ℚ. The curves are nonempty opens of smooth proper geometrically connected curves over k. Choose a separable closure and the generic markings. The source is hyperbolic and its genus and number of geometric boundary points differ as a pair from (1,1). The boundary may be empty.",
+    "statement": "Write $\\Pi_X=\\pi_1^{\\mathrm{ét}}(X)$, $\\Delta_X=\\ker(\\Pi_X\\to G_k)$ and $\\Pi_X^{(2)}=\\Pi_X/\\Delta_X^{(2)}$, using the closed derived series. Use the same notation for $Y$. Every topological isomorphism over $G_k$\n\n$$\\varphi:\\Pi_X^{(2)}\\xrightarrow{\\ \\sim\\ }\\Pi_Y^{(2)}$$\n\ndetermines a unique $k$-isomorphism $f:X\\to Y$ whose induced map $\\Delta_X^{\\mathrm{ab}}\\to\\Delta_Y^{\\mathrm{ab}}$ agrees with the one determined by $\\varphi$. The conclusion allows proper curves.",
+    "hypotheses": "Let $k$ be finitely generated over $\\mathbf Q$. Let $X,Y$ be nonempty opens of smooth proper geometrically connected curves over $k$, with the chosen geometric generic points. Assume $2g_X-2+r_X>0$ and $(g_X,r_X)\\ne(1,1)$, where $r_X$ counts geometric punctures.",
     "reference": "Naganori Yamaguchi, Metabelian geometry of hyperbolic curves I, Theorem A (Theorem 4.1). The numbering follows the v1 paper index in NYLL. https://arxiv.org/abs/2612.06709v1",
     "source": "Nyll/AnabelianGeometry/GrothendieckConjecture/MStep/NumberField/MixedQuotient/MetabelianCurveReconstruction.lean",
     "declaration": "finitelyGeneratedMetabelianCurveReconstruction_of_isSepClosure",
-    "slug": "metabelian-reconstruction"
+    "slug": "metabelian-reconstruction",
+    "summary": "A marked geometrically metabelian isomorphism recovers the curve through its action on geometric abelianization.",
+    "work": "yamaguchi-metabelian"
   },
   {
     "library": "AnabelianGeometry",
     "title": "Three-step reconstruction in characteristic zero",
-    "statement": "A marked outer isomorphism of the arithmetic quotients with three-step solvable geometric kernels determines a unique isomorphism over k realizing its geometric abelian action. The extra step includes the once-punctured elliptic case.",
-    "hypotheses": "Let k be finitely generated over ℚ. Take nonempty opens of smooth proper geometrically integral curves over k. The source satisfies 2g − 2 + r > 0. Use the marked projections to G_k and a coefficient set containing at least one prime.",
+    "statement": "Write $\\Pi_U^{(3)}=\\pi_1^{\\mathrm{ét}}(U)/\\Delta_U^{(3)}$, where $\\Delta_U^{(3)}$ is the third closed derived subgroup of the geometric kernel. For every marked outer isomorphism\n\n$$\\Psi\\in\\operatorname{Isom}^{\\mathrm{out}}_{G_k}\\!\\left(\\Pi_U^{(3)},\\Pi_V^{(3)}\\right)$$\n\nthere exists a unique $k$-isomorphism $f:U\\to V$ inducing the geometric abelian action determined by $\\Psi$ with the indicated coefficient set. This applies also to $(g_U,r_U)=(1,1)$.",
+    "hypotheses": "Let $k$ be finitely generated over $\\mathbf Q$ and let $U,V$ be nonempty opens of smooth proper geometrically integral curves over $k$. Assume $2g_U-2+r_U>0$, where $r_U$ counts the geometric punctures. Choose a coefficient set $\\Sigma$ containing a prime.",
     "reference": "Naganori Yamaguchi, Metabelian geometry of hyperbolic curves I, Proposition 4.2. The numbering follows the v1 paper index in NYLL. https://arxiv.org/abs/2612.06709v1",
     "source": "Nyll/AnabelianGeometry/GrothendieckConjecture/MStep/NumberField/ThreeStep/EtaleThreeStepOpenCurveReconstruction.lean",
     "declaration": "finitelyGeneratedEtaleThreeStepOpenCurveReconstruction_of_hyperbolic",
-    "slug": "three-step-reconstruction"
+    "slug": "three-step-reconstruction",
+    "summary": "Retaining three derived steps includes the once-punctured elliptic case in reconstruction over finitely generated fields.",
+    "work": "yamaguchi-metabelian"
   },
   {
     "library": "AnabelianGeometry",
     "title": "Metabelian reconstruction over a finite field",
-    "statement": "A marked isomorphism between the geometrically metabelian quotients gives a semilinear curve isomorphism. It realizes the induced action on the first arithmetic quotient up to geometric conjugation. This records the action even when the curves are proper.",
-    "hypotheses": "Use a common finite field k and a chosen algebraic closure. Both curves are opens of smooth proper geometrically integral curves with geometric points. The source is hyperbolic of type other than (1,1). The comparison is continuous and commutes with projection to G_k.",
+    "statement": "Write $\\Pi_X^{(j)}=\\pi_1^{\\mathrm{ét}}(X)/\\Delta_X^{(j)}$, where $\\Delta_X^{(j)}$ is the $j$th closed derived subgroup of the geometric kernel, and likewise for $Y$. A topological isomorphism $\\varphi:\\Pi_X^{(2)}\\to\\Pi_Y^{(2)}$ over $G_k$ induces\n\n$$\\varphi_1:\\Pi_X^{(1)}\\xrightarrow{\\ \\sim\\ }\\Pi_Y^{(1)}.$$\n\nThere exists a semilinear isomorphism $X\\to Y$ realizing $\\varphi_1$ up to geometric conjugation. The boundary may be empty.",
+    "hypotheses": "Let $X,Y$ be opens of smooth proper geometrically integral curves over a finite field $k$. Fix an algebraic closure and geometric points. Suppose $2g_X-2+r_X>0$ and $(g_X,r_X)\\ne(1,1)$, with $r_X$ the number of geometric punctures.",
     "reference": "Naganori Yamaguchi, Metabelian geometry of hyperbolic curves I, Theorem 2.7. The numbering follows the v1 paper index in NYLL. https://arxiv.org/abs/2612.06709v1",
     "source": "Nyll/AnabelianGeometry/GrothendieckConjecture/MStep/FiniteField/MixedQuotient/HyperbolicEtaleMetabelian.lean",
     "declaration": "finiteField_etaleMetabelian_hyperbolic_reconstruction",
-    "slug": "finite-field-metabelian"
+    "slug": "finite-field-metabelian",
+    "summary": "Over a finite field, a geometrically metabelian isomorphism gives a semilinear realization on the first arithmetic quotient.",
+    "work": "yamaguchi-metabelian"
   },
   {
     "library": "AnabelianGeometry",
     "title": "Three-step reconstruction over a finite field",
-    "statement": "The existence of a marked isomorphism of the arithmetic three-step quotients implies that the curves are isomorphic as schemes. The conclusion is an existence statement and includes type (1,1).",
-    "hypotheses": "Both curves are smooth, separated, geometrically integral and of finite type over the same finite field, with geometric base points. The source is geometrically hyperbolic. The topological group isomorphism preserves the two projections to the absolute Galois group of the base.",
+    "statement": "One has the implication\n\n$$\\Pi_X^{(3)}\\cong_{G_k}\\Pi_Y^{(3)}\\quad\\Longrightarrow\\quad X\\cong Y\\ \\text{as schemes}.$$\n\nThe group isomorphism must be topological and commute with the marked projections to $G_k$. The assertion gives existence of a scheme isomorphism and includes type $(1,1)$.",
+    "hypotheses": "Let $X,Y$ be smooth separated geometrically integral curves of finite type over a finite field $k$, with geometric base points. Assume $X$ is geometrically hyperbolic. Write $\\Pi_X^{(3)}$ for the quotient of the arithmetic fundamental group by the third closed derived subgroup of its geometric kernel, and likewise for $Y$.",
     "reference": "Naganori Yamaguchi, Metabelian geometry of hyperbolic curves I, finite-field counterpart of Proposition 4.2 as indexed in NYLL. The numbering follows the v1 paper index in NYLL. https://arxiv.org/abs/2612.06709v1",
     "source": "Nyll/AnabelianGeometry/GrothendieckConjecture/MStep/FiniteField/ThreeStep/ThreeStepSmoothCurveReconstruction.lean",
     "declaration": "finiteField_threeStep_smooth_scheme_isomorphism",
-    "slug": "finite-field-three-step"
+    "slug": "finite-field-three-step",
+    "summary": "A marked isomorphism at the third derived step determines the isomorphism class of a hyperbolic curve as a scheme.",
+    "work": "yamaguchi-metabelian"
   },
   {
     "library": "AnabelianGeometry",
     "title": "Tamagawa’s characterization of the geometric subgroup",
-    "statement": "The image of the geometric étale fundamental group is the greatest closed normal subgroup of the arithmetic fundamental group that is topologically finitely generated. This identifies the geometric subgroup from the topological group alone.",
-    "hypotheses": "The curve is smooth of relative dimension one, quasi-compact and quasi-separated over a finitely generated extension of ℚ. Its base change to a separable closure is connected. Choose a geometric point on that base change. Hyperbolicity is unnecessary.",
+    "statement": "The subgroup\n\n$$\\Delta=\\operatorname{im}\\!\\left(\\pi_1^{\\mathrm{ét}}(X_{\\bar k},\\bar x)\\longrightarrow\\Pi\\right)$$\n\nis closed, normal and topologically finitely generated. For every closed normal subgroup $N\\trianglelefteq\\Pi$ that is topologically finitely generated, $N\\subseteq\\Delta$. Thus $\\Delta$ is the greatest such subgroup, without any hyperbolicity assumption.",
+    "hypotheses": "Let $k$ be finitely generated over $\\mathbf Q$. Let $X/k$ be a quasi-compact, quasi-separated smooth curve with connected base change to a separable closure $\\bar k$. Choose a geometric point $\\bar x$ on $X_{\\bar k}$ and write $\\Pi=\\pi_1^{\\mathrm{ét}}(X,\\bar x)$.",
     "reference": "Akio Tamagawa, The Grothendieck conjecture for affine curves, Compositio Mathematica 109 (1997), Proposition 3.2. https://doi.org/10.1023/A:1000114400142",
     "source": "Nyll/AnabelianGeometry/ArithmeticIsomorphisms/GeometricKernel/SmoothCurve.lean",
     "declaration": "isGreatest_geometricImage_of_smoothCurve",
-    "slug": "tamagawa-geometric-subgroup"
+    "slug": "tamagawa-geometric-subgroup",
+    "summary": "The geometric subgroup can be recognized inside the arithmetic fundamental group from its topology and normal subgroups.",
+    "work": "tamagawa-affine"
   },
   {
     "library": "AnabelianGeometry",
     "title": "Belyi’s faithful outer Galois action",
-    "statement": "The absolute Galois group of k acts faithfully by outer automorphisms on the full geometric étale fundamental group of the projective line punctured at 0, 1 and ∞. Thus every nonidentity Galois element has nontrivial outer action.",
-    "hypotheses": "The field k is algebraic over ℚ. Base change the punctured line to an algebraic closure of k and choose any geometric point with separably closed source. The group retains all finite étale covers.",
+    "statement": "The natural outer representation\n\n$$\\rho:G_k\\longrightarrow\\operatorname{Out}\\!\\left(\\pi_1^{\\mathrm{ét}}(U_{\\bar k},\\bar x)\\right)$$\n\nis injective. Equivalently, if the action of $\\sigma\\in G_k$ on the full geometric fundamental group is inner, then $\\sigma=1$.",
+    "hypotheses": "Let $k/\\mathbf Q$ be algebraic, choose an algebraic closure $\\bar k$, and set $U=\\mathbf P^1_k\\setminus\\{0,1,\\infty\\}$. Choose a geometric point $\\bar x$ on $U_{\\bar k}$.",
     "reference": "G. V. Belyĭ, On Galois extensions of a maximal cyclotomic field, Mathematics of the USSR-Izvestiya 14 (1980), 247–256. https://doi.org/10.1070/IM1980v014n02ABEH001096",
     "source": "Nyll/ModuliOfCurves/Belyi/Projective.lean",
     "declaration": "injective",
-    "slug": "belyi-faithfulness"
+    "slug": "belyi-faithfulness",
+    "summary": "The Galois action on the geometric fundamental group of the thrice-punctured line remains faithful after passing to outer automorphisms.",
+    "work": "belyi"
   },
   {
     "library": "ClassFieldTheory",
     "title": "Kerz–Schmidt reciprocity over the integers",
-    "statement": "The Wiesend class group modulo its identity component is topologically isomorphic to the abelianized étale fundamental group. The open subgroups are precisely the norm groups of connected finite étale covers, and all have finite index. Each such cover has a maximal abelian subcover with the same norm group.",
-    "hypotheses": "X is connected and regular, flat, separated and of finite type over Spec ℤ. Choose a geometric point of X. The reciprocity map uses arithmetic Frobenius. The theorem imposes no splitting condition at the real places.",
+    "statement": "Sending the class of each closed point to arithmetic Frobenius induces a topological isomorphism\n\n$$C(X)/D(X)\\xrightarrow{\\ \\sim\\ }\\pi_1^{\\mathrm{ét}}(X,\\bar x)^{\\mathrm{ab}}.$$\n\nA subgroup of $C(X)$ is open if and only if it is the norm group $N_{Y/X}C(Y)$ of a connected finite étale cover $Y\\to X$. Each has finite index. The maximal abelian subcover of $Y$ has the same norm group and realizes the corresponding quotient.",
+    "hypotheses": "Let $X$ be connected and regular, flat, separated and of finite type over $\\operatorname{Spec}\\mathbf Z$. Fix a geometric point $\\bar x$. Write $C(X)$ for the Wiesend class group and $D(X)$ for its identity component.",
     "reference": "Moritz Kerz and Alexander Schmidt, Covering data and higher dimensional global class field theory, Theorem 8.1. https://arxiv.org/abs/0804.3419",
     "source": "Nyll/ClassFieldTheory/HigherDimensional/Mixed/MainTheorem.lean",
     "declaration": "arithmetic_class_field_theory",
-    "slug": "kerz-schmidt-arithmetic"
+    "slug": "kerz-schmidt-arithmetic",
+    "summary": "Arithmetic reciprocity identifies the components of the Wiesend class group with the abelianized étale fundamental group and classifies its open subgroups by norms.",
+    "work": "kerz-schmidt"
   },
   {
     "library": "ClassFieldTheory",
     "title": "Kerz–Schmidt reciprocity over a finite field",
-    "statement": "Reciprocity induces a topological isomorphism in degree zero after quotienting by the identity component. Norms of connected finite étale covers are exactly the open subgroups of finite index. An open subgroup has finite index precisely when its degrees form a nonzero subgroup of ℤ.",
-    "hypotheses": "X is smooth, connected, separated and of finite type over a finite field k. There must be an étale map D → X and a proper k-morphism D → Z to a smooth curve, smooth on a nonempty open of D. Choose a geometric point of X.",
+    "statement": "Put $C=C(X)$, $G=\\pi_1^{\\mathrm{ét}}(X,\\bar x)^{\\mathrm{ab}}$, and let $C_0$ and $G_0$ be the kernels of the degree maps to $\\mathbf Z$ and $\\widehat{\\mathbf Z}$, respectively. Reciprocity gives a topological isomorphism\n\n$$C_0/C_0^\\circ\\xrightarrow{\\ \\sim\\ }G_0,$$\n\nwhere $C_0^\\circ$ is the identity component. An open subgroup $N\\subseteq C$ is a norm group of a connected finite étale cover exactly when\n\n$$[C:N]<\\infty\\quad\\Longleftrightarrow\\quad\\deg N\\ne 0.$$\n\nEach connected finite étale cover has a maximal abelian subcover with the same norm group.",
+    "hypotheses": "Let $X$ be smooth, connected, separated and of finite type over a finite field $k$. Suppose an étale $k$-map $D\\to X$ admits a proper $k$-morphism $D\\to Z$ to a smooth curve, smooth on a nonempty open of $D$. Fix a geometric point $\\bar x$ of $X$.",
     "reference": "Moritz Kerz and Alexander Schmidt, Covering data and higher dimensional global class field theory, Theorem 8.2. https://arxiv.org/abs/0804.3419",
     "source": "Nyll/ClassFieldTheory/HigherDimensional/Wiesend/GeometricReciprocity.lean",
     "declaration": "geometric_reciprocity",
-    "slug": "kerz-schmidt-geometric"
+    "slug": "kerz-schmidt-geometric",
+    "summary": "Over a finite field, the degree map determines which open subgroups of the Wiesend class group are norm groups.",
+    "work": "kerz-schmidt"
   },
   {
     "library": "ClassFieldTheory",
     "title": "Inverting Wiesend reciprocity over a finite field",
-    "statement": "The separated Wiesend class group is the fiber product of the abelianized fundamental group and the discrete integers over the profinite integers. The inverse takes a Galois class together with its integral degree. A class occurs in the image precisely when its profinite degree is an integer.",
-    "hypotheses": "X is smooth and integral over a finite field. The declaration takes a component exact sequence as input. Kerz–Schmidt’s fibration hypothesis supplies one, as does smooth proper reciprocity in the proper case.",
+    "statement": "Write $\\delta:G\\to\\widehat{\\mathbf Z}$ for profinite degree. Giving $\\mathbf Z$ the discrete topology, one has a topological isomorphism\n\n$$C/C^\\circ\\xrightarrow{\\ \\sim\\ }G\\times_{\\widehat{\\mathbf Z}}\\mathbf Z,\\qquad [c]\\longmapsto(\\rho(c),\\deg c).$$\n\nThus the inverse is defined on precisely the pairs $(g,m)$ with $\\delta(g)=m$ in $\\widehat{\\mathbf Z}$. The isomorphism is conditional on the component sequence, which the geometric reciprocity theorem supplies under its fibration hypothesis.",
+    "hypotheses": "Let $X$ be smooth and integral over a finite field, with geometric point $\\bar x$. Write $C=C(X)$ for the Wiesend class group and $G=\\pi_1^{\\mathrm{ét}}(X,\\bar x)^{\\mathrm{ab}}$. Assume the component exact sequence for reciprocity $\\rho$, including its degree-zero comparison.",
     "reference": "Moritz Kerz and Alexander Schmidt, Covering data and higher dimensional global class field theory, Theorem 8.2. https://arxiv.org/abs/0804.3419",
     "source": "Nyll/ClassFieldTheory/HigherDimensional/Wiesend/ComponentArithmetic.lean",
     "declaration": "arithmeticEquiv",
-    "slug": "wiesend-inverse"
+    "slug": "wiesend-inverse",
+    "summary": "Recording the integral degree gives an explicit inverse to geometric reciprocity on the separated class group.",
+    "work": "kerz-schmidt"
   },
   {
     "library": "ClassFieldTheory",
     "title": "The inverse Artin map on Frobenius classes",
-    "statement": "The inverse of the component isomorphism takes the arithmetic Frobenius of a closed point x to the component of the zero-cycle [x]. This gives an inverse on cycle classes without choosing a representative for the preimage.",
-    "hypotheses": "X is integral, separated and of finite type over Spec ℤ, with a geometric base point. The formula takes an arithmetic reciprocity sequence as input, supplied in particular for regular X dominant over Spec ℤ.",
+    "statement": "For each closed point $x$ of $X$,\n\n$$\\bar\\rho^{-1}(\\operatorname{Frob}_x)=[x]\\bmod C(X)^\\circ.$$\n\nHere $\\operatorname{Frob}_x$ is arithmetic Frobenius and $[x]$ denotes the image of the zero-cycle supported at $x$ in the Wiesend class group.",
+    "hypotheses": "Let $X$ be integral, separated and of finite type over $\\operatorname{Spec}\\mathbf Z$, with geometric point $\\bar x$. Assume the arithmetic reciprocity sequence, and let $\\bar\\rho:C(X)/C(X)^\\circ\\to\\pi_1^{\\mathrm{ét}}(X,\\bar x)^{\\mathrm{ab}}$ be its component isomorphism.",
     "reference": "Götz Wiesend, Class field theory for arithmetic schemes, Mathematische Zeitschrift 256 (2007). See also Kerz and Schmidt, Theorem 8.1. https://doi.org/10.1007/s00209-006-0095-y",
     "source": "Nyll/ClassFieldTheory/HigherDimensional/Mixed/ArithmeticComponents.lean",
     "declaration": "componentEquiv_symm_frobenius",
-    "slug": "inverse-artin-map"
+    "slug": "inverse-artin-map",
+    "summary": "The inverse Artin map sends the Frobenius of a closed point back to its cycle class.",
+    "work": "wiesend"
   },
   {
     "library": "ClassFieldTheory",
     "title": "Norm groups and complete splitting",
-    "statement": "A closed point x splits completely in a finite abelian cover precisely when the class of [x] belongs to the norm subgroup of that cover. In the Lean statement, every point above x must induce an isomorphism of residue fields.",
-    "hypotheses": "X is regular, integral, separated and of finite type over Spec ℤ, with dominant structure morphism. The cover W → X is finite étale and Galois with abelian automorphism group.",
+    "statement": "Put $N_f=N_{W/X}C(W)\\subseteq C(X)$. For every closed point $x\\in X$, its class in the Wiesend group satisfies\n\n$$[x]\\in N_f\\iff x\\text{ splits completely in }W.$$\n\nExplicitly, the condition on the right means that $\\kappa(x)\\to\\kappa(w)$ is an isomorphism for every $w$ above $x$.",
+    "hypotheses": "Let $X$ be regular, integral, separated and of finite type over $\\operatorname{Spec}\\mathbf Z$, with dominant structure morphism. Let $f:W\\to X$ be a finite étale Galois cover with abelian automorphism group.",
     "reference": "Arithmetic Frobenius and the norm quotient in Kerz and Schmidt, Covering data and higher dimensional global class field theory, Theorem 8.1. https://arxiv.org/abs/0804.3419",
     "source": "Nyll/ClassFieldTheory/HigherDimensional/Mixed/ArithmeticSplitting.lean",
     "declaration": "point_mem_normSubgroup_iff_split",
-    "slug": "norm-groups-splitting"
+    "slug": "norm-groups-splitting",
+    "summary": "Complete splitting in an abelian cover can be tested by membership in a norm subgroup.",
+    "work": "kerz-schmidt"
   },
   {
     "library": "ClassFieldTheory",
     "title": "Tame reciprocity over finite fields",
-    "statement": "For the tame class group, norm subgroups from connected tame finite étale covers are exactly the subgroups of finite index. This is equivalent to having nonzero degree image. The degree-zero comparison is an isomorphism of finite groups.",
-    "hypotheses": "X is a smooth, connected, separated scheme of finite type over a finite field. Choose a geometric base point. There is no fibration hypothesis in this tame version.",
+    "statement": "Reciprocity is injective and induces an isomorphism of finite groups\n\n$$\\ker(C^t\\to\\mathbf Z)\\xrightarrow{\\ \\sim\\ }\\ker(G^t\\to\\widehat{\\mathbf Z}).$$\n\nFor $N\\subseteq C^t$, being the norm subgroup of a connected tame finite étale cover is equivalent to $[C^t:N]<\\infty$, and also to $\\deg N\\ne0$. No fibration over a curve is required.",
+    "hypotheses": "Let $X$ be smooth, connected, separated and of finite type over a finite field, with geometric point $\\bar x$. Write $C^t=C^t(X)$ for its tame class group and $G^t=\\pi_1^t(X,\\bar x)^{\\mathrm{ab}}$ for the abelianized tame fundamental group.",
     "reference": "Moritz Kerz and Alexander Schmidt, Covering data and higher dimensional global class field theory, Theorem 8.3. https://arxiv.org/abs/0804.3419",
     "source": "Nyll/ClassFieldTheory/HigherDimensional/Wiesend/TameGeometric.lean",
     "declaration": "tame_geometric_reciprocity",
-    "slug": "tame-finite-fields"
+    "slug": "tame-finite-fields",
+    "summary": "Tame reciprocity over a finite field identifies two finite degree-zero groups and classifies finite-index subgroups by norms.",
+    "work": "kerz-schmidt"
   },
   {
     "library": "ClassFieldTheory",
     "title": "Tame reciprocity over the integers",
-    "statement": "Reciprocity identifies the tame class group modulo the identity component with the tame abelian fundamental group. Both resulting groups are finite. The theorem also supplies the norm correspondence and the maximal abelian subcover.",
-    "hypotheses": "X is connected, regular, flat, separated and of finite type over Spec ℤ. The relative map here is the structure morphism to Spec ℤ itself. A geometric base point fixes the fundamental group.",
+    "statement": "Reciprocity induces a topological isomorphism of finite groups\n\n$$C^t(X)/C^t(X)^\\circ\\xrightarrow{\\ \\sim\\ }\\pi_1^t(X,\\bar x)^{\\mathrm{ab}},$$\n\nwhere $C^t(X)^\\circ$ is the identity component. The open subgroups of $C^t(X)$ are precisely the norm subgroups of connected tame finite étale covers. Passing to the maximal abelian subcover preserves the norm subgroup.",
+    "hypotheses": "Let $X$ be connected and regular, flat, separated and of finite type over $\\operatorname{Spec}\\mathbf Z$, with geometric point $\\bar x$. Take tameness relative to the structure morphism.",
     "reference": "Moritz Kerz and Alexander Schmidt, Covering data and higher dimensional global class field theory, Theorem 8.3. https://arxiv.org/abs/0804.3419",
     "source": "Nyll/ClassFieldTheory/HigherDimensional/Mixed/TameArithmetic.lean",
     "declaration": "tame_arithmetic_reciprocity",
-    "slug": "tame-arithmetic"
+    "slug": "tame-arithmetic",
+    "summary": "Arithmetic tame reciprocity identifies the component group of the tame class group with a finite fundamental group quotient.",
+    "work": "kerz-schmidt"
   },
   {
     "library": "ClassFieldTheory",
     "title": "Relative reciprocity over a finite-field curve",
-    "statement": "Impose the tame local conditions at the places with center on the base curve. An open subgroup of the relative class group comes from a norm precisely when it has finite index, or equivalently when its degree image is nonzero. The norm quotient is the Galois group of the maximal abelian subcover.",
-    "hypotheses": "X is smooth, connected, separated and of finite type over a finite field k. The k-morphism X → R to a smooth k-curve is smooth on a nonempty open of X. Choose a geometric point of X.",
+    "statement": "An open subgroup $N\\subseteq C$ is the norm subgroup of a connected relatively tame finite étale cover if and only if\n\n$$[C:N]<\\infty\\quad\\Longleftrightarrow\\quad\\deg N\\ne0.$$\n\nIf $W\\to X$ is such a cover and $V\\to X$ its maximal abelian subcover, then $N_{W/X}=N_{V/X}$ and reciprocity identifies $C/N_{W/X}$ with $\\operatorname{Gal}(V/X)$.",
+    "hypotheses": "Let $X$ be smooth, connected, separated and of finite type over a finite field $k$, with geometric point $\\bar x$. Let $g:X\\to R$ be a $k$-morphism to a smooth $k$-curve, smooth on a nonempty open of $X$. Write $C=C(X/R)$ for the class group with tame conditions at places centered on $R$.",
     "reference": "Moritz Kerz and Alexander Schmidt, Covering data and higher dimensional global class field theory, Theorem 8.12. https://arxiv.org/abs/0804.3419",
     "source": "Nyll/ClassFieldTheory/HigherDimensional/Wiesend/RelativeGeometric.lean",
     "declaration": "relative_geometric_reciprocity",
-    "slug": "relative-finite-fields"
+    "slug": "relative-finite-fields",
+    "summary": "Relative tameness over a curve gives a norm criterion in terms of degree.",
+    "work": "kerz-schmidt"
   },
   {
     "library": "ClassFieldTheory",
     "title": "Relative reciprocity over an arithmetic curve",
-    "statement": "Relative reciprocity gives the exact sequence of topological groups and the open subgroup correspondence. Every connected relatively tame finite étale cover has a maximal abelian subcover realizing its norm quotient.",
-    "hypotheses": "Let X be connected and regular, flat, separated and of finite type over Spec ℤ. Take a map to a connected regular separated scheme R of finite type over Spec ℤ of dimension at most one. The statement requires no smoothness assumption on the generic fiber.",
+    "statement": "Let $C=C(X/R)$ and let $G$ be the relatively tame abelian quotient of $\\pi_1^{\\mathrm{ét}}(X,\\bar x)$. Relative reciprocity gives an exact sequence\n\n$$0\\longrightarrow C^\\circ\\longrightarrow C\\xrightarrow{\\ \\rho\\ }G\\longrightarrow0,$$\n\nand identifies $C/C^\\circ$ with $G$ topologically. The open subgroups of $C$ are precisely the norm groups of connected relatively tame finite étale covers. Each quotient is realized by the maximal abelian subcover.",
+    "hypotheses": "Let $X$ be connected and regular, flat, separated and of finite type over $\\operatorname{Spec}\\mathbf Z$. Let $g:X\\to R$ be a morphism to a connected regular separated scheme of finite type over $\\operatorname{Spec}\\mathbf Z$ with $\\dim R\\le1$. Fix a geometric point $\\bar x$ of $X$.",
     "reference": "Moritz Kerz and Alexander Schmidt, Covering data and higher dimensional global class field theory, Theorem 8.12. https://arxiv.org/abs/0804.3419",
     "source": "Nyll/ClassFieldTheory/HigherDimensional/Mixed/TameArithmetic.lean",
     "declaration": "relative_arithmetic_reciprocity",
-    "slug": "relative-arithmetic"
+    "slug": "relative-arithmetic",
+    "summary": "Relative arithmetic reciprocity describes the abelian covers subject to tame conditions over a base of dimension at most one.",
+    "work": "kerz-schmidt"
   },
   {
     "library": "ClassFieldTheory",
     "title": "Kato–Saito reciprocity for proper arithmetic schemes",
-    "statement": "The zero-cycle Artin map descends uniquely to an isomorphism of finite groups from CH₀(X) to the quotient of the abelianized fundamental group in which all real places split. Killing real inertia is part of the comparison.",
-    "hypotheses": "X is connected and regular, proper and flat over Spec ℤ. Choose a geometric point. The Chow group uses ordinary rational equivalence.",
+    "statement": "There is a unique homomorphism taking each zero-cycle to its Artin image modulo $I_\\infty$. It is an isomorphism of finite groups\n\n$$\\begin{gathered}\\rho_X:\\mathrm{CH}_0(X)\\xrightarrow{\\ \\sim\\ }G/I_\\infty,\\\\ [x]\\longmapsto\\operatorname{Frob}_x\\bmod I_\\infty.\\end{gathered}$$\n\nThe source uses ordinary rational equivalence. The quotient on the right imposes splitting at the real places.",
+    "hypotheses": "Let $p:X\\to\\operatorname{Spec}\\mathbf Z$ be proper and flat, with $X$ connected and regular. Choose a geometric point $\\bar x$. In $G=\\pi_1^{\\mathrm{ét}}(X,\\bar x)^{\\mathrm{ab}}$, let $I_\\infty$ be the subgroup generated by real inertia.",
     "reference": "Kazuya Kato and Shuji Saito, Global class field theory of arithmetic schemes, Contemporary Mathematics 55 (1986), 255–331. See also Kerz and Schmidt, Theorem 9.2. https://arxiv.org/abs/0804.3419",
     "source": "Nyll/ClassFieldTheory/HigherDimensional/Mixed/KatoSaito.lean",
     "declaration": "arithmetic_kato_saito",
-    "slug": "kato-saito-arithmetic"
+    "slug": "kato-saito-arithmetic",
+    "summary": "On a proper arithmetic scheme the Artin map identifies the Chow group of zero-cycles with the abelian quotient in which all real places split.",
+    "work": "kerz-schmidt"
   },
   {
     "library": "ClassFieldTheory",
     "title": "Kato–Saito reciprocity for smooth proper varieties",
-    "statement": "Closed-point Frobenius defines an injective map on CH₀(X) with dense image in the abelianized étale fundamental group. The subgroup of degree-zero cycles modulo rational equivalence is finite. Integral degree accounts for the restriction on the full image.",
-    "hypotheses": "X is smooth, proper and integral over a finite field, in any dimension, with a geometric base point. The statement does not require a choice of fibration.",
+    "statement": "The rule on closed points descends to an injective homomorphism with dense image\n\n$$\\rho_X:\\mathrm{CH}_0(X)\\longrightarrow G,\\qquad [x]\\longmapsto\\operatorname{Frob}_x.$$\n\nIts image is determined exactly by degree. Under the canonical inclusion $\\mathbf Z\\subset\\widehat{\\mathbf Z}$ one has\n\n$$\\delta(\\rho_X([x]))=[\\kappa(x):k],\\qquad\\operatorname{im}\\rho_X=\\delta^{-1}(\\mathbf Z).$$\n\nIn particular, reciprocity induces an isomorphism of finite groups\n\n$$\\mathrm{CH}_0(X)^0=\\ker(\\deg:\\mathrm{CH}_0(X)\\to\\mathbf Z)\\xrightarrow{\\ \\sim\\ }\\ker\\delta.$$",
+    "hypotheses": "Let $X$ be smooth, proper and integral over a finite field $k$. Fix a geometric point $\\bar x$ and put $G=\\pi_1^{\\mathrm{ét}}(X,\\bar x)^{\\mathrm{ab}}$. Write $\\delta:G\\to\\operatorname{Gal}(\\bar k/k)\\simeq\\widehat{\\mathbf Z}$ for the structural map, with arithmetic Frobenius corresponding to $1$.",
     "reference": "Kazuya Kato and Shuji Saito, Unramified class field theory of arithmetical surfaces, Annals of Mathematics 118 (1983), 241–275. See also Kerz and Schmidt, Theorem 9.2. https://annals.math.princeton.edu/1983/118-2/p02",
     "source": "Nyll/ClassFieldTheory/HigherDimensional/Wiesend/ProperReciprocity.lean",
     "declaration": "proper_isClassFieldTheory",
-    "slug": "kato-saito-geometric"
+    "slug": "kato-saito-geometric",
+    "summary": "Reciprocity embeds the Chow group as the subgroup of integral degree in the abelianized fundamental group.",
+    "work": "kato-saito-1983"
   },
   {
     "library": "ClassFieldTheory",
     "title": "Relative Milnor K-cohomology on an arithmetic surface",
-    "statement": "The Kato–Saito class group of the open surface, obtained by taking the limit of degree-two relative Milnor K-cohomology groups over boundary moduli, is topologically isomorphic to the full abelianized étale fundamental group. The inverse takes Frobenius classes to the corresponding interior cycles.",
-    "hypotheses": "U is a regular integral open, dominant over Spec ℤ, in a normal integral proper arithmetic surface X of Krull dimension two. Every finite set of points of X lies in a common affine open. The function field of U contains a totally complex number field. The Lean statement records that X is Noetherian and Jacobson.",
+    "statement": "For boundary moduli $D$ write $\\mathcal K^M_{2,(X,D)}$ for the relative Milnor $K$-sheaf. Reciprocity gives a topological isomorphism\n\n$$\\varprojlim_D H^2(X,\\mathcal K^M_{2,(X,D)})\\xrightarrow{\\ \\sim\\ }\\pi_1^{\\mathrm{ét}}(U,\\bar u)^{\\mathrm{ab}}.$$\n\nThe inverse sends the Frobenius of a closed point of $U$ to its compatible interior cycle classes.",
+    "hypotheses": "Let $U$ be an integral regular open, dominant over $\\operatorname{Spec}\\mathbf Z$, in a normal integral proper arithmetic surface $X$ of dimension two. Assume $X$ is Noetherian and Jacobson, every finite set of its points lies in an affine open, and the function field contains a totally complex number field.",
     "reference": "Kazuya Kato and Shuji Saito, Global class field theory of arithmetic schemes, Contemporary Mathematics 55 (1986), 255–331. The comparison here uses a normal compactification of dimension two. https://doi.org/10.1090/conm/055.1/862639",
     "source": "Nyll/ClassFieldTheory/HigherDimensional/KatoSaito/SurfaceFundamental.lean",
     "declaration": "reciprocity",
-    "slug": "relative-milnor-cohomology"
+    "slug": "relative-milnor-cohomology",
+    "summary": "Relative Milnor K-cohomology of an arithmetic surface recovers the abelianized étale fundamental group of its regular open.",
+    "work": "kato-saito-1986"
   },
   {
     "library": "ClassFieldTheory",
     "title": "Classical idèles and zero-cycles on a proper curve",
-    "statement": "The idèle quotient that divides out the local units at the closed points of the proper curve is canonically isomorphic to CH₀ of the curve. The comparison retains the full integer degree. Both directions are available through the group equivalence.",
-    "hypotheses": "Take a smooth proper integral curve over a finite field. The places are those of its function field corresponding to the closed points of the curve.",
+    "statement": "The divisor map induces a canonical group isomorphism\n\n$$\\begin{gathered}\\frac{\\mathbf A_K^\\times}{K^\\times\\prod_x\\mathcal O_x^\\times}\\xrightarrow{\\ \\sim\\ }\\mathrm{CH}_0(C),\\\\ (a_x)_x\\longmapsto\\left[\\sum_x v_x(a_x)x\\right].\\end{gathered}$$\n\nThe sum is finite because almost all components are units. No degree-zero restriction is imposed.",
+    "hypotheses": "Let $C$ be a smooth proper integral curve over a finite field, with function field $K$. For each closed point $x$ write $\\mathcal O_x$ for the valuation ring of the completion $K_x$, and let $\\mathbf A_K^\\times$ be the idèle group.",
     "reference": "The idèle description of divisor classes in dimension one, compared with Kerz and Schmidt, Covering data and higher dimensional global class field theory, §§7–9. https://arxiv.org/abs/0804.3419",
     "source": "Nyll/ClassFieldTheory/HigherDimensional/Wiesend/ClassicalChow.lean",
     "declaration": "ideleChowEquiv",
-    "slug": "ideles-and-zero-cycles"
+    "slug": "ideles-and-zero-cycles",
+    "summary": "The valuations of an idèle give a zero-cycle, and principal idèles give precisely rational equivalence.",
+    "work": "kerz-schmidt"
   },
   {
     "library": "ClassFieldTheory",
     "title": "Arithmetic zero-cycles and the ideal class group",
-    "statement": "On the full arithmetic curve of a number field, ordinary zero-cycle classes identify with the ideal class group of its ring of integers. Properness ensures that every finite place occurs in the comparison.",
-    "hypotheses": "K is a number field. The integral scheme X comes with an open immersion into Spec 𝒪_K and a proper structure map to Spec ℤ. The target is the ordinary ideal class group.",
+    "statement": "There is a group isomorphism\n\n$$\\mathrm{CH}_0(X)\\xrightarrow{\\ \\sim\\ }\\operatorname{Cl}(\\mathcal O_K).$$\n\nProperness ensures that every finite place occurs. Under the divisor description a closed point corresponds to a prime ideal, and principal divisors correspond to principal fractional ideals.",
+    "hypotheses": "Let $K$ be a number field and let $X$ be integral with an open immersion into $\\operatorname{Spec}\\mathcal O_K$. Assume that $X\\to\\operatorname{Spec}\\mathbf Z$ is proper.",
     "reference": "The divisor description of the ideal class group for Dedekind domains and the arithmetic specialization of Kerz and Schmidt, Theorem 9.2. https://arxiv.org/abs/0804.3419",
     "source": "Nyll/ClassFieldTheory/HigherDimensional/Mixed/HorizontalChow.lean",
     "declaration": "horizontalClassGroupEquiv",
-    "slug": "arithmetic-zero-cycles"
+    "slug": "arithmetic-zero-cycles",
+    "summary": "On the arithmetic curve of a number field, zero-cycle classes are ideal classes.",
+    "work": "kerz-schmidt"
   },
   {
     "library": "ProCGroups",
     "title": "Shapiro’s lemma for closed subgroups",
-    "statement": "Restricting cochains to H and evaluating at the identity gives a natural additive isomorphism Hⁿ_cont(G, Coind_H^G A) ≃ Hⁿ_cont(H, A) in every degree. The groups here are computed from continuous cochains.",
-    "hypotheses": "G is profinite, H is any closed subgroup and A is a topological ℤ-module with a continuous H-action. The degree n is nonnegative. The proof also covers coefficients without the discrete topology.",
+    "statement": "For every $n\\ge0$, restriction of cochains to $H$ followed by evaluation at $1\\in G$ induces an additive isomorphism\n\n$$H^n_{\\mathrm{cont}}\\bigl(G,\\operatorname{Coind}_H^G A\\bigr)\\xrightarrow{\\ \\sim\\ } H^n_{\\mathrm{cont}}(H,A).$$\n\nBoth sides use continuous cochains. Neither openness of $H$ nor discreteness of $A$ is required.",
+    "hypotheses": "Let $G$ be a profinite group, $H\\le G$ a closed subgroup and $A$ a topological $\\mathbf Z$-module with a continuous $H$-action.",
     "reference": "Luis Ribes and Pavel Zalesskii, Profinite Groups, second edition (2010), Theorem 6.10.5. https://doi.org/10.1007/978-3-642-01642-4",
     "source": "Nyll/GaloisCohomology/ClosedShapiro/ShapiroEquivalence.lean",
     "declaration": "closedShapiroEquiv",
-    "slug": "closed-shapiro"
+    "slug": "closed-shapiro",
+    "summary": "Shapiro’s lemma for continuous cochains applies to arbitrary closed subgroups and allows nondiscrete coefficients.",
+    "work": "ribes-zalesskii-2010"
   },
   {
     "library": "ProCGroups",
     "title": "Cohomological dimension of a closed subgroup",
-    "statement": "If the p-part of the supernatural index of H in G is finite, then H and G have the same p-cohomological dimension whenever the dimension of G is finite. The subgroup may have infinite index.",
-    "hypotheses": "Let p be prime and H a closed subgroup of a profinite group G. Assume cdₚ(G) is finite and the exponent of p in the supernatural index [G : H] is finite.",
+    "statement": "If $\\operatorname{cd}_p G<\\infty$ and $v_p([G:H])<\\infty$, then\n\n$$\\operatorname{cd}_p H=\\operatorname{cd}_p G.$$\n\nThe exponents at primes other than $p$ need not be finite.",
+    "hypotheses": "Let $p$ be prime and let $H$ be a closed subgroup of a profinite group $G$. For the supernatural index $[G:H]$, write $v_p([G:H])$ for its exponent at $p$.",
     "reference": "Luis Ribes and Pavel Zalesskii, Profinite Groups, second edition (2010), Theorem 7.3.1(2). https://doi.org/10.1007/978-3-642-01642-4",
     "source": "Nyll/GaloisCohomology/Dimension/ClosedEquality.lean",
     "declaration": "pDimension_eq_of_finite_index_exponent",
-    "slug": "subgroup-dimension"
+    "slug": "subgroup-dimension",
+    "summary": "A closed subgroup can have infinite index and still have the same p-cohomological dimension as the ambient group.",
+    "work": "ribes-zalesskii-2010"
   },
   {
     "library": "ProCGroups",
     "title": "Cohomological dimension in a profinite extension",
-    "statement": "The kernel and quotient bound the cohomological dimension of an extension by the inequality cdₚ(G) ≤ cdₚ(K) + cdₚ(G/K). The inequality allows infinite dimensions.",
-    "hypotheses": "G is a profinite group, K is a closed normal subgroup and p is a prime. The quotient carries its profinite topology.",
+    "statement": "For the exact sequence $1\\to K\\to G\\to G/K\\to1$ one has\n\n$$\\operatorname{cd}_p G\\le\\operatorname{cd}_p K+\\operatorname{cd}_p(G/K).$$\n\nThe inequality is in $\\mathbf N\\cup\\{\\infty\\}$ and places no finiteness assumption on either dimension.",
+    "hypotheses": "Let $p$ be prime and let $K$ be a closed normal subgroup of a profinite group $G$. Give $G/K$ the quotient topology.",
     "reference": "Luis Ribes and Pavel Zalesskii, Profinite Groups, second edition (2010), Proposition 7.4.2(a). https://doi.org/10.1007/978-3-642-01642-4",
     "source": "Nyll/GaloisCohomology/Dimension/Extension/Subadditivity.lean",
     "declaration": "pDimension_le_add_quotient",
-    "slug": "extension-dimension"
+    "slug": "extension-dimension",
+    "summary": "The p-cohomological dimensions of the kernel and quotient give an upper bound for that of an extension.",
+    "work": "ribes-zalesskii-2010"
   },
   {
     "library": "ProCGroups",
     "title": "Four criteria for a free pro-p group",
-    "statement": "For a pro-p group G, the following are equivalent. Its p-cohomological dimension is at most one. Its second continuous cohomology with trivial coefficients in 𝔽ₚ vanishes. It is free pro-p. It is projective among profinite groups.",
-    "hypotheses": "Fix a prime p. The profinite group G has a neighborhood basis of open normal subgroups whose quotients are finite p-groups. There is no finite generation assumption.",
+    "statement": "The following four conditions are equivalent.\n\n**(i)** $\\operatorname{cd}_p G\\le1$.\n\n**(ii)** The second continuous cohomology group with trivial coefficients vanishes.\n\n$$H^2_{\\mathrm{cont}}(G,\\mathbf F_p)=0.$$\n\n**(iii)** $G$ is free pro-$p$.\n\n**(iv)** $G$ is projective among profinite groups. For every continuous epimorphism $E\\twoheadrightarrow B$, each continuous homomorphism $G\\to B$ lifts to a continuous homomorphism $G\\to E$.\n\nNo finite generation assumption is needed.",
+    "hypotheses": "Let $p$ be prime and let $G$ be a pro-$p$ group. Give $\\mathbf F_p$ the trivial $G$-action.",
     "reference": "Luis Ribes and Pavel Zalesskii, Profinite Groups, second edition (2010), Theorem 7.7.4. https://doi.org/10.1007/978-3-642-01642-4",
     "source": "Nyll/GaloisCohomology/Dimension/Projectivity/FreeCriterion.lean",
     "declaration": "freeProP_tfae",
-    "slug": "free-pro-p"
+    "slug": "free-pro-p",
+    "summary": "Vanishing of the second cohomology group with trivial coefficients characterizes free pro-p groups.",
+    "work": "ribes-zalesskii-2010"
   },
   {
     "library": "ProCGroups",
     "title": "Strong completeness under bounded Fitting height",
-    "statement": "Every subgroup of finite abstract index in G is open. Thus the topology of G is determined by its abstract finite-index subgroups under the stated uniform bound.",
-    "hypotheses": "G is a topologically finitely generated profinite group. One integer n must bound the lengths of normal series with nilpotent factors in all continuous finite quotients of G. In particular, all those quotients are soluble.",
+    "statement": "Then every subgroup $H\\le G$ satisfies\n\n$$[G:H]<\\infty\\quad\\Longrightarrow\\quad H\\text{ is open in }G.$$\n\nIn particular, even if $H$ is initially given only as an abstract subgroup of finite index, its openness follows from the uniform bound.",
+    "hypotheses": "Let $G$ be a topologically finitely generated profinite group. Suppose there is an integer $n$ such that every quotient $G/U$ by an open normal subgroup has a normal series of length at most $n$ with nilpotent factors.",
     "reference": "Luis Ribes and Pavel Zalesskii, Profinite Groups, second edition (2010), Theorem 4.2.7. https://doi.org/10.1007/978-3-642-01642-4",
     "source": "Nyll/ProCGroups/StrongCompleteness/BoundedFittingHeight.lean",
     "declaration": "isStronglyComplete_of_bounded_fittingHeight",
-    "slug": "strong-completeness"
+    "slug": "strong-completeness",
+    "summary": "A uniform bound on the Fitting heights of the finite quotients gives strong completeness.",
+    "work": "ribes-zalesskii-2010"
   },
   {
     "library": "ProCGroups",
     "title": "The completed tensor product as a separated completion",
-    "statement": "The canonical map on algebraic tensors extends to a topological additive isomorphism from the separated completion of the algebraic tensor product to the completed tensor product. The topology here is induced by the finite quotient maps.",
-    "hypotheses": "Over a ring Λ, A is a right module whose additive group is profinite and whose multiplication by each fixed scalar is continuous. B is a left module equipped with a compact Hausdorff topology. The assertion concerns the separated completion and does not require the original map of tensors to be injective.",
+    "statement": "The canonical map on algebraic tensors extends to an isomorphism of topological additive groups\n\n$$\\operatorname{Completion}(A\\otimes_\\Lambda B)\\xrightarrow{\\ \\sim\\ } A\\widehat{\\otimes}_\\Lambda B.$$\n\nThis uses the separated completion even when the original map on algebraic tensors has a kernel.",
+    "hypotheses": "Let $\\Lambda$ be a ring. Let $A$ be a right $\\Lambda$-module with profinite additive group and continuous multiplication by each fixed scalar. Let $B$ be a left $\\Lambda$-module with compact Hausdorff topology. Give $A\\otimes_\\Lambda B$ the topology induced by the finite quotient maps.",
     "reference": "Luis Ribes and Pavel Zalesskii, Profinite Groups, second edition (2010), Lemma 5.5.1. https://doi.org/10.1007/978-3-642-01642-4",
     "source": "Nyll/ProCGroups/CompletedGroupAlgebra/ProfiniteModules/AbstractTensor/SeparatedCompletion.lean",
     "declaration": "completionEquiv",
-    "slug": "completed-tensor-product"
+    "slug": "completed-tensor-product",
+    "summary": "The completed tensor product is the separated completion of the algebraic tensor product for the finite-quotient topology.",
+    "work": "ribes-zalesskii-2010"
   },
   {
     "library": "ProCGroups",
     "title": "The cartesian kernel of a free pro-C product",
-    "statement": "The kernel of the canonical projection from the free pro-C product of A and B to A × B is free pro-C on the pointed profinite space of mixed commutators a⁻¹b⁻¹ab. The distinguished point is the identity.",
-    "hypotheses": "C is a variety of finite groups closed under extensions. Both A and B are pro-C groups, and their continuous maps to the ambient group satisfy the universal property of the free pro-C product.",
+    "statement": "The cartesian subgroup\n\n$$K=\\ker\\bigl(F\\longrightarrow A\\times B\\bigr)$$\n\nis free pro-$\\mathcal C$ on the pointed profinite space\n\n$$\\bigl(\\{a^{-1}b^{-1}ab:a\\in A,\\ b\\in B\\},1\\bigr).$$\n\nIts basis map is the inclusion of this space in $K$, with the base point sent to the identity.",
+    "hypotheses": "Let $\\mathcal C$ be an extension-closed variety of finite groups, let $A,B$ be pro-$\\mathcal C$ groups, and let $F=A\\amalg_{\\mathcal C} B$ be their free pro-$\\mathcal C$ product. View the factors in $F$.",
     "reference": "Luis Ribes and Pavel Zalesskii, Profinite Groups, second edition (2010), Theorem 9.1.6. https://doi.org/10.1007/978-3-642-01642-4",
     "source": "Nyll/ProCGroups/FreeProducts/Cartesian/Freeness.lean",
     "declaration": "cartesianSubgroup_pointedFree",
-    "slug": "cartesian-kernel"
+    "slug": "cartesian-kernel",
+    "summary": "The kernel of the projection from a free pro-C product to the direct product has a pointed free basis of mixed commutators.",
+    "work": "ribes-zalesskii-2010"
   },
   {
     "library": "ProCGroups",
     "title": "Closed embeddings of free pro-C products",
-    "statement": "Continuous injections of two factors into corresponding larger factors induce a closed topological embedding of their free pro-C products. This applies in particular to a pair of closed subgroups.",
-    "hypotheses": "Take an extension-closed variety C of finite groups, four pro-C groups A, B, X and Y, and continuous injective homomorphisms A → X and B → Y. Use the free pro-C products for the two pairs.",
+    "statement": "The homomorphism determined by the two factor maps\n\n$$f\\amalg g:A\\amalg_{\\mathcal C}B\\longrightarrow X\\amalg_{\\mathcal C}Y$$\n\nis a closed topological embedding. Thus the source is isomorphic, as a topological group, to the closed subgroup generated by the two images.",
+    "hypotheses": "Let $\\mathcal C$ be an extension-closed variety of finite groups. Let $f:A\\to X$ and $g:B\\to Y$ be continuous injective homomorphisms of pro-$\\mathcal C$ groups.",
     "reference": "Luis Ribes and Pavel Zalesskii, Profinite Groups, second edition (2010), Corollary 9.1.7. https://doi.org/10.1007/978-3-642-01642-4",
     "source": "Nyll/ProCGroups/FreeProducts/Embeddings/ClosedEmbedding.lean",
     "declaration": "isClosedEmbedding_mapFactors",
-    "slug": "free-product-embeddings"
+    "slug": "free-product-embeddings",
+    "summary": "Inclusions of the factors induce a closed embedding of free pro-C products.",
+    "work": "ribes-zalesskii-2010"
   }
 ]

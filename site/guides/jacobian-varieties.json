@@ -61,6 +61,15 @@
       "doi": "10.1007/978-1-4612-1035-1",
       "url": "https://link.springer.com/book/10.1007/978-1-4612-1035-1",
       "note": "Chapters III and V treat maps from curves to commutative groups and generalized Jacobians."
+    },
+    {
+      "id": "deligne-weil-i",
+      "type": "article",
+      "author": "Pierre Deligne",
+      "title": "La conjecture de Weil. I",
+      "url": "https://jmilne.org/math/Documents/DeligneWeilI.pdf",
+      "journal": "Publications Mathématiques de l’IHÉS 43",
+      "year": 1974
     }
   ],
   "entries": [
@@ -106,10 +115,13 @@
       "slug": "albanese-factorization",
       "title": "Abel–Jacobi factorization and its uniqueness criterion",
       "kind": "theorem",
-      "summary": "A pointed map to an abelian variety factors through an Abel–Jacobi map. A second theorem detects equality of two factorizations.",
+      "summary": "The Abel–Jacobi map of a pointed curve gives a factorization of pointed maps to abelian varieties over the ground field.",
       "statement": [
-        "The first theorem constructs an Abel–Jacobi morphism taking the marked point to zero and representing the point-minus-base-point class after scalar extension. Every pointed map to a smooth proper geometrically integral group scheme factors through this morphism over k.",
-        "The second theorem constructs an Abel–Jacobi morphism for which two morphisms to an abelian variety agree whenever both compositions give the same pointed map from the curve. The two declarations make their choices of Abel–Jacobi morphism explicitly."
+        "Let $C/k$ be a smooth proper geometrically integral curve with $\\varepsilon\\in C(k)$. Let $J$ be a locally finite type representative of the algebraically trivial relative Picard functor with its Poincaré data.",
+        "There exists a morphism $a:C\\to J$ taking $\\varepsilon$ to zero. For every field extension $F/k$ and $x\\in C(F)$ its value represents",
+        "$$a_F(x)=[\\mathcal O_{C_F}(x-\\varepsilon_F)].$$",
+        "For any smooth proper geometrically integral group scheme $A/k$ and any $f:C\\to A$ with $f(\\varepsilon)=0$, there is a factorization $f=u\\circ a$ over $k$.",
+        "If $J$ is smooth, proper and geometrically connected, the second theorem supplies a choice of Abel–Jacobi map $a'$ for which $u\\circ a'=v\\circ a'=f$ implies $u=v$ for morphisms $J\\to A$ to an abelian variety. The two existence statements make their own choices of map."
       ],
       "history": [
         "The Albanese viewpoint characterizes a variety by its maps to abelian varieties. For a pointed curve, its Jacobian has this universal role. Milne treats this characterization in Section 6, alongside the duality theory of Jacobians."
@@ -127,9 +139,6 @@
           "name": "AlgebraicGeometry.RelPicard.exists_abelJacobi_detects_pointed_factorizations_of_field",
           "show": true
         }
-      ],
-      "hypotheses": [
-        "Let C be a smooth proper geometrically integral curve with a rational point over a field k. Fix a locally finite type representative of the algebraically trivial relative Picard functor with its Poincaré data. For the uniqueness criterion assume the representative is smooth, proper and geometrically connected."
       ]
     },
     {
@@ -143,7 +152,7 @@
         "In additive notation, having full modulus $E$ means $\\sum_v\\operatorname{ord}_v(f)a_q(v)=0$ for every nonzero rational function $f\\equiv1\\pmod E$. Thus the conductor here classifies moduli of the specified point-value function on all places.",
         "The inequality compares every place multiplicity. The conductor has coefficient zero at all places centered in $U$; its support may be strictly smaller than $C\\setminus U$. The map admits a modulus and a unique reciprocal local symbol.",
         "For another such map $r:U\\to H$, the conductor of the map into the product group satisfies",
-        "$$D_{(q,r)}=D_q\\vee D_r,\\qquad D_{(q,r)}(v)=\\max\\{D_q(v),D_r(v)\\}.$$"
+        "$$\\begin{gathered}D_{(q,r)}=D_q\\vee D_r,\\\\ D_{(q,r)}(v)=\\max\\{D_q(v),D_r(v)\\}.\\end{gathered}$$"
       ],
       "history": [
         "Serre’s treatment of maps from curves to commutative algebraic groups uses moduli and local symbols to describe their boundary behavior and their relation to generalized Jacobians."

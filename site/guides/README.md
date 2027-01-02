@@ -27,16 +27,23 @@ encoding. The Python builders require only the standard library and Git.
 
 Each top-level guide JSON file contains its overview, bibliography and any earlier
 curated essays. Additional results live in `results/`. Each result specifies the
-repository, a permanent slug, a statement, hypotheses, a citation ending in a
-public URL, a path under `Nyll/` and the name written in the Lean source. The
+repository, a permanent slug, a short summary, a statement, hypotheses, a work
+ID, a precise citation ending in a public URL, a path under `Nyll/` and the name
+written in the Lean source. The
 builder checks that the name resolves to one declaration in that file. An existing
 slug can acquire a new description only if it still refers to the same target.
 Reuse the old route or define an explicit redirect to preserve links. Restrict
 selection to proved mathematical results and substantial constructions such as
 natural isomorphisms. Check all hypotheses and cite the precise source.
 
-The selected statements, local Lean context, proofs, references and source links
-appear on each result page. The search form accepts result titles, mathematical
+Follow the [website rules](../../AGENTS.md). Each theorem page presents the
+mathematical statement, then the Lean declaration, proof or construction, local
+context and source links. References appear only on the library overview.
+Reuse one `work` ID for every result citing the same book or article, including
+when section links differ. The `reference` field preserves precise locators for
+review without printing them in the bibliography.
+
+The search form accepts result titles, mathematical
 terms, modules and Lean names. The source index is lexical. Proof verification
 runs separately through the Lean build and proof checks.
 

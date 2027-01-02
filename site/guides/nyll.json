@@ -7,6 +7,49 @@
     "The full NYLL repository brings together eighteen subject areas. These results use several parts of that collection and can be studied directly in the main repository.",
     "The moduli stack of pointed curves is algebraic beyond the stable range. Stability enters the Deligne–Mumford assertion. In field theory, Hilbert’s irreducibility theorem gives a fundamental example of a Hilbertian field, while Haran’s theorem uses two Galois extensions to find more such fields. Over finite fields the Chebotarev result describes density using Frobenius elements."
   ],
-  "references": [],
+  "references": [
+    {
+      "id": "stacks-curves",
+      "type": "book",
+      "author": "The Stacks Project Authors",
+      "title": "Moduli of Curves",
+      "url": "https://stacks.math.columbia.edu/tag/0DZY",
+      "publisher": "The Stacks Project"
+    },
+    {
+      "id": "knudsen",
+      "type": "article",
+      "author": "F. F. Knudsen",
+      "title": "The projectivity of the moduli space of stable curves, II",
+      "url": "https://doi.org/10.7146/math.scand.a-12001",
+      "journal": "Mathematica Scandinavica 52, 161–199",
+      "year": 1983
+    },
+    {
+      "id": "hilbert",
+      "type": "article",
+      "author": "D. Hilbert",
+      "title": "Ueber die Irreducibilität ganzer rationaler Functionen mit ganzzahligen Coefficienten",
+      "url": "https://doi.org/10.1515/crll.1892.110.104",
+      "journal": "Journal für die reine und angewandte Mathematik 110, 104–129",
+      "year": 1892
+    },
+    {
+      "id": "haran",
+      "type": "article",
+      "author": "D. Haran",
+      "title": "Hilbertian fields under separable algebraic extensions",
+      "url": "https://www.tau.ac.il/~haran/Papers/diamond.pdf",
+      "journal": "Inventiones Mathematicae 137",
+      "year": 1999
+    },
+    {
+      "id": "cadoret-tamagawa",
+      "type": "article",
+      "author": "A. Cadoret and A. Tamagawa",
+      "title": "Variations on a Tannakian Cebotarev density theorem",
+      "url": "https://webusers.imj-prg.fr/~anna.cadoret/CeboTannakian.pdf"
+    }
+  ],
   "entries": []
 }

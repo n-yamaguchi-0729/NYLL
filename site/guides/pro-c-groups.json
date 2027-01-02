@@ -113,7 +113,8 @@
       "summary": "The kernel–differential–augmentation sequence is exact in the stated finite-rank pro-C setting.",
       "statement": [
         "Let $C$ satisfy the source’s full-formation assumptions and contain trivial quotients. The formation package includes closure under quotients, finite subdirect products, normal subgroups, extensions, and subgroups. Let $F$ be a free pro-$C$ group with a chosen converging basis of finite cardinality $r$, and let $\\psi:F\\twoheadrightarrow H$ be a continuous surjection to a profinite group.",
-        "For $N=\\ker\\psi$, the separated completed differential module gives $$0\\to N/\\overline{[N,N]}\\to A^{\\mathrm{sep}}_\\psi(C)\\to\\mathbb Z_C\\mathopen{[\\![} H\\mathclose{]\\!]}\\to\\mathbb Z_C\\to0.$$ The bundled endpoint records exactness of the underlying integer-linear maps.",
+        "Put $N=\\ker\\psi$ and $N^{\\mathrm{ab}}=N/\\overline{[N,N]}$. The sequence of underlying $\\mathbb Z$-modules for the separated completed differential module is exact.",
+        "$$0\\to N^{\\mathrm{ab}}\\to A^{\\mathrm{sep}}_\\psi(C)\\to\\mathbb Z_C\\mathopen{[\\![} H\\mathclose{]\\!]}\\to\\mathbb Z_C\\to0.$$",
         "Here $\\mathbb Z_C$ is the pro-$C$ completion of the additive group $\\mathbb Z$, with its induced ring structure, and $\\mathbb Z_C\\mathopen{[\\![} H\\mathclose{]\\!]}$ is the corresponding completed group algebra."
       ],
       "history": [

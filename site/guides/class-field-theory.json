@@ -65,6 +65,42 @@
       "year": 2006,
       "url": "https://jmilne.org/math/Books/ADTnot.pdf",
       "note": "Chapter I, Appendix A: Class field theory for function fields."
+    },
+    {
+      "id": "kerz-schmidt",
+      "type": "article",
+      "author": "Moritz Kerz and Alexander Schmidt",
+      "title": "Covering data and higher dimensional global class field theory",
+      "url": "https://arxiv.org/abs/0804.3419",
+      "journal": "arXiv:0804.3419",
+      "year": 2008
+    },
+    {
+      "id": "wiesend",
+      "type": "article",
+      "author": "Götz Wiesend",
+      "title": "Class field theory for arithmetic schemes",
+      "url": "https://doi.org/10.1007/s00209-006-0095-y",
+      "journal": "Mathematische Zeitschrift 256",
+      "year": 2007
+    },
+    {
+      "id": "kato-saito-1983",
+      "type": "article",
+      "author": "Kazuya Kato and Shuji Saito",
+      "title": "Unramified class field theory of arithmetical surfaces",
+      "url": "https://annals.math.princeton.edu/1983/118-2/p02",
+      "journal": "Annals of Mathematics 118, 241–275",
+      "year": 1983
+    },
+    {
+      "id": "kato-saito-1986",
+      "type": "article",
+      "author": "Kazuya Kato and Shuji Saito",
+      "title": "Global class field theory of arithmetic schemes",
+      "url": "https://doi.org/10.1090/conm/055.1/862639",
+      "journal": "Contemporary Mathematics 55, 255–331",
+      "year": 1986
     }
   ],
   "entries": [
@@ -75,7 +111,7 @@
       "summary": "Finite abelian extensions of a local field correspond to open subgroups of finite index in its multiplicative group, with Galois groups given by the corresponding norm quotients.",
       "statement": [
         "Let $K$ be a nonarchimedean local field, with its valuative topology, and let $L/K$ be a finite abelian Galois extension. There exists a continuous surjective homomorphism",
-        "$$\\operatorname{Art}_{L/K}:K^\\times\\longrightarrow\\operatorname{Gal}(L/K),\\qquad \\ker(\\operatorname{Art}_{L/K})=N_{L/K}(L^\\times).$$",
+        "$$\\begin{gathered}\\operatorname{Art}_{L/K}:K^\\times\\longrightarrow\\operatorname{Gal}(L/K),\\\\ \\ker(\\operatorname{Art}_{L/K})=N_{L/K}(L^\\times).\\end{gathered}$$",
         "Here $N_{L/K}(L^\\times)$ is the subgroup of field norms.",
         "For a nonarchimedean local field $K$, let $\\widehat{K^\\times}_{\\mathrm{top}}$ be the inverse limit of $K^\\times/U$ over open normal subgroups $U$ of finite index. Then",
         "$$\\widehat{K^\\times}_{\\mathrm{top}}\\ \\simeq_{\\mathrm{top}}\\ G_K^{\\mathrm{ab}},\\qquad G_K=\\operatorname{Gal}(K^{\\mathrm{sep}}/K).$$",
@@ -236,8 +272,8 @@
       "kind": "theorem",
       "summary": "For a cyclic number-field extension, local norm equations have a global solution.",
       "statement": [
-        "Let $L/K$ be a finite cyclic Galois extension of number fields and let $a\\in K^\\times$. Then",
-        "$$a\\in N_{L/K}(L^\\times)\\quad\\Longleftrightarrow\\quad a\\in N_{L\\otimes_K K_v\\,/\\,K_v}\\bigl((L\\otimes_K K_v)^\\times\\bigr)\\ \\text{for every place }v.$$",
+        "Let $L/K$ be a finite cyclic Galois extension of number fields and let $a\\in K^\\times$. For each place $v$ of $K$, put $L_v=L\\otimes_K K_v$. Then",
+        "$$a\\in N_{L/K}(L^\\times)\\iff \\forall v,\\ a\\in N_{L_v/K_v}(L_v^\\times).$$",
         "The right side includes every finite and every infinite completion. The norm after base change is the determinant norm of the resulting finite algebra."
       ],
       "history": [

@@ -228,14 +228,19 @@ def validate_guide(data: dict) -> None:
     refs = [r["id"] for r in data["references"]]
     if len(refs) != len(set(refs)):
         raise SourceError(f"Duplicate bibliography keys in {slug}")
+    titles, urls = set(), set()
     for ref in data["references"]:
         if not SLUG.fullmatch(ref["id"]) or not isinstance(ref.get("type"), str) or not ref["type"]:
             raise SourceError(f"Invalid bibliography entry in {slug}: {ref['id']}")
-        keys = ("citation", "url") if ref["type"] == "citation" else ("author", "title", "year", "url")
-        for key in keys:
+        for key in ("author", "title", "url"):
             if not ref.get(key):
                 raise SourceError(f"Missing {key} for {slug}/{ref['id']}")
-        safe_url(ref["url"])
+        url = safe_url(ref["url"]).split("#", 1)[0].rstrip("/")
+        title = " ".join(ref["title"].casefold().split())
+        if title in titles or url in urls:
+            raise SourceError(f"Repeated work in {slug}: {ref['title']}")
+        titles.add(title)
+        urls.add(url)
     seen = set()
     for entry in data["entries"]:
         name = entry["slug"]
@@ -329,13 +334,10 @@ def extract(guide: dict, sources: Path, fetch: bool) -> tuple[list[dict], dict]:
 def bibliography(refs: list[dict]) -> str:
     rows = []
     for ref in refs:
-        if ref["type"] == "citation":
-            rows.append(f'<li id="ref-{e(ref["id"])}"><a href="{e(safe_url(ref["url"]))}">{e(ref["citation"])}</a></li>')
-            continue
         publication = ", ".join(str(ref[key]) for key in ("journal", "publisher", "volume", "pages", "year") if ref.get(key))
-        note = f" <span class=\"muted\">{e(ref['note'])}</span>" if ref.get("note") else ""
+        imprint = f" {e(publication)}." if publication else ""
         rows.append(f'<li id="ref-{e(ref["id"])}"><span>{e(ref["author"])}</span>. '
-                    f'<a href="{e(safe_url(ref["url"]))}"><cite>{e(ref["title"])}</cite></a>. {e(publication)}.{note}</li>')
+                    f'<a href="{e(safe_url(ref["url"]))}"><cite>{e(ref["title"])}</cite></a>.{imprint}</li>')
     return '<ol class="references">' + "\n".join(rows) + '</ol>'
 
 
@@ -411,18 +413,8 @@ def entry_page(guide: dict, entry: dict, snapshot: dict | None, site_url: str) -
     if visible:
         evidence = f'''<section id="lean" class="guide-section"><h2>Lean code</h2>{''.join(source_block(s, entry['kind']) for s in visible)}{related}</section>
 <p class="source-version">Source revision <a href="{repo_url}/commit/{snapshot['revision']}">{snapshot['revision'][:8]}</a>.</p>'''
-    hypotheses = entry.get("hypotheses", [])
-    assumptions = ('<section id="hypotheses" class="guide-section"><h2>Hypotheses</h2>' +
-                   paragraphs(hypotheses) + '</section>') if hypotheses else ""
-    heading = "Mathematical statement" if hypotheses else "Statement and hypotheses"
-    references = bibliography([r for r in guide["references"] if r["id"] in entry["references"]])
-    context = paragraphs(entry.get("history", []))
-    return_link = f'<a class="eyebrow" href="../">{e(guide["title"])} →</a>'
-    lead = "" if entry["statement"][0].startswith(entry["summary"]) else f'<p class="lead">{inline(entry["summary"])}</p>'
-    content = f'''<header class="guide-hero">{return_link}<h1>{e(entry['title'])}</h1>{lead}</header>
-{assumptions}
-<section id="statement" class="guide-section mathematical-statement"><h2>{heading}</h2>{paragraphs(entry['statement'])}</section>
-<section id="references" class="guide-section"><h2>References</h2>{context}{references}</section>
+    content = f'''<header class="guide-hero"><h1>{e(entry['title'])}</h1><p class="lead">{inline(entry['summary'])}</p></header>
+<section id="statement" class="guide-section mathematical-statement"><h2>Mathematical statement</h2>{paragraphs(entry['statement'])}</section>
 {evidence}
 <p class="back-link"><a href="../">← All selected results in {e(guide['title'])}</a></p>'''
     return page(entry["title"], entry["summary"], content, 3, f"libraries/{guide['slug']}/{entry['slug']}/", site_url)
@@ -508,26 +500,26 @@ def load_guides(directory: Path) -> list[dict]:
             citation, _, url = result["reference"].rpartition(" ")
             if not citation.strip():
                 raise SourceError(f"Missing citation text: {key}")
-            citation_id = "result-" + slug
-            guide["references"].append({"id": citation_id, "type": "citation", "citation": citation,
-                                        "url": safe_url(url)})
+            # The pinpoint citation is editorial evidence. Different results
+            # and different links into a book can all cite the same work.
+            safe_url(url)
+            work = result["work"]
+            if work not in {ref["id"] for ref in guide["references"]}:
+                raise SourceError(f"Unknown bibliography work: {key}/{work}")
             previous = next((entry for entry in guide["entries"] if entry["slug"] == slug), None)
             if previous:
                 if not any(t["path"] == result["source"] and
                            (t["name"] == result["declaration"] or t["name"].endswith("." + result["declaration"]))
                            for t in previous["lean"]):
                     raise SourceError(f"Existing URL refers to a different declaration: {key}")
-                previous["hypotheses"] = [result["hypotheses"]]
-                previous["discussion"] = [result["statement"]]
-                if not any(r["id"] in previous["references"] and r["url"] == url
-                           for r in guide["references"]):
-                    previous["references"].append(citation_id)
+                if work not in previous["references"]:
+                    previous["references"].append(work)
                 continue
             guide["entries"].append({
                 "slug": slug, "title": result["title"], "kind": "theorem",
-                "summary": result["statement"].split(". ", 1)[0].rstrip(".") + ".",
-                "hypotheses": [result["hypotheses"]], "statement": [result["statement"]],
-                "references": [citation_id],
+                "summary": result["summary"],
+                "statement": [result["hypotheses"], *result["statement"].split("\n\n")],
+                "references": [work],
                 "lean": [{"path": result["source"], "name": result["declaration"], "sourceName": True}],
             })
     return guides

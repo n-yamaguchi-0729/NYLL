@@ -257,8 +257,17 @@ body[data-page="home"] .page-footer { margin-bottom: 0; }
 .edition strong { color:var(--ink); }
 .published-list li { padding:21px 0 23px; }
 .published-list p { line-height:1.68; }
-.nyll-more p { max-width:84ch; }
-.all-sources { display:inline-block; margin-top:5px; }
+.published-list li:last-child:nth-child(odd) { grid-column:1 / -1; }
+.published-list li:last-child h3:only-child { margin:0; }
+.all-sources {
+  display:flex; align-items:center; justify-content:center; gap:14px;
+  min-height:60px; margin-top:26px; padding:14px 18px;
+  background:var(--accent); color:var(--paper); border-radius:6px;
+  text-decoration:none; text-align:center; font:600 clamp(16px, 2vw, 19px)/1.4 var(--sans);
+}
+.all-sources span { font-size:1.3em; line-height:1; }
+.all-sources:hover, .all-sources:focus-visible { background:var(--ink); color:var(--paper); text-decoration:none; }
+.all-sources:focus-visible { outline:3px solid var(--accent); outline-offset:4px; }
 @media (max-width:650px) {
   .home-search input { padding:10px; font-size:16px; }
   .home-search button { padding:9px 13px; }

@@ -42,7 +42,7 @@
         "Let $K/\\mathbb Q_p$ be finite with $p>2$, write $G_K=\\operatorname{Gal}(K^{\\mathrm{sep}}/K)$, and let $q$ be the size of the residue field.",
         "Write $n=[K:\\mathbb Q_p]$ and let $q$ be the cardinality of the residue field. The presentation has $n+3$ generators $\\sigma,\\tau,x_0,\\ldots,x_n$. The first two lift arithmetic Frobenius and a generator of tame inertia. The $x_i$ generate a closed normal pro-$p$ subgroup when all their conjugates are included.",
         "Frobenius acts on tame inertia by the $q$th-power map, giving $$\\sigma\\tau\\sigma^{-1}=\\tau^q.$$ The second relation describes its action on $x_0$: $$\\sigma x_0\\sigma^{-1}=N_1(x_0;\\tau)^{\\iota_p(g)}\\,x_1^{p^s}\\,C_n.$$ Here $g$ lifts the cyclotomic character of Frobenius, $\\iota_p$ embeds the $p$-component in the profinite integers, and $N_1$ is the product weighted by a lift of the inverse cyclotomic character of tame inertia. The exponent $s$ records the depth at which wild inertia fixes the $p$-power roots of unity.",
-        "For $n=2m$, the commutator factor is $$C_n=[x_1,x_2]\\cdots[x_{2m-1},x_{2m}],\\qquad [u,v]=uvu^{-1}v^{-1}.$$ For odd $n$ the first commutator also involves an auxiliary word in the 2-components of the tame generators. The original paper gives both formulas."
+        "For $n=2m$, the commutator factor is $$\\begin{gathered}C_n=[x_1,x_2]\\cdots[x_{2m-1},x_{2m}],\\\\ [u,v]=uvu^{-1}v^{-1}.\\end{gathered}$$ For odd $n$ the first commutator also involves an auxiliary word in the 2-components of the tame generators. The original paper gives both formulas."
       ],
       "references": [
         "jannsen-wingberg-1982"

@@ -7,6 +7,34 @@
     "An ample line bundle supplies a degree-two class. Its powers relate cohomology groups on opposite sides of the middle dimension. Restriction to a section gives a second comparison, even when that section is singular.",
     "The duality theorem pairs complementary degrees by cup product. Over a finite field, geometric Frobenius detects the distinction between bounds on weights and purity. For a connected affine scheme in positive characteristic, Achinger’s theorem computes étale cohomology with finite locally constant coefficients from the fundamental group."
   ],
-  "references": [],
+  "references": [
+    {
+      "id": "deligne-weil-ii",
+      "type": "article",
+      "author": "Pierre Deligne",
+      "title": "La conjecture de Weil. II",
+      "url": "https://www.numdam.org/item/PMIHES_1980__52__137_0/",
+      "journal": "Publications Mathématiques de l’IHÉS 52",
+      "year": 1980
+    },
+    {
+      "id": "sga4-3",
+      "type": "book",
+      "author": "M. Artin, A. Grothendieck and J.-L. Verdier",
+      "title": "Théorie des topos et cohomologie étale des schémas, SGA 4, Tome 3",
+      "url": "https://grothendiecksga.com/read/sga4/en/XIV-3.html",
+      "publisher": "Lecture Notes in Mathematics 305",
+      "year": 1973
+    },
+    {
+      "id": "achinger",
+      "type": "article",
+      "author": "Piotr Achinger",
+      "title": "Wild ramification and K(π,1) spaces",
+      "url": "https://doi.org/10.1007/s00222-017-0733-5",
+      "journal": "Inventiones Mathematicae 210",
+      "year": 2017
+    }
+  ],
   "entries": []
 }

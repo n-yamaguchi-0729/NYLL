@@ -2,52 +2,62 @@
   {
     "library": "NYLL",
     "title": "Algebraicity of the moduli stack of pointed curves",
-    "statement": "For every genus g and number of markings n, the stack 𝓜_{g,n} is algebraic over Spec ℤ. The proof restricts the stack of curves to the smooth genus-g locus and adds the sections through an ordered configuration space.",
-    "hypotheses": "Take g, n ≥ 0. The families are smooth and proper, with geometrically connected fibers of genus g and n ordered, pairwise disjoint sections. The big fppf site contains Spec ℤ. Algebraicity needs no stability inequality.",
+    "statement": "The stack $\\mathcal M_{g,n}$ is algebraic over $\\operatorname{Spec}\\mathbf Z$ for every pair $(g,n)$. In particular, it admits a smooth surjective atlas\n\n$$U\\longrightarrow\\mathcal M_{g,n}$$\n\nfrom a scheme $U$. There is no restriction on the sign of $2g-2+n$.",
+    "hypotheses": "Let $g,n\\ge0$. On the big fppf site containing $\\operatorname{Spec}\\mathbf Z$, let $\\mathcal M_{g,n}(S)$ be the groupoid of smooth proper curves over $S$ with geometrically connected fibers of genus $g$ and $n$ ordered, pairwise disjoint sections.",
     "reference": "The Stacks Project, Moduli of Curves, §109.16, especially Tag 0E82 (the unmarked genus locus). https://stacks.math.columbia.edu/tag/0DZY",
     "source": "Nyll/ModuliOfCurves/Stacks/DeligneMumford.lean",
     "declaration": "Mgn_algebraic",
-    "slug": "moduli-algebraicity"
+    "slug": "moduli-algebraicity",
+    "summary": "The stack of smooth pointed curves is algebraic in every genus, including outside the stable range.",
+    "work": "stacks-curves"
   },
   {
     "library": "NYLL",
     "title": "The Deligne–Mumford property in the stable range",
-    "statement": "The smooth pointed moduli stack 𝓜_{g,n} over Spec ℤ is Deligne–Mumford when 2g − 2 + n > 0. The key step rules out nonzero infinitesimal automorphisms fixing all the marked points.",
-    "hypotheses": "Use smooth proper curves with geometrically connected fibers of genus g and n ordered, pairwise disjoint sections on a big fppf site containing Spec ℤ. The inequality requires at least three markings in genus zero and one in genus one. This statement concerns the smooth locus.",
+    "statement": "The Deligne–Mumford property holds in the range\n\n$$2g-2+n>0\\Rightarrow\\mathcal M_{g,n}\\text{ is Deligne–Mumford}.$$\n\nThis requires $n\\ge3$ in genus zero and $n\\ge1$ in genus one. For $g\\ge2$ it includes the unmarked stack.",
+    "hypotheses": "For $g,n\\ge0$, let $\\mathcal M_{g,n}$ classify smooth proper curves with geometrically connected fibers of genus $g$ and $n$ ordered, disjoint sections over the big fppf site containing $\\operatorname{Spec}\\mathbf Z$.",
     "reference": "F. F. Knudsen, The projectivity of the moduli space of stable curves, II, Math. Scand. 52 (1983), 161–199, for the stable pointed stack and its smooth locus. https://doi.org/10.7146/math.scand.a-12001",
     "source": "Nyll/ModuliOfCurves/Stacks/DeligneMumford.lean",
     "declaration": "Mgn_DM",
-    "slug": "deligne-mumford"
+    "slug": "deligne-mumford",
+    "summary": "In the stable range the stack of smooth pointed curves admits an étale atlas.",
+    "work": "knudsen"
   },
   {
     "library": "NYLL",
     "title": "Hilbert’s irreducibility theorem over the rationals",
-    "statement": "One rational tuple specializes every polynomial in the family to an irreducible polynomial over ℚ while avoiding the prescribed hypersurface. Equivalently, ℚ is Hilbertian.",
-    "hypotheses": "Use finitely many parameters T and a finite family in ℚ[T][X]. Each member must be irreducible and separable in X over ℚ(T). The polynomial q in ℚ[T] specifying the excluded locus q = 0 must be nonzero.",
+    "statement": "There exists $\\mathbf a\\in\\mathbf Q^r$ with $q(\\mathbf a)\\ne0$ such that for every $1\\le j\\le s$\n\n$$f_j(\\mathbf a,X)\\ \\text{is irreducible in }\\mathbf Q[X].$$\n\nIn other words, $\\mathbf Q$ is Hilbertian.",
+    "hypotheses": "Let $\\mathbf T=(T_1,\\ldots,T_r)$ be a finite tuple of parameters. Let $f_1,\\ldots,f_s\\in\\mathbf Q[\\mathbf T][X]$ be irreducible and separable over $\\mathbf Q(\\mathbf T)$ in the variable $X$. Fix $0\\ne q\\in\\mathbf Q[\\mathbf T]$.",
     "reference": "D. Hilbert, Ueber die Irreducibilität ganzer rationaler Functionen mit ganzzahligen Coefficienten, J. Reine Angew. Math. 110 (1892), 104–129. See also Fried and Jarden, Field Arithmetic, 4th ed., §§13.1 and 14.4. https://doi.org/10.1515/crll.1892.110.104",
     "source": "Nyll/GaloisCohomology/HilbertianFields/RationalNumbers/Hilbertian.lean",
     "declaration": "isHilbertian_rat",
-    "slug": "hilbert-irreducibility"
+    "slug": "hilbert-irreducibility",
+    "summary": "One rational specialization preserves irreducibility for a finite family while avoiding a prescribed hypersurface.",
+    "work": "hilbert"
   },
   {
     "library": "NYLL",
     "title": "Haran’s diamond theorem",
-    "statement": "An intermediate field M of the compositum AB of two Galois extensions of a Hilbertian field K is Hilbertian if M lies in neither A nor B.",
-    "hypotheses": "Take a Galois extension Ω/K containing A, B and M. Assume K is Hilbertian, both A/K and B/K are Galois, M ⊆ AB, M ⊈ A and M ⊈ B. The branches can be infinite and M/K need not be normal.",
+    "statement": "If\n\n$$M\\subseteq AB,\\qquad M\\nsubseteq A,\\qquad M\\nsubseteq B,$$\n\nthen $M$ is Hilbertian. Here $AB$ is the compositum inside $\\Omega$. The extension $M/K$ need not be normal.",
+    "hypotheses": "Let $K$ be Hilbertian, let $\\Omega/K$ be Galois, and let $A,B,M$ be intermediate fields. Assume that $A/K$ and $B/K$ are Galois, possibly infinite.",
     "reference": "D. Haran, Hilbertian fields under separable algebraic extensions, Invent. Math. 137 (1999), Theorem 4.1. See also Fried and Jarden, Field Arithmetic, 4th ed., Theorem 15.2.3. https://www.tau.ac.il/~haran/Papers/diamond.pdf",
     "source": "Nyll/GaloisCohomology/HilbertianFields/Diamond/Theorem.lean",
     "declaration": "IsHilbertian.diamond",
-    "slug": "haran-diamond"
+    "slug": "haran-diamond",
+    "summary": "Haran’s diamond theorem gives a criterion for a subfield of a compositum of Galois extensions to be Hilbertian.",
+    "work": "haran"
   },
   {
     "library": "NYLL",
     "title": "Nonabelian Chebotarev density over finite fields",
-    "statement": "Arithmetic Frobenius elements of finite-field-valued points are dense in the full étale fundamental group. In particular, their images meet every element of every finite continuous quotient when all choices of paths to the base point are allowed.",
-    "hypotheses": "Let X be an integral scheme smooth over a finite field and fix a geometric point over a separably closed field. The dimension is arbitrary. The set includes positive powers of closed-point Frobenius elements. The conclusion is topological density, with no counting estimate.",
+    "statement": "The set $\\Phi_X$ is dense in the profinite topology. For every continuous surjection $q:\\pi\\twoheadrightarrow G$ onto a finite group, this gives\n\n$$\\overline{\\Phi_X}=\\pi,\\qquad q(\\Phi_X)=G.$$\n\nAllowing finite extensions of residue fields includes positive powers of closed-point Frobenius. The assertion applies in arbitrary dimension.",
+    "hypotheses": "Let $X$ be an integral scheme smooth over a finite field $k$, with geometric base point $\\bar x$. Put $\\pi=\\pi_1^{\\mathrm{ét}}(X,\\bar x)$. Let $\\Phi_X$ consist of the arithmetic Frobenius elements of all maps $\\operatorname{Spec}k'\\to X$ with $k'$ finite over $k$, transported to $\\bar x$ along all choices of paths.",
     "reference": "For the classical positive-dimensional closed-point version, see A. Cadoret and A. Tamagawa, Variations on a Tannakian Cebotarev density theorem, §1, p. 1. https://webusers.imj-prg.fr/~anna.cadoret/CeboTannakian.pdf",
     "source": "Nyll/EtaleFundamentalGroups/Frobenius/Smooth.lean",
     "declaration": "dense_fieldFrobeniusElements_smooth",
-    "slug": "chebotarev-density"
+    "slug": "chebotarev-density",
+    "summary": "Frobenius elements of finite-field-valued points meet every element of every finite quotient of the étale fundamental group.",
+    "work": "cadoret-tamagawa"
   },
   {
     "library": "GeneralizedJacobianVarieties",
@@ -57,7 +67,8 @@
     "reference": "J.-P. Serre, Algebraic Groups and Class Fields, GTM 117 (1988), Chapters III and V, for the classical theory of moduli and generalized Jacobians. https://doi.org/10.1007/978-1-4612-1035-1",
     "source": "Nyll/JacobianVarieties/Generalized/GeneralGroupPicardOneFactorization.lean",
     "declaration": "exists_modulus_unique_picardOneFactor",
-    "slug": "generalized-jacobian-unpointed-factorization"
+    "slug": "generalized-jacobian-unpointed-factorization",
+    "work": "serre-algebraic-groups-class-fields"
   },
   {
     "library": "GeneralizedJacobianVarieties",
@@ -67,27 +78,32 @@
     "reference": "J.-P. Serre, Algebraic Groups and Class Fields, GTM 117 (1988), Chapter III, on moduli and local symbols. https://doi.org/10.1007/978-1-4612-1035-1",
     "source": "Nyll/JacobianVarieties/Generalized/GeneralGroupLocalSymbolExistence.lean",
     "declaration": "existsUnique_group_regularMap_modulus_classification",
-    "slug": "least-conductor"
+    "slug": "least-conductor",
+    "work": "serre-algebraic-groups-class-fields"
   },
   {
     "library": "GeneralizedJacobianVarieties",
     "title": "Perfection of the prime-to-characteristic Weil pairing",
-    "statement": "The divisorial Weil pairing identifies Pic⁰(F)[n] with its group of characters valued in the nth roots of unity. In particular, every nonzero torsion class pairs nontrivially with some other class.",
-    "hypotheses": "Let K be algebraically closed and F a finite extension of K(x) for x transcendental over K. Assume n > 0 is invertible in K and Pic⁰(F)[n] is finite. The theorem takes principal-divisor data and the divisorial Weil pairing as inputs.",
+    "statement": "The pairing is perfect. In particular, the induced character map is an isomorphism\n\n$$\\begin{gathered}T\\xrightarrow{\\ \\sim\\ }\\operatorname{Hom}(T,\\mu_n(K)),\\\\ a\\longmapsto\\bigl(b\\mapsto e_n(a,b)\\bigr).\\end{gathered}$$\n\nConsequently each $a\\ne0$ has some $b\\in T$ with $e_n(a,b)\\ne1$.",
+    "hypotheses": "Let $K$ be algebraically closed and let $F$ be finite over $K(x)$ for some $x$ transcendental over $K$. Suppose $n>0$ is invertible in $K$ and $T=\\operatorname{Pic}^0(F)[n]$ is finite. Fix the principal-divisor data and a divisorial Weil pairing $e_n:T\\times T\\to\\mu_n(K)$.",
     "reference": "For the classical Weil pairing, see J. S. Milne, Abelian Varieties, course notes, §13. https://jmilne.org/math/CourseNotes/AV.pdf#page=63",
     "source": "Nyll/JacobianVarieties/WeilPairing/PrimeToCharacteristicNondegeneracy.lean",
     "declaration": "perfect_of_isUnit",
-    "slug": "weil-pairing"
+    "slug": "weil-pairing",
+    "summary": "The divisorial Weil pairing identifies the torsion subgroup of the degree-zero Picard group with its character group.",
+    "work": "milne-abelian"
   },
   {
     "library": "GeneralizedJacobianVarieties",
     "title": "Reciprocal Frobenius eigenvalues on the first cohomology of a curve",
-    "statement": "If Frobenius on H¹ of the geometric curve with ℚℓ coefficients has a nonzero eigenvector of eigenvalue r, it also has one of eigenvalue q/r. The proof transports the pairing on divisor classes through the Kummer comparison with the Tate module.",
-    "hypotheses": "The curve is smooth, proper and geometrically integral over a field of q elements. Base change to an algebraic closure and take a prime ℓ invertible in the field. The statement assumes r, s ∈ ℤℓ with r ≠ 0 and rs = q. It requires no rational point over the finite field.",
+    "statement": "For $r,s\\in\\mathbf Z_\\ell$ with $r\\ne0$ and $rs=q$, one has\n\n$$\\ker(F-r\\,\\mathrm{id}_V)\\ne0\\quad\\Longrightarrow\\quad\\ker(F-s\\,\\mathrm{id}_V)\\ne0.$$\n\nIn particular, the existence of a nonzero eigenvector with eigenvalue $r$ implies that of a nonzero eigenvector with eigenvalue $q/r$. No $k$-rational point of $C$ is required.",
+    "hypotheses": "Let $C$ be a smooth proper geometrically integral curve over a field $k$ of $q$ elements. Let $\\ell$ be a prime invertible in $k$ and let $F$ denote the Frobenius operator on $V=H^1_{\\mathrm{ét}}(C_{\\bar k},\\mathbf Q_\\ell)$.",
     "reference": "P. Deligne, La conjecture de Weil, I, Publ. Math. IHÉS 43 (1974), §2, (2.4), specialized to degree one on a curve. https://jmilne.org/math/Documents/DeligneWeilI.pdf#page=8",
     "source": "Nyll/JacobianVarieties/WeilPairing/ProperFrobeniusReciprocal.lean",
     "declaration": "exists_reciprocal_proper_h1_eigenvector",
-    "slug": "reciprocal-frobenius"
+    "slug": "reciprocal-frobenius",
+    "summary": "Frobenius eigenvalues in the first cohomology of a smooth proper curve occur in reciprocal pairs under the integral hypotheses below.",
+    "work": "deligne-weil-i"
   },
   {
     "library": "JannsenWingberg",
@@ -97,7 +113,8 @@
     "reference": "U. Jannsen and K. Wingberg, Die Struktur der absoluten Galoisgruppe 𝔭-adischer Zahlkörper, Invent. Math. 70 (1982), 71–98. https://doi.org/10.1007/BF01393199",
     "source": "Nyll/JannsenWingberg/Arithmetic/AbsoluteGaloisPresentation.lean",
     "declaration": "exists_padicFiniteExtension_absoluteGaloisPresentation",
-    "slug": "absolute-galois-presentation"
+    "slug": "absolute-galois-presentation",
+    "work": "jannsen-wingberg-1982"
   },
   {
     "library": "JannsenWingberg",
@@ -107,7 +124,8 @@
     "reference": "For the splitting background see F.-V. Kuhlmann, M. Pank and P. Roquette, Immediate and purely wild extensions of valued fields, Manuscripta Math. 55 (1986), 39–67. https://fvkuhlmann.de/KPR.pdf",
     "source": "Nyll/JannsenWingberg/Arithmetic/PadicWildTameDecomposition.lean",
     "declaration": "exists_padicFiniteExtension_wildTame_semidirectProduct_equiv",
-    "slug": "wild-inertia-splitting"
+    "slug": "wild-inertia-splitting",
+    "work": "kuhlmann-pank-roquette"
   },
   {
     "library": "SawinTotallyRealTowers",
@@ -117,17 +135,20 @@
     "reference": "N. Alon et al., Remarks on the disproof of the unit distance conjecture (2026), Proposition 2.3. https://arxiv.org/abs/2605.20695",
     "source": "Nyll/SawinTotallyRealTowers/SawinTotallyRealTower.lean",
     "declaration": "sawin_totally_real_tower",
-    "slug": "sawin-totally-real-tower"
+    "slug": "sawin-totally-real-tower",
+    "work": "remarks-2026"
   },
   {
     "library": "SawinTotallyRealTowers",
     "title": "A uniform discriminant bound in a single Galois tower",
-    "statement": "One totally real Galois extension L of ℚ contains finite Galois subextensions of unbounded degree. Every finite Galois subextension E satisfies |disc(E)| ≤ 255255^[E : ℚ].",
-    "hypotheses": "The theorem constructs L inside an algebraic closure of ℚ. The bound applies to every finite Galois layer inside this L. The numerical constant is a witness from the construction.",
+    "statement": "There exists a totally real Galois extension $L/\\mathbf Q$ in $\\overline{\\mathbf Q}$ such that for each $n\\in\\mathbf N$ some finite Galois subextension $E/\\mathbf Q$ of $L$ satisfies $[E:\\mathbf Q]\\ge n$. Every finite Galois subextension $E/\\mathbf Q$ of $L$ is totally real and satisfies\n\n$$|\\operatorname{disc}(E)|\\le255255^{[E:\\mathbf Q]}.$$\n\nThus a single constant bounds the root discriminant of every such layer.",
+    "hypotheses": "Fix an algebraic closure $\\overline{\\mathbf Q}$ of $\\mathbf Q$.",
     "reference": "J. Martinet, Tours de corps de classes et estimations de discriminants, Invent. Math. 44 (1978), 65–73, for the class-field-tower method. https://doi.org/10.1007/BF01389902",
     "source": "Nyll/SawinTotallyRealTowers/MartinetCorollary.lean",
     "declaration": "exists_totallyReal_tower_discr_natAbs_le",
-    "slug": "galois-tower"
+    "slug": "galois-tower",
+    "summary": "One totally real Galois extension contains finite Galois layers of unbounded degree and uniformly bounded root discriminant.",
+    "work": "martinet-1978"
   },
   {
     "library": "SawinTotallyRealTowers",
@@ -137,6 +158,7 @@
     "reference": "I. R. Shafarevich, Extensions à points de ramification donnés, Publ. Math. IHÉS 18 (1963), 71–92. https://doi.org/10.1007/BF02684785",
     "source": "Nyll/SawinTotallyRealTowers/UnramifiedProPRelationRank/RelationRank/ShafarevichRelationRankBound.lean",
     "declaration": "shafarevich_relation_rank_bound",
-    "slug": "shafarevich-relation-rank"
+    "slug": "shafarevich-relation-rank",
+    "work": "shafarevich-1963"
   }
 ]

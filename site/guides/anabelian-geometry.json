@@ -50,6 +50,56 @@
       "title": "Anabelian Geometry in NYLL",
       "year": 2026,
       "url": "https://github.com/n-yamaguchi-0729/AnabelianGeometry"
+    },
+    {
+      "id": "pop-1994",
+      "type": "article",
+      "author": "Florian Pop",
+      "title": "On Grothendieck’s conjecture of birational anabelian geometry",
+      "url": "https://annals.math.princeton.edu/1994/139-1/p05",
+      "journal": "Annals of Mathematics 139, 145–182",
+      "year": 1994
+    },
+    {
+      "id": "szamuely",
+      "type": "article",
+      "author": "Tamás Szamuely",
+      "title": "Groupes de Galois de corps de type fini",
+      "url": "https://www.numdam.org/book-part/SB_2002-2003__45__403_0/",
+      "journal": "Séminaire Bourbaki 923, 403–431",
+      "year": 2004
+    },
+    {
+      "id": "mochizuki-local",
+      "type": "article",
+      "author": "Shinichi Mochizuki",
+      "title": "A version of the Grothendieck conjecture for p-adic local fields",
+      "url": "https://doi.org/10.5802/jtnb.703"
+    },
+    {
+      "id": "mochizuki-absolute",
+      "type": "article",
+      "author": "Shinichi Mochizuki",
+      "title": "Absolute anabelian geometry",
+      "url": "https://www.kurims.kyoto-u.ac.jp/~motizuki/Absolute%20Anabelian%20Geometry.pdf"
+    },
+    {
+      "id": "yamaguchi-metabelian",
+      "type": "article",
+      "author": "Naganori Yamaguchi",
+      "title": "Metabelian geometry of hyperbolic curves I",
+      "url": "https://arxiv.org/abs/2612.06709v1",
+      "journal": "arXiv:2612.06709",
+      "year": 2026
+    },
+    {
+      "id": "belyi",
+      "type": "article",
+      "author": "G. V. Belyĭ",
+      "title": "On Galois extensions of a maximal cyclotomic field",
+      "url": "https://doi.org/10.1070/IM1980v014n02ABEH001096",
+      "journal": "Mathematics of the USSR-Izvestiya 14, 247–256",
+      "year": 1980
     }
   ],
   "entries": [
@@ -84,7 +134,9 @@
       "statement": [
         "Let $k$ be finitely generated over $\\mathbb Q$. Let $U,V$ be integral quasi-compact, quasi-separated opens of smooth proper geometrically connected curves over $k$. Suppose that the compactification of $U$ has at least three geometric points outside $U$.",
         "Let $\\Delta$ be the geometric fundamental group and $\\Sigma$ a set containing a prime. The mixed quotient retains the entire first abelian layer $\\Delta^{\\mathrm{ab}}$. In the second layer it retains the maximal pro-$\\Sigma$ quotient of the abelianization of the closed commutator subgroup. The arithmetic group retains its projection to $G_k$.",
-        "Every continuous isomorphism of the two arithmetic mixed quotients commuting with their projections to $G_k$ determines a unique $k$-isomorphism $f:U\\to V$ whose action on the full geometric abelianizations is the action specified by the mixed isomorphism."
+        "Write $\\Pi_{U,\\Sigma}^{\\mathrm{mix}}$ for this quotient and likewise for $V$. Every continuous isomorphism over $G_k$",
+        "$$\\varphi:\\Pi_{U,\\Sigma}^{\\mathrm{mix}}\\xrightarrow{\\ \\sim\\ }\\Pi_{V,\\Sigma}^{\\mathrm{mix}}$$",
+        "determines a unique $k$-isomorphism $f:U\\to V$ inducing the prescribed map $\\varphi^{\\mathrm{ab}}:\\Delta_U^{\\mathrm{ab}}\\to\\Delta_V^{\\mathrm{ab}}$ on the full geometric abelianizations."
       ],
       "lean": [
         {
@@ -106,8 +158,9 @@
       "summary": "A marked mixed isomorphism reconstructs a semilinear curve isomorphism and realizes the prescribed map on the first arithmetic quotient up to geometric conjugation.",
       "statement": [
         "Let $U,V$ be hyperbolic open curves in smooth proper geometrically integral models over a finite field $k$. Suppose that $U$ has at least three geometric punctures and $\\Sigma$ contains a prime different from $\\operatorname{char}k$.",
-        "Let $\\Delta$ be the geometric fundamental group and $\\Sigma$ a set containing a prime. The mixed quotient retains the entire first abelian layer $\\Delta^{\\mathrm{ab}}$. In the second layer it retains the maximal pro-$\\Sigma$ quotient of the abelianization of the closed commutator subgroup. The arithmetic group retains its projection to $G_k$.",
-        "A marked isomorphism over the arithmetic projection yields a semilinear isomorphism of the curves inducing the prescribed correspondence of closed points. On the first geometric abelian kernel its map agrees exactly with the input. On the first arithmetic quotient the two maps differ by conjugation by a single geometric element."
+        "Let $\\Delta$ be the geometric fundamental group. The mixed quotient retains the entire first abelian layer $\\Delta^{\\mathrm{ab}}$. In the second layer it retains the maximal pro-$\\Sigma$ quotient of the abelianization of the closed commutator subgroup. The arithmetic group retains its projection to $G_k$.",
+        "Let $\\varphi$ be an isomorphism of the arithmetic mixed quotients over $G_k$. Write $\\varphi_1$ for its map on the first arithmetic quotients. There is a semilinear isomorphism $f:U\\to V$ inducing the given correspondence of closed points and an element $a\\in\\Delta_V^{\\mathrm{ab}}$ such that",
+        "$$f_{*,1}=\\operatorname{Inn}(a)\\circ\\varphi_1,\\qquad f_{*,1}|_{\\Delta_U^{\\mathrm{ab}}}=\\varphi_1|_{\\Delta_U^{\\mathrm{ab}}}.$$"
       ],
       "lean": [
         {
@@ -163,7 +216,9 @@
       "summary": "The arithmetic geometrically three-step quotient determines a smooth affine hyperbolic curve over a finite field up to scheme isomorphism.",
       "statement": [
         "Let $U,V$ be smooth geometrically integral affine curves over a finite field $k$, with geometric base points, and suppose that $U$ is hyperbolic. Write $\\Pi_U^{(3)}$ for the arithmetic fundamental group with its geometric kernel replaced by its maximal three-step solvable quotient.",
-        "If a continuous isomorphism $\\Pi_U^{(3)}\\simeq\\Pi_V^{(3)}$ commutes with the projections to $G_k$, then there exists an isomorphism of schemes $U\\simeq V$. This weak form requires neither a chosen compactification in the input nor three punctures."
+        "For the marked topological groups one has",
+        "$$\\Pi_U^{(3)}\\cong_{G_k}\\Pi_V^{(3)}\\quad\\Longrightarrow\\quad U\\cong V\\ \\text{as schemes}.$$",
+        "The isomorphism on the left commutes with the two projections to $G_k$. The conclusion requires neither a chosen compactification in the input nor three punctures."
       ],
       "lean": [
         {

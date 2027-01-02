@@ -126,6 +126,43 @@ class GuideTests(unittest.TestCase):
         self.assertIn(("nyll", "deligne-mumford"), routes)
         self.assertIn(("jacobian-varieties", "albanese-factorization"), routes)
 
+    def test_theorem_pages_and_work_level_bibliographies(self):
+        for guide in guides.load_guides(ROOT / "site/guides"):
+            overview = guides.overview_page(guide, guide["entries"], guides.SITE_URL)
+            used = {ref for entry in guide["entries"] for ref in entry["references"]}
+            self.assertEqual(overview.count('<li id="ref-'), len(used), guide["slug"])
+            if guide["slug"] == "etale-homotopy":
+                self.assertEqual(overview.count('href="https://doi.org/10.1515/9781400881499"'), 1)
+                self.assertIn('<cite>Étale Homotopy of Simplicial Schemes</cite>', overview)
+                self.assertNotIn("Proposition 4.5", overview)
+            for entry in guide["entries"]:
+                with self.subTest(library=guide["slug"], result=entry["slug"]):
+                    rendered = guides.entry_page(guide, {**entry, "selected": []}, None, guides.SITE_URL)
+                    self.assertNotIn('class="references"', rendered)
+                    self.assertNotIn('id="references"', rendered)
+                    self.assertNotIn('<h2>References</h2>', rendered)
+                    self.assertNotIn('<h2>Hypotheses</h2>', rendered)
+                    if entry["kind"] == "theorem":
+                        self.assertIn('<p class="lead">', rendered)
+                        self.assertEqual(rendered.count('<h2>Mathematical statement</h2>'), 1)
+                        self.assertRegex(rendered.split('id="statement"', 1)[1], r'\$\$[^$]+\$\$')
+
+    def test_repeated_works_are_rejected_even_with_different_locators(self):
+        for change in ({"title": "Other", "url": "https://example.org/groups#page=10"},
+                       {"title": " GROUPS ", "url": "https://example.org/second-link"}):
+            data = fixture()
+            data["references"].append({**data["references"][0], "id": "second", **change})
+            with self.assertRaisesRegex(guides.SourceError, "Repeated work"):
+                guides.validate_guide(data)
+
+    def test_home_catalog_includes_nyll_and_a_browse_action(self):
+        html = (ROOT / "site/index.html").read_text(encoding="utf-8")
+        catalog = html.split('<ul class="published-list">', 1)[1].split('</ul>', 1)[0]
+        for slug in guides.REPOSITORIES:
+            self.assertEqual(catalog.count(f'href="./libraries/{slug}/"'), 1)
+        self.assertNotIn('The full collection also covers', html)
+        self.assertIn('href="./browse/" class="all-sources"', html)
+
     def test_local_snapshot_checks_imports_and_anchor_without_fetching(self):
         import gzip
         with tempfile.TemporaryDirectory() as temporary:
@@ -259,8 +296,11 @@ class GuideTests(unittest.TestCase):
                      "show": d["name"] == "Example.Faithful"} for d in module["declarations"]]
         entry = {**data["entries"][0], "selected": selected}
         rendered = guides.entry_page(data, entry, {"revision": "a" * 40}, "https://example.org/")
-        self.assertIn('<h2>References</h2>', rendered)
-        self.assertIn('id="references"', rendered)
+        self.assertNotIn('<h2>References</h2>', rendered)
+        self.assertNotIn('id="references"', rendered)
+        self.assertNotIn('https://example.org/groups', rendered)
+        self.assertIn('<h2>Mathematical statement</h2>', rendered)
+        self.assertNotIn('<h2>Hypotheses</h2>', rendered)
         overview = guides.overview_page(data, [entry], "https://example.org/")
         self.assertIn("References used in these guides", overview)
         self.assertIn("https://example.org/groups", overview)
@@ -529,7 +569,7 @@ def body := "unterminated string ignored by the header reader
                 self.assertIn('href="../"', html)
                 self.assertIn("variable (n : Nat)", html)
                 self.assertIn("<summary>Proof</summary>", html)
-                self.assertIn('href="https://example.org/groups"', html)
+                self.assertNotIn('href="https://example.org/groups"', html)
                 overview = (root / 'output/libraries/pro-c-groups/index.html').read_text()
                 self.assertIn('href="https://example.org/groups"', overview)
                 self.assertNotIn(".bib", html)
